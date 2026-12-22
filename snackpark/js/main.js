@@ -42,7 +42,8 @@ const remember = () => { for (const s of [LOCAL, TAB]) store.set(s, ME, JSON.str
 
 // ---------------------------------------------------------------- skjermene
 
-audio.classic = true; // de enkle lydene, til de nye i sound/ er justert ferdig
+const OLD_SOUNDS = 'snackpark-gamle-lyder';
+audio.classic = store.get(LOCAL, OLD_SOUNDS) === '1'; // hver spiller velger med lydknappen: av, og så på igjen med de andre lydene
 const SCREENS = ['start', 'lobby', 'play', 'finale'];
 function go(screen) {
   for (const s of SCREENS) $(s).hidden = s !== screen;
@@ -546,7 +547,13 @@ function showMute() {
   $('mute').firstElementChild.className = `ico ico--${audio.muted ? 'muted' : 'sound'}`;
   $('mute').setAttribute('aria-label', audio.muted ? 'Slå på lyden' : 'Slå av lyden');
 }
-$('mute').addEventListener('click', () => { audio.muted = !audio.muted; showMute(); });
+$('mute').addEventListener('click', () => {
+  audio.muted = !audio.muted;
+  if (!audio.muted) { audio.classic = !audio.classic; store.set(LOCAL, OLD_SOUNDS, audio.classic ? '1' : '0'); }
+  showMute();
+  toast(audio.muted ? 'Lyden er av. Trykk igjen for å høre de andre lydene.' : audio.classic ? 'Lyd: de gamle' : 'Lyd: de nye');
+  if (!audio.muted) setTimeout(() => audio.play('jump', { char: me.char }), 150); // en liten smaksprøve
+});
 showMute();
 
 async function question(q) {

@@ -17,7 +17,7 @@
 import { evilSounds, playLair, LAIR, LAIR_STEP, SPRITE } from './audio2.js';
 
 const STORE = 'snackpark-muted';
-let ctx = null, master = null, fx = null, tune = null, noiseBuf = null;
+let ctx = null, master = null, fx = null, soft = null, tune = null, noiseBuf = null;
 let muted = false, wantMusic = false, timer = 0, nextAt = 0, pos = 0;
 const lastPlay = {}, busy = {}; // busy: hvor tett den samme lyden har kommet i det siste
 let pitch = 1, wobble = 0;
@@ -33,6 +33,12 @@ export function attach(context) {
   master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
   fx = ctx.createGain(); fx.gain.value = 0.8;
   tune = ctx.createGain(); tune.gain.value = 0.42;
+  // Opptakene går gjennom sitt eget løp: litt lavere, og uten det skarpeste og det dypeste, for de var litt voldsomme.
+  const boom = ctx.createBiquadFilter(), sharp = ctx.createBiquadFilter();
+  soft = ctx.createGain(); soft.gain.value = 0.72;
+  boom.type = 'lowshelf'; boom.frequency.value = 190; boom.gain.value = -6;
+  sharp.type = 'highshelf'; sharp.frequency.value = 3800; sharp.gain.value = -5;
+  soft.connect(boom); boom.connect(sharp); sharp.connect(fx);
   fx.connect(master); tune.connect(master); master.connect(limit);
   // Dør ti på én gang, slipper toppene gjennom begrenseren. Her rundes de av i stedet for å sprake. Under 0,75 endres ingenting.
   const half = ctx.createGain(), round = ctx.createWaveShaper(); half.gain.value = 0.5;
@@ -279,7 +285,7 @@ export function fire(type, e, now) { // spiller av nå, eller på et tidspunkt p
   pitch = [1, 1.09, 0.93, 1.16, 1.04, 0.88][wobble++ % 6];
   try {
     const who = e && Number.isFinite(e.char) ? { ...NOBODY, ...e } : e && e.x !== undefined ? nearest(e) : NOBODY, share = guest && SHARED[type] && !(type === 'fall' && who.id === mine);
-    const out = ctx.createGain(); out.gain.value = (share ? 0.6 : 1) / (0.45 + 0.55 * busy[type]); out.connect(fx);
+    const out = ctx.createGain(); out.gain.value = (share ? 0.6 : 1) / (0.45 + 0.55 * busy[type]); out.connect(recorded ? soft : fx);
     if (recorded) recorded(now + 0.002, out, e, who, seen); else FX[type](now + 0.005, out);
   } catch (x) { /* ignorer */ }
   if (type === 'win' || type === 'award') { tune.gain.cancelScheduledValues(now); tune.gain.setTargetAtTime(0.05, now, 0.08); tune.gain.setTargetAtTime(0.42, now + (type === 'win' ? 2.6 : 1.7), 0.5); }
