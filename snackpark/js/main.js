@@ -12,6 +12,7 @@ import { createGuest } from './guest.js';
 import { $, times, buildPicker, showPlayers, showBoard, showParade, portrait, animatePortraits, toast, ask, askOpen, closeAsk, askedLevel, fillLevels, worldOf, say, hush } from './ui.js';
 import { byTotal } from './causes.js';
 import { createFilmScreen } from './film/scene.js';
+import { RULES } from './knapper.js';
 import { filmBefore } from './film/filmer.js';
 import { swish, winDance, startPage } from './flair-ui.js';
 
@@ -561,7 +562,11 @@ function swap() {
 }
 // pointerdown: skal kunne trykkes mens en annen finger holder en knapp
 $('swap').addEventListener('pointerdown', (e) => { e.preventDefault(); swap(); });
-$('level').addEventListener('click', () => { if (hintShown()) hideHint(); else { showHint(9000); showKeys(9000); } });
+$('level').addEventListener('click', () => {
+  if (hintShown()) return hideHint();
+  showHint(12000); showKeys(9000);
+  if (LEVELS[shown.level].build(4).objects.some((o) => o.type === 'button')) $('hint').append(document.createElement('br'), RULES);
+});
 
 function showMute() {
   $('mute').firstElementChild.className = `ico ico--${audio.muted ? 'muted' : 'sound'}`;

@@ -18,6 +18,8 @@ Føles det tregt? Sett dere nær ruteren, og bruk 5 GHz-nettet hvis dere har to 
 
 **Det onde kjøkkenet** (verden 2) er veldig vanskelig, og det er meningen. Verten velger brett i rommet, eller går rett videre dit etter premieutdelingen i verden 1. Blir det for mye, trykker verten på **Hopp over brettet**. Den ligger bak knappen for å starte på nytt, og dukker opp av seg selv etter åtte minutter på et brett eller seksti dødsfall uten framgang.
 
+**Knappene** har tre faste regler (`js/knapper.js`): med fjær må noen stå på dem, flate trykkes én gang og blir nede, og rosa med glis er alltid en felle. En grønn hake betyr at knappen er ferdig. Nye brett må følge dem.
+
 **Får noen ikke kontakt?** Koble alle til samme wifi og slå av VPN. Hjelper ikke det, la en annen lage rommet. **Øv alene** virker uten de andre.
 
 ## Slik er det laget

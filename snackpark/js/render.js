@@ -13,6 +13,7 @@
 // selv etter om berøringsknappene er framme (.has-touch / .has-keys på <body>, ellers om det er mus).
 
 import { createFlair } from './flair.js';
+import { paintButton, paintCheck } from './knapper.js';
 import { createEvil, BURNT } from './render2.js';
 
 const CR = '#FFF1D6', RD = '#E5322D', IN = '#1D1A2B', TE = '#1F9E9A', YE = '#FFC531', PK = '#FF8FA3';
@@ -407,12 +408,14 @@ export function createRenderer(canvas) {
     } else { ctx.globalAlpha = 1 - open; blit(s, o.x - 4, o.y - 4); ctx.globalAlpha = 1; }
     if (many && open < 0.3) badge(o.have || 0, o.need, sc, o.x + o.w / 2, o.y + o.h * (vertical ? 0.58 : 0.5) - 16);
   }
-  function drawButton(o, k, t, sc) {
-    const down = glide('b' + o.id, o.on ? 1 : 0, k * 1.6 > 1 ? 1 : k * 1.6), col = cssColor(o.color), sy = symbols.get(o.color) || 0;
-    const base = o.y + o.h, h = Math.max(o.h, 10), lift = (h + 3) * (1 - down * 0.72), cx = o.x + o.w / 2;
-    rr(ctx, o.x + 3, base - lift, o.w - 6, lift + 8, [9, 9, 0, 0], col, 4);
-    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.roundRect(o.x + 10, base - lift + 3, Math.max(4, o.w - 26), 3, 1.5); ctx.fill();
-    rr(ctx, o.x - 3, base - 4, o.w + 6, 8, 3, down > 0.5 ? '#FFE08A' : '#fff', 3.5);
+  function word(text, cx, y) { // hva man gjør med knappen, når man er like ved
+    const s = tag(text, false, IN), z = 1 / cam.z, w = s.w * z, h = s.h * z; ctx.drawImage(s.cv, cx - w / 2, y - h, w, h); marks.push([cx - w / 2, y - h, w, h]);
+  }
+  function drawButton(o, k, t, sc, near) {
+    const down = glide('b' + o.id, o.on || o.ferdig ? 1 : 0, k * 1.6 > 1 ? 1 : k * 1.6), col = cssColor(o.color), sy = symbols.get(o.color) || 0;
+    const base = o.y + o.h, cx = o.x + o.w / 2;
+    paintButton(ctx, rr, o, col, down, t, IN); // hver regel har sitt eget utseende, se knapper.js
+    if (o.ferdig) { paintCheck(ctx, cx, base - 30, 11, IN); return; }
     // skilt som svever over knappen
     const y = base - 48 + Math.sin(t * 3 + o.x) * 2.5 * (1 - down);
     ctx.globalAlpha = 1 - down * 0.75;
@@ -422,6 +425,7 @@ export function createRenderer(canvas) {
     });
     blit(s, cx - 20, y - 24); ctx.globalAlpha = 1;
     if (o.need > 1) badge(o.have || 0, o.need, sc, cx, y - 56);
+    else if (near && !o.art && down < 0.3) word('Stå her', cx, y - 27); else if (near && o.art === 'las' && down < 0.3) word('Trykk', cx, y - 27);
   }
   function drawBlock(o, sc, t) { // tung japansk julekake med krem og jordbær
     const s = sprite(`block${o.w}x${o.h}`, o.w + 10, o.h + 26, sc, c => {
@@ -798,7 +802,9 @@ export function createRenderer(canvas) {
     drawDoorGlow(view, t);
     for (const o of objs) if (o.type === 'gate' && seen(o)) { if (o.mode === 'bridge') drawBridge(o, k, sc, t); else drawGate(o, k, sc); }
     drawScale(objs.filter(isScale));
-    for (const o of objs) if (o.type === 'button' && seen(o)) drawButton(o, k, t, sc);
+    let near = null; // bare den nærmeste knappen får et ord over seg, og ikke der skiltene lyver
+    if (!hard) { const me = view.players.find(p => p.id === meId && !p.done); let best = 190; if (me) for (const o of objs) if (o.type === 'button' && !o.on && !o.ferdig && o.art !== 'felle' && Math.abs(me.y + PH - o.y) < 130) { const d = Math.abs(me.x + PW / 2 - o.x - o.w / 2); if (d < best) { best = d; near = o; } } }
+    for (const o of objs) if (o.type === 'button' && seen(o)) drawButton(o, k, t, sc, o === near);
     if (hard) evil.back(x0, x1);
     drawTerrain(x0, x1);
     if (hard) evil.things(x0, x1, k); flair.door(() => (hard ? evil.door(view, k) : drawDoor(view, t, k, sc)));

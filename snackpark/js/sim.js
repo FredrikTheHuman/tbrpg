@@ -6,6 +6,7 @@
 //
 // Hvem trengs? Kravene (need) regnes ut på nytt hvert tikk fra hvem som faktisk kan hjelpe, se
 // levels.js. Derfor kan folk gå fra spillet midt i et brett uten at resten blir sittende fast.
+import { buttonRow } from './knapper.js';
 import { LEVELS } from './levels.js';
 import { setupHazards, stepHazards, settleHazards, danger, bounce, leaveRest, calmAt, hazardRow, looseRows } from './hazards.js';
 
@@ -626,7 +627,7 @@ export function snapshot(s) {
     deathsTotal: s.deathsTotal, deathsLevel: s.deathsLevel,
     solids: s.solids.map(({ x, y, w, h, kind }) => ({ x, y, w, h, kind })),
     players: s.players.map(p => ({ id: p.id, name: p.name, char: p.char, x: p.x, y: p.y, vx: R(p.vx) || 0, vy: R(p.vy) || 0, face: p.face, ground: p.ground, hasKey: p.hasKey, done: p.done, deaths: p.deaths, ...(s.hard ? { safe: p.safe > 0, ring: p.ring } : {}) })),
-    objects: s.objects.map(o => o.f ? hazardRow(o) : ({ id: o.id, type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, need: o.need, have: o.have, on: !!o.on, color: o.color, ...(o.def.mode ? { mode: o.def.mode } : {}), ...(o.type === 'block' ? { stop: o.stop } : {}) })).concat(s.hard ? looseRows(s) : []),
+    objects: s.objects.map(o => o.f ? hazardRow(o) : ({ id: o.id, type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, need: o.need, have: o.have, on: !!o.on, color: o.color, ...(o.def.mode ? { mode: o.def.mode } : {}), ...(o.type === 'block' ? { stop: o.stop } : {}), ...(o.type === 'button' ? buttonRow(s, o) : {}) })).concat(s.hard ? looseRows(s) : []),
     key: s.key ? { x: R(s.key.x), y: R(s.key.y), holder: s.key.holder } : null,
     door: { x: s.door.x, y: s.door.y, w: s.door.w, h: s.door.h, open: s.door.open, ...(s.door.flee ? { st: s.door.st, i: s.door.i } : {}) },
     ...(s.hard ? { cp: s.gcp } : {}),

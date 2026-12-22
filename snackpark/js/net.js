@@ -19,7 +19,7 @@ export const CODE_ALPHABET = 'BCDFGHJKLMNPRSTVXZ';
 const PREFIX = 'snackpark-v1-';
 // One number for the whole release: raise it here and in index.html (?v=) every time something new goes out.
 // The files are then fetched anew, and a page that is still open with the old ones is told to reload.
-export const VERSION = 6;
+export const VERSION = 7;
 const NAME_MAX = 14;
 const NO_NAME = 'Spiller';
 const CHAR_COUNT = 12;

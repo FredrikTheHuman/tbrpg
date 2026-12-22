@@ -187,7 +187,7 @@ export const LEVELS = [
           { id: 'flaate', type: 'mover', color: TEAL, by: TEAL, need: m, x: 27 * T, y: 7 * T, w: rw * T, h: 16, tx: (47 - rw) * T, ty: 7 * T, speed: 95 },
           ...row('n', TEAL, [23.1, 20.7, 18.3], 5, m), ...row('f', TEAL, [51.1, 53.5, 55.9], 5, m),
           pan('v1', 'v2', 58), pan('v2', 'v1', 63.4),
-          ...[RED, BLUE, PINK].flatMap((c, i) => [
+          ...[RED, BLUE, GREEN].flatMap((c, i) => [
             bridge('s' + i, c, [79, 87, 95][i], 7, 6, { need: each[i] }),
             ...row('r' + i, c, [[80, 82, 84], [87, 89, 91], [94, 96, 98]][i], 3, each[i]),
           ]),
