@@ -10,16 +10,29 @@ const WINDOW = 60; // så mange bilder måles ujevnheten over (ca. 2 s)
 
 const mix = (a, b, k) => a + (b - a) * k;
 
+// Verden 2: hoppet denne til et nytt sted i stedet for å flytte seg dit? q er før, p er nå. Alt annet som er fort
+// (hamre, erter, den rullende kula, døra) skal gli hele veien.
+function jumped(q, p) {
+  if (p.safe !== undefined) return q.deaths !== p.deaths;          // døde rett ved sjekkpunktet
+  if (p.st === undefined) return false;                            // verden 1
+  if (p.type === 'pea') return p.st !== q.st;                      // en ny ert på samme plass i lista
+  if (p.type === 'rest') return p.x !== q.x || p.y < q.y || !q.st; // en ny pakke
+  if (p.type === 'chaser') return p.st < q.st;                     // begynner forfra
+  return p.type === 'crusher' && p.skin === 'istapp' && p.st === 3 && q.st === 3; // knust, og en ny vokser ut
+}
+
 // Bildet mellom a og b (k = 0..1). Den som har flyttet seg for langt (startet på nytt), glir ikke.
 export function between(a, b, k) {
   if (!a || a === b || k >= 1 || a.level !== b.level || a.rev !== b.rev) return b;
   const reach = 44 + 14 * Math.max(1, b.tick - a.tick);
   const glide = (list, old) => list.map((p) => {
     const q = old.find((o) => o.id === p.id);
-    if (!q || q.done !== p.done || Math.abs(q.x - p.x) > reach || Math.abs(q.y - p.y) > reach) return p;
+    if (!q || q.done !== p.done || jumped(q, p) || Math.abs(q.x - p.x) > reach || Math.abs(q.y - p.y) > reach) return p;
     return { ...p, x: mix(q.x, p.x, k), y: mix(q.y, p.y, k) };
   });
-  return { ...b, players: glide(b.players, a.players), objects: glide(b.objects, a.objects) };
+  // Døra i verden 2 kan løpe, og da skal den også gli
+  const door = b.door?.st === undefined || !a.door ? b.door : { ...b.door, x: mix(a.door.x, b.door.x, k), y: mix(a.door.y, b.door.y, k) };
+  return { ...b, door, players: glide(b.players, a.players), objects: glide(b.objects, a.objects) };
 }
 
 export function createPlayback() {

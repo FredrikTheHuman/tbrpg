@@ -2,14 +2,15 @@
 //
 // Én av tre roller er i gang om gangen (session): vert, gjest eller øving alene. Alle gir en
 // romtilstand (se host.js), og showRoom() er det eneste stedet som bestemmer hva som vises.
-import { LEVELS } from './levels.js';
+import { LEVELS, lastInWorld } from './levels.js';
 import { hostRoom, joinRoom, cleanName, normalizeCode } from './net.js';
 import { createRenderer } from './render.js';
 import { audio } from './audio.js';
 import { createInput, isTyping } from './input.js';
 import { createHost } from './host.js';
 import { createGuest } from './guest.js';
-import { $, times, buildPicker, showPlayers, showBoard, showParade, portrait, animatePortraits, toast, ask, askOpen, closeAsk } from './ui.js';
+import { $, times, buildPicker, showPlayers, showBoard, showParade, portrait, animatePortraits, toast, ask, askOpen, closeAsk, askedLevel, fillLevels, worldOf, say, hush } from './ui.js';
+import { byTotal } from './causes.js';
 
 const ME = 'snackpark-meg', // i fanen: den du er i rommet her. I nettleseren: forslaget neste gang
    IN_ROOM = 'snackpark-inne', HOSTING = 'snackpark-vert', SOLO_LEVEL = 'snackpark-ovelse';
@@ -41,6 +42,7 @@ const remember = () => { for (const s of [LOCAL, TAB]) store.set(s, ME, JSON.str
 
 // ---------------------------------------------------------------- skjermene
 
+audio.classic = true; // de enkle lydene, til de nye i sound/ er justert ferdig
 const SCREENS = ['start', 'lobby', 'play', 'finale'];
 function go(screen) {
   for (const s of SCREENS) $(s).hidden = s !== screen;
@@ -115,7 +117,7 @@ function watchHint(view, dt) {
 function showRoom(room) {
   const old = shown;
   shown = room;
-  const host = session.isHost, last = room.level + 1 >= LEVELS.length;
+  const host = session.isHost, last = lastInWorld(room.level), evil = worldOf(room.level) === 2;
   setTrouble(trouble === 'pause' ? '' : trouble); // verten sier noe, altså er verten her
 
   if (room.phase === 'lobby') {
@@ -148,6 +150,7 @@ function showRoom(room) {
       tried.walk = tried.jump = false;
       best = null;
       stuckFor = 0;
+      hush();
       showHint(11000);
       audio.music(host); // bare hos verten: ti telefoner med hver sin julesang i utakt blir ikke koselig
       showKeys(14000);
@@ -156,6 +159,7 @@ function showRoom(room) {
     $('pad').classList.remove('is-hidden');
     $('restart').hidden = !host;
     $('swap').hidden = $('keys-swap').hidden = !session.solo;
+    $('skip').classList.toggle('skip--low', !!session.solo); // under «Bytt»
     if (session.solo) { showSwap(); store.set(LOCAL, SOLO_LEVEL, room.level); }
   }
 
@@ -164,17 +168,18 @@ function showRoom(room) {
       closeAsk();
       go('play');
       hideHint();
+      hush();
       $('keys').classList.add('is-gone');
       clearTimeout(winTimer);
-      winTimer = setTimeout(() => { $('win').hidden = false; showScores(false); }, old?.phase === 'play' ? 1500 : 0);
+      winTimer = setTimeout(() => { $('win').hidden = false; showScores(false); audio.play('tally', { n: room.players.length }); }, old?.phase === 'play' ? 1500 : 0);
     }
     $('pad').classList.add('is-hidden');
     $('restart').hidden = true;
     $('swap').hidden = true;
-    $('win-title').textContent = last ? 'Hele veien i mål!' : 'Alle kom i mål!';
+    $('win-title').textContent = last ? 'Hele veien i mål!' : evil ? 'Alle slapp unna!' : 'Alle kom i mål!';
     $('win-total').textContent = times(room.total);
     $('win-here').textContent = room.here;
-    showBoard($('win-board'), room.players, session.id, { here: true });
+    showBoard($('win-board'), room.players, session.id, { here: true, evil });
     $('win-host').hidden = !host;
     $('win-guest').hidden = host;
     $('next').textContent = last ? 'Til premieutdelingen' : 'Neste brett';
@@ -188,16 +193,30 @@ function showRoom(room) {
       if (session.solo) store.set(LOCAL, SOLO_LEVEL, null);
       showParade($('parade'), room.players.filter((p) => p.on).map((p) => p.char));
       audio.play('win');
-      setTimeout(() => shown?.phase === 'final' && audio.play('award'), 1600);
+      setTimeout(() => shown?.phase === 'final' && audio.play('award'), 2500); // når fanfaren er ferdig
     }
     const did = room.from === 0 ? 'Dere klarte alle brettene' : 'Dere kom helt i mål';
     $('finale-lead').textContent = room.total === 0 ? `${did} uten å dø en eneste gang. Imponerende, og litt mistenkelig.` : `${did}, og døde bare ${times(room.total)} på veien.`;
-    showBoard($('finale-board'), room.players, session.id, { titles: true });
+    if (evil) $('finale-lead').textContent = evilLead(byTotal(room.players), room.total);
+    $('finale').classList.toggle('is-evil', evil);
+    $('finale-title').textContent = evil ? 'Dere slapp ut!' : 'God jul!';
+    const more = host && !!LEVELS[room.level + 1]; // det finnes en verden til
+    $('onward').hidden = !more;
+    $('again').textContent = more ? 'Til rommet' : 'Tilbake til rommet';
+    $('again').classList.toggle('btn--primary', !more);
+    showBoard($('finale-board'), room.players, session.id, { titles: true, evil });
     $('again').hidden = !host || session.solo;
     $('finale-guest').hidden = host;
     $('finale-guest').textContent = 'Verten kan starte en ny runde.';
   }
   steer();
+}
+
+// here: døde i det onde kjøkkenet. total: alle, også fra verden 1 når de gikk rett videre derfra.
+function evilLead(here, total) {
+  if (!here) return 'Dere kom dere gjennom det onde kjøkkenet uten å dø. Kjøkkenet er dypt såret.';
+  const extra = total > here ? ` Med verden 1 er det ${total}.` : '';
+  return here === 1 ? `Det onde kjøkkenet er rundet, og det kostet bare én snack.${extra}` : `Det onde kjøkkenet er rundet. Det kostet bare ${here} snacks.${extra}`;
 }
 
 // Startknappen hos verten. Ble spillet avbrutt fordi siden ble lastet på nytt, er det å fortsette førstevalget.
@@ -216,7 +235,7 @@ function showBegin() {
 
 let deathsShown = null;
 function showDeaths(view) {
-  const key = view.players.map((p) => p.id + p.name + p.char + ':' + p.deaths).join('|') + view.deathsTotal + $('scores').hidden;
+  const key = view.players.map((p) => p.id + p.name + p.char + ':' + p.deaths + ':' + p.top).join('|') + view.deathsTotal + $('scores').hidden;
   if (key === deathsShown) return;
   deathsShown = key;
   const n = String(view.deathsTotal ?? 0);
@@ -233,7 +252,7 @@ function showDeaths(view) {
   $('scores-n').textContent = times(Number(n));
   const picks = session.isHost && !session.solo && view.players.length > 1;
   $('scores-tip').hidden = !picks;
-  showBoard($('scores-list'), view.players, session.id, { onPick: picks ? giveRest : null });
+  showBoard($('scores-list'), view.players, session.id, { onPick: picks ? giveRest : null, evil: worldOf(view.level) === 2 });
 }
 async function giveRest(p) {
   if (await question({ title: `La ${p.name} ta en pause?`, text: 'Da slipper dere å vente. Plassen og dødstallet står klart når som helst, med samme kode.', yes: 'Gi en pause', no: 'Nei' })) session?.rest(p.id);
@@ -323,7 +342,7 @@ function leave(error = '', prefill = '') {
 
 const callbacks = {
   onRoom: showRoom,
-  onNote(text) { if (shown && shown.phase !== 'lobby') { toast(text); audio.play(/(tilbake|med)$/.test(text) ? 'join' : 'leave'); } },
+  onNote(text) { if (shown && shown.phase !== 'lobby') { toast(text); audio.play(/(tilbake|med)$/.test(text) ? 'join' : /(gikk|kontakten|pause)$/.test(text) ? 'leave' : ''); } },
 };
 
 async function create() {
@@ -434,12 +453,14 @@ async function practise() {
   audio.unlock();
   me.name = $('name').value.trim() ? cleanName($('name').value) : '';
   remember();
-  let level = Number(store.get(LOCAL, SOLO_LEVEL)) || 0;
-  if (level > 0 && level < LEVELS.length) {
-    const more = await ask({ title: `Fortsette på brett ${level + 1}?`, text: `Sist kom du til «${LEVELS[level].name}».`, yes: 'Fortsett', no: 'Fra starten' });
-    if (more === null) return;
-    if (!more) level = 0;
-  } else level = 0;
+  // Første gang er det rett på brett 1. Siden velger man, og det man kom til sist, er valgt på forhånd.
+  const kept = store.get(LOCAL, SOLO_LEVEL);
+  let level = LEVELS[kept] ? Number(kept) : 0;
+  if (kept !== null) {
+    const yes = await ask({ title: 'Øv alene', text: level > 0 ? `Sist kom du til «${LEVELS[level].name}».` : 'Hvor vil du begynne?', levels: level, yes: 'Start', no: 'Avbryt' });
+    if (!yes || session) return;
+    level = askedLevel();
+  }
   session = createHost({ name: me.name || 'Du', char: me.char }, { ...callbacks, solo: true });
   code = '';
   session.start(level);
@@ -475,7 +496,7 @@ $('name').addEventListener('input', () => { $('error').textContent = ''; });
 
 // ---------------------------------------------------------------- rommet
 
-LEVELS.forEach((L, i) => $('from-level').append(new Option(`Brett ${i + 1}: ${L.name}`, i)));
+fillLevels($('from-level'));
 $('begin').addEventListener('click', () => { if (session?.canStart()) session.start($('from-level').value === 'fortsett' ? null : Number($('from-level').value)); });
 $('from-level').addEventListener('change', () => session?.isHost && showBegin());
 $('leave').addEventListener('click', async () => {
@@ -536,7 +557,15 @@ async function question(q) {
   return yes;
 }
 $('restart').addEventListener('click', async () => {
-  if (await question({ title: 'Starte brettet på nytt?', text: 'Alle begynner fra starten av brettet. Dødstallene beholdes, dessverre.', yes: 'Start på nytt', no: 'Spill videre' })) session?.restart();
+  const evil = worldOf(shown.level) === 2, solo = session.solo, levels = solo ? shown.level : null; // den som øver, kan også velge et annet brett her
+  const yes = await question({ title: solo ? 'På nytt, eller et annet brett?' : 'Starte brettet på nytt?', text: solo ? 'Du begynner fra starten av brettet du velger.' : 'Alle begynner fra starten av brettet. Dødstallene beholdes, dessverre.', levels,
+    yes: solo ? 'Start' : 'Start på nytt', other: evil && !solo ? 'Hopp over brettet' : '', no: 'Spill videre' });
+  if (yes === 'other') session?.skip();
+  else if (yes && solo && askedLevel() !== shown.level) session?.start(askedLevel());
+  else if (yes) session?.restart();
+});
+$('skip').addEventListener('click', async () => {
+  if (await question({ title: 'Hoppe over brettet?', text: 'Dere går rett til det neste. Dødstallene blir med, og kjøkkenet later som ingenting.', yes: 'Hopp over', no: 'Vi gir oss ikke' })) session?.skip();
 });
 $('quit').addEventListener('click', async () => {
   if (session.solo) {
@@ -548,6 +577,7 @@ $('quit').addEventListener('click', async () => {
 $('next').addEventListener('click', () => session?.next());
 $('replay').addEventListener('click', () => session?.replay());
 $('again').addEventListener('click', () => session?.toLobby());
+$('onward').addEventListener('click', () => session?.next());
 $('finish').addEventListener('click', async () => {
   if (session?.isHost && !session.solo && shown.players.some((p) => p.on && p.id !== session.id)
     && !await question({ title: 'Lukke rommet?', text: 'Rommet lukkes for alle.', yes: 'Lukk rommet', no: 'Bli her' })) return;
@@ -586,6 +616,7 @@ if (document.fullscreenEnabled && screen.orientation?.lock && !mouse.matches) { 
 // ---------------------------------------------------------------- nettleseren
 
 for (const type of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(type, () => audio.unlock(), { capture: true, passive: true });
+addEventListener('click', (e) => { if (e.target.closest?.('.btn')) audio.play('tap'); }, { capture: true, passive: true });
 document.addEventListener('gesturestart', (e) => e.preventDefault()); // iOS: ikke zoom med to fingre
 addEventListener('beforeunload', (e) => { if (session?.isHost && !session.solo && shown?.players.some((p) => p.on !== false && p.id !== session.id)) e.preventDefault(); });
 
@@ -602,7 +633,9 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------------------------------------------------------------- hver bilderute
 
+const EVIL_SOUNDS = new Set(['warn', 'snap', 'slam', 'spring', 'flee', 'eat']);
 let lastFrame = 0;
+const lamp = { level: -1, cp: 0 };
 function frame() {
   requestAnimationFrame(frame);
   const now = performance.now(), dt = Math.min(250, now - lastFrame);
@@ -611,7 +644,17 @@ function frame() {
   if (!session) return;
   const out = session.frame(now);
   if (out && !$('play').hidden && shown) {
-    for (const e of out.events) if (!session.hears || session.hears(e, out.view)) audio.play(e.type);
+    const evil = worldOf(out.view.level) === 2;
+    audio.watch(out.view, session.isHost ? undefined : session.id); // hvem hoppet, og hva flytter seg?
+    for (const e of out.events) {
+      if (e.type === 'say') { if (evil && shown.phase === 'play') say(String(e.text).slice(0, 120)); continue; }
+      const own = evil && (e.who || EVIL_SOUNDS.has(e.type));
+      if (session.isHost || (own ? session.hearsEvil(e, out.view) : session.hears(e, out.view))) audio.play(e.type, e);
+    }
+    audio.evil = evil; // egen musikk
+    if (evil && out.view.level === lamp.level && out.view.cp > lamp.cp) audio.play('lykt'); // et nytt sjekkpunkt er tent
+    lamp.level = out.view.level; lamp.cp = out.view.cp;
+    $('skip').hidden = !session.enough;
     renderer.draw(session.isHost ? { ...out.view, events: out.events } : out.view, { t: now / 1000, meId: session.id });
     showDeaths(out.view);
     watchHint(out.view, dt);

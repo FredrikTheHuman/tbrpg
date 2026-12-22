@@ -5,6 +5,9 @@
     ?view=game            prøvebildet i fullskjerm med knapper   &theme=0..4  &still=1  &spread=1  &me=c  &won=1  &fell=1
     ?view=level           et ekte brett fra levels.js: &level=0..4 &n=2..10 &x=flytt spillerne &y=  &gap=avstand mellom dem
                           (piltaster styrer den første, eller den med &me=)
+                          level=5..9 er verden 2. &play=1 lar en robot som bare går til høyre styre de andre
+    ?view=feller          verden 2: hver felle i hver tilstand (0 rolig, 1 varsler, 2 farlig, 3 ferdig)   &theme=0..4  &del=0..3  &gaar=1 går gjennom tilstandene
+    ?view=dod             alle måtene å dø på, på rad og rekke   &arsak=pigg &n=1..10 &takt=sekunder
     ?view=start|lobby|hud|scores|win|finale|lost|loading|chars     &n=2..10 virker på de fleste   &guest=1 lobbyen som gjest
   HTML-en for hver skjerm her er fasit på hvordan klassene i style.css brukes.
 -->
@@ -124,11 +127,12 @@
 <script type="module">
 import { drawChar, drawPortrait, CHARS } from '../js/sprites.js';
 import { createRenderer } from '../js/render.js';
-import { audio } from '../js/audio.js';
+import { audio, EFFECTS } from '../js/audio.js';
 
 const q = new URLSearchParams(location.search), app = document.getElementById('app');
 const mode = q.get('view'), theme = +(q.get('theme') || 0), still = q.has('still');
-const time = () => still ? 2.3 : performance.now() / 1000;
+let frozen = q.has('frys') ? 0 : null; // &frys=2.5 spiller fram til 2,5 sekunder og stopper der, så to bilder kan sammenlignes
+const time = () => frozen !== null ? frozen : still ? 2.3 : performance.now() / 1000;
 const loops = [];
 
 // ---- spillerne. char, navn, fall til sammen, fall på dette brettet
@@ -169,6 +173,53 @@ function mock(t) {
     key: { x: 170, y: 235, holder: q.has('held') ? 'f' : null }, door: { x: 1500, y: G - 80, w: 60, h: 80, open: q.has('open') || on },
     events: still ? [] : (Math.floor(t * 60) % 180 === 0 ? [{ type: 'key', x: 184, y: 249 }] : []),
   };
+}
+// ---- verden 2: én rad per felle, én søyle per tilstand
+function evilView(mock, more) {
+  return { tick: Math.floor(time() * 60), level: 5 + theme, status: 'playing', deathsTotal: 0, cp: 1, mock, objects: mock.objects, key: null, door: null, events: [], ...more };
+}
+function traps(part) {
+  const G = 400, who = cast(3), O = [], S = [], signs = [], btn = '#E5322D', col = i => 120 + i * 190;
+  const place = f => [0, 1, 2, 3].forEach(i => { const o = f(i, col(i)); if (o) O.push({ st: i, ...o, id: o.type + part + O.length }); });
+  const ground = (x, y, w, h = 600) => S.push({ x, y, w, h, kind: 'ground' });
+  if (part === 0) { // pigger, hammer, pinner, istapp, trampoline
+    ground(0, G, 3200);
+    place((i, x) => i < 3 && { type: 'spike', dir: 'up', x, y: G - 20, w: 60, h: 20, near: 1 }); O.push({ id: 'lang', type: 'spike', dir: 'up', st: 2, x: 650, y: G - 20, w: 160, h: 20 });
+    const at = (skin, x0, w, h, y, drop, more = {}) => [0, 1, 2, 3].forEach(i => O.push({ id: skin + i, type: 'crusher', skin, dir: 'down', st: i, x: x0 + i * (w + 60), y: i < 2 ? y : i === 2 ? y + drop * 0.6 : y + drop, w, h, def: y, drop, ...more }));
+    at('hammer', 900, 96, 64, 176, 160); at('pinner', 1560, 56, 160, 80, 160); at('istapp', 2060, 32, 64, 160, 176);
+    [0, 2].forEach((st, i) => O.push({ id: 'pad' + i, type: 'pad', st, x: 2480 + i * 110, y: G - 16, w: 64, h: 16, vx: i * 200 }));
+    signs.push({ x: 60, y: G, text: 'Helt trygt!' }, { x: 850, y: G, text: 'Her er det ingenting å være redd for' });
+  } else if (part === 1) { // gulv, bånd, erter
+    ground(0, G, 240); ground(320, G, 260); ground(1240, G, 2000); S.push({ x: 240, y: G + 60, w: 80, h: 500, kind: 'choco' }, { x: 580, y: G + 60, w: 660, h: 500, kind: 'choco' });
+    O.push({ id: 'f', type: 'crumble', skin: 'falsk', st: 0, x: 240, y: G, w: 80, h: 20 });
+    [0, 1, 2].forEach(i => O.push({ id: 'c' + i, type: 'crumble', st: i, x: 610 + i * 100, y: G, w: 80, h: 20 }));
+    O.push({ id: 'r1', type: 'belt', st: 0, v: 90, x: 920, y: G, w: 300, h: 40 }, { id: 'r2', type: 'belt', st: 1, v: -90, color: PINK, x: 1300, y: G - 120, w: 300, h: 40 }, { id: 'knapp', type: 'button', color: PINK, x: 1330, y: G - 8, w: 40, h: 8, on: false, need: 1, have: 0 });
+    [0, 1].forEach(i => O.push({ id: 's' + i, type: 'shot', skin: 'ert', dir: i ? 'left' : 'right', st: i, x: 1420 + i * 280, y: G - 44, w: 40, h: 40 }, { id: `s${i}.0`, type: 'pea', skin: 'ert', st: 2, x: 1500 + i * 130, y: G - 33, w: 18, h: 18, go: i ? -1 : 1 }));
+    [0, 3, 9, 6, 8].forEach((v, i) => O.push({ id: 'rest' + i, type: 'rest', st: i === 4 ? 1 : 2, v, x: 1800 + i * 46, y: G - 26, w: 36, h: 26 }));
+    signs.push({ x: 160, y: G, text: 'Fast gulv' }, { x: 1770, y: G, text: 'Takk for hjelpen' });
+  } else if (part === 2) { // kula, tidevannet, dørene
+    ground(0, G, 1100); ground(1500, G, 1600);
+    place((i, x) => ({ type: 'chaser', skin: 'ball', x: 90 + i * 170, y: G - 120, w: 120, h: 120, go: i === 2 ? 1 : 0 })); O.push({ id: 't', type: 'chaser', skin: 'tide', st: 2, x: 1100, y: 340, w: 400, h: 500 });
+    [0, 2, 3].forEach((st, i) => O.push({ id: 'm' + i, type: 'mimic', st, x: 1540 + i * 120, y: G - 80, w: 60, h: 80 }));
+    signs.push({ x: 1930, y: G, text: 'Dette er helt sikkert utgangen' });
+  } else { // hammeren som må holdes oppe
+    ground(0, G, 2400); [0, 1, 2].forEach(i => O.push({ id: 'h' + i, type: 'crusher', skin: i === 1 ? 'panne' : 'hammer', dir: 'down', st: [0, 1, 3][i], x: 160 + i * 260, y: i < 2 ? 176 : 336, w: 160, h: 64, need: 2, have: [2, 1, 0][i], color: btn, drop: 160, def: 176 }));
+    O.push({ id: 'k', type: 'button', color: btn, x: 860, y: G - 8, w: 40, h: 8, on: false, need: 1, have: 0 }); [['down', 1000, 60, 60, 20], ['right', 1100, 300, 20, 80], ['left', 1220, 300, 20, 80]].forEach(([dir, x, y, w, h]) => O.push({ id: dir, type: 'spike', dir, st: 2, x, y, w, h })); S.push({ x: 1000, y: 20, w: 60, h: 40, kind: 'brick' }, { x: 1060, y: 290, w: 40, h: 110, kind: 'brick' }, { x: 1240, y: 290, w: 40, h: 110, kind: 'brick' });
+    signs.push({ x: 60, y: G, text: 'Stol på meg' });
+  }
+  const width = part === 3 ? 1500 : part === 2 ? 2300 : part ? 2100 : 2700, defs = O.map(o => ({ ...o, y: o.def ?? o.y })), mock = { signs, objects: defs, checkpoints: [{ x: 60, y: G - 40, x0: 0, x1: 100 }, { x: 420, y: G - 40, x0: 400, x1: 600 }] };
+  return t => { const x = +(q.get('x') || 300), turn = q.has('gaar') ? Math.floor(t / 1.1) % 4 : -1;
+    const objects = O.map(o => turn < 0 || !['spike', 'crusher', 'crumble', 'pad', 'mimic', 'shot'].includes(o.type) ? { ...o, x: o.x + (o.go ? o.go * (t * 120 % 80) : 0) } : { ...o, st: Math.min(turn, { spike: 2, crumble: 2, pad: 2, shot: 1 }[o.type] || 3), y: o.type === 'crusher' ? o.def + (turn > 1 ? o.drop : 0) : o.y });
+    return evilView(mock, { objects, width, height: 560, solids: S, door: { x: width - 130, y: G - 80, w: 60, h: 80, open: false, st: [2, 3, 0][Math.floor(t / 2) % 3], i: 1 }, players: who.map((p, i) => ({ ...p, x: x + i * 50, y: G - 40, vx: 0, vy: 0, face: 1, ground: true, hasKey: !i, done: false, ring: i === 1, safe: i === 2 })) }); };
+}
+const PINK = '#FF8FA3';
+function deaths() {
+  const C = q.has('arsak') ? [q.get('arsak')] : ['pigg', 'hammer', 'pinner', 'istapp', 'ert', 'ball', 'dor', 'klem', 'sjokolade', 'tidevann', 'gulv'], G = 400, who = cast(N), beat = +(q.get('takt') || 1.4); let last = -1;
+  const S = [{ x: 0, y: G, w: 1500, h: 200, kind: 'ground' }, { x: 1700, y: G, w: 400, h: 200, kind: 'ground' }], mock = { signs: [], checkpoints: [{ x: 60, y: G - 40, x0: 0, x1: 300 }], objects: [{ id: 'n', type: 'crusher', skin: 'pinner', dir: 'down', x: 630, y: 80, w: 56, h: 160, drop: 160 }, { id: 'b', type: 'chaser', skin: 'ball', x: 900, y: G - 120, w: 120, h: 120 }, { id: 'm', type: 'mimic', x: 1150, y: G - 80, w: 60, h: 80 }, { id: 'p', type: 'spike', dir: 'up', x: 460, y: G - 20, w: 80, h: 20 }] };
+  return t => { const k = Math.floor(t / beat), u = t % beat, c = C[k % C.length], ev = [], X = { pigg: 500, pinner: 658, ball: 990, dor: 1180, sjokolade: 1590, tidevann: 1560, gulv: 1620 }[c] || 560;
+    if (k !== last) { last = k; const p = who[k % N]; p.deaths++; ev.push({ type: ['sjokolade', 'tidevann', 'gulv'].includes(c) ? 'fall' : 'die', cause: c, who: p.id, x: X, y: ['sjokolade', 'tidevann', 'gulv'].includes(c) ? 545 : c === 'pigg' ? G - 14 : G }); if (c === 'hammer') ev.push({ type: 'slam', x: X, y: G - 40 }); }
+    const objects = mock.objects.map(o => ({ ...o, st: { n: c === 'pinner' && u < 0.6 ? 3 : 0, b: 2, m: c === 'dor' && u < 0.85 ? 2 : 0, p: 2 }[o.id], y: o.id === 'n' && c === 'pinner' && u < 0.6 ? 240 : o.y, x: o.id === 'b' ? 900 + Math.sin(t) * 40 : o.x }));
+    return evilView(mock, { tick: Math.floor(t * 60), events: ev, objects, width: 2100, height: 560, solids: S, cp: 0, players: who.map((p, i) => ({ ...p, x: (q.has('x') ? +q.get('x') : X - 330) + i * 42, y: G - 40, vx: 0, vy: 0, face: 1, ground: true, hasKey: false, done: false, safe: false, ring: false })) }); };
 }
 const pic = drawPortrait;
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
@@ -214,6 +265,8 @@ addEventListener('touchstart', () => { document.body.classList.add('has-touch');
 addEventListener('keydown', () => { document.body.classList.add('has-keys'); document.body.classList.remove('has-touch'); });
 
 if (mode === 'game' || mode === 'hud' || mode === 'scores') { document.body.classList.add('is-playing'); game(app); show('hud'); }
+else if (mode === 'feller') { document.body.classList.add('is-playing'); const cv = el('canvas', 'game'); app.append(cv); const r = createRenderer(cv), f = traps(+(q.get('del') || 0)); loops.push(t => r.draw(f(t), { t, meId: 'a', bottomInset: 10 })); }
+else if (mode === 'dod') { document.body.classList.add('is-playing'); const cv = el('canvas', 'game'); app.append(cv); const r = createRenderer(cv), f = deaths(); loops.push(t => r.draw(f(t), { t, meId: ME, bottomInset: 10 })); }
 else if (mode === 'level') {
   document.body.classList.add('is-playing'); show('hud');
   const S = await import('../js/sim.js');
@@ -225,7 +278,7 @@ else if (mode === 'level') {
   const cv = el('canvas', 'game'); app.prepend(cv); const r = createRenderer(cv), keys = {}; let acc = 0, last = time();
   addEventListener('keydown', e => { keys[e.key] = 1; }); addEventListener('keyup', e => { keys[e.key] = 0; });
   loops.push(t => { acc += Math.min(0.1, t - last); last = t; let ev = [];
-    while (acc > S.TICK) { acc -= S.TICK; S.step(st, { [ME]: { left: !!keys.ArrowLeft, right: !!keys.ArrowRight, jump: !!keys.ArrowUp } }); ev = ev.concat(st.events); }
+    while (acc > S.TICK) { acc -= S.TICK; S.step(st, { ...(q.has('play') ? Object.fromEntries(st.players.map((p, i) => [p.id, { right: (st.tick + i * 37) % 170 > 24, jump: (st.tick + i * 23) % 71 < 9 }])) : {}), [ME]: { left: !!keys.ArrowLeft, right: !!keys.ArrowRight, jump: !!keys.ArrowUp } }); ev = ev.concat(st.events); }
     const v = S.snapshot(st); v.events = ev; r.draw(v, { t, meId: ME }); });
 }
 else if (['win', 'lost', 'loading'].includes(mode)) { document.body.classList.add('is-playing'); game(app); show('hud'); show(mode); }
@@ -246,9 +299,12 @@ else {
   if (mode !== 'chars') for (let i = 0; i < 5; i++) { const b = el('div', 'gallery__game'); wrap.append(b); game(b, { theme: i }); }
   const snd = el('p', '', '<b>Lyd:</b> '); wrap.append(snd);
   ['jump', 'land', 'button', 'key', 'door', 'fall', 'win', 'join', 'tally', 'award', 'tap'].forEach(n => { const b = el('button', 'btn btn--small', n); b.onclick = () => { audio.unlock(); audio.play(n); }; snd.append(b, ' '); });
+  const mean = el('p', '', '<b>Verden 2:</b> '); wrap.append(mean); EFFECTS.filter(n => /:|warn|snap|slam|spring|flee|lykt/.test(n)).forEach(n => { const b = el('button', 'btn btn--small', n); b.onclick = () => { audio.unlock(); audio.play(n); }; mean.append(b, ' '); });
+  const lair = el('button', 'btn btn--small btn--teal', 'musikk i verden 2'); lair.onclick = () => { audio.unlock(); audio.evil = !audio.evil; audio.music(true); }; mean.append(lair, ' '); nav.innerHTML += ' · ' + [0, 1, 2, 3].map(d => `<a href="?view=feller&del=${d}&gaar=1">feller ${d + 1}</a>`).join(' · ') + ' · <a href="?view=dod">dødsfall</a> · ' + [5, 6, 7, 8, 9].map(l => `<a href="?view=level&level=${l}">brett ${l + 1}</a>`).join(' · ');
   let on = false; const m = el('button', 'btn btn--small btn--teal', 'musikk'); m.onclick = () => { audio.unlock(); audio.music(on = !on); }; snd.append(m);
 }
 fill();
+if (frozen !== null) for (; frozen < +q.get('frys'); frozen += 1 / 60) for (const f of loops) f(frozen);
 const frame = () => { const t = time(); for (const f of loops) f(t); requestAnimationFrame(frame); };
 frame();
 </script>

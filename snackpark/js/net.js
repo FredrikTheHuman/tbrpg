@@ -17,7 +17,9 @@ export const HOST_ID = 'p1';
 export const CODE_ALPHABET = 'BCDFGHJKLMNPRSTVXZ';
 
 const PREFIX = 'snackpark-v1-';
-const PROTOCOL = 2;
+// One number for the whole release: raise it here and in index.html (?v=) every time something new goes out.
+// The files are then fetched anew, and a page that is still open with the old ones is told to reload.
+export const VERSION = 3;
 const NAME_MAX = 14;
 const NO_NAME = 'Spiller';
 const CHAR_COUNT = 12;
@@ -75,6 +77,8 @@ const TEXT = {
   lost: 'Mistet kontakten med rommet. Trykk «Bli med» for å komme inn igjen.',
   gone: 'Verten kom ikke tilbake. Prøv «Bli med» igjen, eller skriv den nye koden hvis verten har laget et nytt rom.',
   busy: 'Rommet ser ut til å være åpent i en annen fane. Fortsett der.',
+  oldGuest: 'Noen vil inn med en gammel utgave av spillet. Be dem laste siden på nytt.',
+  oldHost: 'Det er kommet en ny utgave av spillet. Last siden på nytt, så slipper de andre inn.',
 };
 // Trying again by itself will not help with these.
 const FINAL = new Set(['full', 'started', 'version', 'refused', 'browser', 'load', 'taken']);
@@ -402,13 +406,14 @@ function applyRows(base, changed) {
   return rows;
 }
 
-// Events are nearly always { type, x, y }; those travel as three values.
+// Events are nearly always { type, x, y }; those travel as three values. World 2 adds cause and who.
 function packEvent(event) {
-  const { type, x, y, ...more } = event ?? {};
+  const { type, x, y, cause, who, ...more } = event ?? {};
   const plain = typeof type === 'string' && Number.isFinite(x) && Number.isFinite(y) && !Object.keys(more).length;
-  return plain ? [type, Math.round(x), Math.round(y)] : [event];
+  if (plain && cause && who) return [type, Math.round(x), Math.round(y), cause, who];
+  return plain && !cause && !who ? [type, Math.round(x), Math.round(y)] : [event];
 }
-const unpackEvent = ([a, x, y]) => (typeof a === 'string' ? { type: a, x, y } : a);
+const unpackEvent = ([a, x, y, cause, who]) => (typeof a === 'string' ? { type: a, x, y, ...(who ? { cause, who } : {}) } : a);
 
 // Prepares a message once for all receivers. Events are numbered per receiver so that a lost
 // packet does not lose a sound.
@@ -722,6 +727,7 @@ export async function hostRoom({ onJoin, onLeave, onInput, onStatus, onMessage, 
   let nextId = resume?.nextId ?? 2;
   for (const { token, id, name, left } of resume?.seats ?? []) seats.set(token, { id, name, link: null, lostAt: left ? 0 : Date.now() });
   let started = false;
+  let toldAt = 0; // when the host last heard about another version
   let closed = false;
 
   const active = () => [...seats.values()].filter((s) => s.link);
@@ -739,7 +745,13 @@ export async function hostRoom({ onJoin, onLeave, onInput, onStatus, onMessage, 
 
   function admit(link, frame) {
     const refuse = (why) => link.close({ k: 'no', why });
-    if (frame.v !== PROTOCOL) return refuse('version');
+    if (frame.v !== VERSION) {
+      if (Number.isInteger(frame.v) && Math.abs(Date.now() - toldAt) > 15000) {
+        toldAt = Date.now();
+        call(onStatus, frame.v > VERSION ? TEXT.oldHost : TEXT.oldGuest, 'warn');
+      }
+      return refuse('version');
+    }
     if (typeof frame.token !== 'string' || !/^[0-9a-f]{32}$/.test(frame.token)) return refuse('refused');
 
     const name = cleanName(frame.name);
@@ -1052,7 +1064,7 @@ export async function joinRoom(code, { name, char } = {}, { onMessage, onStatus,
           },
         );
         greeting = fresh;
-        fresh.sendReliable(JSON.stringify({ k: 'hi', v: PROTOCOL, token, name, char, auto: reconnecting ? 1 : 0 }));
+        fresh.sendReliable(JSON.stringify({ k: 'hi', v: VERSION, token, name, char, auto: reconnecting ? 1 : 0 }));
       });
       if (closed) throw netError('closed');
     } catch (err) {

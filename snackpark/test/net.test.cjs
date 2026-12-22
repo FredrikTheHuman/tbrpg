@@ -134,7 +134,7 @@ const stream = (page, hz = 30, fill = 0) =>
 
 // Ten in a real game: the host runs sim.js at 60 Hz and sends 30 snapshots a second, while all press
 // buttons at random. The host has a browser of its own, so that its processor use can be measured.
-async function bigGame() {
+async function bigGame(level = 4) {
   const own = await chromium.launch();
   browsers.push(own);
   const h = await open(peerPort, () => {
@@ -150,7 +150,7 @@ async function bigGame() {
   h.browserProcess = await own.newBrowserCDPSession();
   h.cdp = await h.context().newCDPSession(h);
   await h.cdp.send('Performance.enable');
-  const code = await h.evaluate(async () => {
+  const code = await h.evaluate(async (level) => {
     const sim = await import('./js/sim.js');
     const log = (window.log = []);
     const inputs = (window.inputs = {});
@@ -174,7 +174,7 @@ async function bigGame() {
       onInput: (id, input) => (inputs[id] = input),
     });
     window.start = () => {
-      state = sim.createState(4, lobby);
+      state = sim.createState(level, lobby);
       room.broadcast(message('start'));
       let last = performance.now();
       let ticks = 0;
@@ -196,7 +196,7 @@ async function bigGame() {
       }, 8);
     };
     return room.code;
-  });
+  }, level);
   const guests = await Promise.all(Array.from({ length: 9 }, () => open()));
   const slow = await guests[4].context().newCDPSession(guests[4]);
   await slow.send('Network.enable');
@@ -330,6 +330,99 @@ const tests = {
       assert.ok(sizes.at(-1) < 1100, `${sizes.at(-1)} tegn får ikke plass i én nettverkspakke`);
     }
     return `tegn per bilde, snitt/største for hvert brett: ${sizes.map((n, i) => n + (i % 2 ? '  ' : '/')).join('')}`;
+  },
+
+  // Verden 2 slik den faktisk går: hele verten, med årsaker og høyttaler, pakket, delvis mistet og pakket ut igjen
+  async 'verden 2 fra verten til gjesten, med tap underveis'() {
+    const own = (name) => import(require('url').pathToFileURL(path.join(ROOT, 'js', name)).href);
+    const [{ createHost }, { LEVELS }] = [await own('host.js'), await own('levels.js')];
+    const source = fs.readFileSync(path.join(ROOT, 'js/net.js'), 'utf8') + '\nexport { createPacker, createSender, createReceiver };';
+    const inner = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+    let seed = 11;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const said = [];
+    for (let level = LEVELS.findIndex((L) => L.hard); level < LEVELS.length; level++) {
+      const pack = inner.createPacker();
+      const fast = [];
+      const heard = [];
+      let got = null;
+      let room = null;
+      const receive = inner.createReceiver((m) => {
+        if (m.type === 'room') room = m;
+        if (m.type === 'snap') { got = m.s; heard.push(...m.s.events.filter((e) => e.type === 'say').map((e) => e.text)); }
+      });
+      const send = inner.createSender({
+        open: true, fastOk: true, buffered: () => 0, fastReady: () => true, fastBuffered: () => 0,
+        sendReliable: (t) => receive(JSON.parse(t)),
+        sendFast: (t) => fast.push(Buffer.byteLength(t)) && random() > 0.1 && receive(JSON.parse(t)),
+      });
+      const host = createHost({ name: 'Tante Tone Bjørg', char: 0 }, { onRoom() {} });
+      host.attach({ broadcast: (m) => send(pack(m)), send: (id, m) => send(pack(m)), save: () => ({}) });
+      for (let i = 2; i <= 10; i++) host.onJoin(`p${i}`, { name: `Svigerinne nr ${i}`, char: i });
+      host.start(level);
+      const spoken = [];
+      let now = 0;
+      let compared = 0;
+      for (let t = 1; t <= 4000; t++) {
+        for (let i = 1; i <= 10; i++) if (random() < 0.04) {
+          const input = { left: random() < 0.25, right: random() < 0.75, jump: random() < 0.5 };
+          if (i > 1) host.onInput(`p${i}`, input); else host.input(input);
+        }
+        const out = host.frame(now += 1000 / 60);
+        spoken.push(...out.events.filter((e) => e.type === 'say').map((e) => e.text));
+        if (got?.tick !== host.view.tick) continue;
+        compared++;
+        assert.deepStrictEqual({ ...got, events: 0 }, { ...rounded(host.view), events: 0 });
+      }
+      assert.ok(compared > 1000, `${compared}`);
+      assert.ok(spoken.length > 3 && heard.length >= spoken.length - 1 && heard.every((t) => spoken.includes(t)), `${heard.length} av ${spoken.length} linjer`);
+      assert.ok(room.players.length === 10 && room.players.every((p) => p.by));
+      const most = Math.max(...fast);
+      said.push(`${level + 1}: ${Math.round(fast.reduce((a, b) => a + b, 0) / fast.length)}/${most}`);
+      assert.ok(most < 1180, `brett ${level + 1}: ${most} byte får ikke plass i én nettverkspakke`);
+    }
+    return `byte per bilde med ti, snitt/største: ${said.join('  ')}`;
+  },
+
+  // Alle filene hentes med samme nummer, så ingen får noen gamle og noen nye
+  async 'utgaven står likt alle steder'() {
+    const { VERSION } = await import(require('url').pathToFileURL(path.join(ROOT, 'js/net.js')).href);
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const map = JSON.parse(/<script type="importmap">([^]*?)<\/script>/.exec(html)[1]).imports;
+    const files = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${dir}/${f.name}`) : f.name.endsWith('.js') ? [`${dir}/${f.name}`] : []));
+    const missing = files('js').filter((f) => f !== 'js/boot.js' && f !== 'js/main.js' && map[`./${f}`] !== `./${f}?v=${VERSION}`);
+    assert.deepStrictEqual(missing, [], 'disse mangler eller har feil nummer i index.html');
+    assert.deepStrictEqual(Object.keys(map).filter((k) => !fs.existsSync(path.join(ROOT, k))), [], 'disse finnes ikke');
+    const links = [...html.matchAll(/(?:href|src)="((?:js|css)\/[^"]+)"/g)].map((m) => m[1]);
+    assert.ok(links.length > 5 && links.every((l) => l.endsWith(`?v=${VERSION}`)), links.join());
+    assert.ok(html.indexOf('importmap"') < html.indexOf('modulepreload'), 'kartet må stå først');
+    return `utgave ${VERSION}, ${Object.keys(map).length} filer`;
+  },
+
+  // En fane som har stått åpen siden forrige utgave
+  async 'gammel og ny utgave får klar beskjed'() {
+    const old = async () => {
+      const p = await open();
+      await p.context().route('**/js/net.js', async (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(ROOT, 'js/net.js'), 'utf8').replace(/(export const VERSION = )(\d+)/, (_, a, n) => a + (n - 1)) }));
+      await p.reload();
+      await p.waitForFunction(() => window.net);
+      return p;
+    };
+    const h = await open();
+    const code = await host(h);
+    const guest = await old();
+    const r = await join(guest, code);
+    assert.strictEqual(r.code, 'version', JSON.stringify(r));
+    assert.match(r.error, /Last siden på nytt/);
+    assert.match((await log(h, 'status')).at(-1)[1], /gammel utgave.*laste siden på nytt/);
+    assert.strictEqual((await join(guest, code)).code, 'version');
+    assert.strictEqual((await log(h, 'status')).filter((e) => /gammel utgave/.test(e[1])).length, 1, 'verten skal ikke mases på');
+    assert.strictEqual((await log(h, 'join')).length, 0);
+    const oldHost = await old();
+    const code2 = await host(oldHost);
+    assert.strictEqual((await join(await open(), code2)).code, 'version');
+    assert.match((await log(oldHost, 'status')).at(-1)[1], /ny utgave/);
+    return r.error;
   },
 
   async 'samme snack etter lukket fane og på annen maskin, men ikke for naboen'() {
@@ -796,7 +889,7 @@ const tests = {
         await new Promise((r) => setTimeout(r, 500));
         return got.map((d) => JSON.parse(d));
       };
-      const hi = (o) => JSON.stringify({ k: 'hi', v: 2, token: 'ab'.repeat(16), ...o });
+      const hi = (o) => JSON.stringify({ k: 'hi', v: net.VERSION, token: 'ab'.repeat(16), ...o });
       const version = await talk(hi({ v: 99 }));
       const token = await talk(hi({ token: { x: 1 } }));
       const ok = await talk(['', 'null', '[]', '{', 'x'.repeat(100000), '{"k":5}', '{"__proto__":{"a":1},"k":"hi"}', hi({ name: { toString: 1 }, char: 1e99 })], [
@@ -921,6 +1014,34 @@ const tests = {
       `vert med seks ganger tregere prosessor: siden opptar ${phone.page} % av tiden, minst ${worst(phone.guests, 'hz', Math.min)} bilder/s, pause ${worst(phone.guests, 'gap')} ms`,
       `dødsfall: ${deaths}, likt hos alle ti`,
     ].join('\n      ');
+  },
+
+  // Det mest krevende brettet i verden 2, målt på de ferdige brettene
+  async 'ti: båndbredde på det verste brettet i verden 2'() {
+    const own = (name) => import(require('url').pathToFileURL(path.join(ROOT, 'js', name)).href);
+    const [sim, { LEVELS }] = [await own('sim.js'), await own('levels.js')];
+    const ten = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, name: 'x', char: i }));
+    // De tingene som endrer seg mest i løpet av tjue sekunder
+    const busy = LEVELS.map((L, level) => {
+      if (!L.hard) return [0, level];
+      const s = sim.createState(level, ten);
+      let last = '';
+      let n = 0;
+      for (let t = 0; t < 1200; t++) {
+        sim.step(s, Object.fromEntries(ten.map((p, i) => [p.id, { right: (t + i * 30) % 200 < 150, jump: (t + i * 13) % 60 < 20 }])));
+        const now = JSON.stringify(sim.snapshot(s).objects);
+        if (now !== last) n += sim.snapshot(s).objects.filter((o, i) => !last.includes(JSON.stringify(o))).length;
+        last = now;
+      }
+      return [n, level];
+    }).sort((a, b) => b[0] - a[0])[0][1];
+    const game = await bigGame(busy);
+    await sleep(2000);
+    const m = await measure(game, 10000);
+    const deaths = await everyoneAgrees(game);
+    assert.ok(m.upload < 260, `${m.upload} kB/s`);
+    for (const g of m.guests) assert.ok(g.hz > 25 && g.age95 < 100, JSON.stringify(g));
+    return `brett ${busy + 1}: opplasting ${m.upload} kB/s = ${(m.upload * 8 / 1000).toFixed(2)} Mbit/s, ${m.packets} pakker/s, minst ${Math.min(...m.guests.map((g) => g.hz))} bilder/s, alder 95 % under ${Math.max(...m.guests.map((g) => g.age95))} ms, ${deaths} dødsfall likt hos alle`;
   },
 
   async 'ti: tre faller ut, en laster på nytt, plassene holdes av, verten sover'() {

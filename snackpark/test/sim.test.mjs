@@ -3,7 +3,9 @@
 //       node snackpark/test/sim.test.mjs fuzz 4 20  bare brett 4, 20 frø per antall spillere (også folk)
 // Robotene under spiller brettene bare med venstre/høyre/hopp. De leser tilstanden, men endrer den aldri.
 import { createState, step, addPlayer, removePlayer, snapshot, PLAYER_W, PLAYER_H } from '../js/sim.js';
-import { LEVELS } from '../js/levels.js';
+import { LEVELS as ALL } from '../js/levels.js';
+
+const LEVELS = ALL.filter(L => !L.world);   // verden 1. Verden 2 har sin egen test, hazards.test.mjs
 
 const T = 40;
 const mk = n => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'Snack ' + i, char: i % 12 }));

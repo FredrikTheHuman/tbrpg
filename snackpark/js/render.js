@@ -13,6 +13,7 @@
 // selv etter om berøringsknappene er framme (.has-touch / .has-keys på <body>, ellers om det er mus).
 
 import { drawChar } from './sprites.js';
+import { createEvil, BURNT } from './render2.js';
 
 const CR = '#FFF1D6', RD = '#E5322D', IN = '#1D1A2B', TE = '#1F9E9A', YE = '#FFC531', PK = '#FF8FA3';
 const T = Math.PI * 2;
@@ -255,7 +256,7 @@ export function createRenderer(canvas) {
   const isLake = k => /lake|choc|sjok|water|vann|lava|hazard/i.test(k || '');
   function prepTerrain(v) {
     let sum = 0; for (const s of v.solids) sum += s.x * 3 + s.y * 5 + s.w * 7 + s.h * 11;
-    const key = [v.level, v.solids.length, v.width, v.height, sum].join('|');
+    const evil = v.cp !== undefined, key = [v.level, v.solids.length, v.width, v.height, sum].join('|');
     if (key === terrainKey) return;
     terrainKey = key;
     const all = v.solids.filter(s => !isLake(s.kind));
@@ -265,7 +266,7 @@ export function createRenderer(canvas) {
     });
     const touches = (px, py, me) => ext.some(o => o !== me && px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + o.h);
     const t = { outline: new Path2D(), earth: new Path2D(), brick: new Path2D(), mortar: new Path2D(), wafer: new Path2D(), dots: new Map(), lines: new Path2D(), snow: new Path2D(), lakes: [], fill: ctx.createLinearGradient(0, v.height - 220, 0, v.height + 60) };
-    t.fill.addColorStop(0, '#CE8850'); t.fill.addColorStop(1, '#A9642F');
+    t.evil = evil; t.fill.addColorStop(0, evil ? BURNT.earth[0] : '#CE8850'); t.fill.addColorStop(1, evil ? BURNT.earth[1] : '#A9642F');
     ext.forEach((e, n) => {
       const R = Math.min(9, e.w / 2, e.h / 2), q = 2;
       const rad = [touches(e.x - q, e.y + q, e) || touches(e.x + q, e.y - q, e), touches(e.x + e.w + q, e.y + q, e) || touches(e.x + e.w - q, e.y - q, e),
@@ -310,15 +311,15 @@ export function createRenderer(canvas) {
     terrain = t;
   }
   function drawTerrain(x0, x1) {
-    const t = terrain;
+    const t = terrain, B = t.evil && BURNT; // verden 2 er den samme pepperkaka, litt brent
     ctx.lineJoin = 'round'; ctx.strokeStyle = IN; ctx.lineWidth = 7; ctx.stroke(t.outline);
     ctx.fillStyle = t.fill; ctx.fill(t.earth);
-    ctx.fillStyle = 'rgba(110,52,18,.45)'; for (let c = Math.floor(x0 / 400) - 1; c <= x1 / 400; c++) if (t.dots.has(c)) ctx.fill(t.dots.get(c));
-    ctx.fillStyle = '#EDB877'; ctx.fill(t.brick); ctx.strokeStyle = '#CB8D4F'; ctx.lineWidth = 2.5; ctx.stroke(t.mortar);
-    ctx.fillStyle = '#F6CD92'; ctx.fill(t.wafer);
-    ctx.strokeStyle = '#D79A55'; ctx.lineWidth = 3; ctx.stroke(t.lines);
+    ctx.fillStyle = B ? B.dots : 'rgba(110,52,18,.45)'; for (let c = Math.floor(x0 / 400) - 1; c <= x1 / 400; c++) if (t.dots.has(c)) ctx.fill(t.dots.get(c));
+    ctx.fillStyle = B ? B.brick : '#EDB877'; ctx.fill(t.brick); ctx.strokeStyle = B ? B.mortar : '#CB8D4F'; ctx.lineWidth = 2.5; ctx.stroke(t.mortar);
+    ctx.fillStyle = B ? B.wafer : '#F6CD92'; ctx.fill(t.wafer);
+    ctx.strokeStyle = B ? B.lines : '#D79A55'; ctx.lineWidth = 3; ctx.stroke(t.lines);
     ctx.strokeStyle = IN; ctx.lineWidth = 5; ctx.stroke(t.snow);
-    ctx.fillStyle = '#FFFEFA'; ctx.fill(t.snow);
+    ctx.fillStyle = B ? B.top : '#FFFEFA'; ctx.fill(t.snow);
   }
   function drawLakes(t, x0, x1) {
     for (const l of terrain.lakes) {
@@ -480,7 +481,7 @@ export function createRenderer(canvas) {
   }
   function drawDoor(v, t, k, sc) {
     const d = v.door; if (!d) return;
-    const w = d.w, h = d.h, a = glide('door', d.open ? 1 : 0, k * 0.7), M = 26;
+    const w = d.w, h = d.h, a = glide(d.mimic ? 'mimic' : 'door', d.open ? 1 : 0, k * 0.7), M = 26;
     const frame = open => sprite(`door${open}${w}x${h}`, w + M * 2, h + M + 6, sc, c => {
       c.translate(M, M + 2);
       rr(c, -7, -4, w + 14, h + 5, [w / 2, w / 2, 0, 0], '#8A4A20', 4.5);
@@ -535,6 +536,7 @@ export function createRenderer(canvas) {
   let lastTick = -1;
   function takeEvents(v) {
     if (v.tick === lastTick) return; lastTick = v.tick;
+    if (hard) evil.events();
     for (const e of v.events || []) {
       const x = e.x, y = e.y;
       if (e.type === 'jump') emit(4, () => ({ x: x + rnd(-10, 10), y, vx: rnd(-50, 50), vy: rnd(-30, 0), r: rnd(3, 5), max: 0.35 }));
@@ -584,7 +586,8 @@ export function createRenderer(canvas) {
     const act = v.players.filter(p => !p.done), base = clamp(Math.min(H / 405, W / 660), 0.76, 2.4), minZ = Math.max(MIN_ZOOM, base * 0.52);
     const me = act.find(p => p.id === meId) || act.slice().sort((a, b) => a.x - b.x)[act.length >> 1];
     // luft rundt figurene, i skjermpiksler: plass til lue, navn og knapper
-    const padX = Math.max(Math.min(W * 0.13, 110), safeL + 26, safeR + 26), padT = 62, padB = 34 + inset;
+    const lift = hard && inset >= 40 && H < 520 ? 28 : 0; // verden 2 på liggende telefon: gulvet over knappene, så ingen felle gjemmer seg bak dem
+    const padX = Math.max(Math.min(W * 0.13, 110), safeL + 26, safeR + 26), padT = 62, padB = 34 + inset + lift;
     let x0, x1, y0, y1, fx, fy, inn = act;
     const add = (x, y, w, h) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y); y1 = Math.max(y1, y + h); };
     const measure = () => {
@@ -607,10 +610,11 @@ export function createRenderer(canvas) {
     // litt under midten når det er god plass, så man ser mer av det som er over
     let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (padB - padT) / 2 / z - Math.max(0, (H / z - (y1 - y0)) * 0.06);
     cx = v.width <= hw * 2 ? v.width / 2 : clamp(cx, hw, v.width - hw);
-    cy = Math.min(Math.max(cy, hh - 260), v.height + (safeB * (inset > 40) + Math.max(0, inset - safeB - 60)) / z - hh);
+    cy = Math.min(Math.max(cy, hh - 260), v.height + (safeB * (inset > 40) + Math.max(0, inset - safeB - 60) + lift) / z - hh);
     const key = v.level + '|' + v.width + '|' + W + 'x' + H;
     if (cam.key !== key) { cam.key = key; cam.x = cx; cam.y = cy; cam.z = z; }
-    cam.x += (cx - cam.x) * ease(dt, 6); cam.y += (cy - cam.y) * ease(dt, 5); cam.z += (z - cam.z) * ease(dt, z < cam.z ? 4 : 1.6);
+    const lag = hard ? evil.lag() : 1;
+    cam.x += (cx - cam.x) * ease(dt, 6 * lag); cam.y += (cy - cam.y) * ease(dt, 5 * lag); cam.z += (z - cam.z) * ease(dt, z < cam.z ? 4 : 1.6);
     cam.up = (cam.y + H / 2 / cam.z - v.height) * cam.z; // hvor langt opp fra bunnen vi ser
   }
 
@@ -621,7 +625,8 @@ export function createRenderer(canvas) {
     let q = vis.get(p.id);
     if (!q) vis.set(p.id, q = { y: p.y, vy: 0, ground: p.ground, landT: -9, out: p.done ? 1 : 0, airT: 0, jumpT: -9, deaths: p.deaths || 0, dip: -99, lx: p.x, ly: p.y });
     const deaths = p.deaths || 0;
-    if (deaths > q.deaths) { q.dip = t; ghosts.push({ char: p.char, x: q.lx, y: q.ly, t }); if (ghosts.length > 10) ghosts.shift(); }
+    if (hard) { if (evil.wet(p.id) > (q.wet || 0)) q.dip = q.wet = evil.wet(p.id); } // verden 2: hendelsen sier hva som skjedde
+    else if (deaths > q.deaths) { q.dip = t; ghosts.push({ char: p.char, x: q.lx, y: q.ly, t }); if (ghosts.length > 10) ghosts.shift(); }
     q.deaths = deaths; q.lx = p.x; q.ly = p.y;
     if (dt > 0) q.vy += ((p.y - q.y) / dt - q.vy) * 0.5; q.y = p.y;
     if (p.ground && !q.ground && q.airT > 0.08) q.landT = t; if (!p.ground && q.ground) q.jumpT = t;
@@ -637,7 +642,8 @@ export function createRenderer(canvas) {
       const q = visual(p, t, dt); if (q.out >= 1) continue;
       let { x, y } = p, w = PW, h = PH;
       if (q.out > 0) { const f = 1 - q.out, d = v.door; const cx = d ? x + (d.x + d.w / 2 - w / 2 - x) * q.out : x; w *= f; h *= f; x = cx + (PW - w) / 2; y = y + PH - h; }
-      drawChar(ctx, p.char, x, y, w, h, { face: p.face || 1, t: t + p.char * 0.37, moving: Math.abs(p.vx) > MOVE_EPS, air: q.airT > 0.06, squash: q.sq, ring: p.id === meId ? YE : '', choco: t - q.dip < DIP && t >= q.dip });
+      const paint = more => drawChar(ctx, p.char, x, y, w, h, { face: p.face || 1, t: t + p.char * 0.37, moving: Math.abs(p.vx) > MOVE_EPS, air: q.airT > 0.06, squash: q.sq, ring: p.id === meId ? YE : '', choco: t - q.dip < DIP && t >= q.dip, ...more });
+      if (hard) evil.player(p, x, y, w, h, q.sq, paint); else paint();
       if (t - q.dip >= DIP && q.dip > 0) { q.dip = -99; emit(7, () => ({ x: x + rnd(4, w - 4), y: y + rnd(12, h), vx: rnd(-70, 70), vy: rnd(-90, 0), g: 500, r: rnd(2.5, 4.5), c: '#8A4F2C', o: 1, max: 0.45 })); }
     }
     if (vis.size > v.players.length) for (const id of vis.keys()) if (!v.players.some(p => p.id === id)) vis.delete(id);
@@ -749,6 +755,10 @@ export function createRenderer(canvas) {
     ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = IN; ctx.stroke(); ctx.fillStyle = YE; ctx.fill(); ctx.restore();
   }
 
+  // ---------- verden 2 ----------
+  let hard = false; // slemt brett? Da tegner render2.js fellene, dødsfallene og kjøkkenet bak
+  const evil = createEvil({ ctx, rr, symbol, badge, tag, emit, cssColor, drawDoor, cam, marks, symbols: () => symbols, size: () => ({ W, H, dpr }) });
+
   // ---------- hovedløkke ----------
   function resize() {
     const r = canvas.getBoundingClientRect(), w = Math.round(r.width || window.innerWidth), h = Math.round(r.height || window.innerHeight);
@@ -771,33 +781,37 @@ export function createRenderer(canvas) {
     watchPace(gone); if (!sized) resize();
     const inset = bottomInset === undefined ? (touchUi() ? (H < 520 ? 52 : 116) + safeB : 24) : bottomInset;
     const theme = (((view.level | 0) % THEMES.length) + THEMES.length) % THEMES.length;
+    hard = view.cp !== undefined; if (hard) evil.begin(view, t, dt, meId); // verden 2
     prepTerrain(view); prepSymbols(view); takeEvents(view); moveCamera(view, meId, dt, inset);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawBackground(theme, cam);
+    if (hard) evil.background(theme); else drawBackground(theme, cam);
+    const [qx, qy] = hard ? evil.shake() : [0, 0];
     const z = cam.z, sc = z * dpr, k = ease(dt, 11);
-    ctx.setTransform(sc, 0, 0, sc, (W / 2 - cam.x * z) * dpr, (H / 2 - cam.y * z) * dpr);
+    ctx.setTransform(sc, 0, 0, sc, (W / 2 - cam.x * z + qx) * dpr, (H / 2 - cam.y * z + qy) * dpr);
     const x0 = cam.x - W / 2 / z, x1 = cam.x + W / 2 / z, seen = o => o.x < x1 + 60 && o.x + o.w > x0 - 60;
     const objs = view.objects || []; marks.length = 0;
     drawDoorGlow(view, t);
     for (const o of objs) if (o.type === 'gate' && seen(o)) { if (o.mode === 'bridge') drawBridge(o, k, sc, t); else drawGate(o, k, sc); }
     drawScale(objs.filter(isScale));
     for (const o of objs) if (o.type === 'button' && seen(o)) drawButton(o, k, t, sc);
+    if (hard) evil.back(x0, x1);
     drawTerrain(x0, x1);
-    drawDoor(view, t, k, sc);
+    if (hard) { evil.things(x0, x1, k); evil.door(view, k); } else drawDoor(view, t, k, sc);
     for (const o of objs) if ((o.type === 'lift' || o.type === 'mover') && seen(o)) drawPlatform(o, t, sc);
     for (const o of objs) if (o.type === 'block' && seen(o)) drawBlock(o, sc, t);
     if (view.key && view.key.holder == null) drawKey(view, t, dt, sc);
     drawPlayers(view, meId, t, dt);
     for (const o of objs) if (o.type === 'block') drawJam(view, o, t, k);
     drawLakes(t, x0, x1);
-    drawGhosts(view, t);
+    if (hard) { evil.front(x0, x1); evil.ghosts(); } else drawGhosts(view, t);
     if (view.key && view.key.holder != null) drawKey(view, t, dt, sc);
     drawParts(dt);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawSnow(t, cam);
+    if (hard) evil.air(); else drawSnow(t, cam);
     drawTags(view, meId, t, dt, inset);
+    if (hard) evil.over();
     drawConfetti(view, t);
   }
 

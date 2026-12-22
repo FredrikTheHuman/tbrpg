@@ -12,6 +12,8 @@
 //
 // En fast regel for alle knapperader som skal holdes fra to sider: kravet er høyst halve gruppa.
 // Da står det alltid nok folk på minst én av sidene, og ingen kan bli sittende fast.
+import { WORLD2 } from './world2.js';
+
 const T = 40;
 const by = (n, ...v) => v[Math.min(n, v.length) - 1];   // by(n, for1, for2, for3, ...)
 const box = (kind, x, y, w, h) => ({ x: x * T, y: y * T, w: w * T, h: h * T, kind });
@@ -196,3 +198,9 @@ export const LEVELS = [
     },
   },
 ];
+
+// Verden 2, «Det onde kjøkkenet», er frivillig og ligger rett etter verden 1. Brett uten world hører til verden 1.
+LEVELS.push(...WORLD2);
+
+// Er dette det siste brettet i sin verden? Da er det premieutdeling, ikke «neste brett».
+export const lastInWorld = i => !LEVELS[i + 1] || (LEVELS[i + 1].world || 1) !== (LEVELS[i].world || 1);

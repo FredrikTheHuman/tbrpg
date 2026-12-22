@@ -12,13 +12,43 @@
 <meta name="theme-color" content="#1F9E9A">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23E8A565' stroke='%231D1A2B' stroke-width='3'/%3E%3Cg fill='%238A4A20'%3E%3Ccircle cx='10' cy='8.5' r='2'/%3E%3Ccircle cx='23' cy='10' r='2'/%3E%3Ccircle cx='7.5' cy='22' r='2'/%3E%3Ccircle cx='24' cy='23' r='2'/%3E%3C/g%3E%3Cg fill='%231D1A2B'%3E%3Ccircle cx='12' cy='16' r='2'/%3E%3Ccircle cx='20' cy='16' r='2'/%3E%3C/g%3E%3Cpath d='M13.5 19.5q2.5 2.5 5 0' fill='none' stroke='%231D1A2B' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css">
-<script src="js/boot.js"></script>
-<link rel="modulepreload" href="js/sim.js">
-<link rel="modulepreload" href="js/net.js">
-<link rel="modulepreload" href="js/render.js">
-<link rel="modulepreload" href="js/levels.js">
-<link rel="modulepreload" href="js/sprites.js">
+<!-- Tallet etter ?v= er utgaven, det samme som VERSION i js/net.js. «node test/utgave.mjs» øker det alle steder når noe
+     nytt legges ut, så ingen blir sittende med noen gamle og noen nye filer. test/net.test.cjs passer på. -->
+<script type="importmap">
+{ "imports": {
+  "./js/audio.js": "./js/audio.js?v=3",
+  "./js/audio2.js": "./js/audio2.js?v=3",
+  "./js/causes.js": "./js/causes.js?v=3",
+  "./js/guest.js": "./js/guest.js?v=3",
+  "./js/hazards.js": "./js/hazards.js?v=3",
+  "./js/host.js": "./js/host.js?v=3",
+  "./js/input.js": "./js/input.js?v=3",
+  "./js/kitchen.js": "./js/kitchen.js?v=3",
+  "./js/levels.js": "./js/levels.js?v=3",
+  "./js/net.js": "./js/net.js?v=3",
+  "./js/playback.js": "./js/playback.js?v=3",
+  "./js/render.js": "./js/render.js?v=3",
+  "./js/render2.js": "./js/render2.js?v=3",
+  "./js/sim.js": "./js/sim.js?v=3",
+  "./js/speaker.js": "./js/speaker.js?v=3",
+  "./js/sprites.js": "./js/sprites.js?v=3",
+  "./js/ui.js": "./js/ui.js?v=3",
+  "./js/world2.js": "./js/world2.js?v=3",
+  "./js/w2/dora.js": "./js/w2/dora.js?v=3",
+  "./js/w2/helt-trygt.js": "./js/w2/helt-trygt.js?v=3",
+  "./js/w2/kit.js": "./js/w2/kit.js?v=3",
+  "./js/w2/mochihammeren.js": "./js/w2/mochihammeren.js?v=3",
+  "./js/w2/offervilje.js": "./js/w2/offervilje.js?v=3",
+  "./js/w2/rullebandet.js": "./js/w2/rullebandet.js?v=3"
+} }
+</script>
+<link rel="stylesheet" href="css/style.css?v=3">
+<script src="js/boot.js?v=3"></script>
+<link rel="modulepreload" href="js/sim.js?v=3">
+<link rel="modulepreload" href="js/net.js?v=3">
+<link rel="modulepreload" href="js/render.js?v=3">
+<link rel="modulepreload" href="js/levels.js?v=3">
+<link rel="modulepreload" href="js/sprites.js?v=3">
 </head>
 <body>
 
@@ -34,6 +64,8 @@
       <button class="icon-btn" id="quit" aria-label="Avslutt"><span class="ico ico--home"></span></button>
     </div>
     <p class="hint is-gone" id="hint"></p>
+    <p class="say is-gone" id="say"></p>
+    <button class="btn btn--small skip" id="skip" hidden>Hopp over brettet</button>
     <div class="scores" id="scores" hidden>
       <p class="scores__title"><span class="ico ico--ghost" aria-hidden="true"></span><span>Dødd <b class="deaths__n" id="scores-n">0 ganger</b> til sammen</span></p>
       <ol class="board board--mini" id="scores-list"></ol>
@@ -99,10 +131,10 @@
 <!-- Finalen -->
 <main class="screen screen--finale" id="finale" hidden>
   <div class="panel finale">
-    <h1 class="win__title">God jul!</h1>
+    <h1 class="win__title" id="finale-title">God jul!</h1>
     <p class="lead" id="finale-lead"></p>
     <ol class="board board--titles" id="finale-board"></ol>
-    <div class="btn-row"><button class="btn btn--primary" id="again">Tilbake til rommet</button><button class="btn" id="finish">Til forsiden</button><p class="status" id="finale-guest">Verten kan starte en ny runde.</p></div>
+    <div class="btn-row"><button class="btn btn--primary" id="onward" hidden>Klar for det onde kjøkkenet?</button><button class="btn btn--primary" id="again">Tilbake til rommet</button><button class="btn" id="finish">Til forsiden</button><p class="status" id="finale-guest">Verten kan starte en ny runde.</p></div>
   </div>
   <div class="parade" id="parade" aria-hidden="true"></div>
 </main>
@@ -134,7 +166,8 @@
     <h2 class="title" id="ask-title"></h2>
     <p id="ask-text"></p>
     <input class="input input--link" id="ask-link" readonly aria-label="Lenke til rommet">
-    <div class="btn-row"><button class="btn btn--primary" id="ask-yes"></button><button class="btn" id="ask-no"></button></div>
+    <select class="input" id="ask-level" aria-label="Velg brett" hidden></select>
+    <div class="btn-row"><button class="btn btn--primary" id="ask-yes"></button><button class="btn" id="ask-other" hidden></button><button class="btn" id="ask-no"></button></div>
   </div>
 </div>
 <div class="toast is-gone" id="toast" role="status"></div>
@@ -147,6 +180,6 @@
   <p>Last siden på nytt. Hjelper ikke det, er nettleseren trolig for gammel. Prøv en annen telefon eller en PC.</p></div></div>
 <noscript><p style="padding:24px;background:#FFF1D6">Snack Park trenger JavaScript. Slå det på, eller åpne lenken i Safari eller Chrome.</p></noscript>
 
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>

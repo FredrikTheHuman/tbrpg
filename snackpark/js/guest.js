@@ -38,6 +38,12 @@ export function createGuest({ onRoom, onNote, onPause }) {
       const me = view.players.find((p) => p.id === net?.id);
       return !!me && Math.abs(e.x - me.x - 18) < NEAR && Math.abs(e.y - me.y - 40) < NEAR * 2;
     },
+    // Verden 2 bråker mer. En gjest hører sine egne dødsfall, og feller like ved seg.
+    hearsEvil(e, view) {
+      if (e.who) return e.who === net?.id;
+      const me = view.players.find((p) => p.id === net?.id);
+      return !!me && Math.abs(e.x - me.x - 18) < 320 && Math.abs(e.y - me.y - 20) < 320;
+    },
     input(input) { net?.send(input); },
     pick(char) { net?.send({ type: 'char', char }); },
     close() { net?.close(); net = null; },

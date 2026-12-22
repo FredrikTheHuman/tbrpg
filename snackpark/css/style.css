@@ -27,10 +27,12 @@
     .keys                  tastehint nederst i midten: <span><kbd>A</kbd><kbd>D</kbd> gå</span>. Synes bare der det
                            er tastatur. .is-gone toner ut. + .keys--menu i lobbyen, der den står i vanlig flyt
     .swap                  "Bytt figur" når én øver alene: canvas + tekst
+    .say                   høyttaleren i verden 2: én linje om den som nettopp døde. .is-gone toner ut
+    .skip                  liten knapp hos verten når gruppa har stått lenge på et brett i verden 2
     .rotate                "snu telefonen": alltid i HTML-en, vises av seg selv. Inni: .rotate__phone + <p>, .rotate__help, knapp
 
   FALLTELLEREN
-    ol.board               liste over spillerne, én eller to spalter etter plassen. + .board--mini / .board--titles
+    ol.board               liste over spillerne, én eller to spalter etter plassen. + .board--mini / .board--titles / .board--why (med årsak)
       li.board__row        + .is-me (gul) / .is-most (sjokolade) / .is-least (turkis tall). Inni:
         canvas.board__pic  tegn med drawPortrait(canvas, char, { choco: true }) for flest, { halo: true } for færrest
         .board__name       navn, og i .board--titles også <small>tittel</small>
@@ -501,6 +503,42 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
   .code__value { font-size: 28px; } .lobby__go .btn { padding-inline: 13px; font-size: 16px; } .lobby__go .btn:disabled { padding-inline: 10px; font-size: 14px; } .lobby__go .input { max-width: 120px; } .lobby__tools .btn { padding-inline: 10px; font-size: 15px; } .lobby__tools { gap: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .panel--msg, .panel--win, .rotate__phone, .screen::after, .scores, .deaths { animation: none; } }
+
+/* ---------- verden 2 ---------- */
+/* høyttaleren: som teksting nederst, så den aldri dekker det som henger og faller. Mellom berøringsknappene, eller over
+   tastehintet på PC (samme regler for hva som synes som .pad og .keys). Tar aldri imot trykk */
+.say {
+  --l: calc(44px + var(--sal) + 2 * clamp(76px, 22vh, 92px)); --r: calc(30px + var(--sar) + clamp(90px, 27vh, 112px)); --b: 16px;
+  position: fixed; bottom: calc(var(--b) + var(--sab)); left: var(--l); right: var(--r); width: fit-content; max-width: min(560px, calc(100% - var(--l) - var(--r))); margin: 0 auto; pointer-events: none;
+  padding: 5px 15px; background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; font-size: 16px; font-weight: 800; line-height: 1.2; text-align: center; text-wrap: balance; overflow-wrap: anywhere; transition: opacity .35s;
+}
+@media (hover: hover) and (pointer: fine) { body:not(.has-touch) .say { --l: 12px; --r: 12px; --b: 76px; } body:not(.has-touch) .hud:has(~ .keys.is-gone) .say { --b: 14px; } }
+.has-keys .say { --l: 12px; --r: 12px; --b: 76px; } .has-keys .hud:has(~ .keys.is-gone) .say { --b: 14px; }
+.say:empty { display: none; }
+.say.is-new { animation: say .22s ease-out; }
+@keyframes say { from { transform: translateY(8px) scale(.94); } }
+.skip { position: absolute; top: calc(66px + var(--sat)); right: calc(12px + var(--sar)); margin: 0; min-height: 38px; font-size: 14px; border-width: 3px; box-shadow: 0 3px 0 var(--ink); background: var(--cream); }
+.panel--msg:has(#ask-other:not([hidden])) { max-width: 560px; }
+.skip--low { top: calc(156px + var(--sat)); }
+.screen--finale.is-evil { --ray1: #3A2350; --ray2: #45295E; }
+.is-evil .win__title { color: #6B2D8C; }
+/* dødslista med hva de døde mest av: to linjer på hver */
+.board--why .board__row { height: 44px; line-height: 1.12; }
+.board--why.board--mini .board__row { height: 34px; }
+.board--why.board--mini .board__name small { font-size: 11.5px; line-height: 1; }
+@media (max-height: 480px) and (min-width: 480px) and (orientation: landscape) {
+  .say { font-size: 14.5px; padding: 4px 12px; }
+  .board--why .board__row { height: 35px; } .board--why.board--mini .board__row { height: 31px; }
+  .finale .btn-row { gap: 8px; } .finale #onward:not([hidden]) ~ .btn, .finale #onward { padding-inline: 12px; font-size: 15px; }
+}
+@media (max-height: 360px) and (min-width: 480px) and (orientation: landscape) {
+  .finale:has(#onward:not([hidden])) { gap: 3px; }
+  .board--why .board__row { height: 30px; line-height: 1; } .board--why .board__name small { font-size: 10.5px; line-height: 1; } .board--why.board--mini .board__row { height: 28px; } .board--why.board--mini .board__name small { font-size: 10.5px; }
+}
+@media (min-width: 480px) and (max-width: 640px) and (orientation: landscape) { .say { font-size: 13.5px; padding: 3px 10px; } .skip { top: calc(116px + var(--sat)); } .skip--low { top: calc(156px + var(--sat)); } }
+@media (max-height: 300px) and (min-width: 480px) and (orientation: landscape) { .board--why:not(.board--mini) .board__row { height: 28px; margin-bottom: 2px; } }
+@media (orientation: portrait) and (max-width: 700px) { .say { --l: 12px; --r: 12px; --b: 128px; font-size: 15px; } .skip { top: calc(60px + var(--sat)); } .skip--low { top: calc(290px + var(--sat)); } .board--why .board__row { height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .say.is-new { animation: none; } }
 
 /* ---------- bare galleriet ---------- */
 .is-gallery { background: #8CCBC8; -webkit-user-select: auto; user-select: auto; }

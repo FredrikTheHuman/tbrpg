@@ -7,6 +7,7 @@
 // Hvem trengs? Kravene (need) regnes ut på nytt hvert tikk fra hvem som faktisk kan hjelpe, se
 // levels.js. Derfor kan folk gå fra spillet midt i et brett uten at resten blir sittende fast.
 import { LEVELS } from './levels.js';
+import { setupHazards, stepHazards, settleHazards, danger, bounce, leaveRest, calmAt, hazardRow, looseRows } from './hazards.js';
 
 export const TICK = 1 / 60;
 export const PLAYER_W = 36, PLAYER_H = 40;
@@ -22,6 +23,12 @@ const GRACE = 30;                      // så lenge et hopp på heisen fortsatt 
 const LINGER = 18;                     // så lenge en port, bro eller flåte tåler at noen letter på foten
 const PAN = 60, PAN_DOWN = 130;        // vekta: fart, og hvor dypt den går når for mange står på én side
 
+// Verden 2 (brett med hard: true). Resten av det slemme ligger i hazards.js.
+const SAFE = 45, SPARED = 60;          // tikk uten fare etter gjenstart, og etter at badringen røk
+const PITY = 15, AGAIN = 8;            // så mange dødsfall uten framgang gir badring, og så mange til gir en ny
+const ASLEEP = 1200;                   // har man ikke rørt seg på så lenge, kan man ikke holde på nøkkelen
+const FLOAT = 980;                     // badringen spretter opp av sjokoladen med denne farten
+
 const NOTSOLID = { choco: 1 };
 const xo = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
 const yo = (a, b) => Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
@@ -36,7 +43,8 @@ const count = v => Math.max(0, Math.floor(Number(v)) || 0);
 function newPlayer(p) {
   return { id: p.id, name: String(p.name ?? '').slice(0, 14), char: p.char | 0, x: 0, y: 0, w: PLAYER_W, h: PLAYER_H,
     vx: 0, vy: 0, rx: 0, ry: 0, face: 1, ground: false, hasKey: false, done: false, deaths: count(p.deaths),
-    coyote: 0, buf: 0, drift: 0, held: false, cp: 0, air: 0, sup: null, lift: null, liftT: -999 };
+    coyote: 0, buf: 0, drift: 0, held: false, cp: 0, air: 0, sup: null, lift: null, liftT: -999,
+    safe: 0, float: 0, still: 0, floorT: -999, pity: 0, ring: false };   // bare verden 2
 }
 
 function applyLevel(s, n) {
@@ -65,8 +73,15 @@ function applyLevel(s, n) {
     return o;
   });
   s.keyHome = { x: d.key.x, y: d.key.y };
-  const open = s.door && s.door.open;
+  const open = s.door && s.door.open, was = s.door;
   s.door = { ...d.door, open: !!open };
+  s.hard = !!L.hard;
+  if (s.hard) {
+    // gcp: så langt er gruppa kommet. keyCp: når den er forbi dette punktet, kommer en glemt nøkkel etter.
+    if (s.gcp === undefined) { s.gcp = 0; s.keyCp = d.key.cp ?? Math.max(0, s.cps.filter(c => c.x0 <= d.key.x).length - 1); }
+    if (d.door.flee) Object.assign(s.door, was ? { x: was.x, y: was.y, i: was.i, run: was.run, st: was.st } : { i: 0, run: false, st: 0 });
+    setupHazards(s, d, old);
+  }
   s.n = n; s.rev = (s.rev || 0) + 1;
   findWalls(s);
 }
@@ -80,7 +95,7 @@ export function createState(levelIndex, players, { deathsTotal = 0, deathsLevel 
     deathsLevel: count(deathsLevel), deathsTotal: Math.max(count(deathsTotal), players.reduce((a, p) => a + count(p.deaths), 0)) };
   applyLevel(s, players.length);
   s.key = { x: s.keyHome.x, y: s.keyHome.y, holder: null };
-  for (const p of players) { const q = newPlayer(p); place(s, q); s.players.push(q); }
+  for (const p of players) { const q = newPlayer(p); place(s, q); s.players.push(q); if (s.hard) q.safe = SAFE; }
   settle(s);
   return s;
 }
@@ -92,10 +107,11 @@ export function addPlayer(s, info) {
   p.deaths = Math.max(p.deaths, s.left.get(p.id) || 0); s.left.delete(p.id);
   s.deathsTotal = Math.max(s.deathsTotal, s.players.reduce((a, q) => a + q.deaths, p.deaths));
   // Den nye kommer inn hos den som er lengst bak, så brettet krever aldri mer enn før.
-  p.cp = rest.length ? Math.min(...rest.map(q => q.cp)) : 0;
+  p.cp = s.hard ? s.gcp : rest.length ? Math.min(...rest.map(q => q.cp)) : 0;
   if (s.status === 'won') { p.done = true; s.players.push(p); return; }
   rescale(s, s.players.length + 1);
   place(s, p); s.players.push(p);
+  if (s.hard) { p.safe = SAFE; calmAt(s, p); }
   settleOutside(s);
 }
 
@@ -119,7 +135,7 @@ function settleOutside(s) {
 function rescale(s, n) {
   if (s.door.open || n === s.n) return;     // døra er åpen: ingenting kreves lenger
   applyLevel(s, n);
-  if (s.key && s.key.holder === null) dropKey(s);
+  if (s.key && s.key.holder === null && !s.key.loose) s.key = { x: s.keyHome.x, y: s.keyHome.y, holder: null };
   // En vegg kan ha blitt høyere: løft de som sto oppå den.
   for (const p of alive(s)) if (blockedAt(s, p, p)) {
     const y = p.y;
@@ -130,14 +146,19 @@ function rescale(s, n) {
 
 function dropKey(s) {
   for (const p of s.players) p.hasKey = false;
+  if (s.hard) {                            // verden 2: nøkkelen følger gruppa, så ingen må tilbake etter den
+    const c = s.cps[s.gcp];
+    s.key = { x: c.x + (PLAYER_W - KEY) / 2, y: c.y + 6, holder: null, loose: true }; s.keyCp = s.gcp;
+    return;
+  }
   s.key = { x: s.keyHome.x, y: s.keyHome.y, holder: null };
 }
 
 // Finn en ledig plass ved sjekkpunktet, med fast grunn under.
 function place(s, p) {
-  const c = s.cps[p.cp];
+  const c = s.cps[s.hard ? s.gcp : p.cp];
   p.vx = p.vy = p.rx = p.ry = 0; p.sup = null; p.buf = p.coyote = 0; p.air = 0; p.drift = 0;
-  for (let row = 0; row < 4; row++) for (let k = 0; k < 21; k++) {
+  for (let row = 0; row < (s.hard ? 12 : 4); row++) for (let k = 0; k < 21; k++) {
     const dx = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 42;
     p.x = c.x + dx; p.y = c.y - row * PLAYER_H;
     if (p.x < c.x0 || p.x + p.w > c.x1 || blockedAt(s, p, p)) continue;
@@ -149,7 +170,7 @@ function place(s, p) {
 // ---------- kollisjon ----------
 
 // Alt som er massivt akkurat nå. Lages på nytt av settle(), for det er bare der porter skifter.
-function findWalls(s) { s.walls = s.full.concat(s.objects.filter(o => o.type === 'block' || (o.type === 'gate' && !o.on))); }
+function findWalls(s) { s.walls = s.full.concat(s.objects.filter(o => o.type === 'block' || (o.type === 'gate' && !o.on) || o.wall)); }
 
 function blockedAt(s, r, self) {
   for (const o of s.walls) if (o !== self && hit(r, o)) return true;
@@ -184,6 +205,7 @@ function freeY(s, e, d, skip) {
   if (d > 0) {                               // plattformer man bare lander på ovenfra
     for (const o of s.thin) test(o);
     for (const o of s.objects) if (o.type === 'lift' || o.type === 'mover') test(o);
+    if (s.decks) for (const o of s.decks) test(o);
   }
   return d || 0;
 }
@@ -200,6 +222,7 @@ function support(s, p) {
   for (const o of s.objects) if (o.type === 'lift') test(o, 0, 100); else if (o.type === 'mover') test(o, 0, 0.5);
   for (const o of s.walls) test(o, 0, 0);
   for (const o of s.thin) test(o, 0, 0);
+  if (s.decks) for (const o of s.decks) test(o, 0, 0);
   for (const q of s.players) if (!q.done) test(q, q.vy, 0.25);
   return best;
 }
@@ -241,6 +264,7 @@ export function step(s, inputs) {
   }
   for (const o of s.objects) if (o.type === 'lift') moveLift(s, o); else if (o.type === 'mover') moveMover(s, o);
   for (const o of s.objects) if (o.type === 'block') moveBlock(s, o);
+  if (s.hard) stepHazards(s, ps);
   moveX(s, ps);
   moveY(s, ps);
   rules(s, ps);
@@ -446,8 +470,14 @@ function nudge(s, p) {
 function rules(s, ps) {
   for (const p of ps) {
     const cx = p.x + p.w / 2, feet = p.y + p.h;
+    if (s.hard) {
+      const d = danger(s, p);
+      if (d && perish(s, p, d)) continue;
+      bounce(s, p);
+      advance(s, p);
+    }
     // ute av banen eller i sjokoladen
-    if (p.y > s.height || s.choco.some(c => cx > c.x && cx < c.x + c.w && feet > c.y + SINK)) {
+    else if (p.y > s.height || s.choco.some(c => cx > c.x && cx < c.x + c.w && feet > c.y + SINK)) {
       ev(s, 'fall', cx, feet, { id: p.id });
       p.deaths++; s.deathsTotal++; s.deathsLevel++;
       if (p.hasKey) dropKey(s);
@@ -456,15 +486,17 @@ function rules(s, ps) {
     }
     // Man starter igjen der man sist sto trygt på fast grunn, også om man har gått tilbake.
     // Da flytter et fall aldri noen forbi en hindring, verken fram eller tilbake.
-    if (p.sup && !isP(p.sup) && p.sup.kind) for (let i = s.cps.length - 1; i >= 0; i--) {
+    if (!s.hard && p.sup && !isP(p.sup) && p.sup.kind) for (let i = s.cps.length - 1; i >= 0; i--) {
       const c = s.cps[i];
       if (cx >= c.x0 && cx <= c.x1 && feet > c.y0 && feet <= c.y1) { p.cp = i; break; }
     }
+    if (s.hard && p.hasKey && p.still >= ASLEEP && !s.door.open) dropKey(s);   // sovner den med nøkkelen, får gruppa den tilbake
     const k = s.key;
-    if (k && k.holder === null && hit(p, { x: k.x - 4, y: k.y - 4, w: KEY + 8, h: KEY + 8 })) {
+    const near = k && k.loose ? 12 : 4;    // en sovende kan stå oppå en nøkkel som er mistet: da når man den fra siden
+    if (k && k.holder === null && !(s.hard && p.still >= ASLEEP) && hit(p, { x: k.x - near, y: k.y - near, w: KEY + 2 * near, h: KEY + 2 * near })) {
       k.holder = p.id; p.hasKey = true; ev(s, 'key', k.x + KEY / 2, k.y + KEY / 2);
     }
-    if (p.hasKey && !s.door.open && hit(p, s.door)) {
+    if (p.hasKey && !s.door.open && !s.door.run && !(s.door.flee && s.door.i < s.door.flee.length) && hit(p, s.door)) {
       s.door.open = true; s.key = null; p.hasKey = false;
       ev(s, 'door', s.door.x + s.door.w / 2, s.door.y + s.door.h / 2);
     }
@@ -477,6 +509,40 @@ function rules(s, ps) {
   if (s.door.open) for (const p of ps) {
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2, d = s.door;
     if (cx > d.x && cx < d.x + d.w && cy > d.y && cy < d.y + d.h) { p.done = true; p.vx = p.vy = 0; p.sup = null; p.ground = true; ev(s, 'door', cx, cy); }
+  }
+}
+
+// Verden 2: p er truffet, og dør om ikke badringen tar støyten. Alle starter der gruppa er kommet lengst.
+function perish(s, p, { type, cause }) {
+  const cx = p.x + p.w / 2, feet = p.y + p.h, tell = (t, c) => s.events.push({ type: t, x: Math.round(cx), y: Math.round(feet), cause: c, who: p.id });
+  if (p.ring) {
+    p.ring = false; p.safe = SPARED;
+    if (type === 'fall') { p.y = Math.min(p.y, s.height - p.h); p.vy = -FLOAT; p.ry = 0; p.sup = null; p.ground = false; p.float = 12; p.floorT = -999; }
+    tell('ring', 'sprakk');
+    return false;
+  }
+  tell(type, cause);
+  p.deaths++; s.deathsTotal++; s.deathsLevel++;
+  leaveRest(s, p);
+  p.cp = s.gcp;
+  if (p.hasKey) dropKey(s);
+  place(s, p); p.ground = false; p.safe = SAFE; p.float = 0; p.still = 0; p.floorT = -999;
+  calmAt(s, p);
+  if (++p.pity >= PITY && (p.pity - PITY) % AGAIN === 0) { p.ring = true; s.events.push({ type: 'ring', x: p.x + p.w / 2, y: p.y + p.h, cause: 'ny', who: p.id }); }
+  return true;
+}
+
+// Verden 2: står p trygt i et senere område enn noen har vært i, gjelder det for alle fra nå.
+function advance(s, p) {
+  if (!p.sup || isP(p.sup) || !p.sup.kind) return;
+  const cx = p.x + p.w / 2, feet = p.y + p.h;
+  for (let i = s.cps.length - 1; i > s.gcp; i--) {
+    const c = s.cps[i];
+    if (cx < c.x0 || cx > c.x1 || feet <= c.y0 || feet > c.y1) continue;
+    s.gcp = i;
+    for (const q of s.players) q.pity = 0;
+    if (s.key && s.key.holder === null && s.keyCp < i) dropKey(s);   // en nøkkel ingen tok med, kommer etter
+    return;
   }
 }
 
@@ -519,6 +585,7 @@ function settle(s) {
     // En port som blir stående, blir det også når den sto åpen for en som var alene: da kan de neste følge etter.
     if (g.def.latch && inside) g.latched = true;
   }
+  if (s.hard) settleHazards(s, ps, easy, pressed, linked);
   findWalls(s);
   const inZone = (p, z) => p.x + p.w / 2 > z.x && p.x + p.w / 2 < z.x + z.w && p.y + p.h > z.y && p.y + p.h <= z.y + z.h;
   for (const o of s.objects) if (o.type === 'lift') {
@@ -558,10 +625,11 @@ export function snapshot(s) {
     tick: s.tick, level: s.level, rev: s.rev, status: s.status, width: s.width, height: s.height,
     deathsTotal: s.deathsTotal, deathsLevel: s.deathsLevel,
     solids: s.solids.map(({ x, y, w, h, kind }) => ({ x, y, w, h, kind })),
-    players: s.players.map(p => ({ id: p.id, name: p.name, char: p.char, x: p.x, y: p.y, vx: R(p.vx) || 0, vy: R(p.vy) || 0, face: p.face, ground: p.ground, hasKey: p.hasKey, done: p.done, deaths: p.deaths })),
-    objects: s.objects.map(o => ({ id: o.id, type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, need: o.need, have: o.have, on: !!o.on, color: o.color, ...(o.def.mode ? { mode: o.def.mode } : {}), ...(o.type === 'block' ? { stop: o.stop } : {}) })),
+    players: s.players.map(p => ({ id: p.id, name: p.name, char: p.char, x: p.x, y: p.y, vx: R(p.vx) || 0, vy: R(p.vy) || 0, face: p.face, ground: p.ground, hasKey: p.hasKey, done: p.done, deaths: p.deaths, ...(s.hard ? { safe: p.safe > 0, ring: p.ring } : {}) })),
+    objects: s.objects.map(o => o.f ? hazardRow(o) : ({ id: o.id, type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, need: o.need, have: o.have, on: !!o.on, color: o.color, ...(o.def.mode ? { mode: o.def.mode } : {}), ...(o.type === 'block' ? { stop: o.stop } : {}) })).concat(s.hard ? looseRows(s) : []),
     key: s.key ? { x: R(s.key.x), y: R(s.key.y), holder: s.key.holder } : null,
-    door: { x: s.door.x, y: s.door.y, w: s.door.w, h: s.door.h, open: s.door.open },
+    door: { x: s.door.x, y: s.door.y, w: s.door.w, h: s.door.h, open: s.door.open, ...(s.door.flee ? { st: s.door.st, i: s.door.i } : {}) },
+    ...(s.hard ? { cp: s.gcp } : {}),
     events: s.events.map(e => ({ ...e })),
   };
 }

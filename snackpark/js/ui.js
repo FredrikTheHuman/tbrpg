@@ -1,6 +1,8 @@
 // Byggeklosser for skjermene: figurbilder, spillerliste, figurvelger, dødslister, beskjeder og spørsmål.
 // Navn kommer fra andre folk, så all tekst settes med textContent.
 import { CHARS, drawPortrait } from './sprites.js';
+import { LEVELS } from './levels.js';
+import { topCause, causeLabel, evilTitles } from './causes.js';
 
 export const $ = (id) => document.getElementById(id);
 export const MAX = 10;
@@ -11,6 +13,20 @@ export function el(tag, cls, text) {
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
+}
+
+// ---------- valg av brett, gruppert etter verden ----------
+export const WORLDS = { 1: 'Snack Park', 2: 'Det onde kjøkkenet' };
+export const worldOf = (level) => LEVELS[level]?.world || 1;
+export function fillLevels(select, chosen = 0) {
+  const groups = Object.entries(WORLDS).map(([nr, name]) => {
+    const g = el('optgroup');
+    g.label = `Verden ${nr}: ${name}`;
+    LEVELS.forEach((L, i) => worldOf(i) === Number(nr) && g.append(new Option(`Brett ${i + 1}: ${L.name}`, i)));
+    return g;
+  });
+  select.replaceChildren(...groups.filter((g) => g.children.length));
+  select.value = String(chosen);
 }
 
 // ---------- figurbilder. De som er på skjermen, puster, blunker og hopper litt ----------
@@ -112,7 +128,10 @@ export function rank(players) {
 }
 
 // onPick: gjør navnene på de andre til knapper (verten kan gi noen en pause)
-export function showBoard(root, players, meId, { here = false, titles = false, onPick = null } = {}) {
+// evil: verden 2. Da står det også hva hver enkelt har dødd mest av: p.by i romtilstanden, p.top i bildene
+export function showBoard(root, players, meId, { here = false, titles = false, onPick = null, evil = false } = {}) {
+  const evilNames = evil && titles ? evilTitles(players.filter((p) => p.on !== false)) : null;
+  root.classList.toggle('board--why', evil && !titles);
   root.replaceChildren(...rank(players).map((p) => {
     const li = el('li', 'board__row');
     li.dataset.id = p.id;
@@ -127,7 +146,8 @@ export function showBoard(root, players, meId, { here = false, titles = false, o
       b.addEventListener('click', (e) => { e.stopPropagation(); onPick(p); });
       name.append(b);
     } else name.append(p.name);
-    if (titles) name.append(el('small', '', p.title));
+    if (titles) name.append(el('small', '', evilNames?.get(p.id) ?? p.title));
+    else if (evil) { const why = causeLabel(p.top ?? topCause(p.by)); name.append(el('small', '', why ? `mest ${why}` : 'ingenting ennå')); }
     const pic = portrait(el('canvas', 'board__pic'), p.char, { size: 54, dance: titles && !p.gone, choco: titles && !!p.most, halo: titles && !!p.least });
     li.append(pic, name);
     if (here && p.here > 0) li.append(el('span', 'board__add', `+${p.here}`));
@@ -153,15 +173,36 @@ export function toast(text, ms = 2800) {
   toastTimer = setTimeout(() => $('toast').classList.add('is-gone'), ms);
 }
 
-// ---------- spørsmål. Løses med true, false, eller null hvis noe annet tok over ----------
+// ---------- høyttaleren i verden 2. Teksten kommer fra verten og har navn i seg, så bare textContent ----------
+let sayTimer = 0;
+export function say(text) {
+  const line = $('say');
+  line.textContent = text;
+  line.classList.remove('is-gone', 'is-new');
+  void line.offsetWidth; // start animasjonen på nytt
+  line.classList.add('is-new');
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(hush, 3400);
+}
+export function hush() {
+  clearTimeout(sayTimer);
+  $('say').classList.add('is-gone');
+}
+
+// ---------- spørsmål. Løses med true, false, eller null hvis noe annet tok over. ----------
+// other: en tredje knapp, som løses med 'other'. levels: vis valg av brett med dette valgt, les det med askedLevel()
 let answer = null;
-export function ask({ title, text, yes, no = '', link = '' }) {
+export function ask({ title, text, yes, no = '', link = '', other = '', levels = null }) {
   answer?.(null);
   $('ask-title').textContent = title;
   $('ask-text').textContent = text;
   $('ask-yes').textContent = yes;
   $('ask-no').textContent = no;
   $('ask-no').hidden = !no;
+  $('ask-other').textContent = other;
+  $('ask-other').hidden = !other;
+  $('ask-level').hidden = levels === null;
+  if (levels !== null) fillLevels($('ask-level'), levels);
   $('ask-link').hidden = !link;
   $('ask-link').value = link;
   $('ask').hidden = false;
@@ -171,7 +212,9 @@ export function ask({ title, text, yes, no = '', link = '' }) {
   });
 }
 export const askOpen = () => !!answer;
+export const askedLevel = () => Number($('ask-level').value) || 0;
 export const closeAsk = (value = null) => answer?.(value);
 $('ask-yes').addEventListener('click', () => closeAsk(true));
 $('ask-no').addEventListener('click', () => closeAsk(false));
+$('ask-other').addEventListener('click', () => closeAsk('other'));
 $('ask').addEventListener('click', (e) => e.target === $('ask') && closeAsk(false));

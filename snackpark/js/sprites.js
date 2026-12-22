@@ -10,6 +10,8 @@
 //   opts.air    er den i lufta?
 //   opts.squash høydefaktor, 1 = normal, 0.8 = flatklemt, 1.15 = strukket
 //   opts.hat    nisselue, på som standard (send false for å ta den av)
+//   opts.horns  små djevlehorn på lua (verden 2)
+//   opts.dead   kryss i øynene og tunga ute
 //   opts.halo   glorie i stedet for lue (den lille engelen som stiger opp av sjokoladen)
 //   opts.choco  nederste halvdel er dyppet i sjokolade (nettopp falt uti, eller flest fall på resultatlista)
 //   opts.ring   farge på en ekstra kant rundt figuren (brukes for "deg")
@@ -173,6 +175,14 @@ function hat(c, top) {
   c.restore();
 }
 
+function horns(c, top) { // stikker opp bak lua, ett på hver side
+  for (const [x, y, d, a] of [[-34, top - 3, -1, -0.22], [47, top + 5, 1, 0.42]]) {
+    c.save(); c.translate(x, y); c.rotate(a); c.scale(d, 1);
+    c.beginPath(); c.moveTo(-13, 6); c.quadraticCurveTo(-13, -17, 9, -34); c.quadraticCurveTo(17, -12, 12, 8); c.closePath();
+    c.fillStyle = '#FFB02E'; c.fill(); pen(c, 7.5); c.stroke(); c.restore();
+  }
+}
+
 function halo(c, top) {
   c.beginPath(); c.ellipse(0, top - 17, 34, 11, 0, 0, T);
   pen(c, 17); c.stroke(); pen(c, 8); c.strokeStyle = '#FFD75A'; c.stroke();
@@ -206,7 +216,7 @@ function newCanvas(w, h) {
 // Ansikt og føtter beveger seg og tegnes oppå hver gang.
 const BOX = { l: -100, t: -142, w: 200, h: 224 };
 const cache = new Map();
-function bodySprite(id, head, choco, ring, px, back) { // head: 'h' lue, 'o' glorie, 'n' ingenting
+function bodySprite(id, head, choco, ring, px, back) { // head: 'h' lue, 'd' lue med horn, 'o' glorie, 'n' ingenting
   // px = skjermpiksler per enhet, avrundet oppover i trinn slik at zoom ikke fyller minnet
   const bucket = Math.max(-6, Math.ceil(Math.log(px) / Math.log(1.25)));
   const key = id + head + (choco ? 'c' : '') + (back ? 'b' : '') + (ring || '') + bucket;
@@ -220,7 +230,8 @@ function bodySprite(id, head, choco, ring, px, back) { // head: 'h' lue, 'o' glo
     if (back) c.scale(-1, 1);
     BODY[id].draw(c); if (back) c.scale(-1, 1);
     if (choco) dip(cv, k);
-    if (head === 'h') hat(c, BODY[id].top); else if (head === 'o') halo(c, BODY[id].top);
+    if (head === 'd') horns(c, BODY[id].top);
+    if (head === 'h' || head === 'd') hat(c, BODY[id].top); else if (head === 'o') halo(c, BODY[id].top);
     return cv;
   };
   s = paint();
@@ -241,11 +252,17 @@ function foot(c, x, y, a) {
   c.beginPath(); c.ellipse(0, 0, 15, 9, 0, 0, T); c.fillStyle = IN; c.fill(); c.restore();
 }
 
-function drawFace(c, id, dx, dy, t, air) {
+function drawFace(c, id, dx, dy, t, air, dead) {
   const b = BODY[id], blink = !air && ((t + id * 0.7) % 2.6) < 0.12;
   c.save(); c.translate(dx, b.fy + dy); c.scale(b.fs, b.fs);
   c.fillStyle = 'rgba(255,110,130,.75)';
   c.beginPath(); c.arc(-31, 9, 6.5, 0, T); c.arc(31, 9, 6.5, 0, T); c.fill();
+  if (dead) { // kryss i øynene og tunga ute
+    pen(c, 5); c.beginPath(); for (const x of [-17, 17]) { c.moveTo(x - 6, -6); c.lineTo(x + 6, 6); c.moveTo(x + 6, -6); c.lineTo(x - 6, 6); } c.stroke();
+    c.beginPath(); c.moveTo(-9, 12); c.quadraticCurveTo(0, 6, 9, 12); c.stroke();
+    c.beginPath(); c.roundRect(1, 10, 9, 13, [0, 0, 5, 5]); c.fillStyle = '#FF7F95'; c.fill(); pen(c, 3.4); c.stroke();
+    c.restore(); return;
+  }
   c.fillStyle = IN;
   c.beginPath(); c.ellipse(-17, 0, 6.4, blink ? 1.4 : 8, 0, 0, T); c.ellipse(17, 0, 6.4, blink ? 1.4 : 8, 0, 0, T); c.fill();
   if (air) { // glad og litt overrasket
@@ -277,9 +294,18 @@ export function drawChar(ctx, char, x, y, w, h, opts = {}) {
   } else { foot(ctx, -22, 62, 0); foot(ctx, 22, 62, 0); }
   ctx.translate(0, bob);
   if (moving && !air) { ctx.translate(0, 50); ctx.rotate(0.07 * face + step * 0.03); ctx.translate(0, -50); }
-  ctx.drawImage(bodySprite(id, opts.halo ? 'o' : withHat ? 'h' : 'n', !!opts.choco, ring, px, BODY[id].turns && face < 0), BOX.l, BOX.t, BOX.w, BOX.h);
-  drawFace(ctx, id, face * 5 + (BODY[id].fx || 0) * (BODY[id].turns && face < 0 ? -1 : 1), air ? -2 : 0, t, air);
+  ctx.drawImage(bodySprite(id, opts.halo ? 'o' : withHat ? (opts.horns ? 'd' : 'h') : 'n', !!opts.choco, ring, px, BODY[id].turns && face < 0), BOX.l, BOX.t, BOX.w, BOX.h);
+  drawFace(ctx, id, face * 5 + (BODY[id].fx || 0) * (BODY[id].turns && face < 0 ? -1 : 1), air ? -2 : 0, t, air, opts.dead);
   ctx.restore();
+}
+
+// Bare kroppen, uten ansikt, føtter og lue: papiret på pakkene i verden 2. Senter i (x, y), u = piksler per enhet.
+export function drawBody(c, char, x, y, u) {
+  c.save(); c.translate(x, y); c.scale(u, u); BODY[BODY[char] ? +char : 8].draw(c); c.restore();
+}
+// Bare lua, med brettekanten i (x, y): flyter igjen når noen er borte i sjokoladen.
+export function drawHat(c, x, y, u) {
+  c.save(); c.translate(x, y); c.scale(u, u); horns(c, 0); hat(c, 0); c.restore();
 }
 
 // Hel figur midt i et eget kvadratisk lerret: figurvelger, spillerliste, vinnerskjerm.
