@@ -1,0 +1,25 @@
+{
+  "name": "kjemilab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "3D kjemilaboratorium – simulering av kjemiske reaksjoner",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "shot": "node tools/shots/shot.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

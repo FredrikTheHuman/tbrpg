@@ -1,0 +1,90 @@
+# Kjemilab – arkitektur og arbeidsregler
+
+3D-kjemilaboratorium i nettleseren (Vite, TypeScript, three.js 0.188, WebGL2). Alt brukervendt er på **bokmål**.
+Mål: typiske forsøk fra naturfag, Kjemi 1 og Kjemi 2 skal oppføre seg som i virkeligheten, og brukeren skal
+fritt kunne blande det hun vil. Kjemien **regnes ut**; den er ikke forhåndsskrevet per forsøk.
+
+```
+src/chem/      kjemikjernen: ren TS, kjører i Node. types.ts er kontrakten.
+src/lab/       labverdenen: utstyr, spor, handlinger, instrumenter. Hodeløs. types.ts er kontrakten.
+src/render/    three.js. Leser World og Mixture.visual(); endrer aldri kjemi.
+src/ui/        DOM-panelene.
+src/handbook/  forsøk som data + runner. types.ts er kontrakten.
+dev/           isolerte testsider (dev/glass.html …) for én del om gangen.
+tools/         Blender-skript og skjermbildeverktøy.
+tests/         vitest.
+```
+
+Avhengighetsretning: chem ← lab ← handbook ← ui/render. Aldri motsatt.
+Importer med `.ts`-endelse. Ingen nye npm-avhengigheter uten god grunn.
+
+## ID-er
+
+**Stoffer** (`SubstanceId`): uorganiske med ASCII-formel, krystallvann med understrek: `NaCl`, `CuSO4_5H2O`,
+`Na2CO3_10H2O`, `KMnO4`, `HCl` (syra/gassen), `H2SO4`, `NH3`, `H2O2`, `Cu`, `MnO2`, `CaCO3`, `Fe2O3`.
+Organiske med systematisk norsk navn i ASCII (æ→ae, ø→o, å→a, bindestreker beholdes): `etanol`, `metansyre`,
+`etansyre`, `propan-1-ol`, `propan-2-ol`, `propanon`, `etyletanoat`, `heptan`, `sykloheksen`, `glukose`,
+`sakkarose`, `stivelse`, `askorbinsyre`, `sitronsyre`, `oksalsyre_2H2O`, `acetylsalisylsyre`, `salisylsyre`.
+Indikatorer: `fenolftalein`, `bromtymolblatt`, `metyloransje`, `metylrodt`, `lakmus`, `universalindikator`, `rodkalsaft`.
+Husholdning/blandinger: `eddik` (7 %), `klorin`, `natron` er synonym for NaHCO3 (ikke eget stoff).
+Hydrogenklorid: `HCl` brukes både for gassen og for saltsyre; `Reagens.M` avgjør at det er løsning.
+
+**Komponenter** (`ComponentId`): formel + ladning med tegn først og tall etter: `H+`, `Na+`, `Cu+2`, `Fe+3`, `SO4-2`,
+`PO4-3`, `Cl-`, `CH3COO-`, `NH4+`. Nøytrale: `I2`, `Br2`, `Cl2`, `H2O2`, `O2`, `etanol`, `glukose`.
+Molekylære løste stoffer bruker samme id som stoffet. Hver oksidasjonstilstand er egen komponent.
+
+Faste valg av masterspecies (ALLE må bruke disse):
+`H+ Na+ K+ Li+ Rb+ Cs+ NH4+ Mg+2 Ca+2 Sr+2 Ba+2 Al+3 Zn+2 Pb+2 Sn+2 Sn+4 Ag+ Cu+ Cu+2 Fe+2 Fe+3 Co+2 Co+3 Ni+2 Mn+2 MnO4- MnO4-2 Cr+3
+CrO4-2 Hg+2 Bi+3 Cd+2 VO2+ VO+2 V+3 V+2 F- Cl- Br- I- I2 Br2 Cl2 ClO- ClO3- BrO3- IO3- S-2 S2O3-2 S4O6-2 SO3-2 SO4-2 S2O8-2
+NO3- NO2- PO4-3 CO3-2 HCO3-: NEI (bruk CO3-2 + H+) CN- SCN- C2O4-2 CH3COO- HCOO- H3BO3 SiO3-2 H2O2 O2 H2 EDTA-4 sitrat-3 tartrat-2
+askorbat- salisylat-2 Fe(CN)6-3 Fe(CN)6-4`.
+Cr2O7²⁻ er sekundær: 2 CrO4-2 + 2 H+ → Cr2O7-2 + H2O. HSO4⁻, HCO3⁻, H2CO3/CO2(aq), NH3(aq), HS⁻, HPO4²⁻ osv. er sekundære.
+I3⁻ = I- + I2 er sekundær. Indikator «X» har masterspecies `X-` (basisk form) eller `X-2`, sur form er sekundær.
+
+Sekundære species: vanlig formel + ladning på samme måte: `OH-`, `HCO3-`, `CO2`, `NH3`, `CH3COOH`, `Cu(NH3)4+2`, `FeSCN+2`, `Al(OH)4-`.
+
+## Kjemimodellen
+
+1. **Likevekt i vannfasen** (`solver.ts`): tablåmetoden som i PHREEQC/MINEQL. Ukjente er ln a for frie komponenter,
+   massebalanse per komponent, TOTH kan være negativ. Newton i logrom med demping, aktivitetskoeffisienter etter Davies
+   (I kappes ved 0,5). `config.ideell = true` gir skolemodellen γ = 1. logK(T) med van 't Hoff.
+2. **Faste faser**: tungtløselige via logK, lettløselige via løselighetskurve s(T). Likevektsmengden regnes ut, og mengden
+   relakserer dit med stoffets egen hastighet (utfelling rask, oppløsning flate- og omrøringsavhengig).
+3. **Gasser**: Henry-likevekt mot partialtrykk i gassrommet; overmettet løsning bobler. Koking når Σ damptrykk ≥ P.
+4. **Redoks**: aldri likevekt, alltid kinetikk. Generell motor over `RedoxCouple` (drivkraft fra Nernst, hastighet fra
+   kOx·kRed) pluss kuraterte `KineticReaction` som overstyrer der virkeligheten er spesiell (passivering, autokatalyse,
+   klokker, tregt nitrat, inert sulfat/perklorat).
+5. **Varme**: total entalpi H(tilstand) = Σ n·ΔHf + Cp-ledd. All temperaturendring følger av den: oppløsning,
+   nøytralisasjon, felling, forbrenning. Ingen håndsatte ΔT.
+6. **Farge**: absorpsjonsspektre (Band) → Beer–Lambert → CIE → lineær sRGB (`spectra.ts`). Aldri håndsatt løsningsfarge.
+7. **To væskefaser**: polar (vann og alt vannblandbart, også når det ikke er vann der) og upolar. Fordeling via kow.
+
+Konsentrasjon er mol per liter faktisk væskevolum. Kinetikk i mol/s for hele blandingen, substeppes i `engine.ts`.
+
+Hver påstand om virkeligheten skal kunne forsvares. Bruk fagdata (CRC, NIST, PHREEQC-databasene) og ikke hukommelse når det
+finnes et oppslag. Lokalt tilgjengelig referanse: Python-miljøet `/tmp/claude-0/s/097228059219/scratchpad/ref/pv/bin/python`
+med `phreeqpython` (databaser i `…/site-packages/phreeqpython/database/*.dat`) og `chemicals` (CRC-tabeller:
+Hfs/Hfl/Hfg, Tm, Tb, Tc, rho, Cp …).
+
+## Grafikk
+
+Enheter: meter, y opp, benkeplaten i y = 0, arbeidsflaten x ∈ [-0,95, 0,95], z ∈ [-0,32, 0,34]. Kameraet starter ved ca. (0, 0,42, 0,95) og ser mot (0, 0,1, 0).
+Glassprofiler ligger i `lab/profiles.ts` (cm) og deles av fysikk og grafikk.
+
+Lineær HDR hele veien, AgX eller ACES til slutt. Rommet er forhåndsbelyst i Blender Cycles (lysmap + HDR-omgivelse fra benken).
+Væske er ett volum per beholder som strålefølges i skyggeleggeren (radius-tekstur fra profilen), med plan overflate som er
+vannrett i verden også når glasset vippes, flere lag, bunnfall, svevende partikler og absorpsjon etter veilengde.
+Glass er tynnvegget med Fresnel-refleksjon, kantabsorpsjon og ekte tykk bunn/kant.
+Må gå på vanlig bærbar med integrert grafikk i 1080p (mål 60 fps på «middels»), og ha kvalitetsnivåer lav/middels/høy/ultra.
+
+## Arbeidsregler
+
+- Hver fil har én eier. Rør ikke andres filer; trenger du en endring i en kontrakt (`types.ts`, `profiles.ts`), gjør den bakoverkompatibel
+  (nye valgfrie felt) og nevn den i sluttrapporten.
+- Bare du kjører samtidig med flere andre: ingen `git commit`, `git add`, `git stash`, `git checkout` eller `npm install`.
+- `npx tsc --noEmit` skal være ren for dine filer. Tester i `tests/<ditt område>*.test.ts`. Kjør bare egne tester mens du jobber: `npx vitest run tests/<fil>`.
+- Skjermbilder: `node tools/shots/shot.mjs /dev/<side>.html .shots/<navn>.png --port <egen port>`. Se på bildene med Read-verktøyet og forbedre til det ser ekte ut.
+- Maskinen har 4 kjerner uten GPU. Hold enkeltkommandoer under ca. ett minutt når det går, og kjør uavhengige ting parallelt med måte.
+- Midlertidige filer i `/tmp/claude-0/s/097228059219/scratchpad/<ditt område>/`, ikke i repoet.
+- Fremdriftsbilder til brukeren legges i `/tmp/claude-0/s/097228059219/scratchpad/framdrift/` med beskrivende norsk filnavn, bare når noe er verdt å vise.
+- Kommentarer i koden: kort, på norsk, bare der hvorfor ikke er åpenbart. Ingen TODO-er, ingen døde stubber.
