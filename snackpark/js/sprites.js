@@ -11,7 +11,9 @@
 //   opts.squash høydefaktor, 1 = normal, 0.8 = flatklemt, 1.15 = strukket
 //   opts.hat    nisselue, på som standard (send false for å ta den av)
 //   opts.horns  små djevlehorn på lua (verden 2)
+//   opts.sit    0..1, sitter på rumpa med beina foran seg (se js/flair.js)
 //   opts.dead   kryss i øynene og tunga ute
+//   opts.mien   (c, t) => tegner øyne og munn selv, i ansiktets egne mål (se js/film/kit.js)
 //   opts.halo   glorie i stedet for lue (den lille engelen som stiger opp av sjokoladen)
 //   opts.choco  nederste halvdel er dyppet i sjokolade (nettopp falt uti, eller flest fall på resultatlista)
 //   opts.ring   farge på en ekstra kant rundt figuren (brukes for "deg")
@@ -252,11 +254,12 @@ function foot(c, x, y, a) {
   c.beginPath(); c.ellipse(0, 0, 15, 9, 0, 0, T); c.fillStyle = IN; c.fill(); c.restore();
 }
 
-function drawFace(c, id, dx, dy, t, air, dead) {
+function drawFace(c, id, dx, dy, t, air, dead, mien) {
   const b = BODY[id], blink = !air && ((t + id * 0.7) % 2.6) < 0.12;
   c.save(); c.translate(dx, b.fy + dy); c.scale(b.fs, b.fs);
   c.fillStyle = 'rgba(255,110,130,.75)';
   c.beginPath(); c.arc(-31, 9, 6.5, 0, T); c.arc(31, 9, 6.5, 0, T); c.fill();
+  if (mien) { mien(c, t + id * 0.7); c.restore(); return; } // filmene
   if (dead) { // kryss i øynene og tunga ute
     pen(c, 5); c.beginPath(); for (const x of [-17, 17]) { c.moveTo(x - 6, -6); c.lineTo(x + 6, 6); c.moveTo(x + 6, -6); c.lineTo(x - 6, 6); } c.stroke();
     c.beginPath(); c.moveTo(-9, 12); c.quadraticCurveTo(0, 6, 9, 12); c.stroke();
@@ -277,7 +280,7 @@ function drawFace(c, id, dx, dy, t, air, dead) {
 export function drawChar(ctx, char, x, y, w, h, opts = {}) {
   const id = BODY[char] ? +char : 8;
   const { face = 1, t = 0, moving = false, air = false, hat: withHat = true, ring = '' } = opts;
-  const sq = opts.squash || 1;
+  const sq = opts.squash || 1, sit = air || moving ? 0 : opts.sit || 0;
   const u = w / UW, v = h / UH;
   const m = ctx.getTransform(), px = Math.hypot(m.a, m.b) * Math.max(u, v);
   const step = moving && !air ? Math.sin(t * 17) : 0;
@@ -291,11 +294,12 @@ export function drawChar(ctx, char, x, y, w, h, opts = {}) {
   else if (step) {
     foot(ctx, -19 + step * 13 * face, 62 - Math.max(0, step) * 9, -step * 0.35 * face);
     foot(ctx, 19 - step * 13 * face, 62 - Math.max(0, -step) * 9, step * 0.35 * face);
-  } else { foot(ctx, -22, 62, 0); foot(ctx, 22, 62, 0); }
-  ctx.translate(0, bob);
+  } else if (!sit) { foot(ctx, -22, 62, 0); foot(ctx, 22, 62, 0); }
+  ctx.translate(0, bob + sit * 9);
   if (moving && !air) { ctx.translate(0, 50); ctx.rotate(0.07 * face + step * 0.03); ctx.translate(0, -50); }
   ctx.drawImage(bodySprite(id, opts.halo ? 'o' : withHat ? (opts.horns ? 'd' : 'h') : 'n', !!opts.choco, ring, px, BODY[id].turns && face < 0), BOX.l, BOX.t, BOX.w, BOX.h);
-  drawFace(ctx, id, face * 5 + (BODY[id].fx || 0) * (BODY[id].turns && face < 0 ? -1 : 1), air ? -2 : 0, t, air, opts.dead);
+  drawFace(ctx, id, face * 5 + (BODY[id].fx || 0) * (BODY[id].turns && face < 0 ? -1 : 1), air ? -2 : 0, t, air, opts.dead, opts.mien);
+  if (sit) for (const d of [-1, 1]) { ctx.save(); ctx.translate(d * (22 + sit * 9), 53 + (1 - sit) * 9 - bob); ctx.rotate(d * 0.35 * sit); ctx.beginPath(); ctx.ellipse(0, 0, 15 - sit * 4, 9 + sit * 5, 0, 0, T); ctx.fillStyle = IN; ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0.5, 5.5, 8, 0, 0, T); ctx.globalAlpha *= sit; ctx.fillStyle = '#D9A066'; ctx.fill(); ctx.restore(); }
   ctx.restore();
 }
 

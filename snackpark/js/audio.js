@@ -291,6 +291,9 @@ export function fire(type, e, now) { // spiller av nå, eller på et tidspunkt p
   if (type === 'win' || type === 'award') { tune.gain.cancelScheduledValues(now); tune.gain.setTargetAtTime(0.05, now, 0.08); tune.gain.setTargetAtTime(0.42, now + (type === 'win' ? 2.6 : 1.7), 0.5); }
 }
 
+import { createFilmSound } from './film/sound.js';
+// Filmene bruker den samme lydkjeden og den samme lydknappen. game: en lyd fra spillet, men på filmens volumknapp, så den også stopper når filmen gjør det.
+const gameTo = (type, e, at, to) => { const s = soft, f = fx; soft = fx = to; try { fire(type, e, at); } finally { soft = s; fx = f; } };
 export const audio = {
   unlock() {
     try {
@@ -315,6 +318,7 @@ export const audio = {
     if (!ctx || muted || ctx.state !== 'running') return;
     fire(type, e, ctx.currentTime);
   },
+  film: createFilmSound(() => (ctx && !muted && ctx.state === 'running' ? { ctx, out: master, noise: noiseBuf, game: gameTo } : null)), // se film/sound.js
   music(on) { if (!on) guest = false; wantMusic = !!on; if (wantMusic) startMusic(); else stopMusic(); },
   get classic() { return classic; }, set classic(v) { classic = !!v; },
   get ready() { return !!sprite; },

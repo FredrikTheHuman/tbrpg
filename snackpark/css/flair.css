@@ -1,0 +1,32 @@
+/* Liv på skjermene rundt spillet. Lages av js/flair-ui.js. Alt er pynt, og alt er av for dem som vil ha mindre bevegelse. */
+
+/* snø som sklir av når skjermen skifter */
+.swish { position: fixed; inset: -46px 0 -4px; z-index: 15; pointer-events: none; background: linear-gradient(#EAF6F3, #EAF6F3) 0 45px / 100% 100% no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='46'%3E%3Cpath d='M-3 50V30Q23-14 46 27Q69-8 95 30V50Z' fill='%23EAF6F3' stroke='%231D1A2B' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 92px 46px repeat-x; }
+.swish.is-on { animation: swish .48s cubic-bezier(.3, .15, .75, .7) forwards; }
+@keyframes swish { to { transform: translateY(103%); } }
+
+/* logoen */
+.logo i { display: inline-block; font-style: normal; transform-origin: 50% 90%; }
+.logo.is-in i { animation: logo-in .5s cubic-bezier(.3, 1.7, .5, 1) backwards; animation-delay: calc(var(--n) * 35ms); }
+.logo.is-glad i { animation: logo-glad .5s ease-in-out; animation-delay: calc(var(--n) * 40ms); }
+@keyframes logo-in { from { transform: translateY(-.5em) scale(.3) rotate(-14deg); opacity: 0; } }
+@keyframes logo-glad { 30% { transform: translateY(-.22em) scale(1.06, 1.1) rotate(-5deg); } 60% { transform: scale(1.12, .84); } }
+
+/* de nysgjerrige bak kortet på forsiden. De ligger bak det, og flytter ingenting. Skjemaet er midt på skjermen som før */
+#start-form { position: relative; z-index: 1; margin-block: auto; }
+.peek { position: absolute; inset: 0 auto auto 0; margin: 0 !important; }
+.peek canvas { position: absolute; transform: translateY(var(--ned)); transition: transform .24s ease-in; }
+.peek canvas.is-up { transform: translateY(0) rotate(var(--lut)); transition: transform .42s cubic-bezier(.3, 1.7, .5, 1); }
+
+/* figuren man har valgt, og den som nettopp kom inn i rommet */
+.player.is-new { animation: player-in .45s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes player-in { from { transform: scale(.4) rotate(-5deg); opacity: 0; } }
+
+/* dansen på kanten av vinnerkortet */
+.panel--win { position: relative; }
+.win-dance { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); display: flex; justify-content: center; pointer-events: none; }
+.win-dance[hidden] { display: none; }
+.win-dance canvas { flex: none; }
+
+@media (prefers-reduced-motion: reduce) { .swish { display: none; } .logo i, .player.is-new { animation: none !important; } }

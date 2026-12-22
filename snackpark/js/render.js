@@ -12,7 +12,7 @@
 // Valgfritt i draw: bottomInset = piksler nederst som er dekket av knapper. Uten den ser tegneren
 // selv etter om berøringsknappene er framme (.has-touch / .has-keys på <body>, ellers om det er mus).
 
-import { drawChar } from './sprites.js';
+import { createFlair } from './flair.js';
 import { createEvil, BURNT } from './render2.js';
 
 const CR = '#FFF1D6', RD = '#E5322D', IN = '#1D1A2B', TE = '#1F9E9A', YE = '#FFC531', PK = '#FF8FA3';
@@ -96,6 +96,8 @@ export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
   let W = 1, H = 1, dpr = 1;
   let sized = false, safeL = 0, safeR = 0, safeB = 0;
+  const cam = { x: 0, y: 0, z: 1, up: 0, key: '', out: new Set() };
+  const flair = createFlair({ ctx, cam, size: () => ({ W, H, dpr }), emit: (n, f) => emit(n, f) }), drawChar = flair.draw; // ansikter og liv
   // Henger maskinen ikke med, prøves lavere oppløsning en stund. Den beholdes bare hvis det faktisk går fortere:
   // en telefon i strømsparing viser 30 bilder i sekundet uansett, og skal ikke få et uskarpt bilde for ingenting.
   let quality = 1, slow = 0, pace = 1 / 60, probe = null, useless = 0;
@@ -581,7 +583,6 @@ export function createRenderer(canvas) {
   }
 
   // ---------- kamera ----------
-  const cam = { x: 0, y: 0, z: 1, up: 0, key: '', out: new Set() };
   function moveCamera(v, meId, dt, inset) {
     const act = v.players.filter(p => !p.done), base = clamp(Math.min(H / 405, W / 660), 0.76, 2.4), minZ = Math.max(MIN_ZOOM, base * 0.52);
     const me = act.find(p => p.id === meId) || act.slice().sort((a, b) => a.x - b.x)[act.length >> 1];
@@ -638,7 +639,7 @@ export function createRenderer(canvas) {
   }
   function drawPlayers(v, meId, t, dt) {
     const order = v.players.slice().sort((a, b) => b.y - a.y || (a.id === meId ? 1 : b.id === meId ? -1 : 0));
-    for (const p of order) {
+    for (const p of order) { flair.act(p);
       const q = visual(p, t, dt); if (q.out >= 1) continue;
       let { x, y } = p, w = PW, h = PH;
       if (q.out > 0) { const f = 1 - q.out, d = v.door; const cx = d ? x + (d.x + d.w / 2 - w / 2 - x) * q.out : x; w *= f; h *= f; x = cx + (PW - w) / 2; y = y + PH - h; }
@@ -646,6 +647,7 @@ export function createRenderer(canvas) {
       if (hard) evil.player(p, x, y, w, h, q.sq, paint); else paint();
       if (t - q.dip >= DIP && q.dip > 0) { q.dip = -99; emit(7, () => ({ x: x + rnd(4, w - 4), y: y + rnd(12, h), vx: rnd(-70, 70), vy: rnd(-90, 0), g: 500, r: rnd(2.5, 4.5), c: '#8A4F2C', o: 1, max: 0.45 })); }
     }
+    flair.after();
     if (vis.size > v.players.length) for (const id of vis.keys()) if (!v.players.some(p => p.id === id)) vis.delete(id);
   }
   function drawGhosts(v, t) { // en engel for hvert fall
@@ -783,10 +785,12 @@ export function createRenderer(canvas) {
     const theme = (((view.level | 0) % THEMES.length) + THEMES.length) % THEMES.length;
     hard = view.cp !== undefined; if (hard) evil.begin(view, t, dt, meId); // verden 2
     prepTerrain(view); prepSymbols(view); takeEvents(view); moveCamera(view, meId, dt, inset);
+    flair.begin(view, t, dt, meId);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (hard) evil.background(theme); else drawBackground(theme, cam);
     const [qx, qy] = hard ? evil.shake() : [0, 0];
+    flair.sky();
     const z = cam.z, sc = z * dpr, k = ease(dt, 11);
     ctx.setTransform(sc, 0, 0, sc, (W / 2 - cam.x * z + qx) * dpr, (H / 2 - cam.y * z + qy) * dpr);
     const x0 = cam.x - W / 2 / z, x1 = cam.x + W / 2 / z, seen = o => o.x < x1 + 60 && o.x + o.w > x0 - 60;
@@ -797,7 +801,7 @@ export function createRenderer(canvas) {
     for (const o of objs) if (o.type === 'button' && seen(o)) drawButton(o, k, t, sc);
     if (hard) evil.back(x0, x1);
     drawTerrain(x0, x1);
-    if (hard) { evil.things(x0, x1, k); evil.door(view, k); } else drawDoor(view, t, k, sc);
+    if (hard) evil.things(x0, x1, k); flair.door(() => (hard ? evil.door(view, k) : drawDoor(view, t, k, sc)));
     for (const o of objs) if ((o.type === 'lift' || o.type === 'mover') && seen(o)) drawPlatform(o, t, sc);
     for (const o of objs) if (o.type === 'block' && seen(o)) drawBlock(o, sc, t);
     if (view.key && view.key.holder == null) drawKey(view, t, dt, sc);
@@ -813,10 +817,11 @@ export function createRenderer(canvas) {
     drawTags(view, meId, t, dt, inset);
     if (hard) evil.over();
     drawConfetti(view, t);
+    flair.over();
   }
 
   resize();
-  return { draw, resize };
+  return { draw, resize, enter: flair.enter };
 }
 
 const MOVE_EPS = 12; // px/s

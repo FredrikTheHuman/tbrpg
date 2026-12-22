@@ -11,6 +11,9 @@ import { createHost } from './host.js';
 import { createGuest } from './guest.js';
 import { $, times, buildPicker, showPlayers, showBoard, showParade, portrait, animatePortraits, toast, ask, askOpen, closeAsk, askedLevel, fillLevels, worldOf, say, hush } from './ui.js';
 import { byTotal } from './causes.js';
+import { createFilmScreen } from './film/scene.js';
+import { filmBefore } from './film/filmer.js';
+import { swish, winDance, startPage } from './flair-ui.js';
 
 const ME = 'snackpark-meg', // i fanen: den du er i rommet her. I nettleseren: forslaget neste gang
    IN_ROOM = 'snackpark-inne', HOSTING = 'snackpark-vert', SOLO_LEVEL = 'snackpark-ovelse';
@@ -44,12 +47,16 @@ const remember = () => { for (const s of [LOCAL, TAB]) store.set(s, ME, JSON.str
 
 const OLD_SOUNDS = 'snackpark-gamle-lyder';
 audio.classic = store.get(LOCAL, OLD_SOUNDS) === '1'; // hver spiller velger med lydknappen: av, og så på igjen med de andre lydene
-const SCREENS = ['start', 'lobby', 'play', 'finale'];
+const SCREENS = ['start', 'lobby', 'play', 'finale', 'film'];
+// Filmene mellom verdenene. ?film=0 slår dem av. Testene (?peer=) er uten, om de ikke ber om dem med ?film=1.
+const FILMS_ON = query.has('peer') ? query.get('film') === '1' : query.get('film') !== '0';
+const film = createFilmScreen({ audio, onSkip: () => session?.isHost && !askOpen() && session.skipFilm(), onMute: () => $('mute').click() });
 function go(screen) {
+  if (session || !$('lobby').hidden || !$('finale').hidden) { if ($(screen).hidden && screen !== 'play' && screen !== 'film') swish(); } // snø som sklir av
   for (const s of SCREENS) $(s).hidden = s !== screen;
   const playing = screen === 'play';
   if (!playing) { $('win').hidden = true; $('wait').hidden = true; showScores(false); clearTimeout(winTimer); }
-  body.classList.toggle('is-playing', playing);
+  body.classList.toggle('is-playing', playing || screen === 'film');
   steer();
 }
 
@@ -140,6 +147,12 @@ function showRoom(room) {
     $('tip').parentElement.hidden = room.pc && !host;
   }
 
+  if (room.phase === 'film') {
+    if (old?.phase !== 'film') { closeAsk(); clearTimeout(winTimer); hush(); audio.music(false); go('film'); }
+    film.show({ host });
+    if (session.solo && filmBefore(room.level) === room.film.name) store.set(LOCAL, SOLO_LEVEL, room.level); // verdenen man er på vei inn i
+  }
+
   if (room.phase === 'play') {
     if (old?.run !== room.run) {
       $('win').hidden = true;
@@ -153,6 +166,7 @@ function showRoom(room) {
       stuckFor = 0;
       hush();
       showHint(11000);
+      renderer.enter($('hint').getBoundingClientRect().bottom); // tittelen under tipset, og blenden, se flair.js
       audio.music(host); // bare hos verten: ti telefoner med hver sin julesang i utakt blir ikke koselig
       showKeys(14000);
       deathsShown = null;
@@ -172,7 +186,7 @@ function showRoom(room) {
       hush();
       $('keys').classList.add('is-gone');
       clearTimeout(winTimer);
-      winTimer = setTimeout(() => { $('win').hidden = false; showScores(false); audio.play('tally', { n: room.players.length }); }, old?.phase === 'play' ? 1500 : 0);
+      winTimer = setTimeout(() => { $('win').hidden = false; showScores(false); winDance(room.players.filter((p) => p.on).map((p) => p.char)); audio.play('tally', { n: room.players.length }); }, old?.phase === 'play' ? 1500 : 0);
     }
     $('pad').classList.add('is-hidden');
     $('restart').hidden = true;
@@ -181,6 +195,7 @@ function showRoom(room) {
     $('win-total').textContent = times(room.total);
     $('win-here').textContent = room.here;
     showBoard($('win-board'), room.players, session.id, { here: true, evil });
+    winDance(room.players.filter((p) => p.on).map((p) => p.char));
     $('win-host').hidden = !host;
     $('win-guest').hidden = host;
     $('next').textContent = last ? 'Til premieutdelingen' : 'Neste brett';
@@ -189,6 +204,7 @@ function showRoom(room) {
 
   if (room.phase === 'final') {
     if (old?.phase !== 'final') {
+      if (old?.phase === 'film') audio.music(host); // den var av mens filmen gikk
       closeAsk();
       go('finale');
       if (session.solo) store.set(LOCAL, SOLO_LEVEL, null);
@@ -209,6 +225,10 @@ function showRoom(room) {
     $('again').hidden = !host || session.solo;
     $('finale-guest').hidden = host;
     $('finale-guest').textContent = 'Verten kan starte en ny runde.';
+    if (FILMS_ON && worldOf(room.level) === 1 && LEVELS[room.level + 1]) { // stjerna er ikke på treet ennå. «God jul!» hører til den siste filmen
+      $('finale-title').textContent = 'Godt jobbet!';
+      $('finale-lead').textContent += ' Men den grønne døra har fortsatt stjerna til juletreet!';
+    }
   }
   steer();
 }
@@ -276,7 +296,7 @@ const TROUBLE = {
 };
 function setTrouble(kind) {
   trouble = kind;
-  const over = !!kind && shown && !$('play').hidden;
+  const over = !!kind && shown && (!$('play').hidden || !$('film').hidden);
   $('wait').hidden = !over;
   if (kind) {
     $('wait-title').textContent = TROUBLE[kind][0];
@@ -360,7 +380,7 @@ async function create() {
 async function openRoom(saved = null) {
   const mine = ++attempt;
   loading(saved ? 'Åpner rommet igjen …' : 'Åpner rommet …');
-  const host = createHost(me, { ...callbacks, pc: mouse.matches, saved, onSave: (now) => store.set(TAB, HOSTING, JSON.stringify({ ...now, at: Date.now() })) });
+  const host = createHost(me, { ...callbacks, pc: mouse.matches, films: FILMS_ON, saved, onSave: (now) => store.set(TAB, HOSTING, JSON.stringify({ ...now, at: Date.now() })) });
   try {
     const net = await hostRoom({
       onJoin: host.onJoin, onLeave: host.onLeave, onInput: host.onInput, onMessage: host.onMessage,
@@ -462,7 +482,7 @@ async function practise() {
     if (!yes || session) return;
     level = askedLevel();
   }
-  session = createHost({ name: me.name || 'Du', char: me.char }, { ...callbacks, solo: true });
+  session = createHost({ name: me.name || 'Du', char: me.char }, { ...callbacks, solo: true, films: FILMS_ON });
   code = '';
   session.start(level);
   keepAwake();
@@ -650,6 +670,7 @@ function frame() {
   animatePortraits(now / 1000);
   if (!session) return;
   const out = session.frame(now);
+  if (shown?.phase === 'film') film.draw(session.film(now), { host: session.isHost, meId: session.id });
   if (out && !$('play').hidden && shown) {
     const evil = worldOf(out.view.level) === 2;
     audio.watch(out.view, session.isHost ? undefined : session.id); // hvem hoppet, og hva flytter seg?
@@ -670,7 +691,7 @@ function frame() {
       if (mine?.done) swap(); // den ene er inne: da styrer du den andre
     }
   }
-  if (!session.isHost && shown?.phase === 'play' && (trouble === '' || trouble === 'silent')) {
+  if (!session.isHost && (shown?.phase === 'play' || shown?.phase === 'film') && (trouble === '' || trouble === 'silent')) {
     const silent = session.silence(now) > 2500 && !document.hidden;
     if (silent !== (trouble === 'silent')) setTrouble(silent ? 'silent' : '');
   }
@@ -680,6 +701,7 @@ function frame() {
 
 const linked = normalizeCode(query.get('rom')).slice(0, 4);
 startPicker(me.char);
+startPage({ mine: () => me.char });
 // Siden ble lastet på nytt midt i et spill (iPhone gjør det gjerne selv): rett inn igjen.
 // Men er lenken en invitasjon til et annet rom, er det dit man vil.
 const hosted = hostedBefore(), again = hosted && (linked.length !== 4 || linked === hosted.net.code);

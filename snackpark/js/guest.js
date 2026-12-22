@@ -1,10 +1,11 @@
 // Gjesten: viser det verten sender, og sender egne trykk tilbake. Bestemmer ingenting selv.
 import { createPlayback } from './playback.js';
+import { createFilmClock } from './film/clock.js';
 
 const NEAR = 40; // hopp, landinger og knapper lenger unna enn dette er noen andres
 
 export function createGuest({ onRoom, onNote, onPause }) {
-  const playback = createPlayback();
+  const playback = createPlayback(), reel = createFilmClock();
   let net = null, room = null, run = -1, frameNo = 0;
 
   return {
@@ -14,14 +15,18 @@ export function createGuest({ onRoom, onNote, onPause }) {
     get room() { return room; },
     get delay() { return playback.delay; },
     // Hvor lenge er det siden verten sist sendte et bilde? (ms)
-    silence: (now) => (playback.lastPush ? now - playback.lastPush : 0),
+    silence: (now) => { const last = Math.max(playback.lastPush, reel.heard); return last ? now - last : 0; },
+    film: (now) => (room?.film ? { ...room.film, at: reel.read(now) } : null),
     attach(value) { net = value; if (room) onRoom(room); },
     onMessage(msg) {
       if (msg?.type === 'room' && Array.isArray(msg.players)) {
         if (msg.run !== run) { run = msg.run; playback.reset(); } // nytt brett: bildene teller fra null igjen
+        if (msg.film && msg.film.name !== room?.film?.name) reel.reset();
+        if (msg.film) reel.hear(Number(msg.film.at) || 0, performance.now());
         room = msg;
         if (net) onRoom(room);
       } else if (msg?.type === 'snap' && msg.s) playback.push(msg.s, performance.now());
+      else if (msg?.type === 'film') reel.hear(Number(msg.at) || 0, performance.now());
       else if (msg?.type === 'note') { if (msg.about !== net?.id) onNote(String(msg.text).slice(0, 60)); }
       else if (msg?.type === 'pause') onPause(!!msg.on);
     },

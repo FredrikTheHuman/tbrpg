@@ -9,6 +9,9 @@
     ?view=feller          verden 2: hver felle i hver tilstand (0 rolig, 1 varsler, 2 farlig, 3 ferdig)   &theme=0..4  &del=0..3  &gaar=1 går gjennom tilstandene
     ?view=dod             alle måtene å dø på, på rad og rekke   &arsak=pigg &n=1..10 &takt=sekunder
     ?view=start|lobby|hud|scores|win|finale|lost|loading|chars     &n=2..10 virker på de fleste   &guest=1 lobbyen som gjest
+    ?view=film            filmene i js/film/   &film=intro|kjokkenet|forklaringen|markedet|stjerna &n=1..10 &cast=8,0,1 (figurene) &t=12.4 (stå stille der)
+                          &ark=1 alle bildene på ett ark: &steg=0.5 &fra=10 &til=14 &w=667 &h=375 &zoom=0.6   &rolig=1 mindre bevegelse   &uten3=1 som om verden 3 ikke finnes
+    ?view=dora            alt døra kan spille i filmene, ansiktene til snacksene og småtingene i js/film/kit.js
   HTML-en for hver skjerm her er fasit på hvordan klassene i style.css brukes.
 -->
 <html lang="no">
@@ -280,6 +283,30 @@ else if (mode === 'level') {
   loops.push(t => { acc += Math.min(0.1, t - last); last = t; let ev = [];
     while (acc > S.TICK) { acc -= S.TICK; S.step(st, { ...(q.has('play') ? Object.fromEntries(st.players.map((p, i) => [p.id, { right: (st.tick + i * 37) % 170 > 24, jump: (st.tick + i * 23) % 71 < 9 }])) : {}), [ME]: { left: !!keys.ArrowLeft, right: !!keys.ArrowRight, jump: !!keys.ArrowUp } }); ev = ev.concat(st.events); }
     const v = S.snapshot(st); v.events = ev; r.draw(v, { t, meId: ME }); });
+}
+else if (mode === 'dora') { // alt døra og snacksene kan spille
+  const { door, HUMOR } = await import('../js/film/door.js'), K = await import('../js/film/kit.js'), cv = el('canvas'); document.body.style.cssText = 'margin:0;background:#8FA7C7'; cv.width = 1400; cv.height = 1080; app.append(cv);
+  const D = [...Object.keys(HUMOR).map(m => [m, { mood: m }]), ['face 0', { face: 0, legs: 0 }], ['face 0.5', { face: 0.5, legs: 0.3 }], ['stjerne inni', { mood: 'lur', star: 1 }], ['tass', { mood: 'lur', gait: 'tass', star: 1 }], ['lop', { mood: 'redd', gait: 'lop', look: [-1, 0] }], ['open 0.5', { mood: 'lur', open: 0.5, star: 1 }], ['open 1', { mood: 'stum', open: 1, star: 0 }], ['open lys', { mood: 'glad', open: 1, inni: 'lys' }], ['open natt', { mood: 'salig', open: 1, inni: 'natt' }], ['snakker', { mood: 'lei', talk: true }], ['cap 1', { mood: 'stum', cap: 1 }], ['squash 0.85', { mood: 'redd', squash: 0.85 }]];
+  loops.push(t => { const c = cv.getContext('2d'); c.clearRect(0, 0, 1400, 1080); c.font = '700 14px sans-serif'; c.textAlign = 'center';
+    D.forEach(([label, o], i) => { const x = 90 + i % 9 * 152, y = 210 + Math.floor(i / 9) * 235; door(c, x, y, 140, t, o); c.fillStyle = '#1D1A2B'; c.fillText(label, x, y + 22); });
+    Object.keys(K.MIENER).forEach((m, i) => { const x = 70 + i * 125; K.snack(c, [8, 6, 1, 2, 9, 11, 0, 4, 5, 7, 10][i % 11], x, 800, 92, t, { mien: m }); c.fillStyle = '#1D1A2B'; c.fillText(m, x, 824); });
+    K.star(c, 90, 960, 34, t, { lit: 0 }); K.star(c, 230, 960, 34, t, { lit: 1 }); K.star(c, 400, 960, 34, t, { lit: 2 }); K.tree(c, 640, 1060, 200, t, (t * 0.4) % 1.4); K.sign(c, 860, 1050, 'Helt trygt!'); K.heart(c, 1010, 960, 22); K.puff(c, 1120, 960, (t * 0.7) % 1); K.zzz(c, 1230, 980, t); K.sweat(c, 1330, 960, t); });
+}
+else if (mode === 'film') { // filmene mellom verdenene
+  const { drawFilm } = await import('../js/film/player.js'), { FILMS } = await import('../js/film/filmer.js'), name = q.get('film') || 'intro', F = FILMS[name];
+  const who = q.has('cast') ? q.get('cast').split(',').map((c, i) => ({ id: IDS[i], char: +c, name: CAST[i % 10][1] })) : cast(N), opts = { calm: q.has('rolig'), ...(q.has('uten3') ? { more: false } : q.has('med3') ? { more: true } : {}) };
+  document.body.style.cssText = 'margin:0;background:#1D1A2B;overflow:auto';
+  const at = (cv, t, w, h, dpr) => { cv.width = w * dpr; cv.height = h * dpr; cv.style.cssText = `width:${w}px;height:${h}px;display:block`; drawFilm(cv.getContext('2d', { alpha: false }), name, t, who, { w, h, dpr, ...opts }); };
+  if (q.has('ark')) { // ett bilde for hvert &steg= sekund, fra &fra= til &til=
+    const w = +(q.get('w') || 667), h = +(q.get('h') || 375), z = +(q.get('zoom') || 0.6), from = +(q.get('fra') || 0), to = Math.min(F.seconds, +(q.get('til') || F.seconds)), sheet = el('div'); sheet.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px'; app.append(sheet);
+    for (let t = from; t <= to + 1e-6; t += +(q.get('steg') || 1)) { const f = el('div'), cv = el('canvas'), s = el('div', '', `${t.toFixed(2)} s`); s.style.cssText = 'position:absolute;left:5px;top:3px;font:700 12px monospace;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000'; f.style.position = 'relative'; f.append(cv, s); sheet.append(f); at(cv, t, w, h, z); cv.style.width = `${w * z}px`; cv.style.height = `${h * z}px`; }
+  } else { // spiller av, med linje å dra i. Med &t=12.4 står den stille der
+    const cv = el('canvas'), bar = el('div', '', `<input type="range" min="0" max="${F.seconds}" step="0.01" style="flex:1"><b style="width:64px"></b>${Object.keys(FILMS).map(f => `<a style="color:#FFC531" href="?view=film&film=${f}&n=${N}">${f}</a>`).join('')}<button>lyd</button>`), dial = bar.firstChild; app.append(cv);
+    bar.style.cssText = 'position:fixed;inset:auto 0 0 0;display:flex;gap:10px;align-items:center;padding:6px 12px;color:#fff;font:700 14px sans-serif;background:rgba(29,26,43,.7)'; if (!q.has('t') || q.has('linje')) app.append(bar);
+    let t = +(q.get('t') || 0), last = time(), hold = q.has('t'); dial.oninput = () => { hold = true; t = +dial.value; }; dial.onchange = () => { hold = false; }; cv.onclick = () => { hold = !hold; }; bar.lastChild.onclick = () => audio.unlock();
+    loops.push(now => { if (!hold) t = (t + Math.min(0.1, now - last)) % F.seconds; last = now; if (hold) audio.film.stop(); else audio.film.follow(name, t);
+      at(cv, t, innerWidth, innerHeight, Math.min(2, devicePixelRatio)); dial.value = t; bar.children[1].textContent = `${t.toFixed(2)} s`; });
+  }
 }
 else if (['win', 'lost', 'loading'].includes(mode)) { document.body.classList.add('is-playing'); game(app); show('hud'); show(mode); }
 else if (mode === 'start' || mode === 'lobby' || mode === 'finale') { show(mode); if (q.has('guest')) { const go = document.querySelector('.lobby__go'); go.hidden = true; go.nextElementSibling.hidden = false; } }

@@ -3,6 +3,7 @@
 import { CHARS, drawPortrait } from './sprites.js';
 import { LEVELS } from './levels.js';
 import { topCause, causeLabel, evilTitles } from './causes.js';
+import { danceStep, portraitPose } from './flair.js';
 
 export const $ = (id) => document.getElementById(id);
 export const MAX = 10;
@@ -30,29 +31,39 @@ export function fillLevels(select, chosen = 0) {
 }
 
 // ---------- figurbilder. De som er på skjermen, puster, blunker og hopper litt ----------
-const pics = new Map(); // canvas -> { char, opts }
+// walk: går på stedet. dance: danser med de andre, tallet er hvor høyt. live: blunker, ser på fingeren og kan juble (se flair.js)
+const pics = new Map(); // canvas -> { char, opts, cheer }
 export function portrait(canvas, char, opts = {}) {
   if (!canvas.dataset.sized) {
     const px = Math.round(Math.max(64, Math.min(256, (opts.size || 48) * Math.min(2.5, devicePixelRatio || 1))));
     canvas.width = canvas.height = px;
     canvas.dataset.sized = '1';
   }
-  pics.set(canvas, { char, opts });
+  pics.set(canvas, { cheer: pics.get(canvas)?.cheer, char, opts });
   drawPortrait(canvas, char, { t: 1, ...opts });
   return canvas;
 }
+export const cheer = (canvas, wait = 0) => { const p = pics.get(canvas); if (p) p.cheer = performance.now() / 1000 + wait; };
+export const setDance = (canvas, high) => { const p = pics.get(canvas); if (p) p.opts = { ...p.opts, dance: high }; };
 let turn = 0;
 export function animatePortraits(t) {
   if (++turn % 2) return;
   let i = 0;
-  for (const [c, { char, opts }] of pics) {
-    i++;
+  const playing = document.body.classList.contains('is-playing');
+  for (const [c, p] of pics) {
+    const { char, opts } = p;
     if (!c.isConnected) { pics.delete(c); continue; }
-    if (!opts.dance && !opts.walk || !c.offsetParent) continue;
-    if (opts.walk) { drawPortrait(c, char, { ...opts, t, moving: true, face: 1 }); continue; }
-    const j = Math.max(0, Math.sin(t * 4.2 + i * 0.9));
-    c.style.transform = `translateY(${(-j * 13).toFixed(1)}%) rotate(${(Math.sin(t * 2.1 + i) * 5).toFixed(1)}deg)`;
-    drawPortrait(c, char, { ...opts, t, air: j > 0.3, squash: j ? 1 : 0.95 });
+    if (!opts.dance && (playing || !opts.walk && !opts.live) || !c.offsetParent) continue;
+    if (!opts.dance) {
+      const q = portraitPose(p, c, t, opts.walk);
+      if (!q) continue;
+      c.style.transform = q.lift || q.tilt ? `translateY(${q.lift.toFixed(1)}%) rotate(${q.tilt.toFixed(1)}deg)` : '';
+      drawPortrait(c, char, { ...opts, t, ...(opts.walk && { moving: true, face: 1 }), ...q.draw });
+      continue;
+    }
+    const s = danceStep(t, i++ % 12, 12), high = (opts.dance === true ? 0.3 : opts.dance) * 100;
+    c.style.transform = `translate(${(s.dx * high).toFixed(1)}%, ${(s.dy * high).toFixed(1)}%) rotate(${s.rot.toFixed(3)}rad) scaleX(${s.turn.toFixed(2)})`;
+    drawPortrait(c, char, { ...opts, t: t + i * 0.3, face: s.face, air: s.air, squash: s.squash, mien: s.mien });
   }
 }
 
@@ -80,6 +91,7 @@ export function buildPicker(root, onPick) {
       if (!next.b.disabled) { next.b.focus(); break; }
     }
   });
+  let was = null;
   // taken: Map figur -> navnet på den som har den
   return (mine, taken = new Map()) => {
     for (const { b, pic, id } of buttons) {
@@ -90,16 +102,23 @@ export function buildPicker(root, onPick) {
       b.disabled = by !== undefined;
       b.querySelector('.pick__by')?.remove();
       if (by !== undefined) b.append(el('span', 'pick__by', by));
-      portrait(pic, id, { size: 92, walk: selected });
+      portrait(pic, id, { size: 92, walk: selected, live: true });
+      if (selected && was !== null && was !== mine) cheer(pic); // ble valgt nå
     }
+    was = mine;
   };
 }
 
 // ---------- spillerne i rommet ----------
+let here = new Map(), glad = new Map(); // hvem som sto på lista sist, og når de gledet seg
 export function showPlayers(root, players, meId, hostId) {
+  const now = performance.now() / 1000, more = here.size > 0 && players.some((p) => !here.has(p.id)), known = here;
+  players.forEach((p, i) => { if (more || known.has(p.id) && known.get(p.id) !== p.char) glad.set(p.id, now + (known.has(p.id) && more ? 0.12 + i * 0.05 : 0.02)); }); // noen kom: alle jubler. Noen byttet: den ene
+  here = new Map(players.map((p) => [p.id, p.char]));
   root.replaceChildren(...players.map((p) => {
-    const li = el('li', 'player' + (p.id === meId ? ' player--me' : ''));
-    li.append(portrait(el('canvas', 'player__pic'), p.char), el('span', 'player__name', p.name));
+    const li = el('li', 'player' + (p.id === meId ? ' player--me' : '') + (more && !known.has(p.id) ? ' is-new' : '')), pic = portrait(el('canvas', 'player__pic'), p.char, { live: true });
+    li.append(pic, el('span', 'player__name', p.name));
+    if (glad.has(p.id)) cheer(pic, glad.get(p.id) - now);
     if (p.id === hostId) li.append(el('span', 'badge', 'Vert'));
     return li;
   }));
@@ -148,7 +167,7 @@ export function showBoard(root, players, meId, { here = false, titles = false, o
     } else name.append(p.name);
     if (titles) name.append(el('small', '', evilNames?.get(p.id) ?? p.title));
     else if (evil) { const why = causeLabel(p.top ?? topCause(p.by)); name.append(el('small', '', why ? `mest ${why}` : 'ingenting ennå')); }
-    const pic = portrait(el('canvas', 'board__pic'), p.char, { size: 54, dance: titles && !p.gone, choco: titles && !!p.most, halo: titles && !!p.least });
+    const pic = portrait(el('canvas', 'board__pic'), p.char, { size: 54, dance: titles && !p.gone && 0.2, choco: titles && !!p.most, halo: titles && !!p.least });
     li.append(pic, name);
     if (here && p.here > 0) li.append(el('span', 'board__add', `+${p.here}`));
     const n = el('b', 'board__n', String(p.deaths));
@@ -161,7 +180,7 @@ export function showBoard(root, players, meId, { here = false, titles = false, o
 // ---------- dansende figurer: først de som spiller, så resten ----------
 export function showParade(root, first = []) {
   const order = [...new Set([...first, 0, 5, 8, 6, 4, 9, 1, 11, 2, 10, 7, 3])];
-  root.replaceChildren(...order.map((id) => portrait(el('canvas'), id, { size: 96, dance: true })));
+  root.replaceChildren(...order.map((id) => portrait(el('canvas'), id, { size: 96, dance: 0.38 })));
 }
 
 // ---------- korte beskjeder ----------
