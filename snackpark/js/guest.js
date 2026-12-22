@@ -1,0 +1,44 @@
+// Gjesten: viser det verten sender, og sender egne trykk tilbake. Bestemmer ingenting selv.
+import { createPlayback } from './playback.js';
+
+const NEAR = 40; // hopp og landinger lenger unna enn dette er noen andres
+
+export function createGuest({ onRoom, onNote, onPause }) {
+  const playback = createPlayback();
+  let net = null, room = null, run = -1, frameNo = 0;
+
+  return {
+    isHost: false,
+    solo: false,
+    get id() { return net?.id ?? null; },
+    get room() { return room; },
+    get delay() { return playback.delay; },
+    // Hvor lenge er det siden verten sist sendte et bilde? (ms)
+    silence: (now) => (playback.lastPush ? now - playback.lastPush : 0),
+    attach(value) { net = value; if (room) onRoom(room); },
+    onMessage(msg) {
+      if (msg?.type === 'room' && Array.isArray(msg.players)) {
+        if (msg.run !== run) { run = msg.run; playback.reset(); } // nytt brett: bildene teller fra null igjen
+        room = msg;
+        if (net) onRoom(room);
+      } else if (msg?.type === 'snap' && msg.s) playback.push(msg.s, performance.now());
+      else if (msg?.type === 'note') { if (msg.about !== net?.id) onNote(String(msg.text).slice(0, 60)); }
+      else if (msg?.type === 'pause') onPause(!!msg.on);
+    },
+    frame(now) {
+      const out = playback.sample(now);
+      if (!out) return null;
+      // Tegneren tar hendelser én gang per tick, så hvert bilde får sitt eget nummer her.
+      return { view: { ...out.view, tick: ++frameNo, events: out.events }, events: out.events };
+    },
+    // Ti telefoner i samme stue: hver av dem lager bare lyd av sine egne hopp.
+    hears(e, view) {
+      if (e.type !== 'jump' && e.type !== 'land') return true;
+      const me = view.players.find((p) => p.id === net?.id);
+      return !!me && Math.abs(e.x - me.x - 18) < NEAR && Math.abs(e.y - me.y - 40) < NEAR * 2;
+    },
+    input(input) { net?.send(input); },
+    pick(char) { net?.send({ type: 'char', char }); },
+    close() { net?.close(); net = null; },
+  };
+}

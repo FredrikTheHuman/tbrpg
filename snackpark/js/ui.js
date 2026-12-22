@@ -1,0 +1,177 @@
+// Byggeklosser for skjermene: figurbilder, spillerliste, figurvelger, dødslister, beskjeder og spørsmål.
+// Navn kommer fra andre folk, så all tekst settes med textContent.
+import { CHARS, drawPortrait } from './sprites.js';
+
+export const $ = (id) => document.getElementById(id);
+export const MAX = 10;
+export const times = (n) => (n === 1 ? '1 gang' : `${n} ganger`);
+
+export function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// ---------- figurbilder. De som er på skjermen, puster, blunker og hopper litt ----------
+const pics = new Map(); // canvas -> { char, opts }
+export function portrait(canvas, char, opts = {}) {
+  if (!canvas.dataset.sized) {
+    const px = Math.round(Math.max(64, Math.min(256, (opts.size || 48) * Math.min(2.5, devicePixelRatio || 1))));
+    canvas.width = canvas.height = px;
+    canvas.dataset.sized = '1';
+  }
+  pics.set(canvas, { char, opts });
+  drawPortrait(canvas, char, { t: 1, ...opts });
+  return canvas;
+}
+let turn = 0;
+export function animatePortraits(t) {
+  if (++turn % 2) return;
+  let i = 0;
+  for (const [c, { char, opts }] of pics) {
+    i++;
+    if (!c.isConnected) { pics.delete(c); continue; }
+    if (!opts.dance && !opts.walk || !c.offsetParent) continue;
+    if (opts.walk) { drawPortrait(c, char, { ...opts, t, moving: true, face: 1 }); continue; }
+    const j = Math.max(0, Math.sin(t * 4.2 + i * 0.9));
+    c.style.transform = `translateY(${(-j * 13).toFixed(1)}%) rotate(${(Math.sin(t * 2.1 + i) * 5).toFixed(1)}deg)`;
+    drawPortrait(c, char, { ...opts, t, air: j > 0.3, squash: j ? 1 : 0.95 });
+  }
+}
+
+// ---------- figurvelger ----------
+export function buildPicker(root, onPick) {
+  const buttons = CHARS.map((ch) => {
+    const b = el('button', 'pick');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    const pic = el('canvas', 'pick__pic');
+    b.append(pic, el('span', 'pick__name', ch.label || ch.name));
+    b.setAttribute('aria-label', ch.name);
+    b.addEventListener('click', () => onPick(ch.id));
+    portrait(pic, ch.id, { size: 92 });
+    root.append(b);
+    return { b, pic, id: ch.id };
+  });
+  root.addEventListener('keydown', (e) => { // piltaster flytter mellom figurene
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const at = buttons.findIndex((x) => x.b === document.activeElement);
+    for (let i = 1; i <= buttons.length; i++) {
+      const next = buttons[(at + step * i + buttons.length * 2) % buttons.length];
+      if (!next.b.disabled) { next.b.focus(); break; }
+    }
+  });
+  // taken: Map figur -> navnet på den som har den
+  return (mine, taken = new Map()) => {
+    for (const { b, pic, id } of buttons) {
+      const by = taken.get(id), selected = id === mine;
+      b.classList.toggle('is-selected', selected);
+      b.classList.toggle('is-taken', by !== undefined);
+      b.setAttribute('aria-checked', selected);
+      b.disabled = by !== undefined;
+      b.querySelector('.pick__by')?.remove();
+      if (by !== undefined) b.append(el('span', 'pick__by', by));
+      portrait(pic, id, { size: 92, walk: selected });
+    }
+  };
+}
+
+// ---------- spillerne i rommet ----------
+export function showPlayers(root, players, meId, hostId) {
+  root.replaceChildren(...players.map((p) => {
+    const li = el('li', 'player' + (p.id === meId ? ' player--me' : ''));
+    li.append(portrait(el('canvas', 'player__pic'), p.char), el('span', 'player__name', p.name));
+    if (p.id === hostId) li.append(el('span', 'badge', 'Vert'));
+    return li;
+  }));
+  if (players.length < MAX) root.append(el('li', 'player player--empty', players.length < 2 ? 'Venter på flere …' : `Plass til ${MAX - players.length} til`));
+}
+
+// ---------- hvem har dødd mest ----------
+const MIDDLE = ['Fondueeksperten', 'Prøvesmakeren', 'Stupetårnets stolthet', 'Modig, men klissete', 'Sjokolade til albuene', 'Litt sjokolade på tærne', 'Stødig som en risball', 'Bare en smakebit', 'Nesten helt ren'];
+
+// Flest først. Likt antall gir samme tittel, og flest/færrest merkes bare når det faktisk er forskjell.
+export function rank(players) {
+  const here = players.filter((p) => p.on !== false).sort((a, b) => b.deaths - a.deaths);
+  const gone = players.filter((p) => p.on === false && p.deaths > 0).sort((a, b) => b.deaths - a.deaths);
+  const most = here[0]?.deaths ?? 0, least = here[here.length - 1]?.deaths ?? 0, differ = most > least;
+  const values = [...new Set(here.map((p) => p.deaths))];
+  const title = (p) => {
+    if (!differ) return most ? 'Broderlig delt' : 'Tørrskodd hele veien';
+    if (p.deaths === most) return 'Sjokoladedykkeren';
+    if (p.deaths === least) return least ? 'Tørrest på beina' : 'Tørrskodd hele veien';
+    return MIDDLE[Math.min(values.indexOf(p.deaths) - 1, MIDDLE.length - 1)];
+  };
+  return [
+    ...here.map((p) => ({ ...p, most: differ && p.deaths === most, least: differ && p.deaths === least, title: title(p) })),
+    ...gone.map((p) => ({ ...p, gone: true, title: 'Måtte gå litt før' })),
+  ];
+}
+
+// onPick: gjør navnene på de andre til knapper (verten kan gi noen en pause)
+export function showBoard(root, players, meId, { here = false, titles = false, onPick = null } = {}) {
+  root.replaceChildren(...rank(players).map((p) => {
+    const li = el('li', 'board__row');
+    li.dataset.id = p.id;
+    li.classList.toggle('is-me', p.id === meId);
+    li.classList.toggle('is-most', !!p.most);
+    li.classList.toggle('is-least', !!p.least);
+    li.classList.toggle('is-away', !!p.gone);
+    const name = el('span', 'board__name');
+    if (onPick && p.id !== meId && !p.gone) {
+      const b = el('button', 'board__pick', p.name);
+      b.type = 'button';
+      b.addEventListener('click', (e) => { e.stopPropagation(); onPick(p); });
+      name.append(b);
+    } else name.append(p.name);
+    if (titles) name.append(el('small', '', p.title));
+    const pic = portrait(el('canvas', 'board__pic'), p.char, { size: 54, dance: titles && !p.gone, choco: titles && !!p.most, halo: titles && !!p.least });
+    li.append(pic, name);
+    if (here && p.here > 0) li.append(el('span', 'board__add', `+${p.here}`));
+    const n = el('b', 'board__n', String(p.deaths));
+    n.setAttribute('aria-label', `dødd ${times(p.deaths)}`);
+    li.append(n);
+    return li;
+  }));
+}
+
+// ---------- dansende figurer: først de som spiller, så resten ----------
+export function showParade(root, first = []) {
+  const order = [...new Set([...first, 0, 5, 8, 6, 4, 9, 1, 11, 2, 10, 7, 3])];
+  root.replaceChildren(...order.map((id) => portrait(el('canvas'), id, { size: 96, dance: true })));
+}
+
+// ---------- korte beskjeder ----------
+let toastTimer = 0;
+export function toast(text, ms = 2800) {
+  $('toast').textContent = text;
+  $('toast').classList.remove('is-gone');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.add('is-gone'), ms);
+}
+
+// ---------- spørsmål. Løses med true, false, eller null hvis noe annet tok over ----------
+let answer = null;
+export function ask({ title, text, yes, no = '', link = '' }) {
+  answer?.(null);
+  $('ask-title').textContent = title;
+  $('ask-text').textContent = text;
+  $('ask-yes').textContent = yes;
+  $('ask-no').textContent = no;
+  $('ask-no').hidden = !no;
+  $('ask-link').hidden = !link;
+  $('ask-link').value = link;
+  $('ask').hidden = false;
+  if (link) { $('ask-link').focus(); $('ask-link').select(); }
+  return new Promise((resolve) => {
+    answer = (value) => { answer = null; $('ask').hidden = true; resolve(value); };
+  });
+}
+export const askOpen = () => !!answer;
+export const closeAsk = (value = null) => answer?.(value);
+$('ask-yes').addEventListener('click', () => closeAsk(true));
+$('ask-no').addEventListener('click', () => closeAsk(false));
+$('ask').addEventListener('click', (e) => e.target === $('ask') && closeAsk(false));

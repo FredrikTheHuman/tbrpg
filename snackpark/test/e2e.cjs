@@ -1,0 +1,777 @@
+// Prøver hele spillet slik familien bruker det: ekte Chromium-sider med telefonmål og berøring,
+// koblet sammen med WebRTC gjennom en lokal PeerServer.
+//   SNACK_TEST_MODULES=<mappe med node_modules/peer> node snackpark/test/e2e.cjs [del av et navn]
+//   SNACK_SHOTS=<mappe>   lagrer skjermbilder dit
+// Alt på en gang tar noen minutter. Kjør heller én og én, f.eks. "fire spiller" eller "ti spillere".
+// Robotene fra sim.test.mjs bestemmer hva hver spiller vil, men alt gjøres med fingre på
+// knappene (eller taster på PC-en) på den siden spilleren sitter ved.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const { chromium } = require('playwright');
+const { PeerServer } = require(require.resolve('peer', { paths: [process.env.SNACK_TEST_MODULES || process.cwd(), __dirname] }));
+
+const ROOT = path.join(__dirname, '..');
+const SHOTS = process.env.SNACK_SHOTS;
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const outside = new Set();
+let browser, web, peerPort;
+
+const startWeb = () => new Promise((done) => {
+  const server = http.createServer((req, res) => {
+    const name = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/lek\//, '/').replace(/\/$/, '/index.html');
+    const file = path.join(ROOT, path.normalize(name));
+    if (!file.startsWith(ROOT) || !fs.existsSync(file)) return res.writeHead(404).end();
+    res.setHeader('content-type', `${TYPES[path.extname(file)] || 'application/octet-stream'}; charset=utf-8`);
+    fs.createReadStream(file).pipe(res);
+  });
+  server.listen(0, '127.0.0.1', () => done(server));
+});
+const startPeers = () => new Promise((done) => {
+  PeerServer({ port: 0, path: '/', host: '127.0.0.1' }, (server) => done({ port: server.address().port, server }));
+});
+
+// ---------------------------------------------------------------- én person ved én skjerm
+
+const PHONE = { viewport: { width: 667, height: 375 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const BIG_PHONE = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const PC = { viewport: { width: 1366, height: 768 } };
+
+async function person(name, device = PHONE, { context, link } = {}) {
+  context ??= await browser.newContext(device);
+  const page = await context.newPage();
+  const watch = (url) => { const h = new URL(url).hostname; if (h && h !== '127.0.0.1') outside.add(h); };
+  page.on('request', (r) => /^https?:/.test(r.url()) && watch(r.url()));
+  page.on('websocket', (w) => watch(w.url()));
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(String(e.stack || e)));
+  page.on('console', (m) => m.type() === 'error' && page.errors.push(m.text()));
+  await page.addInitScript(() => { globalThis.process ??= { argv: [] }; }); // robotfila er skrevet for Node
+  await page.goto(link || `http://127.0.0.1:${web.address().port}/lek/?peer=127.0.0.1:${peerPort}`);
+  const touch = !!device.hasTouch;
+  const cdp = touch ? await context.newCDPSession(page) : null;
+  const fingers = new Map();
+  const spots = {};
+  const me = {
+    name, page, context, touch, cdp,
+    async tap(sel) { if (touch) await me.page.tap(sel); else await me.page.click(sel); },
+    async write() { await me.page.fill('#name', name); },
+    see: (sel, timeout = 15000) => me.page.waitForSelector(sel, { state: 'visible', timeout }),
+    text: (sel) => me.page.locator(sel).innerText(),
+    shot: async (file) => { if (SHOTS) await me.page.screenshot({ path: path.join(SHOTS, `${file}.png`) }); },
+    // Ekte berøringer gjennom nettleseren, med flere fingre samtidig
+    async finger(type, id) { const [x, y] = fingers.get(id); await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [{ id, x, y }] }); },
+    async down(id, x, y) { fingers.set(id, [x, y]); await me.finger('touchStart', id); },
+    async move(id, x, y) { fingers.set(id, [x, y]); await me.finger('touchMove', id); },
+    async up(id) { await me.finger('touchEnd', id); fingers.delete(id); },
+    async spot(k) {
+      if (!spots[k]) { const b = await me.page.locator(`.pad__btn--${k}`).boundingBox(); spots[k] = [b.x + b.width / 2, b.y + b.height / 2]; }
+      return spots[k];
+    },
+    held: { left: false, right: false, jump: false },
+    // Gjør det roboten vil: tommel på retning, tommel på hopp. Snu = gli med samme finger.
+    async want(w) {
+      const h = me.held;
+      if (h.left === !!w.left && h.right === !!w.right && h.jump === !!w.jump) return;
+      if (touch) {
+        const was = h.left ? 'left' : h.right ? 'right' : '', is = w.left ? 'left' : w.right ? 'right' : '';
+        if (was !== is) {
+          if (!is) await me.up(1);
+          else if (was) await me.move(1, ...await me.spot(is));
+          else await me.down(1, ...await me.spot(is));
+        }
+        if (h.jump !== !!w.jump) { if (w.jump) await me.down(2, ...await me.spot('jump')); else await me.up(2); }
+      } else {
+        for (const [k, key] of [['left', 'KeyA'], ['right', 'KeyD'], ['jump', 'Space']]) {
+          if (h[k] !== !!w[k]) await me.page.keyboard[w[k] ? 'down' : 'up'](key);
+        }
+      }
+      me.held = { left: !!w.left, right: !!w.right, jump: !!w.jump };
+    },
+  };
+  return me;
+}
+
+async function makeRoom(host) {
+  await host.write();
+  await host.tap('#create');
+  await host.see('#lobby');
+  return host.text('#room-code');
+}
+async function enter(guest, code) {
+  await guest.write();
+  await guest.page.fill('#code', code);
+  await guest.tap('#join');
+  await guest.see('#lobby');
+  guest.id = await guest.page.evaluate(() => snackpark.session.id);
+}
+const deaths = (p) => p.page.evaluate(() => {
+  const v = snackpark.shown;
+  return JSON.stringify({ total: v.total, players: v.players.map((q) => [q.id, q.name, q.deaths]).sort() });
+});
+const until = (p, fn, arg, timeout = 15000) => p.page.waitForFunction(fn, arg, { timeout, polling: 50 });
+
+// Robotene ser vertens spill og flytter fingrene på alles skjermer, så lenge `go` er sann.
+async function playWithFingers(host, all, { max = 60000, done } = {}) {
+  await host.page.evaluate(async () => {
+    window.bots ??= await import('./test/sim.test.mjs');
+    window.botMemory = { lag: 0.08 };
+  });
+  const start = Date.now();
+  while (Date.now() - start < max) {
+    const r = await host.page.evaluate(() => {
+      const s = snackpark.session?.state;
+      return s && snackpark.shown.phase === 'play' ? { wants: bots.botInputs(s, botMemory), tick: s.tick } : null;
+    });
+    if (!r || (done && await done(r))) break;
+    await Promise.all(all.map((p) => p.want(r.wants[p.id] || {})));
+  }
+  await Promise.all(all.map((p) => p.want({})));
+  return Date.now() - start;
+}
+
+// ---------------------------------------------------------------- prøvene
+
+const tests = {
+  // Tre telefoner og en PC: lager rom, blir med, starter og klarer brett 1 med fingrene.
+  async 'fire spiller brett 1 med fingrene'() {
+    const host = await person('Vert'), ann = await person('Anne', BIG_PHONE), bo = await person('Bo', { ...PHONE, viewport: { width: 375, height: 667 } }), pc = await person('Peder', PC);
+    host.id = 'p1';
+    const all = [host, ann, bo, pc];
+    await host.write();
+    await host.shot('01-start-667');
+    const code = await makeRoom(host);
+    assert.match(code, /^[A-Z]{4}$/);
+    assert(await host.page.isDisabled('#begin'), 'man skal ikke kunne starte alene');
+    // Lenken fra "Del lenken" fyller inn koden selv
+    const url = await host.page.evaluate(async () => {
+      let got; Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { got = d.url; } });
+      document.getElementById('share').click(); await new Promise((r) => setTimeout(r, 50)); return got;
+    });
+    assert(url.includes(`rom=${code}`), url);
+    await ann.page.goto(url);
+    assert.equal(await ann.page.inputValue('#code'), code);
+    await ann.write();
+    await ann.shot('02-invitert-844');
+    await ann.tap('#join'); await ann.see('#lobby');
+    ann.id = await ann.page.evaluate(() => snackpark.session.id);
+    await enter(bo, code.toLowerCase());
+    await enter(pc, code);
+    await until(host, () => snackpark.shown.players.length === 4);
+    // To kan ikke ha samme figur
+    const chars = await host.page.evaluate(() => snackpark.shown.players.map((p) => p.char));
+    assert.equal(new Set(chars).size, 4);
+    const taken = await ann.page.evaluate(() => snackpark.shown.players[0].char);
+    assert(await ann.page.locator('#lobby-picker .pick').nth(taken).isDisabled());
+    const free = [...Array(12).keys()].find((c) => !chars.includes(c));
+    await ann.page.locator('#lobby-picker .pick').nth(free).tap();
+    await until(host, ([id, c]) => snackpark.shown.players.find((p) => p.id === id).char === c, [ann.id, free]);
+    await sleep(300);
+    await host.shot('03-lobby-667'); await ann.shot('03-lobby-gjest-844'); await bo.shot('03-lobby-375x667'); await pc.shot('03-lobby-pc-1366');
+
+    await host.tap('#begin');
+    await Promise.all(all.map((p) => p.see('#level')));
+    await sleep(500);
+    await bo.shot('04-snu');
+    await bo.page.setViewportSize({ width: 667, height: 375 }); // snur telefonen
+    await sleep(200);
+    let shot = false;
+    const ms = await playWithFingers(host, all, { done: async (r) => {
+      if (!shot && r.tick > 500) { shot = true; await Promise.all([host.shot('05-spill-667'), ann.shot('05-spill-844'), pc.shot('05-spill-pc-1366')]); }
+    } });
+    assert.equal(await host.page.evaluate(() => snackpark.shown.phase), 'win', 'brett 1 ble ikke vunnet');
+    await Promise.all(all.map((p) => p.see('#win')));
+    const lists = await Promise.all(all.map(deaths));
+    assert(lists.every((l) => l === lists[0]), lists.join('\n'));
+    await sleep(500);
+    await host.shot('06-vunnet-667'); await ann.shot('06-vunnet-gjest-844'); await pc.shot('06-vunnet-pc-1366');
+    await host.tap('#next');
+    await until(bo, () => snackpark.shown.phase === 'play' && snackpark.shown.level === 1);
+    assert.equal(await bo.text('#level-name'), 'Snacktårnet');
+    return `vunnet på ${(ms / 1000).toFixed(0)} s, alle er på brett 2`;
+  },
+
+  // Faller i sjokoladen, faller ut av nettet, kommer tilbake. Tallene skal være like hos alle, hele veien.
+  async 'dødstelling, frafall, sen ankomst og vert som går'() {
+    const host = await person('Vert', PC), ann = await person('Anne'), bo = await person('Bo', BIG_PHONE);
+    const code = await makeRoom(host);
+    await enter(ann, code); await enter(bo, code);
+    await host.page.selectOption('#from-level', '2'); // brett 3: sjokolade like foran startstedet
+    await host.tap('#begin');
+    await Promise.all([host, ann, bo].map((p) => p.see('#level')));
+    const counts = (p) => p.page.evaluate(() => { const v = snackpark.session.frame(performance.now()).view; return JSON.stringify([v.deathsTotal, v.players.map((q) => [q.name, q.deaths]).sort()]); });
+    const same = async (want, who) => { // etter et lite øyeblikk viser alle det samme
+      for (const p of who) await until(p, (w) => { const v = snackpark.session?.frame(performance.now())?.view; return v && JSON.stringify([v.deathsTotal, v.players.map((q) => [q.name, q.deaths]).sort()]) === w; }, JSON.stringify(want), 8000).catch(async () => { throw new Error(`${p.name} viser ${await counts(p)}, ventet ${JSON.stringify(want)}`); });
+      for (const p of who) assert.equal(await p.text('#deaths-n'), String(want[0]), `${p.name}: tallet i hjørnet`);
+    };
+    const fall = async (p, times) => {
+      const have = () => host.page.evaluate((id) => snackpark.session.state.players.find((q) => q.id === id).deaths, p.id);
+      const start = Date.now();
+      for (let i = 0; await have() < times; i++) { // hopper over de som står i veien
+        assert(Date.now() - start < 12000, `${p.name} falt aldri`);
+        await p.want({ right: true, jump: i % 8 < 2 && i < 60 });
+        await sleep(60);
+      }
+      await p.want({});
+      assert.equal(await have(), times);
+    };
+    await fall(ann, 1);
+    await fall(ann, 2);
+    await fall(bo, 1);
+    await same([3, [['Anne', 2], ['Bo', 1], ['Vert', 0]]], [host, ann, bo]);
+    await ann.tap('#deaths');
+    await sleep(300);
+    await ann.shot('10-dødsliste-667');
+    assert.match(await ann.text('#scores'), /Dødd 3 ganger til sammen/);
+    assert.deepEqual(await ann.page.locator('#scores-list .board__name').allInnerTexts(), ['Anne', 'Bo', 'Vert']);
+    await ann.tap('#scores');
+
+    // Verten starter brettet på nytt: tallene står
+    await host.tap('#restart'); await host.see('#ask'); await host.shot('11-spørsmål-pc'); await host.tap('#ask-yes');
+    await sleep(500);
+    await same([3, [['Anne', 2], ['Bo', 1], ['Vert', 0]]], [host, ann, bo]);
+
+    // Anne laster siden på nytt og er rett inn igjen, med samme id og samme tall
+    await ann.page.reload();
+    await until(ann, () => window.snackpark?.session?.id);
+    assert.equal(await ann.page.evaluate(() => snackpark.session.id), ann.id);
+    await same([3, [['Anne', 2], ['Bo', 1], ['Vert', 0]]], [host, ann, bo]);
+
+    // Bo lukker fanen. De andre får beskjed, og summen beholder hans fall. Så kommer han fra en annen enhet.
+    await bo.page.close();
+    await until(host, () => snackpark.session.state.players.length === 2);
+    await same([3, [['Anne', 2], ['Vert', 0]]], [host, ann]);
+    const bo2 = await person('Bo', BIG_PHONE);
+    await bo2.write(); await bo2.page.fill('#code', code); await bo2.tap('#join'); await bo2.see('#level');
+    bo2.id = await bo2.page.evaluate(() => snackpark.session.id);
+    assert.equal(bo2.id, bo.id);
+    await same([3, [['Anne', 2], ['Bo', 1], ['Vert', 0]]], [host, ann, bo2]);
+
+    // Cille kommer sent, midt i brettet, og faller én gang
+    const cille = await person('Cille');
+    await cille.write(); await cille.page.fill('#code', code); await cille.tap('#join'); await cille.see('#level');
+    cille.id = await cille.page.evaluate(() => snackpark.session.id);
+    await fall(cille, 1);
+    const four = [4, [['Anne', 2], ['Bo', 1], ['Cille', 1], ['Vert', 0]]];
+    await same(four, [host, ann, bo2, cille]);
+
+    // Annes telefon henger i 8 s (som når skjermen låses): hun er ute og så inne igjen
+    await ann.page.evaluate(() => void setTimeout(() => { const t = Date.now(); while (Date.now() - t < 8000); }, 0));
+    await until(host, () => snackpark.session.state.players.length === 3, null, 12000);
+    await until(host, () => snackpark.session.state.players.length === 4, null, 12000);
+    await same(four, [host, ann, bo2, cille]);
+    assert(await ann.page.isHidden('#wait'));
+
+    // Verten bytter til en annen fane: alle får vite det, og spillet fortsetter når verten er tilbake
+    const hide = (on) => host.page.evaluate((on) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, on);
+    await hide(true);
+    await ann.see('#wait');
+    await sleep(350);
+    await ann.shot('12-vert-borte-667');
+    assert.match(await ann.text('#wait'), /Verten er borte/);
+    await hide(false);
+    await ann.page.waitForSelector('#wait', { state: 'hidden' });
+    await fall(ann, 3);
+
+    // Fram til målgang, så listen på vinnerskjermen kan sjekkes. (Selve spillingen prøves i de andre.)
+    await host.page.evaluate(() => { for (const p of snackpark.session.state.players) p.done = true; });
+    const everyone = [host, ann, bo2, cille];
+    await Promise.all(everyone.map((p) => p.see('#win')));
+    await sleep(500);
+    const boards = await Promise.all(everyone.map((p) => p.text('#win-board')));
+    assert(boards.every((b) => b === boards[0]), boards.join('\n--\n'));
+    assert.match(await ann.text('.win__sum'), /5 ganger[^]*5/);
+    await ann.shot('13-vunnet-667');
+
+    // Et brett til: der begynner "på dette brettet" på null, men summen fortsetter
+    await host.tap('#next');
+    await until(ann, () => snackpark.shown.level === 3);
+    await same([5, [['Anne', 3], ['Bo', 1], ['Cille', 1], ['Vert', 0]]], everyone);
+    assert.equal(await ann.page.evaluate(() => snackpark.shown.here), 0);
+
+    // Vertens fane forsvinner: det kan være en ny lasting, så gjestene venter, og kan gå selv
+    const last = await person('Dina', PHONE), room2 = await makeRoom(last);
+    const eva = await person('Eva'); await enter(eva, room2);
+    await last.page.close();
+    await until(eva, () => document.getElementById('guest-wait').textContent.startsWith('Verten er borte'));
+    // Verten lukker rommet med vilje: gjestene får klar beskjed og kommer til forsiden
+    await host.tap('#quit'); await host.tap('#ask-yes'); await host.see('#lobby');
+    await host.tap('#leave'); await host.tap('#ask-yes');
+    await ann.see('#error');
+    assert.match(await ann.text('#error'), /Verten har lukket rommet/);
+    await sleep(200);
+    await ann.shot('14-vert-gikk-667');
+    return 'samme tall hos alle etter fall, omstart, ny lasting, ny enhet, sen ankomst og 8 s dvale';
+  },
+
+  // Vertens side forsvinner midt i spillet (ny lasting, krasj, tilbakeknapp): samme kode, samme folk, samme dødstall.
+  async 'verten laster siden på nytt, og en gjest får pause'() {
+    const host = await person('Vert'), ann = await person('Anne'), bo = await person('Bo', PC);
+    const code = await makeRoom(host);
+    await enter(ann, code); await enter(bo, code);
+    host.page.on('dialog', (d) => d.accept());
+    const die = async (p, times) => { for (let i = 0; i < times; i++) { await host.page.evaluate((id) => { snackpark.session.state.players.find((q) => q.id === id).y = 9999; }, p.id); await sleep(120); } };
+    const numbers = (p) => p.page.evaluate(() => { const v = snackpark.session.frame(performance.now()).view; return JSON.stringify([v.deathsTotal, v.deathsLevel, v.players.map((q) => [q.name, q.deaths]).sort()]); });
+    const same = async (want) => { for (const p of [host, ann, bo]) { await sleep(200); assert.equal(await numbers(p), JSON.stringify(want), p.name); } };
+    const back = async (level) => {
+      await until(host, () => window.snackpark?.shown?.phase === 'lobby' && snackpark.shown.players.length === 3, null, 20000);
+      assert.equal(await host.text('#room-code'), code);
+      assert.equal(await host.text('#begin'), 'Fortsett spillet');
+      await sleep(200);
+      if (level === 3) await host.shot('16-vert-tilbake-667');
+      await host.tap('#begin');
+      for (const p of [ann, bo]) await until(p, (l) => snackpark.shown.phase === 'play' && snackpark.shown.level === l, level - 1);
+      assert.equal(await ann.page.evaluate(() => snackpark.session.id), ann.id);
+    };
+    await host.page.selectOption('#from-level', '2');
+    await host.tap('#begin'); await ann.see('#level'); await sleep(300);
+    await die(ann, 3); await die(bo, 1);
+    await same([4, 4, [['Anne', 3], ['Bo', 1], ['Vert', 0]]]);
+    await host.page.reload();
+    await back(3);
+    await same([4, 4, [['Anne', 3], ['Bo', 1], ['Vert', 0]]]);
+    await die(bo, 1);
+    // Nettleseren dreper siden uten forvarsel. (Playwright kan ikke bruke en krasjet side igjen, så fanens minne flyttes til en ny.)
+    const memory = await host.page.evaluate(() => ({ ...sessionStorage })), address = host.page.url();
+    const crash = await host.context.newCDPSession(host.page);
+    crash.send('Page.crash').catch(() => {});
+    await ann.see('#wait');
+    await ann.shot('15-vert-krasjet-667');
+    host.page = Object.assign(await host.context.newPage(), { errors: [] });
+    host.page.on('pageerror', (e) => host.page.errors.push(String(e.stack || e)));
+    host.page.on('dialog', (d) => d.accept());
+    await host.page.addInitScript((m) => { if (!sessionStorage.length && !window.name) { window.name = 'husket'; for (const k in m) sessionStorage.setItem(k, m[k]); } }, memory);
+    await host.page.goto(address);
+    await back(3);
+    await same([5, 5, [['Anne', 3], ['Bo', 2], ['Vert', 0]]]);
+    // På vinnerskjermen: da er det neste brett som venter
+    await host.page.evaluate(() => { for (const p of snackpark.session.state.players) p.done = true; });
+    await ann.see('#win');
+    await host.page.reload();
+    await back(4);
+    await same([5, 0, [['Anne', 3], ['Bo', 2], ['Vert', 0]]]);
+
+    // Bo har lagt fra seg PC-en: verten trykker på navnet hans, og han kommer tilbake med tallet sitt
+    await host.tap('#deaths'); await sleep(250);
+    await host.shot('17-dødsliste-vert-667');
+    await host.tap('#scores-list .board__pick:has-text("Bo")');
+    await host.see('#ask'); await sleep(300); await host.shot('18-pause-667');
+    await host.tap('#ask-yes');
+    await bo.see('#error');
+    assert.match(await bo.text('#error'), /pause/);
+    await until(host, () => snackpark.session.state.players.length === 2);
+    assert.equal(await ann.text('#deaths-n'), '5');
+    await bo.tap('#join'); await bo.see('#level');
+    await same([5, 0, [['Anne', 3], ['Bo', 2], ['Vert', 0]]]);
+    assert.equal(await ann.page.locator('#scores-list .board__pick').count(), 0, 'bare verten kan gi pause');
+
+    // Et annet brett fra rommet er et nytt spill
+    await host.page.reload();
+    await until(host, () => window.snackpark?.shown?.players.length === 3, null, 20000);
+    await host.page.selectOption('#from-level', '0');
+    assert.equal(await host.text('#begin'), 'Start spillet');
+    await host.tap('#begin'); await until(ann, () => snackpark.shown.phase === 'play');
+    await same([0, 0, [['Anne', 0], ['Bo', 0], ['Vert', 0]]]);
+    // Når verten har lukket rommet selv, åpnes det ikke igjen av en ny lasting
+    await host.tap('#quit'); await host.tap('#ask-yes'); await host.see('#lobby');
+    await host.tap('#leave'); await host.tap('#ask-yes'); await host.see('#start');
+    await host.page.reload(); await sleep(500);
+    assert(await host.page.isVisible('#start') && await host.page.isHidden('#loading'));
+    for (const p of [host, ann, bo]) p.page.errors = p.page.errors.filter((e) => !/WebSocket|ERR_/.test(e));
+    return 'ny lasting, krasj og vinnerskjerm: samme kode, id og tall. Pause og tilbake med tallet i behold';
+  },
+
+  // Nettleseren på eldre iPhone: uten roundRect skal alt virke, og er den enda eldre, skal det stå noe
+  async 'gamle nettlesere'() {
+    const old = await browser.newContext(BIG_PHONE);
+    await old.addInitScript(() => { window.realRoundRect = CanvasRenderingContext2D.prototype.roundRect; for (const c of [CanvasRenderingContext2D, OffscreenCanvasRenderingContext2D, Path2D]) delete c.prototype.roundRect; });
+    const p = await person('Oldefar', BIG_PHONE, { context: old });
+    assert.equal(await p.page.locator('#start-picker .pick').count(), 12);
+    await p.shot('60-uten-roundrect-844');
+    await p.write(); await p.tap('#solo'); await p.see('#level'); await sleep(500);
+    await p.shot('61-uten-roundrect-spill-844');
+    // Tegner den det samme som nettleserens egen?
+    const off = await p.page.evaluate(async () => {
+      const ours = CanvasRenderingContext2D.prototype.roundRect, real = window.realRoundRect;
+      const draw = (f, args) => { const c = document.createElement('canvas'); c.width = c.height = 80; const x = c.getContext('2d'); x.beginPath(); f.apply(x, args); x.fill(); return x.getImageData(0, 0, 80, 80).data; };
+      const worst = [];
+      for (const args of [[5, 5, 60, 40, 12], [5, 5, 60, 40, [20, 20, 4, 4]], [5, 5, 60, 10, 30], [5, 5, 30, 60, [15, 0]], [5, 5, 20, 20, 0]]) {
+        const a = draw(ours, args), b = draw(real, args); let n = 0;
+        for (let i = 3; i < a.length; i += 4) n = Math.max(n, Math.abs(a[i] - b[i]));
+        worst.push(n); // kantene glattes litt ulikt, men ingen piksel er fylt hos den ene og tom hos den andre
+      }
+      return ours === real ? 'samme' : worst;
+    });
+    assert(Array.isArray(off) && off.every((n) => n < 100), `avvik fra ekte roundRect: ${off}`);
+    const ancient = await browser.newContext(PHONE);
+    await ancient.route('**/js/main.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'let a = ;' }));
+    const q = await person('Tippoldefar', PHONE, { context: ancient });
+    await q.see('#too-old', 6000);
+    assert.match(await q.text('#too-old'), /for gammel/);
+    await q.shot('62-for-gammel-667');
+    q.page.errors.length = 0;
+    assert(await p.page.isHidden('#too-old'));
+    return 'uten roundRect tegnes alt likt, og en enda eldre får beskjed';
+  },
+
+  // Små stående telefoner, og en gjest som bruker tid på å snu telefonen
+  async 'smale telefoner og tipset'() {
+    const sizes = [[320, 568], [360, 640], [375, 667], [390, 664]];
+    await Promise.all(sizes.map(async ([width, height]) => {
+      const p = await person('Svigermor', { ...PHONE, viewport: { width, height } });
+      await makeRoom(p);
+      await p.page.evaluate(() => { for (let i = 0; i < 9; i++) snackpark.session.onJoin('t' + i, { name: 'Bestemor' + i, char: i }); document.getElementById('room-code').textContent = 'MWWM'; });
+      await sleep(250); await p.shot(`52-lobby-${width}`);
+      const r = await p.page.evaluate(() => {
+        const range = document.createRange(); range.selectNodeContents(document.getElementById('room-code'));
+        const c = range.getBoundingClientRect(), box = (id) => document.getElementById(id).getBoundingClientRect(), s = box('share');
+        const cut = ['begin', 'share'].filter((id) => document.getElementById(id).scrollWidth > document.getElementById(id).clientWidth);
+        return { hit: c.right > s.left && c.bottom > s.top && c.top < s.bottom, right: Math.max(c.right, box('leave').right, box('begin').right), cut };
+      });
+      assert(!r.hit && r.right <= width && !r.cut.length, `${width}: ${JSON.stringify(r)}`);
+      // Resultatlisten kan rulles med fingeren til den siste knappen
+      await p.tap('#begin'); await p.tap('#rotate-skip'); await sleep(200);
+      await p.page.evaluate(() => { for (const q of snackpark.session.state.players) q.done = true; });
+      await p.see('#win'); await sleep(500);
+      const x = width / 2;
+      await p.down(1, x, height * 0.8); for (let y = height * 0.8; y > 60; y -= 25) { await p.move(1, x, y); await sleep(16); } await p.up(1);
+      await sleep(500);
+      const b = await p.page.locator('#replay').boundingBox();
+      assert(b.y + b.height <= height, `${width}: "Spill igjen" kan ikke nås, ${JSON.stringify(b)}`);
+    }));
+    // Tipset venter på den som ikke har snudd telefonen, og på brett 1 til man har prøvd begge deler
+    const host = await person('Vert'), ann = await person('Anne', { ...PHONE, viewport: { width: 390, height: 664 } });
+    await enter(ann, await makeRoom(host));
+    await host.page.evaluate(() => { for (let i = 0; i < 8; i++) snackpark.session.onJoin('t' + i, { name: 'Onkel' + i, char: i }); });
+    await sleep(300);
+    const wait = await ann.page.locator('#guest-wait').boundingBox();
+    assert(wait.y + wait.height <= 665, 'gjesten ser ikke at det bare er å vente');
+    await host.tap('#begin'); await ann.see('#rotate'); await sleep(12000);
+    await ann.page.setViewportSize({ width: 664, height: 390 }); await sleep(300);
+    const shows = (p) => p.page.evaluate(() => !document.getElementById('hint').classList.contains('is-gone'));
+    assert(await shows(ann), 'tipset var borte før telefonen var snudd');
+    assert(await shows(host), 'på brett 1 blir tipset stående til man har gått og hoppet');
+    await host.want({ right: true }); await sleep(100); await host.want({ jump: true }); await sleep(100); await host.want({}); await sleep(200);
+    assert(!await shows(host), 'tipset skulle gå bort');
+    await host.tap('#level'); assert(await shows(host), 'tipset skal kunne hentes fram igjen');
+    return sizes.map((s) => s.join('x')).join(', ') + ', tipset venter på den som snur telefonen';
+  },
+
+  // Flere fingre på en gang, gli mellom knappene, og ingen knapper som henger
+  async 'knappene under flere fingre'() {
+    const p = await person('Solo');
+    await p.write();
+    await p.tap('#solo');
+    await p.see('#level');
+    const now = () => p.page.evaluate(() => { const i = snackpark.input.now; return ['left', 'right', 'jump'].filter((k) => i[k]).join('+'); });
+    const [l, r, j] = [await p.spot('left'), await p.spot('right'), await p.spot('jump')];
+    await p.down(1, ...r); assert.equal(await now(), 'right');
+    await p.down(2, ...j); assert.equal(await now(), 'right+jump', 'hold høyre og trykk hopp');
+    await p.shot('20-øving-667');
+    await p.up(2); assert.equal(await now(), 'right');
+    await p.move(1, ...l); assert.equal(await now(), 'left', 'gli til venstre');
+    await p.move(1, l[0] + 20, l[1] - 90); assert.equal(await now(), 'left', 'tommelen kan gli ut av knappen');
+    await p.down(2, j[0] - 60, j[1] - 80); assert.equal(await now(), 'left+jump', 'hopp litt utenfor knappen');
+    await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    assert.equal(await now(), '', 'touchcancel slipper alt');
+    await p.down(1, ...r); assert.equal(await now(), 'right');
+    await p.page.evaluate(() => window.dispatchEvent(new Event('blur'))); assert.equal(await now(), '', 'blur slipper alt');
+    await p.move(1, r[0] + 3, r[1]); assert.equal(await now(), '', 'en finger fra før blur teller ikke');
+    await p.up(1);
+    await p.down(1, ...r);
+    await p.page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    assert.equal(await now(), '', 'skjult side slipper alt');
+    await p.page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); });
+    await p.up(1);
+    await p.tap('#mute'); assert(await p.page.evaluate(() => snackpark.audio.muted), 'de små knappene må virke med finger');
+    await p.tap('#quit'); await p.see('#ask'); await p.tap('#ask-no');
+    await p.page.waitForSelector('#ask', { state: 'hidden' });
+    // Øv alene: bytt figur mens den andre står stille
+    const at = () => p.page.evaluate(() => snackpark.session.state.players.map((q) => Math.round(q.x)));
+    const a = await at();
+    await p.down(1, ...r); await sleep(400);
+    const box = await p.page.locator('#swap').boundingBox();
+    await p.down(3, box.x + 20, box.y + 20); await p.up(3);
+    assert.equal(await now(), 'right', 'å trykke på bytt skal ikke slippe retningen');
+    await p.up(1); assert.equal(await now(), ''); await sleep(300);
+    const b = await at();
+    assert(b[0] > a[0] || b[1] > a[1]);
+    const who = await p.page.evaluate(() => snackpark.session.id);
+    assert.equal(who, 'p2');
+    // Tastatur på samme enhet: knappene blir borte, og kommer tilbake ved berøring
+    await p.page.keyboard.down('KeyD'); assert.equal(await now(), 'right'); await sleep(50);
+    assert(await p.page.isHidden('#pad'));
+    await p.page.keyboard.up('KeyD'); assert.equal(await now(), '');
+    await p.down(1, 100, 200); await p.up(1);
+    assert(await p.page.isVisible('.pad__btn--jump'));
+    return 'to fingre, gli, slipp, avbrudd, blur, skjult side, bytt figur og tastatur';
+  },
+
+  // Fullt hus: PC-en er vert, ni gjester på telefon og PC, og en ellevte som ikke får plass
+  async 'ti spillere, fra rommet til premieutdelingen'() {
+    const names = ['Kari', 'Lillebror', 'Onkel Ole', 'Tante Tone', 'Bestefar', 'Svigermor', 'Fetter', 'Kusine', 'Naboen'];
+    const devices = [PHONE, BIG_PHONE, PC, PHONE, { ...PHONE, viewport: { width: 1024, height: 768 } }, PHONE, PHONE, PHONE, PHONE];
+    const host = await person('Verten', { viewport: { width: 1920, height: 1080 } });
+    host.id = 'p1';
+    const code = await makeRoom(host);
+    const guests = await Promise.all(names.map((n, i) => person(n, devices[i])));
+    for (const g of guests) await enter(g, code);
+    const all = [host, ...guests];
+    const last = await person('Ellevte');
+    await last.write(); await last.page.fill('#code', code); await last.tap('#join');
+    await last.see('#error');
+    assert.match(await last.text('#error'), /fullt/);
+    await last.shot('30-fullt-667'); await last.page.close();
+    await sleep(300);
+    const [kari, lille, ole] = guests;
+    await Promise.all([host.shot('31-lobby10-1920'), kari.shot('31-lobby10-667'), lille.shot('31-lobby10-844'), ole.shot('31-lobby10-1366'), guests[4].shot('31-lobby10-1024')]);
+    await host.tap('#begin');
+    await Promise.all(all.map((p) => p.see('#level')));
+    let shot = false;
+    const ms = await playWithFingers(host, all, { max: 70000, done: async (r) => {
+      if (!shot && r.tick > 420) { shot = true; await Promise.all([host.shot('32-spill10-1920'), kari.shot('32-spill10-667'), lille.shot('32-spill10-844')]); }
+    } });
+    assert.equal(await host.page.evaluate(() => snackpark.shown.phase), 'win', 'brett 1 med ti ble ikke vunnet');
+    // Hopper fram: late som de har falt, og gå gjennom resten av brettene til premieutdelingen
+    const falls = [2, 14, 5, 5, 9, 1, 14, 3, 7, 1];
+    for (let level = 1; level < 5; level++) {
+      await host.see('#next'); await sleep(100); await host.tap('#next');
+      await until(kari, (l) => snackpark.shown.level === l && snackpark.shown.phase === 'play', level);
+      if (level === 2) await host.page.evaluate((falls) => { const s = snackpark.session.state; s.players.forEach((p, i) => { p.deaths += falls[i]; s.deathsTotal += falls[i]; s.deathsLevel += falls[i]; }); }, falls);
+      await sleep(300);
+      if (level === 2) { await kari.tap('#deaths'); await sleep(300); await kari.shot('33-dødsliste10-667'); await kari.tap('#scores'); await host.page.click('#deaths'); await sleep(200); await host.shot('33-dødsliste10-1920'); await host.page.click('#scores'); }
+      await host.page.evaluate(() => { for (const p of snackpark.session.state.players) p.done = true; });
+      await kari.see('#win');
+      if (level === 2) { await sleep(500); await Promise.all([kari.shot('34-vunnet10-667'), lille.shot('34-vunnet10-844'), host.shot('34-vunnet10-1920'), ole.shot('34-vunnet10-1366')]); }
+    }
+    await host.see('#next'); await host.tap('#next');
+    await Promise.all(all.map((p) => p.see('#finale')));
+    const lists = await Promise.all(all.map(deaths));
+    assert(lists.every((l) => l === lists[0]), lists.join('\n'));
+    const boards = await Promise.all(all.map((p) => p.text('#finale-board')));
+    assert(boards.every((b) => b === boards[0]));
+    await sleep(400);
+    await Promise.all([kari.shot('35-finale10-667'), lille.shot('35-finale10-844'), host.shot('35-finale10-1920'), ole.shot('35-finale10-1366'), guests[4].shot('35-finale10-1024')]);
+    // Ny runde fra rommet: telleren er nullet
+    await host.tap('#again');
+    await Promise.all(all.map((p) => p.see('#lobby')));
+    await host.tap('#begin');
+    await kari.see('#level');
+    await until(kari, () => snackpark.shown.total === 0 && snackpark.shown.players.every((p) => p.deaths === 0));
+    return `ti med fingrene gjennom brett 1 på ${(ms / 1000).toFixed(0)} s, samme premieliste på alle ti, ny runde fra null`;
+  },
+
+  // Uten kontakt med koblingstjenesten: forståelig beskjed, og øving virker likevel
+  async 'uten nett kan man øve alene'() {
+    const p = await person('Oda', BIG_PHONE, { link: `http://127.0.0.1:${web.address().port}/lek/?peer=127.0.0.1:9` });
+    await p.tap('#create'); await p.see('#error');
+    assert.match(await p.text('#error'), /navnet ditt/);
+    await p.write(); await p.tap('#create'); await p.see('#loading');
+    await p.shot('40-laster-844');
+    await p.see('#error');
+    assert.match(await p.text('#error'), /øve alene/);
+    await sleep(200);
+    await p.shot('41-uten-nett-844');
+    p.page.errors.length = 0; // nettleseren skriver selv at koblingen feilet
+    await p.tap('#solo'); await p.see('#level'); await sleep(400);
+    await p.shot('42-øving-844');
+    // Roboten styrer den ene, så den andre
+    await p.page.evaluate(async () => { window.bots = await import('./test/sim.test.mjs'); window.botMemory = {}; });
+    let still = 0, since = Date.now();
+    while (await p.page.evaluate(() => snackpark.shown.phase) === 'play') {
+      const w = await p.page.evaluate(() => bots.botInputs(snackpark.session.state, botMemory)[snackpark.session.id] || {});
+      still = w.left || w.right || w.jump ? 0 : still + 1;
+      if (still > 12 || Date.now() - since > 4000) {
+        await p.want({}); const b = await p.page.locator('#swap').boundingBox();
+        if (b) { await p.down(3, b.x + 20, b.y + 20); await p.up(3); }
+        still = 0; since = Date.now();
+      } else await p.want(w);
+      assert(Date.now() - since < 60000);
+    }
+    await p.want({});
+    await p.see('#win'); await sleep(400);
+    await p.shot('43-øving-vunnet-844');
+    return 'brett 1 øvd alene med to figurer';
+  },
+
+  // De vanskelige brettene med fire på hver sin skjerm. Tar ett til fire minutter hver, for robotene er
+  // laget for null forsinkelse, så disse kjøres bare når man ber om dem: node e2e.cjs "hele brett 3"
+  ...Object.fromEntries([2, 3, 4, 5].map((nr) => [`hele brett ${nr} med fingrene`, async () => {
+    const host = await person('Vert'), all = [host, await person('Anne', BIG_PHONE), await person('Bo'), await person('Peder', PC)];
+    host.id = 'p1';
+    const code = await makeRoom(host);
+    for (const g of all.slice(1)) await enter(g, code);
+    await host.page.selectOption('#from-level', String(nr - 1));
+    await host.tap('#begin');
+    await Promise.all(all.map((p) => p.see('#level')));
+    const ms = await playWithFingers(host, all, { max: 240000 });
+    assert.equal(await host.page.evaluate(() => snackpark.shown.phase), 'win', `ikke vunnet: ${await host.page.evaluate(() => bots.where(snackpark.session.state))}`);
+    await Promise.all(all.map((p) => p.see('#win')));
+    const lists = await Promise.all(all.map(deaths));
+    assert(lists.every((l) => l === lists[0]), lists.join('\n'));
+    return `vunnet på ${(ms / 1000).toFixed(0)} s, ${JSON.parse(lists[0]).total} fall, samme tall hos alle`;
+  }])),
+
+  // Hele spillet i ett strekk, fra rommet til premieutdelingen, med tre telefoner og en PC. Ingen snarveier.
+  async 'hele spillet med fingrene'() {
+    const host = await person('Vert'), ann = await person('Anne', BIG_PHONE), bo = await person('Bo'), pc = await person('Peder', PC), all = [host, ann, bo, pc];
+    host.id = 'p1';
+    const code = await makeRoom(host);
+    for (const g of all.slice(1)) await enter(g, code);
+    await host.tap('#begin');
+    const said = [];
+    let before = 0;
+    for (let level = 0; level < 5; level++) {
+      await Promise.all(all.map((p) => until(p, (l) => snackpark.shown.level === l && snackpark.shown.phase === 'play', level)));
+      let next = 300;
+      const ms = await playWithFingers(host, all, { max: 300000, done: async (r) => {
+        if (SHOTS && r.tick > next) { next += 900; const n = `70-brett${level + 1}-${String(r.tick).padStart(5, '0')}`; await Promise.all([ann.shot(`${n}-844`), pc.shot(`${n}-pc`), bo.shot(`${n}-667`)]); }
+      } });
+      assert.equal(await host.page.evaluate(() => snackpark.shown.phase), 'win', `brett ${level + 1} ikke vunnet: ${await host.page.evaluate(() => bots.where(snackpark.session.state))}`);
+      await Promise.all(all.map((p) => p.see('#win')));
+      const lists = await Promise.all(all.map(deaths)), now = JSON.parse(lists[0]);
+      assert(lists.every((l) => l === lists[0]), lists.join('\n'));
+      assert.equal(now.players.reduce((a, q) => a + q[2], 0), now.total);
+      assert(now.total >= before, 'tallet skal aldri gå ned mellom brettene');
+      said.push(`brett ${level + 1} ${(ms / 1000).toFixed(0)} s, ${now.total - before} fall`);
+      console.log('    ' + said.at(-1));
+      before = now.total;
+      await sleep(600);
+      await Promise.all([ann.shot(`71-vunnet${level + 1}-844`), pc.shot(`71-vunnet${level + 1}-pc`)]);
+      await host.tap('#next');
+    }
+    await Promise.all(all.map((p) => p.see('#finale')));
+    const boards = await Promise.all(all.map((p) => p.text('#finale-board')));
+    assert(boards.every((b) => b === boards[0]), boards.join('\n--\n'));
+    await sleep(600);
+    await Promise.all([ann.shot('72-finale-844'), pc.shot('72-finale-pc'), bo.shot('72-finale-667')]);
+    return `alle fem brettene, ${before} fall, samme liste hos alle fire`;
+  },
+
+  // Hver skjerm i hver størrelse: ingenting på tvers, og knappene man trenger er synlige uten å rulle
+  ...Object.fromEntries([
+    ['alle størrelser', [['568x320', 1], ['667x375', 1], ['844x390', 1], ['375x667', 1], ['390x844', 1], ['1280x720', 0], ['1366x768', 0], ['1920x1080', 0]]],
+    ['alle størrelser med nettleserlinjer', [['1280x600', 0], ['1366x641', 0], ['1536x730', 0], ['1024x768', 1], ['740x280', 1], ['667x325', 1]]], // det som er igjen når faner og adresselinje har tatt sitt
+  ].map(([title, sizes]) => [title, async () => {
+    await Promise.all(sizes.map(async ([size, touch]) => {
+      const [width, height] = size.split('x').map(Number), tall = height > width;
+      const device = touch ? { ...PHONE, viewport: { width, height } } : { viewport: { width, height } };
+      const p = await person('Svigermor', device);
+      const check = async (what, buttons) => {
+        await sleep(250);
+        await p.shot(`50-${what}-${size}`);
+        const wide = await p.page.evaluate(() => Math.max(...[...document.querySelectorAll('.screen, .panel, .lobby')].filter((e) => e.offsetParent !== null || e.offsetWidth).map((e) => e.scrollWidth - e.clientWidth)));
+        assert(wide <= 0, `${what} ${size}: ${wide} px for bredt`);
+        for (const b of buttons) {
+          const r = await p.page.locator(b).boundingBox();
+          assert(r && r.y >= 0 && r.y + r.height <= height + 1 && r.x >= 0 && r.x + r.width <= width + 1, `${what} ${size}: ${b} er utenfor skjermen ${JSON.stringify(r)}`);
+        }
+      };
+      const low = height <= 480 && !tall; // der viker logoen for en feilmelding
+      await p.write();
+      await check('start', ['.logo', '#name', '#create', '#join', '#solo']);
+      await p.page.fill('#code', 'QQQQ'); await p.tap('#join'); await p.see('#error');
+      await check('feil', ['#name', '#error', '#create', '#join', ...tall ? [] : ['#solo'], ...low ? [] : ['.logo']]);
+      const guest = await person('Fetter', device, { link: p.page.url() + '&rom=MWWM' }), own = p.page;
+      p.page = guest.page; // samme sjekk på siden man får fra en invitasjon
+      assert.match(await guest.text('#lead'), /invitert til rom MWWM/);
+      await check('invitert', ['#lead', '#name', '#join', '#create', '#solo']);
+      const clipped = await guest.page.evaluate(() => { const e = document.getElementById('code'); return e.scrollWidth - e.clientWidth; });
+      assert(clipped <= 0, `${size}: romkoden er kuttet ${clipped} px`);
+      p.page = own; await guest.page.close();
+      const code = await makeRoom(p), g = await person('Bo');
+      await enter(g, code);
+      await until(p, () => snackpark.session.canStart());
+      await check('lobby', ['#begin', '#share']);
+      await p.tap('#leave'); await p.see('#ask'); await check('spørsmål', ['#ask-yes', '#ask-no']); await p.tap('#ask-no');
+      await p.tap('#begin');
+      if (tall) { await p.see('#rotate'); await p.tap('#rotate-skip'); await p.page.waitForSelector('#rotate', { state: 'hidden' }); }
+      await p.see('#level');
+      await p.page.evaluate(() => { const s = snackpark.session.state; for (let i = 0; i < 8; i++) snackpark.session.onJoin('t' + i, { name: ['Bestemor', 'Lillesøster', 'Onkel', 'Tante', 'Fetter', 'Kusine', 'Naboen', 'Hunden'][i], char: i }); s.players.forEach((q, i) => { q.deaths = i * 3 % 11; }); s.deathsTotal = 41; s.deathsLevel = 9; });
+      await sleep(600);
+      await check('spill', ['#mute', '#quit', '#deaths', ...touch ? ['.pad__btn--jump', '.pad__btn--left'] : []]);
+      await p.tap('#deaths'); await check('dødsliste', ['#scores']); await p.tap('#scores');
+      await p.page.evaluate(() => { for (const q of snackpark.session.state.players) q.done = true; });
+      await p.see('#win'); await check('vunnet', ['#next', '#replay']);
+      for (let i = 0; i < 4; i++) {
+        await p.tap('#next'); await until(p, (l) => snackpark.shown.level === l && snackpark.shown.phase === 'play', i + 1);
+        if (i === 0) await sleep(300);
+        if (size === '667x375' || size === '1366x768') { await sleep(500); await p.shot(`51-brett${i + 2}-${size}`); }
+        await p.page.evaluate(() => { for (const q of snackpark.session.state.players) q.done = true; });
+        await p.see('#next');
+      }
+      await p.tap('#next'); await p.see('#finale'); await check('finale', tall ? [] : ['#again', '#finish']);
+      await p.tap('#finish'); await p.see('#ask'); await p.tap('#ask-yes'); await p.see('#start');
+    }));
+    return sizes.map((s) => s[0]).join(', ');
+  }])),
+
+  // Hvor lang tid går det fra fingeren treffer til figuren rører seg på gjestens egen skjerm?
+  async 'forsinkelse hos en gjest'() {
+    const host = await person('Vert'), ann = await person('Anne');
+    await enter(ann, await makeRoom(host));
+    await host.tap('#begin');
+    await ann.see('#level');
+    await sleep(1000);
+    await ann.page.evaluate(() => {
+      window.lag = { walk: [], jump: [] };
+      let pressed = null;
+      document.addEventListener('touchstart', (e) => { const w = e.target.closest('.pad__btn--jump') ? 'jump' : 'walk'; pressed = { w, t: performance.now(), from: null }; }, true);
+      const { session } = snackpark, frame = session.frame;
+      session.frame = (now) => {
+        const out = frame(now), p = out?.view.players.find((q) => q.id === session.id);
+        if (p && pressed) {
+          pressed.from ??= { x: p.x, y: p.y };
+          if (Math.abs(p.x - pressed.from.x) > 0.5 || Math.abs(p.y - pressed.from.y) > 0.5) { lag[pressed.w].push(performance.now() - pressed.t); pressed = null; }
+        }
+        return out;
+      };
+    });
+    for (let i = 0; i < 16; i++) {
+      await ann.want(i % 2 ? { jump: true } : i % 4 ? { left: true } : { right: true });
+      await sleep(180 + 17 * (i % 5));
+      await ann.want({});
+      await sleep(700);
+    }
+    const lag = await ann.page.evaluate(() => lag), mid = (a) => Math.round(a.sort((x, y) => x - y)[a.length >> 1]);
+    assert(lag.walk.length > 5 && lag.jump.length > 5);
+    return `gå ${mid(lag.walk)} ms, hoppe ${mid(lag.jump)} ms (midterste måling, uten nettforsinkelse)`;
+  },
+};
+
+// ---------------------------------------------------------------- kjør
+
+async function main() {
+  const filter = process.argv[2] || '';
+  if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  web = await startWeb();
+  const peers = await startPeers();
+  peerPort = peers.port;
+  let bad = 0;
+  for (const [name, run] of Object.entries(tests)) {
+    if (!name.includes(filter) || (!filter && name.startsWith('hele'))) continue;
+    const t = Date.now();
+    browser = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
+    try {
+      const said = await run();
+      const errors = browser.contexts().flatMap((c) => c.pages()).flatMap((p) => p.errors || []);
+      assert.deepEqual(errors, [], 'feil i konsollen');
+      console.log(`OK   ${name}${said ? `: ${said}` : ''} (${((Date.now() - t) / 1000).toFixed(1)} s)`);
+    } catch (e) {
+      bad++;
+      const errors = browser.contexts().flatMap((c) => c.pages()).flatMap((p) => p.errors || []);
+      console.log(`FEIL ${name}: ${e.stack}\n${errors.join('\n')}`);
+      if (SHOTS) for (const [i, p] of browser.contexts().flatMap((c) => c.pages()).entries()) await p.screenshot({ path: path.join(SHOTS, `feil-${i}.png`) }).catch(() => {});
+    }
+    await browser.close();
+  }
+  assert.deepEqual([...outside], [], 'siden snakket med noen utenfor');
+  web.closeAllConnections?.(); web.close();
+  process.exit(bad ? 1 : 0);
+}
+main();

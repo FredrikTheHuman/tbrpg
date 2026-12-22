@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Snack Park</title>
+<meta name="description" content="Et samarbeidsspill for 2–10 spillere, hver på sin telefon eller PC.">
+<meta property="og:title" content="Snack Park">
+<meta property="og:description" content="Bli med! Et samarbeidsspill for 2–10 spillere, hver på sin telefon eller PC.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1F9E9A">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23E8A565' stroke='%231D1A2B' stroke-width='3'/%3E%3Cg fill='%238A4A20'%3E%3Ccircle cx='10' cy='8.5' r='2'/%3E%3Ccircle cx='23' cy='10' r='2'/%3E%3Ccircle cx='7.5' cy='22' r='2'/%3E%3Ccircle cx='24' cy='23' r='2'/%3E%3C/g%3E%3Cg fill='%231D1A2B'%3E%3Ccircle cx='12' cy='16' r='2'/%3E%3Ccircle cx='20' cy='16' r='2'/%3E%3C/g%3E%3Cpath d='M13.5 19.5q2.5 2.5 5 0' fill='none' stroke='%231D1A2B' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/boot.js"></script>
+<link rel="modulepreload" href="js/sim.js">
+<link rel="modulepreload" href="js/net.js">
+<link rel="modulepreload" href="js/render.js">
+<link rel="modulepreload" href="js/levels.js">
+<link rel="modulepreload" href="js/sprites.js">
+</head>
+<body>
+
+<!-- Spillet -->
+<div id="play" hidden>
+  <canvas class="game" id="canvas"></canvas>
+  <div class="hud">
+    <button class="hud__level" id="level" aria-label="Vis tipset"><b id="level-no">1</b> <span id="level-name"></span><i class="hud__help" aria-hidden="true">?</i></button>
+    <button class="deaths" id="deaths" aria-expanded="false" aria-controls="scores" aria-label="Vis hvem som har dødd"><span class="ico ico--ghost"></span><span class="deaths__n" id="deaths-n">0</span></button>
+    <div class="hud__buttons">
+      <button class="icon-btn" id="mute" aria-label="Lyd av eller på"><span class="ico ico--sound"></span></button>
+      <button class="icon-btn" id="restart" aria-label="Start brettet på nytt"><span class="ico ico--restart"></span></button>
+      <button class="icon-btn" id="quit" aria-label="Avslutt"><span class="ico ico--home"></span></button>
+    </div>
+    <p class="hint is-gone" id="hint"></p>
+    <div class="scores" id="scores" hidden>
+      <p class="scores__title"><span class="ico ico--ghost" aria-hidden="true"></span><span>Dødd <b class="deaths__n" id="scores-n">0 ganger</b> til sammen</span></p>
+      <ol class="board board--mini" id="scores-list"></ol>
+      <p class="scores__tip" id="scores-tip" hidden>Trykk på et navn for å gi noen en pause.</p>
+    </div>
+  </div>
+  <div class="pad" id="pad">
+    <button class="pad__btn pad__btn--left" aria-label="Venstre" tabindex="-1"></button>
+    <button class="pad__btn pad__btn--right" aria-label="Høyre" tabindex="-1"></button>
+    <button class="pad__btn pad__btn--jump" aria-label="Hopp" tabindex="-1"></button>
+  </div>
+  <div class="keys" id="keys"><span><kbd>A</kbd><kbd>D</kbd> gå</span><span><kbd>Mellomrom</kbd> hopp</span><span id="keys-swap" hidden><kbd>S</kbd> bytt figur</span></div>
+  <button class="swap" id="swap" hidden><canvas id="swap-pic"></canvas><span>Bytt</span></button>
+</div>
+
+<!-- Forsiden -->
+<main class="screen screen--start" id="start">
+  <form class="panel start" id="start-form" autocomplete="off" novalidate>
+    <h1 class="logo"><span>Snack</span> <span>Park</span></h1>
+    <p class="lead" id="lead">Et samarbeidsspill for 2–10 spillere</p>
+    <label class="field start__name"><span class="field__label">Hva heter du?</span>
+      <input class="input" id="name" maxlength="12" placeholder="Navnet ditt" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+    <div class="start__pick">
+      <h2 class="field__label">Hvem vil du være?</h2>
+      <div class="picker picker--small" id="start-picker" role="radiogroup" aria-label="Velg snacks"></div>
+    </div>
+    <button type="button" class="btn btn--primary btn--big start__create" id="create">Lag rom</button>
+    <div class="divider"><span id="divider">eller bli med i et rom</span></div>
+    <div class="join-row">
+      <input class="input input--code" id="code" maxlength="4" placeholder="KODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Romkode">
+      <button type="submit" class="btn btn--teal" id="join">Bli med</button>
+    </div>
+    <p class="msg msg--error" id="error" role="alert"></p>
+    <button type="button" class="btn btn--small start__solo" id="solo">Øv alene</button>
+  </form>
+</main>
+
+<!-- Rommet -->
+<main class="screen screen--lobby" id="lobby" hidden>
+  <div class="lobby">
+    <section class="panel lobby__room">
+      <div class="code"><span class="code__label">Romkode</span><strong class="code__value" id="room-code"></strong></div>
+      <div class="lobby__tools">
+        <button class="btn btn--teal btn--small" id="share">Del lenken</button>
+        <button class="icon-btn icon-btn--small" id="leave" aria-label="Forlat rommet"><span class="ico ico--home"></span></button>
+      </div>
+      <ul class="players" id="players"></ul>
+      <p class="tip"><span class="ico ico--pc" aria-hidden="true"></span><span id="tip"></span></p>
+    </section>
+    <section class="panel lobby__pick">
+      <h2 class="title">Velg snacks</h2>
+      <div class="picker" id="lobby-picker" role="radiogroup" aria-label="Velg snacks"></div>
+      <div class="lobby__go" id="host-go">
+        <select class="input" id="from-level" aria-label="Velg hvilket brett dere starter på"></select>
+        <button class="btn btn--primary btn--big" id="begin">Start spillet</button>
+      </div>
+      <p class="status" id="guest-wait" role="status"></p>
+      <p class="keys keys--menu"><span><kbd>A</kbd><kbd>D</kbd> gå</span><span><kbd>Mellomrom</kbd> hopp</span><span>Piltastene virker også</span></p>
+    </section>
+  </div>
+</main>
+
+<!-- Finalen -->
+<main class="screen screen--finale" id="finale" hidden>
+  <div class="panel finale">
+    <h1 class="win__title">God jul!</h1>
+    <p class="lead" id="finale-lead"></p>
+    <ol class="board board--titles" id="finale-board"></ol>
+    <div class="btn-row"><button class="btn btn--primary" id="again">Tilbake til rommet</button><button class="btn" id="finish">Til forsiden</button><p class="status" id="finale-guest">Verten kan starte en ny runde.</p></div>
+  </div>
+  <div class="parade" id="parade" aria-hidden="true"></div>
+</main>
+
+<!-- Lag over spillet -->
+<div class="overlay overlay--win" id="win" hidden>
+  <div class="panel panel--win">
+    <h2 class="win__title" id="win-title">Alle kom i mål!</h2>
+    <p class="win__sum"><span>Dødd til sammen: <b id="win-total">0</b></span> <span>På dette brettet: <span class="board__add" id="win-here">0</span></span></p>
+    <ol class="board" id="win-board"></ol>
+    <div class="btn-row" id="win-host"><button class="btn btn--primary btn--big" id="next">Neste brett</button><button class="btn" id="replay">Spill igjen</button></div>
+    <p class="status" id="win-guest">Verten tar dere videre …</p>
+  </div>
+</div>
+<div class="overlay overlay--lost" id="wait" hidden>
+  <div class="panel panel--msg" role="status">
+    <div class="spinner" aria-hidden="true"></div>
+    <h2 class="title" id="wait-title"></h2>
+    <p id="wait-text"></p>
+    <div class="btn-row"><button class="btn" id="wait-leave">Til forsiden</button></div>
+  </div>
+</div>
+<div class="overlay" id="loading" hidden>
+  <div class="panel panel--msg" role="status"><div class="spinner" aria-hidden="true"></div><p class="status" id="loading-text"></p>
+    <div class="btn-row"><button class="btn btn--small" id="loading-stop">Avbryt</button></div></div>
+</div>
+<div class="overlay overlay--ask" id="ask" hidden>
+  <div class="panel panel--msg" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+    <h2 class="title" id="ask-title"></h2>
+    <p id="ask-text"></p>
+    <input class="input input--link" id="ask-link" readonly aria-label="Lenke til rommet">
+    <div class="btn-row"><button class="btn btn--primary" id="ask-yes"></button><button class="btn" id="ask-no"></button></div>
+  </div>
+</div>
+<div class="toast is-gone" id="toast" role="status"></div>
+<div class="rotate" id="rotate"><div class="rotate__phone" aria-hidden="true"></div>
+  <p>Snu telefonen på siden</p>
+  <p class="rotate__help">Skjer det ingenting? Slå av rotasjonslåsen på telefonen.</p>
+  <button class="btn btn--small" id="rotate-lock" hidden>Snu skjermen for meg</button>
+  <button class="btn btn--small" id="rotate-skip">Spill stående likevel</button></div>
+<div class="overlay" id="too-old" hidden><div class="panel panel--msg" role="alert"><h2 class="title">Spillet startet ikke</h2>
+  <p>Last siden på nytt. Hjelper ikke det, er nettleseren trolig for gammel. Prøv en annen telefon eller en PC.</p></div></div>
+<noscript><p style="padding:24px;background:#FFF1D6">Snack Park trenger JavaScript. Slå det på, eller åpne lenken i Safari eller Chrome.</p></noscript>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

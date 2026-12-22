@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<!--
+  Galleri for utvikling: alle figurene, et prøvebilde med alle typer ting, og alle skjermene i style.css.
+  Uten parametere: hele galleriet, med lenker til fullskjerm.
+    ?view=game            prøvebildet i fullskjerm med knapper   &theme=0..4  &still=1  &spread=1  &me=c  &won=1  &fell=1
+    ?view=level           et ekte brett fra levels.js: &level=0..4 &n=2..10 &x=flytt spillerne &y=  &gap=avstand mellom dem
+                          (piltaster styrer den første, eller den med &me=)
+    ?view=start|lobby|hud|scores|win|finale|lost|loading|chars     &n=2..10 virker på de fleste   &guest=1 lobbyen som gjest
+  HTML-en for hver skjerm her er fasit på hvordan klassene i style.css brukes.
+-->
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Snack Park – galleri</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<template id="tpl-start">
+  <main class="screen screen--start">
+    <div class="panel start">
+      <h1 class="logo"><span>Snack</span> <span>Park</span></h1>
+      <p class="lead">Et samarbeidsspill for 2–10 spillere</p>
+      <label class="field"><span class="field__label">Hva heter du?</span>
+        <input class="input" maxlength="10" value="Mormor" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+      <button class="btn btn--primary btn--big">Lag et rom</button>
+      <div class="divider">eller bli med i et rom</div>
+      <div class="join-row">
+        <input class="input input--code" maxlength="4" placeholder="KODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Romkode">
+        <button class="btn btn--teal">Bli med</button>
+      </div>
+      <p class="msg msg--error" role="alert">Fant ikke rommet. Sjekk at koden er riktig.</p>
+    </div>
+    <div class="parade" aria-hidden="true"></div>
+  </main>
+</template>
+<template id="tpl-lobby">
+  <main class="screen screen--lobby">
+    <div class="lobby">
+      <section class="panel lobby__room">
+        <div class="code"><span class="code__label">Romkode</span><strong class="code__value">KRMS</strong></div>
+        <div class="lobby__tools">
+          <button class="btn btn--teal btn--small">Del lenken</button>
+          <button class="icon-btn icon-btn--small" aria-label="Forlat rommet"><span class="ico ico--home"></span></button>
+        </div>
+        <ul class="players"></ul>
+        <p class="tip"><span class="ico ico--pc" aria-hidden="true"></span><span>Mange med? La en PC som står i strøm lage rommet, så går det jevnest.</span></p>
+      </section>
+      <section class="panel lobby__pick">
+        <h2 class="title">Velg snacks</h2>
+        <div class="picker" role="radiogroup" aria-label="Velg snacks"></div>
+        <div class="lobby__go">
+          <select class="input" aria-label="Velg hvilket brett dere starter på"><option>Fra brett 1</option></select>
+          <button class="btn btn--primary btn--big">Start spillet</button>
+        </div>
+        <p class="status" hidden>Venter på at verten starter …</p>
+        <p class="keys keys--menu"><span><kbd>A</kbd><kbd>D</kbd> gå</span><span><kbd>Mellomrom</kbd> hopp</span><span>Piltastene virker også</span></p>
+      </section>
+    </div>
+  </main>
+</template>
+<template id="tpl-hud">
+  <div class="hud">
+    <button class="hud__level" aria-label="Vis tipset"><b>1</b> <span>Første bit</span></button>
+    <button class="deaths" aria-expanded="false" aria-label="Vis hvem som har dødd"><span class="ico ico--ghost"></span><span class="deaths__n">0</span></button>
+    <div class="hud__buttons">
+      <button class="icon-btn" aria-label="Lyd av eller på"><span class="ico ico--sound"></span></button>
+      <button class="icon-btn" aria-label="Start brettet på nytt"><span class="ico ico--restart"></span></button>
+      <button class="icon-btn" aria-label="Avslutt"><span class="ico ico--home"></span></button>
+    </div>
+    <p class="hint">Nøkkelen henger høyt. Stå oppå hverandre!</p>
+    <div class="scores" hidden>
+      <p class="scores__title"><span class="ico ico--ghost" aria-hidden="true"></span><span>Dødd <b class="deaths__n">0</b> ganger til sammen</span></p>
+      <ol class="board board--mini"></ol>
+    </div>
+  </div>
+  <div class="pad">
+    <button class="pad__btn pad__btn--left" aria-label="Venstre" tabindex="-1"></button>
+    <button class="pad__btn pad__btn--right is-down" aria-label="Høyre" tabindex="-1"></button>
+    <button class="pad__btn pad__btn--jump" aria-label="Hopp" tabindex="-1"></button>
+  </div>
+  <div class="keys"><span><kbd>A</kbd><kbd>D</kbd> gå</span><span><kbd>Mellomrom</kbd> hopp</span></div>
+</template>
+<template id="tpl-win">
+  <div class="overlay overlay--win">
+    <div class="panel panel--win">
+      <h2 class="win__title">Alle kom i mål!</h2>
+      <p class="win__sum"><span>Dødd til sammen: <b class="deaths__n">0</b></span> <span>På dette brettet: <span class="board__add">+0</span></span></p>
+      <ol class="board"></ol>
+      <div class="btn-row"><button class="btn btn--primary btn--big">Neste brett</button><button class="btn">Spill igjen</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-finale">
+  <main class="screen screen--finale">
+    <div class="panel finale">
+      <h1 class="win__title">God jul!</h1>
+      <p class="lead">Dere klarte alle brettene, og døde bare <b class="deaths__n">0</b> ganger.</p>
+      <ol class="board board--titles"></ol>
+      <div class="btn-row"><button class="btn btn--primary">Tilbake til rommet</button><button class="btn">Til forsiden</button></div>
+    </div>
+    <div class="parade" aria-hidden="true"></div>
+  </main>
+</template>
+<template id="tpl-lost">
+  <div class="overlay overlay--lost">
+    <div class="panel panel--msg">
+      <h2 class="title">Mistet forbindelsen</h2>
+      <p>Verten svarer ikke. Sjekk at verten har spillet åpent og skjermen på.</p>
+      <div class="btn-row"><button class="btn btn--primary">Prøv igjen</button><button class="btn">Til forsiden</button></div>
+    </div>
+  </div>
+</template>
+<template id="tpl-loading">
+  <div class="overlay"><div class="panel panel--msg"><div class="spinner" aria-hidden="true"></div><p class="status">Kobler til rommet …</p></div></div>
+</template>
+<div class="rotate"><div class="rotate__phone" aria-hidden="true"></div>
+  <p>Snu telefonen på siden</p>
+  <p class="rotate__help">Skjer det ingenting? Slå av rotasjonslåsen på telefonen.</p>
+  <button class="btn btn--small">Spill stående likevel</button></div>
+<div id="app"></div>
+
+<script type="module">
+import { drawChar, drawPortrait, CHARS } from '../js/sprites.js';
+import { createRenderer } from '../js/render.js';
+import { audio } from '../js/audio.js';
+
+const q = new URLSearchParams(location.search), app = document.getElementById('app');
+const mode = q.get('view'), theme = +(q.get('theme') || 0), still = q.has('still');
+const time = () => still ? 2.3 : performance.now() / 1000;
+const loops = [];
+
+// ---- spillerne. char, navn, fall til sammen, fall på dette brettet
+const CAST = [[8, 'Mormor', 9, 1], [0, 'Pappa', 14, 3], [1, 'Tante Rosin', 2, 0], [6, 'Storebror', 19, 6], [4, 'Onkel', 7, 1], [9, 'Kusine', 11, 2],
+  [11, 'Svigermor', 1, 0], [10, 'Fetter', 14, 4], [2, 'Tante Mandel', 5, 0], [5, 'Lillesøster', 5, 2]];
+const TITLES = ['Sjokoladedykkeren', 'Stupetårnets stolthet', 'Fondueeksperten', 'Prøvesmakeren', 'Modig, men klissete', 'Litt sjokolade på tærne', 'Stødig som en risball', 'Bare en smakebit', 'Ren og pen'];
+const N = Math.max(1, Math.min(10, +(q.get('n') || 10))), IDS = 'abcdefghij', ME = q.get('me') || 'a';
+const cast = n => CAST.slice(0, n).map(([char, name, deaths, here], i) => ({ id: IDS[i], char, name, deaths, here }));
+const total = n => cast(n).reduce((s, p) => s + p.deaths, 0);
+
+// ---- prøvebane med alle typer ting. Figurene går litt fram og tilbake ----
+function mock(t) {
+  const G = 440, spread = q.has('spread'), on = q.has('on') || (!still && t % 6 > 3), walk = still ? 0 : Math.sin(t) * 60, who = cast(N);
+  const fell = q.has('fell') ? Math.floor(t / 4) : 0, falling = q.has('fell') && t % 4 > 2.6;
+  const p = (i, x, y, more) => i < N && ({ ...who[i], x, y, vx: 0, vy: 0, face: 1, ground: true, hasKey: false, done: false, ...more });
+  const jump = still ? 46 : Math.max(0, Math.sin(t * 2.2)) * 80;
+  return {
+    tick: Math.floor(t * 60), level: theme, status: q.has('won') ? 'won' : 'playing', width: 1720, height: 560, deathsTotal: total(N) + fell,
+    solids: [
+      { x: 0, y: G, w: 620, h: 120, kind: 'ground' }, { x: 0, y: 0, w: 40, h: 440, kind: 'wall' },
+      { x: 480, y: 360, w: 140, h: 80, kind: 'ground' }, { x: 120, y: 280, w: 120, h: 20, kind: 'platform' },
+      { x: 900, y: G, w: 820, h: 120, kind: 'ground' }, { x: 1180, y: 40, w: 40, h: 240, kind: 'wall' }, { x: 1680, y: 0, w: 40, h: 440, kind: 'wall' },
+    ],
+    players: [
+      p(0, 250 + walk, G - 40, { vx: still ? 0 : Math.cos(t) * 60, face: Math.cos(t) >= 0 ? 1 : -1 }), p(1, 330, G - 40), p(2, 334, G - 80), p(3, 330, G - 120),
+      p(4, 420, G - 40 - jump, { ground: jump < 1, vy: 1, face: -1 }), p(5, spread ? 1500 : 560, spread ? G - 40 : 320, { hasKey: q.has('held') }),
+      p(6, spread ? 1440 : 380, G - 40, { face: -1 }), p(7, falling ? 700 : spread ? 1390 : 200, falling ? 300 + (t % 4 - 2.6) * 190 : G - 40, { deaths: 14 + fell, ground: !falling }), p(8, spread ? 1560 : 150, G - 40), p(9, spread ? 60 : 500, spread ? G - 40 : 320),
+    ].filter(Boolean),
+    objects: [
+      { id: 'b1', type: 'button', x: 150, y: G - 10, w: 40, h: 10, on, color: 0, need: 1, have: +on },
+      { id: 'b2', type: 'button', x: 1000, y: G - 10, w: 40, h: 10, on: false, color: 1, need: 1, have: 0 },
+      { id: 'g1', type: 'gate', x: 1180, y: 280, w: 40, h: 160, on, color: 0 },
+      { id: 'g2', type: 'gate', x: 1300, y: 280, w: 40, h: 160, on: false, color: 1, need: 2, have: 1 },
+      { id: 'k1', type: 'block', x: 1070, y: G - 80, w: 80, h: 80, need: 6, have: on ? 6 : 4 },
+      { id: 'l1', type: 'lift', x: 640, y: still ? 300 : 300 + Math.sin(t * 0.7) * 40, w: 120, h: 20, need: 10, have: on ? 10 : 7 },
+      { id: 'm1', type: 'mover', x: 780, y: 380, w: 100, h: 20 },
+    ],
+    key: { x: 170, y: 235, holder: q.has('held') ? 'f' : null }, door: { x: 1500, y: G - 80, w: 60, h: 80, open: q.has('open') || on },
+    events: still ? [] : (Math.floor(t * 60) % 180 === 0 ? [{ type: 'key', x: 184, y: 249 }] : []),
+  };
+}
+const pic = drawPortrait;
+const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
+const show = (id, to = app) => to.append(document.getElementById('tpl-' + id).content.cloneNode(true));
+function game(host, opts = {}) {
+  const cv = el('canvas', 'game'); host.append(cv); const r = createRenderer(cv);
+  loops.push(t => { const v = mock(t); if (opts.theme !== undefined) v.level = opts.theme; r.draw(v, { t, meId: ME }); });
+}
+// Listen over fall. Likt antall gir samme tittel, og bare flest og færrest får farge.
+function board(e, { here = false, titles = false, cls = '' } = {}) {
+  const list = cast(N).sort((a, b) => b.deaths - a.deaths), max = list[0].deaths, min = list[list.length - 1].deaths;
+  list.forEach((p, i) => {
+    const li = el('li', 'board__row'), top = p.deaths === max && max > min, low = p.deaths === min && max > min;
+    li.classList.toggle('is-me', p.id === ME); li.classList.toggle('is-most', top); li.classList.toggle('is-least', low);
+    const c = el('canvas', 'board__pic'), name = el('span', 'board__name'); c.width = c.height = 128; name.textContent = p.name;
+    if (titles) { const s = el('small'); s.textContent = low ? (p.deaths ? 'Tørrest på beina' : 'Tørrskodd hele veien') : TITLES[list.findIndex(o => o.deaths === p.deaths)]; name.append(s); }
+    li.append(c, name); if (here && p.here) li.append(el('span', 'board__add', '+' + p.here)); li.append(el('b', 'board__n', p.deaths));
+    e.append(li); drawPortrait(c, p.char, { t: 1, choco: titles && top, halo: titles && low });
+  });
+}
+function fill() { // figurer på start-, vinn- og lobbyskjermen
+  document.querySelectorAll('.parade').forEach(e => { if (!e.children.length) [0, 5, 8, 6, 4, 9, 1, 11, 2, 10, 7, 3].forEach((id, i) => { const c = el('canvas'); c.width = c.height = 200; e.append(c); loops.push(t => { const j = Math.max(0, Math.sin(t * 4 + i * 0.9)); c.style.transform = `translateY(${-j * 12}px)`; pic(c, id, { t, air: j > 0.3, squash: j ? 1 : 0.95 }); }); }); });
+  document.querySelectorAll('.players').forEach(e => {
+    cast(N).forEach((p, i) => { const li = el('li', 'player' + (p.id === ME ? ' player--me' : ''), '<canvas class="player__pic" width="128" height="128"></canvas><span class="player__name"></span>' + (i ? '' : '<span class="badge">Vert</span>')); li.children[1].textContent = p.name; e.append(li); pic(li.firstChild, p.char, { t: 1 }); });
+    if (N < 10) e.append(el('li', 'player player--empty', N < 2 ? 'Venter på flere …' : `Plass til ${10 - N} til`));
+  });
+  document.querySelectorAll('.picker').forEach(e => CHARS.forEach(ch => {
+    const by = cast(N).find(p => p.char === ch.id), mine = by && by.id === ME, taken = by && !mine;
+    const b = el('button', 'pick' + (mine ? ' is-selected' : '') + (taken ? ' is-taken' : ''), `<canvas class="pick__pic" width="240" height="240"></canvas><span class="pick__name">${ch.label || ch.name}</span>`);
+    if (taken) { const s = el('span', 'pick__by'); s.textContent = by.name; b.append(s); }
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', !!mine); b.disabled = !!taken; e.append(b); loops.push(t => pic(b.firstChild, ch.id, { t, moving: !!mine, face: 1 }));
+  }));
+  document.querySelectorAll('.board--mini').forEach(e => board(e));
+  document.querySelectorAll('.board--titles').forEach(e => board(e, { titles: true }));
+  document.querySelectorAll('.panel--win .board').forEach(e => board(e, { here: true }));
+  document.querySelectorAll('.deaths__n').forEach(e => { e.textContent = total(N); });
+  document.querySelectorAll('.win__sum .board__add').forEach(e => { e.textContent = '+' + cast(N).reduce((s, p) => s + p.here, 0); });
+  const list = document.querySelector('.scores'), btn = document.querySelector('.deaths');
+  if (btn) { const flip = () => { list.hidden = !list.hidden; btn.setAttribute('aria-expanded', !list.hidden); }; btn.onclick = list.onclick = flip; if (mode === 'scores') flip(); }
+}
+// slik kan main.js skifte mellom knapper og tastehint
+addEventListener('touchstart', () => { document.body.classList.add('has-touch'); document.body.classList.remove('has-keys'); }, { passive: true });
+addEventListener('keydown', () => { document.body.classList.add('has-keys'); document.body.classList.remove('has-touch'); });
+
+if (mode === 'game' || mode === 'hud' || mode === 'scores') { document.body.classList.add('is-playing'); game(app); show('hud'); }
+else if (mode === 'level') {
+  document.body.classList.add('is-playing'); show('hud');
+  const S = await import('../js/sim.js');
+  const st = S.createState(+(q.get('level') || 0), cast(N));
+  const L = (await import('../js/levels.js')).LEVELS[+(q.get('level') || 0)];
+  document.querySelector('.hud__level').innerHTML = `<b>${+(q.get('level') || 0) + 1}</b> <span>${L.name}</span><i class="hud__help">?</i>`; document.querySelector('.hint').textContent = L.hint;
+  const gap = +(q.get('gap') || 44);
+  if (q.has('x')) st.players.forEach((p, i) => { p.x = +q.get('x') + i * gap; p.y = +(q.get('y') || 300); });
+  const cv = el('canvas', 'game'); app.prepend(cv); const r = createRenderer(cv), keys = {}; let acc = 0, last = time();
+  addEventListener('keydown', e => { keys[e.key] = 1; }); addEventListener('keyup', e => { keys[e.key] = 0; });
+  loops.push(t => { acc += Math.min(0.1, t - last); last = t; let ev = [];
+    while (acc > S.TICK) { acc -= S.TICK; S.step(st, { [ME]: { left: !!keys.ArrowLeft, right: !!keys.ArrowRight, jump: !!keys.ArrowUp } }); ev = ev.concat(st.events); }
+    const v = S.snapshot(st); v.events = ev; r.draw(v, { t, meId: ME }); });
+}
+else if (['win', 'lost', 'loading'].includes(mode)) { document.body.classList.add('is-playing'); game(app); show('hud'); show(mode); }
+else if (mode === 'start' || mode === 'lobby' || mode === 'finale') { show(mode); if (q.has('guest')) { const go = document.querySelector('.lobby__go'); go.hidden = true; go.nextElementSibling.hidden = false; } }
+else {
+  document.body.classList.add('is-gallery');
+  const wrap = el('div', 'gallery', '<h1>Snack Park – galleri</h1>'); app.append(wrap);
+  const nav = el('p'); nav.innerHTML = ['start', 'lobby', 'game', 'scores', 'win', 'finale', 'lost', 'loading'].map(v => `<a href="?view=${v}">${v}</a>`).join(' · '); wrap.append(nav);
+  const chars = el('div', 'gallery__chars'); wrap.append(chars);
+  CHARS.forEach(ch => {
+    const f = el('figure', '', `<canvas width="660" height="200"></canvas><figcaption>${ch.id} ${ch.name}</figcaption>`), c = f.firstChild; chars.append(f);
+    loops.push(t => {
+      const x = c.getContext('2d'); x.clearRect(0, 0, 660, 200);
+      [[{}, 0], [{ moving: true, face: Math.sin(t) > 0 ? 1 : -1 }, 1], [{ air: true, squash: 1.1, ring: '#FFC531' }, 2]].forEach(([o, i]) => drawChar(x, ch.id, 26 + i * 145, 78, 99, 110, { t, ...o }));
+      drawChar(x, ch.id, 471, 116, 65, 72, { t, choco: true }); drawChar(x, ch.id, 571, 116, 65, 72, { t, halo: true, air: true });
+    });
+  });
+  if (mode !== 'chars') for (let i = 0; i < 5; i++) { const b = el('div', 'gallery__game'); wrap.append(b); game(b, { theme: i }); }
+  const snd = el('p', '', '<b>Lyd:</b> '); wrap.append(snd);
+  ['jump', 'land', 'button', 'key', 'door', 'fall', 'win', 'join', 'tally', 'award', 'tap'].forEach(n => { const b = el('button', 'btn btn--small', n); b.onclick = () => { audio.unlock(); audio.play(n); }; snd.append(b, ' '); });
+  let on = false; const m = el('button', 'btn btn--small btn--teal', 'musikk'); m.onclick = () => { audio.unlock(); audio.music(on = !on); }; snd.append(m);
+}
+fill();
+const frame = () => { const t = time(); for (const f of loops) f(t); requestAnimationFrame(frame); };
+frame();
+</script>
+</body>
+</html>
