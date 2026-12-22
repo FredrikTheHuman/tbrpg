@@ -87,7 +87,8 @@ function nav(s, p, g, mem) {
     const c = deadly.filter(r => xo(r, col) > 0);
     return F.some(r => c.every(q => r.y < q.y + 4));
   };
-  if (!safe(p.x + dir * 14, 0, 2000)) {
+  const early = mem.lag ? Math.max(0, p.vx * dir) * mem.lag : 0;      // med forsinkelse må man bestemme seg litt før kanten
+  if (!safe(p.x + dir * (14 + early), 0, 2000)) {
     // Hopp hvis det er noe å treffe, ellers vent (en bro som er borte, en flåte som ikke er kommet)
     let can = g.reckless; for (let q = 30; q <= 150 && !can; q += 6) can = safe(p.x + dir * q, q > 100 ? 40 : 84, 200);
     if (can) tap(); else out.left = out.right = false;
@@ -554,6 +555,18 @@ const tests = {
     while (!(m.x > 70 * T && m.go > 0 && m.x < 74 * T)) step(s, idle);
     for (let i = 0; i < 50; i++) step(s, { p1: { jump: i === 2 } });
     ok(b.ground && Math.abs(b.x - a.x) <= 3, 'hoppet av flåten ble skjevt ' + (b.x - a.x));
+    // Dyttes kaka av nok folk mens en annen står i veien, sier bildet hvem det er, og bare så lenge det gjelder
+    s = createState(3, mk(10)); { const k = obj(s, 'k1'), idler = s.players[9], shown = () => snapshot(s).objects.find(o => o.id === 'k1').stop;
+      at(idler, 20, 11); ok(shown() === '', 'ingen er i veien ennå');
+      const push = more => Object.fromEntries(s.players.slice(0, 9).map(p => [p.id, { right: true }]).concat([['p9', more]]));
+      for (let i = 0; i < 900; i++) { step(s, push({})); invariants(s, 'i veien'); ok(shown() === '' || shown() === 'p9', 'feil person: ' + shown()); }
+      ok(k.x + k.w === idler.x && k.have >= k.need && shown() === 'p9', `kaka står, men ingen får vite hvorfor: ${k.x} ${k.have}/${k.need} "${shown()}"`);
+      let still = 0; for (let i = 0; i < 40; i++) { step(s, push({ right: true })); if (shown()) still++; }
+      ok(still < 6, 'beskjeden henger igjen'); }
+    // Brett 1, det første hullet: den som bare går rett fram, lander etter trappa med god tid til å se det
+    s = createState(0, mk(2)); [a, b] = s.players; at(b, 2, 11); at(a, 15, 9); let landed = 0, edge = 0;
+    while (!a.deaths && s.tick < 600) { const was = a.ground; step(s, { p0: { right: true } }); if (a.ground && !was && feet(a) === 11 * T) landed = s.tick; if (landed && a.sup) edge = s.tick; }
+    ok(landed && edge - landed >= 36, `bare ${edge - landed} tikk fra man lander til kanten`);
     // Vekta: tre på én side går bra for sju, fire havner i sjokoladen
     for (const k of [3, 4]) {
       s = createState(4, mk(7)); s.players.forEach((p, i) => at(p, i < k ? 58.6 + i * 1.05 : 48 + i, i < k ? 6.9 : 7));

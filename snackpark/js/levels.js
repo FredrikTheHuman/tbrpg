@@ -29,19 +29,21 @@ const key = (x, y) => ({ x: x * T - 14, y: y * T - 34 });
 const door = (x, y) => ({ x: x * T, y: (y - 2) * T, w: 60, h: 80 });
 const RED = '#E5322D', TEAL = '#1F9E9A', PINK = '#FF8FA3', YEL = '#FFC531', BLUE = '#2F7FE0', GREEN = '#27A35A';
 
-// hint vises når brettet starter, stuckHint (hvis den finnes) når gruppa har stått fast en stund.
+// hint vises når brettet starter, og igjen når gruppa har stått fast en stund. Er noen kommet forbi stuckFrom (px),
+// vises stuckHint i stedet. soloHint gjelder den som øver alene.
 export const LEVELS = [
   {
     // Lær å gå, hoppe, stå på hverandre og lese en teller. Ingen kan gjøre noe galt som varer.
     id: 'oppvarming', name: 'Første bit',
     hint: 'Stå på hodet til en venn for å nå nøkkelen. Ta den med til døra, og gå inn alle sammen!',
+    soloHint: 'Trykk «Bytt» for å styre den andre. Stå på hodet til Makker for å nå nøkkelen!',
     width: 74 * T, height: 14 * T,
     build(n) {
       // Nøkkelen svever så høyt over hylla at den som hopper alene fra bakken, ikke rekker den.
       const H = 14, ky = by(n, 9, 8), up = by(n, 0, 0.5);
       return {
         solids: [
-          ground(0, 11, 18, H), ground(20, 11, 54, H),
+          ground(0, 11, 21, H), ground(23, 11, 51, H),            // god tid til å se hullet etter trappa
           brick(12, 10, 2, 1), brick(14, 9, 2, 2),
           thin(28, ky, 5),
           brick(63.5, 0, 1, 8),
@@ -52,7 +54,7 @@ export const LEVELS = [
           gate('g', TEAL, 63.5, 8, 1, 3, { need: n, latch: true }),
         ],
         key: key(30.5, ky - up), door: door(69, 11),
-        checkpoints: [cp(5, 11, 0, 18), cp(24, 11, 20, 64), cp(67, 11, 64, 74)],
+        checkpoints: [cp(5, 11, 0, 21), cp(26, 11, 23, 64), cp(67, 11, 64, 74)],
       };
     },
   },
@@ -60,6 +62,7 @@ export const LEVELS = [
     // Tårn: først ett over muren, så flere tårn samtidig, til slutt ett på en flåte i fart.
     id: 'tarnet', name: 'Snacktårnet',
     hint: 'Bygg tårn! Først over muren, så opp på hyllene. Alle hyllene må holdes samtidig.',
+    stuckHint: 'Nøkkelen henger over sjokoladen. Bygg tårnet på flåten, og hopp når dere kjører under den!', stuckFrom: 54.5 * T,
     width: 101 * T, height: 14 * T,
     build(n) {
       const H = 14, a = by(n, 2, 3, 4), ga = Math.min(2, a - 1);
@@ -162,7 +165,7 @@ export const LEVELS = [
     // Finalen: heis for alle, en flåte noen må styre, en vekt som ikke liker at folk stopper opp, og broer styrt fra kjøkkenet.
     id: 'sjoen', name: 'Sjokoladesjøen',
     hint: 'Alle på heisen! Flåten styres fra land. Hopp rett opp når klossen kommer!',
-    stuckHint: 'Nøkkelen ligger bortenfor døra, helt til høyre. De andre holder broene.',
+    stuckHint: 'Nøkkelen ligger bortenfor døra, helt til høyre. De andre holder broene.', stuckFrom: 69 * T,
     width: 106 * T, height: 15 * T,
     build(n) {
       const H = 15, m = by(n, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3), lw = Math.max(6, n + 0.8), rw = Math.max(3.6, ((n - m) * 42 + 30) / T);

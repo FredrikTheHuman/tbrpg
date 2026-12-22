@@ -95,7 +95,21 @@ export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
   let W = 1, H = 1, dpr = 1;
   let sized = false, safeL = 0, safeR = 0, safeB = 0;
-  let quality = 1, slow = 0; // skrus ned et hakk eller to hvis maskinen ikke henger med
+  // Henger maskinen ikke med, prøves lavere oppløsning en stund. Den beholdes bare hvis det faktisk går fortere:
+  // en telefon i strømsparing viser 30 bilder i sekundet uansett, og skal ikke få et uskarpt bilde for ingenting.
+  let quality = 1, slow = 0, pace = 1 / 60, probe = null, useless = 0;
+  function watchPace(gap) {
+    if (!(gap > 0 && gap < 0.2)) return;
+    pace += (gap - pace) * 0.05;
+    if (probe) {
+      if (++probe.frames < 90) return;
+      if (pace > probe.pace * 0.85) { quality = probe.quality; useless = probe.pace * 1.3; sized = false; }
+      probe = null; slow = 0;
+      return;
+    }
+    slow = gap > 0.026 ? slow + 1 : Math.max(0, slow - 2);
+    if (slow > 90 && quality > 0.6 && pace > useless) { probe = { quality, pace, frames: 0 }; quality *= quality === 1 ? 0.66 : 0.8; sized = false; }
+  }
 
   // ---------- lagrede småbilder ----------
   const sprites = new Map();
@@ -115,23 +129,23 @@ export function createRenderer(canvas) {
 
   const meter = newCanvas(4, 4).getContext('2d');
   // Navnelapp i skjermpiksler. Returnerer bilde med bredde/høyde.
-  function tag(text, me) {
+  function tag(text, me, fill) {
     meter.font = `800 12px ${FONT}`;
-    const tw = Math.ceil(meter.measureText(text).width), w = tw + (me ? 18 : 10), h = 22;
+    const tw = Math.ceil(meter.measureText(text).width), w = tw + (me || fill ? 18 : 10), h = 22;
     const big = clamp(Math.min(H / 480, W / 850), 1, 1.6); // større lapper på nettbrett og PC
-    const s = sprite('tag' + (me ? 1 : 0) + text, w, h, dpr * big, c => {
+    const s = sprite('tag' + (me ? 1 : 0) + (fill || '') + text, w, h, dpr * big, c => {
       c.font = `800 12px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      if (me) { rr(c, 1.5, 1.5, w - 3, h - 3, 9, YE, 2.5); c.fillStyle = IN; c.fillText(text, w / 2, h / 2 + 0.7); return; }
+      if (me || fill) { rr(c, 1.5, 1.5, w - 3, h - 3, 9, fill || YE, 2.5); c.fillStyle = fill ? '#fff' : IN; c.fillText(text, w / 2, h / 2 + 0.7); return; }
       c.lineJoin = 'round'; c.lineWidth = 4.5; c.strokeStyle = IN; c.strokeText(text, w / 2, h / 2 + 0.7);
       c.fillStyle = '#fff'; c.fillText(text, w / 2, h / 2 + 0.7);
     });
     return { cv: s.cv, w: w * big, h: h * big };
   }
   // Teller "1/3" med personer, i verdensmål
-  function counter(have, need, scale) {
-    const ok = have >= need, text = have + '/' + need;
+  function counter(have, need, scale, ok = have >= need) {
+    const text = have + '/' + need;
     const wide = text.length > 3 ? (text.length - 3) * 10 : 0, w = 66 + wide;
-    return sprite('n' + text, w, 32, scale, c => {
+    return sprite((ok ? 'n' : 'x') + text, w, 32, scale, c => {
       rr(c, 2, 2, w - 4, 28, 14, ok ? '#27A35A' : '#fff', 3.5);
       person(c, 17, 16.5, 15, ok ? '#fff' : IN);
       c.font = `900 18px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -139,7 +153,7 @@ export function createRenderer(canvas) {
     });
   }
   const marks = []; // tellere i dette bildet, i verdensmål: navnelapper skal ikke dekke dem
-  const badge = (have, need, scale, cx, y) => { const b = counter(have, need, scale); blit(b, cx - b.w / 2, y); marks.push([cx - b.w / 2, y, b.w, b.h]); };
+  const badge = (have, need, scale, cx, y, ok) => { const b = counter(have, need, scale, ok); blit(b, cx - b.w / 2, y); marks.push([cx - b.w / 2, y, b.w, b.h]); };
 
   // ---------- bakgrunn ----------
   let bg = null;
@@ -406,7 +420,7 @@ export function createRenderer(canvas) {
     blit(s, cx - 20, y - 24); ctx.globalAlpha = 1;
     if (o.need > 1) badge(o.have || 0, o.need, sc, cx, y - 56);
   }
-  function drawBlock(o, sc) { // tung japansk julekake med krem og jordbær
+  function drawBlock(o, sc, t) { // tung japansk julekake med krem og jordbær
     const s = sprite(`block${o.w}x${o.h}`, o.w + 10, o.h + 26, sc, c => {
       c.translate(5, 21); const w = o.w, h = o.h, n = Math.max(1, Math.round(w / 28));
       const berry = (x, y, r) => {
@@ -426,8 +440,16 @@ export function createRenderer(canvas) {
       c.lineTo(-4, 12); c.closePath(); c.fillStyle = '#FFFDF6'; c.fill(); c.lineWidth = 3; c.stroke(); c.restore();
       rr(c, 0, 0, w, h, 9, null, 4.5);
     });
-    blit(s, o.x - 5, o.y - 21);
-    if (o.need > 0) badge(o.have || 0, o.need, sc, o.x + o.w / 2, o.y + (o.h > 52 ? o.h * 0.62 - 16 : o.h / 2 - 16));
+    const jam = jammed(o), x = o.x + (jam ? Math.sin(t * 38) * 1.6 : 0); // nok folk, men noen står i veien: kaka dirrer
+    blit(s, x - 5, o.y - 21);
+    if (o.need > 0) badge(o.have || 0, o.need, sc, x + o.w / 2, o.y + (o.h > 52 ? o.h * 0.62 - 16 : o.h / 2 - 16), jam ? false : undefined);
+  }
+  const jammed = o => !!o.stop && anim.get('stop' + o.id) > 0.5;
+  function drawJam(v, o, t, k) { // «Flytt deg!» over den som sperrer
+    glide('stop' + o.id, o.stop ? 1 : 0, k * 0.3);
+    const p = jammed(o) && v.players.find(q => q.id === o.stop); if (!p) return;
+    const s = tag('Flytt deg!', false, RD), z = 1.15 / cam.z, w = s.w * z, h = s.h * z, x = p.x + PW / 2 - w / 2, y = p.y - h - 14 * z - Math.abs(Math.sin(t * 6)) * 4;
+    ctx.drawImage(s.cv, x, y, w, h); marks.push([x, y - 2, w, h + 6]);
   }
   const isScale = o => o.type === 'mover' && (o.mode === 'scale' || /^v\d$/.test(o.id));
   function drawPlatform(o, t, sc) {
@@ -746,8 +768,7 @@ export function createRenderer(canvas) {
     if (!sized) resize();
     if (!view || W < 2 || H < 2) return;
     const gone = last === null ? 0 : t - last, dt = clamp(gone, 0, 0.05); last = t;
-    slow = gone > 0.026 && gone < 0.2 ? slow + 1 : Math.max(0, slow - 2);
-    if (slow > 90 && quality > 0.6) { quality *= 0.8; slow = -120; sized = false; resize(); }
+    watchPace(gone); if (!sized) resize();
     const inset = bottomInset === undefined ? (touchUi() ? (H < 520 ? 52 : 116) + safeB : 24) : bottomInset;
     const theme = (((view.level | 0) % THEMES.length) + THEMES.length) % THEMES.length;
     prepTerrain(view); prepSymbols(view); takeEvents(view); moveCamera(view, meId, dt, inset);
@@ -765,9 +786,10 @@ export function createRenderer(canvas) {
     drawTerrain(x0, x1);
     drawDoor(view, t, k, sc);
     for (const o of objs) if ((o.type === 'lift' || o.type === 'mover') && seen(o)) drawPlatform(o, t, sc);
-    for (const o of objs) if (o.type === 'block' && seen(o)) drawBlock(o, sc);
+    for (const o of objs) if (o.type === 'block' && seen(o)) drawBlock(o, sc, t);
     if (view.key && view.key.holder == null) drawKey(view, t, dt, sc);
     drawPlayers(view, meId, t, dt);
+    for (const o of objs) if (o.type === 'block') drawJam(view, o, t, k);
     drawLakes(t, x0, x1);
     drawGhosts(view, t);
     if (view.key && view.key.holder != null) drawKey(view, t, dt, sc);

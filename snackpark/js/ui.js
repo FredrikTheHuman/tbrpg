@@ -87,7 +87,7 @@ export function showPlayers(root, players, meId, hostId) {
     if (p.id === hostId) li.append(el('span', 'badge', 'Vert'));
     return li;
   }));
-  if (players.length < MAX) root.append(el('li', 'player player--empty', players.length < 2 ? 'Venter på flere …' : `Plass til ${MAX - players.length} til`));
+  if (players.length < MAX) root.append(el('li', 'player player--empty', players.length < 2 ? 'Venter …' : `Plass til ${MAX - players.length} til`));
 }
 
 // ---------- hvem har dødd mest ----------

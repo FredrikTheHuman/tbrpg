@@ -11,7 +11,8 @@ import { createHost } from './host.js';
 import { createGuest } from './guest.js';
 import { $, times, buildPicker, showPlayers, showBoard, showParade, portrait, animatePortraits, toast, ask, askOpen, closeAsk } from './ui.js';
 
-const ME = 'snackpark-meg', IN_ROOM = 'snackpark-inne', HOSTING = 'snackpark-vert', SOLO_LEVEL = 'snackpark-ovelse';
+const ME = 'snackpark-meg', // i fanen: den du er i rommet her. I nettleseren: forslaget neste gang
+   IN_ROOM = 'snackpark-inne', HOSTING = 'snackpark-vert', SOLO_LEVEL = 'snackpark-ovelse';
 const body = document.body;
 const query = new URLSearchParams(location.search);
 const mouse = matchMedia('(hover: hover) and (pointer: fine)');
@@ -26,16 +27,17 @@ let session = null;
 let shown = null; // romtilstanden som vises nå
 let code = '';
 let attempt = 0; // øker når noen avbryter en oppkobling
+let joining = null; // AbortController for forsøket på å bli med som pågår
 let trouble = ''; // '' eller en av TROUBLE
 
 // ---------------------------------------------------------------- meg
 
-const saved = (() => { try { return JSON.parse(store.get(LOCAL, ME)) || {}; } catch { return {}; } })();
+const saved = (() => { try { return JSON.parse(store.get(TAB, ME) || store.get(LOCAL, ME)) || {}; } catch { return {}; } })();
 const me = {
   name: typeof saved.name === 'string' ? saved.name.slice(0, 12) : '',
   char: Number.isInteger(saved.char) && saved.char >= 0 && saved.char < 12 ? saved.char : Math.floor(Math.random() * 12),
 };
-const remember = () => store.set(LOCAL, ME, JSON.stringify(me));
+const remember = () => { for (const s of [LOCAL, TAB]) store.set(s, ME, JSON.stringify(me)); }; // to faner i samme nettleser er to spillere
 
 // ---------------------------------------------------------------- skjermene
 
@@ -66,21 +68,25 @@ function steer() {
   input.active = !!session && shown?.phase === 'play' && !$('play').hidden && !askOpen() && !trouble;
 }
 
-let winTimer = 0, keysTimer = 0;
+let winTimer = 0;
 
 // Tipset. Tiden går bare når man faktisk ser brettet, ikke bak "Snu telefonen" eller et spørsmål.
 // På det første brettet blir det stående til man har både gått og hoppet, og på alle brett kommer det
 // tilbake når gruppa har stått fast en stund.
 const STUCK = 75000;
-let hintLeft = 0, best = null, stuckFor = 0;
+let hintLeft = 0, keysLeft = 0, best = null, stuckFor = 0;
 const upright = matchMedia('(orientation: portrait) and (max-width: 700px)'); // samme regel som .rotate i style.css
 const turning = () => upright.matches && !body.classList.contains('portrait-ok');
 const hintShown = () => !$('hint').classList.contains('is-gone');
-function showHint(ms, stuck = false) {
-  const L = LEVELS[shown.level];
-  $('hint').textContent = (stuck && L.stuckHint) || (session.solo && L.soloHint) || L.hint;
+function showHint(ms) {
+  const L = LEVELS[shown.level], late = L.stuckHint && best?.right > L.stuckFrom; // noen er kommet til det siste i brettet
+  $('hint').textContent = (late && L.stuckHint) || (session.solo && L.soloHint) || L.hint;
   $('hint').classList.remove('is-gone');
   hintLeft = ms;
+}
+function showKeys(ms) { // hvilke taster som gjør hva, bare der det er tastatur
+  $('keys').classList.remove('is-gone');
+  keysLeft = ms;
 }
 function hideHint() {
   $('hint').classList.add('is-gone');
@@ -88,8 +94,11 @@ function hideHint() {
 }
 function watchHint(view, dt) {
   if (shown?.phase !== 'play' || turning() || trouble || askOpen()) return;
+  const knows = shown.level > 0 || (tried.walk && tried.jump);
   hintLeft -= dt;
-  if (hintShown() && hintLeft <= 0 && (shown.level > 0 || (tried.walk && tried.jump))) hideHint();
+  keysLeft -= dt;
+  if (hintShown() && hintLeft <= 0 && knows) hideHint();
+  if (keysLeft <= 0 && knows) $('keys').classList.add('is-gone');
   // Framgang: noen kom lenger enn før, til en av sidene, tok nøkkelen, åpnet døra eller gikk inn.
   const xs = view.players.filter((p) => !p.done).map((p) => p.x);
   if (!xs.length) return;
@@ -99,7 +108,7 @@ function watchHint(view, dt) {
     stuckFor = 0;
   } else if ((stuckFor += dt) > STUCK) {
     stuckFor = 0;
-    if ($('scores').hidden) showHint(9000, true);
+    if ($('scores').hidden) showHint(9000);
   }
 }
 
@@ -141,9 +150,7 @@ function showRoom(room) {
       stuckFor = 0;
       showHint(11000);
       audio.music(host); // bare hos verten: ti telefoner med hver sin julesang i utakt blir ikke koselig
-      $('keys').classList.remove('is-gone');
-      clearTimeout(keysTimer);
-      keysTimer = setTimeout(() => $('keys').classList.add('is-gone'), 14000);
+      showKeys(14000);
       deathsShown = null;
     }
     $('pad').classList.remove('is-hidden');
@@ -188,6 +195,7 @@ function showRoom(room) {
     showBoard($('finale-board'), room.players, session.id, { titles: true });
     $('again').hidden = !host || session.solo;
     $('finale-guest').hidden = host;
+    $('finale-guest').textContent = 'Verten kan starte en ny runde.';
   }
   steer();
 }
@@ -254,18 +262,24 @@ function setTrouble(kind) {
     $('wait-title').textContent = TROUBLE[kind][0];
     $('wait-text').textContent = TROUBLE[kind][1];
     if (shown?.phase === 'lobby') $('guest-wait').textContent = `${TROUBLE[kind][0]} …`;
-  } else if (shown?.phase === 'lobby') $('guest-wait').textContent = 'Venter på at verten starter …';
+    if (shown?.phase === 'final') $('finale-guest').textContent = `${TROUBLE[kind][0]} …`;
+  } else if (shown?.phase === 'final') $('finale-guest').textContent = 'Verten kan starte en ny runde.';
+  else if (shown?.phase === 'lobby') $('guest-wait').textContent = 'Venter på at verten starter …';
   steer();
 }
 
 // ---------------------------------------------------------------- inn og ut av rom
 
+function showError(text) {
+  $('error').textContent = text;
+  if (text) $('error').scrollIntoView({ block: 'nearest' }); // på små telefoner ligger den ellers under kanten
+}
 function readForm() {
   me.name = $('name').value.trim() ? cleanName($('name').value) : '';
   remember();
   $('error').textContent = '';
   if (me.name) return true;
-  $('error').textContent = 'Skriv navnet ditt først, så de andre ser hvem du er.';
+  showError('Skriv navnet ditt først, så de andre ser hvem du er.');
   $('name').focus();
   return false;
 }
@@ -275,6 +289,18 @@ function setUrl(room) { // lenken i adresselinja skal kunne lastes på nytt og d
   history.replaceState(null, '', location.pathname + (q.size || String(q) ? `?${q}` : ''));
 }
 const loading = (text) => { $('loading').hidden = !text; $('loading-text').textContent = text; };
+
+// Rommet er borte, men sluttlista er det alle vil se på. Den blir stående til man selv går videre.
+function stayAtFinal(why) {
+  session.close();
+  session = null;
+  trouble = '';
+  store.set(TAB, IN_ROOM, null);
+  setUrl('');
+  $('finale-guest').textContent = `${why === 'closed' ? 'Verten har lukket rommet.' : 'Verten er gått.'} Takk for spillet!`;
+  closeAsk();
+  keepAwake();
+}
 
 function leave(error = '', prefill = '') {
   attempt++;
@@ -289,9 +315,9 @@ function leave(error = '', prefill = '') {
   closeAsk();
   setUrl(prefill);
   invite(prefill);
-  $('error').textContent = error;
   startPicker(me.char);
   go('start');
+  showError(error);
   keepAwake();
 }
 
@@ -306,7 +332,7 @@ async function create() {
   try {
     await openRoom();
   } catch (err) {
-    $('error').textContent = `${err.message} Du kan øve alene så lenge.`;
+    showError(`${err.message} Du kan øve alene så lenge.`);
   }
 }
 
@@ -324,6 +350,7 @@ async function openRoom(saved = null) {
     if (mine !== attempt) { net.close(); return false; }
     loading('');
     code = net.code;
+    setUrl(code); // mange kopierer adressen i stedet for å trykke på "Del lenken"
     session = host;
     host.attach(net);
     keepAwake();
@@ -355,6 +382,7 @@ async function reopen(saved) {
     }
   }
   store.set(TAB, HOSTING, null);
+  setUrl('');
 }
 
 async function join() {
@@ -362,11 +390,12 @@ async function join() {
   if (!readForm()) return;
   const wanted = normalizeCode($('code').value);
   if (wanted.length !== 4) {
-    $('error').textContent = 'Skriv romkoden på fire bokstaver. Den står på skjermen hos verten.';
+    showError('Skriv romkoden på fire bokstaver. Den står på skjermen hos verten.');
     $('code').focus();
     return;
   }
   const mine = ++attempt;
+  joining = new AbortController();
   loading('Kobler til rommet …');
   $('name').blur(); $('code').blur(); // skjermtastaturet bort
   const guest = createGuest({
@@ -375,6 +404,7 @@ async function join() {
   });
   try {
     const net = await joinRoom(wanted, me, {
+      signal: joining.signal,
       onMessage: guest.onMessage,
       onStatus(text, kind, why) {
         if (session !== guest) { if (mine === attempt) $('loading-text').textContent = text; return; }
@@ -382,7 +412,7 @@ async function join() {
         else if (kind === 'warn' && trouble !== 'pause') setTrouble('net'); // har verten sagt fra om pause, er det den vi venter på
         if (kind === 'ok') setTrouble('');
       },
-      onClose(text, why) { if (session === guest) leave(text, ['lost', 'gone', 'taken', 'paused'].includes(why) ? wanted : ''); },
+      onClose(text, why) { if (session !== guest) return; if (shown?.phase === 'final' && ['closed', 'gone', 'lost'].includes(why)) stayAtFinal(why); else leave(text, ['lost', 'gone', 'taken', 'paused'].includes(why) ? wanted : ''); },
     });
     if (mine !== attempt) return net.close();
     loading('');
@@ -396,7 +426,7 @@ async function join() {
     if (mine !== attempt) return;
     loading('');
     store.set(TAB, IN_ROOM, null);
-    $('error').textContent = err.message;
+    showError(err.message);
   }
 }
 
@@ -435,7 +465,7 @@ $('name').value = me.name;
 $('create').addEventListener('click', create);
 $('start-form').addEventListener('submit', (e) => { e.preventDefault(); if (!$('loading').hidden) return; if (document.activeElement === $('name') && !$('code').value) return $('name').blur(); join(); });
 $('solo').addEventListener('click', practise);
-$('loading-stop').addEventListener('click', () => { attempt++; loading(''); });
+$('loading-stop').addEventListener('click', () => { attempt++; joining?.abort(); loading(''); });
 $('code').addEventListener('input', () => { $('code').value = normalizeCode($('code').value).slice(0, 4); $('error').textContent = ''; });
 $('code').addEventListener('paste', (e) => { // noen limer inn hele lenken
   const found = /[?&]rom=([a-z]{4})/i.exec(e.clipboardData?.getData('text') || '');
@@ -489,7 +519,7 @@ function swap() {
 }
 // pointerdown: skal kunne trykkes mens en annen finger holder en knapp
 $('swap').addEventListener('pointerdown', (e) => { e.preventDefault(); swap(); });
-$('level').addEventListener('click', () => { if (hintShown()) hideHint(); else showHint(9000); });
+$('level').addEventListener('click', () => { if (hintShown()) hideHint(); else { showHint(9000); showKeys(9000); } });
 
 function showMute() {
   $('mute').firstElementChild.className = `ico ico--${audio.muted ? 'muted' : 'sound'}`;
@@ -519,7 +549,7 @@ $('next').addEventListener('click', () => session?.next());
 $('replay').addEventListener('click', () => session?.replay());
 $('again').addEventListener('click', () => session?.toLobby());
 $('finish').addEventListener('click', async () => {
-  if (session.isHost && !session.solo && shown.players.some((p) => p.on && p.id !== session.id)
+  if (session?.isHost && !session.solo && shown.players.some((p) => p.on && p.id !== session.id)
     && !await question({ title: 'Lukke rommet?', text: 'Rommet lukkes for alle.', yes: 'Lukk rommet', no: 'Bli her' })) return;
   leave();
 });
@@ -600,12 +630,14 @@ function frame() {
 
 const linked = normalizeCode(query.get('rom')).slice(0, 4);
 startPicker(me.char);
-invite(linked.length === 4 ? linked : '');
+// Siden ble lastet på nytt midt i et spill (iPhone gjør det gjerne selv): rett inn igjen.
+// Men er lenken en invitasjon til et annet rom, er det dit man vil.
+const hosted = hostedBefore(), again = hosted && (linked.length !== 4 || linked === hosted.net.code);
+if (hosted && !again) store.set(TAB, HOSTING, null);
+invite(linked.length === 4 && !again ? linked : '');
 go('start');
 requestAnimationFrame(frame);
-// Siden ble lastet på nytt midt i et spill (iPhone gjør det gjerne selv): rett inn igjen.
-const hosted = hostedBefore();
-if (hosted) reopen(hosted);
+if (again) reopen(hosted);
 else if (linked && linked === store.get(TAB, IN_ROOM) && me.name) join();
 window.spilletErKlart = true; // se boot.js
 

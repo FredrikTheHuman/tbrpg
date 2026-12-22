@@ -23,7 +23,8 @@ const NO_NAME = 'Spiller';
 const CHAR_COUNT = 12;
 
 const SIGNAL_TIMEOUT = 12000; // reaching the signalling service
-const ANSWER_TIMEOUT = 12000; // host's phone answers at all
+const ANSWER_FIRST = 5000; // the host's phone answers at all. An answer is lost now and then, so then
+const ANSWER_TIMEOUT = 8000; // the guest calls once more, and waits longer
 const DIRECT_TIMEOUT = 22000; // direct connection is up
 const HELLO_TIMEOUT = 8000;
 
@@ -109,6 +110,7 @@ export function cleanName(name) {
     .replace(/[\p{C}\p{Z}\s]+/gu, ' ')
     .replace(/[<>&"`\\]/g, '')
     .replace(/(\p{M}{2})\p{M}+/gu, '$1')
+    .replace(/__+/g, '_') // parseFrame drops everything that says __proto__
     .trim();
   return Array.from(text).slice(0, NAME_MAX).join('').trim() || NO_NAME;
 }
@@ -940,7 +942,8 @@ export async function hostRoom({ onJoin, onLeave, onInput, onStatus, onMessage, 
 
 // ---------------------------------------------------------------- guest
 
-export async function joinRoom(code, { name, char } = {}, { onMessage, onStatus, onClose } = {}) {
+// signal: an AbortSignal that stops the attempt at once, so it cannot take the seat of the next one.
+export async function joinRoom(code, { name, char } = {}, { onMessage, onStatus, onClose, signal } = {}) {
   code = normalizeCode(code);
   if (!/^[A-Z]{4}$/.test(code)) throw netError('badcode');
   if ([...code].some((c) => !CODE_ALPHABET.includes(c))) throw netError('norom');
@@ -951,6 +954,7 @@ export async function joinRoom(code, { name, char } = {}, { onMessage, onStatus,
   let id = null;
   let peer = null;
   let link = null;
+  let greeting = null; // a link that has said hello and not been let in yet
   let closed = false;
   let reconnecting = false;
   let wake = null; // ends the current pause between attempts
@@ -972,14 +976,14 @@ export async function joinRoom(code, { name, char } = {}, { onMessage, onStatus,
 
   function dropLink(goodbye) {
     const oldPeer = peer;
-    link?.close(goodbye && { k: 'bye', why: goodbye });
-    link = null;
+    (link ?? greeting)?.close(goodbye && { k: 'bye', why: goodbye });
+    link = greeting = null;
     peer = null;
     if (oldPeer) setTimeout(() => oldPeer.destroy(), goodbye ? 400 : 0);
   }
 
   // One full attempt: signalling, direct connection, hello, welcome.
-  async function connect() {
+  async function connect(answerTimeout = ANSWER_FIRST) {
     let conn = null;
     const mine = await openPeer(`snackpark-g-${randomHex(12)}`);
     if (closed) {
@@ -990,7 +994,7 @@ export async function joinRoom(code, { name, char } = {}, { onMessage, onStatus,
     try {
       await new Promise((resolve, reject) => {
         const giveUp = setTimeout(() => reject(netError(answered() ? 'direct' : 'noanswer')), DIRECT_TIMEOUT);
-        const noAnswer = setTimeout(() => !answered() && reject(netError('noanswer')), reconnecting ? ANSWER_TIMEOUT / 2 : ANSWER_TIMEOUT);
+        const noAnswer = setTimeout(() => !answered() && reject(netError('noanswer')), answerTimeout);
         const answered = () => !!conn?.peerConnection?.remoteDescription;
         const stop = (fn) => (value) => {
           clearTimeout(giveUp);
@@ -1023,12 +1027,14 @@ export async function joinRoom(code, { name, char } = {}, { onMessage, onStatus,
           conn,
           FROM_HOST_MAX,
           (frame) => {
+            if (closed) return;
             if (welcome) return onFrame(frame, fresh, receive);
             if (frame.k === 'ok' && typeof frame.id === 'string' && /^p\d{1,6}$/.test(frame.id)) {
               welcome = true;
               clearTimeout(timer);
               id = frame.id;
               link = fresh;
+              greeting = null;
               seen = receive.seen;
               mark(!document.hidden);
               history = [[++inputSeq, bits]];
@@ -1045,6 +1051,7 @@ export async function joinRoom(code, { name, char } = {}, { onMessage, onStatus,
             else reject(netError('direct'));
           },
         );
+        greeting = fresh;
         fresh.sendReliable(JSON.stringify({ k: 'hi', v: PROTOCOL, token, name, char, auto: reconnecting ? 1 : 0 }));
       });
       if (closed) throw netError('closed');
@@ -1164,17 +1171,36 @@ export async function joinRoom(code, { name, char } = {}, { onMessage, onStatus,
   addEventListener('pagehide', onPageHide);
   addEventListener('pageshow', onPageShow);
 
+  const aborted = new Promise((_, reject) => {
+    const abort = () => {
+      if (!closed) stop('left');
+      reject(netError('closed'));
+    };
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort);
+  });
+  aborted.catch(() => {}); // it may also be aborted later, when nobody waits for it
+
+  async function firstConnect() {
+    const tried = new Set();
+    for (;;) {
+      try {
+        return await connect(tried.has('noanswer') ? ANSWER_TIMEOUT : ANSWER_FIRST);
+      } catch (err) {
+        // A hiccup in the signalling service and a lost answer are worth one more try each.
+        if (closed || tried.has(err.code) || !['signal', 'noanswer'].includes(err.code)) throw err;
+        tried.add(err.code);
+        if (err.code === 'signal') await sleep(800);
+        if (closed) throw err;
+      }
+    }
+  }
+
   call(onStatus, 'Kobler til …', 'work');
   try {
-    try {
-      await connect();
-    } catch (err) {
-      if (err.code !== 'signal') throw err;
-      await sleep(800); // a hiccup in the signalling service is worth one more try
-      await connect();
-    }
+    await Promise.race([aborted, firstConnect()]);
   } catch (err) {
-    stop();
+    if (!closed) stop();
     throw err;
   }
   call(onStatus, 'Du er med!', 'ok');

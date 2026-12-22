@@ -27,7 +27,7 @@ const xo = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
 const yo = (a, b) => Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
 const hit = (a, b) => xo(a, b) > 0 && yo(a, b) > 0;
 const alive = s => s.players.filter(p => !p.done);
-const ev = (s, type, x, y) => s.events.push({ type, x: Math.round(x), y: Math.round(y) });
+const ev = (s, type, x, y, more) => s.events.push({ type, x: Math.round(x), y: Math.round(y), ...more });
 
 // ---------- oppsett ----------
 
@@ -49,7 +49,7 @@ function applyLevel(s, n) {
   s.choco = s.solids.filter(r => r.kind === 'choco');
   s.cps = d.checkpoints; s.zones = d.zones || {};
   s.objects = d.objects.map(def => {
-    const o = { need: 0, have: 0, on: false, color: '', ...def, def, r: 0 };
+    const o = { need: 0, have: 0, on: false, color: '', stop: '', ...def, def, r: 0 };
     o.x0 = o.x; o.y0 = o.y;
     const w = old.get(o.id);
     if (w && w.type === o.type) {
@@ -329,15 +329,20 @@ function moveBlock(s, o) {
     return chain.length;
   };
   const r = count(1), l = count(-1), dir = Math.sign(r - l);
+  let stop = '';                             // den som står i veien når nok folk dytter
   o.have = Math.abs(r - l);
   o.on = o.have >= o.need && dir !== 0;
   if (o.on) {
     o.r += BLOCK_V * TICK;
     let d = Math.trunc(o.r) * dir; o.r -= Math.trunc(o.r);
     d = dir > 0 ? Math.min(d, o.def.maxX - o.x) : Math.max(d, o.def.minX - o.x);
-    d = freeX(s, o, d);
+    const free = freeX(s, o, d);
+    if (!d) stop = o.stop;
+    else if (!free) stop = alive(s).find(p => yo(p, o) > 0 && (dir > 0 ? p.x - o.x - o.w : o.x - p.x - p.w) === 0)?.id || '';
+    d = free;
     if (d) { for (const p of s.players) if (p.sup === o) p.want += d; o.x += d; }
   } else o.r = 0;
+  o.stop = stop;
   o.vy = Math.min(VMAX, (o.vy || 0) + G * TICK);
   const fy = freeY(s, o, Math.trunc(o.vy * TICK)); if (fy) o.y += fy; else if (o.vy > 60) o.vy = 0;
 }
@@ -443,7 +448,7 @@ function rules(s, ps) {
     const cx = p.x + p.w / 2, feet = p.y + p.h;
     // ute av banen eller i sjokoladen
     if (p.y > s.height || s.choco.some(c => cx > c.x && cx < c.x + c.w && feet > c.y + SINK)) {
-      ev(s, 'fall', cx, feet);
+      ev(s, 'fall', cx, feet, { id: p.id });
       p.deaths++; s.deathsTotal++; s.deathsLevel++;
       if (p.hasKey) dropKey(s);
       place(s, p); p.ground = false;
@@ -554,7 +559,7 @@ export function snapshot(s) {
     deathsTotal: s.deathsTotal, deathsLevel: s.deathsLevel,
     solids: s.solids.map(({ x, y, w, h, kind }) => ({ x, y, w, h, kind })),
     players: s.players.map(p => ({ id: p.id, name: p.name, char: p.char, x: p.x, y: p.y, vx: R(p.vx) || 0, vy: R(p.vy) || 0, face: p.face, ground: p.ground, hasKey: p.hasKey, done: p.done, deaths: p.deaths })),
-    objects: s.objects.map(o => ({ id: o.id, type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, need: o.need, have: o.have, on: !!o.on, color: o.color, ...(o.def.mode ? { mode: o.def.mode } : {}) })),
+    objects: s.objects.map(o => ({ id: o.id, type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, need: o.need, have: o.have, on: !!o.on, color: o.color, ...(o.def.mode ? { mode: o.def.mode } : {}), ...(o.type === 'block' ? { stop: o.stop } : {}) })),
     key: s.key ? { x: R(s.key.x), y: R(s.key.y), holder: s.key.holder } : null,
     door: { x: s.door.x, y: s.door.y, w: s.door.w, h: s.door.h, open: s.door.open },
     events: s.events.map(e => ({ ...e })),

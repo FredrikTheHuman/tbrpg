@@ -1,7 +1,7 @@
 // Gjesten: viser det verten sender, og sender egne trykk tilbake. Bestemmer ingenting selv.
 import { createPlayback } from './playback.js';
 
-const NEAR = 40; // hopp og landinger lenger unna enn dette er noen andres
+const NEAR = 40; // hopp, landinger og knapper lenger unna enn dette er noen andres
 
 export function createGuest({ onRoom, onNote, onPause }) {
   const playback = createPlayback();
@@ -31,9 +31,10 @@ export function createGuest({ onRoom, onNote, onPause }) {
       // Tegneren tar hendelser én gang per tick, så hvert bilde får sitt eget nummer her.
       return { view: { ...out.view, tick: ++frameNo, events: out.events }, events: out.events };
     },
-    // Ti telefoner i samme stue: hver av dem lager bare lyd av sine egne hopp.
+    // Ti telefoner i samme stue: hver av dem lager bare lyd av det man gjør selv. Verten spiller alt.
     hears(e, view) {
-      if (e.type !== 'jump' && e.type !== 'land') return true;
+      if (e.type === 'fall') return e.id === net?.id; // figuren er alt tilbake ved start når lyden kommer
+      if (!['jump', 'land', 'button'].includes(e.type)) return true;
       const me = view.players.find((p) => p.id === net?.id);
       return !!me && Math.abs(e.x - me.x - 18) < NEAR && Math.abs(e.y - me.y - 40) < NEAR * 2;
     },

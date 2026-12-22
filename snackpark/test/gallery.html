@@ -193,7 +193,7 @@ function fill() { // figurer på start-, vinn- og lobbyskjermen
   document.querySelectorAll('.parade').forEach(e => { if (!e.children.length) [0, 5, 8, 6, 4, 9, 1, 11, 2, 10, 7, 3].forEach((id, i) => { const c = el('canvas'); c.width = c.height = 200; e.append(c); loops.push(t => { const j = Math.max(0, Math.sin(t * 4 + i * 0.9)); c.style.transform = `translateY(${-j * 12}px)`; pic(c, id, { t, air: j > 0.3, squash: j ? 1 : 0.95 }); }); }); });
   document.querySelectorAll('.players').forEach(e => {
     cast(N).forEach((p, i) => { const li = el('li', 'player' + (p.id === ME ? ' player--me' : ''), '<canvas class="player__pic" width="128" height="128"></canvas><span class="player__name"></span>' + (i ? '' : '<span class="badge">Vert</span>')); li.children[1].textContent = p.name; e.append(li); pic(li.firstChild, p.char, { t: 1 }); });
-    if (N < 10) e.append(el('li', 'player player--empty', N < 2 ? 'Venter på flere …' : `Plass til ${10 - N} til`));
+    if (N < 10) e.append(el('li', 'player player--empty', N < 2 ? 'Venter …' : `Plass til ${10 - N} til`));
   });
   document.querySelectorAll('.picker').forEach(e => CHARS.forEach(ch => {
     const by = cast(N).find(p => p.char === ch.id), mine = by && by.id === ME, taken = by && !mine;

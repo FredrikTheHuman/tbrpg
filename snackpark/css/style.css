@@ -133,7 +133,7 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
 .divider::before, .divider::after { content: ""; flex: 1; height: 3px; border-radius: 2px; background: rgba(29, 26, 43, .16); }
 .join-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 .msg:empty { display: none; }
-.msg { font-size: 16px; font-weight: 700; text-align: center; }
+.msg { scroll-margin: 14px; font-size: 16px; font-weight: 700; text-align: center; }
 .msg--error { background: #FFD9D3; border: 3px solid var(--red); border-radius: 14px; padding: 8px 12px; color: #7d1512; }
 
 .btn {
@@ -343,7 +343,7 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
   /* spiller stående likevel: tipset får sin egen linje */
   .hud { gap: 6px; } .hud__buttons { gap: 6px; } .icon-btn { width: 44px; height: 44px; }
   .hint { position: absolute; top: calc(100px + var(--sat)); left: 12px; right: 12px; margin: 0 auto; }
-  .toast { top: calc(158px + var(--sat)); }
+  .toast { top: calc(158px + var(--sat)); } .swap { top: calc(204px + var(--sat)); }
   .pad__btn { --s: 84px; } .pad__btn--jump { --s: 100px; } 
   .panel--win { padding: 14px; gap: 9px; } .panel--win .btn { white-space: nowrap; padding-inline: 14px; } .panel--win .btn--big { min-height: 54px; font-size: 20px; }
   .board__row { height: 35px; margin-bottom: 4px; } }
@@ -392,11 +392,20 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
   .start__pick .picker { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; } .start__pick .pick { border-width: 2.5px; border-radius: 10px; }
 }
 @media (min-width: 700px) and (min-height: 481px) and (max-height: 620px) { .start .logo { font-size: 46px; } }
+/* det samme for rommet: figurene på to rader, så startknappen og rådet er synlige uten å rulle */
+@media (min-width: 760px) and (min-height: 481px) and (max-height: 620px) {
+  .screen--lobby { padding-block: 8px; } .lobby .panel { padding: 12px 18px 14px; } .lobby__room, .lobby__pick { gap: 9px; }
+  .code__value { font-size: 50px; } .lobby .player { min-height: 40px; font-size: 16px; } .lobby .player__pic { width: 36px; height: 36px; }
+  .lobby .picker { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; } .lobby .pick__pic { width: 66px; } .lobby .pick__name { font-size: 12px; }
+}
 /* store skjermer: alt et hakk opp, så det kan leses fra sofaen */
 @media (min-width: 1500px) and (min-height: 820px) { .panel, .parade, .hud, .keys:not(.keys--menu), .toast { zoom: 1.25; } .lobby { max-width: 1400px; } }
 
+@media (max-width: 340px) { #level-name { display: none; } .hud__level { gap: 6px; } }
+
 /* ---------- liggende telefon ---------- */
-@media (max-height: 480px) and (orientation: landscape) {
+/* min-width: når skjermtastaturet krymper siden på en stående telefon, er den også bredere enn høy */
+@media (max-height: 480px) and (min-width: 480px) and (orientation: landscape) {
   .screen { gap: 8px; padding-block: calc(10px + var(--sat)) calc(14px + var(--sab)); }
   .hint { max-width: 320px; }
   .screen--start { flex-direction: row; justify-content: center; }
@@ -427,7 +436,7 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
   .lobby__go, .lobby__pick > .status { grid-area: go; }
   .lobby__go { grid-auto-flow: column; grid-auto-columns: auto; justify-content: end; align-items: center; gap: 8px; }
   .lobby__go .input { height: 44px; margin: 0; padding: 0 26px 0 10px; background-position: right 8px center; font-size: 15px; max-width: 170px; }
-  .lobby__go .btn { min-height: 46px; margin-bottom: 5px; font-size: 18px; padding-inline: 18px; }
+  .lobby__go .btn { min-height: 46px; margin-bottom: 5px; font-size: 18px; padding-inline: 18px; white-space: nowrap; }
   .lobby__pick > .status { text-align: right; font-size: 15px; line-height: 1.2; }
   .code__label { font-size: 12px; line-height: 1; } .code__value { font-size: 38px; }
   .players { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -453,7 +462,7 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
   .board--titles .board__row { height: 39px; font-size: 15px; } .board--titles .board__pic { width: 34px; height: 34px; } .board__name small { font-size: 11.5px; line-height: 1.1; }
 }
 /* liggende telefon med nettleserlinje: enda lavere */
-@media (max-height: 360px) and (orientation: landscape) {
+@media (max-height: 360px) and (min-width: 480px) and (orientation: landscape) {
   .screen { padding-block: calc(6px + var(--sat)) calc(10px + var(--sab)); }
   .panel { padding: 9px 14px 11px; }
   .start { gap: 6px 14px; }
@@ -475,20 +484,21 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
   .scores { width: 300px; padding: 5px 8px 6px; } .scores__title { margin-bottom: 2px; font-size: 14px; }
 }
 /* billig Android på siden, med både statuslinje og adresselinje */
-@media (max-height: 300px) and (orientation: landscape) {
+@media (max-height: 300px) and (min-width: 480px) and (orientation: landscape) {
   .start { padding-block: 6px 8px; gap: 3px 14px; } .start .field__label { font-size: 14px; line-height: 1.1; } .start .field, .start__pick { gap: 3px; }
   .finale .win__title { font-size: 22px; } .finale .btn { height: 36px; min-height: 36px; }
   .board--titles .board__row { height: 30px; margin-bottom: 2px; } .board--titles .board__pic { width: 27px; height: 27px; } .board__name small { font-size: 10.5px; line-height: 1; }
 }
-@media (max-width: 720px) and (orientation: landscape) { .player { font-size: 13px; letter-spacing: -.01em; } }
-@media (max-width: 640px) and (orientation: landscape) {
+@media (min-width: 480px) and (max-width: 720px) and (orientation: landscape) { .player { font-size: 13px; letter-spacing: -.01em; } }
+@media (min-width: 480px) and (max-width: 640px) and (orientation: landscape) {
+  .toast { top: calc(84px + var(--sat)); } /* under et tips på tre linjer */
   .hud { gap: 6px; padding-inline: calc(8px + var(--sal)) calc(8px + var(--sar)); } .hud__buttons { gap: 6px; } .icon-btn { width: 44px; height: 44px; }
   .deaths, .scores { left: calc(8px + var(--sal)); }
   .hint { font-size: 14px; padding: 6px 12px; }
   .hud__level { font-size: 14px; }
   .pick__name { font-size: 9.8px; letter-spacing: -.02em; } .pick__by { font-size: 10.5px; padding: 1px 6px; }
   .player { font-size: 13px; } .player--empty { font-size: 12px; }
-  .code__value { font-size: 28px; } .lobby__go .btn { padding-inline: 13px; font-size: 16px; } .lobby__go .input { max-width: 120px; } .lobby__tools .btn { padding-inline: 10px; font-size: 15px; } .lobby__tools { gap: 7px; }
+  .code__value { font-size: 28px; } .lobby__go .btn { padding-inline: 13px; font-size: 16px; } .lobby__go .btn:disabled { padding-inline: 10px; font-size: 14px; } .lobby__go .input { max-width: 120px; } .lobby__tools .btn { padding-inline: 10px; font-size: 15px; } .lobby__tools { gap: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .panel--msg, .panel--win, .rotate__phone, .screen::after, .scores, .deaths { animation: none; } }
 

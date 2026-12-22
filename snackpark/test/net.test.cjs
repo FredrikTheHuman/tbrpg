@@ -532,6 +532,71 @@ const tests = {
     return `${r.ms} ms: ${r.error}`;
   },
 
+  // Svaret fra verten blir av og til borte underveis. Da ringer gjesten selv opp én gang til.
+  async 'verten er våken, men det første svaret forsvinner'() {
+    const h = await open(peerPort, () => {
+      let left = 1;
+      const real = RTCPeerConnection.prototype.setLocalDescription;
+      RTCPeerConnection.prototype.setLocalDescription = function (d) {
+        return left-- > 0 ? Promise.reject(new DOMException('Failed to apply the description', 'OperationError')) : real.call(this, d);
+      };
+    });
+    const code = await host(h);
+    const p = await open();
+    const r = await join(p, code);
+    assert.ok(r.id, JSON.stringify(r));
+    assert.ok(r.ms < 9000, `${r.ms} ms`);
+    assert.strictEqual((await log(h, 'join')).length, 1);
+    return `inne etter ${r.ms} ms`;
+  },
+
+  async 'avbrutt forsøk kommer aldri inn'() {
+    const h = await open();
+    const code = await host(h);
+    const p = await open();
+    const stopped = [];
+    for (const ms of [0, 60, 150, 300, 600]) {
+      stopped.push(await p.evaluate(async ([code, ms]) => {
+        const stop = new AbortController();
+        setTimeout(() => stop.abort(), ms);
+        const start = performance.now();
+        try {
+          const me = await net.joinRoom(code, { name: 'Kari', char: 1 }, { signal: stop.signal });
+          me.close();
+          return 'inne';
+        } catch (err) {
+          return performance.now() - start < ms + 500 ? 'avbrutt' : 'for sent';
+        }
+      }, [code, ms]));
+    }
+    assert.ok(stopped[0] === 'avbrutt' && !stopped.includes('for sent'), stopped.join());
+    await freeze(h, 2500);
+    const both = await p.evaluate(async (code) => {
+      const stop = new AbortController();
+      const closed = [];
+      net.joinRoom(code, { name: 'Kari', char: 1 }, { signal: stop.signal }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 700));
+      stop.abort();
+      window.me = await net.joinRoom(code, { name: 'Kari', char: 1 }, { onClose: (t) => closed.push(t) });
+      await new Promise((r) => setTimeout(r, 3000));
+      return closed;
+    }, code);
+    assert.deepStrictEqual(both, []);
+    return stopped.join(', ');
+  },
+
+  async 'rare navn slipper inn'() {
+    const h = await open();
+    const code = await host(h);
+    const p = await open();
+    const r = await join(p, code, '__proto__');
+    assert.ok(r.id, JSON.stringify(r));
+    const name = (await log(h, 'join'))[0][2].name;
+    await h.evaluate((name) => room.broadcast({ type: 'room', players: [{ id: 'p1', name: net.cleanName('__proto__'), char: 0 }, { id: 'p2', name, char: 1 }] }), name);
+    await until(p, () => msgs.length === 1);
+    return name;
+  },
+
   async 'romkode i bruk'() {
     const h = await open();
     const code = await host(h);
