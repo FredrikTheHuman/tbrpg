@@ -1,0 +1,1118 @@
+/**
+ * Tidsutviklingen: varme, faseoverganger, oppløsning/felling, kinetikk, gass og fordamping. Alt som skjer i step() flytter stoff;
+ * temperaturen følger av entalpiregnskapet til slutt i hvert deltrinn.
+ */
+import type { ChemEvent, KineticReaction, MixEnv, RateCtx, Ref, RGB, StepResult, SubstanceId } from './types.ts';
+import type { Mixture } from './mixture.ts';
+import type { SpeciesInfo, StoffInfo } from './db.ts';
+import type { FastFase, System } from './solver.ts';
+import { config } from './config.ts';
+import { psat, R, T0, vanLaar, VANN } from './thermo.ts';
+import { HENRY, henry, M_LUFT, pHCl, Rbar, romluft } from './gases.ts';
+import { fargenavn, fellingsligning, lagLigning, opplosningsligning, stoffFarge, stor } from './tekst.ts';
+import { hexToLinear, transmittedRGB } from './spectra.ts';
+import { absorbans } from './visual.ts';
+import { flate } from './mixture.ts';
+import { forkort } from './ligning.ts';
+import { tolkFormel } from './formula.ts';
+
+// ---------------------------------------------------------------- flyktig tilstand
+
+interface Aktivitet { mol: number; sist: number; aktiv: boolean }
+
+/** Alt som bare gjelder øyeblikket. Lagres ikke med tilstanden. */
+export interface Runtime {
+  t: number;
+  /** L, fra siste env */
+  kapasitet?: number;
+  apning: number;
+  omroring: number;
+  /** Ingenting skjer: step() kan samle opp tid. */
+  stille: boolean;
+  vent: number;
+  /** Bobler, glattet: mL/s */
+  bobler: number;
+  bobleKilde: 'bulk' | 'faststoff' | 'koking' | 'elektrode';
+  bobleMm: number;
+  skum: number;
+  skumFarge: RGB;
+  roeyk: { rate: number; farge: RGB; tung: boolean };
+  flamme: { farge: RGB; styrke: number; type: 'gass' | 'metall' | 'væske' | 'fast' } | null;
+  gnister: number;
+  glimt: { farge: RGB; styrke: number } | null;
+  /** Lysutsendelse fra løsningen, 0..2 */
+  lys: RGB;
+  /** Overflatetemperatur på noe som brenner, K */
+  Tglod: Record<SubstanceId, number>;
+  akt: Map<string, Aktivitet>;
+  ventende: ChemEvent[];
+  meld(ev: ChemEvent, mol: number, terskel?: number): boolean;
+  /** Kompleks → andel sist, for hysterese */
+  andel: Map<string, number>;
+  farge: { siste: RGB | null; ny: RGB | null; stabil: number; meldt: number };
+  /** Utveksling med omgivelsene siden blandingen ble laget. kJ inn som varme, kJ og gram ut med gass (netto). */
+  regnskap: { Qinn: number; Hut: number; gUt: number };
+}
+
+export function nyRuntime(): Runtime {
+  const rt: Runtime = {
+    t: 0, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0, skumFarge: [0.9, 0.9, 0.9],
+    roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
+    akt: new Map(), ventende: [], andel: new Map(), farge: { siste: null, ny: null, stabil: 0, meldt: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
+    // En prosess meldes når den starter. Den må ha ligget nede i 4 s før den kan meldes på nytt.
+    meld(ev, mol, terskel = 1e-7) {
+      let a = rt.akt.get(ev.id);
+      if (!a) rt.akt.set(ev.id, (a = { mol: 0, sist: rt.t, aktiv: false }));
+      if (rt.t - a.sist > 4) { a.aktiv = false; a.mol = 0; }
+      a.mol += mol; a.sist = rt.t;
+      if (a.aktiv || a.mol < terskel) return false;
+      a.aktiv = true;
+      rt.ventende.push({ ...ev, t: rt.t, mol: a.mol });
+      return true;
+    },
+  };
+  return rt;
+}
+
+/** Har prosessen vært aktiv nylig? Sparer arbeidet med å lage hendelsestekst. */
+const erAktiv = (rt: Runtime, id: string) => { const a = rt.akt.get(id); return !!a && a.aktiv && rt.t - a.sist <= 4; };
+
+type Env = MixEnv;
+
+function fyllEnv(m: Mixture, e: Partial<MixEnv>): Env {
+  const V = (m.volume + m.fastVolum) / 1000;
+  return {
+    Tamb: e.Tamb ?? 293.15, P: e.P ?? 1.01325, heatW: e.heatW ?? 0, UA: e.UA ?? 0, Cves: e.Cves ?? m.Cves, stir: e.stir ?? 0,
+    capacity: e.capacity ?? m.rt.kapasitet ?? Math.max(0.1, 2 * V), opening: e.opening ?? 20, surface: e.surface ?? 20, tent: e.tent ?? false, lys: e.lys ?? 0.3, flameT: e.flameT,
+  };
+}
+
+// ---------------------------------------------------------------- hovedløkka
+
+export function step(m: Mixture, dt: number, env: Partial<MixEnv>): StepResult {
+  const rt = m.rt, e = fyllEnv(m, env), gasOut: Record<SubstanceId, number> = {};
+  rt.kapasitet = e.capacity; rt.apning = e.opening; rt.omroring = e.stir;
+  if (!(dt > 0)) return { events: hent(rt), gasOut };
+  const rolig = rt.stille && e.heatW === 0 && !e.tent && Math.abs(m.state.T - e.Tamb) < 0.3 && Math.abs((m.state.mem._Cves ?? 0) - e.Cves) < 1e-9;
+  if (rolig && (rt.vent += dt) < 0.5) { rt.t += dt; return { events: hent(rt), gasOut }; }
+  const total = rolig ? rt.vent : dt;
+  rt.vent = 0;
+  let rest = total;
+  const start = rt.t;
+  while (rest > 1e-9) {
+    const h = Math.min(rest, rolig ? 1 : config.hMaks);
+    rt.t = rolig ? start + dt : start + (total - rest) + h;
+    deltrinn(m, h, e, gasOut);
+    rest -= h;
+  }
+  rt.t = start + dt;
+  etterarbeid(m, total);
+  return { events: hent(rt), gasOut };
+}
+
+function hent(rt: Runtime): ChemEvent[] { if (!rt.ventende.length) return []; const v = rt.ventende; rt.ventende = []; return v; }
+
+interface Trinn { h: number; e: Env; E: number; ut: Record<SubstanceId, number>; Vh: number; bobleMol: number; kokeMol: number; kilde: 'bulk' | 'faststoff' | 'koking'; aktiv: boolean; brann: number; lysinn: RGB; skumMol: number }
+
+function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, number>): void {
+  const s = m.state, rt = m.rt;
+  // Kaldt/varmt glass kommer i kontakt med innholdet.
+  if (Math.abs(m.Cves - e.Cves) > 1e-9) {
+    const E = m.entalpi() + ((e.Cves - m.Cves) * ((m.Cves > 0 ? s.T : e.Tamb) - T0)) / 1000;
+    rt.regnskap.Qinn += ((e.Cves - m.Cves) * ((m.Cves > 0 ? s.T : e.Tamb) - T0)) / 1000;
+    s.mem._Cves = e.Cves;
+    m.settEntalpi(E);
+  }
+  const x: Trinn = { h, e, E: m.entalpi(), ut: gasOut, Vh: 0, bobleMol: 0, kokeMol: 0, kilde: 'bulk', aktiv: false, brann: 0, lysinn: [0, 0, 0], skumMol: 0 };
+  x.Vh = Math.max(e.capacity - (m.volume + m.fastVolum) / 1000, 5e-4);
+  fyllLuft(m, x);
+
+  varme(m, x);
+  smelting(m, x);
+  koking(m, x);
+  const vaatt = m.harPolar;
+  if (vaatt) { opplosning(m, x); felling(m, x); }
+  kinetikk(m, x);
+  upolar(m, x);
+  gassutveksling(m, x);
+  forbrenning(m, x);
+  trykk(m, x);
+
+  m.settEntalpi(x.E);
+  svev(m, x);
+
+  // Glattede synsinntrykk
+  const f = 1 - Math.exp(-h / 0.25), mLs = (((x.bobleMol + x.kokeMol) * Rbar * s.T) / e.P / h) * 1000;
+  rt.bobler += (mLs - rt.bobler) * f;
+  if (mLs > 1e-4) { rt.bobleKilde = x.kokeMol > x.bobleMol ? 'koking' : x.kilde; rt.bobleMm = x.kokeMol > x.bobleMol ? 4 : x.kilde === 'faststoff' ? 0.8 : 1.4; }
+  if (rt.bobler < 1e-5) rt.bobler = 0;
+  // Emisjon = 100 · styrke · mol/(L·s). Luminol (styrke 150) blir da ca. 1 på det sterkeste.
+  for (let k = 0; k < 3; k++) { rt.lys[k] += (Math.min(2, x.lysinn[k]) - rt.lys[k]) * f; if (rt.lys[k] < 1e-4) rt.lys[k] = 0; }
+  // Såpe og protein holder på boblene; ellers sprekker de i overflaten.
+  const skum = skumevne(m), luft = e.stir > 0.6 ? 2 * (e.stir - 0.6) : 0;
+  // Skummet kan aldri romme mer gass enn det som bobler opp. Vanndamp kondenserer i boblene og teller ikke.
+  rt.skum += (Math.max(x.skumMol, skum * x.bobleMol) * Rbar * s.T * 1000) / e.P + skum * luft * h;
+  rt.skum *= Math.exp(-h / (12 + 240 * skum));
+  rt.stille = !x.aktiv && rt.bobler < 1e-3 && !rt.flamme && rt.skum < 0.05;
+}
+
+/** 0..1. Metning ved ca. 1 mmol/L, der tensidene begynner å danne miceller. */
+function skumevne(m: Mixture): number {
+  let q = 0; const V = m.Vp;
+  if (V > 0) for (const k in m.state.aq) { const f = m.db.comp.get(k)?.skum; if (f && m.state.aq[k] > 0) { const c = m.state.aq[k] / V; q = Math.max(q, (f * c) / (c + 1e-3)); } }
+  return q;
+}
+
+/** kJ for ett mol gass ved T. */
+const hGass = (i: StoffInfo, T: number) => i.HfG + (i.CpG * (T - T0)) / 1000;
+
+// ---------------------------------------------------------------- varme og faser
+
+function varme(m: Mixture, x: Trinn): void {
+  const { e, h } = x, s = m.state, C = m.cp() + e.Cves;
+  if (C < 1e-9) return;
+  const T = s.T;
+  let P = e.heatW;
+  if (P > 0 && e.flameT !== undefined) P = T >= e.flameT ? 0 : P;
+  // Varmestråling fra glødende innhold, som et lineært varmetap ikke fanger opp.
+  if (T > 600) P -= 0.7 * 5.67e-12 * Math.min(12, e.surface) * (T ** 4 - e.Tamb ** 4);
+  if (P === 0 && (e.UA === 0 || Math.abs(T - e.Tamb) < 1e-6)) return;
+  let Ty: number;
+  if (e.UA > 0) { const Tinf = e.Tamb + P / e.UA; Ty = Tinf + (T - Tinf) * Math.exp((-e.UA * h) / C); } else Ty = T + (P * h) / C;
+  if (e.heatW > 0 && e.flameT !== undefined && T < e.flameT) Ty = Math.min(Ty, e.flameT);
+  const Q = (C * (Ty - T)) / 1000;
+  x.E += Q; m.rt.regnskap.Qinn += Q; s.T = Ty;
+  if (Math.abs(Ty - T) > 1e-3 || Math.abs(T - e.Tamb) > 0.3) x.aktiv = true;
+}
+
+function smelting(m: Mixture, x: Trinn): void {
+  const s = m.state, rt = m.rt;
+  let vann = false;
+  for (const l of [...s.solids]) {
+    const i = m.db.info(l.sub), d = i.s;
+    if (d.formula === 'H2O') { vann = true; continue; }
+    if (d.smp === undefined || !d.dHfus) continue;
+    const Tm = d.smp + 273.15, C = m.cp() + x.e.Cves;
+    if (!l.smeltet && s.T > Tm) {
+      // Et stoff som spaltes ved oppvarming har smp i tabellen, men da tar reaksjonene det først.
+      const n = Math.min(l.mol, ((s.T - Tm) * C) / (d.dHfus * 1000));
+      if (n < 1e-12) continue;
+      m.leggFast({ sub: l.sub, mol: n, form: l.form, area: l.area * (n / l.mol), susp: 0, smeltet: true });
+      l.area *= 1 - n / l.mol; l.mol -= n;
+      m.ryddFast(); m.settEntalpi(x.E); x.aktiv = true;
+      if (!erAktiv(rt, 'smelting:' + l.sub)) rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:' + l.sub, navn: stor(d.navn), tekst: `${stor(d.navn)} smelter ved ${String(d.smp).replace('.', ',')} °C.`, type: ['faseovergang'], ligning: `${lagLigning({ ['s:' + l.sub]: -1 }).split(' →')[0]} → ${lagLigning({ ['s:' + l.sub]: -1 }).split('(s)')[0]}(l)` }, n, 1e-6);
+      else rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:' + l.sub, tekst: '' }, n);
+    } else if (l.smeltet && d.fase === 's' && s.T < Tm - 1) {
+      const n = Math.min(l.mol, ((Tm - s.T) * C) / (d.dHfus * 1000));
+      l.mol -= n;
+      m.leggFast({ sub: l.sub, mol: n, form: 'klump', area: flate(i, 'klump', n * i.M), susp: 0 });
+      m.ryddFast(); m.settEntalpi(x.E); x.aktiv = true;
+    }
+  }
+  if (vann || (s.T < 273.15 && s.water > 1e-9)) is(m, x);
+}
+
+/** Is og vann: frysepunktet følger vannaktiviteten, så salt senker det. */
+function is(m: Mixture, x: Trinn): void {
+  const s = m.state, isen = s.solids.filter((l) => m.db.info(l.sub).s.formula === 'H2O');
+  let aw = 1;
+  if (m.harPolar && s.water > 1e-9) aw = m.losning().L.aw;
+  const Tf = 1 / (1 / 273.15 - (R * Math.log(Math.max(aw, 0.05))) / (VANN.dHfus * 1000));
+  const C = m.cp() + x.e.Cves, dT = s.T - Tf, maks = (Math.abs(dT) * C) / (VANN.dHfus * 1000);
+  if (dT > 1e-3 && isen.length) {
+    let A = 0; for (const l of isen) A += l.area;
+    // Varmeovergang vann–is ca. 0,06 W/(cm²·K), tre ganger så mye under omrøring.
+    const n = Math.min(maks, (0.06 * (1 + 2 * x.e.stir) * A * dT * x.h) / (VANN.dHfus * 1000));
+    let tatt = 0;
+    for (const l of isen) { const q = Math.min(l.mol, (n * l.area) / A), f = 1 - q / l.mol; l.area *= Math.pow(Math.max(0, f), 2 / 3); l.mol -= q; tatt += q; }
+    s.water += tatt; m.ryddFast(); m.settEntalpi(x.E); x.aktiv = true;
+    if (tatt > 0 && !erAktiv(m.rt, 'frysing:is')) m.rt.meld({ t: m.rt.t, kind: 'smelting', id: 'smelting:is', navn: 'Is', tekst: 'Isen smelter.', type: ['faseovergang'], ligning: 'H₂O(s) → H₂O(l)' }, tatt, 1e-5);
+  } else if (dT < (isen.length ? -1e-3 : -1.5) && s.water > 1e-9) {
+    const n = Math.min(maks, 0.9 * s.water) * (isen.length ? 1 - Math.exp(-x.h * 0.5) : 1);
+    if (n < 1e-10) return;
+    s.water -= n;
+    const id = isen[0]?.sub ?? 'H2O', i = m.db.info(id);
+    m.leggFast({ sub: id, mol: n, form: isen[0]?.form ?? 'klump', area: flate(i, 'klump', n * i.M), susp: 0 });
+    m.settEntalpi(x.E); x.aktiv = true;
+    if (!erAktiv(m.rt, 'smelting:is')) m.rt.meld({ t: m.rt.t, kind: 'smelting', id: 'frysing:is', navn: 'Is', tekst: 'Vannet fryser til is.', type: ['faseovergang'], ligning: 'H₂O(l) → H₂O(s)' }, n, 1e-5);
+  }
+}
+
+// ---------------------------------------------------------------- damptrykk
+
+interface Flyktig { gass: SubstanceId; i: StoffInfo; p: number; n: number; fra: 'vann' | 'aq' | 'org'; id: string; stoich?: Record<string, number>; h2o: number }
+
+/** Damptrykk over væskene ved T (Raoult med aktivitetskoeffisienter). Speciering og sammensetning regnes som uendret av T. */
+export function damptrykk(m: Mixture, T: number): Flyktig[] {
+  const ut: Flyktig[] = [], s = m.state;
+  if (m.harPolar) {
+    const { sys, L } = m.losning();
+    let sum = L.nw, org = 0;
+    for (let k = 0; k < sys.ns; k++) sum += L.n[k];
+    const fl: { k: number; i: StoffInfo; a: number }[] = [];
+    for (let k = 0; k < sys.ns; k++) if (sys.z[k] === 0 && L.n[k] > 1e-15) {
+      const sp = m.db.spes.get(sys.species[k])!, i = sp.stoff ? m.db.info(sp.stoff) : null;
+      if (i && i.s.fase === 'l' && i.s.kp !== undefined && i.blandbar) { fl.push({ k, i, a: L.n[k] }); org += L.n[k]; }
+    }
+    let lgw = 0;
+    for (const f of fl) {
+      const xb = org / (org + L.nw), [g1, gw] = vanLaar(f.i.s.id, xb);
+      lgw += (f.a / org) * gw;
+      const sp = m.db.spes.get(sys.species[f.k])!;
+      ut.push({ gass: f.i.s.id, i: f.i, p: (f.a / sum) * Math.exp(g1) * psat(f.i.s, T), n: f.a, fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
+    }
+    if (L.nw > 0) { const w = m.db.info('H2O'); ut.push({ gass: 'H2O', i: w, p: (L.nw / sum) * Math.exp(lgw) * psat(w.s, T), n: L.nw, fra: 'vann', id: 'H2O', h2o: 0 }); }
+    // Tungtløselige væsker løst i vann (etyletanoat, brom): aktivitet = c/c_metning.
+    for (let k = 0; k < sys.ns; k++) if (sys.z[k] === 0 && L.n[k] > 1e-12) {
+      const sp = m.db.spes.get(sys.species[k])!, i = sp.stoff ? m.db.info(sp.stoff) : null;
+      if (i && i.s.fase === 'l' && !i.blandbar && i.s.kp !== undefined && i.s.aq?.s && !HENRY[i.s.id]) ut.push({ gass: i.s.id, i, p: Math.min(1.2, L.n[k] / L.V / cMett(i, T)) * psat(i.s, T), n: L.n[k], fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
+    }
+  }
+  let nO = 0; for (const k in s.org) nO += s.org[k];
+  if (nO > 0) for (const k in s.org) { const i = m.db.info(k); const p = i.s.fase === 's' ? 0 : psat(i.s, T); if (p > 0) ut.push({ gass: k, i, p: (s.org[k] / nO) * p, n: s.org[k], fra: 'org', id: k, h2o: 0 }); }
+  return ut;
+}
+
+/** Metningskonsentrasjon mol/L for et molekylært stoff fra løselighetskurven (g per 100 g vann ≈ per 100 mL). */
+function cMett(i: StoffInfo, T: number): number {
+  const k = i.s.aq?.s; if (!k) return Infinity;
+  const C = T - 273.15; let g = k[0][1];
+  if (C >= k[k.length - 1][0]) g = k[k.length - 1][1];
+  else for (let j = 1; j < k.length; j++) if (C <= k[j][0] && C >= k[j - 1][0]) g = k[j - 1][1] + ((k[j][1] - k[j - 1][1]) * (C - k[j - 1][0])) / (k[j][0] - k[j - 1][0]);
+  const n = g / i.M;
+  return n / (0.1 + (n * i.Vm) / 1000);
+}
+
+function taVaeske(m: Mixture, f: Flyktig, n: number): void {
+  const s = m.state;
+  if (f.fra === 'vann') s.water -= n;
+  else if (f.fra === 'org') { s.org[f.id] -= n; if (s.org[f.id] < 1e-13) delete s.org[f.id]; }
+  else { for (const c in f.stoich!) s.aq[c] = (s.aq[c] ?? 0) - n * f.stoich![c]; s.water -= n * f.h2o; }
+}
+
+/** Kokepunkt (K) for blandingen ved trykk P, eller null når ingenting er flyktig. */
+export function kokepunkt(m: Mixture, P = 1.01325): number | null {
+  const f = (T: number) => { let p = 0; for (const q of damptrykk(m, T)) p += q.p; return p; };
+  let lo = 250, hi = 700;
+  if (f(hi) < P) return null;
+  for (let k = 0; k < 40; k++) { const t = 0.5 * (lo + hi); if (f(t) > P) hi = t; else lo = t; }
+  return 0.5 * (lo + hi);
+}
+
+function koking(m: Mixture, x: Trinn): void {
+  const s = m.state, { e } = x;
+  if (s.T < 300) return;
+  let P = e.P;
+  if (e.opening === 0) { let n = 0; for (const k in s.gas) n += s.gas[k]; P = Math.max(0.02, (n * Rbar * s.T) / x.Vh); }
+  let fl = damptrykk(m, s.T), p = 0;
+  for (const f of fl) p += f.p;
+  if (p <= P || !fl.length) return;
+  // Kokepunkt ved sekantsøk i ln p mot 1/T
+  let Tb = s.T;
+  for (let k = 0; k < 12; k++) {
+    const d = Math.log(p / P);
+    if (Math.abs(d) < 1e-6) break;
+    Tb = 1 / (1 / Tb + d / 5000);
+    fl = damptrykk(m, Tb); p = 0; for (const f of fl) p += f.p;
+  }
+  const C = m.cp() + e.Cves; let H = 0, tot = 0;
+  for (const f of fl) { H += (f.p / p) * (f.i.HfG - f.i.Hf + ((f.i.CpG - f.i.Cp) * (Tb - T0)) / 1000); tot += f.n; }
+  let n = ((s.T - Tb) * C) / 1000 / H;
+  let del = 1;
+  for (const f of fl) { const q = (n * f.p) / p; if (q > 0.12 * f.n && f.n > 1e-4 * tot) del = Math.min(del, (0.12 * f.n) / q); }
+  n *= del;
+  if (!(n > 0)) return;
+  for (const f of fl) { const q = Math.min(f.n, (n * f.p) / p); taVaeske(m, f, q); s.gas[f.gass] = (s.gas[f.gass] ?? 0) + q; }
+  x.kokeMol += n; x.aktiv = true;
+  m.settEntalpi(x.E);
+  if (!erAktiv(m.rt, 'koking')) {
+    const hoved = [...fl].sort((a, b) => b.p - a.p)[0];
+    m.rt.meld({ t: m.rt.t, kind: 'koking', id: 'koking', navn: 'Koking', type: ['faseovergang'], tekst: `Væsken koker ved ${(Tb - 273.15).toFixed(0)} °C. Dampen er mest ${hoved.i.s.navn}.`, forklaring: 'Damptrykket er like stort som lufttrykket, så det dannes dampbobler nede i væsken.' }, n, 1e-6);
+  } else m.rt.meld({ t: m.rt.t, kind: 'koking', id: 'koking', tekst: '' }, n);
+}
+
+// ---------------------------------------------------------------- oppløsning og felling
+
+/** Volumandel organisk løsemiddel i den polare fasen, og ln-forskyvningen av løselighetsproduktet den gir (log-lineær kosolvensmodell). */
+function kosolvens(m: Mixture, sys: System, i: StoffInfo): number {
+  let Vorg = 0;
+  for (let k = 1; k < sys.nc; k++) { const st = m.db.stoff.get(m.db.spes.get(sys.ids[k])!.stoff ?? ''); if (st && st.blandbar && st.s.fase === 'l' && sys.z[k] === 0) Vorg += (m.state.aq[sys.ids[k]] ?? 0) * st.Vm; }
+  if (Vorg <= 0) return 0;
+  const f = Vorg / (Vorg + m.state.water * VANN.M), d = i.s;
+  if (f < 0.02) return 0;
+  const sw = d.aq!.s ? d.aq!.s[0][1] : 0.01;
+  // Uten tabellverdi: ioniske stoffer er tungtløselige i alkohol.
+  const se = d.etanol === 'fri' ? 200 : d.etanol ?? (i.aqSpecies ? sw : Math.min(sw * 3e-3, 0.1));
+  let nu = 0; for (const k in d.aq!.stoich) if (k !== 'H+') nu += d.aq!.stoich[k];
+  return Math.max(1, nu) * f * Math.log(Math.max(se, 1e-6) / Math.max(sw, 1e-6));
+}
+
+function brukLosning(m: Mixture, i: StoffInfo, dn: number): void {
+  const s = m.state, aq = i.s.aq!;
+  for (const k in aq.stoich) s.aq[k] = (s.aq[k] ?? 0) + dn * aq.stoich[k];
+  s.water += dn * (aq.h2o ?? 0);
+}
+
+function opplosning(m: Mixture, x: Trinn): void {
+  const s = m.state, subs = new Set<string>();
+  for (const l of s.solids) if (l.sub !== 'H2O' && m.db.info(l.sub).s.aq) subs.add(l.sub);
+  for (const sub of subs) {
+    const i = m.db.info(sub), aq = i.s.aq!, n = m.mol('s:' + sub);
+    const { sys, L } = m.losning();
+    let met = 5 * L.V; // «fri»: ingen metning, 5 mol/L som drivkraft
+    if (i.likevekt) {
+      const lnK = m.db.lnKs(i, s.T) + kosolvens(m, sys, i), f0 = sys.fastFase(i);
+      if (f0) { const si = sys.lnIAP(f0, L) - lnK; if (si > -1e-3) continue; }
+      met = tilMetning(m, i, lnK);
+      if (!(met > 0)) continue;
+    } else if (aq.logK === undefined && !aq.s && !aq.fri && i.s.metallisk) continue;
+    const A = m.areal(sub), rør = 0.15 + 0.85 * x.e.stir + Math.min(0.5, m.rt.bobler * 0.3);
+    const km = 8e-3 * ((aq.k ?? 0.05) / 0.05) * rør * Math.exp((-15000 / R) * (1 / s.T - 1 / 298.15));
+    // H⁺ diffunderer mye raskere enn andre ioner, så basiske stoffer i syre løses fortere.
+    const pHfor = m.pH ?? 7, base = pHfor < 5 && basisk(m, i), fart = base ? 1 + 3 * Math.min(1, (5 - pHfor) / 2) : 1;
+    const rate = (fart * km * A * (met / L.V)) / 1000;
+    let dn = Math.min(n, met * (1 - Math.exp((-rate * x.h) / met)));
+    if (n - dn < 1e-4 * n && n < met) dn = n;
+    if (aq.h2o && aq.h2o < 0) dn = Math.min(dn, (0.9 * m.state.water) / -aq.h2o); // P₄O₁₀ og andre som binder vann
+    if (dn < 1e-14) continue;
+    m.taFast(sub, dn);
+    brukLosning(m, i, dn);
+    if (base) overflateboble(m, x, i, dn, A);
+    m.settEntalpi(x.E);
+    if (dn > 1e-9) x.aktiv = true;
+    const id = 'opplosning:' + sub;
+    if (dn > 1e-9 * n && dn / x.h > 1e-8) {
+      if (erAktiv(m.rt, id)) m.rt.meld({ t: 0, kind: 'opplosning', id, tekst: '' }, dn);
+      else {
+        const g = dn * i.M, tung = aq.logK !== undefined;
+        const na = m.losning();
+        // Et snev av et tungtløselig salt som løser seg er ikke noe man ser.
+        if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (tung ? 2e-3 : 1e-3)) m.rt.meld({
+          t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: `${stor(i.s.navn)} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
+          ligning: opplosningsligning(i, na.sys, na.L, m.db, pHfor), forklaring: varmetekst(m, i),
+        }, dn, 0);
+        else m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
+      }
+    }
+  }
+}
+
+/** Tar stoffet opp protoner når det løses i syre (hydroksider, oksider, karbonater, sulfider)? */
+function basisk(m: Mixture, i: StoffInfo): boolean {
+  const st = i.s.aq!.stoich;
+  return (st['H+'] ?? 0) < 0 || ['CO3-2', 'S-2', 'SO3-2'].some((k) => st[k] && m.db.comp.has(k));
+}
+
+/** Gass som dannes på en overflate i syre (CO2 fra karbonat) når metning like ved flata og bobler av med en gang. */
+function overflateboble(m: Mixture, x: Trinn, i: StoffInfo, dn: number, A: number): void {
+  const s = m.state, { sys, L } = m.losning();
+  for (let j = 0; j < sys.ns; j++) {
+    const sp = m.db.spes.get(sys.species[j])!;
+    if (!sp.gass || !HENRY[sp.gass] || L.n[j] <= 0) continue;
+    const c = Object.keys(sp.stoich).find((k) => k !== 'H+' && (i.s.aq!.stoich[k] ?? 0) > 0);
+    if (!c || L.n[j] < 0.5 * (s.aq[c] ?? 0)) continue;
+    const nG = (dn * i.s.aq!.stoich[c]) / sp.stoich[c], mett = henry(HENRY[sp.gass], s.T) * x.e.P;
+    const lokal = L.n[j] / L.V + (nG / x.h / Math.max(A, 0.01) / 0.003) * 1000;
+    const ut = Math.min(L.n[j], nG * Math.max(0, Math.min(0.95, 1 - mett / lokal)));
+    if (ut <= 0) continue;
+    for (const k in sp.stoich) s.aq[k] = (s.aq[k] ?? 0) - ut * sp.stoich[k];
+    s.water -= ut * sp.h2o; s.gas[sp.gass] = (s.gas[sp.gass] ?? 0) + ut;
+    x.bobleMol += ut; x.kilde = 'faststoff';
+    meldGass(m, sp.gass, ut);
+  }
+}
+
+function meldGass(m: Mixture, gass: SubstanceId, dn: number): void {
+  const i = m.db.info(gass);
+  m.rt.meld({ t: m.rt.t, kind: 'gass', id: 'gass:' + gass, navn: stor(i.s.navn), type: ['gassutvikling'], tekst: `Det bobler av ${i.s.navn}.`, ligning: lagLigning({ ['aq:' + gass]: -1, ['g:' + gass]: 1 }), forklaring: 'Løsningen er overmettet med gassen.' }, dn, gass === 'N2' || gass === 'O2' ? 2e-4 : 2e-6); // luft som drives ut ved oppvarming er ikke en nyhet
+}
+
+function varmetekst(m: Mixture, i: StoffInfo): string | undefined {
+  const aq = i.s.aq!; let d = (aq.h2o ?? 0) * VANN.Hf - i.Hf;
+  for (const k in aq.stoich) d += aq.stoich[k] * m.db.comp.get(k)!.Hf;
+  if (aq.stoich['H+'] || i.s.Hf === undefined || Math.abs(d) < 8) return undefined;
+  return d > 0 ? `Oppløsningen er endoterm (ΔH = +${d.toFixed(0)} kJ/mol), så løsningen blir kaldere.` : `Oppløsningen er eksoterm (ΔH = −${(-d).toFixed(0)} kJ/mol), så løsningen blir varmere.`;
+}
+
+/** Mol av stoffet som må løses for å mette løsningen (kan være mer enn det som finnes). */
+function tilMetning(m: Mixture, i: StoffInfo, lnK: number): number {
+  const s = m.state, aq = i.s.aq!, naa = m.losning();
+  let sys = naa.sys, mangler = false;
+  for (const k in aq.stoich) if (!sys.idx.has(k)) mangler = true;
+  if (mangler) sys = m.db.system([...new Set([...naa.sys.ids, ...Object.keys(aq.stoich)])]);
+  const f = sys.fastFase(i)!, T = new Float64Array(sys.nc), L = sys.ny();
+  let kjent = f.h2o * Math.log(naa.L.aw), nuNy = 0;
+  for (let k = 0; k < sys.nc; k++) {
+    const j = naa.sys.idx.get(sys.ids[k]);
+    T[k] = s.aq[sys.ids[k]] ?? 0;
+    if (j !== undefined) { L.x[k] = naa.L.x[j]; kjent += f.nu[k] * L.x[k]; } else nuNy += f.nu[k];
+  }
+  if (nuNy > 0) for (let k = 0; k < sys.nc; k++) if (!naa.sys.idx.has(sys.ids[k])) L.x[k] = Math.min(2.5, (lnK - kjent) / nuNy);
+  L.ok = true; L.I = naa.L.I; L.aw = naa.L.aw;
+  const mengde = new Float64Array(1), V = naa.L.V;
+  // Fast stoff med mange mol krystallvann eller stort eget volum endrer løsningen mens det løses: to runder med oppdatert V.
+  let ny = 0;
+  for (let r = 0; r < 3; r++) {
+    const dV = Math.max(0, ny) * (i.Vm / 1000) * 0.9;
+    if (!sys.los(T, V + dV, s.water, s.T, L, [f], [lnK], mengde)) return r === 0 ? 1e-3 * V : ny;
+    const forrige = ny; ny = -mengde[0];
+    if (!(ny > 0) || Math.abs(ny - forrige) < 0.03 * ny || ny * i.Vm < 0.03 * V * 1000) break;
+  }
+  return Math.max(0, ny);
+}
+
+function felling(m: Mixture, x: Trinn): void {
+  const s = m.state, { sys, L, T } = m.losning();
+  if (!sys.faste.length) return;
+  const kand: FastFase[] = [], lnK: number[] = [];
+  for (const f of sys.faste) {
+    const i = f.info, finnes = s.solids.some((l) => l.sub === i.s.id && !l.smeltet);
+    if (!i.feller && !finnes) continue;
+    let mulig = true;
+    for (let k = 1; k < sys.nc; k++) if (f.nu[k] > 0 && !(T[k] > 1e-15)) { mulig = false; break; }
+    if (!mulig) continue;
+    const si0 = sys.lnIAP(f, L);
+    if (si0 < -200) continue;
+    const k0 = m.db.lnKs(i, s.T) + kosolvens(m, sys, i), si = si0 - k0;
+    // Kimdanning krever litt overmetning når det ikke finnes krystaller fra før.
+    const terskel = finnes ? 1e-3 : i.s.aq!.logK !== undefined ? 0.7 : 0.25;
+    if (si > terskel) { kand.push(f); lnK.push(k0); }
+  }
+  if (!kand.length) return;
+  const pH = m.pH ?? 7, mengde = sys.metning(T.slice(), L.V, s.water, s.T, L, kand, lnK);
+  let gjort = false;
+  for (let j = 0; j < kand.length; j++) {
+    const i = kand[j].info, aq = i.s.aq!, salt = aq.logK === undefined;
+    let dn = mengde[j] * (1 - Math.exp(-x.h / (aq.tau ?? (salt ? 6 : 0.4))));
+    if (aq.h2o && aq.h2o > 0) dn = Math.min(dn, (0.95 * s.water) / aq.h2o);
+    for (const k in aq.stoich) if (k !== 'H+' && aq.stoich[k] > 0) dn = Math.min(dn, (s.aq[k] ?? 0) / aq.stoich[k]);
+    if (!(dn > 1e-15)) continue;
+    brukLosning(m, i, -dn);
+    const form = salt ? 'krystaller' : 'bunnfall', eks = s.solids.find((l) => l.sub === i.s.id && l.form === form && !l.paa);
+    m.leggFast({ sub: i.s.id, mol: dn, form, area: flate(i, form, dn * i.M) * (salt && eks ? 0.6 : 1), susp: salt ? 0.3 : 1 });
+    gjort = true;
+    if (dn > 1e-9) x.aktiv = true;
+    const id = (salt ? 'krystallisering:' : 'felling:') + i.s.id;
+    if (erAktiv(m.rt, id)) { m.rt.meld({ t: 0, kind: 'felling', id, tekst: '' }, dn); continue; }
+    if (salt && erAktiv(m.rt, 'opplosning:' + i.s.id)) continue; // omkrystallisering
+    // Synlig når det er mer enn ca. 3 mg/L bunnfall
+    const g = (m.mol('s:' + i.s.id) * i.M) / (L.V * 1000);
+    if (g < 3e-6) continue;
+    const farge = fargenavn(stoffFarge(i.s, !salt)).noytrum;
+    m.rt.meld({
+      t: m.rt.t, kind: 'felling', id, navn: stor(i.s.navn), type: ['felling'], ligning: fellingsligning(i, pH),
+      tekst: salt ? `${stor(i.s.navn)} krystalliserer ut av den mettede løsningen.` : `Det dannes et ${farge} bunnfall av ${i.s.navn}.`,
+      forklaring: salt ? 'Løsningen inneholder mer enn den kan holde løst ved denne temperaturen.' : 'Ioneproduktet er større enn løselighetsproduktet, så saltet feller ut.',
+    }, dn, 0);
+  }
+  if (gjort) m.settEntalpi(x.E);
+}
+
+// ---------------------------------------------------------------- kinetikk
+
+interface Kompilert { r: KineticReaction; krever: Ref[]; dHkorr: number; brann: boolean; dH: number }
+const kompilert = new WeakMap<object, Kompilert[]>();
+
+function kompiler(m: Mixture): Kompilert[] {
+  let k = kompilert.get(m.db);
+  if (!k) {
+    k = m.db.reactions.map((r) => {
+      const { dH, mangler } = reaksjonsvarme(m, r.stoich);
+      return {
+        r, krever: r.krever ?? Object.keys(r.stoich).filter((q) => r.stoich[q] < 0), dH: r.dH ?? (mangler ? 0 : dH),
+        dHkorr: r.dH !== undefined ? dH - r.dH : mangler ? dH : 0, brann: r.type.includes('forbrenning'),
+      };
+    });
+    kompilert.set(m.db, k);
+  }
+  return k;
+}
+
+/** ΔH° for en støkiometri fra Hf-dataene. */
+function reaksjonsvarme(m: Mixture, st: Record<Ref, number>): { dH: number; mangler: boolean } {
+  let dH = 0, mangler = false;
+  for (const ref in st) {
+    const v = st[ref];
+    if (ref === 'H2O') { dH += v * VANN.Hf; continue; }
+    const k = ref.indexOf(':'), f = ref.slice(0, k), id = ref.slice(k + 1);
+    if (f === 'aq') {
+      const sp = m.db.spes.get(id);
+      if (!sp) { mangler = true; continue; }
+      for (const c in sp.stoich) dH += v * sp.stoich[c] * m.db.comp.get(c)!.Hf;
+      dH += v * sp.h2o * VANN.Hf;
+      if (sp.sekundaer) dH += v * (m.db.data.species.find((d) => d.id === id)?.dH ?? 0);
+    } else {
+      const i = m.db.stoff.get(id);
+      if (!i) { mangler = true; continue; }
+      if (m.db.manglerHf.includes(id)) mangler = true;
+      dH += v * (f === 'g' ? i.HfG : i.Hf + (f === 'org' && i.s.fase === 's' ? i.s.dHfus ?? 0 : 0));
+    }
+  }
+  return { dH, mangler };
+}
+
+export function lagCtx(m: Mixture, e: { stir: number; tent: boolean; lys: number }, dt: number): RateCtx {
+  const pH = m.pH ?? 7, V = m.Vp, T = m.state.T;
+  return {
+    c: (r) => m.conc(r), n: (r) => m.mol(r), area: (s) => m.areal(s), T, pH, V, Vorg: m.Vo, stir: e.stir,
+    arr: (Ea) => Math.exp(((-Ea * 1000) / R) * (1 / T - 1 / 298.15)), tent: e.tent, lys: e.lys, mem: m.state.mem, dt,
+  };
+}
+
+interface Rate { stoich: Record<Ref, number>; rate: number; k: Kompilert | null; id: string; ligning: string; navn?: string; obs?: string; forkl?: string; eff?: KineticReaction['effekter']; dH: number; dHkorr: number; brann: boolean }
+
+function kinetikk(m: Mixture, x: Trinn): void {
+  const alle = kompiler(m), s = m.state, rt = m.rt;
+  if (!alle.length && !m.db.redoks) return;
+  let tid = x.h;
+  const runder = Math.min(14, Math.ceil(4 + 40 * x.h));
+  for (let runde = 0; runde < runder && tid > 1e-9; runde++) {
+    const polar = m.harPolar, ctx = lagCtx(m, x.e, tid), rater: Rate[] = [];
+    for (const k of alle) {
+      let ok = true;
+      for (const ref of k.krever) {
+        if (ref === 'H2O') { if (s.water <= 1e-9) ok = false; }
+        else if (ref === 'aq:H+' || ref === 'aq:OH-') { if (!polar) ok = false; }
+        else if (!(m.mol(ref) > 1e-12)) ok = false;
+        if (!ok) break;
+      }
+      if (!ok) continue;
+      const rate = k.r.rate(ctx);
+      if (rate > 1e-13) rater.push({ stoich: k.r.stoich, rate, k, id: k.r.id, ligning: k.r.ligning, navn: k.r.navn, obs: k.r.observasjon, forkl: k.r.forklaring, eff: k.r.effekter, dH: k.dH, dHkorr: k.dHkorr, brann: k.brann });
+    }
+    if (polar && m.db.redoks) for (const q of m.db.redoks(ctx, m.db)) if (q.rate > 1e-13) {
+      const r = q as typeof q & { navn?: string; observasjon?: string; forklaring?: string; effekter?: KineticReaction['effekter'] };
+      const { dH } = reaksjonsvarme(m, q.stoich);
+      rater.push({ stoich: q.stoich, rate: q.rate, k: null, id: q.id, ligning: q.ligning, navn: r.navn, obs: r.observasjon, forkl: r.forklaring, eff: r.effekter, dH, dHkorr: 0, brann: false });
+    }
+    if (!rater.length) return;
+
+    // Hvor fort tømmes hvert lager? Støkiometrien skrives om til komponenter, som er det massebalansen kjenner.
+    const forbruk = new Map<string, number>(), utv = rater.map((r) => utvid(m, r.stoich));
+    rater.forEach((r, j) => { for (const k in utv[j]) if (utv[j][k] < 0) forbruk.set(k, (forbruk.get(k) ?? 0) - utv[j][k] * r.rate); });
+    let fart = 0; const tilgang = new Map<string, number>();
+    for (const [k, v] of forbruk) { const n = tilgjengelig(m, k); tilgang.set(k, n); fart = Math.max(fart, v / Math.max(n, 1e-15)); }
+    // Vi følger forløpet nøyaktig ned til 5–15 ms; raskere reaksjoner er uansett øyeblikkelige for øyet.
+    const dt = Math.min(tid, Math.max(0.25 / fart, tid / (runder - runde)));
+    tid -= dt;
+    let korr = 0, storst = 0; for (const r of rater) storst = Math.max(storst, r.rate);
+    rater.forEach((r, j) => {
+      let f = 1;
+      for (const k in utv[j]) if (utv[j][k] < 0) { const phi = (forbruk.get(k)! * dt) / Math.max(tilgang.get(k)!, 1e-15); if (phi > 1e-6) f = Math.min(f, (1 - Math.exp(-phi)) / phi); }
+      const xi = r.rate * dt * f;
+      if (!(xi > 0)) return;
+      omsett(m, x, r, utv[j], xi);
+      korr += r.dHkorr * xi;
+      if (xi / dt > 1e-9) x.aktiv = true;
+      const inne = r.k?.r.varmeandel ?? (r.brann ? (x.e.opening > 0 ? 0.35 : 0.9) : 1);
+      if (inne < 1 && r.dH < 0) {
+        const Q = (1 - inne) * r.dH * xi; // stråling og varme gasser som ikke treffer innholdet
+        x.E += Q; rt.regnskap.Qinn += Q;
+      }
+      reaksjonshendelse(m, r, xi, dt, storst);
+      effekter(m, x, r, xi, dt);
+    });
+    x.E += korr; rt.regnskap.Qinn += korr;
+    m.ryddFast();
+    m.settEntalpi(x.E);
+  }
+}
+
+/** Støkiometri uttrykt i lagrene: aq-komponenter ('aq:X'), 's:', 'g:', 'org:' og 'H2O'. */
+const utvidCache = new WeakMap<object, Record<string, number>>();
+function utvid(m: Mixture, st: Record<Ref, number>): Record<string, number> {
+  const c = utvidCache.get(st);
+  if (c) return c;
+  const u: Record<string, number> = {};
+  for (const ref in st) {
+    const v = st[ref];
+    if (ref.startsWith('aq:')) {
+      const sp = m.db.spes.get(ref.slice(3));
+      if (!sp) throw new Error(`Reaksjonen viser til ukjent species «${ref}»`);
+      for (const k in sp.stoich) u['aq:' + k] = (u['aq:' + k] ?? 0) + v * sp.stoich[k];
+      if (sp.h2o) u.H2O = (u.H2O ?? 0) + v * sp.h2o;
+    } else u[ref] = (u[ref] ?? 0) + v;
+  }
+  for (const k in u) if (Math.abs(u[k]) < 1e-12) delete u[k];
+  utvidCache.set(st, u);
+  return u;
+}
+
+function tilgjengelig(m: Mixture, k: string): number {
+  if (k === 'aq:H+') {
+    // Protoner som kan avgis uten at løsningen blir sterkt basisk. Gulvet lar reaksjoner gå i nøytralt vann, der farten uansett styres av c(H⁺).
+    if (!m.harPolar) return 0;
+    const { sys, L } = m.losning(); let n = L.n[0] + 1e-5 * L.V;
+    for (let i = sys.nc; i < sys.ns; i++) { const v = m.db.spes.get(sys.species[i])!.stoich['H+'] ?? 0; if (v > 0) n += v * L.n[i]; }
+    return n;
+  }
+  return m.mol(k);
+}
+
+function omsett(m: Mixture, x: Trinn, r: Rate, u: Record<string, number>, xi: number): void {
+  const s = m.state, vaatt = m.harPolar || m.Vo > 0;
+  let fast = false;
+  for (const k in u) if (k.startsWith('s:') && u[k] < 0) fast = true;
+  for (const k in u) {
+    const d = u[k] * xi;
+    if (k === 'H2O') { s.water = Math.max(0, s.water + d); if (d > 0 && !vaatt && s.T > 373) { s.water -= d; s.gas.H2O = (s.gas.H2O ?? 0) + d; } continue; }
+    const p = k.indexOf(':'), f = k.slice(0, p), id = k.slice(p + 1);
+    if (f === 'aq') { s.aq[id] = (s.aq[id] ?? 0) + d; if (id !== 'H+' && s.aq[id] < 0) s.aq[id] = 0; }
+    else if (f === 'org') { s.org[id] = Math.max(0, (s.org[id] ?? 0) + d); if (s.org[id] === 0) delete s.org[id]; }
+    else if (f === 'g') {
+      s.gas[id] = Math.max(0, (s.gas[id] ?? 0) + d);
+      if (d > 0 && vaatt && !r.brann) { x.bobleMol += d; x.kilde = fast ? 'faststoff' : 'bulk'; }
+    } else if (d < 0) m.taFast(id, -d);
+    else {
+      const i = m.db.info(id), eff = r.eff, egen = eff?.paa === id ? s.solids.find((l) => l.sub === id && !l.paa) : undefined;
+      if (egen) { egen.mol += d; continue; } // kobber på kobber
+      const paa = eff?.paa && s.solids.some((l) => l.sub === eff.paa) ? eff.paa : undefined;
+      const form = eff?.form ?? (paa ? 'belegg' : vaatt ? 'bunnfall' : 'pulver');
+      const areal = paa ? Math.min(flate(i, 'belegg', d * i.M), 3 * m.areal(paa)) : flate(i, form, d * i.M);
+      m.leggFast({ sub: id, mol: d, form, area: areal, susp: paa || !vaatt ? 0 : form === 'bunnfall' ? 1 : 0, paa });
+    }
+  }
+}
+
+function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: number): void {
+  const rt = m.rt, n = m.state.water / 55.5;
+  // Verken sporomsetning eller svært trege prosesser er noe man legger merke til.
+  if (erAktiv(rt, r.id)) { rt.meld({ t: 0, kind: 'reaksjon', id: r.id, tekst: '' }, xi); return; }
+  if (!r.k && r.rate < 0.05 * storst) return; // redoksmotoren følger også biveier og spor
+  const terskel = Math.max(2e-7, (r.k ? 2e-6 : 1e-5) * n);
+  if (!rt.meld({
+    t: rt.t, kind: r.brann ? 'antennelse' : 'reaksjon', id: r.id, navn: r.navn ?? stor(r.id), ligning: r.ligning, tekst: r.obs ?? 'Det skjer en redoksreaksjon.',
+    forklaring: r.forkl, type: r.k?.r.type ?? ['redoks'],
+  }, xi, terskel)) { if (xi / dt < 1e-10) rt.akt.get(r.id)!.mol = 0; return; }
+  const k = r.k?.r;
+  if (k?.fare) rt.ventende.push({ t: rt.t, kind: 'fare', id: r.id + ':fare', tekst: k.fare });
+  if (k?.effekter?.lukt) rt.ventende.push({ t: rt.t, kind: 'lukt', id: r.id + ':lukt', tekst: k.effekter.lukt });
+  if (k?.effekter?.lyd === 'pop' || k?.effekter?.lyd === 'smell') rt.ventende.push({ t: rt.t, kind: 'smell', id: r.id + ':smell', tekst: k.effekter.lyd === 'pop' ? 'Det sier «plopp».' : 'Det smeller.' });
+}
+
+const mot = (a: RGB, b: RGB, f: number): RGB => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+
+function effekter(m: Mixture, x: Trinn, r: Rate, xi: number, dt: number): void {
+  const eff = r.eff, rt = m.rt;
+  const watt = (Math.max(0, -r.dH) * xi * 1000) / dt;
+  if (r.brann) { x.brann += watt; for (const k in r.stoich) if (k.startsWith('s:') && r.stoich[k] < 0) rt.Tglod[k.slice(2)] = Math.min(3100, 900 + 12 * Math.sqrt(watt) * 10); }
+  if (!eff) return;
+  if (eff.flamme) rt.flamme = { farge: hexToLinear(eff.flamme.farge), type: eff.flamme.type, styrke: Math.max(rt.flamme?.styrke ?? 0, Math.min(1.5, 0.15 + watt / 600)) };
+  if (eff.gnister) rt.gnister = Math.max(rt.gnister, Math.min(1, 0.2 + watt / 300));
+  if (eff.lys) {
+    const c = hexToLinear(eff.lys.farge), st = eff.lys.styrke;
+    if (m.harPolar && !eff.flamme) { const q = (st * xi) / x.h / Math.max(m.Vp, 1e-4); for (let k = 0; k < 3; k++) x.lysinn[k] += c[k] * q * 100; }
+    else rt.glimt = { farge: c, styrke: Math.max(rt.glimt?.styrke ?? 0, st * Math.min(1, watt / 300)) };
+  }
+  if (eff.skum) { let g = 0; for (const k in r.stoich) if ((k.startsWith('g:') || k === 'aq:CO2' || k === 'aq:O2') && r.stoich[k] > 0) g += r.stoich[k] * xi; x.skumMol += Math.min(1, eff.skum) * g; }
+  if (eff.roeyk) { const c = hexToLinear(eff.roeyk.farge), v = Math.min(3, (eff.roeyk.styrke * xi) / dt / 1e-4); rt.roeyk.farge = mot(rt.roeyk.farge, c, 0.5); rt.roeyk.rate = Math.max(rt.roeyk.rate, v); rt.roeyk.tung = false; }
+}
+
+// ---------------------------------------------------------------- upolar fase
+
+function upolar(m: Mixture, x: Trinn): void {
+  const s = m.state, db = m.db, polar = m.harPolar, k = 0.02 + 0.98 * x.e.stir ** 2, f = 1 - Math.exp(-k * x.h);
+  let Vo = m.Vo, endret = false;
+  if (polar) {
+    const { sys, L } = m.losning();
+    const flytt = (sp: { stoich: Record<string, number>; h2o: number }, stoff: string, dn: number) => {
+      // dn > 0: fra vann til upolar
+      for (const c in sp.stoich) s.aq[c] = (s.aq[c] ?? 0) - dn * sp.stoich[c];
+      s.water -= dn * sp.h2o;
+      s.org[stoff] = (s.org[stoff] ?? 0) + dn;
+      if (!(s.org[stoff] > 1e-15)) delete s.org[stoff];
+      endret = true;
+      if (Math.abs(dn) > 1e-9) x.aktiv = true;
+    };
+    let nO = 0; for (const q in s.org) nO += s.org[q];
+    const sett = new Set<string>();
+    for (let j = 0; j < sys.ns; j++) {
+      const sp = db.spes.get(sys.species[j])!, st = sp.stoff;
+      if (!st || sys.z[j] !== 0) continue;
+      const i = db.info(st), nf = L.n[j], no = s.org[st] ?? 0;
+      if (i.s.fase === 'l' && !i.blandbar && i.s.aq?.s) {
+        sett.add(st);
+        const mett = cMett(i, s.T) * L.V, xO = nO > 0 ? no / nO : 0;
+        let d = 0;
+        if (no > 0) d = nf - mett * xO;
+        else if (nf > 1.02 * mett) d = nf - mett;
+        else if (Vo > 0 && nf > 1e-12) d = nf - mett * (nf / Math.max(nf, 5 * nO));
+        d *= f;
+        if (Math.abs(d) > 1e-13) flytt(sp, st, Math.max(-no, Math.min(d, 0.9 * nf)));
+      } else if (sp.kow && Vo > 0) {
+        sett.add(st);
+        const lik = ((nf + no) * sp.kow * Vo) / (sp.kow * Vo + L.V), d = (lik - no) * f;
+        if (Math.abs(d) > 1e-15) flytt(sp, st, Math.max(-no, Math.min(d, nf)));
+      }
+    }
+    // Stoffer i upolar fase som ikke finnes i vannet ennå
+    for (const st in s.org) if (!sett.has(st)) {
+      const i = db.info(st), a = i.aqSpecies ? db.spes.get(i.aqSpecies) : undefined, no = s.org[st];
+      if (!a || i.blandbar || sys.spIdx.has(a.id)) continue;
+      if (i.s.fase === 'l' && i.s.aq?.s) flytt(a, st, -Math.min(0.9 * no, cMett(i, s.T) * L.V * (no / nO) * f));
+      else if (a.kow) flytt(a, st, -((no * L.V) / (a.kow * Vo + L.V)) * f);
+    }
+  }
+  Vo = m.Vo;
+  if (Vo > 1e-7) {
+    for (const sub of new Set(s.solids.map((l) => l.sub))) {
+      const i = db.info(sub);
+      if (!i.s.org) continue;
+      const mett = i.s.org === 'fri' ? 5 : ((i.s.org / i.M) * 10), c = (s.org[sub] ?? 0) / Vo;
+      if (c >= mett) continue;
+      const n = m.mol('s:' + sub), maks = (mett - c) * Vo, r = (8e-3 * (0.15 + 0.85 * x.e.stir) * m.areal(sub) * (mett - c)) / 1000;
+      const dn = Math.min(n, maks * (1 - Math.exp((-r * x.h) / maks)));
+      if (dn < 1e-14) continue;
+      m.taFast(sub, dn); s.org[sub] = (s.org[sub] ?? 0) + dn; endret = true;
+      if (dn > 1e-9) x.aktiv = true;
+      m.rt.meld({ t: m.rt.t, kind: 'opplosning', id: 'opplosning-org:' + sub, navn: stor(i.s.navn), tekst: `${stor(i.s.navn)} løses i den upolare væsken.`, forklaring: 'Likt løser likt: upolare stoffer løses best i upolare løsemidler.' }, dn, 1e-6);
+    }
+    for (const sub in s.org) {
+      const i = db.info(sub);
+      if (i.s.fase !== 's' || typeof i.s.org !== 'number') continue;
+      const over = s.org[sub] - (i.s.org / i.M) * 10 * Vo * 1.03;
+      if (over > 0) { const dn = over * (1 - Math.exp(-x.h / 5)); s.org[sub] -= dn; m.leggFast({ sub, mol: dn, form: 'krystaller', area: flate(i, 'krystaller', dn * i.M), susp: 0.2 }); endret = true; }
+    }
+  } else if (Vo > 0) {
+    // Siste rest av upolar væske er borte: stoffene som var løst i den legger seg som fast stoff.
+    for (const sub in s.org) { const i = db.info(sub); if (i.s.fase === 's') { m.leggFast({ sub, mol: s.org[sub], form: 'krystaller', area: flate(i, 'krystaller', s.org[sub] * i.M), susp: 0 }); delete s.org[sub]; endret = true; } }
+  }
+  if (endret) m.settEntalpi(x.E);
+}
+
+// ---------------------------------------------------------------- gass
+
+function fyllLuft(m: Mixture, x: Trinn): void {
+  const s = m.state;
+  if (s.mem._luft) return;
+  // En tett beholder med noe i ble lukket med luft over innholdet. En tom, tett gassprøyte har ingen luft.
+  if (x.e.opening <= 0 && !m.harPolar && !s.solids.length && !Object.keys(s.org).length) return;
+  s.mem._luft = 1;
+  let n = 0; for (const k in s.gas) n += s.gas[k];
+  const mangler = (x.e.P * x.Vh) / (Rbar * x.e.Tamb) - n;
+  if (mangler > 0) luftInn(m, x, mangler);
+}
+
+function luftInn(m: Mixture, x: Trinn, n: number): void {
+  const luft = romluft(x.e.Tamb, x.e.P), s = m.state, rs = m.rt.regnskap;
+  for (const k in luft) {
+    const d = (n * luft[k]) / x.e.P, i = m.db.info(k), H = d * hGass(i, x.e.Tamb);
+    s.gas[k] = (s.gas[k] ?? 0) + d;
+    x.E += H; rs.Hut -= H; rs.gUt -= d * i.M;
+  }
+}
+
+/** Overskudd strømmer ut, underskudd fylles med romluft. */
+function trykk(m: Mixture, x: Trinn): void {
+  const s = m.state;
+  x.Vh = Math.max(x.e.capacity - (m.volume + m.fastVolum) / 1000, 5e-4);
+  if (x.e.opening <= 0) return;
+  let n = 0; for (const k in s.gas) n += s.gas[k];
+  const mal = (x.e.P * x.Vh) / (Rbar * s.T);
+  if (n > mal) {
+    const f = 1 - mal / n;
+    for (const k in s.gas) { const d = s.gas[k] * f; slippUt(m, x, k, d); s.gas[k] -= d; }
+  } else if (n < mal) luftInn(m, x, mal - n);
+}
+
+function slippUt(m: Mixture, x: Trinn, k: SubstanceId, d: number): void {
+  const i = m.db.info(k), H = d * hGass(i, d > 0 ? m.state.T : x.e.Tamb), rs = m.rt.regnskap; // d < 0: romluft strømmer inn
+  x.E -= H; rs.Hut += H; rs.gUt += d * i.M;
+  if (d > 0) x.ut[k] = (x.ut[k] ?? 0) + d;
+}
+
+/** Stoffovergangstall i væskefilmen, cm/s. Kraftig omrøring og risting river opp overflaten. */
+const kFilm = (stir: number, boble: number) => 0.002 + 0.02 * stir + 0.4 * Math.max(0, stir - 0.6) ** 2 + 0.02 * boble;
+
+function gassutveksling(m: Mixture, x: Trinn): void {
+  const s = m.state, { e, h } = x, T = s.T, db = m.db;
+  const polar = m.harPolar, los = polar ? m.losning() : null, vaatt = polar || Object.keys(s.org).length > 0;
+  x.Vh = Math.max(e.capacity - (m.volume + m.fastVolum) / 1000, 5e-4);
+  const RT = Rbar * T, aM = RT / x.Vh; // bar per mol
+  const boble = Math.min(3, m.rt.bobler / 5);
+
+  // ---- bærere i væsken
+  interface Baerer { gass: SubstanceId; p: number; G: number; n: number; ta: (dn: number) => void; h2o?: number }
+  const b: Baerer[] = [], A = vaatt ? e.surface : 0, As = A * (1 + 5 * Math.max(0, e.stir - 0.6)); // risting gir sprut og større flate
+  const Gg = (0.5 * A) / 1000 / RT, Ggs = (0.5 * As) / 1000 / RT; // gassfilm: k = 0,5 cm/s
+  const lost: { gass: SubstanceId; p: number; H: number; n: number; stoich: Record<string, number>; h2o: number }[] = [];
+  if (polar) {
+    const { sys, L } = los!;
+    for (let j = 0; j < sys.ns; j++) {
+      const sp = db.spes.get(sys.species[j])!;
+      if (!sp.gass) continue;
+      const i = db.info(sp.gass), hk = HENRY[sp.gass];
+      const H = hk ? henry(hk, T) : i.s.aq?.logK !== undefined ? Math.pow(10, i.s.aq.logK) : i.s.aq?.s && psat(i.s, T) > 0 ? cMett(i, T) / psat(i.s, T) : 0;
+      if (!(H > 0) || (i.s.fase === 'l' && i.blandbar)) continue;
+      lost.push({ gass: sp.gass, p: L.n[j] / L.V / H, H, n: L.n[j], stoich: sp.stoich, h2o: sp.h2o });
+    }
+    const iCl = sys.idx.get('Cl-');
+    if (iCl !== undefined && db.stoff.has('HCl') && L.n[0] / L.V > 3) {
+      const p = pHCl(Math.exp(L.x[0]), Math.exp(L.x[iCl]), Math.min(L.n[0], L.n[iCl]) / L.V, T);
+      const i = db.info('HCl');
+      b.push({ gass: 'HCl', p, G: Gg, n: Math.min(L.n[0], L.n[iCl]), ta: (dn) => brukLosning(m, i, -dn) });
+    }
+  }
+  const damp = vaatt ? damptrykk(m, T) : [];
+  // Oljelag på toppen hindrer fordamping fra vannet under
+  const lokk = Object.keys(s.org).length > 0 && m.tetthetOrg() < m.tetthetPolar();
+  for (const q of damp) b.push({ gass: q.gass, p: q.p, G: q.fra !== 'org' && lokk ? Gg * 0.02 : Gg, n: q.n, ta: (dn) => taVaeske(m, q, dn) });
+  // Sublimasjon av jod: damptrykk 0,41 mbar ved 25 °C, ΔHsub = 62,4 kJ/mol (CRC)
+  for (const l of s.solids) if (l.sub === 'I2' && !l.smeltet) {
+    const p = 4.1e-4 * Math.exp((-62400 / R) * (1 / T - 1 / 298.15));
+    b.push({ gass: 'I2', p, G: (0.3 * Math.min(l.area, 30) * (vaatt ? 0.02 : 1)) / 1000 / RT, n: l.mol, ta: (dn) => (dn > 0 ? m.taFast('I2', dn) : m.leggFast({ sub: 'I2', mol: -dn, form: l.form, area: flate(db.info('I2'), l.form, -dn * db.info('I2').M), susp: 0 })) });
+    break;
+  }
+
+  // ---- bobler: samlet gasstrykk i væsken over lufttrykket
+  if (lost.length) {
+    let nG = 0; for (const k in s.gas) nG += s.gas[k];
+    const P = e.opening > 0 ? e.P : Math.max(0.3, nG * aM);
+    let sum = 0; for (const q of lost) sum += q.p; for (const q of damp) if (q.fra !== 'org') sum += q.p;
+    const kjerner = s.solids.length > 0 || m.rt.bobler > 0.01;
+    if (sum > P * (kjerner ? 1.02 : 1.25)) {
+      const f = 1 - Math.exp(-h * (1.2 + 4 * e.stir + (kjerner ? 1.2 : 0)));
+      for (const q of lost) {
+        const mal = (q.H * P * q.p) / sum, over = q.n - mal * los!.L.V;
+        if (over <= 0) continue;
+        const dn = over * f;
+        for (const c in q.stoich) s.aq[c] = (s.aq[c] ?? 0) - dn * q.stoich[c];
+        s.water -= dn * q.h2o;
+        s.gas[q.gass] = (s.gas[q.gass] ?? 0) + dn;
+        x.bobleMol += dn; x.kilde = s.solids.some((l) => l.susp < 0.5) ? 'faststoff' : 'bulk';
+        q.p *= 1 - dn / q.n; q.n -= dn;
+        x.aktiv = true;
+        if (q.p > 0.1 * sum) meldGass(m, q.gass, dn);
+      }
+    }
+  }
+
+  if (lost.length) {
+    const kL0 = kFilm(e.stir, boble), OH = Math.pow(10, (m.pH ?? 7) - 14);
+    for (const q of lost) {
+      // CO₂ reagerer med OH⁻ allerede i overflatefilmen: kL = √(kL² + k·D·[OH⁻]), k = 8500 L/(mol·s), D = 1,9·10⁻⁵ cm²/s
+      const kL = q.gass === 'CO2' ? Math.sqrt(kL0 ** 2 + 0.16 * OH) : kL0, GL = (kL * As * q.H) / 1000;
+      b.push({ gass: q.gass, p: q.p, G: 1 / (1 / Math.max(Ggs, 1e-30) + 1 / Math.max(GL, 1e-30)), n: q.n, h2o: q.h2o, ta: (dn) => { for (const c in q.stoich) s.aq[c] = (s.aq[c] ?? 0) - dn * q.stoich[c]; s.water -= dn * q.h2o; } });
+    }
+  }
+
+  // ---- gassrommet: væske ⇌ gassrom ⇌ rom, løst eksakt over h for hver gass
+  let nG = 0, mG = 0; for (const k in s.gas) { nG += s.gas[k]; mG += s.gas[k] * db.info(k).M; }
+  const rho = nG > 0 ? ((mG / nG / M_LUFT) * e.Tamb) / T : 1, flamme = m.rt.flamme ? 6 : 1;
+  const konv = rho <= 1 ? 0.5 + 5 * Math.sqrt(Math.max(0, 1 - rho)) : 0.5 * Math.exp(-4 * (rho - 1));
+  const dyp = Math.max(1, (x.Vh * 1000) / Math.max(e.opening, 1));
+  const kRom = e.opening > 0 ? (e.opening * (konv * flamme * Math.min(1, e.opening / 3) + 0.2 / dyp)) / (x.Vh * 1000) : 0;
+  const luft = e.opening > 0 ? romluft(e.Tamb, e.P) : {};
+  const gasser = new Set([...Object.keys(s.gas), ...b.map((q) => q.gass), ...Object.keys(luft)]);
+  for (const g of gasser) {
+    const bs = b.filter((q) => q.gass === g), n0 = s.gas[g] ?? 0, nR = (luft[g] ?? 0) / aM;
+    // Gass som løses fullstendig i vann (HCl over fortynnet løsning, SO3 …) uten egen Henry-likevekt
+    if (!bs.length && polar && n0 > 1e-12) {
+      const i = db.info(g), hk = HENRY[g];
+      if (hk && i.aqSpecies) {
+        // Gassen finnes ikke i løsningen ennå
+        const sp = db.spes.get(i.aqSpecies)!, GL = (kFilm(e.stir, boble) * As * henry(hk, T)) / 1000;
+        bs.push({ gass: g, p: 0, G: 1 / (1 / Math.max(Ggs, 1e-30) + 1 / GL), n: 0, h2o: sp.h2o, ta: (dn) => { for (const c in sp.stoich) s.aq[c] = (s.aq[c] ?? 0) - dn * sp.stoich[c]; s.water -= dn * sp.h2o; } });
+      } else if (i.s.fase === 'g' && i.s.aq?.fri) bs.push({ gass: g, p: 0, G: Ggs, n: 0, ta: (dn) => brukLosning(m, i, -dn) });
+    }
+    let a = 0, na = 0; for (const q of bs) { a += q.G * aM; na += q.G * q.p; }
+    const lam = a + kRom;
+    if (lam < 1e-12) continue;
+    const nInf = (na + kRom * nR) / lam, f = -Math.expm1(-lam * h), snitt = nInf + ((n0 - nInf) * f) / (lam * h);
+    let ny = n0;
+    for (const q of bs) {
+      let dn = q.G * (q.p - snitt * aM) * h; // mol ut av væsken
+      if (dn > 0) dn = Math.min(dn, 0.5 * q.n); else dn = Math.max(dn, -n0 - (luft[g] ? nR : 0));
+      if (dn === 0 || (dn < 0 && (q.h2o ?? 0) < 0 && s.water < -20 * dn)) continue; // CO2 + H2O krever vann
+      q.ta(dn); ny += dn;
+      if (Math.abs(dn) > 2e-6 * h * Math.max(1, A / 20) && g !== 'H2O') x.aktiv = true;
+    }
+    const mal = nInf + (n0 - nInf) * (1 - f), ute = ny - Math.max(0, mal); // resten har gått til rommet
+    if (kRom > 0 && ute !== 0) { slippUt(m, x, g, ute); ny -= ute; if (Math.abs(ute) > 1e-7 && g !== 'H2O' && g !== 'N2' && g !== 'O2') x.aktiv = true; }
+    s.gas[g] = Math.max(0, ny);
+    if (s.gas[g] < 1e-15) delete s.gas[g];
+  }
+  for (const k in s.aq) if (k !== 'H+' && s.aq[k] < 0) s.aq[k] = 0;
+  if (s.water < 0) s.water = 0;
+  m.settEntalpi(x.E);
+}
+
+// ---------------------------------------------------------------- forbrenning av brennbare væsker og faste stoffer
+
+/** Flammen er oppgitt som hex eller i ord: 'blå', 'gul og sotende'. */
+function flammeRGB(f: string): RGB {
+  return hexToLinear(f.startsWith('#') ? f : /grønn/.test(f) ? '#7fe08a' : /blå/.test(f) && !/gul/.test(f) ? '#5f86ff' : /blå/.test(f) ? '#ffcf8a' : /oransje|rød/.test(f) ? '#ff9440' : '#ffc04d');
+}
+
+interface Brensel { stoich: Record<Ref, number>; ligning: string; O2: number; LFL: number }
+const brensler = new WeakMap<object, Map<string, Brensel | null>>();
+
+/** Fullstendig forbrenning, balansert fra formelen. null når stoffet ikke er brennbart eller har egne reaksjoner. */
+function brensel(m: Mixture, i: StoffInfo): Brensel | null {
+  let k = brensler.get(m.db);
+  if (!k) brensler.set(m.db, (k = new Map()));
+  const c = k.get(i.s.id);
+  if (c !== undefined) return c;
+  let ut: Brensel | null = null;
+  const f = i.s.brenner && tolkFormel(i.s.formula), at = f ? f.atomer : null;
+  const egen = m.db.reactions.some((r) => r.type.includes('forbrenning') && Object.keys(r.stoich).some((q) => r.stoich[q] < 0 && q.slice(q.indexOf(':') + 1) === i.s.id));
+  if (at && !egen && at.C && Object.keys(at).every((q) => 'CHONS'.includes(q) && q.length === 1) && (!at.S || m.db.stoff.has('SO2'))) {
+    const C = at.C, H = at.H ?? 0, O = at.O ?? 0, N = at.N ?? 0, S = at.S ?? 0, o2 = C + H / 4 + S - O / 2;
+    if (o2 > 0) {
+      const fase = i.s.fase === 's' ? 's:' : 'g:', st: Record<Ref, number> = { [fase + i.s.id]: -1, 'g:O2': -o2, 'g:CO2': C, 'g:H2O': H / 2 };
+      if (N) st['g:N2'] = N / 2; if (S) st['g:SO2'] = S;
+      ut = { stoich: st, O2: o2, ligning: lagLigning(forkort(st)).replace(`(${fase[0]})`, `(${i.s.fase})`), LFL: 0.55 / (1 + 4.76 * o2) };
+    }
+  }
+  k.set(i.s.id, ut);
+  return ut;
+}
+
+function forbrenning(m: Mixture, x: Trinn): void {
+  const s = m.state, { e, h } = x, rt = m.rt;
+  let nG = 0; for (const k in s.gas) nG += s.gas[k];
+  const xO2 = nG > 0 ? (s.gas.O2 ?? 0) / nG : 0;
+  const brenn = (i: StoffInfo, b: Brensel, dn: number, ta: (n: number) => void, type: 'væske' | 'fast') => {
+    const inne = e.opening <= 0;
+    if (inne) dn = Math.min(dn, (0.5 * (s.gas.O2 ?? 0)) / b.O2);
+    if (!(dn > 0)) return;
+    const H0 = i.Hf; ta(dn);
+    let dH = -H0; for (const q in b.stoich) if (b.stoich[q] > 0) dH += b.stoich[q] * m.db.info(q.slice(2)).HfG;
+    // Flammen står i åpningen: ca. 12 % av varmen går tilbake til brenselet, resten og forbrenningsgassene går opp i rommet.
+    const tilbake = inne ? 1 : 0.12;
+    if (inne) { for (const q in b.stoich) if (q !== 's:' + i.s.id && q !== 'g:' + i.s.id) s.gas[q.slice(2)] = Math.max(0, (s.gas[q.slice(2)] ?? 0) + b.stoich[q] * dn); }
+    else {
+      const hInn = dn * (H0 + (i.Cp * (s.T - T0)) / 1000);
+      x.E -= hInn; rt.regnskap.Hut += hInn; rt.regnskap.gUt += dn * i.M;
+      const Q = -dH * dn * tilbake; x.E += Q; rt.regnskap.Qinn += Q;
+      for (const q in b.stoich) if (b.stoich[q] > 0) x.ut[q.slice(2)] = (x.ut[q.slice(2)] ?? 0) + b.stoich[q] * dn;
+    }
+    const W = (-dH * dn * 1000) / h; x.brann += W; x.aktiv = true;
+    rt.flamme = { farge: flammeRGB(i.s.brenner!.flamme), type, styrke: Math.min(1.5, 0.2 + W / 800) };
+    const sot = /sterkt sot/.test(i.s.brenner!.flamme) ? 1.2 : /sot/.test(i.s.brenner!.flamme) ? 0.5 : 0;
+    if (sot) rt.roeyk = { rate: Math.max(rt.roeyk.rate, sot * Math.min(1, W / 400)), farge: [0.01, 0.01, 0.01], tung: false };
+    const id = 'brann:' + i.s.id;
+    if (erAktiv(rt, id)) rt.meld({ t: 0, kind: 'antennelse', id, tekst: '' }, dn);
+    else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(i.s.navn)} brenner.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
+  };
+  const O2f = Math.min(1, Math.max(0, (xO2 - 0.13) / 0.08));
+  for (const q of m.harPolar || m.Vo > 0 ? damptrykk(m, s.T) : []) {
+    if (!q.i.s.brenner) continue;
+    const b = brensel(m, q.i); if (!b) continue;
+    const fp = q.i.s.brenner.flammepunkt, LFL = fp === undefined ? b.LFL * e.P : psat(q.i.s, fp + 273.15) || b.LFL * e.P;
+    const key = '_brenner:' + q.gass, kan = q.p > LFL && O2f > 0 && q.n > 1e-7;
+    const paa = kan && (s.mem[key] || e.tent || s.T > q.i.s.brenner.Tign + 273.15);
+    if (!paa) { delete s.mem[key]; continue; }
+    s.mem[key] = 1;
+    // Væskebrann: ca. 1,5 mg per cm² og sekund
+    brenn(q.i, b, Math.min(0.5 * q.n, ((1.5e-3 * e.surface * h) / q.i.M) * O2f * Math.min(1, q.p / (3 * LFL))), (n) => taVaeske(m, q, n), 'væske');
+  }
+  for (const l of [...s.solids]) {
+    const i = m.db.info(l.sub);
+    if (!i.s.brenner || i.s.metallisk || i.s.fase !== 's') continue;
+    const b = brensel(m, i); if (!b) continue;
+    const key = '_brenner:' + l.sub, tenning = s.T > i.s.brenner.Tign + 273.15 || (e.tent && !m.harPolar);
+    if (!(O2f > 0 && l.mol > 1e-8 && (s.mem[key] || tenning) && !m.harPolar)) { delete s.mem[key]; continue; }
+    s.mem[key] = 1;
+    brenn(i, b, Math.min(0.5 * l.mol, ((8e-4 * Math.min(l.area, 3 * e.surface) * h) / i.M) * O2f), (n) => m.taFast(l.sub, n), 'fast');
+  }
+}
+
+// ---------------------------------------------------------------- partikler og sluttarbeid
+
+/** Synketid i sekunder for partikler av ulik form i et vanlig begerglass. */
+const SYNK: Partial<Record<string, number>> = { bunnfall: 70, pulver: 12, belegg: 20, krystaller: 1.5 };
+
+function svev(m: Mixture, x: Trinn): void {
+  const vaatt = m.harPolar || m.Vo > 0;
+  for (const l of m.state.solids) {
+    if (l.paa) { l.susp = 0; continue; }
+    if (!vaatt) { l.susp = 0; continue; }
+    const t = SYNK[l.form] ?? 0.5, stir = x.e.stir + Math.min(0.4, m.rt.bobler / 40);
+    const mal = l.form === 'bunnfall' ? Math.min(1, 2.5 * stir) : l.form === 'pulver' ? Math.min(0.95, 1.6 * stir) : l.form === 'krystaller' ? Math.min(0.7, stir * stir) : 0;
+    const k = mal > l.susp ? 1.5 * Math.max(stir, 0.1) : 1 / t;
+    l.susp += (mal - l.susp) * (1 - Math.exp(-k * x.h));
+    if (l.susp < 1e-3) l.susp = 0;
+    else if (Math.abs(mal - l.susp) > 0.02) m.rt.stille = false;
+  }
+}
+
+function etterarbeid(m: Mixture, dt: number): void {
+  const rt = m.rt, s = m.state;
+  const ned = (v: number, t: number) => { const q = v * Math.exp(-dt / t); return q < 1e-4 ? 0 : q; };
+  // Nye verdier settes hvert deltrinn mens prosessen går; her dør de ut.
+  if (rt.flamme) { rt.flamme.styrke = ned(rt.flamme.styrke, 0.35); if (rt.flamme.styrke < 0.06) rt.flamme = null; }
+  if (rt.glimt) { rt.glimt.styrke = ned(rt.glimt.styrke, 0.25); if (rt.glimt.styrke < 0.02) rt.glimt = null; }
+  rt.gnister = ned(rt.gnister, 0.2);
+  rt.roeyk.rate = ned(rt.roeyk.rate, 0.8);
+  for (const k in rt.Tglod) { rt.Tglod[k] = s.T + (rt.Tglod[k] - s.T) * Math.exp(-dt / 0.5); if (rt.Tglod[k] < s.T + 20) delete rt.Tglod[k]; }
+  if (m.harPolar) { kompleksHendelser(m); fargeHendelse(m, dt); }
+}
+
+/** Største endring i ε når komponentene går sammen. Null for ionepar med samme farge som ionet. */
+const skifter = new WeakMap<System, Float64Array>();
+function fargeskifte(m: Mixture, j: number): number {
+  const { sys } = m.losning();
+  let t = skifter.get(sys);
+  if (!t) skifter.set(sys, (t = new Float64Array(sys.ns).fill(-1)));
+  if (t[j] < 0) {
+    const sp = m.db.spes.get(sys.species[j])!;
+    let mx = 0;
+    for (let q = 0; q < (sp.eps?.length ?? 0); q++) { let d = sp.eps![q]; for (const c in sp.stoich) d -= Math.max(0, sp.stoich[c]) * (m.db.spes.get(c)!.eps?.[q] ?? 0); mx = Math.max(mx, Math.abs(d)); }
+    t[j] = mx;
+  }
+  return t[j];
+}
+
+/** Antall ulike komponenter i komplekset (utenom H⁺), og hvor mange mol av det som høyst kan finnes. */
+function knappest(m: Mixture, sp: SpeciesInfo): [number, number] {
+  let n = 0, k = Infinity;
+  for (const c in sp.stoich) if (c !== 'H+' && sp.stoich[c] > 0) { n++; k = Math.min(k, (m.state.aq[c] ?? 0) / sp.stoich[c]); }
+  return [n, k];
+}
+
+/** Kompleksene i en løsning som helles i et tomt glass er ikke dannet der. */
+export function kjentLosning(m: Mixture): void {
+  const { sys, L } = m.losning();
+  for (let j = sys.nc; j < sys.ns; j++) { const sp = m.db.spes.get(sys.species[j])!; if (sp.eps && L.n[j] > 0.04 * knappest(m, sp)[1]) m.rt.andel.set(sp.id, 1); }
+}
+
+/** Nye komplekser og andre sekundære arter med egen farge. */
+function kompleksHendelser(m: Mixture): void {
+  const { sys, L } = m.losning(), rt = m.rt;
+  let ny: { sp: SpeciesInfo; n: number } | null = null, mest = 0;
+  for (let j = sys.nc; j < sys.ns; j++) {
+    const sp = m.db.spes.get(sys.species[j])!;
+    if (!sp.eps) continue;
+    const [n, knapp] = knappest(m, sp);
+    if (n < 2) continue;
+    // Under ca. 0,15 absorbansenheter i 5 cm ser man det ikke
+    const syn = (fargeskifte(m, j) * L.n[j]) / L.V, a = syn > 0.03 && knapp > 1e-12 ? L.n[j] / knapp : 0;
+    if (a > 0.08 && (rt.andel.get(sp.id) ?? 0) < 0.04) { rt.andel.set(sp.id, a); if (syn > mest) { mest = syn; ny = { sp, n: L.n[j] }; } }
+    else if (a < 0.02) rt.andel.set(sp.id, a);
+  }
+  if (!ny) return;
+  // Bare det mest synlige meldes; trinnvise mellomformer følger med.
+  const { sp, n } = ny, st: Record<Ref, number> = { ['aq:' + sp.id]: 1 };
+  for (const c in sp.stoich) st['aq:' + c] = -sp.stoich[c];
+  if (sp.h2o) st.H2O = -sp.h2o;
+  // Ammoniumkomponenten er ammoniakk i løsningen der ammin-komplekser finnes.
+  if (st['aq:NH4+'] && st['aq:H+'] && st['aq:NH4+'] === -st['aq:H+']) { st['aq:NH3'] = st['aq:NH4+']; delete st['aq:NH4+']; delete st['aq:H+']; }
+  rt.meld({ t: rt.t, kind: 'reaksjon', id: 'kompleks:' + sp.id, navn: stor(sp.navn), type: ['kompleks'], tekst: `Det dannes ${sp.navn}, som gir farge.`, ligning: lagLigning(st, { basisk: (m.pH ?? 7) > 8, pil: '⇌' }), forklaring: 'Ligander binder seg til metallionet og endrer hvilket lys det absorberer.' }, n, 0);
+}
+
+function fargeHendelse(m: Mixture, dt: number): void {
+  const f = m.rt.farge, c = transmittedRGB(absorbans(m, 'polar'), 5);
+  const avst = (a: RGB, b: RGB) => { let d = 0; for (let k = 0; k < 3; k++) d += (Math.cbrt(a[k]) - Math.cbrt(b[k])) ** 2; return Math.sqrt(d); };
+  if (!f.siste) { f.siste = c; f.ny = c; return; }
+  if (avst(c, f.ny!) > 0.03) { f.ny = c; f.stabil = 0; m.rt.stille = false; } else f.stabil += dt;
+  // Jevne, langsomme endringer blir aldri stabile; da holder det at forskjellen er tydelig.
+  if (avst(f.ny!, f.siste) > (f.stabil >= 0.4 ? 0.16 : 0.25) && (f.stabil >= 0.4 || m.rt.t - f.meldt > 2)) {
+    const fra = losningsfarge(f.siste), til = losningsfarge(f.ny!);
+    f.siste = f.ny; f.meldt = m.rt.t;
+    if (fra !== til) m.rt.ventende.push({ t: m.rt.t, kind: 'fargeendring', id: 'farge:' + til, tekst: `Løsningen skifter farge fra ${fra} til ${til}.` });
+  }
+}
+/** Fargenavn for en gjennomsiktig løsning. */
+export function losningsfarge(c: RGB): string { return Math.min(c[0], c[1], c[2]) > 0.8 ? 'fargeløs' : fargenavn(c).navn; }
+

@@ -1,0 +1,183 @@
+/** Måleinstrumentene: treghet, oppløsning, støy, kalibrering og avlesning slik displayet eller skalaen viser den. */
+import type { Mixture } from '../chem/mixture.ts';
+import { aqSpecies, component } from '../chem/registry.ts';
+import { epsAt, linearToHex, hexToLinear } from '../chem/spectra.ts';
+import type { RGB } from '../chem/types.ts';
+import { kapasitet, tommasse, utstyr } from './catalog.ts';
+import { oppsamlet } from './gasflow.ts';
+import { klem } from './geom.ts';
+import type { Avlesning, LabObject, ObjId } from './types.ts';
+import type { World } from './world.ts';
+
+type Beholder = LabObject & { mix: Mixture };
+/** Tall med norsk desimalkomma. */
+export const tall = (v: number, d: number): string => { const s = v.toFixed(d); return (parseFloat(s) === 0 ? s.replace('-', '') : s).replace('.', ',').replace('-', '−'); };
+const les = (verdi: number | null, d: number, enhet: string): Avlesning => (verdi === null ? { verdi, tekst: '– –', enhet } : { verdi: +verdi.toFixed(d), tekst: tall(verdi, d), enhet });
+const trapp = (v: number, steg: number) => Math.round(v / steg) * steg;
+
+/** Beholderen føleren står i, hvis den når ned i væske. */
+export function proveFor(w: World, o: LabObject): Beholder | null {
+  const f = o.parent && w.objekt(o.parent.id);
+  return f?.mix && f.mix.volume > 0.3 ? (f as Beholder) : null;
+}
+/** Temperaturen rundt føleren, K, og om den står i væske. */
+function temperaturVed(w: World, o: LabObject): { T: number; vat: boolean } {
+  const p = proveFor(w, o);
+  if (p) return { T: p.mix.state.T, vat: true };
+  const f = o.parent && w.objekt(o.parent.id);
+  if (f?.type === 'destillasjonsbro') { const T = w.rt(f.id).mem.T ?? w.Tamb; return { T, vat: T > w.Tamb + 15 }; }
+  if (f?.mix) return { T: f.mix.state.T, vat: f.mix.state.solids.length > 0 };
+  return { T: w.Tamb, vat: false };
+}
+
+/** Masse av objektet med innhold og alt som står på eller i det, gram. */
+export function masse(w: World, id: ObjId): number {
+  const o = w.krev(id);
+  let m = tommasse(o) + ((o.state.brenselG as number) ?? 0);
+  if (o.mix) m += o.mix.vekt();
+  for (const b of w.barn(id)) if (w.spor(b)?.kind !== 'under') m += masse(w, b.id);
+  return m;
+}
+
+/** Absorbans ved en bølgelengde (nm) gjennom `cm`, medregnet lyset uklare prøver sprer bort. */
+export function absorbans(mix: Mixture, nm: number, cm = 1): number {
+  const a = mix.analyse();
+  let A = 0;
+  for (const s of a.species) { const b = component.get(s.id)?.bands ?? aqSpecies.get(s.id)?.bands; if (b && s.c > 0) A += s.c * epsAt(b, nm); }
+  if (a.vPolar < 0.5) for (const s of a.org) { const k = component.get(s.id), b = k?.bandsOrg ?? k?.bands; if (b) A += s.c * epsAt(b, nm); }
+  const l = mix.visual(cm).lag[0];
+  return A * cm + (l ? (l.turbiditet * cm) / Math.LN10 : 0);
+}
+const kyvetteI = (w: World, o: LabObject) => { const k = w.barn(o.id, 'kyvette')[0]; return k?.mix && k.mix.volume > 1.5 ? (k as Beholder) : null; };
+/** Strølys gjør at absorbans over ca. 3 ikke kan måles. */
+const strolys = (A: number) => -Math.log10(Math.pow(10, -A) + 6e-4);
+
+export function taSpektrum(w: World, o: LabObject): { nm: number[]; A: number[] } | null {
+  const k = kyvetteI(w, o);
+  if (!k) return null;
+  const nm: number[] = [], A: number[] = [];
+  const blank: number[] | undefined = o.state.blankSpektrum;
+  for (let l = 380, i = 0; l <= 730; l += 5, i++) { nm.push(l); A.push(+(strolys(absorbans(k.mix, l)) - (blank?.[i] ?? 0) + 0.0015 * w.stoy()).toFixed(3)); }
+  return { nm, A };
+}
+export function nullstillFotometer(w: World, o: LabObject): void {
+  const k = kyvetteI(w, o), nm = Array.from({ length: 71 }, (_, i) => 380 + 5 * i);
+  o.state.blankSpektrum = nm.map((l) => (k ? strolys(absorbans(k.mix, l)) : 0));
+  o.state.blank = k ? strolys(absorbans(k.mix, o.state.nm)) : 0;
+  o.state.blankNm = o.state.nm;
+}
+function blankVed(o: LabObject): number {
+  const b: number[] | undefined = o.state.blankSpektrum;
+  if (!b) return 0;
+  const x = klem((o.state.nm - 380) / 5, 0, b.length - 1), i = Math.min(b.length - 2, Math.floor(x));
+  return b[i] + (b[i + 1] - b[i]) * (x - i);
+}
+
+/** Fargeskala for universalindikatorpapir, pH 0–14 (fargekartet på esken). */
+const PH_SKALA = ['#b5122b', '#d3202e', '#e23a2c', '#ea6a2a', '#f0962c', '#f3bd33', '#e8d23d', '#b9c840', '#6fae49', '#2f8f5b', '#1f7f7a', '#22659a', '#28489a', '#3a3184', '#46246e'];
+export function phpapirFarge(pH: number): string {
+  const x = klem(pH, 0, 14), i = Math.min(13, Math.floor(x)), a = hexToLinear(PH_SKALA[i]), b = hexToLinear(PH_SKALA[i + 1]);
+  return linearToHex(a.map((v, k) => v + (b[k] - v) * (x - i)) as RGB);
+}
+/** Lakmus slår om mellom pH 4,5 og 8,3. Blått papir blir rødt i syre, rødt papir (forsuret på forhånd) blir blått i base. */
+export function lakmusFarge(pH: number, variant: string): string {
+  const f = variant === 'rødt' ? klem((pH - 7.4) / 0.6, 0, 1) : klem((pH - 4.5) / 1.5, 0, 1);
+  const r = hexToLinear('#c8475a'), b = hexToLinear('#5b72b0');
+  return linearToHex(r.map((v, k) => v + (b[k] - v) * f) as RGB);
+}
+export const lakmusNavn = (pH: number, variant: string): string => (variant === 'rødt' ? (pH > 7.8 ? 'blått' : 'rødt') : pH < 5 ? 'rødt' : pH > 6 ? 'blått' : 'lilla');
+/** Papiret får farge av pH-verdien og beholder den. */
+export function fargPapir(o: LabObject, pH: number): void {
+  o.state.pH = o.type === 'phpapir' ? Math.round(pH) : pH;
+  o.state.farge = o.type === 'phpapir' ? phpapirFarge(pH) : lakmusFarge(pH, o.state.variant ?? o.storrelse ?? 'blått');
+}
+
+const mot = (naa: number, mal: number, dt: number, tau: number) => mal + (naa - mal) * Math.exp(-dt / tau);
+
+export function oppdaterInstrumenter(w: World, dt: number): void {
+  for (const o of w.objects.values()) {
+    const s = o.state;
+    switch (o.type) {
+      case 'termometer': case 'temperatursensor': {
+        const { T, vat } = temperaturVed(w, o), C = T - 273.15, tau = o.type === 'termometer' ? (vat ? 6 : 45) : vat ? 2 : 15;
+        s.vis = mot(s.vis ?? 20, C, dt, tau);
+        if (o.type === 'termometer' && s.vis > 112) { s.vis = 112; w.meldSjelden('sprekk', 120, 'advarsel', 'Temperaturen er over 110 °C, og væsketermometeret kan sprekke. Bruk en digital føler.', o.id); }
+        break;
+      }
+      case 'phelektrode': {
+        const p = proveFor(w, o), pH = p ? w.analyse(p.id).pH : null;
+        if (pH === null) { s.vis = null; s.raa = null; break; }
+        s.raa = s.raa === null || s.raa === undefined ? pH + (7 - pH) * 0.6 : mot(s.raa, pH, dt, 2.2);
+        const r = w.rt(o.id).mem;
+        if ((r.neste ?? 0) <= w.t) { r.neste = w.t + 0.5; r.stoy = klem(w.stoy() * 0.005, -0.012, 0.012); }
+        s.vis = klem(s.raa + (s.avvik ?? 0) + (r.stoy ?? 0), -1, 14.5);
+        break;
+      }
+      case 'phmeter': {
+        let e = s.sonde ? w.objekt(s.sonde) : undefined;
+        if (!e) { // koble til en ledig elektrode av seg selv
+          const brukt = new Set([...w.objects.values()].filter((x) => x.type === 'phmeter' && x !== o).map((x) => x.state.sonde));
+          e = [...w.objects.values()].find((x) => x.type === 'phelektrode' && !brukt.has(x.id));
+          s.sonde = e?.id ?? null;
+        }
+        s.vis = e?.state.vis ?? null;
+        break;
+      }
+      case 'konduktivitetsmaler': { const p = proveFor(w, o); s.vis = mot(s.vis ?? 0, p ? w.analyse(p.id).konduktivitet : 0, dt, 0.8); break; }
+      case 'vekt': {
+        let m = 0; for (const b of w.barn(o.id, 'skal')) m += masse(w, b.id);
+        const mal = m - (s.tara ?? 0); s.brutto = m;
+        s.vis = Math.abs(mal - (s.vis ?? 0)) < 0.004 ? mal : mot(s.vis ?? 0, mal, dt, 0.3);
+        break;
+      }
+      case 'spektrofotometer': {
+        const r = w.rt(o.id).mem;
+        if ((r.neste ?? 0) > w.t) break;
+        r.neste = w.t + 0.5;
+        const k = kyvetteI(w, o);
+        s.vis = k ? strolys(absorbans(k.mix, s.nm)) - blankVed(o) + 0.001 * w.stoy() : null;
+        break;
+      }
+      case 'stoppeklokke': if (s.gar) s.tid += dt; break;
+      case 'kromatografipapir': case 'tlcplate': { // Washburn: h² = K·t
+        const p = proveFor(w, o), maks = utstyr(o.type).hoyde * 100 - 1;
+        if (!p || s.front >= maks) break;
+        const K = o.type === 'tlcplate' ? 0.06 : 0.09;
+        s.front = Math.min(maks, Math.sqrt(s.front ** 2 + K * dt));
+        for (const f of s.flekker ?? []) f.y = 1.5 + Math.max(0, s.front - 1.5) * (f.Rf ?? 0);
+        break;
+      }
+      case 'lakmuspapir': case 'phpapir': { const p = proveFor(w, o), pH = p ? w.analyse(p.id).pH : null; if (pH !== null) fargPapir(o, pH); break; }
+    }
+  }
+}
+
+/** Det man leser av akkurat nå. null for ting uten skala eller display. */
+export function avles(w: World, o: LabObject): Avlesning | null {
+  const s = o.state;
+  switch (o.type) {
+    case 'termometer': return s.vis >= 111 ? { verdi: s.vis, tekst: 'over 110', enhet: '°C' } : les(trapp(s.vis, 0.5), 1, '°C');
+    case 'temperatursensor': return les(s.vis, 1, '°C');
+    case 'phmeter': case 'phelektrode': return les(s.vis ?? null, 2, 'pH');
+    case 'konduktivitetsmaler': return les(s.vis ?? 0, s.vis < 1 ? 4 : 2, 'mS/cm');
+    case 'vekt': return s.brutto > 2200 ? { verdi: null, tekst: 'Overlast', enhet: 'g' } : les(s.vis ?? 0, 2, 'g');
+    case 'byrette': return les(trapp(kapasitet(o) - (o.mix?.volume ?? 0), 0.05), 2, 'mL');
+    case 'malesylinder': case 'reagensror': {
+      const steg = kapasitet(o) <= 10 ? 0.1 : kapasitet(o) <= 50 ? 0.5 : 1;
+      if (s.invertert) return les(trapp(oppsamlet(o), steg), steg < 1 ? 1 : 0, 'mL');
+      return o.type === 'reagensror' ? null : les(trapp(o.mix?.volume ?? 0, steg), steg < 1 ? 1 : 0, 'mL');
+    }
+    case 'gassproyte': return les(trapp(s.mL, 0.5), 1, 'mL');
+    case 'spektrofotometer':
+      if (s.vis === null || s.vis === undefined) return { verdi: null, tekst: 'Sett inn kyvette', enhet: '' };
+      return s.modus === 'transmittans' ? les(100 * Math.pow(10, -s.vis), 1, '%') : les(s.vis, 3, 'A');
+    case 'multimeter': return s.modus === 'mV' || s.modus === 'mA' ? les((s.vis ?? 0) * 1000, 1, s.modus) : les(s.vis ?? 0, 3, s.modus ?? 'V');
+    case 'stromforsyning': return les(s.I ?? 0, 2, 'A');
+    case 'varmeplate': return les(s.T, 0, '°C');
+    case 'stoppeklokke': { const t = s.tid as number; return { verdi: +t.toFixed(1), tekst: `${Math.floor(t / 60)}:${tall(t % 60, 1).padStart(4, '0')}`, enhet: 's' }; }
+    case 'phpapir': return s.farge ? { verdi: s.pH, tekst: `ca. ${s.pH}`, enhet: 'pH' } : null;
+    case 'lakmuspapir': return s.farge ? { verdi: null, tekst: lakmusNavn(s.pH, s.variant ?? o.storrelse), enhet: '' } : null;
+    case 'hoffmannapparat': return { verdi: s.H2mL, tekst: `H₂: ${tall(s.H2mL, 1)}  O₂: ${tall(s.O2mL, 1)}`, enhet: 'mL' };
+    default: return null;
+  }
+}

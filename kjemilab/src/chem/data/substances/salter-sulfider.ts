@@ -1,0 +1,123 @@
+/** Sulfider. Kilder og regler: se uorganisk.ts. */
+import type { Substance } from '../../types.ts';
+
+export const SULFIDER: Substance[] = [
+  {
+    id: 'Na2S', formula: 'Na2S', navn: 'natriumsulfid (vannfritt)', cas: '1313-82-2', fase: 's', klasse: ['salt', 'base'],
+    trivial: [], synonymer: ['sodium sulfide'], tetthet: 1.856, smp: 1172, Hf: -364.8, dHfus: 19,
+    aq: { stoich: { 'Na+': 2, 'S-2': 1 }, s: [[0, 12.4], [10, 15.4], [20, 18.6], [30, 22.5], [40, 28.5], [60, 39.1], [80, 49.2], [100, 57]], feller: false },
+    farge: '#f3e6c4', former: ['krystaller'], flammefarge: { hex: '#ffb020', navn: 'gul' },
+    ghs: ['GHS05', 'GHS06', 'GHS09'], H: ['H290', 'H301', 'H311', 'H314', 'H400'], signal: 'Fare',
+    beskrivelse: 'Gulhvite, vanntiltrekkende flak som gir en sterkt basisk løsning med lukt av råtne egg. Gir giftig hydrogensulfid med syre.', paaHylla: true,
+  },
+  {
+    id: 'Na2S_9H2O', formula: 'Na2S·9H2O', navn: 'natriumsulfid-nonahydrat', cas: '1313-84-4', fase: 's', klasse: ['salt', 'base'],
+    trivial: ['natriumsulfid'], synonymer: ['sodium sulfide nonahydrate', 'natriumsulfid-9-vann'], tetthet: 1.43, smp: 50, Hf: -3079.4,
+    aq: { stoich: { 'Na+': 2, 'S-2': 1 }, h2o: 9, s: [[0, 51.4], [10, 69.7], [20, 93.3], [30, 130], [40, 215]] }, farge: '#f6f0dc', former: ['krystaller'],
+    losning: { vanlige: [0.05, 0.1] }, flammefarge: { hex: '#ffb020', navn: 'gul' },
+    ghs: ['GHS05', 'GHS06', 'GHS09'], H: ['H290', 'H301', 'H311', 'H314', 'H400'], signal: 'Fare',
+    beskrivelse: 'Fargeløse til gulaktige krystaller. Løsningen feller tungmetaller som fargede sulfider. Gir giftig hydrogensulfid med syre, så den må brukes i avtrekk.', paaHylla: true,
+  },
+  {
+    id: 'K2S', formula: 'K2S', navn: 'kaliumsulfid', cas: '1312-73-8', fase: 's', klasse: ['salt', 'base'],
+    trivial: ['svovellever'], synonymer: ['potassium sulfide', 'liver of sulfur'], tetthet: 1.74, smp: 948, Hf: -380.7, dHfus: 16.15,
+    aq: { stoich: { 'K+': 2, 'S-2': 1 }, s: [[20, 60]], feller: false }, farge: '#dcc48c', former: ['klump'], flammefarge: { hex: '#b98cff', navn: 'lys fiolett' },
+    ghs: ['GHS05', 'GHS09'], H: ['H314', 'H400'], signal: 'Fare',
+    beskrivelse: 'Gulbrun, vanntiltrekkende masse med lukt av råtne egg. «Svovellever» til å patinere sølv og kobber er en blanding med mest kaliumpolysulfid.', paaHylla: true,
+  },
+  {
+    id: 'FeS', formula: 'FeS', navn: 'jern(II)sulfid', cas: '1317-37-9', fase: 's', klasse: ['salt'],
+    trivial: ['svoveljern', 'jernsulfid', 'troilitt'], synonymer: ['iron(II) sulfide', 'ferrous sulfide', 'troilite'],
+    tetthet: 4.84, smp: 1188, Hf: -100, Cp: 50.5, dHfus: 31.5, aq: { stoich: { 'Fe+2': 1, 'S-2': 1 }, logK: -16.5 },
+    farge: '#4b443c', pulverfarge: '#2b2927', former: ['biter', 'bunnfall', 'pulver'], ghs: ['GHS09'], H: ['H400'], signal: 'Advarsel',
+    beskrivelse: 'Gråsvart stoff som dannes når jernpulver og svovel varmes sammen. Gir hydrogensulfid med saltsyre.', paaHylla: true,
+  },
+  {
+    id: 'FeS2', formula: 'FeS2', navn: 'jerndisulfid', cas: '1309-36-0', fase: 's', klasse: ['salt'],
+    trivial: ['pyritt', 'svovelkis', 'narregull', 'kattegull'], synonymer: ['pyrite', 'iron disulfide', 'fool’s gold'], tetthet: 5.02, Hf: -178.2,
+    farge: '#c9b26a', former: ['krystaller', 'biter'], ghs: [],
+    beskrivelse: 'Messinggult mineral med terningformede krystaller som ofte er forvekslet med gull. Løses ikke i saltsyre.', paaHylla: true,
+  },
+  {
+    id: 'CuS', formula: 'CuS', navn: 'kobber(II)sulfid', cas: '1317-40-4', fase: 's', klasse: ['salt'],
+    trivial: ['kovellitt'], synonymer: ['copper(II) sulfide', 'covellite'], tetthet: 4.76, Hf: -53.1, Cp: 47.8, aq: { stoich: { 'Cu+2': 1, 'S-2': 1 }, logK: -35.2 },
+    farge: '#17161b', former: ['bunnfall', 'pulver'], flammefarge: { hex: '#35c57e', navn: 'grønn' }, ghs: [],
+    beskrivelse: 'Svart bunnfall som er så tungtløselig at det felles også i sterkt sur løsning.', paaHylla: true,
+  },
+  {
+    id: 'Cu2S', formula: 'Cu2S', navn: 'kobber(I)sulfid', cas: '22205-45-4', fase: 's', klasse: ['salt'],
+    trivial: ['kobberglans', 'kalkositt'], synonymer: ['copper(I) sulfide', 'chalcocite'], tetthet: 5.6, smp: 1129, Hf: -79.5, Cp: 76.3, dHfus: 9.62,
+    aq: { stoich: { 'Cu+': 2, 'S-2': 1 }, logK: -47.8, feller: false, k: 0.001 }, farge: '#2c2f3a', former: ['klump', 'pulver'],
+    flammefarge: { hex: '#35c57e', navn: 'grønn' }, ghs: [],
+    beskrivelse: 'Blåsvart stoff som dannes når kobber og svovel varmes sammen. Viktig kobbermalm.', paaHylla: true,
+  },
+  {
+    id: 'ZnS', formula: 'ZnS', navn: 'sinksulfid', cas: '1314-98-3', fase: 's', klasse: ['salt'],
+    trivial: ['sinkblende', 'sfaleritt'], synonymer: ['zinc sulfide', 'sphalerite', 'wurtzite'], tetthet: 4.04, Hf: -206, Cp: 46, dHfus: 30,
+    aq: { stoich: { 'Zn+2': 1, 'S-2': 1 }, logK: -21.97 }, farge: '#f6f6ee', former: ['pulver', 'bunnfall'], ghs: [],
+    beskrivelse: 'Hvitt pulver som løses i sterk syre. Med spor av kobber lyser det i mørket, og det dannes i en kraftig reaksjon når sinkpulver og svovel antennes.', paaHylla: true,
+  },
+  {
+    id: 'PbS', formula: 'PbS', navn: 'bly(II)sulfid', cas: '1314-87-0', fase: 's', klasse: ['salt'],
+    trivial: ['blyglans', 'galenitt', 'blysulfid'], synonymer: ['lead(II) sulfide', 'galena'], tetthet: 7.6, smp: 1113, Hf: -100.4, Cp: 49.5, dHfus: 49.4,
+    aq: { stoich: { 'Pb+2': 1, 'S-2': 1 }, logK: -26.89 }, farge: '#23232a', former: ['bunnfall', 'pulver', 'krystaller'],
+    ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H302', 'H332', 'H360', 'H373', 'H410'], signal: 'Fare',
+    beskrivelse: 'Svart bunnfall som påviser hydrogensulfid på blyacetatpapir. Som mineralet blyglans danner det metallisk glinsende terninger. Giftig.', paaHylla: true,
+  },
+  {
+    id: 'Ag2S', formula: 'Ag2S', navn: 'sølvsulfid', cas: '21548-73-2', fase: 's', klasse: ['salt'],
+    trivial: ['sølvsverte', 'anløpt sølv', 'argentitt'], synonymer: ['silver sulfide', 'tarnish', 'acanthite'], tetthet: 7.23, smp: 836, Hf: -32.6, Cp: 76.5, dHfus: 7.9,
+    aq: { stoich: { 'Ag+': 2, 'S-2': 1 }, logK: -49.14 }, farge: '#1b1a1c', former: ['belegg', 'bunnfall', 'pulver'], ghs: [],
+    beskrivelse: 'Svart belegg på anløpt sølvtøy. Kan gjøres om til sølv igjen med aluminiumsfolie og varm sodaløsning.', paaHylla: true,
+  },
+  {
+    id: 'CdS', formula: 'CdS', navn: 'kadmiumsulfid', cas: '1306-23-6', fase: 's', klasse: ['salt'],
+    trivial: ['kadmiumgult'], synonymer: ['cadmium sulfide', 'cadmium yellow', 'greenockite'], tetthet: 4.826, Hf: -161.9,
+    aq: { stoich: { 'Cd+2': 1, 'S-2': 1 }, logK: -27.3 }, farge: '#f2b81a', former: ['pulver', 'bunnfall'],
+    ghs: ['GHS07', 'GHS08'], H: ['H302', 'H341', 'H350', 'H361', 'H372', 'H413'], signal: 'Fare',
+    beskrivelse: 'Klart gult bunnfall, brukt som malerpigmentet kadmiumgult. Kreftframkallende; ikke til bruk i skolen.', paaHylla: true,
+  },
+  {
+    id: 'HgS', formula: 'HgS', navn: 'kvikksølv(II)sulfid', cas: '1344-48-5', fase: 's', klasse: ['salt'],
+    trivial: ['sinober', 'vermilion'], synonymer: ['mercury(II) sulfide', 'cinnabar', 'vermilion'], tetthet: 7.7, Hf: -58.2, Cp: 48.4, dHfus: 40,
+    aq: { stoich: { 'Hg+2': 1, 'S-2': 1 }, logK: -52.4 }, farge: '#a81c16', former: ['pulver', 'krystaller'], ghs: ['GHS07'], H: ['H317'], signal: 'Advarsel',
+    beskrivelse: 'Rødt pulver brukt som pigment siden oldtiden. Felles som svart, men går over i den røde formen ved gnidning. Et av de mest tungtløselige stoffene som finnes. Kvikksølvforbindelse; ikke tillatt i skolen.', paaHylla: true,
+  },
+  {
+    id: 'NiS', formula: 'NiS', navn: 'nikkel(II)sulfid', cas: '16812-54-7', fase: 's', klasse: ['salt'],
+    trivial: [], synonymer: ['nickel(II) sulfide', 'millerite'], tetthet: 5.5, smp: 976, Hf: -82, Cp: 47.1, dHfus: 30.1,
+    aq: { stoich: { 'Ni+2': 1, 'S-2': 1 }, logK: -18.5 }, farge: '#1e1d1c', former: ['bunnfall', 'pulver'],
+    ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H317', 'H341', 'H350', 'H372', 'H410'], signal: 'Fare',
+    beskrivelse: 'Svart bunnfall som felles i basisk løsning. Kreftframkallende ved innånding.', paaHylla: false,
+  },
+  {
+    id: 'CoS', formula: 'CoS', navn: 'kobolt(II)sulfid', cas: '1317-42-6', fase: 's', klasse: ['salt'],
+    trivial: [], synonymer: ['cobalt(II) sulfide'], tetthet: 5.45, Hf: -82.8, dHfus: 30, aq: { stoich: { 'Co+2': 1, 'S-2': 1 }, logK: -20.4 },
+    farge: '#1d1c1e', former: ['bunnfall', 'pulver'], ghs: ['GHS07', 'GHS09'], H: ['H317', 'H410'], signal: 'Advarsel',
+    beskrivelse: 'Svart bunnfall som felles i basisk løsning.', paaHylla: false,
+  },
+  {
+    id: 'MnS', formula: 'MnS', navn: 'mangan(II)sulfid', cas: '18820-29-6', fase: 's', klasse: ['salt'],
+    trivial: [], synonymer: ['manganese(II) sulfide', 'alabandite'], tetthet: 4, Hf: -214.2, Cp: 50, dHfus: 26.1, aq: { stoich: { 'Mn+2': 1, 'S-2': 1 }, logK: -9.6 },
+    farge: '#eab9a4', former: ['bunnfall', 'pulver'], ghs: [],
+    beskrivelse: 'Laksefarget bunnfall som felles i basisk løsning og løses i svak syre.', paaHylla: false,
+  },
+  {
+    id: 'SnS', formula: 'SnS', navn: 'tinn(II)sulfid', cas: '1314-95-0', fase: 's', klasse: ['salt'],
+    trivial: [], synonymer: ['tin(II) sulfide'], tetthet: 5.08, smp: 881, kp: 1210, Hf: -100, Cp: 49.3, dHfus: 31.6, aq: { stoich: { 'Sn+2': 1, 'S-2': 1 }, logK: -24.94 },
+    farge: '#4a3527', former: ['bunnfall'], ghs: [],
+    beskrivelse: 'Mørkebrunt bunnfall som felles selv i sur løsning.', paaHylla: false,
+  },
+  {
+    id: 'SnS2', formula: 'SnS2', navn: 'tinn(IV)sulfid', cas: '1315-01-1', fase: 's', klasse: ['salt'],
+    trivial: ['musivgull'], synonymer: ['tin(IV) sulfide', 'mosaic gold'], tetthet: 4.5, Hf: -167.4, aq: { stoich: { 'Sn+4': 1, 'S-2': 2 }, logK: -62.1 },
+    farge: '#d6a82a', former: ['pulver', 'bunnfall'], ghs: [],
+    beskrivelse: 'Gult bunnfall som i krystallinsk form skimrer som gull og ble brukt til forgylling.', paaHylla: false,
+  },
+  {
+    id: 'Bi2S3', formula: 'Bi2S3', navn: 'vismut(III)sulfid', cas: '1345-07-9', fase: 's', klasse: ['salt'],
+    trivial: [], synonymer: ['bismuth sulfide', 'bismuthinite'], tetthet: 6.78, smp: 777, Hf: -143.1, Cp: 122.2, dHfus: 78.2,
+    aq: { stoich: { 'Bi+3': 2, 'S-2': 3 }, logK: -98.74 }, farge: '#33241d', former: ['bunnfall'], ghs: [],
+    beskrivelse: 'Brunsvart bunnfall som felles også i sur løsning.', paaHylla: false,
+  },
+];

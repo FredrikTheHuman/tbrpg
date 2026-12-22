@@ -1,0 +1,68 @@
+/** Bygger reaksjonsligninger med Unicode-formler fra en støkiometri {Ref: tall}. */
+import type { Ref } from './types.ts';
+import { penFormel } from './formula.ts';
+import { COMPONENTS_ORGANISK } from './data/components-organisk.ts';
+
+/** Strukturformel (ASCII) for id-er som er navn, ikke formler. Brukes til visning og til massebalansetest. */
+export const FORMEL: Record<string, string> = {
+  ...Object.fromEntries(COMPONENTS_ORGANISK.map((c) => [c.id, c.formula + (c.charge ? (c.charge > 0 ? '+' : '-') + (Math.abs(c.charge) > 1 ? Math.abs(c.charge) : '') : '')])),
+  metan: 'CH4', etan: 'C2H6', propan: 'C3H8', butan: 'C4H10', pentan: 'C5H12', heksan: 'C6H14', heptan: 'C7H16', oktan: 'C8H18',
+  sykloheksan: 'C6H12', sykloheksen: 'C6H10', eten: 'C2H4', etyn: 'C2H2', propen: 'C3H6', 'heks-1-en': 'C6H12', benzen: 'C6H6', toluen: 'C7H8',
+  metanol: 'CH3OH', etanol: 'C2H5OH', 'propan-1-ol': 'C3H7OH', 'propan-2-ol': 'CH3CH(OH)CH3', 'butan-1-ol': 'C4H9OH', 'butan-2-ol': 'CH3CH(OH)C2H5',
+  '2-metylpropan-2-ol': '(CH3)3COH', '2-metylpropan-1-ol': '(CH3)2CHCH2OH', 'pentan-1-ol': 'C5H11OH', '3-metylbutan-1-ol': '(CH3)2CHC2H4OH',
+  'oktan-1-ol': 'C8H17OH', fenylmetanol: 'C6H5CH2OH', sykloheksanol: 'C6H11OH', glyserol: 'C3H5(OH)3', fenol: 'C6H5OH',
+  metanal: 'HCHO', etanal: 'CH3CHO', propanal: 'C2H5CHO', butanal: 'C3H7CHO', benzaldehyd: 'C6H5CHO', propanon: 'CH3COCH3', butanon: 'CH3COC2H5',
+  sykloheksanon: 'C6H10O', metansyre: 'HCOOH', etansyre: 'CH3COOH', propansyre: 'C2H5COOH', butansyre: 'C3H7COOH', benzosyre: 'C6H5COOH',
+  glukose: 'C6H12O6', fruktose: 'C6H12O6', galaktose: 'C6H12O6', sakkarose: 'C12H22O11', maltose: 'C12H22O11', laktose: 'C12H22O11', stivelse: 'C6H10O5', cellulose: 'C6H10O5',
+  dehydroaskorbinsyre: 'C6H6O6', askorbinsyre: 'C6H8O6', trijodmetan: 'CHI3', parafin: 'C25H52', oktadekansyre: 'C17H35COOH',
+  'askorbat-': 'C6H7O6-', 'salisylat-2': 'C7H4O3-2', 'HCOO-': 'HCOO-', 'CH3COO-': 'CH3COO-', 'C2H5COO-': 'C2H5COO-', 'C3H7COO-': 'C3H7COO-', 'C6H5COO-': 'C6H5COO-', 'oleat-': 'C17H33COO-', 'stearat-': 'C17H35COO-',
+  pentansyre: 'C4H9COOH', heksansyre: 'C5H11COOH', salisylsyre: 'C6H4(OH)COOH', 'Hsalisylat-': 'C6H4(OH)COO-', acetylsalisylsyre: 'CH3COOC6H4COOH', 'acetylsalisylat-': 'CH3COOC6H4COO-', heksandisyre: 'C4H8(COOH)2',
+  heksyletanoat: 'CH3COOC6H13', oktyletanoat: 'CH3COOC8H17', pentylbutanoat: 'C3H7COOC5H11', triolein: '(C17H33COO)3C3H5', tristearin: '(C17H35COO)3C3H5',
+  '1,2-dibromsykloheksan': 'C6H10Br2', '1,2-dibromheksan': 'C6H12Br2', '1-bromheksan': 'C6H13Br', etanoylklorid: 'CH3COCl', dekandioyldiklorid: 'ClCO(CH2)8COCl', heksandioyldiklorid: 'ClCO(CH2)4COCl',
+  'nylon-6.10': '[NH(CH2)6NHCO(CH2)8CO]', 'nylon-6.6': '[NH(CH2)6NHCO(CH2)4CO]', protein_koagulert: 'protein', protein: 'protein',
+  'metanal-dnfh': 'C7H6N4O4', 'etanal-dnfh': 'C8H8N4O4', 'propanal-dnfh': 'C9H10N4O4', 'propanon-dnfh': 'C9H10N4O4', 'butanon-dnfh': 'C10H12N4O4', 'benzaldehyd-dnfh': 'C13H10N4O4',
+};
+
+export function pentRef(ref: Ref, medFase = true): string {
+  if (ref === 'H2O') return 'H₂O' + (medFase ? '(l)' : '');
+  const k = ref.indexOf(':'), fase = ref.slice(0, k), id = ref.slice(k + 1);
+  return penFormel(FORMEL[id] ?? id) + (medFase ? `(${fase})` : '');
+}
+
+const gcd = (a: number, b: number): number => (b < 1e-9 ? a : gcd(b, a % b));
+
+/** Reduserer til minste hele tall. */
+export function forkort(st: Record<Ref, number>): Record<Ref, number> {
+  let g = 0;
+  for (const v of Object.values(st)) if (Math.abs(v) > 1e-9) g = gcd(Math.max(g, Math.abs(v)), Math.min(g, Math.abs(v)));
+  const ut: Record<Ref, number> = {};
+  for (const [r, v] of Object.entries(st)) if (Math.abs(v) > 1e-9) ut[r] = Math.round((v / g) * 1e6) / 1e6;
+  return ut;
+}
+
+function side(l: [Ref, number][]): string {
+  return l.map(([r, v]) => (v === 1 ? '' : String(v).replace('.', ',')) + pentRef(r)).join(' + ');
+}
+
+/** Støkiometri → 'Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)'. basisk: skriver med OH⁻ i stedet for H⁺. */
+export function lagLigning(st: Record<Ref, number>, opt: { basisk?: boolean; pil?: string } = {}): string {
+  const s = { ...st };
+  if (opt.basisk && s['aq:H+']) {
+    const h = s['aq:H+'];
+    delete s['aq:H+'];
+    s['aq:OH-'] = (s['aq:OH-'] ?? 0) - h;
+    s['H2O'] = (s['H2O'] ?? 0) + h;
+  }
+  // Reaktanter i oppgitt rekkefølge, med H⁺/OH⁻/vann sist.
+  const vekt = (r: Ref) => (r === 'H2O' ? 2 : r === 'aq:H+' || r === 'aq:OH-' ? 1 : 0);
+  const e = Object.entries(s).filter(([, v]) => Math.abs(v) > 1e-9).sort((a, b) => vekt(a[0]) - vekt(b[0]));
+  const inn = e.filter(([, v]) => v < 0).map(([r, v]) => [r, -v] as [Ref, number]);
+  const ut = e.filter(([, v]) => v > 0);
+  return `${side(inn)} ${opt.pil ?? '→'} ${side(ut)}`;
+}
+
+/** Halvreaksjon: 'Cu²⁺(aq) + 2e⁻ → Cu(s)'. */
+export function lagHalvreaksjon(ox: Record<Ref, number>, red: Record<Ref, number>, n: number, somOksidasjon = false): string {
+  const e = (n === 1 ? '' : n) + 'e⁻', o = side(Object.entries(ox)), r = side(Object.entries(red));
+  return somOksidasjon ? `${r} → ${o} + ${e}` : `${o} + ${e} → ${r}`;
+}

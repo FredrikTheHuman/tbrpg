@@ -1,0 +1,231 @@
+/**
+ * Generell redoksmotor. Setter sammen alle par av halvreaksjoner som finnes i blandingen, avgjør retningen med Nernst
+ * og gir en hastighet: homogent k·V·[ox][red], heterogent k·A·[ox]. Leddet (1 − Q/K) sørger for at reaksjonen stopper
+ * ved likevekt. Spesielle tilfeller ligger som kuraterte KineticReaction i data/reactions.
+ */
+import type { KineticReaction, Ref, RateCtx, RedoxCouple } from './types.ts';
+import { BARE_LISTET, COUPLES as STANDARDPAR, PARFAKTOR } from './data/redox.ts';
+import { forkort, lagLigning } from './ligning.ts';
+
+export interface RedoksRate {
+  id: string;
+  /** [oksidasjonsmidlets par, reduksjonsmidlets par] */
+  par: [string, string];
+  stoich: Record<Ref, number>;
+  /** mol/s for hele blandingen */
+  rate: number;
+  ligning: string;
+  navn: string;
+  observasjon: string;
+  forklaring: string;
+  effekter?: KineticReaction['effekter'];
+  /** Cellespenning for reaksjonen under gjeldende forhold, V. */
+  dE: number;
+}
+export interface RedoksDb { couples?: RedoxCouple[] }
+
+const R = 8.314462, F = 96485.332;
+/** Minste konsentrasjon som brukes i Nernst for produkter som ikke finnes ennå. */
+const SPOR = 1e-7;
+/** Hastighetskonstant når begge er helt villige: L/(mol·s) i løsning, mol/(cm²·s·M) på en metallflate (diffusjonskontroll). */
+const K_HOM = 1000, K_FLATE = 4e-6;
+
+/** Reduksjon til Cu(I) er bare aktuelt med kobbermetall; uedlere metaller går rett til Cu. */
+const KOBBER1 = new Set(['Cu+2/Cu+', 'Cu+2/CuI', 'Cu+2/CuCl']);
+
+const erLoest = (r: Ref) => r.startsWith('aq:');
+const erProton = (r: Ref) => r === 'aq:H+';
+
+/** Elektronoverføringer per formelenhet slått sammen: ox-paret går mot høyre, red-paret mot venstre. */
+export function kombiner(ox: RedoxCouple, red: RedoxCouple): { stoich: Record<Ref, number>; n: number } {
+  const g = (a: number, b: number): number => (b ? g(b, a % b) : a);
+  const n = (ox.n * red.n) / g(ox.n, red.n), a = n / ox.n, b = n / red.n;
+  const st: Record<Ref, number> = {};
+  const legg = (d: Record<Ref, number>, f: number) => { for (const r in d) st[r] = (st[r] ?? 0) + d[r] * f; };
+  legg(ox.ox, -a); legg(ox.red, a); legg(red.red, -b); legg(red.ox, b);
+  const kort = forkort(st);
+  const foerste = Object.keys(kort)[0];
+  return { stoich: kort, n: foerste ? (n * kort[foerste]) / st[foerste] : n };
+}
+
+/** Reduksjonspotensial etter Nernst med gjeldende konsentrasjoner. */
+export function nernst(c: RedoxCouple, conc: (r: Ref) => number, T: number, pH?: number): number {
+  let lnQ = 0;
+  const ln = (r: Ref) => (r === 'H2O' || r.startsWith('s:') ? 0 : erProton(r) && pH !== undefined ? -2.302585 * pH : Math.log(Math.max(conc(r), SPOR)));
+  for (const r in c.red) lnQ += c.red[r] * ln(r);
+  for (const r in c.ox) lnQ -= c.ox[r] * ln(r);
+  return c.E0 - ((R * T) / (c.n * F)) * lnQ;
+}
+
+/** Myk pH-port for par med eget pH-område. */
+function pHport(c: RedoxCouple, pH: number): number {
+  if (!c.pH) return 1;
+  const s = (x: number) => 1 / (1 + Math.exp(-x / 0.12));
+  const f = s(pH - c.pH[0]) * s(c.pH[1] - pH);
+  return f < 1e-4 ? 0 : f;
+}
+
+/** Metaller dekket av oksid eller tungtløselig salt reagerer ikke før laget er borte. */
+export function passivering(metall: string, x: Pick<RateCtx, 'c' | 'n' | 'V' | 'pH'>): number {
+  switch (metall) {
+    // Al₂O₃ løses av klorid (groptæring), sterk syre og sterk base.
+    case 'Al': return Math.min(1, x.c('aq:Cl-') / 0.3 + Math.max(0, x.pH - 11) / 2 + 1e-4);
+    case 'Cr': return Math.min(1, x.c('aq:Cl-') * Math.pow(10, -x.pH) + 1e-5);
+    // PbSO₄ og PbCl₂ legger seg som et tett lag.
+    case 'Pb': return 1 / (1 + 200 * x.c('aq:SO4-2') + 5 * x.c('aq:Cl-'));
+    // HNO₃ konsentrert passiverer jern.
+    case 'Fe': return x.n('aq:NO3-') > 8 * x.V && x.pH < 0 ? 1e-3 : 1;
+    default: return 1;
+  }
+}
+
+interface Forhand { stoich: Record<Ref, number>; n: number; id: string; ligning: string; basisk: string; metall?: string; avsatt?: string; fast?: string }
+const lager = new WeakMap<RedoxCouple, WeakMap<RedoxCouple, Forhand>>();
+
+function forbered(a: RedoxCouple, b: RedoxCouple): Forhand {
+  let m = lager.get(a);
+  if (!m) lager.set(a, (m = new WeakMap()));
+  let f = m.get(b);
+  if (!f) {
+    const { stoich, n } = kombiner(a, b);
+    const fr = Object.keys(b.red).find((r) => r.startsWith('s:')), fo = Object.keys(a.ox).find((r) => r.startsWith('s:'));
+    const av = Object.keys(a.red).find((r) => r.startsWith('s:'));
+    f = {
+      stoich, n, id: `redoks:${a.id}|${b.id}`, ligning: lagLigning(stoich), basisk: lagLigning(stoich, { basisk: true }),
+      metall: fr?.slice(2), fast: (fr ?? fo)?.slice(2), avsatt: av?.slice(2),
+    };
+    m.set(b, f);
+  }
+  return f;
+}
+
+const NAVN: Record<string, string> = {
+  'Mg': 'magnesium', 'Al': 'aluminium', 'Zn': 'sink', 'Fe': 'jern', 'Cu': 'kobber', 'Ag': 'sølv', 'Pb': 'bly', 'Sn': 'tinn', 'Ni': 'nikkel', 'Co': 'kobolt', 'Mn': 'mangan', 'Cd': 'kadmium',
+  'Cr': 'krom', 'Hg': 'kvikksølv', 'Bi': 'vismut', 'V': 'vanadium', 'Li': 'litium', 'Na': 'natrium', 'K': 'kalium', 'Ca': 'kalsium', 'Ba': 'barium', 'Sr': 'strontium', 'Cs': 'cesium', 'Rb': 'rubidium',
+  'Cl2': 'klor', 'Cl-': 'kloridioner', 'Br2': 'brom', 'Br-': 'bromidioner', 'I2': 'jod', 'I-': 'jodidioner', 'MnO4-': 'permanganationer', 'MnO4-2': 'manganationer', 'MnO2': 'mangan(IV)oksid', 'CrO4-2': 'krom(VI)',
+  'Fe+3': 'jern(III)ioner', 'Fe+2': 'jern(II)ioner', 'Cu+2': 'kobber(II)ioner', 'Cu+': 'kobber(I)ioner', 'Sn+2': 'tinn(II)ioner', 'Sn+4': 'tinn(IV)ioner', 'H2O2': 'hydrogenperoksid', 'O2': 'oksygen',
+  'S2O3-2': 'tiosulfationer', 'SO3-2': 'sulfittioner', 'S2O8-2': 'peroksodisulfationer', 'ClO-': 'hypoklorittioner', 'ClO3-': 'klorationer', 'BrO3-': 'bromationer', 'IO3-': 'jodationer', 'askorbat-': 'askorbinsyre',
+  'NO2-': 'nitrittioner', 'S-2': 'sulfid', 'C2O4-2': 'oksalat', 'HCOO-': 'metansyre', 'VO2+': 'vanadium(V)', 'VO+2': 'vanadium(IV)', 'V+3': 'vanadium(III)', 'V+2': 'vanadium(II)', 'Ag+': 'sølvioner',
+  'Pb+2': 'blyioner', 'Ni+2': 'nikkelioner', 'Co+2': 'koboltioner', 'Co+3': 'kobolt(III)ioner', 'Zn+2': 'sinkioner', 'Cd+2': 'kadmiumioner', 'Hg+2': 'kvikksølvioner', 'Bi+3': 'vismutioner', 'Mn+2': 'manganioner',
+  'Fe(CN)6-3': 'heksacyanoferrat(III)', 'Fe(CN)6-4': 'heksacyanoferrat(II)', 'AgCl': 'sølvklorid', 'PbO2': 'bly(IV)oksid', 'PbSO4': 'blysulfat',
+};
+/** Hva man ser når oksidasjonsmiddelet brukes opp, eller når et farget produkt dannes. */
+const SER_OX: Record<string, string> = {
+  'MnO4-': 'Den fiolette fargen forsvinner.', 'CrO4-2': 'Løsningen går fra oransje til grønn.', 'I2': 'Den brune jodfargen blekner og forsvinner.', 'Br2': 'Den oransje bromfargen forsvinner.',
+  'Fe+3': 'Den gule fargen fra jern(III) blekner.', 'MnO2': 'Det brunsvarte pulveret løses.', 'VO2+': 'Løsningen går fra gul mot blå.', 'VO+2': 'Løsningen går fra blå mot grønn.', 'V+3': 'Løsningen går fra grønn mot fiolett.',
+};
+const SER_RED: Record<string, string> = { 'I-': 'Løsningen blir gulbrun av jod.', 'Br-': 'Løsningen blir gul til oransje av brom.', 'Fe+2': 'Løsningen blir gul av jern(III).' };
+const BELEGG: Record<string, string> = { Cu: 'Det legger seg et rødbrunt belegg av kobber', Ag: 'Det vokser grå, glitrende nåler av sølv', Pb: 'Det vokser grå blader av bly', Sn: 'Det vokser blanke nåler av tinn', Zn: 'Det legger seg et grått belegg av sink' };
+const hoved = (d: Record<Ref, number>) => { const r = Object.keys(d).find((k) => !erProton(k) && k !== 'H2O')!; return r.slice(r.indexOf(':') + 1); };
+const kap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const nf = (id: string) => NAVN[id] ?? id;
+
+/**
+ * Hvor langt reaksjonen kan gå (mol omganger) før den er i likevekt eller tom, med protonene holdt konstant (bufret).
+ * lnK er ln(K/Q) nå. Hindrer at et langt tidssteg skyter over når reaksjonen er rask og reversibel.
+ */
+export function omfangTilLikevekt(st: Record<Ref, number>, lnK: number, x: RateCtx, tomt: number): number {
+  const refs = Object.keys(st).filter((r) => (erLoest(r) && !erProton(r) && r !== 'aq:OH-') || r.startsWith('g:'));
+  const gass = refs.find((r) => r.startsWith('g:') && x.n(r) > 1e-9);
+  /** Konsentrasjon (eller partialtrykk) per mol, også for stoffer som ikke finnes ennå. */
+  const perMol = (r: Ref) => { const n = x.n(r); return n > SPOR * x.V && n > 1e-12 ? x.c(r) / n : r.startsWith('g:') ? (gass ? x.c(gass) / x.n(gass) : 0) : 1 / Math.max(x.V, 1e-9); };
+  const del = refs.map((r) => ({ nu: st[r], n0: Math.max(x.n(r), 0), k: perMol(r), c0: Math.max(x.c(r), SPOR) }));
+  const f = (xi: number) => {
+    let d = 0;
+    for (const q of del) d += q.nu * (Math.log(Math.max(q.k * Math.max(q.n0 + q.nu * xi, 0), SPOR)) - Math.log(q.c0));
+    return d - lnK;
+  };
+  let lo = 0, hi = tomt;
+  if (f(hi) < 0) return hi;
+  for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; }
+  return lo;
+}
+
+/** Alle redoksreaksjoner som går av seg selv i blandingen akkurat nå, med hastighet i mol/s. */
+export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
+  if (x.pH === 7 && x.V > 1e-7) { const h = x.c('aq:H+'); if (h > 1e-6) x = { ...x, pH: -Math.log10(h) }; } // uten vann er pH udefinert
+  const par = db?.couples?.length ? db.couples : STANDARDPAR;
+  const V = x.V;
+  if (V < 1e-7) return [];
+  const mc = new Map<Ref, number>();
+  /** Fri konsentrasjon; komplekser teller med 20 % i hastigheten fordi de også reagerer, bare langsommere. */
+  const c = (r: Ref) => { let v = mc.get(r); if (v === undefined) mc.set(r, (v = x.c(r))); return v; };
+  const cr = (r: Ref) => { const fri = c(r); return erLoest(r) ? fri + 0.2 * Math.max(0, x.n(r) / V - fri) : fri; };
+  const finnes = (d: Record<Ref, number>) => {
+    for (const r in d) if (r !== 'H2O' && !erProton(r) && (r.startsWith('s:') ? x.area(r.slice(2)) <= 0 : x.n(r) <= 1e-12)) return false;
+    return true;
+  };
+  const oks = par.filter((p) => p.kOx > 0 && p.id !== 'H+/H2' && finnes(p.ox));
+  if (!oks.length) return [];
+  const reds = par.filter((p) => p.kRed > 0 && finnes(p.red));
+  if (!reds.length) return [];
+  const E = new Map<RedoxCouple, number>();
+  const e = (p: RedoxCouple) => { let v = E.get(p); if (v === undefined) E.set(p, (v = nernst(p, c, x.T, x.pH))); return v; };
+  const cH = Math.pow(10, -x.pH), ut: RedoksRate[] = [];
+
+  for (const a of oks) {
+    const portA = pHport(a, x.pH) * (a.syre ? cH / (cH + a.syre) : 1);
+    if (portA < 1e-6) continue;
+    for (const b of reds) {
+      if (a === b) continue;
+      const f = forbered(a, b);
+      if (!f.id || !Object.keys(f.stoich).length) continue;
+      const noekkel = `${a.id}|${b.id}`;
+      const kv = PARFAKTOR[noekkel] ?? (BARE_LISTET.has(a.id) && !f.metall ? 0 : a.kOx * b.kRed);
+      // Fritt Cu⁺ er ustabilt i vann, så kobbermetall går rett til Cu²⁺ (kloridkompleksene har egne par).
+      if (b.id === 'Cu+/Cu') continue;
+      if (kv <= 0 || (f.metall && f.metall !== 'Cu' && KOBBER1.has(a.id))) continue;
+      const portB = b.pH ? pHport(b, x.pH) : 1;
+      if (portB <= 0) continue;
+      const dE = e(a) - e(b);
+      if (dE <= 1e-4) continue;
+      const driv = 1 - Math.exp(-Math.min(50, (F * dE) / (R * x.T)));
+      let rate: number;
+      const cA = Object.keys(a.ox).filter((r) => !erProton(r) && r !== 'H2O'), cB = Object.keys(b.red).filter((r) => !erProton(r) && r !== 'H2O');
+      if (f.fast) {
+        const loest = [...cA, ...cB].filter(erLoest);
+        if (!loest.length) continue; // to faste stoffer
+        const cm = Math.min(...loest.map(cr));
+        rate = K_FLATE * kv * x.area(f.fast) * cm * (0.4 + 0.6 * x.stir) * x.arr(18);
+        if (f.metall) {
+          rate *= passivering(f.metall, x);
+          // Kobberoverflaten på jern/sink er porøs: beskytter litt etter hvert, men stopper ikke reaksjonen.
+          if (f.avsatt) rate /= 1 + x.n('s:' + f.avsatt) / (3e-5 * Math.max(x.area(f.metall), 0.01)) * 0.1;
+        }
+      } else {
+        const c1 = Math.min(...cA.map(cr)), c2 = Math.min(...cB.map(cr));
+        rate = K_HOM * kv * V * c1 * c2 * x.arr(35);
+      }
+      rate *= driv * portA * portB;
+      if (!(rate > 1e-14)) continue;
+
+      let tomt = Infinity;
+      for (const r in f.stoich) if (f.stoich[r] < 0 && !erProton(r) && r !== 'H2O') tomt = Math.min(tomt, x.n(r) / -f.stoich[r]);
+      if (!(tomt > 0)) continue;
+      const dt = Math.max(x.dt, 1e-6);
+      let tak = tomt;
+      if (dE < 0.35) {
+        let loest = Infinity;
+        for (const r in f.stoich) if (f.stoich[r] < 0 && erLoest(r) && !erProton(r)) loest = Math.min(loest, x.n(r) / -f.stoich[r]);
+        const omf = omfangTilLikevekt(f.stoich, (f.n * F * dE) / (R * x.T), x, tomt);
+        // Likevekt praktisk talt helt til venstre: sporomsetningen er usynlig og skal ikke stå i loggen.
+        if (omf < 0.02 * Math.min(loest, tomt)) continue;
+        tak = 0.6 * omf;
+      }
+      rate = Math.min(rate, tak / dt);
+      if (!(rate > 0)) continue;
+
+      const oxN = hoved(a.ox), redN = hoved(b.red), belegg = f.metall && f.avsatt;
+      ut.push({
+        id: f.id, par: [a.id, b.id], stoich: f.stoich, rate, dE, ligning: x.pH > 9 ? f.basisk : f.ligning,
+        navn: `${kap(nf(redN))} oksideres av ${nf(oxN)}`,
+        observasjon: belegg ? `${BELEGG[f.avsatt!] ?? `Det legger seg et belegg av ${nf(f.avsatt!)}`} på overflaten av ${nf(f.metall!)}.`
+          : f.metall ? `${kap(nf(f.metall))} løses langsomt opp.` : f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : SER_RED[redN] ?? SER_OX[oxN] ?? 'Ingen tydelig fargeendring.',
+        forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${e(a).toFixed(2).replace('.', ',')} V) enn paret ${b.id.replace('/', ' / ')} (${e(b).toFixed(2).replace('.', ',')} V) `
+          + `og tar elektroner fra ${nf(redN)}. ${kap(nf(redN))} oksideres, ${nf(oxN)} reduseres.`,
+        effekter: belegg ? { paa: f.metall, form: 'belegg' } : f.avsatt ? { form: 'bunnfall' } : undefined,
+      });
+    }
+  }
+  return ut;
+}

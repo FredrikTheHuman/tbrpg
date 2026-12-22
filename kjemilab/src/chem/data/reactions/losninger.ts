@@ -1,0 +1,210 @@
+/** Redoksreaksjoner, klokker og andre langsomme reaksjoner i vannløsning. */
+import type { KineticReaction, RateCtx } from '../../types.ts';
+import { cH, cOH, klem, met, motLikevekt, rx, spalt, terskel, tot, vaat } from './felles.ts';
+import { jodoformSubstrat } from './organisk.ts';
+
+const br = (x: RateCtx) => !!x.mem['BR:aktiv'] || !!x.mem['BR:slutt'];
+/** Andelen av H₂O₂/I⁻ som gir jod (surt) i stedet for katalytisk spalting. */
+const surt = (x: RateCtx) => met(cH(x), 1e-5);
+
+const klokker: KineticReaction[] = [
+  rx({
+    id: 'tiosulfat-syre', navn: 'Tiosulfat og syre', type: ['redoks', 'felling'], stoich: { 'aq:S2O3-2': -1, 'aq:H+': -2, 's:S': 1, 'aq:SO2': 1, H2O: 1 }, krever: ['aq:S2O3-2'],
+    // Tilnærmet 1. orden i tiosulfat og lav orden i H⁺; Ea ca. 55 kJ/mol gir dobling per 10 grader.
+    rate: (x) => { const h = cH(x); return x.pH > 4.5 ? 0 : 1.3e-3 * x.n('aq:S2O3-2') * Math.pow(h / 0.2, 0.25) * met(h, 0.005) * x.arr(55); },
+    observasjon: 'Først ser det ut som om ingenting skjer. Så blir løsningen blakk og gradvis melkegul, til man ikke lenger ser krysset under glasset. Det lukter svakt stikkende.',
+    forklaring: 'Tiosulfat disproporsjonerer i syre: det ene svovelatomet blir til fast svovel, det andre til SO₂. Tiden til krysset forsvinner er et mål på reaksjonsfarten. Dobler man konsentrasjonen av tiosulfat, halveres tiden omtrent, og 10 °C varmere halverer den også.',
+    effekter: { form: 'bunnfall', lukt: 'stikkende' }, fare: 'SO₂ irriterer luftveiene. Særlig astmatikere må passe seg.',
+  }),
+  rx({
+    id: 'persulfat-jodid', navn: 'Peroksodisulfat og jodid (jodklokke)', type: ['redoks'], stoich: { 'aq:S2O8-2': -1, 'aq:I-': -2, 'aq:SO4-2': 2, 'aq:I2': 1 },
+    rate: (x) => 6e-3 * x.V * tot(x, 'aq:S2O8-2') * tot(x, 'aq:I-') * x.arr(52) * (1 + 2e3 * (tot(x, 'aq:Cu+2') + tot(x, 'aq:Fe+2') + tot(x, 'aq:Fe+3'))),
+    observasjon: 'Uten tiosulfat blir løsningen langsomt gul og brun. Med tiosulfat og stivelse er den fargeløs til den plutselig slår om til blåsvart.',
+    forklaring: 'Peroksodisulfat oksiderer jodid langsomt til jod. Så lenge det finnes tiosulfat, blir jodet straks redusert igjen. Når tiosulfatet er brukt opp, slår fargen om. Reaksjonen er av første orden i begge reaktantene, og Fe²⁺ eller Cu²⁺ katalyserer den.',
+  }),
+  rx({
+    id: 'H2O2-jodid', navn: 'Hydrogenperoksid og jodid i syre (jodklokke)', type: ['redoks'], stoich: { 'aq:H2O2': -1, 'aq:I-': -2, 'aq:H+': -2, 'aq:I2': 1, H2O: 2 }, krever: ['aq:H2O2', 'aq:I-'],
+    // Liebhafsky & Mohammad 1933: k = 0,0115 + 0,175[H⁺] L/(mol·s) ved 25 °C.
+    rate: (x) => (br(x) ? 0 : (0.0115 + 0.175 * Math.min(cH(x), 2)) * x.V * x.c('aq:H2O2') * tot(x, 'aq:I-') * x.arr(56) * surt(x)),
+    observasjon: 'Med tiosulfat og stivelse er løsningen fargeløs en stund, og slår så om til blåsvart på et øyeblikk.',
+    forklaring: 'Hydrogenperoksid oksiderer jodid til jod i et langsomt trinn. Tiosulfat fanger jodet til det er brukt opp. Tiden før fargeskiftet viser hvor fort det langsomme trinnet går.',
+  }),
+  rx({
+    id: 'jodat-jodid', navn: 'Jodat og jodid i syre', type: ['redoks'], stoich: { 'aq:IO3-': -1, 'aq:I-': -5, 'aq:H+': -6, 'aq:I2': 3, H2O: 3 }, krever: ['aq:IO3-', 'aq:I-'],
+    // Dushman-reaksjonen, k ≈ 1,2·10⁹ L⁴/(mol⁴·s).
+    rate: (x) => { if (br(x)) return 0; const h = cH(x), i = tot(x, 'aq:I-'); return x.V * Math.min(5 * Math.min(tot(x, 'aq:IO3-'), i / 5), 1.2e9 * tot(x, 'aq:IO3-') * i * i * h * h); },
+    observasjon: 'I nøytral løsning skjer ingenting. Tilsettes det litt syre, blir løsningen straks brun av jod.',
+    forklaring: 'Jodat og jodid synproporsjonerer: jod med oksidasjonstall +5 og −1 møtes i 0. Seks H⁺ går med, så reaksjonen trenger syre. Den brukes til å lage nøyaktige jodløsninger til titrering.',
+  }),
+  rx({
+    id: 'landolt', navn: 'Jodat og sulfitt (Landolt-klokka)', type: ['redoks'], stoich: { 'aq:IO3-': -1, 'aq:SO3-2': -3, 'aq:I-': 1, 'aq:SO4-2': 3 },
+    rate: (x) => x.V * 0.9 * tot(x, 'aq:IO3-') * tot(x, 'aq:SO3-2') * x.arr(35) * met(cH(x), 1e-6),
+    observasjon: 'Løsningen er helt fargeløs, og slår så om til blåsvart i ett eneste øyeblikk.',
+    forklaring: 'Jodat reduseres langsomt til jodid av sulfitt. Jod som dannes, tas straks av sulfitten. Først når all sulfitt er brukt opp, blir jodet værende og farger stivelsen.',
+  }),
+];
+
+const oksidanter: KineticReaction[] = [
+  rx({
+    id: 'permanganat-oksalat', navn: 'Permanganat og oksalsyre', type: ['redoks', 'gassutvikling'], stoich: { 'aq:MnO4-': -2, 'aq:C2O4-2': -5, 'aq:H+': -16, 'aq:Mn+2': 2, 'aq:CO2': 10, H2O: 8 }, krever: ['aq:MnO4-', 'aq:C2O4-2'],
+    rate: (x) => (x.pH > 4 ? 0 : 0.5 * x.n('aq:MnO4-') * Math.min(8, (0.035 + 330 * tot(x, 'aq:Mn+2')) * tot(x, 'aq:C2O4-2') * x.arr(70)) * met(cH(x), 0.02)),
+    observasjon: 'I kald løsning holder den fiolette fargen seg lenge. Så forsvinner den raskere og raskere. I varm løsning (60–70 °C) avfarges det nesten med en gang, og det bobler litt.',
+    forklaring: 'Reaksjonen er treg i starten, men Mn²⁺ som dannes er katalysator for den. Det kalles autokatalyse. Oksalsyre er en urtitersubstans, så reaksjonen brukes til å bestemme konsentrasjonen av permanganatløsninger nøyaktig.',
+  }),
+  rx({
+    id: 'permanganat-HCl', navn: 'Permanganat og konsentrert saltsyre', type: ['redoks', 'gassutvikling'], stoich: { 'aq:MnO4-': -2, 'aq:Cl-': -10, 'aq:H+': -16, 'aq:Mn+2': 2, 'g:Cl2': 5, H2O: 8 }, krever: ['aq:MnO4-', 'aq:Cl-'],
+    rate: (x) => { if (x.pH > 0.7) return 0; const c = Math.min(tot(x, 'aq:Cl-'), 14); return 0.5 * x.n('aq:MnO4-') * 0.3 * Math.pow(c / 8, 4) * x.arr(50); },
+    observasjon: 'Det bruser, og det utvikles en gulgrønn, stikkende gass.', forklaring: 'Permanganat oksiderer kloridioner til klor. I fortynnet løsning går det for tregt til å merkes, men i konsentrert saltsyre er det en vanlig måte å lage klor på.',
+    effekter: { roeyk: { farge: '#c9d96a', styrke: 0.8 }, lukt: 'klor' }, fare: 'Klor er svært giftig. Avtrekk.',
+  }),
+  rx({
+    id: 'MnO2-HCl', navn: 'Brunstein og konsentrert saltsyre', type: ['redoks', 'gassutvikling'], stoich: { 's:MnO2': -1, 'aq:H+': -4, 'aq:Cl-': -2, 'aq:Mn+2': 1, 'g:Cl2': 1, H2O: 2 }, krever: ['s:MnO2', 'aq:Cl-'],
+    rate: (x) => { if (x.pH > 0.7) return 0; const c = Math.min(tot(x, 'aq:Cl-'), 14); return 2e-8 * x.area('MnO2') * Math.pow(c / 10, 5) * x.arr(75); },
+    observasjon: 'Ved oppvarming stiger det en gulgrønn gass opp fra den svarte blandingen.', forklaring: 'Slik oppdaget Scheele klor i 1774. Mangan(IV) oksiderer kloridioner til klor.', effekter: { roeyk: { farge: '#c9d96a', styrke: 0.6 }, lukt: 'klor' }, fare: 'Klor er svært giftig. Avtrekk.',
+  }),
+  rx({
+    id: 'klorat-HCl', navn: 'Klorat og konsentrert saltsyre', type: ['redoks', 'gassutvikling'], stoich: { 'aq:ClO3-': -1, 'aq:Cl-': -5, 'aq:H+': -6, 'g:Cl2': 3, H2O: 3 }, krever: ['aq:ClO3-', 'aq:Cl-'],
+    rate: (x) => { if (x.pH > 0.7) return 0; const c = Math.min(tot(x, 'aq:Cl-'), 14); return x.n('aq:ClO3-') * 0.02 * Math.pow(c / 8, 4) * x.arr(70); },
+    observasjon: 'Løsningen blir gulgrønn og det utvikles klor.', forklaring: 'Klorat og klorid synproporsjonerer til klor i sterk syre.', effekter: { lukt: 'klor' }, fare: 'Klor er svært giftig. Avtrekk.',
+  }),
+  rx({
+    id: 'klorin-syre', navn: 'Klorin og syre gir klorgass', type: ['redoks', 'gassutvikling'], stoich: { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1, H2O: 1 }, krever: ['aq:ClO-', 'aq:Cl-'],
+    // Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, K = 4,5·10⁻⁴; med pKa(HClO) = 7,53 blir K = 7,5·10¹⁰ for reaksjonen slik den står.
+    rate: (x) => (x.pH > 8.5 ? 0 : motLikevekt(x, { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1 }, 7.5e10, 0.6)),
+    observasjon: 'Blandingen blir gulgrønn og bruser, og det lukter sterkt av klor.', forklaring: 'Klorin inneholder både hypokloritt og klorid. I sur løsning synproporsjonerer de til giftig klorgass. Klorin må derfor aldri blandes med eddik, kalkfjerner eller andre sure rengjøringsmidler.',
+    effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.',
+  }),
+  rx({
+    id: 'klor-vann', navn: 'Klor i vann', type: ['redoks'], stoich: { 'aq:Cl2': -1, H2O: -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, krever: ['aq:Cl2'],
+    rate: (x) => motLikevekt(x, { 'aq:Cl2': -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, 1.33e-11, 0.6),
+    observasjon: 'Klorvann er svakt gulgrønt. Tilsettes lut, forsvinner fargen og klorlukten.', forklaring: 'Klor disproporsjonerer i vann til underklorsyrling og saltsyre. I basisk løsning går reaksjonen helt over, og vi får hypokloritt. Slik lages klorin.',
+  }),
+  rx({
+    id: 'klorin-ammoniakk', navn: 'Klorin og ammoniakk gir kloramin', type: ['redoks'], stoich: { 'aq:ClO-': -1, 'aq:NH3': -1, 'g:NH2Cl': 1, 'aq:OH-': 1 }, krever: ['aq:ClO-', 'aq:NH3'],
+    rate: (x) => (x.pH < 6 ? 0 : 2 * Math.min(x.n('aq:ClO-'), x.n('aq:NH3'))),
+    observasjon: 'Det utvikles en stikkende, irriterende gass.', forklaring: 'Hypokloritt bytter ut et hydrogenatom i ammoniakk med klor. Kloramin skader lungene, så klorin må aldri blandes med salmiakk.', effekter: { lukt: 'stikkende klor' }, fare: 'GIFTIG GASS. Bland aldri klorin med salmiakk.',
+  }),
+  rx({
+    id: 'jod-base', navn: 'Jod i lut', type: ['redoks'], stoich: { 'aq:I2': -3, 'aq:OH-': -6, 'aq:IO3-': 1, 'aq:I-': 5, H2O: 3 }, krever: ['aq:I2'],
+    rate: (x) => (x.pH < 9 ? 0 : (x.n('aq:I2') / 3) * Math.min(4, 30 * cOH(x)) * x.arr(40) * (jodoformSubstrat(x) ? 0.002 : 1)),
+    observasjon: 'Den brune fargen forsvinner når løsningen blir basisk, og kommer tilbake når den gjøres sur.', forklaring: 'Jod disproporsjonerer i base til jodid og jodat. Surgjøring snur reaksjonen.',
+  }),
+  rx({
+    id: 'brom-base', navn: 'Brom i lut', type: ['redoks'], stoich: { 'aq:Br2': -3, 'aq:OH-': -6, 'aq:BrO3-': 1, 'aq:Br-': 5, H2O: 3 }, krever: ['aq:Br2'],
+    rate: (x) => (x.pH < 9 ? 0 : (x.n('aq:Br2') / 3) * Math.min(4, 30 * cOH(x)) * x.arr(40)),
+    observasjon: 'Den oransje fargen forsvinner.', forklaring: 'Brom disproporsjonerer i basisk løsning. Derfor kan bromsøl uskadeliggjøres med base eller tiosulfat.',
+  }),
+  rx({
+    id: 'klorin-varm', navn: 'Hypokloritt disproporsjonerer', type: ['redoks'], stoich: { 'aq:ClO-': -3, 'aq:ClO3-': 1, 'aq:Cl-': 2 },
+    rate: (x) => (x.T < 310 ? 0 : 3e-9 * x.V * Math.pow(tot(x, 'aq:ClO-'), 2) * 1e2 * x.arr(105)),
+    observasjon: 'Ingen synlig endring, men klorinen mister blekekraften.', forklaring: 'I varm løsning går hypokloritt over til klorat og klorid. Klorin bør derfor stå kjølig.',
+  }),
+  rx({
+    id: 'krom3-H2O2', navn: 'Krom(III) oksideres i base', type: ['redoks'], stoich: { 'aq:Cr(OH)4-': -2, 'aq:H2O2': -3, 'aq:OH-': -2, 'aq:CrO4-2': 2, H2O: 8 }, krever: ['aq:Cr+3', 'aq:H2O2'],
+    rate: (x) => (x.pH < 11 ? 0 : 0.5 * x.n('aq:Cr+3') * Math.min(2, 0.02 * x.c('aq:H2O2') * x.arr(60))),
+    observasjon: 'Den grønne løsningen blir gul når den varmes.', forklaring: 'I basisk løsning er hydrogenperoksid sterkt nok til å oksidere krom(III) til gult kromat. I sur løsning går det motsatt vei.', fare: 'Kromater er kreftframkallende.',
+  }),
+  rx({
+    id: 'brunring', navn: 'Brunringprøven for nitrat', type: ['redoks', 'kompleks'], stoich: { 'aq:Fe+2': -3, 'aq:NO3-': -1, 'aq:H+': -4, 'aq:Fe+3': 3, 'aq:NO': 1, H2O: 2 }, krever: ['aq:Fe+2', 'aq:NO3-'],
+    rate: (x) => (x.pH > 0.5 ? 0 : 0.05 * Math.min(x.n('aq:Fe+2') / 3, x.n('aq:NO3-')) * terskel(tot(x, 'aq:SO4-2') + 0.3 * tot(x, 'aq:Cl-'), 5, 0.7)),
+    observasjon: 'Der den tunge svovelsyra møter løsningen, dannes det en brun ring.', forklaring: 'Jern(II) reduserer nitrat til NO i sterk syre. NO binder seg til resten av jern(II)-ionene og gir et brunt kompleks.',
+  }),
+  rx({
+    id: 'nitritt-syre', navn: 'Nitritt i syre', type: ['redoks', 'gassutvikling'], stoich: { 'aq:NO2-': -3, 'aq:H+': -2, 'aq:NO3-': 1, 'g:NO': 2, H2O: 1 }, krever: ['aq:NO2-'],
+    rate: (x) => (x.pH > 3 ? 0 : (x.n('aq:NO2-') / 3) * Math.min(1, 0.03 * tot(x, 'aq:NO2-') / 0.1 * met(cH(x), 0.01)) * x.arr(70)),
+    observasjon: 'Løsningen blir blekblå, det bobler, og gassen blir brun over væsken.', forklaring: 'Nitritt og syre gir salpetersyrling, HNO₂, som er ustabil og disproporsjonerer til nitrat og nitrogenmonoksid.', fare: 'Nitrogenoksider er giftige. Avtrekk.',
+  }),
+  rx({
+    id: 'ammonium-nitritt', navn: 'Ammonium og nitritt gir nitrogen', type: ['redoks', 'gassutvikling'], stoich: { 'aq:NH4+': -1, 'aq:NO2-': -1, 'g:N2': 1, H2O: 2 },
+    rate: (x) => (x.T < 310 ? 0 : x.V * tot(x, 'aq:NH4+') * tot(x, 'aq:NO2-') * spalt(x, 80, 110, 0.02) * klem(9 - x.pH)),
+    observasjon: 'Den varme løsningen bobler jevnt av en fargeløs gass som slukker en flamme.', forklaring: 'Nitrogen med oksidasjonstall −3 og +3 synproporsjonerer til nitrogengass.', fare: 'Reaksjonen er eksoterm og kan løpe løpsk.',
+  }),
+  rx({
+    id: 'svovel-sulfitt', navn: 'Svovel og sulfitt gir tiosulfat', type: ['redoks', 'syntese'], stoich: { 's:S': -1, 'aq:SO3-2': -1, 'aq:S2O3-2': 1 },
+    rate: (x) => (x.pH < 6.5 || x.T < 320 ? 0 : Math.min(x.n('s:S'), x.n('aq:SO3-2')) * spalt(x, 98, 90, 0.002)),
+    observasjon: 'Svovelpulveret forsvinner langsomt når blandingen kokes.', forklaring: 'Sulfittionet binder et svovelatom og blir til tiosulfat.',
+  }),
+];
+
+const luft: KineticReaction[] = [
+  rx({
+    id: 'Fe2-luft', navn: 'Jern(II) oksideres av luft', type: ['redoks'], stoich: { 'aq:Fe+2': -4, 'aq:O2': -1, 'aq:H+': -4, 'aq:Fe+3': 4, H2O: 2 }, krever: ['aq:Fe+2', 'aq:O2'],
+    // Stumm & Lee: −d[Fe²⁺]/dt = k[Fe²⁺]·p(O₂)·[OH⁻]², k = 8·10¹³ L²/(mol²·bar·min).
+    rate: (x) => { const o = cOH(x); return x.pH < 4 ? 0 : 0.25 * x.n('aq:Fe+2') * Math.min(3, 1e15 * x.c('aq:O2') * o * o); },
+    observasjon: 'Den blekgrønne løsningen blir gradvis gulbrun og grumsete.', forklaring: 'Oksygen fra lufta oksiderer Fe²⁺ til Fe³⁺, som felles som rustbrunt hydroksid. Det går mye raskere i basisk enn i sur løsning. Derfor holdes jern(II)løsninger svakt sure.',
+  }),
+  rx({
+    id: 'Fe(OH)2-luft', navn: 'Jern(II)hydroksid oksideres av luft', type: ['redoks'], stoich: { 's:Fe(OH)2': -4, 'aq:O2': -1, H2O: -2, 's:Fe(OH)3': 4 },
+    rate: (x) => 0.25 * 0.02 * x.n('s:Fe(OH)2') * (x.c('aq:O2') / 2.6e-4) * (0.3 + 0.7 * x.stir),
+    observasjon: 'Det grønnhvite bunnfallet blir mørkegrønt og så rustbrunt, først øverst der det er i kontakt med luft.', forklaring: 'Jern(II)hydroksid tar lett opp oksygen og blir til jern(III)hydroksid. Bunnfallet er nesten hvitt bare hvis luft holdes helt ute.', effekter: { form: 'bunnfall' },
+  }),
+  rx({
+    id: 'Mn(OH)2-luft', navn: 'Mangan(II)hydroksid oksideres av luft', type: ['redoks'], stoich: { 's:Mn(OH)2': -2, 'aq:O2': -1, 's:MnO2': 2, H2O: 2 },
+    rate: (x) => 0.5 * 0.03 * x.n('s:Mn(OH)2') * (x.c('aq:O2') / 2.6e-4) * (0.3 + 0.7 * x.stir),
+    observasjon: 'Det hvite bunnfallet blir fort brunt.', forklaring: 'Mangan(II) oksideres til brun mangan(IV)oksid i basisk løsning. Winklers metode for å måle oksygen i vann bygger på dette.', effekter: { form: 'bunnfall' },
+  }),
+  rx({
+    id: 'Co-ammin-luft', navn: 'Kobolt(II)ammin oksideres av luft', type: ['redoks', 'kompleks'], stoich: { 'aq:Co(NH3)6+2': -4, 'aq:O2': -1, H2O: -2, 'aq:Co(NH3)6+3': 4, 'aq:OH-': 4 }, krever: ['aq:Co+2', 'aq:O2'],
+    rate: (x) => 0.25 * 0.02 * (x.c('aq:Co(NH3)6+2') + x.c('aq:Co(NH3)4+2')) * x.V * (x.c('aq:O2') / 2.6e-4),
+    observasjon: 'Den gulbrune løsningen blir gradvis rødbrun.', forklaring: 'Ammoniakk stabiliserer kobolt(III) så sterkt at oksygen fra lufta klarer å oksidere kobolt(II).',
+  }),
+  rx({
+    id: 'rust', navn: 'Jern ruster', type: ['redoks'], stoich: { 's:Fe': -4, 'aq:O2': -3, H2O: -6, 's:Fe(OH)3': 4 }, krever: ['s:Fe', 'aq:O2'],
+    rate: (x) => {
+      const offer = x.c('s:Zn') || x.c('s:Mg') ? 0.02 : 1, kobber = x.c('s:Cu') || x.c('s:C') ? 4 : 1;
+      const salt = 1 + 3 * met(tot(x, 'aq:Cl-'), 0.1), sur = 1 + 4 * met(cH(x), 1e-3), base = 1 / (1 + Math.exp((x.pH - 10) / 0.4));
+      return 0.25 * 2.2e-7 * x.area('Fe') * x.c('aq:O2') * salt * sur * base * offer * kobber * x.arr(40);
+    },
+    observasjon: 'Etter en tid får jernet brune flekker, og det legger seg rust på bunnen.', forklaring: 'Jern oksideres der metallet er mest utsatt, og oksygen reduseres et annet sted på overflaten. Elektronene går gjennom metallet, ionene gjennom vannet. Derfor ruster jern fortere i saltvann. Sink eller magnesium i kontakt med jernet oksideres i stedet og beskytter det.',
+    effekter: { paa: 'Fe', form: 'belegg' },
+  }),
+  ...(['AgCl', 'AgBr', 'AgI'] as const).map((s, i) => rx({
+    id: `lys-${s}`, navn: `${['Sølvklorid', 'Sølvbromid', 'Sølvjodid'][i]} mørkner i lys`, type: ['redoks', 'spalting'], stoich: { ['s:' + s]: -2, 's:Ag': 2, [['aq:Cl2', 'aq:Br2', 'aq:I2'][i]]: 1 },
+    // Bare overflatelaget svartner: farten avtar kraftig når noen prosent er omdannet.
+    rate: (x) => { const n = x.n('s:' + s), a = x.n('s:Ag'); return x.V < 1e-6 ? 0 : 0.5 * [6e-5, 2e-4, 1e-5][i] * x.lys * n / (1 + 60 * a / Math.max(n, 1e-12)); },
+    observasjon: `Det ${['hvite', 'blekgule', 'gule'][i]} bunnfallet blir gråfiolett når det står i lys.`, forklaring: 'Lys får et elektron til å gå fra halogenidionet til sølvionet, og det dannes små korn av sølv. Slik virker svart-hvitt-film.', effekter: { form: 'bunnfall' },
+  })),
+];
+
+const kamelon: KineticReaction[] = [
+  rx({
+    id: 'kamelon-1', navn: 'Kamelonreaksjonen: fiolett til grønt', type: ['redoks'], stoich: { 'aq:MnO4-': -2, 'aq:glukose': -1, 'aq:OH-': -3, 'aq:MnO4-2': 2, 'aq:glukonat-': 1, H2O: 2 }, krever: ['aq:MnO4-', 'aq:glukose'],
+    rate: (x) => (x.pH < 11 ? 0 : 0.5 * x.n('aq:MnO4-') * Math.min(3, 20 * x.c('aq:glukose') * cOH(x) * x.arr(50))),
+    observasjon: 'Den fiolette løsningen blir blå og så grønn.', forklaring: 'Glukose reduserer permanganat (Mn +7, fiolett) til manganat (Mn +6, grønn) i basisk løsning. Blåfargen er en blanding av fiolett og grønt.',
+  }),
+  rx({
+    id: 'kamelon-2', navn: 'Kamelonreaksjonen: grønt til gulbrunt', type: ['redoks'], stoich: { 'aq:MnO4-2': -1, 'aq:glukose': -1, 's:MnO2': 1, 'aq:glukonat-': 1, 'aq:OH-': 1 },
+    rate: (x) => x.n('aq:MnO4-2') * Math.min(1, 1.6 * x.c('aq:glukose') * Math.min(cOH(x), 0.3) * x.arr(50)),
+    observasjon: 'Den grønne løsningen blir gul og til slutt gulbrun.', forklaring: 'Manganat reduseres videre til mangan(IV)oksid (Mn +4), som gir en gulbrun, finfordelt suspensjon.', effekter: { form: 'bunnfall' },
+  }),
+  rx({
+    id: 'kamelon-sukker-1', navn: 'Kamelonreaksjonen med sukker: fiolett til grønt', type: ['redoks'], stoich: { 'aq:MnO4-': -48, 'aq:sakkarose': -1, 'aq:OH-': -72, 'aq:MnO4-2': 48, 'aq:CO3-2': 12, H2O: 47 }, krever: ['aq:MnO4-', 'aq:sakkarose'],
+    rate: (x) => (x.pH < 11 ? 0 : (x.n('aq:MnO4-') / 48) * Math.min(3, 6 * x.c('aq:sakkarose') * cOH(x) * x.arr(50))),
+    observasjon: 'Den fiolette løsningen blir blå og så grønn.', forklaring: 'Sukkeret reduserer permanganat (Mn +7) til grønt manganat (Mn +6) i basisk løsning. Ligningen viser fullstendig oksidasjon av sukkeret; i virkeligheten stopper mye av det underveis.',
+  }),
+  rx({
+    id: 'kamelon-sukker-2', navn: 'Kamelonreaksjonen med sukker: grønt til gulbrunt', type: ['redoks'], stoich: { 'aq:MnO4-2': -24, 'aq:sakkarose': -1, H2O: -1, 's:MnO2': 24, 'aq:CO3-2': 12, 'aq:OH-': 24 }, krever: ['aq:MnO4-2', 'aq:sakkarose'],
+    rate: (x) => (x.n('aq:MnO4-2') / 24) * Math.min(1, 0.5 * x.c('aq:sakkarose') * Math.min(cOH(x), 0.3) * x.arr(50)),
+    observasjon: 'Den grønne løsningen blir gul og til slutt gulbrun.', forklaring: 'Manganat reduseres videre til gulbrunt mangan(IV)oksid (Mn +4).', effekter: { form: 'bunnfall' },
+  }),
+];
+
+const salter: KineticReaction[] = [
+  ...([['NH4Cl', 'ammoniumklorid', 'aq:Cl-'], ['NH4SCN', 'ammoniumtiocyanat', 'aq:SCN-'], ['NH4NO3', 'ammoniumnitrat', 'aq:NO3-']] as const).map(([s, n, a]) => rx({
+    id: `Ba(OH)2-${s}`, navn: `Bariumhydroksid og ${n}`, type: ['syre-base'], stoich: { 's:Ba(OH)2_8H2O': -1, ['s:' + s]: -2, 'aq:Ba+2': 1, [a]: 2, 'aq:NH3': 2, H2O: 10 },
+    rate: (x) => 0.04 * (0.15 + x.stir) * Math.min(x.n('s:Ba(OH)2_8H2O'), x.n('s:' + s) / 2),
+    observasjon: 'De to tørre, hvite stoffene blir til en våt grøt når de røres sammen. Det lukter ammoniakk, og begeret blir så kaldt at det fryser fast til en våt trekloss.',
+    forklaring: 'Reaksjonen er endoterm, men går av seg selv fordi entropien øker kraftig: tre faste formelenheter blir til mange frie ioner og molekyler.', effekter: { lukt: 'ammoniakk' }, fare: 'Bariumsalter er giftige.',
+  })),
+  rx({
+    id: 'sulfid-syre-FeS', navn: 'Jernsulfid og syre', type: ['gassutvikling', 'syre-base'], stoich: { 's:FeS': -1, 'aq:H+': -2, 'aq:Fe+2': 1, 'g:H2S': 1 }, krever: ['s:FeS'],
+    rate: (x) => (x.pH > 4 ? 0 : 2e-6 * x.area('FeS') * cH(x) * x.arr(40)),
+    observasjon: 'Det bobler, og det lukter råtne egg.', forklaring: 'Sulfidionet er en sterk base og tar opp to protoner. Hydrogensulfid slipper ut som gass.', effekter: { lukt: 'råtne egg' }, fare: 'H₂S er svært giftig, og luktesansen lammes ved høye konsentrasjoner. Avtrekk.',
+  }),
+  ...([['Na2O', 'Na+', 'Natriumoksid'], ['K2O', 'K+', 'Kaliumoksid'], ['Li2O', 'Li+', 'Litiumoksid']] as const).map(([s, i, n]) => rx({
+    id: `oksid-vann-${s}`, navn: `${n} og vann`, type: ['syre-base'], stoich: { ['s:' + s]: -1, H2O: -1, ['aq:' + i]: 2, 'aq:OH-': 2 },
+    rate: (x) => (vaat(x) ? 0.4 * x.n('s:' + s) : 0), observasjon: 'Pulveret løses under kraftig varmeutvikling, og løsningen blir sterkt basisk.', forklaring: 'Oksidionet er en svært sterk base og tar et proton fra vann, slik at det dannes to hydroksidioner. Metalloksider er basiske.', effekter: { lyd: 'fres' }, fare: 'Etsende.',
+  })),
+];
+
+export const LOSNINGER: KineticReaction[] = [...klokker, ...oksidanter, ...luft, ...kamelon, ...salter];

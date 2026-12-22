@@ -1,0 +1,80 @@
+/** Uorganiske syrer. HCl, HF, HBr og HI er gassen; løsningen (saltsyre osv.) er samme stoff med oppgitt konsentrasjon. Kilder og regler: se uorganisk.ts. */
+import type { Substance } from '../../types.ts';
+
+export const SYRER: Substance[] = [
+  {
+    id: 'HCl', formula: 'HCl', navn: 'hydrogenklorid', cas: '7647-01-0', fase: 'g', klasse: ['syre', 'gass'],
+    trivial: ['saltsyre', 'magesyre', 'saltsyregass', 'murerrens'], synonymer: ['hydrochloric acid', 'hydrogen chloride', 'muriatic acid'],
+    smp: -114.2, kp: -85, Hf: -92.3, Cp: 29.1, dHvap: 16.15, aq: { stoich: { 'H+': 1, 'Cl-': 1 }, fri: true }, farge: '#ffffff', former: [],
+    losning: { konsentrert: 12.1, vanlige: [0.1, 0.5, 1, 2, 3, 6, 12], merknad: 'Konsentrert saltsyre er 37 % og 12 mol/L.' },
+    ghs: ['GHS05', 'GHS07'], H: ['H290', 'H314', 'H335'], signal: 'Fare',
+    beskrivelse: 'Fargeløs gass med stikkende lukt. Løst i vann kalles den saltsyre, en sterk syre som også finnes i magesekken. Konsentrert saltsyre ryker i fuktig luft.', paaHylla: true,
+  },
+  {
+    id: 'H2SO4', formula: 'H2SO4', navn: 'svovelsyre', cas: '7664-93-9', fase: 'l', klasse: ['syre'],
+    trivial: ['vitriololje'], synonymer: ['sulfuric acid', 'sulphuric acid', 'oil of vitriol'],
+    tetthet: 1.83, smp: 10.4, kp: 337, Hf: -814, Cp: 138.9, dHfus: 10.71, dHvap: 59.8, aq: { stoich: { 'H+': 2, 'SO4-2': 1 }, fri: true }, farge: '#fdfdfc', former: [],
+    losning: { konsentrert: 18, vanlige: [0.05, 0.1, 0.5, 1, 2, 3, 18], merknad: 'Konsentrert svovelsyre er 96–98 % og 18 mol/L. Batterisyre er omtrent 4,5 mol/L.' },
+    ghs: ['GHS05'], H: ['H290', 'H314'], signal: 'Fare',
+    beskrivelse: 'Tung, oljeaktig og fargeløs væske. Sterk toprotisk syre som utvikler mye varme med vann: hell alltid syren i vannet. Konsentrert syre suger vann ut av sukker og papir så de forkuller.', paaHylla: true,
+  },
+  {
+    id: 'HNO3', formula: 'HNO3', navn: 'salpetersyre', cas: '7697-37-2', fase: 'l', klasse: ['syre'],
+    trivial: ['skjedevann'], synonymer: ['nitric acid', 'aqua fortis'], tetthet: 1.51, smp: -41.6, kp: 83, Hf: -174.1, Cp: 109.9, dHfus: 10.5, dHvap: 39.1,
+    aq: { stoich: { 'H+': 1, 'NO3-': 1 }, fri: true }, farge: '#fbfaf0', former: [],
+    losning: { konsentrert: 14.4, vanlige: [0.1, 0.5, 1, 2, 6, 14.4], merknad: 'Konsentrert salpetersyre er 65 % og 14,4 mol/L.' },
+    ghs: ['GHS03', 'GHS05', 'GHS06'], H: ['H272', 'H290', 'H314', 'H331'], signal: 'Fare',
+    beskrivelse: 'Fargeløs, etsende væske som gulner i lys. Sterk syre og oksidasjonsmiddel som løser kobber og sølv under utvikling av brune, giftige nitrøse gasser. Gir gule flekker på huden.', paaHylla: true,
+  },
+  {
+    id: 'H3PO4', formula: 'H3PO4', navn: 'fosforsyre', cas: '7664-38-2', fase: 's', klasse: ['syre'],
+    trivial: ['ortofosforsyre', 'rustfjerner'], synonymer: ['phosphoric acid', 'orthophosphoric acid', 'E338'],
+    tetthet: 1.88, smp: 42.4, Hf: -1284.4, Cp: 106.1, dHfus: 13.4, aq: { stoich: { 'H+': 3, 'PO4-3': 1 }, fri: true }, farge: '#fdfdfd', former: ['krystaller'],
+    losning: { konsentrert: 14.7, vanlige: [0.1, 0.5, 1, 3, 14.7], merknad: 'Konsentrert fosforsyre er 85 % og 14,7 mol/L.' },
+    ghs: ['GHS05', 'GHS07'], H: ['H290', 'H302', 'H314'], signal: 'Fare',
+    beskrivelse: 'Middels sterk, treprotisk syre. Selges som en seig, 85 % løsning. Gir syrlig smak i cola og brukes i rustfjerner.', paaHylla: true,
+  },
+  {
+    id: 'H3BO3', formula: 'H3BO3', navn: 'borsyre', cas: '10043-35-3', fase: 's', klasse: ['syre'],
+    trivial: ['ortoborsyre', 'borvann'], synonymer: ['boric acid', 'orthoboric acid', 'E284'], tetthet: 1.5, smp: 170.9, Hf: -1094.3, Cp: 86.1, dHfus: 22.3,
+    aq: { stoich: { H3BO3: 1 }, s: [[0, 2.59], [10, 3.62], [20, 4.95], [30, 6.64], [40, 8.79], [50, 11.4], [60, 14.9], [70, 18.7], [80, 23.6], [90, 30.3], [100, 38]] },
+    etanol: 11.2, farge: '#fcfcfc', former: ['krystaller', 'pulver'], losning: { vanlige: [0.1, 0.5] }, flammefarge: { hex: '#4be052', navn: 'grønn' },
+    ghs: ['GHS08'], H: ['H360'], signal: 'Fare',
+    beskrivelse: 'Hvite, såpeglatte flak av en svært svak syre. Løst i metanol eller etanol gir den grønn flamme. Reproduksjonsskadelig, og derfor ikke lenger brukt i elevforsøk.', paaHylla: true,
+  },
+  {
+    id: 'HF', formula: 'HF', navn: 'hydrogenfluorid', cas: '7664-39-3', fase: 'g', klasse: ['syre', 'gass'],
+    trivial: ['flussyre', 'fluss-syre'], synonymer: ['hydrofluoric acid', 'hydrogen fluoride'], smp: -83.4, kp: 19.5, Hf: -273.3, Cp: 29.1, dHvap: 7.5,
+    aq: { stoich: { 'H+': 1, 'F-': 1 }, fri: true }, farge: '#ffffff', former: [], losning: { konsentrert: 23, vanlige: [0.1, 1] },
+    ghs: ['GHS05', 'GHS06'], H: ['H300', 'H310', 'H330', 'H314'], signal: 'Fare',
+    beskrivelse: 'Fargeløs gass eller lavtkokende væske. Løst i vann kalles den flussyre, som etser glass. Livsfarlig: trenger gjennom huden og binder kalsium i kroppen. Ikke tillatt i skolen.', paaHylla: false,
+  },
+  {
+    id: 'HBr', formula: 'HBr', navn: 'hydrogenbromid', cas: '10035-10-6', fase: 'g', klasse: ['syre', 'gass'],
+    trivial: ['hydrobromsyre', 'bromhydrogensyre'], synonymer: ['hydrobromic acid', 'hydrogen bromide'], smp: -86.8, kp: -66.4, Hf: -36.3, Cp: 29.1,
+    aq: { stoich: { 'H+': 1, 'Br-': 1 }, fri: true }, farge: '#ffffff', former: [],
+    losning: { konsentrert: 8.9, vanlige: [0.1, 1], merknad: 'Konsentrert hydrobromsyre er 48 % og 8,9 mol/L.' },
+    ghs: ['GHS05', 'GHS07'], H: ['H290', 'H314', 'H335'], signal: 'Fare',
+    beskrivelse: 'Fargeløs, stikkende gass som ryker i fuktig luft og gir en sterk syre i vann.', paaHylla: true,
+  },
+  {
+    id: 'HI', formula: 'HI', navn: 'hydrogenjodid', cas: '10034-85-2', fase: 'g', klasse: ['syre', 'gass'],
+    trivial: ['hydrojodsyre', 'jodhydrogensyre'], synonymer: ['hydroiodic acid', 'hydrogen iodide'], smp: -50.8, kp: -35.5, Hf: 26.5, Cp: 29.2,
+    aq: { stoich: { 'H+': 1, 'I-': 1 }, fri: true }, farge: '#ffffff', former: [],
+    losning: { konsentrert: 7.6, vanlige: [0.1, 1], merknad: 'Konsentrert hydrojodsyre er 57 % og 7,6 mol/L.' }, ghs: ['GHS05'], H: ['H314'], signal: 'Fare',
+    beskrivelse: 'Fargeløs, stikkende gass som gir en sterk syre i vann. Løsningen blir raskt brun fordi luft oksiderer jodid til jod.', paaHylla: true,
+  },
+  {
+    id: 'HClO4', formula: 'HClO4', navn: 'perklorsyre', cas: '7601-90-3', fase: 'l', klasse: ['syre'],
+    trivial: [], synonymer: ['perchloric acid'], tetthet: 1.77, smp: -112, kp: 90, Hf: -40.6, dHvap: 43.6, aq: { stoich: { 'H+': 1, 'ClO4-': 1 }, fri: true },
+    farge: '#fefefe', former: [], losning: { konsentrert: 11.7, vanlige: [0.1, 1], merknad: 'Konsentrert perklorsyre er 70 % og 11,7 mol/L.' },
+    ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS08'], H: ['H271', 'H290', 'H302', 'H314', 'H373'], signal: 'Fare',
+    beskrivelse: 'En av de sterkeste syrene. Fortynnet er den lite oksiderende, men varm og konsentrert kan den eksplodere med organiske stoffer. Brukes ikke i skolen.', paaHylla: false,
+  },
+  {
+    id: 'HIO3', formula: 'HIO3', navn: 'jodsyre', cas: '7782-68-5', fase: 's', klasse: ['syre'],
+    trivial: [], synonymer: ['iodic acid'], tetthet: 4.63, Hf: -230.1, aq: { stoich: { 'H+': 1, 'IO3-': 1 }, s: [[0, 236], [20, 269], [40, 295]] },
+    farge: '#fcfcfa', former: ['krystaller'], ghs: ['GHS03', 'GHS05'], H: ['H272', 'H314'], signal: 'Fare',
+    beskrivelse: 'Hvite krystaller av en middels sterk syre som også er oksidasjonsmiddel.', paaHylla: true,
+  },
+];

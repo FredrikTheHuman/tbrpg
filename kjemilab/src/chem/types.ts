@@ -51,6 +51,13 @@ export interface ComponentDef {
   kow?: number;
   /** Gass som er i Henry-likevekt med denne komponenten. */
   gass?: SubstanceId;
+  /**
+   * Kolloid eller emulsjon (kasein, emulgert fett, såpe, stivelse): gjør væsken uklar uten å sedimentere.
+   * spredning = turbiditet per cm per mol/L, farge = spredfarge sRGB-hex.
+   */
+  kolloid?: { spredning: number; farge: string };
+  /** Skumdannende evne, 0..1 ved vanlig bruksmengde (såpe, tensider, protein). */
+  skum?: number;
 }
 
 /** Sekundær species: Σ ν·komponent + h2o·H2O ⇌ species. Eks. OH-: {H+: -1}, h2o: 1, logK -13.995. */
@@ -151,7 +158,7 @@ export interface Substance {
   /** Blandinger (klorin, eddik, rødkålsaft): sammensetning per liter eller per 100 g. */
   blanding?: { per: 'L' | '100g'; deler: { sub: SubstanceId; mol?: number; g?: number }[]; tetthet?: number };
   /** Brennbart i luft: antennelsestemperatur °C og flammefarge/type. */
-  brenner?: { Tign: number; flamme: string };
+  brenner?: { Tign: number; flamme: string; /** Flammepunkt °C: dampen over væsken lar seg tenne herfra. */ flammepunkt?: number };
   /** Flammefarge (flammetest), sRGB-hex, og navn 'murstensrød'. */
   flammefarge?: { hex: string; navn: string };
   ghs: GHS[];
@@ -227,6 +234,8 @@ export interface KineticReaction {
     form?: Form;
   };
   fare?: string;
+  /** Andel av reaksjonsvarmen som blir i blandingen (resten går bort med flamme og avgasser). Default 1. */
+  varmeandel?: number;
 }
 
 /** Halvreaksjon for den generelle redoksmotoren: ox + n e⁻ → red (begge sider balansert med H+ og H2O). */
@@ -243,6 +252,10 @@ export interface RedoxCouple {
   kRed: number;
   /** Overpotensial i V ved elektrolyse på inert elektrode. */
   eta?: number;
+  /** pH-område der dette er produktet man faktisk får (permanganat: Mn²⁺ / MnO₂ / MnO₄²⁻). Myk overgang. */
+  pH?: [number, number];
+  /** Oksidasjonen er syrekatalysert: hastigheten ganges med [H⁺]/([H⁺] + syre). */
+  syre?: number;
   ligning: string;
 }
 

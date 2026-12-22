@@ -1,0 +1,435 @@
+/** Organiske og biokjemiske reaksjoner: estere, oksidasjon av alkoholer, påvisningsreaksjoner, polymerer, enzymer og fargereaksjoner. */
+import type { KineticReaction, RateCtx, Ref } from '../../types.ts';
+import { cH, cOH, C, enzym, klem, met, rx, terskel, tot, vaat } from './felles.ts';
+
+/** mol/L regnet over hele væsken når det er lite vann (konsentrert blanding av syre og alkohol), ellers i vannfasen. */
+const blandet = (x: RateCtx) => { const V = x.V + x.Vorg; return V > 1e-7 && x.n('H2O') / V < 25; };
+/** Syrekatalysator: H⁺, eller svovelsyre/fosforsyre i nesten vannfri blanding der pH ikke gir mening. */
+const kat = (x: RateCtx) => klem(blandet(x) ? Math.max((x.n('aq:SO4-2') + 0.1 * x.n('aq:PO4-3')) / (x.V + x.Vorg), x.V > 0 ? x.c('aq:H+') : 0) : cH(x), 0, 2);
+/** Konsentrert svovelsyre: 0 under ca. 9 mol/L, 1 over 13. */
+const konsSvovel = (x: RateCtx) => (x.V < 1e-5 ? 0 : terskel(x.n('aq:SO4-2') / x.V, 11, 0.7));
+
+// ------------------------------------------------------------------ estere
+
+interface Syre { ref: Ref; stoff: string; anion: Ref; navn: string }
+const S: Record<string, Syre> = {
+  metan: { ref: 'aq:HCOOH', stoff: 'metansyre', anion: 'aq:HCOO-', navn: 'metansyre' },
+  etan: { ref: 'aq:CH3COOH', stoff: 'etansyre', anion: 'aq:CH3COO-', navn: 'etansyre' },
+  propan: { ref: 'aq:propansyre', stoff: 'propansyre', anion: 'aq:C2H5COO-', navn: 'propansyre' },
+  butan: { ref: 'aq:butansyre', stoff: 'butansyre', anion: 'aq:C3H7COO-', navn: 'butansyre' },
+  benzo: { ref: 'aq:benzosyre', stoff: 'benzosyre', anion: 'aq:C6H5COO-', navn: 'benzosyre' },
+  salisyl: { ref: 'aq:salisylsyre', stoff: 'salisylsyre', anion: 'aq:Hsalisylat-', navn: 'salisylsyre' },
+};
+/** [ester, syre, alkohol, relativ fart for forestring, k(OH⁻) ved 25 °C i L/(mol·s), lukt] */
+const ESTERE: [string, keyof typeof S, string, number, number, string][] = [
+  ['metylmetanoat', 'metan', 'metanol', 10, 36, 'eterisk, rom'],
+  ['etylmetanoat', 'metan', 'etanol', 8, 26, 'rom og bringebær'],
+  ['metyletanoat', 'etan', 'metanol', 2, 0.18, 'lim'],
+  ['etyletanoat', 'etan', 'etanol', 1, 0.11, 'neglelakkfjerner og pære'],
+  ['propyletanoat', 'etan', 'propan-1-ol', 1, 0.087, 'pære'],
+  ['butyletanoat', 'etan', 'butan-1-ol', 1, 0.075, 'eple og banan'],
+  ['2-metylpropyletanoat', 'etan', '2-metylpropan-1-ol', 0.9, 0.07, 'kirsebær og bringebær'],
+  ['pentyletanoat', 'etan', 'pentan-1-ol', 1, 0.07, 'pære og banan'],
+  ['3-metylbutyletanoat', 'etan', '3-metylbutan-1-ol', 1, 0.07, 'banan (pæredrops)'],
+  ['heksyletanoat', 'etan', 'heksan-1-ol', 1, 0.07, 'frukt og blomster'],
+  ['oktyletanoat', 'etan', 'oktan-1-ol', 1, 0.06, 'appelsin'],
+  ['benzyletanoat', 'etan', 'fenylmetanol', 1, 0.2, 'sjasmin og pære'],
+  ['etylpropanoat', 'propan', 'etanol', 0.9, 0.09, 'ananas'],
+  ['metylbutanoat', 'butan', 'metanol', 1, 0.09, 'eple og ananas'],
+  ['etylbutanoat', 'butan', 'etanol', 0.5, 0.055, 'ananas'],
+  ['pentylbutanoat', 'butan', 'pentan-1-ol', 0.5, 0.04, 'aprikos'],
+  ['metylsalisylat', 'salisyl', 'metanol', 0.05, 0.001, 'vintergrønt (tyggegummi og muskelsalve)'],
+  ['metylbenzoat', 'benzo', 'metanol', 0.05, 0.008, 'feijoa og blomster'],
+];
+/** Estere som er for lite løselige til å ha egen løst form. */
+const BARE_ORG = new Set(['heksyletanoat', 'oktyletanoat', 'pentylbutanoat']);
+
+function ester([id, syre, alk, f, kOH, lukt]: (typeof ESTERE)[number]): KineticReaction[] {
+  const s = S[syre], E: Ref = (BARE_ORG.has(id) ? 'org:' : 'aq:') + id, A: Ref = 'aq:' + alk;
+  // Netto fart i mol/s. K ≈ 4 for de fleste karboksylsyrer og primære alkoholer (Berthelot).
+  const netto = (x: RateCtx) => {
+    const b = blandet(x), V = b ? x.V + x.Vorg : x.V;
+    if (V < 1e-6) return 0;
+    const c = (r: Ref, st: string) => (x.n(r) + (b ? x.n('org:' + st) : 0)) / V;
+    const cE = b ? (x.n('aq:' + id) + x.n('org:' + id)) / V : BARE_ORG.has(id) ? 0.002 * Math.min(1, x.n(E) * 1e3) : x.c(E);
+    return 4.7e-5 * f * V * kat(x) * (c(s.ref, s.stoff) * c(A, alk) - (cE * x.n('H2O')) / V / 4) * x.arr(60);
+  };
+  return [
+    rx({
+      id: 'forestring-' + id, navn: `Forestring: ${id}`, type: ['organisk'], pil: '⇌', stoich: { [s.ref]: -1, [A]: -1, [E]: 1, H2O: 1 },
+      // I tynn, sur løsning dannes det så lite ester at det verken lukter eller synes.
+      rate: (x) => { const r = netto(x); return r > 1e-7 * (x.V + x.Vorg) * 1000 * 0.01 ? r : 0; },
+      observasjon: `Etter noen minutter i varmt vannbad lukter det av ${lukt}. Heller man blandingen i vann, legger esteren seg som et tynt lag på toppen.`,
+      forklaring: `${s.navn[0].toUpperCase() + s.navn.slice(1)} og ${alk} gir esteren ${id} og vann i en kondensasjonsreaksjon. Konsentrert svovelsyre er katalysator og binder vann. Reaksjonen er en likevekt med K ≈ 4, så like mengder syre og alkohol gir omtrent 67 % utbytte.`,
+      effekter: { lukt },
+    }),
+    rx({
+      id: 'hydrolyse-' + id, navn: `Sur hydrolyse av ${id}`, type: ['organisk'], pil: '⇌', stoich: { [E]: -1, H2O: -1, [s.ref]: 1, [A]: 1 },
+      rate: (x) => (x.pH > 5 && !blandet(x) ? 0 : Math.max(0, -netto(x))),
+      observasjon: 'Esterlaget blir langsomt mindre, og fruktlukten svekkes.', forklaring: 'Hydrolyse er det motsatte av forestring. Mye vann skyver likevekten mot syre og alkohol, og H⁺ katalyserer reaksjonen begge veier.',
+    }),
+    rx({
+      id: 'forsaapning-' + id, navn: `Basisk hydrolyse av ${id}`, type: ['organisk'], stoich: { [E]: -1, 'aq:OH-': -1, [s.anion]: 1, [A]: 1 }, krever: [E],
+      rate: (x) => (x.pH < 8 || !vaat(x) ? 0 : kOH * x.V * (BARE_ORG.has(id) ? 0.002 * Math.min(1, x.n(E) * 1e3) : x.c(E)) * cOH(x) * x.arr(47)),
+      observasjon: 'Esterlaget forsvinner etter hvert, og fruktlukten blir borte.', forklaring: 'OH⁻ angriper karbonylkarbonet i esteren. Syreresten som dannes, reagerer ikke med alkoholen, så den basiske hydrolysen går fullstendig. Med indikator ser man at pH synker mens reaksjonen går.',
+    }),
+  ];
+}
+
+const FETTSYRE = { triolein: 'aq:oleat-', tristearin: 'aq:stearat-' } as const;
+const forsaapning = (fett: keyof typeof FETTSYRE, fase: 's' | 'org'): KineticReaction => {
+  const F: Ref = `${fase}:${fett}`;
+  return rx({
+    id: `saapekoking-${fett}-${fase}`, navn: 'Forsåpning av fett', type: ['organisk'], stoich: { [F]: -1, 'aq:OH-': -3, [FETTSYRE[fett]]: 3, 'aq:glyserol': 1 }, krever: [F],
+    // Går på grenseflaten mellom fett og lut. Etanol gjør at de blander seg, og såpen som dannes emulgerer resten.
+    rate: (x) => {
+      if (x.pH < 11 || !vaat(x) || (fase === 's' && x.T < C(60))) return 0;
+      const et = klem(x.n('aq:etanol') / x.V / 5), saape = met(x.n('aq:oleat-') + x.n('aq:stearat-'), 0.02 * x.V);
+      return 1.1e-6 * x.n(F) * Math.min(tot(x, 'aq:Na+') + tot(x, 'aq:K+'), cOH(x) * 1.5, 8) * (1 + 5 * et) * (1 + 3 * saape) * (0.3 + x.stir) * x.arr(55);
+    },
+    observasjon: 'Blandingen tykner og blir jevn etter hvert som fettet omdannes. Den skummer når man rister den med vann.',
+    forklaring: 'Fett er en triester av glyserol og fettsyrer. Lut hydrolyserer esterbindingene, og det dannes glyserol og fettsyresalter, altså såpe. Med mettet NaCl-løsning felles såpen ut (utsalting).',
+    fare: 'Varm, konsentrert lut etser kraftig. Bruk briller og hansker.',
+  });
+};
+
+// ------------------------------------------------------------------ oksidasjon av alkoholer og aldehyder
+
+interface Alk { a: string; p: Ref; navnP: string; k: number }
+const PRIM: Alk[] = [
+  { a: 'metanol', p: 'aq:metanal', navnP: 'metanal', k: 0.4 }, { a: 'etanol', p: 'aq:etanal', navnP: 'etanal', k: 1 }, { a: 'propan-1-ol', p: 'aq:propanal', navnP: 'propanal', k: 1 },
+  { a: 'butan-1-ol', p: 'aq:butanal', navnP: 'butanal', k: 1 }, { a: 'fenylmetanol', p: 'aq:benzaldehyd', navnP: 'benzaldehyd', k: 4 },
+];
+const SEK: Alk[] = [
+  { a: 'propan-2-ol', p: 'aq:propanon', navnP: 'propanon', k: 1.5 }, { a: 'butan-2-ol', p: 'aq:butanon', navnP: 'butanon', k: 1.5 }, { a: 'sykloheksanol', p: 'aq:sykloheksanon', navnP: 'sykloheksanon', k: 2 },
+];
+const ALD: { a: string; syre: Ref; anion: Ref; navn: string; red: boolean }[] = [
+  { a: 'metanal', syre: 'aq:HCOOH', anion: 'aq:HCOO-', navn: 'metansyre', red: true }, { a: 'etanal', syre: 'aq:CH3COOH', anion: 'aq:CH3COO-', navn: 'etansyre', red: true },
+  { a: 'propanal', syre: 'aq:propansyre', anion: 'aq:C2H5COO-', navn: 'propansyre', red: true }, { a: 'butanal', syre: 'aq:butansyre', anion: 'aq:C3H7COO-', navn: 'butansyre', red: true },
+  { a: 'benzaldehyd', syre: 'aq:benzosyre', anion: 'aq:C6H5COO-', navn: 'benzosyre', red: false },
+];
+const kCr = (x: RateCtx) => { const h = cH(x); return x.pH > 3 || !vaat(x) ? 0 : 2e-3 * x.V * tot(x, 'aq:CrO4-2') * met(h, 0.5) * 1.5 * x.arr(55); };
+const kMn = (x: RateCtx) => (x.pH > 4 || !vaat(x) ? 0 : 6e-3 * x.V * tot(x, 'aq:MnO4-') * (0.2 + met(cH(x), 0.3)) * x.arr(50));
+const kMnN = (x: RateCtx) => (x.pH <= 4 || !vaat(x) ? 0 : 1.5e-3 * x.V * tot(x, 'aq:MnO4-') * (1 + 20 * met(cOH(x), 0.1)) * x.arr(50));
+
+const FORKL_PRIM = 'Primære alkoholer oksideres først til aldehyd og videre til karboksylsyre. Karbonatomet med OH-gruppen har H-atomer som kan fjernes.';
+const FORKL_SEK = 'Sekundære alkoholer oksideres til ketoner og stopper der. Tertiære alkoholer har ikke noe H-atom på karbonet med OH-gruppen og reagerer ikke.';
+const CR_FARE = 'Krom(VI) er giftig og kreftfremkallende. Bruk hansker og avtrekk, og samle avfallet.';
+
+const alkoholer: KineticReaction[] = [
+  ...[...PRIM.map((q) => ({ ...q, sek: false })), ...SEK.map((q) => ({ ...q, sek: true }))].flatMap(({ a, p, navnP, k, sek }) => {
+    const A: Ref = 'aq:' + a, f = sek ? FORKL_SEK : FORKL_PRIM;
+    return [
+      rx({
+        id: 'krom-' + a, navn: `Dikromat oksiderer ${a}`, type: ['redoks'], stoich: { [A]: -3, 'aq:Cr2O7-2': -1, 'aq:H+': -8, [p]: 3, 'aq:Cr+3': 2, H2O: 7 }, krever: [A, 'aq:CrO4-2'],
+        rate: (x) => 0.5 * k * kCr(x) * Math.min(x.c(A), 6), observasjon: 'Den oransje løsningen blir brungrønn og til slutt klart grønn når den varmes.',
+        forklaring: `${a[0].toUpperCase() + a.slice(1)} oksideres til ${navnP}, mens oransje dikromat (Cr +6) reduseres til grønt Cr³⁺. ${f}`, fare: CR_FARE,
+      }),
+      rx({
+        id: 'permanganat-' + a, navn: `Permanganat oksiderer ${a}`, type: ['redoks'], stoich: { [A]: -5, 'aq:MnO4-': -2, 'aq:H+': -6, [p]: 5, 'aq:Mn+2': 2, H2O: 8 }, krever: [A, 'aq:MnO4-'],
+        rate: (x) => 0.5 * k * kMn(x) * Math.min(x.c(A), 6), observasjon: 'Den fiolette fargen blekner og forsvinner. Det går raskere når det varmes.',
+        forklaring: `Permanganat oksiderer ${a} til ${navnP} og reduseres selv til nesten fargeløst Mn²⁺ i sur løsning. ${f}`,
+      }),
+      ...(a === 'metanol' ? [] : [rx({
+        id: 'permanganat-noytral-' + a, navn: `Permanganat og ${a} uten syre`, type: ['redoks', 'felling'],
+        stoich: sek ? { [A]: -3, 'aq:MnO4-': -2, [p]: 3, 's:MnO2': 2, 'aq:OH-': 2, H2O: 2 } : { [A]: -3, 'aq:MnO4-': -4, [ALD.find((q) => 'aq:' + q.a === p)!.anion]: 3, 's:MnO2': 4, 'aq:OH-': 1, H2O: 4 },
+        rate: (x) => (0.5 * k * kMnN(x) * Math.min(x.c(A), 6)) / (sek ? 1 : 2), observasjon: 'Den fiolette løsningen blir brun og grumsete av brunstein.',
+        forklaring: 'Uten syre stopper reduksjonen av permanganat ved MnO₂, som er et brunt bunnfall.', effekter: { form: 'bunnfall' as const },
+      })]),
+    ];
+  }),
+  ...ALD.flatMap(({ a, syre, navn }) => {
+    const A: Ref = 'aq:' + a;
+    return [
+      rx({
+        id: 'krom-' + a, navn: `Dikromat oksiderer ${a}`, type: ['redoks'], stoich: { [A]: -3, 'aq:Cr2O7-2': -1, 'aq:H+': -8, [syre]: 3, 'aq:Cr+3': 2, H2O: 4 }, krever: [A, 'aq:CrO4-2'],
+        rate: (x) => kCr(x) * Math.min(x.c(A), 6), observasjon: 'Den oransje løsningen blir grønn.', forklaring: `Aldehyder oksideres lett. Her blir ${a} til ${navn}, og Cr(VI) til grønt Cr³⁺. Ketoner reagerer ikke.`, fare: CR_FARE,
+      }),
+      rx({
+        id: 'permanganat-' + a, navn: `Permanganat oksiderer ${a}`, type: ['redoks'], stoich: { [A]: -5, 'aq:MnO4-': -2, 'aq:H+': -6, [syre]: 5, 'aq:Mn+2': 2, H2O: 3 }, krever: [A, 'aq:MnO4-'],
+        rate: (x) => 3 * kMn(x) * Math.min(x.c(A), 6), observasjon: 'Den fiolette fargen forsvinner raskt.', forklaring: `Aldehydet oksideres videre til ${navn}.`,
+      }),
+    ];
+  }),
+  rx({
+    id: 'permanganat-metansyre', navn: 'Permanganat oksiderer metansyre', type: ['redoks', 'gassutvikling'], stoich: { 'aq:HCOOH': -5, 'aq:MnO4-': -2, 'aq:H+': -6, 'aq:CO2': 5, 'aq:Mn+2': 2, H2O: 8 }, krever: ['aq:HCOOH', 'aq:MnO4-'],
+    rate: (x) => kMn(x) * Math.min(x.c('aq:HCOOH'), 6), observasjon: 'Den fiolette fargen forsvinner, og det bobler litt.', forklaring: 'Metansyre har et H-atom på karbonylkarbonet, akkurat som et aldehyd. Derfor kan den oksideres videre til CO₂, i motsetning til etansyre.',
+  }),
+];
+
+// ------------------------------------------------------------------ påvisning av aldehyder og reduserende sukkere
+
+/** Åpen aldehydform: sukker → produkter ved oksidasjon (uten elektronmottaker). Disakkarider gir et disakkarid av syra; ligningen skrives med det. */
+const RED: { a: string; ut: Record<Ref, number>; vann: number; k: number; penInn?: string; penUt?: string }[] = [
+  ...ALD.filter((q) => q.red).map((q) => ({ a: q.a, ut: { [q.anion]: 1 }, vann: 3, k: 1.5 })),
+  { a: 'glukose', ut: { 'aq:glukonat-': 1 }, vann: 3, k: 1 }, { a: 'fruktose', ut: { 'aq:glukonat-': 1 }, vann: 3, k: 1.6 }, { a: 'galaktose', ut: { 'aq:glukonat-': 1 }, vann: 3, k: 0.9 },
+  { a: 'maltose', ut: { 'aq:glukonat-': 1, 'aq:glukose': 1 }, vann: 2, k: 0.6, penInn: 'C₁₂H₂₂O₁₁(aq)', penUt: 'C₁₂H₂₁O₁₂⁻(aq)' },
+  { a: 'laktose', ut: { 'aq:glukonat-': 1, 'aq:galaktose': 1 }, vann: 2, k: 0.6, penInn: 'C₁₂H₂₂O₁₁(aq)', penUt: 'C₁₂H₂₁O₁₂⁻(aq)' },
+];
+const pas = <T extends object>(vilk: unknown, o: T) => (vilk ? o : {});
+/** OH⁻-avhengighet: Benedict (pH 10) går langsommere enn Fehling (pH 14). */
+const fOH = (x: RateCtx) => (x.pH < 7.5 ? 0 : terskel(x.pH, 9, 0.3) * Math.min(1, Math.pow(cOH(x), 0.15)));
+const FEHL_F = 'Aldehydgruppen oksideres til karboksylat, mens Cu²⁺ reduseres til Cu⁺ og faller ut som kobber(I)oksid. Tartrat eller sitrat holder Cu²⁺ i løsning i det basiske miljøet. Ketoner, sukrose og stivelse gir negativ prøve.';
+
+const paavisning: KineticReaction[] = RED.flatMap(({ a, ut, vann, k, penInn, penUt }) => {
+  const A: Ref = 'aq:' + a;
+  return [
+    rx({
+      id: 'fehling-' + a, navn: `Fehlings/Benedicts prøve med ${a}`, type: ['redoks', 'felling'], stoich: { [A]: -1, 'aq:Cu+2': -2, 'aq:OH-': -5, ...ut, 's:Cu2O': 1, H2O: vann }, krever: [A, 'aq:Cu+2'],
+      ...pas(penInn, { ligning: `${penInn} + 2Cu²⁺(aq) + 5OH⁻(aq) → ${penUt} + Cu₂O(s) + 3H₂O(l)` }),
+      rate: (x) => 1.4e-4 * 0.5 * k * x.n('aq:Cu+2') * x.c(A) * fOH(x) * x.arr(100) * 2,
+      observasjon: 'I varmt vannbad skifter den blå løsningen til grønn, gul og oransje, og det felles ut et mursteinsrødt bunnfall.', forklaring: FEHL_F, effekter: { form: 'bunnfall' },
+    }),
+    rx({
+      id: 'trommer-' + a, navn: `Kobber(II)hydroksid og ${a}`, type: ['redoks', 'felling'], stoich: { [A]: -1, 's:Cu(OH)2': -2, 'aq:OH-': -1, ...ut, 's:Cu2O': 1, H2O: vann }, krever: [A, 's:Cu(OH)2'],
+      ...pas(penInn, { ligning: `${penInn} + 2Cu(OH)₂(s) + OH⁻(aq) → ${penUt} + Cu₂O(s) + 3H₂O(l)` }),
+      rate: (x) => 1.4e-4 * k * x.n('s:Cu(OH)2') * met(x.c(A), 0.1) * 0.1 * fOH(x) * x.arr(100),
+      observasjon: 'Det blå bunnfallet blir gult og så mursteinsrødt når det varmes.', forklaring: FEHL_F, effekter: { form: 'bunnfall' },
+    }),
+    rx({
+      id: 'tollens-' + a, navn: `Tollens prøve (sølvspeil) med ${a}`, type: ['redoks', 'felling'],
+      stoich: { [A]: -1, 'aq:Ag(NH3)2+': -2, 'aq:OH-': -3, ...ut, 's:Ag': 2, 'aq:NH3': 4, H2O: vann - 1 }, krever: [A, 'aq:Ag(NH3)2+'],
+      ...pas(penInn, { ligning: `${penInn} + 2Ag(NH₃)₂⁺(aq) + 3OH⁻(aq) → ${penUt} + 2Ag(s) + 4NH₃(aq) + 2H₂O(l)` }),
+      rate: (x) => 3e-3 * 0.5 * k * x.V * x.c('aq:Ag(NH3)2+') * 2 * x.c(A) * terskel(x.pH, 9.8, 0.25) * (1 + 3 * met(cOH(x), 0.05)) * x.arr(80),
+      observasjon: 'Løsningen mørkner først. Etter et par minutter i lunkent vannbad legger det seg et blankt sølvspeil på innsiden av glasset.',
+      forklaring: 'Diamminsølv(I)-ionet reduseres til sølv, og aldehydet oksideres til karboksylat. Sølvet fester seg til rent glass som et speil. Ketoner gir negativ prøve.',
+      effekter: { form: 'belegg' }, fare: 'Tollens reagens må lages rett før bruk og surgjøres etterpå. Det kan danne eksplosivt sølvnitrid når det står.',
+    }),
+  ];
+});
+
+const DNFH: [string, string][] = [['metanal', 'metanal-dnfh'], ['etanal', 'etanal-dnfh'], ['propanal', 'propanal-dnfh'], ['benzaldehyd', 'benzaldehyd-dnfh'], ['propanon', 'propanon-dnfh'], ['butanon', 'butanon-dnfh']];
+const dnfh = DNFH.map(([a, p]) => rx({
+  id: 'dnfh-' + a, navn: `2,4-DNFH og ${a}`, type: ['organisk', 'felling'], stoich: { ['aq:' + a]: -1, 'aq:2,4-dinitrofenylhydrazin': -1, ['s:' + p]: 1, H2O: 1 },
+  rate: (x) => x.V * 8 * Math.min(x.c('aq:' + a), 0.5) * tot(x, 'aq:2,4-dinitrofenylhydrazin') * (0.1 + met(cH(x), 0.05)) * x.arr(45),
+  observasjon: 'Det dannes straks et tykt, gult til oransje bunnfall.', forklaring: 'Karbonylgruppen i aldehyder og ketoner kondenserer med 2,4-dinitrofenylhydrazin til et tungtløselig hydrazon. Alkoholer, karboksylsyrer og estere gir ingen reaksjon. Smeltepunktet til hydrazonet avslører hvilket stoff man hadde.', effekter: { form: 'bunnfall' },
+}));
+
+/** Metylketoner og alkoholer som oksideres til dem. n = I₂ per molekyl. */
+const JODOFORM: { a: string; st: Record<Ref, number>; k: number; Ea: number }[] = [
+  { a: 'propanon', st: { 'aq:I2': -3, 'aq:OH-': -4, 'aq:CH3COO-': 1, 'aq:I-': 3, H2O: 3 }, k: 0.25, Ea: 45 }, { a: 'butanon', st: { 'aq:I2': -3, 'aq:OH-': -4, 'aq:C2H5COO-': 1, 'aq:I-': 3, H2O: 3 }, k: 0.12, Ea: 45 },
+  { a: 'etanal', st: { 'aq:I2': -3, 'aq:OH-': -4, 'aq:HCOO-': 1, 'aq:I-': 3, H2O: 3 }, k: 0.6, Ea: 45 }, { a: 'etanol', st: { 'aq:I2': -4, 'aq:OH-': -6, 'aq:HCOO-': 1, 'aq:I-': 5, H2O: 5 }, k: 0.012, Ea: 60 },
+  { a: 'propan-2-ol', st: { 'aq:I2': -4, 'aq:OH-': -6, 'aq:CH3COO-': 1, 'aq:I-': 5, H2O: 5 }, k: 0.012, Ea: 60 },
+];
+/** Finnes det et stoff som gir jodoformprøve? Da rekker ikke jodet å disproporsjonere (brukes av jod-base). */
+export const jodoformSubstrat = (x: RateCtx) => JODOFORM.some((q) => x.n('aq:' + q.a) > 1e-3 * x.V);
+const jodoform = JODOFORM.map(({ a, st, k, Ea }) => rx({
+  id: 'jodoform-' + a, navn: `Jodoformprøven med ${a}`, type: ['organisk', 'felling'], stoich: { ['aq:' + a]: -1, ...st, 's:trijodmetan': 1 }, krever: ['aq:' + a, 'aq:I2'],
+  // Dannelsen av enolat er langsomst, så farten avhenger ikke av jodkonsentrasjonen.
+  // Hydrogenperoksid reduserer hypojoditt, så prøven virker ikke der.
+  rate: (x) => (x.pH < 9 || x.n('aq:' + a) < 0.005 * x.V || tot(x, 'aq:H2O2') > 1e-3 ? 0 : k * x.V * Math.min(x.c('aq:' + a), 3) * Math.min(cOH(x), 1) * met(tot(x, 'aq:I2'), 2e-4) * x.arr(Ea)),
+  observasjon: 'Den brune jodfargen forsvinner, og det kommer et lysegult bunnfall med sykehuslukt.', forklaring: 'Jod og base spalter metylketoner (CH₃–CO–) til gult jodoform, CHI₃, og et karboksylat. Etanol og sekundære alkoholer med CH₃–CHOH– oksideres først av jodet og gir også positiv prøve. Metanol og propan-1-ol gjør det ikke.', effekter: { form: 'bunnfall', lukt: 'antiseptisk, sykehus' },
+}));
+
+// ------------------------------------------------------------------ umettede forbindelser, halogenalkaner og aromater
+
+const addisjon = (id: string, navn: string, st: Record<Ref, number>, fase: 'aq' | 'org', alken: string, k: number): KineticReaction => rx({
+  id, navn, type: ['organisk'], stoich: st,
+  rate: (x) => { const V = fase === 'aq' ? x.V : x.Vorg; return k * V * x.c(`${fase}:Br2`) * x.c(`${fase}:${alken}`) * (0.1 + x.stir); },
+  observasjon: 'Den oransjebrune fargen til bromet forsvinner straks når man rister.', forklaring: 'Brom adderes til dobbeltbindingen, og det dannes et fargeløst dibromalkan. Alkaner har ingen dobbeltbinding og avfarger ikke brom i mørke. Derfor er dette en prøve på umettede forbindelser.', fare: 'Brom er giftig og etsende. Avtrekk og hansker.',
+});
+
+const umettet: KineticReaction[] = [
+  addisjon('brom-sykloheksen', 'Brom og sykloheksen', { 'org:sykloheksen': -1, 'org:Br2': -1, 'org:1,2-dibromsykloheksan': 1 }, 'org', 'sykloheksen', 5),
+  addisjon('bromvann-sykloheksen', 'Bromvann og sykloheksen', { 'aq:sykloheksen': -1, 'aq:Br2': -1, 'org:1,2-dibromsykloheksan': 1 }, 'aq', 'sykloheksen', 400),
+  addisjon('brom-heksen', 'Brom og heks-1-en', { 'org:heks-1-en': -1, 'org:Br2': -1, 'org:1,2-dibromheksan': 1 }, 'org', 'heks-1-en', 5),
+  addisjon('brom-eten', 'Bromvann og eten', { 'aq:eten': -1, 'aq:Br2': -1, 'aq:1,2-dibrometan': 1 }, 'aq', 'eten', 400),
+  rx({
+    id: 'brom-heksan-lys', navn: 'Brom og heksan i lys', type: ['organisk'], stoich: { 'org:heksan': -1, 'org:Br2': -1, 'org:1-bromheksan': 1, 'g:HBr': 1 },
+    rate: (x) => (x.lys < 0.35 ? 0 : 4e-3 * Math.pow(x.lys, 1.2) * x.n('org:Br2') * met(x.c('org:heksan'), 1)),
+    observasjon: 'I mørke skjer ingenting. I sterkt lys blekner bromfargen langsomt, og det stiger opp en sur gass som farger fuktig lakmuspapir rødt.',
+    forklaring: 'Lyset spalter Br₂ i radikaler som bytter ut et H-atom i alkanet. Det er en substitusjon, og HBr er biprodukt. I praksis dannes en blanding av 1-, 2- og 3-bromheksan.', fare: 'Brom er giftig og etsende. Avtrekk og hansker.',
+  }),
+  rx({
+    id: 'baeyer-eten', navn: 'Baeyers prøve med eten', type: ['redoks', 'organisk', 'felling'], stoich: { 'aq:eten': -3, 'aq:MnO4-': -2, H2O: -4, 'aq:etan-1,2-diol': 3, 's:MnO2': 2, 'aq:OH-': 2 }, krever: ['aq:eten', 'aq:MnO4-'],
+    rate: (x) => 40 * x.V * x.c('aq:eten') * tot(x, 'aq:MnO4-'), observasjon: 'Den fiolette fargen forsvinner, og løsningen blir brun og grumsete.', forklaring: 'Permanganat oksiderer dobbeltbindingen til en diol. Alkaner reagerer ikke.', effekter: { form: 'bunnfall' },
+  }),
+  rx({
+    id: 'baeyer-propen', navn: 'Baeyers prøve med propen', type: ['redoks', 'organisk', 'felling'], stoich: { 'aq:propen': -3, 'aq:MnO4-': -2, H2O: -4, 'aq:propan-1,2-diol': 3, 's:MnO2': 2, 'aq:OH-': 2 }, krever: ['aq:propen', 'aq:MnO4-'],
+    rate: (x) => 40 * x.V * x.c('aq:propen') * tot(x, 'aq:MnO4-'), observasjon: 'Den fiolette fargen forsvinner, og løsningen blir brun og grumsete.', forklaring: 'Permanganat oksiderer dobbeltbindingen til en diol.', effekter: { form: 'bunnfall' },
+  }),
+  rx({
+    id: 'baeyer-sykloheksen', navn: 'Baeyers prøve med sykloheksen', type: ['redoks', 'felling'], stoich: { 'aq:sykloheksen': -3, 'aq:MnO4-': -8, 'aq:adipat-2': 3, 's:MnO2': 8, 'aq:OH-': 2, H2O: 2 },
+    rate: (x) => (x.pH <= 3 ? 0 : 25 * x.V * x.c('aq:sykloheksen') * tot(x, 'aq:MnO4-') * (0.2 + x.stir)), observasjon: 'Når man rister, forsvinner den fiolette fargen, og det dannes brun grums.',
+    forklaring: 'Permanganat oksiderer dobbeltbindingen, først til sykloheksan-1,2-diol. Med nok permanganat åpnes ringen, og sluttproduktet er heksandisyre (adipinsyre). Sykloheksan reagerer ikke.', effekter: { form: 'bunnfall' },
+  }),
+  rx({
+    id: 'baeyer-sykloheksen-sur', navn: 'Surt permanganat og sykloheksen', type: ['redoks'], stoich: { 'aq:sykloheksen': -5, 'aq:MnO4-': -8, 'aq:H+': -24, 'aq:heksandisyre': 5, 'aq:Mn+2': 8, H2O: 12 }, krever: ['aq:sykloheksen', 'aq:MnO4-'],
+    rate: (x) => (x.pH > 3 ? 0 : 25 * x.V * x.c('aq:sykloheksen') * tot(x, 'aq:MnO4-') * (0.2 + x.stir)), observasjon: 'Den fiolette fargen forsvinner når man rister.', forklaring: 'Dobbeltbindingen brytes, og ringen åpnes til heksandisyre. I syre reduseres permanganat helt til Mn²⁺.',
+  }),
+  rx({
+    id: 'lucas-tertiaer', navn: 'Lucas-prøven: tertiær alkohol', type: ['organisk'], stoich: { 'aq:2-metylpropan-2-ol': -1, 'aq:H+': -1, 'aq:Cl-': -1, 'org:2-klor-2-metylpropan': 1, H2O: 1 }, krever: ['aq:2-metylpropan-2-ol', 'aq:Cl-'],
+    rate: (x) => { const c = Math.min(tot(x, 'aq:Cl-'), 14); return x.pH > 0 || c < 5 ? 0 : 0.03 * Math.pow(c / 11, 5) * x.n('aq:2-metylpropan-2-ol') * x.arr(70) * (1 + 3 * met(tot(x, 'aq:Zn+2'), 1)); },
+    observasjon: 'Blandingen blir blakk nesten med en gang, og det skiller seg ut et fargeløst lag.', forklaring: 'Den tertiære alkoholen danner et stabilt karbokation som tar opp Cl⁻ (Sₙ1). Kloralkanet er uløselig i vann. Sekundære alkoholer bruker 5–10 minutter, og primære reagerer ikke merkbart uten varme.', fare: 'Konsentrert saltsyre etser og avgir HCl-damp.',
+  }),
+  rx({
+    id: 'hydrolyse-tBuCl', navn: 'Hydrolyse av 2-klor-2-metylpropan', type: ['organisk'], stoich: { 'aq:2-klor-2-metylpropan': -1, H2O: -1, 'aq:2-metylpropan-2-ol': 1, 'aq:H+': 1, 'aq:Cl-': 1 },
+    rate: (x) => { const c = tot(x, 'aq:Cl-'); return c > 5 ? 0 : 0.03 * Math.pow(klem(x.c('H2O') / 55), 3) * x.n('aq:2-klor-2-metylpropan') * x.arr(94); },
+    observasjon: 'pH synker. Med litt lut og indikator slår fargen plutselig om når luten er brukt opp.', forklaring: 'Reaksjonen er av første orden (Sₙ1): farten avhenger bare av konsentrasjonen av kloralkanet, ikke av OH⁻.',
+  }),
+  ...([['brometan', 'etanol', 'Br', 8.7e-5, 89], ['1-brombutan', 'butan-1-ol', 'Br', 6e-5, 89], ['1-klorbutan', 'butan-1-ol', 'Cl', 8e-7, 95], ['1-jodbutan', 'butan-1-ol', 'I', 1.2e-4, 89]] as const).map(([h, alk, X, k, Ea]) => rx({
+    id: 'sn2-' + h, navn: `${h} og lut`, type: ['organisk'], stoich: { ['aq:' + h]: -1, 'aq:OH-': -1, ['aq:' + alk]: 1, [`aq:${X}-`]: 1 }, krever: ['aq:' + h],
+    rate: (x: RateCtx) => (x.pH < 9 ? 0 : k * x.V * x.c('aq:' + h) * cOH(x) * x.arr(Ea)), observasjon: 'Laget av halogenalkan blir langsomt mindre ved koking. Surgjort med HNO₃ gir løsningen bunnfall med AgNO₃.',
+    forklaring: `OH⁻ bytter ut halogenatomet i ett trinn (Sₙ2). Det dannes ${alk}. Jodalkaner reagerer raskest og kloralkaner langsomst, fordi C–Cl-bindingen er sterkest.`,
+  })),
+  rx({
+    id: 'brom-fenol', navn: 'Bromvann og fenol', type: ['organisk', 'felling'], stoich: { 'aq:fenol': -1, 'aq:Br2': -3, 's:2,4,6-tribromfenol': 1, 'aq:H+': 3, 'aq:Br-': 3 },
+    rate: (x) => 500 * x.V * tot(x, 'aq:fenol') * tot(x, 'aq:Br2'), observasjon: 'Bromfargen forsvinner straks, og det dannes et hvitt, flokkete bunnfall med antiseptisk lukt.', forklaring: 'OH-gruppen aktiverer ringen, så tre H-atomer byttes ut med brom uten katalysator. Benzen reagerer ikke med bromvann.', effekter: { form: 'bunnfall', lukt: 'antiseptisk' }, fare: 'Fenol og brom er giftige og etsende. Avtrekk og hansker.',
+  }),
+  rx({
+    id: 'dehydrering-etanol', navn: 'Dehydrering av etanol til eten', type: ['organisk', 'gassutvikling'], stoich: { 'aq:etanol': -1, 'g:eten': 1, H2O: 1 },
+    rate: (x) => (x.T < C(130) ? 0 : x.n('aq:etanol') * konsSvovel(x) * 4e-3 * Math.exp((-125000 / 8.314) * (1 / x.T - 1 / C(170)))),
+    observasjon: 'Den varme blandingen mørkner og skummer, og det utvikles en brennbar gass som avfarger bromvann.', forklaring: 'Konsentrert svovelsyre trekker vann ut av etanol ved ca. 170 °C, og det dannes eten. Ved ca. 140 °C dannes mest eter.', fare: 'Varm konsentrert svovelsyre er svært etsende.',
+  }),
+  rx({
+    id: 'eterdannelse', navn: 'Etanol til dietyleter', type: ['organisk'], stoich: { 'aq:etanol': -2, 'aq:dietyleter': 1, H2O: 1 },
+    rate: (x) => (x.T < C(110) ? 0 : 0.5 * x.n('aq:etanol') * konsSvovel(x) * 2.5e-3 * Math.exp((-90000 / 8.314) * (1 / x.T - 1 / C(140)))),
+    observasjon: 'Det destillerer over en lettflyktig væske med søtlig lukt.', forklaring: 'To etanolmolekyler kondenserer til dietyleter når svovelsyra ikke er for varm.', effekter: { lukt: 'eter' }, fare: 'Eterdamp er ekstremt brannfarlig.',
+  }),
+  rx({
+    id: 'dehydrering-sykloheksanol', navn: 'Dehydrering av sykloheksanol', type: ['organisk'], stoich: { 'aq:sykloheksanol': -1, 'org:sykloheksen': 1, H2O: 1 },
+    rate: (x) => (x.T < C(80) ? 0 : x.n('aq:sykloheksanol') * met(kat(x), 0.3) * 4e-3 * Math.exp((-110000 / 8.314) * (1 / x.T - 1 / C(130)))),
+    observasjon: 'Det destillerer over en klar væske som avfarger bromvann.', forklaring: 'Syra protonerer OH-gruppen, vann spaltes av, og det dannes en dobbeltbinding.',
+  }),
+];
+
+// ------------------------------------------------------------------ synteser og svovelsyre som vanntrekker
+
+const synteser: KineticReaction[] = [
+  ...(['org', 'aq'] as const).map((f) => rx({
+    id: 'aspirin-' + f, navn: 'Syntese av acetylsalisylsyre', type: ['organisk'], stoich: { [`${f}:salisylsyre`]: -1, [`${f}:etansyreanhydrid`]: -1, [f === 'org' ? 'org:acetylsalisylsyre' : 'aq:acetylsalisylsyre']: 1, 'aq:CH3COOH': 1 },
+    rate: (x) => { const V = f === 'org' ? x.Vorg : x.V; return V < 1e-6 ? 0 : 4e-5 * V * x.c(`${f}:salisylsyre`) * x.c(`${f}:etansyreanhydrid`) * (1 + 25 * met(kat(x), 0.1)) * x.arr(65); },
+    observasjon: 'Det hvite pulveret løser seg når blandingen varmes til 60–80 °C. Når den kjøles og tilsettes vann, felles det ut hvite nåler.',
+    forklaring: 'Fenolgruppen i salisylsyre forestres med etansyreanhydrid. En dråpe konsentrert syre er katalysator. Med FeCl₃ kan man sjekke renheten: rester av salisylsyre gir fiolett farge.', fare: 'Etansyreanhydrid etser og irriterer luftveiene. Avtrekk.',
+  })),
+  rx({
+    id: 'hydrolyse-anhydrid', navn: 'Etansyreanhydrid og vann', type: ['organisk'], stoich: { 'aq:etansyreanhydrid': -1, H2O: -1, 'aq:CH3COOH': 2 },
+    rate: (x) => 2.7e-3 * (x.c('H2O') / 55) * x.n('aq:etansyreanhydrid') * (1 + 3 * Math.min(cH(x), 2) + 300 * Math.min(cOH(x), 1)) * x.arr(45), observasjon: 'Dråpene med anhydrid forsvinner langsomt, og blandingen blir varm og lukter eddik.', forklaring: 'Anhydridet tar opp vann og blir til to molekyler etansyre.', effekter: { lukt: 'eddik' }, fare: 'Etansyreanhydrid etser og irriterer luftveiene. Avtrekk.',
+  }),
+  rx({
+    id: 'hydrolyse-acetylsalisylsyre', navn: 'Hydrolyse av acetylsalisylsyre', type: ['organisk'], stoich: { 'aq:acetylsalisylat-': -1, 'aq:OH-': -1, 'aq:Hsalisylat-': 1, 'aq:CH3COO-': 1 }, krever: ['aq:acetylsalisylat-'],
+    rate: (x) => (x.pH < 9 ? 0 : 0.12 * x.V * x.c('aq:acetylsalisylat-') * cOH(x) * x.arr(50)), observasjon: 'Løsningen holder seg klar. Etter surgjøring gir FeCl₃ sterk fiolett farge.', forklaring: 'Esterbindingen i acetylsalisylsyre brytes av base ved oppvarming. Det frigjøres salisylat og acetat.',
+  }),
+  rx({
+    id: 'acetanilid', navn: 'Anilin og etansyreanhydrid', type: ['organisk'], stoich: { 'aq:anilin': -1, 'aq:etansyreanhydrid': -1, 'aq:acetanilid': 1, 'aq:CH3COOH': 1 }, rate: (x) => 10 * x.V * x.c('aq:anilin') * x.c('aq:etansyreanhydrid') * x.arr(40),
+    observasjon: 'Blandingen blir varm, og det felles ut hvite krystaller.', forklaring: 'Aminogruppen angriper anhydridet, og det dannes et amid.', fare: 'Anilin er giftig og tas opp gjennom huden.',
+  }),
+  ...([['dekandioyldiklorid', 'nylon-6.10', 'Nylon 6,10'], ['heksandioyldiklorid', 'nylon-6.6', 'Nylon 6,6']] as const).map(([k, p, navn]) => rx({
+    id: p, navn: `${navn} på grenseflaten`, type: ['organisk', 'polymerisering'], stoich: { ['org:' + k]: -1, 'aq:heksan-1,6-diamin': -1, ['s:' + p]: 1, 'aq:H+': 2, 'aq:Cl-': 2 },
+    // Hinnen bremser reaksjonen; omrøring eller å trekke ut tråden gir ny grenseflate.
+    rate: (x: RateCtx) => 6e-6 * (0.3 + 3 * x.stir) * met(x.c('org:' + k), 0.1) * met(tot(x, 'aq:heksan-1,6-diamin'), 0.1),
+    observasjon: 'Der de to væskene møtes, dannes det straks en hvit hinne. Den kan løftes opp med en pinsett og trekkes ut til en lang tråd.',
+    forklaring: 'Diaminet i vannfasen og disyrekloridet i den upolare fasen kondenserer på grenseflaten til et polyamid. HCl spaltes av og nøytraliseres av overskudd av amin eller lut.', effekter: { form: 'fiber' as const }, fare: 'Disyreklorider etser. Bruk hansker, og skyll tråden før du tar på den.',
+  })),
+  rx({
+    id: 'etanoylklorid-vann', navn: 'Etanoylklorid og vann', type: ['organisk'], stoich: { 'org:etanoylklorid': -1, H2O: -1, 'aq:CH3COOH': 1, 'aq:H+': 1, 'aq:Cl-': 1 }, rate: (x) => (vaat(x) ? 0.3 * (0.2 + x.stir) * x.n('org:etanoylklorid') * x.arr(40) : 0),
+    observasjon: 'Det freser kraftig, blandingen blir varm, og det kommer hvit røyk av HCl.', forklaring: 'Syreklorider reagerer voldsomt med vann og gir karboksylsyre og hydrogenklorid.', effekter: { roeyk: { farge: '#f4f4f4', styrke: 0.6 }, lukt: 'stikkende' }, fare: 'Reagerer voldsomt med vann. Avtrekk.',
+  }),
+  ...(['s', 'aq'] as const).map((f) => rx({
+    id: 'sukker-svovelsyre-' + f, navn: 'Konsentrert svovelsyre på sukker', type: ['organisk', 'redoks', 'gassutvikling'], stoich: { [f + ':sakkarose']: -1, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 13 }, krever: [f + ':sakkarose', 'aq:SO4-2'],
+    rate: (x) => x.n(f + ':sakkarose') * konsSvovel(x) * 0.006 * Math.min(x.arr(55), 25),
+    observasjon: 'Sukkeret blir gult, brunt og svart. Etter en liten stund stiger en dampende, svart karbonsøyle opp av glasset. Det lukter brent sukker og svovel.',
+    forklaring: 'Konsentrert svovelsyre trekker vann ut av sukkeret, så bare karbon blir igjen. Reaksjonen er sterkt eksoterm. Vanndamp, CO₂ og SO₂ blåser karbonet opp til en porøs søyle.',
+    effekter: { form: 'klump', skum: 0.04, roeyk: { farge: '#e6e6e6', styrke: 0.6 }, lukt: 'brent sukker og svovel' }, fare: 'Konsentrert svovelsyre etser kraftig, og blandingen blir over 100 °C. Avtrekk.',
+  })),
+  rx({
+    id: 'metansyre-svovelsyre', navn: 'Metansyre og konsentrert svovelsyre', type: ['organisk', 'gassutvikling'], stoich: { 'aq:HCOO-': -1, 'aq:H+': -1, 'g:CO': 1, H2O: 1 }, krever: ['aq:HCOO-'], rate: (x) => x.n('aq:HCOO-') * konsSvovel(x) * 0.01 * x.arr(60),
+    observasjon: 'Det bruser av en fargeløs gass som brenner med blå flamme.', forklaring: 'Svovelsyra trekker vann ut av metansyre, og karbonmonoksid blir igjen.', fare: 'KARBONMONOKSID er svært giftig og uten lukt. Bare i avtrekk.',
+  }),
+  rx({
+    id: 'oksalsyre-svovelsyre', navn: 'Oksalsyre og konsentrert svovelsyre', type: ['organisk', 'gassutvikling'], stoich: { 'aq:C2O4-2': -1, 'aq:H+': -2, 'g:CO': 1, 'g:CO2': 1, H2O: 1 }, krever: ['aq:C2O4-2'], rate: (x) => x.n('aq:C2O4-2') * konsSvovel(x) * 5e-4 * x.arr(80),
+    observasjon: 'Ved oppvarming bruser det av gass.', forklaring: 'Oksalsyre spaltes til CO, CO₂ og vann når svovelsyra trekker ut vannet.', fare: 'KARBONMONOKSID er svært giftig og uten lukt. Bare i avtrekk.',
+  }),
+];
+
+// ------------------------------------------------------------------ biokjemi
+
+const pHklokke = (x: RateCtx, opt: number, b: number) => Math.exp(-Math.pow((x.pH - opt) / b, 2));
+/** Gram gjær; stoffmengden regnes per karbonatom (24,6 g/mol). */
+const gGjaer = (x: RateCtx) => x.n('s:gjaer') * 24.63;
+const gjaerFart = (x: RateCtx) => 2e-6 * gGjaer(x) * enzym(x, 'enz:gjaer', 50) * Math.exp((-50000 / 8.314) * (1 / Math.min(x.T, 312) - 1 / 308)) * pHklokke(x, 5, 2.5) * klem(1 - tot(x, 'aq:etanol') / 2.6);
+const GJAER = { observasjon: 'Etter noen minutter begynner det å boble, og det legger seg skum på toppen. Gassen gjør kalkvann blakt, og det lukter gjær og alkohol.', forklaring: 'Gjærceller får energi ved å bryte ned sukker til etanol og CO₂ uten oksygen. Det går best ved 30–35 °C. Over 50 °C dør gjæren, og ved ca. 15 % etanol stopper den.' };
+
+const bio: KineticReaction[] = [
+  rx({ id: 'gjaering-glukose', navn: 'Gjæring av glukose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:glukose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:glukose', 's:gjaer'], rate: (x) => gjaerFart(x) * met(x.c('aq:glukose'), 0.02), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  rx({ id: 'gjaering-fruktose', navn: 'Gjæring av fruktose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:fruktose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:fruktose', 's:gjaer'], rate: (x) => 0.7 * gjaerFart(x) * met(x.c('aq:fruktose'), 0.05), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  rx({ id: 'gjaering-sukrose', navn: 'Gjæring av sukker (sukrose)', type: ['enzym', 'gassutvikling'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:sakkarose', 's:gjaer'], rate: (x) => 0.45 * gjaerFart(x) * met(x.c('aq:sakkarose'), 0.03), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  rx({ id: 'gjaering-maltose', navn: 'Gjæring av maltose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:maltose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:maltose', 's:gjaer'], rate: (x) => 0.25 * gjaerFart(x) * met(x.c('aq:maltose'), 0.03), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  rx({
+    id: 'amylase-stivelse', navn: 'Amylase bryter ned stivelse', type: ['enzym', 'organisk'], stoich: { 'aq:stivelse': -2, H2O: -1, 'aq:maltose': 1 }, krever: ['aq:stivelse', 'aq:amylase'],
+    // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym.
+    rate: (x) => 0.5 * 30 * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.01) * enzym(x, 'enz:amylase', 62) * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
+    observasjon: 'Prøver med jod blir først blåsvarte, så fiolette og brune. Til slutt gir de ingen fargeendring.', forklaring: 'Amylase i spytt og bukspytt hydrolyserer stivelse til maltose. Enzymet virker best ved 37 °C og pH 7. Koking eller sterk syre ødelegger det.',
+  }),
+  rx({
+    id: 'stivelse-syre', navn: 'Sur hydrolyse av stivelse', type: ['organisk'], stoich: { 'aq:stivelse': -1, H2O: -1, 'aq:glukose': 1 }, rate: (x) => (x.pH > 2.5 ? 0 : 1.8e-7 * Math.min(cH(x), 6) * x.n('aq:stivelse') * x.arr(120)),
+    observasjon: 'Etter 10–15 minutters koking gir ikke løsningen lenger blåfarge med jod. Nøytralisert gir den positiv Fehlings prøve.', forklaring: 'H⁺ katalyserer hydrolysen av bindingene mellom glukoseenhetene.',
+  }),
+  rx({
+    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108)),
+    observasjon: 'Ingenting synlig skjer, men etterpå gir løsningen positiv Fehlings prøve.', forklaring: 'Sukrose er ikke et reduserende sukker. Varm syre deler det i glukose og fruktose, som begge er reduserende. Blandingen kalles invertsukker.',
+  }),
+  ...([['maltose', { 'aq:glukose': 2 }], ['laktose', { 'aq:glukose': 1, 'aq:galaktose': 1 }]] as [string, Record<Ref, number>][]).map(([a, ut]) => rx({
+    id: 'hydrolyse-' + a, navn: `Hydrolyse av ${a}`, type: ['organisk'], stoich: { ['aq:' + a]: -1, H2O: -1, ...ut }, rate: (x: RateCtx) => (x.pH > 2.5 ? 0 : 1.2e-7 * Math.min(cH(x), 6) * x.n('aq:' + a) * x.arr(128)),
+    observasjon: 'Ingenting synlig skjer.', forklaring: 'Disakkaridet deles i to monosakkarider når det kokes med syre.',
+  })),
+  rx({
+    id: 'urease', navn: 'Urease spalter urea', type: ['enzym', 'organisk'], stoich: { 'aq:urea': -1, H2O: -2, 'aq:NH4+': 2, 'aq:CO3-2': 1 }, krever: ['aq:urea', 'aq:urease'],
+    rate: (x) => 100 * x.V * tot(x, 'aq:urease') * met(tot(x, 'aq:urea'), 0.003) * enzym(x, 'enz:urease', 65) * pHklokke(x, 7.4, 1.9) * x.arr(35), observasjon: 'Bromtymolblått slår om fra gult til blått, og det lukter svakt av ammoniakk.', forklaring: 'Enzymet urease hydrolyserer urea til ammoniakk og karbondioksid. pH stiger fordi ammoniakk er en base.', effekter: { lukt: 'ammoniakk' },
+  }),
+  rx({
+    id: 'protein-koagulering', navn: 'Protein denatureres', type: ['felling', 'organisk'], stoich: { 'aq:protein': -1, 's:protein_koagulert': 1 },
+    rate: (x) => {
+      const metall = tot(x, 'aq:Pb+2') + tot(x, 'aq:Hg+2') + tot(x, 'aq:Ag+') + 0.3 * tot(x, 'aq:Cu+2') * (x.pH < 9 ? 1 : 0), v = 0.05 * terskel(x.T, C(68), 2) + 0.05 * terskel(-x.pH, -1.5, 0.3) + 0.05 * terskel(tot(x, 'aq:etanol'), 8, 0.7) + 0.05 * met(metall, 0.03);
+      return v < 1e-4 ? 0 : v * x.n('aq:protein');
+    },
+    observasjon: 'Den klare løsningen blir hvit og stivner i flak.', forklaring: 'Varme, syre, alkohol og tungmetallioner ødelegger den tredimensjonale formen til proteinet. Molekylene klumper seg sammen. Prosessen kan ikke snus.', effekter: { form: 'bunnfall' },
+  }),
+  ...([['glysin', 'aq:metanal'], ['alanin', 'aq:etanal']] as [string, Ref][]).map(([a, p]) => rx({
+    id: 'ninhydrin-' + a, navn: `Ninhydrinprøven med ${a}`, type: ['organisk'], stoich: { ['aq:' + a]: -1, 'aq:ninhydrin': -2, 'aq:ruhemannspurpur-': 1, 'aq:CO2': 1, [p]: 1, 'aq:H+': 1, H2O: 3 },
+    rate: (x: RateCtx) => 0.0012 * x.V * tot(x, 'aq:' + a) * tot(x, 'aq:ninhydrin') * 10 * terskel(x.pH, 3.5, 0.5) * x.arr(75), observasjon: 'Etter et par minutters varming blir løsningen dypt blåfiolett.', forklaring: 'Ninhydrin reagerer med den frie aminogruppen i aminosyrer og danner Ruhemanns purpur. Metoden brukes i kromatografi og til å finne fingeravtrykk.',
+  })),
+];
+
+// ------------------------------------------------------------------ fargereaksjoner
+
+const MB = 'aq:metylenblatt+', LMB = 'aq:leukometylenblatt', I2C = 'aq:indigokarmin-2', I3C = 'aq:semiindigokarmin-3', I4C = 'aq:leukoindigokarmin-4';
+const kGlu = (x: RateCtx) => (x.pH < 10.5 ? 0 : x.V * tot(x, 'aq:glukose') * cOH(x) * x.arr(70));
+const BLAA = 'I basisk løsning reduserer glukose metylenblått til en fargeløs form. Når man rister, løses det oksygen fra lufta som oksiderer den tilbake til blått. Fargestoffet er katalysator for oksidasjonen av glukose.';
+const LYS = 'Indigokarmin har tre oksidasjonstrinn med hver sin farge. Glukose reduserer det trinnvis fra grønt via rødt til gult. Oksygen fra lufta snur reaksjonen når man rister: litt risting gir rødt, kraftig risting gir grønt.';
+
+const farger: KineticReaction[] = [
+  rx({ id: 'blaaflaske-reduksjon', navn: 'Blå flaske: fargen forsvinner', type: ['redoks'], stoich: { [MB]: -1, 'aq:glukose': -1, 'aq:OH-': -2, [LMB]: 1, 'aq:glukonat-': 1, H2O: 1 }, krever: [MB, 'aq:glukose'], rate: (x) => 13 * kGlu(x) * tot(x, MB), observasjon: 'Når flasken står i ro, blekner den blå fargen og blir borte.', forklaring: BLAA }),
+  rx({ id: 'blaaflaske-oksidasjon', navn: 'Blå flaske: fargen kommer tilbake', type: ['redoks'], stoich: { [LMB]: -2, 'aq:O2': -1, [MB]: 2, 'aq:OH-': 2 }, rate: (x) => 0.5 * 2e4 * x.V * x.c('aq:O2') * tot(x, LMB) * x.arr(20), observasjon: 'Når man rister flasken, blir løsningen blå igjen.', forklaring: BLAA }),
+  rx({ id: 'trafikklys-1', navn: 'Trafikklys: grønt til rødt', type: ['redoks'], stoich: { [I2C]: -2, 'aq:glukose': -1, 'aq:OH-': -3, [I3C]: 2, 'aq:glukonat-': 1, H2O: 2 }, krever: [I2C, 'aq:glukose'], rate: (x) => 0.5 * 13 * kGlu(x) * tot(x, I2C), observasjon: 'Den grønne løsningen blir rød når den står i ro.', forklaring: LYS }),
+  rx({ id: 'trafikklys-2', navn: 'Trafikklys: rødt til gult', type: ['redoks'], stoich: { [I3C]: -2, 'aq:glukose': -1, 'aq:OH-': -3, [I4C]: 2, 'aq:glukonat-': 1, H2O: 2 }, krever: [I3C, 'aq:glukose'], rate: (x) => 0.5 * 4 * kGlu(x) * tot(x, I3C), observasjon: 'Den røde løsningen blir gul etter litt lengre tid.', forklaring: LYS }),
+  rx({ id: 'trafikklys-3', navn: 'Trafikklys: gult til rødt', type: ['redoks'], stoich: { [I4C]: -4, 'aq:O2': -1, H2O: -2, [I3C]: 4, 'aq:OH-': 4 }, rate: (x) => 0.25 * 2e4 * x.V * x.c('aq:O2') * tot(x, I4C) * x.arr(20), observasjon: 'Et lett rist gjør den gule løsningen rød.', forklaring: LYS }),
+  rx({ id: 'trafikklys-4', navn: 'Trafikklys: rødt til grønt', type: ['redoks'], stoich: { [I3C]: -4, 'aq:O2': -1, H2O: -2, [I2C]: 4, 'aq:OH-': 4 }, rate: (x) => 0.25 * 3e3 * x.V * x.c('aq:O2') * tot(x, I3C) * x.arr(20), observasjon: 'Kraftig risting gjør løsningen grønn igjen.', forklaring: LYS }),
+  rx({
+    id: 'luminol', navn: 'Luminol lyser', type: ['luminescens', 'redoks'], stoich: { 'aq:luminol': -1, 'aq:H2O2': -2, 'aq:OH-': -2, 'aq:aminoftalat-2': 1, 'aq:N2': 1, H2O: 4 }, krever: ['aq:luminol', 'aq:H2O2'],
+    rate: (x) => {
+      const k = tot(x, 'aq:Fe(CN)6-3') + 0.6 * tot(x, 'aq:Cu+2') + 0.4 * tot(x, 'aq:Fe+3') + 0.4 * tot(x, 'aq:ClO-') + 0.3 * tot(x, 'aq:MnO4-') + (x.n('s:Fe(OH)3') > 0 ? 2e-4 : 0) + (x.n('s:Cu(OH)2') > 0 ? 3e-4 : 0);
+      return k < 1e-8 ? 0 : 1000 * x.V * tot(x, 'aq:luminol') * Math.min(tot(x, 'aq:H2O2'), 0.1) * Math.min(k, 5e-3) * terskel(x.pH, 9.3, 0.4) * x.arr(30);
+    },
+    observasjon: 'I mørket ser man et klart, blått lys som avtar i løpet av et par minutter. Løsningen blir ikke varm.', forklaring: 'Hydrogenperoksid oksiderer luminol til 3-aminoftalat i en eksitert tilstand, som sender ut blått lys (425 nm). Det kalles kjemiluminescens. Jern- og kobberioner er katalysatorer, også jernet i blod.', effekter: { lys: { farge: '#4a78ff', styrke: 150 } },
+  }),
+  rx({
+    id: 'krystallfiolett-base', navn: 'Krystallfiolett og hydroksid', type: ['organisk'], stoich: { 'aq:krystallfiolett+': -1, 'aq:OH-': -1, 'aq:krystallfiolettkarbinol': 1 }, krever: ['aq:krystallfiolett+'], rate: (x) => (x.pH < 9 ? 0 : 0.2 * x.V * tot(x, 'aq:krystallfiolett+') * cOH(x) * x.arr(60)),
+    observasjon: 'Den fiolette fargen blekner jevnt til løsningen er fargeløs.', forklaring: 'OH⁻ binder seg til det sentrale karbonatomet og bryter konjugasjonen. Reaksjonen er av første orden i fargestoffet, noe man kan vise med fargemåling (ln A mot tid).',
+  }),
+  rx({
+    id: 'fenolftalein-blekning', navn: 'Fenolftalein blekes i sterk base', type: ['organisk'], stoich: { 'aq:fenolftalein-2': -1, 'aq:OH-': -1, 'aq:fenolftaleinkarbinol-3': 1 }, krever: ['aq:fenolftalein-2'],
+    rate: (x) => { if (x.pH < 11.5) return 0; const v = 0.015 * x.V * (x.c('aq:fenolftalein-2') * cOH(x) - x.c('aq:fenolftaleinkarbinol-3') / 60); return v > 0 ? v * x.arr(55) : 0; },
+    observasjon: 'I sterk lut blekner rosafargen langsomt.', forklaring: 'I sterkt basisk løsning binder OH⁻ seg til fenolftalein, og konjugasjonen brytes. Fargen kommer tilbake når løsningen fortynnes.',
+  }),
+  rx({
+    id: 'fenolftalein-tilbake', navn: 'Fenolftalein får fargen tilbake', type: ['organisk'], stoich: { 'aq:fenolftaleinkarbinol-3': -1, 'aq:fenolftalein-2': 1, 'aq:OH-': 1 },
+    rate: (x) => { const v = 2.5e-4 * x.V * (x.c('aq:fenolftaleinkarbinol-3') * (1 + 1e10 * cH(x)) - 60 * x.c('aq:fenolftalein-2') * cOH(x)); return v > 0 ? Math.min(v * x.arr(55), 2 * x.n('aq:fenolftaleinkarbinol-3')) : 0; },
+    observasjon: 'Rosafargen kommer tilbake når luten fortynnes.', forklaring: 'Når det blir mindre OH⁻, spaltes hydroksidgruppen av igjen.',
+  }),
+];
+
+export const ORGANISK: KineticReaction[] = [
+  ...ESTERE.flatMap(ester), forsaapning('triolein', 'org'), forsaapning('tristearin', 'org'), forsaapning('tristearin', 's'),
+  ...alkoholer, ...paavisning, ...dnfh, ...jodoform, ...umettet, ...synteser, ...bio, ...farger,
+];

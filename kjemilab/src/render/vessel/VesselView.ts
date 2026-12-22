@@ -1,0 +1,202 @@
+/**
+ * Én beholder på benken: glasset, væsken og det faste stoffet i den. Leser VesselVisual, endrer aldri kjemien.
+ *
+ *   const v = new VesselView(beaker(250), { nokkel: 'begerglass250' });
+ *   scene.add(v.group);                       // plasser og vipp gruppen fritt (meter)
+ *   v.update(mix.visual(), dt);               // hvert bilde
+ *   v.addPlume(null, [0.9, 0.2, 0.5], 1);     // dråpe av fenolftalein som farger der den treffer
+ *
+ * Pipelinen finner gruppen selv, sorterer beholdere bakfra og fram og tegner skygge og kaustikk.
+ */
+import { Group, Matrix3, Mesh, Quaternion, Vector3, type BufferGeometry, type Object3D, type WebGLRenderer } from 'three';
+import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
+import { heightAt, profileRadius, type GlassProfile } from '../../lab/profiles.ts';
+import { sortlegeme } from '../effects/felles.ts';
+import { delerFor, type Deler } from './deler.ts';
+import { FasteStoffer, FINT } from './faste.ts';
+import { karMateriale, kjerneUniforms, type KarUniforms, type KjerneUniforms } from './karmateriale.ts';
+import { Kaustikk } from './kaustikk.ts';
+import { Fargeskyer, hoydeForVolum, Skvulp } from './overflate.ts';
+import { omslutning, profilData, type ProfilData } from './profilgeo.ts';
+import { lagEtikett, lagTrykk, type EtikettBilde } from './trykk.ts';
+
+/** Kameralag. 0 opak, 1 glass, 2 effekter og 3 brytning (se effects/felles.ts). */
+export const GLASS_LAG = 1;
+
+export interface VesselOpts {
+  /** Samme nøkkel = samme trykk og geometri deles, f.eks. 'begerglass250'. */
+  nokkel?: string;
+  etikett?: string;
+  /** Tving søk etter gjenstander i beholderen (sonde, glasstav). Pipelinen oppdager vanlige tilfeller selv. */
+  innhold?: boolean;
+  /** Skygge og kaustikk på underlaget. Default true. */
+  skygge?: boolean;
+}
+
+const TOM: VesselVisual = { T: 20, lag: [], faste: [], gass: { sigma: [0, 0, 0], relTetthet: 1, damp: 0 }, bobler: { rate: 0, kilde: 'bulk', mm: 1 }, skum: { mL: 0, farge: [1, 1, 1] }, roeyk: null, flamme: null, gnister: 0, lysglimt: null, omroring: 0 };
+const geoCache = new Map<string, { g: BufferGeometry; d: ProfilData; n: number }>();
+const _p = new Vector3(), _q = new Quaternion(), _n = new Vector3(), _k = new Vector3(), _sv = new Vector3(), _m3 = new Matrix3();
+const mykt = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
+
+export class VesselView {
+  readonly group = new Group();
+  readonly mesh: Mesh<BufferGeometry>;
+  /** Høyden (lokale m) til øverste væskeflate i midten, og radius der. For dråper, bobler og skum. */
+  readonly flate = { y: 0, r: 0 };
+  readonly skygge: Kaustikk | null;
+  /** 0..1 dugg på innsiden over væsken. null = regnes ut fra temperaturen. */
+  dugg: number | null = null;
+  /** Høyden på underlaget i verden (m) skyggen faller på. */
+  underlag = 0;
+  innhold: boolean;
+  /** Settes av pipelinen når en sonde e.l. står i beholderen. */
+  autoInnhold = false;
+  private kj: KjerneUniforms; private u: KarUniforms; private d: ProfilData; private nokkel: string;
+  private faste: FasteStoffer; private deler: Deler; private sk = new Skvulp(); private skyer = new Fargeskyer(); private etikett: EtikettBilde | null = null;
+  private t = 0; private forst = true; private sediment = { h: -1, k: 0 }; private virvel = 0; private damp = 0; private nivaa: number[] = [0, 0, 0]; private volSig = '';
+  private visual: VesselVisual = TOM;
+
+  constructor(readonly profile: GlassProfile, opts: VesselOpts = {}) {
+    const n = (this.nokkel = opts.nokkel ?? `${profile.material}|${profile.capacity}|${profile.height.toFixed(2)}|${profile.outer.length}|${profile.kork?.r ?? 0}`);
+    let g = geoCache.get(n);
+    if (!g) { const d = profilData(profile); g = { d, g: omslutning(profile, d), n: 0 }; geoCache.set(n, g); }
+    g.n++; this.d = g.d;
+    this.kj = kjerneUniforms(profile, g.d);
+    const { m, u, opak } = karMateriale(profile, this.kj); this.u = u;
+    this.mesh = new Mesh(g.g, m); this.mesh.layers.set(GLASS_LAG); this.mesh.name = 'glass'; this.mesh.userData.kar = this;
+    this.innhold = opts.innhold ?? false;
+    this.faste = new FasteStoffer(profile); this.deler = delerFor(profile);
+    this.group.add(this.mesh, this.faste.group, this.deler.group); this.group.userData.kar = this;
+    const t = lagTrykk(profile, n); u.uTrykk.value = t.tekstur; u.uTrykkR.value = t.omrade; u.uTrykkPix.value = t.pix;
+    if (opts.etikett) this.setEtikett(opts.etikett);
+    const rad = Math.hypot(g.d.Rmaks, profile.height / 2) * (profile.form?.type === 'u' ? 1.35 : 1.01), topp = g.d.indre[g.d.indre.length - 1];
+    this.skygge = opts.skygge === false ? null : new Kaustikk(this.kj, new Vector3(0, profile.height / 2, 0), rad, m.defines, opak, topp[0]);
+    this.update(TOM, 0);
+  }
+
+  setEtikett(tekst: string | null | undefined) {
+    this.etikett?.tekstur.dispose(); this.etikett = tekst ? lagEtikett(this.profile, tekst) : null;
+    this.u.uHarEtikett.value = this.etikett ? 1 : 0;
+    if (this.etikett) { this.u.uEtikett.value = this.etikett.tekstur; this.u.uEtikettR.value = this.etikett.omrade; }
+  }
+  /** Kran på byrette og skilletrakt, 0 stengt … 1 åpen. */
+  setKran(apning: number) { this.deler.kran?.(apning); }
+  /** Stempelet i en gassprøyte, mL. */
+  setStempel(mL: number) { this.deler.stempel?.(heightAt(this.profile.inner, mL)); }
+  /** Korken på reagensflasken. */
+  setKork(pa: boolean) { if (this.deler.kork) this.deler.kork.visible = pa; }
+  /** Lokk på kalorimeteret. */
+  setLokk(pa: boolean) { if (this.deler.lokk) this.deler.lokk.visible = pa; }
+
+  /**
+   * Fargefane der en dråpe eller stråle treffer. pos i verdensmeter; null = midt i flaten.
+   * farge er det man ser gjennom 1 cm av skyen (lineær RGB), styrke skalerer absorpsjonen.
+   */
+  addPlume(pos: Vector3 | null, farge: RGB, styrke = 1) {
+    const p = pos ? this.group.worldToLocal(_p.copy(pos)).multiplyScalar(100) : _p.set(0, 0, 0);
+    p.y = Math.min(pos ? p.y : 1e9, this.flate.y * 100) - 0.25;
+    this.skyer.legg(p, farge, styrke); this.sk.uro = Math.min(1, this.sk.uro + 0.12);
+  }
+  /** Slag mot væsken, f.eks. når en stråle treffer. */
+  dytt(x: number, z: number) { this.sk.dytt(x, z); }
+
+  update(visual: VesselVisual | null, dt: number) {
+    const v = (this.visual = visual ?? TOM), p = this.profile, u = this.u, k = this.kj, inner = p.inner, f = this.forst ? 1 : mykt(dt, 0.14);
+    this.t += dt; u.uTid.value = this.t;
+    this.group.updateWorldMatrix(true, false);
+    this.group.matrixWorld.decompose(_p, _q, _sv);
+    if (this.skygge) { this.skygge.mesh.position.x = _p.x; this.skygge.mesh.position.z = _p.z; }
+    const lag = v.lag.filter((l) => l.volume > 1e-3).slice(0, 3), n = lag.length, vol = lag.reduce((a, l) => a + l.volume, 0);
+    // Skvulpet virker i verden; flatens normal regnes om til lokale akser.
+    const yTopp = n ? heightAt(inner, vol) : inner[0][1], R = profileRadius(inner, yTopp), dybde = yTopp - inner[0][1], visk = n ? lag[n - 1].visk : 1;
+    this.sk.steg(_k.set(0, yTopp / 100, 0).applyMatrix4(this.group.matrixWorld), dt, R, dybde, visk);
+    _n.set(this.sk.hx, 1, this.sk.hz).normalize().applyQuaternion(_q.invert());
+    const opp = k.uOpp.value.copy(_n), u2 = p.form?.type === 'u';
+    k.uNL.value = n;
+    const sig = `${n}|${lag.map((l) => l.volume.toFixed(3))}|${opp.x.toFixed(4)},${opp.y.toFixed(4)},${opp.z.toFixed(4)}`;
+    if (sig !== this.volSig) {
+      this.volSig = sig; let s = 0;
+      lag.forEach((l, i) => { s += l.volume; this.nivaa[i] = u2 ? heightAt(inner, s) * opp.y : hoydeForVolum(inner, opp, s); });
+    }
+    let s = 0;
+    lag.forEach((l, i) => {
+      s += l.volume; const y = heightAt(inner, s), r = profileRadius(inner, y), Rl = u2 ? 1 : r, smal = Math.min(1, Rl / 0.9);
+      // Vann fukter glass: 2–3 mm kryp i vide glass, tydelig skål i smale.
+      const men = (i === n - 1 ? 0.24 : 0.09) * (0.45 + 0.55 * smal) * (l.fase === 'upolar' && i === n - 1 ? 0.75 : 1);
+      k.uLag.value[i].set(this.nivaa[i], u2 ? 1e3 : r, u2 ? 0 : men, l.n || 1.333);
+      const a = k.uAbs.value[i], ny = this.forst || a.lengthSq() === 0 ? 1 : f;
+      a.x += (l.sigma[0] - a.x) * ny; a.y += (l.sigma[1] - a.y) * ny; a.z += (l.sigma[2] - a.z) * ny; a.w += (l.turbiditet - a.w) * ny;
+      const svev = v.faste.some((q) => q.hvor === 'svevende'), uj = svev ? 0.85 * Math.max(0.25, 1 - v.omroring * 0.6) * Math.min(1, 6 / Math.max(1, l.turbiditet)) : 0;
+      const b = u.uSpr.value[i]; b.set(l.spredfarge[0], l.spredfarge[1], l.spredfarge[2], b.w + (uj - b.w) * (this.forst ? 1 : mykt(dt, 0.8)));
+      u.uEmi.value[i].set(...l.emisjon);
+    });
+    for (let i = n; i < 3; i++) k.uAbs.value[i].set(0, 0, 0, 0);
+    k.uMenL.value = Math.min(0.2, R * 0.34);
+    // Virvel fra magnetrører: dybden vokser med omrøringen, men når ikke bunnen.
+    const mal = u2 ? 0 : Math.min(dybde * 0.75, v.omroring ** 1.6 * R * 0.9); this.virvel += (mal - this.virvel) * (this.forst ? 1 : mykt(dt, 0.7));
+    const c2 = (R * 0.3) ** 2; k.uVirvel.value.set(this.virvel, R * 0.3, (c2 / (R * R)) * Math.log(1 + (R * R) / c2), this.t);
+    u.uBolge.value = Math.min(0.9, this.sk.uro * 0.5 + v.omroring * 0.35 + (v.bobler.kilde === 'koking' ? Math.min(0.8, v.bobler.rate * 0.3) : Math.min(0.3, v.bobler.rate * 0.12)));
+    this.flate.y = (n ? this.nivaa[n - 1] / Math.max(0.3, opp.y) : yTopp) / 100; this.flate.r = R / 100;
+
+    this.skyer.steg(dt, v.omroring, R, inner[0][1]);
+    const L = this.skyer.liste; u.uNP.value = L.length;
+    L.forEach((q, i) => { u.uPl.value[i].set(q.p.x, q.p.y, q.p.z, q.r); u.uPlF.value[i].copy(q.sigma); });
+
+    this.pulver(v.faste, dt, n > 0);
+    this.speil(v.faste);
+    this.faste.update(v.faste, this.flate.y * 100, this.t);
+
+    const g = v.gass; u.uGass.value.set(g.sigma[0], g.sigma[1], g.sigma[2], Math.max(-0.5, Math.min(1, (g.relTetthet - 1) * 0.8)));
+    if (g.relTetthet <= 1) u.uGass.value.w = 0;
+    u.uDamp.value = g.damp * 0.06;
+    const varm = Math.max(0, Math.min(1, (v.T - 45) / 45)) * (n && p.material !== 'porselen' ? 1 : 0); this.damp += (varm - this.damp) * mykt(dt, 6);
+    u.uDugg.value = this.dugg ?? this.damp * 0.7;
+    const gl = v.faste.reduce((a, q) => Math.max(a, q.glod ?? 0), 0), T = p.material === 'porselen' ? Math.max(gl * 0.96, v.T + 273) : 0;
+    if (T > 800) u.uGlod.value.set(...sortlegeme(T)).multiplyScalar(Math.min(5, 0.03 * Math.exp((T - 800) / 160))); else u.uGlod.value.set(0, 0, 0);
+    u.uInnhold.value = Math.max(this.innhold || this.autoInnhold || this.deler.inni ? 0.007 : 0, this.faste.tykkelse);
+    u.uL2W.value.copy(this.mesh.matrixWorld.copy(this.group.matrixWorld)); u.uRot.value.setFromMatrix4(this.group.matrixWorld);
+    (this.mesh.material as { uniformsNeedUpdate?: boolean }).uniformsNeedUpdate = true;
+    this.forst = false;
+  }
+
+  /** Bunnfall og pulver som ligger i bunnen: høyde fra volumet, farge fra de to største stoffene. */
+  private pulver(faste: readonly SolidVisual[], dt: number, vaat: boolean) {
+    const f = faste.filter((q) => q.hvor === 'bunn' && FINT.has(q.form) && q.volum > 1e-4).sort((a, b) => b.volum - a.volum), V = f.reduce((a, q) => a + q.volum, 0), S = this.kj.uSed.value, u = this.u;
+    if (!f.length) { S.x = -1; this.sediment.h = -1; return; }
+    const inner = this.profile.inner, y0 = inner[0][1], y = heightAt(inner, V), R = Math.max(0.2, profileRadius(inner, y)), d = y - y0;
+    const flat = f[0].form === 'bunnfall' || vaat, kuv = flat ? Math.min(0.12, d * 0.5) : Math.min(R * 0.55, d * 1.6 + 0.12);
+    if (this.sediment.h < 0) this.sediment = { h: y, k: kuv };
+    const a = mykt(dt, 0.4); this.sediment.h += (y - this.sediment.h) * a; this.sediment.k += (kuv - this.sediment.k) * a;
+    S.set(this.sediment.h, this.sediment.k, R, flat ? 0.02 : 0.045);
+    u.uSedA.value.set(...f[0].farge); u.uSedB.value.set(...(f[1] ?? f[0]).farge);
+    u.uSedM.value.set(f[1] ? f[1].volum / V : 0, flat ? 0.022 : 0.032, vaat ? 1 : 0, Math.max(0, ((f[0].glod ?? 0) - 800) / 260));
+  }
+
+  /** Metallspeil på veggen (sølvspeil, kobberspeil). 0,1 mg/cm² er en tett film. */
+  private speil(faste: readonly SolidVisual[]) {
+    const b = faste.find((q) => q.hvor === 'belegg' && !q.paa && q.metallisk), S = this.u.uSpeil.value;
+    if (!b) { S.w = 0; return; }
+    const y = Math.max(this.flate.y * 100, 1), A = 2 * Math.PI * Math.max(0.4, profileRadius(this.profile.inner, y * 0.5)) * y;
+    S.set(...(b.sub === 'Ag' ? ([0.95, 0.93, 0.88] as RGB) : b.farge), 1 - Math.exp(-b.gram / (A * 6e-5))); this.u.uSpeilY.value.set(-1, y + 0.15);
+  }
+
+  /** Kalles av pipelinen før opptegning. Gir true når skyggekartet ble oppdatert. */
+  forbered(r: WebGLRenderer): boolean {
+    if (!this.skygge) return false;
+    this.group.matrixWorld.decompose(_p, _q, _sv); _m3.setFromMatrix4(this.group.matrixWorld);
+    const s = this.kj, e = _m3.elements;
+    return this.skygge.tegn(r, _m3, _p, this.underlag, `${this.volSig}|${(_p.y - this.underlag).toFixed(3)}|${e[0].toFixed(3)},${e[4].toFixed(3)},${e[8].toFixed(3)}|${s.uAbs.value.map((a) => a.toArray().map((x) => x.toPrecision(2))).join()}|${s.uSed.value.x.toFixed(2)}|${s.uVirvel.value.x.toFixed(1)}`);
+  }
+
+  /** Gjenstander i omslutningen, i verden: brukes av pipelinen for å slå på søket i dybdebildet. */
+  get hoyde() { return this.profile.height / 100; }
+  get radius() { return this.d.Rmaks / 100; }
+  get gjeldende(): VesselVisual { return this.visual; }
+
+  dispose() {
+    this.group.removeFromParent(); this.skygge?.mesh.removeFromParent(); this.skygge?.dispose(); this.faste.dispose(); this.deler.dispose(); this.etikett?.tekstur.dispose();
+    (this.mesh.material as { dispose(): void }).dispose();
+    const g = geoCache.get(this.nokkel); if (g && --g.n <= 0) { g.g.dispose(); geoCache.delete(this.nokkel); }
+  }
+}
+export const karFor = (o: Object3D): VesselView | undefined => o.userData.kar as VesselView | undefined;

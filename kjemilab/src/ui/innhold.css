@@ -1,0 +1,109 @@
+/* Innholdet i panelene: etiketter, lister, utstyr, håndbok, oppslag, journal. */
+
+/* --- kjemikalier --- */
+.kl .stoffrad { width: 100%; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; min-height: 42px; padding: 5px 6px 5px 12px; border: 0; border-top: 1px solid var(--strek); background: none; text-align: left; cursor: pointer; position: relative; user-select: none; outline-offset: -2px; }
+.kl .stoffrad::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 4px; border-radius: 1px; background: var(--k); }
+.kl .stoffrad:hover { background: var(--flate); }
+.kl .stoffrad-navn { font-weight: 580; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; } .kl .stoffrad-navn small { display: block; font-weight: 400; font-size: 13px; color: var(--blekk-3); }
+.kl .stoffrad-formel { color: var(--blekk-2); font-size: 13.5px; max-width: 118px; text-align: right; overflow-wrap: anywhere; line-height: 1.3; }
+.kl .stoffrad-ghs { display: flex; gap: 1px; min-width: 62px; justify-content: flex-end; }
+.kl .stoffliste li:first-child .stoffrad { border-top-color: transparent; }
+.kl mark { background: color-mix(in srgb, #ffd400 48%, transparent); color: inherit; border-radius: 1px; }
+.kl .knapp.mer { width: 100%; margin-top: 10px; }
+.kl .fargeprove { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.17em; margin-right: 6px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .22); } .kl .fargeprove.stor { width: 30px; height: 30px; margin: 0; }
+
+.kl .kort-topp { display: flex; justify-content: space-between; align-items: center; margin: 0 -6px 4px 0; }
+.kl .tilbake { display: inline-flex; align-items: center; gap: 4px; min-height: var(--h); margin-left: -5px; text-decoration: none; font-weight: 540; } .kl .tilbake:hover { text-decoration: underline; }
+/* Reagensetiketten */
+.kl .etikett { background: var(--papir); color: var(--blekk); border: 1px solid var(--strek-2); border-left: 9px solid var(--k); border-radius: 3px; cursor: grab; user-select: none; }
+.kl .etikett > header { padding: 11px 13px 7px; } .kl .etikett h3 { font-size: 22px; line-height: 1.12; font-weight: 760; letter-spacing: -.012em; overflow-wrap: anywhere; } .kl .etikett header p { font-size: 13.5px; margin-top: 3px; color: var(--blekk-2); }
+.kl .etikett-midt { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; padding: 0 13px 11px; }
+.kl .etikett-formel { font-size: 21px; font-weight: 640; line-height: 1.2; overflow-wrap: anywhere; }
+.kl .etikett dl { font-size: 12.5px; line-height: 1.4; } .kl .etikett dl div { display: flex; gap: 6px; justify-content: flex-end; text-align: right; } .kl .etikett dt { color: var(--blekk-3); }
+.kl .etikett-fare { display: grid; grid-template-columns: auto 1fr; gap: 11px; align-items: center; border-top: 1.5px solid var(--blekk); padding: 8px 13px 9px 9px; font-size: 12.5px; line-height: 1.32; } .kl .etikett-fare strong { font-weight: 740; }
+.kl .etikett-fare.ingen { display: block; padding-left: 13px; color: var(--blekk-2); }
+.kl .etikett-ghs { display: flex; flex-wrap: wrap; max-width: 98px; } .kl .etikett-ghs .ghs { margin: -1px; }
+
+.kl .dosering { padding: 14px 0 4px; } .kl .mengde { display: grid; gap: 9px; }
+.kl .mengde-rad { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; align-items: end; } .kl .mengde-rad .med-enhet > select { appearance: none; cursor: pointer; padding: 0 8px 0 2px; }
+.kl .mengde-rad .med-enhet .inn { padding-right: 2px; }
+.kl .utregning { min-height: 44px; color: var(--blekk-2); font-size: 13.5px; } .kl .utregning b { color: var(--blekk); font-weight: 640; } .kl .utregning p + p { margin-top: 2px; }
+.kl .dosering-knapper { display: grid; gap: 7px; padding-top: 10px; } .kl .tilsett-i { display: flex; } .kl .tilsett-i .knapp { flex: 1 0 auto; } .kl .tilsett-i:has(select:not([hidden])) .knapp { flex: 0 0 auto; border-radius: var(--r) 0 0 var(--r); } .kl .tilsett-i .inn { border-radius: 0 var(--r) var(--r) 0; border-color: var(--blekk); border-left: 0; font-weight: 540; }
+.kl .stoffkort-tekst { padding: 14px 0 12px; line-height: 1.5; }
+.kl .fakta > div { display: grid; grid-template-columns: 104px 1fr; gap: 10px; padding: 5px 0; border-top: 1px solid var(--strek); } .kl .fakta dt { color: var(--blekk-3); }
+
+/* --- utstyr --- */
+.kl .utstyr > .faner { margin-bottom: 11px; }
+.kl .glassrekke h4 { font-size: 14px; font-weight: 540; color: var(--blekk-2); } .kl .glassrekke { padding: 3px 0 7px; }
+.kl .glassrekke-rad { display: flex; align-items: flex-end; gap: 4px; margin: 0 -5px; }
+.kl .ting { border: 0; background: none; border-radius: var(--r); cursor: pointer; display: grid; justify-items: center; align-content: end; gap: 5px; padding: 6px 5px; font-size: 12.5px; line-height: 1.18; text-align: center; color: var(--blekk-2); user-select: none; outline-offset: -2px; }
+.kl .ting:hover { background: var(--flate); color: var(--blekk); } .kl .ting:hover .tegning { stroke: var(--kork); }
+.kl .ting-rutenett { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 0 -5px; } .kl .ting-rutenett li { display: grid; } .kl .ting-rutenett .ting { align-content: start; overflow-wrap: anywhere; hyphens: auto; }
+.kl .ting-bilde { height: 64px; display: grid; place-items: end center; } .kl .ting-bilde img { max-height: 64px; max-width: 100%; }
+.kl .utstyr-info { position: sticky; bottom: -18px; background: var(--papir); border-top: 1px solid var(--strek); margin: 12px -16px -18px; padding: 9px 16px 11px; font-size: 13px; min-height: 56px; } .kl .utstyr-info:empty { display: none; }
+@media (pointer: coarse) { .kl .utstyr-info { display: none; } }
+.kl .benkrad { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 38px; padding: 4px 8px 4px calc(8px + var(--niva) * 18px); border: 0; border-top: 1px solid var(--strek); background: none; text-align: left; cursor: pointer; } .kl .benkrad > span:first-child { font-weight: 560; } .kl .benkrad:hover { background: var(--flate); } .kl .benkrad[aria-current] { background: var(--kork-svak); }
+
+/* --- håndbok: satt som et trykt hefte --- */
+.kl .forsoksrad { width: 100%; display: grid; gap: 2px; border: 0; border-top: 1px solid var(--strek); background: none; text-align: left; padding: 10px 0 11px; cursor: pointer; } .kl .forsoksrad:hover .forsoksrad-tittel { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.kl .forsoksrad-tittel { font-size: 16px; font-weight: 650; line-height: 1.25; } .kl .gjort { display: inline-block; vertical-align: -2px; margin-left: 6px; color: var(--ok); } .kl .forsoksrad-ingress { color: var(--blekk-2); } .kl .forsoksrad-meta { font-size: 13px; color: var(--blekk-3); }
+.kl .prikker { display: inline-flex; gap: 3px; margin-left: 9px; vertical-align: .08em; } .kl .prikker i { width: 7px; height: 7px; border-radius: 50%; border: 1.3px solid var(--blekk-3); } .kl .prikker .paa { background: var(--blekk-3); }
+.kl .forsoksliste .gruppe { position: relative; padding-bottom: 6px; }
+.kl .hefte { font-size: 15px; line-height: 1.55; padding: 0 4px 12px; }
+.kl .hefte h2 { font-size: 27px; line-height: 1.1; font-weight: 740; letter-spacing: -.016em; outline: 0; text-wrap: balance; margin: 2px 0 7px; } .kl .hefte-over { font-size: 13.5px; color: var(--blekk-3); } .kl .hefte-ingress { font-size: 16px; line-height: 1.45; color: var(--blekk-2); }
+.kl .hefte h3 { font-size: 17px; font-weight: 700; line-height: 1.2; padding: 22px 0 5px; } .kl .hefte h4 { font-size: 15px; font-weight: 660; padding: 12px 0 3px; } .kl .hefte p + p { margin-top: 8px; }
+.kl .hefte-valg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--blekk); border-radius: var(--r); margin: 15px 0 0; overflow: hidden; }
+.kl .hefte-valg button { display: grid; justify-items: start; align-content: start; padding: 10px 11px 11px; border: 0; border-left: 1.5px solid var(--blekk); background: none; text-align: left; cursor: pointer; line-height: 1.25; outline-offset: -4px; } .kl .hefte-valg button:first-child { border-left: 0; } .kl .hefte-valg b { font-size: 15.5px; font-weight: 680; padding: 6px 0 1px; } .kl .hefte-valg span { font-size: 12.5px; color: var(--blekk-2); }
+.kl .hefte-valg button:hover { background: var(--flate); } .kl .hefte-valg .primar { background: var(--blekk); color: var(--papir); } .kl .hefte-valg .primar:hover { background: color-mix(in srgb, var(--blekk) 86%, var(--papir)); } .kl .hefte-valg .primar span { color: inherit; opacity: .8; } .kl .hefte-valg button:disabled { opacity: .5; cursor: default; }
+.kl .ligningsliste { padding: 9px 0 3px 18px; } .kl .ligningsliste .ligning { font-size: 15.5px; } .kl .ligningsliste p + p { margin-top: 3px; }
+.kl .hefte-lister { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; } .kl .sjekkliste { line-height: 1.32; } .kl .sjekkliste label { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 4px 0; cursor: pointer; } .kl .sjekkliste input { width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--blekk); } .kl .sjekkliste input:checked + span { color: var(--blekk-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.kl .hms { border-block: 2px solid var(--fare); margin-top: 22px; padding: 0 0 13px; font-size: 14.5px; line-height: 1.5; } .kl .hms h3 { padding-top: 11px; } .kl .hms-ikoner { display: flex; gap: 20px; padding: 3px 0 9px; } .kl .hms-ikoner span { display: flex; align-items: center; gap: 8px; font-weight: 580; }
+.kl .steg { counter-reset: s; } .kl .steg > li { counter-increment: s; position: relative; padding: 7px 0 7px 32px; } .kl .steg > li::before { content: counter(s); position: absolute; left: 0; top: 7px; width: 22px; text-align: right; font-weight: 700; }
+.kl .steg > li[aria-current] { background: var(--kork-svak); margin: 0 -10px; padding-inline: 42px 10px; border-radius: var(--r); } .kl .steg > li[aria-current]::before { left: 10px; color: var(--kork); } .kl .steg > li.gjort { color: var(--blekk-3); }
+.kl details > summary { cursor: pointer; color: var(--kork); font-weight: 560; padding: 5px 0; list-style-position: inside; } .kl .resultat { margin-top: 20px; border-top: 1px solid var(--strek); border-bottom: 1px solid var(--strek); padding: 7px 0; } .kl .resultat > summary { font-size: 17px; font-weight: 700; color: var(--blekk); } .kl .resultat[open] { padding-bottom: 13px; }
+.kl .sporsmal { counter-reset: q; } .kl .sporsmal > li { counter-increment: q; position: relative; padding: 5px 0 6px 25px; } .kl .sporsmal > li::before { content: counter(q, lower-alpha) ')'; position: absolute; left: 0; font-weight: 640; }
+.kl .punkt li { padding-left: 17px; position: relative; } .kl .punkt li::before { content: ''; position: absolute; left: 3px; top: .66em; width: 5px; height: 5px; border-radius: 50%; background: var(--blekk-3); }
+
+/* --- oppslag --- */
+.kl { --kat-alkalimetall: #d4574a; --kat-jordalkalimetall: #e0923b; --kat-innskuddsmetall: #7f8c99; --kat-metall: #6a9c8c; --kat-halvmetall: #a59a3a; --kat-ikke-metall: #3f8fd0; --kat-halogen: #47a35c; --kat-edelgass: #8a6cc0; --kat-lantanoid: #b98a6a; --kat-aktinoid: #b5718f; }
+.kl .oppslag > .faner { gap: 15px; position: sticky; top: 0; z-index: 2; background: var(--papir); margin-bottom: 13px; }
+.kl .intro { max-width: 62ch; padding-bottom: 11px; color: var(--blekk-2); } .kl .oppslag .dempet { max-width: 68ch; }
+.kl .rull-x { overflow-x: auto; margin: 0 -16px; padding: 3px 16px; scrollbar-width: thin; }
+.kl .periodesystem { display: grid; grid-template-columns: repeat(18, minmax(36px, 1fr)); grid-template-rows: repeat(7, auto) 9px repeat(2, auto); gap: 2px; min-width: 684px; }
+.kl .periodesystem button { display: grid; justify-items: center; align-content: center; min-width: 0; height: 49px; padding: 3px 0 2px; border: 0; border-top: 3px solid var(--k); border-radius: 2px; background: color-mix(in srgb, var(--k) 17%, var(--papir)); cursor: pointer; line-height: 1.02; outline-offset: 0; position: relative; }
+.kl .periodesystem button:hover { background: color-mix(in srgb, var(--k) 36%, var(--papir)); } .kl .periodesystem button[aria-current] { background: var(--blekk); color: var(--papir); z-index: 1; } .kl .periodesystem button[aria-current] :is(small, span) { color: inherit; }
+.kl .periodesystem small { font-size: 9.5px; color: var(--blekk-2); justify-self: start; padding-left: 3px; } .kl .periodesystem b { font-size: 15px; font-weight: 660; margin-top: -2px; } .kl .periodesystem button span { font-size: 9px; color: var(--blekk-2); letter-spacing: -.02em; }
+.kl .f-merke { font-size: 10.5px; color: var(--blekk-3); display: grid; place-items: center; }
+.kl .kategorier, .kl .tegnforklaring { display: flex; flex-wrap: wrap; gap: 4px 15px; padding-top: 11px; font-size: 13px; color: var(--blekk-2); } .kl .kategorier li::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--k); }
+.kl .grunnstoff { display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(0, 2.6fr); gap: 4px 16px; align-items: start; min-height: 104px; padding-bottom: 13px; }
+.kl .grunnstoff-rute { width: 74px; height: 80px; background: color-mix(in srgb, var(--k) 17%, var(--papir)); border-top: 5px solid var(--k); border-radius: 3px; padding: 3px 7px; } .kl .grunnstoff-rute b { display: block; font-size: 35px; line-height: 1.1; font-weight: 700; } .kl .grunnstoff-rute span { font-size: 13px; }
+.kl .grunnstoff h3 { font-size: 21px; font-weight: 720; line-height: 1.15; } .kl .grunnstoff dl { columns: 2; column-gap: 20px; font-size: 13.5px; } .kl .grunnstoff dl div { break-inside: avoid; display: flex; justify-content: space-between; gap: 8px; padding: 1.5px 0; } .kl .grunnstoff dt { color: var(--blekk-3); } .kl .grunnstoff dd { text-align: right; font-weight: 520; } .kl .grunnstoff .lenke { margin-top: 5px; font-size: 13.5px; }
+
+.kl .oppslag table { border-collapse: collapse; width: 100%; } .kl .oppslag th { font-weight: 640; }
+.kl .losing th { padding: 4px 5px; white-space: nowrap; } .kl .losing tbody th { text-align: right; padding-right: 10px; } .kl .losing td { padding: 1px; } .kl .losing { min-width: 560px; }
+.kl .losing button { width: 100%; min-width: 40px; height: 30px; border: 1px solid transparent; border-radius: 3px; background: var(--flate); color: var(--blekk-3); cursor: pointer; font-weight: 620; } .kl .losing button.los-L { font-weight: 440; } .kl .losing :is(.los-T, .los-U)[style] { background: var(--f); color: var(--ft, #1a1d20); border-color: rgb(0 0 0 / .24); } .kl .losing .los-T[style] { background: repeating-linear-gradient(-45deg, var(--f) 0 5px, color-mix(in srgb, var(--f) 72%, #7d848c) 5px 9px); color: #14171a; } .kl .losing .los-R { border: 1px dashed var(--strek-2); background: none; color: var(--blekk-2); }
+.kl .losing button:hover { border-color: var(--blekk); } .kl .losing button[aria-current] { outline: 2.5px solid var(--kork); outline-offset: 1px; }
+.kl .svar { background: var(--flate); border-radius: var(--r); padding: 12px 14px; margin: 13px 0; } .kl .fast-svar { position: sticky; top: 44px; z-index: 1; } .kl .svar h3 { font-size: 16.5px; font-weight: 680; padding-bottom: 2px; } .kl .svar .knapp { margin-top: 9px; } .kl .svar .fargeprove { width: 1.3em; height: 1.3em; }
+.kl .spenning th { text-align: left; border-bottom: 1.5px solid var(--blekk); padding: 4px 6px; } .kl .spenning :is(th, td):last-child { text-align: right; } .kl .spenning td { border-bottom: 1px solid var(--strek); padding: 0 6px; } .kl .spenning button { width: 100%; min-height: 30px; text-align: left; border: 0; background: none; cursor: pointer; padding: 3px 0; outline-offset: -2px; } .kl .spenning tr:hover { background: var(--flate); } .kl .spenning tr.valgt { background: var(--kork-svak); font-weight: 580; }
+.kl .oppslag .bryter { justify-content: flex-start; }
+.kl .syrer th { text-align: left; border-bottom: 1.5px solid var(--blekk); padding: 4px 12px 4px 0; vertical-align: bottom; } .kl .syrer td { border-bottom: 1px solid var(--strek); padding: 4px 12px 4px 0; } .kl .syrer :is(th, td).v { text-align: right; white-space: nowrap; padding-right: 0; padding-left: 10px; } .kl .syrer { min-width: 600px; } .kl .oppslag .sokefelt { max-width: 340px; margin-bottom: 11px; }
+.kl .indikatorer li { display: grid; grid-template-columns: 30px 158px 1fr; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--strek); } .kl .indikatorer li > div:nth-child(2) { line-height: 1.25; } .kl .indikatorer b { display: block; font-weight: 600; } .kl .indikatorer .dempet { font-size: 13px; }
+.kl .ph-bane { height: 20px; border-radius: 3px; position: relative; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .2); } .kl .ph-strek { position: absolute; top: -8px; bottom: -8px; width: 2px; margin-left: -1px; background: var(--blekk); } .kl .ph-skala { display: flex; justify-content: space-between; margin: 2px -4px 12px 208px; font-size: 13px; color: var(--blekk-3); } .kl .ph-skyver { padding: 0 0 10px 212px; grid-template-columns: auto 1fr; } .kl .ph-skyver output { font-size: 20px; }
+.kl .regnehjelp { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 30px; } .kl .regn { padding: 2px 0 16px; } .kl .regn h3 { font-size: 16.5px; font-weight: 680; } .kl .regn-formel { color: var(--blekk-2); font-size: 16px; padding-bottom: 7px; } .kl .regn-felt { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-items: end; } .kl .regnesvar { padding-top: 9px; } .kl .regnesvar b { font-weight: 660; }
+.kl .ligningsfelt { font-size: 17px; min-height: 44px; } .kl .oppslag .felt + .brikker { padding: 9px 0 0; } .kl .ligning.stor { font-size: 20px; line-height: 1.5; } .kl .ligning.stor b { color: var(--kork); font-weight: 700; margin-right: 1px; }
+
+/* --- journal --- */
+.kl .journal { display: flex; flex-direction: column; min-height: 100%; } .kl .journal > .faner { position: sticky; top: 0; background: var(--papir); z-index: 2; } .kl .tidslinje, .kl .grafdel { flex: 1; }
+.kl .tidslinje li { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 6px 0; line-height: 1.4; } .kl .tidslinje time { color: var(--blekk-3); text-align: right; font-size: 13px; padding-top: 1px; } .kl .tidslinje li > div { border-left: 3px solid transparent; padding-left: 10px; min-width: 0; }
+.kl .j-handling { color: var(--blekk-2); } .kl .j-observasjon > div { border-color: var(--kork) !important; } .kl .j-maling > div { font-weight: 580; } .kl .tidslinje .fare > div { border-color: var(--fare) !important; } .kl .tidslinje .advarsel > div { border-color: var(--varsel) !important; }
+.kl .j-obj { border: 0; background: none; padding: 0; font-weight: 640; color: var(--blekk); cursor: pointer; } .kl .j-obj:hover { text-decoration: underline; }
+.kl .grafvalg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 0 10px; } .kl .graf { position: relative; margin: 10px 0 6px; } .kl .graf canvas { display: block; width: 100%; } .kl .graf-tips { position: absolute; left: 0; top: 0; background: var(--papir); border: 1px solid var(--strek-2); border-radius: 4px; padding: 5px 9px; pointer-events: none; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 8px rgb(8 16 24 / .16); } .kl .graf-tips i { display: inline-block; width: 11px; height: 3px; margin-right: 6px; vertical-align: 3px; } .kl .graf-tips b { margin-right: 7px; }
+.kl .maletabell table { width: 100%; border-collapse: collapse; margin-top: 12px; } .kl .maletabell td { border-top: 1px solid var(--strek); padding: 5px 8px 5px 0; } .kl .maletabell .v { text-align: right; padding-right: 0; font-weight: 580; }
+.kl .panel-bunn { position: sticky; bottom: -18px; display: flex; gap: 8px; background: var(--papir); border-top: 1px solid var(--strek); margin: 12px -16px -18px; padding: 10px 16px 12px; } .kl .panel-bunn .knapp { flex: 1; padding: 0 6px; }
+
+@media (max-width: 759px) {
+  .kl .grunnstoff { grid-template-columns: auto 1fr; } .kl .grunnstoff dl { grid-column: 1 / -1; column-gap: 16px; }
+  .kl .ph-skyver { padding-left: 0; } .kl .ph-skala { margin-left: 162px; } .kl .losing tbody th { position: sticky; left: -16px; background: var(--papir); z-index: 1; } .kl .indikatorer li { grid-template-columns: 26px 122px 1fr; gap: 9px; font-size: 14px; } .kl .fargeprove.stor { width: 26px; height: 26px; }
+  .kl .hefte-valg b { font-size: 15px; } .kl .hefte-valg button { padding-inline: 9px; } .kl .stoffrad { min-height: 48px; }
+}
+@media print { .kl > :not(.panel) { display: none !important; } .kl .panel { position: static; width: auto; box-shadow: none; } .kl .hefte details > * { display: block; } }

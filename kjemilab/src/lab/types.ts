@@ -16,14 +16,33 @@ export type Vec3 = [number, number, number];
 export type Tag =
   | 'beholder' | 'åpen' | 'reagensrør' | 'kolbe' | 'måleglass' | 'byrette' | 'trakt' | 'skål' | 'digel'
   | 'varmekilde' | 'stativ' | 'måler' | 'sonde' | 'elektrode' | 'verktøy' | 'propp' | 'slange' | 'flis'
-  | 'papir' | 'kjøler' | 'strøm' | 'magnet' | 'bad' | 'skive' | 'flaske';
+  | 'papir' | 'kjøler' | 'strøm' | 'magnet' | 'bad' | 'skive' | 'flaske'
+  /** Festes på stativstanga. */
+  | 'klemme'
+  /** Destillasjonshode. */
+  | 'bro'
+  /** Kan stå rett på trådnettet, plata eller vekta uten å velte. */
+  | 'flatbunn'
+  /** Liten holder som kan ha et stykke stoff i seg (tang, pinsett, skje). */
+  | 'holder'
+  | 'kyvette' | 'gassmåler' | 'lys';
+
+/** Det en posisjonsfunksjon trenger å vite om resten av benken. */
+export interface SlotVerden { pose(id: ObjId): Pose; objekt(id: ObjId): LabObject | undefined }
+
+/** Stilling i verden. quat = [x, y, z, w]. `opp` er objektets lokale y-akse. */
+export interface Pose { pos: Vec3; quat: [number, number, number, number]; opp: Vec3 }
 
 export interface SlotDef {
   id: string;
   /** Lokal posisjon (m) der barnets origo (underside) havner, evt. funksjon av objektets tilstand. */
-  pos: Vec3 | ((o: LabObject) => Vec3);
-  /** Barnets rotasjon om z (rad), f.eks. skråstilt reagensrør i klemme. */
-  tilt?: number;
+  pos: Vec3 | ((o: LabObject, barn?: LabObject, v?: SlotVerden) => Vec3);
+  /** Barnets rotasjon om z (rad), f.eks. skråstilt reagensrør i klemme. Barnets rotY kommer utenpå. */
+  tilt?: number | ((o: LabObject, barn?: LabObject) => number);
+  /** Kort navn til UI: 'oppå', 'i åpningen', 'i væsken'. */
+  navn?: string;
+  /** Ekstra krav utover tagger. Returnerer grunnen til at det ikke går, eller null. */
+  krav?: (o: LabObject, barn: LabObject) => string | null;
   accepts: Tag[];
   /** 'på' = står oppå, 'i' = ned i væsken/åpningen, 'klemme' = holdt av stativ, 'under' = plassert under. */
   kind: 'på' | 'i' | 'klemme' | 'under' | 'munn';
@@ -34,6 +53,8 @@ export interface SlotDef {
 export interface EquipmentDef {
   id: EquipmentId;
   navn: string;            // 'Begerglass'
+  /** Bestemt form med liten bokstav, til setninger: 'begerglasset'. */
+  bestemt?: string;
   synonymer: string[];     // ['beger', 'beaker']
   kategori: 'Glass' | 'Måling' | 'Varme' | 'Stativ og holdere' | 'Separasjon' | 'Elektrokjemi' | 'Gass' | 'Verktøy' | 'Annet';
   beskrivelse: string;
@@ -42,12 +63,20 @@ export interface EquipmentDef {
   storrelser?: { id: string; navn: string; mL?: number }[];
   /** Glassprofil per størrelse. Finnes den, er objektet en beholder med Mixture. */
   profil?: (storrelse: string) => GlassProfile;
+  /** Rommål i mL for ting med innhold, men uten egen glassprofil (trakt, tang, Hofmann-apparat). Gir også Mixture. */
+  kapasitet?: number;
+  /** Tommasse i gram (vekta). */
+  masse?: number | ((o: LabObject) => number);
   /** Navn på 3D-modell for alt som ikke er rotasjonssymmetrisk glass (render/equipment). */
   modell?: string;
   slots: SlotDef[];
   /** Fotavtrykk-radius m, til kollisjonsfri plassering. */
   radius: number;
   hoyde: number;
+  /** Størrelsen man får når ingen er valgt. Default: første i lista. */
+  standard?: string;
+  /** Utstyr som må holde denne fordi den ikke står av seg selv: reagensrør → reagensrørstativ. */
+  trenger?: EquipmentId;
   /** Startverdier i LabObject.state. */
   state?: Record<string, unknown>;
   /** Betjening vist i UI ved valg. */
@@ -87,7 +116,8 @@ export type Cond =
   | { t: 'mol'; obj: ObjId; ref: string; op: '>' | '<'; v: number }
   | { t: 'volum'; obj: ObjId; op: '>' | '<'; mL: number }
   /** Fargen på væsken sett gjennom beholderen: kulørvinkel i grader (0 rød, 60 gul, 120 grønn, 240 blå) */
-  | { t: 'farge'; obj: ObjId; hue?: [number, number]; metningMin?: number; metningMax?: number; lyshetMax?: number; lyshetMin?: number }
+  | { t: 'farge'; obj: ObjId; hue?: [number, number]; metningMin?: number; metningMax?: number; lyshetMax?: number; lyshetMin?: number;
+      /** Hvilken væskefase. Utelatt: den største. */ lag?: 'polar' | 'upolar' }
   | { t: 'hendelse'; id: string; obj?: ObjId }       // ChemEvent.id har skjedd
   | { t: 'fast'; obj: ObjId; sub: SubstanceId; minG?: number }
   | { t: 'maler'; obj: ObjId; min?: number; max?: number } // instrumentets avleste verdi
@@ -101,6 +131,8 @@ export type Action =
   | { a: 'ta-fram'; type: EquipmentId; id: ObjId; storrelse?: string; at?: [number, number]; etikett?: string; state?: Record<string, unknown>;
       innhold?: Reagens[] }
   | { a: 'fjern'; id: ObjId }
+  /** Tøm innholdet i avfallsbeholderen og skyll. */
+  | { a: 'tøm'; id: ObjId }
   | { a: 'flytt'; id: ObjId; til: [number, number] }
   /** Fest/plasser i spor. slot utelatt: første som passer. */
   | { a: 'plasser'; id: ObjId; i: ObjId; slot?: string }
@@ -121,7 +153,7 @@ export type Action =
   | { a: 'tenn'; id: ObjId }                                    // brenner, lys, flis
   | { a: 'slukk'; id: ObjId }
   /** Før flis/flamme/papir/tråd til åpningen eller ned i. */
-  | { a: 'test'; verktoy: ObjId; i: ObjId; hvor?: 'munning' | 'væske' | 'flamme'; s?: number }
+  | { a: 'test'; verktoy: ObjId; i: ObjId; hvor?: 'munning' | 'væske' | 'flamme'; s?: number; /** Hvilken arm på Hofmann-apparatet. Utelatt: flamme til H2, glødende flis til O2. */ arm?: 'H2' | 'O2' }
   | { a: 'filtrer'; fra: ObjId; trakt: ObjId; }
   | { a: 'koble'; fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-' }
   | { a: 'koble-fra'; fra: ObjId; til?: ObjId }
@@ -142,11 +174,31 @@ export interface Activity {
   p: number;
   ferdig: boolean;
   avbrutt?: string;
+  /** Hva en 'test' viste, i ord: «Den glødende flisa flammer opp. Gassen er oksygen.» */
+  resultat?: string;
   /** Data som grafikken trenger: strømningsrate mL/s, farge på stråle, reagens … */
   data: Record<string, any>;
 }
 
-export interface Tube { fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-'; }
+export interface Tube { fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-';
+  /** Gass gjennom slangen akkurat nå, mL/s. Til grafikken. */
+  mLs?: number;
+  /** Strøm gjennom ledningen, A. */
+  A?: number;
+}
+
+export interface Maling { t: number; obj: ObjId; navn: string; verdi: number; enhet: string }
+/** Tidsserie fra ett instrument. t er felles for alle seriene som ble tatt samtidig. */
+export interface Serie { navn: string; enhet: string; t: number[]; v: number[] }
+export interface Journal {
+  /** Loggboka: hva som er gjort og observert, i rekkefølge. */
+  linjer: { t: number; type: 'handling' | 'observasjon' | 'måling' | 'melding'; tekst: string; obj?: ObjId; ligning?: string; forklaring?: string; niva?: 'info' | 'advarsel' | 'fare' }[];
+  /** Målinger lagret med 'les-av'. */
+  malinger: Maling[];
+  serier: Record<ObjId, Serie>;
+  /** Spektrumsopptak fra spektrofotometeret. */
+  spektre: { t: number; obj: ObjId; navn: string; nm: number[]; A: number[] }[];
+}
 
 export type WorldEvent =
   | { type: 'kjemi'; obj: ObjId; ev: ChemEvent }

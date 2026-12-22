@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8"><title>Rommet</title><style>html,body{margin:0;height:100%;background:#222;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// Isolert visning av rommet. ?kam=hoved|bred|venstre|hoyre|bak|benk|lav|opp  &modus=dag|mørkt  &ting=1 (prøveobjekter)  &fart=1 (mål bildetid)
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { loadRoom } from '../src/render/room.ts';
+const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
+const KAM = { hoved: [[0, .42, .95], [0, .1, 0], 38], bred: [[0, .75, 2.2], [0, .15, -1.5], 60], venstre: [[1.5, .7, .9], [-3, .3, -1.2], 60], hoyre: [[-1.6, .7, .3], [3, .2, -1.5], 60], bak: [[0, .7, -1.8], [.4, .1, 4], 65], benk: [[0, .1, -2], [0, .12, -3.3], 45], lav: [[.25, .16, .62], [-.1, .12, -.5], 42], opp: [[-.5, .3, 1.5], [0, .9, -3.4], 55], naer: [[.12, .22, .42], [0, .03, 0], 40] };
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(1); r.setSize(W, H); r.toneMapping = THREE.AgXToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; document.body.append(r.domElement);
+const s = new THREE.Scene(), k = KAM[q.get('kam') ?? 'hoved'], c = new THREE.PerspectiveCamera(k[2], W / H, .02, 60); c.position.set(...k[0]); c.lookAt(...k[1]);
+const rom = await loadRoom(r); s.add(rom.group); s.environment = rom.env; rom.setMode(q.get('modus') ?? 'dag', 0);
+if (q.get('ting')) {
+  const g = new THREE.Group(), M = (o) => new THREE.MeshStandardMaterial(o), legg = (geo, m, x, y, z) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); e.castShadow = e.receiveShadow = true; g.add(e); return e; };
+  legg(new THREE.CylinderGeometry(.035, .035, .10, 48), M({ color: 0xd8d8d4, roughness: .6 }), -.22, .05, 0); legg(new THREE.SphereGeometry(.04, 48, 32), M({ color: 0xb03a2e, roughness: .35 }), 0, .04, .05); legg(new THREE.BoxGeometry(.1, .02, .07), M({ color: 0x33363a, roughness: .5 }), .2, .01, .08);
+  legg(new THREE.CylinderGeometry(.006, .006, .45, 24), M({ color: 0xc8cacc, roughness: .2, metalness: 1 }), .3, .225, -.1); legg(new THREE.SphereGeometry(.035, 48, 32), M({ color: 0xffffff, roughness: .05, metalness: 1 }), .1, .035, -.12);
+  const v = legg(new THREE.CylinderGeometry(.03, .03, .06, 48), new THREE.MeshStandardMaterial({ color: 0x1c5fd0, transparent: true, opacity: .8, roughness: .05 }), -.08, .03, -.12); v.userData.skygge = new THREE.Color(.35, .6, .95);
+  s.add(g); rom.benkSkygge.sett(g); rom.benkSkygge.fullfor();
+}
+// HDR-mål med MSAA, så glassblandingen skjer lineært, slik pipelinen gjør det
+const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+const ut = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, uniforms: { a: { value: rt.texture } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4( position.xy, 0., 1. ); }', fragmentShader: 'varying vec2 vUv; uniform sampler2D a; void main(){ gl_FragColor = texture2D( a, vUv );\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })), uk = new THREE.Camera(); ut.frustumCulled = false;
+const o = new OrbitControls(c, r.domElement); o.target.set(...k[1]); o.update();
+if (q.get('kart')) ut.material.uniforms.a.value = rom.benkSkygge.tekstur;
+window.rom = rom; window.r = r;
+window.__steg = (dt) => { rom.oppdater(dt); r.toneMappingExposure = rom.eksponering; r.setRenderTarget(rt); r.render(s, c); r.setRenderTarget(null); r.render(ut, uk); };
+window.__steg(0); window.__klar = true;
+if (!q.get('stille')) r.setAnimationLoop(() => window.__steg(1 / 60));
+window.info = () => ({ kall: r.info.render.calls, trekanter: r.info.render.triangles, teksturer: r.info.memory.textures, program: r.info.programs.length });
+</script></body></html>

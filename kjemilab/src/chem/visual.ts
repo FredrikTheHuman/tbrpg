@@ -1,0 +1,136 @@
+/** Utseendet til innholdet, regnet ut fra tilstanden: spektra → farge, partikler → grumsethet, gass → damp og bobler. */
+import type { LiquidLayerVisual, MixEnv, RGB, SolidVisual, VesselVisual } from './types.ts';
+import type { Mixture } from './mixture.ts';
+import { hexToLinear, LAMBDA, sigmaRGB } from './spectra.ts';
+import { stoffFarge } from './tekst.ts';
+import { psatVann, Rbar, M_LUFT } from './gases.ts';
+
+/** Dekadisk absorbans per cm for en av væskefasene. */
+export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
+  const A = new Float64Array(LAMBDA.length);
+  if (fase === 'polar') {
+    if (!m.harPolar) return A;
+    const { sys, L } = m.losning();
+    for (let j = 0; j < sys.ns; j++) {
+      const e = m.db.spes.get(sys.species[j])!.eps, c = L.n[j] / L.V;
+      if (e && c > 1e-9) for (let k = 0; k < A.length; k++) A[k] += c * e[k];
+    }
+  } else {
+    const V = m.Vo;
+    if (V > 0) for (const id in m.state.org) {
+      const i = m.db.info(id), sp = m.db.spes.get(i.aqSpecies ?? id), e = sp?.epsOrg ?? i.epsG, c = m.state.org[id] / V;
+      if (e) for (let k = 0; k < A.length; k++) A[k] += c * e[k];
+    }
+  }
+  return A;
+}
+
+/** Andel fast stoff i sedimentet. Hydroksidgeleer binder svært mye vann. */
+function pakking(sub: string, form: string): number {
+  if (form === 'bunnfall') return /\(OH\)/.test(sub) ? 0.03 : 0.15;
+  return form === 'pulver' ? 0.5 : form === 'krystaller' ? 0.6 : form === 'spon' || form === 'fiber' ? 0.2 : 0.65;
+}
+
+const n20: Record<string, number> = { etanol: 1.361, metanol: 1.329, propanon: 1.359, glyserol: 1.473, 'propan-1-ol': 1.385, 'propan-2-ol': 1.377, etansyre: 1.372 };
+const nOrg: Record<string, number> = { heksan: 1.375, heptan: 1.388, sykloheksan: 1.427, sykloheksen: 1.447, etyletanoat: 1.372, toluen: 1.497, Br2: 1.66 };
+
+export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVisual {
+  const s = m.state, db = m.db, rt = m.rt, lag: LiquidLayerVisual[] = [], faste: SolidVisual[] = [];
+  const Vp = m.Vp * 1000, Vo = m.Vo * 1000, V = Vp + Vo, dP = m.tetthetPolar(), dO = m.tetthetOrg();
+  const vaatt = V > 1e-6, tettVaeske = Vp > 0 ? (Vo > 0 ? Math.max(dP, dO) : dP) : dO;
+
+  // Svevende partikler. Redusert spredningskoeffisient ≈ 0,15 · flate/volum (projisert flate A/4, Q ≈ 2, foroverrettet).
+  let turb = 0; const spr: RGB = [0, 0, 0];
+  if (vaatt) for (const l of s.solids) if (l.susp > 0 && !l.smeltet) {
+    const t = (0.15 * l.area * l.susp) / V, c = stoffFarge(db.info(l.sub).s, true);
+    turb += t; for (let k = 0; k < 3; k++) spr[k] += c[k] * t;
+  }
+  if (Vp > 1e-6) for (const k in s.aq) {
+    const q = db.comp.get(k)?.kolloid;
+    if (q && s.aq[k] > 0) { const t = (q.spredning * s.aq[k] * 1000) / Vp, c = hexToLinear(q.farge); turb += t; for (let j = 0; j < 3; j++) spr[j] += c[j] * t; }
+  }
+  const spredfarge: RGB = turb > 0 ? [spr[0] / turb, spr[1] / turb, spr[2] / turb] : [1, 1, 1];
+
+  if (Vp > 1e-6) {
+    let gOrg = 0, visk = 1, br = 1.333;
+    let sukker = 0, etoh = 0;
+    for (const k in s.aq) {
+      const sp = db.spes.get(k)!;
+      if (sp.z === 0) { const g = s.aq[k] * sp.M; gOrg += g; if (n20[k]) br += ((n20[k] - 1.333) * g) / Vp; else br += (0.145 * g) / Vp; if (k === 'etanol' || k === 'metanol' || k.startsWith('propan-')) etoh += g; else if (sp.M > 80) sukker += g; }
+      else if (s.aq[k] > 0) br += (0.12 * s.aq[k] * sp.M) / Vp;
+    }
+    const w = etoh / (etoh + s.water * 18.015 || 1);
+    visk = (1 + 7.5 * w * (1 - w)) * Math.exp((3.5 * sukker) / Vp) * Math.exp(1800 * (1 / s.T - 1 / 293.15));
+    const syre = (s.aq['SO4-2'] ?? 0) / Vp * 1000; if (syre > 8 && (s.aq['H+'] ?? 0) > 0) visk *= Math.exp((syre - 8) / 3.5);
+    lag.push({ fase: 'polar', volume: Vp, sigma: sigmaRGB(absorbans(m, 'polar'), cm), turbiditet: Math.min(200, turb), spredfarge, emisjon: [...rt.lys] as RGB, n: Math.min(1.5, br), visk });
+  }
+  if (Vo > 1e-6) {
+    let n = 0, br = 0, visk = 0.4; for (const k in s.org) { n += s.org[k]; br += s.org[k] * (nOrg[k] ?? 1.4); if (db.info(k).M > 250) visk = 30; }
+    lag.push({ fase: 'upolar', volume: Vo, sigma: sigmaRGB(absorbans(m, 'upolar'), cm), turbiditet: Vp > 1e-6 ? 0 : Math.min(200, turb), spredfarge, emisjon: [0, 0, 0], n: br / n, visk });
+  }
+  if (lag.length === 2 && dO > dP) lag.reverse();
+
+  for (const l of s.solids) {
+    if (l.paa) continue;
+    const i = db.info(l.sub), d = i.s, g = l.mol * i.M;
+    if (g < 1e-6) continue;
+    const fint = l.form === 'pulver' || l.form === 'bunnfall' || l.form === 'belegg';
+    const isl = d.formula === 'H2O', tett = isl ? 0.917 : d.tetthet ?? 2.2;
+    const b = belegg(m, l.sub);
+    const Ts = Math.max(s.T, rt.Tglod[l.sub] ?? 0);
+    const felles = {
+      sub: l.sub, form: l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : stoffFarge(d, fint), metallisk: !!d.metallisk && l.form !== 'bunnfall',
+      belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: l.smeltet || undefined,
+    };
+    const vol = (q: number) => (l.smeltet ? q / tett : q / tett / pakking(l.sub, l.form));
+    const flyter = vaatt && tett < tettVaeske;
+    const sv = l.susp;
+    if (sv < 0.999) faste.push({ ...felles, gram: g * (1 - sv), volum: vol(g * (1 - sv)), hvor: flyter ? 'flyter' : 'bunn' });
+    if (sv > 0.001) faste.push({ ...felles, gram: g * sv, volum: vol(g * sv), hvor: 'svevende' });
+  }
+  for (const l of s.solids) if (l.paa) {
+    const d = db.info(l.sub).s, g = l.mol * db.info(l.sub).M;
+    if (g > 1e-6) faste.push({ sub: l.sub, form: l.form, farge: stoffFarge(d, true), metallisk: !!d.metallisk, gram: g, volum: g / (d.tetthet ?? 5) / 0.4, hvor: 'belegg', paa: l.paa });
+  }
+
+  // Gassrommet
+  const A = new Float64Array(LAMBDA.length), Vh = m.gassvolum; let n = 0, mg = 0, farget = false;
+  for (const k in s.gas) {
+    const i = db.info(k); n += s.gas[k]; mg += s.gas[k] * i.M;
+    if (i.epsG && s.gas[k] > 1e-10) { farget = true; const c = s.gas[k] / Vh; for (let j = 0; j < A.length; j++) A[j] += c * i.epsG[j]; }
+  }
+  const pW = ((s.gas.H2O ?? 0) * Rbar * s.T) / Vh, Tamb = env?.Tamb ?? 293.15;
+  // Synlig damp er små dråper: det som kondenserer når fuktig luft blandes ut i rommet.
+  const damp = s.T > Tamb + 15 ? Math.min(1, Math.max(0, (pW - 1.8 * psatVann(Tamb)) / 0.5)) : 0;
+  const gass = { sigma: farget ? sigmaRGB(A, cm) : ([0, 0, 0] as RGB), relTetthet: n > 0 ? mg / n / M_LUFT : 1, damp };
+
+  let roeyk: VesselVisual['roeyk'] = null;
+  if (rt.roeyk.rate > 0.02) roeyk = { rate: rt.roeyk.rate, farge: rt.roeyk.farge, tung: rt.roeyk.tung };
+  else if (rt.apning > 0 && rt.bobleKilde === 'koking' && rt.bobler > 0.5) roeyk = { rate: Math.min(1.5, rt.bobler / 60), farge: [1, 1, 1], tung: false };
+  else if (rt.apning > 0 && damp > 0.05) roeyk = { rate: 0.4 * damp, farge: [1, 1, 1], tung: false };
+  else if (rt.apning > 0) {
+    // Konsentrert saltsyre ryker; hydrogenklorid trekker til seg vanndamp fra lufta.
+    const pH = ((s.gas.HCl ?? 0) * Rbar * s.T) / Vh;
+    if (pH > 0.01) roeyk = { rate: Math.min(0.5, 2 * pH), farge: [1, 1, 1], tung: true };
+    else if (farget && gass.relTetthet > 1.05) { const t = gass.sigma; roeyk = { rate: Math.min(0.6, Math.max(...t) * 2), farge: t.map((v) => Math.exp(-v * 6)) as RGB, tung: true }; }
+  }
+
+  return {
+    T: s.T - 273.15, lag, faste, gass,
+    bobler: { rate: vaatt ? rt.bobler : 0, kilde: rt.bobleKilde, mm: rt.bobleMm },
+    skum: { mL: rt.skum < 0.05 ? 0 : rt.skum, farge: rt.skumFarge },
+    roeyk, flamme: rt.flamme ? { ...rt.flamme } : null, gnister: rt.gnister, lysglimt: rt.glimt ? { ...rt.glimt } : null,
+    omroring: env?.stir ?? rt.omroring,
+  };
+}
+
+/** Belegget på et fast stoff: dekning etter gjennomsnittlig tykkelse (ett mikrometer er helt dekkende). */
+function belegg(m: Mixture, sub: string): SolidVisual['belegg'] {
+  let best: SolidVisual['belegg'], mx = 0;
+  const A = Math.max(m.areal(sub), 0.05);
+  for (const l of m.state.solids) if (l.paa === sub) {
+    const i = m.db.info(l.sub), um = ((l.mol * i.Vm) / A) * 1e4;
+    if (um > mx) { mx = um; best = { farge: hexToLinear(i.s.farge), metallisk: !!i.s.metallisk, dekning: 1 - Math.exp(-um / 0.25), sub: l.sub }; }
+  }
+  return best && best.dekning > 0.01 ? best : undefined;
+}

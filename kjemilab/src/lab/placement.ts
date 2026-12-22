@@ -1,0 +1,191 @@
+/** Plassering på benken, forslag til spor for dra-og-slipp, og hvilke handlinger som gir mening mellom to ting. */
+import { CATALOG, erBeholder, hvile, utstyr } from './catalog.ts';
+import { klem, qY, rot } from './geom.ts';
+import type { Action, LabObject, ObjId, SlotDef, Vec3 } from './types.ts';
+import type { World } from './world.ts';
+
+/** Arbeidsflaten på benken, m. */
+export const BENK = { x: [-0.95, 0.95], z: [-0.32, 0.34] } as const;
+const LUFT = 0.012;
+
+/** Fotavtrykk som kapsel: linjestykke fra a til b med radius r. */
+interface Avtrykk { a: [number, number]; b: [number, number]; r: number }
+function avtrykk(o: LabObject, x: number, z: number, rotY = o.rotY): Avtrykk {
+  const h = hvile(o), d = rot(qY(rotY), [h.halvlengde, 0, 0]);
+  const r = h.halvlengde > 0 ? h.halvbredde : storsteRadius(o);
+  return { a: [x - d[0], z - d[2]], b: [x + d[0], z + d[2]], r };
+}
+const storsteRadius = (o: LabObject) => {
+  const d = utstyr(o.type), p = d.profil?.(o.storrelse ?? '');
+  return p ? Math.max(...p.outer.map((q) => q[0])) * 0.01 : d.radius;
+};
+function avstand(p: Avtrykk, q: Avtrykk): number {
+  const til = (a: [number, number], b: [number, number], c: [number, number]) => {
+    const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz, t = l > 0 ? klem(((c[0] - a[0]) * dx + (c[1] - a[1]) * dz) / l, 0, 1) : 0;
+    return Math.hypot(a[0] + t * dx - c[0], a[1] + t * dz - c[1]);
+  };
+  return Math.min(til(p.a, p.b, q.a), til(p.a, p.b, q.b), til(q.a, q.b, p.a), til(q.a, q.b, p.b)) - p.r - q.r;
+}
+/** Alt som står på bordet, også det som står under en byrette eller i en klemme. */
+function opptatt(w: World, unntatt: ObjId): Avtrykk[] {
+  const ut: Avtrykk[] = [];
+  for (const o of w.objects.values()) {
+    if (o.id === unntatt) continue;
+    if (!o.parent) { ut.push(avtrykk(o, o.pos[0], o.pos[2])); continue; }
+    if (tilhorer(w, o, unntatt)) continue;
+    if (w.spor(o)?.kind === 'under') { const p = w.worldPose(o.id).pos; ut.push(avtrykk(o, p[0], p[2])); }
+  }
+  return ut;
+}
+function tilhorer(w: World, o: LabObject, id: ObjId): boolean { for (let x: LabObject | undefined = o; x?.parent; x = w.objekt(x.parent.id)) if (x.parent.id === id) return true; return false; }
+const paaBenken = (f: Avtrykk) => [f.a, f.b].every(([x, z]) => x - f.r >= BENK.x[0] - 0.01 && x + f.r <= BENK.x[1] + 0.01 && z - f.r >= BENK.z[0] - 0.02 && z + f.r <= BENK.z[1] + 0.02);
+
+export function kolliderer(w: World, o: LabObject, x: number, z: number): boolean {
+  const f = avtrykk(o, x, z);
+  return !paaBenken(f) || opptatt(w, o.id).some((q) => avstand(f, q) < 0.001);
+}
+
+/** Første ledige plass, nærmest `naer` eller i sonen der slikt utstyr pleier å stå. */
+export function ledigPlass(w: World, o: LabObject, naer?: [number, number]): [number, number] {
+  const d = utstyr(o.type), h = hvile(o);
+  const zPref = h.halvlengde > 0 || d.kategori === 'Verktøy' ? 0.24 : d.tags.includes('beholder') || d.tags.includes('varmekilde') ? 0.08 : -0.08;
+  const [x0, z0] = naer ?? [0, zPref], andre = opptatt(w, o.id), kx = 1, kz = naer ? 1.15 : 2.2;
+  let best: [number, number] = [klem(x0, -0.8, 0.8), klem(z0, -0.2, 0.25)], kost = Infinity, reserve = -Infinity;
+  for (let i = -47; i <= 47; i++) for (let j = -16; j <= 17; j++) {
+    const x = i * 0.02 + (naer ? x0 - Math.round(x0 / 0.02) * 0.02 : 0), z = j * 0.02 + (naer ? z0 - Math.round(z0 / 0.02) * 0.02 : 0);
+    const k = Math.hypot((x - x0) * kx, (z - z0) * kz);
+    if (k >= kost) continue;
+    const f = avtrykk(o, x, z);
+    if (!paaBenken(f)) continue;
+    let min = Infinity;
+    for (const q of andre) { min = Math.min(min, avstand(f, q)); if (min < LUFT && kost < Infinity) break; }
+    if (min >= LUFT) { kost = k; best = [x, z]; } else if (kost === Infinity && min > reserve) { reserve = min; best = [x, z]; }
+  }
+  return [+best[0].toFixed(4), +best[1].toFixed(4)];
+}
+
+/** Kan `b` settes i `f`? Gir sporet, eller grunnen til at det ikke går. */
+export function finnSpor(w: World, b: LabObject, f: LabObject, slot?: string): { slot: SlotDef } | { grunn: string } {
+  const B = utstyr(b.type), F = utstyr(f.type), nb = w.navnB(b), nf = w.navnB(f);
+  if (b === f) return { grunn: 'Kan ikke settes i seg selv.' };
+  if (tilhorer(w, f, b.id)) return { grunn: `${stor(nf)} er allerede festet til ${nb}.` };
+  if (slot && !F.slots.some((s) => s.id === slot)) return { grunn: `${F.navn} har ikke noe spor som heter «${slot}». Mulige: ${F.slots.map((s) => s.id).join(', ') || 'ingen'}.` };
+  let grunn: string | null = null, fullt: string | null = null;
+  for (const s of F.slots) {
+    if (slot && s.id !== slot) continue;
+    if (!s.accepts.some((t) => B.tags.includes(t))) continue;
+    const k = s.krav?.(f, b);
+    if (k) { grunn ??= k; continue; }
+    const der = w.barn(f.id, s.id).filter((x) => x.id !== b.id);
+    if (der.length >= (s.max ?? 1)) { fullt ??= `Det er ikke plass: ${w.navnB(der[0])} ${der.length > 1 ? `og ${der.length - 1} til ` : ''}er ${s.navn ?? 'der'} allerede.`; continue; }
+    return { slot: s };
+  }
+  return { grunn: grunn ?? fullt ?? `${B.navn} passer ikke ${slot ? `i sporet «${slot}» på` : 'i'} ${nf}.` };
+}
+const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export interface Sporforslag { i: ObjId; slot: string; navn: string; pos: Vec3; avstand: number }
+/** Spor nær et punkt på benken der objektet kan festes, nærmeste først. */
+export function forslagSpor(w: World, id: ObjId, naer?: Vec3, maks = 0.14): Sporforslag[] {
+  const o = w.objekt(id);
+  if (!o) return [];
+  const p = naer ?? w.worldPose(id).pos, ut: Sporforslag[] = [];
+  for (const f of w.objects.values()) {
+    if (f === o || (o.parent?.id === f.id)) continue;
+    for (const s of utstyr(f.type).slots) {
+      const r = finnSpor(w, o, f, s.id);
+      if (!('slot' in r)) continue;
+      const P = w.worldPose(f.id), lokal = typeof s.pos === 'function' ? s.pos(f, o, w.slotverden) : s.pos, pos = rot(P.quat, lokal).map((v, i) => v + P.pos[i]) as Vec3;
+      // Musa peker på benken: høyden teller lite.
+      const d = Math.hypot(pos[0] - p[0], (pos[1] - p[1]) * 0.25, pos[2] - p[2]);
+      if (d <= maks) ut.push({ i: f.id, slot: s.id, navn: `${s.navn ?? s.id} ${w.navnB(f)}`, pos, avstand: d });
+    }
+  }
+  return ut.sort((a, b) => a.avstand - b.avstand);
+}
+
+/** Handlingene som skal til for å ta fram noe med alt det trenger for å stå: byrette → stativ + klemme + byrette. */
+export function taFramMedStotte(w: World, type: string, id: ObjId, ekstra: Partial<Extract<Action, { a: 'ta-fram' }>> = {}): Action[] {
+  const d = utstyr(type), ut: Action[] = [];
+  const ta: Action = { a: 'ta-fram', type: d.id, id, ...ekstra };
+  if (!d.trenger) return [ta];
+  const proto: LabObject = { id: '__ny', type: d.id, storrelse: ekstra.storrelse ?? d.standard ?? d.storrelser?.[0].id, pos: [0, 0, 0], rotY: 0, state: { ...d.state } };
+  for (const f of w.objects.values()) if (f.type === d.trenger && 'slot' in finnSpor(w, proto, f)) return [ta, { a: 'plasser', id, i: f.id }];
+  let n = 1; const ny = () => { while (w.objekt(`${d.trenger}${n}`)) n++; return `${d.trenger}${n}`; };
+  const holder = ny();
+  ut.push(...taFramMedStotte(w, d.trenger, holder), ta, { a: 'plasser', id, i: holder });
+  return ut;
+}
+
+export interface Mulig { action: Action; navn: string }
+/** Handlinger for ett objekt, eller for å bruke `a` på `b`. Mest nærliggende først. */
+export function mulige(w: World, a: ObjId, b?: ObjId): Mulig[] { return b === undefined || a === b ? alene(w, a) : sammen(w, a, b); }
+
+function alene(w: World, id: ObjId): Mulig[] {
+  const o = w.objekt(id); if (!o) return [];
+  const d = utstyr(o.type), ut: Mulig[] = [], legg = (action: Action, navn: string) => ut.push({ action, navn });
+  if (o.state.tent !== undefined && !d.kontroller?.some((k) => k.type === 'knapp' && k.navn.startsWith('Tenn'))) legg(o.state.tent ? { a: 'slukk', id } : { a: 'tenn', id }, o.state.tent ? 'Slukk' : 'Tenn');
+  for (const k of d.kontroller ?? []) if (k.type === 'knapp') { const action = k.action(o); legg(action, action.a === 'tenn' ? 'Tenn' : action.a === 'slukk' ? 'Slukk' : k.navn); }
+  if (o.mix && !o.mix.isEmpty && d.profil && o.type !== 'gassproyte') {
+    if (o.type !== 'morter' && o.type !== 'byrette') legg({ a: 'rør', id }, 'Rør om');
+    if (d.tags.includes('kolbe') || d.tags.includes('reagensrør') || o.type === 'skilletrakt') legg({ a: 'rist', id }, o.type === 'skilletrakt' ? 'Rist' : 'Sving');
+  }
+  if (o.type === 'hoffmannapparat' && o.state.H2mL + o.state.O2mL >= 0.05) legg({ a: 'nullstill', id }, 'Slipp ut gassen');
+  if (o.type === 'lyspaere' && o.state.rok) legg({ a: 'nullstill', id }, 'Skru i ny pære');
+  if (w.reading(id)) legg({ a: 'les-av', id }, 'Les av og noter');
+  if (o.parent) legg({ a: 'løsne', id }, 'Ta ut');
+  if (o.mix && !o.mix.isEmpty) legg({ a: 'tøm', id }, 'Tøm og skyll');
+  for (const s of w.tubes) if (s.fra === id || s.til === id) legg({ a: 'koble-fra', fra: s.fra, til: s.til }, `Koble fra ${s.med === 'saltbro' ? 'saltbroen' : s.med === 'slange' ? 'slangen' : `ledningen til ${w.navnB(s.fra === id ? s.til : s.fra)}`}`);
+  legg({ a: 'fjern', id }, 'Rydd bort');
+  return ut;
+}
+
+const LEDER = (o: LabObject) => { const t = utstyr(o.type).tags; return t.includes('elektrode') || (t.includes('strøm') && o.type !== 'uvlampe'); };
+const harPoler = (o: LabObject) => o.type !== 'elektrode';
+
+/** Verktøy som tåler å holdes i flammen. */
+const IFLAMMEN = new Set(['flammetrad', 'tang', 'digeltang', 'spatel']);
+function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
+  const a = w.objekt(ia), b = w.objekt(ib); if (!a || !b) return [];
+  const A = utstyr(a.type), B = utstyr(b.type), na = w.navnB(a), nb = w.navnB(b), ut: Mulig[] = [], legg = (action: Action, navn: string) => ut.push({ action, navn });
+  const flis = A.tags.includes('flis'), flammekilde = b.type === 'bunsenbrenner' || BRENNER.has(b.type), papir = a.type === 'lakmuspapir' || a.type === 'phpapir';
+
+  if (flis && b.state.tent !== undefined && !b.state.tent) legg({ a: 'tenn', id: ib }, `Tenn ${nb}`);
+  if (flammekilde && a.state.tent !== undefined && !a.state.tent && b.state.tent) legg({ a: 'tenn', id: ia }, `Tenn ${na} i flammen`);
+  if (b.type === 'hoffmannapparat' && flis && (a.state.tent || a.state.glor)) for (const g of ['H2', 'O2'] as const) if ((b.state[`${g}mL`] ?? 0) >= 1) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'munning', arm: g }, `Test gassen i ${g === 'H2' ? 'hydrogenarmen' : 'oksygenarmen'}`);
+  if (flis && (a.state.tent || a.state.glor) && b.mix && B.profil) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'munning' }, a.state.tent ? 'Før flammen til åpningen' : 'Før den glødende flisa til åpningen');
+  if (papir && b.mix) { if (b.mix.volume > 0.05) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'væske' }, 'Dypp papiret i væsken'); if (B.profil) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'munning' }, 'Hold fuktet papir over åpningen'); }
+  if (a.type === 'flammetrad' && b.mix && !b.mix.isEmpty) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'væske' }, 'Dypp tråden');
+  if (flammekilde && b.state.tent && a.mix && (IFLAMMEN.has(a.type) || a.type === 'reagensror')) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'flamme', s: a.type === 'reagensror' ? 20 : 6 }, 'Hold i flammen');
+  if (a.type === 'magnet' && b.mix) legg({ a: 'test', verktoy: ia, i: ib }, 'Før magneten bort til');
+
+  for (const s of B.slots) { const r = finnSpor(w, a, b, s.id); if ('slot' in r) legg({ a: 'plasser', id: ia, i: ib, slot: s.id }, `Sett ${na} ${s.navn ?? 'i'} ${nb}`); }
+
+  if (a.mix && b.mix && !a.mix.isEmpty && a.type !== 'gassproyte' && b.type !== 'gassproyte' && !A.tags.includes('trakt') && (B.profil || B.tags.includes('trakt'))) {
+    const V = a.mix.volume;
+    if (B.tags.includes('trakt') && b.state.filterpapir) legg({ a: 'filtrer', fra: ia, trakt: ib }, `Filtrer gjennom ${nb}`);
+    if (A.profil || a.type === 'sproyteflaske') {
+      if (a.type !== 'sproyteflaske' && a.type !== 'byrette' && V <= w.ledigVolum(b)) legg({ a: 'hell', fra: ia, til: ib }, `Hell alt over i ${nb}`);
+      for (const mL of [5, 10, 25, 50, 100]) if (mL < V && mL <= w.ledigVolum(b) && mL >= V / 25) legg({ a: 'hell', fra: ia, til: ib, mL }, `Hell ${mL} mL`);
+      if (V > 1 && a.mix.state.solids.some((s) => s.susp < 0.5 && s.mol > 1e-7) && a.type !== 'sproyteflaske') legg({ a: 'hell', fra: ia, til: ib, dekanter: true }, 'Dekanter (la bunnfallet bli igjen)');
+    }
+    for (const mL of [1, 10, 25]) if (mL <= V && mL <= w.ledigVolum(b) && A.profil && a.type !== 'byrette') legg({ a: 'pipetter', fra: ia, til: ib, mL }, `Pipettér ${mL},00 mL`);
+  }
+  const gass = (o: LabObject) => o.type === 'gummipropp' || o.type === 'gassproyte' || (!!o.mix && w.barn(o.id, 'munn').some((x) => x.type === 'gummipropp'));
+  const mottar = (o: LabObject) => gass(o) || (!!o.mix && !!utstyr(o.type).profil);
+  if ((gass(a) && mottar(b)) || (gass(b) && mottar(a))) legg({ a: 'koble', fra: gass(a) ? ia : ib, til: gass(a) ? ib : ia, med: 'slange' }, 'Koble med slange');
+  if (LEDER(a) && LEDER(b)) {
+    const pa: ('+' | '-')[] = ['+', '-'];
+    if (harPoler(a) && !harPoler(b)) for (const p of pa) legg({ a: 'koble', fra: ia, til: ib, med: 'ledning', polFra: p }, `Ledning fra ${p === '+' ? 'pluss' : 'minus'} på ${na}`);
+    else if (!harPoler(a) && harPoler(b)) for (const p of pa) legg({ a: 'koble', fra: ia, til: ib, med: 'ledning', polTil: p }, `Ledning til ${p === '+' ? 'pluss' : 'minus'} på ${nb}`);
+    else if (!harPoler(a)) legg({ a: 'koble', fra: ia, til: ib, med: 'ledning' }, 'Koble sammen med ledning');
+    else for (const p of pa) for (const q of pa) legg({ a: 'koble', fra: ia, til: ib, med: 'ledning', polFra: p, polTil: q }, `Ledning ${p === '+' ? 'pluss' : 'minus'} → ${q === '+' ? 'pluss' : 'minus'}`);
+  }
+  if (a.mix && b.mix && a.type === 'begerglass' && b.type === 'begerglass' && a.mix.volume > 5 && b.mix.volume > 5) legg({ a: 'koble', fra: ia, til: ib, med: 'saltbro' }, 'Sett saltbro mellom glassene');
+  if (a.type === 'phelektrode' && b.type === 'phmeter') legg({ a: 'koble', fra: ia, til: ib, med: 'ledning' }, 'Koble elektroden til pH-meteret');
+  return ut;
+}
+const BRENNER = new Set(['telys', 'stearinlys', 'alkoholbrenner', 'fyrstikk', 'lighter', 'treflis']);
+
+/** Utstyr som kan ha innhold, til UI-lister. */
+export const beholdertyper = () => CATALOG.filter(erBeholder);

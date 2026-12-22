@@ -1,0 +1,276 @@
+/** Gass: tette og åpne beholdere, trykk, slanger, gassprøyte, oppsamling over vann og kondens i kjøleren. */
+import { Mixture } from '../chem/mixture.ts';
+import { HENRY, henry, psatVann, Rbar } from '../chem/gases.ts';
+import { molarMasse } from '../chem/formula.ts';
+import { substance } from '../chem/registry.ts';
+import type { SubstanceId } from '../chem/types.ts';
+import { kapasitet, profilAv, randvolum, rRand, utstyr } from './catalog.ts';
+import { DRAPE, hellI, mottaker, sol, tut } from './transfer.ts';
+import { klem } from './geom.ts';
+import type { LabObject, ObjId, Tube } from './types.ts';
+import type { World } from './world.ts';
+
+type Beholder = LabObject & { mix: Mixture };
+type Gass = Record<SubstanceId, number>;
+
+export interface Lukking {
+  type: 'åpen' | 'tett' | 'slange' | 'bro' | 'sprøyte' | 'omvendt';
+  /** Fri åpning mot romlufta, cm². */
+  apning: number;
+  propp?: LabObject; slange?: Tube; mot?: LabObject; bro?: LabObject;
+}
+
+const summer = (g: Gass) => { let n = 0; for (const k in g) n += Math.max(0, g[k]); return n; };
+/** Gassvolum i mL ved romtemperatur og lufttrykk. */
+export const gassmL = (w: World, mol: number, T = w.Tamb) => (mol * Rbar * T * 1000) / w.P;
+
+/** Slangen som er koblet til objektet eller til proppen i det. */
+export function slangeFra(w: World, ...ider: ObjId[]): { slange: Tube; mot: LabObject } | null {
+  for (const s of w.tubes) {
+    if (s.med !== 'slange') continue;
+    const annen = ider.includes(s.fra) ? s.til : ider.includes(s.til) ? s.fra : null, mot = annen !== null ? w.objekt(annen) : undefined;
+    if (mot) return { slange: s, mot };
+  }
+  return null;
+}
+
+export function tetthet(w: World, o: LabObject): Lukking {
+  if (o.type === 'gassproyte') return { type: 'sprøyte', apning: 0 };
+  if (o.state.invertert && o.parent?.slot === 'oppsamling') return { type: 'omvendt', apning: 0 };
+  if (o.state.tett || o.state.kork) return { type: 'tett', apning: 0 };
+  const p = profilAv(o), full = p ? Math.PI * (rRand(p) * 100) ** 2 : o.type === 'hoffmannapparat' ? 1 : 2;
+  const m = w.barn(o.id, 'munn')[0];
+  if (m?.type === 'gummipropp') {
+    const s = slangeFra(w, m.id, o.id);
+    if (s) return { type: 'slange', apning: 0, propp: m, slange: s.slange, mot: s.mot };
+    return m.state.apen ? { type: 'åpen', apning: 0.2, propp: m } : { type: 'tett', apning: 0, propp: m };
+  }
+  if (m?.type === 'destillasjonsbro') return { type: 'bro', apning: 0, bro: m };
+  if (m) return { type: 'åpen', apning: full * (m.mix && !utstyr(m.type).tags.includes('trakt') ? 0.08 : 0.4) };
+  if (o.state.lokk) return { type: 'åpen', apning: Math.min(1, full * 0.05) };
+  return { type: 'åpen', apning: full };
+}
+
+const GIFTIG: Record<string, { grense: number; tekst: string }> = {
+  Cl2: { grense: 2e-5, tekst: 'Det kommer klorgass. Den er giftig og etser luftveiene. Arbeid i avtrekk.' },
+  NO2: { grense: 2e-5, tekst: 'Det kommer brun nitrogendioksidgass. Den er svært giftig. Arbeid i avtrekk.' },
+  H2S: { grense: 1e-5, tekst: 'Det kommer hydrogensulfid, som lukter råtne egg og er svært giftig. Arbeid i avtrekk.' },
+  SO2: { grense: 4e-5, tekst: 'Det kommer svoveldioksid med stikkende lukt. Arbeid i avtrekk.' },
+  Br2: { grense: 2e-5, tekst: 'Det kommer bromdamp. Den er giftig og etsende. Arbeid i avtrekk.' },
+  NH3: { grense: 2e-4, tekst: 'Det lukter stikkende av ammoniakk. Sørg for god ventilasjon.' },
+  HCl: { grense: 1e-4, tekst: 'Det ryker hydrogenklorid av løsningen. Dampen etser. Arbeid i avtrekk.' },
+  CO: { grense: 2e-5, tekst: 'Det dannes karbonmonoksid, en giftig gass uten lukt. Arbeid i avtrekk.' },
+};
+function slippUt(w: World, o: LabObject, g: Gass): void {
+  const m = w.rt(o.id).mem;
+  for (const k in g) {
+    const f = GIFTIG[k];
+    if (!f || !(g[k] > 0)) continue;
+    m[`ut:${k}`] = (m[`ut:${k}`] ?? 0) + g[k];
+    if (m[`ut:${k}`] > f.grense) w.meldSjelden(`gift:${k}`, 120, k === 'NH3' || k === 'HCl' ? 'advarsel' : 'fare', f.tekst, o.id);
+  }
+}
+
+/** Trykket i en tett beholder, bar. */
+export function gasstrykk(o: Beholder): { P: number; Vh: number; n: number } {
+  const Vh = Math.max(0.3, randvolum(o) - o.mix.volume) / 1000, n = summer(o.mix.state.gas);
+  return { P: (n * Rbar * o.mix.state.T) / Vh, Vh, n };
+}
+function taGass(m: Mixture, mol: number): Gass {
+  const g = m.state.gas, n = summer(g), f = n > 0 ? Math.min(1, mol / n) : 0, ut: Gass = {};
+  for (const k in g) if (g[k] > 0) { ut[k] = g[k] * f; g[k] -= ut[k]; }
+  m.rt.stille = false;
+  return ut;
+}
+
+/** Kalles rett etter Mixture.step() med det som forlot gassrommet. */
+export function flyttGass(w: World, o: LabObject & { mix: Mixture }, ut: Gass, l: Lukking, dt: number): void {
+  const r = w.rt(o.id);
+  const glatt = (mL: number) => { r.gassMLs += (mL / dt - r.gassMLs) * Math.min(1, dt / 0.6); };
+  if (l.type === 'åpen') {
+    r.trykk = w.P;
+    slippUt(w, o, ut);
+    glatt(gassmL(w, summer(ut)));
+    r.mem.ut = ut;
+    return;
+  }
+  if (l.type === 'omvendt') { omvendt(w, o); r.gassMLs = 0; return; }
+  if (l.type === 'sprøyte') { sprøytevolum(w, o); return; }
+  const { P, Vh } = gasstrykk(o);
+  r.trykk = P;
+  if (l.type === 'tett') { r.gassMLs = 0; if (P > 1.15 * w.P) overtrykk(w, o, l, P); return; }
+
+  const dn = ((P - w.P) * Vh) / (Rbar * o.mix.state.T);
+  if (dn < 0) { if (l.slange) { l.slange.mLs = 0; sugTilbake(w, o, l, -dn, P); } r.gassMLs *= 0.8; return; }
+  const g = taGass(o.mix, dn * Math.min(1, dt / 0.15));
+  if (l.type === 'bro') { glatt(gassmL(w, summer(g))); kondenser(w, o, l.bro!, g, dt); return; }
+  // Slangen er i romtemperatur: det som er over metningstrykket for vann, dugger på veggen.
+  const y = psatVann(w.Tamb) / w.P, tort = summer(g) - (g.H2O ?? 0);
+  if (g.H2O) g.H2O = Math.min(g.H2O, (y / (1 - y)) * tort);
+  const mL = gassmL(w, summer(g));
+  glatt(mL);
+  l.slange!.mLs = r.gassMLs;
+  const rest = lever(w, l.mot!, g, w.Tamb, dt);
+  if (rest) for (const k in rest) o.mix.state.gas[k] = (o.mix.state.gas[k] ?? 0) + rest[k];
+  if (rest && P > 1.35 * w.P) overtrykk(w, o, l, P);
+}
+
+/** Gass fra en slange inn i mottakeren. Returnerer det som ikke fikk plass. */
+function lever(w: World, til: LabObject, g: Gass, T: number, dt: number): Gass | null {
+  if (summer(g) <= 0) return null;
+  if (til.type === 'gummipropp') { const f = til.parent && w.objekt(til.parent.id); return f ? lever(w, f, g, T, dt) : null; }
+  if (!til.mix) { slippUt(w, til, g); return null; }
+  const b = til as Beholder, r = w.rt(b.id);
+  r.aktivTil = w.t + 3;
+  if (til.type === 'gassproyte') {
+    const plass = kapasitet(til) - (til.state.mL as number), v = gassmL(w, summer(g));
+    if (plass <= 0) { w.meldSjelden('full', 30, 'advarsel', 'Gassprøyta er full. Ta av slangen før trykket blir for høyt.', til.id); return g; }
+    const f = Math.min(1, plass / v), rest: Gass = {};
+    for (const k in g) { b.mix.state.gas[k] = (b.mix.state.gas[k] ?? 0) + g[k] * f; rest[k] = g[k] * (1 - f); }
+    b.mix.rt.stille = false;
+    sprøytevolum(w, b);
+    return f < 1 ? rest : null;
+  }
+  if (til.state.invertert) { for (const k in g) b.mix.addGas(k, g[k], T); omvendt(w, b); w.endret(b.id); return null; }
+  if (b.mix.volume > 0.5) boble(w, b, g, T, dt);
+  else for (const k in g) b.mix.addGas(k, g[k], T);
+  w.endret(b.id);
+  return null;
+}
+
+/**
+ * Gass som bobler opp gjennom væsken: rører rundt, og en del løser seg før boblene når overflaten. HCl og ammoniakk tas
+ * nesten helt opp, mens av tregere gasser rekker omtrent en tredel fram til løsningen på noen centimeters vei.
+ */
+function boble(w: World, b: Beholder, g: Gass, T: number, dt: number): void {
+  const r = w.rt(b.id), m = b.mix, n = summer(g), mLs = gassmL(w, n) / dt, andel: Record<string, number> = {};
+  const los = w.nyMix({ T: m.state.T });
+  for (const k in g) {
+    if (!(g[k] > 0)) continue;
+    let f = 0; const sp = m.harPolar ? losGass(m, k) : null;
+    if (sp) {
+      const p = (g[k] / n) * w.P, H = HENRY[k] ? henry(HENRY[k], m.state.T) : Infinity, metning = H === Infinity ? 0 : m.conc(`aq:${sp.id}`) / (H * p);
+      f = (H > 20 ? 0.97 : H > 0.5 ? 0.7 : 0.35) * klem(1 - metning, 0, 1);
+      if (H < Infinity) f = Math.min(f, (Math.max(0, 1 - metning) * H * p * m.volume) / 1000 / g[k] + (sp.id === 'CO2' || sp.id === 'SO2' || sp.id === 'H2S' ? 0.35 : 0)); // syregassene brukes opp av basen etter hvert
+      f = klem(f, 0, 0.97);
+      for (const c in sp.stoich) los.state.aq[c] = (los.state.aq[c] ?? 0) + f * g[k] * sp.stoich[c];
+      los.state.water += f * g[k] * sp.h2o;
+    }
+    andel[k] = g[k] / n;
+    if (f < 1) m.addGas(k, g[k] * (1 - f), T);
+  }
+  if (Object.keys(los.state.aq).length) {
+    m.merge(los);
+  }
+  r.stir = Math.max(r.stir, Math.min(0.8, 0.25 + 0.15 * mLs));
+  r.mem.boblerInn = { t: w.t, mLs, andel };
+}
+const losformer = new Map<string, { id: string; stoich: Record<string, number>; h2o: number } | null>();
+/** Formen gassen har i vann. */
+function losGass(m: Mixture, k: string): { id: string; stoich: Record<string, number>; h2o: number } | null {
+  let f = losformer.get(k);
+  if (f === undefined) {
+    f = null;
+    for (const [id, sp] of m.db.spes) if (sp.gass === k) { f = { id, stoich: sp.stoich, h2o: sp.h2o }; break; }
+    const aq = substance.get(k)?.aq;
+    if (!f && aq) f = { id: k, stoich: aq.stoich, h2o: aq.h2o ?? 0 };
+    losformer.set(k, f);
+  }
+  return f;
+}
+
+/** Undertrykk i kolben: gass kommer tilbake fra sprøyta, og en slange nede i væske suger væsken bakover. */
+function sugTilbake(w: World, o: Beholder, l: Lukking, dn: number, P: number): void {
+  let til = l.mot!;
+  if (til.type === 'gummipropp' && til.parent) til = w.objekt(til.parent.id) ?? til;
+  const b = til.mix ? (til as Beholder) : null;
+  if (b && til.type === 'gassproyte') {
+    const g = taGass(b.mix, dn);
+    for (const k in g) o.mix.state.gas[k] = (o.mix.state.gas[k] ?? 0) + g[k];
+    sprøytevolum(w, b);
+    return;
+  }
+  if (til.state.invertert) return; // vannet i karet holder igjen
+  if (b && b.mix.volume > 5) {
+    if (P > w.P - 0.02) return; // væskesøylen i slangen holder igjen
+    const v = Math.min(3, b.mix.volume, ((w.P - P) / w.P) * (randvolum(o) - o.mix.volume));
+    hellI(w, o, b.mix.takeVolume(v)); w.endret(b.id);
+    w.meldSjelden('tilbakeslag', 60, 'fare', 'Tilbakeslag! Gassen i kolben trekker seg sammen når den avkjøles, og væske suges bakover gjennom slangen. Ta alltid slangen opp av væsken før du slukker brenneren.', o.id);
+    return;
+  }
+  // Åpen ende: luft kommer inn igjen.
+  o.mix.addGas('N2', dn * 0.79, w.Tamb); o.mix.addGas('O2', dn * 0.21, w.Tamb);
+}
+
+function overtrykk(w: World, o: Beholder, l: Lukking, P: number): void {
+  const r = w.rt(o.id);
+  if (l.propp && P > 1.35 * w.P) {
+    w.los(l.propp, undefined, true);
+    w.lyd('smell', o.id, 0.8);
+    w.melding('fare', `Proppen spretter av! Trykket i ${w.navnB(o)} ble ${P.toFixed(1)} bar. Varm aldri opp, og lag aldri gass i, en tett beholder. Gassen må ha en vei ut.`, o.id);
+    slippUt(w, o, taGass(o.mix, ((P - w.P) * gasstrykk(o).Vh) / (Rbar * o.mix.state.T)));
+  } else if (o.state.tett || o.state.kork) {
+    if (P < 1.3 * w.P && o.state.kork) return;
+    const g = taGass(o.mix, ((P - w.P) * gasstrykk(o).Vh) / (Rbar * o.mix.state.T));
+    slippUt(w, o, g);
+    w.meldSjelden('kork', 60, o.state.kork ? 'fare' : 'info', o.state.kork ? 'Det bygger seg opp trykk i flaska. Løsne korken, ellers kan den sprekke.' : 'Gassen presser seg ut under lokket.', o.id);
+  } else w.meldSjelden('trykk', 30, 'advarsel', `Trykket stiger i ${w.navnB(o)} (${P.toFixed(2)} bar).`, o.id);
+  r.aktivTil = w.t + 2;
+}
+
+function sprøytevolum(w: World, o: LabObject & { mix: Mixture }): void {
+  o.mix.state.T = w.Tamb; // stempelet står i romtemperatur
+  o.state.mL = Math.min(kapasitet(o), gassmL(w, summer(o.mix.state.gas)));
+}
+
+/**
+ * Sylinder opp ned i karet: vannstanden stiller seg slik at trykket inni er lik lufttrykket. Damptrykket til vannet er med,
+ * så avlest volum er litt større enn volumet av tørr gass.
+ */
+export function omvendt(w: World, o: Beholder): void {
+  const kar = o.parent && (w.objekt(o.parent.id) as Beholder | undefined);
+  if (!kar?.mix) return;
+  const T = o.mix.state.T, cap = randvolum(o), Vh = cap - o.mix.volume;
+  const tort = summer(o.mix.state.gas) - (o.mix.state.gas.H2O ?? 0), pt = w.P - psatVann(T), V = (tort * Rbar * T * 1000) / pt;
+  const dV = Math.min(V, cap) - Vh;
+  o.mix.state.gas.H2O = V > 0 ? (psatVann(T) * Math.min(V, cap)) / 1000 / (Rbar * T) : 0;
+  if (dV > 1e-3) { hellI(w, kar, o.mix.takeVolume(Math.min(dV, o.mix.volume))); w.endret(o.id); }
+  else if (dV < -1e-3 && kar.mix.volume > -dV + 200) { o.mix.merge(kar.mix.takeVolume(-dV)); w.endret(kar.id); w.endret(o.id); }
+  if (V > cap) { slippUt(w, o, taGass(o.mix, summer(o.mix.state.gas) * (1 - cap / V))); w.meldSjelden('full', 30, 'info', 'Sylinderen er full av gass. Resten bobler ut under kanten.', o.id); }
+}
+/** Oppsamlet gassvolum i en omvendt sylinder, mL. */
+export const oppsamlet = (o: LabObject) => Math.max(0, randvolum(o) - (o.mix?.volume ?? 0));
+
+/** Dampen går gjennom destillasjonshodet. Det som kan kondensere, renner ut av kjøleren. */
+function kondenser(w: World, o: Beholder, bro: LabObject, g: Gass, dt: number): void {
+  const rb = w.rt(bro.id), mLs = gassmL(w, summer(g)) / dt;
+  let damp = 0; for (const k in g) if (k !== 'N2' && k !== 'O2' && k !== 'CO2') damp += g[k];
+  // Termometeret i hodet viser damptemperaturen først når det strømmer nok damp forbi.
+  const mal = damp > 0.5 * summer(g) && mLs > 1 ? o.mix.state.T : w.Tamb;
+  rb.mem.T = (rb.mem.T ?? w.Tamb) + (mal - (rb.mem.T ?? w.Tamb)) * Math.min(1, dt / (mal > w.Tamb ? 4 : 40));
+  const kjoler = w.barn(bro.id, 'kjoler')[0];
+  if (!kjoler) { slippUt(w, o, g); if (damp > 0 && mLs > 2) w.meldSjelden('ingenkjoler', 60, 'advarsel', 'Dampen går rett ut i rommet. Sett en liebigkjøler på sidearmen.', bro.id); return; }
+  if (!kjoler.state.vann && mLs > 2) { w.meldSjelden('torrkjoler', 60, 'advarsel', 'Kjølevannet er ikke på. Dampen kondenserer ikke.', kjoler.id); slippUt(w, o, g); return; }
+  const rk = w.rt(kjoler.id), lager: Gass = (rk.mem.kond ??= {});
+  let mL = 0;
+  for (const k in g) {
+    if (!(g[k] > 0)) continue;
+    const s = substance.get(k);
+    if (k === 'H2O' || (s && s.fase === 'l' && (s.kp ?? 200) > 28)) lager[k] = (lager[k] ?? 0) + g[k];
+    else slippUt(w, kjoler, { [k]: g[k] });
+  }
+  for (const k in lager) mL += lager[k] * molvolum(k);
+  rk.strom = Math.max(0, mL - (rk.mem.sist ?? 0)) / dt;
+  rk.mem.sist = mL;
+  if (mL < DRAPE) return; // samler seg til dråper
+  const bit = Mixture.fraDamp(lager, 23);
+  rk.mem.kond = {}; rk.mem.sist = 0; rk.drypp++;
+  const til = mottaker(w, kjoler);
+  if (til) hellI(w, til, bit);
+  else { sol(w, tut(w, kjoler), mL, [1, 1, 1]); w.meldSjelden('sol', 20, 'advarsel', 'Destillatet drypper på benken. Sett et glass under kjøleren.', kjoler.id); }
+}
+/** Molart volum av kondensert væske, mL/mol. */
+function molvolum(k: SubstanceId): number {
+  const s = substance.get(k);
+  return k === 'H2O' || !s ? 18.05 : molarMasse(s.formula) / (s.tetthet ?? 0.8);
+}

@@ -1,0 +1,168 @@
+/** Faste stoffer i beholderen som egne former: biter, bånd, spiker, krystaller … Finkornet stoff tegnes av glasskyggeleggeren. */
+import {
+  BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, MeshPhysicalMaterial,
+  PlaneGeometry, Quaternion, TubeGeometry, Vector2, Vector3, type IUniform,
+} from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { SolidVisual } from '../../chem/types.ts';
+import { profileRadius, type GlassProfile } from '../../lab/profiles.ts';
+import { fxUniforms, slump, sortlegeme } from '../effects/felles.ts';
+
+type Form = SolidVisual['form'];
+/** Finkornede former blir pulverhaug i skyggeleggeren. */
+export const FINT: ReadonlySet<Form> = new Set<Form>(['pulver', 'bunnfall']);
+
+/** Naturlig volum per stykke i cm³ og største antall som tegnes. */
+const STYKK: Record<string, [cm3: number, maks: number]> = {
+  krystaller: [0.004, 520], granulat: [0.022, 260], biter: [0.28, 60], band: [0.022, 24], strimmel: [0.18, 8], trad: [0.12, 6], spon: [0.004, 320],
+  spiker: [0.34, 14], stang: [1.4, 3], plate: [0.6, 5], klump: [0.35, 3], fiber: [0.06, 6],
+};
+
+/** Tykkelse i cm der formen er mye tynnere enn den ligger høyt. */
+const TYKK: Partial<Record<Form, number>> = { trad: 0.12, fiber: 0.15, band: 0.06, strimmel: 0.1, plate: 0.12, spon: 0.08 };
+
+function knudrete(g: BufferGeometry, amp: number, fro: number): BufferGeometry {
+  // Flytt hjørner likt der de deler posisjon, så flatene henger sammen.
+  const p = g.attributes.position, sett = new Map<string, number>(), r = slump(fro), v = new Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); const k = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
+    let s = sett.get(k); if (s === undefined) { s = 1 + (r() - 0.5) * 2 * amp; sett.set(k, s); }
+    v.multiplyScalar(s); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals(); return g;
+}
+/** Enhetsformer med volum nær 1 cm³ … skaleres ved utplassering. Lokale cm. */
+function form(f: Form, sub: string, vol: number, fro: number): { g: BufferGeometry; ligger: number; lengde: number } {
+  const r = slump(fro);
+  switch (f) {
+    case 'krystaller': {
+      const a = Math.cbrt(vol), g = new BoxGeometry(a, a, a);
+      if (sub !== 'NaCl' && sub !== 'KCl') { // skjev, avlang krystall med ulike flater
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = 1 - (0.38 * Math.abs(z)) / a; p.setXYZ(i, x * 0.86 * s + 0.28 * y, y * 0.8 * s + 0.12 * z, z * 1.55); }
+      }
+      const h = g.index ? g.toNonIndexed() : g; h.computeVertexNormals(); return { g: h, ligger: a * 0.42, lengde: a };
+    }
+    case 'granulat': { const a = Math.cbrt(vol * 0.24); return { g: knudrete(new IcosahedronGeometry(a, 2), 0.13, fro), ligger: a * 0.85, lengde: a * 2 }; }
+    case 'biter': case 'klump': { const a = Math.cbrt(vol * 0.24); const g = knudrete(new IcosahedronGeometry(a, 1), 0.24, fro); g.computeVertexNormals(); return { g, ligger: a * 0.8, lengde: a * 2 }; }
+    case 'band': {
+      const L = 3.2, g = new BoxGeometry(L, 0.018, 0.32, 24, 1, 1), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i) / L; p.setY(i, p.getY(i) + 0.28 * Math.sin(x * 5.2 + 0.6) * (0.4 + x)); p.setZ(i, p.getZ(i) + 0.12 * Math.sin(x * 3)); }
+      g.computeVertexNormals(); return { g, ligger: 0.2, lengde: L };
+    }
+    case 'strimmel': case 'plate': {
+      const L = f === 'plate' ? 5 : 4.2, b = f === 'plate' ? 1.6 : 0.9, g = new BoxGeometry(L, vol / (L * b), b, 14, 1, 4), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i) / L; p.setY(i, p.getY(i) + 0.05 * Math.sin(x * 4 + 1)); }
+      g.computeVertexNormals(); return { g, ligger: 0.08, lengde: L };
+    }
+    case 'trad': {
+      const pkt = Array.from({ length: 40 }, (_, i) => { const a = i * 0.62; return new Vector3(0.42 * Math.cos(a), i * 0.045 - 0.9, 0.42 * Math.sin(a)); });
+      return { g: new TubeGeometry(new CatmullRomCurve3(pkt), 160, 0.045, 8), ligger: 0.46, lengde: 1.8 };
+    }
+    case 'spon': {
+      const g = new PlaneGeometry(0.42, 0.13, 10, 1), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const a = (p.getX(i) / 0.42) * 4.2; p.setXYZ(i, 0.09 * Math.sin(a), 0.09 * Math.cos(a), p.getY(i) + a * 0.02); }
+      g.computeVertexNormals(); return { g, ligger: 0.07, lengde: 0.3 };
+    }
+    case 'spiker': {
+      const g = new LatheGeometry([[0, -2.5], [0.03, -2.44], [0.14, -2.15], [0.14, 2.3], [0.15, 2.36], [0.33, 2.42], [0.33, 2.5], [0.3, 2.53], [0, 2.53]].map(([x, y]) => new Vector2(x, y)), 20); g.rotateZ(Math.PI / 2);
+      return { g, ligger: 0.18, lengde: 5 };
+    }
+    case 'stang': { const g = new CylinderGeometry(0.3, 0.3, 5, 28); g.rotateZ(Math.PI / 2); return { g, ligger: 0.3, lengde: 5 }; }
+    default: { // fiber: løs tott av tynn tråd
+      const deler = Array.from({ length: 26 }, () => {
+        const pkt = Array.from({ length: 7 }, () => { const a = r() * 6.28, b = Math.acos(2 * r() - 1), q = 0.75 * Math.cbrt(r()); return new Vector3(q * Math.sin(b) * Math.cos(a) * 1.3, q * Math.cos(b) * 0.75, q * Math.sin(b) * Math.sin(a)); });
+        return new TubeGeometry(new CatmullRomCurve3(pkt), 26, 0.007, 4);
+      });
+      return { g: mergeGeometries(deler)!, ligger: 0.5, lengde: 1.6 };
+    }
+  }
+}
+
+interface Gruppe { nokkel: string; mesh: InstancedMesh<BufferGeometry, MeshPhysicalMaterial>; u: { uBel: IUniform<Color>; uBelM: IUniform<number>; uDek: IUniform<number> }; gram0: number; M: Matrix4[]; s: number; flyter: boolean; ligger: number; tykk: number; }
+
+export class FasteStoffer {
+  readonly group = new Group();
+  private g = new Map<string, Gruppe>();
+  constructor(private p: GlassProfile) {}
+
+  /** Tykkelsen (m) på det groveste stykket, 0 = tomt. Strålesøket i væsken bruker den til å skille treff fra stråler som går bak. */
+  get tykkelse() { let t = 0; for (const e of this.g.values()) t = Math.max(t, e.tykk * e.s); return t; }
+
+  update(faste: readonly SolidVisual[], flateCm: number, t: number) {
+    const sett = new Set<string>();
+    faste.forEach((f) => {
+      if (FINT.has(f.form) || f.hvor === 'svevende' || f.hvor === 'belegg' || f.gram <= 0) return;
+      const n = `${f.sub}|${f.form}|${f.hvor}`; sett.add(n);
+      let e = this.g.get(n);
+      if (e && f.gram > e.gram0 * 1.08) { this.fjern(e); e = undefined; }
+      if (!e) { e = this.lag(f, n, this.g.size); this.g.set(n, e); this.group.add(e.mesh); }
+      const s = Math.max(0.12, Math.cbrt(Math.min(1, f.gram / e.gram0)));
+      if (Math.abs(s - e.s) > 0.004 || e.flyter) {
+        e.s = s; const m = new Matrix4(), S = new Matrix4().makeScale(s, s, s);
+        e.M.forEach((M, i) => {
+          m.copy(M).multiply(S);
+          if (e!.flyter) { m.elements[13] = (flateCm + e!.ligger * s * 0.25 + 0.03 * Math.sin(t * 3 + i)) / 100; m.elements[12] += 0.0012 * Math.sin(t * 0.7 + i * 2); m.elements[14] += 0.0012 * Math.cos(t * 0.6 + i); }
+          else m.elements[13] -= (e!.ligger * (1 - s)) / 100 * 0.9;
+          e!.mesh.setMatrixAt(i, m);
+        });
+        e.mesh.instanceMatrix.needsUpdate = true;
+      }
+      const mt = e.mesh.material; mt.color.setRGB(...f.farge);
+      const b = f.belegg; e.u.uDek.value = b?.dekning ?? 0; if (b) { e.u.uBel.value.setRGB(...b.farge); e.u.uBelM.value = b.metallisk ? 1 : 0; }
+      if (f.glod && f.glod > 750) { const c = sortlegeme(f.glod), k = Math.min(14, 0.05 * Math.exp((f.glod - 800) / 190)); mt.emissive.setRGB(...c); mt.emissiveIntensity = k; } else mt.emissiveIntensity = 0;
+      if (f.smeltet) mt.roughness = 0.08;
+    });
+    for (const [k, e] of this.g) if (!sett.has(k)) this.fjern(e);
+  }
+  private fjern(e: Gruppe) { this.group.remove(e.mesh); e.mesh.geometry.dispose(); e.mesh.material.dispose(); e.mesh.dispose(); this.g.delete(e.nokkel); }
+
+  private lag(f: SolidVisual, nokkel: string, nr: number): Gruppe {
+    const [cm3, maks] = STYKK[f.form] ?? STYKK.biter, fro = [...f.sub].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) + nr;
+    const poro = f.form === 'krystaller' || f.form === 'granulat' || f.form === 'spon' ? 0.6 : 1, V = Math.max(1e-4, f.volum * poro);
+    const ant = Math.max(1, Math.min(maks, Math.round(V / cm3))), skala = Math.cbrt(V / ant / cm3), { g, ligger, lengde } = form(f.form, f.sub, cm3, fro);
+    const inner = this.p.inner, r = slump(fro + 99), bunn = inner[0][1], flyter = f.hvor === 'flyter';
+    const Rb = Math.max(0.25, profileRadius(inner, bunn + Math.max(0.35, lengde * 0.12))), R = Rb * 0.93, M: Matrix4[] = [];
+    // Høydekart over haugen i bunnen, 16 × 16 ruter.
+    const K = 16, hk = new Float32Array(K * K), q = new Quaternion(), e = new Vector3(), pos = new Vector3(), sk = new Vector3();
+    const gulv = (x: number, z: number) => { const d = Math.hypot(x, z); for (let i = 1; i < inner.length; i++) if (inner[i][0] >= d) { const [r0, y0] = inner[i - 1], [r1, y1] = inner[i]; return r1 > r0 ? y0 + ((y1 - y0) * (d - r0)) / (r1 - r0) : y1; } return bunn; };
+    const lang = lengde * skala > Rb * 1.25;
+    for (let i = 0; i < ant; i++) {
+      const s = skala * (0.72 + 0.56 * r()), a = r() * 2 * Math.PI, d = lang ? 0 : Math.sqrt(r()) * Math.max(0, R - lengde * s * 0.42) * (ant > 30 ? Math.min(1, 0.45 + (ant / maks) * 1.2) : 0.8);
+      let x = d * Math.cos(a), z = d * Math.sin(a);
+      if (lang) {
+        // Lange stykker støtter seg på skrå mot veggen.
+        const L = lengde * s, hell = Math.acos(Math.min(0.96, (Rb * 1.72) / L)), v = a + i * 0.4;
+        q.setFromAxisAngle(e.set(0, 1, 0), v).multiply(new Quaternion().setFromAxisAngle(e.set(0, 0, 1), hell)).multiply(new Quaternion().setFromAxisAngle(e.set(1, 0, 0), r() * 0.5));
+        pos.set(0, bunn + (L / 2) * Math.sin(hell) + ligger * s * Math.cos(hell) + 0.03, 0);
+      } else {
+        const cx = Math.min(K - 1, Math.floor(((x / R + 1) / 2) * K)), cz = Math.min(K - 1, Math.floor(((z / R + 1) / 2) * K)), k = cz * K + cx, h = Math.max(hk[k], gulv(x, z));
+        const flat = f.form === 'krystaller' || f.form === 'granulat' || f.form === 'biter' || f.form === 'klump' || f.form === 'spon' || f.form === 'fiber' ? 1 : 0.12;
+        q.setFromAxisAngle(e.set(0, 1, 0), r() * 6.283).multiply(new Quaternion().setFromAxisAngle(e.set(1, 0, 0), (r() - 0.5) * 6.28 * flat)).multiply(new Quaternion().setFromAxisAngle(e.set(0, 0, 1), (r() - 0.5) * 6.28 * flat));
+        pos.set(x, h + ligger * s, z);
+        const opp = h + ligger * s * (f.form === 'krystaller' ? 1.25 : 1.45), n = Math.max(0, Math.round((lengde * s * 0.35) / ((2 * R) / K)));
+        for (let u = -n; u <= n; u++) for (let v = -n; v <= n; v++) { const X = cx + u, Z = cz + v; if (X >= 0 && Z >= 0 && X < K && Z < K) hk[Z * K + X] = Math.max(hk[Z * K + X], opp - 0.35 * ligger * s * (Math.abs(u) + Math.abs(v))); }
+      }
+      M.push(new Matrix4().compose(pos.multiplyScalar(0.01), q, sk.setScalar(s * 0.01)));
+    }
+    const metall = f.metallisk, kryst = f.form === 'krystaller';
+    const m = new MeshPhysicalMaterial({
+      color: new Color().setRGB(...f.farge), metalness: metall ? 1 : 0, roughness: metall ? (f.form === 'stang' || f.form === 'spiker' ? 0.34 : 0.42) : kryst ? 0.1 : 0.75, flatShading: kryst, ior: kryst ? 1.6 : 1.5, clearcoat: kryst ? 0.6 : 0, clearcoatRoughness: 0.05, specularIntensity: kryst ? 1 : 0.5, side: f.form === 'spon' ? 2 : 0,
+    });
+    const u = { uBel: { value: new Color() }, uBelM: { value: 0 }, uDek: { value: 0 } }, stoy = fxUniforms().uStoy;
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u, { uStoyF: stoy });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFast=position+vec3(float(gl_InstanceID)*.37); vLys=fract(sin(float(gl_InstanceID)*12.9898)*43758.5453);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys; uniform highp sampler3D uStoyF; uniform vec3 uBel; uniform float uBelM,uDek; float gBel;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          { vec4 s=texture(uStoyF,vFast*.55), s2=texture(uStoyF,vFast*2.3); float n=.6*s.x+.4*s2.y; float g0=mix(.76,.2,uDek); gBel=uDek<=0.?0.:smoothstep(g0-.06,g0+.06,n);
+            diffuseColor.rgb*=.84+.32*s2.x; ${kryst ? '{ float f=vLys*.9+.5*s.x; diffuseColor.rgb=mix(diffuseColor.rgb*.45,mix(diffuseColor.rgb,sqrt(diffuseColor.rgb),.45),f); }' : 'diffuseColor.rgb*=.85+.3*vLys;'} diffuseColor.rgb=mix(diffuseColor.rgb,uBel*(.7+.6*s2.y),gBel); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.72,gBel);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,uBelM,gBel);');
+    };
+    const mesh = new InstancedMesh(g, m, ant); mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    M.forEach((x, i) => mesh.setMatrixAt(i, x)); mesh.frustumCulled = false;
+    return { nokkel, mesh, u, gram0: f.gram, M, s: 1, flyter, ligger, tykk: f.form === 'krystaller' ? 0.004 : (TYKK[f.form] ?? ligger * 1.6) * skala / 100 };
+  }
+  dispose() { for (const e of [...this.g.values()]) this.fjern(e); }
+}

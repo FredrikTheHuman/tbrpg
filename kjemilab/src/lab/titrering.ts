@@ -1,0 +1,136 @@
+/**
+ * Automatisk titrering slik en øvet elev gjør det: raskt til å begynne med, sakte nær omslaget og dråpe for dråpe til slutt.
+ * Omslaget finnes ved å prøvetitrere en kopi av innholdet, så det er alltid kjemien i kolben som bestemmer hvor det er.
+ */
+import type { Mixture } from '../chem/mixture.ts';
+import type { Driver } from './actions.ts';
+import { randvolum } from './catalog.ts';
+import { condObjekter, oppfylt, sett } from './conditions.ts';
+import { avles, tall } from './instruments.ts';
+import { DRAPE, mottaker, slipp } from './transfer.ts';
+import type { Action, Activity, Cond, LabObject, ObjId } from './types.ts';
+import { Avbrudd, type World } from './world.ts';
+
+type Beholder = LabObject & { mix: Mixture };
+
+/** Målestørrelsen i betingelsen og vinduet den skal inn i. Brukes til å merke at et smalt vindu ble hoppet over. */
+function maling(w: World, c: Cond, kolbe: LabObject, m: Mixture): { v: number | null; lo: number; hi: number } | null {
+  if (c.t === 'og' || c.t === 'eller') { for (const x of c.av) { const r = maling(w, x, kolbe, m); if (r) return r; } return null; }
+  if (c.t === 'pH') return { v: m.pH, lo: c.op === '>' ? c.v : -Infinity, hi: c.op === '>' ? Infinity : c.v };
+  if (c.t === 'temp') return { v: m.state.T - 273.15, lo: c.op === '>' ? c.C : -Infinity, hi: c.op === '>' ? Infinity : c.C };
+  if (c.t === 'farge' && c.hue && c.hue[0] <= c.hue[1]) { const f = sett(m.visual(w.lysvei(kolbe)), w.lysvei(kolbe), c.lag); return { v: f.metning > 0.03 ? f.hue : null, lo: c.hue[0], hi: c.hue[1] }; }
+  return null;
+}
+const side = (x: { v: number | null; lo: number; hi: number } | null) => (!x || x.v === null ? 0 : x.v < x.lo ? -1 : x.v > x.hi ? 1 : 0);
+
+interface Prove { kolbe: Mixture; byr: Mixture; V: number }
+/** Leter seg fram på kopier, noen få prøver per kall så bildet ikke fryser. */
+class Endepunktsok {
+  funnet: number | null = null;
+  ferdig = false;
+  private n: Prove;
+  private forrige: Prove;
+  private steg = 1;
+  private sisteSide: number;
+  private w: World; private c: Cond; private o: Beholder; private maks: number;
+  constructor(w: World, c: Cond, o: Beholder, b: Beholder, maks: number) {
+    this.w = w; this.c = c; this.o = o; this.maks = maks;
+    this.n = { kolbe: o.mix.clone(), byr: b.mix.clone(), V: 0 };
+    this.forrige = this.kopi(this.n);
+    this.sisteSide = side(maling(w, c, o, this.n.kolbe));
+  }
+  private kopi(p: Prove): Prove { return { kolbe: p.kolbe.clone(), byr: p.byr.clone(), V: p.V }; }
+  /** Så langt er det trygt å titrere uten å passere omslaget. */
+  get trygt(): number { return this.funnet ?? this.forrige.V; }
+  private sjekk(p: Prove): boolean { return oppfylt(this.w, this.c, { mix: { [this.o.id]: p.kolbe } }); }
+  kjor(antall: number): void {
+    const env = { ...this.w.miljo(this.o.id), stir: 0.8, tent: false };
+    for (let i = 0; i < antall && !this.ferdig; i++) {
+      const p = this.n, v = Math.min(this.steg, this.maks - p.V);
+      if (v < 1e-6) { this.ferdig = true; return; }
+      this.forrige = this.kopi(p);
+      p.kolbe.merge(p.byr.takeVolume(v, { medFast: true })); p.V += v;
+      p.kolbe.step(1.5, env);
+      let ok = this.sjekk(p);
+      // Fargen må holde seg: en treg redoksreaksjon bruker opp overskuddet litt etter litt.
+      for (let k = 0; ok && k < 6; k++) { p.kolbe.step(2.5, env); ok = this.sjekk(p); }
+      const s = side(maling(this.w, this.c, this.o, p.kolbe)), hoppet = !ok && s !== 0 && this.sisteSide !== 0 && s !== this.sisteSide;
+      if (ok || hoppet) {
+        if (this.steg <= 0.0101) { this.funnet = ok ? p.V : this.forrige.V + v / 2; this.ferdig = true; return; }
+        this.n = this.kopi(this.forrige); this.steg = this.steg > 0.5 ? 0.1 : 0.01; // finere fra forrige trygge punkt
+      } else if (s !== 0) this.sisteSide = s;
+    }
+  }
+}
+
+export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activity): Driver {
+  const b = w.krevBeholder(a.byrette);
+  if (b.state.kran === undefined) throw new Avbrudd('Du trenger en byrette for å titrere.');
+  if (b.mix.volume < 0.05) throw new Avbrudd('Byretta er tom. Fyll den først.');
+  const k = mottaker(w, b);
+  if (!k) throw new Avbrudd('Sett kolben under byretta først.');
+  const objekter = condObjekter(a.til);
+  for (const id of objekter) w.krev(id);
+  const maks = Math.min(a.maks ?? b.mix.volume, b.mix.volume), V0 = b.mix.volume, start = avles(w, b)?.verdi ?? 0;
+  if (oppfylt(w, a.til)) { w.melding('info', 'Omslaget er allerede nådd.', k.id); return { varighet: 0.1 }; }
+  if (k.mix.volume + maks > randvolum(k) && k.mix.volume + 5 > randvolum(k)) throw new Avbrudd(`Det er nesten fullt i ${w.navnB(k)}. Bruk en større kolbe.`);
+
+  // Er det instrumentet som skal vise noe, kan ikke kopien svare. Da styres farten av kolben selv.
+  const kanProve = objekter.every((id) => id === k.id);
+  const sok = kanProve ? new Endepunktsok(w, a.til, k, b, maks) : null;
+  const magnet = () => w.rt(k.id).ror > 0;
+  let sistDrape = 0, holdt = 0, sistLogg = 0, etter = 0;
+  act.data = { fase: 'raskt', mL: 0, endepunkt: null, kolbe: k.id };
+  b.state.auto = true; // kranen styres herfra, ikke av draKraner
+
+  return { varighet: maks / 0.8, holder: [b.id], trengerTid: true, steg: (dt, x) => {
+    const d = x.data, V = V0 - b.mix.volume, r = w.rt(b.id);
+    if (!magnet()) { const rk = w.rt(k.id); rk.stir = Math.max(rk.stir, 0.55); } // kolben svinges hele tiden
+    w.rt(k.id).aktivTil = w.t + 3;
+    sok?.kjor(4);
+    if (sok?.ferdig) { d.endepunkt = sok.funnet; x.varighet = Math.max(x.t + 1, x.t + ((sok.funnet ?? maks) - V) / 0.8 + 12); }
+    d.mL = V;
+    const mal = sok ? (sok.funnet ?? sok.trygt) : V + 0.6, igjen = mal - V;
+
+    if (oppfylt(w, a.til) && (!sok || (sok.ferdig && (sok.funnet === null || igjen < 0.06)))) {
+      settKran(b, 0); r.strom = 0; d.fase = 'venter';
+      holdt += dt;
+      if (holdt < 2.5) return false;
+      return ferdig(w, b, k, V, start, act);
+    }
+    holdt = 0;
+    if (V >= maks - 1e-6 || b.mix.volume < 1e-6) { settKran(b, 0); throw new Avbrudd(`Tilsatte ${tall(V, 2)} mL uten at omslaget kom. Sjekk indikatoren og konsentrasjonene.`); }
+
+    if (sok && !sok.ferdig && igjen < 0.3) { settKran(b, 0); r.strom = 0; return false; } // vent på neste prøve
+    if (igjen > 0.35 && kanProve) {
+      const q = igjen > 4 ? 1.2 : igjen > 1.5 ? 0.6 : 0.2;
+      d.fase = igjen > 1.5 ? 'raskt' : 'sakte';
+      settKran(b, q); r.strom = q;
+      const v = Math.min(q * dt, igjen - 0.3);
+      slipp(w, b, v);
+      if (V - sistLogg > 0.25) { sistLogg = V; w.loggNa(); }
+      return false;
+    }
+    d.fase = 'dråpevis'; r.strom = 0;
+    const pause = kanProve ? 1.1 : 1.6;
+    settKran(b, 0.04);
+    if (w.t - sistDrape < pause) return false;
+    sistDrape = w.t;
+    if (sok && igjen < 0.004) { etter += 0.01; if (etter > 0.6) { settKran(b, 0); throw new Avbrudd(`Tilsatte ${tall(V, 2)} mL. Omslaget var ikke tydelig nok til å stoppe på.`); } }
+    // Siste brøkdel av en dråpe skylles av spissen med litt vann i virkeligheten.
+    slipp(w, b, sok ? Math.max(0.01, Math.min(DRAPE, igjen)) : DRAPE);
+    r.drypp++; w.lyd('drypp', b.id, 0.4); w.loggNa(); sistLogg = V;
+    return false;
+  }, slutt: () => { b.state.auto = false; b.state.kran = 0; } };
+}
+function settKran(b: LabObject, q: number): void { b.state.kran = q <= 0 ? 0 : Math.min(1, Math.pow(q / 2.2, 1 / 1.6)); }
+
+function ferdig(w: World, b: LabObject, k: LabObject, V: number, start: number, act: Activity): boolean {
+  act.data.mL = V;
+  const slutt = avles(w, b)?.verdi ?? start + V, brukt = +(slutt - start).toFixed(2);
+  w.journal.malinger.push({ t: w.t, obj: b.id, navn: 'Tilsatt volum', verdi: brukt, enhet: 'mL' });
+  w.journal.linjer.push({ t: w.t, type: 'måling', tekst: `Omslag etter ${tall(brukt, 2)} mL (fra ${tall(start, 2)} til ${tall(slutt, 2)} på byretta).`, obj: b.id });
+  w.send({ type: 'maling', obj: b.id as ObjId, navn: 'Tilsatt volum', verdi: brukt, enhet: 'mL' });
+  w.hendelser.set('omslag', w.t); w.hendelser.set(`${k.id}|omslag`, w.t);
+  return true;
+}

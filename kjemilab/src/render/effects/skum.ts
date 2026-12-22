@@ -1,0 +1,181 @@
+/** Skum: fra et tynt lag på væsken til «elefanttannkrem» som velter ut av glasset og nedover benken. */
+import { Box3, BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Mesh, MeshStandardMaterial, Sphere, type IUniform } from 'three';
+import { fxUniforms, klem, mot, mykt, Profil, rgb, slump, v3, type Effekt, type Rgb } from './felles.ts';
+import { heightAt, volumeAt, type P2 } from '../../lab/profiles.ts';
+
+/** Matt, hvitt skum med bobleceller. Lyset siver inn i overflaten, så skyggesiden blir aldri helt mørk. */
+function skummateriale(u: Record<string, IUniform>) {
+  const m = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u, { uStoy: fxUniforms().uStoy });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSk=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+precision highp sampler3D; uniform sampler3D uStoy; uniform float uCelle,uFlyt; uniform vec3 uSkumF; varying vec3 vSk;
+/* bobler i to størrelser: runde kuler tett i tett, med mørke skiller */
+float skumH(vec3 p){ p.y-=uFlyt; vec3 v=(texture(uStoy,p*31.).rgb-.5)*.0016; vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*(p+v)*uCelle; q+=(texture(uStoy,q*.13).rgb-.5)*.5; float a=texture(uStoy,q).a, b=texture(uStoy,q.zxy*2.17+.31).a, st=smoothstep(.35,.65,texture(uStoy,p*23.).r);
+  return mix((1.-b*b)*.62,1.-a*a,st); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float sf=length(fwidth(vSk))*uCelle, sk0=smoothstep(.34,.07,sf); float sh=skumH(vSk);
+diffuseColor.rgb*=uSkumF*mix(1.,.84+.16*smoothstep(.25,.85,sh),sk0);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ float e=.12/uCelle; vec3 g=vec3(skumH(vSk+vec3(e,0.,0.)),skumH(vSk+vec3(0.,e,0.)),skumH(vSk+vec3(0.,0.,e)))-sh; g=(viewMatrix*vec4(g/e/uCelle,0.)).xyz; normal=normalize(normal-(g-normal*dot(g,normal))*.20*sk0); }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.035;');
+  };
+  return m;
+}
+
+export interface SkumParams {
+  /** Samlet skumvolum mL (VesselVisual.skum.mL). */ mL: number;
+  /** Væskehøyde under skummet, m. */ bunn: number;
+  farge: Rgb | string;
+  /** Boblestørrelse mm. Tannkrem 0,6, såpeskum 2. */ celle: number;
+}
+
+/** Skum i og utenfor en beholder. Ugjennomsiktig: lag 0. Lokale koordinater som beholderen. */
+export class Skum implements Effekt<SkumParams> {
+  readonly object = new Group();
+  readonly p: SkumParams = { mL: 0, bunn: 0.03, farge: [0.93, 0.93, 0.92], celle: 0.9 };
+  private readonly u = { uCelle: { value: 250 }, uSkumF: { value: v3(1, 1, 1) }, uFlyt: { value: 0 } };
+  private readonly mat = skummateriale(this.u);
+  // ---- søylen inne i glasset
+  private readonly soyle: Mesh<BufferGeometry>; private readonly NA = 56; private readonly NV = 26; private topp = 0;
+  // ---- det som har veltet ut
+  private readonly ute: Mesh<BufferGeometry>; private readonly P: Float32Array; private n = 0; private r = slump(61); private readonly r0: number; private H = 0;
+  private readonly nx: number; private readonly ny: number; private readonly nz: number; private readonly h: number; private readonly o = [0, 0, 0]; private readonly felt: Float32Array; private readonly idx: Int32Array;
+  private readonly pos: BufferAttribute; private readonly nor: BufferAttribute; private readonly col: BufferAttribute; private readonly ind: BufferAttribute; private skitten = 0; private fortid = 0;
+  private readonly profil: Profil; private readonly ytre: Profil; private readonly halsR: number; private readonly R: number; private readonly celler: Int32Array; private readonly neste: Int32Array; private readonly cn: number[];
+  constructor(readonly inner: readonly P2[], outer: readonly P2[], o: { /** Største skumvolum utenfor glasset, mL. */ maksUte?: number; rekkevidde?: number; partikler?: number } = {}) {
+    this.profil = new Profil(inner); let i = 0; while (i < outer.length - 2 && outer[i + 1][1] <= outer[0][1] + 1e-6) i++;
+    this.ytre = new Profil(outer.slice(i).filter((q, k, a) => k === 0 || q[1] > a[k - 1][1])); this.halsR = this.profil.radius(this.profil.topp - 0.004);
+    const maksN = o.partikler ?? 900, V = o.maksUte ?? 600;
+    this.r0 = Math.max(0.0045, Math.cbrt((V * 1e-6) / maksN / 0.62)); this.P = new Float32Array(maksN * 8);
+    const nA = this.NA, nV = this.NV, g = new BufferGeometry(), ix: number[] = [], N = (nA + 1) * (nV + 1);
+    for (let a = 0; a < nV; a++) for (let b = 0; b < nA; b++) { const k = a * (nA + 1) + b, l = k + nA + 1; ix.push(k, l, k + 1, l, l + 1, k + 1); }
+    g.setIndex(ix); g.setAttribute('position', new BufferAttribute(new Float32Array(N * 3), 3).setUsage(DynamicDrawUsage)); g.setAttribute('normal', new BufferAttribute(new Float32Array(N * 3), 3).setUsage(DynamicDrawUsage)); g.setAttribute('color', new BufferAttribute(new Float32Array(N * 3).fill(1), 3));
+    g.boundingSphere = new Sphere(v3(0, this.profil.topp / 2, 0), this.profil.topp); g.boundingBox = new Box3();
+    this.soyle = new Mesh(g, this.mat); this.soyle.castShadow = this.soyle.receiveShadow = true;
+
+    const R = (this.R = o.rekkevidde ?? Math.max(0.12, this.halsR * 2 + 0.07)), H = this.profil.topp + 0.16; this.h = this.r0 * 0.68;
+    this.nx = this.nz = Math.ceil((2 * R) / this.h) + 1; this.ny = Math.ceil(H / this.h) + 3; this.o = [-R, -this.h * 1.5, -R];
+    this.H = H; this.cn = [Math.ceil((2 * R) / this.dd) + 2, Math.ceil(H / this.dd) + 2]; this.celler = new Int32Array(this.cn[0] ** 2 * this.cn[1]); this.neste = new Int32Array(maksN);
+    this.felt = new Float32Array(this.nx * this.ny * this.nz); this.idx = new Int32Array(this.felt.length);
+    const vm = 26000, q = new BufferGeometry(), dyn = (n: number, k: number) => new BufferAttribute(new Float32Array(n * k), k).setUsage(DynamicDrawUsage);
+    q.setAttribute('position', (this.pos = dyn(vm, 3))); q.setAttribute('normal', (this.nor = dyn(vm, 3))); q.setAttribute('color', (this.col = dyn(vm, 3))); q.setIndex((this.ind = new BufferAttribute(new Uint32Array(vm * 6), 1).setUsage(DynamicDrawUsage)));
+    q.boundingSphere = new Sphere(v3(0, H / 2, 0), Math.hypot(R, H)); q.boundingBox = new Box3(v3(-R, 0, -R), v3(R, H, R)); q.setDrawRange(0, 0);
+    this.ute = new Mesh(q, this.mat); this.ute.castShadow = this.ute.receiveShadow = true; this.ute.visible = false; this.object.add(this.soyle, this.ute);
+  }
+  /** Cellebredde i nabosøket: største avstand klumpene kjenner hverandre på. */
+  private get dd() { return this.r0 * 1.42 * 1.25 * 1.19; }
+  /** mL skum som ligger utenfor beholderen. */
+  get utenfor() { return Math.max(0, this.p.mL - Math.max(0, volumeAt(this.inner, 1e9) - volumeAt(this.inner, this.p.bunn * 100))); }
+
+  private formSoyle(y0: number, y1: number, kuv: number) {
+    const g = this.soyle.geometry, P = g.attributes.position as BufferAttribute, N = g.attributes.normal as BufferAttribute, nA = this.NA, nV = this.NV, nc = 9, nw = nV - nc, t = this.fortid;
+    for (let i = 0; i <= nV; i++) {
+      const vegg = i <= nw, s = vegg ? i / nw : 1 - (i - nw) / nc, y = vegg ? y0 + (y1 - y0) * s : y1, R0 = this.profil.radius(y) * 0.992, R = vegg ? R0 : R0 * s;
+      for (let j = 0; j <= nA; j++) {
+        const a = (j / nA) * Math.PI * 2, c = Math.cos(a), e = Math.sin(a), k = i * (nA + 1) + j;
+        const hump = vegg ? 0 : (kuv * (1 - s * s) + (1 - s ** 6) * R0 * (0.05 * Math.sin(3 * a + t * 0.7 + s * 5) + 0.045 * Math.sin(5 * a - s * 7 + 1.3) + 0.03 * Math.sin(9 * a + s * 11)));
+        P.setXYZ(k, c * R, y + hump, e * R);
+        vegg ? N.setXYZ(k, c, 0, e) : N.setXYZ(k, c * s * (0.35 + (kuv / R0) * 1.2) * 0.8, 1, e * s * 0.4);
+      }
+    }
+    g.boundingBox!.min.set(-this.halsR, y0, -this.halsR); g.boundingBox!.max.set(this.halsR, y1 + kuv, this.halsR); // pipelinen leter etter ting i glasset med denne
+    P.needsUpdate = N.needsUpdate = true; this.soyle.visible = y1 > y0 + 0.0004;
+  }
+
+  /** Klumper av skum som skyver hverandre ut av halsen, klistrer seg til glasset og siger ned. */
+  private steg(dt: number, mal: number, stig: number) {
+    const P = this.P, r0 = this.r0, D = r0 * 1.42, top = this.profil.topp, hR = Math.max(0.0005, this.halsR - r0 * 0.55), r = this.r;
+    while (this.n < mal) { const o = this.n * 8, a = r() * 6.283, q = Math.sqrt(r()) * hR; P[o] = Math.cos(a) * q; P[o + 1] = top - r0 * (0.2 + 0.5 * r()); P[o + 2] = Math.sin(a) * q; P[o + 3] = 0; P[o + 4] = stig; P[o + 5] = 0; P[o + 6] = 0; P[o + 7] = 0.8 + 0.45 * r(); this.n++; }
+    const n = this.n, R = this.R - r0 * 2.2, dd = this.dd, C = this.celler, Q = this.neste, [cx, cy] = this.cn, iv = 0.4 / dt;
+    // Skum har flytegrense: ferskt skum presses lett fram, eldre skum står og siger bare så vidt.
+    for (let i = 0; i < n; i++) {
+      const o = i * 8, drag = 9 + 30 * mykt(0.5, 2.6, P[o + 6]) * mykt(0.16, 0.02, Math.hypot(P[o + 3], P[o + 4], P[o + 5])), dv = Math.exp(-dt * drag);
+      P[o + 6] += dt; P[o + 4] -= 2.6 * dt; P[o + 3] *= dv; P[o + 4] *= dv; P[o + 5] *= dv; P[o] += P[o + 3] * dt; P[o + 1] += P[o + 4] * dt; P[o + 2] += P[o + 5] * dt;
+    }
+    for (let it = 0; it < 3; it++) {
+      C.fill(-1);
+      for (let i = 0; i < n; i++) { const o = i * 8, c = this.celle(P[o], P[o + 1], P[o + 2]); Q[i] = C[c]; C[c] = i; }
+      for (let i = 0; i < n; i++) {
+        const a = i * 8, c0 = this.celle(P[a], P[a + 1], P[a + 2]);
+        for (let nb = 0; nb < 27; nb++) {
+          const c = c0 + (nb % 3) - 1 + ((Math.floor(nb / 3) % 3) - 1) * cx + (Math.floor(nb / 9) - 1) * cx * cy; if (c < 0 || c >= C.length) continue;
+          for (let j = C[c]; j >= 0; j = Q[j]) {
+            if (j <= i) continue; const b = j * 8, dx = P[a] - P[b], dy = P[a + 1] - P[b + 1], dz = P[a + 2] - P[b + 2], d2 = dx * dx + dy * dy + dz * dz, m = D * 0.5 * (P[a + 7] + P[b + 7]);
+            if (d2 > m * m * 1.5 || d2 < 1e-12) continue; const d = Math.sqrt(d2), k = d < m ? ((m - d) / d) * 0.36 : -((d - m) / d) * 0.07;
+            P[a] += dx * k; P[a + 1] += dy * k; P[a + 2] += dz * k; P[b] -= dx * k; P[b + 1] -= dy * k; P[b + 2] -= dz * k;
+            for (let q = 3; q < 6; q++) { const u = (q === 3 ? dx : q === 4 ? dy : dz) * k * iv, w = (P[a + q] - P[b + q]) * 0.12; P[a + q] += u - w; P[b + q] -= u - w; } // trykk og seighet
+          }
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        const o = i * 8, l = Math.hypot(P[o], P[o + 2]) || 1e-5, re = r0 * 0.62;
+        if (P[o + 1] < top + r0 * 0.3) {
+          if (l < this.halsR) { if (P[o + 1] < top - r0 * 0.15) P[o + 1] += (top - r0 * 0.15 - P[o + 1]) * 0.6; if (P[o + 1] < top && l > hR) { P[o] *= hR / l; P[o + 2] *= hR / l; } }
+          else { const Ry = this.ytre.radius(Math.max(P[o + 1], this.ytre.bunn)) + re; if (l < Ry) { P[o] *= Ry / l; P[o + 2] *= Ry / l; const fr = Math.exp(-dt * 5); P[o + 3] *= fr; P[o + 4] = Math.max(P[o + 4], -0.05); P[o + 5] *= fr; } }
+        }
+        if (l > R) { P[o] *= R / l; P[o + 2] *= R / l; }
+        if (P[o + 1] < re) { P[o + 1] = re; if (P[o + 4] < 0) P[o + 4] = 0; const fr = Math.exp(-dt * 12); P[o + 3] *= fr; P[o + 5] *= fr; }
+        P[o + 1] = Math.min(P[o + 1], this.H - r0 * 2.2); for (let q = 3; q < 6; q++) P[o + q] = klem(P[o + q], -0.5, 0.5);
+      }
+    }
+  }
+  private celle(x: number, y: number, z: number) { const [cx, cy] = this.cn, d = this.dd, k = (v: number, n: number) => Math.max(1, Math.min(n - 2, Math.floor(v))); return k((x + this.R) / d + 1, cx) + k(y / d + 1, cy) * cx + k((z + this.R) / d + 1, cx) * cx * cy; }
+
+  /** Felt fra klumpene → overflatenett («surface nets»): én hjørnepunkt per celle som skjæres. */
+  private nett() {
+    const { nx, ny, nz, h, felt: F, idx, P } = this, [ox, oy, oz] = this.o, sx = 1, sy = nx, sz = nx * ny; F.fill(0);
+    for (let i = 0; i < this.n; i++) {
+      const o = i * 8, R = this.r0 * 2.0 * P[o + 7] * (0.35 + 0.65 * mykt(0, 0.25, P[o + 6])), k = 1 / (R * R), px = (P[o] - ox) / h, py = (P[o + 1] - oy) / h, pz = (P[o + 2] - oz) / h, q = R / h;
+      const x0 = Math.max(0, Math.ceil(px - q)), x1 = Math.min(nx - 1, Math.floor(px + q)), y0 = Math.max(0, Math.ceil(py - q)), y1 = Math.min(ny - 1, Math.floor(py + q)), z0 = Math.max(0, Math.ceil(pz - q)), z1 = Math.min(nz - 1, Math.floor(pz + q));
+      for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0, c = z * sz + y * sy + x0; x <= x1; x++, c++) { const d = ((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2) * h * h * k; if (d < 1) F[c] += (1 - d) * (1 - d); }
+    }
+    // Ikke skum inne i glassveggen eller under benken.
+    const iso = 0.42, A = this.pos.array as Float32Array, B = this.nor.array as Float32Array, C = this.col.array as Float32Array, I = this.ind.array as Uint32Array; let nv = 0, ni = 0; const vm = this.pos.count - 1;
+    for (let z = 0; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0, c = z * sz + y * sy; x < nx - 1; x++, c++) {
+      const a = F[c] - iso, b = F[c + 1] - iso, d = F[c + sy] - iso, e = F[c + sy + 1] - iso, f = F[c + sz] - iso, g = F[c + sz + 1] - iso, i = F[c + sz + sy] - iso, j = F[c + sz + sy + 1] - iso;
+      const m = (a > 0 ? 1 : 0) + (b > 0 ? 1 : 0) + (d > 0 ? 1 : 0) + (e > 0 ? 1 : 0) + (f > 0 ? 1 : 0) + (g > 0 ? 1 : 0) + (i > 0 ? 1 : 0) + (j > 0 ? 1 : 0);
+      if (m === 0 || m === 8 || nv >= vm) { idx[c] = -1; continue; }
+      let X = 0, Y = 0, Z = 0, n = 0;
+      if (a > 0 !== b > 0) { X += a / (a - b); n++; } if (d > 0 !== e > 0) { X += d / (d - e); Y += 1; n++; } if (f > 0 !== g > 0) { X += f / (f - g); Z += 1; n++; } if (i > 0 !== j > 0) { X += i / (i - j); Y += 1; Z += 1; n++; }
+      if (a > 0 !== d > 0) { Y += a / (a - d); n++; } if (b > 0 !== e > 0) { Y += b / (b - e); X += 1; n++; } if (f > 0 !== i > 0) { Y += f / (f - i); Z += 1; n++; } if (g > 0 !== j > 0) { Y += g / (g - j); X += 1; Z += 1; n++; }
+      if (a > 0 !== f > 0) { Z += a / (a - f); n++; } if (b > 0 !== g > 0) { Z += b / (b - g); X += 1; n++; } if (d > 0 !== i > 0) { Z += d / (d - i); Y += 1; n++; } if (e > 0 !== j > 0) { Z += e / (e - j); X += 1; Y += 1; n++; }
+      X /= n; Y /= n; Z /= n; const vx = ox + (x + X) * h, vy = Math.max(0.0003, oy + (y + Y) * h), vz = oz + (z + Z) * h;
+      let gx = (b - a + e - d + g - f + j - i), gy = (d - a + e - b + i - f + j - g), gz = (f - a + g - b + i - d + j - e); const gl = Math.hypot(gx, gy, gz) || 1; gx /= -gl; gy /= -gl; gz /= -gl;
+      A[nv * 3] = vx; A[nv * 3 + 1] = vy; A[nv * 3 + 2] = vz; B[nv * 3] = gx; B[nv * 3 + 1] = gy; B[nv * 3 + 2] = gz;
+      // omgivelsesskygge: hvor mye skum er det litt utenfor overflaten?
+      const qx = Math.round(x + X + gx * 2.4), qy = Math.round(y + Y + gy * 2.4), qz = Math.round(z + Z + gz * 2.4), ao = 1 - 0.62 * klem((qx >= 0 && qy >= 0 && qz >= 0 && qx < nx && qy < ny && qz < nz ? F[qz * sz + qy * sy + qx] : 0) * 2.6) - 0.35 * mykt(0.01, 0, vy) * (gy < 0.3 ? 1 : 0.2);
+      C[nv * 3] = C[nv * 3 + 1] = C[nv * 3 + 2] = klem(ao, 0.12, 1); idx[c] = nv++;
+    }
+    const maksI = I.length - 6;
+    for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1, c = z * sz + y * sy + 1; x < nx - 1; x++, c++) {
+      const inn = F[c] > iso; if (ni >= maksI) break;
+      for (let ax = 0; ax < 3; ax++) {
+        const s = ax === 0 ? sx : ax === 1 ? sy : sz, u = ax === 0 ? sy : ax === 1 ? sz : sx, v = ax === 0 ? sz : ax === 1 ? sx : sy; if (F[c + s] > iso === inn) continue;
+        const a = idx[c], b = idx[c - u], d = idx[c - u - v], e = idx[c - v]; if (a < 0 || b < 0 || d < 0 || e < 0) continue;
+        if (inn) { I[ni++] = a; I[ni++] = b; I[ni++] = d; I[ni++] = a; I[ni++] = d; I[ni++] = e; } else { I[ni++] = a; I[ni++] = d; I[ni++] = b; I[ni++] = a; I[ni++] = e; I[ni++] = d; }
+      }
+    }
+    for (const q of [this.pos, this.nor, this.col]) { q.clearUpdateRanges(); q.addUpdateRange(0, nv * 3); q.needsUpdate = true; }
+    this.ind.clearUpdateRanges(); this.ind.addUpdateRange(0, ni); this.ind.needsUpdate = true; this.ute.geometry.setDrawRange(0, ni); this.ute.visible = ni > 0;
+  }
+
+  update(dt: number, params?: Partial<SkumParams>) {
+    const p = Object.assign(this.p, params); this.fortid += dt; rgb(p.farge, this.u.uSkumF.value); this.u.uCelle.value = 250 / Math.max(0.2, p.celle);
+    const v0 = volumeAt(this.inner, p.bunn * 100), top = this.profil.topp, mal = Math.min(top, heightAt(this.inner, v0 + p.mL) / 100), for_ = this.topp;
+    this.topp = this.topp < p.bunn ? p.bunn : mot(this.topp, Math.max(p.bunn, mal), dt, mal > this.topp ? 0.12 : 0.8);
+    this.u.uFlyt.value += Math.max(0, this.topp - for_) * 0.8;
+    const ute = this.utenfor, maksN = this.P.length / 8, Vb = (this.r0 ** 3 * 0.62 * 1e6);
+    this.soyle.visible = p.mL > 0.05; if (this.soyle.visible) this.formSoyle(p.bunn - 0.0005, this.topp, ute > 0 ? this.halsR * 0.4 : Math.min(this.topp - p.bunn, this.profil.radius(this.topp) * 0.12));
+    let n = Math.min(maksN, Math.floor(ute / Vb)); if (p.mL <= 0.05) n = 0; if (n < this.n) this.n = Math.max(n, this.n - Math.ceil(dt * 60));
+    // Mange nye på én gang presses ut jevnt, ellers eksploderer haugen.
+    if (n > 0 || this.n > 0) {
+      const fart = (Math.max(0, n - this.n) * Vb * 1e-6) / Math.max(1e-6, Math.PI * this.halsR ** 2) / Math.max(dt, 1e-3), st = Math.max(1, Math.ceil(dt / 0.017));
+      n = Math.max(this.n, Math.min(n, this.n + Math.ceil(dt * 150))); for (let s = 0; s < st; s++) this.steg(dt / st, this.n + (n - this.n) * ((s + 1) / st), Math.min(0.3, fart));
+      this.skitten = 1;
+    }
+    if (this.skitten || this.ute.visible) { if (this.n) this.nett(); else { this.ute.visible = false; } this.skitten = 0; }
+  }
+  dispose() { this.soyle.geometry.dispose(); this.ute.geometry.dispose(); this.mat.dispose(); this.profil.dispose(); this.ytre.dispose(); }
+}

@@ -1,0 +1,644 @@
+/** Alle handlingstypene. Hver av dem sjekker at det går an, og gir en Driver som World.step() kjører fram. */
+import type { Mixture } from '../chem/mixture.ts';
+import { substance } from '../chem/registry.ts';
+import { hexToLinear } from '../chem/spectra.ts';
+import type { Form, Reagens } from '../chem/types.ts';
+import { anker, CATALOG, elektrodeVolum, ELEKTRODER, finnUtstyr, hoydeAv, profilAv, randvolum, utstyr } from './catalog.ts';
+import { condObjekter, oppfylt } from './conditions.ts';
+import { add, klem, qFra, qMul, qY, qZ, rot, sub } from './geom.ts';
+import { BRENSEL, flamme } from './heat.ts';
+import { avles, nullstillFotometer, proveFor, tall, taSpektrum } from './instruments.ts';
+import { finnSpor, ledigPlass } from './placement.ts';
+import { farligTilsetning } from './sikkerhet.ts';
+import { kjorTest } from './prover.ts';
+import { titrer } from './titrering.ts';
+import { faststoff, hellI, kranstrom, mottaker, sol, stralefarge, tomUt } from './transfer.ts';
+import type { Action, Activity, LabObject, ObjId, Pose, Tube, Vec3 } from './types.ts';
+import { Avbrudd, pose, slerp, stor, type World } from './world.ts';
+
+type Beholder = LabObject & { mix: Mixture };
+export interface Driver {
+  varighet: number;
+  /** Objekter som er i bruk (holdes i hånda) så lenge handlingen varer. */
+  holder?: ObjId[];
+  /** Kan ikke gjøres unna på et øyeblikk: verden må få gå. */
+  trengerTid?: boolean;
+  /** Driv handlingen dt sekunder. true = ferdig. Utelatt: ferdig når varigheten er gått. */
+  steg?(dt: number, act: Activity): boolean;
+  slutt?(): void;
+}
+type H<K extends Action['a']> = (w: World, a: Extract<Action, { a: K }>, act: Activity, straks: boolean) => Driver | null;
+
+const FLYTT = 0.7;
+const flytt = (straks: boolean): Driver | null => (straks ? null : { varighet: FLYTT });
+const T0 = 273.15;
+
+// ---------------------------------------------------------------- felles sjekker
+
+function ledig(w: World, ...ider: ObjId[]): void { for (const id of ider) if (w.erOpptatt(id)) throw new Avbrudd(`Vent til du er ferdig med ${w.navnB(id)}.`); }
+
+/** Det som skal fylles på: selve glasset, eller trakten som står i åpningen. */
+function pafyll(w: World, id: ObjId): Beholder {
+  const o = w.krevBeholder(id);
+  if (o.type === 'gassproyte') throw new Avbrudd('Gassprøyta er bare til gass. Koble den til med en slange.');
+  if (!profilAv(o) && !['tang', 'digeltang', 'spatel', 'hoffmannapparat', 'sproyteflaske', 'flammetrad'].includes(o.type) && !utstyr(o.type).tags.includes('trakt')) throw new Avbrudd(`${stor(w.navnB(o))} fylles ikke på den måten.`);
+  if (o.state.invertert) throw new Avbrudd(`${stor(w.navnB(o))} står opp ned i karet.`);
+  const m = w.barn(o.id, 'munn')[0];
+  if (m?.type === 'gummipropp') throw new Avbrudd(`Ta ut proppen av ${w.navnB(o)} først.`);
+  if (m?.type === 'destillasjonsbro') throw new Avbrudd(`Ta av destillasjonshodet først.`);
+  if (m && utstyr(m.type).tags.includes('trakt')) return m as Beholder;
+  if (m) throw new Avbrudd(`${stor(w.navnB(m))} ligger over åpningen. Ta den bort først.`);
+  if (o.state.kork) o.state.kork = false;
+  if (o.state.tett) o.state.tett = false;
+  return o;
+}
+
+// ---------------------------------------------------------------- stillinger når noe holdes i hånda
+
+/** Beveg `id` fra hvileplassen mot `mal` (s = 0..1) og hold den der. */
+export function hold(w: World, id: ObjId, fra: Pose, mal: Pose, s: number): void {
+  const x = klem(s, 0, 1), y = x * x * (3 - 2 * x), p = fra.pos.map((v, i) => v + (mal.pos[i] - v) * y) as Vec3;
+  p[1] += Math.sin(Math.PI * x) * 0.05;
+  w.rt(id).holdt = pose(p, slerp(fra.quat, mal.quat, y));
+}
+/** Stilling der punktet `spiss` (lokalt) er i `mal`, og skaftet peker mot `retning`. */
+export function gripepose(spiss: Vec3, skaft: Vec3, mal: Vec3, retning: Vec3): Pose {
+  const q = qFra(sub(skaft, spiss), retning);
+  return pose(sub(mal, rot(q, spiss)), q);
+}
+/** Helling: tuten rett over åpningen på mottakeren, vippet så væskeflaten når kanten. */
+function hellepose(w: World, fra: LabObject, til: LabObject, side: number, mer: number): Pose {
+  const p = profilAv(fra), H = hoydeAv(fra), r = p ? p.inner[p.inner.length - 1][0] * 0.01 : utstyr(fra.type).radius;
+  const full = randvolum(fra), f = klem((fra.mix?.volume ?? 0) / Math.max(1, full), 0, 1);
+  // Halvfull: flaten går fra kanten til motsatt bunnhjørne. Fullere: slakere. Tommere: brattere.
+  const vinkel = (f >= 0.5 ? Math.atan(((1 - f) * 2 * H) / (2 * r)) : Math.PI / 2 - Math.atan((2 * r * Math.pow(f * 2, 0.6)) / H)) * mer + 0.05;
+  const q = qMul(qY(side > 0 ? 0 : Math.PI), qZ(-Math.min(vinkel, 2.1)));
+  const tp = profilAv(til), rt = tp ? tp.inner[tp.inner.length - 1][0] * 0.01 : utstyr(til.type).radius;
+  const topp = w.verdenspunkt(til.id, [0, hoydeAv(til), 0]), kant: Vec3 = [topp[0] - side * Math.min(rt * 0.35, 0.012), topp[1] + 0.012, topp[2]];
+  const tuta = (p?.spout?.out ?? 0) * 0.01;
+  return pose(sub(kant, rot(q, [r + tuta, H, 0])), q);
+}
+
+// ---------------------------------------------------------------- helling og tilsetting
+
+function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Driver {
+  const fra = w.krevBeholder(a.fra);
+  if (a.fra === a.til) throw new Avbrudd('Kan ikke helle over i det samme glasset.');
+  if (fra.state.kran !== undefined) return tapp(w, fra, a, act);
+  const til = pafyll(w, a.til);
+  ledig(w, a.fra);
+  if (utstyr(fra.type).tags.includes('trakt')) throw new Avbrudd('Tøm trakten i stedet for å helle fra den.');
+  if (fra.type === 'gassproyte') throw new Avbrudd('Koble en slange til gassprøyta for å flytte gassen.');
+  const m = w.barn(fra.id, 'munn')[0];
+  if (m && m.type !== 'gummipropp' && m.type !== 'urglass') throw new Avbrudd(`Ta ${w.navnB(m)} av ${w.navnB(fra)} først.`);
+  if (m) throw new Avbrudd(`Ta ut ${m.type === 'gummipropp' ? 'proppen' : 'lokket'} av ${w.navnB(fra)} først.`);
+  if (fra.state.kork) fra.state.kork = false;
+  const V0 = fra.mix.volume, fast = faststoff(fra);
+  if (V0 < 1e-3 && !fast.length) throw new Avbrudd(`Det er ingenting å helle i ${w.navnB(fra)}.`);
+  const start = w.worldPose(fra.id), side = start.pos[0] <= w.worldPose(til.id).pos[0] ? 1 : -1;
+  const alt = a.mL === undefined && !a.dekanter, OPP = 0.8, NED = 0.4;
+
+  if (V0 < 1e-3) { // bare faste stoffer: de sklir ut mot slutten
+    const farge = w.visuell(fra.id).faste[0]?.farge;
+    act.data = { fase: 'opp', fast: true, farge, mLs: 0 };
+    return { varighet: OPP + 1.2 + NED, holder: [fra.id], steg: (dt, x) => {
+      hold(w, fra.id, start, hellepose(w, fra, til, side, klem((x.t - OPP) / 0.8, 0.3, 1)), x.t / OPP);
+      if (x.t >= OPP) x.data.fase = 'hell';
+      if (x.t >= OPP + 0.7 && !x.data.ferdig) { const bit = tomUt(w, fra); bit.state.gas = {}; hellI(w, til, bit); x.data.ferdig = true; x.data.fase = 'ned'; }
+      void dt; return x.t >= OPP + 1.2 + NED;
+    } };
+  }
+
+  const rest = a.dekanter ? Math.min(V0 * 0.9, Math.max(0.5, 0.04 * V0) + 0.5 * fra.mix.fastVolum) : 0;
+  let mal = a.mL ?? V0 - rest;
+  if (a.mL !== undefined && a.mL > V0 - rest + 0.05) { w.melding('info', `Det var bare ${tall(V0, V0 < 10 ? 1 : 0)} mL i ${w.navnB(fra)}.`, fra.id); mal = V0 - rest; }
+  const trangt = Math.min(profilAv(fra)?.inner.at(-1)![0] ?? 1, profilAv(til)?.inner.at(-1)![0] ?? 3) < 1.0;
+  let q = klem(mal / 4, trangt ? 1.5 : 3, trangt ? 4 : 25);
+  if (a.varighet) q = mal / Math.max(0.2, a.varighet - OPP - NED);
+  let gjort = 0;
+  const f0 = stralefarge(w, fra.id);
+  act.data = { fase: 'opp', mLs: 0, mL: mal, overfort: 0, ...f0 };
+  return { varighet: OPP + mal / q + NED, holder: [fra.id], steg: (dt, x) => {
+    const d = x.data;
+    if (d.fase !== 'ned') hold(w, fra.id, start, hellepose(w, fra, til, side, d.fase === 'opp' ? 0.6 + 0.4 * (x.t / OPP) : 1), x.t / OPP);
+    if (x.t < OPP) return false;
+    if (d.fase === 'opp') d.fase = 'hell';
+    if (d.fase === 'hell') {
+      const v = Math.min(q * dt, mal - gjort), siste = mal - gjort - v < 1e-6;
+      Object.assign(d, stralefarge(w, fra.id), { mLs: q });
+      const plass = randvolum(til) - til.mix.volume;
+      if (v > plass + 1e-6) { // over kanten
+        const bit = fra.mix.takeVolume(Math.min(fra.mix.volume, plass + 2), {}); w.endret(fra.id);
+        farligTilsetning(w, til, bit, x);
+        hellI(w, til, bit);
+        throw new Avbrudd(`Det er fullt i ${w.navnB(til)}. ${tall(gjort + plass, 0)} mL fikk plass, og litt rant utover benken.`);
+      }
+      let bit: Mixture;
+      if (siste && alt) { bit = tomUt(w, fra); bit.state.gas = {}; } else { bit = fra.mix.takeVolume(v, {}); w.endret(fra.id); }
+      farligTilsetning(w, til, bit, x);
+      hellI(w, til, bit);
+      gjort += v; d.overfort = gjort;
+      if (siste) { d.fase = 'ned'; d.mLs = 0; d.slutt = x.t; }
+      return false;
+    }
+    return x.t >= d.slutt + NED;
+  } };
+}
+
+/** Helling fra noe med kran: åpne den til riktig mengde har rent ut. */
+function tapp(w: World, o: Beholder, a: Extract<Action, { a: 'hell' }>, act: Activity): Driver {
+  const m = mottaker(w, o), til = w.krevBeholder(a.til);
+  if (o.mix.volume < 1e-3) throw new Avbrudd(`Det er tomt i ${w.navnB(o)}.`);
+  if (m?.id !== til.id && w.barn(til.id, 'munn')[0]?.id !== m?.id) throw new Avbrudd(`Sett ${w.navnB(til)} under ${w.navnB(o)} først.`);
+  const start = o.mix.volume, mal = Math.min(a.mL ?? start, start);
+  act.data = { fase: 'hell', mL: mal, overfort: 0 };
+  return { varighet: mal / 1.2 + 1, holder: [o.id], trengerTid: true, steg: (_dt, x) => {
+    const gjort = start - o.mix.volume, igjen = mal - gjort;
+    x.data.overfort = gjort; x.data.mLs = kranstrom(o);
+    if (igjen <= 0.026 || o.mix.volume < 1e-3) return true;
+    const maks = o.type === 'byrette' ? 1 : 0.9;
+    o.state.kran = igjen > 1.5 ? maks : igjen > 0.35 ? 0.35 : 0.2;
+    return false;
+  }, slutt: () => { o.state.kran = 0; } };
+}
+
+const STYKKER = new Set<Form>(['biter', 'band', 'strimmel', 'trad', 'spiker', 'stang', 'plate', 'klump']);
+
+function tilsett(w: World, a: Extract<Action, { a: 'tilsett' }>, act: Activity): Driver {
+  const r = a.hva, s = substance.get(r.sub), o0 = w.krev(a.til);
+  if (o0.type === 'alkoholbrenner') return fyllBrenner(w, o0, r);
+  const til = pafyll(w, a.til);
+  let prove: Mixture;
+  try { prove = w.nyMix({ T: T0 + (r.T ?? w.Tamb - T0) }); prove.add({ T: w.Tamb - T0, ...r }); } catch (e) { throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
+  const V = prove.volume, fast = prove.state.solids.filter((x) => x.mol > 0);
+  const gassI = Object.keys(prove.state.gas).length > 0;
+  if (V <= 0 && !fast.length && !gassI) throw new Avbrudd('Oppgi hvor mye du vil tilsette (gram, mL, mol eller dråper).');
+  const stykke = fast.length > 0 && STYKKER.has(fast[0].form);
+  const metode = a.metode ?? (V <= 0 ? (gassI && !fast.length ? 'hell' : stykke ? 'pinsett' : 'skje') : r.drops !== undefined || V < 1 ? 'dråpeteller' : 'hell');
+  const INN = 0.7, UT = 0.4;
+  const look = V > 0 ? prove.visual(1).lag.at(-1) : undefined, f = fast.length ? prove.visual(1).faste[0] : undefined;
+  act.data = {
+    fase: 'inn', metode, navn: s?.navn ?? r.sub, hva: r, mLs: 0, mL: V, overfort: 0,
+    farge: look ? look.sigma.map((x) => Math.exp(-x * 0.4)) : f?.farge ?? (s ? hexToLinear(s.farge) : [1, 1, 1]), sigma: look?.sigma, form: fast[0]?.form,
+  };
+  const logg = () => w.journal.linjer.push({ t: w.t, type: 'handling', tekst: `Tilsatte ${mengdetekst(r)} ${s?.navn ?? r.sub} i ${w.navnB(til)}.`, obj: til.id });
+
+  if (V <= 1e-6) { // fast stoff eller gass
+    const g = fast.reduce((x, l) => x + l.mol, 0), T = metode === 'pinsett' ? 0.3 : Math.max(0.6, Math.min(6, (r.g ?? 1) / 6)), HELL = a.varighet ? Math.max(0.1, a.varighet - INN - UT) : T;
+    void g;
+    let gitt = 0;
+    return { varighet: INN + HELL + UT, steg: (_dt, x) => {
+      x.data.fase = x.t < INN ? 'inn' : x.t < INN + HELL ? 'hell' : 'ut';
+      const p = metode === 'pinsett' || gassI ? (x.t >= INN + 0.15 ? 1 : 0) : klem((x.t - INN) / HELL, 0, 1);
+      if (p > gitt) {
+        const andel = p >= 1 ? 1 : (p - gitt) / (1 - gitt);
+        const bit = andel >= 1 ? prove : del(w, prove, andel);
+        farligTilsetning(w, til, bit, x); til.mix.merge(bit); w.endret(til.id);
+        if (p >= 1 && gitt < 1) logg();
+        gitt = p; x.data.overfort = p;
+        if (metode === 'pinsett' && til.mix.volume > 1) w.lyd('plask', til.id, 0.4); else if (metode === 'pinsett') w.lyd('klirr', til.id, 0.4);
+      }
+      return x.t >= INN + HELL + UT;
+    } };
+  }
+  const drypp = metode === 'dråpeteller', antall = Math.max(1, Math.round(V / 0.05));
+  let q = drypp ? V / antall / Math.min(0.55, 8 / antall) : metode === 'pipette' ? klem(V / 4, 0.5, 5) : klem(V / 4, 2.5, 30);
+  if (a.varighet) q = V / Math.max(0.2, a.varighet - INN - UT);
+  let gjort = 0, samlet = 0;
+  return { varighet: INN + V / q + UT, steg: (dt, x) => {
+    const d = x.data;
+    if (x.t < INN) return false;
+    if (gjort < V - 1e-9) {
+      d.fase = 'hell'; d.mLs = q;
+      samlet += q * dt;
+      const enhet = V / antall;
+      let v = drypp ? Math.floor(samlet / enhet + 1e-9) * enhet : samlet;
+      v = Math.min(v, V - gjort);
+      if (v <= 0) return false;
+      samlet -= v;
+      const plass = randvolum(til) - til.mix.volume;
+      if (v > plass + 1e-6) { const b = prove.takeVolume(plass + 1, { medFast: true }); farligTilsetning(w, til, b, x); hellI(w, til, b); throw new Avbrudd(`Det er fullt i ${w.navnB(til)}. ${tall(gjort + plass, 0)} av ${tall(V, 0)} mL fikk plass.`); }
+      const bit = V - gjort - v < 1e-6 ? prove : prove.takeVolume(v, { medFast: true });
+      farligTilsetning(w, til, bit, x); hellI(w, til, bit);
+      gjort += v; d.overfort = gjort;
+      if (drypp) { d.drypp = (d.drypp ?? 0) + 1; w.lyd('drypp', til.id, 0.3); }
+      if (gjort >= V - 1e-6) { gjort = V; d.fase = 'ut'; d.mLs = 0; d.slutt = x.t; logg(); }
+      return false;
+    }
+    return x.t >= d.slutt + UT;
+  } };
+}
+/** En andel av en blanding med faste stoffer. */
+function del(w: World, m: Mixture, andel: number): Mixture {
+  const ut = w.nyMix({ T: m.state.T });
+  for (const id of new Set(m.state.solids.map((l) => l.sub))) { const g = m.analyse().solids.filter((x) => x.id === id).reduce((a, x) => a + x.g, 0); ut.merge(m.takeSolid(id, g * andel)); }
+  return ut;
+}
+function fyllBrenner(w: World, o: LabObject, r: Reagens): Driver {
+  if (!BRENSEL[r.sub] || r.M !== undefined) throw new Avbrudd('Spritbrenneren kan bare fylles med ren alkohol (metanol, etanol, propan-1-ol, butan-1-ol eller pentan-1-ol).');
+  if (o.state.tent) throw new Avbrudd('Slukk brenneren før du fyller den.');
+  const m = w.nyMix(); m.add(r);
+  const g = m.vekt();
+  return { varighet: 1.5, slutt: () => { o.state.brenselG = o.state.brensel === r.sub ? Math.min(90, o.state.brenselG + g) : g; o.state.brensel = r.sub; } };
+}
+export function mengdetekst(r: Reagens): string {
+  const t = (v: number) => String(+v.toPrecision(4)).replace('.', ',');
+  const m = r.g !== undefined ? `${t(r.g)} g` : r.mL !== undefined ? `${t(r.mL)} mL` : r.drops !== undefined ? `${r.drops} ${r.drops === 1 ? 'dråpe' : 'dråper'}` : `${t(r.mol ?? 0)} mol`;
+  return r.M !== undefined ? `${m} ${t(r.M)} mol/L` : r.pst !== undefined ? `${m} ${t(r.pst)} %` : m;
+}
+
+function pipetter(w: World, a: Extract<Action, { a: 'pipetter' }>, act: Activity): Driver {
+  const fra = w.krevBeholder(a.fra), til = pafyll(w, a.til);
+  ledig(w, a.fra);
+  if (!(a.mL > 0)) throw new Avbrudd('Oppgi et volum større enn 0 mL.');
+  if (fra.mix.volume < a.mL - 1e-6) throw new Avbrudd(`Det er bare ${tall(fra.mix.volume, 1)} mL i ${w.navnB(fra)}. Du trenger ${tall(a.mL, 2)} mL.`);
+  if (w.ledigVolum(til) < a.mL) throw new Avbrudd(`Det er ikke plass til ${tall(a.mL, 2)} mL til i ${w.navnB(til)}.`);
+  const pip = [...w.objects.values()].find((o) => o.type === 'pipette' && !w.erOpptatt(o.id));
+  const SUG = klem(a.mL / 8, 0.8, 4), SLIPP = klem(a.mL / 5, 0.8, 6), t1 = 0.8, t2 = t1 + SUG, t3 = t2 + 1, t4 = t3 + SLIPP, start = pip && w.worldPose(pip.id);
+  let inne: Mixture | null = null, sluppet = 0;
+  act.data = { fase: 'inn', verktoy: pip?.id ?? null, mL: a.mL, inne: 0, ...stralefarge(w, fra.id) };
+  return { varighet: t4 + 0.6, holder: pip ? [pip.id] : [], steg: (_dt, x) => {
+    const d = x.data, t = x.t;
+    if (pip && start) {
+      const over = (o: LabObject, y: number): Pose => pose(add(w.worldPose(o.id).pos, [0, y, 0]));
+      const iFra = over(fra, 0.012), iTil = over(til, hoydeAv(til) * 0.8), opp = over(fra, 0.25);
+      if (t < t1) hold(w, pip.id, start, iFra, t / t1); else if (t < t2) hold(w, pip.id, iFra, iFra, 1);
+      else if (t < t3) hold(w, pip.id, opp, iTil, (t - t2) / (t3 - t2)); else hold(w, pip.id, iTil, iTil, 1);
+    }
+    d.fase = t < t1 ? 'inn' : t < t2 ? 'sug' : t < t3 ? 'flytt' : t < t4 ? 'slipp' : 'ut';
+    if (t >= t1 && !inne) { inne = fra.mix.takeVolume(a.mL); w.endret(fra.id); }
+    d.inne = t < t2 ? a.mL * klem((t - t1) / SUG, 0, 1) : a.mL - sluppet;
+    if (inne && t >= t3 && sluppet < a.mL) {
+      const p = klem((t - t3) / SLIPP, 0, 1), v = p >= 1 ? a.mL - sluppet : a.mL * p - sluppet, bit = p >= 1 ? inne : inne.takeVolume(v);
+      farligTilsetning(w, til, bit, x); hellI(w, til, bit); sluppet += v; d.mLs = a.mL / SLIPP;
+      if (p >= 1) { sluppet = a.mL; d.mLs = 0; w.journal.linjer.push({ t: w.t, type: 'handling', tekst: `Pipetterte ${tall(a.mL, 2)} mL fra ${w.navnB(fra)} til ${w.navnB(til)}.`, obj: til.id }); }
+    }
+    return t >= t4 + 0.6;
+  } };
+}
+
+// ---------------------------------------------------------------- røring
+
+function ror(w: World, a: Extract<Action, { a: 'rør' }>, act: Activity): Driver {
+  const o = w.krevBeholder(a.id), s = a.s ?? 5, morter = o.type === 'morter';
+  if (o.mix.isEmpty) throw new Avbrudd(`Det er ingenting å røre i ${w.navnB(o)}.`);
+  if (w.barn(o.id, 'munn').some((m) => m.type === 'gummipropp')) throw new Avbrudd('Ta ut proppen, eller rist kolben i stedet.');
+  const stav = morter ? undefined : [...w.objects.values()].find((x) => x.type === 'glasstav' && !w.erOpptatt(x.id) && (!x.parent || x.parent.id === o.id));
+  const start = stav && w.worldPose(stav.id), p = profilAv(o);
+  act.data = { verktoy: stav?.id ?? null, morter };
+  return { varighet: s + 0.5, holder: stav ? [stav.id] : [], steg: (_dt, x) => {
+    const r = w.rt(o.id);
+    if (x.t < s) { r.ror = morter ? 0.3 : 0.8; r.rorTil = w.t + 0.3; r.aktivTil = w.t + 2; }
+    if (stav && start && p) {
+      const f = x.t * 2 * Math.PI * 1.4, rb = p.inner.find((q) => q[1] > p.height * 0.2)?.[0] ?? 1, b = w.verdenspunkt(o.id, [Math.cos(f) * rb * 0.0055, (p.inner[0][1] + 0.4) * 0.01, Math.sin(f) * rb * 0.0055]);
+      const topp = w.verdenspunkt(o.id, [0.01, hoydeAv(o) + 0.06, 0.02]);
+      hold(w, stav.id, start, gripepose([0, 0, 0], [0, 0.2, 0], b, sub(topp, b)), x.t / 0.6);
+    }
+    if (morter && x.t >= s && !x.data.knust) {
+      x.data.knust = true;
+      for (const l of o.mix.state.solids) if (l.form !== 'pulver' && !substance.get(l.sub)?.metallisk) { l.form = 'pulver'; l.area = Math.max(l.area, 500 * (o.mix.analyse().solids.find((q) => q.id === l.sub)?.g ?? 0)); }
+      w.endret(o.id);
+    }
+    return x.t >= s + 0.5;
+  } };
+}
+function rist(w: World, a: Extract<Action, { a: 'rist' }>): Driver {
+  const o = w.krevBeholder(a.id), s = a.s ?? 4, start = w.worldPose(o.id);
+  ledig(w, o.id);
+  if (w.barn(o.id, 'under').length || o.type === 'byrette' || o.type === 'glasskar') throw new Avbrudd(`${stor(w.navnB(o))} kan ikke ristes slik det står nå.`);
+  const apen = !w.barn(o.id, 'munn').length && !utstyr(o.type).tags.includes('kolbe') && o.type !== 'reagensror';
+  return { varighet: s + 0.3, holder: [o.id], steg: (_dt, x) => {
+    const r = w.rt(o.id);
+    if (x.t < s) { r.ror = apen ? 0.7 : 1; r.rorTil = w.t + 0.3; r.aktivTil = w.t + 2; }
+    const f = x.t * 2 * Math.PI * 2.2, amp = klem(x.t * 2, 0, 1) * klem((s - x.t) * 2, 0, 1) * 0.012;
+    r.holdt = pose(add(start.pos, [Math.cos(f) * amp, Math.min(0.03, x.t * 0.1) * klem((s - x.t) * 3, 0, 1), Math.sin(f) * amp]), start.quat);
+    return x.t >= s + 0.3;
+  } };
+}
+
+// ---------------------------------------------------------------- kobling
+
+const erLeder = (o: LabObject) => { const t = utstyr(o.type).tags; return t.includes('elektrode') || (t.includes('strøm') && o.type !== 'uvlampe'); };
+const harPropp = (w: World, o: LabObject) => o.type === 'gummipropp' || o.type === 'gassproyte' || w.barn(o.id, 'munn').some((b) => b.type === 'gummipropp');
+
+function koble(w: World, a: Extract<Action, { a: 'koble' }>, act: Activity, straks: boolean): Driver | null {
+  const f = w.krev(a.fra), t = w.krev(a.til);
+  if (f === t) throw new Avbrudd('Velg to forskjellige ting å koble sammen.');
+  if (a.med === 'slange') {
+    const kilde = harPropp(w, f), mal = harPropp(w, t);
+    if (!kilde && !mal) throw new Avbrudd(`Slangen må festes til et glassrør. Sett en gummipropp i ${w.navnB(f.mix ? f : t)} først.`);
+    const annen = kilde ? t : f;
+    if (!annen.mix && annen.type !== 'gummipropp') throw new Avbrudd(`Slangen kan ikke kobles til ${w.navnB(annen)}.`);
+    w.tubes = w.tubes.filter((s) => s.med !== 'slange' || (s.fra !== a.fra && s.til !== a.fra));
+    w.tubes.push({ fra: kilde ? a.fra : a.til, til: kilde ? a.til : a.fra, med: 'slange', mLs: 0 });
+  } else if (a.med === 'ledning') {
+    const el = [f, t].find((o) => o.type === 'phelektrode'), app = [f, t].find((o) => o.type === 'phmeter');
+    if (el && app) { app.state.sonde = el.id; w.tubes.push({ fra: el.id, til: app.id, med: 'ledning' }); return flytt(straks); }
+    for (const o of [f, t]) if (!erLeder(o)) throw new Avbrudd(`${stor(w.navnB(o))} leder ikke strøm. Koble ledningen til en elektrode, et multimeter, en lyspære eller en strømforsyning.`);
+    const pol = (o: LabObject, valgt: '+' | '-' | undefined): '+' | '-' | undefined => {
+      if (o.type === 'elektrode') return undefined;
+      if (valgt) return valgt;
+      const brukt = new Set(w.tubes.flatMap((s) => (s.med !== 'ledning' ? [] : [...(s.fra === o.id ? [s.polFra] : []), ...(s.til === o.id ? [s.polTil] : [])])));
+      return brukt.has('+') && !brukt.has('-') ? '-' : '+';
+    };
+    const s: Tube = { fra: a.fra, til: a.til, med: 'ledning', polFra: pol(f, a.polFra), polTil: pol(t, a.polTil), A: 0 };
+    if (w.tubes.some((q) => q.med === 'ledning' && ((q.fra === s.fra && q.til === s.til && q.polFra === s.polFra && q.polTil === s.polTil) || (q.fra === s.til && q.til === s.fra && q.polFra === s.polTil && q.polTil === s.polFra)))) throw new Avbrudd('Den ledningen er allerede koblet til.');
+    w.tubes.push(s);
+  } else {
+    const [A, B] = [w.krevBeholder(a.fra), w.krevBeholder(a.til)];
+    for (const o of [A, B]) {
+      if (!['begerglass', 'erlenmeyerkolbe', 'kalorimeter', 'petriskal', 'inndampingsskal'].includes(o.type)) throw new Avbrudd(`Saltbroen passer best mellom to begerglass. Den kan ikke settes i ${w.navnB(o)}.`);
+      if (o.mix.volume < 1) throw new Avbrudd(`Fyll løsning i ${w.navnB(o)} først, ellers når ikke saltbroen ned i væsken.`);
+    }
+    if (w.tubes.some((s) => s.med === 'saltbro' && [s.fra, s.til].sort().join() === [a.fra, a.til].sort().join())) throw new Avbrudd('Det står allerede en saltbro mellom disse glassene.');
+    let bro = [...w.objects.values()].find((o) => o.type === 'saltbro' && !o.state.fra);
+    if (!bro) { let n = 1; while (w.objekt(`saltbro${n}`)) n++; bro = w.lag('saltbro', `saltbro${n}`, undefined, undefined); }
+    if (bro.parent) w.los(bro, undefined, false);
+    // Glassene må stå tett nok til at broen når ned i begge.
+    const spenn = Math.abs(anker('saltbro', 'hoyre')[0] - anker('saltbro', 'venstre')[0]) || 0.1, [pa, pb] = [profilAv(A)!, profilAv(B)!];
+    const Ra = Math.max(...pa.outer.map((q) => q[0])) * 0.01, Rb = Math.max(...pb.outer.map((q) => q[0])) * 0.01, ra = pa.inner.at(-1)![0] * 0.01, rb = pb.inner.at(-1)![0] * 0.01;
+    const onsket = Math.max(Ra + Rb + 0.006, spenn - (ra + rb) + 0.024), PA = w.worldPose(A.id).pos, PB = w.worldPose(B.id).pos, d = Math.hypot(PB[0] - PA[0], PB[2] - PA[2]);
+    if (d > spenn + ra + rb - 0.02 || d < Ra + Rb) {
+      if (B.parent && A.parent) throw new Avbrudd('Glassene står for langt fra hverandre. Flytt dem inntil hverandre.');
+      const [fast, flyt] = B.parent ? [B, A] : [A, B], pf = w.worldPose(fast.id).pos, s = (flyt === B ? PB[0] - PA[0] : PA[0] - PB[0]) >= 0 ? 1 : -1;
+      const x = pf[0] + s * onsket; if (!straks) w.rt(flyt.id).anim = { fra: w.worldPose(flyt.id), t: 0, T: FLYTT };
+      flyt.pos = [x, 0, pf[2]];
+    }
+    for (const [o, annen] of [[A, B], [B, A]] as const) { // elektrodene på yttersiden, broen i midten
+      const v = Math.atan2(-(w.worldPose(annen.id).pos[2] - w.worldPose(o.id).pos[2]), w.worldPose(annen.id).pos[0] - w.worldPose(o.id).pos[0]);
+      for (const e of w.barn(o.id, 'i')) if (e.type === 'elektrode') e.rotY = v + Math.PI;
+    }
+    if (!straks) w.rt(bro.id).anim = { fra: w.worldPose(bro.id), t: 0, T: FLYTT };
+    bro.state.fra = a.fra; bro.state.til = a.til;
+    w.tubes.push({ fra: a.fra, til: a.til, med: 'saltbro' });
+    act.data.saltbro = bro.id;
+  }
+  return flytt(straks);
+}
+
+function kobleFra(w: World, a: Extract<Action, { a: 'koble-fra' }>): null {
+  const treff = (s: Tube) => (a.til === undefined ? s.fra === a.fra || s.til === a.fra : (s.fra === a.fra && s.til === a.til) || (s.fra === a.til && s.til === a.fra));
+  const bort = w.tubes.filter(treff);
+  if (!bort.length) throw new Avbrudd(`Det er ingenting koblet til ${w.navnB(a.fra)}.`);
+  w.tubes = w.tubes.filter((s) => !treff(s));
+  for (const s of bort) {
+    if (s.med === 'saltbro') for (const o of w.objects.values()) if (o.type === 'saltbro' && o.state.fra === s.fra && o.state.til === s.til) { const p = w.worldPose(o.id); o.state.fra = o.state.til = null; o.pos = p.pos; const [x, z] = ledigPlass(w, o, [p.pos[0], p.pos[2]]); o.pos = [x, 0, z]; w.rt(o.id).anim = { fra: p, t: 0, T: FLYTT }; }
+    if (s.med === 'ledning') for (const id of [s.fra, s.til]) { const o = w.objekt(id); if (o?.type === 'phmeter') o.state.sonde = null; }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- tabellen
+
+const HANDLINGER: { [K in Action['a']]: H<K> } = {
+  'ta-fram': (w, a) => {
+    if (w.objekt(a.id)) throw new Avbrudd(`Det finnes allerede noe som heter «${a.id}» på benken.`);
+    const d = finnUtstyr(a.type);
+    if (!d) throw new Avbrudd(`Kjenner ikke utstyret «${a.type}».`);
+    let str = a.storrelse;
+    if (str !== undefined && d.storrelser) {
+      const n = String(str).replace(/\s*ml$/i, '').trim();
+      const s = d.storrelser.find((x) => x.id === n || x.navn === str || x.id.toLowerCase() === n.toLowerCase());
+      if (!s) throw new Avbrudd(`${d.navn} finnes i ${d.storrelser.map((x) => x.navn).join(', ')}, ikke ${str}.`);
+      str = s.id;
+    }
+    const o = w.lag(d.id, a.id, str, a.at, a.etikett, a.state);
+    if (d.id === 'reagensror' && !a.at) for (const f of w.objects.values()) if (f.type === 'reagensrorstativ') { const r = finnSpor(w, o, f); if ('slot' in r) { w.fest(o, f, r.slot.id, false); break; } }
+    if (o.type === 'sproyteflaske' && !a.innhold) o.mix!.add({ sub: 'H2O', mL: 400, T: w.Tamb - T0 });
+    try { for (const r of a.innhold ?? []) o.mix!.add({ T: w.Tamb - T0, ...r }); } catch (e) { w.slett(o.id); throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
+    if (a.innhold?.length && o.mix && o.mix.volume > randvolum(o)) { const v = o.mix.volume; const ut = o.mix.takeVolume(v - randvolum(o)); sol(w, o.pos, ut.volume, [1, 1, 1]); w.melding('advarsel', `${tall(v, 0)} mL er mer enn det er plass til i ${w.navnB(o)}. Resten rant over.`, o.id); }
+    return null;
+  },
+  'fjern': (w, a) => { const o = w.krev(a.id); ledig(w, a.id); if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til }); w.slett(a.id); return null; },
+  'tøm': (w, a) => {
+    const o = w.krevBeholder(a.id); ledig(w, a.id);
+    return { varighet: 1.2, holder: [], slutt: () => { tomUt(w, o); if (o.type === 'gassproyte') o.state.mL = 0; delete o.state.sot; delete o.state.ioner; w.rt(o.id).mem = {}; } };
+  },
+  'flytt': (w, a, _x, straks) => {
+    const o = w.krev(a.id); ledig(w, a.id);
+    if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til });
+    const fra = w.worldPose(o.id), var1 = o.parent?.slot;
+    if (o.parent) w.los(o, a.til, !straks);
+    o.pos = [klem(a.til[0], -0.93, 0.93), 0, klem(a.til[1], -0.3, 0.33)];
+    const [x, z] = ledigPlass(w, o, [o.pos[0], o.pos[2]]); // skyves bort fra det som står der fra før
+    if (Math.hypot(x - o.pos[0], z - o.pos[2]) > 0.02 || var1) o.pos = [x, 0, z];
+    if (!straks) w.rt(o.id).anim = { fra, t: 0, T: FLYTT };
+    return flytt(straks);
+  },
+  'plasser': (w, a, act, straks) => {
+    const o = w.krev(a.id), f = w.krev(a.i); ledig(w, a.id);
+    if (o.type === 'saltbro') {
+      const andre = w.beholdere().filter((b) => b.id !== f.id && b.type === f.type && b.mix.volume > 1).sort((p, q) => Math.abs(p.pos[0] - f.pos[0]) - Math.abs(q.pos[0] - f.pos[0]));
+      if (!andre.length) throw new Avbrudd('Saltbroen trenger to glass med løsning ved siden av hverandre.');
+      return koble(w, { a: 'koble', fra: f.id, til: andre[0].id, med: 'saltbro' }, act, straks);
+    }
+    const r = finnSpor(w, o, f, a.slot);
+    if (!('slot' in r)) throw new Avbrudd(r.grunn);
+    if (o.parent?.id === f.id && o.parent.slot === r.slot.id) return null;
+    if (r.slot.id === 'oppsamling') return fyllOgSnu(w, o as Beholder, f as Beholder, straks);
+    if (o.state.invertert) o.state.invertert = false;
+    w.fest(o, f, r.slot.id, !straks);
+    if (r.slot.kind === 'under') justerHoyde(w, o, f);
+    justerFlamme(w, f);
+    return flytt(straks);
+  },
+  'løsne': (w, a, _x, straks) => {
+    const o = w.krev(a.id); ledig(w, a.id);
+    if (o.type === 'saltbro' && o.state.fra) return kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til });
+    if (!o.parent) throw new Avbrudd(`${stor(w.navnB(o))} står allerede fritt på benken.`);
+    w.los(o, a.til, !straks);
+    return flytt(straks);
+  },
+  'tilsett': tilsett,
+  'hell': hell,
+  'pipetter': pipetter,
+  'kran': (w, a) => {
+    const o = w.krevBeholder(a.id);
+    if (o.state.kran === undefined) throw new Avbrudd(`${stor(w.navnB(o))} har ingen kran.`);
+    const v = klem(a.apning, 0, 1);
+    if (v > 0 && o.mix.volume < 1e-3) throw new Avbrudd(`Det er tomt i ${w.navnB(o)}.`);
+    if (v > 0 && !mottaker(w, o)) throw new Avbrudd(`Sett et glass under ${w.navnB(o)} før du åpner kranen.`);
+    o.state.kran = v;
+    return null;
+  },
+  'titrer': titrer,
+  'rør': ror,
+  'rist': rist,
+  'sett': (w, a) => {
+    const o = w.krev(a.id);
+    if (a.felt === 'kran') return HANDLINGER.kran(w, { a: 'kran', id: a.id, apning: Number(a.verdi) }, null!, false);
+    if (a.felt === 'tent') return a.verdi ? HANDLINGER.tenn(w, { a: 'tenn', id: a.id }, null!, false) : HANDLINGER.slukk(w, { a: 'slukk', id: a.id }, null!, false);
+    const k = utstyr(o.type).kontroller?.find((x) => x.type !== 'knapp' && x.felt === a.felt);
+    let v = a.verdi;
+    if (k?.type === 'skyver') { v = Number(v); if (!Number.isFinite(v)) throw new Avbrudd(`«${k.navn}» må være et tall.`); v = klem(v as number, k.min, k.max); }
+    if (k?.type === 'valg' && !k.valg.some((x) => x.id === v)) throw new Avbrudd(`«${String(v)}» er ikke et gyldig valg for «${k.navn}».`);
+    o.state[a.felt] = v;
+    if (o.type === 'elektrode' && a.felt === 'sub') { o.state.belegg = {}; o.state.masse = elektrodeVolum(String(v)) * (ELEKTRODER.find((e) => e.id === v)?.tetthet ?? 8); }
+    if (o.type === 'alkoholbrenner' && a.felt === 'brensel') { o.state.brenselG = 60; o.state.tent = false; }
+    if (o.type === 'spektrofotometer' && a.felt === 'nm') w.rt(o.id).mem.neste = 0;
+    if (o.parent) w.rt(o.parent.id).aktivTil = w.t + 3;
+    w.rt(o.id).aktivTil = w.t + 3;
+    return null;
+  },
+  'tenn': (w, a, _x, straks) => {
+    const o = w.krev(a.id);
+    if (o.state.tent !== undefined) {
+      if (o.state.tent) return null;
+      if (o.type === 'bunsenbrenner' && o.state.gass <= 0.02) throw new Avbrudd('Skru på gassen først.');
+      if (o.state.brenselG !== undefined && o.state.brenselG <= 0) throw new Avbrudd(`Det er ikke noe brensel igjen i ${w.navnB(o)}.`);
+      return { varighet: straks ? 0 : 0.5, slutt: () => { o.state.tent = true; o.state.glor = false; w.lyd('tenn', o.id, 0.5); } };
+    }
+    if (!o.mix) throw new Avbrudd(`${stor(w.navnB(o))} kan ikke tennes på.`);
+    pafyll(w, a.id);
+    return { varighet: 2, steg: (_dt, x) => { const r = w.rt(o.id); r.tentTil = w.t + 0.3; r.aktivTil = w.t + 2; x.data.lighter = true; return x.t >= 2 || w.visuell(o.id).flamme !== null; } };
+  },
+  'slukk': (w, a) => {
+    const o = w.krev(a.id);
+    if (o.state.tent === undefined) {
+      if (!o.mix) throw new Avbrudd(`${stor(w.navnB(o))} brenner ikke.`);
+      // Legg et lokk over: uten ny luft kveles flammen.
+      return { varighet: 1.5, trengerTid: true, steg: (_dt, x) => { o.state.tett = true; w.rt(o.id).aktivTil = w.t + 2; return x.t >= 1.5 && (w.visuell(o.id).flamme === null || x.t > 15); }, slutt: () => { o.state.tett = false; } };
+    }
+    if (!o.state.tent && !o.state.glor) return null;
+    if (o.type === 'treflis' && o.state.tent) o.state.glor = true; else o.state.glor = false; // en utblåst flis gløder videre
+    o.state.tent = false;
+    return null;
+  },
+  'test': kjorTest,
+  'filtrer': (w, a, act) => {
+    const fra = w.krevBeholder(a.fra), tr = w.krevBeholder(a.trakt);
+    ledig(w, a.fra);
+    if (!utstyr(tr.type).tags.includes('trakt')) throw new Avbrudd(`${stor(w.navnB(tr))} er ikke en trakt.`);
+    if (fra.mix.volume < 0.05) throw new Avbrudd(`Det er ingen væske å filtrere i ${w.navnB(fra)}.`);
+    const under = mottaker(w, tr);
+    if (!under) throw new Avbrudd('Sett trakten i en kolbe, eller sett et glass under den.');
+    if (under.id === fra.id) throw new Avbrudd('Du kan ikke filtrere ned i det samme glasset.');
+    if (!tr.state.filterpapir) w.melding('advarsel', 'Det er ikke filterpapir i trakten, så det faste stoffet renner rett gjennom.', tr.id);
+    const start = w.worldPose(fra.id), side = start.pos[0] <= w.worldPose(tr.id).pos[0] ? 1 : -1, maks = 0.72 * randvolum(tr), V0 = fra.mix.volume;
+    act.data = { fase: 'opp', mLs: 0, mL: V0, overfort: 0, ...stralefarge(w, fra.id) };
+    let ned = -1;
+    return { varighet: 1 + V0 / 0.9 + 10, holder: [fra.id], trengerTid: true, steg: (dt, x) => {
+      const d = x.data;
+      if (ned < 0) {
+        hold(w, fra.id, start, hellepose(w, fra, tr, side, x.t < 0.8 ? 0.6 + 0.5 * x.t : 1), x.t / 0.8);
+        if (x.t < 0.8) return false;
+        d.fase = 'hell';
+        const V = tr.mix.volume, q = V < maks * 0.8 ? 6 : V < maks ? 1.5 : 0;
+        d.mLs = q;
+        if (q > 0) {
+          const v = Math.min(q * dt, fra.mix.volume), siste = fra.mix.volume - v < 0.02;
+          let bit: Mixture;
+          if (siste) { bit = tomUt(w, fra); bit.state.gas = {}; } else { bit = fra.mix.takeVolume(v); w.endret(fra.id); }
+          hellI(w, tr, bit); d.overfort += v; w.rt(tr.id).mem.neste = 0;
+          if (siste) { ned = x.t; d.fase = 'renner'; d.mLs = 0; const h = w.rt(fra.id); h.anim = { fra: h.holdt!, t: 0, T: 0.6 }; h.holdt = undefined; }
+        }
+        return false;
+      }
+      return x.t > ned + 1.5 && w.rt(tr.id).strom < 0.02;
+    }, slutt: () => { if (ned >= 0) w.journal.linjer.push({ t: w.t, type: 'observasjon', tekst: `Filtratet er samlet i ${w.navnB(under)}.`, obj: under.id }); } };
+  },
+  'koble': koble,
+  'koble-fra': kobleFra,
+  'nullstill': (w, a) => {
+    const o = w.krev(a.id), s = o.state;
+    switch (o.type) {
+      case 'vekt': s.tara = s.brutto ?? 0; s.vis = 0; return null;
+      case 'stoppeklokke': s.tid = 0; s.gar = false; return null;
+      case 'spektrofotometer':
+        if (!w.barn(o.id, 'kyvette').length) w.melding('info', 'Nullstilte uten kyvette. Bruk en kyvette med rent vann som blindprøve for å trekke fra glasset og løsemiddelet.', o.id);
+        nullstillFotometer(w, o); s.vis = 0; w.rt(o.id).mem.neste = 0; return null;
+      case 'phmeter': case 'phelektrode': {
+        const e = o.type === 'phmeter' ? s.sonde && w.objekt(s.sonde) : o, p = e && proveFor(w, e), pH = p ? w.analyse(p.id).pH : null;
+        const buf = [4, 7, 10].find((x) => pH !== null && Math.abs(x - pH) < 0.35);
+        if (!e || buf === undefined) throw new Avbrudd('Sett elektroden i en bufferløsning med pH 4, 7 eller 10 før du kalibrerer.');
+        e.state.avvik = 0;
+        w.melding('info', `pH-meteret er kalibrert mot buffer med pH ${tall(buf, 2)}.`, o.id);
+        return null;
+      }
+      case 'gassproyte': o.mix!.state.gas = {}; s.mL = 0; return null;
+      case 'hoffmannapparat':
+        if (s.H2mL + s.O2mL < 0.05) throw new Avbrudd('Det er ikke samlet noen gass i armene ennå.');
+        s.H2mL = s.O2mL = 0; w.lyd('sus', o.id, 0.3);
+        return null;
+      case 'lyspaere':
+        if (!s.rok) throw new Avbrudd('Pæra er hel.');
+        s.rok = false; w.rt(o.id).mem.over = 0; w.melding('info', 'Ny pære er skrudd i.', o.id);
+        return null;
+      case 'flammetrad': delete s.ioner; tomUt(w, o as Beholder); return null;
+      case 'kromatografipapir': case 'tlcplate': s.front = 0; s.flekker = []; return null;
+      default: throw new Avbrudd(`${stor(w.navnB(o))} har ingenting å nullstille.`);
+    }
+  },
+  'les-av': (w, a) => {
+    const o = w.krev(a.id);
+    if (o.type === 'spektrofotometer' && a.navn === 'spektrum') {
+      const s = taSpektrum(w, o);
+      if (!s) throw new Avbrudd('Sett en fylt kyvette i spektrofotometeret først.');
+      const i = s.A.indexOf(Math.max(...s.A));
+      w.journal.spektre.push({ t: w.t, obj: o.id, navn: w.barn(o.id, 'kyvette')[0].etikett ?? `Spektrum ${w.journal.spektre.length + 1}`, ...s });
+      o.state.spektrum = s;
+      w.journal.linjer.push({ t: w.t, type: 'måling', tekst: `Tok opp spektrum. Absorpsjonstopp ved ${s.nm[i]} nm (A = ${tall(s.A[i], 2)}).`, obj: o.id });
+      return null;
+    }
+    const v = avles(w, o);
+    if (!v || v.verdi === null) throw new Avbrudd(`Det er ingenting å lese av på ${w.navnB(o)}.`);
+    const navn = a.navn ?? w.navn(o);
+    w.journal.malinger.push({ t: w.t, obj: o.id, navn, verdi: v.verdi, enhet: v.enhet });
+    w.journal.linjer.push({ t: w.t, type: 'måling', tekst: `${navn}: ${v.enhet === 'pH' ? `pH ${v.tekst}` : `${v.tekst} ${v.enhet}`.trim()}`, obj: o.id });
+    w.send({ type: 'maling', obj: o.id, navn, verdi: v.verdi, enhet: v.enhet });
+    return null;
+  },
+  'vent': (w, a, act) => {
+    const t0 = w.t, s = a.s ?? (a.til?.t === 'tid' ? a.til.s : undefined), maks = a.maks ?? 3600;
+    if (a.til) for (const id of condObjekter(a.til)) w.krev(id);
+    act.data = { fart: a.fart ?? 1 };
+    return { varighet: s ?? Math.min(60, maks), trengerTid: true, steg: () => {
+      const g = w.t - t0;
+      if (s !== undefined && g >= s - 1e-6) return true;
+      if (a.til && a.til.t !== 'tid' && oppfylt(w, a.til, { t0 })) return true;
+      if (g >= maks) throw new Avbrudd(`Ventet i ${Math.round(maks / 60) || 1} min uten at det skjedde det som var ventet.`);
+      return false;
+    } };
+  },
+  'kamera': (w, a, act) => { for (const id of Array.isArray(a.mot) && typeof a.mot[0] === 'number' ? [] : [a.mot].flat()) if (typeof id === 'string') w.krev(id); act.data = { ...a }; return null; },
+  'si': (_w, a, act) => { act.data = { tekst: a.tekst }; return null; },
+};
+
+/** Senk sylinderen i karet så den fylles med vann, og snu den med åpningen under vannflaten. */
+function fyllOgSnu(w: World, o: Beholder, kar: Beholder, straks: boolean): Driver | null {
+  if (w.barn(o.id, 'munn').length) throw new Avbrudd('Ta ut proppen først.');
+  const plass = randvolum(o) - o.mix.volume;
+  if (kar.mix.volume < 300) throw new Avbrudd('Fyll glasskaret med minst 1 L vann først, så åpningen på glasset er under vann.');
+  o.mix.merge(kar.mix.takeVolume(Math.min(plass, kar.mix.volume - 200)));
+  o.mix.state.gas = {};
+  o.state.invertert = true; o.state.tett = false;
+  w.endret(o.id); w.endret(kar.id);
+  w.fest(o, kar, 'oppsamling', !straks);
+  return flytt(straks);
+}
+
+/** Når noe settes under en byrette eller trakt, heves klemma så tuten går klar av kanten. */
+function justerHoyde(w: World, o: LabObject, f: LabObject): void {
+  const kl = utstyr(f.type).tags.includes('klemme') ? f : f.parent && w.objekt(f.parent.id);
+  const henger = f === kl ? w.barn(f.id).find((b) => w.spor(b)?.kind === 'klemme') : f;
+  if (!kl || typeof kl.state.hoyde !== 'number' || !henger || utstyr(o.type).tags.includes('varmekilde')) return;
+  const topp = Math.max(...stabel(w, o).map((x) => w.verdenspunkt(x.id, [0, hoydeAv(x), 0])[1])), tut = w.worldPose(henger.id).pos[1];
+  const trang = (profilAv(o)?.inner.at(-1)?.[0] ?? 3) > 0.9; // tuten kan stikke litt ned i en kolbehals
+  const mal = topp + (trang ? -0.008 : 0.006);
+  if (tut < mal || tut > topp + 0.06) kl.state.hoyde = klem(kl.state.hoyde + (mal - tut), 0.05, 0.54);
+}
+/** Flytt klemma eller ringen så glasset henger i den varmeste delen av flammen under. */
+function justerFlamme(w: World, kl: LabObject): void {
+  if (typeof kl.state.hoyde !== 'number') return;
+  const b = w.barn(kl.id, 'under').find((x) => utstyr(x.type).tags.includes('varmekilde') && x.type !== 'varmeplate'), glass = w.barn(kl.id).find((x) => w.spor(x)?.kind === 'klemme' && x.mix);
+  if (!b || !glass) return;
+  const f = w.verdenspunkt(b.id, anker(utstyr(b.type).modell ?? b.type, 'flamme'))[1], mal = f + (b.type === 'bunsenbrenner' ? 0.055 : 0.022);
+  kl.state.hoyde = klem(kl.state.hoyde + mal - w.worldPose(glass.id).pos[1], 0.05, 0.54);
+}
+const stabel = (w: World, o: LabObject): LabObject[] => [o, ...w.barn(o.id).filter((b) => w.spor(b)?.kind === 'på').flatMap((b) => stabel(w, b))];
+
+export function startHandling(w: World, a: Action, act: Activity, straks: boolean): Driver | null {
+  const h = HANDLINGER[a.a] as H<Action['a']> | undefined;
+  if (!h) throw new Avbrudd(`Ukjent handling: ${String((a as { a: string }).a)}`);
+  return h(w, a as never, act, straks);
+}
