@@ -783,6 +783,24 @@ const tests = {
     return sizes.map((s) => s.join('x')).join(', ') + ', tipset venter på den som snur telefonen';
   },
 
+  // En forklaring kommer av seg selv bare én gang. Står man fast, vinker spørsmålstegnet i stedet
+  async 'tipsene kommer én gang'() {
+    const p = await person('Solo', PC);
+    await p.page.route(/js\/main\.js/, async (r) => { const a = await r.fetch(), b = await a.text(); assert(b.includes('STUCK = 75000')); await r.fulfill({ response: a, body: b.replace('STUCK = 75000', 'STUCK = 2500') }); });
+    await p.page.reload(); await p.write(); await p.tap('#solo'); await p.see('#level');
+    const gone = (id) => p.page.evaluate((id) => document.getElementById(id).classList.contains('is-gone'), id);
+    const waves = () => p.page.evaluate(() => !!document.querySelector('.hud__help.is-waving'));
+    assert(!await gone('hint') && !await gone('keys'), 'første gang skal begge forklaringene vises');
+    await p.want({ right: true }); await sleep(100); await p.want({ jump: true }); await sleep(100); await p.want({});
+    await p.page.click('#level'); assert(await gone('hint'), 'tipset lar seg ikke lukke');
+    let seen = false; for (let i = 0; i < 70 && !seen; i++) { await sleep(100); seen = await waves(); assert(await gone('hint'), 'tipset kom tilbake av seg selv'); }
+    assert(seen, 'spørsmålstegnet vinket ikke da man sto fast');
+    await p.page.click('#level'); assert(!await gone('hint'), 'spørsmålstegnet henter ikke fram tipset');
+    await p.page.click('#restart'); await sleep(300); if (await p.page.locator('#ask').isVisible()) await p.page.click('#ask-yes');
+    await sleep(700); assert(await gone('hint'), 'tipset kom igjen da brettet startet på nytt');
+    return 'tipset og tastene én gang, så vinker spørsmålstegnet';
+  },
+
   // Flere fingre på en gang, gli mellom knappene, og ingen knapper som henger
   async 'knappene under flere fingre'() {
     const p = await person('Solo');

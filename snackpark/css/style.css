@@ -225,6 +225,9 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
 }
 .hud__level b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff; font-weight: 900; }
 .hud__help { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-right: -6px; border-radius: 50%; background: var(--ink); color: var(--cream); font-size: 13px; font-weight: 900; font-style: normal; }
+.hud__help.is-waving { animation: vink .7s ease-in-out 4; }
+@keyframes vink { 0%, 100% { transform: none; } 30% { transform: scale(1.5) rotate(-14deg); } 65% { transform: scale(1.35) rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .hud__help.is-waving { animation: none; outline: 3px solid #FFC531; } }
 .deaths {
   position: absolute; top: calc(8px + 5px + 42px + var(--sat)); left: calc(12px + var(--sal)); display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px 0 7px;
   background: rgba(29, 26, 43, .8); color: #fff; border: 0; border-radius: 99px; font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; cursor: pointer;

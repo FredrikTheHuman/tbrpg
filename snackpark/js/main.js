@@ -82,19 +82,35 @@ function steer() {
 let winTimer = 0;
 
 // Tipset. Tiden går bare når man faktisk ser brettet, ikke bak "Snu telefonen" eller et spørsmål.
-// På det første brettet blir det stående til man har både gått og hoppet, og på alle brett kommer det
-// tilbake når gruppa har stått fast en stund.
+// På det første brettet blir det stående til man har både gått og hoppet. Hvert tips kommer av seg selv bare
+// én gang. Står gruppa fast, kommer et nytt tips hvis brettet har ett, ellers vinker spørsmålstegnet: der ligger det.
 const STUCK = 75000;
 let hintLeft = 0, keysLeft = 0, best = null, stuckFor = 0;
 const upright = matchMedia('(orientation: portrait) and (max-width: 700px)'); // samme regel som .rotate i style.css
 const turning = () => upright.matches && !body.classList.contains('portrait-ok');
 const hintShown = () => !$('hint').classList.contains('is-gone');
-function showHint(ms) {
+const told = new Set(); // tips som alt har vist seg her
+function hintText() {
   const L = LEVELS[shown.level], late = L.stuckHint && best?.right > L.stuckFrom; // noen er kommet til det siste i brettet
-  $('hint').textContent = (late && L.stuckHint) || (session.solo && L.soloHint) || L.hint;
+  return (late && L.stuckHint) || (session.solo && L.soloHint) || L.hint;
+}
+function showHint(ms) {
+  const text = hintText();
+  told.add(text);
+  $('hint').textContent = text;
   $('hint').classList.remove('is-gone');
   hintLeft = ms;
 }
+function offerHint(ms) { // av seg selv: bare det som ikke er sagt før
+  $('hint').textContent = hintText(); // plassen er den samme selv om det ikke vises: tittelen legger seg under
+  if (!told.has(hintText())) showHint(ms);
+}
+function waveHelp() {
+  const i = $('level').querySelector('.hud__help');
+  i.classList.remove('is-waving'); void i.offsetWidth; i.classList.add('is-waving');
+  setTimeout(() => i.classList.remove('is-waving'), 2900);
+}
+let keysTold = false;
 function showKeys(ms) { // hvilke taster som gjør hva, bare der det er tastatur
   $('keys').classList.remove('is-gone');
   keysLeft = ms;
@@ -119,7 +135,7 @@ function watchHint(view, dt) {
     stuckFor = 0;
   } else if ((stuckFor += dt) > STUCK) {
     stuckFor = 0;
-    if ($('scores').hidden) showHint(9000);
+    if ($('scores').hidden) { if (told.has(hintText())) waveHelp(); else showHint(9000); }
   }
 }
 
@@ -166,10 +182,12 @@ function showRoom(room) {
       best = null;
       stuckFor = 0;
       hush();
-      showHint(11000);
+      hideHint();
+      offerHint(11000);
       renderer.enter($('hint').getBoundingClientRect().bottom); // tittelen under tipset, og blenden, se flair.js
       audio.music(host); // bare hos verten: ti telefoner med hver sin julesang i utakt blir ikke koselig
-      showKeys(14000);
+      if (!keysTold) showKeys(14000);
+      keysTold = true;
       deathsShown = null;
     }
     $('pad').classList.remove('is-hidden');
