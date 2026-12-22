@@ -15,6 +15,11 @@ export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
       const e = m.db.spes.get(sys.species[j])!.eps, c = L.n[j] / L.V;
       if (e && c > 1e-9) for (let k = 0; k < A.length; k++) A[k] += c * e[k];
     }
+    // Nyfelt, finfordelt stoff farger væsken så lenge det svever (kolloidalt MnO2 er gulbrunt).
+    for (const l of m.state.solids) if (l.form === 'bunnfall' && l.susp > 0 && !l.paa) {
+      const e = m.db.info(l.sub).epsG, c = (l.mol * l.susp) / m.Vp;
+      if (e) for (let k = 0; k < A.length; k++) A[k] += c * e[k];
+    }
   } else {
     const V = m.Vo;
     if (V > 0) for (const id in m.state.org) {

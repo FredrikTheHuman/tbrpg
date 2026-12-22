@@ -46,6 +46,7 @@ if (!q.has('m')) document.getElementById('i')!.innerHTML = kat.modeller.map((m) 
 const tegn = () => (pipe ? pipe.render(1 / 60) : r.render(sc, cam));
 (window as any).__steg = (dt: number) => { inst.forEach((i) => i.update(st[i.modell] ?? st, null, dt, kontekst)); tegn(); };
 (window as any).lab = { T, sc, cam, inst, kat, r, tegn, pipe, kabler };
-if (!navigator.webdriver) { const o = new OrbitControls(cam, r.domElement); o.target.copy(c); r.setAnimationLoop(() => { o.update(); (window as any).__steg(1 / 60); }); } else tegn();
+if (!navigator.webdriver) { const o = new OrbitControls(cam, r.domElement); o.target.copy(c); r.setAnimationLoop(() => { o.update(); (window as any).__steg(1 / 60); }); } else { tegn(); await new Promise((f) => requestAnimationFrame(f)); tegn(); }
 console.info('trekanter', r.info.render.triangles, 'kall', r.info.render.calls, 'programmer', r.info.programs?.length);
+if (pipe && navigator.webdriver) { const om = () => { tegn(); setTimeout(() => requestAnimationFrame(om), 60); }; om(); } // skjermbildet trenger et ferskt bilde i lerretet
 (window as any).__klar = [r.info.render.triangles, r.info.render.calls, r.info.programs?.length];

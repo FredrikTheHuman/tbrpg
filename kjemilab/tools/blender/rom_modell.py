@@ -36,7 +36,7 @@ def materialer(T):
     M('lakk', '#ecece8', .32); M('radiator', '#e9e9e4', .35); M('epoksy', '#c3c8c8', .3); M('keramikk', '#e4e6e3', .12)
     for n, h in dict(plast_hvit='#e8e8e4', plast_svart='#1a1b1d', plast_gul='#e2b10c', plast_bla='#1f5fae', plast_rod='#b3231f', plast_gronn='#1b7d46', plast_graa='#8a9094').items(): M(n, h, .38)
     M('gummi', '#26282a', .7); M('papir', '#efece2', .8); M('stoff', '#5d6468', .9, 'stoff_normal', .5, st=.05); M('kork', '#b58a58', .85)
-    M('tavle', 'tavle', .16); M('periodesystem', 'periodesystem', .28); M('skilt', 'skilt', .4); M('etikett', 'etiketter', .45)
+    M('tavle', 'tavle', .16); M('periodesystem', 'periodesystem', .28); M('skilt', 'skilt', .4); M('etikett', 'etiketter', .45); M('oppslag', 'oppslag', .75); M('klokke', 'klokke', .5); M('rodlakk', '#a8120d', .2)
     M('ravglass', '#2a1004', .05, spek=.6); M('ravtomt', '#6b2f0c', .06, spek=.6); M('hvitplast', '#ececе6'.replace('е', 'e'), .33)
     M('los_bla', '#1b6fc4', .05); M('los_gul', '#d9b419', .05); M('los_lilla', '#4a0f52', .05); M('los_gronn', '#2f9a5a', .05); M('los_vann', '#aebfc0', .05); M('pulver', '#eceae2', .95); M('pulver_bla', '#2f77c9', .8)
     M('led', '#fff6e6', .6, emis=7); M('nodlys', 'skilt', .4, emis=1.5); M('display', '#0b2a1c', .1)
@@ -93,8 +93,8 @@ def skall():
 def stikk(x, y, z):
     boks('plast_hvit', x - .075, x + .075, y - .04, y + .04, z, z + .009, .004, klasse='V', seg=3, uten='z-')
     for s in (-.036, .036):
-        M = Matrix.Translation(V(x + s, y, z + .0092)) @ Matrix.Rotation(math.radians(90), 4, 'X'); drei('plast_hvit', [(.0205, 0), (.0195, -.0), (.019, -.0085), (0, -.0085)][::-1], seg=28, M=M)
-        for t in (-.0095, .0095): sylinder('plast_svart', (0, 0, 0), .0025, .0005, 10, 0, M=Matrix.Translation(V(x + s + t, y, z + .0012)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
+        M = Matrix.Translation(V(x + s, y, z + .009)) @ Matrix.Rotation(math.radians(90), 4, 'X'); drei('plast_hvit', [(.0228, 0), (.0224, .0014), (.0208, .0014), (.0198, .0003), (0, .0003)], seg=28, M=M)
+        for t in (-.0095, .0095): sylinder('plast_svart', (0, 0, 0), .0026, .0005, 10, 0, M=Matrix.Translation(V(x + s + t, y, z + .0094)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
 
 # ------------------------------------------------------------------ innredning
 def handtak(x, y, z, l=.128, vert=True):
@@ -137,7 +137,8 @@ def vask(mat, x0, x1, z0, z1, dyp=.2, r=.045, fl=.022):
     for o, y, rr in ((fl, 0, r + fl), (fl - .001, .0022, r + fl), (.004, .0028, r + .004), (.0, .001, r), (-.003, -.006, r), (-.008, -dyp + .035, r), (-.018, -dyp + .012, r), (-.04, -dyp, r * .8)): L.append(ring(o, y, rr))
     for a, b in zip(L, L[1:]):
         for i in range(36): bm.faces.new((a[i], a[(i + 1) % 36], b[(i + 1) % 36], b[i]))
-    bm.faces.new(L[-1])
+    bunn = bm.faces.new(L[-1]); bm.normal_update()
+    if bunn.normal.z < 0: bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
     from rom_lib import _ferdig
     _ferdig(bm, 'vask', mat, 'A'); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     drei('krom', [(0, .001), (.02, .001), (.034, .003), (.038, .001), (.038, 0)][::-1], (cx, -dyp, cz), 28)
@@ -186,7 +187,8 @@ def krakk(x, z, h=.60, v=20):
     ob = DELER[-1][0]; uv = ob.data.uv_layers[0].data
     for l in ob.data.loops: c = ob.data.vertices[l.vertex_index].co; uv[l.index].uv = (c.x / .7, c.y / .7)
     for i in range(4):
-        a = math.radians(v + 45 + i * 90); cs, sn = math.cos(a), math.sin(a); ror('stal', bue([(x + .03 * cs, y - .034, z + .03 * sn), (x + .125 * cs, y - .034, z + .125 * sn), (x + .195 * cs, GULV + .012, z + .195 * sn)], .035), .011, 14)
+        a = math.radians(v + 45 + i * 90); cs, sn = math.cos(a), math.sin(a); bein = bue([(x + .03 * cs, y - .034, z + .03 * sn), (x + .125 * cs, y - .034, z + .125 * sn), (x + .195 * cs, GULV + .024, z + .195 * sn)], .035); p, q = bein[-2:]
+        ror('stal', bein[:-1] + [tuple(u + (w - u) * k / 6 for u, w in zip(p, q)) for k in range(1, 7)], .011, 14, lukk=False)
         sylinder('gummi', (x + .195 * cs, GULV, z + .195 * sn), .0135, .022, 14)
     ror('stal', [(x + .172 * math.cos(t), GULV + .19, z + .172 * math.sin(t)) for t in [i * math.pi / 20 for i in range(41)]], .008, 10, lukk=False)
 
@@ -254,7 +256,7 @@ def paa_benken():
     for a, b, s in ((-.62, -3.14, 1.35), (-.50, -3.22, 1.1), (-.53, -3.06, .9)): glassvare('beger', a, 0, b, s)
     glassvare('erlen', -.38, 0, -3.16, 1.25); glassvare('syl', 1.32, 0, -3.25, 1.1); glassvare('syl', 1.40, 0, -3.18, .85)
     # reagensrørstativ i tre
-    X, Zc = -.13, -3.10; boks('tre', X - .13, X + .13, 0, .014, Zc - .035, Zc + .035, .002, klasse='V'); boks('tre', X - .13, X + .13, .066, .076, Zc - .035, Zc + .035, .002, klasse='V')
+    X, Zc = -.13, -3.10; boks('tre', X - .1175, X + .1175, 0, .014, Zc - .035, Zc + .035, .002, klasse='V'); boks('tre', X - .1175, X + .1175, .066, .076, Zc - .035, Zc + .035, .002, klasse='V')
     for s in (-.13, .118): boks('tre', X + s, X + s + .012, .0, .09, Zc - .035, Zc + .035, .002, klasse='V')
     for i, m in enumerate(('los_bla', None, 'los_gul', 'los_lilla', None, 'los_gronn')):
         x = X - .1 + i * .04; drei('glass', [(.0001, .014)] + [(.008 * math.sin(t), .022 - .008 * math.cos(t)) for t in (.4, .8, 1.2, 1.57)] + [(.008, .168), (.0092, .172)], (x, 0, Zc), 20, 'G')
@@ -331,7 +333,42 @@ def vegger():
     boks('kork', -2.6, -.4, .1, 1.2, Z1 - .02, Z1, .002, uten='z+')
     for q in ((-2.63, -.37, .07, .1), (-2.63, -.37, 1.2, 1.23), (-2.63, -2.6, .1, 1.2), (-.4, -.37, .1, 1.2)): boks('tre', *q, Z1 - .028, Z1, .003, uten='z+', rot=True)
     for i in range(11):
-        a, b, w = -2.45 + (i % 6) * .34 + random.uniform(-.03, .03), .68 - (i // 6) * .46 + random.uniform(-.03, .03), .21; flate(random.choice(['papir', 'papir', 'plast_hvit']), [(a + w, b, Z1 - .0225), (a, b, Z1 - .0225), (a, b + .297, Z1 - .024), (a + w, b + .297, Z1 - .024)])
+        a, b, w = -2.45 + (i % 6) * .34 + random.uniform(-.03, .03), .68 - (i // 6) * .46 + random.uniform(-.03, .03), .21; k, r = (i * 5 + 1) % 4, (i * 3) % 2; u = ((k + 1) / 4 - .002, 1 - (r + 1) / 2 + .002), (k / 4 + .002, 1 - (r + 1) / 2 + .002), (k / 4 + .002, 1 - r / 2 - .002), ((k + 1) / 4 - .002, 1 - r / 2 - .002)
+        t = math.radians(random.uniform(-2, 2)); q = lambda x, y, z: (a + (x - a) * math.cos(t) - (y - b) * math.sin(t), b + (x - a) * math.sin(t) + (y - b) * math.cos(t), z)
+        flate('oppslag', [q(a + w, b, Z1 - .0235), q(a, b, Z1 - .0225), q(a, b + .297, Z1 - .021), q(a + w, b + .297, Z1 - .021)], uv=(u[1], u[0], u[3], u[2]))
+        M = Matrix.Translation(V(*q(a + w / 2, b + .285, Z1 - .021))) @ Matrix.Rotation(math.radians(90), 4, 'X'); drei(random.choice(['plast_rod', 'plast_bla', 'plast_gul', 'plast_gronn']), [(.0035, 0), (.0035, .006), (.0055, .008), (.0055, .010), (0, .011)], seg=12, M=M)
+    smaating()
+
+def veggklokke(x, y, r=.15):
+    M = Matrix.Translation(V(x, y, Z0)) @ Matrix.Rotation(math.radians(90), 4, 'X'); drei('aluminium', [(r, 0), (r + .002, .003), (r + .002, .036), (r - .002, .040), (r - .008, .040), (r - .010, .037), (r - .010, .029)], seg=64, M=M)
+    ob = drei('klokke', [(r - .009, .030), (r * .8, .030), (r * .45, .030), (0, .030)], seg=64, M=M); uv = ob.data.uv_layers[0].data; q = V(x, y, Z0)
+    for l in ob.data.loops: c = ob.data.vertices[l.vertex_index].co - q; uv[l.index].uv = (c.x / (2 * r - .018) + .5, c.z / (2 * r - .018) + .5)
+
+def brannslukker(x, y, z):
+    drei('rodlakk', [(0, 0), (.055, 0), (.070, .006), (.0755, .020), (.0755, .16), (.0755, .30), (.0755, .36), (.0715, .392), (.055, .422), (.032, .440), (.021, .446), (.021, .458), (0, .458)], (x, y, z), 40)
+    drei('hvitplast', [(.0758, .12), (.0758, .20), (.0758, .29)], (x, y, z), 20, a0=math.radians(30), a1=math.radians(150)); drei('rodlakk', [(.0760, .255), (.0760, .283)], (x, y, z), 20, a0=math.radians(36), a1=math.radians(144))
+    for i, b in enumerate((60, 46, 56, 38)): drei('plast_svart', [(.0760, .232 - i * .024), (.0760, .240 - i * .024)], (x, y, z), 10, a0=math.radians(90 - b), a1=math.radians(90 + b * (.6 if i % 2 else 1)))
+    sylinder('messing', (x, y + .458, z), .016, .03, 20); boks('plast_svart', x - .012, x + .10, y + .486, y + .500, z - .011, z + .011, .003, klasse='V'); boks('plast_svart', x - .012, x + .115, y + .510, y + .520, z - .010, z + .010, .003, klasse='V')
+    M = Matrix.Translation(V(x - .004, y + .474, z - .016)) @ Matrix.Rotation(math.radians(90), 4, 'X'); drei('hvitplast', [(.013, 0), (.013, .006), (0, .006)], seg=20, M=M)
+    ror('gummi', bue([(x - .016, y + .474, z), (x - .098, y + .466, z), (x - .098, y + .12, z), (x - .080, y + .05, z)], .035), .0085, 12); boks('krom', x - .06, x + .06, y + .33, y + .345, z + .04, z + .10, .002, klasse='V'); sylinder('krom', (x, y + .33, z), .0775, .014, 32)
+
+def perm(x, y, z, m, t=.075):
+    boks(m, x, x + t - .003, y, y + .318, z - .285, z, .003, klasse='V'); flate('papir', [(x + .012, y + .15, z + .0006), (x + t - .015, y + .15, z + .0006), (x + t - .015, y + .27, z + .0006), (x + .012, y + .27, z + .0006)], 'V')
+    M = Matrix.Translation(V(x + t / 2, y + .055, z)) @ Matrix.Rotation(math.radians(90), 4, 'X'); drei('krom', [(.0105, 0), (.0125, .0008), (.0125, .0014), (.0100, .0014), (.0098, 0)], seg=20, M=M); sylinder('plast_svart', (0, 0, 0), .0098, .0004, 20, 0, M=M)
+
+def smaating():
+    for i, m in enumerate(('plast_svart', 'plast_svart', 'plast_rod', 'plast_graa', 'plast_bla', 'plast_svart')): perm(-4.30 + i * .078, 1.181, -2.98, m)
+    boks('papir', -3.78, -3.40, 1.18, 1.42, -3.36, -3.0, .003, klasse='V')
+    # tørkepapir på veggen, avfallsbøtte, glassavfall, brannteppe
+    boks('plast_hvit', 1.285, 1.515, .52, .84, Z0, Z0 + .115, .012, seg=3); boks('plast_graa', 1.32, 1.48, .66, .70, Z0 + .1145, Z0 + .117, .001, klasse='V'); flate('papir', [(1.33, .465, Z0 + .085), (1.47, .47, Z0 + .088), (1.47, .53, Z0 + .07), (1.33, .53, Z0 + .07)], 'V')
+    drei('stal', [(0, 0), (.150, 0), (.155, .006), (.155, .50), (.152, .505)], (4.12, GULV, -3.08), 36); drei('plast_svart', [(.158, .50), (.16, .505), (.16, .535), (.14, .55), (0, .555)], (4.12, GULV, -3.08), 36)
+    boks('plast_gul', 3.93, 4.29, GULV, GULV + .38, -2.66, -2.40, .012, seg=3); boks('plast_svart', 4.0, 4.22, GULV + .38, GULV + .392, -2.59, -2.47, .004, klasse='V')
+    boks('plast_rod', 1.12, 1.42, .30, .62, Z1 - .055, Z1, .012, seg=3, uten='z+'); boks('plast_hvit', 1.18, 1.36, .40, .52, Z1 - .0562, Z1 - .054, .001, klasse='V')
+    veggklokke(1.86, 1.57); brannslukker(2.95, -.50, Z1 - .10); w = 1 / 1024; a, b, c, d = 769 * w, 1 - 519 * w, 1023 * w, 1 - 201 * w
+    flate('skilt', [(3.03, .28, Z1 - .003), (2.87, .28, Z1 - .003), (2.87, .48, Z1 - .003), (3.03, .48, Z1 - .003)], uv=((a, b), (c, b), (c, d), (a, d)))
+    # litt bruk på elevbenken bak
+    for x, z, s in ((-.9, 2.5, 1.3), (-.78, 2.62, 1.0), (.2, 2.55, 1.15)): glassvare('beger', x, 0, z, s)
+    glassvare('erlen', .35, 0, 2.62, 1.2); boks('tre', .55, .95, 0, .012, 2.45, 2.72, .002, klasse='V'); flaske(.68, 2.55, 'rav', 9, .012); flaske(.80, 2.58, 'klar', 0, .012); flaske(.86, 2.50, 'plast', 1, .012)
 
 def andre_rad():
     """Elevbenk bak kameraet, med krakker."""
@@ -350,7 +387,9 @@ def importer(MOD, navn, plass, hoyde=None, ry=0, maks=6000, slett=()):
         for c in o.bound_box: p = o.matrix_world @ Vector(c); lo = Vector(map(min, lo, p)); hi = Vector(map(max, hi, p))
     s = hoyde / (hi.z - lo.z) if hoyde else 1; c = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
     T = Matrix.Translation(V(*plass)) @ Matrix.Rotation(math.radians(ry), 4, 'Z') @ Matrix.Scale(s, 4) @ Matrix.Translation(-c); tot = sum(len(o.data.polygons) for o in ms)
-    for o in ms:
+    for o in ms:     # glass foran urskive og manometer stenger for baket lys og synes knapt: bort
+        ig = [i for i, m in enumerate(o.data.materials) if m and m.name.endswith('_glass')]
+        if ig: import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in ig], context='FACES'); bm.to_mesh(o.data); bm.free()
         W = T @ o.matrix_world; o.parent = None; o.data = o.data.copy(); o.data.transform(W); o.matrix_world = Matrix()
         if tot > maks: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = maks / tot; me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me
         DELER.append((o, 'V'))
@@ -364,5 +403,4 @@ def bygg(T, MOD):
     random.seed(11); materialer(T); g = bpy.data.materials.new('glassrute')
     skall(); arbeidsbenk(); benkerad(); paa_benken(); avtrekk(); kjemikalieskap(); vegger(); andre_rad(); krakk(-.42, -.80, v=15); krakk(.36, -.86, v=50)
     if MOD:
-        importer(MOD, 'industrial_microscope', (-1.12, 0, -3.13), .40, 200, 9000); importer(MOD, 'potted_plant_01', (-4.4 - .10, VB, -2.55), .42, 0, 5000); importer(MOD, 'wall_clock', (1.86, 1.42, Z0 + .03), .30, 0, 3000)
-        importer(MOD, 'korean_fire_extinguisher_01', (2.95, GULV, Z1 - .14), .55, 180, 4000); importer(MOD, 'cardboard_box_01', (3.1, 0, 2.6), .2, 30, 1500) if False else None
+        importer(MOD, 'industrial_microscope', (-1.12, 0, -3.13), .40, 200, 9000); importer(MOD, 'potted_plant_01', (-4.4 - .10, VB, -2.55), .42, 0, 5000)

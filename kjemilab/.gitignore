@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.log
 .shots/
+dev/assets/lebombo_2k.hdr

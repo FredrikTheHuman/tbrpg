@@ -95,11 +95,13 @@ export function makeCable(a: Ende, b: Ende, slakk = 0.25, type: KabelType = 'led
   let eA = a, eB = b; ender[0] = lagEnde(a, v.endeA); ender[1] = lagEnde(b, v.endeB);
   const x = Array.from({ length: N }, () => new Vector3()), fra = Array.from({ length: N }, () => new Vector3()), sist = [new Vector3(NaN), new Vector3(NaN), new Vector3(), new Vector3()];
   /** Plasserer pluggen eller klemmen og flytter ledningsfestet til enden av den. */
-  const monter = (i: UtstyrInstans | null, f: Feste, annen: Vector3): void => {
+  const monter = (i: UtstyrInstans | null, f: Feste, annen: Vector3, e: Ende): void => {
     if (!i) return;
     if (i.modell === 'banan') { i.object.position.copy(f.p); i.object.quaternion.copy(q0.setFromUnitVectors(Y, f.d)); f.p.addScaledVector(f.d, 0.04); return; }
-    // Klemma griper fra siden, vendt mot den andre enden og litt nedover, slik ledningen vil henge.
-    const r = annen.clone().sub(f.p); r.addScaledVector(f.d, -r.dot(f.d)); if (r.lengthSq() < 1e-6) r.set(1, 0, 0).addScaledVector(f.d, -f.d.x); r.normalize().addScaledVector(f.d, 0.35).normalize();
+    // Klemma griper fra siden: ut fra midten av tingen den sitter på, og ellers mot den andre enden.
+    const r = annen.clone().sub(f.p); r.addScaledVector(f.d, -r.dot(f.d)).normalize();
+    if (e instanceof Object3D && e.parent) { const u = f.p.clone().sub(new Vector3().setFromMatrixPosition(e.parent.matrixWorld)); u.addScaledVector(f.d, -u.dot(f.d)); if (u.length() > 0.008) r.multiplyScalar(0.45).add(u.normalize()); }
+    if (r.lengthSq() < 1e-6) r.set(1, 0, 0).addScaledVector(f.d, -f.d.x); r.normalize().addScaledVector(f.d, 0.35).normalize();
     i.object.quaternion.copy(q0.setFromUnitVectors(Y, r.clone().negate())); i.object.position.copy(f.p).addScaledVector(r, 0.038); f.p.addScaledVector(r, 0.044); f.d.copy(r);
   };
   const k: Kabel = {
@@ -115,7 +117,7 @@ export function makeCable(a: Ende, b: Ende, slakk = 0.25, type: KabelType = 'led
         P.forEach((p, i) => { const w = (i / (n - 1)) * s[s.length - 1]; while (j < s.length - 1 && s[j] < w) j++; p.copy(pts[j - 1]).lerp(pts[j], Math.min(1, (w - s[j - 1]) / Math.max(1e-9, s[j] - s[j - 1]))); });
         ror.bygg(P); indre!.bygg(P); return;
       }
-      const pA = fA.p.clone(); monter(ender[0], fA, fB.p); monter(ender[1], fB, pA);
+      const pA = fA.p.clone(); monter(ender[0], fA, fB.p, eA); monter(ender[1], fB, pA, eB);
       if (type === 'slange') { fA.p.addScaledVector(fA.d, -0.012); fB.p.addScaledVector(fB.d, -0.012); }
       const rett = fA.p.distanceTo(fB.p), L = Math.max(rett * (1 + slakk), rett + 0.06), gulv = v.benk ?? 0;
       if (ny || x[0].distanceTo(fA.p) + x[N - 1].distanceTo(fB.p) > 0.15) { // ny start: bue ut fra festene, litt til siden så den ikke ligger rett

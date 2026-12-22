@@ -42,7 +42,7 @@ export const HALOGENIDER: Substance[] = [
   },
   {
     id: 'NH4Cl', formula: 'NH4Cl', navn: 'ammoniumklorid', cas: '12125-02-9', fase: 's', klasse: ['salt'],
-    trivial: ['salmiakk'], synonymer: ['ammonium chloride', 'sal ammoniac'], tetthet: 1.519, smp: 338, Hf: -314.4, Cp: 84.1, dHfus: 10.6,
+    trivial: ['salmiakk'], synonymer: ['ammonium chloride', 'sal ammoniac'], tetthet: 1.519, Hf: -314.4, Cp: 84.1,
     aq: { stoich: { 'NH4+': 1, 'Cl-': 1 }, s: [[0, 29.4], [10, 33.2], [20, 37.2], [30, 41.4], [40, 45.8], [50, 50.4], [60, 55.3], [70, 60.2], [80, 65.6], [90, 71.2], [100, 77.3]] },
     etanol: 0.6, farge: '#fdfdfd', former: ['pulver', 'krystaller'], losning: { vanlige: [0.1, 1, 2] }, ghs: ['GHS07'], H: ['H302', 'H319'], signal: 'Advarsel',
     beskrivelse: 'Hvitt salt som avkjøler vannet når det løses, og som sublimerer ved oppvarming: det spaltes til ammoniakk og hydrogenklorid som finner sammen igjen på kaldt glass. Gir salmiakksmaken i lakris.', paaHylla: true,

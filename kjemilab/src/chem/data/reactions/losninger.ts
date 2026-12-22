@@ -70,13 +70,19 @@ const oksidanter: KineticReaction[] = [
   rx({
     id: 'klorin-syre', navn: 'Klorin og syre gir klorgass', type: ['redoks', 'gassutvikling'], stoich: { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1, H2O: 1 }, krever: ['aq:ClO-', 'aq:Cl-'],
     // Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, K = 4,5·10⁻⁴; med pKa(HClO) = 7,53 blir K = 7,5·10¹⁰ for reaksjonen slik den står.
-    rate: (x) => (x.pH > 8.5 ? 0 : motLikevekt(x, { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1 }, 7.5e10, 0.6)),
+    rate: (x) => (x.mem.klorvann ? 0 : klorTilbake(x)),
     observasjon: 'Blandingen blir gulgrønn og bruser, og det lukter sterkt av klor.', forklaring: 'Klorin inneholder både hypokloritt og klorid. I sur løsning synproporsjonerer de til giftig klorgass. Klorin må derfor aldri blandes med eddik, kalkfjerner eller andre sure rengjøringsmidler.',
     effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.',
   }),
+  // Samme likevekt når løsningen er klorvann: kloret som damper av, dannes på nytt. Det er ingen klorinulykke.
+  rx({
+    id: 'klorvann-tilbake', navn: 'Klorvann avgir klor', type: ['redoks'], stoich: { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1, H2O: 1 }, krever: ['aq:ClO-', 'aq:Cl-'],
+    rate: (x) => (x.mem.klorvann ? klorTilbake(x) : 0),
+    observasjon: 'Klorvannet lukter klor og blir langsomt svakere når det står åpent.', forklaring: 'Når klor damper av eller løsningen blir surere, forskyves likevekten Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻ mot venstre.',
+  }),
   rx({
     id: 'klor-vann', navn: 'Klor i vann', type: ['redoks'], stoich: { 'aq:Cl2': -1, H2O: -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, krever: ['aq:Cl2'],
-    rate: (x) => motLikevekt(x, { 'aq:Cl2': -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, 1.33e-11, 0.6),
+    rate: (x) => { const r = motLikevekt(x, { 'aq:Cl2': -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, 1.33e-11, 0.6); if (r > 0 && x.pH < 5 && x.n('aq:Cl2') > x.n('aq:ClO-') + x.n('aq:HClO')) x.mem.klorvann = 1; return r; },
     observasjon: 'Klorvann er svakt gulgrønt. Tilsettes lut, forsvinner fargen og klorlukten.', forklaring: 'Klor disproporsjonerer i vann til underklorsyrling og saltsyre. I basisk løsning går reaksjonen helt over, og vi får hypokloritt. Slik lages klorin.',
   }),
   rx({
@@ -206,5 +212,8 @@ const salter: KineticReaction[] = [
     rate: (x) => (vaat(x) ? 0.4 * x.n('s:' + s) : 0), observasjon: 'Pulveret løses under kraftig varmeutvikling, og løsningen blir sterkt basisk.', forklaring: 'Oksidionet er en svært sterk base og tar et proton fra vann, slik at det dannes to hydroksidioner. Metalloksider er basiske.', effekter: { lyd: 'fres' }, fare: 'Etsende.',
   })),
 ];
+
+/** HClO + H⁺ + Cl⁻ → Cl₂ mot likevekt, mol/s. */
+const klorTilbake = (x: RateCtx) => (x.pH > 8.5 ? 0 : motLikevekt(x, { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1 }, 7.5e10, 0.6));
 
 export const LOSNINGER: KineticReaction[] = [...klokker, ...oksidanter, ...luft, ...kamelon, ...salter];

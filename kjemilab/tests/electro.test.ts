@@ -14,7 +14,7 @@ const E = (a: Mixture, ea: string | Elektrode, b: Mixture, eb: string | Elektrod
 describe('galvaniske celler', () => {
   it('Daniell-cella gir 1,10 V med sink som anode', () => {
     const c = E(los('ZnSO4', 1), 'Zn', los('CuSO4', 1), 'Cu');
-    expect(c.E).toBeCloseTo(1.1, 2); expect(c.anode).toBe('A'); expect(c.total).toBe('Cu²⁺(aq) + Zn(s) → Cu(s) + Zn²⁺(aq)');
+    expect(c.E).toBeCloseTo(1.1, 2); expect(c.anode).toBe('A'); expect(c.total).toBe('Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)');
     expect(c.halvreaksjoner.anode[0].ligning).toBe('Zn(s) → Zn²⁺(aq) + 2e⁻');
   });
   it('gir samme svar når halvcellene bytter plass, bare med motsatt pol', () => {

@@ -10,14 +10,14 @@ import sys, os, math, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np
 from mathutils import Vector, Matrix
-ARB = os.environ.get('ROM_ARB', '/tmp/claude-0/s/097228059219/scratchpad/rom'); UT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/assets'))
+ARB = os.environ.get('ROM_ARB', '/tmp/claude-0/s/097228059219/scratchpad/rom'); UT = os.environ.get('ROM_UT') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/assets'))
 arg = sys.argv[1:]; steg = arg[0]; O = {arg[i][2:]: arg[i + 1] for i in range(1, len(arg) - 1, 2)}
 def opt(k, d): return type(d)(O.get(k, d))
 BLEND = f'{ARB}/rom.blend'; HDRI = f'{ARB}/hdri/snowy_hillside_4k.hdr'; HDRI_ROT = 99.0
-DAG = dict(himmel=44.0, led=5.0, avtrekk=3.0, nod=1.0); MORKT = dict(himmel=.55, led=0.0, avtrekk=.35, nod=.5)
+DAG = dict(himmel=44.0, led=5.0, avtrekk=3.0, nod=1.0); MORKT = dict(himmel=9.0, led=.08, avtrekk=2.2, nod=.6)
 SKUMRING = (.30, .52, 1.0)      # farge på himmelen i mørk modus
 
-GLIPE = .07     # åpning under rullegardinene
+GLIPE = .035     # åpning under rullegardinene
 
 def oppsett():
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = sc.cycles; c.device = 'CPU'; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 8; c.diffuse_bounces = 5; c.glossy_bounces = 4; c.transparent_max_bounces = 16; c.caustics_reflective = False; c.caustics_refractive = False
@@ -125,9 +125,15 @@ else:
     if steg == 'env':
         from rom_lib import V
         w = opt('w', 2048); c = bpy.data.cameras.new('env'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; c.clip_start = .01; o = bpy.data.objects.new('env', c); sc.collection.objects.link(o); sc.camera = o; o.matrix_world = Matrix.Translation(V(0, .15, 0)) @ Matrix.Rotation(math.radians(-90), 4, 'Z') @ Matrix.Rotation(math.radians(90), 4, 'X')
-        sc.render.resolution_x, sc.render.resolution_y = w, w // 2; sc.cycles.samples = opt('spp', 128); r = sc.render.image_settings; r.file_format = 'OPEN_EXR'; r.color_mode = 'RGB'; r.color_depth = '16'; r.exr_codec = 'DWAA'; r.quality = opt('q', 95); sc.render.filepath = opt('ut', f'{UT}/rom-omgivelse-{m}.exr'); t = time.time(); bpy.ops.render.render(write_still=True); print(sc.render.filepath, round(time.time() - t), 's', os.path.getsize(sc.render.filepath) // 1024, 'kB')
+        sc.render.resolution_x, sc.render.resolution_y = w, w // 2; sc.cycles.samples = opt('spp', 128); r = sc.render.image_settings; r.file_format = 'OPEN_EXR'; r.color_mode = 'RGB'; r.color_depth = '16'; r.exr_codec = 'DWAA'; r.quality = opt('q', 95); ut = opt('ut', f'{UT}/rom-omgivelse-{m}.exr'); t = time.time()
+        if m != 'dag': r.exr_codec = 'ZIP'; sc.render.filepath = f'{ARB}/env_{m}.exr'
+        else: sc.render.filepath = ut
+        bpy.ops.render.render(write_still=True)
+        if m != 'dag':      # mørket lagres med gevinst 128, ellers spiser DWAA de små verdiene
+            im = bpy.data.images.load(f'{ARB}/env_{m}.exr'); a = np.empty(w * w * 2, np.float32); im.pixels.foreach_get(a); lagre_exr(ut, a.reshape(w // 2, w, 4)[..., :3] * 128, 90)
+        print(ut, round(time.time() - t), 's')
     if steg == 'rens':
-        import rom_bak; rom_bak.rens(sc, 1024, opt('spp', 6)); lysmap_uv(bpy.data.objects['rom_A']); bpy.ops.wm.save_as_mainfile(filepath=BLEND); print('lagret')
+        import rom_bak; rom_bak.rens(); lysmap_uv(bpy.data.objects['rom_A']); bpy.ops.wm.save_as_mainfile(filepath=BLEND); print('lagret')
     if steg == 'bak':
         import rom_bak; rom_bak.bak(sc, m, opt('px', 2048), opt('spp', 128), opt('hva', 'A,B,V').split(','), ARB, UT, lagre_exr)
     if steg == 'eksport':

@@ -145,7 +145,7 @@ export class Sokeindeks {
     const treff: Treff[] = [], svake: Post[] = [];
     for (const p of this.poster) {
       if (valg.klasser?.length && !valg.klasser.some((k) => p.s.klasse.includes(k))) continue;
-      if (!valg.alle && !p.s.paaHylla) continue;
+      const bak = !valg.alle && !p.s.paaHylla;
       let b = 0, via: string | undefined;
       const sett = (v: number, x?: string) => { if (v > b) { b = v; via = x; } };
       if (cas && p.s.cas === cas) sett(1200, cas);
@@ -170,13 +170,15 @@ export class Sokeindeks {
         else if (ordene.length > 1 && ordene.every((o) => k.n.includes(o))) sett(520 + 100 * r + k.w, k.vis);
       }
       if (gruppe.some(([, t]) => t(p.s, normaliser(p.s.navn)))) sett(900);
+      // Stoffer som ikke står framme, finnes bare når de er skrevet helt riktig. Da skal ikke «kadmiumsulfat» bli til kaliumsulfat.
+      if (bak) { if (b >= 1000) treff.push({ stoff: p.s, via, poeng: b - 80 }); continue; }
       if (b) treff.push({ stoff: p.s, via, poeng: b + p.pop }); else svake.push(p);
     }
     // Stavefeil og beskrivelser bare når det ikke finnes gode treff: det er den dyre delen
     if (!treff.some((t) => t.poeng > 860)) {
       const tall = n.replace(/\D/g, ''), maks = tillatt(n.length), rad = q.trim().toLowerCase().replace(/lukt$/, '');
       const gamle = new Map(treff.map((t) => [t.stoff, t]));
-      for (const p of maks || rad.length > 3 ? [...svake, ...this.poster.filter((x) => (gamle.get(x.s)?.poeng ?? 1e3) < 700)] : []) {
+      for (const p of maks || rad.length > 3 ? [...svake, ...this.poster.filter((x) => (x.s.paaHylla || valg.alle) && (gamle.get(x.s)?.poeng ?? 1e3) < 700)] : []) {
         let b = 0, via: string | undefined;
         if (maks) for (let i = 0; i < p.nokler.length; i++) {
           const k = p.nokler[i];

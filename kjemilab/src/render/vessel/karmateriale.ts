@@ -10,7 +10,6 @@ import { tomtTrykk } from './trykk.ts';
 /** Steg i strålesporingen. Settes av kvalitetsnivået. */
 export interface Steg { sprett: number; ut: number; ting: number; flate: number; sky: number; }
 export const STEG = { v: { sprett: 8, ut: 9, ting: 9, flate: 7, sky: 9 } as Steg };
-export const FEILSOK = { v: false };
 const alle = new Set<ShaderMaterial>();
 const definer = (m: ShaderMaterial) => { const s = STEG.v; Object.assign(m.defines, { SPRETT: s.sprett, UTSTEG: s.ut, TINGSTEG: s.ting, FLATESTEG: s.flate, SKYSTEG: s.sky }); m.needsUpdate = true; };
 export function settSteg(s: Steg) { if (JSON.stringify(s) === JSON.stringify(STEG.v)) return; STEG.v = s; alle.forEach(definer); }
@@ -47,7 +46,6 @@ export function karMateriale(p: GlassProfile, kjerne: KjerneUniforms) {
   if (p.form?.type === 'kasse') defines.KASSE = 1;
   if (p.form?.type === 'u') defines.UROR = 1;
   if (opak) defines.OPAK = 1;
-  if (FEILSOK.v) defines.FEIL = 1;
   if (p.material === 'isopor') defines.ISOPOR = 1;
   const m = new ShaderMaterial({ vertexShader: VERTEKS, fragmentShader: FRAGMENT, uniforms: u as unknown as Record<string, IUniform>, defines, blending: NoBlending, toneMapped: false });
   definer(m); alle.add(m); m.addEventListener('dispose', () => alle.delete(m));

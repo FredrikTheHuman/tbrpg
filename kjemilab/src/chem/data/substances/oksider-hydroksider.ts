@@ -4,7 +4,7 @@ import type { Substance } from '../../types.ts';
 export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'H2O', formula: 'H2O', navn: 'vann', cas: '7732-18-5', fase: 'l', klasse: ['løsemiddel', 'oksid'],
-    trivial: ['destillert vann', 'ionebyttet vann', 'springvann', 'is', 'vanndamp'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid'],
+    trivial: ['destillert vann', 'ionebyttet vann', 'springvann', 'is', 'isbiter', 'vanndamp'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid'],
     tetthet: 0.998, smp: 0, kp: 100, Hf: -285.83, Cp: 75.3, dHfus: 6.01, dHvap: 40.65, etanol: 'fri', farge: '#ffffff', former: [], ghs: [],
     beskrivelse: 'Løsemiddelet i de fleste skoleforsøk. Destillert eller ionebyttet vann brukes når løste salter fra springvann ville forstyrret.', paaHylla: true,
   },
@@ -208,7 +208,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'MnO2', formula: 'MnO2', navn: 'mangan(IV)oksid', cas: '1313-13-9', fase: 's', klasse: ['oksid'],
     trivial: ['brunstein', 'pyrolusitt', 'mangandioksid'], synonymer: ['manganese dioxide', 'manganese(IV) oxide', 'pyrolusite'], tetthet: 5.08, Hf: -520, Cp: 54.1,
-    farge: '#231f20', former: ['pulver', 'granulat'], ghs: ['GHS07', 'GHS08'], H: ['H302', 'H332', 'H373'], signal: 'Advarsel',
+    farge: '#231f20', pulverfarge: '#2a211b', bands: [{ nm: 350, eps: 4000, fwhm: 150 }], former: ['pulver', 'granulat'], ghs: ['GHS07', 'GHS08'], H: ['H302', 'H332', 'H373'], signal: 'Advarsel',
     beskrivelse: 'Svart pulver og den vanligste katalysatoren for spalting av hydrogenperoksid. Oksiderer konsentrert saltsyre til klor. Finnes i brunsteinbatterier.', paaHylla: true,
   },
   {
@@ -327,7 +327,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'Fe(OH)3', formula: 'Fe(OH)3', navn: 'jern(III)hydroksid', cas: '1309-33-7', fase: 's', klasse: ['base'],
     trivial: ['rust', 'myrmalm'], synonymer: ['iron(III) hydroxide', 'ferric hydroxide', 'ferrihydrite', 'rust'], tetthet: 3.4, Hf: -833,
-    aq: { stoich: { 'Fe+3': 1, 'H+': -3 }, h2o: 3, logK: 4.89, dH: -73.4 }, farge: '#9a4a1c', former: ['bunnfall', 'pulver'], ghs: [],
+    aq: { stoich: { 'Fe+3': 1, 'H+': -3 }, h2o: 3, logK: 4.89, dH: -73.4 }, farge: '#9a4a1c', bands: [{ nm: 330, eps: 2000, fwhm: 150 }], former: ['bunnfall', 'pulver'], ghs: [],
     beskrivelse: 'Rustbrunt, geléaktig bunnfall. Felles allerede i svakt sur løsning og er hovedstoffet i nydannet rust.', paaHylla: true,
   },
   {
@@ -365,7 +365,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'Cr(OH)3', formula: 'Cr(OH)3', navn: 'krom(III)hydroksid', cas: '1308-14-1', fase: 's', klasse: ['base'],
-    trivial: [], synonymer: ['chromium(III) hydroxide'], tetthet: 3.1, Hf: -1064, aq: { stoich: { 'Cr+3': 1, 'H+': -3 }, h2o: 3, logK: 12.2, dH: -95 },
+    trivial: [], synonymer: ['chromium(III) hydroxide'], tetthet: 3.1, Hf: -1064, aq: { stoich: { 'Cr+3': 1, 'H+': -3 }, h2o: 3, logK: 12.2, dH: -34 },
     farge: '#7f9a8c', former: ['bunnfall'], ghs: [],
     beskrivelse: 'Grågrønt, geléaktig bunnfall som løses i både syre og overskudd av lut til grønn løsning.', paaHylla: false,
   },

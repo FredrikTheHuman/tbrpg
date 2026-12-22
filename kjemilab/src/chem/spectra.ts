@@ -55,7 +55,12 @@ export function transmittedRGB(A: ArrayLike<number>, cm: number): RGB {
     const T = Math.pow(10, -A[i] * cm);
     out[0] += W[i][0] * T; out[1] += W[i][1] * T; out[2] += W[i][2] * T;
   }
-  return out.map((v) => Math.max(0, Math.min(1, v))) as RGB;
+  // Rene spektralfarger ligger utenfor sRGB. Metningen presses mykt sammen mot randen med uendret kulør, så fortynning alltid synes.
+  const mx = Math.max(out[0], out[1], out[2]), d = (mx - Math.min(out[0], out[1], out[2])) / mx;
+  if (!(mx > 0)) return [0, 0, 0];
+  let f = 1;
+  if (d > 0.8) { const t = (d - 0.8) / 0.2; f = (0.8 + (0.2 * t) / Math.pow(1 + Math.pow(t, 3), 1 / 3)) / d; }
+  return out.map((v) => Math.min(1, mx - f * (mx - v))) as RGB;
 }
 
 /**

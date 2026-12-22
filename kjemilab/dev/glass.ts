@@ -10,19 +10,17 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import * as P from '../src/lab/profiles.ts';
 import type { LiquidLayerVisual, SolidVisual, VesselVisual } from '../src/chem/types.ts';
 import { Pipeline, type Kvalitetsvalg } from '../src/render/pipeline.ts';
-import { FEILSOK } from "../src/render/vessel/karmateriale.ts";
 import { VesselView } from '../src/render/vessel/VesselView.ts';
 
 const q = new URLSearchParams(location.search), tall = (k: string, d: number) => (q.has(k) ? +q.get(k)! : d);
 const ROMMET = { opptak: new Vector3(0, 0.15, 0), boks: { min: new Vector3(-4.4, -0.9, -3.4), maks: new Vector3(4.4, 1.95, 4.6) }, benk: [-1.1, 1.1, -0.42, 0.38] as [number, number, number, number] };
 const canvas = document.getElementById('c') as HTMLCanvasElement;
-if (q.has("feil")) FEILSOK.v = true;
 const pl = new Pipeline(canvas, (q.get('kv') as Kvalitetsvalg) ?? 'høy');
 const { scene, kamera } = pl; kamera.fov = tall('fov', 20);
 
 const rom = q.has('hdr') || navn0() === 'ref' ? null : q.get('rom');
 function navn0() { return q.get('scene') ?? 'rekke'; }
-let oppdaterRom = (_: number) => {};
+let oppdaterRom = (_: number) => {}, oppdaterFx = (_: number) => {};
 if (navn0() === 'ref' || q.has('hdr')) { // samme lys som Cycles-referansen
   const hdr = await new HDRLoader().setDataType(HalfFloatType).loadAsync(q.get('hdr') ?? './assets/lebombo_2k.hdr') as DataTexture;
   pl.setOmgivelse(hdr, { opptak: new Vector3(0, 0.3, 0), boks: { min: new Vector3(-40, -40, -40), maks: new Vector3(40, 40, 40) }, benk: [-2, 2, -2, 2], benkfarge: [0.42, 0.42, 0.41] });
@@ -71,7 +69,7 @@ if (navn === 'ref') {
   sett('kalorimeter', P.calorimeter(), -0.1, 0.04, kar([{ volume: 100 }]));
   sett('kyvette', P.cuvette(), -0.02, 0.13, kar([{ volume: 3, sigma: MN.map((x) => x * 0.5) as [number, number, number] }]));
   sett('uror', P.uTube(), 0.07, -0.02, kar([{ volume: 80, sigma: [0.35, 0.1, 0.02] }]));
-  sett('sproyte', P.gasSyringe(), 0.18, 0.0, kar([], [], { gass: { sigma: [0.05, 0.3, 1.2], relTetthet: 1.6, damp: 0 } })).setStempel(60);
+  sett('sproyte', P.gasSyringe(), 0.18, 0.0, kar([], [], { gass: { sigma: [0.05, 0.3, 1.2], relTetthet: 1.6, damp: 0 } }))?.setStempel(60);
   sett('morter', P.mortar(), 0.3, 0.06, kar([], [{ form: 'pulver', farge: [0.75, 0.7, 0.2], volum: 12, gram: 10 }]));
   sett('brun', P.reagentBottle(500, true), 0.4, -0.08, kar([{ volume: 400 }]), { etikett: 'AgNO3 0,1 mol/L' });
 } else if (navn === 'fast') {
@@ -84,6 +82,15 @@ if (navn === 'ref') {
   S(0.1, 0, 'magnesium', [{ volume: 60 }], { sub: 'Mg', form: 'band', farge: [0.7, 0.7, 0.72], metallisk: true, gram: 0.12, volum: 0.07 });
   S(0.2, 0, 'kobbertrad', [{ volume: 70, sigma: [0.35, 0.05, 0.02] }], { sub: 'Cu', form: 'trad', farge: [0.86, 0.38, 0.22], metallisk: true, gram: 3, volum: 0.34, belegg: { farge: [0.85, 0.85, 0.87], metallisk: true, dekning: 0.6, sub: 'Ag' } });
   S(0.3, 0, 'stalull', [], { sub: 'Fe', form: 'fiber', farge: [0.4, 0.39, 0.38], metallisk: true, gram: 1, volum: 0.13 });
+} else if (navn === 'fx') { // effektlaget sammen med glass: bobler i væsken, flamme bak og foran, damp over
+  start = [0.0, 0.2, 0.7]; mot = [0, 0.07, 0]; if (!q.has('fov')) kamera.fov = 26;
+  const F = await import('../src/render/effects/index.ts'), b = P.beaker(250), v = sett('koker', b, 0, 0, kar([{ volume: 150, sigma: CU }], [], { T: 95 }));
+  if (v) {
+    v.dugg = 0.4; const bo = new F.Bobler(new F.Profil(b.inner)), da = new F.Roeyk('damp', 1, { radius: 0.026 }); da.object.position.y = 0.06; v.group.add(bo.object, da.object); da.fyll();
+    const fl = [-0.012, 0.075].map((x, i) => { const f = new F.Bunsenflamme(); f.object.position.set(x, 0.03, i ? 0.07 : -0.09); scene.add(f.object); return f; });
+    const g = (dt: number) => { bo.update(dt, { rate: 6, kilde: 'koking', overflate: v.flate.y, sigma: CU }); da.update(dt); fl.forEach((f) => f.update(dt)); };
+    v.update(ting[0].vis, 1 / 60); for (let i = 0; i < 90; i++) g(1 / 30); oppdaterFx = g;
+  }
 } else if (navn === 'effekt') {
   start = [0.0, 0.26, 0.85]; mot = [0, 0.055, 0]; if (!q.has('fov')) kamera.fov = 26;
   const b = P.beaker(250);
@@ -128,7 +135,7 @@ for (const k of ['eksponering', 'korn', 'kontrast', 'metning', 'glod', 'vignett'
 pl.resize();
 
 let t = 0;
-const steg = (dt: number) => { t += dt; oppdaterRom(dt); for (const x of ting) x.v.update(x.vis, dt); pl.render(dt); };
+const steg = (dt: number) => { t += dt; oppdaterRom(dt); oppdaterFx(dt); for (const x of ting) x.v.update(x.vis, dt); pl.render(dt); };
 Object.assign(window, { __steg: steg, __ting: ting, __pl: pl, __klar: false });
 for (let i = 0; i < tall('runder', 8); i++) steg(1 / 30);
 /** Lineære verdier i bildet før tonekurven. */

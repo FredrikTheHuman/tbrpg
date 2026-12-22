@@ -8,6 +8,8 @@ const blandet = (x: RateCtx) => { const V = x.V + x.Vorg; return V > 1e-7 && x.n
 const kat = (x: RateCtx) => klem(blandet(x) ? Math.max((x.n('aq:SO4-2') + 0.1 * x.n('aq:PO4-3')) / (x.V + x.Vorg), x.V > 0 ? x.c('aq:H+') : 0) : cH(x), 0, 2);
 /** Konsentrert svovelsyre: 0 under ca. 9 mol/L, 1 over 13. */
 const konsSvovel = (x: RateCtx) => (x.V < 1e-5 ? 0 : terskel(x.n('aq:SO4-2') / x.V, 11, 0.7));
+/** Hydrolyse trenger fritt vann. I konsentrert syre er nesten alt bundet til H₃O⁺ og svovelsyra. */
+const frittVann = (x: RateCtx) => Math.min(1, x.c('H2O') / 50) ** 2;
 
 // ------------------------------------------------------------------ estere
 
@@ -85,7 +87,7 @@ const forsaapning = (fett: keyof typeof FETTSYRE, fase: 's' | 'org'): KineticRea
     rate: (x) => {
       if (x.pH < 11 || !vaat(x) || (fase === 's' && x.T < C(60))) return 0;
       const et = klem(x.n('aq:etanol') / x.V / 5), saape = met(x.n('aq:oleat-') + x.n('aq:stearat-'), 0.02 * x.V);
-      return 1.1e-6 * x.n(F) * Math.min(tot(x, 'aq:Na+') + tot(x, 'aq:K+'), cOH(x) * 1.5, 8) * (1 + 5 * et) * (1 + 3 * saape) * (0.3 + x.stir) * x.arr(55);
+      return 3e-5 * x.n(F) * Math.min(tot(x, 'aq:Na+') + tot(x, 'aq:K+'), cOH(x) * 1.5, 8) * (1 + 8 * et) * (1 + 3 * saape) * (0.3 + x.stir) * x.arr(55);
     },
     observasjon: 'Blandingen tykner og blir jevn etter hvert som fettet omdannes. Den skummer når man rister den med vann.',
     forklaring: 'Fett er en triester av glyserol og fettsyrer. Lut hydrolyserer esterbindingene, og det dannes glyserol og fettsyresalter, altså såpe. Med mettet NaCl-løsning felles såpen ut (utsalting).',
@@ -325,6 +327,12 @@ const synteser: KineticReaction[] = [
     id: 'etanoylklorid-vann', navn: 'Etanoylklorid og vann', type: ['organisk'], stoich: { 'org:etanoylklorid': -1, H2O: -1, 'aq:CH3COOH': 1, 'aq:H+': 1, 'aq:Cl-': 1 }, rate: (x) => (vaat(x) ? 0.3 * (0.2 + x.stir) * x.n('org:etanoylklorid') * x.arr(40) : 0),
     observasjon: 'Det freser kraftig, blandingen blir varm, og det kommer hvit røyk av HCl.', forklaring: 'Syreklorider reagerer voldsomt med vann og gir karboksylsyre og hydrogenklorid.', effekter: { roeyk: { farge: '#f4f4f4', styrke: 0.6 }, lukt: 'stikkende' }, fare: 'Reagerer voldsomt med vann. Avtrekk.',
   }),
+  ...(['glukose', 'fruktose'] as const).flatMap((q) => (['s', 'aq'] as const).map((f) => rx({
+    id: `${q}-svovelsyre-${f}`, navn: `Konsentrert svovelsyre på ${q}`, type: ['organisk', 'redoks', 'gassutvikling'], stoich: { [f + ':' + q]: -2, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 14 }, krever: [f + ':' + q, 'aq:SO4-2'],
+    rate: (x: RateCtx) => 0.5 * x.n(f + ':' + q) * konsSvovel(x) * 0.006 * Math.min(x.arr(55), 25),
+    observasjon: 'Sukkeret blir gult, brunt og til slutt svart. Det lukter brent sukker.', forklaring: 'Konsentrert svovelsyre trekker hydrogen og oksygen ut av sukkeret som vann. Karbonet blir igjen.',
+    effekter: { form: 'klump' as const, skum: 0.04, lukt: 'brent sukker og svovel' }, fare: 'Konsentrert svovelsyre etser kraftig, og blandingen blir varm. Avtrekk.',
+  }))),
   ...(['s', 'aq'] as const).map((f) => rx({
     id: 'sukker-svovelsyre-' + f, navn: 'Konsentrert svovelsyre på sukker', type: ['organisk', 'redoks', 'gassutvikling'], stoich: { [f + ':sakkarose']: -1, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 13 }, krever: [f + ':sakkarose', 'aq:SO4-2'],
     rate: (x) => x.n(f + ':sakkarose') * konsSvovel(x) * 0.006 * Math.min(x.arr(55), 25),
@@ -357,8 +365,9 @@ const bio: KineticReaction[] = [
   rx({ id: 'gjaering-maltose', navn: 'Gjæring av maltose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:maltose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:maltose', 's:gjaer'], rate: (x) => 0.25 * gjaerFart(x) * met(x.c('aq:maltose'), 0.03), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
   rx({
     id: 'amylase-stivelse', navn: 'Amylase bryter ned stivelse', type: ['enzym', 'organisk'], stoich: { 'aq:stivelse': -2, H2O: -1, 'aq:maltose': 1 }, krever: ['aq:stivelse', 'aq:amylase'],
-    // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym.
-    rate: (x) => 0.5 * 30 * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.01) * enzym(x, 'enz:amylase', 62) * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
+    // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Km er lav fordi enzymet klipper
+    // midt i kjedene: de lange kjedene som binder jod, er borte lenge før alt er blitt maltose.
+    rate: (x) => 0.5 * 50 * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.001) * enzym(x, 'enz:amylase', 62) * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
     observasjon: 'Prøver med jod blir først blåsvarte, så fiolette og brune. Til slutt gir de ingen fargeendring.', forklaring: 'Amylase i spytt og bukspytt hydrolyserer stivelse til maltose. Enzymet virker best ved 37 °C og pH 7. Koking eller sterk syre ødelegger det.',
   }),
   rx({
@@ -366,11 +375,11 @@ const bio: KineticReaction[] = [
     observasjon: 'Etter 10–15 minutters koking gir ikke løsningen lenger blåfarge med jod. Nøytralisert gir den positiv Fehlings prøve.', forklaring: 'H⁺ katalyserer hydrolysen av bindingene mellom glukoseenhetene.',
   }),
   rx({
-    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108)),
+    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x)),
     observasjon: 'Ingenting synlig skjer, men etterpå gir løsningen positiv Fehlings prøve.', forklaring: 'Sukrose er ikke et reduserende sukker. Varm syre deler det i glukose og fruktose, som begge er reduserende. Blandingen kalles invertsukker.',
   }),
   ...([['maltose', { 'aq:glukose': 2 }], ['laktose', { 'aq:glukose': 1, 'aq:galaktose': 1 }]] as [string, Record<Ref, number>][]).map(([a, ut]) => rx({
-    id: 'hydrolyse-' + a, navn: `Hydrolyse av ${a}`, type: ['organisk'], stoich: { ['aq:' + a]: -1, H2O: -1, ...ut }, rate: (x: RateCtx) => (x.pH > 2.5 ? 0 : 1.2e-7 * Math.min(cH(x), 6) * x.n('aq:' + a) * x.arr(128)),
+    id: 'hydrolyse-' + a, navn: `Hydrolyse av ${a}`, type: ['organisk'], stoich: { ['aq:' + a]: -1, H2O: -1, ...ut }, rate: (x: RateCtx) => (x.pH > 2.5 ? 0 : 1.2e-7 * Math.min(cH(x), 6) * x.n('aq:' + a) * x.arr(128) * frittVann(x)),
     observasjon: 'Ingenting synlig skjer.', forklaring: 'Disakkaridet deles i to monosakkarider når det kokes med syre.',
   })),
   rx({

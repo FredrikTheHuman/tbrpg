@@ -1,5 +1,5 @@
 /** Hvordan hver modell reagerer på tilstanden i labverdenen. Feltnavnene er de som står i lab/catalog.ts. */
-import { Color, type MeshStandardMaterial } from 'three';
+import { AdditiveBlending, Color, Mesh, MeshBasicMaterial, PlaneGeometry, type MeshStandardMaterial } from 'three';
 import { koble } from './equipment-material.ts';
 import { brennmateriale, lysskjaer, papirmateriale } from './equipment-glass.ts';
 import { Fangst, Jernspon, klemAapning, Kromatogram } from './equipment-innhold.ts';
@@ -88,7 +88,10 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
       skjaer.visible = l > 0.01; skjaer.material.color.setRGB(1, 0.42 + 0.34 * g, 0.10 + 0.32 * g * g).multiplyScalar(5 * Math.pow(l, 1.3));
     };
   },
-  uvlampe: (r) => { const uv = r.egetMat('lys:uv'), b = r.egetMat('lys:bryter'); let v = 0; return (s, _a, dt) => { const pa = !!s.pa; v = mot(v, pa ? 1 : 0, dt, 0.05); r.drei('bryter', (6 - v * 20) * G); if (uv) { uv.color.set(0x0a0612); uv.roughness = 0.08; uv.emissive.set(0x5a24ff); uv.emissiveIntensity = v * 2.6; } if (b) { b.color.set(pa ? 0x1f8a3a : 0x0c2a14); b.emissive.set(pa ? 0x18ff50 : 0); b.emissiveIntensity = 0.5; b.roughness = 0.25; } }; },
+  uvlampe: (r) => { const uv = r.egetMat('lys:uv'), b = r.egetMat('lys:bryter'), flekk = lysskjaer(0.1); let v = 0;
+    // Det svake synlige fiolette lyset lampa kaster på benken under seg.
+    const plan = new Mesh(new PlaneGeometry(0.34, 0.2), new MeshBasicMaterial({ map: flekk.material.map, blending: AdditiveBlending, depthWrite: false, transparent: true })); plan.rotation.x = -Math.PI / 2; plan.position.y = 0.0012; plan.raycast = () => {}; r.object.add(plan); r.egne.push(plan.geometry, plan.material, { dispose: flekk.userData.kast as () => void });
+    return (s, _a, dt) => { const pa = !!s.pa; v = mot(v, pa ? 1 : 0, dt, 0.05); plan.visible = v > 0.01; plan.material.color.setRGB(0.20 * v, 0.06 * v, 0.95 * v); r.drei('bryter', (6 - v * 20) * G); if (uv) { uv.color.set(0x0a0612); uv.roughness = 0.08; uv.emissive.set(0x5a24ff); uv.emissiveIntensity = v * 2.6; } if (b) { b.color.set(pa ? 0x1f8a3a : 0x0c2a14); b.emissive.set(pa ? 0x18ff50 : 0); b.emissiveIntensity = 0.5; b.roughness = 0.25; } }; },
   hoffmannapparat: (r) => {
     // Gassen samles øverst i rørene og presser vannet opp i kula. 50 mL per 307 mm rør.
     const h2 = r.vaeske('vann_h2'), o2 = r.vaeske('vann_o2'), res = r.vaeske('vann_res'), bro = r.vaeske('vann_bro'), A = Math.PI * 0.72 * 0.72, topp = 0.436;
@@ -117,7 +120,7 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
 
   spatel: (r) => { const f = new Fangst(r, 'skje'); return (_s, _a, _dt, k) => f.oppdater(k.visuell); },
   pinsett: (r) => { const f = new Fangst(r, 'spiss'); let v = 0; return (_s, _a, dt, k) => { const b = f.oppdater(k.visuell); v = mot(v, b > 0 ? 1 : 0, dt, 0.08); const d = v * (2.3 - Math.min(1.6, b * 260)); r.drei('bein_h', -d * G); r.drei('bein_v', d * G); }; },
-  digeltang: (r) => { const f = new Fangst(r, 'spiss'); let v = 0; return (_s, _a, dt, k) => { const b = f.oppdater(k.visuell); v = mot(v, b > 0 ? Math.min(6, b * 900) : 3, dt, 0.1); r.drei('arm_h', -v * G); r.drei('arm_v', v * G); }; },
+  digeltang: (r) => { const f = new Fangst(r, 'spiss'); let v = 0; return (_s, _a, dt, k) => { const b = f.oppdater(k.visuell); v = mot(v, b > 0 ? Math.min(6, Math.atan(b / 2 / 0.078) / G) : 2, dt, 0.1); r.drei('arm_h', -v * G); r.drei('arm_v', v * G); }; },
   flammetrad: (r) => {
     const f = new Fangst(r, 'perle'), m = r.egetMat('glod'), u = m && glodmateriale(m); let T = 0;
     return (s, _a, dt, k) => { f.oppdater(k.visuell); T = mot(T, tall(s.T, tall(k.visuell?.T, 20)), dt, 0.35); if (u) u.value = klem((T - 520) / 700); };

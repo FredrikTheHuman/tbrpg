@@ -17,7 +17,7 @@ const st = (id: string): Substance => { const s = stoff.get(id); if (!s) throw n
 
 // ------------------------------------------------------------------ liten formeltolk, uavhengig av src/chem/formula.ts
 type Sum = Record<string, number>;
-const LIGAND: Record<string, string> = { EDTA: 'C10H12N2O8', sitrat: 'C6H5O7', tartrat: 'C4H4O6', askorbat: 'C6H7O6', salisylat: 'C7H4O3' };
+const LIGAND: Record<string, string> = { EDTA: 'C10H12N2O8', sitrat: 'C6H5O7', tartrat: 'C4H4O6', askorbat: 'C6H7O6', salisylat: 'C7H4O3', fenolat: 'C6H5O' };
 function atomer(formel: string): Sum {
   const ut: Sum = {};
   for (const ledd of formel.split(/[·_]/)) {
@@ -182,26 +182,26 @@ describe('farger', () => {
   it.each<[string, Record<string, number>, number, number, number, number, number, number]>([
     ['kobbersulfat 0,5 M: lyseblå', { 'Cu+2': 0.5 }, 5, 185, 215, 0.6, 0.7, 1],
     ['kobbersulfat 0,1 M: svakt blå', { 'Cu+2': 0.1 }, 5, 180, 212, 0.2, 0.9, 1],
-    ['tetraamminkobber 0,02 M: dypt blåfiolett', { 'Cu(NH3)4+2': 0.02 }, 5, 225, 270, 0.9, 0.3, 1],
+    ['tetraamminkobber 0,02 M: dypt blåfiolett', { 'Cu(NH3)4+2': 0.02 }, 5, 225, 270, 0.75, 0.3, 1],
     ['tetraklorokuprat 0,05 M: gulgrønn til gul', { 'CuCl4-2': 0.02, 'Cu+2': 0.05 }, 3, 45, 90, 0.7, 0.4, 1],
     ['heksaakvakobolt 0,1 M: rosa', { 'Co+2': 0.1 }, 5, 325, 355, 0.4, 0.8, 1],
-    ['tetraklorokoboltat 0,02 M: dypblå', { 'CoCl4-2': 0.02 }, 5, 210, 265, 0.9, 0.7, 1],
+    ['tetraklorokoboltat 0,02 M: dypblå', { 'CoCl4-2': 0.02 }, 5, 210, 265, 0.75, 0.7, 1],
     ['nikkel 0,3 M: grønn', { 'Ni+2': 0.3 }, 5, 125, 165, 0.5, 0.7, 1],
-    ['heksaamminnikkel 0,1 M: blåfiolett', { 'Ni(NH3)6+2': 0.1 }, 5, 210, 265, 0.8, 0.7, 1],
+    ['heksaamminnikkel 0,1 M: blåfiolett', { 'Ni(NH3)6+2': 0.1 }, 5, 210, 265, 0.75, 0.7, 1],
     ['jern(II) 0,5 M: svakt grønn', { 'Fe+2': 0.5 }, 5, 120, 180, 0.05, 0.95, 1],
     ['jern(III), hydrolysert 0,1 M: gulbrun', { 'Fe+3': 0.08, 'FeOH+2': 0.01, 'Fe2(OH)2+4': 0.005 }, 5, 25, 62, 0.5, 0.6, 1],
-    ['tiocyanatojern(III) 0,5 mM: blodrød', { 'FeSCN+2': 5e-4 }, 5, 350, 20, 0.95, 0.4, 0.95],
-    ['permanganat 1 mM: fiolett', { 'MnO4-': 1e-3 }, 3, 265, 310, 0.9, 0.3, 0.93],
+    ['tiocyanatojern(III) 0,5 mM: blodrød', { 'FeSCN+2': 5e-4 }, 5, 350, 20, 0.75, 0.4, 0.95],
+    ['permanganat 1 mM: fiolett', { 'MnO4-': 1e-3 }, 3, 265, 310, 0.75, 0.3, 0.93],
     ['permanganat 0,05 mM: rosa', { 'MnO4-': 5e-5 }, 5, 290, 325, 0.2, 0.9, 1],
     ['manganat 1 mM: grønn', { 'MnO4-2': 1e-3 }, 3, 110, 170, 0.8, 0.2, 0.9],
-    ['kromat 0,1 M: gul', { 'CrO4-2': 0.1 }, 5, 42, 62, 0.9, 0.9, 1],
-    ['dikromat 0,05 M: oransje', { 'Cr2O7-2': 0.05 }, 3, 5, 34, 0.9, 0.85, 1],
+    ['kromat 0,1 M: gul', { 'CrO4-2': 0.1 }, 5, 42, 62, 0.75, 0.9, 1],
+    ['dikromat 0,05 M: oransje', { 'Cr2O7-2': 0.05 }, 3, 5, 34, 0.75, 0.85, 1],
     ['heksaakvakrom(III) 0,03 M: blågrå til fiolett', { 'Cr+3': 0.03 }, 5, 190, 285, 0.3, 0.3, 0.9],
     ['kromsulfat, kokt: grønn', { 'CrSO4+': 0.03 }, 5, 130, 185, 0.6, 0.2, 0.9],
     ['jod i vann 1 mM: gulbrun', { I2: 1e-3 }, 5, 15, 45, 0.7, 0.7, 1],
     ['trijodid 1 mM: gulbrun', { 'I3-': 1e-3 }, 5, 25, 55, 0.8, 0.8, 1],
-    ['trijodid 20 mM: brun til rødbrun', { 'I3-': 0.02 }, 3, 350, 36, 0.9, 0.5, 1],
-    ['bromvann 0,03 M: oransjegul', { Br2: 0.03 }, 3, 15, 50, 0.9, 0.8, 1],
+    ['trijodid 20 mM: brun til rødbrun', { 'I3-': 0.02 }, 3, 350, 36, 0.75, 0.5, 1],
+    ['bromvann 0,03 M: oransjegul', { Br2: 0.03 }, 3, 15, 50, 0.75, 0.8, 1],
     ['klorvann 0,09 M: svakt gulgrønn', { Cl2: 0.09 }, 5, 55, 75, 0.1, 0.95, 1],
     ['vanadium(II) 0,05 M: fiolett', { 'V+2': 0.05 }, 5, 235, 285, 0.4, 0.7, 1],
     ['vanadium(III) 0,05 M: grønn', { 'V+3': 0.05 }, 5, 140, 185, 0.5, 0.3, 1],

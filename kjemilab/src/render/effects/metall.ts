@@ -328,7 +328,8 @@ void main(){
   get andel() { return klem(this.front / (this.radius * 2.6)); }
   update(dt: number, params?: Partial<JernullParams>) {
     const p = Object.assign(this.p, params), u = this.mesh.material.uniforms, ox = klem((p.oksygen - 0.21) / 0.79); this.t += dt;
-    if (p.tent && this.andel < 1) this.front += dt * (0.0075 + 0.03 * ox);
+    // Fronten går videre et stykke etter at alt har brent, så de siste trådene også får kjølne.
+    if (p.tent && this.front < this.radius * 2.6 + 0.09) this.front += dt * (0.0075 + 0.03 * ox);
     const lever = p.tent ? klem(this.front / 0.006) * (1 - mykt(0.8, 1, this.andel)) : 0, st = u.uStart.value as Vector3;
     u.uFrontJ.value = p.tent ? this.front : -1; u.uTidJ.value = this.t; u.uHeit.value = 1 + 0.9 * ox;
     // gnister fra tråder som fronten er i ferd med å passere

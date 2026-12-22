@@ -63,8 +63,8 @@ const ENKEL: Record<Enkeltlyd, [number, number, number, Lager]> = {
   drypp: [0.22, 0.4, 6, (u, s, r) => { klikk(u, s, r, 0.001, 5200, 0.05); const a = 1.25 + r() * 1.3; boble(u, s, 0.006 + r() * 0.01, a, 1, false, 0.16); if (r() > 0.5) boble(u, s, 0.03 + r() * 0.03, a * 0.7, 0.35, false, 0.2); }],
   plask: [0.6, 0.6, 3, (u, s, r) => { stot(u, s, r, 0, 0.05, 5200, 900, 0.5, 'bp', 0.002); for (let i = 0; i < 26; i++) boble(u, s, 0.015 + 0.28 * r() ** 1.8, 1 + 4.5 * r(), 0.45 * r()); }],
   // Lufta i røret svinger etter smellet: først et trykkstøt, så en tone som stiger når flammen løper innover.
-  pop: [0.35, 0.9, 4, (u, s, r) => { const f = 620 + 160 * r(); stot(u, s, r, 0, 0.008, 9000, 1500, 1.1, 'lp', 0.0003); klang(u, s, 0.001, f, 0.035, 1.5, 16); klang(u, s, 0.001, f * 2.95, 0.018, 0.5, 14); klang(u, s, 0, 170, 0.02, 0.7, -8); }],
-  smell: [1.1, 1, 3, (u, s, r) => { stot(u, s, r, 0, 0.022, 14000, 1100, 1.6, 'lp', 0.0002); stot(u, s, r, 0.004, 0.16, 1300, 180, 0.9); klang(u, s, 0, 96, 0.09, 1.1, -3); stot(u, s, r, 0.03, 0.3, 500, 120, 0.35); }],
+  pop: [0.35, 1.5, 4, (u, s, r) => { const f = 620 + 160 * r(); stot(u, s, r, 0, 0.008, 9000, 1500, 1.1, 'lp', 0.0003); klang(u, s, 0.001, f, 0.035, 1.5, 16); klang(u, s, 0.001, f * 2.95, 0.018, 0.5, 14); klang(u, s, 0, 170, 0.02, 0.7, -8); }],
+  smell: [1.1, 2.4, 3, (u, s, r) => { stot(u, s, r, 0, 0.022, 14000, 1100, 1.6, 'lp', 0.0002); stot(u, s, r, 0.004, 0.16, 1300, 180, 0.9); klang(u, s, 0, 96, 0.09, 1.1, -3); stot(u, s, r, 0.03, 0.3, 500, 120, 0.35); }],
   sus: [0.9, 0.35, 3, (u, s, r) => { stot(u, s, r, 0, 0.24, 520, 210, 1, 'bp', 0.07, 0.6); stot(u, s, r, 0.02, 0.2, 1700, 500, 0.35, 'bp', 0.05); }],
   fres: [1.3, 0.4, 3, (u, s, r) => { stot(u, s, r, 0, 0.34, 7500, 3800, 0.7, 'bp', 0.02, 0.5); for (let i = 0; i < 150; i++) klikk(u, s, r, 1.1 * r() ** 2.2, 2500 + 7000 * r(), 0.35 * r() * r()); }],
   tenn: [0.75, 0.5, 3, (u, s, r) => { for (let i = 0; i < 110; i++) klikk(u, s, r, 0.15 * r(), 2200 + 6000 * r(), 0.3 * r()); stot(u, s, r, 0, 0.05, 5200, 3000, 0.35, 'bp', 0.03); stot(u, s, r, 0.13, 0.13, 2600, 420, 1, 'lp', 0.02); }],
@@ -96,7 +96,7 @@ function normer(u: Float32Array, nivaa: number, sloyfe: boolean) {
   const k = sloyfe ? Math.min((nivaa * 0.32) / Math.sqrt(e / u.length || 1), 0.95 / (m || 1)) : nivaa / (m || 1); for (let i = 0; i < u.length; i++) u[i] *= k;
   if (!sloyfe) { const n = Math.min(u.length, 400); for (let i = 0; i < n; i++) u[u.length - 1 - i] *= i / n; } return u;
 }
-/** Regn ut en lyd som rådata i [−1, 1]. */
+/** Regn ut en lyd som rådata. Nivået er relativt: 1 er høyt, og smell går over. */
 export function syntetiser(navn: Enkeltlyd | Sloyfelyd, sr = 44100, variant = 0): Float32Array {
   const e = ENKEL[navn as Enkeltlyd], l = SLOYFE[navn as Sloyfelyd], u = new Float32Array(Math.round((e ? e[0] : l[0]) * sr)); let h = 7; for (const c of navn) h = (h * 31 + c.charCodeAt(0)) | 0;
   (e ? e[3] : l[2])(u, sr, slump(Math.abs(h) + variant * 101)); return normer(u, e ? e[1] : l[1], !e);
@@ -116,14 +116,15 @@ export class Lyd {
   /** Gi en OfflineAudioContext for å spille inn lydspor til video. Ellers lages en vanlig ved første klikk. */
   constructor(ctx?: BaseAudioContext) { if (ctx) this.koble(ctx); }
   private koble(ctx: BaseAudioContext) {
-    this.ctx = ctx; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.12;
+    this.ctx = ctx; // Myk klipping i stedet for kompressor: den løfter svake lyder og demper smell, stikk motsatt av virkeligheten.
+    const lim = ctx.createWaveShaper(), kurve = new Float32Array(1025); for (let i = 0; i < 1025; i++) kurve[i] = Math.tanh((i / 512 - 1) * 3) / 3; lim.curve = kurve; const for_ = ctx.createGain(); for_.gain.value = 1 / 3; for_.connect(lim);
     this.ut = ctx.createGain(); this.ut.gain.value = this.maal; this.inn = ctx.createGain(); this.rom = ctx.createGain(); this.rom.gain.value = 0.16;
     // Etterklang i et klasserom med harde flater: ca. 0,6 s, dempet i diskanten.
     const N = Math.round(ctx.sampleRate * 0.7), ir = ctx.createBuffer(2, N, ctx.sampleRate), r = slump(88);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < N; i++) { const t = i / ctx.sampleRate; l += (r() * 2 - 1 - l) * (0.2 + 0.6 * Math.exp(-t * 9)); d[i] = t < 0.006 ? 0 : l * Math.exp(-t * 10.5); } }
-    const kl = ctx.createConvolver(); kl.buffer = ir; this.inn.connect(lim); this.inn.connect(this.rom); this.rom.connect(kl); kl.connect(lim); lim.connect(this.ut); this.ut.connect(ctx.destination);
+    const kl = ctx.createConvolver(); kl.buffer = ir; this.inn.connect(for_); this.inn.connect(this.rom); this.rom.connect(kl); kl.connect(for_); lim.connect(this.ut); this.ut.connect(ctx.destination);
   }
-  private get maal() { return this.paa_ ? 0.75 * this.volum_ * this.volum_ : 0; }
+  private get maal() { return this.paa_ ? 2.4 * this.volum_ * this.volum_ : 0; }
   /** Kall fra et brukerklikk. */
   async laasOpp() { if (!this.ctx) { const C = globalThis.AudioContext; if (!C) return; this.koble(new C()); } const c = this.ctx as AudioContext; if (c.state === 'suspended' && c.resume) await c.resume(); }
   get paa() { return this.paa_; } set paa(v: boolean) { this.paa_ = v; this.nivaa(); }

@@ -189,6 +189,15 @@ export function lagReagens(k: Skjema, navn?: string): Bygd {
     form ??= (k.stk !== undefined && s.former.find((f) => STYKKER[f] && f !== 'krystaller')) || (k.cm !== undefined && s.former.find((f) => STYKKER[f]?.perCm)) || s.former[0];
   } else form = undefined;
 
+  // Is tas ut som isbiter ved 0 °C. En isbit er ca. 15 g.
+  if (s.id === 'H2O' && k.form) {
+    if ((k.T ?? 0) > 0) return feil('Is kan ikke være varmere enn 0 °C.');
+    const g = k.g ?? (k.mol !== undefined ? k.mol * M_ : k.mL !== undefined ? k.mL * 0.917 : k.stk !== undefined ? k.stk * 15 : 0);
+    if (!g) return feil('Oppgi hvor mye is du vil ha, for eksempel «50 g is» eller «3 isbiter».');
+    const T = k.T ?? 0;
+    return { reagens: { sub: 'H2O', g: +g.toPrecision(3), form: 'biter', T }, tolkning: `${k.stk !== undefined ? `${tall(k.stk)} ${k.stk === 1 ? 'isbit' : 'isbiter'}, ca. ${tall(+g.toPrecision(3))} g` : `${tall(+g.toPrecision(3))} g is`}, ${tall(T)} °C` };
+  }
+
   const ferdig = (hoved: string, hale = ''): Bygd => {
     const grader = r.T !== undefined ? `, ${tall(r.T)} °C` : '';
     return { reagens: r, tolkning: `${hoved}${hale}${grader}`, ...(obs.length ? { advarsel: obs.join(' ') } : {}) };
@@ -382,6 +391,8 @@ function tolkEn(q: string): Tolkning {
   let t = ' ' + q.replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').normalize('NFKC').replace(/⁄/g, '/').replace(/[«»"“”?!]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
   t = t.replace(/(?<![\wæøå])isvann(?![\wæøå])/i, 'iskaldt vann').replace(/(?<![\wæøå])(varmt|koke|kaldt)vann(?![\wæøå])/i, (_, o) => `${/^koke/i.test(o) ? 'kokende' : o} vann`)
     .replace(/(?<=[a-zæøå]) (I{1,3}|IV|V|VI{1,2}) (?=[a-zæøå]{4})/g, '($1) ').replace(/(?<=[a-zæøå]{4}) (I{1,2})(?=\s)/g, (_, o) => ' ' + o.length);
+  const is = /(?<![\wæøå])(?:knust\s+is|is(?:bit|terning|klump)?(?:er|en|ene)?)(?![\wæøå])/i;
+  const erIs = is.test(t); if (erIs) t = t.replace(is, 'vann').replace(/(\d)\s+vann(?=\s*$)/, '$1 stk vann');
   if (!t.trim()) return tomt('Skriv hva du vil ha, for eksempel «50 mL 0,1 mol/L saltsyre» eller «5 g natriumklorid».');
   t = t.replace(/(\d\s?(?:mM|M|ml|mL|g|mg|mol\/[lL]|%))(?=\d)/g, '$1 ').replace(RE_TALLORD, (_, o) => TALLORD[o.toLowerCase()] + ' ');
   /** Henter ut et mønster og fjerner det fra teksten. */
@@ -463,6 +474,7 @@ function tolkEn(q: string): Tolkning {
   const s = f.treff[0].stoff, forslag = f.treff.slice(1, 6);
   if (f.som && (k.som === undefined || f.som === 'gass')) k.som = f.som;
   if (f.form) k.form ??= f.form;
+  if (erIs && s.id === 'H2O') { k.form = 'biter'; delete k.som; }
   if (losTall !== undefined && !harMengde()) {
     if (k.form && STYKKER[k.form] && s.fase === 's' && Number.isInteger(losTall) || STYKKMASSE[s.id]) k.stk = losTall;
     else return tomt(`Mangler enhet etter ${tall(losTall)}. Mener du ${s.fase === 's' && k.M === undefined ? `${tall(losTall)} g eller ${tall(losTall)} mL` : `${tall(losTall)} mL`}?`, { maal, stoff: s, forslag, alternativer: [lagReagens({ sub: s.id, ...k, ...(s.fase === 's' && k.M === undefined ? { g: losTall } : { mL: losTall }) }).reagens].filter((x) => !!x) });

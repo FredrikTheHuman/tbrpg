@@ -110,6 +110,8 @@ export const PARFAKTOR: Record<string, number> = {
   'Fe+3/Fe+2|S4O6-2/S2O3-2': 0.003, 'S2O8-2/SO4-2|S4O6-2/S2O3-2': 1e-6, 'H2O2/H2O|S4O6-2/S2O3-2': 2e-5,
   'Cl2/Cl-|S4O6-2/S2O3-2': 0, 'Br2/Br-|S4O6-2/S2O3-2': 0, 'ClO-/Cl-|S4O6-2/S2O3-2': 0, 'Cr+3/CrO4|S4O6-2/S2O3-2': 0, 'VO2+/VO+2|SO4-2/S2O3-2': 0,
   'MnO4-/Mn+2|S4O6-2/S2O3-2': 0, 'MnO4-/MnO2|S4O6-2/S2O3-2': 0, 'MnO4-/MnO4-2|S4O6-2/S2O3-2': 0, 'MnO4-2/MnO2|S4O6-2/S2O3-2': 0,
+  // Permanganat og jern(II) reagerer på et øyeblikk (k > 10⁴ L/(mol·s)), så ekvivalenspunktet blir skarpt
+  'MnO4-/Mn+2|Fe+3/Fe+2': 20,
   // Jod titreres med diffusjonskontrollert fart, så det blir aldri jod til overs før reduksjonsmiddelet er brukt opp
   'I2/I-|S4O6-2/S2O3-2': 1e4, 'I2/I-|SO4-2/SO3-2': 1e4, 'I2/I-|dehydroaskorbinsyre/askorbat': 300,
   // Løst oksygen

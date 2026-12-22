@@ -4,7 +4,7 @@ import * as registry from './registry.ts';
 import { redoksRater, type RedoksRate } from './redoxmotor.ts';
 import { delLadning, molarMasse, penFormel, tolkFormel } from './formula.ts';
 import { RESERVE } from './gases.ts';
-import { cpAnslag, cpKomponent, LN10, R, vKomponent, VANN } from './thermo.ts';
+import { cpAnslag, cpKomponent, LN10, R, V_PROTON, vKomponent, VANN } from './thermo.ts';
 import { config } from './config.ts';
 import { epsAt, LAMBDA } from './spectra.ts';
 import { System } from './solver.ts';
@@ -222,6 +222,14 @@ export class ChemDb {
 
   /** Volumbidrag og varmekapasitet for komponenter. */
   kompVol(id: string): number { const c = this.comp.get(id)!; return vKomponent(id, c.formula, c.charge, this.vaeske(id)); }
+  /** Hvor mye volumet øker per proton når anionet blir til den uladde syra (ren væske, eller M/1,55 for faste syrer). */
+  volumPerProton(id: string): number {
+    if (V_PROTON[id] !== undefined) return V_PROTON[id];
+    const c = this.comp.get(id)!, art = this.artNokkel.get(nokkel({ [id]: 1, 'H+': -c.charge })), a = art ? this.spes.get(art)! : undefined;
+    if (!a || a.h2o || !a.M) return 0;
+    const v = this.vaeske(a.id);
+    return ((v?.tetthet ? a.M / v.tetthet : a.M / 1.55) - this.kompVol(id)) / -c.charge;
+  }
   kompCp(id: string): number { const c = this.comp.get(id)!; return cpKomponent(id, c.formula, c.charge, this.vaeske(id)); }
   vaeske(id: string): Substance | undefined { const s = this.stoff.get(this.spes.get(id)?.stoff ?? id)?.s; return s?.fase === 'l' ? s : undefined; }
 

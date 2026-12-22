@@ -4,6 +4,33 @@ import type { Substance } from '../../../types.ts';
 // prettier-ignore
 export const REAGENSLOESNINGER: Substance[] = [
   {
+    id: 'dimetylglyoksim_pulver', formula: 'C4H8N2O2', navn: 'dimetylglyoksim',
+    trivial: ['dimetylglyoksimpulver'], synonymer: ['dimethylglyoxime', 'butane-2,3-dione dioxime', 'DMG', 'dacetyldioksim'], cas: '95-45-4',
+    fase: 's', tetthet: 1.37, smp: 240, Hf: -200,
+    klasse: ['organisk'], former: ['pulver'], farge: '#fbfaf5', etanol: 2,
+    aq: { stoich: { dimetylglyoksim: 1 }, s: [[20, 0.06], [25, 0.063]] },
+    ghs: ['GHS02', 'GHS06'], H: ['H228', 'H301'], signal: 'Fare',
+    beskrivelse: 'Hvitt pulver som løses i etanol. Danner et lakserødt bunnfall med nikkel(II) i svakt basisk løsning.', paaHylla: false,
+  },
+  {
+    id: 'dimetylglyoksim', formula: '', navn: 'dimetylglyoksimløsning (1 % i etanol)',
+    trivial: ['dimetylglyoksim', 'dimetylglyoksimløsning', 'nikkelreagens'], synonymer: ['dimethylglyoxime solution', 'DMG-løsning'],
+    fase: 'l', tetthet: 0.81,
+    klasse: ['organisk'], former: [], farge: '#ffffff',
+    blanding: { per: 'L', tetthet: 0.81, deler: [{ sub: 'dimetylglyoksim_pulver', g: 8.1 }, { sub: 'etanol', g: 745 }, { sub: 'H2O', g: 56.9 }] },
+    ghs: ['GHS02', 'GHS07'], H: ['H225', 'H319'], signal: 'Fare',
+    beskrivelse: 'Påviser nikkel(II). Tilsett litt ammoniakk først, så feller et lakserødt bunnfall.', paaHylla: true,
+  },
+  {
+    id: 'Ni(dmgH)2', formula: 'C8H14N4NiO4', navn: 'nikkeldimetylglyoksim',
+    trivial: [], synonymer: ['nickel dimethylglyoxime', 'bis(dimetylglyoksimato)nikkel(II)'], cas: '13478-93-8',
+    fase: 's', tetthet: 1.7, Hf: -454,
+    klasse: ['salt', 'kompleks', 'organisk'], former: ['bunnfall'], farge: '#d93a4c',
+    // Ksp = 10^-23,7 for Ni²⁺ og 2 Hdmg⁻, pKa(H₂dmg) = 10,6
+    aq: { stoich: { 'Ni+2': 1, dimetylglyoksim: 2, 'H+': -2 }, logK: -2.5, dH: 20 },
+    ghs: [], beskrivelse: 'Voluminøst, lakserødt bunnfall som brukes til å påvise og veie nikkel. Løses i syre.', paaHylla: false,
+  },
+  {
     id: 'jodlosning', formula: '', navn: 'jodløsning (0,05 mol/L)',
     trivial: ['jodløsning', 'jod-kaliumjodidløsning', 'jodjodkalium', 'Lugols løsning', 'jod 0,05 M'], synonymer: ['lugol', 'iodine solution', 'iodine-potassium iodide', 'I2/KI', 'jodvann'],
     fase: 'l', tetthet: 1.03,
@@ -98,9 +125,9 @@ export const REAGENSLOESNINGER: Substance[] = [
     trivial: ['amylaseløsning', 'spytt'], synonymer: ['amylase solution', 'saliva'],
     fase: 'l', tetthet: 1,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
-    blanding: { per: 'L', tetthet: 1, deler: [{ sub: 'amylase', g: 1 }, { sub: 'NaCl', g: 1 }, { sub: 'H2O', g: 998 }] },
+    blanding: { per: 'L', tetthet: 1, deler: [{ sub: 'amylase', g: 1 }, { sub: 'NaCl', g: 1 }, { sub: 'NaHCO3', g: 0.42 }, { sub: 'H2O', g: 997.58 }] },
     ghs: [],
-    beskrivelse: 'Klar løsning av enzymet amylase, som finnes i spytt. Bryter ned stivelse til maltose, raskest ved 37 °C og pH 7.', paaHylla: true,
+    beskrivelse: 'Klar, svakt bufret løsning av enzymet amylase, som finnes i spytt. Bryter ned stivelse til maltose, raskest ved 37 °C og pH 7.', paaHylla: true,
   },
   {
     id: 'kongevann', formula: '', navn: 'kongevann',

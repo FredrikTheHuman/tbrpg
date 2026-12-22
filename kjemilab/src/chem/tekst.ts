@@ -27,7 +27,7 @@ export function fargenavn(c: RGB): Farge {
   if (h < 85) return p(F('gulgrønn', 'gulgrønt'));
   if (h < 160) return p(F('grønn', 'grønt'));
   if (h < 178) return p(F('blågrønn', 'blågrønt'));
-  if (h < 265) return mx < 0.78 ? F('mørkeblå', 'mørkeblått') : p(F('blå', 'blått'));
+  if (h < 265) return mx < 0.78 || (h > 230 && 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.14) ? F('mørkeblå', 'mørkeblått') : p(F('blå', 'blått'));
   if (h < 295) return p(F('fiolett', 'fiolett'));
   return L > 0.6 ? F('rosa', 'rosa') : F('rødfiolett', 'rødfiolett');
 }

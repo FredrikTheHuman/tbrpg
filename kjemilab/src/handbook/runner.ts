@@ -1,0 +1,393 @@
+/**
+ * Avspilleren: setter opp og viser forsøk steg for steg på World. Kjenner verken DOM eller three.
+ *
+ * Hovedløkka kaller enten
+ *   runner.kjor(dt, { fart: tid.fart })                       – driver verden også, med tidsbudsjett per bilde (anbefalt), eller
+ *   world.step(dt * tid.fart * runner.step(dt))               – når noe annet eier verdensklokka.
+ * dt er ekte sekunder siden forrige bilde. step() gir simuleringsfaktoren: 0 når demoen står på pause, høy under lange «vent».
+ *
+ * Kamera- og si-handlinger kommer som runner.on('kamera' | 'si'). Lytt ikke på dem i World i tillegg.
+ */
+import type { RunnerTjeneste, Modus } from '../ui/tjenester.ts';
+import { hoydeAv, profilAv, utstyr } from '../lab/catalog.ts';
+import type { Action, Activity, ObjId, Vec3 } from '../lab/types.ts';
+import type { World } from '../lab/world.ts';
+import type { Forsok, Steg } from './types.ts';
+
+export type KameraHandling = Extract<Action, { a: 'kamera' }>;
+export interface RunnerFeil {
+  /** −1 = oppsettet. */
+  steg: number;
+  /** Nummeret på handlingen i steget (0-basert). */
+  nr: number; action: Action; grunn: string;
+}
+export interface RunnerHendelser {
+  kamera: KameraHandling;
+  /** Fortellerstemme. s er hvor lenge teksten bør stå. */
+  si: { tekst: string; s: number };
+  /** Et nytt steg er det gjeldende. steg = antall steg når alt er vist. */
+  steg: { steg: number; forsok: Forsok };
+  /** Steget er gjort, av demoen eller av brukeren. */
+  utfort: { steg: number; forsok: Forsok };
+  /** En handling er i gang eller ferdig. Til tekst som «Heller 25 mL …». */
+  handling: { steg: number; nr: number; activity: Activity; fase: 'start' | 'slutt' };
+  ferdig: { forsok: Forsok; modus: Modus };
+  feil: RunnerFeil;
+}
+
+const HAKK = 0.1;
+/** Største tidsraffing, simulerte sekunder per ekte sekund. */
+export const MAKS_FAKTOR = 480;
+
+/** Sekunder det tar å lese en tekst i ro og mak. */
+export const lesetid = (t: string): number => klem(0.8 + t.trim().split(/\s+/).length / 3.3, 1.2, 9);
+const klem = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+
+/** Pause etter en handling, så man rekker å se hva som skjedde. */
+const PAUSE: Partial<Record<Action['a'], number>> = {
+  'ta-fram': 0.35, fjern: 0.3, 'tøm': 0.5, plasser: 0.35, flytt: 0.3, 'løsne': 0.3, koble: 0.35, 'koble-fra': 0.3,
+  tilsett: 0.9, hell: 0.9, pipetter: 0.9, titrer: 1.2, filtrer: 1, 'rør': 0.6, rist: 0.6, sett: 0.6, kran: 0.6, tenn: 0.6, slukk: 0.6,
+  nullstill: 0.8, 'les-av': 1.1, test: 2.5, vent: 0.4, kamera: 0.8,
+};
+const LANGE = new Set<Action['a']>(['vent', 'titrer', 'filtrer']);
+const vekt = (a: Action) => (LANGE.has(a.a) ? 4 : a.a === 'kamera' || a.a === 'si' ? 0.4 : 1);
+
+/**
+ * Kamerastillingen til en kamera-handling. vinkel = [sideveis, høyde] i grader: 0 er rett forfra, positiv sideveis er fra høyre,
+ * høyde er over vannrett. avstand er meter fra øyet til blikkpunktet. Utelatt: alt i `mot` får plass i bildet.
+ */
+export function utsnitt(w: World, k: KameraHandling, v: { fov?: number; aspekt?: number } = {}): { pos: Vec3; mot: Vec3 } {
+  const [az, el] = (k.vinkel ?? [10, 13]).map((x) => (x * Math.PI) / 180), lo: Vec3 = [Infinity, Infinity, Infinity], hi: Vec3 = [-Infinity, -Infinity, -Infinity];
+  let mot: Vec3, R = 0.15;
+  if (typeof k.mot !== 'string' && typeof k.mot[0] === 'number') mot = k.mot as Vec3;
+  else {
+    for (const id of [k.mot].flat() as ObjId[]) {
+      const o = w.objekt(id);
+      if (!o) continue;
+      const p = w.worldPose(id), H = hoydeAv(o), pr = profilAv(o), r = pr ? Math.max(...pr.outer.map((q) => q[0])) * 0.01 : utstyr(o.type).radius;
+      for (const y of [0, H]) for (let i = 0; i < 3; i++) { const x = p.pos[i] + p.opp[i] * y, b = r * Math.sqrt(Math.max(0, 1 - p.opp[i] ** 2)); lo[i] = Math.min(lo[i], x - b); hi[i] = Math.max(hi[i], x + b); }
+    }
+    if (!Number.isFinite(lo[0])) { lo.fill(-0.3); hi.fill(0.3); }
+    mot = lo.map((x, i) => (x + hi[i]) / 2) as Vec3;
+    R = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
+  }
+  const fy = ((v.fov ?? 32) * Math.PI) / 180, fx = 2 * Math.atan(Math.tan(fy / 2) * (v.aspekt ?? 1.6)), d = k.avstand ?? Math.max(0.3, (R / Math.sin(Math.min(fx, fy) / 2)) * 1.08);
+  return { mot, pos: [mot[0] + d * Math.sin(az) * Math.cos(el), Math.max(0.03, mot[1] + d * Math.sin(el)), mot[2] + d * Math.cos(az) * Math.cos(el)] };
+}
+
+export class Runner implements RunnerTjeneste {
+  forsok: Forsok | null = null;
+  modus: Modus | null = null;
+  steg = 0;
+  utfort: boolean[] = [];
+  spiller = false;
+  fart = 1;
+  /** Den siste handlingen som ikke lot seg gjennomføre. Avspillingen står på pause til man trykker Spill. */
+  feil: RunnerFeil | null = null;
+
+  readonly world: World;
+  private nr = 0;
+  private akt: Activity | null = null;
+  /** Nominell tid (ekte sekunder × fart) igjen av pausen, og hvor lenge handlingen har vart. */
+  private pauseIgjen = 0;
+  private aktTid = 0;
+  /** Verdenstid da steget begynte. */
+  private t0 = 0;
+  /** Benken ved starten av hvert steg. */
+  private bilder: (string | undefined)[] = [];
+  private spolTil: number | null = null;
+  /** Vi gjør noe selv; alt annet som skjer, er brukeren. */
+  private egen = false;
+  private rort = false;
+  private oppfyltTid = 0;
+  private sistT = 0;
+  private lyttere: { [K in keyof RunnerHendelser]?: Set<(x: RunnerHendelser[K]) => void> } = {};
+  private meldAv: () => void;
+
+  constructor(world: World) {
+    this.world = world;
+    this.meldAv = world.on((e) => {
+      if (e.type !== 'handling' || e.fase !== 'start' || this.egen || !this.forsok) return;
+      this.rort = true;
+      this.bilder.length = Math.min(this.bilder.length, this.steg + 1); // det som var lagret for senere steg, stemmer ikke lenger
+    });
+  }
+  /** Slutt å lytte på verden. */
+  frigjor(): void { this.meldAv(); this.lyttere = {}; }
+
+  on<K extends keyof RunnerHendelser>(hva: K, f: (x: RunnerHendelser[K]) => void): () => void {
+    const s = ((this.lyttere[hva] as Set<(x: RunnerHendelser[K]) => void> | undefined) ??= new Set() as never) as Set<(x: RunnerHendelser[K]) => void>;
+    s.add(f);
+    return () => { s.delete(f); };
+  }
+  private send<K extends keyof RunnerHendelser>(hva: K, x: RunnerHendelser[K]): void { for (const f of [...(this.lyttere[hva] ?? [])] as ((x: RunnerHendelser[K]) => void)[]) f(x); }
+
+  // -------------------------------------------------------------- avlesning
+
+  /** Forsøket spoles fram til et senere steg akkurat nå. */
+  get spoler(): boolean { return this.spolTil !== null; }
+  get ferdig(): boolean { return !!this.forsok && this.modus !== null && this.steg >= this.forsok.steg.length; }
+  private get gjeldende(): Steg | undefined { return this.forsok?.steg[this.steg]; }
+  /** 0..1 i gjeldende steg. */
+  get framdrift(): number {
+    const s = this.gjeldende;
+    if (!s) return this.ferdig ? 1 : 0;
+    if (this.utfort[this.steg] && !this.akt && this.nr >= s.handlinger.length) return s.observer && this.pauseIgjen > 0 ? 1 - 0.15 * klem(this.pauseIgjen / lesetid(s.observer), 0, 1) : 1;
+    let gjort = 0, sum = 0;
+    s.handlinger.forEach((a, i) => { const v = vekt(a); sum += v; if (i < this.nr) gjort += v * (i === this.nr - 1 && this.akt && !this.akt.ferdig ? this.akt.p : 1); });
+    return sum > 0 ? (gjort / sum) * (s.observer ? 0.85 : 1) : 0;
+  }
+  /** Simulerte sekunder per ekte sekund akkurat nå. */
+  get faktor(): number {
+    if (this.modus === null || this.ferdig || this.feil) return 1;
+    if (this.spolTil !== null) return 0;
+    if (!this.spiller) {
+      if (this.modus === 'veiledet') return 1;
+      return this.world.activities.some((x) => x !== this.akt) ? 1 : 0; // pause fryser alt, men ikke det brukeren selv setter i gang
+    }
+    return Math.min(MAKS_FAKTOR, this.f * this.raffing());
+  }
+  private get f(): number { return this.modus === 'veiledet' ? 1 : this.fart; }
+
+  /** Tiden går fortere mens man bare venter. */
+  private raffing(): number {
+    const a = this.akt?.action, t = this.aktTid;
+    if (!a || this.akt!.ferdig) return 1;
+    if (a.a === 'vent') {
+      if (a.fart !== undefined) return 1 + (Math.max(1, a.fart) - 1) * Math.min(1, t / 0.8);
+      const s = a.s ?? (a.til?.t === 'tid' ? a.til.s : undefined);
+      return s !== undefined ? Math.max(1, s / 6) : klem(2 ** ((t - 1.5) / 1.5), 1, 60);
+    }
+    if (a.a === 'titrer') return this.akt!.data.fase === 'raskt' ? 1 + 1.5 * klem((t - 3) / 2, 0, 1) : 1;
+    if (a.a === 'filtrer') return 1 + 7 * klem((t - 5) / 4, 0, 1);
+    return 1;
+  }
+
+  // -------------------------------------------------------------- styring
+
+  /** Rydder benken og setter alt på plass på et øyeblikk. */
+  settOpp(f: Forsok): void {
+    this.nullstill();
+    this.forsok = f;
+    this.utfort = f.steg.map(() => false);
+    const w = this.world;
+    this.egen = true;
+    w.clear();
+    let kamera = false;
+    f.oppsett.forEach((a, nr) => {
+      if (a.a === 'si') return;
+      const x = w.do(a, { straks: true });
+      if (x.avbrutt) this.meldFeil({ steg: -1, nr, action: a, grunn: x.avbrutt });
+      else if (a.a === 'kamera') { kamera = true; this.send('kamera', a); }
+    });
+    this.egen = false;
+    if (!kamera) { const mot = this.altPaBenken(); if (mot.length) this.send('kamera', { a: 'kamera', mot }); }
+    this.feil = null; // meldt; forsøket kan likevel prøves
+    this.sistT = w.t;
+    this.bilder = [w.serialize()];
+  }
+  start(f: Forsok, modus: Modus): void {
+    this.settOpp(f);
+    this.modus = modus;
+    this.spiller = modus === 'demo';
+    this.begynnSteg(0);
+  }
+  spill(): void {
+    if (this.modus === null || this.ferdig) return;
+    if (this.modus === 'veiledet' && !this.akt && this.nr === 0) { this.visSteg(); return; }
+    this.feil = null;
+    this.spiller = true;
+  }
+  pause(): void { this.spiller = false; }
+
+  neste(): void {
+    if (this.modus === null || this.ferdig || this.spolTil !== null) return;
+    const s = this.gjeldende!;
+    if (this.modus === 'veiledet') {
+      if (this.akt) this.slippAkt();
+      if (!s.ferdig) this.settUtfort();
+      this.videre();
+    } else if (this.utfort[this.steg] && !this.akt) this.videre();
+    else this.gaTil(this.steg + 1);
+  }
+  forrige(): void { if (this.modus !== null && this.steg > 0) this.gaTil(this.steg - 1); }
+  /**
+   * Hopp til et steg. Bakover (og framover, når steget er vist før) hentes benken fram slik den var. Ellers spoles det dit,
+   * litt i hvert kall av step(), så bildet ikke fryser.
+   */
+  gaTil(n: number): void {
+    const f = this.forsok;
+    if (!f || this.modus === null) return;
+    const mal = klem(Math.round(n), 0, f.steg.length);
+    this.feil = null; this.spolTil = null;
+    let fra = mal;
+    while (fra > 0 && this.bilder[fra] === undefined) fra--;
+    // Står vi nærmere målet enn det lagrede bildet, spoles det videre herfra.
+    if (mal <= this.steg || fra > this.steg) this.gjenopprett(fra);
+    else if (this.modus === 'veiledet' && this.rort && !this.utfort[this.steg]) this.gjenopprett(this.steg);
+    if (this.steg >= mal) { this.visKamera(); return; }
+    this.spolTil = mal;
+  }
+  /** Gjør ferdig spolingen nå, uten hensyn til bildet (tester og verktøy). */
+  spolFerdig(): void { while (this.spolTil !== null) this.spolLitt(Infinity); }
+
+  /** Utfør steget for brukeren. Har hun allerede begynt på det, settes benken først tilbake til starten av steget. */
+  visSteg(): void {
+    if (this.modus === null || this.ferdig || this.spolTil !== null) return;
+    if (this.akt && !this.akt.ferdig && this.spiller) return;
+    if (this.rort || this.nr > 0) this.gjenopprett(this.steg);
+    this.feil = null;
+    this.pauseIgjen = 0.3;
+    this.spiller = true;
+  }
+  /** Avslutt. Glasset står igjen på benken. */
+  stopp(): void { this.slippAkt(); this.nullstill(); }
+
+  private nullstill(): void {
+    this.forsok = null; this.modus = null; this.steg = 0; this.utfort = []; this.spiller = false; this.feil = null;
+    this.akt = null; this.nr = 0; this.pauseIgjen = 0; this.bilder = []; this.spolTil = null; this.rort = false; this.oppfyltTid = 0;
+  }
+  private slippAkt(): void {
+    const a = this.akt;
+    this.akt = null;
+    if (a && !a.ferdig) { this.egen = true; this.world.avbryt(a, 'Visningen er stoppet.'); this.egen = false; }
+  }
+
+  // -------------------------------------------------------------- tid
+
+  /** Driv avspillingen dt ekte sekunder. Gir faktoren verden skal gå med fram til neste kall. */
+  step(dt: number): number {
+    if (this.modus === null || !this.forsok) return 1;
+    if (this.world.t < this.sistT - 1e-6) { this.nullstill(); return 1; } // benken er ryddet eller hentet fra lager av noen andre
+    this.sistT = this.world.t;
+    if (this.spolTil !== null) { this.spolLitt(12); return 0; }
+    this.framover(dt * this.f);
+    if (this.modus === 'veiledet') this.sjekkFerdig(dt);
+    return this.faktor;
+  }
+  /** Som step(), men driver verden selv og stopper presist når ventingen er over. Returnerer simulert tid. */
+  kjor(dt: number, v: { fart?: number; budsjettMs?: number } = {}): number {
+    const w = this.world, start = w.t, a0 = this.akt, slutt = performance.now() + (v.budsjettMs ?? 14);
+    let igjen = dt * this.step(dt) * (v.fart ?? 1);
+    const a = this.akt ?? a0;
+    while (igjen > 1e-9) {
+      const h = Math.min(HAKK, igjen);
+      w.step(h); igjen -= h;
+      if ((a && a === this.akt && a.ferdig) || performance.now() > slutt) break;
+    }
+    this.sistT = w.t;
+    return w.t - start;
+  }
+
+  private spolLitt(ms: number): void {
+    const slutt = performance.now() + ms, w = this.world;
+    while (this.spolTil !== null) {
+      if (this.steg >= this.spolTil || this.feil) {
+        this.spolTil = null;
+        this.visKamera();
+        return;
+      }
+      if (this.utfort[this.steg] && !this.akt && this.modus === 'veiledet') { this.videre(); continue; }
+      const spilte = this.spiller;
+      this.spiller = true;
+      this.framover(HAKK);
+      this.spiller = spilte && !this.feil && !this.ferdig;
+      if (this.spolTil !== null && this.steg < this.spolTil) w.step(HAKK);
+      this.sistT = w.t;
+      if (performance.now() > slutt) return;
+    }
+  }
+
+  private framover(dt: number): void {
+    if (!this.spiller || this.ferdig) return;
+    const s = this.gjeldende!;
+    if (this.akt) {
+      this.aktTid += dt;
+      if (!this.akt.ferdig) return;
+      this.avsluttHandling(this.akt);
+      if (!this.spiller) return;
+    }
+    this.pauseIgjen -= dt;
+    if (this.pauseIgjen > 1e-9) return;
+    if (this.nr < s.handlinger.length) { this.utforHandling(s.handlinger[this.nr], s.handlinger[this.nr + 1]); return; }
+    if (!this.utfort[this.steg]) {
+      this.settUtfort();
+      this.pauseIgjen = this.modus === 'demo' ? (s.observer ? lesetid(s.observer) : 0.6) : 0;
+      if (this.modus === 'veiledet') this.spiller = false;
+      return;
+    }
+    if (this.modus === 'demo' || this.spolTil !== null) this.videre(); else this.spiller = false;
+  }
+  private utforHandling(a: Action, neste?: Action): void {
+    const nr = this.nr++;
+    if (a.a === 'si') {
+      const s = lesetid(a.tekst);
+      if (this.spolTil === null) this.send('si', { tekst: a.tekst, s });
+      this.pauseIgjen = neste && LANGE.has(neste.a) ? 0.8 : s; // teksten kan leses mens man venter
+      return;
+    }
+    this.egen = true;
+    const x = this.world.do(a);
+    this.egen = false;
+    this.akt = x; this.aktTid = 0;
+    this.send('handling', { steg: this.steg, nr, activity: x, fase: 'start' });
+    if (a.a === 'kamera' && !x.avbrutt && this.spolTil === null) this.send('kamera', a);
+    if (x.ferdig) this.avsluttHandling(x);
+  }
+  private avsluttHandling(x: Activity): void {
+    this.akt = null;
+    this.pauseIgjen = PAUSE[x.action.a] ?? 0.5;
+    this.send('handling', { steg: this.steg, nr: this.nr - 1, activity: x, fase: 'slutt' });
+    if (x.avbrutt) this.meldFeil({ steg: this.steg, nr: this.nr - 1, action: x.action, grunn: x.avbrutt });
+  }
+  private meldFeil(f: RunnerFeil): void {
+    this.feil = f;
+    this.spiller = false;
+    console.error(`Forsøket «${this.forsok?.id}», ${f.steg < 0 ? 'oppsettet' : `steg ${f.steg + 1}`}, handling ${f.nr + 1} (${f.action.a}): ${f.grunn}`);
+    this.send('feil', f);
+  }
+
+  // -------------------------------------------------------------- steg
+
+  private settUtfort(): void { if (!this.utfort[this.steg]) { this.utfort[this.steg] = true; this.send('utfort', { steg: this.steg, forsok: this.forsok! }); } }
+  private videre(): void { this.begynnSteg(this.steg + 1); }
+  private begynnSteg(n: number): void {
+    const f = this.forsok!, w = this.world, s = f.steg[n];
+    this.steg = n; this.nr = 0; this.akt = null; this.rort = false; this.oppfyltTid = 0; this.t0 = w.t;
+    this.bilder[n] = w.serialize();
+    this.pauseIgjen = s ? klem(lesetid(s.tekst) * 0.45, 1.2, 4) : 0; // tid til å begynne å lese
+    this.send('steg', { steg: n, forsok: f });
+    if (!s) { this.spiller = false; this.send('ferdig', { forsok: f, modus: this.modus! }); }
+    else if (this.modus === 'veiledet' && this.spolTil === null) this.visKamera();
+  }
+  private gjenopprett(n: number): void {
+    const f = this.forsok!, w = this.world, fram = n > this.steg;
+    this.akt = null;
+    this.egen = true;
+    w.restore(this.bilder[n]!);
+    this.egen = false;
+    this.sistT = this.t0 = w.t;
+    this.steg = n; this.nr = 0; this.rort = false; this.oppfyltTid = 0; this.pauseIgjen = this.gjeldende ? klem(lesetid(this.gjeldende.tekst) * 0.45, 1.2, 4) : 0;
+    this.utfort = f.steg.map((_, i) => i < n && (fram || this.utfort[i]));
+    this.send('steg', { steg: n, forsok: f });
+  }
+  /** Utsnittet som hører til gjeldende steg: stegets eget i veiledet modus, ellers det siste som ble brukt. */
+  private visKamera(): void {
+    const f = this.forsok!, w = this.world;
+    const finnes = (k: KameraHandling) => (typeof k.mot === 'string' ? [k.mot] : k.mot.filter((x): x is ObjId => typeof x === 'string')).every((id) => w.objekt(id));
+    const siste = (l: Action[]) => l.filter((a): a is KameraHandling => a.a === 'kamera' && finnes(a));
+    const her = this.modus === 'veiledet' ? siste(this.gjeldende?.handlinger ?? [])[0] : undefined;
+    const k = her ?? siste([...f.oppsett, ...f.steg.slice(0, this.steg).flatMap((s) => s.handlinger)]).at(-1);
+    this.send('kamera', k ?? { a: 'kamera', mot: this.altPaBenken() });
+  }
+  private altPaBenken(): ObjId[] { return [...this.world.objects.values()].filter((o) => !o.parent).map((o) => o.id); }
+
+  /** Haker av steget når det brukeren gjør, oppfyller betingelsen. Den må holde litt, så ikke et kort utslag teller. */
+  private sjekkFerdig(dt: number): void {
+    const s = this.gjeldende;
+    if (!s?.ferdig || this.utfort[this.steg] || this.spiller) return;
+    if (this.world.activities.length || !this.world.test(s.ferdig, this.t0)) { this.oppfyltTid = 0; return; }
+    this.oppfyltTid += dt;
+    if (this.oppfyltTid >= 0.4) this.settUtfort();
+  }
+}

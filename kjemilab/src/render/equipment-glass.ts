@@ -39,7 +39,8 @@ export function utstyrsglass(o: Glassvalg = {}): MeshStandardMaterial {
         ${o.massiv ? /* glsl */`
           if ( ! gl_FrontFacing ) discard;
           vec3 d = refract( - vR, normal, 0.667 ); d = normalize( d - 1.15 * normal * dot( d, normal ) * ( 1.0 - nv ) );
-          vec3 inn = uMiljoRetn( d, 0.12 ) * uTint * 0.85; float a = mix( 0.25, 0.92, smoothstep( 0.05, 0.9, 1.0 - nv ) );
+          // Midt på staven bøyes strålen lite og en ser nesten rett gjennom; mot kanten kommer lyset fra siden.
+          vec3 inn = mix( totalDiffuse, uMiljoRetn( d, 0.2 ), 0.6 ) * uTint * mix( 0.95, 0.12, smoothstep( 0.35, 0.95, 1.0 - nv ) ); float a = mix( 0.12, 0.92, smoothstep( 0.1, 0.75, 1.0 - nv ) );
           gl_FragColor = vec4( sp + inn * a, a );` : /* glsl */`
           float a = mix( 0.02 + 0.55 * kant, 0.62, uMatt );
           vec3 inn = totalDiffuse * uTint * mix( 0.22, 0.95, uMatt );

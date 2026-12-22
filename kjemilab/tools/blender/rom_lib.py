@@ -9,7 +9,7 @@ DELER = []          # (objekt, klasse) – klasse: 'A' lysmap, 'V' hjørnelys, '
 STR = {}            # flisstørrelse per materiale (m)
 
 def _ferdig(bm, navn, mat, klasse, uv='boks', rot=False, flis=None):
-    me = bpy.data.meshes.new(navn); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(navn); bm.normal_update()
     if uv == 'boks':
         lag = bm.loops.layers.uv.verify(); s = flis or STR.get(mat, 1.0); du, dv = random.random() * 3, random.random() * 3
         if mat in STR_FAST: du = dv = 0

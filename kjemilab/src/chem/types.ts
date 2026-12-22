@@ -90,7 +90,7 @@ export interface Dissolution {
   logK?: number;
   /** ΔH for oppløsningsreaksjonen, kJ/mol. Utelatt: regnes ut fra Hf. */
   dH?: number;
-  /** For lettløselige stoffer: løselighet [°C, g per 100 g vann]. Brukes i stedet for logK. */
+  /** For lettløselige stoffer: løselighet [°C, g per 100 g tilsatt vann]. Gram er av stoffet slik det står (med krystallvann). Brukes i stedet for logK. */
   s?: [number, number][];
   /** 'fri' = blandbar i alle forhold / dissosierer fullstendig (HCl, H2SO4, etanol). */
   fri?: boolean;
@@ -146,7 +146,7 @@ export interface Substance {
   farge: string;
   /** Farge som fint pulver hvis den avviker (I2-krystaller vs pulver, blåstein). */
   pulverfarge?: string;
-  /** Spektrum for ren væske/gass (NO2, Br2, Cl2). eps for gass regnes per mol/L gass. */
+  /** Spektrum for ren væske/gass (NO2, Br2, Cl2), eps for gass per mol/L gass. For faste stoffer: nyfelt stoff som svever i væsken. */
   bands?: Band[];
   metallisk?: boolean;
   /** Former man kan ta ut stoffet i. Første er standard. Tom for væsker og gasser. */
@@ -157,7 +157,7 @@ export interface Substance {
   losning?: { konsentrert?: number; vanlige: number[]; merknad?: string };
   /** Blandinger (klorin, eddik, rødkålsaft): sammensetning per liter eller per 100 g. */
   blanding?: { per: 'L' | '100g'; deler: { sub: SubstanceId; mol?: number; g?: number }[]; tetthet?: number };
-  /** Brennbart i luft: antennelsestemperatur °C og flammefarge/type. */
+  /** Brennbart i luft: antennelsestemperatur °C og flammen, som hex eller i ord ('blå', 'gul og sotende'). */
   brenner?: { Tign: number; flamme: string; /** Flammepunkt °C: dampen over væsken lar seg tenne herfra. */ flammepunkt?: number };
   /** Flammefarge (flammetest), sRGB-hex, og navn 'murstensrød'. */
   flammefarge?: { hex: string; navn: string };
@@ -220,7 +220,7 @@ export interface KineticReaction {
   /** Hvorfor, 1–4 setninger på elevnivå. */
   forklaring: string;
   effekter?: {
-    /** Lys per mol omsatt (luminol, magnesium). */
+    /** Lys: farge som hex, styrke 0–1 for flammer; for løsninger (luminol) lys per mol omsatt, ca. 1–10. */
     lys?: { farge: string; styrke: number };
     flamme?: { farge: string; type: 'gass' | 'metall' | 'væske' | 'fast' };
     gnister?: boolean;

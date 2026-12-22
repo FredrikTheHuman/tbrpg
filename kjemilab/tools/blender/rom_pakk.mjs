@@ -7,7 +7,7 @@ const ARB = process.argv[2], req = createRequire(resolve(ARB, 'npm/x.js'));
 const { NodeIO } = await import(req.resolve('@gltf-transform/core')), { ALL_EXTENSIONS } = await import(req.resolve('@gltf-transform/extensions')), F = await import(req.resolve('@gltf-transform/functions'));
 const { MeshoptEncoder, MeshoptDecoder } = await import(req.resolve('meshoptimizer')); await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
-const d = await io.read(resolve(ARB, 'rom_raa.glb')), ut = resolve(import.meta.dirname, '../../public/assets/rom.glb');
+const d = await io.read(resolve(ARB, 'rom_raa.glb')), ut = resolve(process.env.ROM_UT ?? resolve(import.meta.dirname, '../../public/assets'), 'rom.glb');
 // Materialer uten bilder trenger ingen UV0; lysmap-UV (TEXCOORD_1) finnes bare på rom_A.
 for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
   const mat = p.getMaterial(), tex = mat && (mat.getBaseColorTexture() || mat.getNormalTexture() || mat.getMetallicRoughnessTexture()), navn = mat?.getName() ?? '';

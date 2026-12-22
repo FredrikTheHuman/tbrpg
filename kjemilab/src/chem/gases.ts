@@ -1,6 +1,7 @@
 /** Gassdata: Henry-konstanter, luft og opplysninger om gasser som kjernen trenger selv om stoffdatabasen mangler dem. */
 import type { Substance, SubstanceId } from './types.ts';
 import { config } from './config.ts';
+import { HENRY as HENRY_DATA } from './data/components.ts';
 
 /** bar·L/(mol·K) */
 export const Rbar = 0.0831446;
@@ -9,15 +10,15 @@ export const Rbar = 0.0831446;
  * Henry-konstanter for løselighet ved 298,15 K, mol/(L·bar), og −d ln kH/d(1/T)-faktoren i kelvin.
  * R. Sander, «Compilation of Henry's law constants (version 5)», ACP 2023. CO2: samme verdi som phreeqc.dat.
  */
-export const HENRY: Record<SubstanceId, { kH: number; B: number }> = {
-  O2: { kH: 1.3e-3, B: 1600 }, H2: { kH: 7.8e-4, B: 500 }, N2: { kH: 6.4e-4, B: 1300 },
-  CO2: { kH: 3.36e-2, B: 2400 }, NH3: { kH: 59, B: 4200 }, SO2: { kH: 1.3, B: 2900 }, H2S: { kH: 0.1, B: 2100 },
-  Cl2: { kH: 0.092, B: 2500 }, Br2: { kH: 0.72, B: 4400 }, I2: { kH: 3.1, B: 4600 }, O3: { kH: 0.01, B: 2600 },
-  NO: { kH: 1.9e-3, B: 1500 }, NO2: { kH: 1.2e-2, B: 2400 }, N2O: { kH: 2.4e-2, B: 2700 }, CO: { kH: 9.8e-4, B: 1300 },
+export const HENRY: Record<SubstanceId, { kH: number; B: number; /** Setsjenov, L/mol */ kS?: number }> = {
+  // Uorganiske: samme tabell som stoffdataene. HCl over saltsyre regnes av pHCl().
+  ...Object.fromEntries(Object.entries(HENRY_DATA).filter(([k]) => k !== 'HCl').map(([k, h]) => [k, { kH: h.KH, B: (-h.dH * 1000) / 8.314462, kS: h.kS }])),
+  O3: { kH: 0.01, B: 2600 }, NO2: { kH: 1.2e-2, B: 2400 }, N2O: { kH: 2.4e-2, B: 2700 },
   metan: { kH: 1.4e-3, B: 1700 }, etan: { kH: 1.9e-3, B: 2300 }, propan: { kH: 1.5e-3, B: 2700 }, butan: { kH: 1.2e-3, B: 3100 },
   eten: { kH: 4.8e-3, B: 1800 }, propen: { kH: 4.8e-3, B: 3400 }, etyn: { kH: 4.1e-2, B: 1800 },
 };
-export const henry = (h: { kH: number; B: number }, T: number) => h.kH * Math.exp(h.B * (1 / T - 1 / 298.15));
+/** I er ionestyrken: salt driver gassen ut. */
+export const henry = (h: { kH: number; B: number; kS?: number }, T: number, I = 0) => h.kH * Math.exp(h.B * (1 / T - 1 / 298.15) - (I > 0 && h.kS ? 2.302585 * h.kS * Math.min(I, 12) : 0));
 
 /**
  * Damptrykk av HCl over saltsyre, bar. log(a·a/K) med K = 2·10⁶ mol²/(L²·bar) (Sander) er bare riktig i fortynnet løsning;

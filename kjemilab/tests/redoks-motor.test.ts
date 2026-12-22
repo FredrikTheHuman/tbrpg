@@ -27,7 +27,7 @@ describe('kombinasjon av halvreaksjoner', () => {
   it('skriver ligningen på vanlig form', () => {
     const r = rater({ n: { 's:Zn': 0.01, 'aq:Cu+2': 0.05 }, pH: 5 });
     expect(r).toHaveLength(1);
-    expect(r[0].ligning).toBe('Cu²⁺(aq) + Zn(s) → Cu(s) + Zn²⁺(aq)');
+    expect(r[0].ligning).toBe('Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)');
     expect(r[0].effekter).toEqual({ paa: 'Zn', form: 'belegg' });
   });
   it('Nernst: ΔE = 0,059 V per dekade for ett elektron', () => {
@@ -52,7 +52,7 @@ describe('spenningsrekka', () => {
     else if (!['Mg+2', 'Al+3'].includes(ion)) expect(feller).toBe(true);
   });
   it('Cu + 2Ag⁺ går, Cu + Zn²⁺ går ikke, Ag + Cu²⁺ går ikke', () => {
-    expect(rater({ n: { 's:Cu': 0.01, 'aq:Ag+': 0.01 }, pH: 5 }).map((r) => r.ligning)).toContain('2Ag⁺(aq) + Cu(s) → 2Ag(s) + Cu²⁺(aq)');
+    expect(rater({ n: { 's:Cu': 0.01, 'aq:Ag+': 0.01 }, pH: 5 }).map((r) => r.ligning)).toContain('Cu(s) + 2Ag⁺(aq) → Cu²⁺(aq) + 2Ag(s)');
     expect(rater({ n: { 's:Cu': 0.01, 'aq:Zn+2': 0.01 }, pH: 5 })).toEqual([]);
     expect(rater({ n: { 's:Ag': 0.01, 'aq:Cu+2': 0.01 }, pH: 5 })).toEqual([]);
   });

@@ -3,7 +3,7 @@ import {
   BufferAttribute, BufferGeometry, CircleGeometry, Color, DoubleSide, DynamicDrawUsage, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh,
   MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4,
 } from 'three';
-import { FX, FX_LAG, FX_ORDEN, fxUniforms, klem, mot, rgb, settBlanding, slump, v3, type Effekt, type Rgb } from './felles.ts';
+import { FX, FX_LAG, FX_ORDEN, fxUniforms, mot, rgb, settBlanding, slump, v3, type Effekt, type Rgb } from './felles.ts';
 import { FELLES } from './glsl.ts';
 
 const G = 9.81;

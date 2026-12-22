@@ -254,10 +254,43 @@ def tavle():
     g = fbm(1024, 60, 4, 512); g = np.asarray(Image.fromarray((np.clip(g * .2 + .5, 0, 1) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
     a = a * (1 - .05 * np.clip(g - .4, 0, 1) - .03 * (s - s.mean()))[..., None]; skriv('tavle', a)
 
+def oppslag():
+    # 4 × 2 ark (A4) til oppslagstavla: timeplan, resultatark, grafer, elevtegninger av molekyler
+    W, H = 1024, 724; im = Image.new('RGB', (W, H), 'white'); hand = lambda s: ImageFont.truetype(f'{SRC}/hand.ttf', s) if os.path.exists(f'{SRC}/hand.ttf') else F('Regular', int(s * .8))
+    for i in range(8):
+        x, y = (i % 4) * 256, (i // 4) * 362; d = ImageDraw.Draw(im); d.rectangle([x, y, x + 255, y + 361], fill=['#fdfdfb', '#fbf9ef', '#f3f8fd', '#fdf6d8', '#fdfdfb', '#f7fbf3', '#fdfdfb', '#fff3ee'][i]); t = ['Romplan 2. etg.', 'Kjemi 1 – uke 47', 'Forsøk: elektrolyse', 'Ryddeuke!', 'Prøveresultater', 'Løselighet', 'Etansyre', 'Labgruppe C'][i]
+        d.text((x + 20, y + 20), t, font=hand(36) if i in (3, 7) else F('Bold', 22), fill='#1c2a36')
+        if i in (0, 4, 7):
+            for r in range(11): d.line([x + 20, y + 70 + r * 24, x + 236, y + 70 + r * 24], fill='#8a949c', width=1)
+            for k in range(5): d.line([x + 20 + k * 54, y + 70, x + 20 + k * 54, y + 310], fill='#8a949c', width=1)
+            for r in range(10):
+                for k in range(4):
+                    if random.random() < .7: d.rectangle([x + 26 + k * 54, y + 79 + r * 24, x + 26 + k * 54 + random.randint(14, 38), y + 84 + r * 24], fill=random.choice(['#5b6670', '#5b6670', '#2f6fb0', '#b5432e']))
+        elif i in (1, 2, 3):
+            for r in range(16): d.line([x + 20, y + 74 + r * 17, x + random.randint(150, 236), y + 74 + r * 17], fill='#66717a', width=3)
+            if i == 2: d.rectangle([x + 60, y + 190, x + 200, y + 330], fill='#dfe9f2'); d.line([x + 95, y + 210, x + 95, y + 310], fill='#333', width=7); d.line([x + 165, y + 210, x + 165, y + 310], fill='#b0662e', width=7); d.arc([x + 90, y + 195, x + 170, y + 235], 180, 360, fill='#222', width=3)
+        elif i == 5:
+            d.line([x + 40, y + 80, x + 40, y + 320, x + 236, y + 320], fill='#222', width=3)
+            for q, c in ((1.8, '#b5432e'), (1.2, '#2f6fb0'), (.7, '#2f8f4e')): d.line([(x + 40 + k * 19, y + 310 - 200 * (k / 10) ** (1 / q) * q / 2) for k in range(11)], fill=c, width=3)
+        else:
+            P = {'C1': (90, 190), 'C2': (150, 160), 'O1': (150, 105), 'O2': (205, 190)}
+            for a, b in (('C1', 'C2'), ('C2', 'O1'), ('C2', 'O2')): d.line([x + P[a][0], y + P[a][1], x + P[b][0], y + P[b][1]], fill='#333', width=5)
+            for k, (u, v) in P.items(): d.ellipse([x + u - 17, y + v - 17, x + u + 17, y + v + 17], fill='#444' if k[0] == 'C' else '#c4312b')
+            d.text((x + 60, y + 260), 'CH₃COOH', font=F('SemiBold', 26), fill='#1c2a36')
+    skriv('oppslag', im)
+
+def klokke():
+    # Urskive, 512 × 512; viserne tegnes levende i room.ts
+    n = 1024; im = Image.new('RGB', (n, n), '#f3f2ec'); d = ImageDraw.Draw(im); c = n / 2
+    for i in range(60):
+        a = i * math.pi / 30; r0, r1, b = (.415, .47, 15) if i % 5 == 0 else (.448, .47, 5); d.line([c + n * r0 * math.sin(a), c - n * r0 * math.cos(a), c + n * r1 * math.sin(a), c - n * r1 * math.cos(a)], fill='#16181a', width=b)
+    for i in range(1, 13): a = i * math.pi / 6; d.text((c + n * .345 * math.sin(a), c - n * .345 * math.cos(a)), str(i), font=F('SemiBold', 104), fill='#16181a', anchor='mm')
+    skriv('klokke', im.resize((512, 512), Image.LANCZOS))
+
 def lerret():
     # Tett mørkleggingsstoff til rullegardin
     n = 256; yy, xx = np.mgrid[:n, :n]; h = np.sin(xx * math.pi / 2) * .5 + np.sin(yy * math.pi / 2) * .5 + .3 * stoy(n, 1)
     skriv('stoff_normal', normal(h, .35))
 
-for f in (benk, gulv, himling, vegg, fliser, tre, stal, periodesystem, etiketter, skilt, tavle, lerret):
+for f in (benk, gulv, himling, vegg, fliser, tre, stal, periodesystem, etiketter, skilt, tavle, oppslag, klokke, lerret):
     if KUN is None or f.__name__ in KUN: f(); print(f.__name__, flush=True)

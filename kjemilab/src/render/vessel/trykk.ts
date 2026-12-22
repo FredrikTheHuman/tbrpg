@@ -82,7 +82,8 @@ export function lagEtikett(p: GlassProfile, tekst: string): EtikettBilde {
   if (flaske) { g.strokeStyle = '#1d4f86'; g.lineWidth = 6; g.strokeRect(24, 24, W - 48, hh - 48); }
   g.fillStyle = flaske ? '#1a1c20' : '#23262e';
   // Del på linjer og finn største skrift som får plass.
-  const ord = tekst.split(/\s+/); let best: { s: number; l: string[] } = { s: 14, l: [tekst] };
+  // Tall og enhet skal stå på samme linje.
+  const ord = tekst.trim().split(/\s+(?!(?:mol\/L|g\/L|M|mM|%|ml|mL|L|g|mg|kg|°C)(?:\s|$))/); let best: { s: number; l: string[] } = { s: 14, l: [tekst] };
   for (let s = Math.floor(hh * 0.6); s >= 14; s -= 4) {
     g.font = `${flaske ? 640 : 600} ${s}px ${FONT}`; const l: string[] = []; let k = '';
     for (const o of ord) { const n = k ? `${k} ${o}` : o; if (g.measureText(n).width > W - 90 && k) { l.push(k); k = o; } else k = n; }

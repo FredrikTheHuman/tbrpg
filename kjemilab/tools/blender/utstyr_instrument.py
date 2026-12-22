@@ -181,7 +181,7 @@ def multimeter():
         bosse(p, x, 60, c, m, y=2.3)
     for x, c in ((-22, 'plast_graa'), (0, 'plast_graa'), (22, 'plast_gul')):
         p.legg(prisme(rekt(14, 6.4, 3.1, 4), 1.0, 0.4, 2, bunn=False).flytt(x, 2.4, -30.5), c)
-    p.anker('minus', 8.5, 3.6, 60); p.anker('pluss', 25.5, 3.6, 60); p.anker('velger', 0, 12, 10)
+    p.anker('minus', 8.5, 3.6, 60); p.anker('pluss', 25.5, 3.6, 60); p.anker('pluss_ma', -8.5, 3.6, 60); p.anker('pluss_a', -25.5, 3.6, 60); p.anker('velger', 0, 12, 10)
     # støtte
     t = p.pkt(0, -D + 5.5, -28); b0 = A(0, 1.2, t[2] - 30)
     for s in (-1, 1):

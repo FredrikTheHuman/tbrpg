@@ -459,11 +459,7 @@ void main() {
     float t; vec3 n;
     if (iGlass) {
       bool ytre;
-      if (!treffGlass(p, d, t, n, ytre)) { slutt = 1.; sluttP = tilVerden(p); sluttD = uRot * dL;
-#ifdef FEIL
- col=vec3(5.,0.,0.); thr*=0.;
-#endif
- break; }
+      if (!treffGlass(p, d, t, n, ytre)) { slutt = 1.; sluttP = tilVerden(p); sluttD = uRot * dL; break; }
       p += d * t; thr *= exp(-uGlassAbs * t); lod = bunt(lod);
       float c = dot(d, n);
       if (ytre) {
@@ -541,9 +537,6 @@ void main() {
     else slutt = 3.;
   }
   if (slutt < .5) {
-#ifdef FEIL
-    col = vec3(0., 0., 5.); thr *= 0.;
-#endif
     // Fanget av totalrefleksjon: lyset ledes nedover i veggen og slipper sent ut. Derfor er glasskanter mørke og grønnlige.
     if (iGlass) { col += thr * exp(-uGlassAbs * 7.) * irr(normalize(vec3(sluttD.x, -.35, sluttD.z))) * mix(.62, .3, smoothstep(.3, 1.6, p.y)); slutt = 2.; }
     else { sluttP = tilVerden(p); sluttD = uRot * dL; }

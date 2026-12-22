@@ -1,0 +1,253 @@
+# Slik skriver du et forsøk
+
+Faget står i `docs/FORSOK.md`. Forbildene er `titrering-sterk-syre` og `pavisning-karbondioksid` i `src/handbook/forsok/_monster.ts`.
+Les dem før du begynner, og se dem kjørt med `node tools/kjemi/forsok.ts titrering-sterk-syre`.
+
+## Arbeidsgang
+
+1. Skriv `oppsett`, og se på benken: `node tools/kjemi/forsok.ts <id> --plan`
+2. Skriv ett steg om gangen, og kjør så langt du er kommet: `node tools/kjemi/forsok.ts <id> --steg 3`
+3. Les tallene i rapporten. Stemmer de med «Sjekk» i `docs/FORSOK.md`? Skriv kravene som `forvent`.
+4. Kjør hele forsøket til det står «Ingen feil.» `--alle` kjører alle forsøkene, `--kort` viser bare det viktigste.
+5. Lag en testfil for forsøkene dine:
+
+```ts
+import { describe, expect, test } from 'vitest';
+import { KJEMI1 } from '../src/handbook/forsok/kjemi1.ts';
+import { feiltekst, kjorForsok } from './handbok-rigg.ts';
+
+describe('kjemi 1', () => {
+  test.each(KJEMI1.map((f) => [f.id, f] as const))('%s', (_, f) => { expect(kjorForsok(f).feil.map(feiltekst)).toEqual([]); }, 30_000);
+});
+```
+
+Hvert forsøk skal ta under 5 sekunder å regne ut. Regnetiden står nederst i rapporten.
+
+Gir motoren feil svar, skal du ikke tilpasse teksten eller kravet i stillhet. Skriv ned det minste som viser feilen, og meld fra.
+
+## Hva riggen krever
+
+- Ingen handling blir avbrutt. Alle `forvent` holder både når steget er gjort og etter lesepausen.
+- `ferdig` er usann før steget og sann etterpå. Hvert steg har `observer` eller `ferdig`.
+- Alt på benken står i `utstyr` med riktig antall, og alt i `utstyr` blir brukt. Det samme gjelder stoff-id-ene i `kjemikalier`.
+- Ingenting overlapper eller står utenfor arbeidsflaten, og det søles ikke mer enn 0,3 mL i et steg.
+- Farer som motoren melder, er omtalt i `hms.tekst`.
+- Desimalkomma i teksten, mL og L med stor L, 1–5 avsnitt bakgrunn og minst tre steg.
+
+## Benken
+
+Arbeidsflaten er x fra −0,95 (venstre) til 0,95 og z fra −0,32 (bak) til 0,34 (foran), i meter.
+
+| Hva | Hvor |
+|---|---|
+| Det forsøket handler om | x ≈ 0, z ≈ 0 |
+| Stativ med byretteklemme | `[-0.062, 0.006]` gir kolben under byretta i (0, 0) |
+| Flasker | venstre side, z ≈ −0,13 |
+| Glass du heller fra | venstre side, z ≈ 0,03 |
+| Avfall, ferdige glass, sprøyteflaske | høyre side |
+| Verktøy | foran, z ≈ 0,2 |
+
+Radius: begerglass 100 mL 2,6 cm og 250 mL 3,6 cm, erlenmeyerkolbe 250 mL 4,2 cm, reagensrørstativ 11,6 cm, vekt 11,7 cm. Pipetta ligger og er 50 cm lang.
+`--plan` viser avtrykkene.
+
+## Handlingene
+
+- **Sitter noe i noe annet, går det an å utelate `at` i `ta-fram`** når neste handling er `plasser`. Tomt spor finnes selv; skriv `slot` når det er flere.
+- **`vent`**: bruk helst `til` med noe målbart, og sett `maks`. Uten `fart` raffes tiden automatisk, først sakte og så raskere.
+  `fart: 1` når det skjer noe som skal ses. Et tall over 1 gir fast raffing. `vent` med `s` går på omtrent seks sekunder når `s` er stor.
+- **`kamera`**: `vinkel` er [sideveis, høyde] i grader. 0 er rett forfra, positiv sideveis er fra høyre, og høyde er over vannrett. `avstand` er i meter.
+  Uten `avstand` får alt i `mot` plass. Gode valg er `[8, 14]` for et glass, `[0, 8]` for reagensrør og `[8, 0]` for avlesning av byrette.
+- **`si`** er fortellerstemmen. Bruk den bare til noe som ikke står i `tekst` eller `tips`.
+- **`les-av`** med `navn` gir en måling i rapporten og i journalen.
+- **Stoff-id-er** er ikke alltid det du tror: eddiksyre heter `etansyre`, og `eddik` er den ferdige 7 %-løsningen. Slå opp slik, fra `kjemilab/`:
+  `node -e "import('./src/chem/parse.ts').then(m=>console.log(m.tolk('20 mL 0,1 M eddiksyre').reagens))"`
+- **Stoffmengder** i `mol` og `kons` må ha fase: `aq:Na+`, `s:CaCO3`, `g:CO2` (bar), `org:heptan`. Uten fase blir svaret 0. Riggen sier fra.
+
+## Fallgruver
+
+- Trakta renner etter. Vent til den er tom før du tar den bort, ellers havner luten på benken.
+- Steng krana før byretta er tom.
+- `ferdig` med `<` er ofte sann før steget. Sjekk noe som *kommer*, ikke noe som mangler.
+- Skarpe omslag går forbi på én dråpe. Godta hele området fra første varige fargeskifte: gult til grønt eller blått er `hue: [75, 240]`.
+- Natron i eddik er ferdig på tre sekunder. Koble slangen før du heller, og sett i proppen med en gang.
+- En løsning som får stå, fordamper litt og tar opp CO₂. Ikke krev mer enn tre gjeldende siffer.
+
+## Oppskrifter
+
+Alle oppskriftene kjøres av `tests/handbok-monster.test.ts`, så de virker med motoren slik den er nå. `slutt` er det som er sant etterpå.
+
+### Titrering
+
+Fylling, skylling og avlesning står i `titrering-sterk-syre`. Dette er kjernen.
+
+```js oppskrift
+{ navn: 'titrering',
+  oppsett: [
+    { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.062, 0.006] },
+    { a: 'ta-fram', type: 'byretteklemme', id: 'klemme' }, { a: 'plasser', id: 'klemme', i: 'stativ' },
+    { a: 'ta-fram', type: 'byrette', id: 'byrette', innhold: [{ sub: 'NaOH', M: 0.1, mL: 50 }] }, { a: 'plasser', id: 'byrette', i: 'klemme' },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe', storrelse: '250', at: [0.2, 0.1], innhold: [{ sub: 'etansyre', M: 0.1, mL: 20 }, { sub: 'H2O', mL: 20 }] },
+  ],
+  handlinger: [
+    { a: 'tilsett', til: 'kolbe', hva: { sub: 'fenolftalein', drops: 3 } },
+    { a: 'plasser', id: 'kolbe', i: 'byrette' },
+    { a: 'titrer', byrette: 'byrette', til: { t: 'farge', obj: 'kolbe', hue: [290, 345], metningMin: 0.08 } },
+    { a: 'les-av', id: 'byrette', navn: 'Sluttvolum' },
+  ],
+  slutt: [{ t: 'maler', obj: 'byrette', min: 19.8, max: 20.3 }, { t: 'pH', obj: 'kolbe', op: '>', v: 8 }] }
+```
+
+### Gassoppsamling over vann
+
+Målesylinderen settes i sporet `oppsamling` i et kar med vann. Da er den full av vann og står opp ned. Den viser gassvolumet.
+
+```js oppskrift
+{ navn: 'gassoppsamling',
+  oppsett: [
+    { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [0.28, 0], innhold: [{ sub: 'H2O', mL: 1500 }] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '100' }, { a: 'plasser', id: 'sylinder', i: 'kar', slot: 'oppsamling' },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe', storrelse: '100', at: [0, 0], innhold: [{ sub: 'HCl', M: 2, mL: 50 }] },
+    { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [-0.12, 0.08] },
+  ],
+  handlinger: [
+    { a: 'koble', fra: 'propp', til: 'sylinder', med: 'slange' },
+    { a: 'tilsett', til: 'kolbe', hva: { sub: 'Mg', g: 0.06, form: 'band' } },
+    { a: 'plasser', id: 'propp', i: 'kolbe' },
+    { a: 'vent', til: { t: 'maler', obj: 'sylinder', min: 40 }, maks: 300 },
+    { a: 'vent', s: 60 },
+    { a: 'les-av', id: 'sylinder', navn: 'Gassvolum' },
+  ],
+  slutt: [{ t: 'maler', obj: 'sylinder', min: 50, max: 66 }] }
+```
+
+### Filtrering
+
+`filtrer` heller litt om gangen, så trakta ikke renner over. Fell ut stoffet først, og la det synke.
+
+```js oppskrift
+{ navn: 'filtrering',
+  oppsett: [
+    { a: 'ta-fram', type: 'begerglass', id: 'beger', storrelse: '100', at: [-0.12, 0.03], innhold: [{ sub: 'CuSO4', M: 0.2, mL: 20 }] },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe', storrelse: '250', at: [0.03, 0] },
+    { a: 'ta-fram', type: 'trakt', id: 'trakt', state: { filterpapir: true } }, { a: 'plasser', id: 'trakt', i: 'kolbe' },
+  ],
+  handlinger: [
+    { a: 'tilsett', til: 'beger', hva: { sub: 'NaOH', M: 0.5, mL: 20 } },
+    { a: 'rør', id: 'beger', s: 5 },
+    { a: 'vent', s: 30 },
+    { a: 'filtrer', fra: 'beger', trakt: 'trakt' },
+  ],
+  slutt: [{ t: 'fast', obj: 'trakt', sub: 'Cu(OH)2', minG: 0.3 }, { t: 'volum', obj: 'kolbe', op: '>', mL: 30 }, { t: 'farge', obj: 'kolbe', metningMax: 0.1 }] }
+```
+
+### Destillasjon
+
+Kolben henger i klemma over brenneren. Kjøleren settes i destillasjonshodet, og forlaget (`under`) i kjøleren.
+
+```js oppskrift
+{ navn: 'destillasjon',
+  oppsett: [
+    { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.2, 0] },
+    { a: 'ta-fram', type: 'klemme', id: 'klemme' }, { a: 'plasser', id: 'klemme', i: 'stativ' },
+    { a: 'ta-fram', type: 'rundkolbe', id: 'kolbe', storrelse: '250', innhold: [{ sub: 'etanol', mL: 50 }, { sub: 'H2O', mL: 50 }] }, { a: 'plasser', id: 'kolbe', i: 'klemme' },
+    { a: 'ta-fram', type: 'destillasjonsbro', id: 'hode' }, { a: 'plasser', id: 'hode', i: 'kolbe' },
+    { a: 'ta-fram', type: 'liebigkjoler', id: 'kjoler', state: { vann: true } }, { a: 'plasser', id: 'kjoler', i: 'hode' },
+    { a: 'ta-fram', type: 'termometer', id: 'termometer' }, { a: 'plasser', id: 'termometer', i: 'hode' },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'forlag', storrelse: '100' }, { a: 'plasser', id: 'forlag', i: 'kjoler' },
+    { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner' }, { a: 'plasser', id: 'brenner', i: 'stativ', slot: 'fot' },
+  ],
+  handlinger: [
+    { a: 'tenn', id: 'brenner' },
+    { a: 'vent', til: { t: 'volum', obj: 'forlag', op: '>', mL: 20 }, maks: 1200 },
+    { a: 'les-av', id: 'termometer', navn: 'Damptemperatur' },
+    { a: 'slukk', id: 'brenner' },
+  ],
+  slutt: [{ t: 'volum', obj: 'forlag', op: '>', mL: 20 }, { t: 'kons', obj: 'forlag', ref: 'aq:etanol', op: '>', v: 10 }] }
+```
+
+### Elektrolyse
+
+Pluss gir anoden. Hendelsene heter `elektrode:Cl2/Cl-:oks` og `elektrode:Cu+2/Cu:red`. Belegget ligger i `state.belegg`.
+
+```js oppskrift
+{ navn: 'elektrolyse',
+  oppsett: [
+    { a: 'ta-fram', type: 'begerglass', id: 'beger', storrelse: '100', at: [0, 0], innhold: [{ sub: 'CuCl2', M: 0.5, mL: 80 }] },
+    { a: 'ta-fram', type: 'elektrode', id: 'anode', state: { sub: 'C' } }, { a: 'plasser', id: 'anode', i: 'beger' },
+    { a: 'ta-fram', type: 'elektrode', id: 'katode', state: { sub: 'C' } }, { a: 'plasser', id: 'katode', i: 'beger' },
+    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.3, -0.1] },
+  ],
+  handlinger: [
+    { a: 'koble', fra: 'strom', til: 'anode', med: 'ledning', polFra: '+' },
+    { a: 'koble', fra: 'strom', til: 'katode', med: 'ledning', polFra: '-' },
+    { a: 'sett', id: 'strom', felt: 'U', verdi: 4 },
+    { a: 'sett', id: 'strom', felt: 'pa', verdi: true },
+    { a: 'vent', s: 180 },
+    { a: 'sett', id: 'strom', felt: 'pa', verdi: false },
+  ],
+  slutt: [{ t: 'hendelse', id: 'elektrode:Cl2/Cl-:oks' }, { t: 'hendelse', id: 'elektrode:Cu+2/Cu:red' }] }
+```
+
+### Reagensrørserie
+
+Fyll rørene med det samme, og tilsett ulike stoffer. Etiketter gjør at eleven vet hva som er hva.
+
+```js oppskrift
+{ navn: 'reagensrørserie',
+  oppsett: [
+    { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [0, 0] },
+    { a: 'ta-fram', type: 'reagensror', id: 'klorid', etikett: 'Cl⁻', innhold: [{ sub: 'NaCl', M: 0.1, mL: 3 }] }, { a: 'plasser', id: 'klorid', i: 'rorstativ', slot: 'hull2' },
+    { a: 'ta-fram', type: 'reagensror', id: 'jodid', etikett: 'I⁻', innhold: [{ sub: 'KI', M: 0.1, mL: 3 }] }, { a: 'plasser', id: 'jodid', i: 'rorstativ', slot: 'hull3' },
+    { a: 'ta-fram', type: 'reagensror', id: 'nitrat', etikett: 'NO₃⁻', innhold: [{ sub: 'KNO3', M: 0.1, mL: 3 }] }, { a: 'plasser', id: 'nitrat', i: 'rorstativ', slot: 'hull4' },
+  ],
+  handlinger: [
+    { a: 'tilsett', til: 'klorid', hva: { sub: 'AgNO3', M: 0.1, drops: 10 } },
+    { a: 'tilsett', til: 'jodid', hva: { sub: 'AgNO3', M: 0.1, drops: 10 } },
+    { a: 'tilsett', til: 'nitrat', hva: { sub: 'AgNO3', M: 0.1, drops: 10 } },
+    { a: 'vent', s: 3, fart: 1 },
+  ],
+  slutt: [{ t: 'fast', obj: 'klorid', sub: 'AgCl', minG: 0.005 }, { t: 'fast', obj: 'jodid', sub: 'AgI', minG: 0.008 }, { t: 'farge', obj: 'nitrat', metningMax: 0.05 }] }
+```
+
+### Oppvarming
+
+Trefot med brenner under. En varmeplate er tryggere ved brennbare væsker: `sett` feltet `varme` i °C.
+
+```js oppskrift
+{ navn: 'oppvarming',
+  oppsett: [
+    { a: 'ta-fram', type: 'trefot', id: 'trefot', at: [0, 0] },
+    { a: 'ta-fram', type: 'begerglass', id: 'beger', storrelse: '250', innhold: [{ sub: 'H2O', mL: 100 }] }, { a: 'plasser', id: 'beger', i: 'trefot', slot: 'topp' },
+    { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner' }, { a: 'plasser', id: 'brenner', i: 'trefot', slot: 'under' },
+    { a: 'ta-fram', type: 'termometer', id: 'termometer' }, { a: 'plasser', id: 'termometer', i: 'beger' },
+  ],
+  handlinger: [
+    { a: 'tenn', id: 'brenner' },
+    { a: 'vent', til: { t: 'temp', obj: 'beger', op: '>', C: 60 }, maks: 600 },
+    { a: 'slukk', id: 'brenner' },
+    { a: 'les-av', id: 'termometer', navn: 'Temperatur' },
+  ],
+  slutt: [{ t: 'temp', obj: 'beger', op: '>', C: 58 }] }
+```
+
+### Kalorimeter
+
+Termometeret bruker et halvt minutt på å stille seg inn. Vent før du leser av, både før og etter.
+
+```js oppskrift
+{ navn: 'kalorimeter',
+  oppsett: [
+    { a: 'ta-fram', type: 'kalorimeter', id: 'kalorimeter', at: [0, 0], innhold: [{ sub: 'HCl', M: 1, mL: 50 }] },
+    { a: 'ta-fram', type: 'termometer', id: 'termometer' }, { a: 'plasser', id: 'termometer', i: 'kalorimeter' },
+    { a: 'ta-fram', type: 'begerglass', id: 'lut', storrelse: '100', at: [-0.15, 0.03], innhold: [{ sub: 'NaOH', M: 1, mL: 50 }] },
+  ],
+  handlinger: [
+    { a: 'vent', s: 40 },
+    { a: 'les-av', id: 'termometer', navn: 'Starttemperatur' },
+    { a: 'hell', fra: 'lut', til: 'kalorimeter' },
+    { a: 'rør', id: 'kalorimeter', s: 10 },
+    { a: 'vent', s: 30 },
+    { a: 'les-av', id: 'termometer', navn: 'Høyeste temperatur' },
+  ],
+  slutt: [{ t: 'maler', obj: 'termometer', min: 25.5, max: 27.2 }] }
+```

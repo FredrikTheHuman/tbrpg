@@ -42,7 +42,11 @@ export function kombiner(ox: RedoxCouple, red: RedoxCouple): { stoich: Record<Re
   const n = (ox.n * red.n) / g(ox.n, red.n), a = n / ox.n, b = n / red.n;
   const st: Record<Ref, number> = {};
   const legg = (d: Record<Ref, number>, f: number) => { for (const r in d) st[r] = (st[r] ?? 0) + d[r] * f; };
-  legg(ox.ox, -a); legg(ox.red, a); legg(red.red, -b); legg(red.ox, b);
+  // Metallet som oksideres, skrives først: Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)
+  const metall = Object.keys(red.red).some((r) => r.startsWith('s:'));
+  if (metall) { legg(red.red, -b); legg(red.ox, b); }
+  legg(ox.ox, -a); legg(ox.red, a);
+  if (!metall) { legg(red.red, -b); legg(red.ox, b); }
   const kort = forkort(st);
   const foerste = Object.keys(kort)[0];
   return { stoich: kort, n: foerste ? (n * kort[foerste]) / st[foerste] : n };
@@ -210,7 +214,7 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         const omf = omfangTilLikevekt(f.stoich, (f.n * F * dE) / (R * x.T), x, tomt);
         // Likevekt praktisk talt helt til venstre: sporomsetningen er usynlig og skal ikke stå i loggen.
         if (omf < 0.02 * Math.min(loest, tomt)) continue;
-        tak = 0.6 * omf;
+        tak = 0.6 * omf; // under dette ville to par nær likevekt svinge fram og tilbake
       }
       rate = Math.min(rate, tak / dt);
       if (!(rate > 0)) continue;

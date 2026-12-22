@@ -1,6 +1,6 @@
-/** Det som skjer inne i væsken: virvler av farge og bunnfall, krystallsnø («gullregn»), sølvspeil og kjemiluminescens. */
+/** Det som skjer inne i væsken: virvler av farge og bunnfall, krystallsnø («gullregn») og kjemiluminescens. */
 import {
-  DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, LatheGeometry, Matrix4, Mesh, MeshPhysicalMaterial, PlaneGeometry, PointLight, ShaderMaterial, Sphere, Vector2, Vector3, Vector4,
+  DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, PlaneGeometry, PointLight, ShaderMaterial, Sphere, Vector3, Vector4,
 } from 'three';
 import { antallSteg, FX, FX_LAG, FX_ORDEN, fxUniforms, klem, mot, Profil, PROFIL_GLSL, rgb, settBlanding, slump, v3, Volum, type Effekt, type Rgb } from './felles.ts';
 import { FELLES } from './glsl.ts';

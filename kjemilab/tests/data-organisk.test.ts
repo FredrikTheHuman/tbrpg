@@ -106,7 +106,7 @@ const SKALA: Record<string, string[]> = {
   bromkresolpurpur: rekke([G, 6], [B, 1], [F, 8]),
   fenolrodt: rekke([G, 7], [O, 1], ['rosa', 7]),
   tymolblatt: rekke(['roedfiolett', 2], [O, 1], [G, 6], [B, 6]),
-  metyloransje: rekke([R, 4], [O, 11]),
+  metyloransje: rekke([R, 4], [O, 1], [G, 10]),
   metylrodt: rekke([R, 6], [O, 1], [G, 8]),
   alizaringult: rekke([G, 11], [O, 2], [R, 2]),
   lakmus: rekke([R, 6], ['roedfiolett', 1], [B, 8]),

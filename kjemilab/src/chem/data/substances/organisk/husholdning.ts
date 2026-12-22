@@ -228,13 +228,22 @@ export const HUSHOLDNING: Substance[] = [
     ghs: ['GHS05'], H: ['H318'], signal: 'Fare',
     beskrivelse: 'Klar, basisk løsning av kalsiumhydroksid. Blir blakket av karbondioksid fordi det felles kalsiumkarbonat.', paaHylla: true,
   },
-  // Ekte sjøvann har ca. 0,2 g/L hydrogenkarbonat og er overmettet på CaCO3. Mindre her, ellers feller motoren kalk straks
+  {
+    id: 'rodvin', formula: '', navn: 'rødvin (12 volumprosent)',
+    trivial: ['rødvin', 'vin'], synonymer: ['red wine', 'wine'],
+    fase: 'l', tetthet: 0.992,
+    klasse: ['husholdning'], former: [], farge: '#4a0f22',
+    blanding: { per: 'L', tetthet: 0.992, deler: [{ sub: 'etanol', g: 94.7 }, { sub: 'glyserol', g: 8 }, { sub: 'vinsyre', g: 3.5 }, { sub: 'KOH', g: 0.3 }, { sub: 'NaOH', g: 0.43 }, { sub: 'glukose', g: 2 }, { sub: 'antocyanin_pulver', g: 0.16 }, { sub: 'H2O', g: 882.7 }] },
+    ghs: [],
+    beskrivelse: 'Mørkerød og sur. Fargestoffene, syra og glyserolen blir igjen i kolben når etanolen destilleres av.', paaHylla: true,
+  },
+  // Alkalitet 2,3 mmol/L og pH 8,1. Overmettet på kalsitt, men magnesium hindrer at kalken felles
   {
     id: 'sjovann', formula: '', navn: 'sjøvann (35 ‰)',
     trivial: ['sjøvann', 'havvann', 'saltvann'], synonymer: ['seawater', 'sea water'],
     fase: 'l', tetthet: 1.025,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
-    blanding: { per: 'L', tetthet: 1.025, deler: [{ sub: 'NaCl', g: 25.1 }, { sub: 'MgCl2', g: 5.33 }, { sub: 'Na2SO4', g: 4.19 }, { sub: 'CaCl2', g: 1.19 }, { sub: 'KCl', g: 0.712 }, { sub: 'NaHCO3', g: 0.06 }, { sub: 'Na2CO3', g: 0.004 }, { sub: 'KBr', g: 0.103 }, { sub: 'H2O', g: 988.31 }] },
+    blanding: { per: 'L', tetthet: 1.025, deler: [{ sub: 'NaCl', g: 24.58 }, { sub: 'MgCl2', g: 5.15 }, { sub: 'Na2SO4', g: 4.11 }, { sub: 'CaCl2', g: 1.172 }, { sub: 'KCl', g: 0.716 }, { sub: 'NaHCO3', g: 0.174 }, { sub: 'Na2CO3', g: 0.012 }, { sub: 'KBr', g: 0.103 }, { sub: 'H2O', g: 989.1 }] },
     ghs: [],
     beskrivelse: 'Klart saltvann med 3,5 % salter, mest natriumklorid. pH ca. 8,1 og leder strøm godt.', paaHylla: true,
   },

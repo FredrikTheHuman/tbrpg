@@ -131,7 +131,8 @@ export class Mixture {
     for (const l of s.solids) {
       const i = this.db.info(l.sub);
       H += l.mol * (i.Hf + (l.smeltet && i.s.fase === 's' ? i.s.dHfus ?? 0 : !l.smeltet && i.s.fase === 'l' ? -(i.s.dHfus ?? 0) : 0));
-      Cp += l.mol * (l.sub === 'H2O' ? VANN.CpS : i.Cp);
+      if (l.sub === 'H2O') { Cp += l.mol * VANN.CpS; H += (l.mol * (VANN.Cp - VANN.CpS) * (273.15 - T0)) / 1000; } // smeltevarmen gjelder ved 0 °C
+      else Cp += l.mol * i.Cp;
     }
     for (const k in s.gas) { const i = this.db.info(k), n = s.gas[k]; H += n * i.HfG; Cp += n * i.CpG; }
     return { H, Cp };
@@ -205,7 +206,7 @@ export class Mixture {
 
   /** Lager en blanding av det brukeren ba om. */
   static fraReagens(r: Reagens, db: ChemDb = standardDb()): Mixture {
-    const i = db.info(r.sub), s = i.s, m = new Mixture({ T: 273.15 + (r.T ?? 20) }, db);
+    const i = db.info(r.sub), s = i.s, m = new Mixture({ T: 273.15 + (r.sub === 'H2O' && r.form ? Math.min(0, r.T ?? 0) : r.T ?? 20) }, db);
     let mL = r.mL ?? (r.drops !== undefined ? r.drops * 0.05 : undefined);
     let M = r.M;
     // Indikatorer og salter tilsatt i mL eller dråper uten konsentrasjon: den vanligste løsningen på hylla.
@@ -214,13 +215,15 @@ export class Mixture {
     if (s.blanding) {
       const b = s.blanding, per = b.per === 'L' ? 1000 * (b.tetthet ?? 1) : 100;
       const g = r.g ?? (mL !== undefined ? mL * (b.tetthet ?? s.tetthet ?? 1) : (r.mol ?? 0) * 18), f = g / per;
-      let rest = per;
-      for (const d of b.deler) {
-        const di = db.info(d.sub), n = d.mol ?? (d.g ?? 0) / di.M;
-        rest -= n * di.M;
-        m.leggInn(di, n * f, s.fase === 's' ? undefined : 'løst');
+      const deler = b.deler.map((d) => { const di = db.info(d.sub); return { di, n: d.mol ?? (d.g ?? 0) / di.M }; });
+      const rest = per - deler.reduce((q, d) => q + d.n * d.di.M, 0);
+      // Oljer og andre vannfrie væsker: alt ligger i den upolare fasen.
+      const torr = s.fase !== 's' && rest < 1e-3 * per && !b.deler.some((d) => d.sub === 'H2O');
+      for (const { di, n } of deler) {
+        if (torr) m.state.org[di.s.id] = (m.state.org[di.s.id] ?? 0) + n * f;
+        else m.leggInn(di, n * f, s.fase === 's' ? undefined : 'løst');
       }
-      if (s.fase !== 's' && rest > 0) m.state.water += (rest * f) / VANN.M;
+      if (s.fase !== 's' && !torr && rest > 0) m.state.water += (rest * f) / VANN.M;
       return m;
     }
     if (M !== undefined || r.pst !== undefined) {
@@ -231,6 +234,13 @@ export class Mixture {
         m.leggInn(i, n, 'løst');
         const bundet = m.state.water;
         m.state.water = m.vannTilVolum(V, bundet);
+        if (r.sub === 'Cl2' && V > 0) {
+          // Klorvann på flaske er i likevekt: Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, K = 4,5·10⁻⁴
+          let a = 0, b = n / V;
+          for (let k = 0; k < 50; k++) { const c = 0.5 * (a + b), q = Math.sqrt(c), lg = 1.018 * (q / (1 + q) - 0.3 * c); if (c ** 3 < 4.5e-4 * 10 ** lg * (n / V - c)) a = c; else b = c; }
+          const x = a * V, q = m.state.aq; q.Cl2 -= x; q['Cl-'] = (q['Cl-'] ?? 0) + x; q['ClO-'] = (q['ClO-'] ?? 0) + x; q['H+'] = (q['H+'] ?? 0) + 2 * x; m.state.water -= x;
+          m.state.mem.klorvann = 1;
+        }
         if (r.g !== undefined && mL === undefined && r.mol === undefined) {
           // Gitt masse av løsningen: lag 1 L og skaler.
           const en = Mixture.fraReagens({ sub: r.sub, M, mL: 1000, T: r.T }, db);

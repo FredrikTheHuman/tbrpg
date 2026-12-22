@@ -512,7 +512,7 @@ export class Varmeflimmer implements Effekt<{ styrke: number }> {
         void main(){ vUv=uv; vec4 o=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.);
           vec3 opp=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), h=normalize(cross(opp,normalize(-o.xyz)));
           vec3 v=o.xyz+h*position.x*uMaal.x+opp*position.y*uMaal.y;
-          gl_Position=projectionMatrix*vec4(v,1.); vPx=uOppl.y*projectionMatrix[1][1]*.5/-v.z*.0011; }`,
+          gl_Position=projectionMatrix*vec4(v,1.); vPx=uOppl.y*projectionMatrix[1][1]*.5/-v.z*.0028; }`,
       fragmentShader: FLIMMER_FRAG,
     });
     settBlanding(m, 'legg-til');

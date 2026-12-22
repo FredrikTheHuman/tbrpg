@@ -8,7 +8,7 @@ import * as P from '../src/lab/profiles.ts';
 
 type Oppdater = (dt: number, t: number) => void;
 const farge = q.get('farge') ?? undefined, hva = q.get('hva') ?? '';
-const CU: [number, number, number] = [0.62, 0.07, 0.02], MN: F.Rgb = [0.9, 4.2, 0.65];
+const CU: [number, number, number] = [0.62, 0.07, 0.02];
 const met = (c: number, r: number) => new T.MeshStandardMaterial({ color: c, metalness: 1, roughness: r });
 const brenner = async (c: Ctx, x: number, z = 0) => { const b = await c.utstyr('bunsenbrenner', x, z, { luft: tall('luft', 1), paa: true }), f = new F.Bunsenflamme(); f.object.position.set(...b.anker.flamme); b.g.add(f.object); return { b, f, y: b.anker.flamme[1] }; };
 
@@ -125,6 +125,10 @@ const oppsett: Record<string, { rom?: number; lag: (c: Ctx) => Oppdater | Promis
   luminol: { rom: 0.035, lag: (c) => {
     const pr = P.erlenmeyer(250), k = c.kar(pr, 0, [{ h: 5.5 }]), v = new F.Volumglod(new F.Profil(pr.inner)); k.g.add(v.object);
     c.se([0, 0.14, 0.55], [0, 0.065, 0]); return (dt) => v.update(dt, { overflate: k.v.flate.y, virvling: tall('virvling', 0.7) });
+  } },
+  smaaflammer: { rom: 0.4, lag: (c) => {
+    const l = (['fyrstikk', 'lighter'] as const).map((s, i) => { const f = new F.Lysflamme(s, i + 3), st = new T.Mesh(new T.BoxGeometry(i ? 0.024 : 0.0022, i ? 0.06 : 0.045, i ? 0.012 : 0.0022), new T.MeshStandardMaterial({ color: i ? 0xb02418 : 0xc9a878, roughness: 0.5 })); st.position.set(i * 0.09 - 0.045, i ? 0.03 : 0.0225, 0); f.object.position.set(st.position.x, i ? 0.062 : 0.045, 0); c.scene.add(st, f.object); return f; });
+    c.se([0, 0.09, 0.3], [0, 0.05, 0]); return (dt) => { for (const f of l) f.update(dt, { paa: true, styrke: 1 }); };
   } },
   treflis: { rom: 0.35, lag: (c) => {
     const l = ([['brenner', 0.21], ['gløder', 0.21], ['brenner', 1]] as ['brenner' | 'gløder', number][]).map(([tilstand, oksygen], i) => {

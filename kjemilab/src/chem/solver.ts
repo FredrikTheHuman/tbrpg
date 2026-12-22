@@ -58,6 +58,8 @@ export class System {
   private readonly zc: Float64Array;
   private readonly syre: ({ A: number; k: number; dv0: number; dv1: number } | null)[];
   private readonly svakKat: boolean[];
+  /** cm³ per proton som bindes til anionet av en svak syre */
+  private readonly dvH: Float64Array;
   /** Hf(væske) − Hf(aq) for blandbare væsker */
   private readonly dHblande: Float64Array;
   private readonly harVE: boolean[];
@@ -107,6 +109,7 @@ export class System {
     this.Hf = Float64Array.from(comps, (c) => c.Hf);
     this.syre = ids.map((id) => SYREANION[id] ?? null);
     this.svakKat = ids.map((id, i) => i > 0 && comps[i].charge > 0 && sek.some((s) => s.stoich[id] === 1 && s.stoich['H+'] === -1 && db.spes.get(s.id)!.z === comps[i].charge - 1 && !s.h2o));
+    this.dvH = Float64Array.from(ids, (id, i) => (i === 0 || comps[i].charge >= 0 || this.syre[i] ? 0 : db.volumPerProton(id)));
     this.dHblande = Float64Array.from(ids, (id, i) => { const v = db.vaeske(id); const inf = v && db.stoff.get(v.id); return inf && inf.blandbar && comps[i].charge === 0 ? inf.Hf - comps[i].Hf : 0; });
     this.harVE = ids.map((id) => blandingsvolum(id, 1, 1) !== 0);
 
@@ -159,6 +162,12 @@ export class System {
       const a = this.syre[i];
       if (a && f > 0 && t > 0) v += f * t * (a.dv0 + (a.dv1 * t) / (t + nw));
       if (this.harVE[i] && t > 0) v += blandingsvolum(this.ids[i], t, nw);
+    }
+    if (T[0] > 0) {
+      // Protonene fordeles på de svake syrenes anioner før de sterke.
+      let plass = 0, dv = 0;
+      for (let i = 1; i < this.nc; i++) if (this.dvH[i] !== 0 && T[i] > 0) { const q = -this.zc[i] * T[i]; plass += q; dv += q * this.dvH[i]; }
+      if (plass > 0) v += dv * Math.min(1, T[0] / plass);
     }
     if (OH > 0) v += OH * (STERK_BASE.dv0 + (STERK_BASE.dv1 * OH) / Math.max(nw, OH));
     v += 6 * svak;
@@ -405,6 +414,27 @@ export class System {
   }
 
   /**
+   * los() med mettede faser. Når direkte Newton ikke finner fram fra en sterkt overmettet løsning, følges løsningen i stedet:
+   * med lnK hevet til ioneproduktet er mengden null og svaret kjent, og derfra senkes lnK trinnvis til den rette verdien.
+   */
+  losMettet(T: Float64Array, V: number, nw: number, temp: number, L: Losning, aktive: FastFase[], lnKs: number[], m: Float64Array): boolean {
+    const x0 = L.x.slice(), I0 = L.I, aw0 = L.aw, ok0 = L.ok;
+    if (this.los(T, V, nw, temp, L, aktive, lnKs, m)) return true;
+    if (!ok0) return false;
+    let x = x0, I = I0, aw = aw0;
+    const tilbake = () => { L.x.set(x); L.I = I; L.aw = aw; L.ok = true; };
+    tilbake();
+    const over = aktive.map((f, j) => this.lnIAP(f, L) - lnKs[j]), maks = Math.max(...over.map(Math.abs));
+    let g = 1, st = 1 / Math.max(1, maks);
+    for (let k = 0; k < 40 && g > 0; k++) {
+      const ny = Math.max(0, g - st);
+      if (this.los(T, V, nw, temp, L, aktive, lnKs.map((v, j) => v + ny * over[j]), m)) { g = ny; st *= 2; x = L.x.slice(); I = L.I; aw = L.aw; }
+      else { tilbake(); st /= 3; if (st * maks < 1e-3) return false; }
+    }
+    return g === 0;
+  }
+
+  /**
    * Hvilke av `kandidater` felles ut, og hvor mye, når alle er i likevekt med løsningen? T er det som er løst nå.
    * Returnerer mol som felles per kandidat (≥ 0).
    */
@@ -415,8 +445,7 @@ export class System {
     const sett = (liste: number[]) => {
       prov.x.set(L.x); prov.ok = L.ok; prov.I = L.I; prov.aw = L.aw;
       const m = new Float64Array(liste.length);
-      const ok = this.los(T, V, nw, temp, prov, liste.map((j) => kandidater[j]), liste.map((j) => lnKs[j]), m);
-      return ok ? m : null;
+      return this.losMettet(T, V, nw, temp, prov, liste.map((j) => kandidater[j]), liste.map((j) => lnKs[j]), m) ? m : null;
     };
     if (!this.los(T, V, nw, temp, prov)) return ut;
     for (let runde = 0; runde < 30; runde++) {

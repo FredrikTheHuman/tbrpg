@@ -255,7 +255,10 @@ function totalreaksjon(ox: RedoxCouple | undefined, red: RedoxCouple | undefined
   const st: Record<Ref, number> = {}, legg = (d: Record<Ref, number>, f: number) => {
     for (const r in d) { const q = (r === 'aq:O2' && red.id === 'O2/H2O') || (r === 'aq:Cl2' && red.id === 'Cl2/Cl-') ? 'g:' + r.slice(3) : r; st[q] = (st[q] ?? 0) + d[r] * f; }
   };
-  legg(ox.ox, -red.n); legg(ox.red, red.n); legg(red.red, -ox.n); legg(red.ox, ox.n);
+  const metall = Object.keys(red.red).some((r) => r.startsWith('s:'));
+  if (metall) { legg(red.red, -ox.n); legg(red.ox, ox.n); }
+  legg(ox.ox, -red.n); legg(ox.red, red.n);
+  if (!metall) { legg(red.red, -ox.n); legg(red.ox, ox.n); }
   for (const r in st) if (Math.abs(st[r]) < 1e-9) delete st[r];
   if (!Object.keys(st).length) return '';
   return lagLigning(forkort(st), { basisk: pH > 4.5 && (st['aq:H+'] ?? 0) < 0 });

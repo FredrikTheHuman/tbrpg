@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type RomModus = 'dag' | 'mørkt';
 
@@ -39,7 +40,7 @@ interface Lysdata {
   /** Retninger mot lyset, viktighetssamplet etter L·cosθ. [x, y, z, r, g, b], summen av vektene er 1 per kanal. */
   prover: number[][];
 }
-interface Romdata { andel: number; lmax: number; vinduer: { x: number; y: [number, number]; z: [number, number][] }; utsikt: { rot: number; maks: number; styrke: number }; dag: Lysdata; morkt: Lysdata; led: Record<string, [number, number]> }
+interface Romdata { andel: number; lmax: number; /** Mørke kart er lagret ganget med dette. */ gevinst: { kart: number; hjorne: number }; vinduer: { x: number; y: [number, number]; z: [number, number][] }; utsikt: { rot: number; maks: number; styrke: number; mork: [number, number, number] }; dag: Lysdata; morkt: Lysdata; led: Record<string, [number, number]> }
 
 const A = import.meta.env.BASE_URL + 'assets/';
 const SONDE = new THREE.Vector3(0, 0.15, 0), BOKS0 = new THREE.Vector3(-4.4, -0.9, -3.4), BOKS1 = new THREE.Vector3(4.4, 1.95, 4.6);
@@ -96,6 +97,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     bilde('rom-benk-farge.webp', true), bilde('rom-benk-normal.webp', false), bilde('rom-benk-ruhet.webp', false, false), bilde('rom-benk-slitasje.webp', false, false), bilde('rom-utsikt.webp', true, false),
   ]);
 
+  skaler(omgMork, 1 / data.gevinst.kart);
   const omg = new Omgivelse(renderer, omgDag, omgMork, data);
   const benkSkygge = new BenkSkygge(renderer, data, valg.skyggekvalitet ?? 8);
   const U = {
@@ -109,31 +111,35 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     m.envMap = omg.full.texture; m.lightMap = null;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U);
-      const v = { kart: 'attribute vec2 uv1; varying vec2 vLysUv;', hjorne: 'attribute vec3 _lysdag, _lysmorkt; varying vec3 vLysD, vLysM;', benk: '', gardin: '' }[type];
+      const v = { kart: 'attribute vec2 uv1; centroid varying vec2 vLysUv;', hjorne: 'attribute vec3 _lysdag, _lysmorkt; centroid varying vec3 vLysD, vLysM;', benk: '', gardin: '' }[type];
       const vm = { kart: 'vLysUv = vec2( uv1.x, 1. - uv1.y );', hjorne: `vLysD = _lysdag; vLysM = _lysmorkt;`, benk: '', gardin: '' }[type];
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vVerden; ${v}`)
         .replace('#include <project_vertex>', `#include <project_vertex>\nvVerden = ( modelMatrix * vec4( transformed, 1. ) ).xyz; ${vm}`);
       const f = {
-        kart: ['varying vec2 vLysUv; uniform sampler2D uLysDag, uLysMork;', 'mix( texture2D( uLysDag, vLysUv ).rgb, texture2D( uLysMork, vLysUv ).rgb, uMork )', '1.'],
+        kart: ['centroid varying vec2 vLysUv; uniform sampler2D uLysDag, uLysMork;', 'mix( texture2D( uLysDag, vLysUv ).rgb, texture2D( uLysMork, vLysUv ).rgb * GEVINST, uMork )', '1.'],
         // hjørnelys er lagret som sqrt(D / lmax)
-        hjorne: ['varying vec3 vLysD, vLysM;', `mix( vLysD * vLysD, vLysM * vLysM, uMork ) * ${data.lmax.toFixed(3)}`, '1.'],
-        benk: ['uniform sampler2D uBenkDag, uBenkMork, uSkygge, uSlit, uRuhetP; uniform vec4 uPlate;', 'mix( texture2D( uBenkDag, plateUv ).rgb, texture2D( uBenkMork, plateUv ).rgb, uMork ) * skygge', 'sqrt( lysstyrke( skygge ) )'],
+        hjorne: ['centroid varying vec3 vLysD, vLysM;', `mix( vLysD * vLysD, vLysM * vLysM * ${(1 / data.gevinst.hjorne).toFixed(4)}, uMork ) * ${data.lmax.toFixed(3)}`, '1.'],
+        benk: ['uniform sampler2D uBenkDag, uBenkMork, uSkygge, uSlit, uRuhetP; uniform vec4 uPlate;', 'mix( texture2D( uBenkDag, plateUv ).rgb, texture2D( uBenkMork, plateUv ).rgb * GEVINST, uMork ) * skygge', 'sqrt( lysstyrke( skygge ) )'],
         gardin: ['', 'mix( vec3( .55 ), vec3( .004 ), uMork )', '1.'],
       }[type];
       s.fragmentShader = s.fragmentShader
-        .replace('#include <envmap_physical_pars_fragment>', `#include <envmap_physical_pars_fragment>\n${FELLES}\n${f[0]}`)
+        .replace('#include <envmap_physical_pars_fragment>', `#include <envmap_physical_pars_fragment>\n#define GEVINST ${(1 / data.gevinst.kart).toFixed(7)}\n${FELLES}\n${f[0]}`)
         .replace('#include <lights_fragment_begin>', UTEN_RETNINGSLYS)
         .replace('#include <lights_fragment_maps>', bakt(f[1], f[2]));
+      if (m.userData.flettet) {
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 _rm; varying vec2 vRM;').replace('#include <project_vertex>', '#include <project_vertex>\nvRM = _rm;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;');
+      }
       if (type === 'benk') s.fragmentShader = s.fragmentShader
         .replace('#include <map_fragment>', `vec2 plateUv = vec2( ( vVerden.x - uPlate.x ) / uPlate.z, 1. - ( vVerden.z - uPlate.y ) / uPlate.w );\nvec3 skygge = texture2D( uSkygge, plateUv ).rgb;\n#include <map_fragment>\ndiffuseColor.rgb *= texture2D( uSlit, plateUv ).r;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D( uRuhetP, plateUv ).r;');
     };
-    m.customProgramCacheKey = () => 'rom-' + type;
+    m.customProgramCacheKey = () => 'rom-' + type + (m.userData.flettet ? 'f' : '');
     m.needsUpdate = true;
   };
 
   // ---------------------------------------------------------------- materialer
-  const group = glb.scene; group.name = 'rom';
+  const group = glb.scene; group.name = 'rom'; flett(group);
   const lysende: { m: THREE.MeshBasicMaterial; dag: number; mork: number }[] = [], gardiner: THREE.Mesh[] = [], gjort = new Map<string, THREE.Material>();
   const glass = glassMateriale(omg.full.texture, U), rute = ruteMateriale(omg.full.texture, utsikt, data, U);
   const ny = (m: THREE.MeshStandardMaterial, mesh: THREE.Mesh): THREE.Material => {
@@ -159,7 +165,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     mesh.material = gjort.get(k)!; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     if (m.name === 'glass') mesh.renderOrder = -1;
     if (m.name === 'glassrute') mesh.renderOrder = -2;
-    if (mesh.name.startsWith('gardin') || mesh.parent?.name.startsWith('gardin')) { gardiner.push(mesh); mesh.material.side = THREE.DoubleSide; mesh.geometry.computeBoundingBox(); }
+    if (mesh.name.startsWith('gardin')) { gardiner.push(mesh); mesh.material.side = THREE.DoubleSide; mesh.geometry.computeBoundingBox(); mesh.userData.sy = mesh.scale.y; mesh.userData.topp = mesh.position.y + mesh.scale.y * mesh.geometry.boundingBox!.max.y; }
   });
 
   const nokkellys = new THREE.DirectionalLight(); nokkellys.name = 'nokkellys';
@@ -167,12 +173,21 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
   Object.assign(nokkellys.shadow.camera, { left: -1.3, right: 1.3, top: 1.0, bottom: -0.5, near: 1, far: 7 });
   group.add(nokkellys, nokkellys.target);
 
-  let t = 0, maal = 0, fart = 0;
+  // Veggklokka går: viserne settes etter klokka på maskinen.
+  const visere = ([[0.0055, 0.082, 0x0d0e10, 0], [0.004, 0.122, 0x0d0e10, 0.0012], [0.0014, 0.128, 0xb01c14, 0.0024]] as const).map(([b, l, farge, dz]) => {
+    const g = new THREE.BoxGeometry(b * 2, l + 0.022, 0.0008); g.translate(0, l / 2 - 0.011, 0);
+    const v = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: farge })); v.name = 'viser'; v.position.set(1.86, 1.57, -3.4 + 0.0325 + dz); v.userData.skygge = false; group.add(v); return v;
+  });
+  const stillKlokka = () => { const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s / 60, h = d.getHours() + m / 60; [h / 12, m / 60, s / 60].forEach((a, i) => { visere[i].rotation.z = -a * 2 * Math.PI; }); };
+  stillKlokka();
+
+  let t = 0, maal = 0, fart = 0, sekund = 0;
   const e = [1.0, 7.0];
   const bruk = () => {
     const s = t * t * (3 - 2 * t); U.uMork.value = s; omg.bland(s); benkSkygge.sett(s);
+    visere[2].material.color.setHex(0xb01c14).multiplyScalar(1 - 0.99 * s);
     for (const l of lysende) l.m.color.copy(l.m.userData.farge).multiplyScalar(THREE.MathUtils.lerp(l.dag, l.mork, Math.min(1, s * 1.6)));
-    for (const g of gardiner) { const y = g.geometry.boundingBox!.max.y, k = Math.max(1e-3, Math.min(1, t * 1.15)); g.visible = t > 0.001; g.scale.y = k; g.position.y = y * (1 - k); g.updateMatrix(); }
+    for (const g of gardiner) { const k = Math.max(1e-3, Math.min(1, t * 1.15)), { sy, topp } = g.userData as { sy: number; topp: number }; g.visible = t > 0.001; g.scale.y = sy * k; g.position.y = topp - g.geometry.boundingBox!.max.y * sy * k; g.updateMatrix(); }
     const n = [data.dag.nokkel, data.morkt.nokkel], r = new THREE.Vector3(...n[0].retning).lerp(new THREE.Vector3(...n[1].retning), s).normalize();
     nokkellys.position.copy(r).multiplyScalar(4); nokkellys.color.setRGB(...n[0].farge).lerp(new THREE.Color().setRGB(...n[1].farge), s); nokkellys.intensity = THREE.MathUtils.lerp(n[0].intensitet, n[1].intensitet, s);
     rom.eksponering = e[0] * Math.pow(e[1] / e[0], s * s);
@@ -182,6 +197,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     setMode(m, overgang = 1.6) { rom.modus = m; maal = m === 'dag' ? 0 : 1; fart = overgang > 0 ? 1 / overgang : 0; if (!fart) { t = maal; bruk(); } },
     oppdater(dt) {
       if (t !== maal) { t = maal > t ? Math.min(maal, t + dt * fart) : Math.max(maal, t - dt * fart); bruk(); }
+      if ((sekund += dt) >= 1) { sekund = 0; stillKlokka(); }
       benkSkygge.oppdater();
     },
     dispose() {
@@ -191,6 +207,31 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
   };
   bruk();
   return rom;
+}
+
+function skaler(t: THREE.DataTexture, k: number) {
+  const d = t.image.data as Uint16Array, U = THREE.DataUtils, tab = new Uint16Array(32768);
+  for (let i = 0; i < 31744; i++) tab[i] = U.toHalfFloat(U.fromHalfFloat(i) * k);
+  for (let i = 0; i < d.length; i++) if ((i & 3) !== 3) d[i] = tab[d[i] & 32767];
+}
+
+/** Slår sammen småting uten teksturer til ett mesh: farge, ruhet og metall flyttes til hjørnene. */
+function flett(rot: THREE.Object3D) {
+  const ta: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
+  rot.traverse((o) => {
+    const m = o as (typeof ta)[0]; if (!m.isMesh || !m.geometry.attributes._lysdag) return;
+    const q = m.material; if (!q.map && !q.normalMap && !q.roughnessMap && !q.transparent) ta.push(m);
+  });
+  if (ta.length < 2) return;
+  const g = mergeGeometries(ta.map((m) => {
+    const e = m.geometry, n = e.attributes.position.count, q = m.material, c = new Float32Array(n * 3), r = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { q.color.toArray(c, i * 3); r[i * 2] = q.roughness; r[i * 2 + 1] = q.metalness; }
+    for (const k of Object.keys(e.attributes)) if (!['position', 'normal', '_lysdag', '_lysmorkt'].includes(k)) e.deleteAttribute(k);
+    e.setAttribute('color', new THREE.BufferAttribute(c, 3)); e.setAttribute('_rm', new THREE.BufferAttribute(r, 2)); return e;
+  }));
+  const f = ta[0], mat = new THREE.MeshStandardMaterial({ name: 'smatt', vertexColors: true }); mat.userData.flettet = true;
+  const ny = new THREE.Mesh(g, mat); ny.name = 'rom_V_flettet'; f.matrix.decompose(ny.position, ny.quaternion, ny.scale); f.parent!.add(ny);
+  for (const m of ta) { m.removeFromParent(); m.geometry.dispose(); }
 }
 
 // ------------------------------------------------------------------ tynt glass og vindu
@@ -203,8 +244,8 @@ function glassMateriale(env: THREE.Texture, U: Record<string, THREE.IUniform>) {
     vertexShader: /* glsl */`varying vec3 vP, vN; void main() { vec4 p = modelMatrix * vec4( position, 1. ); vP = p.xyz; vN = mat3( modelMatrix ) * normal; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: /* glsl */`varying vec3 vP, vN; uniform samplerCube env; uniform vec3 uBoks0, uBoks1, uSonde;
       void main() { vec3 V = normalize( cameraPosition - vP ), N = normalize( vN ); if ( dot( N, V ) < 0. ) N = - N; float c = max( dot( N, V ), .02 );
-        float F = .05 + .95 * pow( 1. - c, 5. ); vec3 r = reflect( - V, N ), q = max( ( uBoks1 - vP ) / r, ( uBoks0 - vP ) / r ); float t = max( min( min( q.x, q.y ), q.z ), 0. );
-        vec3 R = textureLod( env, vP + r * t - uSonde, .6 ).rgb; float T = ( 1. - F ) * mix( .97, .5, pow( 1. - c, 3. ) );
+        float F = .053 + .947 * pow( 1. - c, 5. ); vec3 r = reflect( - V, N ), q = max( ( uBoks1 - vP ) / r, ( uBoks0 - vP ) / r ); float t = max( min( min( q.x, q.y ), q.z ), 0. );
+        vec3 R = textureLod( env, vP + r * t - uSonde, .6 ).rgb; float T = ( 1. - F ) * mix( .97, .5, 1. - sqrt( c ) );
         gl_FragColor = vec4( R * F, T );
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -214,12 +255,12 @@ function glassMateriale(env: THREE.Texture, U: Record<string, THREE.IUniform>) {
 
 function ruteMateriale(env: THREE.Texture, utsikt: THREE.Texture, d: Romdata, U: Record<string, THREE.IUniform>) {
   return new THREE.ShaderMaterial({
-    name: 'rom-vindu', side: THREE.DoubleSide, uniforms: { ...U, env: { value: env }, kart: { value: utsikt }, uUt: { value: new THREE.Vector3(d.utsikt.maks * d.utsikt.styrke, d.utsikt.rot, 0) } },
+    name: 'rom-vindu', side: THREE.DoubleSide, uniforms: { ...U, env: { value: env }, kart: { value: utsikt }, uUt: { value: d.utsikt.maks * d.utsikt.styrke }, uSkumring: { value: new THREE.Vector3(...d.utsikt.mork) } },
     vertexShader: /* glsl */`varying vec3 vP; void main() { vec4 p = modelMatrix * vec4( position, 1. ); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
     // Utsikten ligger uendelig langt unna: slås opp på synsretning. Kartet dekker ±90° om vinduets normal og ±45° i høyden.
-    fragmentShader: /* glsl */`varying vec3 vP; uniform samplerCube env; uniform sampler2D kart; uniform vec3 uUt, uBoks0, uBoks1, uSonde; uniform float uMork;
+    fragmentShader: /* glsl */`varying vec3 vP; uniform samplerCube env; uniform sampler2D kart; uniform vec3 uSkumring, uBoks0, uBoks1, uSonde; uniform float uUt, uMork;
       void main() { vec3 V = normalize( vP - cameraPosition ); float az = atan( - V.z, - V.x ), el = asin( V.y ); vec2 uv = vec2( az / 3.14159265 + .5, el / 1.5707963 + .5 );
-        vec3 c = texture2D( kart, uv ).rgb * uUt.x * ( 1. - uMork * .999 ); float F = .04 + .96 * pow( 1. - abs( V.x ), 5. ); vec3 r = vec3( - V.x, V.yz );
+        vec3 c = texture2D( kart, uv ).rgb * uUt * mix( vec3( 1. ), uSkumring, uMork ); float F = .04 + .96 * pow( 1. - abs( V.x ), 5. ); vec3 r = vec3( - V.x, V.yz );
         vec3 q = max( ( uBoks1 - vP ) / r, ( uBoks0 - vP ) / r ); float t = max( min( min( q.x, q.y ), q.z ), 0. ); c = c * ( 1. - F ) + F * textureLod( env, vP + r * t - uSonde, .4 ).rgb;
         gl_FragColor = vec4( c, 1. );
         #include <tonemapping_fragment>
