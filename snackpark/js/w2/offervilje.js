@@ -11,15 +11,15 @@ const H = 17;
 
 export default {
   id: 'offervilje', name: 'Offervilje', world: 2, hard: true,
-  hint: 'Noen må gå først. Resten går over dem.',
-  stuckHint: 'En død snacks blir til en pakke man kan stå på. Og sultne dører blir mette til slutt.',
-  soloHint: 'Er du alene, må du ofre deg for deg selv. Flere ganger.',
+  hint: 'Den som dør, blir til en pakke. De andre kan gå på den!',
+  stuckHint: 'Dør flere på samme sted, blir det flere pakker å stå på. Døra blir mett når den har spist nok.',
+  soloHint: 'Den som dør, blir til en pakke. Alene må du dø flere ganger og gå på dine egne.',
   width: 121 * T, height: H * T,
   signs: [
-    sign(5.5, 11, 'Etter deg'), sign(17.5, 11, 'Takk! Vi tar det herfra'), sign(36, 11, 'Snarvei'), sign(44.9, 11, 'Ikke mat døra'),
-    sign(49.2, 11, 'Frivillig søkes'), sign(52.2, 14.4, 'Nødutgang'), sign(67.3, 11, 'Takk for sist!'),
-    sign(71.7, 11, 'Stopper du, dør alle bak deg'), sign(88, 11, 'Etter deg'), sign(93, 11, 'Nøkkelen går bakerst'),
-    sign(107, 11, 'Trapp kommer snart'), sign(110.9, 7.4, 'Etter deg'),
+    sign(5.5, 11, 'Etter deg'), sign(17.5, 11, 'Takk for at du døde!'), sign(36, 11, 'Snarvei'), sign(44.9, 11, 'Denne døra er sulten'),
+    sign(49.2, 11, 'Én må ned og holde knappen'), sign(52.2, 14.4, 'Nødutgang'), sign(67.3, 11, 'Takk, du!'),
+    sign(71.7, 11, 'Stopper du, dør alle bak deg'), sign(88, 11, 'Etter deg'), sign(93, 11, 'Den med nøkkelen går sist'),
+    sign(107, 11, 'Bygg en trapp av pakker'), sign(110.9, 7.4, 'Etter deg'),
   ],
   build(n) {
     return {

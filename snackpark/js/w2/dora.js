@@ -17,17 +17,17 @@ const H = 20, NEDE = 17, OPPE = 6, AVSATS = 15;
 export default {
   id: 'dora', name: 'Døra som ikke ville', world: 2, hard: true,
   hint: 'Der er døra! Ta nøkkelen og gå inn. Så enkelt er det.',
-  stuckHint: 'Dø gjerne. Da starter du der den flinkeste er kommet.',
-  soloHint: 'Når du øver alene, danser knappen for deg.',
+  stuckHint: 'Sitter du fast? Bare dø. Da starter du ved den siste lykta dere har nådd.',
+  soloHint: 'Når du øver alene, trenger ingen å stå på knappen.',
   width: 122 * T, height: H * T,
   signs: [
     sign(8.6, NEDE, 'Utgang'), sign(20.6, NEDE, 'Nesten!'),
     sign(29.2, NEDE, 'Kula er bare pynt'), sign(56.8, AVSATS, 'Nei, her oppe!'),
-    sign(73.2, OPPE, 'Dans på knappen!'), sign(80.3, OPPE, 'Takk for dansen. Nå kan du dø.'),
+    sign(73.2, OPPE, 'Stå på knappen, men beveg deg!'), sign(80.3, OPPE, 'Er de andre over? Dø, så kommer du etter'),
     sign(96.3, OPPE, 'Kom igjen! Bare litt til!'), sign(115, OPPE, 'Ta fart!'),
     sign(112.4, NEDE, 'Én av oss er ekte'), sign(94.2, NEDE, 'Denne kula er OGSÅ bare pynt'),
-    sign(83.2, AVSATS, 'Ingen har løpt etter meg så lenge før.'), sign(80.1, AVSATS, 'Helt trygt. Æresord.'), sign(77.1, AVSATS, 'Velkommen!'),
-    sign(70.5, AVSATS, 'Beklager. |Gammel |vane.'),
+    sign(83.2, AVSATS, 'Gi deg, da!'), sign(80.1, AVSATS, 'Helt trygt'), sign(77.1, AVSATS, 'Velkommen!'),
+    sign(70.5, AVSATS, 'Greit. |Jeg gir |meg.'),
   ],
   build(n) {
     const dansere = by(n, 1, 1, 1, 1, 2, 2, 2, 3);

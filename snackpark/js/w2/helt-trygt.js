@@ -10,16 +10,16 @@ const awake = (s, x) => s.players.filter(p => !p.done && p.x < x * T && !(p.stil
 export default {
   id: 'helt-trygt', name: 'Helt trygt', world: 2, hard: true,
   hint: 'Bare følg skiltene, så går det helt fint.',
-  stuckHint: 'Rødt hjelper, rosa dreper. Skiltene har aldri hjulpet noen.',
+  stuckHint: 'Røde knapper hjelper, rosa knapper dreper. Og ikke stol på skiltene!',
   width: 127 * T, height: H * T,
   signs: [
     sign(2.6, 11, 'Helt trygt!'), sign(7.6, 11, 'Bare hopp over!'), sign(15, 11, 'Akkurat det samme her'),
-    sign(20.8, 11, 'Velkommen tilbake!'), sign(24.4, 11, 'Solid gulv'), sign(28.5, 11, 'Livsfarlig!'), sign(32.3, 11, 'Ekspress til mål'),
+    sign(20.8, 11, 'Velkommen tilbake!'), sign(24.4, 11, 'Solid gulv'), sign(28.5, 11, 'Livsfarlig!'), sign(32.3, 11, 'Snarvei til mål'),
     sign(40.6, 11, 'Ta deg god tid'), sign(47, 11, 'Nå!'),
     sign(55.3, 11, 'LØP!'), sign(65, 11, 'STOPP!'),
-    sign(75.1, 11, 'Ikke trykk!'), sign(84.6, 11, 'Trykk her og hjelp de andre'),
+    sign(75.1, 11, 'Ikke trykk!'), sign(84.6, 11, 'Trykk her for å hjelpe'),
     sign(89, 11, 'Bare slapp av'), sign(95.4, 11, 'Husk å styre!'),
-    sign(109.6, 11, 'Nøkkel. Ingen hake.'), sign(114.5, 11, 'Utgang'), sign(119.8, 9, 'FELLE!'), sign(124.1, 11, 'Nødutgang'),
+    sign(109.6, 11, 'Gratis nøkkel!'), sign(114.5, 11, 'Utgang'), sign(119.8, 9, 'FELLE!'), sign(124.1, 11, 'Nødutgang'),
   ],
   build() {
     return {

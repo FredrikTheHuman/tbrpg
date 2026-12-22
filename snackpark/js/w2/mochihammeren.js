@@ -22,13 +22,13 @@ const nag = (id, x) => hammer(id, x - 1.2, 5.4, 4, { still: 60, near: area(x - 1
 
 export default {
   id: 'mochihammeren', name: 'Mochihammeren', world: 2, hard: true,
-  hint: 'Stol på meg, jeg holder den!',
-  stuckHint: 'Noen må holde knappen for de andre. Sitter du fast, er piggene også en vei ut.',
-  soloHint: 'Ingen å stole på her. Da går de store hamrene i takt, de også.',
+  hint: 'Når en venn står på knappen, holder hammeren seg oppe. Stoler du på vennen din?',
+  stuckHint: 'Én må stå på knappen så de andre kommer forbi. Sitter du fast? Dø, så starter du ved siste lykt.',
+  soloHint: 'Når du øver alene, går de store hamrene opp og ned av seg selv. Følg takten!',
   width: 119 * T, height: H * T,
   signs: [
-    sign(5, 11, 'Følg takten'), sign(18.7, 11, 'Den siste øver ennå'), sign(24, 11, 'Stol på meg'), sign(39, 11, 'Stå helt stille på knappen'), sign(53.3, 11, 'Greit. Dans, da.'), sign(58.1, 11, 'Vent her, det er trygt'),
-    sign(78, 11, 'Oppe holder nede. Nede holder oppe.'), sign(91.6, 6.6, 'Ikke tenk |på dem |der nede'), sign(101.5, 11, 'Trykk på den rosa. Æresord!'), sign(113, 11, 'Ring på'),
+    sign(5, 11, 'Følg takten'), sign(18.7, 11, 'Den siste er ute av takt'), sign(24, 11, 'Stol på meg'), sign(39, 11, 'Stå helt stille på knappen'), sign(53.3, 11, 'Ikke stå stille likevel!'), sign(58.1, 11, 'Vent her, det er trygt'),
+    sign(78, 11, 'Del dere: noen oppe, noen nede'), sign(91.6, 6.6, 'Hold knappen |for dem |der nede'), sign(101.5, 11, 'Trykk på den rosa! Bare denne gangen'), sign(113, 11, 'Trykk for å komme inn'),
   ],
   build(n) {
     return {

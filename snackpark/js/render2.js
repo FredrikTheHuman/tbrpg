@@ -22,9 +22,9 @@ export const BURNT = { earth: ['#9A5B47', '#6A3B3B'], dots: 'rgba(60,24,34,.4)',
 
 // Det spøkelset sier. Kort nok til å leses mens man ler av det forrige.
 const WORDS = {
-  pigg: ['Au!', 'Stikk!', 'Pffff …', 'Hvem la den der?', 'Prikk!'], hammer: ['Mos!', 'Flat!', 'Pannekake!', 'Splætt!', 'Ny frisyre'], klem: ['God klem!', 'Mos!', 'Trangt her'],
-  pinner: ['Nam!', 'Takk for maten!', 'Opp og hopp!', 'Itadakimasu!'], istapp: ['Brrr!', 'Iskaldt!', 'Kald skulder', 'Kling!'], ert: ['Pang!', 'Poff!', 'Midt i fleisen!', 'Ertelyst!'],
-  ball: ['Rullet!', 'Risikabelt!', 'Fikk ikke ris til det', 'Rundt og rundt'], dor: ['Feil dør!', 'Slurp!', 'Den hadde tenner!', 'Bank, bank …'], tidevann: ['Høyvann!', 'Blubb!', 'Bada bing'],
+  pigg: ['Au!', 'Stikk!', 'Hvem la den der?', 'Prikk!'], hammer: ['Mos!', 'Flat!', 'Pannekake!', 'Splætt!', 'Dunk!'], klem: ['God klem!', 'Mos!', 'Trangt her'],
+  pinner: ['Nam!', 'Takk for maten!', 'Slurp!', 'Itadakimasu!'], istapp: ['Brrr!', 'Iskaldt!', 'Au, hodet!', 'Kling!'], ert: ['Pang!', 'Poff!', 'Rett i trynet!'],
+  ball: ['Rullet!', 'Mos!', 'Hjelp!', 'Rundt og rundt'], dor: ['Feil dør!', 'Slurp!', 'Den hadde tenner!', 'Lurt!'], tidevann: ['Høyvann!', 'Blubb!', 'For sent!'],
   gulv: ['Oi!', 'Det var ikke gulv', 'Hvor ble det av?', 'Hallo?!'], sjokolade: ['Plask!', 'Dypp!', 'Fondue!', 'Mmm … nei!'],
 };
 const TAUNT = ['Hihi!', 'For treg!', 'Nesten!', 'Ikke i dag!', 'Glem det!'];
@@ -391,7 +391,7 @@ export function createEvil({ ctx, rr, symbol, badge, tag, emit, cssColor, symbol
   let lastCp = null, litAt = -9;
   function drawLamps(x0, x1) { // et sjekkpunkt er en lykt som våkner når den første er framme
     if (v.cp === undefined) return;
-    if (lastCp !== null && v.cp > lastCp) { litAt = t; const c = plan.cps[v.cp]; if (c) { emit(16, i => ({ x: plan.lamps[v.cp], y: c.y - 30, vx: Math.cos(i / 16 * T) * rnd(80, 170), vy: Math.sin(i / 16 * T) * rnd(80, 170), r: rnd(3, 5), c: i % 2 ? YE : '#fff', o: 1, max: 0.6, k: 1 })); say(plan.lamps[v.cp], c.y - 66, ['Trygt! For nå.', 'Framgang!', 'Alle er med hit'][v.cp % 3], 1.5); } } lastCp = v.cp;
+    if (lastCp !== null && v.cp > lastCp) { litAt = t; const c = plan.cps[v.cp]; if (c) { emit(16, i => ({ x: plan.lamps[v.cp], y: c.y - 30, vx: Math.cos(i / 16 * T) * rnd(80, 170), vy: Math.sin(i / 16 * T) * rnd(80, 170), r: rnd(3, 5), c: i % 2 ? YE : '#fff', o: 1, max: 0.6, k: 1 })); say(plan.lamps[v.cp], c.y - 66, ['Trygt! For nå.', 'Ny start herfra!', 'Alle starter her'][v.cp % 3], 1.5); } } lastCp = v.cp;
     plan.cps.forEach((c, i) => {
       if (!i || c.x < x0 - 80 || c.x > x1 + 80) return; const on = i <= v.cp, x = plan.lamps[i], y = c.y + PH, u = i === v.cp ? t - litAt : 9;
       if (on) { ctx.globalAlpha = 0.2 + (still ? 0 : Math.sin(t * 5 + i) * 0.03); ctx.fillStyle = '#FFC766'; ctx.beginPath(); ctx.arc(x, y - 56, 46, 0, T); ctx.fill(); ctx.globalAlpha = 1; }
@@ -429,7 +429,7 @@ export function createEvil({ ctx, rr, symbol, badge, tag, emit, cssColor, symbol
       if (e.type === 'die' || e.type === 'fall') died(e);
       else if (e.type === 'ring') {
         const p = v.players.find(q => q.id === e.who), x = e.x, y = e.y - 18;
-        if (e.cause === 'ny') { burst(x, y, 10, [YE, '#fff', PK], 150); say(x, y - 44, ['Værsågod, badering', 'Så, så. Ta en and', 'Til de aller minste'][next('ny', 3)], 1.7); } else { burst(x, y, 12, [YE, '#fff', PK], 260); acts.push({ kind: 'ring', x, y, t, way: next('w', 2) ? 1 : -1 }); if (p) say(x, y - 44, 'Kvakk!', 0.8); }
+        if (e.cause === 'ny') { burst(x, y, 10, [YE, '#fff', PK], 150); say(x, y - 44, ['Badering til deg!', 'Den tåler ett treff', 'Litt hjelp?'][next('ny', 3)], 1.7); } else { burst(x, y, 12, [YE, '#fff', PK], 260); acts.push({ kind: 'ring', x, y, t, way: next('w', 2) ? 1 : -1 }); if (p) say(x, y - 44, 'Kvakk!', 0.8); }
       } else if (e.type === 'slam') { jolt(3.2, e.x); const o = near('crusher', e.x, e.y); if (o) { const ice = o.skin === 'istapp', y = o.y + o.h; emit(ice ? 9 : 8, i => ({ x: e.x + (i % 2 ? 1 : -1) * rnd(6, o.w / 2), y, vx: (i % 2 ? 1 : -1) * rnd(60, 190), vy: rnd(-170, -30), g: 500, r: rnd(3, 6), c: ice ? '#C9F0FF' : '#FFF1D6', o: 1, max: 0.45 })); } } else if (e.type === 'snap') emit(4, i => ({ x: e.x + rnd(-16, 16), y: e.y, vx: rnd(-70, 70), vy: rnd(-90, -20), r: rnd(3, 5), max: 0.35, c: CR }));
       else if (e.type === 'spring') emit(8, i => ({ x: e.x + rnd(-20, 20), y: e.y, vx: rnd(-90, 90), vy: rnd(-260, -90), g: 500, r: rnd(2.5, 4.5), c: i % 2 ? '#FFC2CF' : '#fff', o: 1, max: 0.5 }));
       else if (e.type === 'flee') { const d = v.door; say(e.x, e.y - 74, TAUNT[((d && d.i) || 1) % TAUNT.length], 1.2); emit(10, () => ({ x: e.x + rnd(-24, 24), y: e.y + 38, vx: rnd(-120, 120), vy: rnd(-60, 0), r: rnd(4, 8), max: 0.5 })); }
@@ -444,7 +444,7 @@ export function createEvil({ ctx, rr, symbol, badge, tag, emit, cssColor, symbol
     if (cause === 'ball') { const o = near('chaser', x, y), q = o && roll.get(o.id); if (q) { stuck.push({ ball: o.id, a: Math.atan2(y - 20 - o.y - o.h / 2, x - o.x - o.w / 2), q: q.a, char, t }); if (stuck.length > 5) stuck.shift(); a.v = 3; } }
     if (cause === 'dor') { const o = near('mimic', x, y); if (o) { a.x = o.x + o.w / 2; a.y = o.y + o.h; } }
     acts.push(a); if (acts.length > 9) acts.shift();
-    const say = p && p.deaths > 0 && p.deaths % 10 === 0 ? `Nummer ${p.deaths}!` : WORDS[cause][Math.floor(g / 1) % WORDS[cause].length]; // hvert tiende er et jubileum
+    const say = p && p.deaths > 0 && p.deaths % 10 === 0 ? `Død ${p.deaths} ganger!` : WORDS[cause][Math.floor(g / 1) % WORDS[cause].length]; // hvert tiende er et jubileum
     ghosts.push({ char, x, y: y - PH, t: t + 0.22, text: say, me, i: g }); if (ghosts.length > 10) ghosts.shift();
     if (WET[cause]) burst(x, y - 6, 8, ['#8A4F2C', '#A86A3E'], 260); else if (cause === 'istapp') burst(x, y - 20, 10, ['#C9F0FF', '#fff'], 240); else if (cause === 'ert') burst(x, y - 20, 9, [GR, '#C8F08A'], 230); else burst(x, y - 18, 8, ['#fff', (CHARS[char] || CHARS[8]).color], 200);
   }

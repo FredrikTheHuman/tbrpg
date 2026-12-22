@@ -7,14 +7,14 @@ const awake = (s, x) => s.players.filter(p => !p.done && p.x < x * T && !(p.stil
 
 export default {
   id: 'rullebandet', name: 'Rullebåndet', world: 2, hard: true,
-  hint: 'Pinnene tar bare den som står stille. Æresord!',
-  stuckHint: 'Er hullet for bredt? Kanskje noen kan ofre seg for pinnene.',
+  hint: 'Stå aldri stille! Da blir du plukket opp av spisepinnene.',
+  stuckHint: 'Er hullet for bredt? Stå stille på kanten. Pinnene som faller, blir en bro.',
   width: 131.5 * T, height: H * T,
   signs: [
     sign(2.6, 11, 'Velkommen! Dere er dagens rett'), sign(14.2, 11, 'Stå stille mens du leser dette skiltet'),
-    sign(27.4, 11, 'Ta fart!'), sign(48.5, 11, 'Gratis smaksprøver'), sign(64.4, 11, 'Trimrom. Én må løpe'),
-    sign(86.4, 11, 'Alt går av seg selv'), sign(106.3, 11, 'Trykk for service'),
-    sign(111.3, 11, 'Broa er til vask'), sign(127.8, 11, 'Utgang. Æresord!'),
+    sign(27.4, 11, 'Ta fart!'), sign(48.5, 11, 'Gratis smaksprøver'), sign(64.4, 11, 'Én må løpe på knappen'),
+    sign(86.4, 11, 'Bare stå på båndet'), sign(106.3, 11, 'Trykk her!'),
+    sign(111.3, 11, 'Broa er borte. Vent på kanten'), sign(127.8, 11, 'Ekte utgang!'),
   ],
   build() {
     return {

@@ -470,10 +470,10 @@ const tests = {
     assert.match((await said(ann))[0], /Bo/);
     for (let i = 0; i < 7; i++) { await die(ann); await sleep(700); }
     // Linja kommer når det har vært stille en stund, og litt senere hos gjestene enn hos verten
-    for (const p of all) await until(p, () => window.lines.includes('Ti døde. Kjøkkenet er så vidt varmt.'), null, 8000);
+    for (const p of all) await until(p, () => window.lines.includes('Ti dødsfall. Dette er bare oppvarmingen.'), null, 8000);
     const lines = await Promise.all(all.map(said));
     assert(lines[0].length >= 2 && lines.every((l) => JSON.stringify(l) === JSON.stringify(lines[0])), JSON.stringify(lines));
-    assert(lines[0].includes('Ti døde. Kjøkkenet er så vidt varmt.'), lines[0].join('|'));
+    assert(lines[0].includes('Ti dødsfall. Dette er bare oppvarmingen.'), lines[0].join('|'));
     const box = await ann.page.locator('#say').evaluate((e) => { const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { h: r.height, top: hit.id }; });
     assert(box.h < 60 && box.top !== 'say', JSON.stringify(box)); // tar aldri imot trykk
 

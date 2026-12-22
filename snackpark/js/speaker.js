@@ -4,82 +4,83 @@
 // {navn} er den det gjelder, også når det er «Du» (Øv alene uten navn). Er navnet noe som blir gjort noe med,
 // skriver man {deg}. {venn} er en til. Skriv aldri han, hun eller navnet med s på slutten.
 const LINES = {
+  // Hver linje skal kunne leses alene: først hva som skjedde, så eventuelt en liten spøk.
   sjokolade: [
-    '{navn} tok seg et bad.', '{navn} har fått sjokoladetrekk.', '{navn} ville bare smake.', 'Sjokoladen vant over {deg}.',
-    '{navn} sjekket temperaturen. Den var varm.', '{navn} bommet på alt som var fast.', '{navn} gikk rett i fonduen.', '{navn} fant snarveien til bunnen.',
+    '{navn} falt i sjokoladen.', '{navn} tok et sjokoladebad.', '{navn} ble dyppet i sjokolade.', 'Sjokoladen slukte {deg}.',
+    '{navn} er nå trukket i sjokolade.', '{navn} kan visst ikke svømme i sjokolade.', '{navn} plasket rett i sjokoladen.', '{navn} druknet i sjokolade. Det finnes verre måter.',
   ],
   pigg: [
-    '{navn} fant piggene.', '{navn} landet akkurat der det var meningen.', 'Piggene takker for besøket, {navn}.', '{navn} er blitt cocktailsnacks.',
-    '{navn} så dem ikke komme. De sto helt stille.', '{navn} sjekket om piggene var skarpe. Det var de.', 'Spisst, melder {navn}.', '{navn} satte seg. Angret.',
+    '{navn} landet på piggene.', '{navn} gikk rett i piggene.', '{navn} fikk en pigg i rumpa.', '{navn} så ikke piggene.',
+    '{navn} fant ut at pigger er skarpe.', 'Piggene tok {deg}.', '{navn} er blitt en nålepute.', '{navn} ble spiddet. Au!',
   ],
   gulv: [
-    '{navn} stolte på gulvet.', 'Gulvet hadde andre planer for {deg}.', '{navn} trodde det var et gulv.', 'Gulvet var mest til pynt. Nå vet {navn} det.',
-    '{navn} og gulvet har gått hver til sitt.', '{navn} tok en etasje ned.', 'Det så ut som et gulv, sier {navn}.', '{navn} falt for et gulv.',
+    '{navn} stolte på gulvet.', 'Gulvet forsvant under {deg}.', '{navn} falt gjennom gulvet.', 'Gulvet holdt ikke for {deg}.',
+    '{navn} trodde gulvet var trygt.', 'Gulvet ga etter under {deg}.', '{navn} burde ikke stolt på det gulvet.', 'Plutselig var gulvet borte under {deg}.',
   ],
   hammer: [
-    '{navn} ble til mochi.', '{navn} gikk i takt. Med feil hammer.', 'Hammeren og {navn} møttes på midten.', '{navn} er nå dobbelt så bred.',
-    '{navn} sto midt på blinken.', '{navn} får plass i en konvolutt.', 'Hammeren bommet ikke på {deg}.', '{navn} ville se hammeren på nært hold.',
+    '{navn} ble truffet av hammeren.', '{navn} ble banket flat.', 'Hammeren traff {deg} midt i hodet.', '{navn} gikk under hammeren på feil tidspunkt.',
+    '{navn} er flat som en pannekake.', '{navn} rakk ikke forbi hammeren.', 'Hammeren knuste {deg}.', '{navn} ble banket til mochi.',
   ],
   pinner: [
-    '{navn} ble plukket opp. Og spist.', '{navn} sto stille. Det gjorde ikke pinnene.', 'Noen var sultne på {deg}.', '{navn} ble forrett.',
-    'Pinnene valgte {deg} fra menyen.', '{navn} tok en liten pause. Den ble lang.', '{navn} passet perfekt mellom to pinner.', '{navn} så god ut. Litt for god.',
+    '{navn} ble tatt av spisepinnene.', 'Spisepinnene plukket opp {deg}.', '{navn} ble spist med pinner.', '{navn} havnet mellom to spisepinner.',
+    'Noen var sultne og tok {deg}.', '{navn} kom for nær spisepinnene.', '{navn} så for god ut og ble spist.', 'Spisepinnene var raskere enn {deg}.',
   ],
   istapp: [
-    '{navn} burde sett opp.', '{navn} ventet. Det gjorde istappen også.', 'Kaldt på toppen, melder {navn}.', '{navn} nølte. Istappen nølte ikke.',
-    '{navn} ble avkjølt.', 'Det dryppet på {deg}. Hardt.', '{navn} fikk is uten å be om det.', 'Istappen hadde spart seg til {deg}.',
+    '{navn} fikk en istapp i hodet.', 'En istapp falt ned på {deg}.', '{navn} glemte å se opp.', '{navn} ble truffet av en istapp.',
+    '{navn} sto rett under en istapp.', '{navn} ble til is.', 'Istappen traff {deg}. Iskaldt!',
   ],
   ert: [
-    '{navn} fikk wasabi midt i nesa.', '{navn} ble stoppet av en ert.', 'Én ert var alt som skulle til mot {deg}.', '{navn} tok erta for laget.',
-    '{navn} sa nei takk til grønnsaker. De kom likevel.', 'Erta vant over {deg}.', '{navn} fanget erta med magen.', '{navn} dukket ikke. Erta gjorde heller ikke det.',
+    '{navn} ble skutt av en ert.', '{navn} fikk en wasabiert i trynet.', 'En bitte liten ert tok {deg}.', '{navn} ble truffet av en wasabiert.',
+    '{navn} rakk ikke å hoppe over erta.', '{navn} tapte mot en ert.', '{navn} døde av grønnsaker.',
   ],
   ball: [
-    '{navn} ble til sushi.', 'Riskula tok igjen {deg}.', '{navn} løp fort. Risen løp fortere.', '{navn} måtte bare snu seg og se.',
-    'Riskula stoppet ikke for {deg}.', '{navn} er nå en del av risen.', '{navn} trodde kula hadde bremser.', '{navn} ble kjevlet.',
+    '{navn} ble overkjørt av riskula.', 'Riskula tok igjen {deg}.', '{navn} løp ikke fort nok fra riskula.', 'Riskula rullet over {deg}.',
+    '{navn} ble most av en kjempestor risball.', '{navn} tapte kappløpet mot riskula.', '{navn} sto i veien for riskula.',
   ],
   tidevann: [
-    '{navn} rakk ikke opp.', 'Denne gangen kom sjokoladen til {deg}.', '{navn} hadde det ikke travelt nok.', '{navn} ble hentet nedenfra.',
-    'Det er flo. Nå vet {navn} det.', '{navn} ventet på bedre vær.', '{navn} sto der det var tørt. En stund.', '{navn} tok høydeforskjellen litt for rolig.',
+    '{navn} klatret ikke fort nok.', 'Sjokoladen steg over hodet på {deg}.', 'Sjokoladen tok igjen {deg}.', '{navn} rakk ikke opp i tide.',
+    '{navn} ble tatt av den stigende sjokoladen.', '{navn} ble igjen nede i sjokoladen.',
   ],
   dor: [
-    '{navn} ble spist av døra.', 'Døra var sulten. {navn} var nærmest.', '{navn} kom seg inn. Dessverre.', 'Det var ikke den døra, {navn}.',
-    'Døra syntes {navn} var litt salt.', '{navn} burde banket på først.', 'Døra takker for maten, {navn}.', '{navn} gikk inn i feil gap.',
+    '{navn} ble spist av døra.', '{navn} gikk inn i feil dør.', 'Den falske døra spiste {deg}.', '{navn} gikk rett inn i munnen på døra.',
+    '{navn} trodde det var utgangen. Det var det ikke.', 'Døra var falsk og sulten. Den tok {deg}.', '{navn} ble lurt av døra.',
   ],
   klem: [
-    '{navn} fikk en klem. En hard en.', '{navn} ble lagt i press.', 'Trangt her, rakk {navn} å si.', '{navn} er nå flatbrød.',
-    '{navn} sto i veien for noe stort.', '{navn} ble litt kortere.', 'Det var ikke plass til {deg}.', '{navn} ble presset til å gi seg.',
+    '{navn} ble klemt flat.', '{navn} kom i klem.', '{navn} ble skvist.', 'Det ble for trangt for {deg}.',
+    '{navn} sto i veien og ble klemt.', '{navn} ble presset flat som et flatbrød.',
   ],
 
   first: [
-    '{navn} er først ut. Noen måtte.', '{navn} åpnet ballet.', '{navn} viser hvordan det ikke skal gjøres.', 'Takk til {deg}, som testet den for oss.',
-    'Da er vi i gang. Takk, {navn}.', 'Første offer på brettet: {navn}.',
+    '{navn} døde først.', 'Første dødsfall på brettet: {navn}.', '{navn} er første offer.', 'Da er vi i gang! {navn} døde først.',
+    '{navn} døde først. Nå vet vi at det er farlig.', '{navn} innvier dødslista på dette brettet.',
   ],
   streak: [
-    '{navn} prøver det samme en gang til. Samme svar.', '{navn} gir seg ikke. Det gjør ikke kjøkkenet heller.', 'Igjen, {navn}? Igjen.',
-    '{navn} har funnet favorittstedet sitt.', '{navn} kjenner den fella godt nå.', '{navn} vil bare være helt sikker.',
+    '{navn} døde på samme måte igjen.', '{navn} gjør den samme feilen igjen.', 'Samme feil igjen, {navn}?', '{navn} prøvde igjen og døde igjen.',
+    '{navn} nekter å gi opp, og dør igjen.', '{navn} har visst ikke lært av feilen.',
   ],
   survivor: [
-    '{navn} holdt ut i {tid}. Så var det slutt.', 'Etter {tid} gikk det galt for {deg} også.', '{navn} så så trygg ut. I {tid}.',
-    'Endelig! {navn} hadde klart seg i {tid}.', '{navn} var uten en skramme i {tid}. Var.', 'Selv {navn} måtte gi seg etter {tid}.',
+    '{navn} levde i {tid} før det gikk galt.', 'Etter {tid} døde {navn} også.', '{navn} overlevde i {tid}, men ikke lenger.',
+    'Endelig! Etter {tid} døde {navn} også.', 'Selv {navn} døde til slutt, etter {tid}.', '{navn} levde i hele {tid}. Imponerende!',
   ],
   pair: [
-    '{navn} og {venn} gikk sammen.', 'To på én gang: {navn} og {venn}.', '{navn} og {venn} fikk samme gode idé.', '{navn} gjorde som {venn}. Hele veien.',
-    '{navn} og {venn} deler alt.', '{navn} og {venn} hoppet i takt. I feil takt.',
+    '{navn} og {venn} døde samtidig.', 'Der røk både {navn} og {venn}.', 'To på én gang: {navn} og {venn}.', '{navn} fulgte etter {venn} og døde også.',
+    '{navn} og {venn} samarbeidet om å dø.', '{navn} og {venn} gjorde samme feil samtidig.',
   ],
   crowd: [
-    '{antall} på én gang. Effektivt.', '{antall} snacks, samme feil.', '{antall} døde sammen. Det er samarbeid.', '{antall} til i samme slengen.',
-    '{antall} fulgte etter hverandre. Ingen tenkte.', '{antall} på rappen. Kjøkkenet er mett.',
+    '{antall} døde på én gang!', '{antall} snacks gjorde samme feil.', '{antall} døde samtidig. Godt samarbeid!', '{antall} døde sammen.',
+    '{antall} stykker røk på likt.', '{antall} snacks borte på et øyeblikk.',
   ],
-  everyone: ['Alle døde. Samtidig. Godt øvd.', 'Ingen igjen. Alle begynner på nytt.', 'Det var hele gjengen.', 'Alle sammen? Alle sammen.'],
-  ring: ['{navn} får badering. Alle må se.', 'Ny badering til {deg}. Vi sier ikke hvorfor.', '{navn} spiller nå med støttehjul.', '{navn} får låne baderingen. Den er til de minste.'],
-  burst: ['Baderingen til {deg} sprakk.', '{navn} er uten badering igjen.', 'Pang, sa baderingen. {navn} kjente ingenting.'],
+  everyone: ['Alle døde samtidig!', 'Alle døde. Prøv igjen!', 'Hele gjengen døde på én gang.', 'Ingen overlevde det der.'],
+  ring: ['{navn} har dødd så mye at det blir badering.', '{navn} får badering. Den tåler ett treff.', '{navn} trenger litt hjelp og får badering.', 'Badering til {deg}! Den tåler ett treff.'],
+  burst: ['Baderingen reddet {deg}, men nå er den sprukket.', 'Baderingen sprakk. Nå er {navn} uten.', 'Pang! {navn} mistet baderingen.'],
   many: [
-    '{tall} døde. Kjøkkenet har bestilt flere snacks.', '{tall} døde. Ingen har bedt dere slutte.', '{tall}. Vi slutter å telle snart.',
-    '{tall} døde. Og dere smiler fortsatt.', '{tall}. Det begynner å bli en livsstil.', '{tall} døde. Naboene lurer.',
+    '{tall} dødsfall til sammen!', 'Nå har dere dødd {tall} ganger.', '{tall} dødsfall, og dere spiller fortsatt!',
+    '{tall} dødsfall. Imponerende dårlig!', '{tall} dødsfall. Kjøkkenet jubler!', 'Der kom dødsfall nummer {tall}!',
   ],
 };
 const MILESTONES = {
-  10: 'Ti døde. Kjøkkenet er så vidt varmt.', 25: 'Tjuefem døde. Nå begynner det å ligne noe.', 50: 'Femti døde! Halvveis til hundre.',
-  100: 'Hundre døde! Kjøkkenet spanderer kake.', 150: 'Hundre og femti. Dere er blitt gode på dette.', 200: 'To hundre døde. Dette er nå en tradisjon.',
+  10: 'Ti dødsfall. Dette er bare oppvarmingen.', 25: 'Tjuefem dødsfall. Nå er dere i gang!', 50: 'Femti dødsfall! Halvveis til hundre.',
+  100: 'Hundre dødsfall! Gratulerer, på en måte.', 150: 'Hundre og femti dødsfall. Dere gir dere visst aldri!', 200: 'To hundre dødsfall! Kjøkkenet er imponert.',
 };
 const NUMBERS = ['Null', 'Én', 'To', 'Tre', 'Fire', 'Fem', 'Seks', 'Sju', 'Åtte', 'Ni', 'Ti'];
 const RANK = { burst: 1, single: 2, pair: 3, streak: 4, crowd: 5, ring: 6, survivor: 7, first: 8, everyone: 9, milestone: 10 };
