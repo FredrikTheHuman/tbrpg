@@ -179,7 +179,7 @@ export class Inspektor {
     bytt(this.ekstra, [...n].slice(0, 4).map(([navn, a]) => h('button.knapp.liten', { type: 'button', onclick: () => { this.k.utfor(a); this.sistTreg = -1; } }, navn)));
   }
   private visVidere(o: LabObject, a: ReturnType<Kontekst['t']['lab']['analyse']>, v: ReturnType<Kontekst['t']['lab']['visual']>): void {
-    this.forslag = this.k.t.runner?.modus ? [] : proveVidere(o, a, tolkKontekst(this.k.t, o), v, this.gjort.get(o.id));
+    this.forslag = this.k.t.runner?.modus ? [] : proveVidere(o, a, tolkKontekst(this.k.t, o), v, new Set([...(this.gjort.get(o.id) ?? []), ...this.k.logg.tilsatt(o.id)]));
     this.videre.hidden = !this.forslag.length;
     settHtml(this.videre, this.forslag.length ? `<h3>Prøv videre</h3>${this.forslag.map((f, i) => `<button type="button" data-i="${i}"><b>${esc(f.vis)}</b><span>${esc(f.lurer)}</span></button>`).join('')}` : '');
   }

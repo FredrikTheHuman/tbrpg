@@ -39,6 +39,8 @@
 .kl .ting { border: 0; background: none; border-radius: var(--r); cursor: pointer; display: grid; justify-items: center; align-content: end; gap: 5px; padding: 6px 5px; font-size: 13px; line-height: 1.18; text-align: center; color: var(--blekk-2); user-select: none; outline-offset: -2px; }
 .kl .ting:hover { background: var(--flate); color: var(--blekk); } .kl .ting:hover .tegning { stroke: var(--kork); }
 .kl .ting-rutenett { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 0 -5px; } .kl .ting-rutenett li { display: grid; } .kl .ting-rutenett .ting { align-content: start; overflow-wrap: anywhere; hyphens: auto; }
+.kl .ting-rutenett li:has(select) { grid-template-rows: 1fr auto; }
+.kl .ting-valg { width: 100%; min-width: 0; height: 28px; margin-top: 2px; padding: 0 2px; border: 1px solid var(--strek); border-radius: var(--r); background: var(--papir); color: var(--blekk); font: inherit; font-size: 13px; cursor: pointer; text-overflow: ellipsis; }
 .kl .ting-bilde { height: 64px; display: grid; place-items: end center; } .kl .ting-bilde img { max-height: 64px; max-width: 100%; }
 .kl .utstyr-info { position: sticky; bottom: -18px; background: var(--papir); border-top: 1px solid var(--strek); margin: 12px -16px -18px; padding: 9px 16px 11px; font-size: 13px; min-height: 56px; } .kl .utstyr-info:empty { display: none; }
 @media (pointer: coarse) { .kl .utstyr-info { display: none; } }
@@ -112,6 +114,7 @@
 @media (pointer: coarse) {
   .kl .kommando-forslag li, .kl .stoffrad, .kl .benkrad, .kl .brikke, .kl .spenning button, .kl .losing button, .kl .bryter, .kl .radio, .kl .sjekkliste label, .kl details > summary, .kl .koblinger > div { min-height: 44px; }
   .kl .fart > button, .kl .knapp.liten, .kl .segment > button, .kl .faner > button { min-height: 44px; } .kl .fart > button { min-width: 44px; }
+  .kl .ting-valg { height: 44px; }
   .kl .losing button, .kl .periodesystem button, .kl :is(.ting, .brikke) { min-width: 44px; } .kl .brikke { justify-content: center; } .kl :is(.ting, .stoffrad) { -webkit-touch-callout: none; user-select: none; } .kl .faner > button { flex: none; min-width: 44px; } .kl .losing button { height: 44px; } .kl .inspektor-navn { min-height: 44px; } .kl .periodesystem { grid-template-columns: repeat(18, minmax(44px, 1fr)); min-width: 826px; }
   .kl .bryter, .kl .radio, .kl .sjekkliste label { align-items: center; } .kl :is(.radio, .sjekkliste) input { width: 22px; height: 22px; }
   .kl .lenke, .kl .j-obj { min-height: 44px; display: inline-flex; align-items: center; } .kl .innhold .vis-alle { display: flex; margin: 0; }

@@ -406,9 +406,9 @@ vec3 pulver(vec3 p, vec3 mot, bool vegg) {
   alb *= .78 + .44 * b.w;
   float hul = smoothstep(.15, .6, b.y + a.w * .4);
   vec3 e = irr(n) * mix(.55, 1., hul) * (vegg ? .85 : 1.);
-  // Lyset har gått ned gjennom væsken.
+  // Lyset har gått ned gjennom væsken. Grums sprer det og svekker det jevnt. Det som ligger mot glasset, får lys rett gjennom veggen.
   int k = lagVed(p); 
-  if (k < uNL) { float dyp = clamp(uLag[uNL - 1].x - dot(p, uOpp), 0., 4.); e *= exp(-(uAbs[k].rgb + uAbs[k].a * .25) * min(dyp, uLag[k].y) * .8); }
+  if (k < uNL) { float dyp = clamp(uLag[uNL - 1].x - dot(p, uOpp), 0., 4.); dyp = min(dyp, uLag[k].y) * .8; e *= vegg ? exp(-uAbs[k].rgb * dyp * .35) : exp(-uAbs[k].rgb * dyp) / (1. + .75 * uAbs[k].a * dyp); }
   return alb * e + alb * uSedM.w;
 }
 

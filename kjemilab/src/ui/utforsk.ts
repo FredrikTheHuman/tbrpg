@@ -164,7 +164,10 @@ const KRETS: Partial<Record<string, Omit<Videre, 'lurer'> & { lurer: string }>> 
   lyspaere: { tekst: 'koble batteriet til lyspæra', vis: 'Koble til et batteri', lurer: 'Lyser den like godt med 9 V?' },
   elmotor: { tekst: 'koble batteriet til motoren', vis: 'Koble til et batteri', lurer: 'Hva skjer når du bytter om polene?' },
 };
-/** Høyst tre ting å prøve med det som står i glasset. `gjort`: det brukeren alt har prøvd her. */
+const STOFFID = new Map<string, string | null>();
+/** Stoffet et forslag ber om å tilsette, eller null når det er noe annet man skal gjøre. */
+const stoffI = (hva: string, k: TolkKontekst): string | null => { if (!STOFFID.has(hva)) STOFFID.set(hva, /^\d/.test(hva) ? k.kjemi.tolk(hva.replace(/ i \{o\}$/, '')).stoff?.id ?? null : null); return STOFFID.get(hva)!; };
+/** Høyst tre ting å prøve med det som står i glasset. `gjort`: forslag som er brukt her og stoffer som er tilsatt her. */
 export function proveVidere(o: LabObject, a: Analysis | null, k: TolkKontekst, v: VesselVisual | null, gjort: ReadonlySet<string> = new Set(), maks = 3): Videre[] {
   const ledninger = k.ledninger ?? [];
   if (!o.mix) { const f = KRETS[o.type]; return f && !ledninger.some((x) => x.fra === o.id || x.til === o.id) ? [f] : []; }
@@ -175,7 +178,7 @@ export function proveVidere(o: LabObject, a: Analysis | null, k: TolkKontekst, v
     metall: a.solids.some((x) => /^[A-Z][a-z]?$/.test(x.id) && x.g > 0.01), rent: a.vPolar > 5 && a.species.every((x) => x.id === 'H2O' || x.c < 1e-3 || BAKGRUNN.has(x.id)), stenger: stenger.length, koblet: stenger.some((x) => ledninger.some((l) => l.fra === x.id || l.til === x.id)), gass: (id) => (id === 'O2x' ? (g.get('O2') ?? 0) > 0.4 : (g.get(id) ?? 0) > (id === 'CO2' ? 0.15 : 0.05)) };
   const navn = iSetning(o, k), ut: Videre[] = [], brukt = new Set<string>();
   for (const r of REGLER.filter((x) => (x.mL ?? 0) <= rom && x.naar(s)).sort((x, y) => y.vekt - x.vekt)) {
-    const tekst = r.hva.replace('{o}', navn); if (brukt.has(r.vis) || gjort.has(r.vis)) continue;
+    const tekst = r.hva.replace('{o}', navn); if (brukt.has(r.vis) || gjort.has(r.vis) || gjort.has(stoffI(r.hva, k) ?? '')) continue;
     brukt.add(r.vis); ut.push({ tekst, vis: r.vis, lurer: r.lurer }); if (ut.length >= maks) break;
   }
   return ut;

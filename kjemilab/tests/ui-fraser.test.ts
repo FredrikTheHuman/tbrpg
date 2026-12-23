@@ -503,6 +503,14 @@ function skriv(...setninger: string[]) {
   return { ...b, svar, glass: (id: string) => b.w.analyse(id) };
 }
 
+describe('dryppebrettet og maten', () => {
+  const b = benk([{ a: 'ta-fram', type: 'dryppebrett', id: 'brett', at: [0, 0] }] as Action[]), k = (t: string) => kort(tolkKommando(t, b.k()));
+  it.each([['2 dråper bromtymolblått i brønn 3', 'bromtymolblatt 2dr→brett_3'], ['3 dråper saltsyre i brønn 12', 'HCl 3dr 1M→brett_12'], ['peanøtt', 'fram mat peanott'], ['tenn på peanøtten', 'fram mat peanott + tenn mat1']])('«%s»', (t, ventet) => { expect(k(t)).toBe(ventet); });
+  it('«i alle brønnene» gir én tilsetning i hver', () => { const c = tolkKommando('2 dråper fenolftalein i alle brønnene', b.k()); expect(c.handlinger).toHaveLength(12); expect(c.handlinger.map((a) => a.a === 'tilsett' && a.til)).toContain('brett_12'); });
+  it('«i alle rørene» uten rør sier hva man kan gjøre', () => { expect(k('2 dråper BTB i alle rørene')).toMatch(/^ukjent: .*3 reagensrør/); });
+  it('brønnene er ikke «glasset»', () => { expect(finnObjekt('glasset', b.k())).toBeNull(); expect(iSetning(b.w.objects.get('brett_4')!, b.k())).toBe('brønn 4'); });
+});
+
 describe('glass med korte etiketter', () => {
   const b = benk([{ a: 'ta-fram', type: 'reagensror', id: 'x', at: [0, 0], etikett: '1' }, { a: 'ta-fram', type: 'reagensror', id: 'y', at: [0.1, 0], etikett: '2' }, { a: 'ta-fram', type: 'begerglass', id: 'z', at: [0.2, 0], etikett: 'HCl' }, { a: 'ta-fram', type: 'begerglass', id: 'v', at: [0.3, 0], etikett: 'Kaldt vann' }] as Action[]), o = (id: string) => b.w.objects.get(id)!;
   it('omtales med hva det er', () => { expect(['x', 'y', 'z', 'v'].map((id) => iSetning(o(id), b.k()))).toEqual(['rør 1', 'rør 2', 'beger HCl', 'Kaldt vann']); });

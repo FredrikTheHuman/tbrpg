@@ -90,6 +90,15 @@ export function oppsummer(c: Kommando, k: TolkKontekst): string {
 export function tolkKommando(tekst: string, k: TolkKontekst): Kommando {
   let t = tekst.trim().replace(/[!?.]+$/, (m) => (m.includes('?') && m.length === tekst.trim().length ? m : '')).replace(/\s+/g, ' ');
   if (!t) return ukjent('Skriv hva du vil gjøre, for eksempel «50 mL 0,1 M saltsyre» eller «250 mL beger».');
+  // «2 dråper fenolftalein i alle brønnene»
+  const alle = /^(.+?)\s+(i|på|oppi)\s+(?:alle(?:\s+(?:de|dem))?|hver(?:\s+av)?|samtlige)\s*(?:brønne?ne?|brønner|hull(?:ene)?|glass(?:ene)?|rør(?:ene)?|reagensrør(?:ene)?|beger(?:e|ne|glassene)?|begre|kolbe(?:r|ne|ene)?)$/i.exec(t);
+  if (alle) {
+    const ord = t.slice(alle[0].lastIndexOf(' ') + 1), type = /^br|^hull/i.test(ord) ? 'dryppbronn' : /^r/i.test(ord) ? 'reagensror' : /^be/i.test(ord) ? 'begerglass' : /^k/i.test(ord) ? 'erlenmeyerkolbe' : null, mal = k.objekter.filter((o) => o.mix && (type ? o.type === type : !/flaske|trakt|dryppbronn/.test(o.type)));
+    if (!mal.length) return ukjent(`Det står ingen ${ord.replace(/ene$/, '')} på benken. Ta fram noen først, for eksempel med «3 reagensrør» eller «dryppebrett».`);
+    const c = mal.map((o) => tolkEn(alle[1], { ...k, valgt: o, sist: o, objekter: k.objekter }));
+    if (c[0].slag === 'ukjent') return c[0];
+    if (c.every((x, i) => x.slag === 'tilsett' && x.mal === mal[i] && x.handlinger.length > 0)) return { slag: 'handling', tekst: `${alle[1].trim()} i ${mal.length === 1 ? iSetning(mal[0], k) : `${mal.length} ${type === 'dryppbronn' ? 'brønner' : type === 'reagensror' ? 'rør' : 'glass'}`}`, handlinger: c.flatMap((x) => x.handlinger) };
+  }
   const deler = del(t);
   if (deler.length < 2) return tolkEn(t, k);
   // «ta 2 g natron og hell i begeret» er én ordre
@@ -270,7 +279,7 @@ const VERBHANDLING: Partial<Record<Verb, H>> = {
     const o = rest ? finnObjekt(rest, k) : k.valgt && tent(k.valgt) ? k.valgt : k.objekter.find((x) => tent(x) && /brenner/.test(x.type)) ?? k.objekter.find(tent);
     if (o && (tent(o) || o.type === 'uvlampe' || o.mix)) return { slag: 'handling', tekst: `Tenn ${o.mix && !tent(o) ? 'på innholdet i ' : ''}${iSetning(o, k)}`, handlinger: [{ a: 'tenn', id: o.id }] };
     const u = finnUtstyrITekst(rest || 'bunsenbrenner', true) ?? (/brenner|gass|flamme/i.test(rest) ? finnUtstyrITekst('bunsenbrenner') : null);
-    if (u && u.def.state && 'tent' in u.def.state) { const id = k.nyId(u.def.id); return { slag: 'handling', tekst: `Ta fram ${liten(u.def.navn)} og tenn ${u.def.bestemt ?? ''}`.trim(), handlinger: [{ a: 'ta-fram', type: u.def.id, id }, { a: 'tenn', id }] }; }
+    if (u && u.def.state && 'tent' in u.def.state) { const id = k.nyId(u.def.id); return { slag: 'handling', tekst: `Ta fram ${liten(u.def.storrelser?.find((s) => s.id === u.storrelse)?.navn ?? u.def.navn)} og tenn ${u.def.bestemt ?? ''}`.trim(), handlinger: [{ a: 'ta-fram', type: u.def.id, id, ...(u.storrelse ? { storrelse: u.storrelse } : {}) }, { a: 'tenn', id }] }; }
     // «tenn magnesium»: noe som brenner, i en digel
     return rest && k.kjemi.tolk(rest).stoff ? lag.brenn(rest, k) : ukjent(`Fant ikke «${rest}» på benken. Skriv for eksempel «tenn brenneren» eller «tenn magnesiumbånd».`);
   },

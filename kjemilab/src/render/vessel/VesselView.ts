@@ -156,7 +156,8 @@ export class VesselView {
       const a = k.uAbs.value[i], ny = this.forst || a.lengthSq() === 0 ? 1 : f;
       a.x += (l.sigma[0] - a.x) * ny; a.y += (l.sigma[1] - a.y) * ny; a.z += (l.sigma[2] - a.z) * ny; a.w += (l.turbiditet - a.w) * ny;
       const svev = v.faste.some((q) => q.hvor === 'svevende'), uj = svev ? 0.85 * Math.max(0.25, 1 - v.omroring * 0.6) * Math.min(1, 6 / Math.max(1, l.turbiditet)) : 0;
-      const b = u.uSpr.value[i]; b.set(albedo(l.spredfarge[0]), albedo(l.spredfarge[1]), albedo(l.spredfarge[2]), b.w + (uj - b.w) * (this.forst ? 1 : mykt(dt, 0.8)));
+      const b = u.uSpr.value[i], S = l.spredfarge; if (l.turbiditet > 1e-3 || a.w < 1e-3) b.set(albedo(S[0]), albedo(S[1]), albedo(S[2]), b.w); // det siste grumset beholder fargen mens det blekner
+      b.setW(b.w + (uj - b.w) * (this.forst ? 1 : mykt(dt, 0.8)));
       u.uEmi.value[i].set(...l.emisjon);
     });
     for (let i = n; i < 3; i++) k.uAbs.value[i].set(0, 0, 0, 0);

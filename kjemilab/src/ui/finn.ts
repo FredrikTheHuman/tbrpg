@@ -28,6 +28,7 @@ export interface TolkKontekst {
 export function navnPaa(lab: LabTjeneste, o: LabObject | ObjId): string {
   const x = typeof o === 'string' ? lab.hent(o) : o; if (!x) return String(typeof o === 'string' ? o : o.id);
   if (x.etikett) return x.etikett;
+  if (x.type === 'dryppbronn') return `Brønn ${nummer(x)}`;
   const n = elektrodenavn(x)?.[0] ?? lab.katalog().find((d) => d.id === x.type)?.navn ?? x.type, like = [...lab.objekter()].filter((y) => y.type === x.type && !y.etikett && (y.type !== 'elektrode' || elektrodenavn(y)![0] === n));
   return like.length < 2 && (!like.length || like[0].id === x.id) ? n : `${n} ${/(\d+)$/.exec(x.id)?.[1] ?? like.indexOf(x) + 1}`;
 }
@@ -37,7 +38,7 @@ export function ledigId(lab: LabTjeneste, type: string): ObjId {
 }
 /** Etiketter som ikke sier hva det er: «2», «A», «b1». */
 const KORT = /^[A-ZÆØÅa-zæøå]{0,3}\d{0,2}$/;
-const KORTNAVN: Record<string, string> = { reagensror: 'rør', begerglass: 'beger', erlenmeyerkolbe: 'kolbe', reagensflaske: 'flaske', kyvette: 'kyvette' };
+const KORTNAVN: Record<string, string> = { reagensror: 'rør', begerglass: 'beger', erlenmeyerkolbe: 'kolbe', reagensflaske: 'flaske', kyvette: 'kyvette', dryppbronn: 'brønn' };
 /** Benken slik tolken ser den. */
 export function tolkKontekst(t: Tjenester, valgt: LabObject | null, sist: LabObject | null = null): TolkKontekst {
   const lab = t.lab, analyse = (o: LabObject) => (o.mix && !(o.mix as { isEmpty?: boolean }).isEmpty && 'state' in o.mix ? lab.analyse(o) : null);
@@ -76,14 +77,14 @@ const ARTIKKEL = /^(?:den|det|de|dette|denne|et|en|ei|mitt|min|the|a|an|dette he
 /** Bestemt form og flertall → ordstammen. */
 const stamme = (n: string) => n.replace(/(?:ene|ane|er|re|et|en|ne|a|e)$/, '');
 const FELLES: Record<string, (o: LabObject) => boolean> = {
-  glass: (o) => !!o.mix, losning: (o) => !!o.mix, blanding: (o) => !!o.mix, vaeske: (o) => !!o.mix, innhold: (o) => !!o.mix, lyspaer: (o) => o.type === 'lyspaere', paer: (o) => o.type === 'lyspaere', lamp: (o) => o.type === 'lyspaere' || o.type === 'led',
+  glass: (o) => !!o.mix && o.type !== 'dryppbronn', losning: (o) => !!o.mix, blanding: (o) => !!o.mix, vaeske: (o) => !!o.mix, innhold: (o) => !!o.mix, lyspaer: (o) => o.type === 'lyspaere', paer: (o) => o.type === 'lyspaere', lamp: (o) => o.type === 'lyspaere' || o.type === 'led',
   flamme: (o) => !!o.state.tent, brenner: (o) => /brenner$/.test(o.type), plat: (o) => o.type === 'varmeplate', kolb: (o) => /kolbe$/.test(o.type), ror: (o) => o.type === 'reagensror', propp: (o) => o.type === 'gummipropp',
   elektrod: (o) => o.type === 'elektrode', instrument: (o) => /maler|meter|sensor/.test(o.type), flask: (o) => o.type === 'reagensflaske', stang: (o) => o.type === 'stativ', skal: (o) => /skal$/.test(o.type), strom: (o) => o.type === 'stromforsyning' || o.type === 'batteri', dioden: (o) => o.type === 'led',
 };
 
 /** Alle navn et objekt kan omtales med. */
 export function alias(o: LabObject, k: TolkKontekst): string[] {
-  const d = k.def(o), merke = o.etikett && KORT.test(o.etikett) ? o.etikett : '', nr = merke || /(\d+)$/.exec(o.id)?.[1], vist = /(\d+)$/.exec(k.navn(o))?.[1], grunn = [d?.navn ?? o.type, ...(d?.synonymer ?? []), ...(KORTNAVN[o.type] ? [KORTNAVN[o.type]] : [])];
+  const d = k.def(o), merke = o.etikett && KORT.test(o.etikett) ? o.etikett : '', nr = merke || /(\d+)$/.exec(o.id)?.[1], vist = /(\d+)$/.exec(k.navn(o))?.[1], grunn = [d?.navn ?? o.type, ...(d?.synonymer ?? []), ...(KORTNAVN[o.type] ? [KORTNAVN[o.type]] : []), ...(d?.storrelser ?? []).filter((s) => s.id === o.storrelse && /[a-zæøå]{3}/i.test(s.navn)).map((s) => s.navn)]; // «peanøtten», «sitronen»
   const etikett = o.etikett ? [normaliser(o.etikett), normaliser(o.etikett.split(',')[0]), norm(o.etikett.normalize('NFKC')), norm(o.etikett.normalize('NFKC').split(',')[0])] : [];
   const el = elektrodenavn(o);
   return [...etikett, ...(el ? el.map(norm) : []), ...[k.navn(o), o.id, ...grunn, ...(nr ? grunn.map((g) => g + nr) : []), ...(vist && vist !== nr ? grunn.map((g) => g + vist) : []), ...(o.storrelse ? grunn.flatMap((g) => [`${o.storrelse}mL${g}`, `${g}${o.storrelse}`]) : [])].map(norm)].filter(Boolean);
@@ -157,7 +158,7 @@ export function finnUtstyrITekst(tekst: string, slurv = false): Utstyrstreff | n
   if (ta(/^(?:stort|stor|store|large|big)\s+/i)) storre = 1; else if (ta(/^(?:lite|liten|små|smått|small)\s+/i)) storre = -1; else ta(/^(?:rent?|tomt?|tomme|nytt?|nye|vanlige?|new|clean|empty)\s+/i);
   const led = LEDORD.find(([re]) => re.test(t))?.[1]; if (led && /led|diode|lysdiode/i.test(t)) t = 'lysdiode';
   const n = norm(t); if (n.length < 2) return null;
-  const v = variant(t) ?? variant(t.replace(/(?:er|r)$/, '')), el = v ? null : finnElektrode(t);
+  const v = variant(t) ?? variant(t.replace(/(?:er|r)$/, '')) ?? variant(t.replace(/(?:en|et)$/, '')), el = v ? null : finnElektrode(t);
   if (v) return { def: CATALOG.find((d) => d.id === v.type)!, storrelse: v.storrelse, antall, state: v.state };
   if (el) return { ...el, antall: /elektroder$|elektrodene$|stav(?:er|ene)$/i.test(t) && antall === 1 ? 2 : antall };
   const treff = (d: EquipmentDef) => [d.navn, d.id, d.bestemt ?? '', ...d.synonymer].some((s) => { const a = norm(s); return a.length > 1 && (a === n || a === n.replace(BOY, '') || a + 'er' === n || a + 'r' === n || a + 'e' === n || a + 's' === n || a.replace(/e$/, 'er') === n || a.replace(/e$/, 'en') === n || a.replace(/er$/, 're') === n || a.replace(/e$/, 'a') === n); });

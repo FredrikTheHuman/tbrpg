@@ -68,10 +68,12 @@ const INGEN: ReadonlySet<string> = new Set();
 export class Reaksjonslogg {
   private per = new Map<ObjId, Map<string, Pagaende>>();
   private laget = new Map<ObjId, Set<string>>();
+  private brukt = new Map<ObjId, Set<string>>();
   private tid: () => number;
   constructor(tid: () => number) { this.tid = tid; }
   ta(e: WorldEvent): Pagaende | null {
-    if (e.type === 'objekt' && e.hva === 'fjernet') { this.per.delete(e.obj); this.laget.delete(e.obj); return null; }
+    if (e.type === 'objekt' && e.hva === 'fjernet') { this.per.delete(e.obj); this.laget.delete(e.obj); this.brukt.delete(e.obj); return null; }
+    if (e.type === 'handling' && e.fase === 'slutt' && !e.activity.avbrutt && e.activity.action.a === 'tilsett') { const { til, hva } = e.activity.action, s = this.brukt.get(til) ?? new Set<string>(); this.brukt.set(til, s.add(hva.sub)); return null; }
     if (e.type !== 'kjemi') return null;
     const m = this.per.get(e.obj) ?? new Map<string, Pagaende>();
     this.per.set(e.obj, m);
@@ -87,7 +89,9 @@ export class Reaksjonslogg {
   naa(obj: ObjId, vindu = 4): Pagaende[] { const t = this.tid(); return this.for(obj).filter((p) => t - p.sist <= vindu); }
   /** Formlene på det som er blitt til i glasset: «Cu²⁺», «AgCl». */
   nye(obj: ObjId): ReadonlySet<string> { return this.laget.get(obj) ?? INGEN; }
-  tom(obj?: ObjId): void { if (obj) { this.per.delete(obj); this.laget.delete(obj); } else { this.per.clear(); this.laget.clear(); } }
+  /** Stoffene som er tilsatt i glasset siden sist det var tomt. */
+  tilsatt(obj: ObjId): ReadonlySet<string> { return this.brukt.get(obj) ?? INGEN; }
+  tom(obj?: ObjId): void { for (const m of [this.per, this.laget, this.brukt]) if (obj) m.delete(obj); else m.clear(); }
 }
 
 // ---------------------------------------------------------------- farger og navn

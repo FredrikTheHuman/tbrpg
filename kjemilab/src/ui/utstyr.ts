@@ -21,6 +21,8 @@ export class Utstyrsskap implements Panel {
   private faner: HTMLElement;
   private info = h('p.utstyr-info.dempet', { 'aria-live': 'polite' });
   private kat = '';
+  /** Størrelsen eller sorten som er valgt i skapet, for utstyr uten egne tegninger av hver. */
+  private valgt = new Map<string, string>();
 
   constructor(k: Kontekst) {
     this.k = k;
@@ -67,7 +69,7 @@ export class Utstyrsskap implements Panel {
       deler.push(h('h3.gruppe', null, kat));
       const glass = her.filter((d) => d.profil && (d.storrelser?.length ?? 0) > 1), rest = her.filter((d) => !glass.includes(d));
       for (const d of glass) deler.push(this.rekke(d));
-      if (rest.length) deler.push(h('ul.ting-rutenett', null, rest.map((d) => h('li', null, this.ting(d)))));
+      if (rest.length) deler.push(h('ul.ting-rutenett', null, rest.map((d) => h('li', null, ...this.ting(d)))));
     }
     bytt(this.liste, deler.length ? deler : h('p.tomt', null, `Fant ikke «${q}».`));
   }
@@ -84,19 +86,20 @@ export class Utstyrsskap implements Panel {
       return b;
     })));
   }
-  private ting(d: EquipmentDef): HTMLElement {
-    const b = this.knapp(d);
+  private ting(d: EquipmentDef): HTMLElement[] {
+    const st = d.storrelser ?? [], valg = st.length > 1 ? h('select.ting-valg', { 'aria-label': `Velg ${d.navn.toLowerCase()}`, onchange: () => { this.valgt.set(d.id, valg!.value); } }, st.map((s) => h('option', { value: s.id, selected: s.id === (this.valgt.get(d.id) ?? d.standard ?? st[0].id) }, s.navn))) : null;
+    const b = this.knapp(d, valg ? () => valg.value : undefined);
     const bilde = this.k.t.miniatyr?.(d.id), p = d.profil?.(d.standard ?? d.storrelser?.[0].id ?? '');
     b.innerHTML = `<span class="ting-bilde">${bilde ? `<img src="${esc(bilde)}" alt="" loading="lazy">` : p ? tegnGlass(p, Math.min(4.6, 58 / (p.height + (p.stempel ? 5 : 0)), 62 / (2 * Math.max(...p.outer.map((q) => q[0])))), { kutt: 60 }) : tegnModell(d.modell ?? d.id)}</span><span>${esc(kort(d.navn))}</span>`;
     b.setAttribute('aria-label', d.navn);
-    return b;
+    return valg ? [b, valg] : [b];
   }
-  private knapp(d: EquipmentDef, st?: string): HTMLButtonElement {
-    const std = !st || st === (d.standard ?? d.storrelser?.[0].id);
+  private knapp(d: EquipmentDef, valg?: string | (() => string)): HTMLButtonElement {
+    const st = () => (typeof valg === 'function' ? valg() : valg), std = typeof valg !== 'string' || valg === (d.standard ?? d.storrelser?.[0].id);
     const vis = () => { this.info.textContent = d.beskrivelse; };
-    const b = h('button.ting', { type: 'button', title: d.beskrivelse, onclick: () => this.taFram(d, st), onfocus: vis, onpointerenter: vis });
+    const b = h('button.ting', { type: 'button', title: d.beskrivelse, onclick: () => this.taFram(d, st()), onfocus: vis, onpointerenter: vis });
     b.classList.toggle('standard', std);
-    gjorDragbar(b, this.k, () => ({ type: d.id, storrelse: st, etikett: st ? `${d.navn} ${d.storrelser!.find((s) => s.id === st)!.navn}` : d.navn }));
+    gjorDragbar(b, this.k, () => { const s = st(); return { type: d.id, storrelse: s, etikett: s ? `${d.navn} ${d.storrelser!.find((x) => x.id === s)!.navn}` : d.navn }; });
     return b;
   }
   private taFram(d: EquipmentDef, st?: string): void {

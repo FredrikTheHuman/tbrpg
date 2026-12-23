@@ -1,6 +1,10 @@
 /** Hjelpen til den som utforsker på egen hånd: hvor fargen kommer fra, hvorfor den skiftet, hva som er dannet, og hva man kan prøve videre. */
 import { describe, expect, it } from 'vitest';
+import { CATALOG } from '../src/lab/catalog.ts';
+import type { Action } from '../src/lab/types.ts';
 import type { World } from '../src/lab/world.ts';
+import { Reaksjonslogg } from '../src/ui/kontekst.ts';
+import { harTegning } from '../src/ui/tegninger.ts';
 import { flasker } from '../src/ui/kommandoplan.ts';
 import { tolkKommando } from '../src/ui/kommandotolk.ts';
 import { erNy, fargekilde, hvorforFarge, hvorforSkifte, penTekst, produkter, proveVidere, viktigeArter } from '../src/ui/utforsk.ts';
@@ -18,6 +22,14 @@ function glass() {
   const w: World = b.w, o = () => w.objects.get('beger1')!, a = () => w.analyse('beger1')!, v = () => w.visuell('beger1');
   return { b, w, hendt, vent, skriv, a, v, farge: () => fargekilde(a(), v()), videre: (gjort?: Set<string>) => proveVidere(o(), a(), b.k(), v(), gjort) };
 }
+
+it('et stoff som alt er tilsatt i glasset, foreslås ikke på nytt', () => {
+  const b = benk([{ a: 'ta-fram', type: 'begerglass', id: 'g', storrelse: '250', at: [0, 0], innhold: [{ sub: 'CuSO4', M: 0.4, mL: 100 }] }] as Action[]), o = b.w.objects.get('g')!, logg = new Reaksjonslogg(() => b.w.t); b.w.on((e) => { logg.ta(e); });
+  const l = () => proveVidere(o, b.w.analyse('g'), b.k(), null, logg.tilsatt('g')).map((f) => f.vis); expect(l()).toContain('20 mL natronlut');
+  b.w.do({ a: 'tilsett', til: 'g', hva: { sub: 'NaOH', M: 1, mL: 20 } }); for (let i = 0; i < 200; i++) b.w.step(0.1);
+  expect([...logg.tilsatt('g')]).toEqual(['NaOH']); expect(l()).not.toContain('20 mL natronlut'); expect(l().length).toBeGreaterThan(1); logg.tom('g'); expect(logg.tilsatt('g').size).toBe(0);
+});
+it('alt utstyr i skapet har en tegning', () => { expect(CATALOG.filter((d) => !d.profil && !harTegning(d.modell ?? d.id)).map((d) => d.id)).toEqual([]); });
 
 describe('hvor fargen kommer fra', () => {
   it.each([

@@ -85,7 +85,7 @@ export class Kommandolinje {
   /** Det som er interessant å gjøre med glasset man holder på med, skrevet slik man ville skrevet det selv. */
   private videre(c: TolkKontekst): string[] {
     const lab = this.k.t.lab, brukt = (o: LabObject | null | undefined) => !!o?.mix && !/flaske|trakt/.test(o.type) && (c.innhold?.(o)?.mL ?? 0) > 0.01, o = [c.valgt, c.sist, ...c.objekter].find(brukt);
-    return o ? proveVidere(o, lab.analyse(o), c, lab.visual(o)).map((f) => f.tekst) : [];
+    return o ? proveVidere(o, lab.analyse(o), c, lab.visual(o), this.k.logg.tilsatt(o.id)).map((f) => f.tekst) : [];
   }
   private html(f: Forslag): string {
     if (f.slag === 'objekt' && f.objekt && f.vis === iSetning(f.objekt, this.ktx())) return this.objektHtml(f.objekt);
