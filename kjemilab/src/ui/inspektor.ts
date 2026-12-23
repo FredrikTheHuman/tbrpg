@@ -7,7 +7,7 @@ import type { Action, EquipmentDef, Kontroll, LabObject, ObjId, Tube } from '../
 import { bytt, erBeroring, esc, h, settHtml, settTekst } from './dom.ts';
 import { ikon, ikonEl, type Ikon } from './ikoner.ts';
 import { iSetning, tolkKontekst } from './finn.ts';
-import { gassfarge, lagfarge, type Kontekst } from './kontekst.ts';
+import { arsakForst, gassfarge, lagfarge, type Kontekst } from './kontekst.ts';
 import { tegnGlass, tegnInnhold, tegnModell } from './tegninger.ts';
 import { fast, formelHtml, FORM_NAVN, lesTall, masse, pentHtml, stor, tall, volum } from './tekst.ts';
 import { erNy, fargekilde, hvorforFarge, penTekst, proveVidere, viktigeArter, type Videre } from './utforsk.ts';
@@ -22,6 +22,8 @@ export class Inspektor {
   private type = h('span.dempet');
   private bilde = h('div.inspektor-bilde');
   private tall = h('dl.maalinger.tab');
+  /** Sann når «Hva skjer?» alt sier hvor fargen kommer fra. */
+  private fargeForklart = false;
   private skjer = h('section.skjer', { 'aria-label': 'Hva skjer' });
   private skjerInn = h('div');
   private innhold = h('section.innhold');
@@ -117,7 +119,7 @@ export class Inspektor {
   }
 
   private visSkjer(o: LabObject): void {
-    const naa = this.k.logg.naa(o.id), rest = this.k.logg.for(o.id).filter((p) => !naa.includes(p)).slice(0, naa.length ? 1 : 3), t = this.k.t.lab.tid();
+    const naa = this.k.logg.naa(o.id), rest = arsakForst(this.k.logg.for(o.id).filter((p) => !naa.includes(p))).slice(0, naa.length ? 1 : 3), t = this.k.t.lab.tid();
     // Forklaringen står bare på det øverste, så lista blir kort
     const post = (p: (typeof naa)[number], pagar: boolean, nr: number) => {
       const e = p.ev, siden = Math.round(t - p.sist);
@@ -125,7 +127,7 @@ export class Inspektor {
         + (e.ligning ? `<p class="ligning">${pentHtml(e.ligning)}</p>` : '') + `<p>${esc(penTekst(e.tekst))}</p>` + (p.hvorfor ?? (nr === 0 && e.forklaring) ? `<p class="hvorfor">${esc(penTekst(p.hvorfor ?? e.forklaring!))}</p>` : '') + '</li>';
     };
     const synlig = naa.slice(0, 3), alle = [...synlig.map((p, i) => post(p, true, i)), ...rest.map((p, i) => post(p, false, i + synlig.length))];
-    this.skjer.hidden = !alle.length;
+    this.skjer.hidden = !alle.length; this.fargeForklart = [...synlig, ...rest].some((p) => p.hvorfor);
     // Bare tidsangivelsen endrer seg hvert sekund; da slipper vi å tegne om annet enn når den gjør det
     settHtml(this.skjerInn, alle.length ? `<h3>Hva skjer?</h3><ul>${alle.join('')}</ul>` : '');
   }
@@ -142,7 +144,7 @@ export class Inspektor {
     if (a.solids.length) s += `<table><caption>Fast stoff</caption>${a.solids.filter((x) => x.g > 1e-6).map((x) => rad(formelHtml(x.formel), `${x.navn}, ${FORM_NAVN[x.form] ?? x.form}`, masse(x.g), erNy(x, nye))).join('')}</table>`;
     const gass = a.gas.filter((g) => g.p > 1e-3 && !['N2', 'O2', 'H2O'].includes(g.id) || g.p > 0.35 && g.id === 'O2');
     if (gass.length) s += `<table><caption>Gass over<small>bar</small></caption>${gass.map((x) => rad(formelHtml(x.formel), x.navn, pentHtml(tall(x.p, 2)), erNy(x, nye))).join('')}</table>`;
-    if (f) s += `<p>${esc(hvorforFarge(f, a))}</p>`;
+    if (f && !this.fargeForklart) s += `<p>${esc(hvorforFarge(f, a))}</p>`;
     if (this.alle && a.vPolar > 1e-3 && a.konduktivitet > 1e-4) s += `<p class="dempet tab">Ledningsevne ${tall(a.konduktivitet)} mS/cm, ionestyrke ${tall(a.ionestyrke, 2)} mol/L</p>`;
     this.innhold.hidden = !s;
     settHtml(this.innhold, s);

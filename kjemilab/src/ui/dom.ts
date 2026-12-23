@@ -64,7 +64,7 @@ export const lager = {
     try { localStorage.setItem('kjemilab.' + k, s); minne.delete(k); return true; } catch { minne.set(k, s); return false; }
   },
   /** Kan nettleseren huske noe til neste gang? En full lagringsplass teller som ja. */
-  varig(): boolean { try { const p = 'kjemilab.prove'; localStorage.setItem(p, '1'); localStorage.removeItem(p); return true; } catch (e) { return typeof localStorage !== 'undefined' && (e as DOMException)?.name === 'QuotaExceededError' && localStorage.length > 0; } },
+  varig(): boolean { try { const p = 'kjemilab.prove'; localStorage.setItem(p, '1'); localStorage.removeItem(p); return true; } catch (e) { if ((e as DOMException)?.name !== 'QuotaExceededError') return false; } try { return localStorage.length > 0; } catch { return false; } }, // i en låst ramme kaster selve ordet localStorage
 };
 
 export const erSmal = () => matchMedia('(max-width: 759px)').matches;

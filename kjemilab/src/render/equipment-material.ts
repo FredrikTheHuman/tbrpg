@@ -109,11 +109,11 @@ function krollet(m: MeshStandardMaterial, mm: number): void {
   koble(m, 'krollet', (s) => {
     s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`vec3 hq( vec2 p ){ vec3 q = vec3( dot( p, vec2( 127.1, 311.7 ) ), dot( p, vec2( 269.5, 183.3 ) ), dot( p, vec2( 419.2, 371.9 ) ) ); return fract( sin( q ) * 43758.5 ); }
       // Hellingen i feltet p ligger i: det nærmeste senteret vinner, med en smal overgang i bretten.
-      vec2 felt( vec2 p, float k ){ vec2 g = floor( p ), f = p - g, s = vec2( 0.0 ); float W = 0.0; for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) { vec2 o = vec2( i, j ); vec3 h = hq( g + o ), h2 = hq( g + o + 51.0 ); vec2 d = o + h.xy - f; float w = exp( - k * dot( d, d ) ); s += w * ( vec2( h.z, h2.x ) - 0.5 + 0.25 * d * ( h2.y - 0.5 ) ); W += w; } return s / W; }
+      vec2 felt( vec2 p, float k ){ vec2 g = floor( p ), f = p - g, s = vec2( 0.0 ); float W = 0.0; for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) { vec2 o = vec2( i, j ); vec3 h = hq( g + o ), h2 = hq( g + o + 51.0 ); vec2 d = o + h.xy - f; float w = exp( - k * dot( d, d ) ); s += w * ( vec2( h.z, h2.x ) - 0.5 + 0.9 * d * ( h2.y - 0.35 ) ); W += w; } return s / W; }
       void main() {`)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
         { vec2 pf = vNormalMapUv * ${mm.toFixed(1)}; vec2 vr = vec2( sin( pf.y * 0.37 + 1.7 * sin( pf.x * 0.21 ) ), sin( pf.x * 0.43 + 1.3 * sin( pf.y * 0.17 ) ) );
-          vec2 tl = 0.62 * felt( ( pf + 1.1 * vr ) * vec2( 0.17, 0.115 ), 26.0 ) + 0.42 * felt( ( pf - 0.7 * vr ) * vec2( 0.42, 0.30 ) + 7.0, 20.0 ) + 0.20 * felt( pf * vec2( 1.0, 0.8 ) + 23.0, 14.0 );
+          vec2 tl = 0.58 * felt( ( pf + 1.1 * vr ) * vec2( 0.23, 0.13 ), 15.0 ) + 0.46 * felt( ( pf - 0.7 * vr ) * vec2( 0.52, 0.36 ) + 7.0, 14.0 ) + 0.14 * felt( pf * vec2( 1.2, 0.9 ) + 23.0, 11.0 );
           normal = normalize( normal + tbn[ 0 ] * tl.x + tbn[ 1 ] * tl.y ); }`);
   });
 }

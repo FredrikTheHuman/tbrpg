@@ -116,13 +116,13 @@ export class Kaustikk {
     const m = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: d, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthTest: false, depthWrite: false, transparent: true, toneMapped: false });
     this.pts = new Points(punkter, m); this.pts.frustumCulled = false; this.scene.add(this.pts);
     const dm = new ShaderMaterial({
-      uniforms: { uKart: { value: this.mal[0].texture }, uK: { value: 0 }, uTx: { value: 1 / OPPL }, uFot: { value: new Vector3(fot, 0, opak ? 0.7 : 0.62) } },
+      uniforms: { uKart: { value: this.mal[0].texture }, uK: { value: 0 }, uTx: { value: 1 / OPPL }, uFot: { value: new Vector3(fot, 0, opak ? 0.72 : 0.68) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform sampler2D uKart; uniform float uK,uTx; uniform vec3 uFot; varying vec2 vUv;
         void main(){ vec3 c=texture2D(uKart,vUv).rgb*.4; for(int i=0;i<6;i++){ float a=float(i)*1.0472; c+=texture2D(uKart,vUv+vec2(cos(a),sin(a))*uTx*1.1).rgb*.1; }
         vec2 q=vUv*2.-1.; float f=1.-smoothstep(.72,1.,max(abs(q.x),abs(q.y))); float d=length(q)*${this.halv.toFixed(4)}-uFot.x;
         // Foten stenger for lyset langs benken: en smal, mørk rand der glasset står, som kartet er for grovt til å vise.
-        float k=uFot.y*uFot.z*(d>0.?.42*exp(-d/.16)+.34*exp(-d/.65)+.24*exp(-d/2.4):mix(.6,1.,exp(d/.3))); gl_FragColor=vec4(max(1.+c*uK*f,vec3(.03))*(1.-k*f),1.); }`,
+        float k=uFot.y*uFot.z*(d>0.?.4*exp(-d/.16)+.34*exp(-d/.7)+.36*exp(-d/2.6):mix(.6,1.,exp(d/.3))); gl_FragColor=vec4(max(1.+c*uK*f,vec3(.03))*(1.-k*f),1.); }`,
       blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor, depthWrite: false, transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
     const g = new PlaneGeometry(this.halv * 0.02, this.halv * 0.02); g.rotateX(-Math.PI / 2);

@@ -207,6 +207,10 @@ Bygges med `tools/blender/utstyr.py --sett ekstra`, som ikke rører de andre pak
 **Brønnene.** Når `dryppebrett` tas fram, lager labverdenen også `<id>_1` til `<id>_12` (type `dryppbronn`, 1 mL), nummerert fra venstre med bakerste rad først. De er vanlige beholdere:
 `{ a: 'tilsett', til: 'brett_3', hva: … }`. De sitter fast (`World.sitterFast`), flyttes og ryddes bort sammen med brettet, og er ikke med i utstyrslista.
 
+**Dør og lokk.** Sporene i `torkeskap`, `eksikkator`, `analysevekt` og `tlckammer` har `stengt` (`SlotDef`): grunnen til at det er lukket. Da går det verken å sette noe inn eller ta noe ut, før `dor` eller `lokk` er åpnet.
+
+**Overflater som regnes ut i materialet.** Kork (`kork`) og krøllet folie (`alu_folie:krollet`) ligger i `src/render/equipment-material.ts`, og de fire slagene mat med brenning, glør og aske i `matmateriale` i `src/render/equipment-ekstra.ts`. Modellene har bare hovedformen.
+
 ### Feltene grafikken leser, og hva motoren fyller
 «Styres» settes av brukeren i panelet. Resten regnes ut i labverdenen: `stegEkstra` i `src/lab/ekstra.ts` kaller én funksjon per type hvert steg, etter varmen og før blandingene. Uten verdi står utstyret stille på startverdien, og ingenting stopper opp.
 

@@ -120,6 +120,7 @@ export class Avspiller {
   private visSteg = h('button.knapp', { type: 'button', onclick: () => this.k.t.runner!.visSteg() }, 'Vis meg dette steget');
   private videre = h('button.knapp.primar', { type: 'button', onclick: () => { this.k.t.runner!.neste(); this.oppdater(); } }, 'Neste steg');
   private nokkel = '';
+  private varFerdig = false;
 
   constructor(k: Kontekst) {
     this.k = k;
@@ -143,9 +144,11 @@ export class Avspiller {
     this.tekst.innerHTML = ferdig ? '<p>Forsøket er ferdig. Glasset står igjen på benken, så du kan prøve videre selv.</p>'
       : `<p>${ok ? `<span class="hake">${ikon('hake', 20)}<span class="kun-leser">Utført. </span></span>` : ''}${pentHtml(s.tekst)}</p>${ok || (demo && s.observer) ? (s.observer ? `<p class="observer">${ikon('oye', 17)}<span>${pentHtml(s.observer)}</span></p>` : '') : s.tips ? `<p class="tips">${pentHtml(s.tips)}</p>` : ''}`;
     if (ferdig) {
+      if (demo && !this.varFerdig) this.k.send('kameraMot', 'benk'); // hele benken, så man kan prøve videre
       this.tekst.append(h('button.lenke', { type: 'button', onclick: () => this.k.apne('handbok', { resultat: f.id }) }, 'Se resultat og spørsmål'));
       const g = lager.hent<string[]>('gjort', []); if (!g.includes(f.id)) lager.sett('gjort', [...g, f.id]);
     }
+    this.varFerdig = ferdig;
     this.spill.hidden = this.neste.hidden = this.fart.hidden = !demo;
     this.visSteg.hidden = this.videre.hidden = demo || ferdig;
     this.videre.classList.toggle('klar', ok); this.videre.textContent = i === n - 1 ? 'Fullfør' : 'Neste steg';

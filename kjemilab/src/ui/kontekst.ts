@@ -56,6 +56,13 @@ export interface Kontekst {
 
 export interface Pagaende { ev: ChemEvent; forst: number; sist: number; ganger: number; /** Hvorfor fargen skiftet */ hvorfor?: string }
 
+/** Nyeste først, men en reaksjon står foran fargeskiftet den ga. */
+export function arsakForst(l: readonly Pagaende[]): Pagaende[] {
+  const ut: Pagaende[] = []; let vent: Pagaende[] = [];
+  for (const p of l) { if (p.ev.kind === 'fargeendring') { vent.push(p); continue; } const for_ = vent.filter((f) => f.sist - p.sist > 15); vent = vent.filter((f) => !for_.includes(f)); ut.push(...for_, p); }
+  return [...ut, ...vent];
+}
+
 const INGEN: ReadonlySet<string> = new Set();
 /** Husker hvilke reaksjoner som har skjedd hvor, og hva som pågår. */
 export class Reaksjonslogg {

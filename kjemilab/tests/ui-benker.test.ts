@@ -23,8 +23,9 @@ describe('lagrede benker', () => {
     lagre(); const B = await last(); B.lagreBenk('A', data()); const w = new World(); w.restore(JSON.stringify((await last()).benker()[0].data));
     expect(w.objects.get('b')?.type).toBe('begerglass'); expect(w.analyse('b')!.vPolar).toBeCloseTo(120, 0);
   });
-  it.each([['full', true], ['borte', false]])('virker til siden lukkes når lageret er %s', async (_n, full) => {
-    if (full) lagre(true); else vi.stubGlobal('localStorage', undefined);
+  it.each([['full', 0], ['borte', 1], ['sperret av siden rundt', 2]])('virker til siden lukkes når lageret er %s', async (_n, hva) => {
+    if (hva === 0) lagre(true); else vi.stubGlobal('localStorage', undefined);
+    if (hva === 2) Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('Sperret', 'SecurityError'); } });
     const B = await last(); expect(B.lager.varig()).toBe(false); expect(B.lagreBenk('A', data())).toBe(false); expect(B.benker().map((b) => b.navn)).toEqual(['A']); B.slettBenk('A'); expect(B.benker()).toEqual([]);
   });
   it('ødelagte data i lageret stopper ingenting', async () => { const m = lagre(); let B = await last(); B.lagreBenk('A', data()); for (const k of m.keys()) if (/oppsett/.test(k)) m.set(k, '[{"navn":"x","data":{}},null,3]'); B = await last(); expect(B.benker()).toEqual([]); });

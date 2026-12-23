@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LabObject } from '../src/lab/types.ts';
 import { tilstandstall } from '../src/ui/inspektor.ts';
+import { arsakForst, type Pagaende } from '../src/ui/kontekst.ts';
 import { benk } from './ui-fraser-hjelp.ts';
 
 const ting = (type: string, state: Record<string, unknown>) => ({ id: 'x', type, state }) as unknown as LabObject;
@@ -31,4 +32,11 @@ describe('ledninger', () => {
     const b = benk([{ a: 'ta-fram', type: 'lyspaere', id: 'p1' }]); b.w.do({ a: 'koble', fra: 'p1', til: 'p1', med: 'ledning', kontaktFra: 'pluss', kontaktTil: 'minus' }, { straks: true }); expect(b.T.lab.forbindelser()).toHaveLength(1);
     b.w.do({ a: 'koble-fra', fra: 'p1', til: 'p1', kontaktFra: 'pluss', kontaktTil: 'minus' }, { straks: true }); expect(b.T.lab.forbindelser()).toHaveLength(0);
   });
+});
+
+describe('«Hva skjer?» har årsaken først', () => {
+  const p = (kind: string, sist: number) => ({ ev: { kind, tekst: `${kind}${sist}` }, forst: sist, sist, ganger: 1 }) as unknown as Pagaende, r = (...l: Pagaende[]) => arsakForst(l).map((x) => x.ev.tekst);
+  it('reaksjonen står foran fargeskiftet den ga', () => { expect(r(p('fargeendring', 12), p('noytralisasjon', 9))).toEqual(['noytralisasjon9', 'fargeendring12']); });
+  it('et fargeskifte lenge etter er nyest og står først', () => { expect(r(p('fargeendring', 60), p('noytralisasjon', 9))).toEqual(['fargeendring60', 'noytralisasjon9']); });
+  it('ingenting blir borte', () => { expect(r(p('felling', 30), p('fargeendring', 29), p('fargeendring', 28), p('gass', 2))).toEqual(['felling30', 'fargeendring29', 'fargeendring28', 'gass2']); expect(r()).toEqual([]); });
 });
