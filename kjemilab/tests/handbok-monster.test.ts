@@ -206,9 +206,9 @@ describe('registeret', () => {
     expect(new Set(FORSOK.map((f) => f.id)).size).toBe(FORSOK.length);
     for (const f of FORSOK) { expect(REKKEFOLGE[f.niva], f.id).toContain(f.id); expect(finnForsok(f.id)).toBe(f); expect(forsokPaNiva(f.niva)).toContain(f); }
   });
-  test('rekkefølgen har alle de 85 forsøkene (70 i docs/FORSOK.md og 15 i docs/FORSOK-STROM.md), og «relatert» peker bare på dem', () => {
+  test('rekkefølgen har alle de 108 planlagte forsøkene (70 i docs/FORSOK.md, 15 i docs/FORSOK-STROM.md og 23 i docs/FORSOK-NYE-*.md), og «relatert» peker bare på dem', () => {
     const alle = Object.values(REKKEFOLGE).flat();
-    expect(new Set(alle).size).toBe(85);
+    expect(new Set(alle).size).toBe(108);
     for (const f of FORSOK) for (const id of f.relatert ?? []) expect(alle, `${f.id} → ${id}`).toContain(id);
   });
 });

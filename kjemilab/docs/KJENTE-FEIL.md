@@ -41,3 +41,4 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 28. Elektrolyse av kobber(II)klorid etter 30 s med 0,25 A: ingen synlige klorbobler ved anoden, og kobberbelegget på katoden synes ikke gjennom den grønne løsningen. Sjekk om boblene tegnes og om belegget kommer.
 29. Ledningene på lyspæra og batteriet lager stramme, bratte løkker ved kontaktene. De bør ligge roligere på benken.
 30. Benken er svært ensfarget i store utsnitt, og svak kontaktskygge gjør at små gjenstander kan se ut som de svever (batteri, bryter, sokkel).
+31. Rett ovenfra: væska i begeret får en ujevn, mørk flekk med taggete kant (avrundet form som ikke følger glasset). Skal være jevn og rund.
