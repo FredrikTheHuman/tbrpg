@@ -8,10 +8,12 @@ import { UORGANISKE } from './data/substances/uorganisk.ts';
 import { ORGANISKE } from './data/substances/organisk.ts';
 import { REACTIONS as REAKSJONER } from './data/reactions/index.ts';
 import { COUPLES as PAR } from './data/redox.ts';
+import { settSmeltevarme } from './smeltevarme.ts';
 
 export const COMPONENTS: ComponentDef[] = [...COMPONENTS_UORGANISK, ...COMPONENTS_ORGANISK];
 export const AQ_SPECIES: AqSpeciesDef[] = [...AQ_SPECIES_UORGANISK, ...AQ_SPECIES_ORGANISK];
 export const SUBSTANCES: Substance[] = [...UORGANISKE, ...ORGANISKE];
+SUBSTANCES.forEach(settSmeltevarme);
 export const REACTIONS: KineticReaction[] = REAKSJONER;
 export const COUPLES: RedoxCouple[] = PAR;
 

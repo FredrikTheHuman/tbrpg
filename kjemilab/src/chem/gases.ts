@@ -32,9 +32,9 @@ export function pHCl(aH: number, aCl: number, c: number, T: number): number {
 /** Damptrykk for vann i bar (Buck), brukt til romlufta og kondens. */
 export const psatVann = (T: number) => { const t = T - 273.15; return 0.0061121 * Math.exp((18.678 - t / 234.5) * (t / (257.14 + t))); };
 
-/** Romluft, partialtrykk i bar ved totaltrykk P. Argon er regnet med i N2. */
-export function romluft(T: number, P: number): Record<SubstanceId, number> {
-  const w = Math.min(0.9 * P, config.luftfuktighet * psatVann(T));
+/** Romluft, partialtrykk i bar ved totaltrykk P. Argon er regnet med i N2. pH2O er oppgitt når lufta rundt er tørrere eller varmere enn romlufta. */
+export function romluft(T: number, P: number, pH2O = config.luftfuktighet * psatVann(T)): Record<SubstanceId, number> {
+  const w = Math.min(0.9 * P, pH2O);
   const d = P - w;
   return { N2: 0.7901 * d, O2: 0.2095 * d, CO2: 0.00042 * d, H2O: w };
 }

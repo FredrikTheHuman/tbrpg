@@ -8,6 +8,7 @@ import type { SpeciesInfo, StoffInfo } from './db.ts';
 import type { FastFase, System } from './solver.ts';
 import { config } from './config.ts';
 import { psat, R, T0, vanLaar, VANN } from './thermo.ts';
+import { blandsmelte } from './smelting.ts';
 import { HENRY, henry, M_LUFT, pHCl, Rbar, romluft } from './gases.ts';
 import { artsnavn, faregasser, fargenavn, fellingsligning, lagLigning, opplosningsligning, stoffFarge, stor, vaeskefarge } from './tekst.ts';
 import { hexToLinear, transmittedRGB } from './spectra.ts';
@@ -121,7 +122,7 @@ function fyllEnv(m: Mixture, e: Partial<MixEnv>): Env {
   const V = (m.volume + m.fastVolum) / 1000;
   return {
     Tamb: e.Tamb ?? 293.15, P: e.P ?? 1.01325, heatW: e.heatW ?? 0, UA: e.UA ?? 0, Cves: e.Cves ?? m.Cves, stir: e.stir ?? 0,
-    capacity: e.capacity ?? m.rt.kapasitet ?? Math.max(0.1, 2 * V), opening: e.opening ?? 20, surface: e.surface ?? 20, tent: e.tent ?? false, lys: e.lys ?? 0.3, flameT: e.flameT, lufting: e.lufting,
+    capacity: e.capacity ?? m.rt.kapasitet ?? Math.max(0.1, 2 * V), opening: e.opening ?? 20, surface: e.surface ?? 20, tent: e.tent ?? false, lys: e.lys ?? 0.3, flameT: e.flameT, lufting: e.lufting, pH2O: e.pH2O,
   };
 }
 
@@ -257,9 +258,15 @@ function varme(m: Mixture, x: Trinn): void {
 function smelting(m: Mixture, x: Trinn): void {
   const s = m.state, rt = m.rt;
   let vann = false;
+  const bl = s.solids.length > 1 ? blandsmelte(m, x.h, m.cp() + x.e.Cves) : null;
+  if (bl && bl.etter !== bl.for) {
+    m.settEntalpi(x.E); x.aktiv = true;
+    if (bl.for < 0.02 && bl.etter >= 0.02) rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:blanding', navn: 'Blandingen', tekst: `Blandingen av ${bl.navn.map((k) => kortnavn(m.db.info(k).s)).join(' og ')} begynner å smelte ved ${Math.round(s.T - 273.15)} °C.`, type: ['faseovergang'], forklaring: 'Et stoff som løser seg i smelta til et annet, senker smeltepunktet. Derfor smelter en blanding lavere og over et større område enn rene stoffer.' }, 1);
+  }
   for (const l of [...s.solids]) {
     const i = m.db.info(l.sub), d = i.s;
     if (d.formula === 'H2O') { vann = true; continue; }
+    if (bl?.deler.has(l.sub)) continue;
     if (d.metallisk && d.kp !== undefined && s.T > d.kp + 273.15 && x.e.opening > 0) {
       // Et metall blir ikke varmere enn kokepunktet. Dampen går opp i rommet og brenner der.
       const n = Math.min(l.mol, ((s.T - d.kp - 273.15) * (m.cp() + x.e.Cves)) / 1000 / (i.HfG - i.Hf));
@@ -1056,7 +1063,7 @@ function fyllLuft(m: Mixture, x: Trinn): void {
 }
 
 function luftInn(m: Mixture, x: Trinn, n: number): void {
-  const luft = romluft(x.e.Tamb, x.e.P), s = m.state, rs = m.rt.regnskap;
+  const luft = romluft(x.e.Tamb, x.e.P, x.e.pH2O), s = m.state, rs = m.rt.regnskap;
   for (const k in luft) {
     const d = (n * luft[k]) / x.e.P, i = m.db.info(k), H = d * hGass(i, x.e.Tamb);
     s.gas[k] = (s.gas[k] ?? 0) + d;
@@ -1180,7 +1187,7 @@ function gassutveksling(m: Mixture, x: Trinn): void {
   const trekk = 1 / (1 + (dyp / (2 * rad)) ** 3 / 3), Ra = (981 * Math.max(0, 1 - rho) * rad ** 4 * Math.pow(e.Tamb / T, 3.5)) / (0.15 * 0.2 * dyp);
   const konv = rho <= 1 ? 0.5 * trekk + 5 * Math.sqrt(1 - rho) * Math.max(0, 1 - 68 / Math.max(Ra, 1e-9)) : 0.5 * trekk * Math.exp(-4 * (rho - 1));
   const kRom = e.opening > 0 ? (e.opening * ((konv + (e.lufting ?? 0)) * flamme * Math.min(1, e.opening / 3) + 0.2 / dyp)) / (x.Vh * 1000) : 0;
-  const luft = e.opening > 0 ? romluft(e.Tamb, e.P) : {};
+  const luft = e.opening > 0 ? romluft(e.Tamb, e.P, e.pH2O) : {};
   const gasser = new Set([...Object.keys(s.gas), ...b.map((q) => q.gass), ...Object.keys(luft)]);
   for (const g of gasser) {
     const bs = b.filter((q) => q.gass === g), n0 = s.gas[g] ?? 0, nR = (luft[g] ?? 0) / aM;

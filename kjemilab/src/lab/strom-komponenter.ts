@@ -304,7 +304,7 @@ const LAG: Record<string, Bygg> = {
     const s = o.state;
     if (!s.pa || !(s.U > 0)) return { o, g: [], sperre: s.pa ? 'er stilt på 0 V' : 'er ikke slått på', etter() { s.I = 0; s.Uut = 0; s.begrenset = false; } };
     return { o, g: [regulert(n('pluss'), n('minus'), s.U, s.Imaks)], kilde: true, etter([b]) {
-      s.I = -b.I; s.Uut = b.U; s.begrenset = -b.I > 0.97 * s.Imaks;
+      s.I = -b.I; s.Uut = b.U; s.begrenset = -b.I > 0.97 * s.Imaks && b.U < 0.97 * s.U;
       if (s.begrenset && b.U > 0.25 * s.U) w.meldSjelden('grense', 1800, 'info', 'Strømforsyningen har nådd strømgrensen, så spenningen er lavere enn innstilt.', o.id);
     } };
   },

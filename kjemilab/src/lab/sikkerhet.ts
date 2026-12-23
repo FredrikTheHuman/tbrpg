@@ -10,7 +10,7 @@ import { stor, type World } from './world.ts';
 
 type Beholder = LabObject & { mix: Mixture };
 
-export type FareId = 'vann-i-syre' | 'klorin-syre' | 'klorin-ammoniakk' | 'alkalimetall' | 'brennbar-damp' | 'cyanid-syre' | 'varmt-glass' | 'knallgass' | 'natrium-syre';
+export type FareId = 'vann-i-syre' | 'klorin-syre' | 'klorin-ammoniakk' | 'alkalimetall' | 'brennbar-damp' | 'cyanid-syre' | 'varmt-glass' | 'knallgass' | 'natrium-syre' | 'brennbar-gass';
 
 function fare(w: World, id: FareId, obj: ObjId, tekst: string, niva: 'advarsel' | 'fare' = 'fare'): void {
   if (!w.meldSjelden(id, 90, niva, tekst, obj)) return;

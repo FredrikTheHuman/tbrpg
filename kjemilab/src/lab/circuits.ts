@@ -128,7 +128,9 @@ const gassfilm = (e: Elektrode): Record<string, number> => (e.ror ? ((e.o.state.
 /** 0: aktivt, 1: dekket av et tett oksid. Klorid bryter laget. */
 /** pH helt inntil elektroden. Der det dannes oksygen, blir det surt, og der det dannes hydrogen, blir det basisk. Samme vekting som i chem/electro.ts. */
 function pHvedFlaten(w: World, e: Elektrode, pH: number): number {
-  const mem = w.rt(e.v.id).mem, I = mem.sisteI?.[e.node] ?? 0, side = I > 0 ? 'anode' : 'katode', d = (e.arm ? e.arm * (e.v.state.armer?.['H+'] ?? 0) : e.v.mix.state.mem['el:' + side]) ?? 0;
+  // Den bitte lille strømmen gjennom et voltmeter flytter ikke laget: elektroden som ga oksygen, har fortsatt surt rundt seg.
+  const mem = w.rt(e.v.id).mem, side = mem.side?.[e.node] as 'anode' | 'katode' | undefined; if (!side) return pH;
+  const d = (e.arm ? e.arm * (e.v.state.armer?.['H+'] ?? 0) : e.v.mix.state.mem['el:' + side]) ?? 0;
   if (Math.abs(d) < 1e-7) return pH;
   const l = ((mem.pHlag ??= {})[e.node] ??= { d: 0, pH: 0, inntil: pH });
   if (Math.abs(d - l.d) > 0.03 * Math.abs(l.d) || Math.abs(pH - l.pH) > 0.03) { l.d = d; l.pH = pH; l.inntil = (e.arm ? w.armMix(e.v, e.arm > 0 ? 'hoyre' : 'venstre').pH : elektrodelag(e.v.mix, side)?.pH) ?? pH; }
@@ -154,6 +156,7 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
   for (const c of AKTIVE) {
     if (sulfat && (c.id === 'PbO2/Pb+2' || c.id === 'Pb+2/Pb')) continue;
     if (c.id === 'Cu+/Cu' && (total('aq:Cl-') < 0.1 || total('aq:Cu+2') > 0.01)) continue; // Cu⁺ holder seg bare i løsning som klorokomplekser. Forenkling: i kobber(II)klorid regnes bare med Cu²⁺
+    if (c.id === 'Cu+/Cu' && fast('Cu').n < 1e-10 && (m.state.aq['Cu+2'] ?? 0) + (m.state.aq['Cu+'] ?? 0) < 1e-10) continue; // ingen kobber i glasset
     let fa = 1, fk = 1, La = Infinity, Lk = Infinity, co = 1, cr = 1;
     const metallpar = METALLPAR.has(c), stengt = !!c.pH && (pH < c.pH[0] || pH > c.pH[1]), konk = metallpar ? fri : medSpor(c, fri);
     for (const r in c.red) {
@@ -526,7 +529,7 @@ function elektrodene(w: World, k: Krets, dt: number): void {
     if (e.o.type === 'elektrode') e.o.state.gass = null;
     const g: Record<string, number> = w.rt(e.v.id).mem.elGass?.[e.node] ?? {}, x = { sub: '', mLs: 0 };
     for (const q in g) { if (!x.sub || g[q] > g[x.sub]) x.sub = q; x.mLs += g[q] / dt; }
-    const mem = w.rt(e.v.id).mem, bob = (mem.boble ??= {}), v0 = bob[e.node] ?? 0, g1 = 1 - Math.exp(-dt); bob[e.node] = v0 + ((x.mLs - v0) * g1) / (1 + g1 * bobledemping(e, v0)); (mem.sisteI ??= {})[e.node] = e.I;
+    const mem = w.rt(e.v.id).mem, bob = (mem.boble ??= {}), v0 = bob[e.node] ?? 0, g1 = 1 - Math.exp(-dt); bob[e.node] = v0 + ((x.mLs - v0) * g1) / (1 + g1 * bobledemping(e, v0)); if (Math.abs(e.I) > 1e-5) (mem.side ??= {})[e.node] = e.I > 0 ? 'anode' : 'katode';
     if (x.mLs > 2e-5) { if (e.o.type === 'elektrode') e.o.state.gass = x; else e.o.state[x.sub === 'H2' ? 'H2mLs' : 'O2mLs'] = x.mLs; }
     sett.add(e.v.id);
   }

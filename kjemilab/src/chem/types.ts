@@ -328,6 +328,8 @@ export interface MixEnv {
   flameT?: number;
   /** Luftveksling i åpningen når beholderen svinges eller holdes på skrå, cm/s. */
   lufting?: number;
+  /** Partialtrykket av vanndamp i lufta rundt, bar, når den ikke er vanlig romluft (tørkeskap, eksikkator). */
+  pH2O?: number;
 }
 
 export interface ChemEvent {

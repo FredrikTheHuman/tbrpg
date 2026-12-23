@@ -59,3 +59,15 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 44. Oppslemmet kobber(II)hydroksid (uiarb/a4.png: 0,4 M CuSO₄ med lut, 937 mg bunnfall i ca. 150 mL) tegnes mettet mørkeblått, nesten som tetraamminkobber. I virkeligheten er det en lys blå, melkete og ugjennomsiktig masse. Sjekk spredningen (hvitt lys tilbake fra partiklene) for alle lyse bunnfall: Cu(OH)₂, AgCl, BaSO₄, CaCO₃, PbI₂, Fe(OH)₂.
 45. Panelet foreslår «20 mL natronlut, blir det bunnfall?» like etter at lut er tilsatt og bunnfallet er kommet. Forslag som alt er gjort i samme glass, bør byttes ut.
 46. Uskarp bakgrunn (nytt-utstyr-på-benken.png): kantene på skap, benk og flasker blir kornete og prikkete der dybdeuskarpheten går fra skarp til uskarp. Skal være jevn, som i et foto. Sjekk antall prøver, støymønster og blanding ved kantene.
+
+## Viktigst nå: helling (sett 06:59 i grafikk/bilder/f2-hell)
+47. Der strålen treffer væska, reiser flaten seg i høye, spisse tagger med skarpe kanter, som krøllet glass, opptil 4–5 cm over flaten, og de står der fortsatt etter at hellingen er slutt (bilde 0087). I virkeligheten: en grop og et lavt, rundt søkk rundt strålen, små ringer, bobler som dras ned, og korte sprut. Flaten skal være glatt i alle bilder (overflatespenning demper korte bølger raskest), utslaget begrenset til noen få millimeter ved rolig helling, og ro seg på 1–2 s. Sjekk drivkraften fra strålen, demping av høye svingeformer, og at høydefeltet ikke brettes.
+48. Strålen er grågrønn og ugjennomsiktig, bred som en trakt øverst og med en knekk og fargeskifte der den går bak glasskanten. Den skal ha samme gjennomsiktige farge som væska (tynn, altså lysere), være glatt og blank med høylys, smalne nedover etter farten og følge tuten.
+49. Samme feil må ikke finnes når man heller i kolbe, reagensrør og sylinder, eller når dråper faller fra byretta. Film alle fire og se bilde for bilde.
+
+## Fra den som laget ekstrautstyret (gjelder src/ui og tools)
+50. Nytt utstyr uten glassprofil vises som en enkel boks i utstyrsskapet. Tegn små strekbilder i samme stil som resten.
+51. Skapet gir bare cashewnøtt. Peanøtt, potetgull og knekkebrød må kunne velges der.
+52. «2 dråper bromtymolblått i brønn 3» må forstås i skrivefeltet (dryppebrettet lager beholderne `<id>_1` … `<id>_12`).
+53. `src/lab/instruments.ts` viser UV-flekker på TLC-plata også under 365 nm; fluorescensen i plata krever 254 nm.
+54. `utstyr_eksport.py` må pakke alle tre settene med meshopt, ellers blir utstyr.glb og utstyr-strom.glb store igjen ved nytt bygg. `meshoptimizer` må stå i package.json (devDependencies).
