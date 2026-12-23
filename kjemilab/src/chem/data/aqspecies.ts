@@ -57,6 +57,11 @@ export const AQ_SPECIES_UORGANISK: AqSpeciesDef[] = [
   // ================================================================ halogener: polyhalogenidioner
   { id: 'I3-', navn: 'trijodidion', stoich: { 'I2': 1, 'I-': 1 }, logK: 2.85, dH: -17.0, lambda0: 42.5,
     bands: [{ nm: 288, eps: 40000, fwhm: 45 }, { nm: 353, eps: 26400, fwhm: 58 }, { nm: 440, eps: 980, fwhm: 70 }, { nm: 500, eps: 170, fwhm: 68 }] },
+  // Jod hydrolyserer litt i vann: I₂ + H₂O ⇌ HOI + I⁻ + H⁺ med K = 5,4·10⁻¹³ ved 25 °C (samme tallet som jodoformprøven regner med).
+  // Derfor inneholder en ren jodløsning noen mikromol jodid per liter, nok til at stivelse kan bli blåsvart uten at jodid er tilsatt.
+  // ΔH er regnet av dannelsesentalpiene (I₂(aq) 22,6, H₂O(l) −285,8, HOI(aq) −138,1 og I⁻(aq) −56,9 kJ/mol). pKa(HOI) = 10,4.
+  { id: 'HOI', navn: 'hypojodsyrling', stoich: { 'I2': 1, 'I-': -1, 'H+': -1 }, h2o: 1, logK: -12.27, dH: 68 },
+  { id: 'IO-', navn: 'hypojodittion', stoich: { 'I2': 1, 'I-': -1, 'H+': -2 }, h2o: 1, logK: -22.67, dH: 88, lambda0: 55 },
   { id: 'Br3-', navn: 'tribromidion', stoich: { 'Br2': 1, 'Br-': 1 }, logK: 1.21, dH: -8.0, lambda0: 43,
     bands: [{ nm: 266, eps: 40000, fwhm: 40 }, { nm: 375, eps: 700, fwhm: 95 }, { nm: 455, eps: 60, fwhm: 95 }] },
   { id: 'I2Br-', navn: 'dijodbromidion', stoich: { 'I2': 1, 'Br-': 1 }, logK: 1.08, dH: -10.0, lambda0: 42,

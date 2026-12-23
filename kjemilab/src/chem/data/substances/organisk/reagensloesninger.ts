@@ -40,6 +40,15 @@ export const REAGENSLOESNINGER: Substance[] = [
     beskrivelse: 'Rødbrun løsning av jod i kaliumjodid, også kalt Lugols løsning. Påviser stivelse med blåsvart farge og brukes til å titrere C-vitamin.', paaHylla: true,
   },
   {
+    id: 'jodlosning-0.1', formula: '', navn: 'jodløsning (0,1 mol/L)',
+    trivial: ['jodløsning 0,1 M', 'sterk jodløsning'], synonymer: ['iodine solution 0.1 M'],
+    fase: 'l', tetthet: 1.055,
+    klasse: ['husholdning'], former: [], farge: '#4a1806',
+    blanding: { per: 'L', tetthet: 1.055, deler: [{ sub: 'I2', g: 25.38 }, { sub: 'KI', g: 50 }, { sub: 'H2O', g: 979.62 }] },
+    ghs: ['GHS08'], H: ['H373'], signal: 'Advarsel',
+    beskrivelse: 'Mørk rødbrun løsning av jod i kaliumjodid, brukt til jodoformprøven og jodometri.', paaHylla: true,
+  },
+  {
     id: 'jodlosning-0.005', formula: '', navn: 'jodløsning (0,005 mol/L)',
     trivial: ['jodløsning 0,005 M', 'fortynnet jodløsning', 'tynn jodløsning'], synonymer: ['dilute iodine solution'],
     fase: 'l', tetthet: 1.003,

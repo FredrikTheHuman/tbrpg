@@ -209,7 +209,7 @@ uniform vec4 uSpr[3];        // albedo for det svevende, ujevnhet 0..1
 uniform vec3 uEmi[3];
 uniform vec4 uPl[6];         // fargeskyer: posisjon, radius
 uniform vec3 uPlF[6];        // absorpsjon per cm
-uniform int uNP;
+uniform int uNP, uNS;         // skyer i alt, og hvor mange av dem som er væske på vei inn
 uniform vec4 uGass;          // absorpsjon per cm, tetthetsprofil
 uniform float uDamp, uDugg, uBolge;
 uniform sampler2D uFilm;     // fukten på veggen rundt karet: høyde, alder, tykkelse, mengde
@@ -351,14 +351,16 @@ void medium(int k, vec3 p, vec3 d, float L, inout vec3 thr, inout vec3 col) {
   if ((uj > .01 && tb > .001) || uNP > 0) {
     float h = L / float(SKYSTEG), j = igs();
     for (int i = 0; i < SKYSTEG; i++) {
-      vec3 q = p + d * h * (float(i) + j), sp = sa;
+      vec3 q = p + d * h * (float(i) + j), sp = sa, sky = vec3(0.), tak = vec3(0.);
       vec4 s1 = stoy(q * .085 + vec3(0., uTid * .017, uTid * .006)), s2 = stoy(q * .31 + s1.xyz * .35 + vec3(0., uTid * .05, 0.));
       float ty = tb * mix(1., clamp((s1.x * .62 + s2.y * .38 - .36) * 5.5, 0., 3.2), uj);
       for (int m = 0; m < uNP; m++) {
         vec3 e = q - uPl[m].xyz; e += (vec3(s2.x, s1.y, s2.z) - .5) * uPl[m].w * 1.9;
         e.y *= e.y > 0. ? .55 : .9;
-        sp += uPlF[m] * exp(-dot(e, e) / (uPl[m].w * uPl[m].w) * 1.6) * (.45 + 1.1 * s2.y);
+        vec3 b = uPlF[m] * exp(-dot(e, e) / (uPl[m].w * uPl[m].w) * 1.6) * (.45 + 1.1 * s2.y);
+        if (m < uNS) { sky += b; tak = max(tak, uPlF[m]); } else sp += b;
       }
+      sp += min(sky, tak); // flere skyer oppå hverandre blir ikke mørkere enn væsken som kom
       vec3 st = sp + ty, T = exp(-st * h), w = ty * alb / max(st, 1e-5);
       col += thr * (1. - T) * tykk(w) * lysI(q, k);
       thr *= T;

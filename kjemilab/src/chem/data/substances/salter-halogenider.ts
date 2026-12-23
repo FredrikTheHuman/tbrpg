@@ -12,7 +12,7 @@ export const HALOGENIDER: Substance[] = [
   },
   {
     id: 'NaCl', formula: 'NaCl', navn: 'natriumklorid', cas: '7647-14-5', fase: 's', klasse: ['salt'],
-    trivial: ['koksalt', 'bordsalt', 'havsalt', 'steinsalt', 'salt', 'salin'], synonymer: ['sodium chloride', 'table salt', 'halite', 'saline'],
+    trivial: ['koksalt', 'bordsalt', 'kjøkkensalt', 'havsalt', 'steinsalt', 'salt', 'grovsalt', 'finsalt', 'salin'], synonymer: ['sodium chloride', 'table salt', 'halite', 'saline'],
     tetthet: 2.17, smp: 800.7, kp: 1465, Hf: -411.2, Cp: 50.5, dHfus: 28.16,
     aq: { stoich: { 'Na+': 1, 'Cl-': 1 }, s: [[0, 35.6], [10, 35.7], [20, 35.9], [30, 36.1], [40, 36.4], [50, 36.7], [60, 37], [70, 37.5], [80, 37.9], [90, 38.5], [100, 39]] },
     etanol: 0.065, aceton: 4.2e-05, farge: '#fdfdfd', former: ['krystaller', 'pulver'], losning: { vanlige: [0.1, 0.154, 1, 2], merknad: 'Fysiologisk saltvann er 0,154 mol/L (9 g/L).' },

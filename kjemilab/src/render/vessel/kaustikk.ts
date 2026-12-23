@@ -50,7 +50,7 @@ void main() {
   if (!pluss) {
     vec3 q = oW + cW; q += dW * (q.y / w.y); land = q; L = vec3(-1.);
   } else {
-    vec3 p = o + d * t; bool iGlass = !munn, ute = false; int lag = 0;
+    vec3 p = o + d * t; bool iGlass = !munn, ute = false, spredt = false; int lag = 0;
     if (uKeramisk > .5) return;
     if (munn) lag = lagVed(p); else { float F = fresnel(-dot(d, n1), 1. / N_GLASS, ct); L *= 1. - F; d = refract(d, n1, 1. / N_GLASS); }
     for (int i = 0; i < 9; i++) {
@@ -66,7 +66,13 @@ void main() {
         int kF = -1;
         if (lag < uNL) { float q = treffFlate(lag, p, d, -1., t); if (q > 0.) { t = q; kF = lag; } }
         if (lag > 0) { float q = treffFlate(lag - 1, p, d, 1., t); if (q > 0.) { t = q; kF = lag - 1; } }
-        if (lag < uNL) L *= exp(-(uAbs[lag].rgb + uAbs[lag].a * .45) * t);
+        // Grums kaster lite av lyset tilbake. Resten når bunnen, men fra alle kanter, så det brutte lyset og skyggen blir uskarpe.
+        if (lag < uNL) {
+          float a = uAbs[lag].a * t; bool spres = !spredt && r3(s, 2654435769U) > exp(-.6 * a);
+          if (spres) { float q = r3(s, 1779033703U); t *= q; a *= q; }
+          L *= exp(-uAbs[lag].rgb * t) / (1. + .25 * a);
+          if (spres) { p += d * t; float y = 2. * r3(s, 3144134277U) - 1., v = 6.2831853 * r3(s, 1013904243U); d = normalize(d * 1.2 + vec3(sqrt(1. - y * y) * vec2(cos(v), sin(v)), y).xzy); spredt = true; continue; }
+        }
         p += d * t;
         if (kF >= 0) {
           bool over = kF == lag - 1; int k2 = over ? lag - 1 : lag + 1; vec3 m = flateNormal(kF, p); if (!over) m = -m;
@@ -121,8 +127,8 @@ export class Kaustikk {
       fragmentShader: `uniform sampler2D uKart; uniform float uK,uTx; uniform vec4 uFot; varying vec2 vUv;
         void main(){ vec3 c=texture2D(uKart,vUv).rgb*.4; for(int i=0;i<6;i++){ float a=float(i)*1.0472; c+=texture2D(uKart,vUv+vec2(cos(a),sin(a))*uTx*1.1).rgb*.1; }
         vec2 q=vUv*2.-1.; float f=1.-smoothstep(.72,1.,max(abs(q.x),abs(q.y))); float d=length(q)*uFot.w-uFot.x;
-        // Foten stenger for lyset langs benken: en smal, mørk rand der glasset står, som kartet er for grovt til å vise.
-        float k=uFot.y*uFot.z*(d>0.?.4*exp(-d/.16)+.34*exp(-d/.7)+.36*exp(-d/2.6):mix(.6,1.,exp(d/.3))); gl_FragColor=vec4(max(1.+c*uK*f,vec3(.03))*(1.-k*f),1.); }`,
+        // Foten stenger for lyset langs benken: en smal, mørk rand der glasset står, som kartet er for grovt til å vise. Midt under glasset kommer lyset ovenfra.
+        float k=uFot.y*uFot.z*(d>0.?.4*exp(-d/.16)+.34*exp(-d/.7)+.36*exp(-d/2.6):mix(.1,1.,exp(d/.3))); gl_FragColor=vec4(max(1.+c*uK*f,vec3(.03))*(1.-k*f),1.); }`,
       blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor, depthWrite: false, transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
     const g = new PlaneGeometry(this.halv * 0.02, this.halv * 0.02); g.rotateX(-Math.PI / 2);

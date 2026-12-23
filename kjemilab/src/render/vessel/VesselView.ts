@@ -168,8 +168,8 @@ export class VesselView {
     this.flate.y = (n ? this.nivaa[n - 1] / Math.max(0.3, opp.y) : yTopp) / 100; this.flate.r = R / 100;
 
     this.skyer.steg(dt, v.omroring, R, inner[0][1], this.vaeske.felt.aktiv ? (y) => this.vaeske.strom(y) : undefined);
-    const L = this.skyer.liste; let np = L.length;
-    L.forEach((q, i) => { u.uPl.value[i].set(q.p.x, q.p.y, q.p.z, q.r); u.uPlF.value[i].copy(q.sigma); });
+    const L = this.skyer.liste; let np = L.length; u.uNS.value = np;
+    L.forEach((q, i) => { const j = this.nivaa.findIndex((h, m) => m < n && q.p.y <= h), a = k.uAbs.value[j < 0 ? Math.max(0, n - 1) : j]; u.uPl.value[i].set(q.p.x, q.p.y, q.p.z, q.r); this.skyer.tillegg(q, a, u.uPlF.value[i]); });
     for (const q of v.felt ?? []) for (const p of this.faste.langs(q.ved)) if (np < 6) { u.uPl.value[np].copy(p); u.uPlF.value[np++].set(...q.sigma); }
     u.uNP.value = np;
 

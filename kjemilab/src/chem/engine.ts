@@ -586,7 +586,11 @@ function blirTil(m: Mixture, i: StoffInfo): StoffInfo | undefined {
   let best: StoffInfo | undefined, mx = 0.7;
   for (const f of sys.faste) if (f.info !== i && f.info.feller && !herder(m, f.info) && f.info.s.aq!.logK !== undefined && kat.some((k) => f.info.s.aq!.stoich[k])) {
     const si = sys.lnIAP(f, L) - m.db.lnKs(f.info, m.state.T);
-    if (si > mx) { mx = si; best = f.info; }
+    // Et tungtløselig salt er overmettet av et spor av det andre ionet. Overgangen meldes bare når det er nok i løsningen
+    // til at man ser den: et hvitt bunnfall som «blir til» noe annet, må bli det for mer enn noen milligram.
+    let nok = Infinity;
+    for (const k in f.info.s.aq!.stoich) if (!st[k] && k !== 'H+') nok = Math.min(nok, (m.state.aq[k] ?? 0) / f.info.s.aq!.stoich[k]);
+    if (si > mx && nok > 2e-5) { mx = si; best = f.info; }
   }
   return best;
 }

@@ -60,6 +60,8 @@ const spesielle: KineticReaction[] = [
     id: 'Cu(OH)2-koking', navn: 'Kobber(II)hydroksid svartner i varm væske', type: ['spalting'], stoich: { 's:Cu(OH)2': -1, 's:CuO': 1, H2O: 1 },
     rate: (x) => (vaat(x) && x.T > 305 ? x.n('s:Cu(OH)2') * spalt(x, 80, 105, 0.02) * (x.pH > 11 ? 2 : 1) : 0),
     observasjon: 'Det lyseblå bunnfallet blir svart.', forklaring: 'Kobber(II)hydroksid avgir vann selv under vann når det varmes, og blir til svart kobber(II)oksid.', effekter: { form: 'bunnfall' },
+    // Er det mer rødt kobber(I)oksid enn svart oksid i glasset, er ikke bunnfallet svart, og da sies det ikke fra.
+    iakttas: (x) => (x.n('s:CuO') > x.n('s:Cu2O') ? undefined : null),
   }),
   rx({
     id: 'vulkan', navn: 'Ammoniumdikromatvulkanen', type: ['spalting', 'redoks', 'gassutvikling'], stoich: { 's:(NH4)2Cr2O7': -1, 's:Cr2O3': 1, 'g:N2': 1, 'g:H2O': 4 },

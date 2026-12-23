@@ -74,7 +74,7 @@ export function lagFag(h: FellesFag): EquipmentDef[] {
       beskrivelse: 'Til startlinja og merkene på kromatografipapir og TLC-plater. Grafitten løser seg ikke i løpemiddelet, og det gjør blekk. Trykk lett, så laget på plata ikke skrapes av.' },
     { id: 'linjal', navn: 'Linjal', synonymer: ['ruler', 'stållinjal', 'målestokk', '30 cm linjal'], kategori: 'Måling', tags: ['skrivesak'], modell: 'linjal', radius: 0.158, hoyde: 0.001, masse: 62, slots: [],
       beskrivelse: 'Stållinjal på 30 cm med millimeterdeling. Mål fra startlinja til fronten og til midten av hver flekk, og del for å finne Rf.' },
-    { id: 'ark', navn: 'Hvitt ark', synonymer: ['papir', 'papirark', 'hvitt papir', 'hvitt papirark', 'A4-ark', 'hvitt A4-ark', 'A4-papir', 'A5-ark', 'blankt ark', 'ark med kryss', 'kryssark', 'kopipapir', 'skrivepapir', 'white paper', 'sheet of paper'], kategori: 'Verktøy', tags: ['ark'], radius: 0.13, hoyde: ARK.topp, masse: 2.5, slots: [],
+    { id: 'ark', navn: 'Hvitt ark', synonymer: ['papir', 'papirark', 'hvitt papir', 'hvitt papirark', 'A4-ark', 'hvitt A4-ark', 'A4-papir', 'A5-ark', 'ark', 'blankt ark', 'ark med kryss', 'kryssark', 'kopipapir', 'skrivepapir', 'white paper', 'sheet of paper'], kategori: 'Verktøy', tags: ['ark'], radius: 0.13, hoyde: ARK.topp, masse: 2.5, slots: [],
       storrelser: [{ id: 'blankt', navn: 'Blankt' }, { id: 'kryss', navn: 'Med svart kryss' }], standard: 'blankt',
       beskrivelse: 'Papirark i A5. Legg det under kolben når du titrerer, så ser du fargeomslaget bedre. Et kryss tegnet med tusj blir borte når løsningen over blir grumsete. Glass og stativ kan stå oppå, og flere glass får plass på samme ark.' },
   ];

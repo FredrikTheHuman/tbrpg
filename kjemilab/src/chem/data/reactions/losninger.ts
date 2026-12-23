@@ -313,6 +313,25 @@ const salter: KineticReaction[] = [
 ];
 
 /** Noe som straks bruker opp klor og hypokloritt. Da er det den reaksjonen man ser, ikke klorlikevekten. */
+/**
+ * Hydrogenperoksid oksiderer metallsulfid til sulfat uten å løse opp metallet: MS + 4H₂O₂ → MSO₄ + 4H₂O.
+ * Svart bly(II)sulfid blir hvitt bly(II)sulfat i løpet av minutter med 3–10 % peroksid. Konservatorer bruker det til å
+ * lysne blyhvitt som er svartnet av svovel i lufta (Canadian Conservation Institute, CCI Notes 17/5).
+ */
+const sulfidPeroksid: KineticReaction[] = ([
+  ['PbS', 'bly(II)sulfid', { 's:PbSO4': 1 }, 'Det svarte bunnfallet blir hvitt.'],
+  ['CuS', 'kobber(II)sulfid', { 'aq:Cu+2': 1, 'aq:SO4-2': 1 }, 'Det svarte bunnfallet løses langsomt opp, og løsningen blir blå.'],
+  ['ZnS', 'sinksulfid', { 'aq:Zn+2': 1, 'aq:SO4-2': 1 }, 'Det hvite bunnfallet løses langsomt opp.'],
+] as const).map(([sub, navn, ut, obs]) =>
+  rx({
+    id: `${sub}-H2O2`, navn: `${navn[0].toUpperCase()}${navn.slice(1)} og hydrogenperoksid`, type: ['redoks'],
+    stoich: { ['s:' + sub]: -1, 'aq:H2O2': -4, ...ut, H2O: 4 }, krever: ['s:' + sub, 'aq:H2O2'],
+    rate: (x) => 1.2e-7 * x.area(sub) * met(tot(x, 'aq:H2O2'), 0.3) * x.arr(45),
+    observasjon: obs, forklaring: 'Sulfidionet oksideres helt til sulfat av peroksidet, mens metallionet beholder ladningen sin. Reaksjonen går på overflaten av kornene, så finfordelt sulfid omdannes mye raskere enn en klump.',
+    effekter: { form: 'bunnfall' },
+  }),
+);
+
 const reduktor = (x: RateCtx) => 4 * x.n('aq:S2O3-2') + x.n('aq:SO3-2') + x.n('aq:I-') / 2 + x.n('aq:Fe+2') / 2 > x.n('aq:Cl2') + x.n('aq:ClO-');
 /** HClO + H⁺ + Cl⁻ → Cl₂ mot likevekt, mol/s. */
 const klorTilbake = (x: RateCtx) => (x.pH > 8.5 ? 0 : motLikevekt(x, { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1 }, 7.5e10, 0.6));
@@ -332,4 +351,4 @@ const kobberTiosulfat: KineticReaction[] = [
   }),
 ];
 
-export const LOSNINGER: KineticReaction[] = [...kobberTiosulfat, ...klokker, ...oksidanter, ...luft, ...kamelon, ...salter];
+export const LOSNINGER: KineticReaction[] = [...kobberTiosulfat, ...klokker, ...oksidanter, ...luft, ...kamelon, ...salter, ...sulfidPeroksid];

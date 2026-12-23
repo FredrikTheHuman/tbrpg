@@ -175,6 +175,7 @@ export class Sokeindeks {
         else if (ln.length >= 4 && k.l === ln) sett(890 + k.w, k.vis); // «eddk» og «EDC» høres like ut, men er for korte til at det betyr noe
         else if (k.n.startsWith(n)) sett(690 + 150 * r + k.w, k.vis);
         else if (n.length >= 2 && k.ord.length > 1 && k.ord.some((o) => o.startsWith(n))) sett(560 + 100 * r + k.w, k.vis);
+        else if (ordene.length > 1 && ordene.every((o) => k.ord.includes(o))) sett(660 + 100 * r + k.w, k.vis); // «neglelakkfjerner med aceton» er ikke den acetonfrie
         else if (n.length >= 3 && k.n.includes(n)) sett(430 + 150 * r + k.w, k.vis);
         else if (ln.length >= 4 && k.l.startsWith(ln) && !kort) sett(600 + 100 * r + k.w, k.vis);
         else if (ordene.length > 1 && ordene.every((o) => (o.length > 2 ? k.n.includes(o) : k.ord.includes(o)))) sett(520 + 100 * r + k.w, k.vis);

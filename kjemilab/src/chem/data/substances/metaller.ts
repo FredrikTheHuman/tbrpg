@@ -59,7 +59,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Al', formula: 'Al', navn: 'aluminium', cas: '7429-90-5', fase: 's', klasse: ['metall'],
-    trivial: ['aluminiumsfolie', 'aluminiumspulver'], synonymer: ['aluminium foil', 'aluminum'],
+    trivial: ['aluminiumsfolie', 'aluminiumspulver', 'alufolie', 'sølvpapir', 'brusboks', 'aluminiumsboks'], synonymer: ['aluminium foil', 'aluminum', 'stanniol', 'tinfoil'],
     tetthet: 2.7, smp: 660.3, kp: 2519, Hf: 0, Cp: 24.2, dHfus: 10.71, dHvap: 294,
     farge: '#d3d6d8', pulverfarge: '#a9acae', metallisk: true, former: ['strimmel', 'granulat', 'pulver', 'plate', 'trad'],
     flate: { folie: 460 }, // husholdningsfolie, 16 µm: 2/(2,70 g/cm³ · 0,0016 cm)
@@ -75,7 +75,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Fe', formula: 'Fe', navn: 'jern', cas: '7439-89-6', fase: 's', klasse: ['metall'],
-    trivial: ['jernspiker', 'jernpulver', 'jernfilspon', 'stålull'], synonymer: ['iron', 'steel wool'], tetthet: 7.87, smp: 1538, kp: 2861, Hf: 0, Cp: 25.1, dHfus: 13.81,
+    trivial: ['jernspiker', 'jernpulver', 'jernfilspon', 'stålull', 'binders', 'binders av stål', 'knappenål', 'stålspiker'], synonymer: ['iron', 'steel wool'], tetthet: 7.87, smp: 1538, kp: 2861, Hf: 0, Cp: 25.1, dHfus: 13.81,
     farge: '#84878a', pulverfarge: '#4e5052', metallisk: true, former: ['spiker', 'pulver', 'spon', 'fiber', 'plate'], brenner: { Tign: 316, flamme: 'oransje gnister' },
     ghs: [],
     beskrivelse: 'Grått, magnetisk metall som ruster i fuktig luft. Løses sakte i fortynnet syre til blekgrønne jern(II)-ioner, og fortrenger kobber fra kobbersulfat. Stålull brenner med gnister.', paaHylla: true,
@@ -89,7 +89,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Ag', formula: 'Ag', navn: 'sølv', cas: '7440-22-4', fase: 's', klasse: ['metall'],
-    trivial: [], synonymer: ['silver'], tetthet: 10.5, smp: 961.8, kp: 2162, Hf: 0, Cp: 25.4, dHfus: 11.3,
+    trivial: ['sølvring', 'sølvkjede', 'sølvsmykke'], synonymer: ['silver'], tetthet: 10.5, smp: 961.8, kp: 2162, Hf: 0, Cp: 25.4, dHfus: 11.3,
     farge: '#d9d9d4', pulverfarge: '#8c8b88', metallisk: true, former: ['trad', 'plate', 'pulver'], ghs: ['GHS09'], H: ['H410'], signal: 'Advarsel',
     beskrivelse: 'Edelmetallet med best elektrisk ledningsevne. Løses i salpetersyre, men ikke i saltsyre. Svartner av hydrogensulfid fordi det dannes sølvsulfid.', paaHylla: true,
   },
@@ -102,9 +102,28 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'messing', formula: 'Cu5Zn3', navn: 'messing (62 % kobber)', cas: '12597-71-6', fase: 's', klasse: ['metall'],
-    trivial: ['messing', 'messingskrue', 'messingbit', 'messingspon'], synonymer: ['brass'], tetthet: 8.44, smp: 905, Hf: 0, Cp: 195,
+    trivial: ['messing', 'messingskrue', 'messingbit', 'messingspon', 'nøkkel', 'husnøkkel', 'dørnøkkel'], synonymer: ['brass'], tetthet: 8.44, smp: 905, Hf: 0, Cp: 195,
     farge: '#c9a544', pulverfarge: '#a98a3c', metallisk: true, former: ['plate', 'biter', 'spon', 'trad'], ghs: [],
     beskrivelse: 'Gul legering av kobber og sink. Tåler vann og fortynnet saltsyre, men løses i salpetersyre med brun gass. Løsningen brukes til å bestemme kobberinnholdet.', paaHylla: true,
+  },
+  // Norges Bank: 10- og 20-kronen er 81 % Cu, 10 % Zn og 9 % Ni, 1- og 5-kronen er 75 % Cu og 25 % Ni
+  {
+    id: 'nysolv', formula: 'Cu16Zn5Ni5', navn: 'nysølv (62 % kobber)', cas: '12742-90-4', fase: 's', klasse: ['metall'],
+    trivial: ['nysølv', 'alpakka', 'nysølvskje'], synonymer: ['nickel silver', 'german silver'], tetthet: 8.7, smp: 1060, Hf: 0, Cp: 640,
+    farge: '#c4c1b6', pulverfarge: '#8f8c84', metallisk: true, former: ['plate', 'biter', 'trad'], ghs: [],
+    beskrivelse: 'Sølvhvit legering av kobber, sink og nikkel, uten sølv. Ikke magnetisk. Løses i salpetersyre til en blågrønn løsning.', paaHylla: true,
+  },
+  {
+    id: 'mynt_gul', formula: 'Cu8ZnNi', navn: 'gul mynt (10- og 20-krone)', fase: 's', klasse: ['metall'],
+    trivial: ['tikrone', '10-krone', 'tikroning', 'tjuekrone', '20-krone', 'mynt', 'gullmynt av nordisk gull'], synonymer: ['coin'], tetthet: 8.6, smp: 1000, Hf: 0, Cp: 245,
+    farge: '#c9ab5c', pulverfarge: '#a08646', metallisk: true, former: ['plate'], ghs: [],
+    beskrivelse: 'Mynt av 81 % kobber, 10 % sink og 9 % nikkel. Ikke magnetisk. Belegget løses av eddik og salt.', paaHylla: true,
+  },
+  {
+    id: 'mynt_hvit', formula: 'Cu11Ni4', navn: 'hvit mynt (1- og 5-krone)', cas: '11114-42-4', fase: 's', klasse: ['metall'],
+    trivial: ['kronestykke', '1-krone', 'femkrone', '5-krone', 'kobbernikkel'], synonymer: ['cupronickel', 'cupronickel coin'], tetthet: 8.9, smp: 1200, Hf: 0, Cp: 370,
+    farge: '#c3c1bc', pulverfarge: '#8e8c88', metallisk: true, former: ['plate'], ghs: [],
+    beskrivelse: 'Mynt av 75 % kobber og 25 % nikkel. Kobberet slår ut nikkelets magnetisme, så en vanlig magnet tar den ikke.', paaHylla: true,
   },
   {
     id: 'Pb', formula: 'Pb', navn: 'bly', cas: '7439-92-1', fase: 's', klasse: ['metall'],
@@ -168,7 +187,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Au', formula: 'Au', navn: 'gull', cas: '7440-57-5', fase: 's', klasse: ['metall'],
-    trivial: [], synonymer: ['gold'], tetthet: 19.3, smp: 1064.2, kp: 2836, Hf: 0, Cp: 25.4, dHfus: 12.55, dHvap: 324,
+    trivial: ['gullring', 'giftering', 'gullkjede', 'gullsmykke', 'bladgull'], synonymer: ['gold'], tetthet: 19.3, smp: 1064.2, kp: 2836, Hf: 0, Cp: 25.4, dHfus: 12.55, dHvap: 324,
     farge: '#dcaa3c', metallisk: true, former: ['trad', 'plate'], ghs: [],
     beskrivelse: 'Det edleste av bruksmetallene. Angripes ikke av luft eller enkeltsyrer, bare av kongevann og av cyanidløsning med oksygen.', paaHylla: true,
   },

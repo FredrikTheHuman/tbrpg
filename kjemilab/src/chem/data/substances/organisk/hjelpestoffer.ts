@@ -24,6 +24,15 @@ export const HJELPESTOFFER: Substance[] = [
     beskrivelse: 'Oransje karotenoider bundet til fruktkjøtt.', paaHylla: false,
   },
   {
+    id: 'lykopen', formula: 'C40H56', navn: 'lykopen med fruktkjøtt',
+    trivial: [], synonymer: ['E160d', 'lycopene'],
+    fase: 's', tetthet: 1.1, Hf: 100,
+    klasse: ['biomolekyl'], former: ['pulver'], farge: '#b8200f',
+    aq: { stoich: { lykopen: 1 }, fri: true },
+    ghs: [],
+    beskrivelse: 'Rødt karotenoid i tomat, bundet til fruktkjøtt.', paaHylla: false,
+  },
+  {
     id: 'melkefett', formula: 'C57H104O6', navn: 'emulgert melkefett',
     trivial: [], synonymer: [],
     fase: 's', tetthet: 0.93, Hf: -2190,

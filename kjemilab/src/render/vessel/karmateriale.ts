@@ -41,7 +41,7 @@ export function karMateriale(p: GlassProfile, kjerne: KjerneUniforms) {
   const u = {
     ...kjerne, ...FELLES, ...STEGU, uStoy: fxUniforms().uStoy as IUniform,
     uTid: { value: 0 }, uL2W: { value: new Matrix4() }, uRot: { value: new Matrix3() }, uInnhold: { value: 0 }, uInnY: { value: new Vector2(0, 100) }, ...kroppUniforms(),
-    uSpr: { value: vek4(3) }, uEmi: { value: vek3(3) }, uPl: { value: vek4(6) }, uPlF: { value: vek3(6) }, uNP: { value: 0 },
+    uSpr: { value: vek4(3) }, uEmi: { value: vek3(3) }, uPl: { value: vek4(6) }, uPlF: { value: vek3(6) }, uNP: { value: 0 }, uNS: { value: 0 },
     uGass: { value: new Vector4() }, uDamp: { value: 0 }, uDugg: { value: 0 }, uBolge: { value: 0 }, uFilm: { value: TOMT as Texture }, uFilmK: { value: new Vector2(0, FILMPUNKTER) },
     uSedA: { value: new Vector3(0.8, 0.8, 0.8) }, uSedB: { value: new Vector3(0.8, 0.8, 0.8) }, uSedM: { value: new Vector4(0, 0.03, 0, 0) },
     uSpeil: { value: new Vector4(0.93, 0.9, 0.86, 0) }, uSpeilY: { value: new Vector2(0, 1) },

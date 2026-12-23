@@ -66,7 +66,7 @@ Radius: begerglass 100 mL 2,6 cm og 250 mL 3,6 cm, erlenmeyerkolbe 250 mL 4,2 cm
 
 ## Utstyr laben ikke har
 
-Skriv det i `dessuten: ['Tusj', 'Votter', 'Hvitt ark']`. Håndboken viser det under «Dessuten i klasserommet». Ikke skriv slike ting inn i navnet på noe annet.
+Skriv det i `dessuten: ['Tusj', 'Votter', 'Papirhåndklær']`. Håndboken viser det under «Dessuten i klasserommet». Ikke skriv slike ting inn i navnet på noe annet.
 Et stort utvalg finnes: se `docs/UTSTYR.md`. Dette blir lett glemt:
 
 | Trenger du | Bruk |
@@ -75,6 +75,8 @@ Et stort utvalg finnes: se `docs/UTSTYR.md`. Dette blir lett glemt:
 | tett propp til risting eller lagring | `propp`. `plasser` velger størrelsen selv. Gass og varme skyver den ut. Til slange bruker du `gummipropp` |
 | holde et reagensrør i flammen | la en `reagensrorklype` ligge på benken. `test` med `hvor: 'flamme'` griper den selv, og legger den tilbake |
 | biter opp av rør og kolber | `pinsett` med `storrelse: 'lang'`: `{ a: 'test', verktoy: 'pinsett', i: 'ror' }`, så `{ a: 'hell', fra: 'pinsett', til: 'urglass' }` |
+| hvitt under en kolbe | `ark` med `at`, og glass på samme sted. Under en byrette: `{ a: 'plasser', id: 'ark', i: 'stativ' }`, eller `byretteoppsett('…', true)` |
+| kryss som blir borte | `ark` med `storrelse: 'kryss'`. Vent til `{ t: 'kryss', obj: 'kolbe', synlig: false }` |
 | 1 eller 5 mL nøyaktig | `pipette` med `storrelse: '1'` eller `'5'` |
 | fylle en kyvette | `drapeteller` på benken og `pipetter` til kyvetta. Til andre glass: `med: 'dråpepipette'`, høyst 3 mL |
 | veie på milligram | `vekt` med `storrelse: '0.001'` (høyst 320 g), eller `analysevekt` med vindskjerm (220 g) |

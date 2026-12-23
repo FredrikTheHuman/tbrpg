@@ -343,7 +343,7 @@ const OKSIDASJON_ALKOHOLER: Forsok = {
     },
     {
       tekst: 'Sett alle fire rørene i vannbadet i to minutter.',
-      tips: 'Følg med på rør 1 og 2 hele tiden. Fargeskiftet kommer gradvis, og er lettest å se mot et hvitt ark.',
+      tips: 'Følg med på rør 1 og 2 hele tiden. Fargeskiftet kommer gradvis.',
       handlinger: [
         { a: 'kamera', mot: ['bad', 'ror1'], avstand: 0.45, vinkel: [-6, 16] },
         { a: 'plasser', id: 'ror1', i: 'bad', slot: 'bad' },

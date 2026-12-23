@@ -106,7 +106,7 @@ export const BIOMOLEKYLER: Substance[] = [
   // Elementsammensetning for gjennomsnittlig biomasse (Roels)
   {
     id: 'gjaer', formula: 'CH1.8O0.5N0.2', navn: 'tørrgjær (Saccharomyces cerevisiae)',
-    trivial: ['gjær', 'tørrgjær', 'bakegjær', 'fersk gjær'], synonymer: ['yeast', 'dry yeast', 'Saccharomyces cerevisiae'],
+    trivial: ['gjær', 'tørrgjær', 'bakegjær'], synonymer: ['yeast', 'dry yeast', 'Saccharomyces cerevisiae'],
     fase: 's', tetthet: 1.1, Hf: -91,
     klasse: ['biomolekyl'], former: ['granulat', 'pulver'], farge: '#cdb58a',
     ghs: [],

@@ -61,7 +61,7 @@ export class Utlop {
     const k = this.sky, t = this.til; if (!k || !t?.view) return;
     if (k.felling) { t.object.worldToLocal(_l.copy(p)); t.fx.sky(_l.x, _l.z, { sigma: k.sigma, turbiditet: k.turbiditet, farge: k.spred }, klem(mL / 0.05, 0.6, 9), klem(1.2 + mL, 1.4, 3.2)); }
     else if (Math.max(...k.sigma) > 0.04) { // en stråle rører godt selv: samme farge i begge glass er blandet på et øyeblikk, en dråpe blir hengende
-      const rorer = mL > 0.1 && !k.reaktiv; t.view.addPlume(p, k.sigma.map((s) => Math.exp(-s)) as unknown as RGB, klem(0.55 + mL * 1.6, 0.5, 2) * (rorer ? 0.45 : 1), rorer ? 0.35 : k.liv);
+      const rorer = mL > 0.1 && !k.reaktiv; t.view.addPlume(p, k.sigma.map((s) => Math.exp(-s)) as unknown as RGB, klem(0.55 + mL * 1.6, 0.5, 1) * (rorer ? 0.45 : 1), rorer ? 0.35 : k.liv);
     }
   }
   /** Tegner ferdig det som er i lufta når ingen heller lenger. */

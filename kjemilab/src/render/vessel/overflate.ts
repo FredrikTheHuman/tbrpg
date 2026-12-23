@@ -33,10 +33,12 @@ export class Fargeskyer {
     const s = new Vector3(...([0, 1, 2].map((i) => -Math.log(Math.max(0.004, Math.min(0.999, farge[i] ?? 1))) * styrke) as [number, number, number]));
     // Dråper tett etter hverandre på samme sted mater samme sky.
     const nær = this.liste.find((q) => q.alder < 0.5 && q.p.distanceTo(p) < 0.8);
-    if (nær) { nær.sigma.lerp(s, 0.5).addScaledVector(s, 0.2); nær.alder *= 0.6; nær.r = Math.min(nær.r + 0.04, 1.2); nær.liv = liv; return; }
+    if (nær) { const tak = nær.sigma.clone().max(s); nær.sigma.lerp(s, 0.5).addScaledVector(s, 0.2).min(tak); nær.alder *= 0.6; nær.r = Math.min(nær.r + 0.04, 1.2); nær.liv = liv; return; }
     if (this.liste.length >= 6) this.liste.splice(this.liste.reduce((a, q, i, l) => (q.sigma.length() < l[a].sigma.length() ? i : a), 0), 1);
     this.liste.push({ p: p.clone(), r: 0.32, sigma: s, vy: -5, alder: 0, liv });
   }
+  /** Det skyen gir i tillegg til væsken rundt seg: den blandes med laget og kan ikke bli mørkere enn det som kom. */
+  tillegg(q: Fargesky, rundt: { x: number; y: number; z: number }, ut: Vector3): Vector3 { return ut.set(Math.max(0, q.sigma.x - rundt.x), Math.max(0, q.sigma.y - rundt.y), Math.max(0, q.sigma.z - rundt.z)); }
   /** strom: horisontal fart (cm/s, kar-akser) i en gitt høyde, så fanene gynger med væsken. */
   steg(dt: number, omroring: number, R: number, bunn: number, strom?: (y: number) => readonly [number, number]) {
     const L = this.liste, tau = 3.2 / (1 + omroring * 9);

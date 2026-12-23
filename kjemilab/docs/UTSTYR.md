@@ -223,8 +223,11 @@ Labverden: `src/lab/catalog-fag.ts`, `src/lab/gripe.ts` (pinsetten) og `src/lab/
 | laboratorieloft | Laboratorieløft 15 × 15 cm | sporet `topp`, `hoyde` 0,06–0,25 m | topp, under, grep |
 | blyant | Blyant | – | spiss, grep |
 | linjal | Stållinjal 30 cm | – | null, grep |
+| ark | Hvitt ark, A5 (210 × 148 mm) | `blankt`, `kryss` (svart tusjkryss på 5 cm). På stativet: sporet `ark` på fotplata | – |
 
 `vekt` har fått størrelsen `0.001` (tre desimaler, høyst 320 g), og `elektrode` størrelsen `krok`: karbonstav på isolert, bøyd ledning. Den går bare ned i begerglass og glasskar.
+
+**Ark.** Et ark er aldri i veien: glass og stativer settes oppå uten kollisjon og uten å løftes, og flere kan stå på samme ark. Bare to ark kan ikke ligge oppå hverandre. `plasser` et glass på et ark flytter glasset til midten av arket, og `plasser` arket på et glass skyver det inn under glasset. Drar man arket, blir glassene stående. Vilkåret `{ t: 'kryss', obj: 'kolbe', synlig: false }` er sant når krysset under kolben ikke lenger synes rett ovenfra (`src/lab/ark.ts`).
 
 **Modell etter størrelse.** `pipette` på 1 og 5 mL har modellen `pipette_liten`, og `pinsett` `lang` (25 cm) har `pinsett_lang`. Begge har ankerne `spiss` og `grep`. `EquipmentDef.modeller` peker fra størrelse til modell. Bruk `modellAv(o)` i `src/lab/catalog.ts`, ikke `def.modell`, når du trenger mål eller ankere for en bestemt ting.
 
@@ -234,6 +237,7 @@ Labverden: `src/lab/catalog-fag.ts`, `src/lab/gripe.ts` (pinsetten) og `src/lab/
 | **leirtrekant** | trefoten skjuler trådnettet mens trekanten ligger på den (`Kontekst.utenNett`) |
 | **propp**, **reagensrorklype** | `Kontekst.holdt`: åpningen proppen sitter i, og ytre mål på røret klypa griper om, m |
 | **kromatografipapir**, **tlcplate** | `linje` (startlinja er tegnet) og `frontmerke` (cm fra kanten). Startlinja vises også når det er satt noe på arket |
+| **ark** | `storrelse`. Arket er bygd i `src/render/equipment-ark.ts` og ligger ikke i en GLB. På benken får det lyset og skyggene plata har; løftet eller på fotplata lyses det som resten av utstyret |
 | **elektrode** `krok` | uten beholder ligger ledningen langs staven. I et glass går den over kanten, som for `state.krok` på strimler |
 
 ### Feltene grafikken leser, og hva motoren fyller

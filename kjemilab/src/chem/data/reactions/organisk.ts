@@ -192,13 +192,18 @@ const paavisning: KineticReaction[] = RED.flatMap(({ a, ut, vann, k, penInn, pen
       id: 'fehling-' + a, navn: `Fehlings/Benedicts prøve med ${a}`, type: ['redoks', 'felling'], stoich: { [A]: -1, 'aq:Cu+2': -2, 'aq:OH-': -5, ...ut, 's:Cu2O': 1, H2O: vann }, krever: [A, 'aq:Cu+2'],
       ...pas(penInn, { ligning: `${penInn} + 2Cu²⁺(aq) + 5OH⁻(aq) → ${penUt} + Cu₂O(s) + 3H₂O(l)` }),
       rate: (x) => 1.4e-4 * 0.5 * k * x.n('aq:Cu+2') * x.c(A) * fOH(x) * x.arr(100) * 2,
-      observasjon: 'Den blå løsningen skifter til grønn, gul og oransje, og det felles ut et mursteinsrødt bunnfall.', forklaring: FEHL_F, effekter: { form: 'bunnfall' }, iakttas: (x) => (x.n('s:Cu2O') > 1.7e-3 * x.V ? undefined : null),
+      observasjon: 'Den blå løsningen skifter til grønn, gul og oransje, og det felles ut et mursteinsrødt bunnfall.', forklaring: FEHL_F, effekter: { form: 'bunnfall' },
+      // Teksten gjelder bare når kobberet var oppløst (Fehling/Benedict). Ligger det kobberhydroksid i glasset, er det Trommers prøve som forteller det.
+      // Teksten gjelder bare når kobberet var oppløst (Fehling og Benedict). Lå kobberet som hydroksid i glasset, er det Trommers prøve som forteller det.
+      iakttas: (x) => (x.n('s:Cu2O') > 1.7e-3 * x.V && !x.mem[`trommer:${a}`] ? undefined : null),
     }),
     rx({
       id: 'trommer-' + a, navn: `Kobber(II)hydroksid og ${a}`, type: ['redoks', 'felling'], stoich: { [A]: -1, 's:Cu(OH)2': -2, 'aq:OH-': -1, ...ut, 's:Cu2O': 1, H2O: vann }, krever: [A, 's:Cu(OH)2'],
       ...pas(penInn, { ligning: `${penInn} + 2Cu(OH)₂(s) + OH⁻(aq) → ${penUt} + Cu₂O(s) + 3H₂O(l)` }),
-      rate: (x) => 1.4e-4 * k * x.n('s:Cu(OH)2') * met(x.c(A), 0.1) * 0.1 * fOH(x) * x.arr(100),
-      observasjon: 'Det blå bunnfallet blir gult og så mursteinsrødt.', forklaring: FEHL_F, effekter: { form: 'bunnfall' },
+      // Trommers prøve er ferdig i løpet av sekunder når blandingen kokes, og tar minutter ved 60–80 °C. Med nok sukker rekker
+      // ikke kobberhydroksidet å bli svart kobber(II)oksid, som er det negative utfallet (PCC Academy, «Trommer's test»).
+      rate: (x) => { const b = x.n('s:Cu(OH)2'); if (b > 1e-5) x.mem[`trommer:${a}`] = 1; return 7e-4 * k * b * met(x.c(A), 0.1) * fOH(x) * x.arr(100); },
+      observasjon: 'Det blå bunnfallet blir gult og så mursteinsrødt.', forklaring: FEHL_F, effekter: { form: 'bunnfall' }, iakttas: (x) => (x.n('s:Cu2O') > 1.7e-3 * x.V ? undefined : null),
     }),
     rx({
       id: 'tollens-' + a, navn: `Tollens prøve (sølvspeil) med ${a}`, type: ['redoks', 'felling'],
@@ -227,6 +232,7 @@ export const hypojoditt = (x: RateCtx) => { const oh = cOH(x), i = Math.max(x.c(
 /** Metylketoner og alkoholer som oksideres til dem. n = I₂ per molekyl. Alkoholene må først oksideres av hypojoditt. Det er det langsomste trinnet, så der teller jodet med: k i L²/(mol²·s). */
 const JODOFORM: { a: string; st: Record<Ref, number>; k: number; Ea: number; alk?: boolean }[] = [
   { a: 'propanon', st: { 'aq:I2': -3, 'aq:OH-': -4, 'aq:CH3COO-': 1, 'aq:I-': 3, H2O: 3 }, k: 0.25, Ea: 45 }, { a: 'butanon', st: { 'aq:I2': -3, 'aq:OH-': -4, 'aq:C2H5COO-': 1, 'aq:I-': 3, H2O: 3 }, k: 0.12, Ea: 45 },
+  { a: 'pentan-2-on', st: { 'aq:I2': -3, 'aq:OH-': -4, 'aq:C3H7COO-': 1, 'aq:I-': 3, H2O: 3 }, k: 0.1, Ea: 45 },
   { a: 'etanal', st: { 'aq:I2': -3, 'aq:OH-': -4, 'aq:HCOO-': 1, 'aq:I-': 3, H2O: 3 }, k: 0.6, Ea: 45 }, { a: 'etanol', st: { 'aq:I2': -4, 'aq:OH-': -6, 'aq:HCOO-': 1, 'aq:I-': 5, H2O: 5 }, k: 0.01, Ea: 60, alk: true },
   { a: 'propan-2-ol', st: { 'aq:I2': -4, 'aq:OH-': -6, 'aq:CH3COO-': 1, 'aq:I-': 5, H2O: 5 }, k: 0.01, Ea: 60, alk: true },
 ];
