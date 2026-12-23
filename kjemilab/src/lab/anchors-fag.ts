@@ -29,7 +29,7 @@ export const ANCHOR_DIRS_FAG: Record<string, Record<string, Vec3>> = {
 };
 
 export const MODELL_INFO_FAG: Record<string, ModellInfo> = {
-  'leirtrekant': { min: [-0.06403, -0.00018, -0.03818], max: [0.06434, 0.00933, 0.072], fil: 'utstyr-fag' },
+  'leirtrekant': { min: [-0.063, -0.00018, -0.07319], max: [0.06437, 0.00933, 0.03818], fil: 'utstyr-fag' },
   'propp': { min: [-0.01633, 0.0002, -0.01633], max: [0.01633, 0.0266, 0.01633], fil: 'utstyr-fag' },
   'pipette_liten': { min: [-0.0245, -0.00048, -0.0245], max: [0.02565, 0.494, 0.0245], ligger: true, fil: 'utstyr-fag' },
   'reagensrorklype': { min: [-0.01433, 0, -0.0135], max: [0.01433, 0.017, 0.172], fil: 'utstyr-fag' },
