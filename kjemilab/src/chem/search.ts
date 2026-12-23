@@ -21,8 +21,13 @@ const ROMER: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6,
 const TALLORD = ['', 'mono', 'di', 'tri', 'tetra', 'penta', 'heksa', 'hepta', 'okta', 'nona', 'deka', 'undeka', 'dodeka'];
 const HYDRAT = /-?(?:hemi|mono|di|tri|tetra|penta|heksa|hepta|okta|nona|deka|dodeka|oktadeka)hydrat$/;
 
+const normalisert = new Map<string, string>();
 /** 'Kobber(II)sulfat-pentahydrat', 'kobber 2+ sulfat x 5H2O' → 'kobber2sulfatpentahydrat'. */
 export function normaliser(s: string): string {
+  let n = normalisert.get(s); if (n === undefined) { if (normalisert.size > 5000) normalisert.clear(); normalisert.set(s, n = regnNormal(s)); }
+  return n;
+}
+function regnNormal(s: string): string {
   return s.normalize('NFKC')
     .replace(/([a-zæøå])[\s-]*(I{1,3}|IV|V|VI{1,2})(?=[\s-]|[a-zæøå]|$)/g, (_, a, r) => a + ROMER[r.toLowerCase()])
     .toLowerCase()
@@ -63,7 +68,7 @@ const BUF = 128, R = [new Uint8Array(BUF), new Uint8Array(BUF), new Uint8Array(B
 
 /** Hvilke bokstaver som finnes i ordet, som bit. En bokstav som mangler i det andre ordet, er minst én feil. */
 export const maske = (n: string): number => { let m = 0; for (let i = 0; i < n.length; i++) { const c = n.charCodeAt(i); m |= 1 << (c < 58 ? 27 + (c % 4) : c - 97); } return m; };
-export const biter = (x: number): number => { let n = 0; for (; x; n++) x &= x - 1; return n; };
+export const biter = (x: number): number => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24; };
 
 /** Det man oftest mener. Avgjør rekkefølgen når flere stoffer passer like godt. */
 const VANLIG: Record<SubstanceId, number> = Object.fromEntries((

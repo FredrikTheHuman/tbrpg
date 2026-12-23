@@ -43,7 +43,7 @@ const HALVFABRIKAT = new Set<Form>(['spon', 'fiber', 'band', 'trad', 'spiker', '
 // ---------------------------------------------------------------- registeret, slått opp på navn og formel
 
 interface Rad { p: Post; n: string; /** slik det står i registeret, med små bokstaver */ raa: string; /** står bare som synonym, som oftest er engelsk */ engelsk: boolean; /** med samme bokstav for samme lyd: z og s, c og k */ k: string; /** uten doble bokstaver */ d: string; vis: string; via?: string; vekt: number; kort: 0 | 1 | 2; /** «MAP», «Lys»: må skrives med store bokstaver når det også er et vanlig ord */ forkortet: boolean; maske: number }
-interface Register { navn: Map<string, Rad[]>; klang: Map<string, Rad[]>; ord: Map<string, Rad[]>; formel: Map<string, Rad[]>; liten: Map<string, Rad[]>; tall: Map<string, Rad[]>; struktur: Map<string, Rad[]>; sum: Map<string, Rad[]>; synlige: Rad[] }
+interface Register { navn: Map<string, Rad[]>; klang: Map<string, Rad[]>; ord: Map<string, Rad[]>; formel: Map<string, Rad[]>; liten: Map<string, Rad[]>; tall: Map<string, Rad[]>; struktur: Map<string, Rad[]>; sum: Map<string, Rad[]>; synlige: Rad[]; /** maske og lengde for hver av de synlige, tett i minnet: nesten alle avvises på dem */ masker: Int32Array; lengder: Uint8Array }
 
 /** De regelmessige forskjellene mellom norsk, engelsk og eldre skrivemåte. Doble konsonanter og byttede vokaler er skrivefeil. */
 const klang = (n: string): string => n.replace(/ph/g, 'f').replace(/th/g, 't').replace(/ch|ck/g, 'k').replace(/qu/g, 'kv').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/x/g, 'ks').replace(/w/g, 'v');
@@ -58,7 +58,7 @@ const sumnokkel = (f: string): string => { try { const a = atomer(f); return Obj
 const FORMELAKTIG = /^[A-Z([][A-Za-z0-9()·.[\]=,-]*$/;
 
 function lagRegister(): Register {
-  const r: Register = { navn: new Map(), klang: new Map(), ord: new Map(), formel: new Map(), liten: new Map(), tall: new Map(), struktur: new Map(), sum: new Map(), synlige: [] };
+  const r: Register = { navn: new Map(), klang: new Map(), ord: new Map(), formel: new Map(), liten: new Map(), tall: new Map(), struktur: new Map(), sum: new Map(), synlige: [], masker: new Int32Array(), lengder: new Uint8Array() };
   const legg = (m: Map<string, Rad[]>, k: string, x: Rad) => { if (!k) return; const l = m.get(k); if (!l) m.set(k, [x]); else if (!l.some((y) => y.p === x.p)) l.push(x); };
   const hydrater = new Set(postene().filter((p) => p.utenVann !== p.formel).map((p) => p.utenVann));
   for (const p of postene()) {
@@ -78,6 +78,7 @@ function lagRegister(): Register {
     for (const t of [...s.trivial, ...s.synonymer]) if (FORMELAKTIG.test(t) && /\d|[A-Z].*[A-Z]/.test(t) && tolkFormel(t)) formel(formelnokkel(t), 30);
   }
   for (const m of [r.navn, r.klang, r.ord, r.formel, r.liten, r.tall, r.struktur, r.sum]) for (const l of m.values()) l.sort((a, b) => +b.p.s.paaHylla - +a.p.s.paaHylla || b.vekt - a.vekt);
+  r.masker = Int32Array.from(r.synlige, (x) => x.maske); r.lengder = Uint8Array.from(r.synlige, (x) => Math.min(255, x.k.length));
   return r;
 }
 let felles: Register | null = null;
@@ -239,8 +240,9 @@ function skrivefeil(q: string, n: string): Svar {
   const r = register(), k = klang(n), d = enkle(k), L = n.length, for1 = alene(q); if (L < 3 || /^\d/.test(n)) return null;
   if (/isk[et]?$/.test(n)) return null; // «keramisk» og «metallisk» er adjektiver, ikke keramikk og metall med feil
   const maks = L < 4 ? 0 : L < 9 ? 1 : 2, tak = L === 8 ? 1.5 : Math.max(1, maks), let2 = Math.max(maks, L >= 7 ? 2 : 0), m = maske(k), lyd = somLyd(k), funn = new Map<string, { x: Rad; d: number; p: number }>();
-  for (const x of r.synlige) {
-    if (biter(m ^ x.maske) > 2 * let2 || Math.abs(x.k.length - k.length) > let2 + 1) continue;
+  for (let i = 0; i < r.synlige.length; i++) {
+    if (Math.abs(r.lengder[i] - k.length) > let2 + 1 || biter(m ^ r.masker[i]) > 2 * let2) continue;
+    const x = r.synlige[i];
     let a = let2 ? avstand(k, x.k, let2) : 9; const dobbel = x.d === d; if (dobbel) a = 1; a = Math.max(a, 1);
     // Korte ord har mange naboer. Da må feilen være av dem folk gjør: dobbel eller manglende bokstav, eller samme lyd.
     if (L < 5 && k.length === x.k.length && k.slice(1) !== x.k.slice(1) && somLyd(k) !== somLyd(x.k) || L < 6 && x.engelsk) continue;
@@ -278,6 +280,17 @@ export function slaaOpp(ord: string): Oppslag {
   const q = ord.normalize('NFKC').replace(/\s+/g, ' ').trim();
   let s = husk.get(q);
   if (!s) { if (husk.size > 2000) husk.clear(); husk.set(q, s = medBeskjed(medForm(finn(q), q), q)); }
+  return s;
+}
+/** Står det sammensatte navnet i registeret? Bare tre oppslag, så det kan spørres om hver gruppe av ord i en setning. */
+export function navnFinnes(t: string): boolean { const r = register(), n = normaliser(t); return n.length > 1 && (r.navn.has(n) || r.klang.has(klang(n)) || r.ord.has(ordnokkel(t))); }
+const raske = new Map<string, Oppslag>();
+let gjett = true;
+/** Det samme uten å lete etter skrivefeil, som er den dyre delen. Setningstolken prøver mange ordgrupper, og bare de sikre teller. */
+export function slaaOppRask(ord: string): Oppslag {
+  const q = ord.normalize('NFKC').replace(/\s+/g, ' ').trim();
+  let s = raske.get(q);
+  if (!s) { if (raske.size > 4000) raske.clear(); gjett = false; try { s = medBeskjed(medForm(finn(q), q), q); } finally { gjett = true; } raske.set(q, s); }
   return s;
 }
 /** Et stoff laben ikke har, men som folk spør etter: hvorfor det mangler, og hva som ligner. Et riktig navn går foran en gjettet skrivefeil. */
@@ -328,7 +341,7 @@ function finn(q: string): Oppslag {
   for (const t of maater) { const s = medEndelse(t, q); if (s) return s; }
   for (const t of maater) { const x = normaliser(t), s = erAnion(x) ? salterMed(x) : null; if (s) return s; }
   // Et riktig navn på noe laben ikke har, er ikke en skrivefeil for noe den har
-  if (f || (/\d/.test(q) && /^[A-Z([]/.test(q) && tolkFormel(formelnokkel(q))) || GRUNNSTOFFNAVN.has(klang(n)) || maater.some((t) => erVelformet(normaliser(t)))) return ukjent();
+  if (f || (/\d/.test(q) && /^[A-Z([]/.test(q) && tolkFormel(formelnokkel(q))) || GRUNNSTOFFNAVN.has(klang(n)) || !gjett || maater.some((t) => erVelformet(normaliser(t)))) return ukjent();
   // «å» skrives for o («glyserål»), og «oe» er ikke alltid ø («svoel»)
   for (const t of new Set([...maater, ...maater.flatMap((t) => (t.length > 8 ? [t.replace(/(?:ene|en|et|er)$/, '')] : []))])) for (const x of new Set([normaliser(t), normaliser(t.replace(/å/g, 'o')), t.replace(/[^a-z\d]/g, '')])) if (x === normaliser(t) || !/[æøå]/.test(t) || /å/.test(t) && x.length === normaliser(t).length) {
     const s = skrivefeil(t, x); if (!s) continue;

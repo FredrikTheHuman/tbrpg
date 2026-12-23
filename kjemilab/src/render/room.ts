@@ -118,7 +118,8 @@ vec3 benkRefleks( vec3 V, vec3 N, float ru ) {
 const bakt = (lys: string, skygge = '1.', refleks = 'boksRefleks') => /* glsl */`
 #if defined( RE_IndirectDiffuse )
   vec3 bakLys = ${lys};
-  if ( vVerden.x < -4.402 ) bakLys *= mix( 1., vVerden.x < -4.487 ? .08 : .4, uMork ); // det mørke lyset er bakt uten gardinene: karmen ved siden av og bak dem får mindre lys
+  // det mørke lyset er bakt uten gardinene: karmen bak dem, karmen foran og kanten av vinduskarmen får mindre lys
+  bakLys *= mix( 1., vVerden.x < -4.487 ? .02 : vVerden.x < -4.402 ? .15 : vVerden.x > -4.398 && vVerden.x < -4.33 && abs( vVerden.y - .12 ) < .07 ? .3 : 1., uMork );
   irradiance += bakLys * PI;
 #endif
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )

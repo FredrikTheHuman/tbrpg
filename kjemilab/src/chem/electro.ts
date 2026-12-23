@@ -4,11 +4,14 @@
  * Kretsen løses så med strømmen som ukjent. Da velger cella selv riktig reaksjon, også når flere går samtidig (fortynnet NaCl).
  */
 import type { RedoxCouple, Ref, SubstanceId } from './types.ts';
-import { Mixture } from './mixture.ts';
+import { flate, Mixture } from './mixture.ts';
 import { konduktivitet } from './analyse.ts';
 import { sjikt } from './korrosjon.ts';
 import { nernst, passivering } from './redoxmotor.ts';
 import { forkort, lagHalvreaksjon, lagLigning } from './ligning.ts';
+import { hexToLinear } from './spectra.ts';
+import { fargenavn } from './tekst.ts';
+import type { ChemDb, StoffInfo } from './db.ts';
 
 export const FARADAY = 96485.332;
 
@@ -167,7 +170,10 @@ export function medSpor(c: RedoxCouple, conc: (r: Ref) => number): (r: Ref) => n
  * og den kan være langt under sporgrensen i `nernst`. Sink i 1 mol/L lut skal gi rundt −1,3 V. `gulv` er det minste av ionet som alltid er til stede, mol/L.
  */
 export function metallpotensial(c: RedoxCouple, m: Mixture, gulv = 1e-7): number {
-  const r = Object.keys(c.ox)[0] as Ref, n = m.mol(r) / m.Vp, x = (n > 1e-14 ? Math.min(1, m.conc(r) / n) : 1) * Math.max(n, gulv);
+  const r = Object.keys(c.ox)[0] as Ref, ion = r.slice(3);
+  // Ligger det et tungtløselig salt av metallet i løsningen (sølv i jodid), er det saltet som bestemmer hvor mye det er av ionet.
+  if (m.state.solids.some((l) => l.sub !== c.id.split('/')[1] && m.db.info(l.sub).s.aq?.stoich[ion])) gulv = 1e-12;
+  const n = m.mol(r) / m.Vp, x = (n > 1e-14 ? Math.min(1, m.conc(r) / n) : 1) * Math.max(n, gulv);
   return c.E0 + ((c.ox[r] * 8.314462618 * m.state.T) / (c.n * FARADAY)) * Math.log(Math.max(x, 1e-40));
 }
 
@@ -458,6 +464,58 @@ function pHved(m: Mixture, hvilken: 'anode' | 'katode'): number | null {
   return elektrodelag(m, hvilken)?.pH ?? null;
 }
 
+const hydroksider = new WeakMap<ChemDb, { i: StoffInfo; ion: string; z: number }[]>();
+/** Hydroksidene som felles av OH⁻ alene: Mg(OH)₂, Al(OH)₃, Zn(OH)₂ … */
+function hydroksidene(db: ChemDb): { i: StoffInfo; ion: string; z: number }[] {
+  let l = hydroksider.get(db);
+  if (!l) {
+    l = [];
+    for (const i of db.stoff.values()) {
+      const st = i.s.aq?.stoich, k = st ? Object.keys(st) : [], ion = k.find((q) => q !== 'H+');
+      if (i.likevekt && i.feller && /OH\)/.test(i.s.id) && k.length === 2 && ion && st!['H+'] < 0) l.push({ i, ion, z: -st!['H+'] });
+    }
+    hydroksider.set(db, l);
+  }
+  return l;
+}
+
+/**
+ * Der det dannes hydrogen, blir løsningen basisk, og er det magnesium-, aluminium- eller sinkioner i den, felles hydroksidet rundt katoden.
+ * `d` er endringen i H⁺ der, mol/L (negativ), og `V` volumet av den basiske delen, L. Gir tilbake H⁺ som ble frigjort, mol. Det felte er skjermet
+ * mot den sure løsningen rundt anoden så lenge det ligger i det basiske området (`mem['skjerm:…']`).
+ */
+export function katodefelling(m: Mixture, pHlag: number, d: number, V: number, tau: number, dt: number): { ion: string; mol: number; H: number } | null {
+  const pH = m.pH ?? 7, s = m.state;
+  if (!(d < -1e-5) || pHlag < 3.5 || pHlag <= pH) return null;
+  for (const { i, ion, z } of hydroksidene(m.db)) {
+    const c = (s.aq[ion] ?? 0) / m.Vp;
+    if (c < 1e-3) continue;
+    const { sys, L } = m.losning(), f = sys.fastFase(i); if (!f) continue;
+    const over = (sys.lnIAP(f, L) - m.db.lnKs(i, s.T)) / z + Math.LN10 * (pHlag - pH), id = i.s.id, mem = s.mem;
+    if (over < (mem['skjerm:' + id] ? 0.05 : 0.5)) continue;
+    const mol = Math.min((-d * V * (1 - Math.exp(-over))) / z, 0.3 * c * V) * (1 - Math.exp(-dt / tau));
+    if (!(mol > 1e-13)) continue;
+    m.leggFast({ sub: id, mol, form: 'bunnfall', area: flate(i, 'bunnfall', mol * i.M), susp: 1 });
+    s.aq[ion] -= mol; s.aq['H+'] = (s.aq['H+'] ?? 0) + z * mol; s.water -= mol * (i.s.aq!.h2o ?? 0);
+    mem['skjerm:' + id] = Math.min(m.mol('s:' + id), (mem['skjerm:' + id] ?? 0) + mol);
+    const nokkel = 'katodefelling:' + id, g = mem['skjerm:' + id] * i.M;
+    m.rt.felt.set('felling:' + id, m.mol('s:' + id));
+    if (g / (m.Vp * 1000) > 1.5e-5 && m.rt.t - (m.rt.varslet.get(nokkel) ?? -1e9) > 600) {
+      m.rt.varslet.set(nokkel, m.rt.t);
+      m.rt.ventende.push({ t: m.rt.t, kind: 'felling', id: nokkel, navn: stor(i.s.navn), type: ['felling', 'elektrolyse'],
+        tekst: `Rundt katoden blir væsken ${fargenavn(hexToLinear(i.s.kolloidfarge ?? i.s.farge)).navn} og grumset av ${i.s.navn}.`,
+        forklaring: 'Når vann reduseres til hydrogen ved katoden, blir det igjen OH⁻ i løsningen. Der blir ioneproduktet stort nok til at hydroksidet felles.', mol: mem['skjerm:' + id] });
+    }
+    return { ion, mol, H: z * mol };
+  }
+  return null;
+}
+/** Det felte hydroksidet blandes langsomt ut i resten av løsningen. */
+export function skjermAvtar(m: Mixture, f: number): void {
+  const mem = m.state.mem;
+  for (const k in mem) if (k.startsWith('skjerm:')) { mem[k] = Math.min(mem[k] * f, m.mol(`s:${k.slice(7)}` as Ref)); if (mem[k] < 1e-10) delete mem[k]; }
+}
+
 /** Hva man ser ved elektroden for hvert produkt. */
 function synlig(c: RedoxCouple, anode: boolean, s: Side): string {
   const pH = s.m.pH ?? 7;
@@ -478,6 +536,7 @@ function synlig(c: RedoxCouple, anode: boolean, s: Side): string {
 export function elektrolyse(o: ElektrolyseInn): ElektrolyseSvar {
   const { mix: m, dt } = o, mem = m.state.mem, stir = o.stir ?? 0;
   for (const k of ['el:anode', 'el:katode']) if (mem[k]) { mem[k] *= Math.exp((-dt * (1 + 40 * stir)) / TAU); if (Math.abs(mem[k]) < 1e-9) delete mem[k]; }
+  skjermAvtar(m, Math.exp((-dt * (1 + 40 * stir)) / TAU));
   const a = side(o.anode, m, stir, dt, pHved(m, 'anode'), null, true), k = side(o.katode, m, stir, dt, null, pHved(m, 'katode'));
   const svar: ElektrolyseSvar = {
     U: 0, I: 0, Q: 0, anode: [], katode: [], gass: { anode: {}, katode: {} }, bobler: { anode: 0, katode: 0 }, endring: { anode: ny(), katode: ny() },
@@ -513,6 +572,8 @@ export function elektrolyse(o: ElektrolyseInn): ElektrolyseSvar {
     // Sjiktet får bare en del av ionene; resten bæres bort av strømmen og boblene.
     mem['el:anode'] = Math.min(0.2, (mem['el:anode'] ?? 0) + (0.5 * dA) / Vsjikt(a.A));
     mem['el:katode'] = Math.max(-0.2, (mem['el:katode'] ?? 0) + (0.5 * dK) / Vsjikt(k.A));
+    const felt = katodefelling(m, pHved(m, 'katode') ?? 7, mem['el:katode'], Vsjikt(k.A), 1, dt);
+    if (felt) mem['el:katode'] = Math.min(0, mem['el:katode'] + felt.H / Vsjikt(k.A));
     m.state.T += (I * I * (R - (o.Rledning ?? 0.3)) * dt) / Math.max(m.cp(), 1);
     for (const [hv, g] of [['anode', svar.gass.anode], ['katode', svar.gass.katode]] as const) {
       let n = 0; for (const q in g) { n += g[q]; if (o.gassTilMix) m.state.gas[q] = (m.state.gas[q] ?? 0) + g[q]; }

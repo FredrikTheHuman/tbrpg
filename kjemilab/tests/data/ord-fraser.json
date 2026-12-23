@@ -340,7 +340,7 @@
 ["en aluminiumsplate","Al",{"g":1.35,"form":"plate"},"aluminium"],
 ["en sinkspiker","Zn",{"g":0.214,"form":"granulat"},"sink/forsinket"],
 ["en galvanisert spiker","galvanisert_stal",{"g":5},"sink på stål"],
-["en rusten spiker","Fe",{"g":2.5,"form":"spiker"},"jernspiker med litt rust"],
+["en rusten spiker","rustent_jern",{"g":2.5,"form":"spiker"},"jernspiker med litt rust"],
 ["en stålskrue","Fe",{"g":3,"form":"spiker"},"stål"],
 ["en tinnskje","Sn",{"g":40,"form":"granulat"},"tinn"],
 ["en blybit","Pb",{"g":0.339,"form":"granulat"},"bly"],

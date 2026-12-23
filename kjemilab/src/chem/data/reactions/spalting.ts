@@ -41,16 +41,18 @@ const SPALTING: Spalting[] = [
   { id: 'spalting-FeSO4', navn: 'Jern(II)sulfat spaltes', sub: 'FeSO4', stoich: { 's:FeSO4': -2, 's:Fe2O3': 1, 'g:SO2': 1, 'g:SO3': 1 }, T0: 640, Ea: 200, obs: 'Det blekgrønne saltet blir først hvitt og så rødbrunt, og det utvikles stikkende gass.', forkl: 'Slik ble svovelsyre («vitriololje») framstilt i gamle dager.', fare: 'Svoveloksider er giftige. Avtrekk.' },
   { id: 'spalting-CuSO4', navn: 'Kobbersulfat spaltes', sub: 'CuSO4', stoich: { 's:CuSO4': -1, 's:CuO': 1, 'g:SO3': 1 }, T0: 680, Ea: 210, obs: 'Det hvite pulveret blir svart.', forkl: 'Ved sterk gløding spaltes sulfatet til kobber(II)oksid.', fare: 'SO₃ er etsende.' },
   // Smeltet sukker blir gult ved 170, brunt ved 190 og svart ved 230 °C i løpet av minutter. Reaksjonene til rent karbon og vann er mye mer eksoterme enn målt varme fra karamellisering, så bare litt av varmen regnes med
-  { id: 'karamellisering', navn: 'Sukker karamelliseres', sub: 'sakkarose', stoich: { 's:sakkarose': -1, 's:sukkerkulor': 1, 'g:H2O': 2 }, T0: 205, Ea: 130, obs: 'Sukkeret smelter, blir gult og så brunt, og det lukter karamell.', forkl: 'I varmen spaltes sukkeret til glukose og fruktose. De mister vann og setter seg sammen til brune stoffer som smaker og lukter karamell.', lukt: 'karamell', varmeandel: 0.2, front: true },
+  { id: 'karamellisering', navn: 'Sukker karamelliseres', sub: 'sakkarose', stoich: { 's:sakkarose': -1, 's:sukkerkulor': 1, 'g:H2O': 2 }, T0: 205, Ea: 130, obs: 'Sukkeret smelter, blir gult og så brunt, og det lukter karamell.', forkl: 'I varmen spaltes sukkeret til glukose og fruktose. De mister vann og setter seg sammen til brune stoffer som smaker og lukter karamell.', lukt: 'karamell', varmeandel: 0.2, front: true, ekstra: (x) => 1 + 4 * met(x.n('s:Na2CO3') + x.n('s:NaHCO3'), 0.02 * x.n('s:sakkarose')) }, // base setter fart på bruningen
   { id: 'forkulling-karamell', navn: 'Karamell forkuller', sub: 'sukkerkulor', stoich: { 's:sukkerkulor': -1, 's:C': 12, 'g:H2O': 9 }, T0: 235, Ea: 130, obs: 'Karamellen eser opp, ryker og blir til svart kull. {Dugg}.', forkl: 'Karbohydrater spaltes i sterk varme til karbon og vann.', lukt: 'brent sukker', varmeandel: 0.2, front: true },
   { id: 'forkulling-glukose', navn: 'Glukose forkuller', sub: 'glukose', stoich: { 's:glukose': -1, 's:C': 6, 'g:H2O': 6 }, T0: 220, Ea: 130, obs: 'Stoffet smelter, blir brunt og til slutt svart.', forkl: 'Karbohydrater spaltes i varmen til karbon og vann.', lukt: 'karamell', varmeandel: 0.2 },
   { id: 'forkulling-stivelse', navn: 'Stivelse forkuller', sub: 'stivelse', stoich: { 's:stivelse': -1, 's:C': 6, 'g:H2O': 5 }, T0: 300, Ea: 150, obs: 'Pulveret blir brunt og så svart, og det lukter brent brød.', forkl: 'Karbohydrater spaltes i varmen til karbon og vann.', lukt: 'brent brød', varmeandel: 0.2 },
 ];
 const spaltinger: KineticReaction[] = SPALTING.map((s) => {
-  const nu = -s.stoich['s:' + s.sub];
+  const nu = -s.stoich['s:' + s.sub], fast = Object.keys(s.stoich).find((r) => r.startsWith('s:') && s.stoich[r] > 0);
   return rx({
     id: s.id, navn: s.navn, type: ['spalting', ...(Object.keys(s.stoich).some((r) => r.startsWith('g:') && r !== 'g:H2O') ? ['gassutvikling' as const] : [])], stoich: s.stoich,
     rate: (x) => { if (x.T < 310 && !(x.mem.front > 0)) return 0; const k = Math.max(spalt(x, s.T0, s.Ea), s.front ? front(x, s.sub) : 0); return k < 1e-7 ? 0 : (k * x.n('s:' + s.sub) / nu) * torr(x) * (s.ekstra ? s.ekstra(x) : 1); },
+    // Det nye stoffet må utgjøre en del av haugen før noen ser at den skifter farge. Kull i karamell gjør den svart først når det er noen prosent av det.
+    iakttas: s.id === 'spalting-NaHCO3' ? (x) => (x.n('s:sakkarose') + x.n('s:sukkerkulor') > x.n('s:NaHCO3') ? null : undefined) : s.id === 'karamellisering' ? (x) => (x.n('s:sukkerkulor') < 0.01 * x.n('s:sakkarose') ? null : x.n('s:Na2CO3') + x.n('s:NaHCO3') > 0.01 * x.n('s:sakkarose') ? 'Sukkeret smelter og bruser opp til et gyllenbrunt skum fullt av bobler. Det lukter karamell.' : undefined) : fast ? (x) => (x.n(fast) / s.stoich[fast] > (fast === 's:C' ? 0.05 : 0.01) * (x.n('s:' + s.sub) / nu) ? undefined : null) : undefined,
     observasjon: s.obs, forklaring: s.forkl, fare: s.fare, varmeandel: s.varmeandel, effekter: { form: 'pulver', ...(s.lukt ? { lukt: s.lukt } : {}), ...(s.lyd ? { lyd: s.lyd } : {}) },
   });
 });
@@ -179,6 +181,17 @@ hydrater.push(
     rate: (x) => { const n = x.n('s:CaSO4_0.5H2O'), k = 'gips'; if (n < 1e-8 || x.n('H2O') < 1e-6) { x.mem[k] = 0; return 0; } x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k); return 0.5 * 0.004 * n / (1 + Math.exp(-(x.mem[k] - 480) / 90)); },
     iakttas: (x) => ((x.mem.gips ?? 0) < 360 ? null : undefined),
     observasjon: 'Grøten stivner og blir varm.', forklaring: 'Brent gips tar opp vann igjen. Nålformede krystaller vokser inn i hverandre og gjør massen hard.', effekter: { form: 'klump' },
+  }),
+  // Litt reagerer straks, så hviler sementen et par timer før det tar fart (Taylor, Cement Chemistry: hviletid 2–3 h, halvparten omsatt etter et døgn).
+  rx({
+    id: 'herding-sement', navn: 'Sement herder', type: ['syntese'], stoich: { 's:klinker': -2, H2O: -6, 's:Ca3Si2O7_3H2O': 1, 's:Ca(OH)2': 3 },
+    rate: (x) => {
+      const n = x.n('s:klinker'), k = 'sement'; if (n < 1e-8 || x.n('H2O') < 1e-6) { x.mem[k] = 0; return 0; }
+      x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k) * x.arr(40);
+      const t = x.mem[k] / 3600; return 0.5 * n * (4e-5 * Math.exp(-t / 0.15) + 1.2e-5 / (1 + Math.exp(-(t - 4) / 0.6)));
+    },
+    iakttas: (x) => (2 * x.n('s:Ca3Si2O7_3H2O') < 0.06 * x.n('s:klinker') ? null : undefined),
+    observasjon: 'Grøten har stivnet og blir hardere og hardere.', forklaring: 'Kalsiumsilikatene i sementen reagerer med vann. Det vokser fine nåler av kalsiumsilikathydrat ut fra kornene, og de fletter sementen, sanden og steinen sammen. Vannet damper altså ikke bort, det blir en del av steinen. Etter et døgn er rundt halvparten omsatt.', effekter: { form: 'klump' },
   }),
 );
 

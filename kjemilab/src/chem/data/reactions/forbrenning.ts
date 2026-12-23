@@ -144,7 +144,7 @@ const faste: KineticReaction[] = [
   rx({
     id: 'forbrenning-C', navn: 'Karbon brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:C': -1, 'g:O2': -1, 'g:CO2': 1 },
     rate: (x) => 4e-4 * Math.min(1, x.n('s:C') / 0.05) * torr(x) * flamme(x, 'C', { Tign: 450, ok: x.n('s:C') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }),
-    observasjon: 'Kullet gløder rødt, nesten uten flamme.', iakttas: (x) => (x.c('g:O2') > 0.4 ? 'Kullet lyser sterkt opp i oksygenet og spraker.' : undefined), forklaring: 'Karbon oksideres til karbondioksid. Det finnes ingen brennbar damp over kull, og derfor gløder det i stedet for å flamme.',
+    observasjon: 'Kullet gløder rødt, nesten uten flamme.', iakttas: (x) => (x.n('s:C') < 5e-3 ? null : x.c('g:O2') > 0.4 ? 'Kullet lyser sterkt opp i oksygenet og spraker.' : undefined), forklaring: 'Karbon oksideres til karbondioksid. Det finnes ingen brennbar damp over kull, og derfor gløder det i stedet for å flamme.',
     effekter: { flamme: { farge: '#ff7a2a', type: 'fast' }, gnister: true }, varmeandel: 0.4,
   }),
   rx({

@@ -432,6 +432,14 @@ export const HALOGENIDER: Substance[] = [
     beskrivelse: 'Skarlagenrødt pulver som blir gult over 127 °C. Løses i kaliumjodid til Nesslers reagens. Svært giftig og ikke tillatt i skolen.', paaHylla: true,
   },
   {
+    // Løselighetsproduktet og Hf er anslag. Prøven skal virke for under 1 mg NH₃ per liter, og også med overskudd av jodid (0,3 mol/L) når det er litt mer ammoniakk.
+    id: 'Hg2ONH2I', formula: 'Hg2ONH2I', navn: 'jodid av Millons base', cas: '12529-52-1', fase: 's', klasse: ['salt'],
+    trivial: ['Nesslers bunnfall'], synonymer: ['iodide of Millons base'], tetthet: 7, Hf: -230,
+    aq: { stoich: { 'Hg+2': 2, 'NH4+': 1, 'I-': 1, 'H+': -4 }, h2o: 1, logK: -15.2, tau: 0.5 }, farge: '#8f4a17', kolloidfarge: '#b8701f', former: ['bunnfall'],
+    ghs: ['GHS06', 'GHS08', 'GHS09'], H: ['H300', 'H310', 'H330', 'H373', 'H410'], signal: 'Fare',
+    beskrivelse: 'Brunt bunnfall som viser ammoniakk i Nesslers prøve. Bare spor gir gul farge.', paaHylla: false,
+  },
+  {
     id: 'PbI2', formula: 'PbI2', navn: 'bly(II)jodid', cas: '10101-63-0', fase: 's', klasse: ['salt'],
     trivial: ['blyjodid', 'gullregn'], synonymer: ['lead(II) iodide', 'golden rain'], tetthet: 6.16, smp: 410, Hf: -175.5, Cp: 77.4, dHfus: 23.4, dHvap: 104,
     aq: { stoich: { 'Pb+2': 1, 'I-': 2 }, logK: -8.1, dH: 45, kim: 0.25 }, farge: '#f7d81e', former: ['pulver', 'bunnfall'],

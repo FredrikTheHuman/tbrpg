@@ -430,7 +430,7 @@ export const CATALOG: EquipmentDef[] = [
     storrelser: mL(100), profil: prof('gassprøyte', P.gasSyringe), slots: [], radius: 0.05, hoyde: 0.04, masse: 140, state: { mL: 0 } },
   { id: 'reagensflaske', navn: 'Reagensflaske', synonymer: ['flaske', 'stoffflaske', 'bottle'], kategori: G, tags: ['beholder', 'flaske', 'flatbunn'],
     beskrivelse: 'Flaske med kork og etikett til oppbevaring av løsninger. Etiketten skal vise stoff, konsentrasjon og faresymboler.',
-    storrelser: mL(100, 250, 500), standard: '100', profil: prof('flaske', P.reagentBottle), slots: [munnSpor(['propp', 'trakt'])], radius: 0.028, hoyde: 0.072, masse: glassmasse, state: { kork: true },
+    storrelser: mL(100, 250, 500, 1000), standard: '100', profil: prof('flaske', P.reagentBottle), slots: [munnSpor(['propp', 'trakt'])], radius: 0.028, hoyde: 0.072, masse: glassmasse, state: { kork: true },
     kontroller: [{ type: 'bryter', felt: 'kork', navn: 'Kork på' }] },
   { id: 'morter', navn: 'Morter med pistill', synonymer: ['mortar', 'støter', 'pistill'], kategori: VK, tags: ['beholder', 'åpen', 'skål', 'flatbunn'],
     beskrivelse: 'Porselensmorter til å knuse krystaller til fint pulver. Pulveret får større overflate og reagerer raskere.',

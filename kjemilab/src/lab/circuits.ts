@@ -11,7 +11,7 @@
 import { component, substance } from '../chem/registry.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import type { RedoxCouple, Ref } from '../chem/types.ts';
-import { cellespenning, elektrodelag, ledningsevne, medSpor, metallpotensial, type Celle } from '../chem/electro.ts';
+import { cellespenning, elektrodelag, katodefelling, ledningsevne, medSpor, metallpotensial, skjermAvtar, type Celle } from '../chem/electro.ts';
 import { nernst, passivering } from '../chem/redoxmotor.ts';
 import { molarMasse } from '../chem/formula.ts';
 import { psatVann, Rbar } from '../chem/gases.ts';
@@ -553,6 +553,19 @@ export function losKretser(w: World, h: number): void {
   for (const o of w.objects.values()) if (o.type === 'kompass') kompass(w, o, punkt, dt);
 }
 
+/** Hydroksid som felles der katoden gjør løsningen basisk. I et U-rør blir det liggende i den armen. */
+function basiskKatode(w: World, e: Elektrode, dt: number): void {
+  const m = e.v.mix, s = m.state, armer = e.v.state.armer as Record<string, number> | undefined;
+  if (e.arm ? !armer : !((s.mem['el:katode'] ?? 0) < 0)) return;
+  pHvedFlaten(w, e, m.pH ?? 7);
+  const pH = w.rt(e.v.id).mem.pHlag?.[e.node]?.inntil ?? m.pH ?? 7, V = e.arm ? m.Vp / 2 : (e.A * 0.3) / 1000;
+  const f = katodefelling(m, pH, e.arm ? (e.arm * (armer!['H+'] ?? 0)) / V : s.mem['el:katode'], V, e.arm ? 5 : 1, dt);
+  if (!f) return;
+  if (!e.arm) { s.mem['el:katode'] = Math.min(0, s.mem['el:katode'] + f.H / V); return; }
+  armer!['H+'] = (armer!['H+'] ?? 0) + (e.arm * f.H) / 2; armer![f.ion] = (armer![f.ion] ?? 0) - (e.arm * f.mol) / 2;
+  e.v.state.fellarm = e.arm;
+}
+
 function elektrodene(w: World, k: Krets, dt: number): void {
   for (const e of k.el) {
     const rt = w.rt(e.v.id), film = gassfilm(e);
@@ -570,6 +583,7 @@ function elektrodene(w: World, k: Krets, dt: number): void {
       }
       meldHalvreaksjon(w, e, l);
     }
+    if (e.I < -1e-4) basiskKatode(w, e, dt);
     if (endret) { e.v.mix.rt.stille = false; rt.anaT = -1; rt.visT = -1; }
     rt.elW += Math.max(0, W);
     if (Math.abs(e.I) > 0.02) rt.aktivTil = Math.max(rt.aktivTil, w.t + 1.2);
@@ -591,6 +605,7 @@ function elektrodene(w: World, k: Krets, dt: number): void {
     const mem = w.rt(id).mem, g = mem.elGass; let s = 0; for (const x in g) for (const q in g[x]) s += g[x][q]; mem.elBobler = s / dt; mem.elGass = undefined;
     const v = w.objekt(id) as Beholder, a = v.state.armer, mm = v.mix.state.mem;
     for (const x of ['el:anode', 'el:katode']) if (mm[x]) { mm[x] *= Math.exp((-dt * (1 + 40 * w.rt(id).stir)) / 90); if (Math.abs(mm[x]) < 1e-9) delete mm[x]; }
+    skjermAvtar(v.mix, a ? Math.exp(-dt / 5400 - (dt * w.rt(id).stir) / 4) : Math.exp((-dt * (1 + 40 * w.rt(id).stir)) / 90));
     if (a) for (const x in a) { // forskjellen mellom armene jevnes ut sakte ved diffusjon, raskt ved omrøring
       a[x] *= Math.exp(-dt / 5400 - (dt * w.rt(id).stir) / 4);
       if (x !== 'H+') {

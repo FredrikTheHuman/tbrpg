@@ -634,7 +634,7 @@ const ENDOTERM: Forsok = {
     },
     {
       tekst: 'Rør godt med glasstaven i to minutter. Gni pulverne mot hverandre, og følg med på temperaturen.',
-      tips: 'Ikke gi opp om det er tørt i begynnelsen. Etter et halvt til ett minutt blir pulveret fuktig, og så går det fort.',
+      tips: 'Ikke gi opp om det er tørt i begynnelsen. Etter et halvt til ett minutt blir pulveret fuktig, og så går det fort. På skolen legger det seg rim på utsiden av glasset.',
       handlinger: [
         { a: 'kamera', mot: ['beger', 'termometer'], avstand: 0.5, vinkel: [8, 18] },
         { a: 'rør', id: 'beger', s: 30 },
@@ -642,7 +642,7 @@ const ENDOTERM: Forsok = {
         { a: 'rør', id: 'beger', s: 90 },
         { a: 'les-av', id: 'termometer', navn: 'Temperatur etter to minutter' },
       ],
-      observer: 'Pulveret klumper seg, blir fuktig og til slutt en tyntflytende, hvit grøt. Det lukter stikkende, og det legger seg rim på utsiden av glasset.',
+      observer: 'Pulveret klumper seg, blir fuktig og til slutt en tyntflytende, hvit grøt. Det lukter stikkende, og glasset blir iskaldt å ta på.',
       ferdig: { t: 'temp', obj: 'beger', op: '<', C: 0 },
       forvent: [
         { hva: 'Temperaturen er godt under null, men ikke lavere enn −32 °C', c: temp('beger', -32, -8) },
@@ -2701,7 +2701,7 @@ const DANIELL: Forsok = {
         { a: 'vent', s: 600 },
         { a: 'les-av', id: 'meter', navn: 'Kortslutningsstrøm etter 10 minutter' },
       ],
-      observer: 'Sinkelektroden er blitt mattere. Kobberelektroden har fått et tynt, friskt og lyserødt belegg av nytt kobber.',
+      observer: 'Kobberelektroden har fått et tynt, friskt og lyserødt belegg av nytt kobber. Sinkelektroden ser nesten lik ut; at den har gitt fra seg sink, ser du bare på strømmen.',
       ferdig: { t: 'og', av: [{ t: 'tilstand', obj: 'meter', felt: 'modus', verdi: 'mA' }, { t: 'maler', obj: 'meter', min: 2 }] },
       forvent: [
         { hva: 'Strømmen er noen milliampere, langt fra det pæra trenger', c: { t: 'maler', obj: 'meter', min: 2, max: 50 } },

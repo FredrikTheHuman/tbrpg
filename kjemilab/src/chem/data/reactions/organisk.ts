@@ -397,6 +397,14 @@ const synteser: KineticReaction[] = [
     id: 'acetanilid', navn: 'Anilin og etansyreanhydrid', type: ['organisk'], stoich: { 'aq:anilin': -1, 'aq:etansyreanhydrid': -1, 'aq:acetanilid': 1, 'aq:CH3COOH': 1 }, rate: (x) => 10 * x.V * x.c('aq:anilin') * x.c('aq:etansyreanhydrid') * x.arr(40),
     observasjon: 'Blandingen blir varm, og det felles ut hvite krystaller.', forklaring: 'Aminogruppen angriper anhydridet, og det dannes et amid.', fare: 'Anilin er giftig og tas opp gjennom huden.',
   }),
+  // Claisen–Schmidt: benzaldehyd og et keton i lut. I 1 mol/L lut og halvparten etanol kommer det gult bunnfall etter et par minutter, og det er ferdig på en halvtime.
+  ...([['propanon', 'dibenzalaceton', 2, 0.04], ['acetofenon', 'kalkon', 1, 0.06]] as const).map(([k, p, n, fart]) => rx({
+    id: 'aldol-' + p, navn: `Benzaldehyd og ${k} i lut`, type: ['organisk'], stoich: { 'aq:benzaldehyd': -n, ['aq:' + k]: -1, ['aq:' + p]: 1, H2O: n }, krever: ['aq:benzaldehyd', 'aq:' + k],
+    rate: (x: RateCtx) => (x.pH < 11 ? 0 : fart * x.V * x.c('aq:benzaldehyd') * Math.min(x.c('aq:' + k), 2) * Math.min(cOH(x), 2) * x.arr(45)),
+    iakttas: (x: RateCtx) => (x.n('s:' + p as Ref) > 1e-6 ? undefined : null),
+    observasjon: `Løsningen blir gul og grumset, og ${p} faller ut som ${p === 'kalkon' ? 'lysegule' : 'gule'} krystaller.`,
+    forklaring: `Luten tar et proton fra ketonet, og ionet angriper karbonylgruppen i benzaldehyd. Når det spaltes av vann, blir det en dobbeltbinding${n === 2 ? ' på hver side av karbonylgruppen' : ''}. Reaksjonen heter Claisen–Schmidt-kondensasjon.`,
+  })),
   // Paracetamol lages i skolelaben av 4-aminofenol og etansyreanhydrid i vann ved 80 °C. Aminogruppen er mer nukleofil enn vannet,
   // så amidet vinner over hydrolysen av anhydridet. Produktet krystalliserer når løsningen kjøles: 1,28 g/100 mL ved 20 °C.
   rx({
@@ -415,6 +423,7 @@ const synteser: KineticReaction[] = [
     id: k + '-vann', navn: `${navn} og vann`, type: ['organisk'], stoich: { ['org:' + k]: -1, H2O: -2, ['aq:' + p]: 1, 'aq:H+': 4, 'aq:Cl-': 2 },
     // Aminet er en mye bedre nukleofil enn OH⁻ og vann, så hydrolysen merkes først når det er lite amin igjen.
     rate: (x: RateCtx) => (vaat(x) ? 3e-6 * emulsjon(x) * met(x.c('org:' + k), 0.1) * (0.01 + met(cOH(x), 0.1)) : 0),
+    iakttas: (x: RateCtx) => (x.n('s:nylon-6.6') + x.n('s:nylon-6.10') > 1e-7 || tot(x, 'aq:heksan-1,6-diamin') > 1e-3 ? null : undefined),
     observasjon: 'Dikloridet forsvinner sakte fra den upolare fasen uten at det dannes noe fast stoff.',
     forklaring: 'Syrekloridet blir hydrolysert til en dikarboksylsyre. I basisk løsning går det fortere, og syra foreligger som ioner.', fare: 'Disyreklorider etser. Bruk hansker.',
   })),

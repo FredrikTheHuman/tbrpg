@@ -111,6 +111,17 @@ export const HVERDAG_FLERE: Substance[] = [
   },
   // ---------------------------------------------------------------- anis
   // Smeltepunkt, kokepunkt og logP 3,39: PubChem 637563. Løselighet i vann 0,11 g/L
+  // Hf for de to ketonene er anslått fra bindingsenergier (kondensasjon ≈ −30 kJ/mol per C=C)
+  {
+    id: 'dibenzalaceton', formula: 'C17H14O', navn: '1,5-difenylpenta-1,4-dien-3-on', trivial: ['dibenzalaceton', 'dibenzylidenaceton'], synonymer: ['dibenzalacetone', 'dibenzylideneacetone', 'dba'], cas: '35225-79-7', fase: 's', tetthet: 1.1, smp: 111, Hf: 92, dHfus: 28,
+    klasse: ['organisk'], former: ['krystaller', 'pulver'], farge: '#f4df5e', org: 20, etanol: 1.6, aq: { stoich: { dibenzalaceton: 1 }, s: [[25, 5e-4]] }, ghs: ['GHS07'], H: ['H315', 'H319', 'H317'], signal: 'Advarsel',
+    beskrivelse: 'Gule krystaller som lages av benzaldehyd og propanon i lut. Tar opp ultrafiolett lys og har vært brukt i solkrem.', paaHylla: true,
+  },
+  {
+    id: 'kalkon', formula: 'C15H12O', navn: '1,3-difenylprop-2-en-1-on', trivial: ['kalkon', 'benzalacetofenon'], synonymer: ['chalcone', 'benzylideneacetophenone'], cas: '94-41-7', fase: 's', tetthet: 1.07, smp: 57, kp: 346, Hf: 45, dHfus: 21,
+    klasse: ['organisk'], former: ['krystaller', 'pulver'], farge: '#f5ecab', org: 40, etanol: 6, aq: { stoich: { kalkon: 1 }, s: [[25, 2e-3]] }, ghs: ['GHS07'], H: ['H315', 'H319'], signal: 'Advarsel',
+    beskrivelse: 'Lysegule krystaller som lages av benzaldehyd og acetofenon i lut. Mange gule plantefarger er bygd opp på samme måte.', paaHylla: true,
+  },
   {
     id: 'anetol', formula: 'CH3OC6H4CHCHCH3', navn: '1-metoksy-4-(prop-1-enyl)benzen', trivial: ['anetol', 'aniskamfer'], synonymer: ['anethole', 'trans-anethole'], cas: '4180-23-8', fase: 's', tetthet: 0.99, smp: 21.4, kp: 234, Hf: -85, dHfus: 16, klasse: ['organisk'], former: ['krystaller'], farge: '#ffffff',
     org: 'fri', etanol: 200, aq: { stoich: { anetol: 1 }, s: [[25, 0.011]], feller: false }, brenner: { Tign: 445, flamme: 'gul og sotende', flammepunkt: 90 }, ghs: ['GHS07'], H: ['H317'], signal: 'Advarsel',

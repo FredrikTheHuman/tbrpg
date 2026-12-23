@@ -58,24 +58,24 @@ export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
  * hvor stor del som kommer ut igjen. Tallene for absorpsjon er avrundede verdier fra spektre, utbyttene er for den lysende formen i vann eller alkohol.
  */
 const FLUOR: { art: string; farge: RGB; eps: number; utbytte: number }[] = [
-  { art: 'kininH2+2', farge: [0.05, 0.19, 1], eps: 4500, utbytte: 0.55 }, { art: 'kininH+', farge: [0.1, 0.12, 1], eps: 2500, utbytte: 0.3 },
+  { art: 'kininH2+2', farge: [0.03, 0.12, 1], eps: 4500, utbytte: 0.55 }, { art: 'kininH+', farge: [0.1, 0.12, 1], eps: 2500, utbytte: 0.3 },
   { art: 'fluorescein-2', farge: [0.08, 1, 0.1], eps: 6000, utbytte: 0.92 }, { art: 'fluorescein-', farge: [0.08, 1, 0.1], eps: 6000, utbytte: 0.37 },
   { art: 'eosin-2', farge: [0.6, 1, 0.04], eps: 5000, utbytte: 0.2 }, { art: 'rhodamin-b+', farge: [1, 0.2, 0.02], eps: 9000, utbytte: 0.31 },
   { art: 'klorofyll', farge: [1, 0.015, 0.03], eps: 30000, utbytte: 0.25 }, { art: 'antracen', farge: [0.1, 0.12, 1], eps: 7000, utbytte: 0.27 },
 ];
-/** Det vanlige lyset i rommet, regnet som `lys` i MixEnv. Først over dette kommer det lys fra en UV-lampe. */
-const ROMLYS = 0.15;
+/** Dagslys, regnet som `lys` i MixEnv. Først over dette kommer det lys fra en UV-lampe. */
+const ROMLYS = 0.3;
 /** Fluorescensen i et lag, 1 for et sterkt lysende stoff rett foran UV-lampa. Er løsningen så sterk at alt UV-lyset blir tatt opp, lyser den ikke sterkere om det kommer mer i. */
 function fluorescens(kons: (art: string) => number, uv: number, cm: number): RGB {
   const ut: RGB = [0, 0, 0]; if (!(uv > 0)) return ut;
   const L = FLUOR.map((f) => ({ f, a: f.eps * kons(f.art) })).filter((x) => x.a > 1e-4), sum = L.reduce((s, x) => s + x.a, 0); if (!sum) return ut;
   const tatt = 1 - Math.pow(10, -sum * Math.max(1, cm));
-  for (const { f, a } of L) for (let k = 0; k < 3; k++) ut[k] += 3 * Math.min(1.2, uv) * tatt * (a / sum) * f.utbytte * f.farge[k];
+  for (const { f, a } of L) for (let k = 0; k < 3; k++) ut[k] += 3.2 * Math.min(1, uv) * tatt * (a / sum) * f.utbytte * f.farge[k];
   return ut;
 }
 
-/** Lys fra en kjemisk reaksjon slik øyet ser det: øyet venner seg til mørket, så en tidel av lyset ser nesten halvparten så sterkt ut. Fargen er den samme. */
-const settLys = (lys: RGB): RGB => { const S = Math.max(...lys); return S > 0 ? (lys.map((x) => (0.5 * x * Math.pow(S, 0.35)) / S) as RGB) : [0, 0, 0]; };
+/** Lys fra en kjemisk reaksjon slik øyet ser det: øyet venner seg til mørket, så en tidel av lyset ser litt over halvparten så sterkt ut. Fargen er den samme. */
+const settLys = (lys: RGB): RGB => { const S = Math.max(...lys); return S > 0 ? (lys.map((x) => (0.37 * x * Math.pow(S, 0.25)) / S) as RGB) : [0, 0, 0]; };
 
 /** Kokt rødkål er grålilla (lineær RGB, anslag). */
 const BLEK_KAAL: RGB = [0.42, 0.33, 0.44];

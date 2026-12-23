@@ -82,8 +82,14 @@ const FELLES: Record<string, (o: LabObject) => boolean> = {
   elektrod: (o) => o.type === 'elektrode', instrument: (o) => /maler|meter|sensor/.test(o.type), flask: (o) => o.type === 'reagensflaske', stang: (o) => o.type === 'stativ', skal: (o) => /skal$/.test(o.type), strom: (o) => o.type === 'stromforsyning' || o.type === 'batteri', dioden: (o) => o.type === 'led',
 };
 
+/** Navnene regnes ut én gang for hver benk; tolken spør om dem for hvert ord i setningen. */
+const aliaser = new WeakMap<LabObject[], Map<LabObject, string[]>>();
 /** Alle navn et objekt kan omtales med. */
 export function alias(o: LabObject, k: TolkKontekst): string[] {
+  let m = aliaser.get(k.objekter); if (!m) aliaser.set(k.objekter, m = new Map());
+  let l = m.get(o); if (!l) m.set(o, l = lagAlias(o, k)); return l;
+}
+function lagAlias(o: LabObject, k: TolkKontekst): string[] {
   const d = k.def(o), merke = o.etikett && KORT.test(o.etikett) ? o.etikett : '', nr = merke || /(\d+)$/.exec(o.id)?.[1], vist = /(\d+)$/.exec(k.navn(o))?.[1], grunn = [d?.navn ?? o.type, ...(d?.synonymer ?? []), ...(KORTNAVN[o.type] ? [KORTNAVN[o.type]] : []), ...(d?.storrelser ?? []).filter((s) => s.id === o.storrelse && /[a-zæøå]{3}/i.test(s.navn)).map((s) => s.navn)]; // «peanøtten», «sitronen»
   const etikett = o.etikett ? [normaliser(o.etikett), normaliser(o.etikett.split(',')[0]), norm(o.etikett.normalize('NFKC')), norm(o.etikett.normalize('NFKC').split(',')[0])] : [];
   const el = elektrodenavn(o);
@@ -94,8 +100,8 @@ export function alias(o: LabObject, k: TolkKontekst): string[] {
 const samme = (a: string | undefined, b: string) => a !== undefined && a.replace(/_\d*H2O$/, '') === b.replace(/_\d*H2O$/, '');
 const rang = (o: LabObject, k: TolkKontekst) => (o === k.valgt ? 0.4 : o === k.sist ? 0.2 : 0);
 export function finnObjekt(q: string, k: TolkKontekst): LabObject | null { return finnAlle(q, k)[0] ?? null; }
-/** Alt på benken som passer til beskrivelsen like godt, det valgte først. */
-export function finnAlle(q: string, k: TolkKontekst): LabObject[] {
+/** Alt på benken som passer til beskrivelsen like godt, det valgte først. `bareNavn`: ikke skrivefeil, og ikke det som står på etiketten i en annen skrivemåte. */
+export function finnAlle(q: string, k: TolkKontekst, bareNavn = false): LabObject[] {
   let t = q.trim();
   if (/^(?:det|den|dette|denne|her|der|valgt|dem|it|this)$/i.test(t)) { const o = k.valgt ?? k.sist; return o ? [o] : []; }
   let velg: ((l: LabObject[]) => LabObject[]) | null = null;
@@ -116,8 +122,8 @@ export function finnAlle(q: string, k: TolkKontekst): LabObject[] {
   };
   let l = k.objekter.map((o) => ({ o, p: poeng(o) })).filter((x) => x.p > 0);
   // Skrivefeil: «begert», «kolbn»
-  if (!l.length && s.length >= 4 && !/\d/.test(n)) l = k.objekter.map((o) => ({ o, p: alias(o, k).some((a) => a.length > 3 && avstand(s, stamme(a), 1) <= 1) ? 1 : 0 })).filter((x) => x.p > 0);
-  if (!l.length && n.length > 3 && !/\d|blåstein|pulver|krystall|korn/i.test(t)) { const s0 = k.kjemi.tolk(t).stoff?.id, merket = s0 ? k.objekter.filter((o) => o.mix && o.etikett && samme(k.kjemi.tolk(o.etikett.split(',')[0]).stoff?.id, s0)) : []; l = merket.map((o) => ({ o, p: 1 })); }
+  if (!l.length && !bareNavn && s.length >= 4 && !/\d/.test(n)) l = k.objekter.map((o) => ({ o, p: alias(o, k).some((a) => a.length > 3 && avstand(s, stamme(a), 1) <= 1) ? 1 : 0 })).filter((x) => x.p > 0);
+  if (!l.length && !bareNavn && n.length > 3 && !/\d|blåstein|pulver|krystall|korn/i.test(t)) { const s0 = k.kjemi.tolk(t).stoff?.id, merket = s0 ? k.objekter.filter((o) => o.mix && o.etikett && samme(k.kjemi.tolk(o.etikett.split(',')[0]).stoff?.id, s0)) : []; l = merket.map((o) => ({ o, p: 1 })); }
   const topp = Math.max(0, ...l.map((x) => x.p)), like = l.filter((x) => x.p === topp).sort((a, b) => rang(b.o, k) - rang(a.o, k)).map((x) => x.o);
   return velg ? (velg as (l: LabObject[]) => LabObject[])(like) : like;
 }
@@ -145,8 +151,26 @@ const KALLENAVN: Record<string, string> = {
 };
 const BOY = /(?:et|en|a|ne|ene)$/;
 
+/** Alle bøyninger av navnene i katalogen → utstyret. Bygges én gang, for tolken spør mange ganger per setning. */
+let navneliste: { eget: Map<string, EquipmentDef>; grunn: Map<string, EquipmentDef>; boyd: Map<string, EquipmentDef>; alle: { a: string; d: EquipmentDef }[] } | null = null;
+function utstyrsnavn() {
+  if (navneliste) return navneliste;
+  const r = { eget: new Map<string, EquipmentDef>(), grunn: new Map<string, EquipmentDef>(), boyd: new Map<string, EquipmentDef>(), alle: [] as { a: string; d: EquipmentDef }[] }, legg = (m: Map<string, EquipmentDef>, n: string, d: EquipmentDef) => { if (!m.has(n)) m.set(n, d); };
+  for (const d of CATALOG) {
+    legg(r.eget, norm(d.navn), d); legg(r.eget, norm(d.id), d);
+    for (const s of [d.navn, d.id, d.bestemt ?? '', ...d.synonymer]) { const a = norm(s); if (a.length < 2) continue; legg(r.grunn, a, d); for (const n of [a, a + 'er', a + 'r', a + 'e', a + 's', a.replace(/e$/, 'er'), a.replace(/e$/, 'en'), a.replace(/er$/, 're'), a.replace(/e$/, 'a')]) legg(r.boyd, n, d); }
+    for (const s of [d.navn, ...d.synonymer]) { const a = norm(s); if (a.length >= 4) r.alle.push({ a, d }); }
+  }
+  return (navneliste = r);
+}
+const utstyrshusk = new Map<string, Utstyrstreff | null>();
 /** «250 mL beger», «beger 250», «3 reagensrør», «stort beger», «9 V batteri», «220 ohm motstand». `slurv`: godta skrivefeil også. */
 export function finnUtstyrITekst(tekst: string, slurv = false): Utstyrstreff | null {
+  const nokkel = (slurv ? '~' : '') + tekst; let u = utstyrshusk.get(nokkel);
+  if (u === undefined) { if (utstyrshusk.size > 2000) utstyrshusk.clear(); utstyrshusk.set(nokkel, u = lesUtstyr(tekst, slurv)); }
+  return u && { ...u };
+}
+function lesUtstyr(tekst: string, slurv: boolean): Utstyrstreff | null {
   let t = tekst.trim().replace(/^(?:et par|a pair of)\s+/i, '2 '), antall = 1, tall: number | undefined, enhet = '', storre = 0;
   const ta = (re: RegExp) => { const m = re.exec(t); if (m) t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').trim(); return m; };
   const antallsord = /^(\d+|en|ett|et|ei|to|tre|fire|fem|seks|sju|åtte|ni|ti|begge|a|an|one|two|three|four|five)\s+(?!(?:m?l|cl|dl|cm|v|volt|a|ampere?|ω|k?ohm|k?Ω|µF|vindinger)\b)/i;
@@ -161,12 +185,13 @@ export function finnUtstyrITekst(tekst: string, slurv = false): Utstyrstreff | n
   const v = variant(t) ?? variant(t.replace(/(?:er|r)$/, '')) ?? variant(t.replace(/(?:en|et)$/, '')), el = v ? null : finnElektrode(t);
   if (v) return { def: CATALOG.find((d) => d.id === v.type)!, storrelse: v.storrelse, antall, state: v.state };
   if (el) return { ...el, antall: /elektroder$|elektrodene$|stav(?:er|ene)$/i.test(t) && antall === 1 ? 2 : antall };
-  const treff = (d: EquipmentDef) => [d.navn, d.id, d.bestemt ?? '', ...d.synonymer].some((s) => { const a = norm(s); return a.length > 1 && (a === n || a === n.replace(BOY, '') || a + 'er' === n || a + 'r' === n || a + 'e' === n || a + 's' === n || a.replace(/e$/, 'er') === n || a.replace(/e$/, 'en') === n || a.replace(/er$/, 're') === n || a.replace(/e$/, 'a') === n); });
+  const N = utstyrsnavn(), kort = n.replace(BOY, '');
   // «propp» alene er den med glassrør: den tåler gass, og røret er lukket til det kommer en slange på
-  let def = CATALOG.find((d) => (n === 'propp' ? d.id === 'gummipropp' : norm(d.navn) === n || norm(d.id) === n)) ?? CATALOG.find(treff) ?? CATALOG.find((d) => d.id === (KALLENAVN[n] ?? KALLENAVN[n.replace(BOY, '')]));
+  const kalt = KALLENAVN[n] ?? KALLENAVN[kort];
+  let def = (n === 'propp' ? CATALOG.find((d) => d.id === 'gummipropp') : N.eget.get(n)) ?? N.boyd.get(n) ?? (kort.length > 1 ? N.grunn.get(kort) : undefined) ?? (kalt ? CATALOG.find((d) => d.id === kalt) : undefined);
   if (!def && slurv && n.length >= 5) {
     let best = n.length >= 9 ? 3 : 2;
-    for (const d of CATALOG) for (const s of [d.navn, ...d.synonymer]) { const a = norm(s); if (a.length < 4) continue; const av = avstand(n, a, best - 1); if (av < best) { best = av; def = d; } }
+    for (const { a, d } of N.alle) { if (Math.abs(a.length - n.length) >= best) continue; const av = avstand(n, a, best - 1); if (av < best) { best = av; def = d; } }
   }
   if (!def) return null;
   const str = def.storrelser;

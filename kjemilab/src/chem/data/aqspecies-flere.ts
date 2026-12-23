@@ -113,7 +113,7 @@ export const FLERE_ARTER: AqSpeciesDef[] = [
   { id: 'H2eosin', navn: 'eosin (syre)', stoich: { 'eosin-2': 1, 'H+': 2 }, logK: 6.65, dH: -8, bands: [{ nm: 480, eps: 12000, fwhm: 90 }] },
   { id: 'HDCPIP', navn: 'DCPIP (rosa form)', stoich: { 'DCPIP-': 1, 'H+': 1 }, logK: 5.9, dH: -15, bands: [{ nm: 515, eps: 9000, fwhm: 105 }] },
   { id: 'schiffleuko', navn: 'fuksinleukosulfonsyre (fargeløs)', stoich: { 'fuksin+': 1, 'SO3-2': 1, 'H+': 1 }, logK: 13.5, dH: -60, kow: 0.001 },
-  { id: 'Cu(peptider)-2', navn: 'kobber(II)–peptid (biuretkompleks)', stoich: { peptider: 1, 'Cu+2': 1, 'H+': -4 }, logK: -32.3, dH: 120, lambda0: 0, bands: [{ nm: 555, eps: 600, fwhm: 120 }] },
+  { id: 'Cu(peptider)-2', navn: 'kobber(II)–peptid (biuretkompleks)', stoich: { peptider: 1, 'Cu+2': 1, 'H+': -4 }, logK: -32.3, dH: 120, lambda0: 0, bands: [{ nm: 550, eps: 110, fwhm: 120 }] },
   { id: 'Feo-kresolat+2', navn: '2-metylfenolatojern(III)-ion', stoich: { 'Fe+3': 1, '2-metylfenol': 1, 'H+': -1 }, logK: -1.8, dH: 12, lambda0: 55, bands: [{ nm: 545, eps: 1300, fwhm: 140 }, { nm: 320, eps: 1500, fwhm: 60 }] },
   { id: 'Fep-kresolat+2', navn: '4-metylfenolatojern(III)-ion', stoich: { 'Fe+3': 1, '4-metylfenol': 1, 'H+': -1 }, logK: -1.8, dH: 12, lambda0: 55, bands: [{ nm: 590, eps: 1300, fwhm: 140 }, { nm: 320, eps: 1500, fwhm: 60 }] },
   { id: 'Fekatekolat+', navn: 'katekolatojern(III)-ion (grønt)', stoich: { 'Fe+3': 1, katekol: 1, 'H+': -2 }, logK: -1.9, dH: 20, lambda0: 40, bands: [{ nm: 700, eps: 1800, fwhm: 190 }, { nm: 440, eps: 900, fwhm: 90 }] },
@@ -133,5 +133,11 @@ export const FLERE_ARTER: AqSpeciesDef[] = [
   { id: 'ternatinH+', navn: 'ternatin (rosa form)', stoich: { ternatin: 1, 'H+': 1 }, logK: 3.4, dH: -5, lambda0: 20, bands: [{ nm: 549, eps: 24000, fwhm: 62 }, { nm: 515, eps: 9000, fwhm: 60 }] },
   { id: 'ternatin-', navn: 'ternatin (blågrønn form)', stoich: { ternatin: 1, 'H+': -1 }, logK: -9, dH: 25, lambda0: 20, bands: [{ nm: 628, eps: 21000, fwhm: 70 }, { nm: 585, eps: 8000, fwhm: 70 }, { nm: 385, eps: 9000, fwhm: 75 }] },
   { id: 'ternatin-2', navn: 'ternatin (gulgrønn form)', stoich: { ternatin: 1, 'H+': -2 }, logK: -21, dH: 45, lambda0: 40, bands: [{ nm: 385, eps: 26000, fwhm: 90 }, { nm: 640, eps: 5000, fwhm: 90 }] },
+  // Borat danner estere med stoffer som har to OH-grupper ved siden av hverandre, og da blir borsyra en middels sterk syre.
+  // Konstantene for B(OH)₄⁻ + diol: van Duin m.fl. (Tetrahedron 1984–85) og Boeseken: mannitol 10^2,9 og 10^4,5, sorbitol 10^3,3 og 10^5,2, fruktose 10^2,8 og 10^5,0, glyserol 10^1,3 og 10^1,6
+  ...([['mannitol', 2.9, 4.5], ['sorbitol', 3.3, 5.2], ['fruktose', 2.8, 5], ['glyserol', 1.3, 1.6]] as const).flatMap(([d, k1, b2]): AqSpeciesDef[] => [
+    { id: `B(${d})-`, navn: `borat bundet til ${d}`, stoich: { H3BO3: 1, [d]: 1, 'H+': -1 }, h2o: -1, logK: -9.236 + k1, dH: -5, lambda0: 25 },
+    { id: `B(${d})2-`, navn: `borat bundet til to ${d}molekyler`, stoich: { H3BO3: 1, [d]: 2, 'H+': -1 }, h2o: -3, logK: -9.236 + b2, dH: -15, lambda0: 22 },
+  ]),
   { id: 'NH3SO3', navn: 'amidosvovelsyre', stoich: { 'NH2SO3-': 1, 'H+': 1 }, logK: 1, dH: -1, kow: 1e-4 },
 ];

@@ -274,5 +274,7 @@ export const FLERE_KOMPONENTER: ComponentDef[] = [
   { id: 'lutein', formula: 'C40H56O2', charge: 0, navn: 'xantofyller (lutein)', Hf: -260, kow: 1e8, bands: [{ nm: 422, eps: 95000, fwhm: 38 }, { nm: 445, eps: 125000, fwhm: 30 }, { nm: 474, eps: 110000, fwhm: 30 }] },
   { id: 'anetol', formula: 'CH3OC6H4CHCHCH3', charge: 0, navn: 'anetol', Hf: -72, kow: 2450 },
   { id: 'anetoldraaper', formula: 'CH3OC6H4CHCHCH3', charge: 0, navn: 'anetol i små dråper', Hf: -73, kow: 2450, kolloid: { spredning: 4000, farge: '#ffffff' } },
+  { id: 'dibenzalaceton', formula: 'C17H14O', charge: 0, navn: 'dibenzalaceton', Hf: 115, kow: 5000, bands: [{ nm: 330, eps: 34000, fwhm: 62 }, { nm: 395, eps: 900, fwhm: 60 }] },
+  { id: 'kalkon', formula: 'C15H12O', charge: 0, navn: 'kalkon', Hf: 65, kow: 1200, bands: [{ nm: 312, eps: 26000, fwhm: 55 }, { nm: 380, eps: 350, fwhm: 50 }] },
   { id: 'NH2SO3-', formula: 'NH2SO3', charge: -1, navn: 'amidosulfation', Hf: -657, lambda0: 48.6 },
 ];

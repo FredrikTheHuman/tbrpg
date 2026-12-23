@@ -536,7 +536,7 @@ export const VARER: Substance[] = [
   }),
   fast({
     id: 'sinksalve', navn: 'sinksalve (20 % sinkoksid)', trivial: ['sinkpasta', 'sinkkrem', 'sinkliniment'], synonymer: ['zinc ointment', 'zinc paste'], farge: '#fdfcf6', tetthet: 1.05, former: ['klump'], romvekt: 1,
-    deler: [{ sub: 'vaselin', g: 80, form: 'klump' }, { sub: 'ZnO', g: 20, form: 'pulver' }],
+    deler: [{ sub: 'vaselin', g: 80, form: 'klump' }, { sub: 'ZnO', g: 20, form: 'belegg', paa: 'vaselin' }],
     beskrivelse: 'Hvit, feit salve av 20 % sinkoksid i vaselin. Blander seg ikke med vann. Smelter i varme, og syre løser sinkoksidet langsomt.',
   }),
   vaeske({
@@ -717,12 +717,16 @@ export const VARER: Substance[] = [
   }),
   // Klinkeren er regnet som treg. Det er kalken den gir fra seg, som gjør sementvann sterkt basisk
   {
+    // Hf gir 114 kJ per mol klinker, altså 500 J/g (Taylor, Cement Chemistry)
+    id: 'Ca3Si2O7_3H2O', formula: 'Ca3Si2O7_3H2O', navn: 'kalsiumsilikathydrat', trivial: [], synonymer: ['C-S-H', 'calcium silicate hydrate'], fase: 's', tetthet: 2.6, Hf: -4849, klasse: ['husholdning'], former: ['klump'], farge: '#a3a5a1', ghs: [], beskrivelse: 'Limet i stivnet sement: et nett av fine nåler som vokser ut fra sementkornene.', paaHylla: false,
+  },
+  {
     id: 'klinker', formula: 'Ca3SiO5', navn: 'sementklinker', trivial: [], synonymer: ['alite'], fase: 's', tetthet: 3.15, Hf: -2931, klasse: ['husholdning'], former: ['pulver'], farge: '#9b9d9a', ghs: [], beskrivelse: 'Brent kalkstein og leire, hoveddelen av sement. Stivner langsomt med vann.', paaHylla: false,
   },
   fast({
     id: 'sement', navn: 'sement', trivial: ['portlandsement', 'sementpulver', 'mørtel', 'murmørtel'], synonymer: ['cement', 'portland cement', 'mortar'], farge: '#9b9d9a', tetthet: 3.1, former: ['pulver'], romvekt: 1.2, ghs: ['GHS05', 'GHS07'], H: ['H315', 'H317', 'H318', 'H335'], signal: 'Fare',
     deler: [{ sub: 'klinker', g: 85 }, { sub: 'Ca(OH)2', g: 5 }, { sub: 'CaSO4_2H2O', g: 5 }, { sub: 'CaCO3', g: 5, form: 'pulver' }],
-    beskrivelse: 'Grått pulver av kalsiumsilikater med litt gips. Vannet over det blir sterkt basisk, pH ca. 12,5, og etser hud. Stivner i løpet av timer, og det vises ikke her.',
+    beskrivelse: 'Grått pulver av kalsiumsilikater med litt gips. Vannet over det blir sterkt basisk, pH ca. 12,5, og etser hud. Blandet med vann til en grøt stivner det i løpet av noen timer.',
   }),
   fast({
     id: 'betong', navn: 'betong', trivial: ['betongbit', 'mur', 'støpt betong'], synonymer: ['concrete'], farge: '#a4a5a1', tetthet: 2.4, former: ['biter'],

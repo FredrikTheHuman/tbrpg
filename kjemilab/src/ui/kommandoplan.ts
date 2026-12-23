@@ -1,8 +1,10 @@
 /** Handlingene bak ordene: «varm opp», «mål pH», «bland», «løs», «koble» … Hver funksjon gir en ferdig liste med handlinger, og en setning som sier hva som skal skje. */
+import type { Reagens } from '../chem/types.ts';
 import type { Action, LabObject, ObjId } from '../lab/types.ts';
 import { etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, kommende, liten, stor, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import type { Kommando } from './kommandotolk.ts';
 import { torrvare } from '../chem/parse.ts';
+import { reagensNavn } from './kontekst.ts';
 import { stoffordet } from './sikker.ts';
 import type { Tolkning } from './tjenester.ts';
 
@@ -39,10 +41,17 @@ export function utstyr(u: Utstyrstreff, k: TolkKontekst): Kommando {
   const H: Action[] = []; for (let i = 0; i < u.antall; i++) ny(u, k, H);
   return { slag: 'utstyr', def: u.def, storrelse: u.storrelse, antall: u.antall, handlinger: H };
 }
-/** Hvert stoff i sin egen flaske på benken. */
+/** Plassen stoffet tar i glasset (mL). Pulver og korn ligger løst, så et gram tar omtrent en milliliter. */
+export const romfang = (r: Reagens): number => r.mL ?? (r.drops !== undefined ? r.drops * 0.05 : r.g ?? 0);
+/** Glasset eller flaska som er stor nok: den minste som har god plass, og et glasskar når det er mer enn en liter. */
+export const storNok = (mL: number, l: number[]): string | null => { const s = l.find((x) => mL <= x); return s ? String(s) : null; };
+/** Hvert stoff i sin egen flaske på benken, med navn på. */
 export function flasker(l: Tolkning[], k: TolkKontekst): Action[] {
   const H: Action[] = [];
-  for (const { reagens: r } of l) if (r) H.push({ a: 'ta-fram', type: 'reagensflaske', id: etter(k, H).nyId('reagensflaske'), storrelse: (r.mL ?? 0) > 100 ? ((r.mL ?? 0) > 500 ? '1000' : '500') : '100', innhold: [r] });
+  for (const { reagens: r, stoff: s } of l) if (r) {
+    const st = storNok(romfang(r), [100, 250, 500, 1000]), type = st ? 'reagensflaske' : 'glasskar';
+    H.push({ a: 'ta-fram', type, id: etter(k, H).nyId(type), ...(st ? { storrelse: st } : {}), innhold: [r], etikett: reagensNavn(s, r) });
+  }
   return H;
 }
 

@@ -207,7 +207,12 @@ export class Mixture {
   }
   /** Mol nøytrale, vannløselige molekyler i den polare fasen (alkoholer, sukker …). */
   antallLost(): number { let n = 0; for (const k in this.state.aq) if (this.db.comp.get(k)!.charge === 0) n += this.state.aq[k]; return n; }
-  areal(sub: SubstanceId): number { let a = 0; for (const l of this.state.solids) if (l.sub === sub) a += l.area; return a; }
+  areal(sub: SubstanceId): number {
+    let a = 0;
+    // Pulver rørt inn i fett (sinkoksid i vaselin) har nesten ingen flate mot vannet. En hundredel er et anslag.
+    for (const l of this.state.solids) if (l.sub === sub) a += l.paa && l.paa !== sub && this.db.info(l.paa).s.org ? 0.01 * l.area : l.area;
+    return a;
+  }
   /** L gassrom over væsken, fra siste step(). */
   get gassvolum(): number { return Math.max(1e-4, (this.rt.kapasitet ?? this.volume / 500 + 0.05) - (this.volume + this.fastVolum) / 1000); }
 
@@ -228,6 +233,7 @@ export class Mixture {
       const b = s.blanding, per = b.per === 'L' ? 1000 * (b.tetthet ?? 1) : 100;
       const g = r.g ?? (mL !== undefined ? mL * (b.tetthet ?? s.tetthet ?? 1) : (r.mol ?? 0) * 18), f = g / per;
       const deler = b.deler.map((d) => { const di = db.info(d.sub); return { di, n: d.mol ?? (d.g ?? 0) / di.M, form: d.form, paa: d.paa }; });
+      if (s.fase === 's' && deler.length > 3 && deler.some((d) => d.di.s.id !== 'stivelse' && d.di.s.klasse.includes('biomolekyl')) && !deler.some((d) => d.di.s.id === 'NaHCO3')) for (const { di } of deler) m.rt.deler.set(di.s.id, { id: s.id, navn: s.navn });
       const rest = per - deler.reduce((q, d) => q + d.n * d.di.M, 0);
       // Oljer og andre vannfrie væsker: alt ligger i den upolare fasen.
       const torr = s.fase !== 's' && rest < 1e-3 * per && !b.deler.some((d) => d.sub === 'H2O');

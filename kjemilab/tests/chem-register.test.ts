@@ -73,6 +73,11 @@ describe('kjente forsøk', () => {
   it('is og salt: ned mot −21 °C', () => { const f = forsok([{ sub: 'H2O', g: 100, T: -5 }, { sub: 'NaCl', g: 33 }, 400], { stir: 0.5, UA: 0.2 }); expect(f.Tmin).toBeLessThan(-15); expect(f.Tmin).toBeGreaterThan(-22); });
   it('elefanttannkrem: varmt og skummende', () => { const f = forsok([{ sub: 'H2O2', pst: 30, mL: 50 }, { sub: 'oppvaskmiddel', mL: 5 }, { sub: 'KI', g: 3 }, 40], { capacity: 0.5 }); expect(f.skum).toBeGreaterThan(1500); expect(f.skum).toBeLessThan(9000); expect(f.Tmaks).toBeGreaterThan(70); });
   it('luminol lyser blått', () => { const f = forsok([{ sub: 'luminol', g: 0.05 }, { sub: 'NaOH', M: 0.1, mL: 50 }, { sub: 'H2O2', pst: 3, mL: 10 }, { sub: 'K3[Fe(CN)6]', g: 0.1 }, 8]), [r, g, b] = f.m.visual(6).lag[0].emisjon; expect(b).toBeGreaterThan(0.2); expect(b).toBeGreaterThan(2 * g); expect(g).toBeGreaterThan(r); });
+  it('tonic og fluorescein lyser i sin egen farge under UV-lampa, og ikke i dagslys', () => {
+    const t = forsok([{ sub: 'tonic', mL: 100 }, 2]).m, g = forsok([{ sub: 'NaOH', M: 0.1, mL: 100 }, { sub: 'fluorescein', g: 0.001 }, 60]).m, lys = (m: typeof t, l: number) => m.visual(6, { lys: l }).lag[0].emisjon;
+    const [r1, g1, b1] = lys(t, 1.1), [r2, g2, b2] = lys(g, 1.1); expect(b1).toBeGreaterThan(0.3); expect(b1).toBeGreaterThan(3 * g1); expect(g1).toBeGreaterThan(r1); expect(g2).toBeGreaterThan(0.3); expect(g2).toBeGreaterThan(5 * Math.max(r2, b2));
+    for (const m of [t, g]) { expect(lys(m, 0.15)).toEqual([0, 0, 0]); expect(lys(m, 0.3)).toEqual([0, 0, 0]); } expect(lys(t, 0.5)[2]).toBeLessThan(b1 / 2);
+  });
   it('blåstein blir hvit når den varmes', () => { const f = forsok([{ sub: 'CuSO4_5H2O', g: 1 }, 240], { heatW: 90, flameT: 700, stir: 0, capacity: 0.03 }); expect(f.g('CuSO4')).toBeCloseTo(0.639, 1); });
   it('jern og svovel gir jernsulfid og gløder', () => { const f = forsok([{ sub: 'Fe', g: 3.5, form: 'pulver' }, { sub: 'S', g: 2 }, 60], { heatW: 300, flameT: 1100, stir: 0, capacity: 0.03 }); expect(f.g('FeS')).toBeGreaterThan(3); expect(f.Tmaks).toBeGreaterThan(400); });
 });

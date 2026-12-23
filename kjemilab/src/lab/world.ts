@@ -192,6 +192,8 @@ export class World {
     for (const c in s.aq) s.aq[c] = s.aq[c] / 2; // forskjellen er lagret som halvparten av (høyre − venstre)
     for (const c in a ?? {}) { const v = (s.aq[c] ?? 0) + t * a![c]; s.aq[c] = c === 'H+' ? v : Math.max(0, v); }
     if (a) halogenbalanse(m);
+    // Hydroksidet rundt katoden ligger bare i den armen.
+    if (a && o.state.fellarm === -t) for (const k in s.mem) if (k.startsWith('skjerm:')) m.taFast(k.slice(7), s.mem[k]);
     return m;
   }
   /** Miljøet blandingen sist ble regnet med. Grafikken gir det videre til Mixture.visual(). */

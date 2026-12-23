@@ -398,8 +398,13 @@ const RE_TALLORD = new RegExp(String.raw`(?<![\wæøå])(?<!(?:^|\s)(?:i|oppi|ne
 const BEHOLDER = String.raw`(?:(?:stort?|lite|liten|det|den)\s+)*(?:begerglass|beger|erlenmeyerkolbe|erlenmeyer|rundkolbe|målekolbe|kolbe|reagensrør|reagensglass|målesylinder|måleglass|byrette|dråpetrakt|skilletrakt|petriskål|krystallisasjonsskål|porselensskål|inndampingsskål|skål|digel|urglass|gassflaske|vaskeflaske|sugeflaske|flaske|kalorimeter|u-rør|rør|kar|boks|kopp|glass)(?:et|en|n|a)?(?:\s*(?:nr\.?|nummer)?\s*(?:\d+|[a-f])(?![\wæøå]))?`;
 const FYLL = /(?<![\wæøå(-])(?:av|med|litt|litegrann|noe|masse|mye|mer|ca\.?|cirka|omtrent|omlag|tilsett|tilsatt|hell|ha|ta|legg|drypp|bland|sammen|på|ved|og|som|er|ferdig|vandig|konsentrasjon(?:en)?|styrke|temperatur|lag|gi|meg|jeg|vil|vær|så|snill|takk|skal|trenger|the|of|løst|oppløst|i|til|en|et|ei|stk\.?|stykker|stykke|stykk)(?![\wæøå(-])/gi;
 
-/** Leser én mengde og ett stoff ut av teksten. */
+const tolket = new Map<string, Tolkning>();
+/** Leser én mengde og ett stoff ut av teksten. Svaret huskes, for skrivefeltet spør om det samme for hver bokstav som kommer til. */
 export function tolk(q: string): Tolkning {
+  let t = tolket.get(q); if (!t) { if (tolket.size > 1500) tolket.clear(); tolket.set(q, t = lesTekst(q)); }
+  return t.reagens ? { ...t, reagens: { ...t.reagens } } : { ...t };
+}
+function lesTekst(q: string): Tolkning {
   const flere = del(q);
   if (flere.length > 1) { const a = tolkEn(flere[0]); return { ...a, rest: flere.slice(1).join(' og '), advarsel: [a.advarsel, 'Ta ett stoff om gangen. Bare det første er tatt med.'].filter(Boolean).join(' ') }; }
   return tolkEn(q);
@@ -427,6 +432,9 @@ function finnVarenavn(t: string): { t: string; navn?: string } {
   return { t };
 }
 
+const monstre = new Map<string, RegExp>();
+/** Mønstrene i tolkEn settes sammen av de samme bitene hver gang, så de bygges bare første gang. */
+const monster = (re: string, flagg: string): RegExp => { const n = flagg + '/' + re; let r = monstre.get(n); if (!r) monstre.set(n, r = new RegExp(re, flagg)); return r; };
 function tolkEn(q: string): Tolkning {
   const tomt = (feil: string, mer: Partial<Tolkning> = {}): Tolkning => ({ alternativer: [], forslag: [], tolkning: '', feil, ...mer });
   let t = ' ' + q.replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').normalize('NFKC').replace(/⁄/g, '/').replace(/[«»"“”?!]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
@@ -442,7 +450,7 @@ function tolkEn(q: string): Tolkning {
   const rust = /(?<![\wæøå])rust(?:en|ne)\s+(?=[a-zæøå]{3})/i, rusten = rust.test(t); if (rusten) t = t.replace(rust, '');
   /** Henter ut et mønster og fjerner det fra teksten. */
   const ta = (re: RegExp | string, flagg = 'i'): RegExpMatchArray | null => {
-    const m = t.match(typeof re === 'string' ? new RegExp(re, flagg) : re);
+    const m = t.match(typeof re === 'string' ? monster(re, flagg) : re);
     if (m) t = t.slice(0, m.index) + ' ' + t.slice(m.index! + m[0].length);
     return m;
   };
@@ -607,12 +615,13 @@ function tolkEn(q: string): Tolkning {
     if (/^eddik/.test(s.id)) { if (k.pst > 12 && Math.abs(k.pst - 35) <= 5) id = 'eddikessens'; else if (Math.abs(k.pst - 7) > 1.5) id = 'etansyre'; }
     if (!(/^eddik/.test(s.id) && id === 'etansyre')) delete k.pst;
   }
+  if (rusten && id === 'Fe' && k.form !== 'pulver') id = 'rustent_jern';
   const stoff = substance.get(id) ?? s, b = bygg(stoff.id, f.brukt);
   const alternativer: Reagens[] = [];
   if (b.reagens) { for (const a of f.treff.slice(1)) if (a.stoff.id !== stoff.id && !(a.stoff.id.endsWith('_pulver') && !k.g && !k.mol) && a.poeng > Math.max(600, f.treff[0].poeng - 130) && alternativer.length < 5) { const r = bygg(a.stoff.id).reagens; if (r) alternativer.push(r); } }
   else if (!harMengde()) alternativer.push(...(stoff.fase === 's' && !stoff.blanding && torrvare(navn) ? [1, 5].flatMap((g) => lagReagens({ ...k, sub: stoff.id, g }).reagens ?? []) : standardmengder(stoff, k)));
   if (!b.reagens) return { stoff, maal, alternativer, forslag, feil: b.feil, tolkning: '' };
-  const lestSom = f.svar.via ?? stoff.navn, usikker = [f.svar.rettet ? `Leste «${navn}» som ${lestSom}${/\d/.test(lestSom) || normaliser(lestSom) === normaliser(stoff.navn) || stoff.blanding ? '' : ` (${stoff.navn})`}.` : '', rusten ? 'Rusten er ikke tatt med.' : '', f.obs ?? ''].filter(Boolean).join(' ');
+  const lestSom = f.svar.via ?? stoff.navn, usikker = [f.svar.rettet ? `Leste «${navn}» som ${lestSom}${/\d/.test(lestSom) || normaliser(lestSom) === normaliser(stoff.navn) || stoff.blanding ? '' : ` (${stoff.navn})`}.` : '', rusten && stoff.id !== 'rustent_jern' ? 'Rusten er ikke tatt med.' : '', f.obs ?? ''].filter(Boolean).join(' ');
   const { mol, gram } = stoffmengde(stoff, b.reagens);
   return {
     reagens: b.reagens, stoff, maal, alternativer, forslag, tolkning: b.tolkning + (maal ? ` i ${maal}` : ''),

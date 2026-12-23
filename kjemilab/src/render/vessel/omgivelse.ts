@@ -69,7 +69,8 @@ export function belysKar(sh: Vector3[], lys: readonly PointLight[], iKar: Matrix
     _l.setFromMatrixPosition(l.matrixWorld).applyMatrix4(iKar); const r = Math.hypot(_l.x, _l.z), y0 = -_l.y, y1 = hoyde - _l.y; if (r < radius && y0 < 0 && y1 > 0) continue;
     const a = Math.max(r, radius, 0.02), E = (l.intensity * (Math.atan(y1 / a) - Math.atan(y0 / a))) / (a * hoyde); // snittet av 1/avstand² oppover karet
     _l.y -= Math.min(hoyde, Math.max(0, _l.y)); const { x, y, z } = _l.normalize().applyMatrix3(rot), Y = [0.282095, 0.488603 * y, 0.488603 * z, 0.488603 * x, 1.092548 * x * y, 1.092548 * y * z, 0.315392 * (3 * z * z - 1), 1.092548 * x * z, 0.546274 * (x * x - y * y)];
-    for (let b = 0; b < 9; b++) { sh[b].x += l.color.r * E * Y[b]; sh[b].y += l.color.g * E * Y[b]; sh[b].z += l.color.b * E * Y[b]; }
+    // Vektene gjør lyset til ((1 + cos v) / 2)², som aldri blir negativt. Uten dem ville baksiden av et glass ved en rødlig pære mistet rødt og blitt turkis.
+    for (let b = 0; b < 9; b++) { const w = E * Y[b] * (b === 0 ? 4 / 3 : b < 4 ? 1 : 8 / 15); sh[b].x += l.color.r * w; sh[b].y += l.color.g * w; sh[b].z += l.color.b * w; }
   }
 }
 

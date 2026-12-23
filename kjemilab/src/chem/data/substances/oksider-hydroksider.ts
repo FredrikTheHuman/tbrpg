@@ -314,7 +314,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'Al(OH)3', formula: 'Al(OH)3', navn: 'aluminiumhydroksid', cas: '21645-51-2', fase: 's', klasse: ['base'],
     trivial: [], synonymer: ['aluminium hydroxide', 'aluminum hydroxide', 'gibbsite'], tetthet: 2.42, Hf: -1276,
-    aq: { stoich: { 'Al+3': 1, 'H+': -3 }, h2o: 3, logK: 9.5, dH: -111 }, farge: '#f8f9fa', former: ['pulver', 'bunnfall'], ghs: [],
+    aq: { stoich: { 'Al+3': 1, 'H+': -3 }, h2o: 3, logK: 9.5, dH: -111, kim: 3 }, farge: '#f8f9fa', former: ['pulver', 'bunnfall'], ghs: [],
     beskrivelse: 'Hvitt, geléaktig bunnfall som løses i både syre og overskudd av lut. Brukes i vannrensing og i midler mot sur mage.', paaHylla: true,
   },
   {

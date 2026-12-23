@@ -9,6 +9,7 @@ import { kapillarprove } from '../equipment-ekstra.ts';
 import { VesselView } from '../vessel/VesselView.ts';
 import { Kareffekter } from './effekter.ts';
 import { Fjaer, tilQ, tilV, type Ctx } from './felles.ts';
+import { Flak } from './flak.ts';
 import { Papirark } from './papir.ts';
 import { Sprekk } from '../vessel/sprekk.ts';
 import { Rim } from './rim.ts';
@@ -27,6 +28,9 @@ export class Ting {
   /** Hentes fram fra lufta over benken første gang. */
   ny = true;
   private forrige: Pose | null = null; private merkelapp: string | undefined; private rolig = 0; private bilde = -1;
+  private flak = new Flak();
+  /** Innholdet slik det skal tegnes: smeltet salt som væske, og blad som har vokst sakte, som krystaller. */
+  syn(): VesselVisual { const w = this.c.world; return this.flak.syn(medSmelte(w.visuell(this.o.id)), w.t); }
   /** Skjuler deler av innholdet som en egen effekt tegner (metallbiten som farer rundt på vannet). */
   filter: ((v: VesselVisual) => VesselVisual) | null = null;
   /** Nylonet ligger som en hinne mellom væskene og tegnes av scene/trad.ts. */
@@ -123,7 +127,7 @@ export class Ting {
       this.papir?.sett((o.mix?.volume ?? 0) > 0.05);
       if (s.sprukket && !this.sprekk) { this.sprekk = new Sprekk(this.view.profile); this.object.add(this.sprekk.mesh); }
       if (o.type === 'dryppbronn') { const tom = !o.mix || o.mix.isEmpty; this.view.mesh.visible = !tom; if (tom) return; } // brettet har brønnen fra før
-      const v = this.view, e = etiketter ? o.etikett : undefined; let vis = medSmelte(w.visuell(o.id)); if (this.filter) vis = this.filter(vis); if (this.hinne) vis = { ...vis, faste: vis.faste.filter((f) => !f.sub.startsWith('nylon')) };
+      const v = this.view, e = etiketter ? o.etikett : undefined; let vis = this.syn(); if (this.filter) vis = this.filter(vis); if (this.hinne) vis = { ...vis, faste: vis.faste.filter((f) => !f.sub.startsWith('nylon')) };
       if (s.boydSpiker) vis = { ...vis, faste: vis.faste.map((f) => (f.form === 'spiker' ? { ...f, boyd: true } : f)) };
       if (e !== this.merkelapp) { this.merkelapp = e; v.setEtikett(e); }
       if (s.streker?.length || this.streker) { if (!this.streker) { this.streker = new Tusjstreker(v.profile); this.object.add(this.streker.mesh); } this.streker.sett(s.streker ?? []); }

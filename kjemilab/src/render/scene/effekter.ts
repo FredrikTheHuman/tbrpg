@@ -1,4 +1,5 @@
 /** Bobler, damp, røyk, flammer, skum, gnister og lysglimt for hver ting på benken, styrt av VesselVisual og tilstanden. */
+import { krystallmengde } from './flak.ts';
 import { medSmelte, varmGassfarge } from './smelte.ts';
 import { Color, Group, Quaternion, Vector3, type Mesh, type Object3D, type ShaderMaterial } from 'three';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
@@ -100,9 +101,9 @@ export class Kareffekter {
     if (this.termitt) { this.termitt.object.position.copy(t.munning(_v)); this.termitt.update(dt); c.lys.fra(this.termitt.object, this.termitt.lys); if (this.termitt.aktiv) c.lyd.sett('fresing', t.id, this.termitt.styrke, { pan: c.pan(_v) }); }
     if (this.front?.aktiv) { this.front.update(dt); c.lys.fra(this.front.object, this.front.lys); } if (this.kule) { this.kule.object.visible = this.kule.aktiv; if (this.kule.aktiv) { this.kule.update(dt); c.lys.fra(this.kule.object, this.kule.lys); } }
     if (!o.mix) return;
-    const v0 = c.world.visuell(o.id), v = medSmelte(v0), view = t.view, topplag = v.lag.at(-1), sigma = topplag?.sigma ?? TOMT, vaat = !!topplag && topplag.volume > 0.05;
+    const v0 = c.world.visuell(o.id), smeltet = medSmelte(v0) !== v0, v = t.syn(), view = t.view, topplag = v.lag.at(-1), sigma = topplag?.sigma ?? TOMT, vaat = !!topplag && topplag.volume > 0.05;
     if (view && this.profil && view.profile.form === undefined) this.iKaret(dt, v, sigma, vaat);
-    this.overKaret(dt, v, vaat, v !== v0);
+    this.overKaret(dt, v, vaat, smeltet);
     if (view) this.elektroder(dt, v, sigma);
   }
 
@@ -132,7 +133,7 @@ export class Kareffekter {
     if (this.skum) { const s = this.skum; s.object.visible = v.skum.mL > 0.05 || s.p.mL > 0.05; if (s.object.visible) s.update(dt, { mL: v.skum.mL, bunn: Math.max(y, p.inner[0][1] * 0.01), farge: v.skum.mL > 0 ? v.skum.farge : s.p.farge /* det siste av skummet beholder fargen */, celle: v.skum.mL > 150 ? 0.8 : 1.6 }); }
 
     // Glitrende krystaller som daler
-    const sv = vaat ? v.faste.find((f) => f.hvor === 'svevende' && f.form === 'krystaller') : undefined, m = sv ? klem(sv.gram * 8) : 0;
+    const sv = vaat ? v.faste.find((f) => f.hvor === 'svevende' && f.form === 'krystaller') : undefined, m = sv ? krystallmengde(sv.sub, sv.gram) : 0;
     if (m > 0.03 && !this.sno && !ugjennomsiktig(p.material)) this.sno = this.inne(new Krystallsnoe(P, c.enkel ? 700 : undefined));
     if (this.sno) { const n = (this.sno.p.mengde += (m - this.sno.p.mengde) * Math.min(1, dt * 0.8)); this.sno.object.visible = n > 0.02; if (this.sno.object.visible) this.sno.update(dt, { overflate: y, farge: sv?.farge ?? this.sno.p.farge, omroring: v.omroring, sigma, n: topp?.n ?? 1.333, lys: (topp?.emisjon ?? [0, 0, 0]).map((x) => x * 2.5) as RGB }); }
 
