@@ -393,6 +393,20 @@ const tests = {
   },
 
   // Nettleseren på eldre iPhone: uten roundRect skal alt virke, og er den enda eldre, skal det stå noe
+  async 'en fil som ikke kommer fram'() {
+    const shaky = await browser.newContext(PHONE), lost = await browser.newContext(PHONE); let no = 0, css = 0, tries = 0;
+    await shaky.route('**/js/deeds.js*', (r) => (++no <= 2 ? r.fulfill({ status: 503, body: '' }) : r.continue()));
+    await shaky.route('**/css/film.css*', (r) => (++css === 1 ? r.abort() : r.continue()));
+    const p = await person('Skrøpelig', PHONE, { context: shaky });
+    await p.page.waitForFunction(() => window.spilletErKlart, null, { timeout: 20000 }); await sleep(2500);
+    assert(no >= 3, `hentet ${no} ganger`); assert(await p.page.isHidden('#too-old')); assert.equal(await p.page.evaluate(() => sessionStorage.getItem('snackpark-igjen')), null, 'telleren nullstilles');
+    await p.write(); await p.tap('#solo'); await p.see('#level'); p.page.errors.length = 0;
+    await lost.route('**/js/deeds.js*', (r) => { tries++; r.fulfill({ status: 503, body: '' }); });
+    const q = await person('Uten nett', PHONE, { context: lost });
+    await q.see('#too-old', 25000); assert.match(await q.text('#too-old'), /over nettet/); await sleep(1500); await q.shot('63-fil-mangler-667');
+    assert(tries >= 5 && tries <= 12, `prøvde ${tries} ganger`); q.page.errors.length = 0;
+    return `prøver igjen av seg selv, og sier fra etter ${tries} forsøk`;
+  },
   async 'gamle nettlesere'() {
     const old = await browser.newContext(BIG_PHONE);
     await old.addInitScript(() => { window.realRoundRect = CanvasRenderingContext2D.prototype.roundRect; for (const c of [CanvasRenderingContext2D, OffscreenCanvasRenderingContext2D, Path2D]) delete c.prototype.roundRect; });

@@ -26,8 +26,11 @@
   // da, har noe stoppet: nettleseren er for gammel, eller en fil ble ikke lastet.
   window.addEventListener('load', function () {
     setTimeout(function () {
-      var box = document.getElementById('too-old');
-      if (!window.spilletErKlart && box) box.hidden = false;
+      var box = document.getElementById('too-old'), text = document.getElementById('too-old-text');
+      if (window.spilletErKlart) { try { sessionStorage.removeItem('snackpark-igjen'); } catch (x) { /* ikke noe lager */ } return; }
+      if (window.lasterIgjen || !box) return; // siden er på vei inn på nytt, se index.html
+      if (window.filMangler && text) text.textContent = 'Noe kom ikke fram over nettet. Sjekk at du er på nett, og prøv igjen.';
+      box.hidden = false;
     }, 1500);
   });
 })();
