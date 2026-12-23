@@ -38,8 +38,8 @@ const SYRE: Syredata[] = [
 function rask(x: RateCtx, d: Syredata): string {
   const n = x.n('s:' + d.m), H = (cH(x) + x.c('aq:CH3COOH') + x.c('aq:HCOOH') + x.c('aq:HSO4-') + 2 * x.c('aq:H2C2O4') + x.c('aq:H3PO4')) * x.V;
   const varm = varmer(x, Math.min(n, H / d.z), d.z === 2 ? 467 : 530), borte = n * d.z < 0.9 * H && n / Math.max(1e-12, d.k * x.area(d.m) * syre(x)) < 300;
-  const mer = [varm && 'løsningen blir varm', borte && d.m === 'Mg' && 'metallet blir fort mindre'].filter(Boolean).join(', og ');
-  return mer ? d.obs.replace(/\.$/, `, og ${mer}.`) : d.obs;
+  const mer = [varm && 'løsningen blir varm', borte && d.m === 'Mg' && 'metallet blir fort mindre'].filter(Boolean);
+  return mer.length ? d.obs.replace(/\.$/, `, ${mer.length > 1 ? `${mer[0]}, ` : ''}og ${mer.at(-1)}.`) : d.obs;
 }
 /** Mens et edlere metall legger seg på overflaten, er det det man ser, ikke de få boblene ved siden av. */
 const EDLE = ['Cu+2', 'Ag+', 'Hg+2', 'Pb+2', 'Sn+2'];

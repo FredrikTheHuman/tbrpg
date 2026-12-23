@@ -34,7 +34,7 @@ export const MODELL_INFO_FAG: Record<string, ModellInfo> = {
   'pipette_liten': { min: [-0.0245, -0.00048, -0.0245], max: [0.02565, 0.494, 0.0245], ligger: true, fil: 'utstyr-fag' },
   'reagensrorklype': { min: [-0.01433, 0, -0.0135], max: [0.01433, 0.017, 0.172], fil: 'utstyr-fag' },
   'kolbeklemme': { min: [-0.03623, -0.00305, -0.03281], max: [0.03623, 0.03305, 0.23657], fil: 'utstyr-fag' },
-  'pinsett_lang': { min: [-0.00717, -0, -0.00546], max: [0.00717, 0.25002, 0.00546], ligger: true, fil: 'utstyr-fag' },
+  'pinsett_lang': { min: [-0.00593, -0, -0.00523], max: [0.00593, 0.25002, 0.00523], ligger: true, fil: 'utstyr-fag' },
   'laboratorieloft': { min: [-0.075, 0, -0.075], max: [0.09182, 0.15, 0.075], fil: 'utstyr-fag' },
   'blyant': { min: [-0.00331, 0, -0.00368], max: [0.00331, 0.17606, 0.00368], ligger: true, fil: 'utstyr-fag' },
   'linjal': { min: [-0.1575, 0, -0.0125], max: [0.1575, 0.00102, 0.0125], fil: 'utstyr-fag' },

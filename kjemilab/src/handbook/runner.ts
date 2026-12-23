@@ -75,19 +75,33 @@ export function utsnitt(w: World, k: KameraHandling, v: { fov?: number; aspekt?:
   return { mot, pos: [mot[0] + d * Math.sin(az) * Math.cos(el), Math.max(0.03, mot[1] + d * Math.sin(el)), mot[2] + d * Math.cos(az) * Math.cos(el)] };
 }
 
-/** Utsnittet der alt på benken får plass i bildet, så nær som mulig. Det som står nærmest kameraet, tar mest plass. */
-export function heleBenken(w: World, [az, el]: [number, number], v: { fov: number; aspekt: number }): { mot: Vec3; avstand: number } {
-  const g = Math.PI / 180, ca = Math.cos(az * g), sa = Math.sin(az * g), ce = Math.cos(el * g), se = Math.sin(el * g), ty = Math.tan((v.fov * g) / 2) * 0.93, tx = ty * v.aspekt;
-  // Minst et stykke av selve benken, så ett glass alene ikke fyller hele bildet
-  const P: Vec3[] = [[-0.24, 0, 0.1], [0.24, 0, 0.1], [0, 0.24, 0], [0, -0.02, 0.14]];
-  for (const o of w.objects.values()) {
+/** Topp og bunn av tingene, på begge sider sett fra kameraet. */
+function ytterpunkter(w: World, ca: number, sa: number, ider?: readonly ObjId[]): Vec3[] {
+  const P: Vec3[] = [];
+  for (const o of w.objects.values()) if (!ider || ider.includes(o.id)) {
     const p = w.worldPose(o.id), pr = profilAv(o), r = pr ? Math.max(...pr.outer.map((q) => q[0])) * 0.01 : Math.min(0.12, utstyr(o.type).radius), H = hoydeAv(o);
     for (const y of [0, H]) for (const s of [-r, r]) P.push([p.pos[0] + p.opp[0] * y + s * ca, p.pos[1] + p.opp[1] * y, p.pos[2] + p.opp[2] * y - s * sa]);
   }
+  return P;
+}
+/** Utsnittet der alt på benken, eller bare det som står i `ider`, får plass i bildet, så nær som mulig. Det som står nærmest kameraet, tar mest plass. */
+export function heleBenken(w: World, [az, el]: [number, number], v: { fov: number; aspekt: number }, ider?: readonly ObjId[]): { mot: Vec3; avstand: number } {
+  const g = Math.PI / 180, ca = Math.cos(az * g), sa = Math.sin(az * g), ce = Math.cos(el * g), se = Math.sin(el * g), ty = Math.tan((v.fov * g) / 2) * 0.93, tx = ty * v.aspekt;
+  // Minst et stykke av selve benken, så ett glass alene ikke fyller hele bildet
+  const P: Vec3[] = ider ? [] : [[-0.24, 0, 0.1], [0.24, 0, 0.1], [0, 0.24, 0], [0, -0.02, 0.14]];
+  P.push(...ytterpunkter(w, ca, sa, ider));
   let h = -9, vs = -9, o = -9, n = -9;
   for (const [x, y, z] of P) { const f = z * ca + x * sa, X = (x * ca - z * sa) / tx, Y = (y * ce - f * se) / ty, D = f * ce + y * se; h = Math.max(h, X + D); vs = Math.max(vs, D - X); o = Math.max(o, Y + D); n = Math.max(n, D - Y); }
   const mx = ((h - vs) / 2) * tx, my = ((o - n) / 2) * ty;
-  return { mot: [mx * ca, my / ce, -mx * sa], avstand: Math.min(2.9, Math.max(0.7, Math.max(h + vs, o + n) / 2 - my * Math.tan(el * g) + 0.03)) };
+  return { mot: [mx * ca, my / ce, -mx * sa], avstand: Math.min(2.9, Math.max(ider ? 0.2 : 0.7, Math.max(h + vs, o + n) / 2 - my * Math.tan(el * g) + 0.03)) };
+}
+
+/** Er flere ting nevnt i en kamerahandling, skal alle være med i den frie delen av bildet. Kameraet rygger og sikter om når utsnittet i forsøket er for trangt. */
+export function medAlle(w: World, ider: readonly ObjId[], u: { pos: Vec3; mot: Vec3 }, v: { fov: number; aspekt: number }): { pos: Vec3; mot: Vec3 } {
+  const d = u.pos.map((x, i) => x - u.mot[i]), r = Math.hypot(...d), az = Math.atan2(d[0], d[2]), el = Math.asin(klem(d[1] / r, -1, 1)), ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), ty = Math.tan((v.fov * Math.PI) / 360) * 0.97, tx = ty * v.aspekt;
+  if (ytterpunkter(w, ca, sa, ider).every((p) => { const [x, y, z] = p.map((q, i) => q - u.mot[i]), f = z * ca + x * sa, dyp = r - (f * ce + y * se); return Math.abs(x * ca - z * sa) < dyp * tx && Math.abs(y * ce - f * se) < dyp * ty; })) return u;
+  const vinkel: [number, number] = [(az * 180) / Math.PI, (el * 180) / Math.PI], n = heleBenken(w, vinkel, v, ider);
+  return utsnitt(w, { a: 'kamera', mot: n.mot, avstand: Math.max(r, n.avstand), vinkel }, v);
 }
 
 export class Runner implements RunnerTjeneste {

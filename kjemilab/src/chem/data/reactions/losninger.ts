@@ -116,7 +116,9 @@ const oksidanter: KineticReaction[] = [
   rx({
     id: 'jod-base', navn: 'Jod i lut', type: ['redoks'], stoich: { 'aq:I2': -3, 'aq:OH-': -6, 'aq:IO3-': 1, 'aq:I-': 5, H2O: 3 }, krever: ['aq:I2'],
     rate: (x) => (x.pH < 9 ? 0 : (x.n('aq:I2') / 3) * Math.min(4, 30 * cOH(x)) * x.arr(40) * hypojoditt(x) * (jodoformSubstrat(x) ? 0.002 : 1)),
-    observasjon: 'Den brune fargen forsvinner.', iakttas: (x) => (jodoformSubstrat(x) ? null : x.c('aq:stivelseI3-') > 1e-6 ? 'Den blåsvarte fargen forsvinner.' : undefined), forklaring: 'Jod disproporsjonerer i base til jodid og jodat. Gjøres løsningen sur igjen, snur reaksjonen, og jodfargen kommer tilbake.',
+    // Sies når tre firedeler av jodet er borte. I svak lut stanser reaksjonen før det, og løsningen er fortsatt brun.
+    observasjon: 'Den brune fargen blekner.', iakttas: (x) => (jodoformSubstrat(x) || x.n('aq:I2') > x.n('aq:IO3-') ? null : finnes(x, 'aq:stivelse') ? 'Den blåsvarte fargen blekner.' : undefined),
+    forklaring: 'Jod disproporsjonerer i base til jodid og jodat. Gjøres løsningen sur igjen, snur reaksjonen, og jodfargen kommer tilbake.',
   }),
   rx({
     id: 'brom-base', navn: 'Brom i lut', type: ['redoks'], stoich: { 'aq:Br2': -1, 'aq:OH-': -2, 'aq:BrO-': 1, 'aq:Br-': 1, H2O: 1 }, krever: ['aq:Br2'],

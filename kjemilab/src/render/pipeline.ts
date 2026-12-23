@@ -221,7 +221,7 @@ export class Pipeline {
     });
     const kar = L.filter((t) => t.kar);
     // Et rør i et beger tegnes før begeret, ellers skjuler veggen foran det. Bunnen eller åpningen må stå nedi.
-        for (const t of kar) for (const q of kar) if (q !== t && q.kar!.radius > t.kar!.radius * 1.15) for (const y of [0.004, t.kar!.hoyde - 0.004]) {
+        for (const t of kar) for (const q of kar) if (q !== t && q.kar!.radius > t.kar!.radius * 1.02) for (const y of [0.004, t.kar!.hoyde - 0.004]) {
       _v.set(0, y, 0); t.o.localToWorld(_v); q.o.worldToLocal(_v); if (_v.y > 0 && _v.y < q.kar!.hoyde - 0.002 && Math.hypot(_v.x, _v.z) < q.kar!.radius) { t.dist = Math.max(t.dist, q.dist + 4e-3); }
     }
     // Effekter inne i eller rett over en beholder skal sees gjennom den.
@@ -234,14 +234,14 @@ export class Pipeline {
     this.statistikk.kar = kar.length;
     return L;
   }
-  /** Går en opak gjenstand ned i beholderen? Fem punkter langs den lengste aksen til omslutningsboksen. */
+  /** Går en opak gjenstand ned i beholderen? Fem punkter langs den lengste aksen til omslutningsboksen, og langs høyden når den er omtrent like lang, som på en propp. */
   private staar(m: Mesh, t: Ting): boolean {
     if (m.parent?.userData.kar || m.name === 'kaustikk') return false;
     const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; b.getSize(_w);
     if (_w.length() > 1.2) return false;
-    const a = _w.x > _w.y && _w.x > _w.z ? 0 : _w.y > _w.z ? 1 : 2, R = t.kar!.radius, H = t.kar!.hoyde;
-    for (let i = 0; i <= 4; i++) {
-      b.getCenter(_v); _v.setComponent(a, b.min.getComponent(a) + (_w.getComponent(a) * (0.02 + 0.96 * i)) / 4); m.localToWorld(_v); t.o.worldToLocal(_v);
+    const lengst = _w.x > _w.y && _w.x > _w.z ? 0 : _w.y > _w.z ? 1 : 2, R = t.kar!.radius, H = t.kar!.hoyde, n = lengst !== 1 && _w.y > 0.6 * _w.getComponent(lengst) ? 10 : 5;
+    for (let j = 0; j < n; j++) {
+      const a = j < 5 ? lengst : 1, i = j % 5; b.getCenter(_v); _v.setComponent(a, b.min.getComponent(a) + (_w.getComponent(a) * (0.02 + 0.96 * i)) / 4); m.localToWorld(_v); t.o.worldToLocal(_v);
       if (_v.y > 0.001 && _v.y < H && Math.hypot(_v.x, _v.z) < R) return true;
     }
     return false;

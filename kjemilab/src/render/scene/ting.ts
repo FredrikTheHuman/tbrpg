@@ -25,6 +25,8 @@ export class Ting {
   private forrige: Pose | null = null; private merkelapp: string | undefined; private rolig = 0; private bilde = -1;
   /** Skjuler deler av innholdet som en egen effekt tegner (metallbiten som farer rundt på vannet). */
   filter: ((v: VesselVisual) => VesselVisual) | null = null;
+  /** Nylonet ligger som en hinne mellom væskene og tegnes av scene/trad.ts. */
+  hinne = false;
   /** Erstatter innholdet verden har, for pipetta mens den er i bruk. */
   innhold: VesselVisual | 'tom' | null = null;
   /** Lokket på en beholder som har egen modell til det. */
@@ -116,7 +118,7 @@ export class Ting {
       if (s.papir && !this.papir) { this.papir = new Papirark(this.view.profile); this.object.add(this.papir.mesh); } else if (!s.papir && this.papir) { this.papir.dispose(); this.papir = null; }
       this.papir?.sett((o.mix?.volume ?? 0) > 0.05);
       if (o.type === 'dryppbronn') { const tom = !o.mix || o.mix.isEmpty; this.view.mesh.visible = !tom; if (tom) return; } // brettet har brønnen fra før
-      const v = this.view, e = etiketter ? o.etikett : undefined; let vis = w.visuell(o.id); if (this.filter) vis = this.filter(vis);
+      const v = this.view, e = etiketter ? o.etikett : undefined; let vis = w.visuell(o.id); if (this.filter) vis = this.filter(vis); if (this.hinne) vis = { ...vis, faste: vis.faste.filter((f) => !f.sub.startsWith('nylon')) };
       if (e !== this.merkelapp) { this.merkelapp = e; v.setEtikett(e); }
       if (s.kran !== undefined) v.setKran(s.kran); if (s.kork !== undefined) v.setKork(!!s.kork); if (s.lokk !== undefined) v.setLokk(!!s.lokk); if (o.type === 'gassproyte') v.setStempel(s.mL ?? 0);
       const sp = w.spor(o); v.underlag = sp && sp.kind === 'på' && o.parent!.slot !== 'fot' ? Math.max(0, this.object.position.y - (this.styrt ? 0.03 : 0)) : o.parent?.slot === 'fot' ? 0.0155 : 0;

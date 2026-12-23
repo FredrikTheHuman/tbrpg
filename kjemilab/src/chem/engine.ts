@@ -71,7 +71,7 @@ export interface Runtime {
   /** Når det sist ble advart mot hver giftig gass */
   varslet: Map<SubstanceId, number>;
   /** A er absorbansen ved forrige melding, sett tida det sist ble sett etter i en grumset væske. */
-  farge: { siste: RGB[] | null; ny: RGB[] | null; navn: string; stabil: number; meldt: number; A: Float64Array | null; sett: number };
+  farge: { siste: RGB[] | null; ny: RGB[] | null; navn: string; stabil: number; meldt: number; A: Float64Array | null; sett: number; /** synsveien `siste` og `navn` gjelder for */ vei: number };
   /** Lengste deltrinn det er forsvarlig å ta nå, s. Vokser når lite endrer seg, og er kort når noe skjer. */
   takt: number; sist?: Avtrykk;
   /** Utveksling med omgivelsene siden blandingen ble laget. kJ inn som varme, kJ og gram ut med gass (netto). */
@@ -84,7 +84,7 @@ export function nyRuntime(): Runtime {
   const rt: Runtime = {
     t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0, skumFarge: [0.9, 0.9, 0.9],
     roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
-    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), topp: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
+    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), topp: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { vei: 0, siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
     nytt: 1, kjent: new Map(), Tmerke: NaN, tent: false, skift: new Map(),
     // En prosess meldes når den starter. For å meldes igjen må den ha ligget nede i 4 s, og noe nytt må ha skjedd med innholdet siden sist.
     // Ellers ville hver dråpe i en titrering gitt samme melding.
@@ -411,9 +411,12 @@ function taVaeske(m: Mixture, f: Flyktig, n: number): void {
   else { for (const c in f.stoich!) s.aq[c] = (s.aq[c] ?? 0) - n * f.stoich![c]; s.water -= n * f.h2o; }
 }
 
+/** Damptrykket som får væsken til å koke. Luft som er løst i et organisk lag, bobler ut eller går av fra overflaten uten at væsken koker. */
+const koketrykk = (m: Mixture, T: number): Flyktig[] => damptrykk(m, T).filter((f) => f.i.s.fase !== 'g');
+
 /** Kokepunkt (K) for blandingen ved trykk P, eller null når ingenting er flyktig. */
 export function kokepunkt(m: Mixture, P = 1.01325): number | null {
-  const f = (T: number) => { let p = 0; for (const q of damptrykk(m, T)) p += q.p; return p; };
+  const f = (T: number) => { let p = 0; for (const q of koketrykk(m, T)) p += q.p; return p; };
   let lo = 250, hi = 700;
   if (f(hi) < P) return null;
   for (let k = 0; k < 40; k++) { const t = 0.5 * (lo + hi); if (f(t) > P) hi = t; else lo = t; }
@@ -430,7 +433,7 @@ function kokRunde(m: Mixture, x: Trinn): boolean {
   if (s.T < 300) return false;
   let P = e.P;
   if (e.opening === 0) { let n = 0; for (const k in s.gas) n += s.gas[k]; P = Math.max(0.02, (n * Rbar * s.T) / x.Vh); }
-  let fl = damptrykk(m, s.T), p = 0;
+  let fl = koketrykk(m, s.T), p = 0;
   for (const f of fl) p += f.p;
   if (p <= P || !fl.length) return false;
   // Kokepunkt ved sekantsøk i ln p mot 1/T
@@ -439,7 +442,7 @@ function kokRunde(m: Mixture, x: Trinn): boolean {
     const d = Math.log(p / P);
     if (Math.abs(d) < 1e-6) break;
     Tb = 1 / (1 / Tb + d / 5000);
-    fl = damptrykk(m, Tb); p = 0; for (const f of fl) p += f.p;
+    fl = koketrykk(m, Tb); p = 0; for (const f of fl) p += f.p;
   }
   const C = m.cp() + e.Cves; let H = 0, tot = 0;
   for (const f of fl) { H += (f.p / p) * (f.i.HfG - f.i.Hf + ((f.i.CpG - f.i.Cp) * (Tb - T0)) / 1000); tot += f.n; }
@@ -738,9 +741,9 @@ function felling(m: Mixture, x: Trinn): void {
     if (salt && (erAktiv(m.rt, 'opplosning:' + i.s.id) || s.solids.some((l) => l.sub !== i.s.id && erAktiv(m.rt, 'opplosning:' + l.sub) && Object.keys(aq.stoich).every((k) => m.db.info(l.sub).s.aq?.stoich[k])))) continue;
     const g = nF * i.M, grums = salt ? 0 : grumsAv(i, g, L.V * 1000);
     // Et snev av hydroksid drukner når et metall reagerer i samme glass.
-    // Noen få korn mellom mye annet fast stoff ser ingen, og heller ikke et bunnfall når all væsken er sugd inn mellom kornene.
-    const skjult = 0.02 * s.solids.reduce((a, l) => a + (l.sub === i.s.id || l.sub === 'H2O' ? 0 : l.mol * m.db.info(l.sub).M), 0);
-    if (salt ? g < Math.max(MINSTE_KRYSTALL, skjult) : grums < (s.solids.some((l) => l.paa) ? TETT : UKLAR) || (g < skjult && L.V * 1000 < 0.4 * m.fastVolum)) continue;
+    // Noen få korn mellom mye annet fast stoff ser ingen. Er all væsken sugd inn mellom kornene, er det heller ingen løsning å se krystaller eller bunnfall i.
+    const sugd = L.V * 1000 < 0.4 * m.fastVolum, skjult = 0.02 * s.solids.reduce((a, l) => a + (l.sub === i.s.id || l.sub === 'H2O' ? 0 : l.mol * m.db.info(l.sub).M), 0);
+    if (salt ? sugd || g < Math.max(MINSTE_KRYSTALL, skjult) : grums < (s.solids.some((l) => l.paa) ? TETT : UKLAR) || (sugd && g < skjult)) continue;
     const kat = metall(i); let storst = 0; if (kat) for (const [k, v] of gBunn) if (k !== i.s.id && m.db.info(k).s.aq && metall(m.db.info(k)) === kat) storst = Math.max(storst, v);
     if (storst > 8 * gBunn.get(i.s.id)!) continue;
     // Blir det aldri mer enn et svakt slør, er det ikke noe bunnfall å se. Kommer det mer siden, meldes bunnfallet da.
@@ -924,7 +927,7 @@ function kinetikk(m: Mixture, x: Trinn): void {
         const Q = (1 - inne) * r.dH * xi; // stråling og varme gasser som ikke treffer innholdet
         x.E += Q; rt.regnskap.Qinn += Q;
       }
-      reaksjonshendelse(m, r, xi, dt, storst, ctx);
+      reaksjonshendelse(m, r, xi, dt, storst, ctx, rater);
       effekter(m, x, r, xi, dt);
     });
     x.E += korr; rt.regnskap.Qinn += korr;
@@ -998,8 +1001,8 @@ function omsett(m: Mixture, x: Trinn, r: Rate, u: Record<string, number>, xi: nu
 }
 
 /** Kan man se fargen fra alle former av stoffet? Et farget stoff som brukes opp, er sterkest der dråpen lander: fire ganger så sterkt som når alt er rørt ut. */
-function fargenSes(m: Mixture, r: Rate, ref: Ref, xi: number): boolean {
-  const id = ref.slice(3), egen = m.db.spes.get(id)!.eps, { sys, L } = m.losning(), brukt = Math.max(0, -(r.stoich[ref] ?? 0)) * xi, f = (r.stoich[ref] < 0 ? 4 : 1) / L.V;
+function fargenSes(m: Mixture, r: Rate, ref: Ref, xi: number, der = r.stoich[ref] < 0 ? 4 : 1): boolean {
+  const id = ref.slice(3), egen = m.db.spes.get(id)!.eps, { sys, L } = m.losning(), brukt = Math.max(0, -(r.stoich[ref] ?? 0)) * xi, f = der / L.V;
   if (L.V < MINSTE_VAESKE) return false;
   const A = new Float64Array(LAMBDA.length), legg = (e: ArrayLike<number>, n: number) => { for (let q = 0; q < A.length; q++) A[q] += e[q] * n * f; };
   if (egen) legg(egen, brukt);
@@ -1023,14 +1026,18 @@ function synes(m: Mixture, r: Rate, xi: number): boolean {
   return !proven || (!!r.eff?.lukt && !fast); // lukta merkes før fargen, men et bunnfall må synes før teksten om det er sann
 }
 
-function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: number, ctx: RateCtx): void {
+function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: number, ctx: RateCtx, rater: Rate[]): void {
   const rt = m.rt, n = m.state.water / 55.5;
   // Verken sporomsetning eller svært trege prosesser er noe man legger merke til.
   const nokkel = r.nokkel ?? r.id;
   if (erAktiv(rt, nokkel)) { rt.meld({ t: 0, kind: 'reaksjon', id: r.id, tekst: '' }, xi, undefined, nokkel); return; }
   if (r.usynlig || (nokkel !== r.id && erAktiv(rt, r.id)) || (!r.k && r.rate < 0.05 * storst)) return; // redoksmotoren følger også biveier og spor
   // «Løsningen blir gul av brom» gjelder først når det er nok brom til at noen ser det.
-  if (r.synlig && !fargenSes(m, r, r.synlig, xi)) return;
+  if (r.synlig) {
+    // I en jodklokke tas jodet like fort som det dannes, og løsningen er fargeløs hele tiden. Da er det ingen farge som forsvinner.
+    const ref = r.synlig, tas = -r.stoich[ref] * r.rate, straks = tas > 0 && rater.reduce((s, q) => s + Math.max(0, q.stoich[ref] ?? 0) * q.rate, 0) > 0.5 * tas;
+    if (straks ? !fargenSes(m, r, ref, 0, 1) : !fargenSes(m, r, ref, xi)) return;
+  }
   const sett = r.k?.r.iakttas?.(ctx, r.rate);
   if (sett === null || !synes(m, r, xi)) return;
   const terskel = Math.max(2e-7, (r.k ? 2e-6 : 1e-5) * n);
@@ -1616,26 +1623,27 @@ const kompleksforklaring = (sp: SpeciesInfo): string => sp.stoich.stivelse || sp
 function kompleksHendelser(m: Mixture): void {
   const { sys, L } = m.losning(), rt = m.rt, cm = synsvei(L.V);
   if (L.V < MINSTE_VAESKE) return;
-  let ny: { sp: SpeciesInfo; n: number } | null = null, mest = 0, alt: Float64Array | null = null;
-  const alle: SpeciesInfo[] = [];
+  let ny: { sp: SpeciesInfo; n: number } | null = null, mest = 0;
+  const alle: SpeciesInfo[] = [], andeler: number[] = [], nye: [SpeciesInfo, number][] = [];
   for (let j = sys.nc; j < sys.ns; j++) {
     const sp = m.db.spes.get(sys.species[j])!;
     if (!sp.eps) continue;
     const [n, knapp] = knappest(m, sp);
     if (n < 2) continue;
     const syn = (fargeskifte(m, j) * L.n[j] * cm) / L.V, a = syn > 0.1 && knapp > 1e-12 ? L.n[j] / knapp : 0;
+    if (syn > 0.1 && (rt.andel.get(sp.id) ?? 0) < 0.04) nye.push([sp, L.n[j] / L.V]);
     if (a > 0.08 && (rt.andel.get(sp.id) ?? 0) < 0.04) {
       // Bånd som så vidt når inn i det synlige (BiCl₄⁻), gir ingen farge øyet merker. Blir det mer av komplekset, meldes det da.
-      const egen = sp.eps.map((e) => (e * L.n[j]) / L.V);
-      if (!fargeSees(egen, cm)) continue;
-      // I en løsning som er mørk fra før, er det noe annet som gir fargen (klorojern(III) ved siden av rødt tiocyanatojern(III)).
-      const A = (alt ??= absorbans(m, 'polar')), med = transmittedRGB(A, cm), uten = transmittedRGB(A.map((a, k) => Math.max(0, a - egen[k])), cm);
-      if (!med.some((v, k) => v < GJENNOM * uten[k] && uten[k] > 0.05)) continue;
-      rt.andel.set(sp.id, a);
-      alle.push(sp); if (syn > mest) { mest = syn; ny = { sp, n: L.n[j] }; }
+      if (!fargeSees(sp.eps.map((e) => (e * L.n[j]) / L.V), cm)) continue;
+      alle.push(sp); andeler.push(a); if (syn > mest) { mest = syn; ny = { sp, n: L.n[j] }; }
     } else if (a < 0.02) rt.andel.set(sp.id, a);
   }
   if (!ny) return;
+  // I en løsning som er mørk fra før, er det noe annet som gir fargen (klorojern(III) ved siden av rødt tiocyanatojern(III)).
+  // Alle de nye kompleksene trekkes fra under ett, for Fe(SCN)₂⁺ er like rødt som FeSCN²⁺.
+  const A = absorbans(m, 'polar'), med = transmittedRGB(A, cm), foer = transmittedRGB(A.map((v, k) => Math.max(0, v - nye.reduce((s, [q, c]) => s + q.eps![k] * c, 0))), cm);
+  if (!med.some((v, k) => v < GJENNOM * foer[k] && foer[k] > 0.05)) return;
+  alle.forEach((q, i) => rt.andel.set(q.id, andeler[i]));
   // Bare det mest synlige meldes; trinnvise mellomformer følger med.
   // Et kompleks med andre bestanddeler (stivelse med jod, der trijodid dannes samtidig) får sin egen melding i neste steg.
   for (const q of alle) if (Object.keys(q.stoich).some((c) => c !== 'H+' && !ny!.sp.stoich[c])) rt.andel.delete(q.id);
@@ -1660,9 +1668,11 @@ function fargeHendelse(m: Mixture, dt: number): void {
     if (d < 0.16 ** 2) return;
   }
   // I et helt mørkt glass er det et tynnere lag som viser forskjellen.
-  const A = absorbans(m, 'polar'), c = [transmittedRGB(A, vei), transmittedRGB(A, 0.12 * vei)];
+  const A = absorbans(m, 'polar'), sett = (a: Float64Array): RGB[] => [transmittedRGB(a, vei), transmittedRGB(a, 0.12 * vei)], c = sett(A);
   const avst = (a: RGB[], b: RGB[]) => { let mest = 0; for (let i = 0; i < 2; i++) { let d = 0; for (let k = 0; k < 3; k++) d += (Math.cbrt(a[i][k]) - Math.cbrt(b[i][k])) ** 2; mest = Math.max(mest, d); } return Math.sqrt(mest); };
-  if (!f.siste) { f.siste = c; f.ny = c; f.A = A; f.navn = vaeskefarge(A, vei); return; }
+  if (!f.siste || !f.A) { f.siste = c; f.ny = c; f.A = A; f.navn = vaeskefarge(A, vei); f.vei = vei; return; }
+  // Et tynnere lag er lysere uten at løsningen har skiftet farge. Helles noe ut, sammenlignes det med den gamle fargen sett gjennom like mye væske.
+  if (Math.abs(vei / f.vei - 1) > 0.02) { f.siste = sett(f.A); f.navn = vaeskefarge(f.A, vei); f.vei = vei; }
   if (avst(c, f.ny!) > 0.03) { f.ny = c; f.stabil = 0; m.rt.stille = false; } else f.stabil += dt;
   // Jevne, langsomme endringer blir aldri stabile; da holder det at forskjellen er tydelig.
   if (avst(f.ny!, f.siste) > (f.stabil >= 0.4 ? 0.16 : 0.25) && (f.stabil >= 0.4 || m.rt.t - f.meldt > 2)) {

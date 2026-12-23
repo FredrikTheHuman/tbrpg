@@ -513,7 +513,7 @@ function tolkEn(q: string): Tolkning {
   if (smeltet && s.fase === 's' && s.smp !== undefined) k.T ??= Math.round(s.smp + 10);
   let id = s.id;
   if (smeltet && substance.has(`${s.id}_flytende`)) id = `${s.id}_flytende`;
-  if (s.blanding && k.M !== undefined && substance.has(`${s.id}_pulver`)) id = `${s.id}_pulver`;
+  if (s.blanding && (k.M !== undefined || k.form === 'pulver' || k.form === 'krystaller' || k.som === 'ren') && substance.has(`${s.id}_pulver`)) id = `${s.id}_pulver`;
   const flaske = k.M !== undefined && FLASKER[s.id]?.find(([M]) => Math.abs(M / k.M! - 1) < 0.25);
   if (flaske) { id = flaske[1]; delete k.M; }
   if (s.blanding && k.pst !== undefined) {
@@ -574,7 +574,7 @@ function ligner(navn: string, s: Substance): boolean {
     const k = normaliser(y);
     if ((n.length >= 5 && k.startsWith(n) && n.length >= 0.6 * k.length) || (n.length >= 5 && k.endsWith(n) && n.length >= 0.45 * k.length)) return true;
     if (maks && !annetStoff(n, k) && (avstand(n, k, maks) <= maks || (n.length >= (k.length > n.length / 0.6 ? 8 : 6) && avstand(n, k.slice(0, n.length), 1) <= 1))) return true;
-    if (/\s|-|\//.test(y) && y.split(/[\s/-]+/).some((o) => { const d = normaliser(o); return (d === n && !/^(?:cis|trans|orto|meta|para|sek|tert|iso)$/.test(n)) || (n.length >= 5 && d.startsWith(n) && n.length >= 0.6 * d.length); })) return true;
+    if (/\s|-|\//.test(y) && y.split(/[\s/-]+/).some((o) => { const d = normaliser(o); return !/^(?:cis|trans|orto|meta|para|sek|tert|iso)$/.test(n) && (d === n || n.length >= 5 && d.startsWith(n) && n.length >= 0.6 * d.length); })) return true;
   }
   return false;
 }

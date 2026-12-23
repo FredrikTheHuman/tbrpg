@@ -9,7 +9,7 @@ import { Box3, Group, Vector3, type Object3D, type Scene } from 'three';
 import { hoydeAv, modellAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
 import type { LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
-import { heleBenken, utsnitt, type KameraHandling } from '../handbook/runner.ts';
+import { heleBenken, medAlle, utsnitt, type KameraHandling } from '../handbook/runner.ts';
 import { MODELL_INFO } from '../lab/anchors.ts';
 import { FX, Soel } from './effects/index.ts';
 import { loadEquipment, type UtstyrInstans, type UtstyrKatalog } from './equipment.ts';
@@ -21,6 +21,7 @@ import { klem, Lyspool, type Ctx } from './scene/felles.ts';
 import { Handlinger } from './scene/handlinger.ts';
 import { finnInnhold } from './scene/innhold.ts';
 import { Kabler } from './scene/kabler.ts';
+import { Trader } from './scene/trad.ts';
 import { Kamerastyring, type Fritt } from './scene/kamera.ts';
 import { Oppvarming } from './scene/oppvarming.ts';
 import { Peker, type Pekemottaker } from './scene/pek.ts';
@@ -38,7 +39,7 @@ const _v = new Vector3();
 
 export class LabScene {
   readonly pl: Pipeline; readonly kam: Kamerastyring; readonly ting = new Map<ObjId, Ting>(); readonly lyd: Lyd;
-  readonly peker: Peker; readonly kabler: Kabler; readonly handlinger: Handlinger;
+  readonly peker: Peker; readonly kabler: Kabler; readonly trader: Trader; readonly handlinger: Handlinger;
   /** Alt som står på eller over benken. Benkeplaten regner skygge fra og speiler nettopp dette. */
   readonly benk = new Group();
   etiketter = true;
@@ -55,7 +56,7 @@ export class LabScene {
     this.pl = pl; this.lyd = v.lyd ?? new Lyd(); const s = pl.scene, k = pl.kamera; this.kam = new Kamerastyring(k); const lys = new Lyspool(3); this.benk.name = 'benk'; s.add(rom.group, rom.nokkellys, lys.gruppe, this.benk); s.environment = rom.env; rom.benkSkygge.sett(this.benk);
     const self = this; this.c = { world, scene: this.benk as Object3D as Scene, kat, kamera: k, ting: this.ting, lys, lyd: this.lyd, get enkel() { return self.pl.niva === 'lav' || self.pl.niva === 'enklest'; }, pan: (p) => klem(_v.copy(p).project(k).x * 0.7, -1, 1) } as Ctx;
     if (v.modus && v.modus !== rom.modus) rom.setMode(v.modus, 0); this.settOmgivelse();
-    this.kabler = new Kabler(this.c); this.handlinger = new Handlinger(this.c);
+    this.kabler = new Kabler(this.c); this.trader = new Trader(this.c); this.handlinger = new Handlinger(this.c);
     this.peker = new Peker(this.c, this.kabler, this.kam, pl.canvas, { velg: (i) => this.mottaker.velg(i), pek: (i, x, y) => this.mottaker.pek(i, x, y), valgt: () => this.mottaker.valgt(), mal: () => this.mottaker.mal(), laast: () => this.mottaker.laast() }); this.peker.vedFokus = (id) => this.fokusTil(id);
     this.meldAv = world.on((e) => this.hendelse(e)); this.obs = new ResizeObserver(() => this.storrelse()); this.obs.observe(pl.canvas); this.storrelse(); this.fokusTil('benk'); this.kam.straks(); pl.vedGjenoppretting.push(() => { rom.gjenopprett(); this.settOmgivelse(); for (const t of this.ting.values()) t.view?.skygge?.forfra(); this.sum = ''; }); pl.vedNiva = () => this.nyttNiva(); this.nyttNiva(); utenom(...Object.values(FX), ...Object.values(FELLES));
   }
@@ -95,7 +96,7 @@ export class LabScene {
   kamera(k: KameraHandling, straks = false, tilpasset = false) {
     const v = this.kam.utsnitt, ider = [k.mot].flat().filter((x): x is ObjId => typeof x === 'string'), [az, el] = k.vinkel ?? [10, 13]; let u = utsnitt(this.world, k, v);
     if (ider.length) { let best = Infinity; for (const [da, de] of [[0, 0], [14, 0], [-14, 0], [0, 10], [26, 4], [-26, 4], [14, 12], [-14, 12], [38, 8], [-38, 8], [0, 22]] as const) { const n = utsnitt(this.world, { ...k, vinkel: [az + da, Math.min(60, el + de)] }, v), s = this.dekket(n, new Set(ider)) + (Math.abs(da) + Math.abs(de) * 1.3) * 0.0035; if (s < best - 1e-6) { best = s; u = n; } } }
-    if (k.avstand && !tilpasset) { const lav = Math.tan((this.pl.kamera.fov * Math.PI) / 360) / Math.tan((v.fov * Math.PI) / 360), f = Math.min(1.7, Math.max(1, v.aspekt < 1 ? 1 / Math.max(0.5, v.aspekt) : 1, 1 + (lav - 1) * 0.6)); u.pos = u.pos.map((x, i) => u.mot[i] + (x - u.mot[i]) * f) as typeof u.pos; } this.kam.fra(u.pos, u.mot); if (straks) this.kam.straks();
+    if (k.avstand && !tilpasset) { const lav = Math.tan((this.pl.kamera.fov * Math.PI) / 360) / Math.tan((v.fov * Math.PI) / 360), f = Math.min(1.7, Math.max(1, v.aspekt < 1 ? 1 / Math.max(0.5, v.aspekt) : 1, 1 + (lav - 1) * 0.6)); u.pos = u.pos.map((x, i) => u.mot[i] + (x - u.mot[i]) * f) as typeof u.pos; if (ider.length > 1) u = medAlle(this.world, ider, u, v); } this.kam.fra(u.pos, u.mot); if (straks) this.kam.straks();
   }
   /** Hvor mye av det i `sett` som skjules av ugjennomsiktige ting foran. 1 = ett objekt helt skjult. */
   private dekket(u: { pos: readonly number[]; mot: readonly number[] }, sett: Set<ObjId>): number {
@@ -138,7 +139,7 @@ export class LabScene {
     for (const t of this.ting.values()) t.plasser(dt * klem(fart, 1, 3), this.bilde, straks);
     for (const t of this.ting.values()) { t.oppdater(fx, this.etiketter); const l = t.inst?.lys; if (l && l.styrke > 0) this.c.lys.meld(t.object.localToWorld(_v.set(...l.punkt)), l.farge, l.styrke * 0.05); }
     for (const t of this.ting.values()) t.fx.oppdater(fx);
-    this.handlinger.oppdater(fx); this.kabler.oppdater(fx); finnInnhold(this.ting, this.kabler); this.sol(fx); this.c.lys.fordel(dt); this.lyd.update(); this.rom.oppdater(dt); this.pl.innstilling.eksponering = this.rom.eksponering; this.fokus();
+    this.handlinger.oppdater(fx); this.kabler.oppdater(fx); this.trader.oppdater(fx); finnInnhold(this.ting, this.kabler, this.trader); this.sol(fx); this.c.lys.fordel(dt); this.lyd.update(); this.rom.oppdater(dt); this.pl.innstilling.eksponering = this.rom.eksponering; this.fokus();
     const v = this.mottaker.valgt(), t = v ? this.ting.get(v) : undefined; this.pl.valgt = t && !w.erOpptatt(t.id) ? (t.view ? [t.view.mesh] : t.inst!.pick) : [];
   }
   /** Rommet bak benken blir mykt, mest på nært hold. Det man arbeider med, er alltid skarpt. */
@@ -173,5 +174,5 @@ export class LabScene {
 
   /** Rammen rundt objektene på skjermen, i CSS-piksler. Til tester og skjermbilder. */
   ramme(id: ObjId) { const t = this.ting.get(id); if (!t) return null; const b = new Box3(); for (const m of t.view ? [t.view.mesh] : t.inst!.pick) if (!(m as { isInstancedMesh?: boolean }).isInstancedMesh) b.expandByObject(m, true); const l = this.pl.canvas.getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < 8; i++) { _v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(this.pl.kamera); const x = l.left + (_v.x * 0.5 + 0.5) * l.width, y = l.top + (0.5 - _v.y * 0.5) * l.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x: x0, y: y0, b: x1 - x0, h: y1 - y0 }; }
-  dispose() { this.meldAv(); this.obs.disconnect(); this.peker.dispose(); this.handlinger.dispose(); for (const t of this.ting.values()) t.dispose(); this.varmer?.dispose(); this.rom.dispose(); this.kat.dispose(); this.lyd.dispose(); this.pl.dispose(); }
+  dispose() { this.meldAv(); this.obs.disconnect(); this.peker.dispose(); this.handlinger.dispose(); this.trader.dispose(); for (const t of this.ting.values()) t.dispose(); this.varmer?.dispose(); this.rom.dispose(); this.kat.dispose(); this.lyd.dispose(); this.pl.dispose(); }
 }

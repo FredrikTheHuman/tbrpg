@@ -121,7 +121,7 @@ describe('gass over elektrodene', { timeout: 120000 }, () => {
   it('U-rør med propper leder gassen til gassprøyta, og uten slange spretter proppen', () => {
     const lag = (slange: boolean) => {
       const l = lagLab(); stativ(l, ['kl']); l.ta('u-ror', 'u', -0.4, 0, [{ sub: 'Na2SO4', M: 0.5, mL: 70 }]); l.gjor({ a: 'plasser', id: 'u', i: 'kl' }); el(l, 'a', 'karbonstav', 'u', 'venstre'); el(l, 'c', 'karbonstav', 'u', 'hoyre'); l.ta('gummipropp', 'p', 0.4); l.gjor({ a: 'plasser', id: 'p', i: 'u', slot: 'propp_hoyre' });
-      if (slange) { l.ta('gassproyte', 'g', 0.6); l.gjor({ a: 'koble', fra: 'p', til: 'g', med: 'slange' }); } l.ta('stromforsyning', 's', 0.7, -0.2, undefined, { state: { U: 12, pa: true } }); rekke(l, 's.pluss', 'a.klemme', 's.minus', 'c.klemme'); let Q = 0; for (let i = 0; i < (slange ? 200 : 700); i++) { l.w.step(1); Q += S(l, 's').I; } return { l, Q };
+      if (slange) { l.ta('gassproyte', 'g', 0.6); l.gjor({ a: 'koble', fra: 'p', til: 'g', med: 'slange' }); } l.ta('stromforsyning', 's', 0.7, -0.2, undefined, { state: { U: 12, pa: true } }); rekke(l, 's.pluss', 'a.klemme', 's.minus', 'c.klemme'); let Q = 0; for (let i = 0; i < (slange ? 400 : 700); i++) /* de første 2,8 mL er lufta i slangen */ { l.w.step(1); Q += S(l, 's').I; } return { l, Q };
     };
     const { l, Q } = lag(true), mL = S(l, 'g').mL; expect(mL / ((Q / 2 / F) * 24050)).toBeGreaterThan(0.9); expect(mL / ((Q / 2 / F) * 24050)).toBeLessThan(1.06); expect(l.mix('g').state.gas.H2).toBeGreaterThan(0); expect(lag(false).l.meldinger().join()).toContain('Proppen spretter');
   });

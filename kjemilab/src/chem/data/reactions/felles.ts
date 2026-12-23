@@ -30,8 +30,8 @@ export const cOH = (x: RateCtx) => Math.pow(10, x.pH - 14 - 2915 * (1 / x.T - 1 
 export const finnes = (x: RateCtx, ...r: Ref[]) => r.some((q) => tot(x, q) > 2e-6);
 /** Såpestoffer som holder på gassen som skum. */
 export const saape = (x: RateCtx) => finnes(x, 'aq:dodekylsulfat-', 'aq:palmitat-', 'aq:stearat-', 'aq:oleat-');
-/** Blir væsken merkbart varm, minst 4 grader, av xi mol omsatt når hvert mol gir kJ? */
-export const varmer = (x: RateCtx, xi: number, kJ: number) => xi * kJ > 4 * 4.2 * (x.V + x.Vorg);
+/** Kjennes glasset varmt, minst 8 grader over rommet, når xi mol omsatt gir kJ per mol? Under 30 °C kjennes glass kaldt eller lunkent i hånden. */
+export const varmer = (x: RateCtx, xi: number, kJ: number) => xi * kJ > 8 * 4.2 * (x.V + x.Vorg);
 export const cH = (x: RateCtx) => Math.pow(10, -x.pH);
 /** Total konsentrasjon (alle kompleks- og protoneringsformer) av en komponent. */
 export const tot = (x: RateCtx, r: Ref) => (x.V > 1e-7 ? x.n(r) / x.V : 0);

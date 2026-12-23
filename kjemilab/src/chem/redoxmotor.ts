@@ -156,6 +156,12 @@ const DELVIS: Record<string, string> = {
   [SER_PAR['AuCl4-/Au']]: 'Gulfargen blir svakere, og det felles brunt, finfordelt gull.', [SER_PAR['MnO4-/MnO4-2']]: 'Løsningen går fra fiolett mot grønn.',
   [SER_PAR['MnO4-/MnO2']]: 'Den fiolette fargen blir svakere, og det dannes brunt mangan(IV)oksid.', [SER_PAR['MnO4-2/MnO2']]: 'Den grønne fargen blir svakere, og det dannes brunt mangan(IV)oksid.',
 };
+/** Med stivelse eller tiocyanat i glasset er det komplekset man ser, ikke jodet eller jern(III)ionet. */
+const FARGE_MED: Record<string, [Ref, string]> = {
+  [SER_RED['I-']]: ['aq:stivelse', 'Jodet som dannes, farger stivelsen blåsvart.'], [SER_OX.I2]: ['aq:stivelse', 'Blåfargen av jod og stivelse forsvinner.'], [DELVIS[SER_OX.I2]]: ['aq:stivelse', 'Blåfargen av jod og stivelse blir svakere.'],
+  [SER_PAR['Cu+2/CuI']]: ['aq:stivelse', 'Jodet som dannes, farger stivelsen blåsvart, og det felles hvitt kobber(I)jodid.'],
+  [SER_RED['Fe+2']]: ['aq:SCN-', 'Løsningen blir rød av jern(III) og tiocyanat.'], [SER_OX['Fe+3']]: ['aq:SCN-', 'Rødfargen av jern(III) og tiocyanat blekner.'],
+};
 function serPar(par: string, oxN: string, redN: string): string | undefined {
   if (par === 'Cu+2/CuI' && redN !== 'I-') return 'Det dannes et hvitt bunnfall av kobber(I)jodid.';
   if (SER_PAR[par]) return SER_PAR[par];
@@ -276,13 +282,14 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
 
       const oxN = hoved(a.ox), redN = hoved(b.red), belegg = f.metall && f.avsatt;
       const farget = f.metall ? undefined : SER_PAR[a.id] ? oxN : (oxN === 'MnO4-' || oxN === 'CrO4-2') && redN === 'Fe+2' ? oxN : BLIR[redN] ?? oxN;
-      let ser = f.metall ? undefined : serPar(a.id, oxN, redN), nok = Infinity;
+      let ser = f.metall ? undefined : serPar(a.id, oxN, redN), nok = Infinity, delvis = false;
       if (ser && DELVIS[ser]) {
         const andel = (d: Record<Ref, number>) => { let v = Infinity; for (const r in d) if (!erProton(r) && r !== 'H2O' && f.stoich[r] < 0) v = Math.min(v, x.n(r) / -f.stoich[r]); return v; };
         // Er det permanganat igjen, går reduksjonsmiddelet dit og ikke til manganatet.
         nok = andel(b.red) / (andel(a.ox) + (oxN === 'MnO4-2' ? x.n('aq:MnO4-') : 0));
-        if (nok < 0.97) ser = DELVIS[ser];
+        if (nok < 0.97) { delvis = DELVIS[ser] !== ser; ser = DELVIS[ser]; }
       }
+      const med = ser ? FARGE_MED[ser] : undefined; if (med && x.n(med[0]) > 1e-6) ser = med[1];
       // Tabellverdiene (E°) kan elevene slå opp. De forklarer reaksjonen så lenge konsentrasjonene ikke har snudd rekkefølgen.
       const tabell = a.E0 > b.E0, E0 = tabell ? 'E° = ' : '';
       ut.push({
@@ -292,7 +299,7 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
           : f.metall ? (/^V/.test(oxN) ? SER_OX[oxN] : `${kap(nf(f.metall))} løses langsomt opp.`) : ser ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Det skjer en reaksjon, men fargen endrer seg ikke.'),
         // Løst oksygen fra lufta tar stoffet langsomt og uten at noen ser det.
         usynlig: (a.id === 'O2/H2O' && !f.metall && !f.avsatt && !ser) || nok < 0.15 || (a.id === 'Hg2Cl2/Hg' && x.n('s:Hg') < 0.3 * x.n('s:Hg2Cl2')) || (a.id === 'MnO4-2/MnO2' && x.n('s:MnO2') < 0.3 * x.n('aq:MnO4-2')),
-        nokkel: nok < 0.97 ? f.id + ':delvis' : undefined,
+        nokkel: delvis ? f.id + ':delvis' : undefined,
         forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${E0}${tall(tabell ? a.E0 : e(a), 2)} V) enn paret ${parNavn(b.id)} (${E0}${tall(tabell ? b.E0 : e(b), 2)} V)${tabell ? '' : ' ved konsentrasjonene i glasset'} `
           + `og tar elektroner fra ${nf(redN)}. ${kap(nf(redN))} oksideres, ${nf(oxN)} reduseres.`,
         synlig: farget && SYNLIG.has(farget) ? `aq:${farget}` : undefined,

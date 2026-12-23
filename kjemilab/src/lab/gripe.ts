@@ -37,7 +37,7 @@ export function gripBiter(w: World, v: Beholder, i: Beholder, act: Activity): Dr
   act.data = { fase: 'inn', hvor: 'bunn' };
   return { varighet: INN + TA + UT, holder: [v.id], steg: (_dt, x) => {
     const o = apning(w, i).pos, bunn = w.verdenspunkt(i.id, [0, ((p?.inner[0][1] ?? 0) + 0.3) * 0.01, 0]), ned = klem((x.t - INN * 0.5) / (INN * 0.5), 0, 1), opp = klem((x.t - INN - TA) / UT, 0, 1), y = o[1] + 0.03 + (bunn[1] - o[1] - 0.03) * (ned - opp);
-    const s = klem((i.mix && p ? rRand(p) / Math.max(0.03, hoydeAv(i)) : 1), 0, 0.5); // i et trangt rør må pinsetten stå nesten rett
+    const s = p && rRand(p) < 0.012 ? 0 : klem(p ? rRand(p) / Math.max(0.03, hoydeAv(i)) : 1, 0, 0.5); // i et trangt rør må pinsetten stå rett
     hold(w, v.id, start, gripepose(spiss, [spiss[0], spiss[1] + 0.1, spiss[2]], [o[0], y, o[2]], [s * 0.5, 1, s * 0.2]), x.t / (INN * 0.5));
     if (x.t >= INN + TA * 0.6 && !x.data.gjort) {
       x.data.gjort = true; x.data.fase = 'opp';

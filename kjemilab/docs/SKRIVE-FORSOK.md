@@ -161,20 +161,22 @@ Kolbeklemma når ut over plata, som står ved siden av stativfoten. Løftet komm
 
 ### Gløding i digel
 
+I leirtrekanten blir digelen 600–700 °C med blå flamme. Skal stoffet bare miste krystallvann, holder du flammen lav: kobbersulfat spaltes rundt 600 °C.
+
 ```js oppskrift
 { navn: 'digel i leirtrekant',
   oppsett: [
     { a: 'ta-fram', type: 'trefot', id: 'trefot', at: [0, 0] },
     { a: 'ta-fram', type: 'leirtrekant', id: 'trekant' }, { a: 'plasser', id: 'trekant', i: 'trefot' },
-    { a: 'ta-fram', type: 'digel', id: 'digel', innhold: [{ sub: 'CuSO4_5H2O', g: 2 }] }, { a: 'plasser', id: 'digel', i: 'trekant' },
+    { a: 'ta-fram', type: 'digel', id: 'digel', innhold: [{ sub: 'NaHCO3', g: 2 }] }, { a: 'plasser', id: 'digel', i: 'trekant' },
     { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner' }, { a: 'plasser', id: 'brenner', i: 'trefot' },
   ],
   handlinger: [
     { a: 'tenn', id: 'brenner' },
-    { a: 'sett', id: 'brenner', felt: 'luft', verdi: 0.7 },
+    { a: 'sett', id: 'brenner', felt: 'luft', verdi: 1 },
     { a: 'vent', s: 400 },
   ],
-  slutt: [{ t: 'temp', obj: 'digel', op: '>', C: 300 }, { t: 'fast', obj: 'digel', sub: 'CuSO4', minG: 1.2 }] }
+  slutt: [{ t: 'temp', obj: 'digel', op: '>', C: 550 }, { t: 'fast', obj: 'digel', sub: 'Na2CO3', minG: 1.2 }] }
 ```
 
 ### Kromatografi med blyant og linjal

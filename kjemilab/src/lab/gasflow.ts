@@ -429,8 +429,9 @@ function kondenser(w: World, o: Beholder, bro: LabObject, g: Gass, dt: number): 
   const bit = Mixture.fraDamp(lager, 23);
   rk.mem.kond = {}; rk.mem.sist = 0; rk.drypp++;
   const til = mottaker(w, kjoler);
-  if (til) hellI(w, til, bit);
-  else { sol(w, tut(w, kjoler), mL, [1, 1, 1]); w.meldSjelden('sol', 20, 'advarsel', 'Destillatet drypper på benken. Sett et glass under kjøleren.', kjoler.id); }
+  if (til) { hellI(w, til, bit); rk.mem.solFra = undefined; return; }
+  sol(w, tut(w, kjoler), mL, [1, 1, 1]); rk.mem.solFra ??= w.t;
+  if (w.t - rk.mem.solFra > 5) w.meldSjelden('sol', 20, 'advarsel', 'Destillatet drypper på benken. Sett et glass under kjøleren.', kjoler.id); // noen dråper går til spille når forlaget byttes
 }
 /** Molart volum av kondensert væske, mL/mol. */
 function molvolum(k: SubstanceId): number {

@@ -117,14 +117,14 @@ def kolbeklemme():
 
 
 def pinsett_lang():
-    """Rett pinsett 250 mm med butte, riflede tupper. Når ned i reagensrør og kolber."""
+    """Rett pinsett 250 mm med butte, riflede tupper. De nederste 15 cm er så slanke at de går ned i et reagensrør på 14 mm."""
     m = Modell('pinsett_lang', benk=False, ligger=True); L = 250.0
     for s, n in ((1, 'h'), (-1, 'v')):
-        nd = m.node(f'bein_{n}', (0, L - 5, 0), (0, 0, 1)); ys = np.linspace(0, L, 32); x = s * (0.75 + 5.6 * np.sin(np.clip((ys - 40) / 200, 0, 1) ** 0.85 * math.pi) * 0.8 + np.interp(ys, [0, 60, 180, 236, 250], [2.0, 1.5, 0.8, 0.3, 0.0]))
-        m.legg(baand(np.stack([x, ys, 0 * ys], 1), np.interp(ys, [0, 3, 60, 130, 190, 238, 250], [2.6, 3.4, 4.4, 9.6, 11, 10, 8]), np.interp(ys, [0, 20, 250], [0.9, 1.3, 1.5]), 0.45, (0, 0, 1)), 'staal_borstet', nd)
+        nd = m.node(f'bein_{n}', (0, L - 5, 0), (0, 0, 1)); ys = np.linspace(0, L, 32); x = s * (0.75 + 4.2 * np.sin(np.clip((ys - 40) / 200, 0, 1) ** 0.85 * math.pi) * 0.8 + np.interp(ys, [0, 60, 180, 236, 250], [2.0, 1.5, 0.8, 0.3, 0.0]))
+        m.legg(baand(np.stack([x, ys, 0 * ys], 1), np.interp(ys, [0, 3, 60, 130, 155, 190, 238, 250], [2.6, 3.4, 4.2, 5.8, 7.0, 10.5, 10, 8]), np.interp(ys, [0, 20, 250], [0.9, 1.3, 1.5]), 0.45, (0, 0, 1)), 'staal_borstet', nd)
         ix = lambda y: np.interp(y, ys, np.abs(x))
         for i in range(12):  # rifler til grepet
-            m.legg(boks(0.4, 0.9, 8.4, 0.15, 0.1, 1, 1, y=150 + i * 2.8, x=s * (1.0 + ix(150 + i * 2.8))), 'staal', nd)
+            m.legg(boks(0.4, 0.9, 7.6, 0.15, 0.1, 1, 1, y=172 + i * 2.8, x=s * (1.0 + ix(172 + i * 2.8))), 'staal', nd)
         for i in range(9):  # tenner på innsiden av tuppen
             m.legg(boks(0.35, 0.6, 2.6, 0.12, 0.1, 1, 1, y=1.0 + i * 1.3, x=s * (ix(1.0 + i * 1.3) - 0.55)), 'staal', nd)
     m.anker('spiss', 0, 0, 0, (0, -1, 0)); m.anker('grep', 0, 165, 0)

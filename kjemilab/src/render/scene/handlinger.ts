@@ -128,7 +128,7 @@ export class Handlinger {
       let r: Redskap;
       if (flaske) { const M = hva.M, st = substance.get(hva.sub), n0 = st ? navnILab(st, M !== undefined) : (d.navn as string), navn = `${n0.charAt(0).toUpperCase()}${n0.slice(1)}${M !== undefined ? ` ${tallN(M)} mol/L` : hva.pst !== undefined ? ` ${tallN(hva.pst)} %` : ''}`; r = new Redskap(this.c, new VesselView(reagentBottle(V), { etikett: navn })); r.view!.setKork(false); }
       else if (!vaat && !vis?.faste.length) return null;
-      else r = new Redskap(this.c, vaat ? (metode === 'pipette' ? 'pipette' : 'drapeteller') : metode === 'pinsett' ? 'pinsett' : 'spatel');
+      else r = new Redskap(this.c, vaat ? (metode !== 'pipette' ? 'drapeteller' : mL <= 5 ? 'pipette_liten' : 'pipette') : metode === 'pinsett' ? 'pinsett' : 'spatel', mL <= 1 ? '1' : mL <= 5 ? '5' : mL <= 10 ? '10' : '25');
       r.visuell = vis ?? null; let pulver: Pulver | undefined; const f = vis?.faste[0];
       if (!vaat && metode !== 'pinsett' && f) { pulver = new Pulver(1600); this.c.scene.add(pulver.object); Object.assign(pulver.p, { farge: f.farge, metallisk: f.metallisk, mm: f.form === 'krystaller' || f.form === 'granulat' ? 0.7 : 0.32 }); }
       return { r, mix, fast: vis, farge, pulver };

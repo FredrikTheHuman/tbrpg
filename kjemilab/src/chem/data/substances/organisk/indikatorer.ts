@@ -9,7 +9,7 @@ export const INDIKATORER: Substance[] = [
     fase: 's', tetthet: 1.3, smp: 261.2, Hf: -535,
     klasse: ['indikator', 'organisk'], former: ['pulver', 'krystaller'], farge: '#fdfcf8', etanol: 8,
     aq: { stoich: { 'fenolftalein-2': 1, 'H+': 2 }, s: [[20, 0.04], [25, 0.04]] },
-    ghs: [],
+    ghs: ['GHS08'], H: ['H341', 'H350', 'H361'], signal: 'Fare',
     beskrivelse: 'Fast fargestoff til å lage fenolftaleinløsning. Slår om fra fargeløs til rosafiolett ved pH 8,2–10,0.', paaHylla: true,
   },
   {

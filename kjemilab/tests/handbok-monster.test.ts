@@ -185,7 +185,7 @@ const guide = readFileSync(new URL('../docs/SKRIVE-FORSOK.md', import.meta.url),
 const OPPSKRIFTER = [...guide.matchAll(/```js oppskrift\n([\s\S]*?)```/g)].map((m) => new Function(`return (${m[1]})`)() as Oppskrift);
 
 describe('oppskriftene i docs/SKRIVE-FORSOK.md', () => {
-  test('alle åtte er med', () => { expect(OPPSKRIFTER.map((o) => o.navn)).toEqual(['titrering', 'gassoppsamling', 'filtrering', 'destillasjon', 'elektrolyse', 'reagensrørserie', 'oppvarming', 'kalorimeter']); });
+  test('alle er med', () => { expect(OPPSKRIFTER.map((o) => o.navn)).toEqual(['titrering', 'gassoppsamling', 'bad på løft', 'digel i leirtrekant', 'papirkromatografi', 'filtrering', 'destillasjon', 'elektrolyse', 'reagensrørserie', 'oppvarming', 'kalorimeter']); });
   test.each(OPPSKRIFTER.map((o) => [o.navn, o] as const))('%s virker', (_, o) => {
     const w = new World(), farer: string[] = [];
     w.on((e) => { if (e.type === 'melding' && e.niva === 'fare') farer.push(e.tekst); });

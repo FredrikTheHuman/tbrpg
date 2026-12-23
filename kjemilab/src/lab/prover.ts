@@ -399,7 +399,7 @@ function trekkTrad(w: World, v: Beholder, i: Beholder, a: TestAction, act: Activ
   let sagt = cm0 > 0, tomt = 0;
   act.data = { fase: 'inn', hvor: 'væske', trad: 0 };
   return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (dt, x) => {
-    const flate = w.verdenspunkt(i.id, [0, w.niva(i), 0]), opp = klem((x.t - INN) / 3, 0, 1) * (hoydeAv(i) + 0.1);
+    const flate = w.verdenspunkt(i.id, [0, w.niva(i), 0]), opp = klem((x.t - INN) / 3, 0, 1) * (hoydeAv(i) + 0.06);
     hold(w, v.id, start, gripepose(spiss, [spiss[0], spiss[1] + 0.12, spiss[2]], [flate[0], flate[1] + opp, flate[2]], [0.45, 0.9, 0.1]), x.t / INN);
     if (x.t < INN) return false;
     x.data.fase = 'trekk';

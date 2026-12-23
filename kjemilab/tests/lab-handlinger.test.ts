@@ -113,7 +113,7 @@ describe('prøver', () => {
     const x = l.spill({ a: 'test', verktoy: 'f', i: 'r' }); expect(x.resultat).toContain('oksygen'); expect(l.w.objects.get('f')!.state.tent).toBe(true); expect(l.w.test({ t: 'hendelse', id: 'test-oksygen', obj: 'r' })).toBe(true);
   });
   it('brennende flis: pop i hydrogen, og slukner i karbondioksid', () => {
-    const h = gass('H2', 1.0e-3); h.ta('treflis', 'f', 0.2, 0, undefined, { state: { tent: true } }); expect(h.spill({ a: 'test', verktoy: 'f', i: 'r' }).resultat).toContain('hydrogen'); expect(h.hendt.some((e) => e.type === 'lyd' && e.lyd === 'pop')).toBe(true);
+    const h = gass('H2', 1.0e-3); h.ta('treflis', 'f', 0.2, 0, undefined, { state: { tent: true } }); expect(h.spill({ a: 'test', verktoy: 'f', i: 'r' }).resultat).toMatch(/hydrogen/i); expect(h.hendt.some((e) => e.type === 'lyd' && e.lyd === 'pop')).toBe(true);
     const c = gass('CO2', 1.0e-3); c.ta('treflis', 'f', 0.2, 0, undefined, { state: { tent: true } }); expect(c.spill({ a: 'test', verktoy: 'f', i: 'r' }).resultat).toContain('slukner'); expect(c.w.objects.get('f')!.state.tent).toBe(false);
     const n = lagLab(); n.ta('reagensror', 'r', 0); n.w.step(1); n.ta('treflis', 'f', 0.2, 0, undefined, { state: { glor: true } }); expect(n.spill({ a: 'test', verktoy: 'f', i: 'r' }).resultat).toContain('vanlig luft');
     const u = lagLab(); u.ta('reagensror', 'r', 0); u.ta('treflis', 'f', 0.2); expect(u.nekt({ a: 'test', verktoy: 'f', i: 'r' })).toContain('Tenn');

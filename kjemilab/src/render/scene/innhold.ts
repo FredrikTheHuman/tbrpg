@@ -3,6 +3,7 @@ import { Matrix4, Vector3 } from 'three';
 import { Slag, stykkerFraNett, stykkerFraProfil, type Stykke } from '../vessel/kropper.ts';
 import type { Kabler } from './kabler.ts';
 import type { Ting } from './ting.ts';
+import type { Trader } from './trad.ts';
 
 /** Lange, enkle former. Alt annet (spiraler, papir, tenger) finnes ved å lete i dybdebildet. */
 const ENKLE = new Set(['glasstav', 'termometer', 'temperatursensor', 'phelektrode', 'konduktivitetsmaler', 'spatel', 'rorermagnet', 'pipette', 'pipette_liten', 'drapeteller', 'flammetrad', 'treflis', 'lakmuspapir', 'phpapir']);
@@ -17,7 +18,7 @@ function former(t: Ting): readonly Stykke[] | null {
   let s = huskes.get(o); if (!s) { s = stykkerFraNett(o); if (s.length) huskes.set(o, s); } return s;
 }
 
-export function finnInnhold(ting: Map<string, Ting>, kabler: Kabler) {
+export function finnInnhold(ting: Map<string, Ting>, kabler: Kabler, trader: Trader) {
   for (const k of ting.values()) {
     const v = k.view; if (!v) continue; v.nullstillKropper(); const P = k.object.matrixWorld.elements, R = v.radius, H = v.hoyde;
     for (const t of ting.values()) {
@@ -26,5 +27,6 @@ export function finnInnhold(ting: Map<string, Ting>, kabler: Kabler) {
       const S = former(t); if (S?.length) { t.object.userData.kjentForm = true; v.leggKropper(S, t.object.matrixWorld); }
     }
     for (const L of kabler.kroklinjer()) { if (_p.copy(L[0].a).distanceTo(k.object.position) < H + 0.1) v.leggKropper(L, rot.identity()); }
+    for (const [L, M] of trader.linjer()) if (_p.copy(L[0].a).applyMatrix4(M).distanceTo(k.object.position) < H + 0.1) v.leggKropper(L, M);
   }
 }
