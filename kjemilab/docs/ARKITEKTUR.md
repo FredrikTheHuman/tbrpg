@@ -90,6 +90,8 @@ Hele setninger leses i tre lag, og `tolkKommando` i `ui/kommandotolk.ts` binder 
 3. *Mengden kan stå hvor som helst:* foran, bak et komma, etter stoffet eller i neste ledd («finn natriumtiosulfat og løs 4 g», «eddik i glasset, en dl»). Et mål bak et komma hører til stoffet, ikke til størrelsen på glasset.
 4. *Samme stoff nevnt to ganger* i én setning («fiskeolje, altså tran», «sitronbrus, typ Sprite») er ett stoff. Den omtalen som har mengde, vinner. «Av hver» gjelder stoffene som er nevnt, ikke glassene på benken.
 5. *Bare et slag stoff* («syre», «noe basisk») gir et spørsmål med tre–fire vanlige valg.
+6. *Stavefeil* rettes av seg selv bare når ordet ikke kan bety noe annet: ombyttede nabobokstaver, enkel eller dobbel konsonant, glemt aksent eller bindestrek, og bare når ett stoff er i nærheten. Ellers står forslaget på en knapp, og ingenting tas fram. «Kalklut» er ikke «kalilut», «vanngass» er ikke «vannglass», og «mentaol» kan være både metanol og mentol.
+7. *Finnes ikke stoffet,* pek på det nærmeste som gjør samme nytte, og velg etter det folk er ute etter: titanionet i titan(III)klorid, ikke kloridet; bensin for totaktsbensin; kokosfett for palmeolje.
 
 Et nytt verb, fyllord eller beholdernavn er én linje i `setningsord.ts`. Et nytt mønster i `kommandotolk.ts` trengs bare når grepet er nytt. Fasiten er `tests/setninger.test.ts` med setningene i `tests/data/setninger-*.json`.
 
