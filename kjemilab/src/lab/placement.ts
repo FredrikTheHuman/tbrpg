@@ -2,7 +2,7 @@
 import { CATALOG, erBeholder, hvile, utstyr } from './catalog.ts';
 import { klem, qY, rot } from './geom.ts';
 import type { Action, LabObject, ObjId, SlotDef, Vec3 } from './types.ts';
-import type { World } from './world.ts';
+import { stor, type World } from './world.ts';
 
 /** Arbeidsflaten på benken, m. */
 export const BENK = { x: [-0.95, 0.95], z: [-0.32, 0.34] } as const;
@@ -83,7 +83,6 @@ export function finnSpor(w: World, b: LabObject, f: LabObject, slot?: string): {
   }
   return { grunn: grunn ?? fullt ?? `${B.navn} passer ikke ${slot ? `i sporet «${slot}» på` : 'i'} ${nf}.` };
 }
-const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export interface Sporforslag { i: ObjId; slot: string; navn: string; pos: Vec3; avstand: number }
 /** Spor nær et punkt på benken der objektet kan festes, nærmeste først. */
@@ -126,6 +125,7 @@ function alene(w: World, id: ObjId): Mulig[] {
   const o = w.objekt(id); if (!o) return [];
   const d = utstyr(o.type), ut: Mulig[] = [], legg = (action: Action, navn: string) => ut.push({ action, navn });
   if (o.state.tent !== undefined && !d.kontroller?.some((k) => k.type === 'knapp' && k.navn.startsWith('Tenn'))) legg(o.state.tent ? { a: 'slukk', id } : { a: 'tenn', id }, o.state.tent ? 'Slukk' : 'Tenn');
+  if (w.barn(id, 'ror').some((x) => !x.state.veltet)) legg({ a: 'tipp', id }, 'Tipp kolben, så det lille røret velter');
   for (const k of d.kontroller ?? []) if (k.type === 'knapp') { const action = k.action(o); legg(action, action.a === 'tenn' ? 'Tenn' : action.a === 'slukk' ? 'Slukk' : k.navn); }
   if (o.mix && !o.mix.isEmpty && d.profil && o.type !== 'gassproyte') {
     if (o.type !== 'morter' && o.type !== 'byrette') legg({ a: 'rør', id }, 'Rør om');
@@ -158,6 +158,7 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (papir && b.mix) { if (b.mix.volume > 0.05) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'væske' }, 'Dypp papiret i væsken'); if (B.profil) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'munning' }, 'Hold fuktet papir over åpningen'); }
   if (a.type === 'flammetrad' && b.mix && !b.mix.isEmpty) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'væske' }, 'Dypp tråden');
   if (flammekilde && b.state.tent && a.mix && (IFLAMMEN.has(a.type) || a.type === 'reagensror')) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'flamme', s: a.type === 'reagensror' ? 20 : 6 }, 'Hold i flammen');
+  if (a.type === 'pinsett' && b.mix?.state.solids.some((l) => l.sub.startsWith('nylon'))) legg({ a: 'test', verktoy: ia, i: ib }, 'Grip hinnen og trekk opp en tråd');
   if (a.type === 'magnet' && b.mix) legg({ a: 'test', verktoy: ia, i: ib }, 'Før magneten bort til');
 
   for (const s of B.slots) { const r = finnSpor(w, a, b, s.id); if ('slot' in r) legg({ a: 'plasser', id: ia, i: ib, slot: s.id }, `Sett ${na} ${s.navn ?? 'i'} ${nb}`); }

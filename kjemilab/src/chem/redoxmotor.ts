@@ -19,6 +19,8 @@ export interface RedoksRate {
   observasjon: string;
   forklaring: string;
   effekter?: KineticReaction['effekter'];
+  /** Det fargede stoffet observasjonen handler om, og hvor mye av det (mol/L) som skal til før man ser det. */
+  synlig?: { ref: Ref; c: number };
   /** Cellespenning for reaksjonen under gjeldende forhold, V. */
   dE: number;
 }
@@ -123,6 +125,7 @@ const NAVN: Record<string, string> = {
   'S2O3-2': 'tiosulfationer', 'SO3-2': 'sulfittioner', 'S2O8-2': 'peroksodisulfationer', 'ClO-': 'hypoklorittioner', 'ClO3-': 'klorationer', 'BrO3-': 'bromationer', 'IO3-': 'jodationer', 'askorbat-': 'askorbinsyre',
   'NO2-': 'nitrittioner', 'S-2': 'sulfid', 'C2O4-2': 'oksalat', 'HCOO-': 'metansyre', 'VO2+': 'vanadium(V)', 'VO+2': 'vanadium(IV)', 'V+3': 'vanadium(III)', 'V+2': 'vanadium(II)', 'Ag+': 'sølvioner',
   'Pb+2': 'blyioner', 'Ni+2': 'nikkelioner', 'Co+2': 'koboltioner', 'Co+3': 'kobolt(III)ioner', 'Zn+2': 'sinkioner', 'Cd+2': 'kadmiumioner', 'Hg+2': 'kvikksølvioner', 'Bi+3': 'vismutioner', 'Mn+2': 'manganioner',
+  'AuCl4-': 'gull(III)', Au: 'gull', 'Hg2+2': 'kvikksølv(I)ioner', Hg2Cl2: 'kvikksølv(I)klorid', 'BrO-': 'hypobromittioner',
   'Fe(CN)6-3': 'heksacyanoferrat(III)', 'Fe(CN)6-4': 'heksacyanoferrat(II)', 'AgCl': 'sølvklorid', 'PbO2': 'bly(IV)oksid', 'PbSO4': 'blysulfat', 'CuI': 'kobber(I)jodid', 'CuCl': 'kobber(I)klorid', 'S': 'svovel',
   'dehydroaskorbinsyre': 'dehydroaskorbinsyre', 'S4O6-2': 'tetrationationer', 'Br3-': 'tribromidioner', 'SO4-2': 'sulfationer', 'NO3-': 'nitrationer',
 };
@@ -133,8 +136,12 @@ const SER_OX: Record<string, string> = {
   'Cl2': 'Den svakt gulgrønne fargen og klorlukten forsvinner.', 'ClO-': 'Den svakt gule fargen og klorlukten blir borte.',
 };
 const SER_RED: Record<string, string> = { 'I-': 'Løsningen blir gulbrun av jod.', 'Br-': 'Løsningen blir gul til oransje av brom.', 'Fe+2': 'Løsningen blir gul av jern(III).' };
+/** Absorbans 0,03 i et 3 cm bredt glass: c = 0,01/ε. */
+const SYNLIG: Record<string, number> = { 'MnO4-': 5e-6, 'CrO4-2': 1e-5, I2: 1.5e-5, Br2: 7e-5, 'Fe+3': 2e-4, 'VO2+': 5e-4, 'VO+2': 1e-3, 'V+3': 1e-3 };
+const BLIR: Record<string, string> = { 'I-': 'I2', 'Br-': 'Br2', 'Fe+2': 'Fe+3' };
 /** Hele par der fargene ikke følger av ett av stoffene alene. */
 const SER_PAR: Record<string, string> = {
+  'AuCl4-/Au': 'Gulfargen forsvinner, og det felles brunt, finfordelt gull.', 'Hg+2/Hg2+2': 'Det dannes hvitt kvikksølv(I)klorid.', 'Hg2Cl2/Hg': 'Det hvite bunnfallet blir grått av finfordelt kvikksølv.',
   'MnO4-/MnO4-2': 'Løsningen går fra fiolett til grønn.', 'MnO4-/MnO2': 'Den fiolette fargen forsvinner, og det dannes brunt mangan(IV)oksid.', 'MnO4-2/MnO2': 'Den grønne fargen forsvinner, og det dannes brunt mangan(IV)oksid.',
   'Cu+2/CuI': 'Løsningen blir brun av jod, og det dannes et hvitt bunnfall av kobber(I)jodid.', 'Cu+2/CuCl': 'Det dannes et hvitt bunnfall av kobber(I)klorid.',
 };
@@ -146,7 +153,7 @@ function serPar(par: string, oxN: string, redN: string): string | undefined {
   if (redN === 'S-2') return `${SER_OX[oxN] ? SER_OX[oxN] + ' ' : ''}Løsningen blir blakk og gulhvit av svovel.`;
   return SER_RED[redN] ?? SER_OX[oxN];
 }
-const BELEGG: Record<string, string> = { Cu: 'Det legger seg et rødbrunt belegg av kobber', Ag: 'Det vokser grå, glitrende nåler av sølv', Pb: 'Det vokser grå blader av bly', Sn: 'Det vokser blanke nåler av tinn', Zn: 'Det legger seg et grått belegg av sink' };
+const BELEGG: Record<string, string> = { Cu: 'Det legger seg et rødbrunt belegg av kobber', Ag: 'Det vokser grå, glitrende nåler av sølv', Pb: 'Det vokser grå blader av bly', Sn: 'Det vokser blanke nåler av tinn', Zn: 'Det legger seg et grått belegg av sink', Au: 'Det legger seg et brunt til gullfarget belegg av gull' };
 const hoved = (d: Record<Ref, number>) => { const r = Object.keys(d).find((k) => !erProton(k) && k !== 'H2O')!; return r.slice(r.indexOf(':') + 1); };
 const kap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const nf = (id: string) => NAVN[id] ?? id;
@@ -172,6 +179,9 @@ export function omfangTilLikevekt(st: Record<Ref, number>, lnK: number, x: RateC
   return lo;
 }
 
+/** Komplekser som sitter så hardt at bare de frie ionene reagerer. */
+const TREGE: Record<Ref, Ref[]> = { 'aq:Cu+': ['aq:CuS2O3-', 'aq:Cu(S2O3)2-3', 'aq:Cu(S2O3)3-5', 'aq:Cu(CN)2-', 'aq:Cu(CN)4-3'] };
+
 /** Alle redoksreaksjoner som går av seg selv i blandingen akkurat nå, med hastighet i mol/s. */
 export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
   if (x.pH === 7 && x.V > 1e-7) { const h = x.c('aq:H+'); if (h > 1e-6) x = { ...x, pH: -Math.log10(h) }; } // uten vann er pH udefinert
@@ -181,7 +191,7 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
   const mc = new Map<Ref, number>();
   /** Fri konsentrasjon; komplekser teller med 20 % i hastigheten fordi de også reagerer, bare langsommere. */
   const c = (r: Ref) => { let v = mc.get(r); if (v === undefined) mc.set(r, (v = x.c(r))); return v; };
-  const cr = (r: Ref) => { const fri = c(r); return erLoest(r) ? fri + 0.2 * Math.max(0, x.n(r) / V - fri) : fri; };
+  const cr = (r: Ref) => { const fri = c(r); if (!erLoest(r)) return fri; let b = x.n(r) / V - fri; if (TREGE[r] && b > 0) for (const k of TREGE[r]) b -= x.c(k); return fri + 0.2 * Math.max(0, b); };
   const finnes = (d: Record<Ref, number>) => {
     for (const r in d) if (r !== 'H2O' && !erProton(r) && (r.startsWith('s:') ? x.area(r.slice(2)) <= 0 : x.n(r) <= 1e-12)) return false;
     return true;
@@ -249,6 +259,7 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
       if (!(rate > 0)) continue;
 
       const oxN = hoved(a.ox), redN = hoved(b.red), belegg = f.metall && f.avsatt;
+      const farget = f.metall || SER_PAR[a.id] ? undefined : (oxN === 'MnO4-' || oxN === 'CrO4-2') && redN === 'Fe+2' ? oxN : BLIR[redN] ?? oxN;
       ut.push({
         id: f.id, par: [a.id, b.id], stoich: f.stoich, rate, dE, ligning: x.pH < 6 && f.dikromat ? f.dikromat : x.pH > (f.stoich['aq:H+'] < 0 ? 6 : 9) ? f.basisk : f.ligning,
         navn: `${kap(nf(redN))} oksideres av ${nf(oxN)}`,
@@ -256,6 +267,7 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
           : f.metall ? `${kap(nf(f.metall))} løses langsomt opp.` : serPar(a.id, oxN, redN) ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Ingen tydelig fargeendring.'),
         forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${e(a).toFixed(2).replace('.', ',')} V) enn paret ${b.id.replace('/', ' / ')} (${e(b).toFixed(2).replace('.', ',')} V) `
           + `og tar elektroner fra ${nf(redN)}. ${kap(nf(redN))} oksideres, ${nf(oxN)} reduseres.`,
+        synlig: farget && SYNLIG[farget] ? { ref: 'aq:' + farget, c: SYNLIG[farget] } : undefined,
         effekter: belegg ? { paa: f.metall, form: 'belegg' } : f.avsatt ? { form: 'bunnfall' } : undefined,
       });
     }

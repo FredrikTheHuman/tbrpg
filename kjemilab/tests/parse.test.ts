@@ -76,7 +76,7 @@ describe('faste stoffer og former', () => kjor([
   ['sinkstøv 2 g', { sub: 'Zn', g: 2, form: 'pulver' }],
   ['magnesiumbånd 5 cm', { sub: 'Mg', form: 'band', g: 0.0522 }, /^5 cm magnesiumbånd/],
   ['kobbertråd 10 cm', { sub: 'Cu', form: 'trad' }],
-  ['aluminiumsfolie 1 g', { sub: 'Al', form: 'plate', g: 1 }],
+  ['aluminiumsfolie 1 g', { sub: 'Al', form: 'folie', g: 1 }],
   ['stålull 1 g', { sub: 'Fe', form: 'fiber', g: 1 }, '1 g stålull (jern)'],
   ['to jernspikre', { sub: 'Fe', form: 'spiker', g: 5.04 }],
   ['2 kobberplater', { sub: 'Cu', form: 'plate' }],

@@ -19,7 +19,7 @@ import { tolkFormel } from './formula.ts';
 
 // ---------------------------------------------------------------- flyktig tilstand
 
-interface Aktivitet { mol: number; sist: number; aktiv: boolean }
+interface Aktivitet { mol: number; sist: number; aktiv: boolean; /** Er dette løpet av prosessen meldt? */ meldt?: boolean; /** rt.nytt da prosessen sist ble meldt */ nytt?: number }
 
 /** Alt som bare gjelder øyeblikket. Lagres ikke med tilstanden. */
 export interface Runtime {
@@ -47,7 +47,15 @@ export interface Runtime {
   Tglod: Record<SubstanceId, number>;
   akt: Map<string, Aktivitet>;
   ventende: ChemEvent[];
-  meld(ev: ChemEvent, mol: number, terskel?: number): boolean;
+  /** `nokkel` skiller løp av prosesser som har samme id. */
+  meld(ev: ChemEvent, mol: number, terskel?: number, nokkel?: string): boolean;
+  /** Vokser når noe nytt skjer med innholdet: et nytt stoff (1), mer av det gamle (andelen), en flamme, stor temperaturendring. */
+  nytt: number;
+  /** Stoffer som har vært i glasset, og hvor mye fast stoff (mol) som er lagt i av hvert */
+  kjent: Map<string, number>;
+  Tmerke: number; tent: boolean;
+  /** Fargeskifter som er meldt: hvor mange ganger, og rt.nytt da */
+  skift: Map<string, { n: number; nytt: number }>;
   /** Kompleks → andel sist, for hysterese */
   andel: Map<string, number>;
   /** Mengden av hvert bunnfall da det sist ble meldt, mol */
@@ -70,14 +78,18 @@ export function nyRuntime(): Runtime {
     t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0, skumFarge: [0.9, 0.9, 0.9],
     roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
     akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { siste: null, ny: null, stabil: 0, meldt: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
-    // En prosess meldes når den starter. Den må ha ligget nede i 4 s før den kan meldes på nytt.
-    meld(ev, mol, terskel = 1e-7) {
-      let a = rt.akt.get(ev.id);
-      if (!a) rt.akt.set(ev.id, (a = { mol: 0, sist: rt.t, aktiv: false }));
-      if (rt.t - a.sist > 4) { a.aktiv = false; a.mol = 0; }
+    nytt: 1, kjent: new Map(), Tmerke: NaN, tent: false, skift: new Map(),
+    // En prosess meldes når den starter. For å meldes igjen må den ha ligget nede i 4 s, og noe nytt må ha skjedd med innholdet siden sist.
+    // Ellers ville hver dråpe i en titrering gitt samme melding.
+    meld(ev, mol, terskel = 1e-7, nokkel = ev.id) {
+      let a = rt.akt.get(nokkel);
+      if (!a) rt.akt.set(nokkel, (a = { mol: 0, sist: rt.t, aktiv: false }));
+      if (rt.t - a.sist > 4) { a.aktiv = a.meldt = false; a.mol = 0; }
       a.mol += mol; a.sist = rt.t;
-      if (a.aktiv || a.mol < terskel) return false;
+      if (a.meldt || a.mol < terskel) return false;
       a.aktiv = true;
+      if (a.nytt !== undefined && rt.nytt - a.nytt < 1 || !ev.tekst) return false;
+      a.meldt = true; a.nytt = rt.nytt;
       rt.ventende.push({ ...ev, t: rt.t, mol: a.mol });
       return true;
     },
@@ -85,8 +97,23 @@ export function nyRuntime(): Runtime {
   return rt;
 }
 
-/** Har prosessen vært aktiv nylig? Sparer arbeidet med å lage hendelsestekst. */
-const erAktiv = (rt: Runtime, id: string) => { const a = rt.akt.get(id); return !!a && a.aktiv && rt.t - a.sist <= 4; };
+/** Er prosessen i gang uten at det er noe nytt å si om den? Sparer arbeidet med å lage hendelsestekst. */
+const erAktiv = (rt: Runtime, id: string) => { const a = rt.akt.get(id); return !!a && a.aktiv && rt.t - a.sist <= 4 && (a.meldt === true || rt.nytt - (a.nytt ?? -9) < 1); };
+
+/** Regner ut hvor mye nytt det er i det som helles i. Kalles før stoffene er slått sammen. */
+export function nyhet(m: Mixture, inn: Mixture): void {
+  const rt = m.rt, s = m.state, t = inn.state, har = (k: string) => { if (!rt.kjent.has(k)) rt.kjent.set(k, 0); };
+  if (m.isEmpty && !rt.kjent.size) rt.nytt++;
+  for (const k in s.aq) har(k); for (const k in s.org) har(k); for (const k in s.gas) har(k); for (const l of s.solids) har(l.sub);
+  const V = m.Vp + inn.Vp; let ny = false;
+  for (const k in t.aq) if (!rt.kjent.has(k)) { if (t.aq[k] > 1e-5 * V) ny = true; else continue; rt.kjent.set(k, 0); }
+  for (const f of [t.org, t.gas]) for (const k in f) if (f[k] > 1e-7 && !rt.kjent.has(k)) { ny = true; rt.kjent.set(k, 0); }
+  for (const l of t.solids) { const q = rt.kjent.get(l.sub); if (q === undefined) ny = true; else rt.nytt += q > 0 ? Math.min(1, l.mol / q) : 0.5; rt.kjent.set(l.sub, (q ?? 0) + l.mol); }
+  if (ny) rt.nytt++;
+  const g = m.totalmasse(), v = t.water * VANN.M; let til = v;
+  for (const k in t.aq) til += t.aq[k] * m.db.spes.get(k)!.M; for (const k in t.org) til += t.org[k] * m.db.info(k).M;
+  rt.nytt += Math.min(1, (2 * Math.max(0, til)) / (g + til + 1e-12));
+}
 
 type Env = MixEnv;
 
@@ -103,6 +130,10 @@ function fyllEnv(m: Mixture, e: Partial<MixEnv>): Env {
 export function step(m: Mixture, dt: number, env: Partial<MixEnv>): StepResult {
   const rt = m.rt, e = fyllEnv(m, env), gasOut: Record<SubstanceId, number> = {};
   rt.kapasitet = e.capacity; rt.apning = e.opening; rt.omroring = e.stir;
+  if (e.tent && !rt.tent) rt.nytt++;
+  rt.tent = e.tent;
+  // To slike sprang er nok til å melde kokingen på nytt når glasset har vært avkjølt.
+  if (!(Math.abs(m.state.T - rt.Tmerke) < Math.max(20, 0.3 * (m.state.T - 293)))) { if (rt.Tmerke > 0) rt.nytt += 0.5; rt.Tmerke = m.state.T; }
   if (!(dt > 0)) return { events: hent(rt), gasOut };
   const rolig = rt.stille && e.heatW === 0 && !e.tent && Math.abs(m.state.T - e.Tamb) < 0.3 && Math.abs((m.state.mem._Cves ?? 0) - e.Cves) < 1e-9;
   if (rolig && (rt.vent += dt) < 0.5) { rt.t += dt; return { events: hent(rt), gasOut }; }
@@ -228,6 +259,13 @@ function smelting(m: Mixture, x: Trinn): void {
   for (const l of [...s.solids]) {
     const i = m.db.info(l.sub), d = i.s;
     if (d.formula === 'H2O') { vann = true; continue; }
+    if (d.metallisk && d.kp !== undefined && s.T > d.kp + 273.15 && x.e.opening > 0) {
+      // Et metall blir ikke varmere enn kokepunktet. Dampen går opp i rommet og brenner der.
+      const n = Math.min(l.mol, ((s.T - d.kp - 273.15) * (m.cp() + x.e.Cves)) / 1000 / (i.HfG - i.Hf));
+      l.area *= 1 - n / l.mol; l.mol -= n; m.ryddFast();
+      slippUt(m, x, l.sub, n); m.settEntalpi(x.E); x.aktiv = true;
+      continue;
+    }
     if (d.smp === undefined || !d.dHfus) continue;
     const Tm = d.smp + 273.15, C = m.cp() + x.e.Cves;
     if (!l.smeltet && s.T > Tm) {
@@ -266,7 +304,9 @@ function is(m: Mixture, x: Trinn): void {
     s.water += tatt; m.ryddFast(); m.settEntalpi(x.E); x.aktiv = true;
     if (tatt > 0 && !erAktiv(m.rt, 'frysing:is')) m.rt.meld({ t: m.rt.t, kind: 'smelting', id: 'smelting:is', navn: 'Is', tekst: 'Isen smelter.', type: ['faseovergang'], ligning: 'H₂O(s) → H₂O(l)' }, tatt, 1e-5);
   } else if (dT < (isen.length ? -1e-3 : -1.5) && s.water > 1e-9) {
-    const n = Math.min(maks, 0.9 * s.water) * (isen.length ? 1 - Math.exp(-x.h * 0.5) : 1);
+    // Det som er løst, blir igjen i vannet. Isen kan ikke vokse forbi vannaktiviteten som svarer til temperaturen.
+    const aT = Math.exp((VANN.dHfus * 1000 / R) * (1 / 273.15 - 1 / s.T)), igjen = Math.min(1, (((1 - aw) / aw) * aT) / Math.max(1 - aT, 1e-6));
+    const n = Math.min(maks, 0.9 * s.water, (1 - igjen) * s.water) * (isen.length ? 1 - Math.exp(-x.h * 0.5) : 1);
     if (n < 1e-10) return;
     s.water -= n;
     const id = isen[0]?.sub ?? 'H2O', i = m.db.info(id);
@@ -346,13 +386,18 @@ export function kokepunkt(m: Mixture, P = 1.01325): number | null {
 }
 
 function koking(m: Mixture, x: Trinn): void {
+  // Sammensetningen endrer seg mens det koker, så hver runde tar bare en del. Er det svært varmt, må det flere runder til før væsken er ved kokepunktet.
+  for (let k = 0; k < 40 && kokRunde(m, x); k++);
+}
+/** Sant når det fortsatt er for varmt til at væsken kan være flytende. */
+function kokRunde(m: Mixture, x: Trinn): boolean {
   const s = m.state, { e } = x;
-  if (s.T < 300) return;
+  if (s.T < 300) return false;
   let P = e.P;
   if (e.opening === 0) { let n = 0; for (const k in s.gas) n += s.gas[k]; P = Math.max(0.02, (n * Rbar * s.T) / x.Vh); }
   let fl = damptrykk(m, s.T), p = 0;
   for (const f of fl) p += f.p;
-  if (p <= P || !fl.length) return;
+  if (p <= P || !fl.length) return false;
   // Kokepunkt ved sekantsøk i ln p mot 1/T
   let Tb = s.T;
   for (let k = 0; k < 12; k++) {
@@ -370,7 +415,7 @@ function koking(m: Mixture, x: Trinn): void {
   let del = 1;
   for (const g of gr.values()) { const q = (n * g.p) / p; if (q > 0.12 * g.n && g.n > 1e-4 * tot) del = Math.min(del, (0.12 * g.n) / q); }
   n *= del;
-  if (!(n > 0)) return;
+  if (!(n > 0)) return false;
   for (const f of fl) { const g = gr.get(f.gass)!, q = Math.min(f.n, (n * g.p * f.n) / (p * g.n)); taVaeske(m, f, q); s.gas[f.gass] = (s.gas[f.gass] ?? 0) + q; }
   x.kokeMol += n; x.aktiv = true;
   m.settEntalpi(x.E);
@@ -378,6 +423,7 @@ function koking(m: Mixture, x: Trinn): void {
     const hoved = [...fl].sort((a, b) => b.p - a.p)[0];
     m.rt.meld({ t: m.rt.t, kind: 'koking', id: 'koking', navn: 'Koking', type: ['faseovergang'], tekst: `Væsken koker ved ${(Tb - 273.15).toFixed(0)} °C. Dampen er mest ${hoved.i.s.navn}.`, forklaring: 'Damptrykket er like stort som lufttrykket, så det dannes dampbobler nede i væsken.' }, n, 1e-6);
   } else m.rt.meld({ t: m.rt.t, kind: 'koking', id: 'koking', tekst: '' }, n);
+  return del < 1 && s.T > Tb + 5;
 }
 
 // ---------------------------------------------------------------- oppløsning og felling
@@ -433,11 +479,16 @@ function opplosning(m: Mixture, x: Trinn): void {
     const fart = base ? 1 + 3 * Math.min(1, (5 - pHfor) / 2) : 1;
     // Når væsken ikke fyller mellomrommene i pulveret, er det bare det fuktige som løses. Omrøring fordeler fuktigheten.
     const vaatt = Math.min(1, (m.Vp * 1000) / (0.4 * m.fastVolum + 1e-9)), fukt = vaatt >= 1 ? 1 : vaatt * (vaatt + (1 - vaatt) * Math.min(1, 0.01 + x.e.stir));
-    const rate = (fukt * fart * km * A * (met / L.V)) / 1000;
+    const hinne = base && i.likevekt ? produktlag(m, i, A, x.h) : undefined;
+    const rate = (fukt * fart * km * A * (met / L.V)) / 1000 / (hinne ? 1 + hinne.q / 1e-6 : 1);
     let dn = Math.min(n, met * (1 - Math.exp((-rate * x.h) / met)));
     if (n - dn < 1e-4 * n && n < met) dn = n;
     if (aq.h2o && aq.h2o < 0) dn = Math.min(dn, (0.9 * m.state.water) / -aq.h2o); // P₄O₁₀ og andre som binder vann
     if (dn < 1e-14) continue;
+    if (hinne) {
+      s.mem['lag:' + sub] = hinne.q + dn / Math.max(A, 1e-3);
+      if (hinne.q > 8e-6 && n * i.M > 0.05 && A < 50 * n * i.M) m.rt.meld({ t: m.rt.t, kind: 'reaksjon', id: 'lag:' + sub, navn: 'Et belegg bremser reaksjonen', type: ['felling'], tekst: `Det legger seg et lag av ${kortnavn(hinne.av.s).replace(/-\w*hydrat$/, '')} utenpå ${kortnavn(i.s)}, og reaksjonen stopper nesten opp.`, forklaring: `${stor(kortnavn(hinne.av.s)).replace(/-\w*hydrat$/, '')} er tungtløselig og dannes rett ved overflaten. Laget holder syra borte. Med fint pulver går reaksjonen lenger, fordi overflaten er mye større.` }, 1);
+    }
     m.taFast(sub, dn);
     for (const p of ['felling:', 'krystallisering:']) if ((m.rt.felt.get(p + sub) ?? 0) > n - dn) m.rt.felt.set(p + sub, n - dn);
     brukLosning(m, i, dn);
@@ -451,14 +502,39 @@ function opplosning(m: Mixture, x: Trinn): void {
         const g = dn * i.M, tung = aq.logK !== undefined;
         const na = m.losning();
         // Et snev av et tungtløselig salt som løser seg er ikke noe man ser.
-        if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (na.L.nw > 0.5 * m.antallLost() ? (tung ? 2e-3 : 1e-3) : Math.max(1e-3, 5 * na.L.V))) m.rt.meld({
-          t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: `${stor(kortnavn(i.s))} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
-          ligning: opplosningsligning(i, na.sys, na.L, m.db, pHfor < 5 ? pHfor : Math.max(pHfor, m.pH ?? 7)), forklaring: varmetekst(m, i),
-        }, dn, 0);
+        if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (na.L.nw > 0.5 * m.antallLost() ? (tung ? 2e-3 : 1e-3) : Math.max(1e-3, 5 * na.L.V))) {
+          const blir = tung && !base ? blirTil(m, i) : undefined;
+          m.rt.meld({
+            t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: blir ? `${stor(kortnavn(i.s))} går over til ${kortnavn(blir.s)}, som er enda tyngre løselig.` : `${stor(kortnavn(i.s))} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
+            ligning: opplosningsligning(i, na.sys, na.L, m.db, pHfor < 5 ? pHfor : Math.max(pHfor, m.pH ?? 7), blir), forklaring: varmetekst(m, i),
+          }, dn, 0);
+        }
         else m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
       }
     }
   }
+}
+
+/** Det tyngre løselige bunnfallet som ionene fra stoffet går til med en gang: AgCl i en jodidløsning blir AgI. */
+function blirTil(m: Mixture, i: StoffInfo): StoffInfo | undefined {
+  const { sys, L } = m.losning(), st = i.s.aq!.stoich, kat = Object.keys(st).filter((k) => k !== 'H+' && m.db.comp.get(k)!.charge > 0);
+  let best: StoffInfo | undefined, mx = 0.7;
+  for (const f of sys.faste) if (f.info !== i && f.info.feller && f.info.s.aq!.logK !== undefined && kat.some((k) => f.info.s.aq!.stoich[k])) {
+    const si = sys.lnIAP(f, L) - m.db.lnKs(f.info, m.state.T);
+    if (si > mx) { mx = si; best = f.info; }
+  }
+  return best;
+}
+
+/**
+ * Tungtløselig salt som dannes på overflaten av et karbonat eller oksid i syre, for eksempel gips på marmor i svovelsyre. q er mol løst per cm² mens
+ * løsningen har vært mettet med saltet. Farten faller som 1/(1 + q/q₀); q₀ = 10⁻⁶ mol/cm² er et anslag som gir litt brusing det første minuttet.
+ */
+function produktlag(m: Mixture, i: StoffInfo, A: number, h: number): { q: number; av: StoffInfo } | undefined {
+  const { sys, L } = m.losning(), k = 'lag:' + i.s.id, st = i.s.aq!.stoich, kat = Object.keys(st).find((c) => c !== 'H+' && m.db.comp.get(c)!.charge > 0);
+  if (kat) for (const f of sys.faste) if (f.info !== i && f.info.feller && !f.info.s.aq!.stoich['H+'] && f.info.s.aq!.stoich[kat] && sys.lnIAP(f, L) - m.db.lnKs(f.info, m.state.T) > -0.1) return { q: m.state.mem[k] ?? 0, av: f.info };
+  if (m.state.mem[k]) { m.state.mem[k] *= Math.exp(-h / 20); if (m.state.mem[k] < 1e-9) delete m.state.mem[k]; }
+  return undefined;
 }
 
 /** Tar stoffet opp protoner når det løses i syre (hydroksider, oksider, karbonater, sulfider)? */
@@ -559,6 +635,10 @@ function felling(m: Mixture, x: Trinn): void {
   }
   if (!kand.length) return;
   const pH = m.pH ?? 7, mengde = sys.metning(T.slice(), L.V, s.water, s.T, L, kand, lnK);
+  // Gram bunnfall det er eller blir av hvert stoff. Et snev av hydroksid sammen med karbonatet er ikke det man ser.
+  const gBunn = new Map<SubstanceId, number>(); for (const l of s.solids) if (l.form === 'bunnfall') gBunn.set(l.sub, (gBunn.get(l.sub) ?? 0) + l.mol * m.db.info(l.sub).M);
+  kand.forEach((f, j) => gBunn.set(f.info.s.id, (gBunn.get(f.info.s.id) ?? 0) + mengde[j] * f.info.M));
+  const metall = (i: StoffInfo) => Object.keys(i.s.aq!.stoich).find((k) => k !== 'H+' && m.db.comp.get(k)!.charge > 0);
   let gjort = false;
   for (let j = 0; j < kand.length; j++) {
     const i = kand[j].info, aq = i.s.aq!, salt = aq.logK === undefined;
@@ -581,8 +661,10 @@ function felling(m: Mixture, x: Trinn): void {
     const g = (nF * i.M) / (L.V * 1000);
     // Grove korn må det være flere av før en ser dem. Et snev av hydroksid drukner når et metall reagerer i samme glass.
     if (g < 3e-6 * Math.min(50, Math.max(1, (1e5 / (i.s.flate?.bunnfall ?? 1e5)) ** 2)) || (g < 5e-5 && s.solids.some((l) => l.paa))) continue;
+    const kat = metall(i); let storst = 0; if (kat) for (const [k, v] of gBunn) if (k !== i.s.id && m.db.info(k).s.aq && metall(m.db.info(k)) === kat) storst = Math.max(storst, v);
+    if (storst > 8 * gBunn.get(i.s.id)!) continue;
     m.rt.felt.set(id, nF);
-    const farge = fargenavn(stoffFarge(i.s, !salt)).noytrum;
+    const farge = fargenavn(!salt && i.s.kolloidfarge ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, !salt)).noytrum;
     m.rt.meld({
       t: m.rt.t, kind: 'felling', id, navn: stor(i.s.navn), type: ['felling'], ligning: fellingsligning(i, pH),
       tekst: salt ? `${stor(kortnavn(i.s))} krystalliserer ut av den mettede løsningen.` : `Det dannes et ${farge} bunnfall av ${kortnavn(i.s)}.`,
@@ -691,14 +773,18 @@ function reaksjonsvarme(m: Mixture, st: Record<Ref, number>): { dH: number; mang
 }
 
 export function lagCtx(m: Mixture, e: { stir: number; tent: boolean; lys: number; surface?: number }, dt: number): RateCtx {
-  const pH = m.pH ?? 7, V = m.Vp, T = m.state.T;
+  const pH = m.pH ?? 7, V = m.Vp;
+  // Så lenge det er vann igjen, holder kokingen stoffene i det nær kokepunktet: 1/T = 1/373 K + (R/ΔHvap)·ln a(vann), og noen grader til.
+  const T = m.harPolar && m.state.water > 1e-6 ? Math.min(m.state.T, 1 / (1 / 373.15 + 2.045e-4 * Math.log(Math.max(0.01, m.losning().L.aw))) + 10) : m.state.T;
   return {
     c: (r) => m.conc(r), n: (r) => m.mol(r), area: (s) => m.areal(s), T, pH, V, Vorg: m.Vo, stir: Math.max(e.stir, boblerore(m, e.surface ?? 20)),
     arr: (Ea) => Math.exp(((-Ea * 1000) / R) * (1 / T - 1 / 298.15)), tent: e.tent, lys: e.lys, mem: m.state.mem, dt,
   };
 }
 
-interface Rate { stoich: Record<Ref, number>; rate: number; k: Kompilert | null; id: string; ligning: string; navn?: string; obs?: string; forkl?: string; eff?: KineticReaction['effekter']; dH: number; dHkorr: number; brann: boolean }
+interface Rate { stoich: Record<Ref, number>; rate: number; k: Kompilert | null; id: string; ligning: string; navn?: string; obs?: string; forkl?: string; eff?: KineticReaction['effekter']; dH: number; dHkorr: number; brann: boolean; synlig?: { ref: Ref; c: number } }
+
+const binder = (r: Rate) => r.stoich.H2O < 0 && r.stoich['aq:OH-'] > 0 && !!r.k?.krever.includes('H2O');
 
 function kinetikk(m: Mixture, x: Trinn): void {
   const s = m.state, rt = m.rt;
@@ -719,9 +805,9 @@ function kinetikk(m: Mixture, x: Trinn): void {
       if (rate > 1e-13) rater.push({ stoich: k.r.stoich, rate, k, id: k.r.id, ligning: k.r.ligning, navn: k.r.navn, obs: k.r.observasjon, forkl: k.r.forklaring, eff: k.r.effekter, dH: k.dH, dHkorr: k.dHkorr, brann: k.brann });
     }
     if (polar && m.db.redoks) for (const q of m.db.redoks(ctx, m.db)) if (q.rate > 1e-13) {
-      const r = q as typeof q & { navn?: string; observasjon?: string; forklaring?: string; effekter?: KineticReaction['effekter'] };
+      const r = q as typeof q & { navn?: string; observasjon?: string; forklaring?: string; effekter?: KineticReaction['effekter']; synlig?: Rate['synlig'] };
       const { dH } = reaksjonsvarme(m, q.stoich);
-      rater.push({ stoich: q.stoich, rate: q.rate, k: null, id: q.id, ligning: q.ligning, navn: r.navn, obs: r.observasjon, forkl: r.forklaring, eff: r.effekter, dH, dHkorr: 0, brann: false });
+      rater.push({ stoich: q.stoich, rate: q.rate, k: null, id: q.id, ligning: q.ligning, navn: r.navn, obs: r.observasjon, forkl: r.forklaring, eff: r.effekter, dH, dHkorr: 0, brann: false, synlig: r.synlig });
     }
     if (!rater.length) return;
 
@@ -730,7 +816,9 @@ function kinetikk(m: Mixture, x: Trinn): void {
     // OH⁻ som dannes, bokføres som forbruk av H⁺, men tærer ikke på noe lager: reaksjonen lager base av vann.
     const taerer = (j: number, k: string) => utv[j][k] < 0 && !(k === 'aq:H+' && ((rater[j].stoich['aq:OH-'] ?? 0) > 0 || ctx.pH > 8.5));
     rater.forEach((r, j) => { for (const k in utv[j]) if (taerer(j, k)) forbruk.set(k, (forbruk.get(k) ?? 0) - utv[j][k] * r.rate); });
-    let fart = 0; const tilgang = new Map<string, number>();
+    // Vann som går over til OH⁻, står fortsatt i regnskapet som vann. Reaksjonen kan ikke bruke mer enn det som er fritt.
+    let fritt = 0, bindes = 0; if (polar) { fritt = m.losning().L.nw; for (const r of rater) if (binder(r)) bindes -= r.stoich.H2O * r.rate; }
+    let fart = bindes / Math.max(fritt, 1e-9); const tilgang = new Map<string, number>();
     for (const [k, v] of forbruk) { const n = tilgjengelig(m, k); tilgang.set(k, n); fart = Math.max(fart, v / Math.max(n, 1e-15)); }
     // Vi følger forløpet nøyaktig ned til 5–15 ms; raskere reaksjoner er uansett øyeblikkelige for øyet.
     const dt = Math.min(tid, Math.max(0.25 / fart, tid / (runder - runde)));
@@ -739,6 +827,7 @@ function kinetikk(m: Mixture, x: Trinn): void {
     rater.forEach((r, j) => {
       let f = 1;
       for (const k in utv[j]) if (taerer(j, k)) { const phi = (forbruk.get(k)! * dt) / Math.max(tilgang.get(k)!, 1e-15); if (phi > 1e-6) f = Math.min(f, (1 - Math.exp(-phi)) / phi); }
+      if (bindes > 0 && binder(r)) { const phi = (bindes * dt) / Math.max(fritt, 1e-12); if (phi > 1e-6) f = Math.min(f, (1 - Math.exp(-phi)) / phi); }
       const xi = r.rate * dt * f;
       if (!(xi > 0)) return;
       omsett(m, x, r, utv[j], xi);
@@ -819,6 +908,8 @@ function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: 
   // Verken sporomsetning eller svært trege prosesser er noe man legger merke til.
   if (erAktiv(rt, r.id)) { rt.meld({ t: 0, kind: 'reaksjon', id: r.id, tekst: '' }, xi); return; }
   if (!r.k && r.rate < 0.05 * storst) return; // redoksmotoren følger også biveier og spor
+  // «Løsningen blir gul av brom» gjelder først når det er nok brom til at noen ser det.
+  if (r.synlig && m.mol(r.synlig.ref) + Math.max(0, -(r.stoich[r.synlig.ref] ?? 0)) * xi < r.synlig.c * m.Vp) return;
   const sett = r.k?.r.iakttas?.(ctx, r.rate);
   if (sett === null) return;
   const terskel = Math.max(2e-7, (r.k ? 2e-6 : 1e-5) * n);
@@ -1263,7 +1354,7 @@ function luktHendelse(m: Mixture): void {
     if (p < LUKT[k][0]) continue;
     rt.lukter.add(k);
     // Reaksjonen kan alt ha fortalt om lukten.
-    if (rt.t - rt.sistLukt > 8) { rt.sistLukt = rt.t; rt.ventende.push({ t: rt.t, kind: 'lukt', id: 'lukt:' + k, tekst: LUKT[k][1] }); }
+    if (rt.t - rt.sistLukt > 8 && rt.meld({ t: rt.t, kind: 'lukt', id: 'lukt:' + k, tekst: LUKT[k][1] }, 1)) rt.sistLukt = rt.t;
   }
 }
 
@@ -1337,7 +1428,12 @@ function fargeHendelse(m: Mixture, dt: number): void {
   if (avst(f.ny!, f.siste) > (f.stabil >= 0.4 ? 0.16 : 0.25) && (f.stabil >= 0.4 || m.rt.t - f.meldt > 2)) {
     const fra = losningsfarge(f.siste), til = losningsfarge(f.ny!);
     f.siste = f.ny; f.meldt = m.rt.t;
-    if (fra !== til) m.rt.ventende.push({ t: m.rt.t, kind: 'fargeendring', id: 'farge:' + til, tekst: `Løsningen skifter farge fra ${fra} til ${til}.` });
+    if (fra === til) return;
+    // Rundt et omslagspunkt eller i en svingende reaksjon går fargen fram og tilbake. Etter tre ganger er ikke det noe nytt.
+    const k = fra + '|' + til, q = m.rt.skift.get(k) ?? { n: 0, nytt: -9 };
+    if (m.rt.nytt - q.nytt >= 1) { q.n = 0; q.nytt = m.rt.nytt; }
+    m.rt.skift.set(k, q);
+    if (++q.n <= 3) m.rt.ventende.push({ t: m.rt.t, kind: 'fargeendring', id: 'farge:' + til, tekst: `Løsningen skifter farge fra ${fra} til ${til}.` });
   }
 }
 /** Fargenavn for en gjennomsiktig løsning. */

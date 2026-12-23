@@ -41,7 +41,10 @@ export function forklar(w: World, deler: Del[], vaate: Set<ObjId>, alder: number
   for (const d of med) if (d.sperre && d.sperre !== 'er åpen' && d.sperre !== 'er ikke slått på') return sagt(d.o, `Det går ingen strøm fordi ${w.navnB(d.o)} ${d.sperre}.`);
   if (med.some((d) => d.sperre)) return true; // bryteren er åpen, og det vet brukeren
   if (stenger.some((o) => o.state.taert)) return true; // det er sagt fra om det
-  for (const o of stenger) if (!vaate.has(o.id)) return sagt(o, 'Det går ingen strøm, for elektroden er ikke nede i en løsning.');
+  for (const o of stenger) if (!vaate.has(o.id)) {
+    const n = nedsenket(w, o), torr = n && n.dyp > 0.1 && n.v.mix.volume > 0;
+    return sagt(o, torr ? `Det går ingen strøm, for væsken i ${w.navnB(n.v)} er upolar og har ingen ioner. Elektrodene må stå i en vannløsning av et salt, en syre eller en base.` : 'Det går ingen strøm, for elektroden er ikke nede i en løsning.');
+  }
   for (const d of med) {
     const k = kontakter(d.o), har = kontaktMed.get(d.o.id)!; if (d.o.type === 'multimeter' ? har.has('minus') && har.size > 1 : har.size > 1) continue;
     const ledig = d.o.type === 'multimeter' ? (har.has('minus') ? 'pluss' : 'minus') : k.find((x) => !har.has(x)); if (!ledig) continue;
@@ -49,10 +52,15 @@ export function forklar(w: World, deler: Del[], vaate: Set<ObjId>, alder: number
   }
   // Hver løsning må ha en vei inn og en vei ut: to elektroder, eller én elektrode og en saltbro.
   const veier = new Map<LabObject, number>();
-  for (const o of stenger) { const n = nedsenket(w, o), kar = n?.ror ? w.objekt(n.ror.parent!.id) : n?.v; if (kar) veier.set(kar, (veier.get(kar) ?? 0) + 1); }
+  const karet = (o: LabObject) => { const n = nedsenket(w, o); return n?.ror ? w.objekt(n.ror.parent!.id) : n?.v; };
+  for (const o of stenger) { const kar = karet(o); if (kar) veier.set(kar, (veier.get(kar) ?? 0) + 1); }
+  if (stenger.length > 1) for (const [kar, n] of veier) if (n < 2) {
+    const loes = [...w.objects.values()].find((o) => o.type === 'elektrode' && !kontaktMed.has(o.id) && karet(o) === kar);
+    if (loes) return sagt(loes, `Kretsen er ikke sluttet. ${N(loes)} i ${w.navnB(kar)} mangler ledning.`);
+  }
   if (stenger.length > 1) for (const [kar, n] of veier) if (n < 2 && !w.tubes.some((t) => t.med === 'saltbro' && (t.fra === kar.id || t.til === kar.id))) return sagt(kar, kar.type === 'frukt' ? `Det står bare én elektrode i ${w.navnB(kar)}, så strømmen kommer ikke videre. Stikk inn en til av et annet metall.` : `Det står bare én elektrode i ${w.navnB(kar)}, og løsningen har ingen annen forbindelse. Sett en saltbro mellom glassene, så ionene kan vandre.`);
   for (const d of med) if (EN_VEI.has(d.o.type) && d.o.state.U < -0.3) return sagt(d.o, `${N(d.o)} står feil vei. Den slipper strømmen bare fra pluss til minus. Bytt om ledningene.`);
-  for (const d of med) if (d.o.type === 'led' && d.o.state.U > 0.3) return sagt(d.o, 'Spenningen er for lav til å tenne lysdioden.');
+  for (const d of med) if (d.o.type === 'led' && d.o.state.U > 0.3 && !(d.o.state.lys > 0.03)) return sagt(d.o, 'Spenningen er for lav til å tenne lysdioden.');
   const volt = med.find((d) => d.o.type === 'multimeter' && (d.o.state.modus === 'V' || d.o.state.modus === 'mV') && Math.abs(d.g[0].I) > 1e-8);
   if (volt && med.some((d) => FORBRUK.has(d.o.type) && d.g.length && Math.abs(Math.abs(d.g[0].I) - Math.abs(volt.g[0].I)) < 0.02 * Math.abs(volt.g[0].I))) return sagt(volt.o, 'Voltmeteret står i serie. Det har 10 MΩ motstand og slipper nesten ingen strøm gjennom. Koble det i parallell med det du vil måle over.');
   if (kilder.length && veier.size) {

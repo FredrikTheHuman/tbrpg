@@ -1,5 +1,5 @@
 /** Bobler, damp, røyk, flammer, skum, gnister og lysglimt for hver ting på benken, styrt av VesselVisual og tilstanden. */
-import { Color, Group, Vector3, type Object3D } from 'three';
+import { Color, Group, Quaternion, Vector3, type Object3D } from 'three';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { anker, KROK } from '../../lab/catalog.ts';
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
@@ -8,7 +8,7 @@ import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Krys
 import { klem, Lyspool, type Ctx } from './felles.ts';
 import { plateRpm, type Ting } from './ting.ts';
 
-const _v = new Vector3(), _w = new Vector3(), _f = new Color();
+const _qi = new Quaternion(), _v = new Vector3(), _w = new Vector3(), _f = new Color();
 const TOMT: RGB = [0.004, 0.001, 0.0005];
 const ALKALI = new Set(['Li', 'Na', 'K', 'Rb', 'Cs']);
 const lys = (c: readonly number[]) => c[0] * 0.21 + c[1] * 0.72 + c[2] * 0.07;
@@ -196,7 +196,7 @@ export class Kareffekter {
       const form = view.profile.form;
       if (!x) {
         const rot = new Group(); rot.userData.k = k; const pr = ror ? new Profil(ror.view!.profile.inner) : form?.type === 'u' ? new Profil([[0, 0.05], [form.r * 0.9, 0.1], [form.r, 0.4], [form.r, view.profile.height]]) : this.profil!;
-        const b = new Bobler(pr, { fro: o.id.length * 5 + this.el.size, maks: c.enkel ? 220 : 420 }); rot.add(b.object);
+        const b = new Bobler(pr, { fro: o.id.length * 5 + this.el.size, maks: c.enkel ? 420 : 900 }); rot.add(b.object);
         if (ror) { rot.position.y = ror.view!.hoyde; rot.rotation.x = Math.PI; ror.object.add(rot); } else t.object.add(rot);
         this.el.set(o.id, (x = { b, rot, av: 0 }));
       }
@@ -206,7 +206,10 @@ export class Kareffekter {
       else {
         const p = t.object.worldToLocal(_v.copy(q.object.position)); let px = p.x; if (form?.type === 'u') { const s = Math.sign(p.x) || 1; x.rot.position.x = s * form.a * 0.01; px = p.x - x.rot.position.x; }
         const niva = form?.type === 'u' ? w.niva(t.o) : view.flate.y; if (form?.type !== 'u') x.b.flate = (a, b) => view.flateVed(a, b);
-        x.b.update(dt, { kilde: 'elektrode', rate: synlig, mm: 0.55, x: px, z: p.z, kildeR: plate ? 0.012 : 0.0042, y0: p.y + 0.001, y1: niva, overflate: niva, sigma, turbiditet: v.lag.at(-1)?.turbiditet ?? 0, n: 1.335 });
+        // En stiv stang lener seg mot kanten, og boblene slipper langs hele den våte delen av den.
+        const kant = q.kant, stiv = o.state.sub === 'C' && o.storrelse !== 'plate' || ['spiker', 'galvanisert', 'blyant'].includes(o.storrelse ?? ''); _v.set(stiv && kant ? Math.max(0, kant.x - 0.004) / Math.max(0.02, kant.y) : 0, 0, 0).applyQuaternion(q.object.quaternion).applyQuaternion(_qi.copy(t.object.quaternion).invert()).multiplyScalar(Math.max(0, niva - p.y));
+        const dx = _v.x, dz = _v.z, pz = p.z;
+        x.b.update(dt, { kilde: 'elektrode', rate: synlig, mm: 0.7, x: px, z: pz, dx, dz, kildeR: plate ? 0.012 : 0.0042, y0: p.y + 0.001, y1: niva, overflate: niva, sigma, turbiditet: v.lag.at(-1)?.turbiditet ?? 0, n: 1.335 });
       }
     }
     for (const [id, x] of this.el) if (x.av > 0) { if (x.b.antall > 0) x.b.update(dt, { rate: 0 }); else if (x.av > 3) { x.b.dispose(); x.rot.removeFromParent(); this.el.delete(id); } }

@@ -22,6 +22,50 @@ export const BIOMOLEKYLER: Substance[] = [
     ghs: [],
     beskrivelse: 'Hvit, ugjennomsiktig og uløselig masse. Dannes når protein denatureres av varme, syre, etanol eller tungmetallioner.', paaHylla: false,
   },
+  {
+    id: 'xantoprotein', formula: 'C119H185N34O37S', navn: 'nitrert protein',
+    trivial: ['xantoprotein'], synonymer: ['xanthoprotein'],
+    fase: 's', tetthet: 1.3, Hf: -11960,
+    klasse: ['biomolekyl'], former: ['klump', 'bunnfall'], farge: '#f0c22e',
+    brenner: { Tign: 400, flamme: 'gul' },
+    ghs: [],
+    beskrivelse: 'Gul masse som dannes når protein får konsentrert salpetersyre på seg. Blir oransje i base.', paaHylla: false,
+  },
+  // Bladvev med 90 % vann (Matvaretabellen). Vannet er bundet i cellene.
+  {
+    id: 'kaalblad', formula: 'C6H10O5·85H2O', navn: 'kålblad',
+    trivial: [], synonymer: ['cabbage'],
+    fase: 's', tetthet: 0.95, Hf: -25260,
+    klasse: ['biomolekyl'], former: ['biter'], farge: '#7a3f7d',
+    ghs: [],
+    beskrivelse: 'Finhakkede blader av rødkål uten fargestoffene.', paaHylla: false,
+  },
+  {
+    id: 'antocyanin_celle', formula: 'C33H40O21', navn: 'antocyanin i plantecellene',
+    trivial: [], synonymer: [],
+    fase: 's', tetthet: 1.5, Hf: -3010,
+    klasse: ['biomolekyl'], former: ['biter'], farge: '#5a1f63',
+    ghs: [],
+    beskrivelse: 'Fargestoffet i rødkål mens det fortsatt ligger inne i cellene.', paaHylla: false,
+  },
+  {
+    id: 'flavonoid_celle', formula: 'C15H10O6', navn: 'flavonoider i plantecellene',
+    trivial: [], synonymer: [],
+    fase: 's', tetthet: 1.5, Hf: -905,
+    klasse: ['biomolekyl'], former: ['biter'], farge: '#e6d36a',
+    ghs: [],
+    beskrivelse: 'Fargeløse plantefargestoffer som gulner i base, mens de fortsatt ligger inne i cellene.', paaHylla: false,
+  },
+  // 100 g gir like sterk farge som 200 mL rødkålsaft
+  {
+    id: 'rodkal', formula: '', navn: 'rødkål',
+    trivial: ['hakket rødkål', 'rødkålbiter', 'rødkålblader'], synonymer: ['red cabbage'],
+    fase: 's', tetthet: 0.95,
+    klasse: ['indikator', 'husholdning'], former: ['biter'], farge: '#7a3f7d',
+    blanding: { per: '100g', tetthet: 0.95, deler: [{ sub: 'kaalblad', g: 99.974 }, { sub: 'antocyanin_celle', g: 0.0191 }, { sub: 'flavonoid_celle', g: 0.0068 }] },
+    ghs: [],
+    beskrivelse: 'Finhakket rødkål. Kok bladene i vann i 5–10 minutter, så gir de fra seg antocyaniner og blir en naturlig pH-indikator.', paaHylla: true,
+  },
   // logK gir isoelektrisk utfelling fra ca. pH 5,2 og fullstendig ved pH 4,6 for 27 g/L
   {
     id: 'kasein', formula: 'C119H187N32O37P', navn: 'kasein',

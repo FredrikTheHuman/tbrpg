@@ -417,6 +417,18 @@ const bio: KineticReaction[] = [
     },
     observasjon: 'Den klare løsningen blir hvit og stivner i flak.', forklaring: 'Varme, syre, alkohol og tungmetallioner ødelegger den tredimensjonale formen til proteinet. Molekylene klumper seg sammen. Prosessen kan ikke snus.', effekter: { form: 'bunnfall' },
   }),
+  // Nitrering av tyrosin og tryptofan; ett tyrosin per ca. 24 aminosyrer. Gul etter et halvt minutt i kald konsentrert syre (anslag).
+  rx({
+    id: 'xantoprotein', navn: 'Xantoproteinprøven', type: ['organisk'], stoich: { 's:protein_koagulert': -1, 'aq:NO3-': -1, 'aq:H+': -1, 's:xantoprotein': 1, H2O: 1 }, krever: ['aq:NO3-'], ligning: 'protein(s) + HNO₃(aq) → nitrert protein(s) + H₂O(l)',
+    rate: (x) => (x.pH > 0 ? 0 : 0.03 * x.n('s:protein_koagulert') * terskel(tot(x, 'aq:NO3-'), 8, 1) * x.arr(60)), iakttas: (x) => (x.n('s:xantoprotein') > 0.05 * x.n('s:protein_koagulert') ? undefined : null),
+    observasjon: 'Proteinet blir gult.', forklaring: 'Salpetersyra setter NO₂-grupper på de aromatiske ringene i noen av aminosyrene. Det samme skjer med huden, som får gule flekker.', fare: 'Konsentrert salpetersyre etser. Gule flekker på huden betyr at syra har reagert med den.',
+  }),
+  // Rødkålcellene slipper fargestoffet på 5–10 min i kokende vann og på timer i kaldt (anslag: τ = 150 s ved 100 °C, Ea = 45 kJ/mol).
+  ...([['antocyanin_celle', { 'aq:antocyanin-': 1, 'aq:H+': 1 }], ['flavonoid_celle', { 'aq:flavonoid': 1 }]] as [string, Record<Ref, number>][]).map(([a, ut]) => rx({
+    id: 'trekker-' + a, navn: 'Rødkålen gir fra seg farge', type: ['organisk'], stoich: { ['s:' + a]: -1, ...ut }, rate: (x: RateCtx) => (vaat(x) ? x.n('s:' + a) * (0.7 + 0.6 * x.stir) * Math.min(1, Math.exp(-(45 / 8.314e-3) * (1 / x.T - 1 / 373.15))) / 150 : 0),
+    iakttas: (x: RateCtx) => (a === 'antocyanin_celle' && x.V > 0 && tot(x, 'aq:antocyanin-') > 1.5e-5 ? undefined : null), ligning: 'antocyanin(i cellene) → antocyanin(aq)',
+    observasjon: 'Vannet får fiolett farge fra rødkålen.', forklaring: 'Varmen ødelegger cellene i bladene, så fargestoffet slipper ut i vannet.',
+  })),
   ...([['glysin', 'aq:metanal'], ['alanin', 'aq:etanal']] as [string, Ref][]).map(([a, p]) => rx({
     id: 'ninhydrin-' + a, navn: `Ninhydrinprøven med ${a}`, type: ['organisk'], stoich: { ['aq:' + a]: -1, 'aq:ninhydrin': -2, 'aq:ruhemannspurpur-': 1, 'aq:CO2': 1, [p]: 1, 'aq:H+': 1, H2O: 3 },
     rate: (x: RateCtx) => 0.0012 * x.V * tot(x, 'aq:' + a) * tot(x, 'aq:ninhydrin') * 10 * terskel(x.pH, 3.5, 0.5) * x.arr(75), observasjon: 'Etter et par minutters varming blir løsningen dypt blåfiolett.', forklaring: 'Ninhydrin reagerer med den frie aminogruppen i aminosyrer og danner Ruhemanns purpur. Metoden brukes i kromatografi og til å finne fingeravtrykk.',
@@ -431,6 +443,12 @@ const BLAA = 'I basisk løsning reduserer glukose metylenblått til en fargeløs
 const LYS = 'Indigokarmin har tre oksidasjonstrinn med hver sin farge. Glukose reduserer det trinnvis fra grønt via rødt til gult. Oksygen fra lufta snur reaksjonen når man rister: litt risting gir rødt, kraftig risting gir grønt.';
 
 const farger: KineticReaction[] = [
+  // Halveringstid ca. 15 min for glukose i kokende 1 mol/L lut, og nesten ingenting ved romtemperatur (anslag). Fargestoffene er mange; regnskapet bruker sukkerkulør.
+  rx({
+    id: 'glukose-lut', navn: 'Glukose brunes av varm lut', type: ['organisk'], stoich: { 'aq:glukose': -3, 'aq:sukkerkulor': 1, 'aq:glyserol': 2, H2O: 3 }, ligning: 'glukose(aq) → brune fargestoffer(aq)   (OH⁻, varme)',
+    rate: (x) => (x.T < 320 || x.pH < 12 ? 0 : (x.n('aq:glukose') / 3) * Math.min(cOH(x), 3) * 7.5e-4 * Math.exp(-(100 / 8.314e-3) * (1 / x.T - 1 / C(95)))), iakttas: (x) => (x.n('aq:sukkerkulor') > 2e-4 * x.V ? undefined : null),
+    observasjon: 'Løsningen blir gul, så brun, og lukter karamell.', forklaring: 'Varm lut bryter ned sukkeret. Bitene setter seg sammen til store, brune molekyler (Moores prøve). Ketoner og aldehyder gjør det samme, men ikke sukrose.', effekter: { lukt: 'karamell' },
+  }),
   rx({ id: 'blaaflaske-reduksjon', navn: 'Blå flaske: fargen forsvinner', type: ['redoks'], stoich: { [MB]: -1, 'aq:glukose': -1, 'aq:OH-': -2, [LMB]: 1, 'aq:glukonat-': 1, H2O: 1 }, krever: [MB, 'aq:glukose'], rate: (x) => 13 * kGlu(x) * tot(x, MB), observasjon: 'Når flasken står i ro, blekner den blå fargen og blir borte.', forklaring: BLAA }),
   rx({ id: 'blaaflaske-oksidasjon', navn: 'Blå flaske: fargen kommer tilbake', type: ['redoks'], stoich: { [LMB]: -2, 'aq:O2': -1, [MB]: 2, 'aq:OH-': 2 }, rate: (x) => 0.5 * 2e4 * x.V * x.c('aq:O2') * tot(x, LMB) * x.arr(20), observasjon: 'Når man rister flasken, blir løsningen blå igjen.', forklaring: BLAA }),
   rx({ id: 'trafikklys-1', navn: 'Trafikklys: grønt til rødt', type: ['redoks'], stoich: { [I2C]: -2, 'aq:glukose': -1, 'aq:OH-': -3, [I3C]: 2, 'aq:glukonat-': 1, H2O: 2 }, krever: [I2C, 'aq:glukose'], rate: (x) => 0.5 * 13 * kGlu(x) * tot(x, I2C), observasjon: 'Den grønne løsningen blir rød når den står i ro.', forklaring: LYS }),

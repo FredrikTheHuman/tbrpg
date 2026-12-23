@@ -206,12 +206,18 @@ export class Pipeline {
       if (t.x1 > -1.05 && t.x0 < 1.05 && t.y1 > -1.05 && t.y0 < 1.05) L.push(t);
     });
     const kar = L.filter((t) => t.kar);
+    // Et rør i et beger tegnes før begeret, ellers skjuler veggen foran det. Bunnen eller åpningen må stå nedi.
+    const nedi = new Set<Ting>();
+    for (const t of kar) for (const q of kar) if (q !== t && q.kar!.radius > t.kar!.radius * 1.15) for (const y of [0.004, t.kar!.hoyde - 0.004]) {
+      _v.set(0, y, 0); t.o.localToWorld(_v); q.o.worldToLocal(_v); if (_v.y > 0 && _v.y < q.kar!.hoyde - 0.002 && Math.hypot(_v.x, _v.z) < q.kar!.radius) { t.dist = Math.max(t.dist, q.dist + 4e-3); nedi.add(q); }
+    }
     // Effekter inne i eller rett over en beholder skal sees gjennom den.
     for (const e of L) if (e.effekt) {
       const c = (e as Ting & { c: Vector3 }).c; let best = Infinity;
       for (const t of kar) { _v.copy(c); t.o.worldToLocal(_v); const r = Math.hypot(_v.x, _v.z); if (r < t.kar!.radius && _v.y > -0.01 && _v.y < t.kar!.hoyde + (e.orden < 100 ? 0.3 : 0.12) && t.dist < best) { best = t.dist; e.dist = t.dist + 1e-3 - e.orden * 1e-7; } }
     }
-    if (this.bilde % 3 === 0) for (const t of kar) t.kar!.autoInnhold = opak.some((m) => this.staar(m, t));
+    if (this.bilde % 3 === 0) for (const t of kar) t.kar!.autoInnhold = nedi.has(t) || opak.some((m) => this.staar(m, t));
+    for (const t of nedi) t.kar!.autoInnhold = true;
     this.statistikk.kar = kar.length;
     return L;
   }

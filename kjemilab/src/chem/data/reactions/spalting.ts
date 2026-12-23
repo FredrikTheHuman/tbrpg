@@ -94,39 +94,52 @@ const luktesalt: KineticReaction[] = ([['(NH4)2CO3', 2], ['NH4HCO3', 1]] as cons
 }));
 
 // ------------------------------------------------------------------ krystallvann
-interface Hydrat { vaat: string; toerr: string; n: number; T0: number; Ea: number; navn: string; fv: string; ft: string; opptak: number; forkl?: string }
+/** dH: varmen per mol vann (kJ) når saltet mister alt krystallvannet som damp, fra dannelsesvarmene i stoffdataene. */
+interface Hydrat { vaat: string; toerr: string; n: number; dH: number; T0: number; Ea: number; navn: string; fv: string; ft: string; opptak: number; forkl?: string }
+/**
+ * Hvor langt unna likevekt avgivelsen av krystallvann er (0–1). Damptrykket over et hydrat følger ln p = 17,8 − ΔH/RT, der 148 J/(mol·K)
+ * passer for alle vanlige hydrater. I fuktig luft (minst 10 mbar) eller damp gir blåstein derfor ikke fra seg vann før det er varmt nok.
+ */
+const avgivelse = (x: RateCtx, dH: number) => klem(1 - Math.max(x.c('g:H2O'), 0.01) / Math.exp(17.8 - (dH * 1000) / (8.314 * x.T)));
 const HYDRATER: Hydrat[] = [
-  { vaat: 'CuSO4_5H2O', toerr: 'CuSO4', n: 5, T0: 140, Ea: 95, navn: 'kobbersulfat', fv: 'blå', ft: 'hvit', opptak: 0.3, forkl: 'I blåstein er vannmolekylene bundet til Cu²⁺-ionet, og det er det som gir blåfargen. Når vannet drives ut, blir saltet hvitt. Reaksjonen er reversibel, og hvitt kobbersulfat brukes til å påvise vann.' },
-  { vaat: 'CoCl2_6H2O', toerr: 'CoCl2', n: 6, T0: 105, Ea: 90, navn: 'koboltklorid', fv: 'rosa', ft: 'blå', opptak: 0.3, forkl: 'I hydratet er Co²⁺ omgitt av vannmolekyler og er rosa. Uten vann sitter kloridioner rundt ionet, og fargen er blå. Slik virker koboltkloridpapir som fuktindikator.' },
-  { vaat: 'FeSO4_7H2O', toerr: 'FeSO4', n: 7, T0: 120, Ea: 90, navn: 'jern(II)sulfat', fv: 'blågrønn', ft: 'hvit', opptak: 0.1 },
-  { vaat: 'MgSO4_7H2O', toerr: 'MgSO4', n: 7, T0: 140, Ea: 90, navn: 'magnesiumsulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.1 },
-  { vaat: 'Na2CO3_10H2O', toerr: 'Na2CO3', n: 10, T0: 85, Ea: 80, navn: 'natriumkarbonat', fv: 'glassklar', ft: 'hvit', opptak: 0.1 },
-  { vaat: 'Na2SO4_10H2O', toerr: 'Na2SO4', n: 10, T0: 85, Ea: 80, navn: 'natriumsulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
-  { vaat: 'ZnSO4_7H2O', toerr: 'ZnSO4', n: 7, T0: 130, Ea: 90, navn: 'sinksulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
-  { vaat: 'NiSO4_6H2O', toerr: 'NiSO4', n: 6, T0: 160, Ea: 95, navn: 'nikkelsulfat', fv: 'grønn', ft: 'gul', opptak: 0.05 },
-  { vaat: 'BaCl2_2H2O', toerr: 'BaCl2', n: 2, T0: 115, Ea: 90, navn: 'bariumklorid', fv: 'hvit', ft: 'hvit', opptak: 0.05 },
-  { vaat: 'CaCl2_6H2O', toerr: 'CaCl2', n: 6, T0: 150, Ea: 85, navn: 'kalsiumklorid', fv: 'hvit', ft: 'hvit', opptak: 0.3 },
-  { vaat: 'Na2S2O3_5H2O', toerr: 'Na2S2O3', n: 5, T0: 110, Ea: 80, navn: 'natriumtiosulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
+  { vaat: 'CuSO4_5H2O', toerr: 'CuSO4', n: 5, dH: 59.9, T0: 140, Ea: 95, navn: 'kobbersulfat', fv: 'blå', ft: 'hvit', opptak: 0.3, forkl: 'I blåstein er vannmolekylene bundet til Cu²⁺-ionet, og det er det som gir blåfargen. Når vannet drives ut, blir saltet hvitt. Reaksjonen er reversibel, og hvitt kobbersulfat brukes til å påvise vann.' },
+  { vaat: 'CoCl2_6H2O', toerr: 'CoCl2', n: 6, dH: 58.7, T0: 105, Ea: 90, navn: 'koboltklorid', fv: 'rosa', ft: 'blå', opptak: 0.3, forkl: 'I hydratet er Co²⁺ omgitt av vannmolekyler og er rosa. Uten vann sitter kloridioner rundt ionet, og fargen er blå. Slik virker koboltkloridpapir som fuktindikator.' },
+  { vaat: 'FeSO4_7H2O', toerr: 'FeSO4', n: 7, dH: 56.2, T0: 120, Ea: 90, navn: 'jern(II)sulfat', fv: 'blågrønn', ft: 'hvit', opptak: 0.1 },
+  { vaat: 'MgSO4_7H2O', toerr: 'MgSO4', n: 7, dH: 58.7, T0: 140, Ea: 90, navn: 'magnesiumsulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.1 },
+  { vaat: 'Na2CO3_10H2O', toerr: 'Na2CO3', n: 10, dH: 53.3, T0: 85, Ea: 80, navn: 'natriumkarbonat', fv: 'glassklar', ft: 'hvit', opptak: 0.1 },
+  { vaat: 'Na2SO4_10H2O', toerr: 'Na2SO4', n: 10, dH: 52.2, T0: 85, Ea: 80, navn: 'natriumsulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
+  { vaat: 'ZnSO4_7H2O', toerr: 'ZnSO4', n: 7, dH: 57.5, T0: 130, Ea: 90, navn: 'sinksulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
+  { vaat: 'NiSO4_6H2O', toerr: 'NiSO4', n: 6, dH: 59.8, T0: 160, Ea: 95, navn: 'nikkelsulfat', fv: 'grønn', ft: 'gul', opptak: 0.05 },
+  { vaat: 'BaCl2_2H2O', toerr: 'BaCl2', n: 2, dH: 60.8, T0: 115, Ea: 90, navn: 'bariumklorid', fv: 'hvit', ft: 'hvit', opptak: 0.05 },
+  { vaat: 'CaCl2_6H2O', toerr: 'CaCl2', n: 6, dH: 60.3, T0: 150, Ea: 85, navn: 'kalsiumklorid', fv: 'hvit', ft: 'hvit', opptak: 0.3 },
+  { vaat: 'Na2S2O3_5H2O', toerr: 'Na2S2O3', n: 5, dH: 55.2, T0: 110, Ea: 80, navn: 'natriumtiosulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
 ];
 const hydrater: KineticReaction[] = HYDRATER.flatMap((h) => [
   rx({
     id: `avvanning-${h.toerr}`, navn: `Krystallvann drives ut av ${h.navn}`, type: ['spalting'], stoich: { ['s:' + h.vaat]: -1, ['s:' + h.toerr]: 1, 'g:H2O': h.n },
-    rate: (x) => { if (x.T < 313) return 0; const k = spalt(x, h.T0, h.Ea); return k < 1e-7 ? 0 : k * x.n('s:' + h.vaat) * torr(x); },
+    rate: (x) => { if (x.T < 313) return 0; const k = spalt(x, h.T0, h.Ea); return k < 1e-7 ? 0 : k * x.n('s:' + h.vaat) * torr(x) * avgivelse(x, h.dH); },
+    iakttas: (x) => (x.n('s:' + h.toerr) > 0.03 * x.n('s:' + h.vaat) ? undefined : null),
     observasjon: h.fv === h.ft ? 'Krystallene blir matte og smuldrer til pulver, og det dugger på glasset.' : `De ${h.fv === 'blå' || h.fv === 'rosa' ? h.fv : h.fv + 'e'} krystallene blir ${h.ft === 'blå' ? 'blå' : h.ft + 'e'} og smuldrer, og det dugger øverst i røret.`,
     forklaring: h.forkl ?? 'Krystallvannet er bundet i gitteret. Når saltet varmes, forsvinner vannet som damp, og massen minker. Av massetapet kan man regne ut hvor mange vannmolekyler det er per formelenhet.', effekter: { form: 'pulver' },
   }),
   rx({
     id: `hydrering-${h.toerr}`, navn: `Vannfritt ${h.navn} tar opp vann`, type: ['syntese'], stoich: { ['s:' + h.toerr]: -1, H2O: -h.n, ['s:' + h.vaat]: 1 },
     // Bare når det er lite vann: med mye vann løses saltet i stedet (løselighetsmodellen tar seg av det).
-    rate: (x) => { const n = x.n('s:' + h.toerr), w = x.n('H2O'); return n < 1e-8 || w < 1e-7 || x.T > 363 ? 0 : h.opptak * Math.min(n, w / h.n) * klem(1.2 - w / (40 * n)); },
-    observasjon: h.fv === h.ft ? 'Pulveret klumper seg og blir varmt.' : `Pulveret blir ${h.fv === 'blågrønn' ? 'blågrønt' : h.fv === 'glassklar' ? 'klumpete' : h.fv === 'grønn' ? 'grønt' : h.fv} og varmt når vannet drypper på.`,
+    rate: (x) => { const n = x.n('s:' + h.toerr), w = x.n('H2O'); return n < 1e-8 || w < 1e-7 || x.T > 363 || x.c('aq:HSO4-') > 12 ? 0 : h.opptak * Math.min(n, w / h.n) * klem(1.2 - w / (40 * n)); },
+    observasjon: h.fv === h.ft ? 'Pulveret klumper seg og blir varmt.' : `Pulveret blir ${h.fv === 'blågrønn' ? 'blågrønt' : h.fv === 'glassklar' ? 'klumpete' : h.fv === 'grønn' ? 'grønt' : h.fv === 'blå' ? 'blått' : h.fv} og varmt når vannet drypper på.`,
     forklaring: `Vannmolekylene går inn i saltgitteret igjen. Det frigis energi når ionene hydratiseres.${h.forkl ? ' Fargeskiftet brukes til å påvise vann.' : ''}`, effekter: { form: 'krystaller' },
   }),
 ]);
 hydrater.push(
+  // Konsentrert svovelsyre tar krystallvannet uten oppvarming. Farten er et anslag: hvitt i løpet av et par minutter.
+  ...HYDRATER.filter((h) => h.vaat === 'CuSO4_5H2O').map((h) => rx({
+    id: `svovelsyre-avvanner-${h.toerr}`, navn: 'Konsentrert svovelsyre tar krystallvannet', type: ['spalting'], stoich: { ['s:' + h.vaat]: -1, ['s:' + h.toerr]: 1, H2O: h.n },
+    rate: (x) => (x.c('aq:HSO4-') < 12 ? 0 : 0.03 * klem((x.c('aq:HSO4-') - 12) / 4) * x.n('s:' + h.vaat) * x.arr(50) * (0.4 + 0.6 * x.stir)),
+    observasjon: 'De blå krystallene blir hvite i syra.', forklaring: 'Konsentrert svovelsyre binder vann så sterkt at den trekker krystallvannet ut av blåsteinen. Uten vannmolekyler rundt Cu²⁺ er saltet hvitt.', effekter: { form: 'pulver' },
+  })),
   rx({
     id: 'avvanning-gips', navn: 'Gips brennes', type: ['spalting'], stoich: { 's:CaSO4_2H2O': -2, 's:CaSO4_0.5H2O': 2, 'g:H2O': 3 },
-    rate: (x) => (x.T < 340 ? 0 : 0.5 * spalt(x, 130, 100) * x.n('s:CaSO4_2H2O') * torr(x)), observasjon: 'Pulveret «koker» når vanndampen slipper ut.', forklaring: 'Gips mister tre firedeler av krystallvannet og blir til brent gips (stukkgips).', effekter: { form: 'pulver' },
+    rate: (x) => (x.T < 340 ? 0 : 0.5 * spalt(x, 130, 100) * x.n('s:CaSO4_2H2O') * torr(x) * avgivelse(x, 56.8)), observasjon: 'Pulveret «koker» når vanndampen slipper ut.', forklaring: 'Gips mister tre firedeler av krystallvannet og blir til brent gips (stukkgips).', effekter: { form: 'pulver' },
   }),
   rx({
     id: 'herding-gips', navn: 'Gips herder', type: ['syntese'], stoich: { 's:CaSO4_0.5H2O': -2, H2O: -3, 's:CaSO4_2H2O': 2 },

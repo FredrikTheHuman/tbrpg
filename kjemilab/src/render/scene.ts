@@ -62,7 +62,7 @@ export class LabScene {
   /** Kalles når noe velges. Står det utenfor bildet, rygger kameraet til alt på benken synes. */
   visValgt(id: ObjId | null) { this.somVelges = id; }
   private synlig() {
-    const id = this.somVelges; if (!id || this.peker.aktiv || !this.ting.has(id)) return; this.somVelges = null; const r = this.ramme(id)!, l = this.pl.canvas.getBoundingClientRect(), f = this.kam.fri, mx = r.x + r.b / 2, my = r.y + r.h / 2;
+    const id = this.somVelges; if (!id || this.peker.aktiv || !this.ting.has(id)) return; this.somVelges = null; this.pl.kamera.updateMatrixWorld(true); const r = this.ramme(id)!, l = this.pl.canvas.getBoundingClientRect(), f = this.kam.fri, mx = r.x + r.b / 2, my = r.y + r.h / 2;
     if (mx < l.left + f.venstre + 10 || mx > l.right - f.hoyre - 10 || my < l.top + 10 || my > l.bottom - f.bunn - 10 || r.y < l.top - 40 || r.b > l.width) this.fokusTil('benk');
   }
   /** Et panel som åpnes skyver bare bildet når det ellers ville dekket det valgte, og aldri mens man holder i noe. */

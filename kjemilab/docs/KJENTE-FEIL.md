@@ -42,3 +42,6 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 29. Ledningene på lyspæra og batteriet lager stramme, bratte løkker ved kontaktene. De bør ligge roligere på benken.
 30. Benken er svært ensfarget i store utsnitt, og svak kontaktskygge gjør at små gjenstander kan se ut som de svever (batteri, bryter, sokkel).
 31. Rett ovenfra: væska i begeret får en ujevn, mørk flekk med taggete kant (avrundet form som ikke følger glasset). Skal være jevn og rund.
+32. Punkt 1 er fortsatt der: lyse, firkantede felt ved elektrodene i farget løsning (appen-elektrolyse-med-gassoppsamling-og-indikator.png).
+33. Panelet «I løsningen» viser etanol øverst (fra indikatoren), og løst nitrogen og oksygen. Vis først ionene og stoffene som betyr noe for reaksjonen. Løsemiddelspor og luftgasser hører hjemme under «Vis alle».
+34. Teksten «Fenolftalein (fargeløs lakton) avgir protoner til basen» er for teknisk for ungdomsskolen. Den bør hete «Fenolftalein» i meldinger og nøytralisasjonen av H₃O⁺ og OH⁻ bør stå først.

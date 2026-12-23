@@ -10,16 +10,17 @@ const roer = (x: RateCtx) => 0.6 + 0.4 * x.stir;
 export function oksidhinne(x: RateCtx, m: 'Al' | 'Cr'): number {
   const k = 'oksid:' + m;
   if (!x.n('s:' + m)) { delete x.mem[k]; return 1; }
-  const angrep = m === 'Al' ? 0.02 * cH(x) * met(x.c('aq:Cl-'), 0.3) + 0.03 * cOH(x) + 2e-4 * cH(x) : 0.01 * cH(x) * met(x.c('aq:Cl-'), 0.5);
+  const angrep = m === 'Al' ? 0.01 * cH(x) * met(x.c('aq:Cl-'), 0.3) + 0.03 * cOH(x) + 2e-4 * cH(x) : 0.01 * cH(x) * met(x.c('aq:Cl-'), 0.5);
   const v = klem((x.mem[k] ?? 1) - angrep * x.arr(45) * forlopt(x, k));
   return (x.mem[k] = v);
 }
 
 interface Syredata { m: string; navn: string; ion: string; z: number; k: number; Ea: number; obs: string; forkl: string }
-// k i mol/(cm²·s·M) ved 25 °C, tilpasset vanlige elevforsøk (Mg-bånd 5 cm i 1 M HCl: ca. 1 min; Zn-granulat i 2 M: mange min).
+// k i mol/(cm²·s·M) ved 25 °C, tilpasset vanlige elevforsøk (Mg-bånd 5 cm i 1 M HCl: ca. 1 min; Zn-granulat i 2 M: mange min;
+// 0,3 g aluminiumsfolie i 3 M HCl: et par minutter når den først er i gang). Verdien for aluminium er et anslag som tar med at groper gir større flate.
 const SYRE: Syredata[] = [
   { m: 'Mg', navn: 'Magnesium', ion: 'Mg+2', z: 2, k: 2e-5, Ea: 20, obs: 'Det bobler kraftig langs magnesiumbåndet, løsningen blir varm, og metallet er borte etter kort tid.', forkl: 'Magnesium står langt til venstre i spenningsrekka og gir lett fra seg to elektroner. H⁺-ionene tar dem imot og blir hydrogengass.' },
-  { m: 'Al', navn: 'Aluminium', ion: 'Al+3', z: 3, k: 3e-6, Ea: 50, obs: 'Først skjer det lite. Når oksidhinnen er tæret bort, bobler det stadig kraftigere og løsningen blir varm.', forkl: 'Aluminium er dekket av et tynt, tett lag Al₂O₃ som beskytter metallet. Syre og kloridioner løser laget, og da reagerer metallet raskt.' },
+  { m: 'Al', navn: 'Aluminium', ion: 'Al+3', z: 3, k: 4e-7, Ea: 50, obs: 'Først skjer det lite. Når oksidhinnen er tæret bort, bobler det stadig kraftigere og løsningen blir varm.', forkl: 'Aluminium er dekket av et tynt, tett lag Al₂O₃ som beskytter metallet. Syre og kloridioner løser laget, og da reagerer metallet raskt.' },
   { m: 'Mn', navn: 'Mangan', ion: 'Mn+2', z: 2, k: 8e-6, Ea: 35, obs: 'Det bobler jevnt og metallet løses opp.', forkl: 'Mangan er et uedelt metall og oksideres til Mn²⁺ av H⁺-ionene i syra.' },
   { m: 'Zn', navn: 'Sink', ion: 'Zn+2', z: 2, k: 2e-6, Ea: 38, obs: 'Det stiger en jevn strøm av bobler fra sinken.', forkl: 'Sink er mindre edelt enn hydrogen og oksideres til Zn²⁺. Ren sink reagerer tregt; litt kobber på overflaten setter fart på reaksjonen fordi hydrogenet lettere dannes der.' },
   { m: 'Cr', navn: 'Krom', ion: 'Cr+3', z: 3, k: 5e-7, Ea: 55, obs: 'Etter en stund begynner det å boble, og løsningen farges grønnlig.', forkl: 'Krom beskyttes av en oksidhinne. I saltsyre brytes hinnen ned, og metallet oksideres.' },
@@ -152,7 +153,8 @@ const varmtVann: KineticReaction[] = [
   rx({
     id: 'Al-base', navn: 'Aluminium og lut', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Al': -2, 'aq:OH-': -2, H2O: -6, 'aq:Al(OH)4-': 2, 'g:H2': 3 }, krever: ['s:Al'],
-    rate: (x) => (x.pH > 11 ? 0.5 * 6e-7 * x.area('Al') * cOH(x) * x.arr(50) * roer(x) * (1 - oksidhinne(x, 'Al')) : 0),
+    // 0,3 mg/cm² i minuttet i 1 M NaOH ved romtemperatur, som målt i korrosjonsforsøk (0,2–0,5).
+    rate: (x) => (x.pH > 11 ? 0.5 * 2.2e-7 * x.area('Al') * cOH(x) * x.arr(50) * roer(x) * (1 - oksidhinne(x, 'Al')) : 0),
     observasjon: 'Etter kort tid bobler det kraftig, løsningen blir varm, og aluminiumet løses opp.',
     forklaring: 'Aluminiumoksid er amfotert og løses av hydroksidioner. Det bare metallet reduserer deretter vann til hydrogen og går over i aluminationer. Det er slik avløpsåpnere med aluminiumspon virker.',
     effekter: { lyd: 'fres' }, fare: 'Varm lut spruter og er sterkt etsende. Hydrogengassen er brannfarlig.',
@@ -197,12 +199,12 @@ const salpetersyre: KineticReaction[] = NITRAT.flatMap((d) => {
   return [
     rx({
       id: `${d.m}-HNO3-kons`, navn: `${d.navn} og konsentrert salpetersyre`, type: ['redoks', 'gassutvikling'],
-      stoich: d.z === 2 ? { ['s:' + d.m]: -1, 'aq:H+': -4, 'aq:NO3-': -2, ['aq:' + d.ion]: 1, 'g:NO2': 2, H2O: 2 } : { ['s:' + d.m]: -1, 'aq:H+': -2, 'aq:NO3-': -1, ['aq:' + d.ion]: 1, 'g:NO2': 1, H2O: 1 },
+      stoich: d.z === 2 ? { ['s:' + d.m]: -1, 'aq:H+': -4, 'aq:NO3-': -2, ['aq:' + d.ion]: 1, 'aq:NO2': 2, H2O: 2 } : { ['s:' + d.m]: -1, 'aq:H+': -2, 'aq:NO3-': -1, ['aq:' + d.ion]: 1, 'aq:NO2': 1, H2O: 1 },
       krever: ['s:' + d.m, 'aq:NO3-'],
       rate: (x) => { const c = tot(x, 'aq:NO3-'); return x.pH > 0.5 || c < 3 ? 0 : d.k * a * x.area(d.m) * kons(c) * x.arr(40); },
       observasjon: d.obsK,
       forklaring: 'I konsentrert salpetersyre er det nitrationet, ikke H⁺, som er oksidasjonsmiddel. Nitrogen går fra oksidasjonstall +5 til +4, og vi får nitrogendioksid. Derfor løses også metaller som er edlere enn hydrogen.',
-      effekter: { roeyk: { farge: '#a5521c', styrke: 1 }, lyd: 'fres', lukt: 'stikkende' }, fare: 'Nitrogendioksid er svært giftig. Utføres i avtrekk.',
+      effekter: { roeyk: { farge: '#a5521c', styrke: 1 }, lyd: 'fres', lukt: 'skarp og stikkende av nitrogendioksid' }, fare: 'Nitrogendioksid er svært giftig. Utføres i avtrekk.',
     }),
     rx({
       id: `${d.m}-HNO3-fort`, navn: `${d.navn} og fortynnet salpetersyre`, type: ['redoks', 'gassutvikling'],
@@ -228,6 +230,15 @@ salpetersyre.push(
     fare: 'Nitrogenoksider er giftige. Utføres i avtrekk.',
   }),
   rx({
+    id: 'gull-kongevann', navn: 'Gull og kongevann', type: ['redoks', 'gassutvikling'],
+    stoich: { 's:Au': -1, 'aq:H+': -4, 'aq:NO3-': -1, 'aq:Cl-': -4, 'aq:AuCl4-': 1, 'g:NO': 1, H2O: 2 }, krever: ['s:Au', 'aq:NO3-', 'aq:Cl-'],
+    // 10–15 µm/min ved romtemperatur og 25–50 ved 35 °C i 3 : 1-blandingen (cleanroom.byu.edu/wet_etch), dvs. ca. 2·10⁻⁶ mol/(cm²·s)
+    rate: (x) => (x.pH > 0 ? 0 : 2e-6 * x.area('Au') * Math.min(1.5, tot(x, 'aq:Cl-') / 8.6) ** 2 * Math.min(1.5, tot(x, 'aq:NO3-') / 3.6) * x.arr(55)),
+    observasjon: 'Det bobler rolig fra gullet, som blir tynnere og tynnere. Løsningen blir gul, og det er brun gass over væsken.',
+    forklaring: 'Salpetersyra alene klarer ikke å oksidere gull. Kloridionene binder gullionene med en gang som AuCl₄⁻, og da blir det mye lettere å oksidere mer gull.', effekter: { lyd: 'fres' },
+    fare: 'Kongevann er sterkt etsende og gir fra seg klor og nitrøse gasser. Utføres i avtrekk, og flasken må aldri lukkes.',
+  }),
+  rx({
     id: 'Devarda', navn: 'Nitrat reduseres til ammoniakk', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Al': -8, 'aq:NO3-': -3, 'aq:OH-': -5, H2O: -18, 'aq:Al(OH)4-': 8, 'aq:NH3': 3 }, krever: ['s:Al', 'aq:NO3-'],
     rate: (x) => (x.pH > 12 ? 2e-9 * x.area('Al') * cOH(x) * met(x.c('aq:NO3-'), 0.1) * x.arr(50) * (1 - oksidhinne(x, 'Al')) : 0),
@@ -240,7 +251,7 @@ const cSvovel = (x: RateCtx) => (x.V > 1e-6 && x.pH < 1 ? x.n('aq:SO4-2') / x.V 
 const svovelsyre: KineticReaction[] = [
   rx({
     id: 'Cu-H2SO4-kons', navn: 'Kobber og varm konsentrert svovelsyre', type: ['redoks', 'gassutvikling'],
-    stoich: { 's:Cu': -1, 'aq:H+': -4, 'aq:SO4-2': -1, 'aq:Cu+2': 1, 'g:SO2': 1, H2O: 2 }, krever: ['s:Cu', 'aq:SO4-2'],
+    stoich: { 's:Cu': -1, 'aq:H+': -4, 'aq:SO4-2': -2, 's:CuSO4': 1, 'g:SO2': 1, H2O: 2 }, krever: ['s:Cu', 'aq:SO4-2'], ligning: 'Cu(s) + 2H₂SO₄(l) → CuSO₄(s) + SO₂(g) + 2H₂O(l)',
     rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 6e-6 * x.area('Cu') * terskel(c, 14.5, 0.8) * Math.min(20, Math.exp(-(90 / 8.314e-3) * (1 / x.T - 1 / C(220)))); },
     observasjon: 'I kald syre skjer ingenting. Ved sterk oppvarming stiger det bobler av en stikkende gass, og det dannes et gråhvitt stoff som blir blått når det blandes i vann.',
     forklaring: 'Sulfationet er vanligvis et svært dårlig oksidasjonsmiddel. I varm, konsentrert svovelsyre reduseres det likevel til SO₂, og kobber løses selv om det er edlere enn hydrogen.',

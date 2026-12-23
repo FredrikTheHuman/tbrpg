@@ -18,6 +18,7 @@ export function fargenavn(c: RGB): Farge {
   if (mx < 0.17 && (mx < 0.1 || (mx - mn) / mx < 0.6)) return F('svart', 'svart');
   const S = mx === 0 ? 0 : d / mx;
   if (S < 0.1) return L > 0.82 ? F('hvit', 'hvitt') : L > 0.3 ? F('grå', 'grått') : F('svart', 'svart');
+  if (S < 0.3 && L < 0.26) return L < 0.18 ? F('svart', 'svart') : F('gråsvart', 'gråsvart');
   let h = d === 0 ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   h *= 60;
   const lys = S < 0.3 && mx > 0.75, p = (f: Farge) => (lys ? F('lys ' + f.navn, 'lyst ' + f.noytrum) : f);
@@ -27,6 +28,7 @@ export function fargenavn(c: RGB): Farge {
   if (h < 85) return p(F('gulgrønn', 'gulgrønt'));
   if (h < 160) return p(F('grønn', 'grønt'));
   if (h < 178) return p(F('blågrønn', 'blågrønt'));
+  if (h >= 250 && h < 295 && mx < 0.62) return h < 266 ? F('mørk blåfiolett', 'mørkt blåfiolett') : F('mørk fiolett', 'mørkt fiolett');
   if (h < 265) return mx < 0.78 || (h > 230 && 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.14) ? F('mørkeblå', 'mørkeblått') : p(F('blå', 'blått'));
   if (h < 295) return p(F('fiolett', 'fiolett'));
   return L > 0.6 ? F('rosa', 'rosa') : F('rødfiolett', 'rødfiolett');
@@ -55,7 +57,7 @@ export function medDominerende(st: Record<string, number>, sys: System, L: Losni
     let best = neste, mx = 0;
     sys.species.forEach((id, i) => {
       const sp = db.spes.get(id)!, v = sp.stoich[neste] ?? 0;
-      if (v <= 0 || Object.keys(sp.stoich).some((k) => k !== neste && ferdig.has(k))) return;
+      if (v <= 0 || sp.ionepar || Object.keys(sp.stoich).some((k) => k !== neste && ferdig.has(k))) return;
       if (v * L.n[i] > mx) { mx = v * L.n[i]; best = id; }
     });
     const sp = db.spes.get(best)!, k = rest[neste] / sp.stoich[neste];
@@ -76,10 +78,14 @@ export function fellingsligning(i: StoffInfo, pH: number): string {
   return lagLigning(forkort(st), { basisk: pH > 4 });
 }
 
-/** Oppløsning skrevet med artene som faktisk dannes: 'AgCl(s) + 2NH₃(aq) → Ag(NH₃)₂⁺(aq) + Cl⁻(aq)'. */
-export function opplosningsligning(i: StoffInfo, sys: System, L: Losning, db: ChemDb, pH: number): string {
-  const st: Record<string, number> = { ...i.s.aq!.stoich, H2O: i.s.aq!.h2o ?? 0 };
-  const d = medDominerende(st, sys, L, db), ut: Record<Ref, number> = { ['s:' + i.s.id]: -1 };
+/** Oppløsning skrevet med artene som faktisk dannes: 'AgCl(s) + 2NH₃(aq) → Ag(NH₃)₂⁺(aq) + Cl⁻(aq)'. `blir`: bunnfallet ionene går over i med en gang. */
+export function opplosningsligning(i: StoffInfo, sys: System, L: Losning, db: ChemDb, pH: number, blir?: StoffInfo): string {
+  const st: Record<string, number> = { ...i.s.aq!.stoich, H2O: i.s.aq!.h2o ?? 0 }, ut: Record<Ref, number> = { ['s:' + i.s.id]: -1 };
+  if (blir) {
+    const b = blir.s.aq!, kat = Object.keys(st).find((k) => k !== 'H+' && b.stoich[k] && db.comp.get(k)!.charge > 0)!, f = st[kat] / b.stoich[kat];
+    ut['s:' + blir.s.id] = f; for (const k in b.stoich) st[k] = (st[k] ?? 0) - f * b.stoich[k]; st.H2O -= f * (b.h2o ?? 0);
+  }
+  const d = medDominerende(st, sys, L, db);
   for (const k in d) ut[ref(k)] = d[k];
   return lagLigning(forkort(ut), { basisk: pH > 7.5 });
 }

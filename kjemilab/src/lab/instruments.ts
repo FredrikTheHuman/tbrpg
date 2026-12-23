@@ -3,7 +3,7 @@ import type { Mixture } from '../chem/mixture.ts';
 import { aqSpecies, component } from '../chem/registry.ts';
 import { epsAt, linearToHex, hexToLinear } from '../chem/spectra.ts';
 import type { RGB } from '../chem/types.ts';
-import { kapasitet, profilAv, tommasse, utstyr } from './catalog.ts';
+import { kapasitet, profilAv, randvolum, tommasse, utstyr } from './catalog.ts';
 import { oppsamlet } from './gasflow.ts';
 import { klem } from './geom.ts';
 import { STARTLINJE, visUV, type Flekk } from './kromatografi.ts';
@@ -95,9 +95,22 @@ export function fargPapir(o: LabObject, pH: number): void {
 
 const mot = (naa: number, mal: number, dt: number, tau: number) => mal + (naa - mal) * Math.exp(-dt / tau);
 
+/** Det faste stoffet på filterpapiret: fargen, og hvor stor del av det våte papiret som er dekket. 0,6 mg/cm² fint bunnfall dekker 63 % (anslag). */
+function filterrest(w: World, o: LabObject & { mix: Mixture }): void {
+  const m = w.rt(o.id).mem; if ((m.nesteRest ?? -1) > w.t) return; m.nesteRest = w.t + 0.5;
+  let g = 0; const farge = [0, 0, 0];
+  if (o.state.filterpapir) for (const f of w.visuell(o.id).faste) { g += f.gram; for (let i = 0; i < 3; i++) farge[i] += f.farge[i] * f.gram; }
+  if (g < 1e-5) { delete o.state.filterrest; return; }
+  const cm2 = o.type === 'buchnertrakt' ? 38 : 25;
+  o.state.filterrest = { farge: farge.map((x) => x / g), dekning: 1 - Math.exp((-g * 1000) / cm2 / 0.6) };
+}
+
 export function oppdaterInstrumenter(w: World, dt: number): void {
   for (const o of w.objects.values()) {
     const s = o.state;
+    if (s.dugg !== undefined) { const mg = (o.mix?.volume ?? 0) * 1000; if (mg < 0.05 || mg > 300) delete s.dugg; else s.dugg = Math.min(1, mg / (0.15 * randvolum(o))); }
+    if (s.trad && o.mix?.isEmpty) delete s.trad;
+    if (s.filterpapir !== undefined && o.mix) filterrest(w, o as LabObject & { mix: Mixture });
     switch (o.type) {
       case 'termometer': case 'temperatursensor': {
         const { T, vat } = temperaturVed(w, o), C = T - 273.15, tau = o.type === 'termometer' ? (vat ? 6 : 45) : vat ? 2 : 15;
@@ -167,7 +180,7 @@ export function avles(w: World, o: LabObject, arm?: 'H2' | 'O2'): Avlesning | nu
     case 'byrette': return les(trapp(kapasitet(o) - (o.mix?.volume ?? 0), 0.05), 2, 'mL');
     case 'malesylinder': case 'reagensror': {
       const steg = kapasitet(o) <= 10 ? 0.1 : kapasitet(o) <= 50 ? 0.5 : 1;
-      if (s.invertert) return les(trapp(oppsamlet(o), steg), steg < 1 ? 1 : 0, 'mL');
+      if (s.invertert && o.parent?.slot !== 'munn' && !(o.mix!.isEmpty && s.tett)) return les(trapp(oppsamlet(o), steg), steg < 1 ? 1 : 0, 'mL');
       return o.type === 'reagensror' ? null : les(trapp(o.mix?.volume ?? 0, steg), steg < 1 ? 1 : 0, 'mL');
     }
     case 'gassproyte': return les(trapp(s.mL, 0.5), 1, 'mL');

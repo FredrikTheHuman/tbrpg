@@ -130,7 +130,7 @@ export class VesselView {
     }
     let s = 0;
     lag.forEach((l, i) => {
-      s += l.volume; const y = heightAt(inner, s), r = profileRadius(inner, y), Rl = u2 ? 1 : r, smal = Math.min(1, Rl / 0.9);
+      s += l.volume; const y = opp.y < -0.99 && !u2 ? -this.nivaa[i] : heightAt(inner, s), r = profileRadius(inner, y), Rl = u2 ? 1 : r, smal = Math.min(1, Rl / 0.9);
       // Vann fukter glass: 2–3 mm kryp i vide glass, tydelig skål i smale.
       const men = (i === n - 1 ? 0.24 : 0.09) * (0.45 + 0.55 * smal) * (l.fase === 'upolar' && i === n - 1 ? 0.75 : 1);
       k.uLag.value[i].set(this.nivaa[i], u2 ? 1e3 : r, u2 ? 0 : men, l.n || 1.333);

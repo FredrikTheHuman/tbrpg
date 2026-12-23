@@ -1,4 +1,1182 @@
-/** N26–N32 fra docs/FORSOK-NYE-NATURFAG.md. */
+/**
+ * Naturfag, del 3: N26, N27, N29, N30 og N32 fra docs/FORSOK-NYE-NATURFAG.md.
+ *
+ * N28 (fotosyntese) og N31 (energi i nøtt) venter på utstyr som ikke finnes ennå.
+ */
+import type { Action, Cond, ObjId } from '../../lab/types.ts';
 import type { Forsok } from '../types.ts';
 
-export const NATURFAG_C: Forsok[] = [];
+const og = (...av: Cond[]): Cond => ({ t: 'og', av });
+const viser = (obj: ObjId, min: number, max?: number): Cond => ({ t: 'maler', obj, min, ...(max === undefined ? {} : { max }) });
+const felt = (obj: ObjId, navn: string, min: number, max?: number): Cond => ({ t: 'tilstand', obj, felt: navn, min, ...(max === undefined ? {} : { max }) });
+const mol = (obj: ObjId, ref: string, min: number, max: number): Cond => og({ t: 'mol', obj, ref, op: '>', v: min }, { t: 'mol', obj, ref, op: '<', v: max });
+const temp = (obj: ObjId, min: number, max: number): Cond => og({ t: 'temp', obj, op: '>', C: min }, { t: 'temp', obj, op: '<', C: max });
+const pH = (obj: ObjId, min: number, max: number): Cond => og({ t: 'pH', obj, op: '>', v: min }, { t: 'pH', obj, op: '<', v: max });
+const hendt = (id: string, obj?: ObjId): Cond => ({ t: 'hendelse', id, ...(obj ? { obj } : {}) });
+
+const vent = (s: number): Action => ({ a: 'vent', s, fart: 1 });
+const les = (id: ObjId, navn: string): Action => ({ a: 'les-av', id, navn });
+const sett = (id: ObjId, navn: string, verdi: unknown): Action => ({ a: 'sett', id, felt: navn, verdi });
+/** Ledning mellom to kontakter skrevet som 'id.kontakt'. */
+const led = (a: string, b: string): Action => {
+  const [fra, kontaktFra] = a.split('.'), [til, kontaktTil] = b.split('.');
+  return { a: 'koble', fra, til, med: 'ledning', kontaktFra, kontaktTil };
+};
+
+// ------------------------------------------------------------------------------------------------ N29
+
+/** Holderen med karbonstavene hviler her når den ikke står i en prøve. */
+const HVILE: [number, number] = [0.1, 0.03];
+const PROVER: Record<string, number> = { fastsalt: -0.27, vann: -0.18, spring: -0.09, salt01: 0, sukker: 0.09, saltsyre: 0.18, eddiksyre: 0.27 };
+/** Senk stavene i prøven, og hold bryteren sluttet i fem sekunder. */
+const provStrom = (glass: ObjId, navn: string): Action[] => [
+  { a: 'kamera', mot: [glass, 'pare', 'multimeter'], avstand: 0.62, vinkel: [2, 32] },
+  { a: 'plasser', id: 'holder', i: glass },
+  sett('bryter', 'pa', true), vent(5), les('multimeter', `Strøm, ${navn}`), sett('bryter', 'pa', false),
+];
+/** Løft stavene opp, dypp dem i skyllevannet og tørk dem. */
+const SKYLL: Action[] = [{ a: 'løsne', id: 'holder', til: HVILE }, { a: 'plasser', id: 'holder', i: 'skyllevann' }, vent(1.5), { a: 'løsne', id: 'holder', til: HVILE }];
+/** Klem begge krokodilleklemmene på samme stav eller strimmel. */
+const klemPaa = (id: ObjId, navn: string): Action[] => [
+  led('bryter.b', `${id}.klemme`), led(`${id}.klemme`, 'pare.pluss'),
+  sett('bryter', 'pa', true), vent(2), les('multimeter', `Strøm, ${navn}`), sett('bryter', 'pa', false), vent(0.5),
+];
+const malLedning = (glass: ObjId, navn: string): Action[] => [{ a: 'plasser', id: 'maler', i: glass }, vent(2.5), les('maler', `Ledningsevne, ${navn}`), { a: 'løsne', id: 'maler', til: [0.42, 0.16] }];
+const mork: Cond = felt('pare', 'lyser', 0, 0.02);
+
+const LEDNINGSEVNE: Forsok = {
+  id: 'ledningsevne-stoffer',
+  tittel: 'Hvilke stoffer leder strøm?',
+  niva: 'naturfag', tema: 'Elektrisitet',
+  ingress: 'Metall, salt, sukker og syre: Hvem får pæra til å lyse, og hvorfor?',
+  minutter: 45, vanskelighet: 1,
+  hensikt: 'Undersøke om metaller, salt, sukker og syrer leder strøm, og forklare resultatet med partiklene stoffene er bygd av.',
+  bakgrunn: [
+    'Strøm er ladning som flytter seg. Et stoff leder bare hvis det inneholder ladde partikler som er frie til å bevege seg.',
+    'I et metall er de ytterste elektronene løse. De vandrer mellom atomene, og derfor leder metaller i fast form. Grafitt, som blyanter og karbonstaver er laget av, har også slike elektroner, enda karbon ikke er et metall.',
+    'Koksalt, natriumklorid, er bygd av positive og negative ioner. I et saltkorn sitter ionene låst i et gitter. Når saltet løses i vann, slipper de taket i hverandre og kan bevege seg hver for seg.',
+    'Sukker består av hele molekyler uten ladning. Molekylene skiller lag når sukkeret løses, men de blir ikke til ioner.',
+    'Syrer er også molekyler, men de reagerer med vann og lager ioner. I saltsyre har alle molekylene reagert. I etansyre, syra i eddik, har bare omtrent ett av hundre molekyler gjort det når konsentrasjonen er 0,1 mol/L.',
+  ],
+  utstyr: [
+    { type: 'batteri', navn: 'Batteri, 9 V' },
+    { type: 'bryter', navn: 'Knivbryter' },
+    { type: 'lyspaere', navn: 'Lyspære i sokkel, 6 V' },
+    { type: 'multimeter', navn: 'Multimeter' },
+    { type: 'elektrodeholder', navn: 'Elektrodeholder' },
+    { type: 'elektrode', navn: 'Karbonstaver (2) og strimler av kobber, sink og jern', antall: 5 },
+    { type: 'begerglass', navn: 'Begerglass, 7 stk. på 100 mL til prøvene og 1 på 250 mL til skyllevann', antall: 8 },
+    { type: 'vekt', navn: 'Vekt' },
+    { type: 'urglass', navn: 'Urglass', antall: 2 },
+    { type: 'spatel', navn: 'Spatel' },
+    { type: 'glasstav', navn: 'Glasstav' },
+    { type: 'konduktivitetsmaler', navn: 'Ledningsevnemåler' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'NaCl', g: 30, form: 'pulver' }, navn: 'Natriumklorid (koksalt), NaCl, fast', mengde: '30 g i ett glass og 3,5 g til å løse i vann' },
+    { hva: { sub: 'NaCl', M: 0.1, mL: 60 }, navn: 'Natriumkloridløsning, 0,10 mol/L', mengde: '60 mL' },
+    { hva: { sub: 'sakkarose', g: 10 }, navn: 'Sukker (sakkarose), C₁₂H₂₂O₁₁', mengde: '10 g' },
+    { hva: { sub: 'HCl', M: 0.1, mL: 60 }, navn: 'Saltsyre, HCl, 0,10 mol/L', mengde: '60 mL' },
+    { hva: { sub: 'etansyre', M: 0.1, mL: 60 }, navn: 'Etansyre, CH₃COOH, 0,10 mol/L', mengde: '60 mL' },
+    { hva: { sub: 'springvann', mL: 60 }, navn: 'Springvann', mengde: '60 mL' },
+    { hva: { sub: 'H2O', mL: 120 }, navn: 'Destillert vann', mengde: '2 · 60 mL, og 150 mL til å skylle elektrodene i' },
+  ],
+  hms: {
+    tekst: [
+      'Bruk vernebriller. Saltsyre og etansyre på 0,10 mol/L er lite farlige, men skyll med vann hvis du søler på deg.',
+      'Hold bryteren sluttet i bare noen sekunder. I løsninger med klorid dannes det litt klorgass ved den positive elektroden, og den er giftig å puste inn. Arbeid i avtrekk eller i et rom med god lufting.',
+      'Bruk batteri, aldri strøm fra stikkontakten. Vann og 230 V sammen er livsfarlig.',
+    ],
+    vernebriller: true, avtrekk: true,
+    avfall: 'Løsningene kan helles i vasken. Det tørre saltet er rent og kan brukes igjen.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'batteri', id: 'batteri', storrelse: '9', at: [-0.2, -0.22] },
+    { a: 'ta-fram', type: 'bryter', id: 'bryter', at: [-0.24, -0.05] },
+    { a: 'ta-fram', type: 'lyspaere', id: 'pare', storrelse: '6', at: [0.22, -0.05] },
+    { a: 'ta-fram', type: 'multimeter', id: 'multimeter', at: [0.1, -0.22], state: { modus: 'mA' } },
+    led('batteri.pluss', 'bryter.a'), led('pare.minus', 'multimeter.pluss'), led('multimeter.minus', 'batteri.minus'),
+    { a: 'ta-fram', type: 'elektrodeholder', id: 'holder', at: HVILE },
+    { a: 'ta-fram', type: 'elektrode', id: 'karbon1', state: { sub: 'C' } }, { a: 'plasser', id: 'karbon1', i: 'holder', slot: 'a' },
+    { a: 'ta-fram', type: 'elektrode', id: 'karbon2', state: { sub: 'C' } }, { a: 'plasser', id: 'karbon2', i: 'holder', slot: 'b' },
+    { a: 'ta-fram', type: 'elektrode', id: 'kobber', state: { sub: 'Cu' }, at: [-0.09, -0.06], etikett: 'Cu' },
+    { a: 'ta-fram', type: 'elektrode', id: 'sink', state: { sub: 'Zn' }, at: [-0.09, -0.01], etikett: 'Zn' },
+    { a: 'ta-fram', type: 'elektrode', id: 'jern', state: { sub: 'Fe' }, at: [-0.09, 0.04], etikett: 'Fe' },
+    { a: 'ta-fram', type: 'begerglass', id: 'fastsalt', storrelse: '100', at: [PROVER.fastsalt, 0.16], etikett: 'NaCl(s)', innhold: [{ sub: 'NaCl', g: 30, form: 'pulver' }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'vann', storrelse: '100', at: [PROVER.vann, 0.16], etikett: 'Destillert vann', innhold: [{ sub: 'H2O', mL: 60 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'spring', storrelse: '100', at: [PROVER.spring, 0.16], etikett: 'Springvann', innhold: [{ sub: 'springvann', mL: 60 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'salt01', storrelse: '100', at: [PROVER.salt01, 0.16], etikett: 'NaCl 0,10 M', innhold: [{ sub: 'NaCl', M: 0.1, mL: 60 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'sukker', storrelse: '100', at: [PROVER.sukker, 0.16], etikett: 'Sukker', innhold: [{ sub: 'H2O', mL: 60 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'saltsyre', storrelse: '100', at: [PROVER.saltsyre, 0.16], etikett: 'HCl 0,10 M', innhold: [{ sub: 'HCl', M: 0.1, mL: 60 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'eddiksyre', storrelse: '100', at: [PROVER.eddiksyre, 0.16], etikett: 'CH₃COOH 0,10 M', innhold: [{ sub: 'etansyre', M: 0.1, mL: 60 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'skyllevann', storrelse: '250', at: [0.32, 0.04], etikett: 'Skyllevann', innhold: [{ sub: 'H2O', mL: 150 }] },
+    { a: 'ta-fram', type: 'konduktivitetsmaler', id: 'maler', at: [0.42, 0.16] },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.46, -0.08] },
+    { a: 'ta-fram', type: 'urglass', id: 'glass1', at: [-0.42, 0.12], etikett: 'Salt' },
+    { a: 'ta-fram', type: 'urglass', id: 'glass2', at: [-0.52, 0.12], etikett: 'Sukker' },
+    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [-0.47, 0.2] },
+    { a: 'ta-fram', type: 'glasstav', id: 'glasstav', at: [-0.13, 0.25] },
+    { a: 'kamera', mot: ['vekt', 'batteri', 'pare', 'skyllevann'], vinkel: [2, 30] },
+  ],
+  steg: [
+    {
+      tekst: 'Batteriet, bryteren, pæra og amperemeteret er koblet etter hverandre, men det mangler ett ledd. Klem de to løse krokodilleklemmene på samme karbonstav, slutt bryteren i et par sekunder, og les av strømmen.',
+      tips: 'Slik kontrollerer du at kretsen virker. Pæra er laget for 6 V og får litt for mye, så ikke la den stå på.',
+      handlinger: [
+        { a: 'kamera', mot: ['batteri', 'holder', 'pare', 'multimeter'], avstand: 0.62, vinkel: [2, 34] },
+        ...klemPaa('karbon1', 'karbonstav'),
+        { a: 'koble-fra', fra: 'karbon1' },
+      ],
+      observer: 'Pæra lyser sterkt, og amperemeteret viser 300 mA. Kretsen virker, og karbon i form av grafitt leder strøm.',
+      forvent: [{ hva: 'Pæra er uskadd', c: { t: 'tilstand', obj: 'pare', felt: 'rok', verdi: false } }],
+    },
+    {
+      tekst: 'Bytt ut karbonstaven med en strimmel av kobber, så sink og så jern. Slutt bryteren et øyeblikk hver gang.',
+      handlinger: [
+        { a: 'kamera', mot: ['kobber', 'pare', 'multimeter'], avstand: 0.55, vinkel: [-4, 36] },
+        ...klemPaa('kobber', 'kobber'), { a: 'koble-fra', fra: 'kobber' },
+        ...klemPaa('sink', 'sink'), { a: 'koble-fra', fra: 'sink' },
+        ...klemPaa('jern', 'jern'), { a: 'koble-fra', fra: 'jern' },
+      ],
+      observer: 'Pæra lyser like sterkt med alle tre, og strømmen er den samme. Alle metaller leder strøm.',
+      forvent: [{ hva: 'Pæra er uskadd', c: { t: 'tilstand', obj: 'pare', felt: 'rok', verdi: false } }],
+    },
+    {
+      tekst: 'Fest én ledning til hver karbonstav, slik at stavene blir det åpne leddet i kretsen. Sett stavene ned i det tørre saltet, og slutt bryteren.',
+      handlinger: [
+        { a: 'kamera', mot: ['fastsalt', 'holder', 'pare'], avstand: 0.7, vinkel: [0, 32] },
+        led('bryter.b', 'karbon1.klemme'), led('karbon2.klemme', 'pare.pluss'),
+        { a: 'plasser', id: 'holder', i: 'fastsalt' },
+        sett('bryter', 'pa', true), vent(4), les('multimeter', 'Strøm, tørt salt'),
+      ],
+      observer: 'Pæra er mørk, og amperemeteret viser 0 mA. Fast salt leder ikke, enda det er bygd av ioner.',
+      ferdig: { t: 'plassert', obj: 'holder', i: 'fastsalt' },
+      forvent: [
+        { hva: 'Det går ikke strøm gjennom fast salt', c: viser('multimeter', 0, 0.1) },
+        { hva: 'Pæra er mørk', c: mork },
+        { hva: 'Bryteren er sluttet', c: { t: 'tilstand', obj: 'bryter', felt: 'pa', verdi: true } },
+      ],
+    },
+    {
+      tekst: 'Åpne bryteren. Dypp stavene i skyllevannet, og tørk dem. Prøv springvann, skyll igjen, og prøv destillert vann.',
+      tips: 'Skyll stavene mellom alle prøvene. Noen få saltkorn er nok til å forandre resultatet i rent vann.',
+      handlinger: [
+        sett('bryter', 'pa', false), ...SKYLL, ...provStrom('spring', 'springvann'), ...SKYLL,
+        { a: 'kamera', mot: ['vann', 'pare', 'multimeter'], avstand: 0.62, vinkel: [2, 32] },
+        { a: 'plasser', id: 'holder', i: 'vann' },
+        sett('bryter', 'pa', true), vent(5), les('multimeter', 'Strøm, destillert vann'),
+      ],
+      observer: 'Pæra er mørk i begge. I springvann viser amperemeteret litt over 1 mA, for det er litt kalk og andre salter i vannet fra springen. I destillert vann er det nesten null.',
+      ferdig: { t: 'plassert', obj: 'holder', i: 'vann' },
+      forvent: [
+        { hva: 'Destillert vann leder nesten ikke', c: viser('multimeter', 0, 0.1) },
+        { hva: 'Pæra er mørk', c: mork },
+      ],
+    },
+    {
+      tekst: 'Vei opp 3,5 g salt på et urglass. Løft stavene opp av det destillerte vannet, hell i saltet og rør til det er løst. Sett stavene tilbake, og slutt bryteren i fem sekunder.',
+      tips: 'Det er det samme saltet og det samme vannet som nettopp ikke ledet hver for seg.',
+      handlinger: [
+        sett('bryter', 'pa', false),
+        { a: 'kamera', mot: ['vekt', 'glass1'], avstand: 0.55, vinkel: [2, 26] },
+        { a: 'plasser', id: 'glass1', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
+        { a: 'tilsett', til: 'glass1', hva: { sub: 'NaCl', g: 3.5, form: 'pulver' }, metode: 'skje' }, vent(1.5), les('vekt', 'Masse salt'),
+        { a: 'kamera', mot: ['vann', 'pare', 'multimeter'], avstand: 0.62, vinkel: [2, 32] },
+        { a: 'løsne', id: 'holder', til: HVILE },
+        { a: 'hell', fra: 'glass1', til: 'vann' }, { a: 'løsne', id: 'glass1', til: [-0.42, 0.12] },
+        { a: 'rør', id: 'vann', s: 12 },
+        { a: 'plasser', id: 'holder', i: 'vann' },
+        sett('bryter', 'pa', true), vent(5), les('multimeter', 'Strøm, NaCl 1,0 mol/L'), sett('bryter', 'pa', false),
+      ],
+      observer: 'Nå lyser pæra, og amperemeteret viser over 200 mA. Det bobler fra begge stavene, og det lukter svakt av klor. Ionene er sluppet fri og fører strømmen gjennom vannet.',
+      ferdig: hendt('elektrode:Cl2/Cl-:oks', 'vann'),
+      forvent: [
+        { hva: 'Alt saltet er løst: 60 mmol natriumioner', c: og(mol('vann', 'aq:Na+', 0.0585, 0.0605), { t: 'mol', obj: 'vann', ref: 's:NaCl', op: '<', v: 1e-4 }) },
+        { hva: 'Det er dannet klor ved plusselektroden', c: hendt('elektrode:Cl2/Cl-:oks', 'vann') },
+        { hva: 'Det er dannet hydrogen ved minuselektroden', c: { t: 'kons', obj: 'vann', ref: 'g:H2', op: '>', v: 1e-4 } },
+      ],
+    },
+    {
+      tekst: 'Skyll og tørk stavene. Prøv saltvann som er ti ganger tynnere, 0,10 mol/L. Se på både pæra og amperemeteret.',
+      handlinger: [...SKYLL, ...provStrom('salt01', 'NaCl 0,10 mol/L')],
+      observer: 'Pæra er mørk, men amperemeteret viser rundt 110 mA. Løsningen leder altså, men strømmen er for liten til at glødetråden lyser.',
+      ferdig: hendt('lukt:Cl2', 'salt01'),
+      forvent: [{ hva: 'Det har gått strøm gjennom løsningen: Det lukter klor', c: hendt('lukt:Cl2', 'salt01') }],
+    },
+    {
+      tekst: 'Vei opp 10 g sukker, og løs det i 60 mL destillert vann. Skyll og tørk stavene, og prøv sukkervannet.',
+      handlinger: [
+        { a: 'kamera', mot: ['vekt', 'glass2'], avstand: 0.55, vinkel: [2, 26] },
+        { a: 'plasser', id: 'glass2', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
+        { a: 'tilsett', til: 'glass2', hva: { sub: 'sakkarose', g: 10 }, metode: 'skje' }, vent(1.5), les('vekt', 'Masse sukker'),
+        { a: 'kamera', mot: ['sukker', 'pare', 'multimeter'], avstand: 0.62, vinkel: [2, 32] },
+        { a: 'hell', fra: 'glass2', til: 'sukker' }, { a: 'løsne', id: 'glass2', til: [-0.52, 0.12] },
+        { a: 'rør', id: 'sukker', s: 20 },
+        ...SKYLL, { a: 'plasser', id: 'holder', i: 'sukker' },
+        sett('bryter', 'pa', true), vent(5), les('multimeter', 'Strøm, sukkervann'),
+      ],
+      observer: 'Mørk pære og nesten 0 mA, akkurat som i rent vann. Sukkeret er løst, men det er ikke blitt til ioner.',
+      ferdig: og({ t: 'plassert', obj: 'holder', i: 'sukker' }, { t: 'mol', obj: 'sukker', ref: 'aq:sakkarose', op: '>', v: 0.025 }),
+      forvent: [
+        { hva: 'Alt sukkeret er løst: 29 mmol', c: mol('sukker', 'aq:sakkarose', 0.0285, 0.0296) },
+        { hva: 'Sukkervann leder ikke bedre enn vann', c: viser('multimeter', 0, 0.1) },
+        { hva: 'Pæra er mørk', c: mork },
+      ],
+    },
+    {
+      tekst: 'Prøv de to syrene på samme måte: først saltsyre på 0,10 mol/L og så etansyre på 0,10 mol/L. Skyll og tørk stavene mellom dem.',
+      handlinger: [
+        sett('bryter', 'pa', false), ...SKYLL, ...provStrom('saltsyre', 'HCl 0,10 mol/L'), ...SKYLL,
+        { a: 'kamera', mot: ['eddiksyre', 'pare', 'multimeter'], avstand: 0.62, vinkel: [2, 32] },
+        { a: 'plasser', id: 'holder', i: 'eddiksyre' },
+        sett('bryter', 'pa', true), vent(5), les('multimeter', 'Strøm, etansyre 0,10 mol/L'),
+      ],
+      observer: 'Saltsyra får pæra til å lyse svakt, med omtrent 190 mA. I etansyra er den mørk, og strømmen er bare rundt 7 mA. Konsentrasjonen er den samme, men etansyra har mye færre ioner.',
+      ferdig: { t: 'plassert', obj: 'holder', i: 'eddiksyre' },
+      forvent: [
+        { hva: 'Etansyra leder litt', c: viser('multimeter', 3, 15) },
+        { hva: 'Pæra er mørk i etansyra', c: mork },
+        { hva: 'Det er dannet klor i saltsyra', c: hendt('lukt:Cl2', 'saltsyre') },
+      ],
+    },
+    {
+      tekst: 'Åpne bryteren, og løft stavene opp. Mål alle løsningene med ledningsevnemåleren, og skriv dem opp i rekkefølge fra dårligst til best leder. Skyll måleren mellom hver prøve.',
+      tips: 'Måleren sender bare en ørliten vekselstrøm gjennom løsningen. Derfor blir det ikke dannet noen gass.',
+      handlinger: [
+        sett('bryter', 'pa', false), { a: 'løsne', id: 'holder', til: HVILE },
+        { a: 'kamera', mot: ['vann', 'eddiksyre', 'maler'], avstand: 0.72, vinkel: [2, 26] },
+        ...malLedning('sukker', 'sukkervann'), ...malLedning('spring', 'springvann'), ...malLedning('eddiksyre', 'etansyre 0,10 mol/L'),
+        ...malLedning('salt01', 'NaCl 0,10 mol/L'), ...malLedning('saltsyre', 'HCl 0,10 mol/L'),
+        { a: 'plasser', id: 'maler', i: 'vann' }, vent(2.5), les('maler', 'Ledningsevne, NaCl 1,0 mol/L'),
+      ],
+      observer: 'Måleren skiller mellom alle løsningene, også de som ikke tente pæra: Sukkervann er nesten null, og så kommer springvann, etansyre, tynt saltvann, saltsyre og til slutt sterkt saltvann.',
+      ferdig: { t: 'plassert', obj: 'maler', i: 'vann' },
+      forvent: [{ hva: 'Saltvann på 1,0 mol/L leder best, omtrent 72 mS/cm', c: viser('maler', 68, 80) }],
+    },
+  ],
+  resultat: [
+    'Disse leder: metallene, karbon, og løsninger av salt og syre. Disse leder ikke, eller nesten ikke: tørt salt, destillert vann og sukkervann.',
+    'Typiske målinger ved 20 °C: springvann 0,08 mS/cm, etansyre 0,46, NaCl 0,10 mol/L 9,4, HCl 0,10 mol/L 34 og NaCl 1,0 mol/L 72 mS/cm. Tabeller gjelder oftest 25 °C og ligger omtrent 10 % høyere, for ionene beveger seg lettere i varmt vann.',
+    'Ti ganger så mye salt i vannet ga knapt åtte ganger så stor ledningsevne. Når ionene står tett, bremser de hverandre.',
+    'Saltsyra leder 34/0,46 ≈ 74 ganger bedre enn etansyra, enda det er like mange syremolekyler i hver liter. Da kan bare litt over 1 av 100 etansyremolekyler ha blitt til ioner.',
+    'Hvor mye klor lager du? 0,22 A i 5 s er 1,1 coulomb. Det gir omtrent 6 milliondels mol klor, eller 0,14 mL gass. Det er nok til at du kjenner lukta, men ikke farlig når bryteren åpnes med en gang.',
+  ],
+  ligninger: [
+    'NaCl(s) → Na⁺(aq) + Cl⁻(aq)',
+    'C₁₂H₂₂O₁₁(s) → C₁₂H₂₂O₁₁(aq)',
+    'HCl(g) + H₂O(l) → H₃O⁺(aq) + Cl⁻(aq)',
+    'CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)',
+  ],
+  sporsmal: [
+    { q: 'Hvorfor leder saltvann strøm når tørt salt ikke gjør det?', a: 'Det er ioner i begge, men i det faste saltet sitter de fast i gitteret. I vann kan de flytte seg. Smelter du saltet ved 801 °C, leder det også.' },
+    { q: 'Hvilke partikler flytter seg i kobberet, og hvilke i saltvannet?', a: 'I kobberet er det elektroner. I saltvannet er det natriumioner og kloridioner, og de går hver sin vei.' },
+    { q: 'Pæra er mørk i saltvann på 0,10 mol/L. Leder løsningen strøm?', a: 'Ja. Amperemeteret viser over 100 mA. Pæra trenger rundt 150 mA før tråden gløder synlig, så den er en dårlig måler for svak strøm.' },
+    { q: 'Rent vann leder nesten ikke. Hvorfor er det likevel livsfarlig med elektriske apparater i badekaret?', a: 'Badevann er springvann med salter, såpe og svette i, og alt dette gir ioner. Kroppen din er full av saltvann og leder enda bedre.' },
+    { q: 'Hvorfor må du skylle stavene mellom hver prøve?', a: 'Ellers tar du med deg ioner til neste glass. I destillert vann skal det bare noen milligram salt til før strømmen blir merkbar.' },
+  ],
+  feilkilder: [
+    'Stavene er ikke skylt og tørket godt nok.',
+    'Stavene står ulikt dypt, eller avstanden mellom dem endrer seg.',
+    'Gassbobler på stavene dekker en del av flaten og bremser strømmen når bryteren står på lenge.',
+    'Rustne eller skitne krokodilleklemmer gir dårlig kontakt.',
+  ],
+  relatert: ['enkel-krets', 'elektrolyse-kobberklorid', 'klorid-i-saltvann'],
+};
+
+// ------------------------------------------------------------------------------------------------ N30
+
+const VED_VEKTA: Action = { a: 'kamera', mot: 'vekt', avstand: 0.5, vinkel: [4, 20] };
+/** Vei røret i begerglasset på vekta. Begerglasset er nullstilt bort. */
+const veiRor = (id: ObjId, navn: string): Action[] => [{ a: 'plasser', id, i: 'holder' }, vent(1.5), les('vekt', navn)];
+/** Fest røret på skrå, mål opp 5 mL kalkvann, og led slangen ned i det. */
+const klargjor = (ror: ObjId, kalk: ObjId): Action[] => [
+  { a: 'kamera', mot: ['stativ', 'rorstativ', 'kalkvann'], avstand: 0.95, vinkel: [0, 16] },
+  { a: 'plasser', id: ror, i: 'klemme' },
+  { a: 'hell', fra: 'kalkvann', til: 'sylinder', mL: 5 }, { a: 'hell', fra: 'sylinder', til: kalk },
+  { a: 'plasser', id: 'propp', i: ror }, { a: 'koble', fra: 'propp', til: kalk, med: 'slange' },
+  { a: 'plasser', id: 'brenner', i: 'klemme' }, vent(1),
+];
+const TENN: Action[] = [{ a: 'tenn', id: 'lighter' }, { a: 'test', verktoy: 'lighter', i: 'brenner' }, { a: 'slukk', id: 'lighter' }, { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true)];
+/** Slangen opp av kalkvannet først, så flammen. */
+const AVSLUTT: Action[] = [sett('klokke', 'gar', false), { a: 'koble-fra', fra: 'propp' }, vent(1), { a: 'slukk', id: 'brenner' }, { a: 'løsne', id: 'brenner', til: [-0.13, 0.11] }];
+
+const TERMISK_SPALTING: Forsok = {
+  id: 'termisk-spalting',
+  tittel: 'Termisk spalting av natron og kobberkarbonat',
+  niva: 'naturfag', tema: 'Kjemiske reaksjoner',
+  ingress: 'Varm to pulvere til de går i stykker, fang gassen, og finn ut hvor mye som ble borte.',
+  minutter: 50, vanskelighet: 2,
+  hensikt: 'Spalte to karbonater med varme, påvise gassen som dannes, og bruke vekta til å vise at noe har forlatt røret.',
+  bakgrunn: [
+    'I de fleste reaksjoner blir to stoffer til noe nytt. I en termisk spalting er det omvendt: Ett stoff deler seg i flere når det blir varmt nok. Det koster energi å bryte bindingene, så reaksjonen stopper når du tar bort flammen.',
+    'Natron er natriumhydrogenkarbonat, NaHCO₃. Varmen gjør det om til soda (natriumkarbonat), vanndamp og karbondioksid. Det er denne gassen som hever vafler og kaker. Både natron og soda er hvite pulvere, så du kan ikke se på stoffet at det har skjedd noe.',
+    'Det grønne pulveret på flaska merket kobberkarbonat er egentlig et basisk salt, Cu₂(OH)₂CO₃. I naturen heter det malakitt, og det er det samme stoffet som i den grønne overflaten på gamle kobbertak. Varmes det, blir det til svart kobber(II)oksid.',
+    'Atomer blir ikke borte i en kjemisk reaksjon. Innholdet i røret blir lettere fordi gassene slipper ut, og massetapet er akkurat massen av vanndampen og karbondioksidet.',
+  ],
+  utstyr: [
+    { type: 'reagensror', navn: 'Tørre reagensrør, 2 til pulver og 2 til kalkvann', antall: 4 },
+    { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
+    { type: 'stativ', navn: 'Stativ' },
+    { type: 'klemme', navn: 'Klemme' },
+    { type: 'bunsenbrenner', navn: 'Bunsenbrenner' },
+    { type: 'lighter', navn: 'Lighter' },
+    { type: 'gummipropp', navn: 'Gummipropp med slange' },
+    { type: 'vekt', navn: 'Vekt som viser 0,01 g' },
+    { type: 'begerglass', navn: 'Begerglass, 100 mL, til å holde røret på vekta' },
+    { type: 'spatel', navn: 'Spatel' },
+    { type: 'malesylinder', navn: 'Målesylinder, 10 mL' },
+    { type: 'reagensflaske', navn: 'Reagensflaske med kalkvann' },
+    { type: 'stoppeklokke', navn: 'Stoppeklokke' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'NaHCO3', g: 2, form: 'pulver' }, navn: 'Natron (natriumhydrogenkarbonat), NaHCO₃', mengde: '2,00 g' },
+    { hva: { sub: 'Cu2(OH)2CO3', g: 1, form: 'pulver' }, navn: 'Basisk kobberkarbonat, Cu₂(OH)₂CO₃', mengde: '1,00 g' },
+    { hva: { sub: 'kalkvann', mL: 10 }, navn: 'Kalkvann, mettet Ca(OH)₂', mengde: '2 · 5 mL' },
+  ],
+  hms: {
+    tekst: [
+      'Bruk vernebriller, og sett opp langt hår. Åpningen på røret skal aldri peke mot noen.',
+      'Ta slangen opp av kalkvannet før du slår av brenneren. Gjør du det i feil rekkefølge, suges kaldt vann inn i det varme røret, og glasset kan sprekke.',
+      'Varmt glass ser ut som kaldt glass. La røret kjølne i klemma til du kan holde på det.',
+      'Kobberkarbonat er farlig å svelge og irriterer øyne og hud. Unngå å virvle opp støv. Kalkvann er etsende for øynene.',
+    ],
+    vernebriller: true,
+    avfall: 'Soda og kalkvann kan helles i vasken. Kobberoksid og rester av kobberkarbonat samles i beholderen for tungmetaller.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [0.03, -0.12] },
+    { a: 'ta-fram', type: 'klemme', id: 'klemme', state: { vinkel: 95 } }, { a: 'plasser', id: 'klemme', i: 'stativ' },
+    { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner', at: [-0.13, 0.11], state: { gass: 1, luft: 1 } },
+    { a: 'ta-fram', type: 'lighter', id: 'lighter', at: [-0.16, 0.22] },
+    { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [0.32, -0.02] },
+    { a: 'ta-fram', type: 'reagensror', id: 'ror1', etikett: '1 natron' }, { a: 'plasser', id: 'ror1', i: 'rorstativ', slot: 'hull1' },
+    { a: 'ta-fram', type: 'reagensror', id: 'ror2', etikett: '2 kobberkarbonat' }, { a: 'plasser', id: 'ror2', i: 'rorstativ', slot: 'hull2' },
+    { a: 'ta-fram', type: 'reagensror', id: 'kalk1', etikett: '3 kalkvann' }, { a: 'plasser', id: 'kalk1', i: 'rorstativ', slot: 'hull4' },
+    { a: 'ta-fram', type: 'reagensror', id: 'kalk2', etikett: '4 kalkvann' }, { a: 'plasser', id: 'kalk2', i: 'rorstativ', slot: 'hull6' },
+    { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [0.2, 0.14] },
+    { a: 'ta-fram', type: 'reagensflaske', id: 'kalkvann', storrelse: '250', at: [0.52, -0.08], etikett: 'Kalkvann', innhold: [{ sub: 'kalkvann', mL: 150 }] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '10', at: [0.48, 0.06] },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.38, -0.05] },
+    { a: 'ta-fram', type: 'begerglass', id: 'holder', storrelse: '100' }, { a: 'plasser', id: 'holder', i: 'vekt' },
+    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [-0.38, 0.15] },
+    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.1, 0.22] },
+    { a: 'kamera', mot: ['vekt', 'stativ', 'rorstativ'], vinkel: [2, 16] },
+  ],
+  steg: [
+    {
+      tekst: 'Sett et begerglass på vekta, og nullstill den. Vei det tomme, tørre rør 1 i begerglasset. Ha i 2,00 g natron, og vei på nytt.',
+      tips: 'Skriv ned begge tallene. Du trenger det tomme røret for å finne ut hvor mye pulver som er igjen til slutt.',
+      handlinger: [
+        VED_VEKTA, vent(1), { a: 'nullstill', id: 'vekt' }, ...veiRor('ror1', 'Rør 1, tomt'),
+        { a: 'tilsett', til: 'ror1', hva: { sub: 'NaHCO3', g: 2, form: 'pulver' }, metode: 'skje' }, vent(1.5), les('vekt', 'Rør 1 med natron'),
+      ],
+      observer: 'Natron er et fint, hvitt pulver. Vekta viser 2,00 g mer enn for det tomme røret.',
+      ferdig: { t: 'fast', obj: 'ror1', sub: 'NaHCO3', minG: 1.8 },
+      forvent: [{ hva: 'Det er 23,8 mmol natron i røret', c: mol('ror1', 's:NaHCO3', 0.0236, 0.024) }],
+    },
+    {
+      tekst: 'Fest rør 1 i klemma med åpningen litt lavere enn bunnen. Mål 5 mL kalkvann over i rør 3. Sett proppen i rør 1, og led slangen ned i kalkvannet.',
+      tips: 'Det dannes vann i røret. Når åpningen peker litt ned, renner dråpene bort fra det varme glasset i stedet for tilbake.',
+      handlinger: klargjor('ror1', 'kalk1'),
+      observer: 'Kalkvannet er klart og fargeløst.',
+      ferdig: og({ t: 'plassert', obj: 'propp', i: 'ror1' }, { t: 'volum', obj: 'kalk1', op: '>', mL: 4 }),
+      forvent: [
+        { hva: 'Kalkvannet er klart og sterkt basisk', c: og({ t: 'pH', obj: 'kalk1', op: '>', v: 12.3 }, { t: 'farge', obj: 'kalk1', metningMax: 0.05, lyshetMin: 0.95 }, { t: 'mol', obj: 'kalk1', ref: 's:CaCO3', op: '<', v: 1e-6 }) },
+        { hva: 'Natronet er ikke forandret', c: mol('ror1', 's:NaHCO3', 0.0236, 0.024) },
+      ],
+    },
+    {
+      tekst: 'Tenn brenneren med blå flamme, sett den under bunnen av røret, og start klokka. Følg med på kalkvannet.',
+      handlinger: [
+        ...TENN,
+        { a: 'kamera', mot: ['ror1', 'kalk1'], avstand: 0.75, vinkel: [0, 8] },
+        { a: 'vent', til: { t: 'mol', obj: 'kalk1', ref: 's:CaCO3', op: '>', v: 4e-5 }, fart: 3, maks: 120 },
+        les('klokke', 'Tid til kalkvannet er hvitt'),
+      ],
+      observer: 'Etter mindre enn ett minutt bobler det i kalkvannet, og det blir hvitt som melk. Det dugger ved åpningen av røret. Pulveret er like hvitt som før, men det rører på seg fordi gassen strømmer ut.',
+      ferdig: hendt('felling:CaCO3', 'kalk1'),
+      forvent: [
+        { hva: 'Kalkvannet er blitt hvitt av kalsiumkarbonat', c: hendt('felling:CaCO3', 'kalk1') },
+        { hva: 'Det har tatt under ett minutt', c: viser('klokke', 10, 60) },
+        { hva: 'Spaltingen er i gang', c: { t: 'mol', obj: 'ror1', ref: 's:Na2CO3', op: '>', v: 2e-4 } },
+      ],
+    },
+    {
+      tekst: 'Varm videre til det slutter å boble i kalkvannet. Ta slangen opp av kalkvannet først, og slå så av brenneren.',
+      tips: 'Rekkefølgen er viktig. Gassen i røret trekker seg sammen når den kjølner, og da suges væska bakover gjennom slangen.',
+      handlinger: [
+        { a: 'vent', til: { t: 'mol', obj: 'ror1', ref: 's:NaHCO3', op: '<', v: 1e-5 }, maks: 400 }, { a: 'vent', s: 20, fart: 4 },
+        les('klokke', 'Tid til boblingen stopper'), ...AVSLUTT,
+      ],
+      observer: 'Boblingen avtar og stopper. Alt natronet er blitt til soda. Kalkvannet er litt mindre hvitt enn det var på det meste, for overskudd av karbondioksid løser opp noe av bunnfallet igjen.',
+      ferdig: og({ t: 'mol', obj: 'ror1', ref: 's:Na2CO3', op: '>', v: 0.0112 }, { t: 'tilstand', obj: 'brenner', felt: 'tent', verdi: false }),
+      forvent: [
+        { hva: 'Så å si alt natronet er spaltet', c: { t: 'mol', obj: 'ror1', ref: 's:NaHCO3', op: '<', v: 6e-4 } },
+        { hva: 'Det er dannet 11,9 mmol soda, 1,26 g', c: mol('ror1', 's:Na2CO3', 0.0117, 0.0121) },
+        { hva: 'Det er ikke sugd kalkvann tilbake i røret', c: og({ t: 'volum', obj: 'kalk1', op: '>', mL: 4.7 }, { t: 'volum', obj: 'ror1', op: '<', mL: 0.2 }) },
+      ],
+    },
+    {
+      tekst: 'La røret kjølne i klemma. Ta ut proppen, og vei røret i begerglasset på vekta.',
+      tips: 'Vei aldri varmt glass. Lufta over det stiger og løfter litt på vekta, så den viser for lite.',
+      handlinger: [
+        { a: 'vent', til: { t: 'temp', obj: 'ror1', op: '<', C: 25 }, maks: 1800 },
+        VED_VEKTA, { a: 'løsne', id: 'propp', til: [0.2, 0.14] }, ...veiRor('ror1', 'Rør 1 etter oppvarming'),
+      ],
+      observer: 'Innholdet veier nå bare rundt 1,3 g. Mer enn en tredel av massen er borte, enda pulveret ser helt likt ut.',
+      ferdig: og({ t: 'plassert', obj: 'ror1', i: 'holder' }, { t: 'mol', obj: 'ror1', ref: 's:Na2CO3', op: '>', v: 0.0112 }),
+      forvent: [
+        { hva: 'Røret er kaldt', c: temp('ror1', 18, 26) },
+        { hva: 'Det er 1,26 g soda i røret', c: og({ t: 'fast', obj: 'ror1', sub: 'Na2CO3', minG: 1.24 }, mol('ror1', 's:Na2CO3', 0.0117, 0.0121)) },
+      ],
+    },
+    {
+      tekst: 'Gjør det samme med kobberkarbonat. Vei rør 2 tomt, ha i 1,00 g av det grønne pulveret, og vei igjen. Fest røret i klemma, og led slangen ned i 5 mL nytt kalkvann i rør 4.',
+      handlinger: [
+        VED_VEKTA, { a: 'plasser', id: 'ror1', i: 'rorstativ', slot: 'hull1' }, vent(1), { a: 'nullstill', id: 'vekt' }, ...veiRor('ror2', 'Rør 2, tomt'),
+        { a: 'tilsett', til: 'ror2', hva: { sub: 'Cu2(OH)2CO3', g: 1, form: 'pulver' }, metode: 'skje' }, vent(1.5), les('vekt', 'Rør 2 med kobberkarbonat'),
+        ...klargjor('ror2', 'kalk2'),
+      ],
+      observer: 'Pulveret er lyst grønt. Det nye kalkvannet er klart.',
+      ferdig: og({ t: 'plassert', obj: 'propp', i: 'ror2' }, { t: 'fast', obj: 'ror2', sub: 'Cu2(OH)2CO3', minG: 0.9 }, { t: 'volum', obj: 'kalk2', op: '>', mL: 4 }),
+      forvent: [
+        { hva: 'Det er 4,5 mmol kobberkarbonat i røret', c: mol('ror2', 's:Cu2(OH)2CO3', 0.00448, 0.00456) },
+        { hva: 'Pulveret er grønt', c: { t: 'farge', obj: 'ror2', hue: [130, 180], metningMin: 0.15 } },
+      ],
+    },
+    {
+      tekst: 'Tenn brenneren, og varm til alt det grønne er borte. Ta slangen opp av kalkvannet, og slå av brenneren.',
+      tips: 'Kobberkarbonatet trenger høyere temperatur enn natron. Bruk full, blå flamme, og ha tålmodighet.',
+      handlinger: [
+        ...TENN,
+        { a: 'kamera', mot: ['ror2', 'kalk2'], avstand: 0.75, vinkel: [0, 8] },
+        { a: 'vent', til: { t: 'mol', obj: 'kalk2', ref: 's:CaCO3', op: '>', v: 3e-5 }, fart: 4, maks: 200 },
+        les('klokke', 'Tid til kalkvann 2 er hvitt'),
+        { a: 'kamera', mot: 'ror2', avstand: 0.4, vinkel: [-10, 6] },
+        { a: 'vent', til: { t: 'mol', obj: 'ror2', ref: 's:Cu2(OH)2CO3', op: '<', v: 1.4e-4 }, maks: 600 },
+        les('klokke', 'Tid til alt er svart'), ...AVSLUTT,
+      ],
+      observer: 'Pulveret mørkner nederst, og det svarte brer seg oppover til alt er svart. Kalkvannet blir hvitt også denne gangen, og det dugger i røret.',
+      ferdig: og({ t: 'mol', obj: 'ror2', ref: 's:CuO', op: '>', v: 0.0075 }, { t: 'tilstand', obj: 'brenner', felt: 'tent', verdi: false }),
+      forvent: [
+        { hva: 'Minst 95 % er blitt til kobberoksid', c: mol('ror2', 's:CuO', 0.0086, 0.0091) },
+        { hva: 'Pulveret er svart', c: { t: 'farge', obj: 'ror2', lyshetMax: 0.3, metningMax: 0.35 } },
+        { hva: 'Kalkvannet er blitt hvitt av kalsiumkarbonat', c: hendt('felling:CaCO3', 'kalk2') },
+      ],
+    },
+    {
+      tekst: 'La røret kjølne, ta ut proppen, og vei det.',
+      handlinger: [
+        { a: 'vent', til: { t: 'temp', obj: 'ror2', op: '<', C: 25 }, maks: 1800 },
+        VED_VEKTA, { a: 'løsne', id: 'propp', til: [0.2, 0.14] }, ...veiRor('ror2', 'Rør 2 etter oppvarming'),
+        { a: 'kamera', mot: ['ror1', 'ror2', 'vekt'], avstand: 0.9, vinkel: [2, 14] },
+      ],
+      observer: 'Det svarte pulveret veier omtrent 0,73 g. Litt over en firedel av massen er borte.',
+      ferdig: og({ t: 'plassert', obj: 'ror2', i: 'holder' }, { t: 'fast', obj: 'ror2', sub: 'CuO', minG: 0.6 }),
+      forvent: [
+        { hva: 'Røret er kaldt', c: temp('ror2', 18, 26) },
+        { hva: 'Det er 0,72 g kobberoksid i røret', c: og({ t: 'fast', obj: 'ror2', sub: 'CuO', minG: 0.685 }, mol('ror2', 's:CuO', 0.0086, 0.0091)) },
+      ],
+    },
+  ],
+  resultat: [
+    'Massetap for natron, beregnet: 2,00 g natron er 2,00/84,0 = 0,0238 mol. Det gir halvparten så mye soda, 0,0119 mol · 106 g/mol = 1,26 g. Da er 0,74 g borte, altså 37 %.',
+    'De 0,74 grammene er 0,21 g vanndamp og 0,52 g karbondioksid. Legger du sammen soda, vann og karbondioksid, får du 2,00 g igjen. Ingenting er blitt borte, det har bare flyttet seg.',
+    'Massetap for kobberkarbonat, beregnet: 1,00 g gir 0,72 g kobberoksid. 0,28 g er borte, altså 28 %.',
+    'Det er vanlig å måle litt mindre enn det. Veier innholdet mer enn ventet, er det dugg igjen i røret, eller pulver som ikke er spaltet.',
+    'Karbondioksidet fra 2,00 g natron fyller 0,0119 mol · 24,5 L/mol = 0,29 L, mer enn ti reagensrør. 5 mL kalkvann er brukt opp av bare 2,5 mL gass. Derfor blir det hvitt så fort.',
+  ],
+  ligninger: [
+    '2NaHCO₃(s) → Na₂CO₃(s) + H₂O(g) + CO₂(g)',
+    'Cu₂(OH)₂CO₃(s) → 2CuO(s) + H₂O(g) + CO₂(g)',
+    'Ca(OH)₂(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)',
+  ],
+  sporsmal: [
+    { q: 'Pulveret i rør 1 var hvitt hele tiden. Hvordan vet du at det har skjedd en reaksjon?', a: 'Gassen gjorde kalkvannet hvitt, det kom dugg i røret, og innholdet ble lettere. Rørte du ut restene i vann, ville løsningen dessuten vært mye mer basisk enn natronløsning.' },
+    { q: 'Bryter forsøket loven om at massen er bevart?', a: 'Nei. Gassene veier akkurat så mye som mangler. Hadde vi samlet dem i en lukket beholder, ville vekta vist det samme før og etter.' },
+    { q: 'Hvorfor må slangen opp av kalkvannet før du slår av flammen?', a: 'Når gassen i røret kjølner, trekker den seg sammen, og trykket synker. Lufttrykket ville da presset kalkvann inn i det varme røret, og glasset kunne sprukket.' },
+    { q: 'Hvorfor blir kalkvannet klarere igjen når det bobler lenge?', a: 'Karbondioksid i overskudd gjør kalsiumkarbonatet om til kalsiumhydrogenkarbonat, som er løselig. Slik blir også kalksteinsgrotter til.' },
+    { q: 'Hvorfor kan du ikke spalte soda på samme måte?', a: 'Natriumkarbonat er mye mer stabilt. Det smelter ved 851 °C uten å gå i stykker, og så varmt blir det ikke i et reagensrør.' },
+  ],
+  feilkilder: [
+    'Oppvarmingen varte for kort, så noe av pulveret er ikke spaltet.',
+    'Dugg øverst i røret blir veid med.',
+    'Gassen river med seg litt pulver ut av røret.',
+    'Røret er fortsatt varmt når det veies.',
+  ],
+  relatert: ['pavisning-karbondioksid', 'massebevaring', 'blastein-krystallvann'],
+};
+
+// ------------------------------------------------------------------------------------------------ N32
+
+const AMMONIAKK: Forsok = {
+  id: 'ammoniakk-framstilling',
+  tittel: 'Framstilling og påvisning av ammoniakk (lærerdemonstrasjon)',
+  niva: 'naturfag', tema: 'Gasser',
+  ingress: 'To hvite pulvere blir til en stikkende gass som lager røyk av ingenting og suger vann opp i en kolbe.',
+  minutter: 40, vanskelighet: 3,
+  hensikt: 'Lage ammoniakkgass av to faste stoffer, og vise at gassen er en base, lager røyk sammen med hydrogenklorid og løser seg svært godt i vann.',
+  bakgrunn: [
+    'Læreren gjør dette forsøket i avtrekk, og elevene observerer. Ammoniakk, NH₃, er en fargeløs gass med stikkende lukt. Det lages over 150 millioner tonn av den i året, og det meste blir til kunstgjødsel.',
+    'Ammoniumsalter gir fra seg ammoniakk når de blandes med en sterk base. Basen tar et proton, H⁺, fra ammoniumionet, og da er det et nøytralt ammoniakkmolekyl igjen. Her er basen kalsiumhydroksid. Litt varme får reaksjonen til å gå fort.',
+    'Ammoniakk er selv en base. I vann tar noen få av molekylene opp et proton fra vannet, og det blir hydroksidioner igjen. Derfor blir fuktig, rødt lakmuspapir blått.',
+    'Når ammoniakk møter hydrogenklorid, en gass som damper av konsentrert saltsyre, går protonet fra HCl til NH₃. Produktet er ammoniumklorid, som er et fast stoff. To usynlige gasser blir til en hvit røyk av ørsmå korn.',
+    'Vann kan løse flere hundre ganger sitt eget volum av ammoniakk. Slipper det litt vann inn i en kolbe med gassen, forsvinner gassen ned i vannet. Da faller trykket i kolben, og lufta utenfor presser mer vann inn.',
+  ],
+  utstyr: [
+    { type: 'vekt', navn: 'Vekt' },
+    { type: 'urglass', navn: 'Urglass', antall: 2 },
+    { type: 'spatel', navn: 'Spatel' },
+    { type: 'morter', navn: 'Morter med pistill' },
+    { type: 'reagensror', navn: 'Reagensrør, helt tørt' },
+    { type: 'stativ', navn: 'Stativ', antall: 2 },
+    { type: 'klemme', navn: 'Klemme', antall: 2 },
+    { type: 'bunsenbrenner', navn: 'Bunsenbrenner' },
+    { type: 'lighter', navn: 'Lighter' },
+    { type: 'lakmuspapir', navn: 'Rødt lakmuspapir, fuktet med vann' },
+    { type: 'phpapir', navn: 'Universalpapir, 2 strimler', antall: 2 },
+    { type: 'gummipropp', navn: 'Gummipropp med slange', antall: 2 },
+    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL' },
+    { type: 'rundkolbe', navn: 'Rundkolbe, 250 mL, helt tørr' },
+    { type: 'begerglass', navn: 'Begerglass, 400 mL' },
+    { type: 'drapeteller', navn: 'Dråpeteller' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'NH4Cl', g: 2, form: 'pulver' }, navn: 'Ammoniumklorid (salmiakk), NH₄Cl', mengde: '2,0 g' },
+    { hva: { sub: 'Ca(OH)2', g: 2, form: 'pulver' }, navn: 'Kalsiumhydroksid (lesket kalk), Ca(OH)₂', mengde: '2,0 g' },
+    { hva: { sub: 'HCl', pst: 37, mL: 0.5 }, navn: 'Konsentrert saltsyre, HCl, 37 %', mengde: '0,5 mL' },
+    { hva: { sub: 'fenolftalein', drops: 6 }, navn: 'Fenolftalein', mengde: '6 dråper' },
+    { hva: { sub: 'H2O', mL: 202 }, navn: 'Destillert vann', mengde: '200 mL i begerglasset og 2 mL til kolben' },
+  ],
+  hms: {
+    tekst: [
+      'Bare læreren gjør forsøket, i avtrekk, med vernebriller og hansker. Ammoniakk er giftig å puste inn og etser øyne og luftveier. Lukt aldri direkte over røret.',
+      'Konsentrert saltsyre er sterkt etsende, og dampen av hydrogenklorid svir i nese og hals. Ha bare den halve milliliteren framme, og sett flaska tilbake med korken på.',
+      'Et tett rør må aldri varmes, for da stiger trykket. Blandingen lager gass en stund etter at flammen er slukket. Ta derfor proppen ut av røret før du tar av slangen.',
+      'Slangen fra det varme røret skal aldri stikke ned i vann. Da kan vannet suges inn i røret, og glasset sprekker. I kolben til slutt er innsugingen ønsket, for den er kald.',
+      'Glass og stativ er varme lenge etter at brenneren er slukket.',
+    ],
+    vernebriller: true, hansker: true, avtrekk: true,
+    avfall: 'La røret kjølne i avtrekket. Løs restene i mye vann, nøytraliser med fortynnet saltsyre, og hell i vasken. Kolbene skylles med vann i avtrekket.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'stativ', id: 'stativ1', at: [-0.06, -0.12] },
+    { a: 'ta-fram', type: 'klemme', id: 'klemme1', state: { vinkel: 95 } }, { a: 'plasser', id: 'klemme1', i: 'stativ1' },
+    { a: 'ta-fram', type: 'reagensror', id: 'ror' }, { a: 'plasser', id: 'ror', i: 'klemme1' },
+    { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner', at: [-0.2, 0.08], state: { gass: 0.8, luft: 0.8 } },
+    { a: 'ta-fram', type: 'lighter', id: 'lighter', at: [-0.22, 0.2] },
+    { a: 'ta-fram', type: 'stativ', id: 'stativ2', at: [0.42, -0.14] },
+    { a: 'ta-fram', type: 'klemme', id: 'klemme2', state: { hoyde: 0.24 } }, { a: 'plasser', id: 'klemme2', i: 'stativ2' },
+    { a: 'ta-fram', type: 'rundkolbe', id: 'rundkolbe', storrelse: '250' }, { a: 'plasser', id: 'rundkolbe', i: 'klemme2' },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'syrekolbe', storrelse: '250', at: [0.2, 0.04], etikett: 'HCl konsentrert' },
+    { a: 'ta-fram', type: 'begerglass', id: 'beger', storrelse: '400', at: [0.62, 0.06], etikett: 'Vann med fenolftalein', innhold: [{ sub: 'H2O', mL: 200 }] },
+    { a: 'ta-fram', type: 'gummipropp', id: 'propp1', at: [0.08, 0.14] },
+    { a: 'ta-fram', type: 'gummipropp', id: 'propp2', at: [0.5, 0.18] },
+    { a: 'ta-fram', type: 'lakmuspapir', id: 'lakmus', state: { variant: 'rødt' }, at: [0.02, 0.22] },
+    { a: 'ta-fram', type: 'phpapir', id: 'papir1', at: [0.12, 0.22] },
+    { a: 'ta-fram', type: 'phpapir', id: 'papir2', at: [0.22, 0.22] },
+    { a: 'ta-fram', type: 'drapeteller', id: 'drapeteller', at: [0.3, 0.17] },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.62, -0.06] },
+    { a: 'ta-fram', type: 'urglass', id: 'salmiakk', at: [-0.67, 0.14], etikett: 'NH₄Cl' },
+    { a: 'ta-fram', type: 'urglass', id: 'kalk', at: [-0.55, 0.14], etikett: 'Ca(OH)₂' },
+    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [-0.6, 0.24] },
+    { a: 'ta-fram', type: 'morter', id: 'morter', at: [-0.38, 0.06] },
+    { a: 'kamera', mot: ['vekt', 'stativ1', 'stativ2', 'beger'], vinkel: [2, 16] },
+  ],
+  steg: [
+    {
+      tekst: 'Slå på avtrekket. Vei opp 2,0 g ammoniumklorid og 2,0 g kalsiumhydroksid på hvert sitt urglass, og nullstill vekta med tomt glass på hver gang.',
+      handlinger: [
+        { a: 'kamera', mot: 'vekt', avstand: 0.55, vinkel: [4, 26] },
+        { a: 'plasser', id: 'salmiakk', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
+        { a: 'tilsett', til: 'salmiakk', hva: { sub: 'NH4Cl', g: 2, form: 'pulver' }, metode: 'skje' }, vent(1.5), les('vekt', 'Masse NH₄Cl'),
+        { a: 'løsne', id: 'salmiakk', til: [-0.67, 0.14] },
+        { a: 'plasser', id: 'kalk', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
+        { a: 'tilsett', til: 'kalk', hva: { sub: 'Ca(OH)2', g: 2, form: 'pulver' }, metode: 'skje' }, vent(1.5), les('vekt', 'Masse Ca(OH)₂'),
+        { a: 'løsne', id: 'kalk', til: [-0.55, 0.14] },
+      ],
+      observer: 'To hvite pulvere som likner på hverandre. Ingen av dem lukter noe særlig hver for seg.',
+      ferdig: og({ t: 'fast', obj: 'salmiakk', sub: 'NH4Cl', minG: 1.8 }, { t: 'fast', obj: 'kalk', sub: 'Ca(OH)2', minG: 1.8 }),
+      forvent: [
+        { hva: 'Det er 37 mmol ammoniumklorid', c: mol('salmiakk', 's:NH4Cl', 0.0368, 0.038) },
+        { hva: 'Det er 27 mmol kalsiumhydroksid, mer enn nok', c: mol('kalk', 's:Ca(OH)2', 0.0266, 0.0274) },
+      ],
+    },
+    {
+      tekst: 'Bland pulverne godt i morteren, og hell blandingen i det tørre reagensrøret. Røret henger på skrå med åpningen litt lavere enn bunnen.',
+      tips: 'Røret må være helt tørt. Ammoniakk løser seg i den minste vanndråpe og kommer ikke fram til åpningen.',
+      handlinger: [
+        { a: 'kamera', mot: 'morter', avstand: 0.42, vinkel: [6, 32] },
+        { a: 'hell', fra: 'salmiakk', til: 'morter' }, { a: 'hell', fra: 'kalk', til: 'morter' }, { a: 'rør', id: 'morter', s: 8 },
+        { a: 'kamera', mot: ['morter', 'ror'], avstand: 0.7, vinkel: [2, 14] },
+        { a: 'hell', fra: 'morter', til: 'ror' }, vent(2),
+      ],
+      observer: 'Du kjenner en stikkende lukt av ammoniakk allerede nå. Reaksjonen har begynt der kornene berører hverandre.',
+      ferdig: og({ t: 'fast', obj: 'ror', sub: 'NH4Cl', minG: 1.5 }, { t: 'fast', obj: 'ror', sub: 'Ca(OH)2', minG: 1.2 }),
+      forvent: [{ hva: 'Så å si alt pulveret er i røret', c: og({ t: 'fast', obj: 'ror', sub: 'NH4Cl', minG: 1.9 }, { t: 'fast', obj: 'ror', sub: 'Ca(OH)2', minG: 1.9 }) }],
+    },
+    {
+      tekst: 'Varm røret forsiktig med blå flamme. Hold et fuktig, rødt lakmuspapir ved åpningen, og deretter en fuktig strimmel universalpapir.',
+      tips: 'Papiret må være fuktig. Gassen må løse seg i vann før det kan dannes hydroksidioner.',
+      handlinger: [
+        { a: 'kamera', mot: ['ror', 'brenner'], avstand: 0.6, vinkel: [6, 8] },
+        { a: 'plasser', id: 'brenner', i: 'klemme1' }, { a: 'tenn', id: 'lighter' }, { a: 'test', verktoy: 'lighter', i: 'brenner' }, { a: 'slukk', id: 'lighter' },
+        { a: 'vent', s: 25, fart: 3 },
+        { a: 'test', verktoy: 'lakmus', i: 'ror', hvor: 'munning' }, vent(1.5),
+        { a: 'test', verktoy: 'papir1', i: 'ror', hvor: 'munning' }, vent(1.5),
+      ],
+      observer: 'Lakmuspapiret blir blått, og universalpapiret blir mørkt blått, omtrent pH 11. Gassen er en base. Det dugger ved åpningen, for reaksjonen lager også vanndamp.',
+      ferdig: hendt('test-lakmus-blå', 'ror'),
+      forvent: [
+        { hva: 'Det røde lakmuspapiret ble blått', c: hendt('test-lakmus-blå', 'ror') },
+        { hva: 'Universalpapiret viser pH 10–11,5', c: felt('papir1', 'pH', 10, 11.5) },
+        { hva: 'Ammoniumkloridet er i ferd med å reagere', c: { t: 'mol', obj: 'ror', ref: 's:NH4Cl', op: '<', v: 0.0365 } },
+      ],
+    },
+    {
+      tekst: 'Drypp 0,5 mL konsentrert saltsyre i erlenmeyerkolben. Stikk slangen ned i kolben først, og sett så proppen i det varme reagensrøret.',
+      tips: 'Slangen skal ende i lufta over syra, ikke nede i den. Sitter proppen i før gassen har en vei ut, stiger trykket fort.',
+      handlinger: [
+        { a: 'kamera', mot: ['ror', 'syrekolbe'], avstand: 0.6, vinkel: [0, 10] },
+        { a: 'tilsett', til: 'syrekolbe', hva: { sub: 'HCl', pst: 37, mL: 0.5 }, metode: 'dråpeteller' },
+        { a: 'koble', fra: 'propp1', til: 'syrekolbe', med: 'slange' }, { a: 'plasser', id: 'propp1', i: 'ror' },
+        { a: 'vent', til: hendt('NH3-HCl', 'syrekolbe'), fart: 1, maks: 30 }, vent(8),
+      ],
+      observer: 'Kolben fylles av tett, hvit røyk. Etter en stund legger den seg som et tynt, hvitt belegg på glasset. Det er ammoniumklorid, det samme stoffet som du begynte med.',
+      ferdig: hendt('NH3-HCl', 'syrekolbe'),
+      forvent: [{ hva: 'Ammoniakk og hydrogenklorid er blitt til ammoniumklorid', c: hendt('NH3-HCl', 'syrekolbe') }],
+    },
+    {
+      tekst: 'Ha 6 dråper fenolftalein i vannet i begerglasset. Flytt så slangen over i den tørre rundkolben, og la ammoniakken strømme inn i halvannet minutt.',
+      tips: 'Gjør begerglasset klart først. Så snart slangen er ute av rundkolben, siver ammoniakken ut igjen.',
+      handlinger: [
+        { a: 'kamera', mot: ['rundkolbe', 'beger'], avstand: 0.8, vinkel: [2, 12] },
+        { a: 'tilsett', til: 'beger', hva: { sub: 'fenolftalein', drops: 6 }, metode: 'dråpeteller' }, { a: 'rør', id: 'beger', s: 3 },
+        { a: 'kamera', mot: ['ror', 'rundkolbe'], avstand: 0.85, vinkel: [0, 10] },
+        { a: 'koble', fra: 'propp1', til: 'rundkolbe', med: 'slange' },
+        { a: 'vent', s: 90 },
+      ],
+      observer: 'Du ser ingenting i kolben, for ammoniakk er fargeløs. Vannet med fenolftalein er også fargeløst.',
+      ferdig: { t: 'kons', obj: 'rundkolbe', ref: 'g:NH3', op: '>', v: 0.2 },
+      forvent: [
+        { hva: 'Mellom 20 og 45 % av gassen i kolben er ammoniakk', c: og({ t: 'kons', obj: 'rundkolbe', ref: 'g:NH3', op: '>', v: 0.2 }, { t: 'kons', obj: 'rundkolbe', ref: 'g:NH3', op: '<', v: 0.45 }) },
+        { hva: 'Vannet i begerglasset er fargeløst', c: { t: 'farge', obj: 'beger', metningMax: 0.05 } },
+      ],
+    },
+    {
+      tekst: 'Slå av brenneren, ta proppen ut av reagensrøret, og ta slangen ut av rundkolben. Sprøyt straks 2 mL vann inn i rundkolben, sett i den andre proppen, og stikk enden av slangen ned i begerglasset.',
+      tips: 'Vær to om det, og vær raske. Hvert sekund kolben står åpen, slipper det ut ammoniakk og inn luft.',
+      handlinger: [
+        { a: 'slukk', id: 'brenner' }, { a: 'løsne', id: 'propp1', til: [0.08, 0.14] },
+        { a: 'kamera', mot: ['rundkolbe', 'beger'], avstand: 0.7, vinkel: [4, 8] },
+        { a: 'koble-fra', fra: 'propp1' },
+        { a: 'tilsett', til: 'rundkolbe', hva: { sub: 'H2O', mL: 2 }, metode: 'pipette', varighet: 1.5 },
+        { a: 'plasser', id: 'propp2', i: 'rundkolbe' }, { a: 'koble', fra: 'propp2', til: 'beger', med: 'slange' },
+        { a: 'vent', s: 60, fart: 4 },
+      ],
+      observer: 'Vannet kryper opp gjennom slangen av seg selv og strømmer inn i kolben. Der blir det rødfiolett. Vannet i begerglasset blir også rosa, for litt ammoniakk ble presset ut gjennom slangen da proppen ble satt i. Etter omtrent ett minutt går innsugingen mye saktere.',
+      ferdig: { t: 'volum', obj: 'rundkolbe', op: '>', mL: 40 },
+      forvent: [
+        { hva: 'Det er sugd inn 60–110 mL vann', c: og({ t: 'volum', obj: 'rundkolbe', op: '>', mL: 60 }, { t: 'volum', obj: 'rundkolbe', op: '<', mL: 112 }) },
+        { hva: 'Vannet i kolben er rødfiolett', c: { t: 'farge', obj: 'rundkolbe', hue: [290, 345], metningMin: 0.2 } },
+        { hva: 'Brenneren er slukket', c: { t: 'tilstand', obj: 'brenner', felt: 'tent', verdi: false } },
+      ],
+    },
+    {
+      tekst: 'Ta ut proppen, og mål pH i vannet i kolben med en ny strimmel universalpapir. Hold strimmelen opp mot fargeskalaen.',
+      handlinger: [
+        { a: 'kamera', mot: ['rundkolbe', 'papir2'], avstand: 0.6, vinkel: [2, 12] },
+        { a: 'løsne', id: 'propp2', til: [0.5, 0.18] },
+        { a: 'test', verktoy: 'papir2', i: 'rundkolbe', hvor: 'væske' }, vent(2),
+      ],
+      observer: 'Papiret viser pH 11. Ammoniakk er en svak base: Selv om det er mye av den i vannet, er det bare en liten del som har laget hydroksidioner.',
+      ferdig: hendt('test-indikatorpapir', 'rundkolbe'),
+      forvent: [
+        { hva: 'pH i kolben er 10,8–11,4', c: pH('rundkolbe', 10.8, 11.4) },
+        { hva: 'Papiret viser omtrent 11', c: felt('papir2', 'pH', 10.5, 11.6) },
+      ],
+    },
+  ],
+  resultat: [
+    '2,0 g NH₄Cl er 2,0/53,5 = 37 mmol, og 2,0 g Ca(OH)₂ er 2,0/74,1 = 27 mmol. Det trengs bare halvparten så mange mol kalsiumhydroksid som ammoniumklorid. Ammoniumkloridet bestemmer altså hvor mye gass det blir: 37 mmol NH₃, eller 0,037 · 24,5 = 0,92 L.',
+    'Rundkolben rommer omtrent 320 mL til randen. Er 30 % av gassen ammoniakk, kan vannet i beste fall fylle 0,30 · 320 = 96 mL. Typisk blir det 60–80 mL i løpet av ett minutt. Noe ammoniakk forsvinner ut mens kolben står åpen, og resten av gassen er luft, som nesten ikke løser seg.',
+    'Med ren ammoniakk ville vannet fylt nesten hele kolben. Slik lages det kjente ammoniakkspringvannet.',
+    'Slipper all ammoniakken ut i et klasserom på 200 m³, blir det 0,92 L i 200 000 L luft, altså 4,6 milliondeler (ppm). Grensa for en arbeidsdag er 15 ppm. Rett over røret er det tusen ganger mer, og derfor arbeider læreren i avtrekk.',
+  ],
+  ligninger: [
+    '2NH₄Cl(s) + Ca(OH)₂(s) → CaCl₂(s) + 2NH₃(g) + 2H₂O(g)',
+    'NH₃(aq) + H₂O(l) ⇌ NH₄⁺(aq) + OH⁻(aq)',
+    'NH₃(g) + HCl(g) → NH₄Cl(s)',
+  ],
+  sporsmal: [
+    { q: 'Hvorfor må lakmuspapiret være fuktig?', a: 'Lakmus skifter farge på grunn av hydroksidioner. Ammoniakkgass inneholder ingen ioner. De dannes først når gassen løser seg i vannet på papiret.' },
+    { q: 'Hva er den hvite røyken?', a: 'Små korn av fast ammoniumklorid, NH₄Cl. Protonet er flyttet fra HCl til NH₃, og ionene som blir til, setter seg sammen til et salt.' },
+    { q: 'Vannet stiger opp i kolben uten at noen suger. Hvor kommer kraften fra?', a: 'Fra lufttrykket. Når ammoniakken løser seg, blir det færre gassmolekyler i kolben, og trykket der synker. Lufta presser like hardt på vannet i begerglasset som før, og vannet går dit trykket er lavest.' },
+    { q: 'Ammoniakk er lettere enn luft. Hvordan bør du da holde en kolbe som skal fylles med gassen?', a: 'Opp ned, med slangen helt opp til bunnen. Da samler ammoniakken seg øverst og skyver lufta ut nedenfra. Kolben her står rett vei, og derfor blir det mye luft igjen i den.' },
+    { q: 'Hvorfor bør ikke bonden spre kunstgjødsel med ammonium og kalk samtidig?', a: 'Kalken er en base og driver ut ammoniakk, akkurat som i røret. Da forsvinner nitrogenet i lufta i stedet for å bli næring for plantene.' },
+  ],
+  feilkilder: [
+    'Fukt i røret, slangen eller rundkolben løser gassen før den kommer fram.',
+    'Det er luft igjen i rundkolben, så vannet slutter å stige før kolben er full.',
+    'Rundkolben står rett vei, og ammoniakken stiger ut av åpningen.',
+    'Blått lakmuspapir skifter ikke farge i en base. Bruk rødt.',
+  ],
+  relatert: ['pavisning-karbondioksid', 'rodkal-indikator', 'noytralisasjon-koksalt'],
+};
+
+// ------------------------------------------------------------------------------------------------ N26
+
+/** De fire kolbene som måles samtidig: [kolbe, propp, gassprøyte, bad, temperatur]. Kolbe 5 er kontrollen uten gjær. */
+const GJARSERIE = [['kolbe2', 'propp2', 's40', 'kar40', 40], ['kolbe3', 'propp3', 's20', 'kar20', 20], ['kolbe4', 'propp4', 's60', 'kar60', 60], ['kolbe5', 'propp5', 's0', 'kar40', 40]] as const;
+const kolbeplass = (i: number): [number, number] => [0.46 + 0.08 * i, 0.05];
+const LEGG_GJAR = (kolbe: ObjId): Action[] => [{ a: 'tilsett', til: kolbe, hva: { sub: 'gjaer', g: 1, form: 'pulver' }, metode: 'skje' }, { a: 'rist', id: kolbe, s: 3 }];
+const malBad = (kar: ObjId, navn: string): Action[] => [{ a: 'plasser', id: 'sensor', i: kar }, vent(7), les('sensor', navn)];
+const lesSproyter = (tid: string): Action[] => [les('s20', `20 °C etter ${tid}`), les('s40', `40 °C etter ${tid}`), les('s60', `60 °C etter ${tid}`), les('s0', `40 °C uten gjær etter ${tid}`)];
+
+const GJARING: Forsok = {
+  id: 'gjaring-karbondioksid',
+  tittel: 'Gjæring: Gjær lager karbondioksid',
+  niva: 'naturfag', tema: 'Biokjemi',
+  ingress: 'Gi gjær sukker å spise, fang gassen, og finn ut hvilken temperatur den trives best i.',
+  minutter: 50, vanskelighet: 2,
+  hensikt: 'Påvise gassen gjær lager av sukker, og undersøke hvordan temperaturen påvirker gjæringen.',
+  bakgrunn: [
+    'Gjær er encellede sopper. Uten oksygen skaffer de seg energi ved å spalte sukker til etanol og karbondioksid. Det kalles alkoholgjæring. Karbondioksidet hever brøddeigen og lager boblene i øl.',
+    'Inne i cellene er det enzymer som styrer reaksjonen. Enzymer er proteiner som får en reaksjon til å gå fortere uten å bli brukt opp. De arbeider raskere når det blir varmere. Blir det for varmt, mister proteinet formen sin, og da virker det aldri igjen.',
+    'Vanlig sukker, sakkarose, er to sukkerringer som henger sammen. Gjæren deler det først i glukose og fruktose, og det er dem den lever av.',
+    'Det går noen minutter før du ser noe. 50 mL vann kan løse omtrent like mye karbondioksid som sitt eget volum, og først når vannet er mettet, bobler gassen ut.',
+  ],
+  utstyr: [
+    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 100 mL', antall: 5 },
+    { type: 'glasskar', navn: 'Glasskar til vannbad', antall: 3 },
+    { type: 'gummipropp', navn: 'Gummipropp med slange', antall: 5 },
+    { type: 'gassproyte', navn: 'Gassprøyte, 100 mL', antall: 4 },
+    { type: 'stativ', navn: 'Stativ', antall: 2 },
+    { type: 'klemme', navn: 'Klemme', antall: 4 },
+    { type: 'reagensror', navn: 'Reagensrør' },
+    { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
+    { type: 'vekt', navn: 'Vekt' },
+    { type: 'urglass', navn: 'Urglass' },
+    { type: 'spatel', navn: 'Spatel' },
+    { type: 'malesylinder', navn: 'Målesylindre på 50 mL og 10 mL', antall: 2 },
+    { type: 'temperatursensor', navn: 'Digital temperatursensor' },
+    { type: 'stoppeklokke', navn: 'Stoppeklokke' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'sakkarose', g: 25 }, navn: 'Sukker (sakkarose), C₁₂H₂₂O₁₁', mengde: '5,0 g i hver kolbe' },
+    { hva: { sub: 'gjaer', g: 4, form: 'pulver' }, navn: 'Tørrgjær', mengde: '1,0 g i kolbe 1–4, ingenting i kolbe 5' },
+    { hva: { sub: 'kalkvann', mL: 5 }, navn: 'Kalkvann, mettet Ca(OH)₂', mengde: '5 mL' },
+    { hva: { sub: 'H2O', mL: 4750 }, navn: 'Vann', mengde: '50 mL i hver kolbe og 1,5 L i hvert vannbad' },
+  ],
+  hms: {
+    tekst: [
+      'Bruk vernebriller. Kalkvann er etsende og kan skade øynene.',
+      'Sett aldri en tett propp på en kolbe med gjær. Trykket stiger, og glasset kan sprekke. Kontroller at slangen er åpen, og at stempelet i gassprøyta glir lett.',
+      'Vannet på 60 °C er varmt nok til å skålde. Smak ikke på noe i laboratoriet, heller ikke sukkervann.',
+    ],
+    vernebriller: true,
+    avfall: 'Alt kan skylles ned i vasken med mye vann.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'glasskar', id: 'kar20', at: [-0.27, -0.02], etikett: '20 °C' },
+    { a: 'ta-fram', type: 'glasskar', id: 'kar40', at: [0, -0.02], etikett: '40 °C', innhold: [{ sub: 'H2O', mL: 1500, T: 41.5 }] },
+    { a: 'ta-fram', type: 'glasskar', id: 'kar60', at: [0.27, -0.02], etikett: '60 °C' },
+    { a: 'ta-fram', type: 'stativ', id: 'stativ1', at: [-0.135, -0.215] }, { a: 'ta-fram', type: 'stativ', id: 'stativ2', at: [0.135, -0.215] },
+    ...([['s20', 'stativ1', 0.44, '20 °C'], ['s40', 'stativ1', 0.32, '40 °C'], ['s60', 'stativ2', 0.44, '60 °C'], ['s0', 'stativ2', 0.32, 'Uten gjær']] as const).flatMap(([id, i, hoyde, etikett]): Action[] => [
+      { a: 'ta-fram', type: 'klemme', id: `klemme-${id}`, state: { hoyde } }, { a: 'plasser', id: `klemme-${id}`, i },
+      { a: 'ta-fram', type: 'gassproyte', id, etikett }, { a: 'plasser', id, i: `klemme-${id}` },
+    ]),
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe1', storrelse: '100', at: [-0.42, 0.14], etikett: '1' },
+    ...GJARSERIE.map(([id], i): Action => ({ a: 'ta-fram', type: 'erlenmeyerkolbe', id, storrelse: '100', at: kolbeplass(i), etikett: id.slice(-1), innhold: [{ sub: 'sakkarose', g: 5 }] })),
+    { a: 'ta-fram', type: 'gummipropp', id: 'propp1', at: [0.08, 0.2] },
+    ...GJARSERIE.flatMap(([, propp, s], i): Action[] => [{ a: 'ta-fram', type: 'gummipropp', id: propp, at: [0.19 + 0.11 * i, 0.2] }, { a: 'koble', fra: propp, til: s, med: 'slange' }]),
+    { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [-0.1, 0.2] },
+    { a: 'ta-fram', type: 'reagensror', id: 'kalk', etikett: 'Kalkvann' }, { a: 'plasser', id: 'kalk', i: 'rorstativ', slot: 'hull4' },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.6, -0.08] },
+    { a: 'ta-fram', type: 'urglass', id: 'urglass', at: [-0.52, 0.1] },
+    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [-0.56, 0.2] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder50', storrelse: '50', at: [-0.34, 0.15] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder10', storrelse: '10', at: [-0.27, 0.18] },
+    { a: 'ta-fram', type: 'temperatursensor', id: 'sensor' }, { a: 'plasser', id: 'sensor', i: 'kar40' },
+    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.64, 0.2] },
+    { a: 'kamera', mot: ['vekt', 'stativ1', 'stativ2', 'kar60'], vinkel: [2, 18] },
+  ],
+  steg: [
+    {
+      tekst: 'Vei opp 5,0 g sukker i kolbe 1. Hell i 50 mL vann på 40 °C, sving kolben til sukkeret er løst, og sett den i vannbadet på 40 °C.',
+      tips: 'Vei opp 5,0 g sukker i kolbe 2 til 5 også, så er du klar til neste del.',
+      handlinger: [
+        { a: 'kamera', mot: ['vekt', 'kolbe1'], avstand: 0.62, vinkel: [4, 20] },
+        { a: 'plasser', id: 'kolbe1', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
+        { a: 'tilsett', til: 'kolbe1', hva: { sub: 'sakkarose', g: 5 }, metode: 'skje' }, vent(1.5), les('vekt', 'Masse sukker'),
+        { a: 'løsne', id: 'kolbe1', til: [-0.42, 0.14] },
+        { a: 'tilsett', til: 'sylinder50', hva: { sub: 'H2O', mL: 50, T: 40 }, metode: 'hell' }, { a: 'hell', fra: 'sylinder50', til: 'kolbe1' },
+        { a: 'rist', id: 'kolbe1', s: 8 },
+        { a: 'kamera', mot: ['kar40', 'kolbe1'], avstand: 0.8, vinkel: [2, 24] },
+        { a: 'plasser', id: 'kolbe1', i: 'kar40', slot: 'bad' }, les('sensor', 'Vannbad 40 °C ved start'),
+      ],
+      observer: 'Sukkeret løser seg helt, og løsningen er klar og fargeløs.',
+      ferdig: og({ t: 'mol', obj: 'kolbe1', ref: 'aq:sakkarose', op: '>', v: 0.012 }, { t: 'volum', obj: 'kolbe1', op: '>', mL: 45 }),
+      forvent: [
+        { hva: 'Det er 14,6 mmol sukker i kolben', c: mol('kolbe1', 'aq:sakkarose', 0.0144, 0.0148) },
+        { hva: 'Vannbadet holder omtrent 40 °C', c: viser('sensor', 38.5, 40.5) },
+      ],
+    },
+    {
+      tekst: 'Mål 5 mL kalkvann over i reagensrøret. Vei opp 1,0 g tørrgjær på urglasset.',
+      handlinger: [
+        { a: 'kamera', mot: ['sylinder10', 'kalk'], avstand: 0.5, vinkel: [0, 14] },
+        { a: 'tilsett', til: 'sylinder10', hva: { sub: 'kalkvann', mL: 5 }, metode: 'hell' }, { a: 'hell', fra: 'sylinder10', til: 'kalk' },
+        { a: 'kamera', mot: ['vekt', 'urglass'], avstand: 0.55, vinkel: [4, 26] },
+        { a: 'plasser', id: 'urglass', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
+        { a: 'tilsett', til: 'urglass', hva: { sub: 'gjaer', g: 1, form: 'pulver' }, metode: 'skje' }, vent(1.5), les('vekt', 'Masse gjær'),
+      ],
+      observer: 'Kalkvannet er klart og fargeløst. Tørrgjær er små, lysebrune korn. Cellene sover, men de lever.',
+      ferdig: og({ t: 'volum', obj: 'kalk', op: '>', mL: 4 }, { t: 'fast', obj: 'urglass', sub: 'gjaer', minG: 0.9 }),
+      forvent: [
+        { hva: 'Kalkvannet er klart og sterkt basisk', c: og({ t: 'pH', obj: 'kalk', op: '>', v: 12.3 }, { t: 'farge', obj: 'kalk', metningMax: 0.05, lyshetMin: 0.95 }) },
+        { hva: 'Vekta viser 1,0 g', c: viser('vekt', 0.98, 1.02) },
+      ],
+    },
+    {
+      tekst: 'Hell gjæren i kolbe 1, og sving den godt. Led slangen ned i kalkvannet, sett proppen i kolben, og start klokka.',
+      handlinger: [
+        { a: 'kamera', mot: ['kar40', 'kalk'], avstand: 0.62, vinkel: [6, 24] },
+        { a: 'hell', fra: 'urglass', til: 'kolbe1' }, { a: 'løsne', id: 'urglass', til: [-0.52, 0.1] }, { a: 'rist', id: 'kolbe1', s: 4 },
+        { a: 'koble', fra: 'propp1', til: 'kalk', med: 'slange' }, { a: 'plasser', id: 'propp1', i: 'kolbe1' },
+        { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), vent(5),
+      ],
+      observer: 'Løsningen i kolben blir grumsete og lysebrun. Et par bobler kommer ut av slangen med det samme, men det er bare luft som proppen skjøv ut. Så blir det stille.',
+      ferdig: og({ t: 'plassert', obj: 'propp1', i: 'kolbe1' }, { t: 'tilstand', obj: 'klokke', felt: 'gar', verdi: true }),
+      forvent: [{ hva: 'Kalkvannet er fortsatt klart', c: og({ t: 'farge', obj: 'kalk', metningMax: 0.05, lyshetMin: 0.95 }, { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '<', v: 2e-6 }) }],
+    },
+    {
+      tekst: 'Vent til kalkvannet forandrer seg. Les av klokka, og ta slangen opp av røret.',
+      handlinger: [
+        { a: 'vent', til: { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '>', v: 1.5e-5 }, maks: 600 },
+        les('klokke', 'Tid til kalkvannet er blakt'), vent(4),
+      ],
+      observer: 'Boblene kommer først langsomt og så tettere. Etter omtrent fem minutter er kalkvannet blakt. Gassen er karbondioksid. Det legger seg skum i kolben, og det lukter gjær og alkohol.',
+      ferdig: { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '>', v: 1e-5 },
+      forvent: [
+        { hva: 'Det er felt kalsiumkarbonat i kalkvannet', c: hendt('felling:CaCO3', 'kalk') },
+        { hva: 'Det tok mellom tre og sju minutter', c: viser('klokke', 180, 420) },
+        { hva: 'Gjæren har laget etanol', c: { t: 'mol', obj: 'kolbe1', ref: 'aq:etanol', op: '>', v: 5e-4 } },
+      ],
+    },
+    {
+      tekst: 'Nå skal temperaturen undersøkes. Tøm kolbe 1. Fyll halvannen liter vann på 20 °C i det første karet og på 60 °C i det siste, og spe på med litt varmt vann til badet i midten holder 40 °C igjen. Kontroller alle tre med temperatursensoren.',
+      tips: 'Skriv ned en hypotese først: Hvilken kolbe kommer til å lage mest gass?',
+      handlinger: [
+        sett('klokke', 'gar', false), { a: 'løsne', id: 'propp1', til: [0.08, 0.2] }, { a: 'koble-fra', fra: 'propp1' }, { a: 'løsne', id: 'kolbe1', til: [-0.42, 0.14] }, { a: 'tøm', id: 'kolbe1' },
+        { a: 'kamera', mot: ['kar20', 'kar40', 'kar60'], avstand: 0.95, vinkel: [2, 26] },
+        { a: 'tilsett', til: 'kar20', hva: { sub: 'H2O', mL: 1500, T: 20.5 }, metode: 'hell' }, { a: 'tilsett', til: 'kar60', hva: { sub: 'H2O', mL: 1500, T: 64 }, metode: 'hell' },
+        { a: 'tilsett', til: 'kar40', hva: { sub: 'H2O', mL: 120, T: 75 }, metode: 'hell' },
+        ...malBad('kar20', 'Vannbad 1'), ...malBad('kar40', 'Vannbad 2'), ...malBad('kar60', 'Vannbad 3'),
+      ],
+      observer: 'De tre badene holder omtrent 20, 40 og 60 °C.',
+      ferdig: og({ t: 'volum', obj: 'kar20', op: '>', mL: 1000 }, { t: 'volum', obj: 'kar60', op: '>', mL: 1000 }),
+      forvent: [
+        { hva: 'Kaldt bad: 20 °C', c: temp('kar20', 18.5, 21) },
+        { hva: 'Lunkent bad: 40 °C', c: temp('kar40', 38.5, 41.5) },
+        { hva: 'Varmt bad: 60 °C', c: temp('kar60', 57.5, 62) },
+      ],
+    },
+    {
+      tekst: 'Kolbe 2 til 5 har fått 5,0 g sukker hver. Hell i 50 mL vann med samme temperatur som badet kolben skal stå i, sving, og sett kolbe 2 og 5 på 40 °C, kolbe 3 på 20 °C og kolbe 4 på 60 °C.',
+      tips: 'Da er alt likt i kolbene, bortsett fra det du vil undersøke.',
+      handlinger: [
+        { a: 'kamera', mot: ['kar40', 'kar60', 'kolbe5'], avstand: 0.95, vinkel: [2, 24] },
+        ...GJARSERIE.flatMap(([id, , , kar, T]): Action[] => [{ a: 'tilsett', til: id, hva: { sub: 'H2O', mL: 50, T }, metode: 'hell' }, { a: 'rist', id, s: 5 }, { a: 'plasser', id, i: kar, slot: 'bad' }]),
+      ],
+      observer: 'Fire klare, fargeløse løsninger.',
+      ferdig: og(...GJARSERIE.map(([id, , , kar]): Cond => ({ t: 'plassert', obj: id, i: kar })), { t: 'volum', obj: 'kolbe2', op: '>', mL: 45 }),
+      forvent: GJARSERIE.map(([id]) => ({ hva: `Sukkeret i kolbe ${id.slice(-1)} er løst`, c: mol(id, 'aq:sakkarose', 0.0143, 0.0148) })),
+    },
+    {
+      tekst: 'Ha 1,0 g gjær i kolbe 2 (40 °C), kolbe 3 (20 °C) og kolbe 4 (60 °C), og sving dem. Kolbe 5 (40 °C) skal ikke ha gjær. Skyv stemplene i gassprøytene inn til 0 mL, sett i proppene, og start klokka.',
+      tips: 'Kolben uten gjær er kontrollen. Den viser hva som skjer når alt annet er likt.',
+      handlinger: [
+        { a: 'kamera', mot: ['kar20', 'kar40', 'kar60'], avstand: 0.95, vinkel: [2, 28] },
+        ...LEGG_GJAR('kolbe2'), ...LEGG_GJAR('kolbe3'), ...LEGG_GJAR('kolbe4'),
+        ...GJARSERIE.map(([, , s]): Action => ({ a: 'nullstill', id: s })),
+        ...GJARSERIE.map(([k, p]): Action => ({ a: 'plasser', id: p, i: k })),
+        { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true),
+        { a: 'kamera', mot: ['s20', 's60', 'kar20', 'kar60'], avstand: 1.25, vinkel: [2, 12] }, vent(3), les('s20', 'Luft fra proppen'),
+      ],
+      observer: 'Hver propp skyver et par milliliter luft inn i gassprøyta. Ellers skjer det lite.',
+      ferdig: og(...GJARSERIE.map(([k, p]): Cond => ({ t: 'plassert', obj: p, i: k })), { t: 'fast', obj: 'kolbe2', sub: 'gjaer', minG: 0.8 }),
+      forvent: [{ hva: 'Det er gjær i kolbe 2, 3 og 4, men ikke i kolbe 5', c: og({ t: 'fast', obj: 'kolbe2', sub: 'gjaer', minG: 0.9 }, { t: 'fast', obj: 'kolbe3', sub: 'gjaer', minG: 0.9 }, { t: 'fast', obj: 'kolbe4', sub: 'gjaer', minG: 0.9 }, { t: 'mol', obj: 'kolbe5', ref: 's:gjaer', op: '<', v: 1e-9 }) }],
+    },
+    {
+      tekst: 'Les av alle gassprøytene etter 3 minutter.',
+      handlinger: [
+        { a: 'vent', til: { t: 'maler', obj: 'klokke', min: 180 }, maks: 200 },
+        { a: 'kamera', mot: ['s20', 's60', 's40', 's0'], avstand: 0.8, vinkel: [2, 6] }, ...lesSproyter('3 min'),
+      ],
+      observer: 'Bare gjæren på 40 °C er i gang for alvor. I de andre har stempelet flyttet seg noen få milliliter, og det er mest luft.',
+      ferdig: og({ t: 'maler', obj: 'klokke', min: 170 }, { t: 'plassert', obj: 'propp2', i: 'kolbe2' }),
+      forvent: [
+        { hva: '60 °C: under 7 mL', c: viser('s60', 0, 7) },
+        { hva: '40 °C: mest gass', c: viser('s40', 5, 14) },
+      ],
+    },
+    {
+      tekst: 'Vent til det har gått 10 minutter, og les av alle sammen på nytt.',
+      handlinger: [
+        { a: 'kamera', mot: ['s20', 's60', 'kar20', 'kar60'], avstand: 1.25, vinkel: [2, 12] },
+        { a: 'vent', til: { t: 'maler', obj: 'klokke', min: 600 }, maks: 620 },
+        { a: 'kamera', mot: ['s20', 's60', 's40', 's0'], avstand: 0.8, vinkel: [2, 6] }, ...lesSproyter('10 min'), sett('klokke', 'gar', false),
+      ],
+      observer: 'Sprøyta på 40 °C viser rundt 35 mL, og den på 20 °C bare 7 mL. På 60 °C har stempelet stått stille siden første avlesning. Også i kolben uten gjær har det flyttet seg 3–4 mL, fordi lufta utvider seg i varmen.',
+      ferdig: og({ t: 'maler', obj: 'klokke', min: 590 }, viser('s40', 20)),
+      forvent: [
+        { hva: '40 °C: 25–40 mL', c: viser('s40', 25, 40) },
+        { hva: '20 °C: 5–12 mL', c: viser('s20', 5, 12) },
+        { hva: '60 °C: under 7 mL', c: viser('s60', 0, 7) },
+        { hva: 'Uten gjær: 2–5 mL', c: viser('s0', 2, 5) },
+        { hva: 'Løst karbondioksid har gjort kolben sur', c: pH('kolbe2', 3.9, 4.6) },
+      ],
+    },
+  ],
+  resultat: [
+    'Noe av volumet er luft. På 40 °C viser kontrollen uten gjær at det er 3–4 mL. Kolben på 20 °C ble ikke varmet, og der er det bare de 2 mL som proppen skjøv inn. Trekker du fra dette, er det omtrent 31 mL karbondioksid ved 40 °C, 5 mL ved 20 °C og så å si ingenting ved 60 °C.',
+    'Det kom altså rundt seks ganger så mye gass ut av den varme kolben som av den kalde. Selve gjæringen går likevel bare omtrent tre ganger så fort. I begge kolbene måtte vannet først mettes med karbondioksid, og den gassen ser du ikke i sprøyta.',
+    'Hvor mye sukker er brukt? 31 mL gass er 0,031 L / 24,5 L/mol = 1,3 mmol karbondioksid. Fire CO₂ kommer fra hvert sukkermolekyl, så det svarer til 0,32 mmol, eller 0,32 · 0,342 g = 0,11 g sukker. Det er bare 2 % av de 5,0 grammene.',
+    'Hadde alt sukkeret gjæret, ville det blitt 0,0146 mol · 4 · 24,5 L/mol = 1,4 L gass.',
+  ],
+  ligninger: [
+    'C₁₂H₂₂O₁₁(aq) + H₂O(l) → 4C₂H₅OH(aq) + 4CO₂(g)',
+    'C₆H₁₂O₆(aq) → 2C₂H₅OH(aq) + 2CO₂(g)',
+    'Ca(OH)₂(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)',
+  ],
+  sporsmal: [
+    { q: 'Hvordan vet du at gassen er karbondioksid?', a: 'Den gjør kalkvannet blakt. Karbondioksid reagerer med kalsiumhydroksidet og danner kalsiumkarbonat, som er tungt løselig og hvitt.' },
+    { q: 'Hvorfor trenger vi en kolbe uten gjær?', a: 'Lufta i kolben utvider seg når den blir varm, og proppen skyver inn litt luft. Kontrollen viser hvor mye det betyr, så vi kan trekke det fra.' },
+    { q: 'Hvorfor kom det ikke mer gass ved 60 °C?', a: 'Enzymene i gjæren tåler ikke så høy temperatur. De mister formen, og cellene dør. Gjæren våkner ikke igjen om du kjøler kolben ned.' },
+    { q: 'Hvilken temperatur bør vannet ha når du setter en gjærdeig?', a: 'Rundt 37 °C er vanlig. Er vannet for kaldt, hever deigen langsomt. Er det over 50 °C, kan gjæren dø.' },
+    { q: 'Gjæringen lager også alkohol. Hvorfor blir du ikke beruset av brød?', a: 'Det er lite av den, og nesten alt fordamper i ovnen.' },
+  ],
+  feilkilder: [
+    'En god del av karbondioksidet blir værende i vannet.',
+    'Gass slipper ut rundt proppen, eller stempelet går tregt.',
+    'De varme badene kjølner underveis.',
+    'Gammel gjær har færre levende celler.',
+  ],
+  graf: { x: 'tid', kilde: 'klokke', y: ['s20', 's40', 's60', 's0'], xNavn: 'Tid (s)', yNavn: 'Gassvolum (mL)' },
+  relatert: ['pavisning-karbondioksid', 'amylase-stivelse', 'temperatur-reaksjonsfart'],
+};
+
+// ------------------------------------------------------------------------------------------------ N27
+
+/** Rør, buffer og bad. Rør 4 er kontrollen uten enzym. */
+const AMYLASERIE: [ObjId, string, ObjId][] = [['ror1', 'buffer-7', 'isbad'], ['ror2', 'buffer-7', 'bad37'], ['ror3', 'buffer-7', 'bad80'], ['ror4', 'buffer-7', 'bad37'], ['ror5', 'buffer-4', 'bad37'], ['ror6', 'buffer-10', 'bad37']];
+const drypp = (rorId: ObjId, glass: ObjId): Action => ({ a: 'pipetter', fra: rorId, til: glass, mL: 0.05 });
+const JOD_PAA = (glass: ObjId): Action => ({ a: 'tilsett', til: glass, hva: { sub: 'jodlosning', drops: 2 }, metode: 'dråpeteller' });
+const JOD_I = (rorId: ObjId): Action[] => [{ a: 'tilsett', til: rorId, hva: { sub: 'jodlosning', drops: 3 }, metode: 'dråpeteller' }, { a: 'rist', id: rorId, s: 2 }];
+const tilStativ = (rorId: ObjId): Action => ({ a: 'plasser', id: rorId, i: 'rorstativ', slot: `hull${rorId.slice(-1)}` });
+const etter = (s: number): Action => ({ a: 'vent', til: viser('klokke', s), maks: 400 });
+const svart = (obj: ObjId): Cond => ({ t: 'farge', obj, lyshetMax: 0.25 });
+const gult = (obj: ObjId): Cond => ({ t: 'farge', obj, hue: [25, 62], metningMin: 0.3, lyshetMin: 0.35 });
+
+const AMYLASE: Forsok = {
+  id: 'amylase-stivelse',
+  tittel: 'Enzymet amylase spalter stivelse',
+  niva: 'naturfag', tema: 'Næringsstoffer',
+  ingress: 'Følg med minutt for minutt mens enzymet fra spytt klipper opp stivelse, og finn ut hva det ikke tåler.',
+  minutter: 50, vanskelighet: 2,
+  hensikt: 'Følge hvordan amylase bryter ned stivelse, og undersøke hvilken temperatur og hvilken pH enzymet virker best ved.',
+  bakgrunn: [
+    'Stivelse er lange kjeder av glukose. De er altfor store til å komme gjennom tarmveggen, så kroppen må klippe dem opp. Det starter i munnen, for spytt inneholder enzymet amylase. Det klipper av to og to glukoseenheter, og de små bitene er sukkeret maltose.',
+    'Jod legger seg inne i de snodde stivelseskjedene og gir en blåsvart farge. Når kjedene er klippet opp, forsvinner fargen. En prøve som ikke blir svart med jod, inneholder altså ikke stivelse lenger.',
+    'Et enzym er et protein med en helt bestemt form. Stivelsen må passe inn i formen for å bli klippet. Varme får reaksjonen til å gå raskere, men et sted over 60–70 °C faller formen sammen, og enzymet er ødelagt for godt. Kulde ødelegger ikke noe. Den gjør bare at alt går langsomt.',
+    'Også pH påvirker formen. Amylasen i spytt virker best omtrent ved pH 7. For å holde pH fast mens enzymet arbeider bruker vi buffere, løsninger som motstår endringer i pH.',
+  ],
+  utstyr: [
+    { type: 'reagensror', navn: 'Reagensrør', antall: 6 },
+    { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
+    { type: 'begerglass', navn: 'Begerglass, 400 mL, til vannbad', antall: 3 },
+    { type: 'varmeplate', navn: 'Varmeplate' },
+    { type: 'urglass', navn: 'Urglass (eller en dryppeplate)', antall: 6 },
+    { type: 'drapeteller', navn: 'Dråpetellere, én til hver løsning' },
+    { type: 'temperatursensor', navn: 'Digital temperatursensor' },
+    { type: 'stoppeklokke', navn: 'Stoppeklokke' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'stivelseslosning', mL: 30 }, navn: 'Stivelsesløsning, 1 %', mengde: '5,0 mL i hvert rør' },
+    { hva: { sub: 'amylaselosning', mL: 10 }, navn: 'Amylaseløsning, 0,1 %', mengde: '2,0 mL i rør 1, 2, 3, 5 og 6' },
+    { hva: { sub: 'buffer-4', mL: 1 }, navn: 'Buffer, pH 4', mengde: '1,0 mL' },
+    { hva: { sub: 'buffer-7', mL: 4 }, navn: 'Buffer, pH 7', mengde: '4 · 1,0 mL' },
+    { hva: { sub: 'buffer-10', mL: 1 }, navn: 'Buffer, pH 10', mengde: '1,0 mL' },
+    { hva: { sub: 'jodlosning', mL: 1.7 }, navn: 'Jodløsning, 0,05 mol/L', mengde: 'omtrent 35 dråper i alt' },
+    { hva: { sub: 'H2O', mL: 900 }, navn: 'Vann og is', mengde: '2,0 mL i rør 4 og 300 mL i hvert bad' },
+  ],
+  hms: {
+    tekst: [
+      'Bruk vernebriller og hansker. Jodløsning lager flekker på hud og klær.',
+      'Enzymer i pulverform kan gi allergi når de pustes inn. Bruk derfor ferdig løsning.',
+      'Vann på 80 °C gir brannskader. La badet stå på varmeplata, og hold reagensrørene øverst.',
+      'Bruker dere spytt i stedet for ferdig enzym, skal hver elev bare røre sitt eget.',
+    ],
+    vernebriller: true, hansker: true,
+    avfall: 'Alt kan skylles ned i vasken med mye vann.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'begerglass', id: 'isbad', storrelse: '400', at: [-0.24, -0.15], etikett: 'Isvann', innhold: [{ sub: 'H2O', mL: 200, T: 1 }, { sub: 'H2O', g: 100, form: 'biter', T: 0 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'bad37', storrelse: '400', at: [0, -0.15], etikett: '37 °C', innhold: [{ sub: 'H2O', mL: 300, T: 39.5 }] },
+    { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [0.25, -0.15], state: { varme: 125, T: 125 } },
+    { a: 'ta-fram', type: 'begerglass', id: 'bad80', storrelse: '400', etikett: '80 °C', innhold: [{ sub: 'H2O', mL: 300, T: 83 }] }, { a: 'plasser', id: 'bad80', i: 'plate' },
+    { a: 'ta-fram', type: 'temperatursensor', id: 'sensor' }, { a: 'plasser', id: 'sensor', i: 'isbad' },
+    { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [-0.12, 0.08] },
+    ...AMYLASERIE.flatMap(([id]): Action[] => [{ a: 'ta-fram', type: 'reagensror', id, etikett: id.slice(-1) }, tilStativ(id)]),
+    ...[0, 1, 2, 3, 4, 5].map((i): Action => ({ a: 'ta-fram', type: 'urglass', id: `prove${i}`, at: [0.1 + 0.1 * (i % 3), 0.05 + 0.1 * Math.floor(i / 3)], etikett: `${i} min` })),
+    { a: 'ta-fram', type: 'drapeteller', id: 'drapeteller', at: [-0.12, 0.24] },
+    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.42, 0.1] },
+    { a: 'kamera', mot: ['isbad', 'plate', 'rorstativ', 'prove5'], vinkel: [2, 28] },
+  ],
+  steg: [
+    {
+      tekst: 'Gjør klar tre vannbad i begerglass: et med vann og is, et på 37 °C og et på 80 °C. Kontroller temperaturen i alle tre.',
+      handlinger: [
+        { a: 'kamera', mot: ['isbad', 'bad37', 'bad80'], avstand: 0.75, vinkel: [2, 22] },
+        vent(5), les('sensor', 'Isbad'), ...malBad('bad37', 'Bad på 37 °C'), ...malBad('bad80', 'Bad på 80 °C'),
+      ],
+      observer: 'Isvannet holder seg nær 0 °C så lenge det er is igjen i det.',
+      forvent: [
+        { hva: 'Isbadet er under 5 °C', c: temp('isbad', -0.5, 5) },
+        { hva: 'Det andre badet er kroppsvarmt', c: temp('bad37', 35.5, 39) },
+        { hva: 'Det tredje badet er rundt 80 °C', c: temp('bad80', 77, 83) },
+      ],
+    },
+    {
+      tekst: 'Ha 5,0 mL stivelsesløsning i seks rør. Tilsett 1,0 mL buffer: pH 7 i rør 1 til 4, pH 4 i rør 5 og pH 10 i rør 6. Sett rør 1 i isvannet, rør 3 på 80 °C og resten på 37 °C. La dem stå i 3 minutter.',
+      tips: 'Rørene må få samme temperatur som badet før enzymet kommer i.',
+      handlinger: [
+        { a: 'kamera', mot: ['rorstativ'], avstand: 0.5, vinkel: [2, 14] },
+        ...AMYLASERIE.map(([id]): Action => ({ a: 'tilsett', til: id, hva: { sub: 'stivelseslosning', mL: 5 }, metode: 'pipette', varighet: 2 })),
+        ...AMYLASERIE.map(([id, sub]): Action => ({ a: 'tilsett', til: id, hva: { sub, mL: 1 }, metode: 'pipette', varighet: 1.5 })),
+        { a: 'kamera', mot: ['isbad', 'bad37', 'bad80', 'rorstativ'], avstand: 0.85, vinkel: [2, 22] },
+        ...AMYLASERIE.map(([id, , i]): Action => ({ a: 'plasser', id, i, slot: 'bad' })),
+        { a: 'vent', s: 180 },
+      ],
+      observer: 'Løsningene er fargeløse og litt blakke. De ser helt like ut.',
+      ferdig: og(...AMYLASERIE.map(([id, , i]): Cond => ({ t: 'plassert', obj: id, i })), { t: 'volum', obj: 'ror6', op: '>', mL: 5 }),
+      forvent: [
+        { hva: 'Rør 1 er kaldt', c: temp('ror1', 0, 6) },
+        { hva: 'Rør 2 er lunkent', c: temp('ror2', 32, 38) },
+        { hva: 'Rør 3 er varmt', c: temp('ror3', 65, 80) },
+        { hva: 'Det er 0,31 mmol glukoseenheter i hvert rør', c: og(mol('ror2', 'aq:stivelse', 0.0003, 0.000315), mol('ror5', 'aq:stivelse', 0.0003, 0.000315)) },
+      ],
+    },
+    {
+      tekst: 'Drypp 2 dråper jodløsning på hvert av seks urglass. Ha 2,0 mL vann i rør 4 og 2,0 mL amylaseløsning i rør 1, 3, 5, 6 og til slutt rør 2. Start klokka, og ta med det samme én dråpe fra rør 2 over i jodet på det første urglasset.',
+      tips: 'Rør 4 er kontrollen. Det får vann i stedet for enzym, men ellers er alt likt.',
+      handlinger: [
+        { a: 'kamera', mot: ['prove0', 'prove5'], avstand: 0.5, vinkel: [2, 36] },
+        ...[0, 1, 2, 3, 4, 5].map((i) => JOD_PAA(`prove${i}`)),
+        { a: 'kamera', mot: ['isbad', 'bad37', 'bad80', 'prove1'], avstand: 0.85, vinkel: [2, 24] },
+        { a: 'tilsett', til: 'ror4', hva: { sub: 'H2O', mL: 2 }, metode: 'pipette', varighet: 1.5 },
+        ...['ror1', 'ror3', 'ror5', 'ror6', 'ror2'].map((id): Action => ({ a: 'tilsett', til: id, hva: { sub: 'amylaselosning', mL: 2 }, metode: 'pipette', varighet: 1.5 })),
+        { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), drypp('ror2', 'prove0'),
+        { a: 'kamera', mot: ['prove0', 'prove5'], avstand: 0.5, vinkel: [2, 36] }, vent(2),
+      ],
+      observer: 'Jodet er gulbrunt. Dråpen fra rør 2 blir blåsvart i samme øyeblikk. Det er fortsatt mye stivelse.',
+      ferdig: og({ t: 'volum', obj: 'ror2', op: '>', mL: 7 }, svart('prove0')),
+      forvent: [
+        { hva: 'Den første prøven er blåsvart', c: svart('prove0') },
+        { hva: 'Jodet på de andre urglassene er gulbrunt', c: gult('prove5') },
+        { hva: 'pH 7,2 i rør 2', c: pH('ror2', 7, 7.4) },
+        { hva: 'pH 4,7 i rør 5', c: pH('ror5', 4.4, 5) },
+        { hva: 'pH 9,7 i rør 6', c: pH('ror6', 9.5, 9.9) },
+      ],
+    },
+    {
+      tekst: 'Ta en ny dråpe fra rør 2 hvert minutt, og drypp den i jodet på neste urglass. Fortsett i 5 minutter.',
+      tips: 'Skyll dråpetelleren mellom hver prøve.',
+      handlinger: [
+        { a: 'kamera', mot: ['bad37', 'prove0', 'prove5'], avstand: 0.62, vinkel: [2, 34] },
+        ...[1, 2, 3, 4, 5].flatMap((i): Action[] => [etter(60 * i - 1), drypp('ror2', `prove${i}`), vent(1)]),
+        { a: 'kamera', mot: ['prove0', 'prove5'], avstand: 0.45, vinkel: [2, 42] }, vent(1),
+      ],
+      observer: 'De første prøvene blir blåsvarte. Etter fire–fem minutter beholder jodet den gulbrune fargen sin. Da er stivelsen i rør 2 borte.',
+      ferdig: og(gult('prove5'), viser('klokke', 280), { t: 'mol', obj: 'ror2', ref: 'aq:stivelse', op: '<', v: 1e-5 }),
+      forvent: [
+        { hva: 'Etter 1 og 2 min: blåsvart', c: og(svart('prove1'), svart('prove2')) },
+        { hva: 'Etter 5 min: gulbrunt', c: gult('prove5') },
+        { hva: 'Stivelsen i rør 2 er brukt opp', c: { t: 'kons', obj: 'ror2', ref: 'aq:stivelse', op: '<', v: 1e-4 } },
+        { hva: 'Den er blitt til 0,15 mmol maltose', c: mol('ror2', 'aq:maltose', 0.00014, 0.00016) },
+      ],
+    },
+    {
+      tekst: 'Ta rør 2, 4, 5 og 6 opp av badet med en gang, og sett dem i stativet. Drypp 3 dråper jodløsning i hvert, og rist.',
+      handlinger: [
+        { a: 'kamera', mot: 'rorstativ', avstand: 0.45, vinkel: [2, 12] },
+        ...['ror2', 'ror4', 'ror5', 'ror6'].map(tilStativ), ...['ror2', 'ror4', 'ror5', 'ror6'].flatMap(JOD_I), vent(2),
+      ],
+      observer: 'Bare rør 2, med pH 7, er gult. Rør 5 (pH 4) og rør 6 (pH 10) er blåsvarte, akkurat som rør 4 uten enzym. Enzymet virker dårlig når det er for surt eller for basisk.',
+      ferdig: og(gult('ror2'), svart('ror4'), svart('ror5'), svart('ror6')),
+      forvent: [
+        { hva: 'pH 7: gult', c: gult('ror2') },
+        { hva: 'Uten enzym: blåsvart', c: svart('ror4') },
+        { hva: 'pH 4: blåsvart', c: svart('ror5') },
+        { hva: 'pH 10: blåsvart', c: svart('ror6') },
+        { hva: 'Stivelsen i kontrollen er ikke rørt', c: { t: 'mol', obj: 'ror5', ref: 'aq:maltose', op: '<', v: 0.0001 } },
+      ],
+    },
+    {
+      tekst: 'Skyll urglassene. Når det har gått 8 minutter, har du 2 dråper jodløsning på to av dem, og drypper på en dråpe fra rør 1 (isvann) og en fra rør 3 (80 °C). Flytt så begge rørene over i badet på 37 °C, start klokka på nytt, og slå av varmeplata.',
+      handlinger: [
+        ...[0, 1, 2, 3, 4, 5].map((i): Action => ({ a: 'tøm', id: `prove${i}` })),
+        { a: 'kamera', mot: ['isbad', 'bad80', 'prove0', 'prove1'], avstand: 0.8, vinkel: [2, 28] },
+        etter(480), JOD_PAA('prove0'), JOD_PAA('prove1'), drypp('ror1', 'prove0'), drypp('ror3', 'prove1'),
+        { a: 'plasser', id: 'ror1', i: 'bad37', slot: 'bad' }, { a: 'plasser', id: 'ror3', i: 'bad37', slot: 'bad' }, { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), sett('plate', 'varme', 20),
+        { a: 'kamera', mot: ['bad37', 'prove0', 'prove1'], avstand: 0.6, vinkel: [2, 32] }, vent(2),
+      ],
+      observer: 'Begge prøvene er blåsvarte. Verken det kalde eller det varme enzymet har klart jobben. Men er det av samme grunn?',
+      ferdig: og({ t: 'plassert', obj: 'ror1', i: 'bad37' }, { t: 'plassert', obj: 'ror3', i: 'bad37' }),
+      forvent: [
+        { hva: 'Prøven fra isvann er blåsvart', c: svart('prove0') },
+        { hva: 'Prøven fra 80 °C er blåsvart', c: svart('prove1') },
+        { hva: 'I isvannet er 50–80 % av stivelsen igjen', c: mol('ror1', 'aq:stivelse', 0.000154, 0.000246) },
+        { hva: 'På 80 °C er over 40 % igjen', c: { t: 'mol', obj: 'ror3', ref: 'aq:stivelse', op: '>', v: 0.000123 } },
+      ],
+    },
+    {
+      tekst: 'La de to rørene stå på 37 °C i 6 minutter. Sett dem i stativet, drypp 3 dråper jodløsning i hvert, og rist.',
+      tips: 'Et varmt rør må kjøles før du tilsetter jod. Jodet slipper taket i varm stivelse, så fargen blir svakere enn den skal.',
+      handlinger: [
+        etter(360), { a: 'kamera', mot: 'rorstativ', avstand: 0.45, vinkel: [2, 12] },
+        tilStativ('ror1'), tilStativ('ror3'), ...JOD_I('ror1'), ...JOD_I('ror3'), vent(2),
+      ],
+      observer: 'Røret som sto i isvann, er nå gult. Enzymet begynte å arbeide så snart det ble varmt. Røret som sto på 80 °C, er fortsatt blåsvart. Det enzymet er ødelagt og kommer aldri i gang igjen.',
+      ferdig: og(gult('ror1'), svart('ror3')),
+      forvent: [
+        { hva: 'Fra isvann til 37 °C: gult', c: gult('ror1') },
+        { hva: 'Fra 80 °C til 37 °C: blåsvart', c: svart('ror3') },
+      ],
+    },
+  ],
+  resultat: [
+    'Ved 37 °C og pH 7 er stivelsen borte etter fire–fem minutter. Ved pH 4 og pH 10 er det meste igjen etter samme tid. Kroppstemperatur og nøytral pH, som i munnen, passer altså best.',
+    'Kulde og varme ga samme svar etter 8 minutter, men av ulik grunn. Det kalde enzymet var bare langsomt, og det våknet i varmen. Det kokvarme hadde mistet formen for godt.',
+    'Hvor mye er spaltet? 5,0 mL av en 1 % løsning inneholder 0,050 g stivelse. Tar det 4,3 minutter, blir det 50 mg / 4,3 min = 12 mg stivelse i minuttet.',
+    'Hver glukoseenhet i stivelsen veier 162 g/mol: 0,050 g / 162 g/mol = 0,31 mmol. To enheter gir én maltose, altså 0,15 mmol · 342 g/mol = 0,053 g maltose. Massen er blitt litt større fordi det bygges inn ett vannmolekyl for hver maltose.',
+  ],
+  ligninger: ['2C₆H₁₀O₅(aq) + H₂O(l) → C₁₂H₂₂O₁₁(aq)'],
+  sporsmal: [
+    { q: 'Hva er vitsen med rør 4, som ikke fikk enzym?', a: 'Det viser at stivelsen ikke forsvinner av seg selv når den står i varmt vann. Uten kontrollen kunne vi ikke vært sikre på at det var enzymet som gjorde jobben.' },
+    { q: 'Hvorfor virker det kalde enzymet igjen når det blir varmt, men ikke det som har stått på 80 °C?', a: 'I kulde har molekylene bare lite fart, så de støter sjelden sammen. Formen på enzymet er hel. På 80 °C folder proteinet seg ut, og det finner ikke tilbake til den riktige formen. Vi sier at enzymet er denaturert. Det samme skjer med eggehvite i stekepanna.' },
+    { q: 'Hvorfor smaker brød søtt når du tygger det lenge?', a: 'Amylasen i spyttet klipper stivelsen i brødet til maltose, som er et sukker.' },
+    { q: 'Hva skjer med amylasen når du svelger?', a: 'I magesekken er pH omtrent 1–3. Der mister enzymet formen og slutter å virke. Stivelsen brytes ned videre i tynntarmen, med ny amylase fra bukspyttkjertelen.' },
+    { q: 'Enzymløsningen var bare 0,1 %. Hvordan kan så lite spalte så mye stivelse?', a: 'Et enzym er en katalysator. Det blir ikke brukt opp, så det samme molekylet kan klippe tusenvis av ganger.' },
+  ],
+  feilkilder: [
+    'Rørene blir ikke helt like varme som badet, og enzymløsningen er kald når den helles i.',
+    'Det er skjønn å avgjøre når jodet ikke lenger blir svart. I virkeligheten går fargen gradvis fra blåsvart via fiolett og rødbrunt til gult.',
+    'Dråpetelleren er ikke skylt mellom prøvene.',
+    'Dråpene er ulikt store. En for stor prøve kan bruke opp jodet.',
+  ],
+  relatert: ['pavisning-stivelse-protein-fett', 'pavisning-glukose', 'gjaring-karbondioksid'],
+};
+
+export const NATURFAG_C: Forsok[] = [AMYLASE, GJARING, AMMONIAKK, TERMISK_SPALTING, LEDNINGSEVNE];

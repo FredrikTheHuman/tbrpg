@@ -33,13 +33,13 @@ attribute vec4 aPos; attribute vec4 aInfo; /* fase, avflating, terning, liv */
 uniform vec3 uKam; uniform float uLinse;
 ${PROFIL_GLSL}
 ${LINSE_GLSL}
-varying vec2 vQ; varying vec4 vI; varying float vVei; varying float vR;
+uniform float uPiksel; varying vec2 vQ; varying vec4 vI; varying float vVei; varying float vR;
 void main(){
   vec3 p=aPos.xyz; float st=1., vei=0.;
   float R=profR(p.y);
   if(uLinse>.5&&aInfo.x<1.5) p=tilsynelatende(p,uKam,R,st,vei); else { vec2 f=normalize(p.xz-uKam.xz); vei=max(sqrt(max(R*R-dot(p.xz,p.xz),0.))*.6,0.); }
   vec4 v=modelViewMatrix*vec4(p,1.);
-  float r=aPos.w;
+  float r=max(aPos.w,min(1.25/uPiksel,aPos.w*2.2)); // aldri mindre enn et par piksler, ellers forsvinner de i kantutjevningen
   vQ=position.xy*2.2; vI=aInfo; vVei=vei*100.; vR=r;
   v.xy+=position.xy*2.2*r*vec2(st,1.);
   gl_Position=projectionMatrix*v;
@@ -56,7 +56,7 @@ void main(){
   if(rr>=1.) discard;
   q=q/max(length(q),1e-4)*rr;
   vec3 N=vec3(q,sqrt(1.-rr*rr)), V=vec3(0.,0.,1.);
-  float aa=max(fwidth(rr),.001), kant=smoothstep(1.,1.-aa*1.5,rr);
+  float aa=clamp(fwidth(rr),.001,.4), kant=smoothstep(1.,1.-aa*1.5,rr);
   vec3 c; float a;
   float gl=pow(max(dot(N,normalize(uLysR+V)),0.),220.);
   if(vI.x>1.5){
@@ -79,10 +79,13 @@ void main(){
       c=mix(miljo(D,3.)*.9,miljo(uVisTilVerden*reflect(-V,N),1.),F); a=smoothstep(.12,.74,rr)*.86;
     }
     c=c*a+gl*vec3(4.);
+    /* Bobler på noen få piksler: linsebildet er borte, og de ses som lyse prikker som sprer lyset fra rommet. */
+    float liten=smoothstep(3.2,1.2,vR*uPiksel);
+    c=mix(c,mix(miljo(vec3(0.,1.,0.),6.),miljo(uVisTilVerden*vec3(uLysR),6.),.5)*.95,liten*.85); a=mix(a,.62,liten);
     c*=exp(-uSigma*vVei);
     float slor=exp(-uTurb*vVei); c*=slor; a*=slor;
   }
-  float synlig=clamp(vR*uPiksel*1.4,.25,1.);
+  float synlig=clamp(vR*uPiksel*1.4,.45,1.);
   gl_FragColor=vec4(c,a)*kant*vI.w*synlig;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -97,6 +100,7 @@ export interface BobleParams {
   /** Radius (m) på haugen med faststoff på bunnen. */ kildeR: number;
   /** Elektrode/metallstrimmel: loddrett strek i x, z fra y0 til y1 (m), radius kildeR. */
   x: number; z: number; y0: number; y1: number;
+  /** Hvor mye streken heller: forskyvning (m) fra y0 til y1. */ dx: number; dz: number;
   /** Væskens absorpsjon per cm og grumsethet. */ sigma: Rgb; turbiditet: number;
   /** Relativ viskositet og skumdannelse 0..1 (såpe, protein: bobler lever lenge på overflaten). */ visk: number; skumming: number;
   /** Brytningsindeks for linseeffekten. 1 slår den av. */ n: number;
@@ -107,7 +111,7 @@ const enum Fase { ledig = -1, vokser = 0, stiger = 1, overflate = 2 }
 
 export class Bobler implements Effekt<BobleParams> {
   readonly object = new Group();
-  readonly p: BobleParams = { rate: 1, kilde: 'faststoff', mm: 2, overflate: 0.05, kildeR: 0.012, x: 0, z: 0, y0: 0.01, y1: 0.05, sigma: [0.004, 0.001, 0], turbiditet: 0, visk: 1, skumming: 0.1, n: 1.333 };
+  readonly p: BobleParams = { rate: 1, kilde: 'faststoff', mm: 2, overflate: 0.05, kildeR: 0.012, x: 0, z: 0, y0: 0.01, y1: 0.05, dx: 0, dz: 0, sigma: [0.004, 0.001, 0], turbiditet: 0, visk: 1, skumming: 0.1, n: 1.333 };
   /** Antall som sprakk siden sist (til lyd og sprut), og samlet uro i overflaten 0..1. */
   sprukket = 0; uro = 0;
   /** Kalles når en stor boble når overflaten: x, z, radius. */
@@ -152,7 +156,7 @@ export class Bobler implements Effekt<BobleParams> {
     for (let i = 0; i < n; i++) {
       const a = r() * Math.PI * 2;
       let x = 0, y = bunn, z = 0;
-      if (p.kilde === 'elektrode') { x = p.x + Math.cos(a) * p.kildeR; z = p.z + Math.sin(a) * p.kildeR; y = p.y0 + r() * (Math.min(p.y1, p.overflate) - p.y0); }
+      if (p.kilde === 'elektrode') { x = p.x + Math.cos(a) * p.kildeR; z = p.z + Math.sin(a) * p.kildeR; const h = r(); y = p.y0 + h * (Math.min(p.y1, p.overflate) - p.y0); x += p.dx * h; z += p.dz * h; }
       else if (p.kilde === 'bulk') { const yy = bunn + r() * (p.overflate - bunn) * 0.9, R = Math.sqrt(r()) * this.profil.radius(yy) * 0.9; x = Math.cos(a) * R; z = Math.sin(a) * R; y = yy; }
       else {
         const Rb = p.kilde === 'koking' ? this.profil.radius(bunn + 0.004) * 0.85 : p.kildeR, R = Math.sqrt(r()) * Rb;
@@ -189,7 +193,7 @@ export class Bobler implements Effekt<BobleParams> {
   }
   update(dt: number, params?: Partial<BobleParams>) {
     const p = Object.assign(this.p, params), X = this.x, P = this.profil, r = this.r, u = this.mat.uniforms;
-    const nk = p.kilde + p.x.toFixed(4) + p.z.toFixed(4) + p.kildeR.toFixed(4) + (p.kilde === 'elektrode' ? p.y1.toFixed(3) : '');
+    const nk = p.kilde + p.x.toFixed(4) + p.z.toFixed(4) + p.kildeR.toFixed(4) + (p.kilde === 'elektrode' ? p.y1.toFixed(3) + p.dx.toFixed(3) + p.dz.toFixed(3) : '');
     if (nk !== this.punktKilde) { this.punktKilde = nk; this.lagPunkter(); }
     this.t += dt; this.sprukket = 0;
     const vb = Math.PI / 6 * p.mm ** 3 * 1.35e-3; // mL per boble

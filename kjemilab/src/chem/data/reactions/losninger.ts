@@ -14,7 +14,7 @@ const klokker: KineticReaction[] = [
     rate: (x) => { const h = cH(x); return x.pH > 4.5 ? 0 : 1.3e-3 * x.n('aq:S2O3-2') * Math.pow(h / 0.2, 0.25) * met(h, 0.005) * x.arr(55); },
     observasjon: 'Først ser det ut som om ingenting skjer. Så blir løsningen blakk og gradvis melkegul, til man ikke lenger ser krysset under glasset. Det lukter svakt stikkende.',
     forklaring: 'Tiosulfat disproporsjonerer i syre: det ene svovelatomet blir til fast svovel, det andre til SO₂. Tiden til krysset forsvinner er et mål på reaksjonsfarten. Dobler man konsentrasjonen av tiosulfat, halveres tiden omtrent, og 10 °C varmere halverer den også.',
-    effekter: { form: 'bunnfall', lukt: 'stikkende' }, fare: 'SO₂ irriterer luftveiene. Særlig astmatikere må passe seg.',
+    effekter: { form: 'bunnfall', lukt: 'stikkende, som en avbrent fyrstikk' }, fare: 'SO₂ irriterer luftveiene. Særlig astmatikere må passe seg.',
   }),
   rx({
     id: 'persulfat-jodid', navn: 'Peroksodisulfat og jodid (jodklokke)', type: ['redoks'], stoich: { 'aq:S2O8-2': -1, 'aq:I-': -2, 'aq:SO4-2': 2, 'aq:I2': 1 },
@@ -44,6 +44,10 @@ const klokker: KineticReaction[] = [
     forklaring: 'Jodat reduseres langsomt til jodid av sulfitt. Jod som dannes, tas straks av sulfitten. Først når all sulfitt er brukt opp, blir jodet værende og farger stivelsen.',
   }),
 ];
+
+/** Br₂ + H₂O ⇌ BrO⁻ + Br⁻ + 2H⁺: 3,5·10⁻⁹ (Beckwith, Wang og Margerum 1996) ganger Ka = 10⁻⁸·⁶⁵ for HBrO. */
+const K_BROM = 7.8e-18;
+const bromVann = (x: RateCtx) => motLikevekt(x, { 'aq:Br2': -1, 'aq:BrO-': 1, 'aq:Br-': 1, 'aq:H+': 2 }, K_BROM, 0.6);
 
 const oksidanter: KineticReaction[] = [
   rx({
@@ -99,9 +103,25 @@ const oksidanter: KineticReaction[] = [
     observasjon: 'Den brune fargen forsvinner når løsningen blir basisk, og kommer tilbake når den gjøres sur.', forklaring: 'Jod disproporsjonerer i base til jodid og jodat. Surgjøring snur reaksjonen.',
   }),
   rx({
-    id: 'brom-base', navn: 'Brom i lut', type: ['redoks'], stoich: { 'aq:Br2': -3, 'aq:OH-': -6, 'aq:BrO3-': 1, 'aq:Br-': 5, H2O: 3 }, krever: ['aq:Br2'],
-    rate: (x) => (x.pH < 9 ? 0 : (x.n('aq:Br2') / 3) * Math.min(4, 30 * cOH(x)) * x.arr(40)),
-    observasjon: 'Den oransje fargen forsvinner.', forklaring: 'Brom disproporsjonerer i basisk løsning. Derfor kan bromsøl uskadeliggjøres med base eller tiosulfat.',
+    id: 'brom-base', navn: 'Brom i lut', type: ['redoks'], stoich: { 'aq:Br2': -1, 'aq:OH-': -2, 'aq:BrO-': 1, 'aq:Br-': 1, H2O: 1 }, krever: ['aq:Br2'],
+    rate: (x) => (x.pH < 8.5 ? 0 : bromVann(x)),
+    observasjon: 'Den oransje fargen forsvinner.', forklaring: 'Brom disproporsjonerer i basisk løsning til bromid og hypobromitt, BrO⁻. Surgjøres løsningen, kommer bromet tilbake.',
+  }),
+  rx({
+    id: 'brom-vann', navn: 'Brom i vann', type: ['redoks'], stoich: { 'aq:Br2': -1, H2O: -1, 'aq:BrO-': 1, 'aq:Br-': 1, 'aq:H+': 2 }, krever: ['aq:Br2'],
+    rate: (x) => (x.pH < 8.5 ? bromVann(x) : 0), iakttas: () => null,
+    observasjon: 'Bromvann er svakt surt.', forklaring: 'En liten del av bromet reagerer med vann: Br₂ + H₂O ⇌ HBrO + H⁺ + Br⁻.',
+  }),
+  rx({
+    id: 'brom-tilbake', navn: 'Hypobromitt og bromid gir brom i syre', type: ['redoks'], stoich: { 'aq:BrO-': -1, 'aq:Br-': -1, 'aq:H+': -2, 'aq:Br2': 1, H2O: 1 }, krever: ['aq:BrO-', 'aq:Br-'],
+    rate: (x) => (x.pH > 9 ? 0 : motLikevekt(x, { 'aq:BrO-': -1, 'aq:Br-': -1, 'aq:H+': -2, 'aq:Br2': 1 }, 1 / K_BROM, 0.6)),
+    iakttas: (x) => (x.n('aq:Br2') > 2e-4 * x.V && x.n('aq:BrO-') > 0.2 * x.n('aq:Br2') ? undefined : null),
+    observasjon: 'Oransjefargen av brom kommer tilbake når løsningen gjøres sur.', forklaring: 'Hypobromitt og bromid synproporsjonerer i syre. Det er reaksjonen mellom brom og lut som går motsatt vei.',
+  }),
+  rx({
+    id: 'hypobromitt', navn: 'Hypobromitt disproporsjonerer', type: ['redoks'], stoich: { 'aq:BrO-': -3, 'aq:BrO3-': 1, 'aq:Br-': 2 },
+    rate: (x) => (x.pH < 8 ? 0 : 3e-5 * x.V * Math.pow(tot(x, 'aq:BrO-'), 2) * x.arr(95)), iakttas: () => null, // sakte i kald lut, raskt over 60 °C (anslag)
+    observasjon: 'Ingen synlig endring.', forklaring: 'I varm lut går hypobromitt over til bromat og bromid.',
   }),
   rx({
     id: 'klorin-varm', navn: 'Hypokloritt disproporsjonerer', type: ['redoks'], stoich: { 'aq:ClO-': -3, 'aq:ClO3-': 1, 'aq:Cl-': 2 },
@@ -110,7 +130,7 @@ const oksidanter: KineticReaction[] = [
   }),
   rx({
     id: 'krom3-H2O2', navn: 'Krom(III) oksideres i base', type: ['redoks'], stoich: { 'aq:Cr(OH)4-': -2, 'aq:H2O2': -3, 'aq:OH-': -2, 'aq:CrO4-2': 2, H2O: 8 }, krever: ['aq:Cr+3', 'aq:H2O2'],
-    rate: (x) => (x.pH < 11 ? 0 : 0.5 * x.n('aq:Cr+3') * Math.min(2, 0.02 * x.c('aq:H2O2') * x.arr(60))),
+    rate: (x) => (x.pH < 11 ? 0 : 0.5 * x.n('aq:Cr+3') * Math.min(2, 0.012 * tot(x, 'aq:H2O2') * x.arr(60))), // HO₂⁻ er like reaktivt som H₂O₂; anslag: gult på under et minutt ved 70 °C
     observasjon: 'Den grønne løsningen blir gul når den varmes.', forklaring: 'I basisk løsning er hydrogenperoksid sterkt nok til å oksidere krom(III) til gult kromat. I sur løsning går det motsatt vei.', fare: 'Kromater er kreftframkallende.',
   }),
   rx({
@@ -134,9 +154,23 @@ const oksidanter: KineticReaction[] = [
     observasjon: 'Svovelpulveret forsvinner langsomt når blandingen kokes.', forklaring: 'Sulfittionet binder et svovelatom og blir til tiosulfat.',
   }),
   rx({
-    id: 'svovel-lut', navn: 'Svovel i varm lut', type: ['redoks'], stoich: { 's:S': -3, 'aq:OH-': -6, 'aq:S-2': 2, 'aq:SO3-2': 1, H2O: 3 },
-    rate: (x) => (vaat(x) && x.pH > 12 && x.T > 320 ? 2e-11 * x.area('S') * Math.min(cOH(x), 3) * x.arr(70) : 0),
-    observasjon: 'Svovelpulveret minker langsomt når blandingen varmes.', forklaring: 'Svovel disproporsjonerer i sterk base til sulfid (−2) og sulfitt (+4). Overskudd av svovel gir også tiosulfat og gult polysulfid, men polysulfidfargen er ikke med i modellen.', fare: 'Tilsettes syre, dannes giftig hydrogensulfid.',
+    id: 'svovel-lut', navn: 'Svovel i varm lut', type: ['redoks'], stoich: { 's:S': -12, 'aq:OH-': -6, 'aq:S5-2': 2, 'aq:S2O3-2': 1, H2O: 3 },
+    rate: (x) => (vaat(x) && x.pH > 12 && x.T > 320 ? 5e-12 * x.area('S') * Math.min(cOH(x), 3) * x.arr(70) : 0),
+    observasjon: 'Svovelpulveret minker langsomt når blandingen varmes, og løsningen blir gul og etter hvert oransje.', forklaring: 'Svovel disproporsjonerer i sterk base til sulfid (−2) og tiosulfat. Sulfidet tar opp mer svovel og blir til gule polysulfidioner, som S₅²⁻.', fare: 'Tilsettes syre, dannes giftig hydrogensulfid.',
+    iakttas: (x) => (x.n('aq:S5-2') > 1e-4 * x.V ? undefined : null),
+  }),
+  // ΔG°f(S₅²⁻) = 66,1 kJ/mol (Kamyshny m.fl. 2004) gir log K = −9,5 for 4S(s) + HS⁻ ⇌ S₅²⁻ + H⁺
+  rx({
+    id: 'svovel-sulfid', navn: 'Svovel og sulfid gir polysulfid', type: ['redoks', 'syntese'], stoich: { 's:S': -4, 'aq:HS-': -1, 'aq:OH-': -1, 'aq:S5-2': 1, H2O: 1 }, krever: ['s:S', 'aq:S-2'],
+    rate: (x) => (x.pH < 9 ? 0 : Math.min(2e-8 * x.area('S') * tot(x, 'aq:S-2') * x.arr(50) * (0.3 + x.stir), 0.2 * x.n('aq:S-2'))),
+    observasjon: 'Svovelet løses langsomt, og løsningen blir gul.', forklaring: 'Sulfidionet binder svovelatomer i en kjede. Slike polysulfidioner er gule til oransje.',
+    iakttas: (x) => (x.n('aq:S5-2') > 1e-4 * x.V ? undefined : null),
+  }),
+  rx({
+    id: 'polysulfid-spaltes', navn: 'Polysulfid spaltes', type: ['redoks', 'felling'], stoich: { 'aq:S5-2': -1, 'aq:H+': -1, 'aq:HS-': 1, 's:S': 4 }, krever: ['aq:S5-2'],
+    rate: (x) => motLikevekt(x, { 'aq:S5-2': -1, 'aq:H+': -1, 'aq:HS-': 1 }, 2.9e9, 0.5),
+    observasjon: 'Gulfargen forsvinner, og løsningen blir melkehvit av svovel.', forklaring: 'Polysulfid tåler ikke syre. Kjeden faller fra hverandre til svovel og hydrogensulfid.', effekter: { form: 'bunnfall' }, fare: 'H₂S er svært giftig. Avtrekk.',
+    iakttas: (x) => (x.n('s:S') > 2e-4 * x.V ? undefined : null),
   }),
 ];
 
@@ -156,6 +190,11 @@ const luft: KineticReaction[] = [
     id: 'Mn(OH)2-luft', navn: 'Mangan(II)hydroksid oksideres av luft', type: ['redoks'], stoich: { 's:Mn(OH)2': -2, 'aq:O2': -1, 's:MnO2': 2, H2O: 2 },
     rate: (x) => 0.5 * 0.03 * x.n('s:Mn(OH)2') * (x.c('aq:O2') / 2.6e-4) * (0.3 + 0.7 * x.stir),
     observasjon: 'Det hvite bunnfallet blir fort brunt.', forklaring: 'Mangan(II) oksideres til brun mangan(IV)oksid i basisk løsning. Winklers metode for å måle oksygen i vann bygger på dette.', effekter: { form: 'bunnfall' },
+  }),
+  rx({
+    id: 'Mn(OH)2-H2O2', navn: 'Mangan(II)hydroksid og hydrogenperoksid', type: ['redoks'], stoich: { 's:Mn(OH)2': -1, 'aq:H2O2': -1, 's:MnO2': 1, H2O: 2 },
+    rate: (x) => (x.pH < 7.5 ? 0 : 0.8 * x.n('s:Mn(OH)2') * met(tot(x, 'aq:H2O2'), 0.02)),
+    observasjon: 'Det hvite bunnfallet blir brunsvart på et øyeblikk, og det begynner å boble.', forklaring: 'Hydrogenperoksid oksiderer mangan(II) til mangan(IV)oksid i basisk løsning. Oksidet er katalysator for spalting av resten av hydrogenperoksidet.', effekter: { form: 'bunnfall' },
   }),
   rx({
     id: 'Co-ammin-luft', navn: 'Kobolt(II)ammin oksideres av luft', type: ['redoks', 'kompleks'], stoich: { 'aq:Co(NH3)6+2': -4, 'aq:O2': -1, H2O: -2, 'aq:Co(NH3)6+3': 4, 'aq:OH-': 4 }, krever: ['aq:Co+2', 'aq:O2'],
@@ -245,4 +284,19 @@ const reduktor = (x: RateCtx) => 4 * x.n('aq:S2O3-2') + x.n('aq:SO3-2') + x.n('a
 /** HClO + H⁺ + Cl⁻ → Cl₂ mot likevekt, mol/s. */
 const klorTilbake = (x: RateCtx) => (x.pH > 8.5 ? 0 : motLikevekt(x, { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1 }, 7.5e10, 0.6));
 
-export const LOSNINGER: KineticReaction[] = [...klokker, ...oksidanter, ...luft, ...kamelon, ...salter];
+const kobberTiosulfat: KineticReaction[] = [
+  rx({
+    id: 'Cu-tiosulfat', navn: 'Kobber(II) og tiosulfat', type: ['redoks', 'kompleks'], stoich: { 'aq:Cu+2': -2, 'aq:S2O3-2': -6, 'aq:Cu(S2O3)2-3': 2, 'aq:S4O6-2': 1 },
+    // Bare tiosulfat som ikke sitter på kobber(I), kan reagere. Farten er et anslag: avfarget på noen få sekunder.
+    rate: (x) => { const c = x.c('aq:S2O3-2'); return x.V < 1e-6 ? 0 : Math.min(300 * x.V * tot(x, 'aq:Cu+2') * c * x.arr(40), (0.05 * c * x.V) / Math.max(x.dt, 1e-3)); },
+    observasjon: 'Blåfargen blekner på noen få sekunder. Med nok tiosulfat blir løsningen helt fargeløs.',
+    forklaring: 'Tiosulfat reduserer Cu²⁺ til Cu⁺ og blir selv til tetrationat. Kobber(I) bindes i et fargeløst tiosulfatkompleks, som er stabilt så lenge løsningen er kald.',
+  }),
+  rx({
+    id: 'Cu-tiosulfat-varm', navn: 'Kobber(I)tiosulfat spaltes', type: ['redoks', 'felling'], stoich: { 'aq:CuS2O3-': -2, H2O: -1, 's:Cu2S': 1, 'aq:SO4-2': 1, 'aq:S2O3-2': 1, 'aq:H+': 2 }, krever: ['aq:Cu+', 'aq:S2O3-2'],
+    rate: (x) => (x.T < 320 || x.pH > 11 ? 0 : 0.5 * x.V * (x.c('aq:CuS2O3-') + 0.3 * x.c('aq:Cu(S2O3)2-3') + 0.1 * x.c('aq:Cu(S2O3)3-5')) * spalt(x, 85, 100)),
+    observasjon: 'Når løsningen varmes, blir den brun, og det felles svart kobber(I)sulfid.', forklaring: 'I varmen spaltes tiosulfatet som er bundet til kobber(I). Det ene svovelatomet blir til sulfid, det andre til sulfat.', effekter: { form: 'bunnfall' },
+  }),
+];
+
+export const LOSNINGER: KineticReaction[] = [...kobberTiosulfat, ...klokker, ...oksidanter, ...luft, ...kamelon, ...salter];

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { celleinfo, kontaktpunkt, krokbane } from '../src/lab/circuits.ts';
+import { oppsamlet } from '../src/lab/gasflow.ts';
+import { nedsenket } from '../src/lab/strom-geometri.ts';
 import { World } from '../src/lab/world.ts';
 import type { Action } from '../src/lab/types.ts';
 import { lagLab, type Lab } from './lab-hjelp.ts';
@@ -73,8 +75,10 @@ describe('gass over elektrodene', { timeout: 120000 }, () => {
   /** All H₂ (eller O₂) i røret og på elektroden, mol. */
   const alt = (l: Lab, ror: string, e: string, g: string) => (l.mix(ror).state.gas[g] ?? 0) + (l.mix(ror).state.aq[g] ?? 0) + (S(l, e).film?.[g] ?? 0);
   it('H₂ : O₂ = 2 : 1 i to omvendte reagensrør, etter Faradays lov, og gassene kan testes', () => {
-    const l = vann(['reagensror']); expect(S(l, 'ra')).toMatchObject({ invertert: true, over: 'a' }); expect(S(l, 'a').krok).toBe(true); const V = () => [l.w.reading('rc')!.verdi!, l.w.reading('ra')!.verdi!]; expect(V()[0]).toBeLessThan(0.3); let Q = 0; for (let i = 0; i < 600; i++) { l.w.step(1); Q += S(l, 's').I; if (V()[0] > 9) break; }
-    const [h, o] = V(); expect(h, `H2 ${h} O2 ${o} Q ${Q}`).toBeGreaterThan(8); expect(h / o).toBeGreaterThan(1.85); expect(h / o).toBeLessThan(2.3); const tort = (Q / 2 / F) * 24050; expect(h / tort).toBeGreaterThan(0.93); expect(h / tort).toBeLessThan(1.09); // 2,3 % vanndamp, og avlest på 0,5 mL
+    const l = vann(['reagensror']); expect(S(l, 'ra')).toMatchObject({ invertert: true, over: 'a' }); expect(S(l, 'a').krok).toBe(true); const V = () => [l.w.reading('rc')!.verdi!, l.w.reading('ra')!.verdi!]; expect(V()[0]).toBe(0); expect(oppsamlet(l.w.objects.get('rc')!)).toBeLessThan(0.02); let Q = 0; // ingen luftboble i det fylte røret
+     for (let i = 0; i < 600; i++) { l.w.step(1); Q += S(l, 's').I; if (V()[0] > 9) break; }
+    const [h, o] = V(); expect(h, `H2 ${h} O2 ${o} Q ${Q}`).toBeGreaterThan(8); expect(h / o).toBeGreaterThan(1.85); expect(h / o).toBeLessThan(2.3); const tort = (Q / 2 / F) * 24050; expect(h / tort).toBeGreaterThan(0.93); expect((h - 0.25) / tort).toBeLessThan(1.025);
+    const v = oppsamlet(l.w.objects.get('rc')!); expect(Math.abs(h - v)).toBeLessThanOrEqual(0.25); expect(v / tort).toBeLessThan(1.025); // 2,3 % av gassen er vanndamp, og røret leses av på nærmeste 0,5 mL
     expect(alt(l, 'rc', 'c', 'H2') / (Q / 2 / F)).toBeGreaterThan(0.97); expect(alt(l, 'rc', 'c', 'H2') / (Q / 2 / F)).toBeLessThan(1.005);
     const q = [...l.w.beholdere()].reduce((s, x) => s + x.mix.analyse().species.reduce((a, y) => a + y.c * y.ladning, 0), 0); expect(Math.abs(q)).toBeLessThan(0.01);
     l.gjor({ a: 'sett', id: 's', felt: 'pa', verdi: false }); l.ta('treflis', 'f', -0.5, 0, undefined, { state: { tent: true } }); l.gjor({ a: 'løsne', id: 'rc' } as Action); expect(S(l, 'rc').over).toBeUndefined(); expect(S(l, 'c').krok).toBe(true); /* elektroden blir stående */ l.gjor({ a: 'test', verktoy: 'f', i: 'rc' } as Action); expect(l.kjemi()).toContain('test-hydrogen');
@@ -83,11 +87,31 @@ describe('gass over elektrodene', { timeout: 120000 }, () => {
     l.gjor({ a: 'løsne', id: 'ny' } as Action); l.gjor({ a: 'løsne', id: 'c' } as Action); expect(S(l, 'c').krok).toBe(false);
   });
   it('løsningen blir basisk i røret over katoden og sur over anoden', () => { const l = vann(['reagensror']); l.w.step(60); expect(l.w.analyse('rc').pH!).toBeGreaterThan(10); expect(l.w.analyse('ra').pH!).toBeLessThan(4); });
-  it('elektroden slutter å virke når gassen har presset ut væsken', () => { const l = vann(['reagensror'], 'C', { sub: 'H2SO4', M: 1, mL: 450 }); for (let i = 0; i < 900 && l.w.reading('rc')!.verdi! < 15; i++) l.w.step(1); l.w.step(300); expect(S(l, 'c').dybde).toBeLessThan(0.1); expect(S(l, 's').I).toBeLessThan(0.5); });
+  it('elektroden slutter å virke når gassen har presset ut væsken', () => {
+    for (const innhold of [{ sub: 'H2SO4', M: 1, mL: 450 }, { sub: 'Na2SO4', M: 0.5, mL: 450 }]) {
+      const l = vann(['reagensror'], 'C', innhold); let I = 0; for (let i = 0; i < 1500 && (i < 10 || S(l, 's').I > 1e-3); i++) { l.w.step(1); I = Math.max(I, S(l, 's').I); }
+      expect(I).toBeGreaterThan(0.1); expect(nedsenket(l.w, l.w.objects.get('c')!)!.dyp, innhold.sub).toBeLessThan(0.2); /* cm */ expect(l.meldinger().join()).toContain('presset væsken ut'); expect(S(l, 's').I, innhold.sub).toBeLessThan(1e-3); expect(oppsamlet(l.w.objects.get('rc')!)).toBeGreaterThan(20);
+    }
+  });
   it('platina med H₂ og O₂ over seg er en brenselcelle som bruker gassene etter Faradays lov', () => {
     const l = vann(['reagensror'], 'Pt', { sub: 'H2SO4', M: 1, mL: 450 }); for (let i = 0; i < 300 && l.w.reading('rc')!.verdi! < 8; i++) l.w.step(1); l.gjor({ a: 'koble-fra', fra: 's' }); l.w.step(60); l.ta('multimeter', 'v', -0.6); rekke(l, 'a.klemme', 'v.pluss', 'c.klemme', 'v.minus'); l.w.step(2); const U = l.w.reading('v')!.verdi!; expect(U).toBeGreaterThan(0.75); expect(U).toBeLessThan(1.23);
     l.ta('motstand', 'r', -0.6, 0.2, undefined, { storrelse: '100' }); rekke(l, 'a.klemme', 'r.a', 'r.b', 'c.klemme'); expect(l.w.reading('rc')!.verdi!).toBeGreaterThan(7); const h0 = alt(l, 'rc', 'c', 'H2'), o0 = alt(l, 'ra', 'a', 'O2'); let Q = 0; for (let i = 0; i < 300; i++) { l.w.step(1); Q += Math.abs(S(l, 'r').I); }
     expect(S(l, 'r').U).toBeGreaterThan(0.12); expect((h0 - alt(l, 'rc', 'c', 'H2')) / (Q / 2 / F)).toBeCloseTo(1, 1); expect((o0 - alt(l, 'ra', 'a', 'O2')) / (Q / 4 / F)).toBeCloseTo(1, 1);
+  });
+  it('én brenselcelle gir for lav spenning til en rød lysdiode, tre i serie tenner den', () => { // rød lysdiode trenger 1,6–2 V, og en celle kan ikke gi mer enn 1,23 V
+    for (const [N, tent] of [[1, false], [3, true]] as const) {
+      const l = lagLab(), ledd: string[] = [];
+      for (let n = 0; n < N; n++) {
+        l.ta('begerglass', `b${n}`, -0.6 + n * 0.25, 0, [{ sub: 'H2SO4', M: 1, mL: 450 }], { storrelse: '600' });
+        for (const e of ['a', 'c']) { el(l, e + n, 'elektrode', `b${n}`, undefined, { sub: 'Pt' }); l.ta('reagensror', `r${e}${n}`, 0.6, 0.2); }
+        for (const e of ['a', 'c']) l.gjor({ a: 'plasser', id: `r${e}${n}`, i: e + n });
+        ledd.push(`a${n}.klemme`, `c${n}.klemme`);
+      }
+      l.ta('stromforsyning', 's', 0.7, -0.2, undefined, { state: { U: 8 * N, Imaks: 0.5, pa: true } }); rekke(l, 's.pluss', ...ledd, 's.minus'); l.w.step(150); expect(l.w.reading('rc0')!.verdi!).toBeGreaterThan(7);
+      l.gjor({ a: 'koble-fra', fra: 's' }); l.w.step(30); l.ta('led', 'd', 0.5, 0.3, undefined, { storrelse: 'rød' }); rekke(l, 'a0.klemme', 'd.pluss', 'd.minus', `c${N - 1}.klemme`); l.w.step(10);
+      if (tent) { expect(S(l, 'd').lys).toBeGreaterThan(0.1); expect(S(l, 'd').I).toBeGreaterThan(5e-4); expect(l.meldinger().join()).not.toContain('for lav til å tenne'); }
+      else { expect(S(l, 'd').lys).toBeLessThan(0.01); expect(l.meldinger().join()).toContain('for lav til å tenne'); }
+    }
   });
   it('målesylinder i glasskar virker, og for lite væske eller for bred elektrode avvises', () => {
     const l = lagLab(); l.ta('glasskar', 'k', 0, 0, [{ sub: 'Na2SO4', M: 0.5, mL: 2000 }]); el(l, 'a', 'karbonstav', 'k'); l.ta('malesylinder', 'm', 0.5, 0, undefined, { storrelse: '50' }); l.gjor({ a: 'plasser', id: 'm', i: 'k', slot: 'oppsamling' }); expect(S(l, 'm').over).toBe('a');

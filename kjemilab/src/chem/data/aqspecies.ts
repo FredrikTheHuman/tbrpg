@@ -42,6 +42,7 @@ export const AQ_SPECIES_UORGANISK: AqSpeciesDef[] = [
   { id: 'HNO2', navn: 'løst salpetersyrling', stoich: { 'NO2-': 1, 'H+': 1 }, logK: 3.25, dH: -14.6,
     bands: [{ nm: 358, eps: 42, fwhm: 14 }, { nm: 371, eps: 52, fwhm: 11 }, { nm: 386, eps: 28, fwhm: 11 }] },
   { id: 'HClO', navn: 'hypoklorsyrling', stoich: { 'ClO-': 1, 'H+': 1 }, logK: 7.53, dH: -13.8 },
+  { id: 'HBrO', navn: 'hypobromsyrling', stoich: { 'BrO-': 1, 'H+': 1 }, logK: 8.65, dH: -18.9 },
   { id: 'HIO3', navn: 'løst jodsyre', stoich: { 'IO3-': 1, 'H+': 1 }, logK: 0.78, dH: 10.0 },
   { id: 'HO2-', navn: 'hydrogenperoksidion', stoich: { 'H2O2': 1, 'H+': -1 }, logK: -11.62, dH: 30.9, lambda0: 60 },
   { id: 'HCN', navn: 'løst hydrogencyanid (blåsyre)', stoich: { 'CN-': 1, 'H+': 1 }, logK: 9.21, dH: -43.6, gass: 'HCN' },

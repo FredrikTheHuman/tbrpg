@@ -54,6 +54,15 @@ export const OKSOANIONSALTER: Substance[] = [
     farge: '#8a4a24', former: ['bunnfall', 'pulver'], ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H317', 'H350', 'H410'], signal: 'Fare',
     beskrivelse: 'Rødbrunt bunnfall når kobber(II) og kromat blandes. Løses i syre og i ammoniakk. Inneholder krom(VI).', paaHylla: false,
   },
+  // log K er regnet ut fra at sinkgult gir ca. 1,1 g CrO₃ per liter i vann ved pH nær 7 (vanlig datablad for pigmentet)
+  {
+    id: 'KZn2(CrO4)2OH_H2O', formula: 'KZn2(CrO4)2(OH)·H2O', navn: 'kaliumsinkkromat', cas: '11103-86-9', fase: 's', klasse: ['salt'],
+    trivial: ['sinkgult', 'sinkkromat', 'basisk sinkkromat'], synonymer: ['zinc yellow', 'zinc potassium chromate', 'zinc chromate'], tetthet: 3.4,
+    aq: { stoich: { 'K+': 1, 'Zn+2': 2, 'CrO4-2': 2, 'H+': -1 }, h2o: 2, logK: -4.5, dH: 0 },
+    farge: '#f6e23c', former: ['bunnfall', 'pulver'],
+    ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H302', 'H317', 'H350', 'H410'], signal: 'Fare',
+    beskrivelse: 'Sterkt gult bunnfall av sinkioner og kaliumkromat. Var lenge brukt som rusthindrende maling. Inneholder krom(VI), som er kreftframkallende.', paaHylla: false,
+  },
   {
     id: 'BaCrO4', formula: 'BaCrO4', navn: 'bariumkromat', cas: '10294-40-3', fase: 's', klasse: ['salt'],
     trivial: ['bariumgult'], synonymer: ['barium chromate', 'lemon yellow'], tetthet: 4.5, smp: 1380, Hf: -1446, aq: { stoich: { 'Ba+2': 1, 'CrO4-2': 1 }, logK: -9.67 },

@@ -26,12 +26,14 @@ export const FORMEL: Record<string, string> = {
   'metanal-dnfh': 'C7H6N4O4', 'etanal-dnfh': 'C8H8N4O4', 'propanal-dnfh': 'C9H10N4O4', 'propanon-dnfh': 'C9H10N4O4', 'butanon-dnfh': 'C10H12N4O4', 'benzaldehyd-dnfh': 'C13H10N4O4',
 };
 
+/** Kjennetegn på en id som er et navn eller en forkortelse, ikke en formel. */
+const ORD = /[a-zæøå]{3}|EDTA/;
 /** Arter uten egen formel vises med navn: 'Hbromtymolblatt-' → 'Hbromtymolblått⁻', 'Cu(OH)2tartrat2-4' → 'Cu(OH)₂(tartrat)₂⁴⁻'. */
 function pentNavn(id: string): string {
   const m = /^(.*?)(?:([+-])(\d*))?$/.exec(id.replace(/_pulver$/, ''))!;
-  const kropp = (/[a-zæøå]{3}/.test(m[1]) ? m[1] : id)
+  const kropp = (ORD.test(m[1]) ? m[1] : id)
     .replace(/rodt$/, 'rødt').replace(/blatt(?=$|H)/, 'blått').replace(/gront$/, 'grønt').replace(/orod/g, 'orød').replace(/^gjaer$/, 'gjær')
-    .replace(/^((?:Al|Zn|Pb|Cu|Fe|Ni|Ca|Mg)(?:OH|\(OH\)2)?)([a-zæøå]{5,})(\d?)$/, '$1($2)$3').replace(/^stivelseI3$/, 'stivelse·I3')
+    .replace(/^((?:Al|Zn|Pb|Cu|Fe|Ni|Ca|Mg)(?:OH|\(OH\)2)?)([a-zæøå]{5,})(\d?)$/, '$1($2)$3').replace(/^(H?[A-Z][a-z]?)EDTA$/, '$1(EDTA)').replace(/^stivelseI3$/, 'stivelse·I3')
     .replace(/(?<=[A-Za-z)])\d+/g, (d) => [...d].map((c) => '₀₁₂₃₄₅₆₇₈₉'[+c]).join(''));
   return kropp + (m[2] ? [...(m[3] ?? '')].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('') + (m[2] === '+' ? '⁺' : '⁻') : '');
 }
@@ -40,7 +42,7 @@ export function pentRef(ref: Ref, medFase = true): string {
   if (ref === 'H2O') return 'H₂O' + (medFase ? '(l)' : '');
   const k = ref.indexOf(':'), fase = ref.slice(0, k), id = ref.slice(k + 1);
   const p = penFormel(FORMEL[id] ?? id);
-  return (/[a-zæøå]{3}/.test(p) ? pentNavn(FORMEL[id] ?? id) : p) + (medFase ? `(${fase})` : '');
+  return (ORD.test(p) ? pentNavn(FORMEL[id] ?? id) : p) + (medFase ? `(${fase})` : '');
 }
 
 const gcd = (a: number, b: number): number => (b < 1e-9 ? a : gcd(b, a % b));

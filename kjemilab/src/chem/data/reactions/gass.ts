@@ -35,6 +35,12 @@ export const GASS: KineticReaction[] = [
     rate: (x) => (vaat(x) && x.pH > -0.2 ? (x.n('g:NO2') / 3) * 0.015 * (0.3 + x.stir) : 0),
     observasjon: 'Den brune fargen forsvinner langsomt når gassen ristes med vann, og vannet blir surt.', forklaring: 'NO₂ disproporsjonerer i vann til salpetersyre og NO. Det er siste trinn i framstillingen av salpetersyre, og en av årsakene til sur nedbør.',
   }),
+  // Løst NO₂ er bare holdbart i konsentrert salpetersyre.
+  rx({
+    id: 'NO2-aq-vann', navn: 'Løst nitrogendioksid og vann', type: ['redoks', 'syre-base'], stoich: { 'aq:NO2': -3, H2O: -1, 'aq:H+': 2, 'aq:NO3-': 2, 'g:NO': 1 }, krever: ['aq:NO2', 'H2O'],
+    rate: (x) => (vaat(x) ? (x.n('aq:NO2') / 3) * 2 * klem(1 - (x.n('aq:NO3-') / x.V - 6) / 2) : 0), iakttas: () => null,
+    observasjon: 'Gulfargen forsvinner når syra fortynnes, og det bobler litt.', forklaring: 'NO₂ disproporsjonerer i vann til salpetersyre og NO.',
+  }),
   rx({
     id: 'NH3-HCl', navn: 'Ammoniakk og hydrogenklorid', type: ['syre-base', 'syntese'], stoich: { 'g:NH3': -1, 'g:HCl': -1, 's:NH4Cl': 1 },
     rate: (x) => { const a = x.c('g:NH3'), b = x.c('g:HCl'); return a * b <= KN(x) || a * b < 1e-12 ? 0 : 4 * Math.min(x.n('g:NH3'), x.n('g:HCl')); },

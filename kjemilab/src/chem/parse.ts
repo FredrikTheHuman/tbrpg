@@ -35,18 +35,18 @@ export function navnILab(s: Substance, losning = false): string {
 
 export const FORMNAVN: Record<Form, string> = {
   pulver: 'pulver', krystaller: 'krystaller', granulat: 'granulat', biter: 'biter', band: 'bånd', strimmel: 'strimler', trad: 'tråd', spon: 'spon',
-  spiker: 'spiker', stang: 'stang', plate: 'plate', klump: 'klumper', bunnfall: 'bunnfall', belegg: 'belegg', fiber: 'ull',
+  spiker: 'spiker', stang: 'stang', plate: 'plate', folie: 'folie', klump: 'klumper', bunnfall: 'bunnfall', belegg: 'belegg', fiber: 'ull',
 };
 /** Volumet av ett vanlig stykke (cm³) og tverrsnittet når man måler lengde (cm³ per cm). */
 export const STYKKER: Partial<Record<Form, { cm3: number; perCm?: number }>> = {
-  band: { cm3: 0.018, perCm: 0.006 }, strimmel: { cm3: 0.25, perCm: 0.05 }, spiker: { cm3: 0.32, perCm: 0.064 }, plate: { cm3: 0.5 }, stang: { cm3: 1.96, perCm: 0.196 },
+  band: { cm3: 0.018, perCm: 0.006 }, strimmel: { cm3: 0.25, perCm: 0.05 }, spiker: { cm3: 0.32, perCm: 0.064 }, plate: { cm3: 0.5 }, folie: { cm3: 0.04 }, stang: { cm3: 1.96, perCm: 0.196 },
   trad: { cm3: 0.0785, perCm: 0.00785 }, biter: { cm3: 0.2 }, klump: { cm3: 0.1 }, granulat: { cm3: 0.03 }, krystaller: { cm3: 0.01 },
 };
 /** Ferdige løsninger som står i flere styrker (mol/L). */
 const FLASKER: Record<SubstanceId, [number, SubstanceId][]> = { jodlosning: [[0.05, 'jodlosning'], [0.005, 'jodlosning-0.005']] };
 const STYKKMASSE: Record<SubstanceId, number> = { brusetablett: 4.5 };
 const NAERMESTE: Partial<Record<Form, Form[]>> = {
-  band: ['strimmel', 'plate', 'trad'], strimmel: ['band', 'plate'], plate: ['strimmel', 'band'], biter: ['granulat', 'klump', 'krystaller', 'strimmel'], granulat: ['biter', 'krystaller', 'klump'],
+  band: ['strimmel', 'plate', 'trad'], strimmel: ['band', 'plate'], plate: ['strimmel', 'band'], folie: ['plate', 'band', 'strimmel'], biter: ['granulat', 'klump', 'krystaller', 'strimmel'], granulat: ['biter', 'krystaller', 'klump'],
   klump: ['biter', 'granulat', 'krystaller'], krystaller: ['granulat', 'pulver'], spon: ['fiber', 'trad', 'granulat', 'pulver'], fiber: ['spon', 'trad'], trad: ['band', 'strimmel'], stang: ['trad', 'plate'], spiker: ['stang', 'trad', 'biter'],
 };
 
@@ -182,7 +182,7 @@ export function lagReagens(k: Skjema, navn?: string): Bygd {
   // Form
   let form = k.form;
   if (s.fase === 's' && s.former.length) {
-    if (form && !s.former.includes(form)) {
+    if (form && !s.former.includes(form) && !s.flate?.[form]) {
       const ny = NAERMESTE[form]?.find((f) => s.former.includes(f)) ?? s.former[0];
       if (!(form === 'biter' && ny === 'granulat')) obs.push(`${stor(s.navn)} finnes ikke som ${FORMNAVN[form]} i skapet. Bruker ${FORMNAVN[ny]}.`); form = ny;
     }
@@ -364,7 +364,7 @@ const STYKKORD = String.raw`[a-zæøå]*(?:bit(?:er)?|spik(?:er|re|rer)|tråd(?:
 const RE_TALLORD = new RegExp(String.raw`(?<![\wæøå])(${Object.keys(TALLORD).join('|')})\s+(?=(?:dråp|drop|ml|milli|cl|dl|desi|liter|gram|mg|mol|mmol|teskje|spiseskje|ts|ss|spatel|klype|knivsodd|pipette|skje|stk|stykk|liten |stor |${STYKKORD})(?![\wæøå]*\d))`, 'gi');
 
 const FORMORD: [RegExp, Form][] = [
-  [/(?:fil)?spon(?:en|er)?$/, 'spon'], [/ull(?:en)?$/, 'fiber'], [/(?:bånd|baand)(?:et)?$/, 'band'], [/tråd(?:er|en)?$/, 'trad'], [/spik(?:er|re|rer|eren)$/, 'spiker'], [/(?:folie|blikk|plate)(?:n|r|t|biter)?$/, 'plate'],
+  [/(?:fil)?spon(?:en|er)?$/, 'spon'], [/ull(?:en)?$/, 'fiber'], [/(?:bånd|baand)(?:et)?$/, 'band'], [/tråd(?:er|en)?$/, 'trad'], [/spik(?:er|re|rer|eren)$/, 'spiker'], [/folie(?:n|r|t|biter)?$/, 'folie'], [/(?:blikk|plate)(?:n|r|t|biter)?$/, 'plate'],
   [/strim(?:mel|ler)$/, 'strimmel'], [/(?:stang|stenger|stav(?:er)?|elektroder?)$/, 'stang'], [/(?:pulver(?:et)?|støv(?:et)?|pulverisert)$/, 'pulver'], [/(?:granulat(?:er|et)?|korn|granuler(?:t|te)|perler|pellets)$/, 'granulat'],
   [/krystall(?:er|en)?$/, 'krystaller'], [/klump(?:er|en)?$/, 'klump'], [/bit(?:er|en)?$/, 'biter'],
 ];

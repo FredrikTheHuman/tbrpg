@@ -31,9 +31,11 @@ export interface Losning {
 }
 
 /** Fast fase kompilert mot et System. */
-export interface FastFase { info: StoffInfo; nu: Float64Array; h2o: number; /** Σ ν·ε for halogenidene, se HALOGENID */ hal: number }
+export interface FastFase { info: StoffInfo; nu: Float64Array; h2o: number; /** Σ ν·ε for halogenidene, se HALOGENID */ hal: number; /** se HYDRATISERT */ vut: number }
 
-const MAKS_ITER = 60;
+const MAKS_ITER = 100;
+/** Når nesten alt vannet er bundet som OH⁻, er blandingen en smelte eller en grøt. Gulvet holder regningen stabil der modellen uansett ikke gjelder. */
+const FRITT_MIN = 0.03;
 
 /**
  * Davies gjelder ikke i konsentrert syre: middelaktiviteten i saltsyre er 1,3 ved 3 mol/kg, 3,2 ved 6 og 17 ved 12 (Robinson og Stokes).
@@ -41,6 +43,11 @@ const MAKS_ITER = 60;
  * natriumklorid felles av konsentrert saltsyre, og klorkomplekser dannes over 6 mol/L. pH er fortsatt −lg c·γ(Davies).
  */
 const HALOGENID: Record<string, number> = { 'Cl-': 0.12, 'Br-': 0.15, 'I-': 0.18 };
+/**
+ * Klorider av små, sterkt hydratiserte metallioner holder seg langt mer løselige i saltsyre enn NaCl og BaCl₂: blandes mettet manganklorid
+ * med konsentrert saltsyre, blir løsningen klar. Anslag: en sjettedel av leddet, som gir et par mol/L CaCl₂ i 25 % HCl.
+ */
+const HYDRERT_DEL = 1 / 6;
 const mSyre = (nH: number, nw: number) => (nw > 1e-12 && nH > 0 ? LN10 * Math.max(0, Math.min(nH / (nw * 0.018015), 20) - 0.5) : 0);
 /** Så tørt at krystallvann forsvinner av seg selv blir det ikke i en blanding med annet løsemiddel: saltet blir liggende. */
 const LNAW_HYDRAT = Math.log(0.3);
@@ -50,6 +57,18 @@ const LNAW_HYDRAT = Math.log(0.3);
  */
 const VANN_UT: Record<string, number> = { CoCl2: 6, 'CoCl3-': 6, 'CoCl4-2': 6 };
 const LNAW_MIN = Math.log(0.02);
+/**
+ * Aceton danner ikke hydrogenbindinger til kloridionet, som derfor er mye mer reaktivt der enn i vann og etanol: overføringsenergien fra vann er
+ * 57 kJ/mol i aceton og 20 i etanol (Marcus 1985). Leddet per kloridion øker med volumandelen; potensen er tilpasset at 0,02 mol/L CoCl₂ er rosa i
+ * 50 % og blå i 80 % aceton (anslag).
+ */
+const aprotLedd = (phi: number) => Math.min(8, 23 * phi ** 5);
+/**
+ * Små, høyt ladde metallioner løses med seks vannmolekyler rundt seg. I konsentrert svovelsyre er vannet opptatt, og sulfatene deres er nesten uløselige
+ * (kobbersulfat blir liggende hvitt). Anslag: 0,5 i ln per vannmolekyl og per mol/kg H⁺ over 13, dvs. fra ca. 55 % svovelsyre og oppover.
+ */
+const HYDRATISERT = new Set(['Mg+2', 'Al+3', 'Cr+3', 'Mn+2', 'Fe+2', 'Fe+3', 'Co+2', 'Ni+2', 'Cu+2', 'Zn+2']);
+const torrhet = (hal: number) => 0.5 * Math.max(0, hal / LN10 - 12.5);
 
 export class System {
   readonly ids: string[];
@@ -72,6 +91,9 @@ export class System {
   private readonly hal: Float64Array;
   /** se VANN_UT */
   private readonly vut: Float64Array;
+  /** antall Cl⁻ i kompleksene i VANN_UT */
+  private readonly zCl: Float64Array;
+  private readonly iAceton: number;
   private readonly lnK: Float64Array;
   private lnKT = NaN;
   readonly db: ChemDb;
@@ -115,6 +137,8 @@ export class System {
     this.lnK = new Float64Array(ns);
     this.hal = new Float64Array(ns);
     this.vut = new Float64Array(ns);
+    this.zCl = new Float64Array(ns);
+    this.iAceton = this.idx.get('propanon') ?? -1;
     this.start = new Int32Array(ns + 1);
     const kol: number[] = [], nu: number[] = [];
     for (let i = 0; i < nc; i++) { this.start[i] = kol.length; kol.push(i); nu.push(1); }
@@ -123,7 +147,7 @@ export class System {
       for (const k in s.stoich) if (s.stoich[k] !== 0) { kol.push(this.idx.get(k)!); nu.push(s.stoich[k]); }
       this.h2o[nc + j] = s.h2o ?? 0;
       if (!this.ideell && !s.stoich['H+'] && Object.keys(s.stoich).some((k) => db.comp.get(k)!.charge > 0)) for (const k in HALOGENID) this.hal[nc + j] += (s.stoich[k] ?? 0) * HALOGENID[k];
-      if (!this.ideell) this.vut[nc + j] = VANN_UT[s.id] ?? 0;
+      if (!this.ideell) { this.vut[nc + j] = VANN_UT[s.id] ?? 0; this.zCl[nc + j] = !this.vut[nc + j] ? 0 : (s.stoich['Cl-'] ?? 0); }
       this.logK[nc + j] = s.logK;
       this.dH[nc + j] = s.dH ?? 0;
     });
@@ -157,9 +181,10 @@ export class System {
     const st = info.s.aq?.stoich;
     if (!st) return null;
     const nu = new Float64Array(this.nc);
-    let hal = 0;
-    for (const k in st) { const i = this.idx.get(k); if (i === undefined) return null; nu[i] = st[k]; if (!this.ideell) hal += st[k] * (HALOGENID[k] ?? 0); }
-    return { info, nu, h2o: info.s.aq!.h2o ?? 0, hal };
+    let hal = 0, vut = 0;
+    for (const k in st) { const i = this.idx.get(k); if (i === undefined) return null; nu[i] = st[k]; if (!this.ideell) { hal += st[k] * (HALOGENID[k] ?? 0); if (st['SO4-2'] && HYDRATISERT.has(k)) vut += 6 * st[k]; } }
+    if (hal && Object.keys(st).some((k) => k === 'Ca+2' || HYDRATISERT.has(k))) hal *= HYDRERT_DEL;
+    return { info, nu, h2o: info.s.aq!.h2o ?? 0, hal, vut };
   }
 
   private oppdaterK(T: number): void {
@@ -167,6 +192,11 @@ export class System {
     const f = (1000 / R) * (1 / T0 - 1 / T);
     for (let s = this.nc; s < this.ns; s++) this.lnK[s] = this.logK[s] * LN10 + this.dH[s] * f;
     this.lnKT = T;
+  }
+
+  private aprot(T: Float64Array, nw: number): number {
+    const n = this.iAceton < 0 || this.ideell ? 0 : T[this.iAceton];
+    return n > 0 ? aprotLedd((n * 73.4) / (n * 73.4 + nw * 18.05)) : 0;
   }
 
   /** Mol sterk syre (fordelt som andel av anionene) og sterk base i totalmengdene. */
@@ -234,12 +264,14 @@ export class System {
     return { x: new Float64Array(this.nc).fill(NaN), n: new Float64Array(this.ns), lg: new Float64Array(this.ns), I: 0, aw: 1, nw: 0, V: 0, iter: 0, ok: false, hal: 0 };
   }
 
-  private lnawFor(f: FastFase, lnaw: number): number { return f.h2o > 0 && f.nu[0] === 0 ? Math.max(lnaw, LNAW_HYDRAT) : lnaw; }
+  /** Leddet i ln(ioneprodukt) som kommer av vannet i eller rundt ionene. */
+  private vannledd(f: FastFase, lnaw: number, hal: number): number {
+    return (f.h2o ? f.h2o * (f.h2o > 0 && f.nu[0] === 0 ? Math.max(lnaw, LNAW_HYDRAT) : lnaw) : 0) + (f.vut ? f.vut * torrhet(hal) : 0);
+  }
 
   /** ln av ioneproduktet for en fast fase ved gjeldende løsning. */
   lnIAP(f: FastFase, L: Losning): number {
-    let s = f.h2o ? f.h2o * this.lnawFor(f, Math.log(L.aw)) : 0;
-    s += f.hal * L.hal;
+    let s = this.vannledd(f, Math.log(L.aw), L.hal) + f.hal * L.hal;
     for (let i = 0; i < this.nc; i++) if (f.nu[i] !== 0) s += f.nu[i] * L.x[i];
     return s;
   }
@@ -288,8 +320,9 @@ export class System {
     }
 
     let hal = L.ok ? L.hal : mSyre(T[0], nw);
+    const apr = this.aprot(T, nw);
     let grov = na || L.ok ? 0 : 30;
-    let ok = false, it = 0, forrige = Infinity, daarlig = 0, forrA = 0;
+    let ok = false, it = 0, forrige = Infinity, daarlig = 0, forrA = 0, slakk = 1, skritt = 9; // skritt: lengste steg i ln a, kortere når Newton hopper fram og tilbake
     for (; it < MAKS_ITER; it++) {
       // Aktivitetskoeffisienter
       const Ik = Math.min(I, config.Imaks), rI = Math.sqrt(Ik);
@@ -303,7 +336,7 @@ export class System {
       for (let s = 0; s < ns; s++) {
         const zz = z[s], g = zz === 0 ? noy : dav * zz * zz;
         lg[s] = g;
-        let e = lnK[s] - g + lnV + this.hal[s] * hal - this.vut[s] * Math.max(lnaw, LNAW_MIN);
+        let e = lnK[s] - g + lnV + this.hal[s] * hal - this.vut[s] * Math.max(lnaw, LNAW_MIN) + apr * this.zCl[s];
         if (this.h2o[s] !== 0) e += this.h2o[s] * lnaw;
         for (let k = start[s]; k < start[s + 1]; k++) e += nu[k] * x[kol[k]];
         if (utenH && s === 0) e = -800;
@@ -351,7 +384,7 @@ export class System {
       if (utenH) { for (let j = 0; j < dim; j++) A[j] = 0; A[0] = 1; b[0] = 0; }
       for (let j = 0; j < na; j++) {
         const f = aktive[j];
-        let g = f.h2o * this.lnawFor(f, lnaw) + f.hal * hal - lnKs[j];
+        let g = this.vannledd(f, lnaw, hal) + f.hal * hal - lnKs[j];
         for (let i = 0; i < nc; i++) {
           const v = f.nu[i];
           A[(nc + j) * dim + i] = v;
@@ -365,17 +398,19 @@ export class System {
 
       let dmaks = 0;
       for (let i = 0; i < nc; i++) { const d = Math.abs(b[i]); if (d > dmaks) dmaks = d; }
-      const demp = dmaks > 9 ? 9 / dmaks : 1;
+      if (fmaks > forrige && dmaks > 1) skritt = Math.max(0.4, 0.3 * skritt); else if (skritt < 9) skritt = Math.min(9, 1.7 * skritt);
+      const demp = dmaks > skritt ? skritt / dmaks : 1;
       for (let i = 0; i < nc; i++) x[i] += demp * b[i];
 
       let nyIv = I + demp * b[qI];
       if (!(nyIv > 0.2 * I && nyIv < 5 * I + 1e-3)) nyIv = nyIv > I ? 5 * I + 1e-3 : 0.2 * I;
       nyIv = Math.min(nyIv, config.Imaks);
       let nyAw = aw;
-      if (vann) { nwf = Math.max(nw - Math.min(bundet, 1.01 * sumT + 1e-6 * nw), 1e-6 * nw); nyAw = nwf / (nwf + Math.min(sumN, 3 * sumT + 1e-6 * nw)); }
+      if (vann) { nwf = Math.max(nw - Math.min(bundet, 1.01 * sumT + 1e-6 * nw), FRITT_MIN * nw); nyAw = nwf / (nwf + Math.min(sumN, 3 * sumT + 1e-6 * nw)); }
       const dI = Math.abs(nyIv - I), dA = nyAw - aw, da = Math.abs(dA);
-      // a_w henger ett steg etter. Pendler den, tas halve steget.
-      if (dA * forrA < 0) nyAw = aw + 0.55 * dA;
+      // a_w henger ett steg etter. Pendler den (komplekser som binder mye vann), tas mindre og mindre steg.
+      if (dA * forrA < 0) slakk = Math.max(0.05, 0.55 * slakk); else if (slakk < 1) slakk = Math.min(1, 1.3 * slakk);
+      if (slakk < 1) nyAw = aw + slakk * dA;
       forrA = dA;
       I = nyIv; aw = nyAw;
       const nyHal = mSyre(n[0], nwf), dHal = Math.abs(nyHal - hal);
@@ -399,23 +434,24 @@ export class System {
     const Ad = 0.4883 + 8.074e-4 * (this.lnKT - 273.15);
     let aw = nw > 1e-12 ? 0.9 : 1e-9, sumT = 0;
     for (let i = 0; i < nc; i++) sumT += Math.abs(T[i]);
+    const apr = this.aprot(T, nw);
     const F = (y: Float64Array, lnaw: number) => {
       let f = 0;
       for (let s = 0; s < ns; s++) {
-        let e = lnK[s] - L.lg[s] + lnV + this.h2o[s] * lnaw + this.hal[s] * L.hal - this.vut[s] * Math.max(lnaw, LNAW_MIN);
+        let e = lnK[s] - L.lg[s] + lnV + this.h2o[s] * lnaw + this.hal[s] * L.hal - this.vut[s] * Math.max(lnaw, LNAW_MIN) + apr * this.zCl[s];
         for (let k = start[s]; k < start[s + 1]; k++) e += nu[k] * y[kol[k]];
         n[s] = Math.exp(Math.min(e, 100)); f += n[s];
       }
       for (let i = 0; i < nc; i++) f -= T[i] * y[i];
       return f;
     };
-    let nwf = nw;
-    for (let ytre = 0; ytre < 40; ytre++) {
+    let nwf = nw, igjen = 600; // en løsning som ikke finnes, skal ikke koste mer enn noen få millisekunder å gi opp
+    for (let ytre = 0; ytre < 40 && igjen > 0; ytre++) {
       const Ik = Math.min(I, config.Imaks), rI = Math.sqrt(Ik);
       const dav = config.ideell ? 0 : -Ad * LN10 * (rI / (1 + rI) - 0.3 * Ik), noy = config.ideell ? 0 : 0.1 * LN10 * Ik;
       for (let s = 0; s < ns; s++) L.lg[s] = z[s] === 0 ? noy : dav * z[s] * z[s];
       const lnaw = Math.log(aw);
-      for (let it = 0; it < 150; it++) {
+      for (let it = 0; it < 150 && igjen-- > 0; it++) {
         const f0 = F(x, lnaw);
         for (let i = 0; i < nc * nc; i++) A[i] = 0;
         for (let i = 0; i < nc; i++) { d[i] = T[i]; D[i] = 0; }
@@ -442,7 +478,7 @@ export class System {
       let nyI = 0, sum = 0, bundet = 0;
       for (let s = 0; s < ns; s++) { nyI += z[s] ** 2 * n[s]; sum += n[s]; bundet += this.h2o[s] * n[s]; }
       nyI = Math.min(0.5 * nyI / V, config.Imaks);
-      nwf = Math.max(nw - bundet, 1e-6 * nw);
+      nwf = Math.max(nw - bundet, FRITT_MIN * nw);
       const nyAw = nw > 1e-12 ? nwf / (nwf + sum) : aw, ferdig = Math.abs(nyI - I) < 1e-7 && Math.abs(nyAw - aw) < 1e-7;
       I = 0.5 * (I + nyI); aw = 0.5 * (aw + nyAw);
       if (ferdig) { I = nyI; aw = nyAw; L.I = I; L.aw = aw; L.nw = nwf; return true; }

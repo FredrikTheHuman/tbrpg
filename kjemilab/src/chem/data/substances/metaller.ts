@@ -62,6 +62,7 @@ export const METALLER: Substance[] = [
     trivial: ['aluminiumsfolie', 'aluminiumspulver'], synonymer: ['aluminium foil', 'aluminum'],
     tetthet: 2.7, smp: 660.3, kp: 2519, Hf: 0, Cp: 24.2, dHfus: 10.71, dHvap: 294,
     farge: '#d3d6d8', pulverfarge: '#a9acae', metallisk: true, former: ['strimmel', 'granulat', 'pulver', 'plate', 'trad'],
+    flate: { folie: 460 }, // husholdningsfolie, 16 µm: 2/(2,70 g/cm³ · 0,0016 cm)
     brenner: { Tign: 760, flamme: 'blendende hvit' }, ghs: ['GHS02'], H: ['H228', 'H261'], signal: 'Fare',
     beskrivelse: 'Lett metall med et tett oksidlag som beskytter mot både luft og vann. Når laget er borte, reagerer det med både syre og lut. Fint pulver er brannfarlig og brukes i termitt.', paaHylla: true,
   },

@@ -156,6 +156,8 @@ export type Action =
   | { a: 'titrer'; byrette: ObjId; til: Cond; maks?: number }
   | { a: 'rør'; id: ObjId; s?: number }
   | { a: 'rist'; id: ObjId; s?: number }
+  /** Tipp kolben, så det lille røret som står inni, velter og innholdet renner ut. */
+  | { a: 'tipp'; id: ObjId }
   | { a: 'sett'; id: ObjId; felt: string; verdi: unknown }     // brytere, effekt, spenning
   | { a: 'tenn'; id: ObjId }                                    // brenner, lys, flis
   | { a: 'slukk'; id: ObjId }

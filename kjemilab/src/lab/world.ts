@@ -70,6 +70,8 @@ export interface WorldValg {
 
 export const tomJournal = (): Journal => ({ linjer: [], malinger: [], serier: {}, spektre: [] });
 const HMAKS = 0.1;
+/** Vanlig tid mellom hver gang en krets med elektroder i løsninger regnes, s. */
+export const KRETSTAKT = 0.199;
 
 export class World {
   objects = new Map<ObjId, LabObject>();
@@ -90,6 +92,8 @@ export class World {
   kretsAcc = 0;
   /** Regn kretsen på nytt ved neste tidssteg: noe er koblet om eller stilt på. */
   kretsNa = false;
+  /** Tid mellom hver gang elektrodene regnes, s. Vokser når strøm og potensial står stille, og går tilbake når noe gjøres i laben. */
+  kretsTakt = KRETSTAKT;
 
   readonly nyMix: (state?: Partial<MixtureState>) => Mixture;
   private rts = new Map<ObjId, Rt>();
@@ -154,7 +158,7 @@ export class World {
   /** Utseendet til innholdet sett gjennom beholderen. */
   visuell(id: ObjId): VesselVisual {
     const r = this.rt(id);
-    if (!r.vis || r.visT !== this.t) { const o = this.krevBeholder(id); r.vis = o.mix.visual(this.lysvei(o), r.env); r.visT = this.t;
+    if (!r.vis || r.visT !== this.t) { const o = this.krevBeholder(id); r.vis = o.mix.visual(this.lysvei(o), r.mem.ferskTil ? { ...r.env, stir: r.stir } : r.env); r.visT = this.t;
       const el = r.mem.elBobler ?? 0; if (el > 1e-4) r.vis.bobler = { rate: r.vis.bobler.rate + el, kilde: 'elektrode', mm: 0.3 }; }
     return r.vis;
   }
@@ -253,8 +257,8 @@ export class World {
   los(o: LabObject, til: [number, number] | undefined, animert: boolean): void {
     const fra = this.worldPose(o.id), varI = o.parent?.slot;
     o.parent = undefined;
-    delete o.state._nr;
-    if (varI === 'oppsamling') { o.state.tett = true; delete o.state.over; } // tommelen eller en glassplate holdes over åpningen
+    delete o.state._nr; delete o.state.veltet;
+    if (varI === 'oppsamling' || (varI === 'munn' && o.state.invertert)) { o.state.tett = true; delete o.state.over; } // tommelen eller en glassplate holdes over åpningen
     if (o.state.krok) o.state.krok = false;
     const [x, z] = til ?? ledigPlass(this, o, [fra.pos[0], fra.pos[2]]);
     o.pos = [x, 0, z];
@@ -300,6 +304,8 @@ export class World {
   }
   lyd(lyd: string, obj?: ObjId, styrke = 1): void { this.send({ type: 'lyd', lyd, obj, styrke }); }
   kjemi(obj: ObjId, ev: ChemEvent): void {
+    // Sikkerhetskontrollen i laben kan alt ha advart mot det samme.
+    if (ev.id.startsWith('fare:') && this.t - (this.hendelser.get(`${obj}|${ev.id}`) ?? -1e9) < 90) return;
     this.hendelser.set(ev.id, this.t);
     this.hendelser.set(`${obj}|${ev.id}`, this.t);
     if (ev.kind === 'fare') for (const g of faregasser(ev.tekst)) this.hendelser.set(`meld:${obj}|gift:${g}`, this.t); // samme fare meldes ikke av gasstrømmen også
@@ -324,6 +330,7 @@ export class World {
    */
   do(action: Action, valg: { straks?: boolean } = {}): Activity {
     const act: Activity = { uid: this.uid++, action, t: 0, varighet: 0, p: 0, ferdig: false, data: {} };
+    this.kretsTakt = KRETSTAKT;
     try {
       const driver = startHandling(this, action, act, !!valg.straks);
       act.varighet = driver?.varighet ?? 0;
@@ -420,7 +427,7 @@ export class World {
       if (mix.isEmpty && !harGass(mix)) { r.gassMLs = 0; continue; }
       const T0 = mix.state.T, lukk = tetthet(this, o);
       r.env = {
-        Tamb: this.Tamb, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: r.stir, capacity: (randvolum(o) - proppvolum(this, o)) / 1000,
+        Tamb: this.Tamb, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: Math.max(r.stir, (r.mem.ferskTil ?? -1) > this.t ? 0.5 : 0), capacity: (randvolum(o) - proppvolum(this, o)) / 1000,
         opening: lukk.apning, surface: r.env.surface ?? 10, tent: r.tentTil > this.t, lys: Math.max(r.lys, 0.15), flameT: r.flameT,
         lufting: (r.mem.luftes ?? -1) > this.t ? r.mem.lufting : undefined, // gassen veksles når glasset svinges i hånda
       };
@@ -490,7 +497,8 @@ export class World {
   }
 }
 
-export const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Stor forbokstav, men pH-meteret beholder den lille p-en. */
+export const stor = (s: string) => (s.startsWith('pH') ? s : s.charAt(0).toUpperCase() + s.slice(1));
 /** Handlingen lar seg ikke gjøre. Teksten vises til brukeren. */
 export class Avbrudd extends Error {}
 const feiltekst = (e: unknown): string => {

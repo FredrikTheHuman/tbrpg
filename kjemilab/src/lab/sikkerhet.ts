@@ -6,7 +6,7 @@ import { flammer } from './heat.ts';
 import { LEL } from './prover.ts';
 import { apning } from './transfer.ts';
 import type { Activity, LabObject, ObjId } from './types.ts';
-import type { World } from './world.ts';
+import { stor, type World } from './world.ts';
 
 type Beholder = LabObject & { mix: Mixture };
 
@@ -52,7 +52,6 @@ export function farligTilsetning(w: World, til: Beholder, bit: Mixture, act: Act
   if (m.state.T > 273.15 + 160 && vb > 0.5 && bit.state.T < 330) fare(w, 'varmt-glass', til.id, 'Kald væske i svært varmt glass eller porselen kan få det til å sprekke, og væsken koker og spruter. La det avkjøles først.');
 }
 const molvekt: Record<string, number> = { Li: 6.94, Na: 22.99, K: 39.1, Rb: 85.47, Cs: 132.9 };
-const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Løpende overvåking av brennbar damp ved åpen flamme og knallgass. */
 export function overvak(w: World, dt: number): void {
@@ -72,7 +71,7 @@ export function overvak(w: World, dt: number): void {
     const r = w.rt(o.id);
     if (br < 0.6) { r.mem.damp = 0; continue; } // et stykke under eksplosjonsgrensen er det trygt
     const lukket = w.barn(o.id, 'munn').some((b) => b.type === 'gummipropp' || b.type === 'destillasjonsbro') || o.state.tett || o.state.kork;
-    if (lukket) continue;
+    if (lukket || w.activities.some((x) => !x.ferdig && x.action.a === 'test' && x.action.i === o.id)) continue; // flammen holdes der med vilje i en gassprøve
     const m = apning(w, o), tung = hva !== 'hydrogen' && hva !== 'metan';
     const naer = ild.find((f) => {
       const dx = Math.hypot(f.pos[0] - m.pos[0], f.pos[2] - m.pos[2]), dy = f.pos[1] + f.h - m.pos[1];

@@ -91,6 +91,7 @@ function iMunn(o: LabObject, b?: LabObject): Vec3 {
   if (!b || !p) return [0, H, 0];
   const r = rRand(p);
   if (b.type === 'gummipropp') return sub([0, H - 0.014, 0], festepunkt(b));
+  if (b.type === 'reagensror') return [0, H + hoydeAv(b) + 0.001, 0]; // opp ned, munning mot munning
   if (b.type === 'liebigkjoler') return sub([0, H - 0.02, 0], anker('liebigkjoler', 'ut')); // rett opp: tilbakeløp
   if (b.type === 'destillasjonsbro') return sub([0, H, 0], festepunkt(b));
   if (b.type === 'trakt') { // 60°-trakt med stilk: hviler der kjeglen er like vid som halsen
@@ -132,7 +133,7 @@ function underlag(o: LabObject, punkt: Vec3, v: SlotVerden): number {
 const SMATT: Tag[] = ['sonde', 'elektrode', 'verktøy', 'magnet', 'papir'];
 const BAD: Tag[] = ['reagensrør', 'kolbe', 'beholder', 'digel', 'skål'];
 const munnSpor = (accepts: Tag[]): SlotDef => ({
-  id: 'munn', kind: 'munn', navn: 'i åpningen', accepts, pos: iMunn,
+  id: 'munn', kind: 'munn', navn: 'i åpningen', accepts, pos: iMunn, tilt: (_o, b) => (b?.type === 'reagensror' ? Math.PI : 0),
   krav: (o, b) => {
     const p = profilAv(o); if (!p) return null;
     const r = rRand(p), n = utstyr(o.type).navn.toLowerCase();
@@ -143,6 +144,7 @@ const munnSpor = (accepts: Tag[]): SlotDef => ({
     if (b.type === 'liebigkjoler' && !p.joint) return 'Kjøleren har slip og passer bare i en rundkolbe.';
     if (b.type === 'destillasjonsbro' && !p.joint) return 'Destillasjonshodet har slip og passer bare i en rundkolbe.';
     const bp = profilAv(b);
+    if (b.type === 'reagensror' && bp && Math.abs(rRand(bp) - r) > 0.002) return 'Rørene må være like vide for å stå munning mot munning.';
     if (bp && Math.max(...bp.outer.map((q) => q[0])) * cm < r) return `${utstyr(b.type).navn} er mindre enn åpningen og faller ned i.`;
     return null;
   },
@@ -177,8 +179,24 @@ const oppsamlingSpor: SlotDef = {
     const p = profilAv(o); return p && rYtre(b) > rRand(p) - 0.004 ? `${utstyr(b.type).navn} er for vid til å stå opp ned nedi.` : null;
   },
 };
+/** Et lite rør inne i en kolbe, så to stoffer kan holdes fra hverandre til proppen er satt i. `veltet` når kolben er tippet: da ligger røret skrått over bunnen. */
+const veltetVinkel = (o: LabObject, b: LabObject): number => { const p = profilAv(o)!, bunn = Math.max(...p.inner.map((q) => q[0])) * cm; return Math.asin(Math.min(0.98, (2 * bunn - 0.004) / (hoydeAv(b) + rYtre(b)))); };
+const rorSpor: SlotDef = {
+  id: 'ror', kind: 'i', navn: 'ned i kolben', accepts: ['reagensrør'], max: 1,
+  tilt: (o, b) => (b?.state.veltet ? -veltetVinkel(o, b) : lener(o, b)),
+  pos: (o, b) => {
+    if (!b?.state.veltet) return nedi(o, b);
+    const p = profilAv(o)!, r = rYtre(b), bunn = Math.max(...p.inner.map((q) => q[0])) * cm;
+    return origo(b, omY(b, [r - bunn + 0.002, p.inner[0][1] * cm + r * Math.sin(veltetVinkel(o, b)) + 0.001, 0]), [0, 0, 0], -veltetVinkel(o, b));
+  },
+  krav: (o, b) => {
+    const p = profilAv(o)!;
+    if (rYtre(b) > rRand(p) - 0.0005) return `${utstyr(b.type).navn} kommer ikke ned i den trange åpningen. Bruk det lille røret på 10 × 75 mm.`;
+    return hoydeAv(b) > hoydeAv(o) - p.inner[0][1] * cm - 0.018 ? 'Røret er for langt til at proppen kan settes i kolben. Bruk det lille på 10 × 75 mm.' : null;
+  },
+};
 const vid: SlotDef[] = [munnSpor(['propp', 'trakt', 'skål', 'skive', 'bro']), iSpor, badSpor, oppsamlingSpor];
-const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro', 'kjøler']), iSpor];
+const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro', 'kjøler']), iSpor, rorSpor];
 const underSpor = (tut: (o: LabObject, v?: SlotVerden) => Vec3, navn = 'under tuten'): SlotDef =>
   ({ id: 'under', kind: 'under', navn, accepts: ['beholder', 'skål', 'digel', 'varmekilde', 'bad'], pos: underTut(tut) });
 
@@ -291,6 +309,7 @@ function roroverKrav(e: LabObject, b: LabObject): string | null {
 
 const G = 'Glass', M = 'Måling', V = 'Varme', S = 'Stativ og holdere', F = 'Separasjon', E = 'Elektrokjemi', GA = 'Gass', VK = 'Verktøy', A = 'Annet';
 
+const STORTROR = P.testTube(), LITEROR = P.testTube(1.0, 7.5);
 export const CATALOG: EquipmentDef[] = [
   // ---- glass
   { id: 'begerglass', navn: 'Begerglass', synonymer: ['beger', 'beaker', 'glassbeger'], kategori: G, tags: ['beholder', 'åpen', 'flatbunn', 'bad'],
@@ -300,8 +319,8 @@ export const CATALOG: EquipmentDef[] = [
     beskrivelse: 'Konisk kolbe som kan svinges uten å skvette. Brukes til titrering og til gassutvikling med propp og gassrør.',
     storrelser: mL(100, 250, 500), standard: '250', profil: prof('erlenmeyer', P.erlenmeyer), slots: smal, radius: 0.047, hoyde: 0.103, masse: glassmasse },
   { id: 'reagensror', navn: 'Reagensrør', synonymer: ['prøverør', 'test tube', 'rør'], kategori: G, tags: ['beholder', 'åpen', 'reagensrør'],
-    beskrivelse: 'Lite glassrør, 16 × 160 mm, til forsøk med noen få milliliter. Fyll aldri mer enn en tredel når det skal varmes.',
-    storrelser: [{ id: '16x160', navn: '16 × 160 mm', mL: 20 }], profil: prof('tube', () => P.testTube()), slots: [munnSpor(['propp', 'trakt']), iSpor],
+    beskrivelse: 'Lite glassrør til forsøk med noen få milliliter. Fyll aldri mer enn en tredel når det skal varmes. Det minste får plass inne i en kolbe med propp.',
+    storrelser: [{ id: '16x160', navn: '16 × 160 mm', mL: 20 }, { id: '10x75', navn: '10 × 75 mm', mL: 3 }], standard: '16x160', profil: (s: string) => (s === '10x75' ? LITEROR : STORTROR), slots: [munnSpor(['propp', 'trakt', 'reagensrør']), iSpor],
     radius: 0.009, hoyde: 0.16, masse: glassmasse, trenger: 'reagensrorstativ' },
   { id: 'malesylinder', navn: 'Målesylinder', synonymer: ['måleglass', 'graduated cylinder', 'sylinder'], kategori: M, tags: ['beholder', 'åpen', 'måleglass', 'flatbunn'],
     beskrivelse: 'Måler volum med ca. 1 % usikkerhet. Les av ved bunnen av menisken, i øyehøyde. Fylt med vann og snudd opp ned i et glasskar samler den opp gass.',

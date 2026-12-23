@@ -1,11 +1,11 @@
 /** Innholdet i en beholder: tilstand, tilsetting, uttak og avlesning. Tidsutviklingen ligger i engine.ts, utseendet i visual.ts. */
 import type { Analysis, ChemEvent, Form, MixEnv, MixtureState, Reagens, Ref, SolidLump, StepResult, SubstanceId, VesselVisual } from './types.ts';
-import { standardDb, type ChemDb, type StoffInfo } from './db.ts';
+import { loselighetskurve, standardDb, type ChemDb, type StoffInfo } from './db.ts';
 import type { Losning, System } from './solver.ts';
 import { LN10, T0, VANN } from './thermo.ts';
 import { M_LUFT, Rbar } from './gases.ts';
 import { ENZYMER } from './data/reactions/felles.ts';
-import { kjentLosning, nyRuntime, step, type Runtime } from './engine.ts';
+import { kjentLosning, nyhet, nyRuntime, step, type Runtime } from './engine.ts';
 import { config } from './config.ts';
 import { visual } from './visual.ts';
 import { analyse } from './analyse.ts';
@@ -13,11 +13,11 @@ import { lagLigning, stor } from './tekst.ts';
 
 /** cm² per gram for et stoff med tetthet ca. 3 g/cm³; metaller i kjente dimensjoner er regnet ut fra geometrien. */
 export const FLATE: Record<Form, number> = {
-  pulver: 500, krystaller: 60, granulat: 15, biter: 5, band: 75, strimmel: 5, trad: 9, spon: 40, spiker: 1.7, stang: 0.6, plate: 2.5, klump: 2,
+  pulver: 500, krystaller: 60, granulat: 15, biter: 5, band: 75, strimmel: 5, trad: 9, spon: 40, spiker: 1.7, stang: 0.6, plate: 2.5, folie: 50, klump: 2,
   bunnfall: 1e4, belegg: 1000, fiber: 170,
 };
 /** Eksponent for hvordan flata følger mengden når stoffet tæres: partikler 2/3, tråder 1/2, bånd og plater nesten konstant. */
-const FLATEEKSP: Partial<Record<Form, number>> = { band: 0.25, strimmel: 0.2, plate: 0.2, trad: 0.5, fiber: 0.5, spiker: 0.5, stang: 0.5 };
+const FLATEEKSP: Partial<Record<Form, number>> = { band: 0.25, strimmel: 0.2, plate: 0.2, folie: 0.2, trad: 0.5, fiber: 0.5, spiker: 0.5, stang: 0.5 };
 
 /** Fett som danner emulsjon når det felles fra alkohol med vann. */
 const EMULGERES: Record<string, string> = { triolein: 'emulgertfett' };
@@ -79,7 +79,7 @@ export class Mixture {
   /** Oppdatert speciering for den polare fasen. Løser bare på nytt når noe er endret. */
   losning(): { sys: System; L: Losning; T: Float64Array } {
     const sys = this.hentSystem(), aq = this.state.aq, T = this.T, L = this.L!;
-    let endret = !L.ok || Math.abs(this.state.T - this.lostT) > 0.01 || !(this.lostT > 0) || Math.abs(this.state.water - this.lostNw) > 1e-7 * this.state.water;
+    let endret = Math.abs(this.state.T - this.lostT) > 0.01 || !(this.lostT > 0) || Math.abs(this.state.water - this.lostNw) > 1e-7 * this.state.water;
     let sum = 1e-9 * this.state.water;
     for (let i = 0; i < sys.nc; i++) sum += Math.abs(T[i]) * 1e-9;
     for (let i = 0; i < sys.nc; i++) {
@@ -127,7 +127,7 @@ export class Mixture {
   get pH(): number | null {
     if (!this.harPolar || this.state.water < 1e-9) return null;
     const { L } = this.losning();
-    return L.aw < 0.01 ? null : -L.x[0] / LN10;
+    return L.aw < 0.01 || L.nw < 0.031 * this.state.water ? null : -L.x[0] / LN10; // alt vannet er bundet: en smelte har ingen pH
   }
 
   /** Varmekapasitet J/K uten beholderen. */
@@ -240,17 +240,25 @@ export class Mixture {
     if (M !== undefined || r.pst !== undefined) {
       if (!s.aq) throw new Error(`${stor(s.navn)} løses ikke i vann og finnes ikke som vannløsning.`);
       if (M !== undefined) {
-        const n = r.mol ?? (mL !== undefined ? (M * mL) / 1000 : 0);
-        const V = mL !== undefined ? mL / 1000 : M > 0 ? n / M : 0;
+        let n = r.mol ?? (mL !== undefined ? (M * mL) / 1000 : 0), V = mL !== undefined ? mL / 1000 : M > 0 ? n / M : 0;
+        // Mer enn det som kan løse seg, står som eget stoff i den mettede løsningen, og tar sin del av volumet.
+        const c = db.metning(i, m.state.T);
+        if (V > 0 && n > 1.05 * c * V) {
+          if (s.fase === 'g') m.leggInn(i, n - c * V);
+          else { const rest = Math.min((n - c * V) / Math.max(1 - (c * i.Vm) / 1000, 0.05), (950 * V) / i.Vm); m.leggInn(i, rest, undefined, s.fase === 's' ? 'pulver' : undefined); V -= (rest * i.Vm) / 1000; }
+          n = c * V;
+        }
         m.leggInn(i, n, 'løst');
         const bundet = m.state.water;
         m.state.water = m.vannTilVolum(V, bundet);
-        if (r.sub === 'Cl2' && V > 0) {
-          // Klorvann på flaske er i likevekt: Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, K = 4,5·10⁻⁴
+        const hyd = ({ Cl2: ['Cl-', 'ClO-', 4.5e-4], Br2: ['Br-', 'BrO-', 3.5e-9] } as Record<string, [string, string, number]>)[r.sub];
+        if (hyd && n > 0 && V > 0) {
+          // Klorvann og bromvann på flaske er i likevekt: X₂ + H₂O ⇌ HXO + H⁺ + X⁻ (brom: pK 8,46 ved I = 0, Beckwith, Wang og Margerum 1996)
+          const [hal, hyp, K] = hyd;
           let a = 0, b = n / V;
-          for (let k = 0; k < 50; k++) { const c = 0.5 * (a + b), q = Math.sqrt(c), lg = 1.018 * (q / (1 + q) - 0.3 * c); if (c ** 3 < 4.5e-4 * 10 ** lg * (n / V - c)) a = c; else b = c; }
-          const x = a * V, q = m.state.aq; q.Cl2 -= x; q['Cl-'] = (q['Cl-'] ?? 0) + x; q['ClO-'] = (q['ClO-'] ?? 0) + x; q['H+'] = (q['H+'] ?? 0) + 2 * x; m.state.water -= x;
-          m.state.mem.klorvann = 1;
+          for (let k = 0; k < 50; k++) { const c = 0.5 * (a + b), q = Math.sqrt(c), lg = 1.018 * (q / (1 + q) - 0.3 * c); if (c ** 3 < K * 10 ** lg * (n / V - c)) a = c; else b = c; }
+          const x = a * V, q = m.state.aq; q[r.sub] -= x; q[hal] = (q[hal] ?? 0) + x; q[hyp] = (q[hyp] ?? 0) + x; q['H+'] = (q['H+'] ?? 0) + 2 * x; m.state.water -= x;
+          if (r.sub === 'Cl2') m.state.mem.klorvann = 1;
         }
         if (r.g !== undefined && mL === undefined && r.mol === undefined) {
           // Gitt masse av løsningen: lag 1 L og skaler.
@@ -259,9 +267,11 @@ export class Mixture {
         }
       } else {
         const p = Math.min(100, Math.max(0, r.pst!)), n = p / i.M;
-        m.leggInn(i, n, 'løst');
+        const c = db.metning(i, m.state.T), lost = i.s.aq!.s ? (loselighetskurve(i.s.aq!.s, m.state.T - 273.15) * (100 - p)) / 100 / i.M : c * 0.001 * (100 - p);
+        if (n > 1.05 * lost) m.leggInn(i, n - lost, undefined, s.fase === 's' ? 'pulver' : undefined);
+        m.leggInn(i, n > 1.05 * lost ? lost : n, 'løst');
         m.state.water += (100 - p) / VANN.M;
-        const f = r.g !== undefined ? r.g / 100 : mL !== undefined ? mL / m.volume : (r.mol ?? 0) / (n || 1);
+        const f = r.g !== undefined ? r.g / 100 : mL !== undefined ? mL / (m.volume + m.fastVolum) : (r.mol ?? 0) / (n || 1);
         m.skaler(f);
       }
       return m;
@@ -277,7 +287,7 @@ export class Mixture {
     if (!(n > 0)) return;
     const s = this.state, d = i.s;
     if (som === 'løst' && !d.aq && d.fase === 'l' && d.id !== 'H2O') { s.org[d.id] = (s.org[d.id] ?? 0) + n; return; }
-    if (d.id === 'H2O' && !form && s.T >= 273.15) { s.water += n; return; }
+    if (d.id === 'H2O' && !form && (som || s.T >= 273.15)) { s.water += n; return; }
     if ((som === 'løst' || (d.fase === 'l' && i.blandbar)) && d.aq && !(form && !som)) {
       for (const k in d.aq.stoich) s.aq[k] = (s.aq[k] ?? 0) + n * d.aq.stoich[k];
       s.water += n * (d.aq.h2o ?? 0);
@@ -363,7 +373,8 @@ export class Mixture {
     const E = this.entalpi() + m.entalpi() - (m.Cves * (t.T - T0)) / 1000;
     const vaatt = this.harPolar && m.harPolar;
     const for1 = vaatt ? this.arter() : null, for2 = vaatt ? m.arter() : null;
-    const T1 = s.T;
+    const T1 = s.T, cFor = vaatt ? this.cSvovelsyre() : 0, cInn = vaatt ? m.cSvovelsyre() : 0;
+    nyhet(this, m);
     for (const id in ENZYMER) { const k = 'enz:' + id, r = ENZYMER[id].ref; if (s.mem[k] === undefined && t.mem[k] === undefined) continue; const a = this.mol(r), b = m.mol(r); if (a + b > 0) s.mem[k] = (a * (s.mem[k] ?? 1) + b * (t.mem[k] ?? 1)) / (a + b); else delete s.mem[k]; }
     s.water += t.water;
     for (const k in t.aq) s.aq[k] = (s.aq[k] ?? 0) + t.aq[k];
@@ -375,7 +386,7 @@ export class Mixture {
     s.T = T1 || t.T;
     for (let k = 0; k < 3; k++) { const f = s.T; this.settEntalpi(E); if (Math.abs(s.T - f) < 0.02) break; }
     this.rt.stille = false;
-    if (for1 && for2) this.meldNoytralisasjon(for1, for2);
+    if (for1 && for2) { this.meldNoytralisasjon(for1, for2); this.meldFortynning(T1, m, cFor, cInn); }
     if (nyLosning) kjentLosning(this);
   }
 
@@ -406,13 +417,25 @@ export class Mixture {
     return m;
   }
 
+  /** mol/L svovelsyre som ikke er nøytralisert, regnet av totalmengdene. */
+  private cSvovelsyre(): number { const q = this.state.aq, n = Math.min(q['SO4-2'] ?? 0, (q['H+'] ?? 0) / 1.5); return n > 0 ? n / this.Vp : 0; }
+
+  /** Vann i konsentrert svovelsyre koker lokalt. Syre i vann blir bare varmt. */
+  private meldFortynning(T1: number, inn: Mixture, cFor: number, cInn: number): void {
+    const rt = this.rt;
+    // Over 11 mol/L (65 %) koker blandingen der den første vannmengden treffer syra.
+    if (cFor > 11 && cInn < 6 && inn.state.water > 1e-3) rt.meld({ t: rt.t, kind: 'fare', id: 'fare:vann-i-syre', navn: 'Vann i konsentrert syre', type: ['syre-base'], tekst: 'Hell aldri vann i konsentrert syre. Det kan koke lokalt og sprute. Hell syra langsomt i vannet.', forklaring: 'Syra binder vann, og det frigjør mye varme. Vannet er lettere enn syra og legger seg øverst, så varmen samler seg i et tynt lag.' }, 1, 0);
+    // Temperaturstigningen samles opp mens syra renner i.
+    else if (cInn > 11 && cFor < 6 && this.state.T > T1) rt.meld({ t: rt.t, kind: 'opplosning', id: 'fortynning:syre', navn: 'Fortynning av syre', type: ['syre-base'], tekst: 'Syra blander seg med vannet, og løsningen blir varm.', forklaring: 'Syra binder vann, og det frigjør varme. Vannet rundt tar imot varmen når syra helles i vannet i en tynn stråle.' }, this.state.T - T1, 4);
+  }
+
   private meldNoytralisasjon(a: Map<string, number>, b: Map<string, number>): void {
     const e = this.arter(), d = (k: string) => (e.get(k) ?? 0) - (a.get(k) ?? 0) - (b.get(k) ?? 0);
     const h = -d('H+'), o = -d('OH-'), terskel = 1e-6;
     if (Math.max(h, o) < terskel) return;
     const legg = (ligning: string, mol: number, tekst: string) => {
       const ev: ChemEvent = { t: this.rt.t, kind: 'reaksjon', id: 'noytralisasjon', navn: 'Nøytralisasjon', type: ['syre-base'], mol, ligning, tekst, forklaring: 'Et proton overføres fra syren til basen. Reaksjonen frigjør varme.' };
-      this.rt.meld(ev, mol);
+      this.rt.meld(ev, mol, undefined, 'noytralisasjon ' + ligning); // karbonat og hydrogenkarbonat tar imot hvert sitt proton
     };
     if (Math.min(h, o) > 0.5 * Math.max(h, o)) return legg('H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)', Math.min(h, o), 'Syren og basen nøytraliserer hverandre.');
     // Svak syre + OH⁻ eller svak base + H⁺: finn paret som har skiftet mest.
@@ -426,6 +449,12 @@ export class Mixture {
     const st2 = this.db.spes.get(til)!, dh = (st2.stoich['H+'] ?? 0) - (sf.stoich['H+'] ?? 0), dw = st2.h2o - sf.h2o;
     // Metallioner som danner hydroksidkomplekser er ikke det vi mener med nøytralisasjon.
     if (dw !== 0 && Object.keys(sf.stoich).some((k) => k !== 'H+' && this.db.comp.get(k)!.charge > 0)) return;
+    // Syre og base må komme fra hver sin løsning. Når svovelsyre fortynnes, skifter sulfat og hydrogensulfat plass uten at noe nøytraliseres.
+    const surest = (a.get('H+') ?? 0) >= (b.get('H+') ?? 0) ? a : b;
+    if ((((h > o) === (surest === a) ? a : b).get(fra) ?? 0) > 0.5 * ((a.get(fra) ?? 0) + (b.get(fra) ?? 0))) return;
+    // Korresponderende base til en sterk syre (Cl⁻, NO₃⁻) tar ikke opp protoner i det eleven vil kalle en nøytralisasjon.
+    const lgK = (id: string) => this.db.data.species.find((q) => q.id === id)?.logK ?? 0;
+    if (h > o && dh > 0 && lgK(til) < lgK(fra)) return;
     if (h > o && dh > 0) legg(lagLigning({ ['aq:' + fra]: -1, 'aq:H+': -dh, ['aq:' + til]: 1, H2O: -dw }), h / dh, `${stor(sf.navn)} tar opp protoner fra syren.`);
     else if (o >= h && dh < 0) legg(lagLigning({ ['aq:' + fra]: -1, 'aq:H+': -dh, ['aq:' + til]: 1, H2O: -dw }, { basisk: true }), o / -dh, `${stor(sf.navn)} avgir protoner til basen.`);
   }

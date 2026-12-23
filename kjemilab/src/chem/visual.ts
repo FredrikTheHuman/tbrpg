@@ -89,7 +89,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     const b = belegg(m, l.sub);
     const Ts = Math.max(s.T, rt.Tglod[l.sub] ?? 0);
     const felles = {
-      sub: l.sub, form: l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : stoffFarge(d, fint), metallisk: !!d.metallisk && l.form !== 'bunnfall',
+      sub: l.sub, form: l.form === 'folie' ? 'plate' : l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : stoffFarge(d, fint), metallisk: !!d.metallisk && l.form !== 'bunnfall',
       belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: l.smeltet || (d.metallisk && d.smp !== undefined && d.smp < 130 && rt.akt.get('metall-vann-' + l.sub)?.aktiv) || undefined, // reaksjonsvarmen smelter natrium og kalium på vannet
     };
     const vol = (q: number) => (l.smeltet ? q / tett : q / tett / pakking(l.sub, l.form));

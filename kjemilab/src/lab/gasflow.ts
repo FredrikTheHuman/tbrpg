@@ -1,7 +1,7 @@
 /** Gass: tette og åpne beholdere, trykk, slanger, gassprøyte, oppsamling over vann og kondens i kjøleren. */
 import { Mixture } from '../chem/mixture.ts';
 import { damptrykk } from '../chem/engine.ts';
-import { HENRY, henry, psatVann, Rbar } from '../chem/gases.ts';
+import { HENRY, henry, psatVann, Rbar, romluft } from '../chem/gases.ts';
 import { molarMasse } from '../chem/formula.ts';
 import { substance } from '../chem/registry.ts';
 import { psat } from '../chem/thermo.ts';
@@ -16,7 +16,7 @@ type Beholder = LabObject & { mix: Mixture };
 type Gass = Record<SubstanceId, number>;
 
 export interface Lukking {
-  type: 'åpen' | 'tett' | 'slange' | 'bro' | 'tilbakeløp' | 'sprøyte' | 'omvendt';
+  type: 'åpen' | 'tett' | 'slange' | 'bro' | 'tilbakeløp' | 'sprøyte' | 'omvendt' | 'inni' | 'under' | 'hvelv';
   /** Fri åpning mot romlufta, cm². */
   apning: number;
   propp?: LabObject; slange?: Tube; mot?: LabObject; bro?: LabObject;
@@ -42,6 +42,9 @@ export function tetthet(w: World, o: LabObject): Lukking {
   // Holdes opp ned over en flamme: varm, lett gass blir fanget, og bare overskuddet siver ut under kanten.
   if ((w.rt(o.id).mem.hette ?? -1) > w.t) return { type: 'åpen', apning: 0.3 };
   if (o.state.tett || o.state.kork) return { type: 'tett', apning: 0 };
+  if (o.parent?.slot === 'munn' && o.state.invertert) return { type: 'hvelv', apning: 0 };
+  const rundt = o.parent?.slot === 'ror' ? w.objekt(o.parent.id) : undefined;
+  if (rundt?.mix && tetthet(w, rundt).type !== 'åpen') return { type: 'inni', apning: 0, mot: rundt };
   const p = profilAv(o), full = p ? Math.PI * (rRand(p) * 100) ** 2 : o.type === 'hoffmannapparat' ? 1 : 2;
   if (o.state.filterpapir) return { type: 'åpen', apning: 110 };
   const m = w.barn(o.id, 'munn')[0];
@@ -52,6 +55,7 @@ export function tetthet(w: World, o: LabObject): Lukking {
   }
   if (m?.type === 'destillasjonsbro') return { type: 'bro', apning: 0, bro: m };
   if (m?.type === 'liebigkjoler') return { type: 'tilbakeløp', apning: 0, bro: m };
+  if (m?.type === 'reagensror') return { type: 'under', apning: 0.3, mot: m };
   if (m) return { type: 'åpen', apning: full * (m.mix && !utstyr(m.type).tags.includes('trakt') ? 0.08 : 0.4) };
   if (o.state.lokk) return { type: 'åpen', apning: Math.min(1, full * 0.05) };
   return { type: 'åpen', apning: full };
@@ -106,6 +110,9 @@ export function flyttGass(w: World, o: LabObject & { mix: Mixture }, ut: Gass, l
     r.mem.ut = ut;
     return;
   }
+  if (l.type === 'under') { r.trykk = w.P; glatt(gassmL(w, summer(ut))); r.mem.ut = ut; stigOpp(w, o, l.mot as Beholder, ut); return; }
+  if (l.type === 'hvelv') { r.trykk = w.P; r.gassMLs = 0; return; }
+  if (l.type === 'inni') { r.gassMLs = 0; blandGass(w, o, l.mot as Beholder, dt); return; }
   if (l.type === 'omvendt') { omvendt(w, o); r.gassMLs = 0; return; }
   if (l.type === 'sprøyte') { sprøytevolum(w, o); return; }
   const { P, Vh } = gasstrykk(w, o);
@@ -127,6 +134,43 @@ export function flyttGass(w: World, o: LabObject & { mix: Mixture }, ut: Gass, l
   if (rest) for (const k in rest) o.mix.state.gas[k] = (o.mix.state.gas[k] ?? 0) + rest[k];
   if (rest && P > 1.35 * w.P) overtrykk(w, o, l, P);
 }
+
+/** Gassrommet i et lite rør inne i en lukket kolbe er åpent mot resten av kolben: sammensetningen jevnes ut på noen sekunder. */
+function blandGass(w: World, o: Beholder, kolbe: Beholder, dt: number): void {
+  const a = o.mix.state.gas, b = kolbe.mix.state.gas, V1 = Math.max(0.2, randvolum(o) - o.mix.volume), V2 = Math.max(0.5, randvolum(kolbe) - kolbe.mix.volume);
+  const f = 1 - Math.exp(-dt / 3), x = V1 / (V1 + V2);
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const d = f * (((a[k] ?? 0) + (b[k] ?? 0)) * x - (a[k] ?? 0)); a[k] = (a[k] ?? 0) + d; b[k] = (b[k] ?? 0) - d; }
+  w.rt(o.id).trykk = gasstrykk(w, kolbe).P; kolbe.mix.rt.stille = false;
+}
+const LUFTVEKT = 28.96;
+/** Fyll et tomt glass med romluft, så gass som kommer til siden, blander seg med den. */
+export function fyllMedLuft(w: World, o: Beholder): void {
+  if (o.mix.state.mem._luft) return;
+  const luft = romluft(w.Tamb, w.P), V = (randvolum(o) - o.mix.volume) / 1000;
+  for (const k in luft) o.mix.state.gas[k] = (o.mix.state.gas[k] ?? 0) + (luft[k] * V) / (Rbar * w.Tamb);
+  o.mix.state.mem._luft = 1;
+}
+/**
+ * Gass fra et rør opp i et tomt rør som holdes opp ned over det. Gass som er lettere enn luft, stiger opp og presser lufta ut nederst.
+ * Den som er like tung eller tyngre, renner ut mellom rørene. Det lekker halvparten så lett ut lett gass som luft (anslag), siden den samler seg øverst.
+ */
+function stigOpp(w: World, fra: Beholder, til: Beholder, g: Gass): void {
+  const n = summer(g); if (!(n > 0)) return;
+  let m = 0; for (const k in g) m += g[k] * (LETTVEKT[k] ??= molarMasse(substance.get(k)?.formula ?? k));
+  const opp = klem((LUFTVEKT - 0.8 - m / n) / 6, 0, 1), rest: Gass = {}, inne = til.mix.state.gas, T = til.mix.state.T;
+  fyllMedLuft(w, til);
+  for (const k in g) { inne[k] = (inne[k] ?? 0) + g[k] * opp; rest[k] = g[k] * (1 - opp); }
+  if (inne.H2O) inne.H2O = Math.min(inne.H2O, ((psatVann(T) * randvolum(til)) / 1000) / (Rbar * T)); // resten dugger på glasset
+  const over = summer(inne) - (w.P * randvolum(til)) / 1000 / (Rbar * T);
+  if (over > 0) {
+    const vekt = (k: string) => ((LETTVEKT[k] ??= molarMasse(substance.get(k)?.formula ?? k)) < 25 ? 0.5 : 1); let s = 0; for (const k in inne) s += inne[k] * vekt(k);
+    for (const k in inne) { const d = Math.min(inne[k], (over * inne[k] * vekt(k)) / s); inne[k] -= d; rest[k] = (rest[k] ?? 0) + d; }
+  }
+  til.mix.rt.stille = false; slippUt(w, fra, rest); w.rt(til.id).aktivTil = w.t + 3;
+  const mem = w.rt(til.id).mem; for (const k in g) if (LETTVEKT[k] > LUFTVEKT + 1 && k !== 'O2') mem.tung = (mem.tung ?? 0) + rest[k];
+  if (mem.tung > 2e-4) w.meldSjelden(`tung:${til.id}`, 1e9, 'info', `Gassen er tyngre enn luft og stiger ikke opp i ${w.navnB(til)}. Samle den i et glass som står med åpningen opp, eller over vann.`, fra.id);
+}
+const LETTVEKT: Record<string, number> = {};
 
 /** Gass fra en slange inn i mottakeren. Returnerer det som ikke fikk plass. */
 export function lever(w: World, til: LabObject, g: Gass, T: number, dt: number): Gass | null {

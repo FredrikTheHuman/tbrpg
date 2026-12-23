@@ -109,7 +109,7 @@ export interface Dissolution {
 export type Fase = 's' | 'l' | 'g';
 export type Form =
   | 'pulver' | 'krystaller' | 'granulat' | 'biter' | 'band' | 'strimmel' | 'trad' | 'spon'
-  | 'spiker' | 'stang' | 'plate' | 'klump' | 'bunnfall' | 'belegg' | 'fiber';
+  | 'spiker' | 'stang' | 'plate' | 'folie' | 'klump' | 'bunnfall' | 'belegg' | 'fiber';
 export type GHS = 'GHS01'|'GHS02'|'GHS03'|'GHS04'|'GHS05'|'GHS06'|'GHS07'|'GHS08'|'GHS09';
 export type Klasse =
   | 'syre' | 'base' | 'salt' | 'metall' | 'ikke-metall' | 'oksid' | 'gass' | 'organisk'
@@ -155,7 +155,7 @@ export interface Substance {
   metallisk?: boolean;
   /** Former man kan ta ut stoffet i. Første er standard. Tom for væsker og gasser. */
   former: Form[];
-  /** Standard partikkelflate, cm² per gram, per form. Utelatt: tabell i engine. */
+  /** Standard partikkelflate, cm² per gram, per form. Utelatt: tabell i engine. Har stoffet en verdi for folie, kan det tas ut som folie. */
   flate?: Partial<Record<Form, number>>;
   /** Handelsvare/løsninger: konsentrert form og vanlige konsentrasjoner i mol/L. */
   losning?: { konsentrert?: number; vanlige: number[]; merknad?: string };

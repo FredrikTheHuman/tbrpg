@@ -109,7 +109,11 @@ export interface ElektrolyseSvar {
 const INERTE = new Set(['C', 'Pt', 'Au']);
 /** Overpotensial for hydrogen- og oksygenutvikling ved ca. 10 mA/cm², V (Bard & Faulkner; CRC «Overvoltage»). */
 const ETA_H2: Record<string, number> = { Pt: 0.05, Au: 0.3, C: 0.65, Cu: 0.45, Zn: 0.9, Fe: 0.35, Ag: 0.5, Ni: 0.35, Pb: 0.95, Sn: 0.9, Hg: 1.1, Al: 0.7, Mg: 0.6, Cd: 0.95 };
-const ETA_O2: Record<string, number> = { Pt: 0.55, Au: 0.8, C: 0.58, Ni: 0.45, Fe: 0.45, PbO2: 0.75, Pb: 0.75 };
+/**
+ * Overpotensialet der oksygenutviklingen så vidt begynner. Sammen med B_O2 og J0_O2 gir det 0,69, 0,86 og 1,05 V på karbon ved 1, 10 og
+ * 100 mA/cm². International Critical Tables 6, s. 339: grafitt 0,53, 0,90 og 1,09 V, blank platina 0,72, 0,85 og 1,28 V, nikkel 0,35, 0,52 og 0,73 V.
+ */
+const ETA_O2: Record<string, number> = { Pt: 0.55, Au: 0.65, C: 0.55, Ni: 0.2, Fe: 0.25, PbO2: 0.65, Pb: 0.65 };
 /** Reaksjoner som er for trege i kolben, men som går på en elektrode. */
 const ANODE_OK = new Set(['Cl2/Cl-', 'PbO2/Pb+2', 'MnO2/Mn+2', 'PbO2/PbSO4', 'PbSO4/Pb', 'AgCl/Ag']);
 const KATODE_OK = new Set(['PbO2/PbSO4', 'PbSO4/Pb', 'AgCl/Ag']);
@@ -121,12 +125,15 @@ const oksid = (metall: string, m: Mixture) => (metall === 'Mg' ? 0.6 : metall ==
 const B = 0.03, J0 = 0.02;
 /** Hydrogenutvikling stiger langsommere med spenningen enn metallreaksjonene (Tafel-helling ca. 120 mV per dekade). */
 const B_H2 = 0.055;
+/** Oksygen er tregest av alle, og kommer sent i gang. */
+const B_O2 = 0.08, J0_O2 = 2e-4;
 /** Masseoverføring til elektroden, cm/s, uten omrøring. */
 const KL = 2e-3;
 const GASS_1BAR: Record<string, number> = { 'aq:O2': 1.26e-3, 'aq:Cl2': 0.06, 'g:H2': 1 };
 
 interface Kandidat { c: RedoxCouple; E: number; terskel: number; Imaks: number; j: number; b: number; metall?: string }
-interface Side { el: Elektrode; m: Mixture; A: number; red: Kandidat[]; oks: Kandidat[] }
+interface Side { el: Elektrode; m: Mixture; A: number; red: Kandidat[]; oks: Kandidat[];
+  /** Potensialet til redoksparet som finnes mest av i løsningen. En karbon- eller platinaelektrode innstiller seg på det. */ par?: { E: number; c: number } }
 
 const norm = (e: ElektrodeInn): Elektrode => { const o = typeof e === 'string' ? { sub: e } : e; if (o.sub === 'grafitt') return { ...o, sub: 'C' }; return o; };
 /** Stoffet som ligger ytterst og bestemmer overpotensialet. */
@@ -142,6 +149,17 @@ const ANODISERING: RedoxCouple = {
   id: 'Al2O3/Al', ox: { 's:Al2O3': 1, 'aq:H+': 6 }, red: { 's:Al': 2, H2O: 3 }, n: 6, E0: -1.505, kOx: 0, kRed: 1,
   ligning: lagHalvreaksjon({ 's:Al2O3': 1, 'aq:H+': 6 }, { 's:Al': 2, H2O: 3 }, 6),
 };
+
+/**
+ * Konsentrasjonene i et redokspar der løsningen er laget av bare den ene formen. Nernst gir da ± uendelig, men i virkeligheten er det alltid
+ * litt av den andre: jern(II) som luft har oksidert, jod i jodidløsninger, mangan(II) i permanganat. Anslag: 0,1 %, minst 1 µmol/L.
+ * Klorid, bromid og vann oksideres ikke av lufta og får ikke noe spor av det oksiderte leddet.
+ */
+export function medSpor(c: RedoxCouple, conc: (r: Ref) => number): (r: Ref) => number {
+  const minst = (d: Record<Ref, number>) => { let x = Infinity; for (const r in d) if (r !== 'H2O' && r !== 'aq:H+') x = Math.min(x, r.startsWith('s:') ? 1 : conc(r)); return x; };
+  const o = minst(c.ox), r = minst(c.red), gulv = (x: number) => (x > 1e-7 ? Math.max(1e-6, 1e-3 * Math.min(x, 1)) : 0), gOx = c.E0 < 1 ? gulv(r) : 0, gRed = gulv(o);
+  return (q) => (q.startsWith('aq:') ? Math.max(conc(q), q in c.ox ? gOx : gRed) : conc(q));
+}
 
 /** Alle halvreaksjoner som er mulige på elektroden, med terskelpotensial og høyeste strøm. */
 function side(inn: ElektrodeInn, m: Mixture, stir: number, dt: number, pHa: number | null, pHk: number | null, lader = false): Side {
@@ -169,19 +187,24 @@ function side(inn: ElektrodeInn, m: Mixture, stir: number, dt: number, pHa: numb
     const vann = c.id === 'O2/H2O', hyd = c.id === 'H+/H2', fr = Object.keys(c.red).find((r) => r.startsWith('s:'))?.slice(2);
     const metallpar = !!fr && Object.keys(c.ox).length === 1 && Object.keys(c.red).length === 1 && Object.keys(c.ox)[0].startsWith('aq:');
     if (c.pH && (pH < c.pH[0] || pH > c.pH[1])) continue;
-    const eta = c.eta ?? 0.02;
+    const eta = c.eta ?? 0.02, konk = vann || hyd || metallpar ? (r: Ref) => m.conc(r) : medSpor(c, (r) => m.conc(r));
+    if (!vann && !hyd && !metallpar && (c.kOx > 0 || KATODE_OK.has(c.id))) {
+      let n = Infinity, finnes = 0; // n: det av leddene det er minst av
+      for (const d of [c.ox, c.red]) { let x = 1; for (const r in d) if (r !== 'H2O' && r !== 'aq:H+') x = Math.min(x, r.startsWith('aq:') ? konk(r) : fast(r.slice(2)) > 1e-9 || !m.db.info(r.slice(2)).s.metallisk ? 1 : 0); n = Math.min(n, x); finnes = Math.max(finnes, tak(d, c.n) > 1e-9 ? 1 : 0); }
+      if (finnes && n > 5e-7 && n > (s.par?.c ?? 0)) s.par = { E: nernst(c, konk, T, pH), c: n };
+    }
 
     // Reduksjon
     if (hyd || metallpar || c.kOx > 0 || KATODE_OK.has(c.id)) {
       const I = hyd ? Infinity : tak(c.ox, c.n);
       if (I > 1e-9) {
-        const E = hyd ? nernst(c, (r) => GASS_1BAR[r] ?? 1, T, pHk ?? pH) : nernst(c, (r) => m.conc(r), T, pH);
+        const E = hyd ? nernst(c, (r) => GASS_1BAR[r] ?? 1, T, pHk ?? pH) : nernst(c, konk, T, pH);
         red.push({ c, E, terskel: E - (hyd ? ETA_H2[flate] ?? 0.4 : vann ? 0.45 : metallpar && !INERTE.has(flate) && flate === fr ? 0 : eta), Imaks: I, j: J0, b: hyd ? B_H2 : B });
       }
     }
     // Oksidasjon
     if (vann || hyd || metallpar || c.kRed >= 0.01 || ANODE_OK.has(c.id)) {
-      let I = vann ? Infinity : tak(c.red, c.n), j = J0, plus = eta;
+      let I = vann ? Infinity : tak(c.red, c.n), j = vann ? J0_O2 : J0, plus = eta;
       if (!(I > 1e-9)) continue;
       let E: number;
       if (vann) { E = nernst(c, (r) => GASS_1BAR[r] ?? 1, T, pHa === null ? pH : 0.35 * pH + 0.65 * pHa); plus = ETA_O2[flate] ?? 0.6; }
@@ -194,14 +217,14 @@ function side(inn: ElektrodeInn, m: Mixture, stir: number, dt: number, pHa: numb
         if (fr === 'Pb' && sulfat) continue; // går via PbSO₄
         if (fr === 'Al' && passivAl) { I = Math.min(I, 2e-4 * A); plus = oksid('Al', m); }
       } else {
-        E = nernst(c, (r) => (c.id === 'Cl2/Cl-' && r === 'aq:Cl2' ? Math.max(m.conc(r), 0.06) : m.conc(r)), T, pH);
+        E = nernst(c, (r) => (c.id === 'Cl2/Cl-' && r === 'aq:Cl2' ? Math.max(m.conc(r), 0.06) : konk(r)), T, pH);
         if (hyd && el.sub !== 'Pt') continue;
         if (c === ANODISERING) { I = Math.min(I, 0.015 * A); plus = 0.85; }
-        if (c.id === 'Cl2/Cl-') I *= 3; // boblene rører om
+        if (c.id === 'Cl2/Cl-') { const x = (m.mol('aq:Cl-') / V) ** 2; I *= 0.07 * (1 + (50 * x) / (x + 0.04)); } // under ca. 0,1 mol/L løser kloret seg uten å boble, og kloridet når fram bare ved diffusjon. Ellers rører boblene om. Anslag som gir 10–20 % klor i 0,01 mol/L
         // Tette salter stopper videre angrep når de dekker flata.
         if (c.id === 'PbSO4/Pb' || c.id === 'AgCl/Ag') { const dekk = (el.belegg?.[c.id === 'AgCl/Ag' ? 'AgCl' : 'PbSO4'] ?? 0) / A; I = Math.min(I, 0.05 * A * Math.exp(-dekk / (c.id === 'AgCl/Ag' ? 5e-6 : 2e-5))); plus = 0; }
       }
-      oks.push({ c, E, terskel: E + plus, Imaks: I, j, b: B, metall: metallpar ? fr : undefined });
+      oks.push({ c, E, terskel: E + plus, Imaks: I, j, b: vann ? B_O2 : B, metall: metallpar ? fr : undefined });
     }
   }
   return s;
@@ -218,17 +241,21 @@ function potensial(s: Side, I: number): number {
   for (let k = 0; k < 44; k++) { const E = (lo + hi) / 2; if (iOks(s, E) - iRed(s, E) < I) lo = E; else hi = E; }
   return (lo + hi) / 2;
 }
-/** Hvilepotensialet. Uten overlapp mellom reaksjonene bestemmer den mest villige oksidanten. */
-function hvile(s: Side): number {
-  let r = -Infinity, o = Infinity;
-  for (const q of s.red) r = Math.max(r, q.terskel);
-  for (const q of s.oks) o = Math.min(o, q.terskel);
-  if (r === -Infinity && o === Infinity) return 0;
-  if (o === Infinity) return r;
-  if (r >= o) return potensial(s, 0);
+/**
+ * Hvilepotensialet. Uten overlapp mellom reaksjonene bestemmer metallet selv, eller redoksparet i løsningen. En karbonelektrode uten noe
+ * redokspar rundt seg har ikke noe bestemt potensial (`los`). Da gjelder bare grensene for hva den kan ta imot og avgi.
+ */
+function hvile(s: Side): { E: number; los?: boolean; kat: number; an: number } {
+  let kat = -Infinity, an = Infinity;
+  for (const q of s.red) kat = Math.max(kat, q.terskel);
+  for (const q of s.oks) an = Math.min(an, q.terskel);
+  const svar = (E: number, los = false) => ({ E, los, kat, an });
+  if (kat >= an) return svar(potensial(s, 0));
   // Et metall som ikke angripes av noe, har potensialet til sitt eget par.
   const eget = s.oks.filter((q) => q.c.red['s:' + s.el.sub]).map((q) => q.terskel);
-  return eget.length ? Math.min(...eget) : r === -Infinity ? o : r;
+  if (eget.length) return svar(Math.min(...eget));
+  if (s.par) return svar(s.par.E);
+  return svar(kat === -Infinity ? (an === Infinity ? 0 : an) : kat, true);
 }
 
 function halv(s: Side, E: number, anode: boolean): { q: Kandidat; I: number }[] {
@@ -264,8 +291,19 @@ function totalreaksjon(ox: RedoxCouple | undefined, red: RedoxCouple | undefined
   return lagLigning(forkort(st), { basisk: pH > 4.5 && (st['aq:H+'] ?? 0) < 0 });
 }
 
+/**
+ * Ledningsevnen, S/cm. Destillert vann som har stått i lufta har ca. 1 µS/cm, og ren etanol har 1000 ganger mindre (CRC: 1,4 · 10⁻⁹ S/cm).
+ * Etter hvert som vannet blir borte, følger grensen vannandelen.
+ */
+export function ledningsevne(m: Mixture, k = konduktivitet(m)): number {
+  if (!m.harPolar) return 0;
+  const { L, sys } = m.losning(); let n = L.nw; for (let i = 0; i < sys.ns; i++) n += L.n[i];
+  return Math.max(k / 1000, 1e-9 + (1e-6 * L.nw) / Math.max(n, 1e-12));
+}
 /** Motstand i løsningen mellom to elektroder, ohm. */
-const losningsmotstand = (m: Mixture, A: number, d: number) => d / (Math.max(konduktivitet(m) / 1000, 5e-8) * A);
+const losningsmotstand = (m: Mixture, A: number, d: number) => d / (ledningsevne(m) * A);
+/** Indre motstand i et vanlig voltmeter, ohm. En celle med større motstand enn dette gir ikke noe utslag. */
+const VOLTMETER = 1e7;
 
 // ------------------------------------------------------------------ galvanisk celle
 
@@ -273,21 +311,33 @@ interface Lost { celle: Celle; a: Side; b: Side; an: { q: Kandidat; I: number }[
 
 function losCelle(o: CelleInn, dt: number): Lost {
   const samme = o.mixA === o.mixB, a = side(o.elektrodeA, o.mixA, 0, dt, null, null), b = side(o.elektrodeB, o.mixB, 0, dt, null, null);
-  const Ry = Math.max(o.Ry ?? 1e7, 0), d = o.avstand ?? 4, lukket = (samme || o.saltbro === true) && a.A > 0 && b.A > 0 && o.mixA.harPolar && o.mixB.harPolar;
+  const Ry = Math.max(o.Ry ?? VOLTMETER, 0), d = o.avstand ?? 4, lukket = (samme || o.saltbro === true) && a.A > 0 && b.A > 0 && o.mixA.harPolar && o.mixB.harPolar;
   const Ri = o.Ri ?? (samme ? losningsmotstand(o.mixA, Math.min(a.A, b.A), d) : losningsmotstand(o.mixA, a.A, d) + losningsmotstand(o.mixB, b.A, d) + 30);
-  const EA = hvile(a), EB = hvile(b);
+  const ha = hvile(a), hb = hvile(b);
+  // En elektrode uten redokspar følger den andre, helt til den kan avgi eller ta opp elektroner fra vannet eller noe annet i løsningen.
+  const folg = (x: typeof ha, E: number) => (E > x.an ? x.an : E < x.kat ? x.kat : E);
+  const EA = ha.los ? (hb.los ? (ha.kat > hb.an ? ha.kat : ha.an < hb.kat ? ha.an : 0) : folg(ha, hb.E)) : ha.E, EB = hb.los ? (ha.los ? folg(hb, EA) : folg(hb, ha.E)) : hb.E;
   const celle: Celle = { E: 0, Eteori: 0, I: 0, U: 0, Ri, anode: null, EA, EB, halvreaksjoner: { anode: [], katode: [] }, total: '', merknad: '' };
   const ut: Lost = { celle, a, b, an: [], ka: [] };
   if (!lukket) {
     celle.merknad = !o.mixA.harPolar || !o.mixB.harPolar ? 'Begge elektrodene må stå i en løsning som leder strøm.' : 'Kretsen er ikke sluttet. Halvcellene må kobles sammen med en saltbro, ellers kan ikke ionene vandre og voltmeteret viser 0 V.';
     return ut;
   }
+  if (o.Ri === undefined && Ri > VOLTMETER) {
+    const m = a.m.harPolar && ledningsevne(a.m) <= ledningsevne(b.m) ? a.m : b.m;
+    celle.merknad = `Væsken leder ikke strøm, for det er nesten ingen ioner i den${m.state.water > 0 ? '' : ' og ikke noe vann'}. Da er ikke kretsen sluttet, og voltmeteret viser omtrent 0 V.`;
+    return ut;
+  }
   const E = Math.abs(EA - EB), anA = EA < EB, an = anA ? a : b, ka = anA ? b : a;
   celle.E = E;
-  if (E < 5e-4) { celle.E = 0; celle.merknad = 'Halvcellene er like, så det er ingen spenning.'; return ut; }
+  if (E < 5e-4) {
+    celle.E = 0;
+    celle.merknad = ha.los || hb.los ? `${ha.los && hb.los ? 'Det er ikke noe i løsningene' : `Det er ikke noe i løsningen rundt ${ha.los ? 'den første' : 'den andre'} elektroden`} som avgir eller tar opp elektroner av seg selv, så det blir ingen spenning. Hver halvcelle må ha et metall eller et redokspar.` : 'Halvcellene er like, så det er ingen spenning.';
+    return ut;
+  }
   celle.anode = anA ? 'A' : 'B';
   // Uten oksidsjikt og sidereaksjoner
-  const korr = (s: Side) => { const q = s.oks.filter((x) => x.metall).sort((x, y) => x.terskel - y.terskel)[0]; return q ? hvile(s) - q.E : 0; };
+  const korr = (s: Side) => { const q = s.oks.filter((x) => x.metall).sort((x, y) => x.terskel - y.terskel)[0]; return q ? (s === a ? EA : EB) - q.E : 0; };
   const kAn = korr(an), kKa = korr(ka);
   celle.Eteori = E + kAn - kKa;
   // Strømmen: E(katode) − E(anode) = I·(Ri + Ry)
@@ -358,6 +408,7 @@ function omsett(s: Side, l: { q: Kandidat; I: number }[], Q: number, anode: bool
         const mett = GASS_1BAR['aq:' + id] * m.Vp, rom = Math.max(0, mett - m.conc('aq:' + id) * m.Vp);
         til = Math.min(rom * 0.5, dn * (id === 'Cl2' ? 0.5 : 0.04) * Math.min(1, rom / mett));
         gass[id] = (gass[id] ?? 0) + dn - til;
+        if (id === 'Cl2') dH += til; // Cl₂ + H₂O → HClO + H⁺ + Cl⁻ gjør det surt helt inntil elektroden
       }
       const sp = m.db.spes.get(id)!;
       for (const c in sp.stoich) { st.aq[c] = (st.aq[c] ?? 0) + til * sp.stoich[c]; if (c !== 'H+' && st.aq[c] < 0) st.aq[c] = 0; }

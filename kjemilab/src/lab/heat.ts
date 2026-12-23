@@ -5,6 +5,7 @@
 import type { Mixture } from '../chem/mixture.ts';
 import { anker, hoydeAv, profilAv, tommasse, utstyr } from './catalog.ts';
 import { avstandXZ, klem } from './geom.ts';
+import { badRundt } from './nedsenk.ts';
 import { heightAt, profileRadius, type GlassProfile } from './profiles.ts';
 import type { LabObject, ObjId, Vec3 } from './types.ts';
 import { stor, type World } from './world.ts';
@@ -120,14 +121,14 @@ export function varm(w: World, dt: number): void {
     const V = o.mix.volume, sist = r.flater, g = sist && sist.p === p && Math.abs(sist.V - V) < 1e-3 * (1 + V) ? sist.g : flater(p, V);
     if (g !== sist?.g) r.flater = { p, V, g };
     geo.set(o.id, g);
-    const s = o.parent && w.spor(o), iBad = s && (s.id === 'bad' || s.id === 'oppsamling');
+    const s = o.parent && w.spor(o), iBad = s && (s.id === 'bad' || s.id === 'oppsamling' || s.id === 'ror'), henger = s?.kind === 'klemme' ? hengerI(w, o) : null;
     const lokk = !!(o.state.lokk || o.state.tett || o.state.kork || w.barn(o.id, 'munn').length);
     let UA: number;
     // Er det nesten tomt, er karet en kjøleribbe: mer av den bare veggen følger med i temperaturen, og da taper den også varme.
     const ribbe = 0.12 + 0.45 * (1 - klem(g.hV / Math.max(1, p.height - p.inner[0][1]), 0, 1)) ** 3;
     if (p.material === 'isopor') UA = 5 * (g.side + g.bunn) * 1e-4 + (lokk ? 2.5 : 9) * g.topp * 1e-4; // k/d ≈ 11 W/(m²·K) i serie med luft
     else {
-      const vegg = iBad ? 0.15 : 1, bunn = o.parent ? 0.7 : 0.45;
+      const vegg = iBad ? 0.15 : henger ? 1 - 0.85 * klem(henger.dyp / Math.max(0.5, g.hV), 0, 1) : 1, bunn = o.parent ? 0.7 : 0.45;
       UA = h * 1e-4 * (vegg * (g.side + bunn * g.bunn) + (lokk ? 0.4 : 0.8) * g.topp + ribbe * vegg * 2 * Math.PI * g.R * Math.max(0, p.height - g.hV));
     }
     // En digel leder varmen godt og gløder like mye overalt. Da er det hele ytterflaten som stråler.
@@ -146,6 +147,14 @@ export function varm(w: World, dt: number): void {
     const l = w.worldPose(o.id).pos;
     for (const b of beholdere) { const d = Math.hypot(...w.worldPose(b.id).pos.map((v, i) => v - l[i])); if (d < 0.5) w.rt(b.id).lys = Math.max(w.rt(b.id).lys, klem(1.6 - d / 0.3, 0.1, 1)); }
   }
+}
+
+/** Badet et klemt glass henger nede i. Slås opp på nytt hvert halve sekund. */
+function hengerI(w: World, o: LabObject): { kar: Beholder; dyp: number } | null {
+  const r = w.rt(o.id), m = r.mem.bad as { t: number; x: { kar: Beholder; dyp: number } | null } | undefined;
+  if (m && w.t - m.t < 0.5 && w.t >= m.t && (!m.x || w.objekt(m.x.kar.id) === m.x.kar)) return m.x;
+  const x = badRundt(w, o); r.mem.bad = { t: w.t, x };
+  return x;
 }
 
 /** Andelen av digelen som følger innholdet med det samme, og tiden resten bruker på å ta igjen, s. */
@@ -191,17 +200,19 @@ function brennere(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater
   for (const o of w.objects.values()) if (o.state.glor) { o.state.rest = Math.max(0, (o.state.rest ?? 1) - dt / 90); if (o.state.rest <= 0) { o.state.glor = false; o.state.rest = 1; } }
 }
 
-/** Kolber i klemme som henger ned mot plata, med bunnen høyst 1,5 cm over flaten. */
-function likeOver(w: World, plate: LabObject): LabObject[] {
-  if (plate.state.T < w.Tamb - 273.15 + 1) return [];
-  const t = w.verdenspunkt(plate.id, anker('varmeplate', 'topp')), ut: LabObject[] = [];
+/** Glass i klemme over plata, og avstanden fra flaten til bunnen, m. */
+function likeOver(w: World, plate: LabObject): { b: LabObject; gap: number }[] {
+  if (plate.state.T < w.Tamb - 273.15 + 1 || w.barn(plate.id, 'topp').length) return [];
+  const t = w.verdenspunkt(plate.id, anker('varmeplate', 'topp')), ut: { b: LabObject; gap: number }[] = [];
   for (const b of w.objects.values()) {
     if (!b.mix || !b.parent || w.spor(b)?.kind !== 'klemme' || !profilAv(b)) continue;
-    const q = w.verdenspunkt(b.id, [0, 0, 0]);
-    if (q[1] - t[1] > -0.02 && q[1] - t[1] < 0.015 && avstandXZ(q, t) < 0.07) ut.push(b);
+    const q = w.verdenspunkt(b.id, [0, 0, 0]), gap = q[1] - t[1];
+    if (gap > -0.02 && gap < 0.12 && avstandXZ(q, t) < 0.07) ut.push({ b, gap: Math.max(0, gap) });
   }
   return ut;
 }
+/** Varmeovergangen fra plata til et glass som henger over den, W/(m²·K): ledning gjennom et tynt sjikt av varm luft (0,04 W/(m·K)), ellers varm luft og stråling, og mindre jo lenger unna. */
+const luftspalte = (gap: number): number => (12 + Math.min(23, 0.04 / Math.max(gap, 1e-3))) / (1 + (gap / 0.05) ** 2);
 
 /** Platen har egen varmetreghet og en regulator som holder innstilt overflatetemperatur. */
 const PLATE = { C: 420, maksW: 650, UA: 0.75 };
@@ -210,16 +221,18 @@ function plater(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater> 
     if (o.type !== 'varmeplate') continue;
     const s = o.state, Ta = w.Tamb - 273.15;
     let ut = PLATE.UA * (s.T - Ta);
-    for (const b of [...w.barn(o.id, 'topp'), ...likeOver(w, o)]) {
+    for (const { b, gap } of [...w.barn(o.id, 'topp').map((x) => ({ b: x, gap: 0 })), ...likeOver(w, o)]) {
       if (!b.mix) continue;
       const g = geo.get(b.id), p = profilAv(b); if (!g || !p) continue;
-      const flat = utstyr(b.type).tags.includes('flatbunn');
-      const U = p.material === 'isopor' ? 15 : p.material === 'porselen' ? 130 : 180, UA = (flat ? U * g.bunn : Math.max(0.35 * U * g.bunn, 35 * Math.PI * g.R * g.R)) * 1e-4; // en rund bunn får varmen gjennom luftspalten og som stråling
+      const flat = utstyr(b.type).tags.includes('flatbunn') && gap < 1e-3, luft = 1e-4 * Math.PI * g.R * g.R;
+      const U = p.material === 'isopor' ? 15 : p.material === 'porselen' ? 130 : 180, UA = flat ? U * g.bunn * 1e-4 : gap < 2.5e-3 ? Math.max(0.35 * U * g.bunn * 1e-4, 35 * luft) : luftspalte(gap) * luft; // en rund bunn får varmen gjennom luftspalten og som stråling
       const q = UA * (s.T + 273.15 - b.mix.state.T);
       if (Math.abs(q) > 0.05) { w.rt(b.id).heatW += q; w.rt(b.id).aktivTil = Math.max(w.rt(b.id).aktivTil, w.t + 1); ut += q; }
       if (s.ror > 0) {
-        if (w.barn(b.id, 'i').some((x) => x.type === 'rorermagnet')) { const r = w.rt(b.id); r.ror = klem(s.ror / 900, 0.08, 1); r.rorTil = w.t + 0.5; }
-        else w.meldSjelden('magnet', 60, 'info', 'Legg en rørermagnet i glasset, ellers får ikke magnetrøreren tak i væsken.', b.id);
+        const iBadet = [...w.objects.values()].filter((x) => x.mix && w.rt(x.id).mem.bad?.x?.kar === b); // magneten i en kolbe som henger i badet, blir også med rundt
+        let snurrer = false;
+        for (const x of [b, ...iBadet, ...w.barn(b.id, 'bad')]) if (w.barn(x.id, 'i').some((y) => y.type === 'rorermagnet')) { const r = w.rt(x.id); r.ror = klem(s.ror / 900, 0.08, 1); r.rorTil = w.t + 0.5; snurrer = true; }
+        if (!snurrer) w.meldSjelden('magnet', 60, 'info', 'Legg en rørermagnet i glasset, ellers får ikke magnetrøreren tak i væsken.', b.id);
       }
     }
     const P = s.varme > Ta + 1 ? klem(25 * (s.varme - s.T) + PLATE.UA * (s.T - Ta), 0, PLATE.maksW) : 0;
@@ -231,12 +244,14 @@ function plater(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater> 
 /** Varmeutveksling mellom et bad og glassene som står nedi. */
 function bad(w: World, dt: number, beholdere: Beholder[], geo: Map<ObjId, ReturnType<typeof flater> | null>): void {
   for (const b of beholdere) {
-    if (!b.parent || (b.parent.slot !== 'bad' && b.parent.slot !== 'oppsamling')) continue;
-    const f = w.objekt(b.parent.id) as Beholder | undefined;
+    if (!b.parent) continue;
+    const iSpor = b.parent.slot === 'bad' || b.parent.slot === 'oppsamling' || b.parent.slot === 'ror', henger = iSpor ? null : (w.rt(b.id).mem.bad?.x as ReturnType<typeof hengerI>);
+    if (!iSpor && (!henger || w.spor(b)?.kind !== 'klemme')) continue;
+    const f = henger ? henger.kar : w.objekt(b.parent.id) as Beholder | undefined;
     if (!f?.mix) continue;
     const gf = geo.get(f.id), p = profilAv(b), g = geo.get(b.id);
     if (!gf || !p || !g) continue;
-    const dyp = klem(gf.hV, 0, hoydeAv(b) * 100);
+    const dyp = henger ? henger.dyp : klem(gf.hV, 0, hoydeAv(b) * 100);
     const flat = utstyr(b.type).tags.includes('flatbunn'), film = dyp < 0.1; // en tynn vannfilm under en flat bunn leder godt
     if (film && (!flat || gf.hV <= 0)) continue;
     const innh = Math.max(0.3, Math.min(dyp, g.hV)), Rm = Math.max(0.3, profileRadius(p.inner, p.inner[0][1] + innh / 2));

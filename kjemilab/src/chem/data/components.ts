@@ -33,6 +33,8 @@ export const COMPONENTS_UORGANISK: ComponentDef[] = [
   { id: 'Sn+4', formula: 'Sn', charge: 4, navn: 'tinn(IV)-ion', Hf: 30.5, lambda0: 240 },
   { id: 'Bi+3', formula: 'Bi', charge: 3, navn: 'vismut(III)-ion', Hf: 80.6, lambda0: 200 },
   { id: 'Ag+', formula: 'Ag', charge: 1, navn: 'sølvion', Hf: 105.6, lambda0: 61.9 },
+  { id: 'AuCl4-', formula: 'AuCl4', charge: -1, navn: 'tetrakloroaurat(III)-ion', Hf: -322.2, lambda0: 40,
+    bands: [{ nm: 226, eps: 30000, fwhm: 40 }, { nm: 313, eps: 5000, fwhm: 62 }, { nm: 400, eps: 260, fwhm: 70 }] },
   { id: 'Cu+', formula: 'Cu', charge: 1, navn: 'kobber(I)-ion', Hf: 71.7, lambda0: 44 },
 
   // ---------------------------------------------------------------- fargede metallioner
@@ -95,11 +97,14 @@ export const COMPONENTS_UORGANISK: ComponentDef[] = [
     bands: [{ nm: 292, eps: 350, fwhm: 60 }, { nm: 370, eps: 6, fwhm: 70 }] },
   { id: 'ClO3-', formula: 'ClO3', charge: -1, navn: 'kloration', Hf: -104.0, lambda0: 64.6 },
   { id: 'ClO4-', formula: 'ClO4', charge: -1, navn: 'perkloration', Hf: -129.3, lambda0: 67.4 },
+  { id: 'BrO-', formula: 'BrO', charge: -1, navn: 'hypobromittion', Hf: -94.1, lambda0: 50, bands: [{ nm: 329, eps: 332, fwhm: 62 }] },
   { id: 'BrO3-', formula: 'BrO3', charge: -1, navn: 'bromation', Hf: -67.1, lambda0: 55.7 },
   { id: 'IO3-', formula: 'IO3', charge: -1, navn: 'jodation', Hf: -221.3, lambda0: 40.5 },
 
   // ---------------------------------------------------------------- svovel
   { id: 'S-2', formula: 'S', charge: -2, navn: 'sulfidion', Hf: 33.1, lambda0: 191 },
+  // Står for alle polysulfidene. Toppene ligger som hos Giggenbach (1972); ε, bredde og halen inn i det synlige er anslått.
+  { id: 'S5-2', formula: 'S5', charge: -2, navn: 'pentasulfidion (polysulfid)', Hf: 21.3, lambda0: 130, bands: [{ nm: 300, eps: 3500, fwhm: 60 }, { nm: 375, eps: 1400, fwhm: 75 }, { nm: 440, eps: 110, fwhm: 80 }] },
   { id: 'S2O3-2', formula: 'S2O3', charge: -2, navn: 'tiosulfation', Hf: -652.3, lambda0: 169.8 },
   { id: 'S4O6-2', formula: 'S4O6', charge: -2, navn: 'tetrationation', Hf: -1224.2, lambda0: 158 },
   { id: 'SO3-2', formula: 'SO3', charge: -2, navn: 'sulfittion', Hf: -635.5, lambda0: 159.8 },
@@ -108,6 +113,8 @@ export const COMPONENTS_UORGANISK: ComponentDef[] = [
 
   // ---------------------------------------------------------------- nitrogen, fosfor, karbon
   { id: 'NO3-', formula: 'NO3', charge: -1, navn: 'nitration', Hf: -207.4, lambda0: 71.5 },
+  // ε som i gassen. I konsentrert salpetersyre farger det syra gul, og sammen med blått Cu²⁺ blir den grønn.
+  { id: 'NO2', formula: 'NO2', charge: 0, navn: 'løst nitrogendioksid', Hf: 12.4, gass: 'NO2', bands: [{ nm: 400, eps: 170, fwhm: 125 }, { nm: 480, eps: 55, fwhm: 110 }] },
   { id: 'NO2-', formula: 'NO2', charge: -1, navn: 'nitrittion', Hf: -104.6, lambda0: 71.8,
     bands: [{ nm: 354, eps: 22.5, fwhm: 62 }] },
   { id: 'PO4-3', formula: 'PO4', charge: -3, navn: 'fosfation', Hf: -1277.4, lambda0: 207 },
@@ -143,6 +150,7 @@ export const HENRY: Record<SubstanceId, HenryData> = {
   O2: { species: 'O2', KH: 1.3e-3, dH: -11.7, kS: 0.13 },
   N2: { species: 'N2', KH: 6.4e-4, dH: -10.5, kS: 0.13 },
   CO: { species: 'CO', KH: 9.7e-4, dH: -10.5, kS: 0.12 },
+  NO2: { species: 'NO2', KH: 1.2e-2, dH: -20.8 },
   NO: { species: 'NO', KH: 1.9e-3, dH: -12.2, kS: 0.10 },
   CO2: { species: 'CO2', KH: 3.36e-2, dH: -21.6, kS: 0.10 },
   SO2: { species: 'SO2', KH: 1.3, dH: -26.2, kS: 0.04 },

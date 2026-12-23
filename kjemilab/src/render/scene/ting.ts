@@ -121,6 +121,8 @@ export class Ting {
     const magnet = rpm > 0 && w.barn(id).some((b) => b.type === 'rorermagnet');
     v.vaeske.rorer = magnet ? 'magnet' : stav ? 'stav' : 'glasset'; v.vaeske.rpm = magnet ? rpm : 0;
   }
+  /** Kanten elektroden henger over eller lener seg mot, sett fra bunnen av elektroden. */
+  kant: Kontekst['kant'] = null;
   private kontekst(): Kontekst {
     const w = this.c.world, o = this.o, k: Kontekst = { storrelse: o.storrelse };
     if (o.mix) { k.visuell = w.visuell(o.id); if (this.filter) k.visuell = this.filter(k.visuell); }
@@ -135,11 +137,11 @@ export class Ting {
       case 'rorermagnet': k.rpm = o.parent ? plateRpm(this) : 0; break;
       case 'propell': k.montert = o.parent?.slot === 'aksel'; break;
       case 'varmespiral': case 'elektrode': {
-        const f = o.parent && w.objekt(o.parent.id), t = f && this.c.ting.get(f.id); k.flate = null; k.kant = null;
+        const f = o.parent && w.objekt(o.parent.id), t = f && this.c.ting.get(f.id); k.flate = null; this.kant = k.kant = null;
         if (t?.view && f) {
           _p.copy(this.object.position); t.object.worldToLocal(_p); const p = t.view.profile;
           if (f.mix && !f.mix.isEmpty) k.flate = w.niva(f) - _p.y;
-          if (o.type === 'elektrode' && o.parent!.slot === 'i' && !o.state.krok && p.form?.type !== 'u') { const R = (p.inner[p.inner.length - 1][0] + p.outer[p.outer.length - 1][0]) * 0.005; k.kant = { x: R - Math.hypot(_p.x, _p.z), y: p.height * 0.01 - _p.y }; }
+          if (o.type === 'elektrode' && o.parent!.slot === 'i' && !o.state.krok && p.form?.type !== 'u') { const R = (p.inner[p.inner.length - 1][0] + p.outer[p.outer.length - 1][0]) * 0.005; this.kant = k.kant = { x: R - Math.hypot(_p.x, _p.z), y: p.height * 0.01 - _p.y }; }
         }
         break;
       }

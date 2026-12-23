@@ -25,6 +25,8 @@ export const COUPLES: RedoxCouple[] = [
   m('Co+2', 'Co', 2, -0.28, 0.2, 0.2, { eta: 0.15 }), m('Ni+2', 'Ni', 2, -0.257, 0.2, 0.1, { eta: 0.15 }), m('Sn+2', 'Sn', 2, -0.1375, 1, 0.5), m('Pb+2', 'Pb', 2, -0.1262, 1, 0.4),
   p('H+/H2', { 'aq:H+': 2 }, 2, { 'g:H2': 1 }, 0, 1, 0, { eta: 0.3 }),
   m('Bi+3', 'Bi', 3, 0.308, 1, 0.3), m('Cu+2', 'Cu', 2, 0.3419, 1, 0.6), m('Cu+', 'Cu', 1, 0.521, 1, 0.3), m('Ag+', 'Ag', 1, 0.7996, 1, 0.3), m('Hg+2', 'Hg', 2, 0.851, 1, 0.3),
+  p('AuCl4-/Au', { 'aq:AuCl4-': 1 }, 3, { 's:Au': 1, 'aq:Cl-': 4 }, 1.002, 1, 0),
+  p('Hg+2/Hg2+2', { 'aq:Hg+2': 2 }, 2, { 'aq:Hg2+2': 1 }, 0.92, 0.3, 0), p('Hg2Cl2/Hg', { 's:Hg2Cl2': 1 }, 2, { 's:Hg': 2, 'aq:Cl-': 2 }, 0.268, 1, 0),
   p('AgCl/Ag', { 's:AgCl': 1 }, 1, { 's:Ag': 1, 'aq:Cl-': 1 }, 0.2223, 0.05, 0),
   p('PbSO4/Pb', { 's:PbSO4': 1 }, 2, { 's:Pb': 1, 'aq:SO4-2': 1 }, -0.3588, 0.01, 0),
   p('PbO2/PbSO4', { 's:PbO2': 1, 'aq:SO4-2': 1, 'aq:H+': 4 }, 2, { 's:PbSO4': 1, H2O: 2 }, 1.6913, 0, 0),
@@ -55,6 +57,7 @@ export const COUPLES: RedoxCouple[] = [
   p('ClO-/Cl-', { 'aq:ClO-': 1, 'aq:H+': 2 }, 2, { 'aq:Cl-': 1, H2O: 1 }, 1.705, 1, 0),
   p('ClO-/Cl2', { 'aq:ClO-': 2, 'aq:H+': 4 }, 2, { 'aq:Cl2': 1, H2O: 2 }, 2.02, 0, 0),
   p('ClO3-/Cl-', { 'aq:ClO3-': 1, 'aq:H+': 6 }, 6, { 'aq:Cl-': 1, H2O: 3 }, 1.451, 0.001, 0, { syre: 1 }),
+  p('BrO-/Br-', { 'aq:BrO-': 1, 'aq:H+': 2 }, 2, { 'aq:Br-': 1, H2O: 1 }, 1.594, 0.3, 0),
   p('BrO3-/Br2', { 'aq:BrO3-': 2, 'aq:H+': 12 }, 10, { 'aq:Br2': 1, H2O: 6 }, 1.482, 0.05, 0, { syre: 0.3 }),
   p('BrO3-/Br-', { 'aq:BrO3-': 1, 'aq:H+': 6 }, 6, { 'aq:Br-': 1, H2O: 3 }, 1.423, 0, 0),
   p('IO3-/I2', { 'aq:IO3-': 2, 'aq:H+': 12 }, 10, { 'aq:I2': 1, H2O: 6 }, 1.195, 1, 0, { syre: 0.003 }),
@@ -94,7 +97,7 @@ export const COUPLES: RedoxCouple[] = [
  * sjelden av andre løste stoffer (de feller eller danner komplekser i stedet), og løst O₂ er spinnforbudt og treg.
  */
 export const BARE_LISTET = new Set([
-  'O2/H2O', 'Fe(CN)6-3/-4', 'S2O8-2/SO4-2', 'Cu+2/CuI', 'Cu+2/CuCl', 'AgCl/Ag', 'PbSO4/Pb',
+  'O2/H2O', 'Fe(CN)6-3/-4', 'S2O8-2/SO4-2', 'Cu+2/CuI', 'Cu+2/CuCl', 'AgCl/Ag', 'PbSO4/Pb', 'Hg2Cl2/Hg', 'Hg+2/Hg2+2',
   ...COUPLES.filter((c) => /^\w+\+\d?\/[A-Z][a-z]?$/.test(c.id) && Object.keys(c.red).some((r) => r.startsWith('s:'))).map((c) => c.id),
 ]);
 
@@ -104,11 +107,12 @@ export const BARE_LISTET = new Set([
  */
 export const PARFAKTOR: Record<string, number> = {
   // Overtatt av kuraterte reaksjoner
+  'Cu+2/Cu+|S4O6-2/S2O3-2': 0,
   'H2O2/H2O|O2/H2O2': 0, 'H2O2/H2O|I2/I-': 0, 'O2/H2O|Fe+2/Fe': 0, 'MnO4-/Mn+2|CO2/C2O4-2': 0, 'IO3-/I2|I2/I-': 0, 'IO3-/I2|SO4-2/SO3-2': 0, 'IO3-/I2|O2/H2O2': 0, 'Fe+3/Fe+2|O2/H2O2': 0, 'I2/I-|O2/H2O2': 0, 'Cu+2/Cu+|O2/H2O2': 0,
   // Tiosulfat: jod gir tetrationat, sterkere oksidanter går helt til sulfat
   'I2/I-|SO4-2/S2O3-2': 0, 'Fe+3/Fe+2|SO4-2/S2O3-2': 0, 'Cu+2/Cu+|SO4-2/S2O3-2': 0, 'H2O2/H2O|SO4-2/S2O3-2': 0,
   'Fe+3/Fe+2|S4O6-2/S2O3-2': 0.003, 'S2O8-2/SO4-2|S4O6-2/S2O3-2': 1e-6, 'H2O2/H2O|S4O6-2/S2O3-2': 2e-5,
-  'Cl2/Cl-|S4O6-2/S2O3-2': 0, 'Br2/Br-|S4O6-2/S2O3-2': 0, 'ClO-/Cl-|S4O6-2/S2O3-2': 0, 'Cr+3/CrO4|S4O6-2/S2O3-2': 0, 'VO2+/VO+2|SO4-2/S2O3-2': 0,
+  'BrO-/Br-|S4O6-2/S2O3-2': 0, 'BrO-/Br-|Br2/Br-': 0, 'BrO-/Br-|O2/H2O2': 1, 'Cl2/Cl-|S4O6-2/S2O3-2': 0, 'Br2/Br-|S4O6-2/S2O3-2': 0, 'ClO-/Cl-|S4O6-2/S2O3-2': 0, 'Cr+3/CrO4|S4O6-2/S2O3-2': 0, 'VO2+/VO+2|SO4-2/S2O3-2': 0,
   'MnO4-/Mn+2|S4O6-2/S2O3-2': 0, 'MnO4-/MnO2|S4O6-2/S2O3-2': 0, 'MnO4-/MnO4-2|S4O6-2/S2O3-2': 0, 'MnO4-2/MnO2|S4O6-2/S2O3-2': 0,
   // Permanganat og jern(II) reagerer på et øyeblikk (k > 10⁴ L/(mol·s)), så ekvivalenspunktet blir skarpt
   'MnO4-/Mn+2|Fe+3/Fe+2': 20,
@@ -132,7 +136,9 @@ export const PARFAKTOR: Record<string, number> = {
   // Kobber og sølv: disproporsjonering av Cu⁺, og reduksjon med askorbinsyre, tinn(II) og sulfitt
   'Cu+/Cu|Cu+2/Cu+': 1, 'Cu+2/Cu+|Cu+2/Cu': 0, 'Cu+2/CuI|dehydroaskorbinsyre/askorbat': 0.05, 'Cu+2/Cu+|dehydroaskorbinsyre/askorbat': 1e-3, 'Cu+2/Cu|dehydroaskorbinsyre/askorbat': 1e-4,
   'Cu+2/Cu+|SO4-2/SO3-2': 1e-3, 'Cu+2/CuI|SO4-2/SO3-2': 0.05, 'Cu+2/CuCl|SO4-2/SO3-2': 1e-3, 'Cu+2/Cu+|S/S-2': 0,
-  'Ag+/Ag|dehydroaskorbinsyre/askorbat': 0.05, 'Ag+/Ag|Sn+4/Sn+2': 0.3, 'Ag+/Ag|SO4-2/SO3-2': 1e-4, 'Hg+2/Hg|Sn+4/Sn+2': 0.3,
+  'Ag+/Ag|dehydroaskorbinsyre/askorbat': 0.05, 'Ag+/Ag|Sn+4/Sn+2': 0.3, 'Ag+/Ag|SO4-2/SO3-2': 1e-4, 
+  // Tinn(II) tar kvikksølv(II) i to trinn: først hvitt Hg₂Cl₂, så grått kvikksølv
+  'Hg+2/Hg|Sn+4/Sn+2': 0, 'Hg+2/Hg2+2|Sn+4/Sn+2': 0.3, 'Hg2Cl2/Hg|Sn+4/Sn+2': 0.3,
   // Oksalat, metanoat, nitritt: bare de sterkeste oksidantene
   'Cr+3/CrO4|CO2/C2O4-2': 1e-4, 'Fe+3/Fe+2|CO2/C2O4-2': 0, 'I2/I-|CO2/C2O4-2': 0, 'Cu+2/Cu+|CO2/C2O4-2': 0, 'H2O2/H2O|CO2/C2O4-2': 0,
   'Fe+3/Fe+2|CO2/HCOO-': 0, 'I2/I-|CO2/HCOO-': 0, 'Cu+2/Cu+|CO2/HCOO-': 0,

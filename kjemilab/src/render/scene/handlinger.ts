@@ -12,7 +12,7 @@ import { Pulver } from '../effects/index.ts';
 import type { UtstyrInstans } from '../equipment.ts';
 import { handkurve, omslag, rist, sving } from '../vessel/bevegelse.ts';
 import { VesselView } from '../vessel/VesselView.ts';
-import { klem, mykt, type Ctx } from './felles.ts';
+import { klem, mykt, tilQ, tilV, type Ctx } from './felles.ts';
 import { fargeAv, stilk, Utlop, type Farge } from './strommer.ts';
 import { plateRpm, type Ting } from './ting.ts';
 
@@ -64,6 +64,7 @@ export class Handlinger {
       const x = a.action, id = x.a === 'rist' ? x.id : x.a === 'titrer' ? (a.data.kolbe as string) : null; if (!id) continue; const t = this.c.ting.get(id); if (!t?.view) continue;
       if (x.a === 'titrer' && (plateRpm(t) > 0 || a.data.fase === 'venter')) continue;
       aktive.add(id); let s = this.sving.get(id); if (!s || s.uid !== a.uid) this.sving.set(id, (s = { p: t.fjaer.p.clone(), q: t.fjaer.q.clone(), t: s?.t ?? 0, uid: a.uid, s: s?.s ?? 0 }));
+      if (x.a === 'titrer') { const P = w.worldPose(id), f = 1 - Math.exp(-dt * 9); s.p.lerp(tilV(P.pos, _a), f); s.q.slerp(tilQ(P, _q), f); } // kolben kan være på vei bort under byretta når titreringen begynner
       s.t += dt; const ror = utstyr(t.o.type).tags.includes('reagensrør'), rister = x.a === 'rist', maal = rister ? omslag(a.t, Math.max(a.varighet, a.t), 0.45, 0.5) : 0.6; s.s += (maal - s.s) * Math.min(1, dt * 6);
       const h = ror ? rist(s.t, s.s) : sving(s.t, s.s, rister ? 2.05 : 1.7, rister ? 0.011 : 0.0055), loft = rister ? (t.o.parent ? 0.06 : 0.022) * omslag(a.t, Math.max(a.varighet, a.t), 0.35, 0.35) : 0;
       const st = (t.styrt ??= { p: new Vector3(), q: new Quaternion(), wp: 60, wq: 60 }); st.p.copy(s.p).add(_a.set(h.dx, h.dy + loft, h.dz)); st.q.setFromAxisAngle(_a.set(1, 0, 0), h.rx).multiply(_q.setFromAxisAngle(_b.set(0, 0, 1), h.rz)).multiply(s.q);

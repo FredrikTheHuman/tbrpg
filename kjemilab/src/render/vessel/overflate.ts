@@ -5,7 +5,7 @@ import { heightAt, profileRadius, volumeAt, type P2 } from '../../lab/profiles.t
 /** Volum (mL) under planet {p : p·n = c} inne i rotasjonsprofilen. */
 export function volumUnderPlan(inner: readonly P2[], n: Vector3, c: number, lag = 72): number {
   const y0 = inner[0][1], y1 = inner[inner.length - 1][1], h = (y1 - y0) / lag, t = Math.hypot(n.x, n.z);
-  if (t < 1e-5) return volumeAt(inner, n.y > 0 ? c / n.y : y1);
+  if (t < 1e-5) return n.y > 0 ? volumeAt(inner, c / n.y) : volumeAt(inner, y1) - volumeAt(inner, c / n.y); // opp ned: væsken er alt over planet
   let V = 0;
   for (let i = 0; i < lag; i++) {
     const y = y0 + (i + 0.5) * h, r = profileRadius(inner, y), s = (c - y * n.y) / t;
@@ -17,7 +17,7 @@ export function volumUnderPlan(inner: readonly P2[], n: Vector3, c: number, lag 
 
 /** Planets høyde c langs normalen n slik at volumet under blir mL. */
 export function hoydeForVolum(inner: readonly P2[], n: Vector3, mL: number): number {
-  if (Math.hypot(n.x, n.z) < 1e-4) return heightAt(inner, mL) * n.y;
+  if (Math.hypot(n.x, n.z) < 1e-4) return heightAt(inner, n.y > 0 ? mL : Math.max(0, volumeAt(inner, inner[inner.length - 1][1]) - mL)) * n.y;
   const R = Math.max(...inner.map((q) => q[0])), H = inner[inner.length - 1][1];
   let lo = -R - Math.abs(H), hi = R + Math.abs(H);
   for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (volumUnderPlan(inner, n, m) < mL) lo = m; else hi = m; }

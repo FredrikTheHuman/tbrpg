@@ -3,7 +3,7 @@ import type { AqSpeciesDef, Band, ComponentDef, KineticReaction, RateCtx, RedoxC
 import * as registry from './registry.ts';
 import { redoksRater, type RedoksRate } from './redoxmotor.ts';
 import { delLadning, molarMasse, penFormel, tolkFormel } from './formula.ts';
-import { RESERVE } from './gases.ts';
+import { HENRY, henry, RESERVE } from './gases.ts';
 import { cpAnslag, cpKomponent, LN10, R, V_PROTON, vKomponent, VANN } from './thermo.ts';
 import { config } from './config.ts';
 import { epsAt, LAMBDA } from './spectra.ts';
@@ -229,6 +229,25 @@ export class ChemDb {
     v = sys.lnIAP(f, L);
     this.kCache.set(key, v);
     return v;
+  }
+
+  /**
+   * Så mye av et stoff kan en løsning inneholde, mol/L. Lettløselige: løselighetskurven. Tungtløselige: tre ganger det løselighetsproduktet
+   * alene gir, for ionepar og aktivitet øker løseligheten. Gasser: 10 bar, mer enn i en brusflaske. Infinity når tabellene ikke setter noen grense.
+   */
+  metning(i: StoffInfo, T: number): number {
+    const aq = i.s.aq;
+    if (i.s.fase === 'g') return HENRY[i.s.id] ? 10 * henry(HENRY[i.s.id], T) : Infinity;
+    if (!aq || aq.fri) return Infinity;
+    if (aq.s) {
+      const n = loselighetskurve(aq.s, T - 273.15) / i.M, sys = this.system(Object.keys(aq.stoich)), v = new Float64Array(sys.nc);
+      for (const k in aq.stoich) v[sys.idx.get(k)!] += n * aq.stoich[k];
+      return n / sys.volum(v, 100 / VANN.M + n * (aq.h2o ?? 0), T);
+    }
+    if (aq.logK === undefined || (aq.stoich['H+'] ?? 0) > 0) return aq.logK === undefined ? Infinity : 1;
+    let lg = this.lnKs(i, T) / LN10, n = 0;
+    for (const k in aq.stoich) { const a = Math.abs(aq.stoich[k]); if (k === 'H+') lg -= 14 * a; lg -= a * Math.log10(a); n += a; }
+    return Math.max(1e-9, 3 * 10 ** (lg / n));
   }
 
   /** Volumbidrag og varmekapasitet for komponenter. */

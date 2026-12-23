@@ -1,6 +1,6 @@
 /** Prøver man gjør med et verktøy i hånda: gassprøve med flis, indikatorpapir, flammetest, oppvarming i flammen og magnet. */
 import { molarMasse, tolkFormel } from '../chem/formula.ts';
-import { romluft } from '../chem/gases.ts';
+import { psatVann, Rbar, romluft } from '../chem/gases.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
 import type { ChemEvent } from '../chem/types.ts';
@@ -8,6 +8,7 @@ import { gripepose, hold, type Driver } from './actions.ts';
 import { anker, hoydeAv, profilAv, randvolum, rRand, utstyr } from './catalog.ts';
 import { BRENSEL, flamme } from './heat.ts';
 import { fargPapir, lakmusNavn } from './instruments.ts';
+import { klem } from './geom.ts';
 import { apning } from './transfer.ts';
 import type { Action, Activity, LabObject, Vec3 } from './types.ts';
 import { Avbrudd, stor, type World } from './world.ts';
@@ -57,6 +58,7 @@ export function kjorTest(w: World, a: TestAction, act: Activity): Driver {
   if (w.erOpptatt(v.id)) throw new Avbrudd(`Vent til du er ferdig med ${w.navnB(v)}.`);
   const iFlamme = i.state.tent !== undefined && !i.mix;
   if (v.type === 'lakmuspapir' || v.type === 'phpapir') return papir(w, v, krevInnhold(w, i), a, act);
+  if (v.type === 'pinsett') return trekkTrad(w, v as Beholder, krevInnhold(w, i), a, act);
   if (v.type === 'magnet') return magnet(w, v as Beholder, krevInnhold(w, i), a, act);
   if (iFlamme && T.includes('flis')) return tennMed(w, v, i, act);
   if (iFlamme && v.mix && BRENSEL[i.state.brensel as string] && T.includes('beholder') && rRand(profilAv(v)!) > 0.018) return overLys(w, v as Beholder, i, a, act);
@@ -93,14 +95,14 @@ function gassprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: Acti
   if (!v.state.tent && !v.state.glor) throw new Avbrudd(v.type === 'treflis' ? 'Tenn flisa først. Blås den ut hvis du skal ha en glødende flis.' : `Tenn ${w.navnB(v)} først.`);
   const pr = w.barn(i.id, 'munn')[0];
   if (pr) throw new Avbrudd(pr.type === 'gummipropp' ? 'Ta ut proppen først.' : `Ta bort ${w.navnB(pr)} først.`);
-  if (i.state.invertert && i.parent) throw new Avbrudd(`Ta ${w.navnB(i)} opp av karet først. Hold tommelen eller en glassplate over åpningen.`);
+  if (i.state.invertert && i.parent) throw new Avbrudd(i.parent.slot === 'munn' ? `Løft ${w.navnB(i)} av først, og hold det fortsatt opp ned.` : `Ta ${w.navnB(i)} opp av karet først. Hold tommelen eller en glassplate over åpningen.`);
   if (i.type === 'hoffmannapparat') return hofmannprove(w, v, i, a, act);
   if (i.type === 'gassproyte') throw new Avbrudd('Slipp gassen over i et reagensrør før du tester den.');
   if (i.state.kork) i.state.kork = false;
   const s = a.s ?? 3, INN = 0.8, start = w.worldPose(v.id), m = utstyr(v.type).modell ?? v.type;
   const spiss = anker(m, 'flamme'), g = anker(m, 'grep'), skaft: Vec3 = Math.hypot(...g.map((x, k) => x - spiss[k])) > 0.01 ? g : [spiss[0], spiss[1] + 0.1, spiss[2]];
   act.data = { fase: 'inn', hvor: 'munning' };
-  let vurdert = false;
+  let vurdert = false, brant = false;
   return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (_dt, x) => {
     const ap = apning(w, i), dypt = Math.min(0.02, hoydeAv(i) * 0.15) * (i.state.invertert ? -1 : 1);
     hold(w, v.id, start, gripepose(spiss, skaft, [ap.pos[0], ap.pos[1] - (x.t > INN ? dypt : -0.01), ap.pos[2]], [0.75, 0.6, 0.35]), x.t / INN);
@@ -108,10 +110,20 @@ function gassprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: Acti
     if (!vurdert) {
       vurdert = true; x.data.fase = 'test';
       i.state.tett = false;
-      vurder(w, v, i, act);
+      const torr = i.mix.volume < 0.02; vurder(w, v, i, act); brant = torr && !!w.rt(i.id).tentTil && w.rt(i.id).tentTil > w.t;
     }
+    if (brant) brant = !dugg(w, i, act);
     return x.t >= INN + s;
   } };
+}
+
+/** Vanndampen fra forbrenningen i et tørt glass slår seg ned på det kalde glasset. true når det er meldt. */
+function dugg(w: World, i: Beholder, act: Activity): boolean {
+  const g = i.mix.state.gas, over = (g.H2O ?? 0) - (psatVann(w.Tamb) * randvolum(i)) / 1000 / (Rbar * w.Tamb);
+  if (over < 2e-5) return false;
+  g.H2O -= over; i.mix.add({ sub: 'H2O', g: over * 18.015, T: w.Tamb - 273.15 }); i.state.dugg = 1; w.endret(i.id);
+  meld(w, act, i, ['test-dugg'], `Innsiden av ${w.navnB(i)} dugger. Det er dannet vann.`, { type: ['forbrenning'], forklaring: 'Hydrogenet i gassen blir til vanndamp når det brenner, og dampen kondenserer på det kalde glasset. Hvitt, vannfritt kobbersulfat blir blått av det.' });
+  return true;
 }
 
 /** Åpne krana på en arm av Hofmann-apparatet og før flisa til tuten. */
@@ -278,7 +290,7 @@ function overLys(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activi
     if (i.state.tent) {
       const n = (FANGET * b.W * dt) / (b.kJg * 1000) / molarMasse(b.formel);
       g.O2 = Math.max(0, (g.O2 ?? 0) - n * o2); g.CO2 = (g.CO2 ?? 0) + n * C; g.H2O = (g.H2O ?? 0) + (1 - DUGG) * n * h2o; dugg += DUGG * n * h2o;
-      if (dugg > 2e-5) legg();
+      if (dugg > 2e-5) { legg(); v.state.dugg = 1; }
       if (!meldtDugg && x.t > INN + 1.5) { meldtDugg = true; meld(w, act, v, ['test-dugg'], `Innsiden av ${w.navnB(v)} dugger. Når ${w.navnB(i)} brenner, dannes det vann.`, { type: ['forbrenning'], forklaring: 'Hydrogenet i brenselet blir til vanndamp, som kondenserer på det kalde glasset.' }); }
       if ((gassandeler(m).O2 ?? 0) < 0.16 && !sluttet) {
         sluttet = true; i.state.tent = false; w.lyd('sus', i.id, 0.2);
@@ -345,3 +357,35 @@ function magnet(w: World, v: Beholder, i: Beholder, _a: TestAction, act: Activit
     return x.t >= 3;
   } };
 }
+
+// ---------------------------------------------------------------- nylontråd
+
+/** Polymerer som dannes på grenseflaten mellom to væsker og kan trekkes opp som en tråd. Tørr masse per cm tråd er et anslag. */
+const TRADSTOFF: Record<string, string> = { 'nylon-6.10': 'nylon', 'nylon-6.6': 'nylon' }, MG_PER_CM = 0.8;
+
+/** Grip hinnen der væskene møtes, og trekk. Ny hinne dannes på den ferske grenseflaten, så tråden vokser til et av stoffene er brukt opp. */
+function trekkTrad(w: World, v: Beholder, i: Beholder, a: TestAction, act: Activity): Driver {
+  const hinne = () => i.mix.state.solids.filter((l) => TRADSTOFF[l.sub] && l.mol > 1e-7), sub = hinne()[0]?.sub;
+  if (!sub) throw new Avbrudd(`Det er ingen hinne å gripe i ${w.navnB(i)}. Hell løsningen av syrekloridet forsiktig oppå løsningen av diaminet, så det dannes nylon der de møtes.`);
+  if (!v.mix.isEmpty && !v.mix.state.solids.every((l) => l.sub === sub)) throw new Avbrudd('Legg fra deg det du holder i pinsetten først.');
+  if (w.barn(i.id, 'munn').length) throw new Avbrudd(`Ta av ${w.navnB(w.barn(i.id, 'munn')[0])} først.`);
+  const s = klem(a.s ?? 30, 2, 600), INN = 0.8, start = w.worldPose(v.id), modell = utstyr(v.type).modell ?? v.type, spiss = anker(modell, 'spiss'), M = molarMasse(substance.get(sub)!.formula);
+  const cm0: number = v.state.trad?.cm ?? 0; let cm = cm0;
+  let sagt = cm0 > 0, tomt = 0;
+  act.data = { fase: 'inn', hvor: 'væske', trad: 0 };
+  return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (dt, x) => {
+    const flate = w.verdenspunkt(i.id, [0, w.niva(i), 0]), opp = klem((x.t - INN) / 3, 0, 1) * (hoydeAv(i) + 0.1);
+    hold(w, v.id, start, gripepose(spiss, [spiss[0], spiss[1] + 0.12, spiss[2]], [flate[0], flate[1] + opp, flate[2]], [0.45, 0.9, 0.1]), x.t / INN);
+    if (x.t < INN) return false;
+    x.data.fase = 'trekk';
+    const r = w.rt(i.id); r.mem.ferskTil = w.t + 0.5; r.aktivTil = w.t + 3; // stoffene møtes like lett på den ferske grenseflaten som ved omrøring
+    let igjen = 2e-5 * dt; // omtrent 5,6 mg nylon i sekundet, 7 cm tråd
+    for (const l of hinne()) if (l.sub === sub && igjen > 0) { const n = Math.min(igjen, l.mol); igjen -= n; i.mix.taFast(sub, n); v.mix.leggFast({ sub, mol: n, form: 'trad', area: n * M * 40, susp: 0 }); cm += (n * M * 1000) / MG_PER_CM; }
+    w.endret(i.id); w.endret(v.id); x.data.trad = cm - cm0; v.state.trad = { sub, cm };
+    if (!sagt && cm > 3) { sagt = true; meld(w, act, i, ['nylon-trad'], 'En hvit, fuktig tråd følger med pinsetten opp. Ny hinne dannes med en gang der de to væskene møtes.', { type: ['organisk', 'polymerisering'], forklaring: 'Når hinnen løftes bort, møtes diaminet i vannet og syrekloridet i den upolare væsken på nytt, og det dannes mer nylon.' }); }
+    tomt = igjen > 1.95e-5 * dt ? tomt + dt : 0;
+    if (tomt > 5) { act.resultat = `Tråden slapp. Den ble ${lengde(cm)}. Det dannes ikke mer nylon, for ett av stoffene er brukt opp.`; return true; }
+    return x.t >= INN + s;
+  }, slutt: () => { if (tomt <= 5) act.resultat = `Tråden er ${lengde(cm)}.`; } };
+}
+const lengde = (cm: number): string => (cm < 100 ? `${Math.round(cm)} cm lang` : `${(cm / 100).toFixed(1).replace('.', ',')} m lang`);
