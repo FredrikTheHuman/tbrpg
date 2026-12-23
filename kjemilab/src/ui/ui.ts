@@ -16,7 +16,7 @@ import { Inspektor } from './inspektor.ts';
 import { Journalpanel } from './journal.ts';
 import { Kjemikalieskap } from './kjemikalier.ts';
 import { Kommandolinje } from './kommando.ts';
-import { Reaksjonslogg, type Kontekst, type Panel, type PanelId } from './kontekst.ts';
+import { Reaksjonslogg, type Kontekst, type Panel, type PanelId, kanFylles } from './kontekst.ts';
 import { hjelp, innstillinger, omvisning, oppsett, Sprett, type MenyValg } from './meny.ts';
 import { Oppslag } from './oppslag.ts';
 import { pentHtml, stor, varighet, volum } from './tekst.ts';
@@ -118,6 +118,11 @@ export class Ui implements Kontekst {
     const ny = o?.id ?? null, endret = ny !== this.id;
     this.id = ny; if (ny) this.sistId = ny;
     this.inspektor.vis(o ?? null);
+    if (endret && ny && erSmal()) {
+      if (this.apent) this.apne(null); // på mobil ligger panelet oppå, og da ser man ikke det man nettopp valgte
+      // Fingeren som traff glasset, skal ikke også treffe det som dukker opp under den
+      if (erBeroring()) { const e = this.inspektor.el; e.style.pointerEvents = 'none'; setTimeout(() => { e.style.pointerEvents = ''; }, 380); }
+    }
     if (endret) { this.send('velgObjekt', ny); this.utsnitt(); }
   }
   utfor(a: Action): boolean {
@@ -153,7 +158,7 @@ export class Ui implements Kontekst {
   // ---------------------------------------------------------------- angre
 
   husk(data: unknown = this.t.lab.lagre()): void { this.angreliste.push(data); if (this.angreliste.length > 12) this.angreliste.shift(); }
-  private angre(): void {
+  angre(): void {
     const d = this.angreliste.pop(); if (!d) return this.varsel('info', 'Det er ikke noe å angre.');
     this.rekker = []; this.t.runner?.stopp(); this.velg(null); this.glem(); this.t.lab.gjenopprett(d); this.varsel('info', 'Angret. Benken er som før.');
   }
@@ -178,7 +183,7 @@ export class Ui implements Kontekst {
 
   def(o: LabObject): EquipmentDef | undefined { return this.t.lab.katalog().find((d) => d.id === o.type); }
   navn(o: LabObject | ObjId): string { return navnPaa(this.t.lab, o); }
-  beholdere(): LabObject[] { return [...this.t.lab.objekter()].filter((o) => o.mix); }
+  beholdere(): LabObject[] { return [...this.t.lab.objekter()].filter((o) => o.mix && kanFylles(o, this.def(o))); }
   nyId(type: string): ObjId { return ledigId(this.t.lab, type); }
   velgMal(tittel: string, kan: (o: LabObject) => boolean, ferdig: (o: LabObject) => void): void { this.inspektor.sporMal(tittel, kan, ferdig); }
 
@@ -232,7 +237,7 @@ export class Ui implements Kontekst {
     this.tidKnapp = h('button.ikonknapp', { type: 'button', onclick: () => this.settPause(!this.t.tid.pause) });
     this.temaKnapp = h('button.ikonknapp', { type: 'button', onclick: () => this.endre({ tema: this.inn.tema === 'dag' ? 'mørk' : 'dag' }) });
     this.visTema();
-    return h('div.topp', { role: 'toolbar', 'aria-label': 'Tid og innstillinger' }, h('div.tid', null, this.tidKnapp, this.klokke, this.farter, this.fartSmal), h('i.skille'), this.temaKnapp,
+    return h('div.topp', { role: 'toolbar', 'aria-label': 'Tid og innstillinger' }, h('div.tid', null, this.tidKnapp, this.klokke, this.farter, this.fartSmal), h('i.skille'), h('button.ikonknapp', { type: 'button', 'data-m': 'oversikt', 'aria-label': 'Vis hele benken', title: 'Vis hele benken (0)', onclick: () => this.send('kameraMot', 'benk') }, ikonEl('oversikt')), this.temaKnapp,
       m('oppsett', 'lagre', 'Lagre og åpne benker', () => oppsett(this.meny)), m('innstillinger', 'innstillinger', 'Innstillinger', () => innstillinger(this.meny)), m('hjelp', 'hjelp', 'Hjelp', () => hjelp(this.meny)));
   }
   private settPause(p: boolean): void { this.t.tid.pause = p; this.visTid(); }
@@ -251,7 +256,7 @@ export class Ui implements Kontekst {
     this.rot.dataset.tema = this.inn.tema; this.visTema();
     this.send('innstilling', this.inn);
   }
-  private nullstill(): void { const tom = ![...this.t.lab.objekter()].length; if (!tom) this.husk(); this.rekker = []; this.t.runner?.stopp(); this.t.lab.nullstill(); this.glem(); this.velg(null); this.sprett.lukk(false); this.varsel('info', 'Benken er ryddet.', tom ? {} : { ms: 9000, knapp: { navn: 'Angre', gjor: () => this.angre() } }); }
+  private nullstill(): void { const tom = ![...this.t.lab.objekter()].length; if (!tom) this.husk(); this.rekker = []; this.t.runner?.stopp(); this.t.lab.nullstill(); this.glem(); this.velg(null); this.sistId = null; this.sprett.lukk(false); (this.paneler.find((p) => p instanceof Utstyrsskap) as Utstyrsskap | undefined)?.forfra(); this.send('kameraMot', 'benk'); this.varsel('info', 'Benken er ryddet.', tom ? {} : { ms: 9000, knapp: { navn: 'Angre', gjor: () => this.angre() } }); }
 
   // ---------------------------------------------------------------- hendelser fra labverdenen
 
@@ -279,7 +284,7 @@ export class Ui implements Kontekst {
   }
   /** Ett glass om gangen, så det ikke merkes. */
   private folgFarge(): void {
-    const l = this.beholdere(), o = l[this.fargeNr++ % Math.max(1, l.length)], a = o && this.t.lab.analyse(o); if (o && a && a.vPolar > 0.01) { const f = fargekilde(a, this.t.lab.visual(o)); if (f || !this.farger.get(o.id)) this.farger.set(o.id, f); }
+    const l = [...this.t.lab.objekter()].filter((x) => x.mix), o = l[this.fargeNr++ % Math.max(1, l.length)], a = o && this.t.lab.analyse(o); if (o && a && a.vPolar > 0.01) { const f = fargekilde(a, this.t.lab.visual(o)); if (f || !this.farger.get(o.id)) this.farger.set(o.id, f); }
   }
 
   // ---------------------------------------------------------------- til grafikken
@@ -350,7 +355,13 @@ export class Ui implements Kontekst {
     if (p) return gjor(() => this.apne(this.apent === p ? null : p.id));
     const v = this.valgt(), knappIFokus = m.matches?.('button, a, summary, [role=tab]');
     switch (e.key) {
-      case '/': return gjor(() => { if (this.skjult) this.vis(true); this.kommando.fokus(); });
+      case '0': return gjor(() => this.send('kameraMot', 'benk'));
+      case '/': return gjor(() => {
+        if (this.skjult) this.vis(true);
+        // Under et forsøk er skrivefeltet gjemt til man ber om det
+        const f = this.rot.querySelector('.kommando')!; this.rot.classList.add('skriver'); this.kommando.fokus();
+        const bort = () => setTimeout(() => { if (f.contains(document.activeElement)) return; this.rot.classList.remove('skriver'); f.removeEventListener('focusout', bort); }, 150); f.addEventListener('focusout', bort);
+      });
       case ' ': if (knappIFokus || m.matches?.('input')) return; return gjor(() => { const r = this.t.runner; if (r?.modus === 'demo') { if (r.spiller) r.pause(); else r.spill(); this.avspiller.oppdater(); } else this.settPause(!this.t.tid.pause); });
       case '+': case '=': case '-': return gjor(() => this.endreFart(e.key === '-' ? -1 : 1));
       case 'h': case 'H': return gjor(() => { this.rot.querySelector('.vis-igjen')?.remove(); this.vis(this.skjult); });

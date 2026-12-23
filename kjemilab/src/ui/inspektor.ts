@@ -3,6 +3,7 @@ import { component, aqSpecies } from '../chem/registry.ts';
 import { linearToHex } from '../chem/spectra.ts';
 import { lagvis } from '../chem/nivaa.ts';
 import { profilAv } from '../lab/catalog.ts';
+import { phpapirFarge } from '../lab/instruments.ts';
 import { KONTAKTNAVN, kontaktAv, polAv } from '../lab/strom-geometri.ts';
 import type { Action, EquipmentDef, Kontroll, LabObject, ObjId, Tube } from '../lab/types.ts';
 import { bytt, erBeroring, esc, h, settHtml, settTekst } from './dom.ts';
@@ -42,12 +43,14 @@ export class Inspektor {
   private knapper = h('div.handlinger');
   private skjema = h('form.mal-skjema', { hidden: true });
   private mal: Mal | null = null;
-  private alle = false;
+  private alle = false; private visSvar = '';
+  /** Det man skal finne i forsøket, står ikke i panelet før man er ferdig, eller ber om å få se det. */
+  private hemmelig(o: LabObject): boolean { const r = this.k.t.runner, f = r?.forsok; return !!f?.ukjent?.includes(o.id) && !!r!.modus && r!.steg < f.steg.length && this.visSvar !== f.id && !!o.mix && !o.mix.isEmpty; }
 
   constructor(k: Kontekst) {
     this.k = k;
     this.skjer.append(this.skjerInn);
-    this.innhold.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.vis-alle')) { this.alle = !this.alle; this.oppdater(); } });
+    this.innhold.addEventListener('click', (e) => { const m = e.target as HTMLElement; if (m.closest('.vis-svar')) { this.visSvar = this.k.t.runner?.forsok?.id ?? ''; this.oppdater(); } else if (m.closest('.vis-alle')) { this.alle = !this.alle; this.oppdater(); } });
     this.el = h('aside.inspektor', { 'aria-label': 'Det du har valgt', hidden: true },
       h('div.dragehandtak', { 'aria-hidden': 'true' }),
       h('header', null, h('div.inspektor-tittel', null, this.navn, this.type),
@@ -57,7 +60,7 @@ export class Inspektor {
     this.koblinger.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'), t = b && this.mine()[+b.dataset.i!]; if (t) this.kobleFra(t); });
     this.videre.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'), f = b && this.forslag[+b.dataset.i!], id = this.o?.id; if (!f || !id) return;
-      if (this.k.skriv(f.tekst)) { const s = this.gjort.get(id) ?? new Set<string>(); this.gjort.set(id, s.add(f.vis)); this.sistTreg = -1; }
+      if (this.k.skriv(f.tekst)) { const s = this.gjort.get(id) ?? new Set<string>(); this.gjort.set(id, s.add(f.vis)); this.sistTreg = -1; this.el.querySelector('.inspektor-innhold')!.scrollTop = 0; }
     });
   }
 
@@ -101,16 +104,16 @@ export class Inspektor {
     settHtml(this.bilde, b);
     // Hovedtall
     const m: [string, string][] = [];
-    if (les && les.verdi != null) m.push([d?.navn === 'pH-meter' || les.enhet === 'pH' ? 'pH' : 'Viser', les.enhet && les.enhet !== 'pH' ? `${esc(les.tekst)}<small> ${esc(les.enhet)}</small>` : esc(les.tekst)]);
+    if (les && les.verdi != null) m.push([d?.navn === 'pH-meter' || les.enhet === 'pH' ? 'pH' : o.state.invertert ? 'Gass i røret' : 'Viser', les.enhet && les.enhet !== 'pH' ? `${esc(les.tekst)}<small> ${esc(les.enhet)}</small>` : esc(les.tekst)]);
     else if (les && !o.mix) m.push(['Viser', `<small>${esc(les.tekst || 'ingen verdi')}</small>`]);
     const vaske = a ? a.vPolar + a.vOrg : 0;
     if (a) {
       const tom = a.masse < 1e-4 && vaske < 1e-3;
       if (!tom || a.gas.length) m.push(['Temperatur', `${fast(a.T, 1)}<small> °C</small>`]);
       if (vaske > 0.01) m.push(['Volum', delTall(volum(vaske))]); else if (vaske > 1e-5 && !a.solids.some((s) => s.g > 1e-3)) m.push(['Innhold', '<small>Litt dugg</small>']);
-      if (a.pH != null && a.vPolar > 0.01) m.push(['pH', fast(a.pH, 2)]);
+      if (a.pH != null && a.vPolar > 0.01 && !this.hemmelig(o)) m.push(['pH', fast(a.pH, 2)]);
       if (a.masse > 0.01 || (a.masse > 1e-4 && a.solids.length)) m.push(['Masse', delTall(masse(a.masse))]);
-      if (tom) m.push(['Innhold', '<small>Tom</small>']);
+      if (tom && !(les?.verdi && (o.type === 'gassproyte' || o.state.invertert))) m.push(['Innhold', '<small>Tom</small>']);
     }
     m.push(...tilstandstall(o));
     settHtml(this.tall, m.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join(''));
@@ -138,7 +141,9 @@ export class Inspektor {
   }
 
   private visInnhold(o: LabObject, a: ReturnType<Kontekst['t']['lab']['analyse']>, v: ReturnType<Kontekst['t']['lab']['visual']>): void {
+    if (o.type === 'phpapir') { this.innhold.hidden = false; settHtml(this.innhold, phSkala(typeof o.state.pH === 'number' ? o.state.pH : null)); return; }
     if (!a) { this.innhold.hidden = true; return; }
+    if (this.hemmelig(o)) { this.innhold.hidden = false; settHtml(this.innhold, '<p class="dempet">Hva som er her, og hvor mye, er det du skal finne ut i forsøket. <button type="button" class="lenke vis-svar">Vis svaret</button></p>'); return; }
     const nye = this.k.logg.nye(o.id), f = a.vPolar > 0.01 ? fargekilde(a, v) : null, { vis: korte, alle } = viktigeArter(a, nye, 7, f && !f.grums ? f.id : null), vis = this.alle ? alle : korte;
     const navn = (id: string, n: string) => (id === 'H+' ? 'oksoniumion' : n || component.get(id)?.navn || aqSpecies.get(id)?.navn || '');
     const rad = (f: string, n: string, v: string, ny = false) => `<tr><td class="f">${f}</td><td class="n">${esc(n)}${ny ? ' <small class="ny">nytt</small>' : ''}</td><td class="v tab">${v}</td></tr>`;
@@ -252,7 +257,7 @@ export class Inspektor {
     else if (o.type === 'phelektrode' || o.type === 'phmeter') kn.push(['lenke', 'Koble sammen …', () => this.apneSkjema({ tittel: o.type === 'phmeter' ? 'Koble til elektroden' : 'Koble til pH-meteret', knapp: 'Koble', kan: (x) => x.type === (o.type === 'phmeter' ? 'phelektrode' : 'phmeter'), gjor: (til) => k.utfor({ a: 'koble', fra: o.id, til: til.id, med: 'ledning' }) })]);
     if (tags.has('propp') || tags.has('gassmåler')) kn.push(['lenke', 'Koble slange til …', () => this.apneSkjema({ tittel: 'Koble slange til', knapp: 'Koble', kan: (x) => x.id !== o.id && (!!x.mix || !!k.def(x)?.tags.some((t) => t === 'propp' || t === 'gassmåler')), gjor: (til) => k.utfor({ a: 'koble', fra: o.id, til: til.id, med: 'slange' }) })]);
     if (tags.has('måler') || tags.has('gassmåler') || tags.has('byrette')) kn.push(['journal', 'Før i journalen', gjor({ a: 'les-av', id: o.id })]);
-    if (o.mix && !pipette) kn.push(['vask', 'Tøm', gjor({ a: 'tøm', id: o.id })]);
+    if (o.mix && !pipette) kn.push(['vask', 'Tøm', () => { if (k.utfor({ a: 'tøm', id: o.id })) k.varsel('info', `${stor(k.navn(o))} tømmes og skylles.`, { ms: 7000, knapp: { navn: 'Angre', gjor: () => k.angre() } }); }]);
     kn.push(['fjern', 'Fjern', () => { k.utfor({ a: 'fjern', id: o.id }); k.velg(null); }, 'Del']);
     this.knapper.style.setProperty('--n', String(kn.length > 5 ? Math.ceil(kn.length / 2) : kn.length));
     bytt(this.knapper, kn.map(([i, n, f, t]) => { const b = h('button', { type: 'button', onclick: f, title: t ? `${n} (${t})` : undefined }); b.innerHTML = `${ikon(i, 20)}<span>${n}</span>`; return b; }));
@@ -275,9 +280,10 @@ export class Inspektor {
     const mate = m.mater ? h('select.inn', { 'aria-label': 'Hvordan' }) : null, mateRad = mate && h('label.felt', { hidden: true }, h('span', null, 'Hvordan'), mate); let mater: { action: Action; navn: string }[] = [];
     const fyllMate = () => { if (!mate) return; const x = this.k.t.lab.hent(sel.value); mater = x ? m.mater!(x) : []; const best = Math.max(0, mater.findIndex((q) => q.action.a === 'plasser' && q.action.slot === 'oppsamling' && x?.type === 'glasskar')); bytt(mate, mater.map((q, i) => h('option', { value: String(i), selected: i === best }, `${stor(q.navn.replace(/^Sett .*?(?= (?:opp ned |ned )?(?:i|på|under|over|rundt|gjennom|til|mellom) )/, '').trim())}${q.action.a === 'plasser' && q.action.slot === 'oppsamling' ? ', fylt med vann' : ''}`))); mateRad!.hidden = mater.length < 2; };
     const bunn = m.dekanter && o.mix?.state.solids.some((s) => s.susp < 0.5 && s.mol > 1e-7) && (o.mix?.volume ?? 0) > 1 ? h('input', { type: 'checkbox' }) : null;
-    const kontaktvalg = (x: LabObject, ledig: string | undefined) => { const brukt = new Set(this.k.t.lab.forbindelser().flatMap((f) => [...(f.fra === x.id ? [this.kontakt(f, true)] : []), ...(f.til === x.id ? [this.kontakt(f, false)] : [])])), l = this.k.def(x)?.kontakter ?? [], forste = ledig ?? l.find((q) => !brukt.has(q)) ?? l[0]; return l.map((q) => h('option', { value: q, selected: q === forste }, `${stor(/^[ab]$/.test(q) ? `kontakt ${q}` : KONTAKTNAVN[q] ?? q)}${brukt.has(q) ? ' (i bruk)' : ''}`)); };
+    // Den røde pluggen på måleren følger velgeren, så bare de to vanlige kontaktene vises
+    const kontaktvalg = (x: LabObject, ledig: string | undefined, pol?: '+' | '-') => { const brukt = new Set(this.k.t.lab.forbindelser().flatMap((f) => [...(f.fra === x.id ? [this.kontakt(f, true)] : []), ...(f.til === x.id ? [this.kontakt(f, false)] : [])])), l = (this.k.def(x)?.kontakter ?? []).filter((q) => !q.startsWith('pluss_')), fri = l.filter((q) => !brukt.has(q)), forste = ledig ?? (pol && fri.find((q) => polAv(q) === pol)) ?? fri[0] ?? l[0]; return l.map((q) => h('option', { value: q, selected: q === forste }, `${stor(/^[ab]$/.test(q) ? `kontakt ${q}` : KONTAKTNAVN[q] ?? q)}${brukt.has(q) ? ' (i bruk)' : ''}`)); };
     const fra = m.kontakter ? h('select.inn', { 'aria-label': `Kontakt på ${this.k.navn(o)}`, onchange: () => fyllTil() }, kontaktvalg(o, undefined)) : null, til = m.kontakter ? h('select.inn', { 'aria-label': 'Kontakt i den andre enden' }) : null;
-    const fyllTil = () => { if (!til || !fra) return; const x = this.k.t.lab.hent(sel.value); if (x) bytt(til, kontaktvalg(x, x === o ? this.k.def(o)!.kontakter!.find((q) => q !== fra.value) : undefined)); til.hidden = til.options.length < 2; };
+    const fyllTil = () => { if (!til || !fra) return; const x = this.k.t.lab.hent(sel.value); if (x) bytt(til, kontaktvalg(x, x === o ? this.k.def(o)!.kontakter!.find((q) => q !== fra.value) : undefined, polAv(fra.value))); til.hidden = til.options.length < 2; };
     if (fra) fra.hidden = fra.options.length < 2; if (kilde) kilde.dispatchEvent(new Event('change')); fyllTil(); fyllMate();
     this.skjema.onsubmit = (e) => {
       e.preventDefault();
@@ -320,6 +326,9 @@ export class Inspektor {
     return true;
   }
 }
+
+/** Fargekartet på esken med pH-papir, med ring rundt fargen papiret har fått. */
+const phSkala = (pH: number | null): string => `<p>${pH === null ? 'Hold papiret mot en løsning, og sammenlikn fargen med kartet.' : `Fargen passer best med pH ${Math.round(pH)}.`}</p><ol class="ph-skala" start="0" aria-label="Fargekart for pH 0 til 14">${Array.from({ length: 15 }, (_, i) => `<li${pH !== null && Math.round(pH) === i ? ' class="her" aria-current="true"' : ''}><i style="background:${phpapirFarge(i)}"></i>${i}</li>`).join('')}</ol>`;
 
 const PIPETTER = new Set(['pipette', 'drapeteller']);
 /** Det man gjør med hendene med én ting. Knappene vises bare når det går an. */

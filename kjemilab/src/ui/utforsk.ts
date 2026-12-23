@@ -20,7 +20,7 @@ function indikator(id: SpeciesId): string | null {
   const db = standardDb();
   if (!indikatorer) {
     indikatorer = new Map(); const medH = new Set([...db.spes.values()].filter((s) => s.stoich['H+']).flatMap((s) => Object.keys(s.stoich)));
-    for (const i of db.stoff.values()) if (i.s.klasse.includes('indikator') && i.s.aq) for (const k in i.s.aq.stoich) if (k.length > 6 && medH.has(k)) indikatorer.set(k, k.startsWith('antocyanin') ? 'fargestoffet i rødkål' : i.s.navn);
+    for (const i of db.stoff.values()) if (i.s.klasse.includes('indikator') && i.s.aq) for (const k in i.s.aq.stoich) if (k.length > 6 && medH.has(k)) indikatorer.set(k, k.startsWith('antocyanin') ? 'antocyaner, som er røde og blå fargestoffer i planter' : k.startsWith('baerantocyanin') ? 'antocyaner fra bær' : i.s.navn);
     indikatorer.delete('flavonoid');
   }
   for (const k in db.spes.get(id)?.stoich ?? {}) { const n = indikatorer.get(k); if (n) return n; }
@@ -47,6 +47,8 @@ export function fargekilde(a: Analysis, v: VesselVisual | null): Fargekilde | nu
   const med = transmittedRGB(A, CM); if (Math.min(...med) > 0.86) return null;
   let best = '', mx = -1;
   for (const [id, d] of del) { const uten = transmittedRGB(A.map((x, k) => x - d[k]), CM), f = Math.abs(uten[0] - med[0]) + Math.abs(uten[1] - med[1]) + Math.abs(uten[2] - med[2]) + 1e-3 * Math.max(...d); if (f > mx) { mx = f; best = id; } }
+  // I rødvin står sukkerkulør for garvestoffene, som har samme spektrum
+  if (best === 'sukkerkulor' && a.species.some((q) => q.id.startsWith('baerantocyanin'))) return { id: best, navn: 'antocyaner og garvestoffer fra druene', formel: '', indikator: false, grums: false };
   const s = db.spes.get(best)!, ind = indikator(best);
   return { id: best, navn: ind ?? flertall(s.navn), formel: ind || /[a-zæøå]{3}/.test(best) ? '' : s.pen, indikator: !!ind, grums: false };
 }

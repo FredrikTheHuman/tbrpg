@@ -60,17 +60,18 @@ describe('naturfag del 3: elevens utregning stemmer med fasiten', () => {
   test('gjæring: temperaturen avgjør, og bare et par prosent av sukkeret er brukt', () => {
     const id = 'gjaring-karbondioksid', luft = les(id, '40 °C uten gjær etter 10 min');
     const varm = les(id, '40 °C etter 10 min') - luft, kald = les(id, '20 °C etter 10 min') - les(id, 'Luft fra proppen');
-    mellom(varm, 25, 38); mellom(kald, 2.5, 9);
-    mellom(varm / kald, 4, 9);
+    // 52 mL er laget, og 30 mL av det er løst: vannet er mettet med 0,023 mol/L ved 37 °C, for boblene tar med seg nitrogenet som var der.
+    mellom(varm, 18, 28); mellom(kald, 2, 6);
+    mellom(varm / kald, 4, 11);
     // På 60 °C dør gjæren: ikke mer etter 10 enn etter 3 minutter.
     expect(les(id, '60 °C etter 10 min')).toBeLessThanOrEqual(les(id, '60 °C etter 3 min') + 0.5);
     // 1 mol sakkarose gir 4 mol CO2.
     const sukker = (varm / 1000 / VM / 4) * 342.3;
-    naer(sukker, 0.11, 15);
-    mellom((100 * sukker) / les(id, 'Masse sukker'), 1.6, 2.7);
+    naer(sukker, 0.08, 15);
+    mellom((100 * sukker) / les(id, 'Masse sukker'), 1.3, 2);
     // Selve gjæringen, målt på etanolen, går omtrent tre ganger så fort.
     const { n } = kjor(id); mellom(n['kolbe2|aq:etanol'].at(-1)! / n['kolbe3|aq:etanol'].at(-1)!, 2.4, 3.8);
-    mellom(les(id, 'Tid til kalkvannet er blakt') / 60, 3, 6);
+    mellom(les(id, 'Tid til kalkvannet er blakt') / 60, 6, 9);
   }, TID);
 
   test('amylase: 0,050 g stivelse blir til 0,053 g maltose, og pH og temperatur avgjør farten', () => {

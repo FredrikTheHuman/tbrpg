@@ -54,15 +54,15 @@ export class Journalpanel implements Panel {
 
   private tegnLinje(): void {
     const j = this.k.t.lab.journal();
-    if (j.linjer.length === this.sisteAntall) return;
+    const antall = j.linjer.reduce((n, l) => n + (l.antall ?? 1), 0); if (antall === this.sisteAntall) return;
     const rull = this.linje.closest('.panel-innhold'), nederst = !rull || rull.scrollTop + rull.clientHeight > rull.scrollHeight - 40;
-    this.sisteAntall = j.linjer.length;
+    this.sisteAntall = antall;
     let forrigeTid = '';
     const html = j.linjer.slice(-250).map((l) => {
       const t = varighet(l.t), vis = t === forrigeTid ? '' : t; forrigeTid = t;
       // Handlinger og målinger nevner selv hva de gjelder
       const hvem = l.type !== 'handling' && l.obj && this.k.t.lab.hent(l.obj) ? this.k.navn(l.obj) : '', tekst = hvem && l.tekst.startsWith(hvem) ? l.tekst.slice(hvem.length).replace(/^:\s*/, '') : l.tekst;
-      return `<li class="j-${l.type === 'måling' ? 'maling' : l.type} ${l.niva ?? ''}"><time class="tab">${vis}</time><div>${hvem ? `<button type="button" class="j-obj" data-id="${esc(l.obj!)}">${esc(hvem)}</button> ` : ''}${esc(tekst)}${l.ligning ? `<p class="ligning">${pentHtml(l.ligning)}</p>` : ''}${l.forklaring ? `<p class="hvorfor">${esc(l.forklaring)}</p>` : ''}</div></li>`;
+      return `<li class="j-${l.type === 'måling' ? 'maling' : l.type} ${l.niva ?? ''}"><time class="tab">${vis}</time><div>${hvem ? `<button type="button" class="j-obj" data-id="${esc(l.obj!)}">${esc(hvem)}</button> ` : ''}${esc(tekst)}${l.antall ? ` <span class="dempet">(${l.antall} ganger)</span>` : ''}${l.ligning ? `<p class="ligning">${pentHtml(l.ligning)}</p>` : ''}${l.forklaring ? `<p class="hvorfor">${esc(l.forklaring)}</p>` : ''}</div></li>`;
     }).join('');
     settHtml(this.linje, html ? `<ol>${html}</ol>` : '<p class="tomt">Alt du gjør på benken, og det som skjer i glassene, blir skrevet ned her.</p>');
     for (const b of this.linje.querySelectorAll<HTMLElement>('.j-obj')) b.onclick = () => { this.k.velg(b.dataset.id!); };

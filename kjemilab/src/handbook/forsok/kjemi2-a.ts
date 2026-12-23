@@ -983,6 +983,7 @@ const FOSFORSYRE: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller. Løsninger på 0,1 mol/L er så fortynnet at de ikke regnes som etsende, men de svir i øynene. Får du sprut i øynene, skyller du straks med vann i minst 15 minutter.',
+      'Tymolftaleinløsningen inneholder etanol og er brannfarlig. Hold den unna flammer.',
       'Still inn magneten slik at den ikke slår mot glasskula på pH-elektroden.',
     ],
     vernebriller: true,
@@ -1213,6 +1214,7 @@ const SALTANALYSE: Forsok = {
   ingress: 'Seks glass uten navn, ti dråpeflasker og en brenner. Finn ut hvilke salter du har.',
   minutter: 90, vanskelighet: 3,
   hensikt: 'Identifisere kationet og anionet i seks ukjente salter ved hjelp av farger, fellinger, komplekser og flammefarge.',
+  ukjent: PROVER.flatMap((p) => [`prove-${p}`, `${p}1`, `${p}2`]),
   bakgrunn: [
     'I kvalitativ analyse er spørsmålet hvilke stoffer som er til stede, ikke hvor mye. Et salt består av et kation og et anion, og de finner vi hver for seg. Vi tilsetter reagenser som gir en synlig reaksjon med noen ioner og ikke med andre, og sammenlikner med en tabell.',
     'Noen observasjoner er gratis. Mange ioner av innskuddsmetaller har farge: Cu²⁺ er blått, Ni²⁺ grønt, Co²⁺ rosa, og Fe³⁺ gir gule til brune løsninger. pH forteller også noe. Små ioner med høy ladning, som Fe³⁺, gjør vannet surt. Karbonat er en base og gir pH over 11.',
@@ -1237,7 +1239,7 @@ const SALTANALYSE: Forsok = {
     { hva: { sub: 'CuSO4_5H2O', g: 0.5, form: 'pulver' }, navn: 'Ukjent A (fasit: kobber(II)sulfat, CuSO₄ · 5H₂O)', mengde: '0,5 g' },
     { hva: { sub: 'FeCl3_6H2O', g: 0.5, form: 'krystaller' }, navn: 'Ukjent B (fasit: jern(III)klorid, FeCl₃ · 6H₂O)', mengde: '0,5 g' },
     { hva: { sub: 'ZnSO4_7H2O', g: 0.5, form: 'pulver' }, navn: 'Ukjent C (fasit: sinksulfat, ZnSO₄ · 7H₂O)', mengde: '0,5 g' },
-    { hva: { sub: 'NiCl2_6H2O', M: 0.1, mL: 20 }, navn: 'Ukjent D (fasit: nikkel(II)klorid, NiCl₂), ferdig løst av læreren, 0,10 mol/L', mengde: '20 mL' },
+    { hva: { sub: 'NiCl2_6H2O', M: 0.1, mL: 20 }, navn: 'Ukjent D (fasit: nikkel(II)klorid, NiCl₂), løsning på 0,10 mol/L. Bare læreren bruker den', mengde: '20 mL' },
     { hva: { sub: 'BaCl2_2H2O', g: 0.5, form: 'krystaller' }, navn: 'Ukjent E (fasit: bariumklorid, BaCl₂ · 2H₂O)', mengde: '0,5 g' },
     { hva: { sub: 'Na2CO3', g: 0.5, form: 'pulver' }, navn: 'Ukjent F (fasit: natriumkarbonat, Na₂CO₃)', mengde: '0,5 g' },
     { hva: { sub: 'NaOH', M: 2, drops: 120 }, navn: 'Natriumhydroksid, NaOH, 2 mol/L', mengde: 'dråpeflaske' },
@@ -1254,7 +1256,7 @@ const SALTANALYSE: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller og hansker. Behandle alle ukjente stoffer som om de er giftige. Bariumsaltet er det, og sølvnitrat gir svarte flekker på huden.',
-      'Nikkel(II)klorid kan gi kreft ved innånding, skade fosteret og gi allergi i hud og luftveier. Læreren løser saltet i avtrekk uten å støve, og deler ut D som ferdig løsning. Elevene skal ikke ha det faste saltet. Søl tørkes opp med en gang.',
+      'Nikkel(II)klorid kan gi kreft ved innånding, skade fosteret og gi allergi i hud og luftveier. Også løsningen på 0,10 mol/L er merket med dette, og elever under 18 år skal ikke arbeide med den. I klasserommet gjør læreren alle prøvene med D i avtrekk mens elevene ser på, og elevene undersøker de fem andre. Her i simulatoren gjør du alle seks.',
       'Natriumhydroksid og salpetersyre på 2 mol/L er etsende. Saltsyre på 2 mol/L irriterer hud og øyne. Ammoniakk irriterer luftveiene, så hold flasken lukket og arbeid i avtrekk.',
       'Kaliumheksacyanoferrat(II) må ikke varmes med sterk syre. Da kan det dannes giftig hydrogencyanid.',
       'Dimetylglyoksim er løst i etanol, som er brannfarlig. Sett den flasken bort før du tenner brenneren.',
@@ -1283,7 +1285,7 @@ const SALTANALYSE: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Se på de seks prøvene og noter fargen. D er løst på forhånd. Løs hver av de andre i 20 mL destillert vann. Rør med en ren glasstav.',
+      tekst: 'Se på de seks prøvene og noter fargen. D er løst på forhånd, og i klasserommet er det bare læreren som bruker den. Løs hver av de andre i 20 mL destillert vann. Rør med en ren glasstav.',
       tips: 'Lag en tabell med A–F bortover og reagensene nedover. Skyll glasstaven mellom hver prøve, ellers flytter du ioner fra glass til glass.',
       handlinger: [
         { a: 'kamera', mot: ['prove-a', 'prove-f'], avstand: 0.75, vinkel: [0, 30] },
@@ -1526,6 +1528,7 @@ const PERMANGANAT: Forsok = {
   ingress: 'Hvor mye av stålulla er egentlig jern? Løs den i syre, og tell elektronene med en fiolett titrervæske.',
   minutter: 80, vanskelighet: 3,
   hensikt: 'Bestemme masseprosenten av jern i stålull ved redokstitrering med kaliumpermanganat.',
+  ukjent: ['loskolbe', 'malekolbe', 'kolbe1', 'kolbe2'],
   bakgrunn: [
     'Stål er jern med litt karbon og andre metaller. Når stålulla løses i svovelsyre, går jernet i løsning som jern(II)-ioner, og det bobler av hydrogen: Fe(s) + 2H⁺(aq) → Fe²⁺(aq) + H₂(g). Karbonet løser seg ikke og blir liggende igjen som svarte korn.',
     'Jern(II) kan lett gi fra seg ett elektron til og bli til jern(III). Permanganat, MnO₄⁻, er et kraftig oksidasjonsmiddel som tar imot det. I sur løsning går mangan fra oksidasjonstall +VII til +II, og tar opp fem elektroner. Derfor reagerer ett permanganation med fem jern(II)-ioner. Reaksjonen er rask og fullstendig, og det er kravet til en titrering.',
@@ -2031,6 +2034,7 @@ const CVITAMIN: Forsok = {
   ingress: 'Holder tabletten det den lover? Mål innholdet av C-vitamin med jod, og test et glass appelsinjuice etterpå.',
   minutter: 60, vanskelighet: 2,
   hensikt: 'Bestemme innholdet av askorbinsyre i en C-vitamintablett ved titrering med jodløsning.',
+  ukjent: ['malekolbe', 'kolbe1', 'kolbe2', 'juice', 'juicekolbe'],
   bakgrunn: [
     'C-vitamin er det samme som askorbinsyre, C₆H₈O₆. Det er en svak syre, men i kroppen er det den andre egenskapen som er viktigst: Askorbinsyre er et godt reduksjonsmiddel og gir lett fra seg elektroner. Derfor brukes den også som antioksidant i mat, med nummeret E300.',
     'Jod er et mildt oksidasjonsmiddel. Det tar imot to elektroner fra askorbinsyra og blir til fargeløse jodidioner. Askorbinsyra blir til dehydroaskorbinsyre. Ett mol jod reagerer med ett mol askorbinsyre, raskt og fullstendig.',
@@ -2585,7 +2589,11 @@ const DANIELL: Forsok = {
         { a: 'les-av', id: 'meter', navn: 'Uten saltbro' },
       ],
       observer: 'Voltmeteret viser null. Kretsen er ikke sluttet, for ingenting kan bevege seg mellom de to løsningene.',
-      ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'zn', i: 'sink' }, { t: 'plassert', obj: 'cu', i: 'kobber' }] },
+      ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'zn', i: 'sink' }, { t: 'plassert', obj: 'cu', i: 'kobber' }, { t: 'koblet', form: 'i', ting: ['meter', 'zn'] }, { t: 'koblet', form: 'i', ting: ['meter', 'cu'] }] },
+      pass: [
+        { naar: { t: 'plassert', obj: 'zn', i: 'kobber' }, tekst: 'Sinken står i kobbersulfat. Da går elektronene rett fra sinken til kobberionene, og sinken får et mørkt belegg av kobber. Ta den opp, puss den blank, og sett den i sinksulfat.' },
+        { naar: { t: 'plassert', obj: 'cu', i: 'sink' }, tekst: 'Kobberet står i sinksulfat. Hvert metall skal stå i en løsning av sine egne ioner. Flytt kobberet til glasset med kobbersulfat.' },
+      ],
       forvent: [{ hva: 'Uten saltbro er spenningen null', c: spenning(-0.01, 0.01) }],
     },
     {
@@ -2838,7 +2846,7 @@ const PLETTERING: Forsok = {
     },
     {
       tekst: 'Senk begge ned i badet. Koble så kobberplata til pluss og nøkkelen til minus, med amperemeteret i serie. La strømforsyningen være av, og se etter i et halvt minutt.',
-      tips: 'Bytter du polene, løser nøkkelen seg opp i stedet. Sjekk to ganger før du slår på.',
+      tips: 'Sett den røde ledningen i inngangen merket 10 A, og still multimeteret på A likestrøm. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen. Bytter du polene, løser nøkkelen seg opp i stedet. Sjekk to ganger før du slår på.',
       handlinger: [
         { a: 'kamera', mot: ['bad', 'ampere', 'strom'], vinkel: [6, 18] },
         { a: 'plasser', id: 'kobber', i: 'bad' },
@@ -2927,7 +2935,7 @@ const PLETTERING: Forsok = {
     },
     {
       tekst: 'Sett kobberplata tilbake, og koble til den andre nøkkelen. Still strømgrensa på 1,5 A, slå på, og skru opp spenningen. La det gå i 2 minutter.',
-      tips: 'Fem ganger så stor strøm gir fem ganger så høy strømtetthet. Da rekker ikke kobberionene fram fort nok.',
+      tips: 'Sjekk at den røde ledningen fortsatt står i inngangen merket 10 A. Fem ganger så stor strøm gir fem ganger så høy strømtetthet. Da rekker ikke kobberionene fram fort nok.',
       handlinger: [
         { a: 'kamera', mot: ['bad', 'ampere', 'strom'], vinkel: [6, 18] },
         { a: 'plasser', id: 'kobber', i: 'bad' },

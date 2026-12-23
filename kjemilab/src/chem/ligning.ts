@@ -11,7 +11,7 @@ function syrebaseformer(): Record<string, string> {
   const komp = new Map(COMPONENTS_ORGANISK.map((c) => [c.id, c])), ut: Record<string, string> = {};
   for (const a of AQ_SPECIES_ORGANISK) {
     const [k, ...andre] = Object.keys(a.stoich).filter((q) => q !== 'H+'), c = komp.get(k), n = a.stoich['H+'] ?? 0;
-    if (andre.length || !c || c.bands || a.bands || a.h2o || !n || a.stoich[k] !== 1) continue;
+    if (andre.length || !c || c.bands || a.bands || a.h2o || !n || a.stoich[k] !== 1 || tolkFormel(a.id)) continue; // CH3COOH er alt en formel
     const g = n < 0 || c.charge >= 0 ? tolkFormel(c.formula)?.atomer : undefined;
     if (n > 0 && c.charge < 0) ut[a.id] = `H${n > 1 ? n : ''}${c.formula}${ladd(c.charge + n)}`;
     else if (g?.C && (g.H ?? 0) + n > 0) ut[a.id] = ['C', 'H', ...Object.keys(g).filter((e) => e !== 'C' && e !== 'H').sort()].map((e) => { const v = g[e] + (e === 'H' ? n : 0); return e + (v > 1 ? v : ''); }).join('') + ladd(c.charge + n);

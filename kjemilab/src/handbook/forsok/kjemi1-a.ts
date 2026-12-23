@@ -222,6 +222,7 @@ export const EDDIK: Forsok = {
   ingress: 'Det står 7 % på flaska. Stemmer det? En titrering gir svaret.',
   minutter: 60, vanskelighet: 2,
   hensikt: 'Kontrollere varedeklarasjonen på 7 % eddik ved å titrere med natriumhydroksid.',
+  ukjent: ['eddikflaske', 'eddik', 'malekolbe', 'kolbe1', 'kolbe2'],
   bakgrunn: [
     'Eddik er en løsning av etansyre, som til daglig heter eddiksyre. På flaska er innholdet gitt i masseprosent: 7 % betyr at det er 7 g eddiksyre i 100 g eddik. Mengden kan bestemmes ved å titrere med en natriumhydroksidløsning som vi kjenner konsentrasjonen av.',
     'Eddiksyre er en svak syre. I den fortynnede eddiken har bare omtrent ett av hundre molekyler gitt fra seg protonet sitt til vannet. Likevel reagerer all eddiksyra med luten, for hvert OH⁻-ion som kommer i, tar et proton fra et nytt syremolekyl. Forbruket av lut forteller altså hvor mye syre det er i alt, ikke bare hvor mye som er protolysert.',
@@ -841,7 +842,7 @@ export const STERKE_OG_SVAKE: Forsok = {
       forvent: [
         { hva: 'Saltsyre: pH 1,0 ± 0,15', c: pH('saltsyre', 0.9, 1.17) },
         { hva: 'Eddiksyre: pH 2,9 ± 0,15', c: pH('eddiksyre', 2.73, 3.03) },
-        { hva: 'Ammoniumklorid: pH 5,1 ± 0,15 ved 25 °C, og 0,15 høyere ved 20 °C', c: pH('ammonium', 4.95, 5.4) },
+        { hva: 'Ammoniumklorid: pH 5,1–5,4. Ved 20 °C er den omtrent 0,08 høyere enn ved 25 °C, og ionene i løsningen gir et tillegg på omtrent 0,1', c: pH('ammonium', 4.95, 5.4) },
         { hva: 'pH-meteret viser det samme', c: viser('meter', 4.95, 5.4) },
       ],
     },
@@ -1629,7 +1630,7 @@ export const TIOSULFAT: Forsok = {
       observer: 'Avfallsglasset blir gulhvitt av svovel. Krysset forsvinner senere for hver kolbe.',
       ferdig: krysset('k3', false),
       forvent: [
-        { hva: 'Med 30 mL tiosulfat tar det 5/3 så lang tid som med 50 mL: 48 s ± 15 %', c: viser('klokke', 41, 56) },
+        { hva: 'Med 30 mL tiosulfat tar det 5/3 så lang tid som med 50 mL: 45 s ± 15 %', c: viser('klokke', 38, 52) },
         { hva: 'Løsningen er blakk', c: blakk('k3') },
       ],
     },
@@ -1643,7 +1644,7 @@ export const TIOSULFAT: Forsok = {
       observer: 'I kolbe 5 går det over to minutter før krysset er borte.',
       ferdig: krysset('k5', false),
       forvent: [
-        { hva: 'Med 10 mL tiosulfat tar det fem ganger så lang tid som med 50 mL: 145 s ± 15 %', c: viser('klokke', 123, 167) },
+        { hva: 'Med 10 mL tiosulfat tar det fem ganger så lang tid som med 50 mL: 135 s ± 15 %', c: viser('klokke', 115, 155) },
         { hva: 'Løsningen er like blakk som de andre', c: blakk('k5') },
       ],
     },
@@ -1660,7 +1661,7 @@ export const TIOSULFAT: Forsok = {
       observer: 'Krysset er borte etter nesten ett minutt, omtrent dobbelt så lang tid som med 50 mL.',
       ferdig: og(krysset('k1', false), { t: 'mol', obj: 'k1', ref: 'aq:S2O3-2', op: '<', v: 0.006 }),
       forvent: [
-        { hva: 'Med halvparten så mye tiosulfat som i kolbe 1 tar det dobbelt så lang tid: 58 s ± 15 %', c: viser('klokke', 49, 67) },
+        { hva: 'Med halvparten så mye tiosulfat som i kolbe 1 tar det dobbelt så lang tid: 54 s ± 15 %', c: viser('klokke', 46, 62) },
         { hva: 'Løsningen er blakk', c: blakk('k1') },
       ],
     },
@@ -1678,9 +1679,9 @@ export const TIOSULFAT: Forsok = {
     },
   ],
   resultat: [
-    'Tida øker når løsningen fortynnes: omtrent 29, 34, 44, 64 og 125 s for 50, 40, 30, 20 og 10 mL tiosulfat. Etter fortynningen med syra er konsentrasjonen i kolbe 1 0,20 mol/L · 50 mL / 55 mL = 0,18 mol/L, og i kolbe 5 er den 0,036 mol/L.',
-    'Regn ut 1/t og tegn den mot konsentrasjonen: 0,034, 0,029, 0,023, 0,016 og 0,0080 s⁻¹. Punktene ligger nær en rett linje gjennom origo. Farten er altså nesten proporsjonal med konsentrasjonen av tiosulfat. Vi sier at reaksjonen er av første orden i tiosulfat.',
-    'Med 25 mL tiosulfat er konsentrasjonen halvparten av den i kolbe 1. Regner du bare ut fra kolbe 1, venter du dobbelt så lang tid, 2 · 29 s = 58 s. Målingen gir omtrent 52 s. Les heller av på grafen: Midt mellom 20 og 30 mL er 1/t = (0,0156 + 0,0226)/2 = 0,0191 s⁻¹, og det svarer til 52 s.',
+    'Tida øker når løsningen fortynnes: omtrent 27, 32, 42, 62 og 124 s for 50, 40, 30, 20 og 10 mL tiosulfat. Etter fortynningen med syra er konsentrasjonen i kolbe 1 0,20 mol/L · 50 mL / 55 mL = 0,18 mol/L, og i kolbe 5 er den 0,036 mol/L.',
+    'Regn ut 1/t og tegn den mot konsentrasjonen: 0,037, 0,031, 0,024, 0,016 og 0,0081 s⁻¹. Punktene ligger nær en rett linje gjennom origo. Farten er altså nesten proporsjonal med konsentrasjonen av tiosulfat. Vi sier at reaksjonen er av første orden i tiosulfat.',
+    'Med 25 mL tiosulfat er konsentrasjonen halvparten av den i kolbe 1. Regner du bare ut fra kolbe 1, venter du dobbelt så lang tid, 2 · 27 s = 54 s. Målingen gir omtrent 50 s. Les heller av på grafen: Midt mellom 20 og 30 mL er 1/t = (0,0161 + 0,0238)/2 = 0,0200 s⁻¹, og det svarer til 50 s.',
     'Grunnen er at punktene bøyer litt av fra linja når konsentrasjonen er høy. Tiosulfat er en svak base og binder noen av hydrogenionene fra syra. I kolbe 1 er det mest tiosulfat, så der er pH litt høyere og farten litt lavere enn linja skulle tilsi.',
   ],
   ligninger: ['S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)', 'CO₃²⁻(aq) + H⁺(aq) → HCO₃⁻(aq)'],
@@ -1688,7 +1689,7 @@ export const TIOSULFAT: Forsok = {
     { q: 'Hvorfor holder vi totalvolumet likt i alle kolbene?', a: 'Da er konsentrasjonen av syre den samme hver gang, og du ser gjennom like mye væske. Det er bare konsentrasjonen av tiosulfat som endres.' },
     { q: 'Hvorfor kan vi bruke 1/t som mål på farten?', a: 'Krysset forsvinner alltid ved omtrent samme mengde svovel. Farten er mengde delt på tid, og når mengden er fast, er farten proporsjonal med 1/t.' },
     { q: 'Forklar sammenhengen mellom konsentrasjon og fart med kollisjonsteorien.', a: 'Er det dobbelt så mange tiosulfationer i det samme volumet, treffer de hydrogenioner dobbelt så ofte. Andelen støt som fører fram, er den samme, og derfor dobles farten.' },
-    { q: 'Hvordan ville du undersøkt hva konsentrasjonen av syre betyr?', a: 'Hold mengden tiosulfat og totalvolumet likt, og bruk syre med ulik konsentrasjon. Du vil se at syra betyr mye mindre enn tiosulfatet. Dobbelt så konsentrert syre gir bare litt kortere tid, omtrent 24 s mot 29 s. Når løsningen er så sur som her, avhenger farten lite av [H⁺].' },
+    { q: 'Hvordan ville du undersøkt hva konsentrasjonen av syre betyr?', a: 'Hold mengden tiosulfat og totalvolumet likt, og bruk syre med ulik konsentrasjon. Du vil se at syra betyr mye mindre enn tiosulfatet. Dobbelt så konsentrert syre gir omtrent 19 s mot 27 s, mens dobbelt så mye tiosulfat ville halvert tida. Når løsningen er så sur som her, avhenger farten lite av [H⁺], og noe av forskjellen kommer av at tiosulfatet binder en del av den svakeste syra.' },
   ],
   feilkilder: [
     'Det er en skjønnssak når krysset er borte. Samme person bør avgjøre det hver gang.',

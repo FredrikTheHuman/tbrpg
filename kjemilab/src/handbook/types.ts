@@ -15,6 +15,8 @@ export interface Steg {
   mørkt?: true | number;
   /** Hva man skal se etterpå. */
   observer?: string;
+  /** Vanlige feil som bør sies fra om med det samme når brukeren gjør steget selv. Sies én gang per steg. */
+  pass?: { naar: Cond; tekst: string }[];
   /** Når steget regnes som utført i «gjør selv»-modus. Utelatt: brukeren trykker Neste. */
   ferdig?: Cond;
   /** Faglige påstander som MÅ holde etter steget. Kjøres som automatiske tester. */
@@ -31,6 +33,8 @@ export interface Forsok {
   minutter: number;
   vanskelighet: 1 | 2 | 3;
   hensikt: string;
+  /** Glassene med det man skal finne ut hva er, eller hvor mye det er av. Panelet røper ikke svaret før forsøket er ferdig. */
+  ukjent?: ObjId[];
   /** Teori før forsøket. Avsnitt. */
   bakgrunn: string[];
   /** Til lesing og sjekkliste. Oppsettet skjer i `oppsett`. */

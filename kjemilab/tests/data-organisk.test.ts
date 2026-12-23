@@ -13,7 +13,7 @@ import type { Band, MixEnv, Reagens } from '../src/chem/types.ts';
 const stoff = (id: string) => ORGANISKE.find((s) => s.id === id)!;
 const db = new ChemDb({ components: COMPONENTS, species: AQ_SPECIES, substances: SUBSTANCES, reactions: [], couples: [] });
 
-const TORRE = ['bensin', 'white-spirit', 'lampeolje', 'solsikkeolje', 'rapsolje', 'olivenolje', 'neglelakkfjerner_acetonfri', 'tran', 'linolje', 'neglelakk', 'peppermynteolje', 'smorespray', 'lighterbensin', 'petroleter', 'xylen', 'soyaolje'];
+const TORRE = ['bensin', 'white-spirit', 'lampeolje', 'solsikkeolje', 'rapsolje', 'olivenolje', 'neglelakkfjerner_acetonfri', 'tran', 'linolje', 'neglelakk', 'peppermynteolje', 'smorespray', 'lighterbensin', 'petroleter', 'xylen', 'soyaolje', 'anisolje'];
 
 describe('register', () => {
   it('har minst 150 organiske stoffer og unike id-er i hele basen', () => {

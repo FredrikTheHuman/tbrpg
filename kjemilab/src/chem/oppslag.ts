@@ -174,7 +174,7 @@ function slaaNavn(t: string, q: string): Svar {
 /** Navnet i bestemt form eller flertall. */
 function slaaBoyd(t: string, q: string): Svar {
   const r = register(), n = normaliser(t);
-  for (const [re, til] of [...BOYNING, ...FLERTALL]) { const b = re.test(n) ? n.replace(re, til) : ''; if (b.length < 3 && !/^(?:te|øl|is)$/.test(b) || b === n) continue; const s = velg(r.navn.get(b)?.filter((x) => !x.forkortet), q) ?? velg(r.klang.get(klang(b)), q); if (s) return s; }
+  for (const [re, til] of [...BOYNING, ...FLERTALL]) { const b = re.test(n) ? n.replace(re, til) : ''; if (b.length < 3 && !/^(?:te|øl|is)$/.test(b) || b === n) continue; const flertall = b.length > n.length, s = velg(r.navn.get(b)?.filter((x) => !x.forkortet && !(flertall && x.engelsk)), q) ?? velg(r.klang.get(klang(b)), q); if (s) return s; }
   return null;
 }
 /** Et navn på bare den ene halvdelen av et salt: «permanganat», «kromat». */
@@ -233,7 +233,7 @@ function formel(q: string): Svar {
   if (sum) { const uorganisk = sum.filter((x) => !x.p.s.klasse.includes('organisk')); if (uorganisk.length) { if (Object.keys(t!.atomer).length > 2) return like(uorganisk); } else if (/^C\d*H\d+(?:[A-Z][a-z]?\d*)*$/.test(f) && !/H.*H|C.*C(?![a-z])/.test(f)) return spor(sum, true); }
   // Glemt tall eller parentes: CaCO, CaOH2
   if (!t || ION.test(f) || Object.keys(t.atomer).length < 2) return null;
-  const mangler = (x: Rad) => { const a = tolkFormel(x.p.utenVann)?.atomer ?? {}, ulik = Object.keys(a).filter((e) => a[e] !== t.atomer[e]); return ulik.length === 1 && (t.atomer[ulik[0]] === 1 || t.atomer[ulik[0]] - a[ulik[0]] === 1) || /[()]/.test(x.p.utenVann) && ulik.length < 3; };
+  const mangler = (x: Rad) => { const a = tolkFormel(x.p.utenVann)?.atomer ?? {}, ulik = Object.keys(a).filter((e) => a[e] !== t.atomer[e]); return ulik.length === 1 && (t.atomer[ulik[0]] === 1 || !/·/.test(f) && t.atomer[ulik[0]] - a[ulik[0]] === 1) || /[()]/.test(x.p.utenVann) && ulik.length < 3; };
   const naer = (r.tall.get(utenTall(f)) ?? []).filter((x) => x.p.s.paaHylla && !x.p.s.klasse.includes('organisk') && mangler(x));
   return naer.length ? spor(naer) : ukjent();
 }
@@ -268,7 +268,7 @@ function skrivefeil(q: string, n: string): Svar {
   const l = [...funn.values()].sort((a, b) => a.p - b.p || b.x.vekt - a.x.vekt), best = l[0]; if (!best || best.d > tak) return null;
   const naer = l.filter((x) => x.p <= best.p + 0.25 && x.d <= tak), tryggere = l.filter((x) => !naer.includes(x) && fare(x.x.p.s) < fare(best.x.p.s) && x.p <= best.p + (fare(best.x.p.s) > 2 ? 1 : 0.7));
   // Giftige og eksplosive stoffer tas aldri fram på en skrivefeil uten at laben spør
-  if (best.d === 1 && naer.length === 1 && !tryggere.length && (L >= 7 || L >= 5 && best.dobbel) && fare(best.x.p.s) < 3) return { slag: 'sikkert', stoff: best.x.p.s, via: best.x.vis, rettet: true, forslag: l.slice(1, 4).map((x) => treff(x.x, 700)) };
+  if (best.d === 1 && naer.length === 1 && !tryggere.length && L >= 7 && fare(best.x.p.s) < 3) return { slag: 'sikkert', stoff: best.x.p.s, via: best.x.vis, rettet: true, forslag: l.slice(1, 4).map((x) => treff(x.x, 700)) };
   return spor([...naer, ...tryggere].map((x) => x.x));
 }
 

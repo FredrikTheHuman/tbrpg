@@ -34,8 +34,8 @@ export const HVERDAG_FLERE: Substance[] = [
   })),
   fast({
     id: 'torrmelk', navn: 'tørrmelk (skummet)', trivial: ['tørrmelk', 'melkepulver', 'skummetmelkpulver', 'skummet melkepulver', 'helmelkpulver'], synonymer: ['milk powder', 'dried milk'], farge: '#fdf9ea', romvekt: 0.5, tetthet: 1.45,
-    deler: [{ sub: 'laktose', g: 52 }, { sub: 'natriumkaseinat', g: 28 }, { sub: 'proteinsalt', g: 8.8 }, { sub: 'Na3sitrat_2H2O', g: 2.8 }, { sub: 'KCl', g: 1.6 }, { sub: 'CaCl2_2H2O', g: 1.3 }, { sub: 'melkefett', g: 1 }, { sub: 'H2O', g: 3.7 }],
-    beskrivelse: 'Skummet melk der vannet er tørket bort. Har omtrent 52 % melkesukker og 36 % protein. Løst i ti ganger så mye vann blir den vanlig melk, og med syre skiller den seg i ostemasse og myse.',
+    deler: [{ sub: 'laktose', g: 54.4 }, { sub: 'natriumkaseinat', g: 29.3 }, { sub: 'proteinsalt', g: 9.2 }, { sub: 'Na3sitrat_2H2O', g: 2.9 }, { sub: 'KCl', g: 1.7 }, { sub: 'CaCl2_2H2O', g: 1.4 }, { sub: 'melkefett', g: 1.1 }],
+    beskrivelse: 'Skummet melk der vannet er tørket bort. Har litt over halvparten melkesukker og en drøy tredel protein. Løst i ti ganger så mye vann blir den vanlig melk, og med syre skiller den seg i ostemasse og myse.',
   }),
   vaeske({
     id: 'soyamelk', navn: 'soyamelk', trivial: ['soyadrikk', 'soyadrikke'], synonymer: ['soy milk', 'soya milk'], farge: '#f7efd9', tetthet: 1.025,

@@ -107,6 +107,8 @@ const faste: KineticReaction[] = [
     id: 'forbrenning-Fe', navn: 'Jern brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:Fe': -3, 'g:O2': -2, 's:Fe3O4': 1 },
     rate: (x) => (finhet(x, 'Fe') > 2500 && !medOksid(x, 'Fe') && x.n('s:MgO') < 0.5 * x.n('s:Fe') && x.n('s:S') < 0.1 * x.n('s:Fe') ? (6e-6 / 3) * x.area('Fe') * torr(x) * apentMetall(x) * flamme(x, 'Fe', { Tign: 420, ok: x.n('s:Fe') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }) : 0),
     observasjon: 'Jernet gløder og spraker, gnister spruter, og metallet blir blåsvart og sprøtt. Det veier mer enn før.',
+    // Et par milligram oksid ytterst i en haug er ikke noe å se. Ti milligram er et anslag.
+    iakttas: (x) => (x.n('s:Fe3O4') < Math.min(4e-5, 0.1 * x.n('s:Fe')) ? null : undefined),
     forklaring: 'Stålull og jernpulver har stor overflate, så oksygenet kommer til raskt nok til at jernet brenner. Produktet er magnetitt, Fe₃O₄, og massen øker fordi oksygen bindes. En spiker brenner ikke.',
     effekter: { gnister: true, flamme: { farge: '#ff9a3c', type: 'fast' }, form: 'klump' }, varmeandel: 0.4,
   }),

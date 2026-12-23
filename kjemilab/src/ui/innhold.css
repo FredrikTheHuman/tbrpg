@@ -121,3 +121,6 @@
   .kl .kommando-felt { height: 50px; } .kl .kommando-felt input { font-size: 16px; }
   .kl .skyver input { height: 44px; }
 }
+.kl .ph-skala { list-style: none; display: grid; grid-template-columns: repeat(15, 1fr); gap: 2px; margin: 6px 0 12px; padding: 0; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; color: var(--blekk-2); }
+.kl .ph-skala i { display: block; height: 22px; border-radius: 2px; margin-bottom: 3px; } .kl .ph-skala .her { color: var(--blekk); font-weight: 660; } .kl .ph-skala .her i { outline: 2px solid var(--blekk); outline-offset: 1px; }
+.kl .utstyr-tips { margin: 8px 0 12px; padding: 9px 11px; border-radius: var(--r); background: var(--flate); line-height: 1.4; }

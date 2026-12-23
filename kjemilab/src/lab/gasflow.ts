@@ -243,7 +243,7 @@ function opptak(w: World, m: Mixture, g: Gass, treg: number, lett: number, ut: (
       const p = (g[k] / n) * w.P, H = HENRY[k] ? henry(HENRY[k], m.state.T) : Infinity, metning = H === Infinity ? 0 : m.conc(`aq:${sp.id}`) / (H * p);
       f = (H > 20 ? (H === Infinity && k !== 'HCl' ? 0.9995 : lett) : H > 0.5 ? 0.7 : treg * Math.min(1, H / 0.039)) * klem(1 - metning, 0, 1);
       if (H < Infinity) f = Math.min(f, (Math.max(0, 1 - metning) * H * p * m.volume) / 1000 / g[k] + (sp.id === 'CO2' || sp.id === 'SO2' || sp.id === 'H2S' ? 0.35 : 0)); // syregassene brukes opp av basen etter hvert
-      f = klem(f, 0, lett);
+      f = klem(f, 0, 1);
       for (const c in sp.stoich) los.state.aq[c] = (los.state.aq[c] ?? 0) + f * g[k] * sp.stoich[c];
       los.state.water += f * g[k] * sp.h2o;
     }
@@ -308,7 +308,7 @@ function overtrykk(w: World, o: Beholder, l: Lukking, P: number): void {
     w.melding('fare', `Proppen spretter av! Trykket i ${w.navnB(o)} ble ${tall(P, 1)} bar. Varm aldri opp, og lag aldri gass i, en tett beholder. Gassen må ha en vei ut.`, o.id);
     const x = gasstrykk(w, o); slippUt(w, o, taGass(o.mix, ((P - w.P) * x.Vh) / (Rbar * x.T)));
   } else if (o.state.tett || o.state.kork) {
-    if (P < 1.3 * w.P && o.state.kork) return;
+    if (P < (o.state.skrukork ? 7 : 1.3) * w.P && o.state.kork) return; // ei brusflaske tåler trykket fra karbondioksidet
     const x = gasstrykk(w, o), g = taGass(o.mix, ((P - w.P) * x.Vh) / (Rbar * x.T));
     slippUt(w, o, g);
     w.meldSjelden('kork', 60, o.state.kork ? 'fare' : 'info', o.state.kork ? 'Det bygger seg opp trykk i flaska. Løsne korken, ellers kan den sprekke.' : 'Gassen presser seg ut under lokket.', o.id);
@@ -340,7 +340,7 @@ export function omvendt(w: World, o: Beholder): void {
   o.mix.state.gas.H2O = V > 0 ? (psatVann(T) * Math.min(V, cap)) / 1000 / (Rbar * T) : 0;
   if (dV > 1e-3) { hellI(w, kar, o.mix.takeVolume(Math.min(dV, o.mix.volume))); w.endret(o.id); }
   else if (dV < -1e-3 && kar.mix.volume > -dV + 200) { o.mix.merge(kar.mix.takeVolume(-dV)); w.endret(kar.id); w.endret(o.id); }
-  if (V > cap) { slippUt(w, o, taGass(o.mix, summer(o.mix.state.gas) * (1 - cap / V))); w.meldSjelden('full', 30, 'info', 'Sylinderen er full av gass. Resten bobler ut under kanten.', o.id); }
+  if (V > cap) { slippUt(w, o, taGass(o.mix, summer(o.mix.state.gas) * (1 - cap / V))); w.meldSjelden('full', 30, 'info', `Det er ikke plass til mer gass i ${w.navnB(o)}. Resten bobler ut under kanten.`, o.id); }
 }
 /** Står det en tett gummipropp i åpningen? */
 export const proppet = (w: World, o: LabObject): boolean => w.barn(o.id, 'munn').some((b) => erPropp(b) && !b.state.apen);

@@ -200,7 +200,7 @@ const H2O2st = { 'aq:H2O2': -2, H2O: 2, 'g:O2': 1 };
 /** Når det bruser svært kraftig, dekker gassen kornene og løfter dem opp av væska. Mer enn rundt 5 mL O₂ per mL væske i sekundet blir det ikke (anslag). mol O₂/s inn og ut. */
 const gassdekt = (x: RateCtx, r: number): number => r / (1 + r / (0.21 * x.V + 1e-12));
 const perokr = (id: string, navn: string, krev: Ref, rate: (x: RateCtx) => number, obs: string, forkl: string, type: KineticReaction['type'] = ['spalting', 'redoks', 'gassutvikling']): KineticReaction =>
-  rx({ id, navn, type, stoich: H2O2st, krever: ['aq:H2O2', krev], rate, observasjon: obs, forklaring: forkl, effekter: { lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % er etsende.', fareVed: (x) => x.c('aq:H2O2') > 2.2,
+  rx({ id, navn, type, stoich: H2O2st, krever: ['aq:H2O2', krev], rate, observasjon: obs, forklaring: forkl, effekter: { lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % gir alvorlig øyeskade.', fareVed: (x) => x.c('aq:H2O2') > 2.2,
     iakttas: (x) => {
       const c = x.c('aq:H2O2'), KI = krev === 'aq:I-', kraftig = KI || /voldsomt|kraftig/.test(obs);
       if (krev === 'aq:Fe+3' && finnes(x, 'aq:SCN-')) return 'Det bruser av oksygen.';
@@ -230,7 +230,7 @@ const peroksid: KineticReaction[] = [
   rx({
     id: 'H2O2-Ag2O', navn: 'Hydrogenperoksid og sølvoksid', type: ['redoks', 'gassutvikling'], stoich: { 's:Ag2O': -1, 'aq:H2O2': -1, 's:Ag': 2, H2O: 1, 'g:O2': 1 },
     rate: (x) => 1.5e-6 * x.area('Ag2O') * x.c('aq:H2O2') * x.arr(45),
-    observasjon: 'Det bruser kraftig, og det brune bunnfallet blir grått.', forklaring: 'Her er hydrogenperoksid reduksjonsmiddel: sølvionene i oksidet reduseres til metall, og oksygen med oksidasjonstall −1 oksideres til O₂. Sølvet som dannes, katalyserer spaltingen av resten.', effekter: { form: 'bunnfall', lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % er etsende.',
+    observasjon: 'Det bruser kraftig, og det brune bunnfallet blir grått.', forklaring: 'Her er hydrogenperoksid reduksjonsmiddel: sølvionene i oksidet reduseres til metall, og oksygen med oksidasjonstall −1 oksideres til O₂. Sølvet som dannes, katalyserer spaltingen av resten.', effekter: { form: 'bunnfall', lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % gir alvorlig øyeskade.',
   }),
   ...(['Pt', 'Ag', 'PbO2', 'CuO', 'Fe2O3'] as const).map((k) => perokr(`H2O2-${k}`, `Hydrogenperoksid og ${({ Pt: 'platina', Ag: 'sølv', PbO2: 'bly(IV)oksid', CuO: 'kobber(II)oksid', Fe2O3: 'jern(III)oksid' })[k]}`, 's:' + k,
     (x) => ({ Pt: 8e-6, Ag: 5e-6, PbO2: 4e-6, CuO: 2e-8, Fe2O3: 1e-8 })[k] * x.area(k) * x.c('aq:H2O2') * x.arr(50), k === 'CuO' || k === 'Fe2O3' ? 'Det stiger bare noen få bobler.' : 'Det bobler livlig fra overflaten.', KAT)),

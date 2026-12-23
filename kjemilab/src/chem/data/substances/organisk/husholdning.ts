@@ -228,12 +228,14 @@ export const HUSHOLDNING: Substance[] = [
     ghs: ['GHS05'], H: ['H318'], signal: 'Fare',
     beskrivelse: 'Klar, basisk løsning av kalsiumhydroksid. Blir blakket av karbondioksid fordi det felles kalsiumkarbonat.', paaHylla: true,
   },
+  // En ung rødvin har 0,2–0,5 g/L antocyaniner og fargeintensitet A420 + A520 + A620 på 7–9 per cm, med A420/A520 rundt 0,5 (Glories). De store, brune pigmentene
+  // av garvestoff absorberer også over 600 nm og gjør vinen nesten ugjennomsiktig. Sukkerkulør har samme spektrum og står for dem her.
   {
     id: 'rodvin', formula: '', navn: 'rødvin (12 volumprosent)',
     trivial: ['rødvin', 'vin'], synonymer: ['red wine', 'wine'],
     fase: 'l', tetthet: 0.992,
     klasse: ['husholdning'], former: [], farge: '#4a0f22',
-    blanding: { per: 'L', tetthet: 0.992, deler: [{ sub: 'etanol', g: 94.7 }, { sub: 'glyserol', g: 8 }, { sub: 'vinsyre', g: 3.5 }, { sub: 'KOH', g: 0.3 }, { sub: 'NaOH', g: 0.43 }, { sub: 'glukose', g: 2 }, { sub: 'baerantocyanin_pulver', g: 0.16 }, { sub: 'H2O', g: 882.7 }] },
+    blanding: { per: 'L', tetthet: 0.992, deler: [{ sub: 'etanol', g: 94.7 }, { sub: 'glyserol', g: 8 }, { sub: 'vinsyre', g: 3.5 }, { sub: 'KOH', g: 0.3 }, { sub: 'NaOH', g: 0.43 }, { sub: 'glukose', g: 2 }, { sub: 'baerantocyanin_pulver', g: 0.25 }, { sub: 'polyfenolbrun', g: 0.06 }, { sub: 'sukkerkulor', g: 0.2 }, { sub: 'H2O', g: 882.4 }] },
     ghs: [],
     beskrivelse: 'Mørkerød og sur. Fargestoffene, syra og glyserolen blir igjen i kolben når etanolen destilleres av.', paaHylla: true,
   },
@@ -281,7 +283,7 @@ export const HUSHOLDNING: Substance[] = [
     trivial: ['eggehvite', 'rå eggehvite', 'proteinløsning', 'albuminløsning'], synonymer: ['egg white', 'raw egg white'],
     fase: 'l', tetthet: 1.037,
     klasse: ['husholdning'], former: [], farge: '#fbf5d6',
-    blanding: { per: 'L', tetthet: 1.037, deler: [{ sub: 'protein', g: 97 }, { sub: 'proteinsalt', g: 12 }, { sub: 'glukose', g: 4 }, { sub: 'NaHCO3', g: 2 }, { sub: 'NaOH', g: 0.5 }, { sub: 'NaCl', g: 2.5 }, { sub: 'KCl', g: 1 }, { sub: 'H2O', g: 918 }] },
+    blanding: { per: 'L', tetthet: 1.037, deler: [{ sub: 'protein', g: 97 }, { sub: 'proteinsalt', g: 12 }, { sub: 'glukose', g: 4 }, { sub: 'NaHCO3', g: 2 }, { sub: 'NaOH', g: 0.42 }, { sub: 'NaCl', g: 2.5 }, { sub: 'KCl', g: 1 }, { sub: 'H2O', g: 918 }] },
     ghs: [],
     beskrivelse: 'Klar, gulaktig og seig væske med 10,5 % protein. Koagulerer til hvit masse ved ca. 62 °C, og med syre, etanol og tungmetallioner.', paaHylla: true,
   },

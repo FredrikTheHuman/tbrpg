@@ -68,6 +68,8 @@ export interface Runtime {
   andel: Map<string, number>;
   /** Tungtløselige stoffer som går i løsning: mest som har ligget der, mengden sist, og om det er meldt at bare litt løses */
   topp: Map<string, { topp: number; sist: number; litt?: boolean }>;
+  /** Når det sist kom væske i glasset, og meldinger om at bare litt løses, som venter til alt er helt i */
+  vaetet: number; utsatt: Map<SubstanceId, ChemEvent>;
   /** Mengden av hvert bunnfall da det sist ble meldt, mol */
   felt: Map<string, number>;
   /** Gasser man kjenner lukten av nå, og når en lukt sist ble meldt */
@@ -88,7 +90,7 @@ export function nyRuntime(): Runtime {
   const rt: Runtime = {
     t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0,
     roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
-    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), topp: new Map(), lukter: new Set(), sistLukt: -99, deler: new Map(), varslet: new Map(), farge: { vei: 0, siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
+    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), topp: new Map(), vaetet: -99, utsatt: new Map(), lukter: new Set(), sistLukt: -99, deler: new Map(), varslet: new Map(), farge: { vei: 0, siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
     nytt: 1, kjent: new Map(), Tmerke: NaN, tent: false, skift: new Map(),
     // En prosess meldes når den starter. For å meldes igjen må den ha ligget nede i 4 s, og noe nytt må ha skjedd med innholdet siden sist.
     // Ellers ville hver dråpe i en titrering gitt samme melding.
@@ -134,6 +136,7 @@ export function nyhet(m: Mixture, inn: Mixture): void {
   if (m.isEmpty && !rt.kjent.size) rt.nytt++; else mote(m, inn);
   for (const k in s.aq) har(k); for (const k in s.org) har(k); for (const k in s.gas) har(k); for (const l of s.solids) har(l.sub);
   const V = m.Vp + inn.Vp; let ny = false;
+  if (inn.Vp > 0) rt.vaetet = rt.t;
   for (const k in t.aq) if (!rt.kjent.has(k)) { if (t.aq[k] > 1e-5 * V) ny = true; else continue; rt.kjent.set(k, 0); }
   for (const f of [t.org, t.gas]) for (const k in f) if (f[k] > 1e-7 && !rt.kjent.has(k)) { ny = true; rt.kjent.set(k, 0); }
   for (const l of t.solids) { const q = rt.kjent.get(l.sub); if (q === undefined) ny = true; else rt.nytt += q > 0 ? Math.min(1, l.mol / q) : 0.5; rt.kjent.set(l.sub, (q ?? 0) + l.mol); for (const p of ['felling:', 'krystallisering:']) rt.felt.set(p + l.sub, (rt.felt.get(p + l.sub) ?? 0) + l.mol); } // stoff som helles i, er ikke felt her
@@ -506,7 +509,8 @@ function kosolvens(m: Mixture, sys: System, i: StoffInfo): number {
   // Uten tabellverdi: ioniske stoffer er tungtløselige i alkohol.
   const se = d.etanol === 'fri' ? 200 : d.etanol ?? (i.aqSpecies ? sw : Math.min(sw * 3e-3, 0.1));
   let nu = 0; for (const k in d.aq!.stoich) if (k !== 'H+') nu += d.aq!.stoich[k];
-  const ion = Object.keys(d.aq!.stoich).some((k) => m.db.comp.get(k)!.charge !== 0), sa = d.aceton ?? (ion ? 0.1 * se : se), del = Vac / Vorg;
+  // Salisylsyre og benzosyre løses som molekyler, selv om likevekten er skrevet med ioner.
+  const st = d.aq!.stoich, ion = !(st['H+'] > 0 && i.aqSpecies) && Object.keys(st).some((k) => m.db.comp.get(k)!.charge !== 0), sa = d.aceton ?? (ion ? 0.1 * se : se), del = Vac / Vorg;
   const x = nOrg / (nOrg + m.state.water), alk = ion ? 0.8 * x + 0.2 * x ** 6 : f, ac = ion ? 0.5 * x + 0.5 * x ** 3 : f, ln0 = Math.log(Math.max(sw, 1e-6));
   return Math.max(1, nu) * ((1 - del) * alk * (Math.log(Math.max(se, 1e-6)) - ln0) + del * ac * (Math.log(Math.max(sa, 1e-6)) - ln0));
 }
@@ -519,8 +523,24 @@ function brukLosning(m: Mixture, i: StoffInfo, dn: number): void {
   s.water += dn * (aq.h2o ?? 0);
 }
 
+/** Hvor mye mer av stoffet som kan løses, mol. Uten metning regnes 5 mol/L. */
+function plassTil(m: Mixture, i: StoffInfo): number {
+  const { sys, L } = m.losning();
+  return i.likevekt ? tilMetning(m, i, m.db.lnKs(i, m.state.T) + kosolvens(m, sys, i)) : 5 * L.V;
+}
+
 function opplosning(m: Mixture, x: Trinn): void {
-  const s = m.state, subs = new Set<string>();
+  const s = m.state, subs = new Set<string>(), helles = m.rt.t - m.rt.vaetet < 0.6;
+  if (m.rt.utsatt.size) {
+    x.aktiv = true;
+    if (!helles) for (const [sub, ev] of m.rt.utsatt) {
+      m.rt.utsatt.delete(sub);
+      const n = m.mol('s:' + sub);
+      if (!(n > 0) || m.Vp < MINSTE_VAESKE || plassTil(m, m.db.info(sub)) > 0.1 * n) continue;
+      const q = m.rt.topp.get(sub); if (q) q.litt = true;
+      m.rt.meld({ ...ev, t: m.rt.t }, 0, 0);
+    }
+  }
   for (const l of s.solids) if (l.sub !== 'H2O' && l.paa !== KULL && m.db.info(l.sub).s.aq) subs.add(l.sub);
   for (const sub of subs) {
     // Hydroksid som ligger i den basiske delen rundt en katode, når ikke syra fra anoden.
@@ -610,14 +630,16 @@ function opplosning(m: Mixture, x: Trinn): void {
           // Litt av et bunnfall som er i likevekt, er alltid på vei i løsning. Det er ikke noe man ser.
           // I en ugjennomsiktig væske som melk ser ingen at noe går i løsning, heller ikke stoff brukeren selv har helt i.
           if (litt && (!(m.rt.kjent.get(sub)! > 0) || kolloidgrums(m) * synsvei(m.Vp) > 3)) { m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity); continue; }
-          if (litt && m.rt.topp.has(sub)) m.rt.topp.get(sub)!.litt = true;
+          if (litt && !helles && m.rt.topp.has(sub)) m.rt.topp.get(sub)!.litt = true;
           // Bare det av en komponent som ikke alt er bundet til stoffet, kan stå på venstre side.
           const ledig = (k: string, med: string) => { let q = 0; for (let j = 0; j < na.sys.ns; j++) { const sp = m.db.spes.get(na.sys.species[j])!; if (sp.stoich[k] > 0 && !sp.stoich[med]) q += na.L.n[j] * sp.stoich[k]; } return q; };
           const netto = opplosningsregnskap(i, na.sys, na.L, m.db, blir, (k, med) => tung && (s.aq[k] ?? 0) > 0.5 * Math.min(n, met) && ledig(k, med) > 0.5 * Math.min(n, met));
-          m.rt.meld({
+          const ev: ChemEvent = {
             t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: blir ? `${stor(kortnavn(i.s))} går over til ${kortnavn(blir.s)}, som er enda tyngre løselig.` : litt ? `Bare litt ${kortnavn(i.s)} løser seg. Resten blir liggende.` : `${stor(kortnavn(i.s))} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
             ligning: lagLigning(netto, { basisk: (pHfor < 5 ? pHfor : Math.max(pHfor, m.pH ?? 7)) > 7.5 }), forklaring: varmetekst(m, i, netto, !!blir),
-          }, dn, 0);
+          };
+          // De første dråpene kan ikke løse stort. Om det blir plass til resten, vet vi først når alt vannet er helt i.
+          if (litt && helles) { m.rt.utsatt.set(sub, ev); m.rt.meld({ ...ev, tekst: '' }, dn, Infinity); } else { m.rt.utsatt.delete(sub); m.rt.meld(ev, dn, 0); }
         }
         else m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
       }
@@ -1567,7 +1589,7 @@ function saltflamme(m: Mixture): [string, string, number] | undefined {
 }
 
 /** «gul og sotende» → «gul og sotende flamme», men «blå med gul topp» → «flamme som er blå med gul topp». */
-const flammeord = (q: string) => (/ med | av |,/.test(q) ? `flamme som er ${q}` : `${q} flamme`);
+const flammeord = (q: string) => (q === 'blå, nesten usynlig' ? `${q} flamme` : / med | av |,/.test(q) ? `flamme som er ${q}` : `${q} flamme`);
 
 /** Mel, stivelse, kakao og annet organisk pulver som ikke smelter, svir på toppen av haugen, men brenner ikke videre av seg selv. */
 const svir = (l: { form: string; smeltet?: boolean; sub: string }, i: StoffInfo): boolean => l.form === 'pulver' && !l.smeltet && i.s.smp === undefined && (l.sub.endsWith('_masse') || (i.s.klasse.includes('biomolekyl') && l.sub !== 'ved'));
@@ -1594,14 +1616,16 @@ function forbrenning(m: Mixture, x: Trinn): void {
     }
     const W = (-dH * dn * 1000) / h; x.brann += W; x.aktiv = true;
     const salt = type === 'væske' && i.s.klasse.includes('organisk') && m.harPolar ? saltflamme(m) : undefined;
-    rt.flamme = { farge: flammeRGB(salt?.[0] ?? i.s.brenner!.flamme), type, styrke: Math.min(1.5, 0.2 + W / 800) };
+    // Er spriten blandet med vann, kjøler dampen flammen så mye at det ikke dannes sot: den gule toppen blir borte.
+    const ord = type === 'væske' && /^blå med gul/.test(i.s.brenner!.flamme) && m.harPolar && s.water * VANN.M > 0.25 * m.totalmasse() ? 'blå, nesten usynlig' : i.s.brenner!.flamme;
+    rt.flamme = { farge: flammeRGB(salt?.[0] ?? ord), type, styrke: Math.min(1.5, 0.2 + W / 800) };
     const sot = /sterkt sot/.test(i.s.brenner!.flamme) ? 1.2 : /sot/.test(i.s.brenner!.flamme) ? 0.5 : 0;
     if (sot) rt.roeyk = { rate: Math.max(rt.roeyk.rate, sot * Math.min(1, W / 400)), farge: [0.01, 0.01, 0.01], tung: false };
     const id = 'brann:' + i.s.id;
     // Bensin og rødsprit er blandinger av flere brennbare stoffer, men det er én flamme å se. Den første som melder, eier meldingen.
     let annen = false; for (const [k, a] of rt.akt) if (k !== id && k.startsWith('brann:') && a.aktiv && a.meldt === true && rt.t - a.sist <= 4) annen = true;
     if (erAktiv(rt, id) || annen) rt.meld({ t: 0, kind: 'antennelse', id, tekst: '' }, dn);
-    else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(kortnavn(i.s))} brenner med en ${flammeord(salt ? salt[1] : i.s.brenner!.flamme)}.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
+    else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(kortnavn(i.s))} brenner med en ${flammeord(salt ? salt[1] : ord)}.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
   };
   let pSum = 0;
   const O2f = Math.min(1, Math.max(0, (xO2 - 0.13) / 0.08));

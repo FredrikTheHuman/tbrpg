@@ -51,9 +51,9 @@ const WINKLER: Forsok = {
   utstyr: [
     { type: 'varmeplate', navn: 'Varmeplate' },
     { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL, én til koking og to til titrering', antall: 3 },
-    { type: 'glasskar', navn: 'Kar med isvann' },
+    { type: 'glasskar', navn: 'Kar til å kjøle prøveflaska i' },
     { type: 'temperatursensor', navn: 'Temperatursensor' },
-    { type: 'reagensflaske', navn: 'Prøveflaske med kork, 100 mL (rommer 147 mL når den er full)', antall: 2 },
+    { type: 'reagensflaske', navn: 'Prøveflaske av borosilikatglass med kork, 100 mL (rommer 147 mL når den er full)', antall: 2 },
     { type: 'petriskal', navn: 'Petriskål til å stå under prøveflaska', antall: 2 },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 4 },
     { type: 'pipette', navn: 'Målepipette' },
@@ -63,7 +63,7 @@ const WINKLER: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til vannprøven og til avfall', antall: 2 },
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til tiosulfatløsningen' },
   ],
-  dessuten: ['Pipettefyller'],
+  dessuten: ['Pipettefyller', 'Isbiter, ca. 500 g'],
   kjemikalier: [
     { hva: { sub: 'H2O', mL: 350 }, navn: 'Vann som har stått i lufta, 20 °C', mengde: '180 mL til koking og 170 mL som det er' },
     { hva: { sub: 'MnSO4_H2O', M: 2, mL: 2 }, navn: 'Mangan(II)sulfatløsning, MnSO₄, 2,0 mol/L', mengde: '1,0 mL per flaske' },
@@ -79,7 +79,7 @@ const WINKLER: Forsok = {
       'Syra og den alkaliske løsningen må aldri blandes ufortynnet, for da blir det svært varmt og spruter. I flaska er de så fortynnet at det bare blir omtrent 1 °C varmere.',
       'Mangansulfat er helseskadelig og giftig for livet i vannet.',
       // Caltech, Vacuum System Safety: «Never evacuate thin walled, Erlenmeyer, or round-bottomed flasks larger than 1 L»
-      'Kokende vann skålder. Bruk varmehansker når du heller, og sett flaska i skåla først. Sett aldri tett propp eller kork på et glass med kokende vann: Når dampen kjøles, blir det nesten vakuum i glasset, og en kolbe med flat bunn kan knuses.',
+      'Kokende vann skålder. Bruk varmehansker når du heller, og sett flaska i skåla først. Flaska må være av borosilikatglass. Vanlig glass kan sprekke av kokende vann, og alt glass kan sprekke hvis det går rett fra kokende til iskaldt. Sett aldri tett propp eller kork på et glass med kokende vann: Når dampen kjøles, blir det nesten vakuum i glasset, og en kolbe med flat bunn kan knuses.',
     ],
     vernebriller: true, hansker: true,
     avfall: 'Manganholdig løsning samles som tungmetallavfall, også det som har rent ned i skålene. Jodrester avfarges med tiosulfat først.',
@@ -87,7 +87,7 @@ const WINKLER: Forsok = {
   oppsett: [
     ...byretteoppsett('Na₂S₂O₃ 0,0100 M'),
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.78, -0.12] },
-    { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [-0.5, -0.19], etikett: 'Isvann', innhold: [{ sub: 'H2O', mL: 1800, T: 1 }, { sub: 'H2O', g: 500, form: 'biter', T: 0 }] },
+    { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [-0.5, -0.19], etikett: 'Kjølebad', innhold: [{ sub: 'H2O', mL: 1800, T: 25 }] },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kokekolbe', storrelse: '250', at: [-0.7, 0.12], etikett: 'Kokes', innhold: [{ sub: 'H2O', mL: 180 }] },
     { a: 'ta-fram', type: 'begerglass', id: 'luftet', storrelse: '250', at: [-0.54, 0.05], etikett: 'Luftet vann', innhold: [{ sub: 'H2O', mL: 170 }] },
     { a: 'ta-fram', type: 'temperatursensor', id: 'termometer', at: [-0.5, 0.27] },
@@ -126,8 +126,8 @@ const WINKLER: Forsok = {
       ],
     },
     {
-      tekst: 'Slå av plata. Fyll prøveflaska merket «Kokt» med det kokende vannet, til det renner litt over i skåla. La den stå åpen i fem minutter, og avkjøl den så til omtrent 20 °C i karet med isvann.',
-      tips: 'I den trange halsen møter vannet nesten ikke luft. I en åpen kolbe ville det tatt opp mye mer oksygen mens det ble kaldt.',
+      tekst: 'Slå av plata. Skyll prøveflaska merket «Kokt» med varmt vann fra springen, og fyll den med det kokende vannet til det renner litt over i skåla. La den stå åpen i fem minutter, og sett den så i karet med lunkent vann fra springen. Når flaska er lunken, har du isen i karet og avkjøler til omtrent 20 °C.',
+      tips: 'Går flaska rett fra kokende til iskaldt vann, kan glasset sprekke. Står den for lenge i lufta, tar vannet opp oksygen. I den trange halsen møter vannet nesten ikke luft. I en åpen kolbe ville det tatt opp mye mer oksygen mens det ble kaldt.',
       handlinger: [
         sett('plate', 'varme', 0),
         { a: 'kamera', mot: ['kokekolbe', 'prove2'], vinkel: [0, 16] },
@@ -137,6 +137,8 @@ const WINKLER: Forsok = {
         { a: 'vent', s: 300 },
         { a: 'plasser', id: 'prove2', i: 'kar', slot: 'bad' },
         { a: 'kamera', mot: ['kar', 'prove2'], avstand: 0.6, vinkel: [6, 16] },
+        { a: 'vent', til: { t: 'temp', obj: 'prove2', op: '<', C: 40 }, maks: 3600 },
+        { a: 'tilsett', til: 'kar', hva: { sub: 'H2O', g: 500, form: 'biter', T: 0 } },
         { a: 'vent', til: { t: 'temp', obj: 'prove2', op: '<', C: 20.5 }, maks: 3600 },
         { a: 'plasser', id: 'prove2', i: 'skal2', slot: 'bad' },
       ],
@@ -307,9 +309,9 @@ const WINKLER: Forsok = {
     },
   ],
   resultat: [
-    'Luftet vann brukte 11,60 mL − 0,25 mL = 11,35 mL tiosulfat. n(S₂O₃²⁻) = 0,0100 mol/L · 0,01135 L = 0,1135 mmol, og n(O₂) = 0,1135 mmol / 4 = 0,0284 mmol. Det var i 100 mL, så konsentrasjonen er 0,284 mmol/L · 32,00 g/mol = 9,1 mg/L.',
+    'Luftet vann brukte 11,65 mL − 0,25 mL = 11,40 mL tiosulfat. n(S₂O₃²⁻) = 0,0100 mol/L · 0,01140 L = 0,1140 mmol, og n(O₂) = 0,1140 mmol / 4 = 0,0285 mmol. Det var i 100 mL, så konsentrasjonen er 0,285 mmol/L · 32,00 g/mol = 9,1 mg/L.',
     'De 2 mL mangansulfat og alkalisk jodid tok plassen til 2 mL av vannprøven. Av de 147 mL i flaska var altså 145 mL prøve, så vi må gange med 147/145. Det gir 9,2 mg/L. Ved 19,5 °C er vann mettet med 9,2 mg/L. Vannet er altså mettet, slik det skal være når det har stått i lufta. Syra regnes ikke med, for da den kom i, var oksygenet festet i bunnfallet.',
-    'Det kokte vannet brukte bare 0,85 mL. Den samme utregningen gir 0,7 mg/L. Så godt som alt oksygenet forsvant da vannet kokte. Det lille vi finner, kom tilbake gjennom flaskehalsen mens vannet ble kaldt, og da flaska ble fylt opp.',
+    'Det kokte vannet brukte bare 1,15 mL. Den samme utregningen gir 0,9 mg/L. Så godt som alt oksygenet forsvant da vannet kokte. Det lille vi finner, kom tilbake gjennom flaskehalsen mens vannet ble kaldt, og da flaska ble fylt opp.',
     'Ørret trenger minst 5–6 mg/L for å trives. Det luftede vannet er godt nok, men det kokte ville ikke holdt liv i den.',
   ],
   ligninger: [
@@ -582,6 +584,7 @@ const NERNST: Forsok = {
   ingress: 'To kobberstenger og to løsninger av det samme saltet. Kan det bli et batteri? Ja, og spenningen avslører konsentrasjonen.',
   minutter: 60, vanskelighet: 3,
   hensikt: 'Undersøke hvordan spenningen i en kobbercelle avhenger av konsentrasjonen, og bruke grafen til å finne en ukjent konsentrasjon.',
+  ukjent: ['ukjentflaske', 'glassX'],
   bakgrunn: [
     'I et vanlig batteri er det to ulike metaller. I ei konsentrasjonscelle er alt likt i de to glassene, bortsett fra konsentrasjonen. Standardspenningen er null, og likevel gir cella spenning.',
     'Naturen jevner ut forskjeller. Her kan ikke ionene gå fra det ene glasset til det andre, men elektronene kan gå gjennom ledningen. I den tynne løsningen går kobber fra elektroden ut i løsningen som Cu²⁺. Det er anoden, minuspolen. I den konsentrerte løsningen felles kobber ut på elektroden. Det er katoden, plusspolen. Resultatet er det samme som om ionene hadde vandret over. Det er økningen i entropi som driver reaksjonen.',
@@ -1273,7 +1276,7 @@ const FARTSLOV: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller og hansker. Krystallfiolett farger hud, klær og benk. Det er skadelig for øynene og er mistenkt for å kunne gi kreft.',
-      'Natriumhydroksid er etsende. Skyll straks med mye vann ved søl.',
+      'Natriumhydroksid på 0,20 mol/L irriterer hud og øyne. Skyll straks med mye vann ved søl.',
     ],
     vernebriller: true, hansker: true,
     avfall: 'Samle alle løsningene som organisk avfall, også de som er blitt fargeløse. Fargestoffet er ikke borte, det har bare mistet fargen.',
@@ -1839,7 +1842,7 @@ const OMKRYSTALLISERING: Forsok = {
   ],
   resultat: [
     'Utbytte: 1,69 g av 2,00 g, altså 1,69 / 2,00 = 85 %. Omtrent 0,14 g er løst i det kalde filtratet, 0,09 g ble i filteret, og 0,08 g henger igjen i kolben og på papiret.',
-    'Hvor ble det av resten? 80 mL vann på 5 °C holder omtrent 0,14 g løst, og 0,09 g krystalliserte i den første trakta. De siste 0,02 g satt igjen i papiret i büchnertrakta. I en vanlig time blir det også igjen mye i kolben, og da er 70–80 % et godt resultat.',
+    'Hvor ble det av resten? 80 mL vann på 5 °C holder omtrent 0,14 g løst, og 0,09 g krystalliserte i den første trakta, 0,06 g ble igjen i kolben, og 0,02 g satt igjen i büchnertrakta. I en vanlig time blir det igjen mer i kolben, og da er 70–80 % et godt resultat.',
     'Det rene produktet smeltet fra 122,8 til 123,3 °C. Tabellverdien for benzosyre er 122,4 °C, og området er smalt. Stoffet er altså rent. Avlesningen er litt høy fordi stoffet henger etter når temperaturen stiger 2 °C per minutt.',
     'Blandingen med 5 % salisylsyre smeltet fra 113,8 til 119,1 °C. Den begynte altså 9 °C tidligere, og området er ti ganger så bredt.',
     'Regn på det siste tallet: 5,0 g salisylsyre er 36,2 mmol. I 95 g benzosyre blir det 0,381 mol/kg. Når alt er smeltet, er smeltepunktet senket med ΔT = K · b = 8,8 K · kg/mol · 0,381 mol/kg = 3,4 °C. Vi leste av 4,2 °C.',

@@ -310,6 +310,7 @@ export interface TurbulentParams {
   /** 0 = ren blå gassflamme, 1 = gul sotflamme. */ sot: number;
   /** Fargetone fra metallsalter, 'Sr' osv. Utelatt: vanlig flamme. */ farge: string | Rgb | undefined;
   /** Flammens egen farge i stedet for gulglød, f.eks. hvit metallflamme. */ tone?: Rgb;
+  /** Brennende magnesium: så sterkt lys at flammen bare ses som hvitt. */ blender?: boolean;
   vindX: number; vindZ: number;
 }
 
@@ -349,9 +350,10 @@ export class Turbulentflamme implements Effekt<TurbulentParams> {
     const r = p.radius * 2.3, h = p.hoyde * 1.45 * Math.max(1, p.styrke);
     this.vol.settBoks(this.min.set(-r, -p.hoyde * 0.1, -r), this.maks.set(r, h, r));
     const A = p.hoyde * p.radius * 1.3 * 6 * p.sot + p.hoyde * p.radius * 0.6;
-    const cr = 1 * tone.x, cg = 0.45 * tone.y, cb = 0.09 * tone.z + (1 - p.sot) * 0.7 * bl.z, m = Math.max(cr, cg, cb, 1e-6);
+    if (p.blender) u.uStyrke.value = 4;
+    const egen = !!p.tone, cr = tone.x, cg = (egen ? 1 : 0.45) * tone.y, cb = egen ? tone.z : 0.09 * tone.z + (1 - p.sot) * 0.7 * bl.z, m = Math.max(cr, cg, cb, 1e-6);
     this.lys.color.setRGB(cr / m, cg / m, cb / m);
-    this.lys.intensity = A * m * this.tent * (1 + 0.13 * flakk(this.t * 1.4, 1)) * FX.uLysskala.value;
+    this.lys.intensity = Math.max(A, p.blender ? 0.9 : 0) * m * this.tent * (1 + 0.13 * flakk(this.t * 1.4, 1)) * FX.uLysskala.value;
     this.lys.position.y = p.hoyde * 0.45;
   }
   dispose() { this.vol.dispose(); this.lys.dispose(); }

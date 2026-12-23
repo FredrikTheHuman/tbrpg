@@ -65,7 +65,7 @@ const anetolMett = (x: RateCtx) => {
 const anis: KineticReaction[] = [
   rx({
     id: 'anis-uklar', navn: 'Anisoljen skiller seg ut', type: ['faseovergang'], stoich: { 'aq:anetol': -1, 'aq:anetoldraaper': 1 }, krever: ['aq:anetol'], ligning: 'anetol(aq) → anetol(dråper i vann)',
-    rate: (x) => (x.stir > 0.05 ? 1.5 : 0.3) * Math.max(0, x.n('aq:anetol') - 1.1 * anetolMett(x) * x.V), iakttas: (x) => (x.c('aq:anetoldraaper') > 2e-4 ? undefined : null),
+    rate: (x) => (vaat(x) ? 1 : 0) * (x.stir > 0.05 ? 1.5 : 0.3) * Math.max(0, x.n('aq:anetol') - 1.1 * anetolMett(x) * x.V), iakttas: (x) => (x.c('aq:anetoldraaper') > 2e-4 ? undefined : null),
     observasjon: 'Den klare væsken blir melkehvit.', forklaring: 'Anetol, som smaker anis, løser seg i sprit, men nesten ikke i vann. Når spriten blir tynnet ut, samler anetolet seg i bitte små dråper som sprer lyset. Dråpene holder seg svevende i timevis. Helles det mer sprit i, blir væsken klar igjen.',
   }),
   rx({

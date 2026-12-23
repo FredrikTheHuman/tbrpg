@@ -2,9 +2,9 @@
  * Mus og berøring i 3D-bildet. Klikk velger, dra flytter det man tar i, og tomt sted dreier kameraet. Holdes et glass med væske over et
  * annet, heller det til man slipper. Knotter og kraner stilles med rullehjulet eller ved å dra i dem. Fra en kontakt drar man en ledning.
  */
-import { Plane, Raycaster, Vector2, Vector3, type Object3D } from 'three';
-import { profilAv, utstyr } from '../../lab/catalog.ts';
-import { forslagSpor, mulige, type Sporforslag } from '../../lab/placement.ts';
+import { Plane, Quaternion, Raycaster, Vector2, Vector3, type Object3D } from 'three';
+import { profilAv, randvolum, utstyr } from '../../lab/catalog.ts';
+import { forslagSpor, mulige, spornavn, type Sporforslag } from '../../lab/placement.ts';
 import type { Action, Activity, Kontroll, ObjId } from '../../lab/types.ts';
 import type { Kabel } from '../equipment.ts';
 import { klem, type Ctx } from './felles.ts';
@@ -39,7 +39,7 @@ interface Felt { felt: string; min: number; max: number; steg: number; enhet?: s
 
 /** Delen på modellen → feltet den stiller. */
 const KNOTT: Record<string, string> = { gasskran: 'gass', luftring: 'luft', knott_varme: 'varme', knott_ror: 'ror', knott_u: 'U', knott_i: 'Imaks', loper: 'andel', hjul: 'fart', dimmer: 'lysstyrke' };
-const _r = new Raycaster(), _n = new Vector2(), _a = new Vector3(), _b = new Vector3(), Y = new Vector3(0, 1, 0);
+const _r = new Raycaster(), _n = new Vector2(), _a = new Vector3(), _b = new Vector3(), Y = new Vector3(0, 1, 0), SNUDD = new Quaternion(0, 0, 1, 0);
 _r.layers.enable(1);
 const tekstTall = (x: number, steg: number) => x.toFixed(steg >= 1 ? 0 : steg >= 0.1 ? 1 : 2).replace('.', ',');
 
@@ -92,7 +92,7 @@ export class Peker {
     if (this.fingre.size === 2) { const [a, b] = [...this.fingre.values()], d = a.distanceTo(b), midt = a.clone().add(b).multiplyScalar(0.5); if (m.m === 'panorerer') { this.kam.zoom(this.klype / Math.max(20, d)); this.kam.panorer(midt.x - this.sist.x, midt.y - this.sist.y); this.klype = d; this.sist.copy(midt); } return; }
     const dx = this.naa.x - this.sist.x, dy = this.naa.y - this.sist.y; this.sist.copy(this.naa);
     if (m.m === 'trykk') { if (this.naa.distanceTo(this.ned) < (this.beroring ? 8 : 5)) return; this.start(m); return; }
-    if (m.m === 'dreier') this.kam.roter(dx, dy); else if (m.m === 'panorerer') this.kam.panorer(dx, dy);
+    if (m.m === 'dreier') { const f = this.beroring ? 0.6 : 1; this.kam.roter(dx * f, dy * f); } else if (m.m === 'panorerer') this.kam.panorer(dx, dy);
     else if (m.m === 'stiller') { const s = m.felt.max - m.felt.min; this.still(m.t, m.felt, m.v0 + ((this.naa.x - this.ned.x - (this.naa.y - this.ned.y)) / 220) * s); }
     else if (m.m === 'klemme') { const s = (2 * this.c.kamera.position.distanceTo(m.t.object.position) * Math.tan((this.c.kamera.fov * Math.PI) / 360)) / this.lerret.clientHeight; const h = m.h0 - (this.naa.y - this.ned.y) * s; this.gjor({ a: 'sett', id: m.t.id, felt: 'hoyde', verdi: Math.round(h * 200) / 200 }); if (m.t.o.type === 'klemme' && Math.abs(this.naa.x - this.ned.x) > 14) this.gjor({ a: 'sett', id: m.t.id, felt: 'sving', verdi: Math.round(m.s0 + (this.naa.x - this.ned.x) * 0.4) }); }
     else if (m.m === 'heller') { if (Math.hypot(this.naa.x - m.x, this.naa.y - m.y) > 70) { this.stoppHelling(m); m.fra.over = -0.6; this.modus = m.fra; this.grip(m.fra); } }
@@ -118,7 +118,7 @@ export class Peker {
       case 'trykk': if (m.knapp === 0) this.klikk(m.treff); break;
       case 'drar': this.sett(m); break; case 'heller': this.stoppHelling(m); break; case 'holder': this.gjor({ a: 'sett', id: m.t.id, felt: m.felt, verdi: false }); break;
       case 'kobler': m.kabel.object.removeFromParent(); m.kabel.dispose(); if (this.naa.distanceTo(this.ned) < 10) { // et trykk, ikke et drag: velg tingen først, og så kontakten ledningen skal gå fra
-        if (this.ut.valgt() === m.k.id || !this.beroring) this.venter = m.k; else this.klikk(this.treff(this.naa.x, this.naa.y)); } else if (m.naer) this.koble(m.k, m.naer); else { const t = this.treff(this.naa.x, this.naa.y); const L = t ? this.kabler.kontakter().filter((k) => k.id === t.t.id && k.id !== m.k.id) : []; if (L.length) this.koble(m.k, L.sort((a, b) => this.avst(a) - this.avst(b))[0]); else if (t && m.k.med === 'slange' && t.t.id !== m.k.id && t.t.o.mix) this.gjor({ a: 'koble', fra: m.k.id, til: t.t.id, med: 'slange' }); } break;
+        if (!this.beroring || (this.ut.valgt() === m.k.id && this.avst(m.k) < 15)) this.venter = m.k; else this.klikk(this.treff(this.naa.x, this.naa.y)); } else if (m.naer) this.koble(m.k, m.naer); else { const t = this.treff(this.naa.x, this.naa.y); const L = t ? this.kabler.kontakter().filter((k) => k.id === t.t.id && k.id !== m.k.id) : []; if (L.length) this.koble(m.k, L.sort((a, b) => this.avst(a) - this.avst(b))[0]); else if (t && m.k.med === 'slange' && t.t.id !== m.k.id && t.t.o.mix) this.gjor({ a: 'koble', fra: m.k.id, til: t.t.id, med: 'slange' }); } break;
     }
   }
   avbryt() {
@@ -179,6 +179,8 @@ export class Peker {
     const vil = _n.copy(this.naa).add(d.skjerm).clone(), px = this.beroring ? 64 : 46; let best: Sporforslag | null = null, bd = px;
     const alle = forslagSpor(w, o.id, [d.x, 0, d.z], 3); for (const s of alle) { const q = this.skjerm(_a.set(...s.pos)); let a = q.distanceTo(vil); const f = this.c.ting.get(s.i)!; if (this.dypt(under, s.i)) a = Math.min(a * 0.55, px * 0.75); if (this.skjerm(f.munning(_a)).distanceTo(this.naa) < px * 0.8) a = Math.min(a, px * 0.5); if (a < bd) { bd = a; best = s; } }
     if (best && o.mix && o.mix.volume < 0.05 && ['bad', 'i', 'oppsamling'].includes(best.slot)) best = this.gassplass(alle, best) ?? best;
+    // Et fullt rør over et kar skal snus og samle gass, ikke stå på skrå i vannet
+    if (best && w.objekt(best.i)?.type === 'glasskar' && ['bad', 'i'].includes(best.slot) && o.mix && !o.mix.state.solids.length && o.mix.volume > 0.85 * randvolum(o)) best = alle.find((x) => x.i === best!.i && x.slot === 'oppsamling') ?? best;
     const kanHelle = this.kanHelle(t, under); if (kanHelle && best && best.i === under!.id && utstyr(under!.o.type).slots.find((s) => s.id === best!.slot)?.kind !== 'munn') best = null;
     if (best && under?.id === best.i && /avfall/i.test(under.o.etikett ?? '') && this.virkning(t, under)?.action.a === 'skyll') best = null; // over avfallsglasset skylles det
     d.spor = best; d.over = kanHelle && !best ? (ny ? 0 : d.over + dt) : 0;
@@ -186,7 +188,7 @@ export class Peker {
     d.loft += ((o.type === 'ark' ? 0 : Math.max(0.035, y)) - d.loft) * Math.min(1, dt * 9); // et ark skyves langs benken, inn under glassene
     if (best) { bi.p.set(best.pos[0], best.pos[1] + 0.012, best.pos[2]); bi.q.setFromAxisAngle(Y, o.rotY + (best.slot === 'ark' ? Math.PI / 2 : 0)); }
     else if (kanHelle) { const m = under!.munning(_a), s = d.x <= m.x ? -1 : 1; bi.p.set(m.x + s * (t.randR + 0.012), m.y + 0.03, m.z); bi.q.setFromAxisAngle(Y, o.rotY); }
-    else { bi.p.set(d.x, d.loft, d.z); }
+    else { bi.p.set(d.x, d.loft, d.z); if (o.state.invertert) { bi.p.y += t.hoyde; bi.q.setFromAxisAngle(Y, o.rotY).multiply(SNUDD); } }
     if (d.over > 0.32) { this.startHelling(d, under!); return; }
     const saltbro = this.broplass(d); this.vis(best ? `Slipp for å sette ${w.navnB(o)} ${this.sted(best)}` : kanHelle ? `Hold stille for å helle i ${w.navnB(under!.id)}` : saltbro ? 'Slipp for å sette saltbroen mellom glassene' : under && this.virkning(t, under) ? this.virkning(t, under)!.navn : null);
   }
@@ -197,7 +199,7 @@ export class Peker {
     return w.objekt(s.i)?.type === 'glasskar' || w.tubes.some((r) => r.med === 'slange' && r.til === s.i) ? alle.find((x) => x.i === s.i && x.slot === 'oppsamling') : undefined;
   }
   /** «på stanga på stativet», «i klemma», «på nettet». Navnet på det tingen festes i, sløyfes når sporet alt sier det. */
-  private sted(s: Sporforslag): string { const f = this.c.world.objekt(s.i)!, n = utstyr(f.type).slots.find((x) => x.id === s.slot)?.navn ?? 'i', b = this.c.world.navnB(f), siste = n.split(' ').at(-1)!; if (n === 'ned i badet') return `ned i ${b}`; return b.endsWith(siste) || /^(på nettet|på akselen|under trefoten)$/.test(n) ? n : /^(ned i|opp ned i|over|i|på|under|stukket ned i)$/.test(n) ? `${n} ${b}` : `${n} på ${b}`; }
+  private sted(s: Sporforslag): string { const f = this.c.world.objekt(s.i)!, n = spornavn(this.c.world, f, utstyr(f.type).slots.find((x) => x.id === s.slot)) ?? 'i', b = this.c.world.navnB(f), siste = n.split(' ').at(-1)!; if (n === 'ned i badet') return `ned i ${b}`; return b.endsWith(siste) || /^(på nettet|på akselen|under trefoten)$/.test(n) ? n : /^(ned i|opp ned i|over|i|på|under|stukket ned i)$/.test(n) ? `${n} ${b}` : `${n} på ${b}`; }
   private dypt(under: Ting | null, id: string): boolean { for (let t = under; t; t = t.o.parent ? this.c.ting.get(t.o.parent.id) ?? null : null) if (t.id === id) return true; return false; }
   /** Glasset som åpningen på det man drar er nærmest i bildet. */
   private naboTing(uten: Set<string>, bunn: Vector2): Ting | null { let b: Ting | null = null, bd = this.beroring ? 56 : 34; for (const t of this.c.ting.values()) { if (uten.has(t.id) || !t.o.mix || !t.view) continue; const m = this.skjerm(t.munning(_a)), dy = this.naa.y - m.y, a = Math.min(Math.hypot(this.naa.x - m.x, this.beroring && dy < 0 ? dy * 0.6 : dy), Math.hypot(this.naa.x + bunn.x - m.x, (dy + bunn.y) * (dy + bunn.y < 0 ? 0.6 : 0.9))); if (a < bd) { bd = a; b = t; } } return b; } // Også når det er bunnen av glasset man holder, som er rett over åpningen. Fingeren dekker glasset, så den treffer ofte litt over.
@@ -269,4 +271,4 @@ export class Peker {
   }
   dispose() { for (const f of this.meldAv) f(); this.lag.remove(); }
 }
-const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const stor = (s: string) => (/^[a-zæøå][A-ZÆØÅ]/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1));

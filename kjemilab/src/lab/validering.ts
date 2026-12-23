@@ -67,7 +67,7 @@ function sjekkReagens(v: unknown): void {
 const COND: { [K in Cond['t']]: Record<string, 'tekst' | 'tall' | 'op' | 'tall?' | 'tekst?' | 'av' | 'noe'> } = {
   tid: { s: 'tall' }, temp: { obj: 'tekst', op: 'op', C: 'tall' }, pH: { obj: 'tekst', op: 'op', v: 'tall' }, kons: { obj: 'tekst', ref: 'tekst', op: 'op', v: 'tall' }, mol: { obj: 'tekst', ref: 'tekst', op: 'op', v: 'tall' }, volum: { obj: 'tekst', op: 'op', mL: 'tall' },
   farge: { obj: 'tekst', metningMin: 'tall?', metningMax: 'tall?', lyshetMax: 'tall?', lyshetMin: 'tall?' }, hendelse: { id: 'tekst', obj: 'tekst?' }, fast: { obj: 'tekst', sub: 'tekst', minG: 'tall?' }, maler: { obj: 'tekst', min: 'tall?', max: 'tall?' },
-  plassert: { obj: 'tekst', i: 'tekst', slot: 'tekst?' }, kryss: { obj: 'tekst' }, finnes: { type: 'tekst', antall: 'tall?' }, tilstand: { obj: 'tekst', felt: 'tekst', min: 'tall?', max: 'tall?' }, og: { av: 'av' }, eller: { av: 'av' },
+  plassert: { obj: 'tekst', i: 'tekst', slot: 'tekst?' }, koblet: { form: 'tekst', ting: 'noe' }, kryss: { obj: 'tekst' }, finnes: { type: 'tekst', antall: 'tall?' }, tilstand: { obj: 'tekst', felt: 'tekst', min: 'tall?', max: 'tall?' }, og: { av: 'av' }, eller: { av: 'av' }, ikke: { av: 'noe' },
 };
 export function sjekkCond(c: unknown): void {
   if (!c || typeof c !== 'object') feil('Betingelsen er tom.');
@@ -79,6 +79,8 @@ export function sjekkCond(c: unknown): void {
     if (s === 'av') { if (!Array.isArray(v)) feil(`Betingelsen «${String(x.t)}» mangler en liste med betingelser.`); for (const y of v as unknown[]) sjekkCond(y); continue; }
     if (s === 'op' ? v !== '>' && v !== '<' : s === 'tall' ? !erTall(v) : typeof v !== 'string' || !v) feil(`«${k}» i betingelsen «${String(x.t)}» mangler eller er ikke gyldig.`);
   }
+  if (x.t === 'ikke') sjekkCond(x.av);
+  if (x.t === 'koblet' && !(['ring', 'over', 'i'].includes(x.form as string) && Array.isArray(x.ting) && x.ting.length > 1 && x.ting.every((y) => typeof y === 'string'))) feil('Betingelsen «koblet» må si hvilke ting som skal være koblet, og hvordan.');
   if (x.t === 'kryss' && typeof x.synlig !== 'boolean') feil('Betingelsen «kryss» må si om krysset skal være synlig eller ikke.');
   if (x.t === 'finnes' && !finnUtstyr(x.type as string)) feil(`Ukjent utstyr: ${String(x.type)}.`);
 }

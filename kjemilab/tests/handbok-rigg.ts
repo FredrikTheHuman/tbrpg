@@ -96,9 +96,11 @@ export function condTekst(c: Cond): string {
     case 'fast': return `${c.sub}(s) i ${c.obj} ≥ ${n(c.minG ?? 1e-4)} g`;
     case 'maler': return `${c.obj} viser ${c.min !== undefined ? `≥ ${n(c.min, 4)}` : ''}${c.min !== undefined && c.max !== undefined ? ' og ' : ''}${c.max !== undefined ? `≤ ${n(c.max, 4)}` : ''}`;
     case 'plassert': return `${c.obj} sitter i ${c.i}${c.slot ? ` (${c.slot})` : ''}`;
+    case 'koblet': return `${c.ting.join(', ')} koblet: ${c.form}`;
     case 'kryss': return `krysset under ${c.obj} ${c.synlig ? 'synes' : 'er borte'}`;
     case 'finnes': return `${c.antall ?? 1} × ${c.type} på benken`;
     case 'tilstand': return c.min !== undefined || c.max !== undefined ? `${c.obj}.${c.felt} ${c.min !== undefined ? `≥ ${n(c.min)}` : ''}${c.min !== undefined && c.max !== undefined ? ' og ' : ''}${c.max !== undefined ? `≤ ${n(c.max)}` : ''}` : `${c.obj}.${c.felt} = ${JSON.stringify(c.verdi)}`;
+    case 'ikke': return `IKKE (${condTekst(c.av)})`;
     case 'og': return c.av.map(condTekst).join(' OG ');
     case 'eller': return `(${c.av.map(condTekst).join(' ELLER ')})`;
   }

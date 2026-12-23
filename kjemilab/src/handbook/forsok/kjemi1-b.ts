@@ -566,7 +566,7 @@ export const KALIUMNITRAT: Forsok = {
       'Vannbadet er nesten kokvarmt. Hold glasset med en klut eller tang når du løfter det ut.',
     ],
     vernebriller: true,
-    avfall: 'Filtratet kan helles i vasken. Spar krystallene til neste gang.',
+    avfall: 'Filtratet kan helles i vasken. Spar krystallene til neste gang. Skyll filterpapiret med vann før det kastes. Tørt papir med kaliumnitrat brenner svært lett.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.42, -0.04] },
@@ -928,6 +928,7 @@ export const KLORID: Forsok = {
   ingress: 'Hvor salt er sjøen? Fell ut alt kloridet med sølvnitrat, og la en rosafarge fortelle når du er ferdig.',
   minutter: 70, vanskelighet: 3,
   hensikt: 'Bestemme konsentrasjonen av klorid i sjøvann ved å titrere med sølvnitrat, uten å bruke giftig kromat.',
+  ukjent: ['sjovann', 'malekolbe', 'prove'],
   bakgrunn: [
     'I en fellingstitrering er det et bunnfall som dannes i stedet for vann. Sølvioner og kloridioner danner sølvklorid, AgCl, som er svært tungtløselig. For hvert mol klorid går det med ett mol sølv. Kjenner vi sølvløsningen, kan vi regne ut kloridet.',
     'Vi trenger noe som viser når kloridet er brukt opp. Før brukte man kromat, som danner rødt sølvkromat ved endepunktet, men krom(VI) er kreftfremkallende. Her bruker vi hydrogenfosfat og fenolftalein i stedet.',
@@ -1528,6 +1529,7 @@ export const KOLORIMETRI: Forsok = {
   ingress: 'Jo blåere, jo mer kobber. Gjør fargen om til et tall, og finn konsentrasjonen i en ukjent prøve.',
   minutter: 90, vanskelighet: 3,
   hensikt: 'Lage en standardkurve for kobber og bruke Lambert–Beers lov til å bestemme konsentrasjonen i en ukjent prøve.',
+  ukjent: ['ukjent', 'kolbe6', 'kyv6'],
   bakgrunn: [
     'En løsning har farge fordi den tar opp noe av lyset. En blå løsning tar opp oransje og rødt lys og slipper det blå gjennom. Jo flere partikler lyset møter, jo mer blir borte.',
     'Et spektrofotometer sender lys med én bølgelengde gjennom en kyvette og måler hvor mye som kommer ut. Resultatet er absorbansen A. Etter Lambert–Beers lov er A = ε · l · c, der l er veien lyset går gjennom løsningen, og ε er en konstant for stoffet ved den bølgelengden. Dobler du konsentrasjonen, dobler du absorbansen.',

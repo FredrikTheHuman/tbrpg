@@ -141,7 +141,7 @@ export class Avspiller {
     if (nokkel === this.nokkel) return;
     this.nokkel = nokkel;
     this.hvor.textContent = ferdig ? f.tittel : `Steg ${i + 1} av ${n}. ${f.tittel}`;
-    this.tekst.innerHTML = ferdig ? '<p>Forsøket er ferdig. Glasset står igjen på benken, så du kan prøve videre selv.</p>'
+    this.tekst.innerHTML = ferdig ? '<p>Forsøket er ferdig. Alt står igjen på benken, så du kan prøve videre selv.</p>'
       : `<p>${ok ? `<span class="hake">${ikon('hake', 20)}<span class="kun-leser">Utført. </span></span>` : ''}${pentHtml(s.tekst)}</p>${ok || (demo && s.observer) ? (s.observer ? `<p class="observer">${ikon('oye', 17)}<span>${pentHtml(s.observer)}</span></p>` : '') : s.tips ? `<p class="tips">${pentHtml(s.tips)}</p>` : ''}`;
     if (ferdig) {
       if (demo && !this.varFerdig) this.k.send('kameraMot', 'benk'); // hele benken, så man kan prøve videre

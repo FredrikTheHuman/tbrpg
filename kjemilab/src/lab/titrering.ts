@@ -83,6 +83,16 @@ class Endepunktsok {
   }
 }
 
+/** Der menisken sto da kolben kom under byretta, så forbruket blir riktig selv om man titrerer i flere omganger. Er byretta fylt på siden, regnes det fra nå. */
+export function startvolum(w: World, b: LabObject, k: LabObject): number {
+  const na = avles(w, b)?.verdi ?? 0, m = w.rt(k.id).mem as { titr?: { byrette: ObjId; v: number } };
+  if (m.titr?.byrette !== b.id || m.titr.v > na) m.titr = { byrette: b.id, v: na };
+  return m.titr.v;
+}
+/** Hvilken side av omslaget kolben er på: −1 før, 1 etter, 0 i vinduet eller når det ikke kan sies. `fra` er fargen før titreringen. */
+export function omslagsside(w: World, c: Cond, id: ObjId, fra: SettFarge): number { const k = w.krevBeholder(id), x = maling(w, c, k, k.mix, fra); return x?.utenom ? 0 : side(x); }
+export { startfarge };
+
 export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activity): Driver {
   const b = w.krevBeholder(a.byrette);
   if (b.state.kran === undefined) throw new Avbrudd('Du trenger en byrette for å titrere.');
@@ -91,7 +101,7 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
   if (!k) throw new Avbrudd('Sett kolben under byretta først.');
   const objekter = condObjekter(a.til);
   for (const id of objekter) w.krev(id);
-  const maks = Math.min(a.maks ?? b.mix.volume, b.mix.volume), V0 = b.mix.volume, start = avles(w, b)?.verdi ?? 0;
+  const maks = Math.min(a.maks ?? b.mix.volume, b.mix.volume), V0 = b.mix.volume, start = startvolum(w, b, k);
   if (oppfylt(w, a.til)) { w.melding('info', 'Omslaget er allerede nådd.', k.id); return { varighet: 0.1 }; }
   if (w.ledigVolum(k) < Math.min(maks, 5)) throw new Avbrudd(`Det er nesten fullt i ${w.navnB(k)}. Bruk en større kolbe.`);
 

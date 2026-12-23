@@ -437,7 +437,7 @@ export const HALOGENIDER: Substance[] = [
     trivial: ['Nesslers bunnfall'], synonymer: ['iodide of Millons base'], tetthet: 7, Hf: -230,
     aq: { stoich: { 'Hg+2': 2, 'NH4+': 1, 'I-': 1, 'H+': -4 }, h2o: 1, logK: -15.2, tau: 0.5 }, farge: '#8f4a17', kolloidfarge: '#b8701f', former: ['bunnfall'],
     ghs: ['GHS06', 'GHS08', 'GHS09'], H: ['H300', 'H310', 'H330', 'H373', 'H410'], signal: 'Fare',
-    beskrivelse: 'Brunt bunnfall som viser ammoniakk i Nesslers prøve. Bare spor gir gul farge.', paaHylla: false,
+    beskrivelse: 'Brunt bunnfall som viser ammoniakk i Nesslers prøve. Bare spor gir gul farge. Kvikksølvforbindelser brukes ikke lenger i skolen.', paaHylla: false,
   },
   {
     id: 'PbI2', formula: 'PbI2', navn: 'bly(II)jodid', cas: '10101-63-0', fase: 's', klasse: ['salt'],

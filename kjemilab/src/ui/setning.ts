@@ -4,6 +4,9 @@
  */
 import { navnFinnes, slaaOpp, slaaOppRask, type Oppslag } from '../chem/oppslag.ts';
 import { skrivOmMengder } from '../chem/mengdeord.ts';
+import { aqSpecies } from '../chem/registry.ts';
+import { normaliser } from '../chem/search.ts';
+import { CATALOG } from '../lab/catalog.ts';
 import type { LabObject } from '../lab/types.ts';
 import { finnAlle, finnUtstyrITekst, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import * as o from './setningsord.ts';
@@ -30,7 +33,7 @@ export interface Omtale {
   oppslag?: Oppslag;
   objekter?: LabObject[]; utstyr?: Utstyrstreff | null;
 }
-export interface Setning { ord: string[]; del: Omtale[]; /** Det brukeren rettet selv: «brus» i stedet for «bobleris». */ byttet?: string }
+export interface Setning { ord: string[]; del: Omtale[]; /** Det brukeren rettet selv: «brus» i stedet for «bobleris». */ byttet?: string; /** Omtalene mønstrene i kommandotolk.ts har lest. */ overlatt?: Set<Omtale> }
 
 // ---------------------------------------------------------------- ordene
 
@@ -55,8 +58,14 @@ function rettSegSelv(t: string): { t: string; byttet?: string } {
   return m && slaaOppRask(m[2]).slag !== 'ukjent' ? { t: t.slice(0, m.index) + m[2] + t.slice(m.index + m[0].length), byttet: `«${m[1]}» er byttet med «${m[2]}».` } : { t };
 }
 
+/** «Dobbelt så mye vann som sprit»: ett mål er 50 mL. */
+const ganger = (t: string): string => t.replace(/(dobbelt|to ganger|tre ganger|tredobbelt)\s+så\s+my(?:e|kje)\s+(\S+)\s+som\s+(\S+)/iu, (_, n: string, a: string, b: string) => `bland ${/tre/i.test(n) ? 150 : 100} mL ${a} og 50 mL ${b}`);
+
 // ---------------------------------------------------------------- omtalene
 
+/** Navn på utstyr som er flere ord: «helpipette med pipettefyller», «test tube». */
+const FLERORD = new Set(CATALOG.flatMap((d) => [d.navn, ...d.synonymer]).filter((n) => / /.test(n)).map((n) => n.toLowerCase()));
+const flerord = (l: string[], i: number): number => { for (let n = 5; n > 1; n--) if (FLERORD.has(l.slice(i, i + n).join(' '))) return n; return 0; };
 const FORAN_TING = /^(?:den|det|en|et|ei|ett|ein|eit|store|stor|stort|største|lille|liten|lita|lite|minste|små|første|andre|tomme|tom|tomt|ny|nytt|nye|rent|ren|det|mitt|min|to|tre|fire|fem|seks|v|volt|ml|a|ohm|w|\d+)$/;
 const BESTEMT = /(?:a|en|et|ene|ane|er?ne)$/;
 
@@ -72,7 +81,7 @@ class Leser {
     let r = this.navn.get(i); if (r !== undefined) return r; r = null;
     let n = 0; while (n < 6 && !this.tegn(i + n)) n++;
     for (; n > 0 && !r; n--) {
-      if (n === 1 && (o.erFyll(this.l[i]) || o.PRONOMEN.test(this.l[i]) || o.KONJ.test(this.l[i]) || (o.TALLORD.test(this.l[i]) && this.l[i] !== 'tre') || o.TALL.test(this.l[i]) || o.EGENSKAP_BAK.test(this.l[i]) || o.EGENSKAP.test(this.l[i]) || o.STORRELSE.test(this.l[i]) || o.HANDLING.has(this.l[i]) && !this.etterMengde(i) || o.beholder(this.l[i]) || this.l[i].length < 2 && !/^[A-Z]$/.test(this.ord[i]))) break;
+      if (n === 1 && (o.erFyll(this.l[i]) || o.PRONOMEN.test(this.l[i]) || o.KONJ.test(this.l[i]) || (o.TALLORD.test(this.l[i]) && this.l[i] !== 'tre') || o.TALL.test(this.l[i]) || o.EGENSKAP_BAK.test(this.l[i]) || o.EGENSKAP.test(this.l[i]) || o.STORRELSE.test(this.l[i]) || o.HANDLING.has(this.l[i]) && !this.etterMengde(i) || o.beholder(this.l[i]) || this.l[i].length < 2 && !/^[A-Z]$/.test(this.ord[i]) || this.l[i].length === 2 && this.ord[i] === this.l[i] && !/^(?:te|øl|is)$/.test(this.l[i]) && !this.etterMengde(i))) break; // «se på begeret» er ikke selen
       const t = this.bit(i, i + n), siste = this.l[i + n - 1];
       if (n > 1 && !navnFinnes(t) && !(n < 4 && (o.EGENSKAP.test(this.l[i]) || /^\(|hydrat$|^vannfri/.test(siste) || /^(?:vannfri|aqua|aq|dest|tørr)/.test(this.l[i])))) continue;
       if (n > 1 && (o.KONJ.test(siste) || o.erFyll(siste) && !navnFinnes(t))) continue;
@@ -92,10 +101,10 @@ class Leser {
     fra = j; const tall = o.TALL.test(l[j] ?? '') || o.TALLORD.test(l[j] ?? ''); if (tall) { j++; if (/^(?:et|en)$/.test(l[j - 1]) && /^(?:par|halv|halvt)$/.test(l[j] ?? '')) j++; }
     const etterTall = j; while (o.GRAD.test(l[j] ?? '') && (o.GRAD.test(l[j + 1] ?? '') || o.ENHET.test(l[j + 1] ?? '') || o.PAKNING.test(l[j + 1] ?? '') || o.RE_KARORD.test(l[j + 1] ?? ''))) j++;
     const enhet = l[j] ?? '', bak = (p: number): { til: number; av?: boolean } => { if (l[p] === 'med' && l[p + 1] === 'topp') p += 2; const av = /^(?:av|a|tå)$/.test(l[p] ?? '') ? 1 : /^med$/.test(l[p] ?? '') && (o.RE_KARORD.test(enhet) || o.PAKNING.test(enhet) || o.RE_MAALORD.test(enhet)) ? 1 : 0; return { til: p + av, ...(av && l[p] !== 'med' ? { av: true } : {}) }; };
+    if (/^(?:en|et|ei)$/.test(l[i]) && /^(?:hel|god|masse|smule|del)$/.test(l[i + 1] ?? '') && (!/^(?:hel|god)$/.test(l[i + 1]) || /^(?:del|masse|haug|mengde)$/.test(l[i + 2] ?? ''))) { const b = bak(/^(?:hel|god)$/.test(l[i + 1]) ? i + 3 : i + 2); return { ...b, tekst: 'litt', ubestemt: true }; }
     if (o.ENHET.test(enhet) && (tall || j > fra || !/^(?:l|g|gr|m|a|dr|hel|skje|kork|spatel)$/.test(enhet))) { const b = bak(j + 1); return { ...b, tekst: this.maalTekst(fra, l[j + 1] === 'med' && l[j + 2] === 'topp' ? j + 3 : j + 1) }; }
     if (o.RE_KARORD.test(enhet) || o.PAKNING.test(enhet)) { const b = bak(j + 1); if (this.stoffKommer(b.til)) return { ...b, tekst: this.maalTekst(fra, j + 1) }; }
     if (tall && etterTall > fra && !/^(?:en|ei|ett|et|ein|eit)$/.test(l[etterTall - 1]) && this.stoffKommer(etterTall)) return { til: etterTall, tekst: this.bit(fra, etterTall), ...(/^(?:noen|nokre)$/.test(l[fra]) ? { ubestemt: true } : {}) };
-    if (/^(?:en|et|ei)$/.test(l[i]) && /^(?:hel|masse|smule|del)$/.test(l[i + 1] ?? '') ) { const b = bak(l[i + 1] === 'hel' ? i + 3 : i + 2); return { ...b, tekst: 'litt', ubestemt: true }; }
     if (o.UBESTEMT.test(l[i]) && !this.tegn(i + 1)) { const b = bak(i + 1); return { ...b, tekst: this.l[i] === 'overskudd' ? 'overskudd' : 'litt', ubestemt: true }; }
     return null;
   }
@@ -143,8 +152,11 @@ class Leser {
     if (!n && (gjett || m || art) && !this.tegn(j)) n = this.gjettVed(j);
     if (!n) return m || styrke ? { slag: 'mengde', fra: i, til: foran, tekst: this.bit(i, foran), mengde: m?.tekst, ubestemt: m?.ubestemt, styrke, varme, av } : null;
     j = n.til; const navn = this.bit(foran, j), etter: string[] = [];
-    for (;;) { // «sinkpulver, 5 g», «jern pulver», «saltsyre 0,1 M», «sprit 70 %»
-      if (this.tegn(j)) break; const s = this.styrkeVed(j), g = this.gradVed(j), x = this.l[j];
+    for (;;) { // «sinkpulver, 5 g», «jern pulver», «saltsyre 0,1 M», «sprit 70 %», «vann som er 50 grader varmt»
+      if (this.tegn(j)) break;
+      const p = /^(?:på|med|som|ved)$/.test(this.l[j]) ? j + 1 + (/^(?:er|holder|har)$/.test(this.l[j + 1] ?? '') ? 1 : 0) : 0, pg = p && !varme ? this.gradVed(p) : null; if (pg) { varme = pg.tekst; j = pg.til; if (/^(?:varmt?|kaldt?)$/.test(this.l[j] ?? '')) j++; continue; }
+      const s = this.styrkeVed(j), g = this.gradVed(j), x = this.l[j];
+      if (o.ETTERSTILT.test(x) && !this.navnVed(j + 1)) { etter.push(this.ord[j]); j++; continue; } // «svovelsyre konsentrert»
       if (s && !styrke && !this.navnVed(s.til)) { styrke = s.tekst; j = s.til; } else if (g && !varme) { varme = g.tekst; j = g.til; } else if (o.EGENSKAP_BAK.test(x)) { etter.push(this.ord[j]); j++; } else break;
     }
     const uten = navnFinnes(navn), del = { mengde: m?.tekst, styrke, varme }; let lest = les(del, egen, art, navn, etter), utelatt: string[] = [];
@@ -155,7 +167,8 @@ class Leser {
   private tingHode(fra: number, til: number): boolean { const t = this.bit(fra, til); return !!finnUtstyrITekst(t) || finnAlle(t, this.k, true).length > 0; }
   /** «Den store kolben», «beger 2», «en porselensskål», «250 mL beger». */
   tingVed(i: number): Omtale | null {
-    const { l } = this; let j = i; while (j < i + 4 && !this.tegn(j) && FORAN_TING.test(l[j]) && !this.tegn(j + 1)) j++;
+    const { l } = this; let j = i; while (j < i + 4 && !this.tegn(j) && (FORAN_TING.test(l[j]) || o.EGENSKAP.test(l[j])) && !this.tegn(j + 1) && !flerord(l, j)) j++;
+    const hel = flerord(l, j); if (hel) { const tekst = this.bit(i, j + hel); return { slag: 'ting', fra: i, til: j + hel, tekst, objekter: finnAlle(tekst, this.k, true), utstyr: finnUtstyrITekst(tekst) }; }
     for (const n of [2, 1]) {
       if (this.tegn(j) || this.tegn(j + n - 1) || (n === 2 && (o.erFyll(l[j + 1]) || o.PREPFRASER.some(([re]) => re.test(l[j + 1])) || o.KONJ.test(l[j + 1]) || o.HANDLING.has(l[j + 1])))) continue;
       if (l[j].length < 3 || o.erFyll(l[j]) || o.PRONOMEN.test(l[j]) || o.EGENSKAP.test(l[j]) || !this.tingHode(j, j + n)) continue;
@@ -166,11 +179,11 @@ class Leser {
   }
 }
 /** Mengde, styrke, temperatur, egenskaper og navn i den rekkefølgen mengdetolken leser sikrest. */
-const les = (m: Pick<Omtale, 'mengde' | 'styrke' | 'varme'>, egen: string[], art: string, navn: string, etter: string[]): string => [/^(?:overskudd)$/.test(m.mengde ?? '') ? '' : m.mengde, m.styrke, m.varme, ...egen, m.mengde ? '' : art, navn, ...etter].filter(Boolean).join(' ');
+const les = (m: Pick<Omtale, 'mengde' | 'styrke' | 'varme'>, egen: string[], art: string, navn: string, etter: string[]): string => [/^(?:overskudd)$/.test(m.mengde ?? '') ? '' : m.mengde, m.styrke, m.varme, m.mengde ? '' : art, ...egen, navn, ...etter].filter(Boolean).join(' ');
 
 /** Finner alle omtalene i setningen. */
 export function lesSetning(tekst: string, k: TolkKontekst): Setning {
-  const r = rettSegSelv(tekst), L = new Leser(skrivOmMengder(r.t), k), { l, ord } = L, del: Omtale[] = [];
+  const r = rettSegSelv(ganger(tekst.replace(/(?<!\p{L})ph\s+(?=papir|strips|strimmel|strimler)/giu, 'pH-').replace(/(?<=(?:^|\s)(?:på|av)\s+)(?:koke)?plat(?:a|en)(?!\p{L})/giu, 'varmeplata'))), L = new Leser(skrivOmMengder(r.t), k), { l, ord } = L, del: Omtale[] = [];
   for (let i = 0; i < ord.length;) { const e = neste(L, i, k, del); del.push(e); i = e.til; }
   return { ord, del: rydd(del, l), ...(r.byttet ? { byttet: r.byttet } : {}) };
 }
@@ -180,25 +193,28 @@ function neste(L: Leser, i: number, k: TolkKontekst, del: Omtale[]): Omtale {
   const rest = l.slice(i, i + 9).join(' '), teller = (m: RegExpExecArray) => m[0].trim().split(/\s+/).length, forrige = del.at(-1);
   const treff = (r: RegExp): RegExpExecArray | null => r.exec(rest);
   if ((x === 'eller' || x === 'or')) return e('eller');
+  if (flerord(l, i)) return L.tingVed(i)!;
+  if (o.TALL.test(x) && o.VERDI.test(ord[i + 1] ?? '')) return e('maal', 2); // «6 V», «450 nm»
   for (const r of o.TILLEGG) { const m = treff(r); if (m) return e('tillegg', teller(m)); }
   for (const r of o.FYLLFRASER) { const m = treff(r); if (m) return e('fyll', teller(m)); }
   let m = treff(o.NEKT); if (m) return e('nekt', teller(m));
   // «Strø sukker» er også et varenavn, men foran et stoff er «strø» en handling
   const navn = L.navnVed(i), iNavn = navn && navn.til > i + 1 && !(o.HANDLING.has(x) && (!forrige || forrige.slag !== 'mengde' && forrige.slag !== 'prep') && L.navnVed(i + 1)?.til === navn.til);
-  if (!iNavn && forrige?.slag !== 'mengde') {
+  if (!iNavn && (forrige?.slag !== 'mengde' || del.at(-2)?.slag === 'stoff' || o.TALL.test(l[i - 1]) === false && ord.length === i + 1)) {
     for (const [r, h] of o.HANDLINGSFRASER) if ((m = treff(r))) return e('handling', teller(m), { h });
     const h = o.HANDLING.get(x);
     // «en blanding», «i brann»: etter artikkel eller preposisjon er det ikke en handling
-    if (h && !(navn && ord[i] !== x && /^[A-Z][a-z]?$/.test(ord[i])) && !(x === 'få' && forrige?.tekst === 'noen') && !(x === 'del' && /^\d|^en$|^ett?$/.test(l[i - 1] ?? ''))) { let n = 1; while (o.PARTIKKEL.has(l[i + n] ?? '') && !/^(?:i|på|over|til)$/.test(l[i + n + 1] ?? '')) n++; return e('handling', n, { h }); }
+    if (h && !(navn && i > 0 && ord[i] !== x && /^[A-Z][a-z]?$/.test(ord[i])) && !(x === 'få' && forrige?.tekst === 'noen') && !(x === 'del' && /^\d|^en$|^ett?$/.test(l[i - 1] ?? ''))) { let n = 1; while (o.PARTIKKEL.has(l[i + n] ?? '') && !/^(?:i|på|over|til)$/.test(l[i + n + 1] ?? '')) n++; return e('handling', n, { h }); }
   }
   const deler = /^(?:like (?:deler|mengder|mye|mykje))(?: av)?(?=\s)/.exec(rest); if (deler) return e('mengde', teller(deler), { mengde: 'like' });
   // Etter en handling, en mengde eller en preposisjon ventes et stoff, og da kan ordet være skrevet feil
   const plass = !forrige || /^(?:handling|prep|konj|eller|nekt|tegn)$/.test(forrige.slag) || del.length > 1 && forrige.slag === 'fyll';
   const a = L.omtaleVed(i, plass), t = L.tingVed(i);
-  if (t && (!a || a.slag === 'mengde' || t.til > a.til)) return t;
+  // «et glass» er noe å ha i, men «5 g glass» er stoffet
+  if (t && (!a || a.slag === 'mengde' || t.til > a.til || !a.mengde && t.til === a.til && t.utstyr?.def.id === 'begerglass')) return t;
   if (a?.slag === 'stoff') {
     if (!t || t.til < a.til) return a;
-    const merket = t.objekter!.filter((q) => { const s = q.etikett && a.oppslag?.stoff ? k.kjemi.tolk(q.etikett).stoff : undefined; return !!s && sammeStoff(s.id, a.oppslag!.stoff!.id); }), paa = t.objekter!.filter((q) => !q.etikett);
+    const merket = glassMed(k, a.oppslag?.stoff?.id).filter((q) => t.objekter!.includes(q)), paa = t.objekter!.filter((q) => !q.etikett);
     if (paa.length && t.bestemt && !a.mengde && !merket.length) return t;
     return { ...a, utstyr: t.utstyr, objekter: paa };
   }
@@ -216,9 +232,15 @@ function beholderVed(L: Leser, i: number): Omtale | null {
   let j = i; while (/^(?:en|et|ei|ett|den|det|stor|stort|store|liten|lita|lite|lille|tom|tomt|rent?|ny|nytt|gammel|gammelt)$/.test(L.l[j] ?? '')) j++;
   const n = o.beholder(L.l[j] ?? ''); return n ? { slag: 'beholder', fra: i, til: j + 1, tekst: L.bit(i, j + 1), navn: n } : null;
 }
+/** «Vann 100 ml natriumhydroksid 4 g»: her står mengden bak hvert stoff, ikke foran. */
+function bakfram(del: Omtale[]): Omtale[] {
+  const r = del.filter((x) => x.slag !== 'fyll' && x.slag !== 'tegn' && x.slag !== 'konj'), n = r.length - 1; if (n < 2 || r[0].slag !== 'stoff' || r[0].mengde || !r[n].mengde || r[n].slag !== 'mengde' || !r.slice(1, n).every((x) => x.slag === 'stoff' && x.mengde && !x.ubestemt)) return del;
+  const m = r.map((x) => ({ mengde: x.mengde, styrke: x.styrke })), ny = new Map(r.slice(0, n).map((x, i) => [x, { ...x, ...m[i + 1], les: [m[i + 1].mengde, m[i + 1].styrke, x.varme, x.navn].filter(Boolean).join(' ') }]));
+  return del.filter((x) => x !== r[n]).map((x) => ny.get(x) ?? x);
+}
 /** Setter sammen det som hører sammen, men sto hver for seg: «sølvnitrat, 5 ml», «magnesiumsulfat (epsomsalt)», «badesalt, sånn 3 skjeer». */
 function rydd(del: Omtale[], l: string[]): Omtale[] {
-  const ut: Omtale[] = [];
+  const ut: Omtale[] = []; del = bakfram(del);
   for (let i = 0; i < del.length; i++) {
     const e = del[i];
     // Parentesen forklarer stoffet foran
@@ -230,12 +252,24 @@ function rydd(del: Omtale[], l: string[]): Omtale[] {
     if (e.slag === 'mengde' && e.mengde !== 'like') {
       // Mengden bak: mellom den og stoffet står det høyst et komma og fyllord
       let j = ut.length - 1; while (j >= 0 && (/^(?:fyll)$/.test(ut[j].slag) || ut[j].tekst === ',' || ut[j].tekst === ':')) j--;
+      // «natronlut 2 M oppi kobbersulfaten, 20 mL»: kobbersulfaten står der alt, så mengden gjelder det som skal oppi
+      if (ut[j]?.slag === 'stoff' && ut[j].bestemt && !ut[j].mengde && ut[j - 1]?.prep === 'i') { const q = ut.slice(0, j).findLastIndex((x) => x.slag === 'stoff' && !x.mengde); if (q >= 0) j = q; }
       const s = ut[j]; if (s?.slag === 'stoff' && (!s.mengde || s.ubestemt || !e.mengde)) { feste(s, e); continue; }
     }
     ut.push({ ...e });
   }
   // «ca. 20 g av den der» uten navn, og artikler foran ukjente ord, er ikke noe å spørre om
   void l; return ut;
+}
+/** Glassene stoffet står i: etiketten sier det, det ligger der som fast stoff, eller ionene er der. */
+export function glassMed(k: TolkKontekst, id: string | undefined): LabObject[] {
+  const s = id ? k.kjemi.stoff(id) : undefined; if (!s) return [];
+  const h = s.blanding ? k.kjemi.stoff(s.blanding.deler.find((d) => d.sub !== 'H2O')?.sub ?? '') : s, st = h?.aq?.stoich ?? {}, ioner = Object.keys(st).filter((x) => st[x] > 0 && x !== 'H+' && x !== 'OH-').map((x) => normaliser((aqSpecies.get(x)?.navn ?? '?').replace(/ \(.*$/, '')));
+  return k.objekter.filter((o) => {
+    if (!o.mix) return false; const e = o.etikett ? k.kjemi.tolk(o.etikett.split(',')[0]).stoff : undefined; if (e) return sammeStoff(e.id, s.id);
+    const n = k.innhold?.(o); if (!n?.stoffer) return false; if (n.stoffer.some((x) => sammeStoff(x, s.id))) return true;
+    return ioner.length > 0 && s.id !== 'H2O' && ioner.every((x) => n.stoffer!.includes(x)) && (!((st['H+'] ?? 0) > 0) || (n.pH ?? 7) < 5) && (!((st['OH-'] ?? 0) > 0) || (n.pH ?? 7) > 9);
+  });
 }
 export const sammeStoff = (a: string, b: string): boolean => a.replace(/_\d*H2O$|_pulver$/, '') === b.replace(/_\d*H2O$|_pulver$/, '');
 function feste(s: Omtale, m: Omtale): void {

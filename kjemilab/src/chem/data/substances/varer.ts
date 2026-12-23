@@ -717,10 +717,6 @@ export const VARER: Substance[] = [
   }),
   // Klinkeren er regnet som treg. Det er kalken den gir fra seg, som gjør sementvann sterkt basisk
   {
-    // Hf gir 114 kJ per mol klinker, altså 500 J/g (Taylor, Cement Chemistry)
-    id: 'Ca3Si2O7_3H2O', formula: 'Ca3Si2O7_3H2O', navn: 'kalsiumsilikathydrat', trivial: [], synonymer: ['C-S-H', 'calcium silicate hydrate'], fase: 's', tetthet: 2.6, Hf: -4849, klasse: ['husholdning'], former: ['klump'], farge: '#a3a5a1', ghs: [], beskrivelse: 'Limet i stivnet sement: et nett av fine nåler som vokser ut fra sementkornene.', paaHylla: false,
-  },
-  {
     id: 'klinker', formula: 'Ca3SiO5', navn: 'sementklinker', trivial: [], synonymer: ['alite'], fase: 's', tetthet: 3.15, Hf: -2931, klasse: ['husholdning'], former: ['pulver'], farge: '#9b9d9a', ghs: [], beskrivelse: 'Brent kalkstein og leire, hoveddelen av sement. Stivner langsomt med vann.', paaHylla: false,
   },
   fast({

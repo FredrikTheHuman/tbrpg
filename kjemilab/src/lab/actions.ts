@@ -1,4 +1,5 @@
 /** Alle handlingstypene. Hver av dem sjekker at det går an, og gir en Driver som World.step() kjører fram. */
+import { navnILab } from '../chem/parse.ts';
 import { FLATE, type Mixture } from '../chem/mixture.ts';
 import { fastsum, vaeskeVed } from '../chem/nivaa.ts';
 import { substance } from '../chem/registry.ts';
@@ -266,7 +267,7 @@ function tilsett(w: World, a: Extract<Action, { a: 'tilsett' }>, act: Activity):
     fase: 'inn', metode, navn: s?.navn ?? r.sub, hva: r, mLs: 0, mL: V, overfort: 0,
     farge: look ? look.sigma.map((x) => Math.exp(-x * 0.4)) : f?.farge ?? (s ? hexToLinear(s.farge) : [1, 1, 1]), sigma: look?.sigma, form: fast[0]?.form,
   };
-  const logg = () => w.journal.linjer.push({ t: w.t, type: 'handling', tekst: `Tilsatte ${mengdetekst(r)} ${s?.navn ?? r.sub} i ${w.navnB(til)}.`, obj: til.id });
+  const logg = () => w.journal.linjer.push({ t: w.t, type: 'handling', tekst: `Tilsatte ${mengdetekst(r)} ${s ? navnILab(s, r.M !== undefined) : r.sub} i ${w.navnB(til)}.`, obj: til.id });
 
   if (V <= 1e-6) { // fast stoff eller gass
     const g = fast.reduce((x, l) => x + l.mol, 0), T = metode === 'pinsett' ? 0.3 : Math.max(0.6, Math.min(6, (r.g ?? 1) / 6)), HELL = a.varighet ? Math.max(0.1, a.varighet - INN - UT) : T;
@@ -522,6 +523,8 @@ function kobleFra(w: World, a: Extract<Action, { a: 'koble-fra' }>): null {
 
 // ---------------------------------------------------------------- tabellen
 
+/** Drikker med så mye karbondioksid at flaska står under trykk når den er lukket. */
+const erBrus = (sub: string) => (substance.get(sub)?.blanding?.deler.find((d) => d.sub === 'CO2')?.g ?? 0) > 2;
 const HANDLINGER: { [K in Action['a']]: H<K> } = {
   'ta-fram': (w, a) => {
     if (w.objekt(a.id)) throw new Avbrudd(`Det finnes allerede noe som heter «${a.id}» på benken.`);
@@ -539,14 +542,14 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     const o = w.lag(d.id, a.id, str, a.at, a.etikett, v?.state ? { ...v.state, ...a.state } : a.state);
     if (d.id === 'reagensror' && !a.at) for (const f of w.objects.values()) if (f.type === 'reagensrorstativ') { const r = finnSpor(w, o, f); if ('slot' in r) { w.fest(o, f, r.slot.id, false); break; } }
     if (o.type === 'sproyteflaske' && !a.innhold) { o.mix!.add(luftetVann({ sub: 'H2O', mL: 400, T: w.Tamb - T0 })); luftmett(o.mix!, { sub: 'H2O', mL: 400 }); }
-    try { for (const r of a.innhold ?? []) { o.mix!.add(luftetVann({ T: w.Tamb - T0, ...r })); luftmett(o.mix!, r); } } catch (e) { w.slett(o.id); throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
+    try { for (const r of a.innhold ?? []) { o.mix!.add(luftetVann({ T: w.Tamb - T0, ...r })); luftmett(o.mix!, r); } if (o.type === 'reagensflaske' && a.innhold?.some((r) => erBrus(r.sub))) o.state.skrukork = true; } catch (e) { w.slett(o.id); throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
     if (a.innhold?.length && o.mix && w.nivamL(o) > randvolum(o) + 1e-6) { const v = o.mix.volume; const ut = o.mix.takeVolume(Math.max(0, v - vaeskeVed(randvolum(o), fastsum(o.mix)))); sol(w, o.pos, ut.volume, [1, 1, 1]); w.melding('advarsel', `${tall(v, 0)} mL er mer enn det er plass til i ${w.navnB(o)}. Resten rant over.`, o.id); }
     return null;
   },
   'fjern': (w, a) => { const o = w.krev(a.id); fritt(w, o); if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til }); w.slett(a.id); return null; },
   'tøm': (w, a) => {
     const o = w.krevBeholder(a.id); ledig(w, a.id);
-    return { varighet: 1.2, holder: [], slutt: () => { tomUt(w, o); if (o.type === 'gassproyte') o.state.mL = 0; delete o.state.sot; delete o.state.ioner; if (o.state.papir) o.state.papir = false; w.rt(o.id).mem = {}; } };
+    return { varighet: 1.2, holder: [], slutt: () => { tomUt(w, o); if (o.type === 'gassproyte') o.state.mL = 0; delete o.state.sot; delete o.state.ioner; if (o.state.papir) o.state.papir = false; if (o.state.invertert && !o.parent) { o.state.invertert = false; o.state.tett = false; } w.rt(o.id).mem = {}; } };
   },
   'flytt': (w, a, _x, straks) => {
     const o = w.krev(a.id); fritt(w, o);
@@ -576,6 +579,8 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     const r = finnSpor(w, o, f, a.slot);
     if (!('slot' in r)) throw new Avbrudd(r.grunn);
     if (f.type === 'elektrode') return overElektrode(w, o as Beholder, f, act, straks);
+    const byr = r.slot.id === 'fot' ? byretteUtenGlass(w, f) : undefined;
+    if (byr && 'slot' in finnSpor(w, o, byr, 'under')) return HANDLINGER.plasser(w, { a: 'plasser', id: o.id, i: byr.id, slot: 'under' }, act, straks);
     if (o.parent?.id === f.id && o.parent.slot === r.slot.id) return null;
     if (r.slot.id === 'oppsamling') {
       const e = w.barn(f.id, 'i').find((x) => x.type === 'elektrode' && !w.barn(f.id, 'oppsamling').some((y) => y.state.over === x.id) && !utstyr('elektrode').slots[0].krav!(x, o));
@@ -590,6 +595,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     if (o.parent?.slot === 'oppsamling') { w.loftOpp(o); o.state.tett = false; } else w.proppUt(o);
     if (erPropp(o) && r.slot.id === 'munn') delete f.state.over; // røret løftes av elektroden før proppen settes i
     const hvelv = r.slot.id === 'munn' && o.type === 'reagensror';
+    if (o.state.invertert && !hvelv) o.state.tett = false; // snus med åpningen opp, og ingen holder for den
     if (hvelv || o.state.invertert) o.state.invertert = hvelv;
     if (hvelv) { fyllMedLuft(w, o as Beholder); o.state.tett = false; }
     if (o.type === 'propp' && r.slot.id === 'munn') o.storrelse = proppTil(2 * rRand(profilAv(f)!)); // de henger i samme skuff, så man tar den som passer
@@ -602,6 +608,10 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     w.rt(o.id).anim = undefined; // høydene regnes fra der tingen skal stå, ikke fra der den kommer fra
     if (o.type === 'elektrode' && r.slot.kind === 'klemme' && f.type === 'klemme') { ordneElektrode(w, f); senkElektrode(w, f); }
     if (r.slot.kind === 'under' && !senkElektrode(w, f)) justerHoyde(w, o, f);
+    if (o.type === 'byrette') { // glasset som alt står på fotplata, hører nå til byretta
+      const st = f.parent && w.objekt(f.parent.id), g = st && byretteUtenGlass(w, st) === o ? w.barn(st.id, 'fot').find((x) => x.mix) : undefined;
+      if (g && 'slot' in finnSpor(w, g, o, 'under')) { w.fest(g, o, 'under', !straks); justerHoyde(w, g, o); }
+    }
     justerFlamme(w, f);
     tilpassKlemmer(w, o);
     w.rt(o.id).anim = flytting;
@@ -818,6 +828,10 @@ function overElektrode(w: World, o: Beholder, e: LabObject, act: Activity, strak
 }
 
 /** Når noe settes under en byrette eller trakt, heves klemma så tuten går klar av kanten. */
+/** Byretta i dette stativet, når det ikke står noe under den. Et glass på fotplata skal da fange opp det som drypper. */
+function byretteUtenGlass(w: World, stativ: LabObject): LabObject | undefined {
+  return stativ.type === 'stativ' ? w.barn(stativ.id).flatMap((k) => w.barn(k.id)).find((b) => b.type === 'byrette' && !w.barn(b.id, 'under').length) : undefined;
+}
 function justerHoyde(w: World, o: LabObject, f: LabObject): void {
   const kl = utstyr(f.type).tags.includes('klemme') ? f : f.parent && w.objekt(f.parent.id);
   const henger = f === kl ? w.barn(f.id).find((b) => w.spor(b)?.kind === 'klemme') : f;

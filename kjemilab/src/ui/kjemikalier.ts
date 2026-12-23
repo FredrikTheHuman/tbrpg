@@ -152,7 +152,7 @@ export class Kjemikalieskap implements Panel {
     const b = this.k.beholdere(), v = this.k.valgt(), for_ = this.mal.value;
     const html = b.map((o) => `<option value="${esc(o.id)}">${esc(this.k.navn(o))}</option>`).join('') || '<option value="">Et nytt glass</option>';
     if (settHtml(this.mal, html) || velg) {
-      const on = v && b.includes(v) ? v.id : b.some((o) => o.id === for_) ? for_ : b[0]?.id ?? '';
+      const sist = this.k.sist(), on = v && b.includes(v) ? v.id : velg && sist && b.includes(sist) ? sist.id : b.some((o) => o.id === for_) ? for_ : b[0]?.id ?? '';
       this.mal.value = on;
     }
     if (v && v.mix && document.activeElement !== this.mal && this.sistValgt !== v.id && b.some((o) => o.id === v.id)) this.mal.value = v.id;

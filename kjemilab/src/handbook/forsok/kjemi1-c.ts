@@ -190,6 +190,7 @@ const GRAVIMETRI: Forsok = {
   ingress: 'Fell ut alt sulfatet, vei det, og regn deg tilbake til løsningen. Ingen indikator og ingen byrette, bare en vekt.',
   minutter: 225, vanskelighet: 3,
   hensikt: 'Bestemme konsentrasjonen av sulfat i en løsning ved å felle, filtrere, tørke og veie bariumsulfat.',
+  ukjent: ['proveflaske', 'glass'],
   bakgrunn: [
     'I gravimetrisk analyse gjør vi ionet vi leter etter, om til et tungtløselig salt som kan veies. Massen gir stoffmengden.',
     'Bariumsulfat egner seg godt. Løselighetsproduktet er 1,1 · 10⁻¹⁰, og det løser seg bare 2,4 mg per liter rent vann. Med litt Ba²⁺ til overs blir løseligheten enda mindre. Derfor tilsetter vi omtrent 10 % mer bariumklorid enn vi trenger.',
@@ -568,6 +569,7 @@ const SALMIAKK: Forsok = {
   ingress: 'Hvor mye ammoniakk er det i flaska under kjøkkenbenken? Følg pH hele veien, og se hvorfor valget av indikator avgjør svaret.',
   minutter: 90, vanskelighet: 3,
   hensikt: 'Finne ammoniakkinnholdet i salmiakk ved titrering med saltsyre, tegne titrerkurven og velge riktig indikator.',
+  ukjent: ['salmiakkflaske', 'malekolbe', 'prove', 'kolbe1', 'kolbe2'],
   bakgrunn: [
     'Salmiakk til rengjøring er en løsning av ammoniakk i vann. Ammoniakk er en svak base. Bare en liten del av molekylene har tatt opp et proton fra vannet: NH₃ + H₂O ⇌ NH₄⁺ + OH⁻. Resten finnes som NH₃, og det er de molekylene du lukter.',
     'Saltsyre er en sterk syre og reagerer fullstendig med ammoniakken. For hver H₃O⁺ som kommer ned i begerglasset, blir ett NH₃-molekyl til et ammoniumion. I ekvivalenspunktet er det tilsatt akkurat like mange mol syre som det var ammoniakk i prøven.',
@@ -1381,9 +1383,9 @@ const TEMPERATUR: Forsok = {
     },
   ],
   resultat: [
-    'Med gjennomsnittet av temperaturen ved start og slutt blir målingene omtrent 10,6 °C og 249 s, 19,9 °C og 118 s, 30,1 °C og 54 s, 39,6 °C og 27 s. For hver tiende grad går reaksjonen omtrent dobbelt så fort. Fra 20 til 30 °C øker farten 118/54 = 2,2 ganger.',
-    'Regn om til 1/T: 3,524, 3,412, 3,298 og 3,197 · 10⁻³ K⁻¹. Tilsvarende er ln(1/t) = −5,52, −4,77, −3,99 og −3,30. De fire punktene ligger på en rett linje som heller nedover.',
-    'Stigningstallet er (−3,30 − (−5,52)) / ((3,197 − 3,524) · 10⁻³ K⁻¹) = −6,79 · 10³ K. Aktiveringsenergien blir Ea = 6,79 · 10³ K · 8,314 J/(mol · K) = 56 kJ/mol.',
+    'Med gjennomsnittet av temperaturen ved start og slutt blir målingene omtrent 10,6 °C og 247 s, 19,9 °C og 116 s, 30,1 °C og 53 s, 39,6 °C og 26 s. For hver tiende grad går reaksjonen omtrent dobbelt så fort. Fra 20 til 30 °C øker farten 116/53 = 2,2 ganger.',
+    'Regn om til 1/T: 3,524, 3,412, 3,298 og 3,197 · 10⁻³ K⁻¹. Tilsvarende er ln(1/t) = −5,51, −4,75, −3,97 og −3,26. De fire punktene ligger på en rett linje som heller nedover.',
+    'Stigningstallet er (−3,26 − (−5,51)) / ((3,197 − 3,524) · 10⁻³ K⁻¹) = −6,88 · 10³ K. Aktiveringsenergien blir Ea = 6,88 · 10³ K · 8,314 J/(mol · K) = 57 kJ/mol.',
     'Slike skolemålinger gir verdier fra omtrent 35 til 55 kJ/mol. Du kan altså ikke vente å treffe helt likt. Er temperaturen én grad feil i hver ende av serien, flytter det svaret med omtrent 4 kJ/mol.',
   ],
   ligninger: ['S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)', 'SO₂(aq) + 2CO₃²⁻(aq) + H₂O(l) → SO₃²⁻(aq) + 2HCO₃⁻(aq)'],

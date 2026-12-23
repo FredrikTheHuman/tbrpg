@@ -23,6 +23,7 @@ import { overvak } from './sikkerhet.ts';
 import { klargjorStrom } from './strom-komponenter.ts';
 import { lekk } from './rorvarme.ts';
 import { brostilling, brovakt } from './saltbro.ts';
+import { startvolum } from './titrering.ts';
 import { draKraner, filtrer } from './transfer.ts';
 import type { Action, Activity, Avlesning, Cond, EquipmentId, Journal, LabObject, ObjId, Pose, SlotDef, SlotVerden, Tube, Vec3, WorldEvent } from './types.ts';
 
@@ -243,6 +244,8 @@ export class World {
       }
     }
     if (o.type === 'saltbro' && o.state.fra) { const b = brostilling(this, o); if (b) return pose(b.pos, b.quat); }
+    // Et rør med gass som er løftet av vannet, settes med åpningen mot benken, så gassen blir i det. Med propp i står det som vanlig.
+    if (o.state.invertert && profilAv(o) && !this.barn(o.id, 'munn').length) return pose([o.pos[0], o.pos[1] + profilAv(o)!.height * 0.01, o.pos[2]], qMul(qY(o.rotY), qZ(Math.PI)));
     const h = hvile(o);
     return pose(add([o.pos[0], o.pos[1] + h.loft, o.pos[2]], rot(qY(o.rotY), h.forskyv)), qMul(qY(o.rotY), h.quat));
   }
@@ -271,6 +274,7 @@ export class World {
     if (utstyr(o.type).tags.includes('klemme')) o.rotY = klemmeRotY(o.type) + (nr % 2 && nr > 2 ? Math.PI : 0) + (((o.state.sving as number) ?? 0) * Math.PI) / 180;
     else o.rotY = slot === 'i' || slot === 'bad' ? spredning(o, nr) : f.type === 'analysevekt' && hvile(o).halvlengde > 0.085 ? Math.PI / 4 : 0; // lange ting må ligge på skrå i vindskjoldet
     o.parent = { id: f.id, slot };
+    if (slot === 'under' && f.state.kran !== undefined && o.mix) { delete this.rt(o.id).mem.titr; startvolum(this, f, o); }
     if (animert) this.rt(o.id).anim = { fra, t: 0, T: 0.7 };
     for (const id of [o.id, f.id]) this.rt(id).aktivTil = this.t + 4;
     this.send({ type: 'objekt', hva: 'plassert', obj: o.id });
@@ -327,8 +331,13 @@ export class World {
 
   on(fn: (e: WorldEvent) => void): () => void { this.lyttere.add(fn); return () => this.lyttere.delete(fn); }
   send(e: WorldEvent): void {
-    if (e.type === 'melding') this.journal.linjer.push({ t: this.t, type: 'melding', tekst: e.tekst, obj: e.obj, niva: e.niva });
+    if (e.type === 'melding') { const lik = this.likLinje('melding', e.tekst, e.obj, 900); if (lik) lik.antall = (lik.antall ?? 1) + 1; else this.journal.linjer.push({ t: this.t, type: 'melding', tekst: e.tekst, obj: e.obj, niva: e.niva }); }
     for (const f of this.lyttere) f(e);
+  }
+  /** Den samme linja i journalen, om den er skrevet de siste sekundene. Den samme advarselen ti ganger drukner det som betyr noe. */
+  private likLinje(type: Journal['linjer'][number]['type'], tekst: string, obj: ObjId | undefined, s: number): Journal['linjer'][number] | undefined {
+    const L = this.journal.linjer; for (let i = L.length - 1; i >= 0 && this.t - L[i].t < s; i--) if (L[i].type === type && L[i].tekst === tekst && L[i].obj === obj) return L[i];
+    return undefined;
   }
   melding(niva: 'info' | 'advarsel' | 'fare', tekst: string, obj?: ObjId): void { this.send({ type: 'melding', niva, tekst, obj }); }
   /** Samme melding høyst én gang per `hvert` sekund for hvert objekt. */
@@ -346,8 +355,7 @@ export class World {
     this.hendelser.set(ev.id, this.t);
     this.hendelser.set(`${obj}|${ev.id}`, this.t);
     if (ev.kind === 'fare') for (const g of faregasser(ev.tekst)) this.hendelser.set(`meld:${obj}|gift:${g}`, this.t); // samme fare meldes ikke av gasstrømmen også
-    const siste = this.journal.linjer.at(-1);
-    if (!(siste && siste.obj === obj && siste.tekst === ev.tekst)) this.journal.linjer.push({ t: this.t, type: 'observasjon', tekst: ev.tekst, obj, ligning: ev.ligning, forklaring: ev.forklaring });
+    if (!this.likLinje('observasjon', ev.tekst, obj, 60)) this.journal.linjer.push({ t: this.t, type: 'observasjon', tekst: ev.tekst, obj, ligning: ev.ligning, forklaring: ev.forklaring });
     this.send({ type: 'kjemi', obj, ev });
   }
   /** Tilfeldig tall 0..1 fra eget frø, så to like kjøringer gir like målinger. */
@@ -368,6 +376,7 @@ export class World {
   do(action: Action, valg: { straks?: boolean } = {}): Activity {
     const act: Activity = { uid: this.uid++, action, t: 0, varighet: 0, p: 0, ferdig: false, data: {} };
     this.kretsTakt = KRETSTAKT;
+    if ('id' in action && ['flytt', 'løsne', 'plasser', 'fjern', 'tøm'].includes(action.a) && this.iHanda.delete(action.id as ObjId)) this.slippTak(action.id as ObjId);
     try {
       const driver = startHandling(this, action, act, !!valg.straks);
       act.varighet = driver?.varighet ?? 0;
@@ -418,9 +427,13 @@ export class World {
     if (grunn) this.melding('advarsel', grunn, objektFor(act.action));
     this.send({ type: 'handling', activity: act, fase: 'slutt' });
   }
+  /** Et metallbånd som brenner, legges ikke fra seg. Tanga holdes der den er til båndet slukner eller brukes til noe annet. */
+  private iHanda = new Set<ObjId>();
+  holdUt(id: ObjId): void { this.iHanda.add(id); }
   /** Sett ned igjen det som ble holdt, med en kort bevegelse tilbake. */
   private slippTak(id: ObjId): void {
     const r = this.rts.get(id);
+    if (this.iHanda.has(id)) { if (this.objects.get(id)?.mix?.rt.flamme) return; this.iHanda.delete(id); }
     if (!r?.holdt || !this.objects.has(id)) return;
     const fra = r.holdt;
     r.holdt = undefined;
@@ -443,6 +456,7 @@ export class World {
       if (r.stir < 1e-3) r.stir = 0;
       if (!this.objects.has(id)) this.rts.delete(id);
     }
+    for (const id of this.iHanda) if (!this.erOpptatt(id) && !this.objects.get(id)?.mix?.rt.flamme) this.slippTak(id);
     draKraner(this, h);
     filtrer(this, h);
     lekk(this, h);
@@ -538,7 +552,7 @@ export class World {
 }
 
 /** Stor forbokstav, men pH-meteret beholder den lille p-en. */
-export const stor = (s: string) => (s.startsWith('pH') ? s : s.charAt(0).toUpperCase() + s.slice(1));
+export const stor = (s: string) => (/^[a-zæøå][A-ZÆØÅ]/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1));
 /** Handlingen lar seg ikke gjøre. Teksten vises til brukeren. */
 export class Avbrudd extends Error {}
 const feiltekst = (e: unknown): string => {

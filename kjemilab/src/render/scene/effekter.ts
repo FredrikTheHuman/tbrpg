@@ -184,10 +184,10 @@ export class Kareffekter {
     if (this.mg) { const m = this.mg, paa = mg; m.e.update(dt, { tent: paa || m.e.brent > 0, styrke: 1 }); m.g.visible = paa; if (!paa) t.filter = null; else { c.lys.fra(m.e.object, m.e.lys); c.lyd.sett('fresing', id, 0.35, { pan: c.pan(t.object.position) }); } if (!paa && m.e.brent > 0) { m.e.dispose(); m.g.removeFromParent(); this.mg = undefined; } }
     else if (f && !this.termitt?.aktiv && !this.alkali?.e.object.visible) {
       const R = view ? (f.type === 'gass' ? t.randR * 0.9 : Math.max(0.006, Math.min(view.flate.r, t.randR) * 0.85)) : 0.008, metall = f.type === 'metall', h = klem(0.05 + R * 3.2, 0.05, 0.22) * (0.6 + 0.4 * klem(f.styrke));
-      if (!this.flamme) { this.flamme = Lyspool.losne(new Turbulentflamme({ hoyde: h, radius: R, sot: metall ? 0.2 : f.farge[0] > f.farge[2] * 1.6 ? 0.8 : 0.15 })); c.scene.add(this.flamme.object); }
+      if (!this.flamme) { this.flamme = Lyspool.losne(new Turbulentflamme({ hoyde: h, radius: R, sot: metall ? (Math.min(...f.farge) > 0.8 ? 1 : 0.2) : f.farge[0] > f.farge[2] * 1.6 ? 0.8 : 0.15 })); c.scene.add(this.flamme.object); }
       const m = Math.max(...f.farge, 1e-3), hvit = Math.min(...f.farge) / m > 0.6;
       this.flamme.object.position.copy(f.type === 'gass' || !view ? over(_v) : t.object.localToWorld(_v.set(0, vaat ? view.flate.y : Math.max(0.004, view.profile.inner[0][1] * 0.01 + 0.003), 0)));
-      this.flamme.object.visible = true; this.flamme.update(dt, { styrke: klem(f.styrke, 0.15, 1.3), ...(metall || hvit ? { tone: f.farge.map((x) => x / m) as RGB } : {}) }); c.lys.fra(this.flamme.object, this.flamme.lys); c.lyd.sett('flamme', id, 0.3 * klem(f.styrke), { pan: c.pan(_v) });
+      this.flamme.object.visible = true; this.flamme.update(dt, { styrke: klem(f.styrke, 0.15, 1.3), ...(metall ? {} : { sot: f.farge[2] > f.farge[0] ? 0.01 : f.farge[0] > f.farge[2] * 1.6 ? 0.8 : 0.15 }), ...(metall || hvit ? { tone: f.farge.map((x) => x / m) as RGB } : {}), blender: metall && hvit }); c.lys.fra(this.flamme.object, this.flamme.lys); c.lyd.sett('flamme', id, 0.3 * klem(f.styrke), { pan: c.pan(_v) });
     } else if (this.flamme) { this.flamme.update(dt, { styrke: 0 }); this.flamme.object.visible = this.flamme.p.styrke > 0.01; }
 
     if (v.gnister > 0.02 && !this.termitt?.aktiv) {

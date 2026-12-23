@@ -13,11 +13,11 @@ export const BENK = { x: [-0.95, 0.95], z: [-0.32, 0.34] } as const;
 const LUFT = 0.012;
 
 /** Fotavtrykk som kapsel: linjestykke fra a til b med radius r. */
-interface Avtrykk { a: [number, number]; b: [number, number]; r: number }
+interface Avtrykk { a: [number, number]; b: [number, number]; r: number; /** Ligger flatt og skjuler ingenting. */ lav: boolean }
 function avtrykk(o: LabObject, x: number, z: number, rotY = o.rotY): Avtrykk {
   const h = hvile(o), d = rot(qY(rotY), [h.halvlengde, 0, 0]);
   const r = h.halvlengde > 0 ? h.halvbredde : storsteRadius(o);
-  return { a: [x - d[0], z - d[2]], b: [x + d[0], z + d[2]], r };
+  return { a: [x - d[0], z - d[2]], b: [x + d[0], z + d[2]], r, lav: h.halvlengde > 0 || o.type === 'ark' };
 }
 const storsteRadius = (o: LabObject) => {
   const d = utstyr(o.type), p = d.profil?.(o.storrelse ?? '');
@@ -53,6 +53,12 @@ export function kolliderer(w: World, o: LabObject, x: number, z: number, uten?: 
   return !paaBenken(f) || opptatt(w, o, false, uten).some((q) => avstand(f, q) < 0.001);
 }
 
+/** Hvor mye som står rett foran eller bak hverandre sett fra den som jobber ved benken, 0–1. */
+function skjuler(f: Avtrykk, andre: Avtrykk[]): number {
+  if (f.lav) return 0; let mest = 0;
+  for (const q of andre) if (!q.lav) mest = Math.max(mest, (f.r + q.r + 0.01 - Math.abs((f.a[0] + f.b[0] - q.a[0] - q.b[0]) / 2)) / (2 * Math.min(f.r, q.r) + 0.01));
+  return klem(mest, 0, 1);
+}
 /** Første ledige plass, nærmest `naer` eller i sonen der slikt utstyr pleier å stå. */
 export function ledigPlass(w: World, o: LabObject, naer?: [number, number]): [number, number] {
   const d = utstyr(o.type), h = hvile(o);
@@ -67,7 +73,8 @@ export function ledigPlass(w: World, o: LabObject, naer?: [number, number]): [nu
     if (!paaBenken(f)) continue;
     let min = Infinity;
     for (const q of andre) { min = Math.min(min, avstand(f, q)); if (min < LUFT && kost < Infinity) break; }
-    if (min >= LUFT) { kost = k; best = [x, z]; } else if (kost === Infinity && min > reserve) { reserve = min; best = [x, z]; }
+    const K = min >= LUFT && !naer ? k + 0.2 * skjuler(f, andre) : k; if (K >= kost) continue;
+    if (min >= LUFT) { kost = K; best = [x, z]; } else if (kost === Infinity && min > reserve) { reserve = min; best = [x, z]; }
   }
   return [+best[0].toFixed(4), +best[1].toFixed(4)];
 }
@@ -82,8 +89,13 @@ export function plassPaaArk(w: World, b: LabObject, f: LabObject): { i: ObjId } 
 }
 
 /** «ned i» + begerglasset, men «på vekta» og «i åpningen til kolben». */
+/** «under glasset», men holder klemma en elektrode, er det den det står under. */
+export function spornavn(w: World, f: LabObject, s: SlotDef | undefined): string | undefined {
+  if (s?.navn !== 'under glasset') return s?.navn; const h = w.barn(f.id).find((b) => w.spor(b)?.kind === 'klemme');
+  return !h ? 'under' : h.mix ? s.navn : `under ${w.navnB(h)}`;
+}
 function sted(navn: string | undefined, nb: string): string {
-  if (!navn) return `i ${nb}`; if (/(^| )(i|på|rundt|over)$/.test(navn)) return `${navn} ${nb}`;
+  if (!navn) return `i ${nb}`; if (/(^| )(i|på|rundt|over)$/.test(navn) || navn === 'under') return `${navn} ${nb}`; if (/^under .* /.test(navn)) return navn;
   return nb.includes(navn.slice(navn.lastIndexOf(' ') + 1)) ? navn : `${navn} til ${nb}`;
 }
 /** Staven på bøyd ledning står på bunnen av et glass og bærer seg selv. */
@@ -123,7 +135,7 @@ export function forslagSpor(w: World, id: ObjId, naer?: Vec3, maks = 0.14): Spor
       const P = w.worldPose(f.id), lokal = typeof s.pos === 'function' ? s.pos(f, o, w.slotverden) : s.pos, pos = rot(P.quat, lokal).map((v, i) => v + P.pos[i]) as Vec3;
       // Musa peker på benken: høyden teller lite.
       const d = Math.hypot(pos[0] - p[0], (pos[1] - p[1]) * 0.25, pos[2] - p[2]);
-      if (d <= maks) ut.push({ i: f.id, slot: s.id, navn: sted(s.navn, w.navnB(f)), pos, avstand: d });
+      if (d <= maks) ut.push({ i: f.id, slot: s.id, navn: sted(spornavn(w, f, s), w.navnB(f)), pos, avstand: d });
     }
   }
   return ut.sort((a, b) => a.avstand - b.avstand);
@@ -135,7 +147,9 @@ export function taFramMedStotte(w: World, type: string, id: ObjId, ekstra: Parti
   const ta: Action = { a: 'ta-fram', type: d.id, id, ...ekstra };
   if (!d.trenger) return [ta];
   const proto: LabObject = { id: '__ny', type: d.id, storrelse: ekstra.storrelse ?? d.standard ?? d.storrelser?.[0].id, pos: [0, 0, 0], rotY: 0, state: { ...d.state } };
-  for (const f of w.objects.values()) if (f.type === d.trenger && 'slot' in finnSpor(w, proto, f)) return [ta, { a: 'plasser', id, i: f.id }];
+  // Det stativet man nettopp tok fram, før et som alt er i bruk
+  const holdere = [...w.objects.values()].reverse().sort((a, b) => Number(w.barn(a.id).length > 0) - Number(w.barn(b.id).length > 0));
+  for (const f of holdere) if (f.type === d.trenger && 'slot' in finnSpor(w, proto, f)) return [ta, { a: 'plasser', id, i: f.id }];
   let n = 1; const ny = () => { while (w.objekt(`${d.trenger}${n}`)) n++; return `${d.trenger}${n}`; };
   const holder = ny();
   ut.push(...taFramMedStotte(w, d.trenger, holder), ta, { a: 'plasser', id, i: holder });
@@ -163,7 +177,7 @@ function alene(w: World, id: ObjId): Mulig[] {
   if (kanSkylles(o) && !o.state.bleket && !o.state.fuktet && !(o.type === 'saltbro' && o.state.fra)) legg({ a: 'skyll', id }, d.tags.includes('papir') ? 'Fukt papiret med vann' : 'Skyll med destillert vann');
   if (vaat || o.type === 'kyvette') legg({ a: 'tørk', id }, 'Tørk med papir');
   if (kanGnis(o) && Object.values((o.state.belegg ?? {}) as Record<string, number>).some((n) => n > 1e-6)) legg({ a: 'tørk', id, gni: true }, 'Gni på belegget med papir');
-  if (kanPusses(o) && o.state.sub !== 'C' && !w.objekt(o.parent?.id ?? '')?.mix) legg({ a: 'puss', id }, 'Puss metallet blankt');
+  if (kanPusses(o) && o.state.sub !== 'C') legg({ a: 'puss', id }, w.objekt(o.parent?.id ?? '')?.mix ? 'Ta opp og puss blankt' : 'Puss metallet blankt');
   if (kanBoyes(o)) legg({ a: 'bøy', id }, 'Bøy stykket');
   if (o.type === 'skilletrakt' && w.barn(id, 'munn').some(erPropp)) legg({ a: 'luft', id }, 'Luft ut med stilken opp');
   if (kanMerkes(o) && (o.mix?.volume ?? 0) > 0.05) legg({ a: 'merk', id }, 'Sett tusjstrek ved væskeflata');
@@ -216,7 +230,7 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (papirplate && a.mix && a.mix.volume > 0.05 && !b.parent && !(b.state.front > 0.05)) legg({ a: 'pipetter', fra: ia, til: ib, mL: b.type === 'tlcplate' ? 0.002 : 0.005 }, 'Sett av en liten flekk på startlinja');
   if (b.type === 'dryppbronn' && a.mix && a.type !== 'dryppbronn' && (A.profil || a.type === 'sproyteflaske') && a.type !== 'byrette') for (const n of [2, 5, 10]) if (n * 0.05 <= a.mix.volume && n * 0.05 <= w.ledigVolum(b)) legg({ a: 'pipetter', fra: ia, til: ib, mL: n * 0.05 }, `Ha ${n} dråper i ${nb}`);
   if ((a.type === 'ark' ? B : A).profil && plassPaaArk(w, a, b)) legg({ a: 'plasser', id: ia, i: ib }, a.type === 'ark' ? `Legg ${na} under ${nb}` : `Sett ${na} på ${nb}`);
-  for (const s of B.slots) { const r = finnSpor(w, a, b, s.id); if ('slot' in r) legg({ a: 'plasser', id: ia, i: ib, slot: s.id }, `Sett ${na} ${sted(s.navn, nb)}`); }
+  for (const s of B.slots) { const r = finnSpor(w, a, b, s.id); if ('slot' in r) legg({ a: 'plasser', id: ia, i: ib, slot: s.id }, `Sett ${na} ${sted(spornavn(w, b, s), nb)}`); }
 
   if (a.mix && b.mix && skrapes(a) && b.type === 'urglass' && !a.mix.isEmpty && a.mix.volume <= 1.5) legg({ a: 'hell', fra: ia, til: ib }, `Skrap stoffet av papiret og over på ${nb}`);
   if (a.mix && b.mix && kanFlyttePapir(a, b)) legg({ a: 'hell', fra: ia, til: ib, medPapir: true }, `Løft filterpapiret over i ${nb}`);

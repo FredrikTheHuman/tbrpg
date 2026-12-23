@@ -104,6 +104,7 @@ const HYDROGEN: Forsok = {
       ],
       observer: 'Det bruser kraftig rundt båndet, og gassen strømmer ut av slangen. I rør 2 stiger boblene opp og presser vannet ned.',
       ferdig: { t: 'maler', obj: 'ror2', min: 5 },
+      pass: [{ naar: og({ t: 'mol', obj: 'ror1', ref: 'aq:Mg+2', op: '>', v: 1.5e-4 }, { t: 'ikke', av: { t: 'plassert', obj: 'propp', i: 'ror1' } }), tekst: 'Hydrogenet går rett ut i lufta. Sett proppen med slangen i rør 1 med en gang, ellers er magnesiumet brukt opp før rør 2 er fullt.' }],
       forvent: [
         { hva: 'Magnesium reagerer med syra', c: { t: 'hendelse', id: 'metall-syre-Mg', obj: 'ror1' } },
         { hva: 'Rør 2 er i ferd med å fylles med gass', c: { t: 'maler', obj: 'ror2', min: 14, max: 24.5 } },
@@ -118,7 +119,8 @@ const HYDROGEN: Forsok = {
         { a: 'vent', til: { t: 'mol', obj: 'ror1', ref: 's:Mg', op: '<', v: 1e-8 }, fart: 3, maks: 120 },
       ],
       observer: 'Båndet blir kortere og tynnere og forsvinner helt etter omtrent et halvt minutt. Røret er godt varmt nederst.',
-      ferdig: og({ t: 'mol', obj: 'ror1', ref: 's:Mg', op: '<', v: 1e-6 }, { t: 'mol', obj: 'ror1', ref: 'aq:Mg+2', op: '>', v: 2.5e-3 }),
+      ferdig: og({ t: 'mol', obj: 'ror1', ref: 's:Mg', op: '<', v: 1e-6 }, { t: 'mol', obj: 'ror1', ref: 'aq:Mg+2', op: '>', v: 2.5e-3 }, { t: 'maler', obj: 'ror2', min: 5 }),
+      pass: [{ naar: og({ t: 'mol', obj: 'ror1', ref: 's:Mg', op: '<', v: 1e-6 }, { t: 'maler', obj: 'ror2', max: 5 }), tekst: 'Magnesiumet er brukt opp, men det er nesten ikke gass i rør 2. Gå tilbake til forrige steg, og sett i proppen straks magnesiumet er sluppet ned.' }],
       forvent: [
         { hva: 'Alt magnesiumet er løst', c: { t: 'mol', obj: 'ror1', ref: 's:Mg', op: '<', v: 1e-6 } },
         { hva: 'Det er dannet 3,3 mmol Mg²⁺, og dermed like mye hydrogen (± 5 %)', c: mol('ror1', 'aq:Mg+2', 3.13e-3, 3.45e-3) },
@@ -728,7 +730,7 @@ const ALKALIMETALLER: Forsok = {
   ],
   utstyr: [
     { type: 'glasskar', navn: 'Glasskar' },
-    { type: 'verneskjold', navn: 'Verneskjold' },
+    { type: 'verneskjold', navn: 'Verneskjold', antall: 2 },
     { type: 'urglass', navn: 'Urglass med metallbiter', antall: 3 },
     { type: 'pinsett', navn: 'Pinsett' },
     { type: 'drapeteller', navn: 'Dråpeteller' },
@@ -743,7 +745,7 @@ const ALKALIMETALLER: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bare læreren gjør dette forsøket. Alle skal ha vernebriller, det skal stå et verneskjold foran karet, og klassen skal være minst to meter unna.',
+      'Bare læreren gjør dette forsøket. Alle skal ha vernebriller, og klassen skal være minst to meter unna. Det skal stå minst to verneskjold tett inntil karet, ett mot klassen og ett mot læreren. Ingen skal stå ved åpningene på siden.',
       'Litium, natrium og kalium reagerer voldsomt med vann, også med fuktig hud. Ta aldri på metallene med fingrene. Bruk aldri større biter enn dette: litium 5 mm, natrium 4 mm og kalium 3 mm på hver side.',
       'Se på kaliumet før du tar det ut av oljen. Har det gul eller oransje skorpe, kan det eksplodere når du skjærer i det. Da skal det ikke røres, men leveres som farlig avfall.',
       'Det dannes brannfarlig hydrogen, og vannet blir etsende. Vent til siste rest er helt borte før noen går nær. Den siste biten spretter ofte.',
@@ -753,17 +755,18 @@ const ALKALIMETALLER: Forsok = {
   },
   oppsett: [
     { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [0, -0.02] },
-    { a: 'ta-fram', type: 'verneskjold', id: 'skjold', at: [0.38, -0.1] },
+    { a: 'ta-fram', type: 'verneskjold', id: 'skjold', at: [0.42, -0.17] },
+    { a: 'ta-fram', type: 'verneskjold', id: 'skjold2', at: [0.42, 0] },
     { a: 'ta-fram', type: 'urglass', id: 'litium', at: [-0.4, 0.02], etikett: 'Li', innhold: [{ sub: 'Li', g: 0.05, form: 'biter' }] },
     { a: 'ta-fram', type: 'urglass', id: 'natrium', at: [-0.29, 0.02], etikett: 'Na', innhold: [{ sub: 'Na', g: 0.05, form: 'biter' }] },
     { a: 'ta-fram', type: 'urglass', id: 'kalium', at: [-0.18, 0.02], etikett: 'K', innhold: [{ sub: 'K', g: 0.02, form: 'biter' }] },
     { a: 'ta-fram', type: 'pinsett', id: 'pinsett', at: [-0.27, 0.16] },
-    { a: 'ta-fram', type: 'drapeteller', id: 'drapeteller', at: [0.14, 0.18] },
+    { a: 'ta-fram', type: 'drapeteller', id: 'drapeteller', at: [0.42, 0.18] },
     { a: 'kamera', mot: ['litium', 'kar', 'skjold'], vinkel: [4, 20] },
   ],
   steg: [
     {
-      tekst: 'Fyll karet med 1,0 L vann, og tilsett 10 dråper fenolftalein. Rør rundt. Sett verneskjoldet foran.',
+      tekst: 'Fyll karet med 1,0 L vann, og tilsett 10 dråper fenolftalein. Rør rundt. Sett det ene verneskjoldet foran karet og det andre bak, tett inntil.',
       tips: 'Vannet skal være rent. Er det såperester i karet, kan metallbitene sette seg fast og bli så varme at de tar fyr.',
       handlinger: [
         { a: 'kamera', mot: 'kar', avstand: 0.55, vinkel: [6, 22] },
@@ -771,7 +774,8 @@ const ALKALIMETALLER: Forsok = {
         { a: 'tilsett', til: 'kar', hva: { sub: 'fenolftalein', drops: 10 }, metode: 'dråpeteller' },
         { a: 'rør', id: 'kar', s: 4 },
         { a: 'kamera', mot: ['kar', 'skjold'], avstand: 1.05, vinkel: [14, 20] },
-        { a: 'flytt', id: 'skjold', til: [0, 0.27] },
+        { a: 'flytt', id: 'skjold', til: [0, -0.2] },
+        { a: 'flytt', id: 'skjold2', til: [0, 0.17] },
       ],
       observer: 'Vannet er fargeløst.',
       ferdig: { t: 'mol', obj: 'kar', ref: 'aq:H2fenolftalein', op: '>', v: 1e-6 },
@@ -809,7 +813,7 @@ const ALKALIMETALLER: Forsok = {
       ferdig: og({ t: 'mol', obj: 'kar', ref: 's:Li', op: '<', v: 1e-4 }, { t: 'mol', obj: 'kar', ref: 'aq:Li+', op: '>', v: 5e-3 }),
       forvent: [
         { hva: 'Alt litiumet er gått i løsning: 7,2 mmol, som gir 3,60 mmol hydrogen', c: mol('kar', 'aq:Li+', 7e-3, 7.35e-3) },
-        { hva: 'pH er rundt 11,9', c: pH('kar', 11.8, 12) },
+        { hva: 'pH er omtrent 12,0', c: pH('kar', 11.85, 12.1) },
         { hva: 'Litiumet tok ikke fyr', c: { t: 'temp', obj: 'kar', op: '<', C: 25 } },
       ],
     },

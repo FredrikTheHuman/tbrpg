@@ -84,7 +84,7 @@ export class LabScene {
   visValgt(id: ObjId | null) { this.somVelges = id; }
   private synlig() {
     const id = this.somVelges; if (!id || this.peker.aktiv || !this.ting.has(id)) return; this.somVelges = null; this.pl.kamera.updateMatrixWorld(true); const r = this.ramme(id)!, l = this.pl.canvas.getBoundingClientRect(), f = this.kam.fri, mx = r.x + r.b / 2, my = r.y + r.h / 2;
-    if (mx < l.left + f.venstre + 10 || mx > l.right - f.hoyre - 10 || my < l.top + 10 || my > l.bottom - f.bunn - 10 || r.y < l.top - 40 || r.b > l.width) this.fokusTil('benk');
+    if (mx < l.left + f.venstre + 10 || mx > l.right - f.hoyre - 10 || my < l.top + 10 || my > l.bottom - f.bunn - 10 || r.y < l.top - 40 || r.b > l.width) { if (l.height > l.width) this.folg([id]); else this.fokusTil('benk'); }
   }
   /** Et panel som åpnes skyver bare bildet når det ellers ville dekket det valgte, og aldri mens man holder i noe. */
   private skyvFritt() {
@@ -97,8 +97,15 @@ export class LabScene {
     const u = this.kam.utsnitt; let k: KameraHandling = { a: 'kamera', mot: mot as ObjId, avstand: v.avstand, vinkel: v.vinkel };
     if (mot === 'benk') {
       const vinkel = v.vinkel ?? [0, 14]; k = { a: 'kamera', ...heleBenken(this.world, vinkel, u), vinkel };
-    } else if (typeof mot === 'string' || typeof mot[0] === 'string') k.vinkel ??= [klem((this.kam.naa.az * 180) / Math.PI, -50, 50), klem((this.kam.naa.el * 180) / Math.PI, 7, 28)];
+    } else if (typeof mot === 'string' && !v.avstand && !v.vinkel && this.avlesning(mot, v.straks)) return;
+    else if (typeof mot === 'string' || typeof mot[0] === 'string') k.vinkel ??= [klem((this.kam.naa.az * 180) / Math.PI, -50, 50), klem((this.kam.naa.el * 180) / Math.PI, 7, 28)];
     this.kamera(k, v.straks, mot === 'benk');
+  }
+  /** En byrette leses av ved menisken, med øyet i samme høyde. Er kameraet der alt, vises hele byretta i stedet. */
+  private avlesning(id: ObjId, straks?: boolean): boolean {
+    const w = this.world, o = w.objekt(id); if (o?.type !== 'byrette' || (o.mix?.volume ?? 0) < 0.05) return false;
+    const p = w.worldPose(id).pos, y = p[1] + w.niva(o as Parameters<typeof w.niva>[0]), u = this.kam.maal(); if (Math.abs(u.mot[1] - y) < 0.03 && Math.hypot(...u.pos.map((x, i) => x - u.mot[i])) < 0.34) return false;
+    this.kamera({ a: 'kamera', mot: [p[0], y, p[2]], avstand: 0.2, vinkel: [klem((this.kam.naa.az * 180) / Math.PI, -20, 20), 0] }, straks); return true;
   }
   /** Kamerahandling fra håndboka. Står noe i veien for det man skal se, flytter kameraet seg litt til siden eller opp. */
   kamera(k: KameraHandling, straks = false, tilpasset = false) {
@@ -107,7 +114,7 @@ export class LabScene {
     if (k.avstand && !tilpasset) { const lav = Math.tan((this.pl.kamera.fov * Math.PI) / 360) / Math.tan((v.fov * Math.PI) / 360), f = Math.min(1.7, Math.max(1, v.aspekt < 1 ? 1 / Math.max(0.5, v.aspekt) : 1, 1 + (lav - 1) * 0.6)); u.pos = u.pos.map((x, i) => u.mot[i] + (x - u.mot[i]) * f) as typeof u.pos; if (ider.length > 1) u = medAlle(this.world, ider, u, v); } this.kam.fra(u.pos, u.mot); if (straks) this.kam.straks();
   }
   /** Kameraet følger det forsøket gjør, men rører seg bare når det ellers ville skjedd utenfor bildet. */
-  folg(ider: ObjId[]) { const v = this.kam.utsnitt, u = this.kam.maal(), L = ider.filter((id) => this.world.objekt(id)); if (!L.length || !utenforBildet(this.world, L, u, v)) return; const n = siktMot(this.world, L, u, v); this.kam.fra(n.pos, n.mot); }
+  folg(ider: ObjId[], apning = false) { const v = this.kam.utsnitt, u = this.kam.maal(), L = ider.filter((id) => this.world.objekt(id)); if (!L.length || !utenforBildet(this.world, L, u, v, apning)) return; const n = siktMot(this.world, L, u, v); this.kam.fra(n.pos, n.mot); }
   /** Hvor mye av det i `sett` som skjules av ugjennomsiktige ting foran. 1 = ett objekt helt skjult. */
   private dekket(u: { pos: readonly number[]; mot: readonly number[] }, sett: Set<ObjId>): number {
     const w = this.world, E = _v.set(u.pos[0], u.pos[1], u.pos[2]).clone(), ut = _v.set(u.mot[0], u.mot[1], u.mot[2]).sub(E).normalize().clone(), hx = new Vector3(-ut.z, 0, ut.x).normalize(), hy = new Vector3().crossVectors(hx, ut), R: { id: ObjId; d: number; x0: number; x1: number; y0: number; y1: number; tett: boolean }[] = [];

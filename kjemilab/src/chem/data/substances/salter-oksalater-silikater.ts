@@ -85,6 +85,10 @@ export const OKSALATER_SILIKATER: Substance[] = [
     beskrivelse: 'Hvitt pulver som gir en tyktflytende, sterkt basisk løsning. Fargede metallsalter vokser opp som «planter» i løsningen – kjemisk hage. Tetter og herder betong.', paaHylla: true,
   },
   {
+    // Hf gir 114 kJ per mol klinker, altså 500 J/g (Taylor, Cement Chemistry)
+    id: 'Ca3Si2O7_3H2O', formula: 'Ca3Si2O7_3H2O', navn: 'kalsiumsilikathydrat', cas: '1344-96-3', trivial: [], synonymer: ['C-S-H', 'calcium silicate hydrate'], fase: 's', tetthet: 2.6, Hf: -4849, klasse: ['salt'], former: ['klump'], farge: '#a3a5a1', ghs: [], beskrivelse: 'Limet i stivnet sement: et nett av fine nåler som vokser ut fra sementkornene.', paaHylla: false,
+  },
+  {
     id: 'CaSiO3', formula: 'CaSiO3', navn: 'kalsiumsilikat', cas: '1344-95-2', fase: 's', klasse: ['salt'],
     trivial: ['wollastonitt', 'slagg'], synonymer: ['calcium silicate', 'wollastonite', 'slag'], tetthet: 2.9, smp: 1540, Hf: -1634.9, Cp: 85.3,
     aq: { stoich: { 'Ca+2': 1, 'SiO3-2': 1 }, logK: -7.5 }, farge: '#fdfdfd', former: ['pulver', 'bunnfall'], flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: [],

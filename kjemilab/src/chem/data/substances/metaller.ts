@@ -121,7 +121,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'mynt_hvit', formula: 'Cu11Ni4', navn: 'hvit mynt (1- og 5-krone)', cas: '11114-42-4', fase: 's', klasse: ['metall'],
-    trivial: ['kronestykke', '1-krone', 'femkrone', 'femkroning', '5-krone', 'kobbernikkel'], synonymer: ['cupronickel', 'cupronickel coin'], tetthet: 8.9, smp: 1200, Hf: 0, Cp: 370,
+    trivial: ['kronestykke', '1-krone', 'krone', 'kronemynt', 'tiøring', '10-øring', 'femkrone', 'femkroning', '5-krone', 'kobbernikkel'], synonymer: ['cupronickel', 'cupronickel coin'], tetthet: 8.9, smp: 1200, Hf: 0, Cp: 370,
     farge: '#c3c1bc', pulverfarge: '#8e8c88', metallisk: true, former: ['plate'], ghs: [],
     beskrivelse: 'Mynt av 75 % kobber og 25 % nikkel. Kobberet slår ut nikkelets magnetisme, så en vanlig magnet tar den ikke.', paaHylla: true,
   },

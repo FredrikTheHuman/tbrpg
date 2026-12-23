@@ -58,9 +58,9 @@ const PAA_TING = new Set<Verb | ''>(['rør', 'rist', 'fjern', 'tenn', 'slukk', '
 const STYRING: [RegExp, Styring][] = [
   [/^(?:pause|stopp(?: tiden)?|frys|stop|stans|vent litt)$/i, 'pause'], [/^(?:start(?: tiden)?|fortsett|spill(?: av)?|play|resume|kjør)$/i, 'start'],
   [/^(?:rydd(?: opp)?(?: (?:på )?(?:benken|bordet|alt))?|nullstill(?: alt| benken)?|tøm benken|(?:fjern|slett|ta bort|ta vekk) alt(?: på benken)?|start på nytt|begynn på nytt|ny benk|clear|reset|vask benken)$/i, 'nullstill'],
-  [/^(?:hjelp|help|\?|hva kan jeg (?:gjøre|skrive)(?: her)?|hvordan (?:virker|fungerer|bruker jeg) (?:dette|det|appen)|kommandoer)$/i, 'hjelp'],
+  [/^(?:hjelp(?: meg)?|help|\?|hva kan jeg (?:gjøre|skrive)(?: her)?|hvordan (?:virker|fungerer|bruker jeg) (?:dette|det|appen)|kommandoer)$/i, 'hjelp'],
   [/^(?:fortere|raskere|spol(?: fram)?|faster|skru opp farten|øk farten)$/i, 'fortere'], [/^(?:saktere|sakte(?: film)?|slower|senk farten)$/i, 'saktere'],
-  [/^(?:mørkt?|mørke|mørklegg(?: rommet)?|(?:slå|skru) av lyset|natt|lights off|dark)$/i, 'mørkt'], [/^(?:(?:slå|skru) på lyset|dagslys|dag|lights on)$/i, 'lys'], [/^(?:angre|undo|gjør om|ctrl\+?z)$/i, 'angre'],
+  [/^(?:mørkt?|mørke|mørklegg(?: rommet)?|(?:slå|skru) av lyset|natt|lights off|dark)$/i, 'mørkt'], [/^(?:(?:slå|skru) på lyset|dagslys|dag|lights on)$/i, 'lys'], [/^(?:angre|undo|gjør om|ctrl\+?z|(?:(?:kan du |vil du )?(?:angre|ta bort|ta vekk|fjern|slett|gå tilbake|ta tilbake)(?: på)? (?:det siste|det forrige|det jeg (?:nettopp )?gjorde|siste|forrige)(?: (?:steget|grepet|jeg gjorde|jeg la i|vi gjorde))?))$/i, 'angre'],
 ];
 const PANEL: [RegExp, Extract<Kommando, { slag: 'apne' }>['panel'], unknown, string][] = [
   [/^(?:periodesystem(?:et)?|grunnstoff(?:er|ene)?|periodic table)$/i, 'oppslag', 'periode', 'periodesystemet'], [/^(?:løselighet(?:s(?:tabell(?:en)?|produkt))?|hva er løselig|fellingstabell(?:en)?)$/i, 'oppslag', 'losing', 'løselighetstabellen'],
@@ -94,18 +94,32 @@ export function oppsummer(c: Kommando, k: TolkKontekst): string {
   return '';
 }
 
+/** «lag en strømkrets med batteri og lampe» og «få en lampe til å lyse» er begge å koble de to sammen. */
+const krets = (t: string): string => {
+  const ting = '(?:en |ei |et )?(batteri(?:et)?|lyspære[an]?|lampe[an]?|lysdiode[n]?|motor(?:en)?|summer(?:en)?)', a = new RegExp(`^(?:lag|bygg|sett opp|koble opp|lage?)\\s+(?:en |ei |et )?(?:enkel |lukket )?(?:strøm|elektrisk )?krets\\s+(?:med|av)\\s+${ting}\\s+og\\s+${ting}$`, 'i').exec(t.trim());
+  if (a) return `koble ${/^bat/i.test(a[2]) ? `${a[2]} til ${a[1]}` : `${a[1]} til ${a[2]}`}`;
+  const b = /^få\s+(?:en |ei |et )?(lyspære[an]?|lampe[an]?|lysdiode[n]?)\s+til\s+å\s+(?:lyse|tenne|virke)$/i.exec(t.trim()); return b ? `koble batteri til ${b[1]}` : t;
+};
 /**
  * Mønstrene her tolker korte, vanlige setninger. Svaret gjelder bare når alt i setningen er kommet med (`tapt`); ellers leses hele setningen
  * i lag av setning.ts og setningsramme.ts.
  */
-export function tolkKommando(tekst: string, k: TolkKontekst): Kommando {
+export function tolkKommando(sagt: string, k: TolkKontekst): Kommando {
+  const tekst = krets(sagt);
   const c = tolkMonster(tekst, k); if (c.slag === 'styring' || c.slag === 'apne' || !/[\p{L}]{2}/u.test(tekst)) return c;
-  const S = lesSetning(tekst, k), mangler = tapt(S, c, k); if (c.slag !== 'ukjent' && !mangler.length) return storeNok(c, k);
-  const r = tolkRamme(S, k, tolkMonster);
-  if (!r || r.slag === 'ukjent') { if (c.slag === 'ukjent') return r && (!c.mente || r.slag === 'ukjent' && r.mente) && /[«]/.test(r.slag === 'ukjent' ? r.feil : '') && S.del.some((x) => x.slag === 'stoff' || x.slag === 'ukjent') ? r : c; if (r) return r; return storeNok(sagtMed(c, sagMangler(mangler)), k); }
-  const igjen = tapt(S, r, k); return storeNok(igjen.length ? sagtMed(r, sagMangler(igjen)) : r, k);
+  const S = lesSetning(tekst, k), mangler = tapt(S, c, k); if (c.slag !== 'ukjent' && !mangler.length) return storeNok(c, k, S);
+  // Et spørsmål er ikke en ordre
+  const sporsmaal = /^(?:hva|hvor|hvorfor|hvordan|hvilke[nt]?|når|hvem)(?![\wæøå])(?!.*(?:hvis|når|om) | skjer med )/i.test(tekst.trim()) && !(/^hvordan\s+(?:lager|lage|blander)/i.test(tekst.trim()) && S.del.filter((x) => x.slag === 'stoff').length > 1); if (sporsmaal && c.slag === 'velg') return c;
+  const r = tolkRamme(S, k, tolkMonster), savnet = S.del.some((x) => x.slag === 'stoff' && x.oppslag?.beskjed);
+  // «Amperemeter i kretsen» må forklares av den som kjenner ordet
+  const igjen = r && r.slag !== 'ukjent' ? tapt(S, r, k) : [];
+  if (r && r.slag !== 'ukjent' && !(c.slag === 'ukjent' && (sporsmaal || igjen.some((x) => x.slag === 'kjent')))) return storeNok(sagtMed(r, sagMangler(igjen)), k, S);
+  if (c.slag === 'tilsett' && (c.flere ?? [c.tolkning]).some((x) => !x.reagens)) return c;
+  if (c.slag !== 'ukjent') return r?.slag === 'ukjent' ? r : storeNok(sagtMed(c, sagMangler(mangler)), k, S);
+  // Begge spør: den som sier hva ordet betyr eller har noe å velge blant, er til mest hjelp
+  return r?.slag === 'ukjent' && !sporsmaal && (savnet || (!c.mente || r.mente) && /[«]/.test(r.feil) && S.del.some((x) => x.slag === 'stoff' || x.slag === 'ukjent')) ? r : c;
 }
-const sagMangler = (l: Omtale[]): string => `Skjønte ikke ${l.map((x) => `«${x.tekst}»`).join(' og ')}, så det er ikke gjort noe med det.`;
+const sagMangler = (l: Omtale[]): string => { const n = l.filter((x) => x.slag !== 'prep').map((x) => `«${x.tekst}»`); return n.length ? `Skjønte ikke ${n.join(' og ')}, så det er ikke gjort noe med det.` : ''; };
 
 function tolkMonster(tekst: string, k: TolkKontekst): Kommando {
   let t = tekst.trim().replace(/[!?.]+$/, (m) => (m.includes('?') && m.length === tekst.trim().length ? m : '')).replace(/\s+/g, ' ');
@@ -131,6 +145,8 @@ function tolkMonster(tekst: string, k: TolkKontekst): Kommando {
     const h = c.handlinger.length ? c.handlinger : c.slag === 'tilsett' ? lag.flasker(c.flere ?? [c.tolkning], kn) : [];
     H.push(...h); T.push(oppsummer(c, kn)); if (c.slag === 'handling' && c.merk) merk = c.merk; siste = c;
     kn = etter(kn, h);
+    // «varm vannet i kolben og ha i salt»: saltet skal i det glasset setningen alt handler om
+    const g = [...h].reverse().flatMap((a) => ('til' in a && typeof a.til === 'string' ? [a.til] : 'id' in a ? [a.id] : [])).map((id) => kn.objekter.find((o) => o.id === id)).find((o) => o?.mix && !/flaske/.test(o.type)); if (g) kn = { ...kn, valgt: g, sist: g };
   }
   if (!H.length) return siste!;
   return { slag: 'handling', tekst: T.map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(', ').replace(/, ([^,]*)$/, ' og $1'), ...(merk ? { merk } : {}), handlinger: H };
@@ -149,6 +165,7 @@ function tolkEn(tekst: string, k: TolkKontekst): Kommando {
   const mm = /^(?:molar masse|molmasse|molekylmasse|formelmasse|hva veier (?:et|ett|1) mol|egenskaper|fakta(?: om)?|les om|fortell om|info(?:rmasjon)?(?: om)?)\s+(?:til |av |for |om )?(.+)$/i.exec(inn), mo = mm && k.kjemi.tolk(mm[1]).stoff; if (mo) return { slag: 'apne', panel: 'kjemikalier', data: mo.id, tekst: `Les om ${mo.navn}`, handlinger: [] };
   const sp = sporsmal(inn, k); if (sp) return sp;
   const ba = /^(?:lag |ta fram |sett |stikk |ha )?(?:(.+?) i )?(?:et )?(is|varmt vann|vann)bad(?:et)?$/i.exec(inn); if (ba && !k.objekter.some((o) => o.type === 'glasskar')) return lag.bad(/^is/i.test(ba[2]), ba[1] ?? '', k);
+  const maks = /^(?:skru|sett|still|slå|vri)\s+(?:opp\s+)?(varmen|varmeplat\S*|plata|brenneren?)?\s*(?:på|til)\s+\S/i.exec(inn); if (maks && lag.FULLT.test(inn)) return lag.avPa(`${maks[1] ?? ''} fullt`, true, k)!;
   if (/^saltbro\S*\s+mellom/i.test(inn)) return lag.koble(inn, k);
   if (/^(?:ledning(?:er|en)?|krokodilleklemmer?|kabel|kabler|ledningen?e?)$/i.test(inn)) return ukjent('Ledninger henger klare. Skriv hva de skal mellom, for eksempel «koble batteriet til lyspæra».');
   if (/^(?:leder|er)\b.*\b(?:strøm|ledende)/i.test(inn)) return lag.maal('ledningsevne', k)!;

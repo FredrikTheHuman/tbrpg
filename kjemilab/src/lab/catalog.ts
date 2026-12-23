@@ -73,6 +73,8 @@ export function krokX(kar: LabObject, e: LabObject): number {
 }
 
 /** En stav eller et rør som er satt ned i en beholder, lener seg mot kanten. */
+/** I den lave krystallisasjonsskåla henger det en kolbe i midten, så føleren står langs veggen. */
+const langsVeggen = (o: LabObject, b: LabObject) => o.type === 'glasskar' && o.storrelse === '900' && utstyr(b.type).tags.includes('sonde');
 function lener(o: LabObject, b?: LabObject): number {
   const p = profilAv(o);
   if (!p || !b) return 0;
@@ -82,6 +84,7 @@ function lener(o: LabObject, b?: LabObject): number {
   const bp = profilAv(b), rb = bp ? Math.max(...bp.outer.map((q) => q[0])) * cm : 0.004;
   const topp = Math.min(p.height * cm, hoydeAv(b)), y0 = p.inner[0][1] * cm;
   if (topp - y0 < 0.01) return 0;
+  if (langsVeggen(o, b)) return -Math.atan(Math.max(0, rRand(p) - rb - 0.92 * Math.max(0, rBunn(p) - rb)) / (topp - y0));
   return -Math.atan(Math.max(0, rRand(p) - rb + 0.25 * Math.max(0, rBunn(p) - rb)) / (topp - y0));
 }
 function nedi(o: LabObject, b?: LabObject): Vec3 {
@@ -93,7 +96,7 @@ function nedi(o: LabObject, b?: LabObject): Vec3 {
   if (t.includes('elektrode')) return origo(b, omY(b, [Math.min(rRand(p), rBunn(p)) * 0.62, y0 + 0.008, 0]), festepunkt(b), 0);
   if (t.includes('flatbunn')) return b.state._nr > 0 ? omY(b, [Math.max(0, rBunn(p) - rb), y0, 0]) : [0, y0, 0];
   if (t.includes('papir') || t.includes('plante')) return [0, y0 + 0.002, 0];
-  const bunn: Vec3 = [-0.25 * Math.max(0, rBunn(p) - rb), y0 + (t.includes('sonde') ? 0.008 : 0.001), 0];
+  const bunn: Vec3 = [(langsVeggen(o, b) ? 0.92 : -0.25) * Math.max(0, rBunn(p) - rb), y0 + (t.includes('sonde') ? 0.008 : 0.001), 0];
   return origo(b, omY(b, bunn), festepunkt(b), lener(o, b));
 }
 
@@ -132,8 +135,16 @@ const underTut = (tut: (o: LabObject, v?: SlotVerden) => Vec3): SlotDef['pos'] =
   const w = v.pose(o.id), t = add(w.pos, rot(w.quat, tut(o, v)));
   // På en magnetrører er det plata med glasset som skal stå under tuten, ikke midten av apparatet.
   if (b?.type === 'varmeplate') { const d = rot(qY(b.rotY), anker('varmeplate', 'topp')); t[0] -= d[0]; t[2] -= d[2]; }
+  if (b) utAvKanten(o, b, t, v);
   return rot(qInv(w.quat), sub([t[0], underlag(o, t, v), t[2]], w.pos));
 };
+/** Et glass som ville stått halvt på fotplata, flyttes så det står helt på eller helt utenfor, så langt åpningen rekker under tuten. */
+function utAvKanten(o: LabObject, b: LabObject, t: Vec3, v: SlotVerden): void {
+  const p = profilAv(b); let st: LabObject | undefined = o; while (st && st.type !== 'stativ') st = st.parent && v.objekt(st.parent.id); if (!p || !st) return;
+  const w = v.pose(st.id), l = rot(qInv(w.quat), sub(t, w.pos)), m = MODELL_INFO.stativ.max, r = rYtre(b), rom = Math.max(0, rRand(p) - 0.012), dx = Math.abs(l[0]) - m[0], dz = Math.abs(l[2]) - m[2], ut = dx > 0 || dz > 0;
+  const i = dx > dz ? 0 : 2, d = Math.max(dx, dz), mangler = ut ? r + 0.002 - d : r * 0.6 + d; if (mangler <= 0 || mangler > rom + (ut ? 0 : r)) return;
+  const s: Vec3 = [0, 0, 0]; s[i] = Math.sign(l[i]) * (ut ? 1 : -1) * Math.min(mangler, rom); const q = rot(w.quat, s); t[0] += q[0]; t[2] += q[2];
+}
 function underlag(o: LabObject, punkt: Vec3, v: SlotVerden): number {
   for (let x: LabObject | undefined = o; x; x = x.parent && v.objekt(x.parent.id)) {
     if (x.type !== 'stativ') continue;
@@ -282,6 +293,8 @@ export function hvile(o: LabObject): { quat: Quat; loft: number; forskyv: Vec3; 
   if (o.type === 'reagensrorklype' && info) { const L = info.max[2] - info.min[2]; return { quat: qY(Math.PI / 2), loft: 0, forskyv: [-(info.max[2] + info.min[2]) / 2, 0, 0], halvlengde: L / 2, halvbredde: info.max[0] }; } // den flate siden ned og skaftet ut til siden
   if (o.type === 'linjal' && info) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: info.max[0], halvbredde: info.max[2] };
   if (o.type === 'verneskjold') return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: (SKJERM.b - SKJERM.d) / 2, halvbredde: SKJERM.d / 2 };
+  // En tom trakt settes med den vide siden ned. På stilken ville den veltet.
+  if (o.type === 'trakt' && info && (!o.mix || o.mix.isEmpty)) return { quat: qZ(Math.PI), loft: info.max[1], forskyv: [0, 0, 0], halvlengde: 0, halvbredde: d.radius };
   if (o.type === 'ark') return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: (ARK.b - ARK.d) / 2, halvbredde: ARK.d / 2 };
   if (!ligger) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: 0, halvbredde: d.radius };
   const H = info ? info.max[1] : hoydeAv(o), r = info ? Math.max(-info.min[0], 0.001) : rYtre(o);
@@ -409,8 +422,8 @@ export const CATALOG: EquipmentDef[] = [
     profil: prof('digel', () => P.dish('digel')), slots: [iSpor], radius: 0.02, hoyde: 0.032, masse: glassmasse,
     state: { lokk: false }, kontroller: [{ type: 'bryter', felt: 'lokk', navn: 'Lokk på' }] },
   { id: 'glasskar', navn: 'Glasskar', synonymer: ['vannbad', 'isbad', 'kar', 'pneumatisk kar', 'trough'], kategori: G, tags: ['beholder', 'åpen', 'bad', 'flatbunn'],
-    beskrivelse: 'Kar på 3 L, 20 cm i diameter. Brukes som vannbad, isbad og til å samle opp gass over vann.',
-    storrelser: mL(3000), profil: prof('kar', P.trough), radius: 0.101, hoyde: 0.11, masse: glassmasse,
+    beskrivelse: 'Kar på 3 L, 20 cm i diameter. Brukes som vannbad, isbad og til å samle opp gass over vann. Den lave krystallisasjonsskåla på 900 mL tåler varmeplata og passer til oljebad under en rundkolbe.',
+    storrelser: [{ id: '3000', navn: '3000 mL', mL: 3000 }, { id: '900', navn: 'Krystallisasjonsskål, 900 mL', mL: 900 }], standard: '3000', profil: prof('kar', P.trough), radius: 0.101, hoyde: 0.11, masse: glassmasse,
     slots: [iSpor, badSpor, oppsamlingSpor] },
   { id: 'kalorimeter', navn: 'Kalorimeter', synonymer: ['isoporkopp', 'koppkalorimeter', 'calorimeter', 'termos'], kategori: M, tags: ['beholder', 'åpen', 'flatbunn'],
     beskrivelse: 'Isoporkopp med lokk. Slipper ut svært lite varme, så temperaturendringen gir reaksjonsentalpien.',
@@ -591,9 +604,9 @@ export const CATALOG: EquipmentDef[] = [
   { id: 'lighter', navn: 'Lighter', synonymer: ['tenner', 'gasstenner', 'butan', 'lightergass'], kategori: V, tags: ['flis', 'lys'], modell: 'lighter', beskrivelse: 'Langskaftet gasslighter til å tenne brenneren med. Med en slange på tuten kan den også slippe butan uten flamme, for eksempel ned i en målesylinder med vann.', radius: 0.02, hoyde: 0.2, masse: 90, slots: [], state: { tent: false, glor: false, rest: 1, gass: false, brensel: 'butan', brenselG: 5 }, kontroller: [tennKnapp, { type: 'bryter', felt: 'gass', navn: 'Slipp gass uten flamme' }] },
   { id: 'flammetrad', navn: 'Platinatråd', synonymer: ['flammetråd', 'flammetest', 'magnesiastav'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'flammetrad', beskrivelse: 'Dyppes i saltsyre og salt og holdes i den blå flammen. Metallionet viser seg på flammefargen.', kapasitet: 0.2, radius: 0.015, hoyde: 0.18, masse: 6, slots: [],
     kontroller: [{ type: 'knapp', navn: 'Rens tråden', action: (o) => ({ a: 'nullstill', id: o.id }) }] },
-  { id: 'lakmuspapir', navn: 'Lakmuspapir', synonymer: ['litmus paper', 'rødt lakmus', 'blått lakmus', 'lakmus'], kategori: VK, tags: ['papir', 'verktøy'], modell: 'lakmuspapir', beskrivelse: 'Blått papir blir rødt i syre, rødt papir blir blått i base. Fuktet papir kan også vise sure og basiske gasser.', radius: 0.01, hoyde: 0.06, masse: 0.1, slots: [],
+  { id: 'lakmuspapir', navn: 'Lakmuspapir', synonymer: ['litmus paper', 'rødt lakmus', 'blått lakmus', 'lakmus'], kategori: M, tags: ['papir', 'verktøy'], modell: 'lakmuspapir', beskrivelse: 'Blått papir blir rødt i syre, rødt papir blir blått i base. Fuktet papir kan også vise sure og basiske gasser.', radius: 0.01, hoyde: 0.06, masse: 0.1, slots: [],
     storrelser: [{ id: 'blått', navn: 'Blått' }, { id: 'rødt', navn: 'Rødt' }], state: { pH: null, farge: null } },
-  { id: 'phpapir', navn: 'Universalindikatorpapir', synonymer: ['ph-papir', 'indikatorpapir', 'ph paper'], kategori: VK, tags: ['papir', 'verktøy'], modell: 'phpapir', beskrivelse: 'Papir med flere indikatorer. Fargen sammenlignes med skalaen på esken og gir pH på omtrent én enhet nær.', radius: 0.01, hoyde: 0.06, masse: 0.1, slots: [], state: { pH: null, farge: null } },
+  { id: 'phpapir', navn: 'Universalindikatorpapir', synonymer: ['ph-papir', 'indikatorpapir', 'ph paper'], kategori: M, tags: ['papir', 'verktøy'], modell: 'phpapir', beskrivelse: 'Papir med flere indikatorer. Fargen sammenlignes med skalaen på esken og gir pH på omtrent én enhet nær.', radius: 0.01, hoyde: 0.06, masse: 0.1, slots: [], state: { pH: null, farge: null } },
   { id: 'magnet', navn: 'Stavmagnet', synonymer: ['magnet', 'bar magnet'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'magnet', beskrivelse: 'Trekker til seg jern, nikkel og kobolt, men ikke jern(II)sulfid. Skiller jern fra blandinger.', kapasitet: 20, radius: 0.03, hoyde: 0.012, masse: 60, slots: [] },
   { id: 'uvlampe', navn: 'UV-lampe', synonymer: ['ultrafiolett lampe', 'blacklight', 'uv lamp'], kategori: A, tags: ['strøm'], modell: 'uvlampe', beskrivelse: 'UV-lys som får enkelte stoffer til å fluorescere og kan sette i gang radikalreaksjoner. Kortbølget lys (254 nm) viser fargeløse stoffer som mørke flekker på TLC-plater. Se aldri rett inn i lyset.', radius: 0.05, hoyde: 0.06, masse: 300, slots: [underLampa], state: { pa: false, nm: '365' },
     kontroller: [{ type: 'bryter', felt: 'pa', navn: 'På' }, { type: 'valg', felt: 'nm', navn: 'Bølgelengde', valg: [{ id: '365', navn: '365 nm (langbølget)' }, { id: '254', navn: '254 nm (kortbølget)' }] }] },

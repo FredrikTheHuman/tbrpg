@@ -25,6 +25,7 @@ const TITRERING: Forsok = {
   ingress: 'Finn ut nøyaktig hvor sterk en saltsyre er, med en byrette, en indikator og stø hånd.',
   minutter: 60, vanskelighet: 2,
   hensikt: 'Bestemme konsentrasjonen i en saltsyre som er omtrent 0,1 mol/L, med en usikkerhet på under én prosent.',
+  ukjent: ['syreflaske', 'syre', 'kolbe', 'pipette'],
   bakgrunn: [
     'Titrering er å måle hvor mye av et stoff som finnes i en prøve, ved å la det reagere fullstendig med et annet stoff som vi kjenner konsentrasjonen av. Her er det saltsyra som er ukjent. Natriumhydroksidløsningen i byretta er kjent, og kalles titreringsløsningen.',
     'Saltsyre er en sterk syre, så alle HCl-molekylene har gitt fra seg protonet sitt til vann. Natriumhydroksid er en sterk base og finnes bare som Na⁺- og OH⁻-ioner i løsningen. Når de blandes, reagerer oksoniumionene fra syra med hydroksidionene fra basen og danner vann. Ett ion reagerer med ett ion. Når det er tilsatt akkurat like mange mol OH⁻ som det var H₃O⁺ i kolben, er vi i ekvivalenspunktet.',
@@ -115,7 +116,8 @@ const TITRERING: Forsok = {
         { a: 'kran', id: 'byrette', apning: 0 },
       ],
       observer: 'Overflaten i det smale røret er buet. Den laveste delen av buen, bunnen av menisken, er det du skal lese av.',
-      ferdig: { t: 'og', av: [{ t: 'maler', obj: 'byrette', min: 0, max: 3 }, { t: 'tilstand', obj: 'byrette', felt: 'kran', verdi: 0 }] },
+      ferdig: { t: 'og', av: [{ t: 'maler', obj: 'byrette', min: 0, max: 3 }, { t: 'tilstand', obj: 'byrette', felt: 'kran', verdi: 0 }, { t: 'ikke', av: { t: 'plassert', obj: 'trakt', i: 'byrette' } }] },
+      pass: [{ naar: { t: 'og', av: [{ t: 'maler', obj: 'byrette', max: -0.05 }, { t: 'ikke', av: { t: 'plassert', obj: 'trakt', i: 'byrette' } }] }, tekst: 'Luten står over nullstreken, og der er det ingen skala å lese av. Åpne krana litt, og tapp ut til menisken står like under null.' }],
       forvent: [
         { hva: 'Byretta er fylt til like under null', c: { t: 'maler', obj: 'byrette', min: 0.05, max: 0.4 } },
         { hva: 'Luten er basisk med pH 13', c: { t: 'og', av: [{ t: 'pH', obj: 'byrette', op: '>', v: 12.8 }, { t: 'pH', obj: 'byrette', op: '<', v: 13.2 }] } },

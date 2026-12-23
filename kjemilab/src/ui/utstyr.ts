@@ -8,6 +8,11 @@ import type { Kontekst, Panel } from './kontekst.ts';
 import { tegnGlass, tegnModell } from './tegninger.ts';
 import { grader, volum } from './tekst.ts';
 
+/** Det som ikke er en egen ting i skapet, men som folk leter etter der. */
+const HJELP: { kat: string; ord: RegExp; tekst: () => string }[] = [
+  { kat: 'Elektrisitet', ord: /^(?:led|kabel|krokodille|krets)/, tekst: () => `Ledninger ligger klare. ${erBeroring() ? 'Trykk' : 'Klikk'} på en kontakt og så på kontakten i den andre enden, eller velg tingen og «Koble ledning …».` },
+  { kat: 'Gass', ord: /^(?:slange|gummislange|silikonslange)/, tekst: () => 'Slangen følger med gummiproppen med glassrør. Velg proppen og «Koble slange til …».' },
+];
 const REKKEFOLGE = ['Glass', 'Måling', 'Varme', 'Stativ og holdere', 'Separasjon', 'Gass', 'Elektrokjemi', 'Elektrisitet', 'Verktøy', 'Annet'] as const;
 
 export class Utstyrsskap implements Panel {
@@ -21,24 +26,27 @@ export class Utstyrsskap implements Panel {
   private faner: HTMLElement;
   private info = h('p.utstyr-info.dempet', { 'aria-live': 'polite' });
   private kat = '';
+  private brikker: HTMLElement;
+  private settKat(c: string): void { this.kat = c; for (const b of this.brikker.children) b.setAttribute('aria-pressed', String(b.textContent === c)); }
   /** Størrelsen eller sorten som er valgt i skapet, for utstyr uten egne tegninger av hver. */
   private valgt = new Map<string, string>();
 
   constructor(k: Kontekst) {
     this.k = k;
-    this.sok = h('input.inn', { type: 'search', placeholder: 'Beger, byrette, brenner …', 'aria-label': 'Søk etter utstyr', autocomplete: 'off', spellcheck: false, oninput: () => this.tegn(),
+    this.sok = h('input.inn', { type: 'search', placeholder: 'Beger, byrette, brenner …', 'aria-label': 'Søk etter utstyr', autocomplete: 'off', spellcheck: false, oninput: () => { this.settKat(''); this.tegn(); },
       onkeydown: (e: KeyboardEvent) => {
         if (e.key === 'ArrowDown') { e.preventDefault(); this.liste.querySelector<HTMLElement>('.ting')?.focus(); }
         if (e.key === 'Enter' && this.sok.value) (this.liste.querySelector<HTMLElement>('.ting.standard') ?? this.liste.querySelector<HTMLElement>('.ting'))?.click();
       } });
     const kats = REKKEFOLGE.filter((c) => k.t.lab.katalog().some((d) => d.kategori === c));
     const hopp = h('div.brikker', { role: 'group', 'aria-label': 'Kategori' }, kats.map((c) => h('button.brikke', { type: 'button', 'aria-pressed': 'false', onclick: (e: Event) => {
-      this.kat = this.kat === c ? '' : c;
-      for (const b of (e.currentTarget as HTMLElement).parentElement!.children) b.setAttribute('aria-pressed', String(b.textContent === this.kat));
-      this.tegn();
+      this.sok.value = ''; this.settKat(this.kat === c ? '' : c); this.tegn();
+      (e.currentTarget as HTMLElement).focus({ preventScroll: true });
     } }, c)));
+    this.brikker = hopp;
+    const tomSok = h('button.ikonknapp', { type: 'button', 'aria-label': 'Tøm søket', onclick: () => { this.sok.value = ''; this.tegn(); this.sok.focus(); } }, ikonEl('lukk', 16));
     piltaster(this.liste, '.ting');
-    this.skap = h('div', null, h('div.fast-topp', null, h('div.sokefelt', null, ikonEl('lupe', 18), this.sok), hopp), this.liste, this.info);
+    this.skap = h('div', null, h('div.fast-topp', null, h('div.sokefelt', null, ikonEl('lupe', 18), this.sok, tomSok), hopp), this.liste, this.info);
     const fane = (navn: string, vis: () => void) => h('button', { type: 'button', role: 'tab', 'aria-selected': 'false', onclick: vis }, navn);
     this.faner = h('div.faner', { role: 'tablist' }, fane('I skapet', () => this.velgFane(0)), fane('På benken', () => this.velgFane(1)));
     this.el = h('div.utstyr', null, this.faner, this.skap, this.benk);
@@ -47,10 +55,12 @@ export class Utstyrsskap implements Panel {
   }
 
   vis(data?: unknown): void {
-    if (data === 'benk') this.velgFane(1);
+    if (data === 'benk') this.velgFane(1); else if (this.benk.hidden === false) this.velgFane(0);
     else if (!erBeroring() && this.benk.hidden) this.sok.focus({ preventScroll: true });
     this.oppdater();
   }
+  /** Benken er ryddet: da gjelder ikke det man søkte etter sist heller. */
+  forfra(): void { this.sok.value = ''; this.settKat(''); this.velgFane(0); this.tegn(); }
   private velgFane(i: number): void {
     [...this.faner.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
     this.skap.hidden = i !== 0; this.benk.hidden = i !== 1;
@@ -62,11 +72,15 @@ export class Utstyrsskap implements Panel {
   private tegn(): void {
     const q = this.sok.value.trim(), alle = q ? sokUtstyr(q) : this.k.t.lab.katalog();
     const deler: Node[] = [];
-    for (const kat of REKKEFOLGE) {
+    // Et søk går gjennom hele skapet, og gruppa med det beste treffet står øverst
+    const plass = (kat: string) => { const i = alle.findIndex((d) => d.kategori === kat); return i < 0 ? 1e3 : i; }, kats = q ? [...REKKEFOLGE].sort((a, b) => plass(a) - plass(b)) : REKKEFOLGE;
+    for (const x of HJELP) if (q && x.ord.test(q.toLowerCase())) deler.push(h('p.utstyr-tips', null, x.tekst()));
+    for (const kat of kats) {
       if (this.kat && kat !== this.kat) continue;
       const her = alle.filter((d) => d.kategori === kat);
       if (!her.length) continue;
       deler.push(h('h3.gruppe', null, kat));
+      const tips = HJELP.find((x) => x.kat === kat); if (tips && !q) deler.push(h('p.utstyr-tips', null, tips.tekst()));
       const glass = her.filter((d) => d.profil && (d.storrelser?.length ?? 0) > 1), rest = her.filter((d) => !glass.includes(d));
       for (const d of glass) deler.push(this.rekke(d));
       if (rest.length) deler.push(h('ul.ting-rutenett', null, rest.map((d) => h('li', null, ...this.ting(d)))));

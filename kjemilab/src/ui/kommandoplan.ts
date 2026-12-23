@@ -10,7 +10,7 @@ import type { Tolkning } from './tjenester.ts';
 
 export const ukjent = (feil: string, mente?: string[]): Kommando => ({ slag: 'ukjent', feil, handlinger: [], ...(mente?.length ? { mente } : {}) });
 /** Ordet er ikke et stoff laben er sikker på. Forslagene kan velges i lista. */
-export const ukjentStoff = (t: Tolkning): Kommando => ukjent(t.savnet ? t.feil! : `${t.feil} Velg i lista, eller skriv navnet helt ut.`, t.forslag?.map((x) => x.via ?? x.stoff.navn));
+export const ukjentStoff = (t: Tolkning): Kommando => ukjent(t.savnet && t.feil ? t.feil : `${t.feil ?? 'Hvilket stoff?'} Velg i lista, eller skriv navnet helt ut.`, t.forslag?.map((x) => x.via ?? x.stoff.navn));
 const gjor = (tekst: string, handlinger: Action[], merk?: string): Kommando => ({ slag: 'handling', tekst, handlinger, ...(merk ? { merk } : {}) });
 const har = (o: LabObject, tag: string, k: TolkKontekst) => !!k.def(o)?.tags.includes(tag as never);
 const norskTall = (n: number) => String(n).replace('.', ',');
@@ -97,7 +97,7 @@ const VAESKE = (t: Tolkning) => t.reagens?.mL ?? (t.reagens?.drops ?? 0) * 0.05;
 export function blandeglass(k: TolkKontekst, mL: number): Mal {
   const passer = (o: LabObject) => /^(?:begerglass|erlenmeyerkolbe)$/.test(o.type) && !!k.innhold && !fullt(o, k) && !barn(o.id, k).length && rommer(o, k) >= mL * 1.15, l = k.objekter.filter(passer);
   const o = l.find((x) => x === k.valgt) ?? l.find((x) => x.type === 'begerglass') ?? l[0]; if (o) return { mal: o, nytt: null };
-  return { mal: null, nytt: finnUtstyrITekst(`${mL * 1.15 <= 100 ? 100 : mL * 1.15 <= 250 ? 250 : mL * 1.15 <= 400 ? 400 : 600} mL begerglass`) };
+  return { mal: null, nytt: finnUtstyrITekst(`${mL * 1.15 <= 100 ? 100 : mL * 1.15 <= 250 ? 250 : mL * 1.15 <= 400 ? 400 : mL * 1.15 <= 600 ? 600 : 1000} mL begerglass`) };
 }
 /** Flere stoffer i samme glass, i den rekkefølgen de er skrevet. Vann går før syre. */
 export function bland(tekst: string, til: Mal | null, k: TolkKontekst, slag: 'bland' | 'losning' | 'i' = 'bland'): Kommando | null {
@@ -394,9 +394,11 @@ export function kobleFra(rest: string, k: TolkKontekst): Kommando {
 
 // ---------------------------------------------------------------- brytere, kraner og skrudde verdier
 
+/** «Skru på fullt», «varmen på maks». */
+export const FULLT = /(?:^|\s)(?:på\s+)?(?:fullt|full (?:styrke|varme|guffe)|maks(?:imum|imalt)?|høyeste)$/i;
 /** Slå av eller på: brenner, varmeplate, kran, strøm, kjølevann, lys … null når ordet ikke er noe som kan slås på. */
 export function avPa(rest: string, paa: boolean, k: TolkKontekst): Kommando | null {
-  const q = rest.trim(), ord = paa ? 'Slå på' : 'Slå av', sett = (o: LabObject, felt: string, verdi: unknown, tekst: string): Kommando => gjor(tekst, [{ a: 'sett', id: o.id, felt, verdi }]), finn = (re: RegExp) => (k.valgt && re.test(k.valgt.type) ? k.valgt : k.objekter.find((o) => re.test(o.type)));
+  const fullt = paa && FULLT.test(rest), q0 = rest.replace(FULLT, '').trim(), q = fullt && !q0 && k.objekter.some((x) => x.type === 'varmeplate') ? 'varmen' : q0, ord = paa ? 'Slå på' : 'Slå av', sett = (o: LabObject, felt: string, verdi: unknown, tekst: string): Kommando => gjor(tekst, [{ a: 'sett', id: o.id, felt, verdi }]), finn = (re: RegExp) => (k.valgt && re.test(k.valgt.type) ? k.valgt : k.objekter.find((o) => re.test(o.type)));
   let o: LabObject | null | undefined;
   if (/^lyset$/i.test(q)) return { slag: 'styring', hva: paa ? 'lys' : 'mørkt', handlinger: [] };
   if (/kran/i.test(q)) { o = k.objekter.find((x) => x.state.kran !== undefined && (x === k.valgt || x.type === 'byrette')) ?? k.objekter.find((x) => x.state.kran !== undefined); return o ? gjor(`${paa ? 'Åpne' : 'Lukk'} krana på ${iSetning(o, k)}`, [{ a: 'kran', id: o.id, apning: paa ? 0.3 : 0 }]) : ukjent('Det er ingen kran på benken. Skriv for eksempel «byrette» for å ta fram en.'); }
@@ -418,10 +420,10 @@ export function avPa(rest: string, paa: boolean, k: TolkKontekst): Kommando | nu
       const s = !paa && q ? finnUtstyrITekst(q, true) ?? (/brenner/i.test(q) ? finnUtstyrITekst('bunsenbrenner') : null) : null;
       return ukjent(`Fant ikke «${q || `noe å slå ${paa ? 'på' : 'av'}`}» på benken. ${s ? `Skriv «${liten(s.def.navn)}» for å ta det fram.` : 'Skriv for eksempel «tenn brenneren» eller «slå på strømforsyningen».'}`);
     }
-    const H: Action[] = [], x = ny(u, k, H), r = avPa('', true, { ...etter(k, H), valgt: x }); return r && r.slag === 'handling' ? gjor(`Ta fram ${liten(u.def.navn)} og slå på`, [...H, ...r.handlinger]) : utstyr(u, k);
+    const H: Action[] = [], x = ny(u, k, H), r = avPa(fullt ? 'fullt' : '', true, { ...etter(k, H), valgt: x }); return r && r.slag === 'handling' ? gjor(`Ta fram ${liten(u.def.navn)} og slå på`, [...H, ...r.handlinger]) : utstyr(u, k);
   }
   const n = iSetning(o, k), s = o.state;
-  if (o.type === 'varmeplate') return gjor(paa ? `Skru på varmen på ${n}` : `Skru av ${n}`, [{ a: 'sett', id: o.id, felt: 'varme', verdi: paa ? 200 : 0 }, ...(paa ? [] : [{ a: 'sett', id: o.id, felt: 'ror', verdi: 0 } as Action])]);
+  if (o.type === 'varmeplate') return gjor(paa ? `Skru på varmen på ${n}` : `Skru av ${n}`, [{ a: 'sett', id: o.id, felt: 'varme', verdi: fullt ? 350 : paa ? 200 : 0 }, ...(paa ? [] : [{ a: 'sett', id: o.id, felt: 'ror', verdi: 0 } as Action])]);
   if ('tent' in s || o.type === 'uvlampe') return gjor(`${paa ? 'Tenn' : 'Slukk'} ${n}`, [{ a: paa ? 'tenn' : 'slukk', id: o.id }]);
   if (s.kran !== undefined) return gjor(`${paa ? 'Åpne' : 'Lukk'} krana på ${n}`, [{ a: 'kran', id: o.id, apning: paa ? 0.3 : 0 }]);
   const b = k.def(o)?.kontroller?.find((x) => x.type === 'bryter'); if (b?.type === 'bryter') return sett(o, b.felt, paa, `${paa && b.felt === 'pa' ? 'Slå på' : paa ? 'Slå på' : ord} ${n}`);

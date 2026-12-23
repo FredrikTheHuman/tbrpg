@@ -10,6 +10,8 @@
  */
 import type { RunnerTjeneste, Modus } from '../ui/tjenester.ts';
 import { hoydeAv, profilAv, utstyr } from '../lab/catalog.ts';
+import { condObjekter, type SettFarge } from '../lab/conditions.ts';
+import { omslagsside, startfarge } from '../lab/titrering.ts';
 import type { Action, Activity, ObjId, Vec3 } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
 import type { Forsok, Steg } from './types.ts';
@@ -122,10 +124,10 @@ export function blikkfang(w: World, a: Action, fase: 'start' | 'slutt'): ObjId[]
     default: return [];
   }
 }
-/** Er midten av noe av dette utenfor den frie delen av bildet, eller helt ute ved kanten? */
-export function utenforBildet(w: World, ider: readonly ObjId[], u: { pos: Vec3; mot: Vec3 }, v: { fov: number; aspekt: number }): boolean {
+/** Er midten av noe av dette, eller åpningen når det er der det skjer, utenfor den frie delen av bildet eller helt ute ved kanten? */
+export function utenforBildet(w: World, ider: readonly ObjId[], u: { pos: Vec3; mot: Vec3 }, v: { fov: number; aspekt: number }, apning = false): boolean {
   const d = u.pos.map((x, i) => x - u.mot[i]), r = Math.hypot(...d), az = Math.atan2(d[0], d[2]), el = Math.asin(klem(d[1] / r, -1, 1)), ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), ty = Math.tan((v.fov * Math.PI) / 360), tx = ty * v.aspekt;
-  return ider.some((id) => { const o = w.objekt(id); if (!o) return false; const p = w.worldPose(id), H = hoydeAv(o) / 2, [x, y, z] = p.pos.map((q, i) => q + p.opp[i] * H - u.mot[i]), f = z * ca + x * sa, dyp = r - (f * ce + y * se); return Math.abs(x * ca - z * sa) > dyp * tx * 0.75 || Math.abs(y * ce - f * se) > dyp * ty * 0.9; });
+  return ider.some((id) => { const o = w.objekt(id); if (!o) return false; const p = w.worldPose(id), H = hoydeAv(o) * (apning ? 1 : 0.5), [x, y, z] = p.pos.map((q, i) => q + p.opp[i] * H - u.mot[i]), f = z * ca + x * sa, dyp = r - (f * ce + y * se); return Math.abs(x * ca - z * sa) > dyp * tx * 0.75 || Math.abs(y * ce - f * se) > dyp * ty * 0.9; });
 }
 
 export class Runner implements RunnerTjeneste {
@@ -408,7 +410,7 @@ export class Runner implements RunnerTjeneste {
   private videre(): void { this.begynnSteg(this.steg + 1); }
   private begynnSteg(n: number): void {
     const f = this.forsok!, w = this.world, s = f.steg[n];
-    this.steg = n; this.nr = 0; this.akt = null; this.rort = false; this.oppfyltTid = 0; this.t0 = w.t;
+    this.steg = n; this.nr = 0; this.akt = null; this.rort = false; this.oppfyltTid = 0; this.t0 = w.t; this.glemPass();
     this.bilder[n] = w.serialize();
     this.pauseIgjen = s ? klem(lesetid(s.tekst) * 0.45, 1.2, 4) : 0; // tid til å begynne å lese
     this.send('steg', { steg: n, forsok: f });
@@ -422,7 +424,7 @@ export class Runner implements RunnerTjeneste {
     w.restore(this.bilder[n]!);
     this.egen = false;
     this.sistT = this.t0 = w.t;
-    this.steg = n; this.nr = 0; this.rort = false; this.oppfyltTid = 0; this.pauseIgjen = this.gjeldende ? klem(lesetid(this.gjeldende.tekst) * 0.45, 1.2, 4) : 0;
+    this.steg = n; this.nr = 0; this.rort = false; this.oppfyltTid = 0; this.glemPass(); this.pauseIgjen = this.gjeldende ? klem(lesetid(this.gjeldende.tekst) * 0.45, 1.2, 4) : 0;
     this.utfort = f.steg.map((_, i) => i < n && (fram || this.utfort[i]));
     this.send('steg', { steg: n, forsok: f });
   }
@@ -437,10 +439,26 @@ export class Runner implements RunnerTjeneste {
   }
   private altPaBenken(): ObjId[] { return [...this.world.objects.values()].filter((o) => !o.parent).map((o) => o.id); }
 
+  /** Sier fra om en vanlig feil, og om at omslaget i en titrering er passert. Det må ha vart litt, så ikke en skvett som blander seg inn, teller. */
+  private passPa(s: Steg, dt: number): void {
+    const w = this.world; if (!this.rort) return;
+    (s.pass ?? []).forEach((p, i) => { if (this.sagt.has(i)) return; const t = w.test(p.naar, this.t0) ? (this.passTid.get(i) ?? 0) + dt : 0; this.passTid.set(i, t); if (t > 1) { this.sagt.add(i); w.melding('advarsel', p.tekst, condObjekter(p.naar)[0]); } });
+    const a = s.handlinger.findLast((x) => x.a === 'titrer'), kolbe = a?.a === 'titrer' ? condObjekter(a.til)[0] : undefined; if (a?.a !== 'titrer' || !kolbe || !w.objekt(kolbe)?.mix || w.objekt(kolbe)!.parent?.id !== a.byrette || this.sagt.has(-1)) return;
+    this.sideTid -= dt; if (this.sideTid > 0) return; this.sideTid = 0.5;
+    this.fraFarge ??= startfarge(w, a.til, w.krevBeholder(kolbe));
+    const na = omslagsside(w, a.til, kolbe, this.fraFarge);
+    if (na !== 0 && this.side !== 0 && na !== this.side && !w.test(a.til, this.t0)) { if (++this.passert >= 4) { this.sagt.add(-1); w.melding('advarsel', 'Omslaget er passert, så det er tilsatt for mye. Regn dette som en prøvetitrering: Nå vet du omtrent hvor omslaget kommer. Gå til forrige steg, eller ta en ny porsjon, og gå dråpe for dråpe på slutten.', kolbe); } }
+    else { this.passert = 0; if (na !== 0) this.side = na; }
+  }
+  private sagt = new Set<number>(); private passTid = new Map<number, number>(); private side = 0; private passert = 0; private sideTid = 0; private fraFarge: SettFarge | null = null;
+  private glemPass(): void { this.sagt.clear(); this.passTid.clear(); this.side = 0; this.passert = 0; this.sideTid = 0; this.fraFarge = null; }
+
   /** Haker av steget når det brukeren gjør, oppfyller betingelsen. Den må holde litt, så ikke et kort utslag teller. */
   private sjekkFerdig(dt: number): void {
     const s = this.gjeldende;
-    if (!s?.ferdig || this.utfort[this.steg] || this.spiller) return;
+    if (!s || this.utfort[this.steg] || this.spiller) return;
+    this.passPa(s, dt);
+    if (!s.ferdig) return;
     if (this.world.activities.length || !this.world.test(s.ferdig, this.t0)) { this.oppfyltTid = 0; return; }
     this.oppfyltTid += dt;
     if (this.oppfyltTid >= 0.4) this.settUtfort();

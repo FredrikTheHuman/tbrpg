@@ -82,7 +82,8 @@ export const formelHtml = (f: string) => (f ? pentHtml(penFormel(f)) : '');
 /** Samme som Unicode-tekst (kopiering, aria-label, canvas). */
 export const formelTekst = (f: string) => penFormel(f);
 
-export const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Stor forbokstav, men pH, mA og kJ skrives som de er. */
+export const stor = (s: string) => (/^[a-zæøå][A-ZÆØÅ]/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1));
 export const normaliser = (s: string) => s.toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 

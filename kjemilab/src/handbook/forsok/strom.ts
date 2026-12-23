@@ -17,6 +17,8 @@ const felt = (obj: ObjId, navn: string, min: number, max?: number): Cond => ({ t
 const er = (obj: ObjId, navn: string, verdi: unknown): Cond => ({ t: 'tilstand', obj, felt: navn, verdi });
 const hendt = (id: string, obj?: ObjId): Cond => ({ t: 'hendelse', id, ...(obj ? { obj } : {}) });
 
+const koblet = (form: 'ring' | 'over' | 'i', ...obj: ObjId[]): Cond => ({ t: 'koblet', form, ting: obj });
+
 /** Kompassnåla peker så mange grader fra nord. Minus er mot øst (høyre). */
 const nal = (obj: ObjId, fra: number, til: number): Cond => felt(obj, 'vinkel', (fra * Math.PI) / 180, (til * Math.PI) / 180);
 
@@ -84,6 +86,7 @@ const ENKEL_KRETS: Forsok = {
         vent(1),
       ],
       observer: 'Alt er koblet sammen, men pæra lyser ikke.',
+      ferdig: og(koblet('ring', 'batteri', 'bryter', 'pare'), er('bryter', 'pa', false)),
       forvent: [{ hva: 'Pæra er mørk så lenge bryteren er åpen', c: og(er('pare', 'lyser', 0), felt('pare', 'I', -1e-4, 1e-4)) }],
     },
     {
@@ -99,7 +102,7 @@ const ENKEL_KRETS: Forsok = {
     },
     {
       tekst: 'Åpne bryteren igjen. Sett amperemeteret inn mellom bryteren og pæra, slik at strømmen må gå gjennom det før den når pæra. Slå på, og les av.',
-      tips: 'Bryt alltid kretsen før du kobler om. Strømmen skal inn i pluss på måleren og ut av minus. Får du minus foran tallet, har du snudd den.',
+      tips: 'Sett den røde ledningen i inngangen merket 10 A på multimeteret. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen. Bryt alltid kretsen før du kobler om. Strømmen skal inn i pluss på måleren og ut av minus. Får du minus foran tallet, har du snudd den.',
       handlinger: [
         sett('bryter', 'pa', false),
         { a: 'kamera', mot: ['bryter', 'pare', 'ampere'], vinkel: [6, 30] },
@@ -112,7 +115,7 @@ const ENKEL_KRETS: Forsok = {
         les('ampere', 'Strøm før pæra'),
       ],
       observer: 'Pæra lyser som før, og amperemeteret viser omtrent 0,2 A.',
-      ferdig: viser('ampere', 0.15, 0.3),
+      ferdig: og(viser('ampere', 0.15, 0.3), koblet('ring', 'batteri', 'bryter', 'ampere', 'pare')),
       forvent: [{ hva: 'Strømmen før pæra er 0,22 A', c: viser('ampere', 0.21, 0.23) }],
     },
     {
@@ -133,6 +136,7 @@ const ENKEL_KRETS: Forsok = {
         les('ampere', 'Strøm etter pæra'),
       ],
       observer: 'Amperemeteret viser nøyaktig det samme som før.',
+      ferdig: og(viser('ampere', 0.15, 0.3), koblet('i', 'ampere', 'pare'), koblet('i', 'ampere', 'batteri')),
       forvent: [{ hva: 'Strømmen er like stor etter pæra', c: viser('ampere', 0.21, 0.23) }],
     },
     {
@@ -152,7 +156,7 @@ const ENKEL_KRETS: Forsok = {
         les('volt', 'Spenning over pæra'),
       ],
       observer: 'Spenningen over pæra er nesten like stor som over batteriet.',
-      ferdig: viser('volt', 3.5, 5),
+      ferdig: og(viser('volt', 3.5, 5), koblet('over', 'volt', 'pare')),
       forvent: [{ hva: 'Spenningen over pæra er 4,6 V', c: viser('volt', 4.5, 4.7) }],
     },
     {
@@ -231,6 +235,7 @@ const SERIE_PARALLELL: Forsok = {
   steg: [
     {
       tekst: 'Koble opp én pære: fra pluss på strømforsyningen, gjennom amperemeteret, gjennom pære 1 og tilbake til minus. Still inn 6 V, slå på og les av strømmen.',
+      tips: 'Sett den røde ledningen i inngangen merket 10 A på multimeteret. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen.',
       handlinger: [
         led('strom.pluss', 'ampere.pluss'),
         led('ampere.minus', 'pare1.pluss'),
@@ -437,6 +442,7 @@ const OHMS_LOV: Forsok = {
     },
     {
       tekst: 'Skru ned til null, og slå av. Bytt ut motstanden med lyspæra. Still amperemeteret på A, for pæra trekker mye mer strøm.',
+      tips: 'Flytt samtidig den røde ledningen til inngangen merket 10 A. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen.',
       handlinger: [
         sett('strom', 'U', 0),
         sett('strom', 'pa', false),
@@ -717,6 +723,7 @@ const VARMESPIRAL: Forsok = {
     },
     {
       tekst: 'Koble varmespiralen i serie med amperemeteret, og sett voltmeteret over spiralen. Slå på 6 V et lite øyeblikk, les av, og slå av igjen.',
+      tips: 'Sett den røde ledningen i inngangen merket 10 A på multimeteret. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen.',
       handlinger: [
         { a: 'kamera', mot: ['kopp', 'strom', 'ampere', 'volt'], vinkel: [4, 26] },
         led('strom.pluss', 'ampere.pluss'),
@@ -1008,6 +1015,7 @@ const ELEKTROMAGNET: Forsok = {
   steg: [
     {
       tekst: 'Koble spolen med 600 vindinger i serie med amperemeteret. Skåla med binders skal stå under enden av jernkjernen. Hold strømmen av.',
+      tips: 'Sett den røde ledningen i inngangen merket 10 A på multimeteret. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen.',
       handlinger: [
         led('strom.pluss', 'spole600.b'),
         led('spole600.a', 'ampere.pluss'),
@@ -1183,7 +1191,7 @@ const ORSTED: Forsok = {
   steg: [
     {
       tekst: 'La kompassnåla falle til ro. Strekk ledningen rett over kompasset, i samme retning som nåla peker, fra motstanden til bryteren. Koble ferdig kretsen med amperemeteret, og la bryteren være åpen.',
-      tips: 'Ledningen må ligge langs nåla. Ligger den på tvers, blir det vanskelig å se noe.',
+      tips: 'Sett den røde ledningen i inngangen merket 10 A på multimeteret. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen. Ledningen må ligge langs nåla. Ligger den på tvers, blir det vanskelig å se noe.',
       handlinger: [
         led('strom.pluss', 'motstand.a'),
         led('motstand.b', 'bryter.b'),
@@ -1692,7 +1700,7 @@ const SIKRING: Forsok = {
   steg: [
     {
       tekst: 'Koble strømforsyningen, amperemeteret, sikringen og én pære i serie. Slå på, og skru spenningen rolig opp fra 0 til 12 V.',
-      tips: 'En kald glødetråd har liten resistans og trekker mye strøm. Skrur du opp litt etter litt, rekker den å bli varm, og sikringen holder.',
+      tips: 'Sett den røde ledningen i inngangen merket 10 A på multimeteret. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen. En kald glødetråd har liten resistans og trekker mye strøm. Skrur du opp litt etter litt, rekker den å bli varm, og sikringen holder.',
       handlinger: [
         led('strom.pluss', 'ampere.pluss'),
         led('ampere.minus', 'sikring.a'),
@@ -2222,6 +2230,7 @@ const SAMLE_GASS: Forsok = {
     },
     {
       tekst: 'Koble plusspolen til den ene staven gjennom amperemeteret, og minuspolen til den andre. Skru spenningen langsomt opp: 1, 2, 3 og 6 V. Når begynner det å gå strøm?',
+      tips: 'Sett den røde ledningen i inngangen merket 10 A på multimeteret. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen.',
       handlinger: [
         led('strom.pluss', 'meter.pluss'),
         led('meter.minus', 'anode.klemme'),
@@ -2431,6 +2440,7 @@ const SALTVANN: Forsok = {
     },
     {
       tekst: 'Sett en karbonstav i hver arm. Koble plusspolen til den venstre gjennom amperemeteret, og minuspolen til den høyre. Vent med å slå på.',
+      tips: 'Sett den røde ledningen i inngangen merket 10 A på multimeteret. Inngangen merket mA tåler bare 0,2–0,4 A, og da ryker sikringen.',
       handlinger: [
         { a: 'plasser', id: 'pluss', i: 'ror', slot: 'venstre' },
         { a: 'plasser', id: 'minus', i: 'ror', slot: 'hoyre' },

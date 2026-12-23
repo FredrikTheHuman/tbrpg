@@ -16,7 +16,7 @@ describe('ord som ikke er et stoff vi har', () => {
   it('det er nok av dem til at prøven betyr noe', () => { expect(UKJENTE.length).toBeGreaterThan(9); });
   it.each(UKJENTE)('«%s» gir ikke et annet stoff', (o) => {
     for (const t of [`5 g ${o}`, `50 mL ${o} i begeret`, `bland ${o} og vann`]) { const c = tolkKommando(t, k); expect(c.slag === 'tilsett' ? c.tolkning.reagens?.sub : null, t).toBeFalsy(); expect(c.handlinger, t).toHaveLength(0); }
-    const c = tolkKommando(`5 g ${o}`, k); expect(c.slag).toBe('ukjent'); expect(c.slag === 'ukjent' && c.feil).toMatch(new RegExp(`^(?:Fant ikke «${o}»|«${o}» kan være flere ting\\. Mente du )`, 'i'));
+    const c = tolkKommando(`5 g ${o}`, k); expect(c.slag).toBe('ukjent'); expect(c.slag === 'ukjent' && c.feil).toMatch(new RegExp(`^(?:Fant ikke «${o}»|Laben har ikke ${o}\\.|«${o}» kan være flere ting\\. Mente du )`, 'i'));
   });
   it.each([['saft', /rødkålsaft|sitronsaft/], ['olje', /olje/], ['eddk', /eddik/]])('«%s» får forslag det går an å velge', (o, re) => { const c = tolkKommando(`5 g ${o}`, k); expect(c.slag === 'ukjent' && c.feil).toMatch(re); });
 });

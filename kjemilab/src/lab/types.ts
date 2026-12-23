@@ -145,12 +145,14 @@ export type Cond =
   | { t: 'fast'; obj: ObjId; sub: SubstanceId; minG?: number }
   | { t: 'maler'; obj: ObjId; min?: number; max?: number; /** Rør på Hofmann-apparatet. */ arm?: 'H2' | 'O2' } // instrumentets avleste verdi
   | { t: 'plassert'; obj: ObjId; i: ObjId; slot?: string }
+  /** Hvordan tingene er koblet med ledninger. ring: etter hverandre i én krets, i hvilken som helst rekkefølge. over: den første utenpå den andre. i: med et felles punkt. */
+  | { t: 'koblet'; form: 'ring' | 'over' | 'i'; ting: ObjId[] }
   /** Synes krysset på arket under glasset, sett rett ned gjennom det som er i? Usann når det ikke ligger et ark med kryss der. */
   | { t: 'kryss'; obj: ObjId; synlig: boolean }
   | { t: 'finnes'; type: EquipmentId; antall?: number }
   /** Feltet er lik `verdi`, eller et tall mellom min og max. */
   | { t: 'tilstand'; obj: ObjId; felt: string; verdi?: unknown; min?: number; max?: number }
-  | { t: 'og'; av: Cond[] } | { t: 'eller'; av: Cond[] };
+  | { t: 'og'; av: Cond[] } | { t: 'eller'; av: Cond[] } | { t: 'ikke'; av: Cond };
 
 export type Action =
   /** Ta fram utstyr. at = [x, z] i meter på benken. Utelatt: første ledige plass. */
@@ -237,7 +239,7 @@ export interface Maling { t: number; obj: ObjId; navn: string; verdi: number; en
 export interface Serie { navn: string; enhet: string; t: number[]; v: number[] }
 export interface Journal {
   /** Loggboka: hva som er gjort og observert, i rekkefølge. */
-  linjer: { t: number; type: 'handling' | 'observasjon' | 'måling' | 'melding'; tekst: string; obj?: ObjId; ligning?: string; forklaring?: string; niva?: 'info' | 'advarsel' | 'fare' }[];
+  linjer: { t: number; type: 'handling' | 'observasjon' | 'måling' | 'melding'; tekst: string; obj?: ObjId; ligning?: string; forklaring?: string; niva?: 'info' | 'advarsel' | 'fare'; /** Så mange ganger det samme er meldt. */ antall?: number }[];
   /** Målinger lagret med 'les-av'. */
   malinger: Maling[];
   serier: Record<ObjId, Serie>;

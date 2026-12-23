@@ -39,6 +39,7 @@ export interface Kontekst {
   utforRekke(l: readonly Action[], velg?: boolean): boolean;
   /** Ta vare på benken slik den er, så «Angre» kan hente den tilbake. */
   husk(): void;
+  angre(): void;
   varsel(niva: 'info' | 'advarsel' | 'fare', tekst: string, valg?: { obj?: ObjId; tittel?: string; html?: string; ms?: number; knapp?: { navn: string; gjor: () => void } }): void;
   apne(p: PanelId | null, data?: unknown): void;
   send<K extends keyof UiHendelser>(navn: K, data: UiHendelser[K]): void;
@@ -51,6 +52,9 @@ export interface Kontekst {
   /** Peker et mål: brukeren klikker en beholder i 3D eller i lista. */
   velgMal(tittel: string, kan: (o: LabObject) => boolean, ferdig: (o: LabObject) => void): void;
 }
+
+/** Kan man helle eller strø noe rett i denne? Pinsetten og pipetta holder på noe, men fylles ikke slik. */
+export const kanFylles = (o: LabObject, d: EquipmentDef | undefined): boolean => !!o.mix && !o.state.invertert && !['gassproyte', 'flammetrad', 'pinsett', 'pipette', 'drapeteller', 'kapillarror'].includes(o.type) && !!d && (!!d.profil || !d.tags.includes('verktøy') || ['digeltang', 'tang', 'spatel'].includes(o.type));
 
 // ---------------------------------------------------------------- reaksjonslogg
 

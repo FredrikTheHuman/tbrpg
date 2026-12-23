@@ -190,7 +190,7 @@ export class VesselView {
     // Over 130 °C er veggen for varm til at det kommer dugg på den.
     const varm = soyle ? 0 : Math.max(0, Math.min(1, (v.T - 45) / 45, (160 - v.T) / 30)) * (n && p.material !== 'porselen' ? 1 : 0); this.damp += (varm - this.damp) * mykt(dt, 6);
     u.uDugg.value = this.dugg ?? this.damp * 0.7;
-    const gl = v.faste.reduce((a, q) => Math.max(a, q.glod ?? 0), 0), T = p.material === 'porselen' ? Math.max(gl * 0.96, v.T + 273) : 0;
+    const gl = v.faste.reduce((a, q) => Math.max(a, q.glod ?? 0), 0), T = p.material === 'porselen' ? Math.min(Math.max(gl * 0.96, v.T + 273), v.T + 473) : 0; // det som brenner i digelen, er mye varmere enn veggen
     if (T > 800) u.uGlod.value.set(...sortlegeme(T)).multiplyScalar(Math.min(5, 0.03 * Math.exp((T - 800) / 160)) * morkroed(T)); else u.uGlod.value.set(0, 0, 0);
     const ukjent = this.innhold || this.autoInnhold || this.deler.inni, fa = this.faste.tykkelse; u.uInnhold.value = Math.max(ukjent ? 0.007 : 0, fa);
     if (ukjent) u.uInnY.value.set(-1, 1e3); else if (fa) u.uInnY.value.set(...this.faste.omfang(this.flate.y * 100));

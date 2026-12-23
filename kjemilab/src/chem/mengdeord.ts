@@ -12,7 +12,7 @@ const MAAL: Maal[] = [
   { re: 'te(?:skje|skei|skjei)(?:er|en|a|ar)?|ts\\.?', mL: 5, en: 'en teskje', flere: 'teskjeer' }, { re: '(?:spise|mat)(?:skje|skei|skjei)(?:er|en|a|ar)?|ss\\.?', mL: 15, en: 'en spiseskje', flere: 'spiseskjeer' }, { re: 'barneskje(?:er)?', mL: 10, en: 'en barneskje', flere: 'barneskjeer' }, { re: 'skje(?:er)?|skei(?:er|ar)?', mL: 15, en: 'en spiseskje', flere: 'spiseskjeer' },
   { re: 'spatel(?:er|skje)?', mL: 0.5, en: 'en spatel', flere: 'spatler' }, { re: '(?:engangs)?pipetter?', mL: 3, en: 'en pipette', flere: 'pipetter' },
   { re: 'skvett(?:er)?', mL: 20, en: 'en skvett', flere: 'skvetter' }, { re: 'slurk(?:er)?', mL: 25, en: 'en slurk', flere: 'slurker' }, { re: 'klunk(?:er)?', mL: 25, en: 'en klunk', flere: 'klunker' }, { re: 'pump(?:er|et)?', mL: 1.5, en: 'et pump', flere: 'pump' }, { re: 'sprut(?:er)?', mL: 5, en: 'en sprut', flere: 'spruter' }, { re: 'dash|dæsj', mL: 1, en: 'en dæsj', flere: 'dæsj' }, { re: 'klatt(?:er)?', mL: 1, en: 'en klatt', flere: 'klatter' },
-  { re: 'erteklump(?:er)?', mL: 0.2, en: 'en erteklump', flere: 'erteklumper' }, { re: 'riskorn', mL: 0.02, en: 'et riskorn', flere: 'riskorn' }, { re: 'knappenålshod(?:e|er)', mL: 0.004, en: 'et knappenålshode', flere: 'knappenålshoder' },
+  { re: 'erteklump(?:er)?', mL: 0.2, en: 'en erteklump', flere: 'erteklumper' }, { re: 'knappenålshod(?:e|er)', mL: 0.004, en: 'et knappenålshode', flere: 'knappenålshoder' },
   { re: 'never?|håndfull(?:er)?', mL: 50, en: 'en neve', flere: 'never' }, { re: '(?:skru)?kork(?:er)?', mL: 15, en: 'en kork', flere: 'korker' }, { re: 'doseringskopp(?:er)?', mL: 75, en: 'en doseringskopp', flere: 'doseringskopper' },
 ];
 export const RE_MAAL = MAAL.map((m) => m.re).join('|');
@@ -33,7 +33,7 @@ export const lesKar = (ord: string, vare = ''): number => (/^flaske|^boks/i.test
 
 /** Én enhet av en drikk eller en frukt (mL): «en cola» er en boks, «en kaffe» en kopp, og en sitron gir omtrent 45 mL saft. */
 const ENHET: [RegExp, number][] = [
-  [/^(?:sitron)$/, 45], [/^eggehvite$/, 33], [/^eggeplomme$/, 17], [/^(?:lime)$/, 30], [/^(?:appelsin)$/, 80], [/cola|pepsi|brus|sprite|solo|fanta|farris|mineralvann|energidrikk|øl$|pils/, 330], [/kaffe|kakao|sjokolade|^te$|(?:svart|grønn) te|melk|juice|saft/, 200], [/vin$/, 150],
+  [/^(?:sitron)$/, 45], [/^eggehvite$/, 33], [/^eggeplomme$/, 17], [/^(?:lime)$/, 30], [/^(?:appelsin)$/, 80], [/^jordbær$/, 10], [/^(?:bringebær|bjørnebær|kirsebær|drue|plomme)$/, 3], [/^(?:blåbær|solbær|rips|tyttebær)$/, 0.5], [/cola|pepsi|brus|sprite|solo|fanta|farris|mineralvann|energidrikk|øl$|pils/, 330], [/kaffe|kakao|sjokolade|^te$|(?:svart|grønn) te|melk|juice|saft/, 200], [/vin$/, 150],
 ];
 export const enhetIvaeske = (navn: string): number | undefined => ENHET.find(([re]) => re.test(navn.toLowerCase()))?.[1];
 
@@ -59,8 +59,9 @@ const RE_TREKVART = new RegExp(`${F}(?:(?:en|et|tre|3)\\s+)?(?:tre|3)\\s?kvarte?
 
 /** Gjør om sammensatte mengder til tall og enhet: «halvliter», «en kvart liter», «to og en halv dl», «tjuefem». */
 export const skrivOmMengder = (t: string): string => tallord(t)
-  .replace(/(?<![\wæøå])is\s?vann(?:et)?(?![\wæøå])/gi, 'iskaldt vann').replace(/(?<![\wæøå])(varmt|koke|kaldt)vann(?:et)?(?![\wæøå])/gi, (_, o: string) => `${/^koke/i.test(o) ? 'kokende' : o} vann`).replace(/(?<![\wæøå])glas(?=\s)/gi, 'glass')
-  .replace(/(?<![\wæøå])(?:(?:en|ei|1)\s+)?halvliter(?:s?flaske)?(?:en)?(?![\wæøå])/gi, '500 mL').replace(RE_TREKVART, '0,75 ').replace(RE_KVART, '0,25 ').replace(/(?<![\wæøå])halvanne[nt](?=\s+[a-zæøå])/gi, '1,5')
+  .replace(/(?<![\wæøå])is\s?vann(?:et)?(?![\wæøå])/gi, 'iskaldt vann').replace(/(?<![\wæøå])(varmt|koke|kaldt)vann(?:et)?(?![\wæøå])/gi, (_, o: string) => `${/^koke/i.test(o) ? 'kokende' : o} vann`).replace(/(?<![\wæøå])(?:(?:et|ett)\s+)?riskorn\s+(?=[a-zæøå]{3})(?!med\s)/gi, '0,02 g ').replace(/(?<![\wæøå])glas(?=\s)/gi, 'glass').replace(/(?<![\wæøå])ei(t|n)(?=\s)/gi, 'e$1').replace(/(?<![\wæøå])vatn(et)?(?![\wæøå])/gi, 'vann$1')
+  .replace(/(?<![\wæøå])(?:(?:en|ei|1)\s+)?halvliter(?:s?flaske)?(?:en)?(?![\wæøå])/gi, '500 mL').replace(/(?<![\wæøå])(?:(en|et|ei|to|tre)\s+)?(fjerdedels?|tredjedels?|tredels?|femtedels?)\s+(?=(?:av\s+)?(?:en\s+)?(?:liter|l|dl|desiliter|kopp|glass|boks|flaske)(?![\wæøå]))/gi, (_, n: string | undefined, d: string) => `${String(+(({ to: 2, tre: 3 }[(n ?? '').toLowerCase()] ?? 1) / (/^fj/i.test(d) ? 4 : /^fe/i.test(d) ? 5 : 3)).toFixed(2)).replace('.', ',')} `).replace(RE_TREKVART, '0,75 ').replace(RE_KVART, '0,25 ').replace(/(?<![\wæøå])halvanne[nt](?=\s+[a-zæøå])/gi, '1,5')
   .replace(/(?<![\wæøå])(en|et|to|tre|fire|fem|\d+)\s+og\s+(?:en|et)\s+halvt?(?=\s)/gi, (_, n: string) => `${{ en: 1, et: 1, to: 2, tre: 3, fire: 4, fem: 5 }[n.toLowerCase()] ?? n},5`)
+  .replace(/(?<![\wæøå])(halve|hele)\s+(flask|pakk|pos|koss|kopp|boks|tub|glass)(?:e[nt]|a|et|n)\s+(?=(?:med|av)\s)/gi, (_, h: string, x: string) => `${/^ha/i.test(h) ? (/^g/i.test(x) ? 'et halvt' : 'en halv') : /^g/i.test(x) ? 'et' : 'en'} ${/^(?:kopp|boks|glass)$/i.test(x) ? x : `${x}e`} `)
   .replace(/(?<![\wæøå])hvit(?:en|a)?\s+av\s+(?:(?:et|ett)\s+)?egg(?:et)?(?![\wæøå])/gi, 'eggehvite')
   .replace(/(?<![\wæøå])porsjons?(?:pakke|pose|bit)r?(?=\s+[a-zæøå])/gi, 'stk').replace(/(?<![\wæøå])striper?(?=\s+[a-zæøå])/gi, 'strimmel');

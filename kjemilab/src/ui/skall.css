@@ -139,7 +139,7 @@
 .kl .naa b { font-weight: 640; }
 
 .kl .avspiller { width: min(680px, 100%); padding: 0 8px 8px 16px; overflow: hidden; position: relative; }
-.kl.forsok .kommando { display: none; }
+.kl.forsok:not(.skriver) .kommando { display: none; }
 .kl .avspiller-strek { display: flex; gap: 2px; margin: 0 -8px 0 -16px; }
 .kl .avspiller-strek button { flex: 1; height: 16px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; outline-offset: -2px; }
 .kl .avspiller-strek button::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(90deg, var(--kork) calc(var(--f, 0) * 100%), var(--flate-2) 0); }
@@ -212,7 +212,7 @@
   .kl .bunn { bottom: calc(var(--skjerm) + 8px); }
   .kl :is(.panel, .panel[data-p='oppslag'], .inspektor) { left: 0; right: 0; top: auto; bottom: var(--skjerm); width: auto; max-height: none; border-radius: 12px 12px 0 0; box-shadow: 0 -2px 4px rgb(8 16 24 / .08), 0 -8px 30px rgb(8 16 24 / .16); transition: height .16s; }
   .kl .panel { height: var(--ark, 68%); max-height: calc(100% - var(--skjerm) - var(--kant) - var(--hode) - 6px) !important; } .kl .inspektor, .kl.forsok .inspektor { height: var(--ark, 46%); max-height: none; }
-  .kl .dragehandtak { display: block; height: 14px; margin-bottom: -7px; position: relative; touch-action: none; cursor: grab; } .kl .dragehandtak::before { content: ''; position: absolute; left: 50%; top: 6px; width: 38px; height: 4px; translate: -50% 0; border-radius: 2px; background: var(--strek-2); }
+  .kl .dragehandtak { display: block; height: 28px; margin-bottom: -20px; z-index: 1; position: relative; touch-action: none; cursor: grab; } .kl .dragehandtak::before { content: ''; position: absolute; left: 50%; top: 6px; width: 44px; height: 5px; translate: -50% 0; border-radius: 3px; background: var(--strek-2); }
   .kl :is(.panel, .inspektor) > header { touch-action: none; padding-right: 4px; }
   .kl:has(> .panel:not([hidden])) .bunn { display: none; }
   /* Skrivefeltet blir stående under inspektøren, så man kan skrive mens man ser på glasset */

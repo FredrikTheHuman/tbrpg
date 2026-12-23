@@ -5,7 +5,7 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 ## Sett på bilder
 2. Propell i fart: ser riktig ut i film (motorkrets-bryteren-legges-over.mp4). Bare stillbilder ser røde ut. Ingen retting nødvendig.
 5. Taggete kant på væskefilmen (skvulp-når-begerglasset-stanser.png, venstre side). Ikke sett igjen i nye filmer på «lav», men heller ikke sjekket på «høy».
-9. Filtrering: svake loddrette striper i kolbens vegg over væsken. Stripene i andre glass er speilbildet av vindusrekka og er riktige. Selve filtreringen er ikke sett på nytt.
+9. Filtrering: trakta og kolben er sett på nytt på «høy» uten striper i kolbeveggen (23.12). Det som gjenstår, er en film av at det drypper.
 14. Ikke sett på film: sikring som ryker, nullstilling av utstyr.
 
 ## Meldt av strømkontrollen
@@ -18,7 +18,7 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 ## Sett i de første bildene fra appen (03:25)
 
 ## Meldt av elektrokjemi og labverden
-39. Lite reagensrør i kolbe (sporet `ror`): skal stå på skrå under proppen, og ligge når `state.veltet` er satt. Kolben bør tippes litt mens handlingen `tipp` går.
+39. Lite reagensrør i kolbe (sporet `ror`): røret står på skrå under proppen og ligger etterpå, sett på bilder 23.12. Gjenstår: at kolben tippes litt mens handlingen `tipp` går, er ikke sett.
 
 
 ## Fra den som laget ekstrautstyret (gjelder src/ui og tools)

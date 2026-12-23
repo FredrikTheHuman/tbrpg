@@ -111,7 +111,10 @@ function gassprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: Acti
   const spiss = anker(m, 'flamme'), g = anker(m, 'grep'), skaft: Vec3 = Math.hypot(...g.map((x, k) => x - spiss[k])) > 0.01 ? g : [spiss[0], spiss[1] + 0.1, spiss[2]];
   act.data = { fase: 'inn', hvor: 'munning' };
   let vurdert = false, brant = false, rolig = 0, slaarNed = false;
-  return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (dt, x) => {
+  // Et rør som står opp ned på benken, løftes så flammen kommer til under åpningen.
+  const loftes = i.state.invertert && !i.parent, P0 = w.worldPose(i.id);
+  return { varighet: INN + s, holder: loftes ? [v.id, i.id] : [v.id], trengerTid: true, steg: (dt, x) => {
+    if (loftes) hold(w, i.id, P0, { ...P0, pos: [P0.pos[0], P0.pos[1] + 0.11, P0.pos[2]] }, x.t / (INN * 0.8));
     const ap = apning(w, i), dypt = Math.min(0.02, hoydeAv(i) * 0.15) * (i.state.invertert ? -1 : 1);
     hold(w, v.id, start, gripepose(spiss, skaft, [ap.pos[0], ap.pos[1] - (x.t > INN ? dypt : -0.01), ap.pos[2]], [0.75, 0.6, 0.35]), x.t / INN);
     if (x.t < INN) return false;
@@ -131,7 +134,7 @@ function gassprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: Acti
     if (rolig > 0) { const g = i.mix.state.gas, dn = Math.min(g.H2 ?? 0, (rolig * dt) / 2); g.H2 = (g.H2 ?? 0) - dn; g.H2O = (g.H2O ?? 0) + dn / 2; w.rt(i.id).aktivTil = w.t + 3; }
     if (brant) brant = !dugg(w, i, act);
     return x.t >= INN + s;
-  } };
+  }, slutt: () => { if (!loftes) return; const r = w.rt(i.id), fra = w.worldPose(i.id); r.holdt = undefined; r.anim = { fra, t: 0, T: 0.7 }; } };
 }
 
 /** Vanndampen fra forbrenningen i et tørt glass slår seg ned på det kalde glasset. true når det er meldt. */
@@ -342,12 +345,27 @@ function overLys(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activi
   }, slutt: () => { legg(); w.rt(v.id).mem.hette = -1; } };
 }
 
+/** Røret sitter i ei stativklemme: da er det brenneren som holdes under røret, i foten, og røret som står stille. */
+function underKlemma(w: World, v: Beholder, i: LabObject, act: Activity, s: number): Driver {
+  const start = w.worldPose(i.id), f0 = flamme(w, i)!, bunn = w.verdenspunkt(v.id, [0, 0.012, 0]), y = bunn[1] - (f0.pos[1] - start.pos[1]) - f0.h * 0.75;
+  if (y < -0.05) throw new Avbrudd(`${stor(w.navnB(v))} sitter for lavt til at brenneren får plass under. Hev klemma først.`);
+  const mal = { ...start, pos: [bunn[0] - (f0.pos[0] - start.pos[0]), Math.max(0, y), bunn[2] - (f0.pos[2] - start.pos[2])] as Vec3 }, INN = 0.8, under = i.parent?.id === v.parent!.id;
+  act.data = { fase: 'inn' };
+  return { varighet: INN + s, holder: under ? [] : [i.id], trengerTid: true, steg: (_dt, x) => {
+    if (!flamme(w, i)) throw new Avbrudd('Flammen sluknet.');
+    if (!under) hold(w, i.id, start, mal, x.t / INN);
+    if (x.t < INN) return false;
+    x.data.fase = 'test'; const r = w.rt(v.id); r.iFlamme = i.id; r.aktivTil = w.t + 2;
+    return x.t >= INN + s;
+  }, slutt: () => { w.rt(v.id).iFlamme = undefined; } };
+}
 /** Hold tråd, tang eller reagensrør i flammen. */
 function iFlammen(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activity): Driver {
   if (!i.state.tent) throw new Avbrudd(`Tenn ${w.navnB(i)} først.`);
   const trad = v.type === 'flammetrad', ror = !!profilAv(v), s = a.s ?? (trad ? 5 : ror ? 20 : 6), INN = 0.8, start = w.worldPose(v.id);
   if (ror && w.barn(v.id, 'munn').some((b) => erPropp(b) && !b.state.apen) && !w.tubes.some((t) => t.med === 'slange')) w.melding('advarsel', 'Varm aldri opp et tett rør. Ta ut proppen.', v.id);
   if (ror && v.mix.volume > 0.4 * (profilAv(v)!.capacity)) w.melding('advarsel', 'Røret er for fullt. Fyll høyst en tredel når du skal varme det, ellers kan væsken støtkoke og sprute ut.', v.id);
+  const fast = ror && !!v.parent?.slot.startsWith('kjeft') ? underKlemma(w, v, i, act, s) : null; if (fast) return fast;
   const m = utstyr(v.type).modell ?? v.type, spiss: Vec3 = ror ? [0, 0.012, 0] : anker(m, 'spiss'), skaft: Vec3 = ror ? [0, 0.15, 0] : anker(m, 'grep');
   act.data = { fase: 'inn' };
   // Røret holdes i en klype. Ligger det en ledig på benken, brukes den.
@@ -374,7 +392,7 @@ function iFlammen(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activ
       }
     } else { const r = w.rt(v.id); r.iFlamme = i.id; r.aktivTil = w.t + 2; if (ror) { r.ror = 0.35; r.rorTil = w.t + 0.3; } }
     return x.t >= INN + s;
-  }, slutt: () => { w.rt(v.id).iFlamme = undefined; if (klype?.parent?.id === v.id) w.los(klype, la, true); if (trad) { i.state.flammefarge = null; delete v.state.ioner; } } };
+  }, slutt: () => { w.rt(v.id).iFlamme = undefined; if (!ror && v.mix.rt.flamme) w.holdUt(v.id); if (klype?.parent?.id === v.id) w.los(klype, la, true); if (trad) { i.state.flammefarge = null; delete v.state.ioner; } } };
 }
 
 // ---------------------------------------------------------------- magnet
