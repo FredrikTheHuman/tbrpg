@@ -3,8 +3,9 @@ import { describe, expect, test } from 'vitest';
 import { FORSOK, finnForsok } from '../src/handbook/index.ts';
 import { Runner, TENKEPAUSE, hensiktstekst, lesetid } from '../src/handbook/runner.ts';
 import type { Forsok, Steg } from '../src/handbook/types.ts';
+import { side } from '../src/lab/uhell-regler.ts';
 import { World } from '../src/lab/world.ts';
-import { feiltekst, likhet, slutningsfeil } from './handbok-rigg.ts';
+import { feiltekst, kjorForsok, likhet, slutningsfeil } from './handbok-rigg.ts';
 
 const med = FORSOK.filter((f) => f.oppsummering || f.svar || f.steg.some((s) => s.slutning));
 
@@ -103,5 +104,11 @@ describe('for stor natriumbit', () => {
     expect(f.steg.map((s) => !!s.bareILaben)).toEqual([...f.steg.slice(1).map(() => false), true]);
     expect(f.kjemikalier.filter((k) => k.hva.sub === 'Na').map((k) => k.hva.g)).toEqual([0.05]);
     expect(f.hms.tekst.join(' ')).toMatch(/bare her i laben/);
+  });
+  test('riggen godtar et uhell bare i et steg som er merket, og krever at det skjer der', () => {
+    const om = (merket: boolean, g: number) => kjorForsok(lite({ steg: [{ tekst: 'Slipp biten i vannet.', observer: 'Det smeller.', bareILaben: merket || undefined, handlinger: [{ a: 'tilsett', til: 'flaske', hva: { sub: 'Na', g, form: 'biter' } }, { a: 'vent', s: 12, fart: 1 }] }], oppsummering: undefined, svar: undefined })).feil.map(feiltekst).filter((x) => /[Uu]hell|Søl/.test(x));
+    expect(om(false, 0.4).join('\n')).toMatch(/Uhell i et steg som skal gjøres på ordentlig: alkalimetall/);
+    expect(om(true, 0.4)).toEqual([]);
+    expect(om(true, 0.02).join('\n')).toMatch(/skjer ikke noe uhell/);
   });
 });

@@ -8,7 +8,7 @@
 import { heightAt, profileRadius, type GlassProfile } from '../lab/profiles.ts';
 import { anker, hoydeAv, modellAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
 import { ELEKTRODEFORM } from '../lab/catalog-strom.ts';
-import { ANCHOR_DIRS, MODELL_INFO } from '../lab/anchors.ts';
+import { ANCHOR_DIRS, ANCHORS, MODELL_INFO } from '../lab/anchors.ts';
 import { add, klem, qInv, rot, sub } from '../lab/geom.ts';
 import { apning, mottaker, tut } from '../lab/transfer.ts';
 import type { Action, Activity, Cond, LabObject, ObjId, Pose, Vec3 } from '../lab/types.ts';
@@ -32,6 +32,8 @@ export interface Del {
   flate?: Vec3;
   /** Bare fra denne sida, som displayet på et instrument. */
   front?: Vec3;
+  /** Hvor nær kameraet får gå, i meter. Vanligvis 0,2. */
+  naermest?: number;
 }
 
 const cm = 0.01, G = Math.PI / 180;
@@ -88,11 +90,12 @@ function innhold(w: World, o: LabObject, pr: GlassProfile, p: Pose): { P: Vec3[]
   if (o.state.invertert) return null;
   return { P: [y0, (y0 + y1) / 2, y1 + 0.3].flatMap((y) => ring(pr, y)).map((q) => ut(p, q)), synlig: tett(o) ? [[0, h * cm, 0], ...ring(pr, h, Math.max(0.3, r(h) * 0.5))].map((q) => ut(p, q as Vec3)) : [y0 + 0.2, (y0 + h) / 2, Math.max(y0 + 0.2, h - 0.2)].flatMap((y) => [[0, y, 0], [r(y) * 0.6, y, 0], [-r(y) * 0.6, y, 0]] as Vec3[]).map((q) => ut(p, q.map((x) => x * cm) as Vec3)) };
 }
-/** Porselen, metall og isopor: innholdet ses bare ovenfra. */
+/** Porselen, metall og isopor: innholdet ses bare ovenfra, og ikke i det hele tatt med lokket på. */
 export const tett = (o: LabObject): boolean => { const p = profilAv(o); return p ? !!p.material && !['glass', 'plast'].includes(p.material) : o.type === 'buchnertrakt'; };
 
 const erInstrument = (w: World, o: LabObject): boolean => !o.mix && (utstyr(o.type).tags.includes('måler') || !!anker_(o, 'display')) && o.type !== 'kompass' && o.type !== 'varmeplate';
-function anker_(o: LabObject, navn: string): Vec3 | undefined { try { return anker(modellAv(o), navn); } catch { return undefined; } }
+/** Punktet på modellen, eller ingenting når den ikke har et slikt punkt. */
+function anker_(o: LabObject, navn: string): Vec3 | undefined { return ANCHORS[modellAv(o)]?.[navn] && anker(modellAv(o), navn); }
 
 /** Det man leser av: displayet, menisken i en byrette, eller høyden på gassen i et rør. */
 export function skala(w: World, id: ObjId, px = DISPLAY_PX): Del | null {
@@ -131,7 +134,7 @@ function medBarn(w: World, id: ObjId): ObjId[] {
 /** Hele tingen, med det som står i eller på den. */
 export function helt(w: World, id: ObjId, andel = 0.3): Del[] {
   return medBarn(w, id).flatMap((x) => {
-    const o = w.krev(x), p = stedet(w, x), pr = profilAv(o), n = pr && innhold(w, o, pr, p);
+    const o = w.krev(x), p = stedet(w, x), pr = profilAv(o), n = pr && !(tett(o) && o.state.lokk) && innhold(w, o, pr, p);
     const d: Del = { id: x, P: omriss(w, x, p), andel: x === id ? andel : 0, px: 0, synlig: o.type === 'buchnertrakt' ? KAKE.map((q) => ut(p, q)) : n ? n.synlig : pr ? [ut(p, [0, pr.height * 0.3 * cm, 0]), ut(p, [0, pr.height * 0.7 * cm, 0])] : undefined, flate: flatside(w, o, p) };
     return [d, ...(pr && !tett(o) ? w.barn(x).filter((b) => ['elektrode', 'kromatografipapir', 'tlcplate', 'vannplante', 'varmespiral'].includes(b.type)).map((b) => nedi(w, b)) : [])];
   });
@@ -213,7 +216,7 @@ function spissen(w: World, id: ObjId): Del[] { const o = w.krev(id), s = anker_(
 /** Startlinja på et papir eller ei plate, med flekkene på. */
 function startlinje(w: World, id: ObjId): Del {
   const o = w.krev(id), p = stedet(w, id), b = boks(o), P = hjorner([b.min[0], 0, 0], [b.max[0], 0.03, b.max[2]]).map((q) => ut(p, q));
-  return { id, P, andel: 0.6, px: 0, flate: flatside(w, o, p) };
+  return { id, P, andel: 0, px: 220, naermest: 0.15, flate: flatside(w, o, p) };
 }
 /** Der prøven skjer: åpningen, væska eller flammen. */
 function prove(w: World, x: Activity): Del[] {
@@ -246,11 +249,11 @@ export const vinkelTil = (b: Bilde): [number, number] => { const d = sub(b.pos, 
 export const avstandTil = (b: Bilde): number => Math.hypot(...sub(b.pos, b.mot));
 
 /** Det nærmeste bildet der alle punktene er innenfor `fyll` av den frie delen. */
-export function innramming(P: readonly Vec3[], [az, el]: readonly [number, number], s: Skjerm, fyll = 0.86): { mot: Vec3; avstand: number } {
+export function innramming(P: readonly Vec3[], [az, el]: readonly [number, number], s: Skjerm, fyll = 0.86, naermest = 0.2): { mot: Vec3; avstand: number } {
   const [X, Y, Z] = akser(az, el), t = ramme(s).t, tx = t.x * fyll, ty = t.y * fyll; let h = -9, v = -9, o = -9, n = -9, dyp = 0;
   for (const p of P) { const x = prikk(p, X), y = prikk(p, Y), z = prikk(p, Z); dyp += z / P.length; h = Math.max(h, x + z * tx); v = Math.max(v, z * tx - x); o = Math.max(o, y + z * ty); n = Math.max(n, z * ty - y); }
   const cx = (h - v) / 2, cy = (o - n) / 2, d = Math.max((h + v) / (2 * tx), (o + n) / (2 * ty)) - dyp;
-  return { mot: [0, 1, 2].map((i) => cx * X[i] + cy * Y[i] + dyp * Z[i]) as Vec3, avstand: klem(d, 0.2, 2.85) };
+  return { mot: [0, 1, 2].map((i) => cx * X[i] + cy * Y[i] + dyp * Z[i]) as Vec3, avstand: klem(d, naermest, 2.85) };
 }
 const fraVinkel = (mot: Vec3, d: number, [az, el]: readonly [number, number]): Bilde => { const Z = akser(az, el)[2]; return { mot, pos: [mot[0] + Z[0] * d, Math.max(0.03, mot[1] + Z[1] * d), mot[2] + Z[2] * d] }; };
 
@@ -280,10 +283,11 @@ export function hindre(w: World): Hinder[] {
     const p = stedet(w, o.id), pr = profilAv(o), q = qInv(p.quat), h: Hinder = { id: o.id, p, q, bokser: [] };
     if (pr) {
       h.lapp = etikettfelt(o, pr);
-      if (tett(o)) { const r = Math.max(...pr.outer.map((x) => x[0])) * cm * 0.88; h.bokser = [{ min: [-r, 0, -r], max: [r, pr.height * cm, r] }]; h.munn = { y: pr.height * cm, r: rRand(pr) }; }
+      if (tett(o)) { const r = Math.max(...pr.outer.map((x) => x[0])) * cm * 0.88; h.bokser = [{ min: [-r, 0, -r], max: [r, pr.height * cm, r] }]; if (!o.state.lokk) h.munn = { y: pr.height * cm, r: rRand(pr) }; }
       if (!h.lapp && !h.bokser.length) continue;
     } else if (o.type === 'stativ') { const b = boks(o); h.bokser = [{ min: b.min, max: [b.max[0], 0.03, b.max[2]] }, { min: [-0.006, 0, -0.051], max: [0.006, b.max[1], -0.039] }]; }
     else if (o.type === 'bunsenbrenner') h.bokser = [{ min: [-0.036, 0, -0.036], max: [0.036, 0.025, 0.036] }, { min: [-0.009, 0, -0.009], max: [0.009, 0.15, 0.009] }];
+    else if (o.type === 'reagensrorstativ') h.bokser = [{ min: [-0.116, 0, -0.034], max: [0.116, 0.013, 0.034] }, { min: [-0.103, 0.075, -0.029], max: [0.103, 0.086, 0.029] }]; // åpent mellom bordene
     else if (o.type === 'trefot') h.bokser = [{ min: [-0.06, 0.205, -0.06], max: [0.06, 0.212, 0.06] }];
     else if (o.type === 'buchnertrakt') { h.bokser = [{ min: [-0.036, 0.07, -0.036], max: [0.036, 0.12, 0.036] }]; h.munn = { y: 0.12, r: 0.037 }; }
     else if (LETT.has(o.type) || (o.type === 'elektrode' && !erPlate(o))) continue;
@@ -341,11 +345,11 @@ export function dom(w: World, D: readonly Del[], b: Bilde, s: Skjerm, krav = 1, 
 const SIDER = [0, 14, -14, 26, -26, 38, -38, 52, -52, 66, -66], HOYDER = [0, 9, 20, 34, 48];
 /** Snur seg så lite som mulig fra ønsket vinkel til ingenting viktig står bak noe annet. */
 function besteVinkel(w: World, D: readonly Del[], [az, el]: readonly [number, number], lag: (v: [number, number]) => Bilde): Bilde {
-  const H = hindre(w); let best: Bilde | null = null, min = Infinity;
+  const H = hindre(w), mange = Math.max(1, D.length / 3); let best: Bilde | null = null, min = Infinity;
   for (const de of HOYDER) for (const da of SIDER) {
     const straff = Math.abs(da) * 0.0035 + de * 0.0046; if (straff >= min) continue;
     const v: [number, number] = [klem(az + da, -85, 85), Math.min(78, Math.max(el, el + de))], b = lag(v); let k = straff;
-    for (const d of D) { k += skjult(w, d, b.pos, H) + skratt(d, b.pos) * 0.8; if (k >= min) break; }
+    for (const d of D) { k += (skjult(w, d, b.pos, H) + skratt(d, b.pos) * 0.8) / mange; if (k >= min) break; }
     if (k < min - 1e-6) { min = k; best = b; }
   }
   return best!;
@@ -354,7 +358,7 @@ function besteVinkel(w: World, D: readonly Del[], [az, el]: readonly [number, nu
 export function still(w: World, D: readonly Del[], vinkel: readonly [number, number], s: Skjerm, fyll = 0.8): Bilde {
   const P = D.flatMap((d) => d.P);
   return besteVinkel(w, D, vinkel, (v) => {
-    const r = innramming(P, v, s, fyll);
+    const r = innramming(P, v, s, fyll, Math.min(...D.map((d) => d.naermest ?? 0.2)));
     // Et display alene skal ha litt av instrumentet rundt seg
     if (D.every((d) => d.px > 0)) { const m = Math.min(...D.map((d) => plass(d.P, fraVinkel(r.mot, r.avstand, v), s).px / d.px)); if (m > 2.2) r.avstand *= m / 2.2; }
     return fraVinkel(r.mot, r.avstand, v);
@@ -443,7 +447,7 @@ export class Regi {
   underveis(x: Activity): Bilde | null {
     const a = x.action.a, h = this.her; if (!h || ['vent', 'kamera', 'si', 'koble', 'les-av'].includes(a)) return null;
     const D = fokus(this.world, x), redskap = ['bøy', 'skyll', 'løft', 'luft', 'puss', 'tørk'].includes(a) || (a === 'plasser' && x.varighet > 2);
-    return D.length && (redskap || dom(this.world, D, h, this.skjerm).hvorfor === 'utenfor') ? this.sjekk(D, false) : null;
+    return D.length && (redskap || ['utenfor', 'skjult'].includes(dom(this.world, D, h, this.skjerm, 0).hvorfor ?? '')) ? this.sjekk(D, false) : null;
   }
   slutt(x: Activity): Bilde | null {
     const a = x.action, w = this.world, o = (a.a === 'løsne' || a.a === 'plasser' || a.a === 'flytt') ? w.objekt(a.id) : undefined;
@@ -457,6 +461,8 @@ export class Regi {
     const ting = pekt.filter((id) => !erInstrument(w, w.krev(id))), se = m.se.length ? m.se : m.lese.length ? [] : m.ellers;
     const felles = ting.filter((id) => se.includes(id) || medBarn(w, id).some((b) => se.includes(b))), valgt = felles.length ? felles : ting.length ? ting : se;
     if (valgt.length) return valgt.flatMap((id) => helt(w, id, valgt.length > 1 ? 0 : 0.3));
-    return [...new Set([...m.lese, ...pekt])].flatMap((id) => { const d = skala(w, id); return d ? [d] : []; });
+    // Tallene er lest av, så displayene kan være mindre nå. Får de ikke plass sammen, tas det siste.
+    const L = [...new Set([...m.lese, ...pekt])], D = L.flatMap((id) => { const d = skala(w, id, 44); return d ? [d] : []; });
+    return D.length > 1 && dom(w, D, still(w, D, this.vinkel, this.skjerm), this.skjerm).hvorfor === 'liten' ? D.slice(-1) : D;
   }
 }

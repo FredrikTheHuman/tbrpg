@@ -6,6 +6,7 @@ import { frossetFast, kanBoyes, kanGnis, kanMerkes, kanPusses, kanSkylles, kanTo
 import { harBiter } from './gripe.ts';
 import { blyantjobb, erArk } from './skrive.ts';
 import type { Action, LabObject, ObjId, SlotDef, Vec3 } from './types.ts';
+import { brennbartStov } from './uhell-regler.ts';
 import { stor, type World } from './world.ts';
 
 /** Arbeidsflaten på benken, m. */
@@ -160,9 +161,12 @@ export interface Mulig { action: Action; navn: string }
 /** Handlinger for ett objekt, eller for å bruke `a` på `b`. Mest nærliggende først. */
 export function mulige(w: World, a: ObjId, b?: ObjId): Mulig[] { return b === undefined || a === b ? alene(w, a) : sammen(w, a, b); }
 
+const annetRot = (w: World, id: ObjId): boolean => [...w.objects.values()].some((o) => o.id !== id && (o.state.knust || o.state.sprukket || (o.state.veltet && !o.parent)));
 function alene(w: World, id: ObjId): Mulig[] {
   const o = w.objekt(id); if (!o) return [];
   const d = utstyr(o.type), ut: Mulig[] = [], legg = (action: Action, navn: string) => ut.push({ action, navn });
+  const rot = o.state.knust || o.state.sprukket || (o.state.veltet && !o.parent);
+  if (rot) { legg({ a: 'rydd-opp', id }, o.state.knust ? 'Fei opp skårene' : o.state.sprukket ? 'Kast det sprukne glasset' : 'Reis opp og tørk av'); if (annetRot(w, id)) legg({ a: 'rydd-opp' }, 'Rydd opp alt etter uhellet'); if (o.state.knust) return ut; }
   if (o.state.tent !== undefined && !d.kontroller?.some((k) => k.type === 'knapp' && k.navn.startsWith('Tenn'))) legg(o.state.tent ? { a: 'slukk', id } : { a: 'tenn', id }, o.state.tent ? 'Slukk' : 'Tenn');
   if (w.barn(id, 'ror').some((x) => !x.state.veltet)) legg({ a: 'tipp', id }, 'Tipp kolben, så det lille røret velter');
   for (const k of d.kontroller ?? []) if (k.type === 'knapp') { const action = k.action(o); legg(action, action.a === 'tenn' ? 'Tenn' : action.a === 'slukk' ? 'Slukk' : k.navn); }
@@ -197,7 +201,7 @@ const harPoler = (o: LabObject) => o.type !== 'elektrode';
 /** Verktøy som tåler å holdes i flammen. */
 const IFLAMMEN = new Set(['flammetrad', 'tang', 'digeltang', 'spatel']);
 function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
-  const a = w.objekt(ia), b = w.objekt(ib); if (!a || !b) return [];
+  const a = w.objekt(ia), b = w.objekt(ib); if (!a || !b || a.state.knust || b.state.knust) return [];
   const A = utstyr(a.type), B = utstyr(b.type), na = w.navnB(a), nb = w.navnB(b), ut: Mulig[] = [], legg = (action: Action, navn: string) => ut.push({ action, navn });
   const flis = A.tags.includes('flis'), flammekilde = b.type === 'bunsenbrenner' || BRENNER.has(b.type), papir = a.type === 'lakmuspapir' || a.type === 'phpapir';
 
@@ -209,6 +213,7 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (a.type === 'flammetrad' && b.mix && !b.mix.isEmpty) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'væske' }, 'Dypp tråden');
   if (flammekilde && b.state.tent && a.mix && (IFLAMMEN.has(a.type) || a.type === 'reagensror')) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'flamme', s: a.type === 'reagensror' ? 20 : 6 }, 'Hold i flammen');
   if (LYS.has(b.type) && b.state.tent && a.mix && A.profil && !w.barn(ia, 'munn').length && (a.mix.state.gas.CO2 ?? 0) > 1e-3) legg({ a: 'hell', fra: ia, til: ib }, `Hell gassen over ${nb}`);
+  if ((LYS.has(b.type) || b.type === 'bunsenbrenner') && b.state.tent && a.mix && A.profil && brennbartStov(a.mix)) legg({ a: 'hell', fra: ia, til: ib }, `Dryss pulveret over ${nb}`);
   if (LYS.has(a.type) && a.state.tent && b.mix && B.profil && a.type !== 'alkoholbrenner') legg({ a: 'test', verktoy: ia, i: ib, hvor: 'munning' }, `Senk ${na} ned i ${nb}`);
   if (LYS.has(b.type) && b.state.tent && a.mix?.isEmpty && HVELV.has(a.type) && !a.parent) legg({ a: 'test', verktoy: ia, i: ib, s: 30 }, `Hold ${na} opp ned over flammen`);
   if (a.type === 'pinsett' && b.mix?.state.solids.some((l) => l.sub.startsWith('nylon'))) legg({ a: 'test', verktoy: ia, i: ib }, 'Grip hinnen og trekk opp en tråd');

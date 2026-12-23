@@ -237,7 +237,7 @@ const RODVIN: Forsok = {
     { a: 'plasser', id: 'bad', i: 'plate', slot: 'topp' },
     { a: 'ta-fram', type: 'begerglass', id: 'vin', storrelse: '250', at: [-0.32, 0], etikett: 'Rødvin', innhold: [{ sub: 'rodvin', mL: 100 }] },
     { a: 'ta-fram', type: 'destillasjonsbro', id: 'hode', at: [-0.51, 0.06] },
-    { a: 'ta-fram', type: 'liebigkjoler', id: 'kjoler', state: { vann: false }, at: [0.03, 0.27] },
+    { a: 'ta-fram', type: 'liebigkjoler', id: 'kjoler', state: { vann: false }, at: [0.06, 0.27] },
     { a: 'ta-fram', type: 'termometer', id: 'termometer', at: [-0.3, 0.24] },
     { a: 'ta-fram', type: 'temperatursensor', id: 'oljeterm', at: [-0.42, 0.18] },
     { a: 'plasser', id: 'oljeterm', i: 'bad' },

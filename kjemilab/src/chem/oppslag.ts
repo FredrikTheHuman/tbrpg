@@ -352,7 +352,7 @@ function finn(q: string): Oppslag {
   const r = register(), l = q.toLowerCase(), n = normaliser(q); if (!n) return ukjent();
   if (/^\d{2,7}-\d{2}-\d$/.test(q)) { const p = postene().find((x) => x.s.cas === q); return p ? { slag: 'sikkert', stoff: p.s, via: q, forslag: [] } : ukjent(); }
   const som = SPOR.find(([re]) => re.test(l));
-  const lik = ligner(l); if (lik) { const s = finn(lik[0]); if (s.slag === 'sikkert') return { ...s, obs: `Laben har ikke ${q}, så det er brukt ${lik[0]}${lik[1]}.` }; }
+  const lik = ligner(l); if (lik) { const s = finn(lik[0]), eget = r.navn.get(n)?.[0]; if (s.slag === 'sikkert' && (!eget || eget.p.s.id === s.stoff!.id)) return { ...s, obs: `Laben har ikke ${q}, så det er brukt ${lik[0]}${lik[1]}.` }; }
   if (som) { const x = som[1].flatMap((t) => { const v = r.navn.get(normaliser(t))?.[0]; return v ? [{ ...v, vis: t }] : []; }); if (x.length) return spor(x, true); }
   const storBokstav = /[A-Z]/.test(q) && r.formel.has(formelnokkel(q)) ? formel(q) : null; if (storBokstav) return storBokstav;
   if (savnetFormel(q)) return ukjent();

@@ -47,9 +47,10 @@ export function farligTilsetning(w: World, til: Beholder, bit: Mixture, act: Act
   if ((mol(m, 'CN-') > 1e-6 && surt(bit) > 1e-6) || (mol(bit, 'CN-') > 1e-6 && surt(m) > 1e-6)) { act.data.sikret = true; fare(w, 'cyanid-syre', til.id, 'Cyanid og syre gir hydrogencyanid (blåsyre), som er dødelig giftig selv i små mengder.'); }
   for (const l of bit.state.solids) {
     const s = substance.get(l.sub);
-    if (!s || !['Na', 'K', 'Li', 'Rb', 'Cs'].includes(l.sub) || (vm < 0.1 && !w.barn(til.id).length)) continue;
+    if (!s || !molvekt[l.sub] || (vm < 0.1 && !w.barn(til.id).length)) continue;
     const g = l.mol * molvekt[l.sub], navn = s.navn;
-    if (surt(m) > 1e-3) fare(w, 'natrium-syre', til.id, `${stor(navn)} i syre reagerer eksplosivt. Bruk bare rent vann, og aldri mer enn en bit på størrelse med et knappenålshode.`);
+    if (['Rb', 'Cs', 'NaK'].includes(l.sub)) fare(w, 'alkalimetall', til.id, `${stor(navn)} eksploderer i det samme det treffer vannet, uansett hvor liten biten er. Skolen kan aldri ha dette stoffet.`);
+    else if (surt(m) > 1e-3) fare(w, 'natrium-syre', til.id, `${stor(navn)} i syre reagerer eksplosivt. Bruk bare rent vann, og aldri mer enn en bit på størrelse med et knappenålshode.`);
     else if (g > (l.sub === 'Li' ? 0.3 : l.sub === 'Na' ? 0.15 : 0.07) || vm < 200 * g) fare(w, 'alkalimetall', til.id, `${stor(navn)} reagerer voldsomt med vann. ${vm < 200 * g ? 'Det er for lite vann til å ta imot varmen, og da kan metallet antenne og sprute.' : 'Biten er for stor.'} Bruk en bit på størrelse med et riskorn i minst 200 mL vann, med verneskjerm foran.`);
   }
   const Tv = veggtemperatur(w, til);
@@ -57,7 +58,7 @@ export function farligTilsetning(w: World, til: Beholder, bit: Mixture, act: Act
   if (vb > 0.02 && !act.data.uhell && (ror || (helt?.mL ?? 0) >= 2) && sprekker(w, til, bit.state.T, ror ? 0 : helt?.T)) { act.data.sikret = true; return; }
   if (Tv > 273.15 + 160 && vb > (Tv > m.state.T ? 0.02 : 0.5) && bit.state.T < 330) fare(w, 'varmt-glass', til.id, 'Kald væske i svært varmt glass eller porselen kan få det til å sprekke, og væsken koker og spruter. La det avkjøles først.');
 }
-const molvekt: Record<string, number> = { Li: 6.94, Na: 22.99, K: 39.1, Rb: 85.47, Cs: 132.9 };
+const molvekt: Record<string, number> = { Li: 6.94, Na: 22.99, K: 39.1, Rb: 85.47, Cs: 132.9, NaK: 101.19 };
 
 /** Løpende overvåking av brennbar damp ved åpen flamme og knallgass. */
 export function overvak(w: World, dt: number): void {

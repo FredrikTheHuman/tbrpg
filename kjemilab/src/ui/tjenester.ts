@@ -144,6 +144,8 @@ export interface UhellTjeneste {
   stopp(): void;
   /** 0–1 mens filmen går, ellers null. */
   framdrift(): number | null;
+  /** Ligger det skår, søl eller noe veltet på benken? */
+  rotete(): boolean;
 }
 
 // ---------------------------------------------------------------- samlet

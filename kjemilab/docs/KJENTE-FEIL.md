@@ -18,7 +18,6 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 ## Sett i de første bildene fra appen (03:25)
 
 ## Meldt av elektrokjemi og labverden
-39. Lite reagensrør i kolbe (sporet `ror`): røret står på skrå under proppen og ligger etterpå, sett på bilder 23.12. Gjenstår: at kolben tippes litt mens handlingen `tipp` går, er ikke sett.
 
 
 ## Fra den som laget ekstrautstyret (gjelder src/ui og tools)
@@ -29,3 +28,10 @@ Resten av funnene er rettet, med regresjonstester i `tests/provebrukere.test.ts`
 41. En brennende skål slukkes med «Slukk», uten noe lokk å legge over. Oppskrift: utstyret `metallokk` med tag `lokk` i `catalog-ekstra.ts`, `munnSpor` på skål og digel, og at `flamme` i `gasflow.ts` går tom for oksygen når `apning` er tett.
 42. Ved filtrering helles det ikke langs glasstaven, og tuppen av trakta berører ikke glassveggen. Oppskrift: `filtrer` i `actions.ts` holder også `glasstav` (som i `grep.ts`), og `under`-sporet på trakta flyttes `rInni − stilkradius` til siden.
 43. Et rør som holdes i flammen uten at det ligger en reagensrørklype på benken, henger løst i lufta. Oppskrift: `Redskap` i `src/render/scene/handlinger.ts` for `test` med reagensrør i brenner, festet i ankeret `grep`.
+44. Begerglass under en elektrode i stativklemme: midten står 7–16 mm innenfor kanten på fotplata, men bunnen stikker utenfor. Flyttes glasset lenger inn, får ikke elektrode nummer to 2,4 cm avstand (test 56 i `lab-strom-kontroll`). Oppskrift: dypere fotplate i `MODELL_INFO.stativ` og modellen, eller kortere arm på `klemme`, og så 0.012 for alle i `utAvKanten` i `catalog.ts`.
+
+## Sett ved filming og stillbilder (23.12)
+59. Smelteelektrolyse i digel: en tynn, prikkete lys ring ligger rundt elektrodene i en vannrett flate litt over smelten (sett på «høy», 23.12). Oppskrift for å se den: PbBr2 i porselensdigel over brenner, to karbonelektroder og 12 V. Trolig der glassveggens sporing møter elektroden i et tett kar (`src/render/vessel/sporing.glsl.ts`).
+60. Konsentrert saltsyre i åpent glass: den tynne røykstripa over kanten er så svak at den ikke ses på bilder på 1280×720. Avgjør om den skal bli tydeligere (`src/render/scene/effekter.ts`).
+61. Lærebokmodus (skolemodell) gir feil farge i noen sterke løsninger, og minst 19 håndbokforsøk består ikke der. Vanlig modus er riktig og er nå forvalgt. Oppskrift i overleveringen `laerebokmodus-gir-feil-farge-i-sterke-loesninger.md`.
+62. Motoren gir langsomt avkjølt blyjodid som `bunnfall`, ikke `krystaller`. Grafikken retter det selv i `src/render/scene/flak.ts`. Andre salter som krystalliserer langsomt, får ikke den hjelpen.

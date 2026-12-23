@@ -78,8 +78,8 @@ const RADER: [string, string, string?][] = [
 const NESTEN: [string, string, string?][] = [
   ['kattesand|bentonitt|bleikleire', 'leire', ' av et annet slag'], ["O'boy|oboy|nesquik|sjokoladepulver", 'kakaopulver'], ['skyr|gresk yoghurt', 'yoghurt'], ['kefir', 'kulturmelk'], ['kokosmelk|mandelmelk|havremelk|havredrikk|rismelk', 'soyamelk'],
   ['Urge|Mountain Dew', 'sitronbrus', ' med like mye syre og sukker'],
-  ['gin|rom|lys rom|hvit rom|tequila|akevitt|akvavitt|snaps', 'vodka', ' med like mye alkohol'], ['mørk rom|brun rom|konjakk|cognac|brandy', 'whisky', ' med like mye alkohol'], ['sider|cider|eplesider|pæresider', 'øl', ' med omtrent like mye alkohol'],
-  ['rosévin|rosevin|rosé|musserende vin|prosecco|cava', 'hvitvin'], ['husholdningssaft', 'bringebærsaft'], ['smågodt|vingummi|gummibjørn|gummibamse', 'seigmann'],
+  ['gin|rom|lys rom|hvit rom|tequila|akevitt|akvavitt|snaps', 'vodka', ' med like mye alkohol'], ['mørk rom|brun rom', 'whisky', ' med like mye alkohol'], ['sider|cider|eplesider|pæresider', 'øl', ' med omtrent like mye alkohol'],
+  ['rosévin|rosevin|rosé', 'hvitvin'], ['husholdningssaft', 'bringebærsaft'], ['smågodt|vingummi|gummibjørn|gummibamse', 'seigmann'],
 ];
 const nesten = new Map(NESTEN.flatMap(([l, navn, hva]) => l.split('|').map((x): [string, [string, string]] => [normaliser(x), [navn, hva ?? '']])));
 /** Det i skapet som ligner mest, og hva slags likhet det er. */
@@ -100,3 +100,5 @@ export const savnetFormel = (ord: string): boolean => /[A-Z].*[A-Z\d]/.test(ord)
 export const ERSTATNINGER: string[] = [...new Set(RADER.flatMap((r) => r[2]?.split('|') ?? []))];
 /** Alle navnene i tabellen. */
 export const SAVNEDE: string[] = RADER.flatMap((r) => r[0].split('|'));
+/** Navnene som får noe som ligner i stedet. */
+export const LIGNENDE: string[] = NESTEN.flatMap((r) => r[0].split('|'));

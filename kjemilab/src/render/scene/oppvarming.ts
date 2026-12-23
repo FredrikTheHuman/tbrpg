@@ -11,11 +11,12 @@
  * sammenheng som i Pipeline.render, og eksemplene tegnes til slutt én gang i miniatyr. Nettleseren lager flere programmer samtidig og sier
  * fra når de er ferdige (KHR_parallel_shader_compile). Kan den ikke det, lages de ett og ett med et pust imellom, så siden lever.
  */
-import { Group, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D, type WebGLProgram as Program } from 'three';
+import { Group, Quaternion, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D, type WebGLProgram as Program } from 'three';
 import { beaker, burette, cuvette, dish, uTube, calorimeter, type GlassProfile } from '../../lab/profiles.ts';
 import type { LiquidLayerVisual, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import * as FXE from '../effects/index.ts';
 import { rorMesh } from '../vessel/ror.ts';
+import { Skaar } from '../vessel/skaar.ts';
 import { VesselView } from '../vessel/VesselView.ts';
 import { makeCable, type UtstyrInstans, type UtstyrKatalog } from '../equipment.ts';
 import type { Pipeline } from '../pipeline.ts';
@@ -55,7 +56,8 @@ export class Oppvarming {
   private beholdt: Slettbar[] = [];
   private kat!: UtstyrKatalog; private benk!: Object3D; private rom!: Pick<Rom, 'start' | 'speiling'>; private slutt = false;
   /** Nettleseren kan lage programmer mens siden går. */ readonly parallell: boolean;
-  private gl: WebGL2RenderingContext; private vekter = new WeakMap<Program, number>(); private ko: Lag[] = [];
+  private gl: WebGL2RenderingContext; private vekter = new WeakMap<Program, number>(); private koen: Lag[] | null = null;
+  /** Det som skal lages når det er ledig kapasitet, det vanligste først. */ private get ko(): Lag[] { return (this.koen ??= this.effekter()); }
   constructor(readonly pl: Pipeline) { this.gl = pl.renderer.getContext() as WebGL2RenderingContext; this.parallell = !!this.gl.getExtension('KHR_parallel_shader_compile'); }
   koble(kat: UtstyrKatalog, benk: Object3D, rom: Pick<Rom, 'start' | 'speiling'>) { this.kat = kat; this.benk = benk; this.rom = rom; }
   dispose() { this.slutt = true; this.beholdt.splice(0).forEach((e) => e.dispose()); }
@@ -71,6 +73,7 @@ export class Oppvarming {
     const inner = beaker(100).inner, outer = beaker(100).outer, P = new FXE.Profil(inner), L: (() => Slettbar)[] = [
       () => new FXE.Bobler(P, { maks: 8 }), () => new FXE.Skum(inner, outer, { maksUte: 20 }), () => new FXE.Draaper(), () => new FXE.Straale(), () => new FXE.Soel(1),
       () => new FXE.Sprut(1), () => new FXE.Sky(1), () => new FXE.Haler(1), () => new FXE.Brennende(1), () => new FXE.Svimerker(1), /* uhell */
+      () => { const s = new Skaar(beaker(50), { p: new Vector3(), q: new Quaternion() }, { styrke: 0.1, senter: new Vector3(), enkel: true }); return { object: s.mesh, dispose: () => s.dispose() }; },
       () => new FXE.Bunsenflamme(), () => new FXE.Varmeflimmer(), () => new FXE.Roeyk('damp'), () => new FXE.Virvel(P), () => new FXE.Krystallsnoe(P, 8),
       () => new FXE.Alkalimetall('Na'), () => new FXE.Ildkule(), () => new FXE.Gnister(8), () => new FXE.Tunggass(outer), () => new FXE.Lysflamme('stearinlys'), () => new FXE.Turbulentflamme(), () => new FXE.Flammefront(P), () => new FXE.Volumglod(P), () => new FXE.Termitt(), () => new FXE.Treflis(), () => new FXE.Magnesiumbaand(),
       () => new FXE.Gassrom(P), () => new FXE.Karbonsoyle(inner), () => new FXE.Jernull(0.01, 8), () => new FXE.Pulver(8),
@@ -86,8 +89,8 @@ export class Oppvarming {
 
   private get programmer(): (Program & { isReady(): boolean })[] { return (this.pl.renderer.info.programs ?? []) as (Program & { isReady(): boolean })[]; }
   private veid(p: Program): number { let v = this.vekter.get(p); if (v === undefined) { let k = ''; try { k = (this.gl.getShaderSource(p.vertexShader) ?? '') + (this.gl.getShaderSource(p.fragmentShader) ?? ''); } catch { /* slettet: alt i bruk */ } this.vekter.set(p, (v = k ? vekt(k) : 0.12)); } return v; }
-  /** Hvor langt skjermkortet er kommet med programmene det er bedt om. */
-  tilstand(): { andel: number; ferdig: boolean } { const L = this.programmer.map((p) => ({ vekt: this.veid(p), ferdig: this.parallell ? p.isReady() : this.lenket.has(p) })); return { andel: programandel(L, FORSTE_VEKT, traader()), ferdig: L.every((p) => p.ferdig) }; }
+  /** Hvor langt skjermkortet er kommet med programmene det er bedt om. ventet: vekta av alt som skal lages, når ikke alt er bedt om ennå. */
+  private tilstand(ventet = 0): { andel: number; ferdig: boolean } { const L = this.programmer.map((p) => ({ vekt: this.veid(p), ferdig: this.parallell ? p.isReady() : this.lenket.has(p) })); return { andel: programandel(L, ventet, traader()), ferdig: L.every((p) => p.ferdig) }; }
   private lenket = new WeakSet<Program>();
   /** Venter til alle programmene er ferdige. Uten parallell kompilering må de hentes ett og ett. */
   private async vent(meld?: (andel: number) => void) {
@@ -102,14 +105,14 @@ export class Oppvarming {
   // ---------------------------------------------------------------- rekkefølgen
 
   /** Det som ikke trenger noen filer. */
-  tidlig() { this.beholdt.push(...this.i(this.kar(beaker(100), 'beger'))); this.pl.startEtter(); this.ko = this.effekter(); }
+  tidlig() { this.beholdt.push(...this.i(this.kar(beaker(100), 'beger'))); this.pl.startEtter(); }
   private i(l: Lag): Slettbar[] { try { const L = l(); for (const e of L) this.pl.start(nettI(e.object).filter((o) => !(o.layers.mask & 1))); return L; } catch (e) { console.warn('oppvarming:', e); return []; } }
   /** Mens filene hentes: litt til fra køen når det er ledig kapasitet. Stopper når filene er her, så det første bildet ikke må vente på noe annet. */
   async mens(filer: Promise<unknown>, meld?: (andel: number, igang: boolean) => void) {
     let her = false; const f = filer.then(() => { her = true; }, () => { her = true; }), n = traader();
     while (!her && !this.slutt) {
       if (this.parallell) { const ute = this.programmer.filter((p) => !p.isReady()).length; if (ute < n - 1 && this.ko.length) { const L = this.i(this.ko.shift()!); this.halve.push(...L); } }
-      const s = this.tilstand(); meld?.(s.andel, this.parallell && !s.ferdig); await Promise.race([f, pause(60)]);
+      const s = this.tilstand(FORSTE_VEKT); meld?.(s.andel, this.parallell && !s.ferdig); await Promise.race([f, pause(60)]);
     }
     await f;
   }
@@ -127,11 +130,11 @@ export class Oppvarming {
 
   /** Alt som kan dukke opp senere. Bare noen få programmer er i arbeid samtidig, så det som tas fram imens, ikke havner bakerst i en lang kø. */
   async resten(modeller: string[], straks = false) {
-    const L = [...this.ko.splice(0), ...this.ror(), ...modeller.map((m) => this.modell(m)), ...this.sjeldneKar()]; let P: Slettbar[] = this.halve.splice(0);
+    const forst = !this.senere, L = [...this.ko.splice(0), ...(forst ? this.ror() : []), ...modeller.map((m) => this.modell(m)), ...(forst ? this.sjeldneKar() : [])]; let P: Slettbar[] = this.halve.splice(0);
     const tom = async () => { if (!P.length) return; const p = P; P = []; await this.porsjon(p); if (!straks) await ledig(); };
     if (P.length) await tom();
     for (const l of L) { if (this.slutt) return; const n = this.programmer.length, t = performance.now(); P.push(...this.i(l)); if (P.length) { this.pl.start(P.at(-1)!.object); if (this.programmer.length - n >= 1 || P.length > 5) await tom(); } if (!straks && performance.now() - t > 6) await ledig(); }
-    await tom(); if (this.slutt || this.senere) return; this.senere = true; this.pl.startEtter(true); await this.vent();
+    await tom(); if (this.slutt || !forst) return; this.senere = true; this.pl.startEtter(true); await this.vent();
   }
   private senere = false;
   private async porsjon(rydd: Slettbar[]) {

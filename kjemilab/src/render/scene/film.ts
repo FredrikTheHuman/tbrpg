@@ -11,7 +11,7 @@ import type { Ting } from './ting.ts';
 
 const _o = new Vector3();
 /** Filmen går i en tidel av farten, fra litt før smellet til det meste har falt ned. */
-export const FILMFART = 0.1, FOR = 0.5, ETTER = 2;
+export const FILMFART = 0.1, FOR = 0.5, ETTER = 1.6;
 interface Del { o: LabObject; p: Vector3; q: Quaternion; vis: VesselVisual | null; niva: number; mL: number; les: Avlesning | null; bit: [number, number] | null }
 interface Rute { t: number; ting: Map<ObjId, Del>; sol: World['sol']; tubes: World['tubes'] }
 

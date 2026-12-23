@@ -24,13 +24,20 @@ export const METALLER: Substance[] = [
     id: 'Rb', formula: 'Rb', navn: 'rubidium', cas: '7440-17-7', fase: 's', klasse: ['metall'],
     trivial: [], synonymer: ['rubidium'], tetthet: 1.53, smp: 39.3, kp: 688, Hf: 0, Cp: 31.1, dHfus: 2.19, farge: '#c9c9c6', metallisk: true, former: ['biter'],
     brenner: { Tign: 30, flamme: 'rødfiolett' }, flammefarge: { hex: '#c4477f', navn: 'rødfiolett' }, ghs: ['GHS02', 'GHS05'], H: ['H260', 'H314'], signal: 'Fare',
-    beskrivelse: 'Svært reaktivt alkalimetall som tar fyr i luft og reagerer eksplosivt med vann. Brukes ikke i skolen, bare vist på film.', paaHylla: false,
+    beskrivelse: 'Svært reaktivt alkalimetall som tar fyr i luft og reagerer eksplosivt med vann. Skolen kan aldri ha det. Her i laben kan du prøve det trygt.', paaHylla: true,
   },
   {
     id: 'Cs', formula: 'Cs', navn: 'cesium', cas: '7440-46-2', fase: 's', klasse: ['metall'],
     trivial: [], synonymer: ['caesium', 'cesium'], tetthet: 1.873, smp: 28.5, kp: 671, Hf: 0, Cp: 32.2, dHfus: 2.09, farge: '#d8c48a', metallisk: true, former: ['biter'],
     brenner: { Tign: 25, flamme: 'blåfiolett' }, flammefarge: { hex: '#7f78ff', navn: 'blåfiolett' }, ghs: ['GHS02', 'GHS05'], H: ['H260', 'H314'], signal: 'Fare',
-    beskrivelse: 'Gullskimrende alkalimetall som smelter i hånda (28 °C), tar fyr i luft og eksploderer med vann. Brukes ikke i skolen, bare vist på film.', paaHylla: false,
+    beskrivelse: 'Gullskimrende alkalimetall som smelter i hånda (28 °C), tar fyr i luft og eksploderer med vann. Skolen kan aldri ha det. Her i laben kan du prøve det trygt.', paaHylla: true,
+  },
+  {
+    // Den lavtsmeltende blandingen har 77 % kalium. Det svarer til ett natriumatom for hvert andre kaliumatom.
+    id: 'NaK', formula: 'NaK2', navn: 'natrium-kalium-legering', cas: '11135-81-2', fase: 'l', klasse: ['metall'],
+    trivial: ['NaK-legering'], synonymer: ['sodium-potassium alloy'], tetthet: 0.866, smp: -12.6, kp: 785, Hf: 0, Cp: 89, dHfus: 5, dHvap: 251, farge: '#d2d3d4', metallisk: true, former: [],
+    ghs: ['GHS02', 'GHS05'], H: ['H260', 'H314'], signal: 'Fare',
+    beskrivelse: 'Flytende legering av natrium og kalium. Den brukes til kjøling i noen atomreaktorer. Den tar fyr og eksploderer med det samme den treffer vann. Skolen kan aldri ha den. Her i laben kan du prøve den trygt.', paaHylla: true,
   },
   {
     id: 'Mg', formula: 'Mg', navn: 'magnesium', cas: '7439-95-4', fase: 's', klasse: ['metall'],

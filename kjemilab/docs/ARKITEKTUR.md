@@ -85,6 +85,24 @@ Hele setninger leses i tre lag, og `tolkKommando` i `ui/kommandotolk.ts` binder 
 `storeNok` ser til slutt etter at glasset rommer alt, og bytter til et større eller sier fra.
 Et nytt verb, fyllord eller beholdernavn er én linje i `setningsord.ts`. Et nytt mønster i `kommandotolk.ts` trengs bare når grepet er nytt. Fasiten er `tests/setninger.test.ts` med setningene i `tests/data/setninger-*.json`.
 
+## Uhell
+
+Farlige forsøk skal gå galt slik de gjør i virkeligheten, og eleven skal få vite hvorfor. Små, riktige elevforsøk gir aldri uhell; `tests/handbok-rigg.ts` sjekker det for hele håndboka.
+
+- `lab/uhell-regler.ts` bestemmer **når**. Reglene leser det modellen alt har regnet ut: energien (`mix.rt.braa` er det som gikk av i siste steg), trykket, temperaturen, og størrelsen på biten og glasset.
+- `lab/uhell.ts` gjør **hva**: `skje()` knuser, sprekker, velter, søler og legger hendelsen i `World.uhell`. Alt følger av tallene, uten tilfeldighet, så samme oppsett gir samme utfall.
+- `lab/uhell-tekst.ts` forklarer: `forklarUhell(u)` gir overskrift, hva, hvorfor, klasserom og trygt, med tallene fra nettopp dette uhellet. En ny regel trenger en ny `arsak` der.
+
+Tegningen og lyden leser `World.uhell`, `state.knust`, `state.sprukket` og `state.veltet`, og avgjør ingenting selv. I journalen heter hendelsen `uhell:<arsak>`. «Rydd opp» er handlingen `rydd-opp`.
+
+**Styrken** er 0,361 · (E · trang)^0,365, der E er kJ frigjort på under 0,1 s og `trang` sier hvor mye glasset holder på trykket. Den er tilpasset at 0,6 kJ sprekker et begerglass (0,3), 4 kJ splintrer det (0,6) og 16 kJ rydder benken (1). De tre punktene er anslag.
+
+**Alkalimetaller**: siden på terningen avgjør, i romkaldt vann i et vidt kar. Natrium tar fyr fra 5,5 mm og eksploderer fra 6 mm, kalium tar alltid fyr og eksploderer fra 4,5 mm, og litium eksploderer ikke. Varmt vann, vått papir, trangt glass, lite vann og syre gjør at biten virker inntil dobbelt så stor (anslag). Halvparten av energien går i selve smellet (anslag).
+Kilder: ASE, *Reacting sodium with water* (3 mm natrium, aldri over 4 mm, to skjold, to meter, vått filterpapir gir eksplosjon); RSC Education, *Alkali metals* (Li 5, Na 4, K 3 mm); Harvard Natural Sciences Lecture Demonstrations (ertestor natriumbit tar fyr og eksploderer ofte); Mason m.fl., *Nature Chemistry* 7, 250 (2015) om hvorfor det smeller. Energiene er regnet av ΔHf i CRC Handbook.
+**Resten**: RSC, *Fat pan fires* (3 mL olje gir en meter høy flamme) og *A controlled explosion using hydrogen and air* (plastflaske, aldri glass); US Chemical Safety Board om flammer som slår tilbake i flaska; varmen i svovelsyre og vann etter Thomsen. Grensene for hvor varmt glass tåler kaldt vann, og for støtkoking, er anslag.
+
+Laben lærer ikke bort hvordan man lager sprengstoff. Stoffer i `ikke-i-skapet.ts` blir der, og forklaringene gir aldri blandingsforhold.
+
 ## Grafikk
 
 Enheter: meter, y opp, benkeplaten i y = 0, arbeidsflaten x ∈ [-0,95, 0,95], z ∈ [-0,32, 0,34]. Kameraet starter ved ca. (0, 0,42, 0,95) og ser mot (0, 0,1, 0).

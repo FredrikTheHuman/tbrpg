@@ -249,11 +249,12 @@ export function kjorForsok(f: Forsok, valg: RiggValg = {}): Rapport {
   const gjor = w.do.bind(w); // rett før hver handling: helles det gjennom et lokk, eller veies noe som er koblet?
   w.do = (a, v) => { if (na !== oppsett) for (const x of ordensfeil(w, a)) enGang(`orden:${na.nr}:${x}`, { hvor: hvor(), hva: x }); return gjor(a, v); };
   const sistSett = new Map<ObjId, string>();
-  let solt = 0;
+  let solt = 0, sisteUhell = 0;
   const benk = () => {
     for (const { id, grunn } of plassfeil(w)) enGang(`plass:${id}:${grunn}`, { hvor: hvor(), hva: `Plassering: ${grunn}` });
     const sol = w.sol.reduce((a, s) => a + s.mL, 0), hele = w.sol[0]?.pos;
-    const uhell = w.uhell.filter((u) => u.t >= na.t0 - 1e-6), medVilje = na !== oppsett && !!f.steg[na.nr - 1].bareILaben;
+    const uhell = w.uhell.filter((u) => u.id > sisteUhell), medVilje = na !== oppsett && !!f.steg[na.nr - 1].bareILaben;
+    sisteUhell = Math.max(sisteUhell, ...uhell.map((u) => u.id));
     if (uhell.length && !medVilje) feil.push({ hvor: hvor(), hva: `Uhell i et steg som skal gjøres på ordentlig: ${uhell.map((u) => `${u.arsak} (${u.slag}) i ${u.kilde}`).join(', ')}. Er det med vilje, skal steget merkes med bareILaben.` });
     if (medVilje && !uhell.length) feil.push({ hvor: hvor(), hva: 'Steget er merket med bareILaben, men det skjer ikke noe uhell.' });
     if (sol > solt + 0.3 && !(medVilje && uhell.length)) feil.push({ hvor: hvor(), hva: `Søl på benken: ${n(sol - solt)} mL, første gang ved x = ${n(hele[0])}, z = ${n(hele[2])}.` });

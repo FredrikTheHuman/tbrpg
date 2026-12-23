@@ -134,6 +134,7 @@ const faste: KineticReaction[] = [
   rx({
     id: 'Cu-oksideres', navn: 'Kobber oksideres ved oppvarming', type: ['redoks', 'syntese'], stoich: { 's:Cu': -2, 'g:O2': -1, 's:CuO': 2 },
     rate: (x) => (x.T < C(180) ? 0 : (0.5 * 2e-8 * x.area('Cu') * Math.min(30, Math.exp(-(90 / 8.314e-3) * (1 / x.T - 1 / C(450)))) * torr(x) * klem(x.c('g:O2') / 0.21, 0, 5)) / (1 + 2e5 * x.n('s:CuO') / Math.max(x.area('Cu'), 0.01))),
+    iakttas: (x) => (x.n('s:C') > 0.1 * x.n('s:Cu') ? null : undefined), // kullet tar oksygenet tilbake, så kobberet holder seg rødbrunt
     observasjon: 'Kobberet får først anløpsfarger og blir så matt svart.', forklaring: 'Kobber er for edelt til å brenne, men når det er varmt nok reagerer overflaten med oksygen og dekkes av svart kobber(II)oksid.', effekter: { paa: 'Cu', form: 'belegg' },
   }),
   rx({
@@ -147,7 +148,7 @@ const faste: KineticReaction[] = [
   rx({
     id: 'forbrenning-C', navn: 'Karbon brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:C': -1, 'g:O2': -1, 'g:CO2': 1 },
     rate: (x) => 4e-4 * Math.min(1, x.n('s:C') / 0.05) * torr(x) * flamme(x, 'C', { Tign: 450, ok: x.n('s:C') > 1e-6 && torr(x) > 0.5 && !svidd(x), o2min: 0.12 }),
-    observasjon: 'Kullet gløder rødt, nesten uten flamme.', iakttas: (x) => (x.n('s:C') < 5e-3 ? null : x.c('g:O2') > 0.4 ? 'Kullet lyser sterkt opp i oksygenet og spraker.' : undefined), forklaring: 'Karbon oksideres til karbondioksid. Det finnes ingen brennbar damp over kull, og derfor gløder det i stedet for å flamme.',
+    observasjon: 'Kullet gløder rødt, nesten uten flamme.', iakttas: (x) => (x.n('s:C') < 5e-3 || x.T < C(525) ? null : x.c('g:O2') > 0.4 ? 'Kullet lyser sterkt opp i oksygenet og spraker.' : undefined), forklaring: 'Karbon oksideres til karbondioksid. Det finnes ingen brennbar damp over kull, og derfor gløder det i stedet for å flamme.',
     effekter: { flamme: { farge: '#ff7a2a', type: 'fast' }, gnister: true }, varmeandel: 0.4,
   }),
   rx({
@@ -306,6 +307,7 @@ const oksider: KineticReaction[] = [
     id: 'CuO-C', navn: 'Kobber(II)oksid reduseres med karbon', type: ['redoks', 'gassutvikling'], stoich: { 's:CuO': -2, 's:C': -1, 's:Cu': 2, 'g:CO2': 1 },
     // Kornene må ligge inntil hverandre, så den er halvveis på rundt 20 s også når den gløder (anslag).
     rate: (x) => Math.min(x.n('s:CuO') / 2, x.n('s:C')) * Math.min(0.035, spalt(x, 550, 160)) * torr(x),
+    iakttas: (x) => (x.T < C(560) ? 'Det dukker opp rødbrune kobberkorn i det svarte pulveret. Ledes gassen i kalkvann, blir det melkehvitt.' : undefined), // under dette ser man ingen glød
     observasjon: 'Blandingen gløder, og det dukker opp rødbrune kobberkorn. Ledes gassen i kalkvann, blir det melkehvitt.', forklaring: 'Karbon binder oksygen sterkere enn kobber gjør. Slik har man framstilt metaller fra malm i tusenvis av år.',
   }),
   rx({

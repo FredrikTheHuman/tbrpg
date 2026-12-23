@@ -24,13 +24,14 @@ type Beholder = LabObject & { mix: Mixture };
  * ASE: natrium høyst 4 mm. RSC Education: litium 5, natrium 4 og kalium 3 mm. En ertestor natriumbit tar fyr og eksploderer ofte (Harvard).
  * kJ/mol er reaksjonen med vann, fra ΔHf (CRC). Hydrogenet brenner etterpå og langsommere, så det er ikke med. `rask` er andelen som går i selve smellet (anslag).
  */
-interface Alkali { M: number; rho: number; kJ: number; fyr: number; smell: number; tFyr: number; tSmell: number; rask: number; navn: string; farge: string; flamme: string }
+interface Alkali { /** Ionene ett mol gir. */ ioner?: Record<string, number>; M: number; rho: number; kJ: number; fyr: number; smell: number; tFyr: number; tSmell: number; rask: number; navn: string; farge: string; flamme: string }
 const ALKALI: Record<string, Alkali> = {
   Li: { M: 6.94, rho: 0.534, kJ: 222.7, fyr: 16, smell: Infinity, tFyr: 3, tSmell: 0, rask: 0.5, navn: 'litium', farge: '#ff4a4a', flamme: 'rød' },
   Na: { M: 22.99, rho: 0.968, kJ: 184.3, fyr: 5.5, smell: 6, tFyr: 1.6, tSmell: 3, rask: 0.5, navn: 'natrium', farge: '#ffb020', flamme: 'gul' },
   K: { M: 39.1, rho: 0.89, kJ: 196.6, fyr: 0, smell: 4.5, tFyr: 0.15, tSmell: 1.8, rask: 0.6, navn: 'kalium', farge: '#b57bff', flamme: 'fiolett' },
   Rb: { M: 85.47, rho: 1.53, kJ: 195.4, fyr: 0, smell: 1.5, tFyr: 0.05, tSmell: 0.35, rask: 0.9, navn: 'rubidium', farge: '#e0506a', flamme: 'rødfiolett' },
   Cs: { M: 132.9, rho: 1.93, kJ: 202.5, fyr: 0, smell: 0.5, tFyr: 0, tSmell: 0.05, rask: 0.9, navn: 'cesium', farge: '#7b8bff', flamme: 'blåfiolett' },
+  NaK: { ioner: { 'Na+': 1, 'K+': 2 }, M: 101.19, rho: 0.866, kJ: 577.5, fyr: 0, smell: 3, tFyr: 0.05, tSmell: 0.4, rask: 0.8, navn: 'natrium-kalium-legering', farge: '#c48bff', flamme: 'fiolett' },
 };
 /** En bit som ligger i glasset. g er massen da den ble lagt i, t0 når den traff vannet, fyr når hydrogenet tok fyr. */
 interface Bit { sub: string; mol: number; g: number; inn: number; t0?: number; fyr?: number }
@@ -71,7 +72,7 @@ function tellBiter(w: World): void {
  */
 function forverring(o: Beholder, g: number): { f: number; papir: boolean } {
   const m = o.mix, p = profilAv(o), T = m.state.T - 273.15, V = m.volume, papir = !!(o.state.papir || o.state.filterpapir), R = p ? profileRadius(p.inner, heightAt(p.inner, V)) : 3;
-  return { papir, f: (1 + 0.5 * klem((T - 25) / 35, 0, 1.5)) * (R < 3 ? 1 + 0.3 * (3 - R) : 1) * (papir ? 1.7 : V < 60 * g ? 1.5 : 1) * ((m.state.aq['H+'] ?? 0) / Math.max(V, 1e-9) > 1e-4 ? 1.5 : 1) };
+  return { papir, f: (1 + 0.6 * klem((T - 25) / 35, 0, 1.5)) * (R < 3 ? 1 + 0.3 * (3 - R) : 1) * (papir ? 1.7 : V < 60 * g ? 1.5 : 1) * ((m.state.aq['H+'] ?? 0) / Math.max(V, 1e-9) > 1e-4 ? 1.5 : 1) };
 }
 
 export function stegBiter(w: World): void {
@@ -103,8 +104,8 @@ function smell(w: World, o: Beholder, forst: Bit, papir: boolean): void {
   const m = o.mix, a = ALKALI[forst.sub], s = m.state; let kJ = 0, rask = 0, n0 = 0, igjen = Math.max(0, s.water), alt = 0;
   const g = biterI(o).reduce((v, x) => v + (x.sub === forst.sub ? x.g : 0), 0), C = s.T - 273.15;
   for (const x of biterI(o)) {
-    const q = ALKALI[x.sub], n = Math.min(x.mol, igjen); igjen -= n; kJ += n * q.kJ; rask += q.rask * n * q.kJ; alt += (x.g / q.M) * q.kJ; n0 += q.rask * n;
-    m.taFast(x.sub, molAv(m, x.sub)); s.aq[`${x.sub}+`] = (s.aq[`${x.sub}+`] ?? 0) + q.rask * n; s.aq['H+'] = (s.aq['H+'] ?? 0) - q.rask * n;
+    const q = ALKALI[x.sub], I = q.ioner ?? { [`${x.sub}+`]: 1 }, z = Object.values(I).reduce((p, v) => p + v, 0), n = Math.min(x.mol, igjen / z); igjen -= n * z; kJ += n * q.kJ; rask += q.rask * n * q.kJ; alt += (x.g / q.M) * q.kJ; n0 += q.rask * n;
+    m.taFast(x.sub, molAv(m, x.sub)); for (const i in I) s.aq[i] = (s.aq[i] ?? 0) + I[i] * q.rask * n; s.aq['H+'] = (s.aq['H+'] ?? 0) - z * q.rask * n;
   }
   delete o.state._biter; for (const sub in ALKALI) delete s.mem[`tenn:${sub}`]; delete s.mem['brann:H2'];
   if (n0 > 0) s.T = Math.min(373, s.T + (0.3 * rask * 1000) / Math.max(1, m.cp()));

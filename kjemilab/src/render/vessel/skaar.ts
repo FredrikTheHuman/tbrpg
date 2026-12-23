@@ -51,7 +51,7 @@ export class Skaar {
       this.bits.push({ fra, til, c, bane, akse, om, slutt, q1 });
     };
     const kast = (c: Vector3, nedre: number) => { // jo sterkere smell, jo mer rett ut fra der trykket kom
-      const d = new Vector3().subVectors(c, v.senter), v0 = sterk ? 0.7 + 3.0 * S : 0.18 + 0.7 * S; d.y = d.y * 0.5 + 0.012; d.normalize(); const f = v0 * (0.35 + 0.95 * r()) * (1 - 0.45 * nedre);
+      const d = new Vector3().subVectors(c, v.senter), v0 = sterk ? 0.65 + 1.35 * S : 0.18 + 0.7 * S; d.y = d.y * 0.5 + 0.012; d.normalize(); const f = v0 * (0.35 + 0.95 * r()) * (1 - 0.45 * nedre);
       return new Vector3(d.x * f + (r() - 0.5) * 0.25 * v0, Math.max(0, d.y) * f + v0 * (0.08 + 0.4 * r()) * (1 - nedre * 0.6), d.z * f + (r() - 0.5) * 0.25 * v0);
     };
     const zig = (fro: number, x: number) => { const h = (i: number) => { const q = Math.sin(i * 127.1 + fro * 311.7) * 43758.5453; return (q - Math.floor(q)) * 2 - 1; }, i = Math.floor(x); return h(i) + (h(i + 1) - h(i)) * (x - i); };
@@ -88,8 +88,6 @@ export class Skaar {
     this.mesh = new Mesh(g, mat); this.mesh.name = 'skår'; this.mesh.frustumCulled = false; if (klar) this.mesh.layers.set(GLASS_LAG); else this.mesh.castShadow = this.mesh.receiveShadow = true;
   }
   get antall() { return this.bits.length; }
-  /** Sentrum og laveste punkt for hvert skår akkurat nå. Til tester. */
-  punkter() { const P = this.mesh.geometry.attributes.position.array as Float32Array; return this.bits.map((b) => { let x = 0, z = 0, lav = 1e9; for (let i = b.fra; i < b.til; i++) { x += P[i * 3]; z += P[i * 3 + 2]; lav = Math.min(lav, P[i * 3 + 1]); } const n = b.til - b.fra; return { x: x / n, z: z / n, lav, ligger: b.bane.ligger }; }); }
 
   sett(tau: number) {
     this.mesh.visible = tau >= 0; const T = tau - this.forsink; if (T >= this.slutt && this.ferdig) return; this.ferdig = tau >= this.slutt;

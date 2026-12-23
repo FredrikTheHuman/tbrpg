@@ -5,8 +5,8 @@
 import { Group, Quaternion, Vector3 } from 'three';
 import type { Pose, WorldEvent } from '../../lab/types.ts';
 import type { Uhell } from '../../lab/uhell.ts';
-import { profilAv } from '../../lab/catalog.ts';
-import type { Plate, Vaeskefarge } from '../effects/index.ts';
+import { profileRadius } from '../../lab/profiles.ts';
+import { Straale, type Plate, type Vaeskefarge } from '../effects/index.ts';
 import { Skaar } from '../vessel/skaar.ts';
 import { klem, mykt, tilQ, tilV, type Ctx } from './felles.ts';
 import { Forlop, type Forlopsdata, type Glass } from './forlop.ts';
@@ -45,7 +45,7 @@ export class Uhellscene {
       for (const [id, s] of f.skaar) { s.mesh.userData.id = id; this.lose.get(id)?.dispose(); this.lose.delete(id); } this.forlop.set(u, f); this.gruppe.add(f.gruppe);
       if (alder > 2.5) { f.lydtegn.length = 0; f.hopp(alder); continue; }
       for (const id of u.veltet) { const t = c.ting.get(id); if (t && w.objekt(id)?.state.veltet) this.velt(t, u); }
-      if (u.slag === 'propp' || u.slag === 'eksplosjon') for (const id of u.veltet) { const t = c.ting.get(id), o = w.objekt(id); if (t && o && !o.state.veltet && !profilAv(o)) this.skyt(t, u); }
+      if (u.slag === 'propp' || u.slag === 'eksplosjon') for (const id of u.veltet) { const t = c.ting.get(id), o = w.objekt(id); if (t && o && !o.state.veltet && !o.state.knust && t.hoyde < 0.2) this.skyt(t, u); }
     }
   }
   // ---------------------------------------------------------------- sakte film
@@ -86,10 +86,23 @@ export class Uhellscene {
     });
   }
 
+  /** Et sprukket glass lekker gjennom sprekken: en tynn stråle nedover utsiden, og så lenge det er noe igjen over den. */
+  private lekk(fx: number) {
+    for (const t of this.c.ting.values()) {
+      const v = t.view, o = t.o; let s = this.lekker.get(t.id); if (!v || !o.state.sprukket || o.state.knust) { if (s) { s.dispose(); this.lekker.delete(t.id); } continue; }
+      const mL = o.mix?.volume ?? 0, y = Math.min(2.4, v.flate.y * 70), renner = mL > 0.4 && y > 0.3; if (!s && !renner) continue; if (!s) { s = new Straale(); this.lekker.set(t.id, s); this.gruppe.add(s.object); }
+      const R = profileRadius(v.profile.outer.slice(1), y) * 0.01, a = 1.15, p = t.object.localToWorld(_p.set(R * Math.cos(a), y * 0.01, R * Math.sin(a))), lag = t.vist?.lag.at(-1), rate = renner ? 2.2 : 0; s.utlop(rate, fx);
+      s.update(fx, { rate, fraX: p.x, fraY: p.y, fraZ: p.z, tilX: p.x + 0.013 * Math.cos(a), tilY: v.underlag, tilZ: p.z + 0.013 * Math.sin(a), visk: 1, sigma: lag?.sigma ?? VANN.sigma, turbiditet: lag?.turbiditet ?? 0, spredfarge: lag?.spredfarge ?? VANN.spredfarge });
+      if (renner) this.c.lyd.sett('helling', `lekk${t.id}`, 0.12, { pan: this.c.pan(p) });
+    }
+    for (const [id, s] of this.lekker) if (!this.c.ting.has(id)) { s.dispose(); this.lekker.delete(id); }
+  }
+  private lekker = new Map<string, Straale>();
+
   oppdater(fx: number) {
     const { c } = this, w = c.world; this.rist = 0;
     if (this.film) { const tau = w.t - this.filmU!.t; this.film.gruppe.visible = tau > 0; if (tau > this.film.tau) this.film.oppdater(tau - this.film.tau, c.lys, this.film.d.rolig ? 0.12 : 1); for (const t of c.ting.values()) t.skaar = null; return; }
-    this.klokke += fx;
+    this.klokke += fx; this.lekk(fx);
     for (const [u, f] of [...this.forlop]) {
       if (!w.uhell.includes(u) || f.borte) { f.dispose(); this.forlop.delete(u); continue; }
       for (const [id, s] of f.skaar) if (!w.objekt(id)?.state.knust) { s.dispose(); f.skaar.delete(id); }
@@ -104,5 +117,5 @@ export class Uhellscene {
     }
     for (const [id, s] of this.lose) if (!w.objekt(id)?.state.knust) { s.dispose(); this.lose.delete(id); }
   }
-  dispose() { for (const f of this.forlop.values()) f.dispose(); for (const s of this.lose.values()) s.dispose(); this.gruppe.removeFromParent(); }
+  dispose() { for (const f of this.forlop.values()) f.dispose(); for (const s of this.lose.values()) s.dispose(); for (const s of this.lekker.values()) s.dispose(); this.gruppe.removeFromParent(); }
 }

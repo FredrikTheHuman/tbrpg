@@ -210,11 +210,12 @@ export class FasteStoffer {
     return null;
   }
   /** Punkter langs det første stykket av stoffet (lokale cm, w = radius), der fargen fra katoden samler seg. */
-  langs(sub: string): Vector4[] {
+  langs(sub: string, /** Hodet, spissen og kneet på en spiker, der jernet går i løsning. */ ender = false): Vector4[] {
     for (const e of this.g.values()) if (e.nokkel.startsWith(sub + '|')) {
       const g = e.mesh.geometry; if (!g.boundingBox) g.computeBoundingBox();
       const L = g.boundingBox!.max.x, b = e.nokkel.includes('|spiker|') ? 0.8 : 0.55 + g.boundingBox!.max.z, v = new Vector3();
-      return (e.boyd ? [-1.35, 1.35] : [-0.42 * L, 0, 0.42 * L]).map((x) => { e.boyd ? boy(x, v) : v.set(x, 0, 0); v.applyMatrix4(e.M[0]).multiplyScalar(100); return new Vector4(v.x, v.y, v.z, b); });
+      if (ender && !e.nokkel.includes('|spiker|')) return [];
+      return (ender ? (e.boyd ? [-2.35, 2.4, 0] : [-0.94 * L, 0.97 * L]) : e.boyd ? [-1.35, 1.35] : [-0.42 * L, 0, 0.42 * L]).map((x) => { e.boyd ? boy(x, v) : v.set(x, 0, 0); v.applyMatrix4(e.M[0]).multiplyScalar(100); return new Vector4(v.x, v.y, v.z, ender ? 0.5 : b); });
     }
     return [];
   }
@@ -304,10 +305,10 @@ export class FasteStoffer {
     const u = { uBel: { value: new Color() }, uBelM: { value: 0 }, uDek: { value: 0 }, uVatY: { value: 1e3 }, uEnder: { value: 0 }, uKne: { value: f.boyd ? 1 : 0 }, uBlank: { value: 0 } }, stoy = fxUniforms().uStoy;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u, { uStoyF: stoy });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys, vHoy, vEnde; uniform float uKne;\n#ifdef BAAND\nattribute float langs; varying float vLangs;\n#endif').replace('#include <project_vertex>', '#include <project_vertex>\nvHoy=(modelMatrix*instanceMatrix*vec4(transformed,1.)).y;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float kl=length(position); vEnde=max(smoothstep(1.3,2.3,kl),uKne*(1.-smoothstep(.35,.95,kl))); } vFast=position+vec3(float(gl_InstanceID)*.37);\n#ifdef BAAND\nvLangs=langs;\n#endif\n vLys=fract(sin(float(gl_InstanceID)*12.9898)*43758.5453);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys, vHoy, vEnde; uniform float uVatY,uEnder; uniform highp sampler3D uStoyF; uniform vec3 uBel; uniform float uBelM,uDek,uBlank; float gBel,gBlank;\n#ifdef BAAND\nvarying float vLangs;\n#endif')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying vec3 vLokal; varying float vLys, vHoy;\n#ifdef BAAND\nattribute float langs; varying float vLangs;\n#endif').replace('#include <project_vertex>', '#include <project_vertex>\nvHoy=(modelMatrix*instanceMatrix*vec4(transformed,1.)).y;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLokal=position; vFast=position+vec3(float(gl_InstanceID)*.37);\n#ifdef BAAND\nvLangs=langs;\n#endif\n vLys=fract(sin(float(gl_InstanceID)*12.9898)*43758.5453);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying vec3 vLokal; varying float vLys, vHoy; uniform float uVatY,uEnder,uKne; uniform highp sampler3D uStoyF; uniform vec3 uBel; uniform float uBelM,uDek,uBlank; float gBel,gBlank;\n#ifdef BAAND\nvarying float vLangs;\n#endif')
         .replace('#include <color_fragment>', `#include <color_fragment>
-          { vec4 s=texture(uStoyF,vFast*.55), s2=texture(uStoyF,vFast*2.3); float n=.6*s.x+.4*s2.y, dk=uEnder>.5?1.-pow(1.-uDek,3.4):uDek; float g0=mix(.76,.2,dk); gBel=uDek<=0.?0.:smoothstep(g0-.06,g0+.06,n)*(uEnder>.5?smoothstep(.25,.75,vEnde+(s.y-.5)*.5):1.)*smoothstep(.0006,-.0004,vHoy-uVatY+(s2.z-.5)*.0016); /* bare der metallet er i løsningen */
+          { vec4 s=texture(uStoyF,vFast*.55), s2=texture(uStoyF,vFast*2.3); float n=.6*s.x+.4*s2.y, kl=length(vLokal), vEnde=max(smoothstep(1.25,2.35,kl),uKne*(1.-smoothstep(.3,1.,kl))), dk=uEnder>.5?1.-pow(1.-uDek,3.4):uDek; float g0=mix(.76,.2,dk); gBel=uDek<=0.?0.:smoothstep(g0-.06,g0+.06,n)*(uEnder>.5?smoothstep(.25,.75,vEnde+(s.y-.5)*.5):1.)*smoothstep(.0006,-.0004,vHoy-uVatY+(s2.z-.5)*.0016); /* bare der metallet er i løsningen */
             gBlank=uBlank;
             #ifdef BAAND
             /* oksidhinna gjør båndet grått og matt. Der det er skrapt, er metallet lyst og blankt, med fine riper på langs */

@@ -34,6 +34,7 @@ Gir motoren feil svar, skal du ikke tilpasse teksten eller kravet i stillhet. Sk
 - Alt på benken står i `utstyr` med riktig antall, og alt i `utstyr` blir brukt. Det samme gjelder stoff-id-ene i `kjemikalier`.
 - Ingenting overlapper eller står utenfor arbeidsflaten, og det søles ikke mer enn 0,3 mL i et steg.
 - Farer som motoren melder, er omtalt i `hms.tekst`.
+- Det skjer ikke noe uhell (`src/lab/uhell.ts`) i et steg klassen skal gjøre. Er uhellet meningen, har steget `bareILaben: true`, og da må det skje.
 - `slutning` står bare på steg med `observer`. Har ett steg slutning, har forsøket også `oppsummering` med to til fire funn og `svar`.
 - Desimalkomma i teksten, mL og L med stor L, 1–5 avsnitt bakgrunn og minst tre steg.
 
@@ -84,6 +85,21 @@ Står det en forklaring i `observer`, flytter du den til `slutning`. Ellers får
 Mønstrene er `alkalimetaller-i-vann` (naturfag), `serie-og-parallell` (strøm), `titrering-sterk-syre` (kjemi 1), `daniell-celle` (kjemi 2) og `jodklokke` (utforsk).
 `node tools/kjemi/forsok.ts --slutninger` viser hvilke forsøk som mangler dem, og hva som er galt med dem som finnes. Riggen krever lengdene og sier fra når slutningen er nesten lik observasjonen.
 Kontroller tallene mot rapporten fra `node tools/kjemi/forsok.ts <id>` før du skriver dem.
+
+## Uhell med vilje: `bareILaben`
+
+Noen regler forstår man først når man ser hva som skjer uten dem. I laben kan klassen se det trygt. Mønsteret er det siste steget i `alkalimetaller-i-vann`, der natriumbiten er for stor.
+
+- Sett steget sist, så forsøket er ferdig for den som gjør det i klasserommet. Kortet og håndboka skriver «Bare her i laben. Gjør det aldri på ordentlig.» over steget.
+- Endre bare én ting fra det trygge forsøket. Da viser uhellet hvorfor regelen finnes.
+- Hent stoffet med `tilsett` i steget. Mengden skal ikke stå i `kjemikalier`, for lista er det læreren henter.
+- `slutning` sier hvorfor regelen er som den er, med tall: «Dobbelt så lang kant gir åtte ganger så mye metall …»
+- `hms.tekst` sier at steget bare finnes i laben.
+
+```ts
+{ tekst: 'Hva om biten er for stor? …', bareILaben: true, handlinger: [ …, { a: 'vent', til: { t: 'hendelse', id: 'uhell:alkalimetall', obj: 'kar' }, maks: 20, fart: 1 }, { a: 'vent', s: 4, fart: 1 }],
+  ferdig: { t: 'hendelse', id: 'uhell:alkalimetall', obj: 'kar' } }
+```
 
 ## Benken
 
@@ -159,7 +175,8 @@ Det teksten ber eleven gjøre med hendene, skal «Vis meg» vise. Alt dette er v
 | se om glasset har frosset fast | `{ a: 'løft', id: 'beger' }`. Sitter det fast i skåla under, blir den med opp |
 | dott i åpningen | `bomullsdott` (`storrelse: 'glassull'` når det blir varmt) og `plasser`. Den slipper gass ut. Ta den bort før du heller noe i |
 | verneskjold | `verneskjold` er en klar plate på to føtter. Den står i veien for det som er bak, så sett den med `flytt` når alt er klart. Brillene og hanskene heter `vernebriller` |
-| ta av lokket på en isoporkopp | `{ a: 'sett', id: 'kopp', felt: 'lokk', verdi: false }`. Se ned i den med `vinkel: [0, 55]` |
+| ta av lokket på en isoporkopp | `{ a: 'sett', id: 'kopp', felt: 'lokk', verdi: false }`, før du heller, tilsetter, rører eller tømmer. Legg det på igjen når du er ferdig, og si begge deler i teksten. Føleren står i hullet midt i lokket. Se ned i koppen med `vinkel: [0, 55]` |
+| veie noe riktig | `koble-fra` ledninger og slanger, ta ut føleren og tørk staven først. Det som henger i, drar i vekta. `tests/handbok-orden.ts` sier fra om dette, om helling gjennom lokk, propp og urglass, og om avlesninger teksten ber om og steget mangler |
 
 Å sette et rør eller en sylinder i sporet `oppsamling` skjer rolig: Røret fylles fra karet, åpningen lukkes, røret snus og senkes, og lokket tas bort under vann. Står det en `krok`-elektrode med tuppen opp i karet, går røret ned over den. Da er `i` elektroden: `{ a: 'plasser', id: 'ror', i: 'anode' }`.
 

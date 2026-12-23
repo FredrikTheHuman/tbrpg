@@ -10,7 +10,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ERSTATNINGER, SAVNEDE } from '../src/chem/ikke-i-skapet.ts';
+import { ERSTATNINGER, LIGNENDE, SAVNEDE } from '../src/chem/ikke-i-skapet.ts';
 import { slaaOpp } from '../src/chem/oppslag.ts';
 import { tolk } from '../src/chem/parse.ts';
 import { normaliser, postene } from '../src/chem/search.ts';
@@ -58,6 +58,10 @@ describe('de 350 navnene fra første ordprøve', () => {
   const svaret = (ord: string): string | null => { const t = tolk(ord); return t.stoff ? (/Laben har ikke/.test(t.advarsel ?? '') ? '=' : slaaOpp(ord).rettet ? '~' : '') + t.stoff.id : t.forslag.length ? `?${t.forslag.map((x) => x.stoff.id).join('|')}` : null; };
   it('får svaret de skal ha', () => {
     expect(les<Rad>('runde1').flatMap(([ord, svar, fasit]) => { const er = svaret(ord), l = er?.startsWith('?') ? er.slice(1).split('|') : []; return er === svar || svar?.startsWith('?') && l.length > 0 && svar.slice(1).split('|').every((x) => l.includes(x)) ? [] : [`«${ord}» (${fasit}): ventet ${svar}, fikk ${er}`]; })).toEqual([]);
+  });
+  it('laben sier aldri at den mangler noe som står i skapet', () => {
+    const eier = new Map(postene().flatMap((p) => [p.s.navn, ...p.s.trivial].map((x): [string, string] => [normaliser(x), p.s.id])));
+    expect(LIGNENDE.flatMap((ord) => { const id = eier.get(normaliser(ord)), s = slaaOpp(ord); return id && s.stoff?.id !== id ? [`${ord}: ${s.stoff?.id}, men ${id} står i skapet`] : []; })).toEqual([]);
   });
   it('et navn laben ikke forstår, får alltid en ferdig utfylt beskjed eller noe å velge blant', () => {
     expect(les<Rad>('runde1').flatMap(([ord]) => { const t = tolk(ord), s = `${t.feil ?? ''} ${t.advarsel ?? ''}`; return (t.stoff || t.forslag.length || t.feil) && !/undefined|NaN|null|\[object/.test(s) ? [] : [`${ord}: ${s}`]; })).toEqual([]);

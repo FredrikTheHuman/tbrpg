@@ -152,7 +152,7 @@ export class Pipeline {
 
   constructor(readonly canvas: HTMLCanvasElement, kvalitet: Kvalitetsvalg = 'auto') {
     const r = (this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' }));
-    r.autoClear = false; r.toneMapping = NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = false;
+    r.autoClear = false; r.toneMapping = NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = false; r.debug.checkShaderErrors = import.meta.env.DEV; // hver sjekk er tre turer til skjermkortet og tilbake per program
     this.mFxaa.fragmentShader = FXAAShader.fragmentShader; this.mFxaa.vertexShader = FXAAShader.vertexShader; this.mFxaa.needsUpdate = true;
     this.pm.frustumCulled = false; this.ps.add(this.pm); this.gputid = new Gputid(r.getContext() as WebGL2RenderingContext);
     this.scene.background = new Color(0x202225);

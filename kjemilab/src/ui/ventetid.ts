@@ -51,6 +51,12 @@ export class Anslag {
 }
 const ny = (): Tilstand => ({ andel: 0, brukt: 0, igang: false });
 
+/** Omtrent hvor mange sekunder hver fil tar å hente og pakke ut. Lyskartene er det meste av arbeidet. */
+const FILVEKT: [RegExp, number][] = [[/rom-lys-dag/, 2], [/rom-omgivelse-dag/, 1.5], [/rom\.glb/, 1.2], [/utstyr\.glb/, 0.8], [/-morkt\.exr/, 0.6], [/rom-benk-dag\.exr/, 0.35]];
+export const filvekt = (url: string): number => FILVEKT.find(([r]) => r.test(url))?.[1] ?? 0.1;
+/** Alle filene det første bildet trenger. */
+export const FILER = 9.2;
+
 /** Andelen av programmene som er laget. De som er i arbeid nå, regnes som halvferdige, ellers hopper anslaget hver gang et stort program blir ferdig. Er nesten ingen ferdige, sier de i arbeid heller ingenting. */
 export function programandel(L: { vekt: number; ferdig: boolean }[], ventet: number, traader = 4): number {
   let gjort = 0, halvt = 0, sum = 0, n = 0; for (const p of L) { sum += p.vekt; if (p.ferdig) gjort += p.vekt; else if (n++ < traader) halvt += p.vekt * 0.5; }

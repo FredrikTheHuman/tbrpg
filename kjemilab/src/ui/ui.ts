@@ -77,7 +77,7 @@ export class Ui implements Kontekst {
     this.paneler = [new Kjemikalieskap(this), new Utstyrsskap(this), new Handbok(this), new Oppslag(this), new Journalpanel(this)];
     this.inspektor = new Inspektor(this);
     this.avspiller = new Avspiller(this);
-    this.uhell = new Uhellkort(this, () => this.utsnitt());
+    this.uhell = new Uhellkort(this, () => { this.visTid(); this.utsnitt(); });
     this.meny = { k: this, endre: (d) => this.endre(d), nullstill: () => this.nullstill(), apneBenk: (d, m) => this.apneBenk(d, m), omvisning: () => { this.sprett.lukk(false); this.apne(null); omvisning(this.rot); } };
     this.kommando = new Kommandolinje(this, (hva) => {
       if (hva === 'nullstill') this.nullstill(); else if (hva === 'hjelp') this.rot.querySelector<HTMLElement>('[data-m="hjelp"]')!.click(); else if (hva === 'angre') this.angre();
@@ -93,7 +93,7 @@ export class Ui implements Kontekst {
     this.farter = h('div.segment.fart', { role: 'group', 'aria-label': 'Tidens fart' }, FARTER.map((f) => h('button', { type: 'button', 'data-f': f, 'aria-label': f === 0.25 ? 'En fjerdedel av normal fart' : f === 1 ? 'Normal fart' : `${f} ganger normal fart`, onclick: () => { tjenester.tid.fart = f; this.settPause(false); } }, `${String(f).replace('0.25', '¼')}×`)));
 
     this.rot = h('div.kl', { 'data-tema': this.inn.tema }, ghsSprite(), this.skinne, this.panel, this.lagTopp(), this.inspektor.el,
-      h('div.bunn', null, this.naa, this.avspiller.el, this.kommando.el), this.varsler, this.uhell.el, this.etikett, this.sprett.el);
+      h('div.bunn', null, this.uhell.rydd, this.naa, this.avspiller.el, this.kommando.el), this.varsler, this.uhell.el, this.etikett, this.sprett.el);
     rot.append(this.rot);
     this.naa.onclick = () => { const o = this.naa.dataset.obj; if (o) { this.velg(o); this.send('kameraMot', o); } };
     this.visTid();
@@ -119,7 +119,7 @@ export class Ui implements Kontekst {
     if (this.inspektor.taMal(id)) return;
     const o = id ? this.t.lab.hent(id) : undefined;
     const ny = o?.id ?? null, endret = ny !== this.id;
-    this.id = ny; if (ny) this.sistId = ny;
+    this.id = ny; if (ny) { this.sistId = ny; this.uhell.lukk(); } // kortet og inspektøren står på samme plass
     this.inspektor.vis(o ?? null);
     if (endret && ny && erSmal()) {
       if (this.apent) this.apne(null); // på mobil ligger panelet oppå, og da ser man ikke det man nettopp valgte
@@ -265,11 +265,14 @@ export class Ui implements Kontekst {
 
   private hendelse(e: WorldEvent): void {
     if (e.type === 'objekt' && e.hva === 'fjernet' && e.obj === this.id) queueMicrotask(() => { if (this.id && !this.t.lab.hent(this.id)) this.velg(null); });
-    if (e.type === 'melding' && !(this.t.runner?.modus === 'demo' && /^Kretsen er ikke sluttet/.test(e.tekst))) this.varsel(e.niva, e.tekst, { obj: e.obj });
+    // Et uhell med vilje i «Vis meg»: Kortet nederst sier alt at det bare er her i laben, og varslene ville ligget over det klassen skal se.
+    const r = this.t.runner, medVilje = r?.modus === 'demo' && !!r.forsok?.steg[r.steg]?.bareILaben;
+    if (e.type === 'melding' && !(medVilje && e.niva === 'fare') && !(r?.modus === 'demo' && /^Kretsen er ikke sluttet/.test(e.tekst))) this.varsel(e.niva, e.tekst, { obj: e.obj });
     const p = this.logg.ta(e);
     if (!p || e.type !== 'kjemi') return;
     if (e.ev.kind === 'fargeendring') p.hvorfor = this.fargeskifte(e.obj);
     if (this.uhell.forteller(e.ev.id)) return;
+    if (e.ev.kind === 'fare' && medVilje) return;
     if (e.ev.kind === 'fare') this.varsel('fare', e.ev.tekst, { obj: e.obj, tittel: e.ev.navn ? stor(e.ev.navn) : undefined });
     else if (e.ev.kind === 'fargeendring' && performance.now() < this.naaTil && this.naa.dataset.obj === e.obj) { // hører til reaksjonen som alt står der
       let s = this.naa.querySelector('.farge'); if (!s) this.naa.append((s = h('span.farge'))); s.textContent = p.hvorfor ?? ''; this.naaTil = performance.now() + 7000;

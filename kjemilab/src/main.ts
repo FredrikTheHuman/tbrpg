@@ -9,10 +9,11 @@ import { World } from './lab/world.ts';
 import { Lyd } from './render/lyd.ts';
 import type { Kvalitetsvalg } from './render/pipeline.ts';
 import { LabScene } from './render/scene.ts';
-import { lagTjenester } from './ui/koble.ts';
+import { lagTjenester, rotete } from './ui/koble.ts';
 import { Lasteskjerm } from './ui/lasteskjerm.ts';
 import type { Innstillinger, TidTjeneste } from './ui/tjenester.ts';
 import { Ui } from './ui/ui.ts';
+import { FILER, filvekt } from './ui/ventetid.ts';
 
 const BENK = 'kjemilab.benk', sok = new URLSearchParams(location.search), $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
@@ -27,18 +28,18 @@ const las = new Lasteskjerm($('#lasting')), framdrift = (del: 'program' | 'tegn'
 
 async function start() {
   // Når alle filene er hentet, settes rommet sammen i ett strekk.
-  const FILER = 25; DefaultLoadingManager.onProgress = (_u, n, av) => { las.meld('hent', n / Math.max(av, FILER)); if (n >= Math.max(av, FILER)) las.meld('bygg', 0, true); };
+  const hentet = new Set<string>(); DefaultLoadingManager.onProgress = (url, n, av) => { hentet.add(url); const alt = n >= Math.max(av, 25); las.meld('hent', alt ? 1 : Math.min(0.97, [...hentet].reduce((s, u) => s + filvekt(u), 0) / FILER)); if (alt) las.meld('bygg', 0, true); };
 
   const world = new World(), runner = new Runner(world), tid: TidTjeneste = { pause: false, fart: 1 }, lyd = new Lyd(), inn = lagret<Partial<Innstillinger>>('kjemilab.innstillinger') ?? {}, ren = sok.has('ren');
   if (ren) try { localStorage.setItem('kjemilab.omvist', 'true'); } catch { /* privat modus */ }
   const lab = await LabScene.last($<HTMLCanvasElement>('#lab'), world, { kvalitet: (sok.get('kvalitet') as Kvalitetsvalg | null) ?? inn.kvalitet ?? 'auto', modus: inn.tema === 'mørk' ? 'mørkt' : 'dag', lyd, framdrift, vedSkjermkort: (mangler) => las.uteSkjermkort(mangler) });
   las.meld('hent', 1); DefaultLoadingManager.onProgress = () => {};
 
-  const benk = ren ? null : lagret<{ objekter?: unknown[] }>(BENK); let hentet = false;
-  if (benk?.objekter?.length) try { world.restore(JSON.stringify(benk)); hentet = true; } catch { world.clear(); }
-  if (!hentet && !ren) for (const a of START) world.do(a, { straks: true });
+  const benk = ren ? null : lagret<{ objekter?: unknown[] }>(BENK); let gjenopptatt = false;
+  if (benk?.objekter?.length) try { world.restore(JSON.stringify(benk)); gjenopptatt = true; } catch { world.clear(); }
+  if (!gjenopptatt && !ren) for (const a of START) world.do(a, { straks: true });
 
-  const ui = new Ui($('#app'), lagTjenester({ world, tid, runner, forsok: () => FORSOK, uhell: { forklar: forklarUhell, rolig: (u) => lab.uhell.rolig(u), kanFilmes: (u) => lab.harFilm(u), spill: () => lab.spillFilm(), stopp: () => lab.stoppFilm(), framdrift: () => lab.film?.andel ?? null }, benkPunkt: (x, y) => lab.benkPunkt(x, y), objektVed: (x, y) => lab.objektVed(x, y) }));
+  const ui = new Ui($('#app'), lagTjenester({ world, tid, runner, forsok: () => FORSOK, uhell: { forklar: forklarUhell, rolig: (u) => lab.uhell.rolig(u), kanFilmes: (u) => lab.harFilm(u), spill: () => lab.spillFilm(), stopp: () => lab.stoppFilm(), framdrift: () => lab.film?.andel ?? null, rotete: () => rotete(world) }, benkPunkt: (x, y) => lab.benkPunkt(x, y), objektVed: (x, y) => lab.objektVed(x, y) }));
   let valgt: string | null = null;
   lab.mottaker = { velg: (id) => ui.velg(id), pek: (id, x, y) => ui.pek(id, x, y), valgt: () => valgt, mal: () => ui.mal, kanVaereMal: (id) => ui.kanVaereMal(id), laast: () => runner.modus === 'demo' && runner.spiller };
   const bruk = (i: Innstillinger, forste = false) => {

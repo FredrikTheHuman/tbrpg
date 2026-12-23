@@ -85,6 +85,11 @@ class Flokk {
 type P4 = readonly [number, number, number, number];
 /** Lyset fra smellet, felles for alt som er i lufta: sted, farge og styrke akkurat nå. */
 export const glimtUniforms = (): { uGlimtP: IUniform<Vector3>; uGlimtF: IUniform<Vector3> } => ({ uGlimtP: { value: v3() }, uGlimtF: { value: v3() } });
+/** Vannflaten i et glass som fortsatt er helt. */
+export interface Flate { x: number; z: number; r: number; y: number }
+/** Når det som kastes opp, faller ned i glasset igjen. Null når det lander utenfor. */
+export function tilbake(p: P3, v: P3, k: number, f: Flate): number | null { const t = landing(p, v, k, null, f.y).t, e = (1 - Math.exp(-k * t)) / k; return Math.hypot(p[0] + v[0] * e - f.x, p[2] + v[2] * e - f.z) < f.r ? t : null; }
+
 type Glimtu = ReturnType<typeof glimtUniforms>;
 
 // ================================================================ vann i lufta og på benken
@@ -133,6 +138,7 @@ void main(){
     float rr=dot(vQ,vQ); if(rr>1.) discard; vec3 op=normalize(cross(vA,vB)); if(dot(op,V)<0.) op=-op;
     vec3 N=normalize(op+(vA*vQ.x+vB*vQ.y)*(.35+.5*rr)); float cm=vI.z*.5*(1.-rr)+.004;
     k=uHarFarge>.5?vaeskekropp(N,V,cm,gl_FragCoord.xy,vI.z*14.*gl_FragCoord.w,mat3(viewMatrix)):lysOgGrums(miljo(-V,3.),N,V,cm);
+    if(abs(op.y)<.5) k=mix(k,miljo(normalize(-V-(vA*vQ.x+vB*vQ.y)*1.1),2.5),.7); /* på skjoldet er dråpen en linse: himmelen nederst, benken øverst */
     k*=1.+.30*rr*dot(normalize(vA*vQ.x+vB*vQ.y+1e-5),-uLysR); a=smoothstep(1.,.80,rr)*vI.y;
   } else {
     float s=vQ.x*(1.+vI.x), x=sign(s)*max(abs(s)-vI.x,0.), rr=x*x+vQ.y*vQ.y; if(rr>1.) discard;
@@ -149,12 +155,12 @@ void main(){
     });
     settBlanding(m, 'legg-til'); super(maks, ['aP', 'aV', 'aL'], m, FX_ORDEN.utenfor); this.u = u;
   }
-  fyll(D: readonly Draape[], plate: Plate | null, farge?: Vaeskefarge) {
+  fyll(D: readonly Draape[], plate: Plate | null, farge?: Vaeskefarge, kar: Flate | null = null) {
     this.toem(); this.slutt = 0; if (plate) (this.u.uPlateN.value as Vector3).set(plate.nx, 0, plate.nz);
     if (farge) { (this.u.uSigma.value as Vector3).set(...(farge.sigma as [number, number, number])); this.u.uTurb.value = farge.turbiditet; rgb(farge.spredfarge, this.u.uSpredF.value); }
     for (const d of D) {
       // Små dråper bremses fort av lufta. En på 1 mm mister halve farten på omtrent et sekund.
-      const k = 0.35 + 0.00055 / d.r, l = landing(d.p, d.v, k, plate), f = d.t ?? 0; this.legg([...d.p, f], [...d.v, k], [l.t, d.r, l.hvor, this.r()]); this.slutt = Math.max(this.slutt, f + l.t + (l.hvor === 2 ? 9 : 0.1));
+      const k = 0.35 + 0.00055 / d.r, ned = kar && tilbake(d.p, d.v, k, kar), l = ned ? { t: ned, hvor: 0 } : landing(d.p, d.v, k, plate), f = d.t ?? 0; this.legg([...d.p, f], [...d.v, k], [l.t, d.r, l.hvor, this.r()]); this.slutt = Math.max(this.slutt, f + l.t + (l.hvor === 2 ? 9 : 0.1));
     }
   }
   /** `eks` er lukkertiden i bildet: lang gir streker, kort gir perler. */
@@ -222,7 +228,7 @@ void main(){
 
 // ================================================================ røykhaler
 
-export interface Haleledd { p: P3; t: number }
+export interface Haleledd { p: P3; t: number; /** Hvor mye røyk det er igjen per lengde, 0–1: en bit som flyr fort, legger etter seg lite. */ tett?: number }
 export interface Hale { ledd: Haleledd[]; liv: number; bredde: number; tett: number }
 /** Røyken etter en bit som brenner: et bånd gjennom lufta der biten har vært. Ligger biten stille, blir det en tråd som stiger. */
 export class Haler extends Flokk {
@@ -240,16 +246,16 @@ vec4 sted(vec4 k){
 void main(){
   float e=position.x+.5, a=uTau-mix(aP.w,aQ.w,e), x=a/aR.x; vI=vec4(0.); vW=vec3(0.); gl_Position=vec4(2.,2.,2.,1.); if(uTau<=aP.w||uTau-aQ.w>aR.x) return;
   vec4 F=sted(aF), P=sted(aP), Q=sted(aQ), E=sted(aE), A=e<.5?F:P, B=e<.5?Q:E, c=e<.5?P:Q; if(max(max(F.z,P.z),max(Q.z,E.z))>-.05) return;
-  vec2 d=B.xy/-B.z-A.xy/-A.z; float l=length(d); d=l>1e-6?d/l:vec2(0.,1.); a=max(a,0.); float w=aR.y*(.16+1.5*a/(a+.6));
+  vec2 d=B.xy/-B.z-A.xy/-A.z; float l=length(d); d=l>1e-6?d/l:vec2(0.,1.); a=max(a,0.); float w=aR.y*(.13+1.9*a/(a+.55));
   c.xy+=vec2(-d.y,d.x)*position.y*2.*w; vW=(vec4(c.xyz-viewMatrix[3].xyz,0.)*viewMatrix).xyz;
-  vI=vec4(position.y*2.,aR.z*pow(max(0.,1.-x),1.5)/(1.+2.6*a),w,a); gl_Position=projectionMatrix*c;
+  vI=vec4(position.y*2.,aR.z*pow(max(0.,1.-x),1.5)/(1.+4.5*a),w,a); gl_Position=projectionMatrix*c;
 }`,
       fragmentShader: /* glsl */ `${FELLES}
 uniform vec3 uGlimtP,uGlimtF,uLysR; uniform float uLys; varying vec3 vW; varying vec4 vI;
 void main(){
   if(vI.y<=.001) discard; float z=1./gl_FragCoord.w, rom=uHarDybde>.5?clamp((sceneZ(gl_FragCoord.xy)-z)/(vI.z*.8)+.35,0.,1.):1.; if(rom<=0.) discard;
   float g1=min(1.,vI.w*1.8); vec3 s=vW*vec3(4.6,3.2,4.6)-vec3(0.,vI.w*.16,0.); vec3 w=stoy3(s*.6); s+=w*.10; float n=stoy1(s)*.7+stoy1(s*2.3)*.55+stoy1(s*5.)*.35*smoothstep(.004,.02,vI.z);
-  float r=abs(vI.x+w.x*.55*g1), d=1.-r*1.2+n*mix(.35,1.9,g1)-.28*g1; d=smoothstep(0.,1.1,d)*smoothstep(1.,.5,abs(vI.x)); float a=(1.-exp(-d*vI.y*2.6))*rom; if(a<.003) discard;
+  float r=abs(vI.x+w.x*.55*g1), d=1.-r*1.2+n*mix(.35,1.9,g1)-.28*g1; d=smoothstep(0.,1.1,d)*smoothstep(1.,.5,abs(vI.x)); float k=1.-vI.x*vI.x, a=(1.-exp(-d*k*k*vI.y*2.3))*rom; if(a<.003) discard;
   vec3 L=miljo(vec3(0.,1.,0.),6.)*.55+miljo(uLysR,4.5)*.42+miljo(normalize(cameraPosition-vW),6.)*.18; vec3 g=uGlimtP-vW; float d2=dot(g,g); vec3 c=uLys*(L*(.86+.22*n)+uGlimtF*.7*.022/(d2+.022));
   gl_FragColor=vec4(c*a,a);
   #include <tonemapping_fragment>
@@ -260,7 +266,7 @@ void main(){
   }
   fyll(H: readonly Hale[], lys = 1) {
     this.toem(); this.slutt = 0; this.u.uLys.value = lys; const k = (l: Haleledd): P4 => [...l.p, l.t];
-    for (const h of H) { const L = h.ledd, fro = this.r(); for (let i = 0; i + 1 < L.length; i++) this.legg(k(L[Math.max(0, i - 1)]), k(L[i]), k(L[i + 1]), k(L[Math.min(L.length - 1, i + 2)]), [h.liv, h.bredde, h.tett, fro]); this.slutt = Math.max(this.slutt, L[L.length - 1].t + h.liv); }
+    for (const h of H) { const L = h.ledd, fro = this.r(); for (let i = 0; i + 1 < L.length; i++) this.legg(k(L[Math.max(0, i - 1)]), k(L[i]), k(L[i + 1]), k(L[Math.min(L.length - 1, i + 2)]), [h.liv, h.bredde, h.tett * (L[i].tett ?? 1), fro]); this.slutt = Math.max(this.slutt, L[L.length - 1].t + h.liv); }
   }
   sett(tau: number) { this.u.uTau.value = Math.min(tau, this.slutt); this.object.visible = this.n > 0 && tau > 0 && tau < this.slutt; }
   get ferdigVed() { return this.slutt; }
@@ -276,23 +282,24 @@ export class Brennende extends Flokk {
     const m = new ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: u,
       vertexShader: /* glsl */ `
-attribute vec4 aA,aB; uniform float uPiksel; varying vec2 vQ; varying vec4 vI;
+attribute vec4 aA,aB; uniform float uPiksel; varying vec2 vQ; varying vec4 vI; varying float vR;
 /* aA: sted og styrke. aB: flammens retning ganger lengde, og radien til biten */
 void main(){
-  vec3 a=(viewMatrix*vec4(aA.xyz,1.)).xyz, b=(viewMatrix*vec4(aA.xyz+aB.xyz,1.)).xyz; vec2 d=b.xy-a.xy; float l=length(d); d=l>1e-6?d/l:vec2(0.,1.); vec2 n=vec2(-d.y,d.x);
-  float r=max(aB.w,1.1*-a.z/uPiksel), B=r*7.; vec2 q=vec2(position.x*2.*B, mix(-B,l+B*.6,position.y+.5)); a.xy+=n*q.x+d*q.y; a.z+=(b.z-a.z)*clamp(q.y/max(l,1e-5),0.,1.);
+  vec3 a=(viewMatrix*vec4(aA.xyz,1.)).xyz, b=(viewMatrix*vec4(aA.xyz+aB.xyz,1.)).xyz; vec2 d=b.xy-a.xy; float l=length(d); d=l>1e-6?d/l:vec2(0.,1.); vec2 n=vec2(d.y,-d.x);
+  float r=max(aB.w,1.1*-a.z/uPiksel), B=r*7.; vR=r; vec2 q=vec2(position.x*2.*B, mix(-B,l+B*.6,position.y+.5)); a.xy+=n*q.x+d*q.y; a.z+=(b.z-a.z)*clamp(q.y/max(l,1e-5),0.,1.);
   vQ=q/r; vI=vec4(l/r,aA.w,fract(aA.x*37.+aA.z*91.),min(1.,aB.w*aB.w/(r*r)+.35)); gl_Position=aA.w>.01?projectionMatrix*vec4(a,1.):vec4(2.,2.,2.,1.);
 }`,
       fragmentShader: /* glsl */ `${FELLES}
-uniform vec3 uF; uniform float uTid; varying vec2 vQ; varying vec4 vI;
+uniform vec3 uF; uniform float uTid; varying vec2 vQ; varying vec4 vI; varying float vR;
 void main(){
-  if(uHarDybde>.5&&1./gl_FragCoord.w>sceneZ(gl_FragCoord.xy)+.004) discard;
+  /* Selve biten skjules av det som står foran, men gløden går mykt over i benken. */
+  float rom=uHarDybde>.5?clamp((sceneZ(gl_FragCoord.xy)-1./gl_FragCoord.w)/(vR*4.)+1.,0.,1.):1.; if(rom<=0.) discard;
   float y=vQ.y/max(vI.x,1.), n=stoy1(vec3(vQ.x*.05+vI.z,vQ.y*.045-uTid*1.6,uTid*.5+vI.z*3.)), m=stoy1(vec3(vQ.x*.11,vQ.y*.10-uTid*2.7,vI.z*7.));
   float x=vQ.x+(n*2.2+m*1.1)*smoothstep(0.,.8,y), b=mix(1.7,2.4,smoothstep(0.,.25,y))*sqrt(max(0.,1.-y))*(1.+.35*n);
   float fl=y>-.12&&y<1.?smoothstep(1.,.25,abs(x)/max(b,.05))*smoothstep(-.12,.05,y)*(1.-.55*y):0.;
   float r2=dot(vQ,vQ), kj=exp(-r2*.9), sk=.10/(1.+r2*.5)*smoothstep(7.,2.,length(vQ));
   vec3 e=uF*(fl*2.6+sk*3.)+(uF*.5+vec3(1.,.9,.7))*(kj*9.+fl*fl*1.2);
-  gl_FragColor=vec4(e*vI.y*vI.w*uLysskala,0.);
+  gl_FragColor=vec4(e*vI.y*vI.w*rom*uLysskala,0.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,

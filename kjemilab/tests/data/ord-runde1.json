@@ -65,7 +65,7 @@
 ["solbærsaft","solbaersaft","solbærsaft"],
 ["Dextro Energy","glukose","glukose"],
 ["kamillete",null,"te/kamillete eller si fra"],
-["prosecco","=hvitvin","musserende vin / hvitvin ca. 11 %"],
+["prosecco","musserende_vin","musserende vin / hvitvin ca. 11 %"],
 ["cider","=ol","sider ca. 4,5 % (ikke eddik)"],
 ["pilsner","ol","øl 4,7 %"],
 ["maisolje","solsikkeolje","matolje"],

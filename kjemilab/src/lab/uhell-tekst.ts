@@ -35,8 +35,8 @@ const AARSAK: Record<string, Mal> = {
         `${S} gir elektroner til vannet, og det dannes hydrogen og lut. ${omtrent(t.g)} g frigjør ${omtrent(t.kJalt)} kJ${t.kJalt >= 4 ? `, nok til å koke opp ${omtrent(t.kJalt / 0.334)} mL kaldt vann` : ''}.`,
         'Når metallet er smeltet, forlater elektronene det så fort at de positive ionene som er igjen, skyver hverandre fra seg. Dråpen river seg i tynne tråder, og da reagerer alt på en gang.',
         t.trang > 1.3 ? 'I et så smalt glass har trykket ingen annen vei ut enn gjennom veggen.' : t.C > 40 ? `Vannet var ${omtrent(t.C)} °C, og da går alt fortere.` : t.papir ? 'På det våte papiret lå metallet stille, og da ble det ekstra varmt.' : ''),
-      klasserom: `Brennende metall, varm lut${u.knust.length ? ' og glasskår' : ''} flyr flere meter. Øynene er mest utsatt, og lut kan gi varig skade. Slike uhell har skjedd på skoler.`,
-      trygt: BARE_HER.has(s) ? `Skolen kan aldri ha ${s}. Det er bare mulig å prøve det her i laben, eller å se det på film. Vil dere vise mønsteret i gruppe 1, holder det med litium, natrium og kalium.`
+      klasserom: `${u.knust.length ? 'Brennende metall, varm lut og glasskår' : 'Brennende metall og varm lut'} flyr flere meter. Øynene er mest utsatt, og lut kan gi varig skade.${BARE_HER.has(s) ? '' : ' Slike uhell har skjedd på skoler.'}`,
+      trygt: BARE_HER.has(s) ? `Skolen kan aldri ha ${s}. Prøv det her i laben, eller se det på film. Vil dere vise mønsteret i gruppe 1, holder det med litium, natrium og kalium.`
         : `Bare læreren gjør forsøket, med en bit på høyst ${side ?? 3} mm i et bredt kar med minst en liter kaldt vann. Det skal stå verneskjold tett ved karet på begge sider. Alle har vernebriller, og klassen er minst to meter unna.`,
     };
   },
@@ -155,7 +155,7 @@ const AARSAK: Record<string, Mal> = {
   blanding: (u) => ({
     overskrift: 'Blandingen gikk av i ett smell',
     hva: setninger(`Stoffene i ${glasset(u)} reagerte på under et tidels sekund.`, folge(u)),
-    hvorfor: `Det ene stoffet gir fra seg oksygen eller elektroner, og det andre tar imot. Når de er finmalt og blandet, trenger ikke reaksjonen å vente på luft. Den frigjorde ${omtrent(u.kJ)} kJ.`,
+    hvorfor: `Det ene stoffet gir fra seg oksygen eller elektroner, og det andre tar imot. Da trenger ikke reaksjonen å vente på luft, og alt går på en gang. Den frigjorde ${omtrent(u.kJ)} kJ.`,
     klasserom: 'En slik blanding kan gå av av gnidning eller en gnist, mens noen har hendene i den. Det er dette som gjør hjemmelagde blandinger så farlige.',
     trygt: 'Bland aldri stoffer på måfå, og gni dem aldri sammen. Dette skal ikke gjøres på skolen, heller ikke med små mengder.',
   }),

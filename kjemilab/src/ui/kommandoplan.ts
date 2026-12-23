@@ -60,7 +60,7 @@ const KJOKKEN = /(?<![\wæøå])(?:gjær|pulver|krystaller|korn|fast|marmor|vita
 const STYKKE = /(?:spiker|spikre|biter?|strimmel|strimler|bånd|tablett(?:er)?|isbiter?|klump(?:er)?)(?:en|et|ene)?$/i;
 const LOSNING = /løsning|\d\s*m\b|mol\s?\/\s?l|molar|konsentrert|kons\.|fortynnet|mettet|\(aq\)|%/i;
 /** Stoffer der et par gram i vann ville endt med en eksplosjon. */
-const FARLIG = new Set(['Na', 'K', 'Li', 'Rb', 'Cs', 'Ca']);
+const FARLIG = new Set(['Na', 'K', 'Li', 'Rb', 'Cs', 'NaK', 'Ca']);
 /** Tolker stoffet, og velger en vanlig mengde når ingen er skrevet. */
 export function medMengde(tekst: string, k: TolkKontekst, iVann = false): Tolkning {
   const ren = tekst.trim().replace(/^(?:mer|noen|litt mer|enda mer|resten av)\s+/i, ''), t = k.kjemi.tolk(ren), s = t.stoff;

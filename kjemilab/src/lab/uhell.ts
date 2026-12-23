@@ -202,8 +202,6 @@ export function reis(w: World, o: LabObject, animert = true): void {
   const fra = w.worldPose(o.id); delete o.state.veltet;
   if (animert) w.rt(o.id).anim = { fra, t: 0, T: 0.5 };
 }
-/** Er det noe å rydde opp etter? */
-export const rotete = (w: World): boolean => w.sol.length > 0 || [...w.objects.values()].some((o) => o.state.knust || o.state.sprukket || (o.state.veltet && !o.parent));
 /** Fei opp skårene, tørk opp sølet og reis det som har veltet. Med id: bare den tingen og sølet rundt den. */
 export function ryddOpp(w: World, id?: ObjId): void {
   const p = id === undefined ? undefined : w.worldPose(id).pos;

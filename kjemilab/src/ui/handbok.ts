@@ -162,7 +162,7 @@ export class Avspiller {
     else if (svar) this.tekst.innerHTML = `<p class="kort-tittel">Svaret</p><p>${samlet(f.svar ?? '')}</p>`;
     else if (ok && s.slutning && s.observer && (demo || slutning) && !spoler) this.tekst.innerHTML = settHer(s.observer, 'Vi ser:') + (slutning ? betyr(s.slutning) : `<p class="slutning venter">${ikon('paere', 18)}<span>Hva betyr det?</span></p>`);
     else this.tekst.innerHTML = ferdig ? '<p>Forsøket er ferdig. Alt står igjen på benken, så du kan prøve videre selv.</p>'
-      : `${s.bareILaben && !ok ? bareHer : ''}<p>${ok ? `<span class="hake">${ikon('hake', 20)}<span class="kun-leser">Utført. </span></span>` : ''}${pentHtml(s.tekst)}</p>${ok || (demo && s.observer) ? (s.observer ? settHer(s.observer) : '') : s.tips ? `<p class="tips">${pentHtml(s.tips)}</p>` : ''}`;
+      : `${s.bareILaben && !ok ? bareHer : ''}<p>${ok ? `<span class="hake">${ikon('hake', 20)}<span class="kun-leser">Utført. </span></span>` : ''}${samlet(s.tekst)}</p>${ok || (demo && s.observer) ? (s.observer ? settHer(s.observer) : '') : s.tips ? `<p class="tips">${pentHtml(s.tips)}</p>` : ''}`;
     if (ferdig) {
       if (demo && !this.varFerdig) this.k.send('kameraMot', 'benk'); // hele benken, så man kan prøve videre
       if (!funn && !svar) this.tekst.append(h('button.lenke', { type: 'button', onclick: () => this.k.apne('handbok', { resultat: f.id }) }, 'Se resultat og spørsmål'));

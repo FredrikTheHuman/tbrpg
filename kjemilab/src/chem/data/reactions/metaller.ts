@@ -103,6 +103,13 @@ const metallVann: KineticReaction[] = VANN.map((d) => rx({
   fare: d.fare,
 }));
 
+const legeringVann: KineticReaction = rx({
+  id: 'metall-vann-NaK', navn: 'Natrium-kalium-legering og vann', type: ['redoks', 'gassutvikling'], stoich: { 's:NaK': -2, H2O: -6, 'aq:Na+': 2, 'aq:K+': 4, 'aq:OH-': 6, 'g:H2': 3 }, krever: ['s:NaK', 'H2O'],
+  rate: (x) => { if (x.V < 2e-5) return 0; const r = 6e-3 * x.area('NaK') * x.arr(25) * klem((x.n('H2O') / x.V - 5) / 50); if (r > 0) x.mem['brann:H2'] = 1; return r / 6; },
+  observasjon: 'Dråpen med flytende metall tar fyr i det samme den treffer vannet.', forklaring: 'Både natrium og kalium gir lett fra seg elektroner til vannet. Fordi legeringen alt er flytende, trenger den ikke å smelte først, og reaksjonen løper løpsk med en gang.',
+  effekter: { lyd: 'fres', flamme: { farge: '#c48bff', type: 'metall' }, gnister: true }, fare: 'Eksplosjonsfare.',
+});
+
 // ------------------------------------------------------------------ alkalimetall og alkohol
 /** [alkohol, RO, navn på alkoholen, reaktivitet i forhold til etanol] */
 const ALKOHOL: [string, string, string, number][] = [
@@ -396,4 +403,4 @@ const svovelsyre: KineticReaction[] = [
   }),
 ];
 
-export const METALLER: KineticReaction[] = [...metallSyre, ...alkoholat, ...alkoholatOrg, ...alkaliEddik, kobberAmmoniakk, ...metallVann, ...varmtVann, ...salpetersyre, ...messing, ...bronse, ...svovelsyre];
+export const METALLER: KineticReaction[] = [...metallSyre, ...alkoholat, ...alkoholatOrg, ...alkaliEddik, kobberAmmoniakk, ...metallVann, legeringVann, ...varmtVann, ...salpetersyre, ...messing, ...bronse, ...svovelsyre];

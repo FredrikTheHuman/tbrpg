@@ -54,8 +54,11 @@ export function albedo(R: number): number { const r = Math.min(0.94, Math.max(0,
  * Metallkorn er helt ugjennomsiktige og dekker litt mer enn volumet sier (anslag).
  */
 export function pulverfarge(f: readonly SolidVisual[]): RGB {
-  const w = f.map((q) => q.volum * (q.metallisk ? 1.2 : 1)), W = w.reduce((a, x) => a + x, 0) || 1;
-  return [0, 1, 2].map((i) => { const k = f.reduce((a, q, j) => { const R = Math.min(0.98, Math.max(0.01, q.farge[i])); return a + (w[j] / W) * ((1 - R) ** 2 / (2 * R)); }, 0); return 1 + k - Math.sqrt(k * k + 2 * k); }) as RGB;
+  const km = (g: readonly SolidVisual[]): RGB => { const W = g.reduce((a, q) => a + q.volum, 0) || 1; return [0, 1, 2].map((i) => { const k = g.reduce((a, q) => { const R = Math.min(0.98, Math.max(0.01, q.farge[i])); return a + (q.volum / W) * ((1 - R) ** 2 / (2 * R)); }, 0); return 1 + k - Math.sqrt(k * k + 2 * k); }) as RGB; };
+  // Metallkorn slipper ikke lys gjennom seg. De ligger side om side med de andre kornene, og legger seg utenpå dem når de andre er grove, som svovel.
+  const M = f.filter((q) => q.metallisk), A = f.filter((q) => !q.metallisk); if (!M.length || !A.length) return km(f);
+  const dekk = (q: SolidVisual) => q.volum / (q.sub === 'S' ? 8 : 1.5), m = M.reduce((a, q) => a + q.volum, 0), x = m / (m + A.reduce((a, q) => a + dekk(q), 0)), a = km(A), b = km(M);
+  return [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * x) as RGB;
 }
 const klemt = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
@@ -187,6 +190,10 @@ export class VesselView {
     const L = this.skyer.liste; let np = L.length; u.uNS.value = np;
     L.forEach((q, i) => { u.uPl.value[i].set(q.p.x, q.p.y, q.p.z, q.r); u.uPlF.value[i].copy(q.sigma); });
     for (const q of v.felt ?? []) for (const p of this.faste.langs(q.ved)) if (np < 6) { u.uPl.value[np].copy(p); u.uPlF.value[np++].set(...q.sigma); }
+    for (const q of v.felt ?? []) { // berlinerblått felles i gelen rundt endene og kneet, der jernionene kommer ut
+      const b = v.faste.find((f) => f.sub === q.ved && f.belegg && !f.belegg.metallisk)?.belegg, s = b ? Math.min(1, b.dekning * 3) : 0;
+      if (s > 0.02) for (const p of this.faste.langs(q.ved, true)) if (np < 6) { u.uPl.value[np].copy(p); u.uPlF.value[np++].set(3.4 * s, 1.5 * s, 0.35 * s); }
+    }
     u.uNP.value = np;
 
     this.uro += ((this.vaeske.felt.aktiv || v.omroring > 0.02 || v.bobler.rate > 0.02 ? 1 : 0) - this.uro) * mykt(dt, 1.2); if (this.uro < 0.008) this.uro = 0;

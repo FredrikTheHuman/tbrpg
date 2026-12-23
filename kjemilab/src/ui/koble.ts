@@ -46,6 +46,9 @@ export function labTjeneste(w: World): LabTjeneste {
   };
 }
 
+/** Ligger det skår, søl eller noe veltet på benken? Det er det «Rydd opp» tar. */
+export const rotete = (w: World): boolean => w.sol.length > 0 || [...w.objects.values()].some((o) => o.state.knust || o.state.sprukket || (o.state.veltet && !o.parent));
+
 export function lagTjenester(k: Koblinger): Tjenester {
   const { world, ...rest } = k;
   return {
