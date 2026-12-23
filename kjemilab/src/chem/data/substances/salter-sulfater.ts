@@ -339,6 +339,11 @@ export const SULFATER: Substance[] = [
     beskrivelse: 'Hvitt bunnfall som i motsetning til bariumsulfat løses i saltsyre.', paaHylla: false,
   },
   {
+    id: 'Ag2S2O3', formula: 'Ag2S2O3', navn: 'sølvtiosulfat', cas: '23149-52-2', fase: 's', klasse: ['salt'],
+    trivial: [], synonymer: ['silver thiosulfate'], tetthet: 4.5, aq: { stoich: { 'Ag+': 2, 'S2O3-2': 1 }, logK: -13.3, dH: 100 }, farge: '#fbfaf3', former: ['bunnfall'], ghs: [],
+    beskrivelse: 'Hvitt bunnfall når sølvioner er i overskudd. Spaltes raskt av vann til svart sølvsulfid, og fargen går da fra hvit over gul og brun til svart. Løses i overskudd av tiosulfat.', paaHylla: false,
+  },
+  {
     id: 'Ag2SO3', formula: 'Ag2SO3', navn: 'sølvsulfitt', cas: '13465-98-0', fase: 's', klasse: ['salt'],
     trivial: [], synonymer: ['silver sulfite'], Hf: -490.8, aq: { stoich: { 'Ag+': 2, 'SO3-2': 1 }, logK: -13.82 }, farge: '#fdfdfd', former: ['bunnfall'], ghs: [],
     beskrivelse: 'Hvitt bunnfall som løses i overskudd av sulfitt og i ammoniakk.', paaHylla: false,

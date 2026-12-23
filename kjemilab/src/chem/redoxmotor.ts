@@ -85,7 +85,17 @@ export function passivering(metall: string, x: Pick<RateCtx, 'c' | 'n' | 'V' | '
   }
 }
 
-interface Forhand { stoich: Record<Ref, number>; n: number; id: string; ligning: string; basisk: string; metall?: string; avsatt?: string; fast?: string }
+/** I sur løsning er krom(VI) dikromat: 2CrO₄²⁻ + 2H⁺ → Cr₂O₇²⁻ + H₂O. */
+function medDikromat(st: Record<Ref, number>): string | undefined {
+  const nu = st['aq:CrO4-2'];
+  if (!(nu < 0)) return undefined;
+  const ut: Record<Ref, number> = {};
+  for (const r in st) if (r === 'aq:CrO4-2') ut['aq:Cr2O7-2'] = nu; else ut[r] = 2 * st[r];
+  ut['aq:H+'] = (ut['aq:H+'] ?? 0) - 2 * nu; ut.H2O = (ut.H2O ?? 0) + nu;
+  return lagLigning(forkort(ut));
+}
+
+interface Forhand { stoich: Record<Ref, number>; n: number; id: string; ligning: string; basisk: string; dikromat?: string; metall?: string; avsatt?: string; fast?: string }
 const lager = new WeakMap<RedoxCouple, WeakMap<RedoxCouple, Forhand>>();
 
 function forbered(a: RedoxCouple, b: RedoxCouple): Forhand {
@@ -98,7 +108,7 @@ function forbered(a: RedoxCouple, b: RedoxCouple): Forhand {
     const av = Object.keys(a.red).find((r) => r.startsWith('s:'));
     f = {
       stoich, n, id: `redoks:${a.id}|${b.id}`, ligning: lagLigning(stoich), basisk: lagLigning(stoich, { basisk: true }),
-      metall: fr?.slice(2), fast: (fr ?? fo)?.slice(2), avsatt: av?.slice(2),
+      dikromat: medDikromat(stoich), metall: fr?.slice(2), fast: (fr ?? fo)?.slice(2), avsatt: av?.slice(2),
     };
     m.set(b, f);
   }
@@ -113,7 +123,8 @@ const NAVN: Record<string, string> = {
   'S2O3-2': 'tiosulfationer', 'SO3-2': 'sulfittioner', 'S2O8-2': 'peroksodisulfationer', 'ClO-': 'hypoklorittioner', 'ClO3-': 'klorationer', 'BrO3-': 'bromationer', 'IO3-': 'jodationer', 'askorbat-': 'askorbinsyre',
   'NO2-': 'nitrittioner', 'S-2': 'sulfid', 'C2O4-2': 'oksalat', 'HCOO-': 'metansyre', 'VO2+': 'vanadium(V)', 'VO+2': 'vanadium(IV)', 'V+3': 'vanadium(III)', 'V+2': 'vanadium(II)', 'Ag+': 'sølvioner',
   'Pb+2': 'blyioner', 'Ni+2': 'nikkelioner', 'Co+2': 'koboltioner', 'Co+3': 'kobolt(III)ioner', 'Zn+2': 'sinkioner', 'Cd+2': 'kadmiumioner', 'Hg+2': 'kvikksølvioner', 'Bi+3': 'vismutioner', 'Mn+2': 'manganioner',
-  'Fe(CN)6-3': 'heksacyanoferrat(III)', 'Fe(CN)6-4': 'heksacyanoferrat(II)', 'AgCl': 'sølvklorid', 'PbO2': 'bly(IV)oksid', 'PbSO4': 'blysulfat',
+  'Fe(CN)6-3': 'heksacyanoferrat(III)', 'Fe(CN)6-4': 'heksacyanoferrat(II)', 'AgCl': 'sølvklorid', 'PbO2': 'bly(IV)oksid', 'PbSO4': 'blysulfat', 'CuI': 'kobber(I)jodid', 'CuCl': 'kobber(I)klorid', 'S': 'svovel',
+  'dehydroaskorbinsyre': 'dehydroaskorbinsyre', 'S4O6-2': 'tetrationationer', 'Br3-': 'tribromidioner', 'SO4-2': 'sulfationer', 'NO3-': 'nitrationer',
 };
 /** Hva man ser når oksidasjonsmiddelet brukes opp, eller når et farget produkt dannes. */
 const SER_OX: Record<string, string> = {
@@ -121,6 +132,18 @@ const SER_OX: Record<string, string> = {
   'Fe+3': 'Den gule fargen fra jern(III) blekner.', 'MnO2': 'Det brunsvarte pulveret løses.', 'VO2+': 'Løsningen går fra gul mot blå.', 'VO+2': 'Løsningen går fra blå mot grønn.', 'V+3': 'Løsningen går fra grønn mot fiolett.',
 };
 const SER_RED: Record<string, string> = { 'I-': 'Løsningen blir gulbrun av jod.', 'Br-': 'Løsningen blir gul til oransje av brom.', 'Fe+2': 'Løsningen blir gul av jern(III).' };
+/** Hele par der fargene ikke følger av ett av stoffene alene. */
+const SER_PAR: Record<string, string> = {
+  'MnO4-/MnO4-2': 'Løsningen går fra fiolett til grønn.', 'MnO4-/MnO2': 'Den fiolette fargen forsvinner, og det dannes brunt mangan(IV)oksid.', 'MnO4-2/MnO2': 'Den grønne fargen forsvinner, og det dannes brunt mangan(IV)oksid.',
+  'Cu+2/CuI': 'Løsningen blir brun av jod, og det dannes et hvitt bunnfall av kobber(I)jodid.', 'Cu+2/CuCl': 'Det dannes et hvitt bunnfall av kobber(I)klorid.',
+};
+function serPar(par: string, oxN: string, redN: string): string | undefined {
+  if (par === 'Cu+2/CuI' && redN !== 'I-') return 'Det dannes et hvitt bunnfall av kobber(I)jodid.';
+  if (SER_PAR[par]) return SER_PAR[par];
+  // Permanganat og dikromat farger mer enn det som dannes av jern(II).
+  if ((oxN === 'MnO4-' || oxN === 'CrO4-2') && redN === 'Fe+2') return SER_OX[oxN];
+  return SER_RED[redN] ?? SER_OX[oxN];
+}
 const BELEGG: Record<string, string> = { Cu: 'Det legger seg et rødbrunt belegg av kobber', Ag: 'Det vokser grå, glitrende nåler av sølv', Pb: 'Det vokser grå blader av bly', Sn: 'Det vokser blanke nåler av tinn', Zn: 'Det legger seg et grått belegg av sink' };
 const hoved = (d: Record<Ref, number>) => { const r = Object.keys(d).find((k) => !erProton(k) && k !== 'H2O')!; return r.slice(r.indexOf(':') + 1); };
 const kap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -225,10 +248,10 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
 
       const oxN = hoved(a.ox), redN = hoved(b.red), belegg = f.metall && f.avsatt;
       ut.push({
-        id: f.id, par: [a.id, b.id], stoich: f.stoich, rate, dE, ligning: x.pH > 9 ? f.basisk : f.ligning,
+        id: f.id, par: [a.id, b.id], stoich: f.stoich, rate, dE, ligning: x.pH < 6 && f.dikromat ? f.dikromat : x.pH > (f.stoich['aq:H+'] < 0 ? 6 : 9) ? f.basisk : f.ligning,
         navn: `${kap(nf(redN))} oksideres av ${nf(oxN)}`,
         observasjon: belegg ? `${BELEGG[f.avsatt!] ?? `Det legger seg et belegg av ${nf(f.avsatt!)}`} på overflaten av ${nf(f.metall!)}.`
-          : f.metall ? `${kap(nf(f.metall))} løses langsomt opp.` : f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : SER_RED[redN] ?? SER_OX[oxN] ?? 'Ingen tydelig fargeendring.',
+          : f.metall ? `${kap(nf(f.metall))} løses langsomt opp.` : serPar(a.id, oxN, redN) ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Ingen tydelig fargeendring.'),
         forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${e(a).toFixed(2).replace('.', ',')} V) enn paret ${b.id.replace('/', ' / ')} (${e(b).toFixed(2).replace('.', ',')} V) `
           + `og tar elektroner fra ${nf(redN)}. ${kap(nf(redN))} oksideres, ${nf(oxN)} reduseres.`,
         effekter: belegg ? { paa: f.metall, form: 'belegg' } : f.avsatt ? { form: 'bunnfall' } : undefined,

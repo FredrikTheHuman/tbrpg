@@ -56,10 +56,12 @@ const finhet = (x: RateCtx, s: string) => x.area(s) / Math.max(x.n('s:' + s), 1e
 /** Oksidlaget på jerntrådene stenger mer og mer. I luft dør gløden ut når omtrent to tredeler er omsatt, i oksygen brenner nesten alt. */
 const apentMetall = (x: RateCtx) => { const o = 3 * x.n('s:Fe3O4'), n = o + x.n('s:Fe'); return n > 0 ? klem(1 - o / n / (x.c('g:O2') > 0.4 ? 0.97 : 0.65)) : 0; };
 const FM = { type: 'metall' as const };
+/** Metallpulver blandet med oksid av et edlere metall: da er det reaksjonen mellom de to som går, ikke forbrenning i luft. */
+const medOksid = (x: RateCtx, m: string) => x.n('s:CuO') > 0.1 * x.n('s:' + m);
 const faste: KineticReaction[] = [
   rx({
     id: 'forbrenning-Mg', navn: 'Magnesium brenner i luft', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:Mg': -2, 'g:O2': -1, 's:MgO': 2 },
-    rate: (x) => (finhet(x, 'Mg') > 150 ? 0.5 * 1e-4 * x.area('Mg') * torr(x) * flamme(x, 'Mg', { Tign: 473, ok: x.n('s:Mg') > 1e-7 && torr(x) > 0.5, o2min: 0.05 }) : 0),
+    rate: (x) => (finhet(x, 'Mg') > 150 && !medOksid(x, 'Mg') ? 0.5 * 1e-4 * x.area('Mg') * torr(x) * flamme(x, 'Mg', { Tign: 473, ok: x.n('s:Mg') > 1e-7 && torr(x) > 0.5, o2min: 0.05 }) : 0),
     observasjon: 'Magnesiumet brenner med et blendende hvitt lys. Tilbake ligger et hvitt, sprøtt pulver, og det stiger hvit røyk.',
     forklaring: 'Magnesium gir fra seg elektroner til oksygen og danner ioneforbindelsen MgO. Gitterenergien er stor, så reaksjonen er svært eksoterm. Oksidet gløder ved nesten 3000 °C.',
     effekter: { lys: { farge: '#f4f8ff', styrke: 1 }, flamme: { farge: '#ffffff', ...FM }, roeyk: { farge: '#ffffff', styrke: 0.7 }, form: 'pulver' }, varmeandel: 0.35, fare: 'Se ikke rett på flammen. Lyset kan skade øynene.',
@@ -89,9 +91,9 @@ const faste: KineticReaction[] = [
   }),
   rx({
     id: 'forbrenning-Fe', navn: 'Jern brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:Fe': -3, 'g:O2': -2, 's:Fe3O4': 1 },
-    rate: (x) => (finhet(x, 'Fe') > 2500 ? (6e-6 / 3) * x.area('Fe') * torr(x) * apentMetall(x) * flamme(x, 'Fe', { Tign: 420, ok: x.n('s:Fe') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }) : 0),
-    observasjon: 'Stålulla gløder og spraker, gnister spruter, og metallet blir blåsvart og sprøtt. Det veier mer enn før.',
-    forklaring: 'Fine jerntråder har stor overflate, så oksygenet kommer til raskt nok til at jernet brenner. Produktet er magnetitt, Fe₃O₄, og massen øker fordi oksygen bindes. En spiker brenner ikke.',
+    rate: (x) => (finhet(x, 'Fe') > 2500 && !medOksid(x, 'Fe') && x.n('s:S') < 0.1 * x.n('s:Fe') ? (6e-6 / 3) * x.area('Fe') * torr(x) * apentMetall(x) * flamme(x, 'Fe', { Tign: 420, ok: x.n('s:Fe') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }) : 0),
+    observasjon: 'Jernet gløder og spraker, gnister spruter, og metallet blir blåsvart og sprøtt. Det veier mer enn før.',
+    forklaring: 'Stålull og jernpulver har stor overflate, så oksygenet kommer til raskt nok til at jernet brenner. Produktet er magnetitt, Fe₃O₄, og massen øker fordi oksygen bindes. En spiker brenner ikke.',
     effekter: { gnister: true, flamme: { farge: '#ff9a3c', type: 'fast' }, form: 'klump' }, varmeandel: 0.4,
   }),
   rx({
@@ -103,7 +105,7 @@ const faste: KineticReaction[] = [
   }),
   rx({
     id: 'forbrenning-Zn', navn: 'Sinkpulver brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:Zn': -2, 'g:O2': -1, 's:ZnO': 2 },
-    rate: (x) => (finhet(x, 'Zn') > 3000 ? (4e-6 / 2) * x.area('Zn') * torr(x) * flamme(x, 'Zn', { Tign: 500, ok: x.n('s:Zn') > 1e-6 && torr(x) > 0.5 }) : 0),
+    rate: (x) => (finhet(x, 'Zn') > 3000 && !medOksid(x, 'Zn') ? (4e-6 / 2) * x.area('Zn') * torr(x) * flamme(x, 'Zn', { Tign: 500, ok: x.n('s:Zn') > 1e-6 && torr(x) > 0.5 }) : 0),
     observasjon: 'Sinken brenner med blågrønn flamme og danner lett, hvit «ull» av sinkoksid. Oksidet er gult så lenge det er varmt.', forklaring: 'Sink fordamper i varmen, og dampen reagerer med oksygen til sinkoksid.',
     effekter: { flamme: { farge: '#8fe8d8', ...FM }, roeyk: { farge: '#ffffff', styrke: 0.6 } }, varmeandel: 0.35,
   }),
@@ -120,13 +122,14 @@ const faste: KineticReaction[] = [
   }),
   rx({
     id: 'forbrenning-S', navn: 'Svovel brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:S': -1, 'g:O2': -1, 'g:SO2': 1 },
-    rate: (x) => 1.2e-3 * Math.min(1, x.n('s:S') / 0.01) * torr(x) * flamme(x, 'S', { Tign: 235, ok: x.n('s:S') > 1e-7 && torr(x) > 0.5 }),
+    // Blandet med jernpulver er det sulfiddannelsen som går; bare litt av svovelet brenner i overflaten.
+    rate: (x) => 1.2e-3 * (x.n('s:Fe') > 0.3 * x.n('s:S') && finhet(x, 'Fe') > 1000 ? 0.1 : 1) * Math.min(1, x.n('s:S') / 0.01) * torr(x) * flamme(x, 'S', { Tign: 235, ok: x.n('s:S') > 1e-7 && torr(x) > 0.5 }),
     observasjon: 'Svovelet smelter til en rød væske og brenner med svak, blå flamme. Det lukter stikkende.', forklaring: 'Svovel reagerer med oksygen til svoveldioksid. Gassen løses i vann og gir en sur løsning. Det er en av årsakene til sur nedbør.',
     effekter: { flamme: { farge: '#3d5bff', type: 'fast' }, lukt: 'stikkende' }, varmeandel: 0.25, fare: 'SO₂ irriterer luftveiene. Utføres i avtrekk.',
   }),
   rx({
     id: 'forbrenning-C', navn: 'Karbon brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:C': -1, 'g:O2': -1, 'g:CO2': 1 },
-    rate: (x) => 1e-3 * Math.min(1, x.n('s:C') / 0.05) * torr(x) * flamme(x, 'C', { Tign: 450, ok: x.n('s:C') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }),
+    rate: (x) => 4e-4 * Math.min(1, x.n('s:C') / 0.05) * torr(x) * flamme(x, 'C', { Tign: 450, ok: x.n('s:C') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }),
     observasjon: 'Kullet gløder rødt nesten uten flamme. I rent oksygen lyser det opp og spraker.', forklaring: 'Karbon oksideres til karbondioksid. Det finnes ingen brennbar damp over kull, og derfor gløder det i stedet for å flamme.',
     effekter: { flamme: { farge: '#ff7a2a', type: 'fast' }, gnister: true }, varmeandel: 0.4,
   }),
@@ -187,6 +190,16 @@ const syntese: KineticReaction[] = [
     rate: (x) => (finhet(x, 'Al') < 3000 ? 0 : pulverreaksjon(x, 'AlCuO', 'Al', 'CuO', 2, 3, 800, 8, !!x.mem['brann:Mg'])),
     observasjon: 'Blandingen forsvinner i et smell og et hvitt lysglimt.', forklaring: 'Drivkraften er enda større enn i vanlig termitt, og reaksjonen er nesten eksplosiv.', effekter: { lys: { farge: '#ffffff', styrke: 1 }, gnister: true, lyd: 'smell', roeyk: { farge: '#d8a080', styrke: 2 } }, varmeandel: 0.5, fare: 'Eksplosiv. Skal ikke utføres på skolen.',
   }),
+  ...([
+    ['Mg', 'Magnesium', 1, 1, 's:MgO', 450, 3, 'Blandingen brenner av i et blendende hvitt glimt. Rødbrunt kobber og hvitt oksid blir igjen.', 'Voldsom. Bare spatelspisser, bak verneskjold.'],
+    ['Zn', 'Sink', 1, 1, 's:ZnO', 400, 0.6, 'Blandingen gløder opp, og gløden brer seg av seg selv. Resten er rødbrun av kobber, med oksid som er gult mens det er varmt og hvitt etterpå.', 'Kan sprute. Små mengder og vernebriller.'],
+    ['Fe', 'Jern', 2, 3, 's:Fe2O3', 500, 0.1, 'Blandingen gløder svakt, og det kommer rødbrune korn av kobber.', undefined],
+  ] as const).map(([m, navn, a, b, oks, T, k, obs, fare]) => rx({
+    id: `CuO-${m}`, navn: `${navn} og kobber(II)oksid`, type: ['redoks'], stoich: { ['s:' + m]: -a, 's:CuO': -b, 's:Cu': b, [oks]: 1 },
+    rate: (x) => pulverreaksjon(x, 'CuO' + m, m, 'CuO', a, b, T, k), observasjon: obs,
+    forklaring: `${navn} er mindre edelt enn kobber og tar oksygenet fra kobber(II)oksid. Metallet oksideres og kobberionene reduseres. Reaksjonen er eksoterm og holder seg i gang når den først er tent.`,
+    effekter: { ...(m === 'Fe' ? {} : { gnister: true, lys: { farge: '#ffffff', styrke: m === 'Mg' ? 1 : 0.4 }, roeyk: { farge: '#ffffff', styrke: 0.6 } }), form: 'pulver' as const }, varmeandel: 0.5, fare,
+  })),
   rx({
     id: 'Na-Cl2', navn: 'Natrium og klor', type: ['redoks', 'syntese'], stoich: { 's:Na': -2, 'g:Cl2': -1, 's:NaCl': 2 },
     rate: (x) => { const p = x.c('g:Cl2'), k = 'brann:NaCl'; if (p < 0.02 || torr(x) < 0.5) { x.mem[k] = 0; return 0; } if (x.tent || x.T > C(98)) x.mem[k] = 1; return x.mem[k] ? 1.5e-5 * x.area('Na') * met(p, 0.3) : 1e-8 * x.area('Na'); },
@@ -302,6 +315,17 @@ const pyro: KineticReaction[] = [
     },
     observasjon: 'Blandingen brenner voldsomt med fiolett flamme og hvit røyk. En dråpe konsentrert svovelsyre er nok til å tenne den.', forklaring: 'Klorat avgir oksygen til sukkeret, så blandingen inneholder både brensel og oksidasjonsmiddel. Svovelsyra danner det svært reaktive klordioksid, som starter forbrenningen.',
     effekter: { flamme: { farge: '#d49bff', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2 }, gnister: true, lyd: 'fres' }, varmeandel: 0.4, fare: 'Klorat og brennbart stoff må aldri rives sammen. Eksplosjonsfare.',
+  }),
+  rx({
+    id: 'KNO3-sukker', navn: 'Kaliumnitrat og sukker', type: ['redoks', 'forbrenning'], stoich: { 's:KNO3': -48, 's:sakkarose': -5, 's:K2CO3': 24, 'g:CO2': 36, 'g:H2O': 55, 'g:N2': 24 },
+    rate: (x) => {
+      const xi = Math.min(x.n('s:KNO3') / 48, x.n('s:sakkarose') / 5), k = 'glod:salpetersukker';
+      if (xi < 1e-9 || torr(x) < 0.5) { x.mem[k] = 0; return 0; }
+      if (x.T > C(350)) x.mem[k] = 2; else if (x.tent) x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k);
+      return (x.mem[k] ?? 0) > 1.5 ? 0.15 * xi : 0;
+    },
+    observasjon: 'Sukkeret smelter og blir brunt. Så tar blandingen fyr og brenner fresende med fiolett flamme og tykk, hvit røyk.', forklaring: 'Kaliumnitrat avgir oksygen til sukkeret, så blandingen brenner uten luft. Det er den samme blandingen som brukes i enkle røykbomber og modellraketter.',
+    effekter: { flamme: { farge: '#dca8ff', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2.5 }, lyd: 'fres' }, varmeandel: 0.4, fare: 'Brenner voldsomt og kan ikke kveles. Skal ikke utføres av elever.',
   }),
   rx({
     id: 'krutt', navn: 'Svartkrutt', type: ['redoks', 'forbrenning'], stoich: { 's:KNO3': -2, 's:S': -1, 's:C': -3, 's:K2S': 1, 'g:N2': 1, 'g:CO2': 3 },

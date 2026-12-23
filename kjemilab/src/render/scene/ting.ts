@@ -109,7 +109,7 @@ export class Ting {
       if (e !== this.merkelapp) { this.merkelapp = e; v.setEtikett(e); }
       if (s.kran !== undefined) v.setKran(s.kran); if (s.kork !== undefined) v.setKork(!!s.kork); if (s.lokk !== undefined) v.setLokk(!!s.lokk); if (o.type === 'gassproyte') v.setStempel(s.mL ?? 0);
       const sp = w.spor(o); v.underlag = sp && sp.kind === 'på' && o.parent!.slot !== 'fot' ? Math.max(0, this.object.position.y - (this.styrt ? 0.03 : 0)) : o.parent?.slot === 'fot' ? 0.0155 : 0;
-      this.rorer(v); v.update(vis, dt);
+      this.rorer(v); v.blandetid += (0.14 - v.blandetid) * Math.min(1, dt * 0.4); if (vis.omroring > 0.25) v.blandetid = Math.min(v.blandetid, 0.4); v.update(vis, dt);
       return;
     }
     const i = this.inst!; i.settKontakt(this.object.position.y > 0.004 || (this.styrt && this.object.position.y > 0.002) ? 0 : 1);

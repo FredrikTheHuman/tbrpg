@@ -13,7 +13,7 @@ const BLASTEIN: Forsok = {
     'Blåstein er kobber(II)sulfat med vann bygd inn i krystallene. Formelen er CuSO₄ · 5H₂O. Prikken betyr at det for hver formelenhet kobbersulfat sitter fem vannmolekyler på faste plasser. Krystallene er tørre å ta på, enda mer enn en tredel av massen er vann.',
     'Det er vannet som gir den blå fargen. Vannmolekylene sitter tett rundt kobberionene og bestemmer hvilket lys de tar opp. Kobbersulfat uten vann er hvitt.',
     'Når vi varmer krystallene, får vannmolekylene nok energi til å rive seg løs. De slipper ikke alle samtidig. Fire av dem går mellom omtrent 60 og 150 °C, mens det siste sitter hardere og må ha over 200 °C. Blir det altfor varmt, over 600 °C, går også selve saltet i stykker. Da får vi svart kobberoksid og giftig svoveltrioksid.',
-    'Å bryte bindinger koster energi, så oppvarmingen er en endoterm reaksjon. Når det hvite pulveret får vannet tilbake, kommer den samme energien ut igjen som varme.',
+    'Å bryte bindinger koster energi, så oppvarmingen er en endoterm reaksjon. Når det hvite pulveret får flytende vann tilbake, kommer mye av energien ut igjen som varme, men ikke alt: Det som gikk med til å fordampe vannet, forsvant med dampen.',
   ],
   utstyr: [
     { type: 'vekt', navn: 'Vekt som viser 0,01 g' },
@@ -791,12 +791,12 @@ const ELEFANT: Forsok = {
         { a: 'hell', fra: 'liten', til: 'jodid' },
         { a: 'rør', id: 'jodid', s: 20 },
       ],
-      observer: 'Krystallene løser seg, og det varme vannet blir kaldt på noen sekunder.',
+      observer: 'Nesten alle krystallene løser seg, og det varme vannet blir kaldt på noen sekunder.',
       ferdig: { t: 'mol', obj: 'jodid', ref: 'aq:I-', op: '>', v: 0.05 },
       forvent: [
-        { hva: 'Det er veid ut 15,0 g kaliumjodid (0,090 mol)', c: { t: 'maler', obj: 'vekt', min: -40, max: 15.05 } },
+        { hva: 'Løsningen er mettet: litt av de 15,0 g kaliumjodid ligger igjen uløst', c: { t: 'fast', obj: 'jodid', sub: 'KI', minG: 0.5 } },
         { hva: 'Oppløsningen er sterkt endoterm: fra 50 °C til under 20 °C', c: { t: 'temp', obj: 'jodid', op: '<', C: 20 } },
-        { hva: 'Mesteparten av saltet er løst', c: { t: 'mol', obj: 'jodid', ref: 'aq:I-', op: '>', v: 0.065 } },
+        { hva: 'Mesteparten av saltet er løst: 0,076 av 0,090 mol', c: { t: 'og', av: [{ t: 'mol', obj: 'jodid', ref: 'aq:I-', op: '>', v: 0.070 }, { t: 'mol', obj: 'jodid', ref: 'aq:I-', op: '<', v: 0.082 }] } },
       ],
     },
     {
@@ -1009,8 +1009,8 @@ const VANN: Forsok = {
       observer: 'Det er omtrent dobbelt så mye gass i røret over minuspolen som i det andre.',
       ferdig: { t: 'og', av: [{ t: 'maler', obj: 'hofmann', arm: 'H2', min: 5 }, { t: 'tilstand', obj: 'strom', felt: 'pa', verdi: false }] },
       forvent: [
-        { hva: 'Volumet av hydrogen er 15,2 mL, som Faradays lov sier for 120 C (litt mer når gassen er fuktig)', c: { t: 'maler', obj: 'hofmann', arm: 'H2', min: 14.7, max: 16.3 } },
-        { hva: 'Volumet av oksygen er omtrent halvparten, 7,6 mL', c: { t: 'maler', obj: 'hofmann', arm: 'O2', min: 7.0, max: 8.2 } },
+        { hva: 'Volumet av hydrogen er 15,2 mL, som Faradays lov sier for 120 C (litt mer når gassen er fuktig)', c: { t: 'maler', obj: 'hofmann', arm: 'H2', min: 15.0, max: 16.2 } },
+        { hva: 'Volumet av oksygen er omtrent halvparten, 7,6 mL', c: { t: 'maler', obj: 'hofmann', arm: 'O2', min: 7.1, max: 8.0 } },
       ],
     },
     {
@@ -1135,7 +1135,8 @@ const KOBBERKLORID: Forsok = {
       ferdig: { t: 'volum', obj: 'beger', op: '>', mL: 85 },
       forvent: [
         { hva: 'Løsningen er blågrønn', c: { t: 'farge', obj: 'beger', hue: [140, 200], metningMin: 0.5 } },
-        { hva: 'Det er 0,050 mol kobberioner i glasset', c: { t: 'og', av: [{ t: 'mol', obj: 'beger', ref: 'aq:Cl-', op: '>', v: 0.07 }, { t: 'volum', obj: 'beger', op: '>', mL: 98 }] } },
+        { hva: 'Det er 0,050 mol kobberioner og 0,100 mol klorid i glasset', c: { t: 'og', av: [{ t: 'mol', obj: 'beger', ref: 'aq:Cl-', op: '>', v: 0.097 }, { t: 'mol', obj: 'beger', ref: 'aq:Cl-', op: '<', v: 0.103 }, { t: 'volum', obj: 'beger', op: '>', mL: 98 }] } },
+        { hva: 'Løsningen er grønn av kobber(II)klorid', c: { t: 'farge', obj: 'beger', hue: [130, 195], metningMin: 0.4 } },
       ],
     },
     {
@@ -2165,7 +2166,7 @@ const HAVET: Forsok = {
       observer: 'Små bobler sitter på glasset. pH har steget litt i begge, mest i sjøvannet.',
       forvent: [
         { hva: 'pH i sjøvannet stiger igjen når CO₂ går ut', c: { t: 'pH', obj: 'salt', op: '>', v: 5.2 } },
-        { hva: 'pH i det destillerte vannet stiger også litt', c: { t: 'pH', obj: 'ferskt', op: '>', v: 4.08 } },
+        { hva: 'pH i det destillerte vannet stiger også litt, til 4,05–4,25', c: { t: 'og', av: [{ t: 'pH', obj: 'ferskt', op: '>', v: 4.05 }, { t: 'pH', obj: 'ferskt', op: '<', v: 4.25 }] } },
       ],
     },
   ],

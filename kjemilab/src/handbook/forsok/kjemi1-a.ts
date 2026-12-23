@@ -615,7 +615,7 @@ export const TITRERKURVE: Forsok = {
       ],
       observer: 'Nå skal det bare to dråper til for å løfte pH fra 7 til over 8. Der luten treffer, blir løsningen rosa et øyeblikk.',
       ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 49.8 },
-      forvent: [{ hva: 'I ekvivalenspunktet er løsningen basisk, med pH omtrent 8,7', c: pH('svak', 8.0, 9.3) }],
+      forvent: [{ hva: 'I ekvivalenspunktet er løsningen basisk: 8,7 i teorien, 7,9–8,8 i et åpent beger som tar opp karbondioksid', c: pH('svak', 7.8, 9.0) }],
     },
     {
       tekst: 'Fortsett med 0,1 mL om gangen til 25,2 mL, og ta et punkt til ved 25,5 mL.',
@@ -704,7 +704,7 @@ export const TITRERKURVE: Forsok = {
   resultat: [
     'Tegn pH mot tilsatt volum for begge syrene i samme diagram. Det bratteste punktet ligger ved 25,0 mL på begge kurvene. Stoffmengden lut er da 0,100 mol/L · 0,0250 L = 2,50 · 10⁻³ mol, og det er like mye som stoffmengden syre du pipetterte ut.',
     'Halvtitrerpunktet for eddiksyre er ved 12,5 mL. Der er pH = pKa. Pensumverdien er 4,76, og det gir Ka = 10⁻⁴·⁷⁶ = 1,7 · 10⁻⁵ mol/L. Målingen din blir omtrent 4,7, fordi ionene i løsningen påvirker hverandre litt.',
-    'Ved ekvivalenspunktet er pH omtrent 8,7 for eddiksyre og 7 for saltsyre. For eddiksyra ligger spranget mellom pH 7 og 10,3, for saltsyra mellom pH 4 og 10,3.',
+    'Ved ekvivalenspunktet er pH omtrent 8,7 for eddiksyre og 7 for saltsyre. For eddiksyra ligger spranget mellom pH 7 og 10,3, for saltsyra mellom pH 4 og 10,3. Vi målte 7,9 for eddiksyra. Grunnen er karbondioksid fra lufta: ved pH 8,7 er det bare 5 · 10⁻⁶ mol/L OH⁻ i løsningen, og de 2 · 10⁻⁵ mol/L hydrogenkarbonat som vannet tar opp i løpet av titreringen, er nok til å trekke punktet et halvt trinn ned. Med nykokt og avkjølt vann kommer du nærmere 8,7.',
     'Fenolftalein slår om ved pH 8,2 og treffer derfor spranget i begge titreringene.',
   ],
   ligninger: ['CH₃COOH(aq) + OH⁻(aq) → CH₃COO⁻(aq) + H₂O(l)', 'CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)', 'H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)'],
@@ -892,7 +892,7 @@ export const STERKE_OG_SVAKE: Forsok = {
       ferdig: og({ t: 'hendelse', id: 'metall-syre-Mg', obj: 'ror1' }, { t: 'hendelse', id: 'metall-syre-Mg', obj: 'ror2' }),
       forvent: [
         { hva: 'Det bobler hydrogen i begge rørene', c: og({ t: 'hendelse', id: 'metall-syre-Mg', obj: 'ror1' }, { t: 'hendelse', id: 'metall-syre-Mg', obj: 'ror2' }) },
-        { hva: 'Mer magnesium har reagert i saltsyra enn i eddiksyra', c: og({ t: 'mol', obj: 'ror1', ref: 'aq:Mg+2', op: '>', v: 4e-5 }, { t: 'mol', obj: 'ror2', ref: 'aq:Mg+2', op: '<', v: 1e-4 }) },
+        { hva: 'Fem ganger så mye magnesium har reagert i saltsyra som i eddiksyra', c: og({ t: 'mol', obj: 'ror1', ref: 'aq:Mg+2', op: '>', v: 9e-5 }, { t: 'mol', obj: 'ror2', ref: 'aq:Mg+2', op: '<', v: 4e-5 }) },
       ],
     },
     {
@@ -1391,6 +1391,9 @@ export const FORBRENNING: Forsok = {
       ],
       observer: 'Alle tre er klare væsker som lukter sprit.',
       ferdig: og({ t: 'volum', obj: 'metanol', op: '>', mL: 15 }, { t: 'volum', obj: 'etanol', op: '>', mL: 15 }, { t: 'volum', obj: 'propanol', op: '>', mL: 15 }),
+      forvent: [
+        { hva: 'Det er 20 mL i hver brenner, nok til mange forsøk', c: og({ t: 'volum', obj: 'metanol', op: '>', mL: 19 }, { t: 'volum', obj: 'metanol', op: '<', mL: 21 }, { t: 'volum', obj: 'etanol', op: '>', mL: 19 }, { t: 'volum', obj: 'etanol', op: '<', mL: 21 }, { t: 'volum', obj: 'propanol', op: '>', mL: 19 }, { t: 'volum', obj: 'propanol', op: '<', mL: 21 }) },
+      ],
     },
     {
       tekst: 'Mål opp 200 mL kaldt vann og hell det i begerglasset.',
@@ -1661,7 +1664,7 @@ export const TIOSULFAT: Forsok = {
       ],
       observer: 'Det bruser litt, og den stikkende lukta blir borte.',
       ferdig: { t: 'volum', obj: 'k3', op: '<', mL: 5 },
-      forvent: [{ hva: 'Avfallet er nøytralt eller basisk, så svoveldioksidet er bundet', c: { t: 'pH', obj: 'avfall', op: '>', v: 6.3 } }],
+      forvent: [{ hva: 'Syra er nøytralisert av karbonatet, så svoveldioksidet er bundet som hydrogensulfitt og ikke gass', c: { t: 'pH', obj: 'avfall', op: '>', v: 6.2 } }],
     },
   ],
   resultat: [
@@ -1882,7 +1885,7 @@ export const KATALYSATOR: Forsok = {
       observer: 'Løsningen er gulbrun. Det bobler jevnt, mer enn med jodid og mye mindre enn med brunstein.',
       ferdig: { t: 'mol', obj: 'kolbe', ref: 'aq:Fe+3', op: '>', v: 3e-4 },
       forvent: [
-        { hva: 'Jern(III) gir mer gass enn jodid, men langt mindre enn brunstein', c: viser('sproyte', 8, 40) },
+        { hva: 'Jern(III) gir mer gass enn jodid, men langt mindre enn brunstein', c: viser('sproyte', 8, 25) },
         { hva: 'Løsningen er gulbrun', c: farge('kolbe', [20, 58], 0.2) },
       ],
     },

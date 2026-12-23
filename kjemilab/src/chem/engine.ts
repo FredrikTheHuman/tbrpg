@@ -237,7 +237,8 @@ function smelting(m: Mixture, x: Trinn): void {
       m.leggFast({ sub: l.sub, mol: n, form: l.form, area: l.area * (n / l.mol), susp: 0, smeltet: true });
       l.area *= 1 - n / l.mol; l.mol -= n;
       m.ryddFast(); m.settEntalpi(x.E); x.aktiv = true;
-      if (!erAktiv(rt, 'smelting:' + l.sub)) rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:' + l.sub, navn: stor(d.navn), tekst: `${stor(d.navn)} smelter ved ${String(d.smp).replace('.', ',')} °C.`, type: ['faseovergang'], ligning: `${lagLigning({ ['s:' + l.sub]: -1 }).split(' →')[0]} → ${lagLigning({ ['s:' + l.sub]: -1 }).split('(s)')[0]}(l)` }, n, 1e-6);
+      if (d.fase === 'l') continue; // kvikksølv som skilles ut, er flytende fra første stund
+      if (!erAktiv(rt, 'smelting:' + l.sub)) rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:' + l.sub, navn: stor(d.navn), tekst: `${stor(kortnavn(d))} smelter ved ${String(d.smp).replace('.', ',')} °C.`, type: ['faseovergang'], ligning: `${lagLigning({ ['s:' + l.sub]: -1 }).split(' →')[0]} → ${lagLigning({ ['s:' + l.sub]: -1 }).split('(s)')[0]}(l)` }, n, 1e-6);
       else rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:' + l.sub, tekst: '' }, n);
     } else if (l.smeltet && d.fase === 's' && s.T < Tm - 1) {
       const n = Math.min(l.mol, ((Tm - s.T) * C) / (d.dHfus * 1000));
@@ -393,7 +394,7 @@ function kosolvens(m: Mixture, sys: System, i: StoffInfo): number {
 }
 
 /** Navnet elevene kjenner: «sitronsyre» heller enn 2-hydroksypropan-1,2,3-trisyre. */
-const kortnavn = (s: StoffInfo['s']): string => (/\d,\d/.test(s.navn) && s.trivial?.[0]) || s.navn;
+const kortnavn = (s: StoffInfo['s']): string => (/\d,\d|^2-(hydroksybenzo|\(acetyl)|^pentakosan/.test(s.navn) && s.trivial?.[0]) || s.navn;
 function brukLosning(m: Mixture, i: StoffInfo, dn: number): void {
   const s = m.state, aq = i.s.aq!;
   for (const k in aq.stoich) s.aq[k] = (s.aq[k] ?? 0) + dn * aq.stoich[k];
@@ -405,6 +406,7 @@ function opplosning(m: Mixture, x: Trinn): void {
   for (const l of s.solids) if (l.sub !== 'H2O' && m.db.info(l.sub).s.aq) subs.add(l.sub);
   for (const sub of subs) {
     const i = m.db.info(sub), aq = i.s.aq!, n = m.mol('s:' + sub);
+    if (sub === 'CaO' && (m.pH ?? 7) > 4) continue; // leskes til Ca(OH)₂ først
     const { sys, L } = m.losning();
     let met = 5 * L.V; // «fri»: ingen metning, 5 mol/L som drivkraft
     if (i.likevekt) {
@@ -447,7 +449,7 @@ function opplosning(m: Mixture, x: Trinn): void {
         // Et snev av et tungtløselig salt som løser seg er ikke noe man ser.
         if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (tung ? 2e-3 : 1e-3)) m.rt.meld({
           t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: `${stor(kortnavn(i.s))} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
-          ligning: opplosningsligning(i, na.sys, na.L, m.db, pHfor), forklaring: varmetekst(m, i),
+          ligning: opplosningsligning(i, na.sys, na.L, m.db, pHfor < 5 ? pHfor : Math.max(pHfor, m.pH ?? 7)), forklaring: varmetekst(m, i),
         }, dn, 0);
         else m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
       }
@@ -995,8 +997,15 @@ function gassutveksling(m: Mixture, x: Trinn): void {
     }
     const iCl = sys.idx.get('Cl-');
     if (iCl !== undefined && db.stoff.has('HCl') && L.n[0] / L.V > 3) {
-      const p = pHCl(Math.exp(L.x[0]), Math.exp(L.x[iCl]), Math.min(L.n[0], L.n[iCl]) / L.V, T);
+      // All sterk syre binder vann og driver ut HCl, også svovelsyre som helles på et kloridsalt.
+      const p0 = pHCl(Math.exp(L.x[0]), Math.exp(L.x[iCl]), L.n[0] / L.V, T), p = Math.min(p0, 0.95 * e.P);
       const i = db.info('HCl');
+      // Tett inntil saltkornene er det mer klorid enn i resten av syra, så boblene kommer før hele løsningen er mettet.
+      const pB = (s.solids.some((l) => db.info(l.sub).s.aq?.stoich['Cl-']) ? 0.4 : 1.2) * e.P;
+      if (p0 > pB) {
+        const dn = Math.min(L.n[0], L.n[iCl]) * (1 - pB / p0) * (1 - Math.exp(-h * (0.1 + 0.3 * e.stir)));
+        if (dn > 1e-12) { brukLosning(m, i, -dn); s.gas.HCl = (s.gas.HCl ?? 0) + dn; x.bobleMol += dn; x.kilde = 'bulk'; x.aktiv = true; meldGass(m, 'HCl', dn); }
+      }
       b.push({ gass: 'HCl', p, G: Gg, n: Math.min(L.n[0], L.n[iCl]), ta: (dn) => brukLosning(m, i, -dn) });
     }
   }
@@ -1142,7 +1151,7 @@ function forbrenning(m: Mixture, x: Trinn): void {
     if (sot) rt.roeyk = { rate: Math.max(rt.roeyk.rate, sot * Math.min(1, W / 400)), farge: [0.01, 0.01, 0.01], tung: false };
     const id = 'brann:' + i.s.id;
     if (erAktiv(rt, id)) rt.meld({ t: 0, kind: 'antennelse', id, tekst: '' }, dn);
-    else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(i.s.navn)} brenner.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
+    else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(kortnavn(i.s))} brenner.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
   };
   const O2f = Math.min(1, Math.max(0, (xO2 - 0.13) / 0.08));
   // En flamme som holdes borti, eller som alt brenner der, holder overflaten noen grader varmere enn væsken under.

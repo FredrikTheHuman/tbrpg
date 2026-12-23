@@ -26,12 +26,24 @@ export interface Losning {
   V: number;
   iter: number;
   ok: boolean;
+  /** ln-tillegget til halogenidenes aktivitet per enhet av HALOGENID, fra H⁺ i sterk syre */
+  hal: number;
 }
 
 /** Fast fase kompilert mot et System. */
-export interface FastFase { info: StoffInfo; nu: Float64Array; h2o: number }
+export interface FastFase { info: StoffInfo; nu: Float64Array; h2o: number; /** Σ ν·ε for halogenidene, se HALOGENID */ hal: number }
 
 const MAKS_ITER = 60;
+
+/**
+ * Davies gjelder ikke i konsentrert syre: middelaktiviteten i saltsyre er 1,3 ved 3 mol/kg, 3,2 ved 6 og 17 ved 12 (Robinson og Stokes).
+ * SIT-leddet ε(H⁺,X⁻)·m(H⁺) gir de tallene. Det er lagt til per halogenid i faste stoffer og metallkomplekser, der det betyr noe:
+ * natriumklorid felles av konsentrert saltsyre, og klorkomplekser dannes over 6 mol/L. pH er fortsatt −lg c·γ(Davies).
+ */
+const HALOGENID: Record<string, number> = { 'Cl-': 0.12, 'Br-': 0.15, 'I-': 0.18 };
+const mSyre = (nH: number, nw: number) => (nw > 1e-12 && nH > 0 ? LN10 * Math.max(0, Math.min(nH / (nw * 0.018015), 20) - 0.5) : 0);
+/** Så tørt at krystallvann forsvinner av seg selv blir det ikke i en blanding med annet løsemiddel: saltet blir liggende. */
+const LNAW_HYDRAT = Math.log(0.3);
 
 export class System {
   readonly ids: string[];
@@ -50,6 +62,8 @@ export class System {
   readonly h2o: Float64Array;
   private readonly logK: Float64Array;
   readonly dH: Float64Array;
+  /** Σ ν·ε for halogenidene i metallkompleksene */
+  private readonly hal: Float64Array;
   private readonly lnK: Float64Array;
   private lnKT = NaN;
   readonly db: ChemDb;
@@ -91,6 +105,7 @@ export class System {
     this.logK = new Float64Array(ns);
     this.dH = new Float64Array(ns);
     this.lnK = new Float64Array(ns);
+    this.hal = new Float64Array(ns);
     this.start = new Int32Array(ns + 1);
     const kol: number[] = [], nu: number[] = [];
     for (let i = 0; i < nc; i++) { this.start[i] = kol.length; kol.push(i); nu.push(1); }
@@ -98,6 +113,7 @@ export class System {
       this.start[nc + j] = kol.length;
       for (const k in s.stoich) if (s.stoich[k] !== 0) { kol.push(this.idx.get(k)!); nu.push(s.stoich[k]); }
       this.h2o[nc + j] = s.h2o ?? 0;
+      if (!this.ideell && !s.stoich['H+'] && Object.keys(s.stoich).some((k) => db.comp.get(k)!.charge > 0)) for (const k in HALOGENID) this.hal[nc + j] += (s.stoich[k] ?? 0) * HALOGENID[k];
       this.logK[nc + j] = s.logK;
       this.dH[nc + j] = s.dH ?? 0;
     });
@@ -131,8 +147,9 @@ export class System {
     const st = info.s.aq?.stoich;
     if (!st) return null;
     const nu = new Float64Array(this.nc);
-    for (const k in st) { const i = this.idx.get(k); if (i === undefined) return null; nu[i] = st[k]; }
-    return { info, nu, h2o: info.s.aq!.h2o ?? 0 };
+    let hal = 0;
+    for (const k in st) { const i = this.idx.get(k); if (i === undefined) return null; nu[i] = st[k]; if (!this.ideell) hal += st[k] * (HALOGENID[k] ?? 0); }
+    return { info, nu, h2o: info.s.aq!.h2o ?? 0, hal };
   }
 
   private oppdaterK(T: number): void {
@@ -204,12 +221,15 @@ export class System {
   }
 
   ny(): Losning {
-    return { x: new Float64Array(this.nc).fill(NaN), n: new Float64Array(this.ns), lg: new Float64Array(this.ns), I: 0, aw: 1, nw: 0, V: 0, iter: 0, ok: false };
+    return { x: new Float64Array(this.nc).fill(NaN), n: new Float64Array(this.ns), lg: new Float64Array(this.ns), I: 0, aw: 1, nw: 0, V: 0, iter: 0, ok: false, hal: 0 };
   }
+
+  private lnawFor(f: FastFase, lnaw: number): number { return f.h2o > 0 && f.nu[0] === 0 ? Math.max(lnaw, LNAW_HYDRAT) : lnaw; }
 
   /** ln av ioneproduktet for en fast fase ved gjeldende løsning. */
   lnIAP(f: FastFase, L: Losning): number {
-    let s = f.h2o ? f.h2o * Math.log(L.aw) : 0;
+    let s = f.h2o ? f.h2o * this.lnawFor(f, Math.log(L.aw)) : 0;
+    s += f.hal * L.hal;
     for (let i = 0; i < this.nc; i++) if (f.nu[i] !== 0) s += f.nu[i] * L.x[i];
     return s;
   }
@@ -257,6 +277,7 @@ export class System {
       }
     }
 
+    let hal = L.ok ? L.hal : mSyre(T[0], nw);
     let grov = na || L.ok ? 0 : 30;
     let ok = false, it = 0, forrige = Infinity, daarlig = 0, forrA = 0;
     for (; it < MAKS_ITER; it++) {
@@ -272,7 +293,7 @@ export class System {
       for (let s = 0; s < ns; s++) {
         const zz = z[s], g = zz === 0 ? noy : dav * zz * zz;
         lg[s] = g;
-        let e = lnK[s] - g + lnV;
+        let e = lnK[s] - g + lnV + this.hal[s] * hal;
         if (this.h2o[s] !== 0) e += this.h2o[s] * lnaw;
         for (let k = start[s]; k < start[s + 1]; k++) e += nu[k] * x[kol[k]];
         if (utenH && s === 0) e = -800;
@@ -320,7 +341,7 @@ export class System {
       if (utenH) { for (let j = 0; j < dim; j++) A[j] = 0; A[0] = 1; b[0] = 0; }
       for (let j = 0; j < na; j++) {
         const f = aktive[j];
-        let g = f.h2o * lnaw - lnKs[j];
+        let g = f.h2o * this.lnawFor(f, lnaw) + f.hal * hal - lnKs[j];
         for (let i = 0; i < nc; i++) {
           const v = f.nu[i];
           A[(nc + j) * dim + i] = v;
@@ -347,10 +368,13 @@ export class System {
       if (dA * forrA < 0) nyAw = aw + 0.55 * dA;
       forrA = dA;
       I = nyIv; aw = nyAw;
-      if (dmaks < 1e-8 && dI < 1e-7 && da < 1e-7) { ok = true; it++; break; }
+      const nyHal = mSyre(n[0], nwf), dHal = Math.abs(nyHal - hal);
+      hal = nyHal;
+      if (dmaks < 1e-8 && dI < 1e-7 && da < 1e-7 && dHal < 1e-6) { ok = true; it++; break; }
       if (fmaks > 0.9 * forrige && fmaks > 1e-6) { if (++daarlig > 14) break; } else if (daarlig > 0) daarlig--;
       forrige = fmaks;
     }
+    L.hal = hal;
     if (!ok && na === 0) { ok = this.konveks(T, V, nw, L, I, utenH); I = L.I; aw = L.aw; nwf = L.nw; }
     L.I = I; L.aw = aw; L.nw = vann ? nwf : 0; L.V = V; L.iter = it; L.ok = ok;
     if (utenH) n[0] = 0;
@@ -368,7 +392,7 @@ export class System {
     const F = (y: Float64Array, lnaw: number) => {
       let f = 0;
       for (let s = 0; s < ns; s++) {
-        let e = lnK[s] - L.lg[s] + lnV + this.h2o[s] * lnaw;
+        let e = lnK[s] - L.lg[s] + lnV + this.h2o[s] * lnaw + this.hal[s] * L.hal;
         for (let k = start[s]; k < start[s + 1]; k++) e += nu[k] * y[kol[k]];
         n[s] = Math.exp(Math.min(e, 100)); f += n[s];
       }
@@ -422,17 +446,17 @@ export class System {
    * med lnK hevet til ioneproduktet er mengden null og svaret kjent, og derfra senkes lnK trinnvis til den rette verdien.
    */
   losMettet(T: Float64Array, V: number, nw: number, temp: number, L: Losning, aktive: FastFase[], lnKs: number[], m: Float64Array): boolean {
-    const x0 = L.x.slice(), I0 = L.I, aw0 = L.aw, ok0 = L.ok;
+    const x0 = L.x.slice(), I0 = L.I, aw0 = L.aw, ok0 = L.ok, hal0 = L.hal;
     if (this.los(T, V, nw, temp, L, aktive, lnKs, m)) return true;
     if (!ok0) return false;
-    let x = x0, I = I0, aw = aw0;
-    const tilbake = () => { L.x.set(x); L.I = I; L.aw = aw; L.ok = true; };
+    let x = x0, I = I0, aw = aw0, hal = hal0;
+    const tilbake = () => { L.x.set(x); L.I = I; L.aw = aw; L.hal = hal; L.ok = true; };
     tilbake();
     const over = aktive.map((f, j) => this.lnIAP(f, L) - lnKs[j]), maks = Math.max(...over.map(Math.abs));
     let g = 1, st = 1 / Math.max(1, maks);
     for (let k = 0; k < 40 && g > 0; k++) {
       const ny = Math.max(0, g - st);
-      if (this.los(T, V, nw, temp, L, aktive, lnKs.map((v, j) => v + ny * over[j]), m)) { g = ny; st *= 2; x = L.x.slice(); I = L.I; aw = L.aw; }
+      if (this.los(T, V, nw, temp, L, aktive, lnKs.map((v, j) => v + ny * over[j]), m)) { g = ny; st *= 2; x = L.x.slice(); I = L.I; aw = L.aw; hal = L.hal; }
       else { tilbake(); st /= 3; if (st * maks < 1e-3) return false; }
     }
     return g === 0;
@@ -447,7 +471,7 @@ export class System {
     let aktiv: number[] = [];
     const prov = this.ny();
     const sett = (liste: number[]) => {
-      prov.x.set(L.x); prov.ok = L.ok; prov.I = L.I; prov.aw = L.aw;
+      prov.x.set(L.x); prov.ok = L.ok; prov.I = L.I; prov.aw = L.aw; prov.hal = L.hal;
       const m = new Float64Array(liste.length);
       return this.losMettet(T, V, nw, temp, prov, liste.map((j) => kandidater[j]), liste.map((j) => lnKs[j]), m) ? m : null;
     };

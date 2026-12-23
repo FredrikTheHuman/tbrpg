@@ -202,11 +202,11 @@ export const INDIKATORER: Substance[] = [
     beskrivelse: 'Syre–base-indikator. Slår om fra gul til oransjerød ved pH 10,1–12,0.', paaHylla: true,
   },
   {
-    id: 'lakmus_pulver', formula: 'C14H10N2O5', navn: 'lakmus',
+    id: 'lakmus_pulver', formula: 'C28H19N4NaO10', navn: 'lakmus',
     trivial: ['lakmuspulver', 'lakmus (fast stoff)'], synonymer: [], cas: '1393-92-6',
-    fase: 's', tetthet: 1.3, Hf: -505,
+    fase: 's', tetthet: 1.3, Hf: -1250,
     klasse: ['indikator', 'organisk'], former: ['pulver', 'krystaller'], farge: '#4a3d7a',
-    aq: { stoich: { 'lakmus-': 1, 'H+': 1 }, fri: true },
+    aq: { stoich: { 'lakmus-': 2, 'H+': 1, 'Na+': 1 }, fri: true }, // handelsvaren er halvt nøytralisert, ellers ville den gjort rent vann rødt
     ghs: [],
     beskrivelse: 'Blått til fiolett pulver utvunnet av lav. Blandingen er her representert ved ett 7-hydroksyfenoksazon-fargestoff med midlere omslag ved pH 6,5.', paaHylla: true,
   },
@@ -215,7 +215,7 @@ export const INDIKATORER: Substance[] = [
     trivial: ['lakmus'], synonymer: ['litmus', 'azolitmin', 'lakmustinktur'],
     fase: 'l', tetthet: 0.985,
     klasse: ['indikator'], former: [], farge: '#6a4fa0',
-    blanding: { per: 'L', tetthet: 0.985, deler: [{ sub: 'lakmus_pulver', g: 5 }, { sub: 'etanol', g: 100 }, { sub: 'H2O', g: 880 }] },
+    blanding: { per: 'L', tetthet: 0.985, deler: [{ sub: 'lakmus_pulver', g: 0.6 }, { sub: 'etanol', g: 100 }, { sub: 'H2O', g: 884.4 }] },
     ghs: [],
     beskrivelse: 'Syre–base-indikator. Slår om fra rød til blå ved pH 4,5–8,3.', paaHylla: true,
   },

@@ -69,6 +69,23 @@ const spesielle: KineticReaction[] = [
   }),
 ];
 
+// ------------------------------------------------------------------ ammoniumsalt + fast base
+/** [ammoniumsalt, base, NH₃ per reaksjonsomgang, antall salt, antall base, faste produkter, vann] */
+const AMMONIUM: [string, string, number, number, number, Record<Ref, number>, number][] = [
+  ['NH4Cl', 'Ca(OH)2', 2, 2, 1, { 's:CaCl2': 1 }, 2], ['NH4Cl', 'CaO', 2, 2, 1, { 's:CaCl2': 1 }, 1], ['NH4Cl', 'NaOH', 1, 1, 1, { 's:NaCl': 1 }, 1], ['NH4Cl', 'KOH', 1, 1, 1, { 's:KCl': 1 }, 1],
+  ['(NH4)2SO4', 'Ca(OH)2', 2, 1, 1, { 's:CaSO4': 1 }, 2], ['(NH4)2SO4', 'CaO', 2, 1, 1, { 's:CaSO4': 1 }, 1], ['(NH4)2SO4', 'NaOH', 2, 1, 2, { 's:Na2SO4': 1 }, 2], ['(NH4)2SO4', 'KOH', 2, 1, 2, { 's:K2SO4': 1 }, 2],
+  ['NH4NO3', 'NaOH', 1, 1, 1, { 's:NaNO3': 1 }, 1],
+];
+const ammoniakk: KineticReaction[] = AMMONIUM.map(([salt, base, nh3, a, b, fast, vann]) => rx({
+  id: `ammoniakk-${salt}-${base}`, navn: 'Ammoniumsalt og fast base gir ammoniakk', type: ['syre-base', 'gassutvikling'],
+  stoich: { ['s:' + salt]: -a, ['s:' + base]: -b, ...fast, 'g:NH3': nh3, 'g:H2O': vann },
+  // Kornene berører hverandre bare noen steder, så det går tregt i romtemperatur og raskt i brennerflammen.
+  rate: (x) => { const xi = Math.min(x.n('s:' + salt) / a, x.n('s:' + base) / b); return xi < 1e-8 ? 0 : Math.min(0.1, spalt(x, 110, 75)) * xi * torr(x); },
+  observasjon: 'Det lukter sterkt av ammoniakk, og fuktig rødt lakmuspapir over åpningen blir blått. Når blandingen varmes, kommer det mye gass, og det dugger øverst i røret.',
+  forklaring: 'Hydroksidionet (eller oksidionet) tar et proton fra ammoniumionet, og det dannes ammoniakk og vann. Slik lager man ammoniakk på laboratoriet, og slik påviser man ammoniumsalter.',
+  effekter: { lukt: 'ammoniakk', form: 'pulver' }, fare: 'Ammoniakk irriterer øyne og luftveier. Avtrekk.',
+}));
+
 // ------------------------------------------------------------------ krystallvann
 interface Hydrat { vaat: string; toerr: string; n: number; T0: number; Ea: number; navn: string; fv: string; ft: string; opptak: number; forkl?: string }
 const HYDRATER: Hydrat[] = [
@@ -126,4 +143,4 @@ const peroksid: KineticReaction[] = [
     (x) => ({ Pt: 8e-6, Ag: 5e-6, PbO2: 4e-6, CuO: 2e-8, Fe2O3: 1e-8 })[k] * x.area(k) * x.c('aq:H2O2') * x.arr(50), k === 'CuO' || k === 'Fe2O3' ? 'Det stiger bare noen få bobler.' : 'Det bobler livlig fra overflaten.', KAT)),
 ];
 
-export const SPALTING_ALLE: KineticReaction[] = [...spaltinger, ...spesielle, ...hydrater, ...peroksid];
+export const SPALTING_ALLE: KineticReaction[] = [...spaltinger, ...spesielle, ...ammoniakk, ...hydrater, ...peroksid];

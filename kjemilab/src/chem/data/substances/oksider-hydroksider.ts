@@ -353,14 +353,14 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'Co(OH)2', formula: 'Co(OH)2', navn: 'kobolt(II)hydroksid', cas: '21041-93-0', fase: 's', klasse: ['base'],
     trivial: [], synonymer: ['cobalt(II) hydroxide'], tetthet: 3.6, Hf: -539.7, aq: { stoich: { 'Co+2': 1, 'H+': -2 }, h2o: 2, logK: 13.09 },
-    farge: '#d58a9d', former: ['bunnfall', 'pulver'],
+    farge: '#d58a9d', kolloidfarge: '#6d9fd0', former: ['bunnfall', 'pulver'],
     ghs: ['GHS06', 'GHS08', 'GHS09'], H: ['H302', 'H319', 'H317', 'H330', 'H334', 'H341', 'H350', 'H360', 'H410'], signal: 'Fare',
     beskrivelse: 'Felles først som et blått bunnfall som går over til rosa. Brunes i luft fordi det oksideres.', paaHylla: true,
   },
   {
     id: 'Mn(OH)2', formula: 'Mn(OH)2', navn: 'mangan(II)hydroksid', cas: '18933-05-6', fase: 's', klasse: ['base'],
     trivial: [], synonymer: ['manganese(II) hydroxide', 'pyrochroite'], tetthet: 3.26, Hf: -695.4, aq: { stoich: { 'Mn+2': 1, 'H+': -2 }, h2o: 2, logK: 15.19 },
-    farge: '#f2dcd6', former: ['bunnfall'], ghs: [],
+    farge: '#f7ebec', former: ['bunnfall'], ghs: [],
     beskrivelse: 'Blekrosa, nesten hvitt bunnfall som raskt blir brunt i luft fordi mangan oksideres. Dette utnyttes når oksygen i vann måles etter Winkler.', paaHylla: false,
   },
   {

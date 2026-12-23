@@ -6,10 +6,10 @@ import { cH, cOH, C, enzym, klem, met, rx, terskel, tot, vaat } from './felles.t
 const blandet = (x: RateCtx) => { const V = x.V + x.Vorg; return V > 1e-7 && x.n('H2O') / V < 25; };
 /** Syrekatalysator: H⁺, eller svovelsyre/fosforsyre i nesten vannfri blanding der pH ikke gir mening. */
 const kat = (x: RateCtx) => klem(blandet(x) ? Math.max((x.n('aq:SO4-2') + 0.1 * x.n('aq:PO4-3')) / (x.V + x.Vorg), x.V > 0 ? x.c('aq:H+') : 0) : cH(x), 0, 2);
-/** Konsentrert svovelsyre: 0 under ca. 9 mol/L, 1 over 13. */
 /** Grenseflaten mellom olje og vann i forhold til en rolig flate i et begerglass. Kraftig omrøring lager en emulsjon (anslag). */
 const emulsjon = (x: RateCtx) => 0.3 + 3 * x.stir + 25 * Math.max(0, x.stir - 0.4);
-const konsSvovel = (x: RateCtx) => (x.V < 1e-5 ? 0 : terskel(x.n('aq:SO4-2') / x.V, 11, 0.7));
+/** Konsentrert svovelsyre: 0 under 8 mol/L, 1 over 13. */
+const konsSvovel = (x: RateCtx) => (x.V < 1e-5 || x.n('aq:SO4-2') < 8 * x.V ? 0 : terskel(x.n('aq:SO4-2') / x.V, 11, 0.7));
 /** Hydrolyse trenger fritt vann. I konsentrert syre er nesten alt bundet til H₃O⁺ og svovelsyra. */
 const frittVann = (x: RateCtx) => Math.min(1, x.c('H2O') / 50) ** 2;
 
@@ -65,7 +65,7 @@ function ester([id, syre, alk, f, kOH, lukt]: (typeof ESTERE)[number]): KineticR
       rate: (x) => { const r = netto(x); return r > 1e-7 * (x.V + x.Vorg) * 1000 * 0.01 ? r : 0; },
       observasjon: `Etter noen minutter i varmt vannbad lukter det av ${lukt}. Heller man blandingen i vann, legger esteren seg som et tynt lag på toppen.`,
       forklaring: `${s.navn[0].toUpperCase() + s.navn.slice(1)} og ${alk} gir esteren ${id} og vann i en kondensasjonsreaksjon. Konsentrert svovelsyre er katalysator og binder vann. Reaksjonen er en likevekt med K ≈ 4, så like mengder syre og alkohol gir omtrent 67 % utbytte.`,
-      effekter: { lukt },
+      effekter: { lukt }, iakttas: (x) => ((x.n('aq:' + id) + x.n('org:' + id)) / (x.V + x.Vorg) > 0.03 ? undefined : null),
     }),
     rx({
       id: 'hydrolyse-' + id, navn: `Sur hydrolyse av ${id}`, type: ['organisk'], pil: '⇌', stoich: { [E]: -1, H2O: -1, [s.ref]: 1, [A]: 1 },
@@ -246,7 +246,7 @@ const umettet: KineticReaction[] = [
   }),
   rx({
     id: 'brom-sykloheksan-lys', navn: 'Brom og sykloheksan i lys', type: ['organisk'], stoich: { 'org:sykloheksan': -1, 'org:Br2': -1, 'org:bromsykloheksan': 1, 'g:HBr': 1 },
-    rate: (x) => (x.lys < 0.35 ? 0 : 7e-3 * Math.pow(x.lys, 1.2) * x.n('org:Br2') * met(x.c('org:sykloheksan'), 1)),
+    rate: (x) => (x.lys < 0.35 ? 0 : 1.3e-2 * Math.pow(x.lys, 1.2) * x.n('org:Br2') * met(x.c('org:sykloheksan'), 1)),
     observasjon: 'I mørke skjer ingenting. I sterkt lys blekner bromfargen langsomt, og det stiger opp en sur gass som farger fuktig lakmuspapir rødt.',
     forklaring: 'Lyset spalter Br₂ i radikaler som bytter ut et H-atom i sykloheksanet. Det er en substitusjon, og HBr er biprodukt.', fare: 'Brom er giftig og etsende. Avtrekk og hansker.',
   }),
@@ -351,6 +351,7 @@ const synteser: KineticReaction[] = [
     id: `${q}-svovelsyre-${f}`, navn: `Konsentrert svovelsyre på ${q}`, type: ['organisk', 'redoks', 'gassutvikling'], stoich: { [f + ':' + q]: -2, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 14 }, krever: [f + ':' + q, 'aq:SO4-2'],
     rate: (x: RateCtx) => 0.5 * x.n(f + ':' + q) * konsSvovel(x) * 0.006 * Math.min(x.arr(55), 25),
     observasjon: 'Sukkeret blir gult, brunt og til slutt svart. Det lukter brent sukker.', forklaring: 'Konsentrert svovelsyre trekker hydrogen og oksygen ut av sukkeret som vann. Karbonet blir igjen.',
+    iakttas: (x: RateCtx) => (x.n('s:sakkarose') + x.n('aq:sakkarose') > 1e-6 || x.mem.kullsukker ? null : undefined),
     effekter: { form: 'klump' as const, skum: 0.04, lukt: 'brent sukker og svovel' }, fare: 'Konsentrert svovelsyre etser kraftig, og blandingen blir varm. Avtrekk.',
   }))),
   ...(['s', 'aq'] as const).map((f) => rx({
@@ -358,6 +359,8 @@ const synteser: KineticReaction[] = [
     rate: (x) => x.n(f + ':sakkarose') * konsSvovel(x) * 0.006 * Math.min(x.arr(55), 25),
     observasjon: 'Sukkeret blir gult, brunt og svart. Etter en liten stund stiger en dampende, svart karbonsøyle opp av glasset. Det lukter brent sukker og svovel.',
     forklaring: 'Konsentrert svovelsyre trekker vann ut av sukkeret, så bare karbon blir igjen. Reaksjonen er sterkt eksoterm. Vanndamp, CO₂ og SO₂ blåser karbonet opp til en porøs søyle.',
+    // Fast og løst sukker reagerer samtidig, men det er bare én ting å se.
+    iakttas: (x) => { if (x.mem.kullsukker && x.mem.kullsukker !== (f === 's' ? 1 : 2)) return null; x.mem.kullsukker = f === 's' ? 1 : 2; return undefined; },
     effekter: { form: 'klump', skum: 0.04, roeyk: { farge: '#e6e6e6', styrke: 0.6 }, lukt: 'brent sukker og svovel' }, fare: 'Konsentrert svovelsyre etser kraftig, og blandingen blir over 100 °C. Avtrekk.',
   })),
   rx({
@@ -395,7 +398,7 @@ const bio: KineticReaction[] = [
     observasjon: 'Etter 10–15 minutters koking gir ikke løsningen lenger blåfarge med jod. Nøytralisert gir den positiv Fehlings prøve.', forklaring: 'H⁺ katalyserer hydrolysen av bindingene mellom glukoseenhetene.',
   }),
   rx({
-    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x)),
+    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x)), iakttas: (x) => (x.n('s:C') > 1e-6 || konsSvovel(x) > 0 ? null : undefined),
     observasjon: 'Ingenting synlig skjer, men etterpå gir løsningen positiv Fehlings prøve.', forklaring: 'Sukrose er ikke et reduserende sukker. Varm syre deler det i glukose og fruktose, som begge er reduserende. Blandingen kalles invertsukker.',
   }),
   ...([['maltose', { 'aq:glukose': 2 }], ['laktose', { 'aq:glukose': 1, 'aq:galaktose': 1 }]] as [string, Record<Ref, number>][]).map(([a, ut]) => rx({

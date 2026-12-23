@@ -168,6 +168,13 @@ export const NITRATER: Substance[] = [
     beskrivelse: 'Fargeløse krystaller som løses i salpetersyre, men gir hvitt basisk nitrat i rent vann.', paaHylla: true,
   },
   {
+    id: 'BiONO3', formula: 'BiONO3', navn: 'vismutoksidnitrat', cas: '10361-46-3', fase: 's', klasse: ['salt'],
+    trivial: ['basisk vismutnitrat', 'vismutsubnitrat'], synonymer: ['bismuth oxynitrate', 'bismuth subnitrate'], tetthet: 4.93,
+    // Kalibrert: 0,02 mol/L vismut felles i rent vann og er klar i 1 mol/L salpetersyre.
+    aq: { stoich: { 'Bi+3': 1, 'NO3-': 1, 'H+': -2 }, h2o: 1, logK: -2.6, dH: 0, tau: 3, kim: 0.05 }, farge: '#fbfbf9', former: ['bunnfall', 'pulver'], ghs: [],
+    beskrivelse: 'Hvitt bunnfall som dannes når vismutnitrat blandes med vann. Løses igjen i salpetersyre.', paaHylla: false,
+  },
+  {
     id: 'NaNO2', formula: 'NaNO2', navn: 'natriumnitritt', cas: '7632-00-0', fase: 's', klasse: ['salt'],
     trivial: ['nitrittsalt'], synonymer: ['sodium nitrite', 'E250'], tetthet: 2.17, smp: 284, Hf: -358.7, dHfus: 14.9,
     aq: { stoich: { 'Na+': 1, 'NO2-': 1 }, s: [[0, 71.2], [10, 75.1], [20, 80.8], [30, 87.6], [40, 94.9], [60, 111], [80, 133], [100, 160]] },

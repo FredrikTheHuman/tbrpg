@@ -2,6 +2,8 @@
 import { BoxGeometry, CylinderGeometry, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from 'three';
 import type { Mixture } from '../../chem/mixture.ts';
 import type { Form, RGB, Reagens, VesselVisual } from '../../chem/types.ts';
+import { navnILab } from '../../chem/parse.ts';
+import { substance } from '../../chem/registry.ts';
 import { anker, utstyr } from '../../lab/catalog.ts';
 import { reagentBottle } from '../../lab/profiles.ts';
 import { mottaker } from '../../lab/transfer.ts';
@@ -123,7 +125,7 @@ export class Handlinger {
       try { mix = this.c.world.nyMix(); if (vaat) { const n = flaske ? Math.max(V * 0.62, Math.min(V, mL * 1.15)) : metode === 'dråpeteller' ? 1.4 : Math.max(1, mL); for (const k of ['g', 'mol', 'drops'] as const) delete hva[k]; mix.add({ ...hva, mL: n }); } else mix.add(hva); } catch { mix = undefined; }
       const vis = mix?.visual(flaske ? 8 : 1), topp = vis?.lag.at(-1), farge: Farge = { sigma: (topp?.sigma ?? d.sigma ?? [0.004, 0.001, 0.0005]) as RGB, turbiditet: topp?.turbiditet ?? 0, farge: d.farge, spredfarge: topp?.spredfarge };
       let r: Redskap;
-      if (flaske) { const M = hva.M, navn = `${d.navn}${M !== undefined ? ` ${tallN(M)} mol/L` : hva.pst !== undefined ? ` ${tallN(hva.pst)} %` : ''}`; r = new Redskap(this.c, new VesselView(reagentBottle(V), { etikett: navn })); r.view!.setKork(false); }
+      if (flaske) { const M = hva.M, st = substance.get(hva.sub), n0 = st ? navnILab(st, M !== undefined) : (d.navn as string), navn = `${n0.charAt(0).toUpperCase()}${n0.slice(1)}${M !== undefined ? ` ${tallN(M)} mol/L` : hva.pst !== undefined ? ` ${tallN(hva.pst)} %` : ''}`; r = new Redskap(this.c, new VesselView(reagentBottle(V), { etikett: navn })); r.view!.setKork(false); }
       else if (!vaat && !vis?.faste.length) return null;
       else r = new Redskap(this.c, vaat ? (metode === 'pipette' ? 'pipette' : 'drapeteller') : metode === 'pinsett' ? 'pinsett' : 'spatel');
       r.visuell = vis ?? null; let pulver: Pulver | undefined; const f = vis?.faste[0];
@@ -132,17 +134,17 @@ export class Handlinger {
     });
     if (!s) return; const r = s.r, INN = 0.62, apning = til.munning(_a).clone(), side = s.side;
     if (r.view) { // flaska vippes over kanten
-      const v = r.view, p = v.profile, H = v.hoyde, R = (p.inner.at(-1)![0] + 0.05) * 0.01, igjen = 1 - klem(d.overfort / Math.max(mL, 1e-6)) * 0.35, vinkel = 1.18 + 0.32 * (1 - igjen) + (d.fase === 'hell' ? 0 : -0.25);
-      s.rotar += (vinkel - s.rotar) * (s.rotar ? Math.min(1, dt * 7) : 1); const yaw = Math.atan2(side.z, -side.x); // lokal +x mot glasset
-      r.uteQ.setFromAxisAngle(Y, yaw); r.q.setFromAxisAngle(Y, yaw).multiply(_q.setFromAxisAngle(_b.set(0, 0, 1), -s.rotar));
-      const kant = apning.addScaledVector(side, Math.min(til.randR * 0.35, 0.014)); kant.y += 0.014; r.p.copy(kant).sub(_b.set(R, H, 0).applyQuaternion(r.q));
+      const v = r.view, p = v.profile, H = v.hoyde, R = (p.inner.at(-1)![0] + 0.05) * 0.01, rent = klem(d.overfort / Math.max(mL, 1e-6)), vinkel = d.fase === 'hell' ? 1.48 + 0.3 * rent : d.fase === 'inn' ? 1.25 : 1.1;
+      s.rotar += (vinkel - s.rotar) * (s.rotar ? Math.min(1, dt * 7) : 1); const k = this.c.kamera.position; // etiketten vender mot kameraet hele veien
+      r.uteQ.setFromAxisAngle(Y, Math.atan2(k.x - apning.x, k.z - apning.z)); _b.crossVectors(Y, side).negate(); r.q.setFromAxisAngle(_b, s.rotar).multiply(r.uteQ);
+      const kant = apning.addScaledVector(side, Math.min(til.randR * 0.35, 0.014)), lokal = side.clone().multiplyScalar(-R).applyQuaternion(_q.copy(r.uteQ).invert()).setY(H); kant.y += 0.014; r.p.copy(kant).sub(_b.copy(lokal).applyQuaternion(r.q));
       this.utenfor(til.munning(_b).clone(), side, r.ute); r.ute.y -= H * 0.5;
       const f = r.visuell; if (f?.lag.length) { const V0 = s.mix!.volume; f.lag[0].volume = V0 - (d.overfort ?? 0) * (V0 / Math.max(V0, mL * 1.15)); }
       r.sett(klem((a.t - s.start) / INN)); r.object.updateMatrixWorld(true); r.tegn(dt);
-      const tut = r.object.localToWorld(_a.set(R, H, 0)), u = this.strom(`tilsett${a.uid}`); u.kast.copy(side).negate(); u.oppdater(dt, tut, til, d.fase === 'hell' ? d.mLs : 0, s.farge, s.mix ?? null, f?.lag[0]?.visk); return;
+      const tut = r.object.localToWorld(_a.copy(lokal)), u = this.strom(`tilsett${a.uid}`); u.kast.copy(side).negate(); u.oppdater(dt, tut, til, d.fase === 'hell' ? d.mLs : 0, s.farge, s.mix ?? null, f?.lag[0]?.visk); return;
     }
     // Redskap med spissen i origo og grepet oppover
-    const skje = !!s.pulver, helle = skje ? mykt(0.55, 0.85, a.t) : 0; r.p.copy(apning).add(_b.set(0, 0.016 + (skje ? 0.012 : 0), 0)).addScaledVector(side, skje ? Math.min(0.012, til.randR * 0.5) : 0);
+    const skje = !!s.pulver, helle = skje ? mykt(0.55, 0.85, a.t) : 0; r.p.copy(apning).add(_b.set(0, skje ? 0.026 : vaat ? 0.003 : 0.012, 0)).addScaledVector(side, skje ? Math.min(0.012, til.randR * 0.5) : 0);
     const ned = d.metode === 'pinsett' ? 0.75 : vaat ? 0.12 : 1.35 - 0.95 * helle; _b.copy(side).multiplyScalar(Math.sin(ned)).addScaledVector(Y, Math.cos(ned)).normalize(); r.q.setFromUnitVectors(Y, _b);
     _b.copy(side).multiplyScalar(Math.sin(skje ? 1.35 : 0.8)).addScaledVector(Y, Math.cos(skje ? 1.35 : 0.8)); r.uteQ.setFromUnitVectors(Y, _b.normalize()); this.utenfor(apning, side, r.ute);
     r.sett(klem((a.t - s.start) / INN), 0.03); r.object.updateMatrixWorld(true);

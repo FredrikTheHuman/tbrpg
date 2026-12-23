@@ -890,7 +890,7 @@ const BUFFER: Forsok = {
     },
   ],
   resultat: [
-    'Vannet gikk fra omtrent 6 til 2,05 etter én milliliter saltsyre. Det er en økning i [H₃O⁺] på ti tusen ganger. I bufferen gikk pH fra 4,67 til 4,50. Da er [H₃O⁺] bare halvannen gang så stor som før.',
+    'Vannet gikk fra omtrent 5,65 til 2,05 etter én milliliter saltsyre. Det er en økning i [H₃O⁺] på omtrent fire tusen ganger. I bufferen gikk pH fra 4,67 til 4,50. Da er [H₃O⁺] bare halvannen gang så stor som før.',
     'Regnet med bufferlikningen: Bufferen inneholder 0,050 L · 0,10 mol/L = 5,0 mmol av både syra og basen. 1,0 mL saltsyre tilfører 1,0 mmol H₃O⁺ og gjør om like mye etanoat til eddiksyre. Da er det 4,0 mmol base og 6,0 mmol syre, og pH = 4,76 + lg(4,0/6,0) = 4,58. Med lut blir det 6,0 mmol base og 4,0 mmol syre, og pH = 4,76 + lg(6,0/4,0) = 4,94.',
     'Alle de målte verdiene ligger omtrent 0,1 under de beregnede. pH-meteret måler aktiviteten til H₃O⁺, og ionene i bufferen påvirker hverandre. Forskjellene stemmer likevel: Både beregningen og målingen gir en endring på 0,17–0,18.',
     'Etter 5,0 mL saltsyre er alt etanoatet brukt opp. Da er det bare eddiksyre igjen i løsningen, og pH er 2,9. Hver ny milliliter virker nå som i rent vann. Kapasiteten til bufferen var altså 5,0 mmol sterk syre.',
@@ -1389,7 +1389,7 @@ const SALTANALYSE: Forsok = {
         ...ristRekke(2, ['a', 'b', 'd']),
         { a: 'vent', s: 5, fart: 1 },
       ],
-      observer: 'A blir gulbrun og grumsete av jod og hvitt kobber(I)jodid. B blir blodrød. I D kommer det et lakserødt bunnfall.',
+      observer: 'A blir gulbrun og grumsete av jod og hvitt kobber(I)jodid. B blir så dypt blodrød at den ser svart ut i røret; hold den mot lyset, og fargen er umiskjennelig. I D kommer det et lakserødt bunnfall.',
       ferdig: { t: 'og', av: [{ t: 'fast', obj: 'a2', sub: 'CuI', minG: 0.002 }, { t: 'mol', obj: 'b2', ref: 'aq:FeSCN+2', op: '>', v: 5e-7 }, { t: 'fast', obj: 'd2', sub: 'Ni(dmgH)2', minG: 0.002 }] },
       forvent: [
         { hva: 'A: Kobber(I)jodid er felt', c: { t: 'fast', obj: 'a2', sub: 'CuI', minG: 0.01 } },

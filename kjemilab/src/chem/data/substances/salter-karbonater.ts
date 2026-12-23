@@ -70,7 +70,7 @@ export const KARBONATER: Substance[] = [
   {
     id: 'MgCO3_3H2O', formula: 'MgCO3·3H2O', navn: 'magnesiumkarbonat-trihydrat', cas: '14457-83-1', fase: 's', klasse: ['salt'],
     trivial: ['nesquehonitt'], synonymer: ['magnesium carbonate trihydrate', 'nesquehonite', 'magnesiumkarbonat-3-vann'], tetthet: 1.85, smp: 165, Hf: -1977.3,
-    aq: { stoich: { 'Mg+2': 1, 'CO3-2': 1 }, h2o: 3, logK: -4.67, tau: 3 }, farge: '#fbfcfc', former: ['bunnfall'], ghs: [],
+    aq: { stoich: { 'Mg+2': 1, 'CO3-2': 1 }, h2o: 3, logK: -5.27, tau: 3 }, farge: '#fbfcfc', former: ['bunnfall'], ghs: [],
     beskrivelse: 'Hvitt bunnfall som dannes når magnesium- og karbonationer blandes i kaldt vann.', paaHylla: false,
   },
   {
@@ -123,7 +123,7 @@ export const KARBONATER: Substance[] = [
   {
     id: 'MnCO3', formula: 'MnCO3', navn: 'mangan(II)karbonat', cas: '598-62-9', fase: 's', klasse: ['salt'],
     trivial: ['manganspat', 'rodokrositt'], synonymer: ['manganese(II) carbonate', 'rhodochrosite'], tetthet: 3.7, Hf: -894.1, Cp: 81.5,
-    aq: { stoich: { 'Mn+2': 1, 'CO3-2': 1 }, logK: -10.58, dH: -1.9 }, farge: '#efd3cb', former: ['bunnfall', 'pulver'], ghs: [],
+    aq: { stoich: { 'Mn+2': 1, 'CO3-2': 1 }, logK: -10.58, dH: -1.9 }, farge: '#f3d6d9', former: ['bunnfall', 'pulver'], ghs: [],
     beskrivelse: 'Blekrosa, tungtløselig pulver som bruser i syre.', paaHylla: true,
   },
   {
@@ -163,7 +163,7 @@ export const KARBONATER: Substance[] = [
   {
     id: 'Cu2(OH)2CO3', formula: 'Cu2(OH)2CO3', navn: 'dikobberkarbonatdihydroksid', cas: '12069-69-1', fase: 's', klasse: ['salt'],
     trivial: ['malakitt', 'basisk kobberkarbonat', 'kobberkarbonat', 'kobber(II)karbonat', 'irr'], synonymer: ['basic copper carbonate', 'malachite', 'copper(II) carbonate hydroxide', 'copper carbonate', 'verdigris'],
-    tetthet: 4, Hf: -1053.9, aq: { stoich: { 'Cu+2': 2, 'CO3-2': 1, 'H+': -2 }, h2o: 2, logK: -5.31 }, farge: '#4f9d78', former: ['pulver', 'bunnfall'],
+    tetthet: 4, Hf: -1053.9, aq: { stoich: { 'Cu+2': 2, 'CO3-2': 1, 'H+': -2 }, h2o: 2, logK: -5.31 }, farge: '#4f9d78', kolloidfarge: '#8fd0cf', former: ['pulver', 'bunnfall'],
     flammefarge: { hex: '#35c57e', navn: 'grønn' }, ghs: ['GHS07', 'GHS09'], H: ['H302', 'H332', 'H319', 'H410'], signal: 'Advarsel',
     beskrivelse: 'Grønt pulver som bruser i syre og blir svart kobber(II)oksid når det varmes. Finnes som mineralet malakitt og i irr. Fra løsning felles det først lyseblått, og blir grønnere når det står.', paaHylla: true,
   },

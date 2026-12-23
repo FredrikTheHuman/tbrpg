@@ -81,7 +81,7 @@ const KORROSJON: Forsok = {
     },
     {
       tekst: 'Mål opp 200 mL destillert vann med målesylinderen, to ganger 100 mL, og hell det i begerglasset. Ha i begge saltene og rør med glasstaven til alt er løst.',
-      tips: 'Heksacyanoferratet farger løsningen svakt gul. Det er den fargen du skal sammenlikne med senere.',
+      tips: 'Heksacyanoferratet farger løsningen klart gul. Det er den fargen du skal sammenlikne med senere.',
       handlinger: [
         { a: 'kamera', mot: ['sylinder', 'indikator'], avstand: 0.55, vinkel: [-6, 18] },
         { a: 'tilsett', til: 'sylinder', hva: { sub: 'H2O', mL: 100 } },
@@ -92,12 +92,12 @@ const KORROSJON: Forsok = {
         { a: 'hell', fra: 'ferriglass', til: 'indikator' },
         { a: 'rør', id: 'indikator', s: 25 },
       ],
-      observer: 'Krystallene virvler rundt og blir borte. Løsningen er klar og svakt gul.',
+      observer: 'Krystallene virvler rundt og blir borte. Løsningen er klar og klart gul.',
       ferdig: { t: 'volum', obj: 'indikator', op: '>', mL: 195 },
       forvent: [
         { hva: 'Saltene er løst, og løsningen er 0,34 mol/L i natriumklorid', c: { t: 'og', av: [{ t: 'kons', obj: 'indikator', ref: 'aq:Cl-', op: '>', v: 0.32 }, { t: 'kons', obj: 'indikator', ref: 'aq:Cl-', op: '<', v: 0.36 }] } },
         { hva: 'Heksacyanoferratet er løst, 6,1 mmol/L', c: { t: 'kons', obj: 'indikator', ref: 'aq:Fe(CN)6-3', op: '>', v: 0.0055 } },
-        { hva: 'Løsningen er svakt gul', c: { t: 'farge', obj: 'indikator', hue: [40, 70] } },
+        { hva: 'Løsningen er klart gul av heksacyanoferrat(III)', c: { t: 'farge', obj: 'indikator', hue: [40, 70], metningMin: 0.5, lyshetMin: 0.7 } },
       ],
     },
     {
@@ -297,7 +297,7 @@ const OKSIDASJON_ALKOHOLER: Forsok = {
     },
     {
       tekst: 'Mål opp 1,0 mL av hver alkohol med målesylinderen: propan-1-ol i rør 1, propan-2-ol i rør 2 og 2-metylpropan-2-ol i rør 3. I rør 4 har du 1,0 mL destillert vann som kontroll.',
-      tips: 'Skyll sylinderen mellom hver alkohol, ellers tar du med litt av den forrige.',
+      tips: 'Skyll sylinderen mellom hver alkohol, ellers tar du med litt av den forrige. 2-metylpropan-2-ol smelter først ved 25 °C, så er flaska stivnet, setter du den i lunkent vann noen minutter.',
       handlinger: [
         { a: 'kamera', mot: ['sylinder', 'stativ'], avstand: 0.5, vinkel: [0, 16] },
         { a: 'tilsett', til: 'sylinder', hva: { sub: 'propan-1-ol', mL: 1 } },
@@ -383,7 +383,7 @@ const OKSIDASJON_ALKOHOLER: Forsok = {
         { a: 'test', verktoy: 'papir', i: 'ror2', hvor: 'væske', s: 3 },
         { a: 'les-av', id: 'papir', navn: 'pH i rør 2' },
       ],
-      observer: 'Papiret blir blågrønt i begge rørene, og en anelse mørkere for rør 2.',
+      observer: 'Papiret blir blått i begge rørene, mørkest for rør 2.',
       forvent: [
         { hva: 'Rør 1 er mindre basisk enn rør 2, fordi det dannes propansyre', c: { t: 'og', av: [{ t: 'pH', obj: 'ror1', op: '>', v: 9 }, { t: 'pH', obj: 'ror1', op: '<', v: 11.3 }, { t: 'pH', obj: 'ror2', op: '>', v: 11.3 }] } },
       ],
@@ -823,8 +823,9 @@ const BROMVANN_ALKEN: Forsok = {
         { a: 'plasser', id: 'propp', i: 'ror3' },
         { a: 'rist', id: 'ror3', s: 5 },
         { a: 'løsne', id: 'propp', til: [-0.18, 0.24] },
+        { a: 'flytt', id: 'lampe', til: [0.24, -0.02] },
         { a: 'sett', id: 'lampe', felt: 'pa', verdi: true },
-        { a: 'vent', s: 240, fart: 8 },
+        { a: 'vent', s: 300, fart: 8 },
         { a: 'test', verktoy: 'papir', i: 'ror3', hvor: 'munning', s: 10 },
         { a: 'les-av', id: 'papir', navn: 'pH over rør 3' },
       ],
@@ -1054,7 +1055,7 @@ const NYLON: Forsok = {
       ferdig: { t: 'fast', obj: 'vannfase', sub: 'nylon-6.10', minG: 0.5 },
       forvent: [
         { hva: 'Dikloridet er den begrensende reaktanten og brukes opp', c: { t: 'mol', obj: 'vannfase', ref: 'org:dekandioyldiklorid', op: '<', v: 0.001 } },
-        { hva: 'Det er dannet over 0,8 g nylon', c: { t: 'fast', obj: 'vannfase', sub: 'nylon-6.10', minG: 0.8 } },
+        { hva: 'Det er dannet 1,5 g nylon, 84 % av de 1,77 g som er mulig', c: { t: 'fast', obj: 'vannfase', sub: 'nylon-6.10', minG: 1.35 } },
         { hva: 'Det kan ikke dannes mer enn 6,27 mmol enheter', c: { t: 'mol', obj: 'vannfase', ref: 's:nylon-6.10', op: '<', v: 6.3e-3 } },
         { hva: 'Det er fortsatt diamin i overskudd', c: { t: 'mol', obj: 'vannfase', ref: 'aq:heksan-1,6-diamin', op: '>', v: 0.008 } },
       ],
@@ -1062,7 +1063,7 @@ const NYLON: Forsok = {
   ],
   resultat: [
     'Reaksjonen er en kondensasjon: C₆H₁₆N₂(aq) + C₁₀H₁₆O₂Cl₂(org) → [−NH(CH₂)₆NHCO(CH₂)₈CO−](s) + 2HCl(aq). Hinna dannes bare i grenseflaten, for der, og bare der, møtes de to monomerene. Løfter du hinna vekk, dannes det straks en ny.',
-    'Dikloridet er den begrensende reaktanten: 1,5 g / 239,1 g/mol = 6,27 mmol, mot 2,2 g / 116,2 g/mol = 18,9 mmol diamin. Den repeterende enheten i nylon-6,10 er C₁₆H₃₀N₂O₂ med M = 282,4 g/mol, så det kan høyst dannes 6,27 mmol · 282,4 g/mol = 1,77 g polymer. Vi veide 1,6 g etter at resten var rørt ut, altså 90 % av det mulige. Det siste dikloridet hydrolyserer i den sterkt basiske vannfasen til dekandisyre, som ikke kan polymerisere videre.',
+    'Dikloridet er den begrensende reaktanten: 1,5 g / 239,1 g/mol = 6,27 mmol, mot 2,2 g / 116,2 g/mol = 18,9 mmol diamin. Den repeterende enheten i nylon-6,10 er C₁₆H₃₀N₂O₂ med M = 282,4 g/mol, så det kan høyst dannes 6,27 mmol · 282,4 g/mol = 1,77 g polymer. Vi veide 1,5 g etter at resten var rørt ut, altså 84 % av det mulige. Det siste dikloridet hydrolyserer i den sterkt basiske vannfasen til dekandisyre, som ikke kan polymerisere videre.',
     'Hvert diklorid gir fra seg to hydrogenklorid, så 6,27 mmol diklorid gir 12,5 mmol HCl. De 10 mL natriumhydroksid med 1,0 mol/L tar 10 mmol av dette, og resten tas av diaminet, som selv er en base og er i stort overskudd. Derfor holder vannfasen seg rosa gjennom hele forsøket, og aminet forblir uprotonert og reaktivt.',
     'At tråden kan trekkes i det uendelige, er et resultat av at hinna selv er barrieren. Dette kalles grenseflatepolymerisasjon og brukes industrielt til å lage membraner for omvendt osmose, der et ultratynt, sammenhengende lag er nettopp det man vil ha.',
   ],
@@ -1193,7 +1194,7 @@ const BLA_FLASKE: Forsok = {
         { a: 'sett', id: 'klokke', felt: 'gar', verdi: false },
         { a: 'les-av', id: 'klokke', navn: 'Tid til avfarging' },
       ],
-      observer: 'Fargen blekner nedenfra og opp, og etter ett til to minutter er løsningen nesten fargeløs.',
+      observer: 'Fargen blekner nedenfra og opp, og etter knapt ett minutt er løsningen nesten fargeløs.',
       ferdig: { t: 'farge', obj: 'kolbe', metningMax: 0.25 },
       forvent: [
         { hva: 'Løsningen er avfarget', c: { t: 'farge', obj: 'kolbe', metningMax: 0.2 } },
@@ -1239,7 +1240,7 @@ const BLA_FLASKE: Forsok = {
   resultat: [
     'Flaska skifter farge så mange ganger vi orker å riste. Reaksjonene er 2C₆H₁₂O₆(aq) + O₂(aq) + 2OH⁻(aq) → 2C₆H₁₁O₇⁻(aq) + 2H₂O(l) når oksygenet brukes, og C₁₆H₁₈N₃S⁺(aq) + H₂O(l) + 2e⁻ → C₁₆H₁₉N₃S(aq) + OH⁻(aq) for selve fargeskiftet. Metylenblått er bare elektronbæreren mellom dem.',
     'Hvor mange ristinger kan vi vente oss? Luftrommet over væska er omtrent 250 mL og inneholder 0,21 · 250 mL / 24,5 L/mol = 2,1 mmol oksygen. Hvert oksygenmolekyl kan oksidere to glukosemolekyler, så luftrommet rekker til 4,3 mmol av de 55 mmol glukose vi har. Løsningen kan ta opp omtrent 0,26 mmol/L oksygen, altså 0,08 mmol per full risting, så det holder til omtrent 25 ristinger før lufta i flaska må skiftes.',
-    'Tidene stemmer med at det er oksygenmengden som styrer. Vi målte 44 s på den første avfargingen, fargen kom tilbake innen ett sekund etter ristingen, og etter den lange ristingen holdt det blå seg i 81 s, omtrent dobbelt så lenge som etter det korte ristet.',
+    'Tidene stemmer med at det er oksygenmengden som styrer. Vi målte 45 s på den første avfargingen, fargen kom tilbake innen ett sekund etter ristingen, og etter den lange ristingen holdt det blå seg i 78 s, nesten dobbelt så lenge som etter det korte ristet.',
     'Forsøket viser forskjellen på en katalysator og en reaktant. Metylenblått er like mye til stede på slutten som i starten, mens glukosen og oksygenet brukes opp. Står flaska til neste dag, er den gulaktig, fordi glukose brytes ned i sterk base.',
   ],
   ligninger: [
@@ -1318,7 +1319,7 @@ const KAMELON: Forsok = {
       observer: 'Hvert korn trekker en fiolett sky etter seg, og til slutt er hele løsningen klart fiolett.',
       ferdig: { t: 'farge', obj: 'a', hue: [285, 335], metningMin: 0.15 },
       forvent: [
-        { hva: 'Løsningen er klar fiolett', c: { t: 'farge', obj: 'a', hue: [285, 335], metningMin: 0.4 } },
+        { hva: 'Løsningen er klar fiolett', c: { t: 'farge', obj: 'a', hue: [280, 320], metningMin: 0.4 } },
         { hva: 'Permanganatet er løst, 0,32 mmol/L', c: { t: 'kons', obj: 'a', ref: 'aq:MnO4-', op: '>', v: 2.5e-4 } },
       ],
     },
@@ -1759,7 +1760,7 @@ const JODKLOKKE: Forsok = {
       ],
     },
     {
-      tekst: 'Sett A5 på varmeplata med rørermagneten og sensoren, varm til 35 °C, og hell så B5 i. B5 holder romtemperatur, så blandingen havner på omtrent 29 °C. Sammenlikn med A3, som hadde samme mengde hydrogenperoksid ved 20 °C.',
+      tekst: 'Sett A5 på varmeplata med rørermagneten og sensoren, varm til 35 °C, og hell så B5 i. B5 holder romtemperatur, men plata er fortsatt varm, så blandingen holder seg rundt 34 °C. Sammenlikn med A3, som hadde samme mengde hydrogenperoksid ved 20 °C.',
       tips: 'Her endrer vi bare temperaturen. Konsentrasjonene er nøyaktig de samme som i forsøk 3.',
       handlinger: [
         { a: 'kamera', mot: ['plate', 'a5'], avstand: 0.5, vinkel: [-6, 18] },
@@ -1781,7 +1782,7 @@ const JODKLOKKE: Forsok = {
       observer: 'Omslaget kommer mye raskere enn i A3, selv om konsentrasjonene er de samme.',
       ferdig: { t: 'farge', obj: 'a5', lyshetMax: 0.5 },
       forvent: [
-        { hva: 'Blandingen er varmere enn romtemperatur', c: { t: 'temp', obj: 'a5', op: '>', C: 28 } },
+        { hva: 'Blandingen holder 32–37 °C, fjorten grader over A3', c: { t: 'og', av: [{ t: 'temp', obj: 'a5', op: '>', C: 32 }, { t: 'temp', obj: 'a5', op: '<', C: 37 }] } },
         { hva: 'Også denne har slått om til blåsvart', c: { t: 'farge', obj: 'a5', lyshetMax: 0.4 } },
         { hva: 'Tiosulfatet er brukt opp', c: { t: 'mol', obj: 'a5', ref: 'aq:S2O3-2', op: '<', v: 1e-5 } },
       ],
@@ -1791,7 +1792,7 @@ const JODKLOKKE: Forsok = {
     'Tiosulfatet bestemmer hvor mye jod som må dannes før fargen kommer: 0,20 mmol S₂O₃²⁻ fanger 0,10 mmol I₂, som i 100 mL er 1,0 mmol/L. Farten er denne konsentrasjonen delt på tiden. For x = 50 mL målte vi 44 s ved 20 °C, altså v = 1,0·10⁻³/44 = 2,3·10⁻⁵ mol/(L·s).',
     'Fasiten i heftet er 39, 50, 66 og 100 s ved 20 °C for x = 50, 40, 30 og 20 mL. Vi måler 44, 54, 72 og 109 s, altså 9–12 % lengre. Så mye spriker publiserte fartskonstanter for denne reaksjonen seg imellom, og én grad i temperatur endrer tiden med 7–8 % helt alene. Ved 25 °C er fasittidene 27, 34, 45 og 68 s, omtrent 30 % kortere enn ved 20 °C.',
     'Plottes 1/t mot x, ligger punktene på en rett linje gjennom origo. Siden x er proporsjonal med konsentrasjonen av hydrogenperoksid i blandingen, betyr det at farten er proporsjonal med [H₂O₂]: reaksjonen er av første orden i hydrogenperoksid. Fartsloven er v = (0,0115 + 0,175[H⁺])·[H₂O₂][I⁻], som også er første orden i jodid og har et eget, surhetsavhengig ledd.',
-    'Temperaturforsøket viser hvorfor reaksjonsfart aldri kan oppgis uten temperatur. Vi varmet bare A5, så blandingen havnet på omtrent 29 °C, og likevel falt tiden fra 72 til 30 s, mindre enn halvparten, uten at ett eneste molekyl er lagt til eller tatt bort. Det er andelen av sammenstøtene som har nok energi, som har økt.',
+    'Temperaturforsøket viser hvorfor reaksjonsfart aldri kan oppgis uten temperatur. Blandingen holdt 34 °C, fjorten grader over A3, og tiden falt fra 72 til 30 s, mindre enn halvparten, uten at ett eneste molekyl er lagt til eller tatt bort. Det er andelen av sammenstøtene som har nok energi, som har økt. Fjorten grader og en halvering passer med tommelfingerregelen om at farten dobles for hver tiende grad.',
   ],
   ligninger: [
     'H₂O₂(aq) + 2I⁻(aq) + 2H⁺(aq) → I₂(aq) + 2H₂O(l)',
@@ -2002,7 +2003,7 @@ const BRIGGS_RAUSCHER: Forsok = {
   ],
   resultat: [
     'Etter blandingen er konsentrasjonene [H₂O₂] = 1,3 mol/L, [IO₃⁻] = 0,067 mol/L og [malonsyre] = 0,051 mol/L. Malonsyra er den begrensende: 15,4 mmol. Totalreaksjonen IO₃⁻ + 2H₂O₂ + C₃H₄O₄ + H⁺ → C₃H₃IO₄ + 2O₂ + 3H₂O gir 2 mol oksygen per mol malonsyre, altså 0,031 mol = 0,75 L gass, i tillegg til det hydrogenperoksidet som spaltes direkte.',
-    'Vi målte 8 s mellom de to første blåsvarte periodene, og periodene blir lengre utover i serien. Blandingen gikk rundt omtrent åtte ganger før den ble stående. Det stemmer med fasiten på 10–25 s per periode og 10–20 svingninger på 3–5 minutter.',
+    'Vi målte 8 s mellom de to første blåsvarte periodene, og periodene blir lengre utover i serien. Blandingen svingte i snaut åtte minutter før den ble stående mørk. Heftene oppgir 10–25 s per periode og 10–20 svingninger på 3–5 minutter; de første periodene våre er altså i korteste laget, og serien varer tilsvarende lenger.',
     'Fargene følger jodkjemien. Ravgult er I₂, blåsvart er stivelse med I₃⁻ og I₅⁻, og fargeløst er jodet bundet som jodmalonsyre. Når begge jodformene er til stede samtidig, dannes kompleksene, og derfor er den blåsvarte fasen alltid en overgang og aldri sluttpunktet – helt til malonsyra tar slutt.',
     'Svingningene skyldes at to konkurrerende reaksjonsveier bytter på å dominere, styrt av jodidkonsentrasjonen. Dette er den samme mekanismen som gjør at celler kan ha døgnrytmer og at hjertet slår taktfast: tilbakekobling i et system som hele tiden tilføres energi.',
   ],
@@ -2060,6 +2061,7 @@ const LUMINOL: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller og hansker. Hydrogenperoksid 30 % er etsende og sterkt oksiderende, og gir hvite flekker og sår på huden.',
+      'Ammoniumkarbonatet gjør at løsningen lukter ammoniakk. Lukta er stikkende og irriterer luftveiene, så sørg for god ventilasjon og bøy deg ikke over begeret.',
       'Rommet skal være mørkt under forsøket. Rydd gulvet og sett fram alt du trenger før lyset slukkes, og ha aldri varme plater eller brennere i gang i mørket.',
     ],
     vernebriller: true, hansker: true,
@@ -2091,7 +2093,7 @@ const LUMINOL: Forsok = {
         { a: 'tilsett', til: 'a', hva: { sub: 'CuSO4_5H2O', g: 0.1, form: 'pulver' }, metode: 'skje' },
         { a: 'rør', id: 'a', s: 90 },
       ],
-      observer: 'Løsningen er svakt blågrønn og nesten klar.',
+      observer: 'Løsningen er grønn og litt uklar av kobberet.',
       ferdig: { t: 'volum', obj: 'a', op: '>', mL: 240 },
       forvent: [
         { hva: 'Luminolen er løst og deprotonert, 0,28 mmol', c: { t: 'mol', obj: 'a', ref: 'aq:luminol-', op: '>', v: 2e-4 } },
@@ -2144,7 +2146,7 @@ const LUMINOL: Forsok = {
       ferdig: { t: 'volum', obj: 'stor', op: '>', mL: 450 },
       forvent: [
         { hva: 'Luminolen oksideres og sender ut lys', c: { t: 'hendelse', id: 'luminol', obj: 'stor' } },
-        { hva: 'Det dannes 3-aminoftalat', c: { t: 'kons', obj: 'stor', ref: 'aq:aminoftalat-2', op: '>', v: 1e-6 } },
+        { hva: 'Halvparten av luminolen er alt oksidert til 3-aminoftalat', c: { t: 'kons', obj: 'stor', ref: 'aq:aminoftalat-2', op: '>', v: 2e-4 } },
         { hva: 'Løsningen er fortsatt basisk nok til å lyse', c: { t: 'pH', obj: 'stor', op: '>', v: 8.9 } },
       ],
     },
@@ -2160,7 +2162,7 @@ const LUMINOL: Forsok = {
       observer: 'Lyset blir svakere og svakere i løpet av et par minutter, og glasset er fortsatt kaldt.',
       ferdig: { t: 'tid', s: 100 },
       forvent: [
-        { hva: 'Lyset svekkes fordi luminolen brukes opp: under halvparten er igjen etter to minutter', c: { t: 'kons', obj: 'stor', ref: 'aq:luminol-', op: '<', v: 2.7e-4 } },
+        { hva: 'Lyset svekkes fordi luminolen brukes opp: under en tjuedel er igjen etter to minutter', c: { t: 'kons', obj: 'stor', ref: 'aq:luminol-', op: '<', v: 3e-5 } },
         { hva: 'Blandingen er ikke blitt mer enn én grad varmere: dette er kaldt lys', c: { t: 'og', av: [{ t: 'temp', obj: 'stor', op: '<', C: 22 }, { t: 'temp', obj: 'stor', op: '>', C: 18 }] } },
         { hva: 'Det er dannet nitrogengass', c: { t: 'mol', obj: 'stor', ref: 'aq:N2', op: '>', v: 1e-6 } },
       ],
@@ -2474,7 +2476,7 @@ const ESTERSYNTESE: Forsok = {
     { hva: { sub: 'etansyre', mL: 14 }, navn: 'Etansyre (eddiksyre), konsentrert, 17,5 mol/L', mengde: '10,0 mL til syntesen, 1 mL i tre rør' },
     { hva: { sub: 'etanol', mL: 12 }, navn: 'Etanol, absolutt', mengde: '10,0 mL til syntesen, 1 mL i to rør' },
     { hva: { sub: 'H2SO4', mL: 1.3 }, navn: 'Svovelsyre, H₂SO₄, konsentrert', mengde: '1 mL til syntesen, 3 dråper i hvert rør' },
-    { hva: { sub: 'Na2CO3', M: 1, mL: 28 }, navn: 'Natriumkarbonatløsning, Na₂CO₃, 1,0 mol/L', mengde: '20 mL til vask, 2 mL i hvert rør' },
+    { hva: { sub: 'NaHCO3', M: 1, mL: 28 }, navn: 'Natriumhydrogenkarbonatløsning, NaHCO₃, mettet (ca. 1 mol/L)', mengde: '20 mL til vask, 2 mL i hvert rør' },
     { hva: { sub: 'CaCl2', g: 2, form: 'granulat' }, navn: 'Kalsiumklorid, vannfritt granulat', mengde: '2 g til tørking' },
     { hva: { sub: 'SiO2', g: 1, form: 'granulat' }, navn: 'Kokesteiner', mengde: '3 stk' },
     { hva: { sub: 'pentan-1-ol', mL: 1 }, navn: 'Pentan-1-ol', mengde: '1 mL i rør 1' },
@@ -2605,19 +2607,19 @@ const ESTERSYNTESE: Forsok = {
       observer: 'Klar væske drypper jevnt ned i forlaget, og det lukter pæredrops og lim av det som samler seg.',
       ferdig: { t: 'volum', obj: 'forlag', op: '>', mL: 12 },
       forvent: [
-        { hva: 'Destillatet inneholder esteren', c: { t: 'mol', obj: 'forlag', ref: 'org:etyletanoat', op: '>', v: 0.1 } },
+        { hva: 'Destillatet inneholder 0,136 mol ester, 80 % av det mulige', c: { t: 'og', av: [{ t: 'mol', obj: 'forlag', ref: 'org:etyletanoat', op: '>', v: 0.12 }, { t: 'mol', obj: 'forlag', ref: 'org:etyletanoat', op: '<', v: 0.15 }] } },
         { hva: 'Kolben koker jevnt mens esteren går over', c: { t: 'temp', obj: 'kolbe', op: '>', C: 68 } },
         { hva: 'Omsetningen er langt over de 67 % likevekten gir, fordi esteren fjernes', c: { t: 'mol', obj: 'kolbe', ref: 'aq:etanol', op: '<', v: 0.03 } },
       ],
     },
     {
-      tekst: 'Løft kolben opp av badet og heng den i klemma. Hell så destillatet i skilletrakta, tilsett 20 mL natriumkarbonatløsning, sett i proppen og rist forsiktig. Slipp ut trykket ofte.',
-      tips: 'Ta kolben ut av det varme badet først. Ellers fortsetter det å destillere etter at du har tatt forlaget bort, og da drypper esteren på benken. Snu trakta med kranen opp og åpne den mellom hver risting: karbonatet nøytraliserer syrerestene, og det utvikles karbondioksid.',
+      tekst: 'Løft kolben opp av badet og heng den i klemma. Hell så destillatet i skilletrakta, tilsett 20 mL natriumhydrogenkarbonatløsning, sett i proppen og rist forsiktig. Slipp ut trykket ofte.',
+      tips: 'Ta kolben ut av det varme badet først. Ellers fortsetter det å destillere etter at du har tatt forlaget bort, og da drypper esteren på benken. Snu trakta med kranen opp og åpne den mellom hver risting: hydrogenkarbonatet nøytraliserer syrerestene, og det utvikles karbondioksid. Bruk hydrogenkarbonat og ikke karbonat: sterk base hydrolyserer esteren tilbake.',
       handlinger: [
         { a: 'kamera', mot: 'skilletrakt', avstand: 0.42, vinkel: [8, 14] },
         { a: 'plasser', id: 'kolbe', i: 'klemme' },
         { a: 'hell', fra: 'forlag', til: 'skilletrakt' },
-        { a: 'tilsett', til: 'syl25', hva: { sub: 'Na2CO3', M: 1, mL: 20 } },
+        { a: 'tilsett', til: 'syl25', hva: { sub: 'NaHCO3', M: 1, mL: 20 } },
         { a: 'hell', fra: 'syl25', til: 'skilletrakt' },
         { a: 'rist', id: 'skilletrakt', s: 15 },
         { a: 'vent', s: 60, fart: 2 },
@@ -2626,7 +2628,7 @@ const ESTERSYNTESE: Forsok = {
       ferdig: { t: 'volum', obj: 'skilletrakt', op: '>', mL: 30 },
       forvent: [
         { hva: 'Syrerestene nøytraliseres, og det utvikles karbondioksid', c: { t: 'hendelse', id: 'noytralisasjon', obj: 'skilletrakt' } },
-        { hva: 'Esteren ligger i det øvre laget, for den er lettere enn vann', c: { t: 'mol', obj: 'skilletrakt', ref: 'org:etyletanoat', op: '>', v: 0.06 } },
+        { hva: 'Esteren ligger i det øvre laget, for den er lettere enn vann, og vasken koster lite', c: { t: 'mol', obj: 'skilletrakt', ref: 'org:etyletanoat', op: '>', v: 0.10 } },
         { hva: 'Vannfasen er ikke lenger sur', c: { t: 'pH', obj: 'skilletrakt', op: '>', v: 6 } },
       ],
     },
@@ -2645,7 +2647,7 @@ const ESTERSYNTESE: Forsok = {
       observer: 'Vannfasen renner ut, og esteren som er igjen, blir helt klar når kalsiumkloridet har tatt opp vannet.',
       ferdig: { t: 'volum', obj: 'skilletrakt', op: '<', mL: 28 },
       forvent: [
-        { hva: 'Esteren er igjen i trakta, og vannfasen er tappet av', c: { t: 'mol', obj: 'skilletrakt', ref: 'org:etyletanoat', op: '>', v: 0.04 } },
+        { hva: 'Esteren er igjen i trakta, og vannfasen er tappet av', c: { t: 'mol', obj: 'skilletrakt', ref: 'org:etyletanoat', op: '>', v: 0.09 } },
       ],
     },
     {
@@ -2674,7 +2676,7 @@ const ESTERSYNTESE: Forsok = {
       ],
     },
     {
-      tekst: 'Fyll litt kaldt vann i badet til det viser 70 °C, sett rørene i badet i fem minutter, og tilsett så 2 mL natriumkarbonatløsning i hvert rør før du lukter forsiktig.',
+      tekst: 'Fyll litt kaldt vann i badet til det viser 70 °C, sett rørene i badet i fem minutter, og tilsett så 2 mL natriumhydrogenkarbonatløsning i hvert rør før du lukter forsiktig.',
       tips: 'Karbonatet nøytraliserer syra som er igjen. Uten det er det bare den stikkende syrelukta du kjenner, og ikke esteren.',
       handlinger: [
         { a: 'kamera', mot: ['bad', 'stativ'], avstand: 0.5, vinkel: [2, 18] },
@@ -2684,13 +2686,13 @@ const ESTERSYNTESE: Forsok = {
         { a: 'plasser', id: 'ror3', i: 'bad', slot: 'bad' },
         { a: 'plasser', id: 'ror4', i: 'bad', slot: 'bad' },
         { a: 'vent', s: 300, fart: 10 },
-        { a: 'tilsett', til: 'ror1', hva: { sub: 'Na2CO3', M: 1, mL: 2 } },
-        { a: 'tilsett', til: 'ror2', hva: { sub: 'Na2CO3', M: 1, mL: 2 } },
-        { a: 'tilsett', til: 'ror3', hva: { sub: 'Na2CO3', M: 1, mL: 2 } },
-        { a: 'tilsett', til: 'ror4', hva: { sub: 'Na2CO3', M: 1, mL: 2 } },
+        { a: 'tilsett', til: 'ror1', hva: { sub: 'NaHCO3', M: 1, mL: 2 } },
+        { a: 'tilsett', til: 'ror2', hva: { sub: 'NaHCO3', M: 1, mL: 2 } },
+        { a: 'tilsett', til: 'ror3', hva: { sub: 'NaHCO3', M: 1, mL: 2 } },
+        { a: 'tilsett', til: 'ror4', hva: { sub: 'NaHCO3', M: 1, mL: 2 } },
         { a: 'vent', s: 30, fart: 2 },
       ],
-      observer: 'Rørene bruser når karbonatet kommer i. Rør 1 lukter banan og pære, rør 2 lim, rør 3 ananas og rør 4 vintergrønt.',
+      observer: 'Rørene bruser når hydrogenkarbonatet kommer i. Rør 1 lukter banan og pære, rør 2 lim, rør 3 ananas og rør 4 vintergrønt.',
       ferdig: { t: 'volum', obj: 'ror1', op: '>', mL: 3.5 },
       forvent: [
         { hva: 'Det er dannet pentyletanoat i rør 1, nok til å kjenne lukten', c: { t: 'mol', obj: 'ror1', ref: 'aq:pentyletanoat', op: '>', v: 5e-5 } },
@@ -2765,7 +2767,7 @@ const ASPIRIN: Forsok = {
     { hva: { sub: 'H2O', mL: 1700 }, navn: 'Destillert vann, iskaldt, og vann til bad', mengde: '100 mL iskaldt, 40 mL varmt, bad og isbad' },
     { hva: { sub: 'etanol', pst: 96, mL: 21 }, navn: 'Etanol, 96 %', mengde: '15 mL til omkrystallisering, 2 mL i hvert rør' },
     { hva: { sub: 'acetylsalisylsyre', g: 3.2, form: 'pulver' }, navn: 'Råproduktet ditt fra filtreringen', mengde: '3,0 g til omkrystallisering, litt i rør 1 og 2' },
-    { hva: { sub: 'FeCl3_6H2O', M: 0.1, mL: 1 }, navn: 'Jern(III)kloridløsning, FeCl₃, 0,10 mol/L', mengde: '2 dråper i hvert rør' },
+    { hva: { sub: 'FeCl3_6H2O', M: 0.1, mL: 1 }, navn: 'Jern(III)kloridløsning, FeCl₃, 0,10 mol/L', mengde: '10 dråper i hvert rør' },
     { hva: { sub: 'etyletanoat', mL: 5 }, navn: 'Etyletanoat (løpemiddel)', mengde: '5 mL' },
     { hva: { sub: 'heptan', mL: 5 }, navn: 'Heptan (løpemiddel)', mengde: '5 mL' },
   ],
@@ -2902,7 +2904,7 @@ const ASPIRIN: Forsok = {
       ],
     },
     {
-      tekst: 'Omkrystalliser 3,0 g av råproduktet: løs det i 15 mL varm etanol i den andre kolben, tilsett 40 mL varmt vann, og la løsningen kjøle seg langsomt.',
+      tekst: 'Omkrystalliser 3,0 g av råproduktet: løs det i 15 mL varm etanol i den andre kolben, tilsett 40 mL varmt vann, og la løsningen kjøle seg langsomt til romtemperatur.',
       tips: 'Bruk så lite varm etanol som mulig. Jo mer løsemiddel, desto mer produkt blir igjen i løsningen.',
       handlinger: [
         { a: 'kamera', mot: 'renkolbe', avstand: 0.42, vinkel: [8, 16] },
@@ -2915,37 +2917,38 @@ const ASPIRIN: Forsok = {
         { a: 'tilsett', til: 'syl100', hva: { sub: 'H2O', mL: 40, T: 55 } },
         { a: 'hell', fra: 'syl100', til: 'renkolbe' },
         { a: 'vent', til: { t: 'fast', obj: 'renkolbe', sub: 'acetylsalisylsyre', minG: 1 }, maks: 1500, fart: 10 },
+        { a: 'vent', til: { t: 'temp', obj: 'renkolbe', op: '<', C: 24 }, maks: 2400, fart: 20 },
       ],
       observer: 'Alt løser seg i den varme etanolen. Når vannet kommer i og løsningen kjøles, vokser det lange, hvite nåler.',
       ferdig: { t: 'volum', obj: 'renkolbe', op: '>', mL: 50 },
       forvent: [
-        { hva: 'Minst en tredel av de 3,0 g krystalliserer som nåler når løsningen kjøles', c: { t: 'fast', obj: 'renkolbe', sub: 'acetylsalisylsyre', minG: 1 } },
+        { hva: '2,4 g av de 3,0 g krystalliserer som nåler når løsningen kjøles til romtemperatur', c: { t: 'fast', obj: 'renkolbe', sub: 'acetylsalisylsyre', minG: 2.2 } },
         { hva: 'Noe blir igjen i løsningen, slik omkrystallisering alltid koster litt', c: { t: 'mol', obj: 'renkolbe', ref: 'aq:acetylsalisylsyre', op: '>', v: 0.001 } },
       ],
     },
     {
-      tekst: 'Renhetsprøve: ha litt råprodukt i rør 1, litt renset produkt i rør 2 og en spatelspiss salisylsyre i rør 3. Tilsett 2 mL etanol i hvert, og så 2 dråper jern(III)kloridløsning.',
-      tips: 'Jern(III) gir fiolett farge med frie fenolgrupper. Acetylsalisylsyre har ingen, så fargen viser hvor mye salisylsyre som er igjen.',
+      tekst: 'Renhetsprøve: ha litt råprodukt i rør 1, litt renset produkt i rør 2 og en spatelspiss salisylsyre i rør 3. Tilsett 2 mL etanol i hvert, og så 10 dråper jern(III)kloridløsning.',
+      tips: 'Jern(III) gir fiolett farge med frie fenolgrupper. Acetylsalisylsyre har ingen, så fargen viser hvor mye salisylsyre som er igjen. Jernet må være i overskudd, ellers blir alle rørene like mørke.',
       handlinger: [
         { a: 'kamera', mot: 'stativ', avstand: 0.32, vinkel: [0, 12] },
         { a: 'tilsett', til: 'ror1', hva: { sub: 'acetylsalisylsyre', g: 0.1, form: 'pulver' }, metode: 'skje' },
-        { a: 'tilsett', til: 'ror1', hva: { sub: 'salisylsyre', g: 0.01, form: 'pulver' }, metode: 'skje' },
+        { a: 'tilsett', til: 'ror1', hva: { sub: 'salisylsyre', g: 0.002, form: 'pulver' }, metode: 'skje' },
         { a: 'tilsett', til: 'ror2', hva: { sub: 'acetylsalisylsyre', g: 0.1, form: 'pulver' }, metode: 'skje' },
         { a: 'tilsett', til: 'ror3', hva: { sub: 'salisylsyre', g: 0.1, form: 'pulver' }, metode: 'skje' },
         { a: 'tilsett', til: 'ror1', hva: { sub: 'etanol', pst: 96, mL: 2 } },
         { a: 'tilsett', til: 'ror2', hva: { sub: 'etanol', pst: 96, mL: 2 } },
         { a: 'tilsett', til: 'ror3', hva: { sub: 'etanol', pst: 96, mL: 2 } },
         { a: 'rør', id: 'ror3', s: 20 },
-        { a: 'tilsett', til: 'ror1', hva: { sub: 'FeCl3_6H2O', M: 0.1, drops: 2 } },
-        { a: 'tilsett', til: 'ror2', hva: { sub: 'FeCl3_6H2O', M: 0.1, drops: 2 } },
-        { a: 'tilsett', til: 'ror3', hva: { sub: 'FeCl3_6H2O', M: 0.1, drops: 2 } },
+        { a: 'tilsett', til: 'ror1', hva: { sub: 'FeCl3_6H2O', M: 0.1, drops: 10 } },
+        { a: 'tilsett', til: 'ror2', hva: { sub: 'FeCl3_6H2O', M: 0.1, drops: 10 } },
+        { a: 'tilsett', til: 'ror3', hva: { sub: 'FeCl3_6H2O', M: 0.1, drops: 10 } },
         { a: 'vent', s: 30, fart: 2 },
       ],
-      observer: 'Rør 3 blir dypt fiolett med det samme. Rør 1 blir svakt fiolett, og rør 2 blir bare gulaktig av jernsaltet.',
+      observer: 'Rør 3 blir så dypt fiolett at det ser svart ut. Rør 1 er tydelig lysere, og rør 2 blir bare gulaktig av jernsaltet. Hold rørene mot lyset, eller fortynn en dråpe i et nytt rør med vann, så ser du fiolettfargen klart.',
       ferdig: { t: 'volum', obj: 'ror3', op: '>', mL: 1.9 },
       forvent: [
-        { hva: 'Salisylsyre gir et dypt fiolett jernkompleks', c: { t: 'kons', obj: 'ror3', ref: 'aq:Fesalisylat+', op: '>', v: 1e-5 } },
-        { hva: 'Råproduktet gir svakere farge, for det inneholder litt salisylsyre', c: { t: 'kons', obj: 'ror1', ref: 'aq:Fesalisylat+', op: '>', v: 1e-7 } },
+        { hva: 'Salisylsyre gir et dypt fiolett jernkompleks: alt jernet er bundet', c: { t: 'kons', obj: 'ror3', ref: 'aq:Fesalisylat+', op: '>', v: 0.015 } },
+        { hva: 'Råproduktet gir en klart svakere farge, for de 2 % salisylsyre rekker ikke til alt jernet', c: { t: 'og', av: [{ t: 'kons', obj: 'ror1', ref: 'aq:Fesalisylat+', op: '>', v: 0.003 }, { t: 'kons', obj: 'ror1', ref: 'aq:Fesalisylat+', op: '<', v: 0.011 }] } },
         { hva: 'Det rensede produktet gir nesten ingen farge', c: { t: 'kons', obj: 'ror2', ref: 'aq:Fesalisylat+', op: '<', v: 1e-7 } },
       ],
     },

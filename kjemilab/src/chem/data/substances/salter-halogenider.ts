@@ -150,7 +150,7 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'FeCl3_6H2O', formula: 'FeCl3·6H2O', navn: 'jern(III)klorid-heksahydrat', cas: '10025-77-1', fase: 's', klasse: ['salt'],
     trivial: ['jernklorid', 'jern(III)klorid'], synonymer: ['iron(III) chloride hexahydrate', 'ferric chloride', 'jern(III)klorid-6-vann'],
-    tetthet: 1.82, smp: 37, Hf: -2223.8, aq: { stoich: { 'Fe+3': 1, 'Cl-': 3 }, h2o: 6, s: [[0, 246], [10, 300], [20, 394], [25, 485]] },
+    tetthet: 1.82, smp: 37, Hf: -2223.8, aq: { stoich: { 'Fe+3': 1, 'Cl-': 3 }, h2o: 6, s: [[0, 246], [10, 300], [20, 394], [25, 485]] }, etanol: 90,
     farge: '#d6982c', former: ['klump', 'krystaller'], losning: { konsentrert: 3, vanlige: [0.01, 0.1, 0.5, 1] },
     ghs: ['GHS05', 'GHS07'], H: ['H290', 'H302', 'H315', 'H318'], signal: 'Fare',
     beskrivelse: 'Gulbrune, fuktige klumper. Løsningen er sur og farger det meste rustbrunt. Brukes til påvisning av tiocyanat og fenoler, og til etsing av kretskort.', paaHylla: true,
@@ -240,7 +240,7 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'PbCl2', formula: 'PbCl2', navn: 'bly(II)klorid', cas: '7758-95-4', fase: 's', klasse: ['salt'],
     trivial: ['blyklorid', 'kotunnitt'], synonymer: ['lead(II) chloride'], tetthet: 5.98, smp: 501, kp: 951, Hf: -359.4, dHfus: 21.88, dHvap: 127,
-    aq: { stoich: { 'Pb+2': 1, 'Cl-': 2 }, logK: -4.78, dH: 26.2 }, farge: '#fcfcfb', former: ['pulver', 'bunnfall'],
+    aq: { stoich: { 'Pb+2': 1, 'Cl-': 2 }, logK: -4.78, dH: 26.2, kim: 0.2 }, farge: '#fcfcfb', former: ['pulver', 'bunnfall'],
     ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H302', 'H332', 'H351', 'H360', 'H373', 'H410'], signal: 'Fare',
     beskrivelse: 'Hvitt bunnfall som løses i varmt vann og krystalliserer som fine nåler når løsningen avkjøles. Giftig.', paaHylla: true,
   },

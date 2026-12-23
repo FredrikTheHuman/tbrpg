@@ -441,11 +441,11 @@ const MAGNESIUM: Forsok = {
         { a: 'tilsett', til: 'urglass', hva: { sub: 'universalindikator', drops: 2 }, metode: 'dråpeteller' },
         { a: 'vent', s: 20 },
       ],
-      observer: 'Det meste av asken blir liggende uløst, men væska rundt blir blå. Den er basisk.',
+      observer: 'Det meste av asken blir liggende uløst, men væska rundt blir mørkt blåfiolett. Den er basisk.',
       ferdig: { t: 'pH', obj: 'urglass', op: '>', v: 8.5 },
       forvent: [
         { hva: 'pH er omtrent 10', c: pH('urglass', 9.3, 10.9) },
-        { hva: 'Væska er blå eller blåfiolett', c: { t: 'farge', obj: 'urglass', hue: [170, 290], metningMin: 0.15, lyshetMin: 0.2 } },
+        { hva: 'Væska er blå eller blåfiolett', c: { t: 'farge', obj: 'urglass', hue: [205, 280], metningMin: 0.4, lyshetMin: 0.15 } },
         { hva: 'Bare en liten del av magnesiumoksidet har reagert med vannet', c: { t: 'fast', obj: 'urglass', sub: 'MgO', minG: 0.07 } },
       ],
     },
@@ -727,7 +727,7 @@ const ALKALIMETALLER: Forsok = {
   hms: {
     tekst: [
       'Bare læreren gjør dette forsøket. Alle skal ha vernebriller, det skal stå et verneskjold foran karet, og klassen skal være minst to meter unna.',
-      'Litium, natrium og kalium reagerer voldsomt med vann, også med fuktig hud. Ta aldri på metallene med fingrene, og bruk aldri større biter enn 4 mm på tvers.',
+      'Litium, natrium og kalium reagerer voldsomt med vann, også med fuktig hud. Ta aldri på metallene med fingrene, og bruk aldri biter som veier mer enn 0,05 g, en terning på 4–5 mm.',
       'Det dannes brannfarlig hydrogen, og vannet blir etsende. Vent til siste rest er helt borte før noen går nær. Den siste biten spretter ofte.',
     ],
     vernebriller: true, hansker: true,
@@ -1180,7 +1180,7 @@ const STEARINLYS: Forsok = {
       ferdig: og({ t: 'hendelse', id: 'test-dugg', obj: 'storglass' }, { t: 'tilstand', obj: 'lys', felt: 'tent', verdi: false }),
       forvent: [
         { hva: 'Flammen har sluknet av mangel på oksygen', c: { t: 'tilstand', obj: 'lys', felt: 'tent', verdi: false } },
-        { hva: 'Det tok 10–20 s', c: { t: 'maler', obj: 'klokke', min: 10, max: 20 } },
+        { hva: 'Flammen brant 11–17 s under det store glasset', c: { t: 'maler', obj: 'klokke', min: 11, max: 17 } },
       ],
     },
     {
@@ -1201,7 +1201,7 @@ const STEARINLYS: Forsok = {
       ferdig: og({ t: 'hendelse', id: 'test-dugg', obj: 'glass3' }, { t: 'tilstand', obj: 'lys', felt: 'tent', verdi: false }),
       forvent: [
         { hva: 'Flammen har sluknet igjen', c: { t: 'tilstand', obj: 'lys', felt: 'tent', verdi: false } },
-        { hva: 'Det gikk raskere enn i det store glasset', c: { t: 'maler', obj: 'klokke', min: 4, max: 12 } },
+        { hva: 'Flammen brant 4–8 s i det lille glasset, under halvparten så lenge', c: { t: 'maler', obj: 'klokke', min: 4, max: 8 } },
       ],
     },
   ],
@@ -1351,11 +1351,11 @@ const MASSEBEVARING: Forsok = {
         { a: 'vent', s: 20 },
         { a: 'les-av', id: 'vekt', navn: 'Økning i lukket kolbe' },
       ],
-      observer: 'Det bruser som før, men nå blir vekta stående på 0,30 g, akkurat det natronet veide.',
+      observer: 'Det bruser som før, men nå blir vekta stående på 0,27 g av de 0,30 g natronet veide. Bare den slumpen gass som rakk ut før proppen var på plass, er borte.',
       ferdig: og({ t: 'hendelse', id: 'gass:CO2', obj: 'kolbe2' }, { t: 'plassert', obj: 'propp', i: 'kolbe2' }),
       forvent: [
-        { hva: 'Massen er uendret innenfor 0,04 g: Vekta viser 0,30 g', c: { t: 'maler', obj: 'vekt', min: 0.26, max: 0.32 } },
-        { hva: 'Karbondioksidet er fortsatt i kolben', c: { t: 'kons', obj: 'kolbe2', ref: 'g:CO2', op: '>', v: 0.15 } },
+        { hva: 'Massen er i behold innenfor 0,04 g av de 0,30 g natron', c: { t: 'maler', obj: 'vekt', min: 0.26, max: 0.32 } },
+        { hva: 'Karbondioksidet er fortsatt i kolben', c: { t: 'kons', obj: 'kolbe2', ref: 'g:CO2', op: '>', v: 0.14 } },
       ],
     },
     {
@@ -1419,7 +1419,7 @@ const MASSEBEVARING: Forsok = {
     },
   ],
   resultat: [
-    'I den åpne kolben «forsvant» omtrent 1 g. I den lukkede kolben skjedde den samme reaksjonen uten at massen endret seg. Forskjellen er gassen: Karbondioksidet slapp ut av den åpne kolben, men ble værende i den lukkede.',
+    'I den åpne kolben «forsvant» omtrent 1 g. I den lukkede kolben ble 0,27 g av de 0,30 g natron igjen på vekta, altså 90 %. Forskjellen er gassen: Karbondioksidet slapp ut av den åpne kolben, mens nesten alt ble værende i den lukkede. Den vesle resten slapp ut i sekundene før proppen var på.',
     'Hvor mye gass skulle det bli? n(NaHCO₃) = 2,00 g / 84,0 g/mol = 0,0238 mol. Det gir like mange mol CO₂, og m(CO₂) = 0,0238 mol · 44,0 g/mol = 1,05 g. Omtrent 0,07 g blir løst i væska, så vekta mangler rundt 0,97 g.',
     'Stålulla ble tyngre fordi jernet tok opp oksygen. Hadde alt jernet blitt til Fe₃O₄, ville 2,00 g jern blitt til 2,00 g · 231,5 / (3 · 55,8) = 2,76 g. I praksis er det alltid noe metall igjen i de tykkeste trådene, og økningen blir 0,2–0,6 g.',
     'Konklusjonen er at massen bevares. Når vekta viser noe annet, er det fordi vi har glemt å veie noe som er en gass.',

@@ -71,6 +71,12 @@ export const KOMPLEKSSALTER: Substance[] = [
     beskrivelse: 'Dypblått, fargesterkt pigment som felles når jern(III) møter gult blodlutsalt. Brukes i blåkopier og malerfarger, og som motgift mot thallium og cesium.', paaHylla: true,
   },
   {
+    id: 'K2Fe[Fe(CN)6]', formula: 'K2Fe[Fe(CN)6]', navn: 'kaliumjern(II)heksacyanoferrat(II)', fase: 's', klasse: ['salt', 'kompleks'],
+    trivial: ['everitts salt', 'berlinerhvitt'], synonymer: ['Everitt’s salt', 'Prussian white', 'potassium iron(II) hexacyanoferrate(II)'], tetthet: 1.9,
+    aq: { stoich: { 'K+': 2, 'Fe+2': 1, 'Fe(CN)6-4': 1 }, logK: -17.9, dH: -20 }, farge: '#c3d8ee', former: ['bunnfall'], ghs: [],
+    beskrivelse: 'Hvitt bunnfall når alt oksygen er borte, i praksis lyseblått. Det dannes når jern(II) møter gult blodlutsalt. Det tar opp oksygen fra lufta og blir til prøysserblått.', paaHylla: false,
+  },
+  {
     id: 'Fe3[Fe(CN)6]2', formula: 'Fe3[Fe(CN)6]2', navn: 'jern(II)heksacyanoferrat(III)', cas: '14038-54-1', fase: 's', klasse: ['salt', 'kompleks'],
     trivial: ['turnbullsblått', 'Turnbulls blått'], synonymer: ['Turnbull’s blue', 'iron(II) ferricyanide'], tetthet: 1.8,
     aq: { stoich: { 'Fe+2': 3, 'Fe(CN)6-3': 2 }, logK: -38, dH: -60 }, farge: '#16306a', former: ['bunnfall'], ghs: [],
@@ -109,7 +115,7 @@ export const KOMPLEKSSALTER: Substance[] = [
   {
     id: '[Cu(NH3)4]SO4_H2O', formula: '[Cu(NH3)4]SO4·H2O', navn: 'tetraamminkobber(II)sulfat-monohydrat', cas: '10380-29-7', fase: 's', klasse: ['salt', 'kompleks'],
     trivial: ['kobbertetraamminsulfat'], synonymer: ['tetraamminecopper(II) sulfate monohydrate', 'cuprammonium sulfate', 'tetraamminkobber(II)sulfat-1-vann'],
-    tetthet: 1.81, aq: { stoich: { 'Cu+2': 1, 'NH4+': 4, 'H+': -4, 'SO4-2': 1 }, h2o: 1, dH: 242, s: [[21.5, 18.5]], feller: false },
+    tetthet: 1.81, aq: { stoich: { 'Cu+2': 1, 'NH4+': 4, 'H+': -4, 'SO4-2': 1 }, h2o: 1, dH: 242, s: [[21.5, 18.5]] },
     farge: '#27318f', former: ['krystaller'], flammefarge: { hex: '#35c57e', navn: 'grønn' },
     ghs: ['GHS07', 'GHS09'], H: ['H302', 'H315', 'H319', 'H335', 'H410'], signal: 'Advarsel',
     beskrivelse: 'Mørkeblå krystaller som felles når etanol helles på en dypblå løsning av kobbersulfat i ammoniakk. Lukter svakt av ammoniakk og blir grønnlige i luft.', paaHylla: true,

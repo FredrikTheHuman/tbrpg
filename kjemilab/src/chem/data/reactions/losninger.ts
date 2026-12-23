@@ -1,6 +1,6 @@
 /** Redoksreaksjoner, klokker og andre langsomme reaksjoner i vannløsning. */
 import type { KineticReaction, RateCtx } from '../../types.ts';
-import { cH, cOH, klem, met, motLikevekt, rx, spalt, terskel, tot, vaat } from './felles.ts';
+import { cH, cOH, forlopt, klem, met, motLikevekt, rx, spalt, terskel, tot, vaat } from './felles.ts';
 import { jodoformSubstrat } from './organisk.ts';
 
 const br = (x: RateCtx) => !!x.mem['BR:aktiv'] || !!x.mem['BR:slutt'];
@@ -33,7 +33,7 @@ const klokker: KineticReaction[] = [
   rx({
     id: 'jodat-jodid', navn: 'Jodat og jodid i syre', type: ['redoks'], stoich: { 'aq:IO3-': -1, 'aq:I-': -5, 'aq:H+': -6, 'aq:I2': 3, H2O: 3 }, krever: ['aq:IO3-', 'aq:I-'],
     // Dushman-reaksjonen, k ≈ 1,2·10⁹ L⁴/(mol⁴·s).
-    rate: (x) => { if (br(x)) return 0; const h = cH(x), i = tot(x, 'aq:I-'); return x.V * Math.min(5 * Math.min(tot(x, 'aq:IO3-'), i / 5), 1.2e9 * tot(x, 'aq:IO3-') * i * i * h * h); },
+    rate: (x) => { if (br(x)) return 0; const h = cH(x), i = x.c('aq:I-') + 0.5 * x.c('aq:I3-'); return x.V * Math.min(5 * Math.min(tot(x, 'aq:IO3-'), i / 5), 1.2e9 * tot(x, 'aq:IO3-') * i * i * h * h); },
     observasjon: 'I nøytral løsning skjer ingenting. Tilsettes det litt syre, blir løsningen straks brun av jod.',
     forklaring: 'Jodat og jodid synproporsjonerer: jod med oksidasjonstall +5 og −1 møtes i 0. Seks H⁺ går med, så reaksjonen trenger syre. Den brukes til å lage nøyaktige jodløsninger til titrering.',
   }),
@@ -71,9 +71,9 @@ const oksidanter: KineticReaction[] = [
   rx({
     id: 'klorin-syre', navn: 'Klorin og syre gir klorgass', type: ['redoks', 'gassutvikling'], stoich: { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1, H2O: 1 }, krever: ['aq:ClO-', 'aq:Cl-'],
     // Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, K = 4,5·10⁻⁴; med pKa(HClO) = 7,53 blir K = 7,5·10¹⁰ for reaksjonen slik den står.
-    rate: (x) => (x.mem.klorvann ? 0 : klorTilbake(x)),
+    rate: (x) => { if (x.mem.klorinmeldt) x.mem.klorinmeldt += forlopt(x, 'klorinmeldt'); return x.mem.klorvann ? 0 : klorTilbake(x); },
     observasjon: 'Blandingen blir gulgrønn og bruser, og det lukter sterkt av klor.', forklaring: 'Klorin inneholder både hypokloritt og klorid. I sur løsning synproporsjonerer de til giftig klorgass. Klorin må derfor aldri blandes med eddik, kalkfjerner eller andre sure rengjøringsmidler.',
-    effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.', iakttas: (x) => (x.n('aq:Cl2') + x.n('g:Cl2') > 1e-7 ? undefined : null),
+    effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.', iakttas: (x) => { if (x.n('aq:Cl2') + x.n('g:Cl2') < 1e-7 || (x.mem.klorinmeldt ?? 0) > 2) return null; x.mem.klorinmeldt ||= 1e-6; return undefined; }, // meldes én gang
   }),
   // Samme likevekt når løsningen er klorvann: kloret som damper av, dannes på nytt. Det er ingen klorinulykke.
   rx({
@@ -85,7 +85,7 @@ const oksidanter: KineticReaction[] = [
     id: 'klor-vann', navn: 'Klor i vann', type: ['redoks'], stoich: { 'aq:Cl2': -1, H2O: -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, krever: ['aq:Cl2'],
     rate: (x) => { const r = motLikevekt(x, { 'aq:Cl2': -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, 1.33e-11, 0.6); if (r > 0 && x.pH < 5 && x.n('aq:Cl2') > x.n('aq:ClO-') + x.n('aq:HClO')) x.mem.klorvann = 1; return r; },
     observasjon: 'Klorvann er svakt gulgrønt. Tilsettes lut, forsvinner fargen og klorlukten.', forklaring: 'Klor disproporsjonerer i vann til underklorsyrling og saltsyre. I basisk løsning går reaksjonen helt over, og vi får hypokloritt. Slik lages klorin.',
-    iakttas: (x) => (Math.max(x.c('aq:Cl2'), x.n('aq:ClO-') / Math.max(x.V, 1e-9)) > 1e-3 ? undefined : null),
+    iakttas: (x) => (!x.mem.klorinmeldt && Math.max(x.c('aq:Cl2'), x.n('aq:ClO-') / Math.max(x.V, 1e-9)) > 1e-3 ? undefined : null),
   }),
   rx({
     id: 'klorin-ammoniakk', navn: 'Klorin og ammoniakk gir kloramin', type: ['redoks'], stoich: { 'aq:ClO-': -1, 'aq:NH3': -1, 'g:NH2Cl': 1, 'aq:OH-': 1 }, krever: ['aq:ClO-', 'aq:NH3'],

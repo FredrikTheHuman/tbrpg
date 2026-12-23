@@ -24,7 +24,7 @@ export class Utlop {
     this.draaper.vedTreff = (x, y, z, mL) => { const t = this.til; if (!t) return; _r.set(x, y, z); if (t.view && t.view.flate.y > t.view.profile.inner[0][1] * 0.01 + 0.0008) { t.view.treff(_r, mL, Math.min(2, Math.sqrt(19.6 * Math.max(0.01, this.draaper.p.y - y)))); this.legg(_r, mL); } };
   }
   get ferdig() { return this.stille > 1.2; }
-  slipp(p: Vector3, mL = 0.05) { this.draaper.slipp(p.x, p.y - 0.003, p.z, mL); this.stille = 0; }
+  slipp(p: Vector3, mL = 0.05) { if (this.til?.view) this.til.view.blandetid = Math.max(this.til.view.blandetid, 1.5); this.draaper.slipp(p.x, p.y - 0.003, p.z, mL); this.stille = 0; }
 
   /** Der væsken lander i målet. */
   private maal(fra: Vector3, til: Ting | null, rate: number): Vector3 {
@@ -40,7 +40,7 @@ export class Utlop {
 
   /** `kilde` er blandingen som renner, til å regne ut hvilken farge den får i det den møter innholdet i målet. */
   oppdater(dt: number, fra: Vector3, til: Ting | null, rate: number, f: Farge, kilde: Mixture | null, visk = 1) {
-    this.brukt = true; this.til = til; const m = this.maal(fra, til, rate), s = this.straale, felles = { sigma: f.sigma, turbiditet: f.turbiditet, spredfarge: f.spredfarge ?? f.farge };
+    this.brukt = true; this.til = til; if (rate > 0 && til?.view) til.view.blandetid = Math.max(til.view.blandetid, rate < 2 ? 1 : 0.5); const m = this.maal(fra, til, rate), s = this.straale, felles = { sigma: f.sigma, turbiditet: f.turbiditet, spredfarge: f.spredfarge ?? f.farge };
     s.update(dt, { rate, fraX: fra.x, fraY: Math.max(fra.y, m.y + 0.003), fraZ: fra.z, tilX: m.x, tilY: m.y, tilZ: m.z, visk, ...felles });
     this.draaper.update(dt, { x: fra.x, y: fra.y, z: fra.z, maalY: m.y, ...felles });
     if (kilde && til?.o.mix && (rate > 0 || this.stille < 0.05) && this.c.world.t - this.skyTid > 0.4) { this.skyTid = this.c.world.t; this.sky = moteFarge(this.c, til, kilde); }
@@ -72,5 +72,7 @@ function moteFarge(c: Ctx, til: Ting, kilde: Mixture): Sky | null {
   } catch { return null; }
 }
 
-export const fargeAv = (c: Ctx, id: string, topp = true): Farge => { const l = c.world.visuell(id).lag, x = topp ? l.at(-1) : l[0], f = stralefarge(c.world, id, topp); return { ...f, spredfarge: x?.spredfarge }; };
+export const fargeAv = (c: Ctx, id: string, topp = true): Farge => {
+  if (!c.world.objekt(id)?.mix) return { sigma: [0.004, 0.0012, 0.0006], turbiditet: 0, farge: [1, 1, 1] };
+  const l = c.world.visuell(id).lag, x = topp ? l.at(-1) : l[0], f = stralefarge(c.world, id, topp); return { ...f, spredfarge: x?.spredfarge }; };
 export const stilk = (t: Ting, ut: Vector3) => (t.o.type === 'liebigkjoler' ? t.punkt('ut', ut) : t.view ? t.object.localToWorld(ut.set(0, 0, 0)) : t.object.localToWorld(ut.set(...anker(t.modell, 'stilk'))));

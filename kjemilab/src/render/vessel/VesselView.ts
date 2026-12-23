@@ -50,6 +50,8 @@ export class VesselView {
   /** Høyden på underlaget i verden (m) skyggen faller på. */
   underlag = 0;
   innhold: boolean;
+  /** Sekunder fargen bruker på å jevne seg ut når noe blandes i. Høyere når det dryppes i uten røring. */
+  blandetid = 0.14;
   /** Bølger, virvel, sprut og fukt på veggen. `vaeske.rorer` og `vaeske.rpm` styrer virvelen. */
   readonly vaeske: Vaeskebevegelse;
   /** Settes av pipelinen når en sonde e.l. står i beholderen. */
@@ -111,7 +113,7 @@ export class VesselView {
   flateVed(x: number, z: number) { return this.vaeske.hoyde(x * 100, z * 100) / 100; }
 
   update(visual: VesselVisual | null, dt: number) {
-    const v = (this.visual = visual ?? TOM), p = this.profile, u = this.u, k = this.kj, inner = p.inner, f = this.forst ? 1 : mykt(dt, 0.14);
+    const v = (this.visual = visual ?? TOM), p = this.profile, u = this.u, k = this.kj, inner = p.inner, f = this.forst ? 1 : mykt(dt, this.blandetid);
     this.t += dt; u.uTid.value = this.t;
     this.group.updateWorldMatrix(true, false);
     this.group.matrixWorld.decompose(_p, _q, _sv);

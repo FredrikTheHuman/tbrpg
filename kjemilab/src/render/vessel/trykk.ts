@@ -83,12 +83,12 @@ export function lagEtikett(p: GlassProfile, tekst: string): EtikettBilde {
   g.fillStyle = flaske ? '#1a1c20' : '#23262e';
   // Del på linjer og finn største skrift som får plass.
   // Tall og enhet skal stå på samme linje.
-  const ord = tekst.trim().split(/\s+(?!(?:mol\/L|g\/L|M|mM|%|ml|mL|L|g|mg|kg|°C)(?:\s|$))/); let best: { s: number; l: string[] } = { s: 14, l: [tekst] };
+  const ord = tekst.trim().split(/\s+(?!(?:mol\/L|g\/L|M|mM|%|ml|mL|L|g|mg|kg|°C)(?:\s|$))/); const luft = flaske ? 170 : 90; let best: { s: number; l: string[] } = { s: 14, l: [tekst] };
   for (let s = Math.floor(hh * 0.6); s >= 14; s -= 4) {
     g.font = `${flaske ? 640 : 600} ${s}px ${FONT}`; const l: string[] = []; let k = '';
-    for (const o of ord) { const n = k ? `${k} ${o}` : o; if (g.measureText(n).width > W - 90 && k) { l.push(k); k = o; } else k = n; }
+    for (const o of ord) { const n = k ? `${k} ${o}` : o; if (g.measureText(n).width > W - luft && k) { l.push(k); k = o; } else k = n; }
     l.push(k);
-    if (l.length * s * 1.14 < hh - 60 && l.every((q) => g.measureText(q).width <= W - 80)) { best = { s, l }; break; }
+    if (l.length * s * 1.14 < hh - 60 && l.every((q) => g.measureText(q).width <= W - luft + 10)) { best = { s, l }; break; }
   }
   g.font = `${flaske ? 640 : 600} ${best.s}px ${FONT}`;
   best.l.forEach((q, i) => g.fillText(q, W / 2, hh / 2 + (i - (best.l.length - 1) / 2) * best.s * 1.14));

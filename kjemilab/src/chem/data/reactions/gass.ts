@@ -4,6 +4,8 @@ import { C, klem, met, motLikevekt, rx, spalt, vaat } from './felles.ts';
 
 const RT = (x: RateCtx) => 0.0831446 * x.T;
 const NO2st = { 'g:NO2': -2, 'g:N2O4': 1 } as const, N2O4st = { 'g:N2O4': -1, 'g:NO2': 2 } as const;
+/** Bare når gassen er alene i karet og temperaturen avviker fra rommet, ser man fargeendringen. */
+const gassAlene = (x: RateCtx) => x.V + x.Vorg < 1e-3;
 /** Kp for 2NO₂ ⇌ N₂O₄, bar⁻¹: 6,8 ved 25 °C, ΔH = −57,2 kJ/mol. */
 const kN2O4 = (x: RateCtx) => 6.8 * Math.exp((57.2 / 8.314462e-3) * (1 / x.T - 1 / 298.15));
 const HIst = { 'g:H2': -1, 'g:I2': -1, 'g:HI': 2 } as const, HIrev = { 'g:HI': -2, 'g:H2': 1, 'g:I2': 1 } as const;
@@ -21,12 +23,12 @@ export const GASS: KineticReaction[] = [
   rx({
     id: 'NO2-dimer', navn: 'Nitrogendioksid danner dimeren N₂O₄', type: ['syntese'], stoich: { ...NO2st }, pil: '⇌',
     rate: (x) => motLikevekt(x, NO2st, kN2O4(x), 0.05),
-    observasjon: 'Avkjøles gassen, blir den blekere. Varmes den, blir den mørkere brun.', forklaring: '2NO₂ (brun) ⇌ N₂O₄ (fargeløs) er en eksoterm likevekt. Etter Le Châteliers prinsipp forskyves den mot N₂O₄ når temperaturen synker eller trykket øker.', fare: 'NO₂ er svært giftig.',
+    observasjon: 'Avkjøles gassen, blir den blekere. Varmes den, blir den mørkere brun.', forklaring: '2NO₂ (brun) ⇌ N₂O₄ (fargeløs) er en eksoterm likevekt. Etter Le Châteliers prinsipp forskyves den mot N₂O₄ når temperaturen synker eller trykket øker.', fare: 'NO₂ er svært giftig.', iakttas: (x) => (gassAlene(x) && x.T < 291 ? undefined : null),
   }),
   rx({
     id: 'N2O4-spalting', navn: 'N₂O₄ spaltes til nitrogendioksid', type: ['spalting'], stoich: { ...N2O4st }, pil: '⇌',
     rate: (x) => motLikevekt(x, N2O4st, 1 / kN2O4(x), 0.05),
-    observasjon: 'Gassen blir mørkere brun når den varmes.', forklaring: 'Å bryte N–N-bindingen krever energi. Høyere temperatur forskyver derfor likevekten mot brunt NO₂.', fare: 'NO₂ er svært giftig.',
+    observasjon: 'Gassen blir mørkere brun når den varmes.', forklaring: 'Å bryte N–N-bindingen krever energi. Høyere temperatur forskyver derfor likevekten mot brunt NO₂.', fare: 'NO₂ er svært giftig.', iakttas: (x) => (gassAlene(x) && x.T > 300 ? undefined : null),
   }),
   rx({
     id: 'NO2-vann', navn: 'Nitrogendioksid og vann', type: ['redoks', 'syre-base'], stoich: { 'g:NO2': -3, H2O: -1, 'aq:H+': 2, 'aq:NO3-': 2, 'g:NO': 1 }, krever: ['g:NO2', 'H2O'],

@@ -78,7 +78,7 @@ export class Peker {
     this.kam.stans(); this.naa.set(e.clientX, e.clientY); this.sist.copy(this.naa); this.ut.pek(null);
     if (this.fingre.size === 2) { if (this.modus?.m === 'drar' || this.modus?.m === 'heller') return; this.modus = { m: 'panorerer' }; const [a, b] = [...this.fingre.values()]; this.klype = a.distanceTo(b); this.sist.copy(a).add(b).multiplyScalar(0.5); return; }
     this.ned.copy(this.naa); this.tid = performance.now();
-    if (e.button === 0 && !e.shiftKey && !this.ut.laast() && !this.ut.mal()) { const k = this.naerKontakt(e.clientX, e.clientY, this.beroring ? 24 : 13); if (k && (this.kontakter.includes(k) || this.beroring)) return this.startKobling(k); }
+    if (e.button === 0 && !e.shiftKey && !this.ut.laast() && !this.ut.mal()) { const k = this.naerKontakt(e.clientX, e.clientY, this.beroring ? 24 : 13); if (k && (this.kontakter.some((q) => q.ende === k.ende) || this.beroring)) return this.startKobling(k); }
     const t = this.treff(e.clientX, e.clientY); this.modus = { m: 'trykk', treff: t, knapp: e.shiftKey ? 2 : e.button };
     if (t && e.button === 0 && t.t.o.type === 'trykknapp' && t.del?.startsWith('knapp')) { this.gjor({ a: 'sett', id: t.t.id, felt: 'pa', verdi: true }); this.modus = { m: 'holder', t: t.t, felt: 'pa' }; }
   }
@@ -101,7 +101,7 @@ export class Peker {
     if (this.c.world.erOpptatt(o.id)) { this.modus = { m: 'dreier' }; this.kam.holdt = true; return; }
     const p = T.t.object.position, flatt = Math.abs(this.kam.naa.el) < 0.16, n = flatt ? _b.copy(this.c.kamera.position).sub(T.p).setY(0).normalize().clone() : Y.clone(), plan = new Plane().setFromNormalAndCoplanarPoint(n, T.p);
     // Alt som står på eller i det som løftes, følger med.
-    const d: Extract<Modus, { m: 'drar' }> = { m: 'drar', t: T.t, plan, avvik: p.clone().sub(T.p), loft: 0, spor: null, under: null, over: 0, x: p.x, z: p.z, skjerm: this.skjerm(p).sub(this.ned) }; this.modus = d; this.grip(d); this.ut.velg(o.id); this.c.lyd.spill('klirr', { styrke: T.t.view ? 0.12 : 0.05, pan: this.c.pan(p) });
+    const d: Extract<Modus, { m: 'drar' }> = { m: 'drar', t: T.t, plan, avvik: p.clone().sub(T.p), loft: 0, spor: null, under: null, over: 0, x: p.x, z: p.z, skjerm: this.skjerm(p).sub(this.ned) }; this.modus = d; this.grip(d); this.c.lyd.spill('klirr', { styrke: T.t.view ? 0.12 : 0.05, pan: this.c.pan(p) });
   }
   private grip(d: Extract<Modus, { m: 'drar' }>) { d.t.styrt = { p: d.t.object.position.clone(), q: d.t.object.quaternion.clone(), wp: 24, wq: 13 }; }
   private medfolge(id: string, ut = new Set<string>()): Set<string> { ut.add(id); for (const b of this.c.world.barn(id)) this.medfolge(b.id, ut); return ut; }
@@ -178,7 +178,7 @@ export class Peker {
   private broplass(d: Extract<Modus, { m: 'drar' }>): [Ting, Ting] | null { if (d.t.o.type !== 'saltbro' || d.t.o.state.fra) return null; const L = [...this.c.ting.values()].filter((t) => t.o.type === 'begerglass' && t.o.mix && t.o.mix.volume > 1).map((t) => ({ t, a: Math.hypot(t.object.position.x - d.x, t.object.position.z - d.z) })).filter((x) => x.a < 0.2).sort((a, b) => a.a - b.a); return L.length > 1 ? [L[0].t, L[1].t] : null; }
 
   private sett(d: Extract<Modus, { m: 'drar' }>) {
-    const w = this.c.world, t = d.t, o = t.o; if (!w.objekt(o.id)) return; const bro = this.broplass(d);
+    const w = this.c.world, t = d.t, o = t.o; if (!w.objekt(o.id)) return; this.ut.velg(o.id); const bro = this.broplass(d);
     if (bro) { this.gjor({ a: 'koble', fra: bro[0].id, til: bro[1].id, med: 'saltbro' }); this.fraHer(t, 0.45); return; }
     if (d.spor) { const a = this.gjor({ a: 'plasser', id: o.id, i: d.spor.i, slot: d.spor.slot }); if (a.avbrutt) this.tilbake(t); else { this.fraHer(t, 0.28); this.c.lyd.spill(t.view ? 'glass' : 'klikk', { styrke: 0.2, pan: this.c.pan(t.object.position) }); } return; }
     if (d.under) { const v = this.virkning(t, d.under); if (v) { if (o.parent) { this.fraHer(t, 0.3); } const a = this.gjor(v.action); if (a.avbrutt || !w.erOpptatt(o.id)) this.tilbake(t); else t.styrt = null; return; } }

@@ -6,7 +6,7 @@
  *   hvert bilde: world.step(…); lab.oppdater(dt, fart); lab.tegn(dt);
  */
 import { Box3, Vector3, type Object3D } from 'three';
-import { profilAv, utstyr } from '../lab/catalog.ts';
+import { hoydeAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
 import type { LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
 import { utsnitt, type KameraHandling } from '../handbook/runner.ts';
@@ -57,7 +57,13 @@ export class LabScene {
   settKvalitet(k: Kvalitetsvalg) { this.pl.setQuality(k); this.rom.speiling = this.pl.niva !== 'lav'; this.storrelse(); }
   storrelse() { const l = this.pl.canvas; if (!l.clientWidth) return; this.kam.storrelse(l.clientWidth, l.clientHeight); this.pl.resize(); }
   /** Delen av bildet panelene dekker, i CSS-piksler. */
-  settFritt(f: Fritt) { this.kam.settFritt(f); }
+  settFritt(f: Fritt) { this.kam.settFritt(f, false); this.nyttFritt = f; }
+  private nyttFritt: Fritt | null = null;
+  /** Et panel som åpnes skyver bare bildet når det ellers ville dekket det valgte, og aldri mens man holder i noe. */
+  private skyvFritt() {
+    const f = this.nyttFritt; if (!f || this.peker.aktiv) return; this.nyttFritt = null; const id = this.mottaker.valgt(), r = id ? this.ramme(id) : null, l = this.pl.canvas.getBoundingClientRect();
+    if (!r || r.x < l.left + f.venstre || r.x + r.b > l.right - f.hoyre || r.y + r.h * 0.5 > l.bottom - f.bunn) this.kam.settFritt(f);
+  }
 
   /** Kameraet glir til ett objekt, flere, et punkt på benken eller oversikten. */
   fokusTil(mot: ObjId | ObjId[] | 'benk' | [number, number, number], v: { avstand?: number; vinkel?: [number, number]; straks?: boolean } = {}) {
@@ -68,8 +74,18 @@ export class LabScene {
     } else if (typeof mot === 'string' || typeof mot[0] === 'string') k.vinkel ??= [klem((this.kam.naa.az * 180) / Math.PI, -50, 50), klem((this.kam.naa.el * 180) / Math.PI, 7, 28)];
     this.kamera(k, v.straks);
   }
-  /** Kamerahandling fra håndboka. */
-  kamera(k: KameraHandling, straks = false) { const u = utsnitt(this.world, k, this.kam.utsnitt), v = this.kam.utsnitt; if (k.avstand && v.aspekt < 1) { const f = Math.min(1.7, 1 / Math.max(0.5, v.aspekt)); u.pos = u.pos.map((x, i) => u.mot[i] + (x - u.mot[i]) * f) as typeof u.pos; } this.kam.fra(u.pos, u.mot); if (straks) this.kam.straks(); }
+  /** Kamerahandling fra håndboka. Står noe i veien for det man skal se, flytter kameraet seg litt til siden eller opp. */
+  kamera(k: KameraHandling, straks = false) {
+    const v = this.kam.utsnitt, ider = [k.mot].flat().filter((x): x is ObjId => typeof x === 'string'), [az, el] = k.vinkel ?? [10, 13]; let u = utsnitt(this.world, k, v);
+    if (ider.length) { let best = Infinity; for (const [da, de] of [[0, 0], [14, 0], [-14, 0], [0, 10], [26, 4], [-26, 4], [14, 12], [-14, 12], [38, 8], [-38, 8], [0, 22]] as const) { const n = utsnitt(this.world, { ...k, vinkel: [az + da, Math.min(60, el + de)] }, v), s = this.dekket(n, new Set(ider)) + (Math.abs(da) + Math.abs(de) * 1.3) * 0.0035; if (s < best - 1e-6) { best = s; u = n; } } }
+    if (k.avstand && v.aspekt < 1) { const f = Math.min(1.7, 1 / Math.max(0.5, v.aspekt)); u.pos = u.pos.map((x, i) => u.mot[i] + (x - u.mot[i]) * f) as typeof u.pos; } this.kam.fra(u.pos, u.mot); if (straks) this.kam.straks();
+  }
+  /** Hvor mye av det i `sett` som skjules av ugjennomsiktige ting foran. 1 = ett objekt helt skjult. */
+  private dekket(u: { pos: readonly number[]; mot: readonly number[] }, sett: Set<ObjId>): number {
+    const w = this.world, E = _v.set(u.pos[0], u.pos[1], u.pos[2]).clone(), ut = _v.set(u.mot[0], u.mot[1], u.mot[2]).sub(E).normalize().clone(), hx = new Vector3(-ut.z, 0, ut.x).normalize(), hy = new Vector3().crossVectors(hx, ut), R: { id: ObjId; d: number; x0: number; x1: number; y0: number; y1: number; tett: boolean }[] = [];
+    for (const o of w.objects.values()) { const P = w.worldPose(o.id), glass = !!profilAv(o), r = glass ? rRand(profilAv(o)!) * 1.15 : utstyr(o.type).radius * 0.8, H = hoydeAv(o), a = _v.set(...P.pos).sub(E).clone(), b = a.clone().addScaledVector(new Vector3(...P.opp), H), d = (a.dot(ut) + b.dot(ut)) / 2; if (d < 0.05) continue; const X = [a.dot(hx) / d, b.dot(hx) / d], Y = [a.dot(hy) / d, b.dot(hy) / d], q = r / d; R.push({ id: o.id, d, x0: Math.min(...X) - q, x1: Math.max(...X) + q, y0: Math.min(...Y), y1: Math.max(...Y), tett: !glass && !['stativ', 'elektrode', 'saltbro', 'klemme'].includes(o.type) && H > 0.025 }); }
+    let s = 0; for (const m of R) if (sett.has(m.id)) for (const f of R) if (f.tett && f.d < m.d - 0.03 && f.id !== m.id) { const bx = Math.min(m.x1, f.x1) - Math.max(m.x0, f.x0), by = Math.min(m.y1, f.y1) - Math.max(m.y0, f.y0); if (bx > 0 && by > 0) s += (bx * by) / Math.max(1e-6, (m.x1 - m.x0) * (m.y1 - m.y0)); } return s;
+  }
 
   benkPunkt(x: number, y: number) { return this.peker.benk(x, y); }
   objektVed(x: number, y: number): ObjId | null { return this.peker.treff(x, y)?.t.id ?? null; }
@@ -101,7 +117,7 @@ export class LabScene {
   /** dt i ekte sekunder. fart er hvor fort tiden går i verden; 0 er pause. */
   oppdater(dt: number, fart = 1) {
     const w = this.world, fx = fart <= 0 ? 0 : dt * Math.min(1, fart), nye = this.synk(), straks = this.forste || nye > 3; this.bilde++; this.forste = false;
-    this.kam.oppdater(dt); this.pl.kamera.updateMatrixWorld(); this.peker.oppdater(dt); this.handlinger.forst(fx);
+    this.skyvFritt(); this.kam.oppdater(dt); this.pl.kamera.updateMatrixWorld(); this.peker.oppdater(dt); this.handlinger.forst(fx);
     for (const t of this.ting.values()) t.plasser(dt * klem(fart, 1, 3), this.bilde, straks);
     for (const t of this.ting.values()) { t.oppdater(fx, this.etiketter); const l = t.inst?.lys; if (l && l.styrke > 0) this.c.lys.meld(t.object.localToWorld(_v.set(...l.punkt)), l.farge, l.styrke * 0.05); }
     for (const t of this.ting.values()) t.fx.oppdater(fx);

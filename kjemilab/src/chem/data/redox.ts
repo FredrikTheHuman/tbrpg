@@ -123,7 +123,7 @@ export const PARFAKTOR: Record<string, number> = {
   'S2O8-2/SO4-2|Fe+3/Fe+2': 0.01, 'S2O8-2/SO4-2|SO4-2/SO3-2': 1e-3, 'S2O8-2/SO4-2|Sn+4/Sn+2': 1e-3, 'S2O8-2/SO4-2|dehydroaskorbinsyre/askorbat': 1e-4, 'S2O8-2/SO4-2|Br2/Br-': 1e-6,
   // Bromid og jodid
   'H2O2/H2O|Br2/Br-': 1e-7, 'Cr+3/CrO4|Br2/Br-': 1e-5, 'MnO4-/Mn+2|Br2/Br-': 0.02, 'MnO4-/MnO2|Br2/Br-': 0, 'BrO3-/Br2|Br2/Br-': 0.01, 'MnO2/Mn+2|Br2/Br-': 0.002,
-  'MnO4-/MnO2|I2/I-': 0.01, 'Cr+3/CrO4|I2/I-': 0.05, 'Cu+2/CuI|I2/I-': 1, 'Cu+2/Cu+|I2/I-': 0,
+  'MnO4-/MnO2|I2/I-': 0.01, 'Cr+3/CrO4|I2/I-': 0.05, 'Cu+2/CuI|I2/I-': 1, 'Cu+2/Cu+|I2/I-': 0, 'I2/I-|Cu+2/Cu+': 0,
   // Jern
   'H2O2/H2O|Fe+3/Fe+2': 0.06, 'MnO2/Mn+2|Fe+3/Fe+2': 0.3, 'Ag+/Ag|Fe+3/Fe+2': 1e-4, 'Fe+3/Fe+2|S/S-2': 0.3, 'Fe+3/Fe+2|SO4-2/SO3-2': 0.002,
   'Fe+3/Fe+2|Fe(CN)6-3/-4': 0, 'Cu+2/Cu+|Fe(CN)6-3/-4': 0, 'I2/I-|Fe(CN)6-3/-4': 0, 'Fe+3/Fe+2|MnO4-/MnO4-2': 0,

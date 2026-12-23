@@ -55,7 +55,7 @@ export const COMPONENTS_UORGANISK: ComponentDef[] = [
   { id: 'Cr+3', formula: 'Cr', charge: 3, navn: 'krom(III)-ion', Hf: -240.6, lambda0: 201,
     bands: [{ nm: 408, eps: 15.6, fwhm: 66 }, { nm: 575, eps: 13.4, fwhm: 102 }] },
   { id: 'V+2', formula: 'V', charge: 2, navn: 'vanadium(II)-ion', Hf: -226, lambda0: 107,
-    bands: [{ nm: 850, eps: 3.2, fwhm: 220 }, { nm: 564, eps: 4.4, fwhm: 120 }] },
+    bands: [{ nm: 850, eps: 3.2, fwhm: 220 }, { nm: 556, eps: 4.4, fwhm: 92 }] },
   { id: 'V+3', formula: 'V', charge: 3, navn: 'vanadium(III)-ion', Hf: -259, lambda0: 200,
     bands: [{ nm: 605, eps: 7.4, fwhm: 135 }, { nm: 402, eps: 11, fwhm: 75 }] },
   { id: 'VO+2', formula: 'VO', charge: 2, navn: 'oksovanadium(IV)-ion (vanadylion)', Hf: -486.6, lambda0: 107,

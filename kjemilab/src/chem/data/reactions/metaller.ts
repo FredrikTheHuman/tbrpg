@@ -3,7 +3,7 @@ import type { KineticReaction, RateCtx } from '../../types.ts';
 import { C, cH, cOH, forlopt, klem, met, rx, terskel, tot, vaat } from './felles.ts';
 
 /** Hvor aggressiv syra er mot et metall: frie protoner, og et bidrag fra udissosiert svak syre som diffunderer inn og avgir H⁺. */
-const syre = (x: RateCtx) => cH(x) + 0.12 * (x.c('aq:CH3COOH') + x.c('aq:HCOOH') + x.c('aq:HSO4-') + x.c('aq:H3PO4') + x.c('aq:H2C2O4')) + 0.02 * x.c('aq:H2PO4-') + 5e-4 * x.c('aq:NH4+');
+const syre = (x: RateCtx) => cH(x) + 0.12 * (x.c('aq:CH3COOH') + x.c('aq:HCOOH') + x.c('aq:HSO4-') + x.c('aq:H3PO4') + x.c('aq:H2C2O4')) + 0.02 * x.c('aq:H2PO4-');
 const roer = (x: RateCtx) => 0.6 + 0.4 * x.stir;
 
 /** Oksidhinne på aluminium og krom. 1 = intakt, 0 = borte. Lagres i mem og brytes ned av klorid + syre eller av base. */
@@ -47,11 +47,14 @@ const metallSyre: KineticReaction[] = SYRE.map((d) => rx({
     if (d.m === 'Zn' || d.m === 'Fe') k *= 1 + 4 * Math.max(x.c('s:Cu'), x.c('s:Ag'), x.c('s:Pt'));
     // Kobber på magnesium: også en svakt sur saltløsning gir synlige bobler.
     if (d.m === 'Mg' && x.c('s:Cu')) k += 3e-9 * x.area('Mg') * x.arr(d.Ea);
+    // Aluminium med kobberbelegg i kloridløsning: oksidhinnen er brutt, og hydrogen dannes på kobberet.
+    if (d.m === 'Al' && x.c('s:Cu') && x.c('aq:Cl-') > 0.05) k += 3e-9 * x.area('Al') * met(x.c('aq:Cl-'), 0.3) * x.arr(d.Ea);
     if (d.m === 'Pb') k /= 1 + 200 * x.c('aq:SO4-2') + 2 * x.c('aq:Cl-');
     return k;
   },
   observasjon: d.obs, forklaring: d.forkl, effekter: { lyd: 'fres' },
-  iakttas: d.m === 'Mg' ? (x, r) => (r < 2e-7 * x.area('Mg') ? 'Det stiger noen få, små bobler fra magnesiumet.' : undefined) : undefined,
+  // Under 0,1 µL/s ser man ingen bobler. Fortynnet syre gir bare noen få.
+  iakttas: (x, r) => (r < 4e-9 ? null : ['Mg', 'Zn', 'Mn', 'Al'].includes(d.m) && r < Math.max(3e-8, 0.01 * d.k * x.area(d.m)) ? `Det stiger noen få, små bobler fra metallet.` : undefined),
   fare: ['Mg', 'Al', 'Zn', 'Mn'].includes(d.m) ? 'Hydrogengass er svært brannfarlig. Hold åpen flamme unna.' : undefined,
 }));
 
@@ -85,11 +88,31 @@ const metallVann: KineticReaction[] = VANN.map((d) => rx({
   fare: d.fare,
 }));
 
+/** Magnesium i vann, mol/s. */
+const mgVann = (x: RateCtx) => 1e-9 * x.area('Mg') * x.arr(70) * (x.pH > 10.5 ? 0.4 : 1);
+/** Ioneproduktet er under Ksp = 5,6·10⁻¹² for Mg(OH)₂, så ionene går ut i løsningen i stedet for å danne belegg. */
+const mgUmettet = (x: RateCtx) => x.c('aq:Mg+2') * cOH(x) ** 2 < 3e-12;
+
 const varmtVann: KineticReaction[] = [
+  rx({
+    id: 'Mg-vann', navn: 'Magnesium og vann', type: ['redoks', 'gassutvikling'],
+    stoich: { 's:Mg': -1, H2O: -2, 'aq:Mg+2': 1, 'aq:OH-': 2, 'g:H2': 1 }, krever: ['s:Mg', 'H2O'],
+    rate: (x) => (vaat(x) && x.pH > 5 && mgUmettet(x) ? mgVann(x) : 0),
+    observasjon: 'I kaldt vann kommer det bare ørsmå, spredte bobler. Fenolftalein blir likevel rosa rundt magnesiumet etter noen minutter.',
+    forklaring: 'Magnesium reduserer vann til hydrogen og hydroksidioner. Et tynt belegg av tungtløselig Mg(OH)₂ bremser reaksjonen, så den går mye raskere i varmt vann.',
+    iakttas: (x) => (x.pH > 8.5 && x.T < 333 ? undefined : null),
+  }),
+  rx({
+    id: 'Mg-ammonium', navn: 'Magnesium og ammoniumioner', type: ['redoks', 'gassutvikling'],
+    stoich: { 's:Mg': -1, 'aq:NH4+': -2, 'aq:Mg+2': 1, 'aq:NH3': 2, 'g:H2': 1 }, krever: ['s:Mg', 'aq:NH4+'],
+    rate: (x) => (vaat(x) && x.pH > 3 && x.c('aq:NH4+') > 0.01 ? 4e-8 * x.area('Mg') * Math.min(x.c('aq:NH4+'), 3) * x.arr(35) * roer(x) : 0),
+    observasjon: 'Det bobler jevnt fra magnesiumet, og etter hvert lukter det svakt av ammoniakk.',
+    forklaring: 'Ammoniumionet er en svak syre og avgir protoner til magnesiumet. Det hindrer også at det legger seg et beskyttende belegg av Mg(OH)₂.', fare: 'Hydrogengass er svært brannfarlig. Hold åpen flamme unna.',
+  }),
   rx({
     id: 'Mg-varmt-vann', navn: 'Magnesium og varmt vann', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Mg': -1, H2O: -2, 's:Mg(OH)2': 1, 'g:H2': 1 }, krever: ['s:Mg', 'H2O'],
-    rate: (x) => (vaat(x) && x.pH > 5 ? 1e-9 * x.area('Mg') * x.arr(70) * (x.pH > 10.5 ? 0.4 : 1) : 0),
+    rate: (x) => (vaat(x) && x.pH > 5 && !mgUmettet(x) ? mgVann(x) : 0),
     observasjon: 'I kaldt vann ser man knapt noe. I kokende vann stiger det fine bobler fra magnesiumet, og fenolftalein farges rosa rundt det.',
     forklaring: 'Magnesium reduserer vann til hydrogen, men et belegg av tungtløselig Mg(OH)₂ bremser. I varmt vann går reaksjonen fortere og belegget løsner lettere.',
     effekter: { form: 'belegg', paa: 'Mg' }, iakttas: (x) => (x.T > 333 ? undefined : null),
@@ -208,6 +231,17 @@ const svovelsyre: KineticReaction[] = [
     stoich: { 's:C': -1, 'aq:H+': -4, 'aq:SO4-2': -2, 'g:CO2': 1, 'g:SO2': 2, H2O: 2 }, krever: ['s:C', 'aq:SO4-2'],
     rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 1e-3 * x.n('s:C') * terskel(c, 14.5, 0.8) * Math.min(20, Math.exp(-(110 / 8.314e-3) * (1 / x.T - 1 / C(260)))); },
     observasjon: 'Kullet forsvinner sakte mens det bobler av CO₂ og SO₂.', forklaring: 'Varm konsentrert svovelsyre oksiderer karbon til karbondioksid.', fare: 'SO₂ er giftig. Avtrekk.',
+  }),
+  ...([['NaCl', 'Na+', 'Natriumklorid', 'NaHSO₄'], ['KCl', 'K+', 'Kaliumklorid', 'KHSO₄']] as const).map(([salt, ion, navn, prod]) => rx({
+    id: `${salt}-H2SO4-kons`, navn: `${navn} og konsentrert svovelsyre`, type: ['syre-base', 'gassutvikling'], stoich: { ['s:' + salt]: -1, 'aq:H+': -1, ['aq:' + ion]: 1, 'g:HCl': 1 }, krever: ['s:' + salt, 'aq:SO4-2'],
+    ligning: `${salt}(s) + H₂SO₄(l) → ${prod}(s) + HCl(g)`,
+    rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 1e-6 * x.area(salt) * terskel(c, 14, 0.8) * x.arr(40); },
+    observasjon: 'Det bruser rundt saltet, og det stiger opp en fargeløs gass som ryker i fuktig luft.', forklaring: 'Svovelsyre er lite flyktig og driver ut det flyktige hydrogenkloridet. Klorid er for vanskelig å oksidere til at det dannes klorgass.', effekter: { lyd: 'fres', lukt: 'stikkende', roeyk: { farge: '#ffffff', styrke: 0.6 } }, fare: 'Hydrogenklorid etser luftveiene. Avtrekk.',
+  })),
+  rx({
+    id: 'KMnO4-H2SO4-kons', navn: 'Permanganat og konsentrert svovelsyre', type: ['redoks', 'spalting', 'gassutvikling'], stoich: { 'aq:MnO4-': -4, 'aq:H+': -4, 's:MnO2': 4, 'g:O2': 3, H2O: 2 }, krever: ['aq:MnO4-', 'aq:SO4-2'],
+    rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 5e-5 * x.n('aq:MnO4-') * terskel(c, 14, 0.8) * x.arr(80); },
+    observasjon: 'Syra blir mørk og ustabil. Det skiller seg ut oljeaktige dråper av mangan(VII)oksid, som spaltes til brunstein og oksygen.', forklaring: 'Konsentrert svovelsyre trekker vann ut av permanganat, og det dannes Mn₂O₇. Stoffet spaltes av seg selv, og eksplosivt hvis det varmes eller kommer i kontakt med noe brennbart.', effekter: { form: 'bunnfall' }, fare: 'EKSPLOSJONSFARE. Bland aldri kaliumpermanganat med konsentrert svovelsyre.',
   }),
   rx({
     id: 'NaBr-H2SO4-kons', navn: 'Bromid og konsentrert svovelsyre', type: ['redoks', 'gassutvikling'],
