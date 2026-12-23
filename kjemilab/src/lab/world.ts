@@ -17,6 +17,7 @@ import type { GlassProfile } from './profiles.ts';
 import { avles, oppdaterInstrumenter } from './instruments.ts';
 import { ledigPlass } from './placement.ts';
 import { heightAt } from './profiles.ts';
+import { stegEkstra } from './ekstra.ts';
 import { overvak } from './sikkerhet.ts';
 import { klargjorStrom } from './strom-komponenter.ts';
 import { draKraner, filtrer } from './transfer.ts';
@@ -52,7 +53,7 @@ export interface Rt {
   ana?: Analysis; anaT: number;
   vis?: VesselVisual; visT: number;
   /** Flytteanimasjon og grep. */
-  anim?: { fra: Pose; t: number; T: number };
+  anim?: { fra: Pose; t: number; T: number; /** Hvor mye av buen over benken som er med, 0–1. Uten: hele. */ bue?: number };
   holdt?: Pose;
   /** Dråpe som henger på tuten, mL, og antall dråper sluppet. */
   drape: number; drypp: number; strom: number;
@@ -235,7 +236,7 @@ export class World {
     const x = klem(r.anim.t / r.anim.T, 0, 1), s = x * x * (3 - 2 * x), a = r.anim.fra;
     const d = Math.hypot(...mal.pos.map((v, i) => v - a.pos[i]));
     const p = mal.pos.map((v, i) => a.pos[i] + (v - a.pos[i]) * s) as Vec3;
-    p[1] += Math.sin(Math.PI * x) * Math.min(0.12, 0.03 + d * 0.25); // løftes i en bue
+    p[1] += Math.sin(Math.PI * x) * Math.min(0.12, 0.03 + d * 0.25) * (r.anim.bue ?? 1); // løftes i en bue
     return pose(p, slerp(a.quat, mal.quat, s));
   }
   /** Et punkt på objektet (lokale koordinater) i verden. */
@@ -414,6 +415,7 @@ export class World {
     draKraner(this, h);
     filtrer(this, h);
     varm(this, h);
+    stegEkstra(this, h);
     this.stegBlandinger(h);
     losKretser(this, h);
     oppdaterInstrumenter(this, h);

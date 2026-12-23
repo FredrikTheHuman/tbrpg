@@ -3,7 +3,7 @@ import type { Ref, RGB, Substance } from './types.ts';
 import type { ChemDb, StoffInfo } from './db.ts';
 import type { Losning, System } from './solver.ts';
 import { forkort, lagLigning as raaLigning } from './ligning.ts';
-import { hexToLinear, linearToSrgb } from './spectra.ts';
+import { hexToLinear, LAMBDA, linearToSrgb, transmittedRGB } from './spectra.ts';
 
 /** Navnet uten forklaringen i parentes bak: «fenolftalein (fargeløs lakton)» heter fenolftalein i en melding. Romertall og ladning hører til navnet. */
 export const artsnavn = (navn: string): string => navn.replace(/^løst /, '').replace(/ \([^()]*\p{L}{3}[^()]*\)$/u, '');
@@ -37,6 +37,33 @@ export function fargenavn(c: RGB): Farge {
   if (h < 295) return p(F('fiolett', 'fiolett'));
   return L > 0.6 ? F('rosa', 'rosa') : F('rødfiolett', 'rødfiolett');
 }
+/** Kuløren (grader) og høyeste kanal i sRGB. */
+function kulor(c: RGB): { h: number; mx: number } {
+  const [r, g, b] = c.map((v) => Math.max(0, Math.min(1, linearToSrgb(Math.max(0, v))))), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  return { mx, h: d < 1e-4 ? 0 : 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) };
+}
+/**
+ * Fargenavn for en gjennomsiktig løsning med absorbansspekteret A (per cm), sett i et begerglass (5 cm). Er den så mørk at kuløren er borte,
+ * avgjør et tynnere lag: slik ser man det når man holder glasset opp mot lyset.
+ */
+export function vaeskefarge(A: ArrayLike<number>): string {
+  const c = transmittedRGB(A, 5), mn = Math.min(c[0], c[1], c[2]), { h, mx } = kulor(c);
+  if (mn > 0.8) return 'fargeløs';
+  let navn = fargenavn(c).navn;
+  if (navn === 'hvit') return 'svakt ' + fargenavn(transmittedRGB(A, 20)).navn.replace('lys ', '');
+  let kul = h, vei = 5;
+  while (navn === 'svart' && vei > 0.05) { vei /= 3; const t = transmittedRGB(A, vei); navn = fargenavn(t).navn; kul = kulor(t).h; }
+  if (/svart|grå/.test(navn)) return navn;
+  const varm = kul < 40 || kul >= 340, metning = 1 - Math.sqrt(mn / Math.max(c[0], c[1], c[2], 1e-9));
+  if (varm && (metning > 0.5 || vei < 5)) {
+    // Et bånd i ultrafiolett med hale inn i det synlige (jod, brom, dikromat, jern(III)) gir gult, oransje og brunt. Rødt krever et bånd i blågrønt.
+    let topp = 0; for (let i = 1; i < A.length && LAMBDA[i] < 600; i++) if (A[i] > A[topp]) topp = i;
+    if (LAMBDA[topp] < 440) return mx > 0.82 ? 'oransje' : mx < 0.35 ? 'mørkebrun' : kul < 22 || kul >= 340 ? 'rødbrun' : 'brun';
+    return mx < 0.62 ? 'mørkerød' : navn;
+  }
+  if (vei < 5 && kul >= 200 && kul < 290 && kulor(transmittedRGB(A, 1.5)).mx < 0.3) return 'blåsvart'; // jod og stivelse
+  return mx < 0.35 && !navn.startsWith('mørk') ? (navn === 'fiolett' || navn === 'rødfiolett' ? 'mørk ' : 'mørke') + navn.replace('lys ', '') : navn;
+}
 export const stoffFarge = (s: Substance, fint: boolean): RGB => hexToLinear((fint && s.pulverfarge) || s.farge);
 
 const FAREGASS: [string, RegExp][] = [
@@ -50,7 +77,7 @@ export const stor = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const ref = (id: string): Ref => (id === 'H2O' ? 'H2O' : 'aq:' + id);
 
 /** Setter inn den arten hver komponent faktisk foreligger som (NH3 i basisk, CO2 i sur løsning, komplekser …). */
-export function medDominerende(st: Record<string, number>, sys: System, L: Losning, db: ChemDb): Record<string, number> {
+export function medDominerende(st: Record<string, number>, sys: System, L: Losning, db: ChemDb, partner?: (komponent: string) => boolean): Record<string, number> {
   const rest: Record<string, number> = { ...st }, ut: Record<string, number> = {}, ferdig = new Set<string>();
   const legg = (d: Record<string, number>, k: string, v: number) => { d[k] = (d[k] ?? 0) + v; };
   const rang = (c: string) => { const z = db.comp.get(c)!.charge; return c === 'NH4+' ? 1 : z > 0 ? 0 : 2; };
@@ -61,7 +88,7 @@ export function medDominerende(st: Record<string, number>, sys: System, L: Losni
     let best = neste, mx = 0;
     sys.species.forEach((id, i) => {
       const sp = db.spes.get(id)!, v = sp.stoich[neste] ?? 0;
-      if (v <= 0 || sp.ionepar || Object.keys(sp.stoich).some((k) => k !== neste && ferdig.has(k))) return;
+      if (v <= 0 || sp.ionepar || Object.keys(sp.stoich).some((k) => k !== neste && (ferdig.has(k) || (partner && k !== 'H+' && !(k in st) && !partner(k))))) return;
       if (v * L.n[i] > mx) { mx = v * L.n[i]; best = id; }
     });
     const sp = db.spes.get(best)!, k = rest[neste] / sp.stoich[neste];
@@ -79,17 +106,19 @@ export function fellingsligning(i: StoffInfo, pH: number): string {
   for (const k in i.s.aq!.stoich) st[ref(k)] = -i.s.aq!.stoich[k];
   if (i.s.aq!.h2o) st['H2O'] = -i.s.aq!.h2o;
   st['s:' + i.s.id] = 1;
-  return lagLigning(forkort(st), { basisk: pH > 4 });
+  // Når syre feller stoffet (kiselsyre, benzosyre, fettsyrer), er det H⁺ som går med også om løsningen fortsatt er basisk.
+  return lagLigning(forkort(st), { basisk: pH > 4 && !(st['aq:H+'] < 0) });
 }
 
-/** Oppløsning skrevet med artene som faktisk dannes: 'AgCl(s) + 2NH₃(aq) → Ag(NH₃)₂⁺(aq) + Cl⁻(aq)'. `blir`: bunnfallet ionene går over i med en gang. */
-export function opplosningsligning(i: StoffInfo, sys: System, L: Losning, db: ChemDb, pH: number, blir?: StoffInfo): string {
+/** Oppløsning skrevet med artene som faktisk dannes: 'AgCl(s) + 2NH₃(aq) → Ag(NH₃)₂⁺(aq) + Cl⁻(aq)'. `blir`: bunnfallet ionene går over i med en gang.
+ * `partner`: er det nok av en komponent i løsningen til at den kan stå i ligningen? Et snev av jern(III) forklarer ikke at salisylsyre løses. */
+export function opplosningsligning(i: StoffInfo, sys: System, L: Losning, db: ChemDb, pH: number, blir?: StoffInfo, partner?: (komponent: string) => boolean): string {
   const st: Record<string, number> = { ...i.s.aq!.stoich, H2O: i.s.aq!.h2o ?? 0 }, ut: Record<Ref, number> = { ['s:' + i.s.id]: -1 };
   if (blir) {
     const b = blir.s.aq!, kat = Object.keys(st).find((k) => k !== 'H+' && b.stoich[k] && db.comp.get(k)!.charge > 0)!, f = st[kat] / b.stoich[kat];
     ut['s:' + blir.s.id] = f; for (const k in b.stoich) st[k] = (st[k] ?? 0) - f * b.stoich[k]; st.H2O -= f * (b.h2o ?? 0);
   }
-  const d = medDominerende(st, sys, L, db);
+  const d = medDominerende(st, sys, L, db, partner);
   for (const k in d) ut[ref(k)] = d[k];
   return lagLigning(forkort(ut), { basisk: pH > 7.5 });
 }

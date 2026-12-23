@@ -22,9 +22,16 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'CO2', formula: 'CO2', navn: 'karbondioksid', cas: '124-38-9', fase: 'g', klasse: ['gass', 'oksid'],
-    trivial: ['kullsyre', 'kulldioksid', 'tørris', 'CO2-gass'], synonymer: ['carbon dioxide', 'dry ice', 'E290'], kp: -78.5, Hf: -393.5, Cp: 37.1, dHvap: 25.2,
+    trivial: ['kullsyre', 'kulldioksid', 'CO2-gass'], synonymer: ['carbon dioxide', 'E290'], kp: -78.5, Hf: -393.5, Cp: 37.1, dHvap: 25.2,
     aq: { stoich: { 'CO3-2': 1, 'H+': 2 }, h2o: -1 }, farge: '#ffffff', former: [], ghs: ['GHS04'], H: ['H280'], signal: 'Advarsel',
     beskrivelse: 'Fargeløs gass som er tyngre enn luft og slukker flammer. Blakker kalkvann og gjør vann svakt surt. Fast karbondioksid, tørris, går rett over til gass ved –78 °C.', paaHylla: true,
+  },
+  {
+    // Hf er ført tilbake til 25 °C fra sublimasjonsvarmen ved −78,5 °C (25,2 kJ/mol) med Cp for det faste stoffet (54,6 J/(mol·K), CRC)
+    id: 'CO2_fast', formula: 'CO2', navn: 'tørris', cas: '124-38-9', fase: 's', klasse: ['oksid'],
+    trivial: ['fast karbondioksid', 'karbonis', 'kullsyreis'], synonymer: ['dry ice', 'solid carbon dioxide'], tetthet: 1.56, Hf: -416.9, Cp: 54.6, hylleT: -78.5,
+    farge: '#fbfcfd', former: ['biter', 'pulver'], flate: { biter: 2.6, pulver: 40 }, ghs: [],
+    beskrivelse: 'Fast karbondioksid, −78,5 °C. Smelter ikke, men går rett over til gass, og lager tett tåke i varmt vann. Gir frostskader og må aldri stå i en tett beholder.', paaHylla: true,
   },
   {
     id: 'CO', formula: 'CO', navn: 'karbonmonoksid', cas: '630-08-0', fase: 'g', klasse: ['gass', 'oksid'],

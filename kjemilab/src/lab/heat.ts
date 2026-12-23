@@ -3,10 +3,13 @@
  * følger av entalpien i Mixture.step().
  */
 import type { Mixture } from '../chem/mixture.ts';
+import { substance } from '../chem/registry.ts';
 import { anker, hoydeAv, profilAv, tommasse, utstyr } from './catalog.ts';
 import { avstandXZ, klem } from './geom.ts';
+import { brennMat, matflamme, MATBRENSEL } from './mat.ts';
 import { badRundt } from './nedsenk.ts';
 import { heightAt, profileRadius, type GlassProfile } from './profiles.ts';
+import { K_GLASS, rorflamme, rorvegg } from './rorvarme.ts';
 import type { LabObject, ObjId, Vec3 } from './types.ts';
 import { stor, type World } from './world.ts';
 
@@ -21,6 +24,8 @@ export const BRENSEL: Record<string, { navn: string; kJg: number; W: number; for
   'pentan-1-ol': { navn: 'pentan-1-ol', kJg: 34.79, W: 135, formel: 'C5H11OH' },
   parafin: { navn: 'parafin', kJg: 43.9, W: 38, formel: 'C25H52' },
   stearin: { navn: 'stearin', kJg: 36.9, W: 70, formel: 'C18H36O2' },
+  butan: { navn: 'butan', kJg: 45.7, W: 40, formel: 'C4H10' },
+  ...MATBRENSEL,
 };
 
 export interface Flamme {
@@ -44,6 +49,7 @@ export function flamme(w: World, o: LabObject): Flamme | null {
     if (gass <= 0.02) return null;
     return { id: o.id, W: 1000 * gass, T: 1270 + 500 * Math.min(1, luft / 0.75), pos, h: (0.05 + 0.09 * gass) * (1.25 - 0.35 * luft), k: 26 + 20 * luft, type: luft < 0.3 ? 'gul' : 'blå' };
   }
+  if (o.type === 'mat') return matflamme(w, o, pos);
   const b = BRENSEL[s.brensel as string];
   if (b) return s.brenselG > 0 ? { id: o.id, W: b.W, T: 1350, pos, h: b.W > 100 ? 0.045 : 0.03, k: 26, type: b.W > 100 ? 'sprit' : 'lys' } : null;
   return { id: o.id, W: 40, T: 1300, pos, h: 0.03, k: 26, type: 'lys' };
@@ -65,6 +71,11 @@ export function flater(p: GlassProfile, mL: number): { hV: number; side: number;
   return { hV: h - y0, side, bunn: Math.PI * rb * rb, topp: Math.PI * rt * rt, R };
 }
 
+/** Tykkelsen på veggen midt på glasset, cm. */
+const veggtykk = (p: GlassProfile): number => klem(profileRadius(p.outer, p.height * 0.5) - profileRadius(p.inner, p.height * 0.5), 0.08, 0.6);
+/** Høyden innholdet fyller, mL: væsken med det faste stoffet nedi, og for tørt pulver også lufta mellom kornene (rundt halvparten, anslag). */
+const fyll = (m: Mixture): number => { const f = m.fastVolum; return f < 0.02 ? m.volume : Math.max(m.volume + f, 2 * f); };
+
 /** Hele ytterflaten med bunn og åpning, cm². */
 function hele(p: GlassProfile): number {
   const R = Math.max(...p.outer.map((q) => q[0])), b = Math.max(...p.outer.filter((q) => q[1] < 0.3).map((q) => q[0]));
@@ -74,6 +85,16 @@ function hele(p: GlassProfile): number {
 /** Varmeovergang til stille luft: egenkonveksjon + stråling, W/(m²·K). */
 function hLuft(T: number, Tamb: number): number {
   return 1.8 * Math.pow(Math.abs(T - Tamb) + 0.5, 0.25) + 0.9 * 5.67e-8 * (T + Tamb) * (T * T + Tamb * Tamb);
+}
+
+/**
+ * Varmeovergangen inne i glasset, fra lufta og dampen til den bare veggen over innholdet, W/(m²·K). Egenkonveksjon gir rundt 4. Dampen som
+ * kondenserer på veggen, gir i tillegg k·c·L·dy/dT/(1 − y), med stoffovergang etter Lewis (k = 0,0033 m/s, c = 40 mol/m³, L = 44 kJ/mol).
+ */
+function hInne(m: Mixture): number {
+  const g = m.state.gas, T = m.state.T; let n = 0, d = 0;
+  for (const k in g) { n += g[k]; if (k === 'H2O' || substance.get(k)?.fase === 'l') d += g[k]; }
+  const y = n > 1e-9 ? d / n : 0; return 4 + (5800 * y * 5290) / (T * T) / Math.max(0.05, 1 - y);
 }
 
 /** Innholdets varmekapasitet i J/K, uten beholderen. */
@@ -90,7 +111,7 @@ export function overFlamme(w: World, f: Flamme): { o: LabObject; gap: number } |
     if (s && (s.kind === 'i' || s.kind === 'munn')) continue; // står nedi eller oppå noe annet
     const p = profilAv(o); if (!p) continue;
     const ws = w.worldPose(o.id), bunn = w.verdenspunkt(o.id, [0, 0, 0]), gap = bunn[1] - f.pos[1];
-    if (gap < -0.02 || gap > 0.22 || ws.opp[1] < -0.1) continue;
+    if (gap < -0.02 || gap > 0.22 || ws.opp[1] < -0.36) continue; // røret kan peke inntil 20° ned
     const R = Math.max(...p.outer.map((q) => q[0])) * 0.01;
     if (avstandXZ(bunn, f.pos) > R + 0.012) continue;
     if (!best || gap < best.gap) best = { o, gap };
@@ -118,18 +139,21 @@ export function varm(w: World, dt: number): void {
       if (o.state.filterpapir) { r.env.surface = 110; r.UA = h * 0.02; } // det våte papiret tørker fra hele flaten
       continue;
     }
-    const V = o.mix.volume, sist = r.flater, g = sist && sist.p === p && Math.abs(sist.V - V) < 1e-3 * (1 + V) ? sist.g : flater(p, V);
+    const V = fyll(o.mix), sist = r.flater, g = sist && sist.p === p && Math.abs(sist.V - V) < 1e-3 * (1 + V) ? sist.g : flater(p, V);
     if (g !== sist?.g) r.flater = { p, V, g };
     geo.set(o.id, g);
     const s = o.parent && w.spor(o), iBad = s && (s.id === 'bad' || s.id === 'oppsamling' || s.id === 'ror'), henger = s?.kind === 'klemme' ? hengerI(w, o) : null;
     const lokk = !!(o.state.lokk || o.state.tett || o.state.kork || w.barn(o.id, 'munn').length);
     let UA: number;
-    // Er det nesten tomt, er karet en kjøleribbe: mer av den bare veggen følger med i temperaturen, og da taper den også varme.
-    const ribbe = 0.12 + 0.45 * (1 - klem(g.hV / Math.max(1, p.height - p.inner[0][1]), 0, 1)) ** 3;
+    // Den bare veggen over innholdet er en kjøleribbe som taper varme på begge sider. Glass leder dårlig, så bare den nærmeste centimeteren følger med: √(k·t/2h).
+    const tykk = veggtykk(p), naar = 100 * Math.sqrt(((p.material === 'porselen' ? 1.5 : p.material === 'metall' ? 50 : p.material === 'plast' ? 0.2 : K_GLASS) * tykk * 0.01) / (2 * h));
+    const ribbe = naar * Math.tanh(Math.max(0, p.height - g.hV) / naar);
     if (p.material === 'isopor') UA = 5 * (g.side + g.bunn) * 1e-4 + (lokk ? 2.5 : 9) * g.topp * 1e-4; // k/d ≈ 11 W/(m²·K) i serie med luft
     else {
       const vegg = iBad ? 0.15 : henger ? 1 - 0.85 * klem(henger.dyp / Math.max(0.5, g.hV), 0, 1) : 1, bunn = o.parent ? 0.7 : 0.45;
-      UA = h * 1e-4 * (vegg * (g.side + bunn * g.bunn) + (lokk ? 0.4 : 0.8) * g.topp + ribbe * vegg * 2 * Math.PI * g.R * Math.max(0, p.height - g.hV));
+      UA = h * 1e-4 * (vegg * (g.side + bunn * g.bunn) + (lokk ? 0.4 : 0.8) * g.topp + 2 * ribbe * vegg * 2 * Math.PI * g.R);
+      // Over en flamme eller en varm plate stryker det varm luft opp langs glasset, og da taper den øvre delen mindre: 0,3 over en flamme, og fra 1 til 0,3 når plata går fra romtemperatur til 350 °C (anslag).
+      if (o.mix.isEmpty || (lokk && o.mix.volume > 0.2)) { const hi = hInne(o.mix), v = r.mem.varmluft as { t: number; f: number } | undefined; UA += (v && w.t - v.t < 1 ? v.f : 1) * ((h * hi) / (h + hi)) * 1e-4 * vegg * 2 * Math.PI * g.R * Math.max(0, p.height - g.hV - ribbe); }
     }
     // En digel leder varmen godt og gløder like mye overalt. Da er det hele ytterflaten som stråler.
     if (o.type === 'digel') UA = h * 0.8e-4 * hele(p);
@@ -140,7 +164,7 @@ export function varm(w: World, dt: number): void {
     r.env.Cves = Math.max(0.5, tommasse(o) * CP_VEGG[p.material ?? 'glass'] * (o.type === 'digel' ? 1 : 0.3 + 0.7 * vaat));
   }
   brennere(w, dt, geo);
-  for (const o of beholdere) if (o.type === 'digel') digelvegg(w, o, dt);
+  for (const o of beholdere) { if (o.type === 'digel') digelvegg(w, o, dt); else { const g = geo.get(o.id); if (g) rorvegg(w, o, g, hLuft(w.rt(o.id).Tvegg ?? o.mix.state.T, w.Tamb), dt); } }
   plater(w, dt, geo);
   bad(w, dt, beholdere, geo);
   for (const o of w.objects.values()) if (o.type === 'uvlampe' && o.state.pa) {
@@ -173,11 +197,12 @@ function digelvegg(w: World, o: Beholder, dt: number): void {
 
 function brennere(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater> | null>): void {
   for (const o of w.objects.values()) {
+    if (o.type === 'mat') brennMat(w, o, o.state.tent ? flamme(w, o) : null, dt);
     if (!o.state.tent) continue;
     const f = flamme(w, o);
     if (!f) { o.state.tent = false; if (o.state.brenselG !== undefined) w.melding('info', `${stor(w.navnB(o))} har brent ut.`, o.id); continue; }
-    const kJg = BRENSEL[o.state.brensel]?.kJg; // maten har ingen brennverdi her ennå, se docs/UTSTYR.md
-    if (kJg && o.state.brenselG !== undefined) o.state.brenselG = Math.max(0, o.state.brenselG - (f.W / kJg / 1000) * dt);
+    const kJg = BRENSEL[o.state.brensel]?.kJg;
+    if (kJg && o.type !== 'mat' && o.state.brenselG !== undefined) o.state.brenselG = Math.max(0, o.state.brenselG - (f.W / kJg / 1000) * dt);
     if (o.type === 'bunsenbrenner') o.state.flammetype = f.type;
     if (o.type === 'fyrstikk' || o.type === 'treflis') {
       o.state.rest = Math.max(0, o.state.rest - dt / (o.type === 'fyrstikk' ? 15 : 60));
@@ -193,12 +218,13 @@ function brennere(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater
     const R = g.R + 0.5, A = (b.type === 'digel' ? 1.3 * hele(p) : Math.PI * R * R + 0.25 * g.side) * 1e-4;
     const avst = Math.exp(-Math.max(0, treff.gap - f.h * 0.9) / 0.07) * (f.W < 60 ? 0.75 : 1);
     const spredt = Math.min(1, f.W / 700 + 0.12); // en liten flamme dekker ikke hele bunnen
-    const q = Math.min(f.k * (nett ? 0.45 : 1) * A * (f.T - T) * avst * spredt, 0.5 * f.W * avst);
-    r.heatW += q;
-    r.flameT = f.T;
     if (f.type === 'gul' && !nett) b.state.sot = Math.min(1, (b.state.sot ?? 0) + dt / 40);
+    if (rorflamme(w, b, f, avst * Math.min(1, f.W / 200))) { r.flameT = f.T; continue; } // et rør er så smalt at også en liten flamme rekker rundt det
+    const q = Math.min(f.k * (nett ? 0.45 : 1) * A * (f.T - T) * avst * spredt, 0.5 * f.W * avst);
+    r.heatW += q; r.mem.varmluft = { t: w.t, f: 0.3 };
+    r.flameT = f.T;
   }
-  for (const o of w.objects.values()) if (o.state.glor) { o.state.rest = Math.max(0, (o.state.rest ?? 1) - dt / 90); if (o.state.rest <= 0) { o.state.glor = false; o.state.rest = 1; } }
+  for (const o of w.objects.values()) if (o.state.glor && o.type !== 'mat') { o.state.rest = Math.max(0, (o.state.rest ?? 1) - dt / 90); if (o.state.rest <= 0) { o.state.glor = false; o.state.rest = 1; } }
 }
 
 /** Glass i klemme over plata, og avstanden fra flaten til bunnen, m. */
@@ -229,6 +255,7 @@ function plater(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater> 
       const U = p.material === 'isopor' ? 15 : p.material === 'porselen' ? 130 : 180, UA = flat ? U * g.bunn * 1e-4 : gap < 2.5e-3 ? Math.max(0.35 * U * g.bunn * 1e-4, 35 * luft) : luftspalte(gap) * luft; // en rund bunn får varmen gjennom luftspalten og som stråling
       const q = UA * (s.T + 273.15 - b.mix.state.T);
       if (!flat && s.varme > 100 && b.mix.harPolar && utstyr(b.type).tags.includes('kolbe') && (w.rt(b.id).mem.rundT = (w.rt(b.id).mem.rundT ?? 0) + dt) > 90) w.meldSjelden('rundbunn', 1e9, 'info', `${stor(w.navnB(b))} får bare varme gjennom lufta over plata, så det går sakte. Skru opp plata, eller bruk et varmt vannbad.`, b.id);
+      if (q > 0.05) w.rt(b.id).mem.varmluft = { t: w.t, f: 1 - 0.7 * klem((s.T - Ta) / 330, 0, 1) };
       if (Math.abs(q) > 0.05) { w.rt(b.id).heatW += q; w.rt(b.id).aktivTil = Math.max(w.rt(b.id).aktivTil, w.t + 1); ut += q; }
       if (s.ror > 0) {
         const iBadet = [...w.objects.values()].filter((x) => x.mix && w.rt(x.id).mem.bad?.x?.kar === b); // magneten i en kolbe som henger i badet, blir også med rundt

@@ -21,6 +21,8 @@ export interface RedoksRate {
   effekter?: KineticReaction['effekter'];
   /** Det fargede stoffet observasjonen handler om, og hvor mye av det (mol/L) som skal til før man ser det. */
   synlig?: { ref: Ref; c: number };
+  /** Ingenting å se, lukte eller kjenne: meldes ikke. */
+  usynlig?: boolean;
   /** Cellespenning for reaksjonen under gjeldende forhold, V. */
   dE: number;
 }
@@ -137,7 +139,7 @@ const SER_OX: Record<string, string> = {
 };
 const SER_RED: Record<string, string> = { 'I-': 'Løsningen blir gulbrun av jod.', 'Br-': 'Løsningen blir gul til oransje av brom.', 'Fe+2': 'Løsningen blir gul av jern(III).' };
 /** Absorbans 0,03 i et 3 cm bredt glass: c = 0,01/ε. */
-const SYNLIG: Record<string, number> = { 'MnO4-': 5e-6, 'CrO4-2': 1e-5, I2: 1.5e-5, Br2: 7e-5, 'Fe+3': 2e-4, 'VO2+': 5e-4, 'VO+2': 1e-3, 'V+3': 1e-3 };
+const SYNLIG: Record<string, number> = { 'MnO4-': 5e-6, 'MnO4-2': 3e-4, 'CrO4-2': 1e-5, I2: 1.5e-5, Br2: 7e-5, 'Fe+3': 2e-4, 'VO2+': 5e-4, 'VO+2': 1e-3, 'V+3': 1e-3 };
 const BLIR: Record<string, string> = { 'I-': 'I2', 'Br-': 'Br2', 'Fe+2': 'Fe+3' };
 /** Hele par der fargene ikke følger av ett av stoffene alene. */
 const SER_PAR: Record<string, string> = {
@@ -203,12 +205,14 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
   const E = new Map<RedoxCouple, number>();
   const e = (p: RedoxCouple) => { let v = E.get(p); if (v === undefined) E.set(p, (v = nernst(p, c, x.T, x.pH))); return v; };
   const cH = Math.pow(10, -x.pH), ut: RedoksRate[] = [];
+  // I konsentrert svovelsyre er det nesten ikke fritt vann, og da er SO₂ for svakt til å redusere halogenene. Tvert imot oksiderer syra bromid og jodid.
+  const kons = x.pH < 1 && x.n('aq:SO4-2') > 9 * V;
 
   for (const a of oks) {
     const portA = pHport(a, x.pH) * (a.syre ? cH / (cH + a.syre) : 1);
     if (portA < 1e-6) continue;
     for (const b of reds) {
-      if (a === b) continue;
+      if (a === b || (kons && b.id === 'SO4-2/SO3-2' && (a.id === 'Br2/Br-' || a.id === 'I2/I-'))) continue;
       const f = forbered(a, b);
       if (!f.id || !Object.keys(f.stoich).length) continue;
       const noekkel = `${a.id}|${b.id}`;
@@ -259,12 +263,14 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
       if (!(rate > 0)) continue;
 
       const oxN = hoved(a.ox), redN = hoved(b.red), belegg = f.metall && f.avsatt;
-      const farget = f.metall || SER_PAR[a.id] ? undefined : (oxN === 'MnO4-' || oxN === 'CrO4-2') && redN === 'Fe+2' ? oxN : BLIR[redN] ?? oxN;
+      const farget = f.metall ? undefined : SER_PAR[a.id] ? oxN : (oxN === 'MnO4-' || oxN === 'CrO4-2') && redN === 'Fe+2' ? oxN : BLIR[redN] ?? oxN;
       ut.push({
         id: f.id, par: [a.id, b.id], stoich: f.stoich, rate, dE, ligning: x.pH < 6 && f.dikromat ? f.dikromat : x.pH > (f.stoich['aq:H+'] < 0 ? 6 : 9) ? f.basisk : f.ligning,
         navn: `${kap(nf(redN))} oksideres av ${nf(oxN)}`,
         observasjon: belegg ? `${BELEGG[f.avsatt!] ?? `Det legger seg et belegg av ${nf(f.avsatt!)}`} på overflaten av ${nf(f.metall!)}.`
-          : f.metall ? `${kap(nf(f.metall))} løses langsomt opp.` : serPar(a.id, oxN, redN) ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Ingen tydelig fargeendring.'),
+          : f.metall ? `${kap(nf(f.metall))} løses langsomt opp.` : serPar(a.id, oxN, redN) ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Det skjer en reaksjon, men fargen endrer seg ikke.'),
+        // Løst oksygen fra lufta tar stoffet langsomt og uten at noen ser det.
+        usynlig: a.id === 'O2/H2O' && !f.metall && !f.avsatt && !serPar(a.id, oxN, redN),
         forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${e(a).toFixed(2).replace('.', ',')} V) enn paret ${b.id.replace('/', ' / ')} (${e(b).toFixed(2).replace('.', ',')} V) `
           + `og tar elektroner fra ${nf(redN)}. ${kap(nf(redN))} oksideres, ${nf(oxN)} reduseres.`,
         synlig: farget && SYNLIG[farget] ? { ref: 'aq:' + farget, c: SYNLIG[farget] } : undefined,

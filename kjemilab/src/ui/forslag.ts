@@ -105,7 +105,7 @@ function passer(verb: string, k: TolkKontekst, foran: string): (o: LabObject) =>
 /** Tolkingen av det som står i feltet nå. Er siste ord halvskrevet og må gjettes, gjelder det øverste forslaget, så feltet og lista er enige. */
 export function tolkMedForslag(tekst: string, k: TolkKontekst, forslag: readonly Forslag[]): Kommando {
   const c = tolkKommando(tekst, k), f = forslag[0];
-  return c.slag === 'tilsett' && !c.flere && /^Leste «/.test(c.tolkning.advarsel ?? '') && f?.slag === 'stoff' && f.tekst.toLowerCase().startsWith(tekst.trim().toLowerCase()) ? tolkKommando(f.tekst, k) : c;
+  return c.slag === 'tilsett' && !c.flere && (!c.tolkning.reagens || /^Leste «/.test(c.tolkning.advarsel ?? '')) && f?.slag === 'stoff' && f.tekst.toLowerCase().startsWith(tekst.trim().toLowerCase()) ? tolkKommando(f.tekst, k) : c;
 }
 
 export function lagForslag(tekst: string, k: TolkKontekst, historie: readonly string[] = []): Forslag[] {
@@ -166,10 +166,10 @@ function avslutt(l: Kand[], lav: string, k: TolkKontekst): Forslag[] {
 export function varmOpp(k: TolkKontekst): void { for (const l of [VANLIG, LOSNING, VAESKE, FAST, INDIKATOR, STYKKE]) for (const n of l) slaOpp(n, k); }
 
 /** Før noe er skrevet: det man gjorde sist, og ting som passer til det som står på benken. */
-export function startforslag(k: TolkKontekst, historie: readonly string[] = []): Forslag[] {
-  const glass = k.objekter.filter((o) => o.mix && !/flaske|trakt/.test(o.type)), a = glass.find((o) => o === k.valgt) ?? glass[0], sted = a ? ` i ${iSetning(a, k)}` : '';
+export function startforslag(k: TolkKontekst, historie: readonly string[] = [], videre: readonly string[] = []): Forslag[] {
+  const glass = k.objekter.filter((o) => o.mix && !/flaske|trakt/.test(o.type)), a = [k.valgt, k.sist].find((o): o is LabObject => !!o && glass.includes(o)) ?? glass[0], sted = a ? ` i ${iSetning(a, k)}` : '';
   const l: Forslag[] = historie.slice(0, 2).map((t) => ({ slag: 'nylig', tekst: t, vis: t }));
   const full = a && (k.innhold?.(a)?.mL ?? 0) > 0.01;
-  for (const t of [`50 mL 0,1 M saltsyre${sted}`, ...(full ? [`mål pH${sted}`, `varm opp ${iSetning(a, k)}`] : []), '2 g natron', 'bland eddik og natron', '3 dråper fenolftalein', '250 mL beger', 'tenn brenneren', 'koble batteriet til lyspæra']) if (!l.some((x) => x.tekst === t)) l.push({ slag: 'handling', tekst: t, vis: t });
+  for (const t of [...videre, ...(videre.length ? [] : [`50 mL 0,1 M saltsyre${sted}`]), ...(full ? [`mål pH${sted}`, `varm opp ${iSetning(a, k)}`] : []), '2 g natron', 'bland eddik og natron', '3 dråper fenolftalein', '250 mL beger', 'tenn brenneren', 'koble batteriet til lyspæra']) if (!l.some((x) => x.tekst === t)) l.push({ slag: 'handling', tekst: t, vis: t, ...(videre.includes(t) ? { kjor: true } : {}) });
   return l.slice(0, 6);
 }

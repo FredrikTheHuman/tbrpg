@@ -326,14 +326,15 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'Fe(OH)3', formula: 'Fe(OH)3', navn: 'jern(III)hydroksid', cas: '1309-33-7', fase: 's', klasse: ['base'],
-    trivial: ['rust', 'myrmalm'], synonymer: ['iron(III) hydroxide', 'ferric hydroxide', 'ferrihydrite', 'rust'], tetthet: 3.4, Hf: -833,
+    trivial: ['nyfelt rust', 'myrmalm'], synonymer: ['iron(III) hydroxide', 'ferric hydroxide', 'ferrihydrite'], tetthet: 3.4, Hf: -833,
     aq: { stoich: { 'Fe+3': 1, 'H+': -3 }, h2o: 3, logK: 4.89, dH: -73.4 }, farge: '#9a4a1c', bands: [{ nm: 330, eps: 2000, fwhm: 150 }], former: ['bunnfall', 'pulver'], ghs: [],
     beskrivelse: 'Rustbrunt, geléaktig bunnfall. Felles allerede i svakt sur løsning og er hovedstoffet i nydannet rust.', paaHylla: true,
   },
   {
+    // Gammel rust bruker timer i eddik og sitronsyre og rundt en time i 2 mol/L saltsyre. k er et anslag ut fra det.
     id: 'FeOOH', formula: 'FeOOH', navn: 'jern(III)oksidhydroksid', cas: '20344-49-4', fase: 's', klasse: ['oksid'],
-    trivial: ['goethitt', 'gul oker', 'okergul'], synonymer: ['goethite', 'iron(III) oxide-hydroxide', 'yellow ochre'], tetthet: 4, Hf: -559,
-    aq: { stoich: { 'Fe+3': 1, 'H+': -3 }, h2o: 2, logK: 0.49, feller: false, k: 0.0002 }, farge: '#a5641f', former: ['pulver'], ghs: [],
+    trivial: ['rust', 'goethitt', 'gul oker', 'okergul'], synonymer: ['rust', 'goethite', 'iron(III) oxide-hydroxide', 'yellow ochre'], tetthet: 4, Hf: -559,
+    aq: { stoich: { 'Fe+3': 1, 'H+': -3 }, h2o: 2, logK: 0.49, feller: false, k: 0.00003 }, farge: '#a5641f', former: ['pulver'], ghs: [],
     beskrivelse: 'Gulbrunt mineral som rust går over til når den tørker og eldes. Brukes som pigmentet «gul oker».', paaHylla: true,
   },
   {

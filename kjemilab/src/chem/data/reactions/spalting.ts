@@ -145,7 +145,8 @@ hydrater.push(
   rx({
     id: 'herding-gips', navn: 'Gips herder', type: ['syntese'], stoich: { 's:CaSO4_0.5H2O': -2, H2O: -3, 's:CaSO4_2H2O': 2 },
     rate: (x) => { const n = x.n('s:CaSO4_0.5H2O'), k = 'gips'; if (n < 1e-8 || x.n('H2O') < 1e-6) { x.mem[k] = 0; return 0; } x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k); return 0.5 * 0.004 * n / (1 + Math.exp(-(x.mem[k] - 480) / 90)); },
-    observasjon: 'Grøten blir varm og stivner i løpet av 10–20 minutter.', forklaring: 'Brent gips tar opp vann igjen. Nålformede krystaller vokser inn i hverandre og gjør massen hard.', effekter: { form: 'klump' },
+    iakttas: (x) => ((x.mem.gips ?? 0) < 360 ? null : undefined),
+    observasjon: 'Grøten stivner og blir varm.', forklaring: 'Brent gips tar opp vann igjen. Nålformede krystaller vokser inn i hverandre og gjør massen hard.', effekter: { form: 'klump' },
   }),
 );
 

@@ -11,7 +11,9 @@ export function oksidhinne(x: RateCtx, m: 'Al' | 'Cr'): number {
   const k = 'oksid:' + m;
   if (!x.n('s:' + m)) { delete x.mem[k]; return 1; }
   const angrep = m === 'Al' ? 0.01 * cH(x) * met(x.c('aq:Cl-'), 0.3) + 0.03 * cOH(x) + 2e-4 * cH(x) : 0.01 * cH(x) * met(x.c('aq:Cl-'), 0.5);
-  const v = klem((x.mem[k] ?? 1) - angrep * x.arr(45) * forlopt(x, k));
+  // I salpetersyre uten klorid holder hinnen seg og bygges opp igjen: aluminiumet er passivt.
+  const passiv = x.pH < 1.5 && tot(x, 'aq:NO3-') > 0.5 && x.c('aq:Cl-') < 0.1;
+  const v = klem((x.mem[k] ?? 1) + (passiv ? 0.1 : -angrep * x.arr(45)) * forlopt(x, k));
   return (x.mem[k] = v);
 }
 
@@ -207,7 +209,7 @@ const salpetersyre: KineticReaction[] = NITRAT.flatMap((d) => {
       stoich: d.z === 2 ? { ['s:' + d.m]: -1, 'aq:H+': -4, 'aq:NO3-': -2, ['aq:' + d.ion]: 1, 'aq:NO2': 2, H2O: 2 } : { ['s:' + d.m]: -1, 'aq:H+': -2, 'aq:NO3-': -1, ['aq:' + d.ion]: 1, 'aq:NO2': 1, H2O: 1 },
       krever: ['s:' + d.m, 'aq:NO3-'],
       rate: (x) => { const c = tot(x, 'aq:NO3-'); return x.pH > 0.5 || c < 3 ? 0 : d.k * a * x.area(d.m) * kons(c) * x.arr(40); },
-      observasjon: d.obsK,
+      observasjon: d.obsK, iakttas: (x) => (kons(tot(x, 'aq:NO3-')) < 0.4 ? null : undefined),
       forklaring: 'I konsentrert salpetersyre er det nitrationet, ikke H⁺, som er oksidasjonsmiddel. Nitrogen går fra oksidasjonstall +5 til +4, og vi får nitrogendioksid. Derfor løses også metaller som er edlere enn hydrogen.',
       effekter: { roeyk: { farge: '#a5521c', styrke: 1 }, lyd: 'fres', lukt: 'skarp og stikkende av nitrogendioksid' }, fare: 'Nitrogendioksid er svært giftig. Utføres i avtrekk.',
     }),
@@ -219,7 +221,7 @@ const salpetersyre: KineticReaction[] = NITRAT.flatMap((d) => {
         const c = Math.min(tot(x, 'aq:NO3-'), cH(x) * 1.5);
         return x.pH > 1 || c < 0.2 ? 0 : 0.05 * d.k * (d.fortynnet ?? 1) * a / 3 * x.area(d.m) * Math.pow(c / 4, 2) * (1 - kons(c)) * x.arr(50);
       },
-      observasjon: d.obsF,
+      observasjon: d.obsF, iakttas: (x) => (kons(tot(x, 'aq:NO3-')) > 0.4 ? null : undefined),
       forklaring: 'I fortynnet salpetersyre reduseres nitrat til fargeløst nitrogenmonoksid, NO. Når gassen kommer ut i lufta, oksideres den straks til brun NO₂.',
       effekter: { lyd: 'fres' }, fare: 'Nitrogenoksider er giftige. Utføres i avtrekk.',
     }),
@@ -280,11 +282,26 @@ const svovelsyre: KineticReaction[] = [
     rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 1e-3 * x.n('s:C') * terskel(c, 14.5, 0.8) * Math.min(20, Math.exp(-(110 / 8.314e-3) * (1 / x.T - 1 / C(260)))); },
     observasjon: 'Kullet forsvinner sakte mens det bobler av CO₂ og SO₂.', forklaring: 'Varm konsentrert svovelsyre oksiderer karbon til karbondioksid.', fare: 'SO₂ er giftig. Avtrekk.',
   }),
-  ...([['NaCl', 'Na+', 'Natriumklorid', 'NaHSO₄'], ['KCl', 'K+', 'Kaliumklorid', 'KHSO₄']] as const).map(([salt, ion, navn, prod]) => rx({
-    id: `${salt}-H2SO4-kons`, navn: `${navn} og konsentrert svovelsyre`, type: ['syre-base', 'gassutvikling'], stoich: { ['s:' + salt]: -1, 'aq:H+': -1, ['aq:' + ion]: 1, 'g:HCl': 1 }, krever: ['s:' + salt, 'aq:SO4-2'],
-    ligning: `${salt}(s) + H₂SO₄(l) → ${prod}(s) + HCl(g)`,
-    rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 1e-6 * x.area(salt) * terskel(c, 14, 0.8) * x.arr(40); },
-    observasjon: 'Det bruser rundt saltet, og det stiger opp en fargeløs gass som ryker i fuktig luft.', forklaring: 'Svovelsyre er lite flyktig og driver ut det flyktige hydrogenkloridet. Klorid er for vanskelig å oksidere til at det dannes klorgass.', effekter: { lyd: 'fres', lukt: 'stikkende', roeyk: { farge: '#ffffff', styrke: 0.6 } }, fare: 'Hydrogenklorid etser luftveiene. Avtrekk.',
+  ...([['NaCl', 'Na+', 'Natriumklorid', 'NaHSO₄', 'Cl', 1e-6], ['KCl', 'K+', 'Kaliumklorid', 'KHSO₄', 'Cl', 1e-6], ['NaBr', 'Na+', 'Natriumbromid', 'NaHSO₄', 'Br', 7e-7], ['KBr', 'K+', 'Kaliumbromid', 'KHSO₄', 'Br', 7e-7]] as const).map(([salt, ion, navn, prod, X, k]) => rx({
+    id: X === 'Cl' ? `${salt}-H2SO4-kons` : `${salt}-H2SO4-HBr`, navn: `${navn} og konsentrert svovelsyre`, type: ['syre-base', 'gassutvikling'], stoich: { ['s:' + salt]: -1, 'aq:H+': -1, ['aq:' + ion]: 1, [`g:H${X}`]: 1 }, krever: ['s:' + salt, 'aq:SO4-2'],
+    ligning: `${salt}(s) + H₂SO₄(l) → ${prod}(s) + H${X}(g)`,
+    rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : k * x.area(salt) * terskel(c, 14, 0.8) * x.arr(40); },
+    observasjon: 'Det bruser rundt saltet, og det stiger opp en fargeløs gass som ryker i fuktig luft.',
+    forklaring: X === 'Cl' ? 'Svovelsyre er lite flyktig og driver ut det flyktige hydrogenkloridet. Klorid er for vanskelig å oksidere til at det dannes klorgass.' : 'Svovelsyre er lite flyktig og driver ut hydrogenbromid. Noe av bromidet oksideres videre til brom, og derfor blir gassen brun.',
+    effekter: { lyd: 'fres', lukt: 'stikkende', roeyk: { farge: '#ffffff', styrke: 0.6 } }, fare: `Hydrogen${X === 'Cl' ? 'klorid' : 'bromid'} etser luftveiene. Avtrekk.`,
+  })),
+  // Fast bromid og jodid reagerer i overflaten av krystallene, lenge før de er løst. Hastighetene er anslag: et par gram blir mørkt i løpet av sekunder.
+  ...([['NaBr', 'Na+'], ['KBr', 'K+']] as const).map(([salt, ion]) => rx({
+    id: `${salt}-fast-H2SO4-kons`, navn: 'Bromid og konsentrert svovelsyre', type: ['redoks', 'gassutvikling'],
+    stoich: { ['s:' + salt]: -2, 'aq:H+': -4, 'aq:SO4-2': -1, ['aq:' + ion]: 2, 'aq:Br2': 1, 'g:SO2': 1, H2O: 2 }, krever: ['s:' + salt, 'aq:SO4-2'], ligning: `2${salt}(s) + 3H₂SO₄(l) → 2${salt.slice(0, -2)}HSO₄(s) + Br₂(g) + SO₂(g) + 2H₂O(l)`,
+    rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 1.5e-7 * x.area(salt) * terskel(c, 14, 0.8) * x.arr(50); }, iakttas: () => null, // meldes av NaBr-H2SO4-kons, som følger straks etter
+    observasjon: 'Blandingen blir oransjebrun av brom, og det stiger brun damp som lukter stikkende.', forklaring: 'Konsentrert svovelsyre oksiderer bromid til brom.', fare: 'Brom og SO₂ er giftige. Avtrekk.',
+  })),
+  ...([['NaI', 'Na+'], ['KI', 'K+']] as const).map(([salt, ion]) => rx({
+    id: `${salt}-fast-H2SO4-kons`, navn: 'Jodid og konsentrert svovelsyre', type: ['redoks', 'gassutvikling'],
+    stoich: { ['s:' + salt]: -8, 'aq:H+': -10, 'aq:SO4-2': -1, ['aq:' + ion]: 8, 's:I2': 4, 'g:H2S': 1, H2O: 4 }, krever: ['s:' + salt, 'aq:SO4-2'], ligning: `8${salt}(s) + 9H₂SO₄(l) → 8${salt.slice(0, -1)}HSO₄(s) + 4I₂(s) + H₂S(g) + 4H₂O(l)`,
+    rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 1.5e-7 * x.area(salt) * terskel(c, 12, 0.8) * x.arr(40); }, iakttas: () => null, // meldes av KI-H2SO4-kons
+    observasjon: 'Det blir straks mørkt av jod, fiolett damp stiger opp, og det lukter råtne egg.', forklaring: 'Jodid er et så godt reduksjonsmiddel at svovel i svovelsyre reduseres helt ned til H₂S.', effekter: { form: 'bunnfall' }, fare: 'H₂S er svært giftig. Avtrekk.',
   })),
   rx({
     id: 'KMnO4-H2SO4-kons', navn: 'Permanganat og konsentrert svovelsyre', type: ['redoks', 'spalting', 'gassutvikling'], stoich: { 'aq:MnO4-': -4, 'aq:H+': -4, 's:MnO2': 4, 'g:O2': 3, H2O: 2 }, krever: ['aq:MnO4-', 'aq:SO4-2'],
@@ -305,7 +322,7 @@ const svovelsyre: KineticReaction[] = [
     id: 'NaBr-H2SO4-kons', navn: 'Bromid og konsentrert svovelsyre', type: ['redoks', 'gassutvikling'],
     stoich: { 'aq:Br-': -2, 'aq:H+': -4, 'aq:SO4-2': -1, 'aq:Br2': 1, 'g:SO2': 1, H2O: 2 }, krever: ['aq:Br-', 'aq:SO4-2'],
     rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 0.02 * x.n('aq:Br-') * terskel(c, 13, 0.8) * x.arr(50); },
-    observasjon: 'Blandingen blir oransjebrun av brom, og det lukter stikkende.', forklaring: 'Konsentrert svovelsyre oksiderer bromid til brom. Klorid er vanskeligere å oksidere og gir bare HCl.', fare: 'Brom og SO₂ er giftige. Avtrekk.',
+    observasjon: 'Blandingen blir oransjebrun av brom. Det stiger brun damp, og det lukter stikkende.', forklaring: 'Konsentrert svovelsyre oksiderer bromid til brom. Klorid er vanskeligere å oksidere og gir bare HCl.', fare: 'Brom og SO₂ er giftige. Avtrekk.',
   }),
   rx({
     id: 'KI-H2SO4-kons', navn: 'Jodid og konsentrert svovelsyre', type: ['redoks', 'gassutvikling'],

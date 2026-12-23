@@ -113,8 +113,9 @@ export const COMPONENTS_UORGANISK: ComponentDef[] = [
 
   // ---------------------------------------------------------------- nitrogen, fosfor, karbon
   { id: 'NO3-', formula: 'NO3', charge: -1, navn: 'nitration', Hf: -207.4, lambda0: 71.5 },
-  // ε som i gassen. I konsentrert salpetersyre farger det syra gul, og sammen med blått Cu²⁺ blir den grønn.
-  { id: 'NO2', formula: 'NO2', charge: 0, navn: 'løst nitrogendioksid', Hf: 12.4, gass: 'NO2', bands: [{ nm: 400, eps: 170, fwhm: 125 }, { nm: 480, eps: 55, fwhm: 110 }] },
+  // I konsentrert salpetersyre farger det syra gul, og sammen med blått Cu²⁺ blir den grønn.
+  // I løsning er det meste N₂O₄ (K = 6,5·10⁴ L/mol, Grätzel m.fl. 1969) og HNO₂, som er mye blekere enn NO₂. ε er et anslag for blandingen: syra med oppløst kobber skal være grønn, ikke svart.
+  { id: 'NO2', formula: 'NO2', charge: 0, navn: 'løst nitrogendioksid', Hf: 12.4, gass: 'NO2', bands: [{ nm: 400, eps: 40, fwhm: 125 }, { nm: 480, eps: 13, fwhm: 110 }] },
   { id: 'NO2-', formula: 'NO2', charge: -1, navn: 'nitrittion', Hf: -104.6, lambda0: 71.8,
     bands: [{ nm: 354, eps: 22.5, fwhm: 62 }] },
   { id: 'PO4-3', formula: 'PO4', charge: -3, navn: 'fosfation', Hf: -1277.4, lambda0: 207 },

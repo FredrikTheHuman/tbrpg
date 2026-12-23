@@ -217,12 +217,14 @@ const JODOFORM: { a: string; st: Record<Ref, number>; k: number; Ea: number }[] 
   { a: 'propan-2-ol', st: { 'aq:I2': -4, 'aq:OH-': -6, 'aq:CH3COO-': 1, 'aq:I-': 5, H2O: 5 }, k: 0.012, Ea: 60 },
 ];
 /** Finnes det et stoff som gir jodoformprøve? Da rekker ikke jodet å disproporsjonere (brukes av jod-base). */
-export const jodoformSubstrat = (x: RateCtx) => JODOFORM.some((q) => x.n('aq:' + q.a) > 1e-3 * x.V);
+/** Jodoform hydrolyseres i varm lut. Prøven gjøres derfor ved høyst 60 °C (Vogel); det er borte rundt 75 °C (anslag). */
+const jodoformVarme = (x: RateCtx) => klem((348 - x.T) / 10, 0);
+export const jodoformSubstrat = (x: RateCtx) => jodoformVarme(x) > 0 && JODOFORM.some((q) => x.n('aq:' + q.a) > 1e-3 * x.V);
 const jodoform = JODOFORM.map(({ a, st, k, Ea }) => rx({
   id: 'jodoform-' + a, navn: `Jodoformprøven med ${a}`, type: ['organisk', 'felling'], stoich: { ['aq:' + a]: -1, ...st, 's:trijodmetan': 1 }, krever: ['aq:' + a, 'aq:I2'],
   // Dannelsen av enolat er langsomst, så farten avhenger ikke av jodkonsentrasjonen.
   // Hydrogenperoksid reduserer hypojoditt, så prøven virker ikke der.
-  rate: (x) => (x.pH < 9 || x.n('aq:' + a) < 0.005 * x.V || tot(x, 'aq:H2O2') > 1e-3 ? 0 : k * x.V * Math.min(x.c('aq:' + a), 3) * Math.min(cOH(x), 1) * met(tot(x, 'aq:I2'), 2e-4) * x.arr(Ea)),
+  rate: (x) => (x.pH < 9 || x.n('aq:' + a) < 0.005 * x.V || tot(x, 'aq:H2O2') > 1e-3 ? 0 : k * x.V * Math.min(x.c('aq:' + a), 3) * Math.min(cOH(x), 1) * met(tot(x, 'aq:I2'), 2e-4) * x.arr(Ea) * jodoformVarme(x)),
   observasjon: 'Den brune jodfargen forsvinner, og det kommer et lysegult bunnfall med sykehuslukt.', forklaring: 'Jod og base spalter metylketoner (CH₃–CO–) til gult jodoform, CHI₃, og et karboksylat. Etanol og sekundære alkoholer med CH₃–CHOH– oksideres først av jodet og gir også positiv prøve. Metanol og propan-1-ol gjør det ikke.', effekter: { form: 'bunnfall', lukt: 'antiseptisk, sykehus' }, iakttas: (x) => (x.n('s:trijodmetan') > 1.3e-5 ? undefined : null),
 }));
 

@@ -385,7 +385,7 @@ function stoffEllerUtstyr(verb: Verb | '', rest: string, k: TolkKontekst, hele: 
   const f = !verb ? finnForsok(rest, k) : null; if (f) return f;
   const t = k.kjemi.tolk(d.hva), nar = !t.stoff && d.hva.length > 3 ? k.kjemi.sok(d.hva, { maks: 1 })[0] : undefined;
   if (t.feil && /mengde|større enn|Så mye|Prosent|Temperatur|tungtløselig|løses ikke/i.test(t.feil)) return ukjent(t.feil);
-  if (/^[\d.,\s]+(?:ml|l|dl|cl|g|mg|gram|m|mol(?:\/l)?|dråper?|stk|%)?$/i.test(d.hva)) return ukjent('Hvilket stoff? Skriv navnet eller formelen også, for eksempel «50 mL saltsyre».');
+  if (/^(?:[\d.,]+\s*(?:ml|l|dl|cl|g|mg|gram|m|mol(?:\/l)?|dråper?|stk|%)?\s*)+$/i.test(d.hva)) return ukjent('Hvilket stoff? Skriv navnet eller formelen også, for eksempel «50 mL saltsyre».');
   const nv = nar && (nar.via ?? nar.stoff.navn), nn = nv && avstand(normaliser(d.hva.replace(/^[\d.,]+\s*\S+\s+/, '')), normaliser(nv), 3) <= Math.min(3, Math.ceil(d.hva.length / 4)) ? nv : ''; const bo = rest.length > 4 ? finnAlle(rest, k)[0] : null; if (bo && !nn) return { slag: 'velg', objekt: bo, handlinger: [] };
   return ukjent(`Fant ikke «${d.hva || rest}».${nn ? ` Mente du «${nn}»?` : ''} Du kan skrive et stoff med mengde («50 mL 0,1 M saltsyre»), utstyr («250 mL beger») eller noe du vil gjøre («varm opp begeret»).`);
 }

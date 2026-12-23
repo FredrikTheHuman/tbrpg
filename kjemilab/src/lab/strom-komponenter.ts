@@ -45,6 +45,10 @@ const KOND: Record<string, { C: number; V: number; Rs: number; lekk: number }> =
 /** Spolene: viklingsmotstand i ohm, og induktans uten kjerne i henry. */
 const SPOLE: Record<string, { N: number; R: number; L: number }> = { '200': { N: 200, R: 1, L: 6.3e-4 }, '600': { N: 600, R: 6, L: 5.7e-3 } };
 const VARME = 5;
+/** Resistivitet ved 20 °C, 10⁻⁸ Ω·m (CRC Handbook). Grafitt varierer mye, 1000 er midt i området for elektrodegrafitt. */
+const RESISTIVITET: Record<string, number> = { Ag: 1.59, Cu: 1.68, Al: 2.65, Mg: 4.39, Zn: 5.9, Ni: 6.93, Fe: 9.61, Pt: 10.5, Pb: 20.8, C: 1000 };
+/** Overgangen i de to polskruene, Ω (anslag). */
+const KLEMMER = 0.002;
 
 /** Motstanden i en LDR ut fra belysningen i lux. */
 const ldrMotstand = (lux: number) => 50 + 1e4 * Math.pow(Math.max(lux, 0.05) / 10, -0.7);
@@ -160,6 +164,13 @@ const LAG: Record<string, Bygg> = {
       s.I = Math.abs(p.I) > Math.abs(q.I) ? p.I : q.I; s.U = p.U + q.U; s.T = varmes(s.T, romT(w), Math.max(p.I2, q.I2) * 100, 1.6, 75, dt); s.royk = royk(s.T, 300, 450);
       if (Math.max(p.I2, q.I2) > 2) w.meldSjelden('stor', 60, 'advarsel', 'Skyvemotstanden tåler 1,3 A. Skyv løperen så motstanden blir større.', o.id);
       if (s.T > 450) ryk(w, o, 'Tråden i skyvemotstanden brant av. Strømmen ble for stor.', 'fres');
+    } };
+  },
+  metallstrimmel(w, o, n) {
+    const s = o.state, C = s.sub === 'C', T = (s.T as number | undefined) ?? romT(w), R = ((RESISTIVITET[s.sub] ?? 10) * 1e-8 * 0.067) / 15e-6 * (C ? 1 : 1 + 0.004 * (T - 20)) + KLEMMER;
+    return { o, g: [motstand(n('a'), n('b'), R)], etter([b], dt) {
+      s.I = b.I; s.U = b.U; s.T = varmes(T, romT(w), b.P, 25, 5, dt);
+      if (s.T > 80) w.meldSjelden('strimmel', 120, 'advarsel', 'Den store strømmen varmer opp metallstrimmelen. Bryt kretsen før du tar på den.', o.id);
     } };
   },
   bryter: (_w, o, n) => bryter(o, n('a'), n('b')),

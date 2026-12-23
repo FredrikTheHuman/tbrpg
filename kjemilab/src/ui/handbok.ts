@@ -52,7 +52,7 @@ export class Handbok implements Panel {
       const b = h('button.forsoksrad', { type: 'button', onclick: () => this.apne(f) });
       b.innerHTML = `<span class="forsoksrad-tittel">${esc(f.tittel)}${gjort.has(f.id) ? `<span class="gjort" title="Gjennomført">${ikon('hake', 16)}</span>` : ''}</span><span class="forsoksrad-ingress">${pentHtml(f.ingress)}</span><span class="forsoksrad-meta tab">${this.niva ? '' : `${NIVA_NAVN[f.niva]}, `}${f.minutter} min${prikker(f.vanskelighet)}</span>`;
       return h('li', null, b);
-    })))) : h('p.tomt', null, alle.length ? (q ? `Ingen forsøk om «${this.sok.value.trim()}»${this.niva ? ` på nivået ${NIVA_NAVN[this.niva]}` : ''}.` : 'Ingen forsøk på dette nivået ennå.') : 'Forsøkene er ikke lastet ennå.'));
+    })))) : h('p.tomt', null, alle.length ? (q ? `Ingen forsøk om «${this.sok.value.trim()}»${this.niva ? ` på nivået ${NIVA_NAVN[this.niva]}` : ''}.` : 'Ingen forsøk på dette nivået ennå.') : 'Forsøkene er ikke klare ennå.'));
   }
 
   // ---------------------------------------------------------------- forsøksside
@@ -74,7 +74,7 @@ export class Handbok implements Panel {
       h('div.hefte-valg', null,
         handling('utstyr', 'Sett opp', 'Alt klart på benken', () => { r!.settOpp(f); this.k.send('kameraMot', 'benk'); }),
         handling('spill', 'Vis meg', 'Hele forsøket, steg for steg', () => { r!.start(f, 'demo'); this.k.apne(null); }, true),
-        handling('hake', 'Gjør selv', 'Med veiledning underveis', () => { r!.start(f, 'veiledet'); this.k.apne(null); })),
+        handling('hake', 'Gjør selv', 'Med hjelp underveis', () => { r!.start(f, 'veiledet'); this.k.apne(null); })),
       h('h3', null, 'Hensikt'), h('p', { html: pentHtml(f.hensikt) }),
       h('h3', null, 'Bakgrunn'), avs(f.bakgrunn), f.ligninger.length ? h('div.ligningsliste', { html: f.ligninger.map((l) => `<p class="ligning">${pentHtml(l)}</p>`).join('') }) : null,
       h('div.hefte-lister', null,
@@ -116,7 +116,7 @@ export class Avspiller {
   private spill = h('button.ikonknapp.stor', { type: 'button', onclick: () => { const r = this.k.t.runner!; if (r.steg >= r.forsok!.steg.length) r.gaTil(0); if (r.spiller) r.pause(); else r.spill(); this.oppdater(); } });
   private forrige = h('button.ikonknapp', { type: 'button', 'aria-label': 'Forrige steg', title: 'Forrige steg', onclick: () => { this.k.t.runner!.forrige(); this.oppdater(); } }, ikonEl('forrige'));
   private neste = h('button.ikonknapp', { type: 'button', 'aria-label': 'Neste steg', title: 'Neste steg', onclick: () => { this.k.t.runner!.neste(); this.oppdater(); } }, ikonEl('neste'));
-  private fart = h('div.segment.fart', { role: 'group', 'aria-label': 'Avspillingsfart' }, [1, 2, 4, 8].map((f) => h('button', { type: 'button', 'data-f': f, onclick: () => { this.k.t.runner!.fart = f; this.oppdater(); } }, `${f}×`)));
+  private fart = h('div.segment.fart', { role: 'group', 'aria-label': 'Farten på visningen' }, [1, 2, 4, 8].map((f) => h('button', { type: 'button', 'data-f': f, onclick: () => { this.k.t.runner!.fart = f; this.oppdater(); } }, `${f}×`)));
   private visSteg = h('button.knapp', { type: 'button', onclick: () => this.k.t.runner!.visSteg() }, 'Vis meg dette steget');
   private videre = h('button.knapp.primar', { type: 'button', onclick: () => { this.k.t.runner!.neste(); this.oppdater(); } }, 'Neste steg');
   private nokkel = '';

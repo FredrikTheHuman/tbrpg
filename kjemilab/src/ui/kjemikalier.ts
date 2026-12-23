@@ -45,7 +45,7 @@ export class Kjemikalieskap implements Panel {
 
   constructor(k: Kontekst) {
     this.k = k;
-    this.sok = h('input.inn', { type: 'search', placeholder: 'Navn, trivialnavn eller formel', 'aria-label': 'Søk etter kjemikalie', autocomplete: 'off', spellcheck: false,
+    this.sok = h('input.inn', { type: 'search', placeholder: 'Navn, trivialnavn eller formel', 'aria-label': 'Søk i kjemikaliene', autocomplete: 'off', spellcheck: false,
       oninput: () => { this.vist = MAKS; this.tegnListe(); },
       onkeydown: (e: KeyboardEvent) => {
         if (e.key === 'ArrowDown') { e.preventDefault(); this.liste.querySelector<HTMLElement>('.stoffrad')?.focus(); }
@@ -150,7 +150,7 @@ export class Kjemikalieskap implements Panel {
 
   private fyllMal(velg = false): void {
     const b = this.k.beholdere(), v = this.k.valgt(), for_ = this.mal.value;
-    const html = b.map((o) => `<option value="${esc(o.id)}">${esc(this.k.navn(o))}</option>`).join('') || '<option value="">Ny beholder</option>';
+    const html = b.map((o) => `<option value="${esc(o.id)}">${esc(this.k.navn(o))}</option>`).join('') || '<option value="">Et nytt glass</option>';
     if (settHtml(this.mal, html) || velg) {
       const on = v && b.includes(v) ? v.id : b.some((o) => o.id === for_) ? for_ : b[0]?.id ?? '';
       this.mal.value = on;

@@ -32,7 +32,7 @@ export class Kamerastyring {
   slipp() { this.holdt = false; }
   stans() { this.driv.az = this.driv.el = 0; }
 
-  private begrens() { const m = this.mal; m.el = klem(m.el, 1.5 * G, 82 * G); m.r = klem(m.r, 0.14, 2.3); m.mot.set(klem(m.mot.x, -0.95, 0.95), klem(m.mot.y, 0, 0.75), klem(m.mot.z, -0.36, 0.38)); m.az = klem(m.az, -150 * G + Math.round(m.az / (2 * Math.PI)) * 2 * Math.PI, 150 * G + Math.round(m.az / (2 * Math.PI)) * 2 * Math.PI); }
+  private begrens() { const m = this.mal; m.el = klem(m.el, 1.5 * G, 82 * G); m.r = klem(m.r, 0.14, 2.9); m.mot.set(klem(m.mot.x, -0.95, 0.95), klem(m.mot.y, 0, 0.75), klem(m.mot.z, -0.36, 0.38)); m.az = klem(m.az, -150 * G + Math.round(m.az / (2 * Math.PI)) * 2 * Math.PI, 150 * G + Math.round(m.az / (2 * Math.PI)) * 2 * Math.PI); }
   oppdater(dt: number) {
     if (!this.holdt && (Math.abs(this.driv.az) > 0.01 || Math.abs(this.driv.el) > 0.01)) { this.mal.az += this.driv.az * dt; this.mal.el += this.driv.el * dt; const e = Math.exp(-dt * 4.2); this.driv.az *= e; this.driv.el *= e; this.begrens(); }
     const w = this.tregt, e = Math.exp(-w * dt), n = this.naa, m = this.mal, v = this.v, s = (x: number, t: number, q: number): [number, number] => { const d = x - t, a = q + w * d; return [t + (d + a * dt) * e, (q - w * a * dt) * e]; };

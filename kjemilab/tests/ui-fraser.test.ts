@@ -1,7 +1,7 @@
 /** Setninger elever, lærere og kjemistudenter kan finne på å skrive, og hva skrivefeltet skal gjøre med dem. */
 import { describe, expect, it } from 'vitest';
 import type { Action } from '../src/lab/types.ts';
-import { lagForslag } from '../src/ui/forslag.ts';
+import { lagForslag, startforslag, tolkMedForslag } from '../src/ui/forslag.ts';
 import { flasker } from '../src/ui/kommandoplan.ts';
 import { tolkKommando } from '../src/ui/kommandotolk.ts';
 import { benk, kort } from './ui-fraser-hjelp.ts';
@@ -534,6 +534,12 @@ describe('forslagslista har det mest sannsynlige øverst', () => {
     ['varm', 'varm opp CuSO₄'], ['mål', 'mål pH i CuSO₄'], ['mål t', 'mål temperaturen i CuSO₄'], ['hell ', 'hell CuSO₄ i erlenmeyerkolben'], ['kobl', 'koble batteriet til lyspæra'], ['tenn', 'tenn brenneren'], ['bland ', 'bland eddik og natron'], ['bland eddik og n', 'bland eddik og natron'], ['rydd', 'rydd benken'],
     ['50 mL 0,1 M saltsyre', '50 mL 0,1 M saltsyre i CuSO₄'], ['50 mL 0,1 M saltsyre i k', '50 mL 0,1 M saltsyre i erlenmeyerkolben'], ['løs 5 g salt i ', 'løs 5 g salt i 100 mL vann'], ['hell begeret i ', 'hell begeret i erlenmeyerkolben'], ['sett begeret på ', 'sett begeret på varmeplata'], ['50', '50 mL vann'],
   ])('«%s» gir «%s»', (skrevet, ventet) => { expect(forst(skrevet)).toBe(ventet); });
+  it.each([['20 mL 1 M nat', 'NaOH'], ['15 mL 0,1 M s', 'HCl'], ['20 mL 1 M natron', 'NaHCO3'], ['2 g natriumklorit', 'NaCl']])('«%s» utføres slik det øverste forslaget sier', (t, stoff) => {
+    const k = b.k(), c = tolkMedForslag(t, k, lagForslag(t, k)); expect(c.slag).toBe('tilsett'); if (c.slag === 'tilsett') expect(c.tolkning.reagens?.sub).toBe(stoff);
+  });
+  it('et tomt felt foreslår det som passer til glasset, som hele setninger', () => {
+    const k = b.k(), l = startforslag(k, [], ['20 mL 1 M natronlut i begeret']); expect(l[0]).toMatchObject({ tekst: '20 mL 1 M natronlut i begeret', kjor: true }); expect(l.length).toBeLessThanOrEqual(6); for (const f of l) expect(tolkKommando(f.tekst, k).slag, f.tekst).not.toBe('ukjent');
+  });
   it('alle forslag kan brukes som de står', () => {
     const feil: string[] = [];
     for (const t of ['s', 'n', 'k', 'b', 'm', 'mål ', 'varm ', 'hell ', 'sett ', 'ta fram ', '5 g ', '50 mL ', '15 mL 0,1 M ', '3 dråper ', '3 cm ', 'bland ', 'løs 5 g salt i ', 'fjern ', 'tenn ', '1', '12', '50', 'forsøk ', 'elek', 'kob', 'tit', 'r', 'f', 'v', 'p', 'h']) for (const f of lagForslag(t, b.k())) { const c = tolkKommando(f.tekst, b.k()); if (c.slag === 'ukjent' && !/^(?:sett|hell|bland|tilsett) \S+$/.test(f.tekst)) feil.push(`${t} → ${f.tekst}: ${c.feil}`); }

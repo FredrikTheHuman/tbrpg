@@ -563,7 +563,7 @@ const AMMONIAKK: Forsok = {
     { a: 'ta-fram', type: 'stativ', id: 'stativ1', at: [-0.06, -0.12] },
     { a: 'ta-fram', type: 'klemme', id: 'klemme1', state: { vinkel: 95 } }, { a: 'plasser', id: 'klemme1', i: 'stativ1' },
     { a: 'ta-fram', type: 'reagensror', id: 'ror' }, { a: 'plasser', id: 'ror', i: 'klemme1' },
-    { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner', at: [-0.2, 0.08], state: { gass: 0.8, luft: 0.8 } },
+    { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner', at: [-0.2, 0.08], state: { gass: 0.6, luft: 0.8 } },
     { a: 'ta-fram', type: 'lighter', id: 'lighter', at: [-0.22, 0.2] },
     { a: 'ta-fram', type: 'stativ', id: 'stativ2', at: [0.42, -0.14] },
     { a: 'ta-fram', type: 'klemme', id: 'klemme2', state: { hoyde: 0.24 } }, { a: 'plasser', id: 'klemme2', i: 'stativ2' },

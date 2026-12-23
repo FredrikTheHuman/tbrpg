@@ -15,8 +15,7 @@ import { tolkFlere } from '../../src/chem/parse.ts';
 import { config } from '../../src/chem/config.ts';
 import { linearToSrgb, transmittedRGB } from '../../src/chem/spectra.ts';
 import { absorbans } from '../../src/chem/visual.ts';
-import { losningsfarge } from '../../src/chem/engine.ts';
-import { fargenavn } from '../../src/chem/tekst.ts';
+import { fargenavn, vaeskefarge } from '../../src/chem/tekst.ts';
 import type { ChemEvent, MixEnv, RGB } from '../../src/chem/types.ts';
 
 const args = process.argv.slice(2), valg: Record<string, string | true> = {}, trinn: string[] = [];
@@ -40,7 +39,7 @@ function farge(): { klar: string; navn: string; sett: string; settNavn: string; 
   const T = transmittedRGB(absorbans(m, 'polar'), 5), lag = m.visual(5, env).lag.find((l) => l.fase === 'polar');
   const u = lag?.turbiditet ?? 0, f = 1 - Math.exp(-u * 5), s = lag?.spredfarge ?? [1, 1, 1];
   const S = T.map((v, k) => v * (1 - f) + f * s[k] * Math.exp(-(lag!.sigma[k] * Math.min(5, 1 / Math.max(u, 0.2))))) as RGB;
-  return { klar: hex(T), navn: losningsfarge(T), sett: hex(S), settNavn: losningsfarge(S), turb: u };
+  return { klar: hex(T), navn: vaeskefarge(absorbans(m, 'polar')), sett: hex(S), settNavn: u > 0.01 ? fargenavn(S).navn : vaeskefarge(absorbans(m, 'polar')), turb: u };
 }
 function linje(): string {
   const v = m.volume > 1e-6 && m.harPolar ? farge() : null, fast = m.state.solids.map((l) => `${n(l.mol * m.db.info(l.sub).M)} g ${l.sub}`).join(', ');
@@ -83,7 +82,7 @@ if (valg.json) {
   console.log(`\nEtter ${n(t, 4)} s i ${glass} mL begerglass`);
   console.log(`  T = ${n(a.T, 4)} °C   pH = ${a.pH === null ? '–' : a.pH.toFixed(2).replace('.', ',')}   V = ${n(a.vPolar, 4)} mL${a.vOrg > 1e-6 ? ` + ${n(a.vOrg, 4)} mL upolar` : ''}   masse = ${n(a.masse, 5)} g   ledningsevne = ${n(a.konduktivitet)} mS/cm   Eh = ${a.Eh === null ? '–' : n(a.Eh) + ' V'}`);
   if (f) console.log(`  Farge i 5 cm: ${f.klar} (${f.navn})${f.turb > 0.01 ? `, med svevende partikler ${f.sett} (${f.settNavn}), turbiditet ${n(f.turb)} /cm` : ''}`);
-  if (a.vOrg > 1e-6) { const c = transmittedRGB(absorbans(m, 'upolar'), 5); console.log(`  Upolar fase: ${hex(c)} (${losningsfarge(c)}): ${a.org.map((o) => `${o.id} ${n(o.c)} M`).join(', ')}`); }
+  if (a.vOrg > 1e-6) { const c = transmittedRGB(absorbans(m, 'upolar'), 5); console.log(`  Upolar fase: ${hex(c)} (${vaeskefarge(absorbans(m, 'upolar'))}): ${a.org.map((o) => `${o.id} ${n(o.c)} M`).join(', ')}`); }
   console.log(`  Species (mol/L): ${a.species.filter((s) => s.c > 1e-9).slice(0, valg.kort ? 8 : 24).map((s) => `${s.id} ${n(s.c)}`).join(', ')}`);
   console.log(`  Fast stoff: ${a.solids.length ? a.solids.map((s) => `${n(s.g)} g ${s.id} (${s.form}${s.paa ? ` på ${s.paa}` : ''}, ${fargenavn(m.visual(5).faste.find((q) => q.sub === s.id)?.farge ?? [1, 1, 1]).navn})`).join(', ') : 'ingenting'}`);
   const ut = Object.entries(gass).filter(([k, v]) => v > 1e-7 && !['N2', 'O2', 'H2O'].includes(k)); if (gass.O2 > 1e-4 && hendt.some((h) => /→.*O₂\((?:g|aq)\)/.test(h.ev.ligning ?? ""))) ut.push(["O2", gass.O2]);

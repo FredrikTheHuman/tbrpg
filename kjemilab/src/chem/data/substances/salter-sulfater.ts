@@ -74,7 +74,7 @@ export const SULFATER: Substance[] = [
   },
   {
     id: 'CaSO4_0.5H2O', formula: 'CaSO4·0.5H2O', navn: 'kalsiumsulfat-hemihydrat', cas: '10034-76-1', fase: 's', klasse: ['salt'],
-    trivial: ['brent gips', 'modellgips', 'stukkaturgips'], synonymer: ['calcium sulfate hemihydrate', 'plaster of Paris', 'bassanite'], tetthet: 2.7, Hf: -1574.7,
+    trivial: ['brent gips', 'gipspulver', 'modellgips', 'stukkaturgips', 'støpegips'], synonymer: ['calcium sulfate hemihydrate', 'plaster of Paris', 'bassanite'], tetthet: 2.7, Hf: -1574.7,
     aq: { stoich: { 'Ca+2': 1, 'SO4-2': 1 }, h2o: 0.5, logK: -3.66, feller: false }, farge: '#fdfdfd', former: ['pulver'],
     flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: [],
     beskrivelse: 'Hvitt pulver som stivner til hard gips noen minutter etter at det røres ut i vann. Lages ved å varme gips forsiktig.', paaHylla: true,

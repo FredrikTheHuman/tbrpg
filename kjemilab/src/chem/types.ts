@@ -143,6 +143,8 @@ export interface Substance {
   Cp?: number;
   dHfus?: number;
   dHvap?: number;
+  /** Temperaturen stoffet tas fram med, °C, når det ikke er romtemperert (tørris). */
+  hylleT?: number;
   klasse: Klasse[];
   aq?: Dissolution;
   /** Løselighet i upolare løsemidler, g per 100 mL. 'fri' = blandbar. */

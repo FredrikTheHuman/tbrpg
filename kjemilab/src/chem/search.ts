@@ -186,7 +186,7 @@ export class Sokeindeks {
           let d = avstand(n, k.n, maks), v = 0;
           if (d <= maks) v = 850 - (d * 700) / Math.max(4, n.length);
           else if (k.n.length > n.length && n.length >= 5) { d = avstand(n, k.n.slice(0, n.length), maks); if (d <= maks) v = 700 - (d * 900) / n.length; }
-          if (v && k.n[0] !== n[0]) v -= 60;
+          if (v && k.n[0] !== n[0]) v -= d > 1 ? 160 : 60; // få bommer på første bokstav: «hardt vann» er ikke barytvann
           if (v > 0 && v + k.w > b) { b = v + k.w; via = k.vis; }
         }
         if (!b && rad.length > 3 && p.besk.includes(rad)) b = 250;

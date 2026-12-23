@@ -199,7 +199,7 @@ export function lagReagens(k: Skjema, navn?: string): Bygd {
   }
 
   const ferdig = (hoved: string, hale = ''): Bygd => {
-    const grader = r.T !== undefined ? `, ${tall(r.T)} °C` : '';
+    const T = r.T ?? s.hylleT, grader = T !== undefined ? `, ${tall(T)} °C` : '';
     return { reagens: r, tolkning: `${hoved}${hale}${grader}`, ...(obs.length ? { advarsel: obs.join(' ') } : {}) };
   };
   const mengde = () => (k.drops !== undefined ? `${tall(k.drops)} ${k.drops === 1 ? 'dråpe' : 'dråper'}` : k.mL !== undefined ? (k.mL >= 1000 ? `${tall(k.mL / 1000)} L` : `${tall(k.mL)} mL`) : '');
@@ -539,8 +539,10 @@ function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff
   if (/^hydrogenklorid$|^hydrogenbromid$/.test(lav) && k.M === undefined && k.pst === undefined) som = 'gass';
   if (/^iseddik$/.test(lav)) som = 'ren';
   if (/.vann$/.test(lav) && treff[0] && !treff[0].stoff.blanding && treff[0].stoff.id !== 'H2O') som = 'losning';
+  // Saltvann med oppgitt styrke er koksalt i vann, ikke sjøvann
+  if (treff[0]?.stoff.id === 'sjovann' && /^saltvann(?:sløsning)?$/.test(lav) && (k.M !== undefined || k.pst !== undefined || k.som)) { treff = sok('natriumklorid', 12); if (!k.som) som = 'losning'; }
   if (toerr) treff = [...treff.filter((x) => !/hydrat$/.test(x.stoff.navn)), ...treff.filter((x) => /hydrat$/.test(x.stoff.navn))];
-  if (treff[0] && treff[0].poeng < 600) treff = [];
+  if (treff[0] && treff[0].poeng < (navn.length < 3 ? 900 : 600)) treff = []; // «te» er ikke starten på tein
   return { treff, form, som, brukt: brukt(treff, navn) };
 }
 

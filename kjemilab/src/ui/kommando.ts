@@ -10,6 +10,7 @@ import { tolkKommando, type Kommando, type Styring } from './kommandotolk.ts';
 import { klassefarge, mengdeTekst, reagensNavn, type Kontekst } from './kontekst.ts';
 import type { Tolkning } from './tjenester.ts';
 import { formelHtml, grader, kons, masse, stoffmengde, stor, volum } from './tekst.ts';
+import { proveVidere } from './utforsk.ts';
 
 const STYRING: Record<Styring, string> = { pause: 'Sett tiden på pause', start: 'Start tiden igjen', nullstill: 'Rydd hele benken', hjelp: 'Vis hjelp', fortere: 'La tiden gå fortere', saktere: 'La tiden gå saktere', lys: 'Slå på lyset', mørkt: 'Mørklegg rommet', angre: 'Angre det siste du gjorde' };
 
@@ -71,7 +72,7 @@ export class Kommandolinje {
 
   private tegn(): void {
     const t = this.inn.value, c = this.ktx();
-    this.forslag = t.trim() ? lagForslag(t, c, this.historie) : startforslag(c, this.historie);
+    this.forslag = t.trim() ? lagForslag(t, c, this.historie) : startforslag(c, this.historie, this.videre(c));
     settHtml(this.liste, this.forslag.map((f, i) => `<li role="option" id="kl-f${i}" data-i="${i}" aria-selected="false">${this.html(f)}</li>`).join(''));
     this.liste.hidden = !this.forslag.length;
     settHtml(this.tolkning, t.trim() ? this.forsta(tolkMedForslag(t, c, this.forslag)) : '');
@@ -79,6 +80,11 @@ export class Kommandolinje {
     this.boks.hidden = this.liste.hidden && this.tolkning.hidden;
     this.inn.setAttribute('aria-expanded', String(!this.liste.hidden));
     this.merk();
+  }
+  /** Det som er interessant å gjøre med glasset man holder på med, skrevet slik man ville skrevet det selv. */
+  private videre(c: TolkKontekst): string[] {
+    const lab = this.k.t.lab, brukt = (o: LabObject | null | undefined) => !!o?.mix && !/flaske|trakt/.test(o.type) && (c.innhold?.(o)?.mL ?? 0) > 0.01, o = [c.valgt, c.sist, ...c.objekter].find(brukt);
+    return o ? proveVidere(o, lab.analyse(o), c, lab.visual(o)).map((f) => f.tekst) : [];
   }
   private html(f: Forslag): string {
     if (f.slag === 'objekt' && f.objekt && f.vis === iSetning(f.objekt, this.ktx())) return this.objektHtml(f.objekt);

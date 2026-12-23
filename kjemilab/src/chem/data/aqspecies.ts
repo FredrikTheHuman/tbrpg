@@ -334,6 +334,8 @@ export const AQ_SPECIES_UORGANISK: AqSpeciesDef[] = [
     bands: [{ nm: 540, eps: 0.05, fwhm: 100 }] },
   { id: 'FeF3', navn: 'jern(III)fluorid (løst)', stoich: { 'Fe+3': 1, 'F-': 3 }, logK: 13.62, dH: 29.0,
     bands: [{ nm: 540, eps: 0.05, fwhm: 100 }] },
+  { id: 'FeF5-2', navn: 'pentafluoroferrat(III)', stoich: { 'Fe+3': 1, 'F-': 5 }, logK: 15.77, dH: 25.0, lambda0: 100, // Lange's Handbook; dH anslått
+    bands: [{ nm: 540, eps: 0.05, fwhm: 100 }] },
   { id: 'FeHPO4+', navn: 'hydrogenfosfatojern(III)-ion', stoich: { 'Fe+3': 1, 'PO4-3': 1, 'H+': 1 }, logK: 22.29, dH: -30.5, lambda0: 50,
     bands: [{ nm: 540, eps: 0.05, fwhm: 100 }] },
   { id: 'FeH2PO4+2', navn: 'dihydrogenfosfatojern(III)-ion', stoich: { 'Fe+3': 1, 'PO4-3': 1, 'H+': 2 }, logK: 23.85, dH: 0.0, lambda0: 100,

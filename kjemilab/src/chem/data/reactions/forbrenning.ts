@@ -251,9 +251,10 @@ const syntese: KineticReaction[] = [
     observasjon: 'I dempet lys skjer det lite. Et kraftig lysglimt eller en flamme får blandingen til å smelle.', forklaring: 'Lys spalter klormolekyler til kloratomer (radikaler), og de setter i gang en kjedereaksjon som gir hydrogenklorid.', effekter: { lyd: 'smell' }, varmeandel: 0.05, fare: 'Eksplosiv og giftig.',
   }),
   rx({
-    id: 'Al-I2', navn: 'Aluminium og jod', type: ['redoks', 'syntese'], stoich: { 's:Al': -2, 's:I2': -3, 'aq:Al+3': 2, 'aq:I-': 6 }, krever: ['s:Al', 's:I2'],
+    id: 'Al-I2', navn: 'Aluminium og jod', type: ['redoks', 'syntese'], stoich: { 's:Al': -2, 's:I2': -4, 'aq:Al+3': 2, 'aq:I-': 6, 'g:I2': 1 }, krever: ['s:Al', 's:I2'], ligning: '2Al(s) + 3I₂(s) → 2AlI₃(s)',
+    // Haugen blir flere hundre grader varm, selv om glasset bare blir lunkent. Rundt en firedel av joden driver av som damp (anslag).
     rate: (x) => {
-      const k = 'glod:AlI', xi = Math.min(x.n('s:Al') / 2, x.n('s:I2') / 3);
+      const k = 'glod:AlI', xi = Math.min(x.n('s:Al') / 2, x.n('s:I2') / 4);
       if (xi < 1e-8 || x.V > 0.003 || finhet(x, 'Al') < 3000) { x.mem[k] = 0; return 0; }
       if (x.V > 1e-5 || x.T > C(120)) x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k) * x.arr(50);
       return (x.mem[k] ?? 0) > 8 ? 0.15 * xi : 0;
@@ -286,7 +287,8 @@ const oksider: KineticReaction[] = [
   }),
   rx({
     id: 'CuO-C', navn: 'Kobber(II)oksid reduseres med karbon', type: ['redoks', 'gassutvikling'], stoich: { 's:CuO': -2, 's:C': -1, 's:Cu': 2, 'g:CO2': 1 },
-    rate: (x) => Math.min(x.n('s:CuO') / 2, x.n('s:C')) * spalt(x, 550, 160) * torr(x),
+    // Kornene må ligge inntil hverandre, så den er halvveis på rundt 20 s også når den gløder (anslag).
+    rate: (x) => Math.min(x.n('s:CuO') / 2, x.n('s:C')) * Math.min(0.035, spalt(x, 550, 160)) * torr(x),
     observasjon: 'Blandingen gløder når den varmes sterkt. Gassen gjør kalkvann melkehvitt, og det dukker opp rødbrune kobberkorn.', forklaring: 'Karbon binder oksygen sterkere enn kobber gjør. Slik har man framstilt metaller fra malm i tusenvis av år.',
   }),
   rx({

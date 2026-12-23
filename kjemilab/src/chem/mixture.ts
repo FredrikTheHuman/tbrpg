@@ -217,7 +217,7 @@ export class Mixture {
 
   /** Lager en blanding av det brukeren ba om. */
   static fraReagens(r: Reagens, db: ChemDb = standardDb()): Mixture {
-    const i = db.info(r.sub), s = i.s, m = new Mixture({ T: 273.15 + (r.sub === 'H2O' && r.form ? Math.min(0, r.T ?? 0) : r.T ?? 20) }, db);
+    const i = db.info(r.sub), s = i.s, m = new Mixture({ T: 273.15 + (r.sub === 'H2O' && r.form ? Math.min(0, r.T ?? 0) : r.T ?? s.hylleT ?? 20) }, db);
     let mL = r.mL ?? (r.drops !== undefined ? r.drops * 0.05 : undefined);
     let M = r.M;
     // Indikatorer og salter tilsatt i mL eller dråper uten konsentrasjon: den vanligste løsningen på hylla.

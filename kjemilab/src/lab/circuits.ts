@@ -402,7 +402,9 @@ function stig(w: World, e: Elektrode, g: 'O2' | 'H2' | 'Cl2', n: number): void {
 
 const NAVN: Record<string, string> = { Cu: 'kobber', Zn: 'sink', Fe: 'jern', Ag: 'sølv', Pb: 'bly', Ni: 'nikkel', Mg: 'magnesium', Al: 'aluminium', Sn: 'tinn', Cl2: 'klorgass', Br2: 'brom', I2: 'jod' };
 function meldHalvreaksjon(w: World, e: Elektrode, l: Ledd): void {
-  const oks = l.I > 0, mem = w.rt(e.o.id).mem, k = `${l.c.id}|${oks}|${e.node}`, sett = (mem.meldt ??= {});
+  const oks = l.I > 0, mem = w.rt(e.o.id).mem, k = `${l.c.id}|${oks}|${e.node}|${e.v.id}`, sett = (mem.meldt ??= {});
+  // Restene av hydrogen på en karbonstang brukes opp så langsomt at ingenting synes, og karbon er ikke noe metall.
+  if (l.c === H2 && oks && e.sub === 'C' && Math.abs(e.I) < 0.02) return;
   if (w.t - (sett[k] ?? -1e9) < 120) { sett[k] = w.t; return; }
   sett[k] = w.t;
   const [ox, red] = l.c.id.split('/'), pH = e.v.mix.pH ?? 7, pol = oks ? 'anoden' : 'katoden', koblet = Math.abs(e.I) > 0.2 * Math.abs(l.I) && e.I * l.I > 0; // et metall kan også løses på katoden, når det er for uedelt for løsningen

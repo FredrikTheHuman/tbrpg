@@ -150,8 +150,12 @@ export class Peker {
   // ---------------------------------------------------------------- dra, sette fra seg, helle
 
   private gjor(a: Action): Activity { return this.c.world.do(a); }
-  /** La objektet gå videre fra der det er på skjermen, ikke fra der verden sist hadde det. */
-  private fraHer(t: Ting, T: number) { const p = t.object.position, q = t.object.quaternion, u = _a.set(0, 1, 0).applyQuaternion(q); t.styrt = null; if (this.c.world.objekt(t.id)) this.c.world.rt(t.id).anim = { fra: { pos: [p.x, p.y, p.z], quat: [q.x, q.y, q.z, q.w], opp: [u.x, u.y, u.z] }, t: 0, T }; }
+  /** La objektet gå videre fra der det er på skjermen, ikke fra der verden sist hadde det. Skal det rett ned, senkes det uten å løftes først. */
+  private fraHer(t: Ting, T: number) {
+    const p = t.object.position, q = t.object.quaternion, u = _a.set(0, 1, 0).applyQuaternion(q), w = this.c.world; t.styrt = null; if (!w.objekt(t.id)) return;
+    const r = w.rt(t.id); r.anim = undefined; const M = w.worldPose(t.id).pos;
+    r.anim = { fra: { pos: [p.x, p.y, p.z], quat: [q.x, q.y, q.z, q.w], opp: [u.x, u.y, u.z] }, t: 0, T, bue: klem((Math.hypot(M[0] - p.x, M[2] - p.z) - 0.02) / 0.12) * (M[1] < p.y ? 0.6 : 1) };
+  }
   private tilbake(t: Ting) { this.fraHer(t, 0.55); }
 
   private drar(d: Extract<Modus, { m: 'drar' }>, dt: number) {

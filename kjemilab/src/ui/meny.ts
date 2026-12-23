@@ -80,7 +80,7 @@ export function oppsett(v: MenyValg): Node[] {
     h('button.knapp.fare', { type: 'button', onclick: () => v.nullstill() }, 'Rydd benken')];
 }
 
-export const TASTER: [string, string][] = [['/', 'Skriv en kommando'], ['K', 'Kjemikalier'], ['U', 'Utstyr'], ['B', 'Håndbok'], ['O', 'Oppslag'], ['J', 'Journal'], ['Mellomrom', 'Pause og start'], ['+ −', 'Fortere og saktere'], ['N', 'Neste ting på benken'], ['R', 'Rør i det som er valgt'], ['Del', 'Fjern det som er valgt'], ['F', 'Se nærmere på det valgte'], ['H', 'Skjul alt utenom bildet'], ['Esc', 'Lukk']];
+export const TASTER: [string, string][] = [['/', 'Skriv hva du vil gjøre'], ['K', 'Kjemikalier'], ['U', 'Utstyr'], ['B', 'Håndbok'], ['O', 'Oppslag'], ['J', 'Journal'], ['Mellomrom', 'Pause og start'], ['+ −', 'Fortere og saktere'], ['N', 'Neste ting på benken'], ['R', 'Rør i det som er valgt'], ['Del', 'Fjern det som er valgt'], ['F', 'Se nærmere på det valgte'], ['H', 'Skjul alt utenom bildet'], ['Esc', 'Lukk']];
 export function hjelp(v: MenyValg): Node[] {
   return [h('h2', null, 'Hjelp'),
     h('ul.hjelpetekst', { html: ([['kjemikalier', 'Åpne <b>Kjemikalier</b>, velg stoff og mengde, og tilsett i det valgte glasset. Du kan også dra stoffet rett i et glass.'], ['utstyr', TRYKK + ' på utstyr for å ta det fram, eller dra det dit du vil ha det på benken.'], ['sikt', TRYKK + ' på et glass for å se hva som er i det, og hva du kan gjøre med det.'], ['handbok', 'Håndboka setter opp forsøk for deg og viser dem steg for steg.']] as [Ikon, string][]).map(([i, t]) => `<li>${ikon(i, 22)}<span>${t}</span></li>`).join('') }),

@@ -21,7 +21,7 @@ export function forklar(w: World, deler: Del[], vaate: Set<ObjId>, alder: number
   const far = new Map<string, string>(), rot = (x: string): string => { let r = x; while (far.has(r)) r = far.get(r)!; return r; }, slaa = (a: string, b: string) => { a = rot(a); b = rot(b); if (a !== b) far.set(a, b); };
   const pkt = (o: LabObject, k: string) => (o.type === 'multimeter' && k.startsWith('pluss') ? `${o.id}|pluss` : `${o.id}|${k}`);
   for (const t of w.tubes) if (t.med === 'ledning') { const a = w.objekt(t.fra), b = w.objekt(t.til); if (a && b && kontakter(a).length && kontakter(b).length) slaa(pkt(a, iKontakt(t, a.id, a)[0]), pkt(b, iKontakt({ ...t, fra: '' }, b.id, b)[0])); }
-  for (const d of med) if ((d.o.type === 'bryter' || d.o.type === 'trykknapp') && d.o.state.pa) slaa(`${d.o.id}|a`, `${d.o.id}|b`);
+  for (const d of med) if (((d.o.type === 'bryter' || d.o.type === 'trykknapp') && d.o.state.pa) || d.o.type === 'metallstrimmel') slaa(`${d.o.id}|a`, `${d.o.id}|b`);
   for (const k of kilder) {
     const p = rot(`${k.o.id}|pluss`), m = rot(`${k.o.id}|minus`);
     if (p === m) { w.meldSjelden('kort', 60, 'fare', `Kortslutning! Strømmen går rett fra pluss til minus på ${w.navnB(k.o)} uten noe som bruker energien. Ledningene og kilden blir varme. Koble fra med en gang.`, k.o.id); return true; }

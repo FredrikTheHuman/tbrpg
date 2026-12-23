@@ -16,6 +16,14 @@ const KN = (x: RateCtx) => 0.25 * Math.exp(-(176 / 8.314462e-3) * (1 / x.T - 1 /
 
 export const GASS: KineticReaction[] = [
   rx({
+    id: 'torris', ligning: 'CO₂(s) → CO₂(g)', navn: 'Tørris sublimerer', type: ['faseovergang', 'gassutvikling'], stoich: { 's:CO2_fast': -1, 'g:CO2': 1 },
+    // En gassfilm rundt bitene bremser varmen: omtrent 300 W/(m²·K) i væske og 15 i luft (anslag). Sublimasjonsvarmen er 25,2 kJ/mol.
+    rate: (x) => (x.area('CO2_fast') * (x.V + x.Vorg > 1e-3 ? 0.03 : 0.0015) * Math.max(0, x.T - 194.65)) / 25200,
+    iakttas: (x) => (x.V + x.Vorg > 1e-3 ? (x.T < 278 ? 'Tørrisen bobler rolig i den kalde væsken.' : undefined) : 'Tørrisen blir langsomt mindre uten å smelte. Det danner seg rim på glasset.'),
+    observasjon: 'Tørrisen bobler voldsomt, og tett, hvit tåke velter ut av glasset og siger nedover.', forklaring: 'Fast karbondioksid går rett over til gass ved −78,5 °C. Gassen er usynlig. Tåka er små vanndråper som dannes når den kalde gassen kjøler ned fuktig luft.',
+    effekter: { roeyk: { farge: '#ffffff', styrke: 1 } }, fare: 'Tørris gir frostskader. Bruk hansker, og ha den aldri i en tett beholder.',
+  }),
+  rx({
     id: 'NO-O2', navn: 'Nitrogenmonoksid og oksygen', type: ['redoks', 'syntese'], stoich: { 'g:NO': -2, 'g:O2': -1, 'g:NO2': 2 },
     rate: (x) => { const p = x.c('g:NO'), o = x.c('g:O2'), rt = RT(x); return p <= 0 ? 0 : 7e3 * Math.pow(p / rt, 2) * (o / rt) * ((x.n('g:NO') * rt) / p); },
     observasjon: 'Den fargeløse gassen blir brun i det øyeblikket den møter luft.', forklaring: 'NO er et radikal og reagerer direkte med oksygen til brunt nitrogendioksid. Det samme skjer med eksos i byluft.', fare: 'NO₂ er svært giftig.',

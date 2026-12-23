@@ -7,6 +7,10 @@ const br = (x: RateCtx) => !!x.mem['BR:aktiv'] || !!x.mem['BR:slutt'];
 /** Andelen av H₂O₂/I⁻ som gir jod (surt) i stedet for katalytisk spalting. */
 const surt = (x: RateCtx) => met(cH(x), 1e-5);
 
+/** Dushman-reaksjonen IO₃⁻ + 5I⁻ + 6H⁺, mol/s. k ≈ 1,2·10⁹ L⁴/(mol⁴·s). */
+const dushman = (x: RateCtx) => { if (br(x)) return 0; const h = cH(x), i = x.c('aq:I-') + 0.5 * x.c('aq:I3-'); return x.V * Math.min(5 * Math.min(tot(x, 'aq:IO3-'), i / 5), 1.2e9 * tot(x, 'aq:IO3-') * i * i * h * h); };
+const sulfitt = (x: RateCtx) => tot(x, 'aq:SO3-2') > 1e-6;
+
 const klokker: KineticReaction[] = [
   rx({
     id: 'tiosulfat-peroksid-base', navn: 'Tiosulfat og hydrogenperoksid', type: ['redoks'], stoich: { 'aq:S2O3-2': -1, 'aq:H2O2': -4, 'aq:SO4-2': 2, 'aq:H+': 2, H2O: 3 }, krever: ['aq:S2O3-2'],
@@ -39,14 +43,15 @@ const klokker: KineticReaction[] = [
   }),
   rx({
     id: 'jodat-jodid', navn: 'Jodat og jodid i syre', type: ['redoks'], stoich: { 'aq:IO3-': -1, 'aq:I-': -5, 'aq:H+': -6, 'aq:I2': 3, H2O: 3 }, krever: ['aq:IO3-', 'aq:I-'],
-    // Dushman-reaksjonen, k ≈ 1,2·10⁹ L⁴/(mol⁴·s).
-    rate: (x) => { if (br(x)) return 0; const h = cH(x), i = x.c('aq:I-') + 0.5 * x.c('aq:I3-'); return x.V * Math.min(5 * Math.min(tot(x, 'aq:IO3-'), i / 5), 1.2e9 * tot(x, 'aq:IO3-') * i * i * h * h); },
+    rate: (x) => (sulfitt(x) ? 0 : dushman(x)),
+    iakttas: (x) => (x.n('aq:stivelse') > 1e-6 ? 'Løsningen blir straks blåsvart av jod og stivelse.' : 'Løsningen blir straks brun av jod.'),
     observasjon: 'I nøytral løsning skjer ingenting. Tilsettes det litt syre, blir løsningen straks brun av jod.',
     forklaring: 'Jodat og jodid synproporsjonerer: jod med oksidasjonstall +5 og −1 møtes i 0. Seks H⁺ går med, så reaksjonen trenger syre. Den brukes til å lage nøyaktige jodløsninger til titrering.',
   }),
   rx({
     id: 'landolt', navn: 'Jodat og sulfitt (Landolt-klokka)', type: ['redoks'], stoich: { 'aq:IO3-': -1, 'aq:SO3-2': -3, 'aq:I-': 1, 'aq:SO4-2': 3 },
-    rate: (x) => x.V * 0.9 * tot(x, 'aq:IO3-') * tot(x, 'aq:SO3-2') * x.arr(35) * met(cH(x), 1e-6),
+    // Jodet fra jodat og jodid tas av sulfitten i samme øyeblikk: IO₃⁻ + 5I⁻ → 3I₂ og 3I₂ + 3SO₃²⁻ → 6I⁻ gir til sammen den samme ligningen. Jodid framskynder derfor reaksjonen.
+    rate: (x) => x.V * 0.9 * tot(x, 'aq:IO3-') * tot(x, 'aq:SO3-2') * x.arr(35) * met(cH(x), 1e-6) + (sulfitt(x) ? dushman(x) : 0),
     observasjon: 'Løsningen er helt fargeløs, og slår så om til blåsvart i ett eneste øyeblikk.',
     forklaring: 'Jodat reduseres langsomt til jodid av sulfitt. Jod som dannes, tas straks av sulfitten. Først når all sulfitt er brukt opp, blir jodet værende og farger stivelsen.',
   }),
@@ -111,7 +116,7 @@ const oksidanter: KineticReaction[] = [
   }),
   rx({
     id: 'brom-base', navn: 'Brom i lut', type: ['redoks'], stoich: { 'aq:Br2': -1, 'aq:OH-': -2, 'aq:BrO-': 1, 'aq:Br-': 1, H2O: 1 }, krever: ['aq:Br2'],
-    rate: (x) => (x.pH < 8.5 ? 0 : bromVann(x)),
+    rate: (x) => (x.pH < 8.5 ? 0 : bromVann(x)), iakttas: (x) => (x.n('aq:Br2') > 7e-5 * x.V ? undefined : null),
     observasjon: 'Den oransje fargen forsvinner.', forklaring: 'Brom disproporsjonerer i basisk løsning til bromid og hypobromitt, BrO⁻. Surgjøres løsningen, kommer bromet tilbake.',
   }),
   rx({
@@ -122,7 +127,8 @@ const oksidanter: KineticReaction[] = [
   rx({
     id: 'brom-tilbake', navn: 'Hypobromitt og bromid gir brom i syre', type: ['redoks'], stoich: { 'aq:BrO-': -1, 'aq:Br-': -1, 'aq:H+': -2, 'aq:Br2': 1, H2O: 1 }, krever: ['aq:BrO-', 'aq:Br-'],
     rate: (x) => (x.pH > 9 ? 0 : motLikevekt(x, { 'aq:BrO-': -1, 'aq:Br-': -1, 'aq:H+': -2, 'aq:Br2': 1 }, 1 / K_BROM, 0.6)),
-    iakttas: (x) => (x.n('aq:Br2') > 2e-4 * x.V && x.n('aq:BrO-') > 0.2 * x.n('aq:Br2') ? undefined : null),
+    // I bromvann er det alltid litt HBrO, opptil 1 mmol/L. Det er først når brommet har vært borte i lut at fargen kommer tilbake.
+    iakttas: (x) => (x.n('aq:Br2') > 2e-4 * x.V && x.n('aq:BrO-') > Math.max(0.2 * x.n('aq:Br2'), 1.5e-3 * x.V) ? undefined : null),
     observasjon: 'Oransjefargen av brom kommer tilbake når løsningen gjøres sur.', forklaring: 'Hypobromitt og bromid synproporsjonerer i syre. Det er reaksjonen mellom brom og lut som går motsatt vei.',
   }),
   rx({
@@ -186,6 +192,7 @@ const luft: KineticReaction[] = [
     id: 'Fe2-luft', navn: 'Jern(II) oksideres av luft', type: ['redoks'], stoich: { 'aq:Fe+2': -4, 'aq:O2': -1, 'aq:H+': -4, 'aq:Fe+3': 4, H2O: 2 }, krever: ['aq:Fe+2', 'aq:O2'],
     // Stumm & Lee: −d[Fe²⁺]/dt = k[Fe²⁺]·p(O₂)·[OH⁻]², k = 8·10¹³ L²/(mol²·bar·min).
     rate: (x) => { const o = cOH(x); return x.pH < 4 ? 0 : 0.25 * x.n('aq:Fe+2') * Math.min(3, 1e15 * x.c('aq:O2') * o * o); },
+    iakttas: (x) => (x.n('s:Fe(OH)2') > x.n('aq:Fe+2') ? null : undefined), // da er det bunnfallet man ser på
     observasjon: 'Den blekgrønne løsningen blir gradvis gulbrun og grumsete.', forklaring: 'Oksygen fra lufta oksiderer Fe²⁺ til Fe³⁺, som felles som rustbrunt hydroksid. Det går mye raskere i basisk enn i sur løsning. Derfor holdes jern(II)løsninger svakt sure.',
   }),
   rx({

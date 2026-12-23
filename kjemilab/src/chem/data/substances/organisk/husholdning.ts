@@ -248,6 +248,16 @@ export const HUSHOLDNING: Substance[] = [
     ghs: [],
     beskrivelse: 'Vanlig bløtt, norsk springvann. Inneholder litt kalsium- og hydrogenkarbonationer og leder derfor strøm svakt, omtrent 0,1 mS/cm.', paaHylla: true,
   },
+  // 15 °dH (Ca 2,2 mmol/L og Mg 0,5 mmol/L), HCO3 4 mmol/L og pH rundt 7,3. FHI regner vann over 60 mg/L kalsium som hardt.
+  {
+    id: 'hardt_vann', formula: '', navn: 'hardt vann',
+    trivial: ['hardt vann', 'kalkholdig vann', 'kalkrikt vann'], synonymer: ['hard water'],
+    fase: 'l', tetthet: 0.999,
+    klasse: ['husholdning'], former: [], farge: '#ffffff',
+    blanding: { per: 'L', tetthet: 0.999, deler: [{ sub: 'Ca(OH)2', g: 0.1482 }, { sub: 'CO2', g: 0.194 }, { sub: 'CaSO4', g: 0.0272 }, { sub: 'MgSO4', g: 0.0602 }, { sub: 'NaCl', g: 0.03 }, { sub: 'H2O', g: 998.54 }] },
+    ghs: [],
+    beskrivelse: 'Vann fra kalkrik berggrunn, med mye kalsium- og hydrogenkarbonationer. Gir kalksåpe med såpe, og kalk når det kokes.', paaHylla: true,
+  },
   {
     id: 'sjovann', formula: '', navn: 'sjøvann (35 ‰)',
     trivial: ['sjøvann', 'havvann', 'saltvann'], synonymer: ['seawater', 'sea water'],

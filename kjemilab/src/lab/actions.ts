@@ -9,6 +9,7 @@ import { add, klem, qFra, qMul, qY, qZ, rot, sub } from './geom.ts';
 import { BRENSEL, flamme } from './heat.ts';
 import { avles, nullstillFotometer, proveFor, tall, taSpektrum } from './instruments.ts';
 import { fyllMedLuft } from './gasflow.ts';
+import { tenntid } from './mat.ts';
 import { flekkerFra, ledigPlassPaaLinja, type Flekk } from './kromatografi.ts';
 import { finnSpor, ledigPlass } from './placement.ts';
 import { farligTilsetning } from './sikkerhet.ts';
@@ -599,6 +600,8 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
       if (o.state.tent) return null;
       if (o.type === 'bunsenbrenner' && o.state.gass <= 0.02) throw new Avbrudd('Skru på gassen først.');
       if (o.state.brenselG !== undefined && o.state.brenselG <= 0) throw new Avbrudd(`Det er ikke noe brensel igjen i ${w.navnB(o)}.`);
+      // Maten må holdes i flammen til den brenner av seg selv.
+      if (o.type === 'mat') { let brenner = straks; const T = tenntid(o); return { varighet: straks ? 0 : T, steg: (_dt, x) => { x.data.lighter = true; return (brenner ||= x.t >= T); }, slutt: () => { if (!brenner) return; o.state.tent = true; o.state.glor = false; delete w.rt(o.id).mem.tentVed; w.lyd('tenn', o.id, 0.5); } }; }
       return { varighet: straks ? 0 : 0.5, slutt: () => { o.state.tent = true; o.state.glor = false; w.lyd('tenn', o.id, 0.5); } };
     }
     if (!o.mix) throw new Avbrudd(`${stor(w.navnB(o))} kan ikke tennes på.`);

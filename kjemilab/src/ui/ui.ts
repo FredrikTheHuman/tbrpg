@@ -240,7 +240,7 @@ export class Ui implements Kontekst {
     const { pause, fart } = this.t.tid, navn = pause ? 'Start tiden' : 'Sett tiden på pause';
     this.tidKnapp.innerHTML = ikon(pause ? 'spill' : 'pause', 20); this.tidKnapp.setAttribute('aria-label', navn); this.tidKnapp.title = `${navn} (mellomrom)`;
     this.rot?.classList.toggle('pause', pause);
-    this.fartSmal.textContent = `${String(fart).replace('0.25', '¼')}×`; this.fartSmal.setAttribute('aria-label', `Tidens fart er ${fart} ganger. Trykk for å endre.`);
+    this.fartSmal.textContent = `${String(fart).replace('0.25', '¼')}×`; this.fartSmal.setAttribute('aria-label', `Tiden går ${fart === 1 ? 'i vanlig fart' : fart < 1 ? 'fire ganger saktere' : `${fart} ganger fortere`}. Trykk for å endre.`);
     for (const b of this.farter.children) b.setAttribute('aria-pressed', String(+(b as HTMLElement).dataset.f! === fart));
   }
   private visTema(): void { const n = this.inn.tema === 'dag' ? 'Mørklegg rommet' : 'Slå på lyset'; this.temaKnapp.innerHTML = ikon(this.inn.tema === 'dag' ? 'natt' : 'dag'); this.temaKnapp.setAttribute('aria-label', n); this.temaKnapp.title = n; }

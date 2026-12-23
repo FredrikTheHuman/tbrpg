@@ -59,14 +59,14 @@ export function overvak(w: World, dt: number): void {
   if (!ild.length) return;
   for (const o of w.beholdere()) {
     const g = o.mix.state.gas;
-    let n = 0, br = 0, hva = '';
+    let n = 0, br = 0, hva = '', gass = false;
     if (o.mix.state.T > 573 && o.mix.volume < 0.2 && profilAv(o)?.material === 'glass' && !o.mix.state.solids.some((l) => l.mol > 1e-4)) w.meldSjelden(`torr:${o.id}`, 120, 'advarsel', `${stor(w.navnB(o))} er kokt tørr og blir svært varm. Slukk brenneren og la glasset kjøle seg ned av seg selv, ellers kan det sprekke.`, o.id);
     for (const k in g) n += g[k];
     if (n < 1e-7 || !utstyr(o.type).profil || o.state.invertert) continue;
     for (const k in g) {
       const s = substance.get(k);
       if (k !== 'H2' && (!s?.brenner || k === 'O2')) continue;
-      const a = g[k] / n / (LEL[k] ?? 0.03); if (a > br) { br = a; hva = k === 'H2' ? 'hydrogen' : s?.navn ?? k; }
+      const a = g[k] / n / (LEL[k] ?? 0.03); if (a > br) { br = a; hva = k === 'H2' ? 'hydrogen' : s?.navn ?? k; gass = s?.fase === 'g'; }
     }
     const r = w.rt(o.id);
     if (br < 0.6) { r.mem.damp = 0; continue; } // et stykke under eksplosjonsgrensen er det trygt
@@ -79,7 +79,10 @@ export function overvak(w: World, dt: number): void {
       return dx < 0.09 && (tung ? dy > -0.3 && dy < 0.1 : dy > -0.02 && dy < 0.15);
     });
     if (!naer) { r.mem.damp = 0; continue; }
-    fare(w, hva === 'hydrogen' ? 'knallgass' : 'brennbar-damp', o.id, hva === 'hydrogen' ? 'Hydrogen siver ut rett ved en åpen flamme. Blandet med luft er det knallgass.' : `Brennbar damp av ${hva} når ned til den åpne flammen og kan ta fyr. Bruk varmeplate eller vannbad når du varmer brennbare væsker.`);
+    // Karbonmonoksid fra glødende kull brenner med en liten blå flamme. Faren er at gassen er giftig.
+    if (hva === 'karbonmonoksid') w.meldSjelden('gift:CO', 600, 'fare', 'Det dannes karbonmonoksid, en giftig gass uten lukt. Arbeid i avtrekk.', o.id);
+    else if (gass && hva !== 'hydrogen') fare(w, 'brennbar-gass', o.id, `${stor(hva)} er en brennbar gass, og den siver ut rett ved den åpne flammen. Slukk flammen eller led gassen bort.`);
+    else fare(w, hva === 'hydrogen' ? 'knallgass' : 'brennbar-damp', o.id, hva === 'hydrogen' ? 'Hydrogen siver ut rett ved en åpen flamme. Blandet med luft er det knallgass.' : `Brennbar damp av ${hva} når ned til den åpne flammen og kan ta fyr. Bruk varmeplate eller vannbad når du varmer brennbare væsker.`);
     r.mem.damp = (r.mem.damp ?? 0) + dt * Math.min(3, br);
     if (r.mem.damp > 5) { r.tentTil = w.t + 0.3; r.aktivTil = w.t + 3; }
   }

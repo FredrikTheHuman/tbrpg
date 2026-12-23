@@ -569,7 +569,8 @@ void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out ve
     float tVegg = t; int nr = -1; vec3 nK2;
     if (uNG > 0 && treffKropp(p, d, t, nK2, nr)) hva = 5;
     if (uInnhold > 0.) { float s; vec2 uv; if (treffTing(p, d, t, s, uv)) { t = s; hva = 4; tingUv = uv; } }
-    medium(k, p, d, t, thr, col);
+    // Ut gjennom munningen uten å ha møtt flaten: strålen gikk så vidt over en bølgetopp, og har ikke vært i væsken.
+    medium(hva == 1 ? uNL : k, p, d, hva == 1 ? min(t, 2. * uTopp) : t, thr, col);
     p += d * t;
     if (hva == 5) {
       vec3 P = tilVerden(p), s = skjerm(P); float z = linZ(textureLod(uDybde, clamp(s.xy, 0., 1.), 0.).r), tol = .0014 + .006 * s.z; bool inni = kant(s.xy) > 0.;
