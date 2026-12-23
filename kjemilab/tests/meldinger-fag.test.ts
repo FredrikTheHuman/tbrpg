@@ -174,10 +174,11 @@ describe('tørkemidler i et organisk lag', () => {
 });
 
 describe('oppslaget gjetter ikke', () => {
-  it.each(['saft', 'tran', 'pepper', 'lim', 'tre', 'eddk', 'luft', 'olje', 'snø', 'kali', 'natr', 'trans', 'natriumkloritt', 'kaliumsulfitt', 'cis'])('«%s» blir ikke et annet stoff', (o) => {
+  it.each(['saft', 'tran', 'pepper', 'lim', 'tre', 'eddk', 'luft', 'olje', 'kali', 'natr', 'trans', 'natriumkloritt', 'kaliumsulfitt', 'cis'])('«%s» blir ikke et annet stoff', (o) => {
     const t = tolk(`5 g ${o}`); if (t.stoff && [t.stoff.navn, ...t.stoff.trivial, ...t.stoff.synonymer].some((n) => normaliser(n) === normaliser(o))) return; // laben har stoffet, som «tre» eller «pepper»
-    expect(t.reagens).toBeUndefined(); expect(t.stoff).toBeUndefined(); expect(t.feil).toMatch(/^Fant ikke|kan være flere ting/);
+    expect(t.reagens).toBeUndefined(); expect(t.stoff).toBeUndefined(); expect(t.feil).toMatch(/^Fant ikke|^Laben har ikke|^Luft trenger du ikke|kan være flere ting/);
   });
+  it('snø er is', () => { expect(tolk('5 g snø').reagens).toMatchObject({ sub: 'H2O', form: 'biter', T: 0 }); });
   it.each(['syre', 'oksid', 'metall', 'indikator'])('«%s» er mange stoffer', (o) => { const t = tolk(`5 g ${o}`); expect(t.reagens).toBeUndefined(); expect(t.feil).toMatch(/mange stoffer/); });
   it.each([['natriumklord', 'NaCl'], ['svovlsyre', 'H2SO4'], ['fenoftalein', 'fenolftalein'], ['etnol', 'etanol'], ['natriumklorit', 'NaCl'], ['kaliumklorit', 'KCl'], ['edik', 'eddik']])('skrivefeilen «%s» sies fra om, eller laben spør', (o, id) => {
     const t = tolk(`5 mL ${o}`); if (t.reagens) { expect(t.stoff?.id).toBe(id); expect(t.advarsel).toMatch(new RegExp(`Leste «${o}» som`)); }

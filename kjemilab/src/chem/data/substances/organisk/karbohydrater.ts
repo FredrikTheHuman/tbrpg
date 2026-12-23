@@ -88,7 +88,7 @@ export const KARBOHYDRATER: Substance[] = [
   },
   {
     id: 'cellulose', formula: 'C6H10O5', navn: 'cellulose',
-    trivial: ['bomull', 'papir', 'filterpapir', 'vatt', 'bomullsdott', 'tremasse', 'kopipapir', 'avispapir', 'kaffefilter', 'tørkepapir', 'kjøkkenpapir', 'kjøkkenrull', 'toalettpapir', 'papp', 'lin'], synonymer: ['cotton', 'paper', 'cotton wool', 'pappeske', 'Q-tips', 't-skjorte', 'bomullsskjorte', 'hyssing', 'avis'], cas: '9004-34-6',
+    trivial: ['bomull', 'papir', 'filterpapir', 'vatt', 'bomullsdott', 'tremasse', 'kopipapir', 'avispapir', 'kaffefilter', 'tørkepapir', 'kjøkkenpapir', 'kjøkkenrull', 'toalettpapir', 'dopapir', 'papp', 'lin'], synonymer: ['cotton', 'paper', 'cotton wool', 'pappeske', 'Q-tips', 't-skjorte', 'bomullsskjorte', 'hyssing', 'avis'], cas: '9004-34-6',
     fase: 's', tetthet: 1.5, Hf: -963,
     klasse: ['organisk', 'biomolekyl', 'polymer'], former: ['fiber', 'pulver', 'strimmel'], farge: '#ffffff',
     brenner: { Tign: 230, flamme: 'gul' },

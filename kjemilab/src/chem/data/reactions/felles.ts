@@ -75,7 +75,7 @@ export function enzym(x: RateCtx, k: string): number {
 }
 /** Temperaturen (°C) der enzymene begynner å denatureres, og hvor de finnes. */
 export const ENZYMER: Record<string, { ref: string; T0: number }> = {
-  gjaer: { ref: 's:gjaer', T0: 57 }, potetvev: { ref: 's:potetvev', T0: 58 }, levervev: { ref: 's:levervev', T0: 57 }, katalase: { ref: 'aq:katalase', T0: 57 }, amylase: { ref: 'aq:amylase', T0: 62 }, urease: { ref: 'aq:urease', T0: 65 }, pepsin: { ref: 'aq:pepsin', T0: 60 }, trypsin: { ref: 'aq:trypsin', T0: 55 }, lipase: { ref: 'aq:lipase', T0: 52 },
+  gjaer: { ref: 's:gjaer', T0: 57 }, potetvev: { ref: 's:potetvev', T0: 58 }, levervev: { ref: 's:levervev', T0: 57 }, katalase: { ref: 'aq:katalase', T0: 57 }, amylase: { ref: 'aq:amylase', T0: 62 }, urease: { ref: 'aq:urease', T0: 65 }, pepsin: { ref: 'aq:pepsin', T0: 60 }, trypsin: { ref: 'aq:trypsin', T0: 55 }, lipase: { ref: 'aq:lipase', T0: 52 }, bromelain: { ref: 'aq:bromelain', T0: 58 },
 };
 /** Denaturering går i varmen enten substratet er der eller ikke, og kan ikke gjøres om. */
 export function denaturer(mem: Record<string, number>, har: (ref: string) => boolean, T: number, h: number): void {

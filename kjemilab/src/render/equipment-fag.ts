@@ -3,7 +3,7 @@ import { Vector3, type Mesh } from 'three';
 import { LOFT, loftvinkel, proppMaal } from '../lab/catalog-fag.ts';
 import { Fangst, klemAapning } from './equipment-innhold.ts';
 import { erMesh } from './equipment-material.ts';
-import { klem, mot, tall, type Oppforsel } from './equipment-hjelp.ts';
+import { klem, mot, ringmerke, tall, type Oppforsel } from './equipment-hjelp.ts';
 
 /** Kjever som følger tingen de holder. hvile = det klemma står på når den er tom. */
 const griper = (h: string, v: string, modellert: number, arm: number, tom: number): Oppforsel => (r) => {
@@ -19,7 +19,7 @@ export const FAG: Record<string, Oppforsel> = {
 
   propp: (r) => { const p = r.del('propp'); return (s, _a, _dt, k) => { const m = proppMaal(k.holdt ?? k.storrelse ?? (s.storrelse as string)); p?.scale.set(m.d / 0.0295, m.h / 0.0265, m.d / 0.0295); }; },
 
-  pipette_liten: (r) => {
+  pipette_liten: (r) => { ringmerke(r);
     const v = { 1: r.vaeske('vaeske1'), 5: r.vaeske('vaeske5') };
     return (_s, _a, _dt, k) => { const n = String(k.storrelse ?? '5') === '1' ? 1 : 5; for (const q of [1, 5] as const) { r.vis('glass' + q, q === n); r.vis('vaeske' + q, q === n); } v[n]?.sett((k.visuell?.lag ?? []).reduce((a, l) => a + l.volume, 0), k.visuell); };
   },

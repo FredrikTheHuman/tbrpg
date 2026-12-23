@@ -20,6 +20,7 @@ import { HUSHOLDNING } from './organisk/husholdning.ts';
 import { REAGENSLOESNINGER } from './organisk/reagensloesninger.ts';
 import { HJELPESTOFFER } from './organisk/hjelpestoffer.ts';
 import { HVERDAG } from './organisk/hverdag.ts';
+import { HVERDAG_FLERE } from './organisk/hverdag-flere.ts';
 import { MATVARER } from './organisk/matvarer.ts';
 import { FLERE_HYDROKARBONER } from './organisk/flere-hydrokarboner.ts';
 import { FLERE_OKSYGENFORBINDELSER } from './organisk/flere-oksygenforbindelser.ts';
@@ -50,6 +51,7 @@ export const ORGANISKE: Substance[] = [
   ...INDIKATORER,
   ...HUSHOLDNING,
   ...HVERDAG,
+  ...HVERDAG_FLERE,
   ...MATVARER,
   ...VARER,
   ...REAGENSLOESNINGER,

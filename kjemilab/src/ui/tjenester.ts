@@ -56,6 +56,8 @@ export interface Tolkning {
   rest?: string;
   /** Forklaring når reagens mangler: 'Skriv en mengde, for eksempel 50 mL'. */
   feil?: string;
+  /** Et stoff laben kjenner, men ikke har. `feil` sier hvorfor. */
+  savnet?: boolean;
   /** Tolkningen er gyldig, men brukeren bør vite dette: 'Mettet løsning er 6,1 mol/L.' */
   advarsel?: string;
   /** Avledede tall: stoffmengde og masse. */

@@ -6,7 +6,7 @@
  */
 export const ORDLISTE: ReadonlySet<string> = new Set([
   ...`
-aaron ac ala alkoholiker am amfetamin ap ar argentina argos aron as asheton ashton at au ba balkong balkongen bann barnum batter be bekk belønning belønningen benedikt benedikte benken benkene benson benzofenon bestakk
+aaron ac ala kr selena syrin alkoholiker am amfetamin ap ar argentina argos aron as asheton ashton at au ba balkong balkongen bann barnum batter be bekk belønning belønningen benedikt benedikte benken benkene benson benzofenon bestakk
 bestikke bestikker bestukket bi binder bindes bitter blakk blanche blanke bleik blek bleke blende blikkene blikket blink blodsuger blokk blyg blåmerker blør bora borch bord bore borer boret borg bort brad brady bram
 brand brandt brekk brenda bringe broch brodd broder brody bror brunfarge brutter brytes bråkmaker brøt bukk buret buster butcher butler byråd bytter bånn båre bære bør ca cafe cal cale call candice cannabis capri carl
 caroline carraway carrie carson carsten carver cc cd cellegift chale chandler chanel channel chaplin chile chip chloe chopin chopper cipher cm co colin cooper cq crane cruz cs cullen cyanid dean def definer definerer

@@ -121,4 +121,17 @@ export const FLERE_ARTER: AqSpeciesDef[] = [
   { id: 'Fe(katekolat)3-3', navn: 'tris(katekolato)jern(III)-ion (rødt)', stoich: { 'Fe+3': 1, katekol: 3, 'H+': -6 }, logK: -23.1, dH: 70, lambda0: 150, bands: [{ nm: 490, eps: 4200, fwhm: 120 }] },
   { id: 'Feacac+2', navn: 'acetylacetonatojern(III)-ion', stoich: { 'Fe+3': 1, 'pentan-2,4-dion': 1, 'H+': -1 }, logK: 1, dH: 8, lambda0: 55, bands: [{ nm: 500, eps: 1500, fwhm: 110 }] },
   { id: 'Fe(acac)3', navn: 'tris(acetylacetonato)jern(III)', stoich: { 'Fe+3': 1, 'pentan-2,4-dion': 3, 'H+': -3 }, logK: -0.6, dH: 10, kow: 50, bands: [{ nm: 435, eps: 3300, fwhm: 90 }, { nm: 350, eps: 3500, fwhm: 60 }] },
+  { id: 'Hproteinbuffer-2', navn: 'syregrupper på protein (tar opp ett proton)', stoich: { 'proteinbuffer-3': 1, 'H+': 1 }, logK: 7, dH: -5, lambda0: 30 },
+  { id: 'H2proteinbuffer-', navn: 'syregrupper på protein (to protoner)', stoich: { 'proteinbuffer-3': 1, 'H+': 2 }, logK: 12.1, dH: -7, lambda0: 20 },
+  { id: 'H3proteinbuffer', navn: 'syregrupper på protein (sur form)', stoich: { 'proteinbuffer-3': 1, 'H+': 3 }, logK: 16.1, dH: -8, kow: 1e-6 },
+  // Cyanidin-3-glukosid ved 25 °C: pKh 2,9 og pKa 4,7 (Brouillard og Delaporte 1977 gir 2,6–3,0 og 4,0–4,7), blå form pKa 6,5. Rød kation, blekfiolett og blå form
+  { id: 'baerantocyaninH+', navn: 'antocyanin fra bær (rød flavyliumform)', stoich: { baerantocyanin: 1, 'H+': 1 }, h2o: -1, logK: 2.9, dH: -5, lambda0: 28, bands: [{ nm: 511, eps: 26900, fwhm: 68 }, { nm: 480, eps: 9000, fwhm: 75 }, { nm: 430, eps: 3500, fwhm: 80 }] },
+  { id: 'baerantocyaninA', navn: 'antocyanin fra bær (fiolett form)', stoich: { baerantocyanin: 1 }, h2o: -1, logK: -1.8, dH: 5, kow: 0.05, bands: [{ nm: 545, eps: 17000, fwhm: 95 }, { nm: 585, eps: 7000, fwhm: 70 }] },
+  { id: 'baerantocyanin-', navn: 'antocyanin fra bær (blå form)', stoich: { baerantocyanin: 1, 'H+': -1 }, h2o: -1, logK: -8.3, dH: 20, lambda0: 28, bands: [{ nm: 580, eps: 19000, fwhm: 85 }, { nm: 615, eps: 12000, fwhm: 70 }] },
+  { id: 'baerantocyanin-2', navn: 'antocyanin fra bær (blågrønn form)', stoich: { baerantocyanin: 1, 'H+': -2 }, h2o: -1, logK: -18.6, dH: 45, lambda0: 45, bands: [{ nm: 612, eps: 17000, fwhm: 85 }, { nm: 390, eps: 9000, fwhm: 70 }] },
+  // Blå erteblomst: fiolett rundt pH 3, rosa under pH 2,5, grønn over pH 9 (topper 549, 574 og 620 nm; Vidana Gamage m.fl. 2021)
+  { id: 'ternatinH+', navn: 'ternatin (rosa form)', stoich: { ternatin: 1, 'H+': 1 }, logK: 3.4, dH: -5, lambda0: 20, bands: [{ nm: 549, eps: 24000, fwhm: 62 }, { nm: 515, eps: 9000, fwhm: 60 }] },
+  { id: 'ternatin-', navn: 'ternatin (blågrønn form)', stoich: { ternatin: 1, 'H+': -1 }, logK: -9, dH: 25, lambda0: 20, bands: [{ nm: 628, eps: 21000, fwhm: 70 }, { nm: 585, eps: 8000, fwhm: 70 }, { nm: 385, eps: 9000, fwhm: 75 }] },
+  { id: 'ternatin-2', navn: 'ternatin (gulgrønn form)', stoich: { ternatin: 1, 'H+': -2 }, logK: -21, dH: 45, lambda0: 40, bands: [{ nm: 385, eps: 26000, fwhm: 90 }, { nm: 640, eps: 5000, fwhm: 90 }] },
+  { id: 'NH3SO3', navn: 'amidosvovelsyre', stoich: { 'NH2SO3-': 1, 'H+': 1 }, logK: 1, dH: -1, kow: 1e-4 },
 ];

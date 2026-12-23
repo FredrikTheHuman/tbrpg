@@ -29,7 +29,7 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'CO2', formula: 'CO2', navn: 'karbondioksid', cas: '124-38-9', fase: 'g', klasse: ['gass', 'oksid'],
-    trivial: ['kullsyre', 'kulldioksid', 'CO2-gass', 'kullsyrepatron', 'sodastream'], synonymer: ['carbon dioxide', 'E290'], kp: -78.5, Hf: -393.5, Cp: 37.1, dHvap: 25.2,
+    trivial: ['kullsyre', 'karbonsyre', 'kulldioksid', 'CO2-gass', 'kullsyrepatron', 'sodastream'], synonymer: ['carbon dioxide', 'E290', 'H2CO3'], kp: -78.5, Hf: -393.5, Cp: 37.1, dHvap: 25.2,
     aq: { stoich: { 'CO3-2': 1, 'H+': 2 }, h2o: -1 }, farge: '#ffffff', former: [], ghs: ['GHS04'], H: ['H280'], signal: 'Advarsel',
     beskrivelse: 'Fargeløs gass som er tyngre enn luft og slukker flammer. Blakker kalkvann og gjør vann svakt surt. Fast karbondioksid, tørris, går rett over til gass ved –78 °C.', paaHylla: true,
   },
@@ -101,7 +101,7 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'NH3', formula: 'NH3', navn: 'ammoniakk', cas: '7664-41-7', fase: 'g', klasse: ['gass', 'base'],
-    trivial: ['ammoniakkløsning', 'salmiakkvann'], synonymer: ['ammonia', 'ammonium hydroxide', 'aqueous ammonia', 'NH4OH', 'ammoniumhydroksid', 'ammoniakkvann'],
+    trivial: ['ammoniakkløsning', 'salmiakkvann'], synonymer: ['ammonia', 'ammonium hydroxide', 'aqueous ammonia', 'NH4OH', 'ammoniumhydroksid'],
     smp: -77.7, kp: -33.3, Hf: -45.9, Cp: 35.1, dHvap: 23.33, aq: { stoich: { 'NH4+': 1, 'H+': -1 } }, farge: '#ffffff', former: [],
     losning: { konsentrert: 13.4, vanlige: [0.1, 0.5, 1, 2, 6, 13.4], merknad: 'Konsentrert ammoniakk er 25 % og 13,4 mol/L. Salmiakk fra butikken er 5–10 %.' },
     brenner: { Tign: 651, flamme: 'gulgrønn' }, ghs: ['GHS04', 'GHS05', 'GHS06', 'GHS09'], H: ['H221', 'H280', 'H314', 'H331', 'H410'], signal: 'Fare',

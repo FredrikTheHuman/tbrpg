@@ -11,7 +11,7 @@ import { psat, R, T0, vanLaar, VANN } from './thermo.ts';
 import { blandsmelte } from './smelting.ts';
 import { HENRY, henry, M_LUFT, pHCl, Rbar, romluft } from './gases.ts';
 import { fargeSees, GJENNOM, MINSTE_KRYSTALL, MINSTE_VAESKE, spredeflate, synsvei, TETT, UKLAR } from './synlig.ts';
-import { artsnavn, faregasser, grumsefarge, grumsergb, iKaret, karslag, fargenavn, fellingsligning, lagLigning, nyFarge, opplosningsligning, stoffFarge, stor, vaeskefarge } from './tekst.ts';
+import { artsnavn, faregasser, grumsefarge, grumsergb, iKaret, karslag, fargenavn, fellingsligning, lagLigning, nyFarge, opplosningsregnskap, stoffFarge, stor, vaeskefarge } from './tekst.ts';
 import { hexToLinear, LAMBDA, transmittedRGB } from './spectra.ts';
 import { absorbans, spredning } from './visual.ts';
 import { denaturer } from './data/reactions/felles.ts';
@@ -73,7 +73,7 @@ export interface Runtime {
   /** Når det sist ble advart mot hver giftig gass */
   varslet: Map<SubstanceId, number>;
   /** A er absorbansen ved forrige melding, sett tida det sist ble sett etter i en grumset væske. */
-  farge: { siste: RGB[] | null; ny: RGB[] | null; navn: string; stabil: number; meldt: number; A: Float64Array | null; sett: number; /** synsveien `siste` og `navn` gjelder for */ vei: number };
+  farge: { siste: RGB[] | null; ny: RGB[] | null; navn: string; stabil: number; meldt: number; A: Float64Array | null; sett: number; /** synsveien `siste` og `navn` gjelder for */ vei: number; /** Navnet på det man ser i en grumset væske, når det kom, og det som sist holdt seg i tre sekunder. */ naa?: string; naaFra?: number; rolig?: string };
   /** Lengste deltrinn det er forsvarlig å ta nå, s. Vokser når lite endrer seg, og er kort når noe skjer. */
   takt: number; sist?: Avtrykk;
   /** Utveksling med omgivelsene siden blandingen ble laget. kJ inn som varme, kJ og gram ut med gass (netto). */
@@ -561,7 +561,9 @@ function opplosning(m: Mixture, x: Trinn): void {
     const torker = met < 0.3 * n && m.Vo > 5 * m.Vp;
     // Hydratet som dannes mens det vannfrie saltet løser seg, er ikke et nytt stoff som løses.
     const mellom = (aq.h2o ?? 0) > 0 && s.solids.some((l) => l.sub !== sub && m.db.info(l.sub).s.aq && !(m.db.info(l.sub).s.aq!.h2o! > 0) && Object.keys(aq.stoich).every((k) => m.db.info(l.sub).s.aq!.stoich[k]));
-    if (dn > 1e-9 * n && dn / x.h > 1e-8 && !s.mem['krystallvann:' + sub] && m.Vp >= MINSTE_VAESKE && !torker && !mellom) {
+    // Bestanddeler av mat som ikke står i skapet for seg, er det ingen som ser løse seg, og heller ikke fnokker i en ugjennomsiktig væske som melk.
+    const skjult = (i.s.paaHylla === false && i.s.klasse.includes('biomolekyl')) || (tung && kolloidgrums(m) * synsvei(m.Vp) > 3 && s.solids.every((l) => l.sub !== sub || l.form === 'bunnfall'));
+    if (dn > 1e-9 * n && dn / x.h > 1e-8 && !skjult && !s.mem['krystallvann:' + sub] && m.Vp >= MINSTE_VAESKE && !torker && !mellom) {
       if (erAktiv(m.rt, id)) m.rt.meld({ t: 0, kind: 'opplosning', id, tekst: '' }, dn);
       else {
         const g = dn * i.M, na = m.losning();
@@ -574,9 +576,12 @@ function opplosning(m: Mixture, x: Trinn): void {
           // I en ugjennomsiktig væske som melk ser ingen at noe går i løsning, heller ikke stoff brukeren selv har helt i.
           if (litt && (!(m.rt.kjent.get(sub)! > 0) || kolloidgrums(m) * synsvei(m.Vp) > 3)) { m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity); continue; }
           if (litt && m.rt.topp.has(sub)) m.rt.topp.get(sub)!.litt = true;
+          // Bare det av en komponent som ikke alt er bundet til stoffet, kan stå på venstre side.
+          const ledig = (k: string, med: string) => { let q = 0; for (let j = 0; j < na.sys.ns; j++) { const sp = m.db.spes.get(na.sys.species[j])!; if (sp.stoich[k] > 0 && !sp.stoich[med]) q += na.L.n[j] * sp.stoich[k]; } return q; };
+          const netto = opplosningsregnskap(i, na.sys, na.L, m.db, blir, (k, med) => tung && (s.aq[k] ?? 0) > 0.5 * Math.min(n, met) && ledig(k, med) > 0.5 * Math.min(n, met));
           m.rt.meld({
             t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: blir ? `${stor(kortnavn(i.s))} går over til ${kortnavn(blir.s)}, som er enda tyngre løselig.` : litt ? `Bare litt ${kortnavn(i.s)} løser seg. Resten blir liggende.` : `${stor(kortnavn(i.s))} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
-            ligning: opplosningsligning(i, na.sys, na.L, m.db, pHfor < 5 ? pHfor : Math.max(pHfor, m.pH ?? 7), blir, (k) => tung && (s.aq[k] ?? 0) > 0.5 * Math.min(n, met)), forklaring: varmetekst(m, i),
+            ligning: lagLigning(netto, { basisk: (pHfor < 5 ? pHfor : Math.max(pHfor, m.pH ?? 7)) > 7.5 }), forklaring: varmetekst(m, i, netto, !!blir),
           }, dn, 0);
         }
         else m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
@@ -640,15 +645,16 @@ function overflateboble(m: Mixture, x: Trinn, i: StoffInfo, dn: number, A: numbe
 }
 
 function meldGass(m: Mixture, gass: SubstanceId, dn: number): void {
-  if (m.Vp < MINSTE_VAESKE) return;
+  if (m.Vp < MINSTE_VAESKE || (m.mol('s:stivelse') * 0.162 > 0.7 * m.Vp && m.mol('s:gjaer') > 0)) return; // en deig hever, den bobler ikke
   const i = m.db.info(gass);
   m.rt.meld({ t: m.rt.t, kind: 'gass', id: 'gass:' + gass, navn: stor(i.s.navn), type: ['gassutvikling'], tekst: `Det bobler av ${i.s.navn}.`, ligning: lagLigning({ ['aq:' + gass]: -1, ['g:' + gass]: 1 }), forklaring: 'Løsningen er overmettet med gassen.' }, dn, gass === 'N2' || gass === 'O2' ? 2e-4 : 2e-6); // luft som drives ut ved oppvarming er ikke en nyhet
 }
 
-function varmetekst(m: Mixture, i: StoffInfo): string | undefined {
-  const aq = i.s.aq!; let d = (aq.h2o ?? 0) * VANN.Hf - i.Hf;
-  for (const k in aq.stoich) d += aq.stoich[k] * m.db.comp.get(k)!.Hf;
-  if (aq.stoich['H+'] || i.s.Hf === undefined || Math.abs(d) < 8) return undefined;
+/** Reaksjonsvarmen for den ligningen som vises, per mol fast stoff. */
+function varmetekst(m: Mixture, i: StoffInfo, netto: Record<Ref, number>, omdannes: boolean): string | undefined {
+  const { dH: d, mangler } = reaksjonsvarme(m, netto);
+  if (i.s.aq!.stoich['H+'] || i.s.Hf === undefined || mangler || Math.abs(d) < 8) return undefined;
+  if (omdannes) return `Reaksjonen er ${d > 0 ? 'endoterm' : 'eksoterm'} (ΔH = ${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(0)} kJ/mol).`;
   return d > 0 ? `Oppløsningen er endoterm (ΔH = +${d.toFixed(0)} kJ/mol), så løsningen blir kaldere.` : `Oppløsningen er eksoterm (ΔH = −${(-d).toFixed(0)} kJ/mol), så løsningen blir varmere.`;
 }
 
@@ -726,7 +732,7 @@ function felling(m: Mixture, x: Trinn): void {
     const aq = i.s.aq!;
     if (aq.smeltT !== undefined && s.T > aq.smeltT + 273.15 - 0.5 && (aq.smelterTil || s.water > aq.h2o! * Math.min(...Object.keys(aq.stoich).filter((k) => k !== 'H+').map((k) => (s.aq[k] ?? 0) / aq.stoich[k])))) continue;
     // Forklistret stivelse og andre svellede polymerer krystalliserer ikke ut igjen, uansett hvor mye av dem det er i væsken.
-    if (aq.feller === false && Object.keys(aq.stoich).some((k) => m.db.comp.get(k)?.gel)) continue;
+    if (aq.feller === false && (i.s.klasse.includes('biomolekyl') || Object.keys(aq.stoich).some((k) => m.db.comp.get(k)?.gel))) continue;
     if (!i.feller && !sys.faste.some((g) => g.info.s.aq!.smelterTil === i.s.id && s.T > g.info.s.aq!.smeltT! + 273.15) && !sys.faste.some((g) => g !== f && toerr(g) && g.nu.every((v, k) => k === 0 || v === f.nu[k])) && (!finnes || sys.faste.some((g) => g !== f && g.info.feller && g.h2o > 0 && g.nu.every((v, k) => k === 0 || v === f.nu[k])))) continue; // vannfritt salt vokser ikke der hydratet felles
     let mulig = true;
     for (let k = 1; k < sys.nc; k++) if (f.nu[k] > 0 && !(T[k] > 1e-15)) { mulig = false; break; }
@@ -788,10 +794,17 @@ function felling(m: Mixture, x: Trinn): void {
     m.rt.meld({
       t: m.rt.t, kind: 'felling', id: nokkel, navn: stor(i.s.navn), type: ['felling'], ligning: fellingsligning(i, pH),
       tekst: salt ? `${stor(kortnavn(i.s))} krystalliserer ut av den mettede løsningen.` : slor ? `Væsken blir svakt uklar av litt ${kortnavn(i.s)}.` : `Det dannes et ${farge} bunnfall av ${kortnavn(i.s)}.`,
-      forklaring: salt ? 'Løsningen inneholder mer enn den kan holde løst ved denne temperaturen.' : 'Ioneproduktet er større enn løselighetsproduktet, så saltet feller ut.',
+      forklaring: salt ? 'Løsningen inneholder mer enn den kan holde løst ved denne temperaturen.' : fellingsgrunn(m, i),
     }, dn, 0);
   }
   if (gjort) m.settEntalpi(x.E);
+}
+
+/** Et salt felles fordi ioneproduktet blir for stort. Molekyler har ikke noe ioneprodukt. */
+function fellingsgrunn(m: Mixture, i: StoffInfo): string {
+  const st = i.s.aq!.stoich, komp = Object.keys(st).filter((k) => k !== 'H+');
+  if (komp.length > 1 || m.db.comp.get(komp[0])!.charge > 0) return 'Ioneproduktet er større enn løselighetsproduktet, så saltet feller ut.';
+  return st['H+'] > 0 ? 'Når ionet tar opp H⁺, mister det ladningen sin. Molekylene som blir igjen, er lite løselige i vann og samler seg i fast form.' : 'Stoffet består av molekyler som er lite løselige i vann. Det er blitt mer av det enn vannet kan holde løst, og resten samler seg i fast form.';
 }
 
 /**
@@ -1779,6 +1792,9 @@ function fargeHendelse(m: Mixture, dt: number): void {
     const sp = spredning(m); turb = sp.turb; spredfarge = sp.farge;
     if (f.A) {
       f.sett = m.rt.t;
+      // Fargen på bunnfallet teller med i det man ser. Den som har holdt seg i tre sekunder, er den et skifte regnes fra.
+      const naa = grumsefarge(absorbans(m, 'polar'), turb, spredfarge);
+      if (naa !== f.naa) { f.naa = naa; f.naaFra = m.rt.t; } else if (m.rt.t - f.naaFra! > 3) f.rolig = naa;
       const a = grumsergb(f.A, turb, spredfarge), b = grumsergb(absorbans(m, 'polar'), turb, spredfarge);
       let d = 0; for (let k = 0; k < 3; k++) d += (Math.cbrt(a[k]) - Math.cbrt(b[k])) ** 2;
       if (d < 0.16 ** 2) return;
@@ -1795,7 +1811,7 @@ function fargeHendelse(m: Mixture, dt: number): void {
   if (avst(c, f.ny!) > 0.03) { f.ny = c; f.stabil = 0; m.rt.stille = false; } else f.stabil += dt;
   // Jevne, langsomme endringer blir aldri stabile; da holder det at forskjellen er tydelig.
   if (avst(f.ny!, f.siste) > (f.stabil >= 0.4 ? 0.16 : 0.25) && (f.stabil >= 0.4 || m.rt.t - f.meldt > 2)) {
-    const fra = f.navn, til = grumset ? navnet(A) : nyFarge(fra, f.A, A, vei);
+    const fra = (m.rt.t - f.sett < 5 && f.rolig) || f.navn, til = grumset ? navnet(A) : nyFarge(fra, f.A, A, vei);
     f.meldt = m.rt.t; if (fra === til) return; // sammenlign fortsatt med fargen ved forrige melding, så en jevn overgang ikke går ubemerket
     f.siste = f.ny; f.A = A; f.navn = til;
     // Rundt et omslagspunkt eller i en svingende reaksjon går fargen fram og tilbake. Etter tre ganger er ikke det noe nytt.

@@ -24,5 +24,7 @@ const ENDING = '(?:\\d|di|tri|tetra)*(?:ol|al|on|syre|amin|amid|nitril|oat|tiol|
 const ORGANISK = new RegExp(`^${GRUPPE}*${STAMME}a?(?:\\d|di|tri)*(?:an|en|yn|adien|atrien)(?:${ENDING})?$|^${GRUPPE}+(?:eter|keton|amin|alkohol|glykol|acetat|formiat|propionat|butyrat|benzoat|salisylat|akrylat|fluorid|klorid|bromid|jodid|cyanid|merkaptan|${STAMME}anoat|benzen|fenol|anilin|toluen|naftalen|benzosyre|benzaldehyd|benzoesyre|eddiksyre|pyridin|urea)$|^${STAMME}(?:an|en|yn)syre(?:anhydrid|klorid)$|^${STAMME}anoylklorid$`);
 const SYRE = /^(?:per|hypo|orto|meta|di|tio)*(?:klor|brom|jod|fluor|svovel|salpeter|fosfor|karbon|kull|bor|krom|mangan|arsen|selen|kisel|cyan|stearin|palmitin|laurin|myristin|linol|linolen|rav|malon|ftal|kapryl|kaprin|benzosulfon|pikrin|sulfanil|nikotin|sorbin|garve|gallus|alginin|urin|amino|sulfon|sulfamin|gluta[rm]|mandel|kanel)(?:hydrogen|vannstoff)?syr(?:e|ling)$/;
 
+/** Et salt av et metall eller ammonium, i motsetning til fosforklorid og etylklorid. */
+export const erSalt = (n: string): boolean => SALT.test(n) && !/^(?:hydrogen|karbon|nitrogen|oksygen|svovel|fosfor|silisium|selen|arsen|tellur|antimon|germanium|fluor|klor|brom|jod|bor(?!i)|mono|di|tri|tetra|penta)/.test(n);
 /** Er dette et riktig bygd navn på et stoff? Da er det ikke en skrivefeil for noe annet, selv om laben ikke har stoffet. */
 export const erVelformet = (n: string): boolean => n.length > 3 && n.length < 80 && (SALT.test(n) || erAnion(n) || ORGANISK.test(n) || SYRE.test(n));

@@ -8,8 +8,8 @@ import { fast, vaeske, type Vare } from './vare.ts';
 /** Syrlig saft av røde bær: antocyaniner, sukker, syre og litt kalium som holder pH rundt 3. */
 const baersaft = (id: string, navn: string, trivial: string[], engelsk: string, farge: string, antocyanin: number, sukker: number, syre: number, mer: Vare['deler'] = [], tekst = ''): Substance => vaeske({
   id, navn, trivial, synonymer: [engelsk], farge, tetthet: +(1 + sukker * 4e-4).toFixed(3), klasse: ['indikator', 'husholdning'],
-  deler: [{ sub: 'antocyanin_pulver', g: antocyanin }, { sub: 'flavonoid_pulver', g: +(antocyanin * 0.1).toFixed(3) }, { sub: 'glukose', g: sukker / 2 }, { sub: 'fruktose', g: sukker / 2 }, { sub: 'sitronsyre', g: syre }, { sub: 'KOH', g: +(syre * 0.11).toFixed(2) }, ...mer],
-  beskrivelse: `Rød, syrlig saft. Fargestoffene er antocyaniner som i rødkål: røde i syre, blålilla nær nøytralt og grønne i base.${tekst}`,
+  deler: [{ sub: 'baerantocyanin_pulver', g: antocyanin }, { sub: 'flavonoid_pulver', g: +(antocyanin * 0.1).toFixed(3) }, { sub: 'glukose', g: sukker / 2 }, { sub: 'fruktose', g: sukker / 2 }, { sub: 'sitronsyre', g: syre }, { sub: 'KOH', g: +(syre * 0.11).toFixed(2) }, ...mer],
+  beskrivelse: `Rød, syrlig saft. Fargestoffene er antocyaniner: røde i sterk syre, nesten fargeløse ved pH 4–6 og blå til grønne i base.${tekst}`,
 });
 /** 40 volumprosent alkohol er 316 g/L. */
 const brennevin = (id: string, navn: string, trivial: string[], synonymer: string[], farge: string, kulor: number, beskrivelse: string): Substance => vaeske({
@@ -18,7 +18,7 @@ const brennevin = (id: string, navn: string, trivial: string[], synonymer: strin
 });
 const melk = (id: string, navn: string, trivial: string[], engelsk: string, fett: number, kasein: number, laktose: number, tetthet: number, beskrivelse: string): Substance => vaeske({
   id, navn, trivial, synonymer: [engelsk], farge: fett > 100 ? '#fffbea' : '#fdfcf5', tetthet,
-  deler: [{ sub: 'laktose', g: laktose }, { sub: 'kasein', g: kasein }, { sub: 'NaOH', g: +(kasein * 0.0294).toFixed(3) }, { sub: 'Na3sitrat_2H2O', g: +(kasein * 0.0963).toFixed(2) }, { sub: 'melkefett', g: fett }, { sub: 'KCl', g: +(kasein * 0.1037).toFixed(2) }, { sub: 'CaCl2', g: +(kasein * 0.0333).toFixed(2) }], beskrivelse,
+  deler: [{ sub: 'laktose', g: laktose }, { sub: 'kasein', g: kasein }, { sub: 'NaOH', g: +(kasein * 0.0322).toFixed(3) }, { sub: 'Na3sitrat_2H2O', g: +(kasein * 0.0963).toFixed(2) }, { sub: 'melkefett', g: fett }, { sub: 'proteinsalt', g: +(kasein * 0.33).toFixed(2) }, { sub: 'KCl', g: +(kasein * 0.037).toFixed(2) }, { sub: 'CaCl2', g: +(kasein * 0.0333).toFixed(2) }], beskrivelse,
 });
 const konditorfarge = (id: string, farge: string, hex: string, trivial: string[], deler: Vare['deler'], beskrivelse: string): Substance => vaeske({ id, navn: `${farge} konditorfarge`, trivial: [`${farge} matfarge`, ...trivial], synonymer: [], farge: hex, tetthet: 1.01, deler, beskrivelse });
 
@@ -34,7 +34,7 @@ export const MATVARER: Substance[] = [
   baersaft('druesaft', 'rød druesaft', ['druesaft', 'druejuice', 'rød druejuice', 'blå druer'], 'grape juice', '#4a0f2c', 0.35, 160, 1.5, [{ sub: 'vinsyre', g: 4.5 }, { sub: 'KOH', g: 0.7 }]),
   vaeske({
     id: 'hibiskuste', navn: 'hibiskuste', trivial: ['hibiskus', 'hibiskuste', 'nypete', 'rød urtete'], synonymer: ['hibiscus tea', 'karkade'], farge: '#7d0f2a', klasse: ['indikator', 'husholdning'],
-    deler: [{ sub: 'antocyanin_pulver', g: 0.2 }, { sub: 'flavonoid_pulver', g: 0.03 }, { sub: 'sitronsyre', g: 1.2 }, { sub: 'KOH', g: 0.1 }],
+    deler: [{ sub: 'baerantocyanin_pulver', g: 0.2 }, { sub: 'flavonoid_pulver', g: 0.03 }, { sub: 'sitronsyre', g: 1.2 }, { sub: 'KOH', g: 0.1 }],
     beskrivelse: 'Mørkerødt, syrlig trekk av hibiskusblomst. Antocyaninene blir blå og grønne med natron, og syra gir noen bobler. pH ca. 3.',
   }),
   vaeske({
@@ -72,7 +72,7 @@ export const MATVARER: Substance[] = [
   melk('flote', 'fløte (35 % fett)', ['fløte', 'kremfløte', 'kaffefløte', 'matfløte'], 'cream', 350, 17, 31, 0.997, 'Tykk, gulhvit emulsjon med 35 % melkefett. Lettere enn melk og legger seg øverst når rå melk står.'),
   vaeske({
     id: 'romme', navn: 'rømme (35 % fett)', trivial: ['rømme', 'seterrømme', 'lettrømme', 'crème fraîche'], synonymer: ['sour cream'], farge: '#fffbea', tetthet: 0.99,
-    deler: [{ sub: 'melkefett', g: 345 }, { sub: 'kasein', g: 17, form: 'bunnfall' }, { sub: 'laktose', g: 26 }, { sub: 'melkesyre', g: 6 }, { sub: 'NaOH', g: 1.8 }, { sub: 'KCl', g: 1.8 }, { sub: 'CaCl2', g: 0.6 }],
+    deler: [{ sub: 'melkefett', g: 345 }, { sub: 'kasein', g: 17, form: 'bunnfall' }, { sub: 'laktose', g: 26 }, { sub: 'melkesyre', g: 6 }, { sub: 'NaOH', g: 1.15 }, { sub: 'proteinsalt', g: 5.6 }, { sub: 'KCl', g: 0.6 }, { sub: 'CaCl2', g: 0.6 }],
     beskrivelse: 'Fløte som melkesyrebakterier har surnet til pH ca. 4,5. Kaseinet har klumpet seg, så den er tykk.',
   }),
   vaeske({

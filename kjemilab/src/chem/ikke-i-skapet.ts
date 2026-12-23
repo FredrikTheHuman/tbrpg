@@ -10,7 +10,7 @@ export interface Savnet { beskjed: string; isteden: string[] }
 
 const SPRENG = 'Det er et sprengstoff.', GIFT = 'Det er svært giftig.', VANN = 'Det reagerer voldsomt med vann, også med fukten i lufta.';
 const MEDISIN = 'Av medisiner finnes blant annet paracetamol, ibuprofen og acetylsalisylsyre.', FORBUDT = 'Det er forbudt fordi det skader miljøet.';
-const LIM = 'Hvitt lim finnes.', BATTERI = 'Bygg et eget av to metaller og en elektrolytt.', UTSTYR = '=# ligger blant utstyret.';
+const LIM = 'Hvitt lim finnes.', BATTERI = '=# er en ting, ikke et stoff. Et batteri til strømkretser ligger blant utstyret.', UTSTYR = '=# ligger blant utstyret.', SJELDEN = 'Det brukes nesten aldri i skolen.';
 
 /** Navn skilt med «|», grunnen, og det som kan brukes i stedet. Svaret er «Laben har ikke # …» og grunnen, eller hele setningen når den begynner med «=». */
 const RADER: [string, string, string?][] = [
@@ -19,7 +19,7 @@ const RADER: [string, string, string?][] = [
   ['ammoniumklorat|NH4ClO3', 'Det kan eksplodere av seg selv.', 'kaliumklorat'], ['natriumazid|NaN3', 'Det er svært giftig, og danner sprengstoff sammen med tungmetaller.'],
   ['klordioksid|ClO2', 'Gassen er giftig og eksploderer lett.', 'klorin'],
   // ---------------------------------------------------------------- svært giftig
-  ['fosgen|karbonylklorid|COCl2|arsin|AsH3|hydrogenselenid|H2Se|hydrazin|N2H4|fenylhydrazin|etylenoksid|oksiran|propylenoksid|metyloksiran|propenal|akrolein|allylalkohol|prop-2-en-1-ol|propargylalkohol|prop-2-yn-1-ol|2-kloretanol|2-kloroetanol|etylenklorhydrin|laktonitril|propannitril|propionitril|brommetan|metylbromid|CH3Br|etylkloracetat|etylkloretanoat|osmiumtetroksid|OsO4|sennepsgass|sarin', GIFT], ['asbest', 'Støvet gir kreft.'],
+  ['fosgen|karbonylklorid|arsin|AsH3|hydrogenselenid|H2Se|hydrazin|N2H4|fenylhydrazin|etylenoksid|oksiran|propylenoksid|metyloksiran|propenal|akrolein|allylalkohol|prop-2-en-1-ol|propargylalkohol|prop-2-yn-1-ol|2-kloretanol|2-kloroetanol|etylenklorhydrin|laktonitril|propannitril|propionitril|brommetan|metylbromid|CH3Br|etylkloracetat|etylkloretanoat|osmiumtetroksid|OsO4|sennepsgass|sarin|kobbercyanid|kobber(I)cyanid|sinkcyanid|jerncyanid|kvikksølvcyanid', GIFT], ['asbest', 'Støvet gir kreft.'], ['COCl2', '=COCl2 er fosgen, som er svært giftig. Kobolt(II)klorid skrives CoCl2.', 'kobolt(II)klorid heksahydrat'],
   ['fluor|fluorgass|F2', 'Gassen er svært giftig og angriper nesten alt, også glass.', 'klor|natriumfluorid'], ['arsen|As|arsenikk', GIFT], ['beryllium|Be|tallium|Tl', GIFT],
   ['amalgam|natriumamalgam|sølvamalgam', 'Det inneholder kvikksølv.'],
   // ---------------------------------------------------------------- forbudt
@@ -35,7 +35,9 @@ const RADER: [string, string, string?][] = [
   ['magnesiumhydrogenkarbonat|Mg(HCO3)2', 'Saltet finnes bare løst i vann.', 'hardt vann'],
   ['ammoniumnitritt|NH4NO2', 'Saltet spaltes lett. Det dannes når ammoniumklorid og natriumnitritt løses sammen.', 'ammoniumklorid|natriumnitritt'],
   ['ammoniumsulfid|(NH4)2S', 'Løsningen spaltes til ammoniakk og hydrogensulfid.', 'natriumsulfid'],
-  ['jern(III)acetat|jern(III)etanoat|jernacetat', 'Den rødbrune løsningen dannes når jern(III)klorid og natriumacetat blandes.', 'jern(III)klorid heksahydrat|natriumacetat'],
+  ['jern(III)acetat|jern(III)etanoat', 'Den rødbrune løsningen dannes når jern(III)klorid og natriumacetat blandes.', 'jern(III)klorid heksahydrat|natriumacetat'],
+  ['kaliumperjodat|KIO4|natriumperjodat|NaIO4|perjodsyre', 'Det er et sterkt oksidasjonsmiddel. Jodat finnes.', 'kaliumjodat'], ['kaliumselenat|natriumselenat|kaliumselenitt|natriumselenitt|bariumselenat', GIFT],
+  ['kaliumcyanat|KOCN|natriumcyanat|NaOCN|skandium|trioktanoylglyserol|trikaprylin', SJELDEN], ['sinknitrid|Zn3N2|kobbernitrid|Cu3N|jernnitrid|kalsiumnitrid|Ca3N2', 'Magnesiumnitrid finnes.', 'magnesiumnitrid'],
   // ---------------------------------------------------------------- voldsomt med vann
   ['fosfortriklorid|PCl3|fosforpentaklorid|PCl5|tionylklorid|SOCl2|silisiumtetraklorid|SiCl4|titantetraklorid|titan(IV)klorid|TiCl4|butyllitium|n-butyllitium|BuLi|Grignards reagens|Grignard-reagens|grignardreagens|metylmagnesiumbromid|etylmagnesiumbromid', VANN],
   ['kalsiumfosfid|Ca3P2|natriumfosfid|sinkfosfid|aluminiumfosfid', 'Med vann gir det fosfin, en svært giftig gass som tar fyr av seg selv.', 'kalsiumkarbid'],
@@ -53,20 +55,20 @@ const RADER: [string, string, string?][] = [
   ['koboltkloridpapir|koboltpapir', 'Kobolt(II)klorid viser vann på samme måte.', 'kobolt(II)klorid heksahydrat'], ['blyacetatpapir', 'Bly(II)acetat viser hydrogensulfid på samme måte.', 'blyacetat'],
   ['kaliumjodid-stivelsespapir|kaliumjodidstivelsespapir|jodstivelsespapir', 'Kaliumjodid og stivelse i vann viser det samme.', 'kaliumjodid|stivelsesløsning'],
   // ---------------------------------------------------------------- medisin og rusmidler
-  ['morfin|kodein|heroin|kokain|amfetamin|metamfetamin|THC|LSD|MDMA', 'Det er narkotika.'], ['nikotin|nikotintyggegummi|Nicorette|nikotinplaster|snus', 'Nikotin er svært giftig.'],
-  ['penicillin|adrenalin|dopamin|acetylkolin|histamin|lidokain|fenacetin|hydrokortison|kortison|kortisonkrem|melatonin|insulin|naproksen|Naproxen|Voltaren|diklofenak|Nexium|Otrivin|nesespray|Zyrtec|allergitablett|Laxoberal|hostesaft|Sana-sol|antibiotika', MEDISIN, 'Paracet|Ibux|Globoid'],
+  ['morfin|kodein|heroin|kokain|amfetamin|metamfetamin|THC|LSD|MDMA', 'Det er narkotika.'], ['nikotin|nikotintyggegummi|Nicorette|nikotinplaster', 'Nikotin er svært giftig.'],
+  ['penicillin|adrenalin|dopamin|acetylkolin|histamin|lidokain|fenacetin|hydrokortison|kortison|kortisonkrem|melatonin|insulin|naproksen|Naproxen|Voltaren|diklofenak|Nexium|Otrivin|Zyrtec|allergitablett|Laxoberal|hostesaft|Sana-sol|antibiotika', MEDISIN, 'Paracet|Ibux|Globoid'],
   ['Corsodyl|klorheksidin|klorhexidin|Pyrisept', 'Av desinfeksjon finnes sprit og hydrogenperoksid.', 'desinfeksjonssprit|hydrogenperoksid fra apoteket (3 %)'],
   // ---------------------------------------------------------------- husholdning og ting
   ['Suketter|Canderel|Hermesetas|stevia|søttabletter', 'Søtstoffene aspartam, sakkarin og sukralose finnes hver for seg.', 'aspartam|sakkarin|sukralose'],
   ['superlim|Loctite|epoksylim|epoksy|epoxy|kontaktlim|Karlssons lim|Karlssons klister|limstift|tapetlim|tapetklister|lakk|parkettlakk', LIM, 'hobbylim'],
-  ['batteri|batterier|AA-batteri|AAA-batteri|litiumbatteri|bilbatteri|knappcellebatteri|lommelyktbatteri|9V-batteri', BATTERI, 'sink|kobber|svovelsyre'],
+  ['batteri|batterier|AA-batteri|AAA-batteri|litiumbatteri|bilbatteri|knappcellebatteri|lommelyktbatteri', BATTERI],
   ['Roundup|glyfosat|ugressmiddel|maurgift|rottegift|musegift|myggmiddel|insektmiddel|plantevernmiddel', 'Det er gift mot ugress eller skadedyr.'],
   ['barberskum|barbergele', 'Det er såpe og vann pisket med gass.', 'såpeløsning|glyserol'], ['hårbleking|hårblekemiddel', 'Det som bleker, er hydrogenperoksid.', 'hydrogenperoksid'], ['hårfarge', 'Fargen dannes med hydrogenperoksid.', 'hydrogenperoksid'],
   ['sølvpuss', 'Aluminiumsfolie og varmt vann med natron pusser også sølv.', 'natron|alufolie'], ['kobberpuss|messingpuss', 'Eddik og salt pusser også kobber.', 'eddik|bordsalt'],
   ['stjerneskudd', 'Gnistene er glødende jernspon.', 'jernpulver'], ['fyrstikkhode|fyrstikkhoder', 'Satsen er kaliumklorat og svovel.', 'kaliumklorat|svovel'], ['kvikksølvtermometer', 'Et vanlig termometer ligger blant utstyret.'],
   ['brannslukningsapparat|brannslukker', 'Apparatene er fylt med karbondioksid eller pulver.', 'karbondioksid|natron'], ['blyant', 'Stiften er grafitt og leire.', 'blyantmine'], ['glødelampe|lyspære', UTSTYR],
   ['kamferdråper', 'Det er kamfer løst i sprit.', 'kamfer|desinfeksjonssprit'], ['bleie|bleier|kunstig snø|superabsorbent|natriumpolyakrylat', 'Pulveret i bleier er natriumpolyakrylat.', 'natriumalginat'],
-  ['plastelina|modelleire|modellkitt', 'Vanlig leire finnes.', 'leire'], ['blod', 'Av kroppsvæsker finnes bare fysiologisk saltvann.', 'fysiologisk saltvann'], ['iskrem|softis', 'Fløte, melk og sukker finnes.', 'fløte|sukker'], ['salatdressing', 'Majones, olje og eddik finnes.', 'majones|solsikkeolje|eddik'],
+  ['slim|slime|leketøysslim', '=Slim lages av hobbylim og boraks løst i vann.', 'hobbylim|boraks'], ['kjøkkensvamp|svamp|vaskesvamp', 'Mange svamper er av cellulose.', 'cellulose'], ['plastelina|modelleire|modellkitt', 'Vanlig leire finnes.', 'leire'], ['blod', 'Av kroppsvæsker finnes bare fysiologisk saltvann.', 'fysiologisk saltvann'], ['iskrem|softis', 'Fløte, melk og sukker finnes.', 'fløte|sukker'], ['salatdressing', 'Majones, olje og eddik finnes.', 'majones|solsikkeolje|eddik'],
   ['safran', 'Gurkemeie farger også gult.', 'gurkemeie'], ['bremsevæske', 'Frostvæske finnes.', 'frostvæske'], ['møbelpolish', 'Bivoks finnes.', 'bivoks|linolje'], ['Villa|Villa Farris', 'Cola, sitronbrus og mineralvann finnes.', 'sitronbrus|cola'],
 ];
 
@@ -76,9 +78,11 @@ for (const g of GRUNNSTOFF) for (const n of [g.navn, g.symbol].map(normaliser)) 
 
 /** Kjent, men ikke i laben. Symboler på én eller to bokstaver må stå med riktig stor og liten bokstav. */
 export function savnet(ord: string): Savnet | undefined {
-  const n = normaliser(ord), t = n.length > 2 || GRUNNSTOFF.some((g) => g.symbol === ord) ? tabell.get(n) : undefined; if (!t) return undefined;
+  const n = normaliser(ord), t = n.length > 2 || /^[A-Z]\w*\d$/.test(ord) || GRUNNSTOFF.some((g) => g.symbol === ord) ? tabell.get(n) : undefined; if (!t) return undefined;
   return { beskjed: t[0][0] === '=' ? t[0].slice(1).replace('#', ord[0].toUpperCase() + ord.slice(1)) : `Laben har ikke ${ord}. ${t[0]}`, isteden: t[1] };
 }
+/** Formelen til et stoff laben ikke har, skrevet helt riktig: COCl2 er ikke CoCl2. */
+export const savnetFormel = (ord: string): boolean => /[A-Z].*[A-Z\d]/.test(ord) && SAVNEDE.includes(ord);
 /** Alle navnene som brukes som erstatning. Testen sjekker at de finnes. */
 export const ERSTATNINGER: string[] = [...new Set(RADER.flatMap((r) => r[2]?.split('|') ?? []))];
 /** Alle navnene i tabellen. */

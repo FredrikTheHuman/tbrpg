@@ -27,18 +27,18 @@ export const HVERDAG: Substance[] = [
   }),
   vaeske({
     id: 'blabaersaft', navn: 'blåbærsaft', trivial: ['blåbær', 'blåbærjuice'], synonymer: ['blueberry juice', 'bilberry juice'], farge: '#4b0f33', tetthet: 1.035, klasse: ['indikator', 'husholdning'],
-    deler: [{ sub: 'antocyanin_pulver', g: 0.6 }, { sub: 'flavonoid_pulver', g: 0.06 }, { sub: 'glukose', g: 30 }, { sub: 'fruktose', g: 33 }, { sub: 'sitronsyre', g: 6 }, { sub: 'KOH', g: 0.8 }],
+    deler: [{ sub: 'baerantocyanin_pulver', g: 0.6 }, { sub: 'flavonoid_pulver', g: 0.06 }, { sub: 'glukose', g: 30 }, { sub: 'fruktose', g: 33 }, { sub: 'sitronsyre', g: 6 }, { sub: 'KOH', g: 0.8 }],
     beskrivelse: 'Mørk rødfiolett saft av blåbær. Antocyaninene er røde i syre og blir blå og grønne i base, slik som i rødkål. pH ca. 3.',
   }),
   vaeske({
     id: 'solbaersaft', navn: 'solbærsaft', trivial: ['solbær'], synonymer: ['blackcurrant juice'], farge: '#57102c', tetthet: 1.045, klasse: ['indikator', 'husholdning'],
-    deler: [{ sub: 'antocyanin_pulver', g: 0.5 }, { sub: 'flavonoid_pulver', g: 0.04 }, { sub: 'sakkarose', g: 95 }, { sub: 'sitronsyre', g: 8 }, { sub: 'askorbinsyre', g: 0.3 }, { sub: 'KOH', g: 0.7 }],
+    deler: [{ sub: 'baerantocyanin_pulver', g: 0.5 }, { sub: 'flavonoid_pulver', g: 0.04 }, { sub: 'sakkarose', g: 95 }, { sub: 'sitronsyre', g: 8 }, { sub: 'askorbinsyre', g: 0.3 }, { sub: 'KOH', g: 0.7 }],
     beskrivelse: 'Mørkerød, syrlig saft av solbær. Skifter farge med pH som rødkål. pH ca. 3.',
   }),
   // Surnet melk: kaseinet har allerede felt seg ut som fine fnokker
   vaeske({
     id: 'kulturmelk', navn: 'kulturmelk', trivial: ['surmelk', 'kefir', 'skummet kulturmelk'], synonymer: ['buttermilk', 'sour milk'], farge: '#fdfcf4', tetthet: 1.033,
-    deler: [{ sub: 'kasein', g: 27, form: 'bunnfall' }, { sub: 'laktose', g: 39 }, { sub: 'melkesyre', g: 9 }, { sub: 'NaOH', g: 2.7 }, { sub: 'melkefett', g: 15 }, { sub: 'KCl', g: 2.8 }, { sub: 'CaCl2', g: 0.9 }],
+    deler: [{ sub: 'kasein', g: 27, form: 'bunnfall' }, { sub: 'laktose', g: 39 }, { sub: 'melkesyre', g: 9 }, { sub: 'NaOH', g: 1.95 }, { sub: 'proteinsalt', g: 9 }, { sub: 'melkefett', g: 15 }, { sub: 'KCl', g: 1 }, { sub: 'CaCl2', g: 0.9 }],
     beskrivelse: 'Melk som melkesyrebakterier har surnet til pH ca. 4,4. Kaseinet har klumpet seg, så den er tykk. Bruser med natron.',
   }),
   vaeske({
@@ -86,7 +86,7 @@ export const HVERDAG: Substance[] = [
     beskrivelse: 'Hvite korn av teknisk kalsiumhypokloritt til svømmebasseng. Gir giftig klorgass med alle syrer, også eddik og sitronsaft.',
   }),
   fast({
-    id: 'klorkalk', navn: 'klorkalk', trivial: ['blekepulver', 'blekekalk'], synonymer: ['bleaching powder', 'chlorinated lime'], farge: '#fbfbf6', tetthet: 1.9, former: ['pulver'], ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS09'], H: ['H272', 'H302', 'H314', 'H400'], signal: 'Fare',
+    id: 'klorkalk', navn: 'klorkalk', trivial: ['blekepulver', 'blekekalk'], synonymer: ['bleaching powder', 'chlorinated lime', 'CaOCl2'], farge: '#fbfbf6', tetthet: 1.9, former: ['pulver'], ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS09'], H: ['H272', 'H302', 'H314', 'H400'], signal: 'Fare',
     deler: [{ sub: 'Ca(ClO)2', g: 50 }, { sub: 'CaCl2', g: 34 }, { sub: 'Ca(OH)2', g: 16 }],
     beskrivelse: 'Hvitt pulver av klor og lesket kalk, brukt til bleking og desinfeksjon. Gir giftig klorgass med syre.',
   }),

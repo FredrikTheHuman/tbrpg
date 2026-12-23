@@ -5,7 +5,7 @@ import { erMesh, koble } from './equipment-material.ts';
 import { brennmateriale, filtermateriale, lysskjaer, papirmateriale, utstyrsglass } from './equipment-glass.ts';
 import { Fangst, Jernspon, klemAapning, Kromatogram } from './equipment-innhold.ts';
 import { MM_VINKEL } from './equipment-trykk.ts';
-import { G, klem, mot, nb, storrelsestall, tall, type Oppdater, type Oppforsel } from './equipment-hjelp.ts';
+import { G, klem, mot, nb, ringmerke, storrelsestall, tall, type Oppdater, type Oppforsel } from './equipment-hjelp.ts';
 import { elektrode } from './equipment-elektrode.ts';
 import { Glimt, STROM } from './equipment-strom.ts';
 import { EKSTRA } from './equipment-ekstra.ts';
@@ -127,7 +127,7 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   magnet: (r) => { const j = new Jernspon(r); return (_s, _a, _dt, k) => j.oppdater(k.visuell); },
   drapeteller: (r) => { const v = r.vaeske('vaeske'); return (_s, _a, _dt, k) => v?.sett(volum(k), k.visuell); },
   sproyteflaske: (r) => { const v = r.vaeske('vaeske'); return (_s, _a, _dt, k) => v?.sett(k.visuell === undefined ? 400 : volum(k), k.visuell); },
-  pipette: (r) => {
+  pipette: (r) => { ringmerke(r);
     const v = { 10: r.vaeske('vaeske10'), 25: r.vaeske('vaeske25') };
     return (_s, _a, _dt, k) => { const n = String(k.storrelse ?? '25').startsWith('1') ? 10 : 25; for (const q of [10, 25] as const) { r.vis('glass' + q, q === n); r.vis('vaeske' + q, q === n); } v[n]?.sett(volum(k), k.visuell); };
   },

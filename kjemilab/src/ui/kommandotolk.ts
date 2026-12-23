@@ -422,7 +422,7 @@ function stoffEllerUtstyr(verb: Verb | '', rest: string, k: TolkKontekst, hele: 
   // Ikke noe stoff: skrivefeil i utstyr, et forsøk i håndboka, eller noe vi ikke har
   const veid = /\d\s*(?:g|mg|kg|gram|mol|mmol|mol\/l|M|%|dråper?)\s+\S/.test(rest), t = k.kjemi.tolk(d.hva), u = !veid && !t.forslag?.length && (!verb || fram) ? finnUtstyrITekst(rest, true) : null; if (u) return lag.utstyr(u, k);
   const f = !verb ? finnForsok(rest, k) : null; if (f) return f;
-  if (t.feil && /mengde|større enn|Så mye|Prosent|Temperatur|tungtløselig|løses ikke/i.test(t.feil)) return ukjent(t.feil);
+  if (t.feil && /mengde|større enn|Så mye|Prosent|Temperatur|tungtløselig|løses ikke/i.test(t.feil) && !t.savnet || t.feil && t.savnet && !t.forslag?.length && !finnUtstyrITekst(stoffordet(d.hva))) return ukjent(t.feil);
   if (/^(?:[\d.,]+\s*(?:ml|l|dl|cl|g|mg|gram|m|mol(?:\/l)?|dråper?|stk|%)?\s*)+$/i.test(d.hva)) return ukjent('Hvilket stoff? Skriv navnet eller formelen også, for eksempel «50 mL saltsyre».');
   const bo = rest.length > 4 && !t.forslag?.length ? finnAlle(rest, k)[0] : null; if (bo) return { slag: 'velg', objekt: bo, handlinger: [] };
   if (t.forslag?.length) return lag.ukjentStoff(t);

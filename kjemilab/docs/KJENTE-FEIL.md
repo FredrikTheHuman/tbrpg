@@ -27,4 +27,3 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 
 ## Fra den som laget ekstrautstyret (gjelder src/ui og tools)
 56. Folieskåla under korken får mørke felt når det står mørkt utstyr nær. Sjekk speilingen.
-58. Oppslaget i src/chem/search.ts og parse.ts gir fortsatt et svar på ord det ikke kjenner («saft» → natriumklorid, «eddk» → 1,2-dikloretan). Skrivefeltet stopper dem nå selv (src/ui/sikker.ts), men andre som kaller `tolk()` direkte, får feil stoff. Oppskrift i motorfeil/punkt58-oppslaget-gjetter-paa-korte-ord.md.

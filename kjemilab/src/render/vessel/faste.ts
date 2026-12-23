@@ -189,7 +189,7 @@ export class FasteStoffer {
 
   private lag(f: SolidVisual, nokkel: string, nr: number, paa: Gruppe | null = null): Gruppe {
     const [cm3, maks] = f.sub === 'kaalblad' ? KAAL : STYKK[f.form] ?? STYKK.biter, fro = [...f.sub].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) + nr;
-    const kaal = f.sub === 'kaalblad', poro = kaal ? 0.65 : f.form === 'krystaller' || f.form === 'granulat' || f.form === 'spon' ? 0.6 : 1, V = Math.max(1e-4, f.volum * poro);
+    const kaal = f.sub === 'kaalblad', poro = kaal || f.form === 'stang' ? 0.65 : f.form === 'krystaller' || f.form === 'granulat' || f.form === 'spon' ? 0.6 : 1, V = Math.max(1e-4, f.volum * poro);
     const ant = Math.max(1, Math.min(maks, Math.round(V / cm3))), skala = Math.cbrt(V / ant / cm3), { g, ligger, lengde } = paa ? { g: viklet(V), ligger: 0.18, lengde: 1 } : form(f.form, f.sub, cm3, fro, f.boyd);
     const inner = this.p.inner, r = slump(fro + 99), bunn = inner[0][1], flyter = f.hvor === 'flyter';
     const Rb = Math.max(0.25, profileRadius(inner, bunn + Math.max(0.35, lengde * 0.12))), R = Rb * 0.93, M: Matrix4[] = [];
@@ -213,10 +213,14 @@ export class FasteStoffer {
     };
     if (paa) M.push(paa.M[0].clone());
     for (let i = 0; i < ant && !paa; i++) {
-      const s = ant === 1 ? skala : skala * (0.72 + 0.56 * r()), a = r() * 2 * Math.PI, d = lang ? 0 : Math.sqrt(r()) * Math.max(0, R - lengde * s * (kaal ? 0.4 : 0.42)) * (kaal ? 1 : ant > 30 ? Math.min(1, 0.45 + (ant / maks) * 1.2) : 0.8);
+      const s = ant === 1 || f.form === 'stang' ? skala : skala * (0.72 + 0.56 * r()), a = r() * 2 * Math.PI, d = lang ? 0 : Math.sqrt(r()) * Math.max(0, R - lengde * s * (kaal ? 0.4 : 0.42)) * (kaal ? 1 : ant > 30 ? Math.min(1, 0.45 + (ant / maks) * 1.2) : 0.8);
       let x = d * Math.cos(a), z = d * Math.sin(a);
       const smal = f.form === 'plate' || f.form === 'strimmel' ? Math.min(1, (1.15 * Rb) / ((boks.max.z - boks.min.z) * s)) : 1; // i et trangt glass er platene smalere og tykkere
-      if (lang) {
+      if (f.form === 'stang' && this.p.height < 4 && lengde * s < 2.3 * inner[inner.length - 1][0]) {
+        // I en skål ligger stengene side om side, med endene mot glasset.
+        const L = lengde * s, tyk = ligger * s, side = (i - (ant - 1) / 2) * tyk * 2.15, v = lang0 + (r() - 0.5) * 0.02, ende = Math.min(inner[inner.length - 1][0] - 0.05, Math.hypot(L / 2, Math.abs(side) + tyk));
+        q.setFromAxisAngle(e.set(0, 1, 0), v).multiply(new Quaternion().setFromAxisAngle(e.set(1, 0, 0), r() * 6.283)); pos.set(side * Math.sin(v), gulv(ende, 0) + tyk + 0.02, side * Math.cos(v));
+      } else if (lang) {
         // Lange stykker står på skrå: nedre ende mot bunnen ved den ene veggen, øvre mot den andre. De ligger side om side
         // i nesten samme retning, slik en bunt legger seg når den slippes ned, og går derfor ikke gjennom hverandre.
         const L = lengde * s, tyk = Math.max(ligger * 2.1 * s, f.form === 'strimmel' || f.form === 'plate' ? 0.14 * s : 0) / smal, plass = Math.max(1, Math.floor((1.5 * Rb) / tyk)), rad = Math.floor(i / plass), paRad = Math.min(plass, ant - rad * plass);

@@ -12,6 +12,10 @@ export const nb = (x: number, d: number): string => x.toFixed(d).replace('.', ',
 /** Glatter mot målet med tidskonstant T. dt = 0 hopper rett dit. */
 export const mot = (v: number, m: number, dt: number, T: number): number => (dt <= 0 ? m : v + (m - v) * (1 - Math.exp(-dt / T)));
 export const glatt = (a: number, b: number, x: number): number => { const t = klem((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** Ringmerket på en pipette er 0,4 mm høyt i modellen, og det blir borte på en armlengdes avstand. Her er det 1 mm. */
+export function ringmerke(r: Rigg): void {
+  for (const m of r.medMat('merkestrek')) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox!, k = 2.5; m.position.y += m.scale.y * ((b.min.y + b.max.y) / 2) * (1 - k); m.scale.y *= k; m.updateMatrix(); }
+}
 /** Fast tilfeldig tall 0..1 for indeks i. */
 export const slump = (i: number): number => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 

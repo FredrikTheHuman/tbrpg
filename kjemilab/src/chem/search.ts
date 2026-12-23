@@ -70,7 +70,7 @@ const VANLIG: Record<SubstanceId, number> = Object.fromEntries((
   [[30, 'H2O NaCl HCl NaOH CuSO4_5H2O H2SO4 NH3 Zn Mg Cu Fe etanol eddik fenolftalein bromtymolblatt CaCO3 NaHCO3 KMnO4 H2O2 glukose sakkarose stivelse etansyre'],
     [22, 'HNO3 KOH AgNO3 KI I2 CaCl2 CO2 O2 H2 MnO2 Na2CO3 KCl KNO3 FeSO4_7H2O FeCl3_6H2O BaCl2_2H2O Pb(NO3)2 Ca(OH)2 kalkvann CuO S C Na K Al propanon universalindikator rodkalsaft klorin askorbinsyre sitronsyre_H2O oksalsyre_2H2O MgSO4_7H2O Na2S2O3_5H2O CoCl2_6H2O NH4Cl heptan metyloransje'],
     [14, 'NaClO Na2SO4 K2CrO4 K2Cr2O7 KSCN Zn(NO3)2_6H2O ZnSO4_7H2O AlCl3_6H2O NiSO4_6H2O Cu(NO3)2_3H2O MgCl2_6H2O SrCl2_6H2O LiCl KBr Na2CO3_10H2O Fe2O3 NH4NO3 H3PO4 propan-2-ol propan-1-ol butan-1-ol etyletanoat metansyre salisylsyre acetylsalisylsyre metylrodt metylenblatt CH3COONa_3H2O solsikkeolje oppvaskmiddel lakmus stivelseslosning Na2H2EDTA_2H2O gjaer'],
-    [7, 'metanol heksan sykloheksan sykloheksen glyserol benzosyre fruktose laktose melk cola sitronsaft Pb Ag Sn CaO MgO ZnO CuSO4 FeCl3 CuCl2_2H2O CuCl2 butan propan metan']] as [number, string][]
+    [7, 'metanol heksan sykloheksan sykloheksen glyserol benzosyre fruktose laktose melk cola sitronsaft Pb Ag Sn CaO MgO ZnO CuSO4 FeCl3 CuCl2_2H2O CuCl2 butan propan metan propen pentan']] as [number, string][]
 ).flatMap(([p, l]) => l.split(' ').map((id) => [id, p])));
 
 const GRUPPER: [string[], (s: Substance, n: string) => boolean][] = [
@@ -118,7 +118,7 @@ function lagPost(s: Substance): Post {
   const eget = s.blanding ? 75 : 40;
   legg(s.navn, eget);
   // «Kobber(II)klorid» uten noe mer er saltet slik det selges, med krystallvann når det finnes
-  legg(s.navn.replace(/^\([RSEZ]\)-|\s+\([^)]*[a-zæøå%\d][^)]*\)/g, ''), /\(vannfritt\)$/.test(s.navn) ? 20 : eget - 1);
+  legg(s.navn.replace(/^\([RSEZ]\)-|\s+\([^)]*[a-zæøå%\d][^)]*\)/g, ''), /\(vannfritt\)$/.test(s.navn) && !s.trivial.includes(s.navn.slice(0, -12)) ? 20 : eget - 1);
   s.trivial.forEach((t, i) => legg(t, i ? 36 : 39, t));
   kortformer(s.navn, 34);
   s.synonymer.forEach((t) => legg(t, 26, t));

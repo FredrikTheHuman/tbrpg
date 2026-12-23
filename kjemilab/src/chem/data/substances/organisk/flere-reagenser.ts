@@ -113,6 +113,13 @@ export const FLERE_REAGENSER: Substance[] = [
     beskrivelse: 'Hvit oppslemming av omtrent 10 % kalsiumhydroksid i vann. Faststoffet synker til bunns, og over står det klart kalkvann. Brukes til å hvitte murer.',
   }),
   vaeske({
+    // Regnet som ren Na₂SiO₃. Handelsvaren har mer silika (SiO₂:Na₂O ca. 3,3) og er litt mindre basisk
+    id: 'vannglass', navn: 'vannglass (36 %)', trivial: ['vannglass', 'natronvannglass', 'vannglassløsning'], synonymer: ['water glass', 'sodium silicate solution', 'waterglass'], farge: '#ffffff', tetthet: 1.37,
+    deler: [{ sub: 'Na2SiO3', g: 493 }],
+    ghs: ['GHS05', 'GHS07'], H: ['H315', 'H318', 'H335'], signal: 'Fare',
+    beskrivelse: 'Tyktflytende, sterkt basisk løsning med omtrent 36 % natriumsilikat. Syre gjør den til en gelé av kiselgel. Krystaller av fargede metallsalter vokser opp som planter i løsningen når den er tynnet ut.',
+  }),
+  vaeske({
     id: 'glyoksal40', navn: 'glyoksalløsning (40 %)', trivial: ['glyoksal', 'oksaldehyd', 'glyoksalløsning'], synonymer: ['glyoxal', 'glyoxal solution'], klasse: ['organisk'], farge: '#fdf9e2', tetthet: 1.265,
     deler: [{ sub: 'glyoksal', g: 506 }],
     ghs: ['GHS07', 'GHS08'], H: ['H315', 'H317', 'H319', 'H332', 'H341'], signal: 'Advarsel',

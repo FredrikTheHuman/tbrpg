@@ -1,6 +1,7 @@
 /** Organiske og biokjemiske reaksjoner: estere, oksidasjon av alkoholer, påvisningsreaksjoner, polymerer, enzymer og fargereaksjoner. */
 import type { KineticReaction, RateCtx, Ref } from '../../types.ts';
 import { cH, cOH, C, enzym, finnes, forlopt, klem, met, rx, spalt, terskel, tot, vaat, varmer } from './felles.ts';
+import { osmoseHemming } from './naturstoffer.ts';
 
 /** mol/L regnet over hele væsken når det er lite vann (konsentrert blanding av syre og alkohol), ellers i vannfasen. */
 const blandet = (x: RateCtx) => { const V = x.V + x.Vorg; return V > 1e-7 && x.n('H2O') / V < 25; };
@@ -456,16 +457,19 @@ const synteser: KineticReaction[] = [
 const pHklokke = (x: RateCtx, opt: number, b: number) => Math.exp(-Math.pow((x.pH - opt) / b, 2));
 /** Gram gjær; stoffmengden regnes per karbonatom (24,6 g/mol). */
 const gGjaer = (x: RateCtx) => x.n('s:gjaer') * 24.63;
-const gjaerFart = (x: RateCtx) => 2e-6 * gGjaer(x) * enzym(x, 'enz:gjaer') * Math.exp((-50000 / 8.314) * (1 / Math.min(x.T, 312) - 1 / 308)) * pHklokke(x, 5, 2.5) * klem(1 - tot(x, 'aq:etanol') / 2.6)
+const gjaerFart = (x: RateCtx) => 2e-6 * gGjaer(x) * enzym(x, 'enz:gjaer') * Math.exp((-50000 / 8.314) * (1 / Math.min(x.T, 312) - 1 / 308)) * pHklokke(x, 5, 2.5) * klem(1 - tot(x, 'aq:etanol') / 2.6) * osmoseHemming(x)
   / (1 + Math.exp((x.T - 317) / 1.5)); // over 40 °C mister cellene evnen til å gjære lenge før enzymene er ødelagt (anslag: 0,93 ved 40 °C, 0,32 ved 45 °C)
+const DEIG = 'Deigen hever. Gjæren lager karbondioksid, og gassen blir fanget som små bobler i den seige deigen.';
 const GJAER = { observasjon: 'Det begynner å boble, og det legger seg skum på toppen. Det lukter gjær. Ledes gassen i kalkvann, blir det blakt.', forklaring: 'Gjærceller får energi ved å bryte ned sukker til etanol og CO₂ uten oksygen. Det går best ved 30–35 °C. Over 50 °C dør gjæren, og ved ca. 15 % etanol stopper den.' };
 
+/** Så mye mel at blandingen er en deig: gassen kommer ikke ut, og deigen eser opp i stedet. */
+const deig = (x: RateCtx) => 162 * x.n('s:stivelse') + 162 * (x.n('s:hvetemel_masse') + x.n('s:grovt_mel_masse')) > 700 * x.V;
 /**
  * Honning har fire sukkerarter. Bare den det er mest av, meldes, og først når væska nærmer seg metning med CO₂ (0,019 mol/L målt ved
  * 35 °C) og boblene er på vei. De første minuttene løser gassen seg i væska, og da er det ingenting å se.
  */
 const mestSukker = (st: string) => (x: RateCtx) =>
-  (['glukose', 'fruktose', 'sakkarose', 'maltose'].every((q) => q === st || x.c(`aq:${q}`) <= x.c(`aq:${st}`)) && x.c('aq:CO2') > 0.015 ? undefined : null);
+  (['glukose', 'fruktose', 'sakkarose', 'maltose'].every((q) => q === st || x.c(`aq:${q}`) <= x.c(`aq:${st}`)) && (deig(x) ? x.c('aq:etanol') > 0.02 : x.c('aq:CO2') > (x.stir > 0.3 ? 8e-3 : 0.015)) ? (deig(x) ? DEIG : undefined) : null);
 const amylaseFart = (x: RateCtx) => (x.V * tot(x, 'aq:amylase') * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310))) / (1 + ((x.c('aq:I2') + x.c('aq:I3-')) / 3e-4) ** 2);
 const syrehydrolyse = (x: RateCtx) => (x.pH > 2.5 ? 0 : 1.8e-7 * Math.min(cH(x), 6) * x.arr(120));
 
@@ -514,8 +518,8 @@ const bio: KineticReaction[] = [
     iakttas: (x) => (x.n('aq:stivelse') > 1e-7 ? null : undefined), observasjon: 'En prøve med jod blir ikke lenger rødbrun. Nøytralisert gir løsningen positiv Fehlings prøve.', forklaring: 'H⁺ katalyserer hydrolysen av bindingene mellom glukoseenhetene.',
   }),
   rx({
-    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x)), // Fehlings og Benedicts prøve slår ikke ut på et spor invertsukker: det trengs noen millimol per liter.
-    iakttas: (x) => (x.n('s:C') > 1e-6 || konsSvovel(x) > 0 || x.c('aq:NO3-') > 5 || tot(x, 'aq:glukose') + tot(x, 'aq:fruktose') < 5e-3 ? null : undefined),
+    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => { const v = x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x); if (v) x.mem.invertert = (x.mem.invertert ?? 0) + v * forlopt(x, 'invertert'); return v; }, // Fehlings og Benedicts prøve slår ikke ut på et spor invertsukker: det trengs noen millimol per liter.
+    iakttas: (x) => (x.n('s:C') > 1e-6 || x.n('s:gjaer') > 1e-6 || 4 * (x.mem.invertert ?? 0) < x.n('aq:glukose') + x.n('aq:fruktose') || konsSvovel(x) > 0 || x.c('aq:NO3-') > 5 || tot(x, 'aq:glukose') + tot(x, 'aq:fruktose') < 5e-3 ? null : undefined),
     observasjon: 'Ingenting synlig skjer, men etterpå gir løsningen positiv Fehlings prøve.', forklaring: 'Sukrose er ikke et reduserende sukker. Varm syre deler det i glukose og fruktose, som begge er reduserende. Blandingen kalles invertsukker.',
   }),
   ...([['maltose', { 'aq:glukose': 2 }], ['laktose', { 'aq:glukose': 1, 'aq:galaktose': 1 }]] as [string, Record<Ref, number>][]).map(([a, ut]) => rx({
@@ -532,6 +536,7 @@ const bio: KineticReaction[] = [
       const metall = tot(x, 'aq:Pb+2') + tot(x, 'aq:Hg+2') + tot(x, 'aq:Ag+') + 0.3 * tot(x, 'aq:Cu+2') * (x.pH < 9 ? 1 : 0), v = 0.05 * terskel(x.T, C(68), 2) + 0.05 * terskel(-x.pH, -1.5, 0.3) + 0.05 * terskel(tot(x, 'aq:etanol'), 8, 0.7) + 0.05 * met(metall, 0.03);
       return v < 1e-4 ? 0 : v * x.n('aq:protein');
     },
+    iakttas: (x) => (x.n('aq:lecitin') > 1e-6 ? 'Eggeplommen stivner til en fast, lysegul masse.' : undefined),
     observasjon: 'Den klare løsningen blir hvit og stivner i flak.', forklaring: 'Varme, syre, alkohol og tungmetallioner ødelegger den tredimensjonale formen til proteinet. Molekylene klumper seg sammen. Prosessen kan ikke snus.', effekter: { form: 'bunnfall' },
   }),
   // Nitrering av tyrosin og tryptofan; ett tyrosin per ca. 24 aminosyrer. Gul etter et halvt minutt i kald konsentrert syre (anslag).
@@ -582,7 +587,7 @@ const farger: KineticReaction[] = [
       const k = tot(x, 'aq:Fe(CN)6-3') + 0.6 * tot(x, 'aq:Cu+2') + 0.4 * tot(x, 'aq:Fe+3') + 0.4 * tot(x, 'aq:ClO-') + 0.3 * tot(x, 'aq:MnO4-') + (x.n('s:Fe(OH)3') > 0 ? 2e-4 : 0) + (x.n('s:Cu(OH)2') > 0 ? 3e-4 : 0) + (x.n('s:Cu2(OH)2CO3') > 1e-6 ? 4e-3 : 0); // nyfelt kobberkarbonat er en svært finfordelt katalysator
       return k < 1e-8 ? 0 : 1000 * x.V * tot(x, 'aq:luminol') * Math.min(tot(x, 'aq:H2O2'), 0.1) * Math.min(k, 5e-3) * terskel(x.pH, 9.3, 0.4) * x.arr(30);
     },
-    observasjon: 'Løsningen lyser blått. Er rommet mørkt, ser du det godt, og lyset avtar i løpet av et par minutter.', forklaring: 'Hydrogenperoksid oksiderer luminol til 3-aminoftalat i en eksitert tilstand, som sender ut blått lys (425 nm). Det kalles kjemiluminescens. Jern- og kobberioner er katalysatorer, også jernet i blod.', effekter: { lys: { farge: '#2456ff', styrke: 150 } },
+    observasjon: 'Løsningen lyser blått. Er rommet mørkt, ser du det godt, og lyset avtar i løpet av et par minutter.', forklaring: 'Hydrogenperoksid oksiderer luminol til 3-aminoftalat i en eksitert tilstand, som sender ut blått lys (425 nm). Det kalles kjemiluminescens. Jern- og kobberioner er katalysatorer, også jernet i blod.', effekter: { lys: { farge: '#304eff', styrke: 150 } },
   }),
   rx({
     id: 'krystallfiolett-base', navn: 'Krystallfiolett og hydroksid', type: ['organisk'], stoich: { 'aq:krystallfiolett+': -1, 'aq:OH-': -1, 'aq:krystallfiolettkarbinol': 1 }, krever: ['aq:krystallfiolett+'], rate: (x) => (x.pH < 9 ? 0 : 0.2 * x.V * tot(x, 'aq:krystallfiolett+') * cOH(x) * x.arr(60)),

@@ -8,7 +8,7 @@ import type { Tolkning } from './tjenester.ts';
 
 export const ukjent = (feil: string, mente?: string[]): Kommando => ({ slag: 'ukjent', feil, handlinger: [], ...(mente?.length ? { mente } : {}) });
 /** Ordet er ikke et stoff laben er sikker på. Forslagene kan velges i lista. */
-export const ukjentStoff = (t: Tolkning): Kommando => ukjent(`${t.feil} Velg i lista, eller skriv navnet helt ut.`, t.forslag?.map((x) => x.via ?? x.stoff.navn));
+export const ukjentStoff = (t: Tolkning): Kommando => ukjent(t.savnet ? t.feil! : `${t.feil} Velg i lista, eller skriv navnet helt ut.`, t.forslag?.map((x) => x.via ?? x.stoff.navn));
 const gjor = (tekst: string, handlinger: Action[], merk?: string): Kommando => ({ slag: 'handling', tekst, handlinger, ...(merk ? { merk } : {}) });
 const har = (o: LabObject, tag: string, k: TolkKontekst) => !!k.def(o)?.tags.includes(tag as never);
 const norskTall = (n: number) => String(n).replace('.', ',');

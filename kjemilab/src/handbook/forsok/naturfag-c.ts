@@ -1568,10 +1568,10 @@ const ENERGI_MAT: Forsok = {
 
 // ------------------------------------------------------------------------------------------------ N33
 
-/** Metall, form, masse (g), plass fra venstre og navnet på målingene. Volumene er 10, 10, 10 og 12 cm³. Større stenger ville stukket opp av vannet. */
-const METALLER: { id: string; g: number; form: 'stang' | 'klump'; x: number; navn: string; merke: string }[] = [
-  { id: 'Al', g: 27, form: 'stang', x: -0.18, navn: 'aluminium', merke: 'Aluminium' }, { id: 'Fe', g: 78.7, form: 'stang', x: -0.05, navn: 'jern', merke: 'Jern' },
-  { id: 'Cu', g: 89.6, form: 'stang', x: 0.08, navn: 'kobber', merke: 'Kobber' }, { id: 'Zn', g: 85.6, form: 'klump', x: 0.21, navn: 'ukjent metall', merke: 'Ukjent' },
+/** Metall, masse (g) av tre like stenger, plass fra venstre og navnet på målingene. Volumene er 10, 10, 10 og 12 cm³. */
+const METALLER: { id: string; g: number; x: number; navn: string; merke: string }[] = [
+  { id: 'Al', g: 27, x: -0.18, navn: 'aluminium', merke: 'Aluminium' }, { id: 'Fe', g: 78.7, x: -0.05, navn: 'jern', merke: 'Jern' },
+  { id: 'Cu', g: 89.6, x: 0.08, navn: 'kobber', merke: 'Kobber' }, { id: 'Zn', g: 85.6, x: 0.21, navn: 'ukjent metall', merke: 'Ukjent' },
 ];
 /** Vei metallet i den nullstilte skåla, la det gli ned i sylinderen, og les av i øyehøyde. */
 const veiOgSenk = ({ id, x, navn }: (typeof METALLER)[number]): Action[] => [
@@ -1598,7 +1598,7 @@ const TETTHET: Forsok = {
   utstyr: [
     { type: 'vekt', navn: 'Vekt' },
     { type: 'malesylinder', navn: 'Målesylinder, 100 mL', antall: 4 },
-    { type: 'urglass', navn: 'Urglass, 10 cm', antall: 5 },
+    { type: 'urglass', navn: 'Urglass', antall: 5 },
     { type: 'magnet', navn: 'Magnet' },
   ],
   dessuten: ['Lommeregner', 'Tørkepapir'],
@@ -1606,7 +1606,7 @@ const TETTHET: Forsok = {
     { hva: { sub: 'Al', g: 27, form: 'stang' }, navn: 'Aluminium, Al, korte stenger', mengde: '27,0 g (10 cm³)' },
     { hva: { sub: 'Fe', g: 78.7, form: 'stang' }, navn: 'Jern, Fe, korte stenger', mengde: '78,7 g (10 cm³)' },
     { hva: { sub: 'Cu', g: 89.6, form: 'stang' }, navn: 'Kobber, Cu, korte stenger', mengde: '89,6 g (10 cm³)' },
-    { hva: { sub: 'Zn', g: 85.6, form: 'klump' }, navn: 'Ukjent metall i klumper (fasit: sink, Zn)', mengde: '85,6 g (12 cm³)' },
+    { hva: { sub: 'Zn', g: 85.6, form: 'stang' }, navn: 'Ukjent metall, korte stenger (fasit: sink, Zn)', mengde: '85,6 g (12 cm³)' },
     { hva: { sub: 'H2O', mL: 200 }, navn: 'Vann', mengde: '50 mL i hver målesylinder' },
   ],
   hms: {
@@ -1619,10 +1619,10 @@ const TETTHET: Forsok = {
   },
   oppsett: [
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.4, 0] },
-    { a: 'ta-fram', type: 'urglass', id: 'tom', storrelse: '100' }, { a: 'plasser', id: 'tom', i: 'vekt' },
-    ...METALLER.flatMap(({ id, g, form, x, merke }): Action[] => [
+    { a: 'ta-fram', type: 'urglass', id: 'tom' }, { a: 'plasser', id: 'tom', i: 'vekt' },
+    ...METALLER.flatMap(({ id, g, x, merke }): Action[] => [
       { a: 'ta-fram', type: 'malesylinder', id: `syl${id}`, storrelse: '100', at: [x, 0], etikett: merke },
-      { a: 'ta-fram', type: 'urglass', id: `skal${id}`, storrelse: '100', at: [x, 0.17], etikett: merke, innhold: [{ sub: id, g, form }] },
+      { a: 'ta-fram', type: 'urglass', id: `skal${id}`, at: [x, 0.17], etikett: merke, innhold: [{ sub: id, g, form: 'stang' }] },
     ]),
     { a: 'ta-fram', type: 'magnet', id: 'magnet', at: [0.34, 0.17] },
     { a: 'kamera', mot: ['vekt', 'sylAl', 'sylZn', 'skalAl', 'skalZn'], vinkel: [2, 24] },
@@ -1665,7 +1665,7 @@ const TETTHET: Forsok = {
     },
     {
       tekst: 'Prøv om magneten trekker på det ukjente metallet. Vei det, og mål volumet på samme måte. Regn ut tettheten, og let i tallene under «Bakgrunn». Hvilket metall er det?',
-      tips: 'Klumpene er ujevne, så her hjelper det ikke med linjal. Med vann går det like greit.',
+      tips: 'Det ukjente metallet er lysegrått, akkurat som aluminium. Fargen er altså ikke nok til å kjenne det igjen.',
       handlinger: [
         { a: 'kamera', mot: ['skalZn', 'magnet'], avstand: 0.42, vinkel: [2, 26] }, { a: 'test', verktoy: 'magnet', i: 'skalZn' },
         ...veiOgSenk(METALLER[3]), { a: 'kamera', mot: ['sylAl', 'sylZn'], avstand: 0.5, vinkel: [0, 3] }, vent(2),
@@ -1686,7 +1686,7 @@ const TETTHET: Forsok = {
   ],
   ligninger: ['ρ = m / V', 'V = V(etter) − V(før)'],
   sporsmal: [
-    { q: 'Det ukjente metallet veier mer enn jernet og mindre enn kobberet. Hvorfor kan du ikke finne ut hva det er fra massen alene?', a: 'Massen avhenger også av hvor stor biten er. Sinkbitene er lettere enn jern per kubikkcentimeter, men det er mer av dem. Du må dele på volumet for å kunne sammenlikne.' },
+    { q: 'Det ukjente metallet veier mer enn jernet og mindre enn kobberet. Hvorfor kan du ikke finne ut hva det er fra massen alene?', a: 'Massen avhenger også av hvor stor biten er. Sink er lettere enn jern per kubikkcentimeter, men det er mer av den. Du må dele på volumet for å kunne sammenlikne.' },
     { q: 'Du sager en kobberstang i to like deler. Hva skjer med massen, volumet og tettheten til hver del?', a: 'Massen og volumet blir halvparten. Tettheten er den samme.' },
     { q: 'Tinn har tettheten 7,3 g/cm³. Kan du være sikker på at metallet ikke er tinn?', a: 'Ikke helt. Leser du av en halv milliliter feil, blir svaret et sted mellom 6,8 og 7,4 g/cm³. Med en større bit betyr feilen mindre, og da blir svaret sikrere.' },
     { q: 'En ring veier 5,8 g og har volumet 0,50 cm³. Rent gull har tettheten 19,3 g/cm³. Er ringen av rent gull?', a: 'Nei. Tettheten er 5,8 g / 0,50 cm³ = 11,6 g/cm³. Gullet er blandet med lettere metaller, eller så er ringen bare forgylt.' },

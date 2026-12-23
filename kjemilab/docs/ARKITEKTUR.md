@@ -71,6 +71,8 @@ Hfs/Hfl/Hfg, Tm, Tb, Tc, rho, Cp …).
 Alt som skrives inn, går gjennom `slaaOpp(ord)` i `chem/oppslag.ts`: `sikkert`, `spor` (ett til tre forslag, og ingenting i glasset) eller `ukjent`.
 `tolk(tekst)` i `parse.ts` leser i tillegg mengde, styrke og form. `sok()` i `search.ts` er bare for lister man velger fra, aldri for å bestemme et stoff.
 Nye navn legges som `trivial` eller `synonymer` på stoffet. Vanlige norske ord som blir tatt for et stoff, legges i `ordliste.ts`.
+Stoffer folk spør etter, men som laben ikke har (sprengstoff, svært giftige og ustabile stoffer, medisiner), står i `ikke-i-skapet.ts` med en grunn og det nærmeste som finnes.
+Et salt uten hydrat i navnet er varen slik den selges: «kobber(II)klorid» er dihydratet. Vil man ha det tørre, skriver man «vannfritt».
 Vekten av ett stykke (`stykk`) og løs romtetthet (`romvekt`) står på varen. Fasiten er `tests/oppslag-ord.test.ts` med ordlistene i `tests/data/`.
 
 ## Grafikk

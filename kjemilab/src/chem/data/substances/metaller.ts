@@ -189,6 +189,7 @@ export const METALLER: Substance[] = [
     id: 'Au', formula: 'Au', navn: 'gull', cas: '7440-57-5', fase: 's', klasse: ['metall'],
     trivial: ['gullring', 'giftering', 'gullkjede', 'gullsmykke', 'bladgull'], synonymer: ['gold'], tetthet: 19.3, smp: 1064.2, kp: 2836, Hf: 0, Cp: 25.4, dHfus: 12.55, dHvap: 324,
     farge: '#dcaa3c', metallisk: true, former: ['trad', 'plate'], ghs: [],
+    flate: { folie: 10000 }, // bladgull, 0,1 µm: 2/(19,3 g/cm³ · 0,00001 cm)
     beskrivelse: 'Det edleste av bruksmetallene. Angripes ikke av luft eller enkeltsyrer, bare av kongevann og av cyanidløsning med oksygen.', paaHylla: true,
   },
   {

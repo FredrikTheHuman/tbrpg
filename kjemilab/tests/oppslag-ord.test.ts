@@ -8,6 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ERSTATNINGER, SAVNEDE } from '../src/chem/ikke-i-skapet.ts';
 import { slaaOpp } from '../src/chem/oppslag.ts';
 import { tolk } from '../src/chem/parse.ts';
 import { normaliser, postene } from '../src/chem/search.ts';
@@ -76,6 +77,21 @@ describe('mengder', () => {
   it('samme vare uten mengde får samme svar hver gang', () => {
     for (const o of ['salt', 'mel', 'eddik', 'sink', 'kobbersulfat']) expect(tolk(o)).toEqual(tolk(` ${o} `));
   });
+});
+
+describe('stoffer laben kjenner, men ikke har', () => {
+  it('får en grunn i hel setning, og foreslår bare noe som finnes', () => {
+    expect(SAVNEDE.filter((n) => { const s = slaaOpp(n); return s.slag !== 'ukjent' || !s.beskjed || !/^[A-ZÆØÅ].*\.$/.test(s.beskjed); })).toEqual([]);
+    expect(ERSTATNINGER.filter((n) => { const s = slaaOpp(n); return s.slag !== 'sikkert' || !!s.rettet || !s.stoff!.paaHylla; })).toEqual([]);
+  });
+  it.each([['neodym', /nesten aldri/], ['uran', /radioaktivt/], ['TNT', /sprengstoff/], ['sinksulfitt', /natriumsulfitt/], ['HNO2', /natriumnitritt/]])('%s', (ord, re) => { const t = tolk(`5 g ${ord}`); expect(t.reagens).toBeUndefined(); expect(t.savnet).toBe(true); expect(t.feil).toMatch(re); });
+  it('et navn på noe annet enn et metallsalt får ikke beskjed om ioner', () => { expect(slaaOpp('fosforjodid').beskjed).toBeUndefined(); });
+});
+
+describe('reagenser som selges i én styrke', () => {
+  it.each([['10 mL natronlut', 'NaOH', 30], ['10 mL kalilut', 'KOH', 30], ['5 g natronlut', 'NaOH', 30]])('%s', (q, sub, pst) => { const t = tolk(q); expect(t.reagens).toMatchObject({ sub, pst }); expect(t.advarsel).toMatch(/selges som/); });
+  it('styrken som er skrevet, gjelder', () => { expect(tolk('10 mL 2 M natronlut').reagens).toEqual({ sub: 'NaOH', M: 2, mL: 10 }); expect(tolk('10 mL fortynnet natronlut').reagens?.M).toBe(1); });
+  it('metanal i mL er formalin, og metanalgass er gass', () => { expect(tolk('10 mL formaldehyd').reagens?.sub).toBe('formalin'); expect(tolk('10 mL metanalgass').reagens?.sub).toBe('metanal'); });
 });
 
 describe('formler med to bokstaver', () => {

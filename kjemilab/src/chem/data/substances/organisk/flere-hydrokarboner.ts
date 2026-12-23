@@ -498,7 +498,7 @@ export const FLERE_HYDROKARBONER: Substance[] = [
   },
   {
     id: 'trikloreten', formula: 'CHClCCl2', navn: 'trikloreten',
-    trivial: ['tri', 'trikloretylen'], synonymer: ['trichloroethylene', 'trichloroethene', 'TCE', 'C2HCl3', 'CHCl=CCl2'], cas: '79-01-6',
+    trivial: ['trikloretylen'], synonymer: ['trichloroethylene', 'trichloroethene', 'TCE', 'C2HCl3', 'CHCl=CCl2'], cas: '79-01-6',
     fase: 'l', tetthet: 1.4556, smp: -85, kp: 86.8, Hf: -43.6, Cp: 124.4, dHfus: 8.45, dHvap: 31.4,
     klasse: ['organisk'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     aq: { stoich: { trikloreten: 1 }, s: [[25, 0.128]] },
@@ -507,7 +507,7 @@ export const FLERE_HYDROKARBONER: Substance[] = [
   },
   {
     id: 'tetrakloreten', formula: 'CCl2CCl2', navn: 'tetrakloreten',
-    trivial: ['perkloretylen', 'per', 'tetrakloretylen'], synonymer: ['tetrachloroethylene', 'tetrachloroethene', 'perchloroethylene', 'C2Cl4', 'CCl2=CCl2'], cas: '127-18-4',
+    trivial: ['perkloretylen', 'tetrakloretylen'], synonymer: ['tetrachloroethylene', 'tetrachloroethene', 'perchloroethylene', 'C2Cl4', 'CCl2=CCl2'], cas: '127-18-4',
     fase: 'l', tetthet: 1.6133, smp: -22.1, kp: 121.2, Hf: -50.6, Cp: 143.4, dHfus: 10.88, dHvap: 34.68,
     klasse: ['organisk'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     aq: { stoich: { tetrakloreten: 1 }, s: [[25, 0.015]] },

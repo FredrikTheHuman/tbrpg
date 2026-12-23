@@ -38,16 +38,16 @@ Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksport
 | reagensrorstativ | Reagensrørstativ, 6 hull | hull1 … hull6 |
 | trefot | Trefot med keramisk nett | topp, under |
 | bunsenbrenner | Bunsenbrenner med slange | flamme, luftring, slange |
-| varmeplate | Varmeplate med magnetrører | topp, display, bryter_varme, bryter_ror |
+| varmeplate | Varmeplate med magnetrører | topp, display, bryter_varme, bryter_ror, nett |
 | rorermagnet | Rørermagnet | – |
-| vekt | Vekt 0,01 g | skal, display, tara |
+| vekt | Vekt 0,01 g | skal, display, tara, nett |
 | termometer | Termometer (væske i glass, −10–110 °C) | kule, topp |
 | temperatursensor | Digital temperatursensor | spiss, display |
-| phmeter | pH-meter (apparat) | display, kabel |
+| phmeter | pH-meter (apparat) | display, kabel, nett |
 | phelektrode | pH-elektrode | spiss, kabel |
 | konduktivitetsmaler | Ledningsevnemåler | display, spiss, kabel |
 | multimeter | Multimeter | display, pluss, minus |
-| stromforsyning | Strømforsyning 0–15 V | display, pluss, minus, bryter |
+| stromforsyning | Strømforsyning 0–15 V | display, pluss, minus, bryter, nett |
 | elektrode | Elektrodestang (materiale = state.sub: Cu, Zn, C, Pt, Fe, Ag, Pb, Ni, Mg, Al) | klemme, bunn |
 | saltbro | Saltbro (KNO3) | venstre, hoyre |
 | lyspaere | Lyspære i sokkel | pluss, minus, lys |
@@ -65,8 +65,8 @@ Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksport
 | flammetrad | Platinatråd for flammetest | spiss, grep |
 | lakmuspapir, phpapir | Lakmuspapir (rødt/blått), Universalindikatorpapir | spiss |
 | kromatografipapir, tlcplate | Kromatografipapir, TLC-plate | bunn, topp |
-| spektrofotometer | Kolorimeter/spektrofotometer | kyvette, display |
-| uvlampe | UV-lampe | lys |
+| spektrofotometer | Kolorimeter/spektrofotometer | kyvette, display, nett |
+| uvlampe | UV-lampe | lys, nett |
 | stoppeklokke | Stoppeklokke | display |
 | telys, stearinlys, alkoholbrenner | Telys, Stearinlys, Spritbrenner | flamme |
 | hoffmannapparat | Hofmanns spaltingsapparat (elektrolyse av vann) | pluss, minus, ror_h2, ror_o2 |
@@ -169,6 +169,10 @@ const k2 = makeCable(a, b, 0.3, 'ledning', { benk: kabelgulv(alle) }); // alle =
 const b = makeKrok(krokbane(w, id), farge); b.klemme;       // bøylen under en elektrode i et oppsamlingsrør; klemma festes i b.klemme
 ```
 
+**Gasslange og nettledning.** `src/render/scene/faste.ts` tegner en gasslange fra hver bunsenbrenner (ankeret `slange`) til et eget utløp på en av gasskranene, og en nettledning fra alt
+som har ankeret `nett`, over bakkanten av benken. Modellen lager bare strekkavlasteren (`nettkabel` i `tools/blender/utstyr_varme.py`). Det som går på batteri, har ikke ankeret. Slangene er ikke
+med i labverdenen, og kan verken velges eller stå i veien. Veien regnes ut i `scene/legging.ts` når noe er flyttet, og håndtaket på kranen (`rom.settKran`) står åpent mens brenneren er tent.
+
 | Felt i konteksten | når |
 |---|---|
 | `montert` | propell i sporet `aksel`: true. Løs propell legges flatt på benken |
@@ -192,18 +196,18 @@ Bygges med `tools/blender/utstyr.py --sett ekstra`, som ikke rører de andre pak
 
 | modell / id | navn | størrelser eller spor | ankere |
 |---|---|---|---|
-| smeltepunktapparat | Smeltepunktapparat | sporene `ror1`, `ror2`, `ror3` tar kapillarrør | ror1, ror2, ror3, lupe, display, start |
+| smeltepunktapparat | Smeltepunktapparat | sporene `ror1`, `ror2`, `ror3` tar kapillarrør | ror1, ror2, ror3, lupe, display, start, nett |
 | kapillarror | Kapillarrør | 100 mm, 1,06 mm² innvendig, rommer 0,1 mL | bunn, grep |
 | vannplante | Kvist av hornblad, 7 cm og 1,0 g | går ned i reagensrør og beger med snittflaten opp | boble, bunn, grep |
 | foliehylse | Hylse av aluminiumsfolie | settes i sporet `hylse` på et reagensrør på 16 × 160 mm | bunn, grep |
-| plantelampe | Plantelampe, 18 W hvit LED | – | lys, bryter, dimmer |
+| plantelampe | Plantelampe, 18 W hvit LED | – | lys, bryter, dimmer, nett |
 | matholder | Nål i kork på folieskål | sporet `naal` tar mat | naal, flamme, grep |
 | mat | Mat å brenne | `cashewnott` (halv, 0,5 g), `peanott` (0,65 g), `potetgull` (1,7 g), `knekkebrod` (1,6 g) | feste, flamme, grep |
 | dryppebrett | Dryppebrett med 12 brønner | hver brønn er en egen beholder, se under | bronn1, bronn12, topp |
 | metallstrimmel | Metallstrimmel med to kontakter | metallene fra `elektrode`, i `state.sub` | a, b, strimmel |
-| torkeskap | Tørkeskap 40–200 °C | sporene `hylle1`, `hylle2` | display, hylle1, hylle2, dor, foler |
+| torkeskap | Tørkeskap 40–200 °C | sporene `hylle1`, `hylle2` | display, hylle1, hylle2, dor, foler, nett |
 | eksikkator | Eksikkator med silikagel | sporet `plate` | plate, lokk |
-| analysevekt | Analysevekt 0,001 g, 220 g | sporet `skal` | display, tara, skal, dor |
+| analysevekt | Analysevekt 0,001 g, 220 g | sporet `skal` | display, tara, skal, dor, nett |
 
 `tlckammer` er et glass med profil (62 mm lysning, 105 mm høyt) og sporet `i`. Lokket er modellen `tlclokk`, som kammeret tegner selv når `state.lokk` er sann (`EquipmentDef.lokkmodell`). `uvlampe` har fått bølgelengden 254 nm og sporet `under` til en TLC-plate. `lighter` har fått festepunktet `slange`.
 

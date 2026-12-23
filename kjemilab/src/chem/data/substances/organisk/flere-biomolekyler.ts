@@ -118,7 +118,7 @@ export const FLERE_BIOMOLEKYLER: Substance[] = [
     id: 'lecitin', formula: 'C42H80NO8P', navn: 'fosfatidylkolin',
     trivial: ['lecitin', 'soyalecitin', 'fosfolipid'], synonymer: ['lecithin', 'phosphatidylcholine', 'E322'], cas: '8002-43-5',
     fase: 's', tetthet: 1.03, Hf: -1850,
-    klasse: ['organisk', 'biomolekyl'], former: ['klump', 'granulat'], farge: '#c99a45', org: 50, etanol: 20,
+    klasse: ['organisk', 'biomolekyl'], former: ['klump', 'granulat'], farge: '#c99a45', org: 50, etanol: 20, aq: { stoich: { lecitin: 1 }, fri: true, k: 0.01 },
     ghs: [],
     beskrivelse: 'Brungul, voksaktig masse fra soya og eggeplomme. Fosfolipid som får fett og vann til å blande seg, brukt i majones og sjokolade.', paaHylla: true,
   },

@@ -109,8 +109,9 @@ export const stor = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 const ref = (id: string): Ref => (id === 'H2O' ? 'H2O' : 'aq:' + id);
 
+const ALKALI = new Set(['Na+', 'K+', 'Li+']); // ioneparene med dem er så svake at de ikke hører hjemme i en ligning
 /** Setter inn den arten hver komponent faktisk foreligger som (NH3 i basisk, CO2 i sur løsning, komplekser …). */
-export function medDominerende(st: Record<string, number>, sys: System, L: Losning, db: ChemDb, partner?: (komponent: string) => boolean): Record<string, number> {
+export function medDominerende(st: Record<string, number>, sys: System, L: Losning, db: ChemDb, partner?: (komponent: string, med: string) => boolean): Record<string, number> {
   const rest: Record<string, number> = { ...st }, ut: Record<string, number> = {}, ferdig = new Set<string>();
   const legg = (d: Record<string, number>, k: string, v: number) => { d[k] = (d[k] ?? 0) + v; };
   const rang = (c: string) => { const z = db.comp.get(c)!.charge; return c === 'NH4+' ? 1 : z > 0 ? 0 : 2; };
@@ -121,7 +122,7 @@ export function medDominerende(st: Record<string, number>, sys: System, L: Losni
     let best = neste, mx = 0;
     sys.species.forEach((id, i) => {
       const sp = db.spes.get(id)!, v = sp.stoich[neste] ?? 0;
-      if (v <= 0 || sp.ionepar || Object.keys(sp.stoich).some((k) => k !== neste && (ferdig.has(k) || (partner && k !== 'H+' && !(k in st) && !partner(k))))) return;
+      if (v <= 0 || sp.ionepar || Object.keys(sp.stoich).some((k) => k !== neste && (ferdig.has(k) || (!(k in st) && ALKALI.has(k)) || (partner && k !== 'H+' && !(k in st) && !partner(k, neste))))) return;
       if (v * L.n[i] > mx) { mx = v * L.n[i]; best = id; }
     });
     const sp = db.spes.get(best)!, k = rest[neste] / sp.stoich[neste];
@@ -145,13 +146,20 @@ export function fellingsligning(i: StoffInfo, pH: number): string {
 
 /** Oppløsning skrevet med artene som faktisk dannes: 'AgCl(s) + 2NH₃(aq) → Ag(NH₃)₂⁺(aq) + Cl⁻(aq)'. `blir`: bunnfallet ionene går over i med en gang.
  * `partner`: er det nok av en komponent i løsningen til at den kan stå i ligningen? Et snev av jern(III) forklarer ikke at salisylsyre løses. */
-export function opplosningsligning(i: StoffInfo, sys: System, L: Losning, db: ChemDb, pH: number, blir?: StoffInfo, partner?: (komponent: string) => boolean): string {
+export function opplosningsregnskap(i: StoffInfo, sys: System, L: Losning, db: ChemDb, blir?: StoffInfo, partner?: (komponent: string, med: string) => boolean): Record<Ref, number> {
   const st: Record<string, number> = { ...i.s.aq!.stoich, H2O: i.s.aq!.h2o ?? 0 }, ut: Record<Ref, number> = { ['s:' + i.s.id]: -1 };
   if (blir) {
     const b = blir.s.aq!, kat = Object.keys(st).find((k) => k !== 'H+' && b.stoich[k] && db.comp.get(k)!.charge > 0)!, f = st[kat] / b.stoich[kat];
     ut['s:' + blir.s.id] = f; for (const k in b.stoich) st[k] = (st[k] ?? 0) - f * b.stoich[k]; st.H2O -= f * (b.h2o ?? 0);
   }
+  // Et surt salt gir først det anionet det er bygd av, også når litt av det protolyseres videre: NaHSO₄ → Na⁺ + HSO₄⁻.
+  let anion = '';
+  if (st['H+'] > 0) for (let j = 0; j < sys.ns; j++) {
+    const sp = db.spes.get(sys.species[j])!, k = Object.keys(sp.stoich).find((q) => q !== 'H+');
+    if (k && sp.stoich['H+'] === st['H+'] && st[k] === sp.stoich[k] && Object.keys(sp.stoich).length === 2 && Object.keys(st).some((q) => ALKALI.has(q) && st[q] > 0) && L.n[j] > 0.05 * (sys.species.reduce((q, id, a) => q + L.n[a] * (db.spes.get(id)!.stoich[k] ?? 0), 0))) { anion = sp.id; delete st[k]; delete st['H+']; break; }
+  }
   const d = medDominerende(st, sys, L, db, partner);
   for (const k in d) ut[ref(k)] = d[k];
-  return lagLigning(forkort(ut), { basisk: pH > 7.5 });
+  if (anion) ut[ref(anion)] = 1;
+  return forkort(ut);
 }

@@ -252,4 +252,27 @@ export const FLERE_KOMPONENTER: ComponentDef[] = [
   { id: '1-fenyletan-1,2-diol', formula: 'C8H10O2', charge: 0, navn: '1-fenyletan-1,2-diol', Hf: -394.2, kow: 1 },
   { id: 'limonen-1,2-diol', formula: 'C10H18O2', charge: 0, navn: 'limonen-1,2-diol', Hf: -552.4, kow: 1 },
   { id: 'pinandiol', formula: 'C10H18O2', charge: 0, navn: 'pinandiol', Hf: -514.4, kow: 1 },
+  // ---------------------------------------------------------------- mat og hverdag
+  // Karboksylat-, fosfat- og histidingruppene på proteinet, per tre protoner. pKa 4,0, 4,8 og 6,5 ved ionestyrken i melk; massen er et anslag
+  { id: 'proteinbuffer-3', formula: 'C18H25N4O10', charge: -3, navn: 'syregrupper på protein', Hf: -2080, lambda0: 40 },
+  { id: 'soyaprotein-2', formula: 'C119H185N32O37S', charge: -2, navn: 'soyaprotein', Hf: -12200, kolloid: { spredning: 450, farge: '#fbf6e2', klarOver: 12 }, skum: 0.3 },
+  // Gelatinkjedene er tvunnet sammen til et nett. 1 % er 4 mmol/L og gir en stiv gelé
+  { id: 'gelatingel', formula: 'C102H151N31O39', charge: 0, navn: 'gelatin (stivnet til gelé)', Hf: -12640, kow: 1e-6, gel: 1.5e-3 },
+  { id: 'gelatinpeptider', formula: 'C102H171N31O49', charge: 0, navn: 'peptider av gelatin', Hf: -15460, kow: 1e-6 },
+  { id: 'lecitin', formula: 'C42H80NO8P', charge: 0, navn: 'lecitin', Hf: -1850, kow: 0.5, skum: 0.05 },
+  // Fibrene etter klorin: korte kjeder der svovelbroene er oksidert. Hf er satt så hvert oksygenatom frigir 150 kJ/mol (anslag)
+  { id: 'keratinpeptid-', formula: 'C16H27N4O11', charge: -1, navn: 'peptider av ull', Hf: -1814, lambda0: 25, bands: [{ nm: 380, eps: 25, fwhm: 110 }] },
+  { id: 'silkepeptid-', formula: 'C10H15N4O7', charge: -1, navn: 'peptider av silke', Hf: -1054, lambda0: 25, bands: [{ nm: 380, eps: 20, fwhm: 110 }] },
+  { id: 'bromelain', formula: 'C1050H1610N290O310S11', charge: 0, navn: 'fruktprotease (bromelain)', Hf: -108000, kow: 1e-6 },
+  // Cyanidin-3-glukosid. Referansen er den fargeløse hemiketalen, som er den vanligste formen fra pH 4 til 7
+  { id: 'baerantocyanin', formula: 'C21H22O12', charge: 0, navn: 'antocyanin fra bær (fargeløs form)', Hf: -2000, kow: 0.02 },
+  { id: 'baerkalkon', formula: 'C21H22O12', charge: 0, navn: 'antocyanin fra bær (åpnet av base, gul)', Hf: -2010, kow: 0.02, bands: [{ nm: 375, eps: 24000, fwhm: 85 }] },
+  // Ternatin holder på fargen til pH 8 fordi sidegruppene legger seg over ringen og skjermer mot vann
+  { id: 'ternatin', formula: 'C33H40O21', charge: 0, navn: 'ternatin (blå form)', Hf: -3000, kow: 1e-4, bands: [{ nm: 574, eps: 19000, fwhm: 62 }, { nm: 620, eps: 18000, fwhm: 42 }, { nm: 540, eps: 7000, fwhm: 60 }] },
+  // Toppene til feofytin a i 90 % aceton: Lorenzen og Jeffrey (UNESCO 35, 1980)
+  { id: 'feofytin', formula: 'C55H74N4O5', charge: 0, navn: 'feofytin a', Hf: -1040, kow: 1e12, bands: [{ nm: 409, eps: 108000, fwhm: 48 }, { nm: 470, eps: 12000, fwhm: 60 }, { nm: 505, eps: 11700, fwhm: 24 }, { nm: 535, eps: 9400, fwhm: 26 }, { nm: 608, eps: 8000, fwhm: 34 }, { nm: 665, eps: 51000, fwhm: 24 }] },
+  { id: 'lutein', formula: 'C40H56O2', charge: 0, navn: 'xantofyller (lutein)', Hf: -260, kow: 1e8, bands: [{ nm: 422, eps: 95000, fwhm: 38 }, { nm: 445, eps: 125000, fwhm: 30 }, { nm: 474, eps: 110000, fwhm: 30 }] },
+  { id: 'anetol', formula: 'CH3OC6H4CHCHCH3', charge: 0, navn: 'anetol', Hf: -72, kow: 2450 },
+  { id: 'anetoldraaper', formula: 'CH3OC6H4CHCHCH3', charge: 0, navn: 'anetol i små dråper', Hf: -73, kow: 2450, kolloid: { spredning: 4000, farge: '#ffffff' } },
+  { id: 'NH2SO3-', formula: 'NH2SO3', charge: -1, navn: 'amidosulfation', Hf: -657, lambda0: 48.6 },
 ];

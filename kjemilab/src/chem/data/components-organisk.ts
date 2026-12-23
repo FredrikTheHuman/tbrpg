@@ -201,7 +201,7 @@ export const COMPONENTS_ORGANISK: ComponentDef[] = [
   { id: 'kymosin', formula: 'C1590H2430N400O518S13', charge: 0, navn: 'kymosin', Hf: -160000, kow: 1e-06 },
   { id: 'urease', formula: 'C24276H37944N6732O7140S204', charge: 0, navn: 'urease', Hf: -2448000, kow: 1e-06 },
   { id: 'betakaroten', formula: 'C40H56', charge: 0, navn: 'β-karoten', Hf: 100, kow: 1000000000000, bands: [{ nm: 425, eps: 85000, fwhm: 38 }, { nm: 450, eps: 125000, fwhm: 30 }, { nm: 479, eps: 105000, fwhm: 30 }] },
-  { id: 'klorofyll', formula: 'C55H72MgN4O5', charge: 0, navn: 'klorofyll a', Hf: -1500, kow: 1000000000000, bands: [{ nm: 430, eps: 95000, fwhm: 38 }, { nm: 618, eps: 14000, fwhm: 40 }, { nm: 662, eps: 86000, fwhm: 20 }] },
+  { id: 'klorofyll', formula: 'C55H72MgN4O5', charge: 0, navn: 'klorofyll a', Hf: -1500, kow: 1000000000000, bands: [{ nm: 412, eps: 60000, fwhm: 38 }, { nm: 430, eps: 80000, fwhm: 32 }, { nm: 535, eps: 3800, fwhm: 40 }, { nm: 578, eps: 8000, fwhm: 42 }, { nm: 618, eps: 14000, fwhm: 40 }, { nm: 662, eps: 86000, fwhm: 22 }] },
   { id: 'dimetylglyoksim', formula: 'C4H8N2O2', charge: 0, navn: 'dimetylglyoksim', Hf: -190, kow: 0.1 },
   { id: 'luminol', formula: 'C8H7N3O2', charge: 0, navn: 'luminol', Hf: -165, kow: 1 },
   { id: '2,4-dinitrofenylhydrazin', formula: 'C6H6N4O4', charge: 0, navn: '2,4-DNFH', Hf: 79.3, kow: 20, bands: [{ nm: 352, eps: 15000, fwhm: 68 }, { nm: 408, eps: 2600, fwhm: 58 }] },

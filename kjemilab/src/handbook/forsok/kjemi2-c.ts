@@ -556,7 +556,7 @@ const byttLedninger = (pluss: ObjId, minus: ObjId): Action[] => [
 const maalGlass = (glass: ObjId, forrige: ObjId, parkering: [number, number], navn: string): Action[] => [
   { a: 'kamera', mot: ['skyll', 'glassA', 'meter'], avstand: 0.7, vinkel: [2, 20] },
   { a: 'koble-fra', fra: 'glassA', til: forrige },
-  { a: 'skyll', id: 'saltbro1', over: 'skyll', s: 2 },
+  { a: 'skyll', id: 'bro', over: 'skyll', s: 2 },
   { a: 'plasser', id: 'cu2', i: 'skyll' },
   { a: 'vent', s: 3, fart: 1 },
   { a: 'flytt', id: forrige, til: parkering },

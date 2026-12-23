@@ -102,8 +102,10 @@ export interface Leggvalg {
   hindre: readonly Hinder2[]; andre: readonly Linje[]; /** Der den lå sist: den blir helst der. */ gammel?: readonly P2[]; /** 0–1, så to like slanger ikke ligger likt. */ fro?: number;
 }
 const falle = (t: number) => (t <= 0 ? 1 : t >= 1 ? 0 : 1 - t * t * (3 - 2 * t));
-/** Der ledningen henger ned bak benken og går inn gjennom bakplata, som ligger 5–9 cm innenfor kanten. */
-const HENG: readonly P2[] = [[-0.4215, 0.0], [-0.4285, -0.012], [-0.4295, -0.04], [-0.4295, -0.08], [-0.4275, -0.115], [-0.417, -0.142], [-0.395, -0.156], [-0.315, -0.16]];
+/** Der ledningen henger ned bak benken og går inn i en gjennomføring i bakplata, som ligger 5–8 cm innenfor kanten. Første tall er z, det andre er fallet. */
+const HENG: readonly P2[] = [[-0.4215, 0.0], [-0.4285, -0.012], [-0.4295, -0.04], [-0.4295, -0.085], [-0.427, -0.122], [-0.416, -0.146], [-0.397, -0.156], [0, -0.158]];
+/** Utsiden av bakplata: skapene står utenfor x = ±0,58, og plata mellom dem litt lenger inn. */
+export const bakplate = (x: number): number => (Math.abs(x) > 0.58 ? -0.375 : -0.345);
 export const HENGENDE = HENG.length;
 
 /** Krysser stykket fra punkt i − 1 til i en annen slange midt mellom punktene? Da løftes begge, så den ikke går rett gjennom. */
@@ -122,7 +124,7 @@ export function legg(v: Leggvalg): P3[] {
   const kort = !til && a[1] < BAK + 0.03, vei: P2[] = [A, ut(fra, v.rett), a];
   // Ved festet må slangen ha plass til å snu i en vid nok bue.
   const vende = [fra, til].flatMap((e) => (e ? [{ ...sirkel(...ut(e, v.rett - 0.01), v.stivhet * 0.65), topp: 1 }] : []));
-  if (kort) vei.push([a[0], BAK - 0.001]); else { kostnader(r, [...v.hindre, ...vende], v.andre, v.gammel); vei.push(...let_(a, b ?? null, a[0] + ((v.fro ?? 0.5) - 0.5) * 0.16).slice(1, b ? -1 : undefined)); }
+  if (kort) vei.push([a[0], BAK - 0.001]); else { kostnader(r, [...v.hindre, ...vende], v.andre, v.gammel); vei.push(...let_(a, b ?? null, a[0] + ((v.fro ?? 0.5) - 0.5) * 0.16 * Math.min(1, (a[1] - BAK) / 0.4)).slice(1, b ? -1 : undefined)); }
   if (til) vei.push(b!, ut(til, v.rett), B!); else if (!kort) { const x = vei[vei.length - 1][0]; vei.push([x, BAK + 0.03], [x, BAK + 0.004]); }
   const { p: q0, L } = jevnt(vei, n), h = L / (n - 1), q = q0.map((p): P2 => [...p]), w = new Float64Array(n).fill(1), fast = new Uint8Array(n), hoye = v.hindre.filter((x) => x.topp > LAV), N: P2 = [0, 0];
   // Små, naturlige svinger der det er plass, og festene holdes i retningen de peker.
@@ -153,7 +155,8 @@ export function legg(v: Leggvalg): P3[] {
   const P = p.map((e, i): P3 => [e[0], y[i], e[1]]); if (til) return P;
   // Over kanten: høyden den kommer med, følger med litt ned.
   const X = p[n - 1][0], Y = y[n - 1], dx = X - p[n - 3][0], Zk = Math.min(0, p[n - 1][1] - BAK);
-  HENG.forEach(([z, dy], i) => P.push([X + dx * 0.25 * Math.min(1, (i + 1) / 3), Y + dy * (1 + Math.max(0, Y - r) * 4), z + Zk])); return P;
+  const xe = X + dx * 0.25, sk = Math.abs(xe) - 0.58, Xe = Math.abs(sk) < 0.016 ? Math.sign(xe) * (0.58 + (sk < 0 ? -0.016 : 0.016)) : xe; // ikke i skjøten mellom platene
+  HENG.forEach(([z, dy], i) => P.push([X + (Xe - X) * falle(1 - Math.min(1, i / 5)), Y + dy * (1 + Math.max(0, Y - r) * 4), i === HENGENDE - 1 ? bakplate(Xe) + 0.001 : z + Zk])); return P;
 }
 /** Minste bueradius i planet, m. Til tester. */
 export function minsteBue(P: readonly P3[]): number {

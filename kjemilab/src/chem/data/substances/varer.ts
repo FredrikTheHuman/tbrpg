@@ -144,18 +144,23 @@ export const VARER: Substance[] = [
   // ---------------------------------------------------------------- mel, gryn og bakst
   ...mat({
     id: 'hvetemel', navn: 'hvetemel', trivial: ['mel', 'siktet hvetemel', 'speltmel', 'bakemel'], synonymer: ['wheat flour', 'flour', 'byggmel'], farge: '#f7f1e1', tetthet: 1.45, former: ['pulver'], romvekt: 0.6,
-    deler: [{ sub: 'stivelse', g: 72 }, { sub: 'sakkarose', g: 1 }],
+    deler: [{ sub: 'stivelse', g: 72 }, { sub: 'sakkarose', g: 1 }, { sub: 'proteinsalt', g: 0.8 }, { sub: 'proteinsyre', g: 0.3 }],
     beskrivelse: 'Fint, gulhvitt pulver med omtrent 70 % stivelse, 10 % protein og 14 % vann. Blir blåsvart med jod og tykner når det kokes i vann.',
   }),
   ...mat({
     id: 'grovt_mel', navn: 'grovt mel', trivial: ['rugmel', 'sammalt mel', 'sammalt hvete'], synonymer: ['whole wheat flour', 'rye flour'], farge: '#c9ae86', tetthet: 1.4, former: ['pulver'], romvekt: 0.55,
-    deler: [{ sub: 'stivelse', g: 60 }, { sub: 'sakkarose', g: 1 }],
+    deler: [{ sub: 'stivelse', g: 60 }, { sub: 'sakkarose', g: 1 }, { sub: 'proteinsalt', g: 1.3 }, { sub: 'proteinsyre', g: 0.5 }],
     beskrivelse: 'Mel der skallet på kornet er med. Har omtrent 60 % stivelse og mer fiber enn siktet mel, og blir blåsvart med jod.',
   }),
   ...mat({
     id: 'semulegryn', navn: 'semulegryn', trivial: ['semule', 'couscous'], synonymer: ['semolina'], farge: '#f3e2ae', tetthet: 1.45, former: ['granulat'], romvekt: 0.7,
     deler: [{ sub: 'stivelse', g: 70 }],
     beskrivelse: 'Grovmalt durumhvete med omtrent 70 % stivelse og 11 % protein. Sveller i varmt vann og blir blåsvart med jod.',
+  }),
+  ...mat({
+    id: 'byggryn', navn: 'byggryn', trivial: ['byggkorn', 'perlebygg', 'bygg'], synonymer: ['barley', 'pearl barley'], farge: '#e6d3a8', tetthet: 1.4, former: ['biter'], romvekt: 0.8,
+    deler: [{ sub: 'stivelse', g: 62, form: 'biter' }],
+    beskrivelse: 'Korn av bygg med omtrent 62 % stivelse. Jod farger snittflatene blåsvarte. Spirende bygg er malt, som brukes til øl.',
   }),
   ...mat({
     id: 'havregrot', navn: 'havregrøt', trivial: ['grøt'], synonymer: ['porridge', 'oatmeal'], farge: '#d9c9a4', tetthet: 1.05, former: ['klump'], vann: 116,
@@ -276,7 +281,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Grønnsak med omtrent 88 % vann og 7 % sukker. Fargen er betakaroten, som løser seg i olje og ikke i vann.',
   }),
   ...mat({
-    id: 'spinat', navn: 'spinat', trivial: ['spinatblad', 'grønne blader', 'gress', 'løvblad'], synonymer: ['spinach'], farge: '#3f7a2c', tetthet: 0.95, former: ['biter'], vann: 95, deler: [{ sub: 'klorofyll', g: 0.1 }, { sub: 'betakaroten', g: 0.01 }],
+    id: 'spinat', navn: 'spinat', trivial: ['spinatblad', 'grønne blader', 'gress', 'løvblad'], synonymer: ['spinach'], farge: '#3f7a2c', tetthet: 0.95, former: ['biter'], vann: 95, deler: [{ sub: 'klorofyll', g: 0.1 }, { sub: 'lutein', g: 0.02 }, { sub: 'betakaroten', g: 0.006 }],
     beskrivelse: 'Grønne blader med omtrent 91 % vann. Aceton eller sprit trekker ut klorofyll og karoten, som kan skilles med kromatografi.' }),
   // ---------------------------------------------------------------- egg, fett og pålegg
   // Skall 10 %, hvite 60 % og plomme 30 % av vekta. Innmaten er lukket inne til skallet er borte
@@ -285,7 +290,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Malt storfekjøtt med omtrent 65 % vann, 18 % protein og 14 % fett. Myoglobin gir den røde fargen.',
   }),
   ...mat({
-    id: 'laks', navn: 'laks', trivial: ['laksefilet', 'fisk', 'fiskebit', 'fiskefilet'], synonymer: ['salmon', 'fish'], farge: '#f08a62', tetthet: 1.05, former: ['biter'], vann: 18,
+    id: 'laks', navn: 'laks', trivial: ['laksefilet', 'fiskebit', 'fiskefilet'], synonymer: ['salmon'], farge: '#f08a62', tetthet: 1.05, former: ['biter'], vann: 18,
     beskrivelse: 'Fiskefilet med omtrent 66 % vann, 20 % protein og 13 % fett. Fargen er astaxantin.',
   }),
   ...mat({
@@ -295,7 +300,7 @@ export const VARER: Substance[] = [
   }),
   vaeske({
     id: 'eggeplomme', navn: 'eggeplomme (rå)', trivial: ['plomme'], synonymer: ['egg yolk', 'yolk'], farge: '#f0a81c', tetthet: 1.03,
-    deler: [{ sub: 'protein', g: 165 }, { sub: 'melkefett', g: 320 }, { sub: 'karotenemulsjon', g: 0.6 }, { sub: 'NaCl', g: 3 }],
+    deler: [{ sub: 'protein', g: 135 }, { sub: 'proteinsalt', g: 30 }, { sub: 'melkefett', g: 230 }, { sub: 'lecitin', g: 90 }, { sub: 'karotenemulsjon', g: 0.6 }, { sub: 'NaCl', g: 2 }],
     beskrivelse: 'Tykk, gul emulsjon med omtrent 32 % fett og 16 % protein i vann. Lecitinet i plommen holder på fettdråpene, og proteinet stivner ved omtrent 68 °C.',
   }),
   stoff('margarin', 'margarin', ['stekemargarin', 'melange', 'bremykt', 'soft flora', 'plantemargarin'], '#f8e595', 0.92, 'C51H96O6', -2180, 'Gult fett av planteoljer som smelter ved omtrent 35 °C. Regnes her som rent fett. Ekte margarin har også 16–40 % vann.',
@@ -310,12 +315,12 @@ export const VARER: Substance[] = [
     beskrivelse: 'Gul olje av linfrø med mange dobbeltbindinger. Tørker langsomt til en hard film i luft, men det tar dager.' }),
   vaeske({
     id: 'majones', navn: 'majones', trivial: ['ekte majones', 'remulade'], synonymer: ['mayonnaise', 'mayo'], farge: '#f8efc8', tetthet: 0.94,
-    deler: [{ sub: 'melkefett', g: 740 }, { sub: 'etansyre', g: 3.5 }, { sub: 'NaOH', g: 0.25 }, { sub: 'NaCl', g: 8 }, { sub: 'sakkarose', g: 12 }, { sub: 'karotenemulsjon', g: 0.006 }],
+    deler: [{ sub: 'melkefett', g: 735 }, { sub: 'lecitin', g: 6 }, { sub: 'proteinsalt', g: 2 }, { sub: 'etansyre', g: 5 }, { sub: 'NaCl', g: 8 }, { sub: 'sakkarose', g: 12 }, { sub: 'karotenemulsjon', g: 0.006 }],
     beskrivelse: 'Tykk emulsjon med omtrent 78 % olje fordelt som små dråper i eddik og vann. Eggeplomme holder på dråpene. pH ca. 3,8.',
   }),
   vaeske({
     id: 'yoghurt', navn: 'yoghurt (naturell)', trivial: ['naturell yoghurt', 'jogurt', 'yogurt'], synonymer: ['yoghurt naturell'], farge: '#fefcf3', tetthet: 1.035,
-    deler: [{ sub: 'kasein', g: 30, form: 'bunnfall' }, { sub: 'laktose', g: 38 }, { sub: 'melkesyre', g: 10 }, { sub: 'NaOH', g: 3.5 }, { sub: 'melkefett', g: 33 }, { sub: 'KCl', g: 2.8 }, { sub: 'CaCl2', g: 0.9 }],
+    deler: [{ sub: 'kasein', g: 30, form: 'bunnfall' }, { sub: 'laktose', g: 38 }, { sub: 'melkesyre', g: 10 }, { sub: 'NaOH', g: 2.45 }, { sub: 'proteinsalt', g: 9 }, { sub: 'melkefett', g: 33 }, { sub: 'KCl', g: 1 }, { sub: 'CaCl2', g: 0.9 }],
     beskrivelse: 'Tykk, syrnet melk. Bakterier har laget melkesyre av laktosen, så kaseinet har stivnet. pH ca. 4,3. Bruser litt med natron.',
   }),
   ...mat({
@@ -324,7 +329,7 @@ export const VARER: Substance[] = [
   }),
   vaeske({
     id: 'syltetoy', navn: 'syltetøy', trivial: ['jordbærsyltetøy', 'bringebærsyltetøy', 'rørte bær'], synonymer: ['jam'], farge: '#8f1a26', tetthet: 1.2, klasse: ['indikator', 'husholdning'],
-    deler: [{ sub: 'antocyanin_pulver', g: 0.4 }, { sub: 'flavonoid_pulver', g: 0.04 }, { sub: 'sakkarose', g: 300 }, { sub: 'glukose', g: 100 }, { sub: 'fruktose', g: 100 }, { sub: 'sitronsyre', g: 9 }, { sub: 'KOH', g: 1.2 }],
+    deler: [{ sub: 'baerantocyanin_pulver', g: 0.4 }, { sub: 'flavonoid_pulver', g: 0.04 }, { sub: 'sakkarose', g: 300 }, { sub: 'glukose', g: 100 }, { sub: 'fruktose', g: 100 }, { sub: 'sitronsyre', g: 9 }, { sub: 'KOH', g: 1.2 }],
     beskrivelse: 'Bær kokt med omtrent 45 % sukker. Fargestoffene i røde bær er røde i syre og blålilla i base. pH ca. 3,2.',
   }),
   vaeske({
@@ -353,7 +358,7 @@ export const VARER: Substance[] = [
   ...krydder('ingefaer', 'ingefær', ['malt ingefær', 'ingefærpulver'], 'ginger', '#d8bd84', 'Lysebrunt pulver av tørket rot.'),
   ...krydder('muskat', 'muskat', ['muskatnøtt', 'malt muskat'], 'nutmeg', '#8b6139', 'Brunt pulver av en frøkjerne.'),
   ...krydder('timian', 'tørkede urter', ['timian', 'oregano', 'basilikum', 'laurbærblad', 'tørket timian', 'urtekrydder', 'rosmarin'], 'dried herbs', '#6a7240', 'Grågrønne, tørkede blader.'),
-  ...krydder('karve', 'karve', ['karvefrø', 'anis', 'spisskummen'], 'caraway', '#7c5a34', 'Brune, tørkede frukter med sterk lukt.'),
+  ...krydder('karve', 'karve', ['karvefrø', 'spisskummen'], 'caraway', '#7c5a34', 'Brune, tørkede frukter med sterk lukt.'),
   ...krydder('tacokrydder', 'tacokrydder', ['krydderblanding', 'grillkrydder'], 'taco seasoning', '#b5532a', 'Krydderblanding med omtrent 20 % salt. Saltet løser seg, og resten blir liggende.', [{ sub: 'NaCl', g: 20 }]),
   vaeske({
     id: 'vaniljeekstrakt', navn: 'vaniljeekstrakt', trivial: ['vaniljeessens'], synonymer: ['vanilla extract'], farge: '#8a5a2a', tetthet: 0.955, ghs: ['GHS02'], H: ['H226'], signal: 'Advarsel',
@@ -372,7 +377,7 @@ export const VARER: Substance[] = [
     'Gyllen brus med 32 mg koffein per 100 mL, sukker, sitronsyre og taurin. pH ca. 3,4.'),
   vaeske({
     id: 'solbaersirup', navn: 'solbærsirup (ufortynnet)', trivial: ['solbærtoddy', 'saftkonsentrat', 'blandesaft'], synonymer: ['blackcurrant cordial', 'cordial'], farge: '#2c0818', tetthet: 1.23, klasse: ['indikator', 'husholdning'],
-    deler: [{ sub: 'antocyanin_pulver', g: 2 }, { sub: 'flavonoid_pulver', g: 0.16 }, { sub: 'sakkarose', g: 300 }, { sub: 'glukose', g: 130 }, { sub: 'fruktose', g: 130 }, { sub: 'sitronsyre', g: 28 }, { sub: 'askorbinsyre', g: 1 }, { sub: 'KOH', g: 2.5 }],
+    deler: [{ sub: 'baerantocyanin_pulver', g: 2 }, { sub: 'flavonoid_pulver', g: 0.16 }, { sub: 'sakkarose', g: 300 }, { sub: 'glukose', g: 130 }, { sub: 'fruktose', g: 130 }, { sub: 'sitronsyre', g: 28 }, { sub: 'askorbinsyre', g: 1 }, { sub: 'KOH', g: 2.5 }],
     beskrivelse: 'Mørk, tykk saft med omtrent 45 % sukker. Blandes med fem deler vann til drikkeklar saft. Skifter farge med pH som rødkål.',
   }),
   ...mat({
@@ -407,7 +412,7 @@ export const VARER: Substance[] = [
   }),
   vaeske({
     id: 'rodvinseddik', navn: 'rødvinseddik (6 %)', trivial: [], synonymer: ['red wine vinegar'], farge: '#9c3a3a', tetthet: 1.01, klasse: ['indikator', 'husholdning'],
-    deler: [{ sub: 'etansyre', g: 60.6 }, { sub: 'vinsyre', g: 1.5 }, { sub: 'KOH', g: 0.6 }, { sub: 'antocyanin_pulver', g: 0.05 }, { sub: 'sukkerkulor', g: 0.05 }],
+    deler: [{ sub: 'etansyre', g: 60.6 }, { sub: 'vinsyre', g: 1.5 }, { sub: 'KOH', g: 0.6 }, { sub: 'baerantocyanin_pulver', g: 0.05 }, { sub: 'sukkerkulor', g: 0.05 }],
     beskrivelse: 'Rød eddik av rødvin med 6 % etansyre, ca. 1,0 mol/L. Fargen blir blågrønn i base.',
   }),
   vaeske({

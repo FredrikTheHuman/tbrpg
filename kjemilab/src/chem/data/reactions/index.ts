@@ -8,6 +8,7 @@ import { GASS } from './gass.ts';
 import { ORGANISK } from './organisk.ts';
 import { ORGANISK_FLERE } from './organisk-flere.ts';
 import { HVERDAGSREAKSJONER } from './hverdag.ts';
+import { NATURSTOFFER } from './naturstoffer.ts';
 import { OSCILLATOR } from '../../oscillator.ts';
 
-export const REACTIONS: KineticReaction[] = [...METALLER, ...FORBRENNING, ...SPALTING_ALLE, ...LOSNINGER, ...GASS, ...ORGANISK, ...ORGANISK_FLERE, ...HVERDAGSREAKSJONER, ...OSCILLATOR];
+export const REACTIONS: KineticReaction[] = [...METALLER, ...FORBRENNING, ...SPALTING_ALLE, ...LOSNINGER, ...GASS, ...ORGANISK, ...ORGANISK_FLERE, ...HVERDAGSREAKSJONER, ...NATURSTOFFER, ...OSCILLATOR];

@@ -16,18 +16,18 @@ import type { Ting } from './ting.ts';
 
 /** Rød gummislange 13 mm og rund nettledning 6,4 mm. `enkel` er delingen på de laveste nivåene. */
 const SLAG = {
-  slange: { r: 0.0065, n: 48, stivhet: 0.055, rett: 0.024, sider: 12, ledd: 3, enkel: [8, 2] },
+  slange: { r: 0.0065, n: 48, stivhet: 0.064, rett: 0.024, sider: 12, ledd: 3, enkel: [8, 2] },
   nett: { r: 0.0032, n: 30, stivhet: 0.035, rett: 0.004, sider: 8, ledd: 3, enkel: [6, 2] },
 } as const;
 /** Slangen er trædd så langt inn på stussen på brenneren og på kranen. */
 const INNPAA = 0.017, INNKRAN = 0.024;
 const FOTPLATE = 0.0155, _v = new Vector3(), _d = new Vector3();
 
-/** Bøyelig rør som bygges om på stedet. Med lukkede ender når de synes. */
+/** Bøyelig rør som bygges om på stedet. En slange (`ender`) har tykkere, lukkede ender. En ledning ender i en gummiring i bakplata. */
 class Ror {
   readonly geo = new BufferGeometry(); private pos: Float32Array; private nor: Float32Array; private nr = 0;
   constructor(readonly ledd: number, readonly r: number, readonly m: number, readonly del: number, readonly ender: boolean) {
-    const n = (ledd - 1) * del + 1 + (ender ? 4 : 0), idx: number[] = []; this.pos = new Float32Array(n * m * 3); this.nor = new Float32Array(n * m * 3);
+    const n = (ledd - 1) * del + 5, idx: number[] = []; this.pos = new Float32Array(n * m * 3); this.nor = new Float32Array(n * m * 3);
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + ((j + 1) % m), c = a + m, d = b + m; idx.push(a, b, c, b, d, c); }
     this.geo.setAttribute('position', new BufferAttribute(this.pos, 3)); this.geo.setAttribute('normal', new BufferAttribute(this.nor, 3)); this.geo.setIndex(idx);
   }
@@ -51,6 +51,7 @@ class Ror {
       punkt(i, p); if (i) vei += p.distanceTo(this.f); this.f.copy(p); const kant = Math.min(vei, L - vei), R = ender ? r * (1 + 0.07 * klem((0.03 - kant) / 0.008)) : r; // utvidet der den sitter på stussen
       if (ender && !i) { n.copy(t).negate(); this.ring(p, 0.0036, a, b, n); this.ring(p, R * 0.93, a, b, n); p.addScaledVector(t, 0.0007); }
       if (ender && i === N) { p.addScaledVector(t, -0.0007); this.ring(p, R, a, b, null); p.addScaledVector(t, 0.0007); this.ring(p, R * 0.93, a, b, t); this.ring(p, 0.0036, a, b, t); } else this.ring(p, R, a, b, null);
+      if (!ender && i === N) { n.set(0, 0, -1); a.set(1, 0, 0); b.set(0, 1, 0); p.z -= 0.0045; this.ring(p, R, a, b, n); this.ring(p, 0.0088, a, b, n); p.z += 0.0008; this.ring(p, 0.0102, a, b, null); p.z += 0.006; this.ring(p, 0.0102, a, b, null); }
     }
     for (const k of ['position', 'normal']) this.geo.getAttribute(k).needsUpdate = true; this.geo.computeBoundingSphere(); this.geo.computeBoundingBox();
   }

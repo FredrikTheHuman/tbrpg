@@ -44,6 +44,9 @@ const haloform = HALOFORM.map(({ a, navn, st, k, Ea, alk }) => rx({
 
 /** Hvor godt overflatestoffet dekker oljedråpene (0–1). Kalk og syre tar bort såpa, og i mye salt eller lut skiller den seg ut. */
 const tensid = (x: RateCtx) => (1 / (1 + ((tot(x, 'aq:Na+') + tot(x, 'aq:K+')) / 0.7) ** 4)) * met(tot(x, 'aq:dodekylsulfat-') + x.c('aq:oleat-') + x.c('aq:palmitat-') + x.c('aq:stearat-') + 20 * tot(x, 'aq:kasein-2'), 2e-3);
+/** Lecitinet i eggeplomme virker også i salt og eddik. Én plomme holder på et par desiliter olje. */
+const lecitin = (x: RateCtx) => met(tot(x, 'aq:lecitin'), 4e-3);
+const emulgator = (x: RateCtx) => Math.max(tensid(x), lecitin(x));
 const diverse: KineticReaction[] = [
   // Aluminium og sølvsulfid i kontakt, med ionene i løsningen som strømvei. Et svart belegg er borte på et par minutter nær 100 °C og på timer i kaldt vann (anslag).
   rx({
@@ -101,16 +104,23 @@ const diverse: KineticReaction[] = [
     rate: (x) => 4e-3 * x.n('aq:emulgertoljesyre'), iakttas: (x) => (x.n('org:oljesyre') > 2e-4 ? undefined : null), ligning: 'C₁₇H₃₃COOH(dråper) → C₁₇H₃₃COOH(l)',
     observasjon: 'Fettsyra samler seg i klumper og en oljehinne på overflaten.', forklaring: 'Fettsyrer har lavere tetthet enn vann.',
   }),
+  // Majones: oljen deler seg i dråper med en hinne av lecitin. Farten er den samme, men emulsjonen tåler salt og syre.
+  rx({
+    id: 'emulsjon-egg', navn: 'Eggeplomme gir en emulsjon', type: ['faseovergang'], stoich: { 'org:triolein': -1, 'aq:emulgertfett': 1 }, krever: ['org:triolein', 'H2O', 'aq:lecitin'],
+    rate: (x) => { const v = (x.stir > 0.25 && lecitin(x) >= tensid(x) ? 0.06 * x.stir * x.stir : 0) * lecitin(x) * x.n('org:triolein'); x.mem.emulsjon = klem((x.mem.emulsjon ?? 0) + v * forlopt(x, 'emulsjon-egg'), 0, x.n('aq:emulgertfett') + 1e-3); return v; },
+    ligning: 'olje(l) → olje(dråper i vann)', iakttas: (x) => (x.n('org:triolein') < 0.3 * (x.mem.emulsjon ?? 0) ? undefined : null),
+    observasjon: 'Oljen blir borte i blandingen, som blir tykk, gul og ugjennomsiktig.', forklaring: 'Eggeplomme har lecitin. Den ene enden av molekylet liker vann og den andre olje, så det legger seg som en hinne rundt oljedråpene og hindrer dem i å flyte sammen. Det er slik majones lages.',
+  }),
   rx({
     id: 'emulsjon', navn: 'Olje og vann blir en emulsjon', type: ['faseovergang'], stoich: { 'org:triolein': -1, 'aq:emulgertfett': 1 }, krever: ['org:triolein', 'H2O'],
-    rate: (x) => { const v = (x.stir > 0.25 ? 0.03 * x.stir * x.stir : 0) * tensid(x) * x.n('org:triolein') * (x.V > 0.2 * x.Vorg ? 1 : 0); x.mem.emulsjon = klem((x.mem.emulsjon ?? 0) + v * forlopt(x, 'emulsjon'), 0, x.n('aq:emulgertfett') + 1e-3); return v; },
+    rate: (x) => { const v = (x.stir > 0.25 && tensid(x) > lecitin(x) ? 0.03 * x.stir * x.stir : 0) * tensid(x) * x.n('org:triolein') * (x.V > 0.2 * x.Vorg ? 1 : 0); x.mem.emulsjon = klem((x.mem.emulsjon ?? 0) + v * forlopt(x, 'emulsjon'), 0, x.n('aq:emulgertfett') + 1e-3); return v; },
     ligning: 'olje(l) → olje(dråper i vann)', iakttas: (x) => (x.n('aq:emulgertfett') > 1e-3 * x.V ? undefined : null),
     observasjon: 'Oljen deler seg i bitte små dråper, og blandingen blir melkehvit.', forklaring: 'Såpemolekylene har en ende som liker vann og en hale som liker olje. De legger seg rundt dråpene og hindrer dem i å flyte sammen. Slik fjerner såpe fett.',
   }),
   // Dråper med såpehinne flyter opp i løpet av timer
   rx({
     id: 'emulsjon-skiller', navn: 'Emulsjonen skiller seg', type: ['faseovergang'], stoich: { 'aq:emulgertfett': -1, 'org:triolein': 1 }, krever: ['aq:emulgertfett'],
-    rate: (x) => { const n = Math.min(x.mem.emulsjon ?? 0, x.n('aq:emulgertfett')); if (!(n > 1e-9)) return 0; const v = n * (x.stir > 0.25 ? 0 : 1e-4 + 0.03 * (1 - tensid(x))); x.mem.emulsjon = Math.max(0, x.mem.emulsjon - v * forlopt(x, 'emulsjon-skiller')); return v; },
+    rate: (x) => { const n = Math.min(x.mem.emulsjon ?? 0, x.n('aq:emulgertfett')); if (!(n > 1e-9)) return 0; const v = n * (x.stir > 0.25 ? 0 : (lecitin(x) > tensid(x) ? 1e-6 : 1e-4) + 0.03 * (1 - emulgator(x))); x.mem.emulsjon = Math.max(0, x.mem.emulsjon - v * forlopt(x, 'emulsjon-skiller')); return v; },
     ligning: 'olje(dråper i vann) → olje(l)', iakttas: (x) => (x.n('org:triolein') > 3 * x.n('aq:emulgertfett') ? undefined : null),
     observasjon: 'Oljen samler seg igjen øverst.', forklaring: 'Oljedråpene flyter sammen fordi olje har lavere tetthet enn vann.',
   }),

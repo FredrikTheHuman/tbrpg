@@ -332,8 +332,11 @@ vec3 lysI(vec3 p, int k) {
 
 ${KROPP_GLSL}
 
-/** Lyset en selvlysende væske sender ut over strekningen L i cm. Det blir tatt opp på veien av farget væske, og jo tykkere laget er, jo sterkere lyser det. */
-vec3 egenlys(int k, float L) { vec3 m = uAbs[k].rgb + .22; return uEmi[k] * .04 * (1. - exp(-m * L)) / m; }
+/**
+ * Lyset en selvlysende væske sender ut over strekningen L i cm. Jo tykkere laget er, jo sterkere lyser det. Farget væske tar opp noe på veien, men lyset er
+ * nesten bare én farge, så det blir svakere og ikke hvitere.
+ */
+vec3 egenlys(int k, float L) { float m = .12 + min(.3, dot(uAbs[k].rgb, uEmi[k]) / max(dot(uEmi[k], vec3(1.)), 1e-5)); return uEmi[k] * .034 * (1. - exp(-m * L)) / m; }
 
 /** Lyset som kommer ut av væsken nederst når den er grumsete eller lyser selv. Klar væske slipper dagslyset gjennom i stedet, og det er med i kaustikken. */
 vec3 innholdLys() {

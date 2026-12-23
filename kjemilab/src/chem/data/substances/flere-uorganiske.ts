@@ -10,7 +10,7 @@ import type { Substance } from '../../types.ts';
 export const FLERE_UORGANISKE: Substance[] = [
   {
     id: 'W', formula: 'W', navn: 'wolfram',
-    trivial: ['tungsten'], synonymer: ['tungsten', 'wolfram'], cas: '7440-33-7',
+    trivial: ['tungsten', 'glødetråd', 'wolframtråd'], synonymer: ['tungsten', 'wolfram'], cas: '7440-33-7',
     fase: 's', tetthet: 19.3, smp: 3414, kp: 5555, Hf: 0, Cp: 24.3, dHfus: 52.31,
     klasse: ['metall'], former: ['trad', 'pulver', 'stang'], farge: '#8d8f94', metallisk: true,
     ghs: [],

@@ -67,7 +67,7 @@ export const SULFATER: Substance[] = [
   },
   {
     id: 'CaSO4', formula: 'CaSO4', navn: 'kalsiumsulfat (vannfritt)', cas: '7778-18-9', fase: 's', klasse: ['salt'],
-    trivial: ['anhydritt'], synonymer: ['calcium sulfate anhydrous', 'anhydrite', 'drierite'], tetthet: 2.96, smp: 1460, Hf: -1434.5, Cp: 99.7, dHfus: 28,
+    trivial: ['anhydritt', 'kalsiumsulfat'], synonymer: ['calcium sulfate anhydrous', 'anhydrite', 'drierite'], tetthet: 2.96, smp: 1460, Hf: -1434.5, Cp: 99.7, dHfus: 28,
     aq: { stoich: { 'Ca+2': 1, 'SO4-2': 1 }, logK: -4.36, feller: false, k: 0.005 }, farge: '#fdfdfd', former: ['pulver'],
     flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: [],
     beskrivelse: 'Hvitt pulver, som mineral kalt anhydritt. Den glødede formen tar opp vann og brukes som tørkemiddel.', paaHylla: true,
