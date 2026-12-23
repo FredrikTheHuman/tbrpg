@@ -275,3 +275,48 @@ describe('titrering', () => {
     l.spill({ a: 'titrer', byrette: 'by', til: { t: 'volum', obj: 'b', op: '>', mL: 27.5 } });
   });
 });
+
+describe('fjerde runde med meldinger', () => {
+  it('springvann har litt kalsium og leder svakt', () => {
+    const m = new Mixture(); m.add({ sub: 'springvann', mL: 200 });
+    expect(m.conc('aq:Ca+2')).toBeGreaterThan(3e-4); expect(m.pH).toBeGreaterThan(7.2); expect(m.pH).toBeLessThan(8); expect(m.state.solids).toHaveLength(0);
+    const k = m.analyse().konduktivitet; const r = new Mixture(); r.add({ sub: 'H2O', mL: 200 }); expect(k).toBeGreaterThan(20 * r.analyse().konduktivitet);
+  });
+  it('dikloridet er brukt opp etter ti minutter med kraftig røring i lut, uten amin også', () => {
+    const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'NaOH', M: 0.4, mL: 60 }, { sub: 'sykloheksan', mL: 50 }, { sub: 'dekandioyldiklorid', g: 1 }], { storrelse: '250' });
+    l.spill({ a: 'rør', id: 'b', s: 600 }); expect(l.mix('b').mol('org:dekandioyldiklorid')).toBeLessThan(1e-3); expect(l.mix('b').mol('aq:sebasat-2')).toBeGreaterThan(1e-3);
+  });
+  it('spritbrenneren har et volum', () => {
+    const l = lagLab(); l.ta('alkoholbrenner', 'a', 0); l.w.krev('a').state.brenselG = 0; l.gjor({ a: 'tilsett', til: 'a', hva: { sub: 'etanol', mL: 20 } });
+    expect(oppfylt(l.w, { t: 'volum', obj: 'a', op: '>', mL: 19 })).toBe(true); expect(oppfylt(l.w, { t: 'volum', obj: 'a', op: '<', mL: 21 })).toBe(true);
+  });
+  it('tynn jodløsning på potetmel gir melding om stivelseskomplekset', () => {
+    const l = lagLab(); l.ta('urglass', 'u', 0, 0, [{ sub: 'stivelse', g: 0.5, form: 'pulver' }]); l.ta('reagensflaske', 'j', 0.2, -0.1, [{ sub: 'jodlosning', mL: 10 }, { sub: 'H2O', mL: 40 }], { storrelse: '100' }); l.ta('drapeteller', 'd', 0.1, 0.1);
+    l.spill({ a: 'pipetter', fra: 'j', til: 'u', mL: 0.15 }); l.w.step(6); expect(oppfylt(l.w, { t: 'hendelse', id: 'kompleks:stivelseI3-', obj: 'u' })).toBe(true);
+  });
+  it('kobberkloridelektrolyse: lakmuspapiret blekes etter tre minutter', () => {
+    const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'CuCl2', M: 0.5, mL: 100 }], { storrelse: '250' });
+    for (const id of ['pluss', 'minus']) { l.ta('elektrode', id, undefined, 0, undefined, { state: { sub: 'C' } }); l.gjor({ a: 'plasser', id, i: 'b' }); }
+    l.ta('stromforsyning', 's', 0.3, -0.1, undefined, { state: { U: 5, Imaks: 0.25 } });
+    l.gjor({ a: 'koble', fra: 's', til: 'pluss', med: 'ledning', polFra: '+' }); l.gjor({ a: 'koble', fra: 's', til: 'minus', med: 'ledning', polFra: '-' }); l.gjor({ a: 'sett', id: 's', felt: 'pa', verdi: true });
+    for (let i = 0; i < 720; i++) l.w.step(0.25);
+    l.ta('lakmuspapir', 'p', 0.2, 0.1, undefined, { storrelse: 'blått' }); l.spill({ a: 'test', verktoy: 'p', i: 'b', hvor: 'munning' }); expect(oppfylt(l.w, { t: 'hendelse', id: 'test-klor', obj: 'b' })).toBe(true);
+  });
+  it('U-rør: papiret viser pH i den armen det holdes i', () => {
+    const l = lagLab(); l.ta('u-ror', 'u', 0, 0, [{ sub: 'Na2SO4', M: 0.5, mL: 40 }]); l.w.krev('u').state.armer = { 'H+': 1e-4 }; const pH: number[] = [];
+    for (const arm of ['venstre', 'hoyre'] as const) { l.ta('phpapir', arm, arm === 'venstre' ? 0.3 : 0.5, 0.1); l.spill({ a: 'test', verktoy: arm, i: 'u', hvor: 'væske', arm }); pH.push(l.w.krev(arm).state.pH as number); }
+    expect(pH[0]).toBeGreaterThan(9); expect(pH[1]).toBeLessThan(5);
+  });
+  it('Hofmann med byttede poler: flamma holdes til røret der hydrogenet er', () => {
+    const X = [false, true].map((byttet) => {
+      const l = lagLab(); l.ta('hoffmannapparat', 'h', 0, 0, [{ sub: 'Na2SO4', M: 0.5, mL: 80 }]); Object.assign(l.w.krev('h').state, { H2mL: 20, O2mL: 10, byttet, rorgass: byttet ? { pluss: { H2: 20 }, minus: { O2: 10 } } : { pluss: { O2: 10 }, minus: { H2: 20 } } });
+      l.ta('treflis', 'f', 0.4, 0.1, undefined, { state: { tent: true } }); const a = l.w.do({ a: 'test', verktoy: 'f', i: 'h' }); for (let i = 0; i < 30; i++) l.w.step(0.1); const x = l.w.worldPose('f').pos[0]; if (!a.ferdig) l.w.kjor(a);
+      expect(oppfylt(l.w, { t: 'hendelse', id: 'test-hydrogen', obj: 'h' })).toBe(true); return x;
+    });
+    expect(Math.abs(X[0] - X[1])).toBeGreaterThan(0.03);
+  });
+  it('en ledning kan kortslutte et batteri', () => {
+    const l = lagLab(); l.ta('batteri', 'b', 0); l.gjor({ a: 'koble', fra: 'b', til: 'b', med: 'ledning' }); for (let i = 0; i < 20; i++) l.w.step(0.1);
+    expect(l.w.tubes).toHaveLength(1); expect(Math.abs(l.w.tubes[0].A ?? 0)).toBeGreaterThan(0.5);
+  });
+});

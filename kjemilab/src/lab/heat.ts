@@ -144,7 +144,7 @@ export function varm(w: World, dt: number): void {
   bad(w, dt, beholdere, geo);
   for (const o of w.objects.values()) if (o.type === 'uvlampe' && o.state.pa) {
     const l = w.worldPose(o.id).pos;
-    for (const b of beholdere) { const d = Math.hypot(...w.worldPose(b.id).pos.map((v, i) => v - l[i])); if (d < 0.35) w.rt(b.id).lys = Math.max(w.rt(b.id).lys, klem(1.3 - d / 0.3, 0.1, 1)); }
+    for (const b of beholdere) { const d = Math.hypot(...w.worldPose(b.id).pos.map((v, i) => v - l[i])); if (d < 0.5) w.rt(b.id).lys = Math.max(w.rt(b.id).lys, klem(1.6 - d / 0.3, 0.1, 1)); }
   }
 }
 

@@ -4,7 +4,7 @@ import type { Substance } from '../../types.ts';
 export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'H2O', formula: 'H2O', navn: 'vann', cas: '7732-18-5', fase: 'l', klasse: ['løsemiddel', 'oksid'],
-    trivial: ['destillert vann', 'ionebyttet vann', 'springvann', 'is', 'isbiter', 'vanndamp'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid'],
+    trivial: ['destillert vann', 'ionebyttet vann', 'is', 'isbiter', 'vanndamp'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid'],
     tetthet: 0.998, smp: 0, kp: 100, Hf: -285.83, Cp: 75.3, dHfus: 6.01, dHvap: 40.65, etanol: 'fri', farge: '#ffffff', former: [], ghs: [],
     beskrivelse: 'Løsemiddelet i de fleste skoleforsøk. Destillert eller ionebyttet vann brukes når løste salter fra springvann ville forstyrret.', paaHylla: true,
   },

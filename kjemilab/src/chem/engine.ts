@@ -1275,6 +1275,7 @@ export function kjentLosning(m: Mixture): void {
 function kompleksHendelser(m: Mixture): void {
   const { sys, L } = m.losning(), rt = m.rt;
   let ny: { sp: SpeciesInfo; n: number } | null = null, mest = 0;
+  const alle: SpeciesInfo[] = [];
   for (let j = sys.nc; j < sys.ns; j++) {
     const sp = m.db.spes.get(sys.species[j])!;
     if (!sp.eps) continue;
@@ -1282,11 +1283,13 @@ function kompleksHendelser(m: Mixture): void {
     if (n < 2) continue;
     // Under ca. 0,15 absorbansenheter i 5 cm ser man det ikke
     const syn = (fargeskifte(m, j) * L.n[j]) / L.V, a = syn > 0.03 && knapp > 1e-12 ? L.n[j] / knapp : 0;
-    if (a > 0.08 && (rt.andel.get(sp.id) ?? 0) < 0.04) { rt.andel.set(sp.id, a); if (syn > mest) { mest = syn; ny = { sp, n: L.n[j] }; } }
+    if (a > 0.08 && (rt.andel.get(sp.id) ?? 0) < 0.04) { rt.andel.set(sp.id, a); alle.push(sp); if (syn > mest) { mest = syn; ny = { sp, n: L.n[j] }; } }
     else if (a < 0.02) rt.andel.set(sp.id, a);
   }
   if (!ny) return;
   // Bare det mest synlige meldes; trinnvise mellomformer følger med.
+  // Et kompleks med andre bestanddeler (stivelse med jod, der trijodid dannes samtidig) får sin egen melding i neste steg.
+  for (const q of alle) if (Object.keys(q.stoich).some((c) => c !== 'H+' && !ny!.sp.stoich[c])) rt.andel.delete(q.id);
   const { sp, n } = ny, st: Record<Ref, number> = { ['aq:' + sp.id]: 1 };
   for (const c in sp.stoich) st['aq:' + c] = -sp.stoich[c];
   if (sp.h2o) st.H2O = -sp.h2o;

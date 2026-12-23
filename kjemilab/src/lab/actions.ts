@@ -336,7 +336,7 @@ function rist(w: World, a: Extract<Action, { a: 'rist' }>): Driver {
   const apen = !w.barn(o.id, 'munn').length && !utstyr(o.type).tags.includes('kolbe') && o.type !== 'reagensror';
   return { varighet: s + 0.3, holder: [o.id], steg: (_dt, x) => {
     const r = w.rt(o.id);
-    if (x.t < s) { r.ror = apen ? 0.7 : 1; r.rorTil = w.t + 0.3; r.aktivTil = w.t + 2; r.mem.luftes = w.t + 0.35; r.mem.lufting = apen ? 0.3 : 4; }
+    if (x.t < s) { r.ror = apen ? 0.7 : 1; r.rorTil = w.t + 0.3; r.aktivTil = w.t + 2; r.mem.luftes = w.t + 0.35; r.mem.lufting = apen ? 0.3 : o.type === 'reagensror' ? 0.7 : 4; }
     const f = x.t * 2 * Math.PI * 2.2, amp = klem(x.t * 2, 0, 1) * klem((s - x.t) * 2, 0, 1) * 0.012;
     r.holdt = pose(add(start.pos, [Math.cos(f) * amp, Math.min(0.03, x.t * 0.1) * klem((s - x.t) * 3, 0, 1), Math.sin(f) * amp]), start.quat);
     return x.t >= s + 0.3;

@@ -238,6 +238,16 @@ export const HUSHOLDNING: Substance[] = [
     beskrivelse: 'Mørkerød og sur. Fargestoffene, syra og glyserolen blir igjen i kolben når etanolen destilleres av.', paaHylla: true,
   },
   // Alkalitet 2,3 mmol/L og pH 8,1. Overmettet på kalsitt, men magnesium hindrer at kalken felles
+  // Etter en vannanalyse fra Oslo kommune: Ca 16,2 mg/L, Cl 6,8 mg/L, Na 1,8 mg/L, alkalitet 0,64 mmol/L, pH 7,58 og 10,3 mS/m. Resten av kalsiumet regnes som sulfat.
+  {
+    id: 'springvann', formula: '', navn: 'springvann',
+    trivial: ['springvann', 'kranvann', 'drikkevann'], synonymer: ['tap water'],
+    fase: 'l', tetthet: 0.998,
+    klasse: ['husholdning'], former: [], farge: '#ffffff',
+    blanding: { per: 'L', tetthet: 0.998, deler: [{ sub: 'CaCl2', g: 0.01065 }, { sub: 'NaHCO3', g: 0.0066 }, { sub: 'CaSO4', g: 0.0037 }, { sub: 'Ca(OH)2', g: 0.0208 }, { sub: 'CO2', g: 0.0266 }] },
+    ghs: [],
+    beskrivelse: 'Vanlig bløtt, norsk springvann. Inneholder litt kalsium- og hydrogenkarbonationer og leder derfor strøm svakt, omtrent 0,1 mS/cm.', paaHylla: true,
+  },
   {
     id: 'sjovann', formula: '', navn: 'sjøvann (35 ‰)',
     trivial: ['sjøvann', 'havvann', 'saltvann'], synonymer: ['seawater', 'sea water'],

@@ -256,7 +256,7 @@ export const oppsamlet = (o: LabObject) => Math.max(0, randvolum(o) - (o.mix?.vo
 
 /**
  * Temperaturen der væska som dampen blir til, koker. I hodet er dampen i likevekt med det kondensatet som renner tilbake langs glasset.
- * Kondensatet regnes som én fase: vann og alkohol med van Laar, og resten mot dem med ln γ = 0,9(1 − x)² (passer for etyletanoat og etanol).
+ * Kondensatet regnes som én fase: vann og alkohol med van Laar, og resten mot dem med ln γ = 0,9(1 − x)². Treffer azeotropene etyletanoat–etanol (71,8 °C) og etyletanoat–etanol–vann (70,2 °C) innen 1 °C, og etyletanoat–vann (70,4 °C) innen 3 °C.
  */
 function dampkokepunkt(g: Gass, P: number): number {
   const polar: Gass = {}, andre: [Substance, number][] = []; let n = 0, na = 0;

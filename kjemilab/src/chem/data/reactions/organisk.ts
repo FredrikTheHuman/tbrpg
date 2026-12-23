@@ -246,7 +246,7 @@ const umettet: KineticReaction[] = [
   }),
   rx({
     id: 'brom-sykloheksan-lys', navn: 'Brom og sykloheksan i lys', type: ['organisk'], stoich: { 'org:sykloheksan': -1, 'org:Br2': -1, 'org:bromsykloheksan': 1, 'g:HBr': 1 },
-    rate: (x) => (x.lys < 0.35 ? 0 : 4e-3 * Math.pow(x.lys, 1.2) * x.n('org:Br2') * met(x.c('org:sykloheksan'), 1)),
+    rate: (x) => (x.lys < 0.35 ? 0 : 7e-3 * Math.pow(x.lys, 1.2) * x.n('org:Br2') * met(x.c('org:sykloheksan'), 1)),
     observasjon: 'I mørke skjer ingenting. I sterkt lys blekner bromfargen langsomt, og det stiger opp en sur gass som farger fuktig lakmuspapir rødt.',
     forklaring: 'Lyset spalter Br₂ i radikaler som bytter ut et H-atom i sykloheksanet. Det er en substitusjon, og HBr er biprodukt.', fare: 'Brom er giftig og etsende. Avtrekk og hansker.',
   }),
@@ -339,7 +339,7 @@ const synteser: KineticReaction[] = [
   ...([['dekandioyldiklorid', 'sebasat-2', 'Dekandioyldiklorid'], ['heksandioyldiklorid', 'adipat-2', 'Heksandioyldiklorid']] as const).map(([k, p, navn]) => rx({
     id: k + '-vann', navn: `${navn} og vann`, type: ['organisk'], stoich: { ['org:' + k]: -1, H2O: -2, ['aq:' + p]: 1, 'aq:H+': 4, 'aq:Cl-': 2 },
     // Aminet er en mye bedre nukleofil enn OH⁻ og vann, så hydrolysen merkes først når det er lite amin igjen.
-    rate: (x: RateCtx) => (vaat(x) ? 1.5e-6 * emulsjon(x) * met(x.c('org:' + k), 0.1) * (0.01 + met(cOH(x), 0.1)) : 0),
+    rate: (x: RateCtx) => (vaat(x) ? 3e-6 * emulsjon(x) * met(x.c('org:' + k), 0.1) * (0.01 + met(cOH(x), 0.1)) : 0),
     observasjon: 'Dikloridet forsvinner sakte fra den upolare fasen uten at det dannes noe fast stoff.',
     forklaring: 'Syrekloridet blir hydrolysert til en dikarboksylsyre. I basisk løsning går det fortere, og syra foreligger som ioner.', fare: 'Disyreklorider etser. Bruk hansker.',
   })),

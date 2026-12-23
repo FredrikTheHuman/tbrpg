@@ -2372,7 +2372,7 @@ const VANNHARDHET: Forsok = {
       handlinger: [
         { a: 'plasser', id: 'kolbe1', i: 'plate' },
         { a: 'plasser', id: 'termometer', i: 'kolbe1' },
-        { a: 'sett', id: 'plate', felt: 'varme', verdi: 70 },
+        { a: 'sett', id: 'plate', felt: 'varme', verdi: 130 },
         { a: 'kamera', mot: ['kolbe1', 'plate'], avstand: 0.55, vinkel: [6, 16] },
         { a: 'vent', til: { t: 'temp', obj: 'kolbe1', op: '>', C: 54 }, maks: 1500 },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 0 },
@@ -2409,7 +2409,7 @@ const VANNHARDHET: Forsok = {
       handlinger: [
         { a: 'løsne', id: 'kolbe1', til: [0.16, 0.1] },
         { a: 'plasser', id: 'kolbe2', i: 'plate' },
-        { a: 'sett', id: 'plate', felt: 'varme', verdi: 70 },
+        { a: 'sett', id: 'plate', felt: 'varme', verdi: 130 },
         { a: 'kamera', mot: ['kolbe2', 'plate'], avstand: 0.55, vinkel: [6, 16] },
         { a: 'vent', til: { t: 'temp', obj: 'kolbe2', op: '>', C: 54 }, maks: 1500 },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 0 },

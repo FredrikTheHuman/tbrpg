@@ -176,6 +176,7 @@ const KORROSJON: Forsok = {
         { hva: 'Sinken beskytter jernet: Det er mindre enn 4 % så mye blått i skål 3 som i skål 1', c: { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 2e-9 } },
         { hva: 'Kobberet gir raskere korrosjon enn jernet alene: Det er minst halvannen gang så mye blått i skål 4', c: { t: 'og', av: [{ t: 'mol', obj: 'skal4', ref: 's:Fe3[Fe(CN)6]2', op: '>', v: 1.05e-7 }, { t: 'mol', obj: 'skal1', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 7e-8 }] } },
         { hva: 'Det er sinken som går i løsning i skål 3', c: { t: 'mol', obj: 'skal3', ref: 'aq:Zn+2', op: '>', v: 1e-7 } },
+        { hva: 'Blåfargen i skål 4 er så tydelig at den ses med én gang', c: { t: 'hendelse', id: 'ferroksyl', obj: 'skal4' } },
       ],
     },
     {
@@ -1061,7 +1062,7 @@ const NYLON: Forsok = {
   ],
   resultat: [
     'Reaksjonen er en kondensasjon: C₆H₁₆N₂(aq) + C₁₀H₁₆O₂Cl₂(org) → [−NH(CH₂)₆NHCO(CH₂)₈CO−](s) + 2HCl(aq). Hinna dannes bare i grenseflaten, for der, og bare der, møtes de to monomerene. Løfter du hinna vekk, dannes det straks en ny.',
-    'Dikloridet er den begrensende reaktanten: 1,5 g / 239,1 g/mol = 6,27 mmol, mot 2,2 g / 116,2 g/mol = 18,9 mmol diamin. Den repeterende enheten i nylon-6,10 er C₁₆H₃₀N₂O₂ med M = 282,4 g/mol, så det kan høyst dannes 6,27 mmol · 282,4 g/mol = 1,77 g polymer. Vi veide 0,94 g etter at resten var rørt ut, altså 53 % av det mulige. I en ekte lab rører man til alt dikloridet er borte: noe blir polymer, og resten hydrolyserer i den sterkt basiske vannfasen til dekandisyre, som ikke kan polymerisere videre.',
+    'Dikloridet er den begrensende reaktanten: 1,5 g / 239,1 g/mol = 6,27 mmol, mot 2,2 g / 116,2 g/mol = 18,9 mmol diamin. Den repeterende enheten i nylon-6,10 er C₁₆H₃₀N₂O₂ med M = 282,4 g/mol, så det kan høyst dannes 6,27 mmol · 282,4 g/mol = 1,77 g polymer. Vi veide 1,6 g etter at resten var rørt ut, altså 90 % av det mulige. Det siste dikloridet hydrolyserer i den sterkt basiske vannfasen til dekandisyre, som ikke kan polymerisere videre.',
     'Hvert diklorid gir fra seg to hydrogenklorid, så 6,27 mmol diklorid gir 12,5 mmol HCl. De 10 mL natriumhydroksid med 1,0 mol/L tar 10 mmol av dette, og resten tas av diaminet, som selv er en base og er i stort overskudd. Derfor holder vannfasen seg rosa gjennom hele forsøket, og aminet forblir uprotonert og reaktivt.',
     'At tråden kan trekkes i det uendelige, er et resultat av at hinna selv er barrieren. Dette kalles grenseflatepolymerisasjon og brukes industrielt til å lage membraner for omvendt osmose, der et ultratynt, sammenhengende lag er nettopp det man vil ha.',
   ],
