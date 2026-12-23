@@ -1,7 +1,7 @@
 /** K11–K19 i docs/FORSOK.md: likevekt, løselighet, stofformler og fotometri. Bare forsøk eksporteres herfra. */
 import type { Reagens } from '../../chem/types.ts';
 import type { Forsok } from '../types.ts';
-import { byretteoppsett, farge, fargelos, fyllByretta, kons, mL, mol, og, pH, seByrette, skyllByretta, slipp, temp, tilstand, viser } from './kjemi1-hjelp.ts';
+import { ARKUTSTYR, byretteoppsett, farge, fargelos, fyllByretta, kons, mL, mol, og, pH, seByrette, skyllByretta, slipp, temp, tilstand, viser } from './kjemi1-hjelp.ts';
 
 /** 1,2 L isvann: to tredeler vann og en tredel isbiter. */
 const ISVANN: Reagens[] = [{ sub: 'H2O', mL: 800, T: 1 }, { sub: 'H2O', g: 400, form: 'biter', T: 0 }];
@@ -940,6 +940,7 @@ export const KLORID: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 2 · 100 mL til løsningene og 250 mL til avfall', antall: 3 },
     { type: 'reagensflaske', navn: 'Reagensflaske med sølvnitrat' },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
+    ARKUTSTYR,
   ],
   kjemikalier: [
     { hva: { sub: 'sjovann', mL: 30 }, navn: 'Sjøvann, saltholdighet 35', mengde: '5,00 mL til analysen' },
@@ -959,7 +960,7 @@ export const KLORID: Forsok = {
     avfall: 'Alt som inneholder sølv, også skyllevannet, samles i flaska for sølvavfall.',
   },
   oppsett: [
-    ...byretteoppsett('AgNO₃ 0,0500 M'),
+    ...byretteoppsett('AgNO₃ 0,0500 M', true),
     { a: 'ta-fram', type: 'reagensflaske', id: 'solvflaske', storrelse: '250', at: [-0.27, -0.15], etikett: 'AgNO₃ 0,0500 M', innhold: [{ sub: 'AgNO3', M: 0.05, mL: 220 }] },
     { a: 'ta-fram', type: 'begerglass', id: 'solv', storrelse: '100', at: [-0.22, 0.02], etikett: 'AgNO₃' },
     { a: 'ta-fram', type: 'begerglass', id: 'sjovann', storrelse: '100', at: [-0.45, 0], etikett: 'Sjøvann', innhold: [{ sub: 'sjovann', mL: 30 }] },
@@ -1059,7 +1060,7 @@ export const KLORID: Forsok = {
     },
     {
       tekst: 'Drypp videre, og sving mellom dråpene. Stopp straks rosafargen er borte i hele kolben. Les av byretta.',
-      tips: 'Hold et hvitt ark bak kolben. Like etter omslaget får bunnfallet et svakt gulskjær av sølvfosfat.',
+      tips: 'Se på fargen mot det hvite arket. Like etter omslaget får bunnfallet et svakt gulskjær av sølvfosfat.',
       handlinger: [
         { a: 'kamera', mot: 'prove', avstand: 0.36, vinkel: [8, 14] },
         { a: 'titrer', byrette: 'byrette', til: { t: 'eller', av: [{ t: 'farge', obj: 'prove', metningMax: 0.045 }, { t: 'farge', obj: 'prove', hue: [5, 70] }] }, maks: 4 },

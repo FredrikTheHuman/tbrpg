@@ -38,7 +38,7 @@ const lager = new Map<string, CanvasTexture>();
 function trykk(storrelse: string): CanvasTexture {
   let t = lager.get(storrelse); if (t) return t;
   const l = document.createElement('canvas'); l.width = 1024; l.height = Math.round((1024 * ARK.d) / ARK.b); const c = l.getContext('2d', { willReadFrequently: true })!, mm = 1024 / (ARK.b * 1000), s = stoy(l.width, l.height);
-  c.fillStyle = '#f1f1ee'; c.fillRect(0, 0, l.width, l.height); if (storrelse === 'kryss') kryss(c, mm, l.width / 2, l.height / 2);
+  c.fillStyle = '#f9fafa'; c.fillRect(0, 0, l.width, l.height); if (storrelse === 'kryss') kryss(c, mm, l.width / 2, l.height / 2);
   const d = c.getImageData(0, 0, l.width, l.height); for (let i = 0; i < s.length; i++) for (let k = 0; k < 3; k++) d.data[i * 4 + k] = Math.max(0, d.data[i * 4 + k] * (1 + 0.011 * s[i])); c.putImageData(d, 0, 0);
   t = new CanvasTexture(l); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; lager.set(storrelse, t); return t;
 }

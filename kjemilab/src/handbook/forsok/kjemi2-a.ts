@@ -7,7 +7,7 @@
 import type { Action, Cond, ObjId } from '../../lab/types.ts';
 import type { Reagens } from '../../chem/types.ts';
 import type { Forsok } from '../types.ts';
-import { byretteoppsett, BYRETTEUTSTYR, BYRETTE_FYLT, fyllByretta, FYLT_KRAV, fyllTilMerket, kons, lesByrette, mL, mol, pH, pipetterGanger, skyllByretta, temp } from './kjemi1-hjelp.ts';
+import { ARKUTSTYR, byretteoppsett, BYRETTEUTSTYR, BYRETTE_FYLT, fyllByretta, FYLT_KRAV, fyllTilMerket, kons, lesByrette, mL, mol, pH, pipetterGanger, skyllByretta, temp } from './kjemi1-hjelp.ts';
 
 // ================================================================ E01
 
@@ -40,6 +40,7 @@ const KALKVANN: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
     { type: 'reagensflaske', navn: 'Reagensflaske med saltsyre' },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
+    ARKUTSTYR,
   ],
   kjemikalier: [
     { hva: { sub: 'Ca(OH)2', g: 2, form: 'pulver' }, navn: 'Kalsiumhydroksid, Ca(OH)₂', mengde: '2,0 g' },
@@ -57,7 +58,7 @@ const KALKVANN: Forsok = {
     avfall: 'Løsningene kan helles i vasken. Resten av det faste stoffet kan kastes i restavfallet sammen med filteret.',
   },
   oppsett: [
-    ...byretteoppsett('HCl 0,0500 M'),
+    ...byretteoppsett('HCl 0,0500 M', true),
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.78, 0.02] },
     { a: 'ta-fram', type: 'urglass', id: 'kalk', at: [-0.62, 0.2], etikett: 'Ca(OH)₂' },
     { a: 'ta-fram', type: 'varmeplate', id: 'rorer', at: [-0.52, -0.02] },
@@ -209,7 +210,7 @@ const KALKVANN: Forsok = {
     },
     {
       tekst: 'Tilsett resten dråpe for dråpe til løsningen akkurat er blitt fargeløs. Les av sluttvolumet.',
-      tips: 'Hold et hvitt ark bak kolben. En helt svak rosafarge er lett å overse.',
+      tips: 'Se på løsningen mot det hvite arket under kolben. En helt svak rosafarge er lett å overse.',
       handlinger: [
         { a: 'kamera', mot: 'kolbe', avstand: 0.4, vinkel: [8, 14] },
         { a: 'titrer', byrette: 'byrette', til: { t: 'farge', obj: 'kolbe', metningMax: 0.02 }, maks: 8 },
@@ -2259,6 +2260,7 @@ const VANNHARDHET: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
     { type: 'reagensflaske', navn: 'Reagensflaske med vannprøve eller buffer', antall: 2 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
+    ARKUTSTYR,
   ],
   kjemikalier: [
     { hva: { sub: 'CaCl2', M: 0.0015, mL: 100 }, navn: 'Vannprøve med kalsiumklorid, CaCl₂, 1,50 mmol/L', mengde: '50,00 mL per titrering' },
@@ -2279,7 +2281,7 @@ const VANNHARDHET: Forsok = {
     avfall: 'Løsningene kan helles i vasken med mye vann.',
   },
   oppsett: [
-    ...byretteoppsett('EDTA 0,0100 M'),
+    ...byretteoppsett('EDTA 0,0100 M', true),
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.76, 0.0] },
     { a: 'ta-fram', type: 'urglass', id: 'edtaglass', at: [-0.6, 0.2], etikett: 'EDTA' },
     { a: 'ta-fram', type: 'malekolbe', id: 'malekolbe', storrelse: '250', at: [-0.52, 0.04], etikett: 'EDTA 0,0100 M' },
@@ -2395,7 +2397,7 @@ const VANNHARDHET: Forsok = {
     },
     {
       tekst: 'Sett kolben under byretta. Titrer langsomt med EDTA til fargen er rent blå, uten rødt skjær. Les av byretta.',
-      tips: 'Ta de siste dråpene med noen sekunders mellomrom. Hold et hvitt ark bak kolben.',
+      tips: 'Ta de siste dråpene med noen sekunders mellomrom. Se på fargen mot det hvite arket.',
       handlinger: [
         { a: 'løsne', id: 'avfall', til: [0.28, -0.16] },
         { a: 'plasser', id: 'kolbe1', i: 'byrette' },

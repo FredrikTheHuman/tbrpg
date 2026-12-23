@@ -1,6 +1,7 @@
 /** Kjemi 1, første del: løsninger, syrer og baser, energi og reaksjonsfart. K02 (titrering-sterk-syre) står i _monster.ts. */
+import type { Cond } from '../../lab/types.ts';
 import type { Forsok } from '../types.ts';
-import { byretteoppsett, farge, fargelos, fyllByretta, kons, mL, mol, og, pH, seByrette, skyllByretta, slipp, temp, tilstand, viser } from './kjemi1-hjelp.ts';
+import { ARKUTSTYR, byretteoppsett, farge, fargelos, fyllByretta, kons, mL, mol, og, pH, seByrette, skyllByretta, slipp, temp, tilstand, viser } from './kjemi1-hjelp.ts';
 
 export const LAGE_LOSNING: Forsok = {
   id: 'lage-losning-malekolbe',
@@ -237,6 +238,7 @@ export const EDDIK: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
     { type: 'reagensflaske', navn: 'Flaske med eddik og flaske med lut', antall: 2 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
+    ARKUTSTYR,
   ],
   kjemikalier: [
     { hva: { sub: 'eddik', mL: 25 }, navn: 'Klar eddik, 7 %', mengde: '10,00 mL, og litt til å skylle pipetta med' },
@@ -254,7 +256,7 @@ export const EDDIK: Forsok = {
     avfall: 'Alt kan helles i vasken med rikelig vann. Skyll byretta med vann så snart du er ferdig.',
   },
   oppsett: [
-    ...byretteoppsett('NaOH 0,100 M'),
+    ...byretteoppsett('NaOH 0,100 M', true),
     { a: 'ta-fram', type: 'reagensflaske', id: 'lutflaske', storrelse: '250', at: [-0.3, -0.15], etikett: 'NaOH 0,100 M', innhold: [{ sub: 'NaOH', M: 0.1, mL: 220 }] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'eddikflaske', storrelse: '250', at: [-0.42, -0.15], etikett: 'Eddik 7 %', innhold: [{ sub: 'eddik', mL: 220 }] },
     { a: 'ta-fram', type: 'begerglass', id: 'lut', storrelse: '100', at: [-0.24, 0.02], etikett: 'NaOH' },
@@ -357,8 +359,8 @@ export const EDDIK: Forsok = {
       forvent: [{ hva: 'Begge løsningene er fargeløse', c: og(fargelos('kolbe1'), fargelos('kolbe2')) }],
     },
     {
-      tekst: 'Sett kolbe 1 under byretta. Tilsett omtrent 20 mL lut mens du svinger kolben. Steng krana.',
-      tips: 'Ha et hvitt ark under kolben. Da ser du den aller første rosafargen.',
+      tekst: 'Sett kolbe 1 på arket under byretta. Tilsett omtrent 20 mL lut mens du svinger kolben. Steng krana.',
+      tips: 'Se på løsningen mot det hvite arket. Da ser du den aller første rosafargen.',
       handlinger: [
         { a: 'kamera', mot: ['avfall', 'kolbe1'], avstand: 0.75, vinkel: [6, 14] },
         { a: 'løsne', id: 'avfall', til: [0.26, -0.13] },
@@ -1479,10 +1481,10 @@ export const FORBRENNING: Forsok = {
   relatert: ['noytralisasjonsentalpi', 'hess-kobbersulfat'],
 };
 
-/** Så mye felt svovel (mol i 55 mL) at krysset under en 100 mL kolbe er helt borte, omtrent 0,1 g/L. */
-const KRYSSET_BORTE = 1.8e-4;
 /** Plassen med krysset på arket, og hvor kolbe nr. 1–5 står ellers. */
-const KRYSS: [number, number] = [0.2, 0.09];
+const KRYSS: [number, number] = [0.235, 0.09];
+/** Sett rett ovenfra er krysset under kolben ikke lenger til å se. */
+const krysset = (id: string, synlig: boolean): Cond => ({ t: 'kryss', obj: id, synlig });
 const tioplass = (nr: number): [number, number] => [-0.36 + 0.09 * nr, 0.06];
 /** Mål opp tiosulfat og vann i en kolbe, til sammen 50 mL. */
 const blandTio = (id: string, tio: number): Forsok['oppsett'] => [
@@ -1500,7 +1502,7 @@ const taTida = (nr: number, navn: string): Forsok['oppsett'] => [
   { a: 'hell', fra: 'syresylinder', til: `k${nr}`, varighet: 1 },
   { a: 'sett', id: 'klokke', felt: 'gar', verdi: true },
   { a: 'vent', s: 6, fart: 1 },
-  { a: 'vent', til: { t: 'mol', obj: `k${nr}`, ref: 's:S', op: '>', v: KRYSSET_BORTE }, maks: 400 },
+  { a: 'vent', til: krysset(`k${nr}`, false), maks: 400 },
   { a: 'sett', id: 'klokke', felt: 'gar', verdi: false },
   { a: 'les-av', id: 'klokke', navn: `Tid, ${navn}` },
 ];
@@ -1532,7 +1534,8 @@ export const TIOSULFAT: Forsok = {
     { type: 'temperatursensor', navn: 'Digital temperatursensor' },
     { type: 'begerglass', navn: 'Begerglass, 600 mL, med natriumkarbonatløsning til avfall' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 2 },
-    { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann. Du trenger også et hvitt ark og en svart tusj' },
+    { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
+    { type: 'ark', navn: 'Hvitt ark med et svart tusjkryss' },
   ],
   kjemikalier: [
     { hva: { sub: 'Na2S2O3_5H2O', M: 0.2, mL: 175 }, navn: 'Natriumtiosulfatløsning, Na₂S₂O₃, 0,20 mol/L (50 g/L Na₂S₂O₃·5H₂O)', mengde: '175 mL' },
@@ -1557,7 +1560,8 @@ export const TIOSULFAT: Forsok = {
     { a: 'ta-fram', type: 'reagensflaske', id: 'syreflaske', storrelse: '100', at: [0.09, -0.16], etikett: 'HCl 2,0 M', innhold: [{ sub: 'HCl', M: 2, mL: 80 }] },
     { a: 'ta-fram', type: 'malesylinder', id: 'syresylinder', storrelse: '10', at: [0.16, -0.16], etikett: 'Syre' },
     ...[1, 2, 3, 4, 5].map((n) => ({ a: 'ta-fram' as const, type: 'erlenmeyerkolbe', id: `k${n}`, storrelse: '100', at: tioplass(n), etikett: String(n) })),
-    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.3, 0.1] },
+    { a: 'ta-fram', type: 'ark', id: 'ark', storrelse: 'kryss', at: KRYSS },
+    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.39, 0.1] },
     { a: 'ta-fram', type: 'temperatursensor', id: 'sensor', at: [-0.05, 0.24] },
     { a: 'ta-fram', type: 'begerglass', id: 'avfall', storrelse: '600', at: [0.34, -0.13], etikett: 'Avfall: Na₂CO₃', innhold: [{ sub: 'Na2CO3', M: 0.5, mL: 150 }] },
     { a: 'kamera', mot: ['tioflaske', 'k3', 'avfall'], vinkel: [4, 24] },
@@ -1590,14 +1594,14 @@ export const TIOSULFAT: Forsok = {
       forvent: [{ hva: 'Løsningene har romtemperatur', c: og(temp('k1', 19, 21), viser('sensor', 19, 21)) }],
     },
     {
-      tekst: 'Sett kolbe 1 på et hvitt ark der du har tegnet et tydelig kryss. Hell i 5,0 mL saltsyre på én gang, sving én gang rundt og start klokka. Se rett ned gjennom kolben, og stopp klokka når krysset er borte.',
-      tips: 'La den samme personen avgjøre når krysset er borte hver gang. I simulatoren ser du etter når du ikke lenger skimter benkeplata gjennom løsningen.',
+      tekst: 'Sett kolbe 1 midt på krysset på arket. Hell i 5,0 mL saltsyre på én gang, sving én gang rundt og start klokka. Se rett ned gjennom kolben, og stopp klokka når krysset er borte.',
+      tips: 'La den samme personen avgjøre når krysset er borte, hver gang. Se rett ned. Fra siden ser du gjennom mer væske, og da forsvinner krysset for tidlig.',
       handlinger: [
         { a: 'løsne', id: 'sensor', til: [-0.05, 0.24] },
         ...taTida(1, '50 mL tiosulfat'),
       ],
       observer: 'De første sekundene er løsningen klar. Så blir den blakk, melkeaktig og gulhvit, og krysset forsvinner etter omtrent et halvt minutt.',
-      ferdig: { t: 'mol', obj: 'k1', ref: 's:S', op: '>', v: 1.5e-4 },
+      ferdig: krysset('k1', false),
       forvent: [
         { hva: 'Krysset er borte etter 30 ± 10 s', c: viser('klokke', 20, 40) },
         { hva: 'Løsningen er blakk og gulhvit av svovel', c: blakk('k1') },
@@ -1611,7 +1615,7 @@ export const TIOSULFAT: Forsok = {
         ...tomTio(2), ...taTida(3, '30 mL tiosulfat'),
       ],
       observer: 'Avfallsglasset blir gulhvitt av svovel. Krysset forsvinner senere for hver kolbe.',
-      ferdig: { t: 'mol', obj: 'k3', ref: 's:S', op: '>', v: 1.5e-4 },
+      ferdig: krysset('k3', false),
       forvent: [
         { hva: 'Med 30 mL tiosulfat tar det 5/3 så lang tid som med 50 mL: 48 s ± 15 %', c: viser('klokke', 41, 56) },
         { hva: 'Løsningen er blakk', c: blakk('k3') },
@@ -1625,7 +1629,7 @@ export const TIOSULFAT: Forsok = {
         ...tomTio(4), ...taTida(5, '10 mL tiosulfat'),
       ],
       observer: 'I kolbe 5 går det over to minutter før krysset er borte.',
-      ferdig: { t: 'mol', obj: 'k5', ref: 's:S', op: '>', v: 1.5e-4 },
+      ferdig: krysset('k5', false),
       forvent: [
         { hva: 'Med 10 mL tiosulfat tar det fem ganger så lang tid som med 50 mL: 145 s ± 15 %', c: viser('klokke', 123, 167) },
         { hva: 'Løsningen er like blakk som de andre', c: blakk('k5') },
@@ -1642,7 +1646,7 @@ export const TIOSULFAT: Forsok = {
         ...taTida(1, '25 mL tiosulfat'),
       ],
       observer: 'Krysset er borte etter nesten ett minutt, omtrent dobbelt så lang tid som med 50 mL.',
-      ferdig: og({ t: 'mol', obj: 'k1', ref: 's:S', op: '>', v: 1.5e-4 }, { t: 'mol', obj: 'k1', ref: 'aq:S2O3-2', op: '<', v: 0.006 }),
+      ferdig: og(krysset('k1', false), { t: 'mol', obj: 'k1', ref: 'aq:S2O3-2', op: '<', v: 0.006 }),
       forvent: [
         { hva: 'Med halvparten så mye tiosulfat som i kolbe 1 tar det dobbelt så lang tid: 58 s ± 15 %', c: viser('klokke', 49, 67) },
         { hva: 'Løsningen er blakk', c: blakk('k1') },

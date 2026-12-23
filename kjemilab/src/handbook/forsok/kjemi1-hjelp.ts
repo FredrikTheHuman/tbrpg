@@ -16,9 +16,10 @@ export const farge = (obj: ObjId, hue: [number, number], metningMin = 0.1, mer: 
 export const fargelos = (obj: ObjId, metningMax = 0.06): Cond => ({ t: 'farge', obj, metningMax, lyshetMin: 0.85 });
 export const tilstand = (obj: ObjId, felt: string, verdi: unknown): Cond => ({ t: 'tilstand', obj, felt, verdi });
 
-/** Stativ med byrette klar til å fylles, midt på benken. Trakta («byrettetrakt») sitter i byretta, og avfallsglasset står under. Det som titreres, kommer i (0, 0). */
-export const byretteoppsett = (etikett: string): Action[] => [
+/** Stativ med byrette klar til å fylles, midt på benken. Trakta («byrettetrakt») sitter i byretta, og avfallsglasset står under. Det som titreres, kommer i (0, 0). Med `ark` ligger det et hvitt ark der glassene står. */
+export const byretteoppsett = (etikett: string, ark = false): Action[] => [
   { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.062, 0.006] },
+  ...(ark ? [{ a: 'ta-fram', type: 'ark', id: 'ark' }, { a: 'plasser', id: 'ark', i: 'stativ' }] as Action[] : []),
   { a: 'ta-fram', type: 'byretteklemme', id: 'klemme' },
   { a: 'plasser', id: 'klemme', i: 'stativ' },
   { a: 'ta-fram', type: 'byrette', id: 'byrette', etikett },
@@ -28,6 +29,7 @@ export const byretteoppsett = (etikett: string): Action[] => [
   { a: 'ta-fram', type: 'begerglass', id: 'avfall', storrelse: '250', at: [0.26, -0.13], etikett: 'Avfall' },
   { a: 'plasser', id: 'avfall', i: 'byrette' },
 ];
+export const ARKUTSTYR: Forsok['utstyr'][number] = { type: 'ark', navn: 'Hvitt ark under kolben' };
 /** Skyll byretta med 8 mL fra glasset `fra`, og tapp skyllevæska ut. */
 export const skyllByretta = (fra: ObjId): Action[] => [
   { a: 'kamera', mot: [-0.05, 0.75, 0], avstand: 0.75, vinkel: [-6, 6] },

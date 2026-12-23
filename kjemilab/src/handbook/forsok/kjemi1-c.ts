@@ -1,6 +1,6 @@
 /** K20–K25 fra docs/FORSOK-NYE-KJEMI1.md. */
 import type { Forsok } from '../types.ts';
-import { BYRETTE_FYLT, BYRETTEUTSTYR, byretteoppsett, farge, fargelos, fyllByretta, fyllTilMerket, FYLT_KRAV, lesByrette, mL, mol, og, pH, pipetterGanger, skyllByretta, temp, viser } from './kjemi1-hjelp.ts';
+import { ARKUTSTYR, BYRETTE_FYLT, BYRETTEUTSTYR, byretteoppsett, farge, fargelos, fyllByretta, fyllTilMerket, FYLT_KRAV, lesByrette, mL, mol, og, pH, pipetterGanger, skyllByretta, temp, viser } from './kjemi1-hjelp.ts';
 
 // ---------------------------------------------------------------- K20
 
@@ -892,6 +892,7 @@ const JUICE: Forsok = {
     { type: 'phelektrode', navn: 'pH-elektrode' },
     { type: 'reagensflaske', navn: 'Flaske med eplejuice, sitronsaft og lut', antall: 3 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
+    ARKUTSTYR,
   ],
   kjemikalier: [
     { hva: { sub: 'eplejuice', mL: 90 }, navn: 'Klar eplejuice uten tilsatt sukker', mengde: '3 · 25,00 mL, og litt til å skylle pipetta med' },
@@ -910,7 +911,7 @@ const JUICE: Forsok = {
     avfall: 'Alt kan helles i vasken med vann. Skyll byretta med vann så snart du er ferdig.',
   },
   oppsett: [
-    ...byretteoppsett('NaOH 0,100 M'),
+    ...byretteoppsett('NaOH 0,100 M', true),
     { a: 'ta-fram', type: 'phmeter', id: 'meter', at: [-0.7, -0.14] },
     { a: 'ta-fram', type: 'phelektrode', id: 'elektrode', at: [-0.68, 0.04] },
     { a: 'koble', fra: 'elektrode', til: 'meter', med: 'ledning' },
@@ -1012,7 +1013,7 @@ const JUICE: Forsok = {
     },
     {
       tekst: 'Gjør en rask prøvetitrering. Sving kolben mens luten renner, og steng krana når hele løsningen har skiftet farge. Les av.',
-      tips: 'Sett et hvitt ark under kolben. Prøvetitreringen viser bare omtrent hvor omslaget kommer.',
+      tips: 'Kolben står på et hvitt ark, så fargen synes godt. Prøvetitreringen viser bare omtrent hvor omslaget kommer.',
       handlinger: [
         { a: 'løsne', id: 'avfall', til: [0.28, -0.13] },
         { a: 'plasser', id: 'proveK', i: 'byrette' },
@@ -1123,8 +1124,6 @@ const JUICE: Forsok = {
 
 // ---------------------------------------------------------------- K25
 
-/** Så mye felt svovel (mol) at krysset under en 100 mL kolbe er borte. Samme grense som i K09, for bunnen er like stor. */
-const KRYSSET_BORTE = 1.8e-4;
 /** Plassen med krysset, midt på benken. */
 const KRYSS: [number, number] = [0, 0.08];
 const SENSORPLASS: [number, number] = [0.06, 0.26];
@@ -1139,7 +1138,7 @@ const taTida = (nr: number, merke: string, fraBad = true): Forsok['oppsett'] => 
   { a: 'sett', id: 'klokke', felt: 'gar', verdi: true },
   { a: 'vent', s: 7, fart: 1 },
   { a: 'les-av', id: 'sensor', navn: `Temperatur ved start, ${merke}` },
-  { a: 'vent', til: { t: 'mol', obj: `k${nr}`, ref: 's:S', op: '>', v: KRYSSET_BORTE }, maks: 500 },
+  { a: 'vent', til: { t: 'kryss', obj: `k${nr}`, synlig: false }, maks: 500 },
   { a: 'sett', id: 'klokke', felt: 'gar', verdi: false },
   { a: 'les-av', id: 'klokke', navn: `Tid, ${merke}` },
   { a: 'les-av', id: 'sensor', navn: `Temperatur ved slutt, ${merke}` },
@@ -1176,6 +1175,7 @@ const TEMPERATUR: Forsok = {
     { type: 'glasskar', navn: 'Glasskar til kaldt og varmt bad', antall: 2 },
     { type: 'temperatursensor', navn: 'Digital temperatursensor' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
+    { type: 'ark', navn: 'Hvitt ark med et svart tusjkryss' },
     { type: 'begerglass', navn: 'Begerglass, 600 mL, med natriumkarbonatløsning til avfall' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 2 },
   ],
@@ -1206,7 +1206,8 @@ const TEMPERATUR: Forsok = {
       { a: 'ta-fram', type: 'reagensror', id: `syre${n}`, etikett: `HCl ${10 * n} °C` },
       { a: 'plasser', id: `syre${n}`, i: 'rorstativ', slot: `hull${n + 1}` },
     ]),
-    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.1, 0.1] },
+    { a: 'ta-fram', type: 'ark', id: 'ark', storrelse: 'kryss', at: KRYSS },
+    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.15, 0.13] },
     { a: 'ta-fram', type: 'temperatursensor', id: 'sensor', at: SENSORPLASS },
     { a: 'ta-fram', type: 'begerglass', id: 'avfall', storrelse: '600', at: [0.05, -0.16], etikett: 'Avfall: Na₂CO₃', innhold: [{ sub: 'Na2CO3', M: 0.5, mL: 200 }] },
     { a: 'ta-fram', type: 'glasskar', id: 'kaldt', at: [0.32, 0.02], etikett: 'Kaldt bad' },
@@ -1261,14 +1262,14 @@ const TEMPERATUR: Forsok = {
       ],
     },
     {
-      tekst: 'Sett den kalde kolben på et hvitt ark der du har tegnet et tydelig kryss. Hell i den kalde syra på én gang, start klokka og sving én gang rundt. Les av temperaturen med en gang, og se rett ned på krysset. Stopp klokka når krysset er borte, og les av temperaturen på nytt.',
-      tips: 'La den samme personen avgjøre når krysset er borte, hver gang. I simulatoren er krysset borte når du ikke lenger skimter benken gjennom løsningen.',
+      tekst: 'Sett den kalde kolben midt på krysset på arket. Hell i den kalde syra på én gang, start klokka og sving én gang rundt. Les av temperaturen med en gang, og se rett ned på krysset. Stopp klokka når krysset er borte, og les av temperaturen på nytt.',
+      tips: 'La den samme personen avgjøre når krysset er borte, hver gang.',
       handlinger: [
         { a: 'kamera', mot: ['kaldt', 'k2', 'klokke'], vinkel: [2, 26] },
         ...taTida(1, '10 °C'),
       ],
       observer: 'Lenge ser det ut som ingenting skjer. Så blir løsningen blakk, og til slutt melkehvit med et gulskjær. Det tar nesten fire minutter.',
-      ferdig: { t: 'mol', obj: 'k1', ref: 's:S', op: '>', v: 1.5e-4 },
+      ferdig: { t: 'kryss', obj: 'k1', synlig: false },
       forvent: [
         { hva: 'Krysset er borte etter 244 s ± 15 %', c: viser('klokke', 207, 281) },
         { hva: 'Løsningen er omtrent 10 °C', c: temp('k1', 8.5, 12.5) },
@@ -1287,7 +1288,7 @@ const TEMPERATUR: Forsok = {
         ...taTida(2, '20 °C', false),
       ],
       observer: 'Avfallsglasset blir gulhvitt, men den stikkende lukta forsvinner. I den nye kolben er krysset borte på under to minutter.',
-      ferdig: { t: 'mol', obj: 'k2', ref: 's:S', op: '>', v: 1.5e-4 },
+      ferdig: { t: 'kryss', obj: 'k2', synlig: false },
       forvent: [
         { hva: 'Krysset er borte etter 112 s ± 15 %', c: viser('klokke', 95, 129) },
         { hva: 'Temperaturen er fortsatt 20 °C', c: temp('k2', 19, 21) },
@@ -1324,7 +1325,7 @@ const TEMPERATUR: Forsok = {
         ...taTida(3, '30 °C'),
       ],
       observer: 'Nå er krysset borte på under et minutt.',
-      ferdig: { t: 'mol', obj: 'k3', ref: 's:S', op: '>', v: 1.5e-4 },
+      ferdig: { t: 'kryss', obj: 'k3', synlig: false },
       forvent: [
         { hva: 'Krysset er borte etter 54 s ± 15 %', c: viser('klokke', 46, 62) },
         { hva: 'Løsningen er omtrent 30 °C', c: temp('k3', 28.5, 32) },
@@ -1344,7 +1345,7 @@ const TEMPERATUR: Forsok = {
         ...taTida(4, '40 °C'),
       ],
       observer: 'Løsningen blir blakk nesten med en gang, og krysset er borte på omtrent et halvt minutt.',
-      ferdig: { t: 'mol', obj: 'k4', ref: 's:S', op: '>', v: 1.5e-4 },
+      ferdig: { t: 'kryss', obj: 'k4', synlig: false },
       forvent: [
         { hva: 'Krysset er borte etter 27 s ± 15 %', c: viser('klokke', 23, 31) },
         { hva: 'Løsningen er omtrent 40 °C', c: temp('k4', 38.5, 42) },

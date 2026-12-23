@@ -42,6 +42,7 @@ const TITRERING: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 2 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
+    { type: 'ark', navn: 'Hvitt ark under kolben' },
   ],
   kjemikalier: [
     { hva: { sub: 'HCl', M: 0.0985, mL: 60 }, navn: 'Saltsyre, HCl, ukjent konsentrasjon (ca. 0,1 mol/L)', mengde: '60 mL' },
@@ -61,6 +62,8 @@ const TITRERING: Forsok = {
   },
   oppsett: [
     { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.062, 0.006] },
+    { a: 'ta-fram', type: 'ark', id: 'ark' },
+    { a: 'plasser', id: 'ark', i: 'stativ' },
     { a: 'ta-fram', type: 'byretteklemme', id: 'klemme' },
     { a: 'plasser', id: 'klemme', i: 'stativ' },
     { a: 'ta-fram', type: 'byrette', id: 'byrette', etikett: 'NaOH 0,1000 M' },
@@ -162,8 +165,8 @@ const TITRERING: Forsok = {
       ],
     },
     {
-      tekst: 'Flytt avfallsglasset til side, og sett kolben under byretta.',
-      tips: 'Legg et hvitt ark under kolben. Da er det lettere å se når fargen skifter.',
+      tekst: 'Flytt avfallsglasset til side, og sett kolben på det hvite arket under byretta.',
+      tips: 'Mot det hvite er det lettere å se når fargen skifter.',
       handlinger: [
         { a: 'kamera', mot: ['avfall', 'kolbe'], avstand: 0.75, vinkel: [6, 14] },
         { a: 'løsne', id: 'avfall', til: [0.26, -0.13] },

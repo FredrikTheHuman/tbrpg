@@ -1,7 +1,7 @@
 /** Kjemi 2, tredje del: E21–E30 fra docs/FORSOK-NYE-KJEMI2.md. Fasit, kilder og tallene kravene bygger på, står der. */
 import type { Action, Cond, ObjId } from '../../lab/types.ts';
 import type { Forsok } from '../types.ts';
-import { byretteoppsett, BYRETTEUTSTYR, BYRETTE_FYLT, farge, fargelos, fyllByretta, FYLT_KRAV, fyllTilMerket, kons, mL, mol, og, pH, seByrette, skyllByretta, temp, tilstand, viser } from './kjemi1-hjelp.ts';
+import { ARKUTSTYR, byretteoppsett, BYRETTEUTSTYR, BYRETTE_FYLT, farge, fargelos, fyllByretta, FYLT_KRAV, fyllTilMerket, kons, mL, mol, og, pH, seByrette, skyllByretta, temp, tilstand, viser } from './kjemi1-hjelp.ts';
 
 const les = (id: ObjId, navn: string): Action => ({ a: 'les-av', id, navn });
 const sett = (id: ObjId, felt: string, verdi: unknown): Action => ({ a: 'sett', id, felt, verdi });
@@ -372,6 +372,7 @@ const PEROKSID: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 3 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
+    ARKUTSTYR,
   ],
   kjemikalier: [
     { hva: { sub: 'H2O2', M: 0.88, mL: 10 }, navn: 'Hydrogenperoksid, H₂O₂, 3 %, fra apoteket', mengde: '10,00 mL' },
@@ -390,7 +391,7 @@ const PEROKSID: Forsok = {
     avfall: 'Avfarg permanganatrester med litt av den fortynnede hydrogenperoksidløsningen. Manganholdig løsning samles som tungmetallavfall. Resten av hydrogenperoksidet kan helles i vasken med mye vann.',
   },
   oppsett: [
-    ...byretteoppsett('KMnO₄ 0,0200 M'),
+    ...byretteoppsett('KMnO₄ 0,0200 M', true),
     { a: 'ta-fram', type: 'reagensflaske', id: 'peroksid', storrelse: '100', at: [-0.56, -0.15], etikett: 'H₂O₂ 3 %', innhold: [{ sub: 'H2O2', M: 0.88, mL: 100 }] },
     { a: 'ta-fram', type: 'malekolbe', id: 'malekolbe', storrelse: '250', at: [-0.54, 0.03], etikett: 'H₂O₂ 1 : 25' },
     { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [-0.42, 0.14] },
@@ -457,8 +458,8 @@ const PEROKSID: Forsok = {
       ],
     },
     {
-      tekst: 'Sett kolbe 1 under byretta. Tilsett omtrent 1 mL permanganat mens du svinger kolben, og steng krana. Vent til fargen er borte.',
-      tips: 'Legg et hvitt ark under kolben. Kommer det brunt grums, er det for lite syre.',
+      tekst: 'Sett kolbe 1 på arket under byretta. Tilsett omtrent 1 mL permanganat mens du svinger kolben, og steng krana. Vent til fargen er borte.',
+      tips: 'Se på løsningen mot det hvite arket. Kommer det brunt grums, er det for lite syre.',
       handlinger: [
         { a: 'løsne', id: 'avfall', til: [0.26, -0.14] },
         { a: 'plasser', id: 'kolbe1', i: 'byrette' },
