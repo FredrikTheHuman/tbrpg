@@ -79,7 +79,7 @@ export function finnSpor(w: World, b: LabObject, f: LabObject, slot?: string): {
   for (const s of F.slots) {
     if (slot && s.id !== slot) continue;
     if (!s.accepts.some((t) => B.tags.includes(t))) continue;
-    const k = s.krav?.(f, b);
+    const k = s.stengt?.(f) ?? s.krav?.(f, b);
     if (k) { grunn ??= k; continue; }
     const der = w.barn(f.id, s.id).filter((x) => x.id !== b.id);
     if (der.length >= (s.max ?? 1)) { fullt ??= `Det er ikke plass: ${w.navnB(der[0])} ${der.length > 1 ? `og ${der.length - 1} til ` : ''}er ${sted(s.navn, w.navnB(f)).replace(/^ned /, '')} allerede.`; continue; }

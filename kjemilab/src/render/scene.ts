@@ -9,7 +9,7 @@ import { Box3, Group, Vector3, type Object3D, type Scene } from 'three';
 import { hoydeAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
 import type { LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
-import { utsnitt, type KameraHandling } from '../handbook/runner.ts';
+import { heleBenken, utsnitt, type KameraHandling } from '../handbook/runner.ts';
 import { MODELL_INFO } from '../lab/anchors.ts';
 import { FX, Soel } from './effects/index.ts';
 import { loadEquipment, type UtstyrInstans, type UtstyrKatalog } from './equipment.ts';
@@ -87,24 +87,15 @@ export class LabScene {
   fokusTil(mot: ObjId | ObjId[] | 'benk' | [number, number, number], v: { avstand?: number; vinkel?: [number, number]; straks?: boolean } = {}) {
     const u = this.kam.utsnitt; let k: KameraHandling = { a: 'kamera', mot: mot as ObjId, avstand: v.avstand, vinkel: v.vinkel };
     if (mot === 'benk') {
-      const vinkel = v.vinkel ?? [0, 14]; k = { a: 'kamera', ...this.heleBenken(vinkel, u), vinkel };
+      const vinkel = v.vinkel ?? [0, 14]; k = { a: 'kamera', ...heleBenken(this.world, vinkel, u), vinkel };
     } else if (typeof mot === 'string' || typeof mot[0] === 'string') k.vinkel ??= [klem((this.kam.naa.az * 180) / Math.PI, -50, 50), klem((this.kam.naa.el * 180) / Math.PI, 7, 28)];
     this.kamera(k, v.straks, mot === 'benk');
-  }
-  /** Utsnittet der alt på benken får plass i den frie delen av bildet, så nær som mulig. Det som står nærmest kameraet, tar mest plass. */
-  private heleBenken([az, el]: [number, number], u: { fov: number; aspekt: number }): { mot: [number, number, number]; avstand: number } {
-    const g = Math.PI / 180, ca = Math.cos(az * g), sa = Math.sin(az * g), ce = Math.cos(el * g), se = Math.sin(el * g), ty = Math.tan(u.fov * g / 2) * 0.93, tx = ty * u.aspekt;
-    // Minst et stykke av selve benken, så et enkelt glass ikke fyller hele bildet
-    const P: [number, number, number][] = [[-0.24, 0, 0.1], [0.24, 0, 0.1], [0, 0.24, 0], [0, -0.02, 0.14]];
-    for (const o of this.world.objects.values()) { const w = this.world.worldPose(o.id), p = profilAv(o), r = p ? rRand(p) : Math.min(0.12, utstyr(o.type).radius), h = hoydeAv(o); for (const y of [0, h]) for (const s of [-r, r]) P.push([w.pos[0] + w.opp[0] * y + s * ca, w.pos[1] + w.opp[1] * y, w.pos[2] + w.opp[2] * y - s * sa]); }
-    let h = -9, v = -9, o = -9, n = -9; for (const [x, y, z] of P) { const f = z * ca + x * sa, X = x * ca - z * sa, Y = y * ce - f * se, D = f * ce + y * se; h = Math.max(h, X / tx + D); v = Math.max(v, -X / tx + D); o = Math.max(o, Y / ty + D); n = Math.max(n, -Y / ty + D); }
-    const mx = ((h - v) / 2) * tx, my = ((o - n) / 2) * ty; return { mot: [mx * ca, my / ce, -mx * sa], avstand: klem(Math.max(h + v, o + n) / 2 - my * Math.tan(el * g) + 0.03, 0.7, 2.9) };
   }
   /** Kamerahandling fra håndboka. Står noe i veien for det man skal se, flytter kameraet seg litt til siden eller opp. */
   kamera(k: KameraHandling, straks = false, tilpasset = false) {
     const v = this.kam.utsnitt, ider = [k.mot].flat().filter((x): x is ObjId => typeof x === 'string'), [az, el] = k.vinkel ?? [10, 13]; let u = utsnitt(this.world, k, v);
     if (ider.length) { let best = Infinity; for (const [da, de] of [[0, 0], [14, 0], [-14, 0], [0, 10], [26, 4], [-26, 4], [14, 12], [-14, 12], [38, 8], [-38, 8], [0, 22]] as const) { const n = utsnitt(this.world, { ...k, vinkel: [az + da, Math.min(60, el + de)] }, v), s = this.dekket(n, new Set(ider)) + (Math.abs(da) + Math.abs(de) * 1.3) * 0.0035; if (s < best - 1e-6) { best = s; u = n; } } }
-    if (k.avstand && v.aspekt < 1 && !tilpasset) { const f = Math.min(1.7, 1 / Math.max(0.5, v.aspekt)); u.pos = u.pos.map((x, i) => u.mot[i] + (x - u.mot[i]) * f) as typeof u.pos; } this.kam.fra(u.pos, u.mot); if (straks) this.kam.straks();
+    if (k.avstand && !tilpasset) { const lav = Math.tan((this.pl.kamera.fov * Math.PI) / 360) / Math.tan((v.fov * Math.PI) / 360), f = Math.min(1.7, Math.max(1, v.aspekt < 1 ? 1 / Math.max(0.5, v.aspekt) : 1, 1 + (lav - 1) * 0.6)); u.pos = u.pos.map((x, i) => u.mot[i] + (x - u.mot[i]) * f) as typeof u.pos; } this.kam.fra(u.pos, u.mot); if (straks) this.kam.straks();
   }
   /** Hvor mye av det i `sett` som skjules av ugjennomsiktige ting foran. 1 = ett objekt helt skjult. */
   private dekket(u: { pos: readonly number[]; mot: readonly number[] }, sett: Set<ObjId>): number {

@@ -252,7 +252,7 @@ export class World {
     let nr = 0; while (sosken.some((b) => b.state._nr === nr)) nr++;
     o.state._nr = nr;
     if (utstyr(o.type).tags.includes('klemme')) o.rotY = klemmeRotY(o.type) + (nr % 2 && nr > 2 ? Math.PI : 0) + (((o.state.sving as number) ?? 0) * Math.PI) / 180;
-    else o.rotY = slot === 'i' || slot === 'bad' ? spredning(o, nr) : 0;
+    else o.rotY = slot === 'i' || slot === 'bad' ? spredning(o, nr) : f.type === 'analysevekt' && hvile(o).halvlengde > 0.085 ? Math.PI / 4 : 0; // lange ting må ligge på skrå i vindskjoldet
     o.parent = { id: f.id, slot };
     if (animert) this.rt(o.id).anim = { fra, t: 0, T: 0.7 };
     for (const id of [o.id, f.id]) this.rt(id).aktivTil = this.t + 4;

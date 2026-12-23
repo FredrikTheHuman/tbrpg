@@ -207,23 +207,25 @@ Bygges med `tools/blender/utstyr.py --sett ekstra`, som ikke rører de andre pak
 **Brønnene.** Når `dryppebrett` tas fram, lager labverdenen også `<id>_1` til `<id>_12` (type `dryppbronn`, 1 mL), nummerert fra venstre med bakerste rad først. De er vanlige beholdere:
 `{ a: 'tilsett', til: 'brett_3', hva: … }`. De sitter fast (`World.sitterFast`), flyttes og ryddes bort sammen med brettet, og er ikke med i utstyrslista.
 
-### Feltene grafikken leser, og hva motoren må fylle
-«Styres» settes av brukeren i panelet. «Må fylles» er det **ingen** som regner ut ennå når ikke en fil er nevnt. Uten verdi står utstyret stille på startverdien, og ingenting stopper opp.
+### Feltene grafikken leser, og hva motoren fyller
+«Styres» settes av brukeren i panelet. Resten regnes ut i labverdenen: `stegEkstra` i `src/lab/ekstra.ts` kaller én funksjon per type hvert steg, etter varmen og før blandingene. Uten verdi står utstyret stille på startverdien, og ingenting stopper opp.
 
-| id | styres | må fylles av motoren |
+| id | styres | regnes ut av motoren |
 |---|---|---|
-| **smeltepunktapparat** | `pa`, `start` (30–300 °C), `fart` (tekst: `'1'`, `'2'`, `'5'`, `'10'` °C per minutt), `kjor` | `T` (°C, vises med én desimal). Tenkt gang: raskt til `start`, vent der til `kjor`, så `fart`. Kapillarrørene i `ror1`–`ror3` må få samme temperatur |
-| **kapillarror** | – | Helst ingenting eget: lupa og røret leser innholdet (`Mixture`). Høyden er samlet volum / 0,0106 cm², og smeltet andel er væskevolum / samlet volum. Feltene `mm` (høyde), `smelt` 0–1 og `farge` (`'#rrggbb'` eller lineær `[r, g, b]`) går foran innholdet. `tilstand` kan være `'fast'`, `'fuktig'`, `'halv'` eller `'smeltet'` og brukes når `smelt` mangler. Stoffet ser fuktig ut for `smelt` mellom 0,004 og 0,35, og er helt klart fra 0,97 |
-| **vannplante** | – | `bobler` (antall per minutt, 0–240) og `helse` (1 = frisk, 0 = brun). Boblene stiger fra ankeret `boble` og tegnes av scenen, bare når ankeret er under vannflaten. Hver boble er 1,4 mm vid, omtrent 1,4 µL. O₂, CO₂ og pH hører til i `Mixture` i røret |
+| **smeltepunktapparat** | `pa`, `start` (30–300 °C), `fart` (tekst: `'1'`, `'2'`, `'5'`, `'10'` °C per minutt), `kjor` | `T` (°C, vises med én desimal). Raskt til `start`, venter der til `kjor`, så `fart`. Kapillarrørene i `ror1`–`ror3` får blokka som omgivelser (`rt.rom`). `src/lab/smeltepunkt.ts` |
+| **kapillarror** | – | Lupa og røret leser innholdet (`Mixture`). Høyden er samlet volum / 0,0106 cm², og smeltet andel er væskevolum / samlet volum. `hell` fra et glass med tørt stoff tar bare det som trengs til 3 mm. Motoren setter `smeltStart` og `smeltSlutt` (°C, slik eleven leser dem av) og sier fra. Smeltingen av blandinger regnes i `src/chem/smelting.ts`. Feltene `mm`, `smelt`, `farge` og `tilstand` går foran innholdet hvis noen setter dem |
+| **vannplante** | – | `bobler` (antall per minutt, 0–240) og `helse` (1 = frisk, 0 = brun). Boblene stiger fra ankeret `boble` og tegnes av scenen, bare når ankeret er under vannflaten. Hver boble er 1,4 mm vid, omtrent 1,4 µL. CO₂ og O₂ flyttes i blandingen planten står i, så pH og farge følger av kjemien. `gram` (1) er massen. `src/lab/fotosyntese.ts` |
 | **plantelampe** | `pa`, `lysstyrke` 0,05–1, `retning` `'hoyre'` eller `'venstre'` | Lyset på en ting: `plantelys(w, id)` i `src/lab/plantelys.ts`, i µmol fotoner/m² s. Avtar med avstanden, er 0 bak foliehylse og er skilt fra UV-feltet `lys`. Med full styrke gir den rundt 350 i et rør 20 cm unna. 2,5 µmol/J er et anslag. N28 regner 600–700 som metning. Glass og vann imellom demper ikke lyset i denne funksjonen |
 | **foliehylse** | – | ingen felt. Den er barn i sporet `hylse` |
 | **mat** | `tent` | `brenselG` (brennbart igjen, g; starter på masse − rest), `glor` (glør uten flamme), og `tent: false` når den er brent ut. Bruning og forkulling følger `brenselG / brennbart(storrelse)`. `rest` leses bare når `brenselG` mangler. `brensel` er sorten. Regnes ut i `src/lab/mat.ts` |
-| **metallstrimmel** | `sub` | `I`, `U`, `T` (gløder fra ca. 520 °C). `LAG` i `src/lab/strom-komponenter.ts` mangler typen, så den leder ikke ennå. Mellom kontaktene: 67 mm, tverrsnitt 15 mm² |
-| **torkeskap** | `pa`, `mal` (40–200 °C), `dor` | `T` (°C). Det som står på hyllene, må varmes og tørke mot `T` |
-| **eksikkator** | `lokk` | `torkemiddel` 1 → 0 (oransje → grønn). Krystallvann og fukt i det som står på plata |
-| **analysevekt** | `dor`, knappen «Nullstill» | avlesning med 3 desimaler i g, eller `vis` (g), og `tara`. `src/lab/instruments.ts` kjenner ikke typen ennå, så den viser 0,000. Når døra er åpen, vises ikke tegnet for stabil verdi |
+| **metallstrimmel** | `sub` | `I`, `U`, `T` (gløder fra ca. 520 °C). Mellom kontaktene: 67 mm, tverrsnitt 15 mm². `LAG` i `src/lab/strom-komponenter.ts` |
+| **torkeskap** | `pa`, `mal` (40–200 °C), `dor` | `T` (°C). Det som står på hyllene, får lufta i skapet som omgivelser (`rt.rom`) og viftas trekk. `src/lab/torking.ts` |
+| **eksikkator** | `lokk` | `torkemiddel` 1 → 0 (oransje → grønn). Med lokket på er lufta rundt det som står på plata, tørr. Utenfor tar vannfrie salter opp fuktighet fra romlufta (`fuktopptak-…` i `src/chem/data/reactions/spalting.ts`). `src/lab/torking.ts` |
+| **analysevekt** | `dor`, knappen «Nullstill» | `vis` (g, tre desimaler), `brutto` og `tara`. Åpen dør gir trekk på noen milligram, og varme prøver veier for lite. Når døra er åpen, vises ikke tegnet for stabil verdi. `src/lab/torking.ts` og `instruments.ts` |
 | **tlckammer** | `lokk` | metning med damp, om det trengs |
-| **uvlampe** | `pa`, `nm` `'254'` eller `'365'` | Ingenting nytt. Grafikken lar `tlcplate` lyse grønt bare under 254 nm, i sporet `under` eller nær lampa på benken, og tegner flekker med `uv: true` som mørke der. `instruments.ts` viser fortsatt slike flekker for en hvilken som helst UV-lampe nærmere enn 0,35 m, også 365 nm |
+| **uvlampe** | `pa`, `nm` `'254'` eller `'365'` | Bare 254 nm får TLC-plata til å lyse og viser flekker med `uv: true`, både i grafikken og i `instruments.ts` (nærmere enn 0,35 m) |
+| **tlcplate** | – | `front` (cm) og `flekker` med `Rf` og `y`. Rf avhenger av løpemidlet i glasset og regnes ut mens fronten stiger. `src/lab/kromatografi.ts` |
+| **elektrode** av Al | – | Etter eloksering: `belegg.Al2O3` (mol), `eloks` (`stoff` i porene, `tett` 0–1, `h`, `A`) og `farget` (lineær `[r, g, b]`), som er fargen på oksidlaget når det har tatt opp fargestoff. `src/lab/eloksering.ts` |
 | **lighter** | `gass` (slipper gass uten flamme) | gass gjennom slangen: `tubes[].mLs`. `koble` med `med: 'slange'` går fra lighteren til en beholder, en gassprøyte eller en gummipropp. Regnes ut i `src/lab/lightergass.ts` |
 
 ### Glass i glass, bad og prøver

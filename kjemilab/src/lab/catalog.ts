@@ -570,7 +570,7 @@ const BESTEMT: Record<EquipmentId, string> = {
 };
 
 // Fotavtrykk og høyde følger av profilen eller 3D-modellen der de finnes.
-const EKSTRA = lagEkstra({ PA_FLATE, velter, iSpor, tennKnapp, metaller: ELEKTRODER, radPaa, hoyde: hoydeAv, radius: rYtre, navn: (o) => utstyr(o.type).navn }), VARIANTER = { ...VARIANTER_STROM, ...VARIANTER_EKSTRA };
+const EKSTRA = lagEkstra({ PA_FLATE, velter, iSpor, tennKnapp, metaller: ELEKTRODER, radPaa, hoyde: hoydeAv, radius: rYtre, ligger: (o) => hvile(o).halvlengde > 0, navn: (o) => utstyr(o.type).navn }), VARIANTER = { ...VARIANTER_STROM, ...VARIANTER_EKSTRA };
 CATALOG.push(...STROMUTSTYR, ...EKSTRA.katalog);
 for (const d of CATALOG) {
   d.bestemt = BESTEMT[d.id];

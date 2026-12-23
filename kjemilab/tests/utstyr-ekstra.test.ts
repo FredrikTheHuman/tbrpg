@@ -92,5 +92,13 @@ describe('tørking, analysevekt og TLC-kammer', () => {
     for (const [i, felt, inne] of [['t', 'dor', true], ['e', 'lokk', false], ['a', 'dor', true]] as const) { expect(l.w.do({ a: 'plasser', id: 'g', i }).avbrutt, i).toMatch(/først/); l.gjor({ a: 'sett', id: i, felt, verdi: inne }); l.gjor({ a: 'plasser', id: 'g', i }); expect(l.w.krev('g').parent!.id).toBe(i); l.gjor({ a: 'løsne', id: 'g' }); }
     expect(l.w.do({ a: 'plasser', id: 'p', i: 'k' }).avbrutt).toMatch(/lokket/); l.gjor({ a: 'sett', id: 'k', felt: 'lokk', verdi: false }); l.gjor({ a: 'plasser', id: 'p', i: 'k' }); const K = l.w.krev('k'); expect(rRand(profilAv(K)!)).toBeGreaterThan(0.022); expect(hoydeAv(K)).toBeGreaterThan(utstyr('tlcplate').hoyde + 0.01);
   });
+  it('slipper ingenting ut gjennom en lukket dør eller et lokk, men rydder skapet bort', () => {
+    const l = lagLab(); l.ta('urglass', 'g', 0.4, 0); l.ta('torkeskap', 't', -0.3, -0.1); l.ta('eksikkator', 'e', 0, 0); l.ta('analysevekt', 'a', 0.3, -0.1);
+    for (const [i, felt, inne] of [['t', 'dor', true], ['e', 'lokk', false], ['a', 'dor', true]] as const) {
+      l.gjor({ a: 'sett', id: i, felt, verdi: inne }); l.gjor({ a: 'plasser', id: 'g', i }); l.gjor({ a: 'sett', id: i, felt, verdi: !inne });
+      for (const a of [{ a: 'løsne', id: 'g' }, { a: 'flytt', id: 'g', til: [0.6, 0.2] }] as Action[]) expect(l.w.do(a).avbrutt, `${i} ${a.a}`).toMatch(/først/);
+      expect(l.w.krev('g').parent!.id).toBe(i); l.gjor({ a: 'fjern', id: i }); expect(l.w.krev('g').parent).toBeUndefined();
+    }
+  });
   it('har plass til flere skåler på samme hylle, ved siden av hverandre', () => { const l = lagLab(); l.ta('torkeskap', 't', 0, 0, undefined, { state: { dor: true } }); for (const i of [1, 2]) { l.ta('urglass', `u${i}`, 0.4, 0.1 * i); l.gjor({ a: 'plasser', id: `u${i}`, i: 't', slot: 'hylle1' }); } expect(avst(l.w.worldPose('u1').pos, l.w.worldPose('u2').pos)).toBeGreaterThan(0.075); });
 });

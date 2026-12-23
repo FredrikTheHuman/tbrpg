@@ -95,6 +95,7 @@ export class Ui implements Kontekst {
     this.naa.onclick = () => { const o = this.naa.dataset.obj; if (o) { this.velg(o); this.send('kameraMot', o); } };
     this.visTid();
     tjenester.lab.lytt((e) => this.hendelse(e));
+    new ResizeObserver(() => this.utsnitt()).observe(this.avspiller.el);
     addEventListener('keydown', (e) => this.tast(e));
     this.huskMus();
     this.dragbareArk(this.panel, () => this.apne(null)); this.dragbareArk(this.inspektor.el, () => this.velg(null));
@@ -256,7 +257,7 @@ export class Ui implements Kontekst {
 
   private hendelse(e: WorldEvent): void {
     if (e.type === 'objekt' && e.hva === 'fjernet' && e.obj === this.id) queueMicrotask(() => { if (this.id && !this.t.lab.hent(this.id)) this.velg(null); });
-    if (e.type === 'melding') this.varsel(e.niva, e.tekst, { obj: e.obj });
+    if (e.type === 'melding' && !(this.t.runner?.modus === 'demo' && /^Kretsen er ikke sluttet/.test(e.tekst))) this.varsel(e.niva, e.tekst, { obj: e.obj });
     const p = this.logg.ta(e);
     if (!p || e.type !== 'kjemi') return;
     if (e.ev.kind === 'fargeendring') p.hvorfor = this.fargeskifte(e.obj);
@@ -306,7 +307,8 @@ export class Ui implements Kontekst {
   private utsnitt(): void {
     requestAnimationFrame(() => {
       const R = this.rot.getBoundingClientRect(), smal = erSmal(), b = (e: HTMLElement) => (e.hidden || this.skjult ? null : e.getBoundingClientRect());
-      const p = b(this.panel), i = b(this.inspektor.el), s = b(this.skinne), bunn = smal ? Math.max(0, ...[p, i, s].map((x) => (x ? R.bottom - x.top : 0))) : 0;
+      const p = b(this.panel), i = b(this.inspektor.el), s = b(this.skinne), f = [this.avspiller.el, this.kommando.el].map(b).filter((x) => !!x?.height); // rundet av, så bildet ligger i ro når teksten i et steg er én linje lengre
+      const bunn = Math.min(R.height * 0.7, Math.max(0, ...(smal ? [p, i, s] : []).map((x) => (x ? R.bottom - x.top : 0)), ...f.map((x) => Math.round((R.bottom - x!.top) / 40) * 40)));
       this.send('utsnitt', { venstre: smal ? 0 : Math.max(0, p?.right ?? 0, s?.right ?? 0) - (p || s ? R.left : 0), hoyre: smal || !i ? 0 : R.right - i.left, bunn, skjult: this.skjult });
     });
   }

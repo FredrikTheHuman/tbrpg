@@ -252,8 +252,10 @@ export class Pipeline {
     L.forEach((t, i) => {
       let s = 0;
       for (let j = 0; j < i; j++) { const q = L[j]; if (q.x1 <= t.x0 || q.x0 >= t.x1 || q.y1 <= t.y0 || q.y0 >= t.y1) continue; s = Math.max(s, q.trinn + (t.effekt ? 0 : 1)); }
-      t.trinn = Math.min(s, maks); n = Math.max(n, t.trinn + 1);
+      t.trinn = s; n = Math.max(n, s + 1);
     });
+    // Er det ikke nok kopier til alle, deler de bakerste den første. De fremste, som man ser på, får hver sin.
+    const overskudd = n - 1 - maks; if (overskudd > 0) { for (const t of L) t.trinn = Math.max(0, t.trinn - overskudd); n = maks + 1; }
     // Rakk vi ikke en ny kopi av bildet mellom strålen og glasset, må strålen tegnes oppå, ellers blir den borte.
     for (let i = 0; i < L.length; i++) { const e = L[i], t = e.foran; if (t && t.trinn <= e.trinn && L.indexOf(t) > i) { L.splice(i, 1); L.splice(L.indexOf(t) + 1, 0, e); e.foran = undefined; i--; } }
     return n;

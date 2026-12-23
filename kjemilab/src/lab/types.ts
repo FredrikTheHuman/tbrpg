@@ -49,6 +49,8 @@ export interface SlotDef {
   navn?: string;
   /** Ekstra krav utover tagger. Returnerer grunnen til at det ikke går, eller null. */
   krav?: (o: LabObject, barn: LabObject) => string | null;
+  /** Dør eller lokk foran sporet: grunnen til at ingenting kan settes inn eller tas ut nå, eller null. */
+  stengt?: (o: LabObject) => string | null;
   /** Samlet bredde (m) for det som står ved siden av hverandre i sporet, når `max` er større enn 1. */
   bredde?: number;
   accepts: Tag[];

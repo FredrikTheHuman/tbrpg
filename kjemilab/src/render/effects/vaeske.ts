@@ -110,8 +110,7 @@ void main(){
   #include <colorspace_fragment>
 }`,
     });
-    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = FX_ORDEN.utenfor; this.object.userData.bakGlass = true;
-    this.object.onBeforeRender = () => { m.depthTest = FX.uHarDybde.value < 0.5; };
+    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = FX_ORDEN.utenfor; this.object.userData.bakGlass = true; // dybdetesten må være på: uten den skrives ikke dybden heller, og glasset foran finner ikke strålen
   }
   /** Sann når strålen (eller halen) treffer målet nå. */
   get treffer() { return this.hode >= this.falltid && this.hale < this.falltid; }
@@ -187,8 +186,7 @@ void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN);
   #include <colorspace_fragment>
 }`,
     });
-    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = FX_ORDEN.utenfor; this.object.userData.bakGlass = true;
-    this.object.onBeforeRender = () => { m.depthTest = FX.uHarDybde.value < 0.5; };
+    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = FX_ORDEN.utenfor; this.object.userData.bakGlass = true; // dybdetesten må være på: uten den skrives ikke dybden heller, og glasset foran finner ikke strålen
   }
   /** Slipp en enkelt dråpe (eller et sprut med startfart). */
   slipp(x: number, y: number, z: number, mL = 0.05, vx = 0, vy = 0, vz = 0) {

@@ -37,7 +37,7 @@ const kammer = ((): GlassProfile => {
 export interface Felles {
   PA_FLATE: Tag[]; velter: NonNullable<SlotDef['krav']>; iSpor: SlotDef; tennKnapp: Kontroll; metaller: { id: string; navn: string; tetthet: number }[];
   /** Flere ting side om side rundt et punkt. */ radPaa(slot: string, senter: (o: LabObject) => Vec3): SlotDef['pos'];
-  hoyde(o: LabObject): number; radius(o: LabObject): number; navn(o: LabObject): string;
+  hoyde(o: LabObject): number; radius(o: LabObject): number; /** Ligger når den settes fra seg. */ ligger(o: LabObject): boolean; navn(o: LabObject): string;
 }
 
 /** Høyden mellom ristene i tørkeskapet, og plassen under lokket i eksikkatoren. */
@@ -47,7 +47,8 @@ const FRI = { torkeskap: 0.078, eksikkator: 0.058 };
 export function lagEkstra(h: Felles): { katalog: EquipmentDef[]; skjult: EquipmentDef[] } {
   const hylle = (i: 1 | 2): SlotDef => ({
     id: `hylle${i}`, kind: 'på', navn: i === 1 ? 'på nederste hylle i' : 'på øverste hylle i', accepts: ['beholder', 'skål', 'digel', 'skive', 'papir', 'plante'], max: 3, bredde: 0.19, pos: h.radPaa(`hylle${i}`, () => ank('torkeskap', `hylle${i}`)),
-    krav: (o, b) => (!o.state.dor ? 'Åpne døra på tørkeskapet først.' : h.hoyde(b) > FRI.torkeskap ? `${h.navn(b)} er for høy til hyllene i tørkeskapet.` : h.velter(o, b)),
+    stengt: (o) => (o.state.dor ? null : 'Åpne døra på tørkeskapet først.'),
+    krav: (o, b) => (h.hoyde(b) > FRI.torkeskap ? `${h.navn(b)} er for høy til hyllene i tørkeskapet.` : h.velter(o, b)),
   });
   const katalog: EquipmentDef[] = [
     // ---- smeltepunkt
@@ -93,17 +94,19 @@ export function lagEkstra(h: Felles): { katalog: EquipmentDef[]; skjult: Equipme
       beskrivelse: 'Tett glasskar med silikagel under en porselensplate. Varme digler og skåler avkjøles her uten å trekke til seg fuktighet fra lufta. Silikagelen er oransje når den er tørr og grønn når den er brukt opp.', state: { lokk: true, torkemiddel: 1 },
       kontroller: [{ type: 'bryter', felt: 'lokk', navn: 'Lokk på' }],
       slots: [{ id: 'plate', kind: 'på', navn: 'på porselensplata i', accepts: ['skål', 'digel', 'skive', 'papir'], max: 3, bredde: 0.13, pos: h.radPaa('plate', () => ank('eksikkator', 'plate')),
-        krav: (o, b) => (o.state.lokk ? 'Skyv av lokket på eksikkatoren først.' : h.hoyde(b) > FRI.eksikkator || h.radius(b) > 0.062 ? `${h.navn(b)} er for stor til eksikkatoren.` : h.velter(o, b)) }] },
+        stengt: (o) => (o.state.lokk ? 'Skyv av lokket på eksikkatoren først.' : null),
+        krav: (o, b) => (h.hoyde(b) > FRI.eksikkator || h.radius(b) > 0.062 ? `${h.navn(b)} er for stor til eksikkatoren.` : h.velter(o, b)) }] },
     { id: 'analysevekt', navn: 'Analysevekt', synonymer: ['presisjonsvekt', 'milligramvekt', 'analytical balance', 'vekt med vindskjold'], kategori: 'Måling', tags: ['måler'], modell: 'analysevekt', radius: 0.16, hoyde: 0.29, masse: 6200,
       beskrivelse: 'Viser 0,001 g og tåler 220 g. Vindskjoldet holder trekk unna. Åpne skyvedøra når du skal sette noe inn, og lukk den før du leser av.', state: { tara: 0, vis: 0, dor: false },
       slots: [{ id: 'skal', kind: 'på', navn: 'på vekta', accepts: h.PA_FLATE.concat('varmekilde'), max: 2, bredde: 0.1, pos: h.radPaa('skal', () => ank('analysevekt', 'skal')),
-        krav: (o, b) => (!o.state.dor ? 'Åpne døra i vindskjoldet først.' : (b.type !== 'lighter' && h.hoyde(b) > 0.19) || h.radius(b) > 0.07 ? `${h.navn(b)} er for stor til vindskjoldet. Bruk den vanlige vekta.` : h.velter(o, b)) }],
+        stengt: (o) => (o.state.dor ? null : 'Åpne døra i vindskjoldet først.'),
+        krav: (o, b) => (h.hoyde(b) > (h.ligger(b) ? 0.23 : 0.19) || h.radius(b) > 0.07 ? `${h.navn(b)} er for stor til vindskjoldet. Bruk den vanlige vekta.` : h.velter(o, b)) }],
       kontroller: [{ type: 'bryter', felt: 'dor', navn: 'Åpen dør' }, { type: 'knapp', navn: 'Nullstill', action: (o) => ({ a: 'nullstill', id: o.id }) }] },
 
     // ---- kromatografi
     { id: 'tlckammer', navn: 'TLC-kammer', synonymer: ['tlc-kammer', 'fremkallingskammer', 'kromatografikammer', 'tlc chamber', 'utviklingskar', 'kromatografikar'], kategori: 'Separasjon', tags: ['beholder', 'åpen', 'flatbunn'], radius: 0.035, hoyde: 0.105, masse: 210, profil: () => kammer, lokkmodell: 'tlclokk',
       beskrivelse: 'Rett glass med slipt lokk. Ha i 5 mm løpemiddel, sett plata nedi og legg på lokket, så lufta blir mettet med damp og løpemidlet stiger jevnt.', state: { lokk: true }, kontroller: [{ type: 'bryter', felt: 'lokk', navn: 'Lokk på' }],
-      slots: [{ ...h.iSpor, krav: (o, b) => (o.state.lokk ? 'Ta av lokket på TLC-kammeret først.' : h.iSpor.krav?.(o, b) ?? null) }] },
+      slots: [{ ...h.iSpor, stengt: (o) => (o.state.lokk ? 'Ta av lokket på TLC-kammeret først.' : null) }] },
   ];
   const skjult: EquipmentDef[] = [
     { id: 'dryppbronn', navn: 'Brønn i dryppebrettet', bestemt: 'brønnen', synonymer: [], kategori: 'Glass', tags: ['beholder', 'åpen', 'skål'], beskrivelse: 'Brønn på 1 mL i dryppebrettet.', profil: () => bronn, radius: 0.011, hoyde: 0.0075, masse: 0, slots: [{ ...h.iSpor, accepts: ['papir', 'verktøy', 'sonde'], max: 1 }] },

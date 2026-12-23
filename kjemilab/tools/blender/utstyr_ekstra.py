@@ -410,7 +410,7 @@ def analysevekt():
     p.folie('analysevekt', rekt(186, 70, 6, 4), y=-0.3, h=0.8, b=0.25, hull=[rekt(98, 34, 2, 2, -30, -8)]); p.skjerm('analysevekt', 98.4, 34.4, -30, -8, y=0.05)
     for i, (x, z) in enumerate(((44, -17), (72, -17), (44, 2), (72, 2))):
         p.legg(prisme(rekt(23, 12, 5.5, 5), 1.0, 0.45, 2, bunn=False).flytt(x, 0.3, z), 'plast_graa' if i else 'plast_blaa')
-    p.folie('analysevekt_taster', rekt(54, 34, 1, 1, 58, -7.5), y=1.12, h=0.02, b=0, mat='merke:analysevekt_taster'); p.anker('tara', 44, 1.4, -17)
+    p.folie('analysevekt_taster', rekt(54, 34, 1, 1, 58, -7.5), y=1.32, h=0.02, b=0, mat='merke:analysevekt_taster'); p.anker('tara', 44, 1.4, -17)
     yl = 63.2; m.legg(dreie([(5.9, -7), (5.9, 0.6, 0.6), (4.7, 0.8), (4.5, 0.1)], 28).flytt(-76, yl, 40), 'krom'); m.legg(dreie([(4.7, 0.0), (3.4, 0.55), (0, 0.8)], 24).flytt(-76, yl, 40), 'libelle')
     nettkabel(m, 60, 34, -148); m.anker('skal', 0, 75.8, zc); m.anker('dor', 104, yb + 107, z1 - 18, (1, 0, 0))
     return m

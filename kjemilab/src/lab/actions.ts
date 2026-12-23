@@ -48,6 +48,8 @@ function ledig(w: World, ...ider: ObjId[]): void { for (const id of ider) if (w.
 /** Brønnene i dryppebrettet sitter fast. */
 function fritt(w: World, o: LabObject): void { ledig(w, o.id); if (w.sitterFast(o)) throw new Avbrudd(`${stor(w.navnB(o))} sitter fast i ${w.navnB(o.parent!.id)}. Flytt eller rydd bort hele brettet.`); }
 
+/** Det som står bak ei dør eller under et lokk, kan ikke tas ut før det er åpnet. */
+function bakDor(w: World, o: LabObject): void { const f = o.parent && w.objekt(o.parent.id), g = f && utstyr(f.type).slots.find((s) => s.id === o.parent!.slot)?.stengt?.(f); if (g) throw new Avbrudd(g); }
 /** Et lite rør inne i en kolbe er utilgjengelig så lenge proppen står i. */
 function bakPropp(w: World, o: LabObject): void {
   const kolbe = o.parent?.slot === 'ror' ? w.objekt(o.parent.id) : undefined, m = kolbe && w.barn(kolbe.id, 'munn')[0];
@@ -499,7 +501,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
   'flytt': (w, a, _x, straks) => {
     const o = w.krev(a.id); fritt(w, o);
     if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til });
-    const fra = w.worldPose(o.id), var1 = o.parent?.slot;
+    bakDor(w, o); const fra = w.worldPose(o.id), var1 = o.parent?.slot;
     if (o.parent) w.los(o, a.til, !straks);
     o.pos = [klem(a.til[0], -0.93, 0.93), 0, klem(a.til[1], -0.3, 0.33)];
     const [x, z] = ledigPlass(w, o, [o.pos[0], o.pos[2]]); // skyves bort fra det som står der fra før
@@ -528,7 +530,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
       if (!o.mix!.isEmpty) throw new Avbrudd(`${stor(w.navnB(o))} må være tomt når det skal holdes opp ned over et annet rør.`);
       if (w.barn(o.id).length) throw new Avbrudd(`Ta ut det som står i ${w.navnB(o)} først.`);
     }
-    bakPropp(w, o); delete o.state.veltet;
+    bakDor(w, o); bakPropp(w, o); delete o.state.veltet;
     const hvelv = r.slot.id === 'munn' && o.type === 'reagensror';
     if (hvelv || o.state.invertert) o.state.invertert = hvelv;
     if (hvelv) { fyllMedLuft(w, o as Beholder); o.state.tett = false; }
@@ -549,7 +551,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     const o = w.krev(a.id); fritt(w, o);
     if (o.type === 'saltbro' && o.state.fra) return kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til });
     if (!o.parent) throw new Avbrudd(`${stor(w.navnB(o))} står allerede fritt på benken.`);
-    bakPropp(w, o);
+    bakDor(w, o); bakPropp(w, o);
     w.los(o, a.til, !straks);
     return flytt(straks);
   },
