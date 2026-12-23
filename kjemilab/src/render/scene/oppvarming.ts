@@ -5,7 +5,7 @@
  * eksempler på alt i én gruppe, kompileres i samme sammenheng som i Pipeline.render, og tegnes til slutt én gang i miniatyr.
  */
 import { Group, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D } from 'three';
-import { beaker, cuvette, dish, uTube, calorimeter, type GlassProfile } from '../../lab/profiles.ts';
+import { beaker, burette, cuvette, dish, uTube, calorimeter, type GlassProfile } from '../../lab/profiles.ts';
 import type { LiquidLayerVisual, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import * as FXE from '../effects/index.ts';
 import { rorMesh } from '../vessel/ror.ts';
@@ -43,7 +43,8 @@ export class Oppvarming {
   async grunn(): Promise<void> {
     const g = new Group(), rydd: Slettbar[] = [], legg = (e: Slettbar) => { rydd.push(e); g.add(e.object); };
     const former = new Map<string, GlassProfile>(); for (const p of [beaker(100), cuvette(), uTube(), calorimeter(), dish('digel')]) former.set(`${p.form?.type}|${p.material}`, p);
-    for (const p of former.values()) { const v = new VesselView(p, { nokkel: `varm/${p.form?.type}/${p.material}` }); try { v.update(VISUELL, 0.016); } catch { /* en form som ikke kan vises her, kompileres når den brukes */ } legg({ object: v.group, dispose: () => v.dispose() }); }
+    former.set('kran', burette(50)); // plasten i kraner, korker og stempler
+    for (const p of former.values()) { const v = new VesselView(p, { nokkel: `varm/${p.form?.type}/${p.material}` }); try { v.update(VISUELL, 0.016); } catch { /* en form som ikke kan vises her, kompileres når den brukes */ } if (v.skygge) g.add(v.skygge.mesh); legg({ object: v.group, dispose: () => v.dispose() }); }
     const inner = beaker(100).inner, outer = beaker(100).outer, P = new FXE.Profil(inner);
     const lag: (() => Slettbar)[] = [
       () => new FXE.Bunsenflamme(), () => new FXE.Lysflamme('stearinlys'), () => new FXE.Turbulentflamme(), () => new FXE.Ildkule(), () => new FXE.Flammefront(P), () => new FXE.Varmeflimmer(), () => new FXE.Bobler(P, { maks: 8 }),

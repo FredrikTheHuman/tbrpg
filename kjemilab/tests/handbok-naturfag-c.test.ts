@@ -13,7 +13,8 @@ import { feiltekst, kjorForsok, type Rapport } from './handbok-rigg.ts';
 const TID = 300_000;
 const VM = 24.5; // L/mol ved 25 °C
 /** Stoffmengder som ingen instrumenter viser, lagret etter hvert steg: 'kolbe2|aq:etanol' → [steg 1, steg 2, …] i mol. */
-const MENGDER = ['kolbe2|aq:etanol', 'kolbe3|aq:etanol', 'ror1|aq:stivelse', 'ror2|aq:maltose', 'ror3|aq:stivelse', 'ror4|aq:stivelse', 'ror5|aq:stivelse', 'ror6|aq:stivelse', 'rundkolbe|g:NH3'];
+const MENGDER = ['kolbe2|aq:etanol', 'kolbe3|aq:etanol', 'ror1|aq:stivelse', 'ror2|aq:maltose', 'ror3|aq:stivelse', 'ror4|aq:stivelse', 'ror5|aq:stivelse', 'ror6|aq:stivelse', 'rundkolbe|g:NH3',
+  ...['ror1', 'ror2'].flatMap((r) => ['CO2', 'HCO3-', 'CO3-2'].map((x) => `${r}|aq:${x}`))];
 const VOLUM = ['rundkolbe'];
 interface Kjoring { r: Rapport; n: Record<string, number[]>; V: Record<string, number[]> }
 const rapporter = new Map<string, Kjoring>();
@@ -40,7 +41,7 @@ const mellom = (v: number, min: number, max: number) => { expect(v).toBeGreaterT
 const naer = (verdi: number, fasit: number, pst: number) => { expect(Math.abs(verdi / fasit - 1) * 100, `${verdi} skulle vært ${fasit} ± ${pst} %`).toBeLessThanOrEqual(pst); };
 
 test('alle er med i håndboka, og alle henvisningene finnes', () => {
-  expect(NATURFAG_C.map((f) => f.id).sort()).toEqual(['ammoniakk-framstilling', 'amylase-stivelse', 'gjaring-karbondioksid', 'ledningsevne-stoffer', 'termisk-spalting']);
+  expect(NATURFAG_C.map((f) => f.id).sort()).toEqual(['ammoniakk-framstilling', 'amylase-stivelse', 'energi-i-nott', 'fotosyntese-vannplante', 'gjaring-karbondioksid', 'ledningsevne-stoffer', 'termisk-spalting']);
   for (const f of NATURFAG_C) {
     expect(REKKEFOLGE.naturfag).toContain(f.id);
     for (const id of f.relatert ?? []) expect(finnForsok(id), `${f.id} viser til ${id}`).toBeDefined();
@@ -83,6 +84,26 @@ describe('naturfag del 3: elevens utregning stemmer med fasiten', () => {
     // Igjen etter 5 min: pH 4 omtrent 73 %, pH 10 omtrent 91 %. Etter 8 min: isvann omtrent 64 %, 80 °C omtrent 57 %.
     mellom(n['ror5|aq:stivelse'][3] / start, 0.6, 0.85); mellom(n['ror6|aq:stivelse'][3] / start, 0.8, 0.98);
     mellom(n['ror1|aq:stivelse'][5] / start, 0.5, 0.8); expect(n['ror3|aq:stivelse'][5] / start).toBeGreaterThan(0.4);
+  }, TID);
+
+  test('fotosyntese: bare plante og lys sammen tar opp karbondioksidet', () => {
+    const id = 'fotosyntese-vannplante', ph = (i: number) => les(id, `pH i rør ${i}`);
+    mellom(les(id, 'pH i springvannet'), 7.3, 7.8); mellom(les(id, 'pH med kullsyre'), 6, 6.4);
+    mellom(ph(1), 7.3, 7.9); mellom(ph(2), 6, 6.6); mellom(ph(3), 6, 6.5); mellom(ph(4), 6.6, 7.2);
+    // CO2 + HCO3- + CO3-2 i rør 1 og 2 etter 75 min: Planta har tatt opp omtrent 20 mL · 1 mmol/L.
+    const { n } = kjor(id), uoms = (ror: string) => ['CO2', 'HCO3-', 'CO3-2'].reduce((a, x) => a + (n[`${ror}|aq:${x}`]?.at(-1) ?? 0), 0);
+    mellom((uoms('ror2') - uoms('ror1')) * 1e6, 8, 40);
+  }, TID);
+
+  test('energi i mat: nøtta gir mer per gram enn potetgullet, og begge gir under halvparten av pakkens tall', () => {
+    const id = 'energi-i-nott';
+    const mal = (m: string) => {
+      const g = les(id, `${m}: holder før`) - les(id, `${m}: holder etter`), dT = les(id, `${m}: vann etter`) - les(id, `${m}: vann før`);
+      return { g, dT, kJg: (50 * 4.18 * dT) / 1000 / g };
+    };
+    const nott = mal('Nøtt'), flak = mal('Potetgull');
+    mellom(nott.g, 0.4, 0.47); mellom(nott.dT, 18, 28); mellom(nott.kJg, 8, 12); mellom(nott.kJg / 24.6, 0.3, 0.5);
+    mellom(flak.kJg, 4.5, 7); expect(nott.kJg).toBeGreaterThan(flak.kJg);
   }, TID);
 
   test('ledningsevne: metallene leder likt, og saltsyra leder 65–85 ganger bedre enn etansyra', () => {

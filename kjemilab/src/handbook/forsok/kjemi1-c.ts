@@ -1,6 +1,159 @@
-/** K20–K25 fra docs/FORSOK-NYE-KJEMI1.md. K20 og K24 venter på nytt utstyr og er ikke skrevet ennå. */
+/** K20–K25 fra docs/FORSOK-NYE-KJEMI1.md. */
 import type { Forsok } from '../types.ts';
 import { BYRETTE_FYLT, BYRETTEUTSTYR, byretteoppsett, farge, fargelos, fyllByretta, fyllTilMerket, FYLT_KRAV, lesByrette, mL, mol, og, pH, pipetterGanger, skyllByretta, temp, viser } from './kjemi1-hjelp.ts';
+
+// ---------------------------------------------------------------- K20
+
+/** Her ligger lighteren mellom veiingene. */
+const LIGHTERPLASS: [number, number] = [-0.12, 0.18];
+const veiLighter = (navn: string): Forsok['oppsett'] => [
+  { a: 'kamera', mot: ['vekt', 'lighter'], avstand: 0.5, vinkel: [4, 20] },
+  { a: 'plasser', id: 'lighter', i: 'vekt' }, { a: 'vent', s: 2, fart: 1 }, { a: 'les-av', id: 'vekt', navn },
+];
+/** Sylinderen fylles med vann og snus i karet med en glassplate over åpningen. */
+const SNU_SYLINDER: Forsok['oppsett'] = [{ a: 'kamera', mot: ['kar', 'sylinder'], vinkel: [-4, 12] }, { a: 'plasser', id: 'sylinder', i: 'kar', slot: 'oppsamling' }, { a: 'vent', s: 1.5, fart: 1 }];
+/** Slipp ut gass til det er omtrent 230 mL i sylinderen. */
+const slippGass = (mL: number): Forsok['oppsett'] => [
+  { a: 'løsne', id: 'lighter', til: LIGHTERPLASS }, { a: 'koble', fra: 'lighter', til: 'sylinder', med: 'slange' },
+  { a: 'kamera', mot: ['kar', 'sylinder', 'lighter'], avstand: 0.62, vinkel: [-6, 10] },
+  { a: 'sett', id: 'lighter', felt: 'gass', verdi: true }, { a: 'vent', s: 8, fart: 1 }, { a: 'vent', til: viser('sylinder', mL), maks: 300 },
+  { a: 'sett', id: 'lighter', felt: 'gass', verdi: false }, { a: 'koble-fra', fra: 'lighter', til: 'sylinder' },
+];
+const VENT_OG_LES = (navn: string): Forsok['oppsett'] => [{ a: 'vent', s: 300 }, { a: 'kamera', mot: 'sylinder', avstand: 0.45, vinkel: [0, 8] }, { a: 'vent', s: 1, fart: 1 }, { a: 'les-av', id: 'sylinder', navn }];
+const BUTAN: Forsok = {
+  id: 'molar-masse-butan',
+  tittel: 'Molar masse til gassen i en lighter',
+  niva: 'kjemi1', tema: 'Mol og støkiometri',
+  ingress: 'Slipp gassen fra en lighter opp i en sylinder med vann. En vekt og en gasslov er alt du trenger for å finne den molare massen.',
+  minutter: 60, vanskelighet: 2,
+  hensikt: 'Bestemme den molare massen til lightergass ved å veie gassen og måle volumet over vann.',
+  bakgrunn: [
+    'Gassen i en lighter er butan under trykk, og der inne er den flytende. Når den slippes ut, blir den gass, for butan koker ved −0,5 °C.',
+    'For en gass gjelder pV = nRT. Kjenner vi trykk, volum og temperatur, kan vi regne ut stoffmengden. Lighteren veies før og etter, og da er M = m/n.',
+    'Gassen samles over vann og blander seg med vanndamp. Trykket i sylinderen er summen av de to: p(luft) = p(gass) + p(H₂O). Derfor må vi trekke fra damptrykket til vannet. Det er 23,4 hPa ved 20 °C og 26,4 hPa ved 22 °C.',
+    'Vanlig lightergass er en blanding av butan og isobutan med litt propan. Butan og isobutan er isomere og har samme molare masse, 58,12 g/mol. Forsøket kan altså ikke skille dem.',
+  ],
+  utstyr: [
+    { type: 'glasskar', navn: 'Glasskar med 2 L vann' },
+    { type: 'malesylinder', navn: 'Målesylinder, 250 mL' },
+    { type: 'lighter', navn: 'Gasslighter med slange på tuten' },
+    { type: 'vekt', navn: 'Vekt som viser 0,01 g' },
+    { type: 'temperatursensor', navn: 'Digital temperatursensor' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'H2O', mL: 2000 }, navn: 'Vann med romtemperatur', mengde: '2 L' },
+  ],
+  hms: {
+    tekst: [
+      'Butan er ekstremt brannfarlig. Det skal ikke være åpen ild eller gnister i rommet, og lighteren skal ikke tennes. Ta av tennhjulet hvis det er en vanlig lommelighter.',
+      'Gassen er tyngre enn luft og samler seg lavt. Slipp den ut i avtrekket eller ute, aldri over vasken.',
+      'Bruk vernebriller.',
+    ],
+    vernebriller: true, avtrekk: true,
+    avfall: 'Gassen slippes ut i avtrekket. Vannet går i vasken. Tomme lightere leveres som farlig avfall.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [0.1, 0], innhold: [{ sub: 'H2O', mL: 2000, T: 20 }] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '250', at: [0.32, 0] },
+    { a: 'ta-fram', type: 'lighter', id: 'lighter', at: LIGHTERPLASS },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.3, -0.04] },
+    { a: 'ta-fram', type: 'temperatursensor', id: 'sensor', at: [0.2, 0.2] },
+    { a: 'kamera', mot: ['vekt', 'lighter', 'kar', 'sylinder'], vinkel: [0, 16] },
+  ],
+  steg: [
+    {
+      tekst: 'Vannet i karet har stått til det har samme temperatur som rommet. Mål temperaturen, og noter lufttrykket.',
+      tips: 'Lufttrykket på laben er 1013 hPa. Tallet på yr.no er regnet om til havnivå. Oppe i høyden er trykket lavere, omtrent 12 hPa for hver 100 meter.',
+      handlinger: [
+        { a: 'kamera', mot: ['kar', 'sensor'], vinkel: [2, 16] },
+        { a: 'plasser', id: 'sensor', i: 'kar' }, { a: 'vent', s: 20, fart: 4 }, { a: 'les-av', id: 'sensor', navn: 'Temperatur i vannet' },
+      ],
+      observer: 'Vannet er 20 °C.',
+      ferdig: { t: 'plassert', obj: 'sensor', i: 'kar' },
+      forvent: [{ hva: 'Vannet har romtemperatur', c: temp('kar', 19.5, 20.5) }],
+    },
+    {
+      tekst: 'Fyll målesylinderen helt med vann, hold en glassplate over åpningen, og snu den ned i karet. Det skal ikke komme inn luft.',
+      handlinger: [...SNU_SYLINDER],
+      observer: 'Vannet blir stående i sylinderen, høyt over vannet i karet. Det er lufttrykket på vannflaten som holder det oppe.',
+      ferdig: { t: 'plassert', obj: 'sylinder', i: 'kar', slot: 'oppsamling' },
+      forvent: [{ hva: 'Det er ingen gass i sylinderen', c: viser('sylinder', 0, 1) }],
+    },
+    {
+      tekst: 'Vei lighteren.',
+      tips: 'Vei den uten slangen. Lighteren skal være helt tørr både nå og etterpå.',
+      handlinger: veiLighter('Lighter før måling 1'),
+      observer: 'Lighteren veier 95,00 g.',
+      ferdig: { t: 'plassert', obj: 'lighter', i: 'vekt' },
+    },
+    {
+      tekst: 'Sett slangen på tuten, og før den andre enden opp under sylinderen. Slipp ut gass uten å tenne, og stopp når det er omtrent 230 mL i sylinderen.',
+      tips: 'Hold knappen inne hele tiden. Bommer noen av boblene på åpningen, må du begynne på nytt.',
+      handlinger: slippGass(230),
+      observer: 'Boblene stiger opp i sylinderen, og vannet synker. Det tar to–tre minutter. Lighteren blir kald, for butanen tar varme fra den når den fordamper.',
+      ferdig: viser('sylinder', 215, 245),
+      forvent: [
+        { hva: 'Omtrent 230 mL gass er samlet', c: viser('sylinder', 226, 236) },
+        { hva: 'Det er 9,3 mmol butan i sylinderen', c: mol('sylinder', 'g:butan', 0.0091, 0.0096) },
+      ],
+    },
+    {
+      tekst: 'Vent i fem minutter. Hev eller senk sylinderen til vannet står like høyt inne og ute, og les av volumet. Vei lighteren igjen.',
+      tips: 'Når vannet står likt, er trykket i sylinderen det samme som lufttrykket. 1 cm forskjell svarer til 1 hPa, og det er bare 0,1 %.',
+      handlinger: [...VENT_OG_LES('Volum 1'), ...veiLighter('Lighter etter måling 1')],
+      observer: 'Volumet forandrer seg nesten ikke. Butan løser seg svært dårlig i vann. Lighteren er blitt omtrent 0,54 g lettere.',
+      ferdig: { t: 'plassert', obj: 'lighter', i: 'vekt' },
+      forvent: [
+        { hva: 'Mindre enn 2 % av butanen har løst seg i vannet', c: { t: 'mol', obj: 'kar', ref: 'aq:butan', op: '<', v: 0.00018 } },
+        { hva: 'Det er fortsatt 226–236 mL gass', c: viser('sylinder', 226, 236) },
+      ],
+    },
+    {
+      tekst: 'Ta sylinderen med til avtrekket, slipp ut gassen, og fyll den med vann på nytt. Gjør en måling til.',
+      tips: 'Massen etter måling 1 er også massen før måling 2.',
+      handlinger: [
+        { a: 'løsne', id: 'sylinder', til: [0.32, 0] }, { a: 'tøm', id: 'sylinder' }, ...SNU_SYLINDER,
+        ...slippGass(222), ...VENT_OG_LES('Volum 2'), ...veiLighter('Lighter etter måling 2'),
+      ],
+      observer: 'Du får nesten det samme forholdet mellom masse og volum som første gang.',
+      ferdig: { t: 'tilstand', obj: 'lighter', felt: 'brenselG', min: 3.7, max: 4.1 },
+      forvent: [{ hva: 'Omtrent 222 mL gass er samlet', c: viser('sylinder', 218, 228) }],
+    },
+    {
+      tekst: 'Gjør en tredje måling på samme måte. Regn ut M for alle tre, med og uten korreksjon for vanndampen.',
+      handlinger: [
+        { a: 'løsne', id: 'sylinder', til: [0.32, 0] }, { a: 'tøm', id: 'sylinder' }, ...SNU_SYLINDER,
+        ...slippGass(226), ...VENT_OG_LES('Volum 3'), ...veiLighter('Lighter etter måling 3'),
+      ],
+      observer: 'De tre svarene ligger innenfor omtrent 1 g/mol.',
+      ferdig: { t: 'tilstand', obj: 'lighter', felt: 'brenselG', min: 3.1, max: 3.6 },
+      forvent: [{ hva: 'Omtrent 226 mL gass er samlet', c: viser('sylinder', 222, 232) }],
+    },
+  ],
+  resultat: [
+    'Måling 1: 231 mL ved 20 °C og 1013 hPa, og lighteren ble 0,55 g lettere.',
+    'p(gass) = 1013 hPa − 23 hPa = 990 hPa = 99 000 Pa.',
+    'n = pV/(RT) = 99 000 Pa · 2,31 · 10⁻⁴ m³ / (8,314 J/(mol · K) · 293 K) = 9,39 · 10⁻³ mol.',
+    'M = 0,55 g / 9,39 · 10⁻³ mol = 58,6 g/mol. Butan har 58,12 g/mol.',
+    'Uten korreksjon for vanndampen blir n for stor og M bare 57,2 g/mol, altså 2,3 % lavere.',
+    'Usikkerhet: ±0,01 g av 0,55 g er 1,8 %, og ±2 mL av 231 mL er 0,9 %. Til sammen gir det omtrent ±1 g/mol. Veiingen betyr mest, og derfor bruker vi en stor sylinder.',
+  ],
+  ligninger: ['C₄H₁₀(l) → C₄H₁₀(g)', 'pV = nRT', 'p(C₄H₁₀) = p(luft) − p(H₂O)'],
+  sporsmal: [
+    { q: 'Hva skjer med svaret hvis du glemmer vanndampen?', a: 'Da setter du trykket av gassen for høyt. Stoffmengden blir for stor, og M blir 2–3 % for lav.' },
+    { q: 'Kan du avgjøre om gassen er butan eller isobutan?', a: 'Nei. De har samme formel, C₄H₁₀, og samme molare masse.' },
+    { q: 'En elev får 54 g/mol med nøyaktige målinger. Hva kan gassen være?', a: 'En blanding med propan. Med 30 % propan er snittet 0,70 · 58,1 g/mol + 0,30 · 44,1 g/mol = 53,9 g/mol.' },
+    { q: 'Mange gjør forsøket uten slange og holder lighteren under vann. Hvorfor bør de dyppe og tørke den før den første veiingen?', a: 'Lighteren blir våt i sprekkene. Er den tørr første gang og fuktig andre gang, ser det ut som om for lite gass har gått ut, og M blir for lav.' },
+    { q: 'Hvorfor er en sylinder på 250 mL bedre enn en på 100 mL?', a: 'Med 100 mL veier gassen bare 0,23 g. Da er usikkerheten på 0,01 g hele 4 %.' },
+  ],
+  feilkilder: [
+    'Vekta viser bare 0,01 g, og det er masseforskjellen vi trenger. Dette er den største usikkerheten.',
+    'Lufta som var i slangen, kommer inn i sylinderen i den første målingen. En kort slange rommer et par milliliter.',
+    'Gassen er kald når den kommer ut. Leser du av med en gang, er volumet for lite.',
+    'Bobler som slipper utenom åpningen, eller luft i sylinderen fra starten.',
+  ],
+  relatert: ['molar-masse-gass', 'gassvolum-stokiometri', 'forbrenningsentalpi-alkoholer'],
+};
 
 // ---------------------------------------------------------------- K21
 
@@ -1216,4 +1369,176 @@ const TEMPERATUR: Forsok = {
   relatert: ['reaksjonsfart-tiosulfat', 'reaksjonsfart-katalysator'],
 };
 
-export const KJEMI1_C: Forsok[] = [GRAVIMETRI, SALMIAKK, JUICE, TEMPERATUR];
+// ---------------------------------------------------------------- K24
+
+/** Vei røret i begerglasset, som er nullstilt bort. */
+const veiRor = (navn: string): Forsok['oppsett'] => [{ a: 'kamera', mot: 'vekt', avstand: 0.5, vinkel: [4, 18] }, { a: 'plasser', id: 'ror', i: 'holder' }, { a: 'vent', s: 2, fart: 1 }, { a: 'les-av', id: 'vekt', navn }];
+const KOBBEROKSID: Forsok = {
+  id: 'kobberoksid-karbon',
+  tittel: 'Kobber av kobberoksid og karbon',
+  niva: 'kjemi1', tema: 'Redoks',
+  ingress: 'Varm opp to svarte pulvere, og få ut et rødbrunt metall. Slik har mennesker laget metall i flere tusen år.',
+  minutter: 45, vanskelighet: 2,
+  hensikt: 'Framstille kobber ved å redusere kobber(II)oksid med karbon, og vise at det dannes karbondioksid.',
+  bakgrunn: [
+    'Metaller finnes ofte som oksider i naturen. Skal vi få ut metallet, må metallionene ta opp elektroner. De må altså reduseres.',
+    'Karbon er et billig reduksjonsmiddel. Karbonet går fra oksidasjonstall 0 til +4 i CO₂, og kobberet går fra +2 til 0.',
+    'Reaksjonen avgir varme, 79 kJ per mol CO₂. Den må likevel varmes kraftig for å komme i gang, for aktiveringsenergien er høy.',
+    'Jern framstilles på samme måte i masovnen. Metoden slipper ut CO₂, og industrien leter derfor etter andre reduksjonsmidler, for eksempel hydrogen.',
+  ],
+  utstyr: [
+    { type: 'morter', navn: 'Morter med pistill' },
+    { type: 'reagensror', navn: 'Reagensrør av borsilikatglass' },
+    { type: 'stativ', navn: 'Stativ' },
+    { type: 'klemme', navn: 'Klemme' },
+    { type: 'gummipropp', navn: 'Gummipropp med glassrør og slange' },
+    { type: 'bunsenbrenner', navn: 'Bunsenbrenner' },
+    { type: 'lighter', navn: 'Lighter' },
+    { type: 'begerglass', navn: 'Begerglass, 100 mL til kalkvann og til å holde røret på vekta, og 250 mL til vann', antall: 3 },
+    { type: 'vekt', navn: 'Vekt som viser 0,01 g' },
+    { type: 'spatel', navn: 'Spatel' },
+    { type: 'urglass', navn: 'Urglass' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'CuO', g: 2, form: 'pulver' }, navn: 'Kobber(II)oksid, CuO, tørt pulver', mengde: '2,00 g' },
+    { hva: { sub: 'C', g: 0.2, form: 'pulver' }, navn: 'Trekull, C, tørt og finmalt', mengde: '0,20 g, omtrent 30 % mer enn nødvendig' },
+    { hva: { sub: 'kalkvann', mL: 50 }, navn: 'Kalkvann, Ca(OH)₂', mengde: '50 mL' },
+    { hva: { sub: 'H2O', mL: 60 }, navn: 'Vann', mengde: '60 mL til å slemme bort kullrestene' },
+  ],
+  hms: {
+    tekst: [
+      'Arbeid i avtrekk, og bruk vernebriller. Med karbon til overs dannes det også litt karbonmonoksid, CO. Det er giftig og lukter ikke.',
+      'Alt må være helt tørt. Fuktig pulver spruter når det varmes.',
+      'Bytt aldri ut karbonet med pulver av aluminium, magnesium eller sink. De reagerer eksplosivt med kobberoksid.',
+      'Løft slangen opp av kalkvannet før du slukker brenneren. Ellers suges kaldt kalkvann inn i det varme røret, og det kan sprekke.',
+      'Røret er varmt lenge etterpå. La det henge i klemma til det er kaldt.',
+    ],
+    vernebriller: true, avtrekk: true,
+    avfall: 'Kobber og rester av kobberoksid samles som tungmetallavfall eller til gjenbruk. Kalkvannet kan helles i vasken.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [0, -0.06] },
+    { a: 'ta-fram', type: 'klemme', id: 'klemme', state: { vinkel: 95 } }, { a: 'plasser', id: 'klemme', i: 'stativ' },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.42, -0.04] },
+    { a: 'ta-fram', type: 'begerglass', id: 'holder', storrelse: '100' }, { a: 'plasser', id: 'holder', i: 'vekt' },
+    { a: 'ta-fram', type: 'morter', id: 'morter', at: [-0.24, 0.12] },
+    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [-0.36, 0.24] },
+    { a: 'ta-fram', type: 'reagensror', id: 'ror', at: [-0.12, 0.16] },
+    { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [0.3, 0.2] },
+    { a: 'ta-fram', type: 'begerglass', id: 'kalk', storrelse: '100', at: [0.26, 0.04], etikett: 'Kalkvann' },
+    { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner', at: [0.06, 0.2], state: { gass: 1, luft: 1 } },
+    { a: 'ta-fram', type: 'lighter', id: 'lighter', at: [0.02, 0.3] },
+    { a: 'ta-fram', type: 'urglass', id: 'urglass', at: [0.42, 0.16] },
+    { a: 'ta-fram', type: 'begerglass', id: 'vann', storrelse: '250', at: [0.42, -0.02], etikett: 'Vann', innhold: [{ sub: 'H2O', mL: 60 }] },
+    { a: 'kamera', mot: ['vekt', 'morter', 'stativ', 'vann'], vinkel: [0, 20] },
+  ],
+  steg: [
+    {
+      tekst: 'Bland 2,00 g kobberoksid og 0,20 g trekull godt i en tørr morter.',
+      tips: 'Reaksjonen skjer bare der kornene ligger inntil hverandre. Bruk derfor god tid på å blande.',
+      handlinger: [
+        { a: 'kamera', mot: 'morter', avstand: 0.42, vinkel: [0, 34] },
+        { a: 'tilsett', til: 'morter', hva: { sub: 'CuO', g: 2, form: 'pulver' }, metode: 'skje' },
+        { a: 'tilsett', til: 'morter', hva: { sub: 'C', g: 0.2, form: 'pulver' }, metode: 'skje' },
+        { a: 'knus', id: 'morter' },
+      ],
+      observer: 'Begge stoffene er svarte, og blandingen er jevnt svart.',
+      ferdig: og({ t: 'fast', obj: 'morter', sub: 'CuO', minG: 1.9 }, { t: 'fast', obj: 'morter', sub: 'C', minG: 0.18 }),
+    },
+    {
+      tekst: 'Vei et tørt reagensrør. Hell blandingen i røret, og vei på nytt.',
+      tips: 'Begerglasset som holder røret, er nullstilt bort. Alt glasset må være tørt.',
+      handlinger: [
+        { a: 'kamera', mot: ['vekt', 'ror'], avstand: 0.55, vinkel: [4, 18] },
+        { a: 'nullstill', id: 'vekt' }, ...veiRor('Tomt rør'),
+        { a: 'løsne', id: 'ror', til: [-0.12, 0.16] }, { a: 'kamera', mot: ['morter', 'ror'], avstand: 0.45, vinkel: [0, 20] }, { a: 'hell', fra: 'morter', til: 'ror' },
+        ...veiRor('Rør før'),
+      ],
+      observer: 'Blandingen veier 2,20 g.',
+      ferdig: og({ t: 'fast', obj: 'ror', sub: 'CuO', minG: 1.9 }, { t: 'plassert', obj: 'ror', i: 'holder' }),
+      forvent: [{ hva: 'Det er 25,1 mmol kobberoksid og 16,7 mmol karbon i røret', c: og(mol('ror', 's:CuO', 0.0247, 0.0252), mol('ror', 's:C', 0.0164, 0.0168)) }],
+    },
+    {
+      tekst: 'Fest røret nesten vannrett i klemma, og bank lett så pulveret legger seg langs siden. Ha 50 mL kalkvann i et begerglass. Sett proppen i røret, og før slangen ned i kalkvannet.',
+      handlinger: [
+        { a: 'kamera', mot: ['stativ', 'kalk', 'propp'], avstand: 0.7, vinkel: [0, 16] },
+        { a: 'plasser', id: 'ror', i: 'klemme' },
+        { a: 'tilsett', til: 'kalk', hva: { sub: 'kalkvann', mL: 50 }, metode: 'hell' },
+        { a: 'plasser', id: 'propp', i: 'ror' }, { a: 'koble', fra: 'propp', til: 'kalk', med: 'slange' }, { a: 'vent', s: 2, fart: 1 },
+      ],
+      observer: 'Ingenting skjer ennå. Kalkvannet er klart.',
+      ferdig: og({ t: 'plassert', obj: 'propp', i: 'ror' }, mL('kalk', 45, 55)),
+      forvent: [{ hva: 'Kalkvannet er klart', c: { t: 'grums', obj: 'kalk', op: '<', v: 0.05 } }],
+    },
+    {
+      tekst: 'Tenn brenneren, og varm først forsiktig langs hele røret. Sett så den varmeste delen av flammen rett under blandingen, og følg med på kalkvannet.',
+      tips: 'De første boblene er bare luft som utvider seg. Se etter det øyeblikket kalkvannet blir hvitt.',
+      handlinger: [
+        { a: 'plasser', id: 'brenner', i: 'klemme' }, { a: 'tenn', id: 'brenner' },
+        { a: 'kamera', mot: ['ror', 'brenner', 'kalk'], avstand: 0.55, vinkel: [4, 10] },
+        { a: 'vent', s: 10, fart: 1 },
+        { a: 'vent', til: { t: 'grums', obj: 'kalk', op: '>', v: 0.4 }, fart: 4, maks: 400 }, { a: 'vent', s: 6, fart: 1 },
+        { a: 'vent', til: { t: 'mol', obj: 'ror', ref: 's:CuO', op: '<', v: 0.0002 }, maks: 600 }, { a: 'vent', s: 15, fart: 3 },
+      ],
+      observer: 'Etter et par minutter begynner blandingen å gløde rødt, og gløden brer seg. Samtidig bobler det kraftig, og kalkvannet blir melkehvitt på sekunder. Det er karbondioksid.',
+      ferdig: { t: 'mol', obj: 'ror', ref: 's:Cu', op: '>', v: 0.024 },
+      forvent: [
+        { hva: 'Kalkvannet er hvitt', c: { t: 'grums', obj: 'kalk', op: '>', v: 0.4 } },
+        { hva: 'Nesten alt kobberoksidet er blitt til kobber', c: og({ t: 'mol', obj: 'ror', ref: 's:CuO', op: '<', v: 0.0003 }, mol('ror', 's:Cu', 0.0244, 0.0254)) },
+        { hva: 'Litt karbon er til overs', c: mol('ror', 's:C', 0.0015, 0.0045) },
+      ],
+    },
+    {
+      tekst: 'Løft slangen opp av kalkvannet. Slukk så brenneren, og la røret henge med proppen i til det er kaldt.',
+      tips: 'Først slangen, så flammen. Proppen skal sitte i, for varmt kobber reagerer med oksygenet i lufta og blir svart igjen.',
+      handlinger: [
+        { a: 'koble-fra', fra: 'propp' }, { a: 'slukk', id: 'brenner' }, { a: 'løsne', id: 'brenner', til: [0.06, 0.2] },
+        { a: 'kamera', mot: 'ror', avstand: 0.36, vinkel: [2, 12] }, { a: 'vent', s: 5, fart: 1 }, { a: 'vent', til: { t: 'temp', obj: 'ror', op: '<', C: 26 }, maks: 1800 },
+      ],
+      observer: 'Gløden dør ut. Når røret er kaldt, ser du at pulveret er blitt rødbrunt.',
+      ferdig: og({ t: 'tilstand', obj: 'brenner', felt: 'tent', verdi: false }, { t: 'temp', obj: 'ror', op: '<', C: 40 }, { t: 'mol', obj: 'ror', ref: 's:Cu', op: '>', v: 0.02 }),
+      forvent: [{ hva: 'Kobberet er ikke blitt oksidert igjen', c: { t: 'mol', obj: 'ror', ref: 's:Cu', op: '>', v: 0.0244 } }],
+    },
+    {
+      tekst: 'Ta ut proppen, og vei røret.',
+      handlinger: [{ a: 'løsne', id: 'propp', til: [0.3, 0.2] }, ...veiRor('Rør etter')],
+      observer: 'Røret er omtrent 0,55 g lettere enn før. Det som mangler, er karbondioksidet som boblet ut.',
+      ferdig: { t: 'plassert', obj: 'ror', i: 'holder' },
+    },
+    {
+      tekst: 'Hell innholdet på et urglass. Skyll det med litt vann, og hell av vannet sammen med det svarte kullet. Se nøye på det som ligger igjen.',
+      tips: 'Kobber har over fire ganger så høy tetthet som trekull. Derfor synker kobberet, mens kullet følger med vannet.',
+      handlinger: [
+        { a: 'kamera', mot: 'urglass', avstand: 0.34, vinkel: [0, 40] },
+        { a: 'hell', fra: 'ror', til: 'urglass' }, { a: 'vent', s: 3, fart: 1 },
+      ],
+      observer: 'Rødbrune korn og flak av kobber.',
+      ferdig: { t: 'fast', obj: 'urglass', sub: 'Cu', minG: 1.3 },
+      forvent: [{ hva: 'Produktet er rødbrunt', c: farge('urglass', [5, 28], 0.3) }],
+    },
+  ],
+  resultat: [
+    'n(CuO) = 2,00 g / 79,55 g/mol = 25,1 mmol. Det trengs halvparten så mye karbon, 12,6 mmol eller 0,151 g. 0,20 g er altså mer enn nok.',
+    'Teoretisk utbytte av kobber: 25,1 mmol · 63,55 g/mol = 1,60 g.',
+    'Teoretisk masse av CO₂: 12,6 mmol · 44,01 g/mol = 0,553 g. Røret ble 0,55 g lettere. Det stemmer med at alt kobberoksidet har reagert.',
+    'Igjen i røret: 1,60 g kobber og omtrent 0,05 g karbon.',
+    'Hvitt kalkvann viser at gassen er CO₂. Den første tideldelen av gassen er nok til å felle ut alt kalsiumet i 50 mL kalkvann. Kommer det mye mer, løses noe av bunnfallet opp igjen som hydrogenkarbonat.',
+  ],
+  ligninger: ['2CuO(s) + C(s) → 2Cu(s) + CO₂(g)', 'CO₂(aq) + Ca²⁺(aq) + 2OH⁻(aq) → CaCO₃(s) + H₂O(l)'],
+  sporsmal: [
+    { q: 'Hva blir oksidert, og hva blir redusert?', a: 'Karbon blir oksidert, fra 0 til +4. Kobber blir redusert, fra +2 til 0.' },
+    { q: 'Hvorfor skal slangen opp før flammen slukkes?', a: 'Gassen i røret trekker seg sammen når den blir kald. Da suges kalkvann inn i det varme røret, og glasset kan sprekke.' },
+    { q: 'Hvorfor skal røret bli kaldt med proppen i?', a: 'Varmt kobber reagerer med oksygen i lufta og blir til svart kobberoksid igjen.' },
+    { q: 'Kan du lage magnesium av magnesiumoksid på samme måte?', a: 'Nei, ikke med en brenner. Magnesium binder oksygen mye sterkere enn karbon gjør ved disse temperaturene.' },
+    { q: 'Hvor mye CO₂ slippes ut for hvert kilo kobber?', a: '0,553 g / 1,60 g = 0,35. Det blir 0,35 kg CO₂ per kilo kobber.' },
+  ],
+  feilkilder: [
+    'Dårlig blanding eller for lav temperatur gir svart oksid som ikke har reagert.',
+    'Fuktighet i pulveret fordamper og gir for stort massetap.',
+    'Slipper du inn luft mens røret er varmt, blir noe av kobberet oksidert igjen.',
+    'Litt av karbonet blir til karbonmonoksid. Da går det med mer karbon for hvert gram kobber.',
+  ],
+  relatert: ['redoks-spenningsrekke', 'formel-magnesiumoksid', 'elektrolyse-kobbersulfat', 'termisk-spalting'],
+};
+
+export const KJEMI1_C: Forsok[] = [BUTAN, GRAVIMETRI, SALMIAKK, JUICE, KOBBEROKSID, TEMPERATUR];

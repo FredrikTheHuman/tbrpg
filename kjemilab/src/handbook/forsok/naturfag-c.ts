@@ -1,8 +1,4 @@
-/**
- * Naturfag, del 3: N26, N27, N29, N30 og N32 fra docs/FORSOK-NYE-NATURFAG.md.
- *
- * N28 (fotosyntese) og N31 (energi i nøtt) venter på utstyr som ikke finnes ennå.
- */
+/** Naturfag, del 3: N26–N32 fra docs/FORSOK-NYE-NATURFAG.md. */
 import type { Action, Cond, ObjId } from '../../lab/types.ts';
 import type { Forsok } from '../types.ts';
 
@@ -37,8 +33,8 @@ const provStrom = (glass: ObjId, navn: string): Action[] => [
 /** Løft stavene opp, dypp dem i skyllevannet og tørk dem. */
 const SKYLL: Action[] = [{ a: 'løsne', id: 'holder', til: HVILE }, { a: 'plasser', id: 'holder', i: 'skyllevann' }, vent(1.5), { a: 'løsne', id: 'holder', til: HVILE }];
 /** Klem begge krokodilleklemmene på samme stav eller strimmel. */
-const klemPaa = (id: ObjId, navn: string): Action[] => [
-  led('bryter.b', `${id}.klemme`), led(`${id}.klemme`, 'pare.pluss'),
+const klemPaa = (id: ObjId, navn: string, fra = 'a', til = 'b'): Action[] => [
+  led('bryter.b', `${id}.${fra}`), led(`${id}.${til}`, 'pare.pluss'),
   sett('bryter', 'pa', true), vent(2), les('multimeter', `Strøm, ${navn}`), sett('bryter', 'pa', false), vent(0.5),
 ];
 const malLedning = (glass: ObjId, navn: string): Action[] => [{ a: 'plasser', id: 'maler', i: glass }, vent(2.5), les('maler', `Ledningsevne, ${navn}`), { a: 'løsne', id: 'maler', til: [0.42, 0.16] }];
@@ -64,7 +60,8 @@ const LEDNINGSEVNE: Forsok = {
     { type: 'lyspaere', navn: 'Lyspære i sokkel, 6 V' },
     { type: 'multimeter', navn: 'Multimeter' },
     { type: 'elektrodeholder', navn: 'Elektrodeholder' },
-    { type: 'elektrode', navn: 'Karbonstaver (2) og strimler av kobber, sink og jern', antall: 5 },
+    { type: 'elektrode', navn: 'Karbonstav', antall: 2 },
+    { type: 'metallstrimmel', navn: 'Strimler av kobber, sink og jern med kontakt i hver ende', antall: 3 },
     { type: 'begerglass', navn: 'Begerglass, 7 stk. på 100 mL til prøvene og 1 på 250 mL til skyllevann', antall: 8 },
     { type: 'vekt', navn: 'Vekt' },
     { type: 'urglass', navn: 'Urglass', antall: 2 },
@@ -99,9 +96,9 @@ const LEDNINGSEVNE: Forsok = {
     { a: 'ta-fram', type: 'elektrodeholder', id: 'holder', at: HVILE },
     { a: 'ta-fram', type: 'elektrode', id: 'karbon1', state: { sub: 'C' } }, { a: 'plasser', id: 'karbon1', i: 'holder', slot: 'a' },
     { a: 'ta-fram', type: 'elektrode', id: 'karbon2', state: { sub: 'C' } }, { a: 'plasser', id: 'karbon2', i: 'holder', slot: 'b' },
-    { a: 'ta-fram', type: 'elektrode', id: 'kobber', state: { sub: 'Cu' }, at: [-0.09, -0.06], etikett: 'Cu' },
-    { a: 'ta-fram', type: 'elektrode', id: 'sink', state: { sub: 'Zn' }, at: [-0.09, -0.01], etikett: 'Zn' },
-    { a: 'ta-fram', type: 'elektrode', id: 'jern', state: { sub: 'Fe' }, at: [-0.09, 0.04], etikett: 'Fe' },
+    { a: 'ta-fram', type: 'metallstrimmel', id: 'kobber', state: { sub: 'Cu' }, at: [-0.08, -0.06] },
+    { a: 'ta-fram', type: 'metallstrimmel', id: 'sink', state: { sub: 'Zn' }, at: [-0.06, 0.07] },
+    { a: 'ta-fram', type: 'metallstrimmel', id: 'jern', state: { sub: 'Fe' }, at: [0.07, -0.1] },
     { a: 'ta-fram', type: 'begerglass', id: 'fastsalt', storrelse: '100', at: [PROVER.fastsalt, 0.16], etikett: 'NaCl(s)', innhold: [{ sub: 'NaCl', g: 30, form: 'pulver' }] },
     { a: 'ta-fram', type: 'begerglass', id: 'vann', storrelse: '100', at: [PROVER.vann, 0.16], etikett: 'Destillert vann', innhold: [{ sub: 'H2O', mL: 60 }] },
     { a: 'ta-fram', type: 'begerglass', id: 'spring', storrelse: '100', at: [PROVER.spring, 0.16], etikett: 'Springvann', innhold: [{ sub: 'springvann', mL: 60 }] },
@@ -124,16 +121,16 @@ const LEDNINGSEVNE: Forsok = {
       tips: 'Slik kontrollerer du at kretsen virker. Pæra er laget for 6 V og får litt for mye, så ikke la den stå på.',
       handlinger: [
         { a: 'kamera', mot: ['batteri', 'holder', 'pare', 'multimeter'], avstand: 0.62, vinkel: [2, 34] },
-        ...klemPaa('karbon1', 'karbonstav'),
+        ...klemPaa('karbon1', 'karbonstav', 'klemme', 'klemme'),
         { a: 'koble-fra', fra: 'karbon1' },
       ],
       observer: 'Pæra lyser sterkt, og amperemeteret viser 300 mA. Kretsen virker, og karbon i form av grafitt leder strøm.',
       forvent: [{ hva: 'Pæra er uskadd', c: { t: 'tilstand', obj: 'pare', felt: 'rok', verdi: false } }],
     },
     {
-      tekst: 'Bytt ut karbonstaven med en strimmel av kobber, så sink og så jern. Slutt bryteren et øyeblikk hver gang.',
+      tekst: 'Bytt ut karbonstaven med en strimmel av kobber, så sink og så jern. Fest én klemme i hver ende, slik at strømmen må gå gjennom hele strimmelen. Slutt bryteren et øyeblikk hver gang.',
       handlinger: [
-        { a: 'kamera', mot: ['kobber', 'pare', 'multimeter'], avstand: 0.55, vinkel: [-4, 36] },
+        { a: 'kamera', mot: ['kobber', 'sink', 'pare', 'multimeter'], avstand: 0.6, vinkel: [-4, 36] },
         ...klemPaa('kobber', 'kobber'), { a: 'koble-fra', fra: 'kobber' },
         ...klemPaa('sink', 'sink'), { a: 'koble-fra', fra: 'sink' },
         ...klemPaa('jern', 'jern'), { a: 'koble-fra', fra: 'jern' },
@@ -971,8 +968,11 @@ const GJARING: Forsok = {
 
 /** Rør, buffer og bad. Rør 4 er kontrollen uten enzym. */
 const AMYLASERIE: [ObjId, string, ObjId][] = [['ror1', 'buffer-7', 'isbad'], ['ror2', 'buffer-7', 'bad37'], ['ror3', 'buffer-7', 'bad80'], ['ror4', 'buffer-7', 'bad37'], ['ror5', 'buffer-4', 'bad37'], ['ror6', 'buffer-10', 'bad37']];
+/** Brønnen i dryppebrettet som får prøven fra rør 2 etter i minutter. De to andre prøvene kommer i den fremste raden. */
+const prove = (i: number): ObjId => `brett_${i + 1}`;
+const FRA_IS = 'brett_9', FRA_80 = 'brett_12';
 const drypp = (rorId: ObjId, glass: ObjId): Action => ({ a: 'pipetter', fra: rorId, til: glass, mL: 0.05 });
-const JOD_PAA = (glass: ObjId): Action => ({ a: 'tilsett', til: glass, hva: { sub: 'jodlosning', drops: 2 }, metode: 'dråpeteller' });
+const JOD_PAA = (glass: ObjId): Action => ({ a: 'tilsett', til: glass, hva: { sub: 'jodlosning', drops: 1 }, metode: 'dråpeteller' });
 const JOD_I = (rorId: ObjId): Action[] => [{ a: 'tilsett', til: rorId, hva: { sub: 'jodlosning', drops: 3 }, metode: 'dråpeteller' }, { a: 'rist', id: rorId, s: 2 }];
 const tilStativ = (rorId: ObjId): Action => ({ a: 'plasser', id: rorId, i: 'rorstativ', slot: `hull${rorId.slice(-1)}` });
 const etter = (s: number): Action => ({ a: 'vent', til: viser('klokke', s), maks: 400 });
@@ -997,7 +997,7 @@ const AMYLASE: Forsok = {
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
     { type: 'begerglass', navn: 'Begerglass, 400 mL, til vannbad', antall: 3 },
     { type: 'varmeplate', navn: 'Varmeplate' },
-    { type: 'urglass', navn: 'Urglass (eller en dryppeplate)', antall: 6 },
+    { type: 'dryppebrett', navn: 'Dryppebrett med 12 brønner' },
     { type: 'drapeteller', navn: 'Dråpetellere, én til hver løsning' },
     { type: 'temperatursensor', navn: 'Digital temperatursensor' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
@@ -1008,7 +1008,7 @@ const AMYLASE: Forsok = {
     { hva: { sub: 'buffer-4', mL: 1 }, navn: 'Buffer, pH 4', mengde: '1,0 mL' },
     { hva: { sub: 'buffer-7', mL: 4 }, navn: 'Buffer, pH 7', mengde: '4 · 1,0 mL' },
     { hva: { sub: 'buffer-10', mL: 1 }, navn: 'Buffer, pH 10', mengde: '1,0 mL' },
-    { hva: { sub: 'jodlosning', mL: 1.7 }, navn: 'Jodløsning, 0,05 mol/L', mengde: 'omtrent 35 dråper i alt' },
+    { hva: { sub: 'jodlosning', mL: 1.3 }, navn: 'Jodløsning, 0,05 mol/L', mengde: 'omtrent 25 dråper i alt' },
     { hva: { sub: 'H2O', mL: 900 }, navn: 'Vann og is', mengde: '2,0 mL i rør 4 og 300 mL i hvert bad' },
   ],
   hms: {
@@ -1029,10 +1029,10 @@ const AMYLASE: Forsok = {
     { a: 'ta-fram', type: 'temperatursensor', id: 'sensor' }, { a: 'plasser', id: 'sensor', i: 'isbad' },
     { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [-0.12, 0.08] },
     ...AMYLASERIE.flatMap(([id]): Action[] => [{ a: 'ta-fram', type: 'reagensror', id, etikett: id.slice(-1) }, tilStativ(id)]),
-    ...[0, 1, 2, 3, 4, 5].map((i): Action => ({ a: 'ta-fram', type: 'urglass', id: `prove${i}`, at: [0.1 + 0.1 * (i % 3), 0.05 + 0.1 * Math.floor(i / 3)], etikett: `${i}` })),
+    { a: 'ta-fram', type: 'dryppebrett', id: 'brett', at: [0.14, 0.12] },
     { a: 'ta-fram', type: 'drapeteller', id: 'drapeteller', at: [-0.12, 0.24] },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.42, 0.1] },
-    { a: 'kamera', mot: ['isbad', 'plate', 'rorstativ', 'prove5'], vinkel: [2, 28] },
+    { a: 'kamera', mot: ['isbad', 'plate', 'rorstativ', 'brett'], vinkel: [2, 28] },
   ],
   steg: [
     {
@@ -1069,40 +1069,40 @@ const AMYLASE: Forsok = {
       ],
     },
     {
-      tekst: 'Merk seks urglass fra 0 til 5, og drypp 2 dråper jodløsning på hvert. Ha 2,0 mL vann i rør 4 og 2,0 mL amylaseløsning i rør 1, 3, 5, 6 og til slutt rør 2. Start klokka, og ta med det samme én dråpe fra rør 2 over i jodet på urglass 0.',
+      tekst: 'Drypp én dråpe jodløsning i hver av de seks første brønnene i dryppebrettet. De skal brukes til prøver etter 0, 1, 2, 3, 4 og 5 minutter. Ha 2,0 mL vann i rør 4 og 2,0 mL amylaseløsning i rør 1, 3, 5, 6 og til slutt rør 2. Start klokka, og ta med det samme én dråpe fra rør 2 over i den første brønnen.',
       tips: 'Rør 4 er kontrollen. Det får vann i stedet for enzym, men ellers er alt likt.',
       handlinger: [
-        { a: 'kamera', mot: ['prove0', 'prove5'], avstand: 0.5, vinkel: [2, 36] },
-        ...[0, 1, 2, 3, 4, 5].map((i) => JOD_PAA(`prove${i}`)),
-        { a: 'kamera', mot: ['isbad', 'bad37', 'bad80', 'prove1'], avstand: 0.85, vinkel: [2, 24] },
+        { a: 'kamera', mot: 'brett', avstand: 0.34, vinkel: [2, 48] },
+        ...[0, 1, 2, 3, 4, 5].map((i) => JOD_PAA(prove(i))),
+        { a: 'kamera', mot: ['isbad', 'bad37', 'bad80', 'brett'], avstand: 0.85, vinkel: [2, 24] },
         { a: 'tilsett', til: 'ror4', hva: { sub: 'H2O', mL: 2 }, metode: 'pipette', varighet: 1.5 },
         ...['ror1', 'ror3', 'ror5', 'ror6', 'ror2'].map((id): Action => ({ a: 'tilsett', til: id, hva: { sub: 'amylaselosning', mL: 2 }, metode: 'pipette', varighet: 1.5 })),
-        { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), drypp('ror2', 'prove0'),
-        { a: 'kamera', mot: ['prove0', 'prove5'], avstand: 0.5, vinkel: [2, 36] }, vent(2),
+        { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), drypp('ror2', prove(0)),
+        { a: 'kamera', mot: 'brett', avstand: 0.34, vinkel: [2, 48] }, vent(2),
       ],
-      observer: 'Jodet er gulbrunt. Dråpen fra rør 2 blir blåsvart i samme øyeblikk. Det er fortsatt mye stivelse.',
-      ferdig: og({ t: 'volum', obj: 'ror2', op: '>', mL: 7 }, svart('prove0')),
+      observer: 'Jodet er brunt. Dråpen fra rør 2 blir blåsvart i samme øyeblikk. Det er fortsatt mye stivelse.',
+      ferdig: og({ t: 'volum', obj: 'ror2', op: '>', mL: 7 }, svart(prove(0))),
       forvent: [
-        { hva: 'Den første prøven er blåsvart', c: svart('prove0') },
-        { hva: 'Jodet på de andre urglassene er gulbrunt', c: gult('prove5') },
+        { hva: 'Den første prøven er blåsvart', c: svart(prove(0)) },
+        { hva: 'Jodet i de andre brønnene er brunt', c: { t: 'farge', obj: prove(5), hue: [15, 45], metningMin: 0.3, lyshetMin: 0.35 } },
         { hva: 'pH 7,2 i rør 2', c: pH('ror2', 7, 7.4) },
         { hva: 'pH 4,7 i rør 5', c: pH('ror5', 4.4, 5) },
         { hva: 'pH 9,7 i rør 6', c: pH('ror6', 9.5, 9.9) },
       ],
     },
     {
-      tekst: 'Ta en ny dråpe fra rør 2 hvert minutt, og drypp den i jodet på neste urglass. Tallet på glasset er antall minutter. Fortsett i 5 minutter.',
+      tekst: 'Ta en ny dråpe fra rør 2 hvert minutt, og drypp den i jodet i neste brønn. Fortsett i 5 minutter.',
       tips: 'Skyll dråpetelleren mellom hver prøve.',
       handlinger: [
-        { a: 'kamera', mot: ['bad37', 'prove0', 'prove5'], avstand: 0.62, vinkel: [2, 34] },
-        ...[1, 2, 3, 4, 5].flatMap((i): Action[] => [etter(60 * i - 1), drypp('ror2', `prove${i}`), vent(1)]),
-        { a: 'kamera', mot: ['prove0', 'prove5'], avstand: 0.45, vinkel: [2, 42] }, vent(1),
+        { a: 'kamera', mot: ['bad37', 'brett'], avstand: 0.62, vinkel: [2, 34] },
+        ...[1, 2, 3, 4, 5].flatMap((i): Action[] => [etter(60 * i - 1), drypp('ror2', prove(i)), vent(1)]),
+        { a: 'kamera', mot: 'brett', avstand: 0.32, vinkel: [2, 52] }, vent(1),
       ],
-      observer: 'De første prøvene blir blåsvarte, og så blir de mørkt rødbrune når kjedene er blitt korte. Etter fire–fem minutter beholder jodet den gulbrune fargen sin. Da er stivelsen i rør 2 borte.',
-      ferdig: og(gult('prove5'), viser('klokke', 280), { t: 'mol', obj: 'ror2', ref: 'aq:stivelse', op: '<', v: 1e-5 }),
+      observer: 'De første prøvene blir blåsvarte, og så blir de mørkt rødbrune når kjedene er blitt korte. Etter fire–fem minutter blir jodet bare gulbrunt og litt tynnere. Da er stivelsen i rør 2 borte.',
+      ferdig: og(gult(prove(5)), viser('klokke', 280), { t: 'mol', obj: 'ror2', ref: 'aq:stivelse', op: '<', v: 1e-5 }),
       forvent: [
-        { hva: 'Etter 1 og 2 min: blåsvart', c: og(svart('prove1'), svart('prove2')) },
-        { hva: 'Etter 5 min: gulbrunt', c: gult('prove5') },
+        { hva: 'Etter 1 og 2 min: blåsvart', c: og(svart(prove(1)), svart(prove(2))) },
+        { hva: 'Etter 5 min: gulbrunt', c: gult(prove(5)) },
         { hva: 'Stivelsen i rør 2 er brukt opp', c: { t: 'kons', obj: 'ror2', ref: 'aq:stivelse', op: '<', v: 1e-4 } },
         { hva: 'Den er blitt til 0,15 mmol maltose', c: mol('ror2', 'aq:maltose', 0.00014, 0.00016) },
       ],
@@ -1125,19 +1125,19 @@ const AMYLASE: Forsok = {
       ],
     },
     {
-      tekst: 'Tøm og skyll urglassene og rør 5 og 6. Rør 2 og 4 blir stående til sammenlikning. Når klokka viser 8 minutter, drypper du 2 dråper jodløsning på urglass 1 og 3. Ha en dråpe fra rør 1 (isvann) på urglass 1 og en dråpe fra rør 3 (80 °C) på urglass 3. Flytt så begge rørene over i badet på 37 °C, start klokka på nytt, og slå av varmeplata.',
+      tekst: 'Tøm og skyll rør 5 og 6. Rør 2 og 4 blir stående til sammenlikning. Når klokka viser 8 minutter, drypper du én dråpe jodløsning i to nye brønner i den fremste raden. Ha en dråpe fra rør 1 (isvann) i den til venstre og en dråpe fra rør 3 (80 °C) i den til høyre. Flytt så begge rørene over i badet på 37 °C, start klokka på nytt, og slå av varmeplata.',
       handlinger: [
-        ...['prove0', 'prove1', 'prove2', 'prove3', 'prove4', 'prove5', 'ror5', 'ror6'].map((id): Action => ({ a: 'tøm', id })),
-        { a: 'kamera', mot: ['isbad', 'bad80', 'prove1', 'prove3'], avstand: 0.8, vinkel: [2, 28] },
-        etter(480), JOD_PAA('prove1'), JOD_PAA('prove3'), drypp('ror1', 'prove1'), drypp('ror3', 'prove3'),
+        ...['ror5', 'ror6'].map((id): Action => ({ a: 'tøm', id })),
+        { a: 'kamera', mot: ['isbad', 'bad80', 'brett'], avstand: 0.8, vinkel: [2, 28] },
+        etter(480), JOD_PAA(FRA_IS), JOD_PAA(FRA_80), drypp('ror1', FRA_IS), drypp('ror3', FRA_80),
         { a: 'plasser', id: 'ror1', i: 'bad37', slot: 'bad' }, { a: 'plasser', id: 'ror3', i: 'bad37', slot: 'bad' }, { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), sett('plate', 'varme', 20),
-        { a: 'kamera', mot: ['bad37', 'prove1', 'prove3'], avstand: 0.6, vinkel: [2, 32] }, vent(2),
+        { a: 'kamera', mot: ['bad37', 'brett'], avstand: 0.6, vinkel: [2, 32] }, vent(2),
       ],
       observer: 'Begge prøvene er blåsvarte. Verken det kalde eller det varme enzymet har klart jobben. Men er det av samme grunn?',
       ferdig: og({ t: 'plassert', obj: 'ror1', i: 'bad37' }, { t: 'plassert', obj: 'ror3', i: 'bad37' }),
       forvent: [
-        { hva: 'Prøven fra isvann er blåsvart', c: svart('prove1') },
-        { hva: 'Prøven fra 80 °C er blåsvart', c: svart('prove3') },
+        { hva: 'Prøven fra isvann er blåsvart', c: svart(FRA_IS) },
+        { hva: 'Prøven fra 80 °C er blåsvart', c: svart(FRA_80) },
         { hva: 'I isvannet er 50–80 % av stivelsen igjen', c: mol('ror1', 'aq:stivelse', 0.000154, 0.000246) },
         { hva: 'På 80 °C er over 40 % igjen', c: { t: 'mol', obj: 'ror3', ref: 'aq:stivelse', op: '>', v: 0.000123 } },
       ],
@@ -1273,7 +1273,7 @@ const FOTOSYNTESE: Forsok = {
         { a: 'kamera', mot: ['ror4', 'kolbe', 'liten'], vinkel: [0, 14] },
         ...fyllRor('ror4'),
       ],
-      observer: 'Vannet er blått, og pH er omtrent 7,4. Springvann inneholder litt hydrogenkarbonat, og derfor er det svakt basisk.',
+      observer: 'Vannet er blått, og pH er omtrent 7,5. Springvann inneholder litt hydrogenkarbonat, og derfor er det svakt basisk.',
       ferdig: og(blaa('kolbe'), { t: 'volum', obj: 'ror4', op: '>', mL: 15 }),
       forvent: [
         { hva: 'Springvannet har pH 7,2–7,6', c: pH('kolbe', 7.2, 7.6) },
@@ -1290,7 +1290,7 @@ const FOTOSYNTESE: Forsok = {
         { a: 'kamera', mot: ['kolbe', 'meter'], vinkel: [2, 16] },
         { a: 'plasser', id: 'elektrode', i: 'kolbe' }, vent(12), les('meter', 'pH med kullsyre'), { a: 'løsne', id: 'elektrode', til: [0.53, 0.14] },
       ],
-      observer: 'Fargen går fra blå via grønn til gul, og pH er sunket til litt over 6.',
+      observer: 'Fargen går fra blå via grønn til gul, og pH synker til omtrent 6,2.',
       ferdig: og(gul('kolbe'), { t: 'kons', obj: 'kolbe', ref: 'aq:CO2', op: '>', v: 5e-4 }),
       forvent: [
         { hva: 'pH er 6,0–6,4', c: pH('kolbe', 6, 6.4) },
@@ -1324,7 +1324,7 @@ const FOTOSYNTESE: Forsok = {
         { a: 'kamera', mot: 'ror1', avstand: 0.34, vinkel: [0, 6] },
         { a: 'vent', s: 890 }, vent(4),
       ],
-      observer: 'Det kommer små bobler fra stilken på hornbladet i rør 1. Det er oksygen. Vannet begynner å bli gulgrønt. I rør 2 skjer det ingenting.',
+      observer: 'Det kommer små bobler fra stilken på hornbladet i rør 1. Det er oksygen. Vannet er fortsatt gult. I rør 2 skjer det ingenting.',
       ferdig: og({ t: 'tilstand', obj: 'lampe', felt: 'pa', verdi: true }, { t: 'plassert', obj: 'folie3', i: 'ror3' }, { t: 'plassert', obj: 'folie4', i: 'ror4' }, viser('klokke', 800)),
       forvent: [
         { hva: 'Hornbladet i lys lager bobler', c: felt('kvist1', 'bobler', 1) },
@@ -1338,7 +1338,7 @@ const FOTOSYNTESE: Forsok = {
         SE_ROR, { a: 'vent', til: viser('klokke', 1800), maks: 1000 }, vent(2), { a: 'vent', til: viser('klokke', 2700), maks: 1000 }, vent(2),
         { a: 'vent', til: viser('klokke', 3600), maks: 1000 }, vent(2), { a: 'vent', til: viser('klokke', 4500), maks: 1000 }, vent(1),
       ],
-      observer: 'Rør 1 blir gulgrønt, så grønt etter omtrent tre kvarter, og til slutt blått. Rør 2 er like gult som da vi begynte.',
+      observer: 'Rør 1 blir gulgrønt, så grønt etter omtrent 40 minutter, og blått etter litt over en time. Rør 2 er fortsatt gult.',
       ferdig: og(blaa('ror1'), viser('klokke', 4000)),
       forvent: [
         { hva: 'Rør 1 er blitt blått', c: blaa('ror1') },
@@ -1366,7 +1366,7 @@ const FOTOSYNTESE: Forsok = {
         { a: 'kamera', mot: ['rorstativ', 'meter'], vinkel: [2, 16] },
         ...FOTORIGG.flatMap(({ id, plante, propp }): Action[] => [{ a: 'løsne', id: propp, til: PLASS[propp] }, ...(plante ? [{ a: 'løsne', id: plante, til: PLASS[plante] } as Action] : []), ...malRor(id)]),
       ],
-      observer: 'pH er høyest i rør 1, omtrent 7,7. Rør 2 og rør 3 ligger litt over 6, og rør 4 er på omtrent 6,8.',
+      observer: 'pH er høyest i rør 1, omtrent 7,6. Rør 2 og rør 3 ligger på 6,3, og rør 4 er på 6,9.',
       ferdig: { t: 'plassert', obj: 'elektrode', i: 'ror4' },
       forvent: [
         { hva: 'Rør 1: pH 7,4–8,0', c: pH('ror1', 7.4, 8) },
@@ -1392,6 +1392,7 @@ const FOTOSYNTESE: Forsok = {
     { q: 'Hva skjer med karbonet planten tar opp?', a: 'Det blir bygd inn i sukker, og videre i cellulose og andre stoffer i planten.' },
     { q: 'Lager planten karbondioksid også når det er lyst?', a: 'Ja. Celleåndingen går hele døgnet, men i sterkt lys bruker fotosyntesen omtrent ti ganger så mye som celleåndingen lager.' },
     { q: 'Hva skjer med rør 1 hvis det blir stående i mørket over natta?', a: 'Da er det bare celleånding. Karbondioksidet kommer tilbake, og vannet går fra blått til grønt og videre mot gult.' },
+    { q: 'Resten av løsningen i den åpne kolben blir også blå etter hvert, enda det ikke er noen plante der. Hvorfor?', a: 'Karbondioksidet slipper ut i lufta, og da stiger pH. Derfor må rørene ha tett propp.' },
     { q: 'Hvordan kan du bruke den samme riggen til å undersøke hva lysstyrken betyr?', a: 'Sett like rør i ulik avstand fra lampa, og ta tida til de er grønne. Alt annet må være likt: vannet, massen av planten og temperaturen.' },
   ],
   feilkilder: [
@@ -1410,10 +1411,11 @@ const nyttVann = (mat: string): Action[] => [
   { a: 'kamera', mot: ['vannflaske', 'sylinder', 'kolbe'], vinkel: [-2, 14] },
   { a: 'hell', fra: 'vannflaske', til: 'sylinder', mL: 50 }, { a: 'hell', fra: 'sylinder', til: 'kolbe' }, { a: 'plasser', id: 'sensor', i: 'kolbe' }, vent(20), les('sensor', `${mat}: vann før`),
 ];
-/** Vei holderen med maten på. */
-const veiMat = (mat: string, naar: string): Action[] => [{ a: 'kamera', mot: ['vekt', 'holder'], avstand: 0.5, vinkel: [2, 18] }, { a: 'plasser', id: 'holder', i: 'vekt' }, vent(1.5), les('vekt', `${mat}: holder ${naar}`), { a: 'løsne', id: 'holder', til: BRENNPLASS }];
 /** Her står holderen når maten tennes, utenfor oppsettet. */
 const BRENNPLASS: [number, number] = [0.16, 0.14];
+/** Vei holderen. Den blir stående på vekta. */
+const veiMat = (mat: string, naar: string): Action[] => [{ a: 'kamera', mot: ['vekt', 'holder'], avstand: 0.5, vinkel: [2, 18] }, { a: 'plasser', id: 'holder', i: 'vekt' }, vent(1.5), les('vekt', `${mat}: holder ${naar}`)];
+const TIL_BRENNPLASS: Action = { a: 'løsne', id: 'holder', til: BRENNPLASS };
 /** Tenn maten, skyv den under kolben med en gang, og vent til den er brent ut. */
 const brennUt = (id: ObjId, mat: string): Action[] => [
   { a: 'kamera', mot: [id, 'kolbe'], avstand: 0.55, vinkel: [4, 10] },
@@ -1478,6 +1480,7 @@ const ENERGI_MAT: Forsok = {
   steg: [
     {
       tekst: 'Mål opp 50 mL kaldt vann, og hell det i kolben. Mål temperaturen.',
+      tips: 'Klemma er stilt slik at kolben kommer til å henge omtrent 3 cm over nøtta.',
       handlinger: [...nyttVann('Nøtt')],
       observer: 'Vannet har romtemperatur, omtrent 20 °C.',
       ferdig: og({ t: 'volum', obj: 'kolbe', op: '>', mL: 45 }, { t: 'plassert', obj: 'sensor', i: 'kolbe' }),
@@ -1487,7 +1490,7 @@ const ENERGI_MAT: Forsok = {
       tekst: 'Vei holderen tom, sett nøtta på nåla, og vei på nytt.',
       tips: 'Vi veier hele holderen med folieskåla. Den tar imot aske og fett, så ingenting blir borte.',
       handlinger: [
-        ...veiMat('Nøtt', 'tom'), { a: 'plasser', id: 'nott', i: 'holder' }, ...veiMat('Nøtt', 'før'),
+        ...veiMat('Nøtt', 'tom'), { a: 'plasser', id: 'nott', i: 'holder' }, vent(1.5), les('vekt', 'Nøtt: holder før'), TIL_BRENNPLASS,
       ],
       observer: 'Den halve nøtta veier 0,50 g.',
       ferdig: { t: 'plassert', obj: 'nott', i: 'holder' },
@@ -1496,7 +1499,7 @@ const ENERGI_MAT: Forsok = {
       tekst: 'Hold flammen mot nøtta til den brenner av seg selv. Skyv holderen inn under kolben med en gang. Vent til flammen dør ut, rør forsiktig, og les av den høyeste temperaturen.',
       tips: 'Det tar 10–20 sekunder før nøtta tar fyr. Alt som brenner før holderen er på plass under kolben, er varme du mister.',
       handlinger: brennUt('nott', 'Nøtt'),
-      observer: 'Nøtta brenner med gul flamme i to–tre minutter, og det legger seg svart sot under kolben. Vannet blir godt og vel 20 grader varmere.',
+      observer: 'Nøtta brenner med gul flamme i omtrent tre minutter, og det legger seg svart sot under kolben. Vannet blir rundt 20 grader varmere.',
       ferdig: og(temp('kolbe', 35, 55), { t: 'tilstand', obj: 'nott', felt: 'tent', verdi: false }),
       forvent: [
         { hva: 'Vannet er 18–28 grader varmere', c: temp('kolbe', 38, 48) },
@@ -1506,16 +1509,17 @@ const ENERGI_MAT: Forsok = {
     },
     {
       tekst: 'Vent til holderen er kald, og vei den igjen. Forskjellen er det som har brent.',
-      handlinger: [{ a: 'løsne', id: 'holder', til: BRENNPLASS }, { a: 'vent', s: 60 }, ...veiMat('Nøtt', 'etter')],
+      handlinger: [TIL_BRENNPLASS, { a: 'vent', s: 60 }, ...veiMat('Nøtt', 'etter')],
       observer: 'Det er igjen en svart klump på omtrent 0,05 g. Altså har 0,45 g av nøtta brent.',
-      ferdig: { t: 'plassert', obj: 'holder', i: 'ingen' },
+      ferdig: { t: 'plassert', obj: 'holder', i: 'vekt' },
+      forvent: [{ hva: 'Holderen med resten av nøtta veier 6,25 g', c: viser('vekt', 6.23, 6.28) }],
     },
     {
       tekst: 'Tøm kolben, tørk av sota, og hell i 50 mL nytt, kaldt vann. Ta resten av nøtta av nåla, vei holderen, sett på et potetgullflak, og vei på nytt.',
       tips: 'Vil du sammenlikne to slags mat, må alt annet være likt: vannet, kolben og avstanden.',
       handlinger: [
         { a: 'løsne', id: 'sensor', til: [-0.1, 0.24] }, { a: 'tøm', id: 'kolbe' }, { a: 'fjern', id: 'nott' }, ...nyttVann('Potetgull'),
-        ...veiMat('Potetgull', 'tom'), { a: 'plasser', id: 'flak', i: 'holder' }, ...veiMat('Potetgull', 'før'),
+        ...veiMat('Potetgull', 'tom'), { a: 'plasser', id: 'flak', i: 'holder' }, vent(1.5), les('vekt', 'Potetgull: holder før'), TIL_BRENNPLASS,
       ],
       observer: 'Et stort flak veier 1,7 g, mer enn tre ganger så mye som den halve nøtta.',
       ferdig: og({ t: 'plassert', obj: 'flak', i: 'holder' }, { t: 'volum', obj: 'kolbe', op: '>', mL: 45 }),
@@ -1523,16 +1527,16 @@ const ENERGI_MAT: Forsok = {
     },
     {
       tekst: 'Tenn flaket, og skyv det inn under kolben. Les av den høyeste temperaturen, og vei holderen når den er kald.',
-      handlinger: [...brennUt('flak', 'Potetgull'), { a: 'løsne', id: 'holder', til: BRENNPLASS }, { a: 'vent', s: 60 }, ...veiMat('Potetgull', 'etter')],
+      handlinger: [...brennUt('flak', 'Potetgull'), TIL_BRENNPLASS, { a: 'vent', s: 60 }, ...veiMat('Potetgull', 'etter')],
       observer: 'Potetgullet tar fyr med en gang og brenner med stor flamme. Det meste av varmen slår opp langs sidene av kolben. Vannet blir varmere enn med nøtta, men så har det også brent mer mat.',
       ferdig: og(temp('kolbe', 40, 90), { t: 'tilstand', obj: 'flak', felt: 'tent', verdi: false }),
       forvent: [{ hva: 'Det meste av flaket har brent', c: felt('flak', 'brenselG', 0, 0.06) }],
     },
   ],
   resultat: [
-    'Nøtt: 0,45 g brant, og 50 mL vann ble 20,8 grader varmere. q = 50 g · 4,18 J/(g · K) · 20,8 K = 4350 J = 4,3 kJ. Per gram blir det 4,3 kJ / 0,45 g = 9,7 kJ/g.',
-    'På posen står det 2458 kJ per 100 g, altså 24,6 kJ/g. Virkningsgraden er 9,7 / 24,6 = 39 %. Resten av varmen gikk til lufta, glasset og stativet.',
-    'Potetgull: Du får rundt 5–6 kJ/g. På posen står det 2093 kJ per 100 g, 20,9 kJ/g. Virkningsgraden er lavere enn for nøtta, for den store flammen brenner fort og slår forbi kolben.',
+    'Nøtt: 0,45 g brant, og 50 mL vann ble 20,2 grader varmere. q = 50 g · 4,18 J/(g · K) · 20,2 K = 4220 J = 4,22 kJ. Per gram blir det 4,22 kJ / 0,45 g = 9,4 kJ/g.',
+    'På posen står det 2458 kJ per 100 g, altså 24,6 kJ/g. Virkningsgraden er 9,4 / 24,6 = 38 %. Resten av varmen gikk til lufta, glasset og stativet.',
+    'Potetgull: 1,53 g brant, og vannet ble 40,8 grader varmere. Det gir 8,5 kJ og 5,6 kJ/g. På posen står det 2093 kJ per 100 g, altså 20,9 kJ/g. Virkningsgraden er bare 27 %, for den store flammen slår forbi kolben.',
     'Rekkefølgen er likevel riktig: Det er mer energi i ett gram nøtt enn i ett gram potetgull. Cashewnøtter er 44 % fett, og potetgull er 29 %.',
     'Andre som har gjort forsøket med en peanøtt, har fått 11–12 kJ/g når de satte en skjerm rundt flammen. Det er omtrent halvparten av tallet på posen.',
   ],

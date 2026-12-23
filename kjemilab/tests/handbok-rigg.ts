@@ -195,7 +195,8 @@ export function kjorForsok(f: Forsok, valg: RiggValg = {}): Rapport {
       else if (e.niva === 'advarsel' && !r.feil) advarsler.push(`${na.nr ? `Steg ${na.nr}` : 'Oppsett'}: ${e.tekst}`);
     } else if (e.type === 'objekt') {
       const o = w.objekt(e.obj);
-      if (e.hva === 'ny' && o) { sett.set(o.type, (sett.get(o.type) ?? 0) + 1); topp.set(o.type, Math.max(topp.get(o.type) ?? 0, [...w.objects.values()].filter((x) => x.type === o.type).length)); }
+      if (e.hva === 'ny' && o && o.type !== 'dryppbronn') { // brønnene følger med dryppebrettet
+        sett.set(o.type, (sett.get(o.type) ?? 0) + 1); topp.set(o.type, Math.max(topp.get(o.type) ?? 0, [...w.objects.values()].filter((x) => x.type === o.type).length)); }
     }
   });
   r.on('handling', ({ activity: a, fase }) => {
