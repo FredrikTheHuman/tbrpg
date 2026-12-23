@@ -615,7 +615,7 @@ export const TITRERKURVE: Forsok = {
       ],
       observer: 'Nå skal det bare to dråper til for å løfte pH fra 7 til over 8. Der luten treffer, blir løsningen rosa et øyeblikk.',
       ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 49.8 },
-      forvent: [{ hva: 'I ekvivalenspunktet er løsningen basisk: 8,7 i teorien, 7,9–8,8 i et åpent beger som tar opp karbondioksid', c: pH('svak', 7.8, 9.0) }],
+      forvent: [{ hva: 'I ekvivalenspunktet er løsningen basisk: 8,7 i teorien, og mellom 7,8 og 9,0 når du er mindre enn en halv dråpe unna', c: pH('svak', 7.8, 9.0) }],
     },
     {
       tekst: 'Fortsett med 0,1 mL om gangen til 25,2 mL, og ta et punkt til ved 25,5 mL.',
@@ -704,7 +704,7 @@ export const TITRERKURVE: Forsok = {
   resultat: [
     'Tegn pH mot tilsatt volum for begge syrene i samme diagram. Det bratteste punktet ligger ved 25,0 mL på begge kurvene. Stoffmengden lut er da 0,100 mol/L · 0,0250 L = 2,50 · 10⁻³ mol, og det er like mye som stoffmengden syre du pipetterte ut.',
     'Halvtitrerpunktet for eddiksyre er ved 12,5 mL. Der er pH = pKa. Pensumverdien er 4,76, og det gir Ka = 10⁻⁴·⁷⁶ = 1,7 · 10⁻⁵ mol/L. Målingen din blir omtrent 4,7, fordi ionene i løsningen påvirker hverandre litt.',
-    'Ved ekvivalenspunktet er pH omtrent 8,7 for eddiksyre og 7 for saltsyre. For eddiksyra ligger spranget mellom pH 7 og 10,3, for saltsyra mellom pH 4 og 10,3. Vi målte 7,9 for eddiksyra. Grunnen er karbondioksid fra lufta: ved pH 8,7 er det bare 5 · 10⁻⁶ mol/L OH⁻ i løsningen, og de 2 · 10⁻⁵ mol/L hydrogenkarbonat som vannet tar opp i løpet av titreringen, er nok til å trekke punktet et halvt trinn ned. Med nykokt og avkjølt vann kommer du nærmere 8,7.',
+    'Ved ekvivalenspunktet er pH omtrent 8,7 for eddiksyre og 7 for saltsyre. For eddiksyra ligger spranget mellom pH 7 og 10,3, for saltsyra mellom pH 4 og 10,3. Vi målte 7,9 for eddiksyra. Kurven er så bratt her at 0,01 mL lut fra eller til flytter pH flere tideler, og én dråpe er 0,05 mL. I tillegg har løsningen tatt opp litt karbondioksid fra lufta, og det trekker pH ned. Derfor leser vi ekvivalenspunktet av kurven og ikke av ett enkelt målepunkt.',
     'Fenolftalein slår om ved pH 8,2 og treffer derfor spranget i begge titreringene.',
   ],
   ligninger: ['CH₃COOH(aq) + OH⁻(aq) → CH₃COO⁻(aq) + H₂O(l)', 'CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)', 'H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)'],

@@ -60,8 +60,9 @@ const oksidanter: KineticReaction[] = [
   }),
   rx({
     id: 'MnO2-HCl', navn: 'Brunstein og konsentrert saltsyre', type: ['redoks', 'gassutvikling'], stoich: { 's:MnO2': -1, 'aq:H+': -4, 'aq:Cl-': -2, 'aq:Mn+2': 1, 'g:Cl2': 1, H2O: 2 }, krever: ['s:MnO2', 'aq:Cl-'],
-    rate: (x) => { if (x.pH > 0.7) return 0; const c = Math.min(tot(x, 'aq:Cl-'), 14); return 2e-8 * x.area('MnO2') * Math.pow(c / 10, 5) * x.arr(75); },
+    rate: (x) => { if (x.pH > 0.7) return 0; const c = Math.min(tot(x, 'aq:Cl-'), 14); return 7e-9 * x.area('MnO2') * Math.pow(c / 10, 5) * Math.min(x.arr(100), 300); },
     observasjon: 'Ved oppvarming stiger det en gulgrønn gass opp fra den svarte blandingen.', forklaring: 'Slik oppdaget Scheele klor i 1774. Mangan(IV) oksiderer kloridioner til klor.', effekter: { roeyk: { farge: '#c9d96a', styrke: 0.6 }, lukt: 'klor' }, fare: 'Klor er svært giftig. Avtrekk.',
+    iakttas: (x) => (x.T < 308 ? 'Blandingen blir mørkebrun, og det lukter klor. Gassen kommer langsomt så lenge blandingen er kald.' : undefined),
   }),
   rx({
     id: 'klorat-HCl', navn: 'Klorat og konsentrert saltsyre', type: ['redoks', 'gassutvikling'], stoich: { 'aq:ClO3-': -1, 'aq:Cl-': -5, 'aq:H+': -6, 'g:Cl2': 3, H2O: 3 }, krever: ['aq:ClO3-', 'aq:Cl-'],
@@ -73,19 +74,19 @@ const oksidanter: KineticReaction[] = [
     // Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, K = 4,5·10⁻⁴; med pKa(HClO) = 7,53 blir K = 7,5·10¹⁰ for reaksjonen slik den står.
     rate: (x) => { if (x.mem.klorinmeldt) x.mem.klorinmeldt += forlopt(x, 'klorinmeldt'); return x.mem.klorvann ? 0 : klorTilbake(x); },
     observasjon: 'Blandingen blir gulgrønn og bruser, og det lukter sterkt av klor.', forklaring: 'Klorin inneholder både hypokloritt og klorid. I sur løsning synproporsjonerer de til giftig klorgass. Klorin må derfor aldri blandes med eddik, kalkfjerner eller andre sure rengjøringsmidler.',
-    effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.', iakttas: (x) => { if (x.n('aq:Cl2') + x.n('g:Cl2') < 1e-7 || (x.mem.klorinmeldt ?? 0) > 2) return null; x.mem.klorinmeldt ||= 1e-6; return undefined; }, // meldes én gang
+    effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.', iakttas: (x) => { if (reduktor(x) || x.n('aq:Cl2') + x.n('g:Cl2') < 1e-7 || (x.mem.klorinmeldt ?? 0) > 2) return null; x.mem.klorinmeldt ||= 1e-6; return undefined; }, // meldes én gang
   }),
   // Samme likevekt når løsningen er klorvann: kloret som damper av, dannes på nytt. Det er ingen klorinulykke.
   rx({
     id: 'klorvann-tilbake', navn: 'Klorvann avgir klor', type: ['redoks'], stoich: { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1, H2O: 1 }, krever: ['aq:ClO-', 'aq:Cl-'],
     rate: (x) => (x.mem.klorvann ? klorTilbake(x) : 0),
-    observasjon: 'Klorvannet lukter klor og blir langsomt svakere når det står åpent.', forklaring: 'Når klor damper av eller løsningen blir surere, forskyves likevekten Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻ mot venstre.',
+    iakttas: (x) => (reduktor(x) ? null : undefined), observasjon: 'Klorvannet lukter klor og blir langsomt svakere når det står åpent.', forklaring: 'Når klor damper av eller løsningen blir surere, forskyves likevekten Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻ mot venstre.',
   }),
   rx({
     id: 'klor-vann', navn: 'Klor i vann', type: ['redoks'], stoich: { 'aq:Cl2': -1, H2O: -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, krever: ['aq:Cl2'],
     rate: (x) => { const r = motLikevekt(x, { 'aq:Cl2': -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, 1.33e-11, 0.6); if (r > 0 && x.pH < 5 && x.n('aq:Cl2') > x.n('aq:ClO-') + x.n('aq:HClO')) x.mem.klorvann = 1; return r; },
     observasjon: 'Klorvann er svakt gulgrønt. Tilsettes lut, forsvinner fargen og klorlukten.', forklaring: 'Klor disproporsjonerer i vann til underklorsyrling og saltsyre. I basisk løsning går reaksjonen helt over, og vi får hypokloritt. Slik lages klorin.',
-    iakttas: (x) => (!x.mem.klorinmeldt && Math.max(x.c('aq:Cl2'), x.n('aq:ClO-') / Math.max(x.V, 1e-9)) > 1e-3 ? undefined : null),
+    iakttas: (x) => (!x.mem.klorinmeldt && !reduktor(x) && Math.max(x.c('aq:Cl2'), x.n('aq:ClO-') / Math.max(x.V, 1e-9)) > 1e-3 ? undefined : null),
   }),
   rx({
     id: 'klorin-ammoniakk', navn: 'Klorin og ammoniakk gir kloramin', type: ['redoks'], stoich: { 'aq:ClO-': -1, 'aq:NH3': -1, 'g:NH2Cl': 1, 'aq:OH-': 1 }, krever: ['aq:ClO-', 'aq:NH3'],
@@ -131,6 +132,11 @@ const oksidanter: KineticReaction[] = [
     id: 'svovel-sulfitt', navn: 'Svovel og sulfitt gir tiosulfat', type: ['redoks', 'syntese'], stoich: { 's:S': -1, 'aq:SO3-2': -1, 'aq:S2O3-2': 1 },
     rate: (x) => (x.pH < 6.5 || x.T < 320 ? 0 : Math.min(x.n('s:S'), x.n('aq:SO3-2')) * spalt(x, 98, 90, 0.002)),
     observasjon: 'Svovelpulveret forsvinner langsomt når blandingen kokes.', forklaring: 'Sulfittionet binder et svovelatom og blir til tiosulfat.',
+  }),
+  rx({
+    id: 'svovel-lut', navn: 'Svovel i varm lut', type: ['redoks'], stoich: { 's:S': -3, 'aq:OH-': -6, 'aq:S-2': 2, 'aq:SO3-2': 1, H2O: 3 },
+    rate: (x) => (vaat(x) && x.pH > 12 && x.T > 320 ? 2e-11 * x.area('S') * Math.min(cOH(x), 3) * x.arr(70) : 0),
+    observasjon: 'Svovelpulveret minker langsomt når blandingen varmes.', forklaring: 'Svovel disproporsjonerer i sterk base til sulfid (−2) og sulfitt (+4). Overskudd av svovel gir også tiosulfat og gult polysulfid, men polysulfidfargen er ikke med i modellen.', fare: 'Tilsettes syre, dannes giftig hydrogensulfid.',
   }),
 ];
 
@@ -223,12 +229,19 @@ const salter: KineticReaction[] = [
     rate: (x) => (x.pH > 4 ? 0 : 2e-6 * x.area('FeS') * cH(x) * x.arr(40)),
     observasjon: 'Det bobler, og det lukter råtne egg.', forklaring: 'Sulfidionet er en sterk base og tar opp to protoner. Hydrogensulfid slipper ut som gass.', effekter: { lukt: 'råtne egg' }, fare: 'H₂S er svært giftig, og luktesansen lammes ved høye konsentrasjoner. Avtrekk.',
   }),
+  rx({
+    id: 'Na2O2-vann', navn: 'Natriumperoksid og vann', type: ['redoks', 'gassutvikling'], stoich: { 's:Na2O2': -2, H2O: -2, 'aq:Na+': 4, 'aq:OH-': 4, 'g:O2': 1 },
+    rate: (x) => (vaat(x) && x.T > 280 && x.pH > 4 ? 0.5 * x.n('s:Na2O2') * Math.min(x.arr(40), 8) : 0),
+    observasjon: 'Det freser kraftig, løsningen blir varm, og en glødende flis tar fyr i gassen.', forklaring: 'Peroksidionet, O₂²⁻, er en sterk base og danner hydrogenperoksid og hydroksid med vann. I den varme, basiske løsningen spaltes hydrogenperoksidet videre til vann og oksygen.', effekter: { lyd: 'fres' }, fare: 'Sterkt oksiderende og etsende. Kan antenne papir og tre.',
+  }),
   ...([['Na2O', 'Na+', 'Natriumoksid'], ['K2O', 'K+', 'Kaliumoksid'], ['Li2O', 'Li+', 'Litiumoksid']] as const).map(([s, i, n]) => rx({
     id: `oksid-vann-${s}`, navn: `${n} og vann`, type: ['syre-base'], stoich: { ['s:' + s]: -1, H2O: -1, ['aq:' + i]: 2, 'aq:OH-': 2 },
     rate: (x) => (vaat(x) ? 0.4 * x.n('s:' + s) : 0), observasjon: 'Pulveret løses under kraftig varmeutvikling, og løsningen blir sterkt basisk.', forklaring: 'Oksidionet er en svært sterk base og tar et proton fra vann, slik at det dannes to hydroksidioner. Metalloksider er basiske.', effekter: { lyd: 'fres' }, fare: 'Etsende.',
   })),
 ];
 
+/** Noe som straks bruker opp klor og hypokloritt. Da er det den reaksjonen man ser, ikke klorlikevekten. */
+const reduktor = (x: RateCtx) => 4 * x.n('aq:S2O3-2') + x.n('aq:SO3-2') + x.n('aq:I-') / 2 + x.n('aq:Fe+2') / 2 > x.n('aq:Cl2') + x.n('aq:ClO-');
 /** HClO + H⁺ + Cl⁻ → Cl₂ mot likevekt, mol/s. */
 const klorTilbake = (x: RateCtx) => (x.pH > 8.5 ? 0 : motLikevekt(x, { 'aq:ClO-': -1, 'aq:Cl-': -1, 'aq:H+': -2, 'aq:Cl2': 1 }, 7.5e10, 0.6));
 

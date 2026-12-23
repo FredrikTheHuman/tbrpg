@@ -1136,7 +1136,6 @@ const KOBBERKLORID: Forsok = {
       forvent: [
         { hva: 'Løsningen er blågrønn', c: { t: 'farge', obj: 'beger', hue: [140, 200], metningMin: 0.5 } },
         { hva: 'Det er 0,050 mol kobberioner og 0,100 mol klorid i glasset', c: { t: 'og', av: [{ t: 'mol', obj: 'beger', ref: 'aq:Cl-', op: '>', v: 0.097 }, { t: 'mol', obj: 'beger', ref: 'aq:Cl-', op: '<', v: 0.103 }, { t: 'volum', obj: 'beger', op: '>', mL: 98 }] } },
-        { hva: 'Løsningen er grønn av kobber(II)klorid', c: { t: 'farge', obj: 'beger', hue: [130, 195], metningMin: 0.4 } },
       ],
     },
     {

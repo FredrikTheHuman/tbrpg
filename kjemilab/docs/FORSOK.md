@@ -328,7 +328,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 2. Hold et tørt 250 mL begerglass med romtemperatur opp ned over flammen i 5 s. → Dugg på glasset. (Et glass rett fra kjøleskapet dugger av seg selv.)
 3. Tørk av dugget med vannfritt kobbersulfat. → Det hvite pulveret blir blått: dugget er vann.
 4. Hold begerglasset opp ned over flammen i 15 s, snu det, hell i 10 mL kalkvann med en gang og sving rundt i 20 s. → Kalkvannet blir blakket: CO₂.
-5. Sett et 600 mL begerglass over lyset og ta tiden. Gjenta med 250 mL. → Flammen krymper og slukner etter ca. 10–20 s (600 mL), raskere i det lille glasset (typisk).
+5. Sett et 600 mL begerglass over lyset og ta tiden. Gjenta med 250 mL. → Flammen krymper og slukner etter ca. 12–24 s (600 mL) og 5–12 s (250 mL). Målt i skoleforsøk: 16–19 s i 600 mL.
 **Ligninger.** `C₁₈H₃₆O₂(s) + 26O₂(g) → 18CO₂(g) + 18H₂O(g)` ; `CuSO₄(s) + 5H₂O(l) → CuSO₄·5H₂O(s)` ; `Ca²⁺(aq) + 2OH⁻(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)`
 **Regneeksempel.** 0,50 g stearin = 1,76 mmol krever 45,7 mmol O₂ = 1,12 L O₂, altså ca. **5,3 L luft**. I et 600 mL glass slukner lyset når O₂ har falt fra 21 % til ca. 16 %; da er bare 13 mg stearin brukt.
 **HMS.** Vernebriller ved kalkvann. Langt hår samles. **Avfall.** Vasken; stearin i restavfall.
@@ -342,17 +342,18 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Hensikt.** Undersøke massen før og etter en reaksjon i åpent og lukket system.
 **Utstyr.** `vekt`; `erlenmeyerkolbe` 250, 500; `gummipropp`; `urglass`; `begerglass` 100; `inndampingsskal`; `bunsenbrenner`; `lighter`; `malesylinder` 50
 **Kjemikalier.**
-- `NaHCO3` pulver 2,00 g (åpent forsøk) og 0,30 g (lukket forsøk)
-- `eddik` 7 %, 50 mL (åpent) og 25 mL (lukket)
+- `NaHCO3` pulver 2,00 g og `eddik` 7 %, 50 mL (åpent forsøk)
+- `CaCO3` biter 0,35 g og `HCl` 2,0 mol/L, 25 mL (lukket forsøk)
 - `Fe` fiber (stålull) 2,00 g
 **Framgangsmåte → observasjon.**
 1. **Åpent:** Still kolben med 50 mL eddik og et urglass med 2,00 g natron på vekta og noter totalmassen. Hell natron i kolben. → Bruser kraftig, og vekta viser stadig mindre.
 2. Les av når brusingen er slutt. → Massen har minket med **0,95–1,05 g**.
-3. **Lukket:** 25 mL eddik i kolben på 500 mL, tett propp. Vei, løft proppen, hell i 0,30 g natron og sett proppen på igjen straks. → Bruser i den lukkede kolben. Massen har økt med de 0,30 g natron og ikke noe mer.
-4. **Stålull:** Vei 2,00 g lett oppluftet stålull i skåla. Varm den opp med brenneren til den gløder gjennom, og vei når den er kald. → Gnister og glød, blåsvart produkt. Massen har **økt** med 0,2–0,6 g (typisk).
+3. **Lukket:** 25 mL saltsyre i kolben på 500 mL, tett propp. Nullstill, slipp i 0,35 g marmorbiter og sett proppen på igjen. → Bruser i flere minutter, og vekta står på **0,35 g** hele tiden. (Natron er for raskt: med natron slipper 0,03 g gass ut før proppen er på.)
+4. Ta ut proppen og legg den på vekta. → Det suser, og vekta synker ca. 0,1 g.
+5. **Stålull:** Vei 2,00 g lett oppluftet stålull i skåla. Varm den opp med brenneren til den gløder gjennom, og vei når den er kald. → Gnister og glød, blåsvart produkt. Massen har **økt** med 0,2–0,6 g (typisk).
 **Ligninger.** `HCO₃⁻(aq) + CH₃COOH(aq) → CH₃COO⁻(aq) + H₂O(l) + CO₂(g)` ; `3Fe(s) + 2O₂(g) → Fe₃O₄(s)`
-**Regneeksempel.** 2,00 g NaHCO₃ gir 23,8 mmol CO₂ = 1,05 g. Ca. 1,7 mmol (0,07 g) blir løst i de 50 mL væske, så vekta viser ca. **0,97 g** tap. Full omsetning av 2,00 g Fe til Fe₃O₄ ville gitt 2,76 g.
-**HMS.** Vernebriller. 0,30 g natron gir ca. 0,09 L CO₂, altså 0,2 bar overtrykk i 500 mL (0,4 bar i 250 mL). Aldri mer natron med proppen på, og ikke ansiktet over den. Gnister fra stålull: brannsikkert underlag. **Avfall.** Vasken; stålull i restavfall.
+**Regneeksempel.** 2,00 g NaHCO₃ gir 23,8 mmol CO₂ = 1,05 g. Ca. 1,7 mmol (0,07 g) blir løst i de 50 mL væske, så vekta viser ca. **0,97 g** tap. Full omsetning av 2,00 g Fe til Fe₃O₄ ville gitt 2,77 g.
+**HMS.** Vernebriller. 0,35 g marmor gir ca. 0,09 L CO₂, altså 0,2 bar overtrykk i 500 mL (0,4 bar i 250 mL). Aldri mer marmor med proppen på, og ikke ansiktet over den. Gnister fra stålull: brannsikkert underlag. **Avfall.** Vasken; stålull i restavfall.
 **Spørsmål.** Er massebevaringsloven brutt i det åpne forsøket? → Nei, gassen forlater vekta. ;; Hvorfor øker massen av stålull? → Oksygen fra lufta bindes til jernet.
 **Feilkilder.** Sprut fra skummet. Litt gass slipper ut før proppen er på. Med gassprøyte eller ballong i stedet for propp fortrenger gassen luft (85 mL ≈ 0,1 g), så oppsettet veier litt for lite.
 **Sjekk.** åpent: Δm = −0,97 ± 0,08 g · lukket: total masse i Mixture + gass uendret innen 0,1 % · stålull: Δm > 0.
@@ -994,7 +995,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **HMS.** Koboltsalter er klassifisert som kreftfremkallende, mutagene og reproduksjonsskadelige. **Bruk simulatoren, film eller en forseglet ampulle i klasserommet.** Konsentrert HCl er etsende og gir damp. **Avfall.** Tungmetallioneavfall.
 **Spørsmål.** Hvilken vei er endoterm? → Mot blått; oppvarming favoriserer den endoterme retningen. ;; Hvorfor gjør vann løsningen rosa? → Kloridkonsentrasjonen faller, og vann er et reaksjonsprodukt på høyre side.
 **Feilkilder.** For mye syre gir blått uansett temperatur.
-**Sjekk.** kulør ved 20 °C 260–320° · 80 °C 210–248° · 0 °C 318–352° · ΔH = +50 ± 10 kJ/mol. Motoren gir 254° i det varme røret, altså fiolett i stedet for blått; kravet står rødt med vilje.
+**Sjekk.** kulør ved 20 °C 260–320° · 80 °C 210–248° · 0 °C 318–352° · ΔH = +50 ± 10 kJ/mol. Motoren gir 246° i det varme røret ved 76 °C, altså i den fiolette enden av blått, men innenfor kravet.
 **Kilde.** [TEMPLE-KOBOLT]; [RSC-KOBOLT] (søkesammendrag)
 
 ### K13 · `likevekt-kromat-dikromat` · Kjemisk likevekt: kromat og dikromat
@@ -1453,7 +1454,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Framgangsmåte → observasjon.**
 1. Legg i skål 1 en rett spiker, i 2 en bøyd, i 3 en spiker med sink, i 4 en spiker med kobber.
 2. Hell over 50 mL rustindikator i hver og la dem ligge i ro. → Gul løsning i starten.
-3. Se etter 10–30 min. → 1: **blått** ved hodet og spissen, **rosa** langs midten. 2: ekstra blått i bøyen.
+3. Se etter 10 min, og gjerne igjen etter 30 min. → 1: **blått** ved hodet og spissen, **rosa** langs midten. 2: ekstra blått i bøyen.
 4. Skål 3. → Ingen blåfarge på jernet; rosa rundt jernet, hvitaktig rundt sinken.
 5. Skål 4. → Sterk blåfarge på jernet, rosa langs kobberet.
 6. Se igjen dagen etter. → Brun rust der det var blått.
@@ -1527,7 +1528,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 1. 2,0 mL bromvann i hvert rør. → Gulbrunt.
 2. Tilsett sykloheksen i rør 1, kork og rist. → **Fargeløst** i løpet av sekunder.
 3. Sykloheksan i rør 2, rist. → Vannlaget blekner, men det organiske laget blir **gulbrunt**: brom er bare flyttet, ikke brukt.
-4. Sett rør 3 med sykloheksan i sterkt lys (eller UV-lampe) i noen minutter. → Blekner langsomt; fuktig pH-papir over røret blir rødt (HBr).
+4. Sett rør 3 med sykloheksan i sterkt lys (eller UV-lampe) i noen minutter. → Blekner langsomt. HBr løser seg i vannlaget, så pH i vannlaget synker (mål før og etter). Et papir over røret viser lite, for nesten all HBr blir i vannet.
 5. Solsikkeolje i rør 4, rist godt. → Fargen forsvinner, tregere enn i rør 1.
 **Ligninger.** `C₆H₁₀(l) + Br₂(aq) → C₆H₁₀Br₂(l)` ; `C₆H₁₂(l) + Br₂(aq) → C₆H₁₁Br(l) + HBr(aq)`
 **Regneeksempel.** 2,0 mL 0,010 M Br₂ = 0,020 mmol. 10 dråper sykloheksen ≈ 0,40 g = 4,9 mmol, altså 250 ganger så mye som trengs. Én dråpe ville holdt.

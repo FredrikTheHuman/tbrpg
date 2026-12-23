@@ -17,7 +17,7 @@ const st = (id: string): Substance => { const s = stoff.get(id); if (!s) throw n
 
 // ------------------------------------------------------------------ liten formeltolk, uavhengig av src/chem/formula.ts
 type Sum = Record<string, number>;
-const LIGAND: Record<string, string> = { EDTA: 'C10H12N2O8', sitrat: 'C6H5O7', tartrat: 'C4H4O6', askorbat: 'C6H7O6', salisylat: 'C7H4O3', fenolat: 'C6H5O' };
+const LIGAND: Record<string, string> = { EDTA: 'C10H12N2O8', sitrat: 'C6H5O7', tartrat: 'C4H4O6', askorbat: 'C6H7O6', salisylat: 'C7H4O3', fenolat: 'C6H5O', glysinat: 'C2H4NO2' };
 function atomer(formel: string): Sum {
   const ut: Sum = {};
   for (const ledd of formel.split(/[·_]/)) {

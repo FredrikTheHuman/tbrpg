@@ -293,12 +293,15 @@ export function damptrykk(m: Mixture, T: number): Flyktig[] {
       const sp = m.db.spes.get(sys.species[k])!, i = sp.stoff ? m.db.info(sp.stoff) : null;
       if (i && i.s.fase === 'l' && i.s.kp !== undefined && i.blandbar) { fl.push({ k, i, a: L.n[k] }); org += L.n[k]; }
     }
-    let lgw = 0;
+    // Svovelsyre binder vann og alkohol: ln γ = −10·(298 K/T)^1,35·x², der x er molbrøken av H⁺ og HSO₄⁻. Tilpasset
+    // a(vann) = 0,75 / 0,35 / 0,04 ved 30 / 50 / 70 % (25 °C) og kokepunktene 124, 165 og 202 °C for 50, 70 og 80 % syre.
+    const xS = (2 * Math.min(Math.max(0, L.n[0]), s.aq['SO4-2'] ?? 0)) / sum, bundet = -10 * Math.pow(298.15 / T, 1.35) * xS * xS;
+    let lgw = bundet;
     for (const f of fl) {
       const xb = org / (org + L.nw), [g1, gw] = vanLaar(f.i.s.id, xb);
       lgw += (f.a / org) * gw;
       const sp = m.db.spes.get(sys.species[f.k])!;
-      ut.push({ gass: f.i.s.id, i: f.i, p: (f.a / sum) * Math.exp(g1) * psat(f.i.s, T), n: f.a, fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
+      ut.push({ gass: f.i.s.id, i: f.i, p: Math.max(0, (f.a / sum) * Math.exp(g1 + bundet) * psat(f.i.s, T) - (nO > 0 ? ((s.org[f.i.s.id] ?? 0) / nO) * psat(f.i.s, T) : 0)), n: f.a, fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
     }
     if (L.nw > 0) { const w = m.db.info('H2O'); ut.push({ gass: 'H2O', i: w, p: (L.nw / sum) * Math.exp(lgw) * psat(w.s, T), n: L.nw, fra: 'vann', id: 'H2O', h2o: 0 }); }
     // Tungtløselige væsker løst i vann (etyletanoat, brom): aktivitet = c/c_metning.
@@ -407,6 +410,7 @@ function opplosning(m: Mixture, x: Trinn): void {
   for (const sub of subs) {
     const i = m.db.info(sub), aq = i.s.aq!, n = m.mol('s:' + sub);
     if (sub === 'CaO' && (m.pH ?? 7) > 4) continue; // leskes til Ca(OH)₂ først
+    if ((sub === 'FeS' && (m.pH ?? 7) < 4) || (sub === 'Na2O2' && s.T > 280 && (m.pH ?? 7) > 4)) continue; // har egne reaksjoner som gir gass
     const { sys, L } = m.losning();
     let met = 5 * L.V; // «fri»: ingen metning, 5 mol/L som drivkraft
     if (i.likevekt) {
@@ -447,7 +451,7 @@ function opplosning(m: Mixture, x: Trinn): void {
         const g = dn * i.M, tung = aq.logK !== undefined;
         const na = m.losning();
         // Et snev av et tungtløselig salt som løser seg er ikke noe man ser.
-        if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (tung ? 2e-3 : 1e-3)) m.rt.meld({
+        if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (na.L.nw > 0.5 * m.antallLost() ? (tung ? 2e-3 : 1e-3) : Math.max(1e-3, 5 * na.L.V))) m.rt.meld({
           t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: `${stor(kortnavn(i.s))} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
           ligning: opplosningsligning(i, na.sys, na.L, m.db, pHfor < 5 ? pHfor : Math.max(pHfor, m.pH ?? 7)), forklaring: varmetekst(m, i),
         }, dn, 0);
@@ -571,6 +575,7 @@ function felling(m: Mixture, x: Trinn): void {
     const nF = m.mol('s:' + i.s.id), felt = m.rt.felt.get(id) ?? 0;
     if (erAktiv(m.rt, id)) { m.rt.meld({ t: 0, kind: 'felling', id, tekst: '' }, dn); if (nF > felt) m.rt.felt.set(id, nF); continue; }
     if (nF < 1.5 * felt) continue; // litt mer av det som alt ligger der, er ikke en ny hendelse
+    if (!salt && !i.feller) continue; // vokser bare på korn som alt ligger der
     if (salt && erAktiv(m.rt, 'opplosning:' + i.s.id)) continue; // omkrystallisering
     // Synlig når det er mer enn ca. 3 mg/L bunnfall
     const g = (nF * i.M) / (L.V * 1000);
@@ -580,7 +585,7 @@ function felling(m: Mixture, x: Trinn): void {
     const farge = fargenavn(stoffFarge(i.s, !salt)).noytrum;
     m.rt.meld({
       t: m.rt.t, kind: 'felling', id, navn: stor(i.s.navn), type: ['felling'], ligning: fellingsligning(i, pH),
-      tekst: salt ? `${stor(i.s.navn)} krystalliserer ut av den mettede løsningen.` : `Det dannes et ${farge} bunnfall av ${i.s.navn}.`,
+      tekst: salt ? `${stor(kortnavn(i.s))} krystalliserer ut av den mettede løsningen.` : `Det dannes et ${farge} bunnfall av ${kortnavn(i.s)}.`,
       forklaring: salt ? 'Løsningen inneholder mer enn den kan holde løst ved denne temperaturen.' : 'Ioneproduktet er større enn løselighetsproduktet, så saltet feller ut.',
     }, dn, 0);
   }
@@ -1113,7 +1118,8 @@ function brensel(m: Mixture, i: StoffInfo): Brensel | null {
   if (c !== undefined) return c;
   let ut: Brensel | null = null;
   const f = i.s.brenner && tolkFormel(i.s.formula), at = f ? f.atomer : null;
-  const egen = m.db.reactions.some((r) => r.type.includes('forbrenning') && Object.keys(r.stoich).some((q) => r.stoich[q] < 0 && q.slice(q.indexOf(':') + 1) === i.s.id));
+  // Egen forbrenning betyr en reaksjon med luft. At etanol også kan antennes av krom(VI)oksid, hindrer den ikke i å brenne på vanlig vis.
+  const egen = m.db.reactions.some((r) => r.type.includes('forbrenning') && (i.s.fase === 's' || (r.stoich['g:O2'] ?? 0) < 0) && Object.keys(r.stoich).some((q) => r.stoich[q] < 0 && q.slice(q.indexOf(':') + 1) === i.s.id));
   if (at && !egen && at.C && Object.keys(at).every((q) => 'CHONS'.includes(q) && q.length === 1) && (!at.S || m.db.stoff.has('SO2'))) {
     const C = at.C, H = at.H ?? 0, O = at.O ?? 0, N = at.N ?? 0, S = at.S ?? 0, o2 = C + H / 4 + S - O / 2;
     if (o2 > 0) {
@@ -1124,6 +1130,17 @@ function brensel(m: Mixture, i: StoffInfo): Brensel | null {
   }
   k.set(i.s.id, ut);
   return ut;
+}
+
+/** Salter som er løst i en brennende alkohol, farger flammen slik de gjør i en flammeprøve. [farge, navn, styrke] Natrium overdøver de andre. */
+const SALTFLAMME: Record<string, [string, string, number]> = {
+  'Na+': ['#ffb020', 'gul av natrium', 8], 'Li+': ['#e0173f', 'karminrød av litium', 3], 'K+': ['#b98cff', 'lys fiolett av kalium', 0.6], 'Sr+2': ['#e8182c', 'høyrød av strontium', 2],
+  'Ca+2': ['#e8552a', 'teglrød av kalsium', 1], 'Ba+2': ['#a6d83e', 'gulgrønn av barium', 1], 'Cu+2': ['#35c57e', 'grønn av kobber', 2], 'H3BO3': ['#5be36a', 'grønn av bor', 2],
+};
+function saltflamme(m: Mixture): [string, string, number] | undefined {
+  const V = m.Vp; let best: [string, string, number] | undefined, max = 0.01;
+  if (V > 1e-7) for (const k in SALTFLAMME) { const v = (SALTFLAMME[k][2] * (m.state.aq[k] ?? 0)) / V; if (v > max) { max = v; best = SALTFLAMME[k]; } }
+  return best;
 }
 
 function forbrenning(m: Mixture, x: Trinn): void {
@@ -1146,12 +1163,13 @@ function forbrenning(m: Mixture, x: Trinn): void {
       for (const q in b.stoich) if (b.stoich[q] > 0) x.ut[q.slice(2)] = (x.ut[q.slice(2)] ?? 0) + b.stoich[q] * dn;
     }
     const W = (-dH * dn * 1000) / h; x.brann += W; x.aktiv = true;
-    rt.flamme = { farge: flammeRGB(i.s.brenner!.flamme), type, styrke: Math.min(1.5, 0.2 + W / 800) };
+    const salt = type === 'væske' && i.s.klasse.includes('organisk') && m.harPolar ? saltflamme(m) : undefined;
+    rt.flamme = { farge: flammeRGB(salt?.[0] ?? i.s.brenner!.flamme), type, styrke: Math.min(1.5, 0.2 + W / 800) };
     const sot = /sterkt sot/.test(i.s.brenner!.flamme) ? 1.2 : /sot/.test(i.s.brenner!.flamme) ? 0.5 : 0;
     if (sot) rt.roeyk = { rate: Math.max(rt.roeyk.rate, sot * Math.min(1, W / 400)), farge: [0.01, 0.01, 0.01], tung: false };
     const id = 'brann:' + i.s.id;
     if (erAktiv(rt, id)) rt.meld({ t: 0, kind: 'antennelse', id, tekst: '' }, dn);
-    else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(kortnavn(i.s))} brenner.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
+    else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(kortnavn(i.s))} brenner${salt ? `. Flammen er ${salt[1]}` : ''}.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
   };
   const O2f = Math.min(1, Math.max(0, (xO2 - 0.13) / 0.08));
   // En flamme som holdes borti, eller som alt brenner der, holder overflaten noen grader varmere enn væsken under.

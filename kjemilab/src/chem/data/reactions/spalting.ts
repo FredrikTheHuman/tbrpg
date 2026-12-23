@@ -74,7 +74,7 @@ const spesielle: KineticReaction[] = [
 const AMMONIUM: [string, string, number, number, number, Record<Ref, number>, number][] = [
   ['NH4Cl', 'Ca(OH)2', 2, 2, 1, { 's:CaCl2': 1 }, 2], ['NH4Cl', 'CaO', 2, 2, 1, { 's:CaCl2': 1 }, 1], ['NH4Cl', 'NaOH', 1, 1, 1, { 's:NaCl': 1 }, 1], ['NH4Cl', 'KOH', 1, 1, 1, { 's:KCl': 1 }, 1],
   ['(NH4)2SO4', 'Ca(OH)2', 2, 1, 1, { 's:CaSO4': 1 }, 2], ['(NH4)2SO4', 'CaO', 2, 1, 1, { 's:CaSO4': 1 }, 1], ['(NH4)2SO4', 'NaOH', 2, 1, 2, { 's:Na2SO4': 1 }, 2], ['(NH4)2SO4', 'KOH', 2, 1, 2, { 's:K2SO4': 1 }, 2],
-  ['NH4NO3', 'NaOH', 1, 1, 1, { 's:NaNO3': 1 }, 1],
+  ['NH4NO3', 'NaOH', 1, 1, 1, { 's:NaNO3': 1 }, 1], ['NH4Cl', 'Na2CO3', 2, 2, 1, { 's:NaCl': 2, 'g:CO2': 1 }, 1], ['(NH4)2SO4', 'Na2CO3', 2, 1, 1, { 's:Na2SO4': 1, 'g:CO2': 1 }, 1],
 ];
 const ammoniakk: KineticReaction[] = AMMONIUM.map(([salt, base, nh3, a, b, fast, vann]) => rx({
   id: `ammoniakk-${salt}-${base}`, navn: 'Ammoniumsalt og fast base gir ammoniakk', type: ['syre-base', 'gassutvikling'],
@@ -82,8 +82,15 @@ const ammoniakk: KineticReaction[] = AMMONIUM.map(([salt, base, nh3, a, b, fast,
   // Kornene berører hverandre bare noen steder, så det går tregt i romtemperatur og raskt i brennerflammen.
   rate: (x) => { const xi = Math.min(x.n('s:' + salt) / a, x.n('s:' + base) / b); return xi < 1e-8 ? 0 : Math.min(0.1, spalt(x, 110, 75)) * xi * torr(x); },
   observasjon: 'Det lukter sterkt av ammoniakk, og fuktig rødt lakmuspapir over åpningen blir blått. Når blandingen varmes, kommer det mye gass, og det dugger øverst i røret.',
-  forklaring: 'Hydroksidionet (eller oksidionet) tar et proton fra ammoniumionet, og det dannes ammoniakk og vann. Slik lager man ammoniakk på laboratoriet, og slik påviser man ammoniumsalter.',
+  forklaring: 'Basen (hydroksid-, oksid- eller karbonationet) tar et proton fra ammoniumionet, og det dannes ammoniakk og vann. Slik lager man ammoniakk på laboratoriet, og slik påviser man ammoniumsalter.',
   effekter: { lukt: 'ammoniakk', form: 'pulver' }, fare: 'Ammoniakk irriterer øyne og luftveier. Avtrekk.',
+}));
+
+/** Åpen krukke i romtemperatur: massetapet tar uker, men lukten er sterk fra første stund. */
+const luktesalt: KineticReaction[] = ([['(NH4)2CO3', 2], ['NH4HCO3', 1]] as const).map(([s, n]) => rx({
+  id: `lukt-${s}`, navn: 'Hjortetakksalt avgir ammoniakk', type: ['spalting'], stoich: { ['s:' + s]: -1, 'g:NH3': n, 'g:CO2': 1, 'g:H2O': 1 },
+  rate: (x) => (x.T < 310 ? 3e-6 * x.n('s:' + s) * x.arr(90) * torr(x) : 0),
+  observasjon: 'Det lukter tydelig av ammoniakk, men man ser ingen endring.', forklaring: 'Saltet spaltes langsomt til gasser allerede i romtemperatur. Derfor må boksen være tett. Når det varmes, går det raskt.', effekter: { lukt: 'ammoniakk' },
 }));
 
 // ------------------------------------------------------------------ krystallvann
@@ -139,8 +146,13 @@ const peroksid: KineticReaction[] = [
   perokr('H2O2-Fe3', 'Hydrogenperoksid og jern(III)', 'aq:Fe+3', (x) => (x.pH > 7 ? 0 : 0.04 * x.V * x.c('aq:H2O2') * (x.n('aq:Fe+3') / x.V) * x.arr(80) * met(0.05, cH(x))), 'Den gule løsningen mørkner til brunt og bruser. Når peroksidet er brukt opp, er gulfargen tilbake.', 'Jern(III)ioner katalyserer spaltingen. Mørkfargen kommer av mellomproduktet, og at den gule fargen kommer tilbake viser at katalysatoren ikke er brukt opp.'),
   perokr('H2O2-katalase', 'Hydrogenperoksid og katalase', 'aq:katalase', (x) => 8e5 * enzym(x, 'enz:katalase') * x.n('aq:katalase') * met(x.c('aq:H2O2'), 0.5) * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.2, 2)), 'Det skummer kraftig med en gang.', 'Enzymet katalase finnes i nesten alle levende celler og beskytter dem mot hydrogenperoksid. Kokt eller sterkt surt materiale virker ikke, fordi enzymet er denaturert.', 1, ['enzym', 'spalting', 'gassutvikling']),
   perokr('H2O2-gjaer', 'Hydrogenperoksid og gjær', 's:gjaer', (x) => 0.015 * enzym(x, 'enz:gjaer') * x.n('s:gjaer') * Math.min(1, x.area('gjaer') / (7400 * x.n('s:gjaer'))) * met(x.c('aq:H2O2'), 0.5) * 2 * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.5, 2)), 'Gjæren skummer kraftig straks. Med oppvaskmiddel stiger skummet opp av glasset.', 'Gjærceller inneholder enzymet katalase, som spalter hydrogenperoksid svært raskt. Kokt gjær virker ikke.', 1, ['enzym', 'spalting', 'gassutvikling']),
+  rx({
+    id: 'H2O2-Ag2O', navn: 'Hydrogenperoksid og sølvoksid', type: ['redoks', 'gassutvikling'], stoich: { 's:Ag2O': -1, 'aq:H2O2': -1, 's:Ag': 2, H2O: 1, 'g:O2': 1 },
+    rate: (x) => 1.5e-6 * x.area('Ag2O') * x.c('aq:H2O2') * x.arr(45),
+    observasjon: 'Det bruser kraftig, og det brune bunnfallet blir grått.', forklaring: 'Her er hydrogenperoksid reduksjonsmiddel: sølvionene i oksidet reduseres til metall, og oksygen med oksidasjonstall −1 oksideres til O₂. Sølvet som dannes, katalyserer spaltingen av resten.', effekter: { form: 'bunnfall', lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % er etsende.',
+  }),
   ...(['Pt', 'Ag', 'PbO2', 'CuO', 'Fe2O3'] as const).map((k) => perokr(`H2O2-${k}`, `Hydrogenperoksid og ${({ Pt: 'platina', Ag: 'sølv', PbO2: 'bly(IV)oksid', CuO: 'kobber(II)oksid', Fe2O3: 'jern(III)oksid' })[k]}`, 's:' + k,
     (x) => ({ Pt: 8e-6, Ag: 5e-6, PbO2: 4e-6, CuO: 2e-8, Fe2O3: 1e-8 })[k] * x.area(k) * x.c('aq:H2O2') * x.arr(50), k === 'CuO' || k === 'Fe2O3' ? 'Det stiger bare noen få bobler.' : 'Det bobler livlig fra overflaten.', KAT)),
 ];
 
-export const SPALTING_ALLE: KineticReaction[] = [...spaltinger, ...spesielle, ...ammoniakk, ...hydrater, ...peroksid];
+export const SPALTING_ALLE: KineticReaction[] = [...spaltinger, ...spesielle, ...ammoniakk, ...luktesalt, ...hydrater, ...peroksid];

@@ -58,7 +58,13 @@ export class LabScene {
   storrelse() { const l = this.pl.canvas; if (!l.clientWidth) return; this.kam.storrelse(l.clientWidth, l.clientHeight); this.pl.resize(); }
   /** Delen av bildet panelene dekker, i CSS-piksler. */
   settFritt(f: Fritt) { this.kam.settFritt(f, false); this.nyttFritt = f; }
-  private nyttFritt: Fritt | null = null;
+  private nyttFritt: Fritt | null = null; private somVelges: ObjId | null = null;
+  /** Kalles når noe velges. Står det utenfor bildet, rygger kameraet til alt på benken synes. */
+  visValgt(id: ObjId | null) { this.somVelges = id; }
+  private synlig() {
+    const id = this.somVelges; if (!id || this.peker.aktiv || !this.ting.has(id)) return; this.somVelges = null; const r = this.ramme(id)!, l = this.pl.canvas.getBoundingClientRect(), f = this.kam.fri, mx = r.x + r.b / 2, my = r.y + r.h / 2;
+    if (mx < l.left + f.venstre + 10 || mx > l.right - f.hoyre - 10 || my < l.top + 10 || my > l.bottom - f.bunn - 10 || r.y < l.top - 40 || r.b > l.width) this.fokusTil('benk');
+  }
   /** Et panel som åpnes skyver bare bildet når det ellers ville dekket det valgte, og aldri mens man holder i noe. */
   private skyvFritt() {
     const f = this.nyttFritt; if (!f || this.peker.aktiv) return; this.nyttFritt = null; const id = this.mottaker.valgt(), r = id ? this.ramme(id) : null, l = this.pl.canvas.getBoundingClientRect();
@@ -69,8 +75,8 @@ export class LabScene {
   fokusTil(mot: ObjId | ObjId[] | 'benk' | [number, number, number], v: { avstand?: number; vinkel?: [number, number]; straks?: boolean } = {}) {
     const u = this.kam.utsnitt; let k: KameraHandling = { a: 'kamera', mot: mot as ObjId, avstand: v.avstand, vinkel: v.vinkel };
     if (mot === 'benk') {
-      const L = [...this.world.objects.values()]; let x0 = -0.3, x1 = 0.3; if (L.length) { const X = L.map((o) => this.world.worldPose(o.id).pos[0]); x0 = Math.min(...X, -0.12) - 0.1; x1 = Math.max(...X, 0.12) + 0.1; }
-      const b = klem((x1 - x0) / 2, 0.24, 0.62), t = Math.tan((u.fov * Math.PI) / 360); k = { a: 'kamera', mot: [(x0 + x1) / 2, 0.1, 0.01], avstand: klem(Math.max(b / (t * u.aspekt), 0.19 / t) + 0.08, 0.7, 2.2), vinkel: v.vinkel ?? [0, 14] };
+      const L = [...this.world.objects.values()]; let x0 = -0.3, x1 = 0.3, topp = 0.2; for (const o of L) { const P = this.world.worldPose(o.id); topp = Math.max(topp, P.pos[1] + Math.max(0, P.opp[1]) * hoydeAv(o)); } if (L.length) { const X = L.map((o) => this.world.worldPose(o.id).pos[0]); x0 = Math.min(...X, -0.12) - 0.1; x1 = Math.max(...X, 0.12) + 0.1; }
+      const b = klem((x1 - x0) / 2, 0.24, 0.62), t = Math.tan((u.fov * Math.PI) / 360); k = { a: 'kamera', mot: [(x0 + x1) / 2, topp > 0.3 ? topp * 0.43 : 0.1, 0.01], avstand: klem(Math.max(b / (t * u.aspekt), (topp > 0.3 ? topp * 0.6 : 0.19) / t) + 0.08, 0.7, 2.2), vinkel: v.vinkel ?? [0, 14] };
     } else if (typeof mot === 'string' || typeof mot[0] === 'string') k.vinkel ??= [klem((this.kam.naa.az * 180) / Math.PI, -50, 50), klem((this.kam.naa.el * 180) / Math.PI, 7, 28)];
     this.kamera(k, v.straks);
   }
@@ -117,13 +123,15 @@ export class LabScene {
   /** dt i ekte sekunder. fart er hvor fort tiden går i verden; 0 er pause. */
   oppdater(dt: number, fart = 1) {
     const w = this.world, fx = fart <= 0 ? 0 : dt * Math.min(1, fart), nye = this.synk(), straks = this.forste || nye > 3; this.bilde++; this.forste = false;
-    this.skyvFritt(); this.kam.oppdater(dt); this.pl.kamera.updateMatrixWorld(); this.peker.oppdater(dt); this.handlinger.forst(fx);
+    this.skyvFritt(); this.synlig(); this.kam.oppdater(dt); this.pl.kamera.updateMatrixWorld(); this.peker.oppdater(dt); this.handlinger.forst(fx);
     for (const t of this.ting.values()) t.plasser(dt * klem(fart, 1, 3), this.bilde, straks);
     for (const t of this.ting.values()) { t.oppdater(fx, this.etiketter); const l = t.inst?.lys; if (l && l.styrke > 0) this.c.lys.meld(t.object.localToWorld(_v.set(...l.punkt)), l.farge, l.styrke * 0.05); }
     for (const t of this.ting.values()) t.fx.oppdater(fx);
-    this.handlinger.oppdater(fx); this.kabler.oppdater(fx); this.sol(fx); this.c.lys.fordel(dt); this.lyd.update(); this.rom.oppdater(dt); this.pl.innstilling.eksponering = this.rom.eksponering;
+    this.handlinger.oppdater(fx); this.kabler.oppdater(fx); this.sol(fx); this.c.lys.fordel(dt); this.lyd.update(); this.rom.oppdater(dt); this.pl.innstilling.eksponering = this.rom.eksponering; this.fokus();
     const v = this.mottaker.valgt(), t = v ? this.ting.get(v) : undefined; this.pl.valgt = t && !w.erOpptatt(t.id) ? (t.view ? [t.view.mesh] : t.inst!.pick) : [];
   }
+  /** Rommet bak benken blir mykt, mest på nært hold. Det man arbeider med, er alltid skarpt. */
+  private fokus() { const I = this.pl.innstilling, r = this.kam.naa.r; I.fokus = r; I.band = 0.2 + r * 0.28; I.dof = this.pl.niva === 'lav' ? 0 : klem(8 / Math.max(0.3, r), 7, 20); }
   private sol(dt: number) {
     const S = this.world.sol; while (this.soel.length > S.length) { const s = this.soel.pop()!.s; s.object.removeFromParent(); s.dispose(); }
     S.forEach((x, i) => { let s = this.soel[i]; if (!s) { s = { s: new Soel(i * 3 + 1), mL: 0 }; this.soel.push(s); this.pl.scene.add(s.s.object); } s.s.object.position.set(x.pos[0], 0, x.pos[2]); s.s.update(dt, { mL: Math.min(60, x.mL), sigma: x.farge.map((f) => Math.min(8, -Math.log(klem(f, 0.001, 0.999)) / 0.4)) as [number, number, number] }); });
@@ -132,6 +140,6 @@ export class LabScene {
   async varmOpp() { this.oppdater(1 / 60); await this.pl.varmOpp(); this.tegn(1 / 60); }
 
   /** Rammen rundt objektene på skjermen, i CSS-piksler. Til tester og skjermbilder. */
-  ramme(id: ObjId) { const t = this.ting.get(id); if (!t) return null; const b = new Box3().setFromObject(t.view?.mesh ?? t.object), l = this.pl.canvas.getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < 8; i++) { _v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(this.pl.kamera); const x = l.left + (_v.x * 0.5 + 0.5) * l.width, y = l.top + (0.5 - _v.y * 0.5) * l.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x: x0, y: y0, b: x1 - x0, h: y1 - y0 }; }
+  ramme(id: ObjId) { const t = this.ting.get(id); if (!t) return null; const b = new Box3(); for (const m of t.view ? [t.view.mesh] : t.inst!.pick) if (!(m as { isInstancedMesh?: boolean }).isInstancedMesh) b.expandByObject(m, true); const l = this.pl.canvas.getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < 8; i++) { _v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(this.pl.kamera); const x = l.left + (_v.x * 0.5 + 0.5) * l.width, y = l.top + (0.5 - _v.y * 0.5) * l.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x: x0, y: y0, b: x1 - x0, h: y1 - y0 }; }
   dispose() { this.meldAv(); this.obs.disconnect(); this.peker.dispose(); this.handlinger.dispose(); for (const t of this.ting.values()) t.dispose(); this.rom.dispose(); this.kat.dispose(); this.lyd.dispose(); this.pl.dispose(); }
 }

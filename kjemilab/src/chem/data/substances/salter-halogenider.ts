@@ -165,10 +165,10 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'CoCl2_6H2O', formula: 'CoCl2·6H2O', navn: 'kobolt(II)klorid-heksahydrat', cas: '7791-13-1', fase: 's', klasse: ['salt'],
     trivial: ['koboltklorid', 'kobolt(II)klorid'], synonymer: ['cobalt(II) chloride hexahydrate', 'kobolt(II)klorid-6-vann'], tetthet: 1.924, smp: 86, Hf: -2115.4,
-    aq: { stoich: { 'Co+2': 1, 'Cl-': 2 }, h2o: 6, s: [[0, 125], [10, 145], [20, 173], [30, 218], [40, 302]] },
+    aq: { stoich: { 'Co+2': 1, 'Cl-': 2 }, h2o: 6, s: [[0, 125], [10, 145], [20, 173], [30, 218], [40, 302]] }, etanol: 54,
     farge: '#a8304f', pulverfarge: '#d0607a', former: ['krystaller'], losning: { vanlige: [0.1, 0.2, 0.4, 1] },
     ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H302', 'H317', 'H334', 'H341', 'H350', 'H360', 'H410'], signal: 'Fare',
-    beskrivelse: 'Rosenrøde krystaller. Løsningen er rosa, men blir blå med mye klorid eller varme – et klassisk forsøk på forskyving av likevekt. Kreftframkallende ved innånding.', paaHylla: true,
+    beskrivelse: 'Rosenrøde krystaller. Løsningen er rosa, men blir blå med mye klorid eller varme – et klassisk forsøk på forskyving av likevekt. I etanol og aceton er den blå. Kreftframkallende ved innånding.', paaHylla: true,
   },
   {
     id: 'NiCl2', formula: 'NiCl2', navn: 'nikkel(II)klorid (vannfritt)', cas: '7718-54-9', fase: 's', klasse: ['salt'],
@@ -454,7 +454,7 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'BiI3', formula: 'BiI3', navn: 'vismut(III)jodid', cas: '7787-64-6', fase: 's', klasse: ['salt'],
     trivial: [], synonymer: ['bismuth iodide'], tetthet: 5.778, smp: 408.6, kp: 542, Hf: -150, dHfus: 39.1, aq: { stoich: { 'Bi+3': 1, 'I-': 3 }, logK: -18.11 },
-    farge: '#2e2428', former: ['pulver', 'bunnfall'], ghs: ['GHS05'], H: ['H314'], signal: 'Fare',
+    farge: '#2a2527', former: ['pulver', 'bunnfall'], ghs: ['GHS05'], H: ['H314'], signal: 'Fare',
     beskrivelse: 'Gråsvart bunnfall som løses i overskudd av jodid til en oransje løsning, slik det brukes i Dragendorffs reagens.', paaHylla: false,
   },
   {

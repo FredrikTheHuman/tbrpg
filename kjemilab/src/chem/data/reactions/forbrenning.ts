@@ -57,7 +57,7 @@ const finhet = (x: RateCtx, s: string) => x.area(s) / Math.max(x.n('s:' + s), 1e
 const apentMetall = (x: RateCtx) => { const o = 3 * x.n('s:Fe3O4'), n = o + x.n('s:Fe'); return n > 0 ? klem(1 - o / n / (x.c('g:O2') > 0.4 ? 0.97 : 0.65)) : 0; };
 const FM = { type: 'metall' as const };
 /** Metallpulver blandet med oksid av et edlere metall: da er det reaksjonen mellom de to som går, ikke forbrenning i luft. */
-const medOksid = (x: RateCtx, m: string) => x.n('s:CuO') > 0.1 * x.n('s:' + m);
+const medOksid = (x: RateCtx, m: string) => x.n('s:CuO') + (m === 'Mg' && finhet(x, 'Mg') > 3000 ? x.n('s:Fe2O3') + x.n('s:SiO2') : 0) > 0.1 * x.n('s:' + m);
 const faste: KineticReaction[] = [
   rx({
     id: 'forbrenning-Mg', navn: 'Magnesium brenner i luft', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:Mg': -2, 'g:O2': -1, 's:MgO': 2 },
@@ -91,7 +91,7 @@ const faste: KineticReaction[] = [
   }),
   rx({
     id: 'forbrenning-Fe', navn: 'Jern brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:Fe': -3, 'g:O2': -2, 's:Fe3O4': 1 },
-    rate: (x) => (finhet(x, 'Fe') > 2500 && !medOksid(x, 'Fe') && x.n('s:S') < 0.1 * x.n('s:Fe') ? (6e-6 / 3) * x.area('Fe') * torr(x) * apentMetall(x) * flamme(x, 'Fe', { Tign: 420, ok: x.n('s:Fe') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }) : 0),
+    rate: (x) => (finhet(x, 'Fe') > 2500 && !medOksid(x, 'Fe') && x.n('s:MgO') < 0.5 * x.n('s:Fe') && x.n('s:S') < 0.1 * x.n('s:Fe') ? (6e-6 / 3) * x.area('Fe') * torr(x) * apentMetall(x) * flamme(x, 'Fe', { Tign: 420, ok: x.n('s:Fe') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }) : 0),
     observasjon: 'Jernet gløder og spraker, gnister spruter, og metallet blir blåsvart og sprøtt. Det veier mer enn før.',
     forklaring: 'Stålull og jernpulver har stor overflate, så oksygenet kommer til raskt nok til at jernet brenner. Produktet er magnetitt, Fe₃O₄, og massen øker fordi oksygen bindes. En spiker brenner ikke.',
     effekter: { gnister: true, flamme: { farge: '#ff9a3c', type: 'fast' }, form: 'klump' }, varmeandel: 0.4,
@@ -123,7 +123,7 @@ const faste: KineticReaction[] = [
   rx({
     id: 'forbrenning-S', navn: 'Svovel brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:S': -1, 'g:O2': -1, 'g:SO2': 1 },
     // Blandet med jernpulver er det sulfiddannelsen som går; bare litt av svovelet brenner i overflaten.
-    rate: (x) => 1.2e-3 * (x.n('s:Fe') > 0.3 * x.n('s:S') && finhet(x, 'Fe') > 1000 ? 0.1 : 1) * Math.min(1, x.n('s:S') / 0.01) * torr(x) * flamme(x, 'S', { Tign: 235, ok: x.n('s:S') > 1e-7 && torr(x) > 0.5 }),
+    rate: (x) => 1.2e-3 * (x.n('s:KClO3') > 0.05 * x.n('s:S') ? 0 : x.n('s:Fe') > 0.3 * x.n('s:S') && finhet(x, 'Fe') > 1000 ? 0.1 : 1) * Math.min(1, x.n('s:S') / 0.01) * torr(x) * flamme(x, 'S', { Tign: 235, ok: x.n('s:S') > 1e-7 && torr(x) > 0.5 }),
     observasjon: 'Svovelet smelter til en rød væske og brenner med svak, blå flamme. Det lukter stikkende.', forklaring: 'Svovel reagerer med oksygen til svoveldioksid. Gassen løses i vann og gir en sur løsning. Det er en av årsakene til sur nedbør.',
     effekter: { flamme: { farge: '#3d5bff', type: 'fast' }, lukt: 'stikkende' }, varmeandel: 0.25, fare: 'SO₂ irriterer luftveiene. Utføres i avtrekk.',
   }),
@@ -200,6 +200,30 @@ const syntese: KineticReaction[] = [
     forklaring: `${navn} er mindre edelt enn kobber og tar oksygenet fra kobber(II)oksid. Metallet oksideres og kobberionene reduseres. Reaksjonen er eksoterm og holder seg i gang når den først er tent.`,
     effekter: { ...(m === 'Fe' ? {} : { gnister: true, lys: { farge: '#ffffff', styrke: m === 'Mg' ? 1 : 0.4 }, roeyk: { farge: '#ffffff', styrke: 0.6 } }), form: 'pulver' as const }, varmeandel: 0.5, fare,
   })),
+  rx({
+    id: 'Fe2O3-Mg', navn: 'Magnesium og jern(III)oksid', type: ['redoks'], stoich: { 's:Mg': -3, 's:Fe2O3': -1, 's:Fe': 2, 's:MgO': 3 },
+    rate: (x) => (finhet(x, 'Mg') < 3000 ? 0 : pulverreaksjon(x, 'MgFe2O3', 'Mg', 'Fe2O3', 3, 1, 550, 1.5)),
+    observasjon: 'Blandingen brenner av med et skarpt hvitt lys og gnister. En magnet trekker til seg jern fra resten.', forklaring: 'Magnesium er mindre edelt enn jern og tar oksygenet fra jernoksidet. Det er samme type reaksjon som i termitt.',
+    effekter: { lys: { farge: '#ffffff', styrke: 1 }, gnister: true, roeyk: { farge: '#ffffff', styrke: 1 }, form: 'klump' }, varmeandel: 0.5, fare: 'Voldsom. Bare spatelspisser, bak verneskjold.',
+  }),
+  rx({
+    id: 'SiO2-Mg', navn: 'Magnesium og sand', type: ['redoks'], stoich: { 's:Mg': -2, 's:SiO2': -1, 's:Si': 1, 's:MgO': 2 },
+    rate: (x) => (finhet(x, 'Mg') < 3000 ? 0 : pulverreaksjon(x, 'MgSiO2', 'Mg', 'SiO2', 2, 1, 500, 0.4)),
+    observasjon: 'Det begynner å gløde der flammen treffer, og gløden brer seg gjennom blandingen. Resten er mørkegrå av silisium.', forklaring: 'Magnesium tar oksygenet fra silisiumdioksid. Med overskudd av magnesium dannes det også magnesiumsilisid. Magnesiumoksidet kan løses bort med saltsyre, og silisiumet blir igjen.',
+    effekter: { lys: { farge: '#ffd9b0', styrke: 0.5 }, gnister: true, form: 'pulver' }, varmeandel: 0.6, fare: 'Bruk tørr sand. Resten kan gi små smell i syre på grunn av selvantennelig silan.',
+  }),
+  rx({
+    id: 'Zn-NH4NO3', navn: 'Sink og ammoniumnitrat, tent med vann', type: ['redoks', 'forbrenning'], stoich: { 's:Zn': -1, 's:NH4NO3': -1, 's:ZnO': 1, 'g:N2': 1, 'g:H2O': 2 },
+    // Klorid katalyserer, og noen dråper vann løser nok salt til å starte. For mye vann kjøler blandingen.
+    rate: (x) => {
+      const xi = Math.min(x.n('s:Zn'), x.n('s:NH4NO3')), k = 'glod:ZnNH4NO3', klorid = x.n('s:NH4Cl') + x.n('aq:Cl-') > 0.02 * x.n('s:NH4NO3');
+      if (xi < 1e-6 || finhet(x, 'Zn') < 3000 || x.V > 0.06 * (x.n('s:NH4NO3') + x.n('aq:NO3-'))) { x.mem[k] = 0; return 0; }
+      if (klorid && x.V > 2e-5) x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k); else if (x.T > C(230)) x.mem[k] = 10;
+      return (x.mem[k] ?? 0) > 4 ? 0.8 * xi : 0;
+    },
+    observasjon: 'Etter noen sekunder begynner det å ryke, og så slår det opp en blågrønn flamme med tykk, hvit røyk.', forklaring: 'Vannet løser litt av saltene, og nitrat begynner å oksidere sinken. Reaksjonen er sterkt eksoterm, og ammoniumnitratet spaltes i varmen. Her er det vann som tenner brannen.',
+    effekter: { flamme: { farge: '#8fe8d8', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2.5 }, lyd: 'fres', form: 'pulver' }, varmeandel: 0.4, fare: 'Selvantenner med vann. Skal ikke utføres av elever.',
+  }),
   rx({
     id: 'Na-Cl2', navn: 'Natrium og klor', type: ['redoks', 'syntese'], stoich: { 's:Na': -2, 'g:Cl2': -1, 's:NaCl': 2 },
     rate: (x) => { const p = x.c('g:Cl2'), k = 'brann:NaCl'; if (p < 0.02 || torr(x) < 0.5) { x.mem[k] = 0; return 0; } if (x.tent || x.T > C(98)) x.mem[k] = 1; return x.mem[k] ? 1.5e-5 * x.area('Na') * met(p, 0.3) : 1e-8 * x.area('Na'); },
@@ -317,6 +341,12 @@ const pyro: KineticReaction[] = [
     effekter: { flamme: { farge: '#d49bff', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2 }, gnister: true, lyd: 'fres' }, varmeandel: 0.4, fare: 'Klorat og brennbart stoff må aldri rives sammen. Eksplosjonsfare.',
   }),
   rx({
+    id: 'KClO3-S', navn: 'Kaliumklorat og svovel', type: ['redoks', 'forbrenning'], stoich: { 's:KClO3': -2, 's:S': -3, 's:KCl': 2, 'g:SO2': 3 },
+    rate: (x) => { const xi = Math.min(x.n('s:KClO3') / 2, x.n('s:S') / 3), k = 'glod:kloratsvovel'; if (xi < 1e-8 || torr(x) < 0.5) { x.mem[k] = 0; return 0; } if (x.tent || x.T > C(150)) x.mem[k] = 1; return x.mem[k] ? 6 * xi : 0; },
+    observasjon: 'Blandingen går av med et kraftig smell, et fiolett glimt og stikkende røyk.', forklaring: 'Klorat er et sterkt oksidasjonsmiddel og svovel et lett antennelig brensel. Blandingen er så følsom at den kan gå av bare ved gnidning. Den ble brukt i gamle knallpulver og er årsak til mange ulykker.',
+    effekter: { flamme: { farge: '#c9a8ff', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2 }, lyd: 'smell' }, varmeandel: 0.4, fare: 'EKSPLOSJONSFARE. Klorat og svovel må aldri blandes.',
+  }),
+  rx({
     id: 'KNO3-sukker', navn: 'Kaliumnitrat og sukker', type: ['redoks', 'forbrenning'], stoich: { 's:KNO3': -48, 's:sakkarose': -5, 's:K2CO3': 24, 'g:CO2': 36, 'g:H2O': 55, 'g:N2': 24 },
     rate: (x) => {
       const xi = Math.min(x.n('s:KNO3') / 48, x.n('s:sakkarose') / 5), k = 'glod:salpetersukker';
@@ -327,6 +357,13 @@ const pyro: KineticReaction[] = [
     observasjon: 'Sukkeret smelter og blir brunt. Så tar blandingen fyr og brenner fresende med fiolett flamme og tykk, hvit røyk.', forklaring: 'Kaliumnitrat avgir oksygen til sukkeret, så blandingen brenner uten luft. Det er den samme blandingen som brukes i enkle røykbomber og modellraketter.',
     effekter: { flamme: { farge: '#dca8ff', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2.5 }, lyd: 'fres' }, varmeandel: 0.4, fare: 'Brenner voldsomt og kan ikke kveles. Skal ikke utføres av elever.',
   }),
+  ...([['metanol', 'CH₃OH', 2, 1, 1, 2], ['etanol', 'C₂H₅OH', 4, 2, 2, 3]] as const).map(([a, fa, cr, ok, co2, v]) => rx({
+    id: `CrO3-${a}`, navn: `Krom(VI)oksid og ${a}`, type: ['redoks', 'forbrenning'], stoich: { 's:CrO3': -cr, ['aq:' + a]: -1, 's:Cr2O3': ok, 'g:CO2': co2, 'g:H2O': v },
+    ligning: `${cr}CrO₃(s) + ${fa}(l) → ${ok > 1 ? ok : ''}Cr₂O₃(s) + ${co2 > 1 ? co2 : ''}CO₂(g) + ${v}H₂O(g)`,
+    rate: (x) => (x.V < 1e-5 || x.n('H2O') > 0.3 * x.n('aq:' + a) ? 0 : 0.4 * x.n('s:CrO3') / cr),
+    observasjon: 'Alkoholen tar fyr i samme øyeblikk som den treffer de røde krystallene. Et grønt pulver blir igjen.', forklaring: 'Krom(VI)oksid er et så kraftig oksidasjonsmiddel at varmen fra reaksjonen antenner alkoholen. Krom reduseres fra +VI til +III.',
+    effekter: { flamme: { farge: '#ffb050', type: 'væske' }, roeyk: { farge: '#d8e0d0', styrke: 1 }, lyd: 'fres', form: 'pulver' }, varmeandel: 0.4, fare: 'Selvantenner. Krom(VI) er kreftframkallende. Skal ikke brukes på skolen.',
+  })),
   rx({
     id: 'krutt', navn: 'Svartkrutt', type: ['redoks', 'forbrenning'], stoich: { 's:KNO3': -2, 's:S': -1, 's:C': -3, 's:K2S': 1, 'g:N2': 1, 'g:CO2': 3 },
     rate: (x) => { const xi = Math.min(x.n('s:KNO3') / 2, x.n('s:S'), x.n('s:C') / 3), k = 'glod:krutt'; if (xi < 1e-8 || torr(x) < 0.5) { x.mem[k] = 0; return 0; } if (x.tent || x.T > C(300)) x.mem[k] = 1; return x.mem[k] ? 5 * xi : 0; },

@@ -398,7 +398,7 @@ const bio: KineticReaction[] = [
     observasjon: 'Etter 10–15 minutters koking gir ikke løsningen lenger blåfarge med jod. Nøytralisert gir den positiv Fehlings prøve.', forklaring: 'H⁺ katalyserer hydrolysen av bindingene mellom glukoseenhetene.',
   }),
   rx({
-    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x)), iakttas: (x) => (x.n('s:C') > 1e-6 || konsSvovel(x) > 0 ? null : undefined),
+    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x)), iakttas: (x) => (x.n('s:C') > 1e-6 || konsSvovel(x) > 0 || x.c('aq:NO3-') > 5 ? null : undefined),
     observasjon: 'Ingenting synlig skjer, men etterpå gir løsningen positiv Fehlings prøve.', forklaring: 'Sukrose er ikke et reduserende sukker. Varm syre deler det i glukose og fruktose, som begge er reduserende. Blandingen kalles invertsukker.',
   }),
   ...([['maltose', { 'aq:glukose': 2 }], ['laktose', { 'aq:glukose': 1, 'aq:galaktose': 1 }]] as [string, Record<Ref, number>][]).map(([a, ut]) => rx({

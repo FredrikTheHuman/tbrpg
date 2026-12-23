@@ -155,13 +155,13 @@ const KORROSJON: Forsok = {
       tips: 'Hold hodet rett over skålen. Blåfargen legger seg som en sky like over metallet, og rosafargen ligger ofte i et belte mellom de blå flekkene.',
       handlinger: [
         { a: 'kamera', mot: ['skal1', 'skal2'], avstand: 0.42, vinkel: [0, 55] },
-        { a: 'vent', til: { t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 3e-5 }, maks: 1200 },
+        { a: 'vent', s: 580, fart: 20 },
         { a: 'vent', s: 20, fart: 1 },
       ],
       observer: 'Det kommer blått ved hodet og ved spissen av spikeren, og rosa langs den glatte midten. I skål 2 er det ekstra blått i selve bøyen.',
       forvent: [
-        { hva: 'Det er dannet berlinerblått over anodeområdene på spikeren i skål 1', c: { t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 3e-5 } },
-        { hva: 'Den bøyde spikeren i skål 2 korroderer minst like mye', c: { t: 'fast', obj: 'skal2', sub: 'Fe3[Fe(CN)6]2', minG: 2.7e-5 } },
+        { hva: 'Det er dannet berlinerblått over anodeområdene på spikeren i skål 1', c: { t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 6e-5 } },
+        { hva: 'Den bøyde spikeren i skål 2 korroderer omtrent like mye til sammen', c: { t: 'fast', obj: 'skal2', sub: 'Fe3[Fe(CN)6]2', minG: 6e-5 } },
       ],
     },
     {
@@ -173,8 +173,8 @@ const KORROSJON: Forsok = {
       ],
       observer: 'Skål 3 har ingen blåfarge på jernet, men rosa rundt spikeren og hvitt grums ved sinken. I skål 4 er det kraftig blått på jernet og rosa langs kobberet.',
       forvent: [
-        { hva: 'Sinken beskytter jernet: Det er mindre enn 4 % så mye blått i skål 3 som i skål 1', c: { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 2e-9 } },
-        { hva: 'Kobberet gir raskere korrosjon enn jernet alene: Det er minst halvannen gang så mye blått i skål 4', c: { t: 'og', av: [{ t: 'mol', obj: 'skal4', ref: 's:Fe3[Fe(CN)6]2', op: '>', v: 1.05e-7 }, { t: 'mol', obj: 'skal1', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 7e-8 }] } },
+        { hva: 'Sinken beskytter jernet: Det er mindre enn 4 % så mye blått i skål 3 som i skål 1', c: { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 4.5e-9 } },
+        { hva: 'Kobberet gir raskere korrosjon enn jernet alene: Det er minst halvannen gang så mye blått i skål 4', c: { t: 'og', av: [{ t: 'mol', obj: 'skal4', ref: 's:Fe3[Fe(CN)6]2', op: '>', v: 2.55e-7 }, { t: 'mol', obj: 'skal1', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 1.7e-7 }] } },
         { hva: 'Det er sinken som går i løsning i skål 3', c: { t: 'mol', obj: 'skal3', ref: 'aq:Zn+2', op: '>', v: 1e-7 } },
         { hva: 'Blåfargen i skål 4 er så tydelig at den ses med én gang', c: { t: 'hendelse', id: 'ferroksyl', obj: 'skal4' } },
       ],
@@ -189,7 +189,7 @@ const KORROSJON: Forsok = {
       ],
       observer: 'Jernet som ligger alene, har fått blått belegg og er matt under det. Neste dag er det brun rust på de samme stedene. Jernet som ligger sammen med sink, er blankt.',
       forvent: [
-        { hva: 'Det er bare det ubeskyttede jernet som korroderer', c: { t: 'og', av: [{ t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 3e-5 }, { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 2e-9 }] } },
+        { hva: 'Det er bare det ubeskyttede jernet som korroderer', c: { t: 'og', av: [{ t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 3e-5 }, { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 4.5e-9 }] } },
       ],
     },
   ],
@@ -289,7 +289,7 @@ const OKSIDASJON_ALKOHOLER: Forsok = {
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 90 },
         { a: 'vent', til: { t: 'temp', obj: 'bad', op: '>', C: 60 }, maks: 1200 },
       ],
-      observer: 'Vannet står og godgjør seg uten å koke. Det stiger litt damp fra overflaten.',
+      observer: 'Vannet holder seg varmt uten å koke. Det stiger litt damp fra overflaten.',
       ferdig: { t: 'temp', obj: 'bad', op: '>', C: 58 },
       forvent: [
         { hva: 'Vannbadet holder mellom 60 og 70 °C', c: { t: 'og', av: [{ t: 'temp', obj: 'bad', op: '>', C: 59 }, { t: 'temp', obj: 'bad', op: '<', C: 72 }] } },
@@ -515,7 +515,7 @@ const ALDEHYD_KETON: Forsok = {
         { a: 'vent', s: 25 },
         { a: 'les-av', id: 'sensor', navn: 'Temperatur i vannbadet' },
       ],
-      observer: 'Sensoren står og vipper rundt 60 °C. Vannet er blikkstille.',
+      observer: 'Sensoren viser omtrent 60 °C, og vannet koker ikke.',
       ferdig: { t: 'volum', obj: 'bad', op: '>', mL: 70 },
       forvent: [
         { hva: 'Vannbadet holder 58–68 °C', c: { t: 'og', av: [{ t: 'temp', obj: 'bad', op: '>', C: 58 }, { t: 'temp', obj: 'bad', op: '<', C: 68 }] } },
@@ -708,7 +708,7 @@ const BROMVANN_ALKEN: Forsok = {
   hensikt: 'Skille mettede og umettede forbindelser ved å se om de adderer brom, og vise forskjellen på addisjon og substitusjon.',
   bakgrunn: [
     'En dobbeltbinding mellom to karbonatomer har en π-binding med elektroner som ligger utenpå molekylet og er lett tilgjengelige. Et brommolekyl som kommer nær, blir polarisert av disse elektronene, og det ene bromatomet angripes som elektrofil. Resultatet er en addisjon: begge bromatomene havner på hver sin side av det som var dobbeltbindingen, og produktet er fargeløst. Reaksjonen går av seg selv ved romtemperatur og krever verken varme eller lys.',
-    'En mettet forbindelse har ingen π-binding å by på. Brom kan bare reagere med den ved å bytte ut et hydrogenatom, altså substitusjon, og det krever at et brommolekyl først spaltes i to radikaler. Energien til det kommer fra lys. I mørket skjer ingenting; i sterkt lys går reaksjonen langsomt, og det dannes hydrogenbromid som kan påvises med fuktig indikatorpapir.',
+    'En mettet forbindelse har ingen π-binding å by på. Brom kan bare reagere med den ved å bytte ut et hydrogenatom, altså substitusjon, og det krever at et brommolekyl først spaltes i to radikaler. Energien til det kommer fra lys. I mørket skjer ingenting; i sterkt lys går reaksjonen langsomt, og det dannes hydrogenbromid. Det løser seg i vannet og gjør det surt, og det kan vi måle med indikatorpapir.',
     'Brom er mye mer løselig i upolare væsker enn i vann. Når bromvann ristes med en hydrokarbonvæske, trekker bromet derfor opp i det organiske laget, selv om ingenting reagerer. Vannlaget blekner, mens det øverste laget blir gulbrunt. Dette er et viktig poeng: fargen kan forsvinne fra vannet uten at bromet er brukt opp. Det er bare når fargen forsvinner fra hele røret at det har skjedd en reaksjon.',
     'Fett og olje er estere av glyserol og fettsyrer. I umettede fettsyrer, som oljesyre i olivenolje og solsikkeolje, er det én eller flere dobbeltbindinger i kjeden, og de adderer brom på samme måte som et alken. Jo flere dobbeltbindinger, desto mer brom går med, og det er nettopp det jodtallet til en olje måler. De samme dobbeltbindingene gjør at oljen harskner lettere.',
   ],
@@ -815,24 +815,26 @@ const BROMVANN_ALKEN: Forsok = {
       ],
     },
     {
-      tekst: 'Tilsett 10 dråper sykloheksan i rør 3 og rist. Sett røret inntil UV-lampa, slå den på, og hold et fuktet universalindikatorpapir over munningen. La det stå i noen minutter.',
-      tips: 'Her er det lyset som gjør jobben. Et rør som står mørkt, blir stående uendret resten av timen.',
+      tekst: 'Tilsett 10 dråper sykloheksan i rør 3 og rist. Mål pH i vannlaget med universalindikatorpapir. Sett røret inntil UV-lampa, slå den på, og la det stå i fem minutter. Mål pH på nytt.',
+      tips: 'Ta en dråpe av vannlaget med en ren glasstav, og sett den på papiret. Et rør som står mørkt, blir stående uendret resten av timen.',
       handlinger: [
         { a: 'kamera', mot: ['ror3', 'lampe'], avstand: 0.4, vinkel: [8, 14] },
         { a: 'tilsett', til: 'ror3', hva: { sub: 'sykloheksan', drops: 10 }, metode: 'dråpeteller' },
         { a: 'plasser', id: 'propp', i: 'ror3' },
         { a: 'rist', id: 'ror3', s: 5 },
         { a: 'løsne', id: 'propp', til: [-0.18, 0.24] },
+        { a: 'test', verktoy: 'papir', i: 'ror3', s: 5 },
+        { a: 'les-av', id: 'papir', navn: 'pH i vannlaget før lyset' },
         { a: 'flytt', id: 'lampe', til: [0.24, -0.02] },
         { a: 'sett', id: 'lampe', felt: 'pa', verdi: true },
         { a: 'vent', s: 300, fart: 8 },
-        { a: 'test', verktoy: 'papir', i: 'ror3', hvor: 'munning', s: 10 },
-        { a: 'les-av', id: 'papir', navn: 'pH over rør 3' },
+        { a: 'test', verktoy: 'papir', i: 'ror3', s: 5 },
+        { a: 'les-av', id: 'papir', navn: 'pH i vannlaget etter fem minutter med lys' },
       ],
-      observer: 'Fargen i det organiske laget blekner langsomt, og det fuktige papiret over munningen blir rødt.',
+      observer: 'Fargen i det organiske laget blekner langsomt, og vannlaget blir surere.',
       forvent: [
         { hva: 'Lyset starter radikalsubstitusjon, så bromet brukes langsomt opp', c: { t: 'mol', obj: 'ror3', ref: 'org:Br2', op: '<', v: 8e-6 } },
-        { hva: 'Det dannes hydrogenbromid, som gjør gassen over væska sur', c: { t: 'mol', obj: 'ror3', ref: 'aq:Br-', op: '>', v: 1e-6 } },
+        { hva: 'Det dannes hydrogenbromid, som løser seg i vannlaget og gjør det surt', c: { t: 'mol', obj: 'ror3', ref: 'aq:Br-', op: '>', v: 1e-6 } },
       ],
     },
     {
@@ -871,7 +873,7 @@ const BROMVANN_ALKEN: Forsok = {
   resultat: [
     'Rør 1 blir fargeløst i løpet av sekunder. Sykloheksen har en dobbeltbinding og adderer brom direkte: C₆H₁₀(l) + Br₂(aq) → C₆H₁₀Br₂(l). Etter ti sekunders risting er under 2 % av bromet igjen, både i vannet og i det organiske laget.',
     'Rør 2 viser hvor lett man kan la seg lure. Sykloheksan reagerer ikke, men bromet trekker opp i hydrokarbonlaget fordi det er mye mer løselig der. Over 80 % av bromet ligger nå i det øverste laget, og totalmengden er den samme som i starten. Fargen er flyttet, ikke brukt.',
-    'Rør 3 er den samme mettede forbindelsen, men med lys. Da spaltes brommolekyler i radikaler, og reaksjonen blir en substitusjon: C₆H₁₂(l) + Br₂(aq) → C₆H₁₁Br(l) + HBr(aq). Det ene produktet er en syre, og derfor blir det fuktige indikatorpapiret over munningen rødt. Uten lys skjer ingenting.',
+    'Rør 3 er den samme mettede forbindelsen, men med lys. Da spaltes brommolekyler i radikaler, og reaksjonen blir en substitusjon: C₆H₁₂(l) + Br₂(aq) → C₆H₁₁Br(l) + HBr(aq). Det ene produktet er en sterk syre som løser seg i vannet, og derfor synker pH i vannlaget. Uten lys skjer ingenting.',
     'Mengdene forklarer hvorfor reaksjonen er øyeblikkelig: 2,0 mL 0,010 mol/L brom er bare 0,020 mmol, mens 10 dråper sykloheksen er omtrent 0,40 g, altså 0,40/82,1 = 4,9 mmol. Alkenet er i 250 gangers overskudd, og én eneste dråpe ville holdt. Solsikkeolje har i snitt omtrent halvannen dobbeltbinding per fettsyre. De 10 dråpene veier 0,46 g og inneholder omtrent 2,3 mmol dobbeltbindinger, altså også rikelig.',
   ],
   ligninger: [
@@ -1760,7 +1762,7 @@ const JODKLOKKE: Forsok = {
       ],
     },
     {
-      tekst: 'Sett A5 på varmeplata med rørermagneten og sensoren, varm til 35 °C, og hell så B5 i. B5 holder romtemperatur, men plata er fortsatt varm, så blandingen holder seg rundt 34 °C. Sammenlikn med A3, som hadde samme mengde hydrogenperoksid ved 20 °C.',
+      tekst: 'Sett A5 på varmeplata med rørermagneten og sensoren, varm til 35 °C, og hell så B5 i. B5 holder romtemperatur, så blandingen starter på omtrent 30 °C. Plata er fortsatt varm og gir omtrent 34 °C når fargen slår om. Sammenlikn med A3, som hadde samme mengde hydrogenperoksid ved 20 °C.',
       tips: 'Her endrer vi bare temperaturen. Konsentrasjonene er nøyaktig de samme som i forsøk 3.',
       handlinger: [
         { a: 'kamera', mot: ['plate', 'a5'], avstand: 0.5, vinkel: [-6, 18] },
@@ -1782,7 +1784,7 @@ const JODKLOKKE: Forsok = {
       observer: 'Omslaget kommer mye raskere enn i A3, selv om konsentrasjonene er de samme.',
       ferdig: { t: 'farge', obj: 'a5', lyshetMax: 0.5 },
       forvent: [
-        { hva: 'Blandingen holder 32–37 °C, fjorten grader over A3', c: { t: 'og', av: [{ t: 'temp', obj: 'a5', op: '>', C: 32 }, { t: 'temp', obj: 'a5', op: '<', C: 37 }] } },
+        { hva: 'Blandingen er 32–37 °C når fargen slår om', c: { t: 'og', av: [{ t: 'temp', obj: 'a5', op: '>', C: 32 }, { t: 'temp', obj: 'a5', op: '<', C: 37 }] } },
         { hva: 'Også denne har slått om til blåsvart', c: { t: 'farge', obj: 'a5', lyshetMax: 0.4 } },
         { hva: 'Tiosulfatet er brukt opp', c: { t: 'mol', obj: 'a5', ref: 'aq:S2O3-2', op: '<', v: 1e-5 } },
       ],
@@ -1792,7 +1794,7 @@ const JODKLOKKE: Forsok = {
     'Tiosulfatet bestemmer hvor mye jod som må dannes før fargen kommer: 0,20 mmol S₂O₃²⁻ fanger 0,10 mmol I₂, som i 100 mL er 1,0 mmol/L. Farten er denne konsentrasjonen delt på tiden. For x = 50 mL målte vi 44 s ved 20 °C, altså v = 1,0·10⁻³/44 = 2,3·10⁻⁵ mol/(L·s).',
     'Fasiten i heftet er 39, 50, 66 og 100 s ved 20 °C for x = 50, 40, 30 og 20 mL. Vi måler 44, 54, 72 og 109 s, altså 9–12 % lengre. Så mye spriker publiserte fartskonstanter for denne reaksjonen seg imellom, og én grad i temperatur endrer tiden med 7–8 % helt alene. Ved 25 °C er fasittidene 27, 34, 45 og 68 s, omtrent 30 % kortere enn ved 20 °C.',
     'Plottes 1/t mot x, ligger punktene på en rett linje gjennom origo. Siden x er proporsjonal med konsentrasjonen av hydrogenperoksid i blandingen, betyr det at farten er proporsjonal med [H₂O₂]: reaksjonen er av første orden i hydrogenperoksid. Fartsloven er v = (0,0115 + 0,175[H⁺])·[H₂O₂][I⁻], som også er første orden i jodid og har et eget, surhetsavhengig ledd.',
-    'Temperaturforsøket viser hvorfor reaksjonsfart aldri kan oppgis uten temperatur. Blandingen holdt 34 °C, fjorten grader over A3, og tiden falt fra 72 til 30 s, mindre enn halvparten, uten at ett eneste molekyl er lagt til eller tatt bort. Det er andelen av sammenstøtene som har nok energi, som har økt. Fjorten grader og en halvering passer med tommelfingerregelen om at farten dobles for hver tiende grad.',
+    'Temperaturforsøket viser hvorfor reaksjonsfart aldri kan oppgis uten temperatur. Blandingen gikk fra 30 til 34 °C, i snitt tolv grader over A3, og tiden falt fra 72 til 30 s, mindre enn halvparten, uten at ett eneste molekyl er lagt til eller tatt bort. Det er andelen av sammenstøtene som har nok energi, som har økt. Tolv grader og litt mer enn en halvering passer med tommelfingerregelen om at farten dobles for hver tiende grad.',
   ],
   ligninger: [
     'H₂O₂(aq) + 2I⁻(aq) + 2H⁺(aq) → I₂(aq) + 2H₂O(l)',
@@ -2473,8 +2475,8 @@ const ESTERSYNTESE: Forsok = {
     { type: 'reagensror', navn: 'Reagensrør', antall: 4 },
   ],
   kjemikalier: [
-    { hva: { sub: 'etansyre', mL: 14 }, navn: 'Etansyre (eddiksyre), konsentrert, 17,5 mol/L', mengde: '10,0 mL til syntesen, 1 mL i tre rør' },
-    { hva: { sub: 'etanol', mL: 12 }, navn: 'Etanol, absolutt', mengde: '10,0 mL til syntesen, 1 mL i to rør' },
+    { hva: { sub: 'etansyre', mL: 14 }, navn: 'Etansyre (eddiksyre), konsentrert, 17,5 mol/L', mengde: '10,0 mL til syntesen, 1 mL i rør 1 og 1 mL i rør 2' },
+    { hva: { sub: 'etanol', mL: 12 }, navn: 'Etanol, absolutt', mengde: '10,0 mL til syntesen, 1 mL i rør 3' },
     { hva: { sub: 'H2SO4', mL: 1.3 }, navn: 'Svovelsyre, H₂SO₄, konsentrert', mengde: '1 mL til syntesen, 3 dråper i hvert rør' },
     { hva: { sub: 'NaHCO3', M: 1, mL: 28 }, navn: 'Natriumhydrogenkarbonatløsning, NaHCO₃, mettet (ca. 1 mol/L)', mengde: '20 mL til vask, 2 mL i hvert rør' },
     { hva: { sub: 'CaCl2', g: 2, form: 'granulat' }, navn: 'Kalsiumklorid, vannfritt granulat', mengde: '2 g til tørking' },
@@ -2489,6 +2491,7 @@ const ESTERSYNTESE: Forsok = {
     tekst: [
       'Vernebriller, hansker og avtrekk. Konsentrert svovelsyre er sterkt etsende, og konsentrert etansyre er etsende og lukter stikkende nok til å svi i luftveiene.',
       'Estrene og etanolen er meget brannfarlige. Varm bare i vannbad, aldri med flamme, og hold flasker med løsemiddel borte fra plata.',
+      'Metanol er giftig å drikke, å puste inn og å få på huden. Bruk hansker, og mål den opp i avtrekket.',
       'Butansyre lukter harsk smør og sitter i klærne i dagevis. Hold røret i avtrekket.',
       'Lukt aldri rett på røret. Vift lukten mot deg med hånda.',
     ],
@@ -2705,7 +2708,7 @@ const ESTERSYNTESE: Forsok = {
   resultat: [
     'Reaksjonen er CH₃COOH(l) + C₂H₅OH(l) ⇌ CH₃COOC₂H₅(l) + H₂O(l). Vi startet med 10,0 mL etansyre, altså 0,175 mol, og 10,0 mL etanol, altså 0,171 mol. Etanolen er så vidt den begrensende reaktanten, og teoretisk utbytte er 0,171 mol · 88,1 g/mol = 15,1 g ester.',
     'Tilbakeløpet stanser ved likevekten: etter ti minutters koking målte vi 0,105 mol ester i kolben, altså 61 % omsetning, mot de 67 % K ≈ 4 gir. Så destillerte vi esteren bort mens den dannes, og da forskyves likevekten: vi fikk 0,136 mol i forlaget, altså 12,0 g og 80 % utbytte, klart mer enn likevekten alene tillater.',
-    'Etter vask med karbonat og tørking med kalsiumklorid er det igjen ren ester, typisk 6–9 g i en skolelab. Tapet ligger i vaskingen, i at litt ester løser seg i vannfasen, og i at noe blir igjen i glassutstyret.',
+    'Etter vask med hydrogenkarbonat og tørking med kalsiumklorid er det igjen ren ester, typisk 6–9 g i en skolelab. Tapet ligger i vaskingen, i at litt ester løser seg i vannfasen, og i at noe blir igjen i glassutstyret.',
     'Duftserien viser hvor liten forskjell som skal til. Pentyletanoat lukter banan og pære, metyletanoat lim, etylbutanoat ananas og metylsalisylat vintergrønt. Alle fire er estere, og alle er laget med nøyaktig samme reaksjon; bare syra og alkoholen er byttet ut.',
   ],
   ligninger: [

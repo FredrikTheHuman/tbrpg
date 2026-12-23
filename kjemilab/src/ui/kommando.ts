@@ -144,6 +144,6 @@ export class Kommandolinje {
       if (!a.every((x) => k.utfor(x))) return;
       const f = a[0]; if (!f) { /* flaskene er alt valgt */ } else if (f.a === 'ta-fram') k.velg(f.id); else if (f.a === 'tilsett' || f.a === 'hell') k.velg(f.til);
     }
-    this.inn.value = ''; this.hist = -1; this.i = -1; this.tegn();
+    this.inn.value = ''; this.hist = -1; this.i = -1; this.tegn(); this.lukk(); // lista skal ikke dekke det som skjer på benken
   }
 }

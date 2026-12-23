@@ -62,10 +62,10 @@ export class Ting {
   plasser(dt: number, bilde: number, straks: boolean) {
     if (this.bilde === bilde) return; this.bilde = bilde;
     const w = this.c.world, o = this.o, r = w.rt(o.id), P = w.worldPose(o.id), S = this.styrt, f = this.fjaer;
-    tilV(P.pos, _p); tilQ(P, _q);
     const far = o.parent && this.c.ting.get(o.parent.id);
+    if (far && !S) far.plasser(dt, bilde, straks); // først, for den bruker de samme hjelpevektorene
+    tilV(P.pos, _p); tilQ(P, _q);
     if (far && !S) {
-      far.plasser(dt, bilde, straks);
       if (!r.holdt && !r.anim) { // stilling i forhold til det den står i, lagt på der det er på skjermen
         const F = w.worldPose(far.id); _q2.copy(tilQ(F, _q2)).invert(); _p2.copy(_p).sub(tilV(F.pos, new Vector3())).applyQuaternion(_q2); _q2.multiply(_q);
         _p.copy(_p2).applyQuaternion(far.fjaer.q).add(far.fjaer.p); _q.copy(far.fjaer.q).multiply(_q2);

@@ -1,7 +1,7 @@
 /** Hvordan hver modell reagerer på tilstanden i labverdenen. Feltnavnene er de som står i lab/catalog.ts. */
-import { AdditiveBlending, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, type BufferGeometry, type Object3D } from 'three';
+import { AdditiveBlending, Color, DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { sortlegeme } from './effects/felles.ts';
-import { koble } from './equipment-material.ts';
+import { erMesh, koble } from './equipment-material.ts';
 import { brennmateriale, filtermateriale, lysskjaer, papirmateriale, utstyrsglass } from './equipment-glass.ts';
 import { Fangst, Jernspon, klemAapning, Kromatogram } from './equipment-innhold.ts';
 import { MM_VINKEL } from './equipment-trykk.ts';
@@ -89,7 +89,8 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
     // Gassen samles øverst i rørene og presser vannet opp i kula. 50 mL per 307 mm rør.
     const h2 = r.vaeske('vann_h2'), o2 = r.vaeske('vann_o2'), res = r.vaeske('vann_res'), bro = r.vaeske('vann_bro'), A = Math.PI * 0.72 * 0.72, topp = 0.436;
     return (s, _a, _dt, k) => {
-      const a = klem(tall(s.H2mL), 0, 50), b = klem(tall(s.O2mL), 0, 50), l = k.visuell?.lag[0]; for (const v of [h2, o2, res, bro]) v?.mat.settFarge(l?.sigma ?? null, l?.turbiditet, l?.spredfarge);
+      const g = s.rorgass as { pluss?: Record<string, number>; minus?: Record<string, number> } | undefined, sum = (r?: Record<string, number>) => Object.values(r ?? {}).reduce((q, x) => q + x, 0); // byttes polene, samles hydrogenet i det andre røret
+      const a = klem(g ? sum(g.minus) : tall(s.H2mL), 0, 50), b = klem(g ? sum(g.pluss) : tall(s.O2mL), 0, 50), l = k.visuell?.lag[0]; for (const v of [h2, o2, res, bro]) v?.mat.settFarge(l?.sigma ?? null, l?.turbiditet, l?.spredfarge);
       h2?.settHoyde(topp - a / A / 100); o2?.settHoyde(topp - b / A / 100); bro?.settHoyde(1); res?.settHoyde(0.45 + Math.min(0.062, Math.pow((a + b + 2) / 100, 0.6) * 0.062)); r.drei('kran_h2', s.kranH2 ? Math.PI / 2 : 0); r.drei('kran_o2', s.kranO2 ? Math.PI / 2 : 0);
     };
   },
@@ -100,6 +101,17 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   trakt: (r) => { stilk(r, 0.0615); return filtrering(r, (b, V) => b.scale.setScalar(Math.min(1.35, Math.cbrt(V / 4.6) + 0.12)), 0.009); },
   buchnertrakt: (r) => filtrering(r, (b, V) => { b.scale.y = klem(V / 33, 0.03, 3); }, 0.002),
   liebigkjoler: (r) => { const v = r.vaeske('vann'); let h = 1; return (s, _a, dt) => { h = mot(h, s.vann === false ? 0 : 1, dt, 1.2); v?.settHoyde(h > 0.995 ? 9 : 0.06 + 0.244 * h); r.vis('vann', h > 0.01); }; },
+  /** Saltbroen kan være et U-rør med gelé (modellen) eller en strimmel fuktet filterpapir som henger over kantene. */
+  saltbro: (r) => {
+    if (r.k.storrelse !== 'papir') return () => {}; const L: Mesh[] = []; r.object.traverse((o) => { if (erMesh(o)) L.push(o); }); const m = L[0]; if (!m) return () => {}; for (const o of L.slice(1)) o.visible = false;
+    const n = 48, B = 5, geo = new PlaneGeometry(1, 1, n, B), P = geo.getAttribute('position'), R = 0.012, H = 0.0905, X = 0.05, rett = H - R, bue = (Math.PI / 2) * R, topp = 2 * (X - R), S = 2 * rett + 2 * bue + topp, W = 0.007;
+    for (let i = 0; i < P.count; i++) {
+      let s = (P.getX(i) + 0.5) * S, x = 0, y = 0; const w = P.getY(i) * 2, f = 0.0006 * Math.sin(s * 160 + w * 1.7); // papiret bølger litt
+      if (s < rett) { x = -X + f; y = s; } else if ((s -= rett) < bue) { const a = s / R; x = -X + R - R * Math.cos(a); y = rett + R * Math.sin(a); } else if ((s -= bue) < topp) { x = -X + R + s; y = H - 0.0035 * Math.sin((s / topp) * Math.PI); } else if ((s -= topp) < bue) { const a = s / R; x = X - R + R * Math.sin(a); y = rett + R * Math.cos(a); } else { x = X + f; y = rett - (s - bue); }
+      P.setXYZ(i, x, y, w * W);
+    }
+    geo.computeVertexNormals(); const mat = new MeshStandardMaterial({ color: 0xdedbd2, roughness: 0.55, side: DoubleSide }); m.geometry = geo; m.material = mat; m.layers.set(0); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.setScalar(1); m.castShadow = m.receiveShadow = true; m.visible = true; r.egne.push(geo, mat); return () => {};
+  },
   gummipropp: (r) => { const p = r.del('propp'); return (_s, _a, _dt, k) => { if (p && k.holdt) p.scale.set(k.holdt / 0.0295, 1, k.holdt / 0.0295); }; },
 
   spatel: (r) => { const f = new Fangst(r, 'skje'); return (_s, _a, _dt, k) => f.oppdater(k.visuell); },

@@ -63,7 +63,8 @@ function plasser(k: Kontekst, l: Last, x: number, y: number): void {
   const id = k.nyId(l.type), def = k.t.lab.katalog().find((d) => d.id === l.type);
   // Slippes tingen over noe som har plass til den, settes den på plass der
   const spor = o && def && k.def(o)?.slots.find((s) => s.accepts.some((t) => def.tags.includes(t)));
-  if (!k.utfor({ a: 'ta-fram', type: l.type, id, storrelse: l.storrelse, at: spor ? undefined : at })) return;
+  if (spor) { if (k.t.lab.utfor({ a: 'ta-fram', type: l.type, id, storrelse: l.storrelse }, { alene: true }).avbrutt) return; }
+  else if (!k.utfor({ a: 'ta-fram', type: l.type, id, storrelse: l.storrelse, at })) return;
   if (spor) k.utfor({ a: 'plasser', id, i: o.id, slot: spor.id });
   k.velg(id);
 }

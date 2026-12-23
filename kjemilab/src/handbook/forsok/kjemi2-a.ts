@@ -1303,7 +1303,7 @@ const SALTANALYSE: Forsok = {
       ferdig: { t: 'og', av: [{ t: 'fast', obj: 'a1', sub: 'Cu(OH)2', minG: 0.001 }, { t: 'fast', obj: 'c1', sub: 'Zn(OH)2', minG: 0.001 }, { t: 'volum', obj: 'f1', op: '>', mL: 1.03 }] },
       forvent: [
         { hva: 'A: Blått bunnfall av kobber(II)hydroksid', c: { t: 'og', av: [{ t: 'fast', obj: 'a1', sub: 'Cu(OH)2', minG: 0.005 }, { t: 'farge', obj: 'a1', hue: [185, 225], metningMin: 0.3 }] } },
-        { hva: 'B: Rustbrunt bunnfall av jern(III)hydroksid', c: { t: 'og', av: [{ t: 'fast', obj: 'b1', sub: 'Fe(OH)3', minG: 0.001 }, { t: 'farge', obj: 'b1', hue: [5, 40], metningMin: 0.5 }] } },
+        { hva: 'B: Rustbrunt bunnfall av jern(III)hydroksid', c: { t: 'og', av: [{ t: 'fast', obj: 'b1', sub: 'Fe(OH)3', minG: 0.004 }, { t: 'farge', obj: 'b1', hue: [5, 40], metningMin: 0.5 }] } },
         { hva: 'C: Hvitt bunnfall av sinkhydroksid', c: { t: 'fast', obj: 'c1', sub: 'Zn(OH)2', minG: 0.004 } },
         { hva: 'D: Lysegrønt bunnfall av nikkel(II)hydroksid', c: { t: 'og', av: [{ t: 'fast', obj: 'd1', sub: 'Ni(OH)2', minG: 0.004 }, { t: 'farge', obj: 'd1', hue: [90, 150], metningMin: 0.15 }] } },
         { hva: 'E og F: Ingen felling', c: { t: 'og', av: [klar('e1'), klar('f1')] } },
@@ -1336,9 +1336,9 @@ const SALTANALYSE: Forsok = {
       ferdig: { t: 'og', av: [{ t: 'fast', obj: 'a2', sub: 'Cu(OH)2', minG: 0.001 }, { t: 'volum', obj: 'f2', op: '>', mL: 1.03 }] },
       forvent: [
         { hva: 'A: Lyseblått bunnfall', c: { t: 'fast', obj: 'a2', sub: 'Cu(OH)2', minG: 0.004 } },
-        { hva: 'B: Rustbrunt bunnfall', c: { t: 'fast', obj: 'b2', sub: 'Fe(OH)3', minG: 0.001 } },
-        { hva: 'C: Hvitt bunnfall', c: { t: 'fast', obj: 'c2', sub: 'Zn(OH)2', minG: 0.003 } },
-        { hva: 'D: Grønt bunnfall', c: { t: 'fast', obj: 'd2', sub: 'Ni(OH)2', minG: 0.002 } },
+        { hva: 'B: Rustbrunt bunnfall', c: { t: 'fast', obj: 'b2', sub: 'Fe(OH)3', minG: 0.004 } },
+        { hva: 'C: Hvitt bunnfall', c: { t: 'fast', obj: 'c2', sub: 'Zn(OH)2', minG: 0.004 } },
+        { hva: 'D: Grønt bunnfall', c: { t: 'fast', obj: 'd2', sub: 'Ni(OH)2', minG: 0.004 } },
       ],
     },
     {
@@ -2903,7 +2903,7 @@ const PLETTERING: Forsok = {
     },
   ],
   resultat: [
-    'Nøkkelen økte fra 13,37 g til 13,48 g, altså med 0,11 g. Kobberplata minket like mye, fra 13,44 g til 13,32 g.',
+    'Nøkkelen økte fra 13,37 g til 13,48 g, altså med 0,11 g. Kobberplata minket fra 13,44 g til 13,32 g, altså med 0,12 g. Vekta er sikker på 0,01 g, så de to er like innenfor usikkerheten.',
     'Beregnet masse: Ladningen er Q = I · t = 0,30 A · 1200 s = 360 C. Det er n(e⁻) = 360 C / 96 485 C/mol = 3,73 mmol elektroner. To elektroner gir ett kobberatom, så n(Cu) = 1,87 mmol, og m = 1,87 mmol · 63,55 g/mol = 0,119 g. Det stemmer med vekta.',
     'Tykkelsen finner vi av massen, tettheten til kobber og arealet. Er arealet under væska 20 cm², blir tykkelsen 0,119 g / (8,96 g/cm³ · 20 cm²) = 6,6 · 10⁻⁴ cm = 6,6 µm. Et hårstrå er ti ganger så tykt.',
     'Badet var like blått etterpå. Det ble tilført og fjernet like mange kobberioner.',

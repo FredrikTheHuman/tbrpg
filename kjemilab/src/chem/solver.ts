@@ -44,6 +44,12 @@ const HALOGENID: Record<string, number> = { 'Cl-': 0.12, 'Br-': 0.15, 'I-': 0.18
 const mSyre = (nH: number, nw: number) => (nw > 1e-12 && nH > 0 ? LN10 * Math.max(0, Math.min(nH / (nw * 0.018015), 20) - 0.5) : 0);
 /** Så tørt at krystallvann forsvinner av seg selv blir det ikke i en blanding med annet løsemiddel: saltet blir liggende. */
 const LNAW_HYDRAT = Math.log(0.3);
+/**
+ * Vann som forlater metallionet når et oktaedrisk akvaion går over til et tetraedrisk kompleks: Co(H₂O)₆²⁺ + 4Cl⁻ ⇌ CoCl₄²⁻ + 6H₂O.
+ * Vannet står ikke i støkiometrien, men massevirkningen av det gjør at koboltklorid er blått i etanol og aceton og rosa i vann.
+ */
+const VANN_UT: Record<string, number> = { CoCl2: 6, 'CoCl3-': 6, 'CoCl4-2': 6 };
+const LNAW_MIN = Math.log(0.02);
 
 export class System {
   readonly ids: string[];
@@ -64,6 +70,8 @@ export class System {
   readonly dH: Float64Array;
   /** Σ ν·ε for halogenidene i metallkompleksene */
   private readonly hal: Float64Array;
+  /** se VANN_UT */
+  private readonly vut: Float64Array;
   private readonly lnK: Float64Array;
   private lnKT = NaN;
   readonly db: ChemDb;
@@ -106,6 +114,7 @@ export class System {
     this.dH = new Float64Array(ns);
     this.lnK = new Float64Array(ns);
     this.hal = new Float64Array(ns);
+    this.vut = new Float64Array(ns);
     this.start = new Int32Array(ns + 1);
     const kol: number[] = [], nu: number[] = [];
     for (let i = 0; i < nc; i++) { this.start[i] = kol.length; kol.push(i); nu.push(1); }
@@ -114,6 +123,7 @@ export class System {
       for (const k in s.stoich) if (s.stoich[k] !== 0) { kol.push(this.idx.get(k)!); nu.push(s.stoich[k]); }
       this.h2o[nc + j] = s.h2o ?? 0;
       if (!this.ideell && !s.stoich['H+'] && Object.keys(s.stoich).some((k) => db.comp.get(k)!.charge > 0)) for (const k in HALOGENID) this.hal[nc + j] += (s.stoich[k] ?? 0) * HALOGENID[k];
+      if (!this.ideell) this.vut[nc + j] = VANN_UT[s.id] ?? 0;
       this.logK[nc + j] = s.logK;
       this.dH[nc + j] = s.dH ?? 0;
     });
@@ -293,7 +303,7 @@ export class System {
       for (let s = 0; s < ns; s++) {
         const zz = z[s], g = zz === 0 ? noy : dav * zz * zz;
         lg[s] = g;
-        let e = lnK[s] - g + lnV + this.hal[s] * hal;
+        let e = lnK[s] - g + lnV + this.hal[s] * hal - this.vut[s] * Math.max(lnaw, LNAW_MIN);
         if (this.h2o[s] !== 0) e += this.h2o[s] * lnaw;
         for (let k = start[s]; k < start[s + 1]; k++) e += nu[k] * x[kol[k]];
         if (utenH && s === 0) e = -800;
@@ -392,7 +402,7 @@ export class System {
     const F = (y: Float64Array, lnaw: number) => {
       let f = 0;
       for (let s = 0; s < ns; s++) {
-        let e = lnK[s] - L.lg[s] + lnV + this.h2o[s] * lnaw + this.hal[s] * L.hal;
+        let e = lnK[s] - L.lg[s] + lnV + this.h2o[s] * lnaw + this.hal[s] * L.hal - this.vut[s] * Math.max(lnaw, LNAW_MIN);
         for (let k = start[s]; k < start[s + 1]; k++) e += nu[k] * y[kol[k]];
         n[s] = Math.exp(Math.min(e, 100)); f += n[s];
       }

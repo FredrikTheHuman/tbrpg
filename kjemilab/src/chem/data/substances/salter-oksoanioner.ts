@@ -49,6 +49,12 @@ export const OKSOANIONSALTER: Substance[] = [
     beskrivelse: 'Mursteinsrødt bunnfall som markerer endepunktet i Mohrs titrering av klorid. Inneholder krom(VI).', paaHylla: true,
   },
   {
+    id: 'CuCrO4', formula: 'CuCrO4', navn: 'kobber(II)kromat', cas: '13548-42-0', fase: 's', klasse: ['salt'],
+    trivial: [], synonymer: ['copper(II) chromate', 'cupric chromate'], tetthet: 4.16, aq: { stoich: { 'Cu+2': 1, 'CrO4-2': 1 }, logK: -5.44, dH: 0 },
+    farge: '#8a4a24', former: ['bunnfall', 'pulver'], ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H317', 'H350', 'H410'], signal: 'Fare',
+    beskrivelse: 'Rødbrunt bunnfall når kobber(II) og kromat blandes. Løses i syre og i ammoniakk. Inneholder krom(VI).', paaHylla: false,
+  },
+  {
     id: 'BaCrO4', formula: 'BaCrO4', navn: 'bariumkromat', cas: '10294-40-3', fase: 's', klasse: ['salt'],
     trivial: ['bariumgult'], synonymer: ['barium chromate', 'lemon yellow'], tetthet: 4.5, smp: 1380, Hf: -1446, aq: { stoich: { 'Ba+2': 1, 'CrO4-2': 1 }, logK: -9.67 },
     farge: '#f3e04e', former: ['bunnfall', 'pulver'], flammefarge: { hex: '#a6d83e', navn: 'gulgrønn' },

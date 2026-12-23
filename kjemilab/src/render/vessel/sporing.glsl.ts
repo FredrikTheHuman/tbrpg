@@ -387,7 +387,7 @@ vec4 trykkVed(vec3 p, out float skygge) {
   }
   if (uHarEtikett > .5) {
     vec2 e = vec2((fi - uEtikettR.x) / (uEtikettR.y - uEtikettR.x), (p.y - uEtikettR.z) / (uEtikettR.w - uEtikettR.z));
-    if (e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1.) { vec4 c = textureLod(uEtikett, e, max(uTrykkLod() - 1., 0.)); ut = mix(ut, vec4(c.rgb, 1.), c.a); }
+    if (e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1.) { vec4 c = textureLod(uEtikett, e, max(uTrykkLod() + log2(float(textureSize(uEtikett, 0).x) / max((uEtikettR.y - uEtikettR.x) * length(p.xz) * uTrykkPix, 1.)) - .2, 0.)); ut = mix(ut, vec4(c.rgb, 1.), c.a); }
   }
   return ut;
 }

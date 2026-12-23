@@ -76,7 +76,7 @@ export class VesselView {
     const t = lagTrykk(profile, n); u.uTrykk.value = t.tekstur; u.uTrykkR.value = t.omrade; u.uTrykkPix.value = t.pix;
     if (opts.etikett) this.setEtikett(opts.etikett);
     const rad = Math.hypot(g.d.Rmaks, profile.height / 2) * (profile.form?.type === 'u' ? 1.35 : 1.01), topp = g.d.indre[g.d.indre.length - 1];
-    this.skygge = opts.skygge === false ? null : new Kaustikk(this.kj, new Vector3(0, profile.height / 2, 0), rad, m.defines, opak, topp[0]);
+    this.skygge = opts.skygge === false ? null : new Kaustikk(this.kj, new Vector3(0, profile.height / 2, 0), rad, m.defines, opak, topp[0], profile.form || profile.stopcock ? 0 : Math.max(...profile.outer.map((q) => (q[1] < 0.02 && q[0] > 0.3 ? q[0] : 0))));
     this.update(TOM, 0);
   }
 

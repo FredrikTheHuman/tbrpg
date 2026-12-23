@@ -18,6 +18,7 @@ export class Kamerastyring {
   storrelse(b: number, h: number) { this.b = b; this.h = h; }
   /** Med `skyv` glir bildet over i den frie delen med en gang, ellers først neste gang kameraet flytter seg. */
   settFritt(f: Fritt, skyv = true) { this.fritt = { ...f }; if (skyv) this.visMal = this.fritt; }
+  get fri(): Readonly<Fritt> { return this.fritt; }
   /** Bildevinkel og sideforhold i den frie delen av bildet. */
   get utsnitt() { const f = this.fritt, h = Math.max(0.3, (this.h - f.bunn) / this.h), b = Math.max(0.3, (this.b - f.venstre - f.hoyre) / this.b); return { fov: (2 * Math.atan(Math.tan((this.k.fov * G) / 2) * h)) / G, aspekt: (b * this.b) / (h * this.h) }; }
 

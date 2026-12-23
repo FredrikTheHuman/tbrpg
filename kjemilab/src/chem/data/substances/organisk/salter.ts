@@ -13,6 +13,16 @@ export const SALTER: Substance[] = [
     beskrivelse: 'Hvite, salte krystaller med umamismak. Smaksforsterker E 621 i buljong og ferdigmat.', paaHylla: true,
   },
   {
+    id: 'CH3COONH4', formula: 'CH3COONH4', navn: 'ammoniumetanoat',
+    trivial: ['ammoniumacetat'], synonymer: ['ammonium acetate', 'ammonium ethanoate', 'NH4CH3COO', 'NH4OAc', 'NH4C2H3O2', 'E264'], cas: '631-61-8',
+    fase: 's', tetthet: 1.17, smp: 113, Hf: -615,
+    klasse: ['organisk', 'salt'], former: ['krystaller'], farge: '#ffffff', etanol: 8,
+    aq: { stoich: { 'NH4+': 1, 'CH3COO-': 1 }, s: [[0, 102], [20, 143], [80, 533]] },
+    losning: { vanlige: [0.1, 1, 3] },
+    ghs: [],
+    beskrivelse: 'Hvite, hygroskopiske krystaller med svak lukt av eddik. Vannløsningen er omtrent nøytral. Løser blysulfat, og brukes derfor i kvalitativ analyse.', paaHylla: true,
+  },
+  {
     id: 'CH3COONa', formula: 'CH3COONa', navn: 'natriumetanoat',
     trivial: ['natriumacetat', 'vannfri natriumacetat'], synonymer: ['sodium acetate', 'sodium ethanoate', 'NaCH3COO', 'NaOAc', 'C2H3NaO2', 'E262'], cas: '127-09-3',
     fase: 's', tetthet: 1.528, smp: 328.2, Hf: -708.8, Cp: 79.9, dHfus: 17.9,

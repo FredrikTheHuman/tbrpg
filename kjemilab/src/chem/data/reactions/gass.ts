@@ -47,6 +47,11 @@ export const GASS: KineticReaction[] = [
     observasjon: 'Det legger seg et gult belegg av svovel på glasset.', forklaring: 'Svovel med oksidasjonstall −2 og +4 møtes i 0. Vulkaner avsetter svovel på denne måten.', effekter: { form: 'belegg' }, fare: 'Begge gassene er giftige.',
   }),
   rx({
+    id: 'H2S-SO2-aq', navn: 'Hydrogensulfid og svoveldioksid i vann', type: ['redoks', 'felling'], stoich: { 'aq:H2S': -2, 'aq:SO2': -1, 's:S': 3, H2O: 2 },
+    rate: (x) => (vaat(x) ? 20 * x.V * x.c('aq:H2S') * x.c('aq:SO2') * x.arr(30) : 0),
+    observasjon: 'Løsningen blir straks blakk og melkehvit av svovel, og de stikkende luktene blir svakere.', forklaring: 'Svovel med oksidasjonstall −2 og +4 møtes i 0. Det er en synproporsjonering.', effekter: { form: 'bunnfall' }, fare: 'Begge gassene er giftige.',
+  }),
+  rx({
     id: 'SO3-vann', navn: 'Svoveltrioksid og vann', type: ['syre-base'], stoich: { 'g:SO3': -1, H2O: -1, 'aq:H+': 2, 'aq:SO4-2': 1 }, krever: ['g:SO3', 'H2O'],
     rate: (x) => (vaat(x) ? 0.3 * x.n('g:SO3') : 0), observasjon: 'Gassen løses under sterk varmeutvikling, og det dannes hvit tåke.', forklaring: 'Svoveltrioksid og vann gir svovelsyre.', effekter: { roeyk: { farge: '#ffffff', styrke: 1 } }, fare: 'Svært etsende.',
   }),

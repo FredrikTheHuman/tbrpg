@@ -130,6 +130,7 @@ const NAVN: Record<string, string> = {
 const SER_OX: Record<string, string> = {
   'MnO4-': 'Den fiolette fargen forsvinner.', 'CrO4-2': 'Løsningen går fra oransje til grønn.', 'I2': 'Den brune jodfargen blekner og forsvinner.', 'Br2': 'Den oransje bromfargen forsvinner.',
   'Fe+3': 'Den gule fargen fra jern(III) blekner.', 'MnO2': 'Det brunsvarte pulveret løses.', 'VO2+': 'Løsningen går fra gul mot blå.', 'VO+2': 'Løsningen går fra blå mot grønn.', 'V+3': 'Løsningen går fra grønn mot fiolett.',
+  'Cl2': 'Den svakt gulgrønne fargen og klorlukten forsvinner.', 'ClO-': 'Den svakt gule fargen og klorlukten blir borte.',
 };
 const SER_RED: Record<string, string> = { 'I-': 'Løsningen blir gulbrun av jod.', 'Br-': 'Løsningen blir gul til oransje av brom.', 'Fe+2': 'Løsningen blir gul av jern(III).' };
 /** Hele par der fargene ikke følger av ett av stoffene alene. */
@@ -142,6 +143,7 @@ function serPar(par: string, oxN: string, redN: string): string | undefined {
   if (SER_PAR[par]) return SER_PAR[par];
   // Permanganat og dikromat farger mer enn det som dannes av jern(II).
   if ((oxN === 'MnO4-' || oxN === 'CrO4-2') && redN === 'Fe+2') return SER_OX[oxN];
+  if (redN === 'S-2') return `${SER_OX[oxN] ? SER_OX[oxN] + ' ' : ''}Løsningen blir blakk og gulhvit av svovel.`;
   return SER_RED[redN] ?? SER_OX[oxN];
 }
 const BELEGG: Record<string, string> = { Cu: 'Det legger seg et rødbrunt belegg av kobber', Ag: 'Det vokser grå, glitrende nåler av sølv', Pb: 'Det vokser grå blader av bly', Sn: 'Det vokser blanke nåler av tinn', Zn: 'Det legger seg et grått belegg av sink' };

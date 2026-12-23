@@ -121,6 +121,8 @@ export const PARFAKTOR: Record<string, number> = {
   'O2/H2O|dehydroaskorbinsyre/askorbat': 2e-5,
   // Persulfat
   'S2O8-2/SO4-2|Fe+3/Fe+2': 0.01, 'S2O8-2/SO4-2|SO4-2/SO3-2': 1e-3, 'S2O8-2/SO4-2|Sn+4/Sn+2': 1e-3, 'S2O8-2/SO4-2|dehydroaskorbinsyre/askorbat': 1e-4, 'S2O8-2/SO4-2|Br2/Br-': 1e-6,
+  // Klorat er svært tregt i fortynnet syre: jodid gir bare en svak gulfarge etter mange minutter
+  'ClO3-/Cl-|I2/I-': 2e-7,
   // Bromid og jodid
   'H2O2/H2O|Br2/Br-': 1e-7, 'Cr+3/CrO4|Br2/Br-': 1e-5, 'MnO4-/Mn+2|Br2/Br-': 0.02, 'MnO4-/MnO2|Br2/Br-': 0, 'BrO3-/Br2|Br2/Br-': 0.01, 'MnO2/Mn+2|Br2/Br-': 0.002,
   'MnO4-/MnO2|I2/I-': 0.01, 'Cr+3/CrO4|I2/I-': 0.05, 'Cu+2/CuI|I2/I-': 1, 'Cu+2/Cu+|I2/I-': 0, 'I2/I-|Cu+2/Cu+': 0,

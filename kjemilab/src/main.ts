@@ -16,7 +16,7 @@ const BENK = 'kjemilab.benk', sok = new URLSearchParams(location.search), $ = <T
 
 /** Det som står framme første gang man åpner labben. */
 const START: Action[] = [
-  { a: 'ta-fram', type: 'begerglass', id: 'beger1', storrelse: '250', at: [-0.13, 0.03], etikett: 'Kobbersulfat', innhold: [{ sub: 'CuSO4', M: 0.4, mL: 120 }] },
+  { a: 'ta-fram', type: 'begerglass', id: 'beger1', storrelse: '250', at: [-0.13, 0.03], etikett: 'CuSO₄', innhold: [{ sub: 'CuSO4', M: 0.4, mL: 120 }] },
   { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe1', storrelse: '250', at: [0.03, -0.07] },
   { a: 'ta-fram', type: 'begerglass', id: 'beger2', storrelse: '100', at: [0.15, 0.05] },
 ];
@@ -42,7 +42,7 @@ async function start() {
     lab.settModus(i.tema === 'mørk' ? 'mørkt' : 'dag', forste ? 0 : 1.6); if (!forste && i.kvalitet !== kvalitet) lab.settKvalitet(i.kvalitet); kvalitet = i.kvalitet; lyd.paa = i.lyd; lyd.volum = i.volum; lab.etiketter = i.etiketter; config.ideell = i.skolemodell;
   };
   let kvalitet = ui.inn.kvalitet; bruk(ui.inn, true);
-  ui.on('innstilling', (i) => bruk(i)); ui.on('velgObjekt', (id) => { valgt = id; }); ui.on('kameraMot', (m) => lab.fokusTil(m)); ui.on('dra', (d) => lab.dra(d));
+  ui.on('innstilling', (i) => bruk(i)); ui.on('velgObjekt', (id) => { valgt = id; lab.visValgt(id); }); ui.on('kameraMot', (m) => lab.fokusTil(m)); ui.on('dra', (d) => lab.dra(d));
   let skjult = false; ui.on('utsnitt', (u) => { lab.settFritt(u); skjult = u.skjult; });
   runner.on('kamera', (k) => lab.kamera(k)); addEventListener('pointerdown', () => lyd.laasOpp(), { once: true, capture: true }); addEventListener('keydown', () => lyd.laasOpp(), { once: true, capture: true });
 

@@ -36,3 +36,8 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 25. Overgangen dag/mørkt: kall `pl.setOmgivelse` på nytt med `rom.envKilder[modus]`. Overgangen for glass er ikke prøvd.
 26. `rom.speiling` av på kvalitet «lav».
 27. Kvalitet «høy»: striper i GTAO, se punkt 10.
+
+## Sett i de første bildene fra appen (03:25)
+28. Elektrolyse av kobber(II)klorid etter 30 s med 0,25 A: ingen synlige klorbobler ved anoden, og kobberbelegget på katoden synes ikke gjennom den grønne løsningen. Sjekk om boblene tegnes og om belegget kommer.
+29. Ledningene på lyspæra og batteriet lager stramme, bratte løkker ved kontaktene. De bør ligge roligere på benken.
+30. Benken er svært ensfarget i store utsnitt, og svak kontaktskygge gjør at små gjenstander kan se ut som de svever (batteri, bryter, sokkel).

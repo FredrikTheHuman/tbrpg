@@ -12,7 +12,8 @@ export interface LabTjeneste {
   objekter(): Iterable<LabObject>;
   hent(id: ObjId): LabObject | undefined;
   /** Ulovlige handlinger gir activity.avbrutt; forklaringen kommer som 'melding' og vises som varsel. */
-  utfor(a: Action, valg?: { straks?: boolean }): Activity;
+  /** Det som ikke står av seg selv, får stativ og klemme med seg fram, om ikke `alene` er satt. */
+  utfor(a: Action, valg?: { straks?: boolean; alene?: boolean }): Activity;
   avbryt(a: Activity): void;
   aktiviteter(): readonly Activity[];
   avles(id: ObjId): Avlesning | null;

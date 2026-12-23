@@ -1193,7 +1193,7 @@ export const MAGNESIUMOKSID: Forsok = {
       ],
       observer: 'Vekta viser massen av digelen og lokket.',
       ferdig: og({ t: 'plassert', obj: 'digel', i: 'vekt' }, tilstand('digel', 'lokk', true)),
-      forvent: [{ hva: 'Vekta viser massen av en tom digel', c: viser('vekt', 5, 80) }],
+      forvent: [{ hva: 'Vekta viser massen av en tom digel', c: viser('vekt', 12, 60) }],
     },
     {
       tekst: 'Puss magnesiumbåndet blankt, og rull det løst rundt en blyant. Legg det i digelen, sett på lokket og vei på nytt.',
@@ -1358,7 +1358,7 @@ export const MOLVOLUM: Forsok = {
   hms: {
     tekst: [
       'Hydrogengass er svært brannfarlig. Ha ingen flammer i nærheten, og luft ut gassen i avtrekket etterpå.',
-      'Bruk vernebriller. Saltsyre på 2 mol/L er etsende for øynene og irriterer huden.',
+      'Bruk vernebriller. Saltsyre på 2 mol/L irriterer hud og øyne.',
       'Sjekk at stempelet glir lett før du starter. Setter det seg fast, bygger det seg opp trykk i kolben.',
     ],
     vernebriller: true,

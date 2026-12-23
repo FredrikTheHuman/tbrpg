@@ -26,7 +26,7 @@ export type Kommando =
 /** Del av teksten som er skrevet halvferdig, og hva slags forslag som passer der. */
 export interface Halvferdig { fra: number; tekst: string; venter: 'stoff' | 'objekt' | 'alt' }
 
-const PREP = /\s(?:oppi|opp i|ned i|over i|i|til|på)\s+/gi;
+const PREP = /\s(?:oppi|opp i|ned i|over i|i|til|på|under)\s+/gi;
 const MENGDE = /^(?:(?:ca\.?|omtrent|en|ett|et|to|tre|fire|fem|noen|litt|[\d.,\/\u202f]+)\s*)?(?:(?:mL|ml|cL|cl|dL|dl|L|l|liter|milliliter|desiliter|µL|g|mg|kg|gram|milligram|mol|mmol|M|mM|mol\/L|mol\/l|molar|%|stk|biter?|strimler?|dråper?|draper?|spiker|spatelspisser?|skjeer?|teskjeer?|°C|grader)(?=\s|$)\s*)?/i;
 const TALLORD: Record<string, number> = { en: 1, ett: 1, et: 1, to: 2, tre: 3, fire: 4, fem: 5, seks: 6 };
 
@@ -153,7 +153,7 @@ export function halvferdig(tekst: string, k: TolkKontekst): Halvferdig {
   const verb = v?.[1] ?? '';
   let etterPrep: number | null = null;
   for (const m of tekst.matchAll(PREP)) etterPrep = m.index + m[0].length;
-  if (etterPrep != null && etterPrep >= fra) { const foran = tekst.slice(fra, etterPrep).replace(/\s(?:oppi|opp i|ned i|over i|i|til|på)\s+$/i, ''); if (verb || k.kjemi.tolk(foran).stoff) return { fra: etterPrep, tekst: tekst.slice(etterPrep), venter: 'objekt' }; }
+  if (etterPrep != null && etterPrep >= fra) { const foran = tekst.slice(fra, etterPrep).replace(/\s(?:oppi|opp i|ned i|over i|i|til|på|under)\s+$/i, ''); if (verb || k.kjemi.tolk(foran).stoff) return { fra: etterPrep, tekst: tekst.slice(etterPrep), venter: 'objekt' }; }
   if (['rør', 'rist', 'fjern', 'tenn', 'slukk', 'les-av', 'løsne', 'velg', 'plasser', 'hell', 'pipetter', 'tøm'].includes(verb)) return { fra, tekst: tekst.slice(fra), venter: 'objekt' };
   const start = fra;
   for (let i = 0; i < 4; i++) { const m = MENGDE.exec(tekst.slice(fra)); if (!m || !m[0]) break; fra += m[0].length; const av = /^(?:av|med)\s+/i.exec(tekst.slice(fra)); if (av) fra += av[0].length; }

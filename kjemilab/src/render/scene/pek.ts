@@ -159,7 +159,8 @@ export class Peker {
     const under = this.treff(this.naa.x, this.naa.y, uten, 2)?.t ?? this.naboTing(uten); const ny = under !== d.under; d.under = under;
     // Sporet må ligge der man ser tingen, ikke bare der den ville stått på benken.
     const vil = _n.copy(this.naa).add(d.skjerm).clone(), px = this.beroring ? 64 : 46; let best: Sporforslag | null = null, bd = px;
-    for (const s of forslagSpor(w, o.id, [d.x, 0, d.z], 3)) { const q = this.skjerm(_a.set(...s.pos)); let a = q.distanceTo(vil); const f = this.c.ting.get(s.i)!; if (this.dypt(under, s.i)) a = Math.min(a * 0.55, px * 0.75); if (this.skjerm(f.munning(_a)).distanceTo(this.naa) < px * 0.8) a = Math.min(a, px * 0.5); if (a < bd) { bd = a; best = s; } }
+    const alle = forslagSpor(w, o.id, [d.x, 0, d.z], 3); for (const s of alle) { const q = this.skjerm(_a.set(...s.pos)); let a = q.distanceTo(vil); const f = this.c.ting.get(s.i)!; if (this.dypt(under, s.i)) a = Math.min(a * 0.55, px * 0.75); if (this.skjerm(f.munning(_a)).distanceTo(this.naa) < px * 0.8) a = Math.min(a, px * 0.5); if (a < bd) { bd = a; best = s; } }
+    if (best && o.mix && o.mix.volume < 0.05 && ['bad', 'i', 'oppsamling'].includes(best.slot)) best = this.gassplass(alle, best) ?? best;
     const kanHelle = this.kanHelle(t, under); if (kanHelle && best && best.i === under!.id && utstyr(under!.o.type).slots.find((s) => s.id === best!.slot)?.kind !== 'munn') best = null;
     d.spor = best; d.over = kanHelle && !best ? (ny ? 0 : d.over + dt) : 0;
     let y = 0; for (const q of this.c.ting.values()) { if (uten.has(q.id) || q.o.parent) continue; const l = Math.hypot(q.object.position.x - d.x, q.object.position.z - d.z), topp = q.object.position.y + (q.o.type === 'stativ' ? 0.02 : q.hoyde); if (l < q.radius + t.radius * 0.7 && topp < 0.3) y = Math.max(y, topp + 0.012); }
@@ -168,8 +169,15 @@ export class Peker {
     else if (kanHelle) { const m = under!.munning(_a), s = d.x <= m.x ? -1 : 1; bi.p.set(m.x + s * (t.randR + 0.012), m.y + 0.03, m.z); bi.q.setFromAxisAngle(Y, o.rotY); }
     else { bi.p.set(d.x, d.loft, d.z); }
     if (d.over > 0.32) { this.startHelling(d, under!); return; }
-    const saltbro = this.broplass(d); this.vis(best ? `Slipp for å sette ${w.navnB(o)} ${best.navn}` : kanHelle ? `Hold stille for å helle i ${w.navnB(under!.id)}` : saltbro ? 'Slipp for å sette saltbroen mellom glassene' : under && this.virkning(t, under) ? this.virkning(t, under)!.navn : null);
+    const saltbro = this.broplass(d); this.vis(best ? `Slipp for å sette ${w.navnB(o)} ${this.sted(best)}` : kanHelle ? `Hold stille for å helle i ${w.navnB(under!.id)}` : saltbro ? 'Slipp for å sette saltbroen mellom glassene' : under && this.virkning(t, under) ? this.virkning(t, under)!.navn : null);
   }
+  /** Et tomt rør over et glass med en elektrode eller en gasslange i skal samle gass: opp ned over elektroden, ikke på skrå i badet. */
+  private gassplass(alle: Sporforslag[], s: Sporforslag): Sporforslag | undefined {
+    const w = this.c.world, e = alle.find((x) => w.objekt(x.i)?.type === 'elektrode' && w.objekt(x.i)!.parent?.id === s.i); if (e) return e;
+    return w.objekt(s.i)?.type === 'glasskar' || w.tubes.some((r) => r.med === 'slange' && r.til === s.i) ? alle.find((x) => x.i === s.i && x.slot === 'oppsamling') : undefined;
+  }
+  /** «på stanga på stativet», «i klemma», «på nettet». Navnet på det tingen festes i, sløyfes når sporet alt sier det. */
+  private sted(s: Sporforslag): string { const f = this.c.world.objekt(s.i)!, n = utstyr(f.type).slots.find((x) => x.id === s.slot)?.navn ?? 'i', b = this.c.world.navnB(f), siste = n.split(' ').at(-1)!; if (n === 'ned i badet') return `ned i ${b}`; return b.endsWith(siste) || /^(på nettet|på akselen|under trefoten)$/.test(n) ? n : /^(ned i|opp ned i|i|på|under|stukket ned i)$/.test(n) ? `${n} ${b}` : `${n} på ${b}`; }
   private dypt(under: Ting | null, id: string): boolean { for (let t = under; t; t = t.o.parent ? this.c.ting.get(t.o.parent.id) ?? null : null) if (t.id === id) return true; return false; }
   /** Glasset som åpningen på det man drar er nærmest i bildet. */
   private naboTing(uten: Set<string>): Ting | null { let b: Ting | null = null, bd = 34; for (const t of this.c.ting.values()) { if (uten.has(t.id) || !t.o.mix || !t.view) continue; const a = this.skjerm(t.munning(_a)).distanceTo(this.naa); if (a < bd) { bd = a; b = t; } } return b; }
