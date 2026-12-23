@@ -31,5 +31,7 @@ export class Flak {
     return (this.ut = { ...v, lag: v.lag.map((l) => ({ ...l, turbiditet: l.turbiditet * klar })), faste: v.faste.map((f) => (f.hvor === 'svevende' && f.form === 'bunnfall' && blad.has(f.sub) ? { ...f, form: 'krystaller' as const } : f)) });
   }
 }
+/** Vokser stoffet til tynne, speilblanke flak? */
+export const bladformet = (sub: SubstanceId): boolean => BLAD.includes(sub);
 /** Hvor stor del av krystallene effekten skal vise for så mange gram svevende stoff. */
 export const krystallmengde = (sub: SubstanceId, gram: number): number => Math.min(1, gram * 8 * (BLAD.includes(sub) ? TYNN : 1));

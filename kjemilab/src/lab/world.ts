@@ -7,7 +7,7 @@ import { fastsum, nivaa, vaeskeVed } from '../chem/nivaa.ts';
 import type { Analysis, ChemEvent, Kar, MixEnv, MixtureState, VesselVisual } from '../chem/types.ts';
 import { faregasser, karslag } from '../chem/tekst.ts';
 import { startHandling, type Driver } from './actions.ts';
-import { erBeholder, erPropp, hvile, klemmeRotY, profilAv, randvolum, rRand, standardStorrelse, utstyr } from './catalog.ts';
+import { erBeholder, erPropp, hengerFlat, hvile, klemmeRotY, PAA_SKRAA, profilAv, randvolum, rRand, standardStorrelse, utstyr } from './catalog.ts';
 import { brennbart } from './catalog-ekstra.ts';
 import { halogenbalanse, losKretser } from './circuits.ts';
 import { oppfylt } from './conditions.ts';
@@ -25,6 +25,8 @@ import { lekk } from './rorvarme.ts';
 import { brostilling, brovakt } from './saltbro.ts';
 import { startvolum } from './titrering.ts';
 import { draKraner, filtrer } from './transfer.ts';
+import { dempet, gassuhell, merkHendelse, metallflamme, stegUhell } from './uhell-regler.ts';
+import type { Uhell } from './uhell.ts';
 import type { Action, Activity, Avlesning, Cond, EquipmentId, Journal, LabObject, ObjId, Pose, SlotDef, SlotVerden, Tube, Vec3, WorldEvent } from './types.ts';
 
 /** Lokk og propper regnes ikke med: et reagensrør med propp er fortsatt et rør, og en digel med lokk en digel. */
@@ -97,6 +99,9 @@ export class World {
   P: number;
   /** Søl på benken. */
   sol: { pos: Vec3; mL: number; farge: [number, number, number] }[] = [];
+  /** De siste uhellene, eldst først. Lagres ikke. */
+  uhell: Uhell[] = [];
+  nesteUhell = 1;
   /** ChemEvent-id og test-id som har skjedd: 'id' og 'obj|id' → tidspunkt. */
   hendelser = new Map<string, number>();
   /** Sekunder mellom hver loggføring i journal.serier. 0 slår av. */
@@ -173,7 +178,7 @@ export class World {
   visuell(id: ObjId): VesselVisual {
     const r = this.rt(id);
     if (!r.vis || r.visT !== this.t) { const o = this.krevBeholder(id); r.vis = o.mix.visual(this.lysvei(o), r.mem.ferskTil ? { ...r.env, stir: r.stir } : r.env); r.visT = this.t;
-      for (const f of r.vis.faste) { const b = o.mix.state.mem[`blank:${f.sub}`]; if (b > 0) f.farge = f.farge.map((x) => x + (0.86 - x) * 0.45 * b) as typeof f.farge; } // pusset blankt
+      for (const f of r.vis.faste) { const b = o.mix.state.mem[`blank:${f.sub}`]; if (b > 0) { f.blank = b; f.farge = f.farge.map((x) => x + (0.86 - x) * 0.45 * b) as typeof f.farge; } } // pusset blankt
       const el = r.mem.elBobler ?? 0; if (el > 1e-4) r.vis.bobler = { rate: r.vis.bobler.rate + el, kilde: 'elektrode', mm: 0.3 }; }
     return r.vis;
   }
@@ -230,6 +235,11 @@ export class World {
   readonly slotverden: SlotVerden = { pose: (id) => this.worldPose(id), objekt: (id) => this.objects.get(id), barn: (id) => this.barn(id) };
   spor(o: LabObject): SlotDef | undefined { return o.parent && utstyr(this.krev(o.parent.id).type).slots.find((s) => s.id === o.parent!.slot); }
 
+  /** Hvordan tingen ligger. Sitter det en krokodilleklemme på elektroden, løfter den enden 5 mm fra underlaget. */
+  private hvile(o: LabObject): ReturnType<typeof hvile> {
+    const h = hvile(o); if (o.type !== 'elektrode' || o.storrelse === 'krok' || !this.tubes.some((t) => t.med === 'ledning' && (t.fra === o.id || t.til === o.id))) return h;
+    return { ...h, quat: qMul(qZ(Math.asin(Math.max(0, 0.005 - h.loft) / (2 * h.halvlengde))), h.quat) };
+  }
   /** Stilling uten animasjon og grep. */
   private hvilepose(o: LabObject): Pose {
     if (o.parent && this.objects.has(o.parent.id)) {
@@ -238,7 +248,7 @@ export class World {
         const P = this.worldPose(f.id);
         const lokal = typeof s.pos === 'function' ? s.pos(f, o, this.slotverden) : s.pos, tilt = typeof s.tilt === 'function' ? s.tilt(f, o) : s.tilt ?? 0;
         // Det som står på bordet under en tut, står rett selv om tuten er skrå.
-        if (f.type === 'vekt' || f.type === 'analysevekt') { const h = hvile(o), R = qMul(P.quat, qY(o.rotY)); return pose(add(add(P.pos, rot(P.quat, lokal)), add([0, h.loft, 0], rot(R, h.forskyv))), qMul(R, h.quat)); }
+        if (f.type === 'vekt' || f.type === 'analysevekt') { const h = this.hvile(o), R = qMul(P.quat, qY(o.rotY)); return pose(add(add(P.pos, rot(P.quat, lokal)), add([0, h.loft, 0], rot(R, h.forskyv))), qMul(R, h.quat)); }
         const q = s.quat ? qMul(P.quat, s.quat(f, o)) : s.kind === 'under' ? qY(o.rotY) : qMul(P.quat, qMul(qY(o.rotY), qZ(tilt)));
         return pose(add(P.pos, rot(P.quat, lokal)), q);
       }
@@ -246,7 +256,7 @@ export class World {
     if (o.type === 'saltbro' && o.state.fra) { const b = brostilling(this, o); if (b) return pose(b.pos, b.quat); }
     // Et rør med gass som er løftet av vannet, settes med åpningen mot benken, så gassen blir i det. Med propp i står det som vanlig.
     if (o.state.invertert && profilAv(o) && !this.barn(o.id, 'munn').length) return pose([o.pos[0], o.pos[1] + profilAv(o)!.height * 0.01, o.pos[2]], qMul(qY(o.rotY), qZ(Math.PI)));
-    const h = hvile(o);
+    const h = this.hvile(o);
     return pose(add([o.pos[0], o.pos[1] + h.loft, o.pos[2]], rot(qY(o.rotY), h.forskyv)), qMul(qY(o.rotY), h.quat));
   }
   /** Posisjon (underside) og rotasjon i verden, gjennom hele foreldrekjeden, med flytteanimasjon. */
@@ -463,6 +473,7 @@ export class World {
     brovakt(this);
     varm(this, h);
     stegEkstra(this, h);
+    stegUhell(this, h);
     this.stegBlandinger(h);
     losKretser(this, h);
     oppdaterInstrumenter(this, h);
@@ -471,6 +482,7 @@ export class World {
   }
   private stegBlandinger(h: number): void {
     for (const o of this.beholdere()) {
+      if (o.state.knust) continue;
       const r = this.rt(o.id), mix = o.mix;
       r.acc += h;
       // Beholdere der det ikke skjer noe, regnes sjeldnere.
@@ -487,8 +499,11 @@ export class World {
       };
       r.mem.lukket = lukk.type !== 'åpen';
       const res = mix.step(dt, r.env);
-      flyttGass(this, o, res.gasOut, lukk, dt);
-      for (const ev of res.events) if (ev.id !== 'gass:N2' || mix.state.T < 310) this.kjemi(o.id, ev); // løst luft som koker ut er ikke noe funn
+      metallflamme(this, o);
+      const smell = gassuhell(this, o, lukk.type !== 'åpen');
+      if (!smell) flyttGass(this, o, res.gasOut, lukk, dt);
+      for (const ev of res.events) if ((ev.id !== 'gass:N2' || mix.state.T < 310) && !dempet(this, o, ev) && !(smell && /:(smell|fare)$/.test(ev.id))) { this.kjemi(o.id, ev); merkHendelse(this, o, ev); } // løst luft som koker ut er ikke noe funn
+      smell?.();
       if (res.events.length || Math.abs(mix.state.T - T0) > 0.02 * dt) r.aktivTil = Math.max(r.aktivTil, this.t + 3);
       r.anaT = -1; r.visT = -1;
     }
@@ -529,7 +544,7 @@ export class World {
 
   clear(): void {
     for (const p of [...this.pag]) { p.act.ferdig = true; }
-    this.pag = []; this.activities = []; this.tubes = []; this.sol = [];
+    this.pag = []; this.activities = []; this.tubes = []; this.sol = []; this.uhell = [];
     for (const id of [...this.objects.keys()]) { this.objects.delete(id); this.send({ type: 'objekt', hva: 'fjernet', obj: id }); }
     this.rts.clear(); this.hendelser.clear();
     this.journal = tomJournal(); this.t = 0; this.sisteLogg = -Infinity;
@@ -566,7 +581,7 @@ const harGass = (m: Mixture) => { for (const k in m.state.gas) if (m.state.gas[k
 
 /** Staver og følere i samme glass fordeles rundt kanten; elektroder settes mot hverandre. */
 function spredning(o: LabObject, nr: number): number {
-  if (utstyr(o.type).tags.includes('elektrode')) return nr * Math.PI + (nr > 1 ? Math.PI / 2 : 0);
+  if (utstyr(o.type).tags.includes('elektrode')) return nr * Math.PI + (nr > 1 ? Math.PI / 2 : 0) + (hengerFlat(o) ? PAA_SKRAA : 0);
   return -0.5 + nr * 2.1;
 }
 

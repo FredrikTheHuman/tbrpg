@@ -797,15 +797,12 @@ export const JODEKSTRAKSJON: Forsok = {
       ],
     },
     {
-      tekst: 'Sett i proppen. Vend trakta forsiktig tjue ganger, og slipp ut trykket gjennom krana mellom hver gang. La lagene skille seg.',
+      tekst: 'Sett i proppen. Vend trakta forsiktig tjue ganger. Snu den med tuten opp og slipp ut trykket gjennom krana etter hver femte gang, også etter den siste. La lagene skille seg.',
       tips: 'Vend, ikke rist hardt. Rister du for kraftig, blir det en emulsjon som bruker lang tid på å skille seg.',
       handlinger: [
         { a: 'kamera', mot: 'skilletrakt', avstand: 0.55, vinkel: [0, 6] },
         { a: 'plasser', id: 'propp', i: 'skilletrakt' },
-        { a: 'rist', id: 'skilletrakt', s: 5 }, { a: 'luft', id: 'skilletrakt' },
-        { a: 'rist', id: 'skilletrakt', s: 5 }, { a: 'luft', id: 'skilletrakt' },
-        { a: 'rist', id: 'skilletrakt', s: 5 }, { a: 'luft', id: 'skilletrakt' },
-        { a: 'rist', id: 'skilletrakt', s: 5 },
+        ...Array.from({ length: 4 }).flatMap((): Forsok['oppsett'] => [{ a: 'rist', id: 'skilletrakt', s: 5 }, { a: 'luft', id: 'skilletrakt' }]),
         { a: 'kamera', mot: 'skilletrakt', avstand: 0.4, vinkel: [0, 4] },
         { a: 'vent', s: 40, fart: 3 },
       ],

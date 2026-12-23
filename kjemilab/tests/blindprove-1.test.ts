@@ -40,6 +40,14 @@ describe('såpe, olje og plast', () => {
     k.til('30 mL 0,1 M saltsyre').ga(20); expect(k.turb()).toBeGreaterThan(2); expect(k.har('fettsyre-ut')).toBe(true);
     k.ga(1500, { stir: 0 }); expect(k.n('org:oljesyre')).toBeGreaterThan(2e-3);
   });
+  it('såpevann holder litt olje fordelt i vannet lenge etter at du har ristet, og for mye olje tar det ikke', () => {
+    // Forsøket «Lag såpe» lovet melkehvit blanding, men olja lå klar og gul øverst etter et halvt minutt.
+    const litt = kar('5 mL vann', '0,1 g natriumoleat', '0,3 mL olivenolje').ga(20, { stir: 1 }), n0 = litt.n('org:triolein') + litt.n('aq:emulgertfett');
+    expect(litt.turb()).toBeGreaterThan(15); expect(litt.ga(120, { stir: 0 }).n('org:triolein') / n0).toBeLessThan(0.25); expect(litt.turb()).toBeGreaterThan(15);
+    const uten = kar('5 mL vann', '0,3 mL olivenolje').ga(20, { stir: 1 }).ga(30, { stir: 0 }); expect(uten.n('aq:emulgertfett')).toBeLessThan(0.05 * uten.n('org:triolein'));
+    // Rolig røring river ikke olja opp i små dråper.
+    expect(kar('5 mL vann', '0,1 g natriumoleat', '0,3 mL olivenolje').ga(20, { stir: 0.3 }).n('aq:emulgertfett') / n0).toBeLessThan(0.1);
+  });
   it('oppvaskmiddel og omrøring gir en emulsjon, og uten såpe blir det to lag', () => {
     const med = kar('100 mL vann', '20 mL solsikkeolje', '5 mL Zalo').ga(60, { stir: 1 }), uten = kar('100 mL vann', '20 mL solsikkeolje').ga(60, { stir: 1 });
     expect(med.turb()).toBeGreaterThan(20); expect(uten.turb()).toBeLessThan(1); expect(med.ga(300, { stir: 0 }).turb()).toBeGreaterThan(20);

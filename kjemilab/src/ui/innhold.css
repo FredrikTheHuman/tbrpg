@@ -63,6 +63,7 @@
 .kl .steg { counter-reset: s; } .kl .steg > li { counter-increment: s; position: relative; padding: 7px 0 7px 32px; } .kl .steg > li::before { content: counter(s); position: absolute; left: 0; top: 7px; width: 22px; text-align: right; font-weight: 700; }
 .kl .steg > li[aria-current] { background: var(--kork-svak); margin: 0 -10px; padding-inline: 42px 10px; border-radius: var(--r); } .kl .steg > li[aria-current]::before { left: 10px; color: var(--kork); } .kl .steg > li.gjort { color: var(--blekk-3); }
 .kl details > summary { cursor: pointer; color: var(--kork); font-weight: 560; padding: 5px 0; list-style-position: inside; } .kl .resultat { margin-top: 20px; border-top: 1px solid var(--strek); border-bottom: 1px solid var(--strek); padding: 7px 0; } .kl .resultat > summary { font-size: 17px; font-weight: 700; color: var(--blekk); } .kl .resultat[open] { padding-bottom: 13px; }
+.kl .betyr > summary { padding: 3px 0 1px; } .kl .funn > li + li { margin-top: 12px; } .kl .hefte .funn-svar { margin-top: 13px; padding: 10px 12px; background: var(--flate); border-radius: var(--r); font-weight: 600; }
 .kl .sporsmal { counter-reset: q; } .kl .sporsmal > li { counter-increment: q; position: relative; padding: 5px 0 6px 25px; } .kl .sporsmal > li::before { content: counter(q, lower-alpha) ')'; position: absolute; left: 0; font-weight: 640; }
 .kl .punkt li { padding-left: 17px; position: relative; } .kl .punkt li::before { content: ''; position: absolute; left: 3px; top: .66em; width: 5px; height: 5px; border-radius: 50%; background: var(--blekk-3); }
 

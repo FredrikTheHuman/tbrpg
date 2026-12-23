@@ -1,23 +1,15 @@
 /** «Vis meg»: det som skjer, skal skje i bildet, og lyset slukkes i forsøk som må ses i mørke. */
 import { describe, expect, it } from 'vitest';
 import { FORSOK } from '../src/handbook/index.ts';
-import { blikkfang, medAlle, Runner, siktMot, utenforBildet, utsnitt } from '../src/handbook/runner.ts';
-import type { Vec3 } from '../src/lab/types.ts';
+import { blikkfang, Runner } from '../src/handbook/runner.ts';
 import { World } from '../src/lab/world.ts';
+import { spillMedKamera } from './kamera-hjelp.ts';
 
-const v = { fov: 23.4, aspekt: 2.27 }; // 1280 × 720 med avspilleren framme
 const forsok = (id: string) => FORSOK.find((f) => f.id === id)!;
-/** Spiller et helt forsøk slik appen gjør. Kameraet følger med når `folg` er på. Svaret er det som skjedde utenfor bildet. */
-function spill(id: string, folg: boolean): string[] {
-  const w = new World(), r = new Runner(w), ute: string[] = []; let u: { pos: Vec3; mot: Vec3 } | null = null;
-  r.on('kamera', (k) => { const ider = (Array.isArray(k.mot) ? k.mot : [k.mot]).filter((x): x is string => typeof x === 'string' && !!w.objekt(x)); u = utsnitt(w, k, v); if (k.avstand && ider.length > 1) u = medAlle(w, ider, u, v); });
-  r.on('handling', (h) => { const L = blikkfang(w, h.activity.action, h.fase).filter((x) => w.objekt(x)); if (!u || !L.length || !utenforBildet(w, L, u, v)) return; if (folg) u = siktMot(w, L, u, v); if (utenforBildet(w, L, u, v)) ute.push(`steg ${h.steg + 1}: ${h.activity.action.a} ${L}`); });
-  r.start(forsok(id), 'demo'); for (let i = 0; i < 40000 && !r.ferdig && !r.feil; i++) r.kjor(0.25, { budsjettMs: Infinity });
-  expect(r.ferdig).toBe(true); return ute;
-}
 describe('Vis meg', () => {
+  // Kameraet styres nå av regissøren i handbook/regi.ts, så testen spiller med den i stedet for å regne på kamerahandlingene selv.
   it('følger kolben når den løftes av varmeplata i gyllent regn', () => {
-    expect(spill('gyllent-regn', false).length).toBeGreaterThan(0); expect(spill('gyllent-regn', true)).toEqual([]);
+    const r = spillMedKamera(forsok('gyllent-regn'), undefined, Infinity); expect(r.grunn).toBeUndefined(); expect(r.ferdig).toBe(true); expect(r.flytt).toBeGreaterThan(0); expect(r.feil).toEqual([]);
   }, 120000);
   it('ser etter glasset som flyttes, men ikke etter måleren som legges fra seg', () => {
     const w = new World(); new Runner(w).settOpp(forsok('gyllent-regn')); expect(blikkfang(w, { a: 'løsne', id: 'kolbe', til: [0, 0] }, 'slutt')).toEqual(['kolbe']); expect(blikkfang(w, { a: 'løsne', id: 'sensor', til: [0, 0] }, 'slutt')).toEqual([]);

@@ -34,7 +34,56 @@ Gir motoren feil svar, skal du ikke tilpasse teksten eller kravet i stillhet. Sk
 - Alt på benken står i `utstyr` med riktig antall, og alt i `utstyr` blir brukt. Det samme gjelder stoff-id-ene i `kjemikalier`.
 - Ingenting overlapper eller står utenfor arbeidsflaten, og det søles ikke mer enn 0,3 mL i et steg.
 - Farer som motoren melder, er omtalt i `hms.tekst`.
+- `slutning` står bare på steg med `observer`. Har ett steg slutning, har forsøket også `oppsummering` med to til fire funn og `svar`.
 - Desimalkomma i teksten, mL og L med stor L, 1–5 avsnitt bakgrunn og minst tre steg.
+
+## Slutninger: «Hva betyr det?»
+
+`observer` er det eleven ser. `slutning` er det vi kan slutte av nettopp det. Til slutt kommer kortet «Hva fant vi ut?» med `oppsummering` og `svar`, og så spørsmålene.
+
+```ts
+steg: [{ …, observer: 'Begge pærene slukner.',
+  slutning: 'Vi brøt kretsen bare ett sted, og likevel stoppet strømmen overalt. Da må det være bare én vei for strømmen å gå.' }],
+oppsummering: [{ funn: 'I serie lyste begge pærene svakt, og hver av dem fikk 3 V.', slutning: 'Strømmen er den samme gjennom begge, og de deler spenningen: 3 V + 3 V = 6 V.' }, …],
+svar: 'I en seriekrets er strømmen lik overalt, og spenningen fordeles. I en parallellkrets …',
+```
+
+Slik kommer det fram:
+
+| Hvor | Hva |
+|---|---|
+| «Vis meg» | «Vi vil …» først. Etter hvert steg står observasjonen alene med «Hva betyr det?» under, så eleven får tenke. Slutningen kommer etter lesetida og en kort pause |
+| «Gjør selv» | Når steget er utført, kommer knappen «Hva betyr det?» |
+| Håndboka | Under hvert steg, bak «Hva betyr det?», og øverst i «Resultat og tolkning» |
+
+`hensikt` begynner med et verb i infinitiv («Måle …», «Finne ut …»), for kortet leser den første setningen som «Vi vil måle …».
+
+**Reglene**
+
+1. Bygg på det eleven nettopp så eller målte. Bruk gjerne ordene «så», «altså», «da må» og «det passer med».
+2. Si hvor sikker slutningen er. Hva viser forsøket, og hva viser det ikke?
+3. Knytt den til hensikten. Hva vet vi nå som vi ikke visste før steget?
+4. Aldri gjenta observasjonen, og aldri skriv av læreboka. Kan setningen stå uten at forsøket er gjort, er den bakgrunn og ikke en slutning.
+5. Hold deg til nivået. På ungdomsskolen forklares fagordet i samme setning, eller det står i bakgrunnen. I kjemi 1 og 2 regner du med tallene demoen gir.
+6. Høyst to korte setninger og 200 tegn. Helst under 150. Et funn er én setning på høyst 120 tegn, og svaret er på høyst 220.
+7. Ikke hvert steg trenger en. Oppmåling og oppsett har sjelden noe å slutte av. To til fem i et forsøk er passe.
+
+Står det en forklaring i `observer`, flytter du den til `slutning`. Ellers får eleven svaret før det er tid til å tenke.
+
+| Eleven ser | Dårlig | God |
+|---|---|---|
+| Løsningen er blå, og fargen forsvinner når sinken står i | «Den blå fargen forsvant.» Gjentar | «Det er kobberionene som er blå. Når fargen er borte, er altså kobberionene brukt opp.» |
+| Fehlings løsning blir rød | «Prøven viser at det er glukose.» For sikkert | «Prøven viser at det er et reduserende sukker, men ikke hvilket.» |
+| Gassen slukker en brennende flis | «Karbondioksid er tyngre enn luft.» Lærebok, og ikke det vi så | «Gassen holder ikke liv i en flamme. Det passer med karbondioksid, men også med nitrogen, så vi trenger kalkvannet også.» |
+| Pæra lyser svakere med to i serie | «Resistansen øker.» Ordet er ikke forklart | «Pærene deler spenningen fra kilden. Hver av dem får bare halvparten, og derfor lyser de svakt.» |
+| 50 mL gir 44 s, og 20 mL gir 110 s | «Mer hydrogenperoksid gir høyere fart.» Bruker ikke tallene | «Altså gir 2,5 ganger så mye hydrogenperoksid 2,5 ganger så høy fart, og det kaller vi første orden.» |
+| To titreringer gir likt forbruk | «Resultatet er riktig.» Det vet vi ikke | «To like målinger viser at vi arbeider jevnt. De kan likevel ha den samme feilen begge to.» |
+
+`svar` svarer på hensikten, og ikke på hva vi gjorde: «Saltsyra er 0,0985 mol/L, og usikkerheten er under én prosent», ikke «Vi har titrert en saltsyre».
+
+Mønstrene er `alkalimetaller-i-vann` (naturfag), `serie-og-parallell` (strøm), `titrering-sterk-syre` (kjemi 1), `daniell-celle` (kjemi 2) og `jodklokke` (utforsk).
+`node tools/kjemi/forsok.ts --slutninger` viser hvilke forsøk som mangler dem, og hva som er galt med dem som finnes. Riggen krever lengdene og sier fra når slutningen er nesten lik observasjonen.
+Kontroller tallene mot rapporten fra `node tools/kjemi/forsok.ts <id>` før du skriver dem.
 
 ## Benken
 
@@ -57,7 +106,10 @@ Radius: begerglass 100 mL 2,6 cm og 250 mL 3,6 cm, erlenmeyerkolbe 250 mL 4,2 cm
 - **Sitter noe i noe annet, går det an å utelate `at` i `ta-fram`** når neste handling er `plasser`. Tomt spor finnes selv; skriv `slot` når det er flere.
 - **`vent`**: bruk helst `til` med noe målbart, og sett `maks`. Uten `fart` raffes tiden automatisk, først sakte og så raskere.
   `fart: 1` når det skjer noe som skal ses. Et tall over 1 gir fast raffing. `vent` med `s` går på omtrent seks sekunder når `s` er stor.
-- **`kamera`**: `vinkel` er [sideveis, høyde] i grader. 0 er rett forfra, positiv sideveis er fra høyre, og høyde er over vannrett. `avstand` er i meter. Er flere ting nevnt sammen med `avstand`, rygger kameraet til alle får plass over avspilleren. I «Vis meg» følger det dessuten etter når noe skjer utenfor bildet, så du trenger ikke en ny `kamera` hver gang en ting flyttes.
+- **`kamera`**: `vinkel` er [sideveis, høyde] i grader. 0 er rett forfra, positiv sideveis er fra høyre, og høyde er over vannrett. `avstand` er i meter. Regissøren (`src/handbook/regi.ts`) tilpasser bildet til den delen av skjermen som er fri, og snur seg litt når en etikett eller et instrument står foran.
+  - Alt i `mot` får plass. Uten `avstand` blir det så stort som mulig. Med en `avstand` som er mye kortere enn det som trengs, blir det et nærbilde av innholdet.
+  - Pek på det eleven skal følge med på, ikke på måleren. Kameraet går selv til det som helles i, til prøven, til flammen og til displayet på en `les-av`, og tilbake når steget er ferdig. Du trenger bare en ny `kamera` når eleven skal følge med på noe annet.
+  - `tests/kamera-*.test.ts` spiller alle forsøkene på PC, nettbrett og mobil, og feiler når det som skjer, er utenfor den frie delen, for lite eller skjult.
 - **`mørkt`** på et steg slukker lyset i rommet mens steget vises: `true` fra starten av steget, eller et tall for hvor mange handlinger som skal være gjort først. Lyset tennes igjen når neste steg ikke har det.
   Uten `avstand` får alt i `mot` plass. Gode valg er `[8, 14]` for et glass, `[0, 8]` for reagensrør og `[8, 0]` for avlesning av byrette.
 - **`si`** er fortellerstemmen. Bruk den bare til noe som ikke står i `tekst` eller `tips`.
@@ -98,6 +150,7 @@ Det teksten ber eleven gjøre med hendene, skal «Vis meg» vise. Alt dette er v
 | prøve om belegget sitter | `{ a: 'tørk', id: 'nokkel', gni: true }`. Løst belegg smitter av på papiret og blir borte fra flaten, og tett belegg sitter |
 | pusse blankt | `{ a: 'puss', id: 'elektrode' }`. `id` kan også være et glass eller ei tang med et bånd i. Med `med: 'tang'` skrapes det med kanten av digeltanga |
 | bøye bånd eller tråd | `{ a: 'bøy', id: 'tang' }` når tanga eller pinsetten holder det |
+| ta litt av et fast stoff, også en våt filterkake | `{ a: 'hell', fra: 'trakt', til: 'ror', mL: 0.03 }`. Da brukes spatelen på benken når den er ledig. Står det væske over bunnfallet, er det væska som helles; bruk `dekanter: true` når bunnfallet skal bli igjen |
 | løfte en bit med pinsett | `{ a: 'test', verktoy: 'pinsett', i: 'urglass' }`, så `{ a: 'hell', fra: 'pinsett', til: 'kar' }` |
 | lufte ut skilletrakten | propp i, `rist`, så `{ a: 'luft', id: 'trakt' }`. Trakta snus, og krana åpnes med stilken opp |
 | tusjstrek på glass | `{ a: 'merk', id: 'ror' }` ved væskeflata, `cm: [2, 4]` i faste høyder, eller `del: 4` for å dele avstanden mellom to streker i fire. `linjal` på glasset måler strekene |

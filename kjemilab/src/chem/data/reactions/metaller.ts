@@ -93,8 +93,8 @@ const metallVann: KineticReaction[] = VANN.map((d) => rx({
     if (x.V < 2e-5) return 0;
     const vann = klem((x.n('H2O') / x.V - 5) / 50); // i etanol o.l. er det lite vann og reaksjonen er treg
     const r = d.k * x.area(d.m) * x.arr(25) * (1 + 3 * cH(x)) * vann;
-    // Varmen fra kalium (og store natriumbiter) er nok til å tenne hydrogenet.
-    if (r > 0 && (d.tenner || (d.m === 'Na' && x.n('s:Na') > 0.02))) x.mem['brann:H2'] = 1;
+    // Varmen fra kalium (og store natriumbiter) er nok til å tenne hydrogenet. Laben kjenner størrelsen på hver bit og glasset den ligger i, og sier fra med tenn:<metall>.
+    if (r > 0 && (d.tenner || (x.mem['tenn:' + d.m] ?? (d.m === 'Na' && x.n('s:Na') > 0.02 ? 1 : 0)))) x.mem['brann:H2'] = 1;
     return d.z === 1 ? r / 2 : r;
   },
   observasjon: d.obs,

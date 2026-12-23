@@ -423,11 +423,12 @@ function del(q: string): string[] {
 }
 
 /** Varenavn med tall, småord eller parentes i, som «sinksalve (20 % sinkoksid)» og «neglelakkfjerner med aceton». De må tas ut før mengdene leses. */
-let varenavn: Set<string> | undefined;
+let varenavn: Set<string> | undefined, varestart = new Set<string>();
 const VARE = 'xvare';
 function finnVarenavn(t: string): { t: string; navn?: string } {
   varenavn ??= new Set([...substance.values()].filter((s) => s.paaHylla).flatMap((s) => [s.navn, ...s.trivial]).filter((n) => / /.test(n) && /[(%\d]|\s(?:av|med|til|og|i|på|of|rent)\s|s løsning$/.test(n)).map((n) => n.toLowerCase()));
-  const o = t.trim().split(/\s+/); if (o.length < 2) return { t };
+  if (!varestart.size) varestart = new Set([...varenavn].map((n) => n.split(' ')[0]));
+  const o = t.trim().split(/\s+/); if (o.length < 2 || !o.some((x) => varestart.has(x.toLowerCase()))) return { t };
   for (let n = Math.min(o.length, 9); n > 1; n--) for (let i = 0; i + n <= o.length; i++) { const x = o.slice(i, i + n).join(' '); if (varenavn.has(x.toLowerCase())) return { t: ` ${[...o.slice(0, i), VARE, ...o.slice(i + n)].join(' ')} `, navn: x }; }
   return { t };
 }
@@ -435,6 +436,8 @@ function finnVarenavn(t: string): { t: string; navn?: string } {
 const monstre = new Map<string, RegExp>();
 /** Mønstrene i tolkEn settes sammen av de samme bitene hver gang, så de bygges bare første gang. */
 const monster = (re: string, flagg: string): RegExp => { const n = flagg + '/' + re; let r = monstre.get(n); if (!r) monstre.set(n, r = new RegExp(re, flagg)); return r; };
+/** Står det noe om form i det hele tatt? */
+const noenForm = new RegExp(String.raw`(?<=\s)(?:${FORMORD.map(([re]) => re.source.replace(/\$$/, '')).join('|')})(?=\s)`, 'i');
 const lestEn = new Map<string, Tolkning>();
 /** Husker svaret: «50 mL vann og 5 g salt» leses både samlet og hver for seg. */
 function tolkEn(q: string): Tolkning { let t = lestEn.get(q); if (!t) { if (lestEn.size > 1500) lestEn.clear(); lestEn.set(q, t = lesEn(q)); } return t; }
@@ -449,7 +452,7 @@ function lesEn(q: string): Tolkning {
   const is = /(?<![\wæøå])(?:knust\s+is|(?<!kunstig )snø(?:en)?|(?<!dry[ -])ice|is(?:bit|terning|klump)?(?:er|en|ene)?)(?![\wæøå])(?!(?<=\sis|^is)\s+(?!knust)[a-zæøå]{2,}\s*$)/i;
   if (!t.trim()) return tomt('Skriv hva du vil ha, for eksempel «50 mL 0,1 mol/L saltsyre» eller «5 g natriumklorid».');
   t = t.replace(/(\d\s?(?:mM|M|ml|mL|g|mg|mol\/[lL]|%))(?=\d)/g, '$1 ').replace(RE_TALLORD, (_, o) => TALLORD[o.toLowerCase()] + ' ');
-  const erIs = is.test(t); if (erIs) t = t.replace(is, 'vann').replace(/(\d)\s+vann(?=\s*$)/, '$1 stk vann');
+  const erIs = /is|sn[øo]|ice/i.test(t) && is.test(t); if (erIs) t = t.replace(is, 'vann').replace(/(\d)\s+vann(?=\s*$)/, '$1 stk vann');
   const rust = /(?<![\wæøå])rust(?:en|ne|ent)\s+(?=[a-zæøå]{3})/i, rusten = rust.test(t); if (rusten) t = t.replace(rust, '');
   /** Henter ut et mønster og fjerner det fra teksten. */
   const ta = (re: RegExp | string, flagg = 'i'): RegExpMatchArray | null => {
@@ -460,7 +463,7 @@ function lesEn(q: string): Tolkning {
   const k: Omit<Skjema, 'sub'> = {};
   let maal: string | undefined, m: RegExpMatchArray | null, skje: { mL: number; navn: string } | undefined, gL: number | undefined, kjokken = false, ark = false;
 
-  if (monster(String.raw`(?:^|\s)[-−]\s?${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?|M)${SLUTT}`, 'i').test(t)) return tomt('Mengden og konsentrasjonen må være større enn null.');
+  if (/[-−]\s?[\d.,]/.test(t) && monster(String.raw`(?:^|\s)[-−]\s?${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?|M)${SLUTT}`, 'i').test(t)) return tomt('Mengden og konsentrasjonen må være større enn null.');
 
   // Beholder og løsemiddel
   if ((m = ta(String.raw`\s(?:oppi|nedi|over i|ned i|opp i|i|til|på)\s+(?:et\s+|en\s+|ei\s+)?(${BEHOLDER})(?=\s|[.,]|$)`))) maal = m[1].replace(/\s+/g, ' ').replace(/^(?:det|den)\s+/i, '').trim().toLowerCase();
@@ -517,7 +520,7 @@ function lesEn(q: string): Tolkning {
   if (ord('fast|tørt?')) k.som ??= 'ren';
   const flytende = ord('flytende'), smeltet = ord('smelte[td]?|smelta') || flytende;
   const foerForm = t;
-  for (const [re, f] of FORMORD) if (ta(String.raw`(?<=\s)(?:${re.source.replace(/\$$/, '')})(?=\s)`)) { k.form = f; break; }
+  if (noenForm.test(t)) for (const [re, f] of FORMORD) if (ta(String.raw`(?<=\s)(?:${re.source.replace(/\$$/, '')})(?=\s)`)) { k.form = f; break; }
   if (/(?<![\wæøå])melis(?:en)?(?![\wæøå])/i.test(t)) k.form ??= 'pulver'; // malt sukker
 
   if (monster(String.raw`${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?)${SLUTT}`, 'i').test(t) || monster(String.raw`${NUM}\s*M${SLUTT}`, '').test(t)) return tomt('Det står to mengder av samme slag. Skriv bare én.', { maal });

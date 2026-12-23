@@ -6,14 +6,15 @@
  *   world.step(dt * tid.fart * runner.step(dt))               – når noe annet eier verdensklokka.
  * dt er ekte sekunder siden forrige bilde. step() gir simuleringsfaktoren: 0 når demoen står på pause, høy under lange «vent».
  *
- * Kamera- og si-handlinger kommer som runner.on('kamera' | 'si'). Lytt ikke på dem i World i tillegg.
+ * Hvor kameraet skal stå, kommer som runner.on('bilde'), og fortellerstemmen som runner.on('si'). Lytt ikke på kamera og si i World i tillegg.
  */
-import type { RunnerTjeneste, Modus } from '../ui/tjenester.ts';
+import type { Kortside, Modus, RunnerTjeneste } from '../ui/tjenester.ts';
 import { hoydeAv, profilAv, utstyr } from '../lab/catalog.ts';
 import { condObjekter, type SettFarge } from '../lab/conditions.ts';
 import { omslagsside, startfarge } from '../lab/titrering.ts';
 import type { Action, Activity, ObjId, Vec3 } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
+import { dom, fokus, Regi, type Bilde } from './regi.ts';
 import type { Forsok, Steg } from './types.ts';
 
 export type KameraHandling = Extract<Action, { a: 'kamera' }>;
@@ -24,7 +25,8 @@ export interface RunnerFeil {
   nr: number; action: Action; grunn: string;
 }
 export interface RunnerHendelser {
-  kamera: KameraHandling;
+  /** Kameraet skal hit. Regnet ut av `runner.regi` for den delen av skjermen som er fri. */
+  bilde: Bilde;
   /** Fortellerstemme. s er hvor lenge teksten bør stå. */
   si: { tekst: string; s: number };
   /** Et nytt steg er det gjeldende. steg = antall steg når alt er vist. */
@@ -42,8 +44,13 @@ const HAKK = 0.1;
 export const MAKS_FAKTOR = 480;
 
 /** Sekunder det tar å lese en tekst i ro og mak. */
-export const lesetid = (t: string): number => klem(0.8 + t.trim().split(/\s+/).length / 3.3, 1.2, 9);
+export const lesetid = (t: string, maks = 9): number => klem(0.8 + t.trim().split(/\s+/).length / 3.3, 1.2, maks);
+/** Sekundene eleven får til å tenke selv, fra observasjonen er lest til slutningen kommer. */
+export const TENKEPAUSE = 2.5;
+const slutningstid = (t: string): number => lesetid(t, 12);
 const klem = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+/** «Vi vil …»: den første setningen i hensikten, som alltid begynner med et verb i infinitiv. */
+export const hensiktstekst = (f: Forsok): string => { const t = /^.*?[.!?](?=\s|$)/.exec(f.hensikt.trim())?.[0] ?? f.hensikt.trim(); return `Vi vil ${t[0].toLowerCase()}${t.slice(1)}`; };
 
 /** Pause etter en handling, så man rekker å se hva som skjedde. */
 const PAUSE: Partial<Record<Action['a'], number>> = {
@@ -98,12 +105,6 @@ export function heleBenken(w: World, [az, el]: [number, number], v: { fov: numbe
   return { mot: [mx * ca, my / ce, -mx * sa], avstand: Math.min(2.9, Math.max(ider ? 0.2 : 0.7, Math.max(h + vs, o + n) / 2 - my * Math.tan(el * g) + 0.03)) };
 }
 
-/** Er flere ting nevnt i en kamerahandling, skal alle være med i den frie delen av bildet. Kameraet rygger og sikter om når utsnittet i forsøket er for trangt. */
-export function medAlle(w: World, ider: readonly ObjId[], u: { pos: Vec3; mot: Vec3 }, v: { fov: number; aspekt: number }): { pos: Vec3; mot: Vec3 } {
-  const d = u.pos.map((x, i) => x - u.mot[i]), r = Math.hypot(...d), az = Math.atan2(d[0], d[2]), el = Math.asin(klem(d[1] / r, -1, 1)), ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), ty = Math.tan((v.fov * Math.PI) / 360) * 0.97, tx = ty * v.aspekt;
-  if (ytterpunkter(w, ca, sa, ider).every((p) => { const [x, y, z] = p.map((q, i) => q - u.mot[i]), f = z * ca + x * sa, dyp = r - (f * ce + y * se); return Math.abs(x * ca - z * sa) < dyp * tx && Math.abs(y * ce - f * se) < dyp * ty; })) return u;
-  return siktMot(w, ider, u, v);
-}
 /** Snur kameraet mot tingene uten å endre vinkelen. Avstanden er den samme når alt får plass. */
 export function siktMot(w: World, ider: readonly ObjId[], u: { pos: Vec3; mot: Vec3 }, v: { fov: number; aspekt: number }): { pos: Vec3; mot: Vec3 } {
   const d = u.pos.map((x, i) => x - u.mot[i]), r = Math.hypot(...d), g = 180 / Math.PI, vinkel: [number, number] = [Math.atan2(d[0], d[2]) * g, Math.asin(klem(d[1] / r, -1, 1)) * g], n = heleBenken(w, vinkel, v, ider);
@@ -137,10 +138,15 @@ export class Runner implements RunnerTjeneste {
   utfort: boolean[] = [];
   spiller = false;
   fart = 1;
+  /** Hva kortet viser av steget, og hvor langt man er i «Hva fant vi ut?». Etter det siste funnet kommer svaret. */
+  private kort: 'hensikt' | 'steg' | 'slutning' = 'steg';
+  private blad = 0;
   /** Den siste handlingen som ikke lot seg gjennomføre. Avspillingen står på pause til man trykker Spill. */
   feil: RunnerFeil | null = null;
 
   readonly world: World;
+  /** Bestemmer hvor kameraet står. Den som tegner, forteller den hvor stor skjermen er. */
+  regi: Regi;
   private nr = 0;
   private akt: Activity | null = null;
   /** Nominell tid (ekte sekunder × fart) igjen av pausen, og hvor lenge handlingen har vart. */
@@ -160,7 +166,7 @@ export class Runner implements RunnerTjeneste {
   private meldAv: () => void;
 
   constructor(world: World) {
-    this.world = world;
+    this.world = world; this.regi = new Regi(world);
     this.meldAv = world.on((e) => {
       if (e.type !== 'handling' || e.fase !== 'start' || this.egen || !this.forsok) return;
       this.rort = true;
@@ -186,12 +192,14 @@ export class Runner implements RunnerTjeneste {
   get ferdig(): boolean { return !!this.forsok && this.modus !== null && this.steg >= this.forsok.steg.length; }
   /** Skal rommet være mørkt nå? Gjelder bare når forsøket vises. Ellers slukker brukeren selv. */
   get morkt(): boolean { const m = this.modus === 'demo' ? this.gjeldende?.mørkt : undefined; return m === true || (typeof m === 'number' && (this.nr >= m || !!this.utfort[this.steg])); }
+  get kortside(): Kortside { const n = this.forsok?.oppsummering?.length; return !this.ferdig ? this.kort : !n ? 'steg' : this.blad < n ? 'funn' : 'svar'; }
+  get funn(): number { return this.blad; }
   private get gjeldende(): Steg | undefined { return this.forsok?.steg[this.steg]; }
   /** 0..1 i gjeldende steg. */
   get framdrift(): number {
     const s = this.gjeldende;
     if (!s) return this.ferdig ? 1 : 0;
-    if (this.utfort[this.steg] && !this.akt && this.nr >= s.handlinger.length) return s.observer && this.pauseIgjen > 0 ? 1 - 0.15 * klem(this.pauseIgjen / lesetid(s.observer), 0, 1) : 1;
+    if (this.utfort[this.steg] && !this.akt && this.nr >= s.handlinger.length) return 1 - 0.15 * this.uleste;
     let gjort = 0, sum = 0;
     s.handlinger.forEach((a, i) => { const v = vekt(a); sum += v; if (i < this.nr) gjort += v * (i === this.nr - 1 && this.akt && !this.akt.ferdig ? this.akt.p : 1); });
     return sum > 0 ? (gjort / sum) * (s.observer ? 0.85 : 1) : 0;
@@ -199,7 +207,7 @@ export class Runner implements RunnerTjeneste {
   /** Simulerte sekunder per ekte sekund akkurat nå. */
   get faktor(): number {
     if (this.modus === null || this.ferdig || this.feil) return 1;
-    if (this.spolTil !== null) return 0;
+    if (this.spolTil !== null || this.kort === 'hensikt') return 0; // ingenting skjer på benken før hensikten er lest
     if (!this.spiller) {
       if (this.modus === 'veiledet') return 1;
       return this.world.activities.some((x) => x !== this.akt) ? 1 : 0; // pause fryser alt, men ikke det brukeren selv setter i gang
@@ -237,10 +245,10 @@ export class Runner implements RunnerTjeneste {
       if (a.a === 'si') return;
       const x = w.do(a, { straks: true });
       if (x.avbrutt) this.meldFeil({ steg: -1, nr, action: a, grunn: x.avbrutt });
-      else if (a.a === 'kamera') { kamera = true; this.send('kamera', a); }
+      else if (a.a === 'kamera') { kamera = true; this.send('bilde', this.regi.kamera(a)); }
     });
     this.egen = false;
-    if (!kamera) { const mot = this.altPaBenken(); if (mot.length) this.send('kamera', { a: 'kamera', mot }); }
+    if (!kamera) { const mot = this.altPaBenken(); if (mot.length) this.send('bilde', this.regi.kamera({ a: 'kamera', mot })); }
     this.feil = null; // meldt; forsøket kan likevel prøves
     this.sistT = w.t;
     this.bilder = [w.serialize()];
@@ -250,17 +258,21 @@ export class Runner implements RunnerTjeneste {
     this.modus = modus;
     this.spiller = modus === 'demo';
     this.begynnSteg(0);
+    if (modus === 'demo' && f.hensikt.trim()) { this.kort = 'hensikt'; this.pauseIgjen = lesetid(hensiktstekst(f)) + 0.6; }
   }
   spill(): void {
-    if (this.modus === null || this.ferdig) return;
+    if (this.modus === null || (this.ferdig && this.kortside !== 'funn')) return;
     if (this.modus === 'veiledet' && !this.akt && this.nr === 0) { this.visSteg(); return; }
     this.feil = null;
     this.spiller = true;
   }
   pause(): void { this.spiller = false; }
 
+  /** Bakover og framover går først gjennom sidene på kortet: hensikten før første steg, og funnene etter det siste. */
   neste(): void {
-    if (this.modus === null || this.ferdig || this.spolTil !== null) return;
+    if (this.modus === null || this.spolTil !== null) return;
+    if (this.ferdig) { this.bla(1); return; }
+    if (this.kort === 'hensikt') { this.kort = 'steg'; this.pauseIgjen = this.stegpause(); return; }
     const s = this.gjeldende!;
     if (this.modus === 'veiledet') {
       if (this.akt) this.slippAkt();
@@ -269,7 +281,15 @@ export class Runner implements RunnerTjeneste {
     } else if (this.utfort[this.steg] && !this.akt) this.videre();
     else this.gaTil(this.steg + 1);
   }
-  forrige(): void { if (this.modus !== null && this.steg > 0) this.gaTil(this.steg - 1); }
+  forrige(): void { if (this.modus === null) return; if (this.ferdig && this.blad > 0) this.bla(-1); else if (this.steg > 0) this.gaTil(this.steg - 1); }
+  /** «Hva betyr det?» når eleven gjør forsøket selv og steget er utført. */
+  visSlutning(): void { if (!this.ferdig && this.utfort[this.steg] && this.gjeldende!.slutning) this.kort = 'slutning'; }
+  private bla(d: number): void {
+    const o = this.forsok!.oppsummering; if (!o?.length) return;
+    this.blad = klem(this.blad + d, 0, o.length); this.pauseIgjen = this.funntid();
+    if (this.blad === o.length) this.spiller = false;
+  }
+  private funntid(): number { const x = this.forsok?.oppsummering?.[this.blad]; return x ? lesetid(x.funn) + slutningstid(x.slutning) : 0; }
   /**
    * Hopp til et steg. Bakover (og framover, når steget er vist før) hentes benken fram slik den var. Ellers spoles det dit,
    * litt i hvert kall av step(), så bildet ikke fryser.
@@ -278,7 +298,7 @@ export class Runner implements RunnerTjeneste {
     const f = this.forsok;
     if (!f || this.modus === null) return;
     const mal = klem(Math.round(n), 0, f.steg.length);
-    this.feil = null; this.spolTil = null;
+    this.feil = null; this.spolTil = null; if (this.kort === 'hensikt') { this.kort = 'steg'; this.pauseIgjen = this.stegpause(); }
     let fra = mal;
     while (fra > 0 && this.bilder[fra] === undefined) fra--;
     // Står vi nærmere målet enn det lagrede bildet, spoles det videre herfra.
@@ -304,7 +324,7 @@ export class Runner implements RunnerTjeneste {
 
   private nullstill(): void {
     this.forsok = null; this.modus = null; this.steg = 0; this.utfort = []; this.spiller = false; this.feil = null;
-    this.akt = null; this.nr = 0; this.pauseIgjen = 0; this.bilder = []; this.spolTil = null; this.rort = false; this.oppfyltTid = 0;
+    this.akt = null; this.nr = 0; this.kort = 'steg'; this.blad = 0; this.pauseIgjen = 0; this.bilder = []; this.spolTil = null; this.rort = false; this.oppfyltTid = 0;
   }
   private slippAkt(): void {
     const a = this.akt;
@@ -358,25 +378,37 @@ export class Runner implements RunnerTjeneste {
   }
 
   private framover(dt: number): void {
-    if (!this.spiller || this.ferdig) return;
+    if (!this.spiller) return;
+    if (this.ferdig) { this.pauseIgjen -= dt; if (this.pauseIgjen <= 1e-9) this.bla(1); return; }
     const s = this.gjeldende!;
     if (this.akt) {
       this.aktTid += dt;
+      if (this.aktTid > this.blikket) { this.blikket += 1; const x = this.akt; this.vis(() => this.regi.underveis(x)); }
       if (!this.akt.ferdig) return;
       this.avsluttHandling(this.akt);
       if (!this.spiller) return;
     }
     this.pauseIgjen -= dt;
     if (this.pauseIgjen > 1e-9) return;
+    if (this.kort === 'hensikt') { this.kort = 'steg'; this.pauseIgjen = this.stegpause(); return; }
     if (this.nr < s.handlinger.length) { this.utforHandling(s.handlinger[this.nr], s.handlinger[this.nr + 1]); return; }
     if (!this.utfort[this.steg]) {
-      this.settUtfort();
-      this.pauseIgjen = this.modus === 'demo' ? (s.observer ? lesetid(s.observer) : 0.6) : 0;
+      this.settUtfort(); this.vis(() => this.regi.stegslutt(s));
+      this.pauseIgjen = this.modus === 'demo' ? (s.observer ? this.observertid(s) : 0.6) : 0;
       if (this.modus === 'veiledet') this.spiller = false;
       return;
     }
+    if (this.modus === 'demo' && s.slutning && this.kort === 'steg') { this.kort = 'slutning'; this.pauseIgjen = slutningstid(s.slutning); return; }
     if (this.modus === 'demo' || this.spolTil !== null) this.videre(); else this.spiller = false;
   }
+  /** Hvor mye av observasjonen og slutningen som gjenstår å lese, 0..1. */
+  private get uleste(): number {
+    const s = this.gjeldende!, slutning = this.modus === 'demo' && s.slutning ? slutningstid(s.slutning) : 0, hele = (s.observer ? this.observertid(s) : 0) + slutning;
+    return hele ? klem((Math.max(0, this.pauseIgjen) + (this.kort === 'steg' ? slutning : 0)) / hele, 0, 1) : 0;
+  }
+  private observertid(s: Steg): number { return lesetid(s.observer!) + (s.slutning ? TENKEPAUSE : 0); }
+  /** Tid til å begynne å lese steget før det skjer noe. */
+  private stegpause(): number { const s = this.gjeldende; return s ? klem(lesetid(s.tekst) * 0.45, 1.2, 4) : 0; }
   private utforHandling(a: Action, neste?: Action): void {
     const nr = this.nr++;
     if (a.a === 'si') {
@@ -388,14 +420,23 @@ export class Runner implements RunnerTjeneste {
     this.egen = true;
     const x = this.world.do(a);
     this.egen = false;
-    this.akt = x; this.aktTid = 0;
+    this.akt = x; this.aktTid = 0; this.blikket = 1;
     this.send('handling', { steg: this.steg, nr, activity: x, fase: 'start' });
-    if (a.a === 'kamera' && !x.avbrutt && this.spolTil === null) this.send('kamera', a);
+    const flyttet = !x.avbrutt && this.vis(() => (a.a === 'kamera' ? this.regi.kamera(a, this.gjeldende!.handlinger.slice(nr + 1)) : this.regi.start(x)));
     if (x.ferdig) this.avsluttHandling(x);
+    // Den som må flytte blikket, trenger litt tid: til å lese av måleren, eller til å se det kameraet nettopp viste, før det drar videre.
+    if (flyttet && (a.a === 'les-av' || (a.a === 'kamera' && this.forlates(nr + 1)))) this.pauseIgjen = Math.max(this.pauseIgjen, 2.2);
   }
+  /** Sender et nytt bilde når regissøren har et. Mens det spoles, står kameraet stille. */
+  private vis(f: () => Bilde | null): boolean { const b = this.spolTil === null ? f() : null; if (b) this.send('bilde', b); return !!b; }
+  /** Skjer det neste utenfor bildet? */
+  private forlates(nr: number): boolean { const a = this.gjeldende!.handlinger.slice(nr).find((x) => x.a !== 'si'), D = a && a.a !== 'kamera' ? fokus(this.world, { action: a, data: {} } as unknown as Activity) : [], b = this.regi.bilde; return a?.a === 'kamera' || (!!b && D.length > 0 && !dom(this.world, D, b, this.regi.skjerm).ok); }
+  /** Når det neste ses etter hvor redskapet er. */
+  private blikket = 1;
   private avsluttHandling(x: Activity): void {
     this.akt = null;
     this.pauseIgjen = PAUSE[x.action.a] ?? 0.5;
+    if (!x.avbrutt) this.vis(() => this.regi.slutt(x));
     this.send('handling', { steg: this.steg, nr: this.nr - 1, activity: x, fase: 'slutt' });
     if (x.avbrutt) this.meldFeil({ steg: this.steg, nr: this.nr - 1, action: x.action, grunn: x.avbrutt });
   }
@@ -412,11 +453,11 @@ export class Runner implements RunnerTjeneste {
   private videre(): void { this.begynnSteg(this.steg + 1); }
   private begynnSteg(n: number): void {
     const f = this.forsok!, w = this.world, s = f.steg[n];
-    this.steg = n; this.nr = 0; this.akt = null; this.rort = false; this.oppfyltTid = 0; this.t0 = w.t; this.glemPass();
+    this.steg = n; this.nr = 0; this.kort = 'steg'; this.blad = 0; this.akt = null; this.rort = false; this.oppfyltTid = 0; this.t0 = w.t; this.glemPass();
     this.bilder[n] = w.serialize();
-    this.pauseIgjen = s ? klem(lesetid(s.tekst) * 0.45, 1.2, 4) : 0; // tid til å begynne å lese
+    this.pauseIgjen = s ? this.stegpause() : this.funntid();
     this.send('steg', { steg: n, forsok: f });
-    if (!s) { this.spiller = false; this.send('ferdig', { forsok: f, modus: this.modus! }); }
+    if (!s) { this.spiller &&= this.modus === 'demo' && !!f.oppsummering?.length; this.send('ferdig', { forsok: f, modus: this.modus! }); }
     else if (this.modus === 'veiledet' && this.spolTil === null) this.visKamera();
   }
   private gjenopprett(n: number): void {
@@ -426,7 +467,7 @@ export class Runner implements RunnerTjeneste {
     w.restore(this.bilder[n]!);
     this.egen = false;
     this.sistT = this.t0 = w.t;
-    this.steg = n; this.nr = 0; this.rort = false; this.oppfyltTid = 0; this.glemPass(); this.pauseIgjen = this.gjeldende ? klem(lesetid(this.gjeldende.tekst) * 0.45, 1.2, 4) : 0;
+    this.steg = n; this.nr = 0; this.kort = 'steg'; this.blad = 0; this.rort = false; this.oppfyltTid = 0; this.glemPass(); this.pauseIgjen = this.gjeldende ? this.stegpause() : this.funntid();
     this.utfort = f.steg.map((_, i) => i < n && (fram || this.utfort[i]));
     this.send('steg', { steg: n, forsok: f });
   }
@@ -437,7 +478,7 @@ export class Runner implements RunnerTjeneste {
     const siste = (l: Action[]) => l.filter((a): a is KameraHandling => a.a === 'kamera' && finnes(a));
     const her = this.modus === 'veiledet' ? siste(this.gjeldende?.handlinger ?? [])[0] : undefined;
     const k = her ?? siste([...f.oppsett, ...f.steg.slice(0, this.steg).flatMap((s) => s.handlinger)]).at(-1);
-    this.send('kamera', k ?? { a: 'kamera', mot: this.altPaBenken() });
+    this.send('bilde', this.regi.kamera(k ?? { a: 'kamera', mot: this.altPaBenken() }, her ? this.gjeldende!.handlinger.slice(this.gjeldende!.handlinger.indexOf(her) + 1) : []));
   }
   private altPaBenken(): ObjId[] { return [...this.world.objects.values()].filter((o) => !o.parent).map((o) => o.id); }
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { World } from '../src/lab/world.ts';
 import { masse } from '../src/lab/instruments.ts';
 import { PAPIR_G } from '../src/lab/filterpapir.ts';
+import { mulige } from '../src/lab/placement.ts';
 import { lagLab, type Lab } from './lab-hjelp.ts';
 
 const S = (l: Lab, id: string) => l.w.objects.get(id)!.state;
@@ -34,6 +35,17 @@ describe('løst filterpapir', { timeout: 60000 }, () => {
     // Det samme skjer når papiret tas bort fra urglasset.
     const m = lagLab(); m.ta('urglass', 'u', 0); m.gjor({ a: 'sett', id: 'u', felt: 'papir', verdi: true }); m.gjor({ a: 'tilsett', til: 'u', hva: { sub: 'BaSO4', g: 1, form: 'pulver' } }); m.gjor({ a: 'sett', id: 'u', felt: 'papir', verdi: false });
     expect(gram(m, 'u', 'BaSO4')).toBeGreaterThan(0.98); expect(gram(m, 'u', 'BaSO4')).toBeLessThan(0.996); expect(S(m, 'u').papir).toBe(false);
+  });
+  it('litt av en våt filterkake tas med spatel over i et reagensrør, også når kaka ennå er fuktig', () => {
+    const l = lagLab(); l.ta('buchnertrakt', 't', -0.2); l.ta('reagensror', 'r', 0.2); l.gjor({ a: 'tilsett', til: 't', hva: { sub: 'salisylsyre', g: 2, form: 'krystaller' } }); l.gjor({ a: 'tilsett', til: 't', hva: { sub: 'H2O', mL: 0.8 } });
+    expect(mulige(l.w, 't', 'r').map((m) => m.navn).join('; ')).toContain('med spatel');
+    l.spill({ a: 'hell', fra: 't', til: 'r', mL: 0.05 });
+    const g = gram(l, 'r', 'salisylsyre'); expect(g).toBeGreaterThan(0.05); expect(g).toBeLessThan(0.09); expect(g + gram(l, 't', 'salisylsyre')).toBeCloseTo(2, 2); // 0,05 mL av et stoff med tetthet 1,44
+    expect(l.mix('r').volume).toBeLessThan(0.05); expect(l.mix('t').volume).toBeGreaterThan(0.3); // bare det som sitter mellom kornene, følger med
+  });
+  it('står det væske over bunnfallet, helles væska av og stoffet blir igjen', () => {
+    const l = lagLab(); l.ta('begerglass', 'a', -0.2, 0, undefined, { storrelse: '100' }); l.ta('begerglass', 'b', 0.2, 0, undefined, { storrelse: '100' }); l.gjor({ a: 'tilsett', til: 'a', hva: { sub: 'H2O', mL: 40 } }); l.gjor({ a: 'tilsett', til: 'a', hva: { sub: 'BaSO4', g: 2, form: 'krystaller' } }); l.w.step(60);
+    l.spill({ a: 'hell', fra: 'a', til: 'b', mL: 20, dekanter: true }); expect(l.mix('b').volume).toBeGreaterThan(19); expect(gram(l, 'b', 'BaSO4')).toBeLessThan(0.1);
   });
   it('sier fra når det ikke går', () => {
     const l = lagLab(); l.ta('urglass', 'u', -0.4); l.ta('trakt', 't', 0.2); l.ta('begerglass', 'b', 0.5);

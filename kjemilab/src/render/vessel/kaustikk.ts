@@ -68,9 +68,9 @@ void main() {
         if (lag > 0) { float q = treffFlate(lag - 1, p, d, 1., t); if (q > 0.) { t = q; kF = lag - 1; } }
         // Grums kaster lite av lyset tilbake. Resten når bunnen, men fra alle kanter, så det brutte lyset og skyggen blir uskarpe.
         if (lag < uNL) {
-          float a = uAbs[lag].a * t; bool spres = !spredt && r3(s, 2654435769U) > exp(-.6 * a);
+          vec4 ab = absVed(lag, p + d * t * .5); float a = ab.a * t; bool spres = !spredt && r3(s, 2654435769U) > exp(-.6 * a);
           if (spres) { float q = r3(s, 1779033703U); t *= q; a *= q; }
-          L *= exp(-uAbs[lag].rgb * t) / (1. + .25 * a);
+          L *= exp(-ab.rgb * t) / (1. + .25 * a);
           if (spres) { p += d * t; float y = 2. * r3(s, 3144134277U) - 1., v = 6.2831853 * r3(s, 1013904243U); d = normalize(d * 1.2 + vec3(sqrt(1. - y * y) * vec2(cos(v), sin(v)), y).xzy); spredt = true; continue; }
         }
         p += d * t;
@@ -135,6 +135,9 @@ export class Kaustikk {
     this.mesh = new Mesh(g, dm); this.mesh.renderOrder = -10; this.mesh.visible = false; this.mesh.name = 'kaustikk';
   }
 
+  /** Setter i gang programmene som sporer fotonene, uten å vente på dem. */
+  start(r: WebGLRenderer) { const m = r.getRenderTarget(); r.setRenderTarget(this.mal[0]); r.compile(this.scene, ortho); r.compile(kopiScene, ortho); r.setRenderTarget(m); }
+  get materiale() { return this.pts.material; }
   /** Oppdater kartet når noe har endret seg. Gir true når det ble sporet fotoner. bolger: flaten er i bevegelse nå. rot/pos: beholderens verdensstilling (m). underlag: y for flaten den kaster lys på. */
   tegn(r: WebGLRenderer, rot: Matrix3, pos: Vector3, underlag: number, signatur: string, bolger = false): boolean {
     if (!FELLES.uRetninger.value || pos.y - underlag > 0.5) { this.mesh.visible = false; return false; }

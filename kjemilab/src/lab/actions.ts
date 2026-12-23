@@ -5,12 +5,12 @@ import { fastsum, vaeskeVed } from '../chem/nivaa.ts';
 import { substance } from '../chem/registry.ts';
 import { hexToLinear } from '../chem/spectra.ts';
 import type { Form, Reagens } from '../chem/types.ts';
-import { anker, CATALOG, elektrodeMasse, erFingerklemme, erPropp, finnUtstyr, hoydeAv, kapasitet, KROK, modellAv, profilAv, randvolum, rRand, utstyr, variant } from './catalog.ts';
+import { anker, CATALOG, elektrodeMasse, erFingerklemme, erPropp, finnUtstyr, hengerFlat, hoydeAv, kapasitet, KROK, modellAv, PAA_SKRAA, profilAv, randvolum, rRand, utstyr, variant } from './catalog.ts';
 import { proppTil } from './catalog-fag.ts';
 import { condObjekter, oppfylt } from './conditions.ts';
 import { add, klem, qFra, qMul, qY, qZ, rot, sub } from './geom.ts';
 import { BRENSEL, flamme } from './heat.ts';
-import { avles, nullstillFotometer, proveFor, tall, taSpektrum } from './instruments.ts';
+import { avles, nullstillFotometer, proveFor, spektrumTopp, tall, taSpektrum } from './instruments.ts';
 import { fyllMedLuft, nySlange } from './gasflow.ts';
 import { tenntid } from './mat.ts';
 import { kapillarmengde, tattUt } from './smeltepunkt.ts';
@@ -20,11 +20,14 @@ import { ledigPlassPaaLinja } from './kromatografi.ts';
 import { fangkar, gjorPlass } from './overlop.ts';
 import { finnSpor, ledigPlass, plassPaaArk } from './placement.ts';
 import { farligTilsetning } from './sikkerhet.ts';
+import { heltOgOppreist, ryddOpp } from './uhell.ts';
+import { brennbartStov, stovuhell } from './uhell-regler.ts';
 import { heightAt, volumeAt } from './profiles.ts';
 import { gassandeler, kjorTest, LEL } from './prover.ts';
 import { romluft } from '../chem/gases.ts';
 import { leggFra } from './gripe.ts';
-import { boy, loft, luft, merk, puss, ristTrakt, sjekkFrost, skyll, tork } from './grep.ts';
+import { boy, loft, luft, klippBit, LANGE, medSpatel, merk, naarSpatel, puss, ristTrakt, sjekkFrost, SKJE, skyll, spatelNaa, tork } from './grep.ts';
+import { medLokketAv } from './lokk.ts';
 import { snuNed } from './oppsamling.ts';
 import { samleGlass, taOpp } from './saltbro.ts';
 import { stoppGlass, stoppLoft, tilpassKlemmer } from './nedsenk.ts';
@@ -32,7 +35,7 @@ import { erLeder, kontaktAv, ledigKontakt, nedsenket, ordneElektrode, polAv, sen
 import { nullstillKomponent } from './strom-komponenter.ts';
 import { titrer } from './titrering.ts';
 import { sjekkHandling } from './validering.ts';
-import { faststoff, hellI, holdtIgjen, kranstrom, mottaker, sol, stralefarge, tomUt } from './transfer.ts';
+import { erHaug, faststoff, hellI, holdtIgjen, kranstrom, mottaker, sol, stralefarge, tomUt } from './transfer.ts';
 import type { Action, Activity, LabObject, ObjId, Pose, Tube, Vec3 } from './types.ts';
 import { Avbrudd, pose, slerp, stor, type World } from './world.ts';
 
@@ -137,13 +140,20 @@ function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Drive
   const start = w.worldPose(fra.id), side = start.pos[0] <= w.worldPose(til.id).pos[0] ? 1 : -1;
   const alt = a.mL === undefined && !a.dekanter, OPP = 0.8, NED = 0.4;
 
-  if (V0 < 1e-3) { // bare faste stoffer: de sklir ut mot slutten
-    const farge = w.visuell(fra.id).faste[0]?.farge;
+  if (V0 < 1e-3 || (!a.dekanter && erHaug(fra))) { // bare faste stoffer, tørre eller fuktige: de sklir ut mot slutten, eller tas med spatel
+    const farge = w.visuell(fra.id).faste[0]?.farge, del = (a.mL ?? Infinity) / fra.mix.fastVolum;
+    const ta = (): Mixture => { // kornene tar med seg sin del av væska som sitter mellom dem
+      const bit = del < 1 ? tattUt(w, fra.mix, del) : skrapes(fra) ? skrapAv(w, fra) : tomUt(w, fra); if (del < 1 && V0 >= 1e-3) bit.merge(fra.mix.takeVolume(del * fra.mix.volume, { medFast: false }));
+      w.endret(fra.id); bit.state.gas = {}; return bit;
+    };
+    const gi = (bit: Mixture) => { farligTilsetning(w, til, bit, act); hellI(w, til, bit); };
+    if (del < 1 && a.mL! <= SKJE && spatelNaa(fra, til)) return medSpatel(w, fra, til, act, ta, gi);
+    if (del < 1 && fast.every((l) => LANGE.has(l.form)) && naarSpatel(fra)) return klippBit(w, fra, til, act, ta, gi);
     act.data = { fase: 'opp', fast: true, farge, mLs: 0 };
     return { varighet: OPP + 1.2 + NED, holder: [fra.id], steg: (dt, x) => {
       hold(w, fra.id, start, hellepose(w, fra, til, side, klem((x.t - OPP) / 0.8, 0.3, 1)), x.t / OPP);
       if (x.t >= OPP) x.data.fase = 'hell';
-      if (x.t >= OPP + 0.7 && !x.data.ferdig) { const del = (a.mL ?? Infinity) / fra.mix.fastVolum, bit = del < 1 ? tattUt(w, fra.mix, del) : skrapes(fra) ? skrapAv(w, fra) : tomUt(w, fra); w.endret(fra.id); bit.state.gas = {}; hellI(w, til, bit); x.data.ferdig = true; x.data.fase = 'ned'; }
+      if (x.t >= OPP + 0.7 && !x.data.ferdig) { gi(ta()); x.data.ferdig = true; x.data.fase = 'ned'; }
       void dt; return x.t >= OPP + 1.2 + NED;
     } };
   }
@@ -194,7 +204,7 @@ function hellGass(w: World, fra: Beholder, ild: LabObject, act: Activity): Drive
   if (w.barn(fra.id, 'munn').length) throw new Avbrudd(`Ta ${w.navnB(w.barn(fra.id, 'munn')[0])} av ${w.navnB(fra)} først.`);
   if (!ild.state.tent) throw new Avbrudd(`Tenn ${w.navnB(ild)} først.`);
   const start = w.worldPose(fra.id), side = start.pos[0] <= w.worldPose(ild.id).pos[0] ? 1 : -1, INN = 0.8, S = 2.5, H = hoydeAv(fra), m = fra.mix;
-  let vurdert = false;
+  const stov = brennbartStov(m); let vurdert = false;
   act.data = { fase: 'opp', mLs: 0 };
   return { varighet: INN + S, holder: [fra.id], trengerTid: true, steg: (dt, x) => {
     const f = w.verdenspunkt(ild.id, anker(utstyr(ild.type).modell ?? ild.type, 'flamme')), full = klem(w.nivamL(fra) / Math.max(1, randvolum(fra)), 0, 1);
@@ -202,6 +212,7 @@ function hellGass(w: World, fra: Beholder, ild: LabObject, act: Activity): Drive
     hold(w, fra.id, start, pose(sub([f[0] - side * 0.01, f[1] + 0.05, f[2]], rot(q, [r, H, 0])), q), x.t / INN);
     if (x.t < INN) return false;
     const g = m.state.gas, x0 = gassandeler(m), V = m.gassvolum * 1000, ut = 1 - Math.exp(-dt / 0.8);
+    if (!vurdert && stov && x.t > INN + 0.4) { vurdert = true; tomUt(w, fra); stovuhell(w, ild, stov, f); act.resultat = 'Støvet tok fyr i lufta.'; return false; } // pulveret drysses ut i en sky
     if (!vurdert && x.t > INN + 0.8) {
       vurdert = true;
       const tung = ((x0.CO2 ?? 0) + (x0.SO2 ?? 0) + (x0.Ar ?? 0)) * V, co2 = (x0.CO2 ?? 0) * V > 0.8 * tung;
@@ -282,7 +293,7 @@ function tilsett(w: World, a: Extract<Action, { a: 'tilsett' }>, act: Activity):
       if (p > gitt) {
         const andel = p >= 1 ? 1 : (p - gitt) / (1 - gitt);
         const bit = andel >= 1 ? prove : del(w, prove, andel);
-        farligTilsetning(w, til, bit, x); if (til.mix.volume > 0 && bit.state.solids.length) hellI(w, til, bit); else { til.mix.merge(bit); w.endret(til.id); }
+        farligTilsetning(w, til, bit, x); if (til.state.knust || til.mix.volume > 0 && bit.state.solids.length) hellI(w, til, bit); else { til.mix.merge(bit); w.endret(til.id); }
         if (p >= 1 && gitt < 1) logg();
         gitt = p; x.data.overfort = p;
         if (metode === 'pinsett' && til.mix.volume > 1) w.lyd('plask', til.id, 0.4); else if (metode === 'pinsett') w.lyd('klirr', til.id, 0.4);
@@ -361,12 +372,15 @@ function pipetter(w: World, a: Extract<Action, { a: 'pipetter' }>, act: Activity
   ledig(w, a.fra); bakPropp(w, fra);
   if (!(a.mL > 0)) throw new Avbrudd('Oppgi et volum større enn 0 mL.');
   if (fra.mix.volume < a.mL - 1e-6) throw new Avbrudd(fra.mix.volume < 0.05 ? `Det er ingen væske å pipettere i ${w.navnB(fra)}.` : `Det er bare ${tall(fra.mix.volume, 1)} mL i ${w.navnB(fra)}. Du trenger ${tall(a.mL, 2)} mL.`);
+  const m = w.barn(fra.id, 'munn').find((b) => erPropp(b) || b.type === 'urglass');
+  if (m) throw new Avbrudd(`Ta ${erPropp(m) ? 'ut proppen' : 'bort urglasset'} av ${w.navnB(fra)} først.`);
   if (w.ledigVolum(til) < a.mL && !fangkar(w, til)) throw new Avbrudd(`Det er ikke plass til ${tall(a.mL, 2)} mL til i ${w.navnB(til)}. Skal noe renne over, må glasset stå i en skål eller et kar.`);
   // Den minste pipetta som rommer volumet, er den nøyaktigste. Er alle for små, må det pipetteres flere ganger med den største.
   const draper = a.med === 'dråpepipette' || til.type === 'kyvette' || til.type === 'dryppbronn', ledige = [...w.objects.values()].filter((o) => o.type === (draper ? 'drapeteller' : 'pipette') && !w.erOpptatt(o.id) && (!draper || (!o.parent && o.mix?.isEmpty !== false)));
   if (draper && a.mL > 3) throw new Avbrudd('En dråpepipette rommer 3 mL. Ta mindre om gangen, eller bruk en helpipette.');
   const pip = ledige.sort((p, q) => Number(kapasitet(p) < a.mL - 1e-6) - Number(kapasitet(q) < a.mL - 1e-6) || (kapasitet(p) < a.mL - 1e-6 ? kapasitet(q) - kapasitet(p) : kapasitet(p) - kapasitet(q)))[0];
   const SUG = klem(a.mL / 8, 0.8, 4), SLIPP = klem(a.mL / 5, 0.8, 6), t1 = 0.8, t2 = t1 + SUG, t3 = t2 + 1, t4 = t3 + SLIPP, start = pip && w.worldPose(pip.id);
+  if (fra.state.kork) fra.state.kork = false;
   let inne: Mixture | null = null, sluppet = 0;
   act.data = { fase: 'inn', verktoy: pip?.id ?? null, draper, mL: a.mL, inne: 0, ...stralefarge(w, fra.id) };
   return { varighet: t4 + 0.6, holder: pip ? [pip.id] : [], steg: (_dt, x) => {
@@ -504,7 +518,7 @@ function koble(w: World, a: Extract<Action, { a: 'koble' }>, act: Activity, stra
     if (bro.parent) w.los(bro, undefined, false);
     for (const [o, annen] of [[A, B], [B, A]] as const) { // elektrodene på yttersiden, broen i midten
       const v = Math.atan2(-(w.worldPose(annen.id).pos[2] - w.worldPose(o.id).pos[2]), w.worldPose(annen.id).pos[0] - w.worldPose(o.id).pos[0]);
-      for (const e of w.barn(o.id, 'i')) if (e.type === 'elektrode') e.rotY = v + Math.PI;
+      for (const e of w.barn(o.id, 'i')) if (e.type === 'elektrode') e.rotY = v + Math.PI - (hengerFlat(e) ? Math.sign(Math.cos(v) || 1) * PAA_SKRAA : 0); // litt mot bakkant av benken
     }
     if (!straks) w.rt(bro.id).anim = { fra: w.worldPose(bro.id), t: 0, T: FLYTT };
     bro.state.fra = a.fra; bro.state.til = a.til;
@@ -555,6 +569,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     return null;
   },
   'fjern': (w, a) => { const o = w.krev(a.id); fritt(w, o); if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til }); w.slett(a.id); return null; },
+  'rydd-opp': (w, a) => { if (a.id) w.krev(a.id); ryddOpp(w, a.id); return null; },
   'tøm': (w, a) => {
     const o = w.krevBeholder(a.id); ledig(w, a.id);
     return { varighet: 1.2, holder: [], slutt: () => { tomUt(w, o); if (o.type === 'gassproyte') o.state.mL = 0; delete o.state.sot; delete o.state.ioner; if (o.state.papir) o.state.papir = false; if (o.state.invertert && !o.parent) { o.state.invertert = false; o.state.tett = false; } w.rt(o.id).mem = {}; } };
@@ -564,7 +579,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til });
     bakDor(w, o); sjekkFrost(w, o); const fra = w.worldPose(o.id), var1 = o.parent?.slot;
     if (o.parent) w.los(o, a.til, !straks);
-    o.pos = [klem(a.til[0], -0.93, 0.93), 0, klem(a.til[1], -0.3, 0.33)];
+    delete o.state.veltet; o.pos = [klem(a.til[0], -0.93, 0.93), 0, klem(a.til[1], -0.3, 0.33)];
     const [x, z] = ledigPlass(w, o, [o.pos[0], o.pos[2]]); // skyves bort fra det som står der fra før
     if (Math.hypot(x - o.pos[0], z - o.pos[2]) > 0.02 || var1) o.pos = [x, 0, z];
     tilpassKlemmer(w, o);
@@ -706,7 +721,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     if (o.state.tent === undefined) {
       if (!o.mix) throw new Avbrudd(`${stor(w.navnB(o))} brenner ikke.`);
       // Legg et lokk over: uten ny luft kveles flammen.
-      return { varighet: 1.5, trengerTid: true, steg: (_dt, x) => { o.state.tett = true; w.rt(o.id).aktivTil = w.t + 2; return x.t >= 1.5 && (w.visuell(o.id).flamme === null || x.t > 15); }, slutt: () => { o.state.tett = false; } };
+      const PAA = 0.8; return { varighet: PAA + 1.5, trengerTid: true, steg: (_dt, x) => { x.data.lokk = Math.min(1, x.t / PAA); o.state.tett = x.t >= PAA; w.rt(o.id).aktivTil = w.t + 2; return x.t >= PAA + 1.5 && (w.visuell(o.id).flamme === null || x.t > 15); }, slutt: () => { o.state.tett = false; } };
     }
     if (!o.state.tent && !o.state.glor) return null;
     if (o.type === 'treflis' && o.state.tent) o.state.glor = true; else o.state.glor = false; // en utblåst flis gløder videre
@@ -779,10 +794,10 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     if (o.type === 'spektrofotometer' && a.navn === 'spektrum') {
       const s = taSpektrum(w, o);
       if (!s) throw new Avbrudd('Sett en fylt kyvette i spektrofotometeret først.');
-      const i = s.A.indexOf(Math.max(...s.A));
+      const topp = spektrumTopp(w, o, s);
       w.journal.spektre.push({ t: w.t, obj: o.id, navn: w.barn(o.id, 'kyvette')[0].etikett ?? `Spektrum ${w.journal.spektre.length + 1}`, ...s });
       o.state.spektrum = s;
-      w.journal.linjer.push({ t: w.t, type: 'måling', tekst: `Tok opp spektrum. Absorpsjonstopp ved ${s.nm[i]} nm (A = ${tall(s.A[i], 2)}).`, obj: o.id });
+      w.journal.linjer.push({ t: w.t, type: 'måling', tekst: `Tok opp spektrum. Absorpsjonstopp ved ${topp.nm} nm (A = ${tall(topp.A, 2)}).`, obj: o.id });
       return null;
     }
     if (o.type === 'hoffmannapparat' && !a.arm) { for (const arm of ['H2', 'O2'] as const) HANDLINGER['les-av'](w, { ...a, arm }, null!, false); return null; }
@@ -862,5 +877,6 @@ const stabel = (w: World, o: LabObject): LabObject[] => [o, ...w.barn(o.id).filt
 
 export function startHandling(w: World, a: Action, act: Activity, straks: boolean): Driver | null {
   sjekkHandling(a);
-  return (HANDLINGER[a.a] as H<Action['a']>)(w, a as never, act, straks);
+  const feil = heltOgOppreist(w, a); if (feil) throw new Avbrudd(feil);
+  return medLokketAv(w, a, () => (HANDLINGER[a.a] as H<Action['a']>)(w, a as never, act, straks));
 }

@@ -46,9 +46,10 @@ describe('fasiten i docs/FORSOK.md', () => {
     expect(maling('jodklokke', 'Tid for x = 30 mL ved 35 °C')).toBeLessThan(t[2] / 2);
   }, 120_000);
 
-  test('gyllent regn: 0,216 g av hvert salt, og alt løser seg mellom 80 og 90 °C', () => {
-    expect(maling('gyllent-regn', 'Innveid bly(II)nitrat')).toBeCloseTo(0.216, 1);
-    expect(maling('gyllent-regn', 'Innveid kaliumjodid')).toBeCloseTo(0.216, 1);
+  test('gyllent regn: 0,22 g av hvert salt på ei vekt med to desimaler, og alt løser seg mellom 80 og 90 °C', () => {
+    // Oppskriften sa 0,216 g, men vekta viser bare to desimaler. Derfor veies 0,22 g, og avlesningen skal være nettopp det.
+    expect(maling('gyllent-regn', 'Innveid bly(II)nitrat')).toBeCloseTo(0.22, 2);
+    expect(maling('gyllent-regn', 'Innveid kaliumjodid')).toBeCloseTo(0.22, 2);
     const T = maling('gyllent-regn', 'Temperatur når alt er løst');
     expect(T).toBeGreaterThan(80); expect(T).toBeLessThan(92);
     expect(maling('gyllent-regn', 'Sluttemperatur')).toBeLessThan(35);

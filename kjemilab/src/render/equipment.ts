@@ -35,6 +35,8 @@ export type Tilstand = Record<string, any>;
 /** Det verden vet utover state: innholdet (for pipette, trakt …) og hvor sterkt lys som treffer. */
 export interface Kontekst {
   visuell?: VesselVisual | null; storrelse?: string;
+  /** Løsningen ved minuspolen (venstre) og plusspolen (høyre) i et Hofmann-apparat. Utelatt når den er lik overalt. */
+  armer?: { venstre: VesselVisual; hoyre: VesselVisual };
   /** Ytre diameter i meter på det klemma eller stativringen holder. null = tom. */
   holdt?: number | null;
   /** Omdreininger per minutt for rørermagneten: state.ror på plata den ligger over. */

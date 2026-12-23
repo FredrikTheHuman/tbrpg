@@ -1,9 +1,13 @@
 /** «Sett opp»: alt som står på benken, skal synes i den delen av bildet panelet ikke dekker. */
+import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { FORSOK } from '../src/handbook/index.ts';
-import { heleBenken, medAlle, Runner, utsnitt } from '../src/handbook/runner.ts';
+import { Regi } from '../src/handbook/regi.ts';
+import { heleBenken, Runner } from '../src/handbook/runner.ts';
 import { hoydeAv } from '../src/lab/catalog.ts';
 import { World } from '../src/lab/world.ts';
+import { Kamerastyring } from '../src/render/scene/kamera.ts';
+import { SKJERMER } from './kamera-hjelp.ts';
 
 /** Hvor langt ut i bildet punktet havner: 1 er kanten. */
 function plass(p: readonly number[], u: ReturnType<typeof heleBenken>, [az, el]: [number, number], v: { fov: number; aspekt: number }) {
@@ -20,17 +24,22 @@ describe('utsnittet av benken', () => {
     }
     expect(ute).toEqual([]);
   });
-  it('når et forsøk viser flere ting på nært hold, får alle plass over avspilleren', () => {
-    const ute: string[] = [], u16 = { fov: 23.4, aspekt: 2.27 }; let rygget = 0; // 1280 × 720 med avspilleren framme
+  // Regissøren i handbook/regi.ts regner ut bildet nå. Her prøves den mot selve kameraet i three, med alle panelene.
+  it.each(Object.entries(SKJERMER))('når et forsøk viser flere ting på nært hold, får alle plass i den frie delen (%s)', (_navn, s) => {
+    const ute: string[] = [], k = new PerspectiveCamera(s.fov, s.b / s.h, 0.02, 14), kam = new Kamerastyring(k), q = new Vector3(); kam.storrelse(s.b, s.h); kam.settFritt(s); let flere = 0;
     for (const f of FORSOK) {
-      const w = new World(); new Runner(w).settOpp(f);
-      for (const [nr, s] of f.steg.entries()) for (const a of s.handlinger) if (a.a === 'kamera' && a.avstand && Array.isArray(a.mot) && a.mot.length > 1 && typeof a.mot[0] === 'string') {
-        const ider = (a.mot as string[]).filter((id) => w.objekt(id)), vinkel = a.vinkel ?? [10, 13], u0 = utsnitt(w, a, u16), u = medAlle(w, ider, u0, u16), avstand = Math.hypot(...u.pos.map((x, i) => x - u.mot[i])); if (u !== u0) rygget++;
-        for (const id of ider) { const o = w.objekt(id)!, p = w.worldPose(id), H = hoydeAv(o) / 2, m = plass(p.pos.map((x, i) => x + p.opp[i] * H), { mot: u.mot, avstand }, vinkel, u16); if (Math.max(...m) > 1) ute.push(`${f.id} ${nr + 1}: ${id} ${m.map((x) => x.toFixed(2))}`); }
+      const w = new World(), r = new Regi(w); new Runner(w).settOpp(f); r.skjerm = s;
+      for (const [nr, st] of f.steg.entries()) for (const a of st.handlinger) if (a.a === 'kamera' && Array.isArray(a.mot) && typeof a.mot[0] === 'string') {
+        const ider = (a.mot as string[]).filter((id) => w.objekt(id)), X = ider.map((id) => w.worldPose(id).pos[0]); if (ider.length < 2 || (s.b < 600 && Math.max(...X) - Math.min(...X) > 0.55)) continue; flere++; // hele benken får ikke plass i bredden på en mobil
+        const b = r.kamera(a); kam.fra(b.pos, b.mot); kam.straks();
+        for (const id of ider) {
+          const o = w.objekt(id)!, p = w.worldPose(id), H = hoydeAv(o) / 2; q.set(...(p.pos.map((x, i) => x + p.opp[i] * H) as [number, number, number])).project(k);
+          const x = ((q.x + 1) / 2) * s.b, y = ((1 - q.y) / 2) * s.h; if (x < s.venstre || x > s.b - s.hoyre || y < s.topp || y > s.h - s.bunn) ute.push(`${f.id} ${nr + 1}: ${id} ${x.toFixed(0)}, ${y.toFixed(0)}`);
+        }
       }
     }
-    expect(ute).toEqual([]); expect(rygget).toBeGreaterThan(50);
-  });
+    expect(ute).toEqual([]); expect(flere).toBeGreaterThan(400);
+  }, 60000);
   it('er like stort uansett hvor på benken glasset står, og går ikke for nær', () => {
     const en = (x: number) => { const w = new World(); w.do({ a: 'ta-fram', type: 'begerglass', id: 'b', at: [x, 0.05] }, { straks: true }); return heleBenken(w, [0, 14], { fov: 32, aspekt: 1.6 }); };
     expect(en(0).avstand).toBeGreaterThan(0.65); expect(en(0).avstand).toBeLessThan(1.2); expect(Math.abs(en(0).mot[0])).toBeLessThan(0.01); expect(en(0.6).mot[0]).toBeGreaterThan(0.1);

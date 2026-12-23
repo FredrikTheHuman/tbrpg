@@ -12,6 +12,7 @@ import type { LabObject } from './types.ts';
 import { stor } from '../chem/tekst.ts';
 import { klem } from './geom.ts';
 import { profileRadius } from './profiles.ts';
+import { kuldesprekk } from './uhell-regler.ts';
 import type { World } from './world.ts';
 
 type Beholder = LabObject & { mix: Mixture };
@@ -62,17 +63,20 @@ export function rorvegg(w: World, o: Beholder, g: Flater, h: number, dt: number)
  * (3,3 mot 9 · 10⁻⁶ K⁻¹). Et tynt rør av vanlig glass tåler rundt 100 K. Et rør av borsilikat går først når det nesten gløder, for da er
  * det et damplag mellom vannet og glasset (anslag).
  */
-export const sprekkgrense = (o: LabObject): number => (o.storrelse === VANLIG_GLASS ? 110 : 600);
+export const sprekkgrense = (o: LabObject): number => (erRor(o) ? (o.storrelse === VANLIG_GLASS ? 110 : 600) : profilAv(o)?.material === 'porselen' ? 300 : profilAv(o)?.material === 'glass' ? (TYNT.has(o.type) ? 200 : 120) : Infinity);
+/** Vide glass av borsilikat er laget for å varmes. De store flatene strekkes mer enn et smalt rør. Tykt glass, som i flasker og skåler, tåler minst (anslag). */
+const TYNT = new Set(['begerglass', 'erlenmeyerkolbe', 'rundkolbe', 'sugekolbe', 'destillasjonskolbe']);
 export const VANLIG_GLASS = '16x160-vanlig';
 
 /** Temperaturen i glassveggen der væska treffer, K. */
 export const veggtemperatur = (w: World, o: Beholder): number => Math.max(o.mix.state.T, w.rt(o.id).Tvegg ?? 0);
 
-/** Kald væske på varmt glass. true når røret sprakk. */
-export function sprekker(w: World, o: Beholder, Tkald: number): boolean {
-  if (!erRor(o) || o.state.sprukket || veggtemperatur(w, o) - Tkald < sprekkgrense(o)) return false;
+/** Kald væske på varmt glass. true når glasset sprakk. Tfor er temperaturen før væska begynte å renne i. */
+export function sprekker(w: World, o: Beholder, Tkald: number, Tfor = 0): boolean {
+  const Tv = Math.max(veggtemperatur(w, o), Tfor); if (o.state.sprukket || Tv - Tkald < sprekkgrense(o)) return false;
   o.state.sprukket = true; w.lyd('klirr', o.id, 1);
-  w.melding('fare', `${stor(w.navnB(o))} sprakk! Det kalde trakk innsiden av glasset sammen mens utsiden fortsatt var varm. ${o.storrelse === VANLIG_GLASS ? 'Borsilikatglass tåler mye mer enn vanlig glass, og brukes derfor til oppvarming.' : 'Også borsilikatglass sprekker når det er så varmt som dette.'} Bruk et nytt rør, og ta ikke på bitene.`, o.id);
+  w.melding('fare', `${stor(w.navnB(o))} sprakk! Det kalde trakk innsiden av glasset sammen mens utsiden fortsatt var varm. ${o.storrelse === VANLIG_GLASS ? 'Borsilikatglass tåler mye mer enn vanlig glass, og brukes derfor til oppvarming.' : 'Også glass og porselen som er laget for oppvarming, sprekker når det er så varmt som dette.'} Bruk et nytt, og ta ikke på bitene.`, o.id);
+  kuldesprekk(w, o, Tv, Tkald);
   return true;
 }
 /** Et sprukket rør holder ikke på noe: væska renner ut på benken eller i det røret står i. */

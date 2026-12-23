@@ -9,7 +9,7 @@ import { FELLES } from './glsl.ts';
 const G = 9.81;
 
 /** Optikken i en liten væskekropp: speiling, omvendt bilde av bakgrunnen, farge etter tykkelse, grums. */
-const KROPP = /* glsl */ `
+export const KROPP = /* glsl */ `
 uniform vec3 uSigma,uSpredF; uniform float uTurb; uniform vec3 uLysR; uniform mat4 projectionMatrix;
 vec3 lysOgGrums(vec3 bak, vec3 N, vec3 V, float cm){
   float c=clamp(dot(N,V),0.,1.), F=fresnel(c,1.333);
@@ -40,7 +40,7 @@ vec3 vaeskekropp(vec3 N, vec3 V, float cm, vec2 frag, float bryt, mat3 tilSyn){
   }
   return lysOgGrums(bak,N,V,cm);
 }`;
-const kroppUniforms = () => ({ uSigma: { value: v3() }, uSpredF: { value: v3(0.9, 0.9, 0.9) }, uTurb: { value: 0 }, uLysR: { value: v3(-0.6, 0.75, 0.45).normalize() } });
+export const kroppUniforms = () => ({ uSigma: { value: v3() }, uSpredF: { value: v3(0.9, 0.9, 0.9) }, uTurb: { value: 0 }, uLysR: { value: v3(-0.6, 0.75, 0.45).normalize() } });
 
 export interface Vaeskefarge { /** Absorpsjon per cm (LiquidLayerVisual.sigma) */ sigma: Rgb; turbiditet: number; spredfarge: Rgb }
 const settFarge = (u: Record<string, { value: any }>, p: Vaeskefarge) => {

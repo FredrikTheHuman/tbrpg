@@ -882,8 +882,8 @@ const BRENSELCELLE: Forsok = {
       forvent: [{ hva: 'Løsningen er sterkt sur', c: { t: 'pH', obj: 'kar', op: '<', v: 0.3 } }],
     },
     {
-      tekst: 'Senk hver målesylinder ned i syra til den er helt full, snu den opp ned mens åpningen er under væska, og sett den over hver sin elektrode.',
-      tips: 'Hold for åpningen med fingeren mens du snur, så blir det ikke med luft. Er det ei luftboble i toppen, leser du av for mye gass. Da må du begynne på nytt.',
+      tekst: 'Ta litt syre fra karet med et lite begerglass, og fyll en målesylinder helt til randen. Hold for åpningen med en propp, snu sylinderen opp ned, og senk åpningen ned i syra. Ta ut proppen under væska, og sett sylinderen over den ene elektroden. Gjør det samme med den andre.',
+      tips: 'Bruk hansker, og ikke hold for med fingeren. Syra irriterer huden. Er det ei luftboble i toppen, leser du av for mye gass. Da må du begynne på nytt.',
       handlinger: [
         { a: 'kamera', mot: ['kar', 'ror_o2'], vinkel: [2, 14] },
         { a: 'plasser', id: 'ror_o2', i: 'oksygen' },
@@ -1368,12 +1368,16 @@ const FARTSLOV: Forsok = {
       forvent: [{ hva: 'Absorbansen etter 240 s svarer til k = 0,10–0,14 L/(mol·s)', c: viser('foto', ...restA(0.04, 240)) }],
     },
     {
-      tekst: 'Serie 4: Bruk natriumhydroksid på 0,20 mol/L. Les av etter 30 sekunder og så hvert 20. sekund i to minutter.',
+      tekst: 'Serie 4: Bruk natriumhydroksid på 0,20 mol/L. Les av etter 30 sekunder og så hvert 20. sekund i to minutter. La glassene stå til det har gått seks minutter, og sammenlikn dem.',
       tips: 'Her haster det. Ha kyvetten klar, og la én lese tida og en annen absorbansen.',
-      handlinger: [...bland(SERIER[3]), ...folg(SERIER[3]), { a: 'kamera', mot: ['cv1', 'cv4'], avstand: 0.6, vinkel: [2, 16] }, { a: 'vent', s: 4, fart: 1 }],
-      observer: 'Fargen forsvinner mens du ser på. De fire glassene står nå med hver sin styrke, etter hvor sterk luta er og hvor lenge de har stått.',
-      ferdig: og({ t: 'plassert', obj: 'kyv4', i: 'foto' }, viser('klokke', 115, 1e6)),
-      forvent: [{ hva: 'Absorbansen etter 120 s svarer til k = 0,09–0,14 L/(mol·s)', c: { t: 'maler', obj: 'foto', min: restA(0.1, 128)[0], max: 1.02 * Math.exp(-0.09 * 0.1 * 120) } }],
+      handlinger: [...bland(SERIER[3]), ...folg(SERIER[3]), { a: 'kamera', mot: ['cv1', 'cv4'], avstand: 0.6, vinkel: [2, 16] },
+        { a: 'vent', til: viser('klokke', 360, 1e6), maks: 300, fart: 20 }, les('foto', 'A(590), 0,100 OH⁻, 360 s'), { a: 'vent', s: 4, fart: 1 }],
+      observer: 'Etter to minutter er to tredeler av fargen borte, og etter seks minutter er glass 4 nesten fargeløst. De tre andre har stått mye lenger, men har mer farge igjen.',
+      ferdig: og({ t: 'plassert', obj: 'kyv4', i: 'foto' }, viser('klokke', 350, 1e6)),
+      forvent: [
+        { hva: 'Absorbansen etter 360 s svarer til k = 0,09–0,14 L/(mol·s)', c: { t: 'maler', obj: 'foto', min: restA(0.1, 400)[0], max: 1.02 * Math.exp(-0.09 * 0.1 * 360) } },
+        { hva: 'Glass 4 er nesten fargeløst, og glass 1 er fortsatt tydelig farget', c: og(farge('cv1', [215, 295], 0.35), { t: 'farge', obj: 'cv4', metningMax: 0.14, lyshetMin: 0.85 }) },
+      ],
     },
   ],
   graf: { x: 'tid', kilde: 'klokke', y: ['foto'], xNavn: 'Tid (s)', yNavn: 'Absorbans ved 590 nm' },
@@ -1602,10 +1606,10 @@ const INDIKATOR: Forsok = {
     },
   ],
   resultat: [
-    'Glass 5 som eksempel: A = 0,571. Med A_syre = 0,002 og A_base = 1,329 blir forholdet [In⁻]/[HIn] = (0,571 − 0,002)/(1,329 − 0,571) = 0,751. pH var 6,89, så pKa = 6,89 − log 0,751 = 7,01.',
-    'De ni bufferne gir pKa 7,06, 7,04, 7,03, 7,02, 7,01, 7,00, 6,99, 7,00 og 6,97. Gjennomsnittet er 7,01. Tabellverdien er 7,1.',
+    'Glass 5 som eksempel: A = 0,556. Med A_syre = 0,002 og A_base = 1,296 blir forholdet [In⁻]/[HIn] = (0,556 − 0,002)/(1,296 − 0,556) = 0,749. pH var 6,89, så pKa = 6,89 − log 0,749 = 7,02.',
+    'De ni bufferne gir pKa 7,07, 7,04, 7,03, 7,02, 7,02, 7,00, 7,00, 7,00 og 6,98. Gjennomsnittet er 7,02. Tabellverdien er 7,1.',
     'Tegn log([In⁻]/[HIn]) mot pH. Punktene ligger på en rett linje med stigningstall 1,05, og den krysser null ved pH 7,0. Bufferlikningen sier at stigningstallet skal være 1.',
-    'Forholdet går fra 0,08 i glass 1 til 6,8 i glass 9. Øyet ser bare gult når det er ti ganger så mye av syreformen, og bare blått når det er ti ganger så mye av baseformen. Derfor dekker omslaget omtrent én pH-enhet på hver side av pKa.',
+    'Forholdet går fra 0,08 i glass 1 til 6,7 i glass 9. Øyet ser bare gult når det er ti ganger så mye av syreformen, og bare blått når det er ti ganger så mye av baseformen. Derfor dekker omslaget omtrent én pH-enhet på hver side av pKa.',
   ],
   ligninger: ['HIn(aq) ⇌ H⁺(aq) + In⁻(aq)', 'H₂PO₄⁻(aq) ⇌ H⁺(aq) + HPO₄²⁻(aq)'],
   sporsmal: [
@@ -1613,7 +1617,7 @@ const INDIKATOR: Forsok = {
     { q: 'Hvorfor passer bromtymolblått når du titrerer en sterk syre med en sterk base?', a: 'Ekvivalenspunktet er ved pH 7, og indikatoren skifter farge rundt pKa, som også er nær 7. Omslaget kommer midt i det bratte pH-spranget.' },
     { q: 'Hvorfor endrer ikke indikatoren pH i bufferen, enda den er en syre?', a: 'Det er omtrent 0,03 mmol/L indikator og 50 mmol/L fosfat. Bufferen har mer enn nok å ta av.' },
     { q: 'Kan du finne pKa rett fra en graf av A mot pH?', a: 'Ja. Der absorbansen ligger midt mellom A_syre og A_base, er det like mye av de to formene. Da er log 1 = 0 og pH = pKa.' },
-    { q: 'En løsning med bromtymolblått har A = 0,40 når A_syre = 0 og A_base = 1,33. Hva er pH?', a: 'Forholdet er 0,40/(1,33 − 0,40) = 0,43. pH = 7,0 + log 0,43 = 6,6.' },
+    { q: 'En løsning med bromtymolblått har A = 0,40 når A_syre = 0 og A_base = 1,30. Hva er pH?', a: 'Forholdet er 0,40/(1,30 − 0,40) = 0,44. pH = 7,0 + log 0,44 = 6,6.' },
   ],
   feilkilder: [
     'Langt fra pKa er det nesten bare én av formene. Da blir forholdet et lite tall delt på et stort, og små målefeil gir store utslag.',

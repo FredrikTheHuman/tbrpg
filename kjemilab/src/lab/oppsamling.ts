@@ -7,7 +7,7 @@ import type { Driver } from './actions.ts';
 import { hoydeAv, profilAv, rRand, utstyr } from './catalog.ts';
 import { proppTil } from './catalog-fag.ts';
 import { add, klem, qMul, qZ, rot, sub, type Quat } from './geom.ts';
-import { bruk, vei } from './grep.ts';
+import { bruk, hent, vei, type Redskap } from './grep.ts';
 import type { Activity, LabObject, Pose, Vec3 } from './types.ts';
 import { pose, type World } from './world.ts';
 
@@ -45,10 +45,12 @@ export function snuNed(w: World, o: Beholder, kar: Beholder, act: Activity, plas
   }
 
   // Røret holdes foran karet mens det fylles, så lukkes det, snus over karet og senkes rett ned.
-  const plate = rRand(po) > 0.0125, lukk = { type: plate ? 'glassplate' : 'propp' }, foran = pose([K.pos[0], K.pos[1] + 0.012, K.pos[2] + Rk + r + 0.03], K.quat), F0 = add(foran.pos, [0, L / 2, 0]);
+  const plate = rRand(po) > 0.0125, lukk: Redskap = plate ? { type: 'glassplate' } : hent(w, 'propp'), foran = pose([K.pos[0], K.pos[1] + 0.012, K.pos[2] + Rk + r + 0.03], K.quat), F0 = add(foran.pos, [0, L / 2, 0]);
   const T = { inn: 1, fyll: klem(1.2 + plass / 60, 1.8, 3.4), lukk: 0.8, over: 0.8, snu: 1.3, senk: 1, ta: 0.9, ned: 1 }, navn = Object.keys(T) as (keyof typeof T)[], alt = navn.reduce((a, k) => a + T[k], 0), H = kant + 0.03 + L / 2, inn = vei(start, [[T.inn, foran]]);
+  if (lukk.id) w.krev(lukk.id).storrelse = proppTil(2 * rRand(po)); // de henger i samme skuff, så man tar den som passer
+  let sist: Pose | undefined;
   act.data = { fase: 'inn', kar: kar.id, helle: null };
-  return { varighet: alt, holder: [o.id], steg: (_dt, x) => {
+  return { varighet: alt, holder: lukk.id ? [o.id, lukk.id] : [o.id], steg: (_dt, x) => {
     let t = x.t, k = 0; while (k < navn.length - 1 && t >= T[navn[k]]) t -= T[navn[k++]];
     const f = navn[k], u = klem(t / T[f], 0, 1), s = jevn(u), d = x.data; d.fase = f;
     // Glasset det helles fra, kommer inn mens røret føres på plass, og går ut igjen når det er fullt.
@@ -64,8 +66,8 @@ export function snuNed(w: World, o: Beholder, kar: Beholder, act: Activity, plas
     if (k >= 2 && k < 7) { // lukket sitter i åpningen helt til den er under flata, og tas ut til siden og opp
       const P = w.worldPose(o.id), i = add(P.pos, rot(P.quat, [0, L + (plate ? 0.0012 : -0.006), 0])), ut = f === 'ta' ? u : 0, side = Math.min(rb * 0.75, r + 0.022), q = f === 'ta' ? qMul(P.quat, qZ(0.9 * jevn(ut * 2))) : P.quat;
       const p: Vec3 = ut === 0 ? i : [i[0], i[1] - (plate ? 0.002 : 0.012) * jevn(ut * 4) + (kant + 0.05 - i[1]) * jevn((ut - 0.35) / 0.55), i[2] + side * jevn(ut / 0.45)];
-      bruk(w, x, lukk, pose(p, q), f === 'lukk' ? u / 0.8 : f === 'ta' ? 1 - klem((u - 0.85) / 0.15, 0, 0.3) : 1, { storrelse: plate ? undefined : proppTil(2 * rRand(po)) });
-    } else delete d.redskap;
+      sist = pose(p, q); bruk(w, x, lukk, sist, f === 'lukk' ? u / 0.8 : f === 'ta' ? 1 - klem((u - 0.85) / 0.15, 0, 0.3) : 1, lukk.id ? {} : { storrelse: plate ? undefined : proppTil(2 * rRand(po)) });
+    } else { delete d.redskap; if (lukk.id && sist) bruk(w, x, lukk, sist, 0.7 * (1 - u)); } // proppen legges tilbake på benken
     return (ferdig = x.t >= alt);
   }, slutt };
 }

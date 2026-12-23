@@ -9,7 +9,7 @@ src/chem/      kjemikjernen: ren TS, kjører i Node. types.ts er kontrakten.
 src/lab/       labverdenen: utstyr, spor, handlinger, instrumenter. Hodeløs. types.ts er kontrakten.
 src/render/    three.js. Leser World og Mixture.visual(); endrer aldri kjemi.
 src/ui/        DOM-panelene.
-src/handbook/  forsøk som data + runner. types.ts er kontrakten.
+src/handbook/  forsøk som data + runner. regi.ts bestemmer hvor kameraet står, for den frie delen av skjermen. types.ts er kontrakten.
 dev/           isolerte testsider (dev/glass.html …) for én del om gangen.
 tools/         Blender-skript og skjermbildeverktøy.
 tests/         vitest.

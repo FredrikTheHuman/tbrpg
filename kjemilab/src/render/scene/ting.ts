@@ -1,9 +1,9 @@
 /** Ett objekt på benken: glasset eller modellen, og hvor det står akkurat nå på skjermen. */
-import { Quaternion, Vector3, type Object3D } from 'three';
+import { Quaternion, Vector3, type Mesh, type Object3D } from 'three';
 import type { VesselVisual } from '../../chem/types.ts';
 import { anker, erFingerklemme, FOTPLATE, hoydeAv, modellAv, profilAv, rRand, utstyr } from '../../lab/catalog.ts';
 import { profileRadius } from '../../lab/profiles.ts';
-import type { LabObject, Pose } from '../../lab/types.ts';
+import type { Avlesning, LabObject, Pose } from '../../lab/types.ts';
 import type { Kontekst, UtstyrInstans } from '../equipment.ts';
 import { kapillarprove } from '../equipment-ekstra.ts';
 import { VesselView } from '../vessel/VesselView.ts';
@@ -41,6 +41,12 @@ export class Ting {
   private lokk: UtstyrInstans | null = null;
   /** Filterpapir som ligger på et urglass. */
   private papir: Papirark | null = null; private sprekk: Sprekk | null = null; private streker: Tusjstreker | null = null; private rim: Rim | null = null;
+  /** Innholdet slik det sist ble tegnet. */
+  vist: VesselVisual | null = null;
+  /** Siste avlesning, til sakte film. */
+  lest: Avlesning | null = null;
+  /** Skårene som ligger igjen når glasset er knust. */
+  skaar: Mesh | null = null;
   readonly modell: string;
   readonly fx: Kareffekter;
 
@@ -108,6 +114,8 @@ export class Ting {
     }
     this.object.position.copy(f.p); this.object.quaternion.copy(f.q); this.object.updateMatrixWorld(true);
   }
+  /** Nettene som kan pekes på. */
+  get pekbare(): Mesh[] { return this.skaar ? [this.skaar] : this.view ? [this.view.mesh] : this.inst!.pick; }
   get iRo() { return this.rolig >= 0.4 && !this.styrt; }
 
   /** Saltbroen står med ett bein i hvert glass. */
@@ -122,6 +130,7 @@ export class Ting {
   oppdater(dt: number, etiketter: boolean) {
     const w = this.c.world, o = this.o, s = o.state;
     if (this.view) {
+      this.object.visible = !s.knust; if (s.knust) return;
       if (this.lokk) this.lokk.object.visible = !!s.lokk;
       if (s.papir && !this.papir) { this.papir = new Papirark(this.view.profile); this.object.add(this.papir.mesh); } else if (!s.papir && this.papir) { this.papir.dispose(); this.papir = null; }
       this.papir?.sett((o.mix?.volume ?? 0) > 0.05);
@@ -134,11 +143,13 @@ export class Ting {
       if (s.rim || this.rim) { if (!this.rim) { this.rim = new Rim(v.profile); this.object.add(this.rim.mesh); } const bad = o.parent?.slot === 'bad' ? w.objekt(o.parent.id) : undefined; this.rim.mesh.userData.bakGlass = !!bad; this.rim.sett(s.rim ?? 0, w.niva(o), bad ? w.worldPose(bad.id).pos[1] + w.niva(bad) - w.worldPose(o.id).pos[1] : 0); }
       if (s.kran !== undefined) v.setKran(Math.max(s.kran, s.lufting ?? 0)); if (s.kork !== undefined) v.setKork(!!s.kork); if (s.lokk !== undefined) v.setLokk(!!s.lokk); if (o.type === 'gassproyte') v.setStempel(s.mL ?? 0);
       const sp = w.spor(o); v.underlag = sp && sp.kind === 'på' && o.parent!.slot !== 'fot' ? Math.max(0, this.object.position.y - (this.styrt ? 0.03 : 0)) : o.parent?.slot === 'fot' ? FOTPLATE : sp?.kind === 'under' ? (this.styrt || w.rt(o.id).holdt || w.rt(o.id).anim ? v.underlag : w.worldPose(o.id).pos[1]) : 0;
-      v.dugg = typeof s.dugg === 'number' && s.dugg > 0 ? s.dugg : null; this.rorer(v); v.blandetid += (0.14 - v.blandetid) * Math.min(1, dt * 0.4); if (vis.omroring > 0.25) v.blandetid = Math.min(v.blandetid, 0.4); v.update(vis, dt);
+      v.dugg = typeof s.dugg === 'number' && s.dugg > 0 ? s.dugg : null; this.rorer(v); v.blandetid += (0.14 - v.blandetid) * Math.min(1, dt * 0.4); if (vis.omroring > 0.25) v.blandetid = Math.min(v.blandetid, 0.4);
+      if (s.armer && v.profile.form?.type === 'u') { const h = w.visuellArm(o.id, 'hoyre'), a = w.visuellArm(o.id, 'venstre'); v.hoyre = h.lag[0] ?? null; vis = { ...vis, lag: vis.lag.map((l, i) => (i || !a.lag[0] ? l : { ...a.lag[0], volume: l.volume })) }; } else v.hoyre = null;
+      v.update(vis, dt); this.vist = vis;
       return;
     }
     const i = this.inst!; i.settKontakt(this.object.position.y > 0.004 || (this.styrt && this.object.position.y > 0.002) ? 0 : 1);
-    i.update(s, w.reading(o.id), dt, this.kontekst());
+    this.lest = w.reading(o.id); i.update(s, this.lest, dt, this.kontekst());
   }
   private rorer(v: VesselView) {
     const w = this.c.world, id = this.o.id, rpm = plateRpm(this); let stav = false;
@@ -152,6 +163,7 @@ export class Ting {
     const w = this.c.world, o = this.o, k: Kontekst = { storrelse: o.storrelse };
     if (o.mix) { k.visuell = w.visuell(o.id); if (this.filter) k.visuell = this.filter(k.visuell); }
     if (this.innhold) k.visuell = this.innhold === 'tom' ? null : this.innhold;
+    if (o.mix && o.state.armer && !this.innhold && !this.filter) k.armer = { venstre: w.visuellArm(o.id, 'venstre'), hoyre: w.visuellArm(o.id, 'hoyre') };
     switch (o.type) {
       case 'klemme': case 'kolbeklemme': case 'byretteklemme': case 'stativring': {
         const b = w.barn(o.id).find((x) => x.parent!.slot !== 'under'), t = b && this.c.ting.get(b.id); k.holdt = null;

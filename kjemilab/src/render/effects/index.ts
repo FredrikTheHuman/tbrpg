@@ -18,4 +18,6 @@ export * from './vaeske.ts';
 export * from './felling.ts';
 export * from './metall.ts';
 export * from './skum.ts';
+export * from './metallvekst.ts';
 export * from './karbonsoyle.ts';
+export * from './uhell.ts';

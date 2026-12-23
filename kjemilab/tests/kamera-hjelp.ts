@@ -1,0 +1,54 @@
+/**
+ * Spiller et forsøk slik appen gjør i «Vis meg», og regner ut hvor det eleven skal se, havner på skjermen når det skjer.
+ * Utenfor den frie delen, for lite eller bak noe annet er en feil. Uten grafikk, og for flere skjermer på én gang.
+ */
+import { dom, fokus, mildt, Regi, type Bilde, type Del, type Skjerm } from '../src/handbook/regi.ts';
+import { Runner } from '../src/handbook/runner.ts';
+import type { Forsok, Steg } from '../src/handbook/types.ts';
+import type { Action, Activity } from '../src/lab/types.ts';
+import { World } from '../src/lab/world.ts';
+
+/** Målt i appen med stegpanelet framme. */
+export const SKJERMER: Record<string, Skjerm> = {
+  pc: { b: 1280, h: 720, venstre: 100, hoyre: 0, topp: 58, bunn: 200, fov: 32 },
+  nettbrett: { b: 1024, h: 768, venstre: 96, hoyre: 0, topp: 58, bunn: 240, fov: 32 },
+  mobil: { b: 390, h: 844, venstre: 0, hoyre: 0, topp: 54, bunn: 320, fov: 32 },
+};
+export interface Kamerafeil { skjerm: string; steg: number; hva: string; hvorfor: string; id: string; tall: number }
+export interface Kamerarapport { id: string; feil: Kamerafeil[]; /** Hvor mange ganger kameraet flyttet seg av seg selv, utenom kamerahandlingene. */ flytt: number; handlinger: number; ferdig: boolean; grunn?: string }
+
+/** Én regissør for hver skjerm, som alle ser det samme. Den første er den avspilleren hører på. */
+class Flere extends Regi {
+  alle: [string, Regi][];
+  constructor(w: World, skjermer: Record<string, Skjerm>) { super(w); this.alle = Object.entries(skjermer).map(([n, s]) => { const r = new Regi(w); r.skjerm = s; return [n, r]; }); this.skjerm = this.alle[0][1].skjerm; }
+  private hver(f: (r: Regi) => Bilde | null): Bilde | null { const l = this.alle.map(([, r]) => f(r)); this.bilde = this.alle[0][1].bilde; return l[0]; }
+  override kamera(...a: Parameters<Regi['kamera']>): Bilde { return this.hver((r) => r.kamera(...a))!; }
+  override start(x: Activity): Bilde | null { return this.hver((r) => r.start(x)); }
+  override underveis(x: Activity): Bilde | null { return this.hver((r) => r.underveis(x)); }
+  override slutt(x: Activity): Bilde | null { return this.hver((r) => r.slutt(x)); }
+  override stegslutt(s: Steg): Bilde | null { return this.hver((r) => r.stegslutt(s)); }
+}
+
+/** Det som må synes når handlingen begynner. Ledninger, glass som bare flyttes, og avfallsglasset er ikke det steget handler om. */
+function maaSes(w: World, x: Activity): Del[] {
+  const a = x.action; if (['koble', 'plasser', 'rør', 'filtrer', 'tørk', 'puss', 'tenn', 'skyll', 'merk', 'bøy'].includes(a.a)) return [];
+  return fokus(w, x).filter((d) => !/avfall|skyll/i.test(w.objekt(d.id)?.etikett ?? ''));
+}
+/** Samme forsøk uten den lange ventingen. Kjemien prøves andre steder, og tingene står på samme sted. */
+const utenVenting = (f: Forsok, s: number): Forsok => ({ ...f, steg: f.steg.map((t) => ({ ...t, handlinger: t.handlinger.map((a) => (a.a === 'vent' ? { ...a, s: Math.min(a.s ?? Infinity, s), fart: 1 } : a)) })) });
+export function spillMedKamera(hele: Forsok, skjermer = SKJERMER, vent = 4, dt = 0.25): Kamerarapport {
+  const f = vent < Infinity ? utenVenting(hele, vent) : hele;
+  const w = new World(), r = new Runner(w), regi = (r.regi = new Flere(w, skjermer)), feil: Kamerafeil[] = []; let flytt = 0, handlinger = 0, egen = false;
+  const sjekk = (steg: number, hva: string, D: Del[]) => { if (D.length) for (const [n, g] of regi.alle) { const s = dom(w, D, g.bilde!, g.skjerm, mildt(D) * 0.9); if (!s.ok) feil.push({ skjerm: n, steg: steg + 1, hva, hvorfor: s.hvorfor!, id: s.id!, tall: +(s.tall ?? 0).toFixed(2) }); } };
+  const kort = (a: Action) => { const { a: navn, ...x } = a as { a: string; [k: string]: unknown }; return `${navn} ${['id', 'fra', 'til', 'verktoy', 'i', 'trakt', 'byrette'].map((k) => x[k]).filter((v) => typeof v === 'string').join('>')}`; };
+  let sist: { steg: number; x: Activity } | null = null;
+  const se = () => { if (sist) { const { steg, x } = sist; sist = null; sjekk(steg, kort(x.action), maaSes(w, x)); } };
+  r.on('handling', ({ steg, activity: x, fase }) => { if (fase === 'start') { se(); egen = x.action.a === 'kamera'; if (!egen && x.action.a !== 'si') { handlinger++; sist = { steg, x }; } } else if (sist?.x === x) se(); });
+  r.on('bilde', () => { if (!egen) flytt++; egen = false; });
+  r.on('utfort', ({ steg }) => { se(); etter = steg; }); let etter = -1;
+  r.start(f, 'demo');
+  const pause = r as unknown as { pauseIgjen: number }; // lesepausene hoppes over
+  for (let i = 0; i < 60000 && !r.ferdig && !r.feil; i++) { if (vent < Infinity) pause.pauseIgjen = Math.min(pause.pauseIgjen, 0.2); r.kjor(dt, { budsjettMs: Infinity }); if (sist && sist.x.varighet < 60 && sist.x.t > sist.x.varighet * 0.6) se(); if (etter >= 0) { sjekk(etter, 'slutten av steget', regi.stegdeler(f.steg[etter])); etter = -1; } }
+  if (r.feil && vent < Infinity) return spillMedKamera(hele, skjermer, Infinity, dt); // noen få forsøk trenger det som skjer mens man venter
+  return { id: f.id, feil, flytt, handlinger, ferdig: r.ferdig, grunn: r.feil ? `steg ${r.feil.steg + 1}, handling ${r.feil.nr + 1}: ${r.feil.grunn}` : undefined };
+}

@@ -131,7 +131,7 @@
 
 .kl kbd { font: inherit; font-size: 13px; font-weight: 600; min-width: 1.7em; padding: 1px 5px; border: 1px solid var(--strek-2); border-bottom-width: 2px; border-radius: 4px; color: var(--blekk-2); text-align: center; display: inline-block; background: var(--papir); }
 @media (prefers-reduced-motion: no-preference) {
-  .kl .panel, .kl .inspektor, .kl .varsel { animation: kl-inn .18s cubic-bezier(.2, .7, .3, 1); }
+  .kl .panel, .kl .inspektor, .kl .varsel, .kl .avspiller .slutning:not(.venter) { animation: kl-inn .18s cubic-bezier(.2, .7, .3, 1); }
   @keyframes kl-inn { from { opacity: 0; transform: translateY(6px); } }
 }
 @media (forced-colors: active) { .kl .panel, .kl .skinne, .kl .topp, .kl .inspektor, .kl .bunn > * { border: 1px solid CanvasText; } }

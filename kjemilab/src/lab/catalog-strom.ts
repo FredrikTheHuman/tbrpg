@@ -19,15 +19,15 @@ export const PAERER: Record<string, { V: number; A: number }> = { '2.5': { V: 2.
 export const PAERESTR = ['2.5', '6', '12'].map((id) => ({ id, navn: `${id.replace('.', ',')} V / ${String(PAERER[id].A).replace('.', ',')} A` }));
 
 /** Formene elektrodene finnes i: flate per cm dybde (cm²), volum (cm³), halv bredde (m) og stoffet formen vanligvis er laget av. */
-export const ELEKTRODEFORM: Record<string, { navn: string; omkrets?: number; volum?: number; bredde: number; sub?: string }> = {
-  strimmel: { navn: 'Strimmel eller stang', bredde: 0.0075 },
-  plate: { navn: 'Plate, 100 × 40 mm', omkrets: 8.2, volum: 4, bredde: 0.02 },
+export const ELEKTRODEFORM: Record<string, { navn: string; omkrets?: number; volum?: number; bredde: number; /** Halve tykkelsen, m. Utelatt: rund, like tykk som den er bred. */ tykkelse?: number; sub?: string }> = {
+  strimmel: { navn: 'Strimmel eller stang', bredde: 0.0075, tykkelse: 0.0005 },
+  plate: { navn: 'Plate, 100 × 40 mm', omkrets: 8.2, volum: 4, bredde: 0.02, tykkelse: 0.0005 },
   spiker: { navn: 'Spiker, 100 × 4 mm', omkrets: 1.257, volum: 1.257, bredde: 0.002, sub: 'Fe' },
   galvanisert: { navn: 'Galvanisert spiker', omkrets: 1.257, volum: 1.257, bredde: 0.002, sub: 'Fe' },
   blyant: { navn: 'Blyantstift, 2 mm', omkrets: 0.628, volum: 0.314, bredde: 0.001, sub: 'C' },
   trad: { navn: 'Tråd, 1 mm', omkrets: 0.314, volum: 0.0785, bredde: 0.0005 },
   krok: { navn: 'Karbonstav på bøyd, isolert ledning', omkrets: 1.885, volum: 1.56, bredde: 0.003, sub: 'C' }, // peker opp fra bunnen av glasset
-  nokkel: { navn: 'Nøkkel', omkrets: 3.2, volum: 1.5, bredde: 0.0115, sub: 'Ni' }, // forniklet låsnøkkel, 95 mm
+  nokkel: { navn: 'Nøkkel', omkrets: 3.2, volum: 1.5, bredde: 0.0115, tykkelse: 0.0011, sub: 'Ni' }, // forniklet låsnøkkel, 95 mm
 };
 /** Over denne strømtettheten vokser metallet ut som løse korn, og under halvparten av den blir det tett. A/cm² (kobber i surt sulfatbad uten omrøring: grensestrømmen er 30–40 mA/cm²). */
 export const LOS = 0.036;

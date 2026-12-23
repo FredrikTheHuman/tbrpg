@@ -72,9 +72,15 @@ export function krokX(kar: LabObject, e: LabObject): number {
   return Math.max(0, Math.min(Math.max(Math.min(rRand(p), rb) * 0.62, R + 0.002), rb - R - 0.001));
 }
 
+/** En flat elektrode som henger bøyd over kanten, settes litt på skrå (rad), så man ser flaten og ikke bare kanten når man står foran benken. */
+export const PAA_SKRAA = 0.55;
+export const hengerFlat = (e: Pick<LabObject, 'type' | 'storrelse' | 'state'>): boolean => e.type === 'elektrode' && ['strimmel', 'plate'].includes(e.storrelse ?? 'strimmel') && e.state.sub !== 'C';
+
 /** En stav eller et rør som er satt ned i en beholder, lener seg mot kanten. */
 /** I den lave krystallisasjonsskåla henger det en kolbe i midten, så føleren står langs veggen. */
 const langsVeggen = (o: LabObject, b: LabObject) => o.type === 'glasskar' && o.storrelse === '900' && utstyr(b.type).tags.includes('sonde');
+/** Med lokk på isoporkoppen står føleren gjennom hullet midt i lokket. Uten lokk lener den seg mot kanten. */
+const gjennomLokket = (o: LabObject, b: LabObject) => o.type === 'kalorimeter' && !!o.state.lokk && utstyr(b.type).tags.includes('sonde');
 function lener(o: LabObject, b?: LabObject): number {
   const p = profilAv(o);
   if (!p || !b) return 0;
@@ -84,6 +90,7 @@ function lener(o: LabObject, b?: LabObject): number {
   const bp = profilAv(b), rb = bp ? Math.max(...bp.outer.map((q) => q[0])) * cm : 0.004;
   const topp = Math.min(p.height * cm, hoydeAv(b)), y0 = p.inner[0][1] * cm;
   if (topp - y0 < 0.01) return 0;
+  if (gjennomLokket(o, b)) return -Math.atan((0.25 * Math.max(0, rBunn(p) - rYtre(b))) / (p.height * cm - y0 - 0.008));
   if (langsVeggen(o, b)) return -Math.atan(Math.max(0, rRand(p) - rb - 0.92 * Math.max(0, rBunn(p) - rb)) / (topp - y0));
   return -Math.atan(Math.max(0, rRand(p) - rb + 0.25 * Math.max(0, rBunn(p) - rb)) / (topp - y0));
 }
@@ -286,9 +293,11 @@ const iKlemme = (ank: string): Pick<SlotDef, 'pos' | 'tilt'> => ({
  */
 export const klemmeRotY = (type: EquipmentId): number => (type === 'byretteklemme' ? 0 : type === 'kolbeklemme' ? 1.25 : 0.733);
 
+const PAA_BREDSIDEN: Quat = qMul(qZ(-Math.PI / 2), qY(-Math.PI / 2));
 /** Hvordan ting ligger når de ligger løst på benken: spisse og lange ting legges ned, midtpunktet i pos. */
 export function hvile(o: LabObject): { quat: Quat; loft: number; forskyv: Vec3; halvlengde: number; halvbredde: number } {
   const d = utstyr(o.type), info = d.modell ? MODELL_INFO[modellAv(o)] : undefined;
+  if (o.state.veltet && !o.parent) { const H = hoydeAv(o), r = info ? Math.max(-info.min[0], info.max[0], 0.004) : rYtre(o); return { quat: qZ(-Math.PI / 2), loft: r, forskyv: [-H / 2, 0, 0], halvlengde: H / 2, halvbredde: r }; } // slått over ende
   const ligger = info?.ligger ?? (LIGGER.has(o.type) && !(o.type === 'reagensror' && o.mix && !o.mix.isEmpty));
   if (o.type === 'reagensrorklype' && info) { const L = info.max[2] - info.min[2]; return { quat: qY(Math.PI / 2), loft: 0, forskyv: [-(info.max[2] + info.min[2]) / 2, 0, 0], halvlengde: L / 2, halvbredde: info.max[0] }; } // den flate siden ned og skaftet ut til siden
   if (o.type === 'linjal' && info) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: info.max[0], halvbredde: info.max[2] };
@@ -298,6 +307,11 @@ export function hvile(o: LabObject): { quat: Quat; loft: number; forskyv: Vec3; 
   if (o.type === 'ark') return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: (ARK.b - ARK.d) / 2, halvbredde: ARK.d / 2 };
   if (!ligger) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: 0, halvbredde: d.radius };
   const H = info ? info.max[1] : hoydeAv(o), r = info ? Math.max(-info.min[0], 0.001) : rYtre(o);
+  // Flate ting legger seg på bredsiden, med forsiden (+z) opp: strimler, papir, spatler, tenger og kjøleren med stussene ut til siden.
+  const el = o.type === 'elektrode', b = info ? info.max[0] - info.min[0] : 0, t = info ? info.max[2] - info.min[2] : 0;
+  if (el && o.storrelse !== 'krok') return { quat: PAA_BREDSIDEN, loft: elektrodeTykkelse(o.state.sub, o.storrelse), forskyv: [-H / 2, 0, 0], halvlengde: H / 2, halvbredde: elektrodeBredde(o.state.sub, o.storrelse) };
+  if (info && !el && t < 0.75 * b) return { quat: PAA_BREDSIDEN, loft: Math.max(-info.min[2], 0.0004), forskyv: [-H / 2, 0, -(info.max[0] + info.min[0]) / 2], halvlengde: H / 2, halvbredde: b / 2 };
+  if (el) return { quat: qZ(-Math.PI / 2), loft: elektrodeTykkelse(o.state.sub, o.storrelse), forskyv: [-H / 2, 0, 0], halvlengde: H / 2, halvbredde: 0.02 }; // karbonstav på bøyd ledning: ledningen ligger ved siden av den
   return { quat: qZ(-Math.PI / 2), loft: r, forskyv: [-H / 2, 0, 0], halvlengde: H / 2, halvbredde: Math.max(r, info ? info.max[2] : r) };
 }
 const LIGGER = new Set(['byrette', 'gassproyte', 'reagensror', 'phelektrode', 'temperatursensor', 'elektrode', 'liebigkjoler', 'glasstav', 'spatel', 'pinsett',
@@ -361,6 +375,8 @@ export const elektrodeVolum = (stoff: string, form?: string) => ELEKTRODEFORM[fo
 export const elektrodeOmkrets = (stoff: string, form?: string) => ELEKTRODEFORM[form ?? '']?.omkrets ?? (stoff === 'C' ? 1.88 : stoff === 'Pt' ? 2.0 : 3.2);
 /** Halve bredden, m. */
 export const elektrodeBredde = (stoff: string, form = 'strimmel') => (form !== 'strimmel' ? ELEKTRODEFORM[form]?.bredde : stoff === 'C' ? 0.003 : stoff === 'Pt' ? 0.005 : undefined) ?? 0.0075;
+/** Halve tykkelsen, m: så høyt over underlaget midten av den ligger. */
+const elektrodeTykkelse = (stoff: string, form = 'strimmel') => (form === 'strimmel' && stoff === 'C' ? 0.003 : form === 'strimmel' && stoff === 'Pt' ? 0.0002 : ELEKTRODEFORM[form]?.tykkelse) ?? elektrodeBredde(stoff, form);
 /** Masse i gram for en ny elektrode. */
 export const elektrodeMasse = (stoff: string, form?: string) => elektrodeVolum(stoff, form) * (ELEKTRODER.find((e) => e.id === stoff)?.tetthet ?? 8);
 

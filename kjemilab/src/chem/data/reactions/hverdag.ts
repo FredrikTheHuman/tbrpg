@@ -42,8 +42,11 @@ const haloform = HALOFORM.map(({ a, navn, st, k, Ea, alk }) => rx({
 
 // ------------------------------------------------------------------ sølvpuss, blekk og slim
 
-/** Hvor godt overflatestoffet dekker oljedråpene (0–1). Kalk og syre tar bort såpa, og i mye salt eller lut skiller den seg ut. */
-const tensid = (x: RateCtx) => (1 / (1 + ((tot(x, 'aq:Na+') + tot(x, 'aq:K+')) / 0.7) ** 4)) * met(tot(x, 'aq:dodekylsulfat-') + x.c('aq:oleat-') + x.c('aq:palmitat-') + x.c('aq:stearat-') + 20 * tot(x, 'aq:kasein-2'), 2e-3);
+/** Hvor godt overflatestoffet dekker oljedråpene (0–1). Kalk og syre tar bort såpa, og i mye salt eller lut skiller den seg ut. Ionene såpa selv har med seg, teller ikke som salt. */
+const tensid = (x: RateCtx) => {
+  const s = tot(x, 'aq:dodekylsulfat-') + x.c('aq:oleat-') + x.c('aq:palmitat-') + x.c('aq:stearat-');
+  return (1 / (1 + (Math.max(0, tot(x, 'aq:Na+') + tot(x, 'aq:K+') - s) / 0.7) ** 4)) * met(s + 20 * tot(x, 'aq:kasein-2'), 2e-3);
+};
 /** Lecitinet i eggeplomme virker også i salt og eddik. Én plomme holder på et par desiliter olje. */
 const lecitin = (x: RateCtx) => met(tot(x, 'aq:lecitin'), 4e-3);
 const emulgator = (x: RateCtx) => Math.max(tensid(x), lecitin(x));
@@ -113,14 +116,15 @@ const diverse: KineticReaction[] = [
   }),
   rx({
     id: 'emulsjon', navn: 'Olje og vann blir en emulsjon', type: ['faseovergang'], stoich: { 'org:triolein': -1, 'aq:emulgertfett': 1 }, krever: ['org:triolein', 'H2O'],
-    rate: (x) => { const v = (x.stir > 0.25 && tensid(x) > lecitin(x) ? 0.03 * x.stir * x.stir : 0) * tensid(x) * x.n('org:triolein') * (x.V > 0.2 * x.Vorg ? 1 : 0); x.mem.emulsjon = klem((x.mem.emulsjon ?? 0) + v * forlopt(x, 'emulsjon'), 0, x.n('aq:emulgertfett') + 1e-3); return v; },
+    // Ti sekunders kraftig risting med nok såpe deler opp det meste av oljen. Røring er mye svakere (anslag).
+    rate: (x) => { const v = (x.stir > 0.25 && tensid(x) > lecitin(x) ? 0.2 * x.stir ** 4 : 0) * tensid(x) * x.n('org:triolein') * (x.V > 0.2 * x.Vorg ? 1 : 0); x.mem.emulsjon = klem((x.mem.emulsjon ?? 0) + v * forlopt(x, 'emulsjon'), 0, x.n('aq:emulgertfett') + 1e-3); return v; },
     ligning: 'olje(l) → olje(dråper i vann)', iakttas: (x) => (x.n('aq:emulgertfett') > 1e-3 * x.V ? undefined : null),
     observasjon: 'Oljen deler seg i bitte små dråper, og blandingen blir melkehvit.', forklaring: 'Såpemolekylene har en ende som liker vann og en hale som liker olje. De legger seg rundt dråpene og hindrer dem i å flyte sammen. Slik fjerner såpe fett.',
   }),
-  // Dråper med såpehinne flyter opp i løpet av timer
+  // Dråper med hel såpehinne flyter opp i løpet av timer. Med halv hinne flyter de sammen på et par minutter, og uten såpe på et halvt minutt (anslag).
   rx({
     id: 'emulsjon-skiller', navn: 'Emulsjonen skiller seg', type: ['faseovergang'], stoich: { 'aq:emulgertfett': -1, 'org:triolein': 1 }, krever: ['aq:emulgertfett'],
-    rate: (x) => { const n = Math.min(x.mem.emulsjon ?? 0, x.n('aq:emulgertfett')); if (!(n > 1e-9)) return 0; const v = n * (x.stir > 0.25 ? 0 : (lecitin(x) > tensid(x) ? 1e-6 : 1e-4) + 0.03 * (1 - emulgator(x))); x.mem.emulsjon = Math.max(0, x.mem.emulsjon - v * forlopt(x, 'emulsjon-skiller')); return v; },
+    rate: (x) => { const n = Math.min(x.mem.emulsjon ?? 0, x.n('aq:emulgertfett')); if (!(n > 1e-9)) return 0; const v = n * (x.stir > 0.25 ? 0 : (lecitin(x) > tensid(x) ? 1e-6 : 1e-4) + 0.03 * (1 - emulgator(x)) ** 2); x.mem.emulsjon = Math.max(0, x.mem.emulsjon - v * forlopt(x, 'emulsjon-skiller')); return v; },
     ligning: 'olje(dråper i vann) → olje(l)', iakttas: (x) => (x.n('org:triolein') > 3 * x.n('aq:emulgertfett') && x.n('aq:emulgertfett') < 0.05 * x.V ? undefined : null),
     observasjon: 'Oljen samler seg igjen øverst.', forklaring: 'Oljedråpene flyter sammen fordi olje har lavere tetthet enn vann.',
   }),

@@ -174,6 +174,31 @@ export class Treflis implements Effekt<TreflisParams> {
 
 // ================================================================ alkalimetall på vann
 
+/** Halen av små bobler etter metallet. De ligger på vannflaten i under et sekund og sprekker. */
+class Boblespor {
+  readonly object: Mesh<InstancedBufferGeometry, ShaderMaterial>; private a: InstancedBufferAttribute; private i = 0; private rest = 0; private t = 0; private sist = -9; private r = slump(29);
+  constructor(readonly N = 260) {
+    const q = new PlaneGeometry(1, 1), g = new InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); this.a = new InstancedBufferAttribute(new Float32Array(N * 4).fill(-9), 4).setUsage(DynamicDrawUsage); g.setAttribute('aB', this.a); g.instanceCount = N; g.boundingSphere = new Sphere(v3(), 0.05);
+    const m = new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: fxUniforms({ uT: { value: 0 }, uPx: { value: 900 } }),
+      vertexShader: `attribute vec4 aB; uniform float uT,uPx; varying vec2 vQ; varying vec2 vI; varying vec3 vW;
+void main(){ float r=aB.w, f=fract(aB.x*917.+aB.y*463.), liv=.30+.75*f, x=(uT-aB.z)/liv; vQ=position.xy*2.; vec4 c=modelViewMatrix*vec4(aB.x,.0002,aB.y,1.); float px=-c.z/uPx, R=max(r*(.6+.6*x),px*.8); vI=vec2(min(1.,r*r/(R*R)*1.6)*smoothstep(0.,.08,x)*step(x,1.),x); vec4 w=modelMatrix*vec4(aB.x+vQ.x*R,.0002,aB.y-vQ.y*R,1.); vW=w.xyz; gl_Position=x>=1.||x<0.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `${FELLES}
+varying vec2 vQ; varying vec2 vI; varying vec3 vW;
+void main(){ float r=length(vQ); if(r>1.) discard; vec3 V=normalize(cameraPosition-vW), N=normalize(vec3(vQ.x,sqrt(max(0.,1.-r*r))+.08,-vQ.y)); float rand=smoothstep(.45,.95,r)*smoothstep(1.,.93,r), F=.05+.9*pow(1.-max(dot(N,V),0.),3.); vec3 c=miljo(reflect(-V,N),1.5)*F+miljo(vec3(0.,1.,0.),6.)*rand*.55; float a=(.10+.55*rand)*vI.x; gl_FragColor=vec4(c*vI.x,a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}` });
+    settBlanding(m, 'legg-til'); this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.visible = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = FX_ORDEN.overflate + 1;
+    this.object.onBeforeRender = (rr, _s, k) => { m.uniforms.uPx.value = rr.domElement.height * 0.5 * k.projectionMatrix.elements[5]; m.depthTest = FX.uHarDybde.value < 0.5; };
+  }
+  update(dt: number, x: number, z: number, y: number, rad: number, perS: number, maksR: number) {
+    this.t += dt; this.object.position.y = y; this.rest += perS * dt; const A = this.a.array as Float32Array, r = this.r; let ny = false;
+    while (this.rest >= 1) { this.rest--; const v = r() * 6.283, d = rad * (0.55 + 1.5 * r() * r()); let px = x + Math.cos(v) * d, pz = z + Math.sin(v) * d; const l = Math.hypot(px, pz); if (l > maksR) { px *= maksR / l; pz *= maksR / l; } const R = 0.0002 + 0.0007 * r() ** 2.4; A.set([px, pz, this.t - dt * r(), R], this.i * 4); this.i = (this.i + 1) % this.N; ny = true; this.sist = this.t; }
+    if (ny) this.a.needsUpdate = true; this.object.visible = this.t - this.sist < 1.1; if (this.object.visible) this.object.material.uniforms.uT.value = this.t;
+  }
+  dispose() { this.object.geometry.dispose(); this.object.material.dispose(); }
+}
+
 export type Alkali = 'Li' | 'Na' | 'K' | 'Rb' | 'Cs';
 /** Kula har ekte mål i geometrien, så pipelinen kjenner den igjen som en ting i glasset. */
 const KULE = 0.003;
@@ -192,6 +217,9 @@ export class Alkalimetall implements Effekt<AlkaliParams> {
   /** Posisjon på flaten nå (m), og fart, til bølger og lyd. */
   readonly pos = new Vector2(); fart = 0;
   spor: ((x: number, z: number) => void) | null = null;
+  /** Fast sted på flaten, når en film spiller av det som alt har skjedd. */
+  styrt: { x: number; z: number } | null = null;
+  private readonly bobler = new Boblespor();
   private readonly kule: Mesh<SphereGeometry, MeshStandardMaterial>; private readonly taake = new Roeyk('damp', 7, { hoyde: 0.075, radius: 0.0035, tetthet: 1.4 });
   private v = new Vector2(); private t = 0; private s = 0; private sist = 0; private r = slump(41); private naeste = 0.2;
   constructor(readonly metall: Alkali = 'Na') {
@@ -200,7 +228,7 @@ export class Alkalimetall implements Effekt<AlkaliParams> {
     if (metall === 'Li') { const p = this.kule.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.16 * Math.sin((p.getX(i) / KULE) * 5 + 1) * Math.cos((p.getZ(i) / KULE) * 4) + 0.1 * Math.sin((p.getY(i) / KULE) * 9); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.75, p.getZ(i) * k); } this.kule.geometry.computeVertexNormals(); }
     const F: Record<Alkali, Rgb> = { Li: [1, 0.05, 0.12], Na: [1, 0.5, 0.0], K: [0.62, 0.22, 1.0], Rb: [0.9, 0.12, 0.45], Cs: [0.45, 0.3, 1] };
     this.flamme = new Turbulentflamme({ hoyde: 0.04, radius: 0.007, sot: 0.12, farge: F[metall], styrke: 0 }, 12);
-    this.object.add(this.kule, this.flamme.object, this.taake.object, this.gnister.object);
+    this.object.add(this.kule, this.flamme.object, this.taake.object, this.gnister.object, this.bobler.object);
   }
   update(dt: number, params?: Partial<AlkaliParams>) {
     const p = Object.assign(this.p, params), a = ALK[this.metall], pa = p.aktiv && p.gram > 1e-5; this.t += dt;
@@ -210,18 +238,20 @@ export class Alkalimetall implements Effekt<AlkaliParams> {
     const b = Math.exp(-dt * 2.4); this.v.multiplyScalar(b); if (!pa) this.v.multiplyScalar(0.9);
     this.pos.addScaledVector(this.v, dt); const l = this.pos.length(), R = Math.max(0.001, p.radius - rad * 1.15);
     if (l > R) { const nx = this.pos.x / l, nz = this.pos.y / l, vn = this.v.x * nx + this.v.y * nz; if (vn > 0) { this.v.x -= 1.7 * vn * nx; this.v.y -= 1.7 * vn * nz; } this.pos.multiplyScalar(R / l); }
+    if (this.styrt) { this.v.set((this.styrt.x - this.pos.x) / Math.max(dt, 1e-4), (this.styrt.z - this.pos.y) / Math.max(dt, 1e-4)).clampLength(0, 0.3); this.pos.set(this.styrt.x, this.styrt.z); }
     this.fart = this.v.length(); const x = this.pos.x, z = this.pos.y, dirr = 0.0006 * Math.sin(this.t * 71) * (pa ? 1 : 0);
     this.kule.visible = pa; const vb = a.smelter ? 0.1 * Math.sin(this.t * 43) : 0; const sk = rad / KULE; this.kule.scale.set(sk * (1 + vb * 0.4), sk * (0.9 - vb * 0.4), sk * (1 + vb * 0.4));
     this.kule.position.set(x, p.overflate + rad * (a.rho < 0.6 ? 0.45 : 0.32) + dirr, z); this.kule.rotation.set(this.t * 3, this.t * 5, 0);
     const br = pa && (a.tenner || p.brenner);
     this.flamme.object.position.set(x, p.overflate + rad * 0.5, z); this.flamme.update(dt, { styrke: br ? 1 : 0, hoyde: 0.026 + rad * 9, radius: 0.0032 + rad * 1.7, vindX: -this.v.x * 0.9, vindZ: -this.v.y * 0.9 });
     this.taake.object.position.set(x, p.overflate + rad * 0.6, z); this.taake.update(dt, { rate: pa ? 0.85 : 0, vindX: -this.v.x * 1.6, vindZ: -this.v.y * 1.6 });
+    this.bobler.update(dt, x, z, p.overflate, rad, pa ? 120 + 160 * Math.min(1, rad / 0.003) : 0, p.radius);
     if (pa) { this.gnister.gulv = p.overflate; if (br) this.gnister.strom('kalium', x, p.overflate + rad, z, a.tenner ? 26 : 9, dt); this.sist += dt; if (this.sist > 0.09) { this.sist = 0; this.spor?.(x, z); } }
     this.gnister.update(dt);
   }
   /** Det lille smellet til slutt, når den siste resten spruter. */
   sprut(n = 40) { this.gnister.kast('kalium', this.pos.x, this.p.overflate + 0.002, this.pos.y, n, 0, 0.8, 0, 1.4); }
-  dispose() { this.kule.geometry.dispose(); this.kule.material.dispose(); this.flamme.dispose(); this.taake.dispose(); this.gnister.dispose(); }
+  dispose() { this.kule.geometry.dispose(); this.kule.material.dispose(); this.flamme.dispose(); this.taake.dispose(); this.gnister.dispose(); this.bobler.dispose(); }
 }
 
 // ================================================================ magnesium

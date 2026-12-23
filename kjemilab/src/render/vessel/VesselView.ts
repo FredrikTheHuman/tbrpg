@@ -10,7 +10,7 @@
  */
 import { Group, Matrix3, Matrix4, Mesh, Quaternion, Vector3, Vector4, type BufferGeometry, type Object3D, type PointLight, type WebGLRenderer } from 'three';
 import { fastsumVist, nivaa } from '../../chem/nivaa.ts';
-import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
+import type { LiquidLayerVisual, RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { heightAt, profileRadius, type GlassProfile } from '../../lab/profiles.ts';
 import { morkroed, sortlegeme } from '../effects/felles.ts';
 import { delerFor, type Deler } from './deler.ts';
@@ -49,6 +49,16 @@ const mykt = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
  */
 export function albedo(R: number): number { const r = Math.min(0.94, Math.max(0, R)), b = 1.139 + 1.17 * r, s = (b - Math.sqrt(b * b - 0.556 * (1 - r))) / 0.278; return Math.max(0, 1 - s * s); }
 
+/**
+ * Fargen til blandede fine korn (Kubelka–Munk). Absorpsjonen legges sammen, ikke fargene, så litt mørkt pulver gjør mye lyst pulver mørkere.
+ * Metallkorn er helt ugjennomsiktige og dekker litt mer enn volumet sier (anslag).
+ */
+export function pulverfarge(f: readonly SolidVisual[]): RGB {
+  const w = f.map((q) => q.volum * (q.metallisk ? 1.2 : 1)), W = w.reduce((a, x) => a + x, 0) || 1;
+  return [0, 1, 2].map((i) => { const k = f.reduce((a, q, j) => { const R = Math.min(0.98, Math.max(0.01, q.farge[i])); return a + (w[j] / W) * ((1 - R) ** 2 / (2 * R)); }, 0); return 1 + k - Math.sqrt(k * k + 2 * k); }) as RGB;
+}
+const klemt = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+
 export class VesselView {
   readonly group = new Group();
   readonly mesh: Mesh<BufferGeometry>;
@@ -65,7 +75,7 @@ export class VesselView {
   /** Bølger, virvel, sprut og fukt på veggen. `vaeske.rorer` og `vaeske.rpm` styrer virvelen. */
   readonly vaeske: Vaeskebevegelse;
   /** Settes av pipelinen når en sonde e.l. står i beholderen. */
-  autoInnhold = false; /** Uten strålene, som bare er der et øyeblikk. */ harOpakt = false;
+  autoInnhold = false; /** Løsningen i høyre arm av et U-rør, når den er en annen enn i den venstre. */ hoyre: LiquidLayerVisual | null = null; /** Uten strålene, som bare er der et øyeblikk. */ harOpakt = false;
   private kj: KjerneUniforms; private u: KarUniforms; private d: ProfilData; private nokkel: string;
   private faste: FasteStoffer; private deler: Deler; private skyer = new Fargeskyer(); private etikett: EtikettBilde | null = null;
   private t = 0; private forst = true; private sediment = { h: -1, k: 0 }; private damp = 0; private nivaa: number[] = [0, 0, 0]; private volSig = '';
@@ -166,6 +176,7 @@ export class VesselView {
       u.uEmi.value[i].set(...l.emisjon);
     });
     for (let i = n; i < 3; i++) k.uAbs.value[i].set(0, 0, 0, 0);
+    if (u2 && n) { const h = this.hoyre ?? lag[0], a = k.uAbsH.value, q = this.forst || a.lengthSq() === 0 ? 1 : f, S = h.spredfarge; a.x += (h.sigma[0] - a.x) * q; a.y += (h.sigma[1] - a.y) * q; a.z += (h.sigma[2] - a.z) * q; a.w += (h.turbiditet - a.w) * q; if (h.turbiditet > 1e-3 || a.w < 1e-3) u.uSprH.value.set(albedo(S[0]), albedo(S[1]), albedo(S[2])); }
     k.uMenL.value = Math.min(0.2, R * 0.34);
     if (n) this.vaeske.settNiva(this.nivaa[n - 1], opp);
     this.vaeske.steg(v, lag, _q, dt);
@@ -179,7 +190,7 @@ export class VesselView {
     u.uNP.value = np;
 
     this.uro += ((this.vaeske.felt.aktiv || v.omroring > 0.02 || v.bobler.rate > 0.02 ? 1 : 0) - this.uro) * mykt(dt, 1.2); if (this.uro < 0.008) this.uro = 0;
-    this.pulver(v.faste, dt, n > 0);
+    this.omroring = v.omroring; this.pulver(v.faste, dt, n > 0);
     this.speil(v.faste);
     this.faste.update(v.faste, (x, z) => this.vaeske.hoyde(x, z), this.t, n ? _p.y + this.nivaa[n - 1] / 100 : null, this.uro);
 
@@ -199,11 +210,13 @@ export class VesselView {
     this.forst = false;
   }
 
+  /** Hvor godt pulverne i glasset er blandet, og andelen av det nest største. */
+  private blandet = 1; private andel: [string, number] = ['', 0]; private omroring = 0;
   /** Bunnfall og pulver som ligger i bunnen: høyde fra volumet, farge fra de to største stoffene. */
   private pulver(faste: readonly SolidVisual[], dt: number, vaat: boolean) {
     const bunnR = profileRadius(this.profile.inner, this.profile.inner[0][1] + 0.2); // 10 µg/cm² bunnfall er usynlig
     const f = faste.filter((q) => q.hvor === 'bunn' && FINT.has(q.form) && q.volum > 1e-4 && (q.form !== 'bunnfall' || q.gram > 1e-5 * Math.PI * bunnR * bunnR)).sort((a, b) => b.volum - a.volum), V = f.reduce((a, q) => a + q.volum, 0), S = this.kj.uSed.value, u = this.u;
-    if (!f.length) { S.x = -1; this.sediment.h = -1; return; }
+    if (!f.length) { S.x = -1; this.sediment.h = -1; this.blandet = 1; return; }
     const inner = this.profile.inner, y0 = inner[0][1], y = heightAt(inner, V), R = Math.max(0.2, profileRadius(inner, y)), d = y - y0;
     const flat = f[0].form === 'bunnfall' || vaat, kuv = flat ? Math.min(0.12, d * 0.5) : Math.min(R * 0.55, d * 1.6 + 0.12);
     if (this.sediment.h < 0) this.sediment = { h: y, k: kuv };
@@ -211,16 +224,20 @@ export class VesselView {
     // Et bunnfall tynnere enn 30 µm dekker bare en del av bunnen: 0,6 mg/cm² dekker omtrent halvparten, og noen mikrogram synes ikke.
     const bart = flat ? 0.014 * (1 - Math.min(1, V / (Math.PI * R * R) / 3e-3)) : 0;
     S.set(Math.max(0, this.sediment.h - bart), this.sediment.k, R, flat ? 0.02 : 0.045);
+    // Et nytt pulver ligger for seg selv til det røres inn. Kommer to stoffer sammen, er de blandet fra før.
+    const andel = f[1] ? f[1].volum / V : 0, foer = this.andel; this.andel = [f[0].sub, andel];
+    if (foer[0] && andel > 0 && Math.abs(andel - (foer[0] === f[0].sub ? foer[1] : 1 - foer[1])) > 0.02 && this.omroring < 0.1) this.blandet = 0;
+    this.blandet = Math.min(1, this.blandet + dt * klemt((this.omroring - 0.1) * 1.2, 0, 0.5)); u.uSedC.value.set(...pulverfarge(f), f[1] ? this.blandet : 0);
     u.uSedA.value.set(...f[0].farge); u.uSedB.value.set(...(f[1] ?? f[0]).farge);
     u.uSedM.value.set(f[1] ? f[1].volum / V : 0, flat ? 0.022 : 0.032, vaat ? 1 : 0, Math.max(0, ((f[0].glod ?? 0) - 800) / 260));
   }
 
-  /** Metallspeil på veggen (sølvspeil, kobberspeil). 0,1 mg/cm² er en tett film. */
+  /** Film på innsiden av glasset. Metall blir et speil (sølvspeil) så høyt som væska når, og 0,1 mg/cm² er tett. Svovel fra en gass blir en matt, gul hinne på hele veggen. */
   private speil(faste: readonly SolidVisual[]) {
-    const b = faste.find((q) => q.hvor === 'belegg' && !q.paa && q.metallisk), S = this.u.uSpeil.value;
+    const b = faste.filter((q) => q.hvor === 'belegg' && !q.paa).sort((a, c) => c.gram - a.gram)[0], S = this.u.uSpeil.value;
     if (!b) { S.w = 0; return; }
-    const y = Math.max(this.flate.y * 100, 1), A = 2 * Math.PI * Math.max(0.4, profileRadius(this.profile.inner, y * 0.5)) * y;
-    S.set(...(b.sub === 'Ag' ? ([0.95, 0.93, 0.88] as RGB) : b.farge), 1 - Math.exp(-b.gram / (A * 6e-5))); this.u.uSpeilY.value.set(-1, y + 0.15);
+    this.u.uSpeilM.value = b.metallisk ? 1 : 0; const y = b.metallisk ? Math.max(this.flate.y * 100, 1) : this.profile.height, A = 2 * Math.PI * Math.max(0.4, profileRadius(this.profile.inner, y * 0.5)) * y;
+    S.set(...(b.sub === 'Ag' ? ([0.95, 0.93, 0.88] as RGB) : b.farge), 1 - Math.exp(-b.gram / (A * (b.metallisk ? 6e-5 : 6e-4)))); this.u.uSpeilY.value.set(-1, y + 0.15);
   }
 
   /** Kalles av pipelinen før opptegning. Gir true når skyggekartet ble oppdatert. */
@@ -228,7 +245,7 @@ export class VesselView {
     if (!this.skygge) return false;
     this.group.matrixWorld.decompose(_p, _q, _sv); _m3.setFromMatrix4(this.group.matrixWorld);
     const s = this.kj, e = _m3.elements;
-    return this.skygge.tegn(r, _m3, _p, this.underlag, `${this.volSig}|${(_p.y - this.underlag).toFixed(3)}|${e[0].toFixed(3)},${e[4].toFixed(3)},${e[8].toFixed(3)}|${s.uAbs.value.map((a) => a.toArray().map((x) => x.toPrecision(2))).join()}|${s.uSed.value.x.toFixed(2)}`, this.vaeske.bolger);
+    return this.skygge.tegn(r, _m3, _p, this.underlag, `${this.volSig}|${(_p.y - this.underlag).toFixed(3)}|${e[0].toFixed(3)},${e[4].toFixed(3)},${e[8].toFixed(3)}|${[...s.uAbs.value, s.uAbsH.value].map((a) => a.toArray().map((x) => x.toPrecision(2))).join()}|${s.uSed.value.x.toFixed(2)}`, this.vaeske.bolger);
   }
 
   /** Gjenstander i omslutningen, i verden: brukes av pipelinen for å slå på søket i dybdebildet. */

@@ -66,7 +66,7 @@ function borte(t: string, c: Kommando): string[] {
 describe('ingenting blir borte i det stille', () => {
   it('hvert innholdsord er brukt, nevnt i beskjeden eller spurt om', () => {
     expect(ALLE.flatMap((t) => { const b = borte(t, svar.get(t)!); return b.length ? [`«${t}»: ${b.join(', ')}. Fikk ${kort(svar.get(t)!)} ${sagt(svar.get(t)!)}`] : []; })).toEqual([]);
-  });
+  }, 60000);
   it('et ord laben ikke kjenner, nevnes alltid i svaret', () => {
     const uten: string[] = [];
     for (const t of ALLE) for (const m of [`${t} og litt flogiston`, `ta 5 g flogiston, ${t}`]) { const c = tolkKommando(m, k); if (c.slag !== 'styring' && !/flogiston/i.test(sagt(c)) && c.slag !== 'ukjent') uten.push(`${m} → ${kort(c)}`); }

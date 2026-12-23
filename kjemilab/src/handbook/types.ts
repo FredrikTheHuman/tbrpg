@@ -15,6 +15,10 @@ export interface Steg {
   mørkt?: true | number;
   /** Hva man skal se etterpå. */
   observer?: string;
+  /** «Hva betyr det?»: det vi kan slutte av nettopp det eleven så. Høyst to korte setninger. Kommer etter `observer`, og aldri uten. */
+  slutning?: string;
+  /** Et uhell med vilje, så klassen ser hvorfor reglene er som de er. Merkes «Bare her i laben». Mengden skal ikke stå i lista over kjemikalier. */
+  bareILaben?: true;
   /** Vanlige feil som bør sies fra om med det samme når brukeren gjør steget selv. Sies én gang per steg. */
   pass?: { naar: Cond; tekst: string }[];
   /** Når steget regnes som utført i «gjør selv»-modus. Utelatt: brukeren trykker Neste. */
@@ -49,6 +53,10 @@ export interface Forsok {
   /** Forventet resultat, regneeksempel, tolkning. */
   resultat: string[];
   ligninger: string[];
+  /** «Hva fant vi ut?» når forsøket er vist: to til fire funn, og det vi kan slutte av hvert av dem. */
+  oppsummering?: { funn: string; slutning: string }[];
+  /** Ett svar på hensikten. Følger alltid med `oppsummering`. */
+  svar?: string;
   sporsmal: { q: string; a: string }[];
   feilkilder?: string[];
   /** Objektene målingen logges fra til graf, f.eks. pH mot tilsatt volum. */

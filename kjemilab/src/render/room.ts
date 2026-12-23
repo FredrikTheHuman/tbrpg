@@ -8,9 +8,8 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { lastFra } from './hent.ts';
+import { lastFra, lastLyskart, slippTraader } from './hent.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { leser, RETTET } from './vessel/omgivelse.ts';
 import { FX } from './effects/felles.ts';
@@ -46,6 +45,8 @@ export interface Rom {
   arklys(m: THREE.MeshStandardMaterial, loft: THREE.IUniform<number>): void;
   /** Dreier håndtaket på et av utløpene på gasskranene (rekkefølgen i UTLOP, scene/legging.ts): 0 = stengt på tvers av stussen, 1 = åpent langs den. */
   settKran(nr: number, aapen: number): void;
+  /** Setter skjermkortet i gang med programmene skyggen og speilbildet av disse nettene trenger, uten å vente. medSpeil: også når speilbildet er slått av nå. */
+  start(L: THREE.Object3D[], medSpeil?: boolean): void;
   /** WebGL-konteksten har vært borte: alt som bare fantes på skjermkortet, lages på nytt. */
   gjenopprett(): void;
   dispose(): void;
@@ -132,8 +133,8 @@ const bakt = (lys: string, skygge = '1.', refleks = 'boksRefleks') => /* glsl */
 const MORKLYS = 1.8;
 
 export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekvalitet?: number; speil?: boolean } = {}): Promise<Rom> {
-  const exr = new EXRLoader(), tl = new THREE.TextureLoader();
-  const hdr = (n: string, equirect = false) => lastFra(A + n, (u) => exr.loadAsync(u)).then((t) => {
+  const tl = new THREE.TextureLoader();
+  const hdr = (n: string, equirect = false) => lastLyskart(A + n).then((t) => {
     t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
     if (equirect) { t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; }
     return t;
@@ -148,7 +149,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     fetch(A + 'rom.json').then((r) => r.json() as Promise<Romdata>),
     hdr('rom-omgivelse-dag.exr', true), hdr('rom-omgivelse-morkt.exr', true), hdr('rom-lys-dag.exr'), hdr('rom-lys-morkt.exr'), hdr('rom-benk-dag.exr'), hdr('rom-benk-morkt.exr'),
     bilde('rom-benk-farge.webp', true), bilde('rom-benk-normal.webp', false), bilde('rom-benk-ruhet.webp', false, false), bilde('rom-benk-slitasje.webp', false, false), bilde('rom-utsikt.webp', true, false),
-  ]);
+  ]); slippTraader();
 
   data.gevinst.kart /= MORKLYS; data.gevinst.hjorne /= MORKLYS; data.morkt.nokkel.intensitet *= MORKLYS;
   skaler(omgMork, 1 / data.gevinst.kart);
@@ -276,6 +277,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
       };
       m.customProgramCacheKey = () => 'rom-ark'; m.needsUpdate = true;
     },
+    start(L, medSpeil = rom.speiling) { benkSkygge.start(L); if (medSpeil) speil.start(renderer, L); },
     settKran(nr, aapen) { const k = kraner[nr]; if (k) { k.rotation.y = k.userData.side * aapen * Math.PI / 2; k.updateMatrix(); k.updateMatrixWorld(true); } },
     gjenopprett() { omg.lagKilder(); benkSkygge.forfra(); bruk(); },
     dispose() {
@@ -372,6 +374,11 @@ function ruteMateriale(env: THREE.Texture, utsikt: THREE.Texture, d: Romdata, U:
 // ------------------------------------------------------------------ omgivelse
 
 const HELSKJERM = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0., 1. ); }`;
+/** Ber skjermkortet lage programmene til disse nettene med disse materialene, uten å vente på dem. */
+function startMed(r: THREE.WebGLRenderer, maal: THREE.WebGLRenderTarget, L: [THREE.Mesh, THREE.Material][], k: THREE.Camera, utenom?: THREE.Material) {
+  L = L.filter(([m, q]) => m.isMesh && q !== utenom); if (!L.length) return; const f = r.getRenderTarget(), eget = L.map(([m]) => m.material); L.forEach(([m, q]) => (m.material = q)); r.setRenderTarget(maal);
+  try { r.compile({ traverse: (g: (o: THREE.Object3D) => void) => L.forEach(([m]) => g(m)), traverseVisible() {} } as unknown as THREE.Scene, k); } finally { r.setRenderTarget(f); L.forEach(([m], i) => (m.material = eget[i])); }
+}
 class Pass {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   constructor(fragmentShader: string, uniforms: Record<string, THREE.IUniform>, extra: Partial<THREE.ShaderMaterialParameters> = {}) {
@@ -458,6 +465,8 @@ export class BenkSkygge {
     Object.assign(this.cam, { left: PLATE.x0, right: PLATE.x0 + PLATE.b, top: -PLATE.z0, bottom: -(PLATE.z0 + PLATE.d), near: 0, far: 10 }); this.cam.position.set(0, 5, 0); this.cam.rotation.x = -Math.PI / 2; this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
     for (const b of this.bolk) this.fyll(b, 1 / N); this.sum.tegn(r, this.ut);
   }
+  /** Setter i gang programmene skyggen av disse tegnes med, uten å vente på dem. */
+  start(L: THREE.Object3D[]) { startMed(this.r, this.en, L.filter((o) => o.layers.test(this.cam.layers)).map((o) => [o as THREE.Mesh, this.skyggemat(o as THREE.Mesh)]), this.cam, this.skjult); for (const p of [this.legg, this.demp]) startMed(this.r, this.bolk[0], [[p.mesh, p.mesh.material]], p.cam); }
   /** Roten til alt som står på benken. */
   sett(tilstand: THREE.Object3D | number) {
     if (typeof tilstand === 'number') { if (Math.abs(tilstand - this.t) > 0.02 || tilstand === 0 || tilstand === 1) { this.t = tilstand; this.endret(); } } else { this.kast = tilstand; this.endret(); }
@@ -532,6 +541,8 @@ class Speil {
     this.kam.matrixAutoUpdate = this.kam.matrixWorldAutoUpdate = false;
     this.kam.updateWorldMatrix = () => false;     // getWorldDirection() i effektene ville regnet ut den inverse på nytt uten speilingen
   }
+  /** Setter i gang programmene speilbildet av disse tegnes med, uten å vente på dem. */
+  start(r: THREE.WebGLRenderer, L: THREE.Object3D[]) { startMed(r, this.mal, L.filter((o) => o.layers.mask & 3).map((o) => [o as THREE.Mesh, this.materiale(o as THREE.Mesh)]), this.kam, this.skjult); }
   tegn(r: THREE.WebGLRenderer, kast: THREE.Object3D | undefined, k: THREE.PerspectiveCamera) {
     const P = this.u.uSpeilP.value, m0 = r.getRenderTarget(); P.w = 0; if (!kast || k.matrixWorld.elements[13] < 0.01) return;
     const v = r.getDrawingBufferSize(new THREE.Vector2()), b = m0?.width ?? v.x, h = m0?.height ?? v.y, bytt: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];

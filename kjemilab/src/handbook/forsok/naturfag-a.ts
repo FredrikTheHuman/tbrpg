@@ -64,8 +64,8 @@ const HYDROGEN: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Fyll rør 2 helt med vann, og sett det opp ned i glasskaret. Legg enden av slangen fra proppen under vann ved siden av røret.',
-      tips: 'Hold tommelen over åpningen til den er under vann. Kommer det inn en luftboble, må du begynne på nytt.',
+      tekst: 'Legg rør 2 ned i glasskaret til det er helt fullt av vann. Reis det opp ned, med åpningen under vannflata. Legg enden av slangen fra proppen under vann ved siden av røret.',
+      tips: 'Åpningen må være under vann hele tida. Kommer det inn en luftboble, må du begynne på nytt.',
       handlinger: [
         { a: 'kamera', mot: ['rorstativ', 'kar'], vinkel: [6, 16] },
         { a: 'plasser', id: 'ror2', i: 'kar', slot: 'oppsamling' },
@@ -752,6 +752,7 @@ const ALKALIMETALLER: Forsok = {
       'Litium, natrium og kalium reagerer voldsomt med vann, også med fuktig hud. Ta aldri på metallene med fingrene. Bruk aldri større biter enn dette: litium 5 mm, natrium 4 mm og kalium 3 mm på hver side.',
       'Se på kaliumet før du tar det ut av oljen. Har det gul eller oransje skorpe, kan det eksplodere når du skjærer i det. Da skal det ikke røres, men leveres som farlig avfall.',
       'Det dannes brannfarlig hydrogen, og vannet blir etsende. Vent til siste rest er helt borte før noen går nær. Den siste biten spretter ofte.',
+      'Det siste steget, med en for stor natriumbit, finnes bare her i laben. Det skal aldri gjøres på ordentlig.',
     ],
     vernebriller: true, hansker: true,
     avfall: 'Metallrester skal aldri i vann eller søppel. Små rester av litium og natrium løses i propan-2-ol, og rester av kalium i tørr 2-metylpropan-2-ol. Gjør det i avtrekk, langt fra flammer, og vent til alt har sluttet å bruse. Vannet i karet nøytraliseres med litt fortynnet syre og helles i vasken.',
@@ -781,6 +782,7 @@ const ALKALIMETALLER: Forsok = {
         { a: 'flytt', id: 'skjold2', til: [0, 0.17] },
       ],
       observer: 'Vannet er fargeløst.',
+      slutning: 'Vannet er ikke basisk ennå, for da hadde det vært rosa. Blir det rosa senere, må det komme av metallet.',
       ferdig: { t: 'mol', obj: 'kar', ref: 'aq:H2fenolftalein', op: '>', v: 1e-6 },
       forvent: [
         { hva: 'Vannet er fargeløst', c: { t: 'farge', obj: 'kar', metningMax: 0.05, lyshetMin: 0.9 } },
@@ -798,6 +800,7 @@ const ALKALIMETALLER: Forsok = {
         { a: 'vent', s: 15, fart: 1 },
       ],
       observer: 'Biten flyter og bruser rolig uten å smelte. Rosa striper brer seg i vannet der den går.',
+      slutning: 'Det bobler, så det dannes en gass, men vi kan ikke se hvilken. Rosafargen følger biten, så det er metallet og vannet som lager noe basisk sammen.',
       ferdig: { t: 'hendelse', id: 'metall-vann-Li', obj: 'kar' },
       forvent: [
         { hva: 'Litium reagerer med vannet', c: { t: 'hendelse', id: 'metall-vann-Li', obj: 'kar' } },
@@ -813,6 +816,7 @@ const ALKALIMETALLER: Forsok = {
         { a: 'vent', til: { t: 'mol', obj: 'kar', ref: 's:Li', op: '<', v: 1e-5 }, maks: 600 },
       ],
       observer: 'Biten blir mindre og mindre. Den beholder kantene sine til den forsvinner med noen siste bobler.',
+      slutning: 'Litium smelter ved 181 °C, og biten holdt på kantene, så den ble aldri så varm. Metallet er ikke borte, men løst i vannet som ioner.',
       ferdig: og({ t: 'mol', obj: 'kar', ref: 's:Li', op: '<', v: 1e-4 }, { t: 'mol', obj: 'kar', ref: 'aq:Li+', op: '>', v: 5e-3 }),
       forvent: [
         { hva: 'Alt litiumet er gått i løsning: 7,2 mmol, som gir 3,60 mmol hydrogen', c: mol('kar', 'aq:Li+', 7e-3, 7.35e-3) },
@@ -831,6 +835,7 @@ const ALKALIMETALLER: Forsok = {
         { a: 'vent', s: 25, fart: 1 },
       ],
       observer: 'Natriumet smelter straks til en blank kule som freser og farer rundt på overflaten. Den krymper og er borte etter omtrent et halvt minutt.',
+      slutning: 'Bitene veide like mye, men litiumet brukte tre minutter. Natrium reagerer altså lettere, og blir så varmt at det smelter.',
       ferdig: { t: 'hendelse', id: 'metall-vann-Na', obj: 'kar' },
       forvent: [
         { hva: 'Natrium reagerer med vannet', c: { t: 'hendelse', id: 'metall-vann-Na', obj: 'kar' } },
@@ -839,7 +844,7 @@ const ALKALIMETALLER: Forsok = {
       ],
     },
     {
-      tekst: 'Slipp til slutt kaliumbiten ned på vannet, og trekk deg unna.',
+      tekst: 'Slipp kaliumbiten ned på vannet, og trekk deg unna.',
       tips: 'Kaliumbiten skal være minst av de tre. Se på fargen på flammen, ikke bare på farten.',
       handlinger: [
         { a: 'kamera', mot: ['kalium', 'kar'], avstand: 0.65, vinkel: [4, 22] },
@@ -849,6 +854,7 @@ const ALKALIMETALLER: Forsok = {
         { a: 'vent', s: 8, fart: 1 },
       ],
       observer: 'Kaliumet tar fyr med en gang og brenner med fiolett flamme mens det raser rundt. Etter noen sekunder er det borte, ofte med et lite smell.',
+      slutning: 'Gassen brenner, og det passer med hydrogen. Den minste biten ga den villeste reaksjonen, så her er det metallet som gjør forskjellen, ikke størrelsen.',
       ferdig: { t: 'hendelse', id: 'metall-vann-K', obj: 'kar' },
       forvent: [
         { hva: 'Kalium reagerer med vannet', c: { t: 'hendelse', id: 'metall-vann-K', obj: 'kar' } },
@@ -858,19 +864,50 @@ const ALKALIMETALLER: Forsok = {
         { hva: 'Vannet er kraftig rosa', c: { t: 'farge', obj: 'kar', hue: [295, 345], metningMin: 0.5 } },
       ],
     },
+    {
+      tekst: 'Hva om biten er for stor? Hent 0,40 g natrium, en terning med dobbelt så lang kant som før. Slipp den på vannet.',
+      tips: 'Begge skjoldene skal stå tett inntil karet.',
+      bareILaben: true,
+      handlinger: [
+        { a: 'kamera', mot: ['natrium', 'kar'], avstand: 0.7, vinkel: [4, 22] },
+        { a: 'tilsett', til: 'natrium', hva: { sub: 'Na', g: 0.4, form: 'biter' }, metode: 'pinsett' },
+        { a: 'test', verktoy: 'pinsett', i: 'natrium' },
+        { a: 'kamera', mot: ['kar', 'skjold'], avstand: 0.8, vinkel: [14, 22] },
+        { a: 'hell', fra: 'pinsett', til: 'kar' },
+        { a: 'vent', til: { t: 'hendelse', id: 'uhell:alkalimetall', obj: 'kar' }, maks: 20, fart: 1 },
+        { a: 'vent', s: 4, fart: 1 },
+      ],
+      observer: 'Hydrogenet tar fyr med gul flamme. Etter noen sekunder smeller det, og vann og brennende dråper spruter mot skjoldene.',
+      slutning: 'Dobbelt så lang kant gir åtte ganger så mye metall, men bare fire ganger så stor flate å bli kvitt varmen gjennom. Derfor må biten være liten.',
+      ferdig: { t: 'hendelse', id: 'uhell:alkalimetall', obj: 'kar' },
+      forvent: [
+        { hva: 'Natriumet eksploderer', c: { t: 'hendelse', id: 'uhell:alkalimetall', obj: 'kar' } },
+        { hva: 'Alt natriumet er borte', c: { t: 'mol', obj: 'kar', ref: 's:Na', op: '<', v: 1e-5 } },
+        { hva: 'Vann er kastet ut av karet', c: { t: 'volum', obj: 'kar', op: '<', mL: 990 } },
+        { hva: 'Karet holder, for det er bredt og åpent', c: { t: 'ikke', av: { t: 'tilstand', obj: 'kar', felt: 'knust', verdi: true } } },
+      ],
+    },
   ],
   resultat: [
     'Alle tre metallene fløt, bruste og gjorde vannet basisk. De reagerer altså på samme måte, slik vi venter av stoffer i samme gruppe. Farten var derimot svært forskjellig: Litium brukte omtrent tre minutter, natrium omtrent et halvt minutt og kalium bare noen sekunder. Reaktiviteten øker nedover i gruppa.',
     'Hvor mye hydrogen gir natriumet? n(Na) = 0,050 g / 23,0 g/mol = 2,17 · 10⁻³ mol. To natriumatomer gir ett hydrogenmolekyl, så n(H₂) = 1,09 · 10⁻³ mol, og V = 1,09 · 10⁻³ mol · 24,5 L/mol = 0,027 L, altså 27 mL.',
     'Etter bare natrium i 1,0 L vann ville [OH⁻] vært 2,17 · 10⁻³ mol/L. Da er pOH = 2,66 og pH = 14,00 − 2,66 = 11,3. Med alle tre metallene i samme vann er [OH⁻] = (7,2 + 2,17 + 0,51) · 10⁻³ mol/L = 0,0099 mol/L, og pH blir 12,0. Tallet 14,00 gjelder ved 25 °C. I kaldt vann er det litt større, så et pH-meter viser gjerne 12,1.',
     'Det var ikke kaliumet som laget mest gass. 0,020 g kalium gir 6 mL hydrogen, mens 0,050 g litium gir 88 mL. Litiumbiten er størst, og litiumatomene er så lette at det er mange flere av dem i hvert gram. Farten på reaksjonen og mengden produkt er to forskjellige ting.',
+    'Hvorfor eksploderte den store natriumbiten? Natrium veier 0,97 g/cm³, så 0,050 g er en terning på 3,7 mm. Terningen på 0,40 g er 7,4 mm, altså dobbelt så lang på hver side. Da er det 2 · 2 · 2 = 8 ganger så mye metall, og det gir åtte ganger så mye varme og hydrogen. Overflaten er bare 2 · 2 = 4 ganger så stor. Den store biten blir derfor varmere enn den lille, og hydrogenet tar fyr.',
   ],
   ligninger: ['2Li(s) + 2H₂O(l) → 2Li⁺(aq) + 2OH⁻(aq) + H₂(g)', '2Na(s) + 2H₂O(l) → 2Na⁺(aq) + 2OH⁻(aq) + H₂(g)', '2K(s) + 2H₂O(l) → 2K⁺(aq) + 2OH⁻(aq) + H₂(g)'],
+  oppsummering: [
+    { funn: 'Alle tre bitene fløt, bruste og gjorde vannet rosa.', slutning: 'Metallene reagerer på samme måte: De lager en gass og gjør vannet basisk. Det passer med at de står i samme gruppe.' },
+    { funn: 'Litiumet brukte tre minutter, natriumet et halvt minutt og kaliumet noen få sekunder.', slutning: 'Metallene reagerer lettere jo lenger ned i gruppa de står. Tre metaller er lite å bygge en regel på, men rubidium og cesium følger den også.' },
+    { funn: 'En natriumbit med dobbelt så lang kant tok fyr og eksploderte.', slutning: 'Åtte ganger så mye metall gir åtte ganger så mye varme. Bitene må være små for at forsøket skal være trygt.' },
+  ],
+  svar: 'Metallene i gruppe 1 likner på hverandre, men reagerer lettere nedover i gruppa. Grunnen er at det ytterste elektronet sitter løsere når atomet har flere skall.',
   sporsmal: [
     { q: 'Hvorfor øker reaktiviteten nedover i gruppa?', a: 'Atomene får flere elektronskall. Ytterelektronet er lenger fra kjernen og skjermes av de indre elektronene, så det skal mindre energi til for å fjerne det.' },
     { q: 'Hva er det som brenner når kaliumet tar fyr?', a: 'Hydrogengassen. Reaksjonen gir så mye varme på kort tid at gassen antennes. Kaliumatomer i flammen gir den fiolette fargen.' },
     { q: 'Hvorfor flyter metallene?', a: 'De har lavere tetthet enn vann. Litium er lettest med 0,53 g/cm³, og kalium har 0,86 g/cm³. De fleste andre metaller synker.' },
     { q: 'Rubidium og cesium står under kalium. Hva tror du skjer med dem i vann?', a: 'De reagerer enda voldsommere og eksploderer nesten med en gang de treffer vannet. Ingen av dem brukes i skolen.' },
+    { q: 'Hvor mye natrium er det i en terning med tre ganger så lang kant som den på 0,050 g?', a: '3 · 3 · 3 = 27 ganger så mye: 27 · 0,050 g = 1,35 g. En terning på litt over én centimeter er altså livsfarlig å slippe i vann.' },
   ],
   feilkilder: [
     'En hvit skorpe av oksid og hydroksid gjør at bitene bruker lengre tid på å komme i gang. Skjær friske flater på litium og natrium.',

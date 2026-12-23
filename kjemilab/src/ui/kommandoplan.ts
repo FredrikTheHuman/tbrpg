@@ -101,10 +101,11 @@ export function blandeglass(k: TolkKontekst, mL: number): Mal {
 }
 /** Flere stoffer i samme glass, i den rekkefølgen de er skrevet. Vann går før syre. */
 export function bland(tekst: string, til: Mal | null, k: TolkKontekst, slag: 'bland' | 'losning' | 'i' = 'bland'): Kommando | null {
-  const biter = (k.kjemi.tolkFlere?.(tekst) ?? []), ferdig = biter.length > 1 && biter.every((x) => x.reagens) && !/\+/.test(tekst);
+  const biter = /\+/.test(tekst) ? [] : k.kjemi.tolkFlere?.(tekst) ?? [], ferdig = biter.length > 1 && biter.every((x) => x.reagens);
   const deler = ferdig ? [] : tekst.split(/\s*\+\s*|\s*&\s*|\s*,(?!\d)\s*|\s+(?:og|med|sammen med|and|with)\s+/i).map((x) => x.trim()).filter(Boolean);
   const iVann = deler.some((x) => VANN.test(x));
-  const l = ferdig ? biter : deler.map((x) => medMengde(VANN.test(x) ? `100 mL ${x}` : x, k, iVann));
+  // Etter det første ordet som ikke er et stoff, er det ikke noe mer å lese
+  const l: Tolkning[] = ferdig ? biter : []; for (const x of deler) { const t = medMengde(VANN.test(x) ? `100 mL ${x}` : x, k, iVann); l.push(t); if (!t.stoff) break; }
   const uk = l.findIndex((x) => !x.stoff); if (l[uk]?.forslag?.length) return ukjentStoff(l[uk]);
   if (uk >= 0 || !l.length) return ukjent(`Fant ikke «${deler[uk] ?? tekst}». Skriv for eksempel «bland 50 mL eddik og 2 g natron».`);
   const uten = l.find((x) => !x.reagens); if (uten) return { slag: 'tilsett', tolkning: uten, mal: til?.mal ?? null, malErValgt: false, handlinger: [] };

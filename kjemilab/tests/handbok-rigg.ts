@@ -5,6 +5,7 @@
  *   const r = kjorForsok(forsok);  expect(r.feil.map(feiltekst)).toEqual([]);
  */
 import { plassfeil } from './handbok-benk.ts';
+import { ordensfeil } from './handbok-orden.ts';
 import { substance } from '../src/chem/registry.ts';
 import type { Reagens } from '../src/chem/types.ts';
 import { Runner } from '../src/handbook/runner.ts';
@@ -158,6 +159,36 @@ function sjekkLister(f: Forsok, feil: Feil[]): void {
   const dobbel = f.utstyr.map((u) => u.type).filter((t, i, l) => l.indexOf(t) !== i);
   for (const t of dobbel) if (new Set(f.utstyr.filter((u) => u.type === t).map((u) => u.navn)).size === 1) legg(`${t} står to ganger i utstyrslista med samme navn. Bruk antall.`);
 }
+/** Setningene i en tekst. «1,0 mol/L. Altså …» er to, «ca. 5 mL» er én. */
+const setninger = (t: string): number => t.trim().split(/(?<!\b(?:ca|nr|kl|f\.eks))[.!?]\s+(?=[A-ZÆØÅ«\d])/).length;
+/** Andelen av ordene i den korteste teksten som også står i den andre. Bare ord på fire bokstaver eller mer, og bare de fem første bokstavene. */
+export function likhet(a: string, b: string): number {
+  const ord = (t: string) => new Set((t.toLowerCase().match(/[a-zæøå]{4,}/g) ?? []).map((x) => x.slice(0, 5))), A = ord(a), B = ord(b), n = Math.min(A.size, B.size);
+  return n ? [...A].filter((x) => B.has(x)).length / n : 0;
+}
+export const MAKS_SLUTNING = 200;
+/** «Hva betyr det?» og «Hva fant vi ut?»: korte nok til kortet, og mer enn det eleven alt har sett. */
+export function slutningsfeil(f: Forsok): Feil[] {
+  const feil: Feil[] = [], legg = (hvor: Feil['hvor'], hva: string) => feil.push({ hvor, hva });
+  const kort = (hvor: Feil['hvor'], navn: string, t: string, maks: number, antall = 2) => {
+    if (!t.trim()) { legg(hvor, `${navn} er tom.`); return; }
+    if (t.length > maks) legg(hvor, `${navn} er på ${t.length} tegn. Det skal være høyst ${maks}, så kortet ikke dekker forsøket.`);
+    if (setninger(t) > antall) legg(hvor, `${navn} har ${setninger(t)} setninger. Det skal være høyst ${antall}.`);
+  };
+  const ny = (hvor: Feil['hvor'], sett: string, t: string) => { if (likhet(sett, t) >= 0.6) legg(hvor, `Slutningen er nesten lik observasjonen: «${t}» Skriv hva det betyr, ikke hva man ser.`); };
+  f.steg.forEach((s, i) => {
+    if (s.slutning === undefined) return;
+    kort(i + 1, 'Slutningen', s.slutning, MAKS_SLUTNING);
+    if (!s.observer) legg(i + 1, 'Steget har en slutning, men ingen observasjon å bygge den på.'); else ny(i + 1, s.observer, s.slutning);
+  });
+  if (!f.oppsummering && f.svar === undefined) { if (f.steg.some((s) => s.slutning)) legg('tekst', 'Forsøket har slutninger, men mangler «oppsummering» og «svar».'); return feil; }
+  const n = f.oppsummering?.length ?? 0;
+  if (n < 2 || n > 4) legg('tekst', `Oppsummeringen skal ha to til fire funn, ikke ${n}.`);
+  kort('tekst', 'Svaret på hensikten', f.svar ?? '', 220);
+  for (const x of f.oppsummering ?? []) { kort('tekst', 'Funnet i oppsummeringen', x.funn, 120, 2); kort('tekst', 'Slutningen i oppsummeringen', x.slutning, MAKS_SLUTNING); ny('tekst', x.funn, x.slutning); }
+  if (f.steg.filter((s) => s.slutning).length < 2) legg('tekst', 'Bare ett steg eller ingen har «slutning». Minst to skal ha det.');
+  return feil;
+}
 function sjekkTekst(f: Forsok, feil: Feil[]): void {
   const legg = (hvor: Feil['hvor'], hva: string) => feil.push({ hvor, hva });
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.id)) legg('tekst', `Id-en «${f.id}» skal være små bokstaver a–z, tall og bindestrek.`);
@@ -174,7 +205,8 @@ function sjekkTekst(f: Forsok, feil: Feil[]): void {
   });
   if (f.steg.every((s) => !s.forvent?.length)) legg('tekst', 'Ingen steg har «forvent». Forsøket er ikke faglig kontrollert.');
   if (f.dessuten && (!f.dessuten.length || f.dessuten.some((t) => !t.trim()))) legg('lister', '«dessuten» har en tom linje.');
-  const alt = JSON.stringify([f.tittel, f.ingress, f.hensikt, f.bakgrunn, f.dessuten, f.hms, f.steg.map((s) => [s.tekst, s.tips, s.observer]), f.resultat, f.sporsmal, f.feilkilder]);
+  for (const x of slutningsfeil(f)) feil.push(x);
+  const alt = JSON.stringify([f.tittel, f.ingress, f.hensikt, f.bakgrunn, f.dessuten, f.hms, f.steg.map((s) => [s.tekst, s.tips, s.observer, s.slutning]), f.resultat, f.oppsummering, f.svar, f.sporsmal, f.feilkilder]);
   if (/\d\.\d/.test(alt)) legg('tekst', `Bruk desimalkomma i teksten: «…${alt.match(/.{0,15}\d\.\d.{0,10}/)![0]}…»`);
   if (/\d (ml|l)\b/.test(alt)) legg('tekst', 'Skriv mL og L med stor L.');
 }
@@ -214,12 +246,17 @@ export function kjorForsok(f: Forsok, valg: RiggValg = {}): Rapport {
     feil.push({ hvor: x.steg < 0 ? 'oppsett' : x.steg + 1, hva: `Handling ${x.nr + 1} ble avbrutt: ${JSON.stringify(a)}`, observert: x.grunn });
   });
 
+  const gjor = w.do.bind(w); // rett før hver handling: helles det gjennom et lokk, eller veies noe som er koblet?
+  w.do = (a, v) => { if (na !== oppsett) for (const x of ordensfeil(w, a)) enGang(`orden:${na.nr}:${x}`, { hvor: hvor(), hva: x }); return gjor(a, v); };
   const sistSett = new Map<ObjId, string>();
   let solt = 0;
   const benk = () => {
     for (const { id, grunn } of plassfeil(w)) enGang(`plass:${id}:${grunn}`, { hvor: hvor(), hva: `Plassering: ${grunn}` });
     const sol = w.sol.reduce((a, s) => a + s.mL, 0), hele = w.sol[0]?.pos;
-    if (sol > solt + 0.3) feil.push({ hvor: hvor(), hva: `Søl på benken: ${n(sol - solt)} mL, første gang ved x = ${n(hele[0])}, z = ${n(hele[2])}.` });
+    const uhell = w.uhell.filter((u) => u.t >= na.t0 - 1e-6), medVilje = na !== oppsett && !!f.steg[na.nr - 1].bareILaben;
+    if (uhell.length && !medVilje) feil.push({ hvor: hvor(), hva: `Uhell i et steg som skal gjøres på ordentlig: ${uhell.map((u) => `${u.arsak} (${u.slag}) i ${u.kilde}`).join(', ')}. Er det med vilje, skal steget merkes med bareILaben.` });
+    if (medVilje && !uhell.length) feil.push({ hvor: hvor(), hva: 'Steget er merket med bareILaben, men det skjer ikke noe uhell.' });
+    if (sol > solt + 0.3 && !(medVilje && uhell.length)) feil.push({ hvor: hvor(), hva: `Søl på benken: ${n(sol - solt)} mL, første gang ved x = ${n(hele[0])}, z = ${n(hele[2])}.` });
     solt = Math.max(solt, sol);
     na.benk = [...w.objects.values()].filter((o) => (o.mix && !o.mix.isEmpty) || w.reading(o.id) || o.state.tent).filter((o) => { const k = spor(w, o.id), ny = sistSett.get(o.id) !== k; sistSett.set(o.id, k); return ny; }).map((o) => beskrivObjekt(w, o.id));
     na.t1 = w.t;

@@ -11,6 +11,7 @@ import { DRAPE, hellI, mottaker, sol, stralefarge, tut } from './transfer.ts';
 import { klem } from './geom.ts';
 import { tall } from './instruments.ts';
 import { gasstemperatur } from './rorvarme.ts';
+import { flaskesprekk, proppuhell } from './uhell-regler.ts';
 import type { LabObject, ObjId, Tube } from './types.ts';
 import type { World } from './world.ts';
 
@@ -307,11 +308,17 @@ function overtrykk(w: World, o: Beholder, l: Lukking, P: number): void {
     w.lyd('smell', o.id, 0.8);
     w.melding('fare', `Proppen spretter av! Trykket i ${w.navnB(o)} ble ${tall(P, 1)} bar. Varm aldri opp, og lag aldri gass i, en tett beholder. Gassen må ha en vei ut.`, o.id);
     const x = gasstrykk(w, o); slippUt(w, o, taGass(o.mix, ((P - w.P) * x.Vh) / (Rbar * x.T)));
+    proppuhell(w, o, l.propp, P, x.Vh);
   } else if (o.state.tett || o.state.kork) {
-    if (P < (o.state.skrukork ? 7 : 1.3) * w.P && o.state.kork) return; // ei brusflaske tåler trykket fra karbondioksidet
-    const x = gasstrykk(w, o), g = taGass(o.mix, ((P - w.P) * x.Vh) / (Rbar * x.T));
+    if (P < 1.3 * w.P && o.state.kork) return;
+    const x = gasstrykk(w, o);
+    if (o.state.kork) { // korken er skrudd på og gir ikke etter. Ei brusflaske tåler trykket fra karbondioksidet, men ikke 7 bar.
+      if (P > 7 * w.P) flaskesprekk(w, o, P, x.Vh); else if (!o.state.skrukork) w.meldSjelden('kork', 60, 'fare', 'Det bygger seg opp trykk i flaska. Løsne korken, ellers kan den sprekke.', o.id);
+      r.aktivTil = w.t + 2; return;
+    }
+    const g = taGass(o.mix, ((P - w.P) * x.Vh) / (Rbar * x.T));
     slippUt(w, o, g);
-    w.meldSjelden('kork', 60, o.state.kork ? 'fare' : 'info', o.state.kork ? 'Det bygger seg opp trykk i flaska. Løsne korken, ellers kan den sprekke.' : 'Gassen presser seg ut under lokket.', o.id);
+    w.meldSjelden('kork', 60, 'info', 'Gassen presser seg ut under lokket.', o.id);
   } else w.meldSjelden('trykk', 30, 'advarsel', `Trykket stiger i ${w.navnB(o)} (${tall(P, 2)} bar).`, o.id);
   r.aktivTil = w.t + 2;
 }

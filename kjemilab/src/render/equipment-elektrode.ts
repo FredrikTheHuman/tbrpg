@@ -1,8 +1,9 @@
 /** Elektroder: form og metall etter tilstanden, utfelling og gassperler på den delen som står i væsken, og bøyen over glasskanten. */
-import { BufferAttribute, Color, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, Path, Quaternion, Shape, SphereGeometry, Vector3, type BufferGeometry, type IUniform, type MeshStandardMaterial } from 'three';
+import { BoxGeometry, BufferAttribute, Color, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Path, Quaternion, Shape, SphereGeometry, Vector3, type BufferGeometry, type IUniform, type MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { kroklengde } from '../lab/catalog.ts';
 import { LOS } from '../lab/catalog-strom.ts';
+import { Metallvekst, vokser } from './effects/metallvekst.ts';
 import { utstyrsglass } from './equipment-glass.ts';
 import { klem, mot, slump, tall, type Oppforsel } from './equipment-hjelp.ts';
 import { erMesh, koble } from './equipment-material.ts';
@@ -19,6 +20,8 @@ const BELEGG: Record<string, [number, number, number]> = { Cu: [0.42, 0.13, 0.06
 /** Metall som er felt ut sakte, er tett og nesten blankt. Nytt kobber er lyst lakserosa. */
 const TETT: Record<string, [number, number, number]> = { Cu: [0.93, 0.50, 0.36], Ag: [0.86, 0.85, 0.82], Zn: [0.60, 0.62, 0.65], Ni: [0.66, 0.61, 0.54], Pb: [0.34, 0.35, 0.38], Fe: [0.50, 0.48, 0.45] };
 /** Modellen er 120 mm, så det er plass til klemmer øverst, og labverdenen henter høyden fra den (MODELL_INFO). I krok er elektroden kortere, se `kroklengde`. */
+/** Molvolum, cm³/mol. */
+const MOLVOL: Record<string, number> = { Ag: 10.27, Cu: 7.11, Pb: 18.26, Sn: 16.29, Zn: 9.16, Ni: 6.59, Fe: 7.09 };
 const L = 0.12, SINKLAG = 6.9e-3, BOY = 0.004, NED = 0.012;
 type Form = 'strimmel' | 'plate' | 'stang' | 'folie' | 'spiker' | 'blyant' | 'trad' | 'nokkel';
 const FORMER: Form[] = ['strimmel', 'plate', 'stang', 'folie', 'spiker', 'blyant', 'trad', 'nokkel'];
@@ -111,6 +114,24 @@ class Perler {
   }
 }
 
+/** Krystallene som vokser ut fra delen av elektroden som står i løsningen. */
+class Vekst {
+  private v: Metallvekst | null = null; private fra: BufferGeometry | null = null; private hull: Mesh | null = null; private sk = 1;
+  constructor(r: Rigg, private i: Group) { r.egne.push({ dispose: () => this.bort() }); }
+  private bort() { this.v?.dispose(); this.v = null; if (this.hull) { this.hull.removeFromParent(); this.hull.geometry.dispose(); (this.hull.material as MeshBasicMaterial).dispose(); this.hull = null; } }
+  /** um: tykkelsen som jevnt lag. h: hvor høyt belegget når, m. tett 0–1: 1 = blankt lag uten krystaller. */
+  sett(sub: string, um: number, ms: readonly Mesh[], h: number, sk: number, tett: number, kant: { x: number } | null | undefined): void {
+    if (!(um > 0.05) || !ms.length || tett > 0.95) { if (this.v) this.bort(); return; }
+    if (!this.v || this.v.sub !== sub || this.fra !== ms[0].geometry || this.sk !== sk) {
+      this.bort(); this.fra = ms[0].geometry; this.sk = sk; this.v = new Metallvekst(ms.map((m) => m.geometry), sub, 1, [new Matrix4().makeScale(1, sk, 1)], 1400); this.i.add(this.v.mesh);
+      // Glasset leter etter ting i bildet sitt der denne usynlige kassen er, for krystallene stikker utenfor den kjente formen på elektroden.
+      this.hull = new Mesh(new BoxGeometry(0.02, 1, 0.012), new MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false })); this.hull.userData.egenForm = true; this.hull.raycast = () => {}; this.i.add(this.hull);
+    }
+    this.hull!.scale.y = Math.max(0.004, h); this.hull!.position.y = this.hull!.scale.y / 2;
+    this.v.sett(um, (p) => p.y < h - 0.0004 && (!kant || p.x < kant.x * 0.8), String(Math.round(h * 1500)), tett);
+  }
+}
+
 export const elektrode: Oppforsel = (r) => {
   const m = r.egetMat('el')!, b = beleggmateriale(m), indre = new Group(); indre.add(...r.object.children.filter((o) => !o.userData.anker)); r.object.add(indre); let h = 0.05, hl = -1;
   // Nøkkelen er bygd her og har ikke modellens skyggekart, men samme farge og belegg.
@@ -119,7 +140,7 @@ export const elektrode: Oppforsel = (r) => {
   for (const f of FORMER) r.del(f)?.traverse((o) => { if (erMesh(o) && !o.geometry.getAttribute('lok')) o.geometry.setAttribute('lok', new BufferAttribute(Float32Array.from({ length: o.geometry.getAttribute('position').count * 3 }, (_, i) => o.geometry.getAttribute('position').getComponent(Math.floor(i / 3), i % 3)), 3)); });
   // Det beholderen trenger for å bryte bildet av elektroden riktig.
   const stykke: Stykke = { a: new Vector3(), b: new Vector3(), ra: 0.003, rb: 0.003, farge: [0, 0, 0], slag: Slag.metall, bredde: new Vector3() }; r.object.userData.kropp = [stykke];
-  const boyd = new Boyd(r), perler = new Perler(r, indre), fot = r.del('fot'), klemme = r.anker('klemme'), K0 = klemme?.position.clone();
+  const boyd = new Boyd(r), perler = new Perler(r, indre), vekst = new Vekst(r, indre), fot = r.del('fot'), klemme = r.anker('klemme'), K0 = klemme?.position.clone();
   return (s, _a, dt, k) => {
     const x = (s.sub as string) ?? 'Cu', st = String(k.storrelse ?? s.storrelse ?? 'strimmel'), galv = st === 'galvanisert', f: Form = galv || st === 'spiker' ? 'spiker' : st === 'plate' || st === 'blyant' || st === 'trad' || st === 'nokkel' ? st : x === 'C' ? 'stang' : x === 'Pt' ? 'folie' : 'strimmel', M = MAAL[f];
     for (const q of FORMER) r.vis(q, q === f);
@@ -139,6 +160,8 @@ export const elektrode: Oppforsel = (r) => {
     // Hengt over kanten: det som kan bøyes, bøyes. Stive stenger lener seg mot kanten.
     const kant = krok ? null : k.kant, ms: Mesh[] = []; r.del(f)?.traverse((o) => { if (erMesh(o)) ms.push(o); }); boyd.sett(ms, M.boyes ? kant : null); indre.rotation.z = kant && !M.boyes ? -Math.atan(Math.max(0, kant.x - M.t - 0.001) / Math.max(0.02, kant.y)) : 0;
     if (klemme && K0) { if (kant && M.boyes) klemme.position.set(kant.x, kant.y + 0.002, 0); else klemme.position.copy(K0).applyQuaternion(indre.quaternion); }
+    // Krystaller vokser bare ut når et edlere metall felles på et uedlere, eller når strømmen er så stor at laget blir løst.
+    const flate = (M.b ? 4 * M.b : 2 * Math.PI * M.t) * Math.max(0.004, hl) * 1e4, um = jern || !vokser(n) ? 0 : ((sum * (MOLVOL[n] ?? 8)) / flate) * 1e4; vekst.sett(n, um * (n === x ? 0.4 : 1), ms, hl, sk, tett, kant && M.boyes ? kant : null);
     const hengt = !!(kant && M.boyes), topp = hengt ? kant!.y - BOY : krok ? Lk : L, sb = klem(b.uBelegg.value * 1.3) * 0.8;
     stykke.a.set(0, 0, 0).applyQuaternion(indre.quaternion); stykke.b.set(0, topp, 0).applyQuaternion(indre.quaternion); stykke.ra = stykke.rb = M.b || M.t; stykke.flat = M.b ? Math.max(M.t, 0.0003) : 0; if (hengt) stykke.bredde!.set(0, 0, 1); else stykke.bredde!.set(1, 0, 0);
     stykke.farge = [0, 1, 2].map((i) => c[i] + ([b.uBeleggF.value.r, b.uBeleggF.value.g, b.uBeleggF.value.b][i] - c[i]) * sb) as [number, number, number]; stykke.slag = me > 0.5 && sb < 0.5 ? Slag.metall : Slag.matt;

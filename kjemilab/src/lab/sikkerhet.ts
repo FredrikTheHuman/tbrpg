@@ -6,6 +6,7 @@ import { flammer } from './heat.ts';
 import { LEL } from './prover.ts';
 import { sprekker, veggtemperatur } from './rorvarme.ts';
 import { apning } from './transfer.ts';
+import { tilsetningsuhell } from './uhell-regler.ts';
 import type { Activity, LabObject, ObjId } from './types.ts';
 import { stor, type World } from './world.ts';
 
@@ -26,7 +27,8 @@ const base = (m: Mixture) => Math.max(0, -(m.state.aq['H+'] ?? 0));
 /** Kalles før `bit` blandes inn i `til`. */
 export function farligTilsetning(w: World, til: Beholder, bit: Mixture, act: Activity): void {
   const m = til.mix;
-  if (act.data.sikret) return; // én kontroll holder for samme stråle, bortsett fra syre/vann som avhenger av mengden
+  tilsetningsuhell(w, til, bit, act);
+  if (act.data.sikret || til.state.knust) return; // én kontroll holder for samme stråle, bortsett fra syre/vann som avhenger av mengden
   const c = cH2SO4(m), cBit = cH2SO4(bit), vb = bit.volume, vm = m.volume;
   if (c > 11 && cBit < 6 && vb > 0 && bit.state.water > 0) {
     act.data.sikret = true;
@@ -51,7 +53,8 @@ export function farligTilsetning(w: World, til: Beholder, bit: Mixture, act: Act
     else if (g > (l.sub === 'Li' ? 0.3 : l.sub === 'Na' ? 0.15 : 0.07) || vm < 200 * g) fare(w, 'alkalimetall', til.id, `${stor(navn)} reagerer voldsomt med vann. ${vm < 200 * g ? 'Det er for lite vann til å ta imot varmen, og da kan metallet antenne og sprute.' : 'Biten er for stor.'} Bruk en bit på størrelse med et riskorn i minst 200 mL vann, med verneskjerm foran.`);
   }
   const Tv = veggtemperatur(w, til);
-  if (vb > 0.02 && sprekker(w, til, bit.state.T)) { act.data.sikret = true; return; }
+  const helt = act.data.helt as { mL: number; T: number } | undefined, ror = utstyr(til.type).tags.includes('reagensrør'); // noen dråper sprekker et tynt rør, men ikke et begerglass
+  if (vb > 0.02 && !act.data.uhell && (ror || (helt?.mL ?? 0) >= 2) && sprekker(w, til, bit.state.T, ror ? 0 : helt?.T)) { act.data.sikret = true; return; }
   if (Tv > 273.15 + 160 && vb > (Tv > m.state.T ? 0.02 : 0.5) && bit.state.T < 330) fare(w, 'varmt-glass', til.id, 'Kald væske i svært varmt glass eller porselen kan få det til å sprekke, og væsken koker og spruter. La det avkjøles først.');
 }
 const molvekt: Record<string, number> = { Li: 6.94, Na: 22.99, K: 39.1, Rb: 85.47, Cs: 132.9 };

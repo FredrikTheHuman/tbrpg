@@ -133,7 +133,7 @@ export class Pipeline {
   private valg: Kvalitetsvalg = 'auto';
   private A!: WebGLRenderTarget; private ldr!: WebGLRenderTarget; private ldr2!: WebGLRenderTarget; private ao!: WebGLRenderTarget; private ned: WebGLRenderTarget[] = []; private opp: WebGLRenderTarget[] = [];
   private b = 1; private h = 1; private skala = 1; private tapt = false; private bilde = 0; private tid = 0; private sistMs = 0; private reg!: Regulator; private gputid!: Gputid; private flate = [0, 0, 0];
-  /** Sann mens noe som regnes ut over flere bilder (det brutte lyset under glassene), ikke er ferdig. */ uferdig = false;
+  /** Sann mens noe som regnes ut over flere bilder (det brutte lyset under glassene), ikke er ferdig. */ uferdig = false; private nyttNedi = false;
   /** Av når bildene tegnes ett om gangen til skjermbilder og film: da sier tiden mellom dem ingenting. */ regulerer = true;
   /** Kalles når «auto» har byttet nivå. */ vedNiva: (() => void) | null = null;
   private ps = new Scene(); private pk = new OrthographicCamera(-1, 1, 1, -1, 0, 1); private pm = new Mesh(new PlaneGeometry(2, 2));
@@ -232,7 +232,7 @@ export class Pipeline {
       const c = (e as Ting & { c: Vector3 }).c; let best = Infinity;
       for (const t of kar) { _v.copy(c); t.o.worldToLocal(_v); const r = Math.hypot(_v.x, _v.z); if (r < t.kar!.radius && _v.y > -0.01 && _v.y < t.kar!.hoyde + (e.orden < 100 ? 0.3 : 0.12) && t.dist < best) { best = t.dist; const bak = !!e.o.userData.bakGlass; e.dist = t.dist + 1e-3 - (bak ? 0 : e.orden * 1e-7); e.foran = bak ? t : undefined; } }
     }
-    if (this.bilde % 3 === 0) for (const t of kar) t.kar!.harOpakt = opak.some((m) => this.staar(m, t));
+    if (this.bilde % 3 === 0) for (const t of kar) { const ja = opak.some((m) => this.staar(m, t)); if (ja !== !!t.kar!.harOpakt) this.nyttNedi = true; t.kar!.harOpakt = ja; }
     for (const t of kar) t.kar!.autoInnhold = t.kar!.harOpakt || L.some((e) => e.foran === t);
     this.statistikk.kar = kar.length;
     return L;
@@ -292,6 +292,7 @@ export class Pipeline {
       if (v.forbered(r)) igjen--; sk.mesh.updateMatrixWorld(true);
     }
     for (const t of K) if (t.kar!.skygge!.uferdig) this.uferdig = true;
+    if (this.nyttNedi) { this.uferdig = true; this.nyttNedi = false; } // glasset får vite det i neste bilde, så det må tegnes også når alt ellers står stille
 
     this.merk('kaustikk');
     FX.uHarDybde.value = 0; FX.uHarFarge.value = 0;
@@ -348,28 +349,46 @@ export class Pipeline {
   opphold() { this.reg.avbrudd(); this.sistMs = 0; }
   /** Måler hvor lenge bildene tar, og går et trinn opp eller ned i kvalitet (regulator.ts). */
   private takt() {
-    const n = performance.now(), ms = this.sistMs ? n - this.sistMs : 0; this.sistMs = n; const gpu = this.gputid.les(); if (!this.regulerer) return;
+    const n = performance.now(), ms = this.sistMs ? n - this.sistMs : 0; this.sistMs = n; const gpu = this.gputid.les(); if (!this.regulerer || this.erTravelt) return;
     if (this.reg.bilde(ms, gpu)) { const t = this.reg.trinn, nytt = t.niva !== this.niva; this.skala = t.skala; if (nytt) { this.niva = t.niva; this.bruk(); } else this.resize(...(this.flate as [number, number, number])); }
     this.statistikk.fps = this.reg.fps; this.statistikk.skala = this.skala;
   }
 
   /** Kan «auto» (eller det valgte nivået) komme til et nivå der dette gjelder? */
   kanBli(f: (q: (typeof NIVAER)[Kvalitetsniva]) => boolean): boolean { return this.reg.stige.some((t) => f(NIVAER[t.niva])); }
-  /** Kompiler skyggeleggerne på forhånd, så første forsøk ikke hakker. Tar med alt «auto» kan komme til å slå på. */
-  async varmOpp() {
-    await this.kompiler(this.scene); const r = this.renderer;
-    if (this.kanBli((q) => q.glod)) { this.fyll(this.mNed, this.ldr); this.fyll(this.mOpp, this.ldr); }
-    if (this.kanBli((q) => q.aa === 'fxaa')) this.fyll(this.mFxaa, this.ldr2);
-    if (this.kanBli((q) => q.gtao)) { this.fyll(this.mGtao, this.ao); this.fyll(this.mGtaoUt, this.A); }
-    if (this.kanBli((q) => q.aa === 'smaa')) { this.smaa ??= new SMAAPass(); this.smaa.setSize(this.b, this.h); this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); }
-    const m = new Mesh(new PlaneGeometry(1e-4, 1e-4), this.bareDybde); r.setRenderTarget(this.A); await r.compileAsync(m, this.kamera, new Scene()); m.geometry.dispose(); r.setRenderTarget(null);
+  // ---------------------------------------------------------------- oppvarming (rekkefølgen bestemmes i scene/oppvarming.ts)
+
+  /** Setter skjermkortet i gang med programmene til etterbehandlingen, alle på én gang, uten å vente på dem. `alt` tar med det «auto» kan slå på senere. */
+  startEtter(alt = false) {
+    const r = this.renderer, q = NIVAER[this.niva], kan = (f: (q: (typeof NIVAER)[Kvalitetsniva]) => boolean) => f(q) || (alt && this.kanBli(f)), forrige = r.getRenderTarget();
+    const lag = (m: Material, mal: WebGLRenderTarget | null) => { this.pm.material = m as ShaderMaterial; r.setRenderTarget(mal); r.compile(this.ps, this.pk); };
+    lag(this.mSlutt, this.ldr); if (kan((q) => q.aa === 'fxaa')) lag(this.mFxaa, null); if (kan((q) => q.glod)) { lag(this.mNed, this.ldr); lag(this.mOpp, this.ldr); } if (kan((q) => q.gtao)) { lag(this.mGtao, this.ao); lag(this.mGtaoUt, this.A); }
+    if (kan((q) => q.aa === 'smaa')) { const s = (this.smaa ??= new SMAAPass()) as unknown as Record<'_materialEdges' | '_materialWeights' | '_materialBlend', ShaderMaterial>; lag(s._materialEdges, this.ldr); lag(s._materialWeights, this.ldr); lag(s._materialBlend, null); }
+    lag(this.bareDybde, this.A); r.setRenderTarget(forrige);
   }
-  /** Kompilerer alt under `rot` i samme sammenheng som det tegnes i render(): opakt med lysene, glass og effekter uten. */
-  async kompiler(rot: Object3D) {
-    const r = this.renderer, k = this.kamera, L: Object3D[][] = [[], []]; rot.traverse((o) => { if ((o as Mesh).material) L[o.layers.mask & 1 ? 0 : 1].push(o); });
-    const mal = r.getRenderTarget(), lag = k.layers.mask, v = L.map((l, i) => { if (!l.length) return null; r.setRenderTarget(this.A); k.layers.set(i ? 20 : 0); return r.compileAsync({ traverse: (f: (o: Object3D) => void) => l.forEach(f), traverseVisible() {} } as unknown as Scene, k, this.scene); });
-    k.layers.mask = lag; r.setRenderTarget(mal); await Promise.all(v);
+  /** Setter i gang programmene til alt under `rot` i samme sammenheng som det tegnes i render(): opakt med lysene, glass og effekter uten. Venter ikke. */
+  start(rot: Object3D | Object3D[]) {
+    const r = this.renderer, k = this.kamera, L: Object3D[][] = [[], []], legg = (o: Object3D) => { if ((o as Mesh).material) L[o.layers.mask & 1 ? 0 : 1].push(o); }; if (Array.isArray(rot)) rot.forEach(legg); else rot.traverse(legg);
+    const mal = r.getRenderTarget(), lag = k.layers.mask; r.setRenderTarget(this.A);
+    L.forEach((l, i) => { if (!l.length) return; k.layers.set(i ? 20 : 0); r.compile({ traverse: (f: (o: Object3D) => void) => l.forEach(f), traverseVisible() {} } as unknown as Scene, k, this.scene); });
+    k.layers.mask = lag; r.setRenderTarget(mal);
   }
+  /** Tegner disse én gang i et hjørne på 8 × 8 piksler. Skjermkortet gjør programmene helt ferdige først når de brukes, og da er det gjort. */
+  smak(L: Mesh[]) {
+    const r = this.renderer, k = this.kamera, s = this.scene, A = this.A, lys: Object3D[] = [], maske = L.map((o) => o.layers.mask), kull = L.map((o) => o.frustumCulled), klag = k.layers.mask, bg = s.background, sm = r.shadowMap.autoUpdate; if (this.tapt) return;
+    s.traverse((o) => { if ((o as { isLight?: boolean }).isLight) lys.push(o); }); L.forEach((o) => { o.frustumCulled = false; o.layers.set(o.layers.mask & 1 ? 21 : 22); });
+    A.viewport.set(0, 0, 8, 8); A.scissor.set(0, 0, 8, 8); A.scissorTest = true; s.background = null; r.shadowMap.autoUpdate = false; r.setRenderTarget(A);
+    for (const o of lys) o.layers.enable(21); k.layers.set(21); r.render(s, k); for (const o of lys) o.layers.disable(21); k.layers.set(22); r.render(s, k);
+    A.viewport.set(0, 0, this.b, this.h); A.scissor.set(0, 0, this.b, this.h); A.scissorTest = false; k.layers.mask = klag; s.background = bg; r.shadowMap.autoUpdate = sm; r.setRenderTarget(null); L.forEach((o, i) => { o.layers.mask = maske[i]; o.frustumCulled = kull[i]; });
+  }
+  /** Venter til skjermkortet har gjort alt det er bedt om, uten at siden stopper opp. */
+  async tomKo() {
+    const g = this.renderer.getContext() as WebGL2RenderingContext, s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return; g.flush();
+    while (!this.tapt && !g.isContextLost() && g.getSyncParameter(s, g.SYNC_STATUS) !== g.SIGNALED) await new Promise((r) => setTimeout(r, 8)); g.deleteSync(s);
+  }
+  /** Bildetakten sier ingenting om kvaliteten mens skjermkortet lager programmer i bakgrunnen. */
+  set travelt(t: boolean) { this.erTravelt = t; if (!t) this.opphold(); }
+  private erTravelt = false;
 
   dispose() { this.slettMaal(); this.valgtMaal?.dispose(); this.hvit.dispose(); this.bareDybde.dispose(); this.smaa?.dispose(); for (const m of [this.mGtao, this.mGtaoUt, this.mNed, this.mOpp, this.mSlutt, this.mFxaa]) m.dispose(); this.renderer.dispose(); }
 }

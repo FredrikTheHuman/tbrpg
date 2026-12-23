@@ -49,6 +49,8 @@ export interface Runtime {
   flamme: { farge: RGB; styrke: number; type: 'gass' | 'metall' | 'væske' | 'fast' } | null;
   gnister: number;
   glimt: { farge: RGB; styrke: number } | null;
+  /** Det som gikk av i smell i siste step(): energien i kJ fra brennbar gass og fra faste blandinger, og reaksjonen som ga mest. Laben avgjør om glasset tåler det. */
+  braa: { gass: number; fast: number; id: string };
   /** Lysutsendelse fra løsningen, 0..2 */
   lys: RGB;
   /** Overflatetemperatur på noe som brenner, K */
@@ -89,7 +91,7 @@ interface Avtrykk { k: string; v: number[]; nAq: number }
 export function nyRuntime(): Runtime {
   const rt: Runtime = {
     t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0,
-    roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
+    roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, braa: { gass: 0, fast: 0, id: '' }, lys: [0, 0, 0], Tglod: {},
     akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), topp: new Map(), vaetet: -99, utsatt: new Map(), lukter: new Set(), sistLukt: -99, deler: new Map(), varslet: new Map(), farge: { vei: 0, siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
     nytt: 1, kjent: new Map(), Tmerke: NaN, tent: false, skift: new Map(),
     // En prosess meldes når den starter. For å meldes igjen må den ha ligget nede i 4 s, og noe nytt må ha skjedd med innholdet siden sist.
@@ -161,7 +163,7 @@ function fyllEnv(m: Mixture, e: Partial<MixEnv>): Env {
 
 export function step(m: Mixture, dt: number, env: Partial<MixEnv>): StepResult {
   const rt = m.rt, e = fyllEnv(m, env), gasOut: Record<SubstanceId, number> = {};
-  rt.kapasitet = e.capacity; rt.apning = e.opening; rt.omroring = e.stir;
+  rt.kapasitet = e.capacity; rt.apning = e.opening; rt.omroring = e.stir; if (rt.braa.id) rt.braa = { gass: 0, fast: 0, id: '' };
   if (e.tent && !rt.tent) rt.nytt++;
   rt.tent = e.tent;
   // To slike sprang er nok til å melde kokingen på nytt når glasset har vært avkjølt.
@@ -1194,6 +1196,7 @@ function effekter(m: Mixture, x: Trinn, r: Rate, xi: number, dt: number): void {
   const watt = (Math.max(0, -r.dH) * xi * 1000) / dt;
   if (r.brann) { x.brann += watt; for (const k in r.stoich) if (k.startsWith('s:') && r.stoich[k] < 0) rt.Tglod[k.slice(2)] = Math.min(3100, 900 + 12 * Math.sqrt(watt) * 10); }
   if (!eff) return;
+  if (eff.flamme?.type === 'gass' || eff.lyd === 'smell') { const kJ = Math.max(0, -r.dH) * xi, f = Object.keys(r.stoich).some((k) => k.startsWith('s:') && r.stoich[k] < 0) ? 'fast' : 'gass'; if (kJ > rt.braa.gass + rt.braa.fast) rt.braa.id = r.id; rt.braa[f] += kJ; }
   if (eff.flamme) rt.flamme = { farge: hexToLinear(eff.flamme.farge), type: eff.flamme.type, styrke: Math.max(rt.flamme?.styrke ?? 0, Math.min(1.5, 0.15 + watt / 600)) };
   if (eff.gnister) rt.gnister = Math.max(rt.gnister, Math.min(1, 0.2 + watt / 300));
   if (eff.lys) {
@@ -1634,6 +1637,11 @@ function forbrenning(m: Mixture, x: Trinn): void {
   const brant = Object.keys(s.mem).some((k) => k.startsWith('_brenner:')), brennerDer = e.tent || brant;
   let naermest: { i: StoffInfo; del: number } | undefined; // det brennbare stoffet som er nærmest å ta fyr, til meldingen om at væsken ikke tar fyr
   const damp = m.harPolar || m.Vo > 0 ? damptrykk(m, s.T + (brennerDer ? 5 : 0)) : []; for (const q of damp) if (q.i.s.fase !== 'g') pSum += q.p;
+  // Matolje koker ikke, men gir nok damp til å brenne når den er like varm som flammepunktet. Dampen øker e ganger for hver 25 K, og flammen holder overflaten 60 K varmere enn oljen under (anslag).
+  if (m.Vo > 0) for (const id in s.org) {
+    const i = m.db.info(id), fp = i.s.brenner?.flammepunkt, b = fp !== undefined && i.s.kp === undefined ? brensel(m, i) : null; if (!b) continue;
+    damp.push({ gass: id, i, p: b.LFL * e.P * Math.exp((s.T + (s.mem['_brenner:' + id] ? 60 : brennerDer ? 5 : 0) - fp! - 273.15) / 25), n: s.org[id], fra: 'org', id, h2o: 0 });
+  }
   for (const q of damp) {
     if (!q.i.s.brenner) continue;
     const b = brensel(m, q.i); if (!b) continue;

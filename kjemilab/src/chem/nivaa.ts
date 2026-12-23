@@ -30,7 +30,7 @@ export function fastsum(m: Mixture, tetthet = 0): Fastsum {
   const s = m.state; if (!s.solids.length) return INGEN;
   const f = { rom: 0, ekte: 0, flytRom: 0, flytEkte: 0, fint: 0 }; let tv = tetthet;
   for (const l of s.solids) {
-    if (l.paa || l.sub.endsWith('_celle')) continue;
+    if (l.paa || l.form === 'belegg' || l.sub.endsWith('_celle')) continue;
     const g = l.mol * m.db.info(l.sub).M; if (g < 1e-6) continue;
     const tett = tettFast(m, l), ro = g * (1 - l.susp);
     f.fint += (g - ro) / tett;

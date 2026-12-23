@@ -4,6 +4,7 @@
  */
 import type { ChemEvent, Klasse, Reagens, Substance, SubstanceId, VesselVisual, Analysis } from '../chem/types.ts';
 import type { Action, Activity, Avlesning, EquipmentDef, EquipmentId, Journal, LabObject, ObjId, Tube, WorldEvent } from '../lab/types.ts';
+import type { Uhell, Uhellsforklaring } from '../lab/uhell.ts';
 import type { Forsok } from '../handbook/types.ts';
 
 // ---------------------------------------------------------------- labverdenen
@@ -81,6 +82,8 @@ export interface KjemiTjeneste {
 // ---------------------------------------------------------------- håndbok
 
 export type Modus = 'demo' | 'veiledet';
+/** Det kortet nederst viser: hensikten før første steg, steget, slutningen etter det, ett av funnene til slutt, eller svaret på hensikten. */
+export type Kortside = 'hensikt' | 'steg' | 'slutning' | 'funn' | 'svar';
 
 export interface RunnerTjeneste {
   readonly forsok: Forsok | null;
@@ -93,6 +96,8 @@ export interface RunnerTjeneste {
   readonly spoler?: boolean; readonly spolMal?: number;
   /** 0..1 framdrift i steget (demo). */
   readonly framdrift?: number;
+  /** Hva kortet viser nå, og hvilket funn (0-basert) når det er «Hva fant vi ut?». */
+  readonly kortside?: Kortside; readonly funn?: number;
   fart: number;
   settOpp(f: Forsok): void;
   start(f: Forsok, modus: Modus): void;
@@ -103,6 +108,8 @@ export interface RunnerTjeneste {
   gaTil(steg: number): void;
   /** Utfør handlingene i gjeldende steg for brukeren (veiledet modus). */
   visSteg(): void;
+  /** «Hva betyr det?»: vis slutningen til steget som nettopp er utført. */
+  visSlutning?(): void;
   stopp(): void;
 }
 
@@ -125,6 +132,20 @@ export interface Innstillinger {
   hurtigtaster: boolean;
 }
 
+// ---------------------------------------------------------------- uhell
+
+export interface UhellTjeneste {
+  forklar(u: Uhell): Uhellsforklaring;
+  /** Har det falt til ro i bildet, så det er tid for å lese? */
+  rolig(u: Uhell): boolean;
+  kanFilmes(u: Uhell): boolean;
+  /** Spill de siste sekundene i en tidel av farten. Verden står stille imens. */
+  spill(): boolean;
+  stopp(): void;
+  /** 0–1 mens filmen går, ellers null. */
+  framdrift(): number | null;
+}
+
 // ---------------------------------------------------------------- samlet
 
 export interface Tjenester {
@@ -133,6 +154,8 @@ export interface Tjenester {
   kjemi: KjemiTjeneste;
   forsok(): readonly Forsok[];
   runner?: RunnerTjeneste;
+  /** Uten denne kommer det bare et varsel når noe går galt. */
+  uhell?: UhellTjeneste;
   /** Skjermpunkt → [x, z] på benken i meter, null utenfor. Trengs for å dra utstyr ut på benken. */
   benkPunkt?(clientX: number, clientY: number): [number, number] | null;
   /** Objektet under et skjermpunkt. Brukes når man slipper kjemikalier rett i et glass. */
@@ -151,7 +174,7 @@ export interface UiHendelser {
   /** Utstyr eller kjemikalie dras fra skapet over 3D-bildet. Grafikken kan vise et spøkelse. */
   dra: { fase: 'start' | 'flytt' | 'slipp' | 'avbrutt'; type?: EquipmentId; storrelse?: string; reagens?: Reagens; x: number; y: number };
   /** Skallet ble skjult eller vist, eller et panel endret hvor mye av bildet som er fritt (CSS-piksler). */
-  utsnitt: { venstre: number; hoyre: number; bunn: number; skjult: boolean };
+  utsnitt: { venstre: number; hoyre: number; topp: number; bunn: number; skjult: boolean };
 }
 
 export type { ChemEvent };

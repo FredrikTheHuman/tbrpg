@@ -112,7 +112,13 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   const Vp = m.Vp * 1000, Vo = m.Vo * 1000, V = Vp + Vo, dP = m.tetthetPolar(), dO = m.tetthetOrg();
   const vaatt = V > 1e-6, tettVaeske = tettestVaeske(m), uv = (env?.lys ?? 0) - ROMLYS, egetLys = settLys(rt.lys);
 
-  const { turb, farge: spredfarge } = spredning(m);
+  let { turb, farge: spredfarge } = spredning(m);
+  // Lyse krystaller i så lite væske at haugen tar mer enn en tredel av plassen, er en grøt: kornene ses ikke hver for seg, og det som svever, gjør væska hvit.
+  const grot = new Set<typeof s.solids[number]>();
+  if (V > 1e-6) for (const l of s.solids) if (l.form === 'krystaller' && !l.paa && !l.smeltet) {
+    const d = db.info(l.sub), g = l.mol * d.M, c = stoffFarge(d.s, true); if (!(Math.min(...c) > 0.6) || romvolum(m, l, tettFast(m, l), g) < 0.3 * V) continue;
+    grot.add(l); const t = Math.min(30, (40 * g * l.susp) / tettFast(m, l) / V); if (t > turb) spredfarge = c; turb += t;
+  }
   const sett = Math.max(0.005, Math.min(cm, 1 / Math.max(turb, 1e-6))); // så langt inn i en grumsete væske ser man
   if (Vp > 1e-6) {
     let gOrg = 0, visk = 1, br = 1.333;
@@ -141,12 +147,12 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     if (l.paa) continue;
     const i = db.info(l.sub), d = i.s, g = l.mol * i.M;
     if (g < 1e-6 || l.sub.endsWith('_celle')) continue; // fargestoffet inne i plantecellene synes som fargen på bladene
-    const fint = l.form === 'pulver' || l.form === 'bunnfall' || l.form === 'belegg';
+    const fint = grot.has(l) || l.form === 'pulver' || l.form === 'bunnfall' || l.form === 'belegg';
     const isl = d.formula === 'H2O', tett = tettFast(m, l);
     const b = belegg(m, l.sub);
     const Ts = Math.max(s.T, rt.Tglod[l.sub] ?? 0);
     const felles = {
-      sub: l.sub, form: l.form === 'folie' ? 'plate' : l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : iLys(m, l.sub, stoffFarge(d, fint)), metallisk: !!d.metallisk && l.form !== 'bunnfall',
+      sub: l.sub, form: l.form === 'folie' ? 'plate' : grot.has(l) ? 'pulver' : l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : iLys(m, l.sub, stoffFarge(d, fint)), metallisk: !!d.metallisk && l.form !== 'bunnfall',
       belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: (l.smeltet && l.form !== 'bunnfall') || (d.metallisk && d.smp !== undefined && d.smp < 130 && rt.akt.get('metall-vann-' + l.sub)?.aktiv) || undefined, // reaksjonsvarmen smelter natrium og kalium på vannet
     };
     if (sukkeret && l.smeltet && (l.sub === 'sakkarose' || l.sub === 'glukose')) felles.farge = felles.farge.map((v, k) => v * Math.exp(-sukkeret * [2, 9, 30][k])) as RGB;
@@ -159,6 +165,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     const pust = oppblast(m, l.sub), vol = (q: number) => romvolum(m, l, tett, q);
     const flyter = vaatt && tett < tettVaeske && !tung;
     const sv = l.susp;
+    if (l.form === 'belegg') { faste.push({ ...felles, gram: g, volum: vol(g), ekte: g / tett, hvor: 'belegg' }); continue; } // en film på innsiden av glasset: sølvspeil, svovel
     if (sv < 0.999) faste.push({ ...felles, mykt, soyle: pust ? true : undefined, gram: g * (1 - sv), volum: vol(g * (1 - sv)), ekte: (g * (1 - sv)) / tett, dykket: flyter ? tett / tettVaeske : undefined, hvor: flyter ? 'flyter' : 'bunn' });
     if (sv > 0.001) faste.push({ ...felles, gram: g * sv, volum: vol(g * sv), ekte: (g * sv) / tett, hvor: 'svevende' });
   }
@@ -204,7 +211,7 @@ function belegg(m: Mixture, sub: string): SolidVisual['belegg'] {
   const A = Math.max(m.areal(sub), 0.05);
   for (const l of m.state.solids) if (l.paa === sub) {
     const i = m.db.info(l.sub), um = ((l.mol * i.Vm) / A) * 1e4;
-    if (um > mx) { mx = um; best = { farge: hexToLinear(i.s.farge), metallisk: !!i.s.metallisk, dekning: 1 - Math.exp(-um / 0.25), sub: l.sub }; }
+    if (um > mx) { mx = um; best = { farge: hexToLinear(i.s.farge), metallisk: !!i.s.metallisk, dekning: 1 - Math.exp(-um / 0.25), sub: l.sub, um }; }
   }
   return best && best.dekning > 0.01 ? best : undefined;
 }

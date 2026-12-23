@@ -8,7 +8,7 @@ import { Avbrudd } from './world.ts';
 type Slag = 'id' | 'tekst' | 'tall' | 'pluss' | 'ikkeneg' | 'punkt' | 'reagens' | 'reagenser' | 'cond' | 'tilstand' | 'noe' | 'kameramål' | 'pol' | 'arm' | 'med' | 'hvor' | 'pipettype' | 'høyder';
 export const KRAV: { [K in Action['a']]: Record<string, Slag> } = {
   'ta-fram': { 'type!': 'tekst', 'id!': 'id', storrelse: 'tekst', at: 'punkt', etikett: 'tekst', state: 'tilstand', innhold: 'reagenser' },
-  'fjern': { 'id!': 'id' }, 'tøm': { 'id!': 'id' }, 'flytt': { 'id!': 'id', 'til!': 'punkt' }, 'plasser': { 'id!': 'id', 'i!': 'id', slot: 'tekst' }, 'løsne': { 'id!': 'id', til: 'punkt' },
+  'fjern': { 'id!': 'id' }, 'rydd-opp': { id: 'id' }, 'tøm': { 'id!': 'id' }, 'flytt': { 'id!': 'id', 'til!': 'punkt' }, 'plasser': { 'id!': 'id', 'i!': 'id', slot: 'tekst' }, 'løsne': { 'id!': 'id', til: 'punkt' },
   'tilsett': { 'til!': 'id', 'hva!': 'reagens', metode: 'tekst', varighet: 'pluss' }, 'hell': { 'fra!': 'id', 'til!': 'id', mL: 'pluss', varighet: 'pluss', medPapir: 'noe' }, 'pipetter': { 'fra!': 'id', 'til!': 'id', 'mL!': 'pluss', x: 'tall', med: 'pipettype' },
   'kran': { 'id!': 'id', 'apning!': 'tall' }, 'titrer': { 'byrette!': 'id', 'til!': 'cond', maks: 'pluss' }, 'rør': { 'id!': 'id', s: 'ikkeneg' }, 'rist': { 'id!': 'id', s: 'ikkeneg' }, 'tipp': { 'id!': 'id' },
   'skyll': { 'id!': 'id', over: 'id', s: 'pluss' }, 'tørk': { 'id!': 'id', gni: 'noe' }, 'puss': { 'id!': 'id', med: 'id' }, 'bøy': { 'id!': 'id' }, 'luft': { 'id!': 'id' }, 'merk': { 'id!': 'id', cm: 'høyder', del: 'pluss' }, 'løft': { 'id!': 'id', s: 'ikkeneg' },

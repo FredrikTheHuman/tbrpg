@@ -4,6 +4,7 @@ import type { Pose } from '../../lab/types.ts';
 import type { World } from '../../lab/world.ts';
 import type { UtstyrKatalog } from '../equipment.ts';
 import type { Lyd } from '../lyd.ts';
+import type { Film } from './film.ts';
 import type { Ting } from './ting.ts';
 
 export interface Ctx {
@@ -15,6 +16,8 @@ export interface Ctx {
   readonly ting: Map<string, Ting>;
   readonly lys: Lyspool;
   readonly lyd: Lyd;
+  /** Den sakte filmen som spilles, og som `world` da er kulissen fra. */
+  readonly film: Film | null;
   /** Sann på de laveste nivåene: færre partikler og ingen varmeflimmer. */
   enkel: boolean;
   /** −1 venstre … 1 høyre i bildet, til lyd. */

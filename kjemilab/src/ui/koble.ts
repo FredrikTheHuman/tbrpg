@@ -9,7 +9,7 @@ import { mulige, taFramMedStotte } from '../lab/placement.ts';
 import type { World } from '../lab/world.ts';
 import type { LabTjeneste, Tjenester } from './tjenester.ts';
 
-export interface Koblinger extends Pick<Tjenester, 'tid' | 'runner' | 'benkPunkt' | 'objektVed' | 'miniatyr'> {
+export interface Koblinger extends Pick<Tjenester, 'tid' | 'runner' | 'uhell' | 'benkPunkt' | 'objektVed' | 'miniatyr'> {
   world: World;
   forsok: () => readonly Forsok[];
 }

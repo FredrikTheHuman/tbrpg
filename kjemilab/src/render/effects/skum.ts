@@ -14,7 +14,7 @@ function skummateriale(u: Record<string, IUniform>) {
     const f = fxUniforms(); Object.assign(s.uniforms, u, { uStoy: f.uStoy, uMiljoS: f.uMiljo, uHarMiljoS: f.uHarMiljo, uMiljoStyrkeS: f.uMiljoStyrke, uMiljoLodS: f.uMiljoLod });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSk=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler3D; uniform sampler3D uStoy; uniform float uCelle,uFlyt; uniform vec3 uSkumF; varying vec3 vSk;
+precision highp sampler3D; uniform sampler3D uStoy; uniform float uCelle,uFlyt,uFlekk,uRand; uniform vec3 uSkumF; varying vec3 vSk;
 uniform sampler2D uMiljoS; uniform float uHarMiljoS,uMiljoStyrkeS,uMiljoLodS;
 const mat3 SKM=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
 vec3 sVekt; float sHul,sGlans;
@@ -37,7 +37,9 @@ diffuseColor.rgb*=uSkumF*sTone;`)
 vec3 sN0=normal;
 { vec3 g=(viewMatrix*vec4(sG*SKM,0.)).xyz; normal=normalize(normal+(g-normal*dot(g,normal))*.9); }
 /* mot omrisset stikker enkeltbobler ut, og mellom dem ser man gjennom hinnene */
-float sC=abs(dot(sN0,normalize(vViewPosition))); diffuseColor.a=smoothstep(-.02,.14,sC+(sTone-.9)*.3)*(1.-.35*sHul*(1.-sC));`)
+float sC=abs(dot(sN0,normalize(vViewPosition))); diffuseColor.a=smoothstep(-.02,.14,sC+(sTone-.9)*.3)*(1.-.35*sHul*(1.-sC));
+/* for lite skum til å dekke flaten: flak av bobler, flest inntil glasset, der menisken trekker dem */
+if(uFlekk>0.){ float r6=pow(min(1.,length(vSk.xz)/uRand),6.), m=texture(uStoy,vSk*vec3(11.,3.,11.)+.21).r*.6+texture(uStoy,vSk*vec3(41.,9.,41.)+.4).g*.4+(sTone-.9)*.16+(r6-.25)*.22; diffuseColor.a*=smoothstep(uFlekk-.012,uFlekk+.012,m); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 { vec3 nW=normalize((vec4(sN0,0.)*viewMatrix).xyz); float t=pow(1.-sC,2.);
   totalEmissiveRadiance+=diffuseColor.rgb*(skumLys(normalize(nW+vec3(0.,.6,0.)))*.16+skumLys(-normalize((vec4(normalize(vViewPosition),0.)*viewMatrix).xyz))*.22*t); }`)
@@ -53,11 +55,18 @@ export interface SkumParams {
   /** Boblestørrelse mm. Tannkrem 0,6, såpeskum 2. */ celle: number;
 }
 
+/** Et skumlag er minst én boble tykt, m. Er det mindre skum enn det, ligger det i flak. */
+const LAG = 0.0014;
+/** Andelen av en flate på `A` cm² som `mL` skum dekker. */
+export const skumdekning = (mL: number, A: number): number => klem(mL / (A * LAG * 100));
+/** Tilnærmet kvantil i normalfordelingen: grensen som slipper gjennom andelen c. */
+const kvantil = (c: number) => { const p = klem(c, 1e-3, 1 - 1e-3); return (Math.pow(1 - p, 0.135) - Math.pow(p, 0.135)) / 0.1975; };
+
 /** Skum i og utenfor en beholder. Ugjennomsiktig: lag 0. Lokale koordinater som beholderen. */
 export class Skum implements Effekt<SkumParams> {
   readonly object = new Group();
   readonly p: SkumParams = { mL: 0, bunn: 0.03, farge: [0.93, 0.93, 0.92], celle: 0.9 };
-  private readonly u = { uCelle: { value: 250 }, uSkumF: { value: v3(1, 1, 1) }, uFlyt: { value: 0 } };
+  private readonly u = { uCelle: { value: 250 }, uSkumF: { value: v3(1, 1, 1) }, uFlyt: { value: 0 }, uFlekk: { value: 0 }, uRand: { value: 0.03 } };
   private readonly mat = skummateriale(this.u);
   // ---- søylen inne i glasset
   private readonly soyle: Mesh<BufferGeometry>; private readonly NA = 56; private readonly NV = 26; private topp = 0;
@@ -93,10 +102,10 @@ export class Skum implements Effekt<SkumParams> {
   private formSoyle(y0: number, y1: number, kuv: number) {
     const g = this.soyle.geometry, P = g.attributes.position as BufferAttribute, N = g.attributes.normal as BufferAttribute, nA = this.NA, nV = this.NV, nc = 9, nw = nV - nc, t = this.fortid;
     for (let i = 0; i <= nV; i++) {
-      const vegg = i <= nw, s = vegg ? i / nw : 1 - (i - nw) / nc, y = vegg ? y0 + (y1 - y0) * s : y1, R0 = this.profil.radius(y) * 0.992, R = vegg ? R0 : R0 * s;
+      const vegg = i <= nw, s = vegg ? i / nw : 1 - (i - nw) / nc, Rb = Math.min(this.profil.radius(y1), (y1 - y0) * 4) /* et tynt lag ligger flatt */, y = vegg ? y0 + (y1 - y0) * s : y1, R0 = this.profil.radius(y) * 0.992, R = vegg ? R0 : R0 * s;
       for (let j = 0; j <= nA; j++) {
         const a = (j / nA) * Math.PI * 2, c = Math.cos(a), e = Math.sin(a), k = i * (nA + 1) + j;
-        const hump = vegg ? 0 : (kuv * (1 - s * s) + (1 - s ** 6) * R0 * (0.05 * Math.sin(3 * a + t * 0.7 + s * 5) + 0.045 * Math.sin(5 * a - s * 7 + 1.3) + 0.03 * Math.sin(9 * a + s * 11)));
+        const hump = vegg ? 0 : (kuv * (1 - s * s) + (1 - s ** 6) * Rb * (0.05 * Math.sin(3 * a + t * 0.7 + s * 5) + 0.045 * Math.sin(5 * a - s * 7 + 1.3) + 0.03 * Math.sin(9 * a + s * 11)));
         P.setXYZ(k, c * R, y + hump, e * R);
         vegg ? N.setXYZ(k, c, 0, e) : N.setXYZ(k, c * s * (0.35 + (kuv / R0) * 1.2) * 0.8, 1, e * s * 0.4);
       }
@@ -193,7 +202,8 @@ export class Skum implements Effekt<SkumParams> {
     this.topp = this.topp < p.bunn ? p.bunn : mot(this.topp, Math.max(p.bunn, mal), dt, mal > this.topp ? 0.12 : 0.8);
     this.u.uFlyt.value += Math.max(0, this.topp - for_) * 0.8;
     const ute = this.utenfor, maksN = this.P.length / 8, Vb = (this.r0 ** 3 * 0.62 * 1e6);
-    this.soyle.visible = p.mL > 0.05; if (this.soyle.visible) this.formSoyle(p.bunn - 0.0005, this.topp, ute > 0 ? this.halsR * 0.4 : Math.min(this.topp - p.bunn, this.profil.radius(this.topp) * 0.12));
+    const Rf = this.profil.radius(p.bunn), dekk = skumdekning(p.mL, Math.PI * (Rf * 100) ** 2); this.u.uFlekk.value = dekk < 0.995 ? 0.5 + 0.13 * kvantil(dekk) : 0; this.u.uRand.value = Rf;
+    this.soyle.visible = p.mL > 0.05 && dekk > 0.02; this.soyle.castShadow = dekk > 0.6; if (this.soyle.visible) this.formSoyle(p.bunn - 0.0005, Math.max(this.topp, p.bunn + LAG), ute > 0 ? this.halsR * 0.4 : Math.min(this.topp - p.bunn, this.profil.radius(this.topp) * 0.12));
     let n = Math.min(maksN, Math.floor(ute / Vb)); if (p.mL <= 0.05) n = 0; if (n < this.n) { this.n = Math.max(n, this.n - Math.ceil(dt * 60)); this.ro = 0; }
     // Mange nye på én gang presses ut jevnt, ellers eksploderer haugen.
     const nye = n > this.n; if (nye) this.ro = 0;

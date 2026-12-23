@@ -7,9 +7,10 @@
 import { config } from '../chem/config.ts';
 import { psatVann } from '../chem/gases.ts';
 import type { Mixture } from '../chem/mixture.ts';
-import { randvolum, utstyr } from './catalog.ts';
+import type { RGB } from '../chem/types.ts';
+import { profilAv, randvolum, utstyr } from './catalog.ts';
 import { hellI, tomUt } from './transfer.ts';
-import type { Action, LabObject } from './types.ts';
+import type { Action, Activity, LabObject, Vec3 } from './types.ts';
 import { Avbrudd, stor, type World } from './world.ts';
 
 type Beholder = LabObject & { mix: Mixture };
@@ -85,20 +86,33 @@ export function tomGrot(w: World, o: Beholder): Mixture { return henger(o, tomUt
 export const kanFlyttePapir = (fra: LabObject, til: LabObject): boolean =>
   harPapir(fra) && !harPapir(til) && (erTrakt(til) || kanHaPapir(til)) && (fra.mix?.volume ?? 0) <= 3 && !!til.mix?.isEmpty;
 
+/** Der midten av papiret ligger, i verden: spissen av kjeglen i en trakt, eller bunnen av skåla. */
+const papirpunkt = (w: World, o: Beholder): Vec3 => w.verdenspunkt(o.id, [0, erTrakt(o) ? 0.0635 : profilAv(o)!.inner[0][1] * 0.01 + 0.0004, 0]);
+/** Papiret mens det er i lufta: hvor langt det er kommet (0–1), om det er brettet til en kjegle i hver ende, og det som ligger på det. */
+export interface Papirferd { fra: Vec3; til: Vec3; u: number; kjegleFra: boolean; kjegleTil: boolean; farge: RGB | null; mL: number }
 /** Løft filterpapiret, med alt som ligger på det, fra trakten til et urglass eller omvendt. */
-export function flyttPapir(w: World, a: Extract<Action, { a: 'hell' }>): { varighet: number; holder: string[]; slutt(): void } {
+export function flyttPapir(w: World, a: Extract<Action, { a: 'hell' }>): { varighet: number; holder: string[]; steg(dt: number, x: Activity): boolean; slutt(): void } {
   const fra = w.krevBeholder(a.fra), til = w.krevBeholder(a.til);
   if (!harPapir(fra)) throw new Avbrudd(`Det er ikke noe filterpapir i ${w.navnB(fra)}.`);
   if (harPapir(til)) throw new Avbrudd(`Det ligger et filterpapir i ${w.navnB(til)} fra før.`);
   if (!erTrakt(til) && !kanHaPapir(til)) throw new Avbrudd(`Det er ikke plass til et filterpapir i ${w.navnB(til)}. Bruk et urglass.`);
   if (!til.mix.isEmpty) throw new Avbrudd(`${stor(w.navnB(til))} må være tomt før du legger filterpapiret i.`);
   if (fra.mix.volume > 3) throw new Avbrudd('La papiret renne av først. Vått papir revner lett.');
-  return { varighet: 2, holder: [], slutt: () => {
-    const vann = (fra.state.papirvann as number) ?? PAPIR_G * fukt(config.luftfuktighet, w.Tamb - 273.15);
+  const GREP = 0.4, FERD = 2; let bit: Mixture | null = null, vann = 0, ferd: Papirferd | null = null;
+  const loft = () => { // papiret og det som ligger på det, er i hånda
+    vann = (fra.state.papirvann as number) ?? PAPIR_G * fukt(config.luftfuktighet, w.Tamb - 273.15); const f = w.visuell(fra.id).faste[0];
+    ferd = { fra: papirpunkt(w, fra), til: papirpunkt(w, til), u: 0, kjegleFra: erTrakt(fra), kjegleTil: erTrakt(til), farge: f?.farge ?? null, mL: f?.volum ?? 0 };
     if (erTrakt(fra)) { fra.state.filterpapir = false; delete fra.state.filterrest; } else { fra.state.papir = false; fra.state.papirvann = 0; }
+    bit = tomUt(w, fra); bit.state.gas = {}; w.endret(fra.id);
+  };
+  return { varighet: GREP + FERD + 0.2, holder: [], steg: (_dt, x) => {
+    if (x.t >= GREP && !bit) loft();
+    if (ferd) { ferd.u = Math.min(1, (x.t - GREP) / FERD); x.data.papir = ferd; }
+    return x.t >= GREP + FERD + 0.2;
+  }, slutt: () => { // også når den blir avbrutt: papiret kommer alltid fram
+    if (!bit) loft();
     if (erTrakt(til)) til.state.filterpapir = true; else { til.state.papir = true; til.state.papirvann = vann; }
-    const bit = tomUt(w, fra); bit.state.gas = {}; hellI(w, til, bit);
-    w.endret(fra.id);
+    hellI(w, til, bit!);
     w.journal.linjer.push({ t: w.t, type: 'handling', tekst: `La filterpapiret over i ${w.navnB(til)}.`, obj: til.id });
   } };
 }

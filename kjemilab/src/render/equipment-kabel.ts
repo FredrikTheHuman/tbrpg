@@ -26,11 +26,11 @@ export const rundHinder = (x: number, y0: number, z: number, topp: number, radiu
   const y = p.y - y0; if (y > topp + r || y < -r) return; const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), R = radius(Math.max(0, Math.min(topp, y))) + r; if (d >= R) return;
   if (topp + r - y < R - d) { p.y = y0 + topp + r; return; } const k = d > 1e-5 ? R / d : 0; if (k) { p.x = x + dx * k; p.z = z + dz * k; } else p.x = x + R;
 };
-/** En kasse som står på benken, etter modellens ytre mål. */
+/** En kasse som står på benken, etter modellens ytre mål. Er forsiden med displayet skrå, følger oversiden den. */
 export function kassehinder(modell: string, w: Matrix4): Hinder | null {
-  const I = MODELL_INFO[modell]; if (!I) return null; const M = w.clone(), m = M.clone().invert(), v = new Vector3();
+  const I = MODELL_INFO[modell]; if (!I) return null; const M = w.clone(), m = M.clone().invert(), v = new Vector3(), D = ANCHORS[modell]?.display, R = ANCHOR_DIRS[modell]?.display, skraa = D && R && R[1] > 0.8 && R[1] < 0.995 ? R[2] / R[1] : 0;
   return (p, r) => {
-    v.copy(p).applyMatrix4(m); const a = v.x - I.min[0] + r, b = I.max[0] - v.x + r, c = v.z - I.min[2] + r, d = I.max[2] - v.z + r, t = I.max[1] - v.y + r; if (a <= 0 || b <= 0 || c <= 0 || d <= 0 || t <= 0 || v.y < I.min[1] - r) return;
+    v.copy(p).applyMatrix4(m); const a = v.x - I.min[0] + r, b = I.max[0] - v.x + r, c = v.z - I.min[2] + r, d = I.max[2] - v.z + r, t = Math.min(I.max[1], skraa ? D[1] - skraa * (v.z - D[2]) + 0.003 : 9) - v.y + r; if (a <= 0 || b <= 0 || c <= 0 || d <= 0 || t <= 0 || v.y < I.min[1] - r) return;
     const k = Math.min(a, b, c, d, t); if (k === t) v.y += t; else if (k === a) v.x -= a; else if (k === b) v.x += b; else if (k === c) v.z -= c; else v.z += d; p.copy(v.applyMatrix4(M));
   };
 }

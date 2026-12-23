@@ -1,0 +1,24 @@
+/* Kortet etter et uhell. Ved siden av bildet på store skjermer, ark fra bunnen på mobil. */
+.kl .kun-lest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kl .uhellkort { position: absolute; right: var(--kant); top: calc(var(--kant) + var(--hode) + 8px); width: min(372px, calc(100% - 2 * var(--kant))); max-height: calc(100% - var(--hode) - 8px - var(--kant) * 2); display: flex; flex-direction: column; background: var(--papir); box-shadow: var(--skygge); border-radius: 7px; border-top: 5px solid var(--fare); z-index: 6; pointer-events: auto; animation: uhell-inn .22s ease-out; }
+@keyframes uhell-inn { from { opacity: 0; translate: 0 10px; } }
+.kl .uhellkort header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; padding: 9px 7px 5px 15px; } .kl .uhellkort header > .ikon { color: var(--fare); }
+.kl .uhellkort h2 { font-size: 18px; line-height: 1.2; font-weight: 680; letter-spacing: -.01em; }
+.kl .uhell-tekst { margin: 0; padding: 2px 16px 12px; overflow: auto; overscroll-behavior: contain; min-height: 0; font-size: 14.5px; line-height: 1.45; } .kl .uhell-tekst:focus-visible { outline-offset: -3px; }
+.kl .uhell-tekst dt { font-weight: 660; margin-top: 9px; } .kl .uhell-tekst dt:first-child { margin-top: 0; } .kl .uhell-tekst dd { margin: 1px 0 0; }
+.kl .uhell-tekst .trygt { color: var(--ok); }
+.kl .uhellkort footer { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 16px 13px; border-top: 1px solid var(--strek); } .kl .uhellkort footer .knapp { flex: 1 1 auto; }
+.kl .uhellfilm { position: absolute; left: calc(var(--v) + var(--kant)); right: calc(var(--hoyre) + var(--kant)); bottom: var(--kant); margin-inline: auto; width: fit-content; max-width: calc(100% - 2 * var(--kant)); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px 16px; padding: 10px 12px 10px 15px; background: var(--papir); box-shadow: var(--skygge); border-radius: 7px; z-index: 7; pointer-events: auto; }
+.kl .uhell-strek { grid-column: 1; height: 5px; border-radius: 3px; background: var(--flate-2); overflow: hidden; } .kl .uhell-strek i { display: block; height: 100%; width: 0; background: var(--kork); transition: width .2s linear; } .kl .uhellfilm .knapp { grid-column: 2; grid-row: 1 / 3; }
+.kl:has(.uhellfilm:not([hidden])) :is(.bunn, .inspektor, .panel) { display: none; }
+.kl:has(.uhellkort:not([hidden])) > .inspektor { display: none; }
+.kl.skjult .uhell { display: none; }
+@media (min-width: 760px) { .kl:has(.uhellkort:not([hidden])) .varsler { right: calc(396px + var(--kant)); } }
+@media (max-width: 759px) {
+  .kl .uhellkort { left: 0; right: 0; top: auto; bottom: var(--skjerm); width: auto; max-height: min(56%, 440px); border-radius: 12px 12px 0 0; } .kl .uhell-tekst { font-size: 15.5px; }
+  .kl .uhellkort footer { padding: 9px 12px 11px; } .kl .uhellkort footer .knapp { padding-inline: 10px; } .kl .uhellfilm { bottom: calc(var(--skjerm) + 8px); }
+  .kl:has(.uhellkort:not([hidden])) .bunn { display: none; }
+}
+@media (max-height: 480px) and (min-width: 760px) { .kl .uhellkort { top: var(--kant); max-height: calc(100% - var(--kant) * 2); } }
+@media (forced-colors: active) { .kl :is(.uhellkort, .uhellfilm) { border: 1px solid CanvasText; } }
+@media (prefers-reduced-motion: reduce) { .kl .uhellkort { animation: none; } }

@@ -10,7 +10,7 @@
  */
 import { slump } from './effects/felles.ts';
 
-export type Enkeltlyd = 'drypp' | 'plask' | 'pop' | 'smell' | 'sus' | 'fres' | 'tenn' | 'gasstenn' | 'glass' | 'klirr' | 'klikk' | 'kork' | 'pulver' | 'metall' | 'skrap' | 'pip';
+export type Enkeltlyd = 'drypp' | 'plask' | 'pop' | 'smell' | 'sus' | 'fres' | 'tenn' | 'gasstenn' | 'glass' | 'klirr' | 'klikk' | 'kork' | 'pulver' | 'metall' | 'skrap' | 'pip' | 'eksplosjon' | 'knus' | 'skvett' | 'sprekk' | 'blaff';
 export type Sloyfelyd = 'helling' | 'bobler' | 'koking' | 'brenner' | 'flamme' | 'fresing' | 'rorer' | 'knitring' | 'gass';
 
 // ================================================================ syntese (ren matematikk, virker også uten nettleser)
@@ -77,6 +77,14 @@ const ENKEL: Record<Enkeltlyd, [number, number, number, Lager]> = {
   // Ett tak med sandpapir eller en metallkant: korn som hopper over flaten, sterkest midt i taket.
   skrap: [0.34, 0.24, 5, (u, s, r) => { stot(u, s, r, 0, 0.09, 3100 + 900 * r(), 4600, 0.7, 'bp', 0.07, 0.8); for (let i = 0; i < 160; i++) { const t = 0.27 * r(); klikk(u, s, r, t, 2600 + 5200 * r(), 0.3 * r() * Math.sin((t / 0.27) * Math.PI)); } }],
   metall: [0.5, 0.4, 3, (u, s, r) => { const f = 900 + 300 * r(); klikk(u, s, r, 0, 3800, 0.5); for (const [k, a] of [[1, 0.7], [2.76, 0.5], [5.4, 0.35], [8.93, 0.2]]) klang(u, s, 0, f * k, 0.07 / Math.sqrt(k), a * (0.7 + 0.5 * r())); klang(u, s, 0, 190, 0.012, 0.6); }],
+  // Et smell i et klasserom: trykkstøtet, brumlingen etterpå, og tidlige ekko fra benk, tak og vegger. Kort, så det blir kraftig uten å være langvarig høyt.
+  eksplosjon: [1.7, 2.6, 3, (u, s, r) => { stot(u, s, r, 0, 0.009, 15000, 2600, 1.7, 'lp', 0.0002); stot(u, s, r, 0.002, 0.075, 1500, 150, 1.5); klang(u, s, 0, 74, 0.12, 1.5, -1.8); klang(u, s, 0.004, 43, 0.2, 0.7, -0.8); for (const [t, a] of [[0.0065, 0.45], [0.0113, 0.34], [0.0187, 0.26], [0.029, 0.2], [0.044, 0.13]]) stot(u, s, r, t, 0.022, 4200, 700, a, 'lp', 0.0004); stot(u, s, r, 0.03, 0.3, 360, 75, 0.7); }],
+  knus: [1.7, 0.85, 4, (u, s, r) => { stot(u, s, r, 0, 0.012, 11000, 4200, 0.8, 'hp', 0.0003); for (let i = 0; i < 34; i++) { const t = i < 10 ? 0.02 * r() : 0.03 + 1.15 * r() ** 1.9, a = (0.9 - 0.62 * t) * (0.15 + 0.85 * r() * r()); klikk(u, s, r, t, 4200 + 5200 * r(), a * 0.7); glassklang(u, s, r, t, 2300 * (1 + 2.1 * r()), 0.012 + 0.075 * r() * r(), a * 0.55); } }],
+  // Vann som treffer benken: tusen små klask, tettest med en gang, og noen få bobler.
+  skvett: [1.5, 0.6, 4, (u, s, r) => { stot(u, s, r, 0, 0.11, 3600, 1100, 0.65, 'bp', 0.012, 0.5); for (let i = 0; i < 260; i++) { const t = 1.2 * r() ** 1.7; stot(u, s, r, t, 0.0015 + 0.004 * r(), 2600 + 4200 * r(), 900, 0.75 * r() ** 2 * (1 - 0.6 * t), 'bp', 0.0003, 0.8); } for (let i = 0; i < 16; i++) boble(u, s, 0.03 + 0.9 * r(), 1 + 2.5 * r(), 0.12 * r()); }],
+  sprekk: [0.45, 0.6, 3, (u, s, r) => { klikk(u, s, r, 0, 4300, 1); glassklang(u, s, r, 0, 1700 + 500 * r(), 0.018, 0.5); klang(u, s, 0, 310, 0.008, 0.5, -8); if (r() > 0.3) { klikk(u, s, r, 0.05 + 0.06 * r(), 5200, 0.45); glassklang(u, s, r, 0.055 + 0.06 * r(), 2600, 0.012, 0.15); } }],
+  // Flamme som slår opp: lufta rives med, dypt og flagrende.
+  blaff: [1.9, 1.1, 3, (u, s, r) => { stot(u, s, r, 0, 0.36, 620, 190, 1.4, 'lp', 0.09); stot(u, s, r, 0.02, 0.24, 2600, 800, 0.32, 'bp', 0.07, 0.5); klang(u, s, 0.01, 58, 0.2, 0.7, -0.6); const v = vandring(r, 26, 0.45); for (let i = 0; i < u.length; i++) u[i] *= v(i / u.length); }],
   pip: [0.13, 0.22, 1, (u, s) => { for (let i = 0; i < u.length; i++) { const t = i / s, e = Math.min(1, t / 0.004) * Math.min(1, Math.max(0, 0.11 - t) / 0.006); u[i] = e * (Math.sin(PI2 * 2093 * t) + 0.25 * Math.sin(PI2 * 6279 * t)); } }],
 };
 const SLOYFE: Record<Sloyfelyd, [number, number, Lager]> = {

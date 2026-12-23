@@ -4,11 +4,13 @@ import { config } from './chem/config.ts';
 import { FORSOK } from './handbook/index.ts';
 import { blikkfang, Runner } from './handbook/runner.ts';
 import type { Action } from './lab/types.ts';
+import { forklarUhell } from './lab/uhell.ts';
 import { World } from './lab/world.ts';
 import { Lyd } from './render/lyd.ts';
 import type { Kvalitetsvalg } from './render/pipeline.ts';
 import { LabScene } from './render/scene.ts';
 import { lagTjenester } from './ui/koble.ts';
+import { Lasteskjerm } from './ui/lasteskjerm.ts';
 import type { Innstillinger, TidTjeneste } from './ui/tjenester.ts';
 import { Ui } from './ui/ui.ts';
 
@@ -21,21 +23,22 @@ const START: Action[] = [
   { a: 'ta-fram', type: 'begerglass', id: 'beger2', storrelse: '100', at: [0.15, 0.05] },
 ];
 
+const las = new Lasteskjerm($('#lasting')), framdrift = (del: 'program' | 'tegn', andel: number, igang?: boolean) => las.meld(del, andel, igang);
+
 async function start() {
-  const las = $('#lasting'), strek = las.querySelector<HTMLElement>('i')!, tekst = las.querySelector('p')!, ror = las.querySelector<HTMLElement>('.ror')!; let mest = 0;
-  const vis = (p: number, t?: string) => { mest = Math.max(mest, Math.min(1, p)); strek.style.width = `${(mest * 100).toFixed(0)}%`; ror.setAttribute('aria-valuenow', (mest * 100).toFixed(0)); if (t) tekst.textContent = t; };
-  DefaultLoadingManager.onProgress = (_u, n, av) => vis(0.86 * Math.min(1, n / Math.max(av, 24)));
+  // Når alle filene er hentet, settes rommet sammen i ett strekk.
+  const FILER = 25; DefaultLoadingManager.onProgress = (_u, n, av) => { las.meld('hent', n / Math.max(av, FILER)); if (n >= Math.max(av, FILER)) las.meld('bygg', 0, true); };
 
   const world = new World(), runner = new Runner(world), tid: TidTjeneste = { pause: false, fart: 1 }, lyd = new Lyd(), inn = lagret<Partial<Innstillinger>>('kjemilab.innstillinger') ?? {}, ren = sok.has('ren');
   if (ren) try { localStorage.setItem('kjemilab.omvist', 'true'); } catch { /* privat modus */ }
-  const lab = await LabScene.last($<HTMLCanvasElement>('#lab'), world, { kvalitet: (sok.get('kvalitet') as Kvalitetsvalg | null) ?? inn.kvalitet ?? 'auto', modus: inn.tema === 'mørk' ? 'mørkt' : 'dag', lyd, framdrift: (_p, t) => vis(mest, t) });
-  vis(0.88, 'Setter fram glassene');
+  const lab = await LabScene.last($<HTMLCanvasElement>('#lab'), world, { kvalitet: (sok.get('kvalitet') as Kvalitetsvalg | null) ?? inn.kvalitet ?? 'auto', modus: inn.tema === 'mørk' ? 'mørkt' : 'dag', lyd, framdrift, vedSkjermkort: (mangler) => las.uteSkjermkort(mangler) });
+  las.meld('hent', 1); DefaultLoadingManager.onProgress = () => {};
 
   const benk = ren ? null : lagret<{ objekter?: unknown[] }>(BENK); let hentet = false;
   if (benk?.objekter?.length) try { world.restore(JSON.stringify(benk)); hentet = true; } catch { world.clear(); }
   if (!hentet && !ren) for (const a of START) world.do(a, { straks: true });
 
-  const ui = new Ui($('#app'), lagTjenester({ world, tid, runner, forsok: () => FORSOK, benkPunkt: (x, y) => lab.benkPunkt(x, y), objektVed: (x, y) => lab.objektVed(x, y) }));
+  const ui = new Ui($('#app'), lagTjenester({ world, tid, runner, forsok: () => FORSOK, uhell: { forklar: forklarUhell, rolig: (u) => lab.uhell.rolig(u), kanFilmes: (u) => lab.harFilm(u), spill: () => lab.spillFilm(), stopp: () => lab.stoppFilm(), framdrift: () => lab.film?.andel ?? null }, benkPunkt: (x, y) => lab.benkPunkt(x, y), objektVed: (x, y) => lab.objektVed(x, y) }));
   let valgt: string | null = null;
   lab.mottaker = { velg: (id) => ui.velg(id), pek: (id, x, y) => ui.pek(id, x, y), valgt: () => valgt, mal: () => ui.mal, kanVaereMal: (id) => ui.kanVaereMal(id), laast: () => runner.modus === 'demo' && runner.spiller };
   const bruk = (i: Innstillinger, forste = false) => {
@@ -43,8 +46,8 @@ async function start() {
   };
   let kvalitet = ui.inn.kvalitet; bruk(ui.inn, true);
   ui.on('innstilling', (i) => bruk(i)); ui.on('velgObjekt', (id) => { valgt = id; lab.visValgt(id); }); ui.on('kameraMot', (m) => lab.fokusTil(m)); ui.on('dra', (d) => lab.dra(d));
-  let skjult = false; ui.on('utsnitt', (u) => { lab.settFritt(u); skjult = u.skjult; });
-  runner.on('kamera', (k) => lab.kamera(k)); runner.on('handling', (h) => { if (runner.modus === 'demo' && !runner.spoler) lab.folg(blikkfang(world, h.activity.action, h.fase)); });
+  let skjult = false; ui.on('utsnitt', (u) => { const demo = runner.modus === 'demo' && runner.spiller; lab.settFritt(u, demo); skjult = u.skjult; const b = demo ? lab.regi.tilpass() : null; if (b) lab.vis(b); });
+  runner.regi = lab.regi; runner.on('bilde', (b) => lab.vis(b));
   // Det man skriver eller velger i panelene, skal også skje i bildet
   ui.on('action', (a) => { if (runner.modus !== 'demo' && !lab.peker.aktiv) lab.folg(a.a === 'ta-fram' ? [a.id] : blikkfang(world, a, 'start'), a.a === 'test'); });
   addEventListener('pointerdown', () => lyd.laasOpp(), { once: true, capture: true }); addEventListener('keydown', () => lyd.laasOpp(), { once: true, capture: true });
@@ -53,23 +56,23 @@ async function start() {
   let lagretT = -1; const lagre = () => { if (ren || runner.modus !== null || world.t === lagretT) return; lagretT = world.t; try { localStorage.setItem(BENK, world.serialize()); } catch { /* fullt eller privat modus */ } };
   setInterval(lagre, 8000); addEventListener('pagehide', lagre); document.addEventListener('visibilitychange', () => { if (document.hidden) lagre(); });
 
-  lab.fokusTil('benk', { straks: true }); vis(0.92, 'Varmer opp skjermkortet'); await lab.varmOpp(sok.has('varm')); vis(1);
+  lab.fokusTil('benk', { straks: true }); las.meld('bygg', 1); await lab.varmOpp(sok.has('varm'), framdrift);
 
   // Forsøk som må ses i mørke, slukker lyset selv mens de vises, og tenner det igjen etterpå.
   let morkt = false; const rommet = () => { if (runner.morkt === morkt) return; morkt = !morkt; const m = morkt || ui.inn.tema === 'mørk'; ui.rot.dataset.tema = m ? 'mørk' : 'dag'; lab.settModus(m ? 'mørkt' : 'dag', 1.6); };
 
   let manuell = false;
-  const bilde = (dt: number) => { rommet(); let fart = 0; if (!tid.pause) { fart = tid.fart; const s = runner.kjor(dt, { fart }); fart = dt > 0 ? s / dt : fart; } lab.oppdater(dt, tid.pause ? 0 : Math.max(fart, 0.05)); ui.update(dt); lab.tegn(dt, manuell); };
+  const bilde = (dt: number) => { rommet(); let fart = 0; if (!tid.pause && !lab.film) { fart = tid.fart; const s = runner.kjor(dt, { fart }); fart = dt > 0 ? s / dt : fart; } lab.oppdater(dt, tid.pause ? 0 : Math.max(fart, 0.05)); ui.update(dt); lab.tegn(dt, manuell); };
   let sist = performance.now();
   const lokke = (n: number) => { if (manuell) return; requestAnimationFrame(lokke); const dt = Math.min(0.1, Math.max(0, (n - sist) / 1000)); sist = n; if (!document.hidden) bilde(dt); };
   requestAnimationFrame((n) => { sist = n; lokke(n); });
   Object.assign(window, { __lab: { world, runner, ui, lab, lyd, tid, get skjult() { return skjult; } }, /** Ett bilde om gangen, til skjermbilder og video. */ __steg: (dt: number) => { manuell = true; lab.pl.regulerer = false; bilde(dt); }, __klar: true });
-  las.classList.add('borte'); setTimeout(() => las.remove(), 800); setTimeout(() => { void lab.ettertenn(); }, 1500);
+  las.ferdig(); setTimeout(() => { void lab.ettertenn(); }, 900);
   const borte = $('#mistet'); lab.pl.vedKontekst = (paa) => { borte.hidden = paa; };
 }
 function lagret<T>(n: string): T | null { try { const s = localStorage.getItem(n); return s ? (JSON.parse(s) as T) : null; } catch { return null; } }
 
 start().catch((e: unknown) => {
-  console.error(e); const p = document.querySelector('#lasting p'); if (!p) return; const gl = !document.createElement('canvas').getContext('webgl2');
-  p.textContent = gl ? 'Nettleseren mangler WebGL 2, som 3D-bildet trenger. Prøv en nyere nettleser, eller slå på maskinvareakselerasjon.' : 'Laboratoriet kunne ikke åpnes. Last siden på nytt.';
+  console.error(e); const gl = !document.createElement('canvas').getContext('webgl2'), nett = !navigator.onLine || e instanceof Event || (e instanceof TypeError && /fetch|load|network/i.test(e.message)) || /: \d{3}$|fetch for ".*" responded with/.test(String(e));
+  las.feil(gl ? 'Nettleseren mangler WebGL 2, som 3D-bildet trenger. Prøv en nyere nettleser, eller slå på maskinvareakselerasjon.' : nett ? 'Noen av filene kom ikke fram. Sjekk nettet og last siden på nytt.' : 'Laboratoriet kunne ikke åpnes. Last siden på nytt.');
 });

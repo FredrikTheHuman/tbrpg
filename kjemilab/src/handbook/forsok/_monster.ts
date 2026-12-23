@@ -8,7 +8,8 @@
  *  2. Id-ene er korte, norske og beskrivende ('kolbe', 'syre', 'avfall'). Alt som inneholder noe, har etikett. Etikettene er det
  *     som skrives på glasset, så de sier det en elev ville skrevet.
  *  3. Ett steg = én ting eleven gjør og ser. Teksten er i imperativ og har mengdene. «tips» er det læreren ville sagt over skulderen.
- *     «observer» er det man faktisk ser, i presens, uten forklaring. Forklaringen hører hjemme i bakgrunn og resultat.
+ *     «observer» er det man faktisk ser, i presens, uten forklaring. Det vi kan slutte av nettopp det, står i «slutning»,
+ *     og «oppsummering» og «svar» knytter det til hensikten. Resten av forklaringen hører hjemme i bakgrunn og resultat.
  *  4. Hvert steg begynner med et kamera som viser det som skal skje, og gjør så det teksten sier, i samme rekkefølge.
  *     Der man må vente, er det «vent» til noe målbart, ikke et gjettet antall sekunder.
  *  5. «ferdig» er det enkleste tegnet på at brukeren selv har gjort steget. Det er usant før steget og sant etterpå, og det er
@@ -160,6 +161,7 @@ const TITRERING: Forsok = {
         { a: 'rist', id: 'kolbe', s: 3 },
       ],
       observer: 'Løsningen blir gul. Det er fargen bromtymolblått har i syre.',
+      slutning: 'Gult forteller bare at pH er under 6. Hvor mye syre det er, vet vi først når vi har målt hvor mye lut den bruker opp.',
       ferdig: { t: 'farge', obj: 'kolbe', hue: [40, 66], metningMin: 0.15 },
       forvent: [
         { hva: 'Løsningen er tydelig gul', c: { t: 'farge', obj: 'kolbe', hue: [45, 62], metningMin: 0.3, lyshetMin: 0.8 } },
@@ -189,6 +191,7 @@ const TITRERING: Forsok = {
         { a: 'kran', id: 'byrette', apning: 0 },
       ],
       observer: 'Der luten treffer løsningen, blir den blå et øyeblikk, men fargen forsvinner når du svinger. Løsningen er fortsatt gul.',
+      slutning: 'Syra rundt bruker opp luten med en gang. Så lenge den blå fargen forsvinner, er det mer syre enn base i kolben.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'kolbe', op: '>', mL: 64 }, { t: 'tilstand', obj: 'byrette', felt: 'kran', verdi: 0 }] },
       forvent: [
         { hva: 'Det er tilsatt omtrent 17 mL', c: { t: 'og', av: [{ t: 'volum', obj: 'kolbe', op: '>', mL: 66.5 }, { t: 'volum', obj: 'kolbe', op: '<', mL: 67.8 }] } },
@@ -204,6 +207,7 @@ const TITRERING: Forsok = {
         { a: 'titrer', byrette: 'byrette', til: { t: 'farge', obj: 'kolbe', hue: [95, 170], metningMin: 0.08 }, maks: 6 },
       ],
       observer: 'Den siste halve dråpen får hele løsningen til å skifte fra gult til grønt.',
+      slutning: 'Nå er det tilsatt like mange mol OH⁻ som det var H₃O⁺. Fargen skiftet på en halv dråpe, så vi bommer med høyst 0,03 mL.',
       ferdig: { t: 'farge', obj: 'kolbe', hue: [95, 170], metningMin: 0.08 },
       forvent: [
         { hva: 'Løsningen har skiftet fra gul til grønn', c: { t: 'farge', obj: 'kolbe', hue: [95, 170], metningMin: 0.08 } },
@@ -218,6 +222,7 @@ const TITRERING: Forsok = {
         { a: 'les-av', id: 'byrette', navn: 'Sluttvolum' },
       ],
       observer: 'Menisken står nå like over 20-streken.',
+      slutning: 'Forbruket er 19,95 mL − 0,25 mL = 19,70 mL. Det er 0,1000 mol/L · 0,01970 L = 1,970 mmol NaOH, og da var det 1,970 mmol HCl i kolben.',
       forvent: [{ hva: 'Byretta viser 19,70 mL mer enn ved start', c: { t: 'maler', obj: 'byrette', min: 19.75, max: 20.05 } }],
     },
     {
@@ -241,6 +246,7 @@ const TITRERING: Forsok = {
         { a: 'les-av', id: 'byrette', navn: 'Sluttvolum, parallell 2' },
       ],
       observer: 'Omslaget kommer etter det samme forbruket som sist.',
+      slutning: 'To like målinger viser at vi arbeider jevnt. De kan likevel ha den samme feilen begge to, for eksempel hvis luten er svakere enn det står på flaska.',
       ferdig: { t: 'og', av: [{ t: 'maler', obj: 'byrette', min: 38.5 }, { t: 'farge', obj: 'kolbe', hue: [95, 170], metningMin: 0.08 }] },
       forvent: [
         { hva: 'Forbruket er det samme innenfor 0,10 mL', c: { t: 'og', av: [{ t: 'mol', obj: 'kolbe', ref: 'aq:Na+', op: '>', v: 1.96e-3 }, { t: 'mol', obj: 'kolbe', ref: 'aq:Na+', op: '<', v: 1.982e-3 }] } },
@@ -254,6 +260,11 @@ const TITRERING: Forsok = {
     'En usikkerhet på 0,05 mL i forbruket gir 0,05/19,70 = 0,3 % usikkerhet i konsentrasjonen. Pipetteringen bidrar med omtrent 0,2 %. Vi kan derfor oppgi 0,0985 mol/L med tre gjeldende siffer.',
   ],
   ligninger: ['H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)', 'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)'],
+  oppsummering: [
+    { funn: 'Løsningen skiftet fra gult til grønt da vi hadde tilsatt 19,70 mL lut.', slutning: 'Da var det like mye base som syre. Vi brukte 0,1000 mol/L · 0,01970 L = 1,970 mmol NaOH, så det var 1,970 mmol HCl i de 20,00 mL syre.' },
+    { funn: 'Parallellen ga det samme forbruket.', slutning: 'Tilfeldige feil er altså små. Leser vi av 0,05 mL feil, blir svaret 0,05/19,70 = 0,3 % feil, og det er godt under én prosent.' },
+  ],
+  svar: 'Konsentrasjonen er 1,970 mmol / 20,00 mL = 0,0985 mol/L. Saltsyra er altså litt svakere enn 0,1 mol/L, og usikkerheten er under én prosent.',
   sporsmal: [
     { q: 'Spiller det noen rolle for resultatet hvor mye vann du har i kolben?', a: 'Nei. Vannet fortynner syra, men stoffmengden syre er den samme, og det er den som avgjør hvor mye lut som trengs.' },
     { q: 'Hvorfor skal byretta skylles med lut, mens kolben godt kan være våt av vann?', a: 'Vann i byretta fortynner titreringsløsningen, så den ikke lenger er 0,1000 mol/L. Da blir forbruket for stort. I kolben betyr vann ingenting, for stoffmengden syre er allerede målt opp.' },

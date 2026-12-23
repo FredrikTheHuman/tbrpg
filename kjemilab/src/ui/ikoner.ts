@@ -60,6 +60,7 @@ const I = {
   lenke: '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>',
   nullstill: '<path d="M5 12a7 7 0 1 0 2.5-5.4M5 4.5V9h4.5"/>',
   spor: '<path d="M4 12h3l2.5-6 4.5 12 2.5-6H20"/>',
+  paere: '<path d="M9.5 17v-1c0-.8-.3-1.3-.9-1.8A5.7 5.7 0 0 1 6.3 9.7a5.7 5.7 0 0 1 11.4 0c0 1.8-.9 3.4-2.3 4.5-.6.5-.9 1-.9 1.8v1zM10 20.5h4"/>',
 } as const;
 export type Ikon = keyof typeof I;
 

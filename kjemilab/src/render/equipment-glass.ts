@@ -57,20 +57,23 @@ export function utstyrsglass(o: Glassvalg = {}): MeshStandardMaterial {
   return m;
 }
 
-export interface Vaeskemat { mat: MeshStandardMaterial; /** 1 = bunnen farges av filtermaterialet under, så bare flaten og grumset tegnes. */ flate: IUniform<number>; sigma: IUniform<Vector3>; settFarge(sigma: RGB | null, grums?: number, spred?: RGB): void; niva: IUniform<number> }
+export interface Vaeskemat { mat: MeshStandardMaterial; /** 1 = bunnen farges av filtermaterialet under, så bare flaten og grumset tegnes. */ flate: IUniform<number>; sigma: IUniform<Vector3>; settFarge(sigma: RGB | null, grums?: number, spred?: RGB): void; /** Et vannrett rør mellom to kammer: fargen går mykt fra `v` til fargen i midten og over til `h`. bredde = halve lengden, m. */ settEnder(v: Loesning | null, h?: Loesning | null, bredde?: number): void; niva: IUniform<number> }
+/** Fargen til en løsning: absorpsjon og grums per cm, og fargen på grumset. */
+export interface Loesning { sigma: RGB; turbiditet: number; spredfarge: RGB }
 /** Væske med Beer–Lambert langs omtrentlig veilengde og vannrett overflate i verdenshøyden `niva`. radius i m. */
 export function vaeskemateriale(radius: number): Vaeskemat {
   const m = legges(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, side: DoubleSide }));
-  const u = { uSigma: { value: new Vector3() }, uGrums: { value: 0 }, uSpred: { value: new Color(1, 1, 1) }, uNiva: { value: 1e3 }, uVei: { value: radius * 200 }, uFlate: { value: 0 } };
+  const u = { uSigma: { value: new Vector3() }, uGrums: { value: 0 }, uSpred: { value: new Color(1, 1, 1) }, uNiva: { value: 1e3 }, uVei: { value: radius * 200 }, uFlate: { value: 0 }, uEndeV: { value: new Vector4() }, uEndeH: { value: new Vector4() }, uEndeB: { value: 0 } };
   koble(m, 'vaeske', (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHoyde;').replace('#include <project_vertex>', '#include <project_vertex>\nvHoyde = ( modelMatrix * vec4( transformed, 1.0 ) ).y;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uSigma, uSpred; uniform float uGrums, uNiva, uVei, uFlate; varying float vHoyde;\n${MILJO}\nvoid main() {\nif ( vHoyde > uNiva ) discard;`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHoyde, vLangs;').replace('#include <project_vertex>', '#include <project_vertex>\nvHoyde = ( modelMatrix * vec4( transformed, 1.0 ) ).y; vLangs = transformed.x;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec4 uEndeV, uEndeH; uniform float uEndeB; varying float vLangs; uniform vec3 uSigma, uSpred; uniform float uGrums, uNiva, uVei, uFlate; varying float vHoyde;\n${MILJO}\nvoid main() {\nif ( vHoyde > uNiva ) discard;`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif ( ! gl_FrontFacing ) normal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) * ( cameraPosition.y > uNiva ? 1.0 : -1.0 );')
       .replace('#include <opaque_fragment>', /* glsl */`
         vec3 vR = normalize( vViewPosition ); float nv = saturate( abs( dot( normal, vR ) ) );
         float L = uVei * ( gl_FrontFacing ? max( nv, 0.12 ) : 0.8 );
-        vec3 tr = exp( - uSigma * L ); float gr = 1.0 - exp( - uGrums * L ), mn = min( tr.r, min( tr.g, tr.b ) ), mx = max( tr.r, max( tr.g, tr.b ) );
+        vec4 lf = vec4( uSigma, uGrums ); if ( uEndeB > 0.0 ) lf = mix( lf, vLangs < 0.0 ? uEndeV : uEndeH, smoothstep( 0.1, 0.9, abs( vLangs ) / uEndeB ) );
+        vec3 tr = exp( - lf.rgb * L ); float gr = 1.0 - exp( - lf.a * L ), mn = min( tr.r, min( tr.g, tr.b ) ), mx = max( tr.r, max( tr.g, tr.b ) );
         float a = clamp( 1.0 - 0.96 * mn, 0.04, 1.0 );
         vec3 bakF = uMiljoRetn( refract( - vR, normal, 0.75 ), 0.45 ) * 0.6 + totalDiffuse * 0.5;
         vec3 c = bakF * max( ( tr - mn ) / max( 1.0 - mn, 1e-3 ), tr * 0.35 );
@@ -88,6 +91,7 @@ export function vaeskemateriale(radius: number): Vaeskemat {
   return {
     mat: m, niva: u.uNiva, flate: u.uFlate, sigma: u.uSigma,
     settFarge(sigma, grums = 0, spred) { sigma ? u.uSigma.value.set(...sigma) : u.uSigma.value.set(0.004, 0.0015, 0.001); u.uGrums.value = grums; if (spred) u.uSpred.value.setRGB(...spred); },
+    settEnder(v, h, bredde = 0) { u.uEndeB.value = v && h ? bredde : 0; if (v) u.uEndeV.value.set(...v.sigma, v.turbiditet); if (h) u.uEndeH.value.set(...h.sigma, h.turbiditet); },
   };
 }
 

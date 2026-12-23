@@ -1,7 +1,8 @@
 /** Ledninger, slanger og glassrør mellom tingene, og kontaktene de sitter i. */
-import { CurvePath, Group, LineCurve3, Mesh, Object3D, QuadraticBezierCurve3, Vector3 } from 'three';
+import { CurvePath, Group, LineCurve3, Mesh, Object3D, Quaternion, QuadraticBezierCurve3, Vector3 } from 'three';
 
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
+import { MODELL_INFO } from '../../lab/anchors.ts';
 import { kroklengde } from '../../lab/catalog.ts';
 import { kontaktAv, kontakter, kontaktnavn, krokbane } from '../../lab/strom-geometri.ts';
 import type { LabObject, Tube } from '../../lab/types.ts';
@@ -81,8 +82,14 @@ export class Kabler {
     if (t.modell === 'stativ') { const s = t.inst!.anker('stang_bunn')?.getWorldPosition(new Vector3()) ?? p; return [{ id: t.id, kasse: false, h: rundHinder(s.x, 0, s.z, t.hoyde, () => 0.0065) }]; }
     const h = p.y < 0.02 && t.o.type !== 'elektrode' ? kassehinder(t.modell, t.object.matrixWorld) : null; return h ? [{ id: t.id, kasse: true, h }] : [];
   }
-  private hindreFor(A: string, B: string, nr: number): Hinder[] {
-    const ut = this.hindre.filter((h) => !(h.kasse && (h.id === A || h.id === B))).map((h) => h.h); for (const f of this.liste.values()) if (f.nr < nr) ut.push(kabelhinder(f.kabel)); for (const l of this.tilkoblet?.linjer() ?? []) ut.push(kabelhinder(l)); return ut;
+  /** Går kontakten rett ut av siden på kassen? Da ligger ledningen utenfor den hele veien. Kontakter midt på en skrå front må den få gå inn til. */
+  private rettUt(id: string, e: Object3D): boolean {
+    const t = this.c.ting.get(id), I = t && MODELL_INFO[t.modell]; if (!I) return false;
+    const p = t.object.worldToLocal(e.getWorldPosition(new Vector3())), d = new Vector3(0, 1, 0).applyQuaternion(e.getWorldQuaternion(new Quaternion())).applyQuaternion(t.object.getWorldQuaternion(new Quaternion()).invert());
+    return [d.x, d.z].some((x, i) => { const k = i * 2, q = k ? p.z : p.x; return Math.abs(x) > 0.9 && (x > 0 ? I.max[k] - q : q - I.min[k]) < 0.005; });
+  }
+  private hindreFor(A: string, B: string, nr: number, a: Object3D, b: Object3D): Hinder[] {
+    const ut = this.hindre.filter((h) => !(h.kasse && ((h.id === A && !this.rettUt(A, a)) || (h.id === B && !this.rettUt(B, b))))).map((h) => h.h); for (const f of this.liste.values()) if (f.nr < nr) ut.push(kabelhinder(f.kabel)); for (const l of this.tilkoblet?.linjer() ?? []) ut.push(kabelhinder(l)); return ut;
   }
 
   private krokene() {
@@ -120,10 +127,10 @@ export class Kabler {
     else { a = this.punkt(A, s.kontaktFra); b = this.punkt(B, s.kontaktTil); }
     if (!a || !b) return null;
     if (f && (f.a !== a || f.b !== b)) { f.kabel.object.removeFromParent(); f.kabel.dispose(); this.liste.delete(n); if (f.innlop !== innlop) this.fjernInnlop(f.innlop); f = undefined; }
-    if (f && f.gulvNr !== this.gulvNr) { f.gulvNr = this.gulvNr; f.kabel.omgivelse(this.underlag, this.hindreFor(A.id, B.id, nr)); }
+    if (f && f.gulvNr !== this.gulvNr) { f.gulvNr = this.gulvNr; f.kabel.omgivelse(this.underlag, this.hindreFor(A.id, B.id, nr, a, b)); }
     if (!f) {
       const sensor = A.type === 'phelektrode' || B.type === 'phelektrode', type = s.med === 'slange' ? 'slange' : sensor ? 'sensor' : 'ledning', d = a.getWorldPosition(new Vector3()).distanceTo(b.getWorldPosition(new Vector3()));
-      f = { kabel: makeCable(a, b, type === 'slange' ? 0.14 : d < 0.12 ? 0.5 : 0.24, type, { ...(type === 'ledning' && { farge: this.farge(s.kontaktFra ?? s.polFra, s.kontaktTil ?? s.polTil, nr) }), ...(type !== 'ledning' && { endeA: 'ingen' as const, endeB: 'ingen' as const }), benk: this.underlag, hinder: this.hindreFor(A.id, B.id, nr) }), innlop, sett: true, gulvNr: this.gulvNr, nr, a, b };
+      f = { kabel: makeCable(a, b, type === 'slange' ? 0.14 : d < 0.12 ? 0.5 : 0.24, type, { ...(type === 'ledning' && { farge: this.farge(s.kontaktFra ?? s.polFra, s.kontaktTil ?? s.polTil, nr) }), ...(type !== 'ledning' && { endeA: 'ingen' as const, endeB: 'ingen' as const }), benk: this.underlag, hinder: this.hindreFor(A.id, B.id, nr, a, b) }), innlop, sett: true, gulvNr: this.gulvNr, nr, a, b };
       this.gruppe.add(f.kabel.object); this.liste.set(n, f);
     }
     f.innlop = innlop; f.kabel.update(); return f;

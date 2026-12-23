@@ -1,5 +1,5 @@
 /** Bobler, damp, røyk, flammer, skum, gnister og lysglimt for hver ting på benken, styrt av VesselVisual og tilstanden. */
-import { krystallmengde } from './flak.ts';
+import { bladformet, krystallmengde } from './flak.ts';
 import { medSmelte, varmGassfarge } from './smelte.ts';
 import { Color, Group, Quaternion, Vector3, type Mesh, type Object3D, type ShaderMaterial } from 'three';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
@@ -87,6 +87,10 @@ export class Kareffekter {
     this.kule.utloes(pop ? { radius: Math.max(0.016, r * 1.6), varighet: 0.16, farge: [0.22, 0.36, 1], sot: 0, styrke: 0.6, stig: 0.15 } : { radius: Math.max(0.05, r * 2.6), varighet: 0.5, farge: [0.5, 0.45, 0.6], sot: 0.7, stig: 0.25 });
     if (t.view) t.view.dytt(0.12, 0.05);
   }
+  /** Metallbiten på vannet, i glassets egne koordinater. */
+  get bitplass(): [number, number] | null { const e = this.alkali?.e; return e?.object.visible ? [e.pos.x, e.pos.y] : null; }
+  /** Der metallbiten på vannet er tegnet nå, i verden. */
+  get metallbit(): Vector3 | null { const e = this.alkali?.e; return e?.object.visible ? this.ting.object.localToWorld(new Vector3(e.pos.x, e.p.overflate, e.pos.y)) : null; }
   brennIOksygen(til: number) { if (this.brann) this.brann.oksygenTil = til; }
 
   /** En dråpe eller stråle med lokal farge og grums treffer i (x, z) i beholderens egne koordinater. */
@@ -135,7 +139,7 @@ export class Kareffekter {
     // Glitrende krystaller som daler
     const sv = vaat ? v.faste.find((f) => f.hvor === 'svevende' && f.form === 'krystaller') : undefined, m = sv ? krystallmengde(sv.sub, sv.gram) : 0;
     if (m > 0.03 && !this.sno && !ugjennomsiktig(p.material)) this.sno = this.inne(new Krystallsnoe(P, c.enkel ? 700 : undefined));
-    if (this.sno) { const n = (this.sno.p.mengde += (m - this.sno.p.mengde) * Math.min(1, dt * 0.8)); this.sno.object.visible = n > 0.02; if (this.sno.object.visible) this.sno.update(dt, { overflate: y, farge: sv?.farge ?? this.sno.p.farge, omroring: v.omroring, sigma, n: topp?.n ?? 1.333, lys: (topp?.emisjon ?? [0, 0, 0]).map((x) => x * 2.5) as RGB }); }
+    if (this.sno) { const n = (this.sno.p.mengde += (m - this.sno.p.mengde) * Math.min(1, dt * 0.8)); this.sno.object.visible = n > 0.02; if (this.sno.object.visible) this.sno.update(dt, { overflate: y, farge: sv?.farge ?? this.sno.p.farge, glans: !sv ? this.sno.p.glans : bladformet(sv.sub) ? 1 : 0.8, omroring: v.omroring, sigma, n: topp?.n ?? 1.333, lys: (topp?.emisjon ?? [0, 0, 0]).map((x) => x * 2.5) as RGB }); }
 
     // Selvlysende væske
     const em = topp?.emisjon ?? [0, 0, 0], S = Math.max(...em);
@@ -154,7 +158,7 @@ export class Kareffekter {
     }
     const a = this.alkali; if (!a) return;
     if (!f) { if (a.e.object.visible) a.e.sprut(24); a.e.object.visible = false; t.filter = null; return; }
-    a.e.object.visible = true; a.e.update(dt, { aktiv: true, gram: f.gram, overflate: y, radius: view.flate.r * 0.96, brenner: f.sub !== 'Na' && f.sub !== 'Li' ? true : !!this.c.world.visuell(t.id).flamme }); this.c.lys.fra(a.e.flamme.object, a.e.flamme.lys);
+    const film = this.c.film?.bit(t.id); a.e.styrt = film ? { x: film[0], z: film[1] } : null; a.e.object.visible = true; a.e.update(dt, { aktiv: true, gram: f.gram, overflate: y, radius: view.flate.r * 0.96, brenner: f.sub !== 'Na' && f.sub !== 'Li' ? true : !!this.c.world.visuell(t.id).flamme }); this.c.lys.fra(a.e.flamme.object, a.e.flamme.lys);
     this.c.lyd.sett('fresing', t.id, Math.min(0.5, 0.2 + f.gram), { pan: this.c.pan(t.object.position) });
   }
 

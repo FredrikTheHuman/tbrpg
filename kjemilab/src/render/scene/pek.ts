@@ -61,7 +61,7 @@ export class Peker {
 
   private straal(x: number, y: number) { const r = this.lerret.getBoundingClientRect(); _n.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2); _r.setFromCamera(_n, this.c.kamera); return _r; }
   private ett(x: number, y: number, uten?: Set<string>): Treff | null {
-    const r = this.straal(x, y), L: Object3D[] = []; for (const t of this.c.ting.values()) { if (uten?.has(t.id) || !t.object.visible) continue; if (t.view) L.push(t.view.mesh); else L.push(...t.inst!.pick); }
+    const r = this.straal(x, y), L: Object3D[] = []; for (const t of this.c.ting.values()) { if (uten?.has(t.id) || (!t.object.visible && !t.skaar)) continue; L.push(...t.pekbare); }
     for (const h of r.intersectObjects(L, false)) { let o: Object3D | null = h.object; while (o && o.userData.id === undefined) o = o.parent; const t = o && this.c.ting.get(o.userData.id as string); if (t) return { t, del: h.object.userData.eier as string | undefined, p: h.point.clone(), d: h.distance }; } return null;
   }
   /** Det som er under punktet. Tynne ting får litt slingringsmonn, mest for fingre. */

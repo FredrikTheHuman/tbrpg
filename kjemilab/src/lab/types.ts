@@ -8,6 +8,7 @@
 import type { Mixture } from '../chem/mixture.ts';
 import type { ChemEvent, Reagens, SubstanceId } from '../chem/types.ts';
 import type { GlassProfile } from './profiles.ts';
+import type { Uhell } from './uhell.ts';
 
 export type EquipmentId = string; // 'begerglass', 'erlenmeyerkolbe', 'reagensrør', 'byrette' … se catalog.ts
 export type ObjId = string;       // brukervalgt i forsøk: 'beger1', 'byrette', 'brenner'
@@ -159,6 +160,8 @@ export type Action =
   | { a: 'ta-fram'; type: EquipmentId; id: ObjId; storrelse?: string; at?: [number, number]; etikett?: string; state?: Record<string, unknown>;
       innhold?: Reagens[] }
   | { a: 'fjern'; id: ObjId }
+  /** Feie opp skår, tørke opp søl og reise det som har veltet. Med id: bare den tingen og sølet rundt den. */
+  | { a: 'rydd-opp'; id?: ObjId }
   /** Tøm innholdet i avfallsbeholderen og skyll. */
   | { a: 'tøm'; id: ObjId }
   | { a: 'flytt'; id: ObjId; til: [number, number] }
@@ -167,7 +170,7 @@ export type Action =
   | { a: 'løsne'; id: ObjId; til?: [number, number] }
   /** Tilsett fra kjemikalieskapet. Animeres som flaske/skje/pipette. */
   | { a: 'tilsett'; til: ObjId; hva: Reagens; metode?: 'hell' | 'skje' | 'pipette' | 'dråpeteller' | 'pinsett'; varighet?: number }
-  /** Hell over. mL utelatt = alt. For et tørt pulver er mL volumet av selve stoffet. fast: om bunnfallet skal bli med (default: svevende følger med). */
+  /** Hell over. mL utelatt = alt. For et tørt pulver eller en filterkake er mL volumet av selve stoffet, og litt tas med spatel. dekanter: bare væska. Bunnfall som svever, følger med væska. */
   | { a: 'hell'; fra: ObjId; til: ObjId; mL?: number; varighet?: number; dekanter?: boolean; /** Løft over filterpapiret med alt som ligger på det, mellom en trakt og et urglass. Uten dette skrapes stoffet av papiret. */ medPapir?: boolean }
   /** Pipettér et nøyaktig volum. Med dråpepipette (alltid til kyvetter) blir volumet omtrentlig. */
   | { a: 'pipetter'; fra: ObjId; til: ObjId; mL: number; med?: 'dråpepipette'; /** Plass på startlinja (0..1) når målet er kromatografipapir. */ x?: number }
@@ -253,6 +256,8 @@ export type WorldEvent =
   | { type: 'maling'; obj: ObjId; navn: string; verdi: number; enhet: string }
   | { type: 'melding'; niva: 'info' | 'advarsel' | 'fare'; tekst: string; obj?: ObjId }
   | { type: 'lyd'; lyd: string; obj?: ObjId; styrke?: number }
+  /** Noe gikk galt: glass sprakk, noe eksploderte eller sprutet. Ligger også i World.uhell. Forklaringen står i forklarUhell(). */
+  | { type: 'uhell'; obj: ObjId; uhell: Uhell }
   | { type: 'handling'; activity: Activity; fase: 'start' | 'slutt' };
 
 /** Avlesning på instrumenter (termometer, pH-meter, vekt, voltmeter, spektrofotometer …). */

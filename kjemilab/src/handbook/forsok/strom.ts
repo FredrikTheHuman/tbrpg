@@ -270,6 +270,7 @@ const SERIE_PARALLELL: Forsok = {
         les('ampere', 'Strøm i serie'),
       ],
       observer: 'Begge pærene lyser like svakt, mye svakere enn den ene gjorde alene.',
+      slutning: 'Pærene lyser likt, så det går like mye strøm gjennom begge. Den første pæra bruker altså ikke opp strøm før den kommer til den neste.',
       ferdig: og(felt('pare2', 'lyser', 0.05), viser('ampere', 0.1, 0.22)),
       forvent: [
         { hva: 'Begge lyser svakt', c: og(felt('pare1', 'lyser', 0.1, 0.25), felt('pare2', 'lyser', 0.1, 0.25)) },
@@ -291,6 +292,7 @@ const SERIE_PARALLELL: Forsok = {
         les('volt', 'Spenning over pære 2 i serie'),
       ],
       observer: 'Hver pære får omtrent 3 V. Legger du sammen, får du 6 V.',
+      slutning: 'Pærene deler spenningen fra kilden. Hver av dem får bare halvparten, og derfor lyser de svakt.',
       ferdig: viser('volt', 2.5, 3.5),
       forvent: [{ hva: 'Pærene deler spenningen likt', c: viser('volt', 2.9, 3.05) }],
     },
@@ -304,6 +306,7 @@ const SERIE_PARALLELL: Forsok = {
         vent(2),
       ],
       observer: 'Begge pærene slukner.',
+      slutning: 'Vi brøt kretsen bare ett sted, og likevel stoppet strømmen overalt. Da må det være bare én vei for strømmen å gå.',
       ferdig: og(er('pare1', 'lyser', 0), viser('ampere', -0.001, 0.001)),
       forvent: [{ hva: 'Når ringen er brutt, slukner begge', c: og(er('pare1', 'lyser', 0), er('pare2', 'lyser', 0)) }],
     },
@@ -322,6 +325,7 @@ const SERIE_PARALLELL: Forsok = {
         les('ampere', 'Strøm i parallell'),
       ],
       observer: 'Begge lyser like klart som den ene gjorde alene, og strømmen fra kilden er dobbelt så stor.',
+      slutning: 'Hver pære har sin egen vei og får sin egen strøm. Kilden må levere summen: 0,25 A + 0,25 A = 0,50 A.',
       ferdig: og(felt('pare2', 'lyser', 0.5), viser('ampere', 0.4)),
       forvent: [
         { hva: 'Begge lyser for fullt', c: og(felt('pare1', 'lyser', 0.9, 1.1), felt('pare2', 'lyser', 0.9, 1.1)) },
@@ -340,6 +344,7 @@ const SERIE_PARALLELL: Forsok = {
         les('ampere', 'Strøm når pære 2 er tatt ut'),
       ],
       observer: 'Pære 1 lyser akkurat som før. Strømmen fra kilden er halvert.',
+      slutning: 'I parallell er pærene uavhengige av hverandre. Slik må det være hjemme også, for der kan vi slå av én lampe uten at de andre slukner.',
       ferdig: og(viser('volt', 5.5, 6.5), viser('ampere', 0.2, 0.3)),
       forvent: [
         { hva: 'Pære 1 har fortsatt hele spenningen', c: viser('volt', 5.9, 6.05) },
@@ -354,6 +359,12 @@ const SERIE_PARALLELL: Forsok = {
     'Stikkontaktene hjemme er koblet i parallell. Da får alle apparatene 230 V, og de kan slås av og på hver for seg. Men strømmene legges sammen, og derfor trengs det en sikring.',
   ],
   ligninger: ['serie: I = I₁ = I₂ og U = U₁ + U₂', 'parallell: U = U₁ = U₂ og I = I₁ + I₂'],
+  oppsummering: [
+    { funn: 'I serie lyste begge pærene svakt, og hver av dem fikk 3 V.', slutning: 'Strømmen er den samme gjennom begge, og de deler spenningen: 3 V + 3 V = 6 V.' },
+    { funn: 'I parallell lyste begge klart, og kilden ga dobbelt så mye strøm.', slutning: 'Begge får hele spenningen, og det er strømmen som deler seg: 0,25 A + 0,25 A = 0,50 A.' },
+    { funn: 'Da vi koblet fra én pære, slukket begge i serie, men bare den ene i parallell.', slutning: 'Lampene hjemme må være koblet i parallell. Ellers ville alle slukket når vi slo av én.' },
+  ],
+  svar: 'I en seriekrets er strømmen lik overalt, og spenningen fordeles. I en parallellkrets er spenningen lik over hver pære, og strømmen fordeles.',
   sporsmal: [
     { q: 'I en gammel julelysslynge slukker alle lysene når ett går. Hvordan er de koblet?', a: 'I serie. Når én glødetråd ryker, er hele ringen brutt.' },
     { q: 'Hvor stor strøm må kilden levere til fire slike pærer i parallell?', a: '4 · 0,25 A = 1,0 A.' },
@@ -710,14 +721,16 @@ const VARMESPIRAL: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Mål opp 150 mL vann, og hell det i isoporkoppen. Sett varmespiralen og temperatursensoren ned i vannet. Rør forsiktig, og les av temperaturen når den er stabil.',
+      tekst: 'Ta av lokket på isoporkoppen. Mål opp 150 mL vann, og hell det i. Sett varmespiralen og temperatursensoren ned i vannet, rør forsiktig, og sett på lokket. Les av temperaturen når den er stabil.',
       handlinger: [
         { a: 'kamera', mot: ['vann1', 'kopp'], vinkel: [-4, 18] },
+        sett('kopp', 'lokk', false),
         { a: 'tilsett', til: 'vann1', hva: { sub: 'H2O', mL: 150 } },
         { a: 'hell', fra: 'vann1', til: 'kopp' },
         { a: 'plasser', id: 'spiral', i: 'kopp' },
         { a: 'plasser', id: 'temp', i: 'kopp' },
         { a: 'rør', id: 'kopp', s: 4 },
+        sett('kopp', 'lokk', true),
         vent(6),
         les('temp', 'Starttemperatur, isoporkopp'),
       ],
@@ -746,7 +759,7 @@ const VARMESPIRAL: Forsok = {
       forvent: [{ hva: 'Vannet er fortsatt 20 °C', c: viser('temp', 19.8, 20.3) }],
     },
     {
-      tekst: 'Skru opp til 12 V. Start klokka i det du slår på strømmen. Les av begge målerne, og la strømmen gå i 5 minutter. Slå av, rør forsiktig og les av den høyeste temperaturen.',
+      tekst: 'Skru opp til 12 V. Start klokka i det du slår på strømmen. Les av begge målerne, og la strømmen gå i 5 minutter. Slå av, ta av lokket, rør forsiktig, og sett det på igjen. Les av den høyeste temperaturen.',
       tips: 'Doblet spenning gir doblet strøm. Hva skjer da med effekten?',
       handlinger: [
         sett('strom', 'U', 12),
@@ -759,7 +772,9 @@ const VARMESPIRAL: Forsok = {
         { a: 'vent', til: viser('klokke', 300), fart: 20 },
         sett('strom', 'pa', false),
         sett('klokke', 'gar', false),
+        sett('kopp', 'lokk', false),
         { a: 'rør', id: 'kopp', s: 5 },
+        sett('kopp', 'lokk', true),
         vent(6),
         les('temp', 'Sluttemperatur, isoporkopp'),
         les('klokke', 'Tid med strøm på'),
@@ -2202,19 +2217,19 @@ const SAMLE_GASS: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Lag en skala på begge reagensrørene: Hell i 5 mL vann fra målesylinderen, og sett en strek med tusj ved overflata. Gjør det samme ved 10 og 15 mL. Bruk linjal, og del avstanden mellom strekene i fem like deler. Tøm rørene.',
+      tekst: 'Lag en skala på begge reagensrørene: Hell i 5 mL vann fra målesylinderen, og sett en strek med tusj ved overflata. Gjør det samme ved 10 og 15 mL. Tøm røret, og legg det på benken. Mål med linjal, og del avstanden mellom strekene i fem like deler.',
       tips: 'Da har du en strek for hver milliliter fra 5 til 15. Røret skal stå opp ned senere, og skalaen teller fortsatt fra bunnen av røret.',
       handlinger: [
         { a: 'kamera', mot: ['rorstativ', 'sylinder', 'vann'], vinkel: [-4, 16] },
         ...(['ror_h2', 'ror_o2'] as const).flatMap((r): Action[] => [
           { a: 'hell', fra: 'vann', til: 'sylinder', mL: 10 }, { a: 'hell', fra: 'sylinder', til: r, mL: 5 }, { a: 'merk', id: r }, { a: 'hell', fra: 'sylinder', til: r }, { a: 'merk', id: r },
           { a: 'hell', fra: 'vann', til: 'sylinder', mL: 5 }, { a: 'hell', fra: 'sylinder', til: r }, { a: 'merk', id: r },
-          { a: 'kamera', mot: r, avstand: 0.36, vinkel: [-4, 8] },
-          { a: 'test', verktoy: 'linjal', i: r }, { a: 'merk', id: r, del: 5 },
+          { a: 'tøm', id: r }, { a: 'løsne', id: r, til: [-0.52, 0.07] }, // strekene er skjult bak stativet så lenge røret står i det
+          { a: 'kamera', mot: r, avstand: 0.36, vinkel: [2, 46] },
+          { a: 'test', verktoy: 'linjal', i: r }, { a: 'merk', id: r, del: 5 }, vent(2),
+          { a: 'plasser', id: r, i: 'rorstativ' },
           { a: 'kamera', mot: ['rorstativ', 'sylinder', 'vann'], vinkel: [-4, 16] },
         ]),
-        vent(2),
-        { a: 'tøm', id: 'ror_h2' }, { a: 'tøm', id: 'ror_o2' },
       ],
       observer: 'Det er like langt mellom strekene ved 5 og 10 mL som mellom dem ved 10 og 15 mL, for røret er like vidt hele veien.',
       forvent: [{ hva: 'Rørene er tomme igjen', c: og({ t: 'volum', obj: 'ror_h2', op: '<', mL: 0.3 }, { t: 'volum', obj: 'ror_o2', op: '<', mL: 0.3 }) }],
@@ -2250,7 +2265,7 @@ const SAMLE_GASS: Forsok = {
       ],
     },
     {
-      tekst: 'Slå av. Fyll et reagensrør helt med løsning, og hold tommelen med hanske over åpningen. Snu røret, ta bort tommelen når åpningen er under væska i begerglasset, og tre røret ned over plusstaven. Gjør det samme over minusstaven.',
+      tekst: 'Slå av. Fyll et reagensrør helt med løsning, og sett i proppen. Snu røret, ta ut proppen når åpningen er under væska i begerglasset, og tre røret ned over plusstaven. Gjør det samme over minusstaven.',
       tips: 'Det skal ikke være luft i toppen av rørene. Hele staven må være inne i røret, så all gassen blir fanget.',
       handlinger: [
         sett('strom', 'pa', false),

@@ -427,7 +427,9 @@ export interface SolidVisual {
   hvor: 'bunn' | 'svevende' | 'flyter' | 'belegg';
   paa?: SubstanceId;
   /** 0..1 dekning av belegg fra andre stoffer, og beleggets farge. */
-  belegg?: { farge: RGB; metallisk: boolean; dekning: number; sub: SubstanceId };
+  belegg?: { farge: RGB; metallisk: boolean; dekning: number; sub: SubstanceId; /** Tykkelsen som et jevnt lag, µm. */ um?: number };
+  /** 0..1 av lengden som er pusset eller skrapt blank. */
+  blank?: number;
   /** Spikeren er bøyd på midten. */
   boyd?: boolean;
   /** 0 = rå og stiv, 1 = kokt og myk: dotten av bladstrimler faller sammen. */

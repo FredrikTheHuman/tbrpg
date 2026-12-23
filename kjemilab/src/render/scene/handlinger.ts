@@ -1,5 +1,5 @@
 /** Det som skjer mens en handling pågår: helling, redskap som kommer inn fra siden, svinging, dråper og lyd. */
-import { BoxGeometry, CylinderGeometry, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from 'three';
+import { BoxGeometry, CylinderGeometry, DoubleSide, LatheGeometry, Mesh, MeshStandardMaterial, Quaternion, Vector2, Vector3, type Object3D } from 'three';
 import type { Mixture } from '../../chem/mixture.ts';
 import type { Form, RGB, Reagens, VesselVisual } from '../../chem/types.ts';
 import { navnILab } from '../../chem/parse.ts';
@@ -9,10 +9,13 @@ import { reagentBottle } from '../../lab/profiles.ts';
 import { mottaker } from '../../lab/transfer.ts';
 import type { Activity, Pose } from '../../lab/types.ts';
 import { Pulver, Straale } from '../effects/index.ts';
+import { Saks } from '../effects/saks.ts';
 import type { UtstyrInstans } from '../equipment.ts';
 import { handkurve, omslag, rist, sving } from '../vessel/bevegelse.ts';
 import { VesselView } from '../vessel/VesselView.ts';
 import { klem, mykt, tilQ, tilV, type Ctx } from './felles.ts';
+import type { Papirferd } from '../../lab/filterpapir.ts';
+import { Papirferden } from './papir.ts';
 import { fargeAv, stilk, Utlop, type Farge } from './strommer.ts';
 import { plateRpm, type Ting } from './ting.ts';
 
@@ -25,9 +28,10 @@ class Redskap {
   readonly object: Object3D; readonly view?: VesselView; readonly inst?: UtstyrInstans;
   /** Dit det kommer fra og går til, og arbeidsstillingen. */
   readonly ute = new Vector3(); readonly uteQ = new Quaternion(); readonly p = new Vector3(); readonly q = new Quaternion();
-  ut = -1; brukt = true; state: Record<string, unknown> = {}; visuell: VesselVisual | null = null; private fraP = new Vector3(); private fraQ = new Quaternion();
-  constructor(readonly c: Ctx, hva: VesselView | string, storrelse?: string) {
-    if (typeof hva === 'string') { this.inst = c.kat.make(hva, {}, { storrelse }); this.object = this.inst.object; } else { this.view = hva; this.object = hva.group; }
+  private losMesh?: Mesh; ut = -1; brukt = true; state: Record<string, unknown> = {}; visuell: VesselVisual | null = null; private fraP = new Vector3(); private fraQ = new Quaternion();
+  constructor(readonly c: Ctx, hva: VesselView | string | Mesh, storrelse?: string) {
+    if (hva instanceof Mesh) this.object = this.losMesh = hva;
+    else if (typeof hva === 'string') { this.inst = c.kat.make(hva, {}, { storrelse }); this.object = this.inst.object; } else { this.view = hva; this.object = hva.group; }
     c.scene.add(this.object); this.object.visible = false;
   }
   /** u = 0 utenfor bildet, 1 i arbeid. Dreiningen kommer litt etter flyttingen. */
@@ -39,13 +43,13 @@ class Redskap {
     if (this.ut < 0) { this.ut = 0; this.fraP.copy(this.object.position); this.fraQ.copy(this.object.quaternion); }
     this.ut += dt; const s = handkurve(this.ut / 0.75), r = handkurve(this.ut / 0.4); this.object.position.lerpVectors(this.fraP, this.ute, s); this.object.position.y += Math.sin(Math.PI * s) * 0.04; this.object.quaternion.slerpQuaternions(this.fraQ, this.uteQ, r); return this.ut > 0.75;
   }
-  tegn(dt: number) { if (this.view) this.view.update(this.visuell, dt); else this.inst!.update(this.state, null, dt, { visuell: this.visuell }); }
-  dispose() { this.object.removeFromParent(); this.view?.dispose(); this.inst?.dispose(); }
+  tegn(dt: number) { if (this.view) this.view.update(this.visuell, dt); else this.inst?.update(this.state, null, dt, { visuell: this.visuell }); }
+  dispose() { this.object.removeFromParent(); this.losMesh?.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshStandardMaterial).dispose(); } }); this.view?.dispose(); this.inst?.dispose(); }
 }
 interface Sak { r: Redskap; pulver?: Pulver; bit?: { m: Mesh; y: number; v: number }; mix?: Mixture; fast?: VesselVisual; farge: Farge; side: Vector3; start: number; rotar: number }
 
 export class Handlinger {
-  private utlop = new Map<string, Utlop>(); private saker = new Map<number, Sak>(); private slutt: Sak[] = []; private drypp = new Map<string, number>(); private drypptid = new Map<string, number>();
+  private papir = new Map<number, Papirferden>(); private utlop = new Map<string, Utlop>(); private saker = new Map<number, Sak>(); private slutt: Sak[] = []; private drypp = new Map<string, number>(); private drypptid = new Map<string, number>();
   private sving = new Map<string, { p: Vector3; q: Quaternion; t: number; uid: number; s: number }>();
   constructor(readonly c: Ctx) {}
 
@@ -79,6 +83,7 @@ export class Handlinger {
     for (const l of this.lant.values()) l.brukt = false; for (const l of this.sprut.values()) l.brukt = false;
     for (const a of w.activities) {
       const x = a.action; if (a.data.redskap) this.redskap(a, dt);
+      if (a.data.papir) { let p = this.papir.get(a.uid); if (!p) { this.papir.set(a.uid, (p = new Papirferden())); this.c.scene.add(p.mesh); } p.sett(a.data.papir as Papirferd); }
       switch (x.a) {
         case 'skyll': this.skyll(a, dt); break;
         case 'plasser': if (a.data.helle) this.fyllRor(a, dt); break;
@@ -87,8 +92,10 @@ export class Handlinger {
         case 'pipetter': this.pipetter(a, dt); break;
         case 'rør': this.ror(a, dt); break;
         case 'tenn': this.tennmed(a, dt); break;
+        case 'slukk': if (a.data.lokk !== undefined) this.slukkelokk(a, dt); break;
       }
     }
+    for (const [k, p] of this.papir) if (!w.activities.some((a) => a.uid === k)) { p.dispose(); this.papir.delete(k); }
     this.kraner(dt);
     for (const [k, l] of this.lant) if (!l.brukt) { const borte = l.r.gaaUt(dt); l.r.tegn(dt); if (borte) { l.r.dispose(); this.lant.delete(k); } }
     for (const [k, l] of this.sprut) if (!l.brukt) { l.s.update(dt, { rate: 0 }); if (!l.s.object.visible) { l.s.object.removeFromParent(); l.s.dispose(); this.sprut.delete(k); } }
@@ -99,16 +106,26 @@ export class Handlinger {
 
   /** Redskap verden har bestemt stillingen til: sprøyteflaske, papir, tusj, lokk. Verden sier hvor langt det er kommet inn, og her finnes stedet det kommer fra. */
   private redskap(a: Activity, dt: number) {
-    for (const [type, d] of Object.entries(a.data.redskap as Record<string, { p: Pose; s: number; state: Record<string, unknown> }>)) {
+    for (const [type, d] of Object.entries(a.data.redskap as Record<string, { p: Pose; s: number; state: Record<string, unknown>; visuell?: VesselVisual }>)) {
       const k = `${a.uid}|${type}`; let l = this.lant.get(k); tilV(d.p.pos, _a); tilQ(d.p, _q);
       if (!l) {
-        const r = new Redskap(this.c, type, d.state.storrelse as string | undefined), side = this.hoyre(new Vector3()); if (type === 'propp' || type === 'glassplate' || type === 'torkepapir') side.multiplyScalar(0.9); this.lant.set(k, (l = { r, brukt: true })); this.utenfor(_a.clone(), side, r.ute); r.uteQ.copy(_q);
+        const saks = type === 'saks' ? new Saks() : null, r = new Redskap(this.c, saks?.mesh ?? type, d.state.storrelse as string | undefined), side = this.hoyre(new Vector3()); if (type === 'propp' || type === 'glassplate' || type === 'torkepapir') side.multiplyScalar(0.9); if (saks) side.negate(); this.lant.set(k, (l = { r, brukt: true, saks })); this.utenfor(_a.clone(), side, r.ute); r.uteQ.copy(_q);
         if (type === 'sproyteflaske') { const m = this.c.world.nyMix(); m.add({ sub: 'H2O', mL: 330 }); r.visuell = m.visual(6); }
       }
-      l.brukt = true; const r = l.r; r.p.copy(_a); r.q.copy(_q); r.state = d.state; r.sett(d.s, 0.03); r.object.updateMatrixWorld(true); r.tegn(dt);
+      l.brukt = true; l.saks?.sett(d.state.apen as number); const r = l.r; r.p.copy(_a); r.q.copy(_q); r.state = d.state; if (d.visuell) r.visuell = d.visuell; r.sett(d.s, 0.03); r.object.updateMatrixWorld(true); r.tegn(dt);
     }
   }
-  private lant = new Map<string, { r: Redskap; brukt: boolean }>(); private sprut = new Map<number, { s: Straale; brukt: boolean }>();
+  /** Et stållokk med knott som legges over åpningen, så flammen ikke får ny luft. */
+  private slukkelokk(a: Activity, dt: number) {
+    const t = this.c.ting.get((a.action as { id: string }).id); if (!t) return; const k = `${a.uid}|lokk`; let l = this.lant.get(k); const p = t.munning(_a).clone();
+    if (!l) {
+      const R = t.randR * 1.1 + 0.002, P = ([[0, 0.0032], [R * 0.86, 0.0024], [R * 0.93, 0.001], [R, 0.0004], [R, 0.0012], [R * 0.93, 0.0019], [R * 0.86, 0.0034], [0.0052, 0.0042], [0.0042, 0.006], [0.0042, 0.011], [0.0078, 0.0135], [0.0082, 0.0175], [0.006, 0.0195], [0, 0.02]] as const).map(([x, y]) => new Vector2(x, y));
+      const m = new Mesh(new LatheGeometry(P, 64), new MeshStandardMaterial({ color: 0xb9bdc0, metalness: 1, roughness: 0.32, side: DoubleSide })); m.castShadow = m.receiveShadow = true; m.raycast = () => {};
+      const r = new Redskap(this.c, m); this.lant.set(k, (l = { r, brukt: true })); this.utenfor(p.clone(), this.hoyre(new Vector3()), r.ute); r.uteQ.setFromAxisAngle(_b.set(0, 0, 1), -0.35);
+    }
+    l.brukt = true; l.r.p.copy(p); l.r.q.identity(); l.r.sett(a.data.lokk as number, 0.09); l.r.object.updateMatrixWorld(true); l.r.tegn(dt);
+  }
+  private lant = new Map<string, { r: Redskap; brukt: boolean; saks?: Saks | null }>(); private sprut = new Map<number, { s: Straale; brukt: boolean }>();
 
   /** Strålen fra sprøyteflaska mot det som skylles, og vannet som renner av nederst og ned i glasset under. */
   private skyll(a: Activity, dt: number) {

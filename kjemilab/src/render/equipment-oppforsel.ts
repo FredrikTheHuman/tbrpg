@@ -93,7 +93,9 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
     const h2 = r.vaeske('vann_h2'), o2 = r.vaeske('vann_o2'), res = r.vaeske('vann_res'), bro = r.vaeske('vann_bro'), A = Math.PI * 0.72 * 0.72, topp = 0.436;
     return (s, _a, _dt, k) => {
       const g = s.rorgass as { pluss?: Record<string, number>; minus?: Record<string, number> } | undefined, sum = (r?: Record<string, number>) => Object.values(r ?? {}).reduce((q, x) => q + x, 0); // byttes polene, samles hydrogenet i det andre røret
-      const a = klem(g ? sum(g.minus) : tall(s.H2mL), 0, 50), b = klem(g ? sum(g.pluss) : tall(s.O2mL), 0, 50), l = k.visuell?.lag[0]; for (const v of [h2, o2, res, bro]) v?.mat.settFarge(l?.sigma ?? null, l?.turbiditet, l?.spredfarge);
+      const a = klem(g ? sum(g.minus) : tall(s.H2mL), 0, 50), b = klem(g ? sum(g.pluss) : tall(s.O2mL), 0, 50), l = k.visuell?.lag[0], mi = k.armer?.venstre.lag[0] ?? l, pl = k.armer?.hoyre.lag[0] ?? l;
+      // Rundt minuspolen blir løsningen basisk, rundt plusspolen sur, og i midten er den som før.
+      for (const [v, q] of [[h2, mi], [o2, pl], [res, l], [bro, l]] as const) v?.mat.settFarge(q?.sigma ?? null, q?.turbiditet, q?.spredfarge); bro?.mat.settEnder(mi ?? null, pl, 0.037);
       h2?.settHoyde(topp - a / A / 100); o2?.settHoyde(topp - b / A / 100); bro?.settHoyde(1); res?.settHoyde(0.45 + Math.min(0.062, Math.pow((a + b + 2) / 100, 0.6) * 0.062)); r.drei('kran_h2', s.kranH2 ? Math.PI / 2 : 0); r.drei('kran_o2', s.kranO2 ? Math.PI / 2 : 0);
     };
   },

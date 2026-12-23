@@ -152,9 +152,10 @@ void main(){
   vec3 L=miljo(vec3(0.,1.,0.),6.)*.7+miljo(N,5.)*.6+uLysG;
   vec3 k=mix(uFargeK,uFargeK*uFargeK,vTone*.5);
   vec3 R=reflect(-vV,N); float F=mix(.10,.95,pow(1.-max(dot(N,vV),0.),4.));
-  /* speilglimt fra vindu/lampe: kort og sterkt */
-  float b=pow(max(dot(N,normalize(vV+uLysR)),0.),90.);
-  vec3 c=k*L*.95+(miljo(R,2.)*F+b*vec3(22.,18.,10.))*mix(vec3(1.),k*1.5,.7)*uGlans;
+  /* speilglimt fra vindu/lampe: kort og sterkt. Blanke, fargede flak (bly(II)jodid) speiler med sin egen farge, som gull: hele flaket lyser opp i det det vender riktig. */
+  float nh=max(dot(N,normalize(vV+uLysR)),0.), b=pow(nh,90.), bred=pow(nh,14.), gull=smoothstep(.85,1.,uGlans);
+  vec3 kg=mix(vec3(1.),vec3(1.,.72,.16)*(uFargeK/max(max(uFargeK.r,uFargeK.g),.01)*.5+.5),gull); F=mix(F,max(F,.62),gull);
+  vec3 c=k*L*mix(.95,.55,gull)+(miljo(R,1.5)*F+b*vec3(22.,18.,10.)*(1.+gull*.6)+bred*gull*vec3(2.6,2.,.8))*mix(mix(vec3(1.),k*1.5,.7),kg,gull)*uGlans;
   c*=exp(-uSigma*vVei);
   gl_FragColor=vec4(c,.93)*vA;
   #include <tonemapping_fragment>

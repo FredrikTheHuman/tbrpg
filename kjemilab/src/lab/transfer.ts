@@ -1,6 +1,6 @@
 /** Flytting av væske: helling, søl, kraner og filtrering. */
 import type { Mixture } from '../chem/mixture.ts';
-import { fastsum, tettestVaeske, vaeskeVed } from '../chem/nivaa.ts';
+import { fastsum, tettestVaeske, tettFast, vaeskeVed } from '../chem/nivaa.ts';
 import type { RGB } from '../chem/types.ts';
 import { anker, erPropp, hoydeAv, kapasitet, profilAv, rRand, randvolum, utstyr } from './catalog.ts';
 import { avstandXZ, klem } from './geom.ts';
@@ -28,6 +28,7 @@ export function sol(w: World, pos: Vec3, mL: number, farge: RGB): void {
 
 /** Tøm en blanding over i en beholder. Returnerer mL som ikke fikk plass og ble sølt. */
 export function hellI(w: World, til: Beholder, bit: Mixture): number {
+  if (til.state.knust) { const f = w.nyMix(); f.merge(bit); sol(w, w.worldPose(til.id).pos, f.volume, [0.9, 0.9, 0.9]); return f.volume; }
   const rand = randvolum(til), f = fastsum(til.mix), n = bit.state.solids.length ? fastsum(bit, tettestVaeske(til.mix) || tettestVaeske(bit)) : null;
   if (n) for (const k in f) n[k as keyof typeof n] += f[k as keyof typeof f];
   const plass = Math.max(0, vaeskeVed(rand, n ?? f) - til.mix.volume), v = bit.volume;
@@ -67,7 +68,7 @@ export function apning(w: World, o: LabObject): { pos: Vec3; r: number } {
 export function beholderUnder(w: World, tut: Vec3, unntatt: ObjId[]): Beholder | null {
   let best: Beholder | null = null, hoyest = -1;
   for (const o of w.beholdere()) {
-    if (unntatt.includes(o.id) || o.state.invertert) continue;
+    if (unntatt.includes(o.id) || o.state.invertert || o.state.knust) continue;
     if (!profilAv(o) && !utstyr(o.type).tags.includes('trakt')) continue;
     const a = apning(w, o), bunn = w.worldPose(o.id);
     if (bunn.opp[1] < 0.7 || avstandXZ(a.pos, tut) > Math.max(a.r, 0.008) + 0.002 || bunn.pos[1] > tut[1] + 0.005) continue;
@@ -140,6 +141,17 @@ export const holdtIgjen = (o: Beholder): number => {
   for (const v of fastVolum(o)) cm3 += v;
   return (o.type === 'buchnertrakt' && o.state.vakuum ? 0.15 : 0.6) + (o.type === 'buchnertrakt' ? 0.1 : 0.45) * cm3;
 };
+/**
+ * Det faste stoffet holder på all væska selv: en filterkake som har rent av, eller en fuktig haug av korn. Da renner ingenting når glasset vippes,
+ * og stoffet må skrapes ut eller tas med spatel. Ellers står det væske over stoffet, og den kan helles av.
+ */
+export function erHaug(o: Beholder): boolean {
+  const m = o.mix, V = m.volume; if (!faststoff(o).length) return false;
+  if (V < 1e-3) return true;
+  if (o.state.papir || utstyr(o.type).tags.includes('trakt')) return V <= Math.max(1.5, 1.2 * holdtIgjen(o));
+  let korn = 0; for (const l of m.state.solids) if (!l.paa && ['pulver', 'krystaller', 'bunnfall'].includes(l.form)) korn += (l.mol * m.db.info(l.sub).M * (1 - l.susp)) / tettFast(m, l);
+  return V <= 0.7 * korn; // hulrommene i en haug av korn er omtrent så store
+}
 function fastVolum(o: Beholder): number[] { return o.mix.visual(3).faste.filter((f) => f.hvor !== 'belegg').map((f) => f.volum); }
 
 /** Trakter slipper væsken videre. Med filterpapir blir det faste stoffet igjen. */

@@ -22,6 +22,7 @@ import { Oppslag } from './oppslag.ts';
 import { pentHtml, stor, varighet, volum } from './tekst.ts';
 import type { Innstillinger, Tjenester, UiHendelser } from './tjenester.ts';
 import { fargekilde, hvorforSkifte, type Fargekilde } from './utforsk.ts';
+import { Uhellkort } from './uhellkort.ts';
 import { Utstyrsskap } from './utstyr.ts';
 
 export type { Innstillinger, Tjenester, UiHendelser } from './tjenester.ts';
@@ -43,6 +44,7 @@ export class Ui implements Kontekst {
   private inspektor: Inspektor;
   private kommando: Kommandolinje;
   private avspiller: Avspiller;
+  private uhell: Uhellkort;
   private varsler = h('div.varsler', { 'aria-live': 'polite', role: 'log', 'aria-label': 'Varsler' });
   private etikett = h('div.pekeretikett', { hidden: true, 'aria-hidden': 'true' });
   private naa = h('button.naa', { type: 'button', hidden: true });
@@ -75,6 +77,7 @@ export class Ui implements Kontekst {
     this.paneler = [new Kjemikalieskap(this), new Utstyrsskap(this), new Handbok(this), new Oppslag(this), new Journalpanel(this)];
     this.inspektor = new Inspektor(this);
     this.avspiller = new Avspiller(this);
+    this.uhell = new Uhellkort(this, () => this.utsnitt());
     this.meny = { k: this, endre: (d) => this.endre(d), nullstill: () => this.nullstill(), apneBenk: (d, m) => this.apneBenk(d, m), omvisning: () => { this.sprett.lukk(false); this.apne(null); omvisning(this.rot); } };
     this.kommando = new Kommandolinje(this, (hva) => {
       if (hva === 'nullstill') this.nullstill(); else if (hva === 'hjelp') this.rot.querySelector<HTMLElement>('[data-m="hjelp"]')!.click(); else if (hva === 'angre') this.angre();
@@ -90,12 +93,12 @@ export class Ui implements Kontekst {
     this.farter = h('div.segment.fart', { role: 'group', 'aria-label': 'Tidens fart' }, FARTER.map((f) => h('button', { type: 'button', 'data-f': f, 'aria-label': f === 0.25 ? 'En fjerdedel av normal fart' : f === 1 ? 'Normal fart' : `${f} ganger normal fart`, onclick: () => { tjenester.tid.fart = f; this.settPause(false); } }, `${String(f).replace('0.25', '¼')}×`)));
 
     this.rot = h('div.kl', { 'data-tema': this.inn.tema }, ghsSprite(), this.skinne, this.panel, this.lagTopp(), this.inspektor.el,
-      h('div.bunn', null, this.naa, this.avspiller.el, this.kommando.el), this.varsler, this.etikett, this.sprett.el);
+      h('div.bunn', null, this.naa, this.avspiller.el, this.kommando.el), this.varsler, this.uhell.el, this.etikett, this.sprett.el);
     rot.append(this.rot);
     this.naa.onclick = () => { const o = this.naa.dataset.obj; if (o) { this.velg(o); this.send('kameraMot', o); } };
     this.visTid();
     tjenester.lab.lytt((e) => this.hendelse(e));
-    new ResizeObserver(() => this.utsnitt()).observe(this.avspiller.el);
+    const maal = new ResizeObserver(() => this.utsnitt()); maal.observe(this.avspiller.el); maal.observe(this.varsler);
     addEventListener('keydown', (e) => this.tast(e));
     this.huskMus();
     this.dragbareArk(this.panel, () => this.apne(null)); this.dragbareArk(this.inspektor.el, () => this.velg(null));
@@ -153,7 +156,7 @@ export class Ui implements Kontekst {
   skriv(tekst: string): boolean { return this.kommando.skriv(tekst); }
   sist(): LabObject | null { return this.sistId ? this.t.lab.hent(this.sistId) ?? null : null; }
 
-  private glem(): void { this.logg.tom(); this.farger.clear(); this.naaTil = 0; }
+  private glem(): void { this.uhell.glem(); this.logg.tom(); this.farger.clear(); this.naaTil = 0; }
 
   // ---------------------------------------------------------------- angre
 
@@ -266,6 +269,7 @@ export class Ui implements Kontekst {
     const p = this.logg.ta(e);
     if (!p || e.type !== 'kjemi') return;
     if (e.ev.kind === 'fargeendring') p.hvorfor = this.fargeskifte(e.obj);
+    if (this.uhell.forteller(e.ev.id)) return;
     if (e.ev.kind === 'fare') this.varsel('fare', e.ev.tekst, { obj: e.obj, tittel: e.ev.navn ? stor(e.ev.navn) : undefined });
     else if (e.ev.kind === 'fargeendring' && performance.now() < this.naaTil && this.naa.dataset.obj === e.obj) { // hører til reaksjonen som alt står der
       let s = this.naa.querySelector('.farge'); if (!s) this.naa.append((s = h('span.farge'))); s.textContent = p.hvorfor ?? ''; this.naaTil = performance.now() + 7000;
@@ -313,9 +317,9 @@ export class Ui implements Kontekst {
   private utsnitt(): void {
     requestAnimationFrame(() => {
       const R = this.rot.getBoundingClientRect(), smal = erSmal(), b = (e: HTMLElement) => (e.hidden || this.skjult ? null : e.getBoundingClientRect());
-      const p = b(this.panel), i = b(this.inspektor.el), s = b(this.skinne), f = [this.avspiller.el, this.kommando.el].map(b).filter((x) => !!x?.height); // rundet av, så bildet ligger i ro når teksten i et steg er én linje lengre
-      const bunn = Math.min(R.height * 0.7, Math.max(0, ...(smal ? [p, i, s] : []).map((x) => (x ? R.bottom - x.top : 0)), ...f.map((x) => Math.round((R.bottom - x!.top) / 40) * 40)));
-      this.send('utsnitt', { venstre: smal ? 0 : Math.max(0, p?.right ?? 0, s?.right ?? 0) - (p || s ? R.left : 0), hoyre: smal || !i ? 0 : R.right - i.left, bunn, skjult: this.skjult });
+      const p = b(this.panel), i = b(this.rot.querySelector<HTMLElement>('.uhellkort:not([hidden])') ?? this.inspektor.el), s = b(this.skinne), t = b(this.rot.querySelector<HTMLElement>('.topp')!), va = this.t.runner?.modus === 'demo' ? b(this.varsler) : null /* et varsel skal ikke ligge over det som vises */, f = [this.avspiller.el, this.kommando.el].map(b).filter((x) => !!x?.height); // rundet opp, så bildet ligger i ro når teksten i et steg er én linje lengre
+      const bunn = Math.min(R.height * 0.7, Math.max(0, ...(smal ? [p, i, s] : []).map((x) => (x ? R.bottom - x.top : 0)), ...f.map((x) => Math.ceil((R.bottom - x!.top) / 40) * 40)));
+      this.send('utsnitt', { venstre: smal ? 0 : Math.max(0, p?.right ?? 0, s?.right ?? 0) - (p || s ? R.left : 0), hoyre: smal || !i ? 0 : R.right - i.left, topp: Math.min(R.height * 0.35, Math.max(0, ...[t, va].map((x) => (x?.height ? x.bottom - R.top : 0)))), bunn, skjult: this.skjult });
     });
   }
 
@@ -331,7 +335,7 @@ export class Ui implements Kontekst {
     this.folgFarge();
     this.inspektor.oppdater();
     this.apent?.oppdater?.();
-    this.avspiller.oppdater();
+    this.avspiller.oppdater(); this.uhell.oppdater();
     const modus = this.t.runner?.modus ?? null;
     if (modus !== this.forrigeModus) { this.forrigeModus = modus; this.rot.classList.toggle('forsok', !!modus); this.visTid(); }
     const vis = performance.now() < this.naaTil && !this.avspiller.aktiv && this.id !== this.naa.dataset.obj;
@@ -344,7 +348,7 @@ export class Ui implements Kontekst {
     const m = e.target as HTMLElement, skriver = m.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable]');
     if (e.key === 'Escape') {
       if (skriver && m.closest('.kl .panel') && (m as HTMLInputElement).value && m.matches('[type=search]')) { (m as HTMLInputElement).value = ''; m.dispatchEvent(new Event('input')); return; }
-      if (this.inspektor.lukkSkjema()) return;
+      if (this.inspektor.lukkSkjema() || this.uhell.lukk()) return;
       if (this.apent) this.apne(null); else if (this.id) this.velg(null); else if (this.skjult) { this.vis(true); this.rot.querySelector('.vis-igjen')?.remove(); }
       return;
     }

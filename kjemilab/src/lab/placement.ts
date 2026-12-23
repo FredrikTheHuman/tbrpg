@@ -2,7 +2,7 @@
 import { CATALOG, erBeholder, erPropp, hvile, utstyr } from './catalog.ts';
 import { kanFlyttePapir, skrapes } from './filterpapir.ts';
 import { klem, qY, rot } from './geom.ts';
-import { frossetFast, kanBoyes, kanGnis, kanMerkes, kanPusses, kanSkylles, kanTorkes, maalStreker } from './grep.ts';
+import { frossetFast, kanBoyes, kanGnis, kanMerkes, kanPusses, kanSkylles, kanTorkes, maalStreker, spatelNaa } from './grep.ts';
 import { harBiter } from './gripe.ts';
 import { blyantjobb, erArk } from './skrive.ts';
 import type { Action, LabObject, ObjId, SlotDef, Vec3 } from './types.ts';
@@ -233,6 +233,7 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   for (const s of B.slots) { const r = finnSpor(w, a, b, s.id); if ('slot' in r) legg({ a: 'plasser', id: ia, i: ib, slot: s.id }, `Sett ${na} ${sted(spornavn(w, b, s), nb)}`); }
 
   if (a.mix && b.mix && skrapes(a) && b.type === 'urglass' && !a.mix.isEmpty && a.mix.volume <= 1.5) legg({ a: 'hell', fra: ia, til: ib }, `Skrap stoffet av papiret og over på ${nb}`);
+  if (a.mix && b.mix && (B.profil || B.tags.includes('skål')) && !B.tags.includes('trakt') && a.mix.fastVolum > 0.06 && spatelNaa(a, b)) legg({ a: 'hell', fra: ia, til: ib, mL: 0.05 }, `Ta litt av stoffet over i ${nb} med spatel`);
   if (a.mix && b.mix && kanFlyttePapir(a, b)) legg({ a: 'hell', fra: ia, til: ib, medPapir: true }, `Løft filterpapiret over i ${nb}`);
   if (a.mix && b.mix && !a.mix.isEmpty && a.type !== 'gassproyte' && b.type !== 'gassproyte' && !A.tags.includes('trakt') && (B.profil || B.tags.includes('trakt'))) {
     const V = a.mix.volume;

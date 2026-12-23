@@ -5,14 +5,16 @@
 import { molarMasse } from '../chem/formula.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
+import type { Form, VesselVisual } from '../chem/types.ts';
 import { gripepose, hold, type Driver } from './actions.ts';
 import { anker, erPropp, hoydeAv, modellAv, profilAv, rRand, utstyr } from './catalog.ts';
 import { LOS } from './catalog-strom.ts';
+import { skrapes } from './filterpapir.ts';
 import { slippTrykk } from './gasflow.ts';
 import { add, klem, qMul, qX, qY, qZ, rot, sub, type Quat } from './geom.ts';
 import { ledigPlass } from './placement.ts';
 import { profileRadius } from './profiles.ts';
-import { apning, hellI } from './transfer.ts';
+import { apning, erHaug, hellI, tomUt } from './transfer.ts';
 import type { Action, Activity, EquipmentId, LabObject, ObjId, Pose, Vec3 } from './types.ts';
 import { Avbrudd, pose, slerp, stor, type World } from './world.ts';
 
@@ -37,8 +39,8 @@ export function vei(start: Pose, E: Etappe[]): (t: number) => Pose {
 const tid = (E: Etappe[]) => E.reduce((a, e) => a + e[0], 0);
 
 /** Et redskap: det første av slaget som ligger ledig på benken, ellers ett som bare finnes mens det brukes. */
-interface Redskap { id?: ObjId; type: EquipmentId; start?: Pose }
-function hent(w: World, type: EquipmentId, duger: (o: LabObject) => boolean = () => true): Redskap {
+export interface Redskap { id?: ObjId; type: EquipmentId; start?: Pose }
+export function hent(w: World, type: EquipmentId, duger: (o: LabObject) => boolean = () => true): Redskap {
   const o = [...w.objects.values()].find((x) => x.type === type && !x.parent && !w.erOpptatt(x.id) && duger(x));
   return o ? { id: o.id, type, start: w.worldPose(o.id) } : { type };
 }
@@ -56,6 +58,54 @@ function iHanda(w: World, o: LabObject): Pose {
   return pose([midt[0] - Math.sin(0.3) * L * 0.5, Math.max(bunn, P.pos[1] + 0.02), midt[2] + 0.02], q);
 }
 const ledig = (w: World, id: ObjId) => { if (w.erOpptatt(id)) throw new Avbrudd(`Vent til du er ferdig med ${w.navnB(id)}.`); };
+
+// ---------------------------------------------------------------- spatel
+
+/** Så mye fast stoff det er plass til på spatelen, mL uten hulrom. */
+export const SKJE = 2;
+/** Stoff som ligger på en spatel. Bånd og biter tas med pinsett eller helles. */
+export const SMATT = new Set<Form>(['pulver', 'krystaller', 'bunnfall', 'granulat', 'spon']);
+/** Når spatelen ned til stoffet? Den er 18 cm, og de øverste 4 går bort til grepet. */
+export const naarSpatel = (o: LabObject): boolean => { const p = profilAv(o); return !p || (rRand(p) > 0.007 && hoydeAv(o) - p.inner[0][1] * 0.01 < 0.14); };
+/** Skal litt av stoffet i `fra` tas med spatel? Et tørt pulver kan drysses rett over i et vidt glass, men en våt filterkake eller et trangt rør krever spatel. */
+export function spatelNaa(fra: LabObject, til: LabObject): boolean {
+  if (!fra.mix || !erHaug(fra as Beholder) || !naarSpatel(fra) || utstyr(fra.type).tags.includes('verktøy') || !fra.mix.state.solids.every((l) => l.paa || l.mol < 1e-12 || SMATT.has(l.form))) return false;
+  const p = profilAv(til); return fra.mix.volume >= 1e-3 || skrapes(fra) || (!!p && rRand(p) < 0.01);
+}
+/** Ta litt fast stoff med spatel og ha det over i et annet glass. Det som sitter mellom kornene, følger med. `ta` henter stoffet, og `gi` legger det fra seg. */
+export function medSpatel(w: World, fra: Beholder, til: Beholder, act: Activity, ta: () => Mixture, gi: (m: Mixture) => void): Driver {
+  const s = hent(w, 'spatel', (x) => !!x.mix?.isEmpty), egen = s.id ? w.krevBeholder(s.id) : null, p = profilAv(fra), A = apning(w, fra).pos, B = apning(w, til).pos, INN = 0.8, UT = 0.5;
+  const grep = (mal: Vec3, r: Vec3) => gripepose([0, 0, 0], [0, 0.1, 0], mal, r), bunn: Vec3 = p ? w.verdenspunkt(fra.id, [0, (p.inner[0][1] + 0.3) * 0.01, 0]) : add(A, [0, -0.03, 0]);
+  const over = grep(add(A, [0, 0.04, 0]), [0.7, 0.65, 0.3]), ferd = vei(over, [[0.4, grep(bunn, p && rRand(p) < 0.012 ? [0, 1, 0] : [0.45, 0.85, 0.25])], [0.5, grep(add(A, [0, 0.05, 0]), [0.9, 0.42, 0.25])], [0.8, grep(add(B, [0, 0.03, 0]), [0.9, 0.42, 0.25])], [0.4, grep(add(B, [0, -0.003, 0]), [0.35, 0.9, 0.12])]]);
+  const TA = INN + 0.4, SLIPP = INN + 2.1, FERDIG = SLIPP + 0.3; let last: Mixture | null = null, vist: VesselVisual | null = null;
+  act.data = { fase: 'inn', fast: true, mLs: 0 };
+  return { varighet: FERDIG + UT, holder: holder(fra.id, til.id, s), steg: (_dt, x) => {
+    if (x.t >= TA && x.data.fase === 'inn') { x.data.fase = 'opp'; const m = ta(); if (egen) { egen.mix = m; w.endret(egen.id); } else { last = m; vist = m.visual(1); } w.endret(fra.id); }
+    if (x.t >= SLIPP + 0.15 && x.data.fase === 'opp') { x.data.fase = 'ned'; const m = egen ? tomUt(w, egen) : last!; last = null; if (vist) vist = { ...vist, faste: [] }; gi(m); }
+    bruk(w, x, s, ferd(x.t - INN), x.t < INN ? x.t / INN : 1 - (x.t - FERDIG) / UT); if (vist) x.data.redskap.spatel.visuell = vist;
+    return x.t >= FERDIG + UT;
+  }, slutt: () => { if (last) { fra.mix.merge(last); last = null; w.endret(fra.id); } } }; // avbrutt underveis: stoffet legges tilbake
+}
+
+// ---------------------------------------------------------------- klippe
+
+/** Lange stykker som klippes av i ønsket lengde. */
+export const LANGE = new Set<Form>(['band', 'strimmel', 'trad']);
+/** Klipp et stykke av et bånd eller en tråd, og løft det over i et annet glass med pinsett. `ta` klipper stykket av, og `gi` slipper det. */
+export function klippBit(w: World, fra: Beholder, til: Beholder, act: Activity, ta: () => Mixture, gi: (m: Mixture) => void): Driver {
+  const s = hent(w, 'pinsett', (x) => !!x.mix?.isEmpty), egen = s.id ? w.krevBeholder(s.id) : null, p = profilAv(fra), A = w.verdenspunkt(fra.id, [0, p ? (p.inner[0][1] + 0.5) * 0.01 : 0.01, 0]), B = apning(w, til).pos, INN = 0.8, UT = 0.5, side = B[0] >= A[0] ? 1 : -1;
+  const spiss = s.id ? anker(modellAv(egen!), 'spiss') : [0, 0, 0] as Vec3, grep = (mal: Vec3, r: Vec3) => gripepose(spiss, [spiss[0], spiss[1] + 0.1, spiss[2]], mal, r), tatt = grep(A, [0.55 * side, 0.8, 0.2]);
+  const ferd = vei(grep(add(A, [0, 0.05, 0]), [0.6 * side, 0.75, 0.25]), [[0.35, tatt], [0.95, tatt], [0.4, grep(add(A, [0, 0.07, 0]), [0.5 * side, 0.85, 0.2])], [0.9, grep(add(B, [0, 0.05, 0]), [0.35 * side, 0.9, 0.15])], [0.35, grep(add(B, [0, 0.012, 0]), [0.3 * side, 0.93, 0.12])]]);
+  const LUKK = INN + 0.95, SLIPP = INN + 2.95, FERDIG = SLIPP + 0.3, saks = gripepose([0, 0, 0], [0, 0.1, 0], add(A, [-0.012 * side, 0.004, 0.002]), [-0.75 * side, 0.55, 0.45]); let last: Mixture | null = null, vist: VesselVisual | null = null;
+  act.data = { fase: 'inn', fast: true, mLs: 0 };
+  return { varighet: FERDIG + UT, holder: holder(fra.id, til.id, s), steg: (_dt, x) => {
+    if (x.t >= LUKK && x.data.fase === 'inn') { x.data.fase = 'opp'; w.lyd('klikk', fra.id, 0.5); const m = ta(); if (egen) { egen.mix = m; w.endret(egen.id); } else { last = m; vist = m.visual(1); } w.endret(fra.id); }
+    if (x.t >= SLIPP && x.data.fase === 'opp') { x.data.fase = 'ned'; const m = egen ? tomUt(w, egen) : last!; last = null; if (vist) vist = { ...vist, faste: [] }; gi(m); w.lyd('klirr', til.id, 0.3); }
+    bruk(w, x, s, ferd(x.t - INN), x.t < INN ? x.t / INN : 1 - (x.t - FERDIG) / UT); if (vist) x.data.redskap.pinsett.visuell = vist;
+    const u = Math.min((x.t - 0.25) / 0.7, 1 - (x.t - LUKK - 0.25) / 0.6); if (u > 0) (x.data.redskap ??= {}).saks = { p: saks, s: klem(u, 0, 1), state: { apen: klem((LUKK - x.t) / 0.22, 0, 1) } }; else if (x.data.redskap) delete x.data.redskap.saks;
+    return x.t >= FERDIG + UT;
+  }, slutt: () => { if (last) { fra.mix.merge(last); last = null; w.endret(fra.id); } } }; // avbrutt underveis: stykket legges tilbake
+}
 
 // ---------------------------------------------------------------- skylle
 
@@ -294,8 +344,13 @@ export function maalGlass(w: World, v: LabObject, i: LabObject, act: Activity): 
   const m = maalStreker(i); if (!m.cm.length) throw new Avbrudd(`Det er ingen tusjstreker på ${w.navnB(i)} å måle mellom. Sett en strek med tusj først.`);
   const start = w.worldPose(v.id), INN = 0.9, T = 2.2, n = anker('linjal', 'null'), R = profileRadius(profilAv(i)!.outer.slice(1), 3) * 0.01; act.data = { fase: 'inn' };
   return { varighet: INN + T, holder: [v.id], steg: (_dt, x) => {
+    const P = w.worldPose(i.id), opp = rot(P.quat, [0, 1, 0]), y0 = Math.max(0, profilAv(i)!.inner[0][1]) * 0.01;
+    if (Math.abs(opp[1]) < 0.3) { // røret ligger: linjalen legges på benken foran det, så strekene står rett over delingen
+      const q = qY(Math.atan2(-opp[2], opp[0])), m = add(add(P.pos, opp.map((c) => c * y0) as Vec3), rot(q, [-n[0], 0, R + 0.002 - n[2]]));
+      hold(w, v.id, start, pose([m[0], Math.max(0, P.pos[1] - R), m[2]], q), x.t / INN); return x.t >= INN + T;
+    }
     // Linjalen holdes på høykant ved siden av strekene, med nullstreken ved bunnen inni røret.
-    const P = w.worldPose(i.id), q = qMul(P.quat, qMul(qX(Math.PI / 2), qY(Math.PI / 2))), mal = add(P.pos, rot(P.quat, [R + 0.003, Math.max(0, profilAv(i)!.inner[0][1]) * 0.01, 0.004]));
+    const q = qMul(P.quat, qMul(qX(Math.PI / 2), qY(Math.PI / 2))), mal = add(P.pos, rot(P.quat, [R + 0.003, y0, 0.004]));
     hold(w, v.id, start, pose(sub(mal, rot(q, n)), q), x.t / INN);
     return x.t >= INN + T;
   }, slutt: () => {

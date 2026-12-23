@@ -56,7 +56,7 @@ describe('avspilleren', () => {
   test('demoen spiller alt av seg selv og raffer ventingen', () => {
     const { w, r, f } = oppsett('demo'), sett: number[] = [], kamera: unknown[] = [];
     let ferdig = 0, storst = 0;
-    r.on('steg', (x) => sett.push(x.steg)); r.on('kamera', (k) => kamera.push(k.mot)); r.on('ferdig', () => ferdig++);
+    r.on('steg', (x) => sett.push(x.steg)); r.on('handling', ({ activity: { action: k }, fase }) => { if (k.a === 'kamera' && fase === 'start') kamera.push(k.mot); }); r.on('ferdig', () => ferdig++);
     const ekte = spillTil(r, () => { storst = Math.max(storst, r.faktor); return r.ferdig; });
     expect(sett).toEqual([1, 2, 3]);
     expect(r.utfort).toEqual([true, true, true]);
@@ -101,6 +101,7 @@ describe('avspilleren', () => {
   });
   test('neste spoler gjennom resten av steget, og gaTil gjør alt imellom', () => {
     const { w, r } = oppsett('demo');
+    r.neste(); expect([r.steg, r.spoler, r.kortside]).toEqual([0, false, 'steg']); // visningen begynner med hensikten, så det første trykket går til steg 1 og hopper ikke over det
     r.neste(); expect(r.spoler).toBe(true); r.spolFerdig();
     expect(r.steg).toBe(1); expect(mL(w, 'glass')).toBeCloseTo(20, 0); expect(r.spiller).toBe(true);
     r.gaTil(3); r.spolFerdig();

@@ -73,8 +73,8 @@ const BUTAN: Forsok = {
       forvent: [{ hva: 'Vannet har romtemperatur', c: temp('kar', 19.5, 20.5) }],
     },
     {
-      tekst: 'Senk målesylinderen ned i karet til den er helt full, snu den opp ned mens åpningen er under vannflata, og sett den på plass. Det skal ikke komme inn luft.',
-      tips: 'På skolen kan du i stedet fylle sylinderen til randen, holde en glassplate over åpningen og snu den ned i karet.',
+      tekst: 'Øs vann fra karet over i målesylinderen med et begerglass, til den er full helt til randen. Legg en glassplate over åpningen, snu sylinderen opp ned, og senk åpningen under vannflata. Ta bort glassplata under vann. Det skal ikke komme inn luft.',
+      tips: 'Er karet stort nok, kan du i stedet legge hele sylinderen under vann til den er full, og reise den opp ned der. Karet her er for lite til det.',
       handlinger: [...SNU_SYLINDER],
       observer: 'Vannet blir stående i sylinderen, høyt over vannet i karet. Det er lufttrykket på vannflaten som holder det oppe.',
       ferdig: { t: 'plassert', obj: 'sylinder', i: 'kar', slot: 'oppsamling' },
@@ -102,7 +102,7 @@ const BUTAN: Forsok = {
       tekst: 'Vent i fem minutter, les av volumet, og vei lighteren igjen.',
       tips: 'På skolen hever eller senker du sylinderen til vannet står like høyt inne og ute. Da er trykket i sylinderen det samme som lufttrykket. Her står sylinderen i ro, og forskjellen er så liten at vi ser bort fra den: 1 cm svarer til 1 hPa, altså 0,1 %.',
       handlinger: [...VENT_OG_LES('Volum 1'), ...veiLighter('Lighter etter måling 1')],
-      observer: 'Volumet forandrer seg nesten ikke. Butan løser seg svært dårlig i vann. Lighteren er blitt omtrent 0,54 g lettere.',
+      observer: 'Volumet forandrer seg nesten ikke. Butan løser seg svært dårlig i vann. Lighteren er blitt 0,55 g lettere.',
       ferdig: { t: 'plassert', obj: 'lighter', i: 'vekt' },
       forvent: [
         { hva: 'Mindre enn 2 % av butanen har løst seg i vannet', c: { t: 'mol', obj: 'kar', ref: 'aq:butan', op: '<', v: 0.00018 } },
@@ -132,13 +132,13 @@ const BUTAN: Forsok = {
     },
   ],
   resultat: [
-    'Måling 1: 230 mL ved 20 °C og 1013 hPa, og lighteren ble 0,54 g lettere.',
+    'Måling 1: 230 mL ved 20 °C og 1013 hPa, og lighteren gikk fra 95,00 g til 94,45 g, altså 0,55 g lettere.',
     'p(gass) = 1013 hPa − 23 hPa = 990 hPa = 99 000 Pa.',
     'n = pV/(RT) = 99 000 Pa · 2,30 · 10⁻⁴ m³ / (8,314 J/(mol · K) · 293 K) = 9,35 · 10⁻³ mol.',
-    'M = 0,54 g / 9,35 · 10⁻³ mol = 57,8 g/mol. Butan har 58,12 g/mol.',
-    'Måling 2 (0,53 g og 222 mL) gir 58,7 g/mol, og måling 3 (0,53 g og 226 mL) gir 57,7 g/mol. Snittet er 58,1 g/mol.',
-    'Uten korreksjon for vanndampen blir n for stor og M 2,3 % lavere: 56,5 g/mol i måling 1.',
-    'Usikkerhet: ±0,01 g av 0,54 g er 1,9 %, og ±2 mL av 230 mL er 0,9 %. Til sammen gir det omtrent ±1 g/mol. Veiingen betyr mest, og derfor bruker vi en stor sylinder.',
+    'M = 0,55 g / 9,35 · 10⁻³ mol = 58,8 g/mol. Butan har 58,12 g/mol.',
+    'Måling 2 (0,52 g og 222 mL) gir 57,6 g/mol, og måling 3 (0,54 g og 226 mL) gir 58,8 g/mol. Snittet er 58,4 g/mol.',
+    'Uten korreksjon for vanndampen blir n for stor og M 2,3 % lavere: 57,5 g/mol i måling 1.',
+    'Usikkerhet: ±0,01 g av 0,55 g er 1,8 %, og ±2 mL av 230 mL er 0,9 %. Til sammen gir det omtrent ±1 g/mol. Veiingen betyr mest, og derfor bruker vi en stor sylinder.',
   ],
   ligninger: ['C₄H₁₀(l) → C₄H₁₀(g)', 'pV = nRT', 'p(C₄H₁₀) = p(luft) − p(H₂O)'],
   sporsmal: [

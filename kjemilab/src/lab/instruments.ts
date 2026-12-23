@@ -42,6 +42,17 @@ export function masse(w: World, id: ObjId): number {
   return m;
 }
 
+/** Gram en ledning eller slange drar i vektskåla når den henger i det som veies: omtrent halve vekta av 60 cm med klemme (anslag). */
+const DRAG: Record<string, number> = { ledning: 6, slange: 4 };
+/** Alt som hviler på vektskåla, gram. */
+function paaSkaala(w: World, o: LabObject): number {
+  const paa = new Set<ObjId>(), ta = (b: LabObject): void => { paa.add(b.id); w.barn(b.id).forEach(ta); }; let m = 0;
+  for (const b of w.barn(o.id, 'skal')) { m += masse(w, b.id); ta(b); }
+  const t = paa.size ? w.tubes.filter((x) => x.med in DRAG && paa.has(x.fra) !== paa.has(x.til)) : [];
+  if (t.length) { const ting = w.krev(paa.has(t[0].fra) ? t[0].fra : t[0].til); w.meldSjelden('drag', 60, 'advarsel', `${t[0].med === 'slange' ? 'Slangen' : 'Ledningen'} henger fortsatt i ${w.navnB(ting)} og drar i vektskåla. Koble den fra før du veier.`, o.id); }
+  return t.reduce((a, x) => a + DRAG[x.med], m);
+}
+
 /** Absorbans ved en bølgelengde (nm) gjennom `cm`, medregnet lyset uklare prøver sprer bort. */
 export function absorbans(mix: Mixture, nm: number, cm = 1): number {
   const a = mix.analyse();
@@ -62,6 +73,16 @@ export function taSpektrum(w: World, o: LabObject): { nm: number[]; A: number[] 
   const blank: number[] | undefined = o.state.blankSpektrum;
   for (let l = 380, i = 0; l <= 730; l += 5, i++) { nm.push(l); A.push(+(strolys(absorbans(k.mix, l)) - (blank?.[i] ?? 0) + 0.0015 * w.stoy()).toFixed(3)); }
   return { nm, A };
+}
+/** Toppen i et spekter, på nærmeste nanometer. Kurven har et punkt for hver femte, så apparatet leter rundt det høyeste. */
+export function spektrumTopp(w: World, o: LabObject, s: { nm: number[]; A: number[] }): { nm: number; A: number } {
+  const i = s.A.indexOf(Math.max(...s.A)), k = kyvetteI(w, o), b: number[] | undefined = o.state.blankSpektrum;
+  let nm = s.nm[i], best = -Infinity;
+  if (k) for (let l = Math.max(380, s.nm[i] - 5); l <= Math.min(730, s.nm[i] + 5); l++) {
+    const x = (l - 380) / 5, j = Math.min(69, Math.floor(x)), a = strolys(absorbans(k.mix, l)) - (b ? b[j] + (b[j + 1] - b[j]) * (x - j) : 0);
+    if (a > best + 1e-9) { best = a; nm = l; }
+  }
+  return { nm, A: s.A[i] };
 }
 export function nullstillFotometer(w: World, o: LabObject): void {
   const k = kyvetteI(w, o), nm = Array.from({ length: 71 }, (_, i) => 380 + 5 * i);
@@ -145,13 +166,13 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
       }
       case 'konduktivitetsmaler': { const p = proveFor(w, o); s.vis = mot(s.vis ?? 0, p ? w.analyse(p.id).konduktivitet : 0, dt, 0.8); break; }
       case 'vekt': {
-        let m = 0; for (const b of w.barn(o.id, 'skal')) m += masse(w, b.id);
+        const m = paaSkaala(w, o);
         const mal = m - (s.tara ?? 0); s.brutto = m;
         s.vis = Math.abs(mal - (s.vis ?? 0)) < (o.storrelse === '0.001' ? 4e-4 : 0.004) ? mal : mot(s.vis ?? 0, mal, dt, 0.3);
         break;
       }
       case 'analysevekt': {
-        let m = 0; for (const b of w.barn(o.id, 'skal')) m += masse(w, b.id);
+        const m = paaSkaala(w, o);
         const mal = m - (s.tara ?? 0) + vektfeil(w, o, dt); s.brutto = m;
         s.vis = Math.abs(mal - (s.vis ?? 0)) < 4e-4 ? mal : mot(s.vis ?? 0, mal, dt, 0.3);
         break;
