@@ -81,6 +81,7 @@ export function finnSpor(w: World, b: LabObject, f: LabObject, slot?: string): {
     if (s.bredde && der.length && [b, ...der].reduce((a, x) => a + (hvile(x).halvlengde ? 0 : 2 * hvile(x).halvbredde), 0) > s.bredde) { fullt ??= `Det er ikke plass til ${nb} ved siden av ${w.navnB(der[0])}.`; continue; }
     return { slot: s };
   }
+  if (LYS.has(f.type) && HVELV.has(b.type)) grunn ??= `${stor(nb)} kan ikke stå på ${nf}. Hold det tomt og opp ned over flammen i stedet.`;
   return { grunn: grunn ?? fullt ?? `${B.navn} passer ikke ${slot ? `i sporet «${slot}» på` : 'i'} ${nf}.` };
 }
 
@@ -158,6 +159,7 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (papir && b.mix) { if (b.mix.volume > 0.05) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'væske' }, 'Dypp papiret i væsken'); if (B.profil) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'munning' }, 'Hold fuktet papir over åpningen'); }
   if (a.type === 'flammetrad' && b.mix && !b.mix.isEmpty) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'væske' }, 'Dypp tråden');
   if (flammekilde && b.state.tent && a.mix && (IFLAMMEN.has(a.type) || a.type === 'reagensror')) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'flamme', s: a.type === 'reagensror' ? 20 : 6 }, 'Hold i flammen');
+  if (LYS.has(b.type) && b.state.tent && a.mix?.isEmpty && HVELV.has(a.type) && !a.parent) legg({ a: 'test', verktoy: ia, i: ib, s: 30 }, `Hold ${na} opp ned over flammen`);
   if (a.type === 'pinsett' && b.mix?.state.solids.some((l) => l.sub.startsWith('nylon'))) legg({ a: 'test', verktoy: ia, i: ib }, 'Grip hinnen og trekk opp en tråd');
   if (a.type === 'magnet' && b.mix) legg({ a: 'test', verktoy: ia, i: ib }, 'Før magneten bort til');
 
@@ -187,6 +189,8 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (a.type === 'phelektrode' && b.type === 'phmeter') legg({ a: 'koble', fra: ia, til: ib, med: 'ledning' }, 'Koble elektroden til pH-meteret');
   return ut;
 }
+/** Flammer et tomt glass kan holdes over, for å se dugg, samle karbondioksid eller kvele flammen. */
+const LYS = new Set(['telys', 'stearinlys', 'alkoholbrenner']), HVELV = new Set(['begerglass', 'erlenmeyerkolbe', 'rundkolbe', 'malesylinder', 'reagensror']);
 const BRENNER = new Set(['telys', 'stearinlys', 'alkoholbrenner', 'fyrstikk', 'lighter', 'treflis']);
 
 /** Utstyr som kan ha innhold, til UI-lister. */

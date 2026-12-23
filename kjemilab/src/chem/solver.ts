@@ -51,11 +51,7 @@ const HYDRERT_DEL = 1 / 6;
 const mSyre = (nH: number, nw: number) => (nw > 1e-12 && nH > 0 ? LN10 * Math.max(0, Math.min(nH / (nw * 0.018015), 20) - 0.5) : 0);
 /** Så tørt at krystallvann forsvinner av seg selv blir det ikke i en blanding med annet løsemiddel: saltet blir liggende. */
 const LNAW_HYDRAT = Math.log(0.3);
-/**
- * Vann som forlater metallionet når et oktaedrisk akvaion går over til et tetraedrisk kompleks: Co(H₂O)₆²⁺ + 4Cl⁻ ⇌ CoCl₄²⁻ + 6H₂O.
- * Vannet står ikke i støkiometrien, men massevirkningen av det gjør at koboltklorid er blått i etanol og aceton og rosa i vann.
- */
-const VANN_UT: Record<string, number> = { CoCl2: 6, 'CoCl3-': 6, 'CoCl4-2': 6 };
+/** Gulv for vannaktiviteten i leddet for vannUt. */
 const LNAW_MIN = Math.log(0.02);
 /**
  * Aceton danner ikke hydrogenbindinger til kloridionet, som derfor er mye mer reaktivt der enn i vann og etanol: overføringsenergien fra vann er
@@ -89,9 +85,9 @@ export class System {
   readonly dH: Float64Array;
   /** Σ ν·ε for halogenidene i metallkompleksene */
   private readonly hal: Float64Array;
-  /** se VANN_UT */
+  /** se vannUt i types.ts */
   private readonly vut: Float64Array;
-  /** antall Cl⁻ i kompleksene i VANN_UT */
+  /** antall Cl⁻ i kompleksene med vannUt */
   private readonly zCl: Float64Array;
   private readonly iAceton: number;
   private readonly lnK: Float64Array;
@@ -147,7 +143,7 @@ export class System {
       for (const k in s.stoich) if (s.stoich[k] !== 0) { kol.push(this.idx.get(k)!); nu.push(s.stoich[k]); }
       this.h2o[nc + j] = s.h2o ?? 0;
       if (!this.ideell && !s.stoich['H+'] && Object.keys(s.stoich).some((k) => db.comp.get(k)!.charge > 0)) for (const k in HALOGENID) this.hal[nc + j] += (s.stoich[k] ?? 0) * HALOGENID[k];
-      if (!this.ideell) { this.vut[nc + j] = VANN_UT[s.id] ?? 0; this.zCl[nc + j] = !this.vut[nc + j] ? 0 : (s.stoich['Cl-'] ?? 0); }
+      if (!this.ideell) { this.vut[nc + j] = s.vannUt ?? 0; this.zCl[nc + j] = !this.vut[nc + j] ? 0 : (s.stoich['Cl-'] ?? 0); }
       this.logK[nc + j] = s.logK;
       this.dH[nc + j] = s.dH ?? 0;
     });

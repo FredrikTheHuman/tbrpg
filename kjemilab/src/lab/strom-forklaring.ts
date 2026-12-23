@@ -1,5 +1,6 @@
 /** Sier fra når en krets ikke virker: brudd, feil retning, kortslutning, og måleinstrumenter som er koblet feil. */
 import { PAERER } from './catalog-strom.ts';
+import { fastSalt } from './strom-smelte.ts';
 import { KONTAKTNAVN, iKontakt, kontakter, nedsenket } from './strom-geometri.ts';
 import type { Del } from './strom-komponenter.ts';
 import type { LabObject, ObjId } from './types.ts';
@@ -42,7 +43,8 @@ export function forklar(w: World, deler: Del[], vaate: Set<ObjId>, alder: number
   if (med.some((d) => d.sperre)) return true; // bryteren er åpen, og det vet brukeren
   if (stenger.some((o) => o.state.taert)) return true; // det er sagt fra om det
   for (const o of stenger) if (!vaate.has(o.id)) {
-    const n = nedsenket(w, o), torr = n && n.dyp > 0.1 && n.v.mix.volume > 0;
+    const n = nedsenket(w, o); if (n && fastSalt(n.v)) return sagt(o, `Det går ingen strøm. Ionene i det faste saltet i ${w.navnB(n.v)} sitter fast i krystallen. Løs saltet i vann, eller smelt det.`);
+    const torr = n && n.dyp > 0.1 && n.v.mix.volume > 0;
     return sagt(o, torr ? `Det går ingen strøm, for væsken i ${w.navnB(n.v)} er upolar og har ingen ioner. Elektrodene må stå i en vannløsning av et salt, en syre eller en base.` : 'Det går ingen strøm, for elektroden er ikke nede i en løsning.');
   }
   for (const d of med) {
@@ -63,8 +65,10 @@ export function forklar(w: World, deler: Del[], vaate: Set<ObjId>, alder: number
   for (const d of med) if (d.o.type === 'led' && d.o.state.U > 0.3 && !(d.o.state.lys > 0.03)) return sagt(d.o, 'Spenningen er for lav til å tenne lysdioden.');
   const volt = med.find((d) => d.o.type === 'multimeter' && (d.o.state.modus === 'V' || d.o.state.modus === 'mV') && Math.abs(d.g[0].I) > 1e-8);
   if (volt && med.some((d) => FORBRUK.has(d.o.type) && d.g.length && Math.abs(Math.abs(d.g[0].I) - Math.abs(volt.g[0].I)) < 0.02 * Math.abs(volt.g[0].I))) return sagt(volt.o, 'Voltmeteret står i serie. Det har 10 MΩ motstand og slipper nesten ingen strøm gjennom. Koble det i parallell med det du vil måle over.');
+  const ledeevne = (o: LabObject) => o.mix!.harPolar && w.analyse(o.id).konduktivitet < 0.05;
+  for (const o of w.objects.values()) if (o.type === 'hoffmannapparat' && kontaktMed.has(o.id) && o.mix && ledeevne(o)) return sagt(o, `Vannet i ${w.navnB(o)} leder nesten ikke strøm, for det er svært få ioner i det. Tilsett litt svovelsyre eller natriumsulfat.`);
   if (kilder.length && veier.size) {
-    for (const kar of veier.keys()) if (kar.type !== 'frukt' && w.analyse(kar.id).konduktivitet < 0.05) return sagt(kar, `Løsningen i ${w.navnB(kar)} leder nesten ikke strøm, for det er svært få ioner i den. Løs et salt, en syre eller en base i den.`);
+    for (const kar of veier.keys()) if (kar.type !== 'frukt' && ledeevne(kar)) return sagt(kar, `Løsningen i ${w.navnB(kar)} leder nesten ikke strøm, for det er svært få ioner i den. Løs et salt, en syre eller en base i den.`);
     if (kilder.every((k) => Math.abs(k.o.state.U) < 2.5)) return sagt(stenger[0], 'Spenningen er for lav til at det skjer noe synlig ved elektrodene. For å spalte vann trengs det i praksis rundt 2 V eller mer.');
   }
   return true;

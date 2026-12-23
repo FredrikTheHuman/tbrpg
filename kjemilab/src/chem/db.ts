@@ -82,6 +82,8 @@ export class ChemDb {
   readonly comp: Map<string, ComponentDef>;
   readonly spes = new Map<string, SpeciesInfo>();
   readonly stoff = new Map<string, StoffInfo>();
+  /** Komponentene som er fargestoffet i en syre–base-indikator. */
+  readonly indikatorer = new Set<string>();
   /** Bare det som kan kjøres: poster som viser til stoffer uten data er utelatt (valider() lister dem). */
   readonly reactions: KineticReaction[] = [];
   readonly couples: RedoxCouple[] = [];
@@ -127,6 +129,7 @@ export class ChemDb {
       if (z === 0) this.artNokkel.set(nokkel(a.stoich), a.id);
     }
     for (const s of subs) this.stoff.set(s.id, this.lagStoff(s));
+    for (const s of subs) if (s.klasse.includes('indikator')) for (const k in s.aq?.stoich ?? {}) if (this.comp.get(k)?.bands || data.species.some((q) => q.stoich[k] && q.bands && !/^(H\+|Na\+|K\+|Cl-|NH4\+)$/.test(k))) this.indikatorer.add(k);
     // Hydrater: av flere faste stoffer med samme ioner er det mest vannholdige det som krystalliserer.
     const familier = new Map<string, StoffInfo[]>();
     for (const i of this.stoff.values()) if (i.likevekt && i.s.aq!.s) {
@@ -240,7 +243,9 @@ export class ChemDb {
     if (i.s.fase === 'g') return HENRY[i.s.id] ? 10 * henry(HENRY[i.s.id], T) : Infinity;
     if (!aq || aq.fri) return Infinity;
     if (aq.s) {
-      const n = loselighetskurve(aq.s, T - 273.15) / i.M, sys = this.system(Object.keys(aq.stoich)), v = new Float64Array(sys.nc);
+      // En stivelsesløsning er kokt først og holder seg klar når den er avkjølt.
+      const kokt = aq.feller === false && !Object.keys(aq.stoich).some((k) => this.comp.get(k)!.charge !== 0);
+      const n = (kokt ? Math.max(...aq.s.map((p) => p[1])) : loselighetskurve(aq.s, T - 273.15)) / i.M, sys = this.system(Object.keys(aq.stoich)), v = new Float64Array(sys.nc);
       for (const k in aq.stoich) v[sys.idx.get(k)!] += n * aq.stoich[k];
       return n / sys.volum(v, 100 / VANN.M + n * (aq.h2o ?? 0), T);
     }

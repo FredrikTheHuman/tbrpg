@@ -1029,7 +1029,7 @@ const AMYLASE: Forsok = {
     { a: 'ta-fram', type: 'temperatursensor', id: 'sensor' }, { a: 'plasser', id: 'sensor', i: 'isbad' },
     { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [-0.12, 0.08] },
     ...AMYLASERIE.flatMap(([id]): Action[] => [{ a: 'ta-fram', type: 'reagensror', id, etikett: id.slice(-1) }, tilStativ(id)]),
-    ...[0, 1, 2, 3, 4, 5].map((i): Action => ({ a: 'ta-fram', type: 'urglass', id: `prove${i}`, at: [0.1 + 0.1 * (i % 3), 0.05 + 0.1 * Math.floor(i / 3)], etikett: `${i} min` })),
+    ...[0, 1, 2, 3, 4, 5].map((i): Action => ({ a: 'ta-fram', type: 'urglass', id: `prove${i}`, at: [0.1 + 0.1 * (i % 3), 0.05 + 0.1 * Math.floor(i / 3)], etikett: `${i}` })),
     { a: 'ta-fram', type: 'drapeteller', id: 'drapeteller', at: [-0.12, 0.24] },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.42, 0.1] },
     { a: 'kamera', mot: ['isbad', 'plate', 'rorstativ', 'prove5'], vinkel: [2, 28] },
@@ -1069,7 +1069,7 @@ const AMYLASE: Forsok = {
       ],
     },
     {
-      tekst: 'Drypp 2 dråper jodløsning på hvert av seks urglass. Ha 2,0 mL vann i rør 4 og 2,0 mL amylaseløsning i rør 1, 3, 5, 6 og til slutt rør 2. Start klokka, og ta med det samme én dråpe fra rør 2 over i jodet på det første urglasset.',
+      tekst: 'Merk seks urglass fra 0 til 5, og drypp 2 dråper jodløsning på hvert. Ha 2,0 mL vann i rør 4 og 2,0 mL amylaseløsning i rør 1, 3, 5, 6 og til slutt rør 2. Start klokka, og ta med det samme én dråpe fra rør 2 over i jodet på urglass 0.',
       tips: 'Rør 4 er kontrollen. Det får vann i stedet for enzym, men ellers er alt likt.',
       handlinger: [
         { a: 'kamera', mot: ['prove0', 'prove5'], avstand: 0.5, vinkel: [2, 36] },
@@ -1091,7 +1091,7 @@ const AMYLASE: Forsok = {
       ],
     },
     {
-      tekst: 'Ta en ny dråpe fra rør 2 hvert minutt, og drypp den i jodet på neste urglass. Fortsett i 5 minutter.',
+      tekst: 'Ta en ny dråpe fra rør 2 hvert minutt, og drypp den i jodet på neste urglass. Tallet på glasset er antall minutter. Fortsett i 5 minutter.',
       tips: 'Skyll dråpetelleren mellom hver prøve.',
       handlinger: [
         { a: 'kamera', mot: ['bad37', 'prove0', 'prove5'], avstand: 0.62, vinkel: [2, 34] },
@@ -1120,23 +1120,24 @@ const AMYLASE: Forsok = {
         { hva: 'Uten enzym: blåsvart', c: svart('ror4') },
         { hva: 'pH 4: blåsvart', c: svart('ror5') },
         { hva: 'pH 10: blåsvart', c: svart('ror6') },
-        { hva: 'Stivelsen i kontrollen er ikke rørt', c: { t: 'mol', obj: 'ror5', ref: 'aq:maltose', op: '<', v: 0.0001 } },
+        { hva: 'Uten enzym er det ikke dannet maltose', c: { t: 'mol', obj: 'ror4', ref: 'aq:maltose', op: '<', v: 1e-7 } },
+        { hva: 'Ved pH 4 og pH 10 er over halvparten av stivelsen igjen', c: og({ t: 'mol', obj: 'ror5', ref: 'aq:stivelse', op: '>', v: 0.000154 }, { t: 'mol', obj: 'ror6', ref: 'aq:stivelse', op: '>', v: 0.000154 }) },
       ],
     },
     {
-      tekst: 'Skyll urglassene. Når det har gått 8 minutter, har du 2 dråper jodløsning på to av dem, og drypper på en dråpe fra rør 1 (isvann) og en fra rør 3 (80 °C). Flytt så begge rørene over i badet på 37 °C, start klokka på nytt, og slå av varmeplata.',
+      tekst: 'Tøm og skyll urglassene og rør 5 og 6. Rør 2 og 4 blir stående til sammenlikning. Når klokka viser 8 minutter, drypper du 2 dråper jodløsning på urglass 1 og 3. Ha en dråpe fra rør 1 (isvann) på urglass 1 og en dråpe fra rør 3 (80 °C) på urglass 3. Flytt så begge rørene over i badet på 37 °C, start klokka på nytt, og slå av varmeplata.',
       handlinger: [
-        ...[0, 1, 2, 3, 4, 5].map((i): Action => ({ a: 'tøm', id: `prove${i}` })),
-        { a: 'kamera', mot: ['isbad', 'bad80', 'prove0', 'prove1'], avstand: 0.8, vinkel: [2, 28] },
-        etter(480), JOD_PAA('prove0'), JOD_PAA('prove1'), drypp('ror1', 'prove0'), drypp('ror3', 'prove1'),
+        ...['prove0', 'prove1', 'prove2', 'prove3', 'prove4', 'prove5', 'ror5', 'ror6'].map((id): Action => ({ a: 'tøm', id })),
+        { a: 'kamera', mot: ['isbad', 'bad80', 'prove1', 'prove3'], avstand: 0.8, vinkel: [2, 28] },
+        etter(480), JOD_PAA('prove1'), JOD_PAA('prove3'), drypp('ror1', 'prove1'), drypp('ror3', 'prove3'),
         { a: 'plasser', id: 'ror1', i: 'bad37', slot: 'bad' }, { a: 'plasser', id: 'ror3', i: 'bad37', slot: 'bad' }, { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), sett('plate', 'varme', 20),
-        { a: 'kamera', mot: ['bad37', 'prove0', 'prove1'], avstand: 0.6, vinkel: [2, 32] }, vent(2),
+        { a: 'kamera', mot: ['bad37', 'prove1', 'prove3'], avstand: 0.6, vinkel: [2, 32] }, vent(2),
       ],
       observer: 'Begge prøvene er blåsvarte. Verken det kalde eller det varme enzymet har klart jobben. Men er det av samme grunn?',
       ferdig: og({ t: 'plassert', obj: 'ror1', i: 'bad37' }, { t: 'plassert', obj: 'ror3', i: 'bad37' }),
       forvent: [
-        { hva: 'Prøven fra isvann er blåsvart', c: svart('prove0') },
-        { hva: 'Prøven fra 80 °C er blåsvart', c: svart('prove1') },
+        { hva: 'Prøven fra isvann er blåsvart', c: svart('prove1') },
+        { hva: 'Prøven fra 80 °C er blåsvart', c: svart('prove3') },
         { hva: 'I isvannet er 50–80 % av stivelsen igjen', c: mol('ror1', 'aq:stivelse', 0.000154, 0.000246) },
         { hva: 'På 80 °C er over 40 % igjen', c: { t: 'mol', obj: 'ror3', ref: 'aq:stivelse', op: '>', v: 0.000123 } },
       ],
@@ -1148,7 +1149,7 @@ const AMYLASE: Forsok = {
         etter(360), { a: 'kamera', mot: 'rorstativ', avstand: 0.45, vinkel: [2, 12] },
         tilStativ('ror1'), tilStativ('ror3'), ...JOD_I('ror1'), ...JOD_I('ror3'), vent(2),
       ],
-      observer: 'Røret som sto i isvann, er nå gult. Enzymet begynte å arbeide så snart det ble varmt. Røret som sto på 80 °C, er fortsatt blåsvart. Det enzymet er ødelagt og kommer aldri i gang igjen.',
+      observer: 'Røret som sto i isvann, er nå gult som rør 2. Enzymet begynte å arbeide så snart det ble varmt. Røret som sto på 80 °C, er fortsatt blåsvart som rør 4. Det enzymet er ødelagt og kommer aldri i gang igjen.',
       ferdig: og(gult('ror1'), svart('ror3')),
       forvent: [
         { hva: 'Fra isvann til 37 °C: gult', c: gult('ror1') },
@@ -1158,7 +1159,7 @@ const AMYLASE: Forsok = {
   ],
   resultat: [
     'Ved 37 °C og pH 7 er stivelsen borte etter fire–fem minutter. Ved pH 4 og pH 10 er det meste igjen etter samme tid. Kroppstemperatur og nøytral pH, som i munnen, passer altså best.',
-    'Kulde og varme ga samme svar etter 8 minutter, men av ulik grunn. Det kalde enzymet var bare langsomt, og det våknet i varmen. Det kokvarme hadde mistet formen for godt.',
+    'Kulde og varme ga samme svar etter 8 minutter, men av ulik grunn. Det kalde enzymet var bare langsomt, og det våknet i varmen. Det varme hadde mistet formen for godt.',
     'Hvor mye er spaltet? 5,0 mL av en 1 % løsning inneholder 0,050 g stivelse. Tar det 4,3 minutter, blir det 50 mg / 4,3 min = 12 mg stivelse i minuttet.',
     'Hver glukoseenhet i stivelsen veier 162 g/mol: 0,050 g / 162 g/mol = 0,31 mmol. To enheter gir én maltose, altså 0,15 mmol · 342 g/mol = 0,053 g maltose. Massen er blitt litt større fordi det bygges inn ett vannmolekyl for hver maltose.',
   ],
@@ -1179,4 +1180,4 @@ const AMYLASE: Forsok = {
   relatert: ['pavisning-stivelse-protein-fett', 'pavisning-glukose', 'gjaring-karbondioksid'],
 };
 
-export const NATURFAG_C: Forsok[] = [AMYLASE, GJARING, AMMONIAKK, TERMISK_SPALTING, LEDNINGSEVNE];
+export const NATURFAG_C: Forsok[] = [GJARING, AMYLASE, LEDNINGSEVNE, TERMISK_SPALTING, AMMONIAKK];

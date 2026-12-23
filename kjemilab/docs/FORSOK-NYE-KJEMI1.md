@@ -1,6 +1,6 @@
 # Nye forsøk til kjemi 1 – fagkilde for K20–K25
 
-Seks vanlige skoleforsøk som manglet i håndboken. Dokumentet er fagdelen. Skriptene i `src/handbook/` lages etter dette.
+Seks vanlige skoleforsøk som manglet i håndboken. Dokumentet er fagdelen. Skriptene lages etter dette. K21, K22, K23 og K25 ligger i `src/handbook/forsok/kjemi1-c.ts`, og `tests/handbok-kjemi1-c.test.ts` kontrollerer dem. K20 og K24 venter på nytt utstyr.
 Feltene og konvensjonene er de samme som i `docs/FORSOK.md`, med to nye felt: **Teori** (råstoff for `bakgrunn`) og **Motorbehov**.
 
 - Alle mengder og svar er regnet ut på nytt for dette dokumentet. Tall fra kilder har nøkkel i hakeparentes, og nøklene står nederst med lenke.
@@ -14,11 +14,11 @@ Feltene og konvensjonene er de samme som i `docs/FORSOK.md`, med to nye felt: **
 | Nr. | id | Tittel | Tid | Vanskegrad | Klar for skript? |
 |---|---|---|---|---|---|
 | K20 | `molar-masse-butan` | Molar masse til gassen i en lighter | 60 min | 2 | Nei, mangler én handling: å slippe gass fra lighteren |
-| K21 | `gravimetri-sulfat` | Gravimetri: sulfat som bariumsulfat | 120 min + tørking | 3 | Ja, men rett feil M1 først |
-| K22 | `titrering-svak-base` | Titrering av en svak base: salmiakk | 90 min | 3 | Ja |
-| K23 | `totalsyre-juice` | Totalsyre i juice | 75 min | 2 | Ja |
+| K21 | `gravimetri-sulfat` | Gravimetri: sulfat som bariumsulfat | 135 min | 3 | Skrevet. Feil M1 gir fortsatt en falsk advarsel om HCl |
+| K22 | `titrering-svak-base` | Titrering av en svak base: salmiakk | 90 min | 3 | Skrevet |
+| K23 | `totalsyre-juice` | Totalsyre i juice | 75 min | 2 | Skrevet |
 | K24 | `kobberoksid-karbon` | Kobber av kobberoksid og karbon | 45 min | 2 | Nei, reagensrøret blir ikke varmt nok (M2) |
-| K25 | `temperatur-reaksjonsfart` | Temperatur og reaksjonsfart: aktiveringsenergi | 80 min | 3 | Ja, men deler av K09 bør flyttes hit |
+| K25 | `temperatur-reaksjonsfart` | Temperatur og reaksjonsfart: aktiveringsenergi | 80 min | 3 | Skrevet. Temperaturdelen av K09 er flyttet hit |
 
 ---
 
@@ -86,7 +86,7 @@ Med 100 mL sylinder er Δm bare 0,23 g, og usikkerheten fra veiingen blir 4 %. D
 ---
 
 ### K21 · `gravimetri-sulfat` · Gravimetri: sulfat som bariumsulfat
-**Nivå** kjemi1 · **Tema** Analyse · **Mål** KM6233, KM6235, KM6227, KM6238 · **Tid** 120 min, og 15 min veiing neste time · **Vanskegrad** 3
+**Nivå** kjemi1 · **Tema** Analyse · **Mål** KM6233, KM6235, KM6227, KM6238 · **Tid** 135 min · **Vanskegrad** 3
 
 **Hensikt.** Bestemme konsentrasjonen av sulfat i en løsning ved å felle, filtrere, tørke og veie bariumsulfat.
 
@@ -105,6 +105,7 @@ Med 100 mL sylinder er Δm bare 0,23 g, og usikkerheten fra veiingen blir 4 %. D
 - `BaCl2_2H2O` 0,25 M, 22 mL (61 g/L av dihydratet)
 - `AgNO3` 0,1 M, noen dråper til kloridtest
 - `H2O` destillert, 50 mL til fortynning og 3 × 10 mL varmt vann til vask
+- `etanol`, 10 mL til den siste skyllingen. Varmeplata skal være av.
 
 **Framgangsmåte → observasjon.**
 1. Vei et tørt filterpapir sammen med et urglass. → F.eks. 18,96 g.
@@ -136,6 +137,7 @@ Usikkerhet: to veiinger på ±0,01 g gir ±0,014 g, altså ±1,2 %. Med en vekt 
 **Sjekk.** 50 mL 0,100 M Na₂SO₄ + 22 mL 0,25 M BaCl₂ gir m(s:BaSO₄) = 1,167 g ± 1 % · etter 4 mL er det 0,233 g og etter 12 mL 0,700 g (± 2 %) · hvitt bunnfall: metning < 0,05 · temperatur 80–90 °C under fellingen · etter 10 min uten røring er væsken over bunnfallet klar · filtratet er klart, med under 1 mg BaSO₄ · kloriden i papiret synker minst ti ganger per vask, og er under 1·10⁻³ mol/L etter tre · testrør med 0,5 mM Cl⁻ og to dråper AgNO₃ blir synlig blakt · tørr masse 1,17 ± 0,01 g på vekta, og den endres mindre enn 0,01 g på 15 min.
 
 **Motorbehov.**
+- *Slik ble skriptet:* Trakta veies med papiret i (48,00 g), for papiret er ikke et løst objekt. Begerglasset skylles med 2 × 10 mL varmt vann, og de siste 10 mL går rett i papiret og samles for seg til kloridprøven. Deretter skylles det med 10 mL **etanol**. Det er vanlig praksis og gjør at papiret tørker på ca. 25 min i stedet for ca. 2 timer, så hele forsøket får plass på én økt. BaSO₄ er enda mindre løselig i etanol. Etter 30 min og 45 min viser vekta 49,17 g, altså **1,17 g** og 0,100 mol/L.
 - *Virker i dag:* fellingen. `node tools/kjemi/lek.ts --kort --tid 5 "50 mL 0,1 M natriumsulfat" "50 mL vann" "1 mL 2 M saltsyre" varm:85 "22 mL 0,25 M bariumklorid" vent:60` gir **1,17 g BaSO₄**, pH 1,91 og hvit, uklar væske.
 - *Virker i dag:* hele gangen i labverdenen. Bunnfallet synker på 10 min, `filtrer` tar ca. 3 min, og 1,17 g ligger i trakten med under 0,1 mg i filtratet. Tre vaskinger senker Cl⁻ fra 0,12 til 0,0002 mol/L (klorid i vannet som blir igjen i papiret).
 - *Virker i dag:* tørking og veiing på to måter (prøvd med 25 mL prøve, 0,583 g). Trakt med papir rett på `vekt`: 48,00 g før og 48,59 g etter lufttørking. Eller `hell` fra trakt til `urglass`, `varmeplate` på 110 °C i 30 min: 18,00 → 18,58 g.
@@ -189,6 +191,14 @@ Usikkerhet: to veiinger på ±0,01 g gir ±0,014 g, altså ±1,2 %. Med en vekt 
 
 I simulatoren kommer spranget 0,1 mL tidligere. Et åpent glass med omrøring taper ca. 0,4 % av ammoniakken til lufta.
 
+**Rettet da skriptet ble skrevet.** I skriptet står prøven åpen og røres i ca. tre minutter mens pH noteres. Da fordamper 1–2 % av ammoniakken, og kurven er brattest ved ca. **27,7 mL**, ikke 28,1. Overslag: Damptrykket over 0,055 M NH₃ er ca. 0,9 mbar. Vann fordamper med ca. 0,6 g i timen fra et 250 mL begerglass ved en trykkforskjell på 12 mbar (anslag), og med samme stoffovergang forsvinner det 2–3 mmol NH₃ i timen, altså 0,1 mmol på tre minutter mens det er mest igjen. Simulatoren mister 0,04 mmol. Tapet er altså ikke for stort. Målt i skriptet:
+
+| V(HCl) i mL | 0 | 5 | 10 | 14 | 20 | 25 | 27 | 27,5 | 27,7 | 27,9 | 28,0 | 28,1 | 28,2 | 28,5 | 30 | 35 | 40 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| pH | 11,14 | 10,10 | 9,71 | 9,46 | 9,05 | 8,51 | 7,91 | 7,34 | 6,09 | 3,72 | 3,53 | 3,39 | 3,29 | 3,08 | 2,63 | 2,16 | 1,95 |
+
+Eleven regner derfor med den raske titreringen med metylrødt: 28,30 − 0,25 = **28,05 mL**. Det gir 5,61 mol/L og **10,0 %**. Fenolftalein gir 27,10 mL og 9,6 %.
+
 **Regneeksempel.** Ekvivalenspunkt 28,1 mL. n(NH₃) = n(HCl) = 0,0281 L · 0,100 mol/L = 2,81·10⁻³ mol. c = 2,81·10⁻³ mol / 0,02500 L = 0,1124 mol/L i den fortynnede løsningen. I flaska: 0,1124 · 500/10,00 = **5,62 mol/L**.
 Det er 5,62 · 17,03 = 95,7 g/L. Med tetthet 0,958 g/mL blir det 95,7/958 = **10,0 %**.
 pH ved ekvivalenspunktet: c(NH₄⁺) = 2,81 mmol / 78,1 mL = 0,0360 M. [H₃O⁺] = √(0,0360 · 10⁻⁹·²⁵) = 4,5·10⁻⁶, så pH = **5,35**.
@@ -200,7 +210,7 @@ Med fenolftalein (27,1 mL) blir svaret 9,6 %, **3,6 % for lavt**.
 
 **Feilkilder.** Ammoniakk som fordamper, særlig ved pipettering og kraftig røring. Gal indikator. Overtitrering. pH-meter som ikke er kalibrert. Salmiakk med såpe skummer og kan gi feil volum i pipetta.
 
-**Sjekk.** Start-pH 11,0–11,2 · pH ved 14,0 mL er 9,25 ± 0,05 ved 25 °C og 9,45 ± 0,1 ved 20 °C · ekvivalenspunkt 28,1 ± 0,15 mL · pH faller minst 3 enheter mellom 27,5 og 28,2 mL · pH ved 40 mL er 1,9 ± 0,1 · metylrødt: kulør 45–55 (gul) til 27,5 mL, og 340–360 (rød) fra 28,2 mL, metning > 0,7 · fenolftalein: kulør 310–335 fra start, metning > 0,8 til 15 mL og < 0,05 ved 27,1 ± 0,3 mL · lukt av ammoniakk ved start.
+**Sjekk.** Start-pH 11,0–11,2 · pH ved 14,0 mL er 9,25 ± 0,05 ved 25 °C og 9,45 ± 0,1 ved 20 °C · ekvivalenspunkt 28,1 ± 0,15 mL i den raske titreringen, og kurven brattest ved 27,5–28,2 mL · pH faller minst 3 enheter mellom 27,5 og 28,2 mL · pH ved 40 mL er 1,9 ± 0,1 · metylrødt: kulør 45–55 (gul) til 27,5 mL, og 340–360 (rød) fra 28,2 mL, metning > 0,7 · fenolftalein: kulør 310–335 fra start, metning > 0,8 til 15 mL og < 0,05 ved 27,1 ± 0,3 mL · lukt av ammoniakk ved start.
 
 **Motorbehov.**
 - *Virker i dag:* alt. Hele kurven over er kjørt i labverdenen med byrette og begerglass. `titrer` til metylrødt stopper på **28,10 mL**, bromtymolblått 27,95 mL, metyloransje 28,20 mL, bromkresolgrønt 28,10 mL og fenolftalein **27,10 mL**.
@@ -244,7 +254,7 @@ Med fenolftalein (27,1 mL) blir svaret 9,6 %, **3,6 % for lavt**.
 
 **Ligninger.** `C₄H₆O₅(aq) + 2OH⁻(aq) → C₄H₄O₅²⁻(aq) + 2H₂O(l)` ; `C₆H₈O₇(aq) + 3OH⁻(aq) → C₆H₅O₇³⁻(aq) + 3H₂O(l)`
 
-**Måledata.** Eplejuice: 14,8 mL (prøvetitrering), 14,50 mL og 14,55 mL. Sitronsaft fortynnet 1 : 10: 21,30 mL.
+**Måledata.** Eplejuice: 14,8 mL (prøvetitrering), 14,50 mL og 14,55 mL. Sitronsaft fortynnet 1 : 10: 21,30 mL. Skriptet gir 14,75 mL, 14,50 mL, 14,50 mL og 21,35 mL. pH er 3,50 i eplejuicen og 2,35 i sitronsaften.
 
 **Regneeksempel.** Eplejuice: snitt 14,53 mL. n(OH⁻) = 0,01453 L · 0,100 mol/L = 1,453 mmol. n(eplesyre) = 1,453/2 = 0,726 mmol. m = 0,726 mmol · 134,09 g/mol = 97,4 mg i 25,00 mL, altså **3,9 g/L**.
 Sitronsaft: n(OH⁻) = 2,130 mmol. n(sitronsyre) = 2,130/3 = 0,710 mmol i 2,500 mL saft, altså 0,284 mol/L. Det er 0,284 · 192,12 = **54,6 g/L**.
@@ -262,6 +272,7 @@ Stoffmengde sure protoner: 1,453 mmol/0,02500 L = 58 mmol/L i eplejuice og 2,130
 **Motorbehov.**
 - *Virker i dag:* alt. `titrer` i labverdenen stopper på 14,45–14,50 mL for eplejuice (pH 8,3–8,6) og 21,30 mL for fortynnet sitronsaft (pH 8,1). Regnet av sammensetningen i databasen er fasit 14,58 og 21,35 mL.
 - `node tools/kjemi/lek.ts --kort --tid 5 "25 mL eplejuice" "50 mL vann" "3 dråper fenolftalein" "14,6 mL 0,1 M NaOH"` gir pH 8,60 og oransje farge (#e38765).
+- *Rekkefølge i skriptet:* Sitronsaften fortynnes rett etter pH-målingen. Da brukes pipetta på 10 mL først, og den på 25 mL til resten.
 - *Til skriptet:* vilkår for eplejuice `hue: [290, 28], metningMin: 0.2`, og for sitronsaft `hue: [290, 345], metningMin: 0.08`.
 - *Ønske:* eplejuicen er mørk (#a4561b i 100 mL begerglass). Klar eplejuice er lysere gul i virkeligheten (anslag, uten måling). Halvert mengde `sukkerkulor` gjør omslaget lettere å se.
 - *Ønske:* druejuice og hvitvin finnes ikke. «100 mL hvitvin» tolkes i dag som sinksulfat, og det bør rettes uansett.
@@ -332,7 +343,7 @@ Kalkvannet: 50 mL mettet løsning har ca. 1,1 mmol Ca(OH)₂. Den første tideld
 ### K25 · `temperatur-reaksjonsfart` · Temperatur og reaksjonsfart: aktiveringsenergi
 **Nivå** kjemi1 · **Tema** Reaksjonsfart og katalyse · **Mål** KM6230, KM6237, KM6238 · **Tid** 80 min · **Vanskegrad** 3
 
-**Overlapp.** K09 `reaksjonsfart-tiosulfat` har allerede en temperaturdel (steg 6–7: 20, 30, 40 og 50 °C, uten graf). Forslag: la K09 handle bare om konsentrasjon, og flytt temperaturen hit. Dette forsøket har noe K09 mangler: en måling under romtemperatur, syre med samme temperatur som resten, temperatur før og etter, og en graf som gir aktiveringsenergien.
+**Overlapp.** K09 `reaksjonsfart-tiosulfat` hadde en temperaturdel. Den er flyttet hit, og K09 handler nå bare om konsentrasjon. Her måles det også under romtemperatur, syra har samme temperatur som resten, og en graf gir aktiveringsenergien.
 
 **Hensikt.** Måle hvordan farten endrer seg fra 10 til 40 °C, og bruke målingene til å finne aktiveringsenergien.
 
@@ -356,11 +367,11 @@ Kalkvannet: 50 mL mettet løsning har ca. 1,1 mmol Ca(OH)₂. Den første tideld
 3. Ta opp den kalde kolben når den viser 10 °C. Noter temperaturen, og sett kolben på krysset. → Klar løsning, krysset er tydelig.
 4. Hell i syra fra det samme badet på én gang, start klokka og sving én gang rundt. Se rett ned. → Klar i noen sekunder, så blålig, og til slutt **melkehvit med gulskjær**.
 5. Stopp klokka når krysset er borte, og mål temperaturen igjen. → Ca. **230 s**. Temperaturen har steget til ca. 11,6 °C. Bruk snittet av de to.
-6. Tøm kolben i natriumkarbonatløsningen med en gang. → Det bruser, og reaksjonen stopper.
+6. Tøm kolben i natriumkarbonatløsningen med en gang. → Reaksjonen stopper, og lukta av SO₂ blir borte. Det bruser lite, for karbonatet er i stort overskudd.
 7. Gjør det samme ved 20, 30 og 40 °C. → Ca. **113 s**, **54 s** og **27 s**. Tida halveres omtrent for hver tiende grad.
 8. Regn ut 1/T og ln(1/t), og tegn grafen. → Fire punkter på en rett linje som heller nedover.
 
-**Ligninger.** `S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)` ; `CO₃²⁻(aq) + 2H⁺(aq) → CO₂(g) + H₂O(l)`
+**Ligninger.** `S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)` ; `CO₃²⁻(aq) + H⁺(aq) → HCO₃⁻(aq)` ; `SO₂(aq) + 2CO₃²⁻(aq) + H₂O(l) → SO₃²⁻(aq) + 2HCO₃⁻(aq)`
 
 **Måledata.** Fra simulatoren, én måling per temperatur. På ekte lab bør det være minst to.
 
@@ -373,11 +384,16 @@ Kalkvannet: 50 mL mettet løsning har ca. 1,1 mmol Ca(OH)₂. Den første tideld
 
 **Regneeksempel.** Stigningstallet er ((−3,30) − (−5,45)) / ((3,190 − 3,524)·10⁻³ K⁻¹) = −6,4·10³ K. Ea = 6,4·10³ K · 8,314 J/(mol·K) = **54 kJ/mol**.
 Fra 20 til 30 °C øker farten 113/54 = **2,1 ganger**.
+**Rettet da skriptet ble skrevet.**
+- Avfallet: 4 × 5 mmol H⁺ tømmes i 100 mmol CO₃²⁻. Da blir det hydrogenkarbonat og nesten ingen CO₂. «Det bruser» og ligningen med CO₂(g) var derfor feil.
+- Temperaturen: Syra i det tynne reagensrøret følger badet raskere enn kolben. Måles temperaturen før syra er i, blir den 0,5–1 °C feil, og Ea ble 58 kJ/mol i den første kjøringen. I skriptet står sensoren i kolben hele tiden, og «ved start» leses av noen sekunder etter blandingen.
+- Skriptet gir 10,85 °C 227,9 s; 19,9 °C 110,7 s; 29,95 °C 51,7 s; 39,45 °C 26,0 s. Regresjon gir stigningstall −6,74·10³ K og Ea = **56 kJ/mol**. Tabellen over er fra den første kjøringen.
+
 En måleserie fra et britisk læremiddel, 195 s, 94 s, 53 s og 29,7 s ved 10, 20, 30 og 40 °C [SME-TIO], gir **46 kJ/mol** når den regnes på samme måte, og 52 kJ/mol med alle punktene opp til 60 °C. Elevrapporter og nettkurs oppgir fra ca. 35 til 53 kJ/mol (søkesammendrag). Det finnes altså ikke én sikker fasit.
 Usikkerhet: 1 °C feil gir 7–8 % feil i farten. En feil på ±1 °C i begge ender av serien gir ca. ±3–4 kJ/mol i Ea.
 Svovel når krysset er borte: 0,18 mmol = 5,8 mg. Bare 7 % av tiosulfatet har reagert, så konsentrasjonen er nesten uendret.
 
-**HMS.** Reaksjonen gir svoveldioksid, som irriterer luftveiene. Astmatikere må være særlig forsiktige. Bruk avtrekk eller god ventilasjon, og varm ikke over 50 °C. Bruk vernebriller. **Avfall.** Tøm hver kolbe i natriumkarbonatløsningen straks. Når det ikke bruser mer, filtreres svovelet fra. Løsningen går i vasken og svovelet i restavfallet.
+**HMS.** Reaksjonen gir svoveldioksid, som irriterer luftveiene. Astmatikere må være særlig forsiktige. Bruk avtrekk eller god ventilasjon, og varm ikke over 50 °C. Bruk vernebriller. **Avfall.** Tøm hver kolbe i natriumkarbonatløsningen straks. Når svovelet har sunket, filtreres det fra. Løsningen går i vasken og svovelet i restavfallet.
 
 **Spørsmål.** Hvorfor skal syra ha samme temperatur som tiosulfatet? → Kald syre senker temperaturen i blandingen med flere grader. Med syre på 20 °C i den varmeste kolben blir tida 20–25 % lengre. ;; Hvorfor brukes snittet av temperaturen før og etter? → Kolben kjølner eller varmes mens klokka går, og farten følger temperaturen hele veien. ;; Hva betyr en bratt linje i grafen? → Høy aktiveringsenergi. Da påvirkes farten mye av temperaturen. ;; Hvor lang tid ville det tatt ved 0 °C? → T = 273 K gir 1/T = 3,66·10⁻³. Linja gir ln(1/t) ≈ −6,3, altså ca. 560 s. ;; En katalysator senker Ea. Hva skjer med linja? → Den blir slakere og ligger høyere.
 

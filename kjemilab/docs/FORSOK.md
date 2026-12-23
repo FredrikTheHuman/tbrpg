@@ -118,7 +118,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | K06 | `noytralisasjonsentalpi` | Nøytralisasjonsentalpi | Energi og entalpi | 45 min | 2 |
 | K07 | `hess-kobbersulfat` | Hess' lov: hydratisering av kobbersulfat | Energi og entalpi | 60 min | 3 |
 | K08 | `forbrenningsentalpi-alkoholer` | Forbrenningsentalpi for alkoholer | Energi og entalpi | 70 min | 2 |
-| K09 | `reaksjonsfart-tiosulfat` | Reaksjonsfart: tiosulfat og syre | Reaksjonsfart og katalyse | 70 min | 2 |
+| K09 | `reaksjonsfart-tiosulfat` | Konsentrasjon og reaksjonsfart: tiosulfat og syre | Reaksjonsfart og katalyse | 60 min | 2 |
 | K10 | `reaksjonsfart-katalysator` | Katalysatorer for spalting av hydrogenperoksid | Reaksjonsfart og katalyse | 60 min | 2 |
 | K11 | `likevekt-jerntiocyanat` | Kjemisk likevekt: jern(III) og tiocyanat | Likevekt | 40 min | 2 |
 | K12 | `likevekt-kobolt` | Kjemisk likevekt: rosa og blå kobolt *(bare i simulatoren)* | Likevekt | 30 min | 2 |
@@ -904,27 +904,31 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Sjekk.** Hf-basert: −726 / −1367 / −2021 kJ/mol ± 0,5 % · netto virkningsgrad i modellen 35–60 %.
 **Kilde.** [RSC-ALKOHOL] og [OPENLEARN] (søkesammendrag: metode, typisk resultat ca. 700 kJ/mol), [CHEMICALS]
 
-### K09 · `reaksjonsfart-tiosulfat` · Reaksjonsfart: tiosulfat og syre
-**Nivå** kjemi1 · **Tema** Reaksjonsfart og katalyse · **Mål** KM6238, KM6237, KM6230 · **Tid** 70 min · **Vanskegrad** 2
-**Hensikt.** Undersøke hvordan konsentrasjon og temperatur påvirker tiden til et kryss forsvinner.
-**Utstyr.** `erlenmeyerkolbe` 100 ×5; `malesylinder` 50, 10; `stoppeklokke`; `temperatursensor`; `varmeplate`; `glasskar`; `begerglass` 250
+### K09 · `reaksjonsfart-tiosulfat` · Konsentrasjon og reaksjonsfart: tiosulfat og syre
+**Nivå** kjemi1 · **Tema** Reaksjonsfart og katalyse · **Mål** KM6238, KM6237, KM6230 · **Tid** 60 min · **Vanskegrad** 2
+**Avgrensning.** Forsøket handler bare om konsentrasjonen. Temperaturen undersøkes i K25 `temperatur-reaksjonsfart` (docs/FORSOK-NYE-KJEMI1.md).
+**Hensikt.** Undersøke hvordan konsentrasjonen av tiosulfat påvirker tiden til et kryss forsvinner, og bruke resultatet til å forutsi en ny måling.
+**Utstyr.** `erlenmeyerkolbe` 100 ×5; `malesylinder` 50 ×2, 10; `stoppeklokke`; `temperatursensor`; `begerglass` 600 (avfall); `reagensflaske` ×2; `sproyteflaske`
 **Kjemikalier.**
-- `Na2S2O3_5H2O` 0,20 M (50 g/L), 50 / 40 / 30 / 20 / 10 mL
-- `H2O` 0 / 10 / 20 / 30 / 40 mL
+- `Na2S2O3_5H2O` 0,20 M (50 g/L), 50 / 40 / 30 / 20 / 10 mL, og 25 mL til den siste målingen
+- `H2O` 0 / 10 / 20 / 30 / 40 mL, og 25 mL
 - `HCl` 2,0 M, 5,0 mL per forsøk
+- `Na2CO3` 0,5 M, 150 mL i avfallsglasset
 **Framgangsmåte → observasjon.**
-1. Tegn et kryss på hvitt papir. Sett kolben med 50 mL tiosulfat på krysset. → Krysset synes klart.
-2. Tilsett 5,0 mL 2 M HCl, start klokka og sving kolben. Se rett ned. → Klar i 5–10 s, så gulhvit blakking. Krysset borte etter ca. **30 s** (20 °C).
-3. Gjenta med de fortynnede løsningene. → Ca. 38, 50, 75 og 150 s.
-4. **Temperatur:** 10 mL tiosulfat + 40 mL vann ved 20, 30, 40 og 50 °C. → Ca. 150, 75, 40 og 21 s: tiden halveres omtrent for hver 10. grad.
-5. Plott 1/t mot konsentrasjon, og 1/t mot temperatur. → Rett linje gjennom origo; deretter en kurve som bøyer oppover.
-**Ligninger.** `S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)`
-**Regneeksempel.** Startkonsentrasjon med 50 mL: 0,20 · 50/55 = 0,18 mol/L; med 25 mL ville den vært 0,091 mol/L og tiden dobbelt. Q₁₀ = 2 rundt 300 K svarer til Ea = R·ln2·T₁T₂/ΔT ≈ 8,314 · 0,693 · 293 · 303/10 = **51 kJ/mol**.
-**HMS.** Vernebriller, god ventilasjon: SO₂ er giftig og kan utløse astma. Ikke varm over 50 °C. Tøm kolbene straks i natriumkarbonatløsning. **Avfall.** Vasken etter nøytralisering.
-**Spørsmål.** Hvorfor holder vi totalvolumet konstant? → Ellers endres syrekonsentrasjonen og lagtykkelsen du ser gjennom. ;; Forklar temperatureffekten med kollisjonsteorien. → Partiklene kolliderer oftere, og framfor alt har en større andel nok energi til å reagere.
-**Feilkilder.** Når «forsvinner» krysset? Samme person må lese av. Svovelbelegg fra forrige forsøk.
-**Sjekk.** t(50 mL) = 30 ± 10 s · t ∝ 1/[S₂O₃²⁻] innen 15 % · t(30 °C)/t(20 °C) = 0,50 ± 0,07. Tidene er modellverdier (se Kilde).
-**Kilde.** [RSC-TIO] (søkesammendrag: volumer og stamløsning). Tidene er en **modell** (t ∝ 1/c, Ea ≈ 51 kJ/mol, ankret til 30 s ved 20 °C), ikke måledata; ingen måleserie for akkurat dette oppsettet ble funnet
+1. Lag fem løsninger på 50 mL. Mål temperaturen i kolbe 1 og 5. → Fargeløse, klare og like varme.
+2. Sett kolbe 1 på et kryss på hvitt papir. Tilsett 5,0 mL 2 M HCl, start klokka og sving kolben. Se rett ned. → Klar i noen sekunder, så gulhvit blakking. Krysset borte etter ca. **30 s** (20 °C).
+3. Tøm kolben i natriumkarbonatløsningen med en gang. → Svovelet blir med, og lukta av SO₂ blir borte. Karbonatet er i overskudd og tar opp H⁺ som HCO₃⁻, så det bruser lite.
+4. Gjenta med de fortynnede løsningene. → Ca. 35, 44–50, 64–75 og 126–150 s.
+5. Regn ut hvor lang tid 25 mL tiosulfat og 25 mL vann skal ta. Mål. → Omtrent dobbelt så lang tid som 50 mL.
+6. Plott 1/t mot konsentrasjon. → Rett linje gjennom origo.
+**Ligninger.** `S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)` ; `CO₃²⁻(aq) + H⁺(aq) → HCO₃⁻(aq)`
+**Måledata.** Fra simulatoren, 20 °C: 29,2 s, 34,8 s, 44,2 s, 64,1 s og 125,8 s for 50, 40, 30, 20 og 10 mL, og 52,3 s for 25 mL.
+**Regneeksempel.** Startkonsentrasjon med 50 mL: 0,20 · 50/55 = 0,18 mol/L; med 25 mL er den 0,091 mol/L, og tiden skal bli dobbelt så lang: 2 · 29 = 58 s. Målt 52 s er 10 % kortere.
+**HMS.** Vernebriller, avtrekk eller god ventilasjon: SO₂ er giftig og kan utløse astma. Tøm kolbene straks i natriumkarbonatløsning. **Avfall.** Vasken etter nøytralisering. Svovelet går i restavfallet.
+**Spørsmål.** Hvorfor holder vi totalvolumet konstant? → Ellers endres syrekonsentrasjonen og lagtykkelsen du ser gjennom. ;; Hvorfor måler vi temperaturen når vi undersøker konsentrasjon? → Én grad gir ca. 8 % utslag i farten, så alle kolbene må være like varme.
+**Feilkilder.** Når «forsvinner» krysset? Samme person må lese av. Svovelbelegg fra forrige forsøk. Ulik temperatur i kolbene.
+**Sjekk.** t(50 mL) = 30 ± 10 s · t ∝ 1/[S₂O₃²⁻] innen 15 % · t(25 mL)/t(50 mL) = 2 ± 15 % · temperaturen lik innen 0,5 °C. Tidene er modellverdier (se Kilde).
+**Kilde.** [RSC-TIO] (søkesammendrag: volumer og stamløsning). Tidene er en **modell** (t ∝ 1/c, ankret til 30 s ved 20 °C), ikke måledata; ingen måleserie for akkurat dette oppsettet ble funnet
 
 ### K10 · `reaksjonsfart-katalysator` · Katalysatorer for spalting av hydrogenperoksid
 **Nivå** kjemi1 · **Tema** Reaksjonsfart og katalyse · **Mål** KM6238, KM6230, KM6216 · **Tid** 60 min · **Vanskegrad** 2
@@ -1859,7 +1863,7 @@ Alle stoff-ID-er i kjemikalielistene, og hvor de brukes. Lista er generert fra t
 | `MnO2` | N02, K10 |
 | `MnSO4_H2O` | U02 |
 | `Na` | N06 |
-| `Na2CO3` | N12, E06, E17, U05 |
+| `Na2CO3` | N12, K09, E06, E17, U05 |
 | `Na2H2EDTA_2H2O` | E10 |
 | `Na2S2O3_5H2O` | K09, E08, U01, U02 |
 | `Na2SO4` | N12, N19 |

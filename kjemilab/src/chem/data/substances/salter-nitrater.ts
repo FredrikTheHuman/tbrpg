@@ -141,7 +141,7 @@ export const NITRATER: Substance[] = [
   {
     id: 'AgNO3', formula: 'AgNO3', navn: 'sølvnitrat', cas: '7761-88-8', fase: 's', klasse: ['salt'],
     trivial: ['lapis', 'helvetesstein'], synonymer: ['silver nitrate', 'lunar caustic'], tetthet: 4.35, smp: 210, Hf: -124.4, Cp: 93.1, dHfus: 11.72,
-    aq: { stoich: { 'Ag+': 1, 'NO3-': 1 }, s: [[0, 122], [10, 167], [20, 216], [30, 265], [40, 311], [60, 440], [80, 585], [90, 652], [100, 733]] }, etanol: 2.1,
+    aq: { stoich: { 'Ag+': 1, 'NO3-': 1 }, s: [[0, 122], [10, 167], [20, 216], [30, 265], [40, 311], [60, 440], [80, 585], [90, 652], [100, 733]] }, etanol: 2.1, aceton: 0.4,
     farge: '#fdfdfd', former: ['krystaller'], losning: { vanlige: [0.01, 0.05, 0.1] },
     ghs: ['GHS03', 'GHS05', 'GHS09'], H: ['H272', 'H290', 'H314', 'H410'], signal: 'Fare',
     beskrivelse: 'Fargeløse krystaller. Løsningen påviser klorid, bromid og jodid, og gir svarte flekker på hud og klær fordi sølv skilles ut i lys. Oppbevares mørkt.', paaHylla: true,

@@ -397,6 +397,7 @@ function koble(w: World, a: Extract<Action, { a: 'koble' }>, act: Activity, stra
     if (!annen.mix && annen.type !== 'gummipropp') throw new Avbrudd(`Slangen kan ikke kobles til ${w.navnB(annen)}.`);
     w.tubes = w.tubes.filter((s) => s.med !== 'slange' || (s.fra !== a.fra && s.til !== a.fra));
     w.tubes.push({ fra: kilde ? a.fra : a.til, til: kilde ? a.til : a.fra, med: 'slange', mLs: 0 });
+    if ([f, t].some((o) => o.type === 'gassproyte') && annen.mix && annen.type !== 'gassproyte' && !harPropp(w, annen)) w.melding('info', `Slangen henger løst ned i ${w.navnB(annen)}. Skal gassen derfra samles i sprøyta, må det sitte en gummipropp med glassrør i åpningen.`, annen.id);
   } else if (a.med === 'ledning') {
     const el = [f, t].find((o) => o.type === 'phelektrode'), app = [f, t].find((o) => o.type === 'phmeter');
     if (el && app) { app.state.sonde = el.id; w.tubes.push({ fra: el.id, til: app.id, med: 'ledning' }); return flytt(straks); }

@@ -105,6 +105,11 @@ const alkoholat: KineticReaction[] = ([['Li', 'Litium', 0.3], ['Na', 'Natrium', 
   forklaring: `Alkoholer har en OH-gruppe akkurat som vann, og ${M.toLowerCase()} reduserer hydrogenet i den. Det dannes et alkoholat, som er en sterk base. Alkoholer er svakere syrer enn vann, og reaksjonen er derfor roligere.`,
   fare: 'Brannfarlig gass og brannfarlig væske sammen. Hold flammer unna.',
 })));
+/** Alkohol blandet i et hydrokarbon regnes til den upolare fasen. Alkoholatet drar med seg alkohol nok til å være løst (seks per ion, anslag), og så går reaksjonen videre som over. */
+const alkoholatOrg: KineticReaction[] = alkoholat.map((r) => {
+  const [m, a] = r.id.split(/-(.*)/);
+  return { ...r, id: r.id + '-org', stoich: { ...r.stoich, ['org:' + a]: -12, ['aq:' + a]: 12 }, krever: ['s:' + m, 'org:' + a], iakttas: () => null /* meldes av reaksjonen i alkoholfasen */, rate: (x) => (x.V > 1e-6 && x.n('aq:' + a) > 1e-4 ? 0 : 2e-5 * ({ Li: 0.3, Na: 1, K: 8 }[m] ?? 1) * (ALKOHOL.find((q) => q[0] === a)![3]) * x.area(m) * met(x.c('org:' + a), 8) * 1.5 * Math.min(x.arr(40), 20)) };
+});
 
 const alkaliEddik: KineticReaction[] = ([['Li', 'Litium', 0.3], ['Na', 'Natrium', 1], ['K', 'Kalium', 8]] as const).map(([m, M, km]) => rx({
   id: `${m}-iseddik`, navn: `${M} og ren eddiksyre`, type: ['redoks', 'gassutvikling'], stoich: { ['s:' + m]: -2, 'aq:CH3COOH': -2, [`aq:${m}+`]: 2, 'aq:CH3COO-': 2, 'g:H2': 1 },
@@ -133,7 +138,7 @@ const varmtVann: KineticReaction[] = [
     rate: (x) => (vaat(x) && x.pH > 5 && mgUmettet(x) ? mgVann(x) : 0),
     observasjon: 'I kaldt vann kommer det bare ørsmå, spredte bobler. Fenolftalein blir likevel rosa rundt magnesiumet etter noen minutter.',
     forklaring: 'Magnesium reduserer vann til hydrogen og hydroksidioner. Et tynt belegg av tungtløselig Mg(OH)₂ bremser reaksjonen, så den går mye raskere i varmt vann.',
-    iakttas: (x) => (x.pH <= 8.5 ? null : x.T < 333 ? undefined : 'Det stiger en jevn strøm av fine bobler fra magnesiumet, og fenolftalein farges rosa rundt det.'),
+    iakttas: (x) => (cOH(x) < 3e-6 ? null : x.T < 333 ? undefined : 'Det stiger en jevn strøm av fine bobler fra magnesiumet, og fenolftalein farges rosa rundt det.'),
   }),
   rx({
     id: 'Mg-ammonium', navn: 'Magnesium og ammoniumioner', type: ['redoks', 'gassutvikling'],
@@ -310,4 +315,4 @@ const svovelsyre: KineticReaction[] = [
   }),
 ];
 
-export const METALLER: KineticReaction[] = [...metallSyre, ...alkoholat, ...alkaliEddik, kobberAmmoniakk, ...metallVann, ...varmtVann, ...salpetersyre, ...svovelsyre];
+export const METALLER: KineticReaction[] = [...metallSyre, ...alkoholat, ...alkoholatOrg, ...alkaliEddik, kobberAmmoniakk, ...metallVann, ...varmtVann, ...salpetersyre, ...svovelsyre];

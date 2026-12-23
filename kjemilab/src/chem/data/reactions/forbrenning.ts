@@ -125,7 +125,7 @@ const faste: KineticReaction[] = [
     // Blandet med jernpulver er det sulfiddannelsen som går; bare litt av svovelet brenner i overflaten.
     rate: (x) => 1.2e-3 * (x.n('s:KClO3') > 0.05 * x.n('s:S') ? 0 : x.n('s:Fe') > 0.3 * x.n('s:S') && finhet(x, 'Fe') > 1000 ? 0.1 : 1) * Math.min(1, x.n('s:S') / 0.01) * torr(x) * flamme(x, 'S', { Tign: 235, ok: x.n('s:S') > 1e-7 && torr(x) > 0.5 }),
     observasjon: 'Svovelet smelter til en rød væske og brenner med svak, blå flamme. Det lukter stikkende.', forklaring: 'Svovel reagerer med oksygen til svoveldioksid. Gassen løses i vann og gir en sur løsning. Det er en av årsakene til sur nedbør.',
-    effekter: { flamme: { farge: '#3d5bff', type: 'fast' }, lukt: 'stikkende' }, varmeandel: 0.25, fare: 'SO₂ irriterer luftveiene. Utføres i avtrekk.',
+    effekter: { flamme: { farge: '#3d5bff', type: 'fast' }, lukt: 'stikkende, som en avbrent fyrstikk' }, varmeandel: 0.25, fare: 'SO₂ irriterer luftveiene. Utføres i avtrekk.',
   }),
   rx({
     id: 'forbrenning-C', navn: 'Karbon brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:C': -1, 'g:O2': -1, 'g:CO2': 1 },
@@ -145,7 +145,7 @@ const faste: KineticReaction[] = [
   }),
   rx({
     id: 'forbrenning-H2S', navn: 'Hydrogensulfid brenner', type: ['forbrenning', 'redoks'], stoich: { 'g:H2S': -2, 'g:O2': -3, 'g:SO2': 2, 'g:H2O': 2 },
-    rate: (x) => gassflamme(x, 'H2S', 0.04, 0.45, 260) / 2, observasjon: 'Gassen brenner med blå flamme og gir stikkende lukt.', forklaring: 'Hydrogensulfid oksideres til svoveldioksid og vann.', effekter: { flamme: { farge: '#4a66ff', type: 'gass' }, lukt: 'stikkende' }, varmeandel: 0.05, fare: 'H₂S og SO₂ er giftige.',
+    rate: (x) => gassflamme(x, 'H2S', 0.04, 0.45, 260) / 2, observasjon: 'Gassen brenner med blå flamme og gir stikkende lukt.', forklaring: 'Hydrogensulfid oksideres til svoveldioksid og vann.', effekter: { flamme: { farge: '#4a66ff', type: 'gass' }, lukt: 'stikkende, som en avbrent fyrstikk' }, varmeandel: 0.05, fare: 'H₂S og SO₂ er giftige.',
   }),
 ];
 

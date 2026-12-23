@@ -9,7 +9,7 @@ import type { FastFase, System } from './solver.ts';
 import { config } from './config.ts';
 import { psat, R, T0, vanLaar, VANN } from './thermo.ts';
 import { HENRY, henry, M_LUFT, pHCl, Rbar, romluft } from './gases.ts';
-import { faregasser, fargenavn, fellingsligning, lagLigning, opplosningsligning, stoffFarge, stor } from './tekst.ts';
+import { artsnavn, faregasser, fargenavn, fellingsligning, lagLigning, opplosningsligning, stoffFarge, stor } from './tekst.ts';
 import { hexToLinear, transmittedRGB } from './spectra.ts';
 import { absorbans } from './visual.ts';
 import { denaturer } from './data/reactions/felles.ts';
@@ -108,7 +108,7 @@ export function nyhet(m: Mixture, inn: Mixture): void {
   const V = m.Vp + inn.Vp; let ny = false;
   for (const k in t.aq) if (!rt.kjent.has(k)) { if (t.aq[k] > 1e-5 * V) ny = true; else continue; rt.kjent.set(k, 0); }
   for (const f of [t.org, t.gas]) for (const k in f) if (f[k] > 1e-7 && !rt.kjent.has(k)) { ny = true; rt.kjent.set(k, 0); }
-  for (const l of t.solids) { const q = rt.kjent.get(l.sub); if (q === undefined) ny = true; else rt.nytt += q > 0 ? Math.min(1, l.mol / q) : 0.5; rt.kjent.set(l.sub, (q ?? 0) + l.mol); }
+  for (const l of t.solids) { const q = rt.kjent.get(l.sub); if (q === undefined) ny = true; else rt.nytt += q > 0 ? Math.min(1, l.mol / q) : 0.5; rt.kjent.set(l.sub, (q ?? 0) + l.mol); for (const p of ['felling:', 'krystallisering:']) rt.felt.set(p + l.sub, (rt.felt.get(p + l.sub) ?? 0) + l.mol); } // stoff som helles i, er ikke felt her
   if (ny) rt.nytt++;
   const g = m.totalmasse(), v = t.water * VANN.M; let til = v;
   for (const k in t.aq) til += t.aq[k] * m.db.spes.get(k)!.M; for (const k in t.org) til += t.org[k] * m.db.info(k).M;
@@ -430,8 +430,8 @@ function kokRunde(m: Mixture, x: Trinn): boolean {
 
 /** Volumandel organisk løsemiddel i den polare fasen, og ln-forskyvningen av løselighetsproduktet den gir (log-lineær kosolvensmodell). */
 function kosolvens(m: Mixture, sys: System, i: StoffInfo): number {
-  let Vorg = 0;
-  for (let k = 1; k < sys.nc; k++) { const st = m.db.stoff.get(m.db.spes.get(sys.ids[k])!.stoff ?? ''); if (st && st.blandbar && st.s.fase === 'l' && sys.z[k] === 0) Vorg += (m.state.aq[sys.ids[k]] ?? 0) * st.Vm; }
+  let Vorg = 0, Vac = 0;
+  for (let k = 1; k < sys.nc; k++) { const st = m.db.stoff.get(m.db.spes.get(sys.ids[k])!.stoff ?? ''); if (st && st.blandbar && st.s.fase === 'l' && sys.z[k] === 0) { const v = (m.state.aq[sys.ids[k]] ?? 0) * st.Vm; Vorg += v; if (sys.ids[k] === 'propanon') Vac += v; } }
   if (Vorg <= 0) return 0;
   const f = Vorg / (Vorg + m.state.water * VANN.M), d = i.s;
   if (f < 0.02) return 0;
@@ -439,7 +439,8 @@ function kosolvens(m: Mixture, sys: System, i: StoffInfo): number {
   // Uten tabellverdi: ioniske stoffer er tungtløselige i alkohol.
   const se = d.etanol === 'fri' ? 200 : d.etanol ?? (i.aqSpecies ? sw : Math.min(sw * 3e-3, 0.1));
   let nu = 0; for (const k in d.aq!.stoich) if (k !== 'H+') nu += d.aq!.stoich[k];
-  return Math.max(1, nu) * f * Math.log(Math.max(se, 1e-6) / Math.max(sw, 1e-6));
+  const ion = Object.keys(d.aq!.stoich).some((k) => m.db.comp.get(k)!.charge !== 0), sa = d.aceton ?? (ion ? 0.1 * se : se), del = Vac / Vorg;
+  return Math.max(1, nu) * f * ((1 - del) * Math.log(Math.max(se, 1e-6)) + del * Math.log(Math.max(sa, 1e-6)) - Math.log(Math.max(sw, 1e-6)));
 }
 
 /** Navnet elevene kjenner: «sitronsyre» heller enn 2-hydroksypropan-1,2,3-trisyre. */
@@ -652,7 +653,7 @@ function felling(m: Mixture, x: Trinn): void {
     gjort = true;
     if (dn > 1e-9) x.aktiv = true;
     const id = (salt ? 'krystallisering:' : 'felling:') + i.s.id;
-    const nF = m.mol('s:' + i.s.id), felt = m.rt.felt.get(id) ?? 0;
+    const nF = m.mol('s:' + i.s.id), felt = Math.min(m.rt.felt.get(id) ?? 0, nF - dn);
     if (erAktiv(m.rt, id)) { m.rt.meld({ t: 0, kind: 'felling', id, tekst: '' }, dn); if (nF > felt) m.rt.felt.set(id, nF); continue; }
     if (nF < 1.5 * felt) continue; // litt mer av det som alt ligger der, er ikke en ny hendelse
     if (!salt && !i.feller) continue; // vokser bare på korn som alt ligger der
@@ -1413,7 +1414,7 @@ function kompleksHendelser(m: Mixture): void {
   if (sp.h2o) st.H2O = -sp.h2o;
   // Ammoniumkomponenten er ammoniakk i løsningen der ammin-komplekser finnes.
   if (st['aq:NH4+'] && st['aq:H+'] && st['aq:NH4+'] === -st['aq:H+']) { st['aq:NH3'] = st['aq:NH4+']; delete st['aq:NH4+']; delete st['aq:H+']; }
-  rt.meld({ t: rt.t, kind: 'reaksjon', id: 'kompleks:' + sp.id, navn: stor(sp.navn), type: ['kompleks'], tekst: `Det dannes ${sp.navn}, som gir farge.`, ligning: lagLigning(st, { basisk: (m.pH ?? 7) > 8, pil: '⇌' }), forklaring: 'Ligander binder seg til metallionet og endrer hvilket lys det absorberer.' }, n, 0);
+  rt.meld({ t: rt.t, kind: 'reaksjon', id: 'kompleks:' + sp.id, navn: stor(sp.navn), type: ['kompleks'], tekst: `Det dannes ${artsnavn(sp.navn)}, som gir farge.`, ligning: lagLigning(st, { basisk: (m.pH ?? 7) > 8, pil: '⇌' }), forklaring: 'Ligander binder seg til metallionet og endrer hvilket lys det absorberer.' }, n, 0);
 }
 
 function fargeHendelse(m: Mixture, dt: number): void {

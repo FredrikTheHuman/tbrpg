@@ -76,6 +76,11 @@ export interface AqSpeciesDef {
   kow?: number;
   /** Gass i Henry-likevekt med denne speciesen (CO2(aq), NH3(aq), SO2(aq) …). */
   gass?: SubstanceId;
+  /**
+   * Vann som forlater metallionet når et oktaedrisk akvaion går over til et tetraedrisk kompleks: Co(H₂O)₆²⁺ + 4Cl⁻ ⇌ CoCl₄²⁻ + 6H₂O.
+   * Det står ikke i støkiometrien, men massevirkningen av det gjør at koboltklorid er blått i etanol og rosa i vann.
+   */
+  vannUt?: number;
 }
 
 /** Hvordan et fast stoff eller en væske går i vannfasen. s → Σ ν·komponent + h2o·H2O */
@@ -142,8 +147,10 @@ export interface Substance {
   aq?: Dissolution;
   /** Løselighet i upolare løsemidler, g per 100 mL. 'fri' = blandbar. */
   org?: number | 'fri';
-  /** Løselighet i etanol/aceton g per 100 mL når det ikke er vann til stede. */
+  /** Løselighet i etanol, g per 100 mL når det ikke er vann til stede. Brukes også for andre alkoholer. */
   etanol?: number | 'fri';
+  /** Løselighet i aceton, g per 100 mL. Uten verdi: som i etanol for molekyler, en tidel for salter. */
+  aceton?: number;
   /** Farge i fast/flytende form, sRGB-hex. */
   farge: string;
   /** Farge som fint pulver hvis den avviker (I2-krystaller vs pulver, blåstein). */

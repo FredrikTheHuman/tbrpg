@@ -345,7 +345,7 @@ const synteser: KineticReaction[] = [
   })),
   rx({
     id: 'etanoylklorid-vann', navn: 'Etanoylklorid og vann', type: ['organisk'], stoich: { 'org:etanoylklorid': -1, H2O: -1, 'aq:CH3COOH': 1, 'aq:H+': 1, 'aq:Cl-': 1 }, rate: (x) => (vaat(x) ? 0.3 * (0.2 + x.stir) * x.n('org:etanoylklorid') * x.arr(40) : 0),
-    observasjon: 'Det freser kraftig, blandingen blir varm, og det kommer hvit røyk av HCl.', forklaring: 'Syreklorider reagerer voldsomt med vann og gir karboksylsyre og hydrogenklorid.', effekter: { roeyk: { farge: '#f4f4f4', styrke: 0.6 }, lukt: 'stikkende' }, fare: 'Reagerer voldsomt med vann. Avtrekk.',
+    observasjon: 'Det freser kraftig, blandingen blir varm, og det kommer hvit røyk av HCl.', forklaring: 'Syreklorider reagerer voldsomt med vann og gir karboksylsyre og hydrogenklorid.', effekter: { roeyk: { farge: '#f4f4f4', styrke: 0.6 }, lukt: 'stikkende, av hydrogenklorid og eddik' }, fare: 'Reagerer voldsomt med vann. Avtrekk.',
   }),
   ...(['glukose', 'fruktose'] as const).flatMap((q) => (['s', 'aq'] as const).map((f) => rx({
     id: `${q}-svovelsyre-${f}`, navn: `Konsentrert svovelsyre på ${q}`, type: ['organisk', 'redoks', 'gassutvikling'], stoich: { [f + ':' + q]: -2, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 14 }, krever: [f + ':' + q, 'aq:SO4-2'],
@@ -443,10 +443,10 @@ const BLAA = 'I basisk løsning reduserer glukose metylenblått til en fargeløs
 const LYS = 'Indigokarmin har tre oksidasjonstrinn med hver sin farge. Glukose reduserer det trinnvis fra grønt via rødt til gult. Oksygen fra lufta snur reaksjonen når man rister: litt risting gir rødt, kraftig risting gir grønt.';
 
 const farger: KineticReaction[] = [
-  // Halveringstid ca. 15 min for glukose i kokende 1 mol/L lut, og nesten ingenting ved romtemperatur (anslag). Fargestoffene er mange; regnskapet bruker sukkerkulør.
+  // Gul etter ett minutt og brun etter 3–4 min i nesten kokende 2 mol/L lut, og nesten ingenting ved romtemperatur (anslag). Fargestoffene er mange; regnskapet bruker sukkerkulør.
   rx({
     id: 'glukose-lut', navn: 'Glukose brunes av varm lut', type: ['organisk'], stoich: { 'aq:glukose': -3, 'aq:sukkerkulor': 1, 'aq:glyserol': 2, H2O: 3 }, ligning: 'glukose(aq) → brune fargestoffer(aq)   (OH⁻, varme)',
-    rate: (x) => (x.T < 320 || x.pH < 12 ? 0 : (x.n('aq:glukose') / 3) * Math.min(cOH(x), 3) * 7.5e-4 * Math.exp(-(100 / 8.314e-3) * (1 / x.T - 1 / C(95)))), iakttas: (x) => (x.n('aq:sukkerkulor') > 2e-4 * x.V ? undefined : null),
+    rate: (x) => (x.T < 320 || cOH(x) < 0.01 ? 0 : (x.n('aq:glukose') / 3) * Math.min(cOH(x), 3) * 1.5e-4 * Math.exp(-(100 / 8.314e-3) * (1 / x.T - 1 / C(95)))), iakttas: (x) => (x.n('aq:sukkerkulor') > 2e-4 * x.V ? undefined : null),
     observasjon: 'Løsningen blir gul, så brun, og lukter karamell.', forklaring: 'Varm lut bryter ned sukkeret. Bitene setter seg sammen til store, brune molekyler (Moores prøve). Ketoner og aldehyder gjør det samme, men ikke sukrose.', effekter: { lukt: 'karamell' },
   }),
   rx({ id: 'blaaflaske-reduksjon', navn: 'Blå flaske: fargen forsvinner', type: ['redoks'], stoich: { [MB]: -1, 'aq:glukose': -1, 'aq:OH-': -2, [LMB]: 1, 'aq:glukonat-': 1, H2O: 1 }, krever: [MB, 'aq:glukose'], rate: (x) => 13 * kGlu(x) * tot(x, MB), observasjon: 'Når flasken står i ro, blekner den blå fargen og blir borte.', forklaring: BLAA }),

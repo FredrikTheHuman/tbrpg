@@ -117,7 +117,7 @@ const GRAVIMETRI: Forsok = {
       observer: 'Løsningen er klar og fargeløs.',
       ferdig: { t: 'volum', obj: 'glass', op: '>', mL: 95 },
       forvent: [
-        { hva: 'Det er 5,00 mmol sulfat i glasset', c: { t: 'og', av: [{ t: 'mol', obj: 'glass', ref: 'aq:SO4-2', op: '>', v: 4.0e-3 }, { t: 'mol', obj: 'glass', ref: 'aq:SO4-2', op: '<', v: 5.05e-3 }] } },
+        { hva: 'Det er 5,00 mmol sulfat i glasset', c: mol('glass', 'aq:SO4-2', 4.95e-3, 5.05e-3) },
         { hva: 'Løsningen er klar, fargeløs og sur', c: og(fargelos('glass'), pH('glass', 1.5, 2.3)) },
       ],
     },
@@ -281,9 +281,10 @@ const GRAVIMETRI: Forsok = {
       forvent: [{ hva: 'Alt bunnfallet, 1,167 g, er fortsatt i papiret', c: bunnfall('trakt', 1.167, 1) }],
     },
     {
-      tekst: 'La trakta stå til papiret og bunnfallet er helt tørre. Det tar minst 30 minutter. Vei trakta.',
+      tekst: 'La trakta stå til papiret og bunnfallet er helt tørre. Det tar minst 30 minutter, og imens kan du samle avfallet og rydde. Vei trakta.',
       tips: 'Papiret er tørt når det ikke lenger kjennes kaldt. Har dere varmeskap, kan trakta stå på 105 °C til neste time i stedet. Da trenger dere ikke etanolen.',
       handlinger: [
+        ...['ror1', 'ror2', 'rorstativ', 'filtrat', 'varmtvann', 'glass', 'pipette10'].map((id) => ({ a: 'fjern' as const, id })),
         { a: 'kamera', mot: ['trakt', 'vaskekolbe'], avstand: 0.5, vinkel: [6, 18] },
         { a: 'vent', s: 1800, fart: 120 },
         { a: 'kamera', mot: ['vekt', 'trakt'], vinkel: [0, 18] },
@@ -312,7 +313,11 @@ const GRAVIMETRI: Forsok = {
     },
   ],
   resultat: [
-    'RESULTAT',
+    'Trakta med det tørre papiret veide 48,00 g. Med tørt bunnfall veide den 49,17 g, og det gjorde den også 15 minutter senere. m(BaSO₄) = 49,17 g − 48,00 g = 1,17 g.',
+    'n(BaSO₄) = 1,17 g / 233,39 g/mol = 5,01 · 10⁻³ mol. Hvert sulfation gir ett BaSO₄, så det var like mange mol sulfat i prøven.',
+    'Prøven var 50,00 mL. Da er [SO₄²⁻] = 5,01 · 10⁻³ mol / 0,05000 L = 0,100 mol/L. Det svarer til 0,100 mol/L · 96,06 g/mol = 9,6 g/L.',
+    'Du tilsatte 0,022 L · 0,25 mol/L = 5,5 mmol Ba²⁺, og det er 10 % mer enn de 5,0 mmol som trengs. Med Ba²⁺ til overs er det under 0,01 mg bariumsulfat som ikke felles. Vaskevannet løser høyst 0,1 mg.',
+    'To veiinger på ± 0,01 g gir en usikkerhet på ± 0,014 g, altså omtrent 1 %. Med en vekt som viser milligram, ville den vært ti ganger mindre.',
   ],
   ligninger: ['Ba²⁺(aq) + SO₄²⁻(aq) → BaSO₄(s)', 'Ag⁺(aq) + Cl⁻(aq) → AgCl(s)'],
   sporsmal: [
@@ -328,7 +333,7 @@ const GRAVIMETRI: Forsok = {
     'Er det for lite bariumklorid, felles ikke alt sulfatet.',
     'Uten syre felles også karbonat fra prøven som bariumkarbonat.',
   ],
-  relatert: ['fellingsreaksjoner', 'pavise-ioner', 'lage-losning-malekolbe'],
+  relatert: ['fellingsreaksjoner', 'klorid-i-saltvann', 'lage-losning-malekolbe'],
 };
 
 // ---------------------------------------------------------------- K22
@@ -715,7 +720,7 @@ const JUICE: Forsok = {
   kjemikalier: [
     { hva: { sub: 'eplejuice', mL: 90 }, navn: 'Klar eplejuice uten tilsatt sukker', mengde: '3 · 25,00 mL, og litt til å skylle pipetta med' },
     { hva: { sub: 'sitronsaft', mL: 30 }, navn: 'Sitronsaft, silt', mengde: '10,00 mL, og litt til pH-måling og skylling' },
-    { hva: { sub: 'NaOH', M: 0.1, mL: 100 }, navn: 'Natriumhydroksidløsning, NaOH, 0,100 mol/L', mengde: '100 mL' },
+    { hva: { sub: 'NaOH', M: 0.1, mL: 105 }, navn: 'Natriumhydroksidløsning, NaOH, 0,100 mol/L', mengde: '105 mL' },
     { hva: { sub: 'fenolftalein', drops: 20 }, navn: 'Fenolftalein', mengde: '5 dråper per titrering' },
     { hva: { sub: 'H2O', mL: 290 }, navn: 'Destillert vann', mengde: '50 mL per titrering og 90 mL til fortynningen' },
   ],

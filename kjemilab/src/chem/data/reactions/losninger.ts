@@ -95,7 +95,7 @@ const oksidanter: KineticReaction[] = [
   rx({
     id: 'klorin-ammoniakk', navn: 'Klorin og ammoniakk gir kloramin', type: ['redoks'], stoich: { 'aq:ClO-': -1, 'aq:NH3': -1, 'g:NH2Cl': 1, 'aq:OH-': 1 }, krever: ['aq:ClO-', 'aq:NH3'],
     rate: (x) => (x.pH < 6 ? 0 : 2 * Math.min(x.n('aq:ClO-'), x.n('aq:NH3'))),
-    observasjon: 'Det utvikles en stikkende, irriterende gass.', forklaring: 'Hypokloritt bytter ut et hydrogenatom i ammoniakk med klor. Kloramin skader lungene, så klorin må aldri blandes med salmiakk.', effekter: { lukt: 'stikkende klor' }, fare: 'GIFTIG GASS. Bland aldri klorin med salmiakk.',
+    observasjon: 'Det utvikles en stikkende, irriterende gass.', forklaring: 'Hypokloritt bytter ut et hydrogenatom i ammoniakk med klor. Kloramin skader lungene, så klorin må aldri blandes med salmiakk.', effekter: { lukt: 'stikkende, som klor i en svømmehall' }, fare: 'GIFTIG GASS. Bland aldri klorin med salmiakk.',
   }),
   rx({
     id: 'jod-base', navn: 'Jod i lut', type: ['redoks'], stoich: { 'aq:I2': -3, 'aq:OH-': -6, 'aq:IO3-': 1, 'aq:I-': 5, H2O: 3 }, krever: ['aq:I2'],

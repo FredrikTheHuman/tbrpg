@@ -10,7 +10,7 @@ export const SYRER: Substance[] = [
     klasse: ['organisk', 'syre'], former: [], farge: '#ffffff', org: 1, etanol: 'fri',
     brenner: { Tign: 525, flamme: 'blå', flammepunkt: 42 },
     aq: { stoich: { 'HCOO-': 1, 'H+': 1 }, fri: true },
-    losning: { konsentrert: 23.4, vanlige: [0.1, 1, 5] },
+    losning: { konsentrert: 23.4, vanlige: [23.4, 0.1, 1, 5], merknad: 'Selges som 85–98 % syre.' },
     ghs: ['GHS02', 'GHS05', 'GHS06'], H: ['H226', 'H302', 'H314', 'H331'], signal: 'Fare',
     beskrivelse: 'Fargeløs, etsende væske med stikkende lukt. Finnes i maur og brennesle, og er et reduksjonsmiddel fordi den har en aldehydgruppe.', paaHylla: true,
   },

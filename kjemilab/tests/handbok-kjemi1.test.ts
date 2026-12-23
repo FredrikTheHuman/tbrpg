@@ -31,13 +31,11 @@ const EKSTRA: Record<string, (r: Rapport) => void> = {
     // Farten er første orden i tiosulfat: 1/t delt på volumet tiosulfat skal være tilnærmet konstant.
     const k = [['50 mL', 50], ['40 mL', 40], ['30 mL', 30], ['20 mL', 20], ['10 mL', 10]].map(([n, v]) => 1 / malt(r, `Tid, ${n}`) / (v as number));
     expect(Math.max(...k) / Math.min(...k)).toBeLessThan(1.2);
-    // Omtrent dobbel fart for hver tiende grad.
-    for (const [varm, kald] of [['Tid, 40 °C', 'Tid, 30 °C'], ['Tid, 50 °C', 'Tid, 40 °C']]) {
-      expect(malt(r, kald) / malt(r, varm)).toBeGreaterThan(1.6);
-      expect(malt(r, kald) / malt(r, varm)).toBeLessThan(2.3);
-    }
-    // Ti grader opp fra romtemperatur halverer tiden.
-    expect(malt(r, 'Tid, 30 °C') / malt(r, 'Tid, 10 mL tiosulfat, 20 °C')).toBeLessThan(0.57);
+    // 25 mL er halve konsentrasjonen av 50 mL. Da skal tiden bli dobbelt så lang, slik eleven spår.
+    expect(malt(r, 'Tid, 25 mL') / malt(r, 'Tid, 50 mL') / 2).toBeGreaterThan(0.85);
+    expect(malt(r, 'Tid, 25 mL') / malt(r, 'Tid, 50 mL') / 2).toBeLessThan(1.15);
+    // Temperaturen er den samme i alle kolbene. Den undersøkes i temperatur-reaksjonsfart.
+    expect(Math.abs(malt(r, 'Temperatur i kolbe 5') - malt(r, 'Temperatur i kolbe 1'))).toBeLessThan(1);
   },
 };
 

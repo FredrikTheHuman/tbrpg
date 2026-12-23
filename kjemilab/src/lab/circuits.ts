@@ -22,6 +22,7 @@ import { armgass, iArm } from './strom-gass.ts';
 import { apningsmotstand, berorer, kontaktAv, kontaktpunkt, losningsmotstand, nedsenket, type Nedsenket } from './strom-geometri.ts';
 import { forklar } from './strom-forklaring.ts';
 import { binders, erKomponent, kompass, komponent, type Bruk, type Del } from './strom-komponenter.ts';
+import { smelteI, smelteOmsett, smeltereaksjoner } from './strom-smelte.ts';
 import { gaaFram, motstand, Nett, nettnokkel, type Dynamisk, type Gren, type Motstand } from './strom-nett.ts';
 import type { LabObject, ObjId, Tube } from './types.ts';
 import { KRETSTAKT, stor, type World } from './world.ts';
@@ -70,6 +71,7 @@ const H2 = par('H+/H2'), O2 = par('O2/H2O'), AL = par('Al+3/Al'), MG = par('Mg+2
 /** Én halvreaksjon på en elektrode. fa/fk er andelen av oksidasjon og reduksjon som er mulig, La/Lk største strøm. */
 interface Ledd { c: RedoxCouple; E: number; i0: number; sa: number; sk: number; fa: number; fk: number; La: number; Lk: number; I: number;
   /** Satt når oksidasjonen har egen helning og utvekslingsstrøm (A), og først begynner over likevektspotensialet. */ egen?: { i0: number; sa: number };
+  /** Reduksjonen begynner først under likevektspotensialet. */ terskel?: boolean;
   /** Strømmen i første deltrinn av tidssteget, og ladningen gjennom hele steget, C. */ I1: number; Q: number }
 interface Elektrode {
   id: ObjId; o: LabObject; v: Beholder; node: string; sol: string; sub: string; A: number; R: number; ledd: Ledd[];
@@ -77,16 +79,18 @@ interface Elektrode {
   arm: number; I: number; E: number; E0: number;
   /** Armen gassen samles i på Hofmann-apparatet. */ ror?: 'H2mL' | 'O2mL';
   n?: Nedsenket;
+  /** Elektroden står i et smeltet salt uten vann. */ smelte?: boolean;
 }
 
 const oks = (l: Ledd, E: number): number => (l.egen ? l.egen.i0 * l.fa * Math.max(0, Math.expm1(Math.min(80, l.egen.sa * (E - l.E)))) : l.i0 * l.fa * Math.exp(Math.min(80, l.sa * (E - l.E))));
+const red = (l: Ledd, E: number): number => { const x = Math.min(80, -l.sk * (E - l.E)); return l.i0 * l.fk * (l.terskel ? Math.max(0, Math.expm1(x)) : Math.exp(x)); };
 const strom = (l: Ledd, E: number): number => {
-  const p = oks(l, E), q = l.i0 * l.fk * Math.exp(Math.min(80, -l.sk * (E - l.E)));
+  const p = oks(l, E), q = red(l, E);
   return (p - q) / (1 + p / l.La + q / l.Lk);
 };
 const helning = (l: Ledd, E: number): number => {
-  const p = oks(l, E), q = l.i0 * l.fk * Math.exp(Math.min(80, -l.sk * (E - l.E)));
-  const n = 1 + p / l.La + q / l.Lk, dp = l.egen ? (E > l.E ? l.egen.sa * (p + l.egen.i0 * l.fa) : 0) : l.sa * p, dq = -l.sk * q;
+  const p = oks(l, E), q = red(l, E);
+  const n = 1 + p / l.La + q / l.Lk, dp = l.egen ? (E > l.E ? l.egen.sa * (p + l.egen.i0 * l.fa) : 0) : l.sa * p, dq = l.terskel ? (E < l.E ? -l.sk * (q + l.i0 * l.fk) : 0) : -l.sk * q;
   return ((dp - dq) * n - (p - q) * (dp / l.La + dq / l.Lk)) / (n * n);
 };
 
@@ -223,7 +227,7 @@ function samle(w: World): Krets {
   const el: Elektrode[] = [], k: Krets = { el, del: [], ror: [], ror2: [], grener: [] }, vaate = new Set<ObjId>();
   const leg = (o: LabObject, v: Beholder, x: Pick<Elektrode, 'node' | 'sub' | 'A' | 'R' | 'arm'> & Partial<Elektrode>) => {
     const e: Elektrode = { id: o.id, o, v, sol: `~${v.id}`, ledd: [], I: 0, E: 0, E0: 0, ...x };
-    e.ledd = byggLedd(w, e); e.E = e.E0 = hvile(e);
+    if (!e.smelte) e.ledd = byggLedd(w, e); e.E = e.E0 = hvile(e);
     el.push(e); vaate.add(v.id); k.grener.push(elektrodegren(e));
   };
   const ledn = (v: LabObject) => ledningsevne(v.mix!, w.analyse(v.id).konduktivitet), rorene = new Set<ObjId>();
@@ -233,7 +237,8 @@ function samle(w: World): Krets {
       const n = nedsenket(w, o), sub = o.state.sub as string;
       o.state.dybde = n ? +((n.dyp + n.torr) / 100).toFixed(4) : 0;
       if (n?.ror && n.torr > 1 && n.dyp < 0.1) w.meldSjelden(`fullt:${n.ror.id}`, 1e9, 'info', `Gassen har presset væsken ut av ${w.navnB(n.ror)}. Elektroden står ikke lenger i løsningen, så strømmen stopper.`, n.ror.id);
-      if (!n || n.dyp < 0.1 || !n.v.mix.harPolar) continue;
+      if (n && !n.v.mix.harPolar) { iSmelte(o, n, leg); continue; }
+      if (!n || n.dyp < 0.1) continue;
       if (o.state.masse === undefined) o.state.masse = elektrodeMasse(sub, o.storrelse);
       if (o.state.masse <= 0 || taertAv(w, o, sub, n.dyp + n.torr)) continue;
       leg(o, n.v, { node: node(o.id, 'klemme'), sub, A: n.A, R: losningsmotstand(n, ledn(n.v)), arm: n.arm, n });
@@ -263,6 +268,14 @@ function samle(w: World): Krets {
     k.ror.push({ t, g }); k.grener.push(g);
   }
   return k;
+}
+/** Raske halvreaksjoner i smelten: utvekslingsstrømmen er rundt 1 A/cm² (anslag), så det er motstanden i smelten som bestemmer strømmen. */
+function iSmelte(o: LabObject, n: Nedsenket, leg: (o: LabObject, v: Beholder, x: Pick<Elektrode, 'node' | 'sub' | 'A' | 'R' | 'arm'> & Partial<Elektrode>) => void): void {
+  const s = smelteI(n.v), sub = o.state.sub as string; if (!s || s.h < 0.1) return;
+  o.state.masse ??= elektrodeMasse(sub, o.storrelse); o.state.dybde = +(s.h / 100).toFixed(4);
+  const A = elektrodeOmkrets(sub, o.storrelse) * s.h, f = F / (R * n.v.mix.state.T);
+  const ledd = smeltereaksjoner(s).map(({ c, E, oks }): Ledd => ({ c, E, i0: A, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa: oks ? 1 : 0, fk: oks ? 0 : 1, La: 5 * A, Lk: 5 * A, I: 0, I1: 0, Q: 0, ...(oks ? { egen: { i0: A, sa: (c.n / 2) * f } } : { terskel: true }) }));
+  leg(o, n.v, { node: node(o.id, 'klemme'), sub, A, R: losningsmotstand({ ...n, dyp: s.h, A }, s.kappa), arm: 0, smelte: true, ledd });
 }
 /**
  * Bare den delen som står nede i væsken, løses. Når alt metallet der er borte, er stanga tært av ved væskeflaten og kretsen brutt,
@@ -310,6 +323,11 @@ function grein(e: Elektrode, U: number, E0: number): number {
 /** Endrer løsningen og elektroden når `mol` omganger av halvreaksjonen går som oksidasjon (negativ: reduksjon). */
 function omsett(w: World, e: Elektrode, l: Ledd, xi: number, dt: number): void {
   const m = e.v.mix, s = m.state;
+  if (e.smelte) {
+    smelteOmsett(e.v, l.c, xi);
+    if (xi > 0 && !l.c.red[`s:${l.c.id.split('/')[1]}`]) { const b = ((w.rt(e.v.id).mem.elGass ??= {})[e.node] ??= {}), g = l.c.id.split('/')[0]; b[g] = (b[g] ?? 0) + ((xi * Rbar * s.T) / w.P) * 1000; }
+    return;
+  }
   const legg = (r: Ref, d: number) => {
     if (r === 'H2O') { s.water = Math.max(0, s.water + d); return; }
     const id = r.slice(r.indexOf(':') + 1);
@@ -381,6 +399,7 @@ function meldHalvreaksjon(w: World, e: Elektrode, l: Ledd): void {
   let lign = oks ? `${h} → ${v}` : l.c.ligning, tekst: string, sted = koblet ? pol : 'metallet';
   if (l.c === H2) { if (oks) tekst = `Hydrogen oksideres ved ${sted}.`; else { tekst = `Det bobler av hydrogengass ved ${sted}.`; if (pH > 5) lign = '2H₂O + 2e⁻ → H₂ + 2OH⁻'; } }
   else if (l.c === O2) { if (!oks) return; tekst = `Det bobler av oksygengass ved ${sted}.`; lign = pH > 9 ? '4OH⁻ → O₂ + 2H₂O + 4e⁻' : '2H₂O → O₂ + 4H⁺ + 4e⁻'; }
+  else if (e.smelte) { const n = NAVN[oks ? ox : red] ?? substance.get(oks ? ox : red)?.navn ?? red; tekst = oks ? `Det bobler av ${n} ved ${pol}.` : `Smeltet ${n} samler seg ved ${pol}.`; }
   else if (l.c.red[`s:${red}`] && l.c.ox[`aq:${ox}`]) { const n = NAVN[red] ?? substance.get(red)?.navn ?? red; tekst = oks ? `${stor(n)} løses opp${koblet ? ` ved ${pol}` : ''}.` : `${stor(n)} avsettes på ${koblet ? pol : 'metallet'}.`; }
   else if (oks && NAVN[ox]) tekst = `Det dannes ${NAVN[ox]} ved ${pol}.`;
   else { const n = (r: Record<string, number>) => { const k = Object.keys(r).find((q) => q !== 'H2O' && q !== 'aq:H+') ?? 'l:H2O', i = k.slice(k.indexOf(':') + 1); return component.get(i)?.navn ?? substance.get(i)?.navn ?? i; }, a = n(l.c.ox), b = n(l.c.red); tekst = oks ? `${stor(b)} oksideres til ${a} ved ${sted}.` : `${stor(a)} reduseres til ${b} ved ${sted}.`; }

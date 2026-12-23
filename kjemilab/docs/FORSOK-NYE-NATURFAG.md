@@ -4,15 +4,17 @@ Sju vanlige skoleforsøk som manglet i håndboken. Dokumentet er råstoff for sk
 `docs/FORSOK.md`, med tre felt i tillegg: **Teori.** (går til `bakgrunn`), **Måledata.** og **Motorbehov.** Konvensjonene i `docs/FORSOK.md` gjelder også her:
 gassvolum ved 25 °C og 1 atm (Vm = 24,5 L/mol), 1 dråpe = 0,05 mL, romtemperatur 20–25 °C.
 
-| Nr | id | Kan skriptes i dag? | Det viktigste som mangler |
+| Nr | id | Skrevet? | Det viktigste som mangler i motoren |
 |---|---|---|---|
-| N26 | `gjaring-karbondioksid` | ja | regnetid; gassfarten synker ikke mellom 40 og 50 °C |
-| N27 | `amylase-stivelse` | ja | dryppebrett; mellomfargene fiolett og rødbrun |
-| N28 | `fotosyntese-vannplante` | nei | plante, fotosyntese og celleånding, lampe og mørke |
-| N29 | `ledningsevne-stoffer` | ja, alt unntatt metallene | metallstrimmel som ledd i kretsen |
+| N26 | `gjaring-karbondioksid` | ja | gassfarten synker ikke mellom 40 og 50 °C |
+| N27 | `amylase-stivelse` | ja | jod stopper ikke enzymet; dryppebrett; mellomfargene fiolett og rødbrun |
+| N28 | `fotosyntese-vannplante` | nei, venter på utstyr | plante, fotosyntese og celleånding, lampe og mørke |
+| N29 | `ledningsevne-stoffer` | ja, også metallene | to kontakter på en metallstrimmel |
 | N30 | `termisk-spalting` | ja | brennerflammen gir for lav temperatur i reagensrøret |
-| N31 | `energi-i-nott` | nei | nøtt på holder som brennbart objekt |
+| N31 | `energi-i-nott` | nei, venter på utstyr | nøtt på holder som brennbart objekt |
 | N32 | `ammoniakk-framstilling` | ja, også vann som suges inn | omvendt kolbe; ekte springvann med stråle |
+
+De fem ferdige forsøkene ligger i `src/handbook/forsok/naturfag-c.ts`, og `tests/handbok-naturfag-c.test.ts` regner ut resultatene slik eleven gjør. Der skriptet avviker fra den første utgaven av fagdelen, står det en linje merket **Endret.** med grunnen.
 
 **Slik er tallene merket.** Tall fra andre har lenke. «Lest» og «sammendrag» i kildelista nederst sier om siden er åpnet eller bare sett som søkesammendrag.
 «Beregnet» er vår egen utregning. «Anslag» er erfaringstall uten kilde og skal ikke brukes som testkrav. «Motor» er det simulatoren ga 23. desember 2026. Motoren ble endret av andre samme dag, så kjør kommandoene på nytt før tallene blir testkrav.
@@ -59,11 +61,11 @@ grensesnitt 23. desember 2026. Målene er gjengitt i kortform. De som er merket 
 - Vanlig sukker, sakkarose, er to sukkerringer som henger sammen. Gjæren kløyver det først til glukose og fruktose.
 - Vann løser mye karbondioksid. 50 mL vann tar opp omtrent 40 mL av gassen ved 25 °C før resten bobler ut. Derfor går det noen minutter før du ser noe.
 
-**Utstyr.** `erlenmeyerkolbe` 100 ×5; `glasskar`; `gummipropp`; `reagensror`; `reagensrorstativ`; `gassproyte`; `vekt`; `malesylinder` 50, 10; `spatel`; `temperatursensor`; `stoppeklokke`
+**Utstyr.** `erlenmeyerkolbe` 100 ×5; `glasskar` ×3; `gummipropp` ×4; `reagensror`; `reagensrorstativ`; `gassproyte`; `vekt`; `malesylinder` 50, 10; `spatel`; `temperatursensor`; `stoppeklokke`
 **Kjemikalier.**
 - `sakkarose` 5,0 g i hver kolbe
 - `gjaer` (tørrgjær) 1,0 g i kolbe 1–4; ingen i kolbe 5
-- `H2O` 50 mL i hver kolbe
+- `H2O` 50 mL i hver kolbe, med samme temperatur som badet
 - `kalkvann` 5 mL i reagensrøret
 - `H2O` 1500 mL per vannbad (20, 40 og 60 °C)
 
@@ -74,42 +76,47 @@ Mengdene er de samme som i kjente oppskrifter: 5 g glukose og 1 g gjær i 50 mL 
 2. Mål 5 mL kalkvann over i reagensrøret. → Klart og fargeløst.
 3. Tilsett 1,0 g gjær, sving kolben, sett i proppen og led slangen ned i kalkvannet. Start klokka. → Løsningen blir grumsete og lysebrun. De første minuttene skjer det lite.
 4. Vent til kalkvannet forandrer seg. → Boblene kommer langsomt og så tettere. Kalkvannet blir blakt og så melkehvitt. Gassen er karbondioksid. Det legger seg skum i kolben, og det lukter gjær og alkohol.
-5. Ta slangen opp av kalkvannet og koble den til gassprøyta. Gjør klar kolbe 2 på samme måte i friskt vannbad på 40 °C, og les av gassvolumet etter 10 min. → Rundt **30 mL**.
-6. Gjenta med kolbe 3 i vannbad på 20 °C. → Rundt **8 mL**. Det meste av gassen er fortsatt løst i vannet.
-7. Gjenta med kolbe 4 i vannbad på 60 °C. → Stempelet flytter seg et par milliliter mens lufta varmes opp, og så stopper det. Gjæren er død.
-8. Kolbe 5 med sukkervann uten gjær er kontrollen. Mål den også ved 40 °C. → 3–4 mL, som bare er luft som utvider seg i varmen. Trekk dette fra de andre målingene.
+5. Ta slangen opp av kalkvannet, og tøm kolbe 1. Gjør klar tre bad på 20, 40 og 60 °C. → Kontroller med temperatursensoren.
+6. Løs 5,0 g sukker i 50 mL vann i kolbe 2–5, med samme temperatur som badet. Kolbe 2 og 5 på 40 °C, kolbe 3 på 20 °C, kolbe 4 på 60 °C. → Klare løsninger.
+7. Ha 1,0 g gjær i kolbe 2, 3 og 4. Kolbe 5 uten gjær er kontrollen. Skyv gassprøytene til 0 mL, sett i proppene og start klokka. → Hver propp skyver ca. **2 mL** luft inn i sprøyta.
+8. Les av etter 3 min og etter 10 min. → 40 °C: rundt **35 mL**. 20 °C: rundt **7 mL**, for det meste av gassen er fortsatt løst i vannet. 60 °C: rundt 6 mL, som ikke stiger etter 3 min. Gjæren er død. Uten gjær: 3–4 mL luft.
+
+**Endret.** Punkt 5–8 måler alle fire kolbene samtidig i hvert sitt bad, ikke én om gangen i samme kar. Da er tida den samme for alle, badene rekker ikke å bli kalde, og alt får plass i en skoletime.
 
 **Ligninger.** `C₁₂H₂₂O₁₁(aq) + H₂O(l) → 4C₂H₅OH(aq) + 4CO₂(g)` ; `C₆H₁₂O₆(aq) → 2C₂H₅OH(aq) + 2CO₂(g)` ; `Ca(OH)₂(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)`
 
 **Måledata.**
 
-| Vannbad | Gass etter 10 min, motor | Korrigert for kontrollen |
+| Vannbad | Gass etter 10 min, motor | Uten luft |
 |---|---|---|
-| 20 °C | 7,8 mL | 4,7 mL |
-| 40 °C (38 °C i kolben) | 32,6 mL | 29 mL |
-| 60 °C (55 °C i kolben) | høyst 5,8 mL, stiger ikke etter 3 min | 0 mL |
-| 40 °C uten gjær | 3,7 mL | – |
+| 20 °C | 7 mL | 5 mL (− 2 mL fra proppen) |
+| 40 °C | 35 mL | 31 mL (− 3,5 mL, kontrollen) |
+| 60 °C | 5,5 mL; 6,5 mL etter 3 min | 0 mL |
+| 40 °C uten gjær | 3,5 mL | – |
+
+**Endret.** Kontrollen på 40 °C gjelder bare for kolber på 40 °C. Den viser luft som proppen skyver inn (2 mL) *og* luft som utvider seg i varmen. Kolben på 20 °C blir ikke varmet, så der skal bare de 2 mL fra proppen trekkes fra. Før ble hele kontrollen trukket fra.
+Gassen som kommer *ut*, er seks ganger så mye ved 40 °C som ved 20 °C, men gjæringen går bare omtrent tre ganger så fort (målt på etanolen). Resten av forskjellen skyldes at vannet i begge kolbene må mettes med CO₂ først.
 
 Ekte målinger viser samme mønster: En studentmåling ga 483 µL gass på 30 min ved 20 °C, 2450 µL ved 35 °C og 3123 µL ved 40 °C ([UBC-GJAR](https://ojs.library.ubc.ca/index.php/expedition/article/view/184143/183932)), altså seks ganger mer ved 40 °C enn ved 20 °C.
 Toppen ligger et sted mellom 31 og 40 °C, litt avhengig av gjæren ([UBC-GJAR2](https://ojs.library.ubc.ca/index.php/expedition/article/view/188352)).
 
 **Regneeksempel.** 5,0 g sakkarose: n = 5,0/342,3 = 0,0146 mol. Det kan gi 4 · 0,0146 = 0,0584 mol CO₂, altså V = 0,0584 · 24,5 = **1,43 L**.
-Målt 29 mL CO₂ ved 40 °C: n = 0,029/24,5 = 1,18 mmol, som svarer til 1,18/4 = 0,296 mmol sakkarose = **0,10 g**. Etter 10 min er bare 2 % av sukkeret brukt (gassen som er løst i vannet, kommer i tillegg).
+Målt 31 mL CO₂ ved 40 °C: n = 0,031/24,5 = 1,27 mmol, som svarer til 1,27/4 = 0,316 mmol sakkarose = **0,11 g**. Etter 10 min er bare 2 % av sukkeret brukt (gassen som er løst i vannet, kommer i tillegg).
 
 **HMS.** Bruk vernebriller. Kalkvann er etsende og kan skade øynene. Sett aldri en tett propp på en kolbe med gjær: Trykket stiger, og kolben kan sprekke. Kontroller at slangen er åpen. Hold flammer unna. Du skal ikke smake på noe. **Avfall.** Alt kan skylles ned i vasken med mye vann.
-**Spørsmål.** Hvordan vet du at gassen er karbondioksid? → Kalkvannet blir blakt av kalsiumkarbonat. ;; Hvorfor trenger vi en kontroll uten gjær? → For å se hvor mye av volumet som skyldes at lufta i kolben utvider seg når den varmes. ;; Hvorfor stopper gjæringen ved 60 °C? → Enzymene mister formen, og gjæren dør. Den våkner ikke igjen om du kjøler den. ;; Hvorfor kommer det nesten ikke gass de første minuttene? → Karbondioksidet løser seg i vannet til det er mettet, og gjæren trenger tid på å våkne. ;; Hvor blir det av alkoholen når vi baker brød? → Den fordamper i ovnen.
+**Spørsmål.** Hvordan vet du at gassen er karbondioksid? → Kalkvannet blir blakt av kalsiumkarbonat. ;; Hvorfor trenger vi en kontroll uten gjær? → For å se hvor mye av volumet som er luft: Proppen skyver litt inn, og lufta i kolben utvider seg når den varmes. ;; Hvorfor stopper gjæringen ved 60 °C? → Enzymene mister formen, og gjæren dør. Den våkner ikke igjen om du kjøler den. ;; Hvorfor kommer det nesten ikke gass de første minuttene? → Karbondioksidet løser seg i vannet til det er mettet, og gjæren trenger tid på å våkne. ;; Hvor blir det av alkoholen når vi baker brød? → Den fordamper i ovnen.
 **Feilkilder.** Mye av gassen blir løst i vannet. Lekkasje rundt proppen. Vannbadet blir kaldere underveis. Gammel gjær gir mindre gass. Bobler det lenge i kalkvannet, løser bunnfallet seg igjen.
 **Sjekk.** 40 °C, 10 min: 25–40 mL i gassprøyta · 20 °C, 10 min: 5–12 mL · 60 °C: under 7 mL, og ikke mer etter 10 min enn etter 3 min · uten gjær ved 40 °C: 2–5 mL · forholdet 40 °C : 20 °C etter korreksjon: 4–9 · kalkvann (5 mL) ved 40 °C: tydelig blakt etter 3–6 min, `s:CaCO3` > 1·10⁻⁵ mol etter 5 min · pH i kolben 3,9–4,6 etter 10 min · temperatur i kolben innenfor 3 °C av badet, unntatt ved 60 °C (53–57 °C)
 **Kilde.** [RSC-GJAR] [CASE-42] [LECTIO-GJAR] [UBC-GJAR] [UBC-GJAR2] [EP-GJAR]
 
 **Motorbehov.**
-*Virker i dag.* Hele forsøket er kjørt i labverdenen med propp, slange, vannbad, gassprøyte og kalkvann. Tallene i tabellen kommer derfra.
+*Virker i dag.* Hele forsøket er skrevet, og kravene er grønne. Tallene i tabellen kommer derfra. Badene fylles med 20,5, 41,5 og 64 °C, for karene er kalde. Kalkvannet er tydelig blakt etter 4 min 40 s.
 Kalkvann ved 40 °C: turbiditet 0,09 /cm etter 3 min, 0,46 etter 5 min og 2,6 etter 10 min.
 - `nice -n 10 node tools/kjemi/lek.ts --glass 100 "50 mL vann" "5 g glukose" varm:40 "1 g gjær" vent:300 --tid 1` ga 16,6 mL CO₂ ut av kolben på 5 min. Med `varm:20` ble det 3,8 mL, med `varm:60` 0,7 mL.
 - Farten er realistisk. Motoren gir ca. 3,4 mL/min per gram gjær ved 28 °C med rikelig sukker. Et patent på bakegjær oppgir 145–195 mL på 165 min for 285 mg tørrstoff i søt deig, altså 3,1–4,1 mL/min per gram ([EP-GJAR](https://data.epo.org/publication-server/rest/v1.2/patents/EP0306107NWA2/document.pdf)).
 
 *Mangler.*
-1. **Regnetid.** Én kolbe i 10 min tar 5–8 s, og hele forsøket 20–30 s. Grensen i `docs/SKRIVE-FORSOK.md` er 5 s. Motoren må ta lengre steg når gassen bobler jevnt. Uten det må skriptet nøye seg med én kolbe ved 40 °C og ett kortere forsøk ved 20 °C.
+1. **Regnetid.** Motoren er blitt raskere. Hele forsøket med fire kolber tar 10–15 s på en maskin med mye annet arbeid. En ledig kjerne er ikke målt.
 2. **Temperaturoptimum.** Gassfarten er flat fra 39 °C til ca. 51 °C, og `varm:50` ga mer gass enn `varm:40` (19,6 mot 16,6 mL). Ekte gjær taper seg over ca. 40 °C. Forslag: gang `gjaerFart` med 1/(1 + exp((T − 317 K)/1,5 K)). Det gir 0,93 ved 40 °C, 0,32 ved 45 °C og 0,02 ved 50 °C (anslag). Inntil da må skriptet unngå 45–52 °C.
 3. **Oppvåkning.** Tørrgjær bruker rundt 10 min på å komme i gang ([CASE-42](https://www.energi.case.dtu.dk/english/-/media/subsites/energi_paa_lager/energi-paa-lager-english/pdf/eksperimenter-enkeltvis/case_eksperimenthaefte_ex42-100511-.pdf)). Motoren har ingen slik forsinkelse, men CO₂ som løser seg i vannet, gir nesten samme inntrykk. Lav prioritet.
 
@@ -124,7 +131,7 @@ Kalkvann ved 40 °C: turbiditet 0,09 /cm etter 3 min, 0,46 etter 5 min og 2,6 et
 - Et enzym er et protein med en nøyaktig form. Varme gjør at reaksjonen går fortere, men over 60–70 °C faller formen sammen, og enzymet blir ødelagt for godt. Kulde ødelegger ikke enzymet, den gjør det bare langsomt.
 - pH virker også inn. Amylase i spytt arbeider best rundt pH 7. I magesekken er det altfor surt.
 
-**Utstyr.** `reagensror` ×8; `reagensrorstativ`; `begerglass` 400 ×3; `varmeplate`; `drapeteller`; `malesylinder` 10; `urglass` ×6; `temperatursensor`; `stoppeklokke`
+**Utstyr.** `reagensror` ×6; `reagensrorstativ`; `begerglass` 400 ×3; `varmeplate`; `drapeteller`; `urglass` ×6; `temperatursensor`; `stoppeklokke`
 **Kjemikalier.**
 - `stivelseslosning` 1 %, 5,0 mL per rør
 - `amylaselosning` 0,1 %, 2,0 mL per rør
@@ -136,12 +143,14 @@ Volumene følger vanlige oppskrifter: 2 mL stivelse, 2 mL amylase og 1 mL buffer
 
 **Framgangsmåte → observasjon.**
 1. Gjør klar tre vannbad i begerglass: isvann, 37 °C og 80 °C. → Isvannet holder 0–5 °C så lenge det er is igjen.
-2. Ha 5,0 mL stivelsesløsning og 1,0 mL buffer pH 7 i fire rør. Sett rør 1 i isvann, rør 2 og 4 i badet på 37 °C og rør 3 i badet på 80 °C. Vent 3 min. → Fargeløse, litt blakke løsninger.
-3. Tilsett 2,0 mL amylase i rør 1, 2 og 3, og 2,0 mL vann i rør 4. Start klokka. → Ingenting å se ennå.
-4. Drypp jodløsning på seks urglass. Ta ut én dråpe fra rør 2 hvert minutt og drypp den i jodet. → Først **blåsvart**. Etter **4–5 min** beholder jodet den gulbrune fargen sin: Stivelsen er borte.
-5. Ta alle rørene opp etter 8 min, la dem få romtemperatur og drypp 3 dråper jodløsning i hvert. → Rør 1 (is): blåsvart. Rør 2 (37 °C): **gult**. Rør 3 (80 °C): blåsvart. Rør 4 (uten enzym): blåsvart.
-6. Gjenta punkt 2 og 3 med to nye rør i isvann og 80 °C. Flytt begge over i badet på 37 °C etter 8 min, vent 6 min og tilsett jod. → Det kalde røret blir nå **gult**, men det varme er fortsatt blåsvart. Kulde bremser enzymet, varme ødelegger det.
-7. Gjør klar tre rør med stivelse og 1,0 mL buffer pH 4, 7 og 10, alle i badet på 37 °C. Tilsett 2,0 mL amylase i hvert, vent 5 min og tilsett 3 dråper jod. → pH 4: blåsvart. pH 7: gult. pH 10: blåsvart.
+2. Ha 5,0 mL stivelsesløsning i seks rør. Tilsett 1,0 mL buffer: pH 7 i rør 1–4, pH 4 i rør 5 og pH 10 i rør 6. Sett rør 1 i isvann, rør 3 i badet på 80 °C og resten i badet på 37 °C. Vent 3 min. → Fargeløse, litt blakke løsninger.
+3. Drypp jodløsning på seks urglass merket 0–5. Tilsett 2,0 mL vann i rør 4 og 2,0 mL amylase i de andre, rør 2 til slutt. Start klokka, og ta en dråpe fra rør 2 til urglass 0. → **Blåsvart.**
+4. Ta en dråpe fra rør 2 til neste urglass hvert minutt. → Først blåsvart. Etter **4–5 min** beholder jodet den gulbrune fargen sin: Stivelsen er borte.
+5. Ta med en gang rør 2, 4, 5 og 6 opp, og drypp 3 dråper jodløsning i hvert. → Rør 2 (pH 7): **gult**. Rør 4 (uten enzym), rør 5 (pH 4) og rør 6 (pH 10): blåsvarte.
+6. Etter 8 min: Prøv en dråpe fra rør 1 og en fra rør 3 på jod. Flytt begge rørene over i badet på 37 °C. → Begge prøvene er blåsvarte.
+7. Vent 6 min, ta rørene opp og drypp 3 dråper jodløsning i hvert. → Det kalde røret blir nå **gult**, men det varme er fortsatt blåsvart. Kulde bremser enzymet, varme ødelegger det.
+
+**Endret.** Alle seks rørene går i samme runde. Før trengte forsøket tre runder og ni rør, og det rekker ingen på 50 minutter. Rør 1 og 3 prøves med en dråpe på urglass, så de samme rørene kan varmes videre.
 
 **Ligninger.** `2C₆H₁₀O₅(aq) + H₂O(l) → C₁₂H₂₂O₁₁(aq)`
 
@@ -164,15 +173,16 @@ Et britisk oppgavesett bruker 50 s som tid ved pH 6 med sterkere enzym ([SME-AMY
 **Kilde.** [PB-AMYLASE] [WJEC-AMYLASE] [LECTIO-SPYTT] [SME-AMYLASE]
 
 **Motorbehov.**
-*Virker i dag.* Alle stegene er kjørt i labverdenen: tre begerglass som vannbad (sporet `bad`), reagensrør, pipettering og jodprøve. Resultatene er de i tabellen. Kald, varm og flyttet prøve oppfører seg riktig, også at varmen ødelegger enzymet for godt.
+*Virker i dag.* Hele forsøket er skrevet, og kravene er grønne: tre begerglass som vannbad (sporet `bad`), reagensrør, pipettering og jodprøve. Resultatene er de i tabellen. Kald, varm og flyttet prøve oppfører seg riktig, også at varmen ødelegger enzymet for godt.
 - Prøvene i punkt 4 er også prøvd: 0,1 mL jodløsning på hvert urglass og `pipetter` 0,05 mL fra røret. Svart etter 0, 1, 2 og 3 min, oransje etter 4 min.
-- Hver runde på 8 min med fire rør tar ca. 7 s å regne ut. Del opp forsøket, eller kjør alle rørene i samme runde.
+- Hele forsøket med seks rør tar 12–16 s å regne ut på en maskin med mye annet arbeid. En ledig kjerne er ikke målt. Rør og urglass med jod koster mest, så skriptet tømmer dem som er ferdig avlest.
 - `nice -n 10 node tools/kjemi/lek.ts --glass 25 "5 mL stivelseslosning" "1 mL amylaselosning" vent:120 --hver 30` viser at pH stiger fra 7,0 til 8,1 uten buffer. Buffer må derfor være med.
 
 *Mangler.*
 1. **Dryppebrett** (12 hull, à 1 mL) i katalogen. I dag må skriptet bruke seks urglass, som tar stor plass.
 2. **Mellomfargene.** I virkeligheten går fargen med jod fra blåsvart til fiolett, rødbrun og gul, fordi kjedene blir gradvis kortere. Motoren går rett fra svart til gul, selv om teksten i `amylase-stivelse` lover fiolett og brunt. Forslag: et mellomstoff `dekstrin` med eget jodkompleks (topp ca. 520–540 nm, rødbrunt), dannet fra stivelse og videre spaltet til maltose med samme fartslov.
-3. **Små prøver.** Handlingen `pipetter` med 0,05 mL bør vises som én dråpe fra dråpetelleren.
+3. **Jod stopper ikke enzymet.** Prøvene på urglassene blekner fra svart til gult av seg selv etter 7–10 min, fordi amylasen arbeider videre i jodet. I virkeligheten hemmer jod enzymet, og prøvene kan sammenliknes når serien er ferdig. Meldt til motoren.
+4. **Små prøver.** Handlingen `pipetter` med 0,05 mL bør vises som én dråpe fra dråpetelleren.
 
 ---
 
@@ -246,7 +256,7 @@ Planten lager like mye oksygen: 17 µmol · 24,5 mL/mmol = **0,4 mL O₂**. Det 
 - Sukker består av molekyler uten ladning. De blir ikke til ioner i vann, så sukkervann leder ikke.
 - Syrer er også molekyler, men de reagerer med vann og lager ioner. Saltsyre gjør det fullt ut og leder godt. Bare litt over 1 % av etansyremolekylene i 0,1 mol/L eddiksyre gjør det, og løsningen leder dårlig.
 
-**Utstyr.** `batteri` 9; `bryter`; `lyspaere` 6; `multimeter`; `elektrodeholder`; `elektrode` (`C`) ×2; `begerglass` 100 ×8; `konduktivitetsmaler`; `sproyteflaske`; `vekt`; `spatel`; `glasstav`; `malesylinder` 100; metallstrimler av kobber, sink og jern (mangler som ledd i kretsen)
+**Utstyr.** `batteri` 9; `bryter`; `lyspaere` 6; `multimeter`; `elektrodeholder`; `elektrode` (`C`) ×2; `begerglass` 100 ×8; `konduktivitetsmaler`; `sproyteflaske`; `vekt`; `spatel`; `glasstav`; `malesylinder` 100; `elektrode` av kobber, sink og jern som metallstrimler
 **Kjemikalier.**
 - `NaCl` fast, 30 g i beger 1
 - `H2O` 60 mL i beger 2
@@ -258,8 +268,8 @@ Planten lager like mye oksygen: 17 µmol · 24,5 mL/mmol = **0,4 mL O₂**. Det 
 - `springvann` 60 mL i beger 8
 
 **Framgangsmåte → observasjon.**
-1. Koble batteri, bryter, lyspære, multimeter (mA) og de to karbonelektrodene i serie. Hold elektrodene mot hverandre et øyeblikk. → Pæra lyser. Kretsen virker, og grafitt leder strøm.
-2. Klem en strimmel av kobber, sink og jern inn mellom ledningene etter tur. → Pæra lyser like sterkt hver gang. Alle metaller leder.
+1. Koble batteri, bryter, lyspære og multimeter (mA) i serie. Klem de to løse krokodilleklemmene på samme karbonstav, og slutt bryteren et øyeblikk. → Pæra lyser, og amperemeteret viser 300 mA. Kretsen virker, og grafitt leder strøm.
+2. Bytt ut karbonstaven med en strimmel av kobber, sink og jern etter tur. → Pæra lyser like sterkt hver gang, 300 mA. Alle metaller leder.
 3. Sett elektrodene ned i det faste saltet og slutt bryteren. → Pæra er mørk, og amperemeteret viser **0 mA**.
 4. Skyll og tørk elektrodene. Prøv destillert vann. → Mørkt, 0,02 mA.
 5. Prøv saltløsningene. Hold bryteren sluttet i bare 5 sekunder. → 0,10 mol/L: mørk pære, men **110 mA**. 1,0 mol/L: Pæra **lyser**, 220 mA. Det bobler ved elektrodene og lukter svakt av klor.
@@ -267,20 +277,24 @@ Planten lager like mye oksygen: 17 µmol · 24,5 mL/mmol = **0,4 mL O₂**. Det 
 7. Prøv saltsyre og etansyre med samme konsentrasjon. → Saltsyra får pæra til å **lyse svakt** (190 mA). Med etansyra er den mørk (7 mA).
 8. Mål alle løsningene med ledningsevnemåleren og sett dem i rekkefølge. → Måleren skiller også mellom løsningene som ikke tenner pæra.
 
+**Endret.** Løsningen på 1,0 mol/L lages av det destillerte vannet som nettopp ble prøvd. Da ser eleven at salt og vann ikke leder hver for seg, men sammen. Løsningen er 3,5 g i 60 mL vann.
+Punkt 8 måler med skylling mellom hver prøve, fra dårligst til best leder, så rester betyr minst mulig.
+
 **Ligninger.** `NaCl(s) → Na⁺(aq) + Cl⁻(aq)` ; `C₁₂H₂₂O₁₁(s) → C₁₂H₂₂O₁₁(aq)` ; `HCl(g) + H₂O(l) → H₃O⁺(aq) + Cl⁻(aq)` ; `CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)`
 
 **Måledata (motor, 20 °C, 9 V-batteri og 6 V-pære).** Lysstyrke 1 er normal styrke.
 
 | Prøve | Lysstyrke | Strøm | Ledningsevne | Tabellverdi ved 25 °C |
 |---|---|---|---|---|
+| karbonstav, kobber, sink, jern | 1,6 | 301 mA | – | – |
 | NaCl, fast | 0 | 0 mA | 0 | – |
 | destillert vann | 0 | 0,02 mA | 0,0008 mS/cm | – |
-| springvann | 0 | 1,3 mA | 0,09 mS/cm | – |
+| springvann | 0 | 1,4 mA | 0,08 mS/cm | – |
 | sakkarose, 10 g i 60 mL (0,44 mol/L) | 0 | 0,02 mA | 0,0007 mS/cm | – |
 | etansyre 0,10 mol/L | 0 | 7 mA | 0,47 mS/cm | 0,52 (beregnet) |
-| NaCl 0,10 mol/L | 0 | 110 mA | 9,5 mS/cm | 10,7 ([LENNTECH](https://www.lenntech.com/data-sheets/filmtec-conductivity-solutions-l.pdf)) |
+| NaCl 0,10 mol/L | 0 | 109 mA | 9,4 mS/cm | 10,7 ([LENNTECH](https://www.lenntech.com/data-sheets/filmtec-conductivity-solutions-l.pdf)) |
 | HCl 0,10 mol/L | 0,27 | 190 mA | 35 mS/cm | 39,2 ([LENNTECH]) |
-| NaCl 1,0 mol/L | 0,57 | 220 mA | 75 mS/cm | – |
+| NaCl 1,0 mol/L | 0,57 | 218 mA | 72 mS/cm | – |
 
 Ledningsevnen er rundt 10 % lavere ved 20 °C enn ved 25 °C, så motoren stemmer med tabellen. Mønsteret er det samme som i en demonstrasjon fra University of Oregon: Fast salt og fast sukker gir ikke lys, saltløsning gir sterkt lys, sukkerløsning ikke lys og 1 mol/L eddiksyre svakt lys ([OREGON-LED](https://cider.uoregon.edu/node/379), større pære og høyere spenning enn her).
 
@@ -296,11 +310,12 @@ Klorgass på 5 s: 0,22 A · 5 s = 1,1 C. n = 1,1/(2 · 96 485) = 5,7 µmol, elle
 **Motorbehov.**
 *Virker i dag.* Alt i tabellen er kjørt i labverdenen: `batteri` 9 → `bryter` → `lyspaere` 6 → `elektrode` C i `elektrodeholder` på `begerglass` 100 med 60 mL → `multimeter` i stilling mA → tilbake. Elektroder i tørt salt gir brutt krets, slik det skal være. Motoren melder også klorlukt og bobler.
 - Bruk 9 V-batteri og **6 V-pære**. Pæra på 2,5 V ryker på 9 V. Med 4,5 V-batteri og 2,5 V-pære lyser 1,0 mol/L NaCl svakt (0,27) og 0,10 mol/L HCl knapt (0,08).
-- Avlesningen `vis` på multimeteret er i ampere også når det står på mA. Bruk 0,18–0,26 i betingelsen `maler`, ikke 180–260.
+- Multimeteret i stilling mA leses av i mA, også i betingelsen `maler` (180–260). Tidligere var avlesningen i ampere.
+- Metallene: Begge ledningene settes på den ene kontakten til strimmelen (`klemme`). Da går strømmen gjennom selve klemma, og alle strimlene gir samme strøm. Det er riktig svar for metaller, men en tråd med stor motstand kan ikke prøves slik.
 - Holderen må løftes av begeret før noe kan tilsettes. Bytt derfor beger, eller løft holderen med `løsne`.
 
 *Mangler.*
-1. **Metall som ledd i kretsen** (punkt 1 og 2). `elektrode` har bare én kontakt (`klemme`), så en strimmel kan ikke stå mellom to ledninger. Gi `elektrode` en kontakt til i den andre enden (`spiss`), med motstand regnet fra materiale og mål (en kobberstrimmel på 100 × 15 × 1 mm har 0,1 mΩ). Uten dette kan skriptet bare vise en vanlig ledning i lukket krets.
+1. **To kontakter på strimmelen** (punkt 1 og 2). `elektrode` har bare én kontakt (`klemme`), så begge ledningene må sitte på samme sted. Gi `elektrode` en kontakt til i den andre enden (`spiss`), med motstand regnet fra materiale og mål (en kobberstrimmel på 100 × 15 × 1 mm har 0,1 mΩ).
 2. To elektroder som berører hverandre, bør slutte kretsen (kontrollen i punkt 1). Lav prioritet. Inntil da kan skriptet kontrollere kretsen ved å koble ledningen forbi elektrodene.
 
 ---
@@ -324,9 +339,9 @@ RSC bruker ca. 2 g av hvert karbonat og 10 mL kalkvann ([RSC-KARBONAT](https://e
 
 **Framgangsmåte → observasjon.**
 1. Vei et tørt reagensrør, tilsett 2,00 g natron og vei igjen. → Noter begge massene.
-2. Fest røret på skrå i klemma med åpningen litt ned, så vannet som dannes, ikke renner tilbake på det varme glasset. Sett i proppen, og led slangen ned i 5 mL kalkvann. → Klart kalkvann.
+2. Fest røret i klemma med åpningen litt lavere enn bunnen, så vannet som dannes, ikke renner tilbake på det varme glasset. Sett i proppen, og led slangen ned i 5 mL kalkvann. → Klart kalkvann.
 3. Tenn brenneren med blå flamme og varm forsiktig. → Etter et halvt minutt bobler det i kalkvannet, som blir **melkehvitt**. Det dugger øverst i røret. Pulveret er fortsatt hvitt, men «koker» av gass.
-4. Varm i 4 min til. **Ta slangen opp av kalkvannet før du slår av brenneren.** → Boblingen avtar og stopper.
+4. Varm til det slutter å boble, etter 2–3 min. **Ta slangen opp av kalkvannet før du slår av brenneren.** → Boblingen avtar og stopper.
 5. La røret bli kaldt og vei det. → Innholdet veier **1,26 g**. 0,74 g er borte.
 6. Gjenta med 1,00 g kobberkarbonat og nytt kalkvann. → Det grønne pulveret blir **svart** fra bunnen og oppover. Kalkvannet blir hvitt.
 7. La røret bli kaldt og vei det. → Innholdet veier **0,72 g**.
@@ -350,7 +365,9 @@ Kalkvann, 5 mL med 0,02 mol/L, felles helt av 0,10 mmol CO₂, altså bare **2,5
 **Kilde.** [RSC-KARBONAT] [NETZSCH-141] [QUT-MALAKITT] [OAK-NATRON]
 
 **Motorbehov.**
-*Virker i dag.* Alt er kjørt i labverdenen med reagensrør i `klemme` (vinkel 60 eller 100 grader), brenner i sporet `under`, propp og slange til kalkvann.
+*Virker i dag.* Alt er kjørt i labverdenen med reagensrør i `klemme`, brenner i sporet `under`, propp og slange til kalkvann.
+- Skriptet bruker vinkel 95 grader, altså åpningen så vidt ned. **Endret** fra 100 grader, for motoren varmer ikke rør som peker mer nedover. Meldt til motoren.
+- I skriptet: Kalkvannet er hvitt etter 21 s, boblingen stopper etter 2 min 11 s, og innholdet veier 1,26 g. Kobberkarbonat: hvitt kalkvann etter 1 min, alt svart etter 6 min 51 s, innholdet veier 0,73 g.
 - NaHCO₃ 2,00 g, `gass` 1 og `luft` 1: 0,27 g igjen etter 90 s, alt spaltet etter 120 s, 1,262 g Na₂CO₃. Innholdet veide 1,29 g etter 5 min avkjøling (med gass og litt fukt). Med standardinnstillingen (`gass` 0,8, `luft` 0,6) tar det 3 min.
 - Cu₂(OH)₂CO₃ 1,00 g i full flamme: 48 % spaltet etter 2,5 min, 88 % etter 5 min og 94 % etter 6 min. Kalkvannet blir blakt etter ca. 1 min.
 - Tilbakeslag virker: Med 10 mL kalkvann, 4 min oppvarming og slangen nede ble 5 mL sugd inn i røret, med faremelding. Med 5 mL kalkvann suges bare 0,5 mL inn, fordi `sugTilbake` stopper når det er mindre enn 5 mL igjen i glasset.
@@ -455,18 +472,22 @@ Mengdene er de samme som i et dansk undervisningsopplegg, der røret varmes i ca
 1. Slå på avtrekket. Vei opp 2,0 g ammoniumklorid og 2,0 g kalsiumhydroksid, bland dem godt og ha blandingen i et tørt reagensrør. → Det lukter svakt av ammoniakk allerede før du varmer.
 2. Fest røret på skrå i klemma og varm forsiktig med blå flamme. → Det dugger øverst i røret. Lukta blir stikkende.
 3. Hold et fuktig, rødt lakmuspapir over åpningen, og deretter et fuktig universalpapir. → Lakmuspapiret blir **blått**. Universalpapiret viser pH ca. **11**.
-4. Sett i proppen og led gassen gjennom slangen til erlenmeyerkolben med 0,5 mL konsentrert saltsyre. → Det dannes **tett, hvit røyk** som legger seg som hvitt pulver i kolben.
+4. Stikk slangen ned i erlenmeyerkolben med 0,5 mL konsentrert saltsyre, og sett så proppen i røret. → Det dannes **tett, hvit røyk** som legger seg som hvitt pulver i kolben.
 5. Flytt slangen til en tørr rundkolbe og fyll den med ammoniakk i 1–2 min. Slå av brenneren, og ta proppen ut av reagensrøret. → Ingenting å se. Gassen er fargeløs.
-6. Sprøyt 2 mL vann inn i rundkolben, sett straks i en propp med slange, og sett enden av slangen ned i vannet med fenolftalein. → Vannet stiger i slangen av seg selv og strømmer inn i kolben. Der blir det **rødfiolett**. Etter ca. ett minutt stopper det.
+6. Sprøyt 2 mL vann inn i rundkolben, sett straks i en propp med slange, og sett enden av slangen ned i vannet med fenolftalein. → Vannet stiger i slangen av seg selv og strømmer inn i kolben. Der blir det **rødfiolett**. Vannet i begeret blir også rosa, for proppen presser litt ammoniakk ut gjennom slangen. Etter ca. ett minutt går det mye saktere.
+   Gjør begerglasset med fenolftalein klart på forhånd. Kolben må ikke stå åpen mer enn et par sekunder.
 7. Mål pH i vannet i kolben. → Ca. 11.
 
 **Ligninger.** `2NH₄Cl(s) + Ca(OH)₂(s) → CaCl₂(s) + 2NH₃(g) + 2H₂O(g)` ; `NH₃(aq) + H₂O(l) ⇌ NH₄⁺(aq) + OH⁻(aq)` ; `NH₃(g) + HCl(g) → NH₄Cl(s)`
 
+**Endret.** Punkt 4: Slangen skal på plass før proppen settes i det varme røret. Gassen må ha en vei ut, ellers stiger trykket.
+Punkt 6: En åpen kolbe mister ammoniakk hele tiden, i motoren rundt 3 % i sekundet. Da fenolftaleinet ble gjort klart mens kolben sto åpen, ble det sugd inn bare 38 mL. Med alt klart på forhånd og kolben åpen i ca. tre sekunder ble det 66–68 mL.
+
 **Måledata.** Reaksjonen NH₃ + HCl → NH₄Cl frigjør 176 kJ/mol ([SACHSEN-NH4CL](https://cms.sachsen.schule/fileadmin/_special/gruppen/807/Ammoniumchlorid.pdf)). Ved 0 °C løser 1 L vann 1176 L ammoniakk ([WURZBURG-NH3](https://www.chemie.uni-wuerzburg.de/fileadmin/08020000/pdf/erlebnis/ammoniakspringbrunnen.pdf)).
-Motor: Med 1,0 g av hvert stoff var 80 % av ammoniumkloridet brukt opp etter 105 s. Med 2,0 g av hvert var halvparten brukt etter 2 min. Rundkolben fikk 30 % ammoniakk etter 90 s og sugde inn 65 mL vann på 30 s og 90 mL på 60 s, pH 11,1.
+Motor: Med 1,0 g av hvert stoff var 80 % av ammoniumkloridet brukt opp etter 105 s. Med 2,0 g av hvert var halvparten brukt etter 2 min. Rundkolben fikk 30 % ammoniakk etter 90 s. I skriptet, der kolben står åpen i ca. tre sekunder, suges det inn 66–68 mL på 60 s, pH 11,1. En tidligere kjøring, før skriptet fantes, ga 90 mL.
 
 **Regneeksempel.** 2,0 g NH₄Cl: n = 2,0/53,49 = 37,4 mmol. 2,0 g Ca(OH)₂: n = 2,0/74,09 = 27,0 mmol. Det trengs bare halvparten så mange mol kalsiumhydroksid, 18,7 mmol, så ammoniumkloridet bestemmer. Det kan gi 37,4 mmol NH₃ = 0,0374 · 24,5 = **0,92 L** gass, nok til å fylle kolben tre ganger.
-Rundkolben på 250 mL rommer 320 mL til randen. Er 30 % av gassen ammoniakk, kan vannet i beste fall fylle 0,30 · 320 = **96 mL**. Motoren ga 90 mL.
+Rundkolben på 250 mL rommer 320 mL til randen. Er 30 % av gassen ammoniakk, kan vannet i beste fall fylle 0,30 · 320 = **96 mL**. Typisk blir det 60–80 mL.
 Slipper all ammoniakken ut i et klasserom på 200 m³, blir det 0,92 L/200 000 L = 4,6 ppm. Grenseverdien er 15 ppm. Rett over røret er det langt mer.
 **HMS.** Læreren gjør forsøket i avtrekk med vernebriller og hansker. Ammoniakk er giftig å puste inn og etser øyne og luftveier. Grenseverdien er 15 ppm (11 mg/m³) over en dag og 50 ppm over 15 minutter. For hydrogenklorid er 5 ppm en grense som aldri skal overskrides ([AT-GRENSE](https://www.arbeidstilsynet.no/regelverk/forskrifter/forskrift-om-tiltaks--og-grenseverdier/8/1/)). Lukt aldri direkte over røret. Konsentrert saltsyre er sterkt etsende og ryker. Varm aldri et rør som er tett, og ta proppen ut av røret før du tar av slangen: Blandingen lager gass en stund etter at flammen er slukket. **Avfall.** La røret bli kaldt i avtrekket. Løs restene i mye vann, nøytraliser med fortynnet saltsyre og hell i vasken.
 **Spørsmål.** Hvorfor må lakmuspapiret være fuktig? → Ammoniakk må løse seg i vann for å lage hydroksidioner. ;; Hva består den hvite røyken av? → Små korn av ammoniumklorid, NH₄Cl. ;; Hvorfor stiger vannet opp i kolben av seg selv? → Gassen løser seg i vannet, trykket i kolben faller, og lufttrykket utenfor presser vann inn. ;; Hvorfor bør kolben som samler opp gassen, stå opp ned? → Ammoniakk er lettere enn luft og stiger. ;; Hvorfor skal man ikke bruke ammoniumgjødsel og kalk på åkeren samtidig? → Basen driver ut ammoniakk, og nitrogenet går tapt til lufta.
@@ -494,15 +515,16 @@ Slipper all ammoniakken ut i et klasserom på 200 m³, blir det 0,92 L/200 000 L
 |---|---|---|---|
 | 1 | Brennbar mat på holder: `nott` med `BRENSEL`-verdier, massetap, kullrest, tenning, modeller | N31 | middels, bygger på lysene |
 | 2 | Vannplante `hornblad` med fotosyntese og celleånding, hvit `lampe` og folie; hvitt lys skilt fra UV | N28 | stort |
-| 3 | `elektrode` med to kontakter, så en metallstrimmel kan være ledd i kretsen | N29 | lite |
+| 3 | `elektrode` med to kontakter, så strømmen går gjennom hele metallstrimmelen | N29 (går i dag med begge klemmene på samme sted) | lite |
 | 4 | Varmere reagensrør i brennerflammen (400–500 °C i stedet for 285 °C) | N30, og flere forsøk med gløding | lite, men må etterprøves i alle brennerforsøk |
-| 5 | Raskere regning når det bobler jevnt (gjæring 5–8 s per kolbe) | N26, N27 | middels |
+| 5 | Jod skal stoppe amylase | N27 | lite |
 | 6 | Falskt tilbakeslag når propp og slange settes på med `straks`; tilbakeslag også når det er under 5 mL igjen; meldingen bare for varmt glass | N30, N32 | lite |
 | 7 | Omvendt kolbe i klemme og oppsamling av gass som er lettere enn luft | N32, også hydrogen | middels |
 | 8 | Dryppebrett med 12 hull | N27, også fellinger og indikatorer | lite |
 | 9 | Temperaturoptimum for gjær rundt 40 °C | N26 | lite |
 | 10 | Dekstrin med rødbrun jodfarge | N27 | lite |
 | 11 | Ammoniakkspringvann med stråle | N32 | stort |
+| 12 | Varme i reagensrør som peker mer enn 5 grader nedover | N30 | lite |
 
 ## Kilder
 

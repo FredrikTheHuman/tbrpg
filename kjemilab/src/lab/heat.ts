@@ -227,6 +227,7 @@ function plater(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater> 
       const flat = utstyr(b.type).tags.includes('flatbunn') && gap < 1e-3, luft = 1e-4 * Math.PI * g.R * g.R;
       const U = p.material === 'isopor' ? 15 : p.material === 'porselen' ? 130 : 180, UA = flat ? U * g.bunn * 1e-4 : gap < 2.5e-3 ? Math.max(0.35 * U * g.bunn * 1e-4, 35 * luft) : luftspalte(gap) * luft; // en rund bunn får varmen gjennom luftspalten og som stråling
       const q = UA * (s.T + 273.15 - b.mix.state.T);
+      if (!flat && s.varme > 100 && b.mix.harPolar && utstyr(b.type).tags.includes('kolbe') && (w.rt(b.id).mem.rundT = (w.rt(b.id).mem.rundT ?? 0) + dt) > 90) w.meldSjelden('rundbunn', 1e9, 'info', `${stor(w.navnB(b))} får bare varme gjennom lufta over plata, så det går sakte. Skru opp plata, eller bruk et varmt vannbad.`, b.id);
       if (Math.abs(q) > 0.05) { w.rt(b.id).heatW += q; w.rt(b.id).aktivTil = Math.max(w.rt(b.id).aktivTil, w.t + 1); ut += q; }
       if (s.ror > 0) {
         const iBadet = [...w.objects.values()].filter((x) => x.mix && w.rt(x.id).mem.bad?.x?.kar === b); // magneten i en kolbe som henger i badet, blir også med rundt

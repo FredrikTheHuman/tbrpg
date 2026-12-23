@@ -45,3 +45,4 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 32. Punkt 1 er fortsatt der: lyse, firkantede felt ved elektrodene i farget løsning (appen-elektrolyse-med-gassoppsamling-og-indikator.png).
 33. Panelet «I løsningen» viser etanol øverst (fra indikatoren), og løst nitrogen og oksygen. Vis først ionene og stoffene som betyr noe for reaksjonen. Løsemiddelspor og luftgasser hører hjemme under «Vis alle».
 34. Teksten «Fenolftalein (fargeløs lakton) avgir protoner til basen» er for teknisk for ungdomsskolen. Den bør hete «Fenolftalein» i meldinger og nøytralisasjonen av H₃O⁺ og OH⁻ bør stå først.
+35. Forslagene i skrivefeltet: «15 mL 0,1 M s» foreslår svovelblomme, sot og stekeolje. Når teksten har volum og konsentrasjon, skal bare stoffer som finnes som løsning foreslås, og de vanligste først (saltsyre, svovelsyre, salpetersyre, sølvnitrat …).

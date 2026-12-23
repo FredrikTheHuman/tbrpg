@@ -50,6 +50,16 @@ export const HALOGEN: Substance[] = [
     beskrivelse: 'Fargeløs, flyktig væske med eterlukt. Primært halogenalkan som gir etanol med hydroksidioner.', paaHylla: true,
   },
   {
+    id: '1,2-dikloretan', formula: 'C2H4Cl2', navn: '1,2-dikloretan',
+    trivial: ['etylendiklorid', 'etylenklorid'], synonymer: ['1,2-dichloroethane', 'ethylene dichloride', 'EDC', 'DCE', 'CH2ClCH2Cl', 'ClCH2CH2Cl'], cas: '107-06-2',
+    fase: 'l', tetthet: 1.253, smp: -35.7, kp: 83.5, Hf: -166.8, Cp: 128.4, dHfus: 8.83, dHvap: 31.98,
+    klasse: ['organisk', 'løsemiddel'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
+    brenner: { Tign: 440, flamme: 'gul med grønn kant', flammepunkt: 13 },
+    aq: { stoich: { '1,2-dikloretan': 1 }, s: [[0, 0.92], [20, 0.87], [30, 0.89]] },
+    ghs: ['GHS02', 'GHS06', 'GHS07', 'GHS08'], H: ['H225', 'H302', 'H315', 'H319', 'H331', 'H335', 'H350'], signal: 'Fare',
+    beskrivelse: 'Fargeløs, brannfarlig væske med søtlig lukt, tyngre enn vann. Dannes når eten reagerer med klor og er råstoff for PVC. Kreftframkallende.', paaHylla: true,
+  },
+  {
     id: '1,2-dibrometan', formula: 'C2H4Br2', navn: '1,2-dibrometan',
     trivial: ['etylendibromid'], synonymer: ['1,2-dibromoethane', 'ethylene dibromide', 'CH2BrCH2Br', 'BrCH2CH2Br'], cas: '106-93-4',
     fase: 'l', tetthet: 2.168, smp: 10, kp: 131.3, Hf: -79.2, Cp: 136, dHfus: 10.9, dHvap: 34.77,

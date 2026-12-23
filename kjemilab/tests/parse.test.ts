@@ -219,7 +219,7 @@ describe('søk', () => {
     ['druesukker', 'glukose'], ['C-vitamin', 'askorbinsyre'], ['natron', 'NaHCO3'], ['soda', 'Na2CO3'], ['koksalt', 'NaCl'], ['salt', 'NaCl'], ['sukker', 'sakkarose'], ['kalkvann', 'kalkvann'], ['batterisyre', 'batterisyre'], ['plumbo', 'plumbo'],
     ['NaOH', 'NaOH'], ['naoh', 'NaOH'], ['CuSO4', 'CuSO4'], ['CuSO₄·5H₂O', 'CuSO4_5H2O'], ['H2SO4', 'H2SO4'], ['CO', 'CO'], ['Co', 'Co'], ['C2H5OH', 'etanol'], ['CH3CH2OH', 'etanol'],
     ['sodium chloride', 'NaCl'], ['sulfuric acid', 'H2SO4'], ['64-17-5', 'etanol'], ['7647-14-5', 'NaCl'], ['jern(III)klorid', 'FeCl3_6H2O'], ['FeCl3', 'FeCl3'], ['jern 3 klorid heksahydrat', 'FeCl3_6H2O'], ['jern-III-klorid 6H2O', 'FeCl3_6H2O'],
-    ['roedkaal', 'rodkalsaft'], ['rodkal', 'rodkalsaft'], ['bromtymolblå', 'bromtymolblatt'], ['phenolphthalein', 'fenolftalein'], ['fenoftalein', 'fenolftalein'], ['natriumklroid', 'NaCl'], ['kaliumpermangant', 'KMnO4'], ['svovlsyre', 'H2SO4'],
+    ['roedkaal', 'rodkal'], ['rodkal', 'rodkal'], ['rødkålsaft', 'rodkalsaft'], ['bromtymolblå', 'bromtymolblatt'], ['phenolphthalein', 'fenolftalein'], ['fenoftalein', 'fenolftalein'], ['natriumklroid', 'NaCl'], ['kaliumpermangant', 'KMnO4'], ['svovlsyre', 'H2SO4'],
     ['kaliumpermanganatet', 'KMnO4'], ['jodet', 'I2'], ['gjær', 'gjaer'], ['asprin', 'acetylsalisylsyre'], ['toluen', 'toluen'],
   ])('«%s» → %s', (q, id) => expect(topp(q)).toBe(id));
   it('viser både pentahydratet og det vannfrie saltet for kobbersulfat', () => {

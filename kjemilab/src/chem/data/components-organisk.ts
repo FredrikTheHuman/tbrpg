@@ -156,6 +156,7 @@ export const COMPONENTS_ORGANISK: ComponentDef[] = [
   { id: 'tetraklormetan', formula: 'CCl4', charge: 0, navn: 'tetraklormetan', Hf: -134.2, kow: 2000 },
   { id: 'trijodmetan', formula: 'CHI3', charge: 0, navn: 'trijodmetan', Hf: -161.1, kow: 1500, bandsOrg: [{ nm: 347, eps: 2170, fwhm: 55 }, { nm: 420, eps: 60, fwhm: 60 }] },
   { id: 'brometan', formula: 'C2H5Br', charge: 0, navn: 'brometan', Hf: -96.5, kow: 164 },
+  { id: '1,2-dikloretan', formula: 'C2H4Cl2', charge: 0, navn: '1,2-dikloretan', Hf: -166.8, kow: 30 },
   { id: '1,2-dibrometan', formula: 'C2H4Br2', charge: 0, navn: '1,2-dibrometan', Hf: -79.2, kow: 519 },
   { id: '1-klorbutan', formula: 'C4H9Cl', charge: 0, navn: '1-klorbutan', Hf: -191.1, kow: 1020 },
   { id: '1-brombutan', formula: 'C4H9Br', charge: 0, navn: '1-brombutan', Hf: -146.8, kow: 1470 },

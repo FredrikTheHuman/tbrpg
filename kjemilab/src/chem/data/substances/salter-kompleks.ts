@@ -25,7 +25,7 @@ export const KOMPLEKSSALTER: Substance[] = [
   {
     id: 'KSCN', formula: 'KSCN', navn: 'kaliumtiocyanat', cas: '333-20-0', fase: 's', klasse: ['salt'],
     trivial: ['kaliumrodanid', 'rhodankalium'], synonymer: ['potassium thiocyanate', 'potassium rhodanide'], tetthet: 1.88, smp: 173, Hf: -200.2, Cp: 88.5,
-    aq: { stoich: { 'K+': 1, 'SCN-': 1 }, s: [[0, 177], [10, 198], [20, 224], [30, 255], [40, 289], [60, 372], [80, 492], [90, 571], [100, 675]] }, etanol: 8,
+    aq: { stoich: { 'K+': 1, 'SCN-': 1 }, s: [[0, 177], [10, 198], [20, 224], [30, 255], [40, 289], [60, 372], [80, 492], [90, 571], [100, 675]] }, etanol: 8, aceton: 20.8,
     farge: '#fdfdfd', former: ['krystaller'], losning: { vanlige: [0.002, 0.05, 0.1, 0.5] }, flammefarge: { hex: '#b98cff', navn: 'lys fiolett' },
     ghs: ['GHS07'], H: ['H302', 'H312', 'H332', 'H412'], signal: 'Advarsel',
     beskrivelse: 'Fargeløse, vanntiltrekkende krystaller som avkjøler vannet når de løses. Gir blodrød farge med jern(III)-ioner, selv i svært små mengder.', paaHylla: true,

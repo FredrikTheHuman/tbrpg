@@ -5,6 +5,9 @@ import type { Losning, System } from './solver.ts';
 import { forkort, lagLigning as raaLigning } from './ligning.ts';
 import { hexToLinear, linearToSrgb } from './spectra.ts';
 
+/** Navnet uten forklaringen i parentes bak: «fenolftalein (fargeløs lakton)» heter fenolftalein i en melding. Romertall og ladning hører til navnet. */
+export const artsnavn = (navn: string): string => navn.replace(/ \([^()]*\p{L}{3}[^()]*\)$/u, '');
+
 /** Arter uten formel som navn ('luminol-', 'antocyaninH+') får ladningen hevet de også. */
 export const lagLigning: typeof raaLigning = (...a) => raaLigning(...a).replace(/([A-Za-zæøå0-9₀-₉)])([-+])(?=\()/g, (_, f: string, z: string) => f + (z === '+' ? '⁺' : '⁻'));
 

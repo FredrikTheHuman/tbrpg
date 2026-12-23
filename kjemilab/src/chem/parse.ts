@@ -93,7 +93,7 @@ export function vurderKonsentrasjon(s: Substance, M: number, T = 20): string | u
   return `${stor(s.navn)} er tungtløselig: en mettet løsning er bare ${tall(+maks.toPrecision(2))} mol/L ${ved}. Resten blir liggende uløst.`;
 }
 
-const TYPISK: Record<SubstanceId, number> = { HCl: 1, H2SO4: 1, HNO3: 1, NaOH: 1, KOH: 1, NH3: 2, etansyre: 1, H2O2: 0.88 };
+const TYPISK: Record<SubstanceId, number> = { HCl: 1, H2SO4: 1, HNO3: 1, NaOH: 1, KOH: 1, NH3: 2, etansyre: 1, metansyre: 23.4, H2O2: 0.88 };
 /** Konsentrasjonen vi velger når brukeren ikke har oppgitt noen. */
 function typisk(s: Substance): number {
   const v = s.losning?.vanlige ?? [];

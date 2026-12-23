@@ -9,7 +9,7 @@ import { kjentLosning, nyhet, nyRuntime, step, type Runtime } from './engine.ts'
 import { config } from './config.ts';
 import { visual } from './visual.ts';
 import { analyse } from './analyse.ts';
-import { lagLigning, stor } from './tekst.ts';
+import { artsnavn, lagLigning, stor } from './tekst.ts';
 
 /** cm² per gram for et stoff med tetthet ca. 3 g/cm³; metaller i kjente dimensjoner er regnet ut fra geometrien. */
 export const FLATE: Record<Form, number> = {
@@ -443,6 +443,7 @@ export class Mixture {
     for (const id of e.keys()) { const x = -d(id); if (id !== 'H+' && id !== 'OH-' && x > mx) { mx = x; fra = id; } }
     if (!fra || mx < 0.3 * Math.max(h, o)) return;
     const sf = this.db.spes.get(fra)!; let til = '', best = 0;
+    if (Object.keys(sf.stoich).some((k) => this.db.indikatorer.has(k))) return; // omslaget meldes som fargeskifte
     const kjerne = (st: Record<string, number>) => Object.keys(st).filter((k) => k !== 'H+').map((k) => k + st[k]).sort().join();
     for (const id of e.keys()) if (id !== fra && kjerne(this.db.spes.get(id)!.stoich) === kjerne(sf.stoich) && d(id) > best) { best = d(id); til = id; }
     if (!til || !kjerne(sf.stoich)) return;
@@ -455,8 +456,8 @@ export class Mixture {
     // Korresponderende base til en sterk syre (Cl⁻, NO₃⁻) tar ikke opp protoner i det eleven vil kalle en nøytralisasjon.
     const lgK = (id: string) => this.db.data.species.find((q) => q.id === id)?.logK ?? 0;
     if (h > o && dh > 0 && lgK(til) < lgK(fra)) return;
-    if (h > o && dh > 0) legg(lagLigning({ ['aq:' + fra]: -1, 'aq:H+': -dh, ['aq:' + til]: 1, H2O: -dw }), h / dh, `${stor(sf.navn)} tar opp protoner fra syren.`);
-    else if (o >= h && dh < 0) legg(lagLigning({ ['aq:' + fra]: -1, 'aq:H+': -dh, ['aq:' + til]: 1, H2O: -dw }, { basisk: true }), o / -dh, `${stor(sf.navn)} avgir protoner til basen.`);
+    if (h > o && dh > 0) legg(lagLigning({ ['aq:' + fra]: -1, 'aq:H+': -dh, ['aq:' + til]: 1, H2O: -dw }), h / dh, `${stor(artsnavn(sf.navn))} tar opp protoner fra syren.`);
+    else if (o >= h && dh < 0) legg(lagLigning({ ['aq:' + fra]: -1, 'aq:H+': -dh, ['aq:' + til]: 1, H2O: -dw }, { basisk: true }), o / -dh, `${stor(artsnavn(sf.navn))} avgir protoner til basen.`);
   }
 
   // ------------------------------------------------------------ uttak

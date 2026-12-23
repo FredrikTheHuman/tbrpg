@@ -13,7 +13,7 @@ import { feiltekst, kjorForsok, type Rapport } from './handbok-rigg.ts';
 const TID = 300_000;
 const VM = 24.5; // L/mol ved 25 °C
 /** Stoffmengder som ingen instrumenter viser, lagret etter hvert steg: 'kolbe2|aq:etanol' → [steg 1, steg 2, …] i mol. */
-const MENGDER = ['kolbe2|aq:etanol', 'kolbe3|aq:etanol', 'ror1|aq:stivelse', 'ror2|aq:maltose', 'ror3|aq:stivelse', 'ror5|aq:stivelse', 'ror6|aq:stivelse', 'rundkolbe|g:NH3'];
+const MENGDER = ['kolbe2|aq:etanol', 'kolbe3|aq:etanol', 'ror1|aq:stivelse', 'ror2|aq:maltose', 'ror3|aq:stivelse', 'ror4|aq:stivelse', 'ror5|aq:stivelse', 'ror6|aq:stivelse', 'rundkolbe|g:NH3'];
 const VOLUM = ['rundkolbe'];
 interface Kjoring { r: Rapport; n: Record<string, number[]>; V: Record<string, number[]> }
 const rapporter = new Map<string, Kjoring>();
@@ -78,6 +78,8 @@ describe('naturfag del 3: elevens utregning stemmer med fasiten', () => {
     // Fem dråper à 0,05 mL av 8 mL er tatt ut underveis (3 %).
     naer(n['ror2|aq:maltose'][3] * 342.3, 0.053, 5);
     const start = 0.05 / 162.1;
+    // Kontrollen uten enzym mister ingenting. (Jodet binder litt av stivelsen i steg 5, så vi ser på steg 4.)
+    naer(n['ror4|aq:stivelse'][3], start, 1);
     // Igjen etter 5 min: pH 4 omtrent 73 %, pH 10 omtrent 91 %. Etter 8 min: isvann omtrent 64 %, 80 °C omtrent 57 %.
     mellom(n['ror5|aq:stivelse'][3] / start, 0.6, 0.85); mellom(n['ror6|aq:stivelse'][3] / start, 0.8, 0.98);
     mellom(n['ror1|aq:stivelse'][5] / start, 0.5, 0.8); expect(n['ror3|aq:stivelse'][5] / start).toBeGreaterThan(0.4);

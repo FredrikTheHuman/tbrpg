@@ -305,7 +305,7 @@ const WINKLER: Forsok = {
     },
   ],
   resultat: [
-    'Luftet vann brukte 11,30 mL tiosulfat. n(S₂O₃²⁻) = 0,0100 mol/L · 0,01130 L = 0,1130 mmol, og n(O₂) = 0,1130 mmol / 4 = 0,0283 mmol. Det var i 100 mL, så konsentrasjonen er 0,283 mmol/L · 32,00 g/mol = 9,0 mg/L.',
+    'Luftet vann brukte 11,60 mL − 0,25 mL = 11,35 mL tiosulfat. n(S₂O₃²⁻) = 0,0100 mol/L · 0,01135 L = 0,1135 mmol, og n(O₂) = 0,1135 mmol / 4 = 0,0284 mmol. Det var i 100 mL, så konsentrasjonen er 0,284 mmol/L · 32,00 g/mol = 9,1 mg/L.',
     'Reagensene tok også plass. De 140 mL vann ble til 145 mL i flaska, så vi må gange med 145/140. Det gir 9,4 mg/L. Metningen ved 20 °C er 9,1 mg/L. Vannet er altså mettet, slik det skal være når det har stått i lufta. Vi fikk 3 % for mye, for det var noen milliliter luft igjen i halsen på flaska.',
     'Det kokte vannet brukte bare 0,85 mL. Den samme utregningen gir 0,7 mg/L. Så godt som alt oksygenet forsvant da vannet kokte. Det lille vi finner, kom tilbake da vannet ble helt over i flaska.',
     'Ørret trenger minst 5–6 mg/L for å trives. Det luftede vannet er godt nok, men det kokte ville ikke holdt liv i den.',
@@ -811,11 +811,11 @@ const BRENSELCELLE: Forsok = {
   id: 'brenselcelle',
   tittel: 'Brenselcelle: vann blir til strøm igjen',
   niva: 'kjemi2', tema: 'Elektrokjemi',
-  ingress: 'Først spalter du vann med strøm. Så snur du det hele, og lar gassene lage strøm.',
+  ingress: 'Først spalter du vann med strøm. Så snur du det hele og lar gassene lage strøm.',
   minutter: 75, vanskelighet: 2,
   hensikt: 'Lage hydrogen og oksygen ved elektrolyse, bruke gassene i en brenselcelle, og finne ut hvor mye av energien du får tilbake.',
   bakgrunn: [
-    'Når hydrogen brenner, går elektronene rett fra hydrogenet til oksygenet, og energien blir til varme. I en brenselcelle skjer den samme reaksjonen på to steder. Hydrogenet gir fra seg elektroner ved den ene elektroden, og oksygenet tar imot dem ved den andre. På veien må elektronene gå gjennom ledningen, og der kan de gjøre et arbeid.',
+    'Når hydrogen brenner, går elektronene rett fra hydrogenet til oksygenet, og energien blir til varme. I ei brenselcelle skjer den samme reaksjonen på to steder. Hydrogenet gir fra seg elektroner ved den ene elektroden, og oksygenet tar imot dem ved den andre. På veien må elektronene gå gjennom ledningen, og der kan de gjøre et arbeid.',
     'Reaksjonen 2H₂ + O₂ → 2H₂O er den motsatte av elektrolysen av vann. Derfor kan det samme utstyret gjøre begge deler: Først bruker vi strøm til å lage gassene, og så får vi strøm tilbake. Elektroden som var minuspol under elektrolysen, er minuspol nå også. Bare strømmen snur.',
     'Standardspenningen er 1,23 V ved 25 °C. I praksis måler du mindre, selv når det ikke går strøm. Oksygenmolekylet er tungt å få i gang, så reaksjonen ved oksygenelektroden er langsom. Platina er en katalysator for begge reaksjonene.',
     'Når du kobler på en motstand, faller spenningen. Litt går tapt i å drive de langsomme reaksjonene, litt i motstanden i løsningen. Tar du ut for mye strøm, rekker ikke gassen å løse seg og nå fram til platinaet, og da stuper spenningen. Mellom de to ytterpunktene er det en belastning som gir størst effekt.',
@@ -838,7 +838,7 @@ const BRENSELCELLE: Forsok = {
       'Slå av strømforsyningen før du kobler om ledninger.',
     ],
     vernebriller: true, hansker: true,
-    avfall: 'Hell svovelsyra tilbake på flaska, og bruk den neste gang. Skyll platinaelektrodene i destillert vann.',
+    avfall: 'Hell svovelsyra tilbake på flaska, og bruk den neste gang. Slipp ut gassene én sylinder om gangen, under avtrekket eller ved et åpent vindu. Skyll platinaelektrodene i destillert vann.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'reagensflaske', id: 'syreflaske', storrelse: '500', at: [-0.4, -0.12], etikett: 'H₂SO₄ 1,0 M', innhold: [{ sub: 'H2SO4', M: 1, mL: 500 }] },
@@ -847,7 +847,7 @@ const BRENSELCELLE: Forsok = {
     { a: 'ta-fram', type: 'elektrode', id: 'hydrogen', state: { sub: 'Pt' }, at: [-0.34, 0.12], etikett: 'Pt (H₂)' },
     { a: 'ta-fram', type: 'malesylinder', id: 'ror_o2', storrelse: '10', at: [-0.22, -0.1], etikett: 'O₂' },
     { a: 'ta-fram', type: 'malesylinder', id: 'ror_h2', storrelse: '10', at: [-0.15, -0.1], etikett: 'H₂' },
-    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.38, -0.1], state: { U: 0, Imaks: 0.1, pa: false } },
+    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.38, -0.1], state: { U: 0, Imaks: 0.15, pa: false } },
     { a: 'ta-fram', type: 'multimeter', id: 'volt', at: [-0.15, 0.09], state: { modus: 'V' }, etikett: 'V' },
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [0.14, 0.09], state: { modus: 'mA' }, etikett: 'mA' },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.3, 0.12] },
@@ -883,8 +883,8 @@ const BRENSELCELLE: Forsok = {
       forvent: [{ hva: 'Det er ingen gass i sylindrene', c: og(viser('ror_o2', 0, 0.1), viser('ror_h2', 0, 0.1)) }],
     },
     {
-      tekst: 'Koble plusspolen på strømforsyningen til oksygenelektroden og minuspolen til hydrogenelektroden. Koble voltmeteret over de to. Still inn 6 V med en strømgrense på 0,10 A. Slå på, og start klokka.',
-      tips: 'Strømgrensen holder strømmen på 0,10 A hele tida. Da er det lett å regne ut ladningen etterpå.',
+      tekst: 'Koble plusspolen på strømforsyningen til oksygenelektroden og minuspolen til hydrogenelektroden. Koble voltmeteret over de to. Still inn 6 V med en strømgrense på 0,15 A. Slå på, og start klokka.',
+      tips: 'Strømgrensen holder strømmen på 0,15 A hele tida. Da er det lett å regne ut ladningen etterpå.',
       handlinger: [
         { a: 'kamera', mot: ['kar', 'strom', 'volt'], vinkel: [4, 20] },
         led('strom.pluss', 'oksygen.klemme'), led('strom.minus', 'hydrogen.klemme'),
@@ -896,9 +896,9 @@ const BRENSELCELLE: Forsok = {
         les('strom', 'Strøm under elektrolysen'), les('volt', 'Spenning under elektrolysen'),
       ],
       observer: 'Det bobler fra begge elektrodene, og mest fra den som er koblet til minus.',
-      ferdig: og(tilstand('strom', 'pa', true), viser('strom', 0.08, 0.12)),
+      ferdig: og(tilstand('strom', 'pa', true), viser('strom', 0.1, 0.2)),
       forvent: [
-        { hva: 'Strømmen er 0,10 A', c: viser('strom', 0.095, 0.105) },
+        { hva: 'Strømmen er 0,15 A', c: viser('strom', 0.145, 0.155) },
         { hva: 'Det dannes hydrogen ved minus og oksygen ved pluss', c: og(hendt('elektrode:H+/H2:red', 'ror_h2'), hendt('elektrode:O2/H2O:oks', 'ror_o2')) },
       ],
     },
@@ -913,13 +913,13 @@ const BRENSELCELLE: Forsok = {
       observer: 'Hydrogensylinderen fylles dobbelt så fort som oksygensylinderen.',
       ferdig: og(viser('ror_h2', 8.8, 99), tilstand('strom', 'pa', false)),
       forvent: [
-        { hva: 'Det tok 680–750 s, slik Faradays lov sier', c: viser('klokke', 680, 750) },
+        { hva: 'Det tok 455–505 s, slik Faradays lov sier', c: viser('klokke', 455, 505) },
         { hva: 'Det er halvparten så mye oksygen: 4,5 ± 0,5 mL', c: viser('ror_o2', 4, 5) },
       ],
     },
     {
       tekst: 'Koble strømforsyningen helt fra. La voltmeteret stå, vent ett minutt, og les av.',
-      tips: 'Nå er det ingen spenningskilde igjen i kretsen, bare to platinatråder med hver sin gass rundt.',
+      tips: 'Nå er det ingen strømforsyning i kretsen lenger, bare to platinaelektroder med hver sin gass rundt.',
       handlinger: [
         { a: 'kamera', mot: ['kar', 'volt'], avstand: 0.7, vinkel: [2, 18] },
         { a: 'koble-fra', fra: 'strom', til: 'oksygen' }, { a: 'koble-fra', fra: 'strom', til: 'hydrogen' },
@@ -927,7 +927,7 @@ const BRENSELCELLE: Forsok = {
         les('volt', 'Tomgangsspenning'),
       ],
       observer: 'Voltmeteret viser over 1 V, og tallet holder seg. Du har laget ei brenselcelle.',
-      ferdig: og({ t: 'maler', obj: 'volt', min: 0.8, max: 1.23 }, tilstand('strom', 'pa', false)),
+      ferdig: og({ t: 'tid', s: 20 }, viser('volt', 0.8, 1.23), tilstand('strom', 'pa', false)),
       forvent: [{ hva: 'Tomgangsspenningen er 0,95–1,15 V', c: viser('volt', 0.95, 1.15) }],
     },
     {
@@ -938,7 +938,7 @@ const BRENSELCELLE: Forsok = {
         led('oksygen.klemme', 'ampere.pluss'),
         ...MOTSTANDER.flatMap((R, i): Action[] => [...belast(R, ohm(R)), ...(i < MOTSTANDER.length - 1 ? [{ a: 'koble-fra', fra: `r${R}` } as Action] : [])]),
       ],
-      observer: 'Jo mindre motstand, desto lavere spenning. Strømmen øker først, men til slutt vil den ikke bli større, uansett hvor liten motstanden er.',
+      observer: 'Jo mindre motstand, desto lavere spenning. Strømmen øker mye i begynnelsen, men fra 100 Ω til 47 Ω blir den nesten ikke større.',
       ferdig: og(viser('ampere', 1.5, 20), { t: 'maler', obj: 'volt', min: 0.02, max: 0.35 }),
       forvent: [
         { hva: 'Med 47 Ω er spenningen falt under 0,3 V', c: viser('volt', 0.08, 0.3) },
@@ -946,7 +946,7 @@ const BRENSELCELLE: Forsok = {
       ],
     },
     {
-      tekst: 'Bytt til 100 Ω igjen. Les av hydrogenvolumet, og la cella gå i 30 minutter. Les av volumene på nytt.',
+      tekst: 'Bytt til 100 Ω igjen. Les av hydrogenvolumet, og la cella gå i 15 minutter. Les av volumene på nytt.',
       tips: 'Bruk tida til å tegne grafen: spenning og effekt mot strøm.',
       handlinger: [
         { a: 'koble-fra', fra: 'r47' },
@@ -954,19 +954,25 @@ const BRENSELCELLE: Forsok = {
         les('ror_h2', 'Hydrogen før'), les('ror_o2', 'Oksygen før'),
         { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true),
         { a: 'kamera', mot: 'kar', avstand: 0.55, vinkel: [6, 12] },
-        { a: 'vent', s: 1800, fart: 200 },
-        les('ampere', 'Strøm etter 30 min'), les('ror_h2', 'Hydrogen etter'), les('ror_o2', 'Oksygen etter'),
+        { a: 'vent', s: 900, fart: 120 },
+        les('ampere', 'Strøm etter 15 min'), les('ror_h2', 'Hydrogen etter'), les('ror_o2', 'Oksygen etter'),
       ],
       observer: 'Væska har steget litt i hydrogensylinderen. Gassen er brukt opp og blitt til vann, og det er den som driver strømmen.',
-      ferdig: og(viser('klokke', 1700, 1e6), hendt('elektrode:H+/H2:oks', 'ror_h2')),
+      ferdig: og(viser('klokke', 850, 1e6), hendt('elektrode:H+/H2:oks', 'ror_h2')),
       forvent: [
         { hva: 'Hydrogenet oksideres ved minuspolen', c: hendt('elektrode:H+/H2:oks', 'ror_h2') },
-        { hva: 'Det er brukt 0,5–1,2 mL hydrogen', c: viser('ror_h2', 7.7, 8.6) },
+        { hva: 'Det er brukt 0,2–0,6 mL hydrogen', c: viser('ror_h2', 8.3, 8.85) },
         { hva: 'Cella leverer fortsatt 2–4 mA', c: viser('ampere', 2, 4) },
       ],
     },
   ],
-  resultat: ['—'],
+  resultat: [
+    'Elektrolysen: Q = I · t = 0,150 A · 476 s = 71,4 C. Hvert hydrogenmolekyl trenger to elektroner, så n(H₂) = 71,4 C / (2 · 96 485 C/mol) = 0,370 mmol. Ved 20 °C er det 0,370 mmol · 24,1 L/mol = 8,9 mL. Vi leste av 9,0 mL. Oksygenvolumet var 4,1 mL, litt under halvparten, for noe av oksygenet løste seg i syra.',
+    'Vi brukte energien E = U · Q = 4,83 V · 71,4 C = 345 J.',
+    'Effekten er P = U²/R. Den er 0,05 mW med 10 kΩ, 0,36 mW med 1 kΩ, 0,63 mW med 470 Ω, 1,0 mW med 220 Ω, 1,2 mW med 100 Ω og 0,7 mW med 47 Ω. Tegner du P mot I, får du en kurve med en topp nær 100 Ω.',
+    'Ladningen gikk inn ved 4,83 V og kommer ut igjen ved 0,34 V når belastningen er 100 Ω. Selv om vi bruker all gassen, får vi bare 0,34/4,83 = 7 % av energien tilbake. I ekte anlegg er tallet omtrent 30–40 %.',
+    'På 15 minutter ved 3,4 mA gikk det 3,1 C. Det svarer til 0,38 mL hydrogen, og sylinderen viste 0,4 mL mindre. Med denne strømmen ville hydrogenet vart i 71,4 C / 0,0034 A = 21 000 s, nesten seks timer.',
+  ],
   ligninger: ['H₂(g) → 2H⁺(aq) + 2e⁻', 'O₂(g) + 4H⁺(aq) + 4e⁻ → 2H₂O(l)', '2H₂(g) + O₂(g) → 2H₂O(l)'],
   sporsmal: [
     { q: 'Hvorfor er tomgangsspenningen lavere enn 1,23 V?', a: 'Reduksjonen av oksygen er så langsom at oksygenelektroden ikke når likevektspotensialet sitt, selv på platina.' },
@@ -981,6 +987,203 @@ const BRENSELCELLE: Forsok = {
     'Forurensninger setter seg på platinaet og gjør det til en dårligere katalysator.',
   ],
   relatert: ['elektrolyse-samle-gass', 'elektrolyse-vann', 'daniell-celle', 'blyakkumulator'],
+};
+
+// ================================================================ E25
+
+/** Lad cella med fast strøm, og les av spenningen på de tidene som er oppgitt. Etter den siste kobles strømforsyningen helt fra. */
+const lad = (I: number, navn: string, avles: number[], fart: number): Action[] => [
+  { a: 'kamera', mot: ['kar', 'strom', 'volt'], vinkel: [4, 22] },
+  { a: 'nullstill', id: 'klokke' },
+  sett('strom', 'Imaks', I), sett('strom', 'U', 4),
+  led('strom.pluss', 'pluss.klemme'), led('strom.minus', 'minus.klemme'),
+  sett('strom', 'pa', true), sett('klokke', 'gar', true),
+  ...avles.flatMap((t): Action[] => [{ a: 'vent', til: viser('klokke', t, 1e6), fart, maks: 600 }, les('volt', `Ladespenning, ${navn}, ${t} s`)]),
+  les('strom', `Ladestrøm, ${navn}`),
+  sett('strom', 'pa', false), sett('klokke', 'gar', false),
+  { a: 'koble-fra', fra: 'strom', til: 'pluss' }, { a: 'koble-fra', fra: 'strom', til: 'minus' },
+];
+/** Lad ut gjennom 10 Ω til spenningen er under 1 V, og ta tida. */
+const ladUt = (navn: string, avles: number[]): Action[] => [
+  { a: 'kamera', mot: ['kar', 'volt', 'motstand', 'klokke'], vinkel: [2, 26] },
+  { a: 'nullstill', id: 'klokke' },
+  led('pluss.klemme', 'motstand.a'), led('motstand.b', 'minus.klemme'),
+  sett('klokke', 'gar', true),
+  ...avles.flatMap((t): Action[] => [{ a: 'vent', til: viser('klokke', t, 1e6), fart: 4, maks: 200 }, les('volt', `Utladespenning, ${navn}, ${t} s`)]),
+  { a: 'vent', til: viser('volt', -0.5, 1), fart: 4, maks: 600 },
+  sett('klokke', 'gar', false),
+  les('klokke', `Utladetid, ${navn}`),
+  { a: 'koble-fra', fra: 'motstand' },
+];
+
+const BLYAKKUMULATOR: Forsok = {
+  id: 'blyakkumulator',
+  tittel: 'Blyakkumulatoren: lading, utlading og virkningsgrad',
+  niva: 'kjemi2', tema: 'Elektrokjemi',
+  ingress: 'Lag ei celle fra et bilbatteri av to blyplater og svovelsyre. Lad den opp, bruk den, og sjekk hvor mye du får igjen.',
+  minutter: 60, vanskelighet: 2,
+  hensikt: 'Lade opp ei celle av to blyplater, bruke den som batteri og sammenlikne ladning og energi inn og ut.',
+  bakgrunn: [
+    'Dette er en lærerdemonstrasjon i skolen. Bly er giftig, så elever gjør forsøket bare her i simulatoren.',
+    'Sender du strøm gjennom to blyplater i svovelsyre, får plata ved plusspolen først et lag av hvitt blysulfat, og det blir så til brunt bly(IV)oksid, PbO₂. Plata ved minuspolen forblir blankt bly. Nå er platene ulike, og da har du et batteri.',
+    'Når cella leverer strøm, går alt den andre veien: Begge platene får blysulfat. Bly(IV)oksid tar opp elektroner ved plusspolen, og bly gir dem fra seg ved minuspolen. Et batteri som kan lades om igjen på denne måten, kalles en akkumulator.',
+    'Cella gir omtrent 2 V. Et bilbatteri har seks slike celler etter hverandre, og det blir 12 V. Så høy spenning burde fått vannet til å spaltes, men på bly går gassutviklingen svært tregt. Først når blysulfatet er brukt opp, har strømmen ikke noe annet å gjøre. Da begynner cella å gasse.',
+    'Ladningsutbyttet er ladningen du får ut, delt på ladningen du sendte inn. Energiutbyttet er lavere, for spenningen er høyere når du lader enn når du lader ut, og E = U · Q.',
+  ],
+  utstyr: [
+    { type: 'begerglass', navn: 'Begerglass, 250 mL' },
+    { type: 'malesylinder', navn: 'Målesylinder, 250 mL' },
+    { type: 'elektrode', navn: 'Blyplate, 4 cm bred', antall: 2 },
+    { type: 'stromforsyning', navn: 'Strømforsyning med strømgrense' },
+    { type: 'multimeter', navn: 'Multimeter' },
+    { type: 'motstand', navn: 'Motstand, 10 Ω' },
+    { type: 'lyspaere', navn: 'Lyspære i sokkel, 2,5 V' },
+    { type: 'stoppeklokke', navn: 'Stoppeklokke' },
+    { type: 'reagensflaske', navn: 'Reagensflaske med svovelsyre' },
+  ],
+  kjemikalier: [{ hva: { sub: 'H2SO4', M: 1, mL: 200 }, navn: 'Svovelsyre, H₂SO₄, 1,0 mol/L', mengde: '200 mL' }],
+  hms: {
+    tekst: [
+      'Bly er giftig og reproduksjonsskadelig og hoper seg opp i kroppen. I skolen er dette bare en lærerdemonstrasjon. Elever gjør forsøket i simulatoren.',
+      'Læreren bruker hansker og vernebriller, tar bare i platene med hansker, og vasker hendene etterpå.',
+      'Når cella gasser, dannes det knallgass og en fin tåke av syre. Lad i avtrekk, og hold flammer og gnister unna.',
+      'Svovelsyre på 1 mol/L er etsende.',
+    ],
+    vernebriller: true, hansker: true, avtrekk: true,
+    avfall: 'Plater, syre og skyllevann samles som blyavfall. Ingenting av dette skal i vasken.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'reagensflaske', id: 'syreflaske', storrelse: '250', at: [-0.4, -0.12], etikett: 'H₂SO₄ 1,0 M', innhold: [{ sub: 'H2SO4', M: 1, mL: 250 }] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '250', at: [-0.27, -0.1] },
+    { a: 'ta-fram', type: 'begerglass', id: 'kar', storrelse: '250', at: [0, -0.02] },
+    { a: 'ta-fram', type: 'elektrode', id: 'pluss', storrelse: 'plate', state: { sub: 'Pb' }, at: [-0.32, 0.06], etikett: 'Pb +' },
+    { a: 'ta-fram', type: 'elektrode', id: 'minus', storrelse: 'plate', state: { sub: 'Pb' }, at: [-0.32, 0.14], etikett: 'Pb −' },
+    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.38, -0.1], state: { U: 0, Imaks: 0.5, pa: false } },
+    { a: 'ta-fram', type: 'multimeter', id: 'volt', at: [-0.13, 0.13], state: { modus: 'V' }, etikett: 'V' },
+    { a: 'ta-fram', type: 'motstand', id: 'motstand', storrelse: '10', at: [0.03, 0.18], etikett: '10 Ω' },
+    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.16, 0.16] },
+    { a: 'ta-fram', type: 'lyspaere', id: 'paere', storrelse: '2.5', at: [0.28, 0.16] },
+    { a: 'kamera', mot: ['syreflaske', 'kar', 'strom'], vinkel: [4, 18] },
+  ],
+  steg: [
+    {
+      tekst: 'Mål opp 200 mL svovelsyre, 1,0 mol/L, og hell den i begerglasset. Sett ned de to blyplatene uten at de er borti hverandre. Koble voltmeteret mellom dem.',
+      handlinger: [
+        { a: 'kamera', mot: ['syreflaske', 'sylinder', 'kar'], vinkel: [-2, 14] },
+        { a: 'hell', fra: 'syreflaske', til: 'sylinder', mL: 200 },
+        { a: 'hell', fra: 'sylinder', til: 'kar' },
+        { a: 'plasser', id: 'pluss', i: 'kar' },
+        { a: 'plasser', id: 'minus', i: 'kar' },
+        { a: 'kamera', mot: ['kar', 'volt'], avstand: 0.6, vinkel: [2, 18] },
+        led('volt.pluss', 'pluss.klemme'), led('volt.minus', 'minus.klemme'),
+        { a: 'vent', s: 5, fart: 1 },
+        les('volt', 'Spenning før lading'),
+      ],
+      observer: 'Voltmeteret viser null. To like plater i samme løsning er ikke noe batteri.',
+      ferdig: og(mer('kar', 180), { t: 'plassert', obj: 'pluss', i: 'kar' }, { t: 'plassert', obj: 'minus', i: 'kar' }),
+      forvent: [{ hva: 'Det er ingen spenning', c: viser('volt', -0.05, 0.05) }],
+    },
+    {
+      tekst: 'Koble strømforsyningen til de to platene, og lad med 0,50 A i fem minutter.',
+      tips: 'Denne første ladingen kalles formering. Den lager laget av bly(IV)oksid som cella trenger for å virke.',
+      handlinger: [
+        ...lad(0.5, 'formering', [60, 180, 300], 20),
+        { a: 'kamera', mot: 'kar', avstand: 0.45, vinkel: [10, 12] },
+        { a: 'vent', s: 3, fart: 1 },
+      ],
+      observer: 'Plata ved pluss blir brun. Det bobler av hydrogen fra den andre, og etter et par minutter bobler det fra den brune også.',
+      ferdig: og(hendt('elektrode:PbO2/PbSO4:oks', 'kar'), viser('klokke', 280, 1e6)),
+      forvent: [
+        { hva: 'Blysulfat er oksidert til bly(IV)oksid ved pluss', c: hendt('elektrode:PbO2/PbSO4:oks', 'kar') },
+        { hva: 'Cella gasser: Vannet spaltes også', c: og(hendt('elektrode:H+/H2:red', 'kar'), hendt('elektrode:O2/H2O:oks', 'kar')) },
+      ],
+    },
+    {
+      tekst: 'La cella stå i ett minutt med strømforsyningen koblet fra. Les av tomgangsspenningen.',
+      handlinger: [
+        { a: 'kamera', mot: ['kar', 'volt'], avstand: 0.6, vinkel: [2, 18] },
+        { a: 'vent', s: 60, fart: 10 },
+        les('volt', 'Tomgangsspenning'),
+      ],
+      observer: 'Voltmeteret viser omtrent 2 V, mye mer enn du får av kobber og sink.',
+      ferdig: og({ t: 'tid', s: 20 }, viser('volt', 1.8, 2.3)),
+      forvent: [{ hva: 'Tomgangsspenningen er 1,95–2,10 V', c: viser('volt', 1.95, 2.1) }],
+    },
+    {
+      tekst: 'Koble motstanden på 10 Ω mellom platene, og start klokka. Les av spenningen hvert 20. sekund. Stopp klokka og koble fra når spenningen er under 1 V.',
+      tips: 'Med 1,8 V over 10 Ω går det 0,18 A. Så lenge spenningen er jevn, er det lett å regne ut ladningen: Q = U/R · t.',
+      handlinger: ladUt('etter formering', [5, 20, 40, 60, 80, 100]),
+      observer: 'Spenningen holder seg på omtrent 1,8 V lenge. Så stuper den på omtrent et halvt minutt. Da er laget på en av platene brukt opp.',
+      ferdig: og(viser('klokke', 30, 1e6), viser('volt', -0.5, 1.99), hendt('elektrode:PbO2/PbSO4:red', 'kar')),
+      forvent: [{ hva: 'Bly(IV)oksid er redusert til blysulfat', c: hendt('elektrode:PbO2/PbSO4:red', 'kar') }],
+    },
+    {
+      tekst: 'Runde 1: Lad med 0,10 A i to minutter. Lad så ut gjennom 10 Ω, og ta tida.',
+      tips: 'Les av spenningen underveis i ladingen også. Den trenger du når du skal regne ut energien.',
+      handlinger: [...lad(0.1, 'runde 1', [10, 60, 120], 15), { a: 'vent', s: 10, fart: 3 }, ...ladUt('runde 1', [5, 20, 40, 60])],
+      observer: 'Du får ut omtrent like mye ladning som du sendte inn. Det bobler nesten ikke.',
+      ferdig: og({ t: 'tid', s: 120 }, viser('klokke', 45, 1e6), tilstand('strom', 'Imaks', 0.1), viser('volt', -0.5, 1.99)),
+      forvent: [{ hva: 'Utladingen varer i 60–75 s: Over 90 % av ladningen kommer ut', c: viser('klokke', 60, 75) }],
+    },
+    {
+      tekst: 'Runde 2: Lad med 0,10 A i fire minutter, dobbelt så lenge. Lad ut på samme måte.',
+      handlinger: [...lad(0.1, 'runde 2', [10, 40, 80, 120, 160, 200, 240], 25), { a: 'vent', s: 10, fart: 3 }, ...ladUt('runde 2', [5, 20, 40, 60, 80, 100])],
+      observer: 'Utladingen varer lenger, men ikke dobbelt så lenge. Mot slutten av ladingen steg spenningen, og det begynte å boble.',
+      ferdig: og({ t: 'tid', s: 240 }, viser('klokke', 75, 1e6), viser('volt', -0.5, 1.99)),
+      forvent: [{ hva: 'Utladingen varer i 80–115 s', c: viser('klokke', 80, 115) }],
+    },
+    {
+      tekst: 'Runde 3: Lad med 0,10 A i åtte minutter. Lad ut på samme måte.',
+      handlinger: [...lad(0.1, 'runde 3', [10, 60, 120, 180, 240, 300, 360, 420, 480], 40), { a: 'vent', s: 10, fart: 3 }, ...ladUt('runde 3', [5, 20, 40, 60, 80, 100])],
+      observer: 'Utladingen varer ikke lenger enn sist. Alt blysulfatet var brukt opp, og resten av strømmen gikk med til å spalte vann.',
+      ferdig: og({ t: 'tid', s: 480 }, viser('klokke', 75, 1e6), viser('volt', -0.5, 1.99)),
+      forvent: [{ hva: 'Utladingen varer fortsatt bare i 80–115 s: Under halvparten av ladningen kommer ut', c: viser('klokke', 80, 115) }],
+    },
+    {
+      tekst: 'Lad en siste gang med 0,10 A i fire minutter. Koble lyspæra mellom platene, og se hvor lenge den lyser.',
+      handlinger: [
+        ...lad(0.1, 'pæra', [120, 240], 25),
+        { a: 'kamera', mot: ['kar', 'paere', 'volt'], avstand: 0.65, vinkel: [6, 16] },
+        { a: 'nullstill', id: 'klokke' },
+        led('pluss.klemme', 'paere.pluss'), led('paere.minus', 'minus.klemme'),
+        sett('klokke', 'gar', true),
+        { a: 'vent', s: 5, fart: 1 },
+        les('volt', 'Spenning med pære'),
+        { a: 'vent', til: { t: 'tilstand', obj: 'paere', felt: 'lyser', max: 0.03 }, fart: 12, maks: 600 },
+        sett('klokke', 'gar', false),
+        les('klokke', 'Tid med lys'),
+      ],
+      observer: 'Pæra lyser jevnt i noen minutter. Så blir lyset svakere, og på kort tid er det slutt.',
+      ferdig: og(viser('klokke', 60, 1e6), hendt('elektrode:PbSO4/Pb:oks', 'kar'), viser('volt', -0.5, 1.9)),
+      forvent: [{ hva: 'Pæra lyste i 2–6 minutter', c: viser('klokke', 120, 360) }],
+    },
+  ],
+  graf: { x: 'tid', kilde: 'klokke', y: ['volt'], xNavn: 'Tid (s)', yNavn: 'Spenning (V)' },
+  resultat: [
+    'Ladningen inn er Q = I · t. I runde 1 er det 0,10 A · 120 s = 12,0 C, i runde 2 24,0 C og i runde 3 48,0 C.',
+    'Ladningen ut finner du med strømmen I = U/R i hvert tidsrom. I runde 1 var gjennomsnittsspenningen 1,62 V i 73 s. Det gir 1,62 V / 10 Ω · 73 s = 11,8 C. I runde 2 og 3 kom det ut omtrent 19 C begge gangene.',
+    'Ladningsutbyttet er 98 % i runde 1, 79 % i runde 2 og 39 % i runde 3. Kapasiteten til disse platene er altså omtrent 19 C, og alt som lades inn utover det, er bortkastet.',
+    'Energien er summen av U · I · t. Runde 1 tok 24 J inn og ga 19 J ut, et energiutbytte på 80 %. I runde 2 er det 61 % og i runde 3 bare 25 %.',
+    '12,0 C tilsvarer 12,0 C / (2 · 96 485 C/mol) = 0,062 mmol bly(IV)oksid, altså 15 mg. De 29 C som gikk tapt i runde 3, har spaltet 0,15 mmol vann, knapt 3 mg.',
+  ],
+  ligninger: [
+    'Pb(s) + PbO₂(s) + 2H₂SO₄(aq) → 2PbSO₄(s) + 2H₂O(l)',
+    'PbO₂(s) + 4H⁺(aq) + SO₄²⁻(aq) + 2e⁻ → PbSO₄(s) + 2H₂O(l)',
+    'Pb(s) + SO₄²⁻(aq) → PbSO₄(s) + 2e⁻',
+  ],
+  sporsmal: [
+    { q: 'Hvorfor synker tettheten til syra i et bilbatteri når det lades ut?', a: 'Svovelsyre brukes opp, og det dannes vann. På verkstedet kan man måle tettheten og se hvor mye strøm det er igjen.' },
+    { q: 'Hvorfor blir utbyttet dårlig når cella lades lenge?', a: 'Når alt blysulfatet er omdannet, finnes det ikke mer å lade. Resten av strømmen spalter vann til hydrogen og oksygen.' },
+    { q: 'Hvor blir det av energien du ikke får igjen?', a: 'Noe blir til varme i cella, fordi det trengs høyere spenning til å lade enn den gir tilbake. Resten ligger i knallgassen som bobler bort.' },
+    { q: 'Hvilken plate er anode når cella leverer strøm?', a: 'Blyplata ved minus. Der oksideres bly til blysulfat. Under lading er det plussplata som er anode.' },
+    { q: 'Hvorfor skal gamle bilbatterier leveres inn?', a: 'Bly og syre er skadelig for naturen, men nesten alt blyet kan smeltes om og brukes i nye batterier.' },
+  ],
+  feilkilder: [
+    'Bare overflaten av platene deltar, så kapasiteten er liten. Den øker når cella lades og lades ut mange ganger.',
+    'Cella slutter ikke brått å lade og begynne å gasse. Overgangen er gradvis, og den er lett å overse.',
+    'Spenningen er ikke helt konstant under utladingen. Regner du med gjennomsnittet av målingene, blir feilen liten.',
+  ],
+  relatert: ['brenselcelle', 'daniell-celle', 'elektroplettering', 'galvanisk-celle-motor'],
 };
 
 // ================================================================ E28
@@ -1399,4 +1602,4 @@ const INDIKATOR: Forsok = {
   relatert: ['buffer', 'rodkal-indikator', 'titrerkurve-svak-syre', 'kc-jerntiocyanat'],
 };
 
-export const KJEMI2_C: Forsok[] = [WINKLER, PEROKSID, NERNST, BRENSELCELLE, FARTSLOV, INDIKATOR];
+export const KJEMI2_C: Forsok[] = [WINKLER, PEROKSID, NERNST, BRENSELCELLE, BLYAKKUMULATOR, FARTSLOV, INDIKATOR];

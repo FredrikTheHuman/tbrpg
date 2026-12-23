@@ -9,7 +9,7 @@ import { startHandling, type Driver } from './actions.ts';
 import { erBeholder, hvile, klemmeRotY, profilAv, randvolum, standardStorrelse, utstyr } from './catalog.ts';
 import { losKretser } from './circuits.ts';
 import { oppfylt } from './conditions.ts';
-import { flyttGass, proppvolum, tetthet } from './gasflow.ts';
+import { flyttGass, proppvolum, tetthet, tomtGlass } from './gasflow.ts';
 import { add, ENHET, klem, qMul, qY, qZ, rot, type Quat } from './geom.ts';
 import { varm, type flater } from './heat.ts';
 import type { GlassProfile } from './profiles.ts';
@@ -424,7 +424,7 @@ export class World {
       const naa = (r.hastTil ?? 0) > this.t || r.tentTil > this.t || (r.gassMLs > 1e-3 && !!r.mem.lukket) || !!mix.rt.flamme, travel = r.heatW !== 0 || r.stir > 0.02 || mix.rt.takt < 0.3;
       if (r.acc < (!aktiv ? 0.5 : naa ? HMAKS : travel ? 2 * HMAKS : Math.min(0.5, mix.rt.takt)) - 0.001) continue;
       const dt = r.acc; r.acc = 0;
-      if (mix.isEmpty && !harGass(mix)) { r.gassMLs = 0; continue; }
+      if (mix.isEmpty && !harGass(mix)) { tomtGlass(this, o, dt); continue; }
       const T0 = mix.state.T, lukk = tetthet(this, o);
       r.env = {
         Tamb: this.Tamb, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: Math.max(r.stir, (r.mem.ferskTil ?? -1) > this.t ? 0.5 : 0), capacity: (randvolum(o) - proppvolum(this, o)) / 1000,
