@@ -55,7 +55,8 @@ Radius: begerglass 100 mL 2,6 cm og 250 mL 3,6 cm, erlenmeyerkolbe 250 mL 4,2 cm
 - **Sitter noe i noe annet, går det an å utelate `at` i `ta-fram`** når neste handling er `plasser`. Tomt spor finnes selv; skriv `slot` når det er flere.
 - **`vent`**: bruk helst `til` med noe målbart, og sett `maks`. Uten `fart` raffes tiden automatisk, først sakte og så raskere.
   `fart: 1` når det skjer noe som skal ses. Et tall over 1 gir fast raffing. `vent` med `s` går på omtrent seks sekunder når `s` er stor.
-- **`kamera`**: `vinkel` er [sideveis, høyde] i grader. 0 er rett forfra, positiv sideveis er fra høyre, og høyde er over vannrett. `avstand` er i meter.
+- **`kamera`**: `vinkel` er [sideveis, høyde] i grader. 0 er rett forfra, positiv sideveis er fra høyre, og høyde er over vannrett. `avstand` er i meter. Er flere ting nevnt sammen med `avstand`, rygger kameraet til alle får plass over avspilleren. I «Vis meg» følger det dessuten etter når noe skjer utenfor bildet, så du trenger ikke en ny `kamera` hver gang en ting flyttes.
+- **`mørkt`** på et steg slukker lyset i rommet mens steget vises: `true` fra starten av steget, eller et tall for hvor mange handlinger som skal være gjort først. Lyset tennes igjen når neste steg ikke har det.
   Uten `avstand` får alt i `mot` plass. Gode valg er `[8, 14]` for et glass, `[0, 8]` for reagensrør og `[8, 0]` for avlesning av byrette.
 - **`si`** er fortellerstemmen. Bruk den bare til noe som ikke står i `tekst` eller `tips`.
 - **`les-av`** med `navn` gir en måling i rapporten og i journalen.
