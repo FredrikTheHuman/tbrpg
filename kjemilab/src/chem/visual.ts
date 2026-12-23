@@ -23,7 +23,9 @@ export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
   } else {
     const V = m.Vo;
     if (V > 0) for (const id in m.state.org) {
-      const i = m.db.info(id), sp = m.db.spes.get(i.aqSpecies ?? id), e = sp?.epsOrg ?? i.epsG, c = m.state.org[id] / V;
+      const i = m.db.info(id), sp = m.db.spes.get(i.aqSpecies ?? id), c = m.state.org[id] / V;
+      let e = sp?.epsOrg ?? i.epsG;
+      if (!e && i.s.aq) for (const k in i.s.aq.stoich) e ??= m.db.spes.get(k)?.eps; // fargestoff som er med i alkohollaget
       if (e) for (let k = 0; k < A.length; k++) A[k] += c * e[k];
     }
   }
@@ -36,6 +38,29 @@ function pakking(sub: string, form: string): number {
   return form === 'pulver' ? 0.5 : form === 'krystaller' ? 0.6 : form === 'spon' || form === 'fiber' ? 0.2 : 0.65;
 }
 
+/**
+ * Svevende partikler. Redusert spredningskoeffisient ≈ 0,15 · flate/volum (projisert flate A/4, Q ≈ 2, foroverrettet), per cm.
+ * Fargene blandes etter Kubelka og Munk: K/S = (1 − R)²/2R legges sammen, så litt svart (kvikksølv, kull) gjør hvitt grått.
+ */
+export function spredning(m: Mixture): { turb: number; farge: RGB } {
+  const s = m.state, V = (m.Vp + m.Vo) * 1000, ks: RGB = [0, 0, 0]; let turb = 0;
+  const legg = (c: RGB, t: number) => { turb += t; for (let k = 0; k < 3; k++) { const r = Math.max(0.012, c[k]); ks[k] += (t * (1 - r) ** 2) / (2 * r); } };
+  if (!(V > 1e-6)) return { turb: 0, farge: [1, 1, 1] };
+  for (const l of s.solids) if (l.susp > 0 && !l.smeltet) {
+    // Pulver er sjelden grovere enn 10–20 µm når det svever. Mørke korn stopper også lyset som ellers ville blitt spredt framover.
+    const i = m.db.info(l.sub), c = i.s.kolloidfarge && l.form === 'bunnfall' ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, true), A = l.form === 'pulver' ? Math.max(l.area, (2200 * l.mol * i.M) / (i.s.tetthet ?? 2.2)) : l.area;
+    // Kolloidale korn må vokse til de er store nok til å spre lys: den første halve mmol/L er nesten usynlig.
+    const vokst = l.form === 'bunnfall' && (i.s.flate?.bunnfall ?? 0) > 5e4 ? 1 - Math.exp(-(((l.mol / V) * 1e6 / 0.5) ** 2)) : 1;
+    legg(c, vokst * ((0.15 + 0.12 * (1 - Math.max(c[0], c[1], c[2]))) * A * l.susp) / V);
+  }
+  const Vp = m.Vp * 1000;
+  if (Vp > 1e-6) for (const k in s.aq) {
+    const q = m.db.comp.get(k)?.kolloid;
+    if (q && s.aq[k] > 0) legg(hexToLinear(q.farge), ((q.klarOver === undefined ? 1 : 0.05 + 0.95 / (1 + 10 ** ((m.pH ?? 7) - q.klarOver))) * q.spredning * s.aq[k] * 1000) / Vp);
+  }
+  return { turb, farge: turb > 0 ? (ks.map((v) => { const q = v / turb; return 1 + q - Math.sqrt(q * q + 2 * q); }) as RGB) : [1, 1, 1] };
+}
+
 const n20: Record<string, number> = { etanol: 1.361, metanol: 1.329, propanon: 1.359, glyserol: 1.473, 'propan-1-ol': 1.385, 'propan-2-ol': 1.377, etansyre: 1.372 };
 const nOrg: Record<string, number> = { heksan: 1.375, heptan: 1.388, sykloheksan: 1.427, sykloheksen: 1.447, etyletanoat: 1.372, toluen: 1.497, Br2: 1.66 };
 
@@ -44,22 +69,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   const Vp = m.Vp * 1000, Vo = m.Vo * 1000, V = Vp + Vo, dP = m.tetthetPolar(), dO = m.tetthetOrg();
   const vaatt = V > 1e-6, tettVaeske = Vp > 0 ? (Vo > 0 ? Math.max(dP, dO) : dP) : dO;
 
-  // Svevende partikler. Redusert spredningskoeffisient ≈ 0,15 · flate/volum (projisert flate A/4, Q ≈ 2, foroverrettet).
-  let turb = 0; const spr: RGB = [0, 0, 0];
-  if (vaatt) for (const l of s.solids) if (l.susp > 0 && !l.smeltet) {
-    // Pulver er sjelden grovere enn 10–20 µm når det svever. Mørke korn stopper også lyset som ellers ville blitt spredt framover.
-    const i = db.info(l.sub), c = i.s.kolloidfarge && l.form === 'bunnfall' ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, true), A = l.form === 'pulver' ? Math.max(l.area, (2200 * l.mol * i.M) / (i.s.tetthet ?? 2.2)) : l.area;
-    // Kolloidale korn må vokse til de er store nok til å spre lys: den første halve mmol/L er nesten usynlig.
-    const vokst = l.form === 'bunnfall' && (i.s.flate?.bunnfall ?? 0) > 5e4 ? 1 - Math.exp(-(((l.mol / V) * 1e6 / 0.5) ** 2)) : 1;
-    const t = vokst * ((0.15 + 0.12 * (1 - Math.max(c[0], c[1], c[2]))) * A * l.susp) / V;
-    turb += t; for (let k = 0; k < 3; k++) spr[k] += c[k] * t;
-  }
-  if (Vp > 1e-6) for (const k in s.aq) {
-    const q = db.comp.get(k)?.kolloid;
-    if (q && s.aq[k] > 0) { const klar = q.klarOver === undefined ? 1 : 0.05 + 0.95 / (1 + 10 ** ((m.pH ?? 7) - q.klarOver)), t = (klar * q.spredning * s.aq[k] * 1000) / Vp, c = hexToLinear(q.farge); turb += t; for (let j = 0; j < 3; j++) spr[j] += c[j] * t; }
-  }
-  const spredfarge: RGB = turb > 0 ? [spr[0] / turb, spr[1] / turb, spr[2] / turb] : [1, 1, 1];
-
+  const { turb, farge: spredfarge } = spredning(m);
   const sett = Math.max(0.005, Math.min(cm, 1 / Math.max(turb, 1e-6))); // så langt inn i en grumsete væske ser man
   if (Vp > 1e-6) {
     let gOrg = 0, visk = 1, br = 1.333;

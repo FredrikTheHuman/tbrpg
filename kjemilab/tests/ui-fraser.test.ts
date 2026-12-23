@@ -189,6 +189,7 @@ elektrolyse => åpne handbok elektrolyse-vann
 elektrolyse av vann => åpne handbok elektrolyse-vann
 flammetest => fram flammetrad + fram bunsenbrenner + test beger1 med flammetrad1 (væske) + tenn brenner1 + test brenner1 med flammetrad1 (flamme)
 elefanttannkrem => åpne handbok elefanttannkrem
+fotosyntese => åpne handbok fotosyntese-vannplante
 sitronbatteri => åpne handbok sitronbatteri
 periodesystem => åpne oppslag periode
 løselighetstabell => åpne oppslag losing
@@ -463,7 +464,6 @@ avtrekk
 eksplosjon
 regnbue
 krystaller
-fotosyntese
 hvordan titrerer jeg
 hva kan jeg blande
 hva gjør jeg nå
@@ -549,8 +549,11 @@ describe('forslagslista har det mest sannsynlige øverst', () => {
     ['varm', 'varm opp CuSO₄'], ['mål', 'mål pH i CuSO₄'], ['mål t', 'mål temperaturen i CuSO₄'], ['hell ', 'hell CuSO₄ i erlenmeyerkolben'], ['kobl', 'koble batteriet til lyspæra'], ['tenn', 'tenn brenneren'], ['bland ', 'bland eddik og natron'], ['bland eddik og n', 'bland eddik og natron'], ['rydd', 'rydd benken'],
     ['50 mL 0,1 M saltsyre', '50 mL 0,1 M saltsyre i CuSO₄'], ['50 mL 0,1 M saltsyre i k', '50 mL 0,1 M saltsyre i erlenmeyerkolben'], ['løs 5 g salt i ', 'løs 5 g salt i 100 mL vann'], ['hell begeret i ', 'hell begeret i erlenmeyerkolben'], ['sett begeret på ', 'sett begeret på varmeplata'], ['50', '50 mL vann'],
   ])('«%s» gir «%s»', (skrevet, ventet) => { expect(forst(skrevet)).toBe(ventet); });
-  it.each([['20 mL 1 M nat', 'NaOH'], ['15 mL 0,1 M s', 'HCl'], ['20 mL 1 M natron', 'NaHCO3'], ['2 g natriumklorit', 'NaCl']])('«%s» utføres slik det øverste forslaget sier', (t, stoff) => {
+  it.each([['20 mL 1 M natriumhydr', 'NaOH'], ['15 mL 0,1 M saltsy', 'HCl'], ['20 mL 1 M natron', 'NaHCO3'], ['2 g natriumklorit', 'NaCl']])('«%s» utføres slik det øverste forslaget sier', (t, stoff) => {
     const k = b.k(), c = tolkMedForslag(t, k, lagForslag(t, k)); expect(c.slag).toBe('tilsett'); if (c.slag === 'tilsett') expect(c.tolkning.reagens?.sub).toBe(stoff);
+  });
+  it.each(['20 mL 1 M nat', '15 mL 0,1 M s', '5 g tre', '2 g kob'])('«%s» er ikke skrevet ferdig, og tilsetter ingenting', (t) => {
+    const k = b.k(), l = lagForslag(t, k), c = tolkMedForslag(t, k, l); expect(c.slag === 'tilsett' ? c.tolkning.reagens : undefined).toBeUndefined(); expect(c.handlinger).toHaveLength(0); expect(l.length).toBeGreaterThan(0);
   });
   it('et tomt felt foreslår det som passer til glasset, som hele setninger', () => {
     const k = b.k(), l = startforslag(k, [], ['20 mL 1 M natronlut i begeret']); expect(l[0]).toMatchObject({ tekst: '20 mL 1 M natronlut i begeret', kjor: true }); expect(l.length).toBeLessThanOrEqual(6); for (const f of l) expect(tolkKommando(f.tekst, k).slag, f.tekst).not.toBe('ukjent');

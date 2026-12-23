@@ -73,7 +73,7 @@ export class Reaksjonslogg {
   constructor(tid: () => number) { this.tid = tid; }
   ta(e: WorldEvent): Pagaende | null {
     if (e.type === 'objekt' && e.hva === 'fjernet') { this.per.delete(e.obj); this.laget.delete(e.obj); this.brukt.delete(e.obj); return null; }
-    if (e.type === 'handling' && e.fase === 'slutt' && !e.activity.avbrutt && e.activity.action.a === 'tilsett') { const { til, hva } = e.activity.action, s = this.brukt.get(til) ?? new Set<string>(); this.brukt.set(til, s.add(hva.sub)); return null; }
+    if (e.type === 'handling' && !e.activity.avbrutt && e.activity.action.a === 'tilsett') { const { til, hva } = e.activity.action, s = this.brukt.get(til) ?? new Set<string>(); this.brukt.set(til, s.add(hva.sub)); return null; }
     if (e.type !== 'kjemi') return null;
     const m = this.per.get(e.obj) ?? new Map<string, Pagaende>();
     this.per.set(e.obj, m);

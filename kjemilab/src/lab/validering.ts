@@ -9,7 +9,7 @@ type Slag = 'id' | 'tekst' | 'tall' | 'pluss' | 'ikkeneg' | 'punkt' | 'reagens' 
 const KRAV: { [K in Action['a']]: Record<string, Slag> } = {
   'ta-fram': { 'type!': 'tekst', 'id!': 'id', storrelse: 'tekst', at: 'punkt', etikett: 'tekst', state: 'tilstand', innhold: 'reagenser' },
   'fjern': { 'id!': 'id' }, 'tøm': { 'id!': 'id' }, 'flytt': { 'id!': 'id', 'til!': 'punkt' }, 'plasser': { 'id!': 'id', 'i!': 'id', slot: 'tekst' }, 'løsne': { 'id!': 'id', til: 'punkt' },
-  'tilsett': { 'til!': 'id', 'hva!': 'reagens', metode: 'tekst', varighet: 'pluss' }, 'hell': { 'fra!': 'id', 'til!': 'id', mL: 'pluss', varighet: 'pluss' }, 'pipetter': { 'fra!': 'id', 'til!': 'id', 'mL!': 'pluss', x: 'tall' },
+  'tilsett': { 'til!': 'id', 'hva!': 'reagens', metode: 'tekst', varighet: 'pluss' }, 'hell': { 'fra!': 'id', 'til!': 'id', mL: 'pluss', varighet: 'pluss', medPapir: 'noe' }, 'pipetter': { 'fra!': 'id', 'til!': 'id', 'mL!': 'pluss', x: 'tall' },
   'kran': { 'id!': 'id', 'apning!': 'tall' }, 'titrer': { 'byrette!': 'id', 'til!': 'cond', maks: 'pluss' }, 'rør': { 'id!': 'id', s: 'ikkeneg' }, 'rist': { 'id!': 'id', s: 'ikkeneg' }, 'tipp': { 'id!': 'id' },
   'sett': { 'id!': 'id', 'felt!': 'tekst', 'verdi!': 'noe' }, 'tenn': { 'id!': 'id' }, 'slukk': { 'id!': 'id' }, 'test': { 'verktoy!': 'id', 'i!': 'id', hvor: 'hvor', s: 'ikkeneg', arm: 'tekst' },
   'filtrer': { 'fra!': 'id', 'trakt!': 'id' }, 'koble': { 'fra!': 'id', 'til!': 'id', 'med!': 'med', polFra: 'pol', polTil: 'pol', kontaktFra: 'tekst', kontaktTil: 'tekst' }, 'koble-fra': { 'fra!': 'id', til: 'id', kontaktFra: 'tekst' },

@@ -4,7 +4,7 @@ import { esc, h, lager, settHtml } from './dom.ts';
 import { ghs } from './ghs.ts';
 import { ikonEl } from './ikoner.ts';
 import { iSetning, liten, tolkKontekst, type TolkKontekst } from './finn.ts';
-import { lagForslag, startforslag, tolkMedForslag, varmOpp, type Forslag } from './forslag.ts';
+import { lagForslag, menteForslag, startforslag, tolkMedForslag, varmOpp, type Forslag } from './forslag.ts';
 import { flasker } from './kommandoplan.ts';
 import { tolkKommando, type Kommando, type Styring } from './kommandotolk.ts';
 import { klassefarge, mengdeTekst, reagensNavn, type Kontekst } from './kontekst.ts';
@@ -71,13 +71,16 @@ export class Kommandolinje {
 
   // ---------------------------------------------------------------- forslag og tolkning
 
-  private tegn(): void {
+  private tegn(ferdig = false): void {
     const t = this.inn.value, c = this.ktx();
     this.forslag = t.trim() ? lagForslag(t, c, this.historie) : startforslag(c, this.historie, this.videre(c));
+    const les = t.trim() ? tolkMedForslag(t, c, this.forslag) : null;
+    if (ferdig && les?.slag === 'ukjent' && les.mente) this.forslag = menteForslag(t, les.mente, c);
     settHtml(this.liste, this.forslag.map((f, i) => `<li role="option" id="kl-f${i}" data-i="${i}" aria-selected="false">${this.html(f)}</li>`).join(''));
     this.liste.hidden = !this.forslag.length;
-    settHtml(this.tolkning, t.trim() ? this.forsta(tolkMedForslag(t, c, this.forslag)) : '');
-    this.tolkning.hidden = !t.trim();
+    const venter = !ferdig && les?.slag === 'ukjent' && this.forslag.length > 0; // midt i et ord er lista svar nok
+    settHtml(this.tolkning, les && !venter ? this.forsta(les) : '');
+    this.tolkning.hidden = !les || venter;
     this.boks.hidden = this.liste.hidden && this.tolkning.hidden;
     this.inn.setAttribute('aria-expanded', String(!this.liste.hidden));
     this.merk();
@@ -119,7 +122,7 @@ export class Kommandolinje {
   private utfor(): void {
     const t = this.inn.value.trim(); if (!t) return;
     const k = this.k, x = this.ktx(), c = tolkMedForslag(t, x, lagForslag(t, x, this.historie));
-    if (c.slag === 'ukjent' || (c.slag === 'tilsett' && (c.flere ?? [c.tolkning]).some((x) => !x.reagens))) { this.tegn(); this.tolkning.classList.remove('rist'); void this.tolkning.offsetWidth; this.tolkning.classList.add('rist'); return; }
+    if (c.slag === 'ukjent' || (c.slag === 'tilsett' && (c.flere ?? [c.tolkning]).some((x) => !x.reagens))) { this.tegn(true); this.tolkning.classList.remove('rist'); void this.tolkning.offsetWidth; this.tolkning.classList.add('rist'); return; }
     this.historie = [t, ...this.historie.filter((x) => x !== t)].slice(0, 30); lager.sett('kommandoer', this.historie);
     if (!this.gjor(c)) return;
     this.inn.value = ''; this.hist = -1; this.i = -1; this.tegn(); this.lukk(); // lista skal ikke dekke det som skjer på benken

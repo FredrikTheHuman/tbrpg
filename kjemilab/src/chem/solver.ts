@@ -56,7 +56,7 @@ const LNAW_MIN = Math.log(0.02);
 /**
  * Aceton danner ikke hydrogenbindinger til kloridionet, som derfor er mye mer reaktivt der enn i vann og etanol: overføringsenergien fra vann er
  * 57 kJ/mol i aceton og 20 i etanol (Marcus 1985). Leddet per kloridion øker med volumandelen; potensen er tilpasset at 0,02 mol/L CoCl₂ er rosa i
- * 50 % og blå i 80 % aceton (anslag).
+ * 50 % og blå i 80 % aceton (anslag). Tiocyanat regnes likt: Co(SCN)₄²⁻ er ustabilt i vann, men blått i et like stort volum aceton (Vogel).
  */
 const aprotLedd = (phi: number) => Math.min(8, 23 * phi ** 5);
 /**
@@ -87,7 +87,7 @@ export class System {
   private readonly hal: Float64Array;
   /** se vannUt i types.ts */
   private readonly vut: Float64Array;
-  /** antall Cl⁻ i kompleksene med vannUt */
+  /** antall Cl⁻ i kompleksene med vannUt, og SCN⁻ i tetratiocyanatokoboltat */
   private readonly zCl: Float64Array;
   private readonly iAceton: number;
   private readonly lnK: Float64Array;
@@ -143,7 +143,7 @@ export class System {
       for (const k in s.stoich) if (s.stoich[k] !== 0) { kol.push(this.idx.get(k)!); nu.push(s.stoich[k]); }
       this.h2o[nc + j] = s.h2o ?? 0;
       if (!this.ideell && !s.stoich['H+'] && Object.keys(s.stoich).some((k) => db.comp.get(k)!.charge > 0)) for (const k in HALOGENID) this.hal[nc + j] += (s.stoich[k] ?? 0) * HALOGENID[k];
-      if (!this.ideell) { this.vut[nc + j] = s.vannUt ?? 0; this.zCl[nc + j] = !this.vut[nc + j] ? 0 : (s.stoich['Cl-'] ?? 0); }
+      if (!this.ideell) { this.vut[nc + j] = s.vannUt ?? 0; this.zCl[nc + j] = (this.vut[nc + j] ? s.stoich['Cl-'] ?? 0 : 0) + (s.stoich['SCN-'] === 4 ? 4 : 0); }
       this.logK[nc + j] = s.logK;
       this.dH[nc + j] = s.dH ?? 0;
     });

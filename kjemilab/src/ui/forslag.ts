@@ -6,6 +6,7 @@ import type { EquipmentDef, LabObject } from '../lab/types.ts';
 import { alias, finnObjekt, iSetning, liten, type TolkKontekst } from './finn.ts';
 import { halvferdig, tolkKommando, type Kommando } from './kommandotolk.ts';
 import { medMengde } from './kommandoplan.ts';
+import { lesning, stoffordet } from './sikker.ts';
 
 export interface Forslag {
   slag: 'stoff' | 'utstyr' | 'objekt' | 'handling' | 'forsok' | 'nylig';
@@ -102,10 +103,16 @@ function passer(verb: string, k: TolkKontekst, foran: string): (o: LabObject) =>
   }
 }
 
-/** Tolkingen av det som står i feltet nå. Er siste ord halvskrevet og må gjettes, gjelder det øverste forslaget, så feltet og lista er enige. */
+/** Tolkingen av det som står i feltet nå. Er navnet nesten skrevet ferdig, gjelder det øverste forslaget, så feltet og lista er enige. */
 export function tolkMedForslag(tekst: string, k: TolkKontekst, forslag: readonly Forslag[]): Kommando {
   const c = tolkKommando(tekst, k), f = forslag[0];
-  return c.slag === 'tilsett' && !c.flere && (!c.tolkning.reagens || /^Leste «/.test(c.tolkning.advarsel ?? '')) && f?.slag === 'stoff' && f.tekst.toLowerCase().startsWith(tekst.trim().toLowerCase()) ? tolkKommando(f.tekst, k) : c;
+  return c.slag === 'tilsett' && !c.flere && (!c.tolkning.reagens || /^Leste «/.test(c.tolkning.advarsel ?? '')) && f?.slag === 'stoff' && f.stoff && lesning(stoffordet(tekst), f.stoff) !== 'usikkert' && f.tekst.toLowerCase().startsWith(tekst.trim().toLowerCase()) ? tolkKommando(f.tekst, k) : c;
+}
+
+/** Setningen med hvert av stoffene som kan ha vært ment, satt inn der det ukjente ordet står. */
+export function menteForslag(tekst: string, mente: readonly string[], k: TolkKontekst): Forslag[] {
+  const ord = /«(.+?)»/.exec((tolkKommando(tekst, k) as { feil?: string }).feil ?? '')?.[1] ?? '', i = ord ? tekst.toLowerCase().lastIndexOf(ord.toLowerCase()) : -1; if (i < 0) return [];
+  return mente.map((m) => ({ slag: 'stoff', stoff: slaOpp(m, k), tekst: tekst.slice(0, i) + m + tekst.slice(i + ord.length), vis: m }));
 }
 
 export function lagForslag(tekst: string, k: TolkKontekst, historie: readonly string[] = []): Forslag[] {

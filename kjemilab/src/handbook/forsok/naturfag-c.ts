@@ -37,7 +37,8 @@ const klemPaa = (id: ObjId, navn: string, fra = 'a', til = 'b'): Action[] => [
   led('bryter.b', `${id}.${fra}`), led(`${id}.${til}`, 'pare.pluss'),
   sett('bryter', 'pa', true), vent(2), les('multimeter', `Strøm, ${navn}`), sett('bryter', 'pa', false), vent(0.5),
 ];
-const malLedning = (glass: ObjId, navn: string): Action[] => [{ a: 'plasser', id: 'maler', i: glass }, vent(2.5), les('maler', `Ledningsevne, ${navn}`), { a: 'løsne', id: 'maler', til: [0.42, 0.16] }];
+/** Mål, og dypp så måleren i skyllevannet før neste prøve. */
+const malLedning = (glass: ObjId, navn: string): Action[] => [{ a: 'plasser', id: 'maler', i: glass }, vent(2.5), les('maler', `Ledningsevne, ${navn}`), { a: 'plasser', id: 'maler', i: 'skyllevann' }, vent(1.5), { a: 'løsne', id: 'maler', til: [0.42, 0.16] }];
 const mork: Cond = felt('pare', 'lyser', 0, 0.02);
 
 const LEDNINGSEVNE: Forsok = {
@@ -307,7 +308,7 @@ const TERMISK_SPALTING: Forsok = {
   bakgrunn: [
     'I de fleste reaksjoner blir to stoffer til noe nytt. I en termisk spalting er det omvendt: Ett stoff deler seg i flere når det blir varmt nok. Det koster energi å bryte bindingene, så reaksjonen stopper når du tar bort flammen.',
     'Natron er natriumhydrogenkarbonat, NaHCO₃. Varmen gjør det om til soda (natriumkarbonat), vanndamp og karbondioksid. Det er denne gassen som hever vafler og kaker. Både natron og soda er hvite pulvere, så du kan ikke se på stoffet at det har skjedd noe.',
-    'Det grønne pulveret på flaska merket kobberkarbonat er egentlig et basisk salt, Cu₂(OH)₂CO₃. I naturen heter det malakitt, og det er det samme stoffet som i den grønne overflaten på gamle kobbertak. Varmes det, blir det til svart kobber(II)oksid.',
+    'Det grønne pulveret på flaska merket kobberkarbonat er egentlig et basisk salt, Cu₂(OH)₂CO₃. I naturen finnes det som mineralet malakitt, en grønn stein som brukes til smykker. Varmes det, blir det til svart kobber(II)oksid.',
     'Atomer blir ikke borte i en kjemisk reaksjon. Innholdet i røret blir lettere fordi gassene slipper ut, og massetapet er akkurat massen av vanndampen og karbondioksidet.',
   ],
   utstyr: [
@@ -468,7 +469,7 @@ const TERMISK_SPALTING: Forsok = {
         VED_VEKTA, { a: 'løsne', id: 'propp', til: [0.2, 0.14] }, ...veiRor('ror2', 'Rør 2 etter oppvarming'),
         { a: 'kamera', mot: ['ror1', 'ror2', 'vekt'], avstand: 0.9, vinkel: [2, 14] },
       ],
-      observer: 'Det svarte pulveret veier omtrent 0,73 g. Litt over en firedel av massen er borte.',
+      observer: 'Det svarte pulveret veier omtrent 0,72 g. Litt over en firedel av massen er borte.',
       ferdig: og({ t: 'plassert', obj: 'ror2', i: 'holder' }, { t: 'fast', obj: 'ror2', sub: 'CuO', minG: 0.6 }),
       forvent: [
         { hva: 'Røret er kaldt', c: temp('ror2', 18, 26) },
@@ -477,8 +478,8 @@ const TERMISK_SPALTING: Forsok = {
     },
   ],
   resultat: [
-    'Massetap for natron, beregnet: 2,00 g natron er 2,00/84,0 = 0,0238 mol. Det gir halvparten så mye soda, 0,0119 mol · 106 g/mol = 1,26 g. Da er 0,74 g borte, altså 37 %.',
-    'De 0,74 grammene er 0,21 g vanndamp og 0,52 g karbondioksid. Legger du sammen soda, vann og karbondioksid, får du 2,00 g igjen. Ingenting er blitt borte, det har bare flyttet seg.',
+    'Massetap for natron, beregnet: 2,00 g natron er 2,00/84,0 = 0,0238 mol. Det gir halvparten så mye soda, 0,0119 mol · 106,0 g/mol = 1,262 g. Da er 0,738 g borte, altså 37 %.',
+    'De 0,738 grammene er 0,214 g vanndamp og 0,524 g karbondioksid. Legger du sammen soda, vann og karbondioksid, får du 2,000 g igjen. Ingenting er blitt borte, det har bare flyttet seg.',
     'Massetap for kobberkarbonat, beregnet: 1,00 g gir 0,72 g kobberoksid. 0,28 g er borte, altså 28 %.',
     'Det er vanlig å måle litt mindre enn det. Veier innholdet mer enn ventet, er det dugg igjen i røret, eller pulver som ikke er spaltet.',
     'Karbondioksidet fra 2,00 g natron fyller 0,0119 mol · 24,5 L/mol = 0,29 L, mer enn ti reagensrør. 5 mL kalkvann er brukt opp av bare 2,5 mL gass. Derfor blir det hvitt så fort.',
@@ -851,7 +852,7 @@ const GJARING: Forsok = {
       tekst: 'Vent til kalkvannet forandrer seg. Les av klokka, og ta slangen opp av røret.',
       handlinger: [
         { a: 'vent', til: { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '>', v: 1.5e-5 }, maks: 600 },
-        les('klokke', 'Tid til kalkvannet er blakt'), vent(4),
+        les('klokke', 'Tid til kalkvannet er blakt'), vent(4), { a: 'koble-fra', fra: 'propp1' },
       ],
       observer: 'Boblene kommer først langsomt og så tettere. Etter omtrent fem minutter er kalkvannet blakt. Gassen er karbondioksid. Det legger seg skum i kolben, og det lukter gjær og alkohol.',
       ferdig: { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '>', v: 1e-5 },
@@ -865,7 +866,7 @@ const GJARING: Forsok = {
       tekst: 'Nå skal temperaturen undersøkes. Tøm kolbe 1. Fyll halvannen liter vann på 20 °C i det første karet og på 60 °C i det siste, og spe på med litt varmt vann til badet i midten holder 40 °C igjen. Kontroller alle tre med temperatursensoren.',
       tips: 'Skriv ned en hypotese først: Hvilken kolbe kommer til å lage mest gass?',
       handlinger: [
-        sett('klokke', 'gar', false), { a: 'løsne', id: 'propp1', til: [0.08, 0.2] }, { a: 'koble-fra', fra: 'propp1' }, { a: 'løsne', id: 'kolbe1', til: [-0.42, 0.14] }, { a: 'tøm', id: 'kolbe1' },
+        sett('klokke', 'gar', false), { a: 'løsne', id: 'propp1', til: [0.08, 0.2] }, { a: 'løsne', id: 'kolbe1', til: [-0.42, 0.14] }, { a: 'tøm', id: 'kolbe1' },
         { a: 'kamera', mot: ['kar20', 'kar40', 'kar60'], avstand: 0.95, vinkel: [2, 26] },
         { a: 'tilsett', til: 'kar20', hva: { sub: 'H2O', mL: 1500, T: 20.5 }, metode: 'hell' }, { a: 'tilsett', til: 'kar60', hva: { sub: 'H2O', mL: 1500, T: 64 }, metode: 'hell' },
         { a: 'tilsett', til: 'kar40', hva: { sub: 'H2O', mL: 120, T: 75 }, metode: 'hell' },
@@ -925,7 +926,7 @@ const GJARING: Forsok = {
         { a: 'vent', til: { t: 'maler', obj: 'klokke', min: 600 }, maks: 620 },
         { a: 'kamera', mot: ['s20', 's60', 's40', 's0'], avstand: 0.8, vinkel: [2, 6] }, ...lesSproyter('10 min'), sett('klokke', 'gar', false),
       ],
-      observer: 'Sprøyta på 40 °C viser rundt 35 mL, og den på 20 °C bare 7 mL. På 60 °C har stempelet stått stille siden første avlesning. Også i kolben uten gjær har det flyttet seg 3–4 mL, fordi lufta utvider seg i varmen.',
+      observer: 'Sprøyta på 40 °C viser rundt 35 mL, og den på 20 °C bare 8 mL. På 60 °C er det ikke kommet noe gass. Der har stempelet til og med gått litt tilbake, fordi badet kjølner og lufta trekker seg sammen. Også i kolben uten gjær har det flyttet seg 3 mL, fordi lufta utvider seg i varmen.',
       ferdig: og({ t: 'maler', obj: 'klokke', min: 590 }, viser('s40', 20)),
       forvent: [
         { hva: '40 °C: 25–40 mL', c: viser('s40', 25, 40) },
@@ -937,9 +938,9 @@ const GJARING: Forsok = {
     },
   ],
   resultat: [
-    'Noe av volumet er luft. På 40 °C viser kontrollen uten gjær at det er 3–4 mL. Kolben på 20 °C ble ikke varmet, og der er det bare de 2 mL som proppen skjøv inn. Trekker du fra dette, er det omtrent 31 mL karbondioksid ved 40 °C, 5 mL ved 20 °C og så å si ingenting ved 60 °C.',
+    'Noe av volumet er luft. På 40 °C viser kontrollen uten gjær at det er 3 mL. Kolben på 20 °C ble ikke varmet, men også der skjøv proppen inn 3 mL. Trekker du fra dette, er det omtrent 31 mL karbondioksid ved 40 °C, 5 mL ved 20 °C og ingenting ved 60 °C.',
     'Det kom altså rundt seks ganger så mye gass ut av den varme kolben som av den kalde. Selve gjæringen går likevel bare omtrent tre ganger så fort. I begge kolbene måtte vannet først mettes med karbondioksid, og den gassen ser du ikke i sprøyta.',
-    'Hvor mye sukker er brukt? 31 mL gass er 0,031 L / 24,5 L/mol = 1,3 mmol karbondioksid. Fire CO₂ kommer fra hvert sukkermolekyl, så det svarer til 0,32 mmol, eller 0,32 · 0,342 g = 0,11 g sukker. Det er bare 2 % av de 5,0 grammene.',
+    'Hvor mye sukker er brukt? 31 mL gass er 0,031 L / 24,5 L/mol = 1,3 mmol karbondioksid. Fire CO₂ kommer fra hvert sukkermolekyl, så det svarer til 0,32 mmol, eller 0,32 · 0,342 g = 0,11 g sukker. Gjæren har brukt mer enn det, for en god del av gassen er løst i vannet: 53 mL med rundt 0,02 mol/L er 0,9 mmol CO₂ til. Til sammen er det nesten 0,2 g sukker, 4 % av de 5,0 grammene.',
     'Hadde alt sukkeret gjæret, ville det blitt 0,0146 mol · 4 · 24,5 L/mol = 1,4 L gass.',
   ],
   ligninger: [
@@ -987,8 +988,8 @@ const AMYLASE: Forsok = {
   minutter: 50, vanskelighet: 2,
   hensikt: 'Følge hvordan amylase bryter ned stivelse, og undersøke hvilken temperatur og hvilken pH enzymet virker best ved.',
   bakgrunn: [
-    'Stivelse er lange kjeder av glukose. De er altfor store til å komme gjennom tarmveggen, så kroppen må klippe dem opp. Det starter i munnen, for spytt inneholder enzymet amylase. Det klipper av to og to glukoseenheter, og de små bitene er sukkeret maltose.',
-    'Jod legger seg inne i de snodde stivelseskjedene og gir en blåsvart farge. Når kjedene er klippet opp, forsvinner fargen. En prøve som ikke blir svart med jod, inneholder altså ikke stivelse lenger.',
+    'Stivelse er lange kjeder av glukose. De er altfor store til å komme gjennom tarmveggen, så kroppen må klippe dem opp. Det starter i munnen, for spytt inneholder enzymet amylase. Det klipper på tilfeldige steder inne i kjedene, så bitene blir kortere og kortere. Til slutt er det mest igjen av sukkeret maltose, som er to glukoseenheter.',
+    'Jod legger seg inne i de snodde stivelseskjedene og gir en blåsvart farge. Halvlange biter gir rødbrun farge, og de korteste gir ingen. Derfor går fargen fra blåsvart via rødbrun til jodets egen gule farge. En prøve som ikke lenger blir blåsvart eller rødbrun med jod, inneholder altså ikke stivelse.',
     'Et enzym er et protein med en helt bestemt form. Stivelsen må passe inn i formen for å bli klippet. Varme får reaksjonen til å gå raskere, men et sted over 60–70 °C faller formen sammen, og enzymet er ødelagt for godt. Kulde ødelegger ikke noe. Den gjør bare at alt går langsomt.',
     'Også pH påvirker formen. Amylasen i spytt virker best omtrent ved pH 7. For å holde pH fast mens enzymet arbeider bruker vi buffere, løsninger som motstår endringer i pH.',
   ],
@@ -1209,8 +1210,8 @@ const FOTOSYNTESE: Forsok = {
   bakgrunn: [
     'Planter lager sukker av karbondioksid og vann. Energien får de fra lyset, og oksygen blir til overs. Det kalles fotosyntese.',
     'Planter ånder også, hele døgnet. I celleåndingen brukes sukker og oksygen, og det dannes karbondioksid. I sterkt lys går fotosyntesen mye fortere enn celleåndingen. I mørket er det bare celleånding.',
-    'Karbondioksid gjør vann svakt surt. Tar planten det opp, stiger pH. Indikatoren bromtymolblått (BTB) viser det med farger: gul under pH 6, grønn rundt pH 7 og blå over pH 7,6.',
-    'Vi bruker hornblad, en vannplante som vokser vilt i Norge. Mange utenlandske oppskrifter bruker vasspest. Den sprer seg så kraftig i norske vann at det er forbudt å innføre, selge og holde den.',
+    'Karbondioksid gjør vann svakt surt. Tar planten det opp, stiger pH. Indikatoren bromtymolblått (BTB) viser det med farger: gul under pH 6, grønn rundt pH 7 og helt blå over pH 7,6. Mellom dem glir fargene over i hverandre.',
+    'Vi bruker hornblad, en vannplante som vokser vilt i Norge. Mange utenlandske oppskrifter bruker vasspest. Den sprer seg så kraftig i norske vann at det er forbudt å innføre, selge og sette den ut.', // FOR-2015-06-19-716 §§ 5 og 9 og vedlegg I (lovdata.no)
   ],
   utstyr: [
     { type: 'reagensror', navn: 'Reagensrør, 16 × 160 mm', antall: 4 },
@@ -1273,11 +1274,11 @@ const FOTOSYNTESE: Forsok = {
         { a: 'kamera', mot: ['ror4', 'kolbe', 'liten'], vinkel: [0, 14] },
         ...fyllRor('ror4'),
       ],
-      observer: 'Vannet er blått, og pH er omtrent 7,5. Springvann inneholder litt hydrogenkarbonat, og derfor er det svakt basisk.',
+      observer: 'Vannet er blått med et svakt skjær av grønt, og pH er omtrent 7,5. Springvann inneholder litt hydrogenkarbonat, og derfor er det svakt basisk.',
       ferdig: og(blaa('kolbe'), { t: 'volum', obj: 'ror4', op: '>', mL: 15 }),
       forvent: [
         { hva: 'Springvannet har pH 7,2–7,6', c: pH('kolbe', 7.2, 7.6) },
-        { hva: 'Løsningen er blå', c: og(blaa('kolbe'), blaa('ror4')) },
+        { hva: 'Løsningen er blå med et skjær av grønt', c: og(blaa('kolbe'), blaa('ror4')) },
       ],
     },
     {

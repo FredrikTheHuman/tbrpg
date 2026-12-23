@@ -33,7 +33,7 @@ export const KOMPLEKSSALTER: Substance[] = [
   {
     id: 'NH4SCN', formula: 'NH4SCN', navn: 'ammoniumtiocyanat', cas: '1762-95-4', fase: 's', klasse: ['salt'],
     trivial: ['ammoniumrodanid'], synonymer: ['ammonium thiocyanate'], tetthet: 1.3, smp: 149, Hf: -78.7,
-    aq: { stoich: { 'NH4+': 1, 'SCN-': 1 }, s: [[0, 120], [10, 144], [20, 170], [30, 208], [40, 234], [50, 235], [60, 346]] }, farge: '#fdfdfd', former: ['krystaller'],
+    aq: { stoich: { 'NH4+': 1, 'SCN-': 1 }, s: [[0, 120], [10, 144], [20, 170], [30, 208], [40, 234], [50, 235], [60, 346]] }, etanol: 23.5, aceton: 15, farge: '#fdfdfd', former: ['krystaller'],
     losning: { vanlige: [0.05, 0.1] }, ghs: ['GHS07'], H: ['H302', 'H312', 'H332', 'H412'], signal: 'Advarsel',
     beskrivelse: 'Fargeløse krystaller. Sammen med bariumhydroksid gir de en reaksjon som er så endoterm at glasset kan fryse fast til en våt trekloss.', paaHylla: true,
   },

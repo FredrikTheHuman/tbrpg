@@ -3,6 +3,7 @@ import { molarMasse } from '../chem/formula.ts';
 import { substance, SUBSTANCES } from '../chem/registry.ts';
 import { sok } from '../chem/search.ts';
 import { tolk, tolkFlere } from '../chem/parse.ts';
+import { sikkerKjemi } from './sikker.ts';
 import type { Forsok } from '../handbook/types.ts';
 import { CATALOG, utstyr } from '../lab/catalog.ts';
 import { mulige, taFramMedStotte } from '../lab/placement.ts';
@@ -51,6 +52,6 @@ export function lagTjenester(k: Koblinger): Tjenester {
   return {
     ...rest,
     lab: labTjeneste(world),
-    kjemi: { stoffer: () => SUBSTANCES, stoff: (id) => substance.get(id), sok: (q, v) => sok(q, v), tolk, tolkFlere, molarMasse: (f) => { try { return molarMasse(f); } catch { return null; } } },
+    kjemi: sikkerKjemi({ stoffer: () => SUBSTANCES, stoff: (id) => substance.get(id), sok: (q, v) => sok(q, v), tolk, tolkFlere, molarMasse: (f) => { try { return molarMasse(f); } catch { return null; } } }),
   };
 }

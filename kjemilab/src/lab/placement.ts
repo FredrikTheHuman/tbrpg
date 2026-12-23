@@ -175,6 +175,8 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (b.type === 'dryppbronn' && a.mix && a.type !== 'dryppbronn' && (A.profil || a.type === 'sproyteflaske') && a.type !== 'byrette') for (const n of [2, 5, 10]) if (n * 0.05 <= a.mix.volume && n * 0.05 <= w.ledigVolum(b)) legg({ a: 'pipetter', fra: ia, til: ib, mL: n * 0.05 }, `Ha ${n} dråper i ${nb}`);
   for (const s of B.slots) { const r = finnSpor(w, a, b, s.id); if ('slot' in r) legg({ a: 'plasser', id: ia, i: ib, slot: s.id }, `Sett ${na} ${sted(s.navn, nb)}`); }
 
+  if (a.mix && b.mix && skrapes(a) && b.type === 'urglass' && !a.mix.isEmpty && a.mix.volume <= 1.5) legg({ a: 'hell', fra: ia, til: ib }, `Skrap stoffet av papiret og over på ${nb}`);
+  if (a.mix && b.mix && kanFlyttePapir(a, b)) legg({ a: 'hell', fra: ia, til: ib, medPapir: true }, `Løft filterpapiret over i ${nb}`);
   if (a.mix && b.mix && !a.mix.isEmpty && a.type !== 'gassproyte' && b.type !== 'gassproyte' && !A.tags.includes('trakt') && (B.profil || B.tags.includes('trakt'))) {
     const V = a.mix.volume;
     if (B.tags.includes('trakt') && b.state.filterpapir) legg({ a: 'filtrer', fra: ia, trakt: ib }, `Filtrer gjennom ${nb}`);

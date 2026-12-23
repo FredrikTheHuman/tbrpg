@@ -157,7 +157,7 @@ export type Action =
   /** Tilsett fra kjemikalieskapet. Animeres som flaske/skje/pipette. */
   | { a: 'tilsett'; til: ObjId; hva: Reagens; metode?: 'hell' | 'skje' | 'pipette' | 'dråpeteller' | 'pinsett'; varighet?: number }
   /** Hell over. mL utelatt = alt. For et tørt pulver er mL volumet av selve stoffet. fast: om bunnfallet skal bli med (default: svevende følger med). */
-  | { a: 'hell'; fra: ObjId; til: ObjId; mL?: number; varighet?: number; dekanter?: boolean }
+  | { a: 'hell'; fra: ObjId; til: ObjId; mL?: number; varighet?: number; dekanter?: boolean; /** Løft over filterpapiret med alt som ligger på det, mellom en trakt og et urglass. Uten dette skrapes stoffet av papiret. */ medPapir?: boolean }
   /** Pipettér et nøyaktig volum. */
   | { a: 'pipetter'; fra: ObjId; til: ObjId; mL: number; /** Plass på startlinja (0..1) når målet er kromatografipapir. */ x?: number }
   /** Kran på byrette/skilletrakt: 0..1. */

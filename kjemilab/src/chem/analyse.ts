@@ -6,6 +6,12 @@ import { penFormel } from './formula.ts';
 import { Rbar } from './gases.ts';
 
 /**
+ * Økningen i ledningsevne per grad. De fleste ionene leder 2 % bedre. Hydrogenionet hopper fra vannmolekyl til vannmolekyl og øker bare 1,4 %:
+ * Λ for 0,1 M HCl er 275,0 ved 5 °C, 391,1 ved 25 °C og 552,8 ved 55 °C (Hamer og DeWane 1970, NSRDS-NBS 33, tabell 11).
+ */
+const PER_GRAD = 0.02, PER_GRAD_H = 0.014;
+
+/**
  * Ledningsevne i mS/cm: Σ λ·c med Debye–Hückel–Onsager-korreksjon, utvidet med (1 + 1,3√I) i nevneren.
  * Gir 106 S·cm²/mol for 0,1 M NaCl (CRC: 106,7) og 87 for 1 M (85,8).
  */
@@ -18,11 +24,11 @@ export function konduktivitet(m: Mixture): number {
   for (let j = 0; j < sys.ns; j++) {
     const z = Math.abs(sys.z[j]); if (!z) continue;
     const l0 = m.db.spes.get(sys.species[j])!.lambda / z;
-    k += z * Math.max(0.05 * l0, l0 - z * (30.1 + 0.229 * l0) * r) * (L.n[j] / L.V);
+    k += z * Math.max(0.05 * l0, l0 - z * (30.1 + 0.229 * l0) * r) * (L.n[j] / L.V) * Math.max(0.1, 1 + (sys.species[j] === 'H+' ? PER_GRAD_H : PER_GRAD) * (T - 25));
   }
   // Lite fritt vann gir tregere ioner; ledningsevnen til svovelsyre topper seg derfor rundt 30 %.
   let sum = L.nw; for (let j = 0; j < sys.ns; j++) sum += L.n[j];
-  return k * Math.pow(L.nw / sum, 1.5) * Math.max(0.1, 1 + 0.02 * (T - 25));
+  return k * Math.pow(L.nw / sum, 1.5);
 }
 
 /** Potensialet til det redoksparet i løsning som har mest av begge former. */

@@ -7,6 +7,7 @@ import { kapasitet, profilAv, randvolum, tommasse, utstyr } from './catalog.ts';
 import { oppsamlet } from './gasflow.ts';
 import { klem } from './geom.ts';
 import { lopemiddel, rfI, STARTLINJE, visUV, type Flekk } from './kromatografi.ts';
+import { papirmasse } from './filterpapir.ts';
 import { vektfeil } from './torking.ts';
 import type { Avlesning, LabObject, ObjId } from './types.ts';
 import type { World } from './world.ts';
@@ -35,7 +36,7 @@ function temperaturVed(w: World, o: LabObject): { T: number; vat: boolean } {
 /** Masse av objektet med innhold og alt som står på eller i det, gram. */
 export function masse(w: World, id: ObjId): number {
   const o = w.krev(id);
-  let m = tommasse(o) + ((o.state.brenselG as number) ?? 0);
+  let m = tommasse(o) + ((o.state.brenselG as number) ?? 0) + papirmasse(o);
   if (o.mix) m += o.mix.vekt();
   for (const b of w.barn(id)) if (w.spor(b)?.kind !== 'under') m += masse(w, b.id);
   return m;

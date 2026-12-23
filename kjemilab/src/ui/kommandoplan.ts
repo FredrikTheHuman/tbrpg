@@ -4,7 +4,7 @@ import { etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, kommende, lite
 import type { Kommando } from './kommandotolk.ts';
 import type { Tolkning } from './tjenester.ts';
 
-export const ukjent = (feil: string): Kommando => ({ slag: 'ukjent', feil, handlinger: [] });
+export const ukjent = (feil: string, mente?: string[]): Kommando => ({ slag: 'ukjent', feil, handlinger: [], ...(mente?.length ? { mente } : {}) });
 const gjor = (tekst: string, handlinger: Action[], merk?: string): Kommando => ({ slag: 'handling', tekst, handlinger, ...(merk ? { merk } : {}) });
 const har = (o: LabObject, tag: string, k: TolkKontekst) => !!k.def(o)?.tags.includes(tag as never);
 const norskTall = (n: number) => String(n).replace('.', ',');

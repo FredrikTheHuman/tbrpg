@@ -4,6 +4,7 @@
  */
 import { avstand, normaliser } from '../chem/search.ts';
 import type { Action, EquipmentDef, LabObject } from '../lab/types.ts';
+import { stoffordet } from './sikker.ts';
 import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, liten, stor, TALLORD, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import * as lag from './kommandoplan.ts';
 import type { Tolkning } from './tjenester.ts';
@@ -18,7 +19,7 @@ export type Kommando =
   | { slag: 'velg'; objekt: LabObject; /** Svar på et spørsmål: «pH i begerglasset er 4,2». */ svar?: string; handlinger: Action[] }
   | { slag: 'apne'; panel: 'kjemikalier' | 'utstyr' | 'handbok' | 'oppslag' | 'journal'; data?: unknown; tekst: string; handlinger: [] }
   | { slag: 'styring'; hva: Styring; handlinger: Action[] }
-  | { slag: 'ukjent'; feil: string; handlinger: [] };
+  | { slag: 'ukjent'; feil: string; /** Stoffer som kan ha vært ment. */ mente?: string[]; handlinger: [] };
 
 /** Del av teksten som er skrevet halvferdig, og hva slags forslag som passer der. */
 export interface Halvferdig { fra: number; tekst: string; venter: 'stoff' | 'objekt' | 'alt'; verb: string }
@@ -180,12 +181,12 @@ function sporsmal(t: string, k: TolkKontekst): Kommando | null {
 /** Forsøket i håndboka som handler om det som er skrevet. */
 function finnForsok(q: string, k: TolkKontekst): Kommando | null {
   const FYLL = /^(?:med|for|og|av|til|et|en|et|den|det|på|i|uten|hvordan|lage|lag|gjøre|gjør|vise|vis|forsøk|forsøket)$/, ord = normaliser(q.replace(/[-–]/g, ' ')).length >= 4 ? q.toLowerCase().split(/[\s,-]+/).filter((x) => x.length > 1 && !FYLL.test(x)).map(normaliser) : [];
-  if (!ord.length || !k.forsok?.length) return null;
+  if (!ord.length || !k.forsok?.length || stoffordet(q).length < q.trim().length - 12 || /^\s*[\d.,]+\s*\p{L}/u.test(q)) return null; // «5 g lim» er ikke et forsøk
   let best: ForsokTreff | null = null;
   for (const f of k.forsok) {
-    const n = normaliser(f.tittel), id = f.id.replace(/-/g, ''), idord = f.id.split('-');
+    const n = normaliser(f.tittel), id = f.id.replace(/-/g, ''), idord = f.id.split('-'), i = (x: string) => (x.length > 5 ? n.includes(x) || id.includes(x) : [...f.tittel.split(/[\s,-]+/).map(normaliser), ...idord].some((y) => y.startsWith(x)));
     // Hele ordet i navnet går foran et ord som bare begynner likt: «hydrogen» er ikke «hydrogenperoksid»
-    const alle = ord.every((x) => idord.includes(x)) ? 4 + 1 / idord.length + (idord[0] === ord[0] ? 0.5 : 0) : ord.every((x) => n.includes(x) || id.includes(x)) ? (n.startsWith(ord[0]) || id.startsWith(ord[0]) ? 3 : 2) : ord.length > 1 && ord.every((x) => (n + normaliser(f.tema)).includes(x)) ? 1 : 0;
+    const alle = ord.every((x) => idord.includes(x)) ? 4 + 1 / idord.length + (idord[0] === ord[0] ? 0.5 : 0) : ord.every(i) ? (n.startsWith(ord[0]) || id.startsWith(ord[0]) ? 3 : 2) : ord.length > 1 && ord.every((x) => (n + normaliser(f.tema)).includes(x)) ? 1 : 0;
     if (alle && (!best || alle > best.p)) best = { f, p: alle };
   }
   return best ? { slag: 'apne', panel: 'handbok', data: best.f.id, tekst: `Åpne forsøket «${best.f.tittel}»`, handlinger: [] } : null;
@@ -396,7 +397,8 @@ function stoffEllerUtstyr(verb: Verb | '', rest: string, k: TolkKontekst, hele: 
   if (t.feil && /mengde|større enn|Så mye|Prosent|Temperatur|tungtløselig|løses ikke/i.test(t.feil)) return ukjent(t.feil);
   if (/^(?:[\d.,]+\s*(?:ml|l|dl|cl|g|mg|gram|m|mol(?:\/l)?|dråper?|stk|%)?\s*)+$/i.test(d.hva)) return ukjent('Hvilket stoff? Skriv navnet eller formelen også, for eksempel «50 mL saltsyre».');
   const nv = nar && (nar.via ?? nar.stoff.navn), nn = nv && avstand(normaliser(d.hva.replace(/^[\d.,]+\s*\S+\s+/, '')), normaliser(nv), 3) <= Math.min(3, Math.ceil(d.hva.length / 4)) ? nv : ''; const bo = rest.length > 4 ? finnAlle(rest, k)[0] : null; if (bo && !nn) return { slag: 'velg', objekt: bo, handlinger: [] };
-  return ukjent(`Fant ikke «${d.hva || rest}».${nn ? ` Mente du «${nn}»?` : ''} Du kan skrive et stoff med mengde («50 mL 0,1 M saltsyre»), utstyr («250 mL beger») eller noe du vil gjøre («varm opp begeret»).`);
+  if (t.forslag?.length) return ukjent(`${t.feil} Velg i lista, eller skriv navnet helt ut.`, t.forslag.map((x) => x.via ?? x.stoff.navn));
+  return ukjent(`Fant ikke «${stoffordet(d.hva || rest) || d.hva || rest}».${nn ? ` Mente du «${nn}»?` : ''} Du kan skrive et stoff med mengde («50 mL 0,1 M saltsyre»), utstyr («250 mL beger») eller noe du vil gjøre («varm opp begeret»).`);
 }
 
 /** Hvilket ord som er under arbeid ved enden av teksten. */

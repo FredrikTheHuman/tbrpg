@@ -1647,15 +1647,16 @@ export const TIOSULFAT: Forsok = {
   ],
   resultat: [
     'Tida øker når løsningen fortynnes: omtrent 29, 35, 44, 64 og 126 s for 50, 40, 30, 20 og 10 mL tiosulfat. Etter fortynningen med syra er konsentrasjonen i kolbe 1 0,20 mol/L · 50 mL / 55 mL = 0,18 mol/L, og i kolbe 5 er den 0,036 mol/L.',
-    'Regn ut 1/t og tegn den mot konsentrasjonen: 0,034, 0,029, 0,023, 0,016 og 0,0079 s⁻¹. Punktene ligger nær en rett linje gjennom origo. Farten er altså proporsjonal med konsentrasjonen av tiosulfat. Vi sier at reaksjonen er av første orden i tiosulfat.',
-    'Med 25 mL tiosulfat er konsentrasjonen halvparten av den i kolbe 1. Da venter vi dobbelt så lang tid, 2 · 29 s = 58 s. Målingen gir omtrent 52 s. Det er 10 % kortere, og så stort avvik er vanlig når øyet avgjør når klokka skal stoppes.',
+    'Regn ut 1/t og tegn den mot konsentrasjonen: 0,034, 0,029, 0,023, 0,016 og 0,0079 s⁻¹. Punktene ligger nær en rett linje gjennom origo. Farten er altså nesten proporsjonal med konsentrasjonen av tiosulfat. Vi sier at reaksjonen er av første orden i tiosulfat.',
+    'Med 25 mL tiosulfat er konsentrasjonen halvparten av den i kolbe 1. Regner du bare ut fra kolbe 1, venter du dobbelt så lang tid, 2 · 29 s = 58 s. Målingen gir omtrent 52 s. Les heller av på grafen: Midt mellom 20 og 30 mL er 1/t = (0,0156 + 0,0226)/2 = 0,0191 s⁻¹, og det svarer til 52 s.',
+    'Grunnen er at punktene bøyer litt av fra linja når konsentrasjonen er høy. Tiosulfat er en svak base og binder noen av hydrogenionene fra syra. I kolbe 1 er det mest tiosulfat, så der er pH litt høyere og farten litt lavere enn linja skulle tilsi.',
   ],
   ligninger: ['S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)', 'CO₃²⁻(aq) + H⁺(aq) → HCO₃⁻(aq)'],
   sporsmal: [
     { q: 'Hvorfor holder vi totalvolumet likt i alle kolbene?', a: 'Da er konsentrasjonen av syre den samme hver gang, og du ser gjennom like mye væske. Det er bare konsentrasjonen av tiosulfat som endres.' },
     { q: 'Hvorfor kan vi bruke 1/t som mål på farten?', a: 'Krysset forsvinner alltid ved omtrent samme mengde svovel. Farten er mengde delt på tid, og når mengden er fast, er farten proporsjonal med 1/t.' },
     { q: 'Forklar sammenhengen mellom konsentrasjon og fart med kollisjonsteorien.', a: 'Er det dobbelt så mange tiosulfationer i det samme volumet, treffer de hydrogenioner dobbelt så ofte. Andelen støt som fører fram, er den samme, og derfor dobles farten.' },
-    { q: 'Hvordan ville du undersøkt hva konsentrasjonen av syre betyr?', a: 'Hold mengden tiosulfat og totalvolumet likt, og varier mengden syre. Du vil se at syra betyr mye mindre enn tiosulfatet. Dobbelt så sterk syre gir bare litt kortere tid, for det er mye mer syre i kolben enn det reaksjonen bruker opp.' },
+    { q: 'Hvordan ville du undersøkt hva konsentrasjonen av syre betyr?', a: 'Hold mengden tiosulfat og totalvolumet likt, og bruk syre med ulik konsentrasjon. Du vil se at syra betyr mye mindre enn tiosulfatet. Dobbelt så konsentrert syre gir bare litt kortere tid, omtrent 24 s mot 29 s. Når løsningen er så sur som her, avhenger farten lite av [H⁺].' },
   ],
   feilkilder: [
     'Det er en skjønnssak når krysset er borte. Samme person bør avgjøre det hver gang.',

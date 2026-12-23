@@ -11,6 +11,7 @@ import { avles, nullstillFotometer, proveFor, tall, taSpektrum } from './instrum
 import { fyllMedLuft } from './gasflow.ts';
 import { tenntid } from './mat.ts';
 import { kapillarmengde, tattUt } from './smeltepunkt.ts';
+import { flyttPapir, settPapir, skrapAv, skrapes } from './filterpapir.ts';
 import { flekkerFra, ledigPlassPaaLinja, type Flekk } from './kromatografi.ts';
 import { finnSpor, ledigPlass } from './placement.ts';
 import { farligTilsetning } from './sikkerhet.ts';
@@ -104,6 +105,7 @@ function hellepose(w: World, fra: LabObject, til: LabObject, side: number, mer: 
 function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Driver {
   const fra = w.krevBeholder(a.fra);
   if (a.fra === a.til) throw new Avbrudd('Kan ikke helle over i det samme glasset.');
+  if (a.medPapir) { ledig(w, a.fra, a.til); return flyttPapir(w, a); }
   if (fra.state.kran !== undefined) return tapp(w, fra, a, act);
   const til = pafyll(w, a.til);
   ledig(w, a.fra); bakPropp(w, fra);
@@ -125,7 +127,7 @@ function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Drive
     return { varighet: OPP + 1.2 + NED, holder: [fra.id], steg: (dt, x) => {
       hold(w, fra.id, start, hellepose(w, fra, til, side, klem((x.t - OPP) / 0.8, 0.3, 1)), x.t / OPP);
       if (x.t >= OPP) x.data.fase = 'hell';
-      if (x.t >= OPP + 0.7 && !x.data.ferdig) { const del = (a.mL ?? Infinity) / fra.mix.fastVolum, bit = del < 1 ? tattUt(w, fra.mix, del) : tomUt(w, fra); w.endret(fra.id); bit.state.gas = {}; hellI(w, til, bit); x.data.ferdig = true; x.data.fase = 'ned'; }
+      if (x.t >= OPP + 0.7 && !x.data.ferdig) { const del = (a.mL ?? Infinity) / fra.mix.fastVolum, bit = del < 1 ? tattUt(w, fra.mix, del) : skrapes(fra) ? skrapAv(w, fra) : tomUt(w, fra); w.endret(fra.id); bit.state.gas = {}; hellI(w, til, bit); x.data.ferdig = true; x.data.fase = 'ned'; }
       void dt; return x.t >= OPP + 1.2 + NED;
     } };
   }
@@ -155,7 +157,7 @@ function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Drive
         throw new Avbrudd(`Det er fullt i ${w.navnB(til)}. ${tall(gjort + plass, 0)} mL fikk plass, og litt rant utover benken.`);
       }
       let bit: Mixture;
-      if (siste && alt) { bit = tomUt(w, fra); bit.state.gas = {}; } else { bit = fra.mix.takeVolume(v, {}); w.endret(fra.id); }
+      if (siste && alt) { bit = skrapes(fra) ? skrapAv(w, fra) : tomUt(w, fra); bit.state.gas = {}; } else { bit = fra.mix.takeVolume(v, {}); w.endret(fra.id); }
       farligTilsetning(w, til, bit, x);
       hellI(w, til, bit);
       gjort += v; d.overfort = gjort;
@@ -496,7 +498,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
   'fjern': (w, a) => { const o = w.krev(a.id); fritt(w, o); if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til }); w.slett(a.id); return null; },
   'tøm': (w, a) => {
     const o = w.krevBeholder(a.id); ledig(w, a.id);
-    return { varighet: 1.2, holder: [], slutt: () => { tomUt(w, o); if (o.type === 'gassproyte') o.state.mL = 0; delete o.state.sot; delete o.state.ioner; w.rt(o.id).mem = {}; } };
+    return { varighet: 1.2, holder: [], slutt: () => { tomUt(w, o); if (o.type === 'gassproyte') o.state.mL = 0; delete o.state.sot; delete o.state.ioner; if (o.state.papir) o.state.papir = false; w.rt(o.id).mem = {}; } };
   },
   'flytt': (w, a, _x, straks) => {
     const o = w.krev(a.id); fritt(w, o);
@@ -586,6 +588,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
       if (typeof naa === 'number' && (typeof v !== 'number' || !Number.isFinite(v))) throw new Avbrudd(`«${a.felt}» må være et tall.`);
     }
     if (k?.type === 'bryter') v = !!v;
+    if (a.felt === 'papir') { ledig(w, o.id); settPapir(w, o, !!v); return null; }
     o.state[a.felt] = v;
     if (o.type === 'elektrode' && a.felt === 'sub') { o.state.belegg = {}; o.state.film = {}; o.state.masse = elektrodeMasse(String(v), o.storrelse); }
     if (o.type === 'klemme' && a.felt === 'sving') settSving(o, v as number);

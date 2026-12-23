@@ -136,7 +136,7 @@ const BUTAN: Forsok = {
     'n = pV/(RT) = 99 000 Pa · 2,30 · 10⁻⁴ m³ / (8,314 J/(mol · K) · 293 K) = 9,35 · 10⁻³ mol.',
     'M = 0,54 g / 9,35 · 10⁻³ mol = 57,8 g/mol. Butan har 58,12 g/mol.',
     'Måling 2 (0,53 g og 222 mL) gir 58,7 g/mol, og måling 3 (0,53 g og 226 mL) gir 57,7 g/mol. Snittet er 58,1 g/mol.',
-    'Uten korreksjon for vanndampen blir n for stor og M 2,3 % lavere: 56,4 g/mol i måling 1.',
+    'Uten korreksjon for vanndampen blir n for stor og M 2,3 % lavere: 56,5 g/mol i måling 1.',
     'Usikkerhet: ±0,01 g av 0,54 g er 1,9 %, og ±2 mL av 230 mL er 0,9 %. Til sammen gir det omtrent ±1 g/mol. Veiingen betyr mest, og derfor bruker vi en stor sylinder.',
   ],
   ligninger: ['C₄H₁₀(l) → C₄H₁₀(g)', 'pV = nRT', 'p(C₄H₁₀) = p(luft) − p(H₂O)'],
@@ -476,7 +476,7 @@ const GRAVIMETRI: Forsok = {
   resultat: [
     'Urglasset veide 18,000 g. Med tørt bunnfall veide det 19,167 g, og det gjorde det også 15 minutter senere. m(BaSO₄) = 19,167 g − 18,000 g = 1,167 g.',
     'n(BaSO₄) = 1,167 g / 233,39 g/mol = 5,00 · 10⁻³ mol. Hvert sulfation gir ett BaSO₄, så det var like mange mol sulfat i prøven.',
-    'Prøven var 50,00 mL. Da er [SO₄²⁻] = 5,00 · 10⁻³ mol / 0,05000 L = 0,100 mol/L. Det svarer til 0,100 mol/L · 96,06 g/mol = 9,6 g/L.',
+    'Prøven var 50,00 mL. Da er [SO₄²⁻] = 5,00 · 10⁻³ mol / 0,05000 L = 0,100 mol/L. Det svarer til 0,100 mol/L · 96,06 g/mol = 9,61 g/L.',
     'Du tilsatte 0,022 L · 0,25 mol/L = 5,5 mmol Ba²⁺, og det er 10 % mer enn de 5,0 mmol som trengs. Med Ba²⁺ til overs er det under 0,01 mg bariumsulfat som ikke felles. Vaskevannet løser høyst 0,1 mg.',
     'To veiinger på ± 0,001 g gir en usikkerhet på ± 0,0014 g, altså 0,1 %. Med en vekt som bare viser 0,01 g, blir den omtrent 1 %. Nå er det pipetta, og ikke vekta, som betyr mest.',
   ],
@@ -541,8 +541,8 @@ const proveIKolbe = (id: string, indikator: string): Forsok['oppsett'] => [
   { a: 'tilsett', til: id, hva: { sub: indikator, drops: 3 } },
   { a: 'rist', id, s: 3 },
 ];
-/** Rød eller lakserød: metylrødt har slått om. */
-const METYLROD_OM: [number, number] = [330, 42];
+/** Rød eller lakserød: metylrødt har slått om. Guloransje (kulør 40) er pH 6, én dråpe for tidlig. */
+const METYLROD_OM: [number, number] = [330, 15];
 
 const SALMIAKK: Forsok = {
   id: 'titrering-svak-base',
@@ -796,7 +796,7 @@ const SALMIAKK: Forsok = {
       forvent: [
         { hva: 'Løsningen har skiftet fra gul til rød', c: { t: 'farge', obj: 'kolbe2', hue: METYLROD_OM, metningMin: 0.2 } },
         { hva: 'Forbruket er 28,1 ± 0,15 mL', c: mol('kolbe2', 'aq:Cl-', 2.795e-3, 2.825e-3) },
-        { hva: 'pH ligger i omslagsområdet til metylrødt', c: pH('kolbe2', 4, 6.3) },
+        { hva: 'pH har passert ekvivalenspunktet, 5,35', c: pH('kolbe2', 4, 5.4) },
       ],
     },
   ],
@@ -1085,9 +1085,9 @@ const JUICE: Forsok = {
   resultat: [
     'Eplejuice: Byretta gikk fra 15,00 til 29,50 mL i den ene prøven og fra 29,50 til 44,00 mL i den andre. Begge brukte 14,50 mL. Da er n(OH⁻) = 0,100 mol/L · 0,01450 L = 1,45 · 10⁻³ mol.',
     'Hvert molekyl eplesyre bruker to OH⁻. n(eplesyre) = 1,45 mmol/2 = 0,725 mmol, og massen er 0,725 mmol · 134,09 g/mol = 97,2 mg. Det var i 25,00 mL juice, så totalsyren er 3,9 g/L.',
-    'Sitronsaft: Byretta gikk fra 0,25 til 21,60 mL, altså 21,35 mL og 2,135 mmol OH⁻. Hvert molekyl sitronsyre bruker tre. n(sitronsyre) = 0,712 mmol i 25,00 mL fortynnet saft, og det tilsvarer 2,500 mL saft fra flaska.',
-    'Konsentrasjonen i saften er 0,712 mmol / 2,500 mL = 0,285 mol/L. Totalsyren er 0,285 mol/L · 192,12 g/mol = 54,7 g/L.',
-    'Per liter gir eplejuicen fra seg 58 mmol protoner og sitronsaften 854 mmol. Det er omtrent 15 ganger så mye. I begge er det bare en brøkdel som var fri H₃O⁺ fra starten: 0,3 mmol/L i eplejuicen og omtrent 5 mmol/L i sitronsaften.',
+    'Sitronsaft: Byretta gikk fra 0,20 til 21,50 mL, altså 21,30 mL og 2,130 mmol OH⁻. Hvert molekyl sitronsyre bruker tre. n(sitronsyre) = 0,710 mmol i 25,00 mL fortynnet saft, og det tilsvarer 2,500 mL saft fra flaska.',
+    'Konsentrasjonen i saften er 0,710 mmol / 2,500 mL = 0,284 mol/L. Totalsyren er 0,284 mol/L · 192,12 g/mol = 54,6 g/L.',
+    'Per liter gir eplejuicen fra seg 58 mmol protoner og sitronsaften 852 mmol. Det er omtrent 15 ganger så mye. I begge er det bare en brøkdel som var fri H₃O⁺ fra starten: 0,3 mmol/L i eplejuicen og omtrent 5 mmol/L i sitronsaften.',
   ],
   ligninger: ['C₄H₆O₅(aq) + 2OH⁻(aq) → C₄H₄O₅²⁻(aq) + 2H₂O(l)', 'C₆H₈O₇(aq) + 3OH⁻(aq) → C₆H₅O₇³⁻(aq) + 3H₂O(l)'],
   sporsmal: [
@@ -1355,9 +1355,9 @@ const TEMPERATUR: Forsok = {
     },
   ],
   resultat: [
-    'Med gjennomsnittet av temperaturen ved start og slutt blir målingene omtrent 10,9 °C og 228 s, 19,9 °C og 111 s, 30,0 °C og 52 s, 39,5 °C og 26 s. For hver tiende grad går reaksjonen omtrent dobbelt så fort. Fra 20 til 30 °C øker farten 111/52 = 2,1 ganger.',
-    'Regn om til 1/T: 3,521, 3,412, 3,299 og 3,199 · 10⁻³ K⁻¹. Tilsvarende er ln(1/t) = −5,43, −4,71, −3,95 og −3,26. De fire punktene ligger på en rett linje som heller nedover.',
-    'Stigningstallet er (−3,26 − (−5,43)) / ((3,199 − 3,521) · 10⁻³ K⁻¹) = −6,7 · 10³ K. Aktiveringsenergien blir Ea = 6,7 · 10³ K · 8,314 J/(mol · K) = 56 kJ/mol.',
+    'Med gjennomsnittet av temperaturen ved start og slutt blir målingene omtrent 10,6 °C og 233 s, 19,9 °C og 111 s, 30,1 °C og 51 s, 39,6 °C og 26 s. For hver tiende grad går reaksjonen omtrent dobbelt så fort. Fra 20 til 30 °C øker farten 111/51 = 2,2 ganger.',
+    'Regn om til 1/T: 3,525, 3,412, 3,298 og 3,197 · 10⁻³ K⁻¹. Tilsvarende er ln(1/t) = −5,45, −4,71, −3,94 og −3,25. De fire punktene ligger på en rett linje som heller nedover.',
+    'Stigningstallet er (−3,25 − (−5,45)) / ((3,197 − 3,525) · 10⁻³ K⁻¹) = −6,7 · 10³ K. Aktiveringsenergien blir Ea = 6,7 · 10³ K · 8,314 J/(mol · K) = 56 kJ/mol.',
     'Slike skolemålinger gir verdier fra omtrent 35 til 55 kJ/mol. Du kan altså ikke vente å treffe helt likt. Er temperaturen én grad feil i hver ende av serien, flytter det svaret med omtrent 4 kJ/mol.',
   ],
   ligninger: ['S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)', 'SO₂(aq) + 2CO₃²⁻(aq) + H₂O(l) → SO₃²⁻(aq) + 2HCO₃⁻(aq)'],
@@ -1509,7 +1509,7 @@ const KOBBEROKSID: Forsok = {
     {
       tekst: 'Ta ut proppen, og vei røret.',
       handlinger: [{ a: 'løsne', id: 'propp', til: [0.3, 0.2] }, ...veiRor('Rør etter')],
-      observer: 'Røret er omtrent 0,55 g lettere enn før. Det som mangler, er karbondioksidet som boblet ut.',
+      observer: 'Røret er omtrent 0,54 g lettere enn før. Det som mangler, er karbondioksidet som boblet ut.',
       ferdig: { t: 'plassert', obj: 'ror', i: 'holder' },
     },
     {
@@ -1527,7 +1527,7 @@ const KOBBEROKSID: Forsok = {
   resultat: [
     'n(CuO) = 2,00 g / 79,55 g/mol = 25,1 mmol. Det trengs halvparten så mye karbon, 12,6 mmol eller 0,151 g. 0,20 g er altså mer enn nok.',
     'Teoretisk utbytte av kobber: 25,1 mmol · 63,55 g/mol = 1,60 g.',
-    'Teoretisk masse av CO₂: 12,6 mmol · 44,01 g/mol = 0,553 g. Røret ble 0,55 g lettere. Det stemmer med at alt kobberoksidet har reagert.',
+    'Teoretisk masse av CO₂: 12,6 mmol · 44,01 g/mol = 0,553 g. Røret ble 0,54 g lettere. Det stemmer med at så å si alt kobberoksidet har reagert.',
     'Igjen i røret: 1,60 g kobber og omtrent 0,05 g karbon.',
     'Hvitt kalkvann viser at gassen er CO₂. Den første tideldelen av gassen er nok til å felle ut alt kalsiumet i 50 mL kalkvann. Kommer det mye mer, løses noe av bunnfallet opp igjen som hydrogenkarbonat.',
   ],

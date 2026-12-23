@@ -10,6 +10,7 @@ import { config } from './config.ts';
 import { visual } from './visual.ts';
 import { analyse } from './analyse.ts';
 import { artsnavn, lagLigning, stor } from './tekst.ts';
+import { erLosemiddel, utsaltet } from './utsalting.ts';
 
 /** cm² per gram for et stoff med tetthet ca. 3 g/cm³; metaller i kjente dimensjoner er regnet ut fra geometrien. */
 export const FLATE: Record<Form, number> = {
@@ -410,7 +411,8 @@ export class Mixture {
       // Fett løst i mye etanol rekker ikke å samle seg når vannet kommer til. Det blir hengende igjen som en melkehvit emulsjon.
       let gA = 0; for (const k in s.org) if (this.db.info(k).blandbar) gA += s.org[k] * this.db.info(k).M;
       for (const k in s.org) if (EMULGERES[k] && this.db.comp.has(EMULGERES[k]) && s.org[k] * this.db.info(k).M < 0.2 * gA) { s.aq[EMULGERES[k]] = (s.aq[EMULGERES[k]] ?? 0) + s.org[k]; delete s.org[k]; }
-      for (const k in s.org) { const i = this.db.info(k); if (i.blandbar) { for (const c in i.s.aq!.stoich) s.aq[c] = (s.aq[c] ?? 0) + s.org[k] * i.s.aq!.stoich[c]; delete s.org[k]; } }
+      const oppe = n < 0 ? utsaltet(this) : 0; // det saltet holder ute av vannet, blir liggende øverst
+      for (const k in s.org) { const i = this.db.info(k); if (i.blandbar && oppe > 0 && erLosemiddel(k)) { const tot = s.org[k] + (s.aq[k] ?? 0); s.org[k] = oppe * tot; s.aq[k] = tot - s.org[k]; } else if (i.blandbar) { for (const c in i.s.aq!.stoich) s.aq[c] = (s.aq[c] ?? 0) + s.org[k] * i.s.aq!.stoich[c]; delete s.org[k]; } }
     }
   }
 

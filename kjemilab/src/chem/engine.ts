@@ -12,9 +12,10 @@ import { blandsmelte } from './smelting.ts';
 import { HENRY, henry, M_LUFT, pHCl, Rbar, romluft } from './gases.ts';
 import { artsnavn, faregasser, fargenavn, fellingsligning, lagLigning, opplosningsligning, stoffFarge, stor, vaeskefarge } from './tekst.ts';
 import { hexToLinear, transmittedRGB } from './spectra.ts';
-import { absorbans } from './visual.ts';
+import { absorbans, spredning } from './visual.ts';
 import { denaturer } from './data/reactions/felles.ts';
 import { flate } from './mixture.ts';
+import { erLosemiddel, fargestoffliste, utsaltet } from './utsalting.ts';
 import { forkort } from './ligning.ts';
 import { tolkFormel } from './formula.ts';
 
@@ -65,7 +66,8 @@ export interface Runtime {
   lukter: Set<SubstanceId>; sistLukt: number;
   /** Når det sist ble advart mot hver giftig gass */
   varslet: Map<SubstanceId, number>;
-  farge: { siste: RGB[] | null; ny: RGB[] | null; navn: string; stabil: number; meldt: number };
+  /** A er absorbansen ved forrige melding, sett tida det sist ble sett etter i en grumset væske. */
+  farge: { siste: RGB[] | null; ny: RGB[] | null; navn: string; stabil: number; meldt: number; A: Float64Array | null; sett: number };
   /** Lengste deltrinn det er forsvarlig å ta nå, s. Vokser når lite endrer seg, og er kort når noe skjer. */
   takt: number; sist?: Avtrykk;
   /** Utveksling med omgivelsene siden blandingen ble laget. kJ inn som varme, kJ og gram ut med gass (netto). */
@@ -78,7 +80,7 @@ export function nyRuntime(): Runtime {
   const rt: Runtime = {
     t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0, skumFarge: [0.9, 0.9, 0.9],
     roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
-    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { siste: null, ny: null, navn: '', stabil: 0, meldt: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
+    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
     nytt: 1, kjent: new Map(), Tmerke: NaN, tent: false, skift: new Map(),
     // En prosess meldes når den starter. For å meldes igjen må den ha ligget nede i 4 s, og noe nytt må ha skjedd med innholdet siden sist.
     // Ellers ville hver dråpe i en titrering gitt samme melding.
@@ -438,10 +440,14 @@ function kokRunde(m: Mixture, x: Trinn): boolean {
 
 // ---------------------------------------------------------------- oppløsning og felling
 
-/** Volumandel organisk løsemiddel i den polare fasen, og ln-forskyvningen av løselighetsproduktet den gir (log-lineær kosolvensmodell). */
+/**
+ * ln-forskyvningen av løselighetsproduktet når den polare fasen har et organisk løsemiddel i seg. Molekyler følger volumandelen (log-lineær
+ * kosolvensmodell). Salter holder seg løst langt lenger. Med x som molbrøken følger ln s mellom endepunktene 0,8x + 0,2x⁶ i alkohol, som passer NaCl, KCl
+ * og NaBr i etanol ved 25 °C (Farelo m.fl. 2004, Pinho og Macedo 2005), og 0,5x + 0,5x³ i aceton, som passer KCl (J. Chem. Eng. Data 52 (2007), je700017b).
+ */
 function kosolvens(m: Mixture, sys: System, i: StoffInfo): number {
-  let Vorg = 0, Vac = 0;
-  for (let k = 1; k < sys.nc; k++) { const st = m.db.stoff.get(m.db.spes.get(sys.ids[k])!.stoff ?? ''); if (st && st.blandbar && st.s.fase === 'l' && sys.z[k] === 0) { const v = (m.state.aq[sys.ids[k]] ?? 0) * st.Vm; Vorg += v; if (sys.ids[k] === 'propanon') Vac += v; } }
+  let Vorg = 0, Vac = 0, nOrg = 0;
+  for (let k = 1; k < sys.nc; k++) { const st = m.db.stoff.get(m.db.spes.get(sys.ids[k])!.stoff ?? ''); if (st && st.blandbar && st.s.fase === 'l' && sys.z[k] === 0) { const n = m.state.aq[sys.ids[k]] ?? 0, v = n * st.Vm; Vorg += v; nOrg += n; if (sys.ids[k] === 'propanon') Vac += v; } }
   if (Vorg <= 0) return 0;
   const f = Vorg / (Vorg + m.state.water * VANN.M), d = i.s;
   if (f < 0.02) return 0;
@@ -450,7 +456,8 @@ function kosolvens(m: Mixture, sys: System, i: StoffInfo): number {
   const se = d.etanol === 'fri' ? 200 : d.etanol ?? (i.aqSpecies ? sw : Math.min(sw * 3e-3, 0.1));
   let nu = 0; for (const k in d.aq!.stoich) if (k !== 'H+') nu += d.aq!.stoich[k];
   const ion = Object.keys(d.aq!.stoich).some((k) => m.db.comp.get(k)!.charge !== 0), sa = d.aceton ?? (ion ? 0.1 * se : se), del = Vac / Vorg;
-  return Math.max(1, nu) * f * ((1 - del) * Math.log(Math.max(se, 1e-6)) + del * Math.log(Math.max(sa, 1e-6)) - Math.log(Math.max(sw, 1e-6)));
+  const x = nOrg / (nOrg + m.state.water), alk = ion ? 0.8 * x + 0.2 * x ** 6 : f, ac = ion ? 0.5 * x + 0.5 * x ** 3 : f, ln0 = Math.log(Math.max(sw, 1e-6));
+  return Math.max(1, nu) * ((1 - del) * alk * (Math.log(Math.max(se, 1e-6)) - ln0) + del * ac * (Math.log(Math.max(sa, 1e-6)) - ln0));
 }
 
 /** Navnet elevene kjenner: «sitronsyre» heller enn 2-hydroksypropan-1,2,3-trisyre. */
@@ -973,6 +980,34 @@ function effekter(m: Mixture, x: Trinn, r: Rate, xi: number, dt: number): void {
 
 // ---------------------------------------------------------------- upolar fase
 
+/** Salt skyver alkohol ut av vannet, og alkoholen går tilbake når saltet er fortynnet. Fargestoffer følger alkoholen. */
+function utsalting(m: Mixture, x: Trinn, f: number, ut: number): boolean {
+  const s = m.state; let fins = false, endret = false;
+  for (const k in s.org) if (m.db.info(k).blandbar && erLosemiddel(k)) fins = true;
+  if (!ut && !fins) return false;
+  for (const k of new Set([...Object.keys(s.aq), ...Object.keys(s.org)])) if (erLosemiddel(k)) {
+    const a = s.aq[k] ?? 0, o = s.org[k] ?? 0, dn = (ut * (a + o) - o) * f;
+    if (Math.abs(dn) < 1e-9) { if (!ut && o > 0 && o < 1e-8) { s.aq[k] = a + o; delete s.org[k]; } continue; }
+    s.aq[k] = a - dn; s.org[k] = o + dn; if (!(s.org[k] > 1e-12)) delete s.org[k];
+    endret = x.aktiv = true;
+  }
+  const Vo = m.Vo, Vp = m.Vp, del = ut > 0 && Vo > 1e-6 ? (20 * Vo) / (20 * Vo + Vp) : 0;
+  for (const [c, stoff, st] of fargestoffliste(m.db)) {
+    const a = s.aq[c] ?? 0, o = s.org[stoff] ?? 0;
+    if (!a && !o) continue;
+    let dn = (del * (a + o) - o) * f; if (dn > 0) for (const k in st) if (st[k] > 0) dn = Math.min(dn, (0.9 * (s.aq[k] ?? 0)) / st[k]);
+    if (Math.abs(dn) < 1e-14) continue;
+    for (const k in st) s.aq[k] = (s.aq[k] ?? 0) - dn * st[k];
+    s.org[stoff] = o + dn; if (!(s.org[stoff] > 1e-16)) delete s.org[stoff];
+    endret = true;
+  }
+  if (ut > 0.02) {
+    const navn = Object.keys(s.org).filter(erLosemiddel).sort((p, q) => s.org[q] - s.org[p])[0];
+    if (navn && m.Vo > 5e-4) m.rt.meld({ t: m.rt.t, kind: 'opplosning', id: 'utsalting', navn: 'Utsalting', tekst: `Væsken deler seg i to lag. ${stor(navn)} legger seg øverst, og saltvannet ligger under.`, forklaring: `Saltet binder så mye av vannet at det ikke er nok igjen til å holde ${navn} løst.` }, 1);
+  }
+  return endret;
+}
+
 /** Metning i den upolare fasen, mol/L. Etansyreanhydrid er et mye bedre løsemiddel for organiske syrer enn hydrokarboner, særlig i varmen (anslått). */
 function orgMett(m: Mixture, i: StoffInfo, Vo: number): number {
   const c = ((i.s.org as number) / i.M) * 10, a = m.state.org.etansyreanhydrid ?? 0;
@@ -982,7 +1017,8 @@ function orgMett(m: Mixture, i: StoffInfo, Vo: number): number {
 
 function upolar(m: Mixture, x: Trinn): void {
   const s = m.state, db = m.db, polar = m.harPolar, k = 0.02 + 0.98 * x.e.stir ** 2, f = 1 - Math.exp(-k * x.h);
-  let Vo = m.Vo, endret = false;
+  const ut = polar ? utsaltet(m) : 0;
+  let endret = polar && utsalting(m, x, f, ut), Vo = m.Vo;
   if (polar) {
     const { sys, L } = m.losning();
     const flytt = (sp: { stoich: Record<string, number>; h2o: number }, stoff: string, dn: number) => {
@@ -998,7 +1034,7 @@ function upolar(m: Mixture, x: Trinn): void {
     const sett = new Set<string>();
     for (let j = 0; j < sys.ns; j++) {
       const sp = db.spes.get(sys.species[j])!, st = sp.stoff;
-      if (!st || sys.z[j] !== 0) continue;
+      if (!st || sys.z[j] !== 0 || (ut > 0 && erLosemiddel(st))) continue;
       const i = db.info(st), nf = L.n[j], no = s.org[st] ?? 0;
       if (i.s.fase === 'l' && !i.blandbar && i.s.aq?.s) {
         sett.add(st);
@@ -1440,8 +1476,12 @@ function kompleksHendelser(m: Mixture): void {
     if (n < 2) continue;
     // Under ca. 0,15 absorbansenheter i 5 cm ser man det ikke
     const syn = (fargeskifte(m, j) * L.n[j]) / L.V, a = syn > 0.03 && knapp > 1e-12 ? L.n[j] / knapp : 0;
-    if (a > 0.08 && (rt.andel.get(sp.id) ?? 0) < 0.04) { rt.andel.set(sp.id, a); alle.push(sp); if (syn > mest) { mest = syn; ny = { sp, n: L.n[j] }; } }
-    else if (a < 0.02) rt.andel.set(sp.id, a);
+    if (a > 0.08 && (rt.andel.get(sp.id) ?? 0) < 0.04) {
+      rt.andel.set(sp.id, a);
+      // Bånd som så vidt når inn i det synlige (BiCl₄⁻), gir ingen farge øyet merker.
+      if (Math.min(...transmittedRGB(sp.eps.map((e) => (e * L.n[j]) / L.V), 5)) > 0.9) continue;
+      alle.push(sp); if (syn > mest) { mest = syn; ny = { sp, n: L.n[j] }; }
+    } else if (a < 0.02) rt.andel.set(sp.id, a);
   }
   if (!ny) return;
   // Bare det mest synlige meldes; trinnvise mellomformer følger med.
@@ -1456,19 +1496,26 @@ function kompleksHendelser(m: Mixture): void {
 }
 
 function fargeHendelse(m: Mixture, dt: number): void {
-  // Så lenge bunnfall svever i væsken, er det det man ser. Løsningens egen farge meldes når det har klarnet.
+  // Så lenge bunnfall svever i væsken, ser man bare et tynt lag av løsningen foran det. Fargeskiftet meldes når det er tydelig også der.
   let grums = 0; for (const l of m.state.solids) if (l.susp > 0 && !l.smeltet) grums += l.area * l.susp;
-  if (0.15 * grums > (m.Vp + m.Vo) * 1000) return;
+  const f = m.rt.farge, grumset = 0.15 * grums > (m.Vp + m.Vo) * 1000;
+  if (grumset) {
+    if (!f.A || m.rt.t - f.sett < 0.5) return;
+    f.sett = m.rt.t;
+    const { turb, farge } = spredning(m), cm = Math.min(5, 2 / turb), a = transmittedRGB(f.A, cm), b = transmittedRGB(absorbans(m, 'polar'), cm);
+    let d = 0; for (let k = 0; k < 3; k++) d += (Math.cbrt(a[k] * farge[k]) - Math.cbrt(b[k] * farge[k])) ** 2;
+    if (d < 0.16 ** 2) return;
+  }
   // I et helt mørkt glass er det et tynnere lag som viser forskjellen.
-  const f = m.rt.farge, A = absorbans(m, 'polar'), c = [transmittedRGB(A, 5), transmittedRGB(A, 0.6)];
+  const A = absorbans(m, 'polar'), c = [transmittedRGB(A, 5), transmittedRGB(A, 0.6)];
   const avst = (a: RGB[], b: RGB[]) => { let mest = 0; for (let i = 0; i < 2; i++) { let d = 0; for (let k = 0; k < 3; k++) d += (Math.cbrt(a[i][k]) - Math.cbrt(b[i][k])) ** 2; mest = Math.max(mest, d); } return Math.sqrt(mest); };
-  if (!f.siste) { f.siste = c; f.ny = c; f.navn = vaeskefarge(A); return; }
+  if (!f.siste) { f.siste = c; f.ny = c; f.A = A; f.navn = vaeskefarge(A); return; }
   if (avst(c, f.ny!) > 0.03) { f.ny = c; f.stabil = 0; m.rt.stille = false; } else f.stabil += dt;
   // Jevne, langsomme endringer blir aldri stabile; da holder det at forskjellen er tydelig.
   if (avst(f.ny!, f.siste) > (f.stabil >= 0.4 ? 0.16 : 0.25) && (f.stabil >= 0.4 || m.rt.t - f.meldt > 2)) {
     const fra = f.navn, til = vaeskefarge(A);
     f.meldt = m.rt.t; if (fra === til) return; // sammenlign fortsatt med fargen ved forrige melding, så en jevn overgang ikke går ubemerket
-    f.siste = f.ny; f.navn = til;
+    f.siste = f.ny; f.A = A; f.navn = til;
     // Rundt et omslagspunkt eller i en svingende reaksjon går fargen fram og tilbake. Etter tre ganger er ikke det noe nytt.
     const k = fra + '|' + til, q = m.rt.skift.get(k) ?? { n: 0, nytt: -9 };
     if (m.rt.nytt - q.nytt >= 1) { q.n = 0; q.nytt = m.rt.nytt; }

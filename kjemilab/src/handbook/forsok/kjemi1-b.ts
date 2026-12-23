@@ -387,7 +387,7 @@ export const KROMAT: Forsok = {
   hms: {
     tekst: [
       'Gjør dette forsøket bare i simulatoren. Krom(VI) er kreftfremkallende, giftig og miljøfarlig, og stoffene krever særskilt godkjenning i Europa.',
-      'Svovelsyre på 1 mol/L og natriumhydroksid på 2 mol/L er etsende. Bariumsalter er giftige å svelge.',
+      'Natriumhydroksid på 2 mol/L er etsende. Svovelsyre på 1 mol/L irriterer huden og øynene kraftig. Bariumsalter er giftige å svelge.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
     avfall: 'I virkeligheten måtte krom(VI) blitt redusert til krom(III) og levert som farlig avfall.',
