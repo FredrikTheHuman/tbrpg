@@ -1,7 +1,8 @@
 /** Utstyrskatalogen: alt i docs/UTSTYR.md, med spor, mål, startverdier og norsk tekst til UI. */
 import { ANCHORS, ANCHOR_DIRS, MODELL_INFO } from './anchors.ts';
 import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-strom.ts';
-import { BESTEMT_STROM, ELEKTRODEFORM, KONTAKTER, PAERESTR, STROMUTSTYR, VARIANTER } from './catalog-strom.ts';
+import { BESTEMT_EKSTRA, lagEkstra, underLampa, VARIANTER_EKSTRA } from './catalog-ekstra.ts';
+import { BESTEMT_STROM, ELEKTRODEFORM, KONTAKTER, PAERESTR, STROMUTSTYR, VARIANTER as VARIANTER_STROM } from './catalog-strom.ts';
 import * as P from './profiles.ts';
 import { add, ENHET, qInv, qMul, qY, qZ, rot, sub, type Quat } from './geom.ts';
 import type { EquipmentDef, EquipmentId, LabObject, SlotDef, SlotVerden, Tag, Vec3 } from './types.ts';
@@ -66,7 +67,7 @@ function lener(o: LabObject, b?: LabObject): number {
   if (!p || !b) return 0;
   if (b.state.krok) return Math.PI;
   const t = utstyr(b.type).tags;
-  if (t.includes('elektrode') || t.includes('magnet') || t.includes('flatbunn') || t.includes('papir')) return 0;
+  if (t.includes('elektrode') || t.includes('magnet') || t.includes('flatbunn') || t.includes('papir') || t.includes('plante')) return 0;
   const bp = profilAv(b), rb = bp ? Math.max(...bp.outer.map((q) => q[0])) * cm : 0.004;
   const topp = Math.min(p.height * cm, hoydeAv(b)), y0 = p.inner[0][1] * cm;
   if (topp - y0 < 0.01) return 0;
@@ -80,7 +81,7 @@ function nedi(o: LabObject, b?: LabObject): Vec3 {
   if (b.state.krok) return origo(b, omY(b, [krokX(o, b), y0 + KROK.fot, 0]), [0, KROK.lengde, 0], Math.PI);
   if (t.includes('elektrode')) return origo(b, omY(b, [Math.min(rRand(p), rBunn(p)) * 0.62, y0 + 0.008, 0]), festepunkt(b), 0);
   if (t.includes('flatbunn')) return b.state._nr > 0 ? omY(b, [Math.max(0, rBunn(p) - rb), y0, 0]) : [0, y0, 0];
-  if (t.includes('papir')) return [0, y0 + 0.002, 0];
+  if (t.includes('papir') || t.includes('plante')) return [0, y0 + 0.002, 0];
   const bunn: Vec3 = [-0.25 * Math.max(0, rBunn(p) - rb), y0 + (t.includes('sonde') ? 0.008 : 0.001), 0];
   return origo(b, omY(b, bunn), festepunkt(b), lener(o, b));
 }
@@ -130,7 +131,7 @@ function underlag(o: LabObject, punkt: Vec3, v: SlotVerden): number {
 // ---------------------------------------------------------------- faste spor
 
 /** Bredden på elektroden avgjør hvilke åpninger den går ned i. */
-const SMATT: Tag[] = ['sonde', 'elektrode', 'verktøy', 'magnet', 'papir'];
+const SMATT: Tag[] = ['sonde', 'elektrode', 'verktøy', 'magnet', 'papir', 'plante'];
 const BAD: Tag[] = ['reagensrør', 'kolbe', 'beholder', 'digel', 'skål'];
 const munnSpor = (accepts: Tag[]): SlotDef => ({
   id: 'munn', kind: 'munn', navn: 'i åpningen', accepts, pos: iMunn, tilt: (_o, b) => (b?.type === 'reagensror' ? Math.PI : 0),
@@ -195,13 +196,15 @@ const rorSpor: SlotDef = {
     return hoydeAv(b) > hoydeAv(o) - p.inner[0][1] * cm - 0.018 ? 'Røret er for langt til at proppen kan settes i kolben. Bruk det lille på 10 × 75 mm.' : null;
   },
 };
+/** Foliehylsa trekkes på nedenfra, utenpå glasset. */
+const hylseSpor: SlotDef = { id: 'hylse', kind: 'på', navn: 'rundt', accepts: ['hylse'], pos: () => [0, 0, 0], krav: (o) => (o.storrelse === '10x75' ? 'Foliehylsa passer til rør på 16 × 160 mm.' : null) };
 const vid: SlotDef[] = [munnSpor(['propp', 'trakt', 'skål', 'skive', 'bro']), iSpor, badSpor, oppsamlingSpor];
 const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro', 'kjøler']), iSpor, rorSpor];
 const underSpor = (tut: (o: LabObject, v?: SlotVerden) => Vec3, navn = 'under tuten'): SlotDef =>
   ({ id: 'under', kind: 'under', navn, accepts: ['beholder', 'skål', 'digel', 'varmekilde', 'bad'], pos: underTut(tut) });
 
 /** Alt som kan settes på en flat, liten flate. */
-const PA_FLATE: Tag[] = ['beholder', 'skål', 'digel', 'skive', 'elektrode', 'holder', 'lys', 'verktøy', 'papir', 'propp', 'trakt', 'flis', 'magnet', 'kyvette'];
+const PA_FLATE: Tag[] = ['beholder', 'skål', 'digel', 'skive', 'elektrode', 'holder', 'lys', 'verktøy', 'papir', 'propp', 'trakt', 'flis', 'magnet', 'kyvette', 'mat', 'kapillar', 'plante', 'hylse'];
 const velter = (_o: LabObject, b: LabObject): string | null => {
   const t = utstyr(b.type).tags;
   return t.includes('beholder') && !t.includes('flatbunn')
@@ -209,14 +212,15 @@ const velter = (_o: LabObject, b: LabObject): string | null => {
 };
 
 /** Flere ting på vekta: det som står, på rad midt på plata, og det som ligger, foran. */
-const paRad: SlotDef['pos'] = (o, b, v) => {
-  const c = anker('vekt', 'skal'), alle = (v?.barn?.(o.id) ?? []).filter((x) => x.parent?.slot === 'skal').sort((x, y) => (x.state._nr ?? 0) - (y.state._nr ?? 0));
+const radPaa = (slot: string, senter: (o: LabObject) => Vec3): SlotDef['pos'] => (o, b, v) => {
+  const c = senter(o), alle = (v?.barn?.(o.id) ?? []).filter((x) => x.parent?.slot === slot).sort((x, y) => (x.state._nr ?? 0) - (y.state._nr ?? 0));
   if (!b || alle.length < 2) return c;
   const ligger = hvile(b).halvlengde > 0, rad = alle.filter((x) => hvile(x).halvlengde > 0 === ligger), br = rad.map((x) => 2 * hvile(x).halvbredde), k = rad.findIndex((x) => x.id === b.id);
   if (ligger) return [c[0], c[1], c[2] + 0.05 + 0.025 * Math.max(0, k)];
   let x = c[0] - br.reduce((a, q) => a + q, 0) / 2; for (let i = 0; i < k; i++) x += br[i];
   return k < 0 ? c : [x + br[k] / 2, c[1], c[2]];
 };
+const paRad = radPaa('skal', () => anker('vekt', 'skal'));
 
 /** Høyde på gripepunktet når glasset sitter i klemme: rundt halsen eller en tredel fra toppen. */
 function grep(b?: LabObject): number {
@@ -320,7 +324,7 @@ export const CATALOG: EquipmentDef[] = [
     storrelser: mL(100, 250, 500), standard: '250', profil: prof('erlenmeyer', P.erlenmeyer), slots: smal, radius: 0.047, hoyde: 0.103, masse: glassmasse },
   { id: 'reagensror', navn: 'Reagensrør', synonymer: ['prøverør', 'test tube', 'rør'], kategori: G, tags: ['beholder', 'åpen', 'reagensrør'],
     beskrivelse: 'Lite glassrør til forsøk med noen få milliliter. Fyll aldri mer enn en tredel når det skal varmes. Det minste får plass inne i en kolbe med propp.',
-    storrelser: [{ id: '16x160', navn: '16 × 160 mm', mL: 20 }, { id: '10x75', navn: '10 × 75 mm', mL: 3 }], standard: '16x160', profil: (s: string) => (s === '10x75' ? LITEROR : STORTROR), slots: [munnSpor(['propp', 'trakt', 'reagensrør']), iSpor],
+    storrelser: [{ id: '16x160', navn: '16 × 160 mm', mL: 20 }, { id: '10x75', navn: '10 × 75 mm', mL: 3 }], standard: '16x160', profil: (s: string) => (s === '10x75' ? LITEROR : STORTROR), slots: [munnSpor(['propp', 'trakt', 'reagensrør']), iSpor, hylseSpor],
     radius: 0.009, hoyde: 0.16, masse: glassmasse, trenger: 'reagensrorstativ' },
   { id: 'malesylinder', navn: 'Målesylinder', synonymer: ['måleglass', 'graduated cylinder', 'sylinder'], kategori: M, tags: ['beholder', 'åpen', 'måleglass', 'flatbunn'],
     beskrivelse: 'Måler volum med ca. 1 % usikkerhet. Les av ved bunnen av menisken, i øyehøyde. Fylt med vann og snudd opp ned i et glasskar samler den opp gass.',
@@ -537,14 +541,15 @@ export const CATALOG: EquipmentDef[] = [
   { id: 'sproyteflaske', navn: 'Sprøyteflaske', synonymer: ['vannflaske', 'spruteflaske', 'wash bottle', 'destillert vann'], kategori: VK, tags: ['flaske', 'flatbunn'], modell: 'sproyteflaske', beskrivelse: 'Plastflaske med destillert vann til skylling, fortynning og til å fylle opp til merket.', kapasitet: 500, radius: 0.035, hoyde: 0.2, masse: 45, slots: [] },
   { id: 'fyrstikk', navn: 'Fyrstikk', synonymer: ['match', 'fyrstikker'], kategori: V, tags: ['flis', 'lys'], modell: 'fyrstikk', beskrivelse: 'Brenner i omtrent 15 sekunder.', radius: 0.02, hoyde: 0.045, masse: 0.1, slots: [], state: { tent: false, glor: false, rest: 1 }, kontroller: [tennKnapp] },
   { id: 'treflis', navn: 'Treflis', synonymer: ['blomsterpinne', 'glødende trepinne', 'splint', 'flis'], kategori: GA, tags: ['flis', 'lys'], modell: 'treflis', beskrivelse: 'Til gassprøver. Glødende flis flammer opp i oksygen. Brennende flis gir pop med hydrogen og slukner i karbondioksid.', radius: 0.03, hoyde: 0.15, masse: 0.6, slots: [], state: { tent: false, glor: false, rest: 1 }, kontroller: [tennKnapp] },
-  { id: 'lighter', navn: 'Lighter', synonymer: ['tenner', 'gasstenner'], kategori: V, tags: ['flis', 'lys'], modell: 'lighter', beskrivelse: 'Langskaftet gasslighter til å tenne brenneren med.', radius: 0.02, hoyde: 0.2, masse: 90, slots: [], state: { tent: false, glor: false, rest: 1 }, kontroller: [tennKnapp] },
+  { id: 'lighter', navn: 'Lighter', synonymer: ['tenner', 'gasstenner', 'butan', 'lightergass'], kategori: V, tags: ['flis', 'lys'], modell: 'lighter', beskrivelse: 'Langskaftet gasslighter til å tenne brenneren med. Med en slange på tuten kan den også slippe butan uten flamme, for eksempel ned i en målesylinder med vann.', radius: 0.02, hoyde: 0.2, masse: 90, slots: [], state: { tent: false, glor: false, rest: 1, gass: false }, kontroller: [tennKnapp, { type: 'bryter', felt: 'gass', navn: 'Slipp gass uten flamme' }] },
   { id: 'flammetrad', navn: 'Platinatråd', synonymer: ['flammetråd', 'flammetest', 'magnesiastav'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'flammetrad', beskrivelse: 'Dyppes i saltsyre og salt og holdes i den blå flammen. Metallionet viser seg på flammefargen.', kapasitet: 0.2, radius: 0.015, hoyde: 0.18, masse: 6, slots: [],
     kontroller: [{ type: 'knapp', navn: 'Rens tråden', action: (o) => ({ a: 'nullstill', id: o.id }) }] },
   { id: 'lakmuspapir', navn: 'Lakmuspapir', synonymer: ['litmus paper', 'rødt lakmus', 'blått lakmus', 'lakmus'], kategori: VK, tags: ['papir', 'verktøy'], modell: 'lakmuspapir', beskrivelse: 'Blått papir blir rødt i syre, rødt papir blir blått i base. Fuktet papir kan også vise sure og basiske gasser.', radius: 0.01, hoyde: 0.06, masse: 0.1, slots: [],
     storrelser: [{ id: 'blått', navn: 'Blått' }, { id: 'rødt', navn: 'Rødt' }], state: { pH: null, farge: null } },
   { id: 'phpapir', navn: 'Universalindikatorpapir', synonymer: ['ph-papir', 'indikatorpapir', 'ph paper'], kategori: VK, tags: ['papir', 'verktøy'], modell: 'phpapir', beskrivelse: 'Papir med flere indikatorer. Fargen sammenlignes med skalaen på esken og gir pH på omtrent én enhet nær.', radius: 0.01, hoyde: 0.06, masse: 0.1, slots: [], state: { pH: null, farge: null } },
   { id: 'magnet', navn: 'Stavmagnet', synonymer: ['magnet', 'bar magnet'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'magnet', beskrivelse: 'Trekker til seg jern, nikkel og kobolt, men ikke jern(II)sulfid. Skiller jern fra blandinger.', kapasitet: 20, radius: 0.03, hoyde: 0.012, masse: 60, slots: [] },
-  { id: 'uvlampe', navn: 'UV-lampe', synonymer: ['ultrafiolett lampe', 'blacklight', 'uv lamp'], kategori: A, tags: ['strøm'], modell: 'uvlampe', beskrivelse: 'UV-lys som får enkelte stoffer til å fluorescere og kan sette i gang radikalreaksjoner. Kortbølget lys (254 nm) viser fargeløse stoffer som mørke flekker på TLC-plater. Se aldri rett inn i lyset.', radius: 0.05, hoyde: 0.06, masse: 300, slots: [], state: { pa: false }, kontroller: [{ type: 'bryter', felt: 'pa', navn: 'På' }] },
+  { id: 'uvlampe', navn: 'UV-lampe', synonymer: ['ultrafiolett lampe', 'blacklight', 'uv lamp'], kategori: A, tags: ['strøm'], modell: 'uvlampe', beskrivelse: 'UV-lys som får enkelte stoffer til å fluorescere og kan sette i gang radikalreaksjoner. Kortbølget lys (254 nm) viser fargeløse stoffer som mørke flekker på TLC-plater. Se aldri rett inn i lyset.', radius: 0.05, hoyde: 0.06, masse: 300, slots: [underLampa], state: { pa: false, nm: '365' },
+    kontroller: [{ type: 'bryter', felt: 'pa', navn: 'På' }, { type: 'valg', felt: 'nm', navn: 'Bølgelengde', valg: [{ id: '365', navn: '365 nm (langbølget)' }, { id: '254', navn: '254 nm (kortbølget)' }] }] },
   { id: 'verneskjold', navn: 'Vernebriller og hansker', synonymer: ['briller', 'hansker', 'hms', 'verneutstyr', 'goggles'], kategori: A, tags: [], modell: 'verneskjold', beskrivelse: 'Bruk vernebriller i alle forsøk. Hansker trengs når stoffene er etsende eller giftige.', radius: 0.08, hoyde: 0.06, masse: 120, slots: [] },
 ];
 
@@ -561,11 +566,12 @@ const BESTEMT: Record<EquipmentId, string> = {
   stromforsyning: 'strømforsyningen', elektrode: 'elektroden', saltbro: 'saltbroen', lyspaere: 'lyspæra', hoffmannapparat: 'Hofmann-apparatet',
   gummipropp: 'gummiproppen', spatel: 'spatelen', glasstav: 'glasstaven', pinsett: 'pinsetten', digeltang: 'digeltanga', drapeteller: 'dråpetelleren',
   pipette: 'pipetta', sproyteflaske: 'sprøyteflaska', fyrstikk: 'fyrstikka', treflis: 'treflisa', lighter: 'lighteren', flammetrad: 'platinatråden',
-  lakmuspapir: 'lakmuspapiret', phpapir: 'universalindikatorpapiret', magnet: 'stavmagneten', uvlampe: 'UV-lampa', verneskjold: 'vernebrillene', ...BESTEMT_STROM,
+  lakmuspapir: 'lakmuspapiret', phpapir: 'universalindikatorpapiret', magnet: 'stavmagneten', uvlampe: 'UV-lampa', verneskjold: 'vernebrillene', ...BESTEMT_STROM, ...BESTEMT_EKSTRA,
 };
 
 // Fotavtrykk og høyde følger av profilen eller 3D-modellen der de finnes.
-CATALOG.push(...STROMUTSTYR);
+const EKSTRA = lagEkstra({ PA_FLATE, velter, iSpor, tennKnapp, metaller: ELEKTRODER, radPaa, hoyde: hoydeAv, radius: rYtre, navn: (o) => utstyr(o.type).navn }), VARIANTER = { ...VARIANTER_STROM, ...VARIANTER_EKSTRA };
+CATALOG.push(...STROMUTSTYR, ...EKSTRA.katalog);
 for (const d of CATALOG) {
   d.bestemt = BESTEMT[d.id];
   if (KONTAKTER[d.id]) d.kontakter = KONTAKTER[d.id];
@@ -574,7 +580,7 @@ for (const d of CATALOG) {
   else if (m) { d.hoyde = m.max[1]; d.radius = m.ligger ? 0.015 : Math.max(m.max[0], -m.min[0], m.max[2]); }
 }
 
-const etterId = new Map(CATALOG.map((d) => [d.id, d]));
+const etterId = new Map([...CATALOG, ...EKSTRA.skjult].map((d) => [d.id, d])); // det skjulte utstyret finnes bare som del av noe annet
 export function standardStorrelse(d: EquipmentDef): string | undefined { return d.standard ?? d.storrelser?.[0].id; }
 
 /** Små bokstaver, uten æøå, bindestrek og mellomrom: 'Reagens-rør' → 'reagensror'. */

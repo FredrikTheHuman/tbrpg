@@ -18,10 +18,30 @@ export type Ende = Vector3 | Object3D;
 export interface Kabelvalg {
   farge?: number | string; /** Høyden på det ledningen ligger på, m. Kan være en funksjon av plassen, se kabelgulv(). */ benk?: number | Gulv; /** Retning ut fra enden når den er gitt som punkt. */ retnA?: Vector3; retnB?: Vector3;
   endeA?: Endetype; endeB?: Endetype;
+  /** Ting ledningen må gå utenom. Skyver punktet p ut av tingen, med plass r til ledningen. */ hinder?: readonly Hinder[];
+}
+export type Hinder = (p: Vector3, r: number) => void;
+/** Et stående glass: ledningen går rundt, eller over kanten når det er kortest. radius(y) og topp i m, regnet fra (x, y0, z). */
+export const rundHinder = (x: number, y0: number, z: number, topp: number, radius: (y: number) => number): Hinder => (p, r) => {
+  const y = p.y - y0; if (y > topp + r || y < -r) return; const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), R = radius(Math.max(0, Math.min(topp, y))) + r; if (d >= R) return;
+  if (topp + r - y < R - d) { p.y = y0 + topp + r; return; } const k = d > 1e-5 ? R / d : 0; if (k) { p.x = x + dx * k; p.z = z + dz * k; } else p.x = x + R;
+};
+/** En kasse som står på benken, etter modellens ytre mål. */
+export function kassehinder(modell: string, w: Matrix4): Hinder | null {
+  const I = MODELL_INFO[modell]; if (!I) return null; const M = w.clone(), m = M.clone().invert(), v = new Vector3();
+  return (p, r) => {
+    v.copy(p).applyMatrix4(m); const a = v.x - I.min[0] + r, b = I.max[0] - v.x + r, c = v.z - I.min[2] + r, d = I.max[2] - v.z + r, t = I.max[1] - v.y + r; if (a <= 0 || b <= 0 || c <= 0 || d <= 0 || t <= 0 || v.y < I.min[1] - r) return;
+    const k = Math.min(a, b, c, d, t); if (k === t) v.y += t; else if (k === a) v.x -= a; else if (k === b) v.x += b; else if (k === c) v.z -= c; else v.z += d; p.copy(v.applyMatrix4(M));
+  };
 }
 export type Gulv = (x: number, z: number) => number;
 export type Endetype = 'banan' | 'stabelplugg' | 'krokodille' | 'ingen';
-export interface Kabel { readonly object: Group; update(a?: Ende, b?: Ende): void; settFarge(f: number | string): void; dispose(): void }
+export interface Kabel {
+  readonly object: Group; update(a?: Ende, b?: Ende): void; settFarge(f: number | string): void; dispose(): void;
+  /** Underlaget eller tingene rundt er endret: ledningen legger seg til rette på nytt derfra den ligger. */ omgivelse(benk: Gulv, hinder: readonly Hinder[]): void;
+  /** Punktene ledningen går gjennom, så andre kan legge seg over den. */ readonly punkter: readonly Vector3[]; readonly r: number;
+  /** Sann når den ligger stille. */ readonly rolig: boolean;
+}
 
 const DATA: Record<KabelType, { r: number; ru: number; farge: number; stiv: number }> = {
   ledning: { r: 0.0017, ru: 0.42, farge: 0xb3161a, stiv: 0.35 }, sensor: { r: 0.0021, ru: 0.5, farge: 0x17181a, stiv: 0.45 },
@@ -82,8 +102,9 @@ class Ror {
 }
 
 /** Trekker tauet på plass. x er punktene, endene (to og to) er låst langs stussenes retning. */
-function slapp(x: Vector3[], a: Feste, b: Feste, L: number, r: number, stiv: number, gulv: (p: Vector3) => number, runder: number, fra: Vector3[]): void {
-  const n = x.length, l = L / (n - 1), d = new Vector3(), g = 0.0009, glatting = Math.max(1, Math.min(9, Math.round(((0.0065 + r * 2.2) / l) ** 2))); // samme minste bøyeradius uansett hvor lang ledningen er
+function slapp(x: Vector3[], a: Feste, b: Feste, L: number, r: number, stiv: number, gulv: (p: Vector3) => number, runder: number, fra: Vector3[], hinder: readonly Hinder[], boy: number): number {
+  const n = x.length, l = L / (n - 1), d = new Vector3(), g = 0.0009, glatting = Math.max(1, Math.min(12, Math.round((boy / l) ** 2))); // samme minste bøyeradius uansett hvor lang ledningen er
+  let mest = 0; const x0 = new Vector3();
   for (let k = 0; k < runder; k++) {
     for (let i = 2; i < n - 2; i++) { d.copy(x[i]).sub(fra[i]).multiplyScalar(0.94); fra[i].copy(x[i]); x[i].add(d); x[i].y -= g; }
     for (let q = 0; q < 14; q++) {
@@ -91,10 +112,11 @@ function slapp(x: Vector3[], a: Feste, b: Feste, L: number, r: number, stiv: num
       for (let i = 0; i < n - 1; i++) { d.copy(x[i + 1]).sub(x[i]); const len = d.length() || 1e-9, f = (len - l) / len / 2; x[i].addScaledVector(d, f); x[i + 1].addScaledVector(d, -f); }
       for (let w = 0; w < glatting; w++) for (let i = 1; i < n - 1; i++) { d.copy(x[i - 1]).add(x[i + 1]).multiplyScalar(0.5).sub(x[i]); x[i].addScaledVector(d, stiv * 0.3); x[i - 1].addScaledVector(d, -stiv * 0.15); x[i + 1].addScaledVector(d, -stiv * 0.15); }
 
+      if (hinder.length && q % 4 === 3) for (let i = 3; i < n - 3; i++) for (const h of hinder) { x0.copy(x[i]); h(x[i], r + 0.0012); if (x0.y !== x[i].y || x0.x !== x[i].x || x0.z !== x[i].z) fra[i].lerp(x[i], 0.6); }
       for (let i = 0; i < n; i++) { const y = gulv(x[i]) + r; if (x[i].y >= y) continue; x[i].y = y; fra[i].x += (x[i].x - fra[i].x) * 0.5; fra[i].z += (x[i].z - fra[i].z) * 0.5; }
     }
   }
-  x[0].copy(a.p); x[n - 1].copy(b.p);
+  x[0].copy(a.p); x[n - 1].copy(b.p); for (let i = 2; i < n - 2; i++) mest = Math.max(mest, x[i].distanceToSquared(fra[i])); return Math.sqrt(mest);
 }
 /** Catmull–Rom gjennom leddene. */
 function glatt(x: Vector3[], ut: Vector3[]): void {
@@ -146,12 +168,14 @@ export function makeCable(a: Ende, b: Ende, slakk = 0.25, type: KabelType = 'led
     if (r.lengthSq() < 1e-6) r.set(1, 0, 0).addScaledVector(f.d, -f.d.x); r.normalize().addScaledVector(f.d, 0.35).normalize();
     i.object.quaternion.copy(q0.setFromUnitVectors(Y, r.clone().negate())); i.object.position.copy(f.p).addScaledVector(r, 0.038); f.p.addScaledVector(r, 0.044); f.d.copy(r);
   };
+  let benkv: number | Gulv = v.benk ?? 0, hinder: readonly Hinder[] = v.hinder ?? [], rester = 0, bygget = false;
   const k: Kabel = {
-    object: g,
+    object: g, punkter: x, r: D.r, get rolig() { return rester <= 0; },
+    omgivelse(b, h) { benkv = b; hinder = h; rester = Math.max(rester, 24); },
     update(na, nb) {
       if (na) eA = na; if (nb) eB = nb; feste(eA, v.retnA, fA); feste(eB, v.retnB, fB);
-      if (sist[0].distanceToSquared(fA.p) < 1e-9 && sist[1].distanceToSquared(fB.p) < 1e-9 && sist[2].distanceToSquared(fA.d) < 1e-6 && sist[3].distanceToSquared(fB.d) < 1e-6) return;
-      const ny = Number.isNaN(sist[0].x); sist[0].copy(fA.p); sist[1].copy(fB.p); sist[2].copy(fA.d); sist[3].copy(fB.d);
+      if (rester <= 0 && sist[0].distanceToSquared(fA.p) < 1e-9 && sist[1].distanceToSquared(fB.p) < 1e-9 && sist[2].distanceToSquared(fA.d) < 1e-6 && sist[3].distanceToSquared(fB.d) < 1e-6) return;
+      const ny = !bygget, flyttet = ny || sist[0].distanceToSquared(fA.p) >= 1e-9 || sist[1].distanceToSquared(fB.p) >= 1e-9 || sist[2].distanceToSquared(fA.d) >= 1e-6 || sist[3].distanceToSquared(fB.d) >= 1e-6; bygget = true; sist[0].copy(fA.p); sist[1].copy(fB.p); sist[2].copy(fA.d); sist[3].copy(fB.d);
       if (bro) {
         const topp = Math.max(fA.p.y, fB.p.y) + Math.max(0.03, slakk), R = Math.min(0.022, fA.p.distanceTo(fB.p) * 0.3), h = fB.p.clone().sub(fA.p).setY(0).normalize(), c = [fA.p.clone().setY(topp - R).addScaledVector(h, R), fB.p.clone().setY(topp - R).addScaledVector(h, -R)];
         const pts: Vector3[] = [fA.p.clone()]; for (let i = 0; i <= 10; i++) { const w = (i / 20) * Math.PI; pts.push(c[0].clone().addScaledVector(h, -R * Math.cos(w)).add(new Vector3(0, R * Math.sin(w), 0))); } for (let i = 0; i <= 10; i++) { const w = (i / 20) * Math.PI; pts.push(c[1].clone().addScaledVector(h, R * Math.sin(w)).add(new Vector3(0, R * Math.cos(w), 0))); } pts.push(fB.p.clone());
@@ -161,12 +185,14 @@ export function makeCable(a: Ende, b: Ende, slakk = 0.25, type: KabelType = 'led
       }
       const pA = fA.p.clone(); monter(0, fA, fB.p, eA); monter(1, fB, pA, eB);
       if (type === 'slange') { fA.p.addScaledVector(fA.d, -0.012); fB.p.addScaledVector(fB.d, -0.012); }
-      const rett = fA.p.distanceTo(fB.p), L = Math.max(rett * (1 + slakk), rett + 0.06, type === 'ledning' ? 0.15 : 0), B = v.benk ?? 0, benk = typeof B === 'number' ? () => B : B, sokler = [sokkel(eA), sokkel(eB)].filter((q) => !!q), gulv = (p: Vector3) => { for (const q of sokler) if (q!(p.x, p.z)) return Math.max(SOKKEL + benk(1e3, 1e3), benk(p.x, p.z)); return benk(p.x, p.z); };
+      const BOY = type === 'ledning' ? 0.021 : 0.0065 + D.r * 2.2, rett = fA.p.distanceTo(fB.p), L = Math.max(rett * (1 + slakk), rett + 0.06, type === 'ledning' ? 0.24 : 0), B = benkv, benk = typeof B === 'number' ? () => B : B, sokler = [sokkel(eA), sokkel(eB)].filter((q) => !!q), gulv = (p: Vector3) => { for (const q of sokler) if (q!(p.x, p.z)) return Math.max(SOKKEL + benk(1e3, 1e3), benk(p.x, p.z)); return benk(p.x, p.z); };
       if (ny || x[0].distanceTo(fA.p) + x[N - 1].distanceTo(fB.p) > 0.15) { // ny start: bue ut fra festene, litt til siden så den ikke ligger rett
         const side = new Vector3().crossVectors(fB.p.clone().sub(fA.p), Y).normalize().multiplyScalar(Math.min(0.06, L * 0.09));
         x.forEach((p, i) => { const t = i / (N - 1), w = 4 * t * (1 - t); p.copy(fA.p).lerp(fB.p, t).addScaledVector(fA.d, 0.05 * w * (1 - t)).addScaledVector(fB.d, 0.05 * w * t).addScaledVector(side, w * Math.sin(t * 5)); p.y = Math.max(gulv(p) + D.r, p.y); fra[i].copy(p); });
-        slapp(x, fA, fB, L, D.r, D.stiv, gulv, 90, fra);
-      } else slapp(x, fA, fB, L, D.r, D.stiv, gulv, 8, fra);
+        slapp(x, fA, fB, L, D.r, D.stiv, gulv, 90, fra, hinder, BOY); rester = 0;
+      } else { // følger med mens noe flytter seg, og siger på plass de neste bildene
+        const e = slapp(x, fA, fB, L, D.r, D.stiv, gulv, flyttet ? 6 : 3, fra, hinder, BOY); rester = flyttet ? 40 : e < 6e-5 ? 0 : rester - 1;
+      }
       glatt(x, P); ror.bygg(P);
     },
     settFarge(f) { farge = f; if (!bro) mat.color.set(f); for (const i of isol) (i as MeshStandardMaterial).color.set(f); },

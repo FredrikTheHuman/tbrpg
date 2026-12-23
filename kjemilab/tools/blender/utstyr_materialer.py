@@ -111,6 +111,11 @@ MATERIALER = {
     'gloedetraad': M((0.30, 0.28, 0.26), 0.42, 0.9, 'slitt', dynamisk=True),
     'stilk': M('#5b4a2c', 0.8, 0, 'papir'), 'trykk:sitron': M((1, 1, 1), 0.40, 0, 'skall', klarlakk=0.2), 'trykk:appelsin': M((1, 1, 1), 0.42, 0, 'skall', klarlakk=0.2), 'trykk:eple': M((1, 1, 1), 0.30, 0, 'slitt', klarlakk=0.3), 'trykk:potet': M((1, 1, 1), 0.82, 0, 'papir'),
     'svidd': M('#2a2522', 0.7, 0.3), 'sotglass': M('#17120e', 0.5), 'ledlinse': M((1, 1, 1), 0.10, 0),
+    # ekstrapakken
+    'plante': M('#5f8a2c', 0.42, 0), 'plante_snitt': M('#b9c48a', 0.5, 0),
+    'mat': M('#d8b482', 0.52, 0, 'papir'), 'mat:cashew': M('#dcc191', 0.46, 0, 'gummi'), 'mat:peanott': M('#d9b277', 0.44, 0, 'gummi'), 'mat:potetgull': M('#e0a83c', 0.34, 0, 'gummi', klarlakk=0.25),
+    'mat:knekkebrod': M('#a8773f', 0.85, 0, 'papir'), 'mat:fro': M('#8a6a35', 0.5, 0, 'gummi'),
+    'stoff': M((0.9, 0.9, 0.9), 0.85, 0), 'torkemiddel': M('#e27a1c', 0.22, 0),
     # glass og visning
     'merke': M((0.05, 0.05, 0.05), 0.5, 0),
     'glass': M((1, 1, 1), 0.03, 0),

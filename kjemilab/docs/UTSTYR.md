@@ -181,12 +181,12 @@ const b = makeKrok(krokbane(w, id), farge); b.klemme;       // bøylen under en 
 Tilstandsfelt lagt til i strømkontrollen: `byttet` og `rorgass` (Hofmann-apparat med byttede poler og hvilken gass hvert rør har), `masse0` (`{sub, g}`) og `taert` (elektrode som er løst opp).
 
 ### Glass i glass, bad og prøver
-| hvor | hva grafikken og UI-et leser |
+| Hvor | hva grafikken og UI-et leser |
 |---|---|
-| lite reagensrør i kolbe | sporet `ror`. Røret lener seg mot veggen under proppen til handlingen `{ a: 'tipp', id: <kolbe> }`. Da settes `state.veltet: true` på røret, det ligger skrått over bunnen, og innholdet renner ut i kolben. `worldPose` gir plassen i begge tilfeller |
-| rør over rør | gass som er lettere enn luft samles i et rør som settes opp ned (`state.invertert: true`) i sporet `munn` på et annet rør |
-| glass i stativklemme over bad eller plate | `state.hoyde` på klemma senkes av seg selv når badet settes under, så glasset står nede i væsken. `badRundt(w, glass)` i `lab/nedsenk.ts` gir badet og hvor mange cm som står under flaten |
+| **lite reagensrør i kolbe** | sporet `ror`. Røret lener seg mot veggen under proppen til handlingen `{ a: 'tipp', id: <kolbe> }`. Da settes `state.veltet: true` på røret, det ligger skrått over bunnen, og innholdet renner ut i kolben. `worldPose` gir plassen i begge tilfeller |
+| **rør over rør** | gass som er lettere enn luft samles i et rør som settes opp ned (`state.invertert: true`) i sporet `munn` på et annet rør |
+| **glass i stativklemme over bad eller plate** | `state.hoyde` på klemma senkes av seg selv når badet settes under, så glasset står nede i væsken. `badRundt(w, glass)` i `lab/nedsenk.ts` gir badet og hvor mange cm som står under flaten |
 | `dugg` 0–1 | på glass etter hydrogenprøven og når et glass holdes over en flamme. Går mot 0 når vannet er fordampet |
 | `trad` `{ sub, cm }` på pinsetten | nylontråd som følger med opp. Mens den trekkes, har handlingen `data.trad` (cm trukket hittil) |
 | `filterrest` `{ farge: [r, g, b], dekning: 0–1 }` på trakt og Büchnertrakt | bunnfallet som ligger igjen på papiret, f.eks. brunsvart brunstein |
-| elektroder i smeltet salt | digel, reagensrør eller skål med smelte: `dybde` og `gass.sub` (`Br2`, `Cl2`, `I2`, `O2`) som i vann. Metallet ligger som fast stoff eller smelte i `mix` og ikke som belegg |
+| **elektroder i smeltet salt** | digel, reagensrør eller skål med smelte: `dybde` og `gass.sub` (`Br2`, `Cl2`, `I2`, `O2`) som i vann. Metallet ligger som fast stoff eller smelte i `mix` og ikke som belegg |

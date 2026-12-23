@@ -8,7 +8,7 @@
  *
  * Pipelinen finner gruppen selv, sorterer beholdere bakfra og fram og tegner skygge og kaustikk.
  */
-import { Group, Matrix3, Mesh, Quaternion, Vector3, type BufferGeometry, type Object3D, type WebGLRenderer } from 'three';
+import { Group, Matrix3, Matrix4, Mesh, Quaternion, Vector3, type BufferGeometry, type Object3D, type WebGLRenderer } from 'three';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { heightAt, profileRadius, type GlassProfile } from '../../lab/profiles.ts';
 import { sortlegeme } from '../effects/felles.ts';
@@ -16,6 +16,7 @@ import { delerFor, type Deler } from './deler.ts';
 import { FasteStoffer, FINT } from './faste.ts';
 import { karMateriale, kjerneUniforms, type KarUniforms, type KjerneUniforms } from './karmateriale.ts';
 import { Kaustikk } from './kaustikk.ts';
+import { leggKropper, type Stykke } from './kropper.ts';
 import { Fargeskyer, hoydeForVolum } from './overflate.ts';
 import { omslutning, profilData, type ProfilData } from './profilgeo.ts';
 import { Vaeskebevegelse } from './vaeske.ts';
@@ -37,6 +38,7 @@ export interface VesselOpts {
 const TOM: VesselVisual = { T: 20, lag: [], faste: [], gass: { sigma: [0, 0, 0], relTetthet: 1, damp: 0 }, bobler: { rate: 0, kilde: 'bulk', mm: 1 }, skum: { mL: 0, farge: [1, 1, 1] }, roeyk: null, flamme: null, gnister: 0, lysglimt: null, omroring: 0 };
 const geoCache = new Map<string, { g: BufferGeometry; d: ProfilData; n: number }>();
 const _p = new Vector3(), _q = new Quaternion(), _n = new Vector3(), _k = new Vector3(), _sv = new Vector3(), _m3 = new Matrix3(), _k4 = new Quaternion();
+const _lok = new Matrix4(), _verdenTilCm = new Matrix4();
 const mykt = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
 
 export class VesselView {
@@ -79,6 +81,12 @@ export class VesselView {
     this.skygge = opts.skygge === false ? null : new Kaustikk(this.kj, new Vector3(0, profile.height / 2, 0), rad, m.defines, opak, topp[0], profile.form || profile.stopcock ? 0 : Math.max(...profile.outer.map((q) => (q[1] < 0.02 && q[0] > 0.3 ? q[0] : 0))));
     this.update(TOM, 0);
   }
+
+  /** Kalles hvert bilde: start på nytt, og så legges alt som står nede i karet, inn med `leggKropper`. */
+  nullstillKropper() { this.u.uNG.value = 0; _verdenTilCm.copy(this.group.matrixWorld).invert(); this.verdenTilCm.makeScale(100, 100, 100).multiply(_verdenTilCm); }
+  private verdenTilCm = new Matrix4();
+  /** Stykker gitt lokalt i `rom` (tingens matrixWorld). Se vessel/kropper.ts. */
+  leggKropper(S: readonly Stykke[], rom: Matrix4) { leggKropper(this.u, S, _lok.multiplyMatrices(this.verdenTilCm, rom), this.d.Rmaks, this.profile.height); }
 
   setEtikett(tekst: string | null | undefined) {
     this.etikett?.tekstur.dispose(); this.etikett = tekst ? lagEtikett(this.profile, tekst) : null;
@@ -162,7 +170,8 @@ export class VesselView {
     u.uDugg.value = this.dugg ?? this.damp * 0.7;
     const gl = v.faste.reduce((a, q) => Math.max(a, q.glod ?? 0), 0), T = p.material === 'porselen' ? Math.max(gl * 0.96, v.T + 273) : 0;
     if (T > 800) u.uGlod.value.set(...sortlegeme(T)).multiplyScalar(Math.min(5, 0.03 * Math.exp((T - 800) / 160))); else u.uGlod.value.set(0, 0, 0);
-    u.uInnhold.value = Math.max(this.innhold || this.autoInnhold || this.deler.inni ? 0.007 : 0, this.faste.tykkelse);
+    const ukjent = this.innhold || this.autoInnhold || this.deler.inni, fa = this.faste.tykkelse; u.uInnhold.value = Math.max(ukjent ? 0.007 : 0, fa);
+    if (ukjent) u.uInnY.value.set(-1, 1e3); else if (fa) u.uInnY.value.set(...this.faste.omfang(this.flate.y * 100));
     u.uL2W.value.copy(this.mesh.matrixWorld.copy(this.group.matrixWorld)); u.uRot.value.setFromMatrix4(this.group.matrixWorld);
     (this.mesh.material as { uniformsNeedUpdate?: boolean }).uniformsNeedUpdate = true;
     this.forst = false;

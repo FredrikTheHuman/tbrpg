@@ -11,12 +11,12 @@
 import { component, substance } from '../chem/registry.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import type { RedoxCouple, Ref } from '../chem/types.ts';
-import { cellespenning, elektrodelag, ledningsevne, medSpor, type Celle } from '../chem/electro.ts';
+import { cellespenning, elektrodelag, ledningsevne, medSpor, metallpotensial, type Celle } from '../chem/electro.ts';
 import { nernst, passivering } from '../chem/redoxmotor.ts';
 import { molarMasse } from '../chem/formula.ts';
 import { psatVann, Rbar } from '../chem/gases.ts';
 import { COUPLES } from '../chem/data/redox.ts';
-import { elektrodeMasse, elektrodeOmkrets } from './catalog.ts';
+import { elektrodeMasse, elektrodeOmkrets, profilAv, rRand } from './catalog.ts';
 import { klem } from './geom.ts';
 import { armgass, iArm } from './strom-gass.ts';
 import { apningsmotstand, berorer, kontaktAv, kontaktpunkt, losningsmotstand, nedsenket, type Nedsenket } from './strom-geometri.ts';
@@ -49,6 +49,8 @@ const FILM: Record<string, { E: number; Ebase: number; i: number }> = { Al: { E:
 /** Metaller som dekkes av et tett oksid i lut. Da løses de ikke som anode, og oksidet er en god katalysator for oksygen (log i0). */
 const LUTFAST: Record<string, { pH: number; O2: number }> = { Ni: { pH: 10.5, O2: -6 }, Fe: { pH: 10.5, O2: -6 }, Cu: { pH: 12.3, O2: -7 } };
 /** Eloksering: aluminium som anode i svovelsyre får et oksidlag som vokser med spenningen, ca. 7 mA/cm² ved 12 V og det dobbelte for hver 3. volt. */
+/** Brunstein i et tørrelement. E° av ΔGf° (kJ/mol): MnO₂ −465,1 og MnO(OH) (manganitt) −557,7, CRC og USGS Bulletin 2131. */
+const BRUNSTEIN: RedoxCouple = { id: 'MnO2/MnO(OH)', ox: { 's:MnO2': 1, 'aq:H+': 1 }, n: 1, red: { 's:MnO(OH)': 1 }, E0: 0.96, kOx: 1, kRed: 1, ligning: 'MnO₂(s) + H⁺(aq) + e⁻ → MnO(OH)(s)' } as RedoxCouple;
 const ELOKSER: RedoxCouple = { id: 'Al2O3/Al', ox: { 's:Al2O3': 1, 'aq:H+': 6 }, n: 6, red: { 's:Al': 2, H2O: 3 }, E0: -1.494, kOx: 1, kRed: 1, ligning: 'Al₂O₃(s) + 6H⁺(aq) + 6e⁻ → 2Al(s) + 3H₂O(l)' } as RedoxCouple;
 const DELTA = 0.04; // cm diffusjonslag uten omrøring
 /** Naturlig konveksjon: løsningen ved elektroden blir lettere eller tyngre når ioner brukes opp, og strømmer langs flaten.
@@ -180,7 +182,7 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
     const i0 = A * (c.eta === undefined || c.eta < 0.01 ? 1e-2 : 1e-3 * Math.pow(10, (-Math.min(c.eta, 0.07) * c.n) / 0.118)) * Math.sqrt(co * cr);
     // Nær flaten er det alltid litt Cu⁺, og nesten alt er bundet til klorid.
     const Cl = m.conc('aq:Cl-'), cu1 = c.id === 'Cu+/Cu' ? 1e-5 / (1 + 2.6e5 * Cl ** 2 + 5.6e4 * Cl ** 3) : 0;
-    ut.push({ c, E: cu1 ? c.E0 + Math.log(Math.max(m.conc('aq:Cu+'), cu1)) / f : nernst(c, konk, T, pH), i0, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa, fk, La: Math.max(La, 1e-15), Lk: Math.max(Lk, 1e-15), I: 0, I1: 0, Q: 0 });
+    ut.push({ c, E: cu1 ? c.E0 + Math.log(Math.max(m.conc('aq:Cu+'), cu1)) / f : metallpar ? metallpotensial(c, m) : nernst(c, konk, T, pH), i0, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa, fk, La: Math.max(La, 1e-15), Lk: Math.max(Lk, 1e-15), I: 0, I1: 0, Q: 0 });
   }
 
   let kat = 1, ventil = Infinity; // et tett oksidlag leder dårlig, så lite kan reduseres på det
@@ -206,6 +208,11 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
     let sum = 0; const g = m.state.gas; for (const k in g) sum += g[k];
     if (sum > 2e-5) for (const k of ['H2', 'O2']) iRor[k] = (g[k] ?? 0) / sum;
     fram = 1.5e-4 * A + (e.n.torr > 0.1 ? elektrodeOmkrets(e.sub, e.o.storrelse) * 0.15 * 0.01 : 0);
+  }
+  const brunstein = e.n && (e.sub === 'C' || e.sub === 'Pt') ? m.mol('s:MnO2') : 0;
+  if (brunstein > 1e-5) { // pulveret ligger på bunnen, og bare den delen av staven som står i det, er med. 20 mA/cm² og utvekslingsstrømmen er anslag
+    const lag = (2 * brunstein * m.db.info('MnO2').Vm) / (Math.PI * rRand(profilAv(e.v)!) ** 2 * 1e4), del = klem((lag + 0.1) / Math.max(e.n!.dyp, 0.1), 0, 1);
+    ut.push({ c: BRUNSTEIN, E: BRUNSTEIN.E0 - lt * pHf, i0: 1e-4 * A * del, sa: f / 2, sk: f / 2, fa: 1, fk: 1, La: SPORSTROM * A, Lk: 0.02 * A * del, I: 0, I1: 0, Q: 0 });
   }
   const fH2 = Math.min(1, Math.max(inn.H2 ?? 0, (film.H2 ?? 0) / cap)), pH2 = Math.max(fH2, iRor.H2 ?? 0);
   ut.push({ c: H2, E: -lt * pHf, i0: A * kat * Math.pow(10, (H2_I0[fl.ytterst] ?? -7) + (fl.ytterst === 'Al' ? 1.6 * klem(pH - 12, 0, 1) : 0)), sa: 19.5, sk: 19.5, fa: pH2, fk: 1, La: Math.max(1e-15, A * 1e-3 * fH2 + fram * (iRor.H2 ?? 0)), Lk: Infinity, I: 0, I1: 0, Q: 0 });
@@ -335,6 +342,7 @@ function omsett(w: World, e: Elektrode, l: Ledd, xi: number, dt: number): void {
     if (r === 'H2O') { s.water = Math.max(0, s.water + d); return; }
     const id = r.slice(r.indexOf(':') + 1);
     if (r.startsWith('s:')) {
+      if (l.c === BRUNSTEIN) { if (d < 0) m.taFast(id, -d); else m.leggFast({ sub: id, mol: d, form: 'pulver', area: 1000 * d * M(id), susp: 0 }); return; }
       if (id === e.sub) { e.o.state.masse = Math.max(0, e.o.state.masse + d * M(id)); return; }
       const b = (e.o.state.belegg ??= {}); b[id] = Math.max(0, (b[id] ?? 0) + d); if (b[id] < 1e-12) delete b[id];
       e.o.state.masse = Math.max(0, (e.o.state.masse ?? 0) + d * M(id));

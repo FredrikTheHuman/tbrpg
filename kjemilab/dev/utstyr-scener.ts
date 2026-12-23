@@ -16,7 +16,7 @@ import { VesselView } from '../src/render/vessel/VesselView.ts';
 
 const q = new URLSearchParams(location.search), tall = (k: string, d: number) => (q.has(k) ? +q.get(k)! : d), vek = (k: string, d: number[]) => new Vector3(...((q.has(k) ? q.get(k)!.split(',').map(Number) : d) as [number, number, number]));
 const pl = new Pipeline(document.getElementById('c') as HTMLCanvasElement, (q.get('kv') as Kvalitetsvalg) ?? 'høy'), { scene, kamera } = pl; pl.resize(innerWidth, innerHeight, 1);
-const [rom, kat] = await Promise.all([loadRoom(pl.renderer), loadEquipment({ rot: '/assets/', renderer: pl.renderer })]); await kat.hent('utstyr-strom');
+const [rom, kat] = await Promise.all([loadRoom(pl.renderer), loadEquipment({ rot: '/assets/', renderer: pl.renderer })]); await Promise.all([kat.hent('utstyr-strom'), kat.hent('utstyr-ekstra')]);
 if (q.get('rom') === 'mørkt') rom.setMode('mørkt', 0);
 scene.add(rom.group, rom.nokkellys); scene.environment = rom.env; pl.innstilling.eksponering = rom.eksponering * tall('ev', 1);
 pl.setOmgivelse(rom.envKilder[rom.modus] as DataTexture, { opptak: new Vector3(0, 0.15, 0), boks: { min: new Vector3(-4.4, -0.9, -3.4), maks: new Vector3(4.4, 1.95, 4.6) }, benk: [-1.1, 1.1, -0.42, 0.38] });

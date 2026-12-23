@@ -7,7 +7,7 @@ import numpy as np
 from utstyr_felles import A, Geo, KOPIER, samle, hjornenormaler, til_blender, loft, rekt
 from utstyr_materialer import MATERIALER, UV_SKALA
 
-UTEN_AO = ('el', 'glass', 'merke', 'sprit', 'kapillar', 'emalje', 'elektrolytt', 'gele', 'vaeske', 'ldpe', 'polykarbonat', 'merkestrek', 'merkeblaa', 'merkegul', 'smeltevoks', 'pulver', 'slip', 'lcd', 'led', 'lys', 'vindu', 'ledlinse', 'sotglass')
+UTEN_AO = ('el', 'glass', 'merke', 'sprit', 'kapillar', 'emalje', 'elektrolytt', 'gele', 'vaeske', 'ldpe', 'polykarbonat', 'merkestrek', 'merkeblaa', 'merkegul', 'smeltevoks', 'pulver', 'slip', 'lcd', 'led', 'lys', 'vindu', 'ledlinse', 'sotglass', 'plante', 'stoff', 'torkemiddel')
 
 
 def uten_ao(mat):
@@ -288,25 +288,31 @@ def skriv_glb(b, sti):
     print('  ' + ', '.join(f'{k} {v}' for k, v in sorted(per.items(), key=lambda t: -t[1])[:24]))
 
 
+DELPAKKER = {'utstyr-strom': ('_STROM', 'anchors-strom.ts'), 'utstyr-ekstra': ('_EKSTRA', 'anchors-ekstra.ts')}
+
+
 def skriv_ankere(filer, mappe):
-    """filer = {glb-navn uten endelse: {modell: data}}. anchors.ts har alt; strømlæretabellene ligger i anchors-strom.ts og flettes inn."""
+    """filer = {glb-navn uten endelse: {modell: data}}. anchors.ts har alt; tabellene til pakkene som lastes ved behov ligger i egne filer og flettes inn.
+    Bare filene til pakkene som er med i `filer`, skrives."""
     def v(p):
         return '[' + ', '.join(f'{round(float(x), 5):g}' for x in p) + ']'
     def tabeller(fil, end):
         b = filer[fil].items(); inn = '' if end else True
         L = ['/** Ankerpunkter i meter, lokalt for modellen (underside i y = 0, front mot +z). */', f'export const ANCHORS{end}: Record<string, Record<string, Vec3>> = {{']
-        L += [f"  '{n}': {{ " + ', '.join(f"'{a}': {v(p / 1000)}" for a, (p, _) in d['m'].ankere.items()) + ' },' for n, d in b] + (['  ...ANCHORS_STROM,'] if inn else [])
+        L += [f"  '{n}': {{ " + ', '.join(f"'{a}': {v(p / 1000)}" for a, (p, _) in d['m'].ankere.items()) + ' },' for n, d in b] + ([f'  ...ANCHORS{e},' for e, _ in DELPAKKER.values()] if inn else [])
         L += ['};', '', '/** Retning ut fra ankeret (enhetsvektor): slangestuss, flamme, spiss, slip … */', f'export const ANCHOR_DIRS{end}: Record<string, Record<string, Vec3>> = {{']
-        L += [f"  '{n}': {{ " + ', '.join(f"'{a}': {v(r)}" for a, (_, r) in d['m'].ankere.items()) + ' },' for n, d in b] + (['  ...ANCHOR_DIRS_STROM,'] if inn else []) + ['};', '']
-        info = [f"  '{n}': {{ min: {v(d['lo'] / 1000)}, max: {v(d['hi'] / 1000)}{', ligger: true' if d['m'].ligger else ''}{f", fil: '{fil}'" if end else ''} }}," for n, d in b] + (['  ...MODELL_INFO_STROM,'] if inn else [])
+        L += [f"  '{n}': {{ " + ', '.join(f"'{a}': {v(r)}" for a, (_, r) in d['m'].ankere.items()) + ' },' for n, d in b] + ([f'  ...ANCHOR_DIRS{e},' for e, _ in DELPAKKER.values()] if inn else []) + ['};', '']
+        info = [f"  '{n}': {{ min: {v(d['lo'] / 1000)}, max: {v(d['hi'] / 1000)}{', ligger: true' if d['m'].ligger else ''}{f", fil: '{fil}'" if end else ''} }}," for n, d in b] + ([f'  ...MODELL_INFO{e},' for e, _ in DELPAKKER.values()] if inn else [])
         return L, [f'export const MODELL_INFO{end}: Record<string, ModellInfo> = {{'] + info + ['};', '']
     topp = '// Generert av tools/blender/utstyr.py. Ikke rediger for hånd.'
-    L, I = tabeller('utstyr', '')
-    open(f'{mappe}/anchors.ts', 'w').write('\n'.join([topp, "import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-strom.ts';", "import type { Vec3 } from './types.ts';", ''] + L + [
-        'export interface ModellInfo {', '  /** Ytterste hjørner i meter. */', '  min: Vec3; max: Vec3;', '  /** Lange ting modelleres stående med spissen i y = 0, men skal ligge når de ligger løst på benken. */', '  ligger?: boolean;',
-        '  /** GLB-en modellen ligger i når det ikke er utstyr.glb. Lastes først når den trengs. */', '  fil?: string;', '}'] + I))
-    L, I = tabeller('utstyr-strom', '_STROM')
-    open(f'{mappe}/anchors-strom.ts', 'w').write('\n'.join([topp, "import type { ModellInfo } from './anchors.ts';", "import type { Vec3 } from './types.ts';", ''] + L + I))
+    if 'utstyr' in filer:
+        L, I = tabeller('utstyr', ''); imp = [f"import {{ ANCHORS{e}, ANCHOR_DIRS{e}, MODELL_INFO{e} }} from './{f}';" for e, f in sorted(DELPAKKER.values())]
+        open(f'{mappe}/anchors.ts', 'w').write('\n'.join([topp, *imp, "import type { Vec3 } from './types.ts';", ''] + L + [
+            'export interface ModellInfo {', '  /** Ytterste hjørner i meter. */', '  min: Vec3; max: Vec3;', '  /** Lange ting modelleres stående med spissen i y = 0, men skal ligge når de ligger løst på benken. */', '  ligger?: boolean;',
+            '  /** GLB-en modellen ligger i når det ikke er utstyr.glb. Lastes først når den trengs. */', '  fil?: string;', '}'] + I))
+    for fil, (end, ts) in DELPAKKER.items():
+        if fil in filer:
+            L, I = tabeller(fil, end); open(f'{mappe}/{ts}', 'w').write('\n'.join([topp, "import type { ModellInfo } from './anchors.ts';", "import type { Vec3 } from './types.ts';", ''] + L + I))
 
 
 # ------------------------------------------------------------------ Cycles-referanse

@@ -102,6 +102,12 @@ export const BARE_LISTET = new Set([
 ]);
 
 /**
+ * Par der farten er proporsjonal med [H⁺]; faktoren i PARFAKTOR gjelder ved 0,1 mol/L. Jodid og luft: v = k·[H⁺][I⁻][O₂] (fartsloven er velkjent, k er et anslag).
+ * Derfor gulner surt kaliumjodid på minutter, mens en nøytral løsning holder seg fargeløs i ukevis.
+ */
+export const SYREDREVET = new Set(['O2/H2O|I2/I-']);
+
+/**
  * Par (oksidasjonsmiddel|reduksjonsmiddel) der hastigheten kOx·kRed er feil.
  * 0 = skjer ikke i praksis, eller en kuratert reaksjon i data/reactions har overtatt.
  */
@@ -129,6 +135,8 @@ export const PARFAKTOR: Record<string, number> = {
   'ClO3-/Cl-|I2/I-': 2e-7,
   // Bromid og jodid
   'H2O2/H2O|Br2/Br-': 1e-7, 'Cr+3/CrO4|Br2/Br-': 1e-5, 'MnO4-/Mn+2|Br2/Br-': 0.02, 'MnO4-/MnO2|Br2/Br-': 0, 'BrO3-/Br2|Br2/Br-': 0.01, 'MnO2/Mn+2|Br2/Br-': 0.002,
+  // Brunstein i surt jodid: nyfelt (Winkler) er borte etter omtrent et halvt minutts vending (anslag)
+  'MnO2/Mn+2|I2/I-': 5,
   'MnO4-/MnO2|I2/I-': 0.01, 'Cr+3/CrO4|I2/I-': 0.05, 'Cu+2/CuI|I2/I-': 1, 'Cu+2/Cu+|I2/I-': 0, 'I2/I-|Cu+2/Cu+': 0,
   // Jern
   'H2O2/H2O|Fe+3/Fe+2': 0.06, 'MnO2/Mn+2|Fe+3/Fe+2': 0.3, 'Ag+/Ag|Fe+3/Fe+2': 1e-4, 'Fe+3/Fe+2|S/S-2': 0.3, 'Fe+3/Fe+2|SO4-2/SO3-2': 0.002,

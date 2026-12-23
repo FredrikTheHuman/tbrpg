@@ -72,17 +72,18 @@ export function klemAapning(r: Rigg, h: string, v: string, akse: 'x' | 'z', hvil
   const maks = 0.42; return (d) => { const w = Math.min(maks, Math.max(-maks, Math.atan(((d - hvile) / arm) * (akse === 'x' ? 0.5 : 1)))) * (akse === 'x' ? 1 : -1); r.drei(h, w); r.drei(v, -w); };
 }
 
-interface Flekk { y?: number; x?: number; farge?: string | number[]; Rf?: number; bredde?: number; mengde?: number }
+interface Flekk { y?: number; x?: number; farge?: string | number[]; Rf?: number; bredde?: number; mengde?: number; uv?: boolean }
 /** Papir eller plate med startlinje, løpemiddelfront og flekker. y og front i cm fra underkanten. */
 export class Kromatogram {
-  private c: CanvasRenderingContext2D; private tex: CanvasTexture; private b: number; private h: number; private nokkel = ''; private S = 8;
-  constructor(r: Rigg, navn: string, private grunn: string) {
+  private c: CanvasRenderingContext2D; private tex: CanvasTexture; private b: number; private h: number; private nokkel = ''; private S = 8; private mat: MeshStandardMaterial;
+  constructor(r: Rigg, navn: string, private grunn: string, private fluor?: string) {
     [this.b, this.h] = (r.kat as unknown as { folie(m: string, n: string): [number, number] }).folie(r.modell, navn); const l = document.createElement('canvas'); l.width = Math.round(this.b * this.S); l.height = Math.round(this.h * this.S); this.c = l.getContext('2d')!;
-    this.tex = new CanvasTexture(l); this.tex.colorSpace = SRGBColorSpace; this.tex.anisotropy = 4; const m = r.egetMat(navn)!; m.color.set(0xffffff); m.map = this.tex; m.normalMap = null; m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => 'kromatogram'; m.needsUpdate = true; r.egne.push(this.tex);
+    this.tex = new CanvasTexture(l); this.tex.colorSpace = SRGBColorSpace; this.tex.anisotropy = 4; const m = r.egetMat(navn)!; m.color.set(0xffffff); m.map = this.tex; m.normalMap = null; m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => 'kromatogram'; m.needsUpdate = true; if (fluor) { m.emissive.set(0xffffff); m.emissiveMap = this.tex; m.emissiveIntensity = 0; } this.mat = m; r.egne.push(this.tex);
   }
-  tegn(s: Tilstand): void {
-    const F = (s.flekker ?? []) as Flekk[], front = Number(s.front ?? 0), n = front.toFixed(2) + JSON.stringify(F); if (n === this.nokkel) return; this.nokkel = n;
-    const { c, b, h, S } = this, Y = (cm: number) => (h - cm * 10) * S, tilfeldig = (i: number) => tilf(i); c.save(); c.globalCompositeOperation = 'source-over'; c.fillStyle = this.grunn; c.fillRect(0, 0, b * S, h * S);
+  /** uv: kortbølget UV-lys på en plate med fluorescerende sjikt. Den lyser grønt, og stoffer som tar opp lyset, står igjen som mørke flekker. */
+  tegn(s: Tilstand, uv = 0): void {
+    const F = (s.flekker ?? []) as Flekk[], front = Number(s.front ?? 0), n = front.toFixed(2) + (uv > 0.02) + JSON.stringify(F); if (this.mat.emissiveMap) this.mat.emissiveIntensity = uv * 1.1; if (n === this.nokkel) return; this.nokkel = n;
+    const { c, b, h, S } = this, Y = (cm: number) => (h - cm * 10) * S, tilfeldig = (i: number) => tilf(i); c.save(); c.globalCompositeOperation = 'source-over'; const lyser = !!this.fluor && uv > 0.02; c.fillStyle = lyser ? this.fluor! : this.grunn; c.fillRect(0, 0, b * S, h * S);
     c.globalAlpha = 0.05; for (let i = 0; i < 900; i++) { c.strokeStyle = i % 2 ? '#8f8878' : '#ffffff'; c.lineWidth = 0.6; const x = tilfeldig(i) * b * S, y = tilfeldig(i + 9e3) * h * S, a = tilfeldig(i + 2e4) * 6.3, l = 8 + tilfeldig(i + 3e4) * 16; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } c.globalAlpha = 1;
     if (front > 0.02) { // vått papir er mørkere, med en svakt buet front
       c.beginPath(); c.moveTo(0, h * S); for (let i = 0; i <= 24; i++) { const t = i / 24; c.lineTo(t * b * S, Y(front) + (Math.pow(2 * t - 1, 2) * -0.5 + 0.18 * Math.sin(i * 1.9)) * S); } c.lineTo(b * S, h * S); c.closePath(); c.fillStyle = 'rgba(122,116,100,0.2)'; c.fill(); c.strokeStyle = 'rgba(90,84,70,0.16)'; c.lineWidth = 0.5 * S; c.stroke();
@@ -90,7 +91,7 @@ export class Kromatogram {
     c.strokeStyle = 'rgba(70,70,74,0.7)'; c.lineWidth = 0.22 * S; c.beginPath(); c.moveTo(1.5 * S, Y(1.5)); c.lineTo((b - 1.5) * S, Y(1.5) + 0.1 * S); c.stroke();
     c.globalCompositeOperation = 'multiply';
     F.forEach((f) => {
-      const x = (f.x !== undefined ? (Math.abs(f.x) <= 1 ? f.x * b : f.x * 10) : b / 2) * S, y = Y(f.y ?? 1.5), gaatt = Math.max(0, (f.y ?? 1.5) - 1.5), R = ((f.bredde ?? 3.2) / 2 + gaatt * 0.22) * S, a = Math.min(1, (f.mengde ?? 1) * (1 - gaatt * 0.035)), k = typeof f.farge === 'string' ? new Color(f.farge) : new Color().setRGB(...((f.farge ?? [0.05, 0.05, 0.05]) as [number, number, number])), q = k.getStyle().match(/\d+/g)!.join(',');
+      const x = (f.x !== undefined ? (Math.abs(f.x) <= 1 ? f.x * b : f.x * 10) : b / 2) * S, y = Y(f.y ?? 1.5), gaatt = Math.max(0, (f.y ?? 1.5) - 1.5), R = ((f.bredde ?? 3.2) / 2 + gaatt * 0.22) * S, a = lyser && f.uv ? 0.85 : Math.min(1, (f.mengde ?? 1) * (1 - gaatt * 0.035)), k = lyser ? new Color(f.uv ? '#1b0f3a' : '#22303a') : typeof f.farge === 'string' ? new Color(f.farge) : new Color().setRGB(...((f.farge ?? [0.05, 0.05, 0.05]) as [number, number, number])), q = k.getStyle().match(/\d+/g)!.join(',');
       c.save(); c.translate(x, y); c.scale(1, 1 + gaatt * 0.09); const g = c.createRadialGradient(0, -R * 0.15, R * 0.1, 0, 0, R); g.addColorStop(0, `rgba(${q},${0.92 * a})`); g.addColorStop(0.55, `rgba(${q},${0.78 * a})`); g.addColorStop(0.85, `rgba(${q},${0.3 * a})`); g.addColorStop(1, `rgba(${q},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill();
       if (gaatt > 0.3) { const L = Math.min(gaatt * 10 * 0.25, 8) * S, t = c.createLinearGradient(0, 0, 0, L); t.addColorStop(0, `rgba(${q},${0.16 * a})`); t.addColorStop(1, `rgba(${q},0)`); c.fillStyle = t; c.fillRect(-R * 0.6, 0, R * 1.2, L); }
       c.restore();

@@ -5,12 +5,13 @@
  *   const v = kat.make('vekt', obj.state, { storrelse });
  *   scene.add(v.object);  v.update(obj.state, avlesning, dt, { visuell });
  *
- * Strømlæren ligger i utstyr-strom.glb, som hentes første gang noe derfra lages (eller med kat.hent('utstyr-strom')). Til den er
- * kommet er object tomt, men ankerne er på plass, så kabler og plassering virker med en gang.
+ * Strømlæren ligger i utstyr-strom.glb og smeltepunkt, fotosyntese, mat, tørking og lignende i utstyr-ekstra.glb. De hentes første
+ * gang noe derfra lages (eller med kat.hent('utstyr-strom')). Til fila er kommet er object tomt, men ankerne er på plass, så kabler og plassering virker med en gang.
  *
  * Modellens origo er undersiden midt på, front mot +z, som i docs/UTSTYR.md. Alt med samme materiale deler program og tekstur.
  */
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type CanvasTexture, type Material, type ShaderMaterial, type Texture, type WebGLRenderer } from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { lastFra } from './hent.ts';
 import type { LiquidLayerVisual, RGB, VesselVisual } from '../chem/types.ts';
@@ -19,8 +20,10 @@ import type { Avlesning, Vec3 } from '../lab/types.ts';
 import { ldpe, legges, utstyrsglass, vaeskemateriale, hoydeFor, type Vaeskemat } from './equipment-glass.ts';
 import { detaljer, erMesh, flett, kontaktmateriale, lagMateriale, lastAo, lastTeksturer, type MatDef, type Teksturer } from './equipment-material.ts';
 import { lerret, SKJERM, type Visning } from './equipment-trykk.ts';
+import { SKJERM_EKSTRA } from './equipment-trykk-ekstra.ts';
 import { ALLE_MERKER, ALLE_TRYKK } from './equipment-trykk-strom.ts';
 import { OPPFORSEL } from './equipment-oppforsel.ts';
+import type { Prove } from './equipment-ekstra.ts';
 import type { Oppdater } from './equipment-hjelp.ts';
 import { settKabelkatalog } from './equipment-kabel.ts';
 
@@ -43,11 +46,15 @@ export interface Kontekst {
    * m over elektrodens spiss. Strimler og tråder bøyes over kanten.
    */
   kant?: { x: number; y: number } | null;
+  /** Stoffet i rørene i smeltepunktapparatet, hull 1–3. null = tomt hull. */
+  prover?: (Prove | null)[];
+  /** Kortbølget UV-lys (254 nm) som treffer en TLC-plate, 0–1. */
+  uv?: number;
 }
 /** Laget i pipelinen for glass som bryter bildet bak seg (GLASS_LAG i vessel/VesselView). */
 const GLASSLAG = 1;
 /** Disse kan stå nede i en beholder og må derfor tegnes før den. */
-const NEDI = new Set(['termometer', 'glasstav', 'flammetrad', 'phelektrode', 'saltbro', 'pipette', 'drapeteller', 'elektrode', 'verneskjold', 'varmespiral', 'termistor']);
+const NEDI = new Set(['termometer', 'glasstav', 'flammetrad', 'phelektrode', 'saltbro', 'pipette', 'drapeteller', 'elektrode', 'verneskjold', 'varmespiral', 'termistor', 'vannplante']);
 
 export interface UtstyrInstans {
   readonly modell: string;
@@ -133,7 +140,7 @@ export class Rigg {
       const mat = new MeshStandardMaterial({ name: 'skjerm', roughness: led ? 0.09 : 0.17, metalness: 0 });
       if (led) { mat.color.set(0x000000); mat.emissive.set(0xffffff); mat.emissiveMap = L.tex; mat.emissiveIntensity = 1.6; } else mat.map = L.tex;
       mesh.material = mat; this.egne.push(mat, L.tex);
-      const t = SKJERM[navn];
+      const t = SKJERM[navn] ?? SKJERM_EKSTRA[navn];
       s = { nokkel: '', tex: L.tex, mat, tegn: (v) => { L.c.save(); t(L.c, b, h, v); L.c.restore(); L.tex.needsUpdate = true; } };
       this.skjermer.set(navn, s);
     }
@@ -159,7 +166,7 @@ class Katalog implements UtstyrKatalog {
   hent(fil: string): Promise<void> {
     let p = this.henter.get(fil);
     if (!p) {
-      this.henter.set(fil, (p = Promise.all([lastFra(`${this.rotmappe}${fil}.glb`, (u) => new GLTFLoader().loadAsync(u)), lastAo(`${this.rotmappe}${fil}-ao.webp`)]).then(([g, ao]) => {
+      this.henter.set(fil, (p = Promise.all([lastFra(`${this.rotmappe}${fil}.glb`, (u) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(u)), lastAo(`${this.rotmappe}${fil}-ao.webp`)]).then(([g, ao]) => {
         this.filer.set(fil, { ao, kontakt: ao ? kontaktmateriale(ao) : undefined }); for (const o of [...g.scene.children]) if (o.userData.modell) { o.userData.fil = fil; this.rot.set(o.userData.modell as string, o); }
       })));
       p.catch(() => this.henter.delete(fil)); // prøves igjen neste gang noe derfra lages

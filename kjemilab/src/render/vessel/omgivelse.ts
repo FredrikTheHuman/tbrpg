@@ -41,8 +41,14 @@ export interface OmgivelseValg {
   kubestorrelse?: number;
 }
 
+/**
+ * Lyset på benken trekkes etter radians^RETTET i stedet for radians. Vinduene teller da mer enn tak og vegger, og skyggene får
+ * retning slik de har på et fotografi tatt nær vinduet. Summen av lyset på benken er den samme.
+ */
+export const RETTET = 1.45;
+
 /** Leser lineær radians fra et ekvirektangulært kart i halv- eller flyttall. */
-function leser(t: DataTexture): (u: number, v: number, ut: Vector3) => void {
+export function leser(t: DataTexture): (u: number, v: number, ut: Vector3) => void {
   const { data, width: w, height: h } = t.image as unknown as { data: Float32Array | Uint16Array; width: number; height: number };
   const halv = t.type === HalfFloatType, n = data.length / (w * h);
   return (u, v, ut) => {
@@ -71,7 +77,7 @@ export function settOmgivelse(r: WebGLRenderer, kart: DataTexture, o: OmgivelseV
     const k = styrke / (under * under), dw = ((2 * Math.PI) / W) * (Math.PI / H) * st; R *= k; G *= k; B *= k;
     const Y = [0.282095, 0.488603 * y, 0.488603 * z, 0.488603 * x, 1.092548 * x * y, 1.092548 * y * z, 0.315392 * (3 * z * z - 1), 1.092548 * x * z, 0.546274 * (x * x - y * y)];
     for (let b = 0; b < 9; b++) { sh[b].x += R * Y[b] * dw; sh[b].y += G * Y[b] * dw; sh[b].z += B * Y[b] * dw; }
-    if (y > 0.05) sum += (0.2126 * R + 0.7152 * G + 0.0722 * B) * dw * y;
+    if (y > 0.05) sum += Math.pow(Math.max(0, 0.2126 * R + 0.7152 * G + 0.0722 * B), RETTET) * dw * y;
     cdf[j * W + i] = sum;
   }
   const M = 64, d = new Float32Array(M * M * 4);

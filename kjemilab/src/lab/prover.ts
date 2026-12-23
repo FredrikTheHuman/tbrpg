@@ -9,7 +9,7 @@ import { anker, hoydeAv, profilAv, randvolum, rRand, utstyr } from './catalog.ts
 import { BRENSEL, flamme } from './heat.ts';
 import { fargPapir, lakmusNavn } from './instruments.ts';
 import { klem } from './geom.ts';
-import { apning } from './transfer.ts';
+import { apning, tomUt } from './transfer.ts';
 import type { Action, Activity, LabObject, Vec3 } from './types.ts';
 import { Avbrudd, stor, type World } from './world.ts';
 
@@ -61,7 +61,8 @@ export function kjorTest(w: World, a: TestAction, act: Activity): Driver {
   if (v.type === 'pinsett') return trekkTrad(w, v as Beholder, krevInnhold(w, i), a, act);
   if (v.type === 'magnet') return magnet(w, v as Beholder, krevInnhold(w, i), a, act);
   if (iFlamme && T.includes('flis')) return tennMed(w, v, i, act);
-  if (iFlamme && v.mix && BRENSEL[i.state.brensel as string] && T.includes('beholder') && rRand(profilAv(v)!) > 0.018) return overLys(w, v as Beholder, i, a, act);
+  if (iFlamme && v.mix && BRENSEL[i.state.brensel as string] && T.includes('beholder') && profilAv(v) && rRand(profilAv(v)!) > 0.018 && hoydeAv(v) > 0.05) return overLys(w, v as Beholder, i, a, act);
+  if (iFlamme && v.mix && !['flammetrad', 'tang', 'digeltang', 'spatel', 'reagensror'].includes(v.type)) throw new Avbrudd(`${stor(w.navnB(v))} skal ikke holdes i flammen. ${T.includes('digel') ? 'Sett digelen på en trefot over brenneren.' : T.includes('kolbe') || T.includes('åpen') ? 'Sett glasset på en trefot over brenneren.' : 'Bruk tang, spatel eller reagensrør.'}`);
   if (iFlamme && v.mix) return iFlammen(w, v as Beholder, i, a, act);
   if (v.type === 'flammetrad') return dypp(w, v as Beholder, krevInnhold(w, i), a, act);
   if (v.state.tent !== undefined) return gassprove(w, v, krevInnhold(w, i), a, act);
@@ -270,7 +271,8 @@ function dypp(w: World, v: Beholder, i: Beholder, _a: TestAction, act: Activity)
 /** Hold et glass opp ned over et lys eller en spritbrenner: dugg og karbondioksid samles, og flammen slukner når oksygenet tar slutt. */
 function overLys(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activity): Driver {
   if (!i.state.tent) throw new Avbrudd(`Tenn ${w.navnB(i)} først.`);
-  if (!v.mix.isEmpty) throw new Avbrudd(`${stor(w.navnB(v))} må være tomt og tørt når det skal holdes opp ned.`);
+  if (v.state.dugg) { tomUt(w, v); delete v.state.dugg; } // duggen fra forrige gang tørkes av
+  if (!v.mix.isEmpty) throw new Avbrudd(`Det er noe i ${w.navnB(v)}. Glasset må være tomt og tørt når det skal holdes opp ned.`);
   if (w.barn(v.id).length) throw new Avbrudd(`Ta ut det som står i ${w.navnB(v)} først.`);
   const s = a.s ?? 8, INN = 0.8, start = w.worldPose(v.id), H = hoydeAv(v), b = BRENSEL[i.state.brensel as string], at = tolkFormel(b.formel)!.atomer;
   const C = at.C ?? 0, h2o = (at.H ?? 0) / 2, o2 = C + h2o / 2 - (at.O ?? 0) / 2, m = v.mix;
@@ -294,7 +296,7 @@ function overLys(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activi
       if (!meldtDugg && x.t > INN + 1.5) { meldtDugg = true; meld(w, act, v, ['test-dugg'], `Innsiden av ${w.navnB(v)} dugger. Når ${w.navnB(i)} brenner, dannes det vann.`, { type: ['forbrenning'], forklaring: 'Hydrogenet i brenselet blir til vanndamp, som kondenserer på det kalde glasset.' }); }
       if ((gassandeler(m).O2 ?? 0) < 0.16 && !sluttet) {
         sluttet = true; i.state.tent = false; w.lyd('sus', i.id, 0.2);
-        meld(w, act, i, ['test-slukner'], `${stor(w.navnB(i))} slukner etter ${Math.round(x.t - INN)} sekunder. Det er ikke oksygenet som er helt brukt opp, men det er for lite igjen til at flammen kan brenne.`, { forklaring: 'En stearinflamme slukner når det er omtrent 16 % oksygen igjen i lufta rundt den.' });
+        meld(w, act, i, ['test-slukner'], `${stor(w.navnB(i))} slukner ${x.t - INN < 1.5 ? 'nesten med en gang' : `etter ${Math.round(x.t - INN)} sekunder`}. Det er ikke oksygenet som er helt brukt opp, men det er for lite igjen til at flammen kan brenne.`, { forklaring: 'En stearinflamme slukner når det er omtrent 16 % oksygen igjen i lufta rundt den.' });
       }
     }
     return x.t >= INN + s;

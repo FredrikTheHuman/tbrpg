@@ -17,6 +17,7 @@ import { Pipeline, type Kvalitetsvalg } from './pipeline.ts';
 import { loadRoom, type Rom, type RomModus } from './room.ts';
 import { klem, Lyspool, type Ctx } from './scene/felles.ts';
 import { Handlinger } from './scene/handlinger.ts';
+import { finnInnhold } from './scene/innhold.ts';
 import { Kabler } from './scene/kabler.ts';
 import { Kamerastyring, type Fritt } from './scene/kamera.ts';
 import { Peker, type Pekemottaker } from './scene/pek.ts';
@@ -25,6 +26,8 @@ import { VesselView } from './vessel/VesselView.ts';
 
 export interface SceneValg { kvalitet?: Kvalitetsvalg; modus?: RomModus; lyd?: Lyd }
 export type { Pekemottaker };
+/** Middelfargen i rom-benk-farge.webp, lineær. */
+const BENKFARGE: [number, number, number] = [0.27, 0.282, 0.286];
 const BOKS = { min: new Vector3(-4.4, -0.9, -3.4), maks: new Vector3(4.4, 1.95, 4.6) }, OPPTAK = new Vector3(0, 0.15, 0);
 const _v = new Vector3();
 
@@ -54,7 +57,7 @@ export class LabScene {
 
   // ---------------------------------------------------------------- rom, kvalitet og kamera
 
-  private settOmgivelse() { const r = this.rom; this.pl.innstilling.eksponering = r.eksponering; this.pl.setOmgivelse(r.envKilder[r.modus], { opptak: OPPTAK, boks: BOKS, benk: [-1.1, 1.1, -0.42, 0.38] }); }
+  private settOmgivelse() { const r = this.rom; this.pl.innstilling.eksponering = r.eksponering; this.pl.setOmgivelse(r.envKilder[r.modus], { opptak: OPPTAK, boks: BOKS, benk: [-1.1, 1.1, -0.42, 0.38], benkfarge: BENKFARGE }); }
   settModus(m: RomModus, overgang = 1.4) { if (m === this.rom.modus) return; this.rom.setMode(m, overgang); this.settOmgivelse(); }
   settKvalitet(k: Kvalitetsvalg) { this.pl.setQuality(k); this.rom.speiling = this.pl.niva !== 'lav'; this.storrelse(); }
   storrelse() { const l = this.pl.canvas; if (!l.clientWidth) return; this.kam.storrelse(l.clientWidth, l.clientHeight); this.pl.resize(); }
@@ -129,7 +132,7 @@ export class LabScene {
     for (const t of this.ting.values()) t.plasser(dt * klem(fart, 1, 3), this.bilde, straks);
     for (const t of this.ting.values()) { t.oppdater(fx, this.etiketter); const l = t.inst?.lys; if (l && l.styrke > 0) this.c.lys.meld(t.object.localToWorld(_v.set(...l.punkt)), l.farge, l.styrke * 0.05); }
     for (const t of this.ting.values()) t.fx.oppdater(fx);
-    this.handlinger.oppdater(fx); this.kabler.oppdater(fx); this.sol(fx); this.c.lys.fordel(dt); this.lyd.update(); this.rom.oppdater(dt); this.pl.innstilling.eksponering = this.rom.eksponering; this.fokus();
+    this.handlinger.oppdater(fx); this.kabler.oppdater(fx); finnInnhold(this.ting, this.kabler); this.sol(fx); this.c.lys.fordel(dt); this.lyd.update(); this.rom.oppdater(dt); this.pl.innstilling.eksponering = this.rom.eksponering; this.fokus();
     const v = this.mottaker.valgt(), t = v ? this.ting.get(v) : undefined; this.pl.valgt = t && !w.erOpptatt(t.id) ? (t.view ? [t.view.mesh] : t.inst!.pick) : [];
   }
   /** Rommet bak benken blir mykt, mest på nært hold. Det man arbeider med, er alltid skarpt. */

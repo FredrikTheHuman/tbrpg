@@ -3,6 +3,7 @@ import { DataTexture, NoBlending, ShaderMaterial, Vector2, Vector3, Vector4, Mat
 import type { GlassProfile } from '../../lab/profiles.ts';
 import { fxUniforms } from '../effects/felles.ts';
 import { FELLES } from './omgivelse.ts';
+import { kroppUniforms } from './kropper.ts';
 import { MAKS_SEG, type ProfilData } from './profilgeo.ts';
 import { FRAGMENT, VERTEKS } from './sporing.glsl.ts';
 import { FILMPUNKTER } from './skvulp.ts';
@@ -37,7 +38,7 @@ export function karMateriale(p: GlassProfile, kjerne: KjerneUniforms) {
   const t = tomtTrykk(), opak = p.material === 'porselen' || p.material === 'isopor' || p.material === 'metall' || p.material === 'plast';
   const u = {
     ...kjerne, ...FELLES, uStoy: fxUniforms().uStoy as IUniform,
-    uTid: { value: 0 }, uL2W: { value: new Matrix4() }, uRot: { value: new Matrix3() }, uInnhold: { value: 0 },
+    uTid: { value: 0 }, uL2W: { value: new Matrix4() }, uRot: { value: new Matrix3() }, uInnhold: { value: 0 }, uInnY: { value: new Vector2(0, 100) }, ...kroppUniforms(),
     uSpr: { value: vek4(3) }, uEmi: { value: vek3(3) }, uPl: { value: vek4(6) }, uPlF: { value: vek3(6) }, uNP: { value: 0 },
     uGass: { value: new Vector4() }, uDamp: { value: 0 }, uDugg: { value: 0 }, uBolge: { value: 0 }, uFilm: { value: TOMT as Texture }, uFilmK: { value: new Vector2(0, FILMPUNKTER) },
     uSedA: { value: new Vector3(0.8, 0.8, 0.8) }, uSedB: { value: new Vector3(0.8, 0.8, 0.8) }, uSedM: { value: new Vector4(0, 0.03, 0, 0) },

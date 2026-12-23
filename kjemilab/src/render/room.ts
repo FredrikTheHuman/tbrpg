@@ -12,6 +12,7 @@ import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { lastFra } from './hent.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { leser, RETTET } from './vessel/omgivelse.ts';
 import { FX } from './effects/felles.ts';
 
 export type RomModus = 'dag' | 'mørkt';
@@ -134,6 +135,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
   ]);
 
   skaler(omgMork, 1 / data.gevinst.kart);
+  rettLyset(omgDag, data.dag.prover); rettLyset(omgMork, data.morkt.prover);
   const omg = new Omgivelse(renderer, omgDag, omgMork, data);
   const benkSkygge = new BenkSkygge(renderer, data, valg.skyggekvalitet ?? 8);
   const speil = new Speil(omg.full.texture);
@@ -250,6 +252,13 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
   return rom;
 }
 
+/** Prøveretningene er trukket etter radians. Her vektes de på nytt, likt med fotonene i kaustikken (RETTET i vessel/omgivelse.ts). */
+function rettLyset(kart: THREE.DataTexture, prover: number[][]) {
+  const les = leser(kart), c = new THREE.Vector3(), L = prover.map(([x, y, z]) => {
+    let s = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const v = Math.acos(Math.min(1, Math.max(-1, y))) / Math.PI + i * 0.008, u = Math.atan2(z, x) / (2 * Math.PI) + 0.5 + j * 0.008; les(((u % 1) + 1) % 1, kart.flipY ? 1 - v : v, c); s += (0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z) / 9; } return Math.max(1e-6, s);
+  }), m = L.reduce((a, b) => a + b, 0) / L.length;
+  prover.forEach((p, i) => { const k = Math.min(4, Math.pow(L[i] / m, RETTET - 1)); p[3] *= k; p[4] *= k; p[5] *= k; });
+}
 function skaler(t: THREE.DataTexture, k: number) {
   const d = t.image.data as Uint16Array, U = THREE.DataUtils, tab = new Uint16Array(32768);
   for (let i = 0; i < 31744; i++) tab[i] = U.toHalfFloat(U.fromHalfFloat(i) * k);

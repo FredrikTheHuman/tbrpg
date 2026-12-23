@@ -13,6 +13,7 @@ export const qMul = (a: Quat, b: Quat): Quat => [
   a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
 ];
 export const qInv = (q: Quat): Quat => [-q[0], -q[1], -q[2], q[3]];
+export const qX = (a: number): Quat => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
 export const qY = (a: number): Quat => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
 export const qZ = (a: number): Quat => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
 export function rot(q: Quat, v: Vec3): Vec3 {

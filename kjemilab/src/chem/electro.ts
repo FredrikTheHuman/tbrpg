@@ -161,6 +161,15 @@ export function medSpor(c: RedoxCouple, conc: (r: Ref) => number): (r: Ref) => n
   return (q) => (q.startsWith('aq:') ? Math.max(conc(q), q in c.ox ? gOx : gRed) : conc(q));
 }
 
+/**
+ * Potensialet til et metall og ionet dets. Er ionet bundet i komplekser (sinkat i lut, amminkomplekser), teller bare den frie andelen,
+ * og den kan være langt under sporgrensen i `nernst`. Sink i 1 mol/L lut skal gi rundt −1,3 V. `gulv` er det minste av ionet som alltid er til stede, mol/L.
+ */
+export function metallpotensial(c: RedoxCouple, m: Mixture, gulv = 1e-7): number {
+  const r = Object.keys(c.ox)[0] as Ref, n = m.mol(r) / m.Vp, x = (n > 1e-14 ? Math.min(1, m.conc(r) / n) : 1) * Math.max(n, gulv);
+  return c.E0 + ((c.ox[r] * 8.314462618 * m.state.T) / (c.n * FARADAY)) * Math.log(Math.max(x, 1e-40));
+}
+
 /** Alle halvreaksjoner som er mulige på elektroden, med terskelpotensial og høyeste strøm. */
 function side(inn: ElektrodeInn, m: Mixture, stir: number, dt: number, pHa: number | null, pHk: number | null, lader = false): Side {
   const el = norm(inn), A = el.areal ?? 10, V = m.Vp, T = m.state.T, red: Kandidat[] = [], oks: Kandidat[] = [];
@@ -198,7 +207,7 @@ function side(inn: ElektrodeInn, m: Mixture, stir: number, dt: number, pHa: numb
     if (hyd || metallpar || c.kOx > 0 || KATODE_OK.has(c.id)) {
       const I = hyd ? Infinity : tak(c.ox, c.n);
       if (I > 1e-9) {
-        const E = hyd ? nernst(c, (r) => GASS_1BAR[r] ?? 1, T, pHk ?? pH) : nernst(c, konk, T, pH);
+        const E = hyd ? nernst(c, (r) => GASS_1BAR[r] ?? 1, T, pHk ?? pH) : metallpar ? metallpotensial(c, m) : nernst(c, konk, T, pH);
         red.push({ c, E, terskel: E - (hyd ? ETA_H2[flate] ?? 0.4 : vann ? 0.45 : metallpar && !INERTE.has(flate) && flate === fr ? 0 : eta), Imaks: I, j: J0, b: hyd ? B_H2 : B });
       }
     }
@@ -211,7 +220,7 @@ function side(inn: ElektrodeInn, m: Mixture, stir: number, dt: number, pHa: numb
       else if (metallpar) {
         // Rent metall i en løsning uten egne ioner: litt av metallet løser seg alltid, mest for de uedle.
         const gulv = c.E0 < 0 ? 1e-3 : 1e-5;
-        E = nernst(c, (r) => Math.max(m.conc(r), gulv), T, pH);
+        E = metallpotensial(c, m, gulv);
         plus = oksid(fr!, m);
         j *= Math.max(1e-6, fr === 'Al' ? 1 : passivering(fr!, { c: (r) => m.conc(r), n: (r) => m.mol(r), V, pH }) * (fr === 'Fe' && pH > 12 ? 1e-4 : 1));
         if (fr === 'Pb' && sulfat) continue; // går via PbSO₄
@@ -351,7 +360,10 @@ function losCelle(o: CelleInn, dt: number): Lost {
   const pa = an.m.pH ?? 7, pk = ka.m.pH ?? 7;
   celle.halvreaksjoner = { anode: tilHalv(ut.an, true, pa), katode: tilHalv(ut.ka, false, pk) };
   celle.total = totalreaksjon(ut.ka[0]?.q.c, ut.an[0]?.q.c, pk);
-  const navn = (s: Side) => s.m.db.info(s.el.sub).s.navn, pol = `${stor(navn(an))} er minuspol (anode), der skjer oksidasjonen. ${stor(navn(ka))} er plusspol (katode), der skjer reduksjonen.`;
+  const navn = (s: Side) => s.m.db.info(s.el.sub).s.navn, ion = Object.keys(an.oks.find((q) => q.metall === an.el.sub)?.c.ox ?? {}).find((r) => r.startsWith('aq:')) as Ref | undefined;
+  // To like elektroder må skilles på løsningen de står i.
+  const sted = an.el.sub !== ka.el.sub ? ['', ''] : ion && an.m.conc(ion) < ka.m.conc(ion) ? [' i den mest fortynnede løsningen', ' i den mest konsentrerte løsningen'] : [' i den ene halvcellen', ' i den andre halvcellen'];
+  const pol = `${stor(navn(an))}${sted[0]} er minuspol (anode), der skjer oksidasjonen. ${stor(navn(ka))}${sted[1]} er plusspol (katode), der skjer reduksjonen.`;
   const bem: string[] = [pol];
   if (kAn > 0.1) bem.push(`Oksidsjiktet på ${navn(an)} gjør at spenningen blir lavere enn de ${celle.Eteori.toFixed(2).replace('.', ',')} V som E° gir.`);
   if (I > 1e-4 && celle.U < 0.8 * E) bem.push('Spenningen faller under belastning fordi cella har indre motstand.');

@@ -6,6 +6,7 @@ import { kontaktAv, kontakter, krokbane, KONTAKTNAVN } from '../../lab/strom-geo
 import type { LabObject, Tube } from '../../lab/types.ts';
 import { Bobler, Profil } from '../effects/index.ts';
 import { kabelgulv, makeCable, makeKrok, type Ende, type Gulv, type Kabel, type Krok } from '../equipment.ts';
+import { Slag, type Stykke } from '../vessel/kropper.ts';
 import { rorMesh } from '../vessel/ror.ts';
 import { klem, type Ctx } from './felles.ts';
 import type { Ting } from './ting.ts';
@@ -25,7 +26,7 @@ interface Innlop { grp: Group; glass: Mesh; ende: Object3D; spiss: Vector3; bobl
 interface Forbindelse { kabel: Kabel; innlop?: Innlop; sett: boolean; gulvNr: number; a: Object3D; b: Object3D }
 
 export class Kabler {
-  private liste = new Map<string, Forbindelse>(); private kroker = new Map<string, { k: Krok; nokkel: string }>(); private gulv: Gulv = () => 0; private gulvNr = 0; private gulvNokkel = ''; private gulvTid = 9; private faste = new Map<string, Object3D>();
+  private liste = new Map<string, Forbindelse>(); private kroker = new Map<string, { k: Krok; nokkel: string; linje: Stykke[] }>(); private gulv: Gulv = () => 0; private gulvNr = 0; private gulvNokkel = ''; private gulvTid = 9; private faste = new Map<string, Object3D>();
   readonly gruppe = new Group();
   constructor(readonly c: Ctx) { c.scene.add(this.gruppe); }
   readonly underlag: Gulv = (x, z) => this.gulv(x, z);
@@ -33,7 +34,7 @@ export class Kabler {
   /** Punktet i scenen en kontakt sitter på. */
   punkt(o: LabObject, kontakt?: string): Object3D | null {
     const t = this.c.ting.get(o.id); if (!t) return null;
-    if (o.type === 'gummipropp') return t.inst!.anker('ror_ut') ?? null; if (o.type === 'gassproyte') return this.fast(t, 'tut', [0, 0, 0], true);
+    if (o.type === 'gummipropp') return t.inst!.anker('ror_ut') ?? null; if (o.type === 'gassproyte') return this.fast(t, 'tut', [0, 0, 0], true); if (o.type === 'lighter') return t.inst!.anker('slange') ?? null;
     if (!t.inst) return null; let k = kontaktAv(o, kontakt); if (o.type === 'elektrode' && o.state.krok) return this.kroker.get(o.id)?.k.klemme ?? t.inst.anker('klemme') ?? null;
     if (o.type === 'multimeter' && k === 'pluss') k = o.state.modus === 'A' ? 'pluss_a' : o.state.modus === 'mA' ? 'pluss_ma' : k;
     return (k && t.inst.anker(k)) || null;
@@ -46,7 +47,7 @@ export class Kabler {
     for (const t of this.c.ting.values()) {
       const o = t.o, n = this.c.world.navnB(o); if (t.object.visible === false) continue;
       for (const k of kontakter(o)) { if (k.startsWith('pluss_')) continue; const e = this.punkt(o, k); if (e) ut.push({ id: o.id, navn: k, tekst: kontakter(o).length > 1 ? `${KONTAKTNAVN[k] ?? k} på ${n}` : n, ende: e, med: 'ledning' }); }
-      if (o.type === 'gummipropp' || o.type === 'gassproyte') { const e = this.punkt(o); if (e) ut.push({ id: o.id, navn: 'ror', tekst: o.type === 'gassproyte' ? 'tuten på gassprøyta' : 'glassrøret i proppen', ende: e, med: 'slange' }); }
+      if (o.type === 'gummipropp' || o.type === 'gassproyte' || o.type === 'lighter') { const e = this.punkt(o); if (e) ut.push({ id: o.id, navn: 'ror', tekst: o.type === 'lighter' ? 'tuten på lighteren' : o.type === 'gassproyte' ? 'tuten på gassprøyta' : 'glassrøret i proppen', ende: e, med: 'slange' }); }
       if (o.type === 'phelektrode' || o.type === 'phmeter') { const e = t.inst!.anker('kabel'); if (e) ut.push({ id: o.id, navn: 'kabel', tekst: n, ende: e, med: 'ledning' }); }
     }
     return ut;
@@ -73,10 +74,13 @@ export class Kabler {
       const kar = this.c.ting.get(t.o.parent!.id); if (!kar) continue; const B = krokbane(w, t.id), P = w.worldPose(kar.id); if (B.length < 2) continue;
       const n = B.flat().map((x) => x.toFixed(4)).join() + kar.object.position.toArray().map((x) => x.toFixed(4)).join(); if (k?.nokkel === n) continue;
       const pkt = B.map((p) => new Vector3(p[0] - P.pos[0], p[1] - P.pos[1], p[2] - P.pos[2]).add(kar.object.position)), pol = this.pol(t.id);
-      if (!k) { k = { k: makeKrok(pkt, pol === '+' ? FARGE.rod : FARGE.svart), nokkel: n }; this.gruppe.add(k.k.object); this.kroker.set(t.id, k); } else { k.k.update(pkt); k.nokkel = n; }
+      if (!k) { k = { k: makeKrok(pkt, pol === '+' ? FARGE.rod : FARGE.svart), nokkel: n, linje: [] }; this.gruppe.add(k.k.object); this.kroker.set(t.id, k); } else { k.k.update(pkt); k.nokkel = n; }
+      k.linje = pkt.slice(1, 5).map((b, i) => ({ a: pkt[i], b, ra: 0.0019, rb: 0.0019, farge: [0.012, 0.012, 0.013] as const, slag: Slag.matt }));
     }
     for (const [id, k] of this.kroker) if (!this.c.ting.has(id)) { k.k.object.removeFromParent(); k.k.dispose(); this.kroker.delete(id); }
   }
+  /** Bøylene som går ned i glassene, i verdensmeter. */
+  *kroklinjer(): Iterable<Stykke[]> { for (const k of this.kroker.values()) if (k.linje.length) yield k.linje; }
   private pol(id: string): '+' | '-' | undefined { for (const s of this.c.world.tubes) { if (s.fra === id && s.polTil) return s.polTil; if (s.til === id && s.polFra) return s.polFra; } return undefined; }
 
   /** Rød der pluss er i den ene enden, svart for minus, ellers blå og gul om hverandre. */
@@ -97,7 +101,7 @@ export class Kabler {
     }
     f.innlop = innlop; f.kabel.update(); return f;
   }
-  private gassende(o: LabObject): Object3D | null { if (o.type === 'gummipropp' || o.type === 'gassproyte') return this.punkt(o); const p = this.c.world.barn(o.id, 'munn').find((b) => b.type === 'gummipropp'); return p ? this.punkt(p) : null; }
+  private gassende(o: LabObject): Object3D | null { if (o.type === 'gummipropp' || o.type === 'gassproyte' || o.type === 'lighter') return this.punkt(o); const p = this.c.world.barn(o.id, 'munn').find((b) => b.type === 'gummipropp'); return p ? this.punkt(p) : null; }
 
   /** Bøyd glassrør som henger over kanten og ned i væsken, eller opp under et rør med åpningen ned. */
   private lagInnlop(o: LabObject, fra: Object3D, gammel?: Innlop): Innlop | undefined {

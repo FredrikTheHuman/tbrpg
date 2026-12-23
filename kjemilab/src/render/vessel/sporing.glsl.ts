@@ -4,6 +4,8 @@
  * hver sin overflate: et høydefelt med bølger, virvel og menisk over det vannrette planet. Deles av fragmentskyggeleggeren (det man ser)
  * og fotonskyggeleggeren (skygge og kaustikk på benken).
  */
+import { KROPP_GLSL } from './kropper.ts';
+
 export const KJERNE = /* glsl */ `
 #define PI 3.14159265
 #define N_GLASS 1.474
@@ -201,7 +203,8 @@ uniform sampler3D uStoy;
 uniform float uTid;
 uniform mat4 uL2W;
 uniform mat3 uRot;
-uniform float uInnhold;      // tykkelsen (m) på gjenstandene i beholderen, 0 = ingen
+uniform float uInnhold;      // tykkelsen (m) på løse biter i beholderen, 0 = ingen
+uniform vec2 uInnY;          // bitene ligger mellom disse høydene (cm)
 uniform vec4 uSpr[3];        // albedo for det svevende, ujevnhet 0..1
 uniform vec3 uEmi[3];
 uniform vec4 uPl[6];         // fargeskyer: posisjon, radius
@@ -246,34 +249,59 @@ vec3 flis(vec4 c) { return vec3(c.xy / c.w * .5 + .5, c.w); }
 vec3 skjerm(vec3 p) { return flis(uVP * vec4(p, 1.)); }
 float kant(vec2 u) { vec2 e = smoothstep(vec2(0.), vec2(.04), min(u, 1. - u)); return e.x * e.y; }
 
+/**
+ * Noe som står i karet, skjuler det strålen ser bak karet. Et par millimeter til siden er bakgrunnen nesten alltid den samme
+ * (benken, veggen), så den hentes derfra. zMin og zMaks er dybden bakgrunnen kan ha.
+ */
+vec3 forbi(vec3 q, float zMin, float zMaks) {
+  vec3 h = cross(q - cameraPosition, vec3(0., 1., 0.)); h /= max(length(h), 1e-4); float a = .0035;
+  for (int i = 0; i < 12; i++) {
+    vec3 s = skjerm(q + h * ((i & 1) == 0 ? a : -a)); if ((i & 1) == 1) a *= 1.5;
+    if (kant(s.xy) <= 0.) continue;
+    float z = linZ(textureLod(uDybde, s.xy, 0.).r); if (z > zMin && z < zMaks) return vec3(s.xy, kant(s.xy));
+  }
+  return vec3(0.);
+}
+
 /** Følger strålen ut i rommet. Gir skjermkoordinat og vekt; vekt 0 = bruk omgivelseskartet. */
 vec3 utIRommet(vec3 p, vec3 d) {
+  vec3 s0 = skjerm(p); float zP = linZ(textureLod(uDybde, clamp(s0.xy, 0., 1.), 0.).r); // zP < s0.z: noe står foran punktet der strålen slipper ut
   if (d.y < -1e-3 && p.y > -.002) {
     float t = max(p.y, 0.) / -d.y; vec3 q = p + d * t;
     if (q.x > uBenk.x && q.x < uBenk.y && q.z > uBenk.z && q.z < uBenk.w && t < 4.) {
       vec3 s = skjerm(q);
-      if (s.z > uNF.x && kant(s.xy) > 0. && abs(linZ(textureLod(uDybde, s.xy, 0.).r) - s.z) < .004 + .015 * s.z) return vec3(s.xy, kant(s.xy));
+      if (s.z > uNF.x && kant(s.xy) > 0.) {
+        float z = linZ(textureLod(uDybde, s.xy, 0.).r), tol = .004 + .015 * s.z;
+        if (abs(z - s.z) < tol) return vec3(s.xy, kant(s.xy));
+        if (z < s0.z) { vec3 r = forbi(q, s.z - tol, s.z + tol); if (r.z > 0.) return r; }
+      }
     }
   }
-  float t = .012, tF = 0., g = pow(700., 1. / float(UTSTEG));
+  // Bare en overgang fra foran til bak er et treff. Det som står i karet, er foran strålen helt fra start og hoppes over.
+  float t = .012, tF = 0., g = pow(700., 1. / float(UTSTEG)), zF = zP; bool foran = s0.z < zP + .0015, skjult = false; vec3 sist = p;
   for (int i = 0; i < UTSTEG; i++) {
-    vec3 s = skjerm(p + d * t);
+    vec3 q = p + d * t, s = skjerm(q);
     if (s.z < uNF.x || kant(s.xy) <= 0.) return vec3(0.);
-    float z = linZ(textureLod(uDybde, s.xy, 0.).r);
-    if (s.z > z) {
-      if (s.z - z > (t - tF) * 1.2 + .02) { tF = t; t *= g; continue; }
-      for (int j = 0; j < 5; j++) { float m = .5 * (t + tF); vec3 r = skjerm(p + d * m); if (r.z > linZ(textureLod(uDybde, r.xy, 0.).r)) { t = m; s = r; } else tF = m; }
-      return vec3(s.xy, kant(s.xy));
+    float z = linZ(textureLod(uDybde, s.xy, 0.).r); bool bak = s.z > z; skjult = false;
+    if (bak) {
+      if ((foran || z > zF + .15) && s.z - z <= (t - tF) * 1.2 + .02) {
+        for (int j = 0; j < 5; j++) { float m = .5 * (t + tF); vec3 r = skjerm(p + d * m); if (r.z > linZ(textureLod(uDybde, r.xy, 0.).r)) { t = m; s = r; } else tF = m; }
+        return vec3(s.xy, kant(s.xy));
+      }
+      skjult = z < s0.z;
     }
-    tF = t; t *= g;
+    foran = !bak; zF = z; tF = t; t *= g; sist = q;
   }
-  return vec3(0.);
+  return skjult ? forbi(sist, s0.z + .03, 1e9) : vec3(0.);
 }
 
 float igs() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }
 
 /** Gjenstander nede i beholderen, funnet mot dybdebildet langs den brutte strålen. */
-bool treffTing(vec3 o, vec3 d, float L, out float t, out vec2 uv) {
+bool treffTing(vec3 o0, vec3 d, float L0, out float t, out vec2 uv) {
+  float iv = 1. / (abs(d.y) < 1e-5 ? 1e-5 : d.y), ya = (uInnY.x - o0.y) * iv, yb = (uInnY.y - o0.y) * iv, tA = max(min(ya, yb), 0.), L = min(max(ya, yb), L0) - tA;
+  if (L <= 0.) return false;
+  vec3 o = o0 + d * tA;
   vec4 a = uVP * vec4(tilVerden(o), 1.), b = uVP * vec4(tilVerden(o + d * L), 1.); // projiser endene én gang; imellom er det bare å blande
   float f0 = 0., j = igs(); bool foran = true;
   for (int i = 0; i <= TINGSTEG; i++) {
@@ -284,7 +312,7 @@ bool treffTing(vec3 o, vec3 d, float L, out float t, out vec2 uv) {
       float f1 = f, dz = s.z - z;
       for (int k = 0; k < 5; k++) { float m = .5 * (f0 + f1); vec3 r = flis(mix(a, b, m)); float zr = linZ(textureLod(uDybde, r.xy, 0.).r); if (r.z > zr + 1e-4) { f1 = m; s = r; dz = r.z - zr; } else f0 = m; }
       // Avstand igjen etter halveringen betyr at strålen går bak kanten av gjenstanden, ikke inn i den.
-      if (dz < min(uInnhold, .0007 + gPiksCm * .04) + 2. * (f1 - f0) * L * .01) { t = f1 * L; uv = s.xy; return true; }
+      if (dz < min(uInnhold, .0007 + gPiksCm * .04) + 2. * (f1 - f0) * L * .01) { t = tA + f1 * L; uv = s.xy; return true; }
     }
     foran = !bak; f0 = f;
   }
@@ -300,6 +328,8 @@ vec3 lysI(vec3 p, int k) {
   vec3 n = normalize(uRot * vec3(p.xz / R * (.35 + r), .55).xzy);
   return irr(n);
 }
+
+${KROPP_GLSL}
 
 /** Absorpsjon, spredning og egenlys over en strekning L i lag k. */
 void medium(int k, vec3 p, vec3 d, float L, inout vec3 thr, inout vec3 col) {
@@ -535,9 +565,27 @@ void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out ve
     if (k < uNL) { float s = treffFlate(k, p, d, -1., t); if (s > 0.) { t = s; hva = 2; kF = k; } }
     if (k > 0) { float s = treffFlate(k - 1, p, d, 1., t); if (s > 0.) { t = s; hva = 2; kF = k - 1; } }
     if (uSed.x >= 0.) { float s = treffSed(p, d, t); if (s > 0.) { t = s; hva = 3; } }
+    float tVegg = t; int nr = -1; vec3 nK2;
+    if (uNG > 0 && treffKropp(p, d, t, nK2, nr)) hva = 5;
     if (uInnhold > 0.) { float s; vec2 uv; if (treffTing(p, d, t, s, uv)) { t = s; hva = 4; tingUv = uv; } }
     medium(k, p, d, t, thr, col);
     p += d * t;
+    if (hva == 5) {
+      vec3 P = tilVerden(p), s = skjerm(P); float z = linZ(textureLod(uDybde, clamp(s.xy, 0., 1.), 0.).r), tol = .0014 + .006 * s.z; bool inni = kant(s.xy) > 0.;
+      if (uGF[nr].w >= 2.) { // glass i væsken: det er alt tegnet, med det som er inni det
+        if (k < uNL) thr *= exp(-(uAbs[k].rgb + uAbs[k].a) * max(tVegg - t - uGA[nr].w * 1.6, 0.));
+        if (inni && z > s.z - tol - uGA[nr].w * .01) { tingUv = s.xy; slutt = 3.; } else { slutt = 1.; sluttP = P; sluttD = uRot * d; }
+      } else {
+        // Lyset som treffer tingen, har også gått gjennom væsken.
+        if (k < uNL) { float dl = min(max(uLag[uNL - 1].x - dot(p, uOpp), 0.), max(uLag[uNL - 1].y - length(p.xz), .3)); thr *= exp(-(uAbs[k].rgb + uAbs[k].a * .3) * dl * .7); }
+        if (inni && abs(z - s.z) < tol) { tingUv = s.xy; slutt = 3.; }
+        else {
+          vec3 nW = uRot * nK2, rW = reflect(uRot * d, nW), f = uGF[nr].rgb; bool me = uGF[nr].w >= 1.;
+          col += thr * (me ? f * miljo(P, rW, 3.5) * .8 + f * irr(nW) * .12 : f * irr(nW) + .04 * miljo(P, rW, 3.)); slutt = 2.;
+        }
+      }
+      break;
+    }
     if (hva == 0) {
       lod = bunt(lod);
 #ifdef OPAK
@@ -618,7 +666,7 @@ void main() {
     }
   }
   // Oppslag i bakgrunnen for hovedstrålen gjøres her, i jevn kontrollflyt, så skjermderiverte kan velge mipnivå.
-  vec2 px = fwidth(u.xy) * vec2(textureSize(uBak, 0)); float lB = clamp(log2(max(px.x, px.y) + 1e-4) - .6, 0., 2.5) + uskarp;
+  vec2 px = fwidth(u.xy) * vec2(textureSize(uBak, 0)); float lB = clamp(log2(max(px.x, px.y) + 1e-4) - .6, 0., slutt > 2.5 ? 1. : 2.5) + uskarp;
   float lE = clamp(log2(length(fwidth(sluttD)) * uKubePix + 1e-4) - .4, 0., 4.) + uskarp;
   if (slutt < 1.5 || slutt > 2.5) {
     vec3 bak = u.z > 0. ? textureLod(uBak, u.xy, lB).rgb : vec3(0.);

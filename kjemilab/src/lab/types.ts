@@ -27,7 +27,9 @@ export type Tag =
   | 'holder'
   | 'kyvette' | 'gassmåler' | 'lys'
   /** Settes på en motoraksel. */
-  | 'propell';
+  | 'propell'
+  /** Smeltepunktsrør, vannplante, foliehylse rundt et reagensrør, og mat som settes på en nål. */
+  | 'kapillar' | 'plante' | 'hylse' | 'mat';
 
 /** Det en posisjonsfunksjon trenger å vite om resten av benken. */
 export interface SlotVerden { pose(id: ObjId): Pose; objekt(id: ObjId): LabObject | undefined; barn?(id: ObjId): LabObject[] }
@@ -41,6 +43,8 @@ export interface SlotDef {
   pos: Vec3 | ((o: LabObject, barn?: LabObject, v?: SlotVerden) => Vec3);
   /** Barnets rotasjon om z (rad), f.eks. skråstilt reagensrør i klemme. Barnets rotY kommer utenpå. */
   tilt?: number | ((o: LabObject, barn?: LabObject) => number);
+  /** Hele barnets rotasjon i stedet for tilt, for ting som ligger flatt i sporet. */
+  quat?: (o: LabObject, barn?: LabObject) => [number, number, number, number];
   /** Kort navn til UI: 'oppå', 'i åpningen', 'i væsken'. */
   navn?: string;
   /** Ekstra krav utover tagger. Returnerer grunnen til at det ikke går, eller null. */
@@ -73,6 +77,10 @@ export interface EquipmentDef {
   masse?: number | ((o: LabObject) => number);
   /** Navn på 3D-modell for alt som ikke er rotasjonssymmetrisk glass (render/equipment). */
   modell?: string;
+  /** 3D-modell av lokket på en beholder med `profil`. Tegnes på kanten når state.lokk er sann. */
+  lokkmodell?: string;
+  /** Små beholdere som sitter fast i denne: lages, flyttes og fjernes sammen med den, med id `<id>_1`, `<id>_2` … i sporene bronn1, bronn2 … */
+  bronner?: { type: EquipmentId; antall: number };
   slots: SlotDef[];
   /** Fotavtrykk-radius m, til kollisjonsfri plassering. */
   radius: number;

@@ -43,6 +43,8 @@ const T0 = 273.15;
 // ---------------------------------------------------------------- felles sjekker
 
 function ledig(w: World, ...ider: ObjId[]): void { for (const id of ider) if (w.erOpptatt(id)) throw new Avbrudd(`Vent til du er ferdig med ${w.navnB(id)}.`); }
+/** Brønnene i dryppebrettet sitter fast. */
+function fritt(w: World, o: LabObject): void { ledig(w, o.id); if (w.sitterFast(o)) throw new Avbrudd(`${stor(w.navnB(o))} sitter fast i ${w.navnB(o.parent!.id)}. Flytt eller rydd bort hele brettet.`); }
 
 /** Et lite rør inne i en kolbe er utilgjengelig så lenge proppen står i. */
 function bakPropp(w: World, o: LabObject): void {
@@ -53,7 +55,8 @@ function bakPropp(w: World, o: LabObject): void {
 function pafyll(w: World, id: ObjId): Beholder {
   const o = w.krevBeholder(id);
   if (o.type === 'gassproyte') throw new Avbrudd('Gassprøyta er bare til gass. Koble den til med en slange.');
-  if (!profilAv(o) && !['tang', 'digeltang', 'spatel', 'hoffmannapparat', 'sproyteflaske', 'flammetrad'].includes(o.type) && !utstyr(o.type).tags.includes('trakt')) throw new Avbrudd(`${stor(w.navnB(o))} fylles ikke på den måten.`);
+  if (o.type === 'flammetrad') throw new Avbrudd('Dypp platinatråden i saltet eller løsningen i stedet.');
+  if (!profilAv(o) && !['tang', 'digeltang', 'spatel', 'hoffmannapparat', 'sproyteflaske'].includes(o.type) && !utstyr(o.type).tags.includes('trakt')) throw new Avbrudd(`${stor(w.navnB(o))} fylles ikke på den måten.`);
   if (o.state.invertert) throw new Avbrudd(`${stor(w.navnB(o))} står opp ned.`);
   bakPropp(w, o);
   const m = w.barn(o.id, 'munn')[0];
@@ -382,16 +385,16 @@ function rist(w: World, a: Extract<Action, { a: 'rist' }>): Driver {
 
 // ---------------------------------------------------------------- kobling
 
-const harPropp = (w: World, o: LabObject) => o.type === 'gummipropp' || o.type === 'gassproyte' || w.barn(o.id, 'munn').some((b) => b.type === 'gummipropp');
+const harPropp = (w: World, o: LabObject) => o.type === 'gummipropp' || o.type === 'gassproyte' || o.type === 'lighter' || w.barn(o.id, 'munn').some((b) => b.type === 'gummipropp');
 
 function koble(w: World, a: Extract<Action, { a: 'koble' }>, act: Activity, straks: boolean): Driver | null {
   const f = w.krev(a.fra), t = w.krev(a.til);
   if (f === t && a.med !== 'ledning') throw new Avbrudd('Velg to forskjellige ting å koble sammen.');
   if (a.med === 'slange') {
-    const kilde = harPropp(w, f), mal = harPropp(w, t);
+    const kilde = harPropp(w, f) && t.type !== 'lighter', mal = harPropp(w, t); // lighteren er alltid der gassen kommer fra
     if (!kilde && !mal) {
       const tarPropp = [f, t].find((o) => utstyr(o.type).slots.some((s) => s.accepts.includes('propp')));
-      throw new Avbrudd(tarPropp ? `Slangen må festes til et glassrør. Sett en gummipropp i ${w.navnB(tarPropp)} først.` : 'En slange går mellom en gummipropp med glassrør, en gassprøyte og det gassen skal ledes ned i.');
+      throw new Avbrudd(tarPropp ? `Slangen må festes til et glassrør. Sett en gummipropp i ${w.navnB(tarPropp)} først.` : 'En slange går mellom en gummipropp med glassrør, en gassprøyte eller en lighter og det gassen skal ledes ned i.');
     }
     const annen = kilde ? t : f;
     if (!annen.mix && annen.type !== 'gummipropp') throw new Avbrudd(`Slangen kan ikke kobles til ${w.navnB(annen)}.`);
@@ -482,13 +485,13 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     if (a.innhold?.length && o.mix && o.mix.volume > randvolum(o)) { const v = o.mix.volume; const ut = o.mix.takeVolume(v - randvolum(o)); sol(w, o.pos, ut.volume, [1, 1, 1]); w.melding('advarsel', `${tall(v, 0)} mL er mer enn det er plass til i ${w.navnB(o)}. Resten rant over.`, o.id); }
     return null;
   },
-  'fjern': (w, a) => { const o = w.krev(a.id); ledig(w, a.id); if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til }); w.slett(a.id); return null; },
+  'fjern': (w, a) => { const o = w.krev(a.id); fritt(w, o); if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til }); w.slett(a.id); return null; },
   'tøm': (w, a) => {
     const o = w.krevBeholder(a.id); ledig(w, a.id);
     return { varighet: 1.2, holder: [], slutt: () => { tomUt(w, o); if (o.type === 'gassproyte') o.state.mL = 0; delete o.state.sot; delete o.state.ioner; w.rt(o.id).mem = {}; } };
   },
   'flytt': (w, a, _x, straks) => {
-    const o = w.krev(a.id); ledig(w, a.id);
+    const o = w.krev(a.id); fritt(w, o);
     if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til });
     const fra = w.worldPose(o.id), var1 = o.parent?.slot;
     if (o.parent) w.los(o, a.til, !straks);
@@ -500,7 +503,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     return flytt(straks);
   },
   'plasser': (w, a, act, straks) => {
-    const o = w.krev(a.id), f = w.krev(a.i); ledig(w, a.id);
+    const o = w.krev(a.id), f = w.krev(a.i); fritt(w, o);
     if (o.type === 'saltbro') {
       const andre = w.beholdere().filter((b) => b.id !== f.id && b.type === f.type && b.mix.volume > 1).sort((p, q) => Math.abs(p.pos[0] - f.pos[0]) - Math.abs(q.pos[0] - f.pos[0]));
       if (!andre.length) throw new Avbrudd('Saltbroen trenger to glass med løsning ved siden av hverandre.');
@@ -537,7 +540,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     return flytt(straks);
   },
   'løsne': (w, a, _x, straks) => {
-    const o = w.krev(a.id); ledig(w, a.id);
+    const o = w.krev(a.id); fritt(w, o);
     if (o.type === 'saltbro' && o.state.fra) return kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til });
     if (!o.parent) throw new Avbrudd(`${stor(w.navnB(o))} står allerede fritt på benken.`);
     bakPropp(w, o);
@@ -562,12 +565,13 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
   'tipp': tipp,
   'sett': (w, a) => {
     const o = w.krev(a.id);
+    if (a.felt === 'kran' && !Number.isFinite(Number(a.verdi))) throw new Avbrudd('Åpningen på krana må være et tall fra 0 til 1.');
     if (a.felt === 'kran') return HANDLINGER.kran(w, { a: 'kran', id: a.id, apning: Number(a.verdi) }, null!, false);
     if (a.felt === 'tent') return a.verdi ? HANDLINGER.tenn(w, { a: 'tenn', id: a.id }, null!, false) : HANDLINGER.slukk(w, { a: 'slukk', id: a.id }, null!, false);
     const k = utstyr(o.type).kontroller?.find((x) => x.type !== 'knapp' && x.felt === a.felt);
     let v = a.verdi;
     if (k?.type === 'skyver') { v = Number(v); if (!Number.isFinite(v)) throw new Avbrudd(`«${k.navn}» må være et tall.`); v = klem(v as number, k.min, k.max); }
-    if (k?.type === 'valg' && !k.valg.some((x) => x.id === v)) throw new Avbrudd(`«${String(v)}» er ikke et gyldig valg for «${k.navn}».`);
+    if (k?.type === 'valg' && !k.valg.some((x) => x.id === v)) throw new Avbrudd(typeof v === 'string' || typeof v === 'number' ? `«${v}» er ikke et gyldig valg for «${k.navn}».` : `Oppgi et gyldig valg for «${k.navn}»: ${k.valg.map((x) => x.navn).join(', ')}.`);
     if (!k) {
       const mulige = (utstyr(o.type).kontroller ?? []).flatMap((x) => (x.type === 'knapp' ? [] : [x.felt])), naa = o.state[a.felt] ?? utstyr(o.type).state?.[a.felt];
       if (naa === undefined && !(a.felt in o.state)) throw new Avbrudd(`${stor(w.navnB(o))} har ingen innstilling som heter «${a.felt}».${mulige.length ? ` Mulige: ${mulige.join(', ')}.` : ''}`);

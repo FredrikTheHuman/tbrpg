@@ -22,7 +22,7 @@ const valgt = q.get('m') === 'alle' || !q.has('m') ? kat.modeller : q.get('m')!.
 // ?v={"lag":[{"volume":3,"sigma":[2,0.4,0.05]}],"faste":[{"volum":0.5,"farge":[0,0.2,0.7],"form":"krystaller"}]} gir verktøyet innhold.
 const v0 = q.has('v') ? JSON.parse(q.get('v')!) : null, visuell = v0 && { T: 20, gass: null, bobler: { rate: 0 }, ...v0, lag: (v0.lag ?? []).map((l: object) => ({ fase: 'polar', sigma: [0.004, 0.001, 0], turbiditet: 0, spredfarge: [1, 1, 1], emisjon: [0, 0, 0], ...l })), faste: (v0.faste ?? []).map((l: object) => ({ sub: 'x', form: 'pulver', farge: [0.8, 0.8, 0.8], metallisk: false, gram: 1, volum: 0.5, hvor: 'bunn', ...l })) };
 const kontekst = { ...(q.has('k') ? JSON.parse(q.get('k')!) : {}), storrelse: q.get('storrelse') ?? undefined, holdt: q.has('holdt') ? num('holdt', 0) : undefined, ...(visuell ? { visuell } : {}) };
-if (q.get('m') === 'alle' || valgt.some((m) => MODELL_INFO[m]?.fil)) await kat.hent('utstyr-strom');
+await Promise.all([...new Set(valgt.map((m) => MODELL_INFO[m]?.fil))].map((f) => f && kat.hent(f)));
 const boks = new T.Box3(); let x = 0, z = 0, hoy = 0; const tomt = num('luft', 0.03);
 for (const m of valgt) {
   if (!kat.har(m)) continue;

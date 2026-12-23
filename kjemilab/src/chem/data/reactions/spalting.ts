@@ -118,7 +118,8 @@ const hydrater: KineticReaction[] = HYDRATER.flatMap((h) => [
   rx({
     id: `avvanning-${h.toerr}`, navn: `Krystallvann drives ut av ${h.navn}`, type: ['spalting'], stoich: { ['s:' + h.vaat]: -1, ['s:' + h.toerr]: 1, 'g:H2O': h.n },
     rate: (x) => { if (x.T < 313) return 0; const k = spalt(x, h.T0, h.Ea); return k < 1e-7 ? 0 : k * x.n('s:' + h.vaat) * torr(x) * avgivelse(x, h.dH); },
-    iakttas: (x) => (x.n('s:' + h.toerr) > 0.03 * x.n('s:' + h.vaat) ? undefined : null),
+    // Tørt salt kan ha ligget der fra før (vann på vannfritt salt). Det må også gå så fort at øyet ser det: minst 1 % i minuttet.
+    iakttas: (x, r) => (x.n('s:' + h.toerr) > 0.03 * x.n('s:' + h.vaat) && r > 1.7e-4 * x.n('s:' + h.vaat) ? undefined : null),
     observasjon: h.fv === h.ft ? 'Krystallene blir matte og smuldrer til pulver, og det dugger på glasset.' : `De ${h.fv === 'blå' || h.fv === 'rosa' ? h.fv : h.fv + 'e'} krystallene blir ${h.ft === 'blå' ? 'blå' : h.ft + 'e'} og smuldrer, og det dugger øverst i røret.`,
     forklaring: h.forkl ?? 'Krystallvannet er bundet i gitteret. Når saltet varmes, forsvinner vannet som damp, og massen minker. Av massetapet kan man regne ut hvor mange vannmolekyler det er per formelenhet.', effekter: { form: 'pulver' },
   }),
@@ -151,7 +152,8 @@ hydrater.push(
 // ------------------------------------------------------------------ hydrogenperoksid
 const H2O2st = { 'aq:H2O2': -2, H2O: 2, 'g:O2': 1 };
 const perokr = (id: string, navn: string, krev: Ref, rate: (x: RateCtx) => number, obs: string, forkl: string, skum = 1, type: KineticReaction['type'] = ['spalting', 'redoks', 'gassutvikling']): KineticReaction =>
-  rx({ id, navn, type, stoich: H2O2st, krever: ['aq:H2O2', krev], rate, observasjon: obs, forklaring: forkl, effekter: { skum, lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % er etsende.' });
+  rx({ id, navn, type, stoich: H2O2st, krever: ['aq:H2O2', krev], rate, observasjon: obs, forklaring: forkl, effekter: { skum, lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % er etsende.', fareVed: (x) => x.c('aq:H2O2') > 2.2,
+    iakttas: (x) => (/voldsomt/.test(obs) && x.c('aq:H2O2') < 1.5 ? 'Det bruser jevnt av oksygen.' : undefined) });
 const KAT = 'En katalysator gir reaksjonen en ny vei med lavere aktiveringsenergi, og blir ikke brukt opp. Produktene er vann og oksygen, og en glødende flis tar fyr i gassen.';
 const peroksid: KineticReaction[] = [
   perokr('H2O2-MnO2', 'Hydrogenperoksid og brunstein', 's:MnO2', (x) => 5e-6 * x.area('MnO2') * x.c('aq:H2O2') * x.arr(45) * (0.5 + 0.5 * x.stir) * (x.pH < 2 ? 0.3 : 1), 'Det bruser voldsomt så snart det svarte pulveret kommer i, og blandingen blir varm.', 'Brunstein, MnO₂, er en katalysator. ' + KAT),

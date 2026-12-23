@@ -4,6 +4,7 @@ import { utstyrsglass } from './equipment-glass.ts';
 import { klem, mot, slump, tall, type Oppforsel } from './equipment-hjelp.ts';
 import { erMesh, koble } from './equipment-material.ts';
 import type { Rigg } from './equipment.ts';
+import { Slag, type Stykke } from './vessel/kropper.ts';
 
 /** F0 (lineær), ruhet og metallisk for elektrodene, litt anløpt som på skolen. */
 export const METALL: Record<string, [[number, number, number], number, number]> = {
@@ -87,6 +88,8 @@ class Perler {
 export const elektrode: Oppforsel = (r) => {
   const m = r.egetMat('el')!, b = beleggmateriale(m), indre = new Group(); indre.add(...r.object.children.filter((o) => !o.userData.anker)); r.object.add(indre); let h = 0.05;
   for (const f of FORMER) r.del(f)?.traverse((o) => { if (erMesh(o) && !o.geometry.getAttribute('lok')) o.geometry.setAttribute('lok', new BufferAttribute(Float32Array.from({ length: o.geometry.getAttribute('position').count * 3 }, (_, i) => o.geometry.getAttribute('position').getComponent(Math.floor(i / 3), i % 3)), 3)); });
+  // Det beholderen trenger for å bryte bildet av elektroden riktig.
+  const stykke: Stykke = { a: new Vector3(), b: new Vector3(), ra: 0.003, rb: 0.003, farge: [0, 0, 0], slag: Slag.metall, bredde: new Vector3() }; r.object.userData.kropp = [stykke];
   const boyd = new Boyd(r), perler = new Perler(r, indre), fot = r.del('fot'), klemme = r.anker('klemme'), K0 = klemme?.position.clone();
   return (s, _a, dt, k) => {
     const x = (s.sub as string) ?? 'Cu', st = String(k.storrelse ?? s.storrelse ?? 'strimmel'), galv = st === 'galvanisert', f: Form = galv || st === 'spiker' ? 'spiker' : st === 'plate' || st === 'blyant' || st === 'trad' ? st : x === 'C' ? 'stang' : x === 'Pt' ? 'folie' : 'strimmel', M = MAAL[f];
@@ -103,6 +106,9 @@ export const elektrode: Oppforsel = (r) => {
     // Hengt over kanten: det som kan bøyes, bøyes. Stive stenger lener seg mot kanten.
     const kant = krok ? null : k.kant, ms: Mesh[] = []; r.del(f)?.traverse((o) => { if (erMesh(o)) ms.push(o); }); boyd.sett(ms, M.boyes ? kant : null); indre.rotation.z = kant && !M.boyes ? -Math.atan(Math.max(0, kant.x - M.t - 0.001) / Math.max(0.02, kant.y)) : 0;
     if (klemme && K0) { if (kant && M.boyes) klemme.position.set(kant.x, kant.y + 0.002, 0); else klemme.position.copy(K0).applyQuaternion(indre.quaternion); }
+    const hengt = !!(kant && M.boyes), topp = hengt ? kant!.y - BOY : krok ? KROKLENGDE : L, sb = klem(b.uBelegg.value * 1.3) * 0.8;
+    stykke.a.set(0, 0, 0).applyQuaternion(indre.quaternion); stykke.b.set(0, topp, 0).applyQuaternion(indre.quaternion); stykke.ra = stykke.rb = M.b || M.t; stykke.flat = M.b ? Math.max(M.t, 0.0003) : 0; if (hengt) stykke.bredde!.set(0, 0, 1); else stykke.bredde!.set(1, 0, 0);
+    stykke.farge = [0, 1, 2].map((i) => c[i] + ([b.uBeleggF.value.r, b.uBeleggF.value.g, b.uBeleggF.value.b][i] - c[i]) * sb) as [number, number, number]; stykke.slag = me > 0.5 && sb < 0.5 ? Slag.metall : Slag.matt;
     const g = s.gass as { mLs?: number } | null | undefined; perler.oppdater(tall(g?.mLs), { ...M, dreid: !!(kant && M.boyes) }, 0.0005, f === 'folie' ? Math.min(h, 0.026) : Math.min(h, krok ? 0.084 : L), dt);
   };
 };

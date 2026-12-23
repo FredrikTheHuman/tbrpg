@@ -8,10 +8,11 @@ import { MM_VINKEL } from './equipment-trykk.ts';
 import { G, klem, mot, nb, storrelsestall, tall, type Oppdater, type Oppforsel } from './equipment-hjelp.ts';
 import { elektrode } from './equipment-elektrode.ts';
 import { Glimt, STROM } from './equipment-strom.ts';
+import { EKSTRA } from './equipment-ekstra.ts';
 import type { Kontekst, Rigg, Tilstand } from './equipment.ts';
 
 export const OPPFORSEL: Record<string, Oppforsel> = {
-  ...STROM,
+  ...STROM, ...EKSTRA,
   bunsenbrenner: (r) => { let l = 0; return (s, _a, dt) => { l = mot(l, klem(tall(s.luft, 0.6)), dt, 0.15); r.drei('luftring', -l * 70 * G); r.drei('gasskran', klem(tall(s.gass, 0.8)) * 320 * G); }; },
 
   varmeplate: (r) => {
@@ -84,7 +85,7 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   uvlampe: (r) => { const uv = r.egetMat('lys:uv'), b = r.egetMat('lys:bryter'), flekk = lysskjaer(0.1); let v = 0;
     // Det svake synlige fiolette lyset lampa kaster på benken under seg.
     const plan = new Mesh(new PlaneGeometry(0.34, 0.2), new MeshBasicMaterial({ map: flekk.material.map, blending: AdditiveBlending, depthWrite: false, transparent: true })); plan.rotation.x = -Math.PI / 2; plan.position.y = 0.0012; plan.raycast = () => {}; r.object.add(plan); r.egne.push(plan.geometry, plan.material, { dispose: flekk.userData.kast as () => void });
-    return (s, _a, dt) => { const pa = !!s.pa; v = mot(v, pa ? 1 : 0, dt, 0.05); plan.visible = v > 0.01; plan.material.color.setRGB(0.20 * v, 0.06 * v, 0.95 * v); r.drei('bryter', (6 - v * 20) * G); if (uv) { uv.color.set(0x0a0612); uv.roughness = 0.08; uv.emissive.set(0x5a24ff); uv.emissiveIntensity = v * 2.6; } if (b) { b.color.set(pa ? 0x1f8a3a : 0x0c2a14); b.emissive.set(pa ? 0x18ff50 : 0); b.emissiveIntensity = 0.5; b.roughness = 0.25; } }; },
+    return (s, _a, dt) => { const pa = !!s.pa; v = mot(v, pa ? 1 : 0, dt, 0.05); plan.visible = v > 0.01; const kort = String(s.nm) === '254'; r.trykk('trykk:uvlampe', kort ? '254' : '365'); plan.material.color.setRGB(kort ? 0.05 * v : 0.20 * v, kort ? 0.16 * v : 0.06 * v, kort ? 0.42 * v : 0.95 * v); r.drei('bryter', (6 - v * 20) * G); if (uv) { uv.color.set(0x0a0612); uv.roughness = 0.08; uv.emissive.set(kort ? 0x4f86ff : 0x5a24ff); uv.emissiveIntensity = v * (kort ? 1.7 : 2.6); } if (b) { b.color.set(pa ? 0x1f8a3a : 0x0c2a14); b.emissive.set(pa ? 0x18ff50 : 0); b.emissiveIntensity = 0.5; b.roughness = 0.25; } }; },
   hoffmannapparat: (r) => {
     // Gassen samles øverst i rørene og presser vannet opp i kula. 50 mL per 307 mm rør.
     const h2 = r.vaeske('vann_h2'), o2 = r.vaeske('vann_o2'), res = r.vaeske('vann_res'), bro = r.vaeske('vann_bro'), A = Math.PI * 0.72 * 0.72, topp = 0.436;
@@ -130,12 +131,12 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   },
 
   fyrstikk: (r) => brann(r, 0.0468, 0.004, 0.034), treflis: (r) => brann(r, 0.155, 0.006, 0.085),
-  lighter: (r) => { let v = 0; return (s, _a, dt) => { v = mot(v, s.tent ? 1 : 0, dt, 0.05); r.drei('avtrekker', v * 14 * G); }; },
+  lighter: (r) => { let v = 0; return (s, _a, dt) => { v = mot(v, s.tent || s.gass ? 1 : 0, dt, 0.05); r.drei('avtrekker', v * 14 * G); }; },
   telys: (r) => lys(r, 0.0205, 14), stearinlys: (r) => lys(r, 0.171, 60),
   alkoholbrenner: (r) => { const f = lys(r, 0.083, 90), v = r.vaeske('vaeske'); return (s, a, dt, k) => { f(s, a, dt, k); v?.sett(tall(s.brenselG, 60) / 0.79, null); }; },
 
   lakmuspapir: (r) => papir(r, (s, k) => ((s.variant ?? k.storrelse ?? 'blått') === 'rødt' ? '#dd929c' : '#7d92c9')), phpapir: (r) => papir(r, () => '#e3bd62'),
-  kromatografipapir: (r) => { const f = new Kromatogram(r, 'kromatogram:papir', '#f4f1e8'); return (s) => f.tegn(s); }, tlcplate: (r) => { const f = new Kromatogram(r, 'kromatogram:tlc', '#f3f4f2'); return (s) => f.tegn(s); },
+  kromatografipapir: (r) => { const f = new Kromatogram(r, 'kromatogram:papir', '#f4f1e8'); return (s) => f.tegn(s); }, tlcplate: (r) => { const f = new Kromatogram(r, 'kromatogram:tlc', '#f3f4f2', '#4be06a'); let u = 0; return (s, _a, dt, k) => { u = mot(u, k.uv ?? 0, dt, 0.08); f.tegn(s, u); }; },
 };
 
 /** Stilken står nede i kolben og må ligge på samme lag som annet som stikkes ned i glass, mens kjeglen bryter bakgrunnen. Glasset deles i høyden y (m). */

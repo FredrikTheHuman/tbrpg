@@ -5,6 +5,7 @@ import { anker, hoydeAv, profilAv, rRand, utstyr } from '../../lab/catalog.ts';
 import { profileRadius } from '../../lab/profiles.ts';
 import type { LabObject, Pose } from '../../lab/types.ts';
 import type { Kontekst, UtstyrInstans } from '../equipment.ts';
+import { kapillarprove } from '../equipment-ekstra.ts';
 import { VesselView } from '../vessel/VesselView.ts';
 import { Kareffekter } from './effekter.ts';
 import { Fjaer, tilQ, tilV, type Ctx } from './felles.ts';
@@ -25,6 +26,8 @@ export class Ting {
   filter: ((v: VesselVisual) => VesselVisual) | null = null;
   /** Erstatter innholdet verden har, for pipetta mens den er i bruk. */
   innhold: VesselVisual | 'tom' | null = null;
+  /** Lokket på en beholder som har egen modell til det. */
+  private lokk: UtstyrInstans | null = null;
   readonly modell: string;
   readonly fx: Kareffekter;
 
@@ -32,6 +35,7 @@ export class Ting {
     const d = utstyr(o.type), p = profilAv(o); this.modell = d.modell ?? o.type;
     if (p) {
       this.view = new VesselView(p, { nokkel: `${o.type}/${o.storrelse ?? ''}` }); this.object = this.view.group; this.view.mesh.userData.id = o.id;
+      if (d.lokkmodell) { this.lokk = c.kat.make(d.lokkmodell, o.state); this.lokk.object.position.y = this.view.hoyde; this.lokk.settKontakt(0); this.object.add(this.lokk.object); }
     } else { this.inst = c.kat.make(this.modell, o.state, { storrelse: o.storrelse, visuell: o.mix ? c.world.visuell(o.id) : null }); this.object = this.inst.object; }
     this.object.userData.id = o.id; c.scene.add(this.object); this.fx = new Kareffekter(this, c);
   }
@@ -105,6 +109,8 @@ export class Ting {
   oppdater(dt: number, etiketter: boolean) {
     const w = this.c.world, o = this.o, s = o.state;
     if (this.view) {
+      if (this.lokk) this.lokk.object.visible = !!s.lokk;
+      if (o.type === 'dryppbronn') { const tom = !o.mix || o.mix.isEmpty; this.view.mesh.visible = !tom; if (tom) return; } // brettet har brønnen fra før
       const v = this.view, e = etiketter ? o.etikett : undefined; let vis = w.visuell(o.id); if (this.filter) vis = this.filter(vis);
       if (e !== this.merkelapp) { this.merkelapp = e; v.setEtikett(e); }
       if (s.kran !== undefined) v.setKran(s.kran); if (s.kork !== undefined) v.setKork(!!s.kork); if (s.lokk !== undefined) v.setLokk(!!s.lokk); if (o.type === 'gassproyte') v.setStempel(s.mL ?? 0);
@@ -135,8 +141,10 @@ export class Ting {
       }
       case 'gummipropp': { const f = o.parent && w.objekt(o.parent.id), p = f && profilAv(f); if (p) k.holdt = p.form?.type === 'u' ? 2 * p.form.r * 0.01 : rRand(p) * 2; break; }
       case 'rorermagnet': k.rpm = o.parent ? plateRpm(this) : 0; break;
+      case 'smeltepunktapparat': k.prover = [1, 2, 3].map((i) => { const b = w.barn(o.id, `ror${i}`)[0]; return b ? kapillarprove(b.state, b.mix ? w.visuell(b.id) : null) : null; }); break;
+      case 'tlcplate': k.uv = kortUv(this); break;
       case 'propell': k.montert = o.parent?.slot === 'aksel'; break;
-      case 'varmespiral': case 'elektrode': {
+      case 'varmespiral': case 'elektrode': case 'vannplante': {
         const f = o.parent && w.objekt(o.parent.id), t = f && this.c.ting.get(f.id); k.flate = null; this.kant = k.kant = null;
         if (t?.view && f) {
           _p.copy(this.object.position); t.object.worldToLocal(_p); const p = t.view.profile;
@@ -149,9 +157,15 @@ export class Ting {
     return k;
   }
 
-  dispose() { this.fx.dispose(); this.view?.dispose(); this.inst?.dispose(); }
+  dispose() { this.lokk?.dispose(); this.fx.dispose(); this.view?.dispose(); this.inst?.dispose(); }
 }
 
+/** Kortbølget UV-lys på en TLC-plate, 0–1: fullt under lampa og svakere ut til siden. */
+function kortUv(t: Ting): number {
+  let ut = 0; const p = t.c.world.worldPose(t.id).pos;
+  for (const l of t.c.world.objects.values()) if (l.type === 'uvlampe' && l.state.pa && String(l.state.nm) === '254') { const q = t.c.world.worldPose(l.id).pos; ut = Math.max(ut, Math.min(1, Math.max(0, 1.6 - Math.hypot(q[0] - p[0], (q[2] - p[2]) * 1.6) / 0.11))); }
+  return ut;
+}
 /** Omdreiningene til røreren under tingen, eller 0. */
 export function plateRpm(t: Ting): number {
   for (let o: LabObject | undefined = t.o; o?.parent; ) { o = t.c.world.objekt(o.parent.id); if (o?.type === 'varmeplate') return (o.state.ror as number) || 0; }

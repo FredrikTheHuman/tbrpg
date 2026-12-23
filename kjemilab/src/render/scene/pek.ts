@@ -36,7 +36,7 @@ type Modus =
 interface Felt { felt: string; min: number; max: number; steg: number; enhet?: string; navn: string }
 
 /** Delen på modellen → feltet den stiller. */
-const KNOTT: Record<string, string> = { gasskran: 'gass', luftring: 'luft', knott_varme: 'varme', knott_ror: 'ror', knott_u: 'U', knott_i: 'Imaks', loper: 'andel', hjul: 'fart' };
+const KNOTT: Record<string, string> = { gasskran: 'gass', luftring: 'luft', knott_varme: 'varme', knott_ror: 'ror', knott_u: 'U', knott_i: 'Imaks', loper: 'andel', hjul: 'fart', dimmer: 'lysstyrke' };
 const _r = new Raycaster(), _n = new Vector2(), _a = new Vector3(), _b = new Vector3(), Y = new Vector3(0, 1, 0);
 _r.layers.enable(1);
 const tekstTall = (x: number, steg: number) => x.toFixed(steg >= 1 ? 0 : steg >= 0.1 ? 1 : 2).replace('.', ',');
@@ -95,7 +95,8 @@ export class Peker {
   }
 
   private start(m: Extract<Modus, { m: 'trykk' }>) {
-    if (m.knapp !== 0) { this.modus = { m: 'panorerer' }; return; } const T = m.treff; if (!T || this.ut.laast() || this.ut.mal()) { this.modus = { m: 'dreier' }; this.kam.holdt = true; return; }
+    if (m.knapp !== 0) { this.modus = { m: 'panorerer' }; return; } let T = m.treff; if (T && this.c.world.sitterFast(T.t.o)) { const far = this.c.ting.get(T.t.o.parent!.id); if (far) T = { ...T, t: far, del: undefined }; } // brønnene løftes med brettet
+    if (!T || this.ut.laast() || this.ut.mal()) { this.modus = { m: 'dreier' }; this.kam.holdt = true; return; }
     const felt = this.feltVed(T); if (felt) { this.modus = { m: 'stiller', t: T.t, felt, v0: Number(T.t.o.state[felt.felt]) || 0 }; return; }
     const o = T.t.o; if (o.parent && ['klemme', 'stativring', 'byretteklemme'].includes(o.type)) { this.modus = { m: 'klemme', t: T.t, h0: o.state.hoyde as number, s0: (o.state.sving as number) ?? 0 }; return; }
     if (this.c.world.erOpptatt(o.id)) { this.modus = { m: 'dreier' }; this.kam.holdt = true; return; }
@@ -122,10 +123,10 @@ export class Peker {
   private klikk(T: Treff | null) {
     if (this.ut.mal()) { this.ut.velg(T?.t.id ?? null); return; } if (!T) { this.ut.velg(null); return; } const o = T.t.o, d = T.del ?? '';
     if (!this.ut.laast()) {
-      const K = utstyr(o.type).kontroller ?? [], bryter = K.find((k): k is Extract<Kontroll, { type: 'bryter' }> => k.type === 'bryter');
-      if (o.type === 'bryter' || (bryter && /^(bryter|blad|lokk|kork|blade)/.test(d))) { if (bryter) this.gjor({ a: 'sett', id: o.id, felt: bryter.felt, verdi: !o.state[bryter.felt] }); this.c.lyd.spill('klikk', { styrke: 0.5, pan: this.c.pan(T.p) }); }
+      const K = utstyr(o.type).kontroller ?? [], brytere = K.filter((k): k is Extract<Kontroll, { type: 'bryter' }> => k.type === 'bryter'), bryter = brytere.find((k) => k.felt === d) ?? brytere[0];
+      if (o.type === 'bryter' || (bryter && /^(bryter|blad|lokk|kork|blade|dor)/.test(d))) { if (bryter) this.gjor({ a: 'sett', id: o.id, felt: bryter.felt, verdi: !o.state[bryter.felt] }); this.c.lyd.spill('klikk', { styrke: 0.5, pan: this.c.pan(T.p) }); }
       else if (o.type === 'vendebryter') { this.gjor({ a: 'sett', id: o.id, felt: 'stilling', verdi: o.state.stilling === 'a' ? 'b' : 'a' }); this.c.lyd.spill('klikk', { styrke: 0.5 }); }
-      else if (d.startsWith('velger')) { const v = K.find((k): k is Extract<Kontroll, { type: 'valg' }> => k.type === 'valg'); if (v) { const i = v.valg.findIndex((x) => x.id === o.state[v.felt]); this.gjor({ a: 'sett', id: o.id, felt: v.felt, verdi: v.valg[(i + 1) % v.valg.length].id }); this.c.lyd.spill('klikk', { styrke: 0.4 }); } }
+      else if (d.startsWith('velger') || K.some((k) => k.type === 'valg' && k.felt === d)) { const v = K.find((k): k is Extract<Kontroll, { type: 'valg' }> => k.type === 'valg'); if (v) { const i = v.valg.findIndex((x) => x.id === o.state[v.felt]); this.gjor({ a: 'sett', id: o.id, felt: v.felt, verdi: v.valg[(i + 1) % v.valg.length].id }); this.c.lyd.spill('klikk', { styrke: 0.4 }); } }
       else if (o.type === 'stoppeklokke' && d.startsWith('knapp')) { if (d.endsWith('0')) this.gjor({ a: 'sett', id: o.id, felt: 'gar', verdi: !o.state.gar }); else this.gjor({ a: 'nullstill', id: o.id }); this.c.lyd.spill('klikk', { styrke: 0.4 }); }
       else if (o.type === 'lighter' && d.startsWith('avtrekker')) this.gjor(o.state.tent ? { a: 'slukk', id: o.id } : { a: 'tenn', id: o.id });
     }

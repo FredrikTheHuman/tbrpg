@@ -61,3 +61,25 @@ it('når kretsen er i ro, tas lengre steg uten at Faradays lov brytes', { timeou
   l.w.step(5); const S = (id: string) => l.w.objects.get(id)!.state, m0 = S('ek').masse; let Q = 0; for (let i = 0; i < 900; i++) { l.w.step(1); Q += S('r').I; }
   expect(l.w.kretsTakt).toBeGreaterThan(0.5); expect(((S('ek').masse - m0) / 63.546) * 2 * 96485 / Q).toBeCloseTo(1, 1); l.gjor({ a: 'koble-fra', fra: 'r', kontaktFra: 'a' }); expect(l.w.kretsTakt).toBeLessThan(0.2); l.w.step(0.5); expect(Math.abs(S('r').I)).toBeLessThan(1e-6);
 });
+
+describe('teksten om polene', () => {
+  const pol = (ca: number, ea: string, cb: number, eb: string) => cellespenning({ mixA: mix([L('CuSO4', ca)]), elektrodeA: ea, mixB: mix([L('CuSO4', cb)]), elektrodeB: eb, saltbro: true }).merknad!;
+  it('to like elektroder skilles på løsningen de står i', () => { for (const [a, b] of [[0.001, 1], [1, 0.001]]) { const t = pol(a, 'Cu', b, 'Cu'); expect(t).toContain('Kobber i den mest fortynnede løsningen er minuspol (anode)'); expect(t).toContain('Kobber i den mest konsentrerte løsningen er plusspol (katode)'); } });
+  it('ulike elektroder nevnes bare ved navn', () => { expect(cellespenning({ mixA: mix([L('ZnSO4', 1)]), elektrodeA: 'Zn', mixB: mix([L('CuSO4', 1)]), elektrodeB: 'Cu', saltbro: true }).merknad).toContain('Sink er minuspol (anode), der skjer oksidasjonen. Kobber er plusspol'); });
+});
+
+describe('metallioner bundet i komplekser og brunsteinelementet', () => {
+  const E = (innh: Reagens[], sub: string) => { const l = lagLab(); l.ta('begerglass', 'b', 0, 0, innh); el(l, 'e', 'b', sub); l.gjor({ a: 'rør', id: 'b', s: 10 }); l.w.step(10); return l.w.objects.get('e')!.state.E as number; };
+  // Zn(OH)₄²⁻ + 2e⁻ → Zn + 4OH⁻, E° = −1,199 V (CRC). Hydrogenutvikling på sinken løfter potensialet litt.
+  it('sink i lut ligger under −1,2 V, i saltvann rundt −0,85 V', () => { const lut = E([L('KOH', 2), { sub: 'ZnSO4', g: 0.05 }], 'Zn'), salt = E([L('NaCl', 1), { sub: 'ZnSO4', g: 0.05 }], 'Zn'); expect(lut).toBeLessThan(-1.2); expect(lut).toBeGreaterThan(-1.4); expect(salt).toBeGreaterThan(-0.95); });
+  // [Cu(NH₃)₄]²⁺: log β₄ = 12,6–13,1, så E faller med rundt 0,35 V i 1 mol/L ammoniakk.
+  it('ammoniakk senker potensialet til kobber med flere hundre millivolt', () => { const c = (nh3: number) => cellespenning({ mixA: mix([L('CuSO4', 0.02), ...(nh3 ? [L('NH3', nh3)] : [])]), elektrodeA: 'Cu', mixB: mix([L('CuSO4', 0.02)]), elektrodeB: 'Cu', saltbro: true }); expect(c(0).E).toBe(0); expect(c(2).E).toBeGreaterThan(0.25); expect(c(2).E).toBeLessThan(0.45); expect(c(2).anode).toBe('A'); });
+  const element = (salt: Reagens, brunstein: number) => { const l = lagLab(); l.ta('begerglass', 'k', 0, 0, [salt, ...(brunstein ? [{ sub: 'MnO2', g: brunstein }] : [])], { storrelse: '100' }); el(l, 'zn', 'k', 'Zn'); el(l, 'c', 'k', 'C'); l.ta('multimeter', 'v', 0.4); led(l, 'c.klemme', 'v.pluss'); led(l, 'zn.klemme', 'v.minus'); l.w.step(6); return l; };
+  const volt = (l: Lab) => { const r = l.w.reading('v')!; return r.verdi! / (r.enhet === 'mV' ? 1000 : 1); };
+  it('sink, salmiakk og karbon med brunstein gir 1,5 V. Uten brunstein blir det mindre', () => { expect(volt(element(L('NH4Cl', 2, 60), 5))).toBeGreaterThan(1.45); expect(volt(element(L('NH4Cl', 2, 60), 5))).toBeLessThan(1.65); expect(volt(element(L('NH4Cl', 2, 60), 0))).toBeLessThan(1.25); });
+  it('samme element med lut er et alkalisk batteri på rundt 1,5 V', () => { const U = volt(element(L('KOH', 2, 60), 5)); expect(U).toBeGreaterThan(1.35); expect(U).toBeLessThan(1.6); });
+  it('elementet driver strøm, og brunstein blir til MnO(OH) etter Faradays lov', () => {
+    const l = element(L('NH4Cl', 2, 60), 20); l.ta('motstand', 'r', 0.6, 0, undefined, { storrelse: '100' }); led(l, 'c.klemme', 'r.a'); led(l, 'zn.klemme', 'r.b'); let Q = 0; for (let k = 0; k < 120; k++) { l.w.step(1); Q += Math.abs(l.w.objects.get('r')!.state.I); }
+    expect(volt(l)).toBeGreaterThan(0.8); expect(l.mix('k').mol('s:MnO(OH)') / (Q / 96485)).toBeCloseTo(1, 1); expect(l.mix('k').mol('s:MnO(OH)') + l.mix('k').mol('s:MnO2')).toBeCloseTo(20 / 86.94, 4); expect(l.kjemi()).toContain('elektrode:MnO2/MnO(OH):red');
+  });
+});

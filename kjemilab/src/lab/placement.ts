@@ -135,10 +135,11 @@ function alene(w: World, id: ObjId): Mulig[] {
   if (o.type === 'hoffmannapparat' && o.state.H2mL + o.state.O2mL >= 0.05) legg({ a: 'nullstill', id }, 'Slipp ut gassen');
   if (o.type === 'lyspaere' && o.state.rok) legg({ a: 'nullstill', id }, 'Skru i ny pære');
   if (w.reading(id)) legg({ a: 'les-av', id }, 'Les av og noter');
-  if (o.parent) legg({ a: 'løsne', id }, 'Ta ut');
+  const fast = w.sitterFast(o);
+  if (o.parent && !fast) legg({ a: 'løsne', id }, o.parent.slot === 'hylse' ? 'Ta av' : 'Ta ut');
   if (o.mix && !o.mix.isEmpty) legg({ a: 'tøm', id }, 'Tøm og skyll');
   for (const s of w.tubes) if (s.fra === id || s.til === id) legg({ a: 'koble-fra', fra: s.fra, til: s.til }, `Koble fra ${s.med === 'saltbro' ? 'saltbroen' : s.med === 'slange' ? 'slangen' : `ledningen til ${w.navnB(s.fra === id ? s.til : s.fra)}`}`);
-  legg({ a: 'fjern', id }, 'Rydd bort');
+  if (!fast) legg({ a: 'fjern', id }, 'Rydd bort');
   return ut;
 }
 
@@ -175,7 +176,7 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
     }
     for (const mL of [1, 10, 25]) if (mL <= V && mL <= w.ledigVolum(b) && A.profil && a.type !== 'byrette') legg({ a: 'pipetter', fra: ia, til: ib, mL }, `Pipettér ${mL},00 mL`);
   }
-  const gass = (o: LabObject) => o.type === 'gummipropp' || o.type === 'gassproyte' || (!!o.mix && w.barn(o.id, 'munn').some((x) => x.type === 'gummipropp'));
+  const gass = (o: LabObject) => o.type === 'gummipropp' || o.type === 'gassproyte' || o.type === 'lighter' || (!!o.mix && w.barn(o.id, 'munn').some((x) => x.type === 'gummipropp'));
   const mottar = (o: LabObject) => gass(o) || (!!o.mix && !!utstyr(o.type).profil);
   if ((gass(a) && mottar(b)) || (gass(b) && mottar(a))) legg({ a: 'koble', fra: gass(a) ? ia : ib, til: gass(a) ? ib : ia, med: 'slange' }, 'Koble med slange');
   if (LEDER(a) && LEDER(b)) {

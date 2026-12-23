@@ -1,4 +1,5 @@
 // Generert av tools/blender/utstyr.py. Ikke rediger for hånd.
+import { ANCHORS_EKSTRA, ANCHOR_DIRS_EKSTRA, MODELL_INFO_EKSTRA } from './anchors-ekstra.ts';
 import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-strom.ts';
 import type { Vec3 } from './types.ts';
 
@@ -45,7 +46,7 @@ export const ANCHORS: Record<string, Record<string, Vec3>> = {
   'flammetrad': { 'spiss': [0, 0.177, 0], 'grep': [0, 0.04, 0] },
   'fyrstikk': { 'flamme': [0, 0.0465, 0], 'grep': [0, 0.004, 0] },
   'treflis': { 'flamme': [0, 0.155, 0], 'grep': [0, 0.01, 0] },
-  'lighter': { 'flamme': [0, 0.2005, 0], 'grep': [0, 0.045, 0] },
+  'lighter': { 'flamme': [0, 0.2005, 0], 'grep': [0, 0.045, 0], 'slange': [0, 0.2006, 0] },
   'telys': { 'flamme': [0.0003, 0.0202, 0] },
   'stearinlys': { 'flamme': [0.0004, 0.1705, 0] },
   'alkoholbrenner': { 'flamme': [0, 0.081, 0] },
@@ -56,6 +57,7 @@ export const ANCHORS: Record<string, Record<string, Vec3>> = {
   'magnet': { 'nord': [-0.05, 0.0055, 0], 'sor': [0.05, 0.0055, 0], 'grep': [0, 0.011, 0], 'spiss': [-0.05, 0.0055, 0] },
   'verneskjold': {  },
   ...ANCHORS_STROM,
+  ...ANCHORS_EKSTRA,
 };
 
 /** Retning ut fra ankeret (enhetsvektor): slangestuss, flamme, spiss, slip … */
@@ -101,7 +103,7 @@ export const ANCHOR_DIRS: Record<string, Record<string, Vec3>> = {
   'flammetrad': { 'spiss': [0, 1, 0], 'grep': [0, 1, 0] },
   'fyrstikk': { 'flamme': [0, 1, 0], 'grep': [0, 1, 0] },
   'treflis': { 'flamme': [0, 1, 0], 'grep': [0, 1, 0] },
-  'lighter': { 'flamme': [0, 1, 0], 'grep': [0, 1, 0] },
+  'lighter': { 'flamme': [0, 1, 0], 'grep': [0, 1, 0], 'slange': [0, 1, 0] },
   'telys': { 'flamme': [0, 1, 0] },
   'stearinlys': { 'flamme': [0, 1, 0] },
   'alkoholbrenner': { 'flamme': [0, 1, 0] },
@@ -112,6 +114,7 @@ export const ANCHOR_DIRS: Record<string, Record<string, Vec3>> = {
   'magnet': { 'nord': [-1, 0, 0], 'sor': [1, 0, 0], 'grep': [0, 1, 0], 'spiss': [-1, 0, 0] },
   'verneskjold': {  },
   ...ANCHOR_DIRS_STROM,
+  ...ANCHOR_DIRS_EKSTRA,
 };
 
 export interface ModellInfo {
@@ -175,4 +178,5 @@ export const MODELL_INFO: Record<string, ModellInfo> = {
   'magnet': { min: [-0.05, 0, -0.008], max: [0.05, 0.01103, 0.008] },
   'verneskjold': { min: [-0.13658, -0.00085, -0.11556], max: [0.15107, 0.05099, 0.11754] },
   ...MODELL_INFO_STROM,
+  ...MODELL_INFO_EKSTRA,
 };

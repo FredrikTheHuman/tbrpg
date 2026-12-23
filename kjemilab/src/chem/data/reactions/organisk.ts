@@ -390,7 +390,8 @@ const bio: KineticReaction[] = [
     id: 'amylase-stivelse', navn: 'Amylase bryter ned stivelse', type: ['enzym', 'organisk'], stoich: { 'aq:stivelse': -2, H2O: -1, 'aq:maltose': 1 }, krever: ['aq:stivelse', 'aq:amylase'],
     // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Km er lav fordi enzymet klipper
     // midt i kjedene: de lange kjedene som binder jod, er borte lenge før alt er blitt maltose.
-    rate: (x) => 0.5 * 50 * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.001) * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
+    // Jod hemmer enzymet sterkt, og derfor stopper reaksjonen i prøvene på dryppebrettet (50 % ved 2·10⁻⁵ mol/L, anslag).
+    rate: (x) => ((0.5 * 50) / (1 + (x.c('aq:I2') + x.c('aq:I3-')) / 2e-5)) * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.001) * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
     observasjon: 'Prøver med jod blir først blåsvarte, så fiolette og brune. Til slutt gir de ingen fargeendring.', forklaring: 'Amylase i spytt og bukspytt hydrolyserer stivelse til maltose. Enzymet virker best ved 37 °C og pH 7. Koking eller sterk syre ødelegger det.',
   }),
   rx({

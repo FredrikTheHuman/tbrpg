@@ -4,7 +4,7 @@
  * ved likevekt. Spesielle tilfeller ligger som kuraterte KineticReaction i data/reactions.
  */
 import type { KineticReaction, Ref, RateCtx, RedoxCouple } from './types.ts';
-import { BARE_LISTET, COUPLES as STANDARDPAR, PARFAKTOR } from './data/redox.ts';
+import { BARE_LISTET, COUPLES as STANDARDPAR, PARFAKTOR, SYREDREVET } from './data/redox.ts';
 import { forkort, lagLigning } from './ligning.ts';
 
 export interface RedoksRate {
@@ -239,7 +239,7 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         const c1 = Math.min(...cA.map(cr)), c2 = Math.min(...cB.map(cr));
         rate = K_HOM * kv * V * c1 * c2 * x.arr(35);
       }
-      rate *= driv * portA * portB;
+      rate *= driv * portA * portB * (SYREDREVET.has(noekkel) ? Math.min(cH / 0.1, 10) : 1);
       if (!(rate > 1e-14)) continue;
 
       let tomt = Infinity;

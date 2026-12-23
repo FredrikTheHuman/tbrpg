@@ -51,6 +51,7 @@ function sjekkReagens(v: unknown): void {
   if (!v || typeof v !== 'object') feil('Oppgi stoffet og mengden.');
   const r = v as Record<string, unknown>;
   if (typeof r.sub !== 'string' || !r.sub) feil('Oppgi hvilket stoff du vil bruke.');
+  if (r.form !== undefined && r.form !== null && typeof r.form !== 'string') feil('Formen på stoffet må være tekst, for eksempel «pulver» eller «biter».');
   const navn = substance.get(r.sub as string)?.navn ?? (r.sub as string);
   const mengder = ['g', 'mL', 'mol', 'drops'].filter((k) => r[k] !== undefined && r[k] !== null);
   if (!mengder.length) feil(`Oppgi hvor mye ${navn} du vil bruke, for eksempel i gram eller milliliter.`);

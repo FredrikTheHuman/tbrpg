@@ -7,6 +7,7 @@ import type { Analysis, ChemEvent, MixEnv, MixtureState, VesselVisual } from '..
 import { faregasser } from '../chem/tekst.ts';
 import { startHandling, type Driver } from './actions.ts';
 import { erBeholder, hvile, klemmeRotY, profilAv, randvolum, standardStorrelse, utstyr } from './catalog.ts';
+import { brennbart } from './catalog-ekstra.ts';
 import { losKretser } from './circuits.ts';
 import { oppfylt } from './conditions.ts';
 import { flyttGass, proppvolum, tetthet, tomtGlass } from './gasflow.ts';
@@ -217,8 +218,8 @@ export class World {
         const P = this.worldPose(f.id);
         const lokal = typeof s.pos === 'function' ? s.pos(f, o, this.slotverden) : s.pos, tilt = typeof s.tilt === 'function' ? s.tilt(f, o) : s.tilt ?? 0;
         // Det som står på bordet under en tut, står rett selv om tuten er skrå.
-        if (f.type === 'vekt') { const h = hvile(o), R = qMul(P.quat, qY(o.rotY)); return pose(add(add(P.pos, rot(P.quat, lokal)), add([0, h.loft, 0], rot(R, h.forskyv))), qMul(R, h.quat)); }
-        const q = s.kind === 'under' ? qY(o.rotY) : qMul(P.quat, qMul(qY(o.rotY), qZ(tilt)));
+        if (f.type === 'vekt' || f.type === 'analysevekt') { const h = hvile(o), R = qMul(P.quat, qY(o.rotY)); return pose(add(add(P.pos, rot(P.quat, lokal)), add([0, h.loft, 0], rot(R, h.forskyv))), qMul(R, h.quat)); }
+        const q = s.quat ? qMul(P.quat, s.quat(f, o)) : s.kind === 'under' ? qY(o.rotY) : qMul(P.quat, qMul(qY(o.rotY), qZ(tilt)));
         return pose(add(P.pos, rot(P.quat, lokal)), q);
       }
     }
@@ -276,11 +277,15 @@ export class World {
     o.pos = [x, 0, z];
     this.objects.set(id, o);
     if (d.kategori === 'Elektrisitet' || d.id === 'elektrode') klargjorStrom(o, state);
+    if (d.id === 'mat' && state.brenselG === undefined) { o.state.brensel ??= o.storrelse; o.state.brenselG = brennbart(o.storrelse); }
     this.send({ type: 'objekt', hva: 'ny', obj: id });
+    for (let i = 1; i <= (d.bronner?.antall ?? 0); i++) this.lag(d.bronner!.type, `${id}_${i}`, undefined, [x, z]).parent = { id, slot: `bronn${i}` };
     return o;
   }
+  /** Brønnene i dryppebrettet følger brettet og kan ikke tas ut. */
+  sitterFast(o: LabObject): boolean { return !!o.parent && utstyr(this.krev(o.parent.id).type).bronner?.type === o.type; }
   slett(id: ObjId): void {
-    for (const b of this.barn(id)) this.los(b, undefined, false);
+    for (const b of this.barn(id)) if (this.sitterFast(b)) this.slett(b.id); else this.los(b, undefined, false);
     this.tubes = this.tubes.filter((s) => s.fra !== id && s.til !== id);
     this.objects.delete(id); this.rts.delete(id);
     this.send({ type: 'objekt', hva: 'fjernet', obj: id });

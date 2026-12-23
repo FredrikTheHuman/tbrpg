@@ -175,8 +175,9 @@ Object.assign(TRYKK, {
     c.fillStyle = '#f4f5f3'; c.fillRect(0, 0, b, h); c.fillStyle = '#1f5fa8'; c.fillRect(0, 0, b, 12); tekst(c, 'DESTILLERT VANN', b / 2, 6.4, 4.6, '#ffffff', { v: 700, sperr: 0.4 });
     tekst(c, 'H₂O', b / 2, 28, 13, '#16202a', { v: 700 }); tekst(c, 'M = 18,02 g/mol', b / 2, 40.5, 3, '#3b454c'); strek(c, 6, 46, b - 6, 46, 0.2, '#9aa3a8'); tekst(c, 'Til skylling og fortynning', b / 2, 51, 2.7, '#3b454c'); tekst(c, 'KJEMILAB   500 mL', b / 2, h - 7, 2.7, '#3b454c', { v: 700, sperr: 0.4 });
   },
-  uvlampe(c, b, h) {
-    c.fillStyle = '#23262a'; c.fillRect(0, 0, b, h); tekst(c, 'KJEMILAB', 10, 12, 3.4, HVIT, { a: 'left', v: 700, sperr: 1 }); tekst(c, 'UV-lampe  365 nm  6 W', 10, 19, 2.7, LYS, { a: 'left' });
+  uvlampe(c, b, h, d?: string) {
+    c.fillStyle = '#23262a'; c.fillRect(0, 0, b, h); tekst(c, 'KJEMILAB', 10, 12, 3.4, HVIT, { a: 'left', v: 700, sperr: 1 }); tekst(c, 'UV-lampe  2 × 6 W', 10, 19, 2.7, LYS, { a: 'left' });
+    ['365', '254'].forEach((nm, i) => { const x = b - 34 + i * 19, paa = (d ?? '365') === nm; c.fillStyle = paa ? '#7a5cff' : '#3a3f45'; c.beginPath(); c.arc(x - 6.8, 11.6, 1.3, 0, 7); c.fill(); tekst(c, `${nm} nm`, x, 11.8, 2.6, paa ? HVIT : DEMP, { v: 700 }); });
     c.save(); c.translate(17, 33); c.beginPath(); c.moveTo(0, -6); c.lineTo(6.6, 5); c.lineTo(-6.6, 5); c.closePath(); c.lineJoin = 'round'; c.fillStyle = '#e8b81e'; c.strokeStyle = '#111'; c.lineWidth = 0.9; c.fill(); c.stroke(); c.restore(); tekst(c, '!', 17, 34, 6, '#111', { v: 700 });
     tekst(c, 'Se ikke rett inn i lyset', 27, 34, 2.5, HVIT, { a: 'left' });
   },

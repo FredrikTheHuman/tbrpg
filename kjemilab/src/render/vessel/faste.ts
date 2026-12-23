@@ -79,7 +79,7 @@ function form(f: Form, sub: string, vol: number, fro: number): { g: BufferGeomet
   }
 }
 
-interface Gruppe { nokkel: string; mesh: InstancedMesh<BufferGeometry, MeshPhysicalMaterial>; u: { uBel: IUniform<Color>; uBelM: IUniform<number>; uDek: IUniform<number>; uVatY: IUniform<number> }; gram0: number; M: Matrix4[]; s: number; flyter: boolean; ligger: number; tykk: number; }
+interface Gruppe { nokkel: string; mesh: InstancedMesh<BufferGeometry, MeshPhysicalMaterial>; u: { uBel: IUniform<Color>; uBelM: IUniform<number>; uDek: IUniform<number>; uVatY: IUniform<number> }; gram0: number; M: Matrix4[]; s: number; flyter: boolean; ligger: number; tykk: number; /** Høyden (cm) bitene rekker opp til, lokalt. */ topp: number; }
 
 export class FasteStoffer {
   readonly group = new Group();
@@ -88,6 +88,9 @@ export class FasteStoffer {
 
   /** Tykkelsen (m) på det groveste stykket, 0 = tomt. Strålesøket i væsken bruker den til å skille treff fra stråler som går bak. */
   get tykkelse() { let t = 0; for (const e of this.g.values()) t = Math.max(t, e.tykk * e.s); return t; }
+
+  /** Høydene (cm, lokalt) bitene ligger mellom. flate = nivået det som flyter, ligger i. */
+  omfang(flate: number): [number, number] { let a = 1e3, b = -1e3; for (const e of this.g.values()) { a = Math.min(a, e.flyter ? flate - 1.6 : 0); b = Math.max(b, e.flyter ? flate + 1.6 : e.topp); } return [a, b]; }
 
   /** hoyde: lokal høyde (cm) til den bølgende flaten. vaatY: vannrett væskenivå i verden (m), null når det er tørt. */
   update(faste: readonly SolidVisual[], hoyde: (x: number, z: number) => number, t: number, vaatY: number | null) {
@@ -168,7 +171,7 @@ export class FasteStoffer {
     };
     const mesh = new InstancedMesh(g, m, ant); mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     M.forEach((x, i) => mesh.setMatrixAt(i, x)); mesh.frustumCulled = false;
-    return { nokkel, mesh, u, gram0: f.gram, M, s: 1, flyter, ligger, tykk: f.form === 'krystaller' ? 0.004 : (TYKK[f.form] ?? ligger * 1.6) * skala / 100 };
+    return { nokkel, mesh, u, gram0: f.gram, M, s: 1, flyter, ligger, tykk: f.form === 'krystaller' ? 0.004 : (TYKK[f.form] ?? ligger * 1.6) * skala / 100, topp: M.reduce((a, m) => Math.max(a, m.elements[13] * 100), 0) + lengde * skala * 0.66 + 0.2 };
   }
   dispose() { for (const e of [...this.g.values()]) this.fjern(e); }
 }

@@ -29,10 +29,16 @@ export interface Kontekst {
   readonly inn: Innstillinger;
   readonly logg: Reaksjonslogg;
   valgt(): LabObject | null;
+  /** Det siste brukeren gjorde noe med. */
+  sist(): LabObject | null;
   velg(id: ObjId | null): void;
   /** Utfører og viser feil som varsel. Returnerer om det gikk. */
   utfor(a: Action): boolean;
-  varsel(niva: 'info' | 'advarsel' | 'fare', tekst: string, valg?: { obj?: ObjId; tittel?: string; html?: string; ms?: number }): void;
+  /** Utfører handlingene etter hverandre: den neste begynner når den forrige er ferdig. `velg`: velg glasset det gjaldt. */
+  utforRekke(l: readonly Action[], velg?: boolean): boolean;
+  /** Ta vare på benken slik den er, så «Angre» kan hente den tilbake. */
+  husk(): void;
+  varsel(niva: 'info' | 'advarsel' | 'fare', tekst: string, valg?: { obj?: ObjId; tittel?: string; html?: string; ms?: number; knapp?: { navn: string; gjor: () => void } }): void;
   apne(p: PanelId | null, data?: unknown): void;
   send<K extends keyof UiHendelser>(navn: K, data: UiHendelser[K]): void;
   def(o: LabObject): EquipmentDef | undefined;

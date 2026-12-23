@@ -91,7 +91,7 @@ def lighter():
     m.legg(dreie([(4.4, 119), (4.4, 122, 0.4), (3.6, 122.6), (3.6, 200, 0.4), (3.1, 200.6, 0.3), (2.9, 199), (2.9, 194), (0, 194)], 26), 'krom')
     for a in range(0, 360, 60):
         m.legg(boks(1.2, 5, 0.3, 0.14, 0.05, 1, 2, y=191.5, z=3.62).roter('y', a), 'spor')
-    m.anker('flamme', 0, 200.5, 0); m.anker('grep', 0, 45, 0)
+    m.anker('flamme', 0, 200.5, 0); m.anker('grep', 0, 45, 0); m.anker('slange', 0, 200.6, 0)
     return m
 
 

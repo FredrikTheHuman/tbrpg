@@ -5,8 +5,9 @@
 import './grunn.css';
 import './skall.css';
 import './innhold.css';
-import type { Action, EquipmentDef, LabObject, ObjId, WorldEvent } from '../lab/types.ts';
+import type { Action, Activity, EquipmentDef, LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import { bytt, erBeroring, erSmal, esc, h, lager, settHtml } from './dom.ts';
+import { ledigId, navnPaa } from './finn.ts';
 import { ghsSprite } from './ghs.ts';
 import { Avspiller, Handbok } from './handbok.ts';
 import { ikon, ikonEl } from './ikoner.ts';
@@ -52,6 +53,9 @@ export class Ui implements Kontekst {
   private fartSmal = h('button.fart-smal', { type: 'button', onclick: () => { const t = this.t.tid, i = FARTER.indexOf(t.fart); t.fart = FARTER[(i + 1) % FARTER.length]; this.settPause(false); } });
   private temaKnapp!: HTMLButtonElement;
   private id: ObjId | null = null;
+  private sistId: ObjId | null = null;
+  private rekker: { l: Action[]; akt: Activity | null; velg: ObjId | null }[] = [];
+  private angreliste: unknown[] = [];
   private lyttere = new Map<string, Set<(d: never) => void>>();
   private siden = 0;
   private naaTil = 0;
@@ -68,7 +72,10 @@ export class Ui implements Kontekst {
     this.inspektor = new Inspektor(this);
     this.avspiller = new Avspiller(this);
     this.meny = { k: this, endre: (d) => this.endre(d), nullstill: () => this.nullstill(), omvisning: () => { this.sprett.lukk(false); this.apne(null); omvisning(this.rot); } };
-    this.kommando = new Kommandolinje(this, (hva) => { if (hva === 'nullstill') this.nullstill(); else if (hva === 'hjelp') this.rot.querySelector<HTMLElement>('[data-m="hjelp"]')!.click(); else this.settPause(hva === 'pause'); });
+    this.kommando = new Kommandolinje(this, (hva) => {
+      if (hva === 'nullstill') this.nullstill(); else if (hva === 'hjelp') this.rot.querySelector<HTMLElement>('[data-m="hjelp"]')!.click(); else if (hva === 'angre') this.angre();
+      else if (hva === 'lys' || hva === 'mørkt') this.endre({ tema: hva === 'lys' ? 'dag' : 'mørk' }); else if (hva === 'fortere' || hva === 'saktere') { this.endreFart(hva === 'fortere' ? 1 : -1); this.settPause(false); } else this.settPause(hva === 'pause');
+    });
 
     this.skinne = h('nav.skinne', { 'aria-label': 'Verktøy' }, this.paneler.map((p) => {
       const b = h('button', { type: 'button', 'data-p': p.id, 'aria-expanded': 'false', 'aria-controls': 'kl-panel', title: `${p.tittel} (${p.tast})`, onclick: () => this.apne(this.apent === p ? null : p.id) });
@@ -85,6 +92,7 @@ export class Ui implements Kontekst {
     this.visTid();
     tjenester.lab.lytt((e) => this.hendelse(e));
     addEventListener('keydown', (e) => this.tast(e));
+    this.huskMus();
     this.dragbareArk(this.panel, () => this.apne(null)); this.dragbareArk(this.inspektor.el, () => this.velg(null));
     // Klikk på 3D-bildet skal ikke stoppes av tomme flater i skallet
     if (!lager.hent('omvist', false)) setTimeout(() => { if (!this.apent && !this.avspiller.aktiv) omvisning(this.rot); }, 900);
@@ -103,30 +111,57 @@ export class Ui implements Kontekst {
     if (this.inspektor.taMal(id)) return;
     const o = id ? this.t.lab.hent(id) : undefined;
     const ny = o?.id ?? null, endret = ny !== this.id;
-    this.id = ny;
+    this.id = ny; if (ny) this.sistId = ny;
     this.inspektor.vis(o ?? null);
     if (endret) { this.send('velgObjekt', ny); this.utsnitt(); }
   }
   utfor(a: Action): boolean {
-    const akt = this.t.lab.utfor(a);
-    if (akt.avbrutt) return false;
+    // Skyvere sender mange små endringer. Dem er det ingen vits i å angre én for én.
+    if (a.a !== 'sett' && a.a !== 'les-av' && a.a !== 'rør') this.husk();
+    return this.kjor(a) !== null;
+  }
+  private kjor(a: Action): Activity | null {
+    const akt = this.t.lab.utfor(a); if (akt.avbrutt) return null;
+    const id = 'til' in a && typeof a.til === 'string' ? a.til : 'id' in a ? a.id : 'fra' in a ? a.fra : null; if (id && this.t.lab.hent(id)) this.sistId = id;
     this.send('action', a);
+    return akt;
+  }
+  utforRekke(l: readonly Action[], velg = false): boolean {
+    if (!l.length) return true;
+    if (l.some((a) => a.a !== 'les-av' && a.a !== 'vent')) this.husk();
+    const glass = [...l].reverse().flatMap((a) => (a.a === 'tilsett' || a.a === 'hell' || a.a === 'pipetter' ? [a.til] : a.a === 'rør' || a.a === 'rist' || a.a === 'tøm' || a.a === 'les-av' ? [a.id] : a.a === 'filtrer' ? [a.fra] : [])), fram = l.find((a) => a.a === 'ta-fram');
+    const r = { l: [...l], akt: null as Activity | null, velg: velg && !erSmal() ? glass[0] ?? (fram?.a === 'ta-fram' ? fram.id : null) : null };
+    if (!this.neste(r)) return false;
+    if (r.l.length) this.rekker.push(r);
     return true;
   }
+  private neste(r: Ui['rekker'][number]): boolean {
+    while (r.l.length && (!r.akt || r.akt.ferdig)) { r.akt = this.kjor(r.l.shift()!); if (!r.akt) return false; if (r.velg && this.t.lab.hent(r.velg)) { this.velg(r.velg); r.velg = null; } }
+    return true;
+  }
+  sist(): LabObject | null { return this.sistId ? this.t.lab.hent(this.sistId) ?? null : null; }
+
+  // ---------------------------------------------------------------- angre
+
+  husk(data: unknown = this.t.lab.lagre()): void { this.angreliste.push(data); if (this.angreliste.length > 12) this.angreliste.shift(); }
+  private angre(): void {
+    const d = this.angreliste.pop(); if (!d) return this.varsel('info', 'Det er ikke noe å angre.');
+    this.rekker = []; this.t.runner?.stopp(); this.velg(null); this.logg.tom(); this.t.lab.gjenopprett(d); this.varsel('info', 'Angret. Benken er som før.');
+  }
+  /** Det man gjør med musa på benken, kan også angres. Bildet tas når fingeren settes ned, og beholdes bare hvis noe skjedde. */
+  private huskMus(): void {
+    addEventListener('pointerdown', (e) => {
+      if (!(e.target instanceof HTMLCanvasElement) || e.button || this.t.runner?.modus) return;
+      const for_ = new Set(this.t.lab.aktiviteter()), data = this.t.lab.lagre();
+      const slipp = () => { removeEventListener('pointerup', slipp); removeEventListener('pointercancel', slipp); setTimeout(() => { if (this.t.lab.aktiviteter().some((a) => !for_.has(a) && !this.rekker.some((r) => r.akt === a))) this.husk(data); }, 0); };
+      addEventListener('pointerup', slipp); addEventListener('pointercancel', slipp);
+    }, { capture: true });
+  }
+
   def(o: LabObject): EquipmentDef | undefined { return this.t.lab.katalog().find((d) => d.id === o.type); }
-  navn(o: LabObject | ObjId): string {
-    const x = typeof o === 'string' ? this.t.lab.hent(o) : o;
-    if (!x) return String(typeof o === 'string' ? o : o.id);
-    if (x.etikett) return x.etikett;
-    const n = this.def(x)?.navn ?? x.type, like = [...this.t.lab.objekter()].filter((y) => y.type === x.type && !y.etikett);
-    if (like.length < 2) return n;
-    return `${n} ${/(\d+)$/.exec(x.id)?.[1] ?? like.indexOf(x) + 1}`;
-  }
+  navn(o: LabObject | ObjId): string { return navnPaa(this.t.lab, o); }
   beholdere(): LabObject[] { return [...this.t.lab.objekter()].filter((o) => o.mix); }
-  nyId(type: string): ObjId {
-    const grunn = ({ begerglass: 'beger', erlenmeyerkolbe: 'kolbe', reagensror: 'ror', reagensflaske: 'flaske', bunsenbrenner: 'brenner' } as Record<string, string>)[type] ?? type;
-    for (let i = 1; ; i++) if (!this.t.lab.hent(`${grunn}${i}`)) return `${grunn}${i}`;
-  }
+  nyId(type: string): ObjId { return ledigId(this.t.lab, type); }
   velgMal(tittel: string, kan: (o: LabObject) => boolean, ferdig: (o: LabObject) => void): void { this.inspektor.sporMal(tittel, kan, ferdig); }
 
   apne(p: PanelId | null, data?: unknown): void {
@@ -149,7 +184,7 @@ export class Ui implements Kontekst {
     if (ny) { ny.vis?.(data); ny.oppdater?.(); }
   }
 
-  varsel(niva: 'info' | 'advarsel' | 'fare', tekst: string, v: { obj?: ObjId; tittel?: string; html?: string; ms?: number } = {}): void {
+  varsel(niva: 'info' | 'advarsel' | 'fare', tekst: string, v: { obj?: ObjId; tittel?: string; html?: string; ms?: number; knapp?: { navn: string; gjor: () => void } } = {}): void {
     const n = performance.now(), nokkel = `${niva}|${tekst}`;
     if (n - (this.sistVarsel.get(nokkel) ?? -1e9) < 4000) return;
     this.sistVarsel.set(nokkel, n);
@@ -163,6 +198,7 @@ export class Ui implements Kontekst {
     const el = h('div', { class: `varsel ${niva}`, role: niva === 'fare' ? 'alert' : null, 'data-obj': v.obj ?? null });
     el.innerHTML = `${ikon(niva === 'info' ? 'info' : 'varsel', 22)}<div>${v.tittel ? `<b>${esc(v.tittel)}</b>` : ''}<p>${v.html ?? esc(tekst)}</p></div>`;
     if (v.obj && this.t.lab.hent(v.obj)) el.querySelector('div')!.append(h('button.lenke', { type: 'button', onclick: () => { this.velg(v.obj!); this.send('kameraMot', v.obj!); lukk(); } }, `Se på ${this.navn(v.obj).toLowerCase()}`));
+    if (v.knapp) { const b = v.knapp; el.querySelector('div')!.append(h('button.lenke', { type: 'button', onclick: () => { b.gjor(); lukk(); } }, b.navn)); }
     el.append(h('button.ikonknapp', { type: 'button', 'aria-label': 'Lukk varselet', onclick: lukk }, ikonEl('lukk', 16)));
     this.varsler.append(el);
     while (this.varsler.childElementCount > 3) this.varsler.firstElementChild!.remove();
@@ -182,6 +218,7 @@ export class Ui implements Kontekst {
       m('oppsett', 'lagre', 'Lagre og åpne oppsett', () => oppsett(this.meny)), m('innstillinger', 'innstillinger', 'Innstillinger', () => innstillinger(this.meny)), m('hjelp', 'hjelp', 'Hjelp', () => hjelp(this.meny)));
   }
   private settPause(p: boolean): void { this.t.tid.pause = p; this.visTid(); }
+  private endreFart(d: 1 | -1): void { this.t.tid.fart = FARTER[Math.max(0, Math.min(FARTER.length - 1, FARTER.indexOf(this.t.tid.fart) + d))]; this.visTid(); }
   private visTid(): void {
     const { pause, fart } = this.t.tid, navn = pause ? 'Start tiden' : 'Sett tiden på pause';
     this.tidKnapp.innerHTML = ikon(pause ? 'spill' : 'pause', 20); this.tidKnapp.setAttribute('aria-label', navn); this.tidKnapp.title = `${navn} (mellomrom)`;
@@ -196,7 +233,7 @@ export class Ui implements Kontekst {
     this.rot.dataset.tema = this.inn.tema; this.visTema();
     this.send('innstilling', this.inn);
   }
-  private nullstill(): void { this.t.runner?.stopp(); this.t.lab.nullstill(); this.logg.tom(); this.velg(null); this.sprett.lukk(false); this.varsel('info', 'Benken er ryddet.'); }
+  private nullstill(): void { const tom = ![...this.t.lab.objekter()].length; if (!tom) this.husk(); this.rekker = []; this.t.runner?.stopp(); this.t.lab.nullstill(); this.logg.tom(); this.velg(null); this.sprett.lukk(false); this.varsel('info', 'Benken er ryddet.', tom ? {} : { ms: 9000, knapp: { navn: 'Angre', gjor: () => this.angre() } }); }
 
   // ---------------------------------------------------------------- hendelser fra labverdenen
 
@@ -246,6 +283,7 @@ export class Ui implements Kontekst {
 
   /** Kalles hvert bilde fra hovedløkka. Panelene oppdateres fem ganger i sekundet. */
   update(dt: number): void {
+    if (this.rekker.length) this.rekker = this.rekker.filter((r) => !r.akt?.avbrutt && this.neste(r) && r.l.length > 0);
     this.siden += dt;
     if (this.siden < 0.2) return;
     this.siden = 0;
@@ -271,6 +309,7 @@ export class Ui implements Kontekst {
       if (this.apent) this.apne(null); else if (this.id) this.velg(null); else if (this.skjult) { this.vis(true); this.rot.querySelector('.vis-igjen')?.remove(); }
       return;
     }
+    if (!skriver && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); this.angre(); return; }
     if (skriver || e.ctrlKey || e.metaKey || e.altKey || !this.inn.hurtigtaster) return;
     const p = this.paneler.find((x) => x.tast.toLowerCase() === e.key.toLowerCase());
     const gjor = (f: () => void) => { e.preventDefault(); f(); };
@@ -279,7 +318,7 @@ export class Ui implements Kontekst {
     switch (e.key) {
       case '/': return gjor(() => { if (this.skjult) this.vis(true); this.kommando.fokus(); });
       case ' ': if (knappIFokus || m.matches?.('input')) return; return gjor(() => { const r = this.t.runner; if (r?.modus === 'demo') { if (r.spiller) r.pause(); else r.spill(); this.avspiller.oppdater(); } else this.settPause(!this.t.tid.pause); });
-      case '+': case '=': case '-': return gjor(() => { const i = FARTER.indexOf(this.t.tid.fart), n = FARTER[Math.max(0, Math.min(FARTER.length - 1, i + (e.key === '-' ? -1 : 1)))]; this.t.tid.fart = n; this.visTid(); });
+      case '+': case '=': case '-': return gjor(() => this.endreFart(e.key === '-' ? -1 : 1));
       case 'h': case 'H': return gjor(() => { this.rot.querySelector('.vis-igjen')?.remove(); this.vis(this.skjult); });
       case 'n': case 'N': return gjor(() => { const l = [...this.t.lab.objekter()], i = l.findIndex((o) => o.id === this.id); if (l.length) this.velg(l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].id); });
       case 'f': case 'F': if (v) gjor(() => this.send('kameraMot', v.id)); return;

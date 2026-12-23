@@ -58,10 +58,10 @@ export const BYRETTE_FYLT: Cond = og(viser('byrette', 0, 3), tilstand('byrette',
 export const FYLT_KRAV = { hva: 'Byretta er fylt til like under null', c: viser('byrette', 0.05, 0.4) };
 /** Kamera rett mot menisken når byretta viser omtrent `mL`. */
 export const seByrette = (ml: number): Action => ({ a: 'kamera', mot: [0, 0.76 - 0.0095 * ml, 0], avstand: 0.27, vinkel: [8, 0] });
-/** Slipp ned `mengde` mL fra byretta, til det er `slutt` mL i glasset under. Krana stilles etter hvor mye det er. */
+/** Slipp ned `mengde` mL fra byretta, til det er `slutt` mL i glasset under. Krana stilles etter hvor mye det er. Drypper det, stenges den når det er under en halv dråpe (0,025 mL) igjen. */
 export const slipp = (glass: ObjId, slutt: number, mengde: number): Action[] => [
   { a: 'kran', id: 'byrette', apning: mengde > 1.5 ? 0.45 : mengde > 0.35 ? 0.2 : 0.07 },
-  { a: 'vent', til: { t: 'volum', obj: glass, op: '>', mL: +(slutt - (mengde > 1.5 ? 0.2 : mengde > 0.35 ? 0.02 : 0.005)).toFixed(3) }, fart: mengde > 1.5 ? 2 : 1, maks: 200 },
+  { a: 'vent', til: { t: 'volum', obj: glass, op: '>', mL: +(slutt - (mengde > 1.5 ? 0.2 : mengde > 0.35 ? 0.02 : 0.025)).toFixed(3) }, fart: mengde > 1.5 ? 2 : 1, maks: 200 },
   { a: 'kran', id: 'byrette', apning: 0 },
 ];
 /** Les av byretta i øyehøyde. y er omtrent der menisken står, i meter over benken. */

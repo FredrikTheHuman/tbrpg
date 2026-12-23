@@ -69,7 +69,7 @@ const OPP = /* glsl */ `
 uniform sampler2D t, u; uniform vec2 px;
 void main(){ vec3 c=texture2D(t,vUv).rgb*4.; for(int i=0;i<4;i++){ vec2 a=vec2(i<2?-1.:1.,(i&1)==0?-1.:1.); c+=texture2D(t,vUv+a*px).rgb+2.*texture2D(t,vUv+(i<2?vec2(a.y,0.):vec2(0.,a.y))*px).rgb; } gl_FragColor=vec4(c/16.*1.1+texture2D(u,vUv).rgb,1.); }`;
 const SLUTT = /* glsl */ `
-uniform sampler2D uBilde, uGlod, uValgt; uniform highp sampler2D uDybde; uniform float uGlodK, uTid, uKorn, uVig, uDof, uFokus, uBand, uKontrast, uValgtK, uMetning; uniform vec2 uNF, uPx; uniform int uTone;
+uniform sampler2D uBilde, uGlod, uValgt; uniform highp sampler2D uDybde; uniform float uGlodK, uTid, uKorn, uVig, uDof, uDofR, uFokus, uBand, uKontrast, uValgtK, uMetning; uniform vec2 uNF, uPx; uniform int uTone;
 #include <tonemapping_pars_fragment>
 // AgX slik Blender viser den: samme matriser og kurve som three, men med CDL-kontrast og -metning i visningsrommet.
 // Tilpasset mot Cycles-bilder; gjennomsnittlig avvik 1,5/255 med kontrast 1,15 og metning 1,05.
@@ -84,8 +84,10 @@ float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return 
 void main(){
   vec3 c=textureLod(uBilde,vUv,0.).rgb;
   if(uDof>0.){
-    float z=lin(textureLod(uDybde,vUv,0.).r), r=clamp(uDof*max(0.,abs(z-uFokus)-uBand)/z,0.,14.); vec3 s=c; float v=1.;
-    for(int i=1;i<49;i++){ float a=float(i)*2.39996+h(gl_FragCoord.xy)*.9, q=sqrt(float(i)/48.)*14.; vec2 u=vUv+vec2(cos(a),sin(a))*q*uPx; float zi=lin(textureLod(uDybde,u,0.).r), ri=clamp(uDof*max(0.,abs(zi-uFokus)-uBand)/zi,0.,14.); if(zi>z) ri=min(ri,r); float w=smoothstep(q-1.,q+1.,ri); vec3 b=min(textureLod(uBilde,u,0.).rgb,vec3(8.)); s+=b*w; v+=w; }
+    // Uskarpheten vokser med avstanden fra skarphetsplanet. Prøvene ligger i en gyllen spiral og leses fra et litt mindre bilde, så
+    // de få som trengs, dekker hele skiven uten korn.
+    float z=lin(textureLod(uDybde,vUv,0.).r), r=clamp(uDof*max(0.,abs(z-uFokus)-uBand)/z,0.,uDofR); vec3 s=c; float v=1., f=h(gl_FragCoord.xy)*6.2831853, L=max(log2(uDofR/7.),0.)+.7;
+    for(int i=1;i<25;i++){ float a=float(i)*2.39996+f, q=sqrt((float(i)-.5)/24.)*uDofR; vec2 u=vUv+vec2(cos(a),sin(a))*q*uPx; float zi=lin(textureLod(uDybde,u,0.).r), ri=clamp(uDof*max(0.,abs(zi-uFokus)-uBand)/zi,0.,uDofR); if(zi>z) ri=min(ri,r); float w=smoothstep(q-1.,q+1.,ri); if(w>0.){ vec3 b=min(textureLod(uBilde,u,L*smoothstep(1.,6.,ri)).rgb,vec3(8.)); s+=b*w; v+=w; } }
     c=s/v;
   }
   c=mix(c,textureLod(uGlod,vUv,0.).rgb,uGlodK);
@@ -100,6 +102,8 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`;
 
+/** Formen er alt gitt til glasset (scene/innhold.ts), så det skal ikke letes etter tingen i dybdebildet. */
+const kjent = (o: Object3D): boolean => { for (let p: Object3D | null = o, i = 0; p && i < 5; p = p.parent, i++) if (p.userData.kjentForm || p.name === 'krok') return true; return false; };
 const _s = new Sphere(), _v = new Vector3(), _w = new Vector3(), _hoyre = new Vector3(), _opp = new Vector3();
 
 export class Pipeline {
@@ -129,7 +133,7 @@ export class Pipeline {
   private mNed = post(NED, { t: { value: null }, px: { value: new Vector2() }, forst: { value: 0 } });
   private mOpp = post(OPP, { t: { value: null }, u: { value: null }, px: { value: new Vector2() } });
   private mSlutt = post(SLUTT, {
-    uBilde: { value: null }, uGlod: { value: null }, uDybde: { value: null }, uGlodK: { value: 0 }, uTid: { value: 0 }, uKorn: { value: 0 }, uVig: { value: 0 }, uDof: { value: 0 }, uFokus: { value: 1 }, uBand: { value: 0 }, uValgt: { value: null }, uValgtK: { value: 0 }, uKontrast: { value: 0 }, uMetning: { value: 1 },
+    uBilde: { value: null }, uGlod: { value: null }, uDybde: { value: null }, uGlodK: { value: 0 }, uTid: { value: 0 }, uKorn: { value: 0 }, uVig: { value: 0 }, uDof: { value: 0 }, uDofR: { value: 14 }, uFokus: { value: 1 }, uBand: { value: 0 }, uValgt: { value: null }, uValgtK: { value: 0 }, uKontrast: { value: 0 }, uMetning: { value: 1 },
     uNF: FELLES.uNF, uPx: { value: new Vector2() }, uTone: { value: 0 }, toneMappingExposure: { value: 1 },
   });
   private mFxaa = post('', { tDiffuse: { value: null }, resolution: { value: new Vector2() } });
@@ -194,7 +198,7 @@ export class Pipeline {
     this.scene.traverseVisible((o: Object3D) => {
       const m = o as Mesh; if (!m.isMesh && !(o as { isPoints?: boolean }).isPoints && !(o as { isSprite?: boolean }).isSprite) return;
       const glass = (m.layers.mask & (1 << GLASS_LAG)) !== 0, effekt = (m.layers.mask & (1 << FX_LAG.effekt)) !== 0;
-      if (!glass && !effekt) { if (m.isMesh && !(m as { isInstancedMesh?: boolean }).isInstancedMesh && m.layers.mask & 1) opak.push(m); return; }
+      if (!glass && !effekt) { if (m.isMesh && !kjent(m) && !(m as { isInstancedMesh?: boolean }).isInstancedMesh && m.layers.mask & 1) opak.push(m); return; }
       const g = m.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere();
       g?.boundingSphere ? _s.copy(g.boundingSphere).applyMatrix4(m.matrixWorld) : _s.set(_v.setFromMatrixPosition(m.matrixWorld), 0.05);
       const t: Ting = { o: m, kar: m.userData.kar as VesselView | undefined, effekt, dist: _w.copy(_s.center).sub(k.position).length(), x0: 9, y0: 9, x1: -9, y1: -9, trinn: 0, maske: m.layers.mask, orden: m.renderOrder };
@@ -207,17 +211,15 @@ export class Pipeline {
     });
     const kar = L.filter((t) => t.kar);
     // Et rør i et beger tegnes før begeret, ellers skjuler veggen foran det. Bunnen eller åpningen må stå nedi.
-    const nedi = new Set<Ting>();
-    for (const t of kar) for (const q of kar) if (q !== t && q.kar!.radius > t.kar!.radius * 1.15) for (const y of [0.004, t.kar!.hoyde - 0.004]) {
-      _v.set(0, y, 0); t.o.localToWorld(_v); q.o.worldToLocal(_v); if (_v.y > 0 && _v.y < q.kar!.hoyde - 0.002 && Math.hypot(_v.x, _v.z) < q.kar!.radius) { t.dist = Math.max(t.dist, q.dist + 4e-3); nedi.add(q); }
+        for (const t of kar) for (const q of kar) if (q !== t && q.kar!.radius > t.kar!.radius * 1.15) for (const y of [0.004, t.kar!.hoyde - 0.004]) {
+      _v.set(0, y, 0); t.o.localToWorld(_v); q.o.worldToLocal(_v); if (_v.y > 0 && _v.y < q.kar!.hoyde - 0.002 && Math.hypot(_v.x, _v.z) < q.kar!.radius) { t.dist = Math.max(t.dist, q.dist + 4e-3); }
     }
     // Effekter inne i eller rett over en beholder skal sees gjennom den.
     for (const e of L) if (e.effekt) {
       const c = (e as Ting & { c: Vector3 }).c; let best = Infinity;
       for (const t of kar) { _v.copy(c); t.o.worldToLocal(_v); const r = Math.hypot(_v.x, _v.z); if (r < t.kar!.radius && _v.y > -0.01 && _v.y < t.kar!.hoyde + (e.orden < 100 ? 0.3 : 0.12) && t.dist < best) { best = t.dist; e.dist = t.dist + 1e-3 - e.orden * 1e-7; } }
     }
-    if (this.bilde % 3 === 0) for (const t of kar) t.kar!.autoInnhold = nedi.has(t) || opak.some((m) => this.staar(m, t));
-    for (const t of nedi) t.kar!.autoInnhold = true;
+    if (this.bilde % 3 === 0) for (const t of kar) t.kar!.autoInnhold = opak.some((m) => this.staar(m, t));
     this.statistikk.kar = kar.length;
     return L;
   }
@@ -299,7 +301,7 @@ export class Pipeline {
     } else { this.mSlutt.uniforms.uGlod.value = C; this.mSlutt.uniforms.uGlodK.value = 0; }
     this.merk('gjenskinn');
     const u = this.mSlutt.uniforms;
-    u.uBilde.value = C; u.uDybde.value = D; u.uTid.value = this.tid; u.uKorn.value = I.korn; u.uVig.value = I.vignett; u.uDof.value = I.dof * this.h / 1080; u.uFokus.value = I.fokus; u.uBand.value = I.band; u.uValgtK.value = this.maske(); u.uValgt.value = this.valgtMaal?.texture ?? C; u.uKontrast.value = I.kontrast; u.uMetning.value = I.metning; u.uPx.value.set(1 / this.b, 1 / this.h); u.uTone.value = I.tone === 'agx' ? 0 : 1; u.toneMappingExposure.value = I.eksponering;
+    u.uBilde.value = C; u.uDybde.value = D; u.uTid.value = this.tid; u.uKorn.value = I.korn; u.uVig.value = I.vignett; u.uDof.value = I.dof * this.h / 1080; u.uDofR.value = Math.max(5, 17 * this.h / 1080); u.uFokus.value = I.fokus; u.uBand.value = I.band; u.uValgtK.value = this.maske(); u.uValgt.value = this.valgtMaal?.texture ?? C; u.uKontrast.value = I.kontrast; u.uMetning.value = I.metning; u.uPx.value.set(1 / this.b, 1 / this.h); u.uTone.value = I.tone === 'agx' ? 0 : 1; u.toneMappingExposure.value = I.eksponering;
     this.fyll(this.mSlutt, q.aa === 'ingen' ? null : this.ldr);
     if (q.aa === 'fxaa') { this.mFxaa.uniforms.tDiffuse.value = this.ldr.texture; this.mFxaa.uniforms.resolution.value.set(1 / this.b, 1 / this.h); this.fyll(this.mFxaa, null); }
     else if (this.smaa) { this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); }

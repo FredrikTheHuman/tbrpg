@@ -172,8 +172,9 @@ function avtrykk(m: Mixture): Avtrykk {
 /** Over 1 når steget var for langt til å følge forløpet: mer enn 1 % av et stoff (over 1 µmol/L), 0,05 K eller 0,05 pH. */
 function endring(a: Avtrykk | undefined, b: Avtrykk): number {
   if (!a || a.k !== b.k) return Infinity;
-  const V = b.v[3]; let d = Math.max(Math.abs(a.v[0] - b.v[0]) / 0.05, V > 0 ? Math.abs(a.v[2] - b.v[2]) / 0.115 : 0, Math.abs(a.v[1] - b.v[1]) / (0.01 * b.v[1] + 1e-9));
-  for (let i = 4; i < b.v.length; i++) d = Math.max(d, Math.abs(a.v[i] - b.v[i]) / (0.01 * b.v[i] + (i < b.nAq ? 1e-6 * V + 1e-12 : 1e-7)));
+  const V = b.v[3], hinne = V < 1e-6; // under 1 µL er det bare fuktighet igjen på stoffet, og den trenger ikke følges nøye
+  let d = Math.max(Math.abs(a.v[0] - b.v[0]) / 0.05, hinne ? 0 : Math.abs(a.v[2] - b.v[2]) / 0.115, Math.abs(a.v[1] - b.v[1]) / (0.01 * b.v[1] + (hinne ? 1e-5 : 1e-9)));
+  for (let i = 4; i < b.v.length; i++) d = Math.max(d, Math.abs(a.v[i] - b.v[i]) / (0.01 * b.v[i] + (i < b.nAq ? (hinne ? 1e-7 : 1e-6 * V + 1e-12) : 1e-7)));
   return d;
 }
 
@@ -920,7 +921,7 @@ function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: 
     forklaring: r.forkl, type: r.k?.r.type ?? ['redoks'],
   }, xi, terskel)) { if (xi / dt < 1e-10) rt.akt.get(r.id)!.mol = 0; return; }
   const k = r.k?.r;
-  if (k?.fare) {
+  if (k?.fare && (k.fareVed?.(ctx) ?? true)) {
     const g = faregasser(k.fare), kjent = g.length > 0 && g.every((q) => rt.t - (rt.varslet.get(q) ?? -1e9) < 120);
     for (const q of g) rt.varslet.set(q, rt.t);
     if (!kjent) rt.ventende.push({ t: rt.t, kind: 'fare', id: r.id + ':fare', tekst: k.fare });
@@ -1079,7 +1080,8 @@ function gassutveksling(m: Mixture, x: Trinn): void {
   const boble = Math.min(3, m.rt.bobler / 5);
 
   // ---- bærere i væsken
-  interface Baerer { gass: SubstanceId; p: number; G: number; n: number; ta: (dn: number) => void; h2o?: number }
+  /** K: mol løst per bar. Uten den ville en hinne på noen nanoliter ta opp mange ganger det den kan holde på i ett steg. */
+  interface Baerer { gass: SubstanceId; p: number; G: number; n: number; ta: (dn: number) => void; h2o?: number; K?: number }
   const b: Baerer[] = [], A = vaatt ? e.surface : 0, As = A * (1 + 5 * Math.max(0, e.stir - 0.6)); // risting gir sprut og større flate
   const Gg = (0.5 * A) / 1000 / RT, Ggs = (0.5 * As) / 1000 / RT; // gassfilm: k = 0,5 cm/s
   const lost: { gass: SubstanceId; p: number; H: number; n: number; stoich: Record<string, number>; h2o: number }[] = [];
@@ -1147,7 +1149,7 @@ function gassutveksling(m: Mixture, x: Trinn): void {
     for (const q of lost) {
       // CO₂ reagerer med OH⁻ allerede i overflatefilmen: kL = √(kL² + k·D·[OH⁻]), k = 8500 L/(mol·s), D = 1,9·10⁻⁵ cm²/s
       const kL = q.gass === 'CO2' ? Math.sqrt(kL0 ** 2 + 0.16 * OH) : kL0, GL = (kL * As * q.H) / 1000;
-      b.push({ gass: q.gass, p: q.p, G: 1 / (1 / Math.max(Ggs, 1e-30) + 1 / Math.max(GL, 1e-30)), n: q.n, h2o: q.h2o, ta: (dn) => { for (const c in q.stoich) s.aq[c] = (s.aq[c] ?? 0) - dn * q.stoich[c]; s.water -= dn * q.h2o; } });
+      b.push({ gass: q.gass, p: q.p, G: 1 / (1 / Math.max(Ggs, 1e-30) + 1 / Math.max(GL, 1e-30)), n: q.n, h2o: q.h2o, K: q.H * los!.L.V * (kL / kL0) ** 2, ta: (dn) => { for (const c in q.stoich) s.aq[c] = (s.aq[c] ?? 0) - dn * q.stoich[c]; s.water -= dn * q.h2o; } });
     }
   }
 
@@ -1169,7 +1171,7 @@ function gassutveksling(m: Mixture, x: Trinn): void {
       if (hk && i.aqSpecies) {
         // Gassen finnes ikke i løsningen ennå
         const sp = db.spes.get(i.aqSpecies)!, GL = (kFilm(e.stir, boble) * As * henry(hk, T)) / 1000;
-        bs.push({ gass: g, p: 0, G: 1 / (1 / Math.max(Ggs, 1e-30) + 1 / GL), n: 0, h2o: sp.h2o, ta: (dn) => { for (const c in sp.stoich) s.aq[c] = (s.aq[c] ?? 0) - dn * sp.stoich[c]; s.water -= dn * sp.h2o; } });
+        bs.push({ gass: g, p: 0, G: 1 / (1 / Math.max(Ggs, 1e-30) + 1 / GL), n: 0, h2o: sp.h2o, K: henry(hk, T) * los!.L.V, ta: (dn) => { for (const c in sp.stoich) s.aq[c] = (s.aq[c] ?? 0) - dn * sp.stoich[c]; s.water -= dn * sp.h2o; } });
       } else if (i.s.fase === 'g' && i.s.aq?.fri) bs.push({ gass: g, p: 0, G: Ggs, n: 0, ta: (dn) => brukLosning(m, i, -dn) });
     }
     let a = 0, na = 0; for (const q of bs) { a += q.G * aM; na += q.G * q.p; }
@@ -1178,10 +1180,10 @@ function gassutveksling(m: Mixture, x: Trinn): void {
     const nInf = (na + kRom * nR) / lam, f = -Math.expm1(-lam * h), snitt = nInf + ((n0 - nInf) * f) / (lam * h);
     let ny = n0, stoppet = false;
     for (const q of bs) {
-      const fritt = q.G * (q.p - snitt * aM) * h; // mol ut av væsken
+      const fritt = (q.p - snitt * aM) * (q.K && q.G * h > 1e-3 * q.K ? -q.K * Math.expm1((-q.G * h) / q.K) : q.G * h); // mol ut av væsken
       let dn = fritt > 0 ? Math.min(fritt, 0.5 * q.n) : Math.max(fritt, -ny - nR);
       if (dn < 0 && (q.h2o ?? 0) < 0 && s.water < -20 * dn) dn = 0; // CO2 + H2O krever vann
-      if (dn !== fritt) stoppet = true;
+      if (Math.abs(dn - q.G * (q.p - snitt * aM) * h) > 1e-3 * Math.abs(dn)) stoppet = true;
       if (dn === 0) continue;
       q.ta(dn); ny += dn;
       if (Math.abs(dn) > 2e-6 * h * Math.max(1, A / 20) && g !== 'H2O') x.aktiv = true;
@@ -1195,7 +1197,8 @@ function gassutveksling(m: Mixture, x: Trinn): void {
     s.gas[g] = Math.max(0, ny);
     if (s.gas[g] < 1e-15) delete s.gas[g];
   }
-  for (const k in s.aq) if (k !== 'H+' && s.aq[k] < 0) s.aq[k] = 0;
+  // Under 1e-20 mol (noen tusen partikler) er stoffet borte. Ellers halveres det til tallet er så lite at likevekten ikke lar seg regne ut.
+  for (const k in s.aq) if (k !== 'H+' && s.aq[k] < 1e-20) delete s.aq[k];
   if (s.water < 0) s.water = 0;
   m.settEntalpi(x.E);
 }
@@ -1357,7 +1360,7 @@ function luktHendelse(m: Mixture): void {
   for (const k in LUKT) {
     const n = s.gas[k];
     if (!n) { if (rt.lukter.size) rt.lukter.delete(k); continue; }
-    bar ||= (Rbar * s.T) / m.gassvolum;
+    bar ||= (Rbar * s.T) / Math.max(m.gassvolum, 0.1); // nesa trekker inn minst en desiliter luft, så et par nanomol i et rør merkes ikke
     const p = n * bar;
     if (rt.lukter.has(k)) { if (p < 0.1 * LUKT[k][0]) rt.lukter.delete(k); continue; }
     if (p < LUKT[k][0]) continue;

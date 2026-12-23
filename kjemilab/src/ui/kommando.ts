@@ -1,16 +1,17 @@
 /** Kommandolinja nederst: fri tekst med løpende tolkning og forslag. */
-import type { EquipmentDef, LabObject } from '../lab/types.ts';
-import { norm, sokUtstyr } from '../lab/catalog.ts';
+import type { Action, LabObject } from '../lab/types.ts';
 import { esc, h, lager, settHtml } from './dom.ts';
 import { ghs } from './ghs.ts';
 import { ikonEl } from './ikoner.ts';
-import { halvferdig, tolkKommando, type Kommando, type TolkKontekst } from './kommandotolk.ts';
+import { iSetning, liten, tolkKontekst, type TolkKontekst } from './finn.ts';
+import { lagForslag, startforslag, varmOpp, type Forslag } from './forslag.ts';
+import { flasker } from './kommandoplan.ts';
+import { tolkKommando, type Kommando, type Styring } from './kommandotolk.ts';
 import { klassefarge, mengdeTekst, reagensNavn, type Kontekst } from './kontekst.ts';
-import type { Tolkning, Treff } from './tjenester.ts';
-import { formelHtml, grader, kons, masse, normaliser, stoffmengde, stor, volum } from './tekst.ts';
+import type { Tolkning } from './tjenester.ts';
+import { formelHtml, grader, kons, masse, stoffmengde, stor, volum } from './tekst.ts';
 
-interface Forslag { html: string; tekst: string; /** Utføres straks i stedet for å fylle inn. */ kjor?: boolean }
-const EKSEMPLER = ['50 mL 0,1 M saltsyre i begeret', '2 g natron', '3 dråper fenolftalein', '250 mL beger', '3 cm magnesiumbånd', 'hell begeret i kolben'];
+const STYRING: Record<Styring, string> = { pause: 'Sett tiden på pause', start: 'Start tiden igjen', nullstill: 'Rydd hele benken', hjelp: 'Vis hjelp', fortere: 'La tiden gå fortere', saktere: 'La tiden gå saktere', lys: 'Slå på lyset', mørkt: 'Mørklegg rommet', angre: 'Angre det siste du gjorde' };
 
 export class Kommandolinje {
   readonly el: HTMLElement;
@@ -23,14 +24,15 @@ export class Kommandolinje {
   private i = -1;
   private historie: string[] = lager.hent('kommandoer', []);
   private hist = -1;
-  private styr: (hva: 'pause' | 'start' | 'nullstill' | 'hjelp') => void;
+  private styr: (hva: Styring) => void;
+  private varm = false;
 
   constructor(k: Kontekst, styr: Kommandolinje['styr']) {
     this.k = k; this.styr = styr;
-    this.inn = h('input', { type: 'text', placeholder: 'Skriv hva du vil gjøre, for eksempel 50 mL 0,1 M saltsyre', 'aria-label': 'Kommandolinje', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'kl-forslag', 'aria-describedby': 'kl-tolkning', 'aria-autocomplete': 'list', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, enterKeyHint: 'go',
-      oninput: () => { this.hist = -1; this.i = -1; this.tegn(); }, onfocus: () => this.tegn(), onkeydown: (e: KeyboardEvent) => this.tast(e) });
+    this.inn = h('input', { type: 'text', placeholder: 'Skriv hva du vil gjøre, for eksempel bland eddik og natron', 'aria-label': 'Skriv hva du vil gjøre', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'kl-forslag', 'aria-describedby': 'kl-tolkning', 'aria-autocomplete': 'list', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, enterKeyHint: 'go',
+      oninput: () => { this.hist = -1; this.i = -1; this.tegn(); }, onfocus: () => { this.tegn(); if (!this.varm) { this.varm = true; (globalThis.requestIdleCallback ?? setTimeout)(() => varmOpp(this.ktx())); } }, onkeydown: (e: KeyboardEvent) => this.tast(e) });
     this.boks = h('div.kommando-boks', { hidden: true }, this.liste, this.tolkning);
-    this.el = h('form.kommando', { role: 'search', 'aria-label': 'Kommando', onsubmit: (e: Event) => { e.preventDefault(); this.utfor(); } }, this.boks,
+    this.el = h('form.kommando', { 'aria-label': 'Skrivefelt', onsubmit: (e: Event) => { e.preventDefault(); this.utfor(); } }, this.boks,
       h('div.kommando-felt', null, ikonEl('fram', 18), this.inn, h('kbd', { 'aria-hidden': 'true' }, '/'), h('button.ikonknapp.kommando-ok', { type: 'submit', 'aria-label': 'Utfør' }, ikonEl('lenke', 20))));
     this.el.addEventListener('focusout', (e) => { if (!this.el.contains(e.relatedTarget as Node | null)) this.lukk(); });
     this.liste.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -39,7 +41,7 @@ export class Kommandolinje {
   fokus(start?: string): void { if (start !== undefined) this.inn.value = start; this.inn.focus(); this.inn.select(); }
   private lukk(): void { this.boks.hidden = true; this.inn.setAttribute('aria-expanded', 'false'); }
 
-  private ktx(): TolkKontekst { const k = this.k; return { kjemi: k.t.kjemi, objekter: [...k.t.lab.objekter()], navn: (o) => k.navn(o), def: (o) => k.def(o), valgt: k.valgt(), pH: (o) => k.t.lab.analyse(o)?.pH ?? null, nyId: (t) => k.nyId(t) }; }
+  private ktx(): TolkKontekst { return tolkKontekst(this.k.t, this.k.valgt(), this.k.sist()); }
 
   private tast(e: KeyboardEvent): void {
     const n = this.forslag.length;
@@ -69,8 +71,8 @@ export class Kommandolinje {
 
   private tegn(): void {
     const t = this.inn.value, c = this.ktx();
-    this.forslag = t.trim() ? this.lagForslag(t, c) : this.start(c);
-    settHtml(this.liste, this.forslag.map((f, i) => `<li role="option" id="kl-f${i}" data-i="${i}" aria-selected="false">${f.html}</li>`).join(''));
+    this.forslag = t.trim() ? lagForslag(t, c, this.historie) : startforslag(c, this.historie);
+    settHtml(this.liste, this.forslag.map((f, i) => `<li role="option" id="kl-f${i}" data-i="${i}" aria-selected="false">${this.html(f)}</li>`).join(''));
     this.liste.hidden = !this.forslag.length;
     settHtml(this.tolkning, t.trim() ? this.forsta(tolkKommando(t, c)) : '');
     this.tolkning.hidden = !t.trim();
@@ -78,31 +80,11 @@ export class Kommandolinje {
     this.inn.setAttribute('aria-expanded', String(!this.liste.hidden));
     this.merk();
   }
-  private start(c: TolkKontekst): Forslag[] {
-    const har = (n: RegExp) => c.objekter.some((o) => n.test(o.type)), eks = EKSEMPLER.filter((e) => (/^hell/.test(e) ? har(/beger/) && har(/kolbe/) : /begeret/.test(e) ? har(/beger/) : true));
-    return [...this.historie.slice(0, 2).map((t) => ({ html: `<span>${esc(t)}</span><small>nylig</small>`, tekst: t })), ...eks.map((t) => ({ html: `<span>${esc(t)}</span>`, tekst: t }))].slice(0, 6);
-  }
-  private lagForslag(t: string, c: TolkKontekst): Forslag[] {
-    const d = halvferdig(t, c), foran = t.slice(0, d.fra), q = d.tekst.trim(), ut: Forslag[] = [];
-    if (d.venter === 'objekt') {
-      const n = q.toLowerCase();
-      for (const o of c.objekter) if ((o.mix || !/hell|tilsett/i.test(foran)) && (!n || c.navn(o).toLowerCase().includes(n) || o.id.includes(n))) ut.push({ html: this.objektHtml(o), tekst: foran + c.navn(o).toLowerCase() });
-      return ut.length === 1 && ut[0].tekst === t ? [] : ut.slice(0, 6);
-    }
-    if (!q) return [];
-    if (d.venter === 'alt') {
-      const qu = norm(q), passer = (u: EquipmentDef) => [u.navn, ...u.synonymer].some((n) => norm(n).startsWith(qu));
-      for (const u of sokUtstyr(q).filter(passer).slice(0, 2)) if (q.length > 1) ut.push({ html: `<span>${esc(u.navn)}</span><small>${u.storrelser && u.storrelser.length > 1 ? u.storrelser.map((s) => s.mL).filter(Boolean).join(', ') + ' mL' : 'utstyr'}</small>`, tekst: foran + u.navn.toLowerCase() });
-    }
-    // Navn som begynner slik det er skrevet, kommer først: «salts» er på vei mot saltsyre
-    const qn = normaliser(q), begynner = (x: Treff) => [x.stoff.navn, ...x.stoff.trivial].some((n) => normaliser(n).startsWith(qn)), alle = this.k.t.kjemi.sok(q, { maks: 8 });
-    const treff = (alle.some(begynner) ? alle.filter(begynner) : alle).slice(0, 6);
-    for (const { stoff: s, via } of treff) {
-      const navn = via ?? s.trivial.find((x) => x.toLowerCase().startsWith(q.toLowerCase())) ?? s.navn, mengde = d.venter === 'alt' ? (s.klasse.includes('indikator') ? '3 dråper ' : s.losning || s.aq?.s ? '50 mL 0,1 M ' : s.fase === 's' ? '1 g ' : '50 mL ') : '';
-      if ((foran + navn).toLowerCase() === t.trim().toLowerCase()) continue;
-      ut.push({ html: `<i class="stripe" style="background:${klassefarge(s)}"></i><span>${esc(stor(navn))}${navn.toLowerCase() !== s.navn.toLowerCase() ? ` <small>${esc(s.navn)}</small>` : ''}</span><small>${formelHtml(s.formula)}</small>`, tekst: foran + mengde + navn });
-    }
-    return ut.slice(0, 6);
+  private html(f: Forslag): string {
+    if (f.slag === 'objekt' && f.objekt && f.vis === iSetning(f.objekt, this.ktx())) return this.objektHtml(f.objekt);
+    if (f.slag === 'stoff' && f.stoff) { const s = f.stoff, likt = f.vis.toLowerCase() === s.navn.toLowerCase(); return `<i class="stripe" style="background:${klassefarge(s)}"></i><span>${esc(stor(f.vis))}${likt || s.navn.length > 34 ? '' : ` <small>${esc(s.navn)}</small>`}</span><small>${s.formula.length < 16 ? formelHtml(s.formula) : ''}</small>`; }
+    if (f.slag === 'utstyr' && f.def) { const L = f.def.storrelser?.map((x) => x.mL).filter(Boolean) ?? []; return `<span>${esc(stor(f.vis))}</span><small>${L.length > 1 ? `${L[0]}–${L.at(-1)} mL` : ''}</small>`; }
+    return `<span>${esc(f.slag === 'nylig' || f.slag === 'handling' ? f.vis : stor(f.vis))}</span><small>${f.slag === 'forsok' ? 'forsøk' : f.slag === 'nylig' ? 'nylig' : ''}</small>`;
   }
   private objektHtml(o: LabObject): string {
     const a = o.mix ? this.k.t.lab.analyse(o) : null, v = a ? a.vPolar + a.vOrg : 0;
@@ -111,12 +93,13 @@ export class Kommandolinje {
 
   private forsta(c: Kommando): string {
     if (c.slag === 'ukjent') return `<p class="obs">${esc(c.feil)}</p>`;
-    if (c.slag === 'utstyr') return `<p><b>Ta fram</b> ${c.antall > 1 ? `${c.antall} ` : ''}${esc(c.def.navn.toLowerCase())}${c.storrelse ? `, ${esc(c.def.storrelser!.find((s) => s.id === c.storrelse)!.navn)}` : ''}</p>`;
-    if (c.slag === 'handling') return `<p><b>${esc(c.tekst)}</b></p>`;
-    if (c.slag === 'velg') return `<p><b>Velg</b> ${esc(this.k.navn(c.objekt))}</p>`;
-    if (c.slag === 'styring') return `<p><b>${{ pause: 'Sett på pause', start: 'Start igjen', nullstill: 'Rydd hele benken', hjelp: 'Vis hjelp' }[c.hva]}</b></p>`;
-    const til = c.mal ? `i ${esc(this.k.navn(c.mal))}${c.malErValgt ? ' <small>(valgt)</small>' : ''}` : c.nyttMal ? `i nytt ${esc(c.nyttMal.def.navn.toLowerCase())}` : 'i flaske på benken';
-    return (c.flere ?? [c.tolkning]).map((t) => this.lesTolkning(t, til)).join('');
+    if (c.slag === 'utstyr') return `<p><b>Ta fram</b> ${c.antall > 1 ? `${c.antall} ` : ''}${esc(liten(c.def.navn))}${c.storrelse ? `, ${esc(c.def.storrelser!.find((s) => s.id === c.storrelse)!.navn)}` : ''}</p>`;
+    if (c.slag === 'handling') return `<p><b>${esc(c.tekst)}</b></p>${c.merk ? `<p class="obs">${esc(c.merk)}</p>` : ''}`;
+    if (c.slag === 'apne') return `<p><b>${esc(c.tekst)}</b></p>`;
+    if (c.slag === 'velg') return c.svar ? `<p><b>${esc(c.svar)}</b></p>` : `<p><b>Velg</b> ${esc(this.k.navn(c.objekt))}</p>`;
+    if (c.slag === 'styring') return `<p><b>${STYRING[c.hva]}</b></p>`;
+    const til = c.mal ? `i ${esc(iSetning(c.mal, this.ktx()))}${c.malErValgt ? ' <small>(valgt)</small>' : ''}` : c.nyttMal ? `i et nytt glass (${esc(liten(c.nyttMal.def.navn))})` : 'i flaske på benken';
+    return (c.flere ?? [c.tolkning]).map((t) => this.lesTolkning(t, til)).join('') + (c.sa ? `<p><b>${esc(stor(c.sa.replace(/^og /, 'Så: ')))}</b></p>` : '');
   }
   private lesTolkning(t: Tolkning, til: string): string {
     const s = t.stoff, r = t.reagens;
@@ -132,17 +115,13 @@ export class Kommandolinje {
     if (c.slag === 'ukjent' || (c.slag === 'tilsett' && !c.tolkning.reagens)) { this.tegn(); this.tolkning.classList.remove('rist'); void this.tolkning.offsetWidth; this.tolkning.classList.add('rist'); return; }
     this.historie = [t, ...this.historie.filter((x) => x !== t)].slice(0, 30); lager.sett('kommandoer', this.historie);
     if (c.slag === 'styring') this.styr(c.hva);
-    else if (c.slag === 'velg') { k.velg(c.objekt.id); k.send('kameraMot', c.objekt.id); }
+    else if (c.slag === 'apne') k.apne(c.panel, c.data);
+    else if (c.slag === 'velg') { k.velg(c.objekt.id); k.send('kameraMot', c.objekt.id); if (c.svar) k.varsel('info', c.svar); }
     else {
-      const a = c.handlinger;
       // Uten mål settes hvert stoff fram i sin egen flaske
-      if (c.slag === 'tilsett' && !a.length) for (const { reagens: r, stoff } of c.flere ?? [c.tolkning]) {
-        const id = k.nyId('reagensflaske');
-        if (!k.utfor({ a: 'ta-fram', type: 'reagensflaske', id, storrelse: (r!.mL ?? 0) > 100 ? '500' : '100', etikett: reagensNavn(stoff, r!), innhold: [r!] })) return;
-        k.velg(id);
-      }
-      if (!a.every((x) => k.utfor(x))) return;
-      const f = a[0]; if (!f) { /* flaskene er alt valgt */ } else if (f.a === 'ta-fram') k.velg(f.id); else if (f.a === 'tilsett' || f.a === 'hell') k.velg(f.til);
+      const a = c.slag === 'tilsett' && !c.handlinger.length ? flasker(c.flere ?? [c.tolkning], this.ktx()).map((x): Action => (x.a === 'ta-fram' && x.innhold ? { ...x, etikett: reagensNavn(k.t.kjemi.stoff(x.innhold[0].sub), x.innhold[0]) } : x)) : c.handlinger;
+      if (!k.utforRekke(a, true)) return;
+      if (c.slag === 'handling' && c.merk) k.varsel('info', c.merk);
     }
     this.inn.value = ''; this.hist = -1; this.i = -1; this.tegn(); this.lukk(); // lista skal ikke dekke det som skjer på benken
   }

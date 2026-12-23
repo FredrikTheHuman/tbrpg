@@ -247,6 +247,8 @@ export interface KineticReaction {
     form?: Form;
   };
   fare?: string;
+  /** Advarselen gjelder bare når dette er sant (f.eks. hydrogenperoksid over 8 %). Uten feltet gjelder den alltid. */
+  fareVed?: (x: RateCtx) => boolean;
   /** Andel av reaksjonsvarmen som blir i blandingen (resten går bort med flamme og avgasser). Default 1. */
   varmeandel?: number;
 }

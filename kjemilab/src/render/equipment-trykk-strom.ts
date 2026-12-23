@@ -1,5 +1,6 @@
 /** Trykk på strømlærekomponentene: koblingssymbol på oversiden, navn og verdi på frontkanten, batterier, kompasskive og fargeringer. */
 import { MERKE, rrekt, strek, tekst, TRYKK, type C, type Tegner } from './equipment-trykk.ts';
+import { MERKE_EKSTRA, TRYKK_EKSTRA } from './equipment-trykk-ekstra.ts';
 
 const B = '#262a2d', R = '#a81d1b', S = 0.55;
 type Data = string | undefined;
@@ -138,6 +139,6 @@ Object.assign(MERKE_STROM, {
   lyspaere_front(c, b, h, d) { tekst(c, d ?? '2,5 V  0,1 A', b / 2, h / 2, 3.4, '#e4e0d6', { v: 700, sperr: 0.15 }); },
 } satisfies Record<string, Tegner<Data>>);
 
-/** Alt trykk i begge modellfilene. */
-export const ALLE_TRYKK = { ...TRYKK, ...TRYKK_STROM } as Record<string, Tegner<Data>>;
-export const ALLE_MERKER = { ...MERKE, ...MERKE_STROM } as Record<string, Tegner<Data>>;
+/** Alt trykk i alle modellfilene. */
+export const ALLE_TRYKK = { ...TRYKK, ...TRYKK_STROM, ...TRYKK_EKSTRA } as Record<string, Tegner<Data>>;
+export const ALLE_MERKER = { ...MERKE, ...MERKE_STROM, ...MERKE_EKSTRA } as Record<string, Tegner<Data>>;

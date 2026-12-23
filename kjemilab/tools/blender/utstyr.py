@@ -1,20 +1,23 @@
 """Bygger alt utstyr: GLB, AO-atlas, ankere.
 
-  bvenv/bin/python tools/blender/utstyr.py [--sett hoved|strom] [--uten-ao] [--spp 96] [--bare vekt,stativ --ref mappe] [--az 28 --el 16]
+  bvenv/bin/python tools/blender/utstyr.py [--sett hoved|strom|ekstra] [--uten-ao] [--spp 96] [--bare vekt,stativ --ref mappe] [--az 28 --el 16]
 
-To filer: utstyr.glb (lastes ved start) og utstyr-strom.glb (strømlære, lastes når noe derfra tas fram). Ankerne til begge
-havner i src/lab/anchors.ts (strømlæren via anchors-strom.ts). --sett bygger bare den ene filen på nytt, men alle ankere skrives.
+Tre filer: utstyr.glb (lastes ved start), utstyr-strom.glb (strømlære) og utstyr-ekstra.glb (smeltepunkt, fotosyntese, mat, tørking …), som
+lastes når noe derfra tas fram. Ankerne havner i src/lab/anchors.ts, som fletter inn anchors-strom.ts og anchors-ekstra.ts.
+--sett bygger og skriver bare den ene pakken og ankerfila som hører til.
 """
 import argparse
 import importlib
 import os
+import subprocess
 import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import utstyr_eksport as E
 
 ROT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
-SETT = {'hoved': dict(fil='utstyr', moduler=('stativ', 'varme', 'instrument', 'glass', 'elektro', 'verktoy'), S=2048), 'strom': dict(fil='utstyr-strom', moduler=('strom',), S=1024)}
+SETT = {'hoved': dict(fil='utstyr', moduler=('stativ', 'varme', 'instrument', 'glass', 'elektro', 'verktoy'), S=2048), 'strom': dict(fil='utstyr-strom', moduler=('strom',), S=1024),
+        'ekstra': dict(fil='utstyr-ekstra', moduler=('ekstra',), S=1024, meshopt=True)}
 
 
 def funksjoner(sett):
@@ -33,11 +36,13 @@ if __name__ == '__main__':
         sys.exit()
     alt = {}
     for navn, s in SETT.items():
-        b = E.bygg([f() for f in funksjoner(navn)]); alt[s['fil']] = b
         if a.sett and a.sett != navn:
             continue
+        b = E.bygg([f() for f in funksjoner(navn)]); alt[s['fil']] = b
         E.pakk(b, s['S'])
         if not a.uten_ao:
             E.bak_ao(b, os.path.join(ut, s['fil'] + '-ao.webp'), S=s['S'], spp=a.spp)
         E.skriv_glb(b, os.path.join(ut, s['fil'] + '.glb'))
+        if s.get('meshopt'):
+            subprocess.run(['node', os.path.join(ROT, 'tools/blender/utstyr_pakk.mjs'), os.path.join(ut, s['fil'] + '.glb')], check=True)
     E.skriv_ankere(alt, os.path.join(ROT, 'src/lab'))

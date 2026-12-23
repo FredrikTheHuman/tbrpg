@@ -1,73 +1,326 @@
 /**
- * Tolker fri tekst til handlinger: «50 mL 0,1 M saltsyre i beger 1», «beger 250 mL», «hell kolbe i byretta», «rør».
+ * Tolker fri tekst til handlinger: «50 mL 0,1 M saltsyre i beger 1», «varm opp», «mål pH», «bland eddik og natron», «koble batteriet til elektrodene».
  * Uten DOM, så den kan testes i Node. Selve stoffnavnet og mengden tolkes av chem/parse.ts via KjemiTjeneste.
  */
-import { norm, sokUtstyr } from '../lab/catalog.ts';
-import type { Action, EquipmentDef, LabObject, ObjId } from '../lab/types.ts';
-import type { KjemiTjeneste, Tolkning } from './tjenester.ts';
+import { avstand, normaliser } from '../chem/search.ts';
+import type { Action, EquipmentDef, LabObject } from '../lab/types.ts';
+import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, liten, stor, TALLORD, type TolkKontekst, type Utstyrstreff } from './finn.ts';
+import * as lag from './kommandoplan.ts';
+import type { Tolkning } from './tjenester.ts';
 
-export interface TolkKontekst {
-  kjemi: KjemiTjeneste;
-  objekter: LabObject[];
-  navn(o: LabObject): string;
-  def(o: LabObject): EquipmentDef | undefined;
-  valgt: LabObject | null;
-  pH?(o: LabObject): number | null;
-  nyId(type: string): ObjId;
-}
+export { finnObjekt, finnUtstyrITekst, type TolkKontekst } from './finn.ts';
+
+export type Styring = 'pause' | 'start' | 'nullstill' | 'hjelp' | 'fortere' | 'saktere' | 'lys' | 'mørkt' | 'angre';
 export type Kommando =
-  | { slag: 'tilsett'; tolkning: Tolkning; /** Alle stoffene når setningen har flere enn ett. */ flere?: Tolkning[]; mal: LabObject | null; nyttMal?: { def: EquipmentDef; storrelse?: string }; malErValgt: boolean; handlinger: Action[] }
+  | { slag: 'tilsett'; tolkning: Tolkning; /** Alle stoffene når setningen har flere enn ett. */ flere?: Tolkning[]; mal: LabObject | null; nyttMal?: { def: EquipmentDef; storrelse?: string }; malErValgt: boolean; /** Det som gjøres etterpå: «og rør». */ sa?: string; handlinger: Action[] }
   | { slag: 'utstyr'; def: EquipmentDef; storrelse?: string; antall: number; handlinger: Action[] }
-  | { slag: 'handling'; tekst: string; handlinger: Action[] }
-  | { slag: 'velg'; objekt: LabObject; handlinger: Action[] }
-  | { slag: 'styring'; hva: 'pause' | 'start' | 'nullstill' | 'hjelp'; handlinger: Action[] }
+  | { slag: 'handling'; tekst: string; /** Noe brukeren bør vite. */ merk?: string; handlinger: Action[] }
+  | { slag: 'velg'; objekt: LabObject; /** Svar på et spørsmål: «pH i begerglasset er 4,2». */ svar?: string; handlinger: Action[] }
+  | { slag: 'apne'; panel: 'kjemikalier' | 'utstyr' | 'handbok' | 'oppslag' | 'journal'; data?: unknown; tekst: string; handlinger: [] }
+  | { slag: 'styring'; hva: Styring; handlinger: Action[] }
   | { slag: 'ukjent'; feil: string; handlinger: [] };
 
 /** Del av teksten som er skrevet halvferdig, og hva slags forslag som passer der. */
-export interface Halvferdig { fra: number; tekst: string; venter: 'stoff' | 'objekt' | 'alt' }
+export interface Halvferdig { fra: number; tekst: string; venter: 'stoff' | 'objekt' | 'alt'; verb: string }
 
-const PREP = /\s(?:oppi|opp i|ned i|over i|i|til|på|under)\s+/gi;
-const MENGDE = /^(?:(?:ca\.?|omtrent|en|ett|et|to|tre|fire|fem|noen|litt|[\d.,\/\u202f]+)\s*)?(?:(?:mL|ml|cL|cl|dL|dl|L|l|liter|milliliter|desiliter|µL|g|mg|kg|gram|milligram|mol|mmol|M|mM|mol\/L|mol\/l|molar|%|stk|biter?|strimler?|dråper?|draper?|spiker|spatelspisser?|skjeer?|teskjeer?|°C|grader)(?=\s|$)\s*)?/i;
-const TALLORD: Record<string, number> = { en: 1, ett: 1, et: 1, to: 2, tre: 3, fire: 4, fem: 5, seks: 6 };
+const PREP = /\s(?:oppi|opp i|ned i|nedi|over i|over på|oppå|inn i|i|til|på|under|over|ved)\s+/gi;
+const MENGDE = /^(?:(?:ca\.?|omtrent|en|ett|et|to|tre|fire|fem|noen|litt|[\d.,\/\u202f]+)\s*)?(?:(?:mL|ml|cL|cl|dL|dl|L|l|liter|milliliter|desiliter|µL|g|mg|kg|gram|milligram|mol|mmol|M|mM|mol\/L|mol\/l|molar|%|stk|biter?|strimler?|dråper?|draper?|spiker|spatelspisser?|skjeer?|teskjeer?|ts|ss|cm|°C|grader)(?=\s|$)\s*)?/i;
 
-const VERB: [RegExp, string][] = [
-  [/^(?:tilsett|tilsette|ha|ha i|drypp|hell oppi|legg|mål opp|vei|vei inn|vei opp|dryss)\s+/i, 'tilsett'],
-  [/^(?:pipetter|pipettér)\s+/i, 'pipetter'], [/^(?:hell over|hell|helle|overfør)\s+/i, 'hell'], [/^titr[eé]r\s+/i, 'titrer'],
-  [/^(?:ta fram|ta frem|sett fram|sett frem|hent|finn fram|finn frem|ny|nytt)\s+/i, 'taframm'],
-  [/^(?:rør om|rør|rør i|bland)(?:\s+(?:i|om i))?(?:\s+|$)/i, 'rør'], [/^(?:rist|vend)(?:\s+|$)/i, 'rist'],
-  [/^(?:fjern|rydd bort|rydd|slett|ta bort|sett bort)(?:\s+|$)/i, 'fjern'],
-  [/^(?:tøm og vask|tøm|vask|skyll)(?:\s+|$)/i, 'tøm'], [/^(?:tenn)(?:\s+|$)/i, 'tenn'], [/^(?:slukk|slokk|skru av)(?:\s+|$)/i, 'slukk'],
-  [/^(?:les av|mål|noter)(?:\s+|$)/i, 'les-av'], [/^(?:velg|vis|se på|finn)\s+/i, 'velg'],
-  [/^(?:sett|plasser|flytt|heng)\s+/i, 'plasser'], [/^(?:ta ned|løsne|ta av|ta ut)\s+/i, 'løsne'],
+type Verb = 'tilsett' | 'pipetter' | 'hell' | 'titrer' | 'taframm' | 'rør' | 'bland' | 'rist' | 'fjern' | 'tøm' | 'tenn' | 'slukk' | 'les-av' | 'mål' | 'vei' | 'velg' | 'plasser' | 'løsne' | 'varm' | 'kjøl' | 'løs' | 'fyll' | 'fortynn' | 'filtrer' | 'koble' | 'koble-fra' | 'på' | 'av' | 'åpne' | 'lukk' | 'test' | 'still' | 'dekanter' | 'tipp' | 'null' | 'vent' | 'forsøk' | 'nøytraliser';
+const s = '(?:\\s+|$)';
+const V = (re: string): RegExp => new RegExp(`^(?:${re})${s}`, 'i');
+const VERB: [RegExp, Verb][] = [
+  [V('koble? (?:i )?fra|kople? fra|trekk ut|disconnect'), 'koble-fra'], [V('koble? sammen|koble? til|koble?|kople?|sett ledning(?:er)?|connect'), 'koble'],
+  [V('slå på|skru på|sett på|start|turn on|switch on'), 'på'], [V('slå av|skru av|stopp|steng av|turn off|switch off'), 'av'], [V('åpne?|open'), 'åpne'], [V('lukke?|steng|close'), 'lukk'],
+  [V('varme? opp|varme?|hett opp|kok(?:e)? opp|kok(?:e)?(?: bort| inn)?|damp(?:e)? (?:inn|bort)|inndamp|heat up|heat|boil'), 'varm'], [V('avkjøle?|kjøle? ned|kjøle? av|kjøle?|cool down|cool|chill'), 'kjøl'],
+  [V('løse? opp|løse?|oppløse?|dissolve'), 'løs'], [V('fyll(?:e)? opp|fyll(?:e)? på|fyll(?:e)?|fill'), 'fyll'], [V('fortynne?|tynn ut|spe(?: ut)?|dilute'), 'fortynn'], [V('filtrere?r?|filter|sil'), 'filtrer'], [V('dekanter(?:e)?'), 'dekanter'],
+  [V('tilsett(?:e)?(?: mer| litt mer)?|ha oppi|ha i|ha|drypp(?:e)?|hell oppi|legge? i|legge?|slipp(?:e)? oppi|slipp(?:e)?|putte?|kast|mål opp|vei opp|vei inn|vei ut|vei av|dryss(?:e)?|strø|add'), 'tilsett'],
+  [V('pipettér|pipettere?'), 'pipetter'], [V('hell over|helle?|overføre?|tøm over|pour|transfer'), 'hell'], [V('titrér|titrere?|titrate'), 'titrer'],
+  [V('ta fram|ta frem|sett fram|sett frem|hente?|finn fram|finn frem|gi meg|ny|nytt|få|jeg trenger|trenger|get|take'), 'taframm'],
+  [V('rør om i|rør om|rør godt|røre?(?: litt)?(?: om)?|stir'), 'rør'], [V('bland(?:e)? sammen|bland(?:e)?|mikse?|mix|combine'), 'bland'], [V('riste?|vend|sving|shake|swirl'), 'rist'],
+  [V('fjerne?|rydd bort|ryd vekk|rydd vekk|rydde?|slette?|ta bort|ta vekk|sett bort|kast ut|remove|delete'), 'fjern'],
+  [V('tøm og vask|tøm og skyll|tøm(?:me)?|vaske?(?: opp)?|skylle?|hell ut|hell bort|hell vekk|slå ut|empty|rinse|clean'), 'tøm'], [V('tenne? på|tenne?|antenne?|brenne?(?: opp)?|sett fyr på|fyr opp|light|ignite|burn'), 'tenn'], [V('slukke?|slokke?|blås ut|kvel|extinguish'), 'slukk'],
+  [V('les av|noter(?:e)?|loggfør|før i journalen'), 'les-av'], [V('måle?|sjekke?|finn|measure|check'), 'mål'], [V('veie?|weigh'), 'vei'], [V('velge?|vise?(?: meg)?|se på|gå til|select|show'), 'velg'],
+  [V('dyppe?|stikk|test(?:e)?|prøve?|holde?'), 'test'], [V('still(?:e)?(?: inn)?|juster(?:e)?|øke?|skru opp|skru ned|senke?|senk|sett opp|sett ned|set'), 'still'],
+  [V('sette?|plasser(?:e)?|flytte?|heng(?:e)?|heis|stille|put|place|move'), 'plasser'], [V('ta ned|løsne?|ta av|ta ut|ta opp|løft'), 'løsne'], [V('tippe?|velte?'), 'tipp'], [V('nullstill|tarer?|tara|kalibrer|zero'), 'null'], [V('vente?|wait'), 'vent'],
+  [V('gjør forsøke?t?(?: med)?|vis forsøke?t?(?: med)?|forsøk(?:et)?(?: med)?|eksperiment(?:et)?(?: med)?|åpne forsøke?t?'), 'forsøk'], [V('nøytraliser(?:e)?|neutralize'), 'nøytraliser'], [V('ta'), 'tilsett'],
 ];
+/** Verb som peker på noe som alt står på benken. */
+const PAA_TING = new Set<Verb | ''>(['rør', 'rist', 'fjern', 'tenn', 'slukk', 'les-av', 'løsne', 'velg', 'plasser', 'hell', 'pipetter', 'tøm', 'varm', 'kjøl', 'mål', 'vei', 'filtrer', 'dekanter', 'koble', 'koble-fra', 'på', 'av', 'åpne', 'lukk', 'still', 'test', 'tipp', 'null', 'titrer', 'fyll', 'fortynn', 'nøytraliser']);
 
-/** Alle navn et objekt kan omtales med. */
-function alias(o: LabObject, k: TolkKontekst): string[] {
-  const d = k.def(o), nr = /(\d+)$/.exec(o.id)?.[1], grunn = [d?.navn ?? o.type, ...(d?.synonymer ?? [])];
-  return [k.navn(o), o.etikett ?? '', o.id, ...grunn, ...(nr ? grunn.map((g) => g + nr) : []), ...(o.storrelse ? grunn.flatMap((g) => [`${o.storrelse}mL${g}`, `${g}${o.storrelse}`]) : [])].map(norm).filter(Boolean);
+const STYRING: [RegExp, Styring][] = [
+  [/^(?:pause|stopp(?: tiden)?|frys|stop|stans|vent litt)$/i, 'pause'], [/^(?:start(?: tiden)?|fortsett|spill(?: av)?|play|resume|kjør)$/i, 'start'],
+  [/^(?:rydd(?: opp)?(?: (?:på )?(?:benken|bordet|alt))?|nullstill(?: alt| benken)?|tøm benken|(?:fjern|slett|ta bort|ta vekk) alt(?: på benken)?|start på nytt|begynn på nytt|ny benk|clear|reset|vask benken)$/i, 'nullstill'],
+  [/^(?:hjelp|help|\?|hva kan jeg (?:gjøre|skrive)(?: her)?|hvordan (?:virker|fungerer|bruker jeg) (?:dette|det|appen)|kommandoer)$/i, 'hjelp'],
+  [/^(?:fortere|raskere|spol(?: fram)?|faster|skru opp farten|øk farten)$/i, 'fortere'], [/^(?:saktere|sakte(?: film)?|slower|senk farten)$/i, 'saktere'],
+  [/^(?:mørkt?|mørke|mørklegg(?: rommet)?|(?:slå|skru) av lyset|natt|lights off|dark)$/i, 'mørkt'], [/^(?:(?:slå|skru) på lyset|dagslys|dag|lights on)$/i, 'lys'], [/^(?:angre|undo|gjør om|ctrl\+?z)$/i, 'angre'],
+];
+const PANEL: [RegExp, Extract<Kommando, { slag: 'apne' }>['panel'], unknown, string][] = [
+  [/^(?:periodesystem(?:et)?|grunnstoff(?:er|ene)?|periodic table)$/i, 'oppslag', 'periode', 'periodesystemet'], [/^(?:løselighet(?:s(?:tabell(?:en)?|produkt))?|hva er løselig|fellingstabell(?:en)?)$/i, 'oppslag', 'losing', 'løselighetstabellen'],
+  [/^(?:spenningsrekk[ae]n?|standardpotensial(?:er)?|e0)$/i, 'oppslag', 'spenning', 'spenningsrekka'], [/^(?:indikator(?:er|ene|tabell(?:en)?)|omslagsområder?)$/i, 'oppslag', 'indikator', 'indikatorene'],
+  [/^(?:syrer og baser|syrekonstanter?|pka|pks|ka|kb)$/i, 'oppslag', 'syre', 'syrer og baser'], [/^(?:regn(?:e?hjelp|ut)?|regn ut|kalkulator|beregn(?:e|ing(?:er)?)?|molberegning(?:er)?)$/i, 'oppslag', 'regn', 'regnehjelpen'],
+  [/^(?:balanser(?:e|ing)?(?: (?:en )?(?:lig|lik)ning(?:er)?)?|(?:lig|lik)ning(?:er)?)$/i, 'oppslag', 'ligning', 'balanseringen'], [/^(?:oppslag|tabeller)$/i, 'oppslag', undefined, 'oppslag'],
+  [/^(?:journal(?:en)?|logg(?:en)?|notater|målinger|resultater)$/i, 'journal', undefined, 'journalen'], [/^(?:(?:vis |tegn |lag )?(?:en )?(?:graf(?:en)?|kurve|diagram)|titrerkurve|plott?)$/i, 'journal', 'graf', 'grafen'],
+  [/^(?:håndbok(?:a|en)?|forsøk(?:ene)?|eksperiment(?:er|ene)?|vis forsøk(?:ene)?|øvelser|experiments)$/i, 'handbok', undefined, 'håndboka'], [/^(?:kjemikalie(?:r|ne|skap(?:et)?)|stoffer|stoff)$/i, 'kjemikalier', undefined, 'kjemikaliene'], [/^(?:utstyr(?:et|sskap(?:et)?)?|glassutstyr|equipment)$/i, 'utstyr', undefined, 'utstyret'],
+];
+const HOFLIG = /^(?:(?:kan|vil|skal|må|bør) (?:du|jeg|vi)(?: (?:vær så snill å|gjerne|få|prøve å|bare))?|jeg (?:vil gjerne|vil|skal|ønsker å|har lyst til å|må)(?: ha)?|vær så snill(?: å)?|vennligst|please|nå (?:skal|vil) (?:jeg|vi)|la oss|la meg|prøv å|forsøk å|deretter|etterpå|først|så|og så|og|gjerne|bare|can you|i want to|å)\s+/i;
+const MANGE: Record<string, [string, string]> = {
+  syre: ['syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»'], syra: ['syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»'], syrer: ['syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»'], acid: ['syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»'],
+  base: ['base', '«50 mL 0,1 M natriumhydroksid» eller «2 g natron»'], baser: ['base', '«50 mL 0,1 M natriumhydroksid» eller «2 g natron»'], metall: ['metall', '«2 g sink» eller «3 cm magnesiumbånd»'], metaller: ['metall', '«2 g sink» eller «3 cm magnesiumbånd»'],
+  gass: ['gass', '«50 mL oksygen» eller «100 mL karbondioksid»'], indikator: ['indikator', '«3 dråper fenolftalein» eller «3 dråper bromtymolblått»'], alkohol: ['alkohol', '«20 mL etanol» eller «20 mL propan-1-ol»'], løsning: ['løsning', '«50 mL 0,1 M kobbersulfat»'], væske: ['væske', '«100 mL vann»'], pulver: ['pulver', '«2 g natron»'], salter: ['salt', '«5 g natriumklorid» eller «2 g kaliumnitrat»'], oksid: ['oksid', '«2 g kobber(II)oksid»'], ester: ['ester', '«10 mL etyletanoat»'],
+};
+
+/** Start på en ny ordre midt i setningen: «ta fram et beger og hell i 100 mL vann». */
+const NY_ORDRE = /^(?:så |deretter |etterpå )?(?:ta fram|ta frem|ta ut|hent|hell|ha |tilsett|rør|varm|sett|mål|kok|tenn|slukk|fyll|rist|bland|løs|filtrer|titrer|koble|vei|fjern|tøm|legg|slipp|dypp|test|kjøl|avkjøl|vent|pipett|plasser|slå|skru|åpne|lukk|drypp|vis|heat|stir|pour|add|turn|light)/i;
+function del(t: string): string[] {
+  const ut: string[] = []; let start = 0;
+  for (const m of t.matchAll(/(?:\s*[;→]\s*|\s*\.\s+(?=\p{L})|,?\s+(?:og så|og deretter|and then|then|og|så|and)\s+|,\s+)/giu)) if (m.index > start && NY_ORDRE.test(t.slice(m.index + m[0].length)) && !/(?:tøm|vask|skyll|kom)$/i.test(t.slice(start, m.index))) { ut.push(t.slice(start, m.index)); start = m.index + m[0].length; }
+  ut.push(t.slice(start));
+  return ut.map((x) => x.trim()).filter(Boolean);
 }
-const BOY = /(?:et|en|a|ne|ene)$/;
-export function finnObjekt(q: string, k: TolkKontekst): LabObject | null {
-  const n = norm(q.replace(/\bmL\b/i, 'mL')); if (!n) return null;
-  if (/^(det|den|dette|denne|her|valgt)$/.test(n)) return k.valgt;
-  const poeng = (o: LabObject) => { let b = 0; for (const a of alias(o, k)) { const s = n.replace(BOY, ''), v = a === n ? 4 : a === s || (s.length > 3 && a.replace(/e$/, '') === s) ? 3 : n.length > 2 && a.startsWith(n) ? 2 : s.length > 3 && a.startsWith(s) ? 1.5 : 0; if (v > b) b = v; } return b && (o === k.valgt ? b + 0.4 : b); };
-  let best: LabObject | null = null, p = 0;
-  for (const o of k.objekter) { const v = poeng(o); if (v > p) { p = v; best = o; } }
-  return best;
+/** Kortform til oppsummering når én setning blir flere handlinger. */
+export function oppsummer(c: Kommando, k: TolkKontekst): string {
+  if (c.slag === 'utstyr') return `Ta fram ${c.antall > 1 ? `${c.antall} ` : ''}${liten(c.def.navn)}`;
+  if (c.slag === 'handling') return c.tekst;
+  if (c.slag === 'velg') return `Velg ${iSetning(c.objekt, k)}`;
+  if (c.slag === 'tilsett') { const n = (c.flere ?? [c.tolkning]).map((t) => t.stoff?.navn ?? '').join(' og '); return c.mal || c.nyttMal ? `Ha ${n} i ${c.mal ? iSetning(c.mal, k) : c.nyttMal!.def.bestemt ?? 'glasset'}` : `Ta fram ${n}`; }
+  return '';
 }
 
-/** «250 mL beger», «beger 250», «3 reagensrør» */
-export function finnUtstyrITekst(tekst: string): { def: EquipmentDef; storrelse?: string; antall: number } | null {
-  let t = tekst.trim(), antall = 1, st: number | undefined;
-  const m1 = /^(\d+)\s*(?:mL|ml)\s+/.exec(t); if (m1) { st = +m1[1]; t = t.slice(m1[0].length); }
-  const m2 = /\s+(?:på\s+)?(\d+)\s*(?:mL|ml)?$/.exec(t); if (m2 && st === undefined) { st = +m2[1]; t = t.slice(0, m2.index); }
-  const m3 = /^(\d+|en|ett|et|to|tre|fire|fem|seks)\s+/i.exec(t); if (m3) { antall = Math.min(12, TALLORD[m3[1].toLowerCase()] ?? +m3[1]); t = t.slice(m3[0].length); }
-  const n = norm(t); if (n.length < 2) return null;
-  const def = sokUtstyr(t).find((d) => [d.navn, d.id, ...d.synonymer].some((s) => { const a = norm(s); return a === n || a === n.replace(BOY, '') || a + 'er' === n || a + 'r' === n || a + 'e' === n; }));
-  if (!def) return null;
-  const stor = def.storrelser?.find((s) => s.mL === st || s.id === String(st))?.id;
-  if (st !== undefined && !stor && def.storrelser) return { def, storrelse: def.storrelser.reduce((a, b) => (Math.abs((b.mL ?? 0) - st!) < Math.abs((a.mL ?? 0) - st!) ? b : a)).id, antall };
-  return { def, storrelse: stor, antall };
+export function tolkKommando(tekst: string, k: TolkKontekst): Kommando {
+  let t = tekst.trim().replace(/[!?.]+$/, (m) => (m.includes('?') && m.length === tekst.trim().length ? m : '')).replace(/\s+/g, ' ');
+  if (!t) return ukjent('Skriv hva du vil gjøre, for eksempel «50 mL 0,1 M saltsyre» eller «250 mL beger».');
+  const deler = del(t);
+  if (deler.length < 2) return tolkEn(t, k);
+  // «ta 2 g natron og hell i begeret» er én ordre
+  if (deler.length === 2) { const m = /^(?:hell|ha|slipp|legg|drypp|tilsett|put)(?: (?:det|den|dem|alt))?\s+((?:oppi|i|ned i|nedi|over i|på)\s+.+)$/i.exec(deler[1]), u = m && !finnUtstyrITekst(deler[0].replace(VERB.find(([re]) => re.test(deler[0]))?.[0] ?? /^$/, '')); if (m && u) { const c = tolkEn(`${deler[0]} ${m[1]}`, k); if (c.slag !== 'ukjent') return c; } }
+  let kn = k; const H: Action[] = [], T: string[] = []; let merk = '', siste: Kommando | null = null;
+  for (const [i, d] of deler.entries()) {
+    const c = tolkEn(d, kn);
+    if (c.slag === 'ukjent') { const hele = tolkEn(t, k); return hele.slag === 'ukjent' ? { ...c, feil: i ? `${c.feil} (Gjelder «${d}».)` : c.feil } : hele; }
+    if (c.slag === 'styring' || c.slag === 'apne') return i ? ukjent(`Skriv «${d}» for seg selv, etter at resten er gjort.`) : c;
+    const h = c.handlinger.length ? c.handlinger : c.slag === 'tilsett' ? lag.flasker(c.flere ?? [c.tolkning], kn) : [];
+    H.push(...h); T.push(oppsummer(c, kn)); if (c.slag === 'handling' && c.merk) merk = c.merk; siste = c;
+    kn = etter(kn, h);
+  }
+  if (!H.length) return siste!;
+  return { slag: 'handling', tekst: T.map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(', ').replace(/, ([^,]*)$/, ' og $1'), ...(merk ? { merk } : {}), handlinger: H };
+}
+const ukjent = lag.ukjent;
+
+function tolkEn(tekst: string, k: TolkKontekst): Kommando {
+  let inn = tekst;
+  for (let i = 0; i < 4; i++) { const m = HOFLIG.exec(inn); if (!m || m[0].length >= inn.length) break; inn = inn.slice(m[0].length); }
+  inn = inn.replace(/(\d+(?:[.,]\d+)?)\s*(?:graders?|°C|°)\s+(varmt\s+|kaldt\s+)?([\p{L}]+)/iu, (_h, C, _v, x) => (/^(?:i|på|til|og|c)$/i.test(x) ? _h : `${x} ${C} °C`)).replace(/^(?:et|ett|1) glass (?:med )?(?=(?:varmt |kaldt )?(?:vann|melk|cola|eddik|saft|juice))/i, 'et beger med ')
+    .replace(/^(?:knuse?|smuldre?|male?|pulveriser(?:e)?|crush|grind)\s+(?:en bit |litt |noe )?([\p{L}() ]+?)(?=\s+(?:i|oppi|med)\s|$)/iu, (h, x) => (k.kjemi.tolk(x).stoff && !finnObjekt(x, k) ? `${x} pulver` : h)).replace(/kobbermynt(?:er)?/i, 'kobberbit').replace(/^blås\s+(?:luft |pusten )?(?:gjennom et sugerør )?(?:i|ned i|oppi)\s+/i, '100 mL karbondioksid i ')
+    .replace(/^test tubes?\b/i, (m) => (m.endsWith('s') ? '3 reagensrør' : 'reagensrør')).replace(/\s+(?:takk|please|nå|da|igjen|helt|forsiktig|sakte|godt)$/i, '');
+  for (const [re, hva] of STYRING) if (re.test(inn)) return { slag: 'styring', hva, handlinger: [] };
+  for (const [re, panel, data, navn] of PANEL) if (re.test(inn.replace(/^(?:vis|åpne|se)(?: meg)?(?: på)? /i, ''))) return { slag: 'apne', panel, data, tekst: `Åpne ${navn}`, handlinger: [] };
+  const hvis = /^hva skjer(?: det)? (?:hvis|når|om)(?: jeg| vi| man| du)? (?:blander|har|heller|tar|kombinerer)\s+(.+)$/i.exec(inn); if (hvis) return tolkEn(`bland ${hvis[1]}`, k);
+  const mm = /^(?:molar masse|molmasse|molekylmasse|formelmasse|hva veier (?:et|ett|1) mol|egenskaper|fakta(?: om)?|les om|fortell om|info(?:rmasjon)?(?: om)?)\s+(?:til |av |for |om )?(.+)$/i.exec(inn), mo = mm && k.kjemi.tolk(mm[1]).stoff; if (mo) return { slag: 'apne', panel: 'kjemikalier', data: mo.id, tekst: `Les om ${mo.navn}`, handlinger: [] };
+  const sp = sporsmal(inn, k); if (sp) return sp;
+  const ba = /^(?:lag |ta fram |sett |stikk |ha )?(?:(.+?) i )?(?:et )?(is|varmt vann|vann)bad(?:et)?$/i.exec(inn); if (ba && !k.objekter.some((o) => o.type === 'glasskar')) return lag.bad(/^is/i.test(ba[2]), ba[1] ?? '', k);
+  if (/^saltbro\S*\s+mellom/i.test(inn)) return lag.koble(inn, k);
+  if (/^(?:ledning(?:er|en)?|krokodilleklemmer?|kabel|kabler|ledningen?e?)$/i.test(inn)) return ukjent('Ledninger henger klare. Skriv hva de skal mellom, for eksempel «koble batteriet til lyspæra».');
+  if (/^(?:leder|er)\b.*\b(?:strøm|ledende)/i.test(inn)) return lag.maal('ledningsevne', k)!;
+  if (/^(?:ta tida?|ta tiden|start klokka|start tida)$/i.test(inn)) return lag.maal('tid', k)!;
+  const rg = /^(?:balanser(?:e|er)?|balance)\s+(.+)$/i.exec(inn); if (rg) return { slag: 'apne', panel: 'oppslag', data: 'ligning', tekst: 'Åpne balanseringen', handlinger: [] };
+  if (/^(?:regn ut|beregn|finn konsentrasjon)/i.test(inn)) return { slag: 'apne', panel: 'oppslag', data: 'regn', tekst: 'Åpne regnehjelpen', handlinger: [] };
+  if (/^elektrolys(?:e|er|ér)\w*\s+\S/i.test(inn)) { const f = finnForsok(`elektrolyse ${inn.replace(/^\S+\s+(?:av\s+)?/, '')}`, k) ?? finnForsok('elektrolyse', k); if (f) return f; }
+  // «lag oksygen», «lag et batteri»: et forsøk som gjør nettopp det
+  const lagX = /^(?:lage?|framstill(?:e)?|produser(?:e)?|make)\s+(.+)$/i.exec(inn); if (lagX && !/\d/.test(lagX[1]) && !/løsning/i.test(lagX[1])) { const f = finnForsok(lagX[1].replace(/^(?:(?:et|en) )?batteri$/i, 'sitronbatteri'), k); if (f) return f; }
+  if (/^(?:knallgass|flis(?:e|en)?prøve|flamme(?:test|prøve|farge))/i.test(inn)) return lag.test(inn, k, inn)!;
+  const helt = k.forsok?.find((f) => normaliser(f.tittel) === normaliser(inn) || normaliser(f.id) === normaliser(inn)); if (helt) return { slag: 'apne', panel: 'handbok', data: helt.id, tekst: `Åpne forsøket «${helt.tittel}»`, handlinger: [] };
+
+  let verb: Verb | '' = '', rest = inn;
+  for (const [re, v] of VERB) { const m = re.exec(inn); if (m) { verb = v; rest = inn.slice(m[0].length).trim(); break; } }
+  if (!verb && /^(?:fra|av)\s/i.test(rest)) verb = 'hell';
+  // Engelske bindeord bare når verbet er engelsk, for «in» og «to» betyr noe annet på norsk
+  if (verb && /^(?:burn|connect|heat|boil|cool|chill|dissolve|fill|dilute|add|pour|transfer|titrate|get|take|stir|mix|combine|shake|swirl|remove|empty|rinse|light|ignite|measure|check|weigh|select|show|set|put|place|move|turn|switch)\b/i.test(inn)) rest = rest.replace(/\s(?:into|in|to|onto|on)\s/gi, ' i ').replace(/\swith\s/gi, ' med ').replace(/\sand\s/gi, ' og ').replace(/\sfrom\s/gi, ' fra ').replace(/\bthe\s/gi, '');
+
+  const r = verb ? VERBHANDLING[verb]?.(rest, k, inn) : null;
+  if (r) return r;
+  return stoffEllerUtstyr(verb, rest, k, inn);
+}
+
+// ---------------------------------------------------------------- spørsmål
+
+function sporsmal(t: string, k: TolkKontekst): Kommando | null {
+  const m = /^(?:hva(?: er| skjer| har| blir| slags| står)?|hvor(?:for| mye| varmt| kaldt| surt| basisk| mange| tung| tungt)?|hvilke[nt]?|er (?:det|den|løsningen)|what(?:'s| is)?|how|why)\b\s*(.*)$/i.exec(t); if (!m) return null;
+  const bak = /\s(?:i|til|på|av|with|in)\s+(.+)$/i.exec(` ${m[1]}`)?.[1] ?? '', o = (bak && finnObjekt(bak, k)) || lag.aktuelt(k, 'innhold');
+  const hva = lag.storrelse(t), annet = bak && !finnObjekt(bak, k) ? k.kjemi.tolk(bak).stoff : undefined;
+  if (/^hvilke[nt]? (?:stoffer|kjemikalier)\b/i.test(t)) return { slag: 'apne', panel: 'kjemikalier', tekst: 'Åpne kjemikaliene', handlinger: [] };
+  if (/^hvilke[nt]? (?:utstyr|glass)/i.test(t)) return { slag: 'apne', panel: 'utstyr', tekst: 'Åpne utstyret', handlinger: [] };
+  if (/farge/i.test(t) && k.kjemi.tolk(m[1].replace(/^.*(?:har|får|blir)\s+/i, '')).stoff?.klasse.includes('indikator')) return { slag: 'apne', panel: 'oppslag', data: 'indikator', tekst: 'Åpne indikatorene', handlinger: [] };
+  if (hva === 'pH' && annet) return ukjent(`Det står ikke noe ${bak.toLowerCase()} på benken. Ta det fram og mål, for eksempel «50 mL ${bak}», så «mål pH».`);
+  if (hva && /pH|temperatur|volum|masse/.test(hva)) {
+    if (!o) return ukjent('Det er ikke noe i glassene ennå. Skriv for eksempel «50 mL 0,1 M saltsyre».');
+    const a = k.innhold?.(o), n = iSetning(o, k), tall = (v: number, d: number) => v.toFixed(d).replace('.', ',').replace('-', '−');
+    const svar = !a ? undefined : hva === 'pH' ? (a.pH == null ? `Det er ingen løsning å måle pH i ${n}.` : `pH i ${n} er ${tall(a.pH, 1)}.`) : hva === 'temperatur' ? `Temperaturen i ${n} er ${tall(a.T, 0)} °C.` : hva === 'volum' ? `Det er ${tall(a.mL, a.mL < 10 ? 1 : 0)} mL i ${n}.` : `Innholdet i ${n} veier ${tall(a.g, 1)} g.`;
+    return { slag: 'velg', objekt: o, svar, handlinger: [] };
+  }
+  const emne = m[1].replace(/^(?:er|en|et|det|den)\s+/i, '').trim(), ting = emne && !/^(?:i|her|på|det|skjer|skjedde|gjøre|jeg)\b/i.test(emne) ? k.kjemi.tolk(emne).stoff : undefined;
+  if (/^hva er/i.test(t) && ting && !finnObjekt(emne, k)) return { slag: 'apne', panel: 'kjemikalier', data: ting.id, tekst: `Les om ${ting.navn}`, handlinger: [] };
+  if (/skjer|skjedde|hvorfor|\bi\b|her|dannet|farge|surt|basisk|innhold|oppi/i.test(t) && o) {
+    const a = k.innhold?.(o), N = stor(iSetning(o, k)), tall = (v: number, d: number) => v.toFixed(d).replace('.', ',').replace('-', '−');
+    return { slag: 'velg', objekt: o, svar: !a ? undefined : a.mL < 0.01 && a.g < 1e-3 ? `${N} er tomt.` : /hvorfor|skjer|skjedde|dannet/i.test(t) ? `Se under «Hva skjer?».` : `${N}: ${[a.mL > 0.01 ? `${tall(a.mL, a.mL < 10 ? 1 : 0)} mL` : `${tall(a.g, 1)} g`, `${tall(a.T, 0)} °C`, a.pH != null && a.mL > 0.01 ? `pH ${tall(a.pH, 1)}` : ''].filter(Boolean).join(', ')}.`, handlinger: [] };
+  }
+  const f = finnForsok(emne.replace(/\b(?:kan|skal|må|gjør|jeg|man|vi|du)\b/gi, ' ').replace(/titrerer|titrere/i, 'titrering').trim(), k); if (f) return f;
+  return ukjent('Klikk på et glass for å se hva som er i det og hva som skjer. Skriv for eksempel «hva er i begeret» eller «hva er natron».');
+}
+/** Forsøket i håndboka som handler om det som er skrevet. */
+function finnForsok(q: string, k: TolkKontekst): Kommando | null {
+  const FYLL = /^(?:med|for|og|av|til|et|en|et|den|det|på|i|uten|hvordan|lage|lag|gjøre|gjør|vise|vis|forsøk|forsøket)$/, ord = normaliser(q.replace(/[-–]/g, ' ')).length >= 4 ? q.toLowerCase().split(/[\s,-]+/).filter((x) => x.length > 1 && !FYLL.test(x)).map(normaliser) : [];
+  if (!ord.length || !k.forsok?.length) return null;
+  let best: ForsokTreff | null = null;
+  for (const f of k.forsok) {
+    const n = normaliser(f.tittel), id = f.id.replace(/-/g, ''), idord = f.id.split('-');
+    // Hele ordet i navnet går foran et ord som bare begynner likt: «hydrogen» er ikke «hydrogenperoksid»
+    const alle = ord.every((x) => idord.includes(x)) ? 4 + 1 / idord.length + (idord[0] === ord[0] ? 0.5 : 0) : ord.every((x) => n.includes(x) || id.includes(x)) ? (n.startsWith(ord[0]) || id.startsWith(ord[0]) ? 3 : 2) : ord.length > 1 && ord.every((x) => (n + normaliser(f.tema)).includes(x)) ? 1 : 0;
+    if (alle && (!best || alle > best.p)) best = { f, p: alle };
+  }
+  return best ? { slag: 'apne', panel: 'handbok', data: best.f.id, tekst: `Åpne forsøket «${best.f.tittel}»`, handlinger: [] } : null;
+}
+interface ForsokTreff { f: { id: string; tittel: string }; p: number }
+
+// ---------------------------------------------------------------- mål: «i begeret»
+
+interface Delt { mal: LabObject | null; nytt: Utstyrstreff | null; hva: string; bak: string }
+/** Siste «i/til/på» der det som står bak, er noe på benken eller et glass vi kan ta fram. */
+function delMal(rest: string, k: TolkKontekst): Delt {
+  for (const m of [...` ${rest}`.matchAll(PREP)].reverse()) {
+    const bak = rest.slice(m.index + m[0].length - 1), foran = rest.slice(0, Math.max(0, m.index - 1)).trim(), nytt = /^(?:et nytt|en ny|et tomt|en tom|et|en|ei|a|an|nytt|ny)\s/i.test(bak);
+    const u = finnUtstyrITekst(bak), o = nytt && u && !/^(?:et|en) av\b/i.test(bak) ? null : finnObjekt(bak, k);
+    if (o || u) return { mal: o, nytt: o ? null : u, hva: foran, bak };
+  }
+  return { mal: null, nytt: null, hva: rest, bak: '' };
+}
+
+// ---------------------------------------------------------------- hvert verb
+
+type H = (rest: string, k: TolkKontekst, hele: string) => Kommando | null;
+const enkel = (a: 'rør' | 'rist' | 'tøm' | 'fjern' | 'les-av' | 'løsne' | 'tipp', tekst: string, krev: (o: LabObject, k: TolkKontekst) => boolean, mangler: string): H => (rest, k) => {
+  const q = rest.replace(/^(?:om )?(?:i|oppi|på|av|med)\s+/i, '').replace(/^(?:innholdet i|alt i)\s+/i, '');
+  if (q) {
+    const l = finnAlle(q, k);
+    if (!l.length) return ukjent(ikkePaaBenken(q, k));
+    // «fjern reagensrørene» gjelder alle
+    const alle = a === 'fjern' || a === 'tøm' ? (/(?:ene|ane)$|^(?:alle|begge)\s/i.test(q) ? l : [l[0]]) : [l[0]];
+    return { slag: 'handling', tekst: `${tekst} ${alle.length > 1 ? `${alle.length} ting` : iSetning(alle[0], k)}`, handlinger: alle.map((o) => ({ a, id: o.id }) as Action) };
+  }
+  const o = k.valgt && krev(k.valgt, k) ? k.valgt : a === 'fjern' || a === 'løsne' ? null : lag.aktuelt(k, 'glass', krev);
+  return o ? { slag: 'handling', tekst: `${tekst} ${iSetning(o, k)}`, handlinger: [{ a, id: o.id } as Action] } : ukjent(mangler);
+};
+/** Forklarer at tingen ikke står framme, og hva man kan skrive. */
+function ikkePaaBenken(q: string, k: TolkKontekst): string {
+  const u = finnUtstyrITekst(q, true), glass = k.objekter.find((o) => o.mix);
+  if (u) return `Fant ikke «${q}» på benken. Skriv «${liten(u.def.navn)}» for å ta det fram.`;
+  return `Fant ikke «${q}» på benken.${glass ? ` Skriv for eksempel «${iSetning(glass, k)}».` : ' Skriv for eksempel «250 mL beger» for å ta fram et glass.'}`;
+}
+const harMix = (o: LabObject) => !!o.mix, tent = (o: LabObject) => 'tent' in o.state;
+
+const VERBHANDLING: Partial<Record<Verb, H>> = {
+  rist: enkel('rist', 'Rist', harMix, 'Ta fram et glass først, for eksempel «250 mL beger».'),
+  fjern: (rest, k) => {
+    if (/ledning/i.test(rest)) return lag.kobleFra(/fra\s+(.+)$/i.exec(rest)?.[1] ?? '', k);
+    if (/^(?:varmen|flammen)$/i.test(rest)) return lag.avPa(rest, false, k);
+    return enkel('fjern', 'Fjern', () => true, 'Klikk på det du vil fjerne, eller skriv for eksempel «fjern begeret». «Rydd benken» fjerner alt.')(rest, k, rest);
+  },
+  tøm: (rest, k, hele) => enkel('tøm', 'Tøm og skyll', harMix, 'Det er ingenting å tømme. Skriv for eksempel «tøm begeret».')(rest.replace(/^(?:opp|ut|innholdet i)\s+/i, '').replace(/^(?:alt|det|alt sammen|innholdet|løsningen)$/i, '').replace(/\s*(?:i vasken|i avfallet|i søppel\w*)$/i, ''), k, hele),
+  løsne: enkel('løsne', 'Ta ut', (o) => !!o.parent, 'Klikk på det du vil ta ut, eller skriv for eksempel «ta ut termometeret».'),
+  tipp: enkel('tipp', 'Tipp', harMix, 'Skriv for eksempel «tipp kolben».'),
+  'les-av': enkel('les-av', 'Les av', () => true, 'Skriv for eksempel «les av termometeret».'),
+  rør: (rest, k, hele) => {
+    // «rør natron i vannet» er å ha noe i
+    const d = delMal(rest, k); if (d.hva && d.mal?.mix && !/^om\b/i.test(d.hva) && k.kjemi.tolk(d.hva).stoff) return lag.tilsett([d.hva], { mal: d.mal, nytt: null }, k, true);
+    if (/magnetrører|magnet/i.test(rest)) return lag.avPa('magnetrøreren', true, k);
+    return enkel('rør', 'Rør i', harMix, 'Ta fram et glass først, for eksempel «250 mL beger».')(rest.replace(/\s*med (?:en )?(?:glasstav|skje|spatel|rørepinne)\w*$|^med (?:en )?(?:glasstav|skje|spatel|rørepinne)\w*$/i, '').replace(/^(?:alt|det|alt sammen|løsningen|blandingen)$/i, ''), k, hele);
+  },
+  bland: (rest, k) => {
+    if (/^(?:alt|det|alt sammen|det hele|løsningen|godt)$/i.test(rest)) rest = '';
+    if (!rest || (finnObjekt(rest.replace(/^i\s+/i, ''), k) && !/\s(?:og|med|\+)\s/i.test(rest))) return VERBHANDLING.rør!(rest, k, rest);
+    const deler = rest.split(/\s+(?:og|med|sammen med)\s+|\s*\+\s*|\s*&\s*/i), [a, b] = deler.length === 2 ? deler.map((x) => finnObjekt(x.replace(/^innholdet i\s+/i, ''), k)) : [];
+    if (a?.mix && b?.mix && a !== b) return { slag: 'handling', tekst: `Hell ${iSetning(b, k)} over i ${iSetning(a, k)} og rør`, handlinger: [{ a: 'hell', fra: b.id, til: a.id }, { a: 'rør', id: a.id }] };
+    const d = delMal(rest, k); return lag.bland(d.hva && (d.mal?.mix || d.nytt) ? d.hva : rest, d.mal?.mix || d.nytt ? { mal: d.mal, nytt: d.nytt } : null, k);
+  },
+  løs: (rest, k) => {
+    const m = /^(.+?)\s+(?:oppi|i|med)\s+(.+)$/i.exec(rest), d = delMal(rest, k);
+    if (m && !d.mal && !d.nytt) return lag.bland(`${m[2]} + ${m[1]}`, null, k, 'losning') ?? ukjent(`Skjønte ikke «${rest}». Skriv for eksempel «løs 5 g koksalt i 200 mL vann».`);
+    // «løs 5 g salt i 200 mL vann i et beger»
+    const inni = /^(.+?)\s+(?:oppi|i|med)\s+(.+)$/i.exec(d.hva); if (inni && k.kjemi.tolk(inni[1]).stoff) return lag.bland(`${inni[2]} + ${inni[1]}`, { mal: d.mal, nytt: d.nytt }, k, 'losning');
+    const o = d.mal ?? (d.nytt ? null : lag.aktuelt(k, 'innhold'));
+    if (!d.hva) return ukjent('Hva skal løses? Skriv for eksempel «løs 5 g koksalt i 200 mL vann».');
+    if (o && (k.innhold?.(o)?.mL ?? 1) > 0.5) return lag.tilsett([d.hva], { mal: o, nytt: null }, k, true);
+    return lag.bland(`100 mL vann + ${d.hva}`, d.mal || d.nytt ? { mal: d.mal, nytt: d.nytt } : null, k, 'losning');
+  },
+  fyll: (rest, k) => lag.fyll(rest, k), fortynn: (rest, k) => lag.fortynn(rest, k),
+  varm: (rest, k, hele) => lag.varm(rest, k, /^(?:kok|damp|inndamp|boil)/i.test(hele)), kjøl: (rest, k) => lag.kjol(rest, k),
+  mål: (rest, k, hele) => {
+    if (/\d\s*(?:ml|l|dl|g|mg)\b/i.test(rest) && k.kjemi.tolk(rest).reagens) return null;
+    if (/^finn\b/i.test(hele)) { const f = finnObjekt(rest, k); if (f) return { slag: 'velg', objekt: f, handlinger: [] }; if (finnUtstyrITekst(rest)) return null; }
+    return lag.maal(rest, k);
+  },
+  vei: (rest, k) => (/\d/.test(rest) && k.kjemi.tolk(rest.replace(/^(?:opp|ut|av|inn)\s+/i, '')).reagens ? null : lag.vei(rest, k)),
+  filtrer: (rest, k) => lag.filtrer(rest, k), koble: (rest, k) => lag.koble(rest, k), 'koble-fra': (rest, k) => lag.kobleFra(rest, k),
+  dekanter: (rest, k) => { const d = delMal(rest, k), fra = d.hva ? finnObjekt(d.hva, k) : lag.aktuelt(k, 'innhold'); return fra && d.mal ? { slag: 'handling', tekst: `Dekanter ${iSetning(fra, k)} over i ${iSetning(d.mal, k)}`, handlinger: [{ a: 'hell', fra: fra.id, til: d.mal.id, dekanter: true }] } : ukjent('Skriv hvor væsken skal, for eksempel «dekanter begeret i kolben».'); },
+  på: (rest, k) => lag.avPa(rest, true, k), av: (rest, k) => lag.avPa(rest, false, k),
+  åpne: (rest, k, hele) => (/kran/i.test(rest) || !rest ? lag.avPa(rest || 'krana', true, k) : /^forsøk/i.test(rest) ? finnForsok(rest.replace(/^\S+\s*/, ''), k) : lag.avPa(rest, true, k) ?? ukjent(`Skjønte ikke «${hele}». Skriv for eksempel «åpne krana».`)), lukk: (rest, k) => lag.avPa(rest || 'krana', false, k),
+  tenn: (rest, k) => {
+    if (/^lyset$/i.test(rest) && !k.objekter.some((o) => /lys$/.test(o.type))) return { slag: 'styring', hva: 'lys', handlinger: [] };
+    const o = rest ? finnObjekt(rest, k) : k.valgt && tent(k.valgt) ? k.valgt : k.objekter.find((x) => tent(x) && /brenner/.test(x.type)) ?? k.objekter.find(tent);
+    if (o && (tent(o) || o.type === 'uvlampe' || o.mix)) return { slag: 'handling', tekst: `Tenn ${o.mix && !tent(o) ? 'på innholdet i ' : ''}${iSetning(o, k)}`, handlinger: [{ a: 'tenn', id: o.id }] };
+    const u = finnUtstyrITekst(rest || 'bunsenbrenner', true) ?? (/brenner|gass|flamme/i.test(rest) ? finnUtstyrITekst('bunsenbrenner') : null);
+    if (u && u.def.state && 'tent' in u.def.state) { const id = k.nyId(u.def.id); return { slag: 'handling', tekst: `Ta fram ${liten(u.def.navn)} og tenn ${u.def.bestemt ?? ''}`.trim(), handlinger: [{ a: 'ta-fram', type: u.def.id, id }, { a: 'tenn', id }] }; }
+    // «tenn magnesium»: noe som brenner, i en digel
+    return rest && k.kjemi.tolk(rest).stoff ? lag.brenn(rest, k) : ukjent(`Fant ikke «${rest}» på benken. Skriv for eksempel «tenn brenneren» eller «tenn magnesiumbånd».`);
+  },
+  slukk: (rest, k) => (/^lyset$/i.test(rest) && !k.objekter.some((o) => /lys$/.test(o.type)) ? { slag: 'styring', hva: 'mørkt', handlinger: [] } : lag.slukk(rest, k)),
+  still: (rest, k, hele) => lag.still(rest, k, hele), null: (rest, k) => lag.nullstill(rest, k),
+  vent: (rest) => { const m = /^(\d+(?:[.,]\d+)?|et|en|ett|to|tre|fem|ti)?\s*(s|sek|sekund(?:er)?|min|minutt(?:er)?|time[r]?)?/i.exec(rest), n = m?.[1] ? TALLORD[m[1].toLowerCase()] ?? +m[1].replace(',', '.') : 10, s_ = n * (/^min/i.test(m?.[2] ?? '') ? 60 : /^time/i.test(m?.[2] ?? '') ? 3600 : 1); return { slag: 'handling', tekst: `Vent ${n} ${/^min/i.test(m?.[2] ?? '') ? (n === 1 ? 'minutt' : 'minutter') : /^time/i.test(m?.[2] ?? '') ? 'timer' : 'sekunder'}`, handlinger: [{ a: 'vent', s: Math.min(7200, s_) }] }; },
+  forsøk: (rest, k) => (rest ? finnForsok(rest, k) ?? ukjent(`Fant ikke noe forsøk om «${rest}». Skriv «håndbok» for å se alle.`) : { slag: 'apne', panel: 'handbok', tekst: 'Åpne håndboka', handlinger: [] }),
+  nøytraliser: (rest, k) => { const b = k.objekter.find((o) => o.type === 'byrette'); return b ? titrer('til pH 7', k) : ukjent('Tilsett syre eller base litt om gangen og følg med på pH. Skriv for eksempel «10 mL 0,1 M natriumhydroksid i begeret».'); },
+  titrer: (rest, k) => titrer(rest, k),
+  test: (rest, k, hele) => lag.test(rest, k, hele),
+  velg: (rest, k, hele) => {
+    const o = finnObjekt(rest, k); if (o) return { slag: 'velg', objekt: o, handlinger: [] };
+    if (/^(?:vis|show)/i.test(hele)) { const f = finnForsok(rest, k); if (f) return f; const t = k.kjemi.tolk(rest).stoff; if (t) return { slag: 'apne', panel: 'kjemikalier', data: t.id, tekst: `Les om ${t.navn}`, handlinger: [] }; }
+    return ukjent(rest ? ikkePaaBenken(rest, k) : 'Skriv hva du vil se på, for eksempel «vis begeret».');
+  },
+  hell: (rest, k) => hell(rest, k, false), pipetter: (rest, k) => hell(rest, k, true),
+  plasser: (rest, k, hele) => (/^(?:[\d.,]+\s*(?:mL|dL|cl)|alt|halvparten|innholdet|resten)\b/i.test(rest) ? hell(rest, k, false) : lag.plasser(rest, k, delMal, hele)),
+  tilsett: (rest, k, hele) => {
+    if (!rest) return ukjent('Hva skal tilsettes? Skriv for eksempel «2 g natron i begeret».');
+    // «ta et beger», «legg propp i kolben»
+    if (/^ta\b/i.test(hele) && finnUtstyrITekst(rest)) return stoffEllerUtstyr('taframm', rest, k, hele);
+    const d = delMal(rest, k);
+    if (/^(?:legg|slipp|putt|ha|stikk)/i.test(hele) && (d.mal || d.nytt) && d.hva && !k.kjemi.tolk(d.hva).reagens && (finnUtstyrITekst(d.hva) || (finnObjekt(d.hva, k) && !k.kjemi.tolk(d.hva).stoff))) return lag.plasser(rest, k, delMal, hele);
+    // «tilsett 10 mL eddik» gjelder det man holder på med
+    if (/^(?:tilsett|drypp|add|ha (?:i|oppi)\b|hell oppi|legg i\b|slipp|dryss|strø)/i.test(hele) && !d.mal && !d.nytt && !k.valgt?.mix && !/\s(?:oppi|i|ned i)\s/i.test(rest)) { const g = iBruk(k); if (g) return lag.tilsett(rest.split(/\s+og\s+/i), { mal: g, nytt: null }, k); }
+    return null;
+  },
+  'taframm': () => null,
+};
+
+/** Glasset «tilsett» og «hell i» handler om når det ikke er nevnt. */
+const iBruk = (k: TolkKontekst) => (k.valgt?.mix && k.valgt.type !== 'reagensflaske' ? k.valgt : lag.aktuelt(k, 'innhold', (o) => o.type !== 'reagensflaske' && o.type !== 'sproyteflaske'));
+function hell(rest: string, k: TolkKontekst, pip: boolean): Kommando | null {
+  const verb = pip ? 'Pipettér' : 'Hell', inni = /^(?:i|oppi|over|på)\s+(?=\d|litt\b|noe\b|en dråpe|noen dråper)/i.exec(rest); if (inni) return lag.tilsett([rest.slice(inni[0].length)], { mal: iBruk(k), nytt: null }, k);
+  if (/^(?:ut|bort|vekk)\s+(?:halvparten|halve|litt|noe|\d)/i.test(rest)) { const g = lag.aktuelt(k, 'innhold'); return g ? ukjent(`Hvor skal det helles? Ta fram et glass til, for eksempel «hell halvparten av ${iSetning(g, k)} i et beger».`) : ukjent('Det er ikke noe å helle ut. Skriv for eksempel «50 mL vann i begeret».'); }
+  if (/^(?:ut|bort|vekk)\b|(?:i vasken|i avfallet|i sluket|i søppel\w*)$/i.test(rest)) return VERBHANDLING.tøm!(rest.replace(/\s*i vasken$|^(?:ut|bort|vekk)\s*/gi, ''), k, rest);
+  const d = delMal(rest, k); let hva = d.hva, mL: number | undefined, del: number | undefined;
+  const m = /^([\d.,]+)\s*(mL|cl|dL|l)\s*(?:av\s+|fra\s+|til\s+)?/i.exec(hva); if (m) { mL = +m[1].replace(',', '.') * (/^d/i.test(m[2]) ? 100 : /^c/i.test(m[2]) ? 10 : /^l/i.test(m[2]) ? 1000 : 1); hva = hva.slice(m[0].length); }
+  else { const b = /^(alt|resten|det hele|halvparten|halve|en fjerdedel|litt|noe|en dråpe|noen dråper)\s*(?:av\s+|fra\s+|innholdet i\s+)?/i.exec(hva); if (b) { hva = hva.slice(b[0].length); const o = b[1].toLowerCase(); del = /^halv/.test(o) ? 0.5 : /fjerde/.test(o) ? 0.25 : undefined; if (/^(?:litt|noe)/.test(o)) mL = 10; if (/dråpe/.test(o)) mL = 0.15; } }
+  hva = hva.replace(/^(?:fra|av|over|innholdet i|innholdet av)\s+/i, '');
+  const kilde = hva ? finnObjekt(hva, k) : d.mal || d.nytt ? lag.aktuelt(k, 'innhold', (o) => o !== d.mal) : null;
+  if (!kilde?.mix) return hva && k.kjemi.tolk(d.hva).stoff ? null : ukjent(hva ? ikkePaaBenken(hva, k) : `Skriv hva som skal helles, for eksempel «50 mL vann i begeret» eller «hell begeret i kolben».`);
+  if (d.mal === kilde && hva) { const andre = finnAlle(d.bak, { ...k, valgt: null, sist: null }).find((o) => o !== kilde && o.mix); if (andre) d.mal = andre; }
+  if (del !== undefined) mL = Math.max(0.1, +((k.innhold?.(kilde)?.mL ?? 0) * del).toFixed(1)) || undefined;
+  if (d.mal === kilde || (!d.mal && !d.nytt)) { const andre = k.objekter.find((o) => o.mix && o !== kilde); return hva && k.kjemi.tolk(d.hva).reagens ? null : ukjent(`Hvor skal innholdet i ${iSetning(kilde, k)} helles? Skriv for eksempel «hell ${iSetning(kilde, k)} i ${andre ? iSetning(andre, k) : 'en kolbe'}».`); }
+  const forst: Action[] = [], til = d.mal ?? lag.ny(d.nytt!, k, forst);
+  if (!til.mix) return ukjent(`${stor(iSetning(til, k))} kan ikke ha innhold. Hell i et glass, for eksempel «hell ${iSetning(kilde, k)} i en kolbe».`);
+  if (til.type === 'trakt' || til.type === 'buchnertrakt') return { slag: 'handling', tekst: `Filtrer ${iSetning(kilde, k)} gjennom ${iSetning(til, k)}`, handlinger: [...forst, { a: 'filtrer', fra: kilde.id, trakt: til.id }] };
+  const n = mL !== undefined ? `${String(+mL.toFixed(2)).replace('.', ',')} mL` : 'alt';
+  return { slag: 'handling', tekst: `${verb} ${n} fra ${iSetning(kilde, k)} i ${iSetning(til, k)}`, handlinger: [...forst, pip && mL ? { a: 'pipetter', fra: kilde.id, til: til.id, mL } : { a: 'hell', fra: kilde.id, til: til.id, mL }] };
 }
 
 /** Glasset som står under byretta, ellers det med elektrode i, ellers kolbe før beger. */
@@ -75,87 +328,79 @@ function underByretta(b: LabObject | undefined, k: TolkKontekst): LabObject | un
   const glass = k.objekter.filter((o) => o.mix && o !== b && /kolbe|beger/.test(o.type)), holder = b?.parent?.id;
   return glass.find((o) => holder && o.parent?.id === holder) ?? glass.find((o) => k.objekter.some((e) => e.type === 'phelektrode' && e.parent?.id === o.id)) ?? glass.find((o) => o.type === 'erlenmeyerkolbe') ?? glass[0];
 }
+/** pH-en der indikatoren har skiftet farge. */
+const OMSLAG: Record<string, [number, number]> = { fenolftalein: [4.5, 8.8], bromtymolblatt: [6.2, 7.4], metyloransje: [3.3, 4.3], metylrodt: [4.6, 6], tymolftalein: [9, 10], fenolrodt: [7, 8], bromkresolgront: [4, 5.2], tymolblatt: [8, 9.2], lakmus: [6, 8], universalindikator: [6.5, 7.5], rodkalsaft: [6.5, 7.5], bromfenolblatt: [3.2, 4.4] };
+function titrer(rest: string, k: TolkKontekst): Kommando {
+  const b = k.objekter.find((o) => o.type === 'byrette'), u = k.valgt?.mix && k.valgt !== b ? k.valgt : underByretta(b, k), m = /^(?:.*?\s)?(?:til\s+)?pH\s*=?\s*([\d.,]+)$/i.exec(rest), n = m ?? /^(?:til\s+)?([\d.,]+)$/i.exec(rest);
+  if (!b || !u) return ukjent('Titrering trenger en fylt byrette over en kolbe eller et beger. Skriv «byrette», så «fyll byretta med 0,1 M NaOH».');
+  const pH = k.pH?.(u) ?? k.innhold?.(u)?.pH ?? 0;
+  let v = n ? +n[1].replace(',', '.') : NaN, tekst = `Titrer til pH ${n?.[1].replace('.', ',')} i ${iSetning(u, k)}`;
+  if (!n) {
+    if (rest && !/omslag|farge|rosa|blå|gul|rød|grønn|fiolett|skifter|endepunkt|ekvivalens|nøytral|ferdig|slutt/i.test(rest)) return ukjent('Skriv hvor langt du vil titrere, for eksempel «titrer til pH 8» eller «titrer til omslag».');
+    const ind = k.innhold?.(u)?.stoffer?.find((x) => OMSLAG[x]);
+    if (/nøytral/i.test(rest)) v = 7;
+    else if (ind) v = OMSLAG[ind][pH < 7 ? 1 : 0];
+    else return ukjent(`Det er ingen indikator i ${iSetning(u, k)}. Skriv «3 dråper fenolftalein i ${iSetning(u, k)}» først, eller «titrer til pH 8».`);
+    tekst = ind ? `Titrer til fargen skifter i ${iSetning(u, k)}` : `Titrer til pH 7 i ${iSetning(u, k)}`;
+  }
+  return { slag: 'handling', tekst, handlinger: [{ a: 'titrer', byrette: b.id, til: { t: 'pH', obj: u.id, op: pH < v ? '>' : '<', v } }] };
+}
 
-export function tolkKommando(tekst: string, k: TolkKontekst): Kommando {
-  const inn = tekst.trim().replace(/[.!]$/, '').replace(/\s+/g, ' ');
-  if (/^(pause|stopp|frys)$/i.test(inn)) return { slag: 'styring', hva: 'pause', handlinger: [] };
-  if (/^(start|fortsett|spill)$/i.test(inn)) return { slag: 'styring', hva: 'start', handlinger: [] };
-  if (/^(rydd benken|nullstill|tøm benken|rydd alt|start på nytt)$/i.test(inn)) return { slag: 'styring', hva: 'nullstill', handlinger: [] };
-  if (/^(hjelp|\?)$/i.test(inn)) return { slag: 'styring', hva: 'hjelp', handlinger: [] };
-  let verb = '', rest = inn;
-  for (const [re, v] of VERB) { const m = re.exec(inn); if (m) { verb = v; rest = inn.slice(m[0].length).trim(); break; } }
+// ---------------------------------------------------------------- uten verb: stoff eller utstyr
 
-  // Siste «i/til/på» der det som står bak, er noe på benken eller et glass vi kan ta fram
-  let mal: LabObject | null = null, nytt: ReturnType<typeof finnUtstyrITekst> = null, hva = rest;
-  for (const m of [...` ${rest}`.matchAll(PREP)].reverse()) {
-    const bak = rest.slice(m.index + m[0].length - 1), foran = rest.slice(0, Math.max(0, m.index - 1)).trim();
-    const o = finnObjekt(bak, k), u = o ? null : finnUtstyrITekst(bak);
-    if (o || u) { mal = o; nytt = u; hva = foran; break; }
-  }
-  const ukjent = (feil: string): Kommando => ({ slag: 'ukjent', feil, handlinger: [] });
-  const navn = (o: LabObject) => k.navn(o);
-
-  if (['rør', 'rist', 'tøm', 'fjern', 'tenn', 'slukk', 'les-av', 'løsne', 'velg'].includes(verb)) {
-    const tag = verb === 'tenn' || verb === 'slukk' ? (o: LabObject) => 'tent' in o.state : ['rør', 'rist', 'tøm'].includes(verb) ? (o: LabObject) => !!o.mix : () => true;
-    const o = (rest ? finnObjekt(rest, k) : null) ?? (rest ? null : k.valgt && tag(k.valgt) ? k.valgt : k.objekter.find(tag) ?? null);
-    if (!o) return ukjent(rest ? `Fant ikke «${rest}» på benken.` : 'Velg noe på benken først.');
-    if (verb === 'velg') return { slag: 'velg', objekt: o, handlinger: [] };
-    return { slag: 'handling', tekst: `${{ rør: 'Rør i', rist: 'Rist', tøm: 'Tøm og vask', fjern: 'Fjern', tenn: 'Tenn', slukk: 'Slukk', 'les-av': 'Les av', løsne: 'Ta ned' }[verb]} ${navn(o)}`, handlinger: [{ a: verb, id: o.id } as Action] };
-  }
-  if (verb === 'plasser') {
-    const o = finnObjekt(hva, k); if (!o) return ukjent(`Fant ikke «${hva}» på benken.`);
-    if (!mal) return ukjent(`Hvor skal ${navn(o)} stå? Skriv for eksempel «sett ${navn(o).toLowerCase()} på trefoten».`);
-    return { slag: 'handling', tekst: `Sett ${navn(o)} i eller på ${navn(mal)}`, handlinger: [{ a: 'plasser', id: o.id, i: mal.id }] };
-  }
-  if (verb === 'titrer') {
-    const m = /^(?:til\s+)?pH\s*=?\s*([\d.,]+)$/i.exec(rest), b = k.objekter.find((o) => o.type === 'byrette'), u = k.valgt?.mix && k.valgt !== b ? k.valgt : underByretta(b, k);
-    if (!m) return ukjent('Skriv hvor langt du vil titrere, for eksempel «titrer til pH 8».');
-    if (!b || !u) return ukjent('Titrering trenger en fylt byrette over en kolbe eller et beger.');
-    const v = +m[1].replace(',', '.'), pH = k.pH?.(u) ?? 0;
-    return { slag: 'handling', tekst: `Titrer til pH ${m[1].replace('.', ',')} i ${navn(u)}`, handlinger: [{ a: 'titrer', byrette: b.id, til: { t: 'pH', obj: u.id, op: pH < v ? '>' : '<', v } }] };
-  }
-  if (verb === 'hell' || verb === 'pipetter') {
-    const m = /^([\d.,]+)\s*(?:mL|ml)\s+(?:av\s+|fra\s+)?/.exec(hva), kilde = finnObjekt(m ? hva.slice(m[0].length) : hva.replace(/^fra\s+/, ''), k);
-    if (kilde?.mix) {
-      if (!mal) return ukjent(`Hvor skal innholdet i ${navn(kilde)} helles?`);
-      if (mal !== kilde) { const mL = m ? +m[1].replace(',', '.') : undefined; return { slag: 'handling', tekst: `${verb === 'pipetter' ? 'Pipettér' : 'Hell'} ${mL ? `${m![1]} mL` : 'alt'} fra ${navn(kilde)} i ${navn(mal)}`, handlinger: [verb === 'pipetter' && mL ? { a: 'pipetter', fra: kilde.id, til: mal.id, mL } : { a: 'hell', fra: kilde.id, til: mal.id, mL }] }; }
-    }
-  }
-  if (!verb || verb === 'taframm') {
+function stoffEllerUtstyr(verb: Verb | '', rest: string, k: TolkKontekst, hele: string): Kommando {
+  const fram = verb === 'taframm', ren = rest.toLowerCase().replace(/^(?:en|et|noe|litt)\s+/, '');
+  if (MANGE[ren]) return ukjent(`Hvilke${/^(?:metall|salt|oksid|pulver)$/.test(MANGE[ren][0]) ? 't' : 'n'} ${MANGE[ren][0]}? Skriv for eksempel ${MANGE[ren][1]}.`);
+  if (!verb || fram) {
     const u = finnUtstyrITekst(rest);
     // Et glass som alt står der, velges i stedet for å tas fram på nytt når nummeret stemmer
-    const o = !verb && /\d$/.test(rest) ? finnObjekt(rest, k) : null;
-    const tallet = /\d+$/.exec(rest)?.[0], erStorrelse = u?.def.storrelser?.some((s) => s.id === tallet || String(s.mL) === tallet);
-    if (o && alias(o, k).includes(norm(rest)) && !erStorrelse) return { slag: 'velg', objekt: o, handlinger: [] };
-    if (u) { const ids: string[] = []; return { slag: 'utstyr', ...u, handlinger: Array.from({ length: u.antall }, () => { let id = k.nyId(u.def.id); while (ids.includes(id)) id = id.replace(/\d+$/, (n) => String(+n + 1)); ids.push(id); return { a: 'ta-fram' as const, type: u.def.id, id, storrelse: u.storrelse }; }) }; }
-    if (verb) return ukjent(`Kjenner ikke utstyret «${rest}».`);
-    if (o) return { slag: 'velg', objekt: o, handlinger: [] };
+    const o = !fram && (/\d$/.test(rest) || (/(?:et|en|a)$/i.test(rest) && !/^(?:et|en|ei|\d)/i.test(rest))) ? finnObjekt(rest, k) : null;
+    const tallet = /\d+$/.exec(rest)?.[0], erStorrelse = u?.def.storrelser?.some((x) => x.id === tallet || String(x.mL) === tallet);
+    if (o && !erStorrelse && (alias(o, k).some((a) => a === rest.toLowerCase().replace(/[^a-z0-9æøå]/g, '')) || (u && !/\d/.test(rest)) || (!u && !k.kjemi.tolk(rest).stoff) || (u && /\d$/.test(rest)))) return { slag: 'velg', objekt: o, handlinger: [] };
+    if (u) return lag.utstyr(u, k);
+    const ledd = rest.split(/\s*(?:,|\s(?:og|and|pluss)\s)\s*/i).filter(Boolean), alle = ledd.length > 1 ? ledd.map((x) => finnUtstyrITekst(x)) : [];
+    if (alle.length > 1 && alle.every((x) => x)) { let kn = k; const H: Action[] = []; for (const x of alle) { const c = lag.utstyr(x!, kn); H.push(...c.handlinger); kn = etter(kn, c.handlinger); } return { slag: 'handling', tekst: `Ta fram ${alle.map((x) => `${x!.antall > 1 ? `${x!.antall} ` : ''}${liten(x!.def.navn)}`).join(', ').replace(/, ([^,]*)$/, ' og $1')}`, handlinger: H }; }
+    // «et beger med 100 mL vann», «reagensrør med 5 mL kobbersulfat»
+    const med = /^(.+?)\s+(?:med|fylt med|som inneholder|with)\s+(.+)$/i.exec(rest), kar = med && finnUtstyrITekst(med[1]);
+    if (med && kar) { const o2 = /^(?:et|en|ei|\d)\s?/i.test(med[1]) ? null : finnObjekt(med[1], k), er = o2 && k.def(o2)?.bestemt?.toLowerCase() === med[1].toLowerCase() ? o2 : null; return lag.tilsett(med[2].split(/\s+(?:og|\+)\s+/i), { mal: er, nytt: er ? null : kar }, k) ?? ukjent(`Skjønte ikke «${med[2]}». Skriv for eksempel «${med[1]} med 100 mL vann».`); }
+    const e = /^(.+?)\s+(?:oppi|i|ned i|inn i|over|under|på)\s+(.+)$/i.exec(rest), ting = e && finnUtstyrITekst(e[1]);
+    const metall = e && /^(?:elektrode|foliehylse)$/.test(ting?.def.id ?? '') && !/elektrod|electrod|stav/i.test(e[1]) && !finnObjekt(e[2], k) && !finnUtstyrITekst(e[2]) && k.kjemi.tolk(e[1]).stoff && k.kjemi.tolk(e[2]).stoff;
+    if (e && ting && !metall) { if (/^(?:lakmuspapir|phpapir)$/.test(ting.def.id)) return lag.test(rest, k, hele)!; const p = lag.plasser(rest, k, delMal, hele); if (p && p.slag !== 'ukjent') return p; }
   }
-
-  let t = k.kjemi.tolk(hva);
-  // Målet var kanskje en del av navnet, eller så er ikke noe stoff kjent
-  if (!t.reagens && !t.stoff && hva !== rest) { const hele = k.kjemi.tolk(rest); if (hele.reagens) { t = hele; mal = null; nytt = null; } }
-  const alle = k.kjemi.tolkFlere?.(hva) ?? [], flere = alle.length > 1 && alle.every((x) => x.reagens) ? alle : undefined;
-  if (flere) t = flere[0];
-  if (!t.reagens) return t.stoff ? { slag: 'tilsett', tolkning: t, mal, malErValgt: false, handlinger: [] } : ukjent(t.feil ?? `Skjønte ikke «${hva}».`);
-  const o = mal ?? (nytt ? null : k.valgt?.mix ? k.valgt : null);
-  const ha = (til: ObjId): Action[] => (flere ?? [t]).map((x) => ({ a: 'tilsett', til, hva: x.reagens! }));
-  if (o && !o.mix) return ukjent(`${navn(o)} kan ikke ha innhold.`);
-  if (o) return { slag: 'tilsett', tolkning: t, flere, mal: o, malErValgt: !mal, handlinger: ha(o.id) };
-  if (nytt) { const id = k.nyId(nytt.def.id); return { slag: 'tilsett', tolkning: t, flere, mal: null, nyttMal: nytt, malErValgt: false, handlinger: [{ a: 'ta-fram', type: nytt.def.id, id, storrelse: nytt.storrelse }, ...ha(id)] }; }
-  return { slag: 'tilsett', tolkning: t, flere, mal: null, malErValgt: false, handlinger: [] };
+  const d = delMal(rest, k);
+  // Målet var kanskje en del av navnet
+  if (d.hva !== rest && !d.hva) { const t = k.kjemi.tolk(rest); if (!t.stoff) return ukjent(`Skriv hva som skal i ${d.mal ? iSetning(d.mal, k) : 'glasset'}, for eksempel «50 mL vann i ${d.mal ? iSetning(d.mal, k) : 'begeret'}».`); }
+  if (d.mal && !d.mal.mix) return ukjent(`${stor(iSetning(d.mal, k))} kan ikke ha innhold. Velg et glass, for eksempel «50 mL vann i begeret».`);
+  const til = { mal: d.mal, nytt: d.nytt };
+  if (/(?:^|\s)\+\s|\S\+\S*\s|\S\+[A-Z]/.test(d.hva) || (!d.mal && !d.nytt && /^(.+?)\s+(?:oppi|i|ned i|med|sammen med)\s+(.+)$/i.test(rest) && !k.kjemi.tolk(rest).reagens)) {
+    const m = /^(.+?)\s+(?:oppi|ned i|i|sammen med|med)\s+(.+)$/i.exec(d.hva), r = /\+/.test(d.hva) && !m ? lag.bland(d.hva, d.mal || d.nytt ? til : null, k) : m ? lag.bland(`${m[2]} + ${m[1]}`, d.mal || d.nytt ? til : null, k, 'i') : null;
+    if (r && r.slag !== 'ukjent') return r;
+  }
+  const flere = k.kjemi.tolkFlere?.(d.hva) ?? [], alleOk = flere.length > 1 && flere.every((x) => x.reagens);
+  const deler = alleOk ? null : d.hva.split(/\s*(?:,(?!\d)|\+|&|\s(?:og|and)\s)\s*/i).filter(Boolean);
+  const svar = lag.tilsett(alleOk ? flere : deler && deler.length > 1 && deler.every((x) => k.kjemi.tolk(x).stoff) ? deler : [d.hva], til, k, false, fram) ?? (d.hva !== rest ? lag.tilsett([rest], { mal: null, nytt: null }, k, false, fram) : null);
+  if (svar) return svar;
+  // Ikke noe stoff: skrivefeil i utstyr, et forsøk i håndboka, eller noe vi ikke har
+  const u = !verb || fram ? finnUtstyrITekst(rest, true) : null; if (u) return lag.utstyr(u, k);
+  const f = !verb ? finnForsok(rest, k) : null; if (f) return f;
+  const t = k.kjemi.tolk(d.hva), nar = !t.stoff && d.hva.length > 3 ? k.kjemi.sok(d.hva, { maks: 1 })[0] : undefined;
+  if (t.feil && /mengde|større enn|Så mye|Prosent|Temperatur|tungtløselig|løses ikke/i.test(t.feil)) return ukjent(t.feil);
+  if (/^[\d.,\s]+(?:ml|l|dl|cl|g|mg|gram|m|mol(?:\/l)?|dråper?|stk|%)?$/i.test(d.hva)) return ukjent('Hvilket stoff? Skriv navnet eller formelen også, for eksempel «50 mL saltsyre».');
+  const nv = nar && (nar.via ?? nar.stoff.navn), nn = nv && avstand(normaliser(d.hva.replace(/^[\d.,]+\s*\S+\s+/, '')), normaliser(nv), 3) <= Math.min(3, Math.ceil(d.hva.length / 4)) ? nv : ''; const bo = rest.length > 4 ? finnAlle(rest, k)[0] : null; if (bo && !nn) return { slag: 'velg', objekt: bo, handlinger: [] };
+  return ukjent(`Fant ikke «${d.hva || rest}».${nn ? ` Mente du «${nn}»?` : ''} Du kan skrive et stoff med mengde («50 mL 0,1 M saltsyre»), utstyr («250 mL beger») eller noe du vil gjøre («varm opp begeret»).`);
 }
 
 /** Hvilket ord som er under arbeid ved enden av teksten. */
 export function halvferdig(tekst: string, k: TolkKontekst): Halvferdig {
   let fra = 0;
-  const v = VERB.find(([re]) => re.test(tekst)); if (v) fra = v[0].exec(tekst)![0].length;
+  const v = VERB.find(([re]) => re.test(tekst) && /\s/.test(tekst.slice(re.exec(tekst)![0].trimEnd().length))); if (v) fra = v[0].exec(tekst)![0].length;
   const verb = v?.[1] ?? '';
   let etterPrep: number | null = null;
   for (const m of tekst.matchAll(PREP)) etterPrep = m.index + m[0].length;
-  if (etterPrep != null && etterPrep >= fra) { const foran = tekst.slice(fra, etterPrep).replace(/\s(?:oppi|opp i|ned i|over i|i|til|på|under)\s+$/i, ''); if (verb || k.kjemi.tolk(foran).stoff) return { fra: etterPrep, tekst: tekst.slice(etterPrep), venter: 'objekt' }; }
-  if (['rør', 'rist', 'fjern', 'tenn', 'slukk', 'les-av', 'løsne', 'velg', 'plasser', 'hell', 'pipetter', 'tøm'].includes(verb)) return { fra, tekst: tekst.slice(fra), venter: 'objekt' };
+  if (etterPrep != null && etterPrep >= fra) { const foran = tekst.slice(fra, etterPrep).replace(/\s(?:oppi|opp i|ned i|over i|i|til|på|under)\s+$/i, ''); if (verb || k.kjemi.tolk(foran).stoff) return { fra: etterPrep, tekst: tekst.slice(etterPrep), venter: 'objekt', verb }; }
+  if (/^(?:hell|pipetter)$/.test(verb)) { const m = MENGDE.exec(tekst.slice(fra)); if (m && /\d.*\s$/.test(m[0]) && !/^(?:fra|av)\b/i.test(tekst.slice(fra + m[0].length))) { fra += m[0].length; for (let i = 0; i < 3; i++) { const n = MENGDE.exec(tekst.slice(fra)); if (!n || !/\d.*\s$/.test(n[0])) break; fra += n[0].length; } return { fra, tekst: tekst.slice(fra), venter: 'stoff', verb }; } }
+  if (PAA_TING.has(verb)) return { fra, tekst: tekst.slice(fra), venter: 'objekt', verb };
   const start = fra;
-  for (let i = 0; i < 4; i++) { const m = MENGDE.exec(tekst.slice(fra)); if (!m || !m[0]) break; fra += m[0].length; const av = /^(?:av|med)\s+/i.exec(tekst.slice(fra)); if (av) fra += av[0].length; }
-  return { fra, tekst: tekst.slice(fra), venter: fra > start || verb === 'tilsett' ? 'stoff' : 'alt' };
+  for (let i = 0; i < 4; i++) { const m = MENGDE.exec(tekst.slice(fra)); if (!m || !m[0] || (!/\s$/.test(m[0]) && !/\d/.test(m[0])) || (fra === start && !/^(?:\d|ca|omtrent|en |ett |et |to |tre |fire |fem |noen |litt )/i.test(m[0]))) break; if (/^[\d.,]+$/.test(m[0]) && fra + m[0].length === tekst.length) break; fra += m[0].length; const av = /^(?:av|med)\s+/i.exec(tekst.slice(fra)); if (av) fra += av[0].length; }
+  return { fra, tekst: tekst.slice(fra), venter: fra > start || verb === 'tilsett' || verb === 'bland' || verb === 'løs' ? 'stoff' : 'alt', verb };
 }

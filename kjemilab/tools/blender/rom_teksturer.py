@@ -54,10 +54,10 @@ def flekker(n, antall, r0, r1, h=None):
     return a
 
 def benk():
-    # Lys grå kompaktlaminat (TopLab-type): fin spetting med noen større korn. 1024 px = 0,40 m.
-    n = 1024; c = np.ones((n, n, 3), np.float32) * srgb(188, 190, 188)
-    c *= (1 + .014 * stoy(n, .8) + .010 * stoy(n, 2.5))[..., None]
-    for ant, r0, r1, col, st in ((9000, .5, 1.3, (146, 149, 150), .6), (5600, .5, 1.6, (221, 222, 219), .6), (900, 1.4, 3.0, (160, 163, 164), .55), (620, 1.3, 2.8, (212, 213, 210), .5), (1500, .6, 1.5, (92, 96, 99), .55), (130, 1.4, 2.4, (112, 116, 119), .5)):
+    # Middels grå kompaktlaminat (TopLab-type): tett spetting i lyst og mørkt med noen større korn. 1024 px = 0,40 m.
+    n = 1024; c = np.ones((n, n, 3), np.float32) * srgb(149, 152, 153)
+    c *= (1 + .020 * stoy(n, .8) + .016 * stoy(n, 2.5) + .012 * stoy(n, 9))[..., None]
+    for ant, r0, r1, col, st in ((11000, .5, 1.4, (104, 108, 111), .6), (8200, .5, 1.6, (190, 192, 190), .6), (1500, 1.3, 3.0, (118, 122, 124), .55), (1250, 1.2, 2.9, (182, 184, 181), .55), (2600, .6, 1.6, (58, 61, 64), .6), (260, 1.4, 2.6, (70, 74, 78), .6), (420, .9, 2.0, (216, 217, 214), .6)):
         m = flekker(n, ant, r0, r1)[..., None] * st; c = c * (1 - m) + srgb(*col) * m
     skriv('benk_farge', c)
     # Bruksspor: 2048 × 745 dekker hele platen (2,2 × 0,8 m), uten gjentakelse. Ruhet er lineær: høyere = mattere.
@@ -81,10 +81,10 @@ def benk():
     drypp = np.zeros((h, w), np.float32)      # inntørkede dråper: lys kant
     for _ in range(70):
         x, y, R = random.uniform(0, w), random.uniform(0, h), random.uniform(1.5, 7); q = np.hypot(xx - x, yy - y); drypp = np.maximum(drypp, np.exp(-((q - R) / 1.1) ** 2) * random.uniform(.2, .8) + (q < R) * .15)
-    r = .30 + .022 * big + .022 * klut + .16 * (fing - fing.mean()) + .20 * rip + .10 * stov + .10 * (tork - tork.mean()) + .14 * ring + .12 * drypp
-    skriv('benk_ruhet', np.clip(r, .19, .7))
+    r = .255 + .034 * big + .040 * klut + .20 * (fing - fing.mean()) + .26 * rip + .13 * stov + .13 * (tork - tork.mean()) + .17 * ring + .15 * drypp
+    skriv('benk_ruhet', np.clip(r, .15, .7))
     # Misfarging i tre farger: slitt sone midt på, svake kjemikalieflekker, en svimerke og grå skygge der det tørkes minst
-    f = np.ones((h, w, 3), np.float32); f *= (1 - .012 * np.clip(big + .4, 0, 3) - .05 * ring - .06 * rip - .05 * stov - .03 * drypp + .006 * klut)[..., None]
+    f = np.ones((h, w, 3), np.float32); f *= (.905 - .034 * np.clip(big, -1.3, 2.2) - .05 * ring + .10 * rip + .07 * stov + .04 * drypp + .012 * klut)[..., None]
     kantd = np.minimum(np.minimum(xx, w - xx), np.minimum(yy, h - yy)); f *= (1 - .035 * np.exp(-kantd / 60))[..., None]
     ujevn = felt(9, 3)
     for x, y, R, col, st in ((.205, .30, 26, (.62, .52, .40), .22), (.70, .22, 17, (.55, .70, .88), .30), (.83, .62, 21, (.80, .72, .50), .24), (.36, .80, 11, (.62, .50, .60), .26), (.565, .13, 34, (.86, .82, .70), .22), (.09, .70, 30, (.80, .82, .84), .3), (.47, .55, 9, (.58, .48, .38), .16), (.93, .28, 15, (.45, .42, .40), .22)):
