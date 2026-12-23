@@ -187,8 +187,8 @@ const tests = {
   },
 
   'verdenene henger sammen'() {
-    assert.equal(LEVELS.length, 20); assert.equal(EVIL, 5);
-    assert.deepEqual(LEVELS.map((_, i) => lastInWorld(i)).flatMap((x, i) => (x ? [i] : [])), [4, 9, 14, 19]);
+    assert.equal(LEVELS.length, 25); assert.equal(EVIL, 5);
+    assert.deepEqual(LEVELS.map((_, i) => lastInWorld(i)).flatMap((x, i) => (x ? [i] : [])), [4, 9, 14, 19, 24]);
   },
 };
 

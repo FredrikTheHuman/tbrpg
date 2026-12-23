@@ -37,7 +37,7 @@ export default {
 
 // Vinduene i den rekkefølgen de slukker: ovenfra og ned. Øynene er sist
 const OFF = { rute: [3.25, 3.4, 4.0, 4.15, 4.6, 4.75, 5.45, 5.6], smil: [4.95, 5.0, 5.05, 5.1, 5.15, 5.2, 5.25, 5.3, 5.35] };
-const tuster = (k, i, x, y, size, o = {}) => { const { t } = k, char = k.cast[i].char; k.snack(i, x, y, { size, hat: false, ...o }); sengehaar(k.c, char, x, y, size, t, i, o); natthue(k.c, char, x, y, size, t + i, { ...o, skeiv: (hash(i + 2) - 0.5) * 1.8 }); if (i === k.n - 1) skjerf(k.c, char, x, y, size, t, o); };
+export const tuster = (k, i, x, y, size, o = {}) => { const { t } = k, char = k.cast[i].char; k.snack(i, x, y, { size, hat: false, ...o }); sengehaar(k.c, char, x, y, size, t, i, o); natthue(k.c, char, x, y, size, t + i, { ...o, skeiv: (hash(i + 2) - 0.5) * 1.8 }); if (i === k.n - 1) skjerf(k.c, char, x, y, size, t, o); };
 
 function yard(k) {
   const { t, c, n } = k, s = Math.min(k.size, n > 6 ? 58 : 74), hero = n - 1, late = t > STILLE, on = ramp(t, ALLE, ALLE + 0.1), one = ramp(t, ETT, ETT + 0.14), joy = ramp(t, ALLE + 0.1, ALLE + 0.35), dim = 1 - ramp(t, NED, OYNE - 0.2, ease.jevn), pop = hop(t, 0.26, 0.6);

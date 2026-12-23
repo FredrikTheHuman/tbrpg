@@ -15,6 +15,7 @@
 import { WORLD2 } from './world2.js';
 import { WORLD3 } from './world3.js';
 import { WORLD4 } from './world4.js';
+import { WORLD5 } from './world5.js';
 
 const T = 40;
 const by = (n, ...v) => v[Math.min(n, v.length) - 1];   // by(n, for1, for2, for3, ...)
@@ -208,6 +209,8 @@ LEVELS.push(...WORLD2);
 LEVELS.push(...WORLD3);
 // Verden 4, «Hotell Bare Hyggelig»: å dø er bare en overnatting til. Reglene ligger i hotel.js.
 LEVELS.push(...WORLD4);
+// Verden 5, «Over skyene»: ingen dør her oppe. Reglene ligger i sky.js.
+LEVELS.push(...WORLD5);
 
 // Er dette det siste brettet i sin verden? Da er det premieutdeling, ikke «neste brett».
 export const lastInWorld = i => !LEVELS[i + 1] || (LEVELS[i + 1].world || 1) !== (LEVELS[i].world || 1);

@@ -19,7 +19,7 @@ export const CODE_ALPHABET = 'BCDFGHJKLMNPRSTVXZ';
 const PREFIX = 'snackpark-v1-';
 // One number for the whole release: raise it here and in index.html (?v=) every time something new goes out.
 // The files are then fetched anew, and a page that is still open with the old ones is told to reload.
-export const VERSION = 10;
+export const VERSION = 11;
 const NAME_MAX = 14;
 const NO_NAME = 'Spiller';
 const CHAR_COUNT = 12;
@@ -55,6 +55,7 @@ const QUEUE_GOOD = 100;
 const GAP_MAX = 500; // even the slowest guest gets two a second,
 const GAP_DRAIN = 1500; // but not while more than a second of old ones is on its way
 const EVENT_REPEATS = 4; // an event rides along with this many snapshots
+const EVENT_FEW = { band: 2 }; // world 5: ten people leave a ribbon with every jump. A lost one is only a puff, so two rides are enough
 const EVENT_AGE_MAX = 800;
 
 const TEXT = {
@@ -411,14 +412,14 @@ function applyRows(base, changed) {
   return rows;
 }
 
-// Events are nearly always { type, x, y }; those travel as three values. World 2 adds cause and who.
+// Events are nearly always { type, x, y }; those travel as three values. World 2 adds cause and who, world 5 often only who.
 function packEvent(event) {
   const { type, x, y, cause, who, ...more } = event ?? {};
   const plain = typeof type === 'string' && Number.isFinite(x) && Number.isFinite(y) && !Object.keys(more).length;
-  if (plain && cause && who) return [type, Math.round(x), Math.round(y), cause, who];
+  if (plain && who && (cause || cause === undefined)) return [type, Math.round(x), Math.round(y), cause || '', who];
   return plain && !cause && !who ? [type, Math.round(x), Math.round(y)] : [event];
 }
-const unpackEvent = ([a, x, y, cause, who]) => (typeof a === 'string' ? { type: a, x, y, ...(who ? { cause, who } : {}) } : a);
+const unpackEvent = ([a, x, y, cause, who]) => (typeof a === 'string' ? { type: a, x, y, ...(cause ? { cause } : {}), ...(who ? { who } : {}) } : a);
 
 // Prepares a message once for all receivers. Events are numbered per receiver so that a lost
 // packet does not lose a sound.
@@ -506,7 +507,7 @@ function createSender(link) {
     seq++;
     const now = Date.now();
     recent = recent.filter((e) => e.sends < EVENT_REPEATS && Math.abs(now - e.at) < EVENT_AGE_MAX);
-    for (const event of packed.events) recent.push({ id: ++eventId, event, sends: 0, at: now });
+    for (const event of packed.events) recent.push({ id: ++eventId, event, sends: EVENT_REPEATS - (EVENT_FEW[event[0]] || EVENT_REPEATS), at: now });
     recent = recent.slice(-32);
     const events = JSON.stringify(recent.map((e) => [e.id, ...e.event]));
     clearTimeout(tailTimer);

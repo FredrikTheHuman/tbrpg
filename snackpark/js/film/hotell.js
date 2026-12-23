@@ -8,7 +8,7 @@
 //     smil     -1..1 hvilken vei vinduene i munnen bøyer. prat: true mens det snakker. kinn: 0..1
 //     skilt    0..1 hvor mange av bokstavene som er tent. dor: 0..1 hvor åpen inngangen er, inni(c) tegner det som er i den
 //     pust     0..1 full av luft, vri: -1..1 vrikker på seg. tak: hvor mye snø det er på taket. istapp, tarer: 0..1
-//     bein     0..1 reiser seg på to rør med tøfler. ga: takten den går i. kl: [time, minutt]
+//     bein     0..1 reiser seg på to rør med tøfler. ga: takten den går i. kl: [time, minutt]. glans: 0 uten skinnet rundt huset
 //   HOTELL: målene, for den som skal zoome inn eller løpe ut
 //   hanske(c, x, y, s, opts)  en hvit hanske med messingknapp. pose: en av HAND, eller ['apen', 'flat', 0..1]
 import { TAU, IN, WH, FONT, clamp, mix, hash, ink, fill, box, disc, line, poly, put, faded, tone, heart, MIENER } from './kit.js';
@@ -21,11 +21,11 @@ export const HOTELL = { hoyde: 350, bredde: 210, dor: { w: 104, h: 122 }, oye: [
 const NAVN = [['Hotell', '#FFD3DC'], ['Bare', '#FFE9A0'], ['Hyggelig', '#FFE9A0']];
 
 // ---------------------------------------------------------------- huset utenfra
-export function hotell(k, x, y, { z = 1, lys = 1, tent = lys, apen = 1, look = [0, 0], brow = -0.15, smil = 1, prat = false, kinn = lys, skilt = lys, dor = 0, inni, pust = 0, vri = 0, tak = 1, istapp = 0, tarer = 0, bein = 0, ga = 0, kl = [5, 30] } = {}) {
+export function hotell(k, x, y, { z = 1, lys = 1, tent = lys, apen = 1, look = [0, 0], brow = -0.15, smil = 1, prat = false, kinn = lys, skilt = lys, dor = 0, inni, pust = 0, vri = 0, tak = 1, istapp = 0, tarer = 0, bein = 0, ga = 0, kl = [5, 30], glans = 1 } = {}) {
   const { c, t } = k, L = (a, b) => tone(a, b, lys), on = typeof tent === 'function' ? (n, i) => clamp(tent(n, i)) : () => clamp(tent), B = HOTELL.bredde, T = -HOTELL.hoyde, D = HOTELL.dor;
   const mint = L('#4B5F8E', H.mint), mint2 = L('#526898', '#DDF3E8'), krem = L('#7780AE', H.krem), gull = L('#7A6C82', H.messing), plomme = L('#38345F', '#8F79C2'), snow = L('#AEB9DF', '#FFFEFA'), step = (s) => Math.max(0, Math.sin(ga + (s > 0 ? Math.PI : 0)));
   put(c, x, y, () => {
-    if (lys > 0.02) lysende(c, () => skinn(c, 0, -230, 470, '#FFB86A', 0.3 * lys));
+    if (lys * glans > 0.02) lysende(c, () => skinn(c, 0, -230, 470, '#FFB86A', 0.3 * lys));
     if (bein > 0.01) for (const d of [-1, 1]) { // to rør og to tøfler
       const up = step(d) * 26 * bein, fx = d * 104 + (step(d) - 0.3) * 18 * bein; line(c, 25, IN, d * 104, -(LEG + 2) * bein - 4, fx, -12 - up); line(c, 14, gull, d * 104, -(LEG + 2) * bein - 4, fx, -12 - up); line(c, 4, WH, d * 104 - 3, -(LEG + 2) * bein, fx - 3, -18 - up);
       put(c, fx + 10, -up, () => { c.beginPath(); c.moveTo(-34, 0); c.quadraticCurveTo(-38, -26, -6, -26); c.quadraticCurveTo(44, -24, 46, -4); c.quadraticCurveTo(46, 2, 38, 2); c.lineTo(-28, 2); c.closePath(); fill(c, H.lilla, 6); disc(c, 14, -25, 10, H.rosa, 5); }, -up * 0.008);

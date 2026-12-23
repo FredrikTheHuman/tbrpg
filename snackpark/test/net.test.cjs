@@ -1061,6 +1061,59 @@ const tests = {
     ].join('\n      ');
   },
 
+  // Verden 5: prøven over blir stående nær starten av brettet. Her flyttes alle ti til hver hvileplass etter tur, og hamrer i vei der også
+  async 'bilder pakkes ut likt oppover hele verden 5 med ti'() {
+    const own = (name) => import(require('url').pathToFileURL(path.join(ROOT, 'js', name)).href);
+    const [sim, { LEVELS }] = [await own('sim.js'), await own('levels.js')];
+    const source = fs.readFileSync(path.join(ROOT, 'js/net.js'), 'utf8') + '\nexport { createPacker, createSender, createReceiver };';
+    const inner = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+    let seed = 5;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const ten = Array.from({ length: 10 }, (_, i) => ({ id: `p${i + 1}`, name: 'x', char: i }));
+    const out = [];
+    for (let level = LEVELS.findIndex((L) => L.world === 5); LEVELS[level]?.world === 5; level++) {
+      const state = sim.createState(level, ten, { seed: 5 });
+      const pack = inner.createPacker();
+      let got;
+      const receive = inner.createReceiver((m) => { got = m.s; });
+      const fast = [];
+      const send = inner.createSender({
+        open: true, fastOk: true, buffered: () => 0, fastReady: () => true, fastBuffered: () => 0,
+        sendReliable: (t) => receive(JSON.parse(t)),
+        sendFast: (t) => fast.push(t.length) && receive(JSON.parse(t)),
+      });
+      const rests = state.objects.filter((o) => o.type === 'hvile').map((o) => o.id);
+      const inputs = {};
+      let events = [];
+      for (let t = 1; t <= rests.length * 900 && state.status !== 'won'; t++) {
+        if (t % 900 === 0) {
+          const o = state.objects.find((q) => q.id === rests[t / 900]);
+          if (o) for (const p of state.players) Object.assign(p, { x: o.x + 20 + p.seat * 30, y: o.y - 120, ride: '', away: 0 });
+        }
+        for (const p of state.players) {
+          const k = (inputs[p.id] ||= {});
+          if (random() < 0.05) { const v = random(); k.left = v < 0.3; k.right = v > 0.4; }
+          k.jump = (t + p.seat * 7) % 40 < 10;
+        }
+        sim.step(state, inputs);
+        events.push(...state.events);
+        if (t % 2) continue;
+        const { events: _, ...snap } = sim.snapshot(state);
+        send(pack({ type: 'snap', s: { ...snap, events } }));
+        events = [];
+        const { events: __, ...seen } = got;
+        assert.deepStrictEqual(seen, rounded(snap));
+      }
+      const mean = Math.round(fast.reduce((a, b) => a + b, 0) / fast.length);
+      const big = fast.filter((n) => n > 1150).length / fast.length;
+      out.push(`${level + 1}: ${mean}/${Math.max(...fast)}, ${(big * 100).toFixed(1)} % over 1150`);
+      assert.ok(mean < 1000, out.at(-1));
+      assert.ok(big < 0.12, out.at(-1)); // et slikt bilde går i to pakker. Det tåles, men ikke som det vanlige
+      assert.ok(Math.max(...fast) < 1500, out.at(-1));
+    }
+    return out.join(' · ');
+  },
+
   // Det mest krevende brettet i verden 2, målt på de ferdige brettene
   async 'ti: båndbredde på det verste brettet i verden 2'() {
     const own = (name) => import(require('url').pathToFileURL(path.join(ROOT, 'js', name)).href);

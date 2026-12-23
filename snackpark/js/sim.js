@@ -12,6 +12,7 @@ import { setupHazards, stepHazards, settleHazards, danger, bounce, leaveRest, ca
 import { present, passes, holds, takeSeat, leaveSeat, hash } from './folk.js';
 import { traits } from './traits.js';
 import { HOTEL } from './hotel.js';
+import { SKY } from './sky.js';
 import { setupMarket, stepMarket, lateMarket, settleMarket, useSim, greet, joinCp, spill, revive, handOut, leap, strength, weight, mayPress, pressers, scale, noodleIn, marketPlayer, marketRow, faceRow, tie } from './market.js';
 
 export const TICK = 1 / 60;
@@ -34,8 +35,8 @@ const PITY = 15, AGAIN = 8;            // så mange dødsfall uten framgang gir 
 const ASLEEP = 1200;                   // har man ikke rørt seg på så lenge, kan man ikke holde på nøkkelen
 const FLOAT = 980;                     // badringen spretter opp av sjokoladen med denne farten
 
-// Reglene til verden 4, og senere verden 5 (sky: SKY). Hva modulen må kunne, står øverst i hotel.js.
-const MODULES = { hotel: HOTEL };
+// Reglene til verden 4 og 5. Hva modulen må kunne, står øverst i hotel.js og sky.js.
+const MODULES = { hotel: HOTEL, sky: SKY };
 const moduleOf = tr => MODULES[Object.keys(MODULES).find(k => tr[k])] || null;
 
 const NOTSOLID = { choco: 1 };
@@ -676,7 +677,7 @@ export function snapshot(s) {
     players: s.players.map(p => ({ id: p.id, name: p.name, char: p.char, x: p.x, y: p.y, vx: R(p.vx) || 0, vy: R(p.vy) || 0, face: p.face, ground: p.ground, hasKey: p.hasKey, done: p.done, deaths: p.deaths, ...(s.hard ? { safe: p.safe > 0, ring: p.ring } : s.market ? marketPlayer(s, p) : s.mod ? s.mod.playerRow(s, p) : {}) })),
     objects: s.objects.map(o => s.mod && s.mod.owns(o) ? s.mod.row(o, s) : o.f ? { ...hazardRow(o), ...(s.mod ? { off: o.off ? 1 : 0 } : {}) } : o.k ? marketRow(o) : ({ id: o.id, type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, need: o.need, have: o.have, on: !!o.on, color: o.color, ...(o.def.mode ? { mode: o.def.mode } : {}), ...(o.type === 'block' ? { stop: o.stop } : {}), ...(s.market ? faceRow(o) : {}), ...(o.type === 'button' ? buttonRow(s, o) : {}), ...(s.mod ? { off: o.off ? 1 : 0 } : {}) })).concat(s.hard || s.market ? looseRows(s) : []),
     key: s.key ? { x: R(s.key.x), y: R(s.key.y), holder: s.key.holder } : null,
-    door: { x: s.door.x, y: s.door.y, w: s.door.w, h: s.door.h, open: s.door.open, ...(s.door.flee ? { st: s.door.st, i: s.door.i } : {}) },
+    door: { x: s.door.x, y: s.door.y, w: s.door.w, h: s.door.h, open: s.door.open, ...(s.door.flee ? { st: s.door.st, i: s.door.i } : {}), ...(s.door.hidden !== undefined ? { hidden: s.door.hidden ? 1 : 0 } : {}) },
     ...(s.hard ? { cp: s.gcp } : s.market ? { tie: tie(s) } : s.mod ? s.mod.top(s) : {}),
     events: s.events.map(e => ({ ...e })),
   };

@@ -5,6 +5,7 @@ import { LEVELS } from './levels.js';
 import { topCause, causeLabel, evilTitles, hotelTitles } from './causes.js';
 import { danceStep, portraitPose } from './flair.js';
 import { kindTitles } from './deeds.js';
+import { skyTitles } from './deeds5.js';
 
 export const $ = (id) => document.getElementById(id);
 export const MAX = 10;
@@ -18,7 +19,7 @@ export function el(tag, cls, text) {
 }
 
 // ---------- valg av brett, gruppert etter verden ----------
-export const WORLDS = { 1: 'Snack Park', 2: 'Det onde kjøkkenet', 3: 'Nattmarkedet', 4: 'Hotell Bare Hyggelig' };
+export const WORLDS = { 1: 'Snack Park', 2: 'Det onde kjøkkenet', 3: 'Nattmarkedet', 4: 'Hotell Bare Hyggelig', 5: 'Over skyene' };
 export const worldOf = (level) => LEVELS[level]?.world || 1;
 export function fillLevels(select, chosen = 0) {
   const groups = Object.entries(WORLDS).map(([nr, name]) => {
@@ -149,10 +150,12 @@ export function rank(players) {
 
 // onPick: gjør navnene på de andre til knapper (verten kan gi noen en pause)
 // market: verden 3. Da handler titlene om hva hver enkelt gjorde for de andre (p.did)
+// sky: verden 5. Titlene etter det man gjorde mest av (p.did5)
 // hotel: verden 4. Titlene etter hva man overnattet av (p.by4)
+// count: tallet til høyre. Over skyene dør ingen, og en rad med nuller sier ingenting
 // evil: verden 2. Da står det også hva hver enkelt har dødd mest av: p.by i romtilstanden, p.top i bildene
-export function showBoard(root, players, meId, { here = false, titles = false, onPick = null, evil = false, market = false, hotel = false } = {}) {
-  const evilNames = titles && (evil || market || hotel) ? (evil ? evilTitles : hotel ? hotelTitles : kindTitles)(players.filter((p) => p.on !== false)) : null;
+export function showBoard(root, players, meId, { here = false, titles = false, onPick = null, evil = false, market = false, hotel = false, sky = false, count = true } = {}) {
+  const evilNames = titles && (evil || market || hotel || sky) ? (evil ? evilTitles : hotel ? hotelTitles : sky ? skyTitles : kindTitles)(players.filter((p) => p.on !== false)) : null;
   root.classList.toggle('board--why', evil && !titles);
   root.replaceChildren(...rank(players).map((p) => {
     const li = el('li', 'board__row');
@@ -173,9 +176,11 @@ export function showBoard(root, players, meId, { here = false, titles = false, o
     const pic = portrait(el('canvas', 'board__pic'), p.char, { size: 54, dance: titles && !p.gone && 0.2, choco: titles && !!p.most && !hotel, halo: titles && !!p.least });
     li.append(pic, name);
     if (here && p.here > 0) li.append(el('span', 'board__add', `+${p.here}`));
-    const n = el('b', 'board__n', String(p.deaths));
-    n.setAttribute('aria-label', `dødd ${times(p.deaths)}`);
-    li.append(n);
+    if (count) {
+      const n = el('b', 'board__n', String(p.deaths));
+      n.setAttribute('aria-label', `dødd ${times(p.deaths)}`);
+      li.append(n);
+    }
     return li;
   }));
 }

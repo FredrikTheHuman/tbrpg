@@ -29,6 +29,11 @@ export const LYDER = {
   bjeller: (a, t) => [0, 0.17, 0.34].forEach((q, i) => a.hiss(a.out, t + q, 0.07, i ? 0.08 : 0.11, 'highpass', 6500)),
   slurp: (a, t) => { a.tone(a.out, t, 160, 0.38, 0.2, { to: 880 }); a.tone(a.out, t + 0.4, 700, 0.07, 0.2, { type: 'triangle', to: 420 }); },
   varm: (a, t) => [60, 64, 67, 72, 76].forEach((m, i) => { a.tone(a.out, t + i * 0.05, a.freq(m), 1.5, 0.07, { type: 'triangle', attack: 0.05 }); }), // en god akkord
+  // over skyene
+  gjesp: (a, t, e) => { const h = e.hoy || 1; a.tone(a.out, t, 230 * h, 0.42, 0.13, { type: 'triangle', to: 430 * h, attack: 0.12 }); a.tone(a.out, t + 0.36, 420 * h, 0.55, 0.12, { type: 'triangle', to: 170 * h, attack: 0.05 }); a.hiss(a.out, t + 0.1, 0.7, 0.03, 'bandpass', 900 * h); },
+  pust: (a, t, e) => { const h = e.hoy || 1; a.hiss(a.out, t, 0.42, 0.14, 'bandpass', 620 * h); a.tone(a.out, t, 170 * h, 0.4, 0.09, { to: 390 * h, attack: 0.16 }); }, // et hus som trekker pusten
+  prrt: (a, t, e) => { const h = e.hoy || 1; for (let i = 0; i < 6; i++) a.tone(a.out, t + i * 0.048, (250 - i * 13 + (i % 2) * 34) * h, 0.05, 0.09, { type: 'triangle', attack: 0.008 }); a.hiss(a.out, t, 0.3, 0.04, 'lowpass', 800); }, // snyter seg
+  fugl: (a, t, e) => { const h = e.hoy || 1; [[0, 1900, 2500], [0.13, 2300, 1900], [0.24, 2100, 2800]].forEach(([q, f, to]) => a.tone(a.out, t + q, f * h, 0.09, 0.045, { to: to * h, attack: 0.02 })); },
   // hotellet
   klokke: (a, t, e) => { const g = e.g || 1, f = a.freq(e.m || 79); [[1, 1.3, 0.15], [2, 0.8, 0.05], [2.76, 0.34, 0.03]].forEach(([q, d, v]) => a.tone(a.out, t, f * q, d, v * g, { type: q > 1 ? 'sine' : 'triangle' })); }, // stemmen til huset: messing, to toner opp eller to ned
   tikk: (a, t, e) => { const h = e.hoy || 1; a.tone(a.out, t, 520 * h, 0.05, 0.13, { type: 'triangle', to: 360 * h }); a.hiss(a.out, t, 0.03, 0.05, 'bandpass', 2000); }, // en bryter

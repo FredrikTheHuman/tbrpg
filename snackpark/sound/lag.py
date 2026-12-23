@@ -1,15 +1,19 @@
 # Lager lyder.mp3 og kartet over den (den merkede blokka nederst i js/audio2.js).
 #   python3 snackpark/sound/lag.py [mappe for enkeltlyder som wav]
 # Verden 4 har sin egen fil, så de gamle lydene ikke røres: med BOK=hotell foran lages hotell.mp3 av oppskrifter4.py, og kartet havner i js/audio4.js.
+# Verden 5 likedan: BOK=himmel lager himmel.mp3 av oppskrifter5.py, og kartet havner i js/audio5.js.
 # Trenger numpy, scipy, fluidsynth, ffmpeg og FluidR3_GM.sf2 (LYDBANK=<fil> om den ligger et annet sted).
 import os, re, sys, wave, subprocess
 from pathlib import Path
 from verktoy import *
-HOTELL = os.environ.get('BOK') == 'hotell'
+HOTELL = os.environ.get('BOK') == 'hotell'; HIMMEL = os.environ.get('BOK') == 'himmel'
 if HOTELL: import oppskrifter4 as oppskrifter
+elif HIMMEL: import oppskrifter5 as oppskrifter
 else: import oppskrifter
 
-HERE = Path(__file__).resolve().parent; JS = HERE.parent / 'js' / ('audio4.js' if HOTELL else 'audio2.js'); FIL = 'hotell.mp3' if HOTELL else 'lyder.mp3'; NAVN = 'SPRITE4' if HOTELL else 'SPRITE'; out = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+HERE = Path(__file__).resolve().parent; JS = HERE.parent / 'js' / ('audio4.js' if HOTELL else 'audio2.js'); FIL = 'hotell.mp3' if HOTELL else 'lyder.mp3'; NAVN = 'SPRITE4' if HOTELL else 'SPRITE'
+if HIMMEL: JS = HERE.parent / 'js' / 'audio5.js'; FIL = 'himmel.mp3'; NAVN = 'SPRITE5'
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 only = sys.argv[2] if len(sys.argv) > 2 else ''
 def build(final):
     made = {}
@@ -29,7 +33,7 @@ if only: sys.exit()
 
 # Fila er flere små mp3-er etter hverandre. Da pakkes de ut én og én, og ingen av dem får bildet til å hakke på en treg telefon.
 # Hver del begynner med et merke på nøyaktig 100 ms. Nettlesere legger på ulik stillhet foran en mp3, og audio.js måler den på merket.
-PARTS = 3 if HOTELL else 8; share = sum(len(x) for x in made.values()) / PARTS; parts, used = [{}], 0
+PARTS = 3 if HOTELL else 6 if HIMMEL else 8; share = sum(len(x) for x in made.values()) / PARTS; parts, used = [{}], 0
 for n, x in made.items():
     if used >= share * len(parts) and len(parts) < PARTS: parts.append({})
     parts[-1][n] = x; used += len(x)

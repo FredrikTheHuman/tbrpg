@@ -533,6 +533,12 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
 .screen--finale.is-hotel { --ray1: #8FCBB2; --ray2: #A3D5BE; }
 .is-hotel .win__title { color: #6B4FA8; }
 .is-hotel .board--titles .board__row.is-most { background: #6B4FA8; } .is-hotel .board--titles .board__row.is-most :is(small, .board__n) { color: #E9DEFF; }
+/* verden 5: sola er oppe */
+.screen--start.is-morning { --ray1: #FFD27A; --ray2: #FFDF9C; }
+.screen--start.is-morning::before { background: radial-gradient(circle at 50% 100%, #FFF8DC 0 24vmin, #FFE9A0 24.4vmin 31vmin, rgba(255, 233, 160, 0) 78vmin), repeating-conic-gradient(from 6deg at 50% 100%, var(--ray1) 0 12deg, var(--ray2) 12deg 24deg); }
+.screen--finale.is-sky { --ray1: #FFD98A; --ray2: #FFE7B0; }
+.is-sky .win__title { color: #C4562B; }
+.is-sky .board--titles .board__row.is-most { background: #C4562B; } .is-sky .board--titles .board__row.is-most :is(small, .board__n) { color: #FFEBD2; }
 .role { background: #FFF3C9; }
 /* dødslista med hva de døde mest av: to linjer på hver */
 .board--why .board__row { height: 44px; line-height: 1.12; }

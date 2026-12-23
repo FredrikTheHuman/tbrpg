@@ -11,10 +11,13 @@ import stjerna from './stjerna.js';
 import hotellet from './hotellet.js';
 import glimta from './glimta.js';
 import utsjekket from './utsjekket.js';
+import overskyene from './overskyene.js';
+import glimtb from './glimtb.js';
+import morgen from './morgen.js';
 
-export const FILMS = { intro, kjokkenet, forklaringen, markedet, stjerna, hotellet, glimta, utsjekket };
-const BEFORE = { 1: 'intro', 2: 'kjokkenet', 3: 'markedet', 4: 'hotellet' }, AFTER = { 2: 'forklaringen', 3: 'stjerna', 4: 'utsjekket' };
-const MID = { bakdeg: 'glimta' }; // etter dette brettet (id), på vei til det neste
+export const FILMS = { intro, kjokkenet, forklaringen, markedet, stjerna, hotellet, glimta, utsjekket, overskyene, glimtb, morgen };
+const BEFORE = { 1: 'intro', 2: 'kjokkenet', 3: 'markedet', 4: 'hotellet', 5: 'overskyene' }, AFTER = { 2: 'forklaringen', 3: 'stjerna', 4: 'utsjekket', 5: 'morgen' };
+const MID = { bakdeg: 'glimta', nordlys: 'glimtb' }; // etter dette brettet (id), på vei til det neste
 
 const world = (i) => LEVELS[i]?.world || 1;
 // Filmen som hører til rett før dette brettet, eller rett etter at det er klart. '' når det ikke er noen.

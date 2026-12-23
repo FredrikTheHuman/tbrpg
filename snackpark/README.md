@@ -1,6 +1,6 @@
 # Snack Park
 
-Et lite samarbeidsspill i nettleseren for 2 til 10 spillere. Alle er hver sin japanske snacks, og brettene må løses sammen: fem koselige, fem i det onde kjøkkenet for dem som liker å dø, fem på Nattmarkedet for dem som liker å hjelpe hverandre, og fem på et fjellhotell som bare vil hjelpe. Hver spiller bruker sin egen telefon eller PC. Ingen kontoer og ingen installasjon.
+Et lite samarbeidsspill i nettleseren for 2 til 10 spillere. Alle er hver sin japanske snacks, og brettene må løses sammen: fem koselige, fem i det onde kjøkkenet for dem som liker å dø, fem på Nattmarkedet for dem som liker å hjelpe hverandre, fem på et fjellhotell som bare vil hjelpe, og fem over skyene, der sola har forsovet seg. Hver spiller bruker sin egen telefon eller PC. Ingen kontoer og ingen installasjon.
 
 ## Slik spiller dere
 
@@ -24,6 +24,8 @@ Føles det tregt? Sett dere nær ruteren, og bruk 5 GHz-nettet hvis dere har to 
 
 **Hotell Bare Hyggelig** (verden 4) har aldri hatt gjester før, og vil så gjerne hjelpe. Å dø er en overnatting: man våkner i senga med en gang, og telleren viser en måne i stedet for et spøkelse. Senga kan dyttes, noen ser det de andre ikke ser, en and passer på at ingen løper, og på det siste brettet går de siste sekundene deres i reprise. Dit kommer man fra rommet eller fra premieutdelingen i verden 3. Hintet på et brett vises én gang. Etterpå svarer spørsmålstegnet uten ord: en hvit hanske viser hvordan. **Hopp over brettet** kommer etter åtte minutter på et brett, eller fire uten framgang. Dødsfall teller ikke her.
 
+**Over skyene** (verden 5) er slutten på hele spillet. Her kan ingen dø: faller man, blir det et poff og en fnising, og så står man der man sto. Hotellet er en ballong som styres med rompa, hikke smitter, hoppet ditt blir en bro av nordlys for de andre, en av dere har døra på ryggen, og til slutt skal sola vekkes og takkes. Kommer én opp, kommer alle opp: det ruller ut en stige, og en liten sky henter den som blir igjen. Spørsmålstegnet og **Hopp over brettet** virker som på hotellet. Dit kommer man fra rommet eller fra premieutdelingen i verden 4. Etter det siste brettet går det rett over i den siste filmen, og den som har fått sola opp, får morgen på forsiden også.
+
 **Får noen ikke kontakt?** Koble alle til samme wifi og slå av VPN. Hjelper ikke det, la en annen lage rommet. **Øv alene** virker uten de andre.
 
 ## Slik er det laget
@@ -36,6 +38,7 @@ Rene filer uten byggesteg, som kan ligge på GitHub Pages i en hvilken som helst
 | `js/hazards.js`, `js/world2.js`, `js/w2/` | verden 2: fellene, og ett brett per fil. `kit.js` har byggeklossene |
 | `js/market.js`, `js/world3.js`, `js/w3/` | verden 3: samarbeidsreglene (nudelsnora, ansikter, lykta, størrelser, ballen, tromma), og ett brett per fil |
 | `js/hotel.js`, `js/hotel/`, `js/world4.js`, `js/w4/` | verden 4: reglene på hotellet (senger, feller, anda, jakten, ekkoene, utsjekkingen), og ett brett per fil. `kit.js` har byggeklossene |
+| `js/sky.js`, `js/sky/`, `js/world5.js`, `js/w5/` | verden 5: reglene over skyene (hotellet i lufta, hikken, nordlyset, døra på ryggen, sola og vekkerklokka, hvileplassene og stigene), og ett brett per fil. `kit.js` har byggeklossene |
 | `js/traits.js`, `js/folk.js` | hva slags regler hver verden har, og hvem som er til stede, sover eller står på en ting |
 | `js/net.js` | rom og koder, WebRTC gjennom PeerJS |
 | `js/host.js`, `js/guest.js`, `js/playback.js` | verten bestemmer alt, gjestene viser det jevnt |
@@ -44,10 +47,12 @@ Rene filer uten byggesteg, som kan ligge på GitHub Pages i en hvilken som helst
 | `js/kitchen.js`, `js/render2.js`, `js/audio2.js` | kjøkkenet, fellene, dødsfallene og lydene i verden 2 (`test/gallery.html?view=feller` og `?view=dod` viser alt) |
 | `js/market-art.js`, `js/market-bg.js` | nattmarkedet i verden 3: tingene i brettene, mørket, fyrverkeriet og de fem bakgrunnene (`test/gallery.html?view=marked` viser alt) |
 | `js/hotel-art.js`, `js/hotel-bg.js`, `js/audio4.js` | hotellet i verden 4: tingene, hanskene, bakgrunnene, musikken og de enkle lydene (`test/gallery.html?view=hotell` viser alt) |
+| `js/sky-art.js`, `js/senga-art.js`, `js/sky-bg.js`, `js/audio5.js` | verden 5: tingene, senga til sola, de fem himlene, musikken og de enkle lydene (`test/gallery.html?view=himmel` viser alt) |
 | `js/main.js`, `js/ui.js` | skjermene |
 | `js/speaker.js`, `js/causes.js` | verden 2: hva høyttaleren sier når noen dør, og titlene etter hva man døde av |
 | `js/flair.js`, `js/flair-ui.js`, `css/flair.css` | liv og pynt: ansikter, små reaksjoner, tittelen på brettet, blenden, dansen, snøen mellom skjermene og de som kikker opp på forsiden. Leser bare det som alt er på skjermen, og endrer aldri spillet |
 | `js/film/` | de små filmene mellom verdenene, én fil per film. `filmer.js` vet når de vises, `player.js` tegner et øyeblikk, `scene.js` er skjermen, `sound.js` er musikken og `lyder.js` effektene (`test/gallery.html?view=film&film=intro` spiller dem av, `?film=0` slår dem av i spillet) |
+| `js/deeds5.js` | verden 5: titlene i den aller siste premieutdelingen |
 | `js/roles.js`, `js/deeds.js`, `js/audio3.js` | verden 3: linja om hvem du er nå, titlene etter hva man gjorde for de andre, og musikken og de enkle lydene |
 | `js/boot.js` | hjelp til eldre nettlesere |
 
@@ -69,9 +74,13 @@ node test/rettet.test.mjs           # ting som har vært galt i verden 2 og 3
 for t in test/w3-*.test.mjs; do node $t; done      # hvert brett i verden 3 med egne roboter
 node test/hotel.test.mjs            # verden 4: hver regel, pakkene til gjestene, og ny lasting
 node test/hotel-art.test.mjs        # verden 4: at alt kan tegnes, for to og for ti
-node test/tekst.test.mjs            # verden 4: ingen setning to ganger, ett hint per brett, og ingen ord i bildet
+node test/tekst.test.mjs            # verden 4 og 5: ingen setning to ganger, ett hint per brett, og ingen ord i bildet
 node test/bots4.mjs sjekk           # rask kontroll av brettene i verden 4
 for t in test/w4-*.test.mjs; do node $t; done      # hvert brett i verden 4 med egne roboter
+node test/sky.test.mjs              # verden 5: hver regel over skyene, og ny lasting
+node test/bots5.mjs sjekk           # rask kontroll av brettene i verden 5. bots5.mjs 23 1,alene,2,10 4 spiller et brett
+for t in test/w5-*.test.mjs; do node $t; done      # hvert brett i verden 5 med egne roboter
+node test/sky-art.test.mjs          # verden 5: at alt over skyene kan tegnes, og at bildene ikke hoper seg opp
 node test/speaker.test.mjs
 node test/bots2.mjs 6 1,2,5 3      # roboter på brett 6 med 1, 2 og 5 spillere, tre frø hver
 for t in test/w2-*.test.mjs; do node $t; done      # hvert brett i verden 2 med egne roboter: går det an, alene og sammen?
@@ -87,7 +96,7 @@ De tre siste trenger Playwright med Chromium og pakken `peer`. `test/gallery.htm
 
 ## Filmene
 
-Historien fortelles i sju små filmer på 15 til 26 sekunder og et glimt underveis, tegnet i koden, med spillernes egne figurer i alle rollene:
+Historien fortelles i ni små filmer på 15 til 26 sekunder (den siste varer i 40) og to glimt underveis, tegnet i koden, med spillernes egne figurer i alle rollene:
 
 | film | når |
 |---|---|
@@ -99,6 +108,9 @@ Historien fortelles i sju små filmer på 15 til 26 sekunder og et glimt underve
 | `hotellet` | før det første i verden 4: døra har aldri sett sola stå opp, så alle blir med opp på fjellet, og rett inn på Hotell Bare Hyggelig |
 | `glimta` | et glimt uten ord, én gang, etter «Bak deg!»: hansken steller på hotellet om natta |
 | `utsjekket` | etter det siste i verden 4: alle er ute, og hotellet står alene igjen. Men ikke lenge |
+| `overskyene` | før det første i verden 5: klokka er ni, og sola har ikke stått opp. Hotellet trekker pusten og letter |
+| `glimtb` | et glimt uten ord, én gang, etter det tredje brettet i verden 5: hvem er det som ligger der oppe og sover? |
+| `morgen` | etter det aller siste brettet: sola står opp, døra får et svar, og lyset ruller hjem over alle verdenene (`hjemover.js`). Slutten på hele spillet |
 
 - Verten har klokka, og alle ser det samme samtidig. Den som kommer sent eller laster på nytt, havner på riktig sted og er med på bildet.
 - Bare verten kan hoppe over (knappen eller Escape), og da gjelder det alle. En film stopper aldri spillet: den tar slutt av seg selv.
@@ -116,7 +128,7 @@ Lydene er med vilje myke: `soften` og `master` i `sound/verktoy.py` runder av an
 
 Hver lyd er en oppskrift i `sound/oppskrifter.py`. Endrer du en, kjører du `python3 sound/lag.py`, som lager fila på nytt og skriver kartet over den nederst i `js/audio2.js`. Da må de to legges ut sammen. Det trengs numpy, scipy, fluidsynth, ffmpeg og `FluidR3_GM.sf2`. `node test/audio.test.mjs` sjekker at alt henger sammen.
 
-Hotellet har sin egen fil, `sound/hotell.mp3`, med oppskriftene i `sound/oppskrifter4.py`. Den lages med `BOK=hotell python3 sound/lag.py`, og kartet havner i `js/audio4.js`. De gamle lydene røres ikke.
+Hotellet har sin egen fil, `sound/hotell.mp3`, med oppskriftene i `sound/oppskrifter4.py`. Den lages med `BOK=hotell python3 sound/lag.py`, og kartet havner i `js/audio4.js`. De gamle lydene røres ikke. «Over skyene» likedan: `sound/himmel.mp3`, `sound/oppskrifter5.py`, `BOK=himmel` og `js/audio5.js`. Der ligger også én eller to toner av hvert instrument i musikken. Melodien er «Morgenstemning» (Grieg, 1875, i det fri), og den blir lengre for hvert brett.
 
 Musikken i filmene er noter i `js/film/sound.js`. Den leser tidene ut av hver film, så den følger med når et bilde flyttes, og bare verten spiller den.
 

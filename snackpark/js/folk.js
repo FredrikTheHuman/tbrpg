@@ -54,10 +54,11 @@ export const deal = (s, key, list) => list.map((v, i) => [s.rnd(key + ':' + i), 
 // ---------- våken eller ikke ----------
 
 export const NAP = 360, NAP_JOB = 1200, QUIET = 720;
-const busy = (s, p) => p.nap < NAP_JOB && s.tick - p.job <= 2;
+const busy = (s, p) => p.nap < (p.long || NAP_JOB) && s.tick - p.job <= 2;
 export const awake = (s, p) => !p.done && (s.solo || p.nap < NAP || busy(s, p));
 export const quiet = (s, p) => !s.solo && p.nap >= QUIET && !busy(s, p);   // så stille at brettet kan avsluttes uten den
-export const job = (s, p) => { p.job = s.tick; };
+// long: så lenge akkurat denne jobben holder en våken (verden 5: rompa i et hull under lokket). Er det to jobber i samme tikk, gjelder den lengste
+export const job = (s, p, long = NAP_JOB) => { p.long = s.tick - p.job > 0 ? long : Math.max(p.long || 0, long); p.job = s.tick; };
 
 const xo = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
 const yo = (a, b) => Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);

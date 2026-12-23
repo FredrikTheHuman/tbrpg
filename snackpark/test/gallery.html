@@ -14,8 +14,10 @@
                           2 fellene bare noen ser (&me= &g=0..2 &met=1)  3 badevakta (&nebb=1|-1 nebbet er en plattform)  4 reprisene, klokkene, portrettene, klemmen
                           5 døra (&dor=apen|blind), søvnen, visningen, alle måtene å ende i senga på (&arsak=h_bad)  6 pynt, vinduet og snøen ute
                           &theme=0..4 rommet &n=1..10 &me=a &x=flytt &st=0..3 holder tilstanden &rull=0 står stille
+    ?view=himmel          verden 5: alt over skyene, i hver tilstand (scenene ligger i himmelen.mjs)   &del=0 hvileplasser, stiger, poff, pynt  1 hotellet i lufta (&x=høyden i piksler)
+                          2 PRRRT  3 hikken  4 nordlyset  5 døra på ryggen  6 dyna  7 vekkerklokka og hånda  8 takken   &theme=0..4 &n=1..10 &me=a &x=flytt den første &st=holder tilstanden &rull=0 står stille &fra=sekunder
     ?view=start|lobby|hud|scores|win|finale|lost|loading|chars     &n=2..10 virker på de fleste   &guest=1 lobbyen som gjest
-    ?view=film            filmene i js/film/   &film=intro|kjokkenet|forklaringen|markedet|stjerna|hotellet|glimta|utsjekket &n=1..10 &cast=8,0,1 (figurene) &t=12.4 (stå stille der)
+    ?view=film            filmene i js/film/   &film=intro|kjokkenet|forklaringen|markedet|stjerna|hotellet|glimta|utsjekket|overskyene|glimtb|morgen &n=1..10 &cast=8,0,1 (figurene) &t=12.4 (stå stille der)
                           &ark=1 alle bildene på ett ark: &steg=0.5 &fra=10 &til=14 &w=667 &h=375 &zoom=0.6   &rolig=1 mindre bevegelse   &uten3=1 som om verden 3 ikke finnes
     ?view=dora            alt døra kan spille i filmene, ansiktene til snacksene og småtingene i js/film/kit.js
   HTML-en for hver skjerm her er fasit på hvordan klassene i style.css brukes.
@@ -364,6 +366,7 @@ else if (mode === 'feller') { document.body.classList.add('is-playing'); const c
 else if (mode === 'dod') { document.body.classList.add('is-playing'); const cv = el('canvas', 'game'); app.append(cv); const r = createRenderer(cv), f = deaths(); loops.push(t => r.draw(f(t), { t, meId: ME, bottomInset: 10 })); }
 else if (mode === 'marked') { document.body.classList.add('is-playing'); const cv = el('canvas', 'game'); app.append(cv); const r = createRenderer(cv), f = fair(+(q.get('del') || 0)); loops.push(t => r.draw(f(t), { t, meId: ME, ...(q.has('inset') ? { bottomInset: +q.get('inset') } : {}) })); }
 else if (mode === 'hotell') { document.body.classList.add('is-playing'); const cv = el('canvas', 'game'); app.append(cv); const r = createRenderer(cv), f = hotellet(+(q.get('del') || 0)); loops.push(t => r.draw(f(t), { t, meId: ME, ...(q.has('inset') ? { bottomInset: +q.get('inset') } : {}) })); }
+else if (mode === 'himmel') { document.body.classList.add('is-playing'); const cv = el('canvas', 'game'); app.append(cv); const { himmelen } = await import('./himmelen.mjs'), num = k => (q.has(k) ? +q.get(k) : undefined), r = createRenderer(cv), f = himmelen(+(q.get('del') || 0), { n: N, theme: num('theme'), st: num('st'), x: num('x'), cast: cast(N) }), fra = +(q.get('fra') || 0), stopp = q.get('rull') === '0', t0 = performance.now() / 1000; loops.push(t => { const u = fra + (stopp ? 0 : t - t0); r.draw(f(Math.max(0, u)), { t, meId: ME, ...(q.has('inset') ? { bottomInset: +q.get('inset') } : {}) }); }); }
 else if (mode === 'level') {
   document.body.classList.add('is-playing'); show('hud');
   const S = await import('../js/sim.js');

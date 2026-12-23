@@ -7,7 +7,7 @@ const grad = { addColorStop() {} };
 let depth = 0;
 function fakeCanvas() {
   const c = { width: 844, height: 390, clientWidth: 844, clientHeight: 390, dataset: {}, style: {}, getBoundingClientRect: () => ({ x: 0, y: 0, left: 0, top: 0, width: 844, height: 390 }) };
-  const base = { canvas: c, getTransform: () => ({ a: 1, b: 0 }), measureText: (s) => ({ width: String(s).length * 11 }), createLinearGradient: () => grad, createRadialGradient: () => grad, createPattern: () => 'x', createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) };
+  const base = { canvas: c, globalAlpha: 1, getTransform: () => ({ a: 1, b: 0 }), measureText: (s) => ({ width: String(s).length * 11 }), createLinearGradient: () => grad, createRadialGradient: () => grad, createPattern: () => 'x', createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) };
   const ctx = new Proxy(base, {
     get(o, k) {
       if (k in o && typeof o[k] !== 'function') return o[k];

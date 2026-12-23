@@ -45,19 +45,20 @@ export function watchDeeds(view, find, lit) {
   if (view.tie) ps.forEach((p, i) => { if (p.ground && [i - 1, i].some((k) => view.tie[k] === '1' && ps[k === i ? i + 1 : k] && !ps[k === i ? i + 1 : k].ground)) add(find(p.id), 'anker'); });
 }
 
-const amount = (p, what) => { const n = p.did?.[what]; return Number.isInteger(n) && n > 0 ? n : 0; };
+const amount = (p, what, key = 'did') => { const n = p[key]?.[what]; return Number.isInteger(n) && n > 0 ? n : 0; };
 // Map id -> tittel. Den som gjorde størst del av noe, får den første tittelen for det, og ingen får den samme.
-export function kindTitles(players) {
+// Verden 5 bruker den samme med sine egne lister (deeds5.js)
+export function kindTitles(players, { deeds = DEEDS, kind = KIND, least = LEAST, some = SOME, key = 'did' } = {}) {
   const titles = new Map(), used = {}, all = [];
-  for (const what of Object.keys(DEEDS)) {
-    const sum = players.reduce((a, p) => a + amount(p, what), 0);
-    for (const p of players) if (amount(p, what) >= (LEAST[what] ?? SOME)) all.push([amount(p, what) / sum * (what === 'fall' ? 0.5 : 1), p.id, what]);
+  for (const what of Object.keys(deeds)) {
+    const sum = players.reduce((a, p) => a + amount(p, what, key), 0);
+    for (const p of players) if (amount(p, what, key) >= (least[what] ?? some)) all.push([amount(p, what, key) / sum * (what === 'fall' ? 0.5 : 1), p.id, what]);
   }
   for (const [, id, what] of all.sort((a, b) => b[0] - a[0])) {
-    const title = !titles.has(id) && DEEDS[what][used[what] || 0];
+    const title = !titles.has(id) && deeds[what][used[what] || 0];
     if (title) { titles.set(id, title); used[what] = (used[what] || 0) + 1; }
   }
-  players.filter((p) => !titles.has(p.id)).forEach((p, i) => titles.set(p.id, KIND[i % KIND.length]));
+  players.filter((p) => !titles.has(p.id)).forEach((p, i) => titles.set(p.id, kind[i % kind.length]));
   return titles;
 }
 

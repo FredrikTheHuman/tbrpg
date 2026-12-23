@@ -51,15 +51,16 @@ export function cushion(k, x, y, lys = 0) { box(k.c, x - 34, y - 18, 68, 19, 10,
 
 // ---------- ute i vinternatta: film 1, 4 og 5 ----------
 // base: hvor høyt snøen ligger. shift: hvor langt vi har kommet (bakgrunnen glir saktere). glod: varmt lys bak åsene (markedet)
-export function natt(k, { base = 150, shift = 0, glod = 0, maane = true, trees = true } = {}) {
-  const { c, view: v } = k;
-  wash(k, [[0, '#16173F'], [0.6, '#33386F'], [1, tone('#5B6199', '#E58A5C', glod)]], -300, base);
-  stars(k, 60, base - 120); if (maane) moon(k, 250, -160, 40);
+// bak: når bare åsene og trærne bak skal gli. dag: 0..1. Det samme stedet, men sola er stått opp (film 9)
+export function natt(k, { base = 150, shift = 0, glod = 0, maane = true, trees = true, dag = 0, bak = shift } = {}) {
+  const { c, view: v } = k, D = (a, b, g = a) => (dag > 0 ? tone(a, b, dag) : g);
+  wash(k, [[0, D('#16173F', '#4FA9E4')], [0.6, D('#33386F', '#A9DAF2')], [1, D('#5B6199', '#FFE7B4', tone('#5B6199', '#E58A5C', glod))]], -300, base);
+  if (dag < 1) stars(k, 60, base - 120, 1 - dag); if (maane) moon(k, 250, -160, 40);
   const ridge = (y, amp, len, move, f) => { c.beginPath(); c.moveTo(v.l, v.b); for (let x = v.l; x <= v.r + 14; x += 14) c.lineTo(x, y - Math.sin((x + move) / len) * amp - Math.sin((x + move) / len * 2.3) * amp * 0.4); c.lineTo(v.r, v.b); c.closePath(); c.fillStyle = f; c.fill(); };
-  ridge(base - 70, 34, 190, shift * 0.15, tone('#474D88', '#7A5178', glod)); ridge(base - 32, 20, 130, shift * 0.35, tone('#6A72AC', '#9C6A86', glod));
-  if (trees) for (let i = Math.floor((v.l + shift * 0.6) / 150) - 1; i * 150 - shift * 0.6 < v.r + 60; i++) { const x = i * 150 - shift * 0.6 + hash(i) * 90, z = 0.7 + hash(i + 7) * 0.6; put(c, x, base + 6, () => { for (const q of [0, 1, 2]) { poly(c, '#2C3468', 0, 0, -120 + q * 28, 22 + q * 9, -66 + q * 32, -22 - q * 9, -66 + q * 32); poly(c, '#DDE4F7', 0, 0, -121 + q * 28, 10 + q * 4, -98 + q * 29, 0, -103 + q * 29, -10 - q * 4, -98 + q * 29); } }, 0, z); }
-  c.fillStyle = '#E9EEFA'; c.fillRect(v.l, base, v.w, v.b - base); line(c, 5, IN, v.l, base, v.r, base);
-  c.fillStyle = '#C6D0EC'; for (let i = Math.floor((v.l + shift) / 170) - 1; i * 170 - shift < v.r; i++) { c.beginPath(); c.ellipse(i * 170 - shift + hash(i + 3) * 80, base + 26 + hash(i) * 50, 34, 5, 0, 0, TAU); c.fill(); }
+  ridge(base - 70, 34, 190, bak * 0.15, D('#474D88', '#C3CBEA', tone('#474D88', '#7A5178', glod))); ridge(base - 32, 20, 130, bak * 0.35, D('#6A72AC', '#EBDDEA', tone('#6A72AC', '#9C6A86', glod)));
+  if (trees) for (let i = Math.floor((v.l + bak * 0.6) / 150) - 1; i * 150 - bak * 0.6 < v.r + 60; i++) { const x = i * 150 - bak * 0.6 + hash(i) * 90, z = 0.7 + hash(i + 7) * 0.6; put(c, x, base + 6, () => { for (const q of [0, 1, 2]) { poly(c, D('#2C3468', '#4E8E86'), 0, 0, -120 + q * 28, 22 + q * 9, -66 + q * 32, -22 - q * 9, -66 + q * 32); poly(c, D('#DDE4F7', '#FFFBF0'), 0, 0, -121 + q * 28, 10 + q * 4, -98 + q * 29, 0, -103 + q * 29, -10 - q * 4, -98 + q * 29); } }, 0, z); }
+  c.fillStyle = D('#E9EEFA', '#FFF6E2'); c.fillRect(v.l, base, v.w, v.b - base); line(c, 5, IN, v.l, base, v.r, base);
+  c.fillStyle = D('#C6D0EC', '#F6D9BE'); for (let i = Math.floor((v.l + shift) / 170) - 1; i * 170 - shift < v.r; i++) { c.beginPath(); c.ellipse(i * 170 - shift + hash(i + 3) * 80, base + 26 + hash(i) * 50, 34, 5, 0, 0, TAU); c.fill(); }
 }
 // Papirlykt. on: 0..1
 export function lantern(c, x, y, r, on = 1, f = RD, rope = 16) {

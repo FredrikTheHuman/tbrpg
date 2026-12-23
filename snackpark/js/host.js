@@ -6,7 +6,7 @@
 // by er bare fra verden 2: hvor mange ganger man har dødd av hva der (se causes.js).
 // film er bare med i fasen 'film': { name, at: sekunder ut i filmen, cast:[{id,char,name}] }. Verten har klokka, og sier
 // fra hvor langt den er kommet med { type:'film', at } to ganger i sekundet.
-// did er bare med i premieutdelingen i verden 3: hva man gjorde for de andre (se deeds.js).
+// did er bare med i premieutdelingen i verden 3: hva man gjorde for de andre (se deeds.js). did5 er det samme for verden 5 (deeds5.js).
 // run øker hver gang et brett startes, så gjestene vet at bildene begynner på nytt.
 import { createState, step, snapshot, addPlayer, removePlayer, TICK } from './sim.js';
 import { LEVELS, lastInWorld } from './levels.js';
@@ -17,6 +17,7 @@ import { createSpeaker } from './speaker.js';
 import { topCause, IDS4 } from './causes.js';
 import { filmBefore, filmAfter, filmMid, filmLength } from './film/filmer.js';
 import { watchDeeds } from './deeds.js';
+import { watchSky } from './deeds5.js';
 
 const IDLE = { left: false, right: false, jump: false };
 // Verden 2: etter så mange tikk på brettet, eller så mange dødsfall uten et nytt sjekkpunkt, kan verten hoppe over det.
@@ -56,7 +57,7 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
   let resume = null; // { level, again, here } når et avbrutt spill venter på å fortsette
   const speaker = createSpeaker();
   // Verden 4 og 5. seed: frøet til brettet. told: brettene som har vist hintet sitt. said: det hotellet har sagt. shows: demonstrasjonene på dette brettet
-  let seed = 1, tip = false, shows = { times: 0, at: 0 };
+  let seed = 1, tip = false, tipAt = 0, shows = { times: 0, at: 0 };
   const told = new Set(), said = new Set();
   let still = 0; const lit = new Set(); // verden 3: tikk siden noen kom lenger, og lyktene som er tent
   let spent = 0, stuck = 0, reached = 0; // tikk på brettet, dødsfall siden sjekkpunktet, og hvilket sjekkpunkt det var
@@ -74,14 +75,14 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
     return n;
   };
   const enter = (id, who) => {
-    const p = { id, name: freeName(cleanName(who.name), id), char: freeChar(who.char, id), deaths: 0, start: 0, on: true, played: false, by: {}, by4: {}, did: {} };
+    const p = { id, name: freeName(cleanName(who.name), id), char: freeChar(who.char, id), deaths: 0, start: 0, on: true, played: false, by: {}, by4: {}, did: {}, did5: {} };
     people.set(id, p);
     return p;
   };
   enter(HOST_ID, { name, char });
   if (solo) enter('p2', { name: 'Makker', char: char === 8 ? 1 : 8 });
   if (saved) {
-    for (const p of saved.people) people.set(p.id, { by: {}, by4: {}, did: {}, ...p, on: p.id === HOST_ID });
+    for (const p of saved.people) people.set(p.id, { by: {}, by4: {}, did: {}, did5: {}, ...p, on: p.id === HOST_ID });
     run = saved.run; // teller videre, så gjestene ser at det er noe nytt
     if (saved.game) {
       ({ total, from } = saved.game);
@@ -94,9 +95,9 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
 
   // ---------- romtilstanden ----------
   const room = () => ({
-    type: 'room', phase, ...(phase === 'play' && state?.mod ? { tip: tip && state.tick < CALM.tip } : {}), ...(film && { film: { name: film.name, at: film.at, cast: film.cast } }), run, level, from, pc, total: state ? state.deathsTotal : total, here: state ? state.deathsLevel : 0,
+    type: 'room', phase, ...(phase === 'play' && state?.mod ? { tip: tip && state.tick - tipAt < CALM.tip } : {}), ...(film && { film: { name: film.name, at: film.at, cast: film.cast } }), run, level, from, pc, total: state ? state.deathsTotal : total, here: state ? state.deathsLevel : 0,
     players: [...people.values()].filter((p) => p.on || (p.played && phase !== 'lobby'))
-      .map(({ id, name, char, deaths, start, on, by, by4, did }) => ({ id, name, char, deaths, here: deaths - start, on, by, ...(phase === 'final' && LEVELS[level].market ? { did } : {}), ...(LEVELS[level].world === 4 ? { by4 } : {}) })),
+      .map(({ id, name, char, deaths, start, on, by, by4, did, did5 }) => ({ id, name, char, deaths, here: deaths - start, on, by, ...(phase === 'final' && LEVELS[level].market ? { did } : {}), ...(LEVELS[level].world === 4 ? { by4 } : {}), ...(phase === 'final' && LEVELS[level].world === 5 ? { did5 } : {}) })),
   });
   function publish() {
     const r = room();
@@ -178,8 +179,8 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
     lit.clear();
     speaker.start();
     seed = !again ? fresh4() : state ? seed : resume?.seed ?? fresh4();
-    tip = !!LEVELS[index].hint && !told.has(LEVELS[index].id); shows = { times: 0, at: 0 };
-    if (LEVELS[index].world >= 4) told.add(LEVELS[index].id);
+    tip = !!LEVELS[index].hint && !told.has(LEVELS[index].id) && !LEVELS[index].naar; tipAt = 0; shows = { times: 0, at: 0 };
+    if (LEVELS[index].world >= 4 && !LEVELS[index].naar) told.add(LEVELS[index].id);
     resume = null;
     if (!again) for (const p of people.values()) p.start = p.deaths;
     level = index;
@@ -208,10 +209,12 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
     if (state.hard) evil();
     if (state.market) together();
     if (state.tr.hotel) stays();
+    if (state.tr.sky) clouds();
     if (view.events.some((e) => e.type === 'fall' || e.type === 'die' || e.type === 'stay')) { count(); save(); }
     if (state.status === 'won') {
       sendSnap();
       count();
+      if (LEVELS[level].flow) return onward();               // rett videre, uten en skjerm imellom
       phase = 'win';
       publish();
     }
@@ -254,14 +257,25 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
     }
     guide();
   }
+  // Verden 5: ingen dør her, så vertens side må huske spillet av seg selv nå og da. Tell det titlene handler om, og vis hvordan det gjøres.
+  function clouds() {
+    spent++;
+    watchSky(state, (id) => people.get(id));
+    if (spent % 900 === 0) save();
+    // naar(s): hintet sies først når det betyr noe (brett 25: når den første er framme ved klokka)
+    const L = LEVELS[level]; if (L.naar && L.hint && !told.has(L.id) && L.naar(state)) { told.add(L.id); tip = true; tipAt = state.tick; publish(); }
+    guide();
+  }
   // Demonstrasjonen er bare et bilde: hvilken, og når den begynte. Den rører aldri spillet.
   function guide() {
     const list = LEVELS[level].demos || [], d = list[state.demo.i];
-    if (d && state.tick - state.demo.at > d.keys[d.keys.length - 1][0] + 60) state.demo = { i: -1, at: 0 };
+    if (d && state.tick - state.demo.at > d.keys[d.keys.length - 1][0] + 60 + (state.demo.lead || 0)) state.demo = { i: -1, at: 0 };
     if (!d && shows.times < CALM.times && state.clock - Math.max(state.best.at, shows.at) >= CALM.demo) { shows.times++; show(); }
   }
-  function demo() { if (phase === 'play' && state.mod) show(); }
-  function show() {
+  function demo(id) { if (phase === 'play' && state.mod) show(id); }
+  function show(id) {
+    if (state.demo.i >= 0) return;
+    if (state.mod.ask) { const d = state.mod.ask(state, state.players.find((p) => p.id === id)); if (d) { state.demo = d; shows.at = state.clock; } return; }      // verden 5: der den som spør, står
     const list = LEVELS[level].demos || [], v = state.best.v, i = list.findIndex((d) => v >= d.from && v <= d.to);
     if (i < 0 || state.demo.i >= 0) return;
     state.demo = { i, at: state.tick }; shows.at = state.clock;
@@ -340,7 +354,7 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
       peeked.clear();
       total = 0;
       from = index;
-      for (const [id, p] of people) { if (!p.on) people.delete(id); p.deaths = p.start = 0; p.played = false; p.by = {}; p.by4 = {}; p.did = {}; }
+      for (const [id, p] of people) { if (!p.on) people.delete(id); p.deaths = p.start = 0; p.played = false; p.by = {}; p.by4 = {}; p.did = {}; p.did5 = {}; }
       told.clear(); said.clear();
       open(index);
     },
@@ -365,7 +379,7 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
       note(text);
     },
     // Spørsmålstegnet i verden 4 og 5: hanskene viser hvordan med en gang, også for gjestene.
-    demo,
+    demo: () => demo(steering),
     replay() { if (phase === 'win') begin(level); },
     restart() { if (phase === 'play') begin(level, true); },
     toLobby,
@@ -412,7 +426,7 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
       note(reason === 'lost' ? `${p.name} mistet kontakten` : reason === 'paused' ? `${p.name} tar en pause` : `${p.name} gikk`, id);
     },
     onInput(id, input) { held[id] = input; },
-    onMessage(id, msg) { if (msg?.type === 'char') change(id, msg.char); else if (msg?.type === 'demo') demo(); },
+    onMessage(id, msg) { if (msg?.type === 'char') change(id, msg.char); else if (msg?.type === 'demo') demo(id); },
   };
 
   function change(id, c) {

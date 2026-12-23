@@ -15,6 +15,6 @@ export const TRAITS = {
   2: { hazards: true, lives: 'group', ring: true, speaker: true, causes: true, skip: true },
   3: { hazards: true, market: true, lives: 'own', skip: true },
   4: { hazards: true, hotel: true, lives: 'bed', causes: true, skip: true, tuck: true, alone: 'real' },
-  // Verden 5 kommer senere: { hazards: true, sky: true, lives: 'own', deathless: true, skip: true, tuck: true, alone: 'real' }
+  5: { hazards: true, sky: true, lives: 'own', deathless: true, skip: true, tuck: true, alone: 'real' },
 };
 export const traits = level => TRAITS[LEVELS[level]?.world || 1] || TRAITS[1];

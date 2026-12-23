@@ -17,6 +17,7 @@ import { paintButton, paintCheck } from './knapper.js';
 import { createEvil, BURNT } from './render2.js';
 import { createMarket, NIGHT } from './market-art.js';
 import { createHotel } from './hotel-art.js';
+import { createSky } from './sky-art.js';
 
 const CR = '#FFF1D6', RD = '#E5322D', IN = '#1D1A2B', TE = '#1F9E9A', YE = '#FFC531', PK = '#FF8FA3';
 const T = Math.PI * 2;
@@ -611,12 +612,13 @@ export function createRenderer(canvas) {
       while (inn.length > 1 && !ok()) { inn = inn.slice(0, -1); measure(); }
       cam.out = new Set(near.slice(inn.length).map(p => p.id));
     }
-    const z = clamp(Math.min(fx, fy), fy < minZ ? minZ * 0.84 : minZ, base); // høye tårn får zoome litt lenger ut
+    let z = clamp(Math.min(fx, fy), fy < minZ ? minZ * 0.84 : minZ, base); // høye tårn får zoome litt lenger ut
     const hw = W / 2 / z, hh = H / 2 / z;
     // litt under midten når det er god plass, så man ser mer av det som er over
     let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (padB - padT) / 2 / z - Math.max(0, (H / z - (y1 - y0)) * 0.06);
     cx = v.width <= hw * 2 ? v.width / 2 : clamp(cx, hw, v.width - hw);
     cy = Math.min(Math.max(cy, hh - 260), v.height + (safeB * (inset > 40) + Math.max(0, inset - safeB - 60) + lift + thumbs) / z - hh);
+    const lock = extra && extra.lock && extra.lock(W, H, inset); if (lock) { cx = lock.x; cy = lock.y; z = lock.z; cam.out.clear(); } // verden 5: rom der bildet står stille
     const key = v.level + '|' + v.width + '|' + W + 'x' + H;
     if (cam.key !== key) { cam.key = key; cam.x = cx; cam.y = cy; cam.z = z; }
     const lag = hard ? evil.lag() : 1;
@@ -773,7 +775,7 @@ export function createRenderer(canvas) {
   const market = createMarket({ ctx, rr, symbol, badge, tag, emit, cssColor, cam, marks, symbols: () => symbols, size: () => ({ W, H, dpr }), nick: id => nick.get(id), pads: () => pads() });
   // ---------- verden 4 og 5 ----------
   let extra = null; // tegneren til verdenen vi er i, eller null. Den tegner alt som ikke er likt i hele spillet: bakgrunn, gulv, dør, plater og ting
-  const worlds = [createHotel({ ctx, badge, tag, emit, cssColor, cam, marks, symbols: () => symbols, size: () => ({ W, H, dpr }), nick: id => nick.get(id) })];
+  const lent = { ctx, badge, tag, emit, cssColor, cam, marks, symbols: () => symbols, size: () => ({ W, H, dpr }), nick: id => nick.get(id) }, worlds = [createHotel(lent), createSky(lent)];
   const boxOf = p => fest ? market.box(p) : extra ? extra.box(p) : [p.x, p.y, PW, PH];
 
   // ---------- hovedløkke ----------

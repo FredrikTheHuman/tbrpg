@@ -1,4 +1,4 @@
-lyder.mp3 og hotell.mp3 er laget med sound/lag.py. Instrumentene kommer fra lydbanken Fluid (R3) General MIDI SoundFont,
+lyder.mp3, hotell.mp3 og himmel.mp3 er laget med sound/lag.py. Instrumentene kommer fra lydbanken Fluid (R3) General MIDI SoundFont,
 som er gitt ut under MIT-lisensen. Resten er regnet ut fra bunnen av, uten andres opptak.
 
 Fluid (R3) General MIDI SoundFont

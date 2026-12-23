@@ -80,7 +80,7 @@ const heartPath = (c, x, y, s) => { c.moveTo(x, y + s * 0.9); c.bezierCurveTo(x 
 const heart = (c, x, y, s, f, lw = 0) => { c.beginPath(); heartPath(c, x, y, s); fill(c, f, lw); };
 
 // Ansiktet til hotellet. s = 1 er omtrent 30 piksler bredt. mood: glad, ivrig (straks), lei (unnskyld!), sov, kos (øynene igjen av lykke), oi
-function kind(c, x, y, s, mood = 'glad') {
+export function kind(c, x, y, s, mood = 'glad') {
   c.save(); c.translate(x, y); c.scale(s, s);
   c.globalAlpha = 0.95; disc(c, -14, 5, 4.4, KINN, 0, 3.2); disc(c, 14, 5, 4.4, KINN, 0, 3.2); c.globalAlpha = 1;
   if (mood === 'sov' || mood === 'kos') { c.beginPath(); const d = mood === 'sov' ? 3.4 : -4.4; for (const q of [-8, 8]) { c.moveTo(q - 3.6, 0); c.quadraticCurveTo(q, d, q + 3.6, 0); } ink(c, 2.5); }
@@ -156,7 +156,7 @@ function duckBody(c) { // kroppen, 170 x 130, ser mot høyre. Fløyta henger i s
 const whistle = c => { box(c, 2, 3, 22, 11, 5, GULL, 3.2); box(c, 20, 4, 9, 6, 2, GULL, 3); disc(c, 10, 8.5, 2.6, IN); };
 
 // Det som bare er til å se på. (c, w, h, o) => tegner i 0..w, 0..h. Oppslagsnavnet er skin (rader) eller kind (decor)
-const PYNT = {
+export const PYNT = {
   teppe(c, w, h) { box(c, 0, 0, w, h, 5, ROSA, 4); c.fillStyle = '#FBDDE4'; for (let x = 14; x < w - 12; x += 26) { c.beginPath(); heartPath(c, x + 5, h * 0.5, Math.min(4.6, h * 0.3)); c.fill(); } for (const x of [-5, w - 1]) for (let y = 3; y < h; y += 5) line(c, 2.4, IN, x, y, x + 6, y); },
   humpeteppe(c, w, h) { // teppet de la over piggene. Det er fire kuler under det, og ingen vet hvem av dem som stikker
     const n = Math.max(3, Math.round(w / 74)), y = q => h - 3 - (h - 9) * Math.sin(clamp(q * 6) * Math.PI / 2) * Math.sin(clamp((1 - q) * 6) * Math.PI / 2) * (0.62 + 0.38 * Math.cos((q * n - 0.5) * T)); c.beginPath(); c.moveTo(-6, h); for (let i = 0; i <= 60; i++) c.lineTo(i / 60 * w, y(i / 60)); c.lineTo(w + 6, h); c.closePath(); fill(c, '#EE8FA6', 4.4); c.save(); c.clip(); c.strokeStyle = '#FBDDE4'; c.lineWidth = 7; for (let i = 1; i < 2 * n; i++) { c.beginPath(); c.moveTo(i * w / (2 * n), -4); c.lineTo(i * w / (2 * n), h); c.stroke(); } c.restore();

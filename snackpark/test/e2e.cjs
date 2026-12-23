@@ -436,7 +436,7 @@ const tests = {
     const code = await makeRoom(host);
     await enter(ann, code); await enter(bo, code);
     assert(loaded.length > 15 && loaded.every((u) => /\?v=\d+$/.test(u)), `uten nummer: ${loaded.filter((u) => !/\?v=/.test(u))}`);
-    assert.deepEqual(await host.page.locator('#from-level optgroup').evaluateAll((g) => g.map((x) => [x.label, x.children.length])), [['Verden 1: Snack Park', 5], ['Verden 2: Det onde kjøkkenet', 5], ['Verden 3: Nattmarkedet', 5], ['Verden 4: Hotell Bare Hyggelig', 5]]);
+    assert.deepEqual(await host.page.locator('#from-level optgroup').evaluateAll((g) => g.map((x) => [x.label, x.children.length])), [['Verden 1: Snack Park', 5], ['Verden 2: Det onde kjøkkenet', 5], ['Verden 3: Nattmarkedet', 5], ['Verden 4: Hotell Bare Hyggelig', 5], ['Verden 5: Over skyene', 5]]);
     const finish = async () => { await host.page.evaluate(() => { for (const p of snackpark.session.state.players) p.done = true; }); await Promise.all(all.map((p) => p.see('#win'))); };
     const die = async (p, n = 1) => { for (let i = 0; i < n; i++) { await host.page.evaluate((id) => { const q = snackpark.session.state.players.find((x) => x.id === id); q.ring = false; q.y = 9999; }, p.id); await sleep(80); } };
     const said = (p) => p.page.evaluate(() => (window.lines ??= []));
@@ -614,6 +614,46 @@ const tests = {
     await solo.tap('#quit'); await solo.tap('#ask-yes'); await solo.page.reload(); await solo.see('#start'); await solo.tap('#solo'); await solo.see('#ask-level'); assert.equal(await solo.page.inputValue('#ask-level'), '19');
     for (const p of both) p.page.errors = p.page.errors.filter((e) => !/WebSocket|ERR_/.test(e));
     return 'hint én gang, demonstrasjon fra gjesten, ny lasting midt i brett 17, hopp over, premier og øving';
+  },
+  async 'over skyene hos vert og gjest'() {
+    const host = await person('Vert', PC), ann = await person('Anne'), both = [host, ann], code = await makeRoom(host); await enter(ann, code);
+    const at = (l) => Promise.all(both.map((p) => until(p, (q) => snackpark.shown?.level === q && snackpark.shown.phase === 'play', l, 30000)));
+    const hint = async (p) => (await p.page.isVisible('#hint:not(.is-gone)')) ? p.text('#hint') : '';
+    const finish = async () => { await sleep(300); await host.page.evaluate(() => { const s = snackpark.session.state; for (const q of s.players) q.done = true; s.status = 'won'; }); };
+    const demo = (p) => until(p, () => (snackpark.session.isHost ? snackpark.session.view : snackpark.session.frame(performance.now())?.view)?.demo?.[0] >= 0, null, 4000);
+    // Rett videre fra hotellet, med det de døde der
+    await host.page.selectOption('#from-level', '19'); await host.tap('#begin'); await at(19); await sleep(300);
+    await host.page.evaluate(() => { const s = snackpark.session.state; s.players[1].deaths = s.deathsTotal = 3; }); await finish(); await host.see('#win'); await host.tap('#next'); await Promise.all(both.map((p) => p.see('#finale')));
+    assert.equal(await host.text('#onward'), 'Videre over skyene'); assert(await ann.page.isHidden('#onward')); await host.tap('#onward'); await at(20); await sleep(400);
+    for (const p of both) { assert.equal(await hint(p), 'Sett deg i et hull, så blir det tett!'); assert(await p.page.isVisible('#deaths .ico--ghost')); assert.equal(await p.text('#deaths-n'), '3'); }
+    // Spørsmålstegnet hos gjesten viser det uten ord, også der det aldri kommer av seg selv
+    await sleep(2600); await ann.tap('#level'); for (const p of both) await demo(p); assert.equal(await hint(ann), ''); await sleep(1500); await ann.shot('w5-demo-667');
+    await host.tap('#restart'); await host.see('#ask'); await host.tap('#ask-yes'); await sleep(900); for (const p of both) assert.equal(await hint(p), '');
+    await finish(); for (const p of both) { await p.see('#win'); assert.equal(await p.text('#win-title'), 'Høyere og høyere!'); assert(await p.page.isHidden('#win-here'), 'ingen dør på brettet her oppe'); assert(await p.page.isVisible('#win-total')); } await sleep(700); await Promise.all([host.shot('w5-vunnet-pc'), ann.shot('w5-vunnet-667')]);
+    await host.tap('#next'); await at(21); await sleep(400); assert.equal(await hint(ann), '');
+    // Med ekte fingre utfor kanten: et poff, og ingen er død
+    await host.page.evaluate(() => { const s = snackpark.session.state, p = s.players[1]; p.y = s.height + 400; }); await until(host, () => snackpark.session.state.players[1].away > 0, null, 4000); await until(host, () => !(snackpark.session.state.players[1].away > 0), null, 4000); assert.equal(await ann.text('#deaths-n'), '3');
+    // Verten laster siden på nytt midt i verdenen: samme brett, samme frø
+    await finish(); await host.see('#win'); await host.tap('#next'); await at(22); await sleep(500); assert.equal(await hint(ann), 'Hoppet ditt er en bro for de andre.');
+    const seed = await host.page.evaluate(() => snackpark.session.state.seed);
+    await host.page.reload(); await host.see('#lobby', 20000); await until(host, () => snackpark.shown.players.filter((p) => p.on).length === 2, null, 20000); assert.match(await host.text('#begin'), /Fortsett/); assert.equal(await host.page.inputValue('#from-level'), 'fortsett');
+    await host.tap('#begin'); await at(22); await sleep(500); assert.equal(await host.page.evaluate(() => snackpark.session.state.seed), seed); assert.equal(await hint(host), '');
+    // Hopp over, og helt til slutt: ingen skjerm mellom sola og premiene
+    await host.tap('#restart'); await host.see('#ask-other'); await sleep(200); await host.tap('#ask-other'); await at(23); await finish(); await host.see('#win'); await host.tap('#next'); await at(24); await sleep(400); assert.equal(await hint(ann), '');
+    // På det siste brettet kommer hintet først når noen er på nattbordet, og da hos begge
+    await host.page.evaluate(() => { const s = snackpark.session.state, o = s.objects.find((q) => q.id === 'r4'), p = s.players[0]; Object.assign(p, { x: o.x + 200, y: o.y - p.h - 10, vy: 0, sup: null }); }); await sleep(900); for (const p of both) assert.equal(await hint(p), 'Ikke la sola slumre!');
+    await finish(); await Promise.all(both.map((p) => p.see('#finale'))); await sleep(700); await Promise.all([host.shot('w5-finale-pc'), ann.shot('w5-finale-667')]);
+    for (const p of both) { assert.equal(await p.text('#finale-title'), 'Sola er oppe!'); assert.equal(await p.text('#finale-lead'), 'Dere døde 3 ganger. Verdt det!'); assert(await p.page.isHidden('#onward')); assert(await p.page.isHidden('#win')); }
+    const names = await ann.page.locator('#finale-board small').allInnerTexts(); assert.equal(new Set(names).size, 2, names.join());
+    // Etterpå er det morgen på forsiden, også neste gang
+    await ann.tap('#finish'); await ann.see('#start.is-morning'); await sleep(900); await ann.shot('w5-forside-667'); await ann.page.reload(); await ann.see('#start.is-morning');
+    const solo = await person('Solo'); assert(await solo.page.isHidden('#start.is-morning')); await solo.write(); await solo.tap('#solo'); await solo.see('#level');
+    for (let i = 20; i < 25; i++) { await solo.tap('#restart'); await solo.see('#ask-level'); await solo.page.selectOption('#ask-level', String(i)); await solo.tap('#ask-yes'); await until(solo, (l) => snackpark.shown.level === l && snackpark.shown.phase === 'play', i); await sleep(900); assert(await solo.page.isVisible('#swap')); await solo.shot(`w5-alene-${i + 1}-667`); }
+    const mine = await solo.page.evaluate(() => snackpark.session.id); await solo.page.dispatchEvent('#swap', 'pointerdown'); assert.notEqual(await solo.page.evaluate(() => snackpark.session.id), mine);
+    await solo.tap('#quit'); await solo.tap('#ask-yes'); await solo.page.reload(); await solo.see('#start'); await solo.tap('#solo'); await solo.see('#ask-level'); assert.equal(await solo.page.inputValue('#ask-level'), '24');
+    await solo.tap('#ask-yes'); await until(solo, () => snackpark.shown?.level === 24 && snackpark.shown.phase === 'play'); await sleep(300); await solo.page.evaluate(() => { snackpark.session.state.status = 'won'; }); await solo.see('#finale'); assert.equal(await solo.text('#finale-lead'), 'Dere var oppe hele natta. Verdt det!'); await sleep(500); await solo.shot('w5-alene-finale-667');
+    for (const p of both) p.page.errors = p.page.errors.filter((e) => !/WebSocket|ERR_/.test(e));
+    return 'fra hotellet, hint én gang, demonstrasjon fra gjesten, poff, ny lasting i brett 23, hopp over, rett til premiene, morgen på forsiden, og øving';
   },
 
   // Ti spillere med lange navn i det onde kjøkkenet: alt får plass, på alle skjermer

@@ -16,8 +16,10 @@
 //             Melodien fra nattmarkedet begynner også slik
 //   flukten   døras melodi i dobbelt tempo
 //   hotellet  heismusikken fra brettene (LOUNGE i audio4.js). Først langt borte i snøen, så for full musikk, og helt alene når alle har dratt
-// I det fri: «Glade jul» (Gruber, 1818), «Jingle Bells» (1857), «Deck the Halls» (walisisk, 1500-tallet) og «I Dovregubbens
-// hall» (Grieg, 1875). Resten er laget for spillet.
+//   sola      G E D C: de fire første tonene i «Morgenstemning». De kommer forsiktig når sola står opp, for full musikk når lyset
+//             ruller hjem over alle verdenene, og helt til slutt én gang til, på spilledåse
+// I det fri: «Glade jul» (Gruber, 1818), «Jingle Bells» (1857), «Deck the Halls» (walisisk, 1500-tallet), «I Dovregubbens
+// hall» og «Morgenstemning» (Grieg, 1875). Resten er laget for spillet.
 import { FILMS, more as goesOn } from './filmer.js';
 import { filmSound } from './lyder.js';
 import { LOUNGE } from '../audio4.js';
@@ -52,6 +54,7 @@ export const JINGLE = [[76, 2], [76, 2], [76, 4], [76, 2], [76, 2], [76, 4], [76
 export const DECK = [[79, 3], [77, 1], [76, 2], [74, 2], [72, 2], [74, 2], [76, 2], [72, 2], [74, 1], [76, 1], [77, 1], [74, 1], [76, 3], [74, 1], [72, 2], [71, 2], [72, 4]];
 export const FALALA = [[81, 1], [81, 1], [81, 1], [81, 1], [79, 3], [77, 1], [76, 2], [74, 2], [72, 4]]; // den siste linja
 export const MARKET = [[74, 3], [76, 1], [74, 2], [71, 2], [69, 2], [71, 2], [74, 4], [76, 3], [79, 1], [76, 2], [74, 2], [71, 6], [0, 2]];
+export const MORGEN = [...[79, 76, 74, 72, 74, 76, 79, 76, 74, 72].map((m) => [m, 1]), [74, 0.5], [76, 0.5], [74, 0.5], [76, 0.5], ...[79, 76, 79, 81, 76, 81, 79, 76, 74].map((m) => [m, 1]), [72, 3]]; // fire takter, seks steg i hver
 const GRIEG = [57, 59, 60, 62, 64, 60, 64, 0];
 
 const until = (notes, steps) => { const out = []; let q = 0; for (const n of notes) { if (q + n[1] > steps) break; out.push(n); q += n[1]; } return out; };
@@ -207,6 +210,66 @@ export const SCORE = {
       ...lounge(all + 0.05, e, 0, 8, 0.85), ...part(all + 0.05, e, 'floyte', until(LOUNGE, 8), 0.4),
       ...(more ? [...lounge(close, 0.27, 72, 8, 0.7), ...part(p.end - 0.5, 0.12, 'plukk', same([72]), 0.3)] : [...part(close, 0.32, 'dase', STAR, 0.7), ...part(close, 0.32, 'fele', STAR, 0.4)]),
       ...pads(close, 1.05, more ? 'F G' : 'F C', 0.6, { swell: [0.8, 1.1] }),
+    ];
+  },
+  overskyene(p) {
+    const stop = p.cue('poff', p.line(0, 3.6) - 0.14, 0.8), moon = p.cue('gjesp', p.lineEnd(0, 6.3) + 0.7), top = p.cue('vind', moon + 2.3, 0.8), one = p.cue('pust', top + 1.7), two = p.cue('pust', one + 0.52, 0.3), lift = p.cue('smekk', two + 1.2), cork = p.cue('tikk', lift + 2.8), pop = p.cue('plopp', p.end - 0.3), foot = fit(0.4, stop - 0.05, 7, 0.36, 0.5), tune = fit(lift + 0.1, cork - 0.15, 13, 0.17, 0.26);
+    return [
+      // en rad med små lys på vei opp, og ingen er sikre på hvor
+      ...part(0.4, foot, 'plukk', same([45, 52, 45, 52, 44, 52, 44]), 0.5), ...part(0.4, foot, 'tromme', same([45, 0, 45, 0, 45, 0, 45]), 0.26), ...part(0.4, foot * 3.4, 'stryk', [[[45, 57, 60], 1], [[44, 56, 59], 1]], 0.55, { swell: [0.7, 1.1] }), ...part(0.4 + foot, foot, 'fele', [[69, 1], [72, 1], [76, 1.5], [75, 1], [71, 1.3]], 0.5),
+      ...part(p.lineEnd(0, 6.3) - 0.72, 0.26, 'fagott', [[48, 1], [51, 1.4]], 0.45), // og det er fortsatt natt
+      // månen: en vuggevise til en som ikke fikk lagt seg. Den rekker ikke hele
+      ...part(moon - 0.05, 0.44, 'dase', [[76, 1], [72, 1], [74, 1], [67, 1.6]], 0.6, { swell: [1, 0.35] }), ...part(moon - 0.2, 1.1, 'stryk', [[[53, 57, 60], 1], [[48, 55, 60], 1]], 0.5, { swell: [1, 0.6] }),
+      // toppen. Alle ser på hotellet
+      ...part(top + 0.1, 1.05, 'stryk', [[[57, 64, 71], 1]], 0.5), ...part(top + 0.95, 0.2, 'fagott', [[48, 1], [51, 1.6]], 0.45),
+      // ett drag, og ett til
+      ...part(one, two - one, 'stryk', [[[43, 55, 59, 62], 1]], 0.7), ...part(two, lift - two - 0.1, 'stryk', [[[43, 59, 65, 71], 1]], 0.85), ...part(two + 0.15, 0.12, 'tromme', same([45, 45, 45, 45, 45, 45, 45]), 0.3, { swell: [0.4, 1.3] }), ...part(two + 0.15, 0.12, 'plukk', same([55, 59, 62, 65, 67, 71, 74]), 0.4),
+      // og så letter det
+      ...['fele', 'dase', 'floyte'].flatMap((inst, i) => part(lift + 0.1, tune, inst, KIND, [0.55, 0.62, 0.38][i])), ...pads(lift + 0.1, tune * 4.3, 'F G C', 0.75), ...roots(lift + 0.1, tune * 4.3, 'F G C', 0.75), ...part(lift + 0.1, tune * 2.15, 'bjelle', same(Array(6).fill(84)), 0.35),
+      // to korker. Så er det stille, og det er aldri et godt tegn
+      ...part(cork, fit(cork, pop - 0.25, 7, 0.1, 0.19), 'fagott', same([51, 52, 51, 52, 51, 52, 51]), 0.5, { swell: [0.7, 1.2] }), ...part(cork, pop - 0.25 - cork, 'stryk', [[[63, 69], 1]], 0.35),
+    ];
+  },
+  glimtb(p) {
+    const up = p.cue('poff', 2.5, 0.8), foot = p.cue('plopp', 3.6, 0.6), cold = p.cue('klokke', 4.35), hand = p.cue('poff', 5.12, 0.8), pat = p.cue('dunk', 5.9), rise = fit(0.35, up, 11, 0.16, 0.24);
+    return [
+      ...part(0.35, rise, 'dase', same([60, 64, 67, 72, 74, 76, 79, 81, 84, 88, 91]), 0.55), ...part(0.35, rise, 'floyte', same([60, 64, 67, 72, 74, 76, 79, 81, 84, 88]), 0.3), ...part(0.35, rise * 5.4, 'stryk', [[[48, 60, 64], 1], [[53, 60, 65], 1]], 0.55, { swell: [0.7, 1.1] }), // et bånd av lys, og ett til
+      ...part(up + 0.15, 0.36, 'dase', [[76, 1], [72, 1], [67, 1]], 0.55), ...part(up + 0.05, hand - up - 0.2, 'stryk', [[[48, 55, 64], 1]], 0.42), // noen sover
+      ...part(cold + 0.05, 0.08, 'dase', same([88, 87, 88, 87, 88, 87]), 0.3),
+      ...part(hand + 0.05, 0.16, 'plukk', same([48, 52]), 0.45), ...part(pat - 0.02, 0.2, 'fagott', same([48, 55]), 0.42), ...part(pat + 0.04, 0.08, 'dase', [[72, 1], [76, 1], [79, 1], [84, 3]], 0.5),
+    ];
+  },
+  morgen(p) {
+    const gold = 3.6, hole = p.cue('glitter', p.line(0, 7.9) - 1.4), who = p.line(0, 7.9) - 0.3, go = p.lineEnd(0, 10.7) + 0.1, open = p.cue('varm', go + 1.6), turn = p.cue('svusj', open + 1.1), sees = turn + 0.65, sun = p.line(1, 15.8) - 0.4, hush = p.lineEnd(1, 18.35), kind = p.line(2, 19.9), cry = p.cue('drypp', kind + 1.45, 0.3), home = p.lineEnd(2, 23.2) + 0.2, first = p.line(3, 31.6) - 0.2, awake = p.lineEnd(3, 34.5) + 0.1, ray = p.cue('glitter', awake + 0.55), out = p.cue('svusj', awake + 2.3), e = fit(home, first, 24, 0.31, 0.35), last = out + 0.2;
+    const walk = fit(go + 0.2, open - 0.05, 6, 0.15, 0.24), bar = 6 * e;
+    return [
+      // sola: fire toner, helt forsiktig
+      ...part(0.9, 0.62, 'floyte', until(MORGEN, 4), 0.6), ...part(0.9, 0.62, 'dase', until(MORGEN, 4), 0.35), ...part(0.4, gold - 0.65, 'stryk', [[[48, 60, 64, 67], 1]], 0.55, { swell: [0.6, 1] }),
+      // gullet kommer ovenfra
+      ...part(gold, 0.42, 'fele', [[74, 1], [76, 1], [79, 1], [81, 2], [79, 1]], 0.5), ...pads(gold, 1.26, 'F G', 0.75, { swell: [0.8, 1.1] }), ...roots(gold, 1.26, 'F G', 0.6), ...part(hole + 0.05, 0.13, 'dase', same([84, 88, 91]), 0.4),
+      // hvem er det? Døras melodi, og den siste tonen er litt feil igjen
+      ...part(who + 0.35, 0.34, 'fagott', [[45, 1], [48, 1], [52, 1], [51, 2.4]], 0.55), ...part(who + 0.2, 1.3, 'stryk', [[[45, 57, 60], 1]], 0.35),
+      // den siste går bortover raden. Melodien blir snill, akkurat som i film 3
+      ...part(open - 6 * walk, walk, 'dase', KIND.slice(0, 4), 0.7), ...part(open - 6 * walk, walk * 1.5, 'plukk', same([48, 55, 53, 57]), 0.4),
+      ...part(open, 0.19, 'floyte', KIND.slice(4), 0.6), ...part(open, 0.19, 'fele', KIND.slice(4), 0.4), ...pads(open, 0.56, 'C G', 0.75), ...part(open, 0.56, 'bass', same([48, 43]), 0.65),
+      ...part(turn, 0.08, 'plukk', same([60, 64, 67, 71, 74, 79]), 0.4),
+      // og så ser den sola selv
+      ...part(sees, 0.3, 'fele', [[84, 2.5], [83, 0.5], [79, 1]], 0.5), ...part(sees, 0.6, 'dase', same([72, 76]), 0.4), ...part(sees, sun - sees - 0.05, 'stryk', [[[48, 60, 64, 67], 1]], 0.8), ...part(sees, 1, 'bass', same([48]), 0.6),
+      // takk, døra
+      ...part(sun + 0.3, 0.46, 'floyte', [[72, 1], [76, 1], [74, 1], [67, 1.6]], 0.45), ...part(sun, (hush - sun) / 2, 'stryk', [[[53, 60, 65, 69], 1], [[43, 59, 62, 67], 0.94]], 0.6, { swell: [1, 0.4] }),
+      // helt stille. Ingen puster
+      ...part(kind + 0.02, 0.24, 'fagott', [[48, 1], [52, 1], [55, 1], [60, 2.6]], 0.7), ...part(kind + 0.02, 0.24, 'dase', [[72, 1], [76, 1], [79, 1], [84, 2.4]], 0.55),
+      ...lounge(cry + 0.1, (home - 0.2 - cry) / 8, 0, 8, 0.9), ...part(cry + 0.1, (home - 0.2 - cry) / 8, 'fele', until(LOUNGE, 8), 0.4), // replikken til hotellet, så her er musikken dets
+      // lyset ruller hjem: «Morgenstemning», for alle instrumentene
+      ...['fele', 'floyte', 'dase'].flatMap((inst, i) => part(home, e, inst, MORGEN, [0.54, 0.38, 0.52][i], { swell: [0.8, 1.05] })), ...part(home + 2 * bar, e, 'fagott', move(MORGEN.slice(14), -24), 0.32), ...pads(home, bar, 'C C Am', 0.7, { swell: [0.8, 1] }), ...pads(home + 3 * bar, bar / 2, 'G7 C', 0.66), ...roots(home, bar, 'C C Am', 0.66), ...part(home + 3 * bar, bar / 2, 'bass', same([43, 48]), 0.6),
+      ...part(home, e, 'plukk', [48, 48, 57, 55].flatMap((m) => same([m, m + 7, m + 12, m + 16 - (m === 57 ? 1 : 0), m + 12, m + 7])), 0.36), ...part(home + bar, e * 3, 'tromme', same([45, 45, 45, 45, 45, 45]), 0.3, { swell: [0.6, 1.2] }), ...part(home + bar, e * 3, 'bjelle', same(Array(5).fill(84)), 0.35),
+      // det første bildet, og de samme fire tonene
+      ...part(first + 0.1, 0.42, 'dase', STAR, 0.85), ...part(first + 0.1, 0.42, 'dase', same([60, 67, 64, 60, 67, 64]), 0.3), ...part(first + 0.1, 2.8, 'stryk', [[[48, 55, 64], 1]], 0.5),
+      // døra er våken, og helt stille
+      ...part(ray + 0.3, 0.36, 'fagott', move(KIND.slice(0, 3), -24), 0.42), ...part(ray + 0.3 + 0.36 * 3, 0.5, 'dase', same([81]), 0.45), ...part(awake + 0.1, out - awake - 0.2, 'stryk', [[[53, 60, 65], 1]], 0.42),
+      // god morgen
+      ...['fele', 'dase', 'floyte'].flatMap((inst, i) => part(last, 0.3, inst, [[77, 1], [81, 1], [79, 1], [83, 1], [84, [4, 2, 2][i]]], [0.55, 0.62, 0.36][i])), ...pads(last, 0.6, 'F G7', 0.8), ...roots(last, 0.6, 'F G7', 0.8), ...part(last + 1.2, 1, 'stryk', [[[48, 60, 64, 67], Math.min(1.9, p.end - last - 1.1)]], 0.75), ...part(last + 1.2, 1, 'bass', same([48]), 0.8), ...part(last + 1.2, 0.3, 'tromme', same([45]), 0.35),
+      ...part(p.end - 0.98, 0.2, 'dase', until(MORGEN, 4), 0.55), // de fire tonene, én gang til
     ];
   },
 };
