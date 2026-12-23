@@ -258,7 +258,6 @@ export interface KineticReaction {
     lys?: { farge: string; styrke: number };
     flamme?: { farge: string; type: 'gass' | 'metall' | 'væske' | 'fast' };
     gnister?: boolean;
-    skum?: number;
     roeyk?: { farge: string; styrke: number };
     lyd?: 'pop' | 'smell' | 'sus' | 'fres';
     lukt?: string;
@@ -427,6 +426,8 @@ export interface SolidVisual {
   belegg?: { farge: RGB; metallisk: boolean; dekning: number; sub: SubstanceId };
   /** Spikeren er bøyd på midten. */
   boyd?: boolean;
+  /** 0 = rå og stiv, 1 = kokt og myk: dotten av bladstrimler faller sammen. */
+  mykt?: number;
   /** Glødetemperatur K hvis > 750, ellers undefined. */
   glod?: number;
   smeltet?: boolean;

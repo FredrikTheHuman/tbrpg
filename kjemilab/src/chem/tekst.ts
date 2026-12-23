@@ -78,6 +78,19 @@ export function nyFarge(fra: string, A0: ArrayLike<number> | null, A1: ArrayLike
   let p = 0, q = 0, r = 0; for (let i = 0; i < A1.length; i++) { p += A0[i] * A1[i]; q += A0[i] ** 2; r += A1[i] ** 2; }
   return p * p > 0.996 * q * r ? (r < q ? 'lys ' : '') + slekt(fra) : til;
 }
+/**
+ * Fargen man ser på en grumsete væske. Lyset spres mellom partiklene og går gjennom mye væske på veien, så dette er Kubelka–Munk med
+ * K/S lagt sammen for partiklene og det oppløste stoffet: R = 1 + q − √(q² + 2q). Farget melk blir lys rosa, og ufarget melk hvit.
+ */
+export function grumsergb(A: ArrayLike<number>, turb: number, spred: RGB): RGB {
+  const T = transmittedRGB(A, 1);
+  return spred.map((R, i) => {
+    const q = (R > 1e-6 ? (1 - R) ** 2 / (2 * R) : 1e3) + Math.max(0, -Math.log(Math.max(T[i], 1e-9))) / Math.max(turb, 1e-6);
+    return 1 + q - Math.sqrt(q * q + 2 * q);
+  }) as RGB;
+}
+/** Navnet på fargen til en grumsete væske. */
+export const grumsefarge = (A: ArrayLike<number>, turb: number, spred: RGB): string => fargenavn(grumsergb(A, turb, spred)).navn;
 export const stoffFarge = (s: Substance, fint: boolean): RGB => hexToLinear((fint && s.pulverfarge) || s.farge);
 
 const FAREGASS: [string, RegExp][] = [

@@ -32,7 +32,7 @@ export const REAGENSLOESNINGER: Substance[] = [
   },
   {
     id: 'jodlosning', formula: '', navn: 'jodløsning (0,05 mol/L)',
-    trivial: ['jodløsning', 'jod-kaliumjodidløsning', 'jodjodkalium', 'Lugols løsning', 'jod 0,05 M'], synonymer: ['lugol', 'iodine solution', 'iodine-potassium iodide', 'I2/KI', 'jodvann'],
+    trivial: ['jodløsning', 'jod-kaliumjodidløsning', 'jodjodkalium', 'Lugols løsning', 'jod 0,05 M'], synonymer: ['lugol', 'iodine solution', 'iodine-potassium iodide', 'I2/KI', 'jodvann', 'jod-kaliumjodid', 'jod i kaliumjodid'],
     fase: 'l', tetthet: 1.03,
     klasse: ['husholdning'], former: [], farge: '#6b2408',
     blanding: { per: 'L', tetthet: 1.03, deler: [{ sub: 'I2', g: 12.69 }, { sub: 'KI', g: 25 }, { sub: 'H2O', g: 992.31 }] },
@@ -95,7 +95,7 @@ export const REAGENSLOESNINGER: Substance[] = [
   },
   {
     id: 'tollens', formula: '', navn: 'Tollens reagens',
-    trivial: ['Tollens', 'ammoniakalsk sølvnitrat', 'sølvspeilreagens'], synonymer: ['Tollens\' reagent', 'silver mirror reagent'],
+    trivial: ['Tollens', 'ammoniakalsk sølvnitrat', 'sølvspeilreagens'], synonymer: ['Tollens\' reagent', 'silver mirror reagent', 'sølvspeil', 'sølvspeilløsning'],
     fase: 'l', tetthet: 1.012,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 1.012, deler: [{ sub: 'AgNO3', g: 17 }, { sub: 'NH3', g: 8.5 }, { sub: 'NaOH', g: 2 }, { sub: 'H2O', g: 984.5 }] },

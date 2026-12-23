@@ -78,7 +78,7 @@ describe('faste stoffer og former', () => kjor([
   ['ca 5 g natriumklorid', { sub: 'NaCl', g: 5 }],
   ['0,1 mol kobbersulfat', { sub: 'CuSO4_5H2O', mol: 0.1 }],
   ['en spatelspiss kaliumpermanganat', { sub: 'KMnO4' }, /^en spatelspiss kaliumpermanganat, ca\. 0,1\d? g$/],
-  ['1 ss natron', { sub: 'NaHCO3', g: 18 }],
+  ['1 ss natron', { sub: 'NaHCO3', g: 15 }],
   ['sukker 2 ts', { sub: 'sakkarose' }, /^2 teskjeer sakkarose/],
   ['sinkbiter 3 g', { sub: 'Zn', g: 3, form: 'granulat' }],
   ['sinkstøv 2 g', { sub: 'Zn', g: 2, form: 'pulver' }],

@@ -187,26 +187,33 @@ export class ChemDb {
 
   /** Kompilert likevektssystem for en mengde komponenter. H+ er alltid med. */
   system(ids: string[]): System {
+    const sorter = (a: string, b: string) => (a === 'H+' ? -1 : b === 'H+' ? 1 : a < b ? -1 : 1);
     const alle = ids.includes('H+') ? [...ids] : ['H+', ...ids];
-    // Et hydrolyseprodukt kan lage et ion som ikke er tilsatt: ren jod i vann gir hypojodsyrling og like mye jodid.
-    // Slike ioner må være med i systemet, med null i total, ellers finnes ikke hydrolysen og stivelse blir ikke blåsvart av ren jod.
-    for (const sp of this.data.species) {
-      let mangler: string[] | undefined, har = false;
-      for (const k in sp.stoich) {
-        const v = sp.stoich[k];
-        if (v === 0) continue;
-        if (alle.includes(k)) { if (v > 0) har = true; continue; }
-        if (v > 0) { mangler = undefined; break; }
-        (mangler ??= []).push(k);
-      }
-      if (har && mangler) for (const k of mangler) if (!alle.includes(k)) alle.push(k);
-    }
-    alle.sort((a, b) => (a === 'H+' ? -1 : b === 'H+' ? 1 : a < b ? -1 : 1));
+    alle.sort(sorter);
     const key = (config.ideell ? 'ideell ' : '') + alle.join(' ');
     let s = this.systemer.get(key);
     if (!s) {
-      if (this.systemer.size > 800) this.systemer.clear();
-      s = new System(this, alle);
+      // Et hydrolyseprodukt kan lage et ion som ikke er tilsatt: ren jod i vann gir hypojodsyrling og like mye jodid. Slike ioner må
+      // være med i systemet, med null i total, ellers finnes ikke hydrolysen, og stivelse blir ikke blåsvart av ren jod.
+      for (const sp of this.data.species) {
+        let mangler: string[] | undefined, har = false;
+        for (const k in sp.stoich) {
+          const v = sp.stoich[k];
+          if (v === 0) continue;
+          if (alle.includes(k)) { if (v > 0) har = true; continue; }
+          if (v > 0) { mangler = undefined; break; }
+          (mangler ??= []).push(k);
+        }
+        if (har && mangler) for (const k of mangler) if (!alle.includes(k)) alle.push(k);
+      }
+      alle.sort(sorter);
+      const noekkel = (config.ideell ? 'ideell ' : '') + alle.join(' ');
+      s = this.systemer.get(noekkel);
+      if (!s) {
+        if (this.systemer.size > 800) this.systemer.clear();
+        s = new System(this, alle);
+        this.systemer.set(noekkel, s);
+      }
       this.systemer.set(key, s);
     }
     return s;

@@ -209,7 +209,7 @@ const oksidanter: KineticReaction[] = [
   }),
   rx({
     id: 'kobolt-tartrat-2', navn: 'Hydrogenperoksid oksiderer tartrat', type: ['redoks', 'gassutvikling'], stoich: { 'aq:tartrat-2': -1, 'aq:H2O2': -5, 'aq:H+': -2, 'aq:CO2': 4, H2O: 8 }, krever: ['aq:tartrat-2', 'aq:H2O2', 'aq:Cotartrat2-'],
-    rate: (x) => 0.012 * x.n('aq:Cotartrat2-') * met(x.c('aq:H2O2'), 0.05) * met(tot(x, 'aq:tartrat-2'), 0.02) * x.arr(80), effekter: { skum: 0.6 }, iakttas: (x) => (x.c('aq:Cotartrat2-') > 6e-3 ? undefined : null),
+    rate: (x) => 0.012 * x.n('aq:Cotartrat2-') * met(x.c('aq:H2O2'), 0.05) * met(tot(x, 'aq:tartrat-2'), 0.02) * x.arr(80), iakttas: (x) => (x.c('aq:Cotartrat2-') > 6e-3 ? undefined : null),
     observasjon: 'Den grønne løsningen skummer kraftig av karbondioksid og blir varm.', forklaring: 'Hydrogenperoksid og tartrat reagerer nesten ikke uten katalysator. Med kobolt(III) går det på et minutt.',
   }),
   rx({

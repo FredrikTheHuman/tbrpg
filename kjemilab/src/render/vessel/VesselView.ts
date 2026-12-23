@@ -11,7 +11,7 @@
 import { Group, Matrix3, Matrix4, Mesh, Quaternion, Vector3, Vector4, type BufferGeometry, type Object3D, type WebGLRenderer } from 'three';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { heightAt, profileRadius, type GlassProfile } from '../../lab/profiles.ts';
-import { sortlegeme } from '../effects/felles.ts';
+import { morkroed, sortlegeme } from '../effects/felles.ts';
 import { delerFor, type Deler } from './deler.ts';
 import { FasteStoffer, FINT } from './faste.ts';
 import { karMateriale, kjerneUniforms, type KarUniforms, type KjerneUniforms } from './karmateriale.ts';
@@ -184,7 +184,7 @@ export class VesselView {
     const varm = Math.max(0, Math.min(1, (v.T - 45) / 45)) * (n && p.material !== 'porselen' ? 1 : 0); this.damp += (varm - this.damp) * mykt(dt, 6);
     u.uDugg.value = this.dugg ?? this.damp * 0.7;
     const gl = v.faste.reduce((a, q) => Math.max(a, q.glod ?? 0), 0), T = p.material === 'porselen' ? Math.max(gl * 0.96, v.T + 273) : 0;
-    if (T > 800) u.uGlod.value.set(...sortlegeme(T)).multiplyScalar(Math.min(5, 0.03 * Math.exp((T - 800) / 160))); else u.uGlod.value.set(0, 0, 0);
+    if (T > 800) u.uGlod.value.set(...sortlegeme(T)).multiplyScalar(Math.min(5, 0.03 * Math.exp((T - 800) / 160)) * morkroed(T)); else u.uGlod.value.set(0, 0, 0);
     const ukjent = this.innhold || this.autoInnhold || this.deler.inni, fa = this.faste.tykkelse; u.uInnhold.value = Math.max(ukjent ? 0.007 : 0, fa);
     if (ukjent) u.uInnY.value.set(-1, 1e3); else if (fa) u.uInnY.value.set(...this.faste.omfang(this.flate.y * 100));
     u.uL2W.value.copy(this.mesh.matrixWorld.copy(this.group.matrixWorld)); u.uRot.value.setFromMatrix4(this.group.matrixWorld);

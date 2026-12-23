@@ -5,7 +5,7 @@ export type Vare = Pick<Substance, 'id' | 'navn' | 'trivial' | 'farge' | 'beskri
 const FELLES = { formula: '', synonymer: [], former: [], ghs: [], paaHylla: true } as const;
 /** Væske: resten opp til tettheten er vann. Oppskriften er per liter. */
 export const vaeske = ({ deler, tetthet = 1, ...v }: Vare): Substance => ({
-  ...FELLES, fase: 'l', klasse: ['husholdning'], ...v, former: [], synonymer: v.synonymer ?? [], ghs: v.ghs ?? [], tetthet,
+  ...FELLES, fase: 'l', klasse: ['husholdning'], ...v, former: v.former ?? [], synonymer: v.synonymer ?? [], ghs: v.ghs ?? [], tetthet,
   blanding: { per: 'L', tetthet, deler: [...deler, { sub: 'H2O', g: +(1000 * tetthet - deler.reduce((s, d) => s + (d.g ?? 0), 0)).toFixed(4) }] },
 });
 /** Fast vare, per 100 g. */

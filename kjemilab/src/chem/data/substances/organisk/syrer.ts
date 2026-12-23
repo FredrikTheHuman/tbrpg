@@ -268,7 +268,7 @@ export const SYRER: Substance[] = [
   },
   {
     id: 'gallussyre', formula: 'C6H2(OH)3COOH', navn: '3,4,5-trihydroksybenzosyre',
-    trivial: ['gallussyre', 'gallsyre'], synonymer: ['gallic acid', 'C7H6O5', '3,4,5-trihydroxybenzoic acid', 'tannin'], cas: '149-91-7',
+    trivial: ['gallussyre', 'gallsyre'], synonymer: ['gallic acid', 'C7H6O5', '3,4,5-trihydroxybenzoic acid'], cas: '149-91-7',
     fase: 's', tetthet: 1.695, smp: 262, Hf: -1013,
     klasse: ['organisk', 'syre'], former: ['pulver'], farge: '#f4efe2', etanol: 17,
     aq: { stoich: { 'gallat-': 1, 'H+': 1 }, s: [[0, 0.4], [20, 0.95], [25, 1.19], [50, 3.7], [75, 12], [100, 33]] },

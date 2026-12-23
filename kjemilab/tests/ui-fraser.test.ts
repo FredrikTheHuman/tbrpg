@@ -78,7 +78,7 @@ kobbersulfatt 5 g => flaske: CuSO4_5H2O 5g
 fenoftalein 3 dråper => flaske: fenolftalein 3dr
 bromtymolblåt 3 dr => flaske: bromtymolblatt 3dr
 magnesum 1 g => flaske: Mg 1g
-sølvnitrat i saltvann => sjovann 50mL→kolbe1 + AgNO3 50mL 0.1M→kolbe1
+sølvnitrat i saltvann => fysiologisk_saltvann 50mL→kolbe1 + AgNO3 50mL 0.1M→kolbe1
 natrium i vann => H2O 100mL→kolbe1 + Na 0.1g→kolbe1
 sink i saltsyre => HCl 50mL 1M→beger2 + Zn 2g→beger2
 HCl + NaOH => HCl 50mL 1M→kolbe1 + NaOH 50mL 1M→kolbe1 + rør kolbe1
@@ -265,13 +265,13 @@ en desiliter vann => flaske: H2O 100mL
 2 dl eddik => flaske: eddik 200mL
 0,5 l vann => flaske: H2O 500mL
 halv liter vann => flaske: H2O 500mL
-et glass vann => fram begerglass + H2O 50mL→beger3
+et glass vann => fram begerglass + H2O 200mL→beger3
 en klype salt => flaske: NaCl 0.42g
 en spiseskje sukker i begeret => sakkarose 13g→beger1
-to spiseskjeer natron => flaske: NaHCO3 36g
+to spiseskjeer natron => flaske: NaHCO3 30g
 smuldre en bit kritt i eddik => eddik 50mL→beger2 + CaCO3 2g→beger2
 eggeskall i eddik => eddik 50mL→beger2 + CaCO3 2g→beger2
-egg i eddik => eddik 50mL→kolbe1 + eggehvite 50mL→kolbe1
+egg i eddik => eddik 50mL→beger2 + egg 60g→beger2
 aluminiumsfolie i saltsyre => HCl 50mL 1M→beger2 + Al 2g→beger2
 aluminiumsfolie i lut => NaOH 50mL 1M→beger2 + Al 2g→beger2
 kobbermynt i salpetersyre => HNO3 50mL 1M→beger2 + Cu 2g→beger2
@@ -302,9 +302,10 @@ eddiksyre og natriumacetat => flaske: etansyre 50mL 1M + CH3COONa_3H2O 50mL 0.1M
 10 mL 0.1 M eddiksyre og 10 mL 0.1 M natriumacetat i begeret => etansyre 10mL 0.1M→beger1 + CH3COONa_3H2O 10mL 0.1M→beger1
 ethanol 50 ml => flaske: etanol 50mL
 etanol => flaske: etanol 50mL
-sprit => flaske: etanol 50mL
+sprit => flaske: etanol 50mL 93.84%
 rødsprit => flaske: rodsprit 50mL
 tenn på etanol => fram inndampingsskal + etanol 5mL→inndampingsskal1 + tenn inndampingsskal1
+hold spikeren i flammen => fram digel + Fe 2.5g→digel1 + tenn digel1
 brenn magnesium => fram digel + Mg 2g→digel1 + tenn digel1
 tenn magnesiumbånd => fram digel + Mg 0.0313g→digel1 + tenn digel1
 brenn svovel => fram digel + S 2g→digel1 + tenn digel1
@@ -412,7 +413,6 @@ lag hydrogen => åpne handbok pavisning-hydrogen
 lag oksygen => åpne handbok oksygen-i-vann-winkler
 lag såpe => åpne handbok sape
 lag rust => åpne handbok korrosjon
-vulkan => flaske: (NH4)2Cr2O7 2g
 rust => flaske: FeOOH 2g
 daniellcelle => åpne handbok daniell-celle
 titrering => åpne handbok titrering-sterk-syre
@@ -445,7 +445,7 @@ base
 gass
 hell det blå i kolben
 led gassen i kalkvann
-hold spikeren i flammen
+vulkan
 still klokka
 stopp stoppeklokka
 hva er pH i saltsyre
@@ -549,10 +549,10 @@ describe('forslagslista har det mest sannsynlige øverst', () => {
     ['varm', 'varm opp CuSO₄'], ['mål', 'mål pH i CuSO₄'], ['mål t', 'mål temperaturen i CuSO₄'], ['hell ', 'hell CuSO₄ i erlenmeyerkolben'], ['kobl', 'koble batteriet til lyspæra'], ['tenn', 'tenn brenneren'], ['bland ', 'bland eddik og natron'], ['bland eddik og n', 'bland eddik og natron'], ['rydd', 'rydd benken'],
     ['50 mL 0,1 M saltsyre', '50 mL 0,1 M saltsyre i CuSO₄'], ['50 mL 0,1 M saltsyre i k', '50 mL 0,1 M saltsyre i erlenmeyerkolben'], ['løs 5 g salt i ', 'løs 5 g salt i 100 mL vann'], ['hell begeret i ', 'hell begeret i erlenmeyerkolben'], ['sett begeret på ', 'sett begeret på varmeplata'], ['50', '50 mL vann'],
   ])('«%s» gir «%s»', (skrevet, ventet) => { expect(forst(skrevet)).toBe(ventet); });
-  it.each([['20 mL 1 M natriumhydr', 'NaOH'], ['15 mL 0,1 M saltsy', 'HCl'], ['20 mL 1 M natron', 'NaHCO3'], ['2 g natriumklorit', 'NaCl']])('«%s» utføres slik det øverste forslaget sier', (t, stoff) => {
+  it.each([['20 mL 1 M natriumhydrok', 'NaOH'], ['15 mL 0,1 M saltsy', 'HCl'], ['20 mL 1 M natron', 'NaHCO3'], ['2 g natriumklorit', 'NaCl']])('«%s» utføres slik det øverste forslaget sier', (t, stoff) => {
     const k = b.k(), c = tolkMedForslag(t, k, lagForslag(t, k)); expect(c.slag).toBe('tilsett'); if (c.slag === 'tilsett') expect(c.tolkning.reagens?.sub).toBe(stoff);
   });
-  it.each(['20 mL 1 M nat', '15 mL 0,1 M s', '5 g tre', '2 g kob'])('«%s» er ikke skrevet ferdig, og tilsetter ingenting', (t) => {
+  it.each(['20 mL 1 M nat', '20 mL 1 M natriumhydr', '15 mL 0,1 M s', '5 g tri', '2 g kob'])('«%s» er ikke skrevet ferdig, og tilsetter ingenting', (t) => {
     const k = b.k(), l = lagForslag(t, k), c = tolkMedForslag(t, k, l); expect(c.slag === 'tilsett' ? c.tolkning.reagens : undefined).toBeUndefined(); expect(c.handlinger).toHaveLength(0); expect(l.length).toBeGreaterThan(0);
   });
   it('et tomt felt foreslår det som passer til glasset, som hele setninger', () => {

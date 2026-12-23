@@ -184,8 +184,8 @@ hydrater.push(
 
 // ------------------------------------------------------------------ hydrogenperoksid
 const H2O2st = { 'aq:H2O2': -2, H2O: 2, 'g:O2': 1 };
-const perokr = (id: string, navn: string, krev: Ref, rate: (x: RateCtx) => number, obs: string, forkl: string, skum = 1, type: KineticReaction['type'] = ['spalting', 'redoks', 'gassutvikling']): KineticReaction =>
-  rx({ id, navn, type, stoich: H2O2st, krever: ['aq:H2O2', krev], rate, observasjon: obs, forklaring: forkl, effekter: { skum, lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % er etsende.', fareVed: (x) => x.c('aq:H2O2') > 2.2,
+const perokr = (id: string, navn: string, krev: Ref, rate: (x: RateCtx) => number, obs: string, forkl: string, type: KineticReaction['type'] = ['spalting', 'redoks', 'gassutvikling']): KineticReaction =>
+  rx({ id, navn, type, stoich: H2O2st, krever: ['aq:H2O2', krev], rate, observasjon: obs, forklaring: forkl, effekter: { lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % er etsende.', fareVed: (x) => x.c('aq:H2O2') > 2.2,
     iakttas: (x) => {
       const c = x.c('aq:H2O2'), KI = krev === 'aq:I-', kraftig = KI || /voldsomt|kraftig/.test(obs);
       if (krev === 'aq:Fe+3' && finnes(x, 'aq:SCN-')) return 'Det bruser av oksygen.';
@@ -199,16 +199,16 @@ const peroksid: KineticReaction[] = [
   perokr('H2O2-MnO2', 'Hydrogenperoksid og brunstein', 's:MnO2', (x) => 5e-6 * x.area('MnO2') * x.c('aq:H2O2') * x.arr(45) * (0.5 + 0.5 * x.stir) * (x.pH < 2 ? 0.3 : 1), 'Det bruser voldsomt fra det svarte pulveret, og blandingen blir varm.', 'Brunstein, MnO₂, er en katalysator. ' + KAT),
   perokr('H2O2-KI', 'Hydrogenperoksid og kaliumjodid', 'aq:I-', (x) => (x.pH < 3 ? 0 : 0.0115 * x.V * x.c('aq:H2O2') * x.n('aq:I-') / x.V * x.arr(56)), 'Det bruser jevnt.', 'Jodidionet er en homogen katalysator. Det oksideres først til hypojoditt, IO⁻, som så oksiderer et nytt peroksidmolekyl til O₂ og blir jodid igjen. ' + KAT),
   perokr('H2O2-Fe3', 'Hydrogenperoksid og jern(III)', 'aq:Fe+3', (x) => (x.pH > 7 ? 0 : 0.04 * x.V * x.c('aq:H2O2') * (x.n('aq:Fe+3') / x.V) * x.arr(80) * met(0.05, cH(x))), 'Den gule løsningen mørkner til brunt og bruser.', 'Jern(III)ioner katalyserer spaltingen. Mørkfargen kommer av mellomproduktet, og at den gule fargen kommer tilbake viser at katalysatoren ikke er brukt opp.'),
-  perokr('H2O2-katalase', 'Hydrogenperoksid og katalase', 'aq:katalase', (x) => 8e5 * enzym(x, 'enz:katalase') * x.n('aq:katalase') * met(x.c('aq:H2O2'), 0.5) * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.2, 2)), 'Det skummer kraftig med en gang.', 'Enzymet katalase finnes i nesten alle levende celler og beskytter dem mot hydrogenperoksid. Kokt eller sterkt surt materiale virker ikke, fordi enzymet er denaturert.', 1, ['enzym', 'spalting', 'gassutvikling']),
-  perokr('H2O2-gjaer', 'Hydrogenperoksid og gjær', 's:gjaer', (x) => 0.015 * enzym(x, 'enz:gjaer') * x.n('s:gjaer') * Math.min(1, x.area('gjaer') / (7400 * x.n('s:gjaer'))) * met(x.c('aq:H2O2'), 0.5) * 2 * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.5, 2)), 'Gjæren skummer kraftig straks.', 'Gjærceller inneholder enzymet katalase, som spalter hydrogenperoksid svært raskt. Kokt gjær virker ikke.', 1, ['enzym', 'spalting', 'gassutvikling']),
+  perokr('H2O2-katalase', 'Hydrogenperoksid og katalase', 'aq:katalase', (x) => 8e5 * enzym(x, 'enz:katalase') * x.n('aq:katalase') * met(x.c('aq:H2O2'), 0.5) * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.2, 2)), 'Det skummer kraftig med en gang.', 'Enzymet katalase finnes i nesten alle levende celler og beskytter dem mot hydrogenperoksid. Kokt eller sterkt surt materiale virker ikke, fordi enzymet er denaturert.', ['enzym', 'spalting', 'gassutvikling']),
+  perokr('H2O2-gjaer', 'Hydrogenperoksid og gjær', 's:gjaer', (x) => 0.015 * enzym(x, 'enz:gjaer') * x.n('s:gjaer') * Math.min(1, x.area('gjaer') / (7400 * x.n('s:gjaer'))) * met(x.c('aq:H2O2'), 0.5) * 2 * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.5, 2)), 'Gjæren skummer kraftig straks.', 'Gjærceller inneholder enzymet katalase, som spalter hydrogenperoksid svært raskt. Kokt gjær virker ikke.', ['enzym', 'spalting', 'gassutvikling']),
   ...([['potetvev', 'rå potet', 1.4e-7, 'Det stiger små bobler fra snittflatene, og det legger seg skum på overflaten.'], ['levervev', 'rå lever', 3e-6, 'Det skummer kraftig med en gang, og blandingen blir varm.']] as const).map(([v, navn, k, obs]) =>
     // Overflaten avgjør: enzymet sitter i cellene, og bare de oppskårne kommer i kontakt med peroksidet. Tallet er for 3 % (0,9 mol/L)
-    perokr(`H2O2-${v}`, `Hydrogenperoksid og ${navn}`, 's:' + v, (x) => (enzym(x, 'enz:' + v) * k * x.area(v) * met(x.c('aq:H2O2'), 0.5) * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.5, 2))) / 0.64, obs, 'Celler i planter og dyr inneholder enzymet katalase, som beskytter dem mot hydrogenperoksid. Lever har mye mer av det enn potet. Kokte biter virker ikke, fordi enzymet er denaturert.', v === 'levervev' ? 1 : 0.4, ['enzym', 'spalting', 'gassutvikling'])),
+    perokr(`H2O2-${v}`, `Hydrogenperoksid og ${navn}`, 's:' + v, (x) => (enzym(x, 'enz:' + v) * k * x.area(v) * met(x.c('aq:H2O2'), 0.5) * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.5, 2))) / 0.64, obs, 'Celler i planter og dyr inneholder enzymet katalase, som beskytter dem mot hydrogenperoksid. Lever har mye mer av det enn potet. Kokte biter virker ikke, fordi enzymet er denaturert.', ['enzym', 'spalting', 'gassutvikling'])),
   // Uten katalysator er det spor av metaller i vannet som spalter peroksidet, raskest rundt pH 11,6. Halveringstid rundt en time ved 60 °C og døgn ved 20 °C (anslag)
   rx({
     id: 'H2O2-base', navn: 'Hydrogenperoksid i varm, basisk løsning', type: ['spalting', 'redoks', 'gassutvikling'], stoich: H2O2st, krever: ['aq:H2O2'],
     rate: (x) => { const c = tot(x, 'aq:H2O2'), f = c > 1e-3 ? x.c('aq:HO2-') / c : 0; return 0.5 * 4 * f * (1 - f) * 4e-4 * Math.exp(-(75 / 8.314e-3) * (1 / x.T - 1 / C(60))) * x.n('aq:H2O2'); },
-    iakttas: (x, r) => (r > 1e-5 * x.V ? undefined : null), effekter: { skum: 0.3 },
+    iakttas: (x, r) => (r > 1e-5 * x.V ? undefined : null),
     observasjon: 'Det stiger små bobler av oksygen gjennom hele løsningen.', forklaring: 'I basisk løsning er noe av hydrogenperoksidet HO₂⁻, som spaltes lettere. Jo varmere vannet er, desto fortere går det. Derfor virker oksygenblekemidler best i varmt vann.',
   }),
   rx({

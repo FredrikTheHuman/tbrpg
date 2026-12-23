@@ -50,7 +50,7 @@ describe('register', () => {
       }
       const maal = s.blanding.per === 'L' ? s.tetthet! * 1000 : 100;
       expect(Math.abs(g / maal - 1), s.id).toBeLessThan(1e-3);
-      expect(s.blanding.deler.some((d) => d.sub === 'H2O'), s.id).toBe(s.fase === 'l' && !TORRE.includes(s.id));
+      expect(s.blanding.deler.some((d) => d.sub === 'H2O'), s.id).toBe(s.blanding.per === 'L' && !TORRE.includes(s.id)); // fersk gjær er fast, men 70 % vann
     }
   });
   it.each([

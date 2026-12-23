@@ -2,9 +2,13 @@
 import type { Action, LabObject, ObjId } from '../lab/types.ts';
 import { etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, kommende, liten, stor, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import type { Kommando } from './kommandotolk.ts';
+import { torrvare } from '../chem/parse.ts';
+import { stoffordet } from './sikker.ts';
 import type { Tolkning } from './tjenester.ts';
 
 export const ukjent = (feil: string, mente?: string[]): Kommando => ({ slag: 'ukjent', feil, handlinger: [], ...(mente?.length ? { mente } : {}) });
+/** Ordet er ikke et stoff laben er sikker på. Forslagene kan velges i lista. */
+export const ukjentStoff = (t: Tolkning): Kommando => ukjent(`${t.feil} Velg i lista, eller skriv navnet helt ut.`, t.forslag?.map((x) => x.via ?? x.stoff.navn));
 const gjor = (tekst: string, handlinger: Action[], merk?: string): Kommando => ({ slag: 'handling', tekst, handlinger, ...(merk ? { merk } : {}) });
 const har = (o: LabObject, tag: string, k: TolkKontekst) => !!k.def(o)?.tags.includes(tag as never);
 const norskTall = (n: number) => String(n).replace('.', ',');
@@ -44,7 +48,7 @@ export function flasker(l: Tolkning[], k: TolkKontekst): Action[] {
 
 // ---------------------------------------------------------------- mengder som ikke er oppgitt
 
-const KJOKKEN = /(?<![\wæøå])(?:salt|koksalt|bordsalt|natron|bakepulver|sukker|druesukker|melis|mel|maisenna|potetmel|gjær|pulver|krystaller|korn|fast|soda|kalk|kritt|blåstein|marmor|vitamin c|c-vitamin)(?![\wæøå])/i;
+const KJOKKEN = /(?<![\wæøå])(?:gjær|pulver|krystaller|korn|fast|marmor|vitamin c|c-vitamin)(?![\wæøå])/i;
 const STYKKE = /(?:spiker|spikre|biter?|strimmel|strimler|bånd|tablett(?:er)?|isbiter?|klump(?:er)?)(?:en|et|ene)?$/i;
 const LOSNING = /løsning|\d\s*m\b|mol\s?\/\s?l|molar|konsentrert|kons\.|fortynnet|mettet|\(aq\)|%/i;
 /** Stoffer der et par gram i vann ville endt med en eksplosjon. */
@@ -53,8 +57,9 @@ const FARLIG = new Set(['Na', 'K', 'Li', 'Rb', 'Cs', 'Ca']);
 export function medMengde(tekst: string, k: TolkKontekst, iVann = false): Tolkning {
   const ren = tekst.trim().replace(/^(?:mer|noen|litt mer|enda mer|resten av)\s+/i, ''), t = k.kjemi.tolk(ren), s = t.stoff;
   if (t.reagens || !s || !/^(?:Hvor mye|Oppgi)/.test(t.feil ?? '')) return t;
-  const litt = /(?<![\wæøå])(?:litt|bittelitt|en smule|dæsj|skvett)(?![\wæøå])/i.test(tekst), losning = LOSNING.test(ren), fast = s.fase === 's' && !losning && (s.klasse.includes('metall') || s.klasse.includes('ikke-metall') || !s.losning || iVann || KJOKKEN.test(ren));
-  const forsok = s.klasse.includes('indikator') ? (/saft|te$/i.test(ren) ? ['5 mL', '5 g'] : ['3 dråper', '5 mL', '5 g']) : /isbiter?$/i.test(ren) ? ['3'] : FARLIG.has(s.id) ? ['0,1 g'] : STYKKE.test(ren) ? ['1 stk', '3 cm', '2 g'] : fast ? [litt ? '0,5 g' : '2 g', '50 mL'] : [litt ? '5 mL' : '50 mL', litt ? '0,5 g' : '2 g', '1 stk'];
+  const litt = /(?<![\wæøå])(?:litt|bittelitt|en smule|dæsj|skvett)(?![\wæøå])/i.test(tekst), losning = LOSNING.test(ren), fast = s.fase === 's' && !losning && (s.klasse.includes('metall') || s.klasse.includes('ikke-metall') || !s.losning || iVann || KJOKKEN.test(ren) || torrvare(stoffordet(ren)));
+  const vare = s.blanding?.per === '100g';
+  const forsok = vare ? (s.stykk ? ['1 stk'] : [litt ? '0,5 g' : s.klasse.includes('indikator') ? '5 g' : '2 g']) : s.klasse.includes('indikator') ? (/saft|te$/i.test(ren) ? ['5 mL', '5 g'] : ['3 dråper', '5 mL', '5 g']) : /isbiter?$/i.test(ren) ? ['3'] : FARLIG.has(s.id) ? ['0,1 g'] : STYKKE.test(ren) ? ['1 stk', '3 cm', '2 g'] : fast ? [litt ? '0,5 g' : '2 g', '50 mL'] : [litt ? '5 mL' : '50 mL', litt ? '0,5 g' : '2 g', '1 stk'];
   for (const m of forsok) {
     const n = k.kjemi.tolk(`${m} ${ren}`); if (!n.reagens) continue;
     const M = /^Konsentrasjonen var ikke oppgitt\. Bruker (.+?)\.$/.exec(n.advarsel ?? '')?.[1], hva = m === '3' ? '3 biter' : m.replace('1 stk', 'ett stykke');
@@ -92,7 +97,8 @@ export function bland(tekst: string, til: Mal | null, k: TolkKontekst, slag: 'bl
   const deler = ferdig ? [] : tekst.split(/\s*\+\s*|\s*&\s*|\s*,(?!\d)\s*|\s+(?:og|med|sammen med|and|with)\s+/i).map((x) => x.trim()).filter(Boolean);
   const iVann = deler.some((x) => VANN.test(x));
   const l = ferdig ? biter : deler.map((x) => medMengde(VANN.test(x) ? `100 mL ${x}` : x, k, iVann));
-  const uk = l.findIndex((x) => !x.stoff); if (uk >= 0 || !l.length) return ukjent(`Fant ikke «${deler[uk] ?? tekst}». Skriv for eksempel «bland 50 mL eddik og 2 g natron».`);
+  const uk = l.findIndex((x) => !x.stoff); if (l[uk]?.forslag?.length) return ukjentStoff(l[uk]);
+  if (uk >= 0 || !l.length) return ukjent(`Fant ikke «${deler[uk] ?? tekst}». Skriv for eksempel «bland 50 mL eddik og 2 g natron».`);
   const uten = l.find((x) => !x.reagens); if (uten) return { slag: 'tilsett', tolkning: uten, mal: til?.mal ?? null, malErValgt: false, handlinger: [] };
   const vann = l.findIndex((x) => x.stoff!.id === 'H2O'), sterk = l.findIndex((x) => x.stoff!.klasse.includes('syre') && (x.reagens!.M ?? 0) > 3);
   if (vann > sterk && sterk >= 0) l.unshift(...l.splice(vann, 1));
@@ -111,6 +117,7 @@ export function fyll(rest: string, k: TolkKontekst): Kommando {
   if (!hva && !byr) return ukjent(`Hva skal ${n} fylles med? Skriv for eksempel «fyll ${n} med vann».`);
   const tolket = k.kjemi.tolk(hva || '0,1 M natriumhydroksid'), plass = rommer(o, k), igjen = Math.max(1, (byr ? plass : plass * 0.7) - (k.innhold?.(o)?.mL ?? 0)), mL = Math.round(igjen / 5) * 5 || 5;
   const t = tolket.reagens ? tolket : tolket.stoff ? k.kjemi.tolk(`${mL} mL ${hva || '0,1 M natriumhydroksid'}`) : tolket;
+  if (t.forslag?.length && !t.stoff) return ukjentStoff(t);
   if (!t.reagens) return t.stoff ? { slag: 'tilsett', tolkning: t, mal: o, malErValgt: false, handlinger: [] } : ukjent(`Fant ikke «${hva}». Skriv for eksempel «fyll ${n} med vann».`);
   const til = etter(k, H).objekter.find((x) => x.id === o!.id)!;
   return { slag: 'tilsett', tolkning: t, mal: til, malErValgt: false, handlinger: [...H, { a: 'tilsett', til: til.id, hva: t.reagens }] };

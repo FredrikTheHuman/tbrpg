@@ -151,7 +151,7 @@ export const DIVERSE: Substance[] = [
   },
   {
     id: 'krystallfiolett', formula: 'C25H30ClN3', navn: 'tris[4-(dimetylamino)fenyl]metyliumklorid',
-    trivial: ['krystallfiolett', 'gentianafiolett', 'metylfiolett 10B'], synonymer: ['crystal violet', 'gentian violet', 'hexamethyl violet'], cas: '548-62-9',
+    trivial: ['krystallfiolett', 'gentianafiolett', 'metylfiolett 10B'], synonymer: ['crystal violet', 'gentian violet', 'hexamethyl violet', 'metylfiolett'], cas: '548-62-9',
     fase: 's', tetthet: 1.19, smp: 210, Hf: 72.8,
     klasse: ['indikator', 'organisk'], former: ['pulver', 'krystaller'], farge: '#2b4a2c', etanol: 14,
     aq: { stoich: { 'krystallfiolett+': 1, 'Cl-': 1 }, s: [[20, 0.8], [25, 1.6]] },

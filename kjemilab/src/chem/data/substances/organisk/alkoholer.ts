@@ -15,7 +15,7 @@ export const ALKOHOLER: Substance[] = [
   },
   {
     id: 'etanol', formula: 'C2H5OH', navn: 'etanol',
-    trivial: ['sprit', 'alkohol', 'etylalkohol', 'vinånd', 'absolutt alkohol'], synonymer: ['ethanol', 'CH3CH2OH', 'C2H6O', 'EtOH', 'ethyl alcohol', 'laboratoriesprit', 'teknisk sprit'], cas: '64-17-5',
+    trivial: ['sprit', 'alkohol', 'etylalkohol', 'vinånd', 'absolutt alkohol'], synonymer: ['ethanol', 'CH3CH2OH', 'C2H6O', 'EtOH', 'ethyl alcohol', 'laboratoriesprit', 'teknisk sprit', 'T-sprit'], cas: '64-17-5',
     fase: 'l', tetthet: 0.7893, smp: -114.1, kp: 78.4, Hf: -277.6, Cp: 112.3, dHfus: 4.93, dHvap: 38.56,
     klasse: ['organisk', 'løsemiddel'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     brenner: { Tign: 400, flamme: 'blå med gul topp', flammepunkt: 12 },
@@ -35,7 +35,7 @@ export const ALKOHOLER: Substance[] = [
   },
   {
     id: 'propan-2-ol', formula: 'CH3CH(OH)CH3', navn: 'propan-2-ol',
-    trivial: ['isopropanol', 'isopropylalkohol', '2-propanol'], synonymer: ['IPA', 'i-propanol', 'C3H7OH', 'C3H8O', 'isopropyl alcohol', 'rubbing alcohol'], cas: '67-63-0',
+    trivial: ['isopropanol', 'isopropylalkohol', '2-propanol'], synonymer: ['IPA', 'i-propanol', 'C3H7OH', 'C3H8O', 'isopropyl alcohol', 'isopropyl', 'rubbing alcohol'], cas: '67-63-0',
     fase: 'l', tetthet: 0.7809, smp: -87.9, kp: 82.2, Hf: -318.1, Cp: 156.5, dHfus: 5.41, dHvap: 39.85,
     klasse: ['organisk', 'løsemiddel'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     brenner: { Tign: 399, flamme: 'blå med gul topp', flammepunkt: 12 },

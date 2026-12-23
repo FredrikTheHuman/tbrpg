@@ -330,6 +330,7 @@ const svovelsyre: KineticReaction[] = [
     id: 'C-H2SO4-kons', navn: 'Karbon og varm konsentrert svovelsyre', type: ['redoks', 'gassutvikling'],
     stoich: { 's:C': -1, 'aq:H+': -4, 'aq:SO4-2': -2, 'g:CO2': 1, 'g:SO2': 2, H2O: 2 }, krever: ['s:C', 'aq:SO4-2'],
     rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 1e-3 * x.n('s:C') * terskel(c, 14.5, 0.8) * Math.min(20, Math.exp(-(110 / 8.314e-3) * (1 / x.T - 1 / C(260)))); },
+    iakttas: (x) => (x.mem.kullsukker ? null : undefined), // i sukkerforsøket kommer det mer kull enn det går bort
     observasjon: 'Kullet forsvinner sakte mens det bobler av CO₂ og SO₂.', forklaring: 'Varm konsentrert svovelsyre oksiderer karbon til karbondioksid.', fare: 'SO₂ er giftig. Avtrekk.',
   }),
   ...([['NaCl', 'Na+', 'Natriumklorid', 'NaHSO₄', 'Cl', 1e-6], ['KCl', 'K+', 'Kaliumklorid', 'KHSO₄', 'Cl', 1e-6], ['NaBr', 'Na+', 'Natriumbromid', 'NaHSO₄', 'Br', 7e-7], ['KBr', 'K+', 'Kaliumbromid', 'KHSO₄', 'Br', 7e-7]] as const).map(([salt, ion, navn, prod, X, k]) => rx({

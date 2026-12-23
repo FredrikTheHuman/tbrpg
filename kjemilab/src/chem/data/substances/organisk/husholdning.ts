@@ -176,7 +176,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'white-spirit', formula: '', navn: 'white spirit',
-    trivial: ['mineralterpentin', 'malingstynner', 'terpentin', 'penselrens', 'lynol'], synonymer: ['mineral spirits', 'turpentine substitute', 'white-spirit'],
+    trivial: ['mineralterpentin', 'malingstynner', 'terpentin', 'penselrens', 'lynol', 'tynner'], synonymer: ['mineral spirits', 'turpentine substitute', 'white-spirit'],
     fase: 'l', tetthet: 0.747,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 0.747, deler: [{ sub: 'dekan', g: 617 }, { sub: '1,4-dimetylbenzen', g: 130 }] },

@@ -196,7 +196,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Mørkebrun blanding av kakaomasse og sukker. Smelter ved omtrent 34 °C.',
   }),
   fast({
-    id: 'sukkertoy', navn: 'sukkertøy', trivial: ['drops', 'godteri', 'kjærlighet på pinne', 'karamell'], synonymer: ['candy', 'hard candy'], farge: '#d8323a', tetthet: 1.5, former: ['biter'], stykk: 4,
+    id: 'sukkertoy', navn: 'sukkertøy', trivial: ['drops', 'godteri', 'karamell'], synonymer: ['candy', 'hard candy'], farge: '#d8323a', tetthet: 1.5, former: ['biter'], stykk: 4,
     deler: [{ sub: 'sakkarose', g: 63.98, form: 'biter' }, { sub: 'glukose', g: 35 }, { sub: 'sitronsyre', g: 1 }, { sub: 'allurarodt', g: 0.02, form: 'belegg', paa: 'sakkarose' }],
     beskrivelse: 'Hardt kokt sukker og glukose med litt sitronsyre og rødt fargestoff. Løser seg langsomt i vann og karamelliserer når det varmes.',
   }),
@@ -262,7 +262,7 @@ export const VARER: Substance[] = [
   // ---------------------------------------------------------------- egg, fett og pålegg
   // Skall 10 %, hvite 60 % og plomme 30 % av vekta. Innmaten er lukket inne til skallet er borte
   ...mat({
-    id: 'egg', navn: 'egg (helt, med skall)', trivial: ['helt egg', 'rått egg', 'kokt egg', 'hønseegg', 'hardkokt egg'], synonymer: ['whole egg', 'boiled egg'], farge: '#e9cfae', tetthet: 1.06, former: ['biter'], stykk: 60, vann: 28,
+    id: 'egg', navn: 'egg', trivial: ['helt egg', 'rått egg', 'kokt egg', 'hønseegg', 'hardkokt egg'], synonymer: ['whole egg', 'boiled egg'], farge: '#e9cfae', tetthet: 1.06, former: ['biter'], stykk: 60, vann: 28,
     deler: [{ sub: 'CaCO3', g: 10, form: 'biter' }],
     beskrivelse: 'Et egg på omtrent 60 g, der skallet er 6 g kalsiumkarbonat. Eddik bruser og løser skallet på et døgn, så bare hinnen er igjen. Bruk eggehvite eller eggeplomme når egget skal være knekt.',
   }),
@@ -335,7 +335,7 @@ export const VARER: Substance[] = [
   }),
   ...krydder('vaniljestang', 'vaniljestang', ['vaniljefrø', 'vanilje'], 'vanilla bean', '#2d1a12', 'Mørkebrun, tørket frukt av en orkidé med omtrent 2 % vanillin.', [{ sub: 'vanillin', g: 2 }]),
   // ---------------------------------------------------------------- brus, kaffe, te og eddik
-  brus('cola_uten_sukker', 'cola uten sukker', ['cola zero', 'pepsi max', 'coca-cola zero', 'cola light', 'pepsimax', 'sukkerfri cola', 'lettbrus'], ['diet coke', 'coke zero', 'cola uten sukker'], '#3a1a08', 0, [{ sub: 'H3PO4', g: 0.55 }, { sub: 'sitronsyre', g: 0.3 }, { sub: 'KOH', g: 0.15 }, { sub: 'koffein', g: 0.12 }, { sub: 'sukkerkulor', g: 0.8 }],
+  brus('cola_uten_sukker', 'cola uten sukker', ['cola zero', 'pepsi max', 'coca-cola zero', 'cola light', 'pepsimax', 'sukkerfri cola'], ['diet coke', 'coke zero', 'cola uten sukker'], '#3a1a08', 0, [{ sub: 'H3PO4', g: 0.55 }, { sub: 'sitronsyre', g: 0.3 }, { sub: 'KOH', g: 0.15 }, { sub: 'koffein', g: 0.12 }, { sub: 'sukkerkulor', g: 0.8 }],
     'Mørkebrun brus med fosforsyre, koffein og karbondioksid. Søtstoffet er så lite at det ikke er med. Lettere enn vanlig cola fordi sukkeret mangler. pH ca. 2,8.'),
   brus('appelsinbrus', 'appelsinbrus', ['solo', 'fanta', 'oransje brus', 'mirinda'], ['orange soda'], '#f6951f', 97, [{ sub: 'sitronsyre', g: 2.6 }, { sub: 'Na3sitrat_2H2O', g: 0.4 }, { sub: 'askorbinsyre', g: 0.2 }, { sub: 'allurarodt', g: 0.0012 }, { sub: 'karotenemulsjon', g: 0.15 }],
     'Oransje, litt uklar brus med sukker, sitronsyre og karoten. pH ca. 2,9.'),
@@ -394,6 +394,12 @@ export const VARER: Substance[] = [
     deler: [{ sub: 'natriumdodekylsulfat', g: 100 }, { sub: 'NaCl', g: 15 }, { sub: 'glyserol', g: 20 }, { sub: 'sitronsyre', g: 0.5 }, { sub: 'Na3sitrat_2H2O', g: 3 }],
     beskrivelse: 'Seig, klar såpe med omtrent 10 % tensid og litt glyserol. pH ca. 5,5, omtrent som huden, så hardt vann og syre ødelegger den ikke.',
   }),
+  // Skolens såpeløsning er ekte såpe, ikke syntetisk tensid, for den skal vise forskjellen på hardt og bløtt vann.
+  vaeske({
+    id: 'sapelosning', navn: 'såpeløsning (1 %)', trivial: ['såpeløsning'], synonymer: ['soap solution'], farge: '#fbf8ea', tetthet: 1,
+    deler: [{ sub: 'natriumoleat', g: 10 }],
+    beskrivelse: 'Ekte såpe, natriumsaltet av en fettsyre, løst i vann. Skummer i bløtt vann. I hardt vann faller det ut kalksåpe, og i syre skilles fettsyra ut. pH ca. 9.',
+  }),
   vaeske({
     id: 'sapevann', navn: 'såpevann', trivial: ['såpevatn', 'oppvaskvann', 'vaskevann'], synonymer: ['soapy water'], farge: '#ffffff', tetthet: 0.999,
     deler: [{ sub: 'natriumdodekylsulfat', g: 4 }, { sub: 'NaCl', g: 0.3 }],
@@ -425,7 +431,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Lyseblå, seig væske med omtrent 15 % tensid og sitrat som binder kalk. Uten bleking. pH ca. 8.',
   }),
   vaeske({
-    id: 'allrengjoring', navn: 'allrengjøringsmiddel', trivial: ['ajax', 'universalrengjøring', 'rengjøringsmiddel', 'gulvvask', 'allrengjøring', 'gulvvaskemiddel'], synonymer: ['all-purpose cleaner'], farge: '#cfe9d2', tetthet: 1.01, ...OYE,
+    id: 'allrengjoring', navn: 'allrengjøringsmiddel', trivial: ['ajax', 'universalrengjøring', 'gulvvask', 'allrengjøring', 'gulvvaskemiddel'], synonymer: ['household cleaner'], farge: '#cfe9d2', tetthet: 1.01, ...OYE,
     deler: [{ sub: 'natriumdodekylsulfat', g: 40 }, { sub: 'Na2CO3', g: 5 }, { sub: 'etanol', g: 10 }, { sub: 'briljantblatt', g: 0.0004 }, { sub: 'tartrazin', g: 0.001 }],
     beskrivelse: 'Svakt grønn såpeløsning med omtrent 4 % tensid og litt soda. pH ca. 11.',
   }),
@@ -547,7 +553,7 @@ export const VARER: Substance[] = [
   tablett('c_vitamintablett', 'C-vitamintablett', ['c-vitamintablett', 'c-vitamintabletter', 'c-vitamin tyggetablett', 'askorbinsyretablett'], 0.8, [{ sub: 'askorbinsyre', g: 62.5 }, { sub: 'xylitol', g: 27.5 }, { sub: 'cellulose', g: 10, form: 'pulver' }],
     'Tablett med 500 mg askorbinsyre uten natron, så den bruser ikke i vann. Avfarger jodløsning.'),
   tablett('koffeintablett', 'koffeintablett', ['koffeintablett', 'koffeintabletter'], 0.25, [{ sub: 'koffein', g: 40 }, { sub: 'stivelse', g: 60 }], 'Tablett med 100 mg koffein, som i en stor kopp kaffe.', { ghs: ['GHS07'], H: ['H302'], signal: 'Advarsel' }),
-  tablett('vitamintablett', 'vitamintablett med D, B12 eller folsyre', ['d-vitamin', 'vitamin d', 'folsyre', 'folsyretablett', 'b12', 'vitamin b12', 'multivitamin', 'nycoplus', 'd-vitamintablett', 'multivitamintablett'], 0.25, [{ sub: 'cellulose', g: 60, form: 'pulver' }, { sub: 'laktose', g: 40 }],
+  tablett('vitamintablett', 'vitamintablett', ['d-vitamin', 'vitamin d', 'folsyre', 'folsyretablett', 'b12', 'vitamin b12', 'multivitamin', 'nycoplus', 'd-vitamintablett', 'multivitamintablett'], 0.25, [{ sub: 'cellulose', g: 60, form: 'pulver' }, { sub: 'laktose', g: 40 }],
     'Liten tablett der nesten alt er fyllstoff. Vitamin D, B12 og folsyre måles i mikrogram, så de gir ingen synlig kjemi.'),
   // 140 mg aluminium og 118 mg magnesium per tablett (preparatomtalen). Sorbitolet er regnet som xylitol
   tablett('novaluzid', 'Novaluzid', ['aluminiumhydroksidtablett'], 1.5, [{ sub: 'Al(OH)3', g: 27 }, { sub: 'Mg(OH)2', g: 18.9 }, { sub: 'xylitol', g: 54.1 }],
@@ -564,7 +570,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Presset kule av natron og sitronsyre med litt fett, duft og farge. Bruser kraftig i vann fordi det dannes karbondioksid, og farger vannet rosa.',
   }),
   vaeske({
-    id: 'gaviscon_mikstur', navn: 'Gaviscon (mikstur)', trivial: ['gavisconmikstur', 'gaviscon mikstur', 'gaviscon flytende'], synonymer: ['gaviscon liquid'], farge: '#fbeff0', tetthet: 1.06,
+    id: 'gaviscon_mikstur', navn: 'Gaviscon mikstur', trivial: ['gavisconmikstur', 'gaviscon flytende'], synonymer: ['gaviscon liquid'], farge: '#fbeff0', tetthet: 1.06,
     deler: [{ sub: 'natriumalginat', g: 35 }, { sub: 'NaHCO3', g: 26.7 }, { sub: 'CaCO3', g: 16, form: 'pulver' }],
     beskrivelse: 'Tykk mikstur med natriumalginat, natron og kalk. I magesyra stivner alginatet til en gelé som flyter opp på boblene.',
   }),
@@ -621,7 +627,7 @@ export const VARER: Substance[] = [
   }),
   // 32,5 % urea etter ISO 22241
   vaeske({
-    id: 'adblue', navn: 'AdBlue (32,5 % urea)', trivial: ['ad blue', 'dieseleksosvæske', 'eksosvæske'], synonymer: ['diesel exhaust fluid', 'DEF'], farge: '#ffffff', tetthet: 1.09,
+    id: 'adblue', navn: 'AdBlue (32,5 % urea)', trivial: ['ad blue', 'dieseleksosvæske', 'eksosvæske'], synonymer: ['diesel exhaust fluid'], farge: '#ffffff', tetthet: 1.09,
     deler: [{ sub: 'urea', g: 354.3 }],
     beskrivelse: 'Fargeløs løsning av 32,5 % urea i vann, 5,9 mol/L. I varm eksos spaltes urea til ammoniakk, som gjør nitrogenoksider om til nitrogen.',
   }),
@@ -647,7 +653,7 @@ export const VARER: Substance[] = [
   }),
   // ---------------------------------------------------------------- tre, papir, plast og tekstil
   stoff('ved', 'ved', ['tre', 'trebit', 'fyrstikk', 'fyrstikker', 'treflis', 'sagflis', 'grillspyd', 'ispinne', 'tannpirker', 'treverk', 'planke', 'vedkubbe'], '#c89f68', 0.55, 'C6H9O4', -780, 'Tørt tre av cellulose, hemicellulose og lignin. Flyter på vann og brenner med gul flamme. Etterpå er det kull og litt aske igjen.',
-    { klasse: ['biomolekyl', 'husholdning'], synonymer: ['wood', 'match', 'sawdust'], brenner: { Tign: 280, flamme: 'gul' }, romvekt: 0.25 }),
+    { klasse: ['biomolekyl', 'husholdning'], synonymer: ['wood', 'sawdust'], brenner: { Tign: 280, flamme: 'gul' }, romvekt: 0.25 }),
   stoff('kork', 'kork', ['vinkork', 'korkpropp', 'korkbit'], '#c4935a', 0.2, 'C6H9O4', -780, 'Lett bark fra korkeik, full av små luftrom. Flyter høyt på vann og tåler de fleste væsker. Brenner sakte.',
     { klasse: ['biomolekyl', 'husholdning'], synonymer: ['cork'], stykk: 4, brenner: { Tign: 350, flamme: 'gul' }, romvekt: 0.12 }),
   stoff('ull', 'ull', ['saueull', 'ullgarn', 'ulltråd', 'ullgenser', 'hår', 'silke', 'fjær', 'negler'], '#efe8d8', 1.3, 'C4H7N1O2', -400, 'Fibre av proteinet keratin. Løser seg ikke i vann og syre. Svis når det holdes i en flamme, men slokker av seg selv og lukter brent hår.',
@@ -658,7 +664,7 @@ export const VARER: Substance[] = [
   fast({ id: 'gummistrikk', navn: 'gummistrikk', trivial: ['strikk', 'gummistrikker'], synonymer: ['rubber band'], farge: '#c9a06a', tetthet: 0.95, former: ['biter'], stykk: 0.5, deler: [{ sub: 'gummi', g: 100, form: 'biter' }], beskrivelse: 'Ring av naturgummi på omtrent et halvt gram. Blir varm når den strekkes fort.' }),
   fast({ id: 'ballong', navn: 'ballong (lateks)', trivial: ['gummiballong'], synonymer: ['balloon'], farge: '#c9a06a', tetthet: 0.95, former: ['biter'], stykk: 3, deler: [{ sub: 'gummi', g: 100, form: 'biter' }], beskrivelse: 'Tom ballong av naturgummi, omtrent 3 g. Appelsinskall og bensin svekker gummien.' }),
   stoff('PET', 'polyetylentereftalat', ['PET', 'plastflaske', 'brusflaske', 'colaflaske', 'polyester', 'PET-flaske', 'tomflaske', 'fleece', 'vannflaske'], '#eef4f6', 1.38, 'C10H8O4', -720, 'Klar, sterk plast i brusflasker og fleece. Synker i vann. Mykner ved 75 °C og smelter ved 255 °C.',
-    { klasse: ['polymer', 'husholdning'], synonymer: ['PETE', 'polyethylene terephthalate'], cas: '25038-59-9', former: ['biter', 'fiber'], smp: 255, dHfus: 24, stykk: 25, brenner: { Tign: 480, flamme: 'gul og sotende' } }),
+    { klasse: ['polymer', 'husholdning'], synonymer: ['polyethylene terephthalate'], cas: '25038-59-9', former: ['biter', 'fiber'], smp: 255, dHfus: 24, stykk: 25, brenner: { Tign: 480, flamme: 'gul og sotende' } }),
   stoff('PVC', 'polyvinylklorid', ['PVC', 'PVC-rør', 'avløpsrør', 'vinyl', 'regnjakke'], '#c9ccd0', 1.4, 'C2H3Cl', -95, 'Hard eller myk plast med 57 % klor, brukt i rør og gulvbelegg. Synker i vann. Slokker av seg selv, og gir hydrogenklorid når den brenner.',
     { klasse: ['polymer', 'husholdning'], synonymer: ['polyvinyl chloride'], cas: '9002-86-2' }),
   stoff('PTFE', 'polytetrafluoreten', ['teflon', 'PTFE', 'teflonteip', 'gjengeteip'], '#fbfbfb', 2.2, 'C2F4', -820, 'Hvit, glatt plast som ingen vanlige kjemikalier biter på. Brukes i stekepanner og gjengeteip.', { klasse: ['polymer', 'husholdning'], synonymer: ['polytetrafluoroethylene'], cas: '9002-84-0', smp: 327, dHfus: 5 }),
@@ -695,7 +701,7 @@ export const VARER: Substance[] = [
   stoff('glass', 'glass', ['vindusglass', 'glassbit', 'glasskår', 'glassperler', 'glasskule', 'klinkekule'], '#e6f1ee', 2.5, 'Na2CaSi6O14', -6260, 'Smeltet sand, soda og kalk som har stivnet uten å danne krystaller. Løses ikke av vanlige syrer, bare av flussyre. Mykner rundt 700 °C.', { synonymer: ['glass beads'], former: ['biter', 'granulat'] }),
   stoff('porselen', 'porselen', ['keramikk', 'flis', 'porselensskår', 'potteskår'], '#f7f6f1', 2.4, 'Al2Si2O7', -3900, 'Brent leire med feltspat og kvarts. Hardt og tett, og tåler syrer og sterk varme.', { synonymer: ['porcelain', 'ceramic'] }),
   stoff('murstein', 'murstein', ['tegl', 'teglstein', 'takstein'], '#a5482f', 1.9, 'Al2Si2O7', -3900, 'Brent leire. Rødfargen kommer av jern(III)oksid. Suger vann, men reagerer ikke med syrer og baser.', { synonymer: ['brick'] }),
-  stoff('stein', 'stein (granitt)', ['grus', 'småstein', 'granitt', 'gråstein', 'pukk', 'singel'], '#8f8d89', 2.65, 'KAlSi3O8', -3980, 'Grå bergart av feltspat, kvarts og glimmer. Bruser ikke med syre, i motsetning til kalkstein og marmor.', { synonymer: ['rock', 'gravel', 'granite'], romvekt: 1.5 }),
+  stoff('stein', 'stein (granitt)', ['grus', 'småstein', 'granitt', 'gråstein', 'pukk', 'singel'], '#8f8d89', 2.65, 'KAlSi3O8', -3980, 'Grå bergart av feltspat, kvarts og glimmer. Bruser ikke med syre, i motsetning til kalkstein og marmor.', { synonymer: ['gravel', 'granite'], romvekt: 1.5 }),
   fast({
     id: 'tavlekritt', navn: 'tavlekritt', trivial: ['krittstykke', 'krittbit'], synonymer: ['blackboard chalk'], farge: '#fbfbf8', tetthet: 2.3, former: ['biter', 'pulver'], stykk: 8,
     deler: [{ sub: 'CaCO3', g: 60 }, { sub: 'CaSO4_2H2O', g: 40 }], beskrivelse: 'Hvit stang på omtrent 8 g. Er laget av kalk, gips eller begge deler. Kalken bruser med syre, gipsen gjør det ikke.' }),
@@ -709,17 +715,17 @@ export const VARER: Substance[] = [
     id: 'silikagel', navn: 'silikagel', trivial: ['tørkepose', 'silikaposer', 'silikakuler', 'kiselgelkuler'], synonymer: ['silica gel beads'], farge: '#f6f8f8', tetthet: 2.2, former: ['granulat'], romvekt: 0.7, stykk: 3,
     deler: [{ sub: 'H2SiO3', g: 100, form: 'granulat' }], beskrivelse: 'Tørre, klare kuler av porøs kiselgel i små poser. Trekker til seg vanndamp fra lufta og reagerer ikke med vanlige syrer.' }),
   ...mat({
-    id: 'sneglegift', navn: 'sneglegift (jernfosfat)', trivial: ['ferramol', 'snegleskorn', 'sneglekorn'], synonymer: ['slug pellets'], farge: '#4a78a8', tetthet: 1.3, former: ['granulat'], romvekt: 0.75,
+    id: 'sneglegift', navn: 'sneglegift (jernfosfat)', trivial: ['ferramol', 'snegleskorn', 'sneglekorn'], synonymer: ['slug bait'], farge: '#4a78a8', tetthet: 1.3, former: ['granulat'], romvekt: 0.75,
     deler: [{ sub: 'FePO4_2H2O', g: 1.2, form: 'pulver' }, { sub: 'stivelse', g: 65 }], beskrivelse: 'Korn av hvete med omtrent 1 % jern(III)fosfat. Løser seg svært dårlig i vann.' }),
   // ---------------------------------------------------------------- metallting
   fast({
-    id: 'galvanisert_stal', navn: 'galvanisert stål', trivial: ['sinkspann', 'galvanisert spiker', 'forsinket stål', 'galvanisert bøtte', 'takrenne'], synonymer: ['galvanized steel', 'galvanised steel'], farge: '#b3b8bb', tetthet: 7.85, klasse: ['metall'], former: ['plate'], stykk: 5,
+    id: 'galvanisert_stal', navn: 'galvanisert stål', trivial: ['sinkspann', 'forsinket stål', 'galvanisert bøtte', 'galvanisert spiker', 'takrenne'], synonymer: ['galvanized steel', 'galvanised steel'], farge: '#b3b8bb', tetthet: 7.85, klasse: ['metall'], former: ['plate'], stykk: 5,
     deler: [{ sub: 'Fe', g: 97, form: 'plate' }, { sub: 'Zn', g: 3, form: 'belegg', paa: 'Fe' }],
     beskrivelse: 'Stål med et lag sink. Sinken tæres først og beskytter stålet mot rust, også der det er riper. Bruser i saltsyre til sinken er borte.',
   }),
   {
-    id: 'bronse', formula: 'Cu17Sn', navn: 'bronse (kobber og tinn)', trivial: ['bronsemedalje', 'tinnbronse'], synonymer: ['bronze'], fase: 's', tetthet: 8.8, smp: 1000, Hf: 0, Cp: 445, klasse: ['metall'], metallisk: true, former: ['plate', 'biter'], farge: '#b0793f', pulverfarge: '#8d6133', ghs: [],
+    id: 'bronse', formula: 'Cu17Sn', navn: 'bronse', trivial: ['bronsemedalje', 'tinnbronse'], synonymer: ['bronze'], fase: 's', tetthet: 8.8, smp: 1000, Hf: 0, Cp: 445, klasse: ['metall'], metallisk: true, former: ['plate', 'biter'], farge: '#b0793f', pulverfarge: '#8d6133', ghs: [],
     beskrivelse: 'Rødbrun legering av omtrent 90 % kobber og 10 % tinn. Hardere enn kobber og tåler vann og fortynnet saltsyre godt.', paaHylla: true,
   },
-  stoff('magnet', 'magnet (ferritt)', ['kjøleskapsmagnet', 'ferrittmagnet', 'hesteskomagnet', 'stavmagnet'], '#2e2f33', 4.9, 'SrFe12O19', -5500, 'Svart, hard keramikk av strontium og jernoksid. Tiltrekker seg jern, nikkel og kobolt, også gjennom vann. Rent aluminium og kobber blir ikke tiltrukket.', { synonymer: ['ferrite magnet'], stykk: 15 }),
+  stoff('magnet', 'magnet', ['kjøleskapsmagnet', 'ferrittmagnet', 'hesteskomagnet', 'stavmagnet'], '#2e2f33', 4.9, 'SrFe12O19', -5500, 'Svart, hard keramikk av strontium og jernoksid. Tiltrekker seg jern, nikkel og kobolt, også gjennom vann. Rent aluminium og kobber blir ikke tiltrukket.', { synonymer: ['ferrite magnet'], stykk: 15 }),
 ];

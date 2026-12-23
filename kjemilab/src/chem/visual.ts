@@ -6,6 +6,7 @@ import { stoffFarge } from './tekst.ts';
 import { spredeflate } from './synlig.ts';
 import { psatVann, Rbar, M_LUFT } from './gases.ts';
 import { fargefelt } from './korrosjon.ts';
+import { skumfarge } from './skum.ts';
 
 /** Dekadisk absorbans per cm for en av væskefasene. */
 export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
@@ -35,6 +36,8 @@ export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
 }
 
 /** Andel fast stoff i sedimentet. Hydroksidgeleer binder svært mye vann. */
+/** Kokt rødkål er grålilla (lineær RGB, anslag). */
+const BLEK_KAAL: RGB = [0.42, 0.33, 0.44];
 function pakking(sub: string, form: string): number {
   if (form === 'bunnfall') return /\(OH\)/.test(sub) ? 0.03 : 0.15;
   return form === 'pulver' ? 0.5 : form === 'krystaller' ? 0.6 : form === 'spon' || form === 'fiber' ? 0.2 : 0.65;
@@ -98,7 +101,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   for (const l of s.solids) {
     if (l.paa) continue;
     const i = db.info(l.sub), d = i.s, g = l.mol * i.M;
-    if (g < 1e-6) continue;
+    if (g < 1e-6 || l.sub.endsWith('_celle')) continue; // fargestoffet inne i plantecellene synes som fargen på bladene
     const fint = l.form === 'pulver' || l.form === 'bunnfall' || l.form === 'belegg';
     const isl = d.formula === 'H2O', tett = isl ? 0.917 : d.tetthet ?? 2.2;
     const b = belegg(m, l.sub);
@@ -108,10 +111,15 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
       belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: (l.smeltet && l.form !== 'bunnfall') || (d.metallisk && d.smp !== undefined && d.smp < 130 && rt.akt.get('metall-vann-' + l.sub)?.aktiv) || undefined, // reaksjonsvarmen smelter natrium og kalium på vannet
     };
     if (sukkeret && l.smeltet && (l.sub === 'sakkarose' || l.sub === 'glukose')) felles.farge = felles.farge.map((v, k) => v * Math.exp(-sukkeret * [2, 9, 30][k])) as RGB;
+    let tung = false, mykt: number | undefined;
+    if (l.sub === 'kaalblad') { // bladene blekner når fargestoffet går ut i vannet. En stor dott fyller glasset og hviler på bunnen, selv om hver bit flyter
+      const igjen = Math.min(1, m.mol('s:antocyanin_celle') / (3.4e-7 * Math.max(g, 1e-6)));
+      felles.farge = felles.farge.map((v, k) => BLEK_KAAL[k] + (v - BLEK_KAAL[k]) * igjen ** 0.7) as RGB; tung = g > 0.12 * m.volume; mykt = 1 - igjen;
+    }
     const vol = (q: number) => (l.smeltet ? q / tett : q / tett / pakking(l.sub, l.form));
-    const flyter = vaatt && tett < tettVaeske;
+    const flyter = vaatt && tett < tettVaeske && !tung;
     const sv = l.susp;
-    if (sv < 0.999) faste.push({ ...felles, gram: g * (1 - sv), volum: vol(g * (1 - sv)), hvor: flyter ? 'flyter' : 'bunn' });
+    if (sv < 0.999) faste.push({ ...felles, mykt, gram: g * (1 - sv), volum: vol(g * (1 - sv)), hvor: flyter ? 'flyter' : 'bunn' });
     if (sv > 0.001) faste.push({ ...felles, gram: g * sv, volum: vol(g * sv), hvor: 'svevende' });
   }
   for (const l of s.solids) if (l.paa) {
@@ -144,7 +152,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   return {
     T: s.T - 273.15, lag, faste, gass, felt: Vp > 1e-6 ? fargefelt(m, sett) : [],
     bobler: { rate: vaatt ? rt.bobler : 0, kilde: rt.bobleKilde, mm: rt.bobleMm },
-    skum: { mL: rt.skum < 0.05 ? 0 : rt.skum, farge: rt.skumFarge },
+    skum: { mL: rt.skum < 0.05 ? 0 : rt.skum, farge: skumfarge(lag.find((l) => l.fase === 'polar')?.sigma ?? [0, 0, 0], turb, spredfarge) },
     roeyk, flamme: rt.flamme ? { ...rt.flamme } : null, gnister: rt.gnister, lysglimt: rt.glimt ? { ...rt.glimt } : null,
     omroring: env?.stir ?? rt.omroring,
   };

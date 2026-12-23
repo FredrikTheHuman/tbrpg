@@ -81,7 +81,7 @@ export const SULFATER: Substance[] = [
   },
   {
     id: 'CaSO4_2H2O', formula: 'CaSO4·2H2O', navn: 'kalsiumsulfat-dihydrat', cas: '10101-41-4', fase: 's', klasse: ['salt'],
-    trivial: ['gips', 'herdet gips', 'gipsstein', 'alabast', 'selenitt'], synonymer: ['calcium sulfate dihydrate', 'gypsum', 'kalsiumsulfat-2-vann'], tetthet: 2.32, Hf: -2022.6,
+    trivial: ['gips', 'herdet gips', 'gipsstein', 'gipsplate', 'alabast', 'selenitt'], synonymer: ['calcium sulfate dihydrate', 'gypsum', 'kalsiumsulfat-2-vann'], tetthet: 2.32, Hf: -2022.6,
     aq: { stoich: { 'Ca+2': 1, 'SO4-2': 1 }, h2o: 2, logK: -4.61, tau: 3 }, farge: '#fdfdfd', former: ['pulver', 'krystaller', 'bunnfall'],
     flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: [],
     beskrivelse: 'Mykt, hvitt mineral som er litt løselig i vann og gir permanent hardhet. Finnes som gjennomsiktige krystaller og brukes i gipsplater.', paaHylla: true,
@@ -110,7 +110,7 @@ export const SULFATER: Substance[] = [
   },
   {
     id: 'KAl(SO4)2_12H2O', formula: 'KAl(SO4)2·12H2O', navn: 'kaliumaluminiumsulfat-dodekahydrat', cas: '7784-24-9', fase: 's', klasse: ['salt'],
-    trivial: ['alun', 'kalialun', 'alunstein', 'kaliumaluminiumsulfat'], synonymer: ['potassium alum', 'alum', 'potassium aluminium sulfate dodecahydrate', 'kaliumaluminiumsulfat-12-vann'],
+    trivial: ['alun', 'kalialun', 'kaliumalun', 'alunstein', 'kaliumaluminiumsulfat'], synonymer: ['potassium alum', 'alum', 'potassium aluminium sulfate dodecahydrate', 'kaliumaluminiumsulfat-12-vann'],
     tetthet: 1.76, smp: 92.5, Hf: -6061.8,
     aq: { stoich: { 'K+': 1, 'Al+3': 1, 'SO4-2': 2 }, smeltT: 92, h2o: 12, s: [[0, 5.65], [10, 7.6], [20, 11.4], [25, 14.1], [30, 16.6], [40, 23.8], [50, 36.4], [60, 57.5], [70, 110]] },
     farge: '#fdfdfd', former: ['krystaller', 'pulver'], losning: { vanlige: [0.05, 0.1] }, flammefarge: { hex: '#b98cff', navn: 'lys fiolett' }, ghs: [],

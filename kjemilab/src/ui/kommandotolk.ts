@@ -2,7 +2,8 @@
  * Tolker fri tekst til handlinger: «50 mL 0,1 M saltsyre i beger 1», «varm opp», «mål pH», «bland eddik og natron», «koble batteriet til elektrodene».
  * Uten DOM, så den kan testes i Node. Selve stoffnavnet og mengden tolkes av chem/parse.ts via KjemiTjeneste.
  */
-import { avstand, normaliser } from '../chem/search.ts';
+import { slaaOpp } from '../chem/oppslag.ts';
+import { normaliser } from '../chem/search.ts';
 import type { Action, EquipmentDef, LabObject } from '../lab/types.ts';
 import { stoffordet } from './sikker.ts';
 import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, liten, stor, TALLORD, type TolkKontekst, type Utstyrstreff } from './finn.ts';
@@ -121,7 +122,7 @@ const ukjent = lag.ukjent;
 function tolkEn(tekst: string, k: TolkKontekst): Kommando {
   let inn = tekst;
   for (let i = 0; i < 4; i++) { const m = HOFLIG.exec(inn); if (!m || m[0].length >= inn.length) break; inn = inn.slice(m[0].length); }
-  inn = inn.replace(/(\d+(?:[.,]\d+)?)\s*(?:graders?|°C|°)\s+(varmt\s+|kaldt\s+)?([\p{L}]+)/iu, (_h, C, _v, x) => (/^(?:i|på|til|og|c)$/i.test(x) ? _h : `${x} ${C} °C`)).replace(/^(?:et|ett|1) glass (?:med )?(?=(?:varmt |kaldt )?(?:vann|melk|cola|eddik|saft|juice))/i, 'et beger med ')
+  inn = inn.replace(/(\d+(?:[.,]\d+)?)\s*(?:graders?|°C|°)\s+(varmt\s+|kaldt\s+)?([\p{L}]+)/iu, (_h, C, _v, x) => (/^(?:i|på|til|og|c)$/i.test(x) ? _h : `${x} ${C} °C`)).replace(/^(?:et|ett|1) glass (?:med )?(?=(?:varmt |kaldt )?(?:vann|melk|cola|eddik|saft|juice))/i, 'et beger med 200 mL ')
     .replace(/^(?:knuse?|smuldre?|male?|pulveriser(?:e)?|crush|grind)\s+(?:en bit |litt |noe )?([\p{L}() ]+?)(?=\s+(?:i|oppi|med)\s|$)/iu, (h, x) => (k.kjemi.tolk(x).stoff && !finnObjekt(x, k) ? `${x} pulver` : h)).replace(/kobbermynt(?:er|en|ene)?(?![\p{L}])/iu, 'kobberbit').replace(/^blås\s+(?:luft |pusten )?(?:gjennom et sugerør )?(?:i|ned i|oppi)\s+/i, '100 mL karbondioksid i ')
     .replace(/^test tubes?\b/i, (m) => (m.endsWith('s') ? '3 reagensrør' : 'reagensrør')).replace(/\s+(?:takk|please|nå|da|igjen|helt|forsiktig|sakte|godt)$/i, '');
   for (const [re, hva] of STYRING) if (re.test(inn)) return { slag: 'styring', hva, handlinger: [] };
@@ -382,7 +383,7 @@ function stoffEllerUtstyr(verb: Verb | '', rest: string, k: TolkKontekst, hele: 
   if (d.hva !== rest && !d.hva) { const t = k.kjemi.tolk(rest); if (!t.stoff) return ukjent(`Skriv hva som skal i ${d.mal ? iSetning(d.mal, k) : 'glasset'}, for eksempel «50 mL vann i ${d.mal ? iSetning(d.mal, k) : 'begeret'}».`); }
   if (d.mal && !d.mal.mix) return ukjent(`${stor(iSetning(d.mal, k))} kan ikke ha innhold. Velg et glass, for eksempel «50 mL vann i begeret».`);
   const til = { mal: d.mal, nytt: d.nytt };
-  if (/(?:^|\s)\+\s|\S\+\S*\s|\S\+[A-Z]/.test(d.hva) || (!d.mal && !d.nytt && /^(.+?)\s+(?:oppi|i|ned i|med|sammen med)\s+(.+)$/i.test(rest) && !k.kjemi.tolk(rest).reagens)) {
+  if (/(?:^|\s)\+\s|\S\+\S*\s|\S\+[A-Z]/.test(d.hva) || (!d.mal && !d.nytt && /^(.+?)\s+(?:oppi|i|ned i|med|sammen med)\s+(.+)$/i.test(rest) && slaaOpp(rest).slag !== 'sikkert' && !k.kjemi.tolk(rest).reagens)) {
     const m = /^(.+?)\s+(?:oppi|ned i|i|sammen med|med)\s+(.+)$/i.exec(d.hva), r = /\+/.test(d.hva) && !m ? lag.bland(d.hva, d.mal || d.nytt ? til : null, k) : m ? lag.bland(`${m[2]} + ${m[1]}`, d.mal || d.nytt ? til : null, k, 'i') : null;
     if (r && r.slag !== 'ukjent') return r;
   }
@@ -391,14 +392,15 @@ function stoffEllerUtstyr(verb: Verb | '', rest: string, k: TolkKontekst, hele: 
   const svar = lag.tilsett(alleOk ? flere : deler && deler.length > 1 && deler.every((x) => k.kjemi.tolk(x).stoff) ? deler : [d.hva], til, k, false, fram) ?? (d.hva !== rest ? lag.tilsett([rest], { mal: null, nytt: null }, k, false, fram) : null);
   if (svar) return svar;
   // Ikke noe stoff: skrivefeil i utstyr, et forsøk i håndboka, eller noe vi ikke har
-  const u = !verb || fram ? finnUtstyrITekst(rest, true) : null; if (u) return lag.utstyr(u, k);
+  const veid = /\d\s*(?:g|mg|kg|gram|mol|mmol|mol\/l|M|%|dråper?)\s+\S/.test(rest), t = k.kjemi.tolk(d.hva), u = !veid && !t.forslag?.length && (!verb || fram) ? finnUtstyrITekst(rest, true) : null; if (u) return lag.utstyr(u, k);
   const f = !verb ? finnForsok(rest, k) : null; if (f) return f;
-  const t = k.kjemi.tolk(d.hva), nar = !t.stoff && d.hva.length > 3 ? k.kjemi.sok(d.hva, { maks: 1 })[0] : undefined;
   if (t.feil && /mengde|større enn|Så mye|Prosent|Temperatur|tungtløselig|løses ikke/i.test(t.feil)) return ukjent(t.feil);
   if (/^(?:[\d.,]+\s*(?:ml|l|dl|cl|g|mg|gram|m|mol(?:\/l)?|dråper?|stk|%)?\s*)+$/i.test(d.hva)) return ukjent('Hvilket stoff? Skriv navnet eller formelen også, for eksempel «50 mL saltsyre».');
-  const nv = nar && (nar.via ?? nar.stoff.navn), nn = nv && avstand(normaliser(d.hva.replace(/^[\d.,]+\s*\S+\s+/, '')), normaliser(nv), 3) <= Math.min(3, Math.ceil(d.hva.length / 4)) ? nv : ''; const bo = rest.length > 4 ? finnAlle(rest, k)[0] : null; if (bo && !nn) return { slag: 'velg', objekt: bo, handlinger: [] };
-  if (t.forslag?.length) return ukjent(`${t.feil} Velg i lista, eller skriv navnet helt ut.`, t.forslag.map((x) => x.via ?? x.stoff.navn));
-  return ukjent(`Fant ikke «${stoffordet(d.hva || rest) || d.hva || rest}».${nn ? ` Mente du «${nn}»?` : ''} Du kan skrive et stoff med mengde («50 mL 0,1 M saltsyre»), utstyr («250 mL beger») eller noe du vil gjøre («varm opp begeret»).`);
+  const bo = rest.length > 4 && !t.forslag?.length ? finnAlle(rest, k)[0] : null; if (bo) return { slag: 'velg', objekt: bo, handlinger: [] };
+  if (t.forslag?.length) return lag.ukjentStoff(t);
+  // «5 g termometer»: en ting i laben, ikke et stoff
+  const ting = finnUtstyrITekst(stoffordet(d.hva)); if (ting) return ukjent(`${stor(liten(ting.def.navn))} er utstyr, ikke et stoff. Skriv «${liten(ting.def.navn)}» for å ta det fram.`);
+  return ukjent(`Fant ikke «${stoffordet(d.hva || rest) || d.hva || rest}». Du kan skrive et stoff med mengde («50 mL 0,1 M saltsyre»), utstyr («250 mL beger») eller noe du vil gjøre («varm opp begeret»).`);
 }
 
 /** Hvilket ord som er under arbeid ved enden av teksten. */

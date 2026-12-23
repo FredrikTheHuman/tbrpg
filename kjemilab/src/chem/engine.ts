@@ -11,12 +11,14 @@ import { psat, R, T0, vanLaar, VANN } from './thermo.ts';
 import { blandsmelte } from './smelting.ts';
 import { HENRY, henry, M_LUFT, pHCl, Rbar, romluft } from './gases.ts';
 import { fargeSees, GJENNOM, MINSTE_KRYSTALL, MINSTE_VAESKE, spredeflate, synsvei, TETT, UKLAR } from './synlig.ts';
-import { artsnavn, faregasser, iKaret, karslag, fargenavn, fellingsligning, lagLigning, nyFarge, opplosningsligning, stoffFarge, stor, vaeskefarge } from './tekst.ts';
+import { artsnavn, faregasser, grumsefarge, grumsergb, iKaret, karslag, fargenavn, fellingsligning, lagLigning, nyFarge, opplosningsligning, stoffFarge, stor, vaeskefarge } from './tekst.ts';
 import { hexToLinear, LAMBDA, transmittedRGB } from './spectra.ts';
 import { absorbans, spredning } from './visual.ts';
 import { denaturer } from './data/reactions/felles.ts';
 import { flate } from './mixture.ts';
 import { korroder, korrosjonssjikt } from './korrosjon.ts';
+import { blasOpp } from './karbonsoyle.ts';
+import { nySkummengde, skumevne } from './skum.ts';
 import { adsorberes, erLosemiddel, fargestoffliste, utsaltet } from './utsalting.ts';
 import { forkort, tall } from './ligning.ts';
 import { tolkFormel } from './formula.ts';
@@ -39,8 +41,8 @@ export interface Runtime {
   bobler: number;
   bobleKilde: 'bulk' | 'faststoff' | 'koking' | 'elektrode';
   bobleMm: number;
+  /** mL skum og brus over væska */
   skum: number;
-  skumFarge: RGB;
   roeyk: { rate: number; farge: RGB; tung: boolean };
   flamme: { farge: RGB; styrke: number; type: 'gass' | 'metall' | 'væske' | 'fast' } | null;
   gnister: number;
@@ -82,7 +84,7 @@ interface Avtrykk { k: string; v: number[]; nAq: number }
 
 export function nyRuntime(): Runtime {
   const rt: Runtime = {
-    t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0, skumFarge: [0.9, 0.9, 0.9],
+    t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0,
     roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
     akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), topp: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { vei: 0, siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
     nytt: 1, kjent: new Map(), Tmerke: NaN, tent: false, skift: new Map(),
@@ -187,7 +189,7 @@ function endring(a: Avtrykk | undefined, b: Avtrykk): number {
 
 function hent(rt: Runtime): ChemEvent[] { if (!rt.ventende.length) return []; const v = rt.ventende; rt.ventende = []; return v; }
 
-interface Trinn { h: number; e: Env; E: number; ut: Record<SubstanceId, number>; Vh: number; bobleMol: number; kokeMol: number; kilde: 'bulk' | 'faststoff' | 'koking'; aktiv: boolean; brann: number; lysinn: RGB; skumMol: number }
+interface Trinn { h: number; e: Env; E: number; ut: Record<SubstanceId, number>; Vh: number; bobleMol: number; kokeMol: number; kilde: 'bulk' | 'faststoff' | 'koking'; aktiv: boolean; brann: number; lysinn: RGB }
 
 function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, number>): void {
   const s = m.state, rt = m.rt;
@@ -199,7 +201,7 @@ function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, num
     s.mem._Cves = e.Cves;
     m.settEntalpi(E);
   }
-  const x: Trinn = { h, e, E: m.entalpi(), ut: gasOut, Vh: 0, bobleMol: 0, kokeMol: 0, kilde: 'bulk', aktiv: false, brann: 0, lysinn: [0, 0, 0], skumMol: 0 };
+  const x: Trinn = { h, e, E: m.entalpi(), ut: gasOut, Vh: 0, bobleMol: 0, kokeMol: 0, kilde: 'bulk', aktiv: false, brann: 0, lysinn: [0, 0, 0] };
   x.Vh = Math.max(e.capacity - (m.volume + m.fastVolum) / 1000, VH_MIN);
   fyllLuft(m, x);
 
@@ -225,19 +227,11 @@ function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, num
   if (rt.bobler < 1e-5) rt.bobler = 0;
   // Emisjon = 100 · styrke · mol/(L·s). Luminol (styrke 150) blir da ca. 1 på det sterkeste.
   for (let k = 0; k < 3; k++) { rt.lys[k] += (Math.min(2, x.lysinn[k]) - rt.lys[k]) * f; if (rt.lys[k] < 1e-4) rt.lys[k] = 0; }
-  // Såpe og protein holder på boblene; ellers sprekker de i overflaten.
-  const skum = skumevne(m), luft = e.stir > 0.6 ? 2 * (e.stir - 0.6) : 0;
-  // Skummet kan aldri romme mer gass enn det som bobler opp. Vanndamp kondenserer i boblene og teller ikke.
-  rt.skum += (Math.max(x.skumMol, skum * x.bobleMol) * Rbar * s.T * 1000) / e.P + skum * luft * h;
-  rt.skum *= Math.exp(-h / (12 + 240 * skum));
+  // Vanndamp kondenserer i boblene og teller ikke. Kraftig røring og risting pisker luft inn i en væske som kan skumme.
+  const luft = e.stir > 0.6 ? 2 * (e.stir - 0.6) * skumevne(m) : 0;
+  blasOpp(m, mLs, h);
+  rt.skum = nySkummengde(m, rt.skum, ((x.bobleMol / h) * Rbar * s.T * 1000) / e.P + luft, h);
   rt.stille = !x.aktiv && rt.bobler < 1e-3 && !rt.flamme && rt.skum < 0.05;
-}
-
-/** 0..1. Metning ved ca. 1 mmol/L, der tensidene begynner å danne miceller. */
-function skumevne(m: Mixture): number {
-  let q = 0; const V = m.Vp;
-  if (V > 0) for (const k in m.state.aq) { const f = m.db.comp.get(k)?.skum; if (f && m.state.aq[k] > 0) { const c = m.state.aq[k] / V; q = Math.max(q, (f * c) / (c + 1e-3)); } }
-  return q;
 }
 
 /** kJ for ett mol gass ved T. */
@@ -503,6 +497,7 @@ function opplosning(m: Mixture, x: Trinn): void {
     if (!(n > 0)) continue;
     if (sub === 'CaO' && (m.pH ?? 7) > 4) continue; // leskes til Ca(OH)₂ først
     if ((sub === 'FeS' && (m.pH ?? 7) < 4) || (sub === 'Na2O2' && s.T > 280 && (m.pH ?? 7) > 4)) continue; // har egne reaksjoner som gir gass
+    if (sub === 'stivelse') continue; // stivelseskorn løses ikke, de forklistrer (egen reaksjon)
     const { sys, L } = m.losning();
     let met = 5 * L.V; // «fri»: ingen metning, 5 mol/L som drivkraft
     if (i.likevekt) {
@@ -1117,7 +1112,6 @@ function effekter(m: Mixture, x: Trinn, r: Rate, xi: number, dt: number): void {
     if (m.harPolar && !eff.flamme) { const q = (st * xi) / x.h / Math.max(m.Vp, 1e-4); for (let k = 0; k < 3; k++) x.lysinn[k] += c[k] * q * 100; }
     else rt.glimt = { farge: c, styrke: Math.max(rt.glimt?.styrke ?? 0, st * Math.min(1, watt / 300)) };
   }
-  if (eff.skum) { let g = 0; for (const k in r.stoich) if ((k.startsWith('g:') || k === 'aq:CO2' || k === 'aq:O2') && r.stoich[k] > 0) g += r.stoich[k] * xi; x.skumMol += Math.min(1, eff.skum) * g; }
   if (eff.roeyk) { const c = hexToLinear(eff.roeyk.farge), v = Math.min(3, (eff.roeyk.styrke * xi) / dt / 1e-4); rt.roeyk.farge = mot(rt.roeyk.farge, c, 0.5); rt.roeyk.rate = Math.max(rt.roeyk.rate, v); rt.roeyk.tung = false; }
 }
 
@@ -1722,24 +1716,32 @@ function fargeHendelse(m: Mixture, dt: number): void {
   // Så lenge bunnfall svever i væsken, ser man bare et tynt lag av løsningen foran det. Fargeskiftet meldes når det er tydelig også der.
   let grums = 0; for (const l of m.state.solids) if (l.susp > 0 && (!l.smeltet || l.form === 'bunnfall')) grums += l.area * l.susp;
   if (m.Vp < MINSTE_VAESKE) return;
+  // Melk, såpe og lateks er grumsete uten at noe er felt ut: kolloidene ligger i løsningen. Uten dette ville farget melk blitt meldt som en klar, mørk løsning.
+  for (const k in m.state.aq) { const q = m.db.comp.get(k)?.kolloid; if (q && m.state.aq[k] > 0) grums += (q.spredning * m.state.aq[k] * (m.Vp + m.Vo) * 1000) / (0.15 * m.Vp); }
   const f = m.rt.farge, vei = synsvei(m.Vp), grumset = 0.15 * grums > (m.Vp + m.Vo) * 1000;
+  let turb = 0, spredfarge: RGB = [1, 1, 1];
   if (grumset) {
-    if (!f.A || m.rt.t - f.sett < 0.5) return;
-    f.sett = m.rt.t;
-    const { turb, farge } = spredning(m), cm = Math.min(vei, 2 / turb), a = transmittedRGB(f.A, cm), b = transmittedRGB(absorbans(m, 'polar'), cm);
-    let d = 0; for (let k = 0; k < 3; k++) d += (Math.cbrt(a[k] * farge[k]) - Math.cbrt(b[k] * farge[k])) ** 2;
-    if (d < 0.16 ** 2) return;
+    if (f.A && m.rt.t - f.sett < 0.5) return; // spredningen koster, så den regnes ut to ganger i sekundet
+    const sp = spredning(m); turb = sp.turb; spredfarge = sp.farge;
+    if (f.A) {
+      f.sett = m.rt.t;
+      const a = grumsergb(f.A, turb, spredfarge), b = grumsergb(absorbans(m, 'polar'), turb, spredfarge);
+      let d = 0; for (let k = 0; k < 3; k++) d += (Math.cbrt(a[k]) - Math.cbrt(b[k])) ** 2;
+      if (d < 0.16 ** 2) return;
+    }
   }
+  // I grums ser man fargen gjennom et tynt lag foran partiklene, så melk er hvit og farget melk lys rosa.
+  const navnet = (a: ArrayLike<number>): string => (grumset ? grumsefarge(a, turb, spredfarge) : vaeskefarge(a, vei));
   // I et helt mørkt glass er det et tynnere lag som viser forskjellen.
   const A = absorbans(m, 'polar'), sett = (a: Float64Array): RGB[] => [transmittedRGB(a, vei), transmittedRGB(a, 0.12 * vei)], c = sett(A);
   const avst = (a: RGB[], b: RGB[]) => { let mest = 0; for (let i = 0; i < 2; i++) { let d = 0; for (let k = 0; k < 3; k++) d += (Math.cbrt(a[i][k]) - Math.cbrt(b[i][k])) ** 2; mest = Math.max(mest, d); } return Math.sqrt(mest); };
-  if (!f.siste || !f.A) { f.siste = c; f.ny = c; f.A = A; f.navn = vaeskefarge(A, vei); f.vei = vei; return; }
+  if (!f.siste || !f.A) { f.siste = c; f.ny = c; f.A = A; f.navn = navnet(A); f.vei = vei; return; }
   // Et tynnere lag er lysere uten at løsningen har skiftet farge. Helles noe ut, sammenlignes det med den gamle fargen sett gjennom like mye væske.
-  if (Math.abs(vei / f.vei - 1) > 0.02) { f.siste = sett(f.A); f.navn = vaeskefarge(f.A, vei); f.vei = vei; }
+  if (Math.abs(vei / f.vei - 1) > 0.02) { f.siste = sett(f.A); f.navn = navnet(f.A); f.vei = vei; }
   if (avst(c, f.ny!) > 0.03) { f.ny = c; f.stabil = 0; m.rt.stille = false; } else f.stabil += dt;
   // Jevne, langsomme endringer blir aldri stabile; da holder det at forskjellen er tydelig.
   if (avst(f.ny!, f.siste) > (f.stabil >= 0.4 ? 0.16 : 0.25) && (f.stabil >= 0.4 || m.rt.t - f.meldt > 2)) {
-    const fra = f.navn, til = nyFarge(fra, f.A, A, vei);
+    const fra = f.navn, til = grumset ? navnet(A) : nyFarge(fra, f.A, A, vei);
     f.meldt = m.rt.t; if (fra === til) return; // sammenlign fortsatt med fargen ved forrige melding, så en jevn overgang ikke går ubemerket
     f.siste = f.ny; f.A = A; f.navn = til;
     // Rundt et omslagspunkt eller i en svingende reaksjon går fargen fram og tilbake. Etter tre ganger er ikke det noe nytt.

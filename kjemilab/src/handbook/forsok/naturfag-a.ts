@@ -1496,7 +1496,7 @@ const RODKAL: Forsok = {
   ],
   utstyr: [
     { type: 'varmeplate', navn: 'Varmeplate, vannkoker og votter' },
-    { type: 'begerglass', navn: 'Begerglass, 250 mL, og kniv og skjærefjøl til kålen' },
+    { type: 'begerglass', navn: 'Begerglass, 250 mL, til kålen og det nykokte vannet, og kniv og skjærefjøl', antall: 2 },
     { type: 'begerglass', navn: 'Begerglass, 50 mL' },
     { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL, til saften' },
     { type: 'trakt', navn: 'Trakt med filterpapir' },
@@ -1509,7 +1509,8 @@ const RODKAL: Forsok = {
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
   kjemikalier: [
-    { hva: { sub: 'rodkalsaft', mL: 100 }, navn: 'Rødkål, finhakket', mengde: '50 g i 100 mL nykokt vann' },
+    { hva: { sub: 'rodkal', g: 50 }, navn: 'Rødkål, finhakket', mengde: '50 g' },
+    { hva: { sub: 'H2O', mL: 120 }, navn: 'Nykokt vann', mengde: '120 mL' },
     { hva: { sub: 'HCl', M: 0.1, mL: 13 }, navn: 'Saltsyre, HCl, 0,10 mol/L', mengde: 'ca. 13 mL' },
     { hva: { sub: 'eddik', mL: 5 }, navn: 'Eddik, 7 %', mengde: '5 mL' },
     { hva: { sub: 'H2O', mL: 5 }, navn: 'Destillert vann, H₂O', mengde: '5 mL og til skylling' },
@@ -1528,8 +1529,8 @@ const RODKAL: Forsok = {
   },
   oppsett: [
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.48, -0.03], state: { varme: 350, T: 350 } },
-    { a: 'ta-fram', type: 'begerglass', id: 'gryte', storrelse: '250', etikett: 'Rødkål i vann', innhold: [{ sub: 'rodkalsaft', mL: 100, T: 92 }] },
-    { a: 'plasser', id: 'gryte', i: 'plate' },
+    { a: 'ta-fram', type: 'begerglass', id: 'gryte', storrelse: '250', at: [-0.33, 0.15], etikett: 'Rødkål', innhold: [{ sub: 'rodkal', g: 50 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'kokevann', storrelse: '250', at: [-0.63, 0.17], etikett: 'Nykokt vann', innhold: [{ sub: 'H2O', mL: 120, T: 95 }] },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'saft', storrelse: '250', at: [-0.25, 0], etikett: 'Rødkålsaft' },
     { a: 'ta-fram', type: 'trakt', id: 'trakt', state: { filterpapir: true } },
     { a: 'plasser', id: 'trakt', i: 'saft' },
@@ -1552,17 +1553,22 @@ const RODKAL: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Slå på varmeplata først. Ha 50 g finhakket rødkål i begerglasset, og hell over 100 mL nykokt vann fra vannkokeren. Kok det opp igjen, og la det småkoke i 3 minutter.',
+      tekst: 'Slå på varmeplata først. Ha 50 g finhakket rødkål i begerglasset, og hell over 120 mL nykokt vann fra vannkokeren. Sett glasset på plata, kok det opp igjen, og la det småkoke i 5 minutter.',
       tips: 'Jo finere du hakker, desto raskere går fargen ut i vannet. Kålen skal bli blek.',
       handlinger: [
-        { a: 'kamera', mot: ['plate', 'gryte'], avstand: 0.6, vinkel: [8, 14] },
+        { a: 'kamera', mot: ['kokevann', 'gryte'], avstand: 0.5, vinkel: [4, 24] },
+        { a: 'vent', s: 2 },
+        { a: 'hell', fra: 'kokevann', til: 'gryte' },
+        { a: 'vent', s: 6 },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 350 },
+        { a: 'plasser', id: 'gryte', i: 'plate' },
+        { a: 'kamera', mot: ['plate', 'gryte'], avstand: 0.6, vinkel: [8, 20] },
         { a: 'vent', til: { t: 'temp', obj: 'gryte', op: '>', C: 99 }, maks: 1500 },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 200 },
-        { a: 'vent', s: 180 },
+        { a: 'vent', s: 300 },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 0 },
       ],
-      observer: 'Vannet blir mørkere og mørkere, og til slutt er det dypt fiolett. Det lukter kokt kål.',
+      observer: 'Vannet får farge med en gang og blir mørkere og mørkere, mens kålen blekner. Til slutt er vannet dypt fiolett. Det lukter kokt kål.',
       ferdig: { t: 'hendelse', id: 'koking', obj: 'gryte' },
       forvent: [
         { hva: 'Saften har kokt', c: { t: 'hendelse', id: 'koking', obj: 'gryte' } },

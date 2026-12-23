@@ -9,6 +9,8 @@ import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Krys
 import { klem, Lyspool, type Ctx } from './felles.ts';
 import { plateRpm, type Ting } from './ting.ts';
 
+/** Boblene i en digel eller et isoporbeger ses bare ovenfra, ikke gjennom veggen. */
+const ugjennomsiktig = (m?: string) => m === 'porselen' || m === 'metall' || m === 'isopor';
 const _qi = new Quaternion(), _v = new Vector3(), _w = new Vector3(), _f = new Color();
 const TOMT: RGB = [0.004, 0.001, 0.0005];
 /** Oksygen fra snittflaten på vannplanten: 1,4 mm vide bobler, og hvor mange mL effekten regner per boble. */
@@ -110,7 +112,7 @@ export class Kareffekter {
     const alk = vaat && !invertert ? v.faste.find((f) => ALKALI.has(f.sub) && f.gram > 1e-4) : undefined;
     // Elektrodene har sine egne bobler, så her tegnes bare det som kommer fra resten av væsken.
     const b = v.bobler, rate = vaat && opp && b.kilde !== 'elektrode' && !alk && !invertert ? b.rate : 0;
-    if (rate > 0.004 && !this.bobler) this.bobler = this.inne(new Bobler(P, { fro: t.id.length * 7 + 3, maks: c.enkel ? 420 : 900 }));
+    if (rate > 0.004 && !this.bobler) this.bobler = this.inne(new Bobler(P, { fro: t.id.length * 7 + 3, maks: c.enkel ? 420 : 900, tett: ugjennomsiktig(p.material) }));
     if (this.bobler && (rate > 0 || this.bobler.antall > 0)) {
       const fast = v.faste.filter((f) => f.hvor === 'bunn').reduce((a, f) => a + f.volum, 0), Rb = profileRadius(p.inner, p.inner[0][1] + 0.4) * 0.01, rpm = plateRpm(t), w = v.omroring * 6;
       this.bobler.flate = (x, z) => view.flateVed(x, z); this.bobler.strom = w > 0.3 || rpm > 0 ? (x, _y, z, ut) => { ut.x = z * w; ut.z = -x * w; } : null;
@@ -127,7 +129,7 @@ export class Kareffekter {
 
     // Glitrende krystaller som daler
     const sv = vaat ? v.faste.find((f) => f.hvor === 'svevende' && f.form === 'krystaller') : undefined, m = sv ? klem(sv.gram * 8) : 0;
-    if (m > 0.03 && !this.sno) this.sno = this.inne(new Krystallsnoe(P, c.enkel ? 700 : undefined));
+    if (m > 0.03 && !this.sno && !ugjennomsiktig(p.material)) this.sno = this.inne(new Krystallsnoe(P, c.enkel ? 700 : undefined));
     if (this.sno) { const n = (this.sno.p.mengde += (m - this.sno.p.mengde) * Math.min(1, dt * 0.8)); this.sno.object.visible = n > 0.02; if (this.sno.object.visible) this.sno.update(dt, { overflate: y, farge: sv?.farge ?? this.sno.p.farge, omroring: v.omroring, sigma, n: topp?.n ?? 1.333, lys: (topp?.emisjon ?? [0, 0, 0]).map((x) => x * 2.5) as RGB }); }
 
     // Selvlysende væske
@@ -207,7 +209,7 @@ export class Kareffekter {
       const form = view.profile.form;
       if (!x) {
         const rot = new Group(); rot.userData.k = k; const pr = ror ? new Profil(ror.view!.profile.inner) : form?.type === 'u' ? new Profil([[0, 0.05], [form.r * 0.9, 0.1], [form.r, 0.4], [form.r, view.profile.height]]) : this.profil!;
-        const b = new Bobler(pr, { fro: o.id.length * 5 + this.el.size, maks: c.enkel ? 420 : 900 }); rot.add(b.object);
+        const b = new Bobler(pr, { fro: o.id.length * 5 + this.el.size, maks: c.enkel ? 420 : 900, tett: ugjennomsiktig(view.profile.material) }); rot.add(b.object);
         if (ror) { rot.position.y = ror.view!.hoyde; rot.rotation.x = Math.PI; ror.object.add(rot); } else t.object.add(rot);
         this.el.set(o.id, (x = { b, rot, av: 0 }));
       }

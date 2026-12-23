@@ -373,22 +373,25 @@ const synteser: KineticReaction[] = [
     id: 'etanoylklorid-vann', navn: 'Etanoylklorid og vann', type: ['organisk'], stoich: { 'org:etanoylklorid': -1, H2O: -1, 'aq:CH3COOH': 1, 'aq:H+': 1, 'aq:Cl-': 1 }, rate: (x) => (vaat(x) ? 0.3 * (0.2 + x.stir) * x.n('org:etanoylklorid') * x.arr(40) : 0),
     observasjon: 'Det freser kraftig, blandingen blir varm, og det kommer hvit røyk av HCl.', forklaring: 'Syreklorider reagerer voldsomt med vann og gir karboksylsyre og hydrogenklorid.', effekter: { roeyk: { farge: '#f4f4f4', styrke: 0.6 }, lukt: 'stikkende, av hydrogenklorid og eddik' }, fare: 'Reagerer voldsomt med vann. Avtrekk.',
   }),
-  ...(['glukose', 'fruktose'] as const).flatMap((q) => (['s', 'aq'] as const).map((f) => rx({
-    id: `${q}-svovelsyre-${f}`, navn: `Konsentrert svovelsyre på ${q}`, type: ['organisk', 'redoks', 'gassutvikling'], stoich: { [f + ':' + q]: -2, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 14 }, krever: [f + ':' + q, 'aq:SO4-2'],
-    rate: (x: RateCtx) => 0.5 * x.n(f + ':' + q) * konsSvovel(x) * 0.006 * Math.min(x.arr(55), 25),
-    observasjon: 'Sukkeret blir gult, brunt og til slutt svart. Det lukter brent sukker.', forklaring: 'Konsentrert svovelsyre trekker hydrogen og oksygen ut av sukkeret som vann. Karbonet blir igjen.',
-    iakttas: (x: RateCtx) => (x.n('s:sakkarose') + x.n('aq:sakkarose') > 1e-6 || x.mem.kullsukker ? null : undefined),
-    effekter: { form: 'klump' as const, skum: 0.04, lukt: 'brent sukker og svovel' }, fare: 'Konsentrert svovelsyre etser kraftig, og blandingen blir varm. Avtrekk.',
+  // Konsentrert svovelsyre på sukker går i to trinn. Først mister sukkeret litt vann og blir til brune stoffer som er løst i syra (sukkerkulør). Dem
+  // tar syra resten av vannet fra, og karbonet blir igjen. Bare det andre trinnet gir mye varme, så det løper løpsk når blandingen er blitt varm.
+  ...([['sakkarose', 1, 2], ['glukose', 2, 3], ['fruktose', 2, 3]] as const).flatMap(([q, n, vann]) => (['s', 'aq'] as const).map((f) => rx({
+    id: q === 'sakkarose' ? `sukker-svovelsyre-${f}` : `${q}-svovelsyre-${f}`, navn: `Konsentrert svovelsyre på ${q === 'sakkarose' ? 'sukker' : q}`, type: ['organisk'], stoich: { [f + ':' + q]: -n, 'aq:sukkerkulor': 1, H2O: vann }, krever: [f + ':' + q, 'aq:SO4-2'],
+    ligning: q === 'sakkarose' ? 'C₁₂H₂₂O₁₁(s) → 12C(s) + 11H₂O(l)' : 'C₆H₁₂O₆(s) → 6C(s) + 6H₂O(l)',
+    rate: (x: RateCtx) => (x.n(f + ':' + q) / n) * konsSvovel(x) * 5e-4 * (1 + 60 * met(x.c('aq:sukkerkulor'), 0.3)) * Math.min(x.arr(50), 25), // det vannet som dannes, løser mer sukker, så det går fortere og fortere
+    // Fast og løst sukker av flere slag reagerer samtidig, men det er bare én ting å se.
+    iakttas: (x: RateCtx) => { const id = ['s:sakkarose', 'aq:sakkarose', 's:glukose', 'aq:glukose', 's:fruktose', 'aq:fruktose'].indexOf(f + ':' + q) + 1; if (x.n('aq:sukkerkulor') < 2e-3 * x.V || x.mem.kullsukker || (x.mem.sukkerbrunt && x.mem.sukkerbrunt !== id)) return null; x.mem.sukkerbrunt = id; return undefined; },
+    observasjon: 'Sukkeret blir gult og så brunt.', forklaring: 'Konsentrert svovelsyre trekker hydrogen og oksygen ut av sukkeret som vann. Når alt vannet er ute, er det bare karbon igjen.',
+    fare: 'Konsentrert svovelsyre etser kraftig, og blandingen kan bli over 100 °C. Avtrekk.',
   }))),
-  ...(['s', 'aq'] as const).map((f) => rx({
-    id: 'sukker-svovelsyre-' + f, navn: 'Konsentrert svovelsyre på sukker', type: ['organisk', 'redoks', 'gassutvikling'], stoich: { [f + ':sakkarose']: -1, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 13 }, krever: [f + ':sakkarose', 'aq:SO4-2'],
-    rate: (x) => x.n(f + ':sakkarose') * konsSvovel(x) * 0.006 * Math.min(x.arr(55), 25),
-    observasjon: 'Sukkeret blir gult, brunt og svart. Etter en liten stund eser det opp til en dampende, svart karbonsøyle. Det lukter brent sukker og svovel.',
-    forklaring: 'Konsentrert svovelsyre trekker vann ut av sukkeret, så bare karbon blir igjen. Reaksjonen er sterkt eksoterm. Vanndamp, CO₂ og SO₂ blåser karbonet opp til en porøs søyle.',
-    // Fast og løst sukker reagerer samtidig, men det er bare én ting å se.
-    iakttas: (x) => { if (x.mem.kullsukker && x.mem.kullsukker !== (f === 's' ? 1 : 2)) return null; x.mem.kullsukker = f === 's' ? 1 : 2; return undefined; },
-    effekter: { form: 'klump', skum: 0.04, roeyk: { farge: '#e6e6e6', styrke: 0.6 }, lukt: 'brent sukker og svovel' }, fare: 'Konsentrert svovelsyre etser kraftig, og blandingen blir over 100 °C. Avtrekk.',
-  })),
+  rx({
+    id: 'sukkerkull', navn: 'Sukkeret forkuller', type: ['organisk', 'redoks', 'gassutvikling'], stoich: { 'aq:sukkerkulor': -1, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 11 }, krever: ['aq:sukkerkulor', 'aq:SO4-2'],
+    rate: (x) => x.n('aq:sukkerkulor') * konsSvovel(x) * 0.0022 * Math.min(x.arr(55), 90),
+    iakttas: (x) => { if (x.n('s:C') * 12 < 5 * x.V) return null; x.mem.kullsukker = 1; return x.n('s:C') * 12 > 100 * x.V ? undefined : 'Væska blir svart av små karbonkorn.'; },
+    observasjon: 'Det brune blir svart og eser opp til en dampende, svart karbonsøyle. Det lukter brent sukker og svovel.',
+    forklaring: 'Syra tar det siste vannet fra sukkeret, og bare karbon blir igjen. Reaksjonen er sterkt eksoterm. Vanndamp, CO₂ og SO₂ blåser den seige massen opp til en porøs søyle.',
+    effekter: { form: 'klump', roeyk: { farge: '#e6e6e6', styrke: 0.6 }, lukt: 'brent sukker og svovel' }, fare: 'SO₂ er giftig. Avtrekk.',
+  }),
   rx({
     id: 'metansyre-svovelsyre', navn: 'Metansyre og konsentrert svovelsyre', type: ['organisk', 'gassutvikling'], stoich: { 'aq:HCOO-': -1, 'aq:H+': -1, 'g:CO': 1, H2O: 1 }, krever: ['aq:HCOO-'],
     ligning: 'HCOOH(l) → CO(g) + H₂O(l)', rate: (x) => x.n('aq:HCOO-') * konsSvovel(x) * 0.01 * x.arr(60),
@@ -415,10 +418,10 @@ const amylaseFart = (x: RateCtx) => (x.V * tot(x, 'aq:amylase') * enzym(x, 'enz:
 const syrehydrolyse = (x: RateCtx) => (x.pH > 2.5 ? 0 : 1.8e-7 * Math.min(cH(x), 6) * x.arr(120));
 
 const bio: KineticReaction[] = [
-  rx({ id: 'gjaering-glukose', navn: 'Gjæring av glukose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:glukose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:glukose', 's:gjaer'], rate: (x) => gjaerFart(x) * met(x.c('aq:glukose'), 0.02), iakttas: mestSukker('glukose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
-  rx({ id: 'gjaering-fruktose', navn: 'Gjæring av fruktose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:fruktose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:fruktose', 's:gjaer'], rate: (x) => 0.7 * gjaerFart(x) * met(x.c('aq:fruktose'), 0.05), iakttas: mestSukker('fruktose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
-  rx({ id: 'gjaering-sukrose', navn: 'Gjæring av sukker (sukrose)', type: ['enzym', 'gassutvikling'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:sakkarose', 's:gjaer'], rate: (x) => 0.45 * gjaerFart(x) * met(x.c('aq:sakkarose'), 0.03), iakttas: mestSukker('sakkarose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
-  rx({ id: 'gjaering-maltose', navn: 'Gjæring av maltose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:maltose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:maltose', 's:gjaer'], rate: (x) => 0.25 * gjaerFart(x) * met(x.c('aq:maltose'), 0.03), iakttas: mestSukker('maltose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  rx({ id: 'gjaering-glukose', navn: 'Gjæring av glukose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:glukose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:glukose', 's:gjaer'], rate: (x) => gjaerFart(x) * met(x.c('aq:glukose'), 0.02), iakttas: mestSukker('glukose'), ...GJAER, effekter: { lukt: 'gjær' } }),
+  rx({ id: 'gjaering-fruktose', navn: 'Gjæring av fruktose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:fruktose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:fruktose', 's:gjaer'], rate: (x) => 0.7 * gjaerFart(x) * met(x.c('aq:fruktose'), 0.05), iakttas: mestSukker('fruktose'), ...GJAER, effekter: { lukt: 'gjær' } }),
+  rx({ id: 'gjaering-sukrose', navn: 'Gjæring av sukker (sukrose)', type: ['enzym', 'gassutvikling'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:sakkarose', 's:gjaer'], rate: (x) => 0.45 * gjaerFart(x) * met(x.c('aq:sakkarose'), 0.03), iakttas: mestSukker('sakkarose'), ...GJAER, effekter: { lukt: 'gjær' } }),
+  rx({ id: 'gjaering-maltose', navn: 'Gjæring av maltose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:maltose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:maltose', 's:gjaer'], rate: (x) => 0.25 * gjaerFart(x) * met(x.c('aq:maltose'), 0.03), iakttas: mestSukker('maltose'), ...GJAER, effekter: { lukt: 'gjær' } }),
   // Stivelseskornene sveller og brister i vann over forklistringstemperaturen. Potet- og maisstivelse forklistrer ved 58–68 °C, og
   // over 70 °C er det gjort på sekunder. Da blir oppslemmingen klar, og en tykk blanding blir til klister.
   rx({
@@ -428,6 +431,13 @@ const bio: KineticReaction[] = [
     // Før en tredjedel av kornene har svellet, er det ikke noe å se.
     iakttas: (x) => (x.n('aq:stivelse') < 0.35 * (x.n('s:stivelse') + x.n('aq:stivelse')) ? null : tot(x, 'aq:stivelse') > 0.2 ? undefined : 'Oppslemmingen klarner, og væsken blir litt tykkere.'),
     forklaring: 'Over forklistringstemperaturen tar kornene opp vann, sveller og brister. Kjedene legger seg ut i vannet og binder vannet, så væsken blir seig. Avkjølt stivner klisteret.',
+  }),
+  // Hele korn farges også av jod: jodet trenger inn og binder seg til amylosen ytterst i kornet. Derfor blir rått mel, brød og potet blåsvart i kulda.
+  // Så mye amylose som jodet kan binde, regnes her som svellet. Det er en liten del av kornene, og resten blir liggende.
+  rx({
+    id: 'jod-stivelseskorn', navn: 'Jod farger stivelseskornene', type: ['kompleks', 'organisk'], stoich: { 's:stivelse': -1, 'aq:stivelse': 1 }, krever: ['s:stivelse', 'aq:I2'], ligning: 'stivelse(korn) + I₃⁻ → stivelse–jod-kompleks',
+    rate: (x) => (vaat(x) ? Math.max(0, Math.min(0.02 * x.n('s:stivelse'), 3 * tot(x, 'aq:I2') * x.V) - tot(x, 'aq:stivelse') * x.V) / 1.5 : 0),
+    iakttas: () => null, observasjon: 'Kornene blir blåsvarte.', forklaring: 'Jodet legger seg inne i spiralene i amylosen.',
   }),
   // Enzymet klipper først midt i de lange kjedene. Da blir de til dekstriner, som gir rødbrun farge med jod, og de klippes videre til maltose.
   // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Stivelsen binder enzymet bedre enn de korte kjedene.
@@ -451,7 +461,8 @@ const bio: KineticReaction[] = [
     iakttas: (x) => (x.n('aq:stivelse') > 1e-7 ? null : undefined), observasjon: 'En prøve med jod blir ikke lenger rødbrun. Nøytralisert gir løsningen positiv Fehlings prøve.', forklaring: 'H⁺ katalyserer hydrolysen av bindingene mellom glukoseenhetene.',
   }),
   rx({
-    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x)), iakttas: (x) => (x.n('s:C') > 1e-6 || konsSvovel(x) > 0 || x.c('aq:NO3-') > 5 ? null : undefined),
+    id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x)), // Fehlings og Benedicts prøve slår ikke ut på et spor invertsukker: det trengs noen millimol per liter.
+    iakttas: (x) => (x.n('s:C') > 1e-6 || konsSvovel(x) > 0 || x.c('aq:NO3-') > 5 || tot(x, 'aq:glukose') + tot(x, 'aq:fruktose') < 5e-3 ? null : undefined),
     observasjon: 'Ingenting synlig skjer, men etterpå gir løsningen positiv Fehlings prøve.', forklaring: 'Sukrose er ikke et reduserende sukker. Varm syre deler det i glukose og fruktose, som begge er reduserende. Blandingen kalles invertsukker.',
   }),
   ...([['maltose', { 'aq:glukose': 2 }], ['laktose', { 'aq:glukose': 1, 'aq:galaktose': 1 }]] as [string, Record<Ref, number>][]).map(([a, ut]) => rx({

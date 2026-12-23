@@ -46,10 +46,10 @@ void main(){
 }`;
 const FRAG = /* glsl */ `
 ${FELLES}
-uniform vec3 uSigma; uniform float uTurb; uniform vec3 uLysR; uniform mat3 uVisTilVerden; uniform float uPiksel;
+uniform vec3 uSigma; uniform float uTurb, uTett; uniform vec3 uLysR; uniform mat3 uVisTilVerden; uniform float uPiksel;
 varying vec2 vQ; varying vec4 vI; varying float vVei; varying float vR;
 void main(){
-  if(uHarDybde>.5&&sceneZ(gl_FragCoord.xy)<1./gl_FragCoord.w-vVei*.01-.003) discard; // noe står foran glasset
+  if(uHarDybde>.5&&sceneZ(gl_FragCoord.xy)<1./gl_FragCoord.w-mix(vVei*.01+.003,.0012,uTett)) discard; // noe står foran glasset, eller veggen er ugjennomsiktig
   /* store bobler er flattrykte og slår seg i svingninger */
   vec2 q=vQ; q.y*=vI.y;
   float an=atan(q.y,q.x), ustab=clamp((vR-.0012)*160.,0.,.22);
@@ -129,14 +129,14 @@ export class Bobler implements Effekt<BobleParams> {
   private readonly r: () => number;
   private naa = 0; private t = 0; private neste = 0;
   private readonly punkt = new Float32Array(48 * 3); private punktKilde = '';
-  constructor(readonly profil: Profil, o: { maks?: number; fro?: number } = {}) {
+  constructor(readonly profil: Profil, readonly o: { maks?: number; fro?: number; /** Beholderen er ugjennomsiktig: boblene ses bare ovenfra, og uten linsa et rundt glass er. */ tett?: boolean } = {}) {
     const N = this.N = o.maks ?? 700; this.r = slump(o.fro ?? 11);
     // x, y, z, vx, vy, vz, r, rMål, alder, liv, frø
     this.x = new Float32Array(N * 11); this.fase = new Int8Array(N).fill(Fase.ledig);
     const q = new PlaneGeometry(1, 1); this.geo.index = q.index; this.geo.setAttribute('position', q.attributes.position);
     this.aPos = new InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(DynamicDrawUsage); this.aInfo = new InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(DynamicDrawUsage);
     this.geo.setAttribute('aPos', this.aPos); this.geo.setAttribute('aInfo', this.aInfo); this.geo.instanceCount = 0;
-    const u = fxUniforms({ ...profil.uniforms(), uKam: { value: v3() }, uLinse: { value: 1 }, uN: { value: 1.333 }, uSigma: { value: v3() }, uTurb: { value: 0 }, uLysR: { value: v3(-0.6, 0.6, 0.5).normalize() }, uVisTilVerden: { value: null }, uPiksel: { value: 1000 } });
+    const u = fxUniforms({ ...profil.uniforms(), uKam: { value: v3() }, uTett: { value: o.tett ? 1 : 0 }, uLinse: { value: 1 }, uN: { value: 1.333 }, uSigma: { value: v3() }, uTurb: { value: 0 }, uLysR: { value: v3(-0.6, 0.6, 0.5).normalize() }, uVisTilVerden: { value: null }, uPiksel: { value: 1000 } });
     this.mat = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false });
     settBlanding(this.mat, 'legg-til');
     this.geo.boundingSphere = new Sphere(v3(0, (profil.bunn + profil.topp) / 2, 0), Math.hypot(profil.maksR, (profil.topp - profil.bunn) / 2));
@@ -261,7 +261,7 @@ export class Bobler implements Effekt<BobleParams> {
     this.naa = n; this.geo.instanceCount = n; this.mesh.visible = n > 0;
     this.aPos.clearUpdateRanges(); this.aPos.addUpdateRange(0, n * 4); this.aPos.needsUpdate = true;
     this.aInfo.clearUpdateRanges(); this.aInfo.addUpdateRange(0, n * 4); this.aInfo.needsUpdate = true;
-    (u.uSigma.value as Vector3).set(p.sigma[0], p.sigma[1], p.sigma[2]); u.uTurb.value = p.turbiditet; u.uN.value = Math.max(1.0001, p.n); u.uLinse.value = p.n > 1.01 ? 1 : 0;
+    (u.uSigma.value as Vector3).set(p.sigma[0], p.sigma[1], p.sigma[2]); u.uTurb.value = p.turbiditet; u.uN.value = Math.max(1.0001, p.n); u.uLinse.value = p.n > 1.01 && !this.o.tett ? 1 : 0;
   }
   private fodRest = 0;
   dispose() { this.geo.dispose(); this.mat.dispose(); }

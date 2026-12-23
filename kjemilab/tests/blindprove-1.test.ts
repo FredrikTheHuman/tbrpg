@@ -106,7 +106,8 @@ describe('organisk og uorganisk i kjemi 1 og 2', () => {
 describe('ord som ble lest feil', () => {
   it.each([['1 kopp te', 'te', 200], ['50 mL vann i et glass', 'H2O', 50], ['1 glass vann', 'H2O', 200], ['1 dl svart kaffe', 'kaffe', 100]])('%s', (q, sub, mL) => { expect(tolk(q as string).reagens).toMatchObject({ sub, mL }); });
   it.each([['2 tabletter aspirin', 'globoid'], ['2 aspirintabletter', 'globoid'], ['1 tablett paracetamol', 'paracet'], ['5 g tiosulfat', 'Na2S2O3_5H2O'], ['5 g gips', 'CaSO4_0.5H2O'], ['1 g kaliumperm', 'KMnO4']])('%s er %s', (q, sub) => { expect(tolk(q).reagens?.sub).toBe(sub); });
-  it.each(['50 mL saft', '1 ts tran', '2 g lim', '1 g pepper', '5 g karbonat', '1 g sulfat', '2 g jodid'])('gjetter ikke på «%s»', (q) => { const t = tolk(q); expect(t.reagens).toBeUndefined(); expect(t.feil).toContain('Fant ikke'); });
+  it.each([['1 ts tran', 'tran'], ['2 g lim', 'hobbylim'], ['1 g pepper', 'pepper']])('%s er en vare laben har: %s', (q, sub) => { expect(tolk(q).reagens?.sub).toBe(sub); });
+  it.each(['50 mL saft', '5 g karbonat', '1 g sulfat', '2 g jodid'])('gjetter ikke på «%s»', (q) => { const t = tolk(q); expect(t.reagens).toBeUndefined(); expect(t.feil).toContain('Fant ikke'); });
 });
 
 describe('i laboratoriet', () => {

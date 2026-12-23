@@ -1,4 +1,5 @@
 /** Forslagene under kommandofeltet, det mest sannsynlige først. Uten DOM, så rekkefølgen kan testes i Node. */
+import { fullfor, slaaOpp } from '../chem/oppslag.ts';
 import { avstand, normaliser } from '../chem/search.ts';
 import { CATALOG, norm, sokUtstyr } from '../lab/catalog.ts';
 import type { Substance } from '../chem/types.ts';
@@ -6,7 +7,7 @@ import type { EquipmentDef, LabObject } from '../lab/types.ts';
 import { alias, finnObjekt, iSetning, liten, type TolkKontekst } from './finn.ts';
 import { halvferdig, tolkKommando, type Kommando } from './kommandotolk.ts';
 import { medMengde } from './kommandoplan.ts';
-import { lesning, stoffordet } from './sikker.ts';
+import { stoffordet } from './sikker.ts';
 
 export interface Forslag {
   slag: 'stoff' | 'utstyr' | 'objekt' | 'handling' | 'forsok' | 'nylig';
@@ -51,9 +52,12 @@ function stoffer(q: string, enhet: string, k: TolkKontekst): { navn: string; sto
   const passer = (s: Substance) => (enhet === 'M' ? !!s.losning : enhet === 'dråper' ? s.klasse.includes('indikator') || s.fase === 'l' : enhet === 'g' ? s.fase === 's' || s.fase === 'l' : enhet === 'stk' ? s.fase === 's' && s.former.some((f) => !/pulver|krystaller|spon/.test(f)) : enhet === 'mL' ? s.fase !== 's' || !!s.losning : true);
   const legg = (navn: string, stoff: Substance | undefined, p: number) => { if (!stoff) return; const g = ut.get(stoff.id); if (!g || g.p < p) ut.set(stoff.id, { navn, stoff, p }); };
   liste.forEach((navn, i) => { const a = normaliser(navn); if (!n || a.startsWith(n)) legg(navn, slaOpp(navn, k), 2000 - i * 10 + (a === n ? 400 : 0)); });
+  // Navn som bare ligner, vises bare når oppslaget også mener at det kan være en skrivefeil
+  const o = slaaOpp(q), ment = new Set([o.stoff, ...o.forslag.map((x) => x.stoff)].map((x) => x?.id)), inneholder = (x?: string) => n.length > 2 && !!x && normaliser(x).includes(n), nesten = (x: string) => n.length > 5 && [0, 1].some((d) => avstand(n, normaliser(x).slice(0, n.length + d), 1) < 2);
   if (n && !(n.length < 2 && ut.size > 3)) for (const t of k.kjemi.sok(q, { maks: 12 })) {
     const s = t.stoff, poeng = (t as { poeng?: number }).poeng ?? 700; if (!passer(s) || poeng < 545) continue;
-    const navnene = [s.navn, ...s.trivial], likt = navnene.find((x) => normaliser(x) === n), beg = likt ?? [...navnene].sort((a, b) => a.length - b.length).find((x) => normaliser(x).startsWith(n)), visNavn = formelLik(q) ? (s.trivial.includes('saltsyre') ? 'saltsyre' : s.navn) : beg ?? t.via ?? s.navn;
+    const navnene = [s.navn, ...s.trivial], likt = navnene.find((x) => normaliser(x) === n), beg = likt ?? [...navnene].sort((a, b) => a.length - b.length).find((x) => normaliser(x).startsWith(n)), ok = likt || beg || formelLik(q) || ment.has(s.id) || inneholder(t.via) || navnene.some((x) => inneholder(x) || nesten(x)) || s.synonymer.some((x) => normaliser(x).startsWith(n)); if (!ok) continue;
+    const visNavn = formelLik(q) ? (s.trivial.includes('saltsyre') ? 'saltsyre' : s.navn) : beg ?? t.via ?? s.navn;
     legg(visNavn, s, likt || normaliser(t.via ?? '') === n ? 1900 : beg ? 1200 + poeng / 10 : normaliser(t.via ?? '').startsWith(n) ? 1100 + poeng / 10 : poeng * 0.9);
   }
   const l = [...ut.values()].sort((a, b) => b.p - a.p), topp = l[0]?.p ?? 0;
@@ -103,10 +107,12 @@ function passer(verb: string, k: TolkKontekst, foran: string): (o: LabObject) =>
   }
 }
 
-/** Tolkingen av det som står i feltet nå. Er navnet nesten skrevet ferdig, gjelder det øverste forslaget, så feltet og lista er enige. */
+/** Tolkingen av det som står i feltet nå. Er navnet nesten skrevet ferdig og bare kan bli ett stoff, fullføres det: «15 mL saltsy». */
 export function tolkMedForslag(tekst: string, k: TolkKontekst, forslag: readonly Forslag[]): Kommando {
   const c = tolkKommando(tekst, k), f = forslag[0];
-  return c.slag === 'tilsett' && !c.flere && (!c.tolkning.reagens || /^Leste «/.test(c.tolkning.advarsel ?? '')) && f?.slag === 'stoff' && f.stoff && lesning(stoffordet(tekst), f.stoff) !== 'usikkert' && f.tekst.toLowerCase().startsWith(tekst.trim().toLowerCase()) ? tolkKommando(f.tekst, k) : c;
+  if (c.slag !== 'ukjent' && !(c.slag === 'tilsett' && !c.flere && (!c.tolkning.reagens || /^Leste «/.test(c.tolkning.advarsel ?? '')))) return c;
+  if (f?.slag !== 'stoff' || !f.stoff || !f.tekst.toLowerCase().startsWith(tekst.trim().toLowerCase())) return c;
+  const l = fullfor(stoffordet(tekst)); return l.length === 1 && slaOpp(l[0].navn, k) === slaOpp(f.stoff.navn, k) ? tolkKommando(f.tekst, k) : c;
 }
 
 /** Setningen med hvert av stoffene som kan ha vært ment, satt inn der det ukjente ordet står. */

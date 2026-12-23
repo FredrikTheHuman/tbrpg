@@ -78,9 +78,10 @@ export const KARBOHYDRATER: Substance[] = [
     fase: 's', tetthet: 1.5, Hf: -955.6,
     klasse: ['organisk', 'biomolekyl'], former: ['pulver', 'krystaller'], farge: '#ffffff',
     brenner: { Tign: 410, flamme: 'gul' },
-    // Stivelseskorn løses nesten ikke i kaldt vann. Over forklistringstemperaturen (58–68 °C for potet- og maisstivelse) sveller de og
-    // brister, og det er reaksjonen «forklistring» som tar hånd om det. Løselighetskurven gjelder derfor bare den kalde, oppslemte stivelsen.
-    aq: { stoich: { stivelse: 1 }, s: [[0, 0.05], [20, 0.1], [50, 0.2], [100, 0.5]], feller: false },
+    // Stivelseskorn løses ikke i kaldt vann, uansett hvor lenge man rører. Veien inn i væska går gjennom forklistring: over 58–68 °C
+    // sveller kornene og brister (reaksjonen «forklistring»). Den forklistrede stivelsen blir værende i væska også når den kjøles ned,
+    // så tallene her gjelder den formen, ikke kornene. Derfor hopper motoren over vanlig oppløsning av stivelse.
+    aq: { stoich: { stivelse: 1 }, s: [[0, 40], [100, 60]], feller: false },
     losning: { vanlige: [], merknad: 'Løses ved å koke opp en 1 % oppslemming.' },
     ghs: [],
     beskrivelse: 'Hvitt, matt pulver uten smak. Polysakkarid av glukose i potet, korn og mais, påvises med jod som gir blåsvart farge. Mengden regnes per glukoseenhet.', paaHylla: true,

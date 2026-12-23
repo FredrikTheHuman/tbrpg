@@ -94,6 +94,9 @@ export const mot = (x: number, mal: number, dt: number, tau: number) => mal + (x
 
 export type Rgb = readonly [number, number, number];
 
+/** Under 1000 K faller det synlige lyset mye brattere med temperaturen (Wien ved 600 nm). Faktor på styrken: ved 660 °C er gløden mørkerød og svak. */
+export const morkroed = (T: number) => (T >= 1000 ? 1 : Math.exp(24000 * (1 / 1000 - 1 / T) - (T - 1000) / 160));
+
 /**
  * Fargen på et sort legeme i lineær sRGB, normert så største kanal er 1.
  * Kromatisiteten er Kim m.fl. sin tilnærming (1667–25000 K), forlenget lineært nedover.

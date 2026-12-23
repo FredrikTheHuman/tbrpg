@@ -66,7 +66,7 @@ export const KOMPLEKSSALTER: Substance[] = [
   },
   {
     id: 'Fe4[Fe(CN)6]3', formula: 'Fe4[Fe(CN)6]3', navn: 'jern(III)heksacyanoferrat(II)', cas: '14038-43-8', fase: 's', klasse: ['salt', 'kompleks'],
-    trivial: ['prøysserblått', 'berlinerblått', 'pariserblått'], synonymer: ['Prussian blue', 'iron(III) hexacyanoferrate(II)', 'ferric ferrocyanide'], tetthet: 1.8,
+    trivial: ['prøysserblått', 'berlinerblått', 'pariserblått'], synonymer: ['Prussian blue', 'iron(III) hexacyanoferrate(II)', 'ferric ferrocyanide', 'prøyssisk blått'], tetthet: 1.8,
     aq: { stoich: { 'Fe+3': 4, 'Fe(CN)6-4': 3 }, logK: -84.5, dH: -20 }, farge: '#142a5c', former: ['bunnfall', 'pulver'], ghs: [],
     beskrivelse: 'Dypblått, fargesterkt pigment som felles når jern(III) møter gult blodlutsalt. Brukes i blåkopier og malerfarger, og som motgift mot thallium og cesium.', paaHylla: true,
   },

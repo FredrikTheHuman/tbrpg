@@ -23,13 +23,15 @@ export function lesMaal(ord: string, n: number, topp: boolean): { mL: number; na
 }
 
 /** Beholdere fra kjøkkenet med vanlig volum (mL). Her rommer de både væsker og pulver. */
-const KAR: [string, number][] = [['kopp(?:er)?|glass', 200], ['krus', 250], ['boks(?:er)?', 330], ['flasker?', 500], ['kartong(?:er)?|mugger?|kanner?|boller?|liters?flasker?', 1000], ['gryter?|kjeler?|kasseroller?', 2000], ['bøtter?', 10000]];
+const KAR: [string, number][] = [['kopp(?:er)?|glass', 200], ['krus', 250], ['boks(?:er)?', 330], ['flasker?', 500], ['kartong(?:er)?|mugger?|kanner?|boller?|liters?flasker?', 1000], ['gryter?|kjeler?|kasseroller?|kar', 2000], ['bøtter?', 10000]];
 export const RE_KAR = KAR.map(([re]) => re).join('|');
-export const lesKar = (ord: string): number => KAR.find(([re]) => new RegExp(`^(?:${re})$`, 'i').test(ord))![1];
+/** Flasker med en annen vanlig størrelse enn en halv liter. */
+const FLASKE: [RegExp, number][] = [[/klorin|vin(?![a-zæøå])|olje|champagne/i, 750], [/øl(?![a-zæøå])|pils/i, 330]];
+export const lesKar = (ord: string, vare = ''): number => (/^flaske/i.test(ord) ? FLASKE.find(([re]) => re.test(vare))?.[1] : undefined) ?? KAR.find(([re]) => new RegExp(`^(?:${re})$`, 'i').test(ord))![1];
 
 /** Én enhet av en drikk eller en frukt (mL): «en cola» er en boks, «en kaffe» en kopp, og en sitron gir omtrent 45 mL saft. */
 const ENHET: [RegExp, number][] = [
-  [/^(?:sitron)$/, 45], [/^(?:lime)$/, 30], [/^(?:appelsin)$/, 80], [/cola|pepsi|brus|sprite|solo|fanta|farris|mineralvann|energidrikk|øl$|pils/, 330], [/kaffe|kakao|sjokolade|^te$|(?:svart|grønn) te|melk|juice|saft/, 200], [/vin$/, 150],
+  [/^(?:sitron)$/, 45], [/^eggehvite$/, 33], [/^eggeplomme$/, 17], [/^(?:lime)$/, 30], [/^(?:appelsin)$/, 80], [/cola|pepsi|brus|sprite|solo|fanta|farris|mineralvann|energidrikk|øl$|pils/, 330], [/kaffe|kakao|sjokolade|^te$|(?:svart|grønn) te|melk|juice|saft/, 200], [/vin$/, 150],
 ];
 export const enhetIvaeske = (navn: string): number | undefined => ENHET.find(([re]) => re.test(navn.toLowerCase()))?.[1];
 

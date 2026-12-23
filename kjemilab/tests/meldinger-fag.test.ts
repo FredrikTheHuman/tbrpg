@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { tolk } from '../src/chem/parse.ts';
+import { normaliser } from '../src/chem/search.ts';
 import { parNavn, tall } from '../src/chem/ligning.ts';
 import { REACTIONS } from '../src/chem/registry.ts';
 import { iKaret } from '../src/chem/tekst.ts';
@@ -30,7 +31,7 @@ describe('det man ikke kan se, meldes ikke', () => {
   });
   it('et snev av hydroksid i kobberslam ser ingen, men det synes i klar væske, på en spiker og over sand', () => {
     const felt = (k: Kar) => k.ev.filter((e) => /Cu\(OH\)2|Zn\(OH\)2/.test(e.id)).map((e) => e.id);
-    const slam = kar('25 mL 0,5 M kobbersulfat', '1,5 g sinkpulver').ga(90, { rør: 1 }); slam.til('30 mL 0,5 M kobbersulfat').ga(120, { rør: 1 }); expect(felt(slam)).toEqual([]);
+    const slam = kar('25 mL 0,5 M kobbersulfat', '1,5 g sinkpulver').ga(90, { stir: 1 }); slam.til('30 mL 0,5 M kobbersulfat').ga(120, { stir: 1 }); expect(felt(slam)).toEqual([]);
     for (const fast of ['0,01 g natriumklorid', '3 cm jerntråd', '3 g sand']) expect(felt(kar('50 mL 0,1 M kobbersulfat', fast).ga(5).til('3 mL 0,1 M natriumhydroksid').ga(5)), fast).toContain('felling:Cu(OH)2');
     expect(kar('50 mL 0,2 M natriumtiosulfat', '2 g sand', '5 mL 2 M saltsyre').ga(60).har('tiosulfat-syre')).toBe(true);
   });
@@ -173,12 +174,13 @@ describe('tørkemidler i et organisk lag', () => {
 });
 
 describe('oppslaget gjetter ikke', () => {
-  it.each(['saft', 'tran', 'pepper', 'lim', 'tre', 'eddk', 'luft', 'olje', 'snø', 'kali', 'natr', 'trans', 'natriumkloritt', 'kaliumsulfitt', 'cis'])('«%s» gir ikke noe stoff', (o) => {
-    const t = tolk(`5 g ${o}`); expect(t.reagens).toBeUndefined(); expect(t.stoff).toBeUndefined(); expect(t.feil).toMatch(/^Fant ikke/);
+  it.each(['saft', 'tran', 'pepper', 'lim', 'tre', 'eddk', 'luft', 'olje', 'snø', 'kali', 'natr', 'trans', 'natriumkloritt', 'kaliumsulfitt', 'cis'])('«%s» blir ikke et annet stoff', (o) => {
+    const t = tolk(`5 g ${o}`); if (t.stoff && [t.stoff.navn, ...t.stoff.trivial, ...t.stoff.synonymer].some((n) => normaliser(n) === normaliser(o))) return; // laben har stoffet, som «tre» eller «pepper»
+    expect(t.reagens).toBeUndefined(); expect(t.stoff).toBeUndefined(); expect(t.feil).toMatch(/^Fant ikke|kan være flere ting/);
   });
   it.each(['syre', 'oksid', 'metall', 'indikator'])('«%s» er mange stoffer', (o) => { const t = tolk(`5 g ${o}`); expect(t.reagens).toBeUndefined(); expect(t.feil).toMatch(/mange stoffer/); });
   it.each([['natriumklord', 'NaCl'], ['svovlsyre', 'H2SO4'], ['fenoftalein', 'fenolftalein'], ['etnol', 'etanol'], ['natriumklorit', 'NaCl'], ['kaliumklorit', 'KCl']])('skrivefeilen «%s» sies fra om', (o, id) => { const t = tolk(`5 mL ${o}`); expect(t.stoff?.id).toBe(id); expect(t.advarsel).toMatch(new RegExp(`Leste «${o}» som`)); });
-  it.each([['zink', 'Zn'], ['jod', 'I2'], ['bly', 'Pb'], ['te', 'te'], ['salt', 'NaCl'], ['edik', 'eddik'], ['kobolt', 'Co'], ['phenolphthalein', 'fenolftalein'], ['natriumhydroxid', 'NaOH']])('«%s» er greit', (o, id) => { expect(tolk(`5 g ${o}`).stoff?.id).toBe(id); });
+  it.each([['zink', 'Zn'], ['jod', 'I2'], ['bly', 'Pb'], ['te', 'te|te_pulver'], ['salt', 'NaCl'], ['edik', 'eddik'], ['kobolt', 'Co'], ['phenolphthalein', 'fenolftalein|fenolftalein_pulver'], ['natriumhydroxid', 'NaOH']])('«%s» er greit', (o, id) => { expect(id.split('|')).toContain(tolk(`5 g ${o}`).stoff?.id); }); // fem gram er like gjerne pulveret som løsningen
 });
 
 describe('fargestoffer mellom to lag', () => {

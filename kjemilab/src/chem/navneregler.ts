@@ -3,7 +3,7 @@
 /** Endelser som skiller ett stoff fra et annet. Sulfitt er ikke en skrivefeil for sulfat, og butanal ikke for butanol. */
 const ENDELSER = ['itt', 'it', 'at', 'id', 'al', 'ol', 'on', 'an', 'en', 'yn', 'amin'];
 /** «Klorit» med én t er klorid skrevet etter øret; kloritt, bromitt og joditt finnes ikke på en skolelab. Sulfit og nitrit er sulfitt og nitritt. */
-const endelse = (n: string) => (/(?:klor|brom|jod|fluor)it$/.test(n) ? 'id' : ENDELSER.find((e) => n.endsWith(e))?.replace(/^it$/, 'itt'));
+const endelse = (n: string) => (/(?:klor|brom|jod|fluor|oks)it$/.test(n) ? 'id' : ENDELSER.find((e) => n.endsWith(e))?.replace(/^it$/, 'itt'));
 
 export const KATION = 'litium natrium kalium rubidium cesium beryllium magnesium kalsium strontium barium radium titan vanadium krom mangan jern kobolt nikkel kobber sink yttrium zirkonium molybden rutenium rhodium palladium solv kadmium indium tinn antimon tellur lantan cerium wolfram platina gull kvikksolv tallium bly vismut thorium uran aluminium gallium germanium arsen selen silisium fosfor svovel fluor klor brom jod bor karbon nitrogen oksygen hydrogen helium neon argon ammonium'.split(' ');
 const grunnstoff = (n: string) => KATION.filter((g) => n.startsWith(g)).sort((a, b) => b.length - a.length)[0];
