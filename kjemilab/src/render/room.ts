@@ -481,7 +481,7 @@ type Kar = { flate: { y: number }; radius: number; visual?: { lag: { sigma: numb
  * speiling som slipper forbi. Effekter på lag 2 (flammer, damp) tegnes oppå med sine egne materialer.
  */
 class Speil {
-  private mal: THREE.WebGLRenderTarget; private kam = new THREE.PerspectiveCamera(); private mats = new WeakMap<THREE.Material, THREE.ShaderMaterial>(); private kar = new WeakMap<THREE.Object3D, THREE.ShaderMaterial>(); private alle: THREE.ShaderMaterial[] = []; private skjult = new THREE.MeshBasicMaterial({ visible: false });
+  private mal: THREE.WebGLRenderTarget; private kam = new THREE.PerspectiveCamera(); private mats = new WeakMap<THREE.Material, THREE.ShaderMaterial>(); private kar = new WeakMap<THREE.Object3D, THREE.ShaderMaterial>(); private alle = new Set<THREE.ShaderMaterial>(); private varianter = new Set<string>(); private skjult = new THREE.MeshBasicMaterial({ visible: false });
   private flip = new THREE.Matrix4().makeScale(1, -1, 1); private e: { value: THREE.Texture };
   u = { uSpeil: { value: null as THREE.Texture | null }, uSpeilD: { value: null as THREE.Texture | null }, uSpeilP: { value: new THREE.Vector4() }, uSpeilNF: { value: new THREE.Vector2(0.02, 20) } };
   constructor(env: THREE.Texture) {
@@ -509,15 +509,15 @@ class Speil {
     if (!m.isMesh || m.name === 'kaustikk' || m.name === 'viser') return this.skjult;
     const kar = m.userData.kar as Kar | undefined, q = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshPhysicalMaterial;
     if (kar) {
-      let s = this.kar.get(m); if (!s) { s = this.lag(null, true); this.kar.set(m, s); }
+      let s = this.kar.get(m); if (!s) { s = this.lag(null, true, m.material as THREE.Material); this.kar.set(m, s); }
       const l = kar.visual?.lag[0], x = s.uniforms; x.uNiva.value = l ? kar.flate.y : -1; x.uR.value = kar.radius * 100; if (l) { x.uSigma.value.set(...(l.sigma as [number, number, number]), l.turbiditet); x.uSpred.value.setRGB(...(l.spredfarge as [number, number, number])); x.uEmi.value.setRGB(...(l.emisjon as [number, number, number])); }
       return s;
     }
     if (!q.visible || q.blending === THREE.AdditiveBlending || q.blending === THREE.MultiplyBlending || (m.layers.mask & 1 && q.transparent && !q.color)) return this.skjult;
-    let s = this.mats.get(q); if (!s) { s = this.lag(q, q.transparent || q.transmission > 0); this.mats.set(q, s); }
+    let s = this.mats.get(q); if (!s) { s = this.lag(q, q.transparent || q.transmission > 0, q); this.mats.set(q, s); }
     if (q.emissive) s.uniforms.uEmi.value.copy(q.emissive).multiplyScalar(q.emissiveIntensity); return s;
   }
-  private lag(q: THREE.MeshPhysicalMaterial | null, glass: boolean) {
+  private lag(q: THREE.MeshPhysicalMaterial | null, glass: boolean, kilde: THREE.Material) {
     const kart = !glass && q?.map ? q.map : null, s = new THREE.ShaderMaterial({
       name: 'speil', side: THREE.DoubleSide, transparent: glass, depthWrite: true, blending: glass ? THREE.CustomBlending : THREE.NoBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
       defines: { MAKS_LOD: `${this.e.value.mipmaps!.length - 1}.`, ...(glass ? { GLASS: '' } : {}), ...(kart ? { KART: '' } : {}), ...(q?.vertexColors ? { HFARGE: '' } : {}) },
@@ -554,7 +554,9 @@ class Speil {
             vec3 F0 = mix( vec3( .04 ), f, uRM.y ); gl_FragColor = vec4( f * ( 1. - uRM.y ) * irr + sp * ( F0 + ( 1. - F0 ) * pow( 1. - c, 5. ) * ( 1. - uRM.x ) ) + uEmi, 0. );
           #endif
         }`,
-    }); this.alle.push(s); return s;
+    }); this.alle.add(s);
+    // Slettes sammen med det det speiler. Ett eksempel av hvert slag beholdes, ellers kastes programmet og må lages på nytt.
+    const v = JSON.stringify(s.defines) + glass; if (!this.varianter.has(v)) this.varianter.add(v); else kilde.addEventListener('dispose', () => { s.dispose(); this.alle.delete(s); }); return s;
   }
   dispose() { this.mal.depthTexture?.dispose(); this.mal.dispose(); this.alle.forEach((m) => m.dispose()); this.skjult.dispose(); }
 }

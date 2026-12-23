@@ -1180,4 +1180,377 @@ const AMYLASE: Forsok = {
   relatert: ['pavisning-stivelse-protein-fett', 'pavisning-glukose', 'gjaring-karbondioksid'],
 };
 
-export const NATURFAG_C: Forsok[] = [GJARING, AMYLASE, LEDNINGSEVNE, TERMISK_SPALTING, AMMONIAKK];
+// ------------------------------------------------------------------------------------------------ N28
+
+/** Rør, hull i stativet, plante eller ikke og folie eller ikke. De to rørene i lys står nærmest lampa. */
+const FOTORIGG: { id: ObjId; hull: number; plante?: ObjId; folie?: ObjId; propp: ObjId }[] = [
+  { id: 'ror1', hull: 1, plante: 'kvist1', propp: 'propp1' }, { id: 'ror2', hull: 2, propp: 'propp2' },
+  { id: 'ror3', hull: 5, plante: 'kvist3', folie: 'folie3', propp: 'propp3' }, { id: 'ror4', hull: 6, plante: 'kvist4', folie: 'folie4', propp: 'propp4' },
+];
+const PLASS: Record<ObjId, [number, number]> = {
+  kvist1: [-0.62, 0.16], kvist3: [-0.52, 0.16], kvist4: [-0.42, 0.16], propp1: [-0.2, 0.17], propp2: [-0.09, 0.17], propp3: [0.02, 0.17], propp4: [0.13, 0.17], folie3: [-0.1, 0.27], folie4: [0.08, 0.27],
+};
+const gul: (obj: ObjId) => Cond = (obj) => ({ t: 'farge', obj, hue: [40, 70], metningMin: 0.1 });
+const gronn: (obj: ObjId) => Cond = (obj) => ({ t: 'farge', obj, hue: [70, 170], metningMin: 0.05 });
+const blaa: (obj: ObjId) => Cond = (obj) => ({ t: 'farge', obj, hue: [185, 250], metningMin: 0.1 });
+const fyllRor = (id: ObjId): Action[] => [{ a: 'hell', fra: 'kolbe', til: 'liten', mL: 18 }, { a: 'hell', fra: 'liten', til: id }];
+/** Tørk av kvisten, vei den og sett den ned i røret med snittflaten opp. */
+const veiKvist = (id: ObjId, ror: ObjId, nr: string): Action[] => [{ a: 'plasser', id, i: 'vekt' }, vent(1.5), les('vekt', `Hornblad til rør ${nr}`), { a: 'plasser', id, i: ror }];
+const malRor = (id: ObjId): Action[] => [{ a: 'plasser', id: 'elektrode', i: id }, vent(12), les('meter', `pH i rør ${id.slice(-1)}`)];
+const SE_ROR: Action = { a: 'kamera', mot: ['ror1', 'ror4'], avstand: 0.5, vinkel: [2, 8] };
+
+const FOTOSYNTESE: Forsok = {
+  id: 'fotosyntese-vannplante',
+  tittel: 'Fotosyntese: Planten endrer fargen på vannet',
+  niva: 'naturfag', tema: 'Biokjemi',
+  ingress: 'Sett en vannplante i gult vann, slå på lampa, og kom tilbake om en time. Da er vannet blått. Hva har planten gjort?',
+  minutter: 90, vanskelighet: 2,
+  hensikt: 'Vise at en vannplante bruker karbondioksid i lys og lager karbondioksid i mørke.',
+  bakgrunn: [
+    'Planter lager sukker av karbondioksid og vann. Energien får de fra lyset, og oksygen blir til overs. Det kalles fotosyntese.',
+    'Planter ånder også, hele døgnet. I celleåndingen brukes sukker og oksygen, og det dannes karbondioksid. I sterkt lys går fotosyntesen mye fortere enn celleåndingen. I mørket er det bare celleånding.',
+    'Karbondioksid gjør vann svakt surt. Tar planten det opp, stiger pH. Indikatoren bromtymolblått (BTB) viser det med farger: gul under pH 6, grønn rundt pH 7 og blå over pH 7,6.',
+    'Vi bruker hornblad, en vannplante som vokser vilt i Norge. Mange utenlandske oppskrifter bruker vasspest. Den sprer seg så kraftig i norske vann at det er forbudt å innføre, selge og holde den.',
+  ],
+  utstyr: [
+    { type: 'reagensror', navn: 'Reagensrør, 16 × 160 mm', antall: 4 },
+    { type: 'gummipropp', navn: 'Gummipropp som tetter helt', antall: 4 },
+    { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
+    { type: 'plantelampe', navn: 'Plantelampe med hvitt LED-lys' },
+    { type: 'foliehylse', navn: 'Hylse av aluminiumsfolie', antall: 2 },
+    { type: 'vannplante', navn: 'Friske skudd av hornblad, 7 cm', antall: 3 },
+    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL' },
+    { type: 'malesylinder', navn: 'Målesylinder, 100 mL og 25 mL', antall: 2 },
+    { type: 'reagensflaske', navn: 'Flaske med springvann' },
+    { type: 'drapeteller', navn: 'Dråpeteller' },
+    { type: 'vekt', navn: 'Vekt' },
+    { type: 'pinsett', navn: 'Pinsett' },
+    { type: 'phmeter', navn: 'pH-meter' },
+    { type: 'phelektrode', navn: 'pH-elektrode' },
+    { type: 'stoppeklokke', navn: 'Stoppeklokke' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'springvann', mL: 100 }, navn: 'Springvann', mengde: '100 mL' },
+    { hva: { sub: 'bromtymolblatt', drops: 20 }, navn: 'Bromtymolblått (BTB)', mengde: '20 dråper' },
+    { hva: { sub: 'mineralvann', drops: 18 }, navn: 'Mineralvann med kullsyre', mengde: '15–20 dråper' },
+  ],
+  hms: {
+    tekst: [
+      'Hold vann og strøm fra hverandre. Tørk opp søl før du slår på lampa, og ta ikke i støpselet med våte hender.',
+      'Du kan også få vannet gult ved å blåse forsiktig gjennom et sugerør. Bruk ditt eget, og blås, ikke sug.',
+    ],
+    vernebriller: true,
+    avfall: 'Vannplanter skal aldri ut i naturen eller i vasken, for en bit på noen få centimeter kan bli til en ny bestand. Tørk plantene, og kast dem i restavfallet. Løsningen kan helles i vasken.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'plantelampe', id: 'lampe', at: [-0.3, 0] },
+    { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [0, 0] },
+    ...FOTORIGG.flatMap(({ id, hull }): Action[] => [{ a: 'ta-fram', type: 'reagensror', id, etikett: id.slice(-1) }, { a: 'plasser', id, i: 'rorstativ', slot: `hull${hull}` }]),
+    ...FOTORIGG.map(({ propp }): Action => ({ a: 'ta-fram', type: 'gummipropp', id: propp, at: PLASS[propp] })),
+    ...['folie3', 'folie4'].map((id): Action => ({ a: 'ta-fram', type: 'foliehylse', id, at: PLASS[id] })),
+    ...['kvist1', 'kvist3', 'kvist4'].map((id): Action => ({ a: 'ta-fram', type: 'vannplante', id, at: PLASS[id] })),
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.56, 0] },
+    { a: 'ta-fram', type: 'pinsett', id: 'pinsett', at: [-0.52, 0.26] },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe', storrelse: '250', at: [0.19, 0], etikett: 'Vann med BTB' },
+    { a: 'ta-fram', type: 'malesylinder', id: 'stor', storrelse: '100', at: [0.28, -0.03] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'liten', storrelse: '25', at: [0.35, -0.03] },
+    { a: 'ta-fram', type: 'reagensflaske', id: 'springvann', storrelse: '500', at: [0.24, -0.17], etikett: 'Springvann', innhold: [{ sub: 'springvann', mL: 300 }] },
+    { a: 'ta-fram', type: 'drapeteller', id: 'drapeteller', at: [0.31, 0.15] },
+    { a: 'ta-fram', type: 'phmeter', id: 'meter', at: [0.53, -0.02] },
+    { a: 'ta-fram', type: 'phelektrode', id: 'elektrode', at: [0.53, 0.14] },
+    { a: 'koble', fra: 'elektrode', til: 'meter', med: 'ledning' },
+    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.3, 0.25] },
+    { a: 'kamera', mot: ['vekt', 'lampe', 'rorstativ', 'meter'], vinkel: [2, 16] },
+  ],
+  steg: [
+    {
+      tekst: 'Mål opp 100 mL springvann i kolben, tilsett 20 dråper BTB, og bland. Mål pH. Mål så 18 mL av løsningen over i rør 4.',
+      handlinger: [
+        { a: 'kamera', mot: ['springvann', 'kolbe', 'liten'], vinkel: [0, 16] },
+        { a: 'hell', fra: 'springvann', til: 'stor', mL: 100 }, { a: 'hell', fra: 'stor', til: 'kolbe' },
+        { a: 'tilsett', til: 'kolbe', hva: { sub: 'bromtymolblatt', drops: 20 }, metode: 'dråpeteller' }, { a: 'rist', id: 'kolbe', s: 4 },
+        { a: 'plasser', id: 'elektrode', i: 'kolbe' }, vent(12), les('meter', 'pH i springvannet'), { a: 'løsne', id: 'elektrode', til: [0.53, 0.14] },
+        { a: 'kamera', mot: ['ror4', 'kolbe', 'liten'], vinkel: [0, 14] },
+        ...fyllRor('ror4'),
+      ],
+      observer: 'Vannet er blått, og pH er omtrent 7,4. Springvann inneholder litt hydrogenkarbonat, og derfor er det svakt basisk.',
+      ferdig: og(blaa('kolbe'), { t: 'volum', obj: 'ror4', op: '>', mL: 15 }),
+      forvent: [
+        { hva: 'Springvannet har pH 7,2–7,6', c: pH('kolbe', 7.2, 7.6) },
+        { hva: 'Løsningen er blå', c: og(blaa('kolbe'), blaa('ror4')) },
+      ],
+    },
+    {
+      tekst: 'Drypp mineralvann i resten av løsningen, og sving kolben mellom dråpene. Stopp når fargen er blitt gul, etter 15–20 dråper. Mål pH.',
+      tips: 'Mineralvann er vann med mye karbondioksid. Ikke ha i mer enn du må. Er det for mye, bruker planten hele dagen på å ta det opp.',
+      handlinger: [
+        { a: 'kamera', mot: 'kolbe', avstand: 0.42, vinkel: [2, 12] },
+        { a: 'tilsett', til: 'kolbe', hva: { sub: 'mineralvann', drops: 6 }, metode: 'dråpeteller' }, { a: 'rist', id: 'kolbe', s: 4 }, vent(1),
+        { a: 'tilsett', til: 'kolbe', hva: { sub: 'mineralvann', drops: 12 }, metode: 'dråpeteller' }, { a: 'rist', id: 'kolbe', s: 4 }, vent(1),
+        { a: 'kamera', mot: ['kolbe', 'meter'], vinkel: [2, 16] },
+        { a: 'plasser', id: 'elektrode', i: 'kolbe' }, vent(12), les('meter', 'pH med kullsyre'), { a: 'løsne', id: 'elektrode', til: [0.53, 0.14] },
+      ],
+      observer: 'Fargen går fra blå via grønn til gul, og pH er sunket til litt over 6.',
+      ferdig: og(gul('kolbe'), { t: 'kons', obj: 'kolbe', ref: 'aq:CO2', op: '>', v: 5e-4 }),
+      forvent: [
+        { hva: 'pH er 6,0–6,4', c: pH('kolbe', 6, 6.4) },
+        { hva: 'Løsningen er gul', c: gul('kolbe') },
+      ],
+    },
+    {
+      tekst: 'Mål 18 mL av den gule løsningen over i rør 1, 2 og 3. Tørk av kvistene med hornblad, vei dem, og sett én i rør 1, én i rør 3 og én i rør 4. Snittflaten skal peke opp. Sett propp i alle rørene.',
+      tips: 'Rør 2 får ingen plante. Det er kontrollen som viser hva lyset gjør alene.',
+      handlinger: [
+        { a: 'kamera', mot: ['ror1', 'kolbe', 'liten'], vinkel: [0, 14] },
+        ...['ror1', 'ror2', 'ror3'].flatMap(fyllRor),
+        { a: 'kamera', mot: ['vekt', 'rorstativ'], vinkel: [-2, 18] }, { a: 'nullstill', id: 'vekt' },
+        ...FOTORIGG.flatMap(({ id, plante }) => (plante ? veiKvist(plante, id, id.slice(-1)) : [])),
+        ...FOTORIGG.map(({ id, propp }): Action => ({ a: 'plasser', id: propp, i: id })), SE_ROR, vent(1),
+      ],
+      observer: 'Rør 1, 2 og 3 er like gule. Rør 4 er blått. Hver kvist veier 1,0 g.',
+      ferdig: og(...FOTORIGG.flatMap(({ id, plante, propp }): Cond[] => [...(plante ? [{ t: 'plassert', obj: plante, i: id } as Cond] : []), { t: 'plassert', obj: propp, i: id }])),
+      forvent: [
+        { hva: 'Rør 1, 2 og 3 er gule', c: og(gul('ror1'), gul('ror2'), gul('ror3')) },
+        { hva: 'Rør 4 er blått', c: blaa('ror4') },
+      ],
+    },
+    {
+      tekst: 'Tre en hylse av folie over rør 3 og rør 4, så de står i mørke. Sett lampa 20 cm fra rør 1, slå den på, og start klokka. Følg med i et kvarter.',
+      tips: 'LED-lampa gir mye lys og lite varme. En gammeldags lyspære hadde varmet opp rørene, og da måtte du satt et glass vann foran den.',
+      handlinger: [
+        { a: 'plasser', id: 'folie3', i: 'ror3', slot: 'hylse' }, { a: 'plasser', id: 'folie4', i: 'ror4', slot: 'hylse' },
+        { a: 'kamera', mot: ['lampe', 'rorstativ'], vinkel: [2, 14] },
+        sett('lampe', 'pa', true), { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), vent(3),
+        { a: 'kamera', mot: 'ror1', avstand: 0.34, vinkel: [0, 6] },
+        { a: 'vent', s: 890 }, vent(4),
+      ],
+      observer: 'Det kommer små bobler fra stilken på hornbladet i rør 1. Det er oksygen. Vannet begynner å bli gulgrønt. I rør 2 skjer det ingenting.',
+      ferdig: og({ t: 'tilstand', obj: 'lampe', felt: 'pa', verdi: true }, { t: 'plassert', obj: 'folie3', i: 'ror3' }, { t: 'plassert', obj: 'folie4', i: 'ror4' }, viser('klokke', 800)),
+      forvent: [
+        { hva: 'Hornbladet i lys lager bobler', c: felt('kvist1', 'bobler', 1) },
+        { hva: 'Hornbladet i mørke gjør det ikke', c: og(felt('kvist3', 'bobler', 0, 0), felt('kvist4', 'bobler', 0, 0)) },
+        { hva: 'pH stiger i rør 1', c: { t: 'pH', obj: 'ror1', op: '>', v: 6.35 } },
+      ],
+    },
+    {
+      tekst: 'Se på rør 1 hvert kvarter, og skriv ned fargen. Vent til det har stått i 75 minutter.',
+      handlinger: [
+        SE_ROR, { a: 'vent', til: viser('klokke', 1800), maks: 1000 }, vent(2), { a: 'vent', til: viser('klokke', 2700), maks: 1000 }, vent(2),
+        { a: 'vent', til: viser('klokke', 3600), maks: 1000 }, vent(2), { a: 'vent', til: viser('klokke', 4500), maks: 1000 }, vent(1),
+      ],
+      observer: 'Rør 1 blir gulgrønt, så grønt etter omtrent tre kvarter, og til slutt blått. Rør 2 er like gult som da vi begynte.',
+      ferdig: og(blaa('ror1'), viser('klokke', 4000)),
+      forvent: [
+        { hva: 'Rør 1 er blitt blått', c: blaa('ror1') },
+        { hva: 'Rør 2, uten plante, er fortsatt gult', c: gul('ror2') },
+      ],
+    },
+    {
+      tekst: 'Slå av lampa. Ta folien av rør 3 og rør 4, og sammenlikn fargene i de fire rørene.',
+      handlinger: [
+        sett('klokke', 'gar', false), sett('lampe', 'pa', false),
+        { a: 'løsne', id: 'folie3', til: PLASS.folie3 }, { a: 'løsne', id: 'folie4', til: PLASS.folie4 }, SE_ROR, vent(3),
+      ],
+      observer: 'Rør 1 (lys og plante) er blått. Rør 2 (lys uten plante) og rør 3 (mørke og plante) er gule. Rør 4 begynte som blått, men er blitt grønt i mørket.',
+      ferdig: og({ t: 'tilstand', obj: 'lampe', felt: 'pa', verdi: false }, gronn('ror4')),
+      forvent: [
+        { hva: 'Lys og plante: blått', c: blaa('ror1') },
+        { hva: 'Lys uten plante: gult', c: gul('ror2') },
+        { hva: 'Mørke og plante: gult', c: gul('ror3') },
+        { hva: 'Mørke og plante, blått fra starten: grønt', c: gronn('ror4') },
+      ],
+    },
+    {
+      tekst: 'Ta ut proppene, løft plantene opp med pinsetten, og legg dem til tørk. Mål pH i alle rørene. Skyll elektroden mellom hver måling.',
+      handlinger: [
+        { a: 'kamera', mot: ['rorstativ', 'meter'], vinkel: [2, 16] },
+        ...FOTORIGG.flatMap(({ id, plante, propp }): Action[] => [{ a: 'løsne', id: propp, til: PLASS[propp] }, ...(plante ? [{ a: 'løsne', id: plante, til: PLASS[plante] } as Action] : []), ...malRor(id)]),
+      ],
+      observer: 'pH er høyest i rør 1, omtrent 7,7. Rør 2 og rør 3 ligger litt over 6, og rør 4 er på omtrent 6,8.',
+      ferdig: { t: 'plassert', obj: 'elektrode', i: 'ror4' },
+      forvent: [
+        { hva: 'Rør 1: pH 7,4–8,0', c: pH('ror1', 7.4, 8) },
+        { hva: 'Rør 2: pH 6,1–6,5', c: pH('ror2', 6.05, 6.5) },
+        { hva: 'Rør 3: pH 6,0–6,4', c: pH('ror3', 5.95, 6.4) },
+        { hva: 'Rør 4: pH 6,6–7,0', c: pH('ror4', 6.6, 7) },
+      ],
+    },
+  ],
+  resultat: [
+    'Sammenlikn to og to rør. Rør 1 og 2 viser at det er planten, og ikke lyset alene, som endrer fargen. Rør 1 og 3 viser at planten trenger lys for å gjøre det.',
+    'Rør 4 viser celleåndingen. I mørket lager planten karbondioksid, og det blå vannet blir surere. Det samme skjer i rør 3, men der er det vanskelig å se fordi vannet var gult fra før.',
+    'Hvor mye karbondioksid tok planten opp? Springvannet inneholder 0,65 mmol/L hydrogenkarbonat. Ved pH 6,2 er det 0,98 mmol/L CO₂ i vannet, og ved pH 7,6 bare 0,04 mmol/L. Forskjellen er 0,94 mmol/L · 0,018 L = 17 µmol.',
+    'Planten lager like mye oksygen som den bruker karbondioksid: 17 µmol · 24,5 mL/mmol = 0,4 mL. En god del av det løser seg i vannet. Derfor er fargen lettere å følge enn gassen.',
+  ],
+  ligninger: [
+    '6CO₂(aq) + 6H₂O(l) → C₆H₁₂O₆(aq) + 6O₂(g)',
+    'C₆H₁₂O₆(aq) + 6O₂(aq) → 6CO₂(aq) + 6H₂O(l)',
+    'CO₂(aq) + H₂O(l) ⇌ HCO₃⁻(aq) + H⁺(aq)',
+  ],
+  sporsmal: [
+    { q: 'Hvorfor har vi med et rør uten plante?', a: 'Det viser at lyset alene ikke endrer fargen. Uten den kontrollen kunne vi ikke vært sikre på at det var planten som gjorde det.' },
+    { q: 'Hva skjer med karbonet planten tar opp?', a: 'Det blir bygd inn i sukker, og videre i cellulose og andre stoffer i planten.' },
+    { q: 'Lager planten karbondioksid også når det er lyst?', a: 'Ja. Celleåndingen går hele døgnet, men i sterkt lys bruker fotosyntesen omtrent ti ganger så mye som celleåndingen lager.' },
+    { q: 'Hva skjer med rør 1 hvis det blir stående i mørket over natta?', a: 'Da er det bare celleånding. Karbondioksidet kommer tilbake, og vannet går fra blått til grønt og videre mot gult.' },
+    { q: 'Hvordan kan du bruke den samme riggen til å undersøke hva lysstyrken betyr?', a: 'Sett like rør i ulik avstand fra lampa, og ta tida til de er grønne. Alt annet må være likt: vannet, massen av planten og temperaturen.' },
+  ],
+  feilkilder: [
+    'Kvisten er skadet eller har stått lenge i mørke, og da går fotosyntesen saktere.',
+    'Det er for mye karbondioksid i vannet fra starten av. 1 mL mineralvann i hvert rør tar mange timer å bruke opp.',
+    'Rørene er ikke tette. Da slipper karbondioksid ut, og vannet blir litt mindre surt av seg selv.',
+    'Kvistene har ulik masse, eller rørene får ulikt med lys.',
+  ],
+  relatert: ['havforsuring', 'gjaring-karbondioksid', 'pavisning-oksygen'],
+};
+
+// ------------------------------------------------------------------------------------------------ N31
+
+/** Fyll 50 mL kaldt vann i kolben, og mål temperaturen når føleren har stilt seg inn. */
+const nyttVann = (mat: string): Action[] => [
+  { a: 'kamera', mot: ['vannflaske', 'sylinder', 'kolbe'], vinkel: [-2, 14] },
+  { a: 'hell', fra: 'vannflaske', til: 'sylinder', mL: 50 }, { a: 'hell', fra: 'sylinder', til: 'kolbe' }, { a: 'plasser', id: 'sensor', i: 'kolbe' }, vent(20), les('sensor', `${mat}: vann før`),
+];
+/** Vei holderen med maten på. */
+const veiMat = (mat: string, naar: string): Action[] => [{ a: 'kamera', mot: ['vekt', 'holder'], avstand: 0.5, vinkel: [2, 18] }, { a: 'plasser', id: 'holder', i: 'vekt' }, vent(1.5), les('vekt', `${mat}: holder ${naar}`), { a: 'løsne', id: 'holder', til: BRENNPLASS }];
+/** Her står holderen når maten tennes, utenfor oppsettet. */
+const BRENNPLASS: [number, number] = [0.16, 0.14];
+/** Tenn maten, skyv den under kolben med en gang, og vent til den er brent ut. */
+const brennUt = (id: ObjId, mat: string): Action[] => [
+  { a: 'kamera', mot: [id, 'kolbe'], avstand: 0.55, vinkel: [4, 10] },
+  { a: 'tenn', id }, { a: 'plasser', id: 'holder', i: 'klemme', slot: 'under' }, vent(6),
+  { a: 'vent', til: { t: 'tilstand', obj: id, felt: 'tent', verdi: false }, fart: 8, maks: 400 }, { a: 'rør', id: 'kolbe', s: 6 }, vent(5), les('sensor', `${mat}: vann etter`),
+];
+
+const ENERGI_MAT: Forsok = {
+  id: 'energi-i-nott',
+  tittel: 'Hvor mye energi er det i en nøtt?',
+  niva: 'naturfag', tema: 'Energi',
+  ingress: 'Tenn på en halv nøtt, og se hvor varmt vannet blir. Så regner du ut energien og sammenlikner med det som står på posen.',
+  minutter: 45, vanskelighet: 2,
+  hensikt: 'Brenne en nøtt og et potetgullflak under en kolbe med vann, regne ut energien per gram og sammenlikne med varedeklarasjonen.',
+  bakgrunn: [
+    'Mat inneholder kjemisk energi. Kroppen frigjør den litt etter litt i celleåndingen. Når nøtta brenner, frigjøres den på noen minutter som varme og lys. Stoffene som går inn og kommer ut, er de samme: Fett og oksygen blir til karbondioksid og vann.',
+    'Varmen fanger vi opp i vann. Det trengs 4,18 J for å varme 1 g vann én grad. Varmen vannet har fått, er q = m · c · ΔT.',
+    'Fett har over dobbelt så mye energi per gram som karbohydrat og protein. Nøtter er nesten halvparten fett og brenner derfor lenge og godt.',
+    'Mye av varmen går forbi kolben og ut i rommet. Derfor blir målingen alltid lavere enn tallet på pakken. Målt energi delt på energien i maten kaller vi virkningsgraden.',
+  ],
+  utstyr: [
+    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 100 mL' },
+    { type: 'stativ', navn: 'Stativ' },
+    { type: 'klemme', navn: 'Klemme' },
+    { type: 'temperatursensor', navn: 'Digital temperatursensor' },
+    { type: 'matholder', navn: 'Nål i kork på folieskål' },
+    { type: 'mat', navn: 'Halv cashewnøtt og potetgullflak', antall: 2 },
+    { type: 'vekt', navn: 'Vekt som viser 0,01 g' },
+    { type: 'malesylinder', navn: 'Målesylinder, 50 mL' },
+    { type: 'reagensflaske', navn: 'Flaske med kaldt vann' },
+    { type: 'glasstav', navn: 'Glasstav' },
+    { type: 'lighter', navn: 'Lighter' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'H2O', mL: 100 }, navn: 'Kaldt vann', mengde: '2 · 50 mL' },
+  ],
+  hms: {
+    tekst: [
+      'Spør om nøtteallergi før timen. Er noen i klassen allergiske, eller noen som skal bruke rommet etterpå, skal dere ikke brenne nøtter i det hele tatt. Bruk bare potetgull eller knekkebrød.',
+      'Bruk vernebriller, og ha håret samlet. Arbeid på et ildfast underlag i avtrekk eller i et rom med god lufting.',
+      'Kolben, klemma og holderen er varme lenge etter at flammen er slukket.',
+      'Ingen skal spise av maten på laben.',
+    ],
+    vernebriller: true, avtrekk: true,
+    avfall: 'Kalde rester kastes i restavfallet. Vannet kan helles i vasken.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.06, -0.06] },
+    { a: 'ta-fram', type: 'klemme', id: 'klemme', state: { hoyde: 0.17 } }, { a: 'plasser', id: 'klemme', i: 'stativ' },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe', storrelse: '100' }, { a: 'plasser', id: 'kolbe', i: 'klemme' },
+    { a: 'ta-fram', type: 'temperatursensor', id: 'sensor', at: [-0.1, 0.24] },
+    { a: 'ta-fram', type: 'reagensflaske', id: 'vannflaske', storrelse: '250', at: [-0.3, -0.12], etikett: 'Vann', innhold: [{ sub: 'H2O', mL: 200 }] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '50', at: [-0.27, 0.02] },
+    { a: 'ta-fram', type: 'matholder', id: 'holder', at: BRENNPLASS },
+    { a: 'ta-fram', type: 'mat', id: 'nott', storrelse: 'cashewnott', at: [0.27, 0.16] },
+    { a: 'ta-fram', type: 'mat', id: 'flak', storrelse: 'potetgull', at: [0.36, 0.16] },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [0.36, -0.04] },
+    { a: 'ta-fram', type: 'lighter', id: 'lighter', at: [0.18, 0.26] },
+    { a: 'ta-fram', type: 'glasstav', id: 'glasstav', at: [-0.1, 0.29] },
+    { a: 'kamera', mot: ['vannflaske', 'stativ', 'holder', 'vekt'], vinkel: [2, 16] },
+  ],
+  steg: [
+    {
+      tekst: 'Mål opp 50 mL kaldt vann, og hell det i kolben. Mål temperaturen.',
+      handlinger: [...nyttVann('Nøtt')],
+      observer: 'Vannet har romtemperatur, omtrent 20 °C.',
+      ferdig: og({ t: 'volum', obj: 'kolbe', op: '>', mL: 45 }, { t: 'plassert', obj: 'sensor', i: 'kolbe' }),
+      forvent: [{ hva: 'Det er 50 mL vann på 20 °C i kolben', c: og(temp('kolbe', 19, 21), { t: 'volum', obj: 'kolbe', op: '>', mL: 49 }, { t: 'volum', obj: 'kolbe', op: '<', mL: 51 }) }],
+    },
+    {
+      tekst: 'Vei holderen tom, sett nøtta på nåla, og vei på nytt.',
+      tips: 'Vi veier hele holderen med folieskåla. Den tar imot aske og fett, så ingenting blir borte.',
+      handlinger: [
+        ...veiMat('Nøtt', 'tom'), { a: 'plasser', id: 'nott', i: 'holder' }, ...veiMat('Nøtt', 'før'),
+      ],
+      observer: 'Den halve nøtta veier 0,50 g.',
+      ferdig: { t: 'plassert', obj: 'nott', i: 'holder' },
+    },
+    {
+      tekst: 'Hold flammen mot nøtta til den brenner av seg selv. Skyv holderen inn under kolben med en gang. Vent til flammen dør ut, rør forsiktig, og les av den høyeste temperaturen.',
+      tips: 'Det tar 10–20 sekunder før nøtta tar fyr. Alt som brenner før holderen er på plass under kolben, er varme du mister.',
+      handlinger: brennUt('nott', 'Nøtt'),
+      observer: 'Nøtta brenner med gul flamme i to–tre minutter, og det legger seg svart sot under kolben. Vannet blir godt og vel 20 grader varmere.',
+      ferdig: og(temp('kolbe', 35, 55), { t: 'tilstand', obj: 'nott', felt: 'tent', verdi: false }),
+      forvent: [
+        { hva: 'Vannet er 18–28 grader varmere', c: temp('kolbe', 38, 48) },
+        { hva: 'Kolben er sotet', c: felt('kolbe', 'sot', 0.2) },
+        { hva: 'Bare kull og aske er igjen', c: felt('nott', 'brenselG', 0, 0.02) },
+      ],
+    },
+    {
+      tekst: 'Vent til holderen er kald, og vei den igjen. Forskjellen er det som har brent.',
+      handlinger: [{ a: 'løsne', id: 'holder', til: BRENNPLASS }, { a: 'vent', s: 60 }, ...veiMat('Nøtt', 'etter')],
+      observer: 'Det er igjen en svart klump på omtrent 0,05 g. Altså har 0,45 g av nøtta brent.',
+      ferdig: { t: 'plassert', obj: 'holder', i: 'ingen' },
+    },
+    {
+      tekst: 'Tøm kolben, tørk av sota, og hell i 50 mL nytt, kaldt vann. Ta resten av nøtta av nåla, vei holderen, sett på et potetgullflak, og vei på nytt.',
+      tips: 'Vil du sammenlikne to slags mat, må alt annet være likt: vannet, kolben og avstanden.',
+      handlinger: [
+        { a: 'løsne', id: 'sensor', til: [-0.1, 0.24] }, { a: 'tøm', id: 'kolbe' }, { a: 'fjern', id: 'nott' }, ...nyttVann('Potetgull'),
+        ...veiMat('Potetgull', 'tom'), { a: 'plasser', id: 'flak', i: 'holder' }, ...veiMat('Potetgull', 'før'),
+      ],
+      observer: 'Et stort flak veier 1,7 g, mer enn tre ganger så mye som den halve nøtta.',
+      ferdig: og({ t: 'plassert', obj: 'flak', i: 'holder' }, { t: 'volum', obj: 'kolbe', op: '>', mL: 45 }),
+      forvent: [{ hva: 'Det er 50 mL kaldt vann i kolben', c: og(temp('kolbe', 19, 24), { t: 'volum', obj: 'kolbe', op: '>', mL: 49 }) }],
+    },
+    {
+      tekst: 'Tenn flaket, og skyv det inn under kolben. Les av den høyeste temperaturen, og vei holderen når den er kald.',
+      handlinger: [...brennUt('flak', 'Potetgull'), { a: 'løsne', id: 'holder', til: BRENNPLASS }, { a: 'vent', s: 60 }, ...veiMat('Potetgull', 'etter')],
+      observer: 'Potetgullet tar fyr med en gang og brenner med stor flamme. Det meste av varmen slår opp langs sidene av kolben. Vannet blir varmere enn med nøtta, men så har det også brent mer mat.',
+      ferdig: og(temp('kolbe', 40, 90), { t: 'tilstand', obj: 'flak', felt: 'tent', verdi: false }),
+      forvent: [{ hva: 'Det meste av flaket har brent', c: felt('flak', 'brenselG', 0, 0.06) }],
+    },
+  ],
+  resultat: [
+    'Nøtt: 0,45 g brant, og 50 mL vann ble 20,8 grader varmere. q = 50 g · 4,18 J/(g · K) · 20,8 K = 4350 J = 4,3 kJ. Per gram blir det 4,3 kJ / 0,45 g = 9,7 kJ/g.',
+    'På posen står det 2458 kJ per 100 g, altså 24,6 kJ/g. Virkningsgraden er 9,7 / 24,6 = 39 %. Resten av varmen gikk til lufta, glasset og stativet.',
+    'Potetgull: Du får rundt 5–6 kJ/g. På posen står det 2093 kJ per 100 g, 20,9 kJ/g. Virkningsgraden er lavere enn for nøtta, for den store flammen brenner fort og slår forbi kolben.',
+    'Rekkefølgen er likevel riktig: Det er mer energi i ett gram nøtt enn i ett gram potetgull. Cashewnøtter er 44 % fett, og potetgull er 29 %.',
+    'Andre som har gjort forsøket med en peanøtt, har fått 11–12 kJ/g når de satte en skjerm rundt flammen. Det er omtrent halvparten av tallet på posen.',
+  ],
+  ligninger: ['C₅₇H₁₀₄O₆(l) + 80O₂(g) → 57CO₂(g) + 52H₂O(g)'],
+  sporsmal: [
+    { q: 'Hvorfor blir svaret lavere enn det som står på pakken?', a: 'Mye av varmen går til lufta og glasset. Sota viser dessuten at forbrenningen ikke er fullstendig: Karbonet i sota kunne ha brent og gitt mer varme.' },
+    { q: 'Hvordan kan du få et bedre resultat?', a: 'Sett en skjerm av folie rundt flammen, ha lokk på kolben, og sørg for at det er kort vei fra flammen til glasset.' },
+    { q: 'Hvorfor er det mer energi i nøtta enn i potetgullet?', a: 'Den inneholder mer fett. Fett gir 37 kJ per gram, mens karbohydrat og protein bare gir 17.' },
+    { q: 'Hvor kom energien i nøtta fra?', a: 'Fra sola. Treet lagret den i fett gjennom fotosyntesen.' },
+    { q: 'En gutt trenger 11 000 kJ per dag. Hvor mange gram cashewnøtter svarer det til?', a: '11 000 kJ / 24,6 kJ/g = 447 g, altså nesten en halv kilo.' },
+  ],
+  feilkilder: [
+    'Varme som går forbi kolben. Dette er den klart største feilkilden.',
+    'Maten brenner litt før den kommer på plass under kolben.',
+    'Sot isolerer glasset, og varmen som glasset selv tar opp, er ikke regnet med.',
+    'Vekta viser 0,01 g. For en halv nøtt er det en usikkerhet på 2 %.',
+  ],
+  relatert: ['stearinlys-forbrenning', 'eksoterm-endoterm', 'pavisning-stivelse-protein-fett', 'fotosyntese-vannplante'],
+};
+
+export const NATURFAG_C: Forsok[] = [GJARING, AMYLASE, FOTOSYNTESE, ENERGI_MAT, LEDNINGSEVNE, TERMISK_SPALTING, AMMONIAKK];

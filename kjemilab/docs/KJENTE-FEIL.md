@@ -71,3 +71,5 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 52. «2 dråper bromtymolblått i brønn 3» må forstås i skrivefeltet (dryppebrettet lager beholderne `<id>_1` … `<id>_12`).
 53. `src/lab/instruments.ts` viser UV-flekker på TLC-plata også under 365 nm; fluorescensen i plata krever 254 nm.
 54. `utstyr_eksport.py` må pakke alle tre settene med meshopt, ellers blir utstyr.glb og utstyr-strom.glb store igjen ved nytt bygg. `meshoptimizer` må stå i package.json (devDependencies).
+55. Bobler tegnes foran ting som står foran dem (sett på trestativet foran reagensrør). `src/render/effects/bobler.ts` mangler dybdetesten som `vaeske.ts` har.
+56. Folieskåla under korken får mørke felt når det står mørkt utstyr nær. Sjekk speilingen.

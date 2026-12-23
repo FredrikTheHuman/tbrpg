@@ -12,7 +12,7 @@ import { rorMesh } from '../vessel/ror.ts';
 import { VesselView } from '../vessel/VesselView.ts';
 import type { UtstyrInstans, UtstyrKatalog } from '../equipment.ts';
 import type { Pipeline } from '../pipeline.ts';
-import type { BenkSkygge } from '../room.ts';
+import type { Rom } from '../room.ts';
 import { rundet } from './kabler.ts';
 
 type Slettbar = { object: Object3D; dispose(): void };
@@ -35,7 +35,7 @@ export class Oppvarming {
   private sett = new Set<string>();
   /** Eksemplene beholdes. three sletter et program når det siste materialet som bruker det, er borte. */
   private beholdt: Slettbar[] = [];
-  constructor(readonly pl: Pipeline, readonly kat: UtstyrKatalog, readonly benk: Object3D, readonly skygge: BenkSkygge) {}
+  constructor(readonly pl: Pipeline, readonly kat: UtstyrKatalog, readonly benk: Object3D, readonly rom: Pick<Rom, 'speiling' | 'benkSkygge'>) {}
 
   dispose() { this.beholdt.splice(0).forEach((e) => e.dispose()); }
 
@@ -68,7 +68,7 @@ export class Oppvarming {
     g.name = 'oppvarming'; g.scale.setScalar(1e-3); g.position.set(0, -0.15, 0); this.benk.add(g); g.updateMatrixWorld(true);
     const kull: Object3D[] = []; g.traverse((o) => { if (!erNett(o)) return; if (o.frustumCulled) { o.frustumCulled = false; kull.push(o); } });
     await pl.kompiler(g);
-    if (!pl.borte) { if (glass) g.traverse((o) => { const v = o.userData.kar as VesselView | undefined; if (v && o === v.mesh) v.forbered(r); }); const n = this.skygge.n; this.skygge.n = 1; this.skygge.endret(); this.skygge.oppdater(); this.skygge.n = n; pl.render(1e-4); }
+    if (!pl.borte) { if (glass) g.traverse((o) => { const v = o.userData.kar as VesselView | undefined; if (v && o === v.mesh) v.forbered(r); }); const S = this.rom.benkSkygge, n = S.n, sp = this.rom.speiling; S.n = 1; S.endret(); S.oppdater(); S.n = n; this.rom.speiling = sp || pl.kanBli((q) => q.speil); pl.render(1e-4); this.rom.speiling = sp; }
     for (const o of kull) o.frustumCulled = true; g.removeFromParent(); this.beholdt.push(...rydd);
     r.setRenderTarget(null);
   }

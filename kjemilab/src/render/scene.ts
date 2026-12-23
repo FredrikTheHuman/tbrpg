@@ -162,7 +162,7 @@ export class LabScene {
   /** Kompilerer alt på forhånd. Det som bare trengs i enkelte forsøk, hentes og varmes opp etterpå med `ettertenn`. */
   async varmOpp(alt = false) {
     this.oppdater(1 / 60); if (!alt && erProgramvare(this.pl.renderer.getContext() as WebGL2RenderingContext)) { this.tegn(1 / 60, true); return; } // uten skjermkort koster hvert program sekunder
-    const v = (this.varmer = new Oppvarming(this.pl, this.kat, this.benk, this.rom.benkSkygge)); await this.pl.varmOpp(); await v.grunn(); await v.utstyr(this.modeller(undefined)); this.tegn(1 / 60, true);
+    const v = (this.varmer = new Oppvarming(this.pl, this.kat, this.benk, this.rom)); await this.pl.varmOpp(); await v.grunn(); await v.utstyr(this.modeller(undefined)); this.tegn(1 / 60, true);
   }
   private modeller(fil: string | undefined) { return this.kat.modeller.filter((m) => MODELL_INFO[m]?.fil === fil); }
   /** Henter modellfilene som lastes ved behov, mens ingenting annet skjer, så utstyret er klart når det tas fram. */

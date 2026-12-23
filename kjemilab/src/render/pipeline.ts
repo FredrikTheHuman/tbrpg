@@ -346,10 +346,17 @@ export class Pipeline {
     this.statistikk.fps = this.reg.fps; this.statistikk.skala = this.skala;
   }
 
-  /** Kompiler skyggeleggerne på forhånd, så første forsøk ikke hakker. */
+  /** Kan «auto» (eller det valgte nivået) komme til et nivå der dette gjelder? */
+  kanBli(f: (q: (typeof NIVAER)[Kvalitetsniva]) => boolean): boolean { return this.reg.stige.some((t) => f(NIVAER[t.niva])); }
+  /** Kompiler skyggeleggerne på forhånd, så første forsøk ikke hakker. Tar med alt «auto» kan komme til å slå på. */
   async varmOpp() {
     await this.kompiler(this.scene); const r = this.renderer;
-    if (this.reg.stige.some((t) => NIVAER[t.niva].aa === 'smaa') && this.reg.i > 3) { this.smaa ??= new SMAAPass(); this.smaa.setSize(this.b, this.h); this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); this.fyll(this.mGtao, this.ao); r.setRenderTarget(null); }
+    if (this.kanBli((q) => q.glod)) { this.fyll(this.mNed, this.ldr); this.fyll(this.mOpp, this.ldr); }
+    if (this.kanBli((q) => q.aa === 'fxaa')) this.fyll(this.mFxaa, this.ldr2);
+    if (this.kanBli((q) => q.gtao)) { this.fyll(this.mGtao, this.ao); this.fyll(this.mGtaoUt, this.A); }
+    if (this.kanBli((q) => q.aa === 'smaa')) { this.smaa ??= new SMAAPass(); this.smaa.setSize(this.b, this.h); this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); }
+    const m = new Mesh(new PlaneGeometry(1e-4, 1e-4), this.bareDybde); this.scene.add(m); await r.compileAsync(m, this.kamera, this.scene); m.removeFromParent(); m.geometry.dispose();
+    r.setRenderTarget(null);
   }
   /** Kompilerer alt under `rot` i samme sammenheng som det tegnes i render(): opakt med lysene, glass og effekter uten. */
   async kompiler(rot: Object3D) {
