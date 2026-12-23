@@ -29,6 +29,8 @@ export const profilAv = (o: LabObject): P.GlassProfile | undefined => {
   return d.profil?.(o.storrelse ?? standardStorrelse(d) ?? '');
 };
 const rBunn = (p: P.GlassProfile) => Math.max(...p.inner.filter((q) => q[1] < p.height * 0.35).map((q) => q[0])) * cm;
+/** Radien inni glasset i høyden y, i meter. */
+const rInni = (p: P.GlassProfile, y: number): number => { const I = p.inner, h = y / cm; for (let i = 1; i < I.length; i++) if (I[i][1] >= h) { const [a, b] = [I[i - 1], I[i]], t = b[1] > a[1] ? Math.max(0, (h - a[1]) / (b[1] - a[1])) : 1; return (a[0] + (b[0] - a[0]) * t) * cm; } return I[I.length - 1][0] * cm; };
 export const rRand = (p: P.GlassProfile) => p.inner[p.inner.length - 1][0] * cm;
 /** 3D-modellen til denne tingen. Noen størrelser har sin egen. */
 export const modellAv = (o: Pick<LabObject, 'type' | 'storrelse'>): string => { const d = utstyr(o.type); return d.modeller?.[o.storrelse ?? standardStorrelse(d) ?? ''] ?? d.modell ?? d.id; };
@@ -193,14 +195,18 @@ const oppsamlingSpor: SlotDef = {
   },
 };
 /** Et lite rør inne i en kolbe, så to stoffer kan holdes fra hverandre til proppen er satt i. `veltet` når kolben er tippet: da ligger røret skrått over bunnen. */
-const veltetVinkel = (o: LabObject, b: LabObject): number => { const p = profilAv(o)!, bunn = Math.max(...p.inner.map((q) => q[0])) * cm; return Math.asin(Math.min(0.98, (2 * bunn - 0.004) / (hoydeAv(b) + rYtre(b)))); };
+/** Den runde enden hviler mot bunnen og veggen, og røret ligger så flatt som veggen på den andre siden tillater. En kolbe smalner oppover. */
+function liggestilling(o: LabObject, b: LabObject): { v: number; pos: Vec3 } {
+  const p = profilAv(o)!, r = rYtre(b), L = hoydeAv(b) - r, luft = 0.0006, y = p.inner[0][1] * cm + r + luft, x = r + luft - rInni(p, y); let v = 1.54;
+  for (; v > 0.1; v -= 0.01) { const s = Math.sin(v), c = Math.cos(v), mx = x + L * s, my = y + L * c; if (mx + r * c < rInni(p, my - r * s) - luft && mx - r * c < rInni(p, my + r * s) - luft) break; }
+  return { v, pos: [x - r * Math.sin(v), y - r * Math.cos(v), 0] };
+}
 const rorSpor: SlotDef = {
   id: 'ror', kind: 'i', navn: 'ned i kolben', accepts: ['reagensrør'], max: 1,
-  tilt: (o, b) => (b?.state.veltet ? -veltetVinkel(o, b) : lener(o, b)),
+  tilt: (o, b) => (b?.state.veltet ? -liggestilling(o, b).v : lener(o, b)),
   pos: (o, b) => {
     if (!b?.state.veltet) return nedi(o, b);
-    const p = profilAv(o)!, r = rYtre(b), bunn = Math.max(...p.inner.map((q) => q[0])) * cm;
-    return origo(b, omY(b, [r - bunn + 0.002, p.inner[0][1] * cm + r * Math.sin(veltetVinkel(o, b)) + 0.001, 0]), [0, 0, 0], -veltetVinkel(o, b));
+    const l = liggestilling(o, b); return origo(b, omY(b, l.pos), [0, 0, 0], -l.v);
   },
   krav: (o, b) => {
     const p = profilAv(o)!;
@@ -303,10 +309,15 @@ const mL = (...v: number[]) => v.map((x) => ({ id: String(x), navn: `${x} mL`, m
 
 /** Glassmasse ut fra veggtykkelsen i profilen og tettheten til materialet. */
 const TETTHET = { glass: 2.23, porselen: 2.4, plast: 1.0, metall: 7.8, isopor: 0.03 };
+const glassmasser = new WeakMap<P.GlassProfile, number>();
 function glassmasse(o: LabObject): number {
   const p = profilAv(o)!;
-  const v = P.volumeAt([...p.outer].sort((a, b) => a[1] - b[1]), p.height) - P.volumeAt(p.inner, p.height);
-  return Math.max(1, v * TETTHET[p.material ?? 'glass']);
+  let g = glassmasser.get(p);
+  if (g === undefined) {
+    const v = P.volumeAt([...p.outer].sort((a, b) => a[1] - b[1]), p.height) - P.volumeAt(p.inner, p.height);
+    glassmasser.set(p, (g = Math.max(1, v * TETTHET[p.material ?? 'glass'])));
+  }
+  return g;
 }
 
 const tennKnapp = { type: 'knapp' as const, navn: 'Tenn / slukk', action: (o: LabObject) => (o.state.tent ? { a: 'slukk' as const, id: o.id } : { a: 'tenn' as const, id: o.id }) };

@@ -5,7 +5,7 @@
  * Glass finnes i to utgaver. Det som kan stikkes ned i en beholder (termometer, glasstav, pipette …) ligger på lag 0 og ses
  * brutt gjennom beholderen. Resten ligger på glasslaget i pipelinen og bryter bildet bak seg (FELLES.uBak).
  */
-import { AdditiveBlending, Color, DataTexture, DoubleSide, MeshStandardMaterial, Sprite, SpriteMaterial, Vector3, type BufferAttribute, type IUniform, type Mesh } from 'three';
+import { AdditiveBlending, Color, DataTexture, DoubleSide, MeshStandardMaterial, Sprite, SpriteMaterial, Vector3, Vector4, type BufferAttribute, type IUniform, type Mesh } from 'three';
 import type { RGB } from '../chem/types.ts';
 import { koble } from './equipment-material.ts';
 import { FELLES } from './vessel/omgivelse.ts';
@@ -164,25 +164,27 @@ export function lysskjaer(radius: number): Sprite {
   s.raycast = () => {}; s.renderOrder = 4; s.userData.kast = () => { t.dispose(); s.material.dispose(); }; return s;
 }
 
-export interface Filtermat { sigma: Vector3; flekk: Vector3; niva: IUniform<number>; front: IUniform<number>; vaat: IUniform<number> }
+export interface Filtermat { sigma: Vector3; flekk: Vector3; /** Bunnfallet som sitter igjen på papiret: farge og dekning. */ belegg: Vector4; niva: IUniform<number>; front: IUniform<number>; vaat: IUniform<number> }
 /**
  * Filterpapir og bunnfall i trakten. Under væskeflaten ses det gjennom løsningen (Beer–Lambert ned og opp igjen), og papiret suger
- * til seg løsningen et stykke over flaten, blir mørkere og beholder fargen. niva og front er høyder i verden, m.
+ * til seg løsningen et stykke over flaten, blir mørkere og beholder fargen. Bunnfallet legger seg ujevnt opp til fronten. niva og front er høyder i verden, m.
  */
 export function filtermateriale(ms: MeshStandardMaterial[]): Filtermat {
-  const u = { uFs: { value: new Vector3() }, uFf: { value: new Vector3() }, uFn: { value: -1 }, uFr: { value: -1 }, uFv: { value: 0 } };
+  const u = { uFs: { value: new Vector3() }, uFf: { value: new Vector3() }, uFn: { value: -1 }, uFr: { value: -1 }, uFv: { value: 0 }, uFb: { value: new Vector4() } };
   for (const m of ms) koble(m, 'filter', (s) => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFil;').replace('#include <project_vertex>', '#include <project_vertex>\nvFil = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`varying vec3 vFil; uniform vec3 uFs, uFf; uniform float uFn, uFr, uFv; float filv;
+    s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`varying vec3 vFil; uniform vec3 uFs, uFf; uniform vec4 uFb; uniform float uFn, uFr, uFv; float filv;
       float hf( vec3 p ){ return fract( sin( dot( floor( p ), vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.5 ); }
       float sf( vec3 p ){ vec3 f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); float v = 0.0; for ( int i = 0; i < 8; i ++ ) { vec3 o = vec3( i & 1, ( i >> 1 ) & 1, i >> 2 ), w = mix( 1.0 - f, f, o ); v += hf( p + o ) * w.x * w.y * w.z; } return v; }
       void main() {`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         float st = ( sf( vFil * 330.0 ) - 0.5 ) * 0.0036 + ( sf( vFil * 900.0 ) - 0.5 ) * 0.0016 + ( sf( vFil * 2600.0 ) - 0.5 ) * 0.0006; filv = ( 1.0 - smoothstep( uFr - 0.0012, uFr + 0.0008, vFil.y + st ) ) * uFv;
         float fl = 1.0 - smoothstep( uFr - 0.0012, uFr + 0.0008, vFil.y + st ), kantf = fl * smoothstep( uFr - 0.004, uFr - 0.0006, vFil.y + st );
-        diffuseColor.rgb *= exp( - uFf * ( 0.28 + 0.22 * kantf ) * fl ) * mix( 1.0, 0.74, filv );
+        diffuseColor.rgb *= exp( - uFf * ( 0.28 + 0.22 * kantf ) * fl );
+        if ( uFb.a > 0.001 ) diffuseColor.rgb = mix( diffuseColor.rgb, uFb.rgb * ( 0.86 + 0.28 * sf( vFil * 2600.0 ) ), fl * clamp( 1.0 - pow( 1.0 - uFb.a, 0.35 + 1.3 * sf( vFil * 520.0 ) ), 0.0, 1.0 ) );
+        diffuseColor.rgb *= mix( 1.0, 0.74, filv );
         if ( vFil.y < uFn && inverseTransformDirection( normalize( vNormal ), viewMatrix ).y > 0.0 ) { vec3 dv = normalize( cameraPosition - vFil ); float d = ( uFn - vFil.y ) * 100.0; diffuseColor.rgb *= exp( - uFs * d * ( 1.12 + 1.0 / sqrt( 1.0 - ( 1.0 - dv.y * dv.y ) * 0.5625 ) ) ); }`)
       .replace('#include <metalnessmap_fragment>', 'roughnessFactor = mix( roughnessFactor, 0.38, filv );\n#include <metalnessmap_fragment>');
   });
-  return { sigma: u.uFs.value, flekk: u.uFf.value, niva: u.uFn, front: u.uFr, vaat: u.uFv };
+  return { sigma: u.uFs.value, flekk: u.uFf.value, belegg: u.uFb.value, niva: u.uFn, front: u.uFr, vaat: u.uFv };
 }

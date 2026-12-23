@@ -108,7 +108,7 @@ function filterrest(w: World, o: LabObject & { mix: Mixture }): void {
   if (o.state.filterpapir) for (const f of w.visuell(o.id).faste) { g += f.gram; for (let i = 0; i < 3; i++) farge[i] += f.farge[i] * f.gram; }
   if (g < 1e-5) { delete o.state.filterrest; return; }
   const cm2 = o.type === 'buchnertrakt' ? 38 : 25;
-  o.state.filterrest = { farge: farge.map((x) => x / g), dekning: 1 - Math.exp((-g * 1000) / cm2 / 0.6) };
+  o.state.filterrest = { farge: farge.map((x) => x / g), dekning: 1 - Math.exp((-g * 1000) / cm2 / 0.6), /** Det meste som har stått i trakten. Så høyt opp er papiret farget. */ mL: Math.max((o.state.filterrest as { mL: number } | undefined)?.mL ?? 0, o.mix.volume) };
 }
 
 export function oppdaterInstrumenter(w: World, dt: number): void {

@@ -1,5 +1,6 @@
 /** Ting eleven gjør som labverdenen manglet: lite rør i kolbe, rør over rør, nylontråd, dugg etter hydrogenprøven og bunnfall på filterpapir. */
 import { describe, expect, it } from 'vitest';
+import { hoydeAv, profilAv } from '../src/lab/catalog.ts';
 import { World } from '../src/lab/world.ts';
 import { lagLab, type Lab } from './lab-hjelp.ts';
 
@@ -16,6 +17,13 @@ describe('lite rør inne i en kolbe med propp', { timeout: 60000 }, () => {
     l.spill({ a: 'tipp', id: 'k' }); expect(S(l, 'r').veltet).toBe(true); expect(l.mix('r').volume).toBeLessThan(0.05); expect(l.w.worldPose('k').opp[1]).toBeCloseTo(1, 3); l.w.step(120);
     const teori = (0.3 / 84.007) * 24050; expect(S(l, 'g').mL).toBeGreaterThan(0.9 * teori); expect(S(l, 'g').mL).toBeLessThan(teori + 0.0231 * (300 + teori)); // litt CO₂ blir i løsningen, og lufta i den tørre kolben tar opp vanndamp (23 mbar ved 20 °C)
     const b = l.w.worldPose('r'); expect(b.pos[1]).toBeGreaterThan(0.001); expect(b.opp[1]).toBeLessThan(0.5); // røret ligger skrått over bunnen
+  });
+  it.each(['100', '250'])('det veltede røret ligger inni glasset i en kolbe på %s mL', (storrelse) => {
+    const l = lagLab(); l.ta('erlenmeyerkolbe', 'k', 0, 0, [{ sub: 'H2O', mL: 20 }], { storrelse }); l.ta('reagensror', 'r', 0.3, 0.1, [{ sub: 'Mg', g: 0.05, form: 'band' }], { storrelse: '10x75' }); l.gjor({ a: 'plasser', id: 'r', i: 'k' }); l.spill({ a: 'tipp', id: 'k' });
+    const k = l.w.worldPose('k'), r = l.w.worldPose('r'), P = profilAv(l.w.objekt('k')!)!, H = hoydeAv(l.w.objekt('r')!), side = Math.sign(r.opp[0] || 1), R = 0.0058, n = [side * r.opp[1], -side * r.opp[0]];
+    const inni = (y: number) => { const j = P.inner.findIndex((q) => q[1] >= y * 100), [a, b] = [P.inner[j - 1], P.inner[j]]; return (a[0] + ((b[0] - a[0]) * (y * 100 - a[1])) / (b[1] - a[1])) / 100; };
+    for (const t of [-R, R]) { const x = r.pos[0] - k.pos[0] + r.opp[0] * H + n[0] * t, y = r.pos[1] - k.pos[1] + r.opp[1] * H + n[1] * t; expect(Math.abs(x), `${storrelse} mL, ${(y * 1000).toFixed(0)} mm over bunnen`).toBeLessThan(inni(y)); }
+    expect(r.opp[1]).toBeLessThan(0.93); // tydelig på skrå, ikke som før det ble tippet
   });
   it('å svinge kolben velter også røret', () => { const l = kolbe(); l.spill({ a: 'rist', id: 'k' }); l.w.step(60); expect(S(l, 'r').veltet).toBe(true); expect(S(l, 'g').mL).toBeGreaterThan(50); });
   it('røret er utilgjengelig bak proppen, og feil blir forklart', () => {

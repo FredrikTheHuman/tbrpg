@@ -165,10 +165,10 @@ describe('tørkemidler i et organisk lag', () => {
 });
 
 describe('oppslaget gjetter ikke', () => {
-  it.each(['saft', 'tran', 'pepper', 'lim', 'tre', 'eddk', 'luft', 'olje', 'snø', 'kali', 'natr', 'trans', 'natriumklorit', 'cis'])('«%s» gir ikke noe stoff', (o) => {
+  it.each(['saft', 'tran', 'pepper', 'lim', 'tre', 'eddk', 'luft', 'olje', 'snø', 'kali', 'natr', 'trans', 'natriumkloritt', 'kaliumsulfitt', 'cis'])('«%s» gir ikke noe stoff', (o) => {
     const t = tolk(`5 g ${o}`); expect(t.reagens).toBeUndefined(); expect(t.stoff).toBeUndefined(); expect(t.feil).toMatch(/^Fant ikke/);
   });
   it.each(['syre', 'oksid', 'metall', 'indikator'])('«%s» er mange stoffer', (o) => { const t = tolk(`5 g ${o}`); expect(t.reagens).toBeUndefined(); expect(t.feil).toMatch(/mange stoffer/); });
-  it.each([['natriumklord', 'NaCl'], ['svovlsyre', 'H2SO4'], ['fenoftalein', 'fenolftalein'], ['etnol', 'etanol']])('skrivefeilen «%s» sies fra om', (o, id) => { const t = tolk(`5 mL ${o}`); expect(t.stoff?.id).toBe(id); expect(t.advarsel).toMatch(new RegExp(`Leste «${o}» som`)); });
+  it.each([['natriumklord', 'NaCl'], ['svovlsyre', 'H2SO4'], ['fenoftalein', 'fenolftalein'], ['etnol', 'etanol'], ['natriumklorit', 'NaCl'], ['kaliumklorit', 'KCl']])('skrivefeilen «%s» sies fra om', (o, id) => { const t = tolk(`5 mL ${o}`); expect(t.stoff?.id).toBe(id); expect(t.advarsel).toMatch(new RegExp(`Leste «${o}» som`)); });
   it.each([['zink', 'Zn'], ['jod', 'I2'], ['bly', 'Pb'], ['te', 'te'], ['salt', 'NaCl'], ['edik', 'eddik'], ['kobolt', 'Co'], ['phenolphthalein', 'fenolftalein'], ['natriumhydroxid', 'NaOH']])('«%s» er greit', (o, id) => { expect(tolk(`5 g ${o}`).stoff?.id).toBe(id); });
 });
