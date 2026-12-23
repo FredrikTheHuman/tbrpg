@@ -1,5 +1,5 @@
 /** Naturfag, del 2: forsøk N14–N25 fra docs/FORSOK.md. */
-import type { Cond } from '../../lab/types.ts';
+import type { Action, Cond } from '../../lab/types.ts';
 import type { Forsok } from '../types.ts';
 
 const BLASTEIN: Forsok = {
@@ -388,8 +388,9 @@ const KROMATOGRAFI: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 400 mL' },
     { type: 'kromatografipapir', navn: 'Kromatografipapir, 12 cm langt, og blyant og linjal' },
     { type: 'urglass', navn: 'Urglass til å blande grønnfarge på' },
-    { type: 'drapeteller', navn: 'Dråpeteller med tynn spiss' },
-    { type: 'glasstav', navn: 'Glasstav' },
+    { type: 'drapeteller', navn: 'Dråpeteller (skyll mellom fargene)' },
+    { type: 'kapillarror', navn: 'Kapillarrør eller tannpirkere til å sette flekker med, én til hver farge', antall: 4 },
+    { type: 'glasstav', navn: 'Glasstav, og en binders til å henge opp papiret med' },
     { type: 'malesylinder', navn: 'Målesylinder, 50 mL' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
     { type: 'reagensflaske', navn: 'Flaske med fargestoff eller løpemiddel', antall: 4 },
@@ -415,6 +416,7 @@ const KROMATOGRAFI: Forsok = {
     { a: 'ta-fram', type: 'reagensflaske', id: 'saltvann', storrelse: '250', at: [0.15, -0.13], etikett: 'NaCl 1 %', innhold: [{ sub: 'NaCl', M: 0.17, mL: 150 }] },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '50', at: [0.13, 0] },
     { a: 'ta-fram', type: 'drapeteller', id: 'draper', at: [-0.22, 0.17] },
+    ...[0, 1, 2, 3].map((i): Action => ({ a: 'ta-fram', type: 'kapillarror', id: `kap${i + 1}`, at: [-0.36, 0.03 + 0.02 * i] })),
     { a: 'ta-fram', type: 'glasstav', id: 'stav', at: [0.02, 0.17] },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.22, 0.1] },
     { a: 'kamera', mot: ['gronn', 'beger', 'sylinder'], vinkel: [-2, 20] },
@@ -434,8 +436,8 @@ const KROMATOGRAFI: Forsok = {
       forvent: [{ hva: 'Det er like mye av de to løsningene på urglasset', c: { t: 'og', av: [{ t: 'mol', obj: 'gronn', ref: 'aq:tartrazin-3', op: '>', v: 4e-6 }, { t: 'mol', obj: 'gronn', ref: 'aq:briljantblatt-2', op: '>', v: 2.7e-6 }] } }, { hva: 'Blandingen er så konsentrert at den ser nesten svart ut', c: { t: 'farge', obj: 'gronn', lyshetMax: 0.25 } }],
     },
     {
-      tekst: 'Tegn en startlinje med blyant 1,5 cm fra kanten av papiret. Sett fire små flekker på linja: gul, blå, rød og den grønne blandingen. La dem tørke.',
-      tips: 'Flekkene skal være høyst 3 mm brede. Er de større, flyter de sammen. Vil du ha sterkere farge, lar du flekken tørke og setter en ny oppå.',
+      tekst: 'Tegn en startlinje med blyant 1,5 cm fra kanten av papiret. Sett fire små flekker på linja: gul, blå, rød og den grønne blandingen. Dypp spissen av et kapillarrør i fargen og rør så vidt borti papiret. Bruk et nytt rør til hver farge. La flekkene tørke.',
+      tips: 'Flekkene skal være høyst 3 mm brede. Er de større, flyter de sammen. En dråpe fra dråpetelleren er altfor stor. Vil du ha sterkere farge, lar du flekken tørke og setter en ny oppå.',
       handlinger: [
         { a: 'kamera', mot: 'papir', avstand: 0.28, vinkel: [0, 60] },
         { a: 'pipetter', fra: 'gul', til: 'papir', mL: 0.002, x: 0.15 },
@@ -570,7 +572,7 @@ const SALTSAND: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Vei den tomme inndampingsskåla, og skriv ned massen. Vei så ut 5,0 g salt og 5,0 g sand i det samme begerglasset, og bland godt med glasstaven.',
+      tekst: 'Vei den tomme inndampingsskåla og et tørt filterpapir, og skriv ned begge massene. Legg papiret i trakta. Vei så ut 5,0 g salt og 5,0 g sand i det samme begerglasset, og bland godt med glasstaven.',
       tips: 'Nullstill vekta med begerglasset på, og en gang til før du heller i sanden. Da slipper du å regne.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'blanding'], vinkel: [-4, 20] },
@@ -685,7 +687,7 @@ const SALTSAND: Forsok = {
       ],
     },
     {
-      tekst: 'La skåla kjølne, og vei den. Legg filterpapiret med sanden til tørk til neste time, og vei sanden også.',
+      tekst: 'La skåla kjølne, og vei den. Legg filterpapiret med sanden til tørk til neste time, og vei det. Trekk fra massen av det tørre papiret, så har du massen av sanden.',
       handlinger: [
         { a: 'kamera', mot: ['trefot', 'skal'], avstand: 0.8, vinkel: [0, 20] },
         { a: 'vent', til: { t: 'temp', obj: 'skal', op: '<', C: 35 }, maks: 4000 },
@@ -698,13 +700,13 @@ const SALTSAND: Forsok = {
       observer: 'Saltet ligger som en hvit skorpe i skåla, og sanden er en grå haug i filteret. Blandingen er skilt.',
       ferdig: { t: 'plassert', obj: 'skal', i: 'vekt' },
       forvent: [
-        { hva: 'Skåla veier omtrent 4,9 g mer enn da den var tom (61,66 g)', c: { t: 'maler', obj: 'vekt', min: 66.45, max: 66.68 } },
+        { hva: 'Skåla veier omtrent 4,97 g mer enn da den var tom (61,66 g)', c: { t: 'maler', obj: 'vekt', min: 66.45, max: 66.68 } },
         { hva: 'Det er omtrent 5 g salt i skåla', c: { t: 'og', av: [{ t: 'fast', obj: 'skal', sub: 'NaCl', minG: 4.8 }, { t: 'mol', obj: 'skal', ref: 's:NaCl', op: '<', v: 0.0862 }] } },
       ],
     },
   ],
   resultat: [
-    'Saltet vi får tilbake, er massen av skåla med salt minus massen av den tomme skåla. Det blir omtrent 4,9 g av de 5,0 g vi startet med, et utbytte på 98 %. Resten er saltvann som henger igjen i sanden og filterpapiret.',
+    'Saltet vi får tilbake, er massen av skåla med salt minus massen av den tomme skåla. Med 66,63 g og 61,66 g blir det 4,97 g av de 5,00 g vi startet med, et utbytte på 99 %. Resten er saltvann som henger igjen i sanden, filterpapiret og begerglasset. I virkeligheten blir det gjerne litt mindre, fordi noen saltkorn spretter ut.',
     'Trengte vi egentlig 30 mL vann? Ved 20 °C løser 100 g vann 36 g salt. Til 5,0 g salt er det nok med 5,0 / 0,36 = 14 g vann. Vi bruker mer for at det skal gå raskt, men alt vannet må fordampes igjen etterpå.',
     'Å varme opp og fordampe 40 g vann krever 40 g · (4,18 J/(g · K) · 80 K + 2257 J/g) ≈ 104 kJ. Det meste går med til selve fordampingen. Derfor tar inndampingen så lang tid.',
   ],
@@ -748,7 +750,7 @@ const ELEFANT: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 100 mL, med varmt vann fra springen' },
     { type: 'treflis', navn: 'Treflis' },
     { type: 'lighter', navn: 'Lighter' },
-    { type: 'verneskjold', navn: 'Vernebriller og hansker til alle nær karet' },
+    { type: 'verneskjold', navn: 'Verneskjold, og vernebriller og hansker til alle nær karet' },
   ],
   kjemikalier: [
     { hva: { sub: 'H2O2', M: 6.3, mL: 20 }, navn: 'Hydrogenperoksid, H₂O₂, 20 % (6,3 mol/L)', mengde: '20 mL' },
@@ -759,7 +761,8 @@ const ELEFANT: Forsok = {
   hms: {
     tekst: [
       'Dette er en demonstrasjon. Læreren utfører den, og elevene står minst to meter unna.',
-      'Bruk vernebriller og hansker, og sett opp et verneskjold når andre ser på. Hydrogenperoksid på 20 % er etsende, gir alvorlige øyeskader og bleker huden. Skyll straks med mye vann.',
+      'Bruk vernebriller og hansker, og sett opp et verneskjold når andre ser på. Hydrogenperoksid på 20 % gir alvorlig øyeskade og er farlig å svelge. På huden svir det og bleker. Skyll straks med mye vann.',
+      'Kaliumjodid må ikke svelges. Mye jodid skader skjoldbruskkjertelen. Unngå å støve, og vask hendene etterpå.',
       'Skummet er varmt, og det damper av det. Det gir gulbrune flekker av jod på klær og benk. Ikke ta på det.',
       'Ikke bøy deg over sylinderen, og trekk hånda bort med en gang du har helt i. Lukk aldri åpningen.',
       'Gassen er rent oksygen, og ting brenner mye kraftigere i den. Hold hår og klær unna flisa.',
@@ -834,7 +837,7 @@ const ELEFANT: Forsok = {
         { a: 'hell', fra: 'jodid', til: 'sylinder', varighet: 1.5 },
         { a: 'vent', s: 18, fart: 1 },
       ],
-      observer: 'Først skjer det nesten ingenting. Så skyter en tykk søyle av skum opp av sylinderen og renner over kanten. Det damper av skummet, og det er gulbrunt av jod.',
+      observer: 'Først skjer det nesten ingenting. Så skyter en tykk søyle av skum opp av sylinderen og renner over kanten. Det damper av skummet, og det er gult til gulbrunt av jod.',
       ferdig: { t: 'hendelse', id: 'H2O2-KI', obj: 'sylinder' },
       forvent: [
         { hva: 'Minst 80 % av hydrogenperoksidet er spaltet etter knapt 20 sekunder', c: { t: 'mol', obj: 'sylinder', ref: 'aq:H2O2', op: '<', v: 0.025 } },
@@ -864,7 +867,7 @@ const ELEFANT: Forsok = {
         { a: 'kamera', mot: 'sylinder', avstand: 0.6, vinkel: [6, 12] },
         { a: 'vent', s: 120 },
       ],
-      observer: 'Det bobler ikke mer. Skummet synker sakte sammen. Væska er gulbrun, for litt av jodidet er blitt til jod.',
+      observer: 'Det bobler ikke mer. Skummet synker sakte sammen. Væska er gul til gulbrun, for litt av jodidet er blitt til jod.',
       forvent: [
         { hva: 'Alt hydrogenperoksidet er brukt opp', c: { t: 'mol', obj: 'sylinder', ref: 'aq:H2O2', op: '<', v: 1e-3 } },
         { hva: 'Katalysatoren er ikke brukt opp: minst 95 % av jodidet er der fortsatt', c: { t: 'mol', obj: 'sylinder', ref: 'aq:I-', op: '>', v: 0.0855 } },
@@ -906,7 +909,7 @@ const VANN: Forsok = {
   ],
   utstyr: [
     { type: 'hoffmannapparat', navn: 'Hofmanns spaltingsapparat med platinaelektroder' },
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm, og 3 ledninger' },
     { type: 'multimeter', navn: 'Multimeter, stilt inn som amperemeter' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL' },
@@ -1100,12 +1103,13 @@ const KOBBERKLORID: Forsok = {
   utstyr: [
     { type: 'begerglass', navn: 'Begerglass, 250 mL' },
     { type: 'elektrode', navn: 'Karbonstav', antall: 2 },
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm, og 3 ledninger med krokodilleklemmer' },
     { type: 'multimeter', navn: 'Multimeter, stilt inn som amperemeter' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
     { type: 'lakmuspapir', navn: 'Blått lakmuspapir' },
     { type: 'vekt', navn: 'Vekt som viser 0,01 g' },
     { type: 'malesylinder', navn: 'Målesylinder, 100 mL' },
+    { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann til å skylle staven og fukte papiret' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning' },
   ],
   kjemikalier: [
@@ -1113,9 +1117,9 @@ const KOBBERKLORID: Forsok = {
   ],
   hms: {
     tekst: [
-      'Arbeid i avtrekk. Klorgass er giftig og irriterer øyne og luftveier, selv i små mengder. Slå av strømmen så snart du er ferdig.',
-      'Skal du lukte, vifter du gassen forsiktig mot deg med hånda. Stikk aldri nesa ned til glasset. Har du astma, lar du være.',
-      'Bruk vernebriller. Kobberklorid er helseskadelig å svelge og etser øynene.',
+      'Klorgass er giftig og irriterer øyne og luftveier, selv i små mengder. Arbeid i avtrekk, og lukt aldri på gassen. Har du astma, holder du deg unna.',
+      'Slå av strømmen så snart du er ferdig, og med en gang hvis det lukter klor utenfor avtrekket.',
+      'Bruk vernebriller. Kobberklorid er farlig å svelge, irriterer huden og kan gi alvorlig øyeskade.',
     ],
     vernebriller: true, avtrekk: true,
     avfall: 'Løsningen samles i beholderen for tungmetaller. Kobber er meget giftig for liv i vann.',
@@ -1131,6 +1135,7 @@ const KOBBERKLORID: Forsok = {
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [0.16, 0.12], state: { modus: 'A' } },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.05, 0.17] },
     { a: 'ta-fram', type: 'lakmuspapir', id: 'lakmus', storrelse: 'blått', at: [0.28, 0.17] },
+    { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [0.08, -0.16] },
     { a: 'kamera', mot: ['vekt', 'beger', 'strom'], vinkel: [4, 18] },
   ],
   steg: [
@@ -1150,17 +1155,17 @@ const KOBBERKLORID: Forsok = {
     },
     {
       tekst: 'Vei karbonstav 1, og skriv ned massen. Sett begge stavene i løsningen uten at de berører hverandre.',
-      tips: 'Staven må være helt tørr når du veier den. Den skal få belegg på seg, og det er massen av belegget vi er ute etter.',
+      tips: 'Staven må være helt tørr når du veier den. Den skal få belegg på seg, og massen av belegget er forskjellen mellom to veiinger.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'stav1'], vinkel: [-4, 20] },
         { a: 'plasser', id: 'stav1', i: 'vekt' },
-        { a: 'vent', s: 2 },
-        { a: 'nullstill', id: 'vekt' },
+        { a: 'vent', s: 3 },
+        { a: 'les-av', id: 'vekt', navn: 'Stav 1, ren' },
         { a: 'kamera', mot: ['beger', 'stav2'], avstand: 0.55, vinkel: [2, 14] },
         { a: 'plasser', id: 'stav1', i: 'beger' },
         { a: 'plasser', id: 'stav2', i: 'beger' },
       ],
-      observer: 'Vekta er nullstilt med staven på. Stavene er svarte, og det skjer ingenting med dem ennå.',
+      observer: 'Stav 1 veier omtrent 5 g. Stavene er svarte, og det skjer ingenting med dem ennå.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'stav1', i: 'beger' }, { t: 'plassert', obj: 'stav2', i: 'beger' }] },
       forvent: [{ hva: 'Begge stavene står i løsningen', c: { t: 'og', av: [{ t: 'plassert', obj: 'stav1', i: 'beger' }, { t: 'plassert', obj: 'stav2', i: 'beger' }] } }],
     },
@@ -1190,17 +1195,17 @@ const KOBBERKLORID: Forsok = {
       ],
     },
     {
-      tekst: 'La det gå i ti minutter. Vift litt av gassen mot deg og lukt forsiktig. Hold så et fuktig, blått lakmuspapir over begerglasset ved plusspolen.',
+      tekst: 'La det gå i ti minutter. Hold så et blått lakmuspapir, fuktet med vann, over begerglasset ved plusspolen. Hold i den tørre enden.',
       handlinger: [
         { a: 'vent', til: { t: 'maler', obj: 'klokke', min: 600 }, maks: 700 },
         { a: 'kamera', mot: ['beger', 'lakmus'], avstand: 0.45, vinkel: [6, 16] },
         { a: 'test', verktoy: 'lakmus', i: 'beger', hvor: 'munning' },
       ],
-      observer: 'Det lukter som i en svømmehall. Papiret blir først rødt og bleker så til det er hvitt.',
+      observer: 'Papiret blir først rødt og bleker så til det er hvitt. Det er blekingen som viser at gassen er klor. Lukta kjenner du fra svømmehallen, men i avtrekket skal du ikke merke den.',
       ferdig: { t: 'hendelse', id: 'test-klor', obj: 'beger' },
       forvent: [
         { hva: 'Lakmuspapiret blekes av klor', c: { t: 'hendelse', id: 'test-klor', obj: 'beger' } },
-        { hva: 'Det lukter klor', c: { t: 'hendelse', id: 'lukt:Cl2', obj: 'beger' } },
+        { hva: 'Det slipper klorgass ut av løsningen', c: { t: 'hendelse', id: 'lukt:Cl2', obj: 'beger' } },
       ],
     },
     {
@@ -1214,17 +1219,17 @@ const KOBBERKLORID: Forsok = {
         { a: 'kamera', mot: ['vekt', 'beger'], vinkel: [-4, 18] },
         { a: 'plasser', id: 'stav1', i: 'vekt' },
         { a: 'vent', s: 3 },
-        { a: 'les-av', id: 'vekt', navn: 'Masse kobber' },
+        { a: 'les-av', id: 'vekt', navn: 'Stav 1 med kobber' },
       ],
-      observer: 'Den delen av staven som sto i løsningen, er dekket av et matt, kobberrødt lag. Vekta viser omtrent 0,10 g.',
-      ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'stav1', i: 'vekt' }, { t: 'maler', obj: 'vekt', min: 0.05 }] },
+      observer: 'Den delen av staven som sto i løsningen, er dekket av et matt, kobberrødt lag. Staven er omtrent 0,10 g tyngre enn før.',
+      ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'stav1', i: 'vekt' }, { t: 'maler', obj: 'klokke', min: 1150 }] },
       forvent: [
-        { hva: 'Det er 0,099 g kobber på staven', c: { t: 'maler', obj: 'vekt', min: 0.09, max: 0.11 } },
+        { hva: 'Staven veier 5,19 g, altså 0,10 g mer enn i starten (0,099 g kobber etter Faradays lov)', c: { t: 'maler', obj: 'vekt', min: 5.18, max: 5.2 } },
         { hva: 'Løsningen er fortsatt blågrønn, for bare 3 % av kobberet er brukt', c: { t: 'farge', obj: 'beger', hue: [140, 200], metningMin: 0.5 } },
       ],
     },
     {
-      tekst: 'Sett stav 1 tilbake i løsningen. Bytt om ledningene, så stav 1 er plusspol, og slå på strømmen igjen i fem minutter. Vei stav 1 på nytt.',
+      tekst: 'Sett stav 1 tilbake i løsningen. Bytt om ledningene, så stav 1 er plusspol, og slå på strømmen igjen i fem minutter. Skyll, tørk og vei stav 1 på nytt.',
       handlinger: [
         { a: 'plasser', id: 'stav1', i: 'beger' },
         { a: 'koble-fra', fra: 'ampere', til: 'stav2' },
@@ -1237,20 +1242,20 @@ const KOBBERKLORID: Forsok = {
         { a: 'sett', id: 'strom', felt: 'pa', verdi: false },
         { a: 'plasser', id: 'stav1', i: 'vekt' },
         { a: 'vent', s: 3 },
-        { a: 'les-av', id: 'vekt', navn: 'Kobber igjen på stav 1' },
+        { a: 'les-av', id: 'vekt', navn: 'Stav 1 til slutt' },
       ],
-      observer: 'Kobberlaget på stav 1 blir tynnere, og et nytt lag vokser fram på stav 2.',
-      ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'stav1', i: 'vekt' }, { t: 'maler', obj: 'vekt', min: 0.005, max: 0.085 }] },
+      observer: 'Kobberlaget på stav 1 blir tynnere, og et nytt lag vokser fram på stav 2. Stav 1 er omtrent 0,02 g lettere enn i steg 5.',
+      ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'stav1', i: 'vekt' }, KOBBER_OKSIDERT] },
       forvent: [
-        { hva: 'Kobberet på stav 1 er oksidert og gått i løsning igjen', c: { t: 'og', av: [KOBBER_OKSIDERT, { t: 'maler', obj: 'vekt', min: 0.02, max: 0.085 }] } },
+        { hva: 'Kobberet på stav 1 er oksidert og gått i løsning igjen', c: { t: 'og', av: [KOBBER_OKSIDERT, { t: 'maler', obj: 'vekt', min: 5.11, max: 5.175 }] } },
       ],
     },
   ],
   resultat: [
-    'Vekta viste omtrent 0,10 g kobber. Stemmer det med strømmen? Ladningen er Q = I · t = 0,25 A · 1200 s = 300 C. Det er n(e⁻) = 300 C / 96 485 C/mol = 3,11 mmol elektroner.',
+    'Stav 1 veide 5,09 g før og 5,19 g etter. Det er 0,10 g kobber. Stemmer det med strømmen? Ladningen er Q = I · t = 0,25 A · 1200 s = 300 C. Det er n(e⁻) = 300 C / 96 485 C/mol = 3,11 mmol elektroner.',
     'Hvert kobberion tar imot to elektroner, så n(Cu) = 3,11 mmol / 2 = 1,55 mmol. Massen blir m = 1,55 mmol · 63,55 g/mol = 0,099 g. Det passer med det vi veide.',
     'Det dannes like mange mol klor som kobber, 1,55 mmol. Som gass ville det vært 38 mL, men mye av det løser seg i vannet. Derfor bobler det mindre enn man skulle tro.',
-    'Da vi byttet poler, gikk alt motsatt vei på stav 1. Kobberatomene ga fra seg elektroner og ble til ioner igjen. Det forsvinner gjerne mer enn de 0,025 g ladningen skulle tilsi, for med mye klorid i løsningen gir en del av atomene bare fra seg ett elektron. Slik renses kobber i industrien: Urent kobber er plusspol og løses opp, og rent kobber vokser fram på minuspolen.',
+    'Da vi byttet poler, gikk alt motsatt vei på stav 1. Kobberatomene ga fra seg elektroner og ble til ioner igjen. I fem minutter går det 75 C, og det svarer til 0,025 g kobber. Det kan forsvinne mer, for med mye klorid i løsningen gir noen av atomene bare fra seg ett elektron. Slik renses kobber i industrien: Urent kobber er plusspol og løses opp, og rent kobber vokser fram på minuspolen.',
   ],
   ligninger: ['Cu²⁺(aq) + 2e⁻ → Cu(s)', '2Cl⁻(aq) → Cl₂(g) + 2e⁻', 'Cu²⁺(aq) + 2Cl⁻(aq) → Cu(s) + Cl₂(g)'],
   sporsmal: [
@@ -1284,13 +1289,16 @@ const NARING: Forsok = {
   ],
   utstyr: [
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
-    { type: 'reagensror', navn: 'Reagensrør', antall: 6 },
+    { type: 'reagensror', navn: 'Reagensrør, og en klype til å holde det varme røret med', antall: 6 },
+    { type: 'gummipropp', navn: 'Tette gummipropper til reagensrørene', antall: 3 },
+    { type: 'malesylinder', navn: 'Målesylinder, 10 mL (skyll mellom hver løsning)' },
     { type: 'urglass', navn: 'Urglass', antall: 2 },
+    { type: 'spatel', navn: 'Spatelskje' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, med vann fra vannkokeren' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, med kaldt vann' },
     { type: 'begerglass', navn: 'Begerglass, 50 mL' },
     { type: 'varmeplate', navn: 'Varmeplate' },
-    { type: 'drapeteller', navn: 'Dråpeteller med mL-skala (skyll mellom hver flaske)' },
+    { type: 'drapeteller', navn: 'Dråpeteller (skyll mellom hver flaske)' },
     { type: 'reagensflaske', navn: 'Flaske med reagens eller prøve', antall: 7 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
@@ -1309,6 +1317,8 @@ const NARING: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller. 10 % natriumhydroksid er sterkt etsende, særlig for øynene. Får du det på huden, skyller du med mye vann til det ikke lenger kjennes glatt.',
+      'Sett alltid en propp i røret før du rister. Hold aldri tommelen over åpningen, for i to av rørene er det sterk lut.',
+      'Kobbersulfatløsningen irriterer øynene.',
       'Etanol er brannfarlig. Hold flaska unna den varme plata.',
       'Vannbadet er varmt, bruk klype når du flytter røret. Jod gir flekker på klær og hud.',
       'Mat som har vært på laben, skal aldri spises.',
@@ -1346,17 +1356,23 @@ const NARING: Forsok = {
     { a: 'ta-fram', type: 'urglass', id: 'mel', at: [0.19, 0.14] },
     { a: 'ta-fram', type: 'urglass', id: 'glass', at: [0.29, 0.14] },
     { a: 'ta-fram', type: 'drapeteller', id: 'draper', at: [-0.02, 0.16] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '10', at: [0.13, 0.04] },
+    ...[0, 1, 2].map((i): Action => ({ a: 'ta-fram', type: 'gummipropp', id: `propp${i + 3}`, at: [0.32 + 0.11 * i, 0.25] })),
+    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [0.12, 0.25] },
     { a: 'kamera', mot: ['plate', 'stativ', 'mel', 'vann'], vinkel: [2, 22] },
   ],
   steg: [
     {
-      tekst: 'Vannbadet er fylt med vann fra vannkokeren og står på plata. Skru opp varmen under det. Ha 5 mL stivelsesløsning i rør 1 og 5 mL vann i rør 2. Drypp tre dråper jodløsning i begge, og rist forsiktig.',
+      tekst: 'Vannbadet er fylt med vann fra vannkokeren og står på plata. Skru opp varmen under det. Mål opp 5 mL vann i målesylinderen og hell det i rør 2, og gjør så det samme med 5 mL stivelsesløsning i rør 1. Drypp tre dråper jodløsning i begge, og bland ved å knipse på rørene.',
       tips: 'Vannbadet skal være 85 °C til neste steg, så det er lurt å skru opp med en gang.',
       handlinger: [
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 300 },
         { a: 'kamera', mot: ['stativ', 'stivelse', 'jod'], vinkel: [-6, 14] },
-        { a: 'pipetter', fra: 'stivelse', til: 'ror1', mL: 5 },
-        { a: 'hell', fra: 'vann', til: 'ror2', mL: 5 },
+        { a: 'hell', fra: 'vann', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'ror2' },
+        { a: 'hell', fra: 'stivelse', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'ror1' },
+        { a: 'tøm', id: 'sylinder' },
         { a: 'pipetter', fra: 'jod', til: 'ror1', mL: 0.15 },
         { a: 'pipetter', fra: 'jod', til: 'ror2', mL: 0.15 },
         { a: 'rist', id: 'ror1', s: 3 },
@@ -1398,17 +1414,25 @@ const NARING: Forsok = {
       forvent: [{ hva: 'Løsningen er mørkeblå igjen', c: { t: 'farge', obj: 'ror1', lyshetMax: 0.3 } }],
     },
     {
-      tekst: 'Ha 5 mL eggehviteløsning i rør 3 og 5 mL vann i rør 4. Tilsett 5 mL natriumhydroksid i begge, og bland. Drypp så tre dråper kobbersulfat i hvert rør, og rist.',
+      tekst: 'Mål opp 5 mL vann til rør 4 og 5 mL eggehviteløsning til rør 3. Tilsett 5 mL natriumhydroksid og tre dråper kobbersulfat i begge. Sett i hver sin propp, og vend rørene rolig opp ned noen ganger.',
       tips: 'Ikke ta mer kobbersulfat enn dette. Da blir det så blått at du ikke ser fiolettfargen.',
       handlinger: [
         { a: 'kamera', mot: ['stativ', 'egg', 'kobber'], vinkel: [-2, 14] },
-        { a: 'pipetter', fra: 'egg', til: 'ror3', mL: 5 },
-        { a: 'hell', fra: 'vann', til: 'ror4', mL: 5 },
-        { a: 'pipetter', fra: 'lut', til: 'ror3', mL: 5 },
-        { a: 'pipetter', fra: 'lut', til: 'ror4', mL: 5 },
+        { a: 'hell', fra: 'vann', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'ror4' },
+        { a: 'hell', fra: 'egg', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'ror3' },
+        { a: 'tøm', id: 'sylinder' },
+        { a: 'hell', fra: 'lut', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'ror3' },
+        { a: 'hell', fra: 'lut', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'ror4' },
+        { a: 'tøm', id: 'sylinder' },
         { a: 'pipetter', fra: 'kobber', til: 'ror3', mL: 0.15 },
         { a: 'pipetter', fra: 'kobber', til: 'ror4', mL: 0.15 },
+        { a: 'plasser', id: 'propp3', i: 'ror3' },
         { a: 'rist', id: 'ror3', s: 4 },
+        { a: 'plasser', id: 'propp4', i: 'ror4' },
         { a: 'rist', id: 'ror4', s: 4 },
       ],
       observer: 'Rør 3 blir fiolett. Rør 4 er nesten fargeløst med et svakt blått skjær.',
@@ -1419,14 +1443,18 @@ const NARING: Forsok = {
       ],
     },
     {
-      tekst: 'Ha tre dråper olje og 3 mL etanol i rør 5, og rist godt. Ha 3 mL vann i rør 6, og hell løsningen fra rør 5 oppi.',
+      tekst: 'Mål opp 3 mL vann til rør 6 og 3 mL etanol til rør 5. Drypp tre dråper olje i rør 5, sett i en propp og rist godt. Ta ut proppen, og hell løsningen over i rør 6.',
       tips: 'Du kan også gni en dråpe olje og en dråpe vann på et stykke papir. Når det har tørket, er vannflekken borte, mens fettflekken fortsatt slipper lys gjennom.',
       handlinger: [
         { a: 'kamera', mot: ['stativ', 'olje', 'sprit'], vinkel: [4, 14] },
+        { a: 'hell', fra: 'vann', til: 'sylinder', mL: 3 },
+        { a: 'hell', fra: 'sylinder', til: 'ror6' },
+        { a: 'hell', fra: 'sprit', til: 'sylinder', mL: 3 },
+        { a: 'hell', fra: 'sylinder', til: 'ror5' },
         { a: 'pipetter', fra: 'olje', til: 'ror5', mL: 0.15 },
-        { a: 'pipetter', fra: 'sprit', til: 'ror5', mL: 3 },
+        { a: 'plasser', id: 'propp5', i: 'ror5' },
         { a: 'rist', id: 'ror5', s: 8 },
-        { a: 'hell', fra: 'vann', til: 'ror6', mL: 3 },
+        { a: 'løsne', id: 'propp5', til: [0.54, 0.25] },
         { a: 'hell', fra: 'ror5', til: 'ror6' },
         { a: 'vent', s: 4, fart: 1 },
       ],
@@ -1452,10 +1480,11 @@ const NARING: Forsok = {
       ],
     },
     {
-      tekst: 'Gjør biuretprøven på melka: Tilsett 5 mL natriumhydroksid til resten av melka i begerglasset, og så tre dråper kobbersulfat. Rør rundt.',
+      tekst: 'Gjør biuretprøven på melka: Mål opp 5 mL natriumhydroksid, og hell det i resten av melka i begerglasset. Drypp i tre dråper kobbersulfat, og sving glasset forsiktig rundt.',
       handlinger: [
         { a: 'kamera', mot: 'melk', avstand: 0.4, vinkel: [0, 18] },
-        { a: 'pipetter', fra: 'lut', til: 'melk', mL: 5 },
+        { a: 'hell', fra: 'lut', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'melk' },
         { a: 'pipetter', fra: 'kobber', til: 'melk', mL: 0.15 },
         { a: 'rør', id: 'melk', s: 6 },
       ],
@@ -1499,7 +1528,9 @@ const FEHLING: Forsok = {
   ],
   utstyr: [
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
-    { type: 'reagensror', navn: 'Reagensrør', antall: 4 },
+    { type: 'reagensror', navn: 'Reagensrør, og en klype til å ta dem opp av vannbadet med', antall: 4 },
+    { type: 'malesylinder', navn: 'Målesylinder, 10 mL' },
+    { type: 'pipette', navn: 'Målepipette, 10 mL, med pipettefyller (skyll mellom hver løsning)' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, med vann fra vannkokeren' },
     { type: 'begerglass', navn: 'Begerglass, 50 mL' },
     { type: 'varmeplate', navn: 'Varmeplate' },
@@ -1508,7 +1539,6 @@ const FEHLING: Forsok = {
     { type: 'glasstav', navn: 'Glasstav' },
     { type: 'reagensflaske', navn: 'Flaske med løsning', antall: 5 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
-    { type: 'drapeteller', navn: 'Dråpeteller med mL-skala (skyll mellom hver flaske)' },
   ],
   kjemikalier: [
     { hva: { sub: 'fehling-1', mL: 5 }, navn: 'Fehling A: kobber(II)sulfat, 0,28 mol/L', mengde: '5 mL' },
@@ -1521,7 +1551,7 @@ const FEHLING: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller og hansker. Fehling B er sterkt etsende, og et varmt rør med lut som støtkoker, er farlig. Pek aldri åpningen mot noen.',
-      'Fehling A er helseskadelig å svelge og meget giftig for liv i vann.',
+      'Fehling A er farlig å svelge, kan gi alvorlig øyeskade og er meget giftig for liv i vann.',
       'Vannbadet er varmt. Bruk klype når du tar opp rørene.',
     ],
     vernebriller: true, hansker: true,
@@ -1550,19 +1580,22 @@ const FEHLING: Forsok = {
     { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [0.41, -0.13] },
     { a: 'ta-fram', type: 'begerglass', id: 'fehling', storrelse: '50', at: [0.2, 0.03], etikett: 'Fehlings væske' },
     { a: 'ta-fram', type: 'glasstav', id: 'stav', at: [0.35, 0.1] },
-    { a: 'ta-fram', type: 'drapeteller', id: 'draper', at: [0.02, 0.16] },
+    { a: 'ta-fram', type: 'pipette', id: 'pipette', storrelse: '10', at: [-0.1, 0.26] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '10', at: [0.13, 0.05] },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [-0.14, 0.15] },
     { a: 'kamera', mot: ['plate', 'stativ', 'fehling', 'vann'], vinkel: [2, 20] },
   ],
   steg: [
     {
-      tekst: 'Vannbadet er fylt med vann fra vannkokeren og står på plata. Skru opp varmen under det. Bland 5 mL Fehling A og 5 mL Fehling B i det lille begerglasset, og rør.',
+      tekst: 'Vannbadet er fylt med vann fra vannkokeren og står på plata. Skru opp varmen under det. Mål opp 5 mL Fehling A i målesylinderen, og hell det i det lille begerglasset. Gjør det samme med 5 mL Fehling B, og rør.',
       tips: 'Se nøye etter når den første dråpen B treffer A. Det kommer et lyseblått bunnfall som løser seg igjen.',
       handlinger: [
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 300 },
         { a: 'kamera', mot: ['fehlingA', 'fehlingB', 'fehling'], vinkel: [0, 16] },
-        { a: 'pipetter', fra: 'fehlingA', til: 'fehling', mL: 5 },
-        { a: 'pipetter', fra: 'fehlingB', til: 'fehling', mL: 5 },
+        { a: 'hell', fra: 'fehlingA', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'fehling' },
+        { a: 'hell', fra: 'fehlingB', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'fehling' },
         { a: 'rør', id: 'fehling', s: 6 },
       ],
       observer: 'Den lyseblå løsningen blir klar og dypblå.',
@@ -1573,13 +1606,13 @@ const FEHLING: Forsok = {
       ],
     },
     {
-      tekst: 'Ha 2,0 mL glukose i rør 1, fruktose i rør 2, sakkarose i rør 3 og vann i rør 4. Tilsett 2,0 mL Fehlings væske i alle fire, og bland.',
+      tekst: 'Pipetter 2,0 mL glukose til rør 1, fruktose til rør 2, sakkarose til rør 3 og vann til rør 4. Tilsett 2,0 mL Fehlings væske i alle fire, og bland ved å knipse på rørene.',
       handlinger: [
         { a: 'kamera', mot: ['stativ', 'glukose', 'fehling'], vinkel: [2, 14] },
         { a: 'pipetter', fra: 'glukose', til: 'ror1', mL: 2 },
         { a: 'pipetter', fra: 'fruktose', til: 'ror2', mL: 2 },
         { a: 'pipetter', fra: 'sukker', til: 'ror3', mL: 2 },
-        { a: 'hell', fra: 'vann', til: 'ror4', mL: 2 },
+        { a: 'pipetter', fra: 'vann', til: 'ror4', mL: 2 },
         { a: 'pipetter', fra: 'fehling', til: 'ror1', mL: 2 },
         { a: 'pipetter', fra: 'fehling', til: 'ror2', mL: 2 },
         { a: 'pipetter', fra: 'fehling', til: 'ror3', mL: 2 },
@@ -1655,7 +1688,7 @@ const FEHLING: Forsok = {
   ],
   feilkilder: [
     'For lite sukker gir bare grønn farge, fordi blått kobber og gulrødt bunnfall blandes.',
-    'Rester av glukose i dråpetelleren kan gi en falsk positiv prøve med sakkarose.',
+    'Rester av glukose i pipetta kan gi en falsk positiv prøve med sakkarose.',
     'Koker prøven lenge, kan også litt sakkarose spaltes og reagere.',
   ],
   relatert: ['pavisning-stivelse-protein-fett'],
@@ -1691,17 +1724,18 @@ const VARME: Forsok = {
     { hva: { sub: 'CaCl2', g: 5, form: 'granulat' }, navn: 'Kalsiumklorid, vannfritt, CaCl₂', mengde: '5,0 g' },
     { hva: { sub: 'sitronsyre', g: 3.8, form: 'krystaller' }, navn: 'Sitronsyre, C₆H₈O₇', mengde: '3,8 g' },
     { hva: { sub: 'NaHCO3', g: 5, form: 'pulver' }, navn: 'Natron, NaHCO₃', mengde: '5,0 g' },
-    { hva: { sub: 'CuSO4_5H2O', M: 0.5, mL: 25 }, navn: 'Kobber(II)sulfatløsning, CuSO₄, 0,50 mol/L', mengde: '25 mL' },
-    { hva: { sub: 'Zn', g: 2, form: 'pulver' }, navn: 'Sinkpulver, Zn', mengde: '2,0 g' },
+    { hva: { sub: 'CuSO4_5H2O', M: 0.5, mL: 55 }, navn: 'Kobber(II)sulfatløsning, CuSO₄, 0,50 mol/L', mengde: '25 mL, og 30 mL til oppryddingen' },
+    { hva: { sub: 'Zn', g: 1.5, form: 'pulver' }, navn: 'Sinkpulver, Zn', mengde: '1,5 g' },
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Kalsiumklorid blir varmt når det blir vått og irriterer øynene.',
-      'Sinkpulver er brannfarlig, særlig når det er fuktig. Hold det unna flammer, og la ikke rester bli liggende våte.',
-      'Kobbersulfat er helseskadelig å svelge og meget giftig for liv i vann.',
+      'Bruk vernebriller. Kalsiumklorid, ammoniumklorid og sitronsyre irriterer øynene. Kalsiumklorid blir dessuten varmt når det blir vått.',
+      'Ammoniumklorid er farlig å svelge.',
+      'Sinkpulver er brannfarlig. Fuktig sinkpulver kan gi fra seg hydrogen og bli varmt av seg selv. Hold det unna flammer, og ha det aldri i en tett beholder når det er vått.',
+      'Kobbersulfat er farlig å svelge, kan gi alvorlig øyeskade og er meget giftig for liv i vann.',
     ],
     vernebriller: true,
-    avfall: 'Blandingen med kobber og sink samles i beholderen for metallioner. Resten skylles ned i vasken.',
+    avfall: 'I det siste steget brukes sinken opp. Filtrer så av kobberet, og la det tørke. Løsningen samles i beholderen for metallioner. Resten av blandingene kan skylles ned i vasken.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'kalorimeter', id: 'kopp', at: [0, 0] },
@@ -1721,7 +1755,7 @@ const VARME: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Vei ut de fire faste stoffene på hvert sitt urglass: 5,35 g ammoniumklorid på A, 5,0 g kalsiumklorid på B, 3,8 g sitronsyre på C og 2,0 g sinkpulver på D.',
+      tekst: 'Vei ut de fire faste stoffene på hvert sitt urglass: 5,35 g ammoniumklorid på A, 5,0 g kalsiumklorid på B, 3,8 g sitronsyre på C og 1,5 g sinkpulver på D.',
       tips: 'Vei kalsiumkloridet raskt, og sett lokket på boksen igjen. Det trekker til seg vann fra lufta.',
       handlinger: [
         { a: 'kamera', mot: 'vekt', avstand: 0.55, vinkel: [6, 24] },
@@ -1735,12 +1769,12 @@ const VARME: Forsok = {
         { a: 'tilsett', til: 'glassC', hva: { sub: 'sitronsyre', g: 3.8, form: 'krystaller' } }, { a: 'vent', s: 2 },
         { a: 'les-av', id: 'vekt', navn: 'Sitronsyre' }, { a: 'løsne', id: 'glassC', til: [0.37, 0.1] }, { a: 'nullstill', id: 'vekt' },
         { a: 'plasser', id: 'glassD', i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
-        { a: 'tilsett', til: 'glassD', hva: { sub: 'Zn', g: 2, form: 'pulver' } }, { a: 'vent', s: 2 },
+        { a: 'tilsett', til: 'glassD', hva: { sub: 'Zn', g: 1.5, form: 'pulver' } }, { a: 'vent', s: 2 },
         { a: 'les-av', id: 'vekt', navn: 'Sinkpulver' }, { a: 'løsne', id: 'glassD', til: [0.47, 0.1] },
       ],
       observer: 'De tre første stoffene er hvite. Sinkpulveret er mørkegrått.',
-      ferdig: { t: 'og', av: [{ t: 'fast', obj: 'glassA', sub: 'NH4Cl', minG: 5 }, { t: 'fast', obj: 'glassB', sub: 'CaCl2', minG: 4.5 }, { t: 'fast', obj: 'glassC', sub: 'sitronsyre', minG: 3.4 }, { t: 'fast', obj: 'glassD', sub: 'Zn', minG: 1.8 }] },
-      forvent: [{ hva: 'Alle fire stoffene er veid ut', c: { t: 'og', av: [{ t: 'fast', obj: 'glassA', sub: 'NH4Cl', minG: 5.3 }, { t: 'fast', obj: 'glassB', sub: 'CaCl2', minG: 4.8 }, { t: 'fast', obj: 'glassC', sub: 'sitronsyre', minG: 3.75 }, { t: 'fast', obj: 'glassD', sub: 'Zn', minG: 1.95 }] } }],
+      ferdig: { t: 'og', av: [{ t: 'fast', obj: 'glassA', sub: 'NH4Cl', minG: 5 }, { t: 'fast', obj: 'glassB', sub: 'CaCl2', minG: 4.5 }, { t: 'fast', obj: 'glassC', sub: 'sitronsyre', minG: 3.4 }, { t: 'fast', obj: 'glassD', sub: 'Zn', minG: 1.35 }] },
+      forvent: [{ hva: 'Alle fire stoffene er veid ut', c: { t: 'og', av: [{ t: 'fast', obj: 'glassA', sub: 'NH4Cl', minG: 5.3 }, { t: 'fast', obj: 'glassB', sub: 'CaCl2', minG: 4.8 }, { t: 'fast', obj: 'glassC', sub: 'sitronsyre', minG: 3.75 }, { t: 'fast', obj: 'glassD', sub: 'Zn', minG: 1.46 }] } }],
     },
     {
       tekst: 'a) Mål opp 50 mL vann, hell det i koppen og les av temperaturen. Tilsett ammoniumkloridet, og rør til temperaturen ikke synker mer.',
@@ -1778,7 +1812,7 @@ const VARME: Forsok = {
       forvent: [{ hva: 'Temperaturen har steget 16,5 ± 1,5 grader', c: { t: 'maler', obj: 'sensor', min: 34.8, max: 38.2 } }],
     },
     {
-      tekst: 'c) Tøm og skyll koppen. Løs sitronsyra i 50 mL vann, og les av temperaturen. Vei ut natronet i to porsjoner på 2,5 g på urglass A og B, og tilsett én om gangen mens du rører.',
+      tekst: 'c) Tøm og skyll koppen. Løs sitronsyra i 50 mL vann. Skyll og tørk urglass A og B, og vei ut 2,5 g natron på hvert av dem. Les av temperaturen, og tilsett én porsjon om gangen mens du rører.',
       tips: 'Skummet stiger nesten til kanten. Vent til det har lagt seg før du tar neste porsjon.',
       handlinger: [
         { a: 'tøm', id: 'kopp' },
@@ -1787,6 +1821,7 @@ const VARME: Forsok = {
         { a: 'hell', fra: 'sylinder', til: 'kopp' },
         { a: 'hell', fra: 'glassC', til: 'kopp' },
         { a: 'rør', id: 'kopp', s: 40 },
+        { a: 'tøm', id: 'glassA' }, { a: 'tøm', id: 'glassB' },
         { a: 'nullstill', id: 'vekt' },
         { a: 'plasser', id: 'glassA', i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
         { a: 'tilsett', til: 'glassA', hva: { sub: 'NaHCO3', g: 2.5, form: 'pulver' } }, { a: 'løsne', id: 'glassA', til: [0.17, 0.1] },
@@ -1802,12 +1837,12 @@ const VARME: Forsok = {
         { a: 'vent', s: 6 },
         { a: 'les-av', id: 'sensor', navn: 'c) Etter natron' },
       ],
-      observer: 'Det bruser og skummer kraftig. Selv om det ser ut som det koker, blir løsningen kaldere og kaldere.',
+      observer: 'Det bruser og skummer kraftig. Selv om det ser ut som det koker, blir løsningen kaldere og kaldere, fra omtrent 18 °C til 10 °C.',
       ferdig: { t: 'og', av: [{ t: 'mol', obj: 'kopp', ref: 'aq:Na+', op: '>', v: 0.05 }, { t: 'maler', obj: 'sensor', max: 13 }] },
-      forvent: [{ hva: 'Temperaturen har sunket 9,5 ± 1,5 grader fra omtrent 18,5 °C', c: { t: 'maler', obj: 'sensor', min: 7.5, max: 10.5 } }],
+      forvent: [{ hva: 'Temperaturen har sunket 8 ± 1 grader fra omtrent 18,2 °C', c: { t: 'maler', obj: 'sensor', min: 9.2, max: 11.2 } }],
     },
     {
-      tekst: 'd) Tøm og skyll koppen. Hell i 25 mL kobbersulfatløsning, og les av temperaturen. Tilsett sinkpulveret, og rør godt.',
+      tekst: 'd) Tøm og skyll koppen. Hell i 25 mL kobbersulfatløsning, og les av temperaturen. Tilsett sinkpulveret, og rør godt i halvannet minutt.',
       handlinger: [
         { a: 'tøm', id: 'kopp' },
         { a: 'kamera', mot: ['kopp', 'glassD', 'kobber'], vinkel: [-2, 18] },
@@ -1816,7 +1851,7 @@ const VARME: Forsok = {
         { a: 'vent', s: 20 },
         { a: 'les-av', id: 'sensor', navn: 'd) Kobbersulfat før' },
         { a: 'hell', fra: 'glassD', til: 'kopp' },
-        { a: 'rør', id: 'kopp', s: 60 },
+        { a: 'rør', id: 'kopp', s: 90 },
         { a: 'vent', s: 6 },
         { a: 'les-av', id: 'sensor', navn: 'd) Etter sink' },
       ],
@@ -1825,6 +1860,21 @@ const VARME: Forsok = {
       forvent: [
         { hva: 'Temperaturen har steget 24 ± 2 grader', c: { t: 'maler', obj: 'sensor', min: 41.8, max: 46.2 } },
         { hva: 'Nesten alle kobberionene er blitt til 0,79 g kobber', c: { t: 'fast', obj: 'kopp', sub: 'Cu', minG: 0.75 } },
+      ],
+    },
+    {
+      tekst: 'Rydd opp etter d): Hell 30 mL kobbersulfatløsning til i koppen, og rør i fem minutter. Er væska fortsatt blå, er sinken brukt opp. La koppen stå åpen i avtrekket til neste dag, og filtrer av kobberet.',
+      tips: 'Våt sink kan bli varm og gi fra seg hydrogen. Derfor gjør vi den om til sinkioner før den havner i avfallet.',
+      handlinger: [
+        { a: 'hell', fra: 'kobber', til: 'sylinder', mL: 30 },
+        { a: 'hell', fra: 'sylinder', til: 'kopp' },
+        { a: 'rør', id: 'kopp', s: 300 },
+      ],
+      observer: 'Væska er fortsatt svakt blå. Det rødbrune på bunnen er kobber.',
+      ferdig: { t: 'volum', obj: 'kopp', op: '>', mL: 45 },
+      forvent: [
+        { hva: 'Sinken er brukt opp: mindre enn 0,03 g igjen', c: { t: 'mol', obj: 'kopp', ref: 's:Zn', op: '<', v: 4.6e-4 } },
+        { hva: 'Det er kobberioner til overs', c: { t: 'mol', obj: 'kopp', ref: 'aq:Cu+2', op: '>', v: 1e-3 } },
       ],
     },
   ],
@@ -1857,7 +1907,7 @@ const KALKSTEIN: Forsok = {
   id: 'reaksjonsfart-kalkstein',
   tittel: 'Reaksjonsfart: kalkstein og saltsyre',
   niva: 'naturfag', tema: 'Reaksjonsfart og katalyse',
-  ingress: 'Samme stein, samme syre, tre helt forskjellige kurver. Vekta avslører hvor fort det går.',
+  ingress: 'Samme stein og samme syre, men helt forskjellig fart. Vekta avslører hvor fort det går.',
   minutter: 45, vanskelighet: 2,
   hensikt: 'Undersøke hvordan konsentrasjon og overflate påvirker reaksjonsfarten.',
   bakgrunn: [
@@ -1868,10 +1918,10 @@ const KALKSTEIN: Forsok = {
   ],
   utstyr: [
     { type: 'vekt', navn: 'Vekt som viser 0,01 g' },
-    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL', antall: 3 },
+    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL, med en løs bomullsdott til hver', antall: 3 },
     { type: 'malesylinder', navn: 'Målesylinder, 50 mL' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
-    { type: 'urglass', navn: 'Urglass', antall: 2 },
+    { type: 'urglass', navn: 'Urglass', antall: 3 },
     { type: 'spatel', navn: 'Spatelskje' },
     { type: 'reagensflaske', navn: 'Flaske med saltsyre', antall: 2 },
   ],
@@ -1899,13 +1949,14 @@ const KALKSTEIN: Forsok = {
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '50', at: [-0.15, -0.1] },
     { a: 'ta-fram', type: 'urglass', id: 'glass1', at: [0.2, 0.05], etikett: '1' },
     { a: 'ta-fram', type: 'urglass', id: 'glass2', at: [0.3, 0.05], etikett: '2' },
+    { a: 'ta-fram', type: 'urglass', id: 'glass3', at: [0.2, -0.08], etikett: '3' },
     { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [0.26, 0.16] },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.03, 0.18] },
     { a: 'kamera', mot: ['kolbe3', 'vekt', 'glass2'], vinkel: [0, 20] },
   ],
   steg: [
     {
-      tekst: 'Vei ut 10,0 g marmorbiter på hvert av de to urglassene. Mål opp 40 mL syre til hver kolbe: 2,0 mol/L i kolbe 1 og 3, og 1,0 mol/L i kolbe 2.',
+      tekst: 'Vei ut 10,0 g marmorbiter på urglass 1 og 2, og 10,0 g marmorpulver på urglass 3. Mål opp 40 mL syre til hver kolbe: 2,0 mol/L i kolbe 1 og 3, og 1,0 mol/L i kolbe 2.',
       tips: 'Velg biter som er omtrent like store. Ellers blir det ikke en rettferdig sammenligning.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'glass2'], vinkel: [2, 22] },
@@ -1914,7 +1965,10 @@ const KALKSTEIN: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Marmorbiter 1' }, { a: 'løsne', id: 'glass1', til: [0.2, 0.05] }, { a: 'nullstill', id: 'vekt' },
         { a: 'plasser', id: 'glass2', i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
         { a: 'tilsett', til: 'glass2', hva: { sub: 'CaCO3', g: 10, form: 'biter' } }, { a: 'vent', s: 2 },
-        { a: 'les-av', id: 'vekt', navn: 'Marmorbiter 2' }, { a: 'løsne', id: 'glass2', til: [0.3, 0.05] },
+        { a: 'les-av', id: 'vekt', navn: 'Marmorbiter 2' }, { a: 'løsne', id: 'glass2', til: [0.3, 0.05] }, { a: 'nullstill', id: 'vekt' },
+        { a: 'plasser', id: 'glass3', i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
+        { a: 'tilsett', til: 'glass3', hva: { sub: 'CaCO3', g: 10, form: 'pulver' } }, { a: 'vent', s: 2 },
+        { a: 'les-av', id: 'vekt', navn: 'Marmorpulver' }, { a: 'løsne', id: 'glass3', til: [0.2, -0.08] },
         { a: 'kamera', mot: ['kolbe3', 'sylinder', 'syre2'], vinkel: [0, 16] },
         { a: 'hell', fra: 'syre1', til: 'sylinder', mL: 40 },
         { a: 'hell', fra: 'sylinder', til: 'kolbe2' },
@@ -1931,8 +1985,8 @@ const KALKSTEIN: Forsok = {
       ],
     },
     {
-      tekst: 'Sett kolbe 1 på vekta, og nullstill den. Hell i marmorbitene, start klokka med en gang, og les av vekta hvert 30. sekund de første to minuttene.',
-      tips: 'Vekta viser 10,00 g rett etter at bitene er i. Det som mangler på 10,00 g, er karbondioksid som har forsvunnet. Legg en løs bomullsdott i halsen, så stopper den sprut, men slipper gassen ut.',
+      tekst: 'Sett kolbe 1 på vekta med bomullsdotten i halsen, og nullstill vekta. Ta ut dotten, hell i marmorbitene, sett dotten tilbake og start klokka. Les av vekta hvert 30. sekund de første to minuttene.',
+      tips: 'Vekta viser 10,00 g rett etter at bitene er i. Det som mangler på 10,00 g, er karbondioksid som har forsvunnet. Bomullsdotten stopper sprut, men slipper gassen ut. Den må være med når du nullstiller, ellers blir massen feil.',
       handlinger: [
         { a: 'plasser', id: 'kolbe1', i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
         { a: 'kamera', mot: ['vekt', 'kolbe1'], avstand: 0.6, vinkel: [-6, 14] },
@@ -1984,18 +2038,17 @@ const KALKSTEIN: Forsok = {
       forvent: [{ hva: 'Massetapet er omtrent 0,7 g, halvparten av det kolbe 1 ga', c: { t: 'maler', obj: 'vekt', min: 9.18, max: 9.34 } }],
     },
     {
-      tekst: 'Sett kolbe 3 på vekta, og nullstill. Tilsett 10,0 g marmorpulver, fire porsjoner på 2,5 g, og les av vekta når det har sluttet å skumme.',
-      tips: 'Vent noen sekunder mellom hver porsjon. Tømmer du i alt på en gang, kommer skummet opp av kolben.',
+      tekst: 'Sett kolbe 3 på vekta med bomullsdotten, og nullstill. Del pulveret på urglass 3 i fire omtrent like store porsjoner, og ha i én om gangen. Les av vekta når det har sluttet å skumme.',
+      tips: 'Vent noen sekunder mellom hver porsjon. Tømmer du i alt på en gang, kommer skummet opp av kolben. Her rekker du ikke å lese av underveis. Det er sluttverdien du trenger.',
       handlinger: [
         { a: 'løsne', id: 'kolbe2', til: [0.54, -0.05] },
         { a: 'nullstill', id: 'klokke' }, { a: 'nullstill', id: 'vekt' },
         { a: 'plasser', id: 'kolbe3', i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
         { a: 'kamera', mot: ['vekt', 'kolbe3'], avstand: 0.6, vinkel: [-6, 16] },
         { a: 'sett', id: 'klokke', felt: 'gar', verdi: true },
-        { a: 'tilsett', til: 'kolbe3', hva: { sub: 'CaCO3', g: 2.5, form: 'pulver' }, metode: 'skje' }, { a: 'vent', s: 4, fart: 1 },
-        { a: 'tilsett', til: 'kolbe3', hva: { sub: 'CaCO3', g: 2.5, form: 'pulver' }, metode: 'skje' }, { a: 'vent', s: 4, fart: 1 },
-        { a: 'tilsett', til: 'kolbe3', hva: { sub: 'CaCO3', g: 2.5, form: 'pulver' }, metode: 'skje' }, { a: 'vent', s: 4, fart: 1 },
-        { a: 'tilsett', til: 'kolbe3', hva: { sub: 'CaCO3', g: 2.5, form: 'pulver' }, metode: 'skje' },
+        // 2,5 g kalsiumkarbonat fyller 0,92 mL.
+        ...[1, 2, 3].flatMap((): Action[] => [{ a: 'hell', fra: 'glass3', til: 'kolbe3', mL: 0.92 }, { a: 'vent', s: 4, fart: 1 }]),
+        { a: 'hell', fra: 'glass3', til: 'kolbe3' },
         { a: 'vent', s: 15, fart: 2 }, { a: 'les-av', id: 'vekt', navn: '2 M pulver, 15 s etter siste porsjon' },
         { a: 'vent', s: 60, fart: 15 }, { a: 'les-av', id: 'vekt', navn: '2 M pulver, slutt' },
       ],
@@ -2006,7 +2059,7 @@ const KALKSTEIN: Forsok = {
   ],
   graf: { x: 'tid', kilde: 'klokke', y: ['vekt'], xNavn: 'Tid (s)', yNavn: 'Masse (g)' },
   resultat: [
-    'Tegn massetapet mot tida for alle tre forsøkene i samme diagram. Kurven for pulver er brattest, så kommer 2,0 mol/L med biter, og til slutt 1,0 mol/L med biter. Alle kurvene er brattest i starten og flater ut når syra tar slutt.',
+    'Tegn massetapet mot tida for de to forsøkene med biter i samme diagram. Kurven for 2,0 mol/L er brattere enn kurven for 1,0 mol/L. Begge er brattest i starten og flater ut når syra tar slutt. Med pulver går det så fort at du ikke får målt noen kurve. Tegn bare sluttverdien som et punkt, og skriv ved siden av at alt var over på under et halvt minutt.',
     'Hvor mye gass skal det bli? I kolbe 1 er det n(HCl) = 2,0 mol/L · 0,040 L = 0,080 mol. Det går to mol syre per mol CO₂, så n(CO₂) = 0,040 mol og m(CO₂) = 0,040 mol · 44,0 g/mol = 1,76 g. Med 1,0 mol/L blir det halvparten, 0,88 g.',
     'Vekta viste litt mindre enn dette, omtrent 1,5 g og 0,7 g. Noe av gassen er nemlig ikke borte. Rundt 0,06 g er løst i vannet. Karbondioksid er dessuten tyngre enn luft og blir liggende i kolben. Der det før var 0,25 g luft, er det nå 0,40 g karbondioksid, og det gjør kolben omtrent 0,15 g tyngre.',
     'Biter og pulver ga samme massetap til slutt. Da er det bare farten som er endret, ikke mengden produkt. Bare 4,0 g av de 10,0 g kalkstein er brukt opp i kolbe 1 og 3.',
@@ -2021,7 +2074,7 @@ const KALKSTEIN: Forsok = {
   feilkilder: [
     'Små dråper spruter ut av kolben. Det ser ut som massetap, men er ikke gass.',
     'Marmorbitene er ikke like store i de to forsøkene, så overflata er litt forskjellig.',
-    'Noe av karbondioksidet blir værende i kolben og i vannet, så massetapet blir 10–15 % for lite. Det hjelper å blåse forsiktig i kolben med en hårføner på kald luft før siste avlesning.',
+    'Noe av karbondioksidet blir værende i kolben og i vannet, så massetapet blir 10–15 % for lite med 2,0 mol/L og omtrent 20 % for lite med 1,0 mol/L. Det hjelper å blåse forsiktig i kolben med en hårføner på kald luft før siste avlesning.',
   ],
   relatert: ['elefanttannkrem', 'havforsuring'],
 };
@@ -2049,6 +2102,8 @@ const HAVET: Forsok = {
     { type: 'reagensflaske', navn: 'Flaske med sjøvann, eddik eller BTB', antall: 3 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
     { type: 'drapeteller', navn: 'Dråpeteller' },
+    { type: 'vekt', navn: 'Vekt' },
+    { type: 'urglass', navn: 'Urglass eller veieskål', antall: 2 },
     { type: 'spatel', navn: 'Spatelskje' },
   ],
   kjemikalier: [
@@ -2080,10 +2135,28 @@ const HAVET: Forsok = {
     { a: 'ta-fram', type: 'reagensflaske', id: 'btb', storrelse: '100', at: [0.24, -0.16], etikett: 'BTB', innhold: [{ sub: 'bromtymolblatt', mL: 50 }] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'eddik', storrelse: '250', at: [-0.19, -0.16], etikett: 'Eddik', innhold: [{ sub: 'eddik', mL: 180 }] },
     { a: 'ta-fram', type: 'drapeteller', id: 'draper', at: [0.32, 0.17] },
-    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [-0.27, 0.16] },
+    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [-0.27, 0.2] },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.56, 0] },
+    { a: 'ta-fram', type: 'urglass', id: 'natron1', at: [-0.38, 0.02], etikett: 'Natron 1' },
+    { a: 'ta-fram', type: 'urglass', id: 'natron2', at: [-0.38, 0.12], etikett: 'Natron 2' },
     { a: 'kamera', mot: ['kolbe', 'salt', 'meter'], vinkel: [2, 18] },
   ],
   steg: [
+    {
+      tekst: 'Vei ut to porsjoner natron på 2,0 g, på hvert sitt urglass.',
+      tips: 'Vei ut begge nå. Gassen kommer med en gang natronet treffer eddiken, så da må alt være klart.',
+      handlinger: [
+        { a: 'kamera', mot: ['vekt', 'natron1'], vinkel: [-2, 22] },
+        ...([['natron1', 0.02], ['natron2', 0.12]] as const).flatMap(([id, z], i): Action[] => [
+          { a: 'plasser', id, i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
+          { a: 'tilsett', til: id, hva: { sub: 'NaHCO3', g: 2, form: 'pulver' } }, { a: 'vent', s: 2 },
+          { a: 'les-av', id: 'vekt', navn: `Natron, porsjon ${i + 1}` }, { a: 'løsne', id, til: [-0.38, z] }, { a: 'nullstill', id: 'vekt' },
+        ]),
+      ],
+      observer: 'Natron er et fint, hvitt pulver.',
+      ferdig: { t: 'og', av: [{ t: 'fast', obj: 'natron1', sub: 'NaHCO3', minG: 1.8 }, { t: 'fast', obj: 'natron2', sub: 'NaHCO3', minG: 1.8 }] },
+      forvent: [{ hva: 'Det er 2,0 g natron i hver porsjon', c: { t: 'og', av: [{ t: 'fast', obj: 'natron1', sub: 'NaHCO3', minG: 1.98 }, { t: 'fast', obj: 'natron2', sub: 'NaHCO3', minG: 1.98 }] } }],
+    },
     {
       tekst: 'Mål opp 50 mL destillert vann i det ene begerglasset og 50 mL sjøvann i det andre. Drypp 10 dråper BTB i begge, og mål pH i dem.',
       tips: 'Skyll elektroden med destillert vann mellom målingene.',
@@ -2105,7 +2178,7 @@ const HAVET: Forsok = {
         { a: 'vent', s: 20 },
         { a: 'les-av', id: 'meter', navn: 'Sjøvann før' },
       ],
-      observer: 'Det destillerte vannet er gulgrønt. Sjøvannet er blått, og pH er omtrent 8,1.',
+      observer: 'Det destillerte vannet er gult og litt surt, omtrent pH 5,8, fordi det har tatt opp CO₂ fra lufta. Sjøvannet er blått, og pH er omtrent 8,1.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'ferskt', op: '>', mL: 40 }, { t: 'volum', obj: 'salt', op: '>', mL: 40 }, { t: 'farge', obj: 'salt', hue: [170, 250], metningMin: 0.1 }] },
       forvent: [
         { hva: 'Sjøvann har pH 8,0–8,3', c: { t: 'maler', obj: 'meter', min: 8.0, max: 8.3 } },
@@ -2115,14 +2188,14 @@ const HAVET: Forsok = {
       ],
     },
     {
-      tekst: 'Hell 25 mL eddik i kolben. Tilsett 2,0 g natron, sett i proppen med en gang, og la gassen boble gjennom det destillerte vannet i ett minutt. Ta slangen opp av vannet, og mål pH.',
+      tekst: 'Hell 25 mL eddik i kolben. Hell i den ene porsjonen natron, sett i proppen med en gang, og la gassen boble gjennom det destillerte vannet i ett minutt. Ta slangen opp av vannet, og mål pH.',
       tips: 'Enden av slangen skal nesten ned til bunnen, så boblene får lang vei opp.',
       handlinger: [
         { a: 'kamera', mot: ['kolbe', 'ferskt', 'eddik'], vinkel: [-2, 14] },
         { a: 'koble', fra: 'propp', til: 'ferskt', med: 'slange' },
         { a: 'hell', fra: 'eddik', til: 'sylinder', mL: 25 },
         { a: 'hell', fra: 'sylinder', til: 'kolbe' },
-        { a: 'tilsett', til: 'kolbe', hva: { sub: 'NaHCO3', g: 2, form: 'pulver' } },
+        { a: 'hell', fra: 'natron1', til: 'kolbe' },
         { a: 'plasser', id: 'propp', i: 'kolbe' },
         { a: 'vent', s: 60 },
         { a: 'koble-fra', fra: 'propp' },
@@ -2131,7 +2204,7 @@ const HAVET: Forsok = {
         { a: 'vent', s: 20 },
         { a: 'les-av', id: 'meter', navn: 'Destillert vann etter CO₂' },
       ],
-      observer: 'Det bruser i kolben, og det bobler i glasset. Vannet blir gult, og pH synker til omtrent 4.',
+      observer: 'Det bruser i kolben, og det bobler i glasset. Vannet var gult fra før og er fortsatt gult, så indikatoren viser ingen endring. Det gjør pH-meteret: pH synker til omtrent 4,1.',
       ferdig: { t: 'og', av: [{ t: 'pH', obj: 'ferskt', op: '<', v: 4.6 }, { t: 'mol', obj: 'ferskt', ref: 'aq:CO2', op: '>', v: 2e-4 }] },
       forvent: [
         { hva: 'pH i det destillerte vannet har sunket til 3,8–4,2', c: { t: 'maler', obj: 'meter', min: 3.8, max: 4.2 } },
@@ -2139,14 +2212,14 @@ const HAVET: Forsok = {
       ],
     },
     {
-      tekst: 'Tøm kolben, og lag like mye ny gass med 25 mL eddik og 2,0 g natron. Led den gjennom sjøvannet i ett minutt, ta opp slangen, og mål pH.',
+      tekst: 'Tøm kolben, og lag like mye ny gass med 25 mL eddik og den andre porsjonen natron. Led den gjennom sjøvannet i ett minutt, ta opp slangen, og mål pH.',
       handlinger: [
         { a: 'tøm', id: 'kolbe' },
         { a: 'kamera', mot: ['kolbe', 'salt', 'eddik'], vinkel: [-2, 14] },
         { a: 'koble', fra: 'propp', til: 'salt', med: 'slange' },
         { a: 'hell', fra: 'eddik', til: 'sylinder', mL: 25 },
         { a: 'hell', fra: 'sylinder', til: 'kolbe' },
-        { a: 'tilsett', til: 'kolbe', hva: { sub: 'NaHCO3', g: 2, form: 'pulver' } },
+        { a: 'hell', fra: 'natron2', til: 'kolbe' },
         { a: 'plasser', id: 'propp', i: 'kolbe' },
         { a: 'vent', s: 60 },
         { a: 'koble-fra', fra: 'propp' },
@@ -2155,7 +2228,7 @@ const HAVET: Forsok = {
         { a: 'vent', s: 20 },
         { a: 'les-av', id: 'meter', navn: 'Sjøvann etter CO₂' },
       ],
-      observer: 'Fargen går fra blå via grønn til gul. pH stopper på omtrent 5, altså en hel enhet høyere enn i det destillerte vannet.',
+      observer: 'Fargen går fra blå via grønn til gul. pH stopper på omtrent 5,3, altså mer enn en hel enhet høyere enn i det destillerte vannet.',
       ferdig: { t: 'og', av: [{ t: 'pH', obj: 'salt', op: '<', v: 5.8 }, { t: 'mol', obj: 'salt', ref: 'aq:CO2', op: '>', v: 2e-4 }] },
       forvent: [
         { hva: 'pH i sjøvannet har sunket til 4,9–5,3, en hel enhet over det destillerte vannet', c: { t: 'maler', obj: 'meter', min: 4.85, max: 5.3 } },
@@ -2180,7 +2253,7 @@ const HAVET: Forsok = {
     },
   ],
   resultat: [
-    'Det destillerte vannet endte på omtrent pH 4,0 og sjøvannet på omtrent 5,2, selv om de fikk like mye karbondioksid. Regnet om til konsentrasjon er det 10⁻⁴·⁰ = 1 · 10⁻⁴ mol/L H⁺ i det destillerte vannet og 10⁻⁵·² = 6 · 10⁻⁶ mol/L i sjøvannet. Det er altså omtrent 15 ganger mindre H⁺ i sjøvannet. Resten er tatt opp av hydrogenkarbonat og karbonat.',
+    'Det destillerte vannet endte på omtrent pH 4,1 og sjøvannet på omtrent 5,3, selv om de fikk like mye karbondioksid. Regnet om til konsentrasjon er det 10⁻⁴·¹ = 8 · 10⁻⁵ mol/L H⁺ i det destillerte vannet og 10⁻⁵·³ = 5 · 10⁻⁶ mol/L i sjøvannet. Det er altså omtrent 16 ganger så mye H⁺ i det destillerte vannet. I sjøvannet er det meste tatt opp av hydrogenkarbonat og karbonat.',
     'Her brukte vi ren karbondioksid. I lufta er det bare 0,04 %, så havet blir aldri så surt som i begerglasset. Men endringen er målbar: Siden før den industrielle revolusjonen har pH i havet falt fra omtrent 8,2 til 8,1.',
     'pH er en logaritmisk skala, så 0,1 er mer enn det høres ut som. Forholdet mellom konsentrasjonene er 10⁻⁸·¹ / 10⁻⁸·² = 10⁰·¹ = 1,26. Det er altså 26 % mer H⁺ i havet i dag enn den gangen.',
   ],

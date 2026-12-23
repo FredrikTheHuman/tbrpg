@@ -115,7 +115,7 @@ describe('kjemi 2, del 3: elevens utregning treffer fasiten', () => {
       const I = les(id, `Ladestrøm, ${navn}`), Qinn = I * t, Qut = areal(ut) / 10;
       return { Qut, ladning: Qut / Qinn, energi: areal(ut.map(([x, u]) => [x, u * u])) / 10 / (I * areal(inn)) };
     };
-    naer(les(id, 'Tomgangsspenning'), 2.03, 0.08);
+    naer(les(id, 'Tomgangsspenning'), 1.95, 0.05); // 1,92 V i likevekt i 1,0 mol/L syre (Craig og Vinal 1940, tabell 3), litt høyere rett etter lading
     naer(les(id, 'Utladespenning, runde 1, 5 s'), 1.8, 0.1);
     const r1 = runde('runde 1', 120), r2 = runde('runde 2', 240), r3 = runde('runde 3', 480);
     naer(r1.ladning, 0.98, 0.06); naer(r1.energi, 0.82, 0.08);

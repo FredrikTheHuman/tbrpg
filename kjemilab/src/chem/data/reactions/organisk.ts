@@ -86,8 +86,8 @@ function ester([id, syre, alk, f, kOH, lukt]: (typeof ESTERE)[number]): KineticR
   ];
 }
 
-const FETTSYRE = { triolein: 'aq:oleat-', tristearin: 'aq:stearat-' } as const;
-const forsaapning = (fett: keyof typeof FETTSYRE, fase: 's' | 'org'): KineticReaction => {
+const FETTSYRE = { triolein: 'aq:oleat-', tristearin: 'aq:stearat-', emulgertfett: 'aq:oleat-' } as const;
+const forsaapning = (fett: keyof typeof FETTSYRE, fase: 's' | 'org' | 'aq'): KineticReaction => {
   const F: Ref = `${fase}:${fett}`;
   return rx({
     id: `saapekoking-${fett}-${fase}`, navn: 'Forsåpning av fett', type: ['organisk'], stoich: { [F]: -1, 'aq:OH-': -3, [FETTSYRE[fett]]: 3, 'aq:glyserol': 1 }, krever: [F],
@@ -98,6 +98,7 @@ const forsaapning = (fett: keyof typeof FETTSYRE, fase: 's' | 'org'): KineticRea
       const et = klem(x.n('aq:etanol') / x.V / 5), saape = met(x.n('aq:oleat-') + x.n('aq:stearat-'), 0.02 * x.V);
       return 9e-6 * x.n(F) * Math.min(tot(x, 'aq:Na+') + tot(x, 'aq:K+'), cOH(x) * 1.5, 8) * (1 + 8 * et) * (1 + 3 * saape) * (0.3 + x.stir) * x.arr(55);
     },
+    ...(fase === 'aq' ? { iakttas: (x: RateCtx) => (x.n('org:triolein') > 0 || x.n('aq:emulgertfett') < 1e-4 ? null : undefined) } : {}),
     observasjon: 'Blandingen tykner og blir jevn etter hvert som fettet omdannes. Den skummer når man rister den med vann.',
     forklaring: 'Fett er en triester av glyserol og fettsyrer. Lut hydrolyserer esterbindingene, og det dannes glyserol og fettsyresalter, altså såpe. Med mettet NaCl-løsning felles såpen ut (utsalting).',
     fare: 'Varm, konsentrert lut etser kraftig. Bruk briller og hansker.',
@@ -391,14 +392,16 @@ const gjaerFart = (x: RateCtx) => 2e-6 * gGjaer(x) * enzym(x, 'enz:gjaer') * Mat
   / (1 + Math.exp((x.T - 317) / 1.5)); // over 40 °C mister cellene evnen til å gjære lenge før enzymene er ødelagt (anslag: 0,93 ved 40 °C, 0,32 ved 45 °C)
 const GJAER = { observasjon: 'Etter noen minutter begynner det å boble, og det legger seg skum på toppen. Gassen gjør kalkvann blakt, og det lukter gjær og alkohol.', forklaring: 'Gjærceller får energi ved å bryte ned sukker til etanol og CO₂ uten oksygen. Det går best ved 30–35 °C. Over 50 °C dør gjæren, og ved ca. 15 % etanol stopper den.' };
 
+/** Honning har fire sukkerarter. Bare den det er mest av, meldes. */
+const mestSukker = (st: string) => (x: RateCtx) => (['glukose', 'fruktose', 'sakkarose', 'maltose'].every((q) => q === st || x.c(`aq:${q}`) <= x.c(`aq:${st}`)) ? undefined : null);
 const amylaseFart = (x: RateCtx) => (x.V * tot(x, 'aq:amylase') * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310))) / (1 + ((x.c('aq:I2') + x.c('aq:I3-')) / 3e-4) ** 2);
 const syrehydrolyse = (x: RateCtx) => (x.pH > 2.5 ? 0 : 1.8e-7 * Math.min(cH(x), 6) * x.arr(120));
 
 const bio: KineticReaction[] = [
-  rx({ id: 'gjaering-glukose', navn: 'Gjæring av glukose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:glukose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:glukose', 's:gjaer'], rate: (x) => gjaerFart(x) * met(x.c('aq:glukose'), 0.02), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
-  rx({ id: 'gjaering-fruktose', navn: 'Gjæring av fruktose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:fruktose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:fruktose', 's:gjaer'], rate: (x) => 0.7 * gjaerFart(x) * met(x.c('aq:fruktose'), 0.05), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
-  rx({ id: 'gjaering-sukrose', navn: 'Gjæring av sukker (sukrose)', type: ['enzym', 'gassutvikling'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:sakkarose', 's:gjaer'], rate: (x) => 0.45 * gjaerFart(x) * met(x.c('aq:sakkarose'), 0.03), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
-  rx({ id: 'gjaering-maltose', navn: 'Gjæring av maltose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:maltose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:maltose', 's:gjaer'], rate: (x) => 0.25 * gjaerFart(x) * met(x.c('aq:maltose'), 0.03), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  rx({ id: 'gjaering-glukose', navn: 'Gjæring av glukose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:glukose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:glukose', 's:gjaer'], rate: (x) => gjaerFart(x) * met(x.c('aq:glukose'), 0.02), iakttas: mestSukker('glukose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  rx({ id: 'gjaering-fruktose', navn: 'Gjæring av fruktose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:fruktose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:fruktose', 's:gjaer'], rate: (x) => 0.7 * gjaerFart(x) * met(x.c('aq:fruktose'), 0.05), iakttas: mestSukker('fruktose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  rx({ id: 'gjaering-sukrose', navn: 'Gjæring av sukker (sukrose)', type: ['enzym', 'gassutvikling'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:sakkarose', 's:gjaer'], rate: (x) => 0.45 * gjaerFart(x) * met(x.c('aq:sakkarose'), 0.03), iakttas: mestSukker('sakkarose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  rx({ id: 'gjaering-maltose', navn: 'Gjæring av maltose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:maltose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:maltose', 's:gjaer'], rate: (x) => 0.25 * gjaerFart(x) * met(x.c('aq:maltose'), 0.03), iakttas: mestSukker('maltose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
   // Enzymet klipper først midt i de lange kjedene. Da blir de til dekstriner, som gir rødbrun farge med jod, og de klippes videre til maltose.
   // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Stivelsen binder enzymet bedre enn de korte kjedene.
   // Mye fritt jod ødelegger enzymet, så reaksjonen stopper i prøvene på dryppebrettet. Et par dråper jod i et helt glass gjør lite (halv fart ved 3·10⁻⁴ mol/L, anslag).
@@ -503,6 +506,6 @@ const farger: KineticReaction[] = [
 ];
 
 export const ORGANISK: KineticReaction[] = [
-  ...ESTERE.flatMap(ester), forsaapning('triolein', 'org'), forsaapning('tristearin', 'org'), forsaapning('tristearin', 's'),
+  ...ESTERE.flatMap(ester), forsaapning('triolein', 'org'), forsaapning('emulgertfett', 'aq'), forsaapning('tristearin', 'org'), forsaapning('tristearin', 's'),
   ...alkoholer, ...paavisning, ...dnfh, ...jodoform, ...umettet, ...synteser, ...bio, ...farger,
 ];

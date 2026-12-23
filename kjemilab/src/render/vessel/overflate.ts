@@ -24,18 +24,18 @@ export function hoydeForVolum(inner: readonly P2[], n: Vector3, mL: number): num
   return (lo + hi) / 2;
 }
 
-export interface Fargesky { p: Vector3; r: number; sigma: Vector3; vy: number; alder: number; }
+export interface Fargesky { p: Vector3; r: number; sigma: Vector3; vy: number; alder: number; /** Hvor mange ganger lenger enn vanlig den holder. */ liv: number; }
 
 /** Fargefaner der dråper og stråler treffer: synker, vokser og tones ut etter hvor godt det røres. */
 export class Fargeskyer {
   readonly liste: Fargesky[] = [];
-  legg(p: Vector3, farge: readonly number[], styrke: number) {
+  legg(p: Vector3, farge: readonly number[], styrke: number, liv = 1) {
     const s = new Vector3(...([0, 1, 2].map((i) => -Math.log(Math.max(0.004, Math.min(0.999, farge[i] ?? 1))) * styrke) as [number, number, number]));
     // Dråper tett etter hverandre på samme sted mater samme sky.
     const nær = this.liste.find((q) => q.alder < 0.5 && q.p.distanceTo(p) < 0.8);
-    if (nær) { nær.sigma.lerp(s, 0.5).addScaledVector(s, 0.2); nær.alder *= 0.6; nær.r = Math.min(nær.r + 0.04, 1.2); return; }
+    if (nær) { nær.sigma.lerp(s, 0.5).addScaledVector(s, 0.2); nær.alder *= 0.6; nær.r = Math.min(nær.r + 0.04, 1.2); nær.liv = liv; return; }
     if (this.liste.length >= 6) this.liste.splice(this.liste.reduce((a, q, i, l) => (q.sigma.length() < l[a].sigma.length() ? i : a), 0), 1);
-    this.liste.push({ p: p.clone(), r: 0.32, sigma: s, vy: -5, alder: 0 });
+    this.liste.push({ p: p.clone(), r: 0.32, sigma: s, vy: -5, alder: 0, liv });
   }
   /** strom: horisontal fart (cm/s, kar-akser) i en gitt høyde, så fanene gynger med væsken. */
   steg(dt: number, omroring: number, R: number, bunn: number, strom?: (y: number) => readonly [number, number]) {
@@ -46,7 +46,7 @@ export class Fargeskyer {
       if (strom) { const [ux, uz] = strom(q.p.y); q.p.x += ux * dt; q.p.z += uz * dt; const l = Math.hypot(q.p.x, q.p.z); if (l > R * 0.9) { q.p.x *= (R * 0.9) / l; q.p.z *= (R * 0.9) / l; } }
       const r0 = q.r; q.r = Math.min(R * 1.3, q.r + dt * (0.45 + omroring * 4 + 0.7 * Math.exp(-q.alder * 2)));
       // Samme stoffmengde i større volum: halvveis mellom flate- og romfortynning ser riktig ut i en stripete sky.
-      q.sigma.multiplyScalar(Math.pow(r0 / q.r, 1.7) * Math.exp(-dt / tau * Math.min(1, q.alder)));
+      q.sigma.multiplyScalar(Math.pow(r0 / q.r, 1.7) * Math.exp(-dt / (tau * q.liv) * Math.min(1, q.alder)));
       if (omroring > 0.02) { const a = omroring * 6 * dt, c = Math.cos(a), s = Math.sin(a), x = q.p.x; q.p.x = c * x + s * q.p.z; q.p.z = c * q.p.z - s * x; }
       if (q.sigma.length() < 0.004) L.splice(i, 1);
     }

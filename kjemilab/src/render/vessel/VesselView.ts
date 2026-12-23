@@ -117,10 +117,10 @@ export class VesselView {
    * Fargefane der en dråpe eller stråle treffer. pos i verdensmeter; null = midt i flaten.
    * farge er det man ser gjennom 1 cm av skyen (lineær RGB), styrke skalerer absorpsjonen.
    */
-  addPlume(pos: Vector3 | null, farge: RGB, styrke = 1) {
+  addPlume(pos: Vector3 | null, farge: RGB, styrke = 1, liv = 1) {
     const p = pos ? this.group.worldToLocal(_p.copy(pos)).multiplyScalar(100) : _p.set(0, 0, 0);
     p.y = Math.min(pos ? p.y : 1e9, this.flate.y * 100) - 0.25;
-    this.skyer.legg(p, farge, styrke);
+    this.skyer.legg(p, farge, styrke, liv);
   }
   /** En dråpe treffer flaten i pos (verden, m) med fart m/s: krater, ring og dønning. */
   treff(pos: Vector3, mL = 0.05, fart = 1.2) { this.vaeske.treff(pos, mL, fart); }

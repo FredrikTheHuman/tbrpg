@@ -8,7 +8,7 @@ import { faregasser } from '../chem/tekst.ts';
 import { startHandling, type Driver } from './actions.ts';
 import { erBeholder, hvile, klemmeRotY, profilAv, randvolum, standardStorrelse, utstyr } from './catalog.ts';
 import { brennbart } from './catalog-ekstra.ts';
-import { losKretser } from './circuits.ts';
+import { halogenbalanse, losKretser } from './circuits.ts';
 import { oppfylt } from './conditions.ts';
 import { flyttGass, proppvolum, tetthet, tomtGlass } from './gasflow.ts';
 import { add, ENHET, klem, qMul, qY, qZ, rot, type Quat } from './geom.ts';
@@ -182,6 +182,7 @@ export class World {
     s.water /= 2;
     for (const c in s.aq) s.aq[c] = s.aq[c] / 2; // forskjellen er lagret som halvparten av (høyre − venstre)
     for (const c in a ?? {}) { const v = (s.aq[c] ?? 0) + t * a![c]; s.aq[c] = c === 'H+' ? v : Math.max(0, v); }
+    if (a) halogenbalanse(m);
     return m;
   }
   /** Miljøet blandingen sist ble regnet med. Grafikken gir det videre til Mixture.visual(). */

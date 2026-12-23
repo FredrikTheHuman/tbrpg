@@ -211,10 +211,11 @@ export class System {
 
   /** Volum i liter for den polare fasen. nw er alt vann i regnskapet (også det som er bundet som OH⁻). */
   volum(T: ArrayLike<number>, nw: number, temp: number): number {
-    let v = 0;
+    let v = 0, I = 0;
     const { f, OH, svak } = this.syreBase(T);
     for (let i = 0; i < this.nc; i++) {
       const t = T[i];
+      if (i > 0 && t > 0) I += t * this.zc[i] * this.zc[i];
       if (i > 0 || this.zc[i] === 0) v += t * this.vol[i];
       const a = this.syre[i];
       if (a && f > 0 && t > 0) v += f * t * (a.dv0 + (a.dv1 * t) / (t + nw));
@@ -232,7 +233,11 @@ export class System {
     // I nesten inntørkede løsninger gjelder ikke de (negative) volumene ved uendelig fortynning.
     let gulv = 0.75 * nw * VANN.M;
     for (let i = 1; i < this.nc; i++) gulv += 4 * Math.max(0, T[i]);
-    return Math.max(v, gulv, 1e-12) / 1000;
+    v = Math.max(v, gulv, 1e-12);
+    // Ionene tar mer plass jo flere de er (Masson og Redlich): 1,87·I^1,5 mL per liter. Leddet i nevneren er tilpasset tettheten til mettet NaCl, KCl, KI og CaCl₂ (CRC). Sterke syrer og baser har egne tall.
+    I = 500 * Math.max(0, I - 2 * Math.abs(T[0]));
+    if (I > 0.05 * v) { const q = Math.min(I / v, 20) ** 1.5; v *= 1 + (1.87e-3 * q) / (1 + 0.01 * q); }
+    return v / 1000;
   }
 
   /** Entalpi (kJ) for den polare fasen ved 298 K, relativt til grunnstoffene, og varmekapasitet J/K. */

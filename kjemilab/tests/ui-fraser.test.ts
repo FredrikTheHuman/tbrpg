@@ -327,7 +327,7 @@ ta tida => fram stoppeklokke + stoppeklokke1.gar=true
 mål massen til kolben => fram vekt + kolbe1 i vekt1 + vent 3 + les-av vekt1
 mål volumet i begeret => velg beger1: Det er 120 mL i CuSO₄.
 hvor mye er det i begeret => velg beger1: Det er 120 mL i CuSO₄.
-hvor mye veier begeret => velg beger1: Innholdet i CuSO₄ veier 127,9 g.
+hvor mye veier begeret => velg beger1: Innholdet i CuSO₄ veier 127,5 g.
 er løsningen sur => velg beger1: pH i CuSO₄ er 4,5.
 er det surt => velg beger1: pH i CuSO₄ er 4,5.
 er den basisk eller sur => velg beger1: pH i CuSO₄ er 4,5.

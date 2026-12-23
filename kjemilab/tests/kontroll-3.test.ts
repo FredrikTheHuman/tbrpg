@@ -19,7 +19,7 @@ describe('det eleven skriver', () => {
     const mettet = mix('50 mL mettet saltvann'), ti = mix('100 mL 10 % saltvann');
     expect(mettet.mol('aq:Na+') / mettet.Vp).toBeGreaterThan(5); expect(ti.mol('aq:Na+') / ti.Vp).toBeCloseTo(1.83, 1); expect(ti.mol('aq:Mg+2')).toBe(0);
   });
-  it('«te» blir ikke lest som koffein', () => { for (const q of ['100 mL te', '1 dL svart te']) { const x = tolk(q); expect(x.reagens).toBeFalsy(); expect(x.feil).toContain('Fant ikke'); } });
+  it('«te» blir ikke lest som koffein', () => { for (const q of ['100 mL te', '1 dL svart te']) { expect(tolk(q).reagens, q).toMatchObject({ sub: 'te', mL: 100 }); } }); // te er blitt et eget stoff
 });
 
 describe('fargen på løsninger har det navnet eleven ville brukt', () => {

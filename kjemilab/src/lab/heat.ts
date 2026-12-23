@@ -206,6 +206,18 @@ function digelvegg(w: World, o: Beholder, dt: number): void {
   if (Math.abs(Q) > 0.05) r.aktivTil = Math.max(r.aktivTil, w.t + 1);
 }
 
+/** Sier fra når brenneren har stått en stund like ved siden av et glass som henger i stativet, så flammen går forbi. */
+function vedSiden(w: World, o: LabObject, f: Flamme, dt: number): void {
+  const mem = w.rt(o.id).mem;
+  if (o.parent?.slot !== 'fot' || (mem.vedSiden = (mem.vedSiden ?? 0) + dt) < 8) return;
+  mem.vedSiden = 0;
+  for (const b of w.objects.values()) {
+    if (!b.mix || b.mix.isEmpty || !b.parent || !profilAv(b) || !['klemme', 'ring'].includes(w.spor(b)?.kind ?? '')) continue;
+    const q = w.verdenspunkt(b.id, [0, 0, 0]), d = avstandXZ(q, f.pos), gap = q[1] - f.pos[1];
+    if (gap > -0.02 && gap < 0.22 && d < 0.1) { w.meldSjelden(`vedsiden:${b.id}`, 600, 'info', `Flammen står ${Math.round(d * 100)} cm ved siden av ${w.navnB(b)} og varmer det ikke. Sett brenneren rett under glasset.`, b.id); return; }
+  }
+}
+
 function brennere(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater> | null>): void {
   for (const o of w.objects.values()) {
     if (o.type === 'mat') brennMat(w, o, o.state.tent ? flamme(w, o) : null, dt);
@@ -220,7 +232,8 @@ function brennere(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater
       if (o.state.rest <= 0) { o.state.tent = false; o.state.glor = false; o.state.rest = 1; w.melding('info', `${stor(w.navnB(o))} brant opp. Du får en ny.`, o.id); }
     }
     const treff = overFlamme(w, f);
-    if (!treff) continue;
+    if (!treff) { if (o.type !== 'mat') vedSiden(w, o, f, dt); continue; }
+    w.rt(o.id).mem.vedSiden = 0;
     const b = treff.o as Beholder, r = w.rt(b.id), p = profilAv(b), g = geo.get(b.id), T = b.mix.state.T;
     r.aktivTil = w.t + 3;
     if (!p || !g) { r.heatW += (GRIPER.has(b.type) ? Math.max(0.004, 80 * iTanga(b)) : 0.004) * (f.T - T) * (f.type === 'blå' ? 2 : 1.2); r.flameT = f.T; r.tentTil = w.t + 0.3; continue; } // midt i flammen

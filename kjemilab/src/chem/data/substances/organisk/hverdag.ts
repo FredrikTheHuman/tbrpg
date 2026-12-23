@@ -91,12 +91,12 @@ export const HVERDAG: Substance[] = [
   // Teknisk kalsiumhypokloritt inneholder alltid klorid. Uten det ble det ingen klorgass med syre (sikkerhetsdatablad: 65–73 % Ca(ClO)₂, resten NaCl, CaCl₂, Ca(OH)₂ og vann)
   fast({
     id: 'bassengklor', navn: 'bassengklor', trivial: ['klorgranulat', 'poolklor', 'bassengklor granulat', 'klortabletter', 'klor til basseng'], synonymer: ['pool chlorine', 'pool shock', 'HTH'], farge: '#fbfbf6', tetthet: 2.1, former: ['granulat', 'pulver'], ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS09'], H: ['H272', 'H302', 'H314', 'H400'], signal: 'Fare',
-    deler: [{ sub: 'Ca(ClO)2', g: 70 }, { sub: 'NaCl', g: 15 }, { sub: 'CaCl2', g: 4 }, { sub: 'Ca(OH)2', g: 3 }, { sub: 'H2O', g: 8 }],
+    deler: [{ sub: 'Ca(ClO)2', g: 70 }, { sub: 'NaCl', g: 23 }, { sub: 'CaCl2', g: 4 }, { sub: 'Ca(OH)2', g: 3 }],
     beskrivelse: 'Hvite korn av teknisk kalsiumhypokloritt til svømmebasseng. Gir giftig klorgass med alle syrer, også eddik og sitronsaft.',
   }),
   fast({
     id: 'klorkalk', navn: 'klorkalk', trivial: ['blekepulver', 'blekekalk'], synonymer: ['bleaching powder', 'chlorinated lime'], farge: '#fbfbf6', tetthet: 1.9, former: ['pulver'], ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS09'], H: ['H272', 'H302', 'H314', 'H400'], signal: 'Fare',
-    deler: [{ sub: 'Ca(ClO)2', g: 50 }, { sub: 'CaCl2', g: 28 }, { sub: 'Ca(OH)2', g: 14 }, { sub: 'H2O', g: 8 }],
+    deler: [{ sub: 'Ca(ClO)2', g: 50 }, { sub: 'CaCl2', g: 34 }, { sub: 'Ca(OH)2', g: 16 }],
     beskrivelse: 'Hvitt pulver av klor og lesket kalk, brukt til bleking og desinfeksjon. Gir giftig klorgass med syre.',
   }),
   fast({

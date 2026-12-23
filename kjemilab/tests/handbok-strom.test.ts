@@ -108,7 +108,11 @@ describe('strøm: elevens utregning stemmer med fysikken', () => {
     expect(les(id, 'Spenning over blå lysdiode')).toBeGreaterThan(les(id, 'Spenning over rød lysdiode') + 0.8);
   }, TID);
 
-  test('sikringen holder ved tre pærer, går ved fire og ved kortslutning', () => { expect(kjor('sikring-kortslutning').felt['sikring.rok'].slice(0, 5)).toEqual([0, 0, 1, 0, 1]); }, TID);
+  test('sikringen på 0,5 A (F) holder med én pære, og går ved 1,7 A og ved kortslutning', () => {
+    // IEC 60127-2 (F): minst 60 min ved 1,5 · In, 0,05–2 s ved 2,75 · In og 0,01–0,3 s ved 4 · In. Fire pærer er 3,3 · In.
+    expect(kjor('sikring-kortslutning').felt['sikring.rok'].slice(0, 5)).toEqual([0, 0, 1, 0, 1]);
+    expect((4 * les('sikring-kortslutning', 'Strøm med 1 pære')) / 0.5).toBeGreaterThan(2.75);
+  }, TID);
 
   test('sitronene og de galvaniske cellene: spenningene legges sammen i serie', () => {
     naer(les('sitronbatteri', 'Spenning, fire sitroner i serie'), 4 * les('sitronbatteri', 'Spenning, én sitron'), 3);

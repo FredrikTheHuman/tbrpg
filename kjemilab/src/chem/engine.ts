@@ -1266,7 +1266,7 @@ function gassutveksling(m: Mixture, x: Trinn): void {
         x.bobleMol += dn; x.kilde = s.solids.some((l) => l.susp < 0.5) ? 'faststoff' : 'bulk';
         q.p *= 1 - dn / q.n; q.n -= dn;
         x.aktiv = true;
-        if (q.p > 0.1 * sum) meldGass(m, q.gass, dn);
+        if (q.p > (q.gass === 'N2' ? 0.5 : 0.1) * sum) meldGass(m, q.gass, dn); // luft som blir med i andre bobler, er ikke noe funn
       }
     }
   }

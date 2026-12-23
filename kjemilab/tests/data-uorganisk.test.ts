@@ -280,7 +280,7 @@ describe('stoffkort', () => {
       if (s.fase === 's') { expect(s.former.length > 0 || !!s.losning?.konsentrert, s.id).toBe(true); // uten form: selges bare som løsning (NaClO)
         for (const f of s.former) expect(FORM.has(f), `${s.id} ${f}`).toBe(true); }
       if (s.fase !== 'g' && s.id !== 'Ag2SO3') expect(s.tetthet, s.id).toBeGreaterThan(0.4);
-      if (s.fase === 'l') { expect(s.kp, s.id).toBeDefined(); expect(s.dHvap, s.id).toBeGreaterThan(20); }
+      if (s.fase === 'l') { expect(s.kp, s.id).toBeDefined(); expect(s.dHvap, s.id).toBeGreaterThan(s.hylleT === undefined ? 20 : 5); } // flytende nitrogen: 5,57
       if (s.smp !== undefined && s.kp !== undefined) expect(s.kp, s.id).toBeGreaterThan(s.smp);
     }
   });

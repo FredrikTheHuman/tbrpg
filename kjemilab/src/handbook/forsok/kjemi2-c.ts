@@ -1109,9 +1109,10 @@ const BLYAKKUMULATOR: Forsok = {
         { a: 'vent', s: 60, fart: 10 },
         les('volt', 'Tomgangsspenning'),
       ],
-      observer: 'Voltmeteret viser omtrent 2 V, mye mer enn du får av kobber og sink.',
+      observer: 'Voltmeteret viser 1,9–2,0 V, mye mer enn du får av kobber og sink. I et bilbatteri er syra sterkere, og da er det 2,1 V per celle.',
       ferdig: og({ t: 'tid', s: 20 }, viser('volt', 1.8, 2.3)),
-      forvent: [{ hva: 'Tomgangsspenningen er 1,95–2,10 V', c: viser('volt', 1.95, 2.1) }],
+      // 1,0 mol/L er 9,2 % syre. Craig og Vinal (1940, J. Res. NBS 24, 475), tabell 3: 1,908 V ved 7,44 % og 1,961 V ved 14,72 %, altså 1,92 V i likevekt. Rett etter lading er den litt høyere.
+      forvent: [{ hva: 'Tomgangsspenningen er 1,90–2,00 V', c: viser('volt', 1.9, 2) }],
     },
     {
       tekst: 'Koble motstanden på 10 Ω mellom platene, og start klokka. Les av spenningen hvert 20. sekund. Stopp klokka og koble fra når spenningen er under 1 V.',

@@ -42,8 +42,8 @@ const haloform = HALOFORM.map(({ a, navn, st, k, Ea, alk }) => rx({
 
 // ------------------------------------------------------------------ sølvpuss, blekk og slim
 
-/** Hvor godt overflatestoffet dekker oljedråpene (0–1). Kalk og syre tar bort såpa. */
-const tensid = (x: RateCtx) => met(tot(x, 'aq:dodekylsulfat-') + x.c('aq:oleat-') + x.c('aq:palmitat-') + x.c('aq:stearat-') + 20 * tot(x, 'aq:kasein-2'), 2e-3);
+/** Hvor godt overflatestoffet dekker oljedråpene (0–1). Kalk og syre tar bort såpa, og i mye salt eller lut skiller den seg ut. */
+const tensid = (x: RateCtx) => (1 / (1 + ((tot(x, 'aq:Na+') + tot(x, 'aq:K+')) / 0.7) ** 4)) * met(tot(x, 'aq:dodekylsulfat-') + x.c('aq:oleat-') + x.c('aq:palmitat-') + x.c('aq:stearat-') + 20 * tot(x, 'aq:kasein-2'), 2e-3);
 const diverse: KineticReaction[] = [
   // Aluminium og sølvsulfid i kontakt, med ionene i løsningen som strømvei. Et svart belegg er borte på et par minutter nær 100 °C og på timer i kaldt vann (anslag).
   rx({
@@ -71,7 +71,7 @@ const diverse: KineticReaction[] = [
   // Katekolgrupper binder jern(III) så sterkt at jern(II) oksideres av lufta på sekunder også i svakt sur løsning
   rx({
     id: 'jerngallus', navn: 'Jern og garvestoff blir blekk', type: ['redoks', 'kompleks'], stoich: { 'aq:Fe+2': -4, 'aq:O2': -1, 'aq:H+': -4, 'aq:Fe+3': 4, H2O: 2 }, krever: ['aq:Fe+2', 'aq:gallat-', 'aq:O2'],
-    rate: (x) => 1500 * x.V * tot(x, 'aq:Fe+2') * tot(x, 'aq:gallat-') * x.c('aq:O2') * terskel(x.pH, 4.2, 0.35) * x.arr(45),
+    rate: (x) => 6000 * x.V * tot(x, 'aq:Fe+2') * tot(x, 'aq:gallat-') * x.c('aq:O2') * terskel(x.pH, 4.2, 0.35) * x.arr(45),
     iakttas: (x) => (x.c('aq:Fegallat') > 2e-5 ? undefined : null),
     observasjon: 'Løsningen mørkner til blåsvart.', forklaring: 'Garvestoffer (gallussyre) binder jern(III) i et blåsvart kompleks. Er jernet jern(II), oksiderer oksygen fra lufta det først. Slik ble jerngallusblekk laget i over tusen år, og derfor blir teen svart av jerntabletter.',
   }),

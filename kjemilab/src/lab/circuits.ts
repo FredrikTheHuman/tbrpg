@@ -101,6 +101,20 @@ const helning = (l: Ledd, E: number): number => {
   return ((dp - dq) * n - (p - q) * (dp / l.La + dq / l.Lk)) / (n * n);
 };
 
+/** X₂ + H₂O ⇌ XO⁻ + X⁻ + 2H⁺. */
+export const HALOGEN = [{ X2: 'Cl2', XO: 'ClO-', X: 'Cl-', K: 1.33e-11 }, { X2: 'Br2', XO: 'BrO-', X: 'Br-', K: 7.8e-18 }] as const;
+/** Setter klor og brom i likevekt med vannet. Armene i et U-rør har hver sin pH, og halogenet er gult eller oransje bare der det er surt. */
+export function halogenbalanse(m: Mixture): void {
+  const s = m.state.aq;
+  for (const p of HALOGEN) {
+    const n = (s[p.X2] ?? 0) + (s[p.XO] ?? 0); if (n < 1e-7 * m.Vp) continue;
+    const X2 = s[p.X2] ?? 0, XO = s[p.XO] ?? 0, X = s[p.X] ?? 0, H = s['H+'] ?? 0;
+    const sett = (x: number) => { s[p.X2] = x; s[p.XO] = n - x; s[p.X] = Math.max(0, X + X2 - x); s['H+'] = H + 2 * (X2 - x); return m.conc(`aq:${p.XO}`) * m.conc(`aq:${p.X}`) * m.conc('aq:H+') ** 2 - p.K * m.conc(`aq:${p.X2}`); };
+    let lo = 0, hi = n; for (let i = 0; i < 14; i++) { const x = 0.5 * (lo + hi); if (sett(x) > 0) lo = x; else hi = x; } // for mye XO⁻: mer X₂
+    sett(0.5 * (lo + hi));
+  }
+}
+
 // ---------------------------------------------------------------- halvreaksjonene på en elektrode
 
 const erMetall = (r: string) => !!substance.get(r)?.metallisk || !!H2_I0[r];
@@ -188,8 +202,8 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
     // Nær flaten er det alltid litt Cu⁺, og nesten alt er bundet til klorid.
     const Cl = m.conc('aq:Cl-'), cu1 = c.id === 'Cu+/Cu' ? 1e-5 / (1 + 2.6e5 * Cl ** 2 + 5.6e4 * Cl ** 3) : 0;
     ut.push({ c, E: cu1 ? c.E0 + Math.log(Math.max(m.conc('aq:Cu+'), cu1)) / f : metallpar ? metallpotensial(c, m) : nernst(c, konk, T, pH), i0, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa, fk, La: Math.max(La, 1e-15), Lk: Math.max(Lk, 1e-15), I: 0, I1: 0, Q: 0,
-      // Et fast produkt som ikke finnes på elektroden ennå, dannes først over likevektspotensialet. Sølv i kloridløsning går ikke over til AgCl av seg selv.
-      ...(fa && !fk && Object.keys(c.ox).some((r) => r.startsWith('s:')) ? { egen: { i0, sa: (c.n / 2) * f } } : {}) });
+      // Et fast stoff har aktivitet 1 uansett hvor lite det er av det. Det dannes derfor bare over likevektspotensialet og forbrukes bare under det.
+      ...(fa && Object.keys(c.ox).some((r) => r.startsWith('s:')) ? { egen: { i0, sa: (c.n / 2) * f }, terskel: true } : {}) });
   }
 
   let kat = 1, ventil = Infinity; // et tett oksidlag leder dårlig, så lite kan reduseres på det
@@ -550,7 +564,13 @@ function elektrodene(w: World, k: Krets, dt: number): void {
     for (const x of ['el:anode', 'el:katode']) if (mm[x]) { mm[x] *= Math.exp((-dt * (1 + 40 * w.rt(id).stir)) / 90); if (Math.abs(mm[x]) < 1e-9) delete mm[x]; }
     if (a) for (const x in a) { // forskjellen mellom armene jevnes ut sakte ved diffusjon, raskt ved omrøring
       a[x] *= Math.exp(-dt / 5400 - (dt * w.rt(id).stir) / 4);
-      if (x !== 'H+') { const h = (v.mix.state.aq[x] ?? 0) / 2; a[x] = klem(a[x], -h, h); }
+      if (x !== 'H+') {
+        const h = (v.mix.state.aq[x] ?? 0) / 2, over = a[x] - klem(a[x], -h, h);
+        // Halogenet som har reagert med vannet, er fortsatt i den samme armen, som X⁻, XO⁻ og 2H⁺ (og motsatt vei).
+        const p = Math.abs(over) > 1e-12 ? HALOGEN.find((q) => q.X2 === x || q.XO === x) : undefined;
+        if (p) { const r = p.X2 === x ? 1 : -1, legg = (k: string, dn: number) => { a[k] = (a[k] ?? 0) + dn; }; legg(p.X2 === x ? p.XO : p.X2, over); legg(p.X, r * over); legg('H+', 2 * r * over); }
+        a[x] -= over;
+      }
     }
   }
   const med = new Set(k.el.map((e) => e.o));

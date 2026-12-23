@@ -152,7 +152,7 @@ describe('i kjemimotoren', () => {
   it.each([['etansyre', 2.88], ['metansyre', 2.38], ['sitronsyre', 2.07], ['askorbinsyre', 2.6], ['melkesyre', 2.43]])('0,1 mol/L %s har pH %d', (id, pH) => { expect(Math.abs(Mixture.fraReagens({ sub: id, M: 0.1, mL: 50 }).pH! - pH)).toBeLessThan(0.1); });
   it('løsningene i skapet er stabile: ingenting felles ut når de helles opp', () => {
     const feil: string[] = [];
-    for (const s of ORGANISKE) if (s.blanding && s.fase === 'l' && !TORRE.includes(s.id)) {
+    for (const s of ORGANISKE) if (s.blanding && s.fase === 'l' && !TORRE.includes(s.id) && !s.blanding.deler.some((d) => d.form)) { // kulturmelk og magnesiamelk er grums med vilje
       const m = new Mixture(); m.add({ sub: s.id, mL: 50 });
       for (let i = 0; i < 100; i++) for (const e of m.step(0.2, { ...ENV, stir: 0 }).events) if (e.kind !== 'gass') feil.push(`${s.id}: ${e.tekst}`);
       if (m.state.solids.length) feil.push(s.id + ' har fast stoff');

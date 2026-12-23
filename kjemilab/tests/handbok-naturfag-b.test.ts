@@ -33,6 +33,14 @@ const EKSTRA: Record<string, (r: Rapport, w: World) => void> = {
     expect(forhold).toBeGreaterThan(1.9);
     expect(forhold).toBeLessThan(2.3);
   },
+  'elektrolyse-kobberklorid': (r) => {
+    // Kobberet er forskjellen mellom to veiinger, og skal passe med Faradays lov: 300 C gir 0,099 g. Vekta viser 0,01 g.
+    const ren = malt(r, 'Stav 1, ren'), belagt = malt(r, 'Stav 1 med kobber'), slutt = malt(r, 'Stav 1 til slutt');
+    expect(belagt - ren).toBeGreaterThan(0.085);
+    expect(belagt - ren).toBeLessThan(0.115);
+    expect(slutt).toBeLessThan(belagt);
+    expect(slutt).toBeGreaterThan(ren);
+  },
   'reaksjonsfart-kalkstein': (r) => {
     // Dobbelt så sterk syre skal gi omtrent dobbelt så stort tap på samme tid.
     const forhold = (malt(r, 'Marmorbiter 1') - malt(r, '2 M biter, 480 s')) / (malt(r, 'Marmorbiter 2') - malt(r, '1 M biter, 480 s'));

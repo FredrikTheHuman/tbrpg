@@ -99,7 +99,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | N05 | `jern-og-svovel` | Jern og svovel: fra blanding til forbindelse | Kjemiske reaksjoner | 25 min | 2 |
 | N06 | `alkalimetaller-i-vann` | Litium, natrium og kalium i vann | Periodesystemet | 15 min | 2 |
 | N07 | `flammefarger` | Flammefarger | Atommodellen | 20 min | 1 |
-| N08 | `stearinlys-forbrenning` | Hva brenner i et stearinlys? | Forbrenning | 25 min | 1 |
+| N08 | `stearinlys-forbrenning` | Hva brenner i et telys? | Forbrenning | 25 min | 1 |
 | N09 | `massebevaring` | Bevares massen? | Kjemiske reaksjoner | 30 min | 1 |
 | N10 | `rodkal-indikator` | Rødkål som syre–base-indikator | Syrer og baser | 30 min | 1 |
 | N11 | `noytralisasjon-koksalt` | Nøytralisasjon: fra syre og base til koksalt | Syrer og baser | 40 min | 2 |
@@ -278,22 +278,22 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Hensikt.** Vise forskjellen på en blanding og en kjemisk forbindelse.
 **Utstyr.** `morter`; `vekt`; `urglass`; `reagensror` ×2; `stativ`; `klemme`; `bunsenbrenner`; `lighter`; `magnet`; `spatel`; glassull
 **Kjemikalier.**
-- `Fe` pulver 2,80 g
-- `S` pulver 1,60 g
+- `Fe` pulver 1,40 g
+- `S` pulver 0,80 g
 - `HCl` 2,0 M, noen dråper (lærerprøve i avtrekk)
 **Framgangsmåte → observasjon.**
-1. Vei 2,80 g jernpulver og 1,60 g svovel og rør dem forsiktig sammen. → Grågul blanding der begge stoffene synes.
+1. Vei 1,40 g jernpulver og 0,80 g svovel og rør dem forsiktig sammen. → Grågul blanding der begge stoffene synes.
 2. Før magneten, pakket i papir, over litt av blandingen. → Jernet trekkes ut; svovelet blir igjen.
 3. Fyll resten i et reagensrør, legg en løs dott glassull i åpningen og fest det i stativet. Varm opp bunnen kraftig til det gløder. → Svovelet smelter (115 °C), blir brunt, og en rødglødende sone starter.
 4. Ta brenneren bort. → Gløden brer seg gjennom hele blandingen av seg selv.
 5. La røret bli kaldt og ta ut klumpen. Prøv magneten. → Svartgrått, sprøtt stoff som en svak magnet ikke trekker. En sterk magnet kan likevel få tak: naturlig jernsulfid har litt jernunderskudd og er svakt magnetisk, og noe jern kan være uforbrukt.
 6. Lærer: drypp saltsyre på et lite korn i avtrekk. → Lukt av råtne egg (H₂S).
 **Ligninger.** `Fe(s) + S(s) → FeS(s)` ; `FeS(s) + 2H⁺(aq) → Fe²⁺(aq) + H₂S(g)`
-**Regneeksempel.** n(Fe) = 2,80/55,85 = 50,1 mmol; n(S) = 1,60/32,06 = 49,9 mmol, forhold 1 : 1. m(FeS) = 49,9 mmol · 87,9 g/mol = **4,39 g**. Frigjort energi ≈ 0,0499 mol · 100 kJ/mol = 5,0 kJ.
+**Regneeksempel.** n(Fe) = 1,40/55,85 = 25,1 mmol; n(S) = 0,80/32,06 = 25,0 mmol, forhold 1 : 1. m(FeS) = 25,0 mmol · 87,9 g/mol = **2,2 g**. Frigjort energi ≈ 0,025 mol · 100 kJ/mol = 2,5 kJ.
 **HMS.** Vernebriller, avtrekk. Brennende svovel gir SO₂; tett røret løst med glassull. H₂S er svært giftig, bare et fnugg. **Avfall.** Jernsulfid samles som fast avfall; aldri i syreavfall.
 **Spørsmål.** Hvordan vet du at det er skjedd en kjemisk reaksjon? → Nytt stoff med nye egenskaper, varme frigjøres, og stoffene kan ikke lenger skilles med magnet. ;; Hvorfor fortsetter gløden? → Reaksjonen er eksoterm og leverer aktiveringsenergien til neste lag.
 **Feilkilder.** Overskudd av jern gir fortsatt magnetisk produkt. Svovel damper av ved for sterk oppvarming.
-**Sjekk.** start krever T > ~450 K · etterpå m(s:FeS) = 4,4 g ± 5 %, s:Fe og s:S ≈ 0 · selvgående etter tenning (glod > 750 K).
+**Sjekk.** start krever T > ~450 K · etterpå m(s:FeS) = 2,2 g ± 5 %, s:Fe og s:S ≈ 0 · selvgående etter tenning (glod > 750 K).
 **Kilde.** [RSC-FES] og [MAINE-FES] (søkesammendrag: masseforhold 7 : 4, magnetprøven), [EGEN]
 
 ### N06 · `alkalimetaller-i-vann` · Litium, natrium og kalium i vann
@@ -305,18 +305,18 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - `fenolftalein` 10 dråper
 - `Li` biter 0,050 g
 - `Na` biter 0,050 g (terning på knapt 4 mm)
-- `K` biter 0,050 g
+- `K` biter 0,020 g (terning på knapt 3 mm)
 **Framgangsmåte → observasjon.**
 1. Fyll karet med 1,0 L vann, tilsett 10 dråper fenolftalein og sett verneskjoldet foran. → Fargeløs løsning.
 2. Slipp litiumbiten på vannet. → Flyter (0,53 g/cm³) og bruser rolig, uten å smelte (smp. 181 °C). Rosa striper der den går.
 3. Slipp natriumbiten på vannet. → Smelter til en blank kule (smp. 98 °C) som farer fresende rundt på overflaten i 5–15 s. Tar normalt ikke fyr når den kan bevege seg fritt.
 4. Slipp kaliumbiten på vannet. → Tar fyr straks med **fiolett** flamme, freser rundt og ender ofte med et lite smell. Vannet er nå kraftig rosa.
 **Ligninger.** `2Li(s) + 2H₂O(l) → 2Li⁺(aq) + 2OH⁻(aq) + H₂(g)` ; `2Na(s) + 2H₂O(l) → 2Na⁺(aq) + 2OH⁻(aq) + H₂(g)` ; `2K(s) + 2H₂O(l) → 2K⁺(aq) + 2OH⁻(aq) + H₂(g)`
-**Regneeksempel.** 0,050 g Na = 2,17 mmol gir 1,09 mmol H₂ = 27 mL, og [OH⁻] = 2,17·10⁻³ M i 1 L, altså **pH 11,3**. Samme masse K gir 16 mL og pH 11,1; Li gir 88 mL og pH 11,9.
+**Regneeksempel.** 0,050 g Na = 2,17 mmol gir 1,09 mmol H₂ = 27 mL, og [OH⁻] = 2,17·10⁻³ M i 1 L, altså **pH 11,3**. 0,050 g Li gir 88 mL, og 0,020 g K gir 6 mL. Med alle tre i samme vann blir pH 12,0.
 **HMS.** Verneskjold og vernebriller til alle, 2 m avstand. Aldri større biter. Metallene oppbevares under parafinolje. **Avfall.** Metallrester løses i propan-2-ol. Løsningen nøytraliseres og helles i vasken.
 **Spørsmål.** Hvorfor øker reaktiviteten nedover? → Ytterelektronet er lenger fra kjernen og bedre skjermet, så det avgis lettere. ;; Hvilken gass brenner? → Hydrogen. Kaliumatomer farger flammen fiolett.
 **Feilkilder.** Hvit oksidskorpe forsinker starten; skjær friske flater. Såperester gjør at natrium kan feste seg og antennes.
-**Sjekk.** n(g:H2) = 3,60 / 1,09 / 0,64 mmol for Li / Na / K · pH etter alle tre ≈ 12,0–12,1 · fart K > Na > Li · bare K antennes.
+**Sjekk.** n(g:H2) = 3,60 / 1,09 / 0,26 mmol for Li / Na / K · pH etter alle tre ≈ 12,0–12,1 · fart K > Na > Li · bare K antennes.
 **Kilde.** [EGEN], smeltepunkter fra [CHEMICALS]
 
 ### N07 · `flammefarger` · Flammefarger
@@ -345,26 +345,26 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Sjekk.** `flammefarge` for Li, Na, K, Ca, Sr, Ba, Cu stemmer med navnene over.
 **Kilde.** [NDLA-38651] [UIO-FLAMME]
 
-### N08 · `stearinlys-forbrenning` · Hva brenner i et stearinlys?
+### N08 · `stearinlys-forbrenning` · Hva brenner i et telys?
 **Nivå** naturfag · **Tema** Forbrenning · **Mål** KM13861, KM13854, KM13881 · **Tid** 25 min · **Vanskegrad** 1
 **Hensikt.** Påvise forbrenningsproduktene og vise at lyset bruker oksygen.
-**Utstyr.** `stearinlys`; `lighter`; `begerglass` 250, 600; `stoppeklokke`; `reagensror` ×1; `drapeteller`; `vekt`
+**Utstyr.** `telys`; `lighter`; `begerglass` 250 ×3, 600; `stoppeklokke`; `spatel`; `malesylinder` 10; `reagensflaske`; `vekt`
 **Kjemikalier.**
-- `oktadekansyre` (oktadekansyre, stearin) i lyset
+- parafin (regnet som C₂₅H₅₂) i lyset
 - `kalkvann` 10 mL
 - `CuSO4` pulver 0,2 g (vannfritt, hvitt; påviser vann)
 **Framgangsmåte → observasjon.**
-1. Tenn lyset, vei det, la det brenne i 5 min og vei igjen. → Stearin smelter og suges opp i veken. Massen synker 0,3–0,6 g (typisk).
+1. Tenn lyset, vei det, la det brenne i 5 min og vei igjen. → Parafinen smelter og suges opp i veken. Massen synker ca. 0,26 g.
 2. Hold et tørt 250 mL begerglass med romtemperatur opp ned over flammen i 5 s. → Dugg på glasset. (Et glass rett fra kjøleskapet dugger av seg selv.)
 3. Tørk av dugget med vannfritt kobbersulfat. → Det hvite pulveret blir blått: dugget er vann.
 4. Hold begerglasset opp ned over flammen i 15 s, snu det, hell i 10 mL kalkvann med en gang og sving rundt i 20 s. → Kalkvannet blir blakket: CO₂.
-5. Sett et 600 mL begerglass over lyset og ta tiden. Gjenta med 250 mL. → Flammen krymper og slukner etter ca. 12–24 s (600 mL) og 5–12 s (250 mL). Målt i skoleforsøk: 16–19 s i 600 mL.
-**Ligninger.** `C₁₈H₃₆O₂(s) + 26O₂(g) → 18CO₂(g) + 18H₂O(g)` ; `CuSO₄(s) + 5H₂O(l) → CuSO₄·5H₂O(s)` ; `Ca²⁺(aq) + 2OH⁻(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)`
-**Regneeksempel.** 0,50 g stearin = 1,76 mmol krever 45,7 mmol O₂ = 1,12 L O₂, altså ca. **5,3 L luft**. I et 600 mL glass slukner lyset når O₂ har falt fra 21 % til ca. 16 %; da er bare 13 mg stearin brukt.
-**HMS.** Vernebriller ved kalkvann. Langt hår samles. **Avfall.** Vasken; stearin i restavfall.
-**Spørsmål.** Hva er det egentlig som brenner? → Stearindamp. Tenner du på røyken like etter at lyset er slukket, hopper flammen ned til veken. ;; Er alt oksygenet brukt opp når lyset slukner? → Nei, rundt 16 % er igjen.
+5. Sett et 600 mL begerglass over lyset og ta tiden. Gjenta med 250 mL. → Flammen krymper og slukner etter ca. 27 s (600 mL) og 13 s (250 mL). Et stearinlys brenner fortere: Målt i skoleforsøk 16–19 s i 600 mL.
+**Ligninger.** `C₂₅H₅₂(g) + 38O₂(g) → 25CO₂(g) + 26H₂O(g)` ; `CuSO₄(s) + 5H₂O(l) → CuSO₄·5H₂O(s)` ; `Ca²⁺(aq) + 2OH⁻(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)`
+**Regneeksempel.** 0,26 g parafin = 0,74 mmol krever 28 mmol O₂ = 0,69 L O₂, altså ca. **3,3 L luft**. I et 600 mL glass slukner lyset når O₂ har falt fra 21 % til ca. 16 %; da er bare 11 mg parafin brukt.
+**HMS.** Vernebriller ved kalkvann. Langt hår samles. **Avfall.** Vasken; lysrester i restavfall.
+**Spørsmål.** Hva er det egentlig som brenner? → Parafindamp. Tenner du på røyken like etter at lyset er slukket, hopper flammen ned til veken. ;; Er alt oksygenet brukt opp når lyset slukner? → Nei, rundt 16 % er igjen.
 **Feilkilder.** Fuktig glass. CO₂ fra pusten blakker også kalkvann.
-**Sjekk.** flamme slukner ved p(O2) ≈ 0,16 bar · n(CO2):n(H2O) = 1 : 1 · s:CuSO4 → s:CuSO4_5H2O · kalkvann i glasset: s:CaCO3 > 2 mg.
+**Sjekk.** flamme slukner ved p(O2) ≈ 0,16 bar · n(CO2):n(H2O) = 25 : 26 · s:CuSO4 → s:CuSO4_5H2O · kalkvann i glasset: s:CaCO3 > 2 mg.
 **Kilde.** [EGEN]
 
 ### N09 · `massebevaring` · Bevares massen?
@@ -519,7 +519,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Kjemikalier.**
 - `rodvin` 12 volum-%, 100 mL
 - kokesteiner (`SiO2` biter) 3 stk
-- `solsikkeolje` 300 mL til oljebad, 60 °C fra start
+- `solsikkeolje` 200 mL til oljebad
 **Framgangsmåte → observasjon.**
 1. Hell 100 mL rødvin og tre kokesteiner i rundkolben. Sett sammen apparatet og slå på kjølevannet nederst i kjøleren. → Mørkerød væske.
 2. Varm til koking. → Koker ved ca. **91–92 °C**, ikke ved 78 °C. Damptemperaturen øverst stiger brått til 80–85 °C når dampen når fram, og videre til 86–90 °C etter 20 mL.
@@ -527,7 +527,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 4. Stopp etter 20 mL. → Vinen i kolben er fortsatt rød.
 5. Hell 2 mL fra hver sylinder i en skål og tenn på. → Fraksjon 1 brenner med blå, nesten usynlig flamme. Fraksjon 2 brenner dårligere eller ikke i det hele tatt.
 **Ligninger.** `C₂H₅OH(l) → C₂H₅OH(g)` ; `C₂H₅OH(g) + 3O₂(g) → 2CO₂(g) + 3H₂O(g)`
-**Regneeksempel.** 100 mL vin med 12 volum-% inneholder 12,0 mL = 9,5 g etanol (0,206 mol). Beregnet enkel destillasjon: de første 10 mL holder ca. **54 volum-%**; etter 20 mL er 78 % av etanolen over, med samlet styrke ca. 47 volum-%.
+**Regneeksempel.** 100 mL vin med 12 volum-% inneholder 12,0 mL = 9,5 g etanol (0,206 mol). Beregnet enkel destillasjon: de første 10 mL holder ca. **53 volum-%**; etter 20 mL er 76 % av etanolen over, med samlet styrke ca. 46 volum-%.
 **HMS.** Vernebriller. Etanoldamp er meget brannfarlig: bruk varmeplate, ikke åpen flamme. Destillatet skal aldri drikkes; hjemmebrenning er forbudt etter alkoholloven. **Avfall.** Små mengder i vasken med mye vann.
 **Spørsmål.** Hvorfor blir ikke destillatet ren etanol? → Vann fordamper også. Etanol og vann danner dessuten en azeotrop på 95,6 masse-%. ;; Hvorfor følger ikke rødfargen med? → Fargestoffene er store, lite flyktige molekyler.
 **Feilkilder.** For rask koking gir vannrikt destillat. Lekkasjer i slipene.
@@ -537,7 +537,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N16 · `papirkromatografi` · Papirkromatografi av konditorfarger
 **Nivå** naturfag · **Tema** Separasjon · **Mål** KM13854, KM13880, KM6218 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Skille fargestoffene i en grønn konditorfarge og beregne Rf-verdier.
-**Utstyr.** `begerglass` 400; `kromatografipapir`; `drapeteller`; `glasstav`; `stoppeklokke`; `urglass`
+**Utstyr.** `begerglass` 400; `kromatografipapir`; `kapillarror` ×4 (ett til hver farge); `glasstav`; `stoppeklokke`; `urglass`
 **Kjemikalier.**
 - `tartrazin` (E102, gul) 1 % løsning, 1 liten flekk
 - `briljantblatt` (E133, blå) 1 % løsning, 1 liten flekk
@@ -570,7 +570,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 2. Tilsett 30 mL vann og rør i 2 min. → Saltet løses; sanden synker. Temperaturen faller 2–3 grader.
 3. Filtrer, og skyll sanden med 10 mL vann. → Klart, fargeløst filtrat. Sanden ligger igjen i filteret.
 4. Damp inn filtratet i skåla. Skru ned varmen når det begynner å sprute. → Hvite saltkrystaller.
-5. Tørk begge deler og vei. → Ca. 5 g av hver.
+5. Tørk begge deler og vei. Vei skåla og et tørt filterpapir på forhånd, og trekk fra. → Ca. 5 g av hver.
 **Ligninger.** `NaCl(s) → Na⁺(aq) + Cl⁻(aq)` ; `Na⁺(aq) + Cl⁻(aq) → NaCl(s)`
 **Regneeksempel.** Løseligheten av NaCl er 36 g per 100 g vann ved 20 °C. 5,0 g krever minst 5,0/0,36 = **14 g vann**. Å fordampe 40 g vann fra 20 °C krever 40 · (4,18 · 80 + 2257) J ≈ 104 kJ.
 **HMS.** Vernebriller under inndamping. **Avfall.** Restavfall og vask.
@@ -591,11 +591,11 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Framgangsmåte → observasjon.**
 1. Sett 250 mL-sylinderen i karet. Hell i 20 mL 20 % H₂O₂ og 10 mL oppvaskmiddel, og bland rolig. → Klar, seig væske.
 2. Løs 15 g kaliumjodid i 10 mL vann på 50 °C. → Glasset blir kaldt (oppløsningen er endoterm). Med kaldt vann havner løsningen under 0 °C, og reaksjonen starter tregt.
-3. Hell jodidløsningen raskt i sylinderen og trekk hånda bort. → En tykk skumsøyle skyter opp i løpet av 10–20 s og renner over. Det damper av skummet, som er gulbrunt av jod.
+3. Hell jodidløsningen raskt i sylinderen og trekk hånda bort. → En tykk skumsøyle skyter opp i løpet av 10–20 s og renner over. Det damper av skummet, som er gult til gulbrunt av jod.
 4. Før en glødende flis inn i skummet. → Den blusser opp.
 **Ligninger.** `H₂O₂(aq) + I⁻(aq) → H₂O(l) + IO⁻(aq)` ; `H₂O₂(aq) + IO⁻(aq) → H₂O(l) + I⁻(aq) + O₂(g)` ; `2H₂O₂(aq) → 2H₂O(l) + O₂(g)`
 **Regneeksempel.** n(H₂O₂) = 6,3 · 0,020 = 0,126 mol gir 0,063 mol O₂ = **1,5 L** gass, som er 6 ganger volumet av sylinderen. Varme: 0,126 mol · 94,7 kJ/mol = 11,9 kJ, nok til å varme blandingen 50–70 grader.
-**HMS.** Vernebriller, hansker og verneskjold. 20 % H₂O₂ gir alvorlig øyeskade og bleker hud. Skummet er varmt og farger klær. **Avfall.** Skylles i vasken med mye vann.
+**HMS.** Vernebriller, hansker og verneskjold. 20 % H₂O₂ gir alvorlig øyeskade, er farlig å svelge og bleker hud. Kaliumjodid må ikke svelges: mye jodid skader skjoldbruskkjertelen. Skummet er varmt og farger klær. **Avfall.** Skylles i vasken med mye vann.
 **Spørsmål.** Hva gjør jodidionene? → De er katalysator: brukes i første trinn og dannes igjen i andre. ;; Hvorfor blir reaksjonen raskere og raskere? → Varmen øker temperaturen og dermed farten. ;; Hva er i boblene? → Oksygen (og litt vanndamp).
 **Feilkilder.** Gammelt peroksid. For lite såpe gir sprut i stedet for skum.
 **Sjekk.** 90 % av H₂O₂ omsatt etter 10–25 s · T_maks 65–95 °C · n(g:O2) = 63 mmol ± 5 % · skum > 500 mL.
@@ -626,18 +626,18 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N20 · `elektrolyse-kobberklorid` · Elektrolyse av kobber(II)klorid
 **Nivå** naturfag · **Tema** Elektrokjemi · **Mål** KM13861, KM13864, KM6214 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Spalte et salt i grunnstoffene det er laget av.
-**Utstyr.** `begerglass` 250; `elektrode` ×2 (C); `stromforsyning`; `multimeter`; `stoppeklokke`; `lakmuspapir`; `vekt`
+**Utstyr.** `begerglass` 250; `elektrode` ×2 (C); `stromforsyning`; `multimeter`; `stoppeklokke`; `lakmuspapir`; `vekt`; `malesylinder` 100; `sproyteflaske`
 **Kjemikalier.**
 - `CuCl2_2H2O` 0,50 M, 100 mL (8,52 g til 100 mL)
 **Framgangsmåte → observasjon.**
 1. Hell 100 mL løsning i begeret. Sett i to karbonstaver som ikke berører hverandre. → Blågrønn løsning.
 2. Vei katodestaven tørr, koble til 3–4 V likestrøm og juster til 0,25 A. → Rødbrunt belegg på minuspolen med det samme. Bobler på plusspolen.
-3. Lukt forsiktig ved å vifte, og hold fuktig lakmuspapir over plusspolen. → Svømmehall-lukt. Papiret blir først rødt og **blekes** så hvitt.
-4. Slå av etter 20 min. Skyll, tørk og vei katoden. → Kobberfarget lag, ca. 0,10 g.
-5. Bytt polene og slå på i 5 min. → Kobberet forsvinner fra den ene staven og legger seg på den andre. I så mye klorid går det meste ut som kobber(I), CuCl₂⁻, og da løses det opptil dobbelt så mye kobber per coulomb.
+3. Hold fuktig, blått lakmuspapir over plusspolen i avtrekket. Lukt ikke på gassen. → Papiret blir først rødt og **blekes** så hvitt. Det er blekingen som viser klor.
+4. Slå av etter 20 min. Skyll, tørk og vei katoden. → Kobberfarget lag, ca. 0,10 g tyngre enn før.
+5. Bytt polene og slå på i 5 min. Vei på nytt. → Kobberet forsvinner fra den ene staven og legger seg på den andre. I så mye klorid går det meste ut som kobber(I), CuCl₂⁻, og da løses det opptil dobbelt så mye kobber per coulomb.
 **Ligninger.** `Cu²⁺(aq) + 2e⁻ → Cu(s)` ; `2Cl⁻(aq) → Cl₂(g) + 2e⁻` ; `Cu²⁺(aq) + 2Cl⁻(aq) → Cu(s) + Cl₂(g)`
 **Regneeksempel.** Q = 0,25 A · 1200 s = 300 C; n(e⁻) = 3,11 mmol; n(Cu) = 1,55 mmol; m(Cu) = 1,55 · 63,55 = **0,099 g**. n(Cl₂) = 1,55 mmol = 38 mL, men en del løses i vannet.
-**HMS.** Avtrekk eller god lufting: klorgass er giftig. Ikke kjør lenger enn nødvendig. Vernebriller. **Avfall.** Beholder for tungmetallioner.
+**HMS.** Klorgass er giftig og irriterer øyne og luftveier: arbeid i avtrekk, og lukt aldri på gassen. Den som har astma, holder seg unna. Slå av strømmen så snart du er ferdig. Vernebriller. Kobberklorid er farlig å svelge og kan gi alvorlig øyeskade. **Avfall.** Beholder for tungmetallioner.
 **Spørsmål.** Hvilken elektrode er katode? → Minuspolen; der skjer reduksjonen. ;; Hvorfor dannes ikke oksygen ved anoden? → Kloridkonsentrasjonen er høy og oksygenutvikling har stort overpotensial.
 **Feilkilder.** Løst kobber faller av. For høy strøm gir svart, løst belegg.
 **Sjekk.** Δm(Cu) = 0,099 g ± 3 % · g:Cl2 + aq:Cl2 = 1,55 mmol · terskelspenning ca. 1,0–1,4 V.
@@ -646,7 +646,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N21 · `pavisning-stivelse-protein-fett` · Påvisning av stivelse, protein og fett
 **Nivå** naturfag · **Tema** Næringsstoffer · **Mål** KM13888, KM6217 · **Tid** 45 min · **Vanskegrad** 1
 **Hensikt.** Lære tre fargeprøver og bruke dem på matvarer.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `malesylinder` 10; `drapeteller`; `varmeplate`; `begerglass` 250; `phpapir` (eller filterpapir)
+**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `gummipropp` ×3 (tette); `malesylinder` 10; `drapeteller`; `spatel`; klype; `varmeplate`; `begerglass` 250; filterpapir
 **Kjemikalier.**
 - `stivelse` 1 % løsning, 5 mL
 - `I2` 0,010 M i `KI` 0,03 M («jodløsning»), 3 dråper per prøve
@@ -665,7 +665,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 6. Test potet, brød, melk, egg og nøtter på samme måte. → Potet/brød: stivelse. Melk/egg: protein. Nøtter: alle tre.
 **Ligninger.** `I₂(aq) + I⁻(aq) ⇌ I₃⁻(aq)` (I₃⁻/I₅⁻ legger seg i stivelsesspiralen og gir blåsvart kompleks)
 **Regneeksempel.** Hvor mye I₂ er det i 3 dråper? 3 · 0,05 mL · 0,010 mol/L = 1,5 µmol = **0,4 mg**. Prøven er altså svært følsom.
-**HMS.** Vernebriller. 10 % NaOH er sterkt etsende. Mat på laben skal ikke spises. **Avfall.** Kobberprøvene i metallioneavfall, resten i vasken.
+**HMS.** Vernebriller og hansker. 10 % NaOH er sterkt etsende. Sett propp i røret før du rister, aldri tommelen. Mat på laben skal ikke spises. **Avfall.** Kobberprøvene i metallioneavfall, resten i vasken.
 **Spørsmål.** Hvorfor trenger vi blindprøve? → For å se fargen uten næringsstoffet. ;; Hva reagerer kobberionene med? → Peptidbindingene. ;; Hvorfor forsvinner jodfargen i varme? → Spiralen løsner, og jod slipper ut.
 **Feilkilder.** For mye kobbersulfat gir blått som skjuler fiolett. Tyggete prøver inneholder spytt (amylase), som bryter ned stivelse.
 **Sjekk.** rør 1: absorbans ved 580–620 nm > 1/cm · T > 70 °C ⇒ blekner · biuret: maks ved ca. 540–550 nm.
@@ -689,7 +689,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 4. La stå til bunnfallet synker. → Fargeløs til gulaktig væske over rødt Cu₂O, hvis sukkeret er i overskudd.
 **Ligninger.** `C₆H₁₂O₆(aq) + 2Cu²⁺(aq) + 5OH⁻(aq) → C₆H₁₁O₇⁻(aq) + Cu₂O(s) + 3H₂O(l)`
 **Regneeksempel.** n(Cu²⁺) = 0,278 · 0,0010 = 0,278 mmol krever 0,139 mmol glukose; vi har 0,56 mmol, altså overskudd. m(Cu₂O) = 0,139 mmol · 143,1 = **20 mg**.
-**HMS.** Vernebriller og hansker. Fehling B er sterkt etsende. Rør i kokende vannbad kan støtkoke. **Avfall.** Metallioneavfall.
+**HMS.** Vernebriller og hansker. Fehling B er sterkt etsende. Fehling A er farlig å svelge og kan gi alvorlig øyeskade. Rør i kokende vannbad kan støtkoke. Bruk klype. **Avfall.** Metallioneavfall.
 **Spørsmål.** Hvorfor reagerer ikke sakkarose? → Begge ringene er låst sammen, så ingen aldehydgruppe kan åpnes. Etter hydrolyse med syre blir prøven positiv. ;; Hvorfor må tartrat være med? → Det holder Cu²⁺ løst i sterkt basisk løsning. ;; Hva er oksidert? → Glukose, til glukonsyreion.
 **Feilkilder.** For lite sukker gir bare grønnfarge. Overoppheting kan spalte sakkarose.
 **Sjekk.** rør 1: s:Cu2O = 20 mg ± 10 % etter 3 min ved 85 °C · rør 3: s:Cu2O < 0,5 mg · ved 20 °C nesten ingen reaksjon på 5 min.
@@ -703,18 +703,19 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - a) `NH4Cl` pulver 5,35 g i `H2O` 50 mL
 - b) `CaCl2` granulat (vannfritt) 5,0 g i `H2O` 50 mL
 - c) `sitronsyre` 3,8 g løst i `H2O` 50 mL, + `NaHCO3` 5,0 g
-- d) `CuSO4_5H2O` 0,50 M, 25 mL, + `Zn` pulver 2,0 g
+- d) `CuSO4_5H2O` 0,50 M, 25 mL, + `Zn` pulver 1,5 g, og 30 mL kobbersulfat til oppryddingen
 **Framgangsmåte → observasjon.**
 1. a) 50 mL vann i koppen, les av temperaturen, tilsett NH₄Cl og rør. → Synker fra 20 °C til ca. **13 °C** på under ett minutt.
 2. b) Skyll. 50 mL vann + kalsiumklorid. → Stiger til ca. **36–38 °C**.
-3. c) Skyll. Løs sitronsyra, noter temperaturen og tilsett natron litt etter litt. → Bruser kraftig, og temperaturen synker ca. **10 grader**.
-4. d) Skyll. 25 mL kobbersulfat + sinkpulver, rør. → Stiger ca. **25 grader**. Blåfargen forsvinner, og sinken blir rødbrun av kobber.
+3. c) Skyll. Løs sitronsyra, noter temperaturen og tilsett natron litt etter litt. → Bruser kraftig, og temperaturen synker ca. **8 grader**, fra 18 °C til 10 °C.
+4. d) Skyll. 25 mL kobbersulfat + sinkpulver, rør. → Stiger ca. **24 grader**. Blåfargen forsvinner, og sinken blir rødbrun av kobber.
+5. Hell 30 mL kobbersulfat til i koppen, og rør i 5 min. → Fortsatt svakt blå væske: sinken er brukt opp, og kobberet kan filtreres fra.
 **Ligninger.** `NH₄Cl(s) → NH₄⁺(aq) + Cl⁻(aq)` ; `CaCl₂(s) → Ca²⁺(aq) + 2Cl⁻(aq)` ; `C₆H₈O₇(aq) + 3HCO₃⁻(aq) → C₆H₅O₇³⁻(aq) + 3CO₂(g) + 3H₂O(l)` ; `Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)`
 **Regneeksempel.** d) n(Cu²⁺) = 0,0125 mol, ΔH = −219 kJ/mol. q = 2,73 kJ. ΔT = 2730/(25 · 4,18) = **26 K**. a) 0,100 mol · (+14,8 kJ/mol) = +1,48 kJ gir ΔT = −1480/(55 g · 3,9) = −6,9 K.
-**HMS.** Vernebriller. Vannfritt CaCl₂ og fuktig sinkpulver blir varme; sinkpulver er brannfarlig. **Avfall.** d) i metallioneavfall, resten i vasken.
+**HMS.** Vernebriller. CaCl₂, NH₄Cl og sitronsyre irriterer øynene. CuSO₄ kan gi alvorlig øyeskade. Vannfritt CaCl₂ og fuktig sinkpulver blir varme; sinkpulver er brannfarlig, og vått sinkpulver skal aldri i tett beholder. **Avfall.** d) i metallioneavfall når sinken er brukt opp, resten i vasken.
 **Spørsmål.** Hvor kommer varmen fra i b)? → Når ionene hydratiseres frigjøres mer energi enn det koster å bryte ionegitteret. ;; Hvorfor kan a) skje av seg selv når den krever energi? → Uordenen (entropien) øker. ;; Hvor brukes dette? → Kulde- og varmeposer.
 **Feilkilder.** Varmetap, treg sensor, fuktig CaCl₂.
-**Sjekk.** ΔT: a) −6,5 ± 0,7 · b) +16,5 ± 1,5 · c) −9,5 ± 1,5 · d) +24 ± 2 K.
+**Sjekk.** ΔT: a) −6,5 ± 0,7 · b) +16,5 ± 1,5 · c) −8 ± 1 · d) +24 ± 2 K.
 **Kilde.** [EGEN], [BEREGNET-TERMO]
 
 ### N24 · `reaksjonsfart-kalkstein` · Reaksjonsfart: kalkstein og saltsyre
@@ -742,16 +743,16 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N25 · `havforsuring` · Hva skjer med vannet når det tar opp CO₂?
 **Nivå** naturfag · **Tema** Miljø og klima · **Mål** KM13863, KM13881, KM6236, KM6228 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Vise at CO₂ gjør vann surere, og at oppløst salt av karbonsyre demper endringen.
-**Utstyr.** `erlenmeyerkolbe` 250; `gummipropp`; `begerglass` 100 ×2; `phmeter`; `phelektrode`; `drapeteller`; `malesylinder` 50; `vekt`
+**Utstyr.** `erlenmeyerkolbe` 250; `gummipropp`; `begerglass` 100 ×2; `phmeter`; `phelektrode`; `drapeteller`; `malesylinder` 50; `vekt`; `urglass` ×2
 **Kjemikalier.**
 - `H2O` 50 mL (beger 1)
 - `sjovann` 50 mL (beger 2; pH 8,1, alkalitet 2,3 mmol/L)
 - `bromtymolblatt` 10 dråper i hvert beger
-- `NaHCO3` 2,0 g og `eddik` 25 mL i kolben (CO₂-kilde)
+- `NaHCO3` 2 · 2,0 g og `eddik` 2 · 25 mL i kolben (CO₂-kilde)
 **Framgangsmåte → observasjon.**
-1. Hell vann og sjøvann i hvert sitt beger, tilsett BTB og mål pH. → Destillert vann: gulgrønn, pH 5,6–7. Sjøvann: blå, pH ca. 8,1.
-2. Bland natron og eddik i kolben og led gassen gjennom beger 1 i 1 min. Ta slangen opp før du måler pH. → Fargen blir gul; pH ned mot **3,9–4,2**.
-3. Led like mye gass gjennom beger 2. → Blå → grønn → gul; pH flater ut rundt **5,0**.
+1. Hell vann og sjøvann i hvert sitt beger, tilsett BTB og mål pH. → Destillert vann: gult, pH ca. 5,8. Sjøvann: blå, pH ca. 8,1.
+2. Bland natron og eddik i kolben og led gassen gjennom beger 1 i 1 min. Ta slangen opp før du måler pH. → Fortsatt gult; pH ned mot **4,1**.
+3. Led like mye gass gjennom beger 2. → Blå → grønn → gul; pH stopper på ca. **5,3** etter ett minutt (5,0 når vannet er mettet).
 4. La begge begrene stå åpne i et kvarter. → pH stiger langsomt igjen fordi CO₂ går ut.
 **Ligninger.** `CO₂(aq) + H₂O(l) ⇌ HCO₃⁻(aq) + H⁺(aq)` ; `CO₂(aq) + CO₃²⁻(aq) + H₂O(l) ⇌ 2HCO₃⁻(aq)`
 **Regneeksempel.** Havets pH har falt fra 8,2 til 8,1 siden førindustriell tid. Endring i [H⁺]: 10^(−8,1)/10^(−8,2) = 1,26, altså **26 % mer H⁺**.
@@ -1903,9 +1904,9 @@ Alle stoff-ID-er i kjemikalielistene, og hvor de brukes. Lista er generert fra t
 | `NH3` | N10, K05, K19, E06, E10, E15 |
 | `NH4Cl` | N23, K05, E03, E10 |
 | `NiCl2_6H2O` | E06 |
-| `oktadekansyre` | N08 |
 | `olivenolje` | E19 |
 | `oppvaskmiddel` | N18 |
+| `parafin` | N08 |
 | `Pb(NO3)2` | U06 |
 | `pentan-1-ol` | E17 |
 | `propan-1-ol` | K08, E14 |

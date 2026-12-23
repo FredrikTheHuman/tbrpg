@@ -162,7 +162,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Framgangsmåte → observasjon.**
 1. Sett blyplatene i syra uten at de berører hverandre. → Ingen spenning av betydning.
 2. Første lading («formering»): 0,50 A i 5 min. → Plusspolen blir brun. Begge platene gasser etter hvert.
-3. Koble fra, og mål tomgangsspenningen. → Ca. 2,0 V.
+3. Koble fra, og mål tomgangsspenningen. → 1,9–2,0 V.
 4. Lad ut gjennom 10 Ω til spenningen faller under 1 V. → Ca. 1,8 V i halvannet minutt, så et fall på rundt et halvt minutt.
 5. Lad med 0,10 A i 2 min, og lad ut som i steg 4. Gjenta med 4 og 8 min. → Etter kort lading varer utladingen like lenge som ladingen tilsier. Etter lang lading varer den ikke lenger.
 6. Koble inn lyspæra etter en lading. → Pæra lyser i noen minutter og slukner så ganske fort.
@@ -180,7 +180,7 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 **HMS.** Læreren utfører forsøket. Bly er reproduksjonsskadelig. I Tyskland er arbeid med bly forbudt for elever [PHYWE-PB]; merkingen her er vår egen vurdering, som for U06. Bruk hansker, vask hendene, og lad i avtrekk fordi det dannes knallgass og syredamp. **Avfall.** Plater og syre samles som blyavfall. Ingenting i vasken.
 **Spørsmål.** Hvorfor synker tettheten til syra i et bilbatteri når det lades ut? → Svovelsyre brukes opp, og det dannes vann. ;; Hvorfor blir virkningsgraden dårlig ved lang lading? → Når blysulfatet er brukt opp, går strømmen til å spalte vann. ;; Hvor går energien som ikke kommer tilbake? → Til varme i cella, fordi ladespenningen er høyere enn utladespenningen, og til knallgass. ;; Hvorfor leveres bilbatterier inn? → Bly er giftig, men nesten alt kan smeltes om og brukes på nytt.
 **Feilkilder.** Kapasiteten er liten fordi bare overflaten av platene deltar. Den øker når cella lades og lades ut flere ganger. Ladetiden er lett å overvurdere når cella gasser.
-**Sjekk.** tomgangsspenning 1,95–2,10 V · utlading gjennom 10 Ω starter på 1,7–1,9 V · 120 s lading: ladningsutbytte > 90 %, energiutbytte 75–92 % · 480 s lading: ladningsutbytte < 50 % · PbO₂ finnes bare på plusspolen etter lading, PbSO₄ på begge etter utlading · pæra lyser
+**Sjekk.** tomgangsspenning 1,90–2,00 V (1,92 V i likevekt i 1,0 M syre [NBS-PB]) · utlading gjennom 10 Ω starter på 1,7–1,9 V · 120 s lading: ladningsutbytte > 90 %, energiutbytte 75–92 % · 480 s lading: ladningsutbytte < 50 % · PbO₂ finnes bare på plusspolen etter lading, PbSO₄ på begge etter utlading · pæra lyser
 **Motorbehov.**
 - *Virker i dag:* alt. Testen «blyakkumulatoren kan lades og drive en pære» dekker lading i 3 M syre. Pæra trekker 87 mA og slukner etter ca. 250 s.
 - *Bør undersøkes:* kapasiteten i 1,0 M syre stoppet på 19 C i alle rundene som ble ladet lenge nok. Ekte plater får større kapasitet for hver runde fordi overflaten blir ru (erfaring, uten kilde). [PREPROOM] nevner at lengre lading gir lengre lys, men bare opp til et punkt. Selvutlading finnes heller ikke. Begge deler kan vente.
@@ -395,6 +395,7 @@ Hentet 23. desember 2026. Kilder merket * er bare lest i sammendraget fra søkem
 - [BAYREUTH-PB] <https://daten.didaktikchemie.uni-bayreuth.de/experimente/exkursion/elcell_pb.htm>
 - [PREPROOM] <https://www.preproom.org/practicals/pr.aspx?prID=1013>
 - [PHYWE-PB] <https://phywe-itemservice.s3.eu-central-1.amazonaws.com/sites/DMS-Phywe/PROD/de-DE/item/phy_itemtestinstruction/P1/P1397400/P1397400_de.pdf>
+- [NBS-PB] Craig og Vinal, *J. Res. NBS* 24 (1940) 475, tabell 3: <https://nvlpubs.nist.gov/nistpubs/jres/24/jresv24n4p475_A1b.pdf>
 - [MIT-PB] MIT OCW 3.014: <https://ocw.mit.edu/courses/3-014-materials-laboratory-fall-2006/5d7ae248e1715f864144ee021ab45531_b1_leadacid.pdf>
 - [UIO-BENZO] Universitetet i Oslo, Skolelaboratoriet: <https://www.mn.uio.no/kjemi/forskning/grupper/skole/ressurser/gronn-kjemi/organisk-syntese-med-fokus-pa-gronn-kjemi/forsoksbeskrivelser-oksidasjon-av-benzaldehyd.pdf>
 - [STOCKTON] <https://blogs.stockton.edu/chem2/files/2020/12/Recrystallization_S20.pdf>
