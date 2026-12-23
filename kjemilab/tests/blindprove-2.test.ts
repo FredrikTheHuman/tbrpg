@@ -121,3 +121,29 @@ describe('melk og andre grumsete væsker', () => {
     expect(harId(k, 'opplosning:kasein')).toBe(false);
   });
 });
+
+describe('brann og gjæring', () => {
+  it('bensin brenner med én melding og en gul, sotende flamme', () => {
+    const k = kar('20 mL bensin').ga(60, { tent: true });
+    const brann = k.ev.filter((e) => e.id.startsWith('brann:') && e.tekst);
+    expect(brann.length).toBe(1);
+    expect(brann[0].tekst).toMatch(/gul og (sterkt )?sotende flamme/);
+  });
+  it('hvitvin tar ikke fyr av flammen, men rødsprit brenner', () => {
+    const vin = kar('1 glass hvitvin').ga(20, { tent: true });
+    expect(harId(vin, 'ikke-fyr')).toBe(true);
+    expect(vin.ev.some((e) => e.id.startsWith('brann:'))).toBe(false);
+    const sprit = kar('20 mL rødsprit').ga(20, { tent: true });
+    expect(harId(sprit, 'brann:etanol')).toBe(true); expect(harId(sprit, 'ikke-fyr')).toBe(false);
+  });
+  it('gjæringen melder boblene når de kommer, ikke i samme sekund som sukkeret', () => {
+    const k = kar('2 dl vann', '1 ts sukker', 'en pose tørrgjær').bad(35, 600, {}, 0.2);
+    const e = k.ev.find((q) => q.id.startsWith('gjaering-') && q.tekst.includes('boble'));
+    expect(e).toBeDefined(); expect(e!.t).toBeGreaterThan(60);
+  });
+  it('paracetamol av 4-aminofenol og etansyreanhydrid gir hvite krystaller', () => {
+    const k = kar('2,2 g 4-aminofenol', '10 mL vann', '3 mL etansyreanhydrid').bad(80, 300, {}, 0.5).bad(5, 300, {}, 0.5);
+    expect(k.g('paracetamol')).toBeGreaterThan(2.5); // 2,2 g 4-aminofenol gir høyst 3,0 g
+    expect(harId(k, 'paracetamol')).toBe(true);
+  });
+});

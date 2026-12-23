@@ -41,5 +41,5 @@ export function nySkummengde(m: Mixture, skum: number, v: number, h: number): nu
 /** Fargen på skummet: hvitt lys som har gått gjennom et par millimeter hinner i alt, og det som svever i væska, henger med i dem. */
 export function skumfarge(sigma: RGB, turb: number, spredfarge: RGB): RGB {
   const w = (0.25 * turb) / (1 + 0.25 * turb);
-  return sigma.map((a, k) => { const r = 0.93 * Math.exp(-0.25 * a); return r + (Math.min(r, spredfarge[k]) - r) * w; }) as RGB;
+  return sigma.map((a, k) => { const r = 0.02 + 0.91 * Math.exp(-0.25 * a); /* 2 %: gjenskinnet fra selve hinnene */ return r + (Math.min(r, spredfarge[k]) - r) * w; }) as RGB;
 }

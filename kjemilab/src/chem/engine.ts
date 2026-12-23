@@ -560,12 +560,13 @@ function opplosning(m: Mixture, x: Trinn): void {
     const torker = met < 0.3 * n && m.Vo > 5 * m.Vp;
     // Hydratet som dannes mens det vannfrie saltet løser seg, er ikke et nytt stoff som løses.
     const mellom = (aq.h2o ?? 0) > 0 && s.solids.some((l) => l.sub !== sub && m.db.info(l.sub).s.aq && !(m.db.info(l.sub).s.aq!.h2o! > 0) && Object.keys(aq.stoich).every((k) => m.db.info(l.sub).s.aq!.stoich[k]));
-    if (dn > 1e-9 * n && dn / x.h > 1e-8 && !s.mem['krystallvann:' + sub] && m.Vp >= MINSTE_VAESKE && !torker && !mellom && (minker || !tung)) {
+    if (dn > 1e-9 * n && dn / x.h > 1e-8 && !s.mem['krystallvann:' + sub] && m.Vp >= MINSTE_VAESKE && !torker && !mellom) {
       if (erAktiv(m.rt, id)) m.rt.meld({ t: 0, kind: 'opplosning', id, tekst: '' }, dn);
       else {
         const g = dn * i.M, na = m.losning();
         // Et snev av et tungtløselig salt som løser seg er ikke noe man ser.
-        if (tung && drukner(m, i, topp * i.M)) m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
+        // Mengden teller med selv om haugen ennå ikke har minket merkbart, ellers blir ingenting meldt når den endelig gjør det.
+        if (tung && (!minker || drukner(m, i, topp * i.M))) m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
         else if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (na.L.nw > 0.5 * m.antallLost() ? (tung ? 2e-3 : 1e-3) : Math.max(1e-3, 5 * na.L.V))) {
           const blir = tung && !base ? blirTil(m, i) : undefined, litt = !base && !blir && met < 0.1 * n && n > 0.7 * topp;
           // Litt av et bunnfall som er i likevekt, er alltid på vei i løsning. Det er ikke noe man ser.

@@ -151,14 +151,16 @@ export function tork(w: World, a: Hva<'tørk'>, act: Activity, straks: boolean):
     if (a.gni) act.data.flekk = lost > 0.4 ? flekk : null; skriv(w, act.resultat, o.id, a.gni ? 'observasjon' : 'handling');
   };
   if (straks) { if (a.gni && lost > 0) flekk = smitt(o, 0.7 * lost); ferdig(); return null; }
-  const start = w.worldPose(o.id), H = iHanda(w, o), rorlig = H !== start && H.pos !== start.pos, INN = 0.9, GNI = a.gni ? 3.2 : 2.2, L = hoydeAv(o), topp = Math.min(L * 0.62, 0.075), bunn = 0.014, n = a.gni ? 4 : 1.5;
+  const start = w.worldPose(o.id), H = iHanda(w, o), rorlig = H !== start && H.pos !== start.pos, INN = 0.9, GNI = a.gni ? 3.2 : 2.2, L = hoydeAv(o), topp = Math.min(L * 0.62, 0.075), bunn = 0.014, n = a.gni ? 4 : 1.5, VIS = a.gni ? 1.9 : 0;
   act.data = { fase: 'inn' };
-  return { varighet: INN + GNI + 0.4, holder: holder(o.id, papir), steg: (dt, x) => {
+  return { varighet: INN + GNI + VIS + 0.4, holder: holder(o.id, papir), steg: (dt, x) => {
     if (rorlig) hold(w, o.id, start, H, x.t / INN);
     const P = w.worldPose(o.id), u = klem((x.t - INN) / GNI, 0, 1), y = topp + (bunn - topp) * (0.5 - 0.5 * Math.cos(u * n * 2 * Math.PI)); x.data.fase = u > 0 && u < 1 ? 'gni' : 'inn';
     if (u > 0 && u < 1) { if (o.state.vaat) o.state.vaat = Math.max(0, o.state.vaat - (dt / GNI) * 1.15); if (lost > 0) { flekk = smitt(o, (0.9 * lost * dt) / GNI) ?? flekk; } }
-    bruk(w, x, papir, papirgrep(P, y, 0.0042), (x.t - 0.2) / (INN - 0.2), { flekk: flekk && lost > 0.4 ? flekk : null, mengde: u * lost });
-    return x.t >= INN + GNI + 0.4;
+    let q = papirgrep(P, y, 0.0042); const v = VIS ? jevn((x.t - INN - GNI) / 0.8) : 0;
+    if (v > 0) { x.data.fase = 'vis'; q = pose(add(q.pos, [0.062 * v, 0.012 * v, 0.022 * Math.sin(v * Math.PI) + 0.012 * v]), qMul(qMul(qY(v * Math.PI), qX(-0.25 * v)), q.quat)); } // papiret snus, så man ser hva som kom av
+    bruk(w, x, papir, q, (x.t - 0.2) / (INN - 0.2), { flekk: flekk && lost > 0.4 ? flekk : null, mengde: u * lost });
+    return x.t >= INN + GNI + VIS + 0.4;
   }, slutt: () => { if (act.t >= INN + GNI) ferdig(); } };
 }
 

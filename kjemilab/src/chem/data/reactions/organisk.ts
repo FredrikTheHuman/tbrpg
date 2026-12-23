@@ -10,6 +10,8 @@ const kat = (x: RateCtx) => klem(blandet(x) ? Math.max((x.n('aq:SO4-2') + 0.1 * 
 const emulsjon = (x: RateCtx) => 0.3 + 3 * x.stir + 25 * Math.max(0, x.stir - 0.4);
 /** Konsentrert svovelsyre: 0 under 8 mol/L, 1 over 13. */
 const konsSvovel = (x: RateCtx) => (x.V < 1e-5 || x.n('aq:SO4-2') < 8 * x.V ? 0 : terskel(x.n('aq:SO4-2') / x.V, 11, 0.7));
+/** Det samme når mye sukker er løst i syra: sukkeret tar plass, men det er forholdet mellom syre og vann som avgjør hvor sterkt syra trekker vann. */
+const konsUtenSukker = (x: RateCtx) => { const n = x.n('aq:SO4-2'); return n < 1e-4 || x.V < 1e-5 ? 0 : terskel(n / (0.0535 * n + 0.018 * x.n('H2O')), 11, 0.7); };
 /** Hydrolyse trenger fritt vann. I konsentrert syre er nesten alt bundet til H₃O⁺ og svovelsyra. */
 const frittVann = (x: RateCtx) => Math.min(1, x.c('H2O') / 50) ** 2;
 
@@ -385,7 +387,7 @@ const synteser: KineticReaction[] = [
   ...([['sakkarose', 1, 2], ['glukose', 2, 3], ['fruktose', 2, 3]] as const).flatMap(([q, n, vann]) => (['s', 'aq'] as const).map((f) => rx({
     id: q === 'sakkarose' ? `sukker-svovelsyre-${f}` : `${q}-svovelsyre-${f}`, navn: `Konsentrert svovelsyre på ${q === 'sakkarose' ? 'sukker' : q}`, type: ['organisk'], stoich: { [f + ':' + q]: -n, 'aq:sukkerkulor': 1, H2O: vann }, krever: [f + ':' + q, 'aq:SO4-2'],
     ligning: q === 'sakkarose' ? 'C₁₂H₂₂O₁₁(s) → 12C(s) + 11H₂O(l)' : 'C₆H₁₂O₆(s) → 6C(s) + 6H₂O(l)',
-    rate: (x: RateCtx) => (x.n(f + ':' + q) / n) * konsSvovel(x) * 5e-4 * (1 + 60 * met(x.c('aq:sukkerkulor'), 0.3)) * Math.min(x.arr(50), 25), // det vannet som dannes, løser mer sukker, så det går fortere og fortere
+    rate: (x: RateCtx) => (x.n(f + ':' + q) / n) * konsUtenSukker(x) * 1.2e-4 * (1 + 420 * met(x.c('aq:sukkerkulor'), 0.3)) * Math.min(x.arr(50), 25), // det vannet som dannes, løser mer sukker, så det går fortere og fortere
     // Fast og løst sukker av flere slag reagerer samtidig, men det er bare én ting å se.
     iakttas: (x: RateCtx) => { const id = ['s:sakkarose', 'aq:sakkarose', 's:glukose', 'aq:glukose', 's:fruktose', 'aq:fruktose'].indexOf(f + ':' + q) + 1; if (x.n('aq:sukkerkulor') < 2e-3 * x.V || x.mem.kullsukker || (x.mem.sukkerbrunt && x.mem.sukkerbrunt !== id)) return null; x.mem.sukkerbrunt = id; return undefined; },
     observasjon: 'Sukkeret blir gult og så brunt.', forklaring: 'Konsentrert svovelsyre trekker hydrogen og oksygen ut av sukkeret som vann. Når alt vannet er ute, er det bare karbon igjen.',
@@ -393,7 +395,7 @@ const synteser: KineticReaction[] = [
   }))),
   rx({
     id: 'sukkerkull', navn: 'Sukkeret forkuller', type: ['organisk', 'redoks', 'gassutvikling'], stoich: { 'aq:sukkerkulor': -1, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 11 }, krever: ['aq:sukkerkulor', 'aq:SO4-2'],
-    rate: (x) => x.n('aq:sukkerkulor') * konsSvovel(x) * 0.0022 * Math.min(x.arr(55), 90),
+    rate: (x) => x.n('aq:sukkerkulor') * konsUtenSukker(x) * 0.0022 * Math.min(x.arr(55), 90),
     iakttas: (x) => { if (x.n('s:C') * 12 < 5 * x.V) return null; x.mem.kullsukker = 1; return x.n('s:C') * 12 > 100 * x.V ? undefined : 'Væska blir svart av små karbonkorn.'; },
     observasjon: 'Det brune blir svart og eser opp til en dampende, svart karbonsøyle. Det lukter brent sukker og svovel.',
     forklaring: 'Syra tar det siste vannet fra sukkeret, og bare karbon blir igjen. Reaksjonen er sterkt eksoterm. Vanndamp, CO₂ og SO₂ blåser den seige massen opp til en porøs søyle.',
@@ -451,16 +453,17 @@ const bio: KineticReaction[] = [
     iakttas: () => null, observasjon: 'Kornene blir blåsvarte.', forklaring: 'Jodet legger seg inne i spiralene i amylosen.',
   }),
   // Enzymet klipper først midt i de lange kjedene. Da blir de til dekstriner, som gir rødbrun farge med jod, og de klippes videre til maltose.
-  // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Stivelsen binder enzymet bedre enn de korte kjedene.
+  // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym: omtrent 20 enheter per mg (1 enhet = 1 µmol
+  // maltose i minuttet). Stivelsen binder enzymet bedre enn de korte kjedene.
   // Mye fritt jod ødelegger enzymet, så reaksjonen stopper i prøvene på dryppebrettet. Et par dråper jod i et helt glass gjør lite (halv fart ved 3·10⁻⁴ mol/L, anslag).
   rx({
     id: 'amylase-stivelse', navn: 'Amylase klipper opp stivelse', type: ['enzym', 'organisk'], stoich: { 'aq:stivelse': -1, 'aq:dekstrin': 1 }, krever: ['aq:stivelse', 'aq:amylase'], ligning: 'stivelse(aq) → dekstrin(aq)   (amylase)',
-    rate: (x) => 600 * amylaseFart(x) * met(tot(x, 'aq:stivelse'), 0.001),
+    rate: (x) => 60 * amylaseFart(x) * met(tot(x, 'aq:stivelse'), 0.001),
     observasjon: 'Løsningen blir tynnere og klarere. Tar du prøver med jod underveis, blir de først blåsvarte, så fiolette og rødbrune, og til slutt skifter de ikke farge.', forklaring: 'Amylase i spytt og bukspytt klipper stivelse til dekstriner og videre til maltose. Enzymet virker best ved 37 °C og pH 7. Koking eller sterk syre ødelegger det.',
   }),
   rx({
     id: 'amylase-dekstrin', navn: 'Amylase spalter dekstrin til maltose', type: ['enzym', 'organisk'], stoich: { 'aq:dekstrin': -2, H2O: -1, 'aq:maltose': 1 }, krever: ['aq:dekstrin', 'aq:amylase'],
-    rate: (x) => { const D = tot(x, 'aq:dekstrin'); return (620 * amylaseFart(x) * D) / (0.001 + D + 4 * tot(x, 'aq:stivelse')); },
+    rate: (x) => { const D = tot(x, 'aq:dekstrin'); return (62 * amylaseFart(x) * D) / (0.001 + D + 4 * tot(x, 'aq:stivelse')); },
     iakttas: (x) => (x.n('aq:stivelse') > 1e-7 ? null : undefined), observasjon: 'En prøve med jod blir ikke lenger rødbrun.', forklaring: 'Kjedene er til slutt for korte til å holde på jod.',
   }),
   rx({

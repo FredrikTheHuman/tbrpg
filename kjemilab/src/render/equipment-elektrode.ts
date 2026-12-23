@@ -51,16 +51,20 @@ function beleggmateriale(m: MeshStandardMaterial): Belegg {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 lok; varying vec3 vLok; uniform float uBeleggH, uVekst;\n${STOY}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLok = lok; transformed += normalize( normal ) * uVekst * ( 0.25 + 1.2 * sb( lok.xy * 700.0 + lok.z * 900.0 ) + 1.1 * sb( lok.xy * 230.0 + 3.0 ) ) * ( 1.0 - smoothstep( uBeleggH - 0.004, uBeleggH, lok.y ) );');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vLok; uniform float uBelegg, uBeleggH, uBeleggM, uEtset, uBlank, uVaat; uniform vec3 uBeleggF; float bel, ets, draap;\n${STOY}\nvoid main() {`)
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vLok; uniform float uBelegg, uBeleggH, uBeleggM, uEtset, uBlank, uVaat; uniform vec3 uBeleggF; float bel, ets, draap, draH;
+        // Dråpene som blir hengende etter skylling: runde kupler i to størrelser, spredt tilfeldig. Gir høyden i meter.
+        float draaper( vec2 p, float v ){ float h = 0.0; for ( int k = 0; k < 2; k ++ ) { float c = k == 0 ? 0.0052 : 0.0023; vec2 q = p / c + float( k ) * 7.3, g = floor( q );
+          for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) { vec2 o = g + vec2( i, j ); vec3 r = fract( sin( vec3( dot( o, vec2( 127.1, 311.7 ) ), dot( o, vec2( 269.5, 183.3 ) ), dot( o, vec2( 419.2, 371.9 ) ) ) ) * 43758.5 );
+            float R = ( 0.14 + 0.24 * r.z ) * v * step( 0.5, fract( r.z * 7.7 + r.x ) ); if ( R < 0.02 ) continue; vec2 d = q - o - 0.25 - 0.5 * r.xy; d.y *= 0.84; h = max( h, 0.5 * R * c * ( 1.0 - dot( d, d ) / ( R * R ) ) ); } } return h; }\n${STOY}\nvoid main() {`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float bs = sb( vLok.xy * 900.0 ) * 0.5 + sb( vLok.xy * 2600.0 + vLok.z * 500.0 ) * 0.5; bel = ( 1.0 - smoothstep( uBeleggH - 0.0012, uBeleggH + 0.0006, vLok.y + bs * 0.001 ) ) * smoothstep( bs * 0.75, bs * 0.75 + 0.25, uBelegg );
         diffuseColor.rgb = mix( diffuseColor.rgb, uBeleggF * mix( 0.30 + 1.25 * bs * bs + 0.35 * sb( vLok.xy * 190.0 + 7.0 ), 1.0, uBeleggM ), bel );
         ets = uEtset * ( 1.0 - smoothstep( uBeleggH - 0.0008, uBeleggH + 0.0004, vLok.y + bs * 0.0006 ) ) * ( 1.0 - bel ); diffuseColor.rgb *= 1.0 - ets * ( 0.26 + 0.3 * bs ); diffuseColor.rgb = mix( diffuseColor.rgb, min( vec3( 0.97 ), diffuseColor.rgb * 1.22 + 0.03 ), uBlank * ( 1.0 - bel ) * ( 1.0 - ets ) );
         // Vannet blir hengende som en film med dråper.
-        float dn = sb( vLok.xy * 330.0 + 11.0 ) * 0.65 + sb( vLok.xy * 760.0 + vLok.z * 500.0 + 4.0 ) * 0.35; draap = uVaat * smoothstep( 0.60, 0.70, dn ); diffuseColor.rgb *= 1.0 - 0.10 * uVaat;`)
+        draH = uVaat > 0.02 ? draaper( vLok.xy + vLok.z * 0.7, sqrt( uVaat ) ) : 0.0; draap = smoothstep( 0.0, 0.00003, draH ); diffuseColor.rgb *= 1.0 - 0.10 * uVaat;`)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
         { // ru, kornete overflate på det utfelte metallet
-          float hb1 = ( bs + 0.6 * sb( vLok.xy * 420.0 + vLok.z * 300.0 ) ) * 0.00042 * bel * ( 1.0 - uBeleggM ) + bs * 0.00010 * ets + draap * 0.00035; vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), R1 = cross( sy, normal ), R2 = cross( normal, sx ); float dt1 = dot( sx, R1 ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
+          float hb1 = ( bs + 0.6 * sb( vLok.xy * 420.0 + vLok.z * 300.0 ) ) * 0.00042 * bel * ( 1.0 - uBeleggM ) + bs * 0.00010 * ets + draH; vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), R1 = cross( sy, normal ), R2 = cross( normal, sx ); float dt1 = dot( sx, R1 ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
           normal = normalize( abs( dt1 ) * normal - sign( dt1 ) * ( dFdx( hb1 ) * R1 + dFdy( hb1 ) * R2 ) );
         }`)
       .replace('#include <metalnessmap_fragment>', 'roughnessFactor = mix( roughnessFactor, mix( 0.78, 0.40, uBeleggM ), bel ); roughnessFactor = mix( roughnessFactor, 0.72, ets ); roughnessFactor *= 1.0 - 0.45 * uBlank * ( 1.0 - bel ) * ( 1.0 - ets ); roughnessFactor = mix( roughnessFactor * ( 1.0 - 0.35 * uVaat ), 0.04, draap );\n#include <metalnessmap_fragment>\nmetalnessFactor = mix( metalnessFactor, mix( 0.35, 1.0, uBeleggM ), bel ); metalnessFactor *= 1.0 - 0.45 * ets;');

@@ -71,7 +71,7 @@ Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksport
 | telys, stearinlys, alkoholbrenner | Telys, Stearinlys, Spritbrenner | flamme |
 | hoffmannapparat | Hofmanns spaltingsapparat (elektrolyse av vann) | pluss, minus, ror_h2, ror_o2 |
 | magnet | Stavmagnet | – |
-| vernebriller (modell verneskjold) | Vernebriller og hansker (pynt/HMS) | – |
+| vernebriller | Vernebriller og hansker (pynt/HMS), modellfil `verneskjold` | – |
 | verneskjold | Verneskjold: klar plate på to føtter (bygd i `src/render/equipment-grep.ts`) | – |
 | tusj, sandpapir, torkepapir | Tusj, sandpapir, tørkepapir til håndgrepene (bygd samme sted) | – |
 | bomullsdott | Dott i en åpning: `bomull`, `glassull` (bygd samme sted) | – |

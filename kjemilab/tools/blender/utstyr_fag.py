@@ -27,7 +27,7 @@ def leirtrekant():
         g.farg(svidd); m.legg(g.roter('z', 90).roter('x', ujevn[2] * 30).flytt(0, Y, D).roter('y', a0), 'leire')
     # To tråder møtes i hvert hjørne og tvinnes utover.
     for i in range(3):
-        a = math.radians(-30 + 120 * i); u, t = A(math.cos(a), 0, math.sin(a)), A(-math.sin(a), 0, math.cos(a)); s = np.linspace(0, 1, 46); lengde = [73.0, 71.4, 72.6][i]
+        a = math.radians(30 + 120 * i); u, t = A(math.cos(a), 0, math.sin(a)), A(-math.sin(a), 0, math.cos(a)); s = np.linspace(0, 1, 46); lengde = [73.0, 71.4, 72.6][i]
         for f, side in ((0, 1), (math.pi, -1)):
             r = hj + 2.6 + (lengde - hj - 2.6) * s; v = f + math.radians(8 * i) + np.maximum(0, s - 0.16) * TAU * 3.6
             inn = A(0, Y, 0) + u * (hj - 14.5 * math.cos(math.pi / 6)) + t * side * 14.5 * 0.5

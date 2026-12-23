@@ -113,6 +113,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   if (lag.length === 2 && dO > dP) lag.reverse();
 
   const kulor = m.mol('s:sukkerkulor') * 306, sukkeret = kulor > 1e-6 ? kulor / (kulor + m.mol('s:sakkarose') * 342 + m.mol('s:glukose') * 180) : 0; // smeltet sukker blir gult, brunt og svart
+  const syrebrunt = vaatt ? m.conc('aq:sukkerkulor') : 0;
   for (const l of s.solids) {
     if (l.paa) continue;
     const i = db.info(l.sub), d = i.s, g = l.mol * i.M;
@@ -126,6 +127,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
       belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: (l.smeltet && l.form !== 'bunnfall') || (d.metallisk && d.smp !== undefined && d.smp < 130 && rt.akt.get('metall-vann-' + l.sub)?.aktiv) || undefined, // reaksjonsvarmen smelter natrium og kalium på vannet
     };
     if (sukkeret && l.smeltet && (l.sub === 'sakkarose' || l.sub === 'glukose')) felles.farge = felles.farge.map((v, k) => v * Math.exp(-sukkeret * [2, 9, 30][k])) as RGB;
+    if (syrebrunt && !l.smeltet && /^(sakkarose|glukose|fruktose)$/.test(l.sub)) felles.farge = felles.farge.map((v, k) => 0.02 + (v - 0.02) * Math.exp(-syrebrunt * [45, 125, 310][k])) as RGB; // kornene suger opp den brune syra (rundt 4 mm lysvei)
     let tung = false, mykt: number | undefined;
     if (l.sub === 'kaalblad') { // bladene blekner når fargestoffet går ut i vannet. En stor dott fyller glasset og hviler på bunnen, selv om hver bit flyter
       const igjen = Math.min(1, m.mol('s:antocyanin_celle') / (3.4e-7 * Math.max(g, 1e-6)));
@@ -167,7 +169,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   return {
     T: s.T - 273.15, lag, faste, gass, felt: Vp > 1e-6 ? fargefelt(m, sett) : [],
     bobler: { rate: vaatt ? rt.bobler : 0, kilde: rt.bobleKilde, mm: rt.bobleMm },
-    skum: { mL: rt.skum < 0.05 ? 0 : rt.skum, farge: skumfarge(lag.find((l) => l.fase === 'polar')?.sigma ?? [0, 0, 0], turb, spredfarge) },
+    skum: { mL: rt.skum < 0.05 ? 0 : rt.skum, farge: skumfarge(rt.skum > 0.05 && Vp > 1e-6 ? sigmaRGB(absorbans(m, 'polar'), 0.25) : [0, 0, 0], turb, spredfarge) },
     roeyk, flamme: rt.flamme ? { ...rt.flamme } : null, gnister: rt.gnister, lysglimt: rt.glimt ? { ...rt.glimt } : null,
     omroring: env?.stir ?? rt.omroring,
   };

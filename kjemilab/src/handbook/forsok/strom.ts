@@ -48,11 +48,12 @@ const ENKEL_KRETS: Forsok = {
     'Mange tror at pæra bruker opp strømmen, så det er mindre strøm igjen etter pæra enn før. Det kan du undersøke med et amperemeter. Skriv ned hva du tror før du måler.',
   ],
   utstyr: [
-    { type: 'batteri', navn: 'Batteri, 4,5 V, og 6 ledninger med krokodilleklemmer' },
+    { type: 'batteri', navn: 'Batteri, 4,5 V' },
     { type: 'bryter', navn: 'Knivbryter' },
     { type: 'lyspaere', navn: 'Lyspære i sokkel, 6 V' },
     { type: 'multimeter', navn: 'Multimeter, ett til strøm og ett til spenning', antall: 2 },
   ],
+  dessuten: ['6 ledninger med krokodilleklemmer'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -204,10 +205,11 @@ const SERIE_PARALLELL: Forsok = {
     'Før du begynner: Hvilken kobling tror du er brukt i lampene hjemme?',
   ],
   utstyr: [
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm, og 7 ledninger med krokodilleklemmer' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
     { type: 'lyspaere', navn: 'Lyspære i sokkel, 6 V', antall: 2 },
     { type: 'multimeter', navn: 'Multimeter, ett til strøm og ett til spenning', antall: 2 },
   ],
+  dessuten: ['7 ledninger med krokodilleklemmer'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -377,11 +379,12 @@ const OHMS_LOV: Forsok = {
     'Vi kan regne ut R = U / I for alle komponenter. Men bare når R er den samme for alle spenninger, sier vi at komponenten følger Ohms lov.',
   ],
   utstyr: [
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm, og 5 ledninger med krokodilleklemmer' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
     { type: 'motstand', navn: 'Motstand, 100 Ω, 2 W' },
     { type: 'lyspaere', navn: 'Lyspære i sokkel, 6 V / 0,25 A' },
     { type: 'multimeter', navn: 'Multimeter, ett til strøm og ett til spenning', antall: 2 },
   ],
+  dessuten: ['5 ledninger med krokodilleklemmer'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -516,8 +519,9 @@ const MOTSTANDER: Forsok = {
   utstyr: [
     { type: 'motstand', navn: 'Motstander: 220 Ω, 470 Ω og 1 kΩ', antall: 3 },
     { type: 'multimeter', navn: 'Multimeter' },
-    { type: 'batteri', navn: 'Batteri, 9 V, og 5 ledninger med krokodilleklemmer' },
+    { type: 'batteri', navn: 'Batteri, 9 V' },
   ],
+  dessuten: ['5 ledninger med krokodilleklemmer'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -659,7 +663,7 @@ const VARMESPIRAL: Forsok = {
   ],
   utstyr: [
     { type: 'varmespiral', navn: 'Varmespiral, 5 Ω' },
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V, minst 3 A, og 5 ledninger med krokodilleklemmer' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V, minst 3 A' },
     { type: 'multimeter', navn: 'Multimeter, ett til strøm og ett til spenning', antall: 2 },
     { type: 'kalorimeter', navn: 'Isoporkopp med lokk (kalorimeter)' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL' },
@@ -668,6 +672,7 @@ const VARMESPIRAL: Forsok = {
     { type: 'glasstav', navn: 'Glasstav til å røre med' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
   ],
+  dessuten: ['5 ledninger med krokodilleklemmer'],
   kjemikalier: [{ hva: { sub: 'H2O', mL: 150 }, navn: 'Vann ved romtemperatur', mengde: '2 × 150 mL' }],
   hms: {
     tekst: [
@@ -819,12 +824,13 @@ const MOTOR: Forsok = {
     'Setter du på en propell, må motoren dytte luft. Da må den ha mer energi hvert sekund. Skriv ned hva du tror skjer med farten og strømmen når propellen kommer på.',
   ],
   utstyr: [
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm, og 4 ledninger med krokodilleklemmer' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
     { type: 'elmotor', navn: 'Likestrømsmotor, 1,5–6 V' },
     { type: 'propell', navn: 'Propell' },
     { type: 'multimeter', navn: 'Multimeter, stilt inn på mA' },
     { type: 'skyvemotstand', navn: 'Skyvemotstand, 0–100 Ω' },
   ],
+  dessuten: ['4 ledninger med krokodilleklemmer'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -971,10 +977,11 @@ const ELEKTROMAGNET: Forsok = {
   utstyr: [
     { type: 'spole', navn: 'Spoler med jernkjerne, 200 og 600 vindinger', antall: 2 },
     { type: 'binders', navn: 'Skål med binders' },
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm, og 3 ledninger med krokodilleklemmer' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
     { type: 'multimeter', navn: 'Multimeter, stilt inn på A' },
     { type: 'kompass', navn: 'Kompass' },
   ],
+  dessuten: ['3 ledninger med krokodilleklemmer'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -1145,11 +1152,12 @@ const ORSTED: Forsok = {
   ],
   utstyr: [
     { type: 'kompass', navn: 'Kompass' },
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm, og 4 ledninger med krokodilleklemmer' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
     { type: 'motstand', navn: 'Motstand, 1 Ω, minst 5 W, som begrenser strømmen' },
     { type: 'bryter', navn: 'Knivbryter' },
     { type: 'multimeter', navn: 'Multimeter, stilt inn på A' },
   ],
+  dessuten: ['4 ledninger med krokodilleklemmer'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -1301,13 +1309,14 @@ const HANDGENERATOR: Forsok = {
     'En kondensator kan lagre litt elektrisk energi, omtrent som et lite batteri som lades og tømmes raskt. Den her har kapasiteten 1 farad, og det er mye for en kondensator.',
   ],
   utstyr: [
-    { type: 'haandgenerator', navn: 'Håndgenerator, og 4 ledninger med krokodilleklemmer' },
+    { type: 'haandgenerator', navn: 'Håndgenerator' },
     { type: 'multimeter', navn: 'Multimeter, stilt inn som voltmeter' },
     { type: 'lyspaere', navn: 'Lyspære i sokkel, 2,5 V / 0,1 A' },
     { type: 'elmotor', navn: 'Likestrømsmotor' },
     { type: 'propell', navn: 'Propell' },
     { type: 'kondensator', navn: 'Kondensator, 1 F / 5,5 V' },
   ],
+  dessuten: ['4 ledninger med krokodilleklemmer'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -1463,11 +1472,12 @@ const LED: Forsok = {
     'Vi vil ha omtrent 20 mA. Et nytt 9 V-batteri gir omtrent 9,4 V, og en rød lysdiode tar 1,9 V. Resten, 7,5 V, må ligge over motstanden. Da er R = 7,5 V / 0,020 A = 375 Ω. Vi velger 330 Ω, som er nærmest av dem vi har.',
   ],
   utstyr: [
-    { type: 'batteri', navn: 'Batteri, 9 V, og 6 ledninger med krokodilleklemmer' },
+    { type: 'batteri', navn: 'Batteri, 9 V' },
     { type: 'led', navn: 'Lysdioder: rød og blå, og én rød som skal ofres', antall: 3 },
     { type: 'motstand', navn: 'Motstander: 330 Ω og 1 kΩ', antall: 2 },
     { type: 'multimeter', navn: 'Multimeter, ett til strøm og ett til spenning', antall: 2 },
   ],
+  dessuten: ['6 ledninger med krokodilleklemmer'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -1644,12 +1654,13 @@ const SIKRING: Forsok = {
     'En sikring beskytter anlegget mot brann. Den beskytter ikke deg mot støt. En strøm på 0,03 A gjennom kroppen kan være farlig, og det er langt under det som skal til for å få en sikring til å gå. Til det bruker man en jordfeilbryter.',
   ],
   utstyr: [
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V, minst 3 A og med strømgrense, og 10 ledninger med krokodilleklemmer' },
-    { type: 'sikring', navn: 'Smeltesikring, 0,5 A, rask type (merket F), i holder, og reservesikringer' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V, minst 3 A og med strømgrense' },
+    { type: 'sikring', navn: 'Smeltesikring, 0,5 A, rask type (merket F), i holder' },
     { type: 'lyspaere', navn: 'Lyspære i sokkel, 12 V / 0,42 A', antall: 4 },
     { type: 'multimeter', navn: 'Multimeter, stilt inn på A' },
     { type: 'bryter', navn: 'Knivbryter, til kortslutningen' },
   ],
+  dessuten: ['10 ledninger med krokodilleklemmer', 'Reservesikringer, 0,5 A, rask type'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -1809,10 +1820,11 @@ const SITRONBATTERI: Forsok = {
   ],
   utstyr: [
     { type: 'frukt', navn: 'Sitroner', antall: 4 },
-    { type: 'elektrode', navn: 'Galvaniserte spikre, 4 stk., og kobberplater, 4 stk., og stålull til å pusse kobberet med', antall: 8 },
-    { type: 'multimeter', navn: 'Multimeter, og 7 ledninger med krokodilleklemmer' },
+    { type: 'elektrode', navn: 'Galvaniserte spikre, 4 stk., og kobberplater, 4 stk.', antall: 8 },
+    { type: 'multimeter', navn: 'Multimeter' },
     { type: 'led', navn: 'Lysdiode, rød' },
   ],
+  dessuten: ['7 ledninger med krokodilleklemmer', 'Fint sandpapir eller stålull til å pusse kobberet'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -1966,11 +1978,12 @@ const GALVANISK_MOTOR: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 250 mL', antall: 4 },
     { type: 'elektrode', navn: 'Metallplater: 2 av sink og 2 av kobber', antall: 4 },
     { type: 'saltbro', navn: 'Saltbroer med kaliumnitrat, KNO₃', antall: 2 },
-    { type: 'multimeter', navn: 'Multimeter, stilt inn som voltmeter, og 6 ledninger med krokodilleklemmer' },
+    { type: 'multimeter', navn: 'Multimeter, stilt inn som voltmeter' },
     { type: 'elmotor', navn: 'Likestrømsmotor som går på lav spenning' },
     { type: 'propell', navn: 'Propell' },
     { type: 'led', navn: 'Lysdiode, rød' },
   ],
+  dessuten: ['6 ledninger med krokodilleklemmer'],
   kjemikalier: [
     { hva: { sub: 'ZnSO4', M: 1, mL: 120 }, navn: 'Sinksulfatløsning, ZnSO₄, 1,0 mol/L', mengde: '2 × 120 mL' },
     { hva: { sub: 'CuSO4', M: 1, mL: 120 }, navn: 'Kobber(II)sulfatløsning, CuSO₄, 1,0 mol/L', mengde: '2 × 120 mL' },
@@ -2119,21 +2132,22 @@ const SAMLE_GASS: Forsok = {
     'Gassene har mer energi enn vannet de kom fra. Lar vi dem reagere igjen ved elektrodene, kan vi få noe av den tilbake som strøm. Det er prinsippet i en brenselcelle.',
   ],
   utstyr: [
-    { type: 'stativ', navn: 'Stativ' },
-    { type: 'klemme', navn: 'Stativklemmer til elektrodene', antall: 2 },
-    { type: 'elektrode', navn: 'Korte karbonstaver (grafitt), hver på en stiv, isolert ledning med tett skjøt', antall: 2 },
+    { type: 'elektrode', navn: 'Korte karbonstaver (grafitt) på bøyd, isolert ledning med tett skjøt', antall: 2 },
     { type: 'begerglass', navn: 'Begerglass, 600 mL' },
     { type: 'reagensror', navn: 'Reagensrør, 16 × 160 mm', antall: 2 },
-    { type: 'gummipropp', navn: 'Tett gummipropp som passer til rørene' },
+    { type: 'propp', navn: 'Gummipropp uten hull, til reagensrør' },
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
-    { type: 'malesylinder', navn: 'Målesylinder, 10 mL, og tusj og linjal til å lage skala på rørene' },
+    { type: 'malesylinder', navn: 'Målesylinder, 10 mL' },
+    { type: 'tusj', navn: 'Vannfast tusj til å lage skala på rørene' },
+    { type: 'linjal', navn: 'Linjal' },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med vann' },
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm, og 3 ledninger med krokodilleklemmer' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
     { type: 'multimeter', navn: 'Multimeter, til strøm og siden til spenning' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
     { type: 'treflis', navn: 'Treflis' },
     { type: 'lighter', navn: 'Lighter' },
   ],
+  dessuten: ['3 ledninger med krokodilleklemmer', 'Tørkepapir'],
   kjemikalier: [{ hva: { sub: 'Na2SO4', M: 1, mL: 480 }, navn: 'Natriumsulfatløsning, Na₂SO₄, 1,0 mol/L', mengde: '480 mL' }],
   hms: {
     tekst: [
@@ -2147,14 +2161,9 @@ const SAMLE_GASS: Forsok = {
     avfall: 'Løsningen kan helles i vasken eller brukes igjen. Karbonstavene skylles.',
   },
   oppsett: [
-    { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.09, -0.08] },
-    { a: 'ta-fram', type: 'klemme', id: 'klemme1' },
-    { a: 'plasser', id: 'klemme1', i: 'stativ' },
-    { a: 'ta-fram', type: 'klemme', id: 'klemme2' },
-    { a: 'plasser', id: 'klemme2', i: 'stativ' },
-    { a: 'ta-fram', type: 'elektrode', id: 'anode', state: { sub: 'C' }, at: [-0.3, 0.12] },
-    { a: 'ta-fram', type: 'elektrode', id: 'katode', state: { sub: 'C' }, at: [-0.3, 0.18] },
-    { a: 'ta-fram', type: 'begerglass', id: 'kar', storrelse: '600', at: [-0.34, -0.04], etikett: 'Na₂SO₄ 1,0 M', innhold: [{ sub: 'Na2SO4', M: 1, mL: 480 }] },
+    { a: 'ta-fram', type: 'elektrode', id: 'anode', storrelse: 'krok', at: [-0.2, 0.12] },
+    { a: 'ta-fram', type: 'elektrode', id: 'katode', storrelse: 'krok', at: [-0.2, 0.18] },
+    { a: 'ta-fram', type: 'begerglass', id: 'kar', storrelse: '600', at: [0, -0.04], etikett: 'Na₂SO₄ 1,0 M', innhold: [{ sub: 'Na2SO4', M: 1, mL: 480 }] },
     { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [-0.56, -0.1] },
     { a: 'ta-fram', type: 'reagensror', id: 'ror_o2', at: [-0.56, 0.1], etikett: 'O₂' },
     { a: 'plasser', id: 'ror_o2', i: 'rorstativ' },
@@ -2166,9 +2175,11 @@ const SAMLE_GASS: Forsok = {
     { a: 'ta-fram', type: 'treflis', id: 'flis1', at: [-0.12, 0.28] },
     { a: 'ta-fram', type: 'lighter', id: 'lighter', at: [0.14, 0.28] },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '10', at: [-0.45, 0.2] },
-    { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [-0.62, 0.22] },
+    { a: 'ta-fram', type: 'propp', id: 'propp', storrelse: 'reagensror', at: [-0.62, 0.22] },
+    { a: 'ta-fram', type: 'tusj', id: 'tusj', at: [-0.36, 0.17] },
+    { a: 'ta-fram', type: 'linjal', id: 'linjal', at: [-0.48, 0.29] },
     { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [-0.72, 0.06] },
-    { a: 'kamera', mot: ['kar', 'stativ', 'strom'], vinkel: [4, 14] },
+    { a: 'kamera', mot: ['rorstativ', 'kar', 'strom'], vinkel: [4, 14] },
   ],
   steg: [
     {
@@ -2177,8 +2188,11 @@ const SAMLE_GASS: Forsok = {
       handlinger: [
         { a: 'kamera', mot: ['rorstativ', 'sylinder', 'vann'], vinkel: [-4, 16] },
         ...(['ror_h2', 'ror_o2'] as const).flatMap((r): Action[] => [
-          { a: 'hell', fra: 'vann', til: 'sylinder', mL: 10 }, { a: 'hell', fra: 'sylinder', til: r, mL: 5 }, { a: 'hell', fra: 'sylinder', til: r },
-          { a: 'hell', fra: 'vann', til: 'sylinder', mL: 5 }, { a: 'hell', fra: 'sylinder', til: r },
+          { a: 'hell', fra: 'vann', til: 'sylinder', mL: 10 }, { a: 'hell', fra: 'sylinder', til: r, mL: 5 }, { a: 'merk', id: r }, { a: 'hell', fra: 'sylinder', til: r }, { a: 'merk', id: r },
+          { a: 'hell', fra: 'vann', til: 'sylinder', mL: 5 }, { a: 'hell', fra: 'sylinder', til: r }, { a: 'merk', id: r },
+          { a: 'kamera', mot: r, avstand: 0.36, vinkel: [-4, 8] },
+          { a: 'test', verktoy: 'linjal', i: r }, { a: 'merk', id: r, del: 5 },
+          { a: 'kamera', mot: ['rorstativ', 'sylinder', 'vann'], vinkel: [-4, 16] },
         ]),
         vent(2),
         { a: 'tøm', id: 'ror_h2' }, { a: 'tøm', id: 'ror_o2' },
@@ -2187,18 +2201,17 @@ const SAMLE_GASS: Forsok = {
       forvent: [{ hva: 'Rørene er tomme igjen', c: og({ t: 'volum', obj: 'ror_h2', op: '<', mL: 0.3 }, { t: 'volum', obj: 'ror_o2', op: '<', mL: 0.3 }) }],
     },
     {
-      tekst: 'Bøy ledningene til karbonstavene som en J, og fest dem i hver sin klemme på stativet. Sett begerglasset med natriumsulfat under, og senk stavene ned i løsningen, så de peker opp fra bunnen. De må ikke være borti hverandre.',
-      tips: 'Bare karbon skal være i kontakt med løsningen. Er skjøten ikke tett, løser kobberet i ledningen seg opp. På skjermen henger stavene rett ned fra klemmene.',
+      tekst: 'Senk de to karbonstavene ned i begerglasset med natriumsulfat, så de står på bunnen og peker rett opp. Bøy den isolerte ledningen over glasskanten. Stavene må ikke være borti hverandre.',
+      tips: 'Bare karbon skal være i kontakt med løsningen. Er skjøten ikke tett, løser kobberet i ledningen seg opp.',
       handlinger: [
-        { a: 'plasser', id: 'anode', i: 'klemme1' },
-        { a: 'plasser', id: 'kar', i: 'klemme1', slot: 'under' },
-        { a: 'plasser', id: 'katode', i: 'klemme2' },
-        { a: 'kamera', mot: ['kar', 'klemme1'], vinkel: [6, 12] },
+        { a: 'plasser', id: 'anode', i: 'kar' },
+        { a: 'plasser', id: 'katode', i: 'kar' },
+        { a: 'kamera', mot: 'kar', avstand: 0.5, vinkel: [6, 14] },
         vent(2),
       ],
       observer: 'Begge stavene er dekket av løsning, med et par centimeter mellom seg.',
-      ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'anode', i: 'klemme1' }, { t: 'plassert', obj: 'katode', i: 'klemme2' }] },
-      forvent: [{ hva: 'Begerglasset står under klemma', c: { t: 'plassert', obj: 'kar', i: 'klemme1' } }],
+      ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'anode', i: 'kar' }, { t: 'plassert', obj: 'katode', i: 'kar' }] },
+      forvent: [{ hva: 'Stavene peker opp fra bunnen', c: og(er('anode', 'krok', true), er('katode', 'krok', true)) }],
     },
     {
       tekst: 'Koble plusspolen til den ene staven gjennom amperemeteret, og minuspolen til den andre. Skru spenningen langsomt opp: 1, 2, 3 og 6 V. Når begynner det å gå strøm?',
@@ -2212,7 +2225,7 @@ const SAMLE_GASS: Forsok = {
       observer: 'Ved 1 og 2 V skjer det nesten ingenting. Ved 3 V kommer det små bobler, og ved 6 V bobler det kraftig fra begge stavene, mest fra den som er koblet til minus.',
       ferdig: viser('meter', 0.1),
       forvent: [
-        { hva: 'Det går omtrent 1,3 A gjennom løsningen ved 6 V', c: viser('meter', 1.1, 1.6) },
+        { hva: 'Det går omtrent 0,9 A gjennom løsningen ved 6 V', c: viser('meter', 0.75, 1.1) },
         { hva: 'Det dannes hydrogen og oksygen', c: og(hendt('elektrode:H+/H2:red', 'kar'), hendt('elektrode:O2/H2O:oks', 'kar')) },
       ],
     },
@@ -2308,8 +2321,8 @@ const SAMLE_GASS: Forsok = {
   ],
   resultat: [
     'Det ble 12 mL hydrogen og 6 mL oksygen, altså 2 : 1. Det stemmer med formelen H₂O og med likningen 2H₂O → 2H₂ + O₂.',
-    'Du kan regne ut hvor mye hydrogen det skulle blitt. Ladningen er Q = I · t = 0,25 A · 376 s = 94 C. Det er 94 C / 96 485 C/mol = 0,97 mmol elektroner. To elektroner gir ett hydrogenmolekyl, så det blir 0,49 mmol H₂. Med 24 L/mol er det 11,7 mL. Målt volum er litt større, fordi det også er vanndamp i gassen, og fordi rørene bare kan leses av til nærmeste halve mL.',
-    'Da strømforsyningen var koblet fra, var det fortsatt omtrent 1,4 V mellom stavene. Hydrogenet rundt den ene staven gir fra seg elektroner, og oksygenet ved den andre tar imot dem. Det er elektrolysen baklengs, og det kalles en brenselcelle. Spenningen er et godt stykke over 1,23 V, fordi løsningen er blitt sur ved plusstaven og basisk ved minusstaven. Den synker etter hvert som løsningene blander seg og gassene brukes opp.',
+    'Du kan regne ut hvor mye hydrogen det skulle blitt. Ladningen er Q = I · t = 0,242 A · 385 s = 93 C. Det er 93 C / 96 485 C/mol = 0,97 mmol elektroner. To elektroner gir ett hydrogenmolekyl, så det blir 0,48 mmol H₂. Med 24 L/mol er det 11,6 mL. Målt volum er litt større, fordi det også er vanndamp i gassen, og fordi rørene bare kan leses av til nærmeste halve mL.',
+    'Da strømforsyningen var koblet fra, var det fortsatt omtrent 1,35 V mellom stavene. Hydrogenet rundt den ene staven gir fra seg elektroner, og oksygenet ved den andre tar imot dem. Det er elektrolysen baklengs, og det kalles en brenselcelle. Spenningen er et godt stykke over 1,23 V, fordi løsningen er blitt sur ved plusstaven og basisk ved minusstaven. Den synker etter hvert som løsningene blander seg og gassene brukes opp.',
     'Vanlige karbonstaver har for liten overflate til å gi noe særlig strøm tilbake. I en ekte brenselcelle er elektrodene porøse og dekket med platina.',
     'Bare en liten del av energien ble lagret i gassene. Det skal 1,48 V til for å dekke energien i reaksjonen, og vi brukte 12 V. Resten varmet opp løsningen. I industrien brukes under 2 V, med elektrodene nesten inntil hverandre.',
   ],
@@ -2348,14 +2361,16 @@ const SALTVANN: Forsok = {
     { type: 'klemme', navn: 'Stativklemme' },
     { type: 'u-ror', navn: 'U-rør' },
     { type: 'elektrode', navn: 'Karbonstaver (grafitt)', antall: 2 },
-    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm, og 3 ledninger med krokodilleklemmer' },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
     { type: 'multimeter', navn: 'Multimeter, stilt inn på A' },
     { type: 'begerglass', navn: 'Begerglass, 100 mL' },
     { type: 'glasstav', navn: 'Glasstav' },
-    { type: 'lakmuspapir', navn: 'Lakmuspapir, blått, fuktet med vann', antall: 2 },
+    { type: 'lakmuspapir', navn: 'Lakmuspapir, blått', antall: 2 },
+    { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann til å fukte papiret' },
     { type: 'reagensflaske', navn: 'Flaske med natriumtiosulfatløsning' },
     { type: 'malesylinder', navn: 'Målesylinder, 10 mL' },
   ],
+  dessuten: ['3 ledninger med krokodilleklemmer'],
   kjemikalier: [
     { hva: { sub: 'NaCl', M: 3, mL: 75 }, navn: 'Natriumkloridløsning, NaCl, 3,0 mol/L (175 g salt per liter)', mengde: '75 mL' },
     { hva: { sub: 'fenolftalein', drops: 8 }, navn: 'Fenolftalein', mengde: '8 dråper' },
@@ -2385,6 +2400,7 @@ const SALTVANN: Forsok = {
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [0.26, 0.1], state: { modus: 'A' } },
     { a: 'ta-fram', type: 'lakmuspapir', id: 'papir1', storrelse: 'blått', at: [-0.32, 0.24] },
     { a: 'ta-fram', type: 'lakmuspapir', id: 'papir2', storrelse: 'blått', at: [-0.26, 0.28] },
+    { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [-0.66, 0.02] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'tio', storrelse: '100', at: [-0.4, -0.16], etikett: 'Na₂S₂O₃ 0,10 M', innhold: [{ sub: 'Na2S2O3', M: 0.1, mL: 50 }] },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '10', at: [-0.3, -0.14] },
     { a: 'ta-fram', type: 'glasstav', id: 'stav', at: [-0.62, 0.24] },
@@ -2422,10 +2438,11 @@ const SALTVANN: Forsok = {
       forvent: [{ hva: 'Det går ingen strøm', c: viser('ampere', -0.001, 0.001) }],
     },
     {
-      tekst: 'Kontroll: Hold et fuktet, blått lakmuspapir over åpningene før du slår på strømmen.',
+      tekst: 'Kontroll: Fukt et blått lakmuspapir med vann, og hold det over åpningen på armen med plusspolen før du slår på strømmen.',
       tips: 'En kontroll viser at det er gassen, og ikke noe annet, som får papiret til å endre seg etterpå.',
       handlinger: [
         { a: 'kamera', mot: ['ror', 'papir1'], vinkel: [0, 14] },
+        { a: 'skyll', id: 'papir1' },
         { a: 'test', verktoy: 'papir1', i: 'ror', hvor: 'munning' },
       ],
       observer: 'Papiret er like blått som før.',
@@ -2454,6 +2471,7 @@ const SALTVANN: Forsok = {
       tekst: 'Fukt et nytt, blått lakmuspapir, og hold det over åpningen på armen med plusspolen. Slå så av strømmen med en gang.',
       handlinger: [
         { a: 'kamera', mot: ['ror', 'papir2'], vinkel: [0, 14] },
+        { a: 'skyll', id: 'papir2' },
         { a: 'test', verktoy: 'papir2', i: 'ror', hvor: 'munning' },
         sett('strom', 'pa', false),
         vent(2),

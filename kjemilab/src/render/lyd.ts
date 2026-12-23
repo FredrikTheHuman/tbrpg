@@ -10,7 +10,7 @@
  */
 import { slump } from './effects/felles.ts';
 
-export type Enkeltlyd = 'drypp' | 'plask' | 'pop' | 'smell' | 'sus' | 'fres' | 'tenn' | 'gasstenn' | 'glass' | 'klirr' | 'klikk' | 'kork' | 'pulver' | 'metall' | 'pip';
+export type Enkeltlyd = 'drypp' | 'plask' | 'pop' | 'smell' | 'sus' | 'fres' | 'tenn' | 'gasstenn' | 'glass' | 'klirr' | 'klikk' | 'kork' | 'pulver' | 'metall' | 'skrap' | 'pip';
 export type Sloyfelyd = 'helling' | 'bobler' | 'koking' | 'brenner' | 'flamme' | 'fresing' | 'rorer' | 'knitring' | 'gass';
 
 // ================================================================ syntese (ren matematikk, virker også uten nettleser)
@@ -74,6 +74,8 @@ const ENKEL: Record<Enkeltlyd, [number, number, number, Lager]> = {
   klikk: [0.09, 0.35, 3, (u, s, r) => { klikk(u, s, r, 0, 2400, 0.8); klang(u, s, 0, 420, 0.004, 0.5); klikk(u, s, r, 0.011 + 0.003 * r(), 3300, 0.55); klang(u, s, 0.012, 620, 0.005, 0.4); }],
   kork: [0.16, 0.45, 3, (u, s, r) => { klang(u, s, 0.002, 480 + 120 * r(), 0.014, 1, 22); stot(u, s, r, 0, 0.007, 3000, 900, 0.4, 'lp', 0.0004); }],
   pulver: [0.55, 0.2, 3, (u, s, r) => { for (let i = 0; i < 420; i++) klikk(u, s, r, 0.48 * r(), 3000 + 7500 * r(), 0.25 * r() ** 3); stot(u, s, r, 0, 0.2, 7000, 5200, 0.14, 'bp', 0.06); }],
+  // Ett tak med sandpapir eller en metallkant: korn som hopper over flaten, sterkest midt i taket.
+  skrap: [0.34, 0.24, 5, (u, s, r) => { stot(u, s, r, 0, 0.09, 3100 + 900 * r(), 4600, 0.7, 'bp', 0.07, 0.8); for (let i = 0; i < 160; i++) { const t = 0.27 * r(); klikk(u, s, r, t, 2600 + 5200 * r(), 0.3 * r() * Math.sin((t / 0.27) * Math.PI)); } }],
   metall: [0.5, 0.4, 3, (u, s, r) => { const f = 900 + 300 * r(); klikk(u, s, r, 0, 3800, 0.5); for (const [k, a] of [[1, 0.7], [2.76, 0.5], [5.4, 0.35], [8.93, 0.2]]) klang(u, s, 0, f * k, 0.07 / Math.sqrt(k), a * (0.7 + 0.5 * r())); klang(u, s, 0, 190, 0.012, 0.6); }],
   pip: [0.13, 0.22, 1, (u, s) => { for (let i = 0; i < u.length; i++) { const t = i / s, e = Math.min(1, t / 0.004) * Math.min(1, Math.max(0, 0.11 - t) / 0.006); u[i] = e * (Math.sin(PI2 * 2093 * t) + 0.25 * Math.sin(PI2 * 6279 * t)); } }],
 };

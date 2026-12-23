@@ -595,7 +595,8 @@ function tolkEn(q: string): Tolkning {
   if (s.blanding && (k.M !== undefined || (k.g !== undefined && s.blanding.per === 'L') || k.form === 'pulver' || k.form === 'krystaller' || k.som === 'ren') && substance.has(`${s.id}_pulver`)) id = `${s.id}_pulver`;
   const flaske = k.M !== undefined && FLASKER[s.id]?.find(([M]) => Math.abs(M / k.M! - 1) < 0.25);
   if (flaske) { id = flaske[1]; delete k.M; }
-  else if (k.M !== undefined && k.M < 0.0013 && /^jodlosning/.test(s.id)) id = 'I2'; // så lite jod løses i rent vann
+  // Ingen flaske med den styrken: den nærmeste, og beskjed om det
+  else if (k.M !== undefined && /^jodlosning/.test(s.id)) id = [...JOD].sort(([a], [b]) => Math.abs(Math.log(a / k.M!)) - Math.abs(Math.log(b / k.M!)))[0][1];
   if (s.blanding && k.pst !== undefined) {
     if (/^eddik/.test(s.id)) { if (k.pst > 12 && Math.abs(k.pst - 35) <= 5) id = 'eddikessens'; else if (Math.abs(k.pst - 7) > 1.5) id = 'etansyre'; }
     if (!(/^eddik/.test(s.id) && id === 'etansyre')) delete k.pst;
