@@ -7,10 +7,10 @@ import { stralefarge } from '../../lab/transfer.ts';
 import { Draaper, Straale } from '../effects/index.ts';
 import { Lyd } from '../lyd.ts';
 import { klem, type Ctx } from './felles.ts';
+import { moteSky, type Sky } from './moteblanding.ts';
 import type { Ting } from './ting.ts';
 
 export interface Farge { sigma: RGB; turbiditet: number; farge: RGB; spredfarge?: RGB }
-interface Sky { sigma: RGB; turbiditet: number; spred: RGB; felling: boolean; /** Hvor mye lenger skyen holder: nær omslaget bruker den lang tid på å bli borte. */ liv: number; /** Fargen oppstår i møtet, og er ikke bare to farger som blandes. */ reaktiv: boolean }
 const _m = new Vector3(), _l = new Vector3(), _r = new Vector3();
 
 export class Utlop {
@@ -49,7 +49,7 @@ export class Utlop {
     // Det siste som henger i tuten, slipper som noen få dråper.
     if (rate > 0.3) { this.etter = 0; this.sisteDr = 0; }
     else if (this.etter >= 0 && this.sisteDr < 3 && this.kast.lengthSq() > 0.5) { this.etter += dt; if (this.etter > [0.05, 0.13, 0.26][this.sisteDr]) { this.sisteDr++; this.draaper.slipp(fra.x + this.kast.x * 0.002, fra.y - 0.003, fra.z + this.kast.z * 0.002, 0.05 - 0.01 * this.sisteDr, this.kast.x * 0.04, 0, this.kast.z * 0.04); } }
-    if (kilde && til?.o.mix && (rate > 0 || this.stille < 0.05) && this.c.world.t - this.skyTid > 0.4) { this.skyTid = this.c.world.t; this.sky = moteFarge(this.c, til, kilde); }
+    if (kilde && til?.o.mix && (rate > 0 || this.stille < 0.05) && this.c.world.t - this.skyTid > 0.4) { this.skyTid = this.c.world.t; this.sky = profilAv(til.o) ? moteSky(til.o.mix, kilde) : null; }
     if (s.treffer && til) {
       _r.set(m.x, m.y, m.z);
       if (til.view) { til.view.straale(_r, Math.max(1, rate), s.fart, dt); this.samlet += rate * dt; if (this.samlet > 0.22) { this.legg(_r, this.samlet); this.samlet = 0; } }
@@ -67,22 +67,6 @@ export class Utlop {
   /** Tegner ferdig det som er i lufta når ingen heller lenger. */
   toem(dt: number) { this.oppdater(dt, _l.set(this.straale.p.fraX, this.straale.p.fraY, this.straale.p.fraZ).clone(), this.til && this.c.ting.has(this.til.id) ? this.til : null, 0, { sigma: this.straale.p.sigma as RGB, turbiditet: this.straale.p.turbiditet, farge: this.straale.p.spredfarge as RGB }, null); }
   dispose() { this.straale.object.removeFromParent(); this.draaper.object.removeFromParent(); this.straale.dispose(); this.draaper.dispose(); }
-}
-
-/** Blander litt av det som renner med litt av det som står i glasset: fargen og bunnfallet i skyen rett under treffpunktet. */
-function moteFarge(c: Ctx, til: Ting, kilde: Mixture): Sky | null {
-  const o = til.o; if (!o.mix || o.mix.volume < 0.2 || !profilAv(o)) return null;
-  try {
-    const m = o.mix.volume > 3 ? o.mix.clone().takeVolume(2) : o.mix.clone(), b = kilde.volume > 2 ? kilde.clone().takeVolume(1) : kilde.clone(); m.merge(b); m.step(0.05);
-    const v = m.visual(1), n = v.lag[0], g = o.mix.visual(1).lag[0]; if (!n || !g) return null; // samme veilengde begge steder: fargen per cm avhenger av den
-    // Farge som oppstår i møtet, som en indikator i omslag, og ikke bare av at to farger blandes. Skyen er noen millimeter tykk og ses mot
-    // flere centimeter farget løsning. Den forsterkes derfor til den kan ses, slik øyet lett fanger noe som rører seg.
-    const Vt = Math.min(2, o.mix.volume), Vk = kilde.volume > 2 ? 1 : kilde.volume, ks = kilde.visual(1).lag[0]?.sigma ?? [0, 0, 0], nytt = (w: readonly number[], del: number) => Math.max(...w.map((s, i) => s - g.sigma[i] * (1 - del) - ks[i] * del));
-    const ny = nytt(n.sigma, Vk / (Vt + Vk)), f = ny > 0.03 ? klem(3.2 / ny, 1, 9) - 1 : 0; let liv = 1;
-    if (ny > 0.03 && kilde.volume > 0.5 && o.mix.volume > 3) { const q = o.mix.clone().takeVolume(2); q.merge(kilde.clone().takeVolume(0.06)); q.step(0.05); const l = q.visual(1).lag[0]; if (l) liv = 1 + 3 * klem(nytt(l.sigma, 0.03) / ny); } // litt titrant er nok til å snu fargen: nær omslaget
-    const turb = Math.max(n.turbiditet, v.faste.reduce((a, f) => a + (f.hvor === 'svevende' ? f.gram * 60 : 0), 0)), felling = turb > g.turbiditet + 0.25;
-    return { liv, reaktiv: f > 0, sigma: n.sigma.map((s, i) => (1 + f) * Math.max(0, s - g.sigma[i])) as RGB, turbiditet: Math.max(0, turb - g.turbiditet), spred: n.turbiditet > 0.05 ? n.spredfarge : v.faste.find((f) => f.hvor === 'svevende')?.farge ?? n.spredfarge, felling };
-  } catch { return null; }
 }
 
 export const fargeAv = (c: Ctx, id: string, topp = true): Farge => {

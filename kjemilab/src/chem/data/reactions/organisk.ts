@@ -1,6 +1,6 @@
 /** Organiske og biokjemiske reaksjoner: estere, oksidasjon av alkoholer, påvisningsreaksjoner, polymerer, enzymer og fargereaksjoner. */
 import type { KineticReaction, RateCtx, Ref } from '../../types.ts';
-import { cH, cOH, C, enzym, finnes, forlopt, klem, met, rx, terskel, tot, vaat, varmer } from './felles.ts';
+import { cH, cOH, C, enzym, finnes, forlopt, klem, met, rx, spalt, terskel, tot, vaat, varmer } from './felles.ts';
 
 /** mol/L regnet over hele væsken når det er lite vann (konsentrert blanding av syre og alkohol), ellers i vannfasen. */
 const blandet = (x: RateCtx) => { const V = x.V + x.Vorg; return V > 1e-7 && x.n('H2O') / V < 25; };
@@ -52,6 +52,8 @@ const BARE_ORG = new Set(['heksyletanoat', 'oktyletanoat', 'pentylbutanoat']);
 
 function ester([id, syre, alk, f, kOH, lukt]: (typeof ESTERE)[number]): KineticReaction[] {
   const s = S[syre], E: Ref = (BARE_ORG.has(id) ? 'org:' : 'aq:') + id, A: Ref = 'aq:' + alk;
+  // Ligger esteren som et eget lag, eller er den oppløst? Under metning (ca. 0,9 mol/L for etyletanoat) er det ikke noe lag å se.
+  const lag = (x: RateCtx, e: string) => x.n('org:' + e) > 2e-4;
   // Netto fart i mol/s. K ≈ 4 for de fleste karboksylsyrer og primære alkoholer (Berthelot).
   const netto = (x: RateCtx) => {
     const b = blandet(x), V = b ? x.V + x.Vorg : x.V;
@@ -76,13 +78,14 @@ function ester([id, syre, alk, f, kOH, lukt]: (typeof ESTERE)[number]): KineticR
         if (r > 0) x.mem[k] = Math.min((x.mem[k] ?? 0) + r * forlopt(x, 'hydrolyse:' + id), 1); else if (x.mem[k]) x.mem[k] = 0;
         return r;
       },
-      // Nær likevekt går litt ester fram og tilbake uten at noen ser det
-      iakttas: (x) => ((x.mem['hydrolysert:' + id] ?? 0) > 0.1 * (x.n('aq:' + id) + x.n('org:' + id)) ? undefined : null),
+      // Nær likevekt går litt ester fram og tilbake uten at noen ser det. Er esteren oppløst, finnes det ikke noe esterlag å se minke.
+      iakttas: (x) => ((x.mem['hydrolysert:' + id] ?? 0) > 0.1 * (x.n('aq:' + id) + x.n('org:' + id)) ? (lag(x, id) ? undefined : 'Ingenting synlig skjer, men fruktlukten svekkes.') : null),
       observasjon: 'Esterlaget blir langsomt mindre, og fruktlukten svekkes.', forklaring: 'Hydrolyse er det motsatte av forestring. Mye vann skyver likevekten mot syre og alkohol, og H⁺ katalyserer reaksjonen begge veier.',
     }),
     rx({
       id: 'forsaapning-' + id, navn: `Basisk hydrolyse av ${id}`, type: ['organisk'], stoich: { [E]: -1, 'aq:OH-': -1, [s.anion]: 1, [A]: 1 }, krever: [E],
       rate: (x) => (x.pH < 8 || !vaat(x) ? 0 : kOH * x.V * (BARE_ORG.has(id) ? 0.002 * Math.min(1, x.n(E) * 1e3) : x.c(E)) * cOH(x) * x.arr(47)),
+      iakttas: (x) => (lag(x, id) ? undefined : 'Ingenting synlig skjer, men fruktlukten blir borte, og pH synker mens esteren spaltes.'),
       observasjon: 'Esterlaget forsvinner etter hvert, og fruktlukten blir borte.', forklaring: 'OH⁻ angriper karbonylkarbonet i esteren. Syreresten som dannes, reagerer ikke med alkoholen, så den basiske hydrolysen går fullstendig. Med indikator ser man at pH synker mens reaksjonen går.',
     }),
   ];
@@ -387,7 +390,8 @@ const synteser: KineticReaction[] = [
     effekter: { form: 'klump', skum: 0.04, roeyk: { farge: '#e6e6e6', styrke: 0.6 }, lukt: 'brent sukker og svovel' }, fare: 'Konsentrert svovelsyre etser kraftig, og blandingen blir over 100 °C. Avtrekk.',
   })),
   rx({
-    id: 'metansyre-svovelsyre', navn: 'Metansyre og konsentrert svovelsyre', type: ['organisk', 'gassutvikling'], stoich: { 'aq:HCOO-': -1, 'aq:H+': -1, 'g:CO': 1, H2O: 1 }, krever: ['aq:HCOO-'], rate: (x) => x.n('aq:HCOO-') * konsSvovel(x) * 0.01 * x.arr(60),
+    id: 'metansyre-svovelsyre', navn: 'Metansyre og konsentrert svovelsyre', type: ['organisk', 'gassutvikling'], stoich: { 'aq:HCOO-': -1, 'aq:H+': -1, 'g:CO': 1, H2O: 1 }, krever: ['aq:HCOO-'],
+    ligning: 'HCOOH(l) → CO(g) + H₂O(l)', rate: (x) => x.n('aq:HCOO-') * konsSvovel(x) * 0.01 * x.arr(60),
     observasjon: 'Det bruser av en fargeløs gass som brenner med blå flamme.', forklaring: 'Svovelsyra trekker vann ut av metansyre, og karbonmonoksid blir igjen.', fare: 'KARBONMONOKSID er svært giftig og uten lukt. Bare i avtrekk.',
   }),
   rx({
@@ -415,17 +419,27 @@ const bio: KineticReaction[] = [
   rx({ id: 'gjaering-fruktose', navn: 'Gjæring av fruktose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:fruktose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:fruktose', 's:gjaer'], rate: (x) => 0.7 * gjaerFart(x) * met(x.c('aq:fruktose'), 0.05), iakttas: mestSukker('fruktose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
   rx({ id: 'gjaering-sukrose', navn: 'Gjæring av sukker (sukrose)', type: ['enzym', 'gassutvikling'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:sakkarose', 's:gjaer'], rate: (x) => 0.45 * gjaerFart(x) * met(x.c('aq:sakkarose'), 0.03), iakttas: mestSukker('sakkarose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
   rx({ id: 'gjaering-maltose', navn: 'Gjæring av maltose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:maltose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:maltose', 's:gjaer'], rate: (x) => 0.25 * gjaerFart(x) * met(x.c('aq:maltose'), 0.03), iakttas: mestSukker('maltose'), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  // Stivelseskornene sveller og brister i vann over forklistringstemperaturen. Potet- og maisstivelse forklistrer ved 58–68 °C, og
+  // over 70 °C er det gjort på sekunder. Da blir oppslemmingen klar, og en tykk blanding blir til klister.
+  rx({
+    id: 'forklistring', navn: 'Stivelsen forklistrer', type: ['organisk'], stoich: { 's:stivelse': -1, 'aq:stivelse': 1 }, krever: ['s:stivelse'], ligning: 'stivelse(korn) → stivelse(forklistret)',
+    rate: (x) => (vaat(x) ? x.n('s:stivelse') * spalt(x, 65, 250, 0.02) : 0),
+    observasjon: 'Blandingen tykner brått til en klar, seig klister.',
+    // Før en tredjedel av kornene har svellet, er det ikke noe å se.
+    iakttas: (x) => (x.n('aq:stivelse') < 0.35 * (x.n('s:stivelse') + x.n('aq:stivelse')) ? null : tot(x, 'aq:stivelse') > 0.2 ? undefined : 'Oppslemmingen klarner, og væsken blir litt tykkere.'),
+    forklaring: 'Over forklistringstemperaturen tar kornene opp vann, sveller og brister. Kjedene legger seg ut i vannet og binder vannet, så væsken blir seig. Avkjølt stivner klisteret.',
+  }),
   // Enzymet klipper først midt i de lange kjedene. Da blir de til dekstriner, som gir rødbrun farge med jod, og de klippes videre til maltose.
   // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Stivelsen binder enzymet bedre enn de korte kjedene.
   // Mye fritt jod ødelegger enzymet, så reaksjonen stopper i prøvene på dryppebrettet. Et par dråper jod i et helt glass gjør lite (halv fart ved 3·10⁻⁴ mol/L, anslag).
   rx({
     id: 'amylase-stivelse', navn: 'Amylase klipper opp stivelse', type: ['enzym', 'organisk'], stoich: { 'aq:stivelse': -1, 'aq:dekstrin': 1 }, krever: ['aq:stivelse', 'aq:amylase'], ligning: 'stivelse(aq) → dekstrin(aq)   (amylase)',
-    rate: (x) => 60 * amylaseFart(x) * met(tot(x, 'aq:stivelse'), 0.001),
+    rate: (x) => 600 * amylaseFart(x) * met(tot(x, 'aq:stivelse'), 0.001),
     observasjon: 'Løsningen blir tynnere og klarere. Tar du prøver med jod underveis, blir de først blåsvarte, så fiolette og rødbrune, og til slutt skifter de ikke farge.', forklaring: 'Amylase i spytt og bukspytt klipper stivelse til dekstriner og videre til maltose. Enzymet virker best ved 37 °C og pH 7. Koking eller sterk syre ødelegger det.',
   }),
   rx({
     id: 'amylase-dekstrin', navn: 'Amylase spalter dekstrin til maltose', type: ['enzym', 'organisk'], stoich: { 'aq:dekstrin': -2, H2O: -1, 'aq:maltose': 1 }, krever: ['aq:dekstrin', 'aq:amylase'],
-    rate: (x) => { const D = tot(x, 'aq:dekstrin'); return (62 * amylaseFart(x) * D) / (0.001 + D + 4 * tot(x, 'aq:stivelse')); },
+    rate: (x) => { const D = tot(x, 'aq:dekstrin'); return (620 * amylaseFart(x) * D) / (0.001 + D + 4 * tot(x, 'aq:stivelse')); },
     iakttas: (x) => (x.n('aq:stivelse') > 1e-7 ? null : undefined), observasjon: 'En prøve med jod blir ikke lenger rødbrun.', forklaring: 'Kjedene er til slutt for korte til å holde på jod.',
   }),
   rx({
@@ -470,7 +484,9 @@ const bio: KineticReaction[] = [
   })),
   ...([['glysin', 'aq:metanal'], ['alanin', 'aq:etanal']] as [string, Ref][]).map(([a, p]) => rx({
     id: 'ninhydrin-' + a, navn: `Ninhydrinprøven med ${a}`, type: ['organisk'], stoich: { ['aq:' + a]: -1, 'aq:ninhydrin': -2, 'aq:ruhemannspurpur-': 1, 'aq:CO2': 1, [p]: 1, 'aq:H+': 1, H2O: 3 },
-    rate: (x: RateCtx) => 0.0012 * x.V * tot(x, 'aq:' + a) * tot(x, 'aq:ninhydrin') * 10 * terskel(x.pH, 3.5, 0.5) * x.arr(75), observasjon: 'Løsningen blir dypt blåfiolett.', forklaring: 'Ninhydrin reagerer med den frie aminogruppen i aminosyrer og danner Ruhemanns purpur. Metoden brukes i kromatografi og til å finne fingeravtrykk.',
+    // Ninhydrinprøven kokes: standardmetoden holder prøven i vannbad ved 100 °C i 10–15 min. Kald blir løsningen bare svakt farget på et kvarter.
+    // Ea = 100 kJ/mol gir det forholdet mellom varm og kald prøve.
+    rate: (x: RateCtx) => 2.7e-6 * x.V * tot(x, 'aq:' + a) * tot(x, 'aq:ninhydrin') * terskel(x.pH, 3.5, 0.5) * x.arr(100), observasjon: 'Løsningen blir dypt blåfiolett.', forklaring: 'Ninhydrin reagerer med den frie aminogruppen i aminosyrer og danner Ruhemanns purpur. Metoden brukes i kromatografi og til å finne fingeravtrykk.',
   })),
 ];
 

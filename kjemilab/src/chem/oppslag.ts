@@ -1,0 +1,288 @@
+/**
+ * Hva et skrevet ord betyr. Ett oppslag for hele laben, med tre mulige svar:
+ *  sikkert  Ordet står i registeret, eller er en regelmessig skrivemåte av noe som står der: bøyning, særskriving, z for s, nynorsk, engelsk, eldre navn.
+ *  spor     En sannsynlig skrivefeil, eller et ord for flere ting. `forslag` har ett til tre stoffer.
+ *  ukjent   Alt annet. At ordet høres likt ut, eller er starten eller slutten av et navn, er aldri nok.
+ */
+import type { Form, Substance } from './types.ts';
+import { GRUNNSTOFF } from './elements.ts';
+import { atomer, tolkFormel } from './formula.ts';
+import { annetStoff, erAnion, erVelformet } from './navneregler.ts';
+import { ORDLISTE } from './ordliste.ts';
+import { avstand, formelnokkel, normaliser, postene, type Post, type Treff } from './search.ts';
+import { strukturnokkel } from './struktur.ts';
+
+export interface Oppslag {
+  slag: 'sikkert' | 'spor' | 'ukjent';
+  stoff?: Substance;
+  /** Navnet som traff, når det ikke er hovednavnet. */
+  via?: string;
+  /** Lest med en skrivefeil. Det skal alltid sies fra om. */
+  rettet?: boolean;
+  /** Ordet dekker flere ting, som «brus». Ellers er et spørsmål en mulig skrivefeil. */
+  flertydig?: boolean;
+  form?: Form;
+  som?: 'losning' | 'gass' | 'ren';
+  /** spor: det som kan være ment. sikkert: andre stoffer med samme navn. */
+  forslag: Treff[];
+}
+
+/** Endelser som sier hvilken form et fast stoff har: 'magnesiumbånd', 'sinkpulver'. */
+export const FORMORD: [RegExp, Form][] = [
+  [/(?:fil)?spon(?:en|er)?$/, 'spon'], [/(?<![kgb])ull(?:en)?$/, 'fiber'], [/(?:bånd|baand)(?:et)?$/, 'band'], [/tråd(?:er|en)?$/, 'trad'], [/spik(?:er|re|rer|eren)$/, 'spiker'], [/folie(?:n|r|t|biter)?$/, 'folie'], [/(?:blikk|plate)(?:n|r|t|biter)?$/, 'plate'],
+  [/strim(?:mel|ler)$/, 'strimmel'], [/(?:stang|stenger|stav(?:er)?|elektroder?)$/, 'stang'], [/(?:pulver(?:et)?|støv(?:et)?|pulverisert)$/, 'pulver'], [/(?:granulat(?:er|et)?|korn|granuler(?:t|te)|perler|pellets)$/, 'granulat'],
+  [/krystall(?:er|en)?$/, 'krystaller'], [/klump(?:er|en)?$/, 'klump'], [/bit(?:er|en)?$/, 'biter'],
+];
+/** Bånd, tråd og plater lages av metall og plast. «Saltstang» er en kjeks. */
+const HALVFABRIKAT = new Set<Form>(['spon', 'fiber', 'band', 'trad', 'spiker', 'folie', 'plate', 'strimmel', 'stang']);
+
+// ---------------------------------------------------------------- registeret, slått opp på navn og formel
+
+interface Rad { p: Post; n: string; /** slik det står i registeret, med små bokstaver */ raa: string; /** står bare som synonym, som oftest er engelsk */ engelsk: boolean; /** med samme bokstav for samme lyd: z og s, c og k */ k: string; /** uten doble bokstaver */ d: string; vis: string; via?: string; vekt: number; kort: 0 | 1 | 2; /** «MAP», «Lys»: må skrives med store bokstaver når det også er et vanlig ord */ forkortet: boolean; maske: number }
+interface Register { navn: Map<string, Rad[]>; klang: Map<string, Rad[]>; ord: Map<string, Rad[]>; formel: Map<string, Rad[]>; liten: Map<string, Rad[]>; tall: Map<string, Rad[]>; struktur: Map<string, Rad[]>; sum: Map<string, Rad[]>; synlige: Rad[] }
+
+/** De regelmessige forskjellene mellom norsk, engelsk og eldre skrivemåte. Doble konsonanter og byttede vokaler er skrivefeil. */
+const klang = (n: string): string => n.replace(/ph/g, 'f').replace(/th/g, 't').replace(/ch|ck/g, 'k').replace(/qu/g, 'kv').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/x/g, 'ks').replace(/w/g, 'v');
+const enkle = (n: string): string => n.replace(/(.)\1+/g, '$1');
+const maske = (n: string): number => { let m = 0; for (let i = 0; i < n.length; i++) { const c = n.charCodeAt(i); m |= 1 << (c < 58 ? 27 + (c % 4) : c - 97); } return m; };
+const biter = (x: number): number => { let n = 0; for (; x; n++) x &= x - 1; return n; };
+const ordnokkel = (t: string): string => { const l = t.toLowerCase().replace(/\((?![ivx,]+\))[^)]*\)/g, ' ').replace(/\(([ivx,]+)\)/g, ' $1 ').split(/[\s/–-]+/).map(normaliser).filter(Boolean); return l.length > 1 ? l.sort().join('|') : ''; };
+/** Bokstaver og tall som står alene i navnet: vitamin C er ikke vitamin D, og o-xylen ikke p-xylen. */
+const alene = (t: string): string => (t.toLowerCase().match(/(?<![a-zæøå\d])[a-zæøå\d](?![a-zæøå\d])/g) ?? []).sort().join('');
+/** 'Ca(OH)2' → 'CaOH', så «CaOH2» og «CaOH» finner fram. */
+const utenTall = (f: string): string => f.replace(/·[\d.]*H2O$/, '').replace(/[\d()[\]]/g, '');
+/** Antall av hvert grunnstoff, uansett rekkefølge i formelen. */
+const sumnokkel = (f: string): string => { try { const a = atomer(f); return Object.keys(a).length > 1 ? Object.keys(a).sort().map((e) => e + a[e]).join('') : ''; } catch { return ''; } };
+const FORMELAKTIG = /^[A-Z([][A-Za-z0-9()·.[\]=,-]*$/;
+
+function lagRegister(): Register {
+  const r: Register = { navn: new Map(), klang: new Map(), ord: new Map(), formel: new Map(), liten: new Map(), tall: new Map(), struktur: new Map(), sum: new Map(), synlige: [] };
+  const legg = (m: Map<string, Rad[]>, k: string, x: Rad) => { if (!k) return; const l = m.get(k); if (!l) m.set(k, [x]); else if (!l.some((y) => y.p === x.p)) l.push(x); };
+  for (const p of postene()) {
+    const s = p.s, eget = s.blanding && s.trivial[0] && /[\d(]/.test(s.navn) ? s.trivial[0] : s.navn, polymer = s.klasse.includes('polymer');
+    const rad = (n: string, vekt: number, via?: string, kort: 0 | 1 | 2 = 0): Rad => ({ p, n, k: klang(n), d: enkle(klang(n)), raa: (vekt === 20 ? s.id : via ?? s.navn).toLowerCase(), engelsk: vekt === 26, vis: eget, via, vekt: vekt + p.pop, kort, forkortet: !!via && /^[A-Z][A-Za-z]{0,2}$/.test(via), maske: maske(klang(n)) });
+    for (const k of p.nokler) {
+      if (k.id) continue;
+      const x = rad(k.n, k.w, k.vis, k.kort ?? 0); if (k.vis && k.w !== 26) x.vis = k.vis; else if (!k.vis && !k.kort && !s.blanding) x.vis = s.navn;
+      if (!s.blanding && (k.w === 26 || k.w === 20)) x.vis = s.trivial[0] && /^\(|\d,\d|^.{30}/.test(s.navn) ? s.trivial[0] : s.navn;
+      legg(r.navn, x.n, x); if (!x.forkortet) legg(r.klang, x.k, x); legg(r.ord, ordnokkel(k.vis ?? s.navn), x);
+      if (s.paaHylla && !x.forkortet && x.n.length > 2 && !(k.vis && FORMELAKTIG.test(k.vis) && /\d/.test(k.vis))) r.synlige.push(x);
+    }
+    const formel = (t: string, vekt: number, kort: 0 | 1 = 0) => { const x = rad(t.toLowerCase(), vekt, p.pen, kort); legg(r.formel, t, x); legg(r.liten, t.toLowerCase(), x); legg(r.tall, utenTall(t), x); const g = strukturnokkel(t); if (g) legg(r.struktur, g, x); if (/[[\]]/.test(t)) legg(r.formel, t.replace(/[[\]]/g, ''), x); if (!kort) legg(r.sum, sumnokkel(t), x); };
+    if (p.formel && !polymer) { formel(p.formel, 100); if (p.utenVann !== p.formel) formel(p.utenVann, 60, 1); }
+    if (/^\[?[A-Z(]/.test(s.id) && !/[a-zæøå]{3}/.test(s.id)) formel(formelnokkel(s.id), 100);
+    for (const t of [...s.trivial, ...s.synonymer]) if (FORMELAKTIG.test(t) && /\d|[A-Z].*[A-Z]/.test(t) && tolkFormel(t)) formel(formelnokkel(t), 30);
+  }
+  for (const m of [r.navn, r.klang, r.ord, r.formel, r.liten, r.tall, r.struktur, r.sum]) for (const l of m.values()) l.sort((a, b) => +b.p.s.paaHylla - +a.p.s.paaHylla || b.vekt - a.vekt);
+  return r;
+}
+let felles: Register | null = null;
+const register = (): Register => (felles ??= lagRegister());
+
+/** Stoff med samme formel når krystallvannet er trukket fra, regnes som ett når laben spør. */
+const familie = (p: Post): string => (p.utenVann && !p.s.klasse.includes('organisk') && !p.s.klasse.includes('polymer') ? p.utenVann : p.s.id);
+const treff = (x: Rad, poeng = 1000): Treff => ({ stoff: x.p.s, ...(normaliser(x.vis) !== normaliser(x.p.s.navn) ? { via: x.vis } : {}), poeng: poeng + x.vekt, likhet: poeng });
+function ulike(l: Rad[]): Rad[] { const sett = new Set<string>(); return l.filter((x) => { const f = familie(x.p); if (sett.has(f)) return false; sett.add(f); return true; }); }
+
+type Svar = Oppslag | null;
+const ukjent = (): Oppslag => ({ slag: 'ukjent', forslag: [] });
+const spor = (l: Rad[], flertydig = false): Oppslag => ({ slag: 'spor', forslag: ulike(l).slice(0, 3).map((x) => treff(x, 700)), ...(flertydig ? { flertydig } : {}) });
+const erVanlig = (q: string): boolean => ORDLISTE.has(q.toLowerCase());
+/** Det beste av stoffene som deler et navn. Er navnet bare en forkorting som passer på flere, må laben spørre: «blyoksid» er tre ulike stoffer. */
+function velg(l: Rad[] | undefined, q: string): Svar {
+  if (!l) return null;
+  // Et vanlig ord må være skrevet akkurat som navnet: «klør» er ikke klor, «lys» ikke Lys, og «slag» ikke engelsk for slagg.
+  const vanlig = erVanlig(q), k = vanlig ? l.filter((x) => (x.forkortet ? x.via === q : x.raa === q.toLowerCase()) && !x.engelsk) : l; if (!k.length) return null;
+  const synlig = k[0].p.s.paaHylla, m = k.filter((x) => x.p.s.paaHylla === synlig);
+  if (m[0].kort === 2) { const u = ulike(m.filter((x) => x.kort === 2)); if (u.length > 1) return spor(u, true); }
+  // Indikatorer og reagenser finnes både som pulver og ferdig løsning med samme navn. Løsningen er den vanlige.
+  const x = m[0].p.s.fase === 's' && !m[0].p.s.blanding && m.find((y) => y.p.s.blanding?.per === 'L' && y.vekt - y.p.pop > 60 - 25) || m[0];
+  return { slag: 'sikkert', stoff: x.p.s, via: x.via, forslag: k.filter((y) => y !== x).map((y) => treff(y)) };
+}
+
+// ---------------------------------------------------------------- ord for flere ting
+
+const SPOR: [RegExp, string[]][] = [
+  [/^(?:lett)?brus(?:en)?$/, ['cola', 'sitronbrus', 'mineralvann']], [/^(?:matfarger?|konditorfarger?)$/, ['rød matfarge', 'blå matfarge', 'gul matfarge']],
+  [/^(?:p?h?-?buffer(?:løsning)?(?:er)?)$/, ['buffer pH 4', 'buffer pH 7', 'buffer pH 10']], [/^saft(?:en)?$/, ['rødkålsaft', 'sitronsaft', 'solbærsaft']], [/^(?:juice|jus)(?:en)?$/, ['appelsinjuice', 'eplejuice']],
+  [/^(?:oljer?|oljen|(?:plante|vegetabilsk )olje)$/, ['solsikkeolje', 'rapsolje', 'olivenolje']], [/^vin(?:en)?$/, ['rødvin', 'hvitvin']], [/^blodlutsalt$|^kaliumheksacyanoferrat$/, ['rødt blodlutsalt', 'gult blodlutsalt']],
+  [/^rengjøringsmid(?:del|ler)$/, ['oppvaskmiddel', 'salmi', 'skurekrem']], [/^fehlings? (?:i og ii|1 og 2)$/, ['Fehlings reagens', 'Fehling I', 'Fehling II']],
+  [/^indikator(?:løsning)?$/, ['fenolftalein', 'bromtymolblått', 'universalindikator']], [/^tre(?:verk)?$/, ['trekull', 'treaske', 'cellulose']],
+];
+
+// ---------------------------------------------------------------- regelmessige skrivemåter
+
+/** Uten bestemt form og flertall: 'saltsyra', 'jodet', 'sukkeret', 'kloriden' → grunnform. */
+const BOYNING: [RegExp, string][] = [[/a$/, 'e'], [/a$/, ''], [/en$/, ''], [/en$/, 'e'], [/et$/, ''], [/et$/, 'e'], [/ene$/, ''], [/ene$/, 'e'], [/er$/, ''], [/er$/, 'e'], [/(?<=s[ay])lta$/, 'lt'], [/(?<=[aeo])n$/, ''], [/(?<=e)r$/, ''], [/e$/, ''], [/(?<=[^s]{5})s$/, '']];
+const S = '(?<![a-zæøå])', E = '(?![a-zæøå])';
+const METALLNAVN = 'natrium|natron|kalium|kali|litium|kalsium|kalk|magnesium|magnesia|barium|baryt|strontium|ammonium|ammoniakk|sølv|kobber|jern|sink|bly|tinn|aluminium|mangan|nikkel|kobolt|kvikksølv';
+const GRUNN: Record<string, string> = { natron: 'natrium', kali: 'kalium', kalk: 'kalsium', magnesia: 'magnesium', baryt: 'barium', ammoniakk: 'ammonium' };
+const SUR: Record<string, string> = { svovel: 'sulfat', salpeter: 'nitrat', kull: 'karbonat', salt: 'klorid', fosfor: 'fosfat', eddik: 'acetat', krom: 'kromat', oksal: 'oksalat' };
+const FORSTELEDD: Record<string, string> = { kupri: 'kobber(II)', kupro: 'kobber(I)', ferri: 'jern(III)', ferro: 'jern(II)', stanni: 'tinn(IV)', stanno: 'tinn(II)', merkuri: 'kvikksølv(II)', merkuro: 'kvikksølv(I)', mangano: 'mangan(II)', plumbo: 'bly(II)', kromi: 'krom(III)', kobalto: 'kobolt(II)' };
+const ENGELSK: Record<string, string> = { sodium: 'natrium', potassium: 'kalium', calcium: 'kalsium', copper: 'kobber', cupric: 'kobber(II)', cuprous: 'kobber(I)', iron: 'jern', ferric: 'jern(III)', ferrous: 'jern(II)', lead: 'bly', silver: 'sølv', tin: 'tinn', stannous: 'tinn(II)', stannic: 'tinn(IV)', zinc: 'sink', mercury: 'kvikksølv', mercuric: 'kvikksølv(II)', manganese: 'mangan', cobalt: 'kobolt', nickel: 'nikkel', chromium: 'krom', aluminum: 'aluminium', lithium: 'litium', gold: 'gull', bismuth: 'vismut', cadmium: 'kadmium', carbon: 'karbon', sulfur: 'svovel', sulphur: 'svovel', oxygen: 'oksygen', phosphorus: 'fosfor', magnesium: 'magnesium', barium: 'barium', strontium: 'strontium', ammonium: 'ammonium', hydrogen: 'hydrogen', nitrogen: 'nitrogen', water: 'vann', chlorine: 'klor', bromine: 'brom', iodine: 'jod', fluorine: 'fluor', solution: 'løsning', powder: 'pulver', metal: '', gas: 'gass', wire: 'tråd', ribbon: 'bånd', foil: 'folie', anhydrous: 'vannfri' };
+const OVERSETT: [RegExp, string | ((...m: string[]) => string)][] = [
+  // nynorsk, svensk, dansk og eldre norsk
+  [/vasstoff/g, 'hydrogen'], [/jus(?:en)?$/, 'juice'], [/^(?:blått|vannholdig) kobbersulfat$/, 'kobbersulfat-pentahydrat'], [/^(?:hvitt|glødet) kobbersulfat$/, 'vannfritt kobbersulfat'], [/^ammoniumhydroksid$/, 'ammoniakk løsning'], [/cyanido(?=ferrat|kobaltat)/g, 'cyano'],
+  [/(?<=[a-zæøå]{4})(blå|gul|rød|grønn)$/, (_, f) => ({ blå: 'blått', gul: 'gult', rød: 'rødt', grønn: 'grønt' })[f]!], [/ko?u?ll?stoff/g, 'karbon'], [/kopp?ar|kobar|kopper/g, 'kobber'], [/jarn|jærn/g, 'jern'], [/sylv/g, 'sølv'], [/svavel/g, 'svovel'], [/(?:vatn|vatten|vass|vand)(?=et?$|a$|$|\s)/g, 'vann'], [/mjøl(?!k)/g, 'mel'], [/kveite/g, 'hvete'], [/mjølk|mjelk|mælk/g, 'melk'], [new RegExp(`${S}kvit`, 'g'), 'hvit'], [new RegExp(`${S}raud`, 'g'), 'rød'], [/sukar/g, 'sukker'], [/(opp)?løysing/g, 'løsning'], [/fløyte/g, 'fløte'],
+  [/(?:ks|x)yd/g, 'ksid'], [/(sulf|nitr|hypoklor|fosf)it(?=$|\s)/g, '$1itt'],
+  [new RegExp(`${S}(dobbelt)?(svovel|salpeter|kull|salt|fosfor|eddik|krom|oksal)sur(?:t|e)? (${METALLNAVN})${E}`, 'g'), (_, d, syre, m) => `${GRUNN[m] ?? m}${d ? 'hydrogen' : ''}${SUR[syre]}`],
+  [new RegExp(`^(klor|brom|jod|fluor|cyan)-?(${METALLNAVN})$`), (_, h, m) => `${GRUNN[m] ?? m}${h}id`],
+  [/^(kupri|kupro|ferri|ferro|stanni|stanno|merkuri|merkuro|mangano|plumbo|kromi|kobalto)-?(?=[a-z]+(?:id|at|itt)(?:$|-))/, (_, f) => FORSTELEDD[f]], [/kobalt/g, 'kobolt'], [/aluminum/g, 'aluminium'],
+  [/(?<=[a-zæøå])bi(?=karbonat|sulfat|sulfitt)/g, 'hydrogen'], [/(?:meta|pyro)(?:bi)?sulfitt/g, 'disulfitt'], [/rodanid/g, 'tiocyanat'], [/persulfat/g, 'peroksodisulfat'], [/^(?:klorhydrogen|hydroklor)syre$/, 'saltsyre'],
+];
+/** Oksidasjonstall som bare kan være ett, og derfor ikke hører hjemme i navnet: sink(II)klorid. */
+const FAST_TALL = /(litium|natrium|kalium|solv|ammonium)1|(sink|kalsium|magnesium|barium|strontium|kadmium)2|(aluminium)3/;
+
+const oversett = (l: string): string => {
+  let t = l; for (const [re, til] of OVERSETT) t = t.replace(re, til as string);
+  const o = t.split(/\s+/), kation = o.map((x) => ENGELSK[x.replace(/\((?:[ivx]+|\d)\)$/, '')]);
+  if (kation.some((x) => x !== undefined)) t = o.map((x, i) => (kation[i] !== undefined ? kation[i] + (/\(.*\)$/.exec(x)?.[0] ?? '') : x.replace(/ide$/, 'id').replace(/ates?$/, 'at').replace(/ite$/, 'itt').replace(/^bi(?=carb|sul)/, 'hydrogen'))).filter(Boolean).join(' ');
+  return t;
+};
+/** Ord som ikke sier noe om hva stoffet er: «vanlig salt», «salt fra kjøkkenet», «natriummetall». */
+const TILLEGG = /\s+(?:fra|til|på|i)\s+(?:en\s+|et\s+)?(?:apoteket?|butikken|kjøkkenet|springen|krana|freia|mat|baking|boks|flaske|tube|pose|pakke|naturen|hagen|naturfag\w*|laben)$|(?<![a-zæøå])(?:helt\s+)?(?:vanlige?|vanleg|alminnelig|simpelt?|hjemmelaget|kjøpt|norsk|billig|god|fint?|grovt?|rent?|rein[ts]?|hele?|litt|mer|noe|noen|sånn|sånt|slikt?|ekstra|økologisk|naturlig|nytt|gammelt?|flytende rent)\s+(?=[a-zæøå]{2})/g;
+function skrivemaater(q: string): string[] {
+  const l = q.toLowerCase(), ut = new Set([l]);
+  for (const x of [l, l.replace(TILLEGG, ' ').trim()]) { const o = oversett(x); for (const y of [x, o]) { ut.add(y); const m = y.replace(/\s*metall?(?:et)?$/, ''); if (m.length > 1) ut.add(m); } }
+  return [...ut];
+}
+const TALLSALT = /^([a-z]+?)(mono|di|tri|tetra|penta)(oksid|fluorid|klorid|bromid|jodid|sulfid)$/;
+const ANIONSYMBOL: Record<string, string> = { oksid: 'O', fluorid: 'F', klorid: 'Cl', bromid: 'Br', jodid: 'I', sulfid: 'S' };
+const symbol = new Map(GRUNNSTOFF.map((g) => [klang(normaliser(g.navn)), g.symbol]));
+/** Navnet slik det står. */
+function slaaNavn(t: string, q: string): Svar {
+  const r = register(), n = normaliser(t); if (n.length < 2) return null;
+  const uten = n.replace(FAST_TALL, (m) => m.slice(0, -1));
+  for (const x of uten === n ? [n] : [n, uten]) { const s = velg(r.navn.get(x), q) ?? velg(r.klang.get(klang(x)), q); if (s) return s; }
+  // 'tinndioksid' → SnO2
+  const m = TALLSALT.exec(n), e = m && symbol.get(klang(m[1])); if (e) { const i = ['mono', 'di', 'tri', 'tetra', 'penta'].indexOf(m[2]) + 1, s = velg(r.formel.get(e + ANIONSYMBOL[m[3]] + (i > 1 ? i : '')), q); if (s) return s; }
+  return velg(r.ord.get(ordnokkel(t)), q);
+}
+/** Navnet i bestemt form eller flertall. */
+function slaaBoyd(t: string, q: string): Svar {
+  const r = register(), n = normaliser(t);
+  for (const [re, til] of BOYNING) { const b = re.test(n) ? n.replace(re, til) : ''; if (b.length < 3 || b === n) continue; const s = velg(r.navn.get(b)?.filter((x) => !x.forkortet), q) ?? velg(r.klang.get(klang(b)), q); if (s) return s; }
+  return null;
+}
+/** Et navn på bare den ene halvdelen av et salt: «permanganat», «kromat». */
+function salterMed(n: string): Svar {
+  const r = register(), l = ['kalium', 'natrium', 'ammonium', 'kalsium'].flatMap((m) => r.navn.get(m + n)?.filter((x) => x.p.s.paaHylla).slice(0, 1) ?? []);
+  return l.length ? spor(l, true) : null;
+}
+/** Er noe av dette et vanlig ord, er det ikke et stoff: «etter» er ikke eter i bestemt form. */
+const vanligOrd = (l: string[]) => l.some(erVanlig);
+
+/** Ordet uten form, løsning og gass på slutten. */
+function medEndelse(l: string, q: string): Svar {
+  const rest = (t: string): Svar => { for (const x of new Set([t, t.replace(/s$/, ''), t.replace(/e$/, '')])) { if (x.length < 2) continue; const s = SPOR.some(([re]) => re.test(x)) ? null : formel(x) ?? slaaNavn(x, x) ?? (erVanlig(x) ? null : slaaBoyd(x, x)); if (s) return s; } return null; };
+  let m = /^(.{2,}?)[\s-]?(?:opp)?løsning(?:en|a|er)?$/.exec(l), s = m && rest(m[1]);
+  if (s) return s.slag === 'sikkert' ? { ...s, som: 'losning' } : s;
+  if ((m = /^(.{2,}?)[\s-]?gass(?:en)?$/.exec(l)) && (s = rest(m[1]))) { const g = [s, ...s.forslag].find((x) => x.stoff?.fase === 'g'); return g ? { ...s, slag: 'sikkert', stoff: g.stoff, som: 'gass' } : null; }
+  // «Sukkervann» er sukker løst i vann. Det gjelder bare rene stoffer.
+  if ((m = /^(.{3,}?)[\s-]?vann(?:et)?$/.exec(l)) && (s = rest(m[1])) && s.stoff && !s.stoff.blanding && (s.stoff.aq || s.stoff.losning) && s.stoff.id !== 'H2O') return { ...s, som: 'losning' };
+  for (const [re, form] of FORMORD) if (re.test(l)) {
+    s = rest(l.replace(re, '').replace(/[\s-]+$/, ''));
+    if (s?.stoff?.fase === 's' && (!HALVFABRIKAT.has(form) || /metall|polymer|legering/.test(s.stoff.klasse.join()) || s.stoff.former.includes(form))) return { ...s, form };
+    if (s?.slag === 'spor') return s;
+    break;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- formler
+
+const ION = /\^?\d*[+−-]$/;
+function formel(q: string): Svar {
+  const f = formelnokkel(q.replace(/\s*[.•*∙⋅×]\s*(?=\d*\s*H2O$)/i, '·')), r = register();
+  if (f.length < 2 && !/^[A-Z]$/.test(f) || f.length > 60 || /[æøå]/i.test(q) || !/^[A-Za-z([]/.test(f)) return null;
+  const like = (l: Rad[] | undefined, rettet = false): Svar => {
+    if (!l?.length) return null;
+    const topp = l.filter((x) => x.p.s.paaHylla === l[0].p.s.paaHylla && Math.floor((x.vekt - x.p.pop) / 10) === Math.floor((l[0].vekt - l[0].p.pop) / 10)), u = ulike(topp);
+    // C6H12O6 er tre ulike sukkerarter. Er ett av dem klart vanligst, er det ment.
+    if (u.length > 1 && u[0].p.pop < u[1].p.pop + 7) return spor(u, true);
+    return { slag: 'sikkert', stoff: l[0].p.s, via: l[0].p.pen, forslag: l.slice(1).map((x) => treff(x)), ...(rettet ? { rettet } : {}) };
+  };
+  const rett = like(r.formel.get(f)); if (rett) return rett;
+  if (f.length < 2) return null;
+  // Store og små bokstaver skiller Co fra CO. Er det skrevet på en tredje måte, eller betyr ordet noe på norsk, må laben spørre.
+  const l = (r.liten.get(f.toLowerCase()) ?? []).filter((x) => x.p.s.paaHylla);
+  if (l.length) { if (f.length === 2 && (ulike(l).length > 1 || erVanlig(q))) return spor(l, true); if (!erVanlig(q)) return like(l); }
+  if (!/\d|[A-Z]/.test(f) || /[a-z]{4}/.test(f)) return null;
+  for (const x of [f.replace(/0/g, 'O'), f.replace(/I(?![a-z])/g, 'l'), f.replace(/I(?![a-z])/g, 'l').replace(/0/g, 'O')]) if (x !== f) { const s = like(r.formel.get(x) ?? r.liten.get(x.toLowerCase()), true); if (s) return s; }
+  const g = strukturnokkel(f), s = g ? like(r.struktur.get(g)) : null; if (s) return s;
+  const t = tolkFormel(f), sum = t && !ION.test(f) ? r.sum.get(sumnokkel(f)) : undefined;
+  if (sum) { const uorganisk = sum.filter((x) => !x.p.s.klasse.includes('organisk')); if (uorganisk.length) { if (Object.keys(t!.atomer).length > 2) return like(uorganisk); } else if (/^C\d*H\d+(?:[A-Z][a-z]?\d*)*$/.test(f) && !/H.*H|C.*C(?![a-z])/.test(f)) return spor(sum, true); }
+  // Glemt tall eller parentes: CaCO, CaOH2
+  if (!t || ION.test(f) || Object.keys(t.atomer).length < 2) return null;
+  const mangler = (x: Rad) => { const a = tolkFormel(x.p.utenVann)?.atomer ?? {}, ulik = Object.keys(a).filter((e) => a[e] !== t.atomer[e]); return ulik.length === 1 && t.atomer[ulik[0]] === 1 || /[()]/.test(x.p.utenVann) && ulik.length < 3; };
+  const naer = (r.tall.get(utenTall(f)) ?? []).filter((x) => x.p.s.paaHylla && !x.p.s.klasse.includes('organisk') && mangler(x));
+  return naer.length ? spor(naer) : ukjent();
+}
+
+// ---------------------------------------------------------------- skrivefeil
+
+/** 0 ufarlig, 3 giftig eller eksplosivt. */
+const fare = (s: Substance): number => Math.max(0, ...s.ghs.map((g) => (g === 'GHS06' || g === 'GHS01' ? 3 : g === 'GHS07' || g === 'GHS09' ? 1 : 2)));
+/** Feil på første bokstav er sjeldne, bortsett fra der to bokstaver høres like ut. */
+const sammeStart = (a: string, b: string): boolean => a[0] === b[0] || (a[0] === b[1] && a[1] === b[0]) || /^(?:jg|gj|hj|jh|vh|hv|kg|pb|bp|dt|td)$/.test(a[0] + b[0]);
+/** De som skriver etter øret, skriver «klorit» for klorid og «glukåse» for glukose. Brukes bare til å rangere navn som alt er like nok. */
+const somLyd = (k: string): string => enkle(k).replace(/[td]$/, 't').replace(/b(?=[st])/g, 'p').replace(/y/g, 'i').replace(/o/g, 'a').replace(/e$/, '');
+
+function skrivefeil(q: string, n: string): Svar {
+  const r = register(), k = klang(n), d = enkle(k), L = n.length, for1 = alene(q); if (L < 3 || /^\d/.test(n)) return null;
+  const maks = L < 4 ? 0 : L < 9 ? 1 : 2, let2 = Math.max(maks, L >= 7 ? 2 : 0), m = maske(k), lyd = somLyd(k), funn = new Map<string, { x: Rad; d: number; p: number }>();
+  for (const x of r.synlige) {
+    if (biter(m ^ x.maske) > 2 * let2 || Math.abs(x.k.length - k.length) > let2 + 1) continue;
+    let a = let2 ? avstand(k, x.k, let2) : 9; const dobbel = x.d === d; if (dobbel) a = 1; a = Math.max(a, 1);
+    // Korte ord har mange naboer. Da må feilen være av dem folk gjør: dobbel eller manglende bokstav, eller samme lyd.
+    if (L < 5 && k.length === x.k.length && k.slice(1) !== x.k.slice(1) && somLyd(k) !== somLyd(x.k) || L < 6 && x.engelsk) continue;
+    if (a > let2 || !(sammeStart(k, x.k) || (a === 1 && L >= 8)) || annetStoff(n, x.n)) continue;
+    if (for1 && for1 !== alene(x.via ?? x.p.s.navn)) continue;
+    if (/\d/.test(n + x.n) && n.replace(/\D/g, '') !== x.n.replace(/\D/g, '')) continue;
+    const p = a - (dobbel ? 0.4 : somLyd(x.k) === lyd ? 0.3 : 0), rett = r.navn.get(x.n)?.find((y) => y.p.s.paaHylla) ?? x, f = familie(rett.p), g = funn.get(f);
+    if (!g || g.p > p) funn.set(f, { x: rett.kort === 2 ? x : rett, d: a, p });
+  }
+  const l = [...funn.values()].sort((a, b) => a.p - b.p || b.x.vekt - a.x.vekt), best = l[0]; if (!best || best.d > Math.max(1, maks)) return null;
+  const naer = l.filter((x) => x.p <= best.p + 0.25 && x.d <= Math.max(1, maks)), tryggere = l.filter((x) => !naer.includes(x) && fare(x.x.p.s) < fare(best.x.p.s) && x.p <= best.p + (fare(best.x.p.s) > 2 ? 1 : 0.7));
+  if (best.d === 1 && naer.length === 1 && !tryggere.length && L >= 7) return { slag: 'sikkert', stoff: best.x.p.s, via: best.x.vis, rettet: true, forslag: l.slice(1, 4).map((x) => treff(x.x, 700)) };
+  return spor([...naer, ...tryggere].map((x) => x.x));
+}
+
+// ---------------------------------------------------------------- hele oppslaget
+
+const GRUNNSTOFFNAVN = new Set(GRUNNSTOFF.map((g) => klang(normaliser(g.navn))));
+const husk = new Map<string, Oppslag>();
+
+/** Hva `ord` betyr. Ordet skal være uten mengde og styrke. */
+export function slaaOpp(ord: string): Oppslag {
+  const q = ord.normalize('NFKC').replace(/\s+/g, ' ').trim();
+  let s = husk.get(q);
+  if (!s) { if (husk.size > 2000) husk.clear(); husk.set(q, s = medForm(finn(q), q)); }
+  return s;
+}
+/** Formen står i navnet også når hele navnet er i registeret: «magnesiumbånd». */
+function medForm(s: Oppslag, q: string): Oppslag {
+  if (s.slag !== 'sikkert' || s.form || s.stoff!.fase !== 's' || s.stoff!.blanding) return s;
+  const form = FORMORD.find(([re]) => re.test(q.toLowerCase()))?.[1]; return form ? { ...s, form } : s;
+}
+function finn(q: string): Oppslag {
+  const r = register(), l = q.toLowerCase(), n = normaliser(q); if (!n) return ukjent();
+  if (/^\d{2,7}-\d{2}-\d$/.test(q)) { const p = postene().find((x) => x.s.cas === q); return p ? { slag: 'sikkert', stoff: p.s, via: q, forslag: [] } : ukjent(); }
+  const som = SPOR.find(([re]) => re.test(l));
+  if (som) { const x = som[1].flatMap((t) => { const v = r.navn.get(normaliser(t))?.[0]; return v ? [{ ...v, vis: t }] : []; }); if (x.length) return spor(x, true); }
+  const storBokstav = /[A-Z]/.test(q) && r.formel.has(formelnokkel(q)) ? formel(q) : null; if (storBokstav) return storBokstav;
+  const rett = velg(r.navn.get(n), q); if (rett) return rett;
+  const f = formel(q); if (f && f.slag !== 'ukjent') return f;
+  if (erVanlig(q)) return ukjent();
+  const maater = skrivemaater(q);
+  for (const t of maater) { const s = slaaNavn(t, q); if (s) return s; }
+  if (vanligOrd(maater)) return ukjent();
+  for (const t of maater) { const s = slaaBoyd(t, q); if (s) return s; }
+  for (const t of maater) { const s = medEndelse(t, q); if (s) return s; }
+  if (erAnion(n)) { const s = salterMed(n); if (s) return s; }
+  // Et riktig navn på noe laben ikke har, er ikke en skrivefeil for noe den har
+  if (f || (/\d/.test(q) && /^[A-Z([]/.test(q) && tolkFormel(formelnokkel(q))) || GRUNNSTOFFNAVN.has(klang(n)) || maater.some((t) => erVelformet(normaliser(t)))) return ukjent();
+  // «å» skrives for o («glyserål»), og «oe» er ikke alltid ø («svoel»)
+  for (const t of new Set([...maater, ...maater.flatMap((t) => (t.length > 8 ? [t.replace(/(?:ene|en|et|er)$/, '')] : []))])) for (const x of new Set([normaliser(t), normaliser(t.replace(/å/g, 'o')), t.replace(/[^a-z\d]/g, '')])) if (x === normaliser(t) || !/[æøå]/.test(t) || /å/.test(t) && x.length === normaliser(t).length) { const s = skrivefeil(t, x); if (s) return s; }
+  return ukjent();
+}

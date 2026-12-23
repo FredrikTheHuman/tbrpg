@@ -26,7 +26,7 @@ export const KARBONATER: Substance[] = [
   },
   {
     id: 'NaHCO3', formula: 'NaHCO3', navn: 'natriumhydrogenkarbonat', cas: '144-55-8', fase: 's', klasse: ['salt', 'base', 'husholdning'],
-    trivial: ['natron', 'bikarbonat', 'natriumbikarbonat'], synonymer: ['sodium hydrogen carbonate', 'sodium bicarbonate', 'baking soda', 'E500(ii)'],
+    trivial: ['natron', 'bikarbonat', 'natriumbikarbonat', 'bakesoda'], synonymer: ['sodium hydrogen carbonate', 'sodium bicarbonate', 'baking soda', 'E500(ii)'],
     tetthet: 2.2, Hf: -950.8, Cp: 87.6, dHfus: 25,
     aq: { stoich: { 'Na+': 1, 'H+': 1, 'CO3-2': 1 }, s: [[0, 7], [10, 8.1], [20, 9.6], [25, 10.3], [30, 11.1], [40, 12.7], [60, 16]], k: 0.006 }, // pulveret klumper seg og dekkes av bobler
     farge: '#fdfdfd', former: ['pulver'], losning: { vanlige: [0.1, 0.5, 1] }, flammefarge: { hex: '#ffb020', navn: 'gul' }, ghs: [],
@@ -82,7 +82,7 @@ export const KARBONATER: Substance[] = [
   },
   {
     id: 'CaCO3', formula: 'CaCO3', navn: 'kalsiumkarbonat', cas: '471-34-1', fase: 's', klasse: ['salt'],
-    trivial: ['kalkstein', 'marmor', 'kritt', 'kalk', 'kalkspat', 'kalsitt', 'eggeskall', 'skjellsand', 'kjelestein', 'kjelkalk'], synonymer: ['calcium carbonate', 'limestone', 'marble', 'chalk', 'calcite', 'E170'],
+    trivial: ['kalkstein', 'marmor', 'kritt', 'kalk', 'kalkspat', 'kalsitt', 'eggeskall', 'skjellsand', 'kjelestein', 'kjelkalk', 'korall'], synonymer: ['calcium carbonate', 'limestone', 'marble', 'chalk', 'calcite', 'E170'],
     tetthet: 2.71, Hf: -1207.6, Cp: 83.5, dHfus: 36, aq: { stoich: { 'Ca+2': 1, 'CO3-2': 1 }, logK: -8.48, dH: -10 },
     farge: '#f8f7f2', former: ['biter', 'pulver', 'bunnfall'], flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: [],
     beskrivelse: 'Hovedbestanddel i kalkstein, marmor, kritt, skjell og eggeskall. Bruser livlig med syre, men løses nesten ikke i rent vann. Spaltes til brent kalk over ca. 850 °C.', paaHylla: true,

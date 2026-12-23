@@ -5,7 +5,7 @@ import type { Substance } from '../../../types.ts';
 export const HUSHOLDNING: Substance[] = [
   {
     id: 'eddik', formula: '', navn: 'eddik (7 %)',
-    trivial: ['eddik', 'husholdningseddik', 'bordeddik', 'hvit eddik', '7 % eddik'], synonymer: ['vinegar', 'white vinegar'],
+    trivial: ['eddik', 'husholdningseddik', 'bordeddik', 'hvit eddik', 'klar eddik', '7 % eddik'], synonymer: ['vinegar', 'white vinegar'],
     fase: 'l', tetthet: 1.007,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 1.007, deler: [{ sub: 'etansyre', g: 70.5 }, { sub: 'H2O', g: 936.5 }] },
@@ -23,7 +23,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'klorin', formula: '', navn: 'klorin (4,5 % natriumhypokloritt)',
-    trivial: ['klorin', 'husholdningsklor', 'blekemiddel', 'klorbleiking'], synonymer: ['bleach', 'chlorine bleach', 'household bleach', 'sodium hypochlorite solution', 'natriumhypoklorittløsning'],
+    trivial: ['klorin', 'husholdningsklor', 'blekemiddel', 'klorbleiking', 'klorblekemiddel', 'domestos', 'klorrens'], synonymer: ['bleach', 'chlorine bleach', 'household bleach', 'sodium hypochlorite solution', 'natriumhypoklorittløsning'],
     fase: 'l', tetthet: 1.07,
     klasse: ['husholdning'], former: [], farge: '#f6f9d8',
     blanding: { per: 'L', tetthet: 1.07, deler: [{ sub: 'NaClO', g: 48 }, { sub: 'NaCl', g: 37.7 }, { sub: 'NaOH', g: 1.5 }, { sub: 'H2O', g: 982.8 }] },
@@ -32,7 +32,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'salmiakk', formula: '', navn: 'salmiakk (10 % ammoniakkvann)',
-    trivial: ['salmiakk', 'husholdningssalmiakk', 'ammoniakkvann', 'salmiakkspiritus'], synonymer: ['ammonia solution', 'household ammonia'],
+    trivial: ['salmiakk', 'husholdningssalmiakk', 'ammoniakkvann', 'salmiakkspiritus', 'salmiakksprit'], synonymer: ['ammonia solution', 'household ammonia'],
     fase: 'l', tetthet: 0.958,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 0.958, deler: [{ sub: 'NH3', g: 95.8 }, { sub: 'H2O', g: 862.2 }] },
@@ -68,7 +68,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'cola', formula: '', navn: 'cola',
-    trivial: ['coca-cola', 'pepsi', 'brus'], synonymer: ['coke', 'coca cola', 'soda', 'cola drink'],
+    trivial: ['coca-cola', 'pepsi'], synonymer: ['coke', 'coca cola', 'soda', 'cola drink'],
     fase: 'l', tetthet: 1.041,
     klasse: ['husholdning'], former: [], farge: '#3a1a08',
     blanding: { per: 'L', tetthet: 1.041, deler: [{ sub: 'sakkarose', g: 106 }, { sub: 'H3PO4', g: 0.55 }, { sub: 'CO2', g: 6.5 }, { sub: 'koffein', g: 0.1 }, { sub: 'sukkerkulor', g: 0.8 }, { sub: 'H2O', g: 927.05 }] },
@@ -95,7 +95,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'melk', formula: '', navn: 'melk (lettmelk)',
-    trivial: ['melk', 'lettmelk', 'helmelk', 'kumelk', 'skummet melk'], synonymer: ['milk'],
+    trivial: ['melk', 'lettmelk', 'helmelk', 'kumelk', 'skummet melk'], synonymer: ['milk', 'Tine melk', 'Tine lettmelk'],
     fase: 'l', tetthet: 1.033,
     klasse: ['husholdning'], former: [], farge: '#fdfcf5',
     blanding: { per: 'L', tetthet: 1.033, deler: [{ sub: 'laktose', g: 48 }, { sub: 'kasein', g: 27 }, { sub: 'NaOH', g: 0.794 }, { sub: 'Na3sitrat_2H2O', g: 2.6 }, { sub: 'melkefett', g: 12 }, { sub: 'KCl', g: 2.8 }, { sub: 'CaCl2', g: 0.9 }, { sub: 'H2O', g: 938.91 }] },
@@ -104,7 +104,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'appelsinjuice', formula: '', navn: 'appelsinjuice',
-    trivial: ['appelsinsaft', 'juice', 'c-vitaminjuice'], synonymer: ['orange juice', 'OJ'],
+    trivial: ['appelsinsaft', 'juice', 'appelsin', 'c-vitaminjuice'], synonymer: ['orange juice', 'OJ'],
     fase: 'l', tetthet: 1.045,
     klasse: ['husholdning'], former: [], farge: '#f59a1c',
     blanding: { per: 'L', tetthet: 1.045, deler: [{ sub: 'sakkarose', g: 42 }, { sub: 'glukose', g: 21 }, { sub: 'fruktose', g: 23 }, { sub: 'sitronsyre', g: 8.8 }, { sub: 'eplesyre', g: 1.6 }, { sub: 'askorbinsyre', g: 0.45 }, { sub: 'KOH', g: 2.98 }, { sub: 'karotenemulsjon', g: 0.35 }, { sub: 'H2O', g: 944.82 }] },
@@ -122,7 +122,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'oppvaskmiddel', formula: '', navn: 'oppvaskmiddel',
-    trivial: ['zalo', 'oppvasksåpe', 'flytende såpe', 'såpevann', 'sunlight'], synonymer: ['dish soap', 'washing-up liquid', 'dishwashing liquid', 'detergent'],
+    trivial: ['zalo', 'oppvasksåpe', 'sunlight'], synonymer: ['dish soap', 'washing-up liquid', 'dishwashing liquid', 'detergent'],
     fase: 'l', tetthet: 1.03,
     klasse: ['husholdning'], former: [], farge: '#cfe04a',
     blanding: { per: 'L', tetthet: 1.03, deler: [{ sub: 'natriumdodekylsulfat', g: 180 }, { sub: 'NaCl', g: 15 }, { sub: 'etanol', g: 25 }, { sub: 'tartrazin', g: 0.03 }, { sub: 'briljantblatt', g: 0.002 }, { sub: 'H2O', g: 809.97 }] },
@@ -131,7 +131,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'solsikkeolje', formula: '', navn: 'solsikkeolje',
-    trivial: ['matolje', 'vegetabilsk olje', 'stekeolje', 'soyaolje', 'frityrolje'], synonymer: ['sunflower oil', 'cooking oil', 'vegetable oil'],
+    trivial: ['matolje', 'vegetabilsk olje', 'stekeolje', 'soyaolje', 'frityrolje', 'sesamolje', 'maisolje'], synonymer: ['sunflower oil', 'cooking oil', 'vegetable oil'],
     fase: 'l', tetthet: 0.919,
     klasse: ['husholdning'], former: [], farge: '#f5e59a',
     blanding: { per: 'L', tetthet: 0.919, deler: [{ sub: 'triolein', g: 919 }] },
@@ -167,7 +167,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'handsprit', formula: '', navn: 'håndsprit (70 % etanol)',
-    trivial: ['håndsprit', 'desinfeksjonssprit', 'antibac', 'hånddesinfeksjon'], synonymer: ['hand sanitizer', 'disinfectant alcohol'],
+    trivial: ['håndsprit', 'desinfeksjonssprit', 'antibac', 'hånddesinfeksjon', 'antibac gel', 'sårsprit'], synonymer: ['hand sanitizer', 'disinfectant alcohol'],
     fase: 'l', tetthet: 0.865,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 0.865, deler: [{ sub: 'etanol', g: 612 }, { sub: 'propan-2-ol', g: 30 }, { sub: 'glyserol', g: 10 }, { sub: 'H2O', g: 213 }] },
@@ -194,7 +194,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'lampeolje', formula: '', navn: 'lampeolje',
-    trivial: ['parafinolje', 'parafin flytende', 'tennvæske', 'grillvæske'], synonymer: ['lamp oil', 'kerosene', 'lighter fluid'],
+    trivial: ['parafinolje', 'parafin flytende', 'tennvæske', 'grillvæske', 'opptenningsvæske', 'flytende parafin'], synonymer: ['lamp oil', 'kerosene', 'lighter fluid'],
     fase: 'l', tetthet: 0.726,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 0.726, deler: [{ sub: 'dekan', g: 726 }] },
@@ -211,8 +211,8 @@ export const HUSHOLDNING: Substance[] = [
     beskrivelse: 'Fargeløs, brannfarlig væske med skarp acetonlukt. Løser lakk og lim, og isopor faller sammen i den.', paaHylla: true,
   },
   {
-    id: 'neglelakkfjerner_acetonfri', formula: '', navn: 'neglelakkfjerner (acetonfri)',
-    trivial: ['acetonfri neglelakkfjerner'], synonymer: ['acetone-free nail polish remover'],
+    id: 'neglelakkfjerner_acetonfri', formula: '', navn: 'acetonfri neglelakkfjerner',
+    trivial: ['neglelakkfjerner uten aceton'], synonymer: ['acetone-free nail polish remover'],
     fase: 'l', tetthet: 0.89,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 0.89, deler: [{ sub: 'etyletanoat', g: 750 }, { sub: 'etanol', g: 140 }] },
@@ -241,7 +241,7 @@ export const HUSHOLDNING: Substance[] = [
   // Etter en vannanalyse fra Oslo kommune: Ca 16,2 mg/L, Cl 6,8 mg/L, Na 1,8 mg/L, alkalitet 0,64 mmol/L, pH 7,58 og 10,3 mS/m. Resten av kalsiumet regnes som sulfat.
   {
     id: 'springvann', formula: '', navn: 'springvann',
-    trivial: ['springvann', 'kranvann', 'drikkevann'], synonymer: ['tap water'],
+    trivial: ['springvann', 'kranvann', 'drikkevann', 'vann fra springen'], synonymer: ['tap water'],
     fase: 'l', tetthet: 0.998,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 0.998, deler: [{ sub: 'CaCl2', g: 0.01065 }, { sub: 'NaHCO3', g: 0.0066 }, { sub: 'CaSO4', g: 0.0037 }, { sub: 'Ca(OH)2', g: 0.0208 }, { sub: 'CO2', g: 0.0266 }, { sub: 'H2O', g: 997.93 }] },
@@ -260,7 +260,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'sjovann', formula: '', navn: 'sjøvann (35 ‰)',
-    trivial: ['sjøvann', 'havvann', 'saltvann'], synonymer: ['seawater', 'sea water'],
+    trivial: ['sjøvann', 'havvann'], synonymer: ['seawater', 'sea water'],
     fase: 'l', tetthet: 1.025,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 1.025, deler: [{ sub: 'NaCl', g: 24.58 }, { sub: 'MgCl2', g: 5.15 }, { sub: 'Na2SO4', g: 4.11 }, { sub: 'CaCl2', g: 1.172 }, { sub: 'KCl', g: 0.716 }, { sub: 'NaHCO3', g: 0.174 }, { sub: 'Na2CO3', g: 0.012 }, { sub: 'KBr', g: 0.103 }, { sub: 'H2O', g: 989.1 }] },
@@ -278,7 +278,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'eggehvite', formula: '', navn: 'eggehvite (rå)',
-    trivial: ['eggehvite', 'rå eggehvite', 'egg', 'proteinløsning', 'albuminløsning'], synonymer: ['egg white', 'raw egg white'],
+    trivial: ['eggehvite', 'rå eggehvite', 'proteinløsning', 'albuminløsning'], synonymer: ['egg white', 'raw egg white'],
     fase: 'l', tetthet: 1.037,
     klasse: ['husholdning'], former: [], farge: '#fbf5d6',
     blanding: { per: 'L', tetthet: 1.037, deler: [{ sub: 'protein', g: 109 }, { sub: 'glukose', g: 4 }, { sub: 'NaHCO3', g: 2 }, { sub: 'NaCl', g: 2.5 }, { sub: 'KCl', g: 2.5 }, { sub: 'H2O', g: 917 }] },
@@ -287,7 +287,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'brusetablett', formula: '', navn: 'brusetablett (C-vitamin)',
-    trivial: ['brusetablett', 'C-vitaminbrusetablett', 'vitamintablett', 'c-vitamintablett'], synonymer: ['effervescent tablet', 'vitamin C tablet'],
+    trivial: ['brusetablett', 'C-vitaminbrusetablett', 'c-vitamin brusetablett'], synonymer: ['effervescent tablet', 'vitamin C tablet'],
     fase: 's', tetthet: 1.5,
     klasse: ['husholdning'], former: ['biter', 'pulver'], farge: '#f8dfae',
     blanding: { per: '100g', tetthet: 1.5, deler: [{ sub: 'sitronsyre', g: 35 }, { sub: 'NaHCO3', g: 27 }, { sub: 'askorbinsyre', g: 22 }, { sub: 'sakkarose', g: 16 }] },
@@ -305,7 +305,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'kunstgjodsel', formula: '', navn: 'kunstgjødsel (fullgjødsel NPK)',
-    trivial: ['kunstgjødsel', 'fullgjødsel', 'NPK', 'hagegjødsel', 'plantenæring'], synonymer: ['fertilizer', 'NPK fertilizer'],
+    trivial: ['kunstgjødsel', 'fullgjødsel', 'NPK', 'hagegjødsel', 'gjødsel'], synonymer: ['fertilizer', 'NPK fertilizer'],
     fase: 's', tetthet: 1.7,
     klasse: ['husholdning'], former: ['granulat'], farge: '#d8d2c4',
     blanding: { per: '100g', tetthet: 1.7, deler: [{ sub: 'NH4NO3', g: 38 }, { sub: 'NH4H2PO4', g: 12 }, { sub: 'K2SO4', g: 36 }, { sub: 'CaSO4_2H2O', g: 14 }] },
@@ -341,7 +341,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'sprit-96', formula: '', navn: 'laboratoriesprit (96 volumprosent)',
-    trivial: ['96 % sprit', 'rektifisert sprit', 'sprit 96 %'], synonymer: ['rectified spirit', '95 % ethanol'],
+    trivial: ['96 % sprit', 'rektifisert sprit', 'sprit 96 %', 'hjemmebrent'], synonymer: ['rectified spirit', '95 % ethanol'],
     fase: 'l', tetthet: 0.807,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 0.807, deler: [{ sub: 'etanol', g: 757.6 }, { sub: 'H2O', g: 49.4 }] },

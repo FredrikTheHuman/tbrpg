@@ -5,7 +5,7 @@ import type { Substance } from '../../../types.ts';
 export const SALTER: Substance[] = [
   {
     id: 'natriumglutamat', formula: 'NaC5H8NO4·H2O', navn: 'natriumhydrogen-(S)-2-aminopentandioat-monohydrat',
-    trivial: ['mononatriumglutamat', 'det tredje krydder', 'MSG', 'umamisalt'], synonymer: ['monosodium glutamate', 'E621', 'C5H10NNaO5', 'C5H8NNaO4·H2O'], cas: '142-47-2',
+    trivial: ['mononatriumglutamat', 'det tredje krydder', 'MSG', 'umamisalt', 'smaksforsterker'], synonymer: ['monosodium glutamate', 'E621', 'C5H10NNaO5', 'C5H8NNaO4·H2O'], cas: '142-47-2',
     fase: 's', tetthet: 1.62, Hf: -1525.6,
     klasse: ['organisk', 'salt'], former: ['krystaller'], farge: '#ffffff', etanol: 0.1,
     aq: { stoich: { 'Na+': 1, glutaminsyre: 1, 'H+': -1 }, h2o: 1, s: [[0, 64], [20, 72], [25, 74], [60, 112]] },
@@ -34,7 +34,7 @@ export const SALTER: Substance[] = [
   },
   {
     id: 'CH3COONa_3H2O', formula: 'CH3COONa·3H2O', navn: 'natriumetanoat-trihydrat',
-    trivial: ['natriumacetat', 'varm is', 'håndvarmersalt', 'natriumacetattrihydrat'], synonymer: ['sodium acetate trihydrate', 'hot ice', 'NaCH3COO·3H2O', 'C2H9NaO5', 'natriumacetat-trihydrat'], cas: '6131-90-4',
+    trivial: ['natriumacetat', 'varm is', 'håndvarmer', 'varmepute', 'håndvarmersalt', 'natriumacetattrihydrat'], synonymer: ['sodium acetate trihydrate', 'hot ice', 'NaCH3COO·3H2O', 'C2H9NaO5', 'natriumacetat-trihydrat'], cas: '6131-90-4',
     fase: 's', tetthet: 1.45, smp: 58, Hf: -1603.3, dHfus: 36,
     klasse: ['organisk', 'salt'], former: ['krystaller'], farge: '#ffffff',
     aq: { stoich: { 'Na+': 1, 'CH3COO-': 1 }, smeltT: 58, smelterTil: 'CH3COONa', h2o: 3, s: [[0, 46.5], [20, 76], [30, 99], [40, 129], [50, 190], [58, 330]], tau: 6, kim: 4, feller: true },

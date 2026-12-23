@@ -41,6 +41,11 @@ export const AQ_SPECIES_UORGANISK: AqSpeciesDef[] = [
   { id: 'HNO3', navn: 'udissosiert salpetersyre', stoich: { 'NO3-': 1, 'H+': 1 }, logK: -1.37, dH: 0.2, gass: 'HNO3' },
   { id: 'HNO2', navn: 'løst salpetersyrling', stoich: { 'NO2-': 1, 'H+': 1 }, logK: 3.25, dH: -14.6,
     bands: [{ nm: 358, eps: 42, fwhm: 14 }, { nm: 371, eps: 52, fwhm: 11 }, { nm: 386, eps: 28, fwhm: 11 }] },
+  // Salpetersyrling er sitt eget anhydrid: 2HNO₂ ⇌ N₂O₃ + H₂O med K = 3,0·10⁻³ L/mol (Markovits, Schwartz og Newman, Inorg. Chem. 20 (1981) 445).
+  // N₂O₃ er blått i vann, med et bredt, svakt bånd (λmaks = 630 nm, ε = 29,3 L/(mol·cm); Doherty mfl., J. Chem. Soc. Perkin Trans. 2 1996, 2055).
+  // Derfor er bare konsentrert salpetersyrling blekblå; en fortynnet løsning er gulaktig av HNO₂ alene. ΔH er regnet av HNO₂ uten dimeriseringens eget bidrag.
+  { id: 'N2O3', navn: 'løst dinitrogentrioksid', stoich: { 'NO2-': 2, 'H+': 2 }, h2o: -1, logK: 3.98, dH: -29.2,
+    bands: [{ nm: 630, eps: 29.3, fwhm: 180 }] },
   { id: 'HClO', navn: 'hypoklorsyrling', stoich: { 'ClO-': 1, 'H+': 1 }, logK: 7.53, dH: -13.8 },
   { id: 'HBrO', navn: 'hypobromsyrling', stoich: { 'BrO-': 1, 'H+': 1 }, logK: 8.65, dH: -18.9 },
   { id: 'HIO3', navn: 'løst jodsyre', stoich: { 'IO3-': 1, 'H+': 1 }, logK: 0.78, dH: 10.0 },

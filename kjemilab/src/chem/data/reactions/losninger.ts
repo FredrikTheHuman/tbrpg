@@ -161,7 +161,8 @@ const oksidanter: KineticReaction[] = [
   rx({
     id: 'nitritt-syre', navn: 'Nitritt i syre', type: ['redoks', 'gassutvikling'], stoich: { 'aq:NO2-': -3, 'aq:H+': -2, 'aq:NO3-': 1, 'g:NO': 2, H2O: 1 }, krever: ['aq:NO2-'],
     rate: (x) => (x.pH > 3 ? 0 : (x.n('aq:NO2-') / 3) * Math.min(1, 0.03 * tot(x, 'aq:NO2-') / 0.1 * met(cH(x), 0.01)) * x.arr(100)),
-    iakttas: (x) => (x.n('aq:anilin') + x.n('aq:benzendiazonium+') > x.n('aq:NO2-') && x.T < 288 ? null : undefined),
+    // Blåfargen ser man bare i konsentrert salpetersyrling, der det er nok N₂O₃ til at det svake båndet merkes.
+    iakttas: (x) => (x.n('aq:anilin') + x.n('aq:benzendiazonium+') > x.n('aq:NO2-') && x.T < 288 ? null : x.c('aq:N2O3') > 4e-3 ? undefined : 'Det bobler, og gassen blir brun over væsken.'),
     observasjon: 'Løsningen blir blekblå, det bobler, og gassen blir brun over væsken.', forklaring: 'Nitritt og syre gir salpetersyrling, HNO₂, som er ustabil og disproporsjonerer til nitrat og nitrogenmonoksid.', fare: 'Nitrogenoksider er giftige. Avtrekk.',
   }),
   rx({

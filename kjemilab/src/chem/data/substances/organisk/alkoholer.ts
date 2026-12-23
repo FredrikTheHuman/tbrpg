@@ -135,7 +135,7 @@ export const ALKOHOLER: Substance[] = [
   },
   {
     id: 'etan-1,2-diol', formula: 'HOCH2CH2OH', navn: 'etan-1,2-diol',
-    trivial: ['glykol', 'etylenglykol', 'frostvæske'], synonymer: ['ethylene glycol', 'C2H6O2', 'C2H4(OH)2', 'kjølevæske'], cas: '107-21-1',
+    trivial: ['glykol', 'etylenglykol', 'frostvæske'], synonymer: ['ethylene glycol', 'C2H6O2', 'C2H4(OH)2', 'frostvæskekonsentrat'], cas: '107-21-1',
     fase: 'l', tetthet: 1.114, smp: -13, kp: 197.2, Hf: -460, Cp: 148.6, dHfus: 9.96, dHvap: 50.5,
     klasse: ['organisk'], former: [], farge: '#ffffff', org: 0, etanol: 'fri',
     brenner: { Tign: 398, flamme: 'gul', flammepunkt: 92 },
@@ -165,7 +165,7 @@ export const ALKOHOLER: Substance[] = [
   },
   {
     id: 'mentol', formula: 'C10H20O', navn: '(1R,2S,5R)-5-metyl-2-(propan-2-yl)sykloheksan-1-ol',
-    trivial: ['mentol', 'peppermynteolje', 'L-mentol'], synonymer: ['menthol', 'levomenthol'], cas: '2216-51-5',
+    trivial: ['mentol', 'L-mentol'], synonymer: ['menthol', 'levomenthol'], cas: '2216-51-5',
     fase: 's', tetthet: 0.9032, smp: 43, kp: 214, Hf: -479,
     klasse: ['organisk'], former: ['krystaller', 'pulver'], farge: '#ffffff', org: 100, etanol: 350,
     brenner: { Tign: 254, flamme: 'gul og sotende', flammepunkt: 93 },

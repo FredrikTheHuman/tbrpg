@@ -114,7 +114,7 @@ export const FOSFATER: Substance[] = [
   },
   {
     id: 'Ca5(PO4)3(OH)', formula: 'Ca5(PO4)3(OH)', navn: 'kalsiumhydroksidfosfat', cas: '12167-74-7', fase: 's', klasse: ['salt'],
-    trivial: ['hydroksylapatitt', 'tannemalje', 'beinmineral'], synonymer: ['hydroxyapatite', 'hydroxylapatite'], tetthet: 3.16, Hf: -6721.6,
+    trivial: ['hydroksylapatitt', 'tannemalje', 'beinmineral', 'beinmel'], synonymer: ['hydroxyapatite', 'hydroxylapatite'], tetthet: 3.16, Hf: -6721.6,
     aq: { stoich: { 'Ca+2': 5, 'PO4-3': 3, 'H+': -1 }, h2o: 1, logK: -44.33, feller: false, k: 0.003 }, farge: '#f7f5ee', former: ['pulver'],
     flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: [],
     beskrivelse: 'Mineralet som gir tenner og bein hardhet. Løses langsomt i syre, og det er slik karies oppstår.', paaHylla: true,

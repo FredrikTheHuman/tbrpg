@@ -12,7 +12,7 @@ export const HALOGENIDER: Substance[] = [
   },
   {
     id: 'NaCl', formula: 'NaCl', navn: 'natriumklorid', cas: '7647-14-5', fase: 's', klasse: ['salt'],
-    trivial: ['koksalt', 'bordsalt', 'kjøkkensalt', 'havsalt', 'steinsalt', 'salt', 'grovsalt', 'finsalt', 'salin'], synonymer: ['sodium chloride', 'table salt', 'halite', 'saline'],
+    trivial: ['koksalt', 'bordsalt', 'kjøkkensalt', 'havsalt', 'steinsalt', 'salt', 'grovsalt', 'finsalt', 'salin', 'saltvann', 'flaksalt', 'sjøsalt', 'spisesalt', 'vanlig salt', 'husholdningssalt', 'oppvaskmaskinsalt', 'himalayasalt'], synonymer: ['sodium chloride', 'table salt', 'halite', 'maldonsalt', 'rosa salt', 'jozo', 'jozo salt', 'middagssalt'],
     tetthet: 2.17, smp: 800.7, kp: 1465, Hf: -411.2, Cp: 50.5, dHfus: 28.16,
     aq: { stoich: { 'Na+': 1, 'Cl-': 1 }, s: [[0, 35.6], [10, 35.7], [20, 35.9], [30, 36.1], [40, 36.4], [50, 36.7], [60, 37], [70, 37.5], [80, 37.9], [90, 38.5], [100, 39]] },
     etanol: 0.065, aceton: 4.2e-05, farge: '#fdfdfd', former: ['krystaller', 'pulver'], losning: { vanlige: [0.1, 0.154, 1, 2], merknad: 'Fysiologisk saltvann er 0,154 mol/L (9 g/L).' },
@@ -21,7 +21,7 @@ export const HALOGENIDER: Substance[] = [
   },
   {
     id: 'KCl', formula: 'KCl', navn: 'kaliumklorid', cas: '7447-40-7', fase: 's', klasse: ['salt'],
-    trivial: ['sylvin', 'mineralsalt'], synonymer: ['potassium chloride', 'sylvite'], tetthet: 1.988, smp: 771, Hf: -436.5, Cp: 51.3, dHfus: 26.28,
+    trivial: ['sylvin'], synonymer: ['potassium chloride', 'sylvite'], tetthet: 1.988, smp: 771, Hf: -436.5, Cp: 51.3, dHfus: 26.28,
     aq: { stoich: { 'K+': 1, 'Cl-': 1 }, s: [[0, 28], [10, 31.2], [20, 34.2], [30, 37.2], [40, 40.1], [50, 42.6], [60, 45.8], [80, 51.3], [90, 53.9], [100, 56.3]] },
     aceton: 9.1e-05, farge: '#fdfdfd', former: ['krystaller', 'pulver'], losning: { vanlige: [0.1, 1, 3] }, flammefarge: { hex: '#b98cff', navn: 'lys fiolett' }, ghs: [],
     beskrivelse: 'Hvitt salt som likner natriumklorid, men smaker bittert. Brukes i gjødsel og i mineralsalt.', paaHylla: true,
@@ -63,7 +63,7 @@ export const HALOGENIDER: Substance[] = [
   },
   {
     id: 'CaCl2', formula: 'CaCl2', navn: 'kalsiumklorid', cas: '10043-52-4', fase: 's', klasse: ['salt'],
-    trivial: ['veisalt', 'tørkesalt'], synonymer: ['calcium chloride'], tetthet: 2.15, smp: 775, kp: 1935, Hf: -795.4, Cp: 72.9, dHfus: 28.05,
+    trivial: ['tørkesalt', 'fuktsluker', 'tinemiddel', 'isfjerner'], synonymer: ['calcium chloride'], tetthet: 2.15, smp: 775, kp: 1935, Hf: -795.4, Cp: 72.9, dHfus: 28.05,
     aq: { stoich: { 'Ca+2': 1, 'Cl-': 2 }, s: [[0, 59.5], [10, 64.7], [20, 74.5], [30, 100], [40, 128], [60, 137], [80, 147], [90, 154], [100, 159]] },
     farge: '#fdfdfd', former: ['granulat', 'pulver'], losning: { vanlige: [0.1, 0.5, 1] }, flammefarge: { hex: '#e8552a', navn: 'teglrød' },
     ghs: ['GHS07'], H: ['H319'], signal: 'Advarsel',
@@ -385,7 +385,7 @@ export const HALOGENIDER: Substance[] = [
   },
   {
     id: 'KI', formula: 'KI', navn: 'kaliumjodid', cas: '7681-11-0', fase: 's', klasse: ['salt'],
-    trivial: ['jodkalium', 'jodtabletter'], synonymer: ['potassium iodide'], tetthet: 3.12, smp: 681, kp: 1323, Hf: -327.9, Cp: 52.9, dHfus: 24,
+    trivial: ['jodkalium'], synonymer: ['potassium iodide'], tetthet: 3.12, smp: 681, kp: 1323, Hf: -327.9, Cp: 52.9, dHfus: 24,
     aq: { stoich: { 'K+': 1, 'I-': 1 }, s: [[0, 128], [10, 136], [20, 144], [30, 153], [40, 162], [60, 176], [80, 192], [90, 198], [100, 206]] }, etanol: 1.9, aceton: 1.3,
     farge: '#fdfdfd', former: ['krystaller', 'pulver'], losning: { vanlige: [0.05, 0.1, 0.5, 1] }, flammefarge: { hex: '#b98cff', navn: 'lys fiolett' },
     ghs: ['GHS08'], H: ['H372'], signal: 'Fare',
@@ -466,7 +466,7 @@ export const HALOGENIDER: Substance[] = [
   },
   {
     id: 'NaF', formula: 'NaF', navn: 'natriumfluorid', cas: '7681-49-4', fase: 's', klasse: ['salt'],
-    trivial: ['fluortabletter'], synonymer: ['sodium fluoride'], tetthet: 2.78, smp: 996, kp: 1704, Hf: -576.6, Cp: 46.9, dHfus: 33.35,
+    trivial: [], synonymer: ['sodium fluoride'], tetthet: 2.78, smp: 996, kp: 1704, Hf: -576.6, Cp: 46.9, dHfus: 33.35,
     aq: { stoich: { 'Na+': 1, 'F-': 1 }, s: [[0, 3.66], [20, 4.06], [30, 4.22], [40, 4.4], [60, 4.68], [80, 4.89], [100, 5.08]] },
     farge: '#fdfdfd', former: ['pulver', 'krystaller'], losning: { vanlige: [0.1, 0.5] }, flammefarge: { hex: '#ffb020', navn: 'gul' },
     ghs: ['GHS06'], H: ['H301', 'H315', 'H319'], signal: 'Fare',

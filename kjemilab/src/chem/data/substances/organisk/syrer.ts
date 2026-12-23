@@ -239,7 +239,7 @@ export const SYRER: Substance[] = [
   // pKa 4,45, log Kow 3,97 og 21 mg/L vann ved 25 °C: Avdeef og PHYSPROP. Smeltepunkt og smeltevarme: CRC. 1 g løses i 1,5 mL etanol (Martindale). Løseligheten i varmt vann, i upolare løsemidler og Hf er anslag.
   {
     id: 'ibuprofen', formula: 'C13H18O2', navn: '2-[4-(2-metylpropyl)fenyl]propansyre',
-    trivial: ['ibuprofen', 'ibux'], synonymer: ['ibuprofene', '(CH3)2CHCH2C6H4CH(CH3)COOH', 'isobutylfenylpropionsyre'], cas: '15687-27-1',
+    trivial: ['ibuprofen'], synonymer: ['ibuprofene', '(CH3)2CHCH2C6H4CH(CH3)COOH', 'isobutylfenylpropionsyre'], cas: '15687-27-1',
     fase: 's', tetthet: 1.1, smp: 76, dHfus: 26.2, Hf: -483,
     klasse: ['organisk', 'syre'], former: ['pulver', 'krystaller'], farge: '#ffffff', org: 5, etanol: 67,
     aq: { stoich: { 'ibuprofenat-': 1, 'H+': 1 }, s: [[25, 0.0021], [37, 0.0036], [60, 0.009], [100, 0.03]] },

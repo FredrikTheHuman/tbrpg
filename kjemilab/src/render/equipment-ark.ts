@@ -65,12 +65,12 @@ export class Arkmodell implements UtstyrInstans {
     const y = this.object.position.y, l = Math.min(1, Math.max(0, (y - 0.001) / 0.009)), fri = l > 0; this.loft.value = l * l * (3 - 2 * l);
     this.ark.castShadow = fri; this.ark.userData.skygge = fri ? undefined : false; this.ark.userData.speil = fri; this.skygge.material.uniforms.uK.value = 1 - this.loft.value; this.skygge.visible = l < 1;
   }
-  /** Det som stikker utenfor fotplata på stativet, henger litt. */
+  /** På stativet følger arket fotplata, som faller litt mot kantene. Det som stikker utenfor, henger av sin egen vekt. */
   private boy(): void {
     const P = this.ark.geometry.attributes.position as BufferAttribute, f = MODELL_INFO.stativ.max, side = this.heng;
     for (let i = 0; i < P.count; i++) {
-      const u = side ? Math.max(0, Math.abs(side + P.getZ(i)) - f[0] + 0.004) : 0, v = side ? Math.max(0, Math.abs(0.012 - P.getX(i)) - f[2] + 0.004) : 0;
-      P.setY(i, ARK.topp - 1.5 * u * u - 0.8 * v * v);
+      const x = f[0] - Math.abs(side + P.getZ(i)), z = f[2] - Math.abs(0.012 - P.getX(i)), inn = Math.min(x, z), fall = Math.min(1, Math.max(0, (0.026 - inn) / 0.022)), u = Math.max(0, 0.004 - x), v = Math.max(0, 0.004 - z);
+      P.setY(i, ARK.topp - (side ? 0.0008 * fall + 1.5 * u * u + 0.8 * v * v : 0));
     }
     P.needsUpdate = true; this.ark.geometry.computeVertexNormals();
   }

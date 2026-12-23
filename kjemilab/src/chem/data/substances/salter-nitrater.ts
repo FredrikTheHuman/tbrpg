@@ -27,7 +27,7 @@ export const NITRATER: Substance[] = [
   },
   {
     id: 'NH4NO3', formula: 'NH4NO3', navn: 'ammoniumnitrat', cas: '6484-52-2', fase: 's', klasse: ['salt'],
-    trivial: ['ammoniumsalpeter', 'kuldepose'], synonymer: ['ammonium nitrate'], tetthet: 1.72, smp: 169.6, Hf: -365.6, Cp: 139.3, dHfus: 5.86,
+    trivial: ['ammoniumsalpeter', 'kuldepose', 'kjølepose', 'ispose', 'engangskuldepose'], synonymer: ['ammonium nitrate'], tetthet: 1.72, smp: 169.6, Hf: -365.6, Cp: 139.3, dHfus: 5.86,
     aq: { stoich: { 'NH4+': 1, 'NO3-': 1 }, s: [[0, 118], [10, 150], [20, 192], [30, 242], [40, 297], [50, 344], [60, 421]] },
     farge: '#fdfdfd', former: ['krystaller', 'granulat'], losning: { vanlige: [0.1, 1] }, ghs: ['GHS03', 'GHS07'], H: ['H272', 'H319'], signal: 'Advarsel',
     beskrivelse: 'Hvitt salt som gjør vannet iskaldt når det løses, slik som i kuldeposer. Brukes i gjødsel. Kan eksplodere ved sterk oppvarming og er underlagt strenge regler for kjøp.', paaHylla: true,
@@ -176,7 +176,7 @@ export const NITRATER: Substance[] = [
   },
   {
     id: 'NaNO2', formula: 'NaNO2', navn: 'natriumnitritt', cas: '7632-00-0', fase: 's', klasse: ['salt'],
-    trivial: ['nitrittsalt'], synonymer: ['sodium nitrite', 'E250'], tetthet: 2.17, smp: 284, Hf: -358.7, dHfus: 14.9,
+    trivial: [], synonymer: ['sodium nitrite', 'E250'], tetthet: 2.17, smp: 284, Hf: -358.7, dHfus: 14.9,
     aq: { stoich: { 'Na+': 1, 'NO2-': 1 }, s: [[0, 71.2], [10, 75.1], [20, 80.8], [30, 87.6], [40, 94.9], [60, 111], [80, 133], [100, 160]] },
     farge: '#fbf8e6', former: ['krystaller', 'pulver'], losning: { vanlige: [0.1, 1] }, flammefarge: { hex: '#ffb020', navn: 'gul' },
     ghs: ['GHS03', 'GHS06', 'GHS09'], H: ['H272', 'H301', 'H319', 'H400'], signal: 'Fare',

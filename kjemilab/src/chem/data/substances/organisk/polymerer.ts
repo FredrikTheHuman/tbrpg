@@ -35,7 +35,7 @@ export const POLYMERER: Substance[] = [
   // Hf anslått
   {
     id: 'nylon-6.6', formula: 'C12H22N2O2', navn: 'polyamid 6,6',
-    trivial: ['nylon', 'nylon-6,6', 'nylontråd', 'polyamid'], synonymer: ['nylon 6,6', 'polyhexamethylene adipamide'],
+    trivial: ['nylon', 'nylon-6,6', 'nylontråd', 'polyamid', 'nylonstrømpe'], synonymer: ['nylon 6,6', 'polyhexamethylene adipamide'],
     fase: 's', tetthet: 1.14, smp: 265, Hf: -625,
     klasse: ['polymer', 'organisk'], former: ['fiber', 'trad', 'belegg'], farge: '#ffffff',
     brenner: { Tign: 424, flamme: 'blå med gul topp' },
@@ -73,7 +73,7 @@ export const POLYMERER: Substance[] = [
   // Hf per monomerenhet
   {
     id: 'polyeten', formula: 'C2H4', navn: 'polyeten',
-    trivial: ['polyetylen', 'PE', 'plastpose', 'HDPE', 'LDPE'], synonymer: ['polyethylene', 'polythene'], cas: '9002-88-4',
+    trivial: ['polyetylen', 'PE', 'plastpose', 'bærepose', 'gladpack', 'HDPE', 'LDPE'], synonymer: ['polyethylene', 'polythene'], cas: '9002-88-4',
     fase: 's', tetthet: 0.94, smp: 125, Hf: -53,
     klasse: ['polymer', 'organisk'], former: ['granulat', 'biter'], farge: '#ffffff',
     brenner: { Tign: 350, flamme: 'blå med gul topp' },

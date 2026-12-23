@@ -33,7 +33,7 @@ export function fargenavn(c: RGB): Farge {
   if (h < 160) return p(F('grønn', 'grønt'));
   if (h < 178) return p(F('blågrønn', 'blågrønt'));
   if (h >= 250 && h < 295 && mx < 0.62) return h < 266 ? F('mørk blåfiolett', 'mørkt blåfiolett') : F('mørk fiolett', 'mørkt fiolett');
-  if (h >= 247 && h < 266 && S > 0.4 && mx > 0.97) return F('blåfiolett', 'blåfiolett'); // krystallfiolett i vann; tetraamminkobber er mørkere og kalles mørkeblå
+  if (h >= 243 && h < 266 && S > 0.4 && mx > 0.97) return F('blåfiolett', 'blåfiolett'); // krystallfiolett i vann, også konsentrert; tetraamminkobber er mørkere og kalles mørkeblå
   if (h >= 250 && h < 265 && S < 0.5 && mx > 0.9) return p(F('fiolett', 'fiolett')); // vanadium(II)
   if (h < 265) return mx < 0.78 || (h > 230 && 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.14) ? F('mørkeblå', 'mørkeblått') : p(F('blå', 'blått'));
   if (h < 295) return p(F('fiolett', 'fiolett'));

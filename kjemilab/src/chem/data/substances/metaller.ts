@@ -59,7 +59,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Al', formula: 'Al', navn: 'aluminium', cas: '7429-90-5', fase: 's', klasse: ['metall'],
-    trivial: ['aluminiumsfolie', 'aluminiumspulver', 'alufolie', 'sølvpapir', 'brusboks', 'aluminiumsboks'], synonymer: ['aluminium foil', 'aluminum', 'stanniol', 'tinfoil'],
+    trivial: ['aluminiumsfolie', 'aluminiumspulver', 'alufolie', 'sølvpapir', 'brusboks', 'ølboks', 'colaboks', 'aluminiumsboks'], synonymer: ['aluminium foil', 'aluminum', 'stanniol', 'tinfoil'],
     tetthet: 2.7, smp: 660.3, kp: 2519, Hf: 0, Cp: 24.2, dHfus: 10.71, dHvap: 294,
     farge: '#d3d6d8', pulverfarge: '#a9acae', metallisk: true, former: ['strimmel', 'granulat', 'pulver', 'plate', 'trad'],
     flate: { folie: 460 }, // husholdningsfolie, 16 µm: 2/(2,70 g/cm³ · 0,0016 cm)
@@ -75,15 +75,15 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Fe', formula: 'Fe', navn: 'jern', cas: '7439-89-6', fase: 's', klasse: ['metall'],
-    trivial: ['jernspiker', 'jernpulver', 'jernfilspon', 'stålull', 'binders', 'binders av stål', 'knappenål', 'stålspiker'], synonymer: ['iron', 'steel wool'], tetthet: 7.87, smp: 1538, kp: 2861, Hf: 0, Cp: 25.1, dHfus: 13.81,
-    farge: '#84878a', pulverfarge: '#4e5052', metallisk: true, former: ['spiker', 'pulver', 'spon', 'fiber', 'plate'], brenner: { Tign: 316, flamme: 'oransje gnister' },
+    trivial: ['jernspiker', 'jernpulver', 'jernfilspon', 'stålull', 'binders', 'binders av stål', 'knappenål', 'stålspiker', 'spiker', 'skrue', 'ståltråd', 'stål', 'støpejern'], synonymer: ['iron', 'steel wool', 'spikre', 'skruer', 'mutter', 'jernrør', 'stekepanne', 'stiftemaskin'], tetthet: 7.87, smp: 1538, kp: 2861, Hf: 0, Cp: 25.1, dHfus: 13.81,
+    farge: '#84878a', pulverfarge: '#4e5052', metallisk: true, former: ['spiker', 'pulver', 'spon', 'fiber', 'plate', 'trad'], brenner: { Tign: 316, flamme: 'oransje gnister' },
     ghs: [],
     beskrivelse: 'Grått, magnetisk metall som ruster i fuktig luft. Løses sakte i fortynnet syre til blekgrønne jern(II)-ioner, og fortrenger kobber fra kobbersulfat. Stålull brenner med gnister.', paaHylla: true,
   },
   {
     id: 'Cu', formula: 'Cu', navn: 'kobber', cas: '7440-50-8', fase: 's', klasse: ['metall'],
-    trivial: ['kobbertråd', 'kobberspon', 'kopper'], synonymer: ['copper'], tetthet: 8.96, smp: 1084.6, kp: 2560, Hf: 0, Cp: 24.4, dHfus: 13.26,
-    farge: '#c27a52', pulverfarge: '#8d4a30', metallisk: true, former: ['trad', 'strimmel', 'plate', 'spon', 'pulver'], flammefarge: { hex: '#35c57e', navn: 'grønn' },
+    trivial: ['kobbertråd', 'kobberspon', 'kobberrør', 'kobberspiker', 'kobberledning', 'kopper'], synonymer: ['copper', 'strømledning', 'elektrisk ledning'], tetthet: 8.96, smp: 1084.6, kp: 2560, Hf: 0, Cp: 24.4, dHfus: 13.26,
+    farge: '#c27a52', pulverfarge: '#8d4a30', metallisk: true, former: ['trad', 'strimmel', 'plate', 'spon', 'pulver', 'spiker'], flammefarge: { hex: '#35c57e', navn: 'grønn' },
     ghs: [],
     beskrivelse: 'Rødlig edelt metall som ikke løses i saltsyre, men i salpetersyre med brune nitrøse gasser. Anløper svart ved oppvarming fordi det dannes kobber(II)oksid.', paaHylla: true,
   },
@@ -96,13 +96,13 @@ export const METALLER: Substance[] = [
   // Legeringer. Overflaten er dekket av kromoksid eller holder på sinken, så de oppfører seg ikke som en blanding av pulverne
   {
     id: 'rustfritt_stal', formula: 'Fe73Cr18Ni9', navn: 'rustfritt stål (18/8)', cas: '12597-68-1', fase: 's', klasse: ['metall'],
-    trivial: ['rustfritt stål', 'syrefast stål', 'rustfri skje', 'stålskje', 'rustfri spiker', 'kjøkkenstål'], synonymer: ['stainless steel', '18/8'], tetthet: 7.9, smp: 1420, Hf: 0, Cp: 2560,
+    trivial: ['rustfritt stål', 'syrefast stål', 'rustfri skje', 'stålskje', 'rustfri spiker', 'kjøkkenstål', 'gaffel', 'kniv', 'bestikk', 'kasserolle'], synonymer: ['stainless steel', '18/8'], tetthet: 7.9, smp: 1420, Hf: 0, Cp: 2560,
     farge: '#b9bdc0', metallisk: true, former: ['plate', 'biter', 'trad'], ghs: [],
     beskrivelse: 'Blankt stål med 18 % krom og 8 % nikkel. Kromet danner en tett oksidhinne, så stålet ruster ikke og tåler eddik, sitronsaft og fortynnet salpetersyre.', paaHylla: true,
   },
   {
     id: 'messing', formula: 'Cu5Zn3', navn: 'messing (62 % kobber)', cas: '12597-71-6', fase: 's', klasse: ['metall'],
-    trivial: ['messing', 'messingskrue', 'messingbit', 'messingspon', 'nøkkel', 'husnøkkel', 'dørnøkkel'], synonymer: ['brass'], tetthet: 8.44, smp: 905, Hf: 0, Cp: 195,
+    trivial: ['messing', 'messingskrue', 'messingbit', 'messingspon', 'nøkkel', 'husnøkkel', 'dørnøkkel', 'nøkler', 'hengelås'], synonymer: ['brass'], tetthet: 8.44, smp: 905, Hf: 0, Cp: 195,
     farge: '#c9a544', pulverfarge: '#a98a3c', metallisk: true, former: ['plate', 'biter', 'spon', 'trad'], ghs: [],
     beskrivelse: 'Gul legering av kobber og sink. Tåler vann og fortynnet saltsyre, men løses i salpetersyre med brun gass. Løsningen brukes til å bestemme kobberinnholdet.', paaHylla: true,
   },
@@ -121,7 +121,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'mynt_hvit', formula: 'Cu11Ni4', navn: 'hvit mynt (1- og 5-krone)', cas: '11114-42-4', fase: 's', klasse: ['metall'],
-    trivial: ['kronestykke', '1-krone', 'femkrone', '5-krone', 'kobbernikkel'], synonymer: ['cupronickel', 'cupronickel coin'], tetthet: 8.9, smp: 1200, Hf: 0, Cp: 370,
+    trivial: ['kronestykke', '1-krone', 'femkrone', 'femkroning', '5-krone', 'kobbernikkel'], synonymer: ['cupronickel', 'cupronickel coin'], tetthet: 8.9, smp: 1200, Hf: 0, Cp: 370,
     farge: '#c3c1bc', pulverfarge: '#8e8c88', metallisk: true, former: ['plate'], ghs: [],
     beskrivelse: 'Mynt av 75 % kobber og 25 % nikkel. Kobberet slår ut nikkelets magnetisme, så en vanlig magnet tar den ikke.', paaHylla: true,
   },
@@ -133,7 +133,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Sn', formula: 'Sn', navn: 'tinn', cas: '7440-31-5', fase: 's', klasse: ['metall'],
-    trivial: [], synonymer: ['tin'], tetthet: 7.287, smp: 231.9, kp: 2602, Hf: 0, Cp: 25.8, dHfus: 7.15,
+    trivial: ['loddetinn', 'tinnskje'], synonymer: ['tin', 'blyfritt loddetinn', 'solder'], tetthet: 7.287, smp: 231.9, kp: 2602, Hf: 0, Cp: 25.8, dHfus: 7.15,
     farge: '#c9cbcb', metallisk: true, former: ['granulat', 'strimmel'], ghs: [],
     beskrivelse: 'Mykt, sølvhvitt metall med lavt smeltepunkt. Brukes i loddetinn og hermetikkbokser. Reagerer sakte med varm saltsyre til tinn(II)klorid.', paaHylla: true,
   },

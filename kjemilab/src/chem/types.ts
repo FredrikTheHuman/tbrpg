@@ -58,8 +58,8 @@ export interface ComponentDef {
   kolloid?: { spredning: number; farge: string; /** Over denne pH-en går miceller i oppløsning, og væsken klarner. */ klarOver?: number };
   /** Skumdannende evne, 0..1 ved vanlig bruksmengde (såpe, tensider, protein). */
   skum?: number;
-  /** Kryssbundet nettverk som gjør hele væsken til en seig gel (slim). */
-  gel?: boolean;
+  /** Kryssbundet nettverk eller svellet polymer som gjør væsken seig. true: slim ved 2 mM. Tall: konsentrasjonen (mol/L) der væsken kjennes som en seig gel. */
+  gel?: boolean | number;
 }
 
 /** Sekundær species: Σ ν·komponent + h2o·H2O ⇌ species. Eks. OH-: {H+: -1}, h2o: 1, logK -13.995. */
@@ -172,6 +172,10 @@ export interface Substance {
   metallisk?: boolean;
   /** Former man kan ta ut stoffet i. Første er standard. Tom for væsker og gasser. */
   former: Form[];
+  /** Vekten av ett stykke, gram: en tablett, en sukkerbit, et egg. */
+  stykk?: number;
+  /** Romvekt når stoffet måles med skje eller desilitermål, g/mL. Utelatt: anslag fra tettheten. */
+  romvekt?: number;
   /** Standard partikkelflate, cm² per gram, per form. Utelatt: tabell i engine. Har stoffet en verdi for folie, kan det tas ut som folie. */
   flate?: Partial<Record<Form, number>>;
   /** Handelsvare/løsninger: konsentrert form og vanlige konsentrasjoner i mol/L. */

@@ -13,7 +13,7 @@ import type { Band, MixEnv, Reagens } from '../src/chem/types.ts';
 const stoff = (id: string) => ORGANISKE.find((s) => s.id === id)!;
 const db = new ChemDb({ components: COMPONENTS, species: AQ_SPECIES, substances: SUBSTANCES, reactions: [], couples: [] });
 
-const TORRE = ['bensin', 'white-spirit', 'lampeolje', 'solsikkeolje', 'rapsolje', 'olivenolje', 'neglelakkfjerner_acetonfri'];
+const TORRE = ['bensin', 'white-spirit', 'lampeolje', 'solsikkeolje', 'rapsolje', 'olivenolje', 'neglelakkfjerner_acetonfri', 'tran', 'linolje', 'neglelakk', 'peppermynteolje', 'smorespray', 'lighterbensin'];
 
 describe('register', () => {
   it('har minst 150 organiske stoffer og unike id-er i hele basen', () => {
@@ -154,7 +154,7 @@ describe('i kjemimotoren', () => {
     const feil: string[] = [];
     for (const s of ORGANISKE) if (s.blanding && s.fase === 'l' && !TORRE.includes(s.id) && !s.blanding.deler.some((d) => d.form)) { // kulturmelk og magnesiamelk er grums med vilje
       const m = new Mixture(); m.add({ sub: s.id, mL: 50 });
-      for (let i = 0; i < 100; i++) for (const e of m.step(0.2, { ...ENV, stir: 0 }).events) if (e.kind !== 'gass') feil.push(`${s.id}: ${e.tekst}`);
+      for (let i = 0; i < 100; i++) for (const e of m.step(0.2, { ...ENV, stir: 0 }).events) if (e.kind !== 'gass' && e.kind !== 'lukt') feil.push(`${s.id}: ${e.tekst}`); // sprit og eddik skal lukte
       if (m.state.solids.length) feil.push(s.id + ' har fast stoff');
     }
     expect(feil).toEqual([]);

@@ -57,7 +57,7 @@ class Brann {
 /** Effektene i og over én beholder. De lages først når det skjer noe. */
 export class Kareffekter {
   readonly profil: Profil | null;
-  private bobler?: Bobler; private damp?: Roeyk; private roeyk?: Roeyk; private tung?: Tunggass; private skum?: Skum; private flamme?: Turbulentflamme; private gnister?: Gnister;
+  private bobler?: Bobler; private damp?: Roeyk; private roeyk?: Roeyk; private syre?: Roeyk; private tung?: Tunggass; private skum?: Skum; private flamme?: Turbulentflamme; private gnister?: Gnister;
   private front?: Flammefront; private kule?: Ildkule; private sno?: Krystallsnoe; private glod?: Volumglod; private termitt?: Termitt; private mg?: { e: Magnesiumbaand; g: Group };
   private alkali?: { e: Alkalimetall; sub: string }; private brann?: Brann;
   /** Skyer av farge og bunnfall der noe helles i. */
@@ -159,7 +159,11 @@ export class Kareffekter {
     if (this.dampS > 0.03 && !this.damp && view) { this.damp = new Roeyk('damp', id.length + 2, { radius: Math.max(0.006, t.randR * 0.8) }); c.scene.add(this.damp.object); }
     if (this.damp) { this.damp.object.visible = this.dampS > 0.02; if (this.damp.object.visible) { this.damp.object.position.copy(over(_v)); this.damp.update(dt, { rate: this.dampS }); } }
     // Røyk og gass ut av åpningen
-    const r = lukket || !v.roeyk ? null : smelte && v.roeyk.tung ? { rate: v.roeyk.rate * 1.6, farge: varmGassfarge(v.gass.sigma), tung: false } : v.roeyk;
+    // Rykende syre: hydrogenklorid trekker fuktighet fra lufta og gir en svak, hvit røyk ved åpningen. Gassen er knapt tyngre enn luft og renner ikke utover benken.
+    const ryker = !lukket && !smelte && v.roeyk?.tung && Math.max(...v.gass.sigma) < 0.02 && v.gass.relTetthet < 1.2 ? v.roeyk.rate : 0;
+    if (ryker > 0.02 && !this.syre && view) { this.syre = new Roeyk('damp', id.length + 5, { radius: Math.max(0.004, t.randR * 0.55), hoyde: 0.06, tetthet: 0.45 }); c.scene.add(this.syre.object); }
+    if (this.syre) { this.syre.object.position.copy(over(_v)); this.syre.update(dt, { rate: ryker }); }
+    const r = lukket || ryker || !v.roeyk ? null : smelte && v.roeyk.tung ? { rate: v.roeyk.rate * 1.6, farge: varmGassfarge(v.gass.sigma), tung: false } : v.roeyk;
     if (r && r.rate > 0.01) {
       if (r.tung) { if (!this.tung && view) this.tung = this.inne(new Tunggass(view.profile.outer)); }
       else if (!this.roeyk) { const L = lys(r.farge), type: Roeyktype = r.farge[0] > r.farge[2] * 2 && L < 0.5 ? 'brun' : L < 0.15 ? 'sot' : 'nh4cl'; this.roeyk = new Roeyk(type, id.length, { radius: Math.max(0.005, t.randR * 0.7) }); c.scene.add(this.roeyk.object); }
@@ -224,7 +228,7 @@ export class Kareffekter {
   }
 
   dispose() {
-    for (const e of [this.bobler, this.damp, this.roeyk, this.tung, this.skum, this.flamme, this.gnister, this.front, this.kule, this.sno, this.glod, this.termitt, this.virvel, this.alkali?.e, this.mg?.e, this.brann?.flis, this.brann?.lysf, this.brann?.bunsen] as (Effekt | undefined)[]) if (e) { e.object.removeFromParent(); e.dispose(); }
+    for (const e of [this.bobler, this.damp, this.roeyk, this.syre, this.tung, this.skum, this.flamme, this.gnister, this.front, this.kule, this.sno, this.glod, this.termitt, this.virvel, this.alkali?.e, this.mg?.e, this.brann?.flis, this.brann?.lysf, this.brann?.bunsen] as (Effekt | undefined)[]) if (e) { e.object.removeFromParent(); e.dispose(); }
     for (const x of this.el.values()) { x.rot.removeFromParent(); x.b.dispose(); }
   }
 }

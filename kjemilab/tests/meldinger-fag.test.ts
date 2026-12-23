@@ -180,3 +180,10 @@ describe('oppslaget gjetter ikke', () => {
   it.each([['natriumklord', 'NaCl'], ['svovlsyre', 'H2SO4'], ['fenoftalein', 'fenolftalein'], ['etnol', 'etanol'], ['natriumklorit', 'NaCl'], ['kaliumklorit', 'KCl']])('skrivefeilen «%s» sies fra om', (o, id) => { const t = tolk(`5 mL ${o}`); expect(t.stoff?.id).toBe(id); expect(t.advarsel).toMatch(new RegExp(`Leste «${o}» som`)); });
   it.each([['zink', 'Zn'], ['jod', 'I2'], ['bly', 'Pb'], ['te', 'te'], ['salt', 'NaCl'], ['edik', 'eddik'], ['kobolt', 'Co'], ['phenolphthalein', 'fenolftalein'], ['natriumhydroxid', 'NaOH']])('«%s» er greit', (o, id) => { expect(tolk(`5 g ${o}`).stoff?.id).toBe(id); });
 });
+
+describe('fargestoffer mellom to lag', () => {
+  it('fargestoff i lut oppstår ikke når alkoholen skilles ut, og massen holder', () => {
+    const k = kar('1 mL bromtymolblått', '0,05 mL propan-2-ol', '20 g kalsiumhydrid'), m0 = k.m.totalmasse() + k.m.rt.regnskap.gUt;
+    k.ga(3, { stir: 0 }); expect(k.m.totalmasse() + k.m.rt.regnskap.gUt).toBeCloseTo(m0, 6);
+  });
+});

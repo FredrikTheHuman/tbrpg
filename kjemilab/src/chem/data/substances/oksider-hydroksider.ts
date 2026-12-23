@@ -4,7 +4,7 @@ import type { Substance } from '../../types.ts';
 export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'H2O', formula: 'H2O', navn: 'vann', cas: '7732-18-5', fase: 'l', klasse: ['løsemiddel', 'oksid'],
-    trivial: ['destillert vann', 'ionebyttet vann', 'is', 'isbiter', 'vanndamp'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid'],
+    trivial: ['destillert vann', 'ionebyttet vann', 'demineralisert vann', 'batterivann', 'kokt vann', 'is', 'isbiter', 'vanndamp'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid'],
     tetthet: 0.998, smp: 0, kp: 100, Hf: -285.83, Cp: 75.3, dHfus: 6.01, dHvap: 40.65, etanol: 'fri', farge: '#ffffff', former: [], ghs: [],
     beskrivelse: 'Løsemiddelet i de fleste skoleforsøk. Destillert eller ionebyttet vann brukes når løste salter fra springvann ville forstyrret.', paaHylla: true,
   },
@@ -76,7 +76,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'H2SiO3', formula: 'H2SiO3', navn: 'kiselsyre (kiselgel)', cas: '7699-41-4', fase: 's', klasse: ['oksid', 'syre'],
-    trivial: ['kiselgel', 'silikagel'], synonymer: ['silica gel', 'silicic acid', 'metasilicic acid'], tetthet: 2.1, Hf: -1188.7,
+    trivial: ['kiselgel'], synonymer: ['silica gel', 'silicic acid', 'metasilicic acid'], tetthet: 2.1, Hf: -1188.7,
     aq: { stoich: { 'SiO3-2': 1, 'H+': 2 }, logK: -25.75, dH: 75, k: 0.002, tau: 6 }, farge: '#f4f6f7', former: ['bunnfall', 'granulat'], ghs: [],
     beskrivelse: 'Vannholdig, amorf silika som felles som en geléaktig masse når vannglass tilsettes syre. Tørket kiselgel tar opp fuktighet fra lufta og ligger i små poser i emballasje.', paaHylla: true,
   },
@@ -138,7 +138,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'ZnO', formula: 'ZnO', navn: 'sinkoksid', cas: '1314-13-2', fase: 's', klasse: ['oksid'],
-    trivial: ['sinkhvitt', 'sinksalve'], synonymer: ['zinc oxide', 'zinc white'], tetthet: 5.6, smp: 1974, Hf: -350.5, Cp: 40.3, dHfus: 70,
+    trivial: ['sinkhvitt'], synonymer: ['zinc oxide', 'zinc white'], tetthet: 5.6, smp: 1974, Hf: -350.5, Cp: 40.3, dHfus: 70,
     aq: { stoich: { 'Zn+2': 1, 'H+': -2 }, h2o: 1, logK: 11.33, feller: false, k: 0.05 }, farge: '#fbfbf6', former: ['pulver'],
     ghs: ['GHS09'], H: ['H410'], signal: 'Advarsel',
     beskrivelse: 'Hvitt pulver som blir gult når det varmes og hvitt igjen når det kjølner. Løses i både syre og lut. Brukes i salver og solkrem.', paaHylla: true,

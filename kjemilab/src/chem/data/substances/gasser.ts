@@ -29,7 +29,7 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'CO2', formula: 'CO2', navn: 'karbondioksid', cas: '124-38-9', fase: 'g', klasse: ['gass', 'oksid'],
-    trivial: ['kullsyre', 'kulldioksid', 'CO2-gass'], synonymer: ['carbon dioxide', 'E290'], kp: -78.5, Hf: -393.5, Cp: 37.1, dHvap: 25.2,
+    trivial: ['kullsyre', 'kulldioksid', 'CO2-gass', 'kullsyrepatron', 'sodastream'], synonymer: ['carbon dioxide', 'E290'], kp: -78.5, Hf: -393.5, Cp: 37.1, dHvap: 25.2,
     aq: { stoich: { 'CO3-2': 1, 'H+': 2 }, h2o: -1 }, farge: '#ffffff', former: [], ghs: ['GHS04'], H: ['H280'], signal: 'Advarsel',
     beskrivelse: 'Fargeløs gass som er tyngre enn luft og slukker flammer. Blakker kalkvann og gjør vann svakt surt. Fast karbondioksid, tørris, går rett over til gass ved –78 °C.', paaHylla: true,
   },
@@ -129,7 +129,7 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'He', formula: 'He', navn: 'helium', cas: '7440-59-7', fase: 'g', klasse: ['gass', 'ikke-metall'],
-    trivial: [], synonymer: ['helium', 'balloon gas'], kp: -268.9, Hf: 0, Cp: 20.8, farge: '#ffffff', former: [], ghs: ['GHS04'], H: ['H280'], signal: 'Advarsel',
+    trivial: [], synonymer: ['helium', 'balloon gas', 'heliumballong', 'ballonggass'], kp: -268.9, Hf: 0, Cp: 20.8, farge: '#ffffff', former: [], ghs: ['GHS04'], H: ['H280'], signal: 'Advarsel',
     beskrivelse: 'Lett edelgass som ikke reagerer med noe. Brukes i ballonger og til å kjøle superledende magneter.', paaHylla: true,
   },
   {

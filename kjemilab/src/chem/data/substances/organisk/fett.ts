@@ -16,7 +16,7 @@ export const FETT: Substance[] = [
   // Hf fra forbrenningsentalpien −35 806,7 kJ/mol (Freedman 1989, NIST)
   {
     id: 'tristearin', formula: 'C57H110O6', navn: 'propan-1,2,3-triyltrioktadekanoat',
-    trivial: ['tristearin', 'talg', 'herdet fett', 'glyseroltristearat'], synonymer: ['glyceryl tristearate', 'tallow', 'kokosfett', '(C17H35COO)3C3H5'], cas: '555-43-1',
+    trivial: ['tristearin', 'talg', 'herdet fett', 'glyseroltristearat'], synonymer: ['glyceryl tristearate', 'tallow', '(C17H35COO)3C3H5'], cas: '555-43-1',
     fase: 's', tetthet: 0.856, smp: 73, Hf: -2344.1,
     klasse: ['organisk', 'biomolekyl'], former: ['klump', 'biter', 'pulver'], farge: '#ffffff', org: 3, etanol: 0.1,
     brenner: { Tign: 400, flamme: 'gul og sotende', flammepunkt: 300 },
@@ -25,7 +25,7 @@ export const FETT: Substance[] = [
   },
   {
     id: 'natriumstearat', formula: 'NaC18H35O2', navn: 'natriumoktadekanoat',
-    trivial: ['såpe', 'natriumstearat', 'natronsåpe', 'håndsåpe', 'såpespon'], synonymer: ['sodium stearate', 'soap', 'C17H35COONa', 'C18H35NaO2'], cas: '822-16-2',
+    trivial: ['såpe', 'natriumstearat', 'natronsåpe', 'såpestykke', 'såpespon', 'lano'], synonymer: ['sodium stearate', 'soap', 'C17H35COONa', 'C18H35NaO2'], cas: '822-16-2',
     fase: 's', tetthet: 1.02, smp: 270, Hf: -1176.8,
     klasse: ['organisk', 'salt'], former: ['spon', 'pulver', 'biter'], farge: '#ffffff', etanol: 0.2,
     aq: { stoich: { 'Na+': 1, 'stearat-': 1 }, s: [[0, 0.05], [20, 0.2], [40, 0.8], [60, 5], [75, 20], [90, 35]], tau: 20 },

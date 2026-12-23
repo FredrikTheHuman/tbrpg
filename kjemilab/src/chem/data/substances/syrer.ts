@@ -4,7 +4,7 @@ import type { Substance } from '../../types.ts';
 export const SYRER: Substance[] = [
   {
     id: 'HCl', formula: 'HCl', navn: 'hydrogenklorid', cas: '7647-01-0', fase: 'g', klasse: ['syre', 'gass'],
-    trivial: ['saltsyre', 'magesyre', 'saltsyregass', 'murerrens'], synonymer: ['hydrochloric acid', 'hydrogen chloride', 'muriatic acid'],
+    trivial: ['saltsyre', 'saltsyregass', 'murerrens'], synonymer: ['hydrochloric acid', 'hydrogen chloride', 'muriatic acid'],
     smp: -114.2, kp: -85, Hf: -92.3, Cp: 29.1, dHvap: 16.15, aq: { stoich: { 'H+': 1, 'Cl-': 1 }, fri: true }, farge: '#ffffff', former: [],
     losning: { konsentrert: 12.1, vanlige: [0.1, 0.5, 1, 2, 3, 6, 12], merknad: 'Konsentrert saltsyre er 37 % og 12 mol/L.' },
     ghs: ['GHS05', 'GHS07'], H: ['H290', 'H314', 'H335'], signal: 'Fare',
@@ -28,7 +28,7 @@ export const SYRER: Substance[] = [
   },
   {
     id: 'H3PO4', formula: 'H3PO4', navn: 'fosforsyre', cas: '7664-38-2', fase: 's', klasse: ['syre'],
-    trivial: ['ortofosforsyre', 'rustfjerner'], synonymer: ['phosphoric acid', 'orthophosphoric acid', 'E338'],
+    trivial: ['ortofosforsyre'], synonymer: ['phosphoric acid', 'orthophosphoric acid', 'E338'],
     tetthet: 1.88, smp: 42.4, Hf: -1284.4, Cp: 106.1, dHfus: 13.4, aq: { stoich: { 'H+': 3, 'PO4-3': 1 }, fri: true }, farge: '#fdfdfd', former: ['krystaller'],
     losning: { konsentrert: 14.7, vanlige: [0.1, 0.5, 1, 3, 14.7], merknad: 'Konsentrert fosforsyre er 85 % og 14,7 mol/L.' },
     ghs: ['GHS05', 'GHS07'], H: ['H290', 'H302', 'H314'], signal: 'Fare',

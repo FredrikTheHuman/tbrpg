@@ -40,7 +40,7 @@ export function innstillinger(v: MenyValg): Node[] {
     bryter('Lyd', i.lyd, (p) => v.endre({ lyd: p })), h('label.skyver', null, h('span', null, 'Lydstyrke'), vol),
     bryter('Etiketter på glasset', i.etiketter, (p) => v.endre({ etiketter: p })),
     bryter('Hurtigtaster', i.hurtigtaster, (p) => v.endre({ hurtigtaster: p })),
-    h('fieldset', null, h('legend', null, 'Utregning av pH og likevekt'), modell(true, 'Som i læreboka', 'Bare konsentrasjonene teller.'), modell(false, 'Som i virkeligheten', 'Tar også med at ioner trekker på hverandre. Tallene kan avvike litt fra læreboka.'))];
+    h('fieldset', null, h('legend', null, 'Utregning av pH og likevekt'), modell(false, 'Som i virkeligheten', 'Tar også med at ioner trekker på hverandre. Tallene kan avvike litt fra læreboka.'), modell(true, 'Som i læreboka', 'Bare konsentrasjonene teller. I sterke løsninger kan fargen bli en annen enn i virkeligheten.'))];
 }
 
 export function oppsett(v: MenyValg): Node[] {

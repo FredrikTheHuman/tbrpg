@@ -521,8 +521,12 @@ function opplosning(m: Mixture, x: Trinn): void {
     // Rundt små korn er diffusjonslaget bare så tykt som kornet selv: k = D/r (Sh = 2), r = 3/(tetthet · flate per gram).
     const korn = Math.min(0.1, (1e-5 * A) / (3 * n * i.Vm));
     const km = Math.hypot(8e-3 * rør, korn) * ((aq.k ?? 0.05) / 0.05) * Math.exp((-15000 / R) * (1 / s.T - 1 / 298.15));
-    // H⁺ diffunderer mye raskere enn andre ioner, så basiske stoffer i syre løses fortere.
-    const fart = base ? 1 + 3 * Math.min(1, (5 - pHfor) / 2) : 1;
+    // H⁺ diffunderer mye raskere enn andre ioner, så basiske stoffer i sterk syre løses fortere. I en svak syre (eddik) er det
+    // syremolekylet som bærer protonet fram til overflaten, og det diffunderer som alle andre. Da er det ingen snarvei.
+    let svak = 0;
+    if (base) for (let j = 0; j < sys.ns; j++) { const sp = m.db.spes.get(sys.species[j])!; if (sp.z === 0 && (sp.stoich['H+'] ?? 0) > 0) svak += L.n[j] * sp.stoich['H+']; }
+    const hFri = Math.pow(10, -pHfor), andelH = hFri / (hFri + svak / L.V);
+    const fart = base ? 1 + 3 * Math.min(1, (5 - pHfor) / 2) * andelH : 1;
     // Når væsken ikke fyller mellomrommene i pulveret, er det bare det fuktige som løses. Omrøring fordeler fuktigheten.
     const vaatt = Math.min(1, (m.Vp * 1000) / (0.4 * m.fastVolum + 1e-9)), fukt = vaatt >= 1 ? 1 : vaatt * (vaatt + (1 - vaatt) * Math.min(1, 0.01 + x.e.stir));
     const hinne = base && i.likevekt ? produktlag(m, i, A, x.h) : undefined;
@@ -542,6 +546,12 @@ function opplosning(m: Mixture, x: Trinn): void {
     m.settEntalpi(x.E);
     if (dn > 1e-9) x.aktiv = true;
     const id = 'opplosning:' + sub, tung = aq.logK !== undefined;
+    // Felles det like mye av saltet igjen som det løses (kobber(I)jodid i tiosulfat), minker ikke haugen, og da er det ikke noe
+    // man ser gå i løsning. Derfor sammenlignes mengden med den for noen sekunder siden, ikke med det ene steget.
+    const kFor = '_fastfor:' + sub, kTid = '_fasttid:' + sub;
+    if (!(m.rt.t - (s.mem[kTid] ?? -99) < 3)) { s.mem[kTid] = m.rt.t; s.mem[kFor] = n; }
+    const minker = n < 0.97 * (s.mem[kFor] ?? n) || n - dn < 0.02 * n;
+    if (n - dn < 1e-12) { delete s.mem[kFor]; delete s.mem[kTid]; }
     // Et bunnfall som går i løsning igjen når det varmes eller får et overskudd av noe, meldes når det merkes og når alt er borte.
     let topp = n;
     if (tung && !base) {
@@ -555,14 +565,14 @@ function opplosning(m: Mixture, x: Trinn): void {
     const torker = met < 0.3 * n && m.Vo > 5 * m.Vp;
     // Hydratet som dannes mens det vannfrie saltet løser seg, er ikke et nytt stoff som løses.
     const mellom = (aq.h2o ?? 0) > 0 && s.solids.some((l) => l.sub !== sub && m.db.info(l.sub).s.aq && !(m.db.info(l.sub).s.aq!.h2o! > 0) && Object.keys(aq.stoich).every((k) => m.db.info(l.sub).s.aq!.stoich[k]));
-    if (dn > 1e-9 * n && dn / x.h > 1e-8 && !s.mem['krystallvann:' + sub] && m.Vp >= MINSTE_VAESKE && !torker && !mellom) {
+    if (dn > 1e-9 * n && dn / x.h > 1e-8 && !s.mem['krystallvann:' + sub] && m.Vp >= MINSTE_VAESKE && !torker && !mellom && (minker || !tung)) {
       if (erAktiv(m.rt, id)) m.rt.meld({ t: 0, kind: 'opplosning', id, tekst: '' }, dn);
       else {
         const g = dn * i.M, na = m.losning();
         // Et snev av et tungtløselig salt som løser seg er ikke noe man ser.
         if (tung && drukner(m, i, topp * i.M)) m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
         else if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (na.L.nw > 0.5 * m.antallLost() ? (tung ? 2e-3 : 1e-3) : Math.max(1e-3, 5 * na.L.V))) {
-          const blir = tung && !base ? blirTil(m, i) : undefined, litt = tung && !base && !blir && met < 0.1 * n && n > 0.7 * topp;
+          const blir = tung && !base ? blirTil(m, i) : undefined, litt = !base && !blir && met < 0.1 * n && n > 0.7 * topp;
           // Litt av et bunnfall som er i likevekt, er alltid på vei i løsning. Det er ikke noe man ser.
           if (litt && !(m.rt.kjent.get(sub)! > 0)) { m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity); continue; }
           if (litt && m.rt.topp.has(sub)) m.rt.topp.get(sub)!.litt = true;
@@ -710,6 +720,8 @@ function felling(m: Mixture, x: Trinn): void {
     // Over smeltepunktet krystalliserer ikke hydratet før det er mindre vann igjen enn i krystallene. Noen gir plass for et salt med mindre vann.
     const aq = i.s.aq!;
     if (aq.smeltT !== undefined && s.T > aq.smeltT + 273.15 - 0.5 && (aq.smelterTil || s.water > aq.h2o! * Math.min(...Object.keys(aq.stoich).filter((k) => k !== 'H+').map((k) => (s.aq[k] ?? 0) / aq.stoich[k])))) continue;
+    // Forklistret stivelse og andre svellede polymerer krystalliserer ikke ut igjen, uansett hvor mye av dem det er i væsken.
+    if (aq.feller === false && Object.keys(aq.stoich).some((k) => m.db.comp.get(k)?.gel)) continue;
     if (!i.feller && !sys.faste.some((g) => g.info.s.aq!.smelterTil === i.s.id && s.T > g.info.s.aq!.smeltT! + 273.15) && !sys.faste.some((g) => g !== f && toerr(g) && g.nu.every((v, k) => k === 0 || v === f.nu[k])) && (!finnes || sys.faste.some((g) => g !== f && g.info.feller && g.h2o > 0 && g.nu.every((v, k) => k === 0 || v === f.nu[k])))) continue; // vannfritt salt vokser ikke der hydratet felles
     let mulig = true;
     for (let k = 1; k < sys.nc; k++) if (f.nu[k] > 0 && !(T[k] > 1e-15)) { mulig = false; break; }
@@ -750,6 +762,8 @@ function felling(m: Mixture, x: Trinn): void {
     if (erAktiv(m.rt, id)) { m.rt.meld({ t: 0, kind: 'felling', id, tekst: '' }, dn); if (nF > felt) m.rt.felt.set(id, nF); continue; }
     if (L.V < MINSTE_VAESKE) continue; // en hinne på stoffet er ikke en løsning noe felles i
     if (nF < 1.5 * felt) continue; // litt mer av det som alt ligger der, er ikke en ny hendelse
+    // Lå det like mye der for noen sekunder siden (kobber(I)jodid som felles igjen like fort som tiosulfatet løser det opp), er bunnfallet ikke nytt.
+    if (!salt && nF < 1.03 * (s.mem['_fastfor:' + i.s.id] ?? 0)) continue;
     if (!salt && !i.feller) continue; // vokser bare på korn som alt ligger der
     // Omkrystallisering, også når det vannfrie saltet går over til hydratet i en mettet løsning
     if (salt && (erAktiv(m.rt, 'opplosning:' + i.s.id) || s.solids.some((l) => l.sub !== i.s.id && erAktiv(m.rt, 'opplosning:' + l.sub) && Object.keys(aq.stoich).every((k) => m.db.info(l.sub).s.aq?.stoich[k])))) continue;
@@ -1124,7 +1138,7 @@ function utsalting(m: Mixture, x: Trinn, f: number, ut: number): boolean {
   for (const [c, stoff, st] of fargestoffliste(m.db)) {
     const a = s.aq[c] ?? 0, o = s.org[stoff] ?? 0;
     if (!a && !o) continue;
-    let dn = (del * (a + o) - o) * f; if (dn > 0) for (const k in st) if (st[k] > 0) dn = Math.min(dn, (0.9 * (s.aq[k] ?? 0)) / st[k]);
+    let dn = (del * (a + o) - o) * f; if (dn > 0) for (const k in st) if (st[k] > 0) dn = Math.max(0, Math.min(dn, (0.9 * (s.aq[k] ?? 0)) / st[k])); // i lut er det ingen H⁺ å ta med
     if (Math.abs(dn) < 1e-14) continue;
     for (const k in st) s.aq[k] = (s.aq[k] ?? 0) - dn * st[k];
     s.org[stoff] = o + dn; if (!(s.org[stoff] > 1e-16)) delete s.org[stoff];
@@ -1600,7 +1614,22 @@ const LUKT: Record<SubstanceId, [number, string]> = {
   Cl2: [1e-5, 'Det lukter klor, som i en svømmehall, men sterkere.'], HCl: [5e-5, 'Det lukter stikkende av hydrogenklorid.'], NO2: [1e-5, 'Det lukter stikkende av nitrogendioksid.'],
   Br2: [1e-5, 'Det lukter stikkende av brom.'],
   metylamin: [1e-5, 'Det lukter sterkt av fisk og ammoniakk.'], etylamin: [1e-5, 'Det lukter av fisk og ammoniakk.'], dietylamin: [1e-5, 'Det lukter av fisk og ammoniakk.'], trietylamin: [1e-5, 'Det lukter kraftig av gammel fisk.'],
+  // Organiske lukter. Tallet er luktgrensa i bar, regnet av vanlige luktterskler i ppm (1 ppm = 10⁻⁶ bar): smørsyre og de andre
+  // korte syrene kjennes i noen få ppb, aldehyder i titalls ppb, estere og ketoner i noen ppm, sprit først i hundre ppm.
+  etansyre: [1e-6, 'Det lukter surt av eddik.'], metansyre: [2e-5, 'Det lukter stikkende surt av maursyre.'],
+  propansyre: [3e-8, 'Det lukter surt og harskt.'], butansyre: [1e-8, 'Det lukter kvalmende av harskt smør og svette.'],
+  pentansyre: [1e-8, 'Det lukter kvalmende av svette og gammel ost.'],
+  etanal: [7e-8, 'Det lukter stikkende og søtlig av etanal.'], propanal: [1e-7, 'Det lukter stikkende av propanal.'],
+  propanon: [5e-5, 'Det lukter søtt av aceton.'], butanon: [5e-6, 'Det lukter søtt av løsemiddel.'],
+  etyletanoat: [5e-6, 'Det lukter søtt av pærer og neglelakkfjerner.'], metylbutanoat: [5e-7, 'Det lukter av ananas.'], etylbutanoat: [5e-7, 'Det lukter av ananas.'],
+  pentyletanoat: [5e-7, 'Det lukter av banan.'], '3-metylbutyletanoat': [5e-7, 'Det lukter av banan og pære.'], metylsalisylat: [2e-7, 'Det lukter av vintergrønn og muskelsalve.'],
+  etanol: [1e-4, 'Det lukter sprit.'], metanol: [1e-4, 'Det lukter svakt av sprit.'], dietyleter: [1e-5, 'Det lukter søtt og bedøvende av eter.'],
 };
+/** Lukter som er stoffets kjennetegn: de meldes også når man nettopp har helt stoffet i glasset. */
+const KJENNETEGN = new Set<SubstanceId>([
+  'etansyre', 'metansyre', 'propansyre', 'butansyre', 'pentansyre', 'etanal', 'propanal', 'propanon', 'butanon',
+  'etyletanoat', 'metylbutanoat', 'etylbutanoat', 'pentyletanoat', '3-metylbutyletanoat', 'metylsalisylat', 'dietyleter',
+]);
 function luktHendelse(m: Mixture): void {
   const rt = m.rt, s = m.state;
   if (rt.apning <= 0) return;
@@ -1644,7 +1673,7 @@ function knappest(m: Mixture, sp: SpeciesInfo): [number, number] {
 export function kjentLosning(m: Mixture): void {
   const { sys, L } = m.losning();
   // Lukten av det man nettopp helte fra flasken er heller ikke en nyhet, med mindre den er kjennetegnet på stoffet (aminene).
-  for (let j = 0; j < sys.ns; j++) { const q = m.db.spes.get(sys.species[j])!.gass; if (q && LUKT[q] && !q.endsWith('amin') && L.n[j] / L.V > 1e-3) m.rt.lukter.add(q); }
+  for (let j = 0; j < sys.ns; j++) { const q = m.db.spes.get(sys.species[j])!.gass; if (q && LUKT[q] && !q.endsWith('amin') && !KJENNETEGN.has(q) && L.n[j] / L.V > 1e-3) m.rt.lukter.add(q); }
   if ((m.state.aq['Cl-'] ?? 0) / L.V > 3) m.rt.lukter.add('HCl');
   for (let j = sys.nc; j < sys.ns; j++) { const sp = m.db.spes.get(sys.species[j])!; if (sp.eps && L.n[j] > 0.04 * knappest(m, sp)[1]) m.rt.andel.set(sp.id, 1); }
 }

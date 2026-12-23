@@ -33,7 +33,7 @@ export const KARBOHYDRATER: Substance[] = [
   },
   {
     id: 'sakkarose', formula: 'C12H22O11', navn: 'sakkarose',
-    trivial: ['sukker', 'vanlig sukker', 'farin', 'melis', 'rørsukker', 'roesukker', 'strøsukker', 'perlesukker', 'sukkerbit', 'kandis'], synonymer: ['sucrose', 'sugar', 'cane sugar', 'table sugar', 'saccharose', 'flormelis'], cas: '57-50-1',
+    trivial: ['sukker', 'vanlig sukker', 'farin', 'melis', 'hvitt sukker', 'rørsukker', 'roesukker', 'strøsukker', 'perlesukker', 'kandis'], synonymer: ['sucrose', 'sugar', 'cane sugar', 'table sugar', 'saccharose', 'flormelis', 'kjøkkensukker', 'kandissukker', 'sukkerspinn'], cas: '57-50-1',
     fase: 's', tetthet: 1.581, smp: 185.5, Hf: -2226.1,
     klasse: ['organisk', 'biomolekyl'], former: ['krystaller', 'pulver', 'biter'], farge: '#ffffff', etanol: 0.6,
     brenner: { Tign: 350, flamme: 'gul' },
@@ -74,18 +74,20 @@ export const KARBOHYDRATER: Substance[] = [
   },
   {
     id: 'stivelse', formula: 'C6H10O5', navn: 'stivelse',
-    trivial: ['potetmel', 'maisenna', 'potetstivelse', 'maisstivelse', 'maizena'], synonymer: ['starch', 'corn starch', 'amylose', 'mel', 'potato starch', 'hvetemel'], cas: '9005-25-8',
+    trivial: ['potetmel', 'maisenna', 'potetstivelse', 'maisstivelse', 'maizena'], synonymer: ['starch', 'corn starch', 'amylose', 'potato starch'], cas: '9005-25-8',
     fase: 's', tetthet: 1.5, Hf: -955.6,
     klasse: ['organisk', 'biomolekyl'], former: ['pulver', 'krystaller'], farge: '#ffffff',
     brenner: { Tign: 410, flamme: 'gul' },
-    aq: { stoich: { stivelse: 1 }, s: [[0, 0.05], [20, 0.1], [50, 0.5], [60, 3], [80, 8], [100, 10]], feller: false },
+    // Stivelseskorn løses nesten ikke i kaldt vann. Over forklistringstemperaturen (58–68 °C for potet- og maisstivelse) sveller de og
+    // brister, og det er reaksjonen «forklistring» som tar hånd om det. Løselighetskurven gjelder derfor bare den kalde, oppslemte stivelsen.
+    aq: { stoich: { stivelse: 1 }, s: [[0, 0.05], [20, 0.1], [50, 0.2], [100, 0.5]], feller: false },
     losning: { vanlige: [], merknad: 'Løses ved å koke opp en 1 % oppslemming.' },
     ghs: [],
     beskrivelse: 'Hvitt, matt pulver uten smak. Polysakkarid av glukose i potet, korn og mais, påvises med jod som gir blåsvart farge. Mengden regnes per glukoseenhet.', paaHylla: true,
   },
   {
     id: 'cellulose', formula: 'C6H10O5', navn: 'cellulose',
-    trivial: ['bomull', 'papir', 'filterpapir', 'vatt', 'bomullsdott', 'tremasse'], synonymer: ['cotton', 'paper', 'cotton wool'], cas: '9004-34-6',
+    trivial: ['bomull', 'papir', 'filterpapir', 'vatt', 'bomullsdott', 'tremasse', 'kopipapir', 'avispapir', 'kaffefilter', 'tørkepapir', 'kjøkkenpapir', 'kjøkkenrull', 'toalettpapir', 'papp', 'lin'], synonymer: ['cotton', 'paper', 'cotton wool', 'pappeske', 'Q-tips', 't-skjorte', 'bomullsskjorte', 'hyssing', 'avis'], cas: '9004-34-6',
     fase: 's', tetthet: 1.5, Hf: -963,
     klasse: ['organisk', 'biomolekyl', 'polymer'], former: ['fiber', 'pulver', 'strimmel'], farge: '#ffffff',
     brenner: { Tign: 230, flamme: 'gul' },

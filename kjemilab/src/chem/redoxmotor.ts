@@ -294,8 +294,11 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
       const tabell = a.E0 > b.E0, E0 = tabell ? 'E° = ' : '';
       ut.push({
         id: f.id, par: [a.id, b.id], stoich: f.stoich, rate, dE, ligning: x.pH < 6 && f.dikromat ? f.dikromat : x.pH > (f.stoich['aq:H+'] < 0 ? 6 : 9) ? f.basisk : f.ligning,
-        navn: `${kap(nf(redN))} oksideres av ${nf(oxN)}`,
-        observasjon: belegg ? `${BELEGG[f.avsatt!] ?? `Det legger seg et belegg av ${nf(f.avsatt!)}`} på overflaten av ${nf(f.metall!)}.`
+        // Er det samme stoff som oksideres og reduseres, disproporsjonerer det (2Cu⁺ → Cu + Cu²⁺).
+        navn: oxN === redN ? `${kap(nf(redN))} disproporsjonerer` : `${kap(nf(redN))} oksideres av ${nf(oxN)}`,
+        // Legger metallet seg på korn av seg selv, er det ikke et belegg, bare mer av det samme.
+        observasjon: belegg && f.avsatt === f.metall ? `Det dannes mer ${nf(f.avsatt!)}.`
+          : belegg ? `${BELEGG[f.avsatt!] ?? `Det legger seg et belegg av ${nf(f.avsatt!)}`} på overflaten av ${nf(f.metall!)}.`
           : f.metall ? (/^V/.test(oxN) ? SER_OX[oxN] : `${kap(nf(f.metall))} løses langsomt opp.`) : ser ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Det skjer en reaksjon, men fargen endrer seg ikke.'),
         // Løst oksygen fra lufta tar stoffet langsomt og uten at noen ser det. Et snev av et mellomprodukt som oksideres uten farge, er heller ikke noe å melde.
         usynlig: (!f.metall && !f.avsatt && !ser && (a.id === 'O2/H2O' || tomt < 1e-3 * V)) || nok < 0.15 || (a.id === 'Hg2Cl2/Hg' && x.n('s:Hg') < 0.3 * x.n('s:Hg2Cl2')) || (a.id === 'MnO4-2/MnO2' && x.n('s:MnO2') < 0.3 * x.n('aq:MnO4-2')),

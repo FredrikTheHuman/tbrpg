@@ -37,8 +37,6 @@ export class Fargeskyer {
     if (this.liste.length >= 6) this.liste.splice(this.liste.reduce((a, q, i, l) => (q.sigma.length() < l[a].sigma.length() ? i : a), 0), 1);
     this.liste.push({ p: p.clone(), r: 0.32, sigma: s, vy: -5, alder: 0, liv });
   }
-  /** Det skyen gir i tillegg til væsken rundt seg: den blandes med laget og kan ikke bli mørkere enn det som kom. */
-  tillegg(q: Fargesky, rundt: { x: number; y: number; z: number }, ut: Vector3): Vector3 { return ut.set(Math.max(0, q.sigma.x - rundt.x), Math.max(0, q.sigma.y - rundt.y), Math.max(0, q.sigma.z - rundt.z)); }
   /** strom: horisontal fart (cm/s, kar-akser) i en gitt høyde, så fanene gynger med væsken. */
   steg(dt: number, omroring: number, R: number, bunn: number, strom?: (y: number) => readonly [number, number]) {
     const L = this.liste, tau = 3.2 / (1 + omroring * 9);

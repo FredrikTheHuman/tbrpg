@@ -90,29 +90,29 @@ function sumformel(s: Substance): string {
   try { const a = atomer(s.formula); return Object.keys(a).sort((x, y) => (x === 'C' ? -1 : y === 'C' ? 1 : x === 'H' ? -1 : y === 'H' ? 1 : x < y ? -1 : 1)).map((k) => k + (a[k] === 1 ? '' : a[k])).join(''); } catch { return ''; }
 }
 
-interface Nokkel { n: string; l: string; vis?: string; w: number; ord: string[]; /** en formel, ikke et navn */ id?: boolean }
-interface Post { s: Substance; pop: number; nokler: Nokkel[]; formel: string; utenVann: string; besk: string; pen: string; tall: string[]; sum?: string }
+export interface Nokkel { n: string; l: string; vis?: string; w: number; ord: string[]; /** en formel, ikke et navn */ id?: boolean; /** Navnet uten krystallvann (1), eller uten oksidasjonstall og plassiffer (2). */ kort?: 1 | 2 }
+export interface Post { s: Substance; pop: number; nokler: Nokkel[]; formel: string; utenVann: string; besk: string; pen: string; tall: string[]; sum?: string }
 
 /** Formel slik den tastes: uten hevet/senket skrift, mellomrom og ladning. */
-const formelnokkel = (s: string) => s.normalize('NFKC').trim().replace(/[\s·*._]*(?:x\s*)?(\d*(?:\.\d+)?)\s*H2O$/i, (m, n, i) => (i > 0 ? `·${n}H2O` : m)).replace(/\s+/g, '').replace(/−/g, '-');
+export const formelnokkel = (s: string) => s.normalize('NFKC').trim().replace(/[\s·*._]*(?:x\s*)?(\d*(?:\.\d+)?)\s*H2O$/i, (m, n, i) => (i > 0 ? `·${n}H2O` : m)).replace(/\s+/g, '').replace(/−/g, '-');
 
 function lagPost(s: Substance): Post {
   const nokler: Nokkel[] = [], sett = new Set<string>();
-  const legg = (t: string, w: number, vis?: string) => {
+  const legg = (t: string, w: number, vis?: string, kort?: 1 | 2) => {
     const n = normaliser(t);
-    if (!n || sett.has(n)) return;
+    if (!n || sett.has(n)) { if (!kort) delete nokler.find((x) => x.n === n)?.kort; return; } // «propanol» står også som eget navn på propan-1-ol
     sett.add(n);
-    nokler.push({ n, l: lyd(n), vis, w, ord: t.toLowerCase().split(/[\s()/–-]+/).map(normaliser).filter((o) => o.length > 1) });
+    nokler.push({ n, l: lyd(n), vis, w, ...(kort ? { kort } : {}), ord: t.toLowerCase().split(/[\s()/–-]+/).map(normaliser).filter((o) => o.length > 1) });
   };
   const kortformer = (t: string, w: number, vis?: string) => {
     const utenVann = t.replace(HYDRAT, ''), utenTall = (x: string) => x.replace(/\((?:[IV]+|0)\)/g, '').replace(/(^|-)\d(?:,\d)*-/g, (_, a) => (a ? '' : ''));
-    if (utenVann !== t) legg(utenVann, w - 3, vis);
-    for (const x of [t, utenVann]) if (utenTall(x) !== x) legg(utenTall(x), w - 6, vis);
+    if (utenVann !== t) legg(utenVann, w - 3, vis, 1);
+    for (const x of [t, utenVann]) if (utenTall(x) !== x) legg(utenTall(x), w - 6, vis, 2);
   };
   // Hyllevarens eget navn går foran samme ord brukt om innholdet: 'plumbo' er ikke ren natriumhydroksid
   const eget = s.blanding ? 75 : 40;
   legg(s.navn, eget);
-  legg(s.navn.replace(/\s*\([^)]*[a-zæøå%\d][^)]*\)/g, (m) => (/^\s*\((?:[IV]+|\d[+−-]?)\)$/.test(m) ? m : '')), eget - 1);
+  legg(s.navn.replace(/^\([RSEZ]\)-|\s+\([^)]*[a-zæøå%\d][^)]*\)/g, ''), eget - 1);
   s.trivial.forEach((t, i) => legg(t, i ? 36 : 39, t));
   kortformer(s.navn, 34);
   s.synonymer.forEach((t) => legg(t, 26, t));
@@ -136,7 +136,7 @@ const tillatt = (n: number) => (n < 4 ? 0 : n < 7 ? 1 : n < 13 ? 2 : 3);
 export const erGruppe = (ord: string): boolean => { const n = normaliser(ord); return n.length >= 4 && GRUPPER.some(([o]) => o.includes(n)); };
 
 export class Sokeindeks {
-  private poster: Post[];
+  readonly poster: Post[];
   constructor(stoffer: readonly Substance[]) { this.poster = stoffer.map(lagPost); }
 
   sok(q: string, valg: SokValg = {}): Treff[] {
@@ -214,8 +214,10 @@ export class Sokeindeks {
 }
 
 let felles: Sokeindeks | null = null;
-/** Rangerte treff for det som er skrevet så langt. Tomt søk gir tom liste. */
+const indeks = () => (felles ??= new Sokeindeks(SUBSTANCES));
+/** Alle stoffene med navnene de kan slås opp på. Brukes av oppslag.ts. */
+export const postene = (): readonly Post[] => indeks().poster;
+/** Rangerte treff for det som er skrevet så langt. Til lista man blar i, ikke til å avgjøre hva et ferdig ord betyr (det gjør oppslag.ts). Tomt søk gir tom liste. */
 export function sok(q: string, valg?: number | SokValg): Treff[] {
-  felles ??= new Sokeindeks(SUBSTANCES);
-  return felles.sok(q, typeof valg === 'number' ? { maks: valg } : valg);
+  return indeks().sok(q, typeof valg === 'number' ? { maks: valg } : valg);
 }

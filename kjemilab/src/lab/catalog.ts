@@ -124,7 +124,7 @@ function iMunn(o: LabObject, b?: LabObject): Vec3 {
 /** Oversiden av ringen på trefoten, uten trådnett, m. */
 const TREFOTRING = 0.209;
 /** Oversiden av stativets fotplate, og fotavtrykket dens. */
-export const FOTPLATE = 0.0155;
+export const FOTPLATE = 0.0158;
 /** Under tuten på byrette, trakt, kjøler osv. Barnet står på underlaget, uansett hvor høyt tuten henger. */
 const underTut = (tut: (o: LabObject, v?: SlotVerden) => Vec3): SlotDef['pos'] => (o, b, v?: SlotVerden) => {
   if (!v) return [0, 0, 0];

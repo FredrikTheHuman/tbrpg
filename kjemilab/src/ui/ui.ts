@@ -11,6 +11,7 @@ import { iSetning, ledigId, navnPaa, tolkKontekst } from './finn.ts';
 import { ghsSprite } from './ghs.ts';
 import { Avspiller, Handbok } from './handbok.ts';
 import { ikon, ikonEl } from './ikoner.ts';
+import { lagredeInnstillinger } from './innstillinger.ts';
 import { Inspektor } from './inspektor.ts';
 import { Journalpanel } from './journal.ts';
 import { Kjemikalieskap } from './kjemikalier.ts';
@@ -26,7 +27,6 @@ import { Utstyrsskap } from './utstyr.ts';
 export type { Innstillinger, Tjenester, UiHendelser } from './tjenester.ts';
 
 const FARTER = [0.25, 1, 2, 5, 20];
-const STANDARD: Innstillinger = { tema: 'dag', kvalitet: 'auto', lyd: true, volum: 0.6, skolemodell: true, etiketter: true, hurtigtaster: true };
 
 export class Ui implements Kontekst {
   readonly t: Tjenester;
@@ -70,7 +70,7 @@ export class Ui implements Kontekst {
 
   constructor(rot: HTMLElement, tjenester: Tjenester) {
     this.t = tjenester;
-    this.inn = { ...STANDARD, ...lager.hent<Partial<Innstillinger>>('innstillinger', {}) };
+    this.inn = lagredeInnstillinger(lager.hent<Partial<Innstillinger>>('innstillinger', {}));
     this.logg = new Reaksjonslogg(() => tjenester.lab.tid());
     this.paneler = [new Kjemikalieskap(this), new Utstyrsskap(this), new Handbok(this), new Oppslag(this), new Journalpanel(this)];
     this.inspektor = new Inspektor(this);

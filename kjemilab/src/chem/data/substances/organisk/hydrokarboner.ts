@@ -35,7 +35,7 @@ export const HYDROKARBONER: Substance[] = [
   },
   {
     id: 'butan', formula: 'C4H10', navn: 'butan',
-    trivial: ['lightergass', 'primusgass'], synonymer: ['butane', 'n-butan', 'CH3CH2CH2CH3'], cas: '106-97-8',
+    trivial: ['lightergass', 'primusgass', 'campinggass', 'lighter'], synonymer: ['butane', 'n-butan', 'CH3CH2CH2CH3'], cas: '106-97-8',
     fase: 'g', smp: -138.1, kp: -0.5, Hf: -125.7, dHfus: 4.66, dHvap: 22.44,
     klasse: ['organisk', 'gass'], former: [], farge: '#ffffff',
     brenner: { Tign: 372, flamme: 'gul med blå kjerne' },

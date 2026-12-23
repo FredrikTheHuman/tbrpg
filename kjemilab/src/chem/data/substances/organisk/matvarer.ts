@@ -97,13 +97,13 @@ export const MATVARER: Substance[] = [
     beskrivelse: 'Hvit, blank masse av protein og kalsium som holder på fett og vann. Dannes når løpe eller syre får melk til å stivne.', paaHylla: false,
   },
   {
-    id: 'ost', formula: 'C10H18O4', navn: 'ost', trivial: ['gulost', 'hvitost', 'norvegia', 'jarlsberg', 'brunost', 'parmesan'], synonymer: ['cheese'], fase: 's', tetthet: 1.09, Hf: -1000,
+    id: 'ost', formula: 'C10H18O4', navn: 'ost', trivial: ['gulost', 'hvitost', 'norvegia', 'jarlsberg', 'parmesan'], synonymer: ['cheese'], fase: 's', tetthet: 1.09, Hf: -1000,
     klasse: ['biomolekyl', 'husholdning'], former: ['biter'], farge: '#f3d568', brenner: { Tign: 400, flamme: 'gul og sotende', flammepunkt: 280 }, ghs: [],
     beskrivelse: 'Halvfast ost av melkeprotein og fett. Løser seg ikke i vann. Formelen er et gjennomsnitt av innholdet.', paaHylla: true,
   },
   // Smeltevarme og smelteområde: Walstra m.fl., Dairy Science and Technology (2006). Formelen svarer til den gjennomsnittlige molarmassen
   {
-    id: 'smor', formula: 'C45H86O6', navn: 'smør', trivial: ['meierismør', 'margarin', 'smørfett', 'klaret smør', 'smult'], synonymer: ['butter', 'margarine', 'butterfat'], fase: 's', tetthet: 0.91, smp: 34, Hf: -2176, dHfus: 55,
+    id: 'smor', formula: 'C45H86O6', navn: 'smør', trivial: ['meierismør', 'smørfett', 'klaret smør'], synonymer: ['butter', 'butterfat'], fase: 's', tetthet: 0.91, smp: 34, Hf: -2176, dHfus: 55,
     klasse: ['organisk', 'husholdning'], former: ['klump', 'biter'], farge: '#f6dd82', org: 'fri', brenner: { Tign: 400, flamme: 'gul og sotende', flammepunkt: 280 }, ghs: [],
     beskrivelse: 'Gult fett som smelter ved 32–36 °C og flyter på vann. Regnes her som rent fett. Ekte smør har også omtrent 16 % vann.', paaHylla: true,
   },
@@ -156,25 +156,25 @@ export const MATVARER: Substance[] = [
   }),
   // Skurekrem har omtrent 35 % kalkmel, og brusing med eddik viser det
   vaeske({
-    id: 'skurekrem', navn: 'skurekrem', trivial: ['jif', 'cif', 'jif skurekrem', 'skuremiddel', 'skurepulver', 'scouring'], synonymer: ['cream cleanser', 'scouring cream'], farge: '#fdfdfa', tetthet: 1.35, ghs: ['GHS07'], H: ['H319'], signal: 'Advarsel',
+    id: 'skurekrem', navn: 'skurekrem', trivial: ['jif', 'cif', 'jif skurekrem', 'skuremiddel'], synonymer: ['cream cleanser', 'scouring cream'], farge: '#fdfdfa', tetthet: 1.35, ghs: ['GHS07'], H: ['H319'], signal: 'Advarsel',
     deler: [{ sub: 'CaCO3', g: 470, form: 'pulver' }, { sub: 'natriumdodekylsulfat', g: 40 }, { sub: 'Na2CO3', g: 12 }],
     beskrivelse: 'Tykk, hvit krem med omtrent en tredel finmalt kalk som sliper, såpestoff og litt soda. Kalken bruser med eddik. pH ca. 10,5.',
   }),
   // Robie og Hemingway (USGS Bull. 2131, 1995): talk ΔHf = −5900 kJ/mol
   {
-    id: 'talkum', formula: 'Mg3Si4O10(OH)2', navn: 'talkum', trivial: ['talkum', 'talk', 'babypudder', 'talkumpudder'], synonymer: ['talc', 'baby powder', 'talcum'], cas: '14807-96-6', fase: 's', tetthet: 2.75, smp: 1500, Hf: -5900,
+    id: 'talkum', formula: 'Mg3Si4O10(OH)2', navn: 'talkum', trivial: ['talkum', 'talk', 'babypudder', 'babypulver', 'talkumpudder'], synonymer: ['talc', 'baby powder', 'talcum'], cas: '14807-96-6', fase: 's', tetthet: 2.75, smp: 1500, Hf: -5900,
     klasse: ['husholdning', 'salt'], former: ['pulver'], farge: '#fbfaf7', ghs: [],
     beskrivelse: 'Mykt, hvitt pulver av et magnesiumsilikat. Løser seg ikke i vann, og verken syre eller base biter på det. Skyver vann fra seg.', paaHylla: true,
   },
   // ---------------------------------------------------------------- tabletter
   fast({
-    id: 'syrenoytraliserende', navn: 'syrenøytraliserende tablett', trivial: ['titralac', 'rennie', 'novaluzid', 'balancid', 'link', 'tums', 'syrenøytraliserende', 'halsbrannstablett', 'magetablett', 'antacid', 'syrenøytraliserende tabletter'], synonymer: ['antacid tablet', 'antacid'], farge: '#ffffff', tetthet: 1.6, former: ['biter', 'pulver'],
+    id: 'syrenoytraliserende', navn: 'syrenøytraliserende tablett', trivial: ['titralac', 'rennie', 'balancid', 'link', 'tums', 'syrenøytraliserende', 'halsbrannstablett', 'magetablett', 'antacid', 'syrenøytraliserende tabletter'], synonymer: ['antacid tablet', 'antacid'], farge: '#ffffff', tetthet: 1.6, former: ['biter', 'pulver'],
     deler: [{ sub: 'CaCO3', g: 52 }, { sub: 'MgCO3', g: 5 }, { sub: 'sakkarose', g: 40 }, { sub: 'stivelse', g: 3 }],
     beskrivelse: 'Tyggetablett på 1,3 g med 0,68 g kalsiumkarbonat, som i Rennie. Bruser med syre og nøytraliserer omtrent 15 mmol. Merkene har litt ulikt innhold.',
   }),
   // Alginat 250 mg, natron 133,5 mg og kalsiumkarbonat 80 mg per tablett
   fast({
-    id: 'gaviscon', navn: 'Gaviscon (tyggetablett)', trivial: ['gaviscon', 'galieve', 'gavisconmikstur'], synonymer: ['alginate antacid'], farge: '#ffffff', tetthet: 1.5, former: ['biter', 'pulver'],
+    id: 'gaviscon', navn: 'Gaviscon (tyggetablett)', trivial: ['gaviscon', 'galieve'], synonymer: ['alginate antacid'], farge: '#ffffff', tetthet: 1.5, former: ['biter', 'pulver'],
     deler: [{ sub: 'natriumalginat', g: 20 }, { sub: 'NaHCO3', g: 10.7 }, { sub: 'CaCO3', g: 6.4 }, { sub: 'sakkarose', g: 62.9 }],
     beskrivelse: 'Tyggetablett med natriumalginat, natron og kalk. I magesyra blir alginatet til en gelé som flyter opp på karbondioksidboblene.',
   }),

@@ -16,7 +16,7 @@ export const HVERDAG: Substance[] = [
     beskrivelse: 'Rødbrun trekk av teblader. Garvestoffene blekner i syre og mørkner i base, og gir blåsvart farge med jernsalter. pH ca. 5.',
   }),
   vaeske({
-    id: 'kaffe', navn: 'kaffe', trivial: ['svart kaffe', 'filterkaffe'], synonymer: ['coffee'], farge: '#2a1508', tetthet: 1.003,
+    id: 'kaffe', navn: 'kaffe', trivial: ['svart kaffe', 'filterkaffe', 'espresso', 'kokekaffe'], synonymer: ['coffee'], farge: '#2a1508', tetthet: 1.003,
     deler: [{ sub: 'polyfenolbrun', g: 0.9 }, { sub: 'sukkerkulor', g: 6 }, { sub: 'gallussyre', g: 0.5 }, { sub: 'koffein', g: 0.5 }, { sub: 'KOH', g: 0.18 }],
     beskrivelse: 'Mørkebrun drikk med brente sukkerstoffer, garvestoffer og koffein. pH ca. 5. Blir litt mørkere i base.',
   }),
@@ -31,13 +31,13 @@ export const HVERDAG: Substance[] = [
     beskrivelse: 'Mørk rødfiolett saft av blåbær. Antocyaninene er røde i syre og blir blå og grønne i base, slik som i rødkål. pH ca. 3.',
   }),
   vaeske({
-    id: 'solbaersaft', navn: 'solbærsaft', trivial: ['solbær', 'solbærsirup', 'solbærtoddy'], synonymer: ['blackcurrant juice'], farge: '#57102c', tetthet: 1.045, klasse: ['indikator', 'husholdning'],
+    id: 'solbaersaft', navn: 'solbærsaft', trivial: ['solbær'], synonymer: ['blackcurrant juice'], farge: '#57102c', tetthet: 1.045, klasse: ['indikator', 'husholdning'],
     deler: [{ sub: 'antocyanin_pulver', g: 0.5 }, { sub: 'flavonoid_pulver', g: 0.04 }, { sub: 'sakkarose', g: 95 }, { sub: 'sitronsyre', g: 8 }, { sub: 'askorbinsyre', g: 0.3 }, { sub: 'KOH', g: 0.7 }],
     beskrivelse: 'Mørkerød, syrlig saft av solbær. Skifter farge med pH som rødkål. pH ca. 3.',
   }),
   // Surnet melk: kaseinet har allerede felt seg ut som fine fnokker
   vaeske({
-    id: 'kulturmelk', navn: 'kulturmelk', trivial: ['surmelk', 'kefir', 'skummet kulturmelk', 'yoghurt'], synonymer: ['buttermilk', 'sour milk'], farge: '#fdfcf4', tetthet: 1.033,
+    id: 'kulturmelk', navn: 'kulturmelk', trivial: ['surmelk', 'kefir', 'skummet kulturmelk'], synonymer: ['buttermilk', 'sour milk'], farge: '#fdfcf4', tetthet: 1.033,
     deler: [{ sub: 'kasein', g: 27, form: 'bunnfall' }, { sub: 'laktose', g: 39 }, { sub: 'melkesyre', g: 9 }, { sub: 'NaOH', g: 2.7 }, { sub: 'melkefett', g: 15 }, { sub: 'KCl', g: 2.8 }, { sub: 'CaCl2', g: 0.9 }],
     beskrivelse: 'Melk som melkesyrebakterier har surnet til pH ca. 4,4. Kaseinet har klumpet seg, så den er tykk. Bruser med natron.',
   }),
@@ -75,7 +75,7 @@ export const HVERDAG: Substance[] = [
   }),
   // ---------------------------------------------------------------- vask, lim og hudpleie
   vaeske({
-    id: 'gronnsape', navn: 'grønnsåpe', trivial: ['grønnsåpe', 'flytende grønnsåpe'], synonymer: ['soft soap', 'linseed soap'], farge: '#c8a83c', tetthet: 1.02,
+    id: 'gronnsape', navn: 'grønnsåpe', trivial: ['grønnsåpe', 'flytende grønnsåpe', 'krystal grønnsåpe'], synonymer: ['soft soap', 'linseed soap'], farge: '#c8a83c', tetthet: 1.02,
     deler: [{ sub: 'natriumoleat', g: 90 }, { sub: 'K2CO3', g: 4 }, { sub: 'sukkerkulor', g: 0.3 }],
     beskrivelse: 'Gulbrun, seig såpe av fettsyresalter i vann, pH ca. 10. Syre og hardt vann ødelegger den.',
   }),
@@ -96,7 +96,7 @@ export const HVERDAG: Substance[] = [
     beskrivelse: 'Hvite korn av natriumperkarbonat og soda. Gir hydrogenperoksid i varmt vann, som bleker rødvin, saft og kaffe.',
   }),
   vaeske({
-    id: 'hobbylim', navn: 'hobbylim (hvitt)', trivial: ['hobbylim', 'hvitlim', 'hvitt lim', 'trelim', 'skolelim'], synonymer: ['white glue', 'school glue', 'PVA glue'], farge: '#ffffff', tetthet: 1.05,
+    id: 'hobbylim', navn: 'hobbylim (hvitt)', trivial: ['hobbylim', 'hvitlim', 'hvitt lim', 'trelim', 'skolelim', 'lim', 'casco'], synonymer: ['white glue', 'school glue', 'PVA glue'], farge: '#ffffff', tetthet: 1.05,
     deler: [{ sub: 'polyvinylacetat_emulsjon', g: 330 }, { sub: 'polyvinylalkohol', g: 45 }],
     beskrivelse: 'Hvitt, vannbasert lim av polyvinylacetat og polyvinylalkohol. Blir til slim når det får boraks.',
   }),
@@ -120,7 +120,7 @@ export const HVERDAG: Substance[] = [
   ...([
     ['globoid', 'Globoid', ['globoid', 'aspirintablett', 'aspirin tablett', 'aspirin 500 mg'], [{ sub: 'acetylsalisylsyre', g: 85 }, { sub: 'stivelse', g: 15 }], 'Hvit tablett med 0,5 g acetylsalisylsyre og stivelse. Løser seg dårlig i vann, men lett i base.'],
     ['dispril', 'Dispril', ['dispril', 'løselig aspirin'], [{ sub: 'acetylsalisylsyre', g: 50 }, { sub: 'CaCO3', g: 15 }, { sub: 'sitronsyre', g: 5 }, { sub: 'stivelse', g: 30 }], 'Hvit tablett med 0,3 g acetylsalisylsyre, kalk og sitronsyre. Bruser svakt og faller fra hverandre i vann.'],
-    ['paracet', 'Paracet', ['paracet', 'pinex', 'paracetamoltablett', 'panodil'], [{ sub: 'paracetamol', g: 84 }, { sub: 'stivelse', g: 16 }], 'Hvit tablett med 0,5 g paracetamol og stivelse.'],
+    ['paracet', 'Paracet', ['paracet', 'pinex', 'paracetamoltablett', 'panodil', 'smertestillende', 'hodepinetablett'], [{ sub: 'paracetamol', g: 84 }, { sub: 'stivelse', g: 16 }], 'Hvit tablett med 0,5 g paracetamol og stivelse.'],
   ] as [string, string, string[], NonNullable<Substance['blanding']>['deler'], string][]).map(([id, navn, trivial, deler, beskrivelse]) => fast({ id, navn: `${navn} (tablett)`, trivial, deler, beskrivelse, farge: '#ffffff', tetthet: 1.35, former: ['biter', 'pulver'], ghs: ['GHS07'], H: ['H302'], signal: 'Advarsel' })),
   // ---------------------------------------------------------------- metall
   fast({
@@ -162,7 +162,7 @@ export const HVERDAG: Substance[] = [
     beskrivelse: 'Ørsmå plastdråper i vann. De smelter sammen til en klar film når limet tørker.', paaHylla: false,
   },
   {
-    id: 'vaselin', formula: 'C25H52', navn: 'vaselin', trivial: ['petrolatum', 'smørefett'], synonymer: ['vaseline', 'petroleum jelly'], cas: '8009-03-8', fase: 's', tetthet: 0.87, smp: 45, kp: 400, Hf: -765, dHfus: 40,
+    id: 'vaselin', formula: 'C25H52', navn: 'vaselin', trivial: ['petrolatum', 'smørefett', 'leppepomade'], synonymer: ['vaseline', 'petroleum jelly'], cas: '8009-03-8', fase: 's', tetthet: 0.87, smp: 45, kp: 400, Hf: -765, dHfus: 40,
     klasse: ['organisk', 'husholdning'], former: ['klump'], farge: '#f6efc9', org: 'fri', brenner: { Tign: 290, flamme: 'gul og sotende', flammepunkt: 204 }, ghs: [],
     beskrivelse: 'Mykt, gulhvitt fett av langkjedede alkaner. Reagerer ikke med syrer og baser, flyter på vann og smelter i hånda.', paaHylla: true,
   },

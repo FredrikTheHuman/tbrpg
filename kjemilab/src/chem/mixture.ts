@@ -436,7 +436,8 @@ export class Mixture {
     // Over 11 mol/L (65 %) koker blandingen der den første vannmengden treffer syra.
     if (cFor > 11 && cInn < 6 && inn.state.water > 1e-3) rt.meld({ t: rt.t, kind: 'fare', id: 'fare:vann-i-syre', navn: 'Vann i konsentrert syre', type: ['syre-base'], tekst: 'Hell aldri vann i konsentrert syre. Det kan koke lokalt og sprute. Hell syra langsomt i vannet.', forklaring: 'Syra binder vann, og det frigjør mye varme. Vannet er lettere enn syra og legger seg øverst, så varmen samler seg i et tynt lag.' }, 1, 0);
     // Temperaturstigningen samles opp mens syra renner i.
-    else if (cInn > 11 && cFor < 6 && this.state.T > T1) rt.meld({ t: rt.t, kind: 'opplosning', id: 'fortynning:syre', navn: 'Fortynning av syre', type: ['syre-base'], tekst: 'Syra blander seg med vannet, og løsningen blir varm.', forklaring: 'Syra binder vann, og det frigjør varme. Vannet rundt tar imot varmen når syra helles i vannet i en tynn stråle.' }, this.state.T - T1, 4);
+    // Konsentrert syre i en vannfri væske (iseddik, metansyre) blander seg uten at det er vann å fortynne i.
+    else if (cInn > 11 && cFor < 6 && this.state.T > T1 && this.state.water - inn.state.water > 0.05) rt.meld({ t: rt.t, kind: 'opplosning', id: 'fortynning:syre', navn: 'Fortynning av syre', type: ['syre-base'], tekst: 'Syra blander seg med vannet, og løsningen blir varm.', forklaring: 'Syra binder vann, og det frigjør varme. Vannet rundt tar imot varmen når syra helles i vannet i en tynn stråle.' }, this.state.T - T1, 4);
   }
 
   private meldNoytralisasjon(a: Map<string, number>, b: Map<string, number>): void {
@@ -482,6 +483,11 @@ export class Mixture {
     // Korresponderende base til en sterk syre (Cl⁻, NO₃⁻) tar ikke opp protoner i det eleven vil kalle en nøytralisasjon.
     const lgK = (id: string) => this.db.data.species.find((q) => q.id === id)?.logK ?? 0;
     if (h > o && dh > 0 && lgK(til) < lgK(fra)) return;
+    // Et spor av den korresponderende basen i en svak syre (metanoat i metansyre) er ikke en nøytralisasjon: syra var der fra før.
+    const kilde = (h > o) === (surest === a) ? b : a;
+    let familie = 0;
+    for (const id of kilde.keys()) if (kjerne(art(id).stoich) === kjerne(art(fra).stoich)) familie += kilde.get(id)!;
+    if (familie > 0 && (kilde.get(fra) ?? 0) < 0.2 * familie) return;
     if (h > o && dh > 0) legg(lagLigning({ ['aq:' + fra]: -1, 'aq:H+': -dh, ['aq:' + til]: 1, H2O: -dw }), h / dh, `${stor(artsnavn(sf.navn))} tar opp protoner fra syren.`);
     else if (o >= h && dh < 0) legg(lagLigning({ ['aq:' + fra]: -1, 'aq:H+': -dh, ['aq:' + til]: 1, H2O: -dw }, { basisk: true }), o / -dh, `${stor(artsnavn(sf.navn))} avgir protoner til basen.`);
   }

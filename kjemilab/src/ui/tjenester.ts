@@ -112,7 +112,10 @@ export interface Innstillinger {
   lyd: boolean;
   volum: number;
   /** true = konsentrasjoner som i læreboka (γ = 1), false = aktivitetskoeffisienter. */
+  /** Bare konsentrasjoner i likevektene, uten at ionene virker på hverandre. Forsøk med sterke løsninger, som kobolt i saltsyre, får da feil farge. */
   skolemodell: boolean;
+  /** Hvilken utgave av innstillingene som ble lagret. */
+  utgave: number;
   /** Etiketter på glasset i 3D-bildet. */
   etiketter: boolean;
   hurtigtaster: boolean;
