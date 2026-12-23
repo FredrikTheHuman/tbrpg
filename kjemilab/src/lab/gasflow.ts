@@ -314,6 +314,12 @@ function overtrykk(w: World, o: Beholder, l: Lukking, P: number): void {
   r.aktivTil = w.t + 2;
 }
 
+/** Krana eller proppen åpnes et øyeblikk: overtrykket slipper ut. Gir trykket det var, bar. */
+export function slippTrykk(w: World, o: Beholder): number {
+  const x = gasstrykk(w, o); if (x.P > w.P) slippUt(w, o, taGass(o.mix, ((x.P - w.P) * x.Vh) / (Rbar * x.T)));
+  w.rt(o.id).trykk = Math.min(x.P, w.P); w.endret(o.id); return x.P;
+}
+
 function sprøytevolum(w: World, o: LabObject & { mix: Mixture }): void {
   o.mix.state.T = w.Tamb; // stempelet står i romtemperatur
   o.state.mL = Math.min(kapasitet(o), gassmL(w, summer(o.mix.state.gas)));

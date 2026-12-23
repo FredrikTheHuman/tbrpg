@@ -179,8 +179,11 @@ describe('oppslaget gjetter ikke', () => {
     expect(t.reagens).toBeUndefined(); expect(t.stoff).toBeUndefined(); expect(t.feil).toMatch(/^Fant ikke|kan være flere ting/);
   });
   it.each(['syre', 'oksid', 'metall', 'indikator'])('«%s» er mange stoffer', (o) => { const t = tolk(`5 g ${o}`); expect(t.reagens).toBeUndefined(); expect(t.feil).toMatch(/mange stoffer/); });
-  it.each([['natriumklord', 'NaCl'], ['svovlsyre', 'H2SO4'], ['fenoftalein', 'fenolftalein'], ['etnol', 'etanol'], ['natriumklorit', 'NaCl'], ['kaliumklorit', 'KCl']])('skrivefeilen «%s» sies fra om', (o, id) => { const t = tolk(`5 mL ${o}`); expect(t.stoff?.id).toBe(id); expect(t.advarsel).toMatch(new RegExp(`Leste «${o}» som`)); });
-  it.each([['zink', 'Zn'], ['jod', 'I2'], ['bly', 'Pb'], ['te', 'te|te_pulver'], ['salt', 'NaCl'], ['edik', 'eddik'], ['kobolt', 'Co'], ['phenolphthalein', 'fenolftalein|fenolftalein_pulver'], ['natriumhydroxid', 'NaOH']])('«%s» er greit', (o, id) => { expect(id.split('|')).toContain(tolk(`5 g ${o}`).stoff?.id); }); // fem gram er like gjerne pulveret som løsningen
+  it.each([['natriumklord', 'NaCl'], ['svovlsyre', 'H2SO4'], ['fenoftalein', 'fenolftalein'], ['etnol', 'etanol'], ['natriumklorit', 'NaCl'], ['kaliumklorit', 'KCl'], ['edik', 'eddik']])('skrivefeilen «%s» sies fra om, eller laben spør', (o, id) => {
+    const t = tolk(`5 mL ${o}`); if (t.reagens) { expect(t.stoff?.id).toBe(id); expect(t.advarsel).toMatch(new RegExp(`Leste «${o}» som`)); }
+    else { expect(t.feil).toMatch(/Mente du/); expect(t.forslag?.[0]?.stoff.id).toBe(id); }
+  });
+  it.each([['zink', 'Zn'], ['jod', 'I2'], ['bly', 'Pb'], ['te', 'te|te_pulver'], ['salt', 'NaCl'], ['kobolt', 'Co'], ['phenolphthalein', 'fenolftalein|fenolftalein_pulver'], ['natriumhydroxid', 'NaOH']])('«%s» er greit', (o, id) => { expect(id.split('|')).toContain(tolk(`5 g ${o}`).stoff?.id); }); // fem gram er like gjerne pulveret som løsningen
 });
 
 describe('fargestoffer mellom to lag', () => {

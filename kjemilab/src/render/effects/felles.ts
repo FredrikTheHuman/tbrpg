@@ -274,3 +274,6 @@ export class Volum extends Mesh<BoxGeometry, ShaderMaterial> {
 export const v3 = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 export const erPerspektiv = (c: Camera): c is PerspectiveCamera => (c as PerspectiveCamera).isPerspectiveCamera === true;
 export { AdditiveBlending, MultiplyBlending };
+
+/** Boblene i en digel eller et isoporbeger ses bare ovenfra, ikke gjennom veggen. */
+export const ugjennomsiktig = (m?: string) => m === 'porselen' || m === 'metall' || m === 'isopor';

@@ -9,6 +9,7 @@ import { Bobler, Profil } from '../effects/index.ts';
 import { kabelgulv, kabelhinder, kassehinder, makeCable, makeKrok, rundHinder, type Ende, type Gulv, type Hinder, type Kabel, type Krok } from '../equipment.ts';
 import { Slag, type Stykke } from '../vessel/kropper.ts';
 import { rorMesh } from '../vessel/ror.ts';
+import { ugjennomsiktig } from '../effects/felles.ts';
 import { klem, type Ctx } from './felles.ts';
 import type { Ting } from './ting.ts';
 
@@ -142,7 +143,7 @@ export class Kabler {
   private innlopet(s: Tube, x: Innlop, dt: number) {
     const t = this.c.ting.get(s.til)?.view ? this.c.ting.get(s.til)! : this.c.ting.get(s.fra); if (!t?.view || !t.o.mix) return; const v = t.view, rate = klem(s.mLs ?? 0, 0, 6), omv = !!t.o.state.invertert; if (rate < 0.003 && !x.bobler?.antall) return;
     const vis = this.c.world.visuell(t.id).lag.at(-1), sigma = vis?.sigma ?? [0.004, 0.001, 0.0005];
-    if (!x.bobler) { x.bobler = new Bobler(new Profil(v.profile.inner), { fro: s.fra.length, maks: 260 }); x.rot = new Group(); x.rot.add(x.bobler.object); if (omv) { x.rot.position.y = v.hoyde; x.rot.rotation.x = Math.PI; } t.object.add(x.rot); }
+    if (!x.bobler) { x.bobler = new Bobler(new Profil(v.profile.inner), { fro: s.fra.length, maks: 260, tett: ugjennomsiktig(v.profile.material) }); x.rot = new Group(); x.rot.add(x.bobler.object); if (omv) { x.rot.position.y = v.hoyde; x.rot.rotation.x = Math.PI; } t.object.add(x.rot); }
     if (omv) { const full = volumeAt(v.profile.inner, 1e3), gass = Math.max(0, full - t.o.mix.volume); x.bobler.update(dt, { kilde: 'elektrode', rate, mm: 2.6, x: 0, z: 0, kildeR: 0.0015, y0: 0.004, y1: 0.006, overflate: v.hoyde - heightAt(v.profile.inner, gass) * 0.01, sigma, n: 1.335 }); }
     else { const p = t.object.worldToLocal(x.spiss.clone()), under = p.y < v.flate.y - 0.002; x.bobler.flate = (a, b) => v.flateVed(a, b); x.bobler.update(dt, { kilde: 'elektrode', rate: under ? rate : 0, mm: 2.8, x: p.x, z: p.z, kildeR: 0.0016, y0: p.y, y1: p.y + 0.001, overflate: v.flate.y, sigma, n: vis?.n ?? 1.335 }); if (under && rate > 0.02) this.c.lyd.sett('bobler', `slange${t.id}`, Math.min(0.4, 0.14 * Math.sqrt(rate)), { pan: this.c.pan(x.spiss), hoyde: 0.8 }); }
   }

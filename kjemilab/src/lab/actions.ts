@@ -21,6 +21,8 @@ import { farligTilsetning } from './sikkerhet.ts';
 import { heightAt, volumeAt } from './profiles.ts';
 import { kjorTest } from './prover.ts';
 import { leggFra } from './gripe.ts';
+import { boy, loft, luft, merk, puss, ristTrakt, sjekkFrost, skyll, tork } from './grep.ts';
+import { snuNed } from './oppsamling.ts';
 import { stoppGlass, stoppLoft, tilpassKlemmer } from './nedsenk.ts';
 import { erLeder, kontaktAv, ledigKontakt, nedsenket, ordneElektrode, polAv, senkElektrode, settSving, stoppMotGlass } from './strom-geometri.ts';
 import { nullstillKomponent } from './strom-komponenter.ts';
@@ -389,6 +391,7 @@ function tipp(w: World, a: Extract<Action, { a: 'tipp' }>): Driver {
 function rist(w: World, a: Extract<Action, { a: 'rist' }>): Driver {
   const o = w.krevBeholder(a.id), s = a.s ?? 4, start = w.worldPose(o.id);
   ledig(w, o.id);
+  if (o.type === 'skilletrakt' && w.barn(o.id, 'munn').some(erPropp)) { if (o.state.kran > 0) throw new Avbrudd('Steng krana før du snur skilletrakten.'); return ristTrakt(w, o, s); }
   if (w.barn(o.id, 'under').length || o.type === 'byrette' || o.type === 'glasskar') throw new Avbrudd(`${stor(w.navnB(o))} kan ikke ristes slik det står nå.`);
   const apen = !w.barn(o.id, 'munn').length && !o.state.kork && !utstyr(o.type).tags.includes('kolbe') && o.type !== 'reagensror', inni = w.barn(o.id, 'ror').find((x) => !x.state.veltet) as Beholder | undefined;
   return { varighet: s + 0.3, holder: [o.id], steg: (_dt, x) => {
@@ -514,7 +517,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
   'flytt': (w, a, _x, straks) => {
     const o = w.krev(a.id); fritt(w, o);
     if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til });
-    bakDor(w, o); const fra = w.worldPose(o.id), var1 = o.parent?.slot;
+    bakDor(w, o); sjekkFrost(w, o); const fra = w.worldPose(o.id), var1 = o.parent?.slot;
     if (o.parent) w.los(o, a.til, !straks);
     o.pos = [klem(a.til[0], -0.93, 0.93), 0, klem(a.til[1], -0.3, 0.33)];
     const [x, z] = ledigPlass(w, o, [o.pos[0], o.pos[2]]); // skyves bort fra det som står der fra før
@@ -535,18 +538,18 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     if (ark) return 'i' in ark ? HANDLINGER.plasser(w, { ...a, i: ark.i, ...(o.type === 'ark' ? { slot: 'ark' } : {}) }, act, straks) : HANDLINGER.flytt(w, { a: 'flytt', id: o.id, til: ark.til }, act, straks);
     const r = finnSpor(w, o, f, a.slot);
     if (!('slot' in r)) throw new Avbrudd(r.grunn);
-    if (f.type === 'elektrode') return overElektrode(w, o as Beholder, f, straks);
+    if (f.type === 'elektrode') return overElektrode(w, o as Beholder, f, act, straks);
     if (o.parent?.id === f.id && o.parent.slot === r.slot.id) return null;
     if (r.slot.id === 'oppsamling') {
       const e = w.barn(f.id, 'i').find((x) => x.type === 'elektrode' && !w.barn(f.id, 'oppsamling').some((y) => y.state.over === x.id) && !utstyr('elektrode').slots[0].krav!(x, o));
-      return e ? overElektrode(w, o as Beholder, e, straks) : fyllOgSnu(w, o as Beholder, f as Beholder, straks);
+      return e ? overElektrode(w, o as Beholder, e, act, straks) : fyllOgSnu(w, o as Beholder, f as Beholder, act, straks);
     }
     if (r.slot.id === 'ror' && w.barn(f.id, 'munn').length) throw new Avbrudd(`Ta av ${w.navnB(w.barn(f.id, 'munn')[0])} først.`);
     if (r.slot.id === 'munn' && o.type === 'reagensror') {
       if (!o.mix!.isEmpty) throw new Avbrudd(`${stor(w.navnB(o))} må være tomt når det skal holdes opp ned over et annet rør.`);
       if (w.barn(o.id).some((b) => !['klype', 'hylse'].includes(b.parent!.slot))) throw new Avbrudd(`Ta ut det som står i ${w.navnB(o)} først.`);
     }
-    bakDor(w, o); bakPropp(w, o); delete o.state.veltet;
+    bakDor(w, o); bakPropp(w, o); sjekkFrost(w, o); delete o.state.veltet;
     if (o.parent?.slot === 'oppsamling') { w.loftOpp(o); o.state.tett = false; } else w.proppUt(o);
     if (erPropp(o) && r.slot.id === 'munn') delete f.state.over; // røret løftes av elektroden før proppen settes i
     const hvelv = r.slot.id === 'munn' && o.type === 'reagensror';
@@ -571,7 +574,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     const o = w.krev(a.id); fritt(w, o);
     if (o.type === 'saltbro' && o.state.fra) return kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til });
     if (!o.parent) throw new Avbrudd(`${stor(w.navnB(o))} står allerede fritt på benken.`);
-    bakDor(w, o); bakPropp(w, o);
+    bakDor(w, o); bakPropp(w, o); sjekkFrost(w, o);
     w.los(o, a.til, !straks);
     return flytt(straks);
   },
@@ -591,6 +594,13 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
   'rør': ror,
   'rist': rist,
   'tipp': tipp,
+  'skyll': skyll,
+  'tørk': tork,
+  'puss': puss,
+  'bøy': boy,
+  'luft': luft,
+  'merk': merk,
+  'løft': loft,
   'sett': (w, a) => {
     const o = w.krev(a.id);
     if (a.felt === 'kran' && !Number.isFinite(Number(a.verdi))) throw new Avbrudd('Åpningen på krana må være et tall fra 0 til 1.');
@@ -745,31 +755,28 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
   'si': (_w, a, act) => { act.data = { tekst: a.tekst }; return null; },
 };
 
-/** Senk sylinderen i karet så den fylles med vann, og snu den med åpningen under vannflaten. */
-function fyllOgSnu(w: World, o: Beholder, kar: Beholder, straks: boolean): Driver | null {
+/** Fyll røret helt med væske, og sett det i karet med åpningen under flata. I sanntid ser man det skje steg for steg. */
+function fyllOgSnu(w: World, o: Beholder, kar: Beholder, act: Activity, straks: boolean, e?: LabObject): Driver | null {
   if (w.barn(o.id, 'munn').length) throw new Avbrudd('Ta ut proppen først.');
   if (o.parent?.slot === 'oppsamling') w.loftOpp(o);
   const plass = randvolum(o) - o.mix.volume, p = profilAv(kar)!, igjen = kar.mix.volume - plass;
   if (heightAt(p.inner, igjen) - p.inner[0][1] < KROK.apning * 100 + 0.2) throw new Avbrudd(kar.type === 'glasskar' ? 'Fyll glasskaret med minst 1 L vann først, så åpningen på glasset er under vann.' : `Det er for lite væske i ${w.navnB(kar)}. Åpningen på ${w.navnB(o)} må være under vannflaten når det er fylt og snudd. Fyll på ca. ${Math.ceil((volumeAt(p.inner, p.inner[0][1] + KROK.apning * 100 + 0.5) - igjen) / 10) * 10} mL til.`);
-  o.mix.merge(kar.mix.takeVolume(plass));
-  o.mix.state.gas = {}; o.mix.state.mem._luft = 1; // helt fullt: ingen luftboble i toppen
-  o.state.invertert = true; o.state.tett = false;
-  w.endret(o.id); w.endret(kar.id);
-  w.fest(o, kar, 'oppsamling', !straks);
-  return flytt(straks);
+  const fullt = () => { o.mix.state.gas = {}; o.mix.state.mem._luft = 1; w.endret(o.id); w.endret(kar.id); }; // helt fullt: ingen luftboble i toppen
+  const nede = () => { o.state.invertert = true; o.state.tett = false; if (e) o.state.over = e.id; w.fest(o, kar, 'oppsamling', false); };
+  if (straks) { o.mix.merge(kar.mix.takeVolume(plass)); fullt(); nede(); return null; }
+  return snuNed(w, o, kar, act, plass, e, fullt, nede);
 }
 
 /** Vannfylt rør over en elektrode. Elektroden settes i en bøyd holder, så den peker opp inn i røret og all gassen fanges. */
-function overElektrode(w: World, o: Beholder, e: LabObject, straks: boolean): Driver | null {
+function overElektrode(w: World, o: Beholder, e: LabObject, act: Activity, straks: boolean): Driver | null {
   const kar = (e.parent && w.objekt(e.parent.id)?.mix ? w.objekt(e.parent.id) : nedsenket(w, e)?.v) as Beholder | undefined;
   if (!kar) throw new Avbrudd('Sett elektroden ned i et glass med løsning først.');
   const r = finnSpor(w, o, kar, 'oppsamling');
   if (!('slot' in r)) throw new Avbrudd(kar.type === 'begerglass' || kar.type === 'glasskar' ? r.grunn : 'Gass over en elektrode samles i et begerglass eller et glasskar. Der er det plass til røret.');
   if (w.barn(kar.id, 'oppsamling').some((x) => x.state.over === e.id)) throw new Avbrudd('Det står allerede et rør over denne elektroden.');
-  const d = fyllOgSnu(w, o, kar, straks);
+  const d = fyllOgSnu(w, o, kar, act, straks, e);
   if (e.parent?.id !== kar.id) w.fest(e, kar, 'i', !straks);
   e.state.krok = true; e.state.krokR = Math.max(...profilAv(o)!.outer.map((q) => q[0])) * 0.01;
-  o.state.over = e.id;
   return d;
 }
 

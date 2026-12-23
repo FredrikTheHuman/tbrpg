@@ -1,5 +1,5 @@
 /** Bobler i væske: fra enkeltperler på en elektrode til kraftig brusing og full koking. */
-import { DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Sphere, Vector3, type Camera, type WebGLRenderer, Matrix4 } from 'three';
+import { DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Sphere, Vector2, Vector3, type Camera, type WebGLRenderer, Matrix4 } from 'three';
 import { FX, FX_LAG, FX_ORDEN, fxUniforms, klem, Profil, PROFIL_GLSL, settBlanding, slump, v3, type Effekt, type Rgb } from './felles.ts';
 import { DEKKE_GLSL, FELLES } from './glsl.ts';
 
@@ -30,7 +30,7 @@ vec3 tilsynelatende(vec3 p, vec3 kam, float R, out float strekk, out float vei){
 
 const VERT = /* glsl */ `
 attribute vec4 aPos; attribute vec4 aInfo; /* fase, avflating, terning, liv */
-uniform vec3 uKam; uniform float uLinse;
+uniform vec3 uKam; uniform float uLinse, uTett; uniform vec2 uMunn;
 ${PROFIL_GLSL}
 ${LINSE_GLSL}${DEKKE_GLSL}
 uniform float uPiksel; varying vec2 vQ; varying vec4 vI; varying float vVei; varying float vR;
@@ -42,14 +42,16 @@ void main(){
   float r=max(aPos.w,min(1.25/uPiksel,aPos.w*2.2)); // aldri mindre enn et par piksler, ellers forsvinner de i kantutjevningen
   vQ=position.xy*2.2; vI=aInfo; vVei=vei*100.; vR=r;
   v.xy+=position.xy*2.2*r*vec2(st,1.);
+  // Tett beholder: boblen ses bare når siktlinja går ut gjennom åpningen.
+  if(uTett>.5){ float h=uKam.y-p.y, k=(uMunn.x-p.y)/max(h,1e-5); if(h<=0.||k>=1.||length(mix(p.xz,uKam.xz,k))>uMunn.y){ gl_Position=vec4(2.,2.,2.,1.); return; } }
   gl_Position=skjult(uKam,p)?vec4(2.,2.,2.,1.):projectionMatrix*v;
 }`;
 const FRAG = /* glsl */ `
 ${FELLES}
-uniform vec3 uSigma; uniform float uTurb, uTett; uniform vec3 uLysR; uniform mat3 uVisTilVerden; uniform float uPiksel;
+uniform vec3 uSigma; uniform float uTurb; uniform vec3 uLysR; uniform mat3 uVisTilVerden; uniform float uPiksel;
 varying vec2 vQ; varying vec4 vI; varying float vVei; varying float vR;
 void main(){
-  if(uHarDybde>.5&&sceneZ(gl_FragCoord.xy)<1./gl_FragCoord.w-mix(vVei*.01+.003,.0012,uTett)) discard; // noe står foran glasset, eller veggen er ugjennomsiktig
+  if(uHarDybde>.5&&sceneZ(gl_FragCoord.xy)<1./gl_FragCoord.w-vVei*.01-.003) discard; // noe står foran glasset
   /* store bobler er flattrykte og slår seg i svingninger */
   vec2 q=vQ; q.y*=vI.y;
   float an=atan(q.y,q.x), ustab=clamp((vR-.0012)*160.,0.,.22);
@@ -136,7 +138,7 @@ export class Bobler implements Effekt<BobleParams> {
     const q = new PlaneGeometry(1, 1); this.geo.index = q.index; this.geo.setAttribute('position', q.attributes.position);
     this.aPos = new InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(DynamicDrawUsage); this.aInfo = new InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(DynamicDrawUsage);
     this.geo.setAttribute('aPos', this.aPos); this.geo.setAttribute('aInfo', this.aInfo); this.geo.instanceCount = 0;
-    const u = fxUniforms({ ...profil.uniforms(), uKam: { value: v3() }, uTett: { value: o.tett ? 1 : 0 }, uLinse: { value: 1 }, uN: { value: 1.333 }, uSigma: { value: v3() }, uTurb: { value: 0 }, uLysR: { value: v3(-0.6, 0.6, 0.5).normalize() }, uVisTilVerden: { value: null }, uPiksel: { value: 1000 } });
+    const u = fxUniforms({ ...profil.uniforms(), uKam: { value: v3() }, uTett: { value: o.tett ? 1 : 0 }, uMunn: { value: new Vector2(profil.topp, profil.radius(profil.topp)) }, uLinse: { value: 1 }, uN: { value: 1.333 }, uSigma: { value: v3() }, uTurb: { value: 0 }, uLysR: { value: v3(-0.6, 0.6, 0.5).normalize() }, uVisTilVerden: { value: null }, uPiksel: { value: 1000 } });
     this.mat = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false });
     settBlanding(this.mat, 'legg-til');
     this.geo.boundingSphere = new Sphere(v3(0, (profil.bunn + profil.topp) / 2, 0), Math.hypot(profil.maksR, (profil.topp - profil.bunn) / 2));

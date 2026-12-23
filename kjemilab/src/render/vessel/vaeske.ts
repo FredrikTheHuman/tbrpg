@@ -6,7 +6,7 @@ import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilte
 import type { LiquidLayerVisual, VesselVisual } from '../../chem/types.ts';
 import { heightAt, profileRadius, type GlassProfile, type P2 } from '../../lab/profiles.ts';
 import { Bobler } from '../effects/bobler.ts';
-import { Profil, slump } from '../effects/felles.ts';
+import { Profil, slump, ugjennomsiktig } from '../effects/felles.ts';
 import { Draaper } from '../effects/vaeske.ts';
 import { STEG, type KarUniforms, type KjerneUniforms } from './karmateriale.ts';
 import { Bolgefelt, FELTKANT, FILMPUNKTER, type Bevegelse, type Lag } from './skvulp.ts';
@@ -78,7 +78,7 @@ export class Vaeskebevegelse {
   /** antall (kan være brøk) luftbobler rundt pos (verden, m). */
   private riv(antall: number, pos: Vector3, ned: number) {
     this.luftRest += antall; let k = Math.min(12, Math.floor(this.luftRest)); this.luftRest -= Math.floor(this.luftRest); if (k <= 0 || this.R < 0.9 || this.profile.form) return;
-    if (!this.luft) { this.profil ??= new Profil(this.profile.inner); this.luft = new Bobler(this.profil, { maks: 160, fro: 5 }); this.luft.flate = (x, z) => this.hoyde(x * 100, z * 100) / 100; this.luft.strom = (x, y, z, ut) => this.rotasjon(x, y, z, ut); this.gruppe.add(this.luft.object); }
+    if (!this.luft) { this.profil ??= new Profil(this.profile.inner); this.luft = new Bobler(this.profil, { maks: 160, fro: 5, tett: ugjennomsiktig(this.profile.material) }); this.luft.flate = (x, z) => this.hoyde(x * 100, z * 100) / 100; this.luft.strom = (x, y, z, ut) => this.rotasjon(x, y, z, ut); this.gruppe.add(this.luft.object); }
     const r = this.r; _l.copy(pos); this.gruppe.worldToLocal(_l);
     while (k-- > 0) this.luft.tilsett(_l.x + (r() - 0.5) * 0.008, Math.max(this.profile.inner[0][1] / 100 + 0.002, _l.y - 0.002 - r() * 0.012), _l.z + (r() - 0.5) * 0.008, 0.35 + 1.5 * r() * r(), ned * (0.4 + r()));
   }

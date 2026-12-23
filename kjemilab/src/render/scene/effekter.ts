@@ -6,11 +6,10 @@ import { anker, KROK, kroklengde } from '../../lab/catalog.ts';
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
 import type { LabObject } from '../../lab/types.ts';
 import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Karbonsoyle, Krystallsnoe, Lysflamme, Magnesiumbaand, Profil, Roeyk, Skum, Termitt, Treflis, Tunggass, Turbulentflamme, Varmeflimmer, Virvel, Volumglod, type Alkali, type Effekt, type Lystype, type Roeyktype } from '../effects/index.ts';
+import { ugjennomsiktig } from '../effects/felles.ts';
 import { klem, Lyspool, type Ctx } from './felles.ts';
 import { plateRpm, type Ting } from './ting.ts';
 
-/** Boblene i en digel eller et isoporbeger ses bare ovenfra, ikke gjennom veggen. */
-const ugjennomsiktig = (m?: string) => m === 'porselen' || m === 'metall' || m === 'isopor';
 const _qi = new Quaternion(), _v = new Vector3(), _w = new Vector3(), _f = new Color();
 const TOMT: RGB = [0.004, 0.001, 0.0005];
 /** Oksygen fra snittflaten på vannplanten: 1,4 mm vide bobler, og hvor mange mL effekten regner per boble. */

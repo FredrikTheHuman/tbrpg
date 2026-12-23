@@ -15,7 +15,6 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 ## UI
 
 ## Anbefalinger fra dem som laget rommet og strømmodellene (til den som eier src/render)
-25. Overgangen dag/mørkt: glasset skal følge rommet når lyset slukkes. Kodet, men ikke sett med glass i bildet ennå.
 26. Speilingen i benken er slått av på «enklest», ikke på «lav». Vurder på en ekte skole-PC om den bør av på «lav» også.
 
 ## Sett i de første bildene fra appen (03:25)
