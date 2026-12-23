@@ -30,8 +30,8 @@ Serier med formelregning (S03–S05, S08, S10, S14) passer best fra 10. trinn og
 | S10 | `led-formotstand` | terskelspenning og formotstand | rød 1,93 V / 22,7 mA og blå 2,99 V / 19,5 mA med 330 Ω på 9 V |
 | S11 | `sikring-kortslutning` | overbelastning og kortslutning | 1 A-sikringen holder 1,24 A, går ved 1,67 A og ved 3 A |
 | S12 | `sitronbatteri` | to metaller og en elektrolytt | 1,0 V og 1 mA per sitron; fire i serie gir 4,0 V, 1,5 V med lysdiode |
-| S13 | `galvanisk-celle-motor` | indre resistans; serie eller parallell | 1,10 V tomgang, 0,23 V med motor; to i parallell 0,52 V |
-| S14 | `elektrolyse-samle-gass` | fri elektrolyse med stativ, gass over elektrodene | 12 mL H₂ og 6 mL O₂; 1,3 V mellom stavene etterpå |
+| S13 | `galvanisk-celle-motor` | indre resistans; serie eller parallell | 1,10 V tomgang, 0,26 V med motor; to i parallell 0,54 V |
+| S14 | `elektrolyse-samle-gass` | fri elektrolyse med stativ, gass over elektrodene | 1,3 A på 6 V uten rør, 0,25 A på 12 V med rør; 12 mL H₂ og 6 mL O₂; 1,3 V mellom stavene etterpå |
 | S15 | `elektrolyse-saltvann` | klor og base fra saltvann i U-rør | Cl₂ bleker lakmus; pH > 10; 0,31 A på 9 V |
 
 **Avgrensning mot de andre forsøkene.** N19 bruker Hofmann-apparatet og indikator. S14 bygger det samme av løse deler, finner spenningen der det begynner å boble, og viser brenselcella baklengs. N20 er kobberklorid. S15 gir i stedet hydrogen og base ved katoden. E11 handler om cellespenning og Nernst uten last. S13 handler om hva som skjer når cella leverer strøm. E12 (elektroplettering) er ikke gjentatt.
@@ -42,9 +42,11 @@ Serier med formelregning (S03–S05, S08, S10, S14) passer best fra 10. trinn og
 - **Kompasset.** Jordfeltet i vannrett retning er 15 µT i motoren. Målt på Dombås er det 14,1 µT, og det øker sørover. Med ledningen 2,4–2,5 cm over nåla gir B = μ₀I/2πr det samme utslaget som simuleringen (testen krever 5 %).
 - **Lysdioden snudd på 9 V** er over det mange lysdioder er spesifisert for (5 V i sperreretningen). Det står i HMS-teksten.
 - **Kortslutningen i S11** går gjennom sikringen og er begrenset til 3 A av strømforsyningen. Teksten advarer mot å kortslutte batterier.
-- **S13.** Med saltbro er den indre resistansen omtrent 100 Ω. En vanlig hobbymotor kan stå stille på 0,23 V. Teksten anbefaler en solcellemotor.
+- **S13.** Med saltbro er den indre resistansen omtrent 100 Ω. En vanlig hobbymotor kan stå stille på 0,26 V. Teksten anbefaler en solcellemotor.
 - **S14.** 0,245 A i 367 s gir 11,2 mL tørr H₂ ved 24 L/mol. Motoren viser 12,0 mL, med vanndamp og avlesning til nærmeste halve mL. Spenningen etterpå kan bli over 1,23 V, fordi løsningen er sur ved anoden og basisk ved katoden. Karbonstavene driver ikke motoren etterpå. Med platina går den.
 - **S15** er lagt til 3 mol/L NaCl, for i fortynnet løsning blir det mer oksygen og mindre klor. Klor er giftig: avtrekk, kort tid, og strømmen av når kloret er påvist.
+- **Løsningsmotstanden i åpent glass** er R = [ln(4,2 cm / r) + 0,86] / (2πκL) per elektrode: to staver i et sylindrisk glass, der leddet 0,86 kommer av glassveggen (speilladninger). Et reagensrør over elektroden gir i tillegg motstanden gjennom rørkanalen og åpningen.
+- **Diffusjonslaget** uten omrøring er 0,4 mm i fortynnet løsning og går som c^(−1/4) i konsentrert (naturlig konveksjon, Wilke-korrelasjonen), ca. 0,12 mm ved 0,5 mol/L.
 
 ## Kilder
 

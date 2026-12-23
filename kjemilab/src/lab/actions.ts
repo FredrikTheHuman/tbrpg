@@ -1,5 +1,5 @@
 /** Alle handlingstypene. Hver av dem sjekker at det går an, og gir en Driver som World.step() kjører fram. */
-import type { Mixture } from '../chem/mixture.ts';
+import { FLATE, type Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
 import { hexToLinear } from '../chem/spectra.ts';
 import type { Form, Reagens } from '../chem/types.ts';
@@ -9,7 +9,6 @@ import { add, klem, qFra, qMul, qY, qZ, rot, sub } from './geom.ts';
 import { BRENSEL, flamme } from './heat.ts';
 import { avles, nullstillFotometer, proveFor, tall, taSpektrum } from './instruments.ts';
 import { flekkerFra, ledigPlassPaaLinja, type Flekk } from './kromatografi.ts';
-import { proppInn } from './gasflow.ts';
 import { finnSpor, ledigPlass } from './placement.ts';
 import { farligTilsetning } from './sikkerhet.ts';
 import { heightAt, volumeAt } from './profiles.ts';
@@ -173,6 +172,7 @@ function tilsett(w: World, a: Extract<Action, { a: 'tilsett' }>, act: Activity):
   const r = a.hva, s = substance.get(r.sub), o0 = w.krev(a.til);
   if (o0.type === 'alkoholbrenner') return fyllBrenner(w, o0, r);
   const til = pafyll(w, a.til);
+  if (r.form && !(r.form in FLATE)) throw new Avbrudd(`Ukjent form: ${r.form}.`);
   let prove: Mixture;
   try { prove = w.nyMix({ T: T0 + (r.T ?? w.Tamb - T0) }); prove.add({ T: w.Tamb - T0, ...r }); } catch (e) { throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
   const V = prove.volume, fast = prove.state.solids.filter((x) => x.mol > 0);
@@ -260,12 +260,12 @@ function settAv(w: World, a: Extract<Action, { a: 'pipetter' }>, act: Activity):
   if (p.state.front > 0.05) throw new Avbrudd('Papiret er allerede vått av løpemidlet. Bruk en ny strimmel.');
   const x = a.x ?? ledigPlassPaaLinja(p);
   if (x === null) throw new Avbrudd('Det er ikke plass til flere flekker på startlinja.');
-  const F = flekkerFra(fra.mix, a.mL, klem(x, 0.08, 0.92));
+  const F = flekkerFra(fra.mix, a.mL, klem(x, 0.08, 0.92), p.type === 'tlcplate');
   act.data = { fase: 'slipp', mL: a.mL, ...stralefarge(w, fra.id) };
   return { varighet: 1.6, holder: [], steg: (_dt, d) => d.t >= 1.6, slutt: () => {
     fra.mix.takeVolume(a.mL); w.endret(fra.id);
     p.state.flekker = [...((p.state.flekker ?? []) as Flekk[]), ...F];
-    act.resultat = F.length ? `Satte av en flekk fra ${w.navnB(fra)}.` : 'Dråpen er nesten fargeløs og synes ikke på papiret.';
+    act.resultat = F.length && F.every((f) => f.uv) ? `Satte av en flekk fra ${w.navnB(fra)}. Den er fargeløs og synes bare under UV-lampa.` : F.length ? `Satte av en flekk fra ${w.navnB(fra)}.` : 'Dråpen er nesten fargeløs og synes ikke på papiret.';
     w.journal.linjer.push({ t: w.t, type: 'handling', tekst: act.resultat, obj: p.id });
   } };
 }
@@ -312,7 +312,7 @@ function ror(w: World, a: Extract<Action, { a: 'rør' }>, act: Activity): Driver
   act.data = { verktoy: stav?.id ?? null, morter };
   return { varighet: s + 0.5, holder: stav ? [stav.id] : [], steg: (_dt, x) => {
     const r = w.rt(o.id);
-    if (x.t < s) { r.ror = morter ? 0.3 : 0.8; r.rorTil = w.t + 0.3; r.aktivTil = w.t + 2; r.mem.luftes = w.t + 0.1; }
+    if (x.t < s) { r.ror = morter ? 0.3 : 0.8; r.rorTil = w.t + 0.3; r.aktivTil = w.t + 2; }
     if (stav && start && p) {
       const f = x.t * 2 * Math.PI * 1.4, rb = p.inner.find((q) => q[1] > p.height * 0.2)?.[0] ?? 1, b = w.verdenspunkt(o.id, [Math.cos(f) * rb * 0.0055, (p.inner[0][1] + 0.4) * 0.01, Math.sin(f) * rb * 0.0055]);
       const topp = w.verdenspunkt(o.id, [0.01, hoydeAv(o) + 0.06, 0.02]);
@@ -333,7 +333,7 @@ function rist(w: World, a: Extract<Action, { a: 'rist' }>): Driver {
   const apen = !w.barn(o.id, 'munn').length && !utstyr(o.type).tags.includes('kolbe') && o.type !== 'reagensror';
   return { varighet: s + 0.3, holder: [o.id], steg: (_dt, x) => {
     const r = w.rt(o.id);
-    if (x.t < s) { r.ror = apen ? 0.7 : 1; r.rorTil = w.t + 0.3; r.aktivTil = w.t + 2; }
+    if (x.t < s) { r.ror = apen ? 0.7 : 1; r.rorTil = w.t + 0.3; r.aktivTil = w.t + 2; r.mem.luftes = w.t + 0.35; r.mem.lufting = apen ? 0.3 : 4; }
     const f = x.t * 2 * Math.PI * 2.2, amp = klem(x.t * 2, 0, 1) * klem((s - x.t) * 2, 0, 1) * 0.012;
     r.holdt = pose(add(start.pos, [Math.cos(f) * amp, Math.min(0.03, x.t * 0.1) * klem((s - x.t) * 3, 0, 1), Math.sin(f) * amp]), start.quat);
     return x.t >= s + 0.3;
@@ -477,7 +477,6 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     if (r.slot.kind === 'under' && !senkElektrode(w, f)) justerHoyde(w, o, f);
     justerFlamme(w, f);
     w.rt(o.id).anim = flytting;
-    if (o.type === 'gummipropp' && r.slot.id === 'munn' && f.mix) proppInn(w, o, f as Beholder);
     return flytt(straks);
   },
   'løsne': (w, a, _x, straks) => {
@@ -523,6 +522,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
   },
   'tenn': (w, a, _x, straks) => {
     const o = w.krev(a.id);
+    if (o.type === 'uvlampe') { o.state.pa = true; return null; }
     if (o.state.tent !== undefined) {
       if (o.state.tent) return null;
       if (o.type === 'bunsenbrenner' && o.state.gass <= 0.02) throw new Avbrudd('Skru på gassen først.');
@@ -535,6 +535,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
   },
   'slukk': (w, a) => {
     const o = w.krev(a.id);
+    if (o.type === 'uvlampe') { o.state.pa = false; return null; }
     if (o.state.tent === undefined) {
       if (!o.mix) throw new Avbrudd(`${stor(w.navnB(o))} brenner ikke.`);
       // Legg et lokk over: uten ny luft kveles flammen.

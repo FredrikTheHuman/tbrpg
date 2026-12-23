@@ -91,6 +91,7 @@ function iMunn(o: LabObject, b?: LabObject): Vec3 {
   if (!b || !p) return [0, H, 0];
   const r = rRand(p);
   if (b.type === 'gummipropp') return sub([0, H - 0.014, 0], festepunkt(b));
+  if (b.type === 'liebigkjoler') return sub([0, H - 0.02, 0], anker('liebigkjoler', 'ut')); // rett opp: tilbakeløp
   if (b.type === 'destillasjonsbro') return sub([0, H, 0], festepunkt(b));
   if (b.type === 'trakt') { // 60°-trakt med stilk: hviler der kjeglen er like vid som halsen
     const topp = anker('trakt', 'munn')[1], R = utstyr('trakt').radius, kjegle = Math.min(topp, (R - 0.004) / Math.tan(Math.PI / 6));
@@ -139,6 +140,7 @@ const munnSpor = (accepts: Tag[]): SlotDef => ({
     if (b.type === 'trakt' && r > utstyr('trakt').radius) return `Åpningen er så vid at trakten faller ned i. Heng trakten i en stativring over glasset (${n}).`;
     if (b.type === 'buchnertrakt' && o.type !== 'sugekolbe') return 'Büchnertrakten må stå i en sugekolbe for at suget skal virke.';
     if (b.type === 'elektrodeholder' && (r < 0.023 || r > 0.05)) return 'Elektrodeholderen passer på begerglass fra 100 til 600 mL.';
+    if (b.type === 'liebigkjoler' && !p.joint) return 'Kjøleren har slip og passer bare i en rundkolbe.';
     if (b.type === 'destillasjonsbro' && !p.joint) return 'Destillasjonshodet har slip og passer bare i en rundkolbe.';
     const bp = profilAv(b);
     if (bp && Math.max(...bp.outer.map((q) => q[0])) * cm < r) return `${utstyr(b.type).navn} er mindre enn åpningen og faller ned i.`;
@@ -176,7 +178,7 @@ const oppsamlingSpor: SlotDef = {
   },
 };
 const vid: SlotDef[] = [munnSpor(['propp', 'trakt', 'skål', 'skive', 'bro']), iSpor, badSpor, oppsamlingSpor];
-const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro']), iSpor];
+const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro', 'kjøler']), iSpor];
 const underSpor = (tut: (o: LabObject, v?: SlotVerden) => Vec3, navn = 'under tuten'): SlotDef =>
   ({ id: 'under', kind: 'under', navn, accepts: ['beholder', 'skål', 'digel', 'varmekilde', 'bad'], pos: underTut(tut) });
 
@@ -523,7 +525,7 @@ export const CATALOG: EquipmentDef[] = [
     storrelser: [{ id: 'blått', navn: 'Blått' }, { id: 'rødt', navn: 'Rødt' }], state: { pH: null, farge: null } },
   { id: 'phpapir', navn: 'Universalindikatorpapir', synonymer: ['ph-papir', 'indikatorpapir', 'ph paper'], kategori: VK, tags: ['papir', 'verktøy'], modell: 'phpapir', beskrivelse: 'Papir med flere indikatorer. Fargen sammenlignes med skalaen på esken og gir pH på omtrent én enhet nær.', radius: 0.01, hoyde: 0.06, masse: 0.1, slots: [], state: { pH: null, farge: null } },
   { id: 'magnet', navn: 'Stavmagnet', synonymer: ['magnet', 'bar magnet'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'magnet', beskrivelse: 'Trekker til seg jern, nikkel og kobolt, men ikke jern(II)sulfid. Skiller jern fra blandinger.', kapasitet: 20, radius: 0.03, hoyde: 0.012, masse: 60, slots: [] },
-  { id: 'uvlampe', navn: 'UV-lampe', synonymer: ['ultrafiolett lampe', 'blacklight', 'uv lamp'], kategori: A, tags: ['strøm'], modell: 'uvlampe', beskrivelse: 'Langbølget UV-lys (365 nm) som får enkelte stoffer til å fluorescere og kan sette i gang radikalreaksjoner. Se aldri rett inn i lyset.', radius: 0.05, hoyde: 0.06, masse: 300, slots: [], state: { pa: false }, kontroller: [{ type: 'bryter', felt: 'pa', navn: 'På' }] },
+  { id: 'uvlampe', navn: 'UV-lampe', synonymer: ['ultrafiolett lampe', 'blacklight', 'uv lamp'], kategori: A, tags: ['strøm'], modell: 'uvlampe', beskrivelse: 'UV-lys som får enkelte stoffer til å fluorescere og kan sette i gang radikalreaksjoner. Kortbølget lys (254 nm) viser fargeløse stoffer som mørke flekker på TLC-plater. Se aldri rett inn i lyset.', radius: 0.05, hoyde: 0.06, masse: 300, slots: [], state: { pa: false }, kontroller: [{ type: 'bryter', felt: 'pa', navn: 'På' }] },
   { id: 'verneskjold', navn: 'Vernebriller og hansker', synonymer: ['briller', 'hansker', 'hms', 'verneutstyr', 'goggles'], kategori: A, tags: [], modell: 'verneskjold', beskrivelse: 'Bruk vernebriller i alle forsøk. Hansker trengs når stoffene er etsende eller giftige.', radius: 0.08, hoyde: 0.06, masse: 120, slots: [] },
 ];
 

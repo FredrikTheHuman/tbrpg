@@ -50,6 +50,16 @@ export const FETT: Substance[] = [
     ghs: [],
     beskrivelse: 'Hvitt, vannavvisende og grøtete bunnfall. Kalksåpen som dannes når såpe møter hardt vann.', paaHylla: true,
   },
+  // Hf og løselighetsprodukt er anslått; oppgitte pKsp for kalsiumoleat spriker fra omtrent 12 til 16
+  {
+    id: 'kalsiumoleat', formula: 'CaC36H66O4', navn: 'kalsium-(Z)-oktadek-9-enoat',
+    trivial: ['kalsiumoleat', 'kalksåpe av oljesåpe'], synonymer: ['calcium oleate', 'Ca(C17H33COO)2', 'C36H66CaO4'], cas: '142-17-6',
+    fase: 's', tetthet: 1.04, smp: 83, Hf: -2110,
+    klasse: ['organisk', 'salt'], former: ['bunnfall'], farge: '#fbf9ee',
+    aq: { stoich: { 'Ca+2': 1, 'oleat-': 2 }, logK: -15, dH: 30 },
+    ghs: [],
+    beskrivelse: 'Hvitt, klebrig grums. Kalksåpen som dannes når oljesåpe møter hardt vann, og som gjør at det ikke skummer.', paaHylla: false,
+  },
   {
     id: 'magnesiumstearat', formula: 'MgC36H70O4', navn: 'magnesiumoktadekanoat',
     trivial: ['magnesiumstearat'], synonymer: ['magnesium stearate', 'C36H70MgO4', 'Mg(C17H35COO)2', 'E470b'], cas: '557-04-0',

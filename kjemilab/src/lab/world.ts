@@ -9,7 +9,7 @@ import { startHandling, type Driver } from './actions.ts';
 import { erBeholder, hvile, klemmeRotY, profilAv, randvolum, standardStorrelse, utstyr } from './catalog.ts';
 import { losKretser } from './circuits.ts';
 import { oppfylt } from './conditions.ts';
-import { flyttGass, tetthet } from './gasflow.ts';
+import { flyttGass, proppvolum, tetthet } from './gasflow.ts';
 import { add, ENHET, klem, qMul, qY, qZ, rot, type Quat } from './geom.ts';
 import { varm } from './heat.ts';
 import { avles, oppdaterInstrumenter } from './instruments.ts';
@@ -410,9 +410,9 @@ export class World {
       if (mix.isEmpty && !harGass(mix)) { r.gassMLs = 0; continue; }
       const T0 = mix.state.T, lukk = tetthet(this, o);
       r.env = {
-        Tamb: this.Tamb, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: r.stir, capacity: randvolum(o) / 1000,
+        Tamb: this.Tamb, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: r.stir, capacity: (randvolum(o) - proppvolum(this, o)) / 1000,
         opening: lukk.apning, surface: r.env.surface ?? 10, tent: r.tentTil > this.t, lys: Math.max(r.lys, 0.15), flameT: r.flameT,
-        lufting: (r.mem.luftes ?? -1) > this.t ? 4 : undefined, // gassen veksles når glasset svinges i hånda
+        lufting: (r.mem.luftes ?? -1) > this.t ? r.mem.lufting : undefined, // gassen veksles når glasset svinges i hånda
       };
       const res = mix.step(dt, r.env);
       flyttGass(this, o, res.gasOut, lukk, dt);

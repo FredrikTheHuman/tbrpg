@@ -32,7 +32,7 @@ type Beholder = LabObject & { mix: Mixture };
 const F = 96485.332, R = 8.314462;
 
 /** log10 av utvekslingsstrømtettheten for hydrogen, A/cm² i sur løsning. Tafel-helningen er 118 mV per dekade. */
-const H2_I0: Record<string, number> = { Pt: -3, Ni: -5.2, Fe: -5.5, Ag: -6, Cu: -6.7, C: -7, Al: -8, Zn: -10.3, Mg: -12, Pb: -12 };
+const H2_I0: Record<string, number> = { Pt: -3, Ni: -5.2, Fe: -5.5, Ag: -6, Cu: -6.7, C: -7, Al: -8, Zn: -10.3, Mg: -11, Pb: -12 };
 /** Det samme for oksygen. Gir omtrent 0,8 V overspenning på platina ved 1 mA/cm². */
 const O2_I0: Record<string, number> = { Pt: -9.6, C: -10.5, Ni: -9 };
 /**
@@ -40,13 +40,17 @@ const O2_I0: Record<string, number> = { Pt: -9.6, C: -10.5, Ni: -9 };
  * laget brytes ned av syre, base eller klorid. Verdiene følger den praktiske spenningsrekka for metaller i saltløsning.
  */
 const FILM: Record<string, { E: number; Ebase: number; i: number }> = { Al: { E: -0.65, Ebase: -1.4, i: 1e-5 }, Mg: { E: -1.4, Ebase: -1.4, i: 5e-3 } };
+/** Metaller som dekkes av et tett oksid i lut. Da løses de ikke som anode, og oksidet er en god katalysator for oksygen (log i0). */
+const LUTFAST: Record<string, { pH: number; O2: number }> = { Ni: { pH: 10.5, O2: -6 }, Fe: { pH: 10.5, O2: -6 }, Cu: { pH: 12.3, O2: -7 } };
+/** Eloksering: aluminium som anode i svovelsyre får et oksidlag som vokser med spenningen, ca. 7 mA/cm² ved 12 V og det dobbelte for hver 3. volt. */
+const ELOKSER: RedoxCouple = { id: 'Al2O3/Al', ox: { 's:Al2O3': 1, 'aq:H+': 6 }, n: 6, red: { 's:Al': 2, H2O: 3 }, E0: -1.494, kOx: 1, kRed: 1, ligning: 'Al₂O₃(s) + 6H⁺(aq) + 6e⁻ → 2Al(s) + 3H₂O(l)' } as RedoxCouple;
 const DELTA = 0.04; // cm diffusjonslag uten omrøring
 /** Naturlig konveksjon: løsningen ved elektroden blir lettere eller tyngre når ioner brukes opp, og strømmer langs flaten.
  *  Wilke-korrelasjonen for en loddrett flate gir δ ∝ c^(−1/4), ca. 0,012 cm for 0,5 mol/L og 2,5 cm høyde. */
 const konveksjon = (c: number): number => Math.max(1, Math.pow(c / 0.004, 0.25));
 
 /** Parene som faktisk går på en elektrode. Nitrat, sulfat og organiske stoffer er for trege, og Cu⁺ disproporsjonerer. */
-const AKTIVE = COUPLES.filter((c) => c.id !== 'H+/H2' && c.id !== 'O2/H2O' && c.id !== 'Al+3/Al' && c.id !== 'Mg+2/Mg' && c.id !== 'Cu+/Cu' && (/^[A-Z][a-z]?\+\d?\/[A-Z][a-z]?$/.test(c.id) ||
+const AKTIVE = COUPLES.filter((c) => c.id !== 'H+/H2' && c.id !== 'O2/H2O' && c.id !== 'Al+3/Al' && c.id !== 'Mg+2/Mg' && (/^[A-Z][a-z]?\+\d?\/[A-Z][a-z]?$/.test(c.id) ||
   ['AgCl/Ag', 'PbSO4/Pb', 'PbO2/PbSO4', 'PbO2/Pb+2', 'Fe+3/Fe+2', 'Fe(CN)6-3/-4', 'Sn+4/Sn+2', 'VO2+/VO+2', 'VO+2/V+3', 'V+3/V+2', 'MnO4-/Mn+2', 'MnO2/Mn+2', 'Cr+3/CrO4', 'Cl2/Cl-', 'Br2/Br-', 'I2/I-'].includes(c.id)));
 const par = (id: string) => COUPLES.find((c) => c.id === id)!;
 const H2 = par('H+/H2'), O2 = par('O2/H2O'), AL = par('Al+3/Al'), MG = par('Mg+2/Mg');
@@ -84,7 +88,7 @@ function overflate(e: { o: LabObject; sub: string; A: number }): { dekket: numbe
   const b: Record<string, number> = e.o.state.belegg ?? {}, andel: Record<string, number> = {};
   let dekket = 0, ytterst = e.sub, mx = 0;
   for (const k in b) {
-    if (!(b[k] > 0) || k === e.sub) continue;
+    if (!(b[k] > 0) || k === e.sub || k === 'Al2O3') continue;
     const um = ((b[k] * molvol(k)) / Math.max(e.A, 0.1)) * 1e4, a = 1 - Math.exp(-um / 0.25);
     andel[k] = a; dekket = Math.max(dekket, a);
     if (a > mx && erMetall(k)) { mx = a; if (a > 0.5) ytterst = k; }
@@ -97,6 +101,9 @@ const blylag = (e: { o: LabObject; A: number }) => (((e.o.state.belegg?.PbSO4 ??
 
 /** Gassen som sitter på elektroden, mol. De to platinaelektrodene i Hofmann-apparatet er samme objekt, men har hver sin film. */
 const gassfilm = (e: Elektrode): Record<string, number> => (e.ror ? ((e.o.state.filmer ??= {})[e.ror] ??= {}) : (e.o.state.film ??= {}));
+
+/** 0: aktivt, 1: dekket av et tett oksid. Klorid bryter laget. */
+const passivLut = (fra: number, pH: number, Cl: number) => klem(pH - fra, 0, 1) * (1 - klem(Cl / 0.3, 0, 1));
 
 function byggLedd(w: World, e: Elektrode): Ledd[] {
   const m = e.v.mix, T = m.state.T, f = F / (R * T), pH = m.pH ?? 7, V = m.Vp, A = e.A, ut: Ledd[] = [];
@@ -113,6 +120,7 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
   const sulfat = total('aq:SO4-2') > 0.02; // da går bly via PbSO₄
   for (const c of AKTIVE) {
     if (sulfat && (c.id === 'PbO2/Pb+2' || c.id === 'Pb+2/Pb')) continue;
+    if (c.id === 'Cu+/Cu' && total('aq:Cl-') < 0.1) continue; // Cu⁺ holder seg bare i løsning som klorokomplekser
     let fa = 1, fk = 1, La = Infinity, Lk = Infinity, co = 1, cr = 1;
     for (const r in c.red) {
       if (r.startsWith('s:')) { const q = fast(r.slice(2)); fa = Math.min(fa, q.n > 1e-10 ? q.a : 0); La = Math.min(La, (c.n * F * q.n) / 2); }
@@ -122,24 +130,35 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
       if (r.startsWith('s:')) { const q = fast(r.slice(2)); fk = Math.min(fk, q.n > 1e-10 ? q.a : 0); Lk = Math.min(Lk, (c.n * F * q.n) / 2); }
       else if (r !== 'H2O' && r !== 'aq:H+') { const x = total(r); if (x < 1e-8) fk = 0; Lk = Math.min(Lk, diff(c.n, x, c.ox[r])); co = Math.min(co === 1 ? Infinity : co, Math.max(m.conc(r), 1e-7)); }
     }
+    if (c.id === 'Cu+/Cu') { co = Math.max(total('aq:Cu+'), 1e-5); fk = 1; Lk = Math.max(Lk, diff(1, 1e-6, 1)); } // klorokompleksene bytter elektroner like lett som det frie ionet, og et spor av dem er alltid til stede
     if (c.pH && (pH < c.pH[0] || pH > c.pH[1])) fk = 0;
     if (fa && c.id === 'PbSO4/Pb') La = Math.min(La, A * (0.3 * Math.exp(-blylag(e) / 0.25) + 1e-7));
     if (!fa && !fk) continue;
     if (fa && c.id === 'Pb+2/Pb') fa *= passivering('Pb', { c: (r: Ref) => m.conc(r), n: (r: Ref) => m.mol(r), V, pH });
     // Edle ioner løfter nikkel over passiveringspotensialet. Da er det dekket av et tett oksidlag, og bare en liten passiv strøm går, til klorid bryter laget.
-    if (fa && c.id === 'Ni+2/Ni' && Math.max(m.conc('aq:Cu+2'), m.conc('aq:Ag+'), m.conc('aq:Fe+3')) > 1e-3) La = Math.min(La, A * 0.1 * passivering('Ni', { c: (r: Ref) => m.conc(r), n: (r: Ref) => m.mol(r), V, pH }));
+    if (fa && c.id === 'Ni+2/Ni' && Math.max(m.conc('aq:Cu+2'), m.conc('aq:Ag+'), m.conc('aq:Fe+3')) > 1e-3) La = Math.min(La, A * 0.01 * passivering('Ni', { c: (r: Ref) => m.conc(r), n: (r: Ref) => m.mol(r), V, pH }));
+    const lut = fa ? LUTFAST[c.id.slice(c.id.indexOf('/') + 1)] : undefined;
+    if (lut) La = Math.min(La, A * Math.pow(10, 1 - 7 * passivLut(lut.pH, pH, m.conc('aq:Cl-'))));
     const i0 = A * (c.eta === undefined || c.eta < 0.01 ? 1e-2 : 1e-3 * Math.pow(10, (-Math.min(c.eta, 0.07) * c.n) / 0.118)) * Math.sqrt(co * cr);
-    ut.push({ c, E: nernst(c, (r) => m.conc(r), T, pH), i0, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa, fk, La: Math.max(La, 1e-15), Lk: Math.max(Lk, 1e-15), I: 0, I1: 0, Q: 0 });
+    // Nær flaten er det alltid litt Cu⁺, og nesten alt er bundet til klorid.
+    const Cl = m.conc('aq:Cl-'), fri = c.id === 'Cu+/Cu' ? 1e-5 / (1 + 2.6e5 * Cl ** 2 + 5.6e4 * Cl ** 3) : 0;
+    ut.push({ c, E: fri ? c.E0 + Math.log(Math.max(m.conc('aq:Cu+'), fri)) / f : nernst(c, (r) => m.conc(r), T, pH), i0, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa, fk, La: Math.max(La, 1e-15), Lk: Math.max(Lk, 1e-15), I: 0, I1: 0, Q: 0 });
   }
 
-  let kat = 1; // et tett oksidlag leder dårlig, så lite kan reduseres på det
+  let kat = 1, ventil = Infinity; // et tett oksidlag leder dårlig, så lite kan reduseres på det
   for (const c of [AL, MG]) {
     const metall = c === AL ? 'Al' : 'Mg', q = fast(metall), x = FILM[metall];
     if (q.n < 1e-10 || !q.a) continue;
     const apen = c === AL ? passivering('Al', { c: (r: Ref) => m.conc(r), n: (r: Ref) => m.mol(r), V, pH }) : Math.min(1, Math.pow(10, -pH) * 5 + m.conc('aq:Cl-') * 0.02);
     const E = x.E + (x.Ebase - x.E) * klem((pH - 10) / 3, 0, 1);
-    ut.push({ c, E, i0: A * (c === AL ? 1e-6 + apen * 1e-4 : 1e-5 + apen * 1e-3), sa: 2.303 / 0.06, sk: 0, fa: q.a, fk: 0, La: A * (x.i + 0.3 * apen), Lk: 1, I: 0, I1: 0, Q: 0 });
-    if (metall === e.sub) kat = Math.max(fl.dekket, c === AL ? 0.01 + 0.99 * apen : 0.3 + 0.7 * apen);
+    ut.push({ c, E, i0: A * (c === AL ? 1e-6 + apen * 1e-4 : 1e-5 + apen * 1e-2), sa: 2.303 / 0.06, sk: 0, fa: q.a, fk: 0, La: A * (x.i + (c === AL ? 0.3 : 2) * apen), Lk: 1, I: 0, I1: 0, Q: 0 });
+    if (metall === e.sub) kat = Math.max(fl.dekket, c === AL ? 0.01 + 0.99 * apen : 0.03 + 0.97 * apen);
+    if (c === AL && metall === e.sub) {
+      ventil = A * (1e-6 + fl.dekket); // oksidet slipper ikke elektroner ut i løsningen, så det kommer ikke oksygen
+      const sur = m.conc('aq:Cl-') < 0.01 ? klem((2.5 - pH) / 1.5, 0, 1) : 0;
+      // Leddet for reduksjon er der bare for å holde strømmen null til oksidasjonen er kommet i gang.
+      if (sur) ut.push({ c: ELOKSER, E: -0.5, i0: A * 3.9e-4 * sur, sa: 0.231, sk: 15, fa: q.a, fk: 1, La: Infinity, Lk: 1e-15, I: 0, I1: 0, Q: 0 });
+    }
   }
 
   const lt = 2.303 / f, inn: Record<string, number> = w.t - (rt.mem.boblerInn?.t ?? -9) < 3 ? rt.mem.boblerInn.andel ?? {} : {}, cap = 1e-6 * A;
@@ -151,9 +170,10 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
     fram = 1.5e-4 * A + (e.n.torr > 0.1 ? elektrodeOmkrets(e.sub, e.o.storrelse) * 0.15 * 0.01 : 0);
   }
   const fH2 = Math.min(1, Math.max(inn.H2 ?? 0, (film.H2 ?? 0) / cap)), pH2 = Math.max(fH2, iRor.H2 ?? 0);
-  ut.push({ c: H2, E: -lt * pH, i0: A * kat * Math.pow(10, H2_I0[fl.ytterst] ?? -7), sa: 19.5, sk: 19.5, fa: pH2, fk: 1, La: Math.max(1e-15, A * 1e-3 * fH2 + fram * (iRor.H2 ?? 0)), Lk: Infinity, I: 0, I1: 0, Q: 0 });
+  ut.push({ c: H2, E: -lt * pH, i0: A * kat * Math.pow(10, (H2_I0[fl.ytterst] ?? -7) + (fl.ytterst === 'Al' ? 1.6 * klem(pH - 12, 0, 1) : 0)), sa: 19.5, sk: 19.5, fa: pH2, fk: 1, La: Math.max(1e-15, A * 1e-3 * fH2 + fram * (iRor.H2 ?? 0)), Lk: Infinity, I: 0, I1: 0, Q: 0 });
+  const lut = LUTFAST[fl.ytterst], o20 = O2_I0[fl.ytterst] ?? -10, o2i0 = lut ? o20 + (lut.O2 - o20) * passivLut(lut.pH, pH, m.conc('aq:Cl-')) : o20;
   const cO = m.conc('aq:O2'), pO2 = Math.min(1, Math.max(inn.O2 ?? 0, iRor.O2 ?? 0, (film.O2 ?? 0) / cap, cO / 1.3e-3));
-  ut.push({ c: O2, E: 1.229 - lt * pH, i0: A * kat * Math.pow(10, O2_I0[fl.ytterst] ?? -10), sa: 19.5, sk: 19.5, fa: 1, fk: pO2, La: Infinity, Lk: Math.max(1e-15, kat * (diff(4, cO, 1, 2e-5) + A * 1e-3 * Math.min(1, (film.O2 ?? 0) / cap) + fram * (iRor.O2 ?? 0))), I: 0, I1: 0, Q: 0 });
+  ut.push({ c: O2, E: 1.229 - lt * pH, i0: A * kat * Math.pow(10, o2i0), sa: 19.5, sk: 19.5, fa: 1, fk: pO2, La: ventil, Lk: Math.max(1e-15, kat * (diff(4, cO, 1, 2e-5) + A * 1e-3 * Math.min(1, (film.O2 ?? 0) / cap) + fram * (iRor.O2 ?? 0))), I: 0, I1: 0, Q: 0 });
   return ut;
 }
 
@@ -183,7 +203,7 @@ function samle(w: World): Krets {
       o.state.dybde = n ? +((n.dyp + n.torr) / 100).toFixed(4) : 0;
       if (!n || n.dyp < 0.1 || !n.v.mix.harPolar) continue;
       if (o.state.masse === undefined) o.state.masse = elektrodeMasse(sub, o.storrelse);
-      if (o.state.masse <= 0) continue;
+      if (o.state.masse <= 0 || taertAv(w, o, sub, n.dyp + n.torr)) continue;
       leg(o, n.v, { node: node(o.id, 'klemme'), sub, A: n.A, R: losningsmotstand(n, ledn(n.v)), arm: n.arm, n });
       if (n.ror && !rorene.has(n.ror.id)) {
         const kar = w.objekt(n.ror.parent!.id) as Beholder, g = motstand(`~${n.ror.id}`, `~${kar.id}`, apningsmotstand(n.ror, Math.min(ledn(n.ror), ledn(kar))));
@@ -211,6 +231,20 @@ function samle(w: World): Krets {
     k.ror.push({ t, g }); k.grener.push(g);
   }
   return k;
+}
+/**
+ * Bare den delen som står nede i væsken, løses. Når alt metallet der er borte, er stanga tært av ved væskeflaten og kretsen brutt,
+ * til den senkes dypere.
+ */
+function taertAv(w: World, o: LabObject, sub: string, dyp: number): boolean {
+  if (sub === 'C' || sub === 'Pt') return false;
+  const b = o.state.belegg ?? {}; let metall = o.state.masse as number; for (const k in b) if (k !== sub) metall -= b[k] * M(k);
+  const for0 = o.state.masse0 as { sub: string; g: number } | undefined, m0 = Math.max(for0?.sub === sub ? for0.g : 0, metall), igjen = metall - m0 * (1 - dyp / 10);
+  o.state.masse0 = { sub, g: m0 };
+  o.state.taert = igjen <= 0.01 * m0 * (dyp / 10);
+  if (!o.state.taert) return false;
+  w.meldSjelden(`taert:${o.id}`, 1e9, 'advarsel', `Den delen av elektroden som sto i løsningen, er løst opp, så kretsen er brutt. Sett elektroden dypere eller bruk en ny.`, o.id);
+  return true;
 }
 function elektrodegren(e: Elektrode): Gren {
   return { a: e.node, b: e.sol, I: 0, g: 0, U: 0, regn(U) { this.g = grein(e, U, e.E0); this.I = e.I; }, merk() { for (const l of e.ledd) l.I1 = l.I; } };
@@ -282,10 +316,21 @@ function gass(w: World, e: Elektrode, g: 'O2' | 'H2', d: number): void {
   if (g === 'O2') { const x = n * 0.08 * klem(1 - e.v.mix.conc('aq:O2') / 1.3e-3, 0, 1); s.aq.O2 = (s.aq.O2 ?? 0) + x; n -= x; }
   stig(w, e, g, n);
 }
+/**
+ * H2mL er hydrogenet og O2mL gassen fra anoden, uansett hvilken vei polene er koblet. `byttet` er true når det meste av hydrogenet står over
+ * plusskontakten. `rorgass` er det som faktisk er i hvert rør, mL.
+ */
+function iHofmann(w: World, e: Elektrode, g: 'O2' | 'H2' | 'Cl2', mL: number): void {
+  const s = e.v.state, felt = g === 'H2' ? 'H2mL' : 'O2mL', ny = s.H2mL + s.O2mL === 0, r = ny || !s.rorgass ? (s.rorgass = { pluss: {}, minus: {} }) : s.rorgass, her = r[e.ror === 'O2mL' ? 'pluss' : 'minus'];
+  if (s[felt] === 0) delete r.pluss[g], delete r.minus[g]; // sluppet ut eller brukt i en prøve
+  s[felt] = Math.min(50, s[felt] + mL); her[g] = (her[g] ?? 0) + mL;
+  s.byttet = (r.pluss.H2 ?? 0) > (r.minus.H2 ?? 0);
+  if ((her.H2 ?? 0) > 0.5 && (her.O2 ?? 0) > 0.5) w.meldSjelden(`knall:${e.v.id}`, 600, 'fare', 'Polene er byttet mens det var gass i rørene. Nå blandes hydrogen og oksygen i samme rør, og det er knallgass. Slipp ut gassen og begynn på nytt.', e.v.id);
+}
 /** Gass som slipper elektroden og stiger opp i armen eller gassrommet. */
 function stig(w: World, e: Elektrode, g: 'O2' | 'H2' | 'Cl2', n: number): void {
   const s = e.v.mix.state, T = s.T, mL = ((n * Rbar * T) / (w.P - psatVann(T))) * 1000;
-  if (e.ror) e.v.state[e.ror] = Math.min(50, e.v.state[e.ror] + mL); else if (!iArm(w, e.v, e.arm, g, n)) s.gas[g] = (s.gas[g] ?? 0) + n;
+  if (e.ror) iHofmann(w, e, g, mL); else if (!iArm(w, e.v, e.arm, g, n)) s.gas[g] = (s.gas[g] ?? 0) + n;
   const b = ((w.rt(e.v.id).mem.elGass ??= {})[e.node] ??= {}); b[g] = (b[g] ?? 0) + mL;
 }
 
@@ -294,7 +339,7 @@ function meldHalvreaksjon(w: World, e: Elektrode, l: Ledd): void {
   const oks = l.I > 0, mem = w.rt(e.o.id).mem, k = `${l.c.id}|${oks}|${e.node}`, sett = (mem.meldt ??= {});
   if (w.t - (sett[k] ?? -1e9) < 120) { sett[k] = w.t; return; }
   sett[k] = w.t;
-  const [ox, red] = l.c.id.split('/'), pH = e.v.mix.pH ?? 7, pol = oks ? 'anoden' : 'katoden', koblet = Math.abs(e.I) > 0.2 * Math.abs(l.I);
+  const [ox, red] = l.c.id.split('/'), pH = e.v.mix.pH ?? 7, pol = oks ? 'anoden' : 'katoden', koblet = Math.abs(e.I) > 0.2 * Math.abs(l.I) && e.I * l.I > 0; // et metall kan også løses på katoden, når det er for uedelt for løsningen
   const [v, h] = l.c.ligning.split(' → ');
   let lign = oks ? `${h} → ${v}` : l.c.ligning, tekst: string, sted = koblet ? pol : 'metallet';
   if (l.c === H2) { if (oks) tekst = `Hydrogen oksideres ved ${sted}.`; else { tekst = `Det bobler av hydrogengass ved ${sted}.`; if (pH > 5) lign = '2H₂O + 2e⁻ → H₂ + 2OH⁻'; } }
@@ -302,8 +347,9 @@ function meldHalvreaksjon(w: World, e: Elektrode, l: Ledd): void {
   else if (l.c.red[`s:${red}`] && l.c.ox[`aq:${ox}`]) { const n = NAVN[red] ?? substance.get(red)?.navn ?? red; tekst = oks ? `${stor(n)} løses opp${koblet ? ` ved ${pol}` : ''}.` : `${stor(n)} avsettes på ${koblet ? pol : 'metallet'}.`; }
   else if (oks && NAVN[ox]) tekst = `Det dannes ${NAVN[ox]} ved ${pol}.`;
   else { const n = (r: Record<string, number>) => { const k = Object.keys(r).find((q) => q !== 'H2O' && q !== 'aq:H+')!, i = k.slice(k.indexOf(':') + 1); return component.get(i)?.navn ?? substance.get(i)?.navn ?? i; }, a = n(l.c.ox), b = n(l.c.red); tekst = oks ? `${stor(b)} oksideres til ${a} ved ${sted}.` : `${stor(a)} reduseres til ${b} ved ${sted}.`; }
-  w.kjemi(e.v.id, { t: w.t, kind: 'reaksjon', id: `elektrode:${l.c.id}:${oks ? 'oks' : 'red'}`, navn: oks ? 'Oksidasjon ved anoden' : 'Reduksjon ved katoden', ligning: lign, tekst, type: ['redoks', 'elektrolyse'],
-    forklaring: oks ? 'Ved anoden avgis det elektroner. Det er oksidasjon.' : 'Ved katoden tas det opp elektroner. Det er reduksjon.' });
+  w.kjemi(e.v.id, { t: w.t, kind: 'reaksjon', id: `elektrode:${l.c.id}:${oks ? 'oks' : 'red'}`, navn: `${oks ? 'Oksidasjon' : 'Reduksjon'} ${koblet ? `ved ${pol}` : 'på metallet'}`, ligning: lign, tekst, type: ['redoks', 'elektrolyse'],
+    forklaring: koblet ? (oks ? 'Ved anoden avgis det elektroner. Det er oksidasjon.' : 'Ved katoden tas det opp elektroner. Det er reduksjon.')
+      : `${oks ? 'Metallet avgir elektroner. Det er oksidasjon.' : 'Her tas det opp elektroner. Det er reduksjon.'} Oksidasjon og reduksjon skjer på samme metall, uten at elektronene går gjennom ledningen.` });
 }
 
 /**
@@ -389,13 +435,13 @@ function elektrodene(w: World, k: Krets, dt: number): void {
   }
 
   // Gassbobler ved elektrodene, mL/s
+  for (const e of k.el) if (e.ror) e.o.state.H2mLs = e.o.state.O2mLs = 0;
   const sett = new Set<ObjId>();
   for (const e of k.el) {
     if (e.o.type === 'elektrode') e.o.state.gass = null;
     const g: Record<string, number> = w.rt(e.v.id).mem.elGass?.[e.node] ?? {}, x = { sub: '', mLs: 0 };
     for (const q in g) { if (!x.sub || g[q] > g[x.sub]) x.sub = q; x.mLs += g[q] / dt; }
-    if (x.mLs > 2e-5) { if (e.o.type === 'elektrode') e.o.state.gass = x; else e.o.state[e.ror === 'H2mL' ? 'H2mLs' : 'O2mLs'] = x.mLs; }
-    else if (e.ror) e.o.state[e.ror === 'H2mL' ? 'H2mLs' : 'O2mLs'] = 0;
+    if (x.mLs > 2e-5) { if (e.o.type === 'elektrode') e.o.state.gass = x; else e.o.state[x.sub === 'H2' ? 'H2mLs' : 'O2mLs'] = x.mLs; }
     sett.add(e.v.id);
   }
   for (const id of sett) {

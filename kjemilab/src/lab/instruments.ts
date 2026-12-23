@@ -6,7 +6,7 @@ import type { RGB } from '../chem/types.ts';
 import { kapasitet, profilAv, tommasse, utstyr } from './catalog.ts';
 import { oppsamlet } from './gasflow.ts';
 import { klem } from './geom.ts';
-import { STARTLINJE } from './kromatografi.ts';
+import { STARTLINJE, visUV, type Flekk } from './kromatografi.ts';
 import type { Avlesning, LabObject, ObjId } from './types.ts';
 import type { World } from './world.ts';
 
@@ -141,6 +141,7 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
       }
       case 'stoppeklokke': if (s.gar) s.tid += dt; break;
       case 'kromatografipapir': case 'tlcplate': { // Washburn: h² = K·t
+        if (s.flekker?.some((f: Flekk) => f.uv)) { const l = w.worldPose(o.id).pos; visUV(s.flekker, [...w.objects.values()].some((u) => u.type === 'uvlampe' && u.state.pa && Math.hypot(...w.worldPose(u.id).pos.map((v, i) => v - l[i])) < 0.35)); }
         const p = proveFor(w, o), maks = utstyr(o.type).hoyde * 100 - 1;
         if (!p || s.front >= maks) break;
         if ((s.flekker ?? []).length && (w.niva(p) - (profilAv(p)?.inner[0][1] ?? 0) * 0.01) * 100 > STARTLINJE + 0.1) { s.flekker = []; w.melding('advarsel', 'Startlinja står under løpemidlet, så fargestoffene løste seg ut i glasset. Bruk mindre løpemiddel, høyst 1 cm i bunnen.', o.id); }

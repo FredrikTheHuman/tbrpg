@@ -103,3 +103,24 @@ describe('gass over elektrodene', { timeout: 120000 }, () => {
   });
   it('lagret elektrolyse fortsetter likt', () => { const l = vann(['reagensror']); l.w.step(20); const w = new World(); w.restore(l.w.serialize()); l.w.step(20); w.step(20); expect(w.reading('rc')!.verdi!).toBeCloseTo(l.w.reading('rc')!.verdi!, 1); expect(w.objects.get('s')!.state.I).toBeCloseTo(S(l, 's').I, 2); });
 });
+
+describe('motstand, diffusjon og gassfilm ved elektrodene', { timeout: 120000 }, () => {
+  const kilde = (l: Lab, U: number, Imaks: number) => l.ta('stromforsyning', 's', -0.4, 0, undefined, { state: { U, Imaks, pa: true } });
+  it('Hofmann-elektrodene har hver sin gassfilm, så all strømmen blir til gass', () => {
+    const l = lagLab(); l.ta('hoffmannapparat', 'h', 0, 0, [{ sub: 'Na2SO4', M: 0.5, mL: 150 }]); kilde(l, 12, 1); rekke(l, 's.pluss', 'h.pluss', 's.minus', 'h.minus');
+    let Q = 0; for (let i = 0; i < 600; i++) { l.w.step(1); Q += S(l, 's').I; }
+    const n = Q / 2 / F, f = S(l, 'h').H2mL / (n * 24600); expect(f).toBeGreaterThan(0.96); expect(f).toBeLessThan(1.03);
+    expect([...l.w.hendelser.keys()].join()).not.toContain('H+/H2:oks');
+  });
+  it('kobberklorid i åpent glass: 0,25 A ved 5 V, og nesten all strømmen gir kobber', () => {
+    const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'CuCl2_2H2O', M: 0.5, mL: 100 }], { storrelse: '250' }); el(l, 'an', 'karbonstav', 'b'); el(l, 'ka', 'karbonstav', 'b'); kilde(l, 5, 0.25); rekke(l, 's.pluss', 'an.klemme', 's.minus', 'ka.klemme');
+    let Q = 0; for (let i = 0; i < 300; i++) { l.w.step(2); Q += S(l, 's').I * 2; }
+    expect(S(l, 's').I).toBeGreaterThan(0.24); expect(S(l, 'ka').belegg.Cu / (Q / 2 / F)).toBeGreaterThan(0.95);
+  });
+  it('nikkel er passivt i kobbersulfat, men løses som anode i nikkelbad', () => {
+    const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'CuSO4_5H2O', M: 0.5, mL: 200 }, { sub: 'H2SO4', M: 1, mL: 10 }], { storrelse: '250' }); l.ta('elektrode', 'ni', 0.4, 0, undefined, { state: { sub: 'Ni' } }); l.gjor({ a: 'plasser', id: 'ni', i: 'b' }); l.w.step(600);
+    expect(l.mix('b').mol('aq:Ni+2')).toBeLessThan(5e-6);
+    const n = lagLab(); n.ta('begerglass', 'b', 0, 0, [{ sub: 'NiSO4', M: 1, mL: 80 }]); n.ta('elektrode', 'ni', 0.4, 0, undefined, { state: { sub: 'Ni' } }); n.gjor({ a: 'plasser', id: 'ni', i: 'b' }); el(n, 'cu', 'kobberplate', 'b'); kilde(n, 3, 0.05); rekke(n, 's.pluss', 'ni.klemme', 's.minus', 'cu.klemme');
+    const m0 = S(n, 'ni').masse ?? 0; n.w.step(1); const m1 = S(n, 'ni').masse; n.w.step(300); expect(m0 || m1).toBeGreaterThan(S(n, 'ni').masse + 0.8 * (0.05 * 300 / 2 / F) * 58.69);
+  });
+});

@@ -186,7 +186,7 @@ function papir(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity
       } else {
         const p = (k: string) => i.mix.conc(`g:${k}`);
         if (p('Cl2') > 5e-4) { v.state.farge = '#efe8da'; v.state.pH = null; meld(w, act, i, ['test-klor', 'test-indikatorpapir'], 'Det fuktige papiret blekes. Gassen er klor.', { forklaring: 'Klor løser seg i vannet på papiret og danner hypoklorsyre, som ødelegger fargestoffet.' }); return false; }
-        const pH = p('NH3') > 5e-5 ? 10.8 : p('HCl') > 5e-5 || p('SO2') > 2e-4 || p('NO2') > 2e-4 ? 2 : p('CO2') > 0.2 ? 5.4 : 7;
+        const pH = p('NH3') > 5e-5 ? 10.8 : p('HCl') > 5e-5 || p('HBr') > 5e-5 || p('HI') > 5e-5 || p('SO2') > 2e-4 || p('NO2') > 2e-4 ? 2 : p('CO2') > 0.2 ? 5.4 : 7;
         svar(w, act, v, i, pH, 'Gassen');
       }
     }

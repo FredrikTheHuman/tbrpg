@@ -87,7 +87,7 @@ const forsaapning = (fett: keyof typeof FETTSYRE, fase: 's' | 'org'): KineticRea
     rate: (x) => {
       if (x.pH < 11 || !vaat(x) || (fase === 's' && x.T < C(60))) return 0;
       const et = klem(x.n('aq:etanol') / x.V / 5), saape = met(x.n('aq:oleat-') + x.n('aq:stearat-'), 0.02 * x.V);
-      return 3e-5 * x.n(F) * Math.min(tot(x, 'aq:Na+') + tot(x, 'aq:K+'), cOH(x) * 1.5, 8) * (1 + 8 * et) * (1 + 3 * saape) * (0.3 + x.stir) * x.arr(55);
+      return 3e-5 * x.n(F) * Math.min(tot(x, 'aq:Na+') + tot(x, 'aq:K+'), cOH(x) * 1.5, 8) * (1 + 8 * et) * (1 + 3 * saape) * (0.3 + x.stir) * x.arr(55) * 2;
     },
     observasjon: 'Blandingen tykner og blir jevn etter hvert som fettet omdannes. Den skummer når man rister den med vann.',
     forklaring: 'Fett er en triester av glyserol og fettsyrer. Lut hydrolyserer esterbindingene, og det dannes glyserol og fettsyresalter, altså såpe. Med mettet NaCl-løsning felles såpen ut (utsalting).',
@@ -192,7 +192,7 @@ const paavisning: KineticReaction[] = RED.flatMap(({ a, ut, vann, k, penInn, pen
       id: 'tollens-' + a, navn: `Tollens prøve (sølvspeil) med ${a}`, type: ['redoks', 'felling'],
       stoich: { [A]: -1, 'aq:Ag(NH3)2+': -2, 'aq:OH-': -3, ...ut, 's:Ag': 2, 'aq:NH3': 4, H2O: vann - 1 }, krever: [A, 'aq:Ag(NH3)2+'],
       ...pas(penInn, { ligning: `${penInn} + 2Ag(NH₃)₂⁺(aq) + 3OH⁻(aq) → ${penUt} + 2Ag(s) + 4NH₃(aq) + 2H₂O(l)` }),
-      rate: (x) => 3e-3 * 0.5 * k * x.V * x.c('aq:Ag(NH3)2+') * 2 * x.c(A) * terskel(x.pH, 9.8, 0.25) * (1 + 3 * met(cOH(x), 0.05)) * x.arr(80),
+      rate: (x) => 3e-3 * 0.5 * k * x.V * x.c('aq:Ag(NH3)2+') * 2 * x.c(A) * terskel(x.pH, 9.2, 0.3) * (1 + 3 * met(cOH(x), 0.05)) * x.arr(80),
       observasjon: 'Løsningen mørkner først. Etter et par minutter i lunkent vannbad legger det seg et blankt sølvspeil på innsiden av glasset.',
       forklaring: 'Diamminsølv(I)-ionet reduseres til sølv, og aldehydet oksideres til karboksylat. Sølvet fester seg til rent glass som et speil. Ketoner gir negativ prøve.',
       effekter: { form: 'belegg' }, fare: 'Tollens reagens må lages rett før bruk og surgjøres etterpå. Det kan danne eksplosivt sølvnitrid når det står.',
@@ -241,6 +241,17 @@ const umettet: KineticReaction[] = [
     rate: (x) => (x.lys < 0.35 ? 0 : 4e-3 * Math.pow(x.lys, 1.2) * x.n('org:Br2') * met(x.c('org:heksan'), 1)),
     observasjon: 'I mørke skjer ingenting. I sterkt lys blekner bromfargen langsomt, og det stiger opp en sur gass som farger fuktig lakmuspapir rødt.',
     forklaring: 'Lyset spalter Br₂ i radikaler som bytter ut et H-atom i alkanet. Det er en substitusjon, og HBr er biprodukt. I praksis dannes en blanding av 1-, 2- og 3-bromheksan.', fare: 'Brom er giftig og etsende. Avtrekk og hansker.',
+  }),
+  rx({
+    id: 'brom-sykloheksan-lys', navn: 'Brom og sykloheksan i lys', type: ['organisk'], stoich: { 'org:sykloheksan': -1, 'org:Br2': -1, 'org:bromsykloheksan': 1, 'g:HBr': 1 },
+    rate: (x) => (x.lys < 0.35 ? 0 : 4e-3 * Math.pow(x.lys, 1.2) * x.n('org:Br2') * met(x.c('org:sykloheksan'), 1)),
+    observasjon: 'I mørke skjer ingenting. I sterkt lys blekner bromfargen langsomt, og det stiger opp en sur gass som farger fuktig lakmuspapir rødt.',
+    forklaring: 'Lyset spalter Br₂ i radikaler som bytter ut et H-atom i sykloheksanet. Det er en substitusjon, og HBr er biprodukt.', fare: 'Brom er giftig og etsende. Avtrekk og hansker.',
+  }),
+  rx({
+    id: 'brom-triolein', navn: 'Brom og umettet fett', type: ['organisk'], stoich: { 'org:triolein': -1, 'org:Br2': -3, 'org:heksabromtriolein': 1 },
+    rate: (x) => (5 / 3) * x.Vorg * x.c('org:Br2') * 3 * x.c('org:triolein') * (0.1 + x.stir),
+    observasjon: 'Bromfargen forsvinner når oljen ristes med bromvannet.', forklaring: 'Fettsyrekjedene i oljen har dobbeltbindinger, og hver av dem adderer ett Br₂. Jo mer umettet fettet er, desto mer brom (eller jod) tar det opp. Det er grunnlaget for jodtallet.',
   }),
   rx({
     id: 'baeyer-eten', navn: 'Baeyers prøve med eten', type: ['redoks', 'organisk', 'felling'], stoich: { 'aq:eten': -3, 'aq:MnO4-': -2, H2O: -4, 'aq:etan-1,2-diol': 3, 's:MnO2': 2, 'aq:OH-': 2 }, krever: ['aq:eten', 'aq:MnO4-'],
@@ -417,7 +428,7 @@ const farger: KineticReaction[] = [
   rx({
     id: 'luminol', navn: 'Luminol lyser', type: ['luminescens', 'redoks'], stoich: { 'aq:luminol': -1, 'aq:H2O2': -2, 'aq:OH-': -2, 'aq:aminoftalat-2': 1, 'aq:N2': 1, H2O: 4 }, krever: ['aq:luminol', 'aq:H2O2'],
     rate: (x) => {
-      const k = tot(x, 'aq:Fe(CN)6-3') + 0.6 * tot(x, 'aq:Cu+2') + 0.4 * tot(x, 'aq:Fe+3') + 0.4 * tot(x, 'aq:ClO-') + 0.3 * tot(x, 'aq:MnO4-') + (x.n('s:Fe(OH)3') > 0 ? 2e-4 : 0) + (x.n('s:Cu(OH)2') > 0 ? 3e-4 : 0);
+      const k = tot(x, 'aq:Fe(CN)6-3') + 0.6 * tot(x, 'aq:Cu+2') + 0.4 * tot(x, 'aq:Fe+3') + 0.4 * tot(x, 'aq:ClO-') + 0.3 * tot(x, 'aq:MnO4-') + (x.n('s:Fe(OH)3') > 0 ? 2e-4 : 0) + (x.n('s:Cu(OH)2') > 0 ? 3e-4 : 0) + (x.n('s:Cu2(OH)2CO3') > 1e-6 ? 4e-3 : 0); // nyfelt kobberkarbonat er en svært finfordelt katalysator
       return k < 1e-8 ? 0 : 1000 * x.V * tot(x, 'aq:luminol') * Math.min(tot(x, 'aq:H2O2'), 0.1) * Math.min(k, 5e-3) * terskel(x.pH, 9.3, 0.4) * x.arr(30);
     },
     observasjon: 'I mørket ser man et klart, blått lys som avtar i løpet av et par minutter. Løsningen blir ikke varm.', forklaring: 'Hydrogenperoksid oksiderer luminol til 3-aminoftalat i en eksitert tilstand, som sender ut blått lys (425 nm). Det kalles kjemiluminescens. Jern- og kobberioner er katalysatorer, også jernet i blod.', effekter: { lys: { farge: '#4a78ff', styrke: 150 } },

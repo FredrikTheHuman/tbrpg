@@ -146,12 +146,28 @@ export function stoppMotGlass(w: World, kl: LabObject): void {
 /** Dreier klemma om stanga. */
 export function settSving(kl: LabObject, grader: number): void { kl.state.sving = grader; kl.rotY = klemmeRotY(kl.type) + (grader * Math.PI) / 180; }
 
-/** Minste avstand mellom to elektroder i samme glass før de regnes for å berøre hverandre, m. */
-const BERORING = 0.004;
+type P2 = [number, number];
+const FLATE = new Set(['strimmel', 'plate']);
+const erFlat = (e: LabObject) => FLATE.has(e.storrelse ?? 'strimmel') && e.state.sub !== 'C';
+/** Elektroden sett ovenfra: linja fra kant til kant, og halve tykkelsen. En rund stang er et punkt med radius. */
+function omriss(w: World, e: LabObject): { a: P2; b: P2; t: number } {
+  const P = w.worldPose(e.id), h = elektrodeBredde(e.state.sub, e.storrelse), [x, , z] = P.pos;
+  if (!erFlat(e)) return { a: [x, z], b: [x, z], t: h };
+  const r = rot(P.quat, w.spor(e)?.kind === 'i' ? [0, 0, h] : [h, 0, 0]); // i et glass henger den bøyd over kanten, med flaten mot midten
+  return { a: [x - r[0], z - r[2]], b: [x + r[0], z + r[2]], t: 0.0005 };
+}
+/** Korteste avstand mellom to linjestykker. */
+function linjeavstand(a: P2, b: P2, c: P2, d: P2): number {
+  const s = (p: P2, q: P2, r: P2) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  if (s(a, b, c) * s(a, b, d) < 0 && s(c, d, a) * s(c, d, b) < 0) return 0;
+  const til = (p: P2, u: P2, v: P2) => { const x = v[0] - u[0], y = v[1] - u[1], L = x * x + y * y, t = L ? klem(((p[0] - u[0]) * x + (p[1] - u[1]) * y) / L, 0, 1) : 0; return Math.hypot(u[0] + t * x - p[0], u[1] + t * y - p[1]); };
+  return Math.min(til(a, c, d), til(b, c, d), til(c, a, b), til(d, a, b));
+}
+/** Står to elektroder så tett at metallet berører hverandre? */
 export function berorer(w: World, a: LabObject, b: LabObject): boolean {
   if (a.state.krok || b.state.krok || a.parent?.id === b.parent?.id) return false; // sporene holder dem fra hverandre
-  const p = w.worldPose(a.id).pos, q = w.worldPose(b.id).pos;
-  return Math.hypot(p[0] - q[0], p[2] - q[2]) < BERORING;
+  const p = omriss(w, a), q = omriss(w, b);
+  return linjeavstand(p.a, p.b, q.a, q.b) < p.t + q.t + 0.0008;
 }
 /**
  * Sving klemma så elektroden henger over nærmeste glass, og minst 2,4 cm fra elektrodene som er der fra før.
@@ -159,6 +175,7 @@ export function berorer(w: World, a: LabObject, b: LabObject): boolean {
  */
 export function ordneElektrode(w: World, kl: LabObject): void {
   const e = elektrodeI(w, kl); if (!e) return;
+  e.rotY = erFlat(e) ? Math.PI / 2 : 0; // klemma griper om flatene, så to plater på samme stativ står med flatene mot hverandre
   const S = w.worldPose(kl.id).pos;
   const P0 = w.worldPose(e.id).pos, R = Math.hypot(P0[0] - S[0], P0[2] - S[2]), v0 = Math.atan2(P0[0] - S[0], P0[2] - S[2]), s0 = (kl.state.sving as number) ?? 0;
   const andre = [...w.objects.values()].filter((x) => x.type === 'elektrode' && x !== e && x.parent).map((x) => w.worldPose(x.id).pos), b = elektrodeBredde(e.state.sub, e.storrelse);
@@ -166,7 +183,8 @@ export function ordneElektrode(w: World, kl: LabObject): void {
   for (let s = -75; s <= 75; s++) {
     const v = v0 + ((s - s0) * Math.PI) / 180, p: Vec3 = [S[0] + R * Math.sin(v), P0[1], S[2] + R * Math.cos(v)], c = karUnder(w, p);
     if (!c) continue;
-    const C = w.worldPose(c.id).pos, fri = rRand(profilAv(c)!) - Math.hypot(p[0] - C[0], p[2] - C[2]) - b, d = Math.min(1, ...andre.map((q) => Math.hypot(q[0] - p[0], q[2] - p[2])));
+    const C = w.worldPose(c.id).pos, ut = (r: number) => Math.hypot(p[0] + r * Math.sin(v) - C[0], p[2] + r * Math.cos(v) - C[2]);
+    const fri = rRand(profilAv(c)!) - (erFlat(e) ? Math.max(ut(b), ut(-b)) : ut(0) + b), d = Math.min(1, ...andre.map((q) => Math.hypot(q[0] - p[0], q[2] - p[2])));
     if (fri < 0.002) continue;
     const k = Math.abs(s - s0) + (d < 0.024 ? 1e4 * (0.024 - d) + 50 : 0);
     if (k < kost) { kost = k; best = s; }

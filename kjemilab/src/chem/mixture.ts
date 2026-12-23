@@ -280,7 +280,7 @@ export class Mixture {
     }
     if (d.fase === 'g') { s.gas[d.id] = (s.gas[d.id] ?? 0) + n; return; }
     if (d.fase === 'l' && d.id !== 'H2O' && !d.metallisk && !form) { s.org[d.id] = (s.org[d.id] ?? 0) + n; return; }
-    const f = form ?? d.former[0] ?? (d.fase === 'l' ? 'biter' : 'pulver');
+    const f = (form && form in FLATE ? form : undefined) ?? d.former[0] ?? (d.fase === 'l' ? 'biter' : 'pulver');
     this.leggFast({ sub: d.id, mol: n, form: f, area: flate(i, f, n * i.M), susp: 0, smeltet: d.fase === 'l' && d.metallisk ? true : undefined });
   }
 

@@ -195,6 +195,8 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         rate = K_FLATE * kv * x.area(f.fast) * cm * (0.4 + 0.6 * x.stir) * x.arr(18);
         if (f.metall) {
           rate *= passivering(f.metall, x);
+          // Offeranode: sink eller magnesium i kontakt med jernet gir fra seg elektronene i stedet.
+          if (f.metall === 'Fe' && a.id === 'Fe(CN)6-3/-4' && (x.n('s:Zn') > 0 || x.n('s:Mg') > 0)) rate *= 0.02;
           // Kobberoverflaten på jern/sink er porøs: beskytter litt etter hvert, men stopper ikke reaksjonen.
           if (f.avsatt) rate /= 1 + x.n('s:' + f.avsatt) / (3e-5 * Math.max(x.area(f.metall), 0.01)) * 0.1;
         }

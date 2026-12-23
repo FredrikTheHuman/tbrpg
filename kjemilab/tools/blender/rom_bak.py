@@ -98,20 +98,69 @@ def utvid(me, inv, vi, s, steg=10):
         mørk &= ~q
     print('skjulte hjørner', n0, 'igjen', mørk.sum()); return s
 
-def jevn(me, inv, nn, s, runder=2):
-    """Demper støy i hjørnelyset: snitt med naboer langs kantene som peker omtrent samme vei og ikke er mye lysere eller mørkere."""
-    st = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_start', st); nl = np.empty(len(st), np.int32); me.polygons.foreach_get('loop_total', nl)
-    neste = np.arange(len(inv)) + 1; neste[st + nl - 1] = st; e = np.concatenate([np.stack([inv, inv[neste]], 1), np.stack([inv[neste], inv], 1)]); e = np.unique(e, axis=0); N = np.zeros((len(s), 3)); np.add.at(N, inv, nn); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-    i, j = e[:, 0], e[:, 1]; wn = np.clip((N[i] * N[j]).sum(1) - .55, 0, None) / .45
-    for _ in range(runder):
-        L = s.mean(1) + 1e-6; w = wn * np.exp(-(np.log(L[i] / L[j]) / .5) ** 2); tot = 1 + np.bincount(i, w, len(s)); s = np.stack([(s[:, k] + np.bincount(i, w * s[j, k], len(s))) / tot for k in range(3)], 1)
+def _geo(me):
+    """Nett som numpy: hjørner, normaler per flate, start og antall per flate."""
+    n = len(me.loops); vi = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', vi); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co)
+    st = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_start', st); lt = np.empty(len(st), np.int32); me.polygons.foreach_get('loop_total', lt); no = np.empty(len(st) * 3, np.float32); me.polygons.foreach_get('normal', no)
+    return vi, co.reshape(-1, 3), no.reshape(-1, 3), st, lt
+
+def raster(me, px, cm=.9):
+    """Romposisjon, normal og dekning for hver piksel i lysmappet, og hvilke piksler som hører til en flate på rundt én piksels bredde. Lånte faser (urimelig liten UV) hoppes over."""
+    vi, co, no, st, lt = _geo(me); uv = np.empty(len(vi) * 2, np.float32); me.uv_layers['Lys'].data.foreach_get('uv', uv); U = uv.reshape(-1, 2).astype(np.float64) * px - .5; tett = px / 2048 * 100 / cm
+    P, N, M = np.zeros((px, px, 3), np.float32), np.zeros((px, px, 3), np.float32), np.zeros((px, px), bool); smale_ = []; Q = M.copy()
+    for f in range(len(st)):
+        L = np.arange(st[f], st[f] + lt[f]); X = co[vi[L]]
+        for k in range(1, len(L) - 1):
+            a, b, c = U[L[0]], U[L[k]], U[L[k + 1]]; q = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            if abs(q) < .02 or abs(q) < .01 * np.linalg.norm(np.cross(X[k] - X[0], X[k + 1] - X[0])) * tett ** 2: continue
+            T = np.array([a, b, c]); X3 = np.array([X[0], X[k], X[k + 1]]); kant = np.linalg.norm(T - T[[1, 2, 0]], axis=1)
+            if abs(q) < 1.5 * kant.max(): smale_.append((T, X3, (int(kant.argmin()) + 2) % 3, kant.max(), f))
+            lo = np.maximum(np.ceil(np.minimum(np.minimum(a, b), c) - 1e-3), 0).astype(int); hi = np.minimum(np.floor(np.maximum(np.maximum(a, b), c) + 1e-3), px - 1).astype(int)
+            if (hi < lo).any(): continue
+            gx, gy = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1)); u = ((gx - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (gy - a[1])) / q; v = ((b[0] - a[0]) * (gy - a[1]) - (gx - a[0]) * (b[1] - a[1])) / q
+            i = (u >= -.002) & (v >= -.002) & (u + v <= 1.002); y, x = gy[i], gx[i]; u, v = u[i][:, None], v[i][:, None]; P[y, x] = X[0] * (1 - u - v) + X[k] * u + X[k + 1] * v; N[y, x] = no[f]; M[y, x] = True; Q[y, x] = abs(q) < 2.5 * kant.max()
+    for T, X3, i, l, f in smale_:       # smalere enn en piksel: følg flaten på langs og ta pikslene den streifer
+        t = np.repeat(np.linspace(0, 1, int(l * 2) + 2), 3)[:, None]; r = np.tile([0, .5, 1], len(t) // 3)[:, None]; j, k = (i + 1) % 3, (i + 2) % 3; g = lambda Q: Q[i] * (1 - t) + (Q[j] * (1 - r) + Q[k] * r) * t
+        x, y = np.clip(np.round(g(T)), 0, px - 1).astype(int).T; ny = ~M[y, x]; P[y[ny], x[ny]] = g(X3)[ny]; N[y[ny], x[ny]] = no[f]; M[y[ny], x[ny]] = Q[y[ny], x[ny]] = True
+    return P, N, M, Q
+
+def smale(M, R):
+    """Piksler på øyer der en rute på 2R + 1 ikke får plass."""
+    def boks(m, R): s = np.pad(np.cumsum(np.cumsum(np.pad(m.astype(np.int64), R), 0), 1), ((1, 0), (1, 0))); k = 2 * R + 1; return s[k:, k:] - s[:-k, k:] - s[k:, :-k] + s[:-k, :-k]
+    return M & (boks(boks(M, R) == (2 * R + 1) ** 2, R) == 0)
+
+def romlys(P, N, L, P2, N2, h):
+    """Lyset rundt punktene P2, slått opp i et grovt romgitter av de sikre punktene: seks retninger per rute, trilineært. nan der ingen er i nærheten."""
+    def deler(P, N):
+        x = P / h + 512; b = np.floor(x).astype(np.int64); f = x - b
+        for c in range(8):
+            e = np.array([c & 1, c >> 1 & 1, c >> 2]); w = np.prod(np.where(e, f, 1 - f), 1); y = b + e; k = (y[:, 0] * 1024 + y[:, 1]) * 1024 + y[:, 2]
+            for a in range(3): yield k * 6 + a * 2 + (N[:, a] > 0), w * N[:, a] ** 2
+    K, W = zip(*deler(P, N)); K = np.concatenate(K); W = np.concatenate(W); nk, I = np.unique(K, return_inverse=True); I = I.ravel(); w = np.bincount(I, W); S = np.stack([np.bincount(I, W * np.tile(L[:, k], 24)) for k in range(3)], 1); ut, tot = np.zeros((len(P2), 3)), np.zeros(len(P2))
+    for k, v in deler(P2, N2): i = np.minimum(np.searchsorted(nk, k), len(nk) - 1); ok = nk[i] == k; ut += (v * ok)[:, None] * S[i]; tot += v * ok * w[i]
+    return np.where(tot[:, None] > .5, ut / np.maximum(tot, 1e-9)[:, None], np.nan)
+
+def romglatt(P, N, L, G, h, plan, dl=(2.5, 1.2, .7), kast=4):
+    """Glatter lyset i romkoordinater: bilateralt gitter over (retning, plan, u, v, log lys), snitt over tilfeldig forskjøvne gitter.
+
+    Naboer hentes fra alle øyer i samme plan. h = maskevidde i meter, plan = tykkelsen på ett plan, dl = maskevidde i blendertrinn per runde."""
+    r = np.random.default_rng(1); q = np.round(N * 4).astype(np.int64); enhet = lambda x: x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-9)
+    n = enhet(q.astype(np.float64)); u = enhet(np.cross(np.where(np.abs(n[:, 1:2]) < .9, np.array([[0, 1., 0]]), np.array([[1., 0, 0]])), n)); v = np.cross(n, u)
+    pu, pv, pn = (P * u).sum(1) / h, (P * v).sum(1) / h, (P * n).sum(1) / plan; ret = (q[:, 0] + 4) * 81 + (q[:, 1] + 4) * 9 + q[:, 2] + 4; s = L
+    for d in dl:
+        g = np.log2(np.maximum(G.mean(1), 1e-6)) / d; tot = np.zeros(s.shape)
+        for _ in range(kast):
+            o = r.random(4); x = np.stack([pu + o[0], pv + o[1], g + o[2]], 1) + 4096; b = np.floor(x).astype(np.int64); f = x - b; pl = np.floor(pn + o[3]).astype(np.int64) + 4096; K, W = [], []
+            for c in range(8): e = np.array([c & 1, c >> 1 & 1, c >> 2]); W.append(np.prod(np.where(e, f, 1 - f), 1)); y = b + e; K.append((((ret * 8192 + pl) * 8192 + y[:, 0]) * 8192 + y[:, 1]) * 64 + (y[:, 2] & 63))
+            _, I = np.unique(np.concatenate(K), return_inverse=True); I = I.ravel(); W = np.concatenate(W); m = I.max() + 1; w = np.maximum(np.bincount(I, W, m), 1e-9)
+            for k in range(3): tot[:, k] += (W * (np.bincount(I, W * np.tile(s[:, k], 8), m) / w)[I]).reshape(8, -1).sum(0)
+        G = s = (tot / kast).astype(np.float32)
     return s
 
 def bak(sc, modus, px, spp, hva, ARB, UT, lagre_exr):
     k = 'dag' if modus == 'dag' else 'morkt'; G = 1 if modus == 'dag' else 128      # gevinst: DWAA er for grov for de små verdiene i mørket
     if 'A' in hva:
-        o = bpy.data.objects['rom_A']; im = _bilde(o, 'lysA', px, px, 'Lys'); _bak(sc, o, spp); a = _pix(im); np.save(f'{ARB}/lys_A_{k}.npy', a.astype(np.float16)); _rydd(o)
-        lagre_exr(f'{UT}/rom-lys-{k}.exr', np.maximum(denoise(a, a[..., 3] > .5, ARB), 0) * G, 90 if G == 1 else 80)
+        o = bpy.data.objects['rom_A']; im = _bilde(o, 'lysA', px, px, 'Lys'); _bak(sc, o, spp); a = _pix(im); np.save(f'{ARB}/lys_A_{k}.npy', a.astype(np.float32)); _rydd(o)
     if 'B' in hva:
         o = bpy.data.objects['rom_B']; im = _bilde(o, 'lysB', 1024, 372, 'Plate'); _bak(sc, o, spp); a = _pix(im); lagre_exr(f'{UT}/rom-benk-{k}.exr', np.maximum(denoise(a, a[..., 3] > .5, ARB), 0) * G, 97); print('benk snitt', a[100:270, 200:820, :3].mean((0, 1))); _rydd(o)
     if 'V' in hva:
@@ -120,14 +169,34 @@ def bak(sc, modus, px, spp, hva, ARB, UT, lagre_exr):
         c = me.color_attributes.new('bak', 'FLOAT_COLOR', 'CORNER'); me.color_attributes.active_color = c; _bak(sc, o, spp, 'VERTEX_COLORS'); a = np.empty(len(me.loops) * 4, np.float32); c.data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]
         # samme hjørne + samme normal → samme verdi (sparer hjørner og demper støy)
         vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi); nn = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', nn); q = np.round(nn.reshape(-1, 3) * 8).astype(np.int32)
-        nøkkel = np.column_stack([vi, q]); _, inv = np.unique(nøkkel, axis=0, return_inverse=True); inv = inv.ravel(); s = np.stack([np.bincount(inv, a[:, i]) for i in range(3)], 1) / np.bincount(inv)[:, None]; s = jevn(me, inv, nn.reshape(-1, 3), utvid(me, inv, vi, s)); np.save(f'{ARB}/lys_V_{k}.npy', s[inv]); print('V', len(s), 'unike av', len(a), 'snitt', s.mean(0))
+        nøkkel = np.column_stack([vi, q]); _, inv = np.unique(nøkkel, axis=0, return_inverse=True); inv = inv.ravel(); s = np.stack([np.bincount(inv, a[:, i]) for i in range(3)], 1) / np.bincount(inv)[:, None]; s = utvid(me, inv, vi, s); np.save(f'{ARB}/lys_V_{k}.npy', s[inv]); print('V', len(s), 'unike av', len(a), 'snitt', s.mean(0))
+
+def etterarbeid(modus, ARB, UT, lagre_exr):
+    """Støydemping av ferdig bakt lys. Eget trinn, så det kan gjøres om uten å bake på nytt."""
+    k = 'dag' if modus == 'dag' else 'morkt'; G = 1 if modus == 'dag' else 128; a = np.load(f'{ARB}/lys_A_{k}.npy').astype(np.float32); d = np.maximum(denoise(a, a[..., 3] > .5, ARB), 0)
+    # OIDN trenger noen titalls piksler for å skille støy fra kant. Lister, karmer og rammer glattes i stedet i rommet, ut fra rådataene.
+    P, N, M, Q = raster(bpy.data.objects['rom_A'].data, len(a)); S = smale(M, 10); r, dm = a[M][:, :3], d[M]; r = r * np.minimum(1, 4 * dm.mean(1) / np.maximum(r.mean(1), 1e-9))[:, None]
+    f = np.zeros_like(d); f[M] = romglatt(P[M], N[M], r, dm, .05, .006); d[S] = f[S]
+    # Piksler på flater rundt én piksel brede er ofte ikke bakt selv og kan ha arvet margen fra en lys naboøy. De får aldri være lysere enn lyset rundt dem.
+    v = M & ~Q & (S | (np.random.default_rng(2).random(M.shape) < .2)); rundt = np.full((Q.sum(), 3), np.nan)
+    for h in (.03, .08, .2): i = np.isnan(rundt[:, 0]); rundt[i] = romlys(P[v], N[v], d[v], P[Q][i], N[Q][i], h)
+    i = np.isnan(rundt[:, 0]); e = lambda n: np.full((n, 3), 3 ** -.5); rundt[i] = romlys(P[v], e(v.sum()), d[v], P[Q][i], e(i.sum()), .05)      # ingen med samme retning: snittet av alt rundt
+    x = d[Q]; tak = 1.15 * np.nan_to_num(rundt.mean(1), nan=1e9); d[Q] = x * np.minimum(1, tak / np.maximum(x.mean(1), 1e-9))[:, None]; print('streifet', Q.sum(), 'uten nabo', np.isnan(rundt[:, 0]).sum(), 'dempet', (x.mean(1) > tak).sum())
+    lagre_exr(f'{UT}/rom-lys-{k}.exr', fyll(d, M, 16) * G, 90 if G == 1 else 80); m = np.pad(np.cumsum(np.cumsum(np.pad(M.astype(np.int64), 8), 0), 1), ((1, 0), (1, 0))); nær = m[17:, 17:] - m[:-17, 17:] - m[17:, :-17] + m[:-17, :-17]; print('smale øyer', S.sum(), 'av', M.sum(), 'piksler, bakt uten flate:', ((a[..., 3] > .5) & (nær == 0)).sum())
+    me = bpy.data.objects['rom_V'].data; vi, co, _, st, lt = _geo(me); nn = np.empty(len(vi) * 3, np.float32); me.corner_normals.foreach_get('vector', nn); s = np.load(f'{ARB}/lys_V_{k}.npy').astype(np.float32)
+    # øverste punktrad på radiatorene ligger inne i toppristen og er svart: ta lyset fra raden under
+    L = np.arange(len(vi)); fl = np.repeat(np.arange(len(st)), lt); mi = np.empty(len(st), np.int32); me.polygons.foreach_get('material_index', mi); z = co[vi][:, 2]; rad = (mi == me.materials.find('radiator'))[fl]; topp = z[rad].max()
+    p0, p1 = np.where(L == st[fl], st[fl] + lt[fl] - 1, L - 1), np.where(L == st[fl] + lt[fl] - 1, st[fl], L + 1); under = np.where(z[p0] < z[p1], p0, p1); i = rad & (z > topp - .012) & (z[under] < topp - .05); s[i] = s[under[i]]
+    # lange flater (radiatorribber, lister) har få hjørner langt fra hverandre og trenger videre maske enn flasker og glass
+    neste = np.arange(len(vi)) + 1; neste[st + lt - 1] = st; lang = np.repeat(np.maximum.reduceat(np.linalg.norm(co[vi] - co[vi[neste]], axis=1), st) > .08, lt); X, n = co[vi], nn.reshape(-1, 3)
+    np.save(f'{ARB}/lysg_V_{k}.npy', np.where(lang[:, None], romglatt(X, n, s, s, .14, .02, (1.5, .9)), romglatt(X, n, s, s, .025, .03, (1.5, .9))))
 
 def eksport(ARB, UT):
     vis = [o for o in bpy.data.objects if o.name.startswith(('rom_', 'gardin'))]
     o = bpy.data.objects['rom_V']; me = o.data
     for c in list(me.color_attributes): me.color_attributes.remove(c)
     for k in ('dag', 'morkt'):
-        f = f'{ARB}/lys_V_{k}.npy'; s = np.load(f) * (4 if k == 'morkt' else 1) if os.path.exists(f) else np.full((len(me.loops), 3), .5); at = me.attributes.new('_LYS' + k.upper(), 'FLOAT_VECTOR', 'CORNER'); at.data.foreach_set('vector', np.sqrt(np.clip(s / LMAX, 0, 1)).astype(np.float32).ravel())
+        f = f'{ARB}/lysg_V_{k}.npy'; s = np.load(f) * (4 if k == 'morkt' else 1) if os.path.exists(f) else np.full((len(me.loops), 3), .5); at = me.attributes.new('_LYS' + k.upper(), 'FLOAT_VECTOR', 'CORNER'); at.data.foreach_set('vector', np.sqrt(np.clip(s / LMAX, 0, 1)).astype(np.float32).ravel())
     # benkeplaten og vinduet får enkle materialer her; room.ts bygger de egentlige
     for n in ('benkeplate', 'glass', 'glassrute'):
         m = bpy.data.materials.get(n); m.node_tree.nodes.clear(); b = m.node_tree.nodes.new('ShaderNodeBsdfPrincipled'); u = m.node_tree.nodes.new('ShaderNodeOutputMaterial'); m.node_tree.links.new(b.outputs[0], u.inputs[0])

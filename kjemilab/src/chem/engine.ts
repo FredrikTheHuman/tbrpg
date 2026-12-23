@@ -253,6 +253,7 @@ interface Flyktig { gass: SubstanceId; i: StoffInfo; p: number; n: number; fra: 
 /** Damptrykk over væskene ved T (Raoult med aktivitetskoeffisienter). Speciering og sammensetning regnes som uendret av T. */
 export function damptrykk(m: Mixture, T: number): Flyktig[] {
   const ut: Flyktig[] = [], s = m.state;
+  let nO = 0; for (const k in s.org) nO += s.org[k];
   if (m.harPolar) {
     const { sys, L } = m.losning();
     let sum = L.nw, org = 0;
@@ -271,12 +272,16 @@ export function damptrykk(m: Mixture, T: number): Flyktig[] {
     }
     if (L.nw > 0) { const w = m.db.info('H2O'); ut.push({ gass: 'H2O', i: w, p: (L.nw / sum) * Math.exp(lgw) * psat(w.s, T), n: L.nw, fra: 'vann', id: 'H2O', h2o: 0 }); }
     // Tungtløselige væsker løst i vann (etyletanoat, brom): aktivitet = c/c_metning.
+    // Med etanol eller etansyre i vannet faller aktiviteten mot molbrøken (log-lineært i volumandelen vann).
+    // To faser i likevekt har samme damptrykk over seg, så bare det som er over bidraget fra det upolare laget, regnes med.
+    const fw = Math.min(1, (L.nw * VANN.M) / (L.V * 1000));
     for (let k = 0; k < sys.ns; k++) if (sys.z[k] === 0 && L.n[k] > 1e-12) {
       const sp = m.db.spes.get(sys.species[k])!, i = sp.stoff ? m.db.info(sp.stoff) : null;
-      if (i && i.s.fase === 'l' && !i.blandbar && i.s.kp !== undefined && i.s.aq?.s && !HENRY[i.s.id]) ut.push({ gass: i.s.id, i, p: Math.min(1.2, L.n[k] / L.V / cMett(i, T)) * psat(i.s, T), n: L.n[k], fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
+      if (!i || i.s.fase !== 'l' || i.blandbar || i.s.kp === undefined || !i.s.aq?.s || HENRY[i.s.id]) continue;
+      const iVann = Math.min(1.2, L.n[k] / L.V / cMett(i, T)), a = iVann * Math.pow(Math.min(1, L.n[k] / sum / iVann), 1 - fw), over = a - (nO > 0 ? (s.org[i.s.id] ?? 0) / nO : 0);
+      if (over > 0) ut.push({ gass: i.s.id, i, p: over * psat(i.s, T), n: L.n[k], fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
     }
   }
-  let nO = 0; for (const k in s.org) nO += s.org[k];
   if (nO > 0) for (const k in s.org) { const i = m.db.info(k); const p = i.s.fase === 's' ? 0 : psat(i.s, T); if (p > 0) ut.push({ gass: k, i, p: (s.org[k] / nO) * p, n: s.org[k], fra: 'org', id: k, h2o: 0 }); }
   return ut;
 }
@@ -326,11 +331,14 @@ function koking(m: Mixture, x: Trinn): void {
   const C = m.cp() + e.Cves; let H = 0, tot = 0;
   for (const f of fl) { H += (f.p / p) * (f.i.HfG - f.i.Hf + ((f.i.CpG - f.i.Cp) * (Tb - T0)) / 1000); tot += f.n; }
   let n = ((s.T - Tb) * C) / 1000 / H;
+  // Det samme stoffet i vannfasen og i en upolar film er i likevekt og koker av som ett lager. Ellers ville en tynn film strupe kokingen.
+  const gr = new Map<SubstanceId, { p: number; n: number }>();
+  for (const f of fl) { const g = gr.get(f.gass); if (g) { g.p += f.p; g.n += f.n; } else gr.set(f.gass, { p: f.p, n: f.n }); }
   let del = 1;
-  for (const f of fl) { const q = (n * f.p) / p; if (q > 0.12 * f.n && f.n > 1e-4 * tot) del = Math.min(del, (0.12 * f.n) / q); }
+  for (const g of gr.values()) { const q = (n * g.p) / p; if (q > 0.12 * g.n && g.n > 1e-4 * tot) del = Math.min(del, (0.12 * g.n) / q); }
   n *= del;
   if (!(n > 0)) return;
-  for (const f of fl) { const q = Math.min(f.n, (n * f.p) / p); taVaeske(m, f, q); s.gas[f.gass] = (s.gas[f.gass] ?? 0) + q; }
+  for (const f of fl) { const g = gr.get(f.gass)!, q = Math.min(f.n, (n * g.p * f.n) / (p * g.n)); taVaeske(m, f, q); s.gas[f.gass] = (s.gas[f.gass] ?? 0) + q; }
   x.kokeMol += n; x.aktiv = true;
   m.settEntalpi(x.E);
   if (!erAktiv(m.rt, 'koking')) {
@@ -511,7 +519,7 @@ function felling(m: Mixture, x: Trinn): void {
     const k0 = m.db.lnKs(i, s.T) + kosolvens(m, sys, i), si = si0 - k0;
     // Kimdanning krever litt overmetning når det ikke finnes krystaller fra før.
     // Kalsitt danner kimer tregt, og magnesium hemmer det mer: sjøvann er overmettet uten å felle.
-    const terskel = finnes ? 1e-3 : i.s.id === 'CaCO3' ? 1.2 + 2 * Math.min(1, m.conc('aq:Mg+2') / 0.02) : i.s.aq!.kim ?? (i.s.aq!.logK !== undefined ? 0.7 : 0.08);
+    const terskel = finnes ? 1e-3 : i.s.id === 'CaCO3' ? 1.2 + 2 * Math.min(1, m.conc('aq:Mg+2') / 0.02) : i.s.aq!.kim ?? (i.s.aq!.logK !== undefined ? 0.7 : Object.keys(i.s.aq!.stoich).length < 2 ? 0.25 : 0.08);
     if (si > terskel) { kand.push(f); lnK.push(k0); }
   }
   if (!kand.length) return;
@@ -784,6 +792,13 @@ function effekter(m: Mixture, x: Trinn, r: Rate, xi: number, dt: number): void {
 
 // ---------------------------------------------------------------- upolar fase
 
+/** Metning i den upolare fasen, mol/L. Etansyreanhydrid er et mye bedre løsemiddel for organiske syrer enn hydrokarboner, særlig i varmen (anslått). */
+function orgMett(m: Mixture, i: StoffInfo, Vo: number): number {
+  const c = ((i.s.org as number) / i.M) * 10, a = m.state.org.etansyreanhydrid ?? 0;
+  if (!(a > 0) || !i.s.klasse.includes('syre')) return c;
+  return Math.max(c, Math.min(1, (a * 0.0945) / Vo) * 0.9 * Math.exp((35000 / R) * (1 / 293.15 - 1 / m.state.T)));
+}
+
 function upolar(m: Mixture, x: Trinn): void {
   const s = m.state, db = m.db, polar = m.harPolar, k = 0.02 + 0.98 * x.e.stir ** 2, f = 1 - Math.exp(-k * x.h);
   let Vo = m.Vo, endret = false;
@@ -832,7 +847,7 @@ function upolar(m: Mixture, x: Trinn): void {
     for (const sub of new Set(s.solids.map((l) => l.sub))) {
       const i = db.info(sub);
       if (!i.s.org) continue;
-      const mett = i.s.org === 'fri' ? 5 : ((i.s.org / i.M) * 10), c = (s.org[sub] ?? 0) / Vo;
+      const mett = i.s.org === 'fri' ? 5 : orgMett(m, i, Vo), c = (s.org[sub] ?? 0) / Vo;
       if (c >= mett) continue;
       const n = m.mol('s:' + sub), maks = (mett - c) * Vo, r = (8e-3 * (0.15 + 0.85 * x.e.stir) * m.areal(sub) * (mett - c)) / 1000;
       const dn = Math.min(n, maks * (1 - Math.exp((-r * x.h) / maks)));
@@ -844,7 +859,7 @@ function upolar(m: Mixture, x: Trinn): void {
     for (const sub in s.org) {
       const i = db.info(sub);
       if (i.s.fase !== 's' || typeof i.s.org !== 'number') continue;
-      const over = s.org[sub] - (i.s.org / i.M) * 10 * Vo * 1.03;
+      const over = s.org[sub] - orgMett(m, i, Vo) * Vo * 1.03;
       if (over > 0) { const dn = over * (1 - Math.exp(-x.h / 5)); s.org[sub] -= dn; m.leggFast({ sub, mol: dn, form: 'krystaller', area: flate(i, 'krystaller', dn * i.M), susp: 0.2 }); endret = true; }
     }
   } else if (Vo > 0) {
@@ -977,7 +992,7 @@ function gassutveksling(m: Mixture, x: Trinn): void {
   // I et smalt, dypt rør når ikke trekken fra rommet ned, og oppdriften må overvinne seigheten: Ra = g·Δρ/ρ·r⁴/(ν·D·L), ustabilt over 68.
   const trekk = 1 / (1 + (dyp / (2 * rad)) ** 2 / 8), Ra = (981 * Math.max(0, 1 - rho) * rad ** 4 * Math.pow(e.Tamb / T, 3.5)) / (0.15 * 0.2 * dyp);
   const konv = rho <= 1 ? 0.5 * trekk + 5 * Math.sqrt(1 - rho) * Math.max(0, 1 - 68 / Math.max(Ra, 1e-9)) : 0.5 * trekk * Math.exp(-4 * (rho - 1));
-  const kRom = e.opening > 0 ? (e.opening * ((konv + (e.lufting ?? 0) * trekk) * flamme * Math.min(1, e.opening / 3) + 0.5 / dyp)) / (x.Vh * 1000) : 0;
+  const kRom = e.opening > 0 ? (e.opening * ((konv + (e.lufting ?? 0)) * flamme * Math.min(1, e.opening / 3) + 0.5 / dyp)) / (x.Vh * 1000) : 0;
   const luft = e.opening > 0 ? romluft(e.Tamb, e.P) : {};
   const gasser = new Set([...Object.keys(s.gas), ...b.map((q) => q.gass), ...Object.keys(luft)]);
   for (const g of gasser) {

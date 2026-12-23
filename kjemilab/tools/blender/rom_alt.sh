@@ -12,6 +12,7 @@ $PY $B/rom_lys.py | f
   [ $m = dag ] && p=$PX || p=$((PX / 2))      # mørket er mykt og blått: halv oppløsning, doble prøver
   $PY $B/rom.py bak --spp $VS --modus $m --hva V | f; $PY $B/rom.py bak --px $p --spp $((S * PX / p)) --modus $m --hva B,A | f
 done
+for m in dag morkt; do $PY $B/rom.py etter --modus $m | f; done
 $PY $B/rom.py eksport | f | tail -1; node $B/rom_pakk.mjs $ROM_ARB | tail -1
 cp $ROM_UT/rom* $B/../../public/assets/      # alt på én gang, så appen aldri ser umake filer
 echo FERDIG

@@ -1,8 +1,8 @@
 /** Hvordan hver modell reagerer på tilstanden i labverdenen. Feltnavnene er de som står i lab/catalog.ts. */
-import { AdditiveBlending, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, type Object3D } from 'three';
+import { AdditiveBlending, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { sortlegeme } from './effects/felles.ts';
 import { koble } from './equipment-material.ts';
-import { brennmateriale, filtermateriale, lysskjaer, papirmateriale } from './equipment-glass.ts';
+import { brennmateriale, filtermateriale, lysskjaer, papirmateriale, utstyrsglass } from './equipment-glass.ts';
 import { Fangst, Jernspon, klemAapning, Kromatogram } from './equipment-innhold.ts';
 import { MM_VINKEL } from './equipment-trykk.ts';
 import { G, klem, mot, nb, storrelsestall, tall, type Oppdater, type Oppforsel } from './equipment-hjelp.ts';
@@ -97,7 +97,7 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   klemme: (r) => { const f = klemAapning(r, 'finger_h', 'finger_v', 'x', 0.0352, 0.045); let d = -1; return (_s, _a, dt, k) => { d = d < 0 ? k.holdt ?? 0.03 : mot(d, k.holdt ?? 0.03, dt, 0.12); f(d); }; },
   byretteklemme: (r) => { const f = klemAapning(r, 'arm_h', 'arm_v', 'z', 0.0131, 0.027); let d = -1; return (_s, _a, dt, k) => { d = d < 0 ? k.holdt ?? 0.012 : mot(d, k.holdt ?? 0.012, dt, 0.12); f(d); }; },
 
-  trakt: (r) => filtrering(r, (b, V) => b.scale.setScalar(Math.min(1.35, Math.cbrt(V / 4.6) + 0.12)), 0.009),
+  trakt: (r) => { stilk(r, 0.0615); return filtrering(r, (b, V) => b.scale.setScalar(Math.min(1.35, Math.cbrt(V / 4.6) + 0.12)), 0.009); },
   buchnertrakt: (r) => filtrering(r, (b, V) => { b.scale.y = klem(V / 33, 0.03, 3); }, 0.002),
   liebigkjoler: (r) => { const v = r.vaeske('vann'); let h = 1; return (s, _a, dt) => { h = mot(h, s.vann === false ? 0 : 1, dt, 1.2); v?.settHoyde(h > 0.995 ? 9 : 0.06 + 0.244 * h); r.vis('vann', h > 0.01); }; },
   gummipropp: (r) => { const p = r.del('propp'); return (_s, _a, _dt, k) => { if (p && k.holdt) p.scale.set(k.holdt / 0.0295, 1, k.holdt / 0.0295); }; },
@@ -126,6 +126,13 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   kromatografipapir: (r) => { const f = new Kromatogram(r, 'kromatogram:papir', '#f4f1e8'); return (s) => f.tegn(s); }, tlcplate: (r) => { const f = new Kromatogram(r, 'kromatogram:tlc', '#f3f4f2'); return (s) => f.tegn(s); },
 };
 
+/** Stilken står nede i kolben og må ligge på samme lag som annet som stikkes ned i glass, mens kjeglen bryter bakgrunnen. Glasset deles i høyden y (m). */
+function stilk(r: Rigg, y: number): void {
+  const ms: Mesh<BufferGeometry, MeshStandardMaterial>[] = []; r.object.traverse((o) => { if (o instanceof Mesh && (o.material as MeshStandardMaterial).name.startsWith('glass')) ms.push(o); }); if (!ms.length) return;
+  const klipp = (m: MeshStandardMaterial, over: boolean) => koble(m, 'klipp' + over, (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vKl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKl = position.y;'); s.fragmentShader = s.fragmentShader.replace('void main() {', `varying float vKl;\nvoid main() { if ( vKl ${over ? '<' : '>'} ${y.toFixed(4)} ) discard;`); });
+  const over = utstyrsglass({ bryt: true }), ned = utstyrsglass(); over.name = ned.name = 'glass'; klipp(over, true); klipp(ned, false); r.egne.push(over, ned);
+  for (const m of ms) { m.material = over; const n = new Mesh(m.geometry, ned); n.name = 'stilk'; n.raycast = () => {}; n.renderOrder = 1; m.add(n); }
+}
 /** Filterpapir, væske og bunnfall i en trakt. Papiret blir vått opp til litt over flaten, og flekken tar farge av løsningen og blir igjen. */
 function filtrering(r: Rigg, form: (b: Object3D, V: number) => void, sug: number): Oppdater {
   const v = r.vaeske('vaeske'), b = r.del('bunnfall'), fast = r.egetMat('pulver'), p = r.egetMat('papir'), f = filtermateriale([p, fast].filter((m): m is MeshStandardMaterial => !!m)), y = new Vector3(), ren = new Vector3(0.004, 0.0015, 0.001); let vaat = 0, h = -1, gult = 0;

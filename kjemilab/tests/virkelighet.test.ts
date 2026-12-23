@@ -67,7 +67,7 @@ describe('titrering', () => {
   it('permanganat titrerer jern(II) i forholdet 1 : 5 og gir varig rosa', () => {
     const k = kar('20 mL 0,1 M jern(II)sulfat', '20 mL 1 M svovelsyre'); k.ga(1);
     k.m.add(rea('19,0 mL 0,02 M kaliumpermanganat')); k.ga(10); expect(k.c('aq:MnO4-')).toBeLessThan(1e-7);
-    let V = 19; while (V < 21) { k.m.add(rea('0,05 mL 0,02 M kaliumpermanganat')); V += 0.05; k.ga(15); if (k.c('aq:MnO4-') > 5e-6) break; }
+    let V = 19; while (V < 21) { k.m.add(rea('0,05 mL 0,02 M kaliumpermanganat')); V += 0.05; k.ga(15); if (iKulor(k.farge(5).hue, 300, 40)) break; } // til fargen har slått om for øyet
     mellom(V, 19.95, 20.15); // Rosa oppå det gule jern(III)sulfatet blir fersken- til laksefarget.
     expect(iKulor(k.farge(5).hue, 300, 40)).toBe(true); k.ga(20); expect(k.c('aq:MnO4-')).toBeGreaterThan(3e-6);
   });

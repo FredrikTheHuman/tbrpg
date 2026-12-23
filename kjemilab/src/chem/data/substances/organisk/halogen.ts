@@ -98,6 +98,24 @@ export const HALOGEN: Substance[] = [
     ghs: ['GHS02'], H: ['H225'], signal: 'Fare',
     beskrivelse: 'Fargeløs, flyktig væske. Tertiært halogenalkan som hydrolyseres raskt med vann (SN1) og gir saltsyre.', paaHylla: true,
   },
+  // Hf anslått ut fra tilsvarende substitusjon i heksan
+  {
+    id: 'bromsykloheksan', formula: 'C6H11Br', navn: 'bromsykloheksan',
+    trivial: ['sykloheksylbromid'], synonymer: ['bromocyclohexane', 'cyclohexyl bromide'], cas: '108-85-0',
+    fase: 'l', tetthet: 1.324, smp: -56.5, kp: 166, Hf: -152,
+    klasse: ['organisk'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
+    ghs: ['GHS07'], H: ['H315', 'H319', 'H335'], signal: 'Advarsel',
+    beskrivelse: 'Fargeløs væske. Dannes når brom bytter ut et H-atom i sykloheksan i lys.', paaHylla: false,
+  },
+  // Hf og tetthet anslått: tre addisjoner på −125 kJ/mol fra glyseroltrioleat
+  {
+    id: 'heksabromtriolein', formula: 'C57H104Br6O6', navn: 'propan-1,2,3-triyltris(9,10-dibromoktadekanoat)',
+    trivial: ['bromert olje', 'heksabromtriolein'], synonymer: ['brominated vegetable oil', 'BVO'],
+    fase: 'l', tetthet: 1.33, Hf: -2568.7,
+    klasse: ['organisk'], former: [], farge: '#f3e9b8', org: 'fri', etanol: 1,
+    ghs: [],
+    beskrivelse: 'Tung, lys gul olje. Dannes når umettet fett adderer brom.', paaHylla: false,
+  },
   {
     id: '1,2-dibromsykloheksan', formula: 'C6H10Br2', navn: '1,2-dibromsykloheksan',
     trivial: [], synonymer: ['1,2-dibromocyclohexane', 'trans-1,2-dibromsykloheksan'], cas: '5401-62-7',

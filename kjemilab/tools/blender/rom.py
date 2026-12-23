@@ -3,6 +3,7 @@
   python rom.py ref  [--kam hoved --w 960 --spp 96 --modus dag --ut fil.png]
   python rom.py env  [--w 2048 --spp 256 --modus dag|morkt]
   python rom.py rens                 fjerner skjulte flater og pakker lysmap-UV på nytt
+  python rom.py etter [--modus dag|morkt]      støydemping av det bakte lyset
   python rom.py bak  [--px 2048 --spp 256 --modus dag|morkt --hva A,B,V]
   python rom.py eksport
 Arbeidsmappe settes med ROM_ARB (HDRI, kart, blend-fil); resultatet havner i public/assets."""
@@ -157,6 +158,8 @@ else:
         print(ut, round(time.time() - t), 's')
     if steg == 'rens':
         import rom_bak; rom_bak.rens(); lysmap_uv(bpy.data.objects['rom_A']); bpy.ops.wm.save_as_mainfile(filepath=BLEND); print('lagret')
+    if steg == 'etter':
+        import rom_bak; rom_bak.etterarbeid(m, ARB, UT, lagre_exr)
     if steg == 'bak':
         import rom_bak; rom_bak.bak(sc, m, opt('px', 2048), opt('spp', 128), opt('hva', 'A,B,V').split(','), ARB, UT, lagre_exr)
     if steg == 'eksport':

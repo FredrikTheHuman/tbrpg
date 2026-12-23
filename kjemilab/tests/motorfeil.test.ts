@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { Mixture } from '../src/chem/mixture.ts';
 import { anker } from '../src/lab/catalog.ts';
-import { oppfylt } from '../src/lab/conditions.ts';
+import type { Reagens } from '../src/chem/types.ts';
+import { fargeSett, oppfylt } from '../src/lab/conditions.ts';
 import { lagLab, type Lab } from './lab-hjelp.ts';
 
 const gram = (l: Lab, id: string, sub: string) => l.mix(id).analyse().solids.filter((s) => s.id === sub).reduce((a, s) => a + s.g, 0);
@@ -75,6 +76,60 @@ describe('papir og filter', () => {
   it('vekta tar kolbe og urglass sammen', () => {
     const l = lagLab(); l.ta('vekt', 'v', 0); l.ta('erlenmeyerkolbe', 'k', 0.3, 0, undefined, { storrelse: '100' }); l.ta('urglass', 'u', -0.3); l.gjor({ a: 'plasser', id: 'k', i: 'v' }); l.w.step(3); const m = l.w.reading('v')!.verdi!; l.gjor({ a: 'plasser', id: 'u', i: 'v' }); l.w.step(3); expect(l.w.reading('v')!.verdi).toBeGreaterThan(m + 5);
     expect(Math.hypot(...l.w.worldPose('k').pos.map((q, i) => q - l.w.worldPose('u').pos[i]))).toBeGreaterThan(0.05);
+  });
+});
+
+describe('andre runde med meldinger', () => {
+  const ror = (inn: Reagens[], type = 'reagensror', st?: string, s = 3) => { const l = lagLab(); l.ta(type, 'r', 0, 0, inn, st ? { storrelse: st } : undefined); l.w.step(s); return l; };
+  const kulor = (l: ReturnType<typeof lagLab>, id = 'r') => fargeSett(l.w, id);
+  it('appelsinjuice er gyllen, og blir gulere når den fortynnes', () => {
+    const a = kulor(ror([{ sub: 'appelsinjuice', mL: 40 }], 'begerglass', '100')).hue!, b = kulor(ror([{ sub: 'appelsinjuice', mL: 20 }, { sub: 'H2O', mL: 30 }], 'begerglass', '100')).hue!; expect(a).toBeGreaterThan(32); expect(a).toBeLessThan(55); expect(b).toBeGreaterThan(a);
+  });
+  it('eriokromsvart T er vinrødt med magnesium og blått uten', () => {
+    const buf: Reagens[] = [{ sub: 'NH4Cl', M: 2, mL: 2.5 }, { sub: 'NH3', M: 12, mL: 2.5 }, { sub: 'eriokromsvart', drops: 3 }];
+    const m = kulor(ror([{ sub: 'MgSO4_7H2O', M: 0.001, mL: 50 }, ...buf], 'erlenmeyerkolbe', '250')).hue!, u = kulor(ror([{ sub: 'H2O', mL: 50 }, ...buf], 'erlenmeyerkolbe', '250')).hue!; expect(m).toBeGreaterThan(320); expect(m).toBeLessThan(348); expect(u).toBeGreaterThan(205); expect(u).toBeLessThan(240);
+  });
+  it('trijodid er gulbrunt i tynn løsning og rødbrunt i sterk', () => {
+    expect(kulor(ror([{ sub: 'I2', M: 0.002, mL: 5 }, { sub: 'KI', M: 0.5, mL: 5 }])).hue).toBeLessThan(52);
+    const l = ror([{ sub: 'I2', M: 0.0046, mL: 70 }, { sub: 'KI', mol: 0.006 }], 'erlenmeyerkolbe', '250'); l.gjor({ a: 'rør', id: 'r', s: 60 }); l.w.step(120); expect(l.mix('r').mol('aq:I2')).toBeGreaterThan(3e-4); const h = kulor(l).hue!; expect(h).toBeGreaterThan(4); expect(h).toBeLessThan(45);
+  });
+  it('jodid tar hypokloritten straks, så syra gir ikke klorgass', () => {
+    const l = lagLab(); l.ta('erlenmeyerkolbe', 'k', 0, 0, [{ sub: 'H2O', mL: 50 }, { sub: 'KI', mol: 0.006, form: 'pulver' }], { storrelse: '250' }); l.spill({ a: 'rist', id: 'k', s: 10 }); l.spill({ a: 'tilsett', til: 'k', hva: { sub: 'klorin', mL: 0.5 } }); l.spill({ a: 'rist', id: 'k', s: 5 });
+    expect(l.mix('k').mol('aq:ClO-')).toBeLessThan(1e-7); l.spill({ a: 'tilsett', til: 'k', hva: { sub: 'HCl', M: 1, mL: 10 } }); l.w.step(5); expect(l.w.hendelser.has('klorin-syre')).toBe(false);
+    const f = lagLab(); f.ta('begerglass', 'k', 0, 0, [{ sub: 'klorin', mL: 20 }]); f.spill({ a: 'tilsett', til: 'k', hva: { sub: 'HCl', M: 2, mL: 20 } }); f.w.step(5); expect(f.w.hendelser.has('klorin-syre')).toBe(true);
+  });
+  it('bariumhydroksid og ammoniumklorid må røres før det blir kaldt', () => {
+    const l = ror([{ sub: 'Ba(OH)2_8H2O', g: 16, form: 'pulver' }, { sub: 'NH4Cl', g: 5.4, form: 'pulver' }], 'begerglass', '100', 60); expect(l.T('r')).toBeGreaterThan(15); l.spill({ a: 'rør', id: 'r', s: 90 }); expect(l.T('r')).toBeLessThan(-8); expect(l.T('r')).toBeGreaterThan(-35);
+  });
+  it('vannfilmen under det iskalde glasset fryser', () => {
+    const l = lagLab(); l.ta('glasskar', 'kar', 0, 0, [{ sub: 'H2O', mL: 5 }]); l.ta('begerglass', 'b', 0.3, 0, [{ sub: 'Ba(OH)2_8H2O', g: 16, form: 'pulver' }, { sub: 'NH4Cl', g: 5.4, form: 'pulver' }], { storrelse: '100' }); l.gjor({ a: 'plasser', id: 'b', i: 'kar' }); l.spill({ a: 'rør', id: 'b', s: 60 }); l.w.step(240); expect(l.mix('kar').mol('s:H2O') * 18).toBeGreaterThan(1);
+  });
+  it('kaliumnitrat krystalliserer et par grader under metning, mens natriumacetat blir overmettet til det får et krystall', () => {
+    const l = ror([{ sub: 'KNO3', M: 7.3, mL: 27.1, T: 66 }], 'begerglass', '100', 1), m = l.mix('r'); m.state.T = 338; while (m.mol('s:KNO3') < 1e-5 && l.w.t < 1500) l.w.step(1); expect(l.T('r')).toBeGreaterThan(54.5);
+    const n = ror([{ sub: 'CH3COONa_3H2O', g: 60 }, { sub: 'H2O', mL: 25, T: 80 }], 'erlenmeyerkolbe', '100', 1), a = n.mix('r'); a.state.T = 350; for (let i = 0; i < 60 && a.state.solids.length; i++) { a.state.T = 350; a.step(10, { stir: 1, Tamb: 350 }); } expect(a.state.solids.length).toBe(0); a.state.T = 293; n.w.step(60); expect(a.state.solids.length).toBe(0);
+    n.gjor({ a: 'tilsett', til: 'r', hva: { sub: 'CH3COONa_3H2O', g: 0.05, form: 'krystaller' } }); n.w.step(60); expect(n.T('r')).toBeGreaterThan(30);
+  });
+  it('saltet blir helt tørt og hvitt når det dampes inn med indikator i', () => {
+    const l = lagLab(); l.ta('trefot', 't', 0); l.ta('bunsenbrenner', 'br', 0.3, 0, undefined, { state: { luft: 0.7, gass: 0.5 } }); l.gjor({ a: 'plasser', id: 'br', i: 't', slot: 'under' }); l.ta('inndampingsskal', 's', -0.3, 0, [{ sub: 'NaCl', g: 0.584 }, { sub: 'H2O', mL: 8 }, { sub: 'bromtymolblatt', drops: 3 }, { sub: 'NaOH', M: 0.01, mL: 0.1 }]); l.gjor({ a: 'plasser', id: 's', i: 't', slot: 'topp' }); l.gjor({ a: 'tenn', id: 'br' });
+    const na = l.mix('s').mol('aq:Na+') + l.mix('s').mol('s:NaCl'); l.w.step(200); expect(l.mix('s').volume).toBe(0); expect(l.mix('s').mol('s:NaCl') + 2 * l.mix('s').mol('s:Na2CO3') + l.mix('s').mol('s:NaOH')).toBeCloseTo(na, 7); expect(kulor(l, 's').lyshet).toBeGreaterThan(0.9);
+  });
+  it('kobber(II) og jodid gir en gulbrun grøt, og nikkel gir lysegrønt bunnfall med heksacyanoferrat(II)', () => {
+    const c = ror([{ sub: 'CuSO4_5H2O', M: 0.1, mL: 1 }]); c.gjor({ a: 'tilsett', til: 'r', hva: { sub: 'KI', pst: 10, drops: 10 } }); c.w.step(3); expect(kulor(c).metning).toBeGreaterThan(0.4);
+    const n = ror([{ sub: 'NiCl2_6H2O', M: 0.1, mL: 1 }]); n.gjor({ a: 'tilsett', til: 'r', hva: { sub: 'K4[Fe(CN)6]_3H2O', pst: 2, drops: 10 } }); n.w.step(3); expect(gram(n, 'r', 'Ni2[Fe(CN)6]')).toBeGreaterThan(0.005); const h = kulor(n).hue!; expect(h).toBeGreaterThan(90); expect(h).toBeLessThan(170);
+  });
+  it('karbondioksid helles ut når kolben svinges, men blir liggende når den står', () => {
+    const l = lagLab(); l.ta('erlenmeyerkolbe', 'k', 0, 0, [{ sub: 'eddik', mL: 50 }], { storrelse: '250' }); l.gjor({ a: 'tilsett', til: 'k', hva: { sub: 'NaHCO3', g: 2, form: 'pulver' } }); l.w.step(90); expect(l.mix('k').conc('g:CO2')).toBeGreaterThan(0.7); l.spill({ a: 'rist', id: 'k', s: 20 }); expect(l.mix('k').conc('g:CO2')).toBeLessThan(0.15);
+  });
+  it('magneten løfter ikke en klump jernsulfid med litt jern inni', () => {
+    const l = lagLab(); l.ta('urglass', 'u', 0); l.mix('u').leggFast({ sub: 'FeS', mol: 0.05, form: 'klump', area: 10, susp: 0 }); l.mix('u').leggFast({ sub: 'Fe', mol: 2.6e-4, form: 'pulver', area: 10, susp: 0 }); l.ta('magnet', 'm', 0.2); l.spill({ a: 'test', verktoy: 'm', i: 'u' }); expect(l.w.hendelser.has('u|test-umagnetisk')).toBe(true);
+    const n = lagLab(); n.ta('urglass', 'u', 0, 0, [{ sub: 'Fe', g: 0.5, form: 'pulver' }, { sub: 'S', g: 2, form: 'pulver' }]); n.ta('magnet', 'm', 0.2); n.spill({ a: 'test', verktoy: 'm', i: 'u' }); expect(n.w.hendelser.has('u|test-magnetisk')).toBe(true);
+  });
+  it('magnesium i kald saltløsning melder ikke om kokende vann, og jern i sterk syre ruster ikke', () => {
+    const l = ror([{ sub: 'ZnSO4_7H2O', M: 0.1, mL: 5 }]); l.gjor({ a: 'tilsett', til: 'r', hva: { sub: 'Mg', g: 0.05, form: 'band' } }); l.w.step(120); expect(l.w.hendelser.has('Mg-varmt-vann')).toBe(false);
+    const j = ror([{ sub: 'H2SO4', M: 2, mL: 50 }, { sub: 'Fe', g: 0.3, form: 'fiber' }], 'erlenmeyerkolbe', '100', 240); expect(j.w.hendelser.has('rust')).toBe(false);
+  });
+  it('proppen skyver et par milliliter luft foran seg inn i gassprøyta', () => {
+    const l = lagLab(); l.ta('erlenmeyerkolbe', 'k', 0, 0, [{ sub: 'H2O', mL: 20 }], { storrelse: '100' }); l.ta('gummipropp', 'p', 0.3); l.ta('gassproyte', 's', 0.5); l.gjor({ a: 'koble', fra: 'p', til: 's', med: 'slange' }); l.gjor({ a: 'plasser', id: 'p', i: 'k' }); l.w.step(3); const v = l.w.reading('s')!.verdi!; expect(v).toBeGreaterThan(1.5); expect(v).toBeLessThan(5);
   });
 });
 

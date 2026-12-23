@@ -37,7 +37,7 @@ const LED: Record<string, { V: number; n: number; Rs: number }> = { 'rød': { V:
 export const leddata = (farge: string): Diodedata => { const d = LED[farge] ?? LED['rød'], nVt = d.n * NVT; return { Is: 0.02 / Math.exp((d.V - 0.02 * d.Rs) / nVt), nVt, Rs: d.Rs }; };
 export const DIODE: Diodedata = { Is: 6e-9, nVt: 1.8 * NVT, Rs: 0.04 };
 /** Fire silisiumceller i serie: tomgangsspenning 2,3 V og kortslutningsstrøm 150 mA i sterkt lys. */
-const SOL = { Iph: 0.15, d: { Is: 0.15 / Math.exp(2.3 / (4 * 1.3 * NVT)), nVt: 4 * 1.3 * NVT, Rs: 0.6 } };
+const SOL = { Iph: 0.15, d: { Is: 0.15 / Math.exp((2.3 - 0.15 * 0.6) / (4 * 1.3 * NVT)), nVt: 4 * 1.3 * NVT, Rs: 0.6 } };
 
 const MOTOR = { k: 0.0075, R: 7, J: 2e-7, Tc: 6e-5, b: 5e-8, c: 0 };
 const PROPELL = { J: 1e-6, c: 6e-9 };
@@ -114,7 +114,7 @@ function termistorT(w: World, o: LabObject): number {
     const varm = x.mix && !x.mix.isEmpty && x.type !== 'gassproyte' ? x.mix.state.T - Ta : x.type === 'varmeplate' ? (x.state.T as number) + 273.15 - Ta : 0, f = x.state.tent ? flamme(w, x) : null;
     const q = w.worldPose(x.id).pos, d = Math.hypot(q[0] - p[0], q[2] - p[2]);
     if (f) dT += f.W * 0.02 / Math.max(0.05, d) ** 2 / 100;
-    if (Math.abs(varm) > 0.5) { const luft = Math.max(0, d - utstyr(x.type).radius - utstyr(o.type).radius), k = 0.85 * Math.exp(-luft / 0.03) * varm; if (Math.abs(k) > Math.abs(dT)) dT = k; }
+    if (Math.abs(varm) > 0.5) { const luft = Math.max(0, d - utstyr(x.type).radius - utstyr(o.type).radius), k = 0.85 * Math.exp(-luft / 0.02) * varm; if (Math.abs(k) > Math.abs(dT)) dT = k; }
   }
   return Ta + dT - 273.15;
 }
@@ -253,7 +253,10 @@ const LAG: Record<string, Bygg> = {
   solcelle(w, o, n) {
     const s = o.state, lys = Math.min(1, s.lys + lysFra(w, o) / 5e4), g = diode('', '', SOL.d, 5e-4, SOL.Iph * lys);
     g.a = n('pluss'); g.b = n('minus');
-    return { o, g: [g], kilde: lys > 0.005, etter([b]) { s.I = -b.I; s.U = b.U; } };
+    return { o, g: [g], kilde: lys > 0.005, etter([b]) {
+      s.I = -b.I; s.U = b.U;
+      if (b.I > 0.2) w.meldSjelden('bak', 120, 'advarsel', 'Det presses strøm baklengs gjennom solcella fra en annen spenningskilde, og den blir varm. Sett en diode i serie, så strømmen bare kan gå ut av solcella.', o.id);
+    } };
   },
   haandgenerator(w, o, n) {
     const s = o.state, E = 2.5 * s.fart;
@@ -291,7 +294,7 @@ const LAG: Record<string, Bygg> = {
     if (!s.pa || !(s.U > 0)) return { o, g: [], sperre: s.pa ? 'er stilt på 0 V' : 'er ikke slått på', etter() { s.I = 0; s.Uut = 0; s.begrenset = false; } };
     return { o, g: [regulert(n('pluss'), n('minus'), s.U, s.Imaks)], kilde: true, etter([b]) {
       s.I = -b.I; s.Uut = b.U; s.begrenset = -b.I > 0.97 * s.Imaks;
-      if (s.begrenset && b.U > 0.25 * s.U) w.meldSjelden('grense', 120, 'info', 'Strømforsyningen har nådd strømgrensen, så spenningen er lavere enn innstilt.', o.id);
+      if (s.begrenset && b.U > 0.25 * s.U) w.meldSjelden('grense', 1800, 'info', 'Strømforsyningen har nådd strømgrensen, så spenningen er lavere enn innstilt.', o.id);
     } };
   },
   multimeter(w, o, n) {

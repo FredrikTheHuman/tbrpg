@@ -172,5 +172,6 @@ const b = makeKrok(krokbane(w, id), farge); b.klemme;       // bøylen under en 
 - `i.lys` = `{ farge, styrke, punkt }` når pæra eller lysdioden lyser, ellers null. Scenen kan sette et punktlys der.
 - `pluss` på multimeteret flytter seg til `pluss_a` / `pluss_ma` etter `modus`, så ledningen må ha `update()` når innstillingen endres.
 - Elektrodemodellen er 120 mm, 20 mm lengre enn i labverdenen, så det er plass til klemme og ledning øverst. Med `krok: true` er den 100 mm og isolert nederst.
-- Perlene som sitter på elektroden, tegnes av modellen (`gass.mLs`). De frie boblene lages av `effects/bobler.ts` med `kilde: 'elektrode'`.
+- Perlene som sitter på elektroden, tegnes av modellen (`gass.mLs`). De frie boblene lages av `effects/bobler.ts` med `kilde: 'elektrode'`. I et omvendt oppsamlingsrør legges
+  de i en gruppe under rørets `group` som snur tilbake (`position.y` = rørets høyde, `rotation.x` = π), se `dev/utstyr-scener.ts`.
 - Røyk (`royk`) og lyd (`lyd`, `hz`) lages av scenen.

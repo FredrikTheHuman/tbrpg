@@ -162,10 +162,23 @@ const luft: KineticReaction[] = [
       const offer = x.c('s:Zn') || x.c('s:Mg') ? 0.02 : 1, kobber = x.c('s:Cu') || x.c('s:C') ? 4 : 1;
       const salt = 1 + 3 * met(tot(x, 'aq:Cl-'), 0.1), sur = 1 + 4 * met(cH(x), 1e-3), base = 1 / (1 + Math.exp((x.pH - 10) / 0.4));
       if (x.pH < 4) return 0; // i surere løsning går jernet i løsning som Fe²⁺
+      if (tot(x, 'aq:Fe(CN)6-3') > 1e-6) return 0; // Fe²⁺ fanges før det blir rust, se ferroksyl
       return 0.25 * 2.2e-7 * x.area('Fe') * x.c('aq:O2') * salt * sur * base * offer * kobber * x.arr(40);
     },
     observasjon: 'Etter en tid får jernet brune flekker, og det legger seg rust på bunnen.', forklaring: 'Jern oksideres der metallet er mest utsatt, og oksygen reduseres et annet sted på overflaten. Elektronene går gjennom metallet, ionene gjennom vannet. Derfor ruster jern fortere i saltvann. Sink eller magnesium i kontakt med jernet oksideres i stedet og beskytter det.',
     effekter: { paa: 'Fe', form: 'belegg' }, iakttas: (x) => (x.n('s:Fe(OH)3') > 1e-6 ? undefined : null),
+  }),
+  // Ferroksylprøven: rustingens første trinn, der jern(II) fanges av heksacyanoferrat(III) og hydroksidet blir igjen i løsningen.
+  rx({
+    id: 'ferroksyl', navn: 'Jern korroderer i ferroksylløsning', type: ['redoks'], stoich: { 's:Fe': -2, 'aq:O2': -1, H2O: -2, 'aq:Fe+2': 2, 'aq:OH-': 4 }, krever: ['s:Fe', 'aq:O2', 'aq:Fe(CN)6-3'],
+    rate: (x) => {
+      if (x.pH < 4 || tot(x, 'aq:Fe(CN)6-3') <= 1e-6) return 0;
+      const offer = x.c('s:Zn') || x.c('s:Mg') ? 0.02 : 1, kobber = x.c('s:Cu') || x.c('s:C') ? 4 : 1, base = 1 / (1 + Math.exp((x.pH - 10) / 0.4));
+      return 0.5 * 2.2e-7 * x.area('Fe') * x.c('aq:O2') * (1 + 3 * met(tot(x, 'aq:Cl-'), 0.1)) * base * offer * kobber * x.arr(40);
+    },
+    observasjon: 'Det blir blått der jernet går i løsning, ofte ved spissen og hodet på spikeren. Er det fenolftalein i løsningen, blir den rosa rundt resten av spikeren.',
+    forklaring: 'Jern oksideres til Fe²⁺, som gir et blått bunnfall med heksacyanoferrat(III). Et annet sted på overflaten tar oksygen opp elektronene og danner OH⁻. Sink eller magnesium i kontakt med jernet oksideres i stedet og beskytter det.',
+    iakttas: (x) => (x.n('s:Fe3[Fe(CN)6]2') > 3e-9 ? undefined : null),
   }),
   ...(['AgCl', 'AgBr', 'AgI'] as const).map((s, i) => rx({
     id: `lys-${s}`, navn: `${['Sølvklorid', 'Sølvbromid', 'Sølvjodid'][i]} mørkner i lys`, type: ['redoks', 'spalting'], stoich: { ['s:' + s]: -2, 's:Ag': 2, [['aq:Cl2', 'aq:Br2', 'aq:I2'][i]]: 1 },
@@ -178,7 +191,7 @@ const luft: KineticReaction[] = [
 const kamelon: KineticReaction[] = [
   rx({
     id: 'kamelon-1', navn: 'Kamelonreaksjonen: fiolett til grønt', type: ['redoks'], stoich: { 'aq:MnO4-': -2, 'aq:glukose': -1, 'aq:OH-': -3, 'aq:MnO4-2': 2, 'aq:glukonat-': 1, H2O: 2 }, krever: ['aq:MnO4-', 'aq:glukose'],
-    rate: (x) => (x.pH < 11 ? 0 : 0.5 * x.n('aq:MnO4-') * Math.min(3, 20 * x.c('aq:glukose') * cOH(x) * x.arr(50))),
+    rate: (x) => (x.pH < 11 ? 0 : 0.5 * x.n('aq:MnO4-') * Math.min(3, 7 * x.c('aq:glukose') * cOH(x) * x.arr(50))),
     observasjon: 'Den fiolette løsningen blir blå og så grønn.', forklaring: 'Glukose reduserer permanganat (Mn +7, fiolett) til manganat (Mn +6, grønn) i basisk løsning. Blåfargen er en blanding av fiolett og grønt.',
   }),
   rx({

@@ -2002,11 +2002,11 @@ const GALVANISK_MOTOR: Forsok = {
         vent(6),
         les('volt', 'Spenning, én celle med motor'),
       ],
-      observer: 'Propellen går sakte rundt. Spenningen faller kraftig, til omtrent en femdel av det den var.',
+      observer: 'Propellen går sakte rundt. Spenningen faller kraftig, til omtrent en firedel av det den var.',
       ferdig: felt('motor', 'rpm', 80),
       forvent: [
         { hva: 'Motoren går, men sakte', c: felt('motor', 'rpm', 150, 300) },
-        { hva: 'Spenningen er falt til omtrent 0,23 V', c: viser('volt', 0.18, 0.3) },
+        { hva: 'Spenningen er falt til omtrent 0,26 V', c: viser('volt', 0.2, 0.32) },
       ],
     },
     {
@@ -2064,8 +2064,8 @@ const GALVANISK_MOTOR: Forsok = {
     },
   ],
   resultat: [
-    'Én celle gir 1,10 V, men med motoren på er det bare 0,23 V igjen. De siste 0,87 V ligger over den indre resistansen. Strømmen er omtrent 8,5 mA, så den indre resistansen er R = 0,87 V / 0,0085 A ≈ 100 Ω. Det meste av den sitter i saltbroa.',
-    'I parallell halveres den indre resistansen. Motoren får 0,52 V og går mer enn dobbelt så fort.',
+    'Én celle gir 1,10 V, men med motoren på er det bare 0,26 V igjen. De siste 0,84 V ligger over den indre resistansen. Strømmen er omtrent 8,7 mA, så den indre resistansen er R = 0,84 V / 0,0087 A ≈ 97 Ω. Det meste av den sitter i saltbroa.',
+    'I parallell halveres den indre resistansen. Motoren får 0,54 V og går mer enn dobbelt så fort.',
     'I serie blir spenningen 2,2 V, og det er nok til den røde lysdioden, som trenger minst 1,5 V. Motoren hadde ikke hatt like stor nytte av det, for da ville også den indre resistansen blitt dobbelt så stor.',
     'Regelen er: Koble i serie når spenningen er for lav, og i parallell når det trengs mer strøm. Et batteri til en elbil har begge deler: omtrent hundre celler i serie for å få 400 V, og flere slike rekker i parallell for å få nok strøm.',
     'Mens cella er i bruk, løses sinken opp, og kobber legger seg på kobberplata. Når sinken eller kobberionene er brukt opp, er batteriet tomt.',
@@ -2167,10 +2167,10 @@ const SAMLE_GASS: Forsok = {
         sett('strom', 'pa', true),
         ...[1, 2, 3, 6].flatMap((U) => [sett('strom', 'U', U), vent(4), les('meter', `Strøm ved ${U} V`)]),
       ],
-      observer: 'Ved 1 og 2 V skjer det nesten ingenting. Ved 3 V kommer det små bobler, og ved 6 V bobler det tydelig fra begge stavene, mest fra den som er koblet til minus.',
+      observer: 'Ved 1 og 2 V skjer det nesten ingenting. Ved 3 V kommer det små bobler, og ved 6 V bobler det kraftig fra begge stavene, mest fra den som er koblet til minus.',
       ferdig: viser('meter', 0.1),
       forvent: [
-        { hva: 'Det går strøm gjennom løsningen ved 6 V', c: viser('meter', 0.15, 0.6) },
+        { hva: 'Det går omtrent 1,3 A gjennom løsningen ved 6 V', c: viser('meter', 1.1, 1.6) },
         { hva: 'Det dannes hydrogen og oksygen', c: og(hendt('elektrode:H+/H2:red', 'kar'), hendt('elektrode:O2/H2O:oks', 'kar')) },
       ],
     },
@@ -2191,7 +2191,7 @@ const SAMLE_GASS: Forsok = {
     },
     {
       tekst: 'Still inn 12 V, start klokka og slå på. La strømmen gå til det er omtrent 12 mL gass i det ene røret. Les av strømmen, tiden og begge volumene.',
-      tips: 'Strømmen er mindre enn før, fordi rørene stenger litt for ionene.',
+      tips: 'Strømmen er mye mindre enn i steg 2, selv om spenningen er høyere. Nå må ionene gjennom den trange åpningen i begge rørene.',
       handlinger: [
         sett('strom', 'U', 12),
         sett('klokke', 'gar', true),

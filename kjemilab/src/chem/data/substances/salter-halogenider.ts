@@ -434,7 +434,7 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'PbI2', formula: 'PbI2', navn: 'bly(II)jodid', cas: '10101-63-0', fase: 's', klasse: ['salt'],
     trivial: ['blyjodid', 'gullregn'], synonymer: ['lead(II) iodide', 'golden rain'], tetthet: 6.16, smp: 410, Hf: -175.5, Cp: 77.4, dHfus: 23.4, dHvap: 104,
-    aq: { stoich: { 'Pb+2': 1, 'I-': 2 }, logK: -8.1, dH: 62 }, farge: '#f7d81e', former: ['pulver', 'bunnfall'],
+    aq: { stoich: { 'Pb+2': 1, 'I-': 2 }, logK: -8.1, dH: 45, kim: 0.25 }, farge: '#f7d81e', former: ['pulver', 'bunnfall'],
     ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H302', 'H332', 'H360', 'H373', 'H410'], signal: 'Fare',
     beskrivelse: 'Kanarigult bunnfall. Løses i varmt vann og faller ut som gullglinsende flak ved langsom avkjøling – «gullregn». Giftig.', paaHylla: true,
   },

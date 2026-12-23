@@ -21,7 +21,6 @@ if (q.get('rom') === 'mørkt') rom.setMode('mørkt', 0);
 scene.add(rom.group, rom.nokkellys); scene.environment = rom.env; pl.innstilling.eksponering = rom.eksponering * tall('ev', 1);
 pl.setOmgivelse(rom.envKilder[rom.modus] as DataTexture, { opptak: new Vector3(0, 0.15, 0), boks: { min: new Vector3(-4.4, -0.9, -3.4), maks: new Vector3(4.4, 1.95, 4.6) }, benk: [-1.1, 1.1, -0.42, 0.38] });
 
-if (q.has('aotest')) { const g = (pl as unknown as { mGtao: { fragmentShader: string } }).mGtao; g.fragmentShader = g.fragmentShader.replace('fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))', '(float((((int(gl_FragCoord.x)+int(gl_FragCoord.y))&3)<<2)+(int(gl_FragCoord.x)&3))+.5)/16.'); }
 const rad = Math.PI / 180, cm = 0.01, steg: ((dt: number) => void)[] = [], kabler: Kabel[] = [];
 const S: Record<string, any> = ((window as any).S = {});
 type Ting = { i: UtstyrInstans; s: Record<string, any>; k: Kontekst };
@@ -49,7 +48,7 @@ if (navn === 'elektrolyse') { // spalting av vann med natriumsulfat, gassen saml
     const x = s * dx, g = new Object3D(); g.position.set(x, y0 + 0.006 + 0.1, 0); g.rotation.z = Math.PI; scene.add(g); sett('elektrode', 0, 0, 0, 0, { sub: q.get('sub') ?? 'Pt', krok: true, dybde: 0.086, gass: { mLs: 0.05 * forhold } }, {}, g);
     const rv = syn([vann(V - S.H2 * forhold)]), k = new VesselView(r, { innhold: true, skygge: false }); k.group.position.set(x, apn + r.height * cm, 0); k.group.rotation.x = Math.PI; scene.add(k.group); steg.push((dt) => { S.H2 += (dt * (S.fart ?? 0)) / 2; rv.lag[0].volume = V - S.H2 * forhold; k.update(rv, dt); });
     // Inne i røret stiger boblene mot gassen øverst. Profilen snus, så høyden regnes fra åpningen.
-    const f = new Bobler(new Profil(r.inner), { fro: 5 + s, maks: 400 }), hold = new Object3D(); hold.position.set(x, apn, 0); scene.add(hold); hold.add(f.object); steg.push((dt) => f.update(dt, { kilde: 'elektrode', rate: 0.09 * forhold, mm: 0.9, x: 0, z: 0, kildeR: 0.004, y0: 0.062, y1: 0.085, n: 1.335, overflate: (r.height - P.heightAt(r.inner, S.H2 * forhold)) * cm }));
+    const f = new Bobler(new Profil(r.inner), { fro: 5 + s, maks: 400 }), hold = new Object3D(); hold.position.set(0, r.height * cm, 0); hold.rotation.x = Math.PI; k.group.add(hold); hold.add(f.object); steg.push((dt) => f.update(dt, { kilde: 'elektrode', rate: 0.09 * forhold, mm: 0.9, x: 0, z: 0, kildeR: 0.004, y0: 0.062, y1: 0.085, n: 1.335, overflate: (r.height - P.heightAt(r.inner, S.H2 * forhold)) * cm }));
     klemme(sx, sz, s < 0 ? 0.172 : 0.142, x, 0, 0.016);
     const vy = (y: number) => P.profileRadius(p.inner, y / cm) * cm - 0.003, H = p.height * cm; const kr = makeKrok([[x, y0 + 0.006, 0], [x, y0 + 0.004, 0], [s * (vy(y0 + 0.012) - 0.006), y0 + 0.004, 0], [s * vy(H * 0.3), y0 + 0.014, 0], [s * vy(H * 0.95), H + 0.004, 0], [s * (R + 0.006), H + 0.01, 0], [s * (R + 0.012), H - 0.006, 0]], s < 0 ? SVART : ROD); scene.add(kr.object); S['krok' + s] = kr;
   }
@@ -80,12 +79,12 @@ if (navn === 'elektrolyse') { // spalting av vann med natriumsulfat, gassen saml
   start = [0.03, 0.21, 0.64]; mot = [0.065, 0.092, 0]; fov = 26; const p = P.beaker(250), h = 7, y0 = p.inner[0][1] * cm; kar(p, -0.06, 0, syn([vann(P.volumeAt(p.inner, h))], { T: 45 })); const A = sett('varmespiral', -0.06, y0 + 0.008, 0, 0, { U: 11, I: 2.2, T: 80 }, { flate: h * cm - y0 - 0.008 }), B = (stativ(0.13, -0.10), klemme(0.13, -0.10, 0.05 + 0.13, 0.08, 0, 0.024), sett('varmespiral', 0.08, 0.05, 0, 0, { U: 9, I: 1.8, T: tall('T', 880) }, { flate: null })); lampe(B);
   const N = sett('stromforsyning', 0.33, 0, -0.20, -16, { pa: true, U: 11, Uut: 11, I: 2.2, Imaks: 3 }); ledning(N.i.anker('minus')!, A.i.anker('a')!, SVART, 0.25); ledning(N.i.anker('pluss')!, A.i.anker('b')!, ROD, 0.25);
 } else if (navn === 'filtrering') { // blå løsning og kobberhydroksid i filteret, og stativet og brenneren ved siden av
-  start = [0.05, 0.31, 0.60]; mot = [0.05, 0.105, 0]; fov = 26; const p = P.erlenmeyer(250), CU: RGB = [0.62, 0.07, 0.02]; kar(p, 0, 0, syn([vann(60, CU.map((x) => x * 0.8) as RGB)]));
+  start = [0.05, 0.40, 0.54]; mot = [0.055, 0.105, 0]; fov = 26; const p = P.erlenmeyer(250), CU: RGB = [0.62, 0.07, 0.02]; kar(p, 0, 0, syn([vann(60, CU.map((x) => x * 0.8) as RGB)]));
   const Rh = P.profileRadius(p.inner, p.height - 0.3) * cm, y = p.height * cm - (0.062 + (Rh - 0.004) / Math.tan(Math.PI / 6)); const V = syn([vann(24, CU)], { faste: [{ sub: 'Cu(OH)2', form: 'bunnfall', farge: [0.10, 0.36, 0.52], metallisk: false, gram: 1.4, volum: 1.6, hvor: 'bunn' }] }); sett('trakt', 0, y, 0, 40, { filterpapir: true }, { visuell: V });
   sett('reagensrorstativ', 0.19, 0, -0.10, -14); sett('bunsenbrenner', 0.17, 0, 0.06, 20, { luft: 0.7, gass: 0.5 });
 } else if (navn === 'lys') { // tre pærer og fem lysdioder
   start = [0, 0.26, 0.74]; mot = [0, 0.03, -0.02]; fov = 25; for (const [i, T] of [[0, 1500], [1, 2250], [2, 2500]] as const) lampe(sett('lyspaere', -0.12 + i * 0.12, 0, -0.10, 0, { T, lyser: 1 }, { storrelse: ['2.5', '6', '12'][i] }));
-  ['rød', 'gul', 'grønn', 'blå', 'hvit'].forEach((f, i) => lampe(sett('led', -0.226 + i * 0.113, 0, 0.05 - Math.abs(i - 2) * 0.012, (2 - i) * 6, { lys: tall('led', 0.9) }, { storrelse: f })));
+  if (tall('led', 0.9) > 0) ['rød', 'gul', 'grønn', 'blå', 'hvit'].forEach((f, i) => lampe(sett('led', -0.226 + i * 0.113, 0, 0.05 - Math.abs(i - 2) * 0.012, (2 - i) * 6, { lys: tall('led', 0.9) }, { storrelse: f })));
 }
 if (q.has('video')) { // små forløp til filmene: ?video=1
   let t = -tall('varm', 90) / 30; const myk = (x: number) => { const y = Math.min(1, Math.max(0, x)); return y * y * (3 - 2 * y); };
