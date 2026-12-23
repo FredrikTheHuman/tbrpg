@@ -794,7 +794,7 @@ const NERNST: Forsok = {
       tekst: 'Mål B mot A. Regn ut hvor mye spenningen har endret seg for hver gang konsentrasjonen ble ti ganger større.',
       handlinger: maalGlass('glassB', 'glassC', [0.33, -0.12], 'A mot B'),
       observer: 'Spenningen er omtrent 29 mV. Den faller like mye for hver tierpotens.',
-      slutning: 'Fra D til A falt spenningen med 27,6, 28,9 og 29,1 mV. Nernsts likning gir 29,1 mV per tierpotens når z = 2, så hvert Cu²⁺ tar opp to elektroner.',
+      slutning: 'Fra D til A falt spenningen med 28, 29 og 29 mV. Nernsts likning gir 29 mV per tierpotens når z = 2, så hvert Cu²⁺ tar opp to elektroner.',
       ferdig: og({ t: 'plassert', obj: 'cu2', i: 'glassB' }, millivolt(22, 36)),
       forvent: [{ hva: 'Spenningen er 29,1 ± 1,5 mV', c: millivolt(27.6, 30.6) }],
     },
@@ -819,12 +819,12 @@ const NERNST: Forsok = {
     'Cu²⁺(aq, konsentrert) + 2e⁻ → Cu(s)',
     'Cu²⁺(aq, konsentrert) → Cu²⁺(aq, tynn)',
   ],
+  svar: 'Spenningen øker med omtrent 29 mV hver gang den ene løsningen blir ti ganger tynnere. Med grafen fant vi at den ukjente løsningen er 1,9 · 10⁻³ mol/L.',
   oppsummering: [
     { funn: 'To like løsninger ga 0 mV, og tusen ganger forskjell ga 86 mV.', slutning: 'Et batteri trenger ikke to ulike metaller. Det er nok at noe er i ubalanse, men forskjellen må være stor for å gi litt spenning.' },
     { funn: 'Spenningen endret seg med 28,6 mV i snitt for hver tierpotens.', slutning: 'Den følger altså log c og ikke c. Tallet gir z = 58,2/28,6 = 2,03, og det passer med Cu²⁺ + 2e⁻ → Cu.' },
-    { funn: 'Den ukjente løsningen ga 49,3 mV.', slutning: 'På linja svarer det til 1,9 · 10⁻³ mol/L. Én millivolt feil ville endret svaret med 8 %, så elektrodene må være like og rene.' },
+    { funn: 'Den ukjente løsningen ga 49 mV.', slutning: 'På linja svarer det til 1,9 · 10⁻³ mol/L. Én millivolt feil ville endret svaret med 8 %, så elektrodene må være like og rene.' },
   ],
-  svar: 'Spenningen øker med omtrent 29 mV hver gang den ene løsningen blir ti ganger tynnere. Med grafen fant vi at den ukjente løsningen er 1,9 · 10⁻³ mol/L.',
   sporsmal: [
     { q: 'Hvilken av de to elektrodene taper masse når cella leverer strøm?', a: 'Den i den tynneste løsningen. Der oksideres kobber til Cu²⁺, så den er anoden.' },
     { q: 'Når stopper cella?', a: 'Når konsentrasjonene er blitt like. Da er log(1) = 0, og spenningen er null.' },
@@ -1025,12 +1025,12 @@ const BRENSELCELLE: Forsok = {
     'På 15 minutter ved 3,4 mA gikk det 3,1 C. Det svarer til 0,38 mL hydrogen og 0,19 mL oksygen. Sylindrene viste 0,4 mL og 0,2 mL mindre. Med denne strømmen ville hydrogenet vart i 71,4 C / 0,0034 A = 21 000 s, nesten seks timer.',
   ],
   ligninger: ['H₂(g) → 2H⁺(aq) + 2e⁻', 'O₂(g) + 4H⁺(aq) + 4e⁻ → 2H₂O(l)', '2H₂(g) + O₂(g) → 2H₂O(l)'],
+  svar: 'Gassene fra elektrolysen gir strøm når de blir til vann igjen. Med 100 Ω får vi bare 7 % av energien tilbake, for cella leverer 0,34 V og ikke 4,76 V.',
   oppsummering: [
     { funn: '71,4 C ga 9,0 mL hydrogen og omtrent halvparten så mye oksygen.', slutning: 'Nesten ingen ladning gikk tapt. Når vi likevel får lite energi tilbake, må tapet ligge i spenningen.' },
     { funn: 'Elektrolysen krevde 4,76 V. Med 100 Ω ga brenselcella 0,34 V.', slutning: 'Hver coulomb kommer ut igjen med mye mindre energi enn den hadde inn. Vi får tilbake 0,34/4,76 = 7 %.' },
-    { funn: 'Effekten var størst, 1,2 mW, med 100 Ω.', slutning: 'Med stor motstand går det for lite strøm, og med liten motstand stuper spenningen. En brenselcelle må derfor tilpasses det den skal drive.' },
+    { funn: 'Effekten var størst, 1,2 mW, med 100 Ω.', slutning: 'Med stor motstand går det for lite strøm, og med liten motstand stuper spenningen. Ei brenselcelle må derfor tilpasses det den skal drive.' },
   ],
-  svar: 'Gassene fra elektrolysen gir strøm når de blir til vann igjen. Med 100 Ω får vi bare 7 % av energien tilbake, for cella leverer 0,34 V og ikke 4,76 V.',
   sporsmal: [
     { q: 'Hvorfor er tomgangsspenningen lavere enn 1,23 V?', a: 'Reduksjonen av oksygen er så langsom at oksygenelektroden ikke når likevektspotensialet sitt, selv på platina.' },
     { q: 'Hvilken elektrode er anode i brenselcella, og hvilken var anode under elektrolysen?', a: 'Anoden er der oksidasjonen skjer. I brenselcella er det hydrogenelektroden. Under elektrolysen var det oksygenelektroden, der vann ble oksidert.' },

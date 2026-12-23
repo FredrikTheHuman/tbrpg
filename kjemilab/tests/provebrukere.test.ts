@@ -92,6 +92,15 @@ describe('glass og stativ', () => {
     l.ta('erlenmeyerkolbe', 'k', 0.3); inn(l, 't', 'k'); expect(l.w.worldPose('t').opp[1]).toBeGreaterThan(0.9);
   });
 
+  test('ei våt trakt står ikke på stilken når den tas av', () => {
+    for (const [type, papir] of [['trakt', false], ['trakt', true], ['buchnertrakt', true]] as const) {
+      const l = lagLab(); l.ta(type, 't', 0); l.w.krev('t').state.filterpapir = papir; l.ta(type === 'trakt' ? 'erlenmeyerkolbe' : 'sugekolbe', 'k', 0.3); inn(l, 't', 'k'); l.ta('begerglass', 'b', -0.3, 0, vann(20)); l.gjor({ a: 'hell', fra: 'b', til: 't' }); l.w.kjor(120);
+      expect(l.w.krev('t').mix!.volume, type).toBeGreaterThan(0.005); l.gjor({ a: 'løsne', id: 't', til: [0.1, 0.2] }); l.w.kjor(2);
+      const P = l.w.worldPose('t'), ende = l.w.verdenspunkt('t', [0, 0, 0])[1], opp = P.opp[1]; if (papir) { expect(opp, type).toBeLessThan(0.4); expect(opp, type).toBeGreaterThan(0); } else expect(opp).toBeLessThan(-0.9);
+      const k = Math.max(...l.w.verdenspunkt('t', [0, 0.119, 0]).slice(1, 2)), r = type === 'trakt' ? 0.0378 : 0.0414; if (papir) { expect(k - r * Math.cos(Math.asin(opp))).toBeGreaterThan(-0.001); expect(ende).toBeGreaterThan(0.003); }
+    }
+  });
+
   test('nytt utstyr settes ved siden av det som står der, ikke rett bak eller foran', () => {
     const l = lagLab(); for (const t of ['batteri', 'lyspaere', 'bryter', 'multimeter']) l.ta(t, t);
     const x = ['batteri', 'lyspaere', 'bryter', 'multimeter'].map((t) => l.w.krev(t).pos[0]).sort((a, b) => a - b);

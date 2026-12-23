@@ -715,7 +715,7 @@ const ENDOTERM: Forsok = {
     { funn: 'Ingenting skjedde før vi rørte, og så gikk det fort.', slutning: 'Røringen gjør at kornene møtes. Den kan gi reaksjonen fart, men den kan ikke gjøre en umulig reaksjon spontan.' },
     { funn: 'De tørre pulverne ble til en våt grøt og en stikkende, basisk gass.', slutning: 'Væske og gass har høyere entropi enn krystaller. Vi har ikke målt ΔS, men TΔS må være større enn ΔH, ellers hadde reaksjonen ikke gått.' },
   ],
-  svar: 'Ja, en reaksjon kan gå av seg selv selv om den tar opp energi. Her blir krystaller til væske og gass, og da øker entropien så mye at TΔS blir større enn ΔH og ΔG negativ.',
+  svar: 'En reaksjon kan gå av seg selv selv om den tar opp energi. Her blir krystaller til væske og gass, og da øker entropien så mye at TΔS blir større enn ΔH og ΔG negativ.',
   sporsmal: [
     { q: 'Hvorfor øker entropien så mye?', a: 'To faste stoffer med ordnede krystaller blir til blant annet en gass og en væske. Partiklene kan da fordele seg på langt flere måter.' },
     { q: 'Hvorfor fryser vannet under glasset?', a: 'Reaksjonen trenger energi og tar den som varme fra det som er rundt: først fra stoffene selv og glasset, og så fra vannfilmen under.' },
@@ -2275,7 +2275,7 @@ const CVITAMIN: Forsok = {
         ...lesByrette('Sluttvolum, andre titrering', 0.33),
       ],
       observer: 'De to forbrukene er like, innenfor 0,1 mL.',
-      slutning: 'Titreringen er altså nøyaktig. Pulver som ble igjen i morteren, ville vi likevel ikke merket, for da mangler det like mye i begge kolbene.',
+      slutning: 'Titreringen gir altså liten spredning. Pulver som ble igjen i morteren, ville vi likevel ikke merket, for da mangler det like mye i begge kolbene.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe2', i: 'byrette' }, ERBLA('kolbe2')] },
       forvent: [{ hva: 'Omslaget kommer ved 22,71 ± 0,1 mL', c: mL('kolbe2', 43.55, 43.85) }],
     },

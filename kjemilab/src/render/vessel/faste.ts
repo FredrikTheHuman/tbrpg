@@ -312,9 +312,13 @@ export class FasteStoffer {
             gBlank=uBlank;
             #ifdef BAAND
             /* oksidhinna gjør båndet grått og matt. Der det er skrapt, er metallet lyst og blankt, med fine riper på langs */
-            gBlank=smoothstep(.02,-.02,vLangs-uBlank+(s2.z-.5)*.05)*step(.001,uBlank); diffuseColor.rgb*=mix(.40+.22*s.z,1.18,gBlank);
+            gBlank=smoothstep(.02,-.02,vLangs-uBlank+(s2.z-.5)*.05)*step(.001,uBlank); { vec4 r1=texture(uStoyF,vFast*vec3(1.1,5.,5.)); diffuseColor.rgb*=mix(.40+.22*s.z,.72+.42*r1.x+.12*(s2.y-.5),gBlank); }
             #endif
             diffuseColor.rgb*=.84+.32*s2.x; ${kryst ? '{ float f=vLys*.9+.5*s.x; diffuseColor.rgb=mix(diffuseColor.rgb*.45,mix(diffuseColor.rgb,sqrt(diffuseColor.rgb),.45),f); }' : 'diffuseColor.rgb*=.85+.3*vLys;'} diffuseColor.rgb=mix(diffuseColor.rgb,uBel*(.7+.6*s2.y),gBel); }`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          #ifdef BAAND
+          { vec4 b1=texture(uStoyF,vFast*.42), b2=texture(uStoyF,vFast*.8); normal=normalize(normal+((b1.xyz-.5)*.75+(b2.xyz-.5)*.3)); } /* båndet er aldri helt rett, så speilbildet i det er bølgete */
+          #endif`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.2,gBlank*.8),.72,gBel);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,uBelM,gBel);');
     };

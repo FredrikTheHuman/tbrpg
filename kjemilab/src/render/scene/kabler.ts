@@ -27,7 +27,10 @@ export function rundet(P: Vector3[], r: number): CurvePath<Vector3> {
 }
 
 interface Innlop { grp: Group; glass: Mesh; ende: Object3D; spiss: Vector3; bobler?: Bobler; rot?: Object3D; nokkel: string }
-interface Forbindelse { kabel: Kabel; innlop?: Innlop; sett: boolean; gulvNr: number; nr: number; a: Object3D; b: Object3D }
+interface Forbindelse { kabel: Kabel; slange: boolean; innlop?: Innlop; sett: boolean; gulvNr: number; nr: number; a: Object3D; b: Object3D }
+
+/** Tingen festet hører til. */
+const eier = (e: Object3D): string | undefined => { let o: Object3D | null = e; while (o && o.userData.id === undefined) o = o.parent; return o?.userData.id; };
 
 export class Kabler {
   private liste = new Map<string, Forbindelse>(); private kroker = new Map<string, { k: Krok; nokkel: string; linje: Stykke[] }>(); private gulv: Gulv = () => 0; private gulvNr = 0; private gulvNokkel = ''; private gulvTid = 9; private faste = new Map<string, Object3D>(); private hindre: { id: string; kasse: boolean; h: Hinder }[] = [];
@@ -57,6 +60,9 @@ export class Kabler {
     }
     return ut;
   }
+
+  /** Slangene som er trædd på tingen. */
+  nett(id: string): Mesh[] { const ut: Mesh[] = []; for (const f of this.liste.values()) if (f.slange && (eier(f.a) === id || eier(f.b) === id)) f.kabel.object.traverse((o) => { if (o instanceof Mesh) ut.push(o); }); return ut; }
 
   oppdater(dt: number) {
     const w = this.c.world; this.gulvTid += dt;
@@ -130,7 +136,7 @@ export class Kabler {
     if (f && f.gulvNr !== this.gulvNr) { f.gulvNr = this.gulvNr; f.kabel.omgivelse(this.underlag, this.hindreFor(A.id, B.id, nr, a, b)); }
     if (!f) {
       const sensor = A.type === 'phelektrode' || B.type === 'phelektrode', type = s.med === 'slange' ? 'slange' : sensor ? 'sensor' : 'ledning', d = a.getWorldPosition(new Vector3()).distanceTo(b.getWorldPosition(new Vector3()));
-      f = { kabel: makeCable(a, b, type === 'slange' ? 0.14 : d < 0.12 ? 0.5 : 0.24, type, { ...(type === 'ledning' && { farge: this.farge(s.kontaktFra ?? s.polFra, s.kontaktTil ?? s.polTil, nr) }), ...(type !== 'ledning' && { endeA: 'ingen' as const, endeB: 'ingen' as const }), benk: this.underlag, hinder: this.hindreFor(A.id, B.id, nr, a, b) }), innlop, sett: true, gulvNr: this.gulvNr, nr, a, b };
+      f = { kabel: makeCable(a, b, type === 'slange' ? 0.14 : d < 0.12 ? 0.5 : 0.24, type, { ...(type === 'ledning' && { farge: this.farge(s.kontaktFra ?? s.polFra, s.kontaktTil ?? s.polTil, nr) }), ...(type !== 'ledning' && { endeA: 'ingen' as const, endeB: 'ingen' as const }), benk: this.underlag, hinder: this.hindreFor(A.id, B.id, nr, a, b) }), slange: type === 'slange', innlop, sett: true, gulvNr: this.gulvNr, nr, a, b };
       this.gruppe.add(f.kabel.object); this.liste.set(n, f);
     }
     f.innlop = innlop; f.kabel.update(); return f;

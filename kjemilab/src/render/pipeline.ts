@@ -59,8 +59,12 @@ void main(){
 const GTAO_UT = /* glsl */ `
 uniform sampler2D uAO; uniform highp sampler2D uDybde; uniform vec2 uNF, uAPx; uniform float uK;
 float lin(float z){ return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)); }
-void main(){ float z=lin(textureLod(uDybde,vUv,0.).r), s=0., v=0.;
-  for(int i=-2;i<=1;i++) for(int j=-2;j<=1;j++){ vec2 u=vUv+(vec2(i,j)+.5)*uAPx; float w=1./(1e-3+abs(lin(textureLod(uDybde,u,0.).r)-z)/z*12.); s+=w; v+=w*textureLod(uAO,u,0.).r; }
+float raa(vec2 u){ return textureLod(uDybde,u,0.).r; }
+float slakest(float a, float b){ return abs(a)<abs(b)?a:b; }
+// Dybden sammenliknes med flata punktet ligger på. Ellers teller nesten ingen naboer på en benk sett på skrå, og støymønsteret blir stående.
+void main(){ vec2 p=1./vec2(textureSize(uDybde,0)), px=vec2(p.x,0.), py=vec2(0.,p.y); float r=raa(vUv), z=lin(r), s=0., v=0.;
+  vec2 g=vec2(slakest(raa(vUv+px)-r,r-raa(vUv-px)),slakest(raa(vUv+py)-r,r-raa(vUv-py)))/p;
+  for(int i=-2;i<=1;i++) for(int j=-2;j<=1;j++){ vec2 u=vUv+(vec2(i,j)+.5)*uAPx; float w=1./(.01+abs(lin(raa(u))-lin(r+dot(g,u-vUv)))/z*12.); s+=w; v+=w*textureLod(uAO,u,0.).r; }
   gl_FragColor=vec4(vec3(mix(1.,v/s,uK)),1.); }`;
 const NED = /* glsl */ `
 uniform sampler2D t; uniform vec2 px; uniform float forst;
@@ -122,7 +126,9 @@ export class Pipeline {
   readonly innstilling = { eksponering: 1, tone: 'agx' as 'agx' | 'aces', glod: 0.015, korn: 0.012, vignett: 0.18, kontrast: 1.18, metning: 1.05, ao: 0.85, dof: 0, fokus: 0.6, /** Så mange meter foran og bak fokus er helt skarpe. */ band: 0 };
   /** Flatene som får en tynn strek rundt seg. */
   valgt: Object3D[] = [];
-  private valgtMaal: WebGLRenderTarget | null = null; private hvit = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide });
+  /** Slanger og ledninger som sitter på det valgte. Stussen inne i slangen får ikke strek, for den synes ikke. */
+  dekker: Object3D[] = [];
+  private valgtMaal: WebGLRenderTarget | null = null; private hvit = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide }); private svart = new MeshBasicMaterial({ color: 0, side: DoubleSide });
   /** Utstyr av klart glass og plast. Det skriver ikke dybde når det tegnes, men skarpheten i sluttbildet må følge det og ikke veggen bak. */
   private klart: Mesh[] = []; private bareDybde = new MeshBasicMaterial({ colorWrite: false, side: DoubleSide });
   readonly vedGjenoppretting: (() => void)[] = [];
@@ -340,9 +346,11 @@ export class Pipeline {
   /** Tegner det valgte som hvit maske. Gir strektykkelsen i piksler, 0 når ingenting er valgt. */
   private maske(): number {
     const L = this.valgt.filter((o) => o.visible); if (!L.length) return 0; const r = this.renderer, s = this.scene, k = this.kamera;
-    if (this.valgtMaal?.width !== this.b || this.valgtMaal.height !== this.h) { this.valgtMaal?.dispose(); this.valgtMaal = new WebGLRenderTarget(this.b, this.h, { type: UnsignedByteType, format: RedFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false }); }
-    const bg = s.background, sm = r.shadowMap.autoUpdate, m = L.map((o) => o.layers.mask), auto = s.matrixWorldAutoUpdate, env = s.environment; s.background = null; s.environment = null; s.matrixWorldAutoUpdate = false; r.shadowMap.autoUpdate = false; for (const o of L) o.layers.set(30);
-    s.overrideMaterial = this.hvit; k.layers.set(30); r.setRenderTarget(this.valgtMaal); r.clear(); r.render(s, k); s.overrideMaterial = null; k.layers.set(0); L.forEach((o, i) => (o.layers.mask = m[i])); s.background = bg; s.environment = env; s.matrixWorldAutoUpdate = auto; r.shadowMap.autoUpdate = sm; return Math.max(1, this.h / 900);
+    if (this.valgtMaal?.width !== this.b || this.valgtMaal.height !== this.h) { this.valgtMaal?.dispose(); this.valgtMaal = new WebGLRenderTarget(this.b, this.h, { type: UnsignedByteType, format: RedFormat, minFilter: LinearFilter, magFilter: LinearFilter }); }
+    const bg = s.background, sm = r.shadowMap.autoUpdate, D = this.dekker.filter((o) => o.visible), dm = D.map((o) => o.layers.mask), m = L.map((o) => o.layers.mask), auto = s.matrixWorldAutoUpdate, env = s.environment; s.background = null; s.environment = null; s.matrixWorldAutoUpdate = false; r.shadowMap.autoUpdate = false; for (const o of L) o.layers.set(30);
+    s.overrideMaterial = this.hvit; k.layers.set(30); r.setRenderTarget(this.valgtMaal); r.clear(); r.render(s, k); L.forEach((o, i) => (o.layers.mask = m[i]));
+    if (D.length) { for (const o of D) o.layers.set(30); s.overrideMaterial = this.svart; r.render(s, k); D.forEach((o, i) => (o.layers.mask = dm[i])); }
+    s.overrideMaterial = null; k.layers.set(0); s.background = bg; s.environment = env; s.matrixWorldAutoUpdate = auto; r.shadowMap.autoUpdate = sm; return Math.max(1, this.h / 900);
   }
 
   /** Et opphold der ingenting ble tegnet. */
@@ -390,5 +398,5 @@ export class Pipeline {
   set travelt(t: boolean) { this.erTravelt = t; if (!t) this.opphold(); }
   private erTravelt = false;
 
-  dispose() { this.slettMaal(); this.valgtMaal?.dispose(); this.hvit.dispose(); this.bareDybde.dispose(); this.smaa?.dispose(); for (const m of [this.mGtao, this.mGtaoUt, this.mNed, this.mOpp, this.mSlutt, this.mFxaa]) m.dispose(); this.renderer.dispose(); }
+  dispose() { this.slettMaal(); this.valgtMaal?.dispose(); this.hvit.dispose(); this.svart.dispose(); this.bareDybde.dispose(); this.smaa?.dispose(); for (const m of [this.mGtao, this.mGtaoUt, this.mNed, this.mOpp, this.mSlutt, this.mFxaa]) m.dispose(); this.renderer.dispose(); }
 }

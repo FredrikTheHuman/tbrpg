@@ -84,11 +84,14 @@ export class Faste {
   readonly gruppe = new Group(); /** Øker når noe har lagt seg et nytt sted, så løse ledninger kan legge seg over. */ versjon = 0;
   /** Hvor åpne håndtakene på gasskranene er, i samme rekkefølge som UTLOP. */ readonly kraner = UTLOP.map(() => 0);
   private liste = new Map<ObjId, Fast>(); private utlop = new Map<ObjId, number>(); private hindre: Hinder2[] = []; private nokkel = ''; private sett = ''; private tid = 9; private enkel = false;
+  /** Det andre som står på benken og ikke er utstyr. */ andre: () => Hinder2[] = () => [];
   private mat = { slange: new MeshStandardMaterial({ name: 'kabel:gass', color: 0xa8492a, roughness: 0.74 }), nett: new MeshStandardMaterial({ name: 'kabel:nett', color: 0x17181a, roughness: 0.52 }) };
   constructor(readonly c: Ctx, private readonly settKran: (nr: number, aapen: number) => void = () => {}) { this.gruppe.name = 'faste'; c.scene.add(this.gruppe); }
 
   /** Det som ligger på benken nå. */
   linjer(): Iterable<Linje & { id: ObjId; utlop?: number }> { return this.liste.values(); }
+  /** Slangen eller ledningen som sitter på tingen. */
+  nett(id: ObjId): Mesh[] { const f = this.liste.get(id); return f ? [f.mesh] : []; }
   get rolig(): boolean { for (const f of this.liste.values()) if (!f.rolig || f.forbi) return false; return true; }
 
   /** Velger utløp til brennerne og snur dem, så stussen peker mot krana slangen går til. Kalles før tingene får plassen sin i bildet. */
@@ -132,8 +135,9 @@ export class Faste {
   private omgivelsene(dt: number, straks: boolean) {
     this.tid += dt; if (this.tid < 0.12 && !straks) return; this.tid = 0; let n = ''; const L: Ting[] = [];
     for (const t of this.c.ting.values()) if (!t.styrt && t.object.position.y < 0.02) { L.push(t); const p = t.object.position; n += `${t.id}${p.x.toFixed(3)}${p.z.toFixed(3)}${t.object.rotation.y.toFixed(2)};`; }
+    const andre = this.andre(); for (const h of andre) n += `${h.x.toFixed(3)},${h.z.toFixed(3)};`;
     if (n === this.nokkel) { this.sett = n; return; } if (n !== this.sett && !straks) { this.sett = n; return; } // vent til det står
-    this.nokkel = this.sett = n; this.hindre = [...FASTE, ...L.flatMap(hindreFor)]; for (const f of this.liste.values()) if (this.maaFlyttes(f)) f.forbi = true;
+    this.nokkel = this.sett = n; this.hindre = [...FASTE, ...L.flatMap(hindreFor), ...andre]; for (const f of this.liste.values()) if (this.maaFlyttes(f)) f.forbi = true;
   }
   private lavt(f: Pick<Fast, 'mal' | 'r'>): number { let s = 0; for (const h of this.hindre) if (h.topp <= LAV) for (const p of f.mal) if (utenfor(h, p.x, p.z) < f.r * 0.6) s += h.topp; return s; }
   private maaFlyttes(f: Fast): boolean {

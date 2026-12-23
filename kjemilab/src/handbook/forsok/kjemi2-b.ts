@@ -217,12 +217,12 @@ const KORROSJON: Forsok = {
     '4Fe(OH)₂(s) + O₂(g) → 4FeO(OH)(s) + 2H₂O(l)',
     '3Fe²⁺(aq) + 2Fe(CN)₆³⁻(aq) → Fe₃[Fe(CN)₆]₂(s)',
   ],
+  svar: 'Jernet er anode i endene og i bøyen, og katode langs midten. Sink tar over som anode og verner hele spikeren, mens kobber får jernet til å tæres raskere.',
   oppsummering: [
     { funn: 'Spikeren ble blå i hodet, i spissen og i bøyen, og rosa langs midten.', slutning: 'Én spiker er altså både anode og katode. Den tæres der metallet er bearbeidet, og ikke jevnt overalt.' },
     { funn: 'Med sink kom det ingen blåfarge, men sinken fikk et hvitt belegg.', slutning: 'Beskyttelsen koster sink. Når den er brukt opp, begynner jernet å ruste, og derfor må sinkanoden på en båt byttes.' },
-    { funn: 'Med kobber ble det mer blått enn på spikeren som lå alene.', slutning: 'Kontakt med et edlere metall gjør korrosjonen verre. Det er ikke nok at metallene er ulike, det må være riktig metall.' },
+    { funn: 'Med kobber ble det mer blått enn på spikeren som lå alene.', slutning: 'Det er ikke kontakten i seg selv som beskytter. Er metallet edlere enn jernet, går det motsatt vei, og jernet tæres fortere.' },
   ],
-  svar: 'Jernet er anode i endene og i bøyen, og katode langs midten. Sink tar over som anode og verner hele spikeren, mens kobber får jernet til å tæres raskere.',
   sporsmal: [
     { q: 'Hvorfor blir det blått nettopp ved hodet og spissen av spikeren?', a: 'Der er metallet deformert av å ha blitt smidd og kuttet. Spenningene i gitteret gjør at jernatomene sitter løsere og oksideres lettest, så disse flekkene blir anoder.' },
     { q: 'Hvorfor beskytter sinken jernet selv om sinklaget er ripet?', a: 'Beskyttelsen er elektrokjemisk, ikke mekanisk. Sinken er uedlere og oksideres i stedet for jernet så lenge de har elektrisk kontakt. Et hull i laget gjør ingen forskjell; sinken er fortsatt anode.' },
@@ -874,7 +874,7 @@ const BROMVANN_ALKEN: Forsok = {
         { a: 'les-av', id: 'papir', navn: 'pH i vannlaget etter fem minutter med lys' },
       ],
       observer: 'Fargen i det organiske laget blekner langsomt, og vannlaget blir surere.',
-      slutning: 'pH falt fra 4 til 2, så det er dannet en syre. Den kan bare komme av at brom har tatt plassen til et hydrogenatom, altså en substitusjon.',
+      slutning: 'pH falt fra 4 til 2, så det er dannet en syre. Det passer med at brom har tatt plassen til et hydrogenatom, altså en substitusjon og ikke en addisjon.',
       forvent: [
         { hva: 'Lyset starter radikalsubstitusjon, så bromet brukes langsomt opp', c: { t: 'mol', obj: 'ror3', ref: 'org:Br2', op: '<', v: 8e-6 } },
         { hva: 'Det dannes hydrogenbromid, som løser seg i vannlaget og gjør det surt', c: { t: 'mol', obj: 'ror3', ref: 'aq:Br-', op: '>', v: 1e-6 } },
@@ -2510,7 +2510,7 @@ const SAPE: Forsok = {
         { a: 'vent', s: 1800, fart: 60 },
       ],
       observer: 'De to lagene blir til en jevn, tykk emulsjon uten synlige oljedråper. Blandingen blir uklar.',
-      slutning: 'Olje løser seg ikke i lut, så når dråpene er borte, må fettet være blitt til noe annet. Noe fast er kommet ut, og det kan være såpe.',
+      slutning: 'Olje og lut skilte seg først. At dråpene er borte, tyder på at fettet er blitt til noe annet, men en god emulsjon kan se lik ut, så vi må prøve stoffet.',
       ferdig: { t: 'temp', obj: 'sape', op: '>', C: 60 },
       forvent: [
         { hva: 'Over 98 % av trioleinet er hydrolysert', c: { t: 'mol', obj: 'sape', ref: 'org:triolein', op: '<', v: 2.3e-4 } },
@@ -2533,7 +2533,7 @@ const SAPE: Forsok = {
         { a: 'rør', id: 'sape', s: 60 },
       ],
       observer: 'Såpa skiller seg ut som en hvit, grøtaktig masse som flyter opp og legger seg øverst.',
-      slutning: 'Koksalt feller ut stoffet, så det må være et natriumsalt: Med så mange Na⁺ i vannet er det ikke plass til like mye av det i løsningen.',
+      slutning: 'Det passer med at stoffet er et natriumsalt: Med så mange Na⁺ i vannet er det ikke plass til like mye av det i løsningen.',
       ferdig: { t: 'volum', obj: 'sape', op: '>', mL: 60 },
       forvent: [
         { hva: 'Såpa felles ut som fast natriumoleat', c: { t: 'fast', obj: 'sape', sub: 'natriumoleat', minG: 4.5 } },
@@ -3316,7 +3316,7 @@ const ASPIRIN: Forsok = {
         { a: 'rør', id: 'ror3', s: 5 },
         { a: 'vent', s: 10, fart: 2 },
       ],
-      observer: 'Rør 3 blir dypt fiolett, nesten svart. Rør 1 blir lyst fiolett, og du ser tvers gjennom det. Rør 2 er nesten fargeløst, med et svakt gult skjær av jernsaltet.',
+      observer: 'Rør 3 blir dypt fiolett. Rør 1 blir lyst fiolett, og du ser tvers gjennom det. Rør 2 er nesten fargeløst, med et svakt gult skjær av jernsaltet.',
       slutning: 'I rør 1 er det bare 0,7 % salisylsyre, og det synes godt. Nålene i rør 2 gir nesten ingen farge, så de må ha mye mindre enn det.',
       ferdig: { t: 'volum', obj: 'ror3', op: '>', mL: 6.9 },
       forvent: [

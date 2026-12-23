@@ -302,8 +302,12 @@ export function hvile(o: LabObject): { quat: Quat; loft: number; forskyv: Vec3; 
   if (o.type === 'reagensrorklype' && info) { const L = info.max[2] - info.min[2]; return { quat: qY(Math.PI / 2), loft: 0, forskyv: [-(info.max[2] + info.min[2]) / 2, 0, 0], halvlengde: L / 2, halvbredde: info.max[0] }; } // den flate siden ned og skaftet ut til siden
   if (o.type === 'linjal' && info) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: info.max[0], halvbredde: info.max[2] };
   if (o.type === 'verneskjold') return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: (SKJERM.b - SKJERM.d) / 2, halvbredde: SKJERM.d / 2 };
-  // En tom trakt settes med den vide siden ned. På stilken ville den veltet.
-  if (o.type === 'trakt' && info && (!o.mix || o.mix.isEmpty)) return { quat: qZ(Math.PI), loft: info.max[1], forskyv: [0, 0, 0], halvlengde: 0, halvbredde: d.radius };
+  // Ingen trakt står på stilken. Er den tom, eller bare våt etter bruk, settes den med den vide siden ned. Med vått papir i legges den på siden.
+  if (LEGG[o.type] && info) {
+    const papir = !!o.state.filterpapir, V = o.mix?.volume ?? 0;
+    if (!o.mix || o.mix.isEmpty || (!papir && V < 0.1 && !o.mix.state.solids.length)) return { quat: qZ(Math.PI), loft: info.max[1], forskyv: [0, 0, 0], halvlengde: 0, halvbredde: d.radius };
+    if (V < 3) { const [h, l] = LEGG[o.type], L = (info.max[1] / 2) * Math.cos(h); return { quat: qZ(h - Math.PI / 2), loft: l, forskyv: [-L, 0, 0], halvlengde: L, halvbredde: info.max[0] }; }
+  }
   if (o.type === 'ark') return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: (ARK.b - ARK.d) / 2, halvbredde: ARK.d / 2 };
   if (!ligger) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: 0, halvbredde: d.radius };
   const H = info ? info.max[1] : hoydeAv(o), r = info ? Math.max(-info.min[0], 0.001) : rYtre(o);
@@ -314,6 +318,8 @@ export function hvile(o: LabObject): { quat: Quat; loft: number; forskyv: Vec3; 
   if (el) return { quat: qZ(-Math.PI / 2), loft: elektrodeTykkelse(o.state.sub, o.storrelse), forskyv: [-H / 2, 0, 0], halvlengde: H / 2, halvbredde: 0.02 }; // karbonstav på bøyd ledning: ledningen ligger ved siden av den
   return { quat: qZ(-Math.PI / 2), loft: r, forskyv: [-H / 2, 0, 0], halvlengde: H / 2, halvbredde: Math.max(r, info ? info.max[2] : r) };
 }
+/** En trakt på siden: vinkelen aksen får, og hvor høyt enden av stilken er. Glasstrakta ligger på kanten og stilken, porselenstrakta på skåla. */
+const LEGG: Record<string, [number, number]> = { trakt: [0.283, 0.0034], buchnertrakt: [0.079, 0.032] };
 const LIGGER = new Set(['byrette', 'gassproyte', 'reagensror', 'phelektrode', 'temperatursensor', 'elektrode', 'liebigkjoler', 'glasstav', 'spatel', 'pinsett',
   'digeltang', 'drapeteller', 'pipette', 'fyrstikk', 'treflis', 'flammetrad', 'tusj']);
 const armpunkt = (type: string) => (): Vec3 => anker(type, erFingerklemme({ type }) ? 'kjeft' : type === 'stativring' ? 'senter' : 'holder');

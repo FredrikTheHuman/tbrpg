@@ -883,7 +883,8 @@ const GJARING: Forsok = {
         { a: 'koble', fra: 'propp1', til: 'kalk', med: 'slange' }, { a: 'plasser', id: 'propp1', i: 'kolbe1' },
         { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), vent(5),
       ],
-      observer: 'Løsningen i kolben blir grumsete og lysebrun. Et par bobler kommer ut av slangen med det samme, men det er bare luft som proppen skjøv ut. Så blir det stille.',
+      observer: 'Løsningen i kolben blir grumsete og lysebrun. Et par bobler kommer ut av slangen med det samme. Så blir det stille.',
+      slutning: 'De første boblene er luft som proppen skjøv foran seg. Kalkvannet er klart ennå, så foreløpig vet vi ikke om gjæren lager noe.',
       ferdig: og({ t: 'plassert', obj: 'propp1', i: 'kolbe1' }, { t: 'tilstand', obj: 'klokke', felt: 'gar', verdi: true }),
       forvent: [{ hva: 'Kalkvannet er fortsatt klart', c: og({ t: 'farge', obj: 'kalk', metningMax: 0.05, lyshetMin: 0.95 }, { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '<', v: 2e-6 }) }],
     },
@@ -893,7 +894,8 @@ const GJARING: Forsok = {
         { a: 'vent', til: { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '>', v: 1.5e-5 }, maks: 600 },
         les('klokke', 'Tid til kalkvannet er blakt'), vent(4), { a: 'koble-fra', fra: 'propp1' },
       ],
-      observer: 'Boblene kommer først langsomt og så tettere. Etter sju–åtte minutter er kalkvannet blakt. Gassen er karbondioksid. Det legger seg skum i kolben, og det lukter gjær og alkohol.',
+      observer: 'Boblene kommer først langsomt og så tettere. Etter sju–åtte minutter er kalkvannet blakt. Det legger seg skum i kolben, og det lukter gjær og alkohol.',
+      slutning: 'Kalkvannet viser at gassen er karbondioksid. Lukta av alkohol passer også med gjæring, der gjæren deler sukkeret i alkohol og karbondioksid.',
       ferdig: { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '>', v: 1e-5 },
       forvent: [
         { hva: 'Det er felt kalsiumkarbonat i kalkvannet', c: hendt('felling:CaCO3', 'kalk') },
@@ -951,7 +953,8 @@ const GJARING: Forsok = {
         { a: 'vent', til: { t: 'maler', obj: 'klokke', min: 180 }, maks: 200 },
         { a: 'kamera', mot: ['s20', 's60', 's40', 's0'], avstand: 0.8, vinkel: [2, 6] }, ...lesSproyter('3 min'),
       ],
-      observer: 'Foreløpig har alle stemplene flyttet seg bare noen få milliliter, og det er mest luft. Sprøyta på 60 °C ligger litt foran, for der utvider lufta seg mest. På 40 °C er det kommet et par milliliter mer enn i kontrollen uten gjær.',
+      observer: 'Foreløpig har alle stemplene flyttet seg bare noen få milliliter. Sprøyta på 60 °C ligger litt foran. På 40 °C er det kommet et par milliliter mer enn i kontrollen uten gjær.',
+      slutning: 'Lufta utvider seg når den blir varm, og mest på 60 °C. At den sprøyta ligger foran nå, betyr derfor ikke at gjæren trives best der.',
       ferdig: og({ t: 'maler', obj: 'klokke', min: 170 }, { t: 'plassert', obj: 'propp2', i: 'kolbe2' }),
       forvent: [
         { hva: '60 °C: under 7 mL', c: viser('s60', 0, 7) },
@@ -965,7 +968,8 @@ const GJARING: Forsok = {
         { a: 'vent', til: { t: 'maler', obj: 'klokke', min: 600 }, maks: 620 },
         { a: 'kamera', mot: ['s20', 's60', 's40', 's0'], avstand: 0.8, vinkel: [2, 6] }, ...lesSproyter('10 min'), sett('klokke', 'gar', false),
       ],
-      observer: 'Sprøyta på 40 °C viser rundt 26 mL, og den på 20 °C bare 6 mL. På 60 °C er det ikke kommet noe gass. Der har stempelet til og med gått litt tilbake, fordi badet kjølner og lufta trekker seg sammen. Også i kolben uten gjær har det flyttet seg 3 mL, fordi lufta utvider seg i varmen.',
+      observer: 'Sprøyta på 40 °C viser rundt 26 mL, og den på 20 °C bare 6 mL. På 60 °C har stempelet gått litt tilbake, til 5 mL. I kolben uten gjær har det flyttet seg 3 mL.',
+      slutning: 'Kontrollen sier at 3 mL er luft. Da har gjæren gitt 23 mL ved 40 °C og 3 mL ved 20 °C, og ved 60 °C ser vi ikke noe annet enn luft.',
       ferdig: og({ t: 'maler', obj: 'klokke', min: 590 }, viser('s40', 15)),
       forvent: [
         // Gjæren lager 52 mL karbondioksid på ti minutter. 30 mL av det løser seg i vannet før det bobler, og proppen og varmen gir 3 mL luft.
@@ -988,6 +992,12 @@ const GJARING: Forsok = {
     'C₆H₁₂O₆(aq) → 2C₂H₅OH(aq) + 2CO₂(g)',
     'Ca(OH)₂(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)',
   ],
+  oppsummering: [
+    { funn: 'På 40 °C kom det 26 mL med gjær og 3 mL uten.', slutning: 'Gjæren må altså til for at sukkervannet skal gi gass. Om den lager gass når den ikke får sukker, har vi ikke undersøkt.' },
+    { funn: 'Av de tre temperaturene ga 40 °C klart mest gass.', slutning: 'Enzymene i gjæren arbeider fortere i varmen, men bare til et visst punkt. Om 35 °C eller 45 °C er enda bedre, vet vi ikke.' },
+    { funn: 'På 60 °C gikk stempelet tilbake fra 6,5 til 5 mL.', slutning: 'Badet kjølnet, og lufta trakk seg sammen. Hadde gjæren laget gass, ville stempelet ha gått utover, så enzymene er trolig ødelagt.' },
+  ],
+  svar: 'Gassen er karbondioksid. Gjæren laget mye av den ved 40 °C, lite ved 20 °C og ikke noe vi kunne måle ved 60 °C, for der er det for varmt for enzymene.',
   sporsmal: [
     { q: 'Hvordan vet du at gassen er karbondioksid?', a: 'Den gjør kalkvannet blakt. Karbondioksid reagerer med kalsiumhydroksidet og danner kalsiumkarbonat, som er tungt løselig og hvitt.' },
     { q: 'Hvorfor trenger vi en kolbe uten gjær?', a: 'Lufta i kolben utvider seg når den blir varm, og proppen skyver inn litt luft. Kontrollen viser hvor mye det betyr, så vi kan trekke det fra.' },
