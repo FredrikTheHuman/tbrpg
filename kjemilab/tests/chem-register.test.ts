@@ -78,6 +78,10 @@ describe('kjente forsøk', () => {
     const [r1, g1, b1] = lys(t, 1.1), [r2, g2, b2] = lys(g, 1.1); expect(b1).toBeGreaterThan(0.3); expect(b1).toBeGreaterThan(3 * g1); expect(g1).toBeGreaterThan(r1); expect(g2).toBeGreaterThan(0.3); expect(g2).toBeGreaterThan(5 * Math.max(r2, b2));
     for (const m of [t, g]) { expect(lys(m, 0.15)).toEqual([0, 0, 0]); expect(lys(m, 0.3)).toEqual([0, 0, 0]); } expect(lys(t, 0.5)[2]).toBeLessThan(b1 / 2);
   });
+  it('fluorescein i lut er gulgrønn i dagslys, og tonic er klar', () => {
+    const f = (g: number, sub = 'NaOH') => forsok([{ sub, M: 0.1, mL: 100 }, { sub: 'fluorescein', g }, 60]).m.visual(6).lag[0].dagfluor, D = f(0.001)!, sur = f(0.001, 'HCl') ?? [0, 0, 0]; expect(D[1]).toBeGreaterThan(0.25); expect(D[1]).toBeLessThan(0.45); expect(D[1]).toBeGreaterThan(3 * D[0]); expect(D[0]).toBeGreaterThan(D[2]);
+    expect(sur[1]).toBeLessThan(0.1 * D[1]); expect(f(0.00002)![1]).toBeLessThan(0.5 * D[1]); expect(forsok([{ sub: 'tonic', mL: 100 }, 2]).m.visual(6).lag[0].dagfluor).toBeUndefined();
+  });
   it('blåstein blir hvit når den varmes', () => { const f = forsok([{ sub: 'CuSO4_5H2O', g: 1 }, 240], { heatW: 90, flameT: 700, stir: 0, capacity: 0.03 }); expect(f.g('CuSO4')).toBeCloseTo(0.639, 1); });
   it('jern og svovel gir jernsulfid og gløder', () => { const f = forsok([{ sub: 'Fe', g: 3.5, form: 'pulver' }, { sub: 'S', g: 2 }, 60], { heatW: 300, flameT: 1100, stir: 0, capacity: 0.03 }); expect(f.g('FeS')).toBeGreaterThan(3); expect(f.Tmaks).toBeGreaterThan(400); });
 });

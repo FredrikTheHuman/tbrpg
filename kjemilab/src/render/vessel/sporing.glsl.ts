@@ -22,6 +22,7 @@ uniform highp sampler2D uFelt; // høydefelt over (x, z): overflate, grenseflate
 uniform vec3 uFeltK;         // 1/bredden av feltet for overflate og grenseflate (0 = blikkstille), rutestørrelse
 uniform vec4 uFeltG;         // laveste og høyeste utslag: overflate, grenseflate
 uniform vec4 uAbs[3];        // absorpsjon per cm, spredning per cm
+uniform vec3 uDag[3];        // dagslys som blir tatt opp og sendt ut igjen, i forhold til en hvit flate
 #ifdef UROR
 uniform vec4 uAbsH;          // det samme i høyre arm (x > 0). uAbs gjelder den venstre
 #endif
@@ -283,6 +284,7 @@ vec3 forbi(vec3 q, float zMin, float zMaks) {
   return vec3(0.);
 }
 
+float dybde(vec2 u) { return linZ(textureLod(uDybde, u, 0.).r); }
 /** Følger strålen ut i rommet. Gir skjermkoordinat og vekt; vekt 0 = bruk omgivelseskartet. */
 vec3 utIRommet(vec3 p, vec3 d) {
   vec3 s0 = skjerm(p); float zP = linZ(textureLod(uDybde, clamp(s0.xy, 0., 1.), 0.).r); // zP < s0.z: noe står foran punktet der strålen slipper ut
@@ -298,19 +300,30 @@ vec3 utIRommet(vec3 p, vec3 d) {
     }
   }
   // Bare en overgang fra foran til bak er et treff. Det som står i karet, er foran strålen helt fra start og hoppes over.
-  float t = .012, tF = 0., g = pow(700., 1. / float(UTSTEG)), zF = zP; bool foran = s0.z < zP + .0015, skjult = false; vec3 sist = p;
+  // Er det fortsatt langt igjen til flata etter halveringen, gikk strålen bak kanten av noe. Da ser vi ved siden av, for benk, slange og vegg fortsetter bak det som skjuler dem.
+  float t = .012, tF = 0., g = pow(700., 1. / float(UTSTEG)), zF = zP; bool foran = s0.z < zP + .0015, skjult = false, lett = false; vec3 sist = p; vec2 o = vec2(0.);
   for (int i = 0; i < UTSTEG; i++) {
-    vec3 q = p + d * t, s = skjerm(q);
-    if (s.z < uNF.x || kant(s.xy) <= 0.) return vec3(0.);
-    float z = linZ(textureLod(uDybde, s.xy, 0.).r); bool bak = s.z > z; skjult = false;
-    if (bak) {
-      if ((foran || z > zF + .15) && s.z - z <= (t - tF) * 1.2 + .02) {
-        for (int j = 0; j < 5; j++) { float m = .5 * (t + tF); vec3 r = skjerm(p + d * m); if (r.z > linZ(textureLod(uDybde, r.xy, 0.).r)) { t = m; s = r; } else tF = m; }
-        return vec3(s.xy, kant(s.xy));
+    vec3 q = p + d * t, s = skjerm(q); vec2 u = s.xy;
+    if (s.z < uNF.x || kant(u) <= 0.) return vec3(0.);
+    float z = dybde(u); skjult = false;
+    for (int k = 0; k < 2; k++) {
+      if (s.z <= z) { foran = true; break; }
+      if (foran || z > zF + .15) {
+        float a = tF, b = t, dz = s.z - z; vec2 v = u;
+        for (int j = 0; j < 5; j++) { float m = .5 * (a + b); vec3 r = skjerm(p + d * m); vec2 w = r.xy + u - s.xy; float zr = dybde(w); if (r.z > zr) { b = m; v = w; dz = r.z - zr; } else a = m; }
+        if (dz < .003 + 3. * (b - a)) return vec3(v, kant(v));
       }
-      skjult = z < s0.z;
+      if (k == 0) {
+        skjult = z < s0.z;
+        if (!lett) {
+          lett = true; vec3 h = cross(q - cameraPosition, vec3(0., 1., 0.)); vec2 e = skjerm(q + h / max(length(h), 1e-4) * .0035 * max(1., s.z * 1.6)).xy - s.xy; float a = 1.;
+          for (int j = 0; j < 12; j++) { vec2 w = s.xy + e * ((j & 1) == 0 ? a : -a); if ((j & 1) == 1) a *= 1.6; if (kant(w) > 0. && dybde(w) > s.z - (t - tF) * 1.2 - .02) { o = w - s.xy; break; } }
+        }
+        if (o == vec2(0.)) { foran = false; break; }
+        u = s.xy + o; z = dybde(u);
+      } else foran = false;
     }
-    foran = !bak; zF = z; tF = t; t *= g; sist = q;
+    zF = z; tF = t; t *= g; sist = q;
   }
   return skjult ? forbi(sist, s0.z + .03, 1e9) : vec3(0.);
 }
@@ -360,7 +373,7 @@ vec3 egenlys(int k, float L) { float m = .12 + min(.3, dot(uAbs[k].rgb, uEmi[k])
 /** Lyset som kommer ut av væsken nederst når den er grumsete eller lyser selv. Klar væske slipper dagslyset gjennom i stedet, og det er med i kaustikken. */
 vec3 innholdLys() {
   if (uNL == 0) return vec3(0.);
-  vec4 a = uAbs[0]; return tykk(a.a * uSpr[0].rgb / (a.rgb + a.a + 1e-4)) * (1. - exp(-a.a * 1.5)) * irr(vec3(0., 1., 0.)) * .55 + egenlys(0, uLag[0].x);
+  vec4 a = uAbs[0]; return tykk(a.a * uSpr[0].rgb / (a.rgb + a.a + 1e-4)) * (1. - exp(-a.a * 1.5)) * irr(vec3(0., 1., 0.)) * .55 + egenlys(0, uLag[0].x) + uDag[0] * irr(vec3(0., 1., 0.)).b * .6;
 }
 
 /** Absorpsjon, spredning og egenlys over en strekning L i lag k. */
@@ -404,6 +417,8 @@ void medium(int k, vec3 p, vec3 d, float L, inout vec3 thr, inout vec3 col) {
     thr *= T;
   }
   col += inn * egenlys(k, L);
+  // Det blå lyset blir tatt opp i de første millimeterne, så det er laget nærmest øyet som lyser.
+  if (uDag[k].g > 0.) col += inn * uDag[k] * (1. - exp(-1.8 * L)) * dot(lysI(p + d * min(L * .5, .4), k), vec3(0., .35, .65));
 }
 
 // ---------------------------------------------------------------- bunnfall
@@ -454,7 +469,7 @@ vec4 trykkVed(vec3 p, bool bak, out float skygge) {
   float fi = atan(p.x, p.z); vec4 ut = vec4(0.); skygge = 0.;
   vec2 u = vec2((fi - uTrykkR.x) / (uTrykkR.y - uTrykkR.x), (p.y - uTrykkR.z) / (uTrykkR.w - uTrykkR.z));
   if (u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) {
-    float L = uTrykkLod(), a = textureLod(uTrykk, u, L).r; ut = vec4(uTrykkF.rgb, min(1., a * (1.25 + .2 * L)));
+    float L = uTrykkLod(), a = textureLod(uTrykk, u, L).r; ut = vec4(uTrykkF.rgb, min(1., a * (1.2 + .1 * L)));
     vec2 e = vec2(.03 / max(length(p.xz) * (uTrykkR.y - uTrykkR.x), .1), .04 / (uTrykkR.w - uTrykkR.z));
     skygge = uTrykkF.a * min(1., 1.7 * textureLod(uTrykk, u, max(L, .6) + 1.4).r + 1.1 * textureLod(uTrykk, u + vec2(-e.x, e.y), max(L, 1.) + 1.).r) * (1. - ut.a);
   }
@@ -545,8 +560,6 @@ void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out ve
     col = keramikk(p, n0, d, mix(.62, 1., smoothstep(0., 2.2, p.y + .25))); slutt = 2.;
 #else
     float c = -dot(d, n0), F = fresnel(c, 1. / N_GLASS, ct);
-    float sk; vec4 tr = trykkVed(p, false, sk); thr *= 1. - sk;
-    if (tr.a > 0.) { col += tr.a * tr.rgb * (irr(normalize(nW0 + vec3(0., .25, 0.))) + irr(-nW0) * .12); thr *= 1. - tr.a; }
     col += thr * F * miljo(pW, r0, lod);
     thr *= 1. - F;
     if (vTut > .05) {
@@ -731,6 +744,15 @@ void main() {
     col += thr * bak;
   }
   if (ant > 1.5) col = (sum + min(col, vec3(12.))) / ant;
+#ifndef OPAK
+  if (vDel < .5) { // trykket på den siden av glasset man ser. Er det like lyst bak som i selve trykket, må kanten rundt være mørkere for at det skal synes
+    float sk; vec4 tr = trykkVed(p, false, sk);
+    if (sk > 0. || tr.a > 0.) {
+      vec3 e = tr.rgb * (irr(normalize(nW0 + vec3(0., .25, 0.))) + irr(-nW0) * .12), Y = vec3(.2126, .7152, .0722);
+      sk = min(.92, sk * (1. + 1.3 * smoothstep(.45, .95, dot(col, Y) / max(dot(uTrykkF.rgb * irr(nW0), Y), 1e-4)))); col = mix(col * (1. - sk), e, tr.a);
+    }
+  }
+#endif
   // Nederst i hælen spretter strålene kaotisk og blir til glitter uansett hvor mange man tar. Det øyet ser der, er snittet.
   float kaos = vDel < .5 ? smoothstep(.02, .10, gKrev) * smoothstep(.55, .22, vHvile.y) * smoothstep(.05, .5, length(vHvile.xz)) : 0.;
   if (kaos > 0.) { vec3 snitt = exp(-uGlassAbs * 4.) * (irr(normalize(vec3(nW0.x, .4, nW0.z))) * .55 + irr(vec3(0., 1., 0.)) * .22 + innholdLys() * .6); col = mix(col, mix(snitt, min(col, snitt * 1.25), .3), kaos * .8); }

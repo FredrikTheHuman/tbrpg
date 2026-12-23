@@ -10,7 +10,7 @@ import { mengdeTekst } from './kontekst.ts';
 import type { Kommando } from './kommandotolk.ts';
 import * as lag from './kommandoplan.ts';
 import { glassMed, sammeStoff, type Omtale, type Setning } from './setning.ts';
-import { BARE, ILD, NOE_AV, type Handling } from './setningsord.ts';
+import { BARE, ILD, klasse, NOE_AV, type Handling } from './setningsord.ts';
 import type { Tolkning } from './tjenester.ts';
 
 type Gammel = (tekst: string, k: TolkKontekst) => Kommando;
@@ -19,7 +19,7 @@ interface Ledd { h: Handling | null; verb: Omtale | null; del: Omtale[] }
 /** Hvem som gjør hva i leddet. */
 interface Roller { hva: Omtale[]; i: Omtale[]; med: Omtale[]; uten: Omtale[]; ukjent: Omtale[]; maal: Omtale[]; tillegg: Omtale[]; like: boolean; hvert: boolean; ild: boolean; iBruk: boolean; overlat: boolean; /** «Fortynn … til 100 mL». */ til?: Omtale }
 class Avbrutt extends Error { readonly svar: Kommando; constructor(svar: Kommando) { super(); this.svar = svar; } }
-const stopp = (feil: string, mente?: string[]): never => { throw new Avbrutt(lag.ukjent(feil, mente)); };
+const stopp = (feil: string, mente?: string[], bytt?: string): never => { throw new Avbrutt(lag.ukjent(feil, mente, bytt)); };
 
 /** Å ha noe oppi noe, i motsetning til å hente det. */
 const PUTTER = new Set<Handling | null>(['legg', 'hell']);
@@ -132,6 +132,7 @@ class Utforer {
   /** Stoffet med mengde. Laben sier fra når den har valgt noe selv. */
   tolk(o: Omtale, iVann = false): Tolkning {
     const s = o.oppslag!, k = this.k.kjemi;
+    if (o.maalord) { const l = maalforslag(o, k); stopp(`Laben kjenner ikke målet «${o.maalord}».${l.length ? ` Mente du ${eller(l)}?` : ''}`, l, o.tekst.split(', ')[0]); }
     if (s.slag !== 'sikkert') {
       const andre = this.alle.length > 1 || this.S.del.some((x) => x.slag === 'ting'), dobbelt = !s.flertydig && s.forslag?.length === 1 && (!!o.mengde || this.alle.length > 1) && enkle(o.navn ?? '') === enkle(s.forslag[0].via ?? s.forslag[0].stoff.navn), valg = dobbelt || s.flertydig && LIKE.test(o.navn ?? '') ? s.forslag?.[0] : undefined;
       if (!valg || !andre && !dobbelt) { const t = k.tolk(o.les!); throw new Avbrutt(t.savnet || t.forslag?.length || s.beskjed ? { ...lag.ukjentStoff(t.feil ? t : { ...t, feil: s.beskjed ?? '', savnet: true }) } : lag.ukjent(ikkeForstatt(o.navn ?? o.tekst))); }
@@ -373,8 +374,14 @@ class Utforer {
   private ukjente(r: Roller, l: Ledd): void {
     if (r.ukjent.some((x) => x.navn === 'flere glass')) stopp('Ta ett glass om gangen, for eksempel «5 g salt i beger 1» og så «5 g salt i beger 2».');
     if (!r.ukjent.length) return; const navnpaa = r.ukjent.map((x) => x.tekst).join(' '), n = l.del.findIndex((x) => x === r.ukjent[0]), foran = l.del.slice(0, n).findLast((x) => x.slag !== 'fyll'), stoff = [...r.hva, ...r.med, ...r.i].some((x) => x.slag === 'stoff' || x.slag === 'ting' && l.h !== null);
+    // «Jeg trenger syre»: et ord for mange stoffer
+    const mange = r.ukjent.find((x) => x.klasse); if (mange) { const q = klasse(mange.tekst)!, i = l.del.indexOf(mange), harMengde = l.del[i - 1]?.slag === 'mengde'; stopp(q.sporsmaal, harMengde ? q.mente.map((x) => x.replace(/^[\d,]+ (?:mL|g|cm|dråper) (?:[\d,]+ M )?/, '')) : q.mente, mange.tekst); }
     if (r.ukjent.every((x) => x.slag === 'mengde')) return void stopp(`Hva skal det være ${r.ukjent[0].mengde ?? navnpaa} av? Skriv stoffet også, for eksempel «${/\d/.test(r.ukjent[0].mengde ?? '') ? r.ukjent[0].mengde : '50 mL'} vann».`);
-    if (!stoff || /^(?:mengde|prep|eller)$/.test(foran?.slag ?? '') || !foran && (l.verb || l.del[n + 1]?.prep === 'i') || r.ukjent.length > 1) return void stopp(ikkeForstatt(navnpaa));
+    if (!stoff || /^(?:mengde|prep|eller)$/.test(foran?.slag ?? '') || !foran && (l.verb || l.del[n + 1]?.prep === 'i') || r.ukjent.length > 1) {
+      // Laben vet hva stoffet er, men ikke hva resten betyr: da er stoffet et ferdig forslag
+      const l = this.alle.filter((x) => x.oppslag?.slag === 'sikkert' && x.mengde && !x.maalord).map((x) => x.les!); if (l.length) stopp(`Fant ikke «${navnpaa}» i laben. Mente du ${liste(l.map((x) => `«${x}»`))}?`, [l.join(' og ')], '');
+      return void stopp(ikkeForstatt(navnpaa));
+    }
     this.merk(`Skjønte ikke «${navnpaa}», så det er hoppet over.`);
   }
   /** Det setningstolken ikke har en egen ramme for, leses av mønstrene i kommandotolk.ts. */
@@ -424,6 +431,15 @@ const kanLegges = (o: Omtale): boolean => !!o.utstyr && !kanFylles({ ...o, objek
 /** Sier hvilket ord det gjelder, med eksempler som passer uansett hva resten av setningen handler om. */
 export const ikkeForstatt = (ord: string): string => `Fant ikke «${ord}» i laben. Skriv et stoff med mengde, for eksempel «50 mL eddik», eller «kjemikalier» for å se alt som finnes.`;
 
+/** Et sted eller et formål utenfor laben er lest, men endrer ikke det som gjøres. */
+export const sagtLost = (x: Omtale): string => `${x.navn ? `${x.navn} ` : ''}«${x.tekst}» har ingen betydning her.`;
+const eller = (l: string[]): string => l.map((x) => `«${x}»`).join(', ').replace(/, ([^,]*)$/, ' eller $1');
+/** «2 plugger sukker»: det samme antallet i vanlige mål som passer til stoffet. */
+function maalforslag(o: Omtale, k: TolkKontekst['kjemi']): string[] {
+  const n = /^(\S+)\s/.exec(o.mengde ?? '')?.[1] ?? '1', navn = o.navn ?? '', mange = !/^(?:en|et|ei|ett|1)$/i.test(n), maal = mange ? ['spatler', 'teskjeer', 'stykker', 'dl'] : ['spatel', 'teskje', 'bit', 'dl'];
+  return maal.map((x) => `${/^ett?$/i.test(n) ? 'en' : n} ${x} ${navn}`).filter((x) => !!k.tolk(x).reagens).slice(0, 3);
+}
+
 /** Svaret på setningen, eller null når den ikke har noe å gjøre med stoffer og ting. */
 export function tolkRamme(S: Setning, k: TolkKontekst, gammel: Gammel): Kommando | null {
   S.overlatt = new Set(); const l = leddene(S), u = new Utforer(S, k, gammel); if (!l.length) return null; u.flereLedd = l.length > 1;
@@ -432,7 +448,7 @@ export function tolkRamme(S: Setning, k: TolkKontekst, gammel: Gammel): Kommando
       // Alt stoff er på plass, og bare en prøve til slutt kan ikke gjøres nå: da gjøres resten, og svaret sier hva som gjenstår
       const tilbake = u.merke(); try { u.utfor(x, i === l.length - 1, l.length > 1); } catch (e) { tilbake(); if (!(e instanceof Avbrutt) || e.svar.slag !== 'ukjent' || !i || !u.H.length || (x.h === 'mål' || x.h === 'annet' ? x.del.some((y) => y.slag === 'stoff' && y.mengde) : x.del.some((y) => y.slag === 'stoff'))) throw e; u.merk(`«${stor([x.verb!, ...x.del].filter((y) => y.slag !== 'tegn').map((y) => y.tekst).join(' '))}» er ikke gjort. Skriv det for seg selv når resten er klart.`); }
     });
-    if (S.byttet) u.M.push(S.byttet); return u.svar(); } catch (e) { if (e instanceof Avbrutt) return e.svar; throw e; }
+    for (const x of S.del) if (x.slag === 'løst') u.merk(sagtLost(x)); if (S.byttet) u.M.push(S.byttet); return u.svar(); } catch (e) { if (e instanceof Avbrutt) return e.svar; throw e; }
 }
 
 // ---------------------------------------------------------------- kontrollen
@@ -468,7 +484,7 @@ export function tapt(S: Setning, c: Kommando, k: TolkKontekst): Omtale[] {
     if (e.slag === 'handling') { ned = PUTTER.has(e.h!); lager = e.h === 'lag'; if ((e.h === 'bland' || e.h === 'løs') && flasker && R.length > 1) ut.push(e); drypp = DRYPP.test(e.tekst); const re = HANDLINGER[e.h!]; if (re && !re.test(spor) && !(c.slag === 'velg') || /^(?:rør|bland|løs)$/.test(e.h!) && c.handlinger.some((a) => a.a === 'rør' && nye.includes(a.id)) || e.h === 'tenn' && (c.handlinger.some((a) => a.a === 'tenn' && nye.includes(a.id)) || nye.length > 0 && !/"hvor":"flamme"/.test(spor) && !S.del.some((x) => x.slag === 'ting' && /brenner/i.test(x.tekst)))) ut.push(e); return; }
     // Uten et eneste kjent stoff eller en kjent ting er det mønstrene som har skjønt hele setningen: «erlemeyerkolbe», «start elektrolysen»
     if (e.slag === 'ukjent' && !S.overlatt && !S.del.some((x) => x.slag === 'stoff' || x.slag === 'ting') && !/^(?:mengde|konj|tegn)$/.test(foran(n, -1)?.slag ?? '')) return;
-    if (e.slag === 'ukjent' && !/^(?:hvert|hver|alle)$/i.test(e.tekst) || e.slag === 'tillegg' || e.slag === 'beholder') { if (!sagt.includes((e.navn ?? e.tekst).toLowerCase())) ut.push(e); return; }
+    if (e.slag === 'ukjent' && !/^(?:hvert|hver|alle)$/i.test(e.tekst) || e.slag === 'tillegg' || e.slag === 'løst' || e.slag === 'beholder') { if (!sagt.includes((e.navn ?? e.tekst).toLowerCase())) ut.push(e); return; }
     if (e.slag === 'ting') { if (S.overlatt?.has(e)) return; const u = e.utstyr; if (u && u.antall > 1 && kanFylles(e) && !e.objekter?.length && c.slag !== 'utstyr' && c.handlinger.filter((a) => a.a === 'ta-fram' && a.type === u.def.id).length < u.antall || !(e.objekter ?? []).some((o) => nevnt(o.id)) && !(u && (spor.includes(`"${u.def.id}"`) || spor.includes(`[]${u.def.id}`) || VERKTOY.test(u.def.id) || sagt.includes(u.def.navn.toLowerCase()) || k.objekter.some((o) => o.type === u.def.id && nevnt(o.id)))) && !(lager && /løsning|blanding/i.test(e.tekst))) ut.push(e); return; }
     if (e.slag !== 'stoff') return; if (uten) { if (R.some((r) => e.oppslag?.stoff && sammeStoff(r.sub, e.oppslag.stoff.id))) ut.push(e); return; } if (eller) { eller = false; return; }
     if (!e.mengde && foran(n, 1)?.prep === 'av' && S.del.slice(n + 2).find((x) => x.slag !== 'fyll' && x.slag !== 'prep')?.slag === 'stoff') return; // «saften av 2 lime»

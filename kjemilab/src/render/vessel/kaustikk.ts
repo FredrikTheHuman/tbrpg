@@ -70,6 +70,11 @@ void main() {
         if (lag < uNL) {
           vec4 ab = absVed(lag, p + d * t * .5); float a = ab.a * t; bool spres = !spredt && r3(s, 2654435769U) > exp(-.6 * a);
           if (spres) { float q = r3(s, 1779033703U); t *= q; a *= q; }
+          // Et stoff som fluorescerer, sender det blå lyset ut igjen til alle kanter, så benken rundt får farge av det.
+          if (!spredt && uDag[lag].g > 0.) {
+            if (r3(s, 3144134277U) < .4) { float y = 2. * r3(s, 1779033703U) - 1., v = 6.2831853 * r3(s, 1013904243U); L = L.bbb * uDag[lag] * 4.; p += d * min(t * .5, .4); d = vec3(sqrt(1. - y * y) * vec2(cos(v), sin(v)), y).xzy; spredt = true; continue; }
+            L /= .6; spredt = true;
+          }
           L *= exp(-ab.rgb * t) / (1. + .25 * a);
           if (spres) { p += d * t; float y = 2. * r3(s, 3144134277U) - 1., v = 6.2831853 * r3(s, 1013904243U); d = normalize(d * 1.2 + vec3(sqrt(1. - y * y) * vec2(cos(v), sin(v)), y).xzy); spredt = true; continue; }
         }

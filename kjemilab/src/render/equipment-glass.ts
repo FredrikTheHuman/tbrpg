@@ -5,7 +5,7 @@
  * Glass finnes i to utgaver. Det som kan stikkes ned i en beholder (termometer, glasstav, pipette …) ligger på lag 0 og ses
  * brutt gjennom beholderen. Resten ligger på glasslaget i pipelinen og bryter bildet bak seg (FELLES.uBak).
  */
-import { AdditiveBlending, Color, DataTexture, DoubleSide, MeshStandardMaterial, Sprite, SpriteMaterial, Vector3, Vector4, type BufferAttribute, type IUniform, type Mesh } from 'three';
+import { AdditiveBlending, Color, DataTexture, DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector3, Vector4, type BufferAttribute, type IUniform } from 'three';
 import type { RGB } from '../chem/types.ts';
 import { koble } from './equipment-material.ts';
 import { FELLES } from './vessel/omgivelse.ts';
@@ -166,6 +166,22 @@ export function lysskjaer(radius: number): Sprite {
   s.material.onBeforeCompile = (p) => { p.vertexShader = p.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', `mvPosition.xyz *= 1.0 - min( 0.4, ${(radius * 0.8).toFixed(4)} / - mvPosition.z );\n\tgl_Position = projectionMatrix * mvPosition;`);
     p.fragmentShader = p.fragmentShader.replace('#include <map_fragment>', 'float lt = length( vMapUv - 0.5 ) * 2.0; diffuseColor.a *= lt < 1.0 ? ( 1.0 - lt ) * ( 1.0 - lt ) / ( 1.0 + 60.0 * lt * lt ) : 0.0;'); }; s.material.customProgramCacheKey = () => 'skjaer' + radius;
   s.raycast = () => {}; s.renderOrder = 4; s.userData.kast = () => { t.dispose(); s.material.dispose(); }; return s;
+}
+
+/**
+ * Et lysende vindu som vender ned mot benken (UV-lampa), slik det ses i den matte platen: en bred, myk stripe. Speilbildet i room.ts tar for få prøver
+ * til en så sterk og smal kilde og ville blitt prikkete. h er høyden over benken, b halve bredden og dybden av vinduet, m. Styrken settes i material.color.
+ */
+export function benkglans(h: number, b: [number, number]): Mesh<PlaneGeometry, MeshBasicMaterial> {
+  const g = new PlaneGeometry(1.2, 1.2); g.rotateX(-Math.PI / 2); const m = new Mesh(g, new MeshBasicMaterial({ blending: AdditiveBlending, depthWrite: false, transparent: true, fog: false })); m.position.y = 0.0013; m.raycast = () => {};
+  m.material.onBeforeCompile = (p) => {
+    p.uniforms.uBenkG = FELLES.uBenk; p.uniforms.uVindu = { value: new Vector3(h, b[0], b[1]) };
+    p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp, vGs; varying vec2 vGv;').replace('#include <project_vertex>', '#include <project_vertex>\nvec3 gv = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vGp = transformed; vGv = gv.xz; vGs = ( cameraPosition - gv ) * mat3( modelMatrix );');
+    p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp, vGs; varying vec2 vGv; uniform vec4 uBenkG; uniform vec3 uVindu;').replace('#include <map_fragment>', /* glsl */`
+      vec3 gV = normalize( vGs ), gr = vec3( - gV.x, max( gV.y, 0.03 ), - gV.z ); float gL = uVindu.x / gr.y, ga = 0.16 * gL; vec2 gd = normalize( gr.xz + 1e-5 );
+      vec2 gs = sqrt( pow( ga * gd.yx, vec2( 2.0 ) ) + pow( ga * gd / max( gr.y, 0.12 ), vec2( 2.0 ) ) ) + 0.004, gq = vGp.xz + gr.xz * gL, gi = 0.5 * ( tanh( 1.2 * ( gq + uVindu.yz ) / gs ) - tanh( 1.2 * ( gq - uVindu.yz ) / gs ) );
+      diffuseColor.rgb *= gi.x * gi.y * ( 0.04 + 0.96 * pow( 1.0 - gV.y, 5.0 ) ) * step( uBenkG.x, vGv.x ) * step( vGv.x, uBenkG.y ) * step( uBenkG.z, vGv.y ) * step( vGv.y, uBenkG.w ) * smoothstep( 0.6, 0.45, max( abs( vGp.x ), abs( vGp.z ) ) );`);
+  }; m.material.customProgramCacheKey = () => 'benkglans'; return m;
 }
 
 export interface Filtermat { sigma: Vector3; flekk: Vector3; /** Bunnfallet som sitter igjen på papiret: farge og dekning. */ belegg: Vector4; niva: IUniform<number>; front: IUniform<number>; vaat: IUniform<number> }

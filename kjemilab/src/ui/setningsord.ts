@@ -12,16 +12,16 @@ export type Handling = 'legg' | 'hell' | 'hent' | 'bruk' | 'lag' | 'bland' | 'l�
 
 /** Handlingene. «Legg» setter noe ned i det som står der, «hell» tømmer noe over det, og «hent» samler ting som skal brukes etterpå. */
 const VERB: [string, Handling][] = [
-  ['hold|holde|holder|legg|legge|legger|leggje|legges|putt|putte|putter|puttes|slipp|slippe|slipper|slippes|dypp|dyppe|dypper|dyppes|sett|sette|setter|settes|kast|kaste|kaster|kastes|hiv|hive|hiver|stikk|stikke|stikker|senk|senke|senker|plasser|plassere|plasserer|plump|plumpe|dump|dumpe|dumper|stapp|stappe|ha|haes|hatt|has|ligge|bløtlegg', 'legg'],
-  ['hell|helle|heller|helles|hæll|hælle|hæller|hel|tilsett|tilsette|tilsetter|tilsettes|tilsatt|drypp|dryppe|drypper|dryppes|strø|strøs|strør|dryss|drysse|drysser|drysses|sprut|sprute|spruter|spray|spraye|sprayer|sprøyt|sprøyte|sprøyter|skvis|skvise|skviser|skvett|skvette|skvetter|press|presse|presser|klem|klemme|skyll|skylle|skyller|spyl|spyle|spyler|øs|øse|øser|pøs|kjør|kjøre|kjører|pipetter|pipettere|pipetterer|pipettér|send|overfør|overføre|overfører|led|lede|leder|boble|bobl|add|pour|spe|bland inn|krydre', 'hell'],
-  ['ta|tar|tas|tek|tak|hent|hente|henter|hentes|finn|finne|finner|gi|gir|få|trenger|treng|trengs|trenge|skaff|skaffe|bestill|klipp|klippe|klipper|klippes|skjær|skjære|skjærer|kutt|kutte|kutter|del|dele|deler|riv|rive|river|knus|knuse|knuser|knuses|mos|mose|moser|smuldr|smuldre|smuldrer|smuler|skrap|skrape|skraper|rasp|raspe|rasper|brekk|knekk|knekke|mal|male|spiss|spisse|skrell|get|take|grip|plukk|plukke|vei|veie|veier|veies|veg', 'hent'],
-  ['bruk|bruke|bruker|brukes|brukar', 'bruk'],
-  ['lag|lage|lager|lages|laga|framstill|framstille|produser|produsere', 'lag'],
+  ['sleng|slenge|slenger|slengte|kastet|puttet|slapp|satte|hold|holde|holder|legg|legge|legger|leggje|legges|putt|putte|putter|puttes|slipp|slippe|slipper|slippes|dypp|dyppe|dypper|dyppes|sett|sette|setter|settes|kast|kaste|kaster|kastes|hiv|hive|hiver|stikk|stikke|stikker|senk|senke|senker|plasser|plassere|plasserer|plump|plumpe|dump|dumpe|dumper|stapp|stappe|ha|haes|hatt|has|ligge|bløtlegg', 'legg'],
+  ['helte|tilsatte|dryppet|strødde|hell|helle|heller|helles|hæll|hælle|hæller|hel|tilsett|tilsette|tilsetter|tilsettes|tilsatt|drypp|dryppe|drypper|dryppes|strø|strøs|strør|dryss|drysse|drysser|drysses|sprut|sprute|spruter|spray|spraye|sprayer|sprøyt|sprøyte|sprøyter|skvis|skvise|skviser|skvett|skvette|skvetter|press|presse|presser|klem|klemme|skyll|skylle|skyller|spyl|spyle|spyler|øs|øse|øser|pøs|kjør|kjøre|kjører|pipetter|pipettere|pipetterer|pipettér|send|overfør|overføre|overfører|led|lede|leder|boble|bobl|add|pour|spe|bland inn|krydre', 'hell'],
+  ['tok|hentet|fant|ga|fikk|kjøpte|kjøp|kjøpe|kjøper|henta|trengte|ta|tar|tas|tek|tak|hent|hente|henter|hentes|finn|finne|finner|gi|gir|få|trenger|treng|trengs|trenge|skaff|skaffe|bestill|klipp|klippe|klipper|klippes|skjær|skjære|skjærer|kutt|kutte|kutter|del|dele|deler|riv|rive|river|knus|knuse|knuser|knuses|mos|mose|moser|smuldr|smuldre|smuldrer|smuler|skrap|skrape|skraper|rasp|raspe|rasper|brekk|knekk|knekke|mal|male|spiss|spisse|skrell|get|take|grip|plukk|plukke|vei|veie|veier|veies|veg', 'hent'],
+  ['brukte|bruk|bruke|bruker|brukes|brukar', 'bruk'],
+  ['lagde|lag|lage|lager|lages|laga|framstill|framstille|produser|produsere', 'lag'],
   ['møter|møte|møtes|reagerer|reagere|bland|blande|blander|blandes|blandet|miks|mikse|mikser|kombiner|kombinere|visp|vispe|visper|mix', 'bland'],
-  ['løs|løse|løser|løses|løys|oppløs|oppløse|oppløses|dissolve', 'løs'],
+  ['løste|løs|løse|løser|løses|løys|oppløs|oppløse|oppløses|dissolve', 'løs'],
   ['varm|varme|varmer|varmes|varmar|oppvarm|oppvarmes|kok|koke|koker|kokes|hett|damp|dampe|inndamp|inndampe', 'varm'], ['smelt|smelte|smelter|smeltes', 'smelt'],
   ['kjøl|kjøle|kjøler|kjøles|avkjøl|avkjøle|avkjøles|nedkjøl', 'kjøl'], ['tenn|tenne|tenner|tennes|antenn|antenne|antenner|antennes|brenn|brenne|brenner|brennes|fyr|fyre', 'tenn'],
-  ['rør|røre|rører|røres|rist|riste|rister|ristes|sving|svinge|virvle', 'rør'], ['blås|blåse|blåser|blåses|pust|puste|puster', 'blås'],
+  ['rørte|rør|røre|rører|røres|rist|riste|rister|ristes|sving|svinge|virvle', 'rør'], ['blås|blåse|blåser|blåses|pust|puste|puster', 'blås'],
   ['fortynn|fortynne|fortynner|fortynnes', 'fortynn'], ['titrer|titrere|titrerer|titreres|titrér', 'titrer'], ['fyll|fylle|fyller|fylles', 'fyll'],
   ['mål|måle|måler|måles|sjekk|sjekke|sjekker|test|teste|tester|undersøk|undersøke|avles|noter|registrer', 'mål'],
   ['filtrer|filtrere|filtrerer|filtreres|sil|sile|dekanter|dekantér|dekantere|tøm|tømme|tømmer|tømmes|vask|vaske|vasker|rens|rense|rydd|rydde|fjern|fjerne|fjerner|slett|slukk|slukke|slukker|slokk|slå|skru|åpne|åpner|lukk|lukke|steng|koble|kobl|kople|kobler|puss|pusse|pusser|tørk|tørke|tørker|gni|gnikke|fukt|fukte|luft|lufte|merk|merke|bøy|bøye|løft|løfte|vent|vente|velg|velge|vis|vise|viser|snu|tipp|velt|nullstill|tarer|se|ser|still|stille|stiller|juster|øk|øke|skift|flytt|flytte|flytter|heng|henge|henger|løsne|start|starte|stopp|stoppe|kjenn|lukt|lukte|spis|drikk|smak|nøytraliser|nøytralisere|elektrolyser|pump|sveiv', 'annet'],
@@ -34,16 +34,17 @@ export const HANDLINGSFRASER: [RegExp, Handling][] = [
   [/^(?:sett(?:e|er)?|få|ta|tar)\s+(?:fyr|ild)\s+(?:på|i)(?=\s|$)/, 'tenn'], [/^(?:fyr|tenn(?:e|er)?|antenn(?:e|er)?|brenn(?:e|er)?)\s+(?:på|opp|løs|av)(?=\s|$)/, 'tenn'], [/^(?:vei|veie|veier|mål|måle|måler)\s+(?:opp|ut|av|inn)(?=\s|$)/, 'hent'],
   [/^(?:ta|tar|sett|finn|hent|klipp|skjær|kutt|riv|del|mal|bryt)(?:e|er|te)?\s+(?:fram|frem|opp|av|løs|ut)(?=\s|$)/, 'hent'], [/^(?:rør|bland|miks|visp)(?:e|er)?\s+(?:sammen)(?=\s|$)/, 'bland'], [/^(?:hell|heller|helle|ha)\s+sammen(?=\s|$)/, 'bland'], [/^slå\s+(?:sammen)(?=\s|$)/, 'bland'],
   [/^slå\s+(?:i|oppi|opp i|over|på)(?=\s+(?:\d|litt|en |et |noe))/, 'hell'], [/^(?:varm|kok|hett|damp|smelt)(?:e|er)?\s+(?:opp|inn|ut)(?=\s|$)/, 'varm'],
+  [/^(?:spør|spurte|spurde|ber|ba|bad)\s+(?:om|etter)(?=\s|$)/, 'hent'],
   [/^(?:har|fins|finnes|finst|fås)\s+(?:dere|du|de|det|dokker|laben)(?:\s+(?:noe|noen|litt|noko))?(?=\s|$)/, 'hent'], [/^(?:er|står) det (?:noe|noen|litt)(?=\s|$)/, 'hent'],
 ];
 /** Småord etter verbet som hører til handlingen. */
 export const PARTIKKEL = new Set('opp ut ned inn av bort fram frem om rundt sammen godt vekk løs'.split(' '));
 
-export type Prep = 'i' | 'med' | 'fra' | 'av' | 'gjennom' | 'mellom' | 'under' | 'uten';
+export type Prep = 'i' | 'med' | 'fra' | 'for' | 'av' | 'gjennom' | 'mellom' | 'under' | 'uten';
 export const PREPFRASER: [RegExp, Prep][] = [
   [/^(?:helt |rett )?(?:oppå |øverst |på )(?:toppen|topp|oversiden)(?: av)?(?=\s|$)/, 'i'], [/^(?:helt )?(?:nederst )?(?:i|på) (?:bunnen|botnen)(?: av)?(?=\s|$)/, 'i'], [/^(?:oppå|oppi|nedi|uti|innpå|nedpå|oppå|ovenpå|utover|borti)(?=\s|$)/, 'i'],
   [/^(?:opp|ned|ut|inn|over|bort|nedover|rett|midt|helt)\s+(?:i|på|over|til)(?=\s|$)/, 'i'], [/^(?:i|på|over|til|mot|ved|inni|te|ti)(?=\s|$)/, 'i'],
-  [/^(?:sammen med|ilag med|saman med)(?=\s|$)/, 'med'], [/^(?:med|me|m\/)(?=\s|$)/, 'med'], [/^(?:ut av|opp av|ifra|frå|fra)(?=\s|$)/, 'fra'], [/^(?:av|a|tå)(?=\s)/, 'av'], [/^gjennom(?=\s|$)/, 'gjennom'], [/^mellom(?=\s|$)/, 'mellom'], [/^under(?=\s|$)/, 'under'],
+  [/^(?:sammen med|ilag med|saman med)(?=\s|$)/, 'med'], [/^(?:med|me|m\/)(?=\s|$)/, 'med'], [/^(?:ut av|opp av|ifra|frå|fra)(?=\s|$)/, 'fra'], [/^(?:for|hos)(?=\s|$)/, 'for'], [/^(?:av|a|tå)(?=\s)/, 'av'], [/^gjennom(?=\s|$)/, 'gjennom'], [/^mellom(?=\s|$)/, 'mellom'], [/^under(?=\s|$)/, 'under'],
   [/^(?:uten|utan|unntatt|bortsett fra|i stedet for|istedenfor|i staden for)(?=\s|$)/, 'uten'],
 ];
 /** «Ta 20 g sand, uten vann, bare …»: her er det slutt på det som ikke skal med. */
@@ -63,6 +64,31 @@ export const FYLLFRASER: RegExp[] = [
   /^med (?:en |ei |et )?(?:skje|spatel|glasstav|pinsett|tang|digeltang|dråpeteller|sugerør|hånda|hånden|fingrene|hendene|engangspipette|dråpepipette|gaffel|trakt)(?=\s|$)/, /^(?:for å se|så (?:får|skal|kan) vi se|og se)(?: hva som skjer| om det (?:(?!(?:og|så|men) )[^,.;])*)?(?=\s|$)/, /^(?:se|ser) (?:hva som skjer|om det (?:(?!(?:og|så|men) )[^,.;])*)(?=\s|$)/, /^er det (?:mulig|lov) å(?=\s|$)/, /^går det an å(?=\s|$)/,
 ];
 /** Det som sier hvor lenge eller når. Laben gjør det ikke av seg selv, så det må sies fra om. */
+/** Leddsetninger som sier hvorfor. De endrer ikke hva som skal gjøres. Står det en mengde i dem, kan det likevel være noe å gjøre. */
+export const HVORFOR = /^(?:må til )?(?:for at|slik at|sånn at|så at|fordi)(?:\s(?!(?:og|så|men)\s)[^\s,.;:\d]+)+(?=\s|$)|^må til(?=\s|$)/;
+/** Verbformen som har noen foran seg: «mamma tok», «hver gruppe henter». «Ta» og «hentes» har det ikke. */
+export const BOYD = /^(?!(?:møter|reagerer|er|har|blir|var)$)(?:.*[^e]?(?:er|ar)|.+(?:te|et|de)|tok|ga|fikk|fant|slapp|spør|spurte|ber|ba|vil|får|trenger)$/;
+/** Ord som viser at det neste sier nøyaktig hva det forrige var: «brus, typ Sprite», «flekkfjerner av typen Vanish». */
+export const ALTSA = /^(?:altså|sånn|sånt|typ|type|typen|merket|merke|dvs|kalt|også kalt|det vil si|for eksempel|f\.?eks|eks|nemlig|gjerne|helst)$/;
+/** Et sted eller et formål utenfor laben: «på salaten», «i brøddeigen», «fra pappas bod». Bestemt form viser at det er noe man alt har. */
+export const BESTEMT_FORM = /^.{3,}(?:en|et|a|ene|ane|erne|enne)$/;
+/** Eieren foran: «pappas bod», «min hage». */
+export const EIER = /^(?:min|mitt|mi|mine|din|ditt|di|dine|sin|sitt|si|sine|vår|vårt|våre|hans|hennes|deres|.{3,}s)$/;
+/** Egenskaper laget med endelse, så de kan kjennes uten å stå i lista: «sukkerfri», «skummende», «blåaktig». */
+export const EGENSKAPSFORM = /^.{2,}(?:fri|fritt|frie|holdig|holdige|rik|aktige?|ende|lige?|ske|iske?)$/;
+/** Et ord for mange stoffer. Laben kan ikke velge, så den spør, med de vanligste å velge mellom. */
+const KLASSE: [RegExp, string, string, string[]][] = [
+  [/^(?:syr(?:e|a|en|er)|(?:noe|litt) surt?|acid)$/, 'Hvilken syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»', ['50 mL 0,1 M saltsyre', '20 mL eddik', '5 g sitronsyre', '20 mL 1 M svovelsyre']],
+  [/^(?:bas(?:e|en|er)|(?:noe|litt) basisk|lut|luta|luten)$/, 'Hvilken base', '«50 mL 0,1 M natriumhydroksid» eller «2 g natron»', ['50 mL 0,1 M natriumhydroksid', '2 g natron', '20 mL ammoniakk', '5 g natriumkarbonat']],
+  [/^metall(?:et|er)?$/, 'Hvilket metall', '«2 g sink» eller «3 cm magnesiumbånd»', ['2 g sink', '3 cm magnesiumbånd', '2 g jern', '2 g kobber']],
+  [/^gass(?:er)?$/, 'Hvilken gass', '«50 mL oksygen» eller «100 mL karbondioksid»', ['50 mL oksygen', '100 mL karbondioksid', '50 mL hydrogen']],
+  [/^indikator(?:en|er)?$/, 'Hvilken indikator', '«3 dråper fenolftalein» eller «3 dråper bromtymolblått»', ['3 dråper fenolftalein', '3 dråper bromtymolblått', '5 mL rødkålsaft', '3 dråper metyloransje']],
+  [/^alkohol(?:en|er)?$/, 'Hvilken alkohol', '«20 mL etanol» eller «20 mL propan-1-ol»', ['20 mL etanol', '20 mL metanol', '20 mL propan-1-ol']],
+  [/^salter$/, 'Hvilket salt', '«5 g natriumklorid» eller «2 g kaliumnitrat»', ['5 g natriumklorid', '2 g kaliumnitrat', '2 g kobbersulfat']],
+  [/^løsning$/, 'Hvilken løsning', '«50 mL 0,1 M kobbersulfat»', ['50 mL 0,1 M kobbersulfat', '50 mL 0,1 M natriumklorid']], [/^væske$/, 'Hvilken væske', '«100 mL vann»', ['100 mL vann', '50 mL etanol', '50 mL eddik']],
+  [/^pulver$/, 'Hvilket pulver', '«2 g natron»', ['2 g natron', '5 g potetmel', '2 g kobber(II)oksid']], [/^oksid(?:er)?$/, 'Hvilket oksid', '«2 g kobber(II)oksid»', ['2 g kobber(II)oksid', '2 g kalsiumoksid', '2 g jern(III)oksid']], [/^ester(?:en|er)?$/, 'Hvilken ester', '«10 mL etyletanoat»', ['10 mL etyletanoat']],
+];
+export const klasse = (ord: string): { sporsmaal: string; mente: string[] } | undefined => { const x = KLASSE.find(([re]) => re.test(ord.toLowerCase())); return x && { sporsmaal: `${x[1]}? Skriv for eksempel ${x[2]}.`, mente: x[3] }; };
 export const TILLEGG: RegExp[] = [
   /^(?:helt )?til (?:det|den|de|alt|væsken|løsningen|vannet|blandingen|fargen|boblene?|bruset|skummet) [^,.;]*?(?=\s(?:og|så)\s|[,.;]|$)/, /^(?:over natt[ae]n?|natta over|til i morgen|hele natt[ae]n?)(?=\s|$)/, /^(?:i|etter|om) (?:cirka |ca\.? |omtrent |minst )?(?:en|et|ett|to|tre|fire|fem|ti|noen|et par|\d+) (?:sekund(?:er)?|minutt(?:er)?|min|sek|time[r]?|timar|dager?|døgn|uke[r]?)(?=\s|$)/, /^en stund(?=\s|$)/,
 ];

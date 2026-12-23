@@ -176,7 +176,7 @@ export class VesselView {
       const svev = v.faste.some((q) => q.hvor === 'svevende'), uj = svev ? 0.85 * Math.max(0.25, 1 - v.omroring * 0.6) * Math.min(1, 6 / Math.max(1, l.turbiditet)) : 0;
       const b = u.uSpr.value[i], S = l.spredfarge; if (l.turbiditet > 1e-3 || a.w < 1e-3) b.set(albedo(S[0]), albedo(S[1]), albedo(S[2]), b.w); // det siste grumset beholder fargen mens det blekner
       b.setW(b.w + (uj - b.w) * (this.forst ? 1 : mykt(dt, 0.8)));
-      u.uEmi.value[i].set(...l.emisjon);
+      u.uEmi.value[i].set(...l.emisjon); const D = l.dagfluor, dg = k.uDag.value[i]; if (D) dg.lerp(_n.set(D[0], D[1], D[2]), dg.y ? f : 1); else dg.set(0, 0, 0);
     });
     for (let i = n; i < 3; i++) k.uAbs.value[i].set(0, 0, 0, 0);
     if (u2 && n) { const h = this.hoyre ?? lag[0], a = k.uAbsH.value, q = this.forst || a.lengthSq() === 0 ? 1 : f, S = h.spredfarge; a.x += (h.sigma[0] - a.x) * q; a.y += (h.sigma[1] - a.y) * q; a.z += (h.sigma[2] - a.z) * q; a.w += (h.turbiditet - a.w) * q; if (h.turbiditet > 1e-3 || a.w < 1e-3) u.uSprH.value.set(albedo(S[0]), albedo(S[1]), albedo(S[2])); }

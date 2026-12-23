@@ -8,6 +8,7 @@ import { ANCHORS } from '../src/lab/anchors.ts';
 import { CATALOG } from '../src/lab/catalog.ts';
 import { World } from '../src/lab/world.ts';
 import { hindreFor } from '../src/render/scene/faste.ts';
+import { KORT, kortplass } from '../src/render/scene/merkelapp.ts';
 import { fordelUtlop, KRANER, legg, minsteBue, sirkel, utenfor, UTLOP } from '../src/render/scene/legging.ts';
 import { lagLab } from './lab-hjelp.ts';
 import { lagBenk, type Benk } from './tilkobling-hjelp.ts';
@@ -91,7 +92,23 @@ describe('slangen på benken', () => {
     const { l, b } = brenner(-0.4), nr = linje(b, 'br').utlop!; expect(b.faste.kraner[nr]).toBe(0); l.gjor({ a: 'tenn', id: 'br' }); b.gaa(1); expect(b.faste.kraner[nr]).toBe(1); expect(b.kraner[nr]).toBe(1); expect(b.faste.kraner.filter((x) => x).length).toBe(1);
     l.gjor({ a: 'slukk', id: 'br' }); b.gaa(1); expect(b.faste.kraner[nr]).toBe(0);
   });
+  it('går utenom et urglass, også når det ligger midt i veien', () => {
+    const { l, b } = brenner(), P = linje(b, 'br').punkter, p = P[Math.round(P.length * 0.4)]; l.ta('urglass', 'u', p.x, p.z); b.gaa(1);
+    const naer = () => Math.min(...linje(b, 'br').punkter.map((q) => Math.hypot(q.x - p.x, q.z - p.z))); expect(naer()).toBeGreaterThan(0.045); expect(klaring(b, 'br')).toBeGreaterThan(0);
+  });
+  it('kommer ut av brenneren på den siden der krana er', () => {
+    for (const x of [-0.4, 0.4]) { const { b } = brenner(x), l = linje(b, 'br'), side = Math.sign(UTLOP[l.utlop!].x); expect(side).toBe(Math.sign(x)); expect((l.punkter[3].x - l.punkter[0].x) * side).toBeGreaterThan(0.02); expect(b.ting.get('br')!.snudd).toBe(x > 0); }
+  });
+  it('løftes jevnt over ledningen til vekta, uten en kul', () => {
+    const w = new World(); new Runner(w).settOpp(FORSOK.find((f) => f.id === 'blastein-krystallvann')!); const b = lagBenk(w); b.gaa(0.03, true); const P = linje(b, 'brenner').punkter.slice(8, -8).filter((p) => p.x > -0.6), topp = P.reduce((a, p, i) => (p.y > P[a].y ? i : a), 0);
+    let bratt = 0; for (let i = 1; i < P.length; i++) bratt = Math.max(bratt, Math.abs(P[i].y - P[i - 1].y) / Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z)); expect(P[topp].y).toBeGreaterThan(0.0125); expect(bratt).toBeLessThan(0.25);
+  });
   it('blir borte når brenneren ryddes bort', () => { const { l, b } = brenner(); l.gjor({ a: 'fjern', id: 'br' }); b.gaa(0.5); expect(nett(b)).toHaveLength(0); });
+});
+
+it('navnekortet står foran urglasset, og ved siden av når noe er i veien', () => {
+  const R = 0.04, foran = kortplass(0, 0, R, [])!; expect(foran[0]).toBe(0); expect(foran[1] - KORT.d).toBeGreaterThan(R); expect(foran[1]).toBeLessThan(R + 0.012);
+  const ved = kortplass(0, 0, R, [sirkel(0, 0.06, 0.02)])!; expect(Math.abs(ved[0]) - KORT.b / 2).toBeGreaterThan(R); expect(kortplass(0, 0, R, [sirkel(0, 0, 0.3)])).toBeNull();
 });
 
 it('i oppsettet til alle forsøkene går slanger og ledninger utenom det som står på benken', () => {

@@ -74,6 +74,24 @@ function fluorescens(kons: (art: string) => number, uv: number, cm: number): RGB
   return ut;
 }
 
+/** De som også tar opp blått og grønt lys, lyser i vanlig dagslys. Fargen er for et tykt lag, der det korteste av lyset er tatt opp igjen på veien ut. */
+const DAGFLUOR: { art: string; farge: RGB; utbytte: number }[] = [
+  { art: 'fluorescein-2', farge: [0.22, 1, 0.06], utbytte: 0.92 }, { art: 'fluorescein-', farge: [0.22, 1, 0.06], utbytte: 0.37 }, { art: 'eosin-2', farge: [0.65, 1, 0.02], utbytte: 0.2 }, { art: 'rhodamin-b+', farge: [1, 0.2, 0.02], utbytte: 0.31 },
+];
+/**
+ * A er absorbansen per cm. Hver av de tre fargene i bildet samler lys over omtrent 100 nm, og litt under halvparten av det som sendes ut, kommer ut på den siden
+ * man ser fra. Over noen få mmol/L slukker molekylene hverandre, og da er løsningen bare mørk og oransje.
+ */
+function dagslysfluor(m: Mixture, A: Float64Array, cm: number): RGB | undefined {
+  let ut: RGB | undefined;
+  for (const f of DAGFLUOR) {
+    const c = m.db.spes.has(f.art) ? m.conc('aq:' + f.art) : 0, e = m.db.spes.get(f.art)?.eps; if (!(c > 1e-9) || !e) continue; let nm = 0;
+    for (let k = 0; k < A.length; k++) if (A[k] > 1e-6) nm += 10 * Math.min(1, (c * e[k]) / A[k]) * (1 - 10 ** (-A[k] * Math.max(1, cm / 2)));
+    const s = (0.45 * f.utbytte * nm) / 100 / (1 + c / 3e-3); ut ??= [0, 0, 0]; for (let k = 0; k < 3; k++) ut[k] += s * f.farge[k];
+  }
+  return ut;
+}
+
 /** Lys fra en kjemisk reaksjon slik øyet ser det: øyet venner seg til mørket, så en tidel av lyset ser litt over halvparten så sterkt ut. Fargen er den samme. */
 const settLys = (lys: RGB): RGB => { const S = Math.max(...lys); return S > 0 ? (lys.map((x) => (0.37 * x * Math.pow(S, 0.25)) / S) as RGB) : [0, 0, 0]; };
 
@@ -133,7 +151,8 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     visk = (1 + 7.5 * w * (1 - w)) * Math.exp((3.5 * sukker) / Vp) * Math.exp(1800 * (1 / s.T - 1 / 293.15));
     const syre = (s.aq['SO4-2'] ?? 0) / Vp * 1000; if (syre > 8 && (s.aq['H+'] ?? 0) > 0) visk *= Math.exp((syre - 8) / 3.5);
     visk *= 1 + gel ** 3;
-    lag.push({ fase: 'polar', volume: Vp, sigma: sigmaRGB(absorbans(m, 'polar'), sett), turbiditet: Math.min(200, turb), spredfarge, emisjon: fluorescens((a) => (db.spes.has(a) ? m.conc('aq:' + a) : 0), uv, cm).map((x, k) => x + egetLys[k]) as RGB, n: Math.min(1.5, br), visk });
+    const A = absorbans(m, 'polar'), dagfluor = dagslysfluor(m, A, sett);
+    lag.push({ fase: 'polar', volume: Vp, sigma: sigmaRGB(A, sett), ...(dagfluor && { dagfluor }), turbiditet: Math.min(200, turb), spredfarge, emisjon: fluorescens((a) => (db.spes.has(a) ? m.conc('aq:' + a) : 0), uv, cm).map((x, k) => x + egetLys[k]) as RGB, n: Math.min(1.5, br), visk });
   }
   if (Vo > 1e-6) {
     let n = 0, br = 0, visk = 0.4; for (const k in s.org) { n += s.org[k]; br += s.org[k] * (nOrg[k] ?? 1.4); if (db.info(k).M > 250) visk = 30; }

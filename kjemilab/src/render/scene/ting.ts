@@ -137,7 +137,7 @@ export class Ting {
       if (this.lokk) this.lokk.object.visible = !!s.lokk;
       if (s.papir && !this.papir) { this.papir = new Papirark(this.view.profile); this.object.add(this.papir.mesh); } else if (!s.papir && this.papir) { this.papir.dispose(); this.papir = null; }
       this.papir?.sett((o.mix?.volume ?? 0) > 0.05);
-      if (s.sprukket && !this.sprekk) { this.sprekk = new Sprekk(this.view.profile); this.object.add(this.sprekk.mesh); }
+      if (s.sprukket && !this.sprekk) { this.sprekk = new Sprekk(this.view.profile); this.object.add(this.sprekk.mesh); } else if (!s.sprukket && this.sprekk) { this.sprekk.mesh.removeFromParent(); this.sprekk.dispose(); this.sprekk = null; }
       if (o.type === 'dryppbronn') { const tom = !o.mix || o.mix.isEmpty; this.view.mesh.visible = !tom; if (tom) return; } // brettet har brønnen fra før
       const v = this.view, e = etiketter && o.type !== 'urglass' ? o.etikett : undefined; let vis = this.syn(); if (this.filter) vis = this.filter(vis); if (this.hinne) vis = { ...vis, faste: vis.faste.filter((f) => !f.sub.startsWith('nylon')) };
       if (s.boydSpiker) vis = { ...vis, faste: vis.faste.map((f) => (f.form === 'spiker' ? { ...f, boyd: true } : f)) };

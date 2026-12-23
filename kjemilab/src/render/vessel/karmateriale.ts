@@ -30,7 +30,7 @@ export function kjerneUniforms(p: GlassProfile, d: ProfilData) {
     uS: { value: d.S }, uNo: { value: d.N }, uAnt: { value: new Vector2(d.nYtre, d.nAlle) },
     uForm: { value: f?.type === 'kasse' ? new Vector3(f.side / 2, f.vegg, p.inner[0][1]) : f?.type === 'u' ? new Vector3(f.a, f.r, f.R) : new Vector3() },
     uTopp: { value: d.topp }, uNL: { value: 0 }, uOpp: { value: new Vector3(0, 1, 0) }, uLag: { value: vek4(3) }, uMenL: { value: 0.2 },
-    uFelt: { value: TOMT as Texture }, uFeltK: { value: new Vector3() }, uFeltG: { value: new Vector4() }, uAbs: { value: vek4(3) }, uAbsH: { value: new Vector4() }, uSed: { value: new Vector4(-1, 0, 1, 0) },
+    uFelt: { value: TOMT as Texture }, uFeltK: { value: new Vector3() }, uFeltG: { value: new Vector4() }, uAbs: { value: vek4(3) }, uAbsH: { value: new Vector4() }, uDag: { value: vek3(3) }, uSed: { value: new Vector4(-1, 0, 1, 0) },
     uGlassAbs: { value: p.tint ? new Vector3(...p.tint) : new Vector3(0.06, 0.018, 0.03) },
   };
 }

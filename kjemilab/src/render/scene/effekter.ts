@@ -16,6 +16,7 @@ const TOMT: RGB = [0.004, 0.001, 0.0005];
 /** Oksygen fra snittflaten på vannplanten: 1,4 mm vide bobler, og hvor mange mL effekten regner per boble. */
 const PLANTEBOBLE = { mm: 1.4, mL: (Math.PI / 6) * 1.4 ** 3 * 1.35e-3 };
 const ALKALI = new Set(['Li', 'Na', 'K', 'Rb', 'Cs']);
+const utenAlkali = (v: VesselVisual): VesselVisual => ({ ...v, faste: v.faste.filter((q) => !ALKALI.has(q.sub)) });
 const lys = (c: readonly number[]) => c[0] * 0.21 + c[1] * 0.72 + c[2] * 0.07;
 
 /** Det som brenner: flammen på en brenner, et lys, en flis. */
@@ -154,10 +155,9 @@ export class Kareffekter {
   private alkalimetall(dt: number, f: SolidVisual | undefined, y: number) {
     const t = this.ting, view = t.view!;
     if (f && this.alkali?.sub !== f.sub) { this.alkali?.e.dispose(); this.alkali?.e.object.removeFromParent(); const e = this.inne(Lyspool0(new Alkalimetall(f.sub as Alkali))); view.innhold = true; this.alkali = { e, sub: f.sub };
-      t.filter = (v) => ({ ...v, faste: v.faste.filter((q) => !ALKALI.has(q.sub)) });
       e.spor = (x, z) => { view.treff(t.object.localToWorld(_w.set(x, view.flate.y, z)), 0.03, 0.5); const s = this.c.world.visuell(t.id).lag.at(-1); if (s && Math.max(...s.sigma) > 0.05) this.sky(x, z, { sigma: s.sigma.map((q) => q * 2) as RGB, turbiditet: 0, farge: [1, 1, 1] }, 0.8, 3); };
     }
-    const a = this.alkali; if (!a) return;
+    const a = this.alkali; if (!a) return; if (f) t.filter ??= utenAlkali; // også når en ny bit legges i etter at den første er borte
     if (!f) { if (a.e.object.visible) a.e.sprut(24); a.e.object.visible = false; t.filter = null; return; }
     const film = this.c.film?.bit(t.id); a.e.styrt = film ? { x: film[0], z: film[1] } : null; a.e.object.visible = true; a.e.update(dt, { aktiv: true, gram: f.gram, overflate: y, radius: view.flate.r * 0.96, brenner: f.sub !== 'Na' && f.sub !== 'Li' ? true : !!this.c.world.visuell(t.id).flamme }); this.c.lys.fra(a.e.flamme.object, a.e.flamme.lys);
     this.c.lyd.sett('fresing', t.id, Math.min(0.5, 0.2 + f.gram), { pan: this.c.pan(t.object.position) });

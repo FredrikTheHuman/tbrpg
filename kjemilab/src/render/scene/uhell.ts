@@ -86,18 +86,26 @@ export class Uhellscene {
     });
   }
 
+  /** Punktet på utsiden av et sprukket glass der det lekker, y cm over bunnen. */
+  private lekkpunkt(t: Ting, y: number, ut: Vector3): Vector3 { const R = profileRadius(t.view!.profile.outer.slice(1), y) * 0.01, a = 1.15; return t.object.localToWorld(ut.set(R * Math.cos(a), y * 0.01, R * Math.sin(a))); }
+  /** Der et søl skal tegnes. Modellen legger det som lekker, midt under glasset, men det samler seg der strålen treffer benken. */
+  solsted(x: number, z: number): [number, number] {
+    for (const id of this.lekker.keys()) { const t = this.c.ting.get(id); if (!t?.view || Math.hypot(t.object.position.x - x, t.object.position.z - z) > 0.01) continue; const p = this.lekkpunkt(t, 0.3, _p); return [p.x + (p.x - x) * 0.12, p.z + (p.z - z) * 0.12]; }
+    return [x, z];
+  }
   /** Et sprukket glass lekker gjennom sprekken: en tynn stråle nedover utsiden, og så lenge det er noe igjen over den. */
   private lekk(fx: number) {
     for (const t of this.c.ting.values()) {
-      const v = t.view, o = t.o; let s = this.lekker.get(t.id); if (!v || !o.state.sprukket || o.state.knust) { if (s) { s.dispose(); this.lekker.delete(t.id); } continue; }
+      const v = t.view, o = t.o; let s = this.lekker.get(t.id); if (!v || !o.state.sprukket || o.state.knust) { if (s) this.tett(t.id, s); continue; }
       const mL = o.mix?.volume ?? 0, y = Math.min(2.4, v.flate.y * 70), renner = mL > 0.4 && y > 0.3; if (!s && !renner) continue; if (!s) { s = new Straale(); this.lekker.set(t.id, s); this.gruppe.add(s.object); }
-      const R = profileRadius(v.profile.outer.slice(1), y) * 0.01, a = 1.15, p = t.object.localToWorld(_p.set(R * Math.cos(a), y * 0.01, R * Math.sin(a))), lag = t.vist?.lag.at(-1), rate = renner ? 2.2 : 0; s.utlop(rate, fx);
-      s.update(fx, { rate, fraX: p.x, fraY: p.y, fraZ: p.z, tilX: p.x + 0.013 * Math.cos(a), tilY: v.underlag, tilZ: p.z + 0.013 * Math.sin(a), visk: 1, sigma: lag?.sigma ?? VANN.sigma, turbiditet: lag?.turbiditet ?? 0, spredfarge: lag?.spredfarge ?? VANN.spredfarge });
+      const p = this.lekkpunkt(t, y, _p), ux = p.x - t.object.position.x, uz = p.z - t.object.position.z, ul = Math.hypot(ux, uz) || 1, lag = t.vist?.lag.at(-1), rate = renner ? 2.2 : 0; s.utlop(rate, fx);
+      s.update(fx, { rate, fraX: p.x, fraY: p.y, fraZ: p.z, tilX: p.x + (0.003 * ux) / ul, tilY: v.underlag, tilZ: p.z + (0.003 * uz) / ul, visk: 1, sigma: lag?.sigma ?? VANN.sigma, turbiditet: lag?.turbiditet ?? 0, spredfarge: lag?.spredfarge ?? VANN.spredfarge });
       if (renner) this.c.lyd.sett('helling', `lekk${t.id}`, 0.12, { pan: this.c.pan(p) });
     }
-    for (const [id, s] of this.lekker) if (!this.c.ting.has(id)) { s.dispose(); this.lekker.delete(id); }
+    for (const [id, s] of this.lekker) if (!this.c.ting.has(id)) this.tett(id, s);
   }
   private lekker = new Map<string, Straale>();
+  private tett(id: string, s: Straale) { s.object.removeFromParent(); s.dispose(); this.lekker.delete(id); }
 
   oppdater(fx: number) {
     const { c } = this, w = c.world; this.rist = 0;

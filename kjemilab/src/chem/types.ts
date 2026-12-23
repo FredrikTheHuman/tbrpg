@@ -405,6 +405,8 @@ export interface LiquidLayerVisual {
   spredfarge: RGB;
   /** Selvlysning, lineær sRGB radians (0 = ingen). */
   emisjon: RGB;
+  /** Synlig lys som blir tatt opp og sendt ut igjen i en annen farge, i forhold til en hvit, matt flate i det samme lyset. Slukner når det blir mørkt i rommet. */
+  dagfluor?: RGB;
   /** Brytningsindeks. */
   n: number;
   /** Relativ viskositet, vann = 1. */

@@ -122,8 +122,9 @@ export function tolkMedForslag(tekst: string, k: TolkKontekst, forslag: readonly
 
 /** Setningen med hvert av stoffene som kan ha vært ment, satt inn der det ukjente ordet står. */
 export function menteForslag(tekst: string, mente: readonly string[], k: TolkKontekst): Forslag[] {
-  const ord = /«(.+?)»/.exec((tolkKommando(tekst, k) as { feil?: string }).feil ?? '')?.[1] ?? '', i = ord ? tekst.toLowerCase().lastIndexOf(ord.toLowerCase()) : -1; if (i < 0) return [];
-  return mente.map((m) => ({ slag: 'stoff', stoff: slaOpp(m, k), tekst: tekst.slice(0, i) + m + tekst.slice(i + ord.length), vis: m }));
+  const c = tolkKommando(tekst, k), bytt = c.slag === 'ukjent' ? c.bytt : undefined; if (bytt === '') return mente.map((m) => ({ slag: 'handling', tekst: m, vis: m, kjor: true }));
+  const ord = bytt ?? (c.slag === 'ukjent' ? /«(.+?)»/.exec(c.feil)?.[1] : '') ?? '', i = ord ? tekst.toLowerCase().lastIndexOf(ord.toLowerCase()) : -1; if (i < 0) return [];
+  return mente.map((m) => ({ slag: 'stoff', stoff: slaOpp(m, k) ?? k.kjemi.tolk(m).stoff, tekst: tekst.slice(0, i) + m + tekst.slice(i + ord.length), vis: m }));
 }
 
 export function lagForslag(tekst: string, k: TolkKontekst, historie: readonly string[] = []): Forslag[] {

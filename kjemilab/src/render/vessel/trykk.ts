@@ -34,7 +34,7 @@ export function lagTrykk(p: GlassProfile, nokkel: string): Trykk {
   g.fillStyle = g.strokeStyle = '#fff'; g.textBaseline = 'middle';
   const X = (fi: number) => ((fi + fiM) / (2 * fiM)) * W, Y = (y: number) => (1 - (y - y0) / hcm) * Hp, pr = W / (2 * fiM);
   /** Tekst i cm på glassflaten ved vinkel fi og høyde y. */
-  const tekst = (s: string, fi: number, y: number, h: number, just: CanvasTextAlign = 'left', vekt = 680) => {
+  const tekst = (s: string, fi: number, y: number, h: number, just: CanvasTextAlign = 'left', vekt = 540) => { // tynnere enn på ekte glass: på noen få piksler gror åpningene i 5 og 6 ellers igjen
     g.save(); g.translate(X(fi), Y(y)); g.scale((pr / R(y)) / 100, py / 100); g.font = `${vekt} ${h * 138}px ${FONT}`; g.textAlign = just; g.fillText(s, 0, h * 5); g.restore();
   };
   const strek = (fi0: number, fi1: number, y: number, t: number) => g.fillRect(X(fi0), Y(y) - Math.max(1.1, t * py) / 2, X(fi1) - X(fi0), Math.max(1.1, t * py));
@@ -53,13 +53,13 @@ export function lagTrykk(p: GlassProfile, nokkel: string): Trykk {
       if (k.label) { const h = byr ? 0.21 : Math.min(0.42, 0.16 + r * 0.16); tekst(tall(k.label), byr ? 0.12 : F0 + b + 0.1 / r, y + (byr ? h * 0.75 : 0), h, 'left', 600); }
     }
   } else for (const k of m) {
-    const y = yVed(k.mL), r = R(y), l = 0.62 / r, h = Math.min(0.42, 0.2 + H * 0.013);
+    const y = yVed(k.mL), r = R(y), l = 0.62 / r, h = Math.min(0.5, 0.24 + H * 0.022);
     strek(0.12, 0.12 + l * 2, y, 0.065);
     if (k.label) tekst(tall(k.label), 0.12 + l * 2 + 0.14 / r, y, h);
   }
   if (p.merke) {
     const fi = byr || ring || smal ? 0 : -0.62, j: CanvasTextAlign = byr || ring || smal ? 'center' : 'left';
-    p.merke.tekst.forEach((s, i) => tekst(s, fi, p.merke!.y - i * p.merke!.h * 1.55, i ? p.merke!.h * 0.62 : p.merke!.h, j, i ? 640 : 760));
+    p.merke.tekst.forEach((s, i) => tekst(s, fi, p.merke!.y - i * p.merke!.h * 1.55, i ? p.merke!.h * 0.62 : p.merke!.h, j, i ? 540 : 640));
   }
   if (p.felt && !p.kork) {
     const { y, b, h } = p.felt, r = R(y), fi1 = byr || smal ? b / 2 / r : -0.06, fi0 = fi1 - b / r;

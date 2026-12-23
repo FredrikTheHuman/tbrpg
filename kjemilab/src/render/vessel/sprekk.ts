@@ -18,11 +18,11 @@ export class Sprekk {
     };
     const N = 22, ring: [number, number][] = [];
     for (let i = 0; i <= N; i++) ring.push([(i / N) * Math.PI * 2, y + (i % N ? (tilf() - 0.5) * 0.5 + 0.35 * Math.sin((i / N) * Math.PI * 2) : 0)]);
-    linje(ring, 0.018);
+    const vid = Math.max(1, profileRadius(ytre, y) / 4.5); linje(ring, 0.018 * vid); // i et stort glass står kameraet lenger unna
     for (let k = 0; k < 4; k++) {
       let [a, h] = ring[2 + k * 5]; const g: [number, number][] = [[a, h]], opp = k === 2 ? -1 : 1, n = 4 + Math.floor(5 * tilf());
       for (let i = 0; i < n; i++) { a += (tilf() - 0.5) * 0.5; h += opp * (0.15 + 0.35 * tilf()); if (h < 0.9) break; g.push([a, h]); }
-      linje(g, 0.013);
+      linje(g, 0.013 * vid);
     }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
     this.mesh = new Mesh(g, new MeshStandardMaterial({ color: 0xf2f6f6, roughness: 0.25, side: DoubleSide }));

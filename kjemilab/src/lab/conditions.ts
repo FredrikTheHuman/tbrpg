@@ -26,7 +26,7 @@ export function lagfarge(l: LiquidLayerVisual, cm: number): RGB {
   const klart = Math.exp(-l.turbiditet * cm);
   // I en tett suspensjon går lyset mange ganger fram og tilbake mellom kornene, og løsningen rekker å absorbere mer (Kubelka–Munk).
   const tett = (s: number) => { const q = s / Math.max(l.turbiditet, 1e-6); return 1 / (1 + q + Math.sqrt(q * q + 2 * q)); };
-  return l.sigma.map((s, i) => { const T = Math.exp(-s * cm); return Math.min(1, T * klart + l.spredfarge[i] * (klart * T + (1 - klart) * tett(s)) * (1 - klart) + l.emisjon[i]); }) as RGB;
+  return l.sigma.map((s, i) => { const T = Math.exp(-s * cm); return Math.min(1, T * klart + l.spredfarge[i] * (klart * T + (1 - klart) * tett(s)) * (1 - klart) + l.emisjon[i] + 0.7 * (l.dagfluor?.[i] ?? 0)); }) as RGB;
 }
 export function beskriv(rgb: RGB): SettFarge {
   const [r, g, b] = rgb.map((v) => linearToSrgb(Math.max(0, Math.min(1, v)))), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;

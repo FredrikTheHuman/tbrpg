@@ -10,8 +10,8 @@ import { stoffordet } from './sikker.ts';
 import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iEksempel, iSetning, liten, stor, TALLORD, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import * as lag from './kommandoplan.ts';
 import { lesSetning, type Omtale } from './setning.ts';
-import { sagtMed, storeNok, tapt, tolkRamme } from './setningsramme.ts';
-import { bokmaal, NOE_AV } from './setningsord.ts';
+import { sagtLost, sagtMed, storeNok, tapt, tolkRamme } from './setningsramme.ts';
+import { bokmaal, klasse, NOE_AV } from './setningsord.ts';
 import type { Tolkning } from './tjenester.ts';
 
 export { finnObjekt, finnUtstyrITekst, type TolkKontekst } from './finn.ts';
@@ -24,7 +24,7 @@ export type Kommando =
   | { slag: 'velg'; objekt: LabObject; /** Svar på et spørsmål: «pH i begerglasset er 4,2». */ svar?: string; handlinger: Action[] }
   | { slag: 'apne'; panel: 'kjemikalier' | 'utstyr' | 'handbok' | 'oppslag' | 'journal'; data?: unknown; tekst: string; handlinger: [] }
   | { slag: 'styring'; hva: Styring; handlinger: Action[] }
-  | { slag: 'ukjent'; feil: string; /** Stoffer som kan ha vært ment. */ mente?: string[]; handlinger: [] };
+  | { slag: 'ukjent'; feil: string; /** Stoffer som kan ha vært ment. */ mente?: string[]; /** Ordene forslagene skal stå i stedet for. Tomt: hele setningen. */ bytt?: string; handlinger: [] };
 
 /** Del av teksten som er skrevet halvferdig, og hva slags forslag som passer der. */
 export interface Halvferdig { fra: number; tekst: string; venter: 'stoff' | 'objekt' | 'alt'; verb: string }
@@ -72,11 +72,6 @@ const PANEL: [RegExp, Extract<Kommando, { slag: 'apne' }>['panel'], unknown, str
   [/^(?:håndbok(?:a|en)?|forsøk(?:ene)?|eksperiment(?:er|ene)?|vis forsøk(?:ene)?|øvelser|experiments)$/i, 'handbok', undefined, 'håndboka'], [/^(?:kjemikalie(?:r|ne|skap(?:et)?)|stoffer|stoff)$/i, 'kjemikalier', undefined, 'kjemikaliene'], [/^(?:utstyr(?:et|sskap(?:et)?)?|glassutstyr|equipment)$/i, 'utstyr', undefined, 'utstyret'],
 ];
 const HOFLIG = /^(?:(?:kan|vil|skal|må|bør) (?:du|jeg|vi)(?: (?:vær så snill å|gjerne|få|prøve å|bare))?|jeg (?:vil gjerne|vil|skal|ønsker å|har lyst til å|må)(?: ha)?|vær så snill(?: å)?|vennligst|please|nå (?:skal|vil) (?:jeg|vi)|la oss|la meg|prøv å|forsøk å|deretter|etterpå|først|så|og så|og|gjerne|bare|can you|i want to|å)\s+/i;
-const MANGE: Record<string, [string, string]> = {
-  syre: ['syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»'], syra: ['syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»'], syrer: ['syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»'], acid: ['syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»'],
-  base: ['base', '«50 mL 0,1 M natriumhydroksid» eller «2 g natron»'], baser: ['base', '«50 mL 0,1 M natriumhydroksid» eller «2 g natron»'], metall: ['metall', '«2 g sink» eller «3 cm magnesiumbånd»'], metaller: ['metall', '«2 g sink» eller «3 cm magnesiumbånd»'],
-  gass: ['gass', '«50 mL oksygen» eller «100 mL karbondioksid»'], indikator: ['indikator', '«3 dråper fenolftalein» eller «3 dråper bromtymolblått»'], alkohol: ['alkohol', '«20 mL etanol» eller «20 mL propan-1-ol»'], løsning: ['løsning', '«50 mL 0,1 M kobbersulfat»'], væske: ['væske', '«100 mL vann»'], pulver: ['pulver', '«2 g natron»'], salter: ['salt', '«5 g natriumklorid» eller «2 g kaliumnitrat»'], oksid: ['oksid', '«2 g kobber(II)oksid»'], ester: ['ester', '«10 mL etyletanoat»'],
-};
 
 /** Start på en ny ordre midt i setningen: «ta fram et beger og hell i 100 mL vann». */
 const NY_ORDRE = /^(?:så |deretter |etterpå )?(?:ta fram|ta frem|ta ut|hent|hell|ha |tilsett|rør|varm|sett|mål|kok|tenn|slukk|fyll|rist|bland|løs|filtrer|titrer|koble|vei|fjern|tøm|legg|slipp|dypp|test|kjøl|avkjøl|vent|pipett|plasser|slå|skru|åpne|lukk|drypp|vis|puss|skrap|tørk|gni|skyll|fukt|luft|merk|bøy|løft|heat|stir|pour|add|turn|light)/i;
@@ -121,7 +116,7 @@ export function tolkKommando(sagt: string, k: TolkKontekst): Kommando {
   // Begge spør: den som sier hva ordet betyr eller har noe å velge blant, er til mest hjelp
   return r?.slag === 'ukjent' && !sporsmaal && (savnet || (!c.mente || r.mente) && /[«]/.test(r.feil) && S.del.some((x) => x.slag === 'stoff' || x.slag === 'ukjent')) ? r : c;
 }
-const sagMangler = (l: Omtale[]): string => { const n = l.filter((x) => x.slag !== 'prep').map((x) => `«${x.tekst}»`); return n.length ? `Skjønte ikke ${n.join(' og ')}, så det er ikke gjort noe med det.` : ''; };
+const sagMangler = (alle: Omtale[]): string => { const l = alle.filter((x) => x.slag !== 'løst'), lost = alle.filter((x) => x.slag === 'løst').map(sagtLost), n = l.filter((x) => x.slag !== 'prep').map((x) => `«${x.tekst}»`); return [...lost, ...(n.length ? [`Skjønte ikke ${n.join(' og ')}, så det er ikke gjort noe med det.`] : [])].join(' '); };
 
 function tolkMonster(tekst: string, k: TolkKontekst): Kommando {
   let t = tekst.trim().replace(/[!?.]+$/, (m) => (m.includes('?') && m.length === tekst.trim().length ? m : '')).replace(/\s+/g, ' ');
@@ -426,7 +421,7 @@ function titrer(rest: string, k: TolkKontekst): Kommando {
 
 function stoffEllerUtstyr(verb: Verb | '', rest: string, k: TolkKontekst, hele: string): Kommando {
   const fram = verb === 'taframm', ren = rest.toLowerCase().replace(/^(?:en|et|noe|litt)\s+/, '');
-  if (MANGE[ren]) return ukjent(`Hvilke${/^(?:metall|salt|oksid|pulver)$/.test(MANGE[ren][0]) ? 't' : 'n'} ${MANGE[ren][0]}? Skriv for eksempel ${MANGE[ren][1]}.`);
+  const mange = klasse(ren); if (mange) return lag.ukjent(mange.sporsmaal, mange.mente, ren);
   if (!verb || fram) {
     const u = finnUtstyrITekst(rest);
     // Et glass som alt står der, velges i stedet for å tas fram på nytt når nummeret stemmer

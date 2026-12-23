@@ -244,7 +244,8 @@ export class Alkalimetall implements Effekt<AlkaliParams> {
     this.kule.position.set(x, p.overflate + rad * (a.rho < 0.6 ? 0.45 : 0.32) + dirr, z); this.kule.rotation.set(this.t * 3, this.t * 5, 0);
     const br = pa && (a.tenner || p.brenner);
     this.flamme.object.position.set(x, p.overflate + rad * 0.5, z); this.flamme.update(dt, { styrke: br ? 1 : 0, hoyde: 0.026 + rad * 9, radius: 0.0032 + rad * 1.7, vindX: -this.v.x * 0.9, vindZ: -this.v.y * 0.9 });
-    this.taake.object.position.set(x, p.overflate + rad * 0.6, z); this.taake.update(dt, { rate: pa ? 0.85 : 0, vindX: -this.v.x * 1.6, vindZ: -this.v.y * 1.6 });
+    this.flamme.vol.u.uStyrke.value = klem(1 + (rad - 0.003) / 0.0034, 1, 3.4); // en tykkere flamme lyser sterkere
+    this.taake.object.position.set(x, p.overflate + rad * 0.6, z); this.taake.update(dt, { rate: pa ? 0.85 : 0, vindX: -this.v.x, vindZ: -this.v.y });
     this.bobler.update(dt, x, z, p.overflate, rad, pa ? 120 + 160 * Math.min(1, rad / 0.003) : 0, p.radius);
     if (pa) { this.gnister.gulv = p.overflate; if (br) this.gnister.strom('kalium', x, p.overflate + rad, z, a.tenner ? 26 : 9, dt); this.sist += dt; if (this.sist > 0.09) { this.sist = 0; this.spor?.(x, z); } }
     this.gnister.update(dt);
