@@ -7,7 +7,7 @@ import numpy as np
 from utstyr_felles import A, Geo, KOPIER, samle, hjornenormaler, til_blender, loft, rekt
 from utstyr_materialer import MATERIALER, UV_SKALA
 
-UTEN_AO = ('el', 'glass', 'merke', 'sprit', 'kapillar', 'emalje', 'elektrolytt', 'gele', 'vaeske', 'ldpe', 'polykarbonat', 'merkestrek', 'merkeblaa', 'merkegul', 'smeltevoks', 'pulver', 'slip', 'lcd', 'led', 'lys', 'vindu', 'ledlinse', 'sotglass', 'plante', 'stoff', 'torkemiddel')
+UTEN_AO = ('el', 'glass', 'merke', 'sprit', 'kapillar', 'emalje', 'elektrolytt', 'gele', 'vaeske', 'ldpe', 'polykarbonat', 'merkestrek', 'merkeblaa', 'merkegul', 'merkehvit', 'smeltevoks', 'pulver', 'slip', 'lcd', 'led', 'lys', 'vindu', 'ledlinse', 'sotglass', 'plante', 'stoff', 'torkemiddel')
 
 
 def uten_ao(mat):
@@ -288,7 +288,7 @@ def skriv_glb(b, sti):
     print('  ' + ', '.join(f'{k} {v}' for k, v in sorted(per.items(), key=lambda t: -t[1])[:24]))
 
 
-DELPAKKER = {'utstyr-strom': ('_STROM', 'anchors-strom.ts'), 'utstyr-ekstra': ('_EKSTRA', 'anchors-ekstra.ts')}
+DELPAKKER = {'utstyr-strom': ('_STROM', 'anchors-strom.ts'), 'utstyr-ekstra': ('_EKSTRA', 'anchors-ekstra.ts'), 'utstyr-fag': ('_FAG', 'anchors-fag.ts')}
 
 
 def skriv_ankere(filer, mappe):

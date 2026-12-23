@@ -1,7 +1,7 @@
 /** Ett objekt på benken: glasset eller modellen, og hvor det står akkurat nå på skjermen. */
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { VesselVisual } from '../../chem/types.ts';
-import { anker, hoydeAv, profilAv, rRand, utstyr } from '../../lab/catalog.ts';
+import { anker, erFingerklemme, hoydeAv, modellAv, profilAv, rRand, utstyr } from '../../lab/catalog.ts';
 import { profileRadius } from '../../lab/profiles.ts';
 import type { LabObject, Pose } from '../../lab/types.ts';
 import type { Kontekst, UtstyrInstans } from '../equipment.ts';
@@ -35,7 +35,7 @@ export class Ting {
   readonly fx: Kareffekter;
 
   constructor(readonly c: Ctx, public o: LabObject) {
-    const d = utstyr(o.type), p = profilAv(o); this.modell = d.modell ?? o.type;
+    const d = utstyr(o.type), p = profilAv(o); this.modell = modellAv(o);
     if (p) {
       this.view = new VesselView(p, { nokkel: `${o.type}/${o.storrelse ?? ''}` }); this.object = this.view.group; this.view.mesh.userData.id = o.id;
       if (d.lokkmodell) { this.lokk = c.kat.make(d.lokkmodell, o.state); this.lokk.object.position.y = this.view.hoyde; this.lokk.settKontakt(0); this.object.add(this.lokk.object); }
@@ -139,12 +139,14 @@ export class Ting {
     if (o.mix) { k.visuell = w.visuell(o.id); if (this.filter) k.visuell = this.filter(k.visuell); }
     if (this.innhold) k.visuell = this.innhold === 'tom' ? null : this.innhold;
     switch (o.type) {
-      case 'klemme': case 'byretteklemme': case 'stativring': {
+      case 'klemme': case 'kolbeklemme': case 'byretteklemme': case 'stativring': {
         const b = w.barn(o.id).find((x) => x.parent!.slot !== 'under'), t = b && this.c.ting.get(b.id); k.holdt = null;
-        if (t) { const y = anker(this.modell, o.type === 'klemme' ? 'kjeft' : o.type === 'stativring' ? 'senter' : 'holder'); this.object.localToWorld(_p.set(...y)); t.object.worldToLocal(_p); k.holdt = t.view ? 2 * profileRadius(t.view.profile.outer.slice(1), Math.max(0.1, _p.y * 100)) * 0.01 : b!.type === 'elektrode' ? 0.006 : 0.014; }
+        if (t) { const y = anker(this.modell, erFingerklemme(o) ? 'kjeft' : o.type === 'stativring' ? 'senter' : 'holder'); this.object.localToWorld(_p.set(...y)); t.object.worldToLocal(_p); k.holdt = t.view ? 2 * profileRadius(t.view.profile.outer.slice(1), Math.max(0.1, _p.y * 100)) * 0.01 : b!.type === 'elektrode' ? 0.006 : 0.014; }
         break;
       }
-      case 'gummipropp': { const f = o.parent && w.objekt(o.parent.id), p = f && profilAv(f); if (p) k.holdt = p.form?.type === 'u' ? 2 * p.form.r * 0.01 : rRand(p) * 2; break; }
+      case 'reagensrorklype': { const f = o.parent?.slot === 'klype' && w.objekt(o.parent.id), p = f && profilAv(f); k.holdt = p ? 2 * profileRadius(p.outer.slice(1), p.height * 0.7) * 0.01 : null; break; }
+      case 'trefot': k.utenNett = w.barn(o.id, 'topp').some((b) => b.type === 'leirtrekant'); break;
+      case 'gummipropp': case 'propp': { const f = o.parent && w.objekt(o.parent.id), p = f && profilAv(f); if (p) k.holdt = p.form?.type === 'u' ? 2 * p.form.r * 0.01 : rRand(p) * 2; break; }
       case 'rorermagnet': k.rpm = o.parent ? plateRpm(this) : 0; break;
       case 'smeltepunktapparat': k.prover = [1, 2, 3].map((i) => { const b = w.barn(o.id, `ror${i}`)[0]; return b ? kapillarprove(b.state, b.mix ? w.visuell(b.id) : null) : null; }); break;
       case 'tlcplate': k.uv = kortUv(this); break;

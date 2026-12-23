@@ -26,6 +26,12 @@ export const torr = (x: RateCtx) => { const v = (x.V + x.Vorg) / 4e-4; return 1 
 export const vaat = (x: RateCtx) => x.V > 5e-5;
 /** Vannets ioneprodukt øker med temperaturen: pKw er 14,0 ved 25 °C og 12,3 ved 100 °C. Med 14 fast ble varm lut regnet som 50 ganger for svak. */
 export const cOH = (x: RateCtx) => Math.pow(10, x.pH - 14 - 2915 * (1 / x.T - 1 / 298.15));
+/** Er noe av dette i væsken? Tekster som nevner en indikator, stivelse eller såpe, spør her først, så de ikke lover noe som ikke er der. */
+export const finnes = (x: RateCtx, ...r: Ref[]) => r.some((q) => tot(x, q) > 2e-6);
+/** Såpestoffer som holder på gassen som skum. */
+export const saape = (x: RateCtx) => finnes(x, 'aq:dodekylsulfat-', 'aq:palmitat-', 'aq:stearat-', 'aq:oleat-');
+/** Blir væsken merkbart varm, minst 4 grader, av xi mol omsatt når hvert mol gir kJ? */
+export const varmer = (x: RateCtx, xi: number, kJ: number) => xi * kJ > 4 * 4.2 * (x.V + x.Vorg);
 export const cH = (x: RateCtx) => Math.pow(10, -x.pH);
 /** Total konsentrasjon (alle kompleks- og protoneringsformer) av en komponent. */
 export const tot = (x: RateCtx, r: Ref) => (x.V > 1e-7 ? x.n(r) / x.V : 0);

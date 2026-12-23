@@ -160,8 +160,12 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
   const rt = w.rt(e.v.id), ror = 6 * rt.stir + Math.min(3, (rt.mem.elBobler ?? 0) * 5), bob = boblerorsle((rt.mem.boble?.[e.node] ?? 0) / A), fl = overflate(e);
   const grunn = Math.max(0.12, 1 - fl.dekket); // avsatt metall er porøst, så underlaget reagerer fortsatt litt
   const film = gassfilm(e);
-  const sett = new Map<Ref, number>(), fri = (r: Ref) => { let c = sett.get(r); if (c === undefined) sett.set(r, (c = m.conc(r))); return c; };
-  const total = (r: Ref) => { const id = r.slice(3), c = fri(r), n = id === 'H+' ? undefined : m.state.aq[id]; return Math.max(c, n ? n / V : 0); };
+  // I et U-rør finnes stoffet som er dannet i den ene armen, bare der. Klor, jod og hypokloritt fra anoden når ikke katoden.
+  const armer = e.arm ? (e.v.state.armer as Record<string, number> | undefined) : undefined;
+  const iArmen = (k: string) => { const h = (m.state.aq[k] ?? 0) / 2, d = armer?.[k]; return d && h > 0 && k !== 'H+' ? klem(1 + (e.arm * d) / h, 0, 2) : 1; };
+  const andel = (id: string) => { if (!armer) return 1; const s = m.db.spes.get(id)?.stoich; if (!s) return iArmen(id); let f = 1; for (const k in s) if (s[k] > 0) f *= iArmen(k) ** s[k]; return f; };
+  const sett = new Map<Ref, number>(), fri = (r: Ref) => { let c = sett.get(r); if (c === undefined) sett.set(r, (c = m.conc(r) * (r.startsWith('aq:') ? andel(r.slice(3)) : 1))); return c; };
+  const total = (r: Ref) => { const id = r.slice(3), c = fri(r), n = id === 'H+' ? undefined : m.state.aq[id]; return Math.max(c, n ? (n / V) * iArmen(id) : 0); };
   const diff = (n: number, c: number, nu: number, D = 1e-5) => { const kv = konveksjon(c); e.kv = Math.max(e.kv ?? 1, kv); return (n * F * A * D * c * (Math.hypot(kv, bob) + ror)) / 1000 / (nu * DELTA); };
   const fast = (sub: string) => { // mol som sitter på elektroden og andel av flaten
     if (sub === e.sub && sub !== 'C' && sub !== 'Pt') return { n: e.o.state.masse / M(sub), a: grunn };

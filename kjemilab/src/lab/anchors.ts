@@ -1,5 +1,6 @@
 // Generert av tools/blender/utstyr.py. Ikke rediger for hånd.
 import { ANCHORS_EKSTRA, ANCHOR_DIRS_EKSTRA, MODELL_INFO_EKSTRA } from './anchors-ekstra.ts';
+import { ANCHORS_FAG, ANCHOR_DIRS_FAG, MODELL_INFO_FAG } from './anchors-fag.ts';
 import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-strom.ts';
 import type { Vec3 } from './types.ts';
 
@@ -58,6 +59,7 @@ export const ANCHORS: Record<string, Record<string, Vec3>> = {
   'verneskjold': {  },
   ...ANCHORS_STROM,
   ...ANCHORS_EKSTRA,
+  ...ANCHORS_FAG,
 };
 
 /** Retning ut fra ankeret (enhetsvektor): slangestuss, flamme, spiss, slip … */
@@ -115,6 +117,7 @@ export const ANCHOR_DIRS: Record<string, Record<string, Vec3>> = {
   'verneskjold': {  },
   ...ANCHOR_DIRS_STROM,
   ...ANCHOR_DIRS_EKSTRA,
+  ...ANCHOR_DIRS_FAG,
 };
 
 export interface ModellInfo {
@@ -179,4 +182,5 @@ export const MODELL_INFO: Record<string, ModellInfo> = {
   'verneskjold': { min: [-0.13658, -0.00085, -0.11556], max: [0.15107, 0.05099, 0.11754] },
   ...MODELL_INFO_STROM,
   ...MODELL_INFO_EKSTRA,
+  ...MODELL_INFO_FAG,
 };

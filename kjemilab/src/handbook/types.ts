@@ -33,6 +33,8 @@ export interface Forsok {
   bakgrunn: string[];
   /** Til lesing og sjekkliste. Oppsettet skjer i `oppsett`. */
   utstyr: { type: EquipmentId; navn: string; antall?: number }[];
+  /** Det klassen trenger i tillegg, og som ikke finnes i laben: «Tusj til å merke rørene», «Grytevotter». Vises nederst under «Utstyr». */
+  dessuten?: string[];
   kjemikalier: { hva: Reagens; navn: string; mengde: string }[];
   hms: { tekst: string[]; vernebriller: boolean; hansker?: boolean; avtrekk?: boolean; avfall: string };
   /** Setter opp benken. Kjøres øyeblikkelig når man trykker «Sett opp». */

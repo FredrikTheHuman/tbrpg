@@ -1767,11 +1767,11 @@ const OMKRYSTALLISERING: Forsok = {
         sett('skap', 'dor', true), { a: 'løsne', id: 'produkt', til: [0.18, 0.04] }, sett('skap', 'dor', false), sett('skap', 'pa', false), { a: 'vent', s: 480 },
         { a: 'kamera', mot: ['vekt', 'produkt'], avstand: 0.55, vinkel: [4, 20] }, { a: 'plasser', id: 'produkt', i: 'vekt' }, { a: 'vent', s: 2, fart: 1 }, les('vekt', 'Urglass med tørt produkt'),
       ],
-      observer: 'Krystallene er tørre og lette, og de glitrer. Du har fått tilbake over 1,7 g av de 2,00 g.',
+      observer: 'Krystallene er tørre og lette, og de glitrer. Du har fått tilbake omtrent 1,7 g av de 2,00 g. Resten er løst i filtratet eller henger igjen i kolben og på papiret.',
       ferdig: og({ t: 'plassert', obj: 'produkt', i: 'vekt' }, { t: 'fast', obj: 'produkt', sub: 'benzosyre', minG: 1.2 }, { t: 'volum', obj: 'produkt', op: '<', mL: 0.01 }),
       forvent: [
-        // 80 mL vann på 5 °C holder 0,14 g, og filteret tar 0,05–0,2 g
-        { hva: 'Utbyttet er 1,65–1,81 g', c: mol('produkt', 's:benzosyre', 1.65 / 122.12, 1.81 / 122.12) },
+        // 80 mL vann på 5 °C holder 0,14 g, filteret tar 0,05–0,2 g, og 0,05–0,1 g henger igjen på glass og papir
+        { hva: 'Utbyttet er 1,55–1,78 g', c: mol('produkt', 's:benzosyre', 1.55 / 122.12, 1.78 / 122.12) },
         { hva: 'Produktet er tørt', c: { t: 'volum', obj: 'produkt', op: '<', mL: 0.005 } },
         { hva: 'Det er mindre enn 0,2 mg natrium igjen', c: og({ t: 'mol', obj: 'produkt', ref: 's:NaCl', op: '<', v: 9e-6 }) },
       ],
@@ -1821,7 +1821,7 @@ const OMKRYSTALLISERING: Forsok = {
     },
   ],
   resultat: [
-    'Utbytte: 1,75 g av 2,00 g, altså 1,75 / 2,00 = 88 %.',
+    'Utbytte: 1,69 g av 2,00 g, altså 1,69 / 2,00 = 85 %. Omtrent 0,14 g er løst i det kalde filtratet, 0,09 g ble i filteret, og 0,08 g henger igjen i kolben og på papiret.',
     'Hvor ble det av resten? 80 mL vann på 5 °C holder omtrent 0,14 g løst, og 0,09 g krystalliserte i den første trakta. De siste 0,02 g satt igjen i papiret i büchnertrakta. I en vanlig time blir det også igjen mye i kolben, og da er 70–80 % et godt resultat.',
     'Det rene produktet smeltet fra 122,8 til 123,3 °C. Tabellverdien for benzosyre er 122,4 °C, og området er smalt. Stoffet er altså rent. Avlesningen er litt høy fordi stoffet henger etter når temperaturen stiger 2 °C per minutt.',
     'Blandingen med 5 % salisylsyre smeltet fra 113,8 til 119,1 °C. Den begynte altså 9 °C tidligere, og området er ti ganger så bredt.',

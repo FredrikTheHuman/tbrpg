@@ -60,13 +60,26 @@ export function settPapir(w: World, o: LabObject, paa: boolean): void {
 /** Så mye av et bunnfall på `g` gram som sitter igjen i fibrene når du skraper det av papiret: 4 mg og 0,8 % (anslag). */
 export const papirrest = (g: number): number => Math.min(0.5 * g, 0.004 + 0.008 * g);
 
-/** Tøm alt som kan skrapes av filterpapiret. Resten blir igjen i `o`. */
-export function skrapAv(w: World, o: Beholder): Mixture {
-  const alt = tomUt(w, o), faste = alt.analyse().solids, g = faste.reduce((a, s) => a + s.g, 0), f = g > 0 ? papirrest(g) / g : 0;
-  if (f > 0) for (const id of new Set(faste.map((s) => s.id))) o.mix.merge(alt.takeSolid(id, f * faste.filter((s) => s.id === id).reduce((a, s) => a + s.g, 0)));
-  w.endret(o.id);
+/**
+ * Så mye av `g` gram vått, finkornet stoff som henger igjen på glassveggen eller på papiret: 5 mg og 3,5 % (anslag). To slike overføringer og det som er løst,
+ * gir 80–85 % utbytte når benzosyre omkrystalliseres. Elever får 75–85 %. Skylles glasset med litt væske og helles en gang til, følger nesten alt med.
+ */
+export const vaatrest = (g: number): number => Math.min(0.3 * g, 0.005 + 0.035 * g);
+/** Legger igjen `rest(g)` gram av det finkornede stoffet i `o`. Biter og bånd henger ikke fast. */
+function henger(o: Beholder, alt: Mixture, rest: (g: number) => number): Mixture {
+  const fine = new Set(alt.state.solids.filter((l) => l.form === 'pulver' || l.form === 'krystaller' || l.form === 'bunnfall').map((l) => l.sub));
+  const faste = alt.analyse().solids.filter((s) => fine.has(s.id)), g = faste.reduce((a, s) => a + s.g, 0), f = g > 0 ? rest(g) / g : 0;
+  if (f > 0) for (const id of fine) o.mix.merge(alt.takeSolid(id, f * faste.filter((s) => s.id === id).reduce((a, s) => a + s.g, 0)));
   return alt;
 }
+/** Tøm alt som kan skrapes av filterpapiret. Resten blir igjen i `o`. En kake som er rennvåt, sitter bedre fast enn en som er tørr eller sugd av. */
+export function skrapAv(w: World, o: Beholder): Mixture {
+  const vaatt = o.mix.volume > 0.25 * o.mix.fastVolum, ut = henger(o, tomUt(w, o), vaatt ? vaatrest : papirrest);
+  w.endret(o.id);
+  return ut;
+}
+/** Tøm en grøt av væske og korn ut av et glass. Litt av kornene blir hengende på veggen. */
+export function tomGrot(w: World, o: Beholder): Mixture { return henger(o, tomUt(w, o), vaatrest); }
 
 /** Papiret i `fra` kan løftes over i `til` slik de er nå. */
 export const kanFlyttePapir = (fra: LabObject, til: LabObject): boolean =>

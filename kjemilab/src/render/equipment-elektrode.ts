@@ -101,7 +101,7 @@ export const elektrode: Oppforsel = (r) => {
     // På sink felles metallet ut som en mørk svamp.
     const svamp = x === 'Zn' && n !== 'Zn' && !jern ? 0.42 : 1; b.uBeleggF.value.setRGB(F[0] * svamp, F[1] * svamp, F[2] * svamp);
     b.uBeleggM.value = jern ? 0.6 : 0; b.uBelegg.value = jern ? klem(bort * 1.25) : klem(Math.sqrt(sum / 2e-4)); b.uVekst.value = jern ? 0 : 0.00045 * klem(sum / 6e-3);
-    const krok = !!s.krok, sk = krok ? KROKLENGDE / L : 1; h = mot(h, tall(s.dybde, 0.05), dt, 0.3); b.uBeleggH.value = h / sk;
+    const krok = !!s.krok || st === 'krok', sk = krok ? KROKLENGDE / L : 1; h = mot(h, tall(s.dybde, 0.05), dt, 0.3); b.uBeleggH.value = h / sk;
     for (const q of FORMER) { const d = r.del(q); if (d) d.scale.y = sk; } if (fot) { fot.visible = krok; fot.scale.y = 0.42; fot.position.y = KROKLENGDE - L * 0.42; }
     // Hengt over kanten: det som kan bøyes, bøyes. Stive stenger lener seg mot kanten.
     const kant = krok ? null : k.kant, ms: Mesh[] = []; r.del(f)?.traverse((o) => { if (erMesh(o)) ms.push(o); }); boyd.sett(ms, M.boyes ? kant : null); indre.rotation.z = kant && !M.boyes ? -Math.atan(Math.max(0, kant.x - M.t - 0.001) / Math.max(0.02, kant.y)) : 0;

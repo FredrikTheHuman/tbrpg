@@ -172,7 +172,7 @@ export class Handlinger {
     let spiss: Vector3; const eget = d.verktoy ? this.c.ting.get(d.verktoy) : undefined;
     if (eget) { eget.innhold = vis(d.inne ?? 0) ?? 'tom'; spiss = eget.object.localToWorld(new Vector3()); if (a.ferdig || d.fase === 'ut') eget.innhold = null; }
     else {
-      const s = this.sak(a, () => ({ r: new Redskap(this.c, x.mL < 1 || papir ? 'drapeteller' : 'pipette', x.mL <= 10 ? '10' : '25'), farge })); if (!s) return; const r = s.r, t = a.t, SUG = klem(x.mL / 8, 0.8, 4), t2 = 0.8 + SUG;
+      const s = this.sak(a, () => ({ r: new Redskap(this.c, x.mL < 1 || papir || d.draper ? 'drapeteller' : x.mL <= 5 ? 'pipette_liten' : 'pipette', x.mL <= 1 ? '1' : x.mL <= 5 ? '5' : x.mL <= 10 ? '10' : '25'), farge })); if (!s) return; const r = s.r, t = a.t, SUG = klem(x.mL / 8, 0.8, 4), t2 = 0.8 + SUG;
       const iFra = fra.object.localToWorld(new Vector3(0, fra.view ? Math.max(fra.view.profile.inner[0][1] * 0.01 + 0.004, fra.view.flate.y - 0.02) : 0.01, 0)), iTil = papir ? til.object.localToWorld(new Vector3(0, 0.02, 0.004)) : til.munning().add(_b.set(0, -Math.min(0.02, til.hoyde * 0.2), 0)), over = (v: Vector3, h: number) => v.clone().setY(h);
       r.q.set(0, 0, 0, 1); r.uteQ.set(0, 0, 0, 1); const topp = Math.max(fra.munning(_a).y, til.munning(_b).y) + 0.05; this.utenfor(iTil, s.side, r.ute); r.ute.y = topp + 0.05;
       if (papir) { r.p.copy(iTil); r.sett(klem(t / 0.7)); } else if (t < 0.8) { const h = over(iFra, topp); if (t < 0.5) { r.p.copy(h); r.sett(t / 0.5); } else { r.object.visible = true; r.object.position.lerpVectors(h, iFra, handkurve((t - 0.5) / 0.3)); } }

@@ -3,6 +3,7 @@ import type { LiquidLayerVisual, MixEnv, RGB, SolidVisual, VesselVisual } from '
 import type { Mixture } from './mixture.ts';
 import { hexToLinear, LAMBDA, sigmaRGB } from './spectra.ts';
 import { stoffFarge } from './tekst.ts';
+import { spredeflate } from './synlig.ts';
 import { psatVann, Rbar, M_LUFT } from './gases.ts';
 
 /** Dekadisk absorbans per cm for en av væskefasene. */
@@ -39,7 +40,7 @@ function pakking(sub: string, form: string): number {
 }
 
 /**
- * Svevende partikler. Redusert spredningskoeffisient ≈ 0,15 · flate/volum (projisert flate A/4, Q ≈ 2, foroverrettet), per cm.
+ * Svevende partikler. Redusert spredningskoeffisient per cm (spredeflate/volum).
  * Fargene blandes etter Kubelka og Munk: K/S = (1 − R)²/2R legges sammen, så litt svart (kvikksølv, kull) gjør hvitt grått.
  */
 export function spredning(m: Mixture): { turb: number; farge: RGB } {
@@ -51,7 +52,7 @@ export function spredning(m: Mixture): { turb: number; farge: RGB } {
     const i = m.db.info(l.sub), c = i.s.kolloidfarge && l.form === 'bunnfall' ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, true), A = l.form === 'pulver' ? Math.max(l.area, (2200 * l.mol * i.M) / (i.s.tetthet ?? 2.2)) : l.area;
     // Kolloidale korn må vokse til de er store nok til å spre lys: den første halve mmol/L er nesten usynlig.
     const vokst = l.form === 'bunnfall' && (i.s.flate?.bunnfall ?? 0) > 5e4 ? 1 - Math.exp(-(((l.mol / V) * 1e6 / 0.5) ** 2)) : 1;
-    legg(c, vokst * ((0.15 + 0.12 * (1 - Math.max(c[0], c[1], c[2]))) * A * l.susp) / V);
+    legg(c, (vokst * spredeflate(c, A) * l.susp) / V);
   }
   const Vp = m.Vp * 1000;
   if (Vp > 1e-6) for (const k in s.aq) {

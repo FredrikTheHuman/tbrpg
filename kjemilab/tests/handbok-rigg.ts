@@ -168,7 +168,8 @@ function sjekkTekst(f: Forsok, feil: Feil[]): void {
     if (!s.handlinger.length) legg(i + 1, 'Steget har ingen handlinger, så demoen viser ingenting.');
   });
   if (f.steg.every((s) => !s.forvent?.length)) legg('tekst', 'Ingen steg har «forvent». Forsøket er ikke faglig kontrollert.');
-  const alt = JSON.stringify([f.tittel, f.ingress, f.hensikt, f.bakgrunn, f.hms, f.steg.map((s) => [s.tekst, s.tips, s.observer]), f.resultat, f.sporsmal, f.feilkilder]);
+  if (f.dessuten && (!f.dessuten.length || f.dessuten.some((t) => !t.trim()))) legg('lister', '«dessuten» har en tom linje.');
+  const alt = JSON.stringify([f.tittel, f.ingress, f.hensikt, f.bakgrunn, f.dessuten, f.hms, f.steg.map((s) => [s.tekst, s.tips, s.observer]), f.resultat, f.sporsmal, f.feilkilder]);
   if (/\d\.\d/.test(alt)) legg('tekst', `Bruk desimalkomma i teksten: «…${alt.match(/.{0,15}\d\.\d.{0,10}/)![0]}…»`);
   if (/\d (ml|l)\b/.test(alt)) legg('tekst', 'Skriv mL og L med stor L.');
 }

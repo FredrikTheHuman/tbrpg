@@ -5,11 +5,13 @@ import type { Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
 import type { ChemEvent } from '../chem/types.ts';
 import { gripepose, hold, type Driver } from './actions.ts';
-import { anker, hoydeAv, profilAv, randvolum, rRand, utstyr } from './catalog.ts';
+import { anker, erPropp, hoydeAv, modellAv, profilAv, randvolum, rRand, utstyr } from './catalog.ts';
 import { BRENSEL, flamme } from './heat.ts';
-import { fargPapir, lakmusNavn } from './instruments.ts';
+import { gripBiter, harBiter } from './gripe.ts';
+import { bleker, blekPapir, fargPapir, lakmusNavn } from './instruments.ts';
 import { klem } from './geom.ts';
 import { apning, tomUt } from './transfer.ts';
+import { maal, strek } from './skrive.ts';
 import type { Action, Activity, LabObject, Vec3 } from './types.ts';
 import { Avbrudd, stor, type World } from './world.ts';
 
@@ -58,7 +60,9 @@ export function kjorTest(w: World, a: TestAction, act: Activity): Driver {
   if (w.erOpptatt(v.id)) throw new Avbrudd(`Vent til du er ferdig med ${w.navnB(v)}.`);
   const iFlamme = i.state.tent !== undefined && !i.mix;
   if (v.type === 'lakmuspapir' || v.type === 'phpapir') return papir(w, v, krevInnhold(w, i), a, act);
-  if (v.type === 'pinsett') return trekkTrad(w, v as Beholder, krevInnhold(w, i), a, act);
+  if (v.type === 'blyant') return strek(w, v, i, act);
+  if (v.type === 'linjal') return maal(w, v, i, act);
+  if (v.type === 'pinsett' && !iFlamme) { const b = krevInnhold(w, i); return harHinne(b) || !harBiter(b) && !b.mix.state.solids.length ? trekkTrad(w, v as Beholder, b, a, act) : gripBiter(w, v as Beholder, b, act); }
   if (v.type === 'magnet') return magnet(w, v as Beholder, krevInnhold(w, i), a, act);
   if (iFlamme && T.includes('flis')) return tennMed(w, v, i, act);
   if (iFlamme && v.mix && BRENSEL[i.state.brensel as string] && T.includes('beholder') && profilAv(v) && rRand(profilAv(v)!) > 0.018 && hoydeAv(v) > 0.05) return overLys(w, v as Beholder, i, a, act);
@@ -95,24 +99,26 @@ export const LEL: Record<string, number> = { H2: 0.04, metan: 0.05, etan: 0.03, 
 function gassprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity): Driver {
   if (!v.state.tent && !v.state.glor) throw new Avbrudd(v.type === 'treflis' ? 'Tenn flisa først. Blås den ut hvis du skal ha en glødende flis.' : `Tenn ${w.navnB(v)} først.`);
   const pr = w.barn(i.id, 'munn')[0];
-  if (pr) throw new Avbrudd(pr.type === 'gummipropp' ? 'Ta ut proppen først.' : `Ta bort ${w.navnB(pr)} først.`);
-  if (i.state.invertert && i.parent) throw new Avbrudd(i.parent.slot === 'munn' ? `Løft ${w.navnB(i)} av først, og hold det fortsatt opp ned.` : `Ta ${w.navnB(i)} opp av karet først. Hold tommelen eller en glassplate over åpningen.`);
+  if (pr) throw new Avbrudd(erPropp(pr) ? 'Ta ut proppen først.' : `Ta bort ${w.navnB(pr)} først.`);
+  if (i.state.invertert && i.parent) throw new Avbrudd(i.parent.slot === 'munn' ? `Løft ${w.navnB(i)} av først, og hold det fortsatt opp ned.` : `Ta ${w.navnB(i)} opp av karet først. Sett i en propp under vann hvis væska skal bli i røret.`);
   if (i.type === 'hoffmannapparat') return hofmannprove(w, v, i, a, act);
   if (i.type === 'gassproyte') throw new Avbrudd('Slipp gassen over i et reagensrør før du tester den.');
   if (i.state.kork) i.state.kork = false;
   const s = a.s ?? 3, INN = 0.8, start = w.worldPose(v.id), m = utstyr(v.type).modell ?? v.type;
   const spiss = anker(m, 'flamme'), g = anker(m, 'grep'), skaft: Vec3 = Math.hypot(...g.map((x, k) => x - spiss[k])) > 0.01 ? g : [spiss[0], spiss[1] + 0.1, spiss[2]];
   act.data = { fase: 'inn', hvor: 'munning' };
-  let vurdert = false, brant = false;
-  return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (_dt, x) => {
+  let vurdert = false, brant = false, rolig = 0;
+  return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (dt, x) => {
     const ap = apning(w, i), dypt = Math.min(0.02, hoydeAv(i) * 0.15) * (i.state.invertert ? -1 : 1);
     hold(w, v.id, start, gripepose(spiss, skaft, [ap.pos[0], ap.pos[1] - (x.t > INN ? dypt : -0.01), ap.pos[2]], [0.75, 0.6, 0.35]), x.t / INN);
     if (x.t < INN) return false;
     if (!vurdert) {
       vurdert = true; x.data.fase = 'test';
       i.state.tett = false;
-      const torr = i.mix.volume < 0.02; vurder(w, v, i, act); brant = torr && !!w.rt(i.id).tentTil && w.rt(i.id).tentTil > w.t;
+      const torr = i.mix.volume < 0.02, H2 = i.mix.state.gas.H2 ?? 0; if (vurder(w, v, i, act) === 'rolig') rolig = H2; brant = torr && (rolig > 0 || (!!w.rt(i.id).tentTil && w.rt(i.id).tentTil > w.t));
     }
+    // Flammen står i åpningen, der lufta slipper til. Et fullt reagensrør brenner ut på et par sekunder, og omtrent halvparten av dampen blir i glasset (anslag).
+    if (rolig > 0) { const g = i.mix.state.gas, dn = Math.min(g.H2 ?? 0, (rolig * dt) / 2); g.H2 = (g.H2 ?? 0) - dn; g.H2O = (g.H2O ?? 0) + dn / 2; w.rt(i.id).aktivTil = w.t + 3; }
     if (brant) brant = !dugg(w, i, act);
     return x.t >= INN + s;
   } };
@@ -157,7 +163,8 @@ function hofmannprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: A
   } };
 }
 
-function vurder(w: World, v: LabObject, i: Beholder, act: Activity): void {
+/** Gir «rolig» når gassen er så ren at den bare brenner i åpningen. */
+function vurder(w: World, v: LabObject, i: Beholder, act: Activity): 'rolig' | undefined {
   const x = gassandeler(i.mix), O2 = x.O2 ?? 0.21, H2 = x.H2 ?? 0, CO2 = x.CO2 ?? 0, r = w.rt(i.id);
   const V = i.mix.gassvolum * 1000, glor = !!v.state.glor && !v.state.tent;
   let brennbar = '', andel = 0;
@@ -167,13 +174,22 @@ function vurder(w: World, v: LabObject, i: Beholder, act: Activity): void {
     meld(w, act, i, ['test-oksygen'], glor ? 'Den glødende flisa flammer opp. Gassen er oksygen.' : 'Flammen blusser kraftig opp. Gassen er rik på oksygen.', { forklaring: 'Forbrenningen går mye raskere i ren oksygen enn i luft, der bare 21 % er oksygen.' });
     w.lyd('fres', i.id, 0.6);
   } else if (brennbar) {
-    r.tentTil = w.t + 0.5; r.aktivTil = w.t + 4;
+    r.aktivTil = w.t + 4;
     if (brennbar === 'H2') {
-      const blandet = O2 > 0.08 && O2 < 0.5, sterk = blandet && V > 60;
-      meld(w, act, i, ['test-hydrogen', 'test-brennbar'], sterk ? 'Det smeller! Hydrogen blandet med oksygen er knallgass.' : blandet ? 'Det sier pop! Gassen er hydrogen, blandet med litt luft.' : 'Det sier svakt pop, og hydrogenet brenner rolig med nesten usynlig flamme i åpningen.',
-        { ligning: '2H₂(g) + O₂(g) → 2H₂O(g)', type: ['forbrenning'], forklaring: 'Hydrogen reagerer med oksygen i lufta og danner vann. Gassen utvider seg brått, og det lager lyden.' });
-      w.lyd(sterk ? 'smell' : 'pop', i.id, Math.min(1, 0.3 + V / 200));
-    } else { const n = substance.get(brennbar)?.navn ?? brennbar; meld(w, act, i, ['test-brennbar'], `Gassen tar fyr og brenner i åpningen. Den inneholder ${n}.`, { type: ['forbrenning'] }); w.lyd('sus', i.id, 0.5); }
+      // Øvre brenngrense er 75 % hydrogen i luft og 94 % i oksygen. Begge gir omtrent 5,5 % oksygen. `f` er andelen av gassen som reagerer på én gang.
+      const rolig = O2 < 0.055, f = Math.min(H2, 2 * O2), stor = !rolig && f * V > 15, skarp = !rolig && f > 0.15;
+      const tekst = stor ? 'Det smeller! Hydrogen blandet med oksygen er knallgass.' : skarp ? 'Det sier et skarpt pop! Hydrogenet er blandet med luft, og da brenner alt på én gang.'
+        : rolig ? 'Det sier bare et svakt pop, og så brenner hydrogenet rolig med nesten usynlig flamme i åpningen. Det er nesten ikke luft i gassen.'
+        : H2 > 0.5 ? 'Det sier pop! Gassen er hydrogen, blandet med litt luft.' : 'Det sier et svakt pop. Det er litt hydrogen i gassen, blandet med mye luft.';
+      if (!rolig) r.tentTil = w.t + 0.5;
+      meld(w, act, i, ['test-hydrogen', 'test-brennbar', ...(rolig ? ['forbrenning-H2'] : [])], tekst,
+        { ligning: '2H₂(g) + O₂(g) → 2H₂O(g)', type: ['forbrenning'], forklaring: rolig ? 'Hydrogenet kan bare brenne der det møter oksygenet i lufta. Det er i åpningen på røret.' : 'Hydrogen reagerer med oksygen i lufta og danner vann. Gassen utvider seg brått, og det lager lyden.' });
+      w.lyd(stor ? 'smell' : 'pop', i.id, rolig || f < 0.15 ? 0.25 : Math.min(1, 0.35 + (f * V) / 30));
+      if (glor) { v.state.tent = true; v.state.glor = false; }
+      return rolig ? 'rolig' : undefined;
+    }
+    r.tentTil = w.t + 0.5;
+    const n = substance.get(brennbar)?.navn ?? brennbar; meld(w, act, i, ['test-brennbar'], `Gassen tar fyr og brenner i åpningen. Den inneholder ${n}.`, { type: ['forbrenning'] }); w.lyd('sus', i.id, 0.5);
     if (glor) { v.state.tent = true; v.state.glor = false; }
   } else if (O2 < 0.155 || CO2 > 0.12) {
     v.state.tent = false; v.state.glor = false;
@@ -186,8 +202,9 @@ function vurder(w: World, v: LabObject, i: Beholder, act: Activity): void {
 
 function papir(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity): Driver {
   const iVaeske = a.hvor !== 'munning', s = a.s ?? 1.5, INN = 0.7, start = w.worldPose(v.id);
+  if (v.state.bleket) throw new Avbrudd('Papiret er bleket og kan ikke skifte farge mer. Ta et nytt.');
   if (iVaeske && i.mix.volume < 0.05) throw new Avbrudd(`Det er ingen væske i ${w.navnB(i)}. Fukt papiret og hold det over åpningen for å teste en gass.`);
-  if (w.barn(i.id, 'munn').some((b) => b.type === 'gummipropp')) throw new Avbrudd('Ta ut proppen først.');
+  if (w.barn(i.id, 'munn').some(erPropp)) throw new Avbrudd('Ta ut proppen først.');
   const arm = i.type !== 'u-ror' ? undefined : a.arm === 'hoyre' ? 'hoyre' : 'venstre', mix = arm && iVaeske ? w.armMix(i, arm) : i.mix;
   act.data = { fase: 'inn', hvor: iVaeske ? 'væske' : 'munning', ...(arm && { arm }) };
   let gjort = false;
@@ -203,7 +220,7 @@ function papir(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity
         if (!bleket(w, i, act, v, mix)) svar(w, act, v, i, pH, 'Løsningen');
       } else {
         const p = (k: string) => i.mix.conc(`g:${k}`);
-        if (p('Cl2') > 2e-4) { v.state.farge = '#efe8da'; v.state.pH = null; meld(w, act, i, ['test-klor', 'test-indikatorpapir'], 'Det fuktige papiret blekes. Gassen er klor.', { forklaring: 'Klor løser seg i vannet på papiret og danner hypoklorsyre, som ødelegger fargestoffet.' }); return false; }
+        if (p('Cl2') > 2e-4) { blekPapir(v); meld(w, act, i, ['test-klor', 'test-indikatorpapir'], 'Det fuktige papiret blekes. Gassen er klor.', { forklaring: 'Klor løser seg i vannet på papiret og danner hypoklorsyre, som ødelegger fargestoffet.' }); return false; }
         const pH = p('NH3') > 5e-5 ? 10.8 : p('HCl') > 5e-5 || p('HBr') > 5e-5 || p('HI') > 5e-5 || p('SO2') > 2e-4 || p('NO2') > 2e-4 ? 2 : p('CO2') > 0.2 ? 5.4 : 7;
         svar(w, act, v, i, pH, 'Gassen');
       }
@@ -212,11 +229,10 @@ function papir(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity
   } };
 }
 function bleket(w: World, i: Beholder, act: Activity, v: LabObject, mix: Mixture): boolean {
-  if (mix.conc('aq:ClO-') < 0.02 && mix.conc('aq:Cl2') < 0.005) return false;
+  if (!bleker(mix)) return false;
   const pH = mix.analyse().pH ?? 7;
-  fargPapir(v, pH);
-  meld(w, act, i, ['test-indikatorpapir'], `Papiret viser først ${pH > 8 ? 'basisk' : 'surt'}, og blekes så av hypokloritten.`);
-  v.state.farge = '#f0eadc';
+  meld(w, act, i, ['test-indikatorpapir'], `Papiret viser først ${pH > 8 ? 'basisk' : 'surt'}, og blekes så av ${pH > 6 ? 'hypokloritten' : 'kloret'}.`);
+  blekPapir(v);
   return true;
 }
 function svar(w: World, act: Activity, v: LabObject, i: Beholder, pH: number, hva: string): void {
@@ -273,9 +289,11 @@ function overLys(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activi
   if (!i.state.tent) throw new Avbrudd(`Tenn ${w.navnB(i)} først.`);
   if (v.state.dugg) { tomUt(w, v); delete v.state.dugg; } // duggen fra forrige gang tørkes av
   if (!v.mix.isEmpty) throw new Avbrudd(`Det er noe i ${w.navnB(v)}. Glasset må være tomt og tørt når det skal holdes opp ned.`);
-  if (w.barn(v.id).length) throw new Avbrudd(`Ta ut det som står i ${w.navnB(v)} først.`);
+  if (w.barn(v.id).some((b) => !['klype', 'hylse'].includes(b.parent!.slot))) throw new Avbrudd(`Ta ut det som står i ${w.navnB(v)} først.`);
   const s = a.s ?? 8, INN = 0.8, start = w.worldPose(v.id), H = hoydeAv(v), b = BRENSEL[i.state.brensel as string], at = tolkFormel(b.formel)!.atomer;
   const C = at.C ?? 0, h2o = (at.H ?? 0) / 2, o2 = C + h2o / 2 - (at.O ?? 0) / 2, m = v.mix;
+  const klokke = a.klokke ? w.krev(a.klokke) : undefined;
+  if (klokke && klokke.type !== 'stoppeklokke') throw new Avbrudd(`${stor(w.navnB(klokke))} kan ikke ta tida. Bruk en stoppeklokke.`);
   // Bare en del av røyken blir i glasset, resten renner over kanten. Av vannet slår omtrent 40 % seg ned på det kalde glasset med en gang.
   const FANGET = 0.6, DUGG = 0.4;
   act.data = { fase: 'inn' };
@@ -285,6 +303,7 @@ function overLys(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activi
     const f = w.verdenspunkt(i.id, anker(utstyr(i.type).modell ?? i.type, 'flamme'));
     hold(w, v.id, start, gripepose([0, H, 0], [0, 0, 0], [f[0], f[1] - 0.02, f[2]], [0, 1, 0]), x.t / INN);
     if (x.t < INN) return false;
+    if (klokke && x.data.fase !== 'test') { klokke.state.tid = 0; klokke.state.gar = true; }
     x.data.fase = 'test';
     const r = w.rt(v.id), g = m.state.gas;
     if (!m.state.mem._luft) { const luft = romluft(w.Tamb, w.P), V = randvolum(v) / 1000; for (const k in luft) g[k] = (luft[k] * V) / (0.0831446 * w.Tamb); m.state.mem._luft = 1; }
@@ -295,7 +314,7 @@ function overLys(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activi
       if (dugg > 2e-5) { legg(); v.state.dugg = 1; }
       if (!meldtDugg && x.t > INN + 1.5) { meldtDugg = true; meld(w, act, v, ['test-dugg'], `Innsiden av ${w.navnB(v)} dugger. Når ${w.navnB(i)} brenner, dannes det vann.`, { type: ['forbrenning'], forklaring: 'Hydrogenet i brenselet blir til vanndamp, som kondenserer på det kalde glasset.' }); }
       if ((gassandeler(m).O2 ?? 0) < 0.16 && !sluttet) {
-        sluttet = true; i.state.tent = false; w.lyd('sus', i.id, 0.2);
+        sluttet = true; i.state.tent = false; if (klokke) klokke.state.gar = false; w.lyd('sus', i.id, 0.2);
         meld(w, act, i, ['test-slukner'], `${stor(w.navnB(i))} slukner ${x.t - INN < 1.5 ? 'nesten med en gang' : `etter ${Math.round(x.t - INN)} sekunder`}. Det er ikke oksygenet som er helt brukt opp, men det er for lite igjen til at flammen kan brenne.`, { forklaring: 'En stearinflamme slukner når det er omtrent 16 % oksygen igjen i lufta rundt den.' });
       }
     }
@@ -307,10 +326,13 @@ function overLys(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activi
 function iFlammen(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activity): Driver {
   if (!i.state.tent) throw new Avbrudd(`Tenn ${w.navnB(i)} først.`);
   const trad = v.type === 'flammetrad', ror = !!profilAv(v), s = a.s ?? (trad ? 5 : ror ? 20 : 6), INN = 0.8, start = w.worldPose(v.id);
-  if (ror && w.barn(v.id, 'munn').some((b) => b.type === 'gummipropp' && !b.state.apen) && !w.tubes.some((t) => t.med === 'slange')) w.melding('advarsel', 'Varm aldri opp et tett rør. Ta ut proppen.', v.id);
+  if (ror && w.barn(v.id, 'munn').some((b) => erPropp(b) && !b.state.apen) && !w.tubes.some((t) => t.med === 'slange')) w.melding('advarsel', 'Varm aldri opp et tett rør. Ta ut proppen.', v.id);
   if (ror && v.mix.volume > 0.4 * (profilAv(v)!.capacity)) w.melding('advarsel', 'Røret er for fullt. Fyll høyst en tredel når du skal varme det, ellers kan væsken støtkoke og sprute ut.', v.id);
   const m = utstyr(v.type).modell ?? v.type, spiss: Vec3 = ror ? [0, 0.012, 0] : anker(m, 'spiss'), skaft: Vec3 = ror ? [0, 0.15, 0] : anker(m, 'grep');
   act.data = { fase: 'inn' };
+  // Røret holdes i en klype. Ligger det en ledig på benken, brukes den.
+  const paa = ror ? w.barn(v.id, 'klype')[0] : undefined, klype = ror && !paa && v.storrelse !== '10x75' && !v.parent?.slot.startsWith('kjeft') ? [...w.objects.values()].find((o) => o.type === 'reagensrorklype' && !o.parent && !w.erOpptatt(o.id)) : undefined, la: [number, number] | undefined = klype && [klype.pos[0], klype.pos[2]];
+  if (klype) w.fest(klype, v, 'klype', true); else if (ror && !paa) w.meldSjelden('klype', 1800, 'info', 'Hold røret i en reagensrørklype like under kanten. Glasset blir varmt fort.', v.id);
   let meldt = false;
   return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (_dt, x) => {
     const f = flamme(w, i);
@@ -332,7 +354,7 @@ function iFlammen(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activ
       }
     } else { const r = w.rt(v.id); r.iFlamme = i.id; r.aktivTil = w.t + 2; if (ror) { r.ror = 0.35; r.rorTil = w.t + 0.3; } }
     return x.t >= INN + s;
-  }, slutt: () => { w.rt(v.id).iFlamme = undefined; if (trad) { i.state.flammefarge = null; delete v.state.ioner; } } };
+  }, slutt: () => { w.rt(v.id).iFlamme = undefined; if (klype?.parent?.id === v.id) w.los(klype, la, true); if (trad) { i.state.flammefarge = null; delete v.state.ioner; } } };
 }
 
 // ---------------------------------------------------------------- magnet
@@ -365,13 +387,14 @@ function magnet(w: World, v: Beholder, i: Beholder, _a: TestAction, act: Activit
 /** Polymerer som dannes på grenseflaten mellom to væsker og kan trekkes opp som en tråd. Tørr masse per cm tråd er et anslag. */
 const TRADSTOFF: Record<string, string> = { 'nylon-6.10': 'nylon', 'nylon-6.6': 'nylon' }, MG_PER_CM = 0.8;
 
+const harHinne = (i: Beholder): boolean => i.mix.state.solids.some((l) => TRADSTOFF[l.sub] && l.mol > 1e-7);
 /** Grip hinnen der væskene møtes, og trekk. Ny hinne dannes på den ferske grenseflaten, så tråden vokser til et av stoffene er brukt opp. */
 function trekkTrad(w: World, v: Beholder, i: Beholder, a: TestAction, act: Activity): Driver {
   const hinne = () => i.mix.state.solids.filter((l) => TRADSTOFF[l.sub] && l.mol > 1e-7), sub = hinne()[0]?.sub;
   if (!sub) throw new Avbrudd(`Det er ingen hinne å gripe i ${w.navnB(i)}. Hell løsningen av syrekloridet forsiktig oppå løsningen av diaminet, så det dannes nylon der de møtes.`);
   if (!v.mix.isEmpty && !v.mix.state.solids.every((l) => l.sub === sub)) throw new Avbrudd('Legg fra deg det du holder i pinsetten først.');
   if (w.barn(i.id, 'munn').length) throw new Avbrudd(`Ta av ${w.navnB(w.barn(i.id, 'munn')[0])} først.`);
-  const s = klem(a.s ?? 30, 2, 600), INN = 0.8, start = w.worldPose(v.id), modell = utstyr(v.type).modell ?? v.type, spiss = anker(modell, 'spiss'), M = molarMasse(substance.get(sub)!.formula);
+  const s = klem(a.s ?? 30, 2, 600), INN = 0.8, start = w.worldPose(v.id), spiss = anker(modellAv(v), 'spiss'), M = molarMasse(substance.get(sub)!.formula);
   const cm0: number = v.state.trad?.cm ?? 0; let cm = cm0;
   let sagt = cm0 > 0, tomt = 0;
   act.data = { fase: 'inn', hvor: 'væske', trad: 0 };

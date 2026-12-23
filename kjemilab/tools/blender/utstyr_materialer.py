@@ -77,7 +77,7 @@ MATERIALER = {
     'vaeske': M((0.9, 0.95, 0.97), 0.03, 0),
     'pulver': M((0.8, 0.8, 0.8), 0.95, 0, 'papir'),
     'ldpe': M((0.86, 0.88, 0.88), 0.38, 0),
-    'merkestrek': M('#7a3d1c', 0.4), 'merkeblaa': M('#2c5fa8', 0.4), 'merkegul': M('#c9a227', 0.4),
+    'merkestrek': M('#7a3d1c', 0.4), 'merkeblaa': M('#2c5fa8', 0.4), 'merkegul': M('#c9a227', 0.4), 'merkehvit': M('#f1f0ea', 0.4),
     'glod': M((0.68, 0.64, 0.59), 0.30, 1),
     'brann': M((1, 1, 1), 0.7, 0),
     'smeltevoks': M('#e9e4d2', 0.06),
@@ -126,4 +126,7 @@ MATERIALER = {
     'lcd': M((0.55, 0.60, 0.50), 0.30, 0),
     'led': M((0.01, 0.01, 0.01), 0.10, 0),
     'lys': M((0.5, 0.5, 0.5), 0.3, 0),
+    # fagpakken
+    'leire': M('#ddd2bf', 0.86, 0, 'papir'), 'gloedetraadstaal': M((0.42, 0.40, 0.385), 0.5, 1, 'slitt'), 'vinyl': M('#8a2320', 0.46, 0, 'gummi'),
+    'blyanttre': M('#c9a27a', 0.72, 0, 'papir'), 'blyantlakk': M('#1f5a41', 0.28, 0, klarlakk=0.6), 'blyantring': M('#d8b24a', 0.3, 0, klarlakk=0.4),
 }

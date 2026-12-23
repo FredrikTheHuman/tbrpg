@@ -11,7 +11,7 @@
  */
 import type { KineticReaction, RateCtx } from './types.ts';
 import { lagLigning } from './ligning.ts';
-import { forlopt } from './data/reactions/felles.ts';
+import { finnes, forlopt } from './data/reactions/felles.ts';
 
 const cH = (x: RateCtx) => Math.pow(10, -x.pH);
 /** Jodmengden som svinger, mol/L. */
@@ -42,9 +42,14 @@ function faseNaa(x: RateCtx): number {
 const fase = (x: RateCtx) => (x.mem['BR:aktiv'] ? x.mem['BR:fase'] : -1);
 
 const FORKL = 'To prosesser konkurrerer. Den ene lager jod raskt når det er lite jodid, den andre bruker opp jodet og lager jodid. Når jodidkonsentrasjonen passerer en terskel, slår reaksjonen om. Jod alene er ravgult, mens jod og jodid sammen med stivelse er blåsvart. Svingningene stopper når malonsyra eller jodatet er brukt opp; energien kommer hele tiden fra hydrogenperoksid.';
-const OBS = 'Løsningen skifter mellom fargeløs, ravgul og blåsvart om og om igjen, med 10–15 sekunder mellom hver gang. Det bobler hele tiden. Etter noen minutter stopper den som blåsvart og lukter jod.';
+/** Hvert ledd har sin egen farge. Blåsvart kommer bare med stivelse i løsningen. */
+const OBS: Record<string, [medStivelse: string, uten: string]> = {
+  'BR-jodat': ['Løsningen blir ravgul av jod, og det bobler. Fargene kommer til å skifte om og om igjen.', 'Løsningen blir ravgul av jod, og det bobler. Fargen kommer til å komme og gå.'],
+  'BR-malonsyre': ['Det ravgule slår om til blåsvart når jod og jodid møter stivelsen.', 'Den ravgule fargen begynner å blekne.'],
+  'BR-jodid': ['Den blåsvarte fargen blekner, og løsningen blir nesten fargeløs.', 'Løsningen er nesten fargeløs igjen.'],
+};
 const lag = (id: string, navn: string, stoich: KineticReaction['stoich'], krever: string[], rate: KineticReaction['rate']): KineticReaction =>
-  ({ id, navn, type: ['redoks'], stoich, krever, rate, ligning: lagLigning(stoich), observasjon: OBS, forklaring: FORKL, fare: 'Jod og hydrogenperoksid er helseskadelige. Bruk hansker og avtrekk.' });
+  ({ id, navn, type: ['redoks'], stoich, krever, rate, ligning: lagLigning(stoich), observasjon: OBS[id][0], iakttas: (x) => (finnes(x, 'aq:stivelse') ? undefined : OBS[id][1]), forklaring: FORKL, fare: 'Jod og hydrogenperoksid er helseskadelige. Bruk hansker og avtrekk.' });
 
 export const OSCILLATOR: KineticReaction[] = [
   lag('BR-jodat', 'Briggs–Rauscher: jodat blir til jod', { 'aq:IO3-': -2, 'aq:H2O2': -5, 'aq:H+': -2, 'aq:I2': 1, 'g:O2': 5, H2O: 6 }, ['aq:IO3-', 'aq:H2O2', 'aq:Mn+2'],

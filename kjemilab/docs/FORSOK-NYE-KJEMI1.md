@@ -335,7 +335,7 @@ Kalkvannet: 50 mL mettet løsning har ca. 1,1 mmol Ca(OH)₂. Den første tideld
 - *Virker i dag:* reaksjonen i **digel**. 2,00 g CuO og 0,20 g C i `digel` med lokk på `trefot` over full brenner reagerer etter 20 s og gir **1,598 g Cu** innen ett minutt. Digelen når 728 °C. Produktet er rødbrunt (#86472e).
 - *Virker i dag:* gass og kalkvann, prøvd ved å tvinge røret til 640 °C. 50 mL kalkvann ble hvitt, med opptil 0,77 mmol CaCO₃ (0,077 g). Slangen i væsken ved slukking ga tilbakeslag med riktig advarsel. Løftet slange ga ingen feil.
 - *Rettet:* M2 (reagensrøret blir varmt nok, og blandingen gløder), M3 (falskt tilbakeslag) og M6 (meldingen om karbonmonoksid). Hele forsøket går i reagensrør.
-- *Mangler:* slemming, altså å helle av vann med kullkorn mens kobberet blir liggende.
+- *Rettet:* slemming. Kobber synker på et par sekunder og trekull svever, så det svarte kan helles av med vannet (`pulversynk` i `src/chem/engine.ts`).
 
 **Kilde.** [PHYWE-CUO] [SEILNACHT-CUO] [FLINN-CUO] (sammendrag) [RSC-ROR] (sammendrag) [BEREGNET]
 

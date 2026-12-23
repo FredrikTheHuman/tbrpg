@@ -26,13 +26,14 @@ export const ELEKTRODEFORM: Record<string, { navn: string; omkrets?: number; vol
   galvanisert: { navn: 'Galvanisert spiker', omkrets: 1.257, volum: 1.257, bredde: 0.002, sub: 'Fe' },
   blyant: { navn: 'Blyantstift, 2 mm', omkrets: 0.628, volum: 0.314, bredde: 0.001, sub: 'C' },
   trad: { navn: 'Tråd, 1 mm', omkrets: 0.314, volum: 0.0785, bredde: 0.0005 },
+  krok: { navn: 'Karbonstav på bøyd, isolert ledning', omkrets: 1.885, volum: 2.83, bredde: 0.003, sub: 'C' }, // peker opp fra bunnen av glasset
 };
 /** Sinklaget på en galvanisert spiker, mol: 50 µm · 12,6 cm² · 7,13 g/cm³ / 65,38 g/mol. */
 export const SINKLAG = 6.9e-3;
 
 /** Navn på ting brukeren leter etter, og hva man da får: 'sinkplate' → elektrode av sink, formen plate. */
 export const VARIANTER: Record<string, { type: string; storrelse?: string; state?: Record<string, unknown> }> = {
-  spiker: { type: 'elektrode', storrelse: 'spiker' }, jernspiker: { type: 'elektrode', storrelse: 'spiker' }, galvanisertspiker: { type: 'elektrode', storrelse: 'galvanisert' }, blyantstift: { type: 'elektrode', storrelse: 'blyant' }, blyant: { type: 'elektrode', storrelse: 'blyant' },
+  spiker: { type: 'elektrode', storrelse: 'spiker' }, jernspiker: { type: 'elektrode', storrelse: 'spiker' }, galvanisertspiker: { type: 'elektrode', storrelse: 'galvanisert' }, blyantstift: { type: 'elektrode', storrelse: 'blyant' },
   sinkplate: { type: 'elektrode', storrelse: 'plate', state: { sub: 'Zn' } }, kobberplate: { type: 'elektrode', storrelse: 'plate', state: { sub: 'Cu' } }, blyplate: { type: 'elektrode', storrelse: 'plate', state: { sub: 'Pb' } },
   kobbertrad: { type: 'elektrode', storrelse: 'trad', state: { sub: 'Cu' } }, karbonstav: { type: 'elektrode', state: { sub: 'C' } }, grafittstav: { type: 'elektrode', state: { sub: 'C' } },
   sitron: { type: 'frukt', storrelse: 'sitron' }, appelsin: { type: 'frukt', storrelse: 'appelsin' }, eple: { type: 'frukt', storrelse: 'eple' }, potet: { type: 'frukt', storrelse: 'potet' },

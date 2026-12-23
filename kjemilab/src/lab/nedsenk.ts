@@ -1,6 +1,7 @@
-/** Glass som henger i en stativklemme over et bad eller en varm plate: hvor dypt de står, og hvor lavt klemma kan senkes. */
+/** Glass som henger i en stativklemme over et bad eller en varm plate: hvor dypt de står, hvor lavt klemma kan senkes, og hvor høyt løftet kan heves. */
 import type { Mixture } from '../chem/mixture.ts';
-import { anker, hoydeAv, profilAv, rRand, utstyr } from './catalog.ts';
+import { anker, erFingerklemme, hoydeAv, profilAv, rRand, utstyr } from './catalog.ts';
+import { LOFT } from './catalog-fag.ts';
 import { avstandXZ, klem } from './geom.ts';
 import type { LabObject } from './types.ts';
 import { stor, type World } from './world.ts';
@@ -42,7 +43,7 @@ export function badRundt(w: World, b: LabObject): { kar: Beholder; dyp: number }
 function lavest(w: World, kl: LabObject, b: LabObject, u: ReturnType<typeof karUnderGlass>, luft: number): number {
   const P = w.worldPose(b.id).pos, arm = w.worldPose(kl.id).pos[1];
   let mal = 0.001;
-  for (const o of w.objects.values()) if (o.type === 'varmeplate') { const t = w.verdenspunkt(o.id, anker('varmeplate', 'topp')); if (avstandXZ(t, P) < 0.07 + vidde(b)) mal = Math.max(mal, t[1] + 0.002); }
+  for (const o of w.objects.values()) if (o.type === 'varmeplate' || o.type === 'laboratorieloft') { const t = w.verdenspunkt(o.id, o.type === 'varmeplate' ? anker('varmeplate', 'topp') : [0, o.state.hoyde as number, 0]); if (avstandXZ(t, P) < 0.07 + vidde(b)) mal = Math.max(mal, t[1] + 0.002); }
   if (u) {
     const p = profilAv(u.kar)!, y = w.worldPose(u.kar.id).pos[1], rand = y + p.height * cm;
     mal = Math.max(mal, u.plass ? Math.max(y + p.inner[0][1] * cm + luft, rand + 0.012 - (arm - P[1])) : rand + 0.004); // selve klemma skal også gå klar av kanten
@@ -50,12 +51,13 @@ function lavest(w: World, kl: LabObject, b: LabObject, u: ReturnType<typeof karU
   return klem(kl.state.hoyde + mal - P[1], HOYDE.min, HOYDE.max);
 }
 
+const staarPaa = (w: World, o: LabObject | undefined, under: LabObject): boolean => { for (let x = o; x; x = x.parent && w.objekt(x.parent.id)) if (x === under) return true; return false; };
 /** Når det er satt et bad under et klemt glass, senkes klemma til glasset står nede i badet. Er badet for smalt, heves glasset over kanten. */
 export function tilpassKlemmer(w: World, flyttet: LabObject): void {
   for (const kl of w.objects.values()) {
-    if (kl.type !== 'klemme' && kl.type !== 'stativring') continue;
+    if (!erFingerklemme(kl) && kl.type !== 'stativring') continue;
     const b = klemtGlass(w, kl); if (!b || w.worldPose(b.id).opp[1] < 0.9) continue;
-    const u = karUnderGlass(w, b); if (!u || ![b, kl, u.kar].includes(flyttet) && u.kar.parent?.id !== flyttet.id) continue;
+    const u = karUnderGlass(w, b); if (!u || ![b, kl].includes(flyttet) && !staarPaa(w, u.kar, flyttet)) continue;
     if (!utstyr(u.kar.type).tags.some((t) => t === 'bad' || t === 'åpen')) continue;
     const h = lavest(w, kl, b, u, 0.008);
     if (u.plass || kl.state.hoyde < h) kl.state.hoyde = h;
@@ -67,4 +69,14 @@ export function tilpassKlemmer(w: World, flyttet: LabObject): void {
 export function stoppGlass(w: World, kl: LabObject): void {
   const b = klemtGlass(w, kl); if (!b) return;
   kl.state.hoyde = Math.max(kl.state.hoyde, lavest(w, kl, b, w.worldPose(b.id).opp[1] > 0.35 ? karUnderGlass(w, b) : null, 0.002));
+}
+/** Når laboratorieløftet skrus opp: det stopper når bunnen av badet eller plata når et glass som henger i en klemme over det. */
+export function stoppLoft(w: World, l: LabObject): void {
+  const topp = w.worldPose(l.id).pos;
+  for (const kl of w.objects.values()) {
+    if (!erFingerklemme(kl) && kl.type !== 'stativring') continue;
+    const b = klemtGlass(w, kl); if (!b || avstandXZ(w.worldPose(b.id).pos, topp) > 0.075 + vidde(b)) continue;
+    const u = w.worldPose(b.id).opp[1] > 0.35 ? karUnderGlass(w, b) : null, for_ = lavest(w, kl, b, u && staarPaa(w, u.kar, l) ? u : null, 0.002) - (kl.state.hoyde as number);
+    if (for_ > 1e-4) { l.state.hoyde = Math.max(LOFT.min, (l.state.hoyde as number) - for_); w.meldSjelden(`loft:${l.id}`, 20, 'info', `Løftet stopper der ${u ? w.navnB(u.kar) : 'det som står på det'} når ${w.navnB(b)}.`, l.id); }
+  }
 }

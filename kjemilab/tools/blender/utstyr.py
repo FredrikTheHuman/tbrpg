@@ -1,9 +1,10 @@
 """Bygger alt utstyr: GLB, AO-atlas, ankere.
 
-  bvenv/bin/python tools/blender/utstyr.py [--sett hoved|strom|ekstra] [--uten-ao] [--spp 96] [--bare vekt,stativ --ref mappe] [--az 28 --el 16]
+  bvenv/bin/python tools/blender/utstyr.py [--sett hoved|strom|ekstra|fag] [--uten-ao] [--spp 96] [--bare vekt,stativ --ref mappe] [--az 28 --el 16]
 
-Tre filer: utstyr.glb (lastes ved start), utstyr-strom.glb (strømlære) og utstyr-ekstra.glb (smeltepunkt, fotosyntese, mat, tørking …), som
-lastes når noe derfra tas fram. Ankerne havner i src/lab/anchors.ts, som fletter inn anchors-strom.ts og anchors-ekstra.ts.
+Fire filer: utstyr.glb (lastes ved start), utstyr-strom.glb (strømlære), utstyr-ekstra.glb (smeltepunkt, fotosyntese, mat, tørking …) og
+utstyr-fag.glb (leirtrekant, hel propp, laboratorieløft, kolbeklemme …), som lastes når noe derfra tas fram. Ankerne havner i src/lab/anchors.ts,
+som fletter inn anchors-strom.ts, anchors-ekstra.ts og anchors-fag.ts.
 --sett bygger og skriver bare den ene pakken og ankerfila som hører til.
 """
 import argparse
@@ -17,7 +18,7 @@ import utstyr_eksport as E
 
 ROT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
 SETT = {'hoved': dict(fil='utstyr', moduler=('stativ', 'varme', 'instrument', 'glass', 'elektro', 'verktoy'), S=2048), 'strom': dict(fil='utstyr-strom', moduler=('strom',), S=1024),
-        'ekstra': dict(fil='utstyr-ekstra', moduler=('ekstra',), S=1024)}
+        'ekstra': dict(fil='utstyr-ekstra', moduler=('ekstra',), S=1024), 'fag': dict(fil='utstyr-fag', moduler=('fag',), S=1024)}
 
 
 def funksjoner(sett):

@@ -2,6 +2,7 @@
 import { ANCHORS, ANCHOR_DIRS, MODELL_INFO } from './anchors.ts';
 import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-strom.ts';
 import { BESTEMT_EKSTRA, lagEkstra, underLampa, VARIANTER_EKSTRA } from './catalog-ekstra.ts';
+import { BESTEMT_FAG, lagFag, proppMaal, VARIANTER_FAG } from './catalog-fag.ts';
 import { BESTEMT_STROM, ELEKTRODEFORM, KONTAKTER, PAERESTR, STROMUTSTYR, VARIANTER as VARIANTER_STROM } from './catalog-strom.ts';
 import * as P from './profiles.ts';
 import { add, ENHET, qInv, qMul, qY, qZ, rot, sub, type Quat } from './geom.ts';
@@ -29,12 +30,18 @@ export const profilAv = (o: LabObject): P.GlassProfile | undefined => {
 };
 const rBunn = (p: P.GlassProfile) => Math.max(...p.inner.filter((q) => q[1] < p.height * 0.35).map((q) => q[0])) * cm;
 export const rRand = (p: P.GlassProfile) => p.inner[p.inner.length - 1][0] * cm;
+/** 3D-modellen til denne tingen. Noen størrelser har sin egen. */
+export const modellAv = (o: Pick<LabObject, 'type' | 'storrelse'>): string => { const d = utstyr(o.type); return d.modeller?.[o.storrelse ?? standardStorrelse(d) ?? ''] ?? d.modell ?? d.id; };
+/** Propp i åpningen, med eller uten glassrør. */
+export const erPropp = (o: Pick<LabObject, 'type'>): boolean => o.type === 'gummipropp' || o.type === 'propp';
+/** Klemme med fingrer rundt glasset, som kan svinges og settes på skrå. */
+export const erFingerklemme = (o: Pick<LabObject, 'type'>): boolean => o.type === 'klemme' || o.type === 'kolbeklemme';
 const rYtre = (o: LabObject) => { const p = profilAv(o); return p ? Math.max(...p.outer.map((q) => q[0])) * cm : utstyr(o.type).radius; };
-export const hoydeAv = (o: LabObject) => { const p = profilAv(o); return p ? p.height * cm : utstyr(o.type).hoyde; };
+export const hoydeAv = (o: LabObject): number => { const p = profilAv(o), d = utstyr(o.type); return p ? p.height * cm : o.type === 'laboratorieloft' ? (o.state.hoyde as number) : d.modeller?.[o.storrelse ?? ''] ? MODELL_INFO[modellAv(o)].max[1] : d.hoyde; };
 
 /** Punktet på barnet som skal ligge i sporet, i barnets egne koordinater. */
 function festepunkt(b: LabObject): Vec3 {
-  const m = utstyr(b.type).modell ?? b.type;
+  const m = modellAv(b);
   switch (b.type) {
     case 'termometer': return anker(m, 'kule');
     case 'temperatursensor': case 'phelektrode': case 'konduktivitetsmaler': return anker(m, 'spiss');
@@ -92,6 +99,7 @@ function iMunn(o: LabObject, b?: LabObject): Vec3 {
   if (!b || !p) return [0, H, 0];
   const r = rRand(p);
   if (b.type === 'gummipropp') return sub([0, H - 0.014, 0], festepunkt(b));
+  if (b.type === 'propp') return [0, H - proppMaal(2 * r).h / 2, 0];
   if (b.type === 'reagensror') return [0, H + hoydeAv(b) + 0.001, 0]; // opp ned, munning mot munning
   if (b.type === 'liebigkjoler') return sub([0, H - 0.02, 0], anker('liebigkjoler', 'ut')); // rett opp: tilbakeløp
   if (b.type === 'destillasjonsbro') return sub([0, H, 0], festepunkt(b));
@@ -109,6 +117,8 @@ function iMunn(o: LabObject, b?: LabObject): Vec3 {
   return [0, H, 0];
 }
 
+/** Oversiden av ringen på trefoten, uten trådnett, m. */
+const TREFOTRING = 0.209;
 /** Oversiden av stativets fotplate, og fotavtrykket dens. */
 export const FOTPLATE = 0.0155;
 /** Under tuten på byrette, trakt, kjøler osv. Barnet står på underlaget, uansett hvor høyt tuten henger. */
@@ -138,7 +148,7 @@ const munnSpor = (accepts: Tag[]): SlotDef => ({
   krav: (o, b) => {
     const p = profilAv(o); if (!p) return null;
     const r = rRand(p), n = utstyr(o.type).navn.toLowerCase();
-    if (b.type === 'gummipropp' && r > 0.024) return `Proppen er for liten til åpningen på dette glasset (${n}).`;
+    if (erPropp(b) && r > 0.024) return `Proppen er for liten til åpningen på dette glasset (${n}).`;
     if (b.type === 'trakt' && r > utstyr('trakt').radius) return `Åpningen er så vid at trakten faller ned i. Heng trakten i en stativring over glasset (${n}).`;
     if (b.type === 'buchnertrakt' && o.type !== 'sugekolbe') return 'Büchnertrakten må stå i en sugekolbe for at suget skal virke.';
     if (b.type === 'elektrodeholder' && (r < 0.023 || r > 0.05)) return 'Elektrodeholderen passer på begerglass fra 100 til 600 mL.';
@@ -198,10 +208,12 @@ const rorSpor: SlotDef = {
 };
 /** Foliehylsa trekkes på nedenfra, utenpå glasset. */
 const hylseSpor: SlotDef = { id: 'hylse', kind: 'på', navn: 'rundt', accepts: ['hylse'], pos: () => [0, 0, 0], krav: (o) => (o.storrelse === '10x75' ? 'Foliehylsa passer til rør på 16 × 160 mm.' : null) };
+/** Klypa griper like under kanten, og skaftet peker rett ut. */
+const klypeSpor: SlotDef = { id: 'klype', kind: 'på', navn: 'rundt', accepts: ['klype'], pos: (o) => [0, hoydeAv(o) - 0.035 - anker('reagensrorklype', 'kjeft')[1], 0] };
 const vid: SlotDef[] = [munnSpor(['propp', 'trakt', 'skål', 'skive', 'bro']), iSpor, badSpor, oppsamlingSpor];
 const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro', 'kjøler']), iSpor, rorSpor];
 const underSpor = (tut: (o: LabObject, v?: SlotVerden) => Vec3, navn = 'under tuten'): SlotDef =>
-  ({ id: 'under', kind: 'under', navn, accepts: ['beholder', 'skål', 'digel', 'varmekilde', 'bad'], pos: underTut(tut) });
+  ({ id: 'under', kind: 'under', navn, accepts: ['beholder', 'skål', 'digel', 'varmekilde', 'bad', 'løft'], pos: underTut(tut) });
 
 /** Alt som kan settes på en flat, liten flate. */
 const PA_FLATE: Tag[] = ['beholder', 'skål', 'digel', 'skive', 'elektrode', 'holder', 'lys', 'verktøy', 'papir', 'propp', 'trakt', 'flis', 'magnet', 'kyvette', 'mat', 'kapillar', 'plante', 'hylse'];
@@ -242,21 +254,34 @@ const iKlemme = (ank: string): Pick<SlotDef, 'pos' | 'tilt'> => ({
 
 /**
  * Armene peker mot +z i modellen. Klemmer og ringer svinges 42° ut til siden, så det de holder, og det som står under,
- * havner over fotplata og ikke skjuler stanga. Byretteklemma holder byrettene på hver sin side av stanga fra før.
+ * havner over fotplata og ikke skjuler stanga. Den lange kolbeklemma svinges lenger, så en varmeplate får plass ved siden av fotplata. Byretteklemma holder byrettene på hver sin side av stanga fra før.
  */
-export const klemmeRotY = (type: EquipmentId): number => (type === 'byretteklemme' ? 0 : 0.733);
+export const klemmeRotY = (type: EquipmentId): number => (type === 'byretteklemme' ? 0 : type === 'kolbeklemme' ? 1.25 : 0.733);
 
 /** Hvordan ting ligger når de ligger løst på benken: spisse og lange ting legges ned, midtpunktet i pos. */
 export function hvile(o: LabObject): { quat: Quat; loft: number; forskyv: Vec3; halvlengde: number; halvbredde: number } {
-  const d = utstyr(o.type), info = d.modell ? MODELL_INFO[d.modell] : undefined;
+  const d = utstyr(o.type), info = d.modell ? MODELL_INFO[modellAv(o)] : undefined;
   const ligger = info?.ligger ?? (LIGGER.has(o.type) && !(o.type === 'reagensror' && o.mix && !o.mix.isEmpty));
+  if (o.type === 'reagensrorklype' && info) { const L = info.max[2] - info.min[2]; return { quat: qY(Math.PI / 2), loft: 0, forskyv: [-(info.max[2] + info.min[2]) / 2, 0, 0], halvlengde: L / 2, halvbredde: info.max[0] }; } // den flate siden ned og skaftet ut til siden
+  if (o.type === 'linjal' && info) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: info.max[0], halvbredde: info.max[2] };
   if (!ligger) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: 0, halvbredde: d.radius };
   const H = info ? info.max[1] : hoydeAv(o), r = info ? Math.max(-info.min[0], 0.001) : rYtre(o);
   return { quat: qZ(-Math.PI / 2), loft: r, forskyv: [-H / 2, 0, 0], halvlengde: H / 2, halvbredde: Math.max(r, info ? info.max[2] : r) };
 }
 const LIGGER = new Set(['byrette', 'gassproyte', 'reagensror', 'phelektrode', 'temperatursensor', 'elektrode', 'liebigkjoler', 'glasstav', 'spatel', 'pinsett',
   'digeltang', 'drapeteller', 'pipette', 'fyrstikk', 'treflis', 'flammetrad']);
-const armpunkt = (type: string) => (): Vec3 => anker(type, type === 'klemme' ? 'kjeft' : type === 'stativring' ? 'senter' : 'holder');
+const armpunkt = (type: string) => (): Vec3 => anker(type, erFingerklemme({ type }) ? 'kjeft' : type === 'stativring' ? 'senter' : 'holder');
+
+/**
+ * Under en elektrode står glasset litt til siden, så det er plass til en elektrode til.
+ * Henger glasset på skrå, skal brenneren stå under bunnen av det.
+ */
+const underKlemme = (type: string): SlotDef => underSpor((o, v) => {
+  const glass = v?.barn?.(o.id).find((x) => x.mix && x.parent?.slot === 'kjeft');
+  if (glass && o.state.vinkel) { const w = v!.pose(o.id); return rot(qInv(w.quat), sub(v!.pose(glass.id).pos, w.pos)); }
+  const k = armpunkt(type)(); return [k[0] + ((o.state.forskyv as number) ?? 0), k[1], k[2]];
+}, 'under glasset');
+const KLEMMES: Tag[] = ['kolbe', 'reagensrør', 'beholder', 'kjøler', 'sonde', 'gassmåler', 'måleglass', 'lys', 'elektrode'];
 
 const kjolerTilt = () => { // kjøleren skal helle 15° nedover, bort fra kolben
   const i = anker('liebigkjoler', 'inn'), u = anker('liebigkjoler', 'ut');
@@ -324,7 +349,7 @@ export const CATALOG: EquipmentDef[] = [
     storrelser: mL(100, 250, 500), standard: '250', profil: prof('erlenmeyer', P.erlenmeyer), slots: smal, radius: 0.047, hoyde: 0.103, masse: glassmasse },
   { id: 'reagensror', navn: 'Reagensrør', synonymer: ['prøverør', 'test tube', 'rør'], kategori: G, tags: ['beholder', 'åpen', 'reagensrør'],
     beskrivelse: 'Lite glassrør til forsøk med noen få milliliter. Fyll aldri mer enn en tredel når det skal varmes. Det minste får plass inne i en kolbe med propp.',
-    storrelser: [{ id: '16x160', navn: '16 × 160 mm', mL: 20 }, { id: '10x75', navn: '10 × 75 mm', mL: 3 }], standard: '16x160', profil: (s: string) => (s === '10x75' ? LITEROR : STORTROR), slots: [munnSpor(['propp', 'trakt', 'reagensrør']), iSpor, hylseSpor],
+    storrelser: [{ id: '16x160', navn: '16 × 160 mm', mL: 20 }, { id: '10x75', navn: '10 × 75 mm', mL: 3 }], standard: '16x160', profil: (s: string) => (s === '10x75' ? LITEROR : STORTROR), slots: [munnSpor(['propp', 'trakt', 'reagensrør']), iSpor, hylseSpor, klypeSpor],
     radius: 0.009, hoyde: 0.16, masse: glassmasse, trenger: 'reagensrorstativ' },
   { id: 'malesylinder', navn: 'Målesylinder', synonymer: ['måleglass', 'graduated cylinder', 'sylinder'], kategori: M, tags: ['beholder', 'åpen', 'måleglass', 'flatbunn'],
     beskrivelse: 'Måler volum med ca. 1 % usikkerhet. Les av ved bunnen av menisken, i øyehøyde. Fylt med vann og snudd opp ned i et glasskar samler den opp gass.',
@@ -404,21 +429,17 @@ export const CATALOG: EquipmentDef[] = [
   { id: 'klemme', navn: 'Stativklemme', synonymer: ['klemme', 'clamp', 'muffe'], kategori: S, tags: ['klemme'], modell: 'klemme',
     beskrivelse: 'Trefingret klemme som holder kolber, rør og kjølere. Vinkelen kan stilles, for eksempel når et reagensrør skal varmes på skrå.', radius: 0.05, hoyde: 0.02, masse: 220, trenger: 'stativ',
     state: { hoyde: 0.32, vinkel: 0, sving: 0 },
-    slots: [{ id: 'kjeft', kind: 'klemme', navn: 'i klemma', accepts: ['kolbe', 'reagensrør', 'beholder', 'kjøler', 'sonde', 'gassmåler', 'måleglass', 'lys', 'elektrode'], ...iKlemme('kjeft') },
-      // Under en elektrode står glasset litt til siden, så det er plass til en elektrode til.
-      // Henger glasset på skrå, skal brenneren stå under bunnen av det.
-      underSpor((o, v) => {
-        const glass = v?.barn?.(o.id).find((x) => x.mix && x.parent?.slot === 'kjeft');
-        if (glass && o.state.vinkel) { const w = v!.pose(o.id); return rot(qInv(w.quat), sub(v!.pose(glass.id).pos, w.pos)); }
-        const k = armpunkt('klemme')(); return [k[0] + ((o.state.forskyv as number) ?? 0), k[1], k[2]]; }, 'under glasset')],
+    slots: [{ id: 'kjeft', kind: 'klemme', navn: 'i klemma', accepts: KLEMMES, ...iKlemme('kjeft') },
+      underKlemme('klemme')],
     kontroller: [{ type: 'skyver', felt: 'hoyde', navn: 'Høyde', min: 0.05, max: 0.54, steg: 0.005, enhet: 'm' }, { type: 'skyver', felt: 'vinkel', navn: 'Vinkel', min: -60, max: 110, steg: 1, enhet: '°' },
       { type: 'skyver', felt: 'sving', navn: 'Sving om stanga', min: -180, max: 180, steg: 1, enhet: '°' }] },
   { id: 'stativring', navn: 'Stativring', synonymer: ['ring', 'ring clamp', 'traktring'], kategori: S, tags: ['klemme'], modell: 'stativring',
     beskrivelse: 'Ring på stativstanga til trakter og skilletrakt.', radius: 0.05, hoyde: 0.012, masse: 120, trenger: 'stativ', state: { hoyde: 0.27 },
-    slots: [{ id: 'senter', kind: 'klemme', navn: 'i ringen', accepts: ['trakt', 'beholder', 'digel', 'skål'],
+    slots: [{ id: 'senter', kind: 'klemme', navn: 'i ringen', accepts: ['trakt', 'beholder', 'digel', 'skål', 'trekant'],
       pos: (_o, b) => {
         const a = anker('stativring', 'senter'), R = 0.037;
         if (!b) return a;
+        if (b.type === 'leirtrekant') return [a[0], a[1] - anker('leirtrekant', 'hviler')[1], a[2]];
         const bp = profilAv(b); let y = 0;
         if (bp) { for (const [ro, yo] of [...bp.outer].sort((p, q) => p[1] - q[1])) { if (ro * cm > R) break; y = yo * cm; } return [a[0], a[1] - y, a[2]]; }
         const topp = anker(b.type, 'munn')[1]; return [a[0], a[1] - topp + 0.012, a[2]];
@@ -430,9 +451,10 @@ export const CATALOG: EquipmentDef[] = [
     slots: [1, 2, 3, 4, 5, 6].map((i) => ({ id: `hull${i}`, kind: 'på' as const, navn: `hull ${i}`, accepts: ['reagensrør'] as Tag[],
       pos: () => { const a = anker('reagensrorstativ', `hull${i}`); return [a[0], a[1] > 0.035 ? 0.012 : a[1], a[2]] as Vec3; } })) },
   { id: 'trefot', navn: 'Trefot med keramisk nett', synonymer: ['tripod', 'trådnett', 'trefot'], kategori: S, tags: ['stativ'], modell: 'trefot',
-    beskrivelse: 'Holder glasset over brenneren. Nettet sprer varmen så glasset ikke sprekker.', radius: 0.085, hoyde: 0.21, masse: 520,
+    beskrivelse: 'Holder glasset over brenneren. Nettet sprer varmen så glasset ikke sprekker. Til en digel bytter du nettet med en leirtrekant.', radius: 0.085, hoyde: 0.21, masse: 520,
     slots: [
-      { id: 'topp', kind: 'på', navn: 'på nettet', accepts: ['beholder', 'skål', 'digel', 'bad', 'holder'], krav: velter, pos: () => anker('trefot', 'topp') },
+      { id: 'topp', kind: 'på', navn: 'på nettet', accepts: ['beholder', 'skål', 'digel', 'bad', 'holder', 'trekant'], krav: velter,
+        pos: (_o, b) => (b?.type === 'leirtrekant' ? [0, TREFOTRING - anker('leirtrekant', 'hviler')[1], 0] : anker('trefot', 'topp')) }, // trekanten ligger rett på ringen, uten nett
       { id: 'under', kind: 'under', navn: 'under trefoten', accepts: ['varmekilde', 'lys'], pos: () => { const a = anker('trefot', 'under'); return [a[0], 0, a[2]]; } },
     ] },
 
@@ -460,7 +482,7 @@ export const CATALOG: EquipmentDef[] = [
 
   // ---- måling
   { id: 'vekt', navn: 'Vekt', synonymer: ['balanse', 'digitalvekt', 'balance', 'scale'], kategori: M, tags: ['måler'], modell: 'vekt',
-    beskrivelse: 'Digitalvekt som viser 0,01 g og tåler 2200 g. Nullstill (tarer) med beholderen på før du veier opp.', radius: 0.11, hoyde: 0.07, masse: 1500,
+    beskrivelse: 'Digitalvekt som viser 0,01 g og tåler 2200 g, eller 0,001 g og 320 g. Nullstill (tarer) med beholderen på før du veier opp.', storrelser: [{ id: '0.01', navn: 'Viser 0,01 g' }, { id: '0.001', navn: 'Viser 0,001 g' }], radius: 0.11, hoyde: 0.07, masse: 1500,
     state: { tara: 0, vis: 0 }, slots: [{ id: 'skal', kind: 'på', navn: 'på vekta', accepts: PA_FLATE.concat('varmekilde', 'gassmåler'), krav: velter, max: 4, bredde: 0.24, pos: paRad }],
     kontroller: [{ type: 'knapp', navn: 'Nullstill', action: (o) => ({ a: 'nullstill', id: o.id }) }] },
   { id: 'termometer', navn: 'Termometer', synonymer: ['thermometer', 'væsketermometer'], kategori: M, tags: ['måler', 'sonde'], modell: 'termometer',
@@ -509,9 +531,9 @@ export const CATALOG: EquipmentDef[] = [
   { id: 'multimeter', navn: 'Multimeter', synonymer: ['voltmeter', 'amperemeter', 'spenningsmåler', 'ohmmeter'], kategori: 'Elektrisitet', tags: ['måler', 'strøm'], modell: 'multimeter',
     beskrivelse: 'Måler spenning, strøm og motstand. Voltmeteret kobles i parallell, amperemeteret i serie, og motstand måles uten spenning på.', radius: 0.05, hoyde: 0.035, masse: 320, slots: [], state: { modus: 'V', vis: 0, rok: false },
     kontroller: [{ type: 'valg', felt: 'modus', navn: 'Måleområde', valg: [{ id: 'V', navn: 'Spenning (V)' }, { id: 'mV', navn: 'Spenning (mV)' }, { id: 'A', navn: 'Strøm (A)' }, { id: 'mA', navn: 'Strøm (mA)' }, { id: 'ohm', navn: 'Motstand (Ω)' }] }] },
-  { id: 'stromforsyning', navn: 'Strømforsyning 0–12 V', synonymer: ['spenningskilde', 'likestrømskilde', 'power supply'], kategori: 'Elektrisitet', tags: ['strøm'], modell: 'stromforsyning',
-    beskrivelse: 'Likespenning opptil 12 V med strømbegrensning. Plusspolen gir anoden, minuspolen katoden i en elektrolyse.', radius: 0.11, hoyde: 0.13, masse: 2600, slots: [], state: { pa: false, U: 6, Imaks: 2, I: 0, Uut: 0, begrenset: false },
-    kontroller: [{ type: 'bryter', felt: 'pa', navn: 'På' }, { type: 'skyver', felt: 'U', navn: 'Spenning', min: 0, max: 12, steg: 0.1, enhet: 'V' }, { type: 'skyver', felt: 'Imaks', navn: 'Strømgrense', min: 0.1, max: 3, steg: 0.1, enhet: 'A' }] },
+  { id: 'stromforsyning', navn: 'Strømforsyning 0–15 V', synonymer: ['spenningskilde', 'likestrømskilde', 'power supply'], kategori: 'Elektrisitet', tags: ['strøm'], modell: 'stromforsyning',
+    beskrivelse: 'Likespenning opptil 15 V med strømbegrensning. Plusspolen gir anoden, minuspolen katoden i en elektrolyse.', radius: 0.11, hoyde: 0.13, masse: 2600, slots: [], state: { pa: false, U: 6, Imaks: 2, I: 0, Uut: 0, begrenset: false },
+    kontroller: [{ type: 'bryter', felt: 'pa', navn: 'På' }, { type: 'skyver', felt: 'U', navn: 'Spenning', min: 0, max: 15, steg: 0.1, enhet: 'V' }, { type: 'skyver', felt: 'Imaks', navn: 'Strømgrense', min: 0.1, max: 3, steg: 0.1, enhet: 'A' }] },
   { id: 'elektrode', navn: 'Elektrodestang', synonymer: ['elektrode', 'metallstrimmel', 'grafittstang', 'electrode'], kategori: E, tags: ['elektrode'], modell: 'elektrode',
     beskrivelse: 'Metallstrimmel eller grafittstang til galvaniske celler og elektrolyse. Vei den før og etter for å kontrollere Faradays lov.', radius: 0.012, hoyde: 0.1,
     masse: (o) => o.state.masse ?? elektrodeMasse(o.state.sub, o.storrelse), storrelser: Object.entries(ELEKTRODEFORM).map(([id, f]) => ({ id, navn: f.navn })), state: { sub: 'Cu', belegg: {} },
@@ -533,11 +555,11 @@ export const CATALOG: EquipmentDef[] = [
   // ---- verktøy
   { id: 'spatel', navn: 'Spatel', synonymer: ['skje', 'spatula', 'kjemikalieskje'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'spatel', beskrivelse: 'Til å ta ut faste stoffer med. Tørk av den mellom hvert stoff.', kapasitet: 2, radius: 0.02, hoyde: 0.18, masse: 18, slots: [] },
   { id: 'glasstav', navn: 'Glasstav', synonymer: ['rørepinne', 'glass rod', 'rørestav'], kategori: VK, tags: ['verktøy'], modell: 'glasstav', beskrivelse: 'Til å røre med og til å lede væsken når du heller.', radius: 0.01, hoyde: 0.2, masse: 14, slots: [] },
-  { id: 'pinsett', navn: 'Pinsett', synonymer: ['tweezers', 'pinsett'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'pinsett', beskrivelse: 'Til å gripe små biter, for eksempel natrium eller lodd.', kapasitet: 2, radius: 0.015, hoyde: 0.13, masse: 16, slots: [] },
+  { id: 'pinsett', navn: 'Pinsett', synonymer: ['tweezers', 'pinsett'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'pinsett', modeller: { lang: 'pinsett_lang' }, storrelser: [{ id: 'kort', navn: 'Spiss, 13 cm' }, { id: 'lang', navn: 'Lang, 25 cm' }], beskrivelse: 'Til å gripe faste biter, for eksempel natrium, sinkbiter eller lodd, og ta dem ut igjen av glasset. Den lange når ned i reagensrør og kolber.', kapasitet: 2, radius: 0.015, hoyde: 0.13, masse: 16, slots: [] },
   { id: 'digeltang', navn: 'Digeltang', synonymer: ['tang', 'crucible tongs'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'digeltang', beskrivelse: 'Lang tang til varme digler og til å holde magnesiumbånd i flammen.', kapasitet: 4, radius: 0.02, hoyde: 0.22, masse: 110, slots: [] },
   { id: 'drapeteller', navn: 'Dråpeteller', synonymer: ['pasteurpipette', 'dråpepipette', 'dropper'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'drapeteller', beskrivelse: 'Plastpipette som gir dråper på ca. 0,05 mL.', kapasitet: 3, radius: 0.01, hoyde: 0.15, masse: 2, slots: [] },
-  { id: 'pipette', navn: 'Helpipette med pipettefyller', synonymer: ['pipette', 'fullpipette', 'målepipette', 'volumetric pipette'], kategori: M, tags: ['verktøy', 'holder'], modell: 'pipette', beskrivelse: 'Overfører et bestemt volum med liten usikkerhet: ±0,03 mL med 25 mL og ±0,01 mL med 1 mL.',
-    storrelser: mL(1, 10, 25), standard: '25', kapasitet: 25, radius: 0.015, hoyde: 0.42, masse: 60, slots: [] },
+  { id: 'pipette', navn: 'Helpipette med pipettefyller', synonymer: ['pipette', 'fullpipette', 'målepipette', 'volumetric pipette'], kategori: M, tags: ['verktøy', 'holder'], modell: 'pipette', modeller: { 1: 'pipette_liten', 5: 'pipette_liten' }, beskrivelse: 'Overfører et bestemt volum med liten usikkerhet: ±0,03 mL med 25 mL, ±0,015 mL med 5 mL og ±0,01 mL med 1 mL.',
+    storrelser: mL(1, 5, 10, 25), standard: '25', kapasitet: 25, radius: 0.015, hoyde: 0.42, masse: 60, slots: [] },
   { id: 'sproyteflaske', navn: 'Sprøyteflaske', synonymer: ['vannflaske', 'spruteflaske', 'wash bottle', 'destillert vann'], kategori: VK, tags: ['flaske', 'flatbunn'], modell: 'sproyteflaske', beskrivelse: 'Plastflaske med destillert vann til skylling, fortynning og til å fylle opp til merket.', kapasitet: 500, radius: 0.035, hoyde: 0.2, masse: 45, slots: [] },
   { id: 'fyrstikk', navn: 'Fyrstikk', synonymer: ['match', 'fyrstikker'], kategori: V, tags: ['flis', 'lys'], modell: 'fyrstikk', beskrivelse: 'Brenner i omtrent 15 sekunder.', radius: 0.02, hoyde: 0.045, masse: 0.1, slots: [], state: { tent: false, glor: false, rest: 1 }, kontroller: [tennKnapp] },
   { id: 'treflis', navn: 'Treflis', synonymer: ['blomsterpinne', 'glødende trepinne', 'splint', 'flis'], kategori: GA, tags: ['flis', 'lys'], modell: 'treflis', beskrivelse: 'Til gassprøver. Glødende flis flammer opp i oksygen. Brennende flis gir pop med hydrogen og slukner i karbondioksid.', radius: 0.03, hoyde: 0.15, masse: 0.6, slots: [], state: { tent: false, glor: false, rest: 1 }, kontroller: [tennKnapp] },
@@ -566,18 +588,18 @@ const BESTEMT: Record<EquipmentId, string> = {
   stromforsyning: 'strømforsyningen', elektrode: 'elektroden', saltbro: 'saltbroen', lyspaere: 'lyspæra', hoffmannapparat: 'Hofmann-apparatet',
   gummipropp: 'gummiproppen', spatel: 'spatelen', glasstav: 'glasstaven', pinsett: 'pinsetten', digeltang: 'digeltanga', drapeteller: 'dråpetelleren',
   pipette: 'pipetta', sproyteflaske: 'sprøyteflaska', fyrstikk: 'fyrstikka', treflis: 'treflisa', lighter: 'lighteren', flammetrad: 'platinatråden',
-  lakmuspapir: 'lakmuspapiret', phpapir: 'universalindikatorpapiret', magnet: 'stavmagneten', uvlampe: 'UV-lampa', verneskjold: 'vernebrillene', ...BESTEMT_STROM, ...BESTEMT_EKSTRA,
+  lakmuspapir: 'lakmuspapiret', phpapir: 'universalindikatorpapiret', magnet: 'stavmagneten', uvlampe: 'UV-lampa', verneskjold: 'vernebrillene', ...BESTEMT_STROM, ...BESTEMT_EKSTRA, ...BESTEMT_FAG,
 };
 
 // Fotavtrykk og høyde følger av profilen eller 3D-modellen der de finnes.
-const EKSTRA = lagEkstra({ PA_FLATE, velter, iSpor, tennKnapp, metaller: ELEKTRODER, radPaa, hoyde: hoydeAv, radius: rYtre, ligger: (o) => hvile(o).halvlengde > 0, navn: (o) => utstyr(o.type).navn }), VARIANTER = { ...VARIANTER_STROM, ...VARIANTER_EKSTRA };
-CATALOG.push(...STROMUTSTYR, ...EKSTRA.katalog);
+const EKSTRA = lagEkstra({ PA_FLATE, velter, iSpor, tennKnapp, metaller: ELEKTRODER, radPaa, hoyde: hoydeAv, radius: rYtre, ligger: (o) => hvile(o).halvlengde > 0, navn: (o) => utstyr(o.type).navn }), VARIANTER = { ...VARIANTER_STROM, ...VARIANTER_EKSTRA, ...VARIANTER_FAG };
+CATALOG.push(...STROMUTSTYR, ...EKSTRA.katalog, ...lagFag({ velter, iKlemme, under: () => underKlemme('kolbeklemme'), klemmer: KLEMMES.filter((t) => t !== 'elektrode'), radius: rYtre, navn: (o) => utstyr(o.type).navn, profil: profilAv, platesenter: () => anker('varmeplate', 'topp') }));
 for (const d of CATALOG) {
   d.bestemt = BESTEMT[d.id];
   if (KONTAKTER[d.id]) d.kontakter = KONTAKTER[d.id];
   const p = d.profil?.(standardStorrelse(d) ?? ''), m = d.modell ? MODELL_INFO[d.modell] : undefined;
   if (p) { d.hoyde = p.height * cm; d.radius = Math.max(...p.outer.map((q) => q[0])) * cm; }
-  else if (m) { d.hoyde = m.max[1]; d.radius = m.ligger ? 0.015 : Math.max(m.max[0], -m.min[0], m.max[2]); }
+  else if (m) { d.hoyde = m.max[1]; d.radius = m.ligger || d.tags.includes('klype') || d.tags.includes('skrivesak') ? 0.015 : Math.max(m.max[0], -m.min[0], m.max[2]); }
 }
 
 const etterId = new Map([...CATALOG, ...EKSTRA.skjult].map((d) => [d.id, d])); // det skjulte utstyret finnes bare som del av noe annet

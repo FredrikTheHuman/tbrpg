@@ -1,7 +1,7 @@
 /** Farlige kombinasjoner og situasjoner. Laben advarer og forklarer hvorfor, og lar uhellet skje når det ville skjedd. */
 import type { Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
-import { profilAv, utstyr } from './catalog.ts';
+import { erPropp, profilAv, utstyr } from './catalog.ts';
 import { flammer } from './heat.ts';
 import { LEL } from './prover.ts';
 import { apning } from './transfer.ts';
@@ -70,7 +70,7 @@ export function overvak(w: World, dt: number): void {
     }
     const r = w.rt(o.id);
     if (br < 0.6) { r.mem.damp = 0; continue; } // et stykke under eksplosjonsgrensen er det trygt
-    const lukket = w.barn(o.id, 'munn').some((b) => b.type === 'gummipropp' || b.type === 'destillasjonsbro') || o.state.tett || o.state.kork;
+    const lukket = w.barn(o.id, 'munn').some((b) => erPropp(b) || b.type === 'destillasjonsbro') || o.state.tett || o.state.kork;
     if (lukket || w.activities.some((x) => !x.ferdig && x.action.a === 'test' && x.action.i === o.id)) continue; // flammen holdes der med vilje i en gassprøve
     const m = apning(w, o), tung = hva !== 'hydrogen' && hva !== 'metan';
     const naer = ild.find((f) => {

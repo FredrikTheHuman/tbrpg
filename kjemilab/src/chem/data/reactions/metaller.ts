@@ -1,6 +1,6 @@
 /** Metaller med syre, vann og base, og med de oksiderende syrene HNO₃ og kons. H₂SO₄. */
 import type { KineticReaction, RateCtx } from '../../types.ts';
-import { C, cH, cOH, forlopt, klem, met, rx, terskel, tot, vaat } from './felles.ts';
+import { C, cH, cOH, finnes, forlopt, klem, met, rx, terskel, tot, vaat, varmer } from './felles.ts';
 
 /** Hvor aggressiv syra er mot et metall: frie protoner, og et bidrag fra udissosiert svak syre som diffunderer inn og avgir H⁺. */
 const syre = (x: RateCtx) => cH(x) + 0.12 * (x.c('aq:CH3COOH') + x.c('aq:HCOOH') + x.c('aq:HSO4-') + x.c('aq:H3PO4') + x.c('aq:H2C2O4')) + 0.02 * x.c('aq:H2PO4-');
@@ -21,8 +21,8 @@ interface Syredata { m: string; navn: string; ion: string; z: number; k: number;
 // k i mol/(cm²·s·M) ved 25 °C, tilpasset vanlige elevforsøk (Mg-bånd 5 cm i 1 M HCl: ca. 1 min; Zn-granulat i 2 M: mange min;
 // 0,3 g aluminiumsfolie i 3 M HCl: et par minutter når den først er i gang). Verdien for aluminium er et anslag som tar med at groper gir større flate.
 const SYRE: Syredata[] = [
-  { m: 'Mg', navn: 'Magnesium', ion: 'Mg+2', z: 2, k: 2e-5, Ea: 20, obs: 'Det bobler kraftig langs magnesiumbåndet, løsningen blir varm, og metallet er borte etter kort tid.', forkl: 'Magnesium står langt til venstre i spenningsrekka og gir lett fra seg to elektroner. H⁺-ionene tar dem imot og blir hydrogengass.' },
-  { m: 'Al', navn: 'Aluminium', ion: 'Al+3', z: 3, k: 4e-7, Ea: 50, obs: 'Først skjer det lite. Når oksidhinnen er tæret bort, bobler det stadig kraftigere og løsningen blir varm.', forkl: 'Aluminium er dekket av et tynt, tett lag Al₂O₃ som beskytter metallet. Syre og kloridioner løser laget, og da reagerer metallet raskt.' },
+  { m: 'Mg', navn: 'Magnesium', ion: 'Mg+2', z: 2, k: 2e-5, Ea: 20, obs: 'Det bobler kraftig fra magnesiumet.', forkl: 'Magnesium står langt til venstre i spenningsrekka og gir lett fra seg to elektroner. H⁺-ionene tar dem imot og blir hydrogengass.' },
+  { m: 'Al', navn: 'Aluminium', ion: 'Al+3', z: 3, k: 4e-7, Ea: 50, obs: 'Først skjer det lite. Når oksidhinnen er tæret bort, bobler det stadig kraftigere.', forkl: 'Aluminium er dekket av et tynt, tett lag Al₂O₃ som beskytter metallet. Syre og kloridioner løser laget, og da reagerer metallet raskt.' },
   { m: 'Mn', navn: 'Mangan', ion: 'Mn+2', z: 2, k: 8e-6, Ea: 35, obs: 'Det bobler jevnt og metallet løses opp.', forkl: 'Mangan er et uedelt metall og oksideres til Mn²⁺ av H⁺-ionene i syra.' },
   { m: 'Zn', navn: 'Sink', ion: 'Zn+2', z: 2, k: 2e-6, Ea: 38, obs: 'Det stiger en jevn strøm av bobler fra sinken.', forkl: 'Sink er mindre edelt enn hydrogen og oksideres til Zn²⁺. Ren sink reagerer tregt; litt kobber på overflaten setter fart på reaksjonen fordi hydrogenet lettere dannes der.' },
   { m: 'Cr', navn: 'Krom', ion: 'Cr+3', z: 3, k: 5e-7, Ea: 55, obs: 'Etter en stund begynner det å boble, og løsningen farges grønnlig.', forkl: 'Krom beskyttes av en oksidhinne. I saltsyre brytes hinnen ned, og metallet oksideres.' },
@@ -34,6 +34,13 @@ const SYRE: Syredata[] = [
   { m: 'Pb', navn: 'Bly', ion: 'Pb+2', z: 2, k: 6e-9, Ea: 55, obs: 'Det skjer omtrent ingenting.', forkl: 'Bly dekkes av tungtløselig PbCl₂ eller PbSO₄ som stenger syra ute, og hydrogenutvikling på bly er svært treg.' },
 ];
 
+/** Metallet blir bare borte når det er syre nok til alt, og løsningen blir bare varm når det er lite væske til så mye metall. */
+function rask(x: RateCtx, d: Syredata): string {
+  const n = x.n('s:' + d.m), H = (cH(x) + x.c('aq:CH3COOH') + x.c('aq:HCOOH') + x.c('aq:HSO4-') + 2 * x.c('aq:H2C2O4') + x.c('aq:H3PO4')) * x.V;
+  const varm = varmer(x, Math.min(n, H / d.z), d.z === 2 ? 467 : 530), borte = n * d.z < 0.9 * H && n / Math.max(1e-12, d.k * x.area(d.m) * syre(x)) < 300;
+  const mer = [varm && 'løsningen blir varm', borte && d.m === 'Mg' && 'metallet blir fort mindre'].filter(Boolean).join(', og ');
+  return mer ? d.obs.replace(/\.$/, `, og ${mer}.`) : d.obs;
+}
 /** Mens et edlere metall legger seg på overflaten, er det det man ser, ikke de få boblene ved siden av. */
 const EDLE = ['Cu+2', 'Ag+', 'Hg+2', 'Pb+2', 'Sn+2'];
 const metallSyre: KineticReaction[] = SYRE.map((d) => rx({
@@ -60,14 +67,14 @@ const metallSyre: KineticReaction[] = SYRE.map((d) => rx({
   observasjon: d.obs, forklaring: d.forkl, effekter: { lyd: 'fres' },
   // Under 0,1 µL/s ser man ingen bobler. Fortynnet syre gir bare noen få. Aluminium i sterk syre starter også slik, men tar seg opp.
   // I salpetersyre er det nitrogenoksider man ser, ikke det vesle hydrogenet ved siden av.
-  iakttas: (x, r) => (r < 4e-9 || (r < 3e-10 * x.area(d.m) && EDLE.some((e) => tot(x, 'aq:' + e) > 1e-3)) || (x.pH < 1.5 && !['Mg', 'Mn'].includes(d.m) && tot(x, 'aq:NO3-') > 0.5) ? null : ['Mg', 'Zn', 'Mn', 'Al'].includes(d.m) && r < Math.max(3e-8, 0.01 * d.k * x.area(d.m)) && !(d.m === 'Al' && syre(x) > 0.05) ? `Det stiger noen få, små bobler fra metallet.` : undefined),
+  iakttas: (x, r) => (r < 4e-9 || (r < 3e-10 * x.area(d.m) && EDLE.some((e) => tot(x, 'aq:' + e) > 1e-3)) || (x.pH < 1.5 && !['Mg', 'Mn'].includes(d.m) && tot(x, 'aq:NO3-') > 0.5) ? null : ['Mg', 'Zn', 'Mn', 'Al'].includes(d.m) && r < Math.max(3e-8, 0.01 * d.k * x.area(d.m)) && !(d.m === 'Al' && syre(x) > 0.05) ? `Det stiger noen få, små bobler fra metallet.` : d.m === 'Mg' || d.m === 'Al' ? rask(x, d) : undefined),
   fare: ['Mg', 'Al', 'Zn', 'Mn'].includes(d.m) ? 'Hydrogengass er svært brannfarlig. Hold åpen flamme unna.' : undefined,
 }));
 
 /** Alkali- og jordalkalimetaller i kaldt vann. k i mol/(cm²·s). */
 interface Vanndata { m: string; navn: string; z: 1 | 2; ion: string; k: number; tenner?: boolean; obs: string; flamme?: string; fare: string }
 const VANN: Vanndata[] = [
-  { m: 'Li', navn: 'Litium', z: 1, ion: 'Li+', k: 5e-4, obs: 'Litiumbiten flyter og bruser rolig til den er borte.', fare: 'Etsende løsning og brannfarlig gass.' },
+  { m: 'Li', navn: 'Litium', z: 1, ion: 'Li+', k: 5e-4, obs: 'Litiumbiten flyter og bruser jevnt mens den blir mindre og mindre.', fare: 'Etsende løsning og brannfarlig gass.' },
   { m: 'Na', navn: 'Natrium', z: 1, ion: 'Na+', k: 2e-3, obs: 'Natriumet smelter til en kule som suser rundt på vannflaten. Løsningen blir sterkt basisk.', fare: 'Bruk bare en bit på størrelse med et riskorn. Større biter kan antennes og eksplodere.' },
   { m: 'K', navn: 'Kalium', z: 1, ion: 'K+', k: 4e-3, tenner: true, flamme: '#b57bff', obs: 'Kaliumet farer rundt på vannet, og hydrogengassen tar fyr med fiolett flamme.', fare: 'Reaksjonen er voldsom. Bare lærerdemonstrasjon bak verneskjold.' },
   { m: 'Rb', navn: 'Rubidium', z: 1, ion: 'Rb+', k: 6e-3, tenner: true, flamme: '#c33a5a', obs: 'Metallet eksploderer nesten straks det treffer vannet.', fare: 'Eksplosjonsfare.' },
@@ -141,9 +148,12 @@ const varmtVann: KineticReaction[] = [
     id: 'Mg-vann', navn: 'Magnesium og vann', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Mg': -1, H2O: -2, 'aq:Mg+2': 1, 'aq:OH-': 2, 'g:H2': 1 }, krever: ['s:Mg', 'H2O'],
     rate: (x) => (vaat(x) && x.pH > 5 && mgUmettet(x) ? mgVann(x) : 0),
-    observasjon: 'I kaldt vann kommer det bare ørsmå, spredte bobler. Fenolftalein blir likevel rosa rundt magnesiumet etter noen minutter.',
+    observasjon: 'Det kommer bare ørsmå, spredte bobler fra magnesiumet.',
     forklaring: 'Magnesium reduserer vann til hydrogen og hydroksidioner. Et tynt belegg av tungtløselig Mg(OH)₂ bremser reaksjonen, så den går mye raskere i varmt vann.',
-    iakttas: (x) => (cOH(x) < 3e-6 ? null : x.T < 333 ? undefined : 'Det stiger en jevn strøm av fine bobler fra magnesiumet, og fenolftalein farges rosa rundt det.'),
+    iakttas: (x) => {
+      const rosa = finnes(x, 'aq:fenolftalein-2');
+      return cOH(x) < 3e-6 ? null : x.T < 333 ? (rosa ? 'Det kommer bare ørsmå, spredte bobler fra magnesiumet, men fenolftaleinet blir rosa rundt det.' : undefined) : `Det stiger en jevn strøm av fine bobler fra magnesiumet${rosa ? ', og fenolftaleinet blir rosa rundt det' : ''}.`;
+    },
   }),
   rx({
     id: 'Mg-ammonium', navn: 'Magnesium og ammoniumioner', type: ['redoks', 'gassutvikling'],
@@ -156,7 +166,7 @@ const varmtVann: KineticReaction[] = [
     id: 'Mg-varmt-vann', navn: 'Magnesium og varmt vann', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Mg': -1, H2O: -2, 's:Mg(OH)2': 1, 'g:H2': 1 }, krever: ['s:Mg', 'H2O'],
     rate: (x) => (vaat(x) && x.pH > 5 && !mgUmettet(x) ? mgVann(x) : 0),
-    observasjon: 'I kaldt vann ser man knapt noe. I kokende vann stiger det fine bobler fra magnesiumet, og fenolftalein farges rosa rundt det.',
+    observasjon: 'Det stiger fine bobler fra magnesiumet.',
     forklaring: 'Magnesium reduserer vann til hydrogen, men et belegg av tungtløselig Mg(OH)₂ bremser. I varmt vann går reaksjonen fortere og belegget løsner lettere.',
     effekter: { form: 'belegg', paa: 'Mg' }, iakttas: () => null, // meldes av Mg-vann
   }),
@@ -173,7 +183,7 @@ const varmtVann: KineticReaction[] = [
     id: 'Zn-base', navn: 'Sink og lut', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Zn': -1, 'aq:OH-': -2, H2O: -2, 'aq:Zn(OH)4-2': 1, 'g:H2': 1 }, krever: ['s:Zn'],
     rate: (x) => (x.pH > 13 ? 1.5e-9 * x.area('Zn') * cOH(x) * x.arr(55) * roer(x) * (1 + 10 * x.c('s:Cu')) : 0),
-    observasjon: 'I varm, konsentrert lut kommer det små bobler fra sinken.',
+    observasjon: 'Det kommer små bobler fra sinken.',
     forklaring: 'Sink er amfotert: det løses også i sterk base, og danner tetrahydroksosinkat, Zn(OH)₄²⁻.',
   }),
   rx({
@@ -275,7 +285,7 @@ salpetersyre.push(
     id: 'Devarda', navn: 'Nitrat reduseres til ammoniakk', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Al': -8, 'aq:NO3-': -3, 'aq:OH-': -5, H2O: -18, 'aq:Al(OH)4-': 8, 'aq:NH3': 3 }, krever: ['s:Al', 'aq:NO3-'],
     rate: (x) => (x.pH > 12 ? 2e-9 * x.area('Al') * cOH(x) * met(x.c('aq:NO3-'), 0.1) * x.arr(50) * (1 - oksidhinne(x, 'Al')) : 0),
-    observasjon: 'Det lukter ammoniakk, og fuktig rødt lakmuspapir blir blått.', forklaring: 'Aluminium i base er et så sterkt reduksjonsmiddel at nitrat reduseres helt til ammoniakk. Reaksjonen brukes til å påvise nitrat.', effekter: { lukt: 'ammoniakk' },
+    observasjon: 'Det lukter ammoniakk. Holder du fuktig, rødt lakmuspapir over åpningen, blir det blått.', forklaring: 'Aluminium i base er et så sterkt reduksjonsmiddel at nitrat reduseres helt til ammoniakk. Reaksjonen brukes til å påvise nitrat.', effekter: { lukt: 'ammoniakk' },
   }),
 );
 
@@ -286,7 +296,7 @@ const svovelsyre: KineticReaction[] = [
     id: 'Cu-H2SO4-kons', navn: 'Kobber og varm konsentrert svovelsyre', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Cu': -1, 'aq:H+': -4, 'aq:SO4-2': -2, 's:CuSO4': 1, 'g:SO2': 1, H2O: 2 }, krever: ['s:Cu', 'aq:SO4-2'], ligning: 'Cu(s) + 2H₂SO₄(l) → CuSO₄(s) + SO₂(g) + 2H₂O(l)',
     rate: (x) => { const c = cSvovel(x); return c < 9 ? 0 : 6e-6 * x.area('Cu') * terskel(c, 14.5, 0.8) * Math.min(20, Math.exp(-(90 / 8.314e-3) * (1 / x.T - 1 / C(220)))); },
-    observasjon: 'I kald syre skjer ingenting. Ved sterk oppvarming stiger det bobler av en stikkende gass, og det dannes et gråhvitt stoff som blir blått når det blandes i vann.',
+    observasjon: 'Det stiger bobler av en stikkende gass fra kobberet, og det dannes et gråhvitt stoff som blir blått når det blandes i vann.',
     forklaring: 'Sulfationet er vanligvis et svært dårlig oksidasjonsmiddel. I varm, konsentrert svovelsyre reduseres det likevel til SO₂, og kobber løses selv om det er edlere enn hydrogen.',
     effekter: { lukt: 'stikkende, som en avbrent fyrstikk', form: 'bunnfall' }, fare: 'Varm konsentrert svovelsyre gir alvorlige etseskader, og SO₂ er giftig. Avtrekk.',
   }),
@@ -342,7 +352,7 @@ const svovelsyre: KineticReaction[] = [
   ...['glukose', 'fruktose'].map((q) => rx({
     id: `${q}-HNO3-kons`, navn: 'Sukker og konsentrert salpetersyre', type: ['redoks', 'organisk', 'gassutvikling'], stoich: { ['aq:' + q]: -1, 'aq:NO3-': -18, 'aq:H+': -12, 'aq:C2O4-2': 3, 'g:NO2': 18, H2O: 12 },
     rate: (x) => { const c = tot(x, 'aq:NO3-'); return c < 7 || cH(x) < 1 || x.T < 308 ? 0 : 1.5e-5 * x.n('aq:' + q) * Math.min((c / 14) ** 3, 1) * Math.min(x.arr(90), 1500); },
-    observasjon: 'Når blandingen varmes, begynner det å bruse, og det velter ut brun gass.', forklaring: 'Varm konsentrert salpetersyre er et sterkt oksidasjonsmiddel. Karbonkjeden i sukkeret deles, og hovedproduktet er oksalsyre. Slik ble oksalsyre framstilt første gang.', fare: 'NO₂ er svært giftig. Reaksjonen kan løpe løpsk. Avtrekk.',
+    observasjon: 'Det begynner å bruse, og det velter ut brun gass.', forklaring: 'Varm konsentrert salpetersyre er et sterkt oksidasjonsmiddel. Karbonkjeden i sukkeret deles, og hovedproduktet er oksalsyre. Slik ble oksalsyre framstilt første gang.', fare: 'NO₂ er svært giftig. Reaksjonen kan løpe løpsk. Avtrekk.',
   })),
   rx({
     id: 'NaBr-H2SO4-kons', navn: 'Bromid og konsentrert svovelsyre', type: ['redoks', 'gassutvikling'],

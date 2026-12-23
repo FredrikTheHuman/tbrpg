@@ -45,7 +45,7 @@ class Brann {
     let best = 0;
     for (const q of this.c.ting.values()) {
       if (q === this.t) continue; let y = -1, r = 0;
-      if (q.o.type === 'trefot') { y = q.object.position.y + 0.2085; r = 0.07; } else if (q.view && q.object.position.y > y0 && q.helning < 0.5) { y = q.object.position.y; r = q.radius; }
+      if (q.o.type === 'trefot' && !this.c.world.barn(q.id, 'topp').some((b) => b.type === 'leirtrekant')) { y = q.object.position.y + 0.2085; r = 0.07; } else if (q.view && q.object.position.y > y0 && q.helning < 0.5) { y = q.object.position.y; r = q.radius; }
       if (y > y0 + 0.008 && y < y0 + 0.24 && Math.hypot(q.object.position.x - p.x, q.object.position.z - p.z) < r && (best === 0 || y - y0 < best)) best = y - y0;
     }
     return best;

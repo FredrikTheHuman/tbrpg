@@ -3,14 +3,14 @@
  * og sier fra om det som skjer. All endring går gjennom do(action); step(dt) driver tiden.
  */
 import { Mixture } from '../chem/mixture.ts';
-import type { Analysis, ChemEvent, MixEnv, MixtureState, VesselVisual } from '../chem/types.ts';
-import { faregasser } from '../chem/tekst.ts';
+import type { Analysis, ChemEvent, Kar, MixEnv, MixtureState, VesselVisual } from '../chem/types.ts';
+import { faregasser, karslag } from '../chem/tekst.ts';
 import { startHandling, type Driver } from './actions.ts';
-import { erBeholder, hvile, klemmeRotY, profilAv, randvolum, standardStorrelse, utstyr } from './catalog.ts';
+import { erBeholder, erPropp, hvile, klemmeRotY, profilAv, randvolum, rRand, standardStorrelse, utstyr } from './catalog.ts';
 import { brennbart } from './catalog-ekstra.ts';
 import { halogenbalanse, losKretser } from './circuits.ts';
 import { oppfylt } from './conditions.ts';
-import { flyttGass, proppvolum, tetthet, tomtGlass } from './gasflow.ts';
+import { flyttGass, proppet, proppvolum, rennUt, tetthet, tomtGlass } from './gasflow.ts';
 import { add, ENHET, klem, qMul, qY, qZ, rot, type Quat } from './geom.ts';
 import { GRIPER, varm, type flater } from './heat.ts';
 import type { GlassProfile } from './profiles.ts';
@@ -22,6 +22,12 @@ import { overvak } from './sikkerhet.ts';
 import { klargjorStrom } from './strom-komponenter.ts';
 import { draKraner, filtrer } from './transfer.ts';
 import type { Action, Activity, Avlesning, Cond, EquipmentId, Journal, LabObject, ObjId, Pose, SlotDef, SlotVerden, Tube, Vec3, WorldEvent } from './types.ts';
+
+/** Lokk og propper regnes ikke med: et reagensrør med propp er fortsatt et rør, og en digel med lokk en digel. */
+function karAv(o: LabObject): Kar {
+  const p = profilAv(o);
+  return GRIPER.has(o.type) || !p || p.material === 'porselen' ? 'apen' : karslag(randvolum(o), Math.PI * (rRand(p) * 100) ** 2);
+}
 
 /** Flyktige størrelser per objekt. Lagres ikke, men regnes ut igjen etter hvert som tiden går. */
 export interface Rt {
@@ -259,11 +265,23 @@ export class World {
     for (const id of [o.id, f.id]) this.rt(id).aktivTil = this.t + 4;
     this.send({ type: 'objekt', hva: 'plassert', obj: o.id });
   }
+  /** Røret løftes opp av karet med åpningen ned. Uten propp renner væska tilbake i karet, og det kommer luft inn. */
+  loftOpp(o: LabObject): void {
+    const kar = this.objects.get(o.parent!.id), tett = proppet(this, o);
+    delete o.state.over; o.state.tett = !tett;
+    if (!tett && o.mix) rennUt(this, o as LabObject & { mix: Mixture }, kar as (LabObject & { mix: Mixture }) | undefined);
+  }
+  /** Tas proppen ut av et rør som holdes opp ned i lufta, renner væska ut. */
+  proppUt(o: LabObject): void {
+    const f = erPropp(o) && o.parent?.slot === 'munn' ? this.objects.get(o.parent.id) : undefined;
+    if (f?.mix && f.state.invertert && f.parent?.slot !== 'oppsamling') { rennUt(this, f as LabObject & { mix: Mixture }); f.state.tett = true; }
+  }
   los(o: LabObject, til: [number, number] | undefined, animert: boolean): void {
     const fra = this.worldPose(o.id), varI = o.parent?.slot;
+    if (varI === 'oppsamling') this.loftOpp(o); else this.proppUt(o);
     o.parent = undefined;
     delete o.state._nr; delete o.state.veltet;
-    if (varI === 'oppsamling' || (varI === 'munn' && o.state.invertert)) { o.state.tett = true; delete o.state.over; } // tommelen eller en glassplate holdes over åpningen
+    if (varI === 'munn' && o.state.invertert) o.state.tett = true; // åpningen peker ned, så den lette gassen blir i røret
     if (o.state.krok) o.state.krok = false;
     const [x, z] = til ?? ledigPlass(this, o, [fra.pos[0], fra.pos[2]]);
     o.pos = [x, 0, z];
@@ -438,7 +456,7 @@ export class World {
       const T0 = mix.state.T, lukk = tetthet(this, o);
       r.env = {
         Tamb: r.rom?.T ?? this.Tamb, pH2O: r.rom?.pH2O, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: Math.max(r.stir, (r.mem.ferskTil ?? -1) > this.t ? 0.5 : 0), capacity: GRIPER.has(o.type) ? 0.04 : (randvolum(o) - proppvolum(this, o)) / 1000,
-        opening: lukk.apning, surface: r.env.surface ?? 10, tent: r.tentTil > this.t, lys: Math.max(r.lys, 0.15), flameT: r.flameT,
+        opening: lukk.apning, surface: r.env.surface ?? 10, tent: r.tentTil > this.t, lys: 0.15 + r.lys, flameT: r.flameT, kar: r.env.kar ?? karAv(o),
         lufting: (r.mem.luftes ?? -1) > this.t ? r.mem.lufting : GRIPER.has(o.type) ? 60 : undefined, // gassen veksles når glasset svinges i hånda, og rundt et stykke i tanga er det alltid frisk luft
       };
       r.mem.lukket = lukk.type !== 'åpen';

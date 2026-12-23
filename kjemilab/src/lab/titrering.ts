@@ -5,7 +5,7 @@
 import type { Mixture } from '../chem/mixture.ts';
 import type { Driver } from './actions.ts';
 import { randvolum } from './catalog.ts';
-import { condObjekter, oppfylt, sett } from './conditions.ts';
+import { condObjekter, oppfylt, sett, type SettFarge } from './conditions.ts';
 import { avles, tall } from './instruments.ts';
 import { DRAPE, mottaker, slipp } from './transfer.ts';
 import type { Action, Activity, Cond, LabObject, ObjId } from './types.ts';
@@ -14,15 +14,35 @@ import { Avbrudd, type World } from './world.ts';
 type Beholder = LabObject & { mix: Mixture };
 
 /** Målestørrelsen i betingelsen og vinduet den skal inn i. Brukes til å merke at et smalt vindu ble hoppet over. */
-function maling(w: World, c: Cond, kolbe: LabObject, m: Mixture): { v: number | null; lo: number; hi: number } | null {
-  if (c.t === 'og' || c.t === 'eller') { for (const x of c.av) { const r = maling(w, x, kolbe, m); if (r) return r; } return null; }
+interface Maling { v: number | null; lo: number; hi: number; /** Fargen går utenom vinduet, så et hopp må regnes herfra. */ utenom?: boolean }
+/** Minste vinkel fra a til b på fargesirkelen, −180 til 180. */
+const vinkel = (a: number, b: number) => ((b - a + 540) % 360) - 180;
+/** `fra` er fargen før titreringen. Uten kulør i kravet måles metningen langs den: over null er startfargen, under null er den motsatte fargen, og null er fargeløst. */
+function maling(w: World, c: Cond, kolbe: LabObject, m: Mixture, fra: SettFarge): Maling | null {
+  if (c.t === 'og' || c.t === 'eller') { for (const x of c.av) { const r = maling(w, x, kolbe, m, fra); if (r) return r; } return null; }
   if (c.t === 'pH') return { v: m.pH, lo: c.op === '>' ? c.v : -Infinity, hi: c.op === '>' ? Infinity : c.v };
   if (c.t === 'temp') return { v: m.state.T - 273.15, lo: c.op === '>' ? c.C : -Infinity, hi: c.op === '>' ? Infinity : c.C };
-  if (c.t === 'farge' && c.hue && c.hue[0] <= c.hue[1]) { const f = sett(m.visual(w.lysvei(kolbe)), w.lysvei(kolbe), c.lag); return { v: f.metning > 0.03 ? f.hue : null, lo: c.hue[0], hi: c.hue[1] }; }
-  return null;
+  if (c.t !== 'farge') return null;
+  const f = sett(m.visual(w.lysvei(kolbe)), w.lysvei(kolbe), c.lag), farget = f.metning > 0.03 && f.hue !== null;
+  if (c.hue) {
+    const [a, b] = c.hue, rundt = a > b, halv = (rundt ? b + 360 - a : b - a) / 2, d = rundt && farget ? vinkel(a + halv, f.hue!) : 0; // et vindu over rødt går forbi 360°
+    const v = !farget || Math.abs(d) > 150 ? null : rundt ? d : f.hue, lo = rundt ? -halv : a, hi = rundt ? halv : b;
+    if (v === null || v < lo || v > hi || c.metningMax === undefined) return { v, lo, hi };
+    return { v: f.metning, lo: c.metningMin ?? 0, hi: c.metningMax };
+  }
+  if (c.metningMax !== undefined) {
+    const snudd = farget && fra.hue !== null && fra.metning > 0.03 ? Math.abs(vinkel(fra.hue, f.hue!)) : 0;
+    return { v: snudd > 90 ? -f.metning : f.metning, lo: c.metningMin ?? -c.metningMax, hi: c.metningMax, utenom: snudd > 60 && snudd < 120 && f.metning > c.metningMax };
+  }
+  return c.lyshetMin !== undefined && c.lyshetMax !== undefined ? { v: f.lyshet, lo: c.lyshetMin, hi: c.lyshetMax } : null;
 }
-const side = (x: { v: number | null; lo: number; hi: number } | null) => (!x || x.v === null ? 0 : x.v < x.lo ? -1 : x.v > x.hi ? 1 : 0);
+const side = (x: Maling | null) => (!x || x.v === null ? 0 : x.v < x.lo ? -1 : x.v > x.hi ? 1 : 0);
 
+/** Fargen i kolben før titreringen, i det laget betingelsen gjelder. */
+function startfarge(w: World, c: Cond, k: Beholder): SettFarge {
+  const lag = (x: Cond): 'polar' | 'upolar' | undefined => (x.t === 'farge' ? x.lag : x.t === 'og' || x.t === 'eller' ? x.av.map(lag).find((l) => l) : undefined);
+  return sett(k.mix.visual(w.lysvei(k)), w.lysvei(k), lag(c));
+}
 interface Prove { kolbe: Mixture; byr: Mixture; V: number }
 /** Leter seg fram på kopier, noen få prøver per kall så bildet ikke fryser. */
 class Endepunktsok {
@@ -32,12 +52,12 @@ class Endepunktsok {
   private forrige: Prove;
   private steg = 1;
   private sisteSide: number;
-  private w: World; private c: Cond; private o: Beholder; private maks: number;
+  private w: World; private c: Cond; private o: Beholder; private maks: number; private fra: SettFarge;
   constructor(w: World, c: Cond, o: Beholder, b: Beholder, maks: number) {
-    this.w = w; this.c = c; this.o = o; this.maks = maks;
+    this.w = w; this.c = c; this.o = o; this.maks = maks; this.fra = startfarge(w, c, o);
     this.n = { kolbe: o.mix.clone(), byr: b.mix.clone(), V: 0 };
     this.forrige = this.kopi(this.n);
-    this.sisteSide = side(maling(w, c, o, this.n.kolbe));
+    this.sisteSide = side(maling(w, c, o, this.n.kolbe, this.fra));
   }
   private kopi(p: Prove): Prove { return { kolbe: p.kolbe.clone(), byr: p.byr.clone(), V: p.V }; }
   /** Så langt er det trygt å titrere uten å passere omslaget. */
@@ -54,12 +74,12 @@ class Endepunktsok {
       let ok = this.sjekk(p);
       // Fargen må holde seg: en treg redoksreaksjon bruker opp overskuddet litt etter litt.
       for (let k = 0; ok && k < 6; k++) { p.kolbe.step(2.5, env); ok = this.sjekk(p); }
-      const s = side(maling(this.w, this.c, this.o, p.kolbe)), hoppet = !ok && s !== 0 && this.sisteSide !== 0 && s !== this.sisteSide;
+      const x = maling(this.w, this.c, this.o, p.kolbe, this.fra), s = side(x), hoppet = !ok && !x?.utenom && s !== 0 && this.sisteSide !== 0 && s !== this.sisteSide;
       if (ok || hoppet) {
         // Hoppes vinduet over selv med den minste tilsetningen, er endepunktet det første punktet på den andre siden.
         if (ok ? this.steg <= 0.0101 : this.steg <= 0.0006) { this.funnet = p.V; this.ferdig = true; return; }
         this.n = this.kopi(this.forrige); this.steg = this.steg > 0.5 ? 0.1 : this.steg > 0.05 ? 0.01 : this.steg > 0.005 ? 0.002 : 0.0005; // finere fra forrige trygge punkt
-      } else if (s !== 0) this.sisteSide = s;
+      } else if (x?.utenom) this.sisteSide = 0; else if (s !== 0) this.sisteSide = s;
     }
   }
 }
@@ -80,8 +100,8 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
   const kanProve = objekter.every((id) => id === k.id);
   const sok = kanProve ? new Endepunktsok(w, a.til, k, b, maks) : null;
   const magnet = () => w.rt(k.id).ror > 0;
-  const sidenNa = () => side(maling(w, a.til, k, k.mix));
-  let sisteSide = sidenNa(), passert = false;
+  const fra = startfarge(w, a.til, k), malNa = () => maling(w, a.til, k, k.mix, fra);
+  let sisteSide = side(malNa()), passert = false;
   let kort = false; // fargen viste seg å være forbigående, så det trengs en dråpe til
   let sistDrape = 0, holdt = 0, sistLogg = 0, etter = 0;
   act.data = { fase: 'raskt', mL: 0, endepunkt: null, kolbe: k.id };
@@ -97,8 +117,8 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
     const mal = sok ? (sok.funnet ?? sok.trygt) : V + 0.6, igjen = mal - V;
 
     // Omslaget kan være passert uten at fargen var innom vinduet. Da er denne dråpen endepunktet.
-    const s = sidenNa();
-    if (s !== 0) { if (sisteSide !== 0 && s !== sisteSide) passert = true; if (!passert) sisteSide = s; else if (s === sisteSide) passert = false; }
+    const na = malNa(), s = side(na);
+    if (na?.utenom) { sisteSide = 0; passert = false; } else if (s !== 0) { if (sisteSide !== 0 && s !== sisteSide) passert = true; if (!passert) sisteSide = s; else if (s === sisteSide) passert = false; }
     if (!kort && (oppfylt(w, a.til) || (passert && kanProve)) && (!sok || (sok.ferdig && (sok.funnet === null || igjen < 0.06)))) {
       settKran(b, 0); r.strom = 0; d.fase = 'venter';
       holdt += dt;
@@ -128,17 +148,17 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
     const naer = !!sok && igjen < 0.03;
     if (naer) { etter += 0.01; if (etter > 0.6) { settKran(b, 0); throw new Avbrudd(`Tilsatte ${tall(V, 2)} mL. Omslaget var ikke tydelig nok til å stoppe på.`); } }
     // Siste brøkdel av en dråpe skylles av spissen med litt vann i virkeligheten.
-    slipp(w, b, !sok ? DRAPE : naer ? forsiktig(w, a.til, k, b, sisteSide) : Math.min(DRAPE, igjen - 0.02));
+    slipp(w, b, !sok ? DRAPE : naer ? forsiktig(w, a.til, k, b, sisteSide, fra) : Math.min(DRAPE, igjen - 0.02));
     r.drypp++; w.lyd('drypp', b.id, 0.4); w.loggNa(); sistLogg = V;
     return false;
   }, slutt: () => { b.state.auto = false; b.state.kran = 0; } };
 }
 /** Den største av 0,01, 0,002 og 0,0005 mL som ikke bringer kolben forbi vinduet. */
-function forsiktig(w: World, c: Cond, k: Beholder, b: Beholder, fra: number): number {
+function forsiktig(w: World, c: Cond, k: Beholder, b: Beholder, fra: number, farge: SettFarge): number {
   const env = { ...w.miljo(k.id), stir: 0.8, tent: false };
   for (const v of [0.01, 0.002]) {
     const m = k.mix.clone(); m.merge(b.mix.clone().takeVolume(v, { medFast: true })); m.step(1.5, env);
-    const s = side(maling(w, c, k, m));
+    const s = side(maling(w, c, k, m, farge));
     if (oppfylt(w, c, { mix: { [k.id]: m } }) || s === 0 || fra === 0 || s === fra) return v;
   }
   return 0.0005;

@@ -6,8 +6,8 @@ import { molarMasse } from '../chem/formula.ts';
 import { substance } from '../chem/registry.ts';
 import { psat } from '../chem/thermo.ts';
 import type { Substance, SubstanceId } from '../chem/types.ts';
-import { kapasitet, profilAv, randvolum, rRand, utstyr } from './catalog.ts';
-import { DRAPE, hellI, mottaker, sol, tut } from './transfer.ts';
+import { erPropp, kapasitet, profilAv, randvolum, rRand, utstyr } from './catalog.ts';
+import { DRAPE, hellI, mottaker, sol, stralefarge, tut } from './transfer.ts';
 import { klem } from './geom.ts';
 import { tall } from './instruments.ts';
 import { gasstemperatur } from './rorvarme.ts';
@@ -40,7 +40,7 @@ export function slangeFra(w: World, ...ider: ObjId[]): { slange: Tube; mot: LabO
 
 export function tetthet(w: World, o: LabObject): Lukking {
   if (o.type === 'gassproyte') return { type: 'sprøyte', apning: 0 };
-  if (o.state.invertert && o.parent?.slot === 'oppsamling') return { type: 'omvendt', apning: 0 };
+  if (o.state.invertert && o.parent?.slot === 'oppsamling' && !proppet(w, o)) return { type: 'omvendt', apning: 0 };
   // Holdes opp ned over en flamme: varm, lett gass blir fanget, og bare overskuddet siver ut under kanten.
   if ((w.rt(o.id).mem.hette ?? -1) > w.t) return { type: 'åpen', apning: 0.3 };
   if (o.state.tett || o.state.kork) return { type: 'tett', apning: 0 };
@@ -50,6 +50,7 @@ export function tetthet(w: World, o: LabObject): Lukking {
   const p = profilAv(o), full = p ? Math.PI * (rRand(p) * 100) ** 2 : o.type === 'hoffmannapparat' ? 1 : 2;
   if (o.state.filterpapir) return { type: 'åpen', apning: 110 };
   const m = w.barn(o.id, 'munn')[0];
+  if (m?.type === 'propp') return { type: 'tett', apning: 0, propp: m };
   if (m?.type === 'gummipropp') {
     const s = slangeFra(w, m.id, o.id);
     if (s) return { type: 'slange', apning: 0, propp: m, slange: s.slange, mot: s.mot };
@@ -144,7 +145,7 @@ export function flyttGass(w: World, o: LabObject & { mix: Mixture }, ut: Gass, l
   const mL = gassmL(w, summer(g));
   glatt(mL);
   l.slange!.mLs = r.gassMLs;
-  const rest = lever(w, l.mot!, g, w.Tamb, dt);
+  const rest = lever(w, l.mot!, gjennomSlange(w, l.slange!, g), w.Tamb, dt);
   if (rest) for (const k in rest) o.mix.state.gas[k] = (o.mix.state.gas[k] ?? 0) + rest[k];
   if (rest && P > 1.35 * w.P) overtrykk(w, o, l, P);
 }
@@ -187,6 +188,18 @@ function stigOpp(w: World, fra: Beholder, til: Beholder, g: Gass): void {
 const LETTVEKT: Record<string, number> = {};
 
 /** Gass fra en slange inn i mottakeren. Returnerer det som ikke fikk plass. */
+/** En slange på 40 cm med 3 mm åpning rommer 2,8 mL. */
+const SLANGEVOLUM = (Math.PI * 0.15 ** 2 * 40) / 1000;
+/** En slange som ikke har vært brukt, er full av luft. Den hører til proppen, sprøyta eller lighteren den sitter på, og beholder gassen når den andre enden flyttes. */
+export function nySlange(w: World, kilde: LabObject): void { kilde.state.slangeluft ??= (w.P * SLANGEVOLUM) / (Rbar * w.Tamb); }
+/** Gassen skyver lufta i slangen foran seg. */
+export function gjennomSlange(w: World, slange: Tube, g: Gass): Gass {
+  const s = w.krev(slange.fra).state, n = summer(g), x = Math.min(n, (s.slangeluft as number) ?? 0); if (!(x > 0)) return g;
+  s.slangeluft -= x; const ut: Gass = {}, luft = romluft(w.Tamb, w.P);
+  for (const k in g) ut[k] = g[k] * (1 - x / n);
+  for (const k in luft) ut[k] = (ut[k] ?? 0) + (luft[k] / w.P) * x;
+  return ut;
+}
 export function lever(w: World, til: LabObject, g: Gass, T: number, dt: number): Gass | null {
   if (summer(g) <= 0) return null;
   if (til.type === 'gummipropp') { const f = til.parent && w.objekt(til.parent.id); return f ? lever(w, f, g, T, dt) : null; }
@@ -321,29 +334,57 @@ export function omvendt(w: World, o: Beholder): void {
   else if (dV < -1e-3 && kar.mix.volume > -dV + 200) { o.mix.merge(kar.mix.takeVolume(-dV)); w.endret(kar.id); w.endret(o.id); }
   if (V > cap) { slippUt(w, o, taGass(o.mix, summer(o.mix.state.gas) * (1 - cap / V))); w.meldSjelden('full', 30, 'info', 'Sylinderen er full av gass. Resten bobler ut under kanten.', o.id); }
 }
+/** Står det en tett gummipropp i åpningen? */
+export const proppet = (w: World, o: LabObject): boolean => w.barn(o.id, 'munn').some((b) => erPropp(b) && !b.state.apen);
+/** Et rør opp ned uten propp og uten væske under holder ikke på væska: den renner ut, og like mye luft kommer inn. Bare en film blir igjen på glasset. */
+export function rennUt(w: World, o: Beholder, kar?: Beholder): void {
+  const V = o.mix.volume - 0.05; if (!(V > 0.05)) return;
+  const g = o.mix.state.gas, luft = romluft(w.Tamb, w.P), farge = stralefarge(w, o.id).farge, gass = summer(g) - (g.H2O ?? 0) > 1e-5, ut = o.mix.takeVolume(V, { medFast: true });
+  for (const k in luft) g[k] = (g[k] ?? 0) + (luft[k] * V) / 1000 / (Rbar * w.Tamb);
+  o.mix.state.mem._luft = 1; o.mix.rt.stille = false; w.endret(o.id);
+  if (kar) hellI(w, kar, ut); else sol(w, w.worldPose(o.id).pos, V, farge);
+  const hva = `Væska i ${w.navnB(o)} renner ut${kar ? '' : ' på benken'}, og like mye luft kommer inn.`;
+  if (gass) w.meldSjelden('rennut', 20, 'info', `${hva} Vil du ha gassen uten luft, setter du i en propp mens åpningen er under væska.`, o.id); else if (!kar) w.meldSjelden('rennut', 20, 'advarsel', hva, o.id);
+}
 /** Oppsamlet gassvolum i en omvendt sylinder, mL. */
 export const oppsamlet = (o: LabObject) => Math.max(0, randvolum(o) - (o.mix?.volume ?? 0));
 
 /**
- * Temperaturen der væska som dampen blir til, koker. I hodet er dampen i likevekt med det kondensatet som renner tilbake langs glasset.
- * Kondensatet regnes som én fase: vann og alkohol med van Laar, og resten mot dem med ln γ = 0,9(1 − x)². Treffer azeotropene etyletanoat–etanol (71,8 °C) og etyletanoat–etanol–vann (70,2 °C) innen 1 °C, og etyletanoat–vann (70,4 °C) innen 3 °C.
+ * Damptrykkene over en væske med sammensetningen x, regnet som én fase: vann og alkohol med van Laar, og resten mot dem med ln γ = 0,9(1 − x)².
+ * Treffer azeotropene etyletanoat–etanol (71,8 °C) og etyletanoat–etanol–vann (70,2 °C) innen 1 °C, og etyletanoat–vann (70,4 °C) innen 3 °C.
  */
-function dampkokepunkt(g: Gass, P: number): number {
-  const polar: Gass = {}, andre: [Substance, number][] = []; let n = 0, na = 0;
-  for (const k in g) if (g[k] > 0) {
-    const s = substance.get(k); if (k !== 'H2O' && s?.fase !== 'l') continue;
-    n += g[k];
-    if (k === 'H2O' || s!.aq?.fri) polar[k] = g[k]; else { andre.push([s!, g[k]]); na += g[k]; }
+function overVaeska(x: Gass): (T: number) => Gass {
+  const polar: Gass = {}, andre: [string, Substance, number][] = []; let n = 0, na = 0;
+  for (const k in x) if (x[k] > 0) {
+    const s = substance.get(k)!; n += x[k];
+    if (k === 'H2O' || s.aq?.fri) polar[k] = x[k]; else { andre.push([k, s, x[k]]); na += x[k]; }
   }
+  const m = Mixture.fraDamp(polar, 25), xa = na / n, fw = (x.H2O ?? 0) / n;
+  return (T) => {
+    const p: Gass = {};
+    for (const d of damptrykk(m, T)) p[d.gass] = (p[d.gass] ?? 0) + d.p * (1 - xa) * Math.exp(0.9 * xa * xa);
+    for (const [k, s, q] of andre) p[k] = Math.min(1, (q / n) * Math.exp(0.9 * (1 - xa) ** 2) * Math.pow(12, fw * fw)) * psat(s, T);
+    return p;
+  };
+}
+/**
+ * Duggpunktet til dampen, K. Uten kolonne kommer dampen rett fra kolben, og på termometeret dugger det en væske som er i likevekt med den.
+ * Den væska har mindre av det flyktige enn dampen og koker derfor varmere enn destillatet. Finner x slik at dampen over x er y.
+ */
+export function duggpunkt(g: Gass, P: number): number {
+  const y: Gass = {}; let n = 0;
+  for (const k in g) if (g[k] > 0 && (k === 'H2O' || substance.get(k)?.fase === 'l')) { y[k] = g[k]; n += g[k]; }
   if (!(n > 0)) return 0;
-  const m = Mixture.fraDamp(polar, 25), xa = na / n, fw = (g.H2O ?? 0) / n; let a = 280, b = 520;
-  for (let i = 0; i < 14; i++) {
-    const T = (a + b) / 2; let p = 0;
-    for (const d of damptrykk(m, T)) p += d.p * (1 - xa) * Math.exp(0.9 * xa * xa);
-    for (const [s, q] of andre) p += Math.min(1, (q / n) * Math.exp(0.9 * (1 - xa) ** 2) * Math.pow(12, fw * fw)) * psat(s, T);
-    if (p < P) a = T; else b = T;
+  let x = { ...y }, T = 350;
+  for (let runde = 0; runde < 60; runde++) {
+    const trykk = overVaeska(x); let a = 280, b = 520, p: Gass = {}, T1 = T;
+    for (let i = 0; i < 24 && b - a > 0.01; i++) { p = trykk(T1); if (summer(p) < P) a = T1; else b = T1; T1 = i < 2 && runde ? (a === T1 ? a + 2 : b - 2) : (a + b) / 2; if (T1 <= a || T1 >= b) T1 = (a + b) / 2; }
+    p = trykk(T1); const sum = summer(p), ny: Gass = {}; let s = 0, avvik = Math.abs(T1 - T); T = T1;
+    for (const k in y) { const f = p[k] > 0 ? (y[k] / n) / (p[k] / sum) : 1; avvik = Math.max(avvik, Math.abs(f - 1)); ny[k] = x[k] * Math.sqrt(Math.min(100, f)); s += ny[k]; }
+    if (avvik < 0.01) break;
+    for (const k in ny) ny[k] /= s; x = ny;
   }
-  return (a + b) / 2;
+  return T;
 }
 const kondenserer = (k: SubstanceId) => { const s = substance.get(k); return k === 'H2O' || (!!s && s.fase === 'l' && (s.kp ?? 200) > 28); };
 
@@ -368,7 +409,7 @@ function kondenser(w: World, o: Beholder, bro: LabObject, g: Gass, dt: number): 
   // Termometeret i hodet viser damptemperaturen først når det strømmer nok damp forbi.
   rb.mem.mLs = (rb.mem.mLs ?? 0) + (mLs - (rb.mem.mLs ?? 0)) * Math.min(1, dt / 2);
   const strommer = damp > 0.5 * summer(g) && rb.mem.mLs > 1;
-  if (strommer && w.t >= (rb.mem.nesteKp ?? 0)) { rb.mem.kp = Math.min(o.mix.state.T, dampkokepunkt(g, w.P) || o.mix.state.T); rb.mem.nesteKp = w.t + 1; }
+  if (strommer && w.t >= (rb.mem.nesteKp ?? 0)) { rb.mem.kp = Math.min(o.mix.state.T, duggpunkt(g, w.P) || o.mix.state.T); rb.mem.nesteKp = w.t + 1; }
   const mal = strommer ? rb.mem.kp ?? o.mix.state.T : w.Tamb;
   rb.mem.T = (rb.mem.T ?? w.Tamb) + (mal - (rb.mem.T ?? w.Tamb)) * Math.min(1, dt / (mal > w.Tamb ? 4 : 40));
   const kjoler = w.barn(bro.id, 'kjoler')[0];

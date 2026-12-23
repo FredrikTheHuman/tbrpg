@@ -1,6 +1,6 @@
 /** Butan fra lighteren uten flamme: gjennom en slange til det den er koblet til, eller rett ut i rommet. */
 import { flammeNaer } from './heat.ts';
-import { lever, slangeFra } from './gasflow.ts';
+import { gjennomSlange, lever, slangeFra } from './gasflow.ts';
 import { anker, utstyr } from './catalog.ts';
 import { Rbar } from '../chem/gases.ts';
 import type { LabObject } from './types.ts';
@@ -29,7 +29,7 @@ function slipp(w: World, o: LabObject, dt: number): void {
     else w.meldSjelden('ut', 120, 'advarsel', 'Butan strømmer rett ut i rommet. Gassen er brannfarlig og tyngre enn luft. Fest en slange på tuten, eller slipp knappen.', o.id);
     return;
   }
-  const rest = lever(w, k.mot, { butan: n }, w.Tamb, dt)?.butan ?? 0, ut = n - rest;
+  const rest = lever(w, k.mot, gjennomSlange(w, k.slange, { butan: n }), w.Tamb, dt)?.butan ?? 0, ut = n - rest;
   s.brenselG = Math.max(0, s.brenselG - ut * M_BUTAN);
   k.slange.mLs = STROM * (ut / n);
 }

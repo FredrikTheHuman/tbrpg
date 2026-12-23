@@ -6,7 +6,7 @@
  *   hvert bilde: world.step(…); lab.oppdater(dt, fart); lab.tegn(dt);
  */
 import { Box3, Group, Vector3, type Object3D, type Scene } from 'three';
-import { hoydeAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
+import { hoydeAv, modellAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
 import type { LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
 import { heleBenken, utsnitt, type KameraHandling } from '../handbook/runner.ts';
@@ -112,7 +112,7 @@ export class LabScene {
     if (d.fase === 'slipp' || d.fase === 'avbrutt') { this.spokelse?.slutt(); this.spokelse = null; return; } if (!d.type) return;
     if (!this.spokelse) {
       const def = utstyr(d.type), o = { id: '_dra', type: d.type, storrelse: d.storrelse ?? def.standard ?? def.storrelser?.[0].id, pos: [0, 0, 0], rotY: 0, state: { ...def.state } } as LabObject, p = profilAv(o); let i: UtstyrInstans | null = null, vv: VesselView | null = null;
-      if (p) vv = new VesselView(p, { nokkel: `${o.type}/${o.storrelse ?? ''}` }); else i = this.kat.make(def.modell ?? d.type, o.state, { storrelse: o.storrelse }); const g = vv?.group ?? i!.object; this.benk.add(g); this.spokelse = { o: g, slutt: () => { g.removeFromParent(); vv?.dispose(); i?.dispose(); } };
+      if (p) vv = new VesselView(p, { nokkel: `${o.type}/${o.storrelse ?? ''}` }); else i = this.kat.make(modellAv(o), o.state, { storrelse: o.storrelse }); const g = vv?.group ?? i!.object; this.benk.add(g); this.spokelse = { o: g, slutt: () => { g.removeFromParent(); vv?.dispose(); i?.dispose(); } };
     }
     const b = this.benkPunkt(d.x, d.y), g = this.spokelse.o; g.visible = !!b; if (b) g.position.set(b[0], 0.03, b[1]);
   }

@@ -522,7 +522,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - `solsikkeolje` 200 mL til oljebad
 **Framgangsmåte → observasjon.**
 1. Hell 100 mL rødvin og tre kokesteiner i rundkolben. Sett sammen apparatet og slå på kjølevannet nederst i kjøleren. → Mørkerød væske.
-2. Varm til koking. → Koker ved ca. **91–92 °C**, ikke ved 78 °C. Damptemperaturen øverst stiger brått til 80–85 °C når dampen når fram, og videre til 86–90 °C etter 20 mL.
+2. Varm til koking. → Koker ved ca. **91–92 °C**, ikke ved 78 °C. Damptemperaturen øverst stiger brått til ca. 92 °C når dampen når fram, og videre til ca. 97 °C etter 20 mL. Uten kolonne er den nesten lik temperaturen i kolben (duggpunktet til dampen).
 3. Samle de første 10 mL i målesylinder 1 og de neste 10 mL i målesylinder 2. → Klare, fargeløse dråper. Kokepunktet i kolben kryper oppover (94 °C etter 10 mL, 97 °C etter 20 mL).
 4. Stopp etter 20 mL. → Vinen i kolben er fortsatt rød.
 5. Hell 2 mL fra hver sylinder i en skål og tenn på. → Fraksjon 1 brenner med blå, nesten usynlig flamme. Fraksjon 2 brenner dårligere eller ikke i det hele tatt.

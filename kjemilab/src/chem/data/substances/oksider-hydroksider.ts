@@ -332,7 +332,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'Fe(OH)3', formula: 'Fe(OH)3', navn: 'jern(III)hydroksid', cas: '1309-33-7', fase: 's', klasse: ['base'],
     trivial: ['nyfelt rust', 'myrmalm'], synonymer: ['iron(III) hydroxide', 'ferric hydroxide', 'ferrihydrite'], tetthet: 3.4, Hf: -833,
-    aq: { stoich: { 'Fe+3': 1, 'H+': -3 }, h2o: 3, logK: 4.89, dH: -73.4 }, farge: '#9a4a1c', bands: [{ nm: 330, eps: 2000, fwhm: 150 }], former: ['bunnfall', 'pulver'], ghs: [],
+    aq: { stoich: { 'Fe+3': 1, 'H+': -3 }, h2o: 3, logK: 4.89, dH: -73.4, tregUnder: 5 }, farge: '#9a4a1c', bands: [{ nm: 330, eps: 2000, fwhm: 150 }], former: ['bunnfall', 'pulver'], ghs: [],
     beskrivelse: 'Rustbrunt, geléaktig bunnfall. Felles allerede i svakt sur løsning og er hovedstoffet i nydannet rust.', paaHylla: true,
   },
   {

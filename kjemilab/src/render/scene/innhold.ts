@@ -5,7 +5,7 @@ import type { Kabler } from './kabler.ts';
 import type { Ting } from './ting.ts';
 
 /** Lange, enkle former. Alt annet (spiraler, papir, tenger) finnes ved å lete i dybdebildet. */
-const ENKLE = new Set(['glasstav', 'termometer', 'temperatursensor', 'phelektrode', 'konduktivitetsmaler', 'spatel', 'rorermagnet', 'pipette', 'drapeteller', 'flammetrad', 'treflis', 'lakmuspapir', 'phpapir']);
+const ENKLE = new Set(['glasstav', 'termometer', 'temperatursensor', 'phelektrode', 'konduktivitetsmaler', 'spatel', 'rorermagnet', 'pipette', 'pipette_liten', 'drapeteller', 'flammetrad', 'treflis', 'lakmuspapir', 'phpapir']);
 const rot = new Matrix4(), _p = new Vector3();
 const SALTBRO: Stykke[] = [-0.05, 0.05].map((x) => ({ a: new Vector3(x, 0, 0), b: new Vector3(x, 0.07, 0), ra: 0.005, rb: 0.005, farge: [1, 1, 1] as const, slag: Slag.glass }));
 

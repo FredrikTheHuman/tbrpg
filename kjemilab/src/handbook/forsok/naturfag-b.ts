@@ -19,7 +19,8 @@ const BLASTEIN: Forsok = {
     { type: 'vekt', navn: 'Vekt som viser 0,01 g' },
     { type: 'digel', navn: 'Porselensdigel' },
     { type: 'digeltang', navn: 'Digeltang' },
-    { type: 'trefot', navn: 'Trefot med trådnett' },
+    { type: 'trefot', navn: 'Trefot' },
+    { type: 'leirtrekant', navn: 'Leirtrekant' },
     { type: 'bunsenbrenner', navn: 'Bunsenbrenner' },
     { type: 'lighter', navn: 'Lighter' },
     { type: 'glasstav', navn: 'Glasstav' },
@@ -35,7 +36,7 @@ const BLASTEIN: Forsok = {
     tekst: [
       'Bruk vernebriller. Krystallene kan sprute når vannet går ut, så ikke bøy deg over digelen.',
       'Kobbersulfat kan gi alvorlig øyeskade og er farlig å svelge. Vask hendene etterpå.',
-      'En varm digel ser akkurat ut som en kald. Bruk digeltang, og la den kjølne på trådnettet.',
+      'En varm digel ser akkurat ut som en kald. Bruk digeltang, og la den kjølne i leirtrekanten.',
       'Hold flammen lav. Blir pulveret svart, har det vært for varmt, og det kan ha kommet giftig svoveltrioksid. Slukk da brenneren og luft ut.',
     ],
     vernebriller: true,
@@ -43,6 +44,8 @@ const BLASTEIN: Forsok = {
   },
   oppsett: [
     { a: 'ta-fram', type: 'trefot', id: 'trefot', at: [0, 0] },
+    { a: 'ta-fram', type: 'leirtrekant', id: 'trekant' },
+    { a: 'plasser', id: 'trekant', i: 'trefot' },
     { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner', state: { gass: 0.14, luft: 0.6 } },
     { a: 'plasser', id: 'brenner', i: 'trefot', slot: 'under' },
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.3, 0] },
@@ -76,10 +79,10 @@ const BLASTEIN: Forsok = {
       ],
     },
     {
-      tekst: 'Sett digelen på trådnettet, og tenn brenneren med lav flamme. Rør forsiktig med glasstaven mens du varmer.',
+      tekst: 'Sett digelen i leirtrekanten, og tenn brenneren med lav flamme. Rør forsiktig med glasstaven mens du varmer.',
       tips: 'Skru gassen lavt. Med stor flamme spruter krystallene ut av digelen, og da blir massen feil.',
       handlinger: [
-        { a: 'plasser', id: 'digel', i: 'trefot', slot: 'topp' },
+        { a: 'plasser', id: 'digel', i: 'trekant' },
         { a: 'kamera', mot: ['trefot', 'digel'], avstand: 0.62, vinkel: [8, 26] },
         { a: 'tenn', id: 'brenner' },
         { a: 'rør', id: 'digel', s: 15 },
@@ -112,7 +115,7 @@ const BLASTEIN: Forsok = {
       ],
     },
     {
-      tekst: 'La digelen kjølne på trådnettet til du kan holde hånda tett inntil den. Sett den på vekta og les av.',
+      tekst: 'La digelen kjølne i leirtrekanten til du kan holde hånda tett inntil den. Sett den på vekta og les av.',
       tips: 'Ikke vei en varm digel. Den varme lufta stiger og løfter litt, så vekta viser for lite. La den heller ikke stå lenge, for det hvite pulveret suger til seg fuktighet fra lufta.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'trefot'], vinkel: [0, 20] },
@@ -278,12 +281,12 @@ const RODVIN: Forsok = {
         { a: 'les-av', id: 'termometer', navn: 'Damptemperatur ved første mL' },
         { a: 'les-av', id: 'oljeterm', navn: 'Temperatur i oljen' },
       ],
-      observer: 'Termometeret i hodet stiger brått når dampen når fram, og viser litt over 80 °C. Selve vinen i kolben koker ved litt over 91 °C, ikke ved 78 °C. Det dugger i kjøleren, og klare dråper renner ut.',
+      observer: 'Termometeret i hodet stiger brått når dampen når fram, og viser omtrent 92 °C, nesten det samme som i vinen som koker. Det står ikke på 78 °C, for dampen er en blanding av etanol og vann. Det dugger i kjøleren, og klare dråper renner ut.',
       ferdig: { t: 'volum', obj: 'sylinder1', op: '>', mL: 0.8 },
       forvent: [
         { hva: 'Vinen begynner å koke ved 91,5 ± 1 °C', c: { t: 'og', av: [{ t: 'temp', obj: 'kolbe', op: '>', C: 90.5 }, { t: 'temp', obj: 'kolbe', op: '<', C: 92.7 }] } },
         { hva: 'Vinen koker', c: { t: 'hendelse', id: 'koking', obj: 'kolbe' } },
-        { hva: 'Dampen har nådd termometeret', c: { t: 'maler', obj: 'termometer', min: 78, max: 95 } },
+        { hva: 'Dampen har nådd termometeret', c: { t: 'maler', obj: 'termometer', min: 89, max: 95 } },
         { hva: 'Oljen er under 140 °C', c: { t: 'maler', obj: 'oljeterm', min: 100, max: 140 } },
       ],
     },
@@ -317,7 +320,7 @@ const RODVIN: Forsok = {
         { a: 'løsne', id: 'sylinder2', til: [0.36, 0.1] },
         { a: 'plasser', id: 'vin', i: 'kjoler' },
       ],
-      observer: 'Fraksjon 2 ser helt lik ut som fraksjon 1. Vinen i kolben er like rød som før, men den koker nå ved omtrent 97 °C.',
+      observer: 'Fraksjon 2 ser helt lik ut som fraksjon 1. Vinen i kolben er like rød som før, men den koker nå ved omtrent 97 °C. Termometeret i hodet har fulgt med opp.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'sylinder2', op: '>', mL: 8 }, { t: 'tilstand', obj: 'plate', felt: 'varme', verdi: 0 }] },
       forvent: [
         { hva: 'Fraksjon 2 er svakere enn fraksjon 1', c: { t: 'og', av: [{ t: 'kons', obj: 'sylinder2', ref: 'aq:etanol', op: '>', v: 5 }, { t: 'kons', obj: 'sylinder2', ref: 'aq:etanol', op: '<', v: 7.8 }] } },
@@ -625,10 +628,11 @@ const SALTSAND: Forsok = {
         { a: 'filtrer', fra: 'blanding', trakt: 'trakt' },
         { a: 'vent', til: { t: 'volum', obj: 'filtrat', op: '>', mL: 28 }, maks: 300 },
       ],
-      observer: 'Filtratet er helt klart. Sanden blir liggende i filteret.',
+      observer: 'Filtratet er helt klart. Sanden blir liggende i filteret, men litt henger igjen i begerglasset.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'filtrat', op: '>', mL: 22 }, { t: 'fast', obj: 'trakt', sub: 'SiO2', minG: 4 }] },
       forvent: [
-        { hva: 'Sanden ligger i filteret', c: { t: 'fast', obj: 'trakt', sub: 'SiO2', minG: 4.9 } },
+        // Litt sand henger igjen på glassveggen til glasset skylles i neste steg.
+        { hva: 'Det meste av sanden ligger i filteret', c: { t: 'fast', obj: 'trakt', sub: 'SiO2', minG: 4.7 } },
         { hva: 'Det er ingen sand i filtratet', c: { t: 'mol', obj: 'filtrat', ref: 's:SiO2', op: '<', v: 1e-6 } },
         { hva: 'Filtratet er klart og fargeløst', c: { t: 'farge', obj: 'filtrat', metningMax: 0.02, lyshetMin: 0.97 } },
       ],

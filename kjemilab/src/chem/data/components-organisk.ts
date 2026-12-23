@@ -76,6 +76,7 @@ export const COMPONENTS_ORGANISK: ComponentDef[] = [
   { id: 'polyfenolbrun-', formula: 'C29H23O12', charge: -1, navn: 'brune garvestoffer', Hf: -2095, lambda0: 20, bands: [{ nm: 380, eps: 14000, fwhm: 110 }, { nm: 460, eps: 6500, fwhm: 120 }, { nm: 540, eps: 1300, fwhm: 130 }] },
   // λ og ε for betanin og betalamsyre: Schwartz og von Elbe, J. Agric. Food Chem. 28 (1980) 540; Stintzing og Carle, Trends Food Sci. Technol. 15 (2004) 19
   { id: 'betanin-2', formula: 'C24H24N2O13', charge: -2, navn: 'betanin (rødfiolett form)', Hf: -2290, lambda0: 50, bands: [{ nm: 546, eps: 58000, fwhm: 88 }, { nm: 600, eps: 6000, fwhm: 70 }] },
+  { id: 'antocyaninkalkon-', formula: 'C33H41O22', charge: -1, navn: 'antocyanin (åpnet av base, gul)', Hf: -3290, lambda0: 20, bands: [{ nm: 388, eps: 26000, fwhm: 90 }] },
   { id: 'betalamat-', formula: 'C9H8NO5', charge: -1, navn: 'betalamation (gul)', Hf: -1000, lambda0: 30, bands: [{ nm: 424, eps: 24000, fwhm: 80 }] },
   { id: 'cyklodopaglukosid', formula: 'C15H19NO9', charge: 0, navn: 'cyklo-dopa-glukosid', Hf: -1580 },
   // λ og ε for kurkumin: Tønnesen og Karlsen, Z. Lebensm. Unters. Forsch. 180 (1985) 402

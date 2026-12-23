@@ -2,7 +2,7 @@
 import type { Mixture } from '../chem/mixture.ts';
 import { psatVann, Rbar } from '../chem/gases.ts';
 import { randvolum } from './catalog.ts';
-import { lever, slangeFra } from './gasflow.ts';
+import { gjennomSlange, lever, slangeFra } from './gasflow.ts';
 import type { LabObject } from './types.ts';
 import type { World } from './world.ts';
 
@@ -32,7 +32,7 @@ export function armgass(w: World, dt: number): void {
       if (s) { // gassen blandes med lufta i armen på veien ut
         const f = Math.min(1, over / n), ut: Record<string, number> = {}; for (const k in g) { ut[k] = g[k] * f; g[k] -= ut[k]; }
         s.slange.mLs = (over * Rbar * w.Tamb * 1000) / w.P / dt;
-        const rest = lever(w, s.mot, ut, w.Tamb, dt); if (rest) for (const k in rest) g[k] += rest[k];
+        const rest = lever(w, s.mot, gjennomSlange(w, s.slange, ut), w.Tamb, dt); if (rest) for (const k in rest) g[k] = (g[k] ?? 0) + rest[k];
       }
       if (P > 1.35 * w.P) {
         w.los(p, undefined, true); delete alle[arm]; w.lyd('smell', v.id, 0.6);

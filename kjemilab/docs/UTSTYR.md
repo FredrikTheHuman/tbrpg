@@ -47,7 +47,7 @@ Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksport
 | phelektrode | pH-elektrode | spiss, kabel |
 | konduktivitetsmaler | Ledningsevnemåler | display, spiss, kabel |
 | multimeter | Multimeter | display, pluss, minus |
-| stromforsyning | Strømforsyning 0–12 V | display, pluss, minus, bryter |
+| stromforsyning | Strømforsyning 0–15 V | display, pluss, minus, bryter |
 | elektrode | Elektrodestang (materiale = state.sub: Cu, Zn, C, Pt, Fe, Ag, Pb, Ni, Mg, Al) | klemme, bunn |
 | saltbro | Saltbro (KNO3) | venstre, hoyre |
 | lyspaere | Lyspære i sokkel | pluss, minus, lys |

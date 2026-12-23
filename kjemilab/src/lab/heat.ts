@@ -5,7 +5,7 @@
 import type { Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
 import { anker, hoydeAv, profilAv, tommasse, utstyr } from './catalog.ts';
-import { avstandXZ, klem } from './geom.ts';
+import { avstandXZ, klem, qInv, rot, sub } from './geom.ts';
 import { brennMat, matflamme, MATBRENSEL } from './mat.ts';
 import { badRundt } from './nedsenk.ts';
 import { heightAt, profileRadius, type GlassProfile } from './profiles.ts';
@@ -179,9 +179,18 @@ export function varm(w: World, dt: number): void {
   plater(w, dt, geo);
   bad(w, dt, beholdere, geo);
   for (const o of w.objects.values()) if (o.type === 'uvlampe' && o.state.pa) {
-    const l = w.worldPose(o.id).pos;
-    for (const b of beholdere) { const d = Math.hypot(...w.worldPose(b.id).pos.map((v, i) => v - l[i])); if (d < 0.5) w.rt(b.id).lys = Math.max(w.rt(b.id).lys, klem(1.6 - d / 0.3, 0.1, 1)); }
+    const l = w.worldPose(o.id), inv = qInv(l.quat);
+    for (const b of beholdere) w.rt(b.id).lys += uvstyrke(rot(inv, sub(w.verdenspunkt(b.id, [0, 0.02, 0]), l.pos)));
   }
+}
+
+/**
+ * Lyset fra UV-lampa i et punkt i koordinatene til lampa, 1 når glasset står 10 cm rett foran røret. Røret er en jevn strek på 20 cm, så lyset avtar som 1/r
+ * tett på og 1/r² langt unna: 0,3 ved 20 cm og 0,05 ved en halv meter.
+ */
+export function uvstyrke(p: Vec3): number {
+  const L = 0.1, r = Math.max(0.03, Math.hypot(p[1] - anker('uvlampe', 'lys')[1], p[2]));
+  return Math.min(2, (0.1 / (r * (Math.PI / 2))) * (Math.atan((L - p[0]) / r) + Math.atan((L + p[0]) / r)));
 }
 
 /** Badet et klemt glass henger nede i. Slås opp på nytt hvert halve sekund. */
@@ -237,9 +246,12 @@ function brennere(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater
     const b = treff.o as Beholder, r = w.rt(b.id), p = profilAv(b), g = geo.get(b.id), T = b.mix.state.T;
     r.aktivTil = w.t + 3;
     if (!p || !g) { r.heatW += (GRIPER.has(b.type) ? Math.max(0.004, 80 * iTanga(b)) : 0.004) * (f.T - T) * (f.type === 'blå' ? 2 : 1.2); r.flameT = f.T; r.tentTil = w.t + 0.3; continue; } // midt i flammen
-    if (treff.gap > f.h * 1.6 && f.W < 300) w.meldSjelden(`lavflamme:${b.id}`, 300, 'info', 'Flammen når ikke opp til glasset, så det meste av varmen går forbi. Heng glasset i en stativklemme eller stativring, og senk det til like over flammen.', b.id);
-    const nett = b.parent && w.objekt(b.parent.id)?.type === 'trefot' && b.type !== 'digel';
-    const R = g.R + 0.5, A = (b.type === 'digel' ? 1.3 * hele(p) : Math.PI * R * R + 0.25 * g.side) * 1e-4;
+    const trefot = !!b.parent && w.objekt(b.parent.id)?.type === 'trefot', nett = trefot, mb = w.rt(o.id).mem;
+    // Har flammen nådd opp til det samme glasset før, er den skrudd ned med vilje. Det gjelder også en gassflamme under en trefot, for med full gass når den opp.
+    if (treff.gap <= f.h * 1.6) mb.naadde = b.id;
+    else if (f.W < 300 && !(trefot && o.type === 'bunsenbrenner') && mb.naadde !== b.id) w.meldSjelden(`lavflamme:${b.id}`, 300, 'info', 'Flammen når ikke opp til glasset, så det meste av varmen går forbi. Heng glasset i en stativklemme eller stativring, og senk det til like over flammen.', b.id);
+    if (nett && b.type === 'digel') w.meldSjelden(`digelnett:${b.id}`, 600, 'info', 'Trådnettet tar av for flammen, så digelen blir ikke rødglødende. Skal den bli det, legger du en leirtrekant på trefoten i stedet og setter digelen i den.', b.id);
+    const R = g.R + 0.5, A = (b.type === 'digel' && !nett ? 1.3 * hele(p) : Math.PI * R * R + 0.25 * g.side) * 1e-4;
     const avst = Math.exp(-Math.max(0, treff.gap - f.h * 0.9) / 0.07) * (f.W < 60 ? 0.75 : 1);
     const spredt = Math.min(1, f.W / 700 + 0.12); // en liten flamme dekker ikke hele bunnen
     if (f.type === 'gul' && !nett) b.state.sot = Math.min(1, (b.state.sot ?? 0) + dt / 40);

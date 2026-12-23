@@ -149,7 +149,7 @@ const BUTAN: Forsok = {
   ],
   feilkilder: [
     'Vekta viser bare 0,01 g, og det er masseforskjellen vi trenger. Dette er den største usikkerheten.',
-    'Lufta som var i slangen, kommer inn i sylinderen i den første målingen. En kort slange rommer et par milliliter.',
+    'Slangen er full av luft første gang, omtrent 3 mL, og den lufta kommer først inn i sylinderen. Det endrer ikke svaret, for like mye butan blir igjen i slangen, og volumet blir det samme. Men blir slangen med på vekta, regner du med gass som aldri kom ut.',
     'Gassen er kald når den kommer ut. Leser du av med en gang, er volumet for lite.',
     'Bobler som slipper utenom åpningen, eller luft i sylinderen fra starten.',
   ],

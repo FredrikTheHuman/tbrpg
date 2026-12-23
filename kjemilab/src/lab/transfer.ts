@@ -1,7 +1,7 @@
 /** Flytting av væske: helling, søl, kraner og filtrering. */
 import type { Mixture } from '../chem/mixture.ts';
 import type { RGB } from '../chem/types.ts';
-import { anker, hoydeAv, kapasitet, profilAv, rRand, randvolum, utstyr } from './catalog.ts';
+import { anker, erPropp, hoydeAv, kapasitet, profilAv, rRand, randvolum, utstyr } from './catalog.ts';
 import { avstandXZ, klem } from './geom.ts';
 import { fangkar } from './overlop.ts';
 import type { LabObject, ObjId, Vec3 } from './types.ts';
@@ -112,7 +112,7 @@ export function draKraner(w: World, dt: number): void {
     const r = w.rt(o.id), q = kranstrom(o);
     r.strom = q;
     if (q <= 0) continue;
-    if (o.type === 'skilletrakt' && w.barn(o.id, 'munn').some((b) => b.type === 'gummipropp' && !b.state.apen)) {
+    if (o.type === 'skilletrakt' && w.barn(o.id, 'munn').some((b) => erPropp(b) && !b.state.apen)) {
       r.strom = 0;
       w.meldSjelden('undertrykk', 20, 'info', 'Det renner ikke fordi det blir undertrykk. Ta av proppen øverst først.', o.id);
       continue;
@@ -128,7 +128,7 @@ export function draKraner(w: World, dt: number): void {
 }
 
 /** Væske som blir hengende i papiret og bunnfallet. */
-const holdtIgjen = (o: Beholder) => {
+export const holdtIgjen = (o: Beholder): number => {
   let cm3 = 0;
   for (const v of fastVolum(o)) cm3 += v;
   return (o.type === 'buchnertrakt' && o.state.vakuum ? 0.15 : 0.6) + (o.type === 'buchnertrakt' ? 0.1 : 0.45) * cm3;

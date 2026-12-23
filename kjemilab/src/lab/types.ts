@@ -19,6 +19,8 @@ export type Tag =
   | 'papir' | 'kjøler' | 'strøm' | 'magnet' | 'bad' | 'skive' | 'flaske'
   /** Festes på stativstanga. */
   | 'klemme'
+  /** Leirtrekant, trykklype, løftebord, og blyant og linjal. */
+  | 'trekant' | 'klype' | 'løft' | 'skrivesak'
   /** Destillasjonshode. */
   | 'bro'
   /** Kan stå rett på trådnettet, plata eller vekta uten å velte. */
@@ -79,6 +81,8 @@ export interface EquipmentDef {
   masse?: number | ((o: LabObject) => number);
   /** Navn på 3D-modell for alt som ikke er rotasjonssymmetrisk glass (render/equipment). */
   modell?: string;
+  /** Egen 3D-modell for enkelte størrelser: { lang: 'pinsett_lang' }. Bruk modellAv(o) fra lab/catalog.ts. */
+  modeller?: Record<string, string>;
   /** 3D-modell av lokket på en beholder med `profil`. Tegnes på kanten når state.lokk er sann. */
   lokkmodell?: string;
   /** Små beholdere som sitter fast i denne: lages, flyttes og fjernes sammen med den, med id `<id>_1`, `<id>_2` … i sporene bronn1, bronn2 … */
@@ -158,8 +162,8 @@ export type Action =
   | { a: 'tilsett'; til: ObjId; hva: Reagens; metode?: 'hell' | 'skje' | 'pipette' | 'dråpeteller' | 'pinsett'; varighet?: number }
   /** Hell over. mL utelatt = alt. For et tørt pulver er mL volumet av selve stoffet. fast: om bunnfallet skal bli med (default: svevende følger med). */
   | { a: 'hell'; fra: ObjId; til: ObjId; mL?: number; varighet?: number; dekanter?: boolean; /** Løft over filterpapiret med alt som ligger på det, mellom en trakt og et urglass. Uten dette skrapes stoffet av papiret. */ medPapir?: boolean }
-  /** Pipettér et nøyaktig volum. */
-  | { a: 'pipetter'; fra: ObjId; til: ObjId; mL: number; /** Plass på startlinja (0..1) når målet er kromatografipapir. */ x?: number }
+  /** Pipettér et nøyaktig volum. Med dråpepipette (alltid til kyvetter) blir volumet omtrentlig. */
+  | { a: 'pipetter'; fra: ObjId; til: ObjId; mL: number; med?: 'dråpepipette'; /** Plass på startlinja (0..1) når målet er kromatografipapir. */ x?: number }
   /** Kran på byrette/skilletrakt: 0..1. */
   | { a: 'kran'; id: ObjId; apning: number }
   /** Titrer til betingelsen er nådd (automatisk sakte nær slutten). */
@@ -172,7 +176,7 @@ export type Action =
   | { a: 'tenn'; id: ObjId }                                    // brenner, lys, flis
   | { a: 'slukk'; id: ObjId }
   /** Før flis/flamme/papir/tråd til åpningen eller ned i. */
-  | { a: 'test'; verktoy: ObjId; i: ObjId; hvor?: 'munning' | 'væske' | 'flamme'; s?: number; /** Hofmann-apparatet: hvilken gass (utelatt: flamme til H2, glødende flis til O2). U-rør: hvilken arm papiret holdes i (utelatt: venstre). */ arm?: 'H2' | 'O2' | 'venstre' | 'hoyre' }
+  | { a: 'test'; verktoy: ObjId; i: ObjId; hvor?: 'munning' | 'væske' | 'flamme'; s?: number; /** Glass over et lys: stoppeklokka en annen starter når glasset er på plass, og stopper når flammen slukner. */ klokke?: ObjId; /** Hofmann-apparatet: hvilken gass (utelatt: flamme til H2, glødende flis til O2). U-rør: hvilken arm papiret holdes i (utelatt: venstre). */ arm?: 'H2' | 'O2' | 'venstre' | 'hoyre' }
   | { a: 'filtrer'; fra: ObjId; trakt: ObjId; }
   | { a: 'koble'; fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-';
       /** Navngitt kontakt fra EquipmentDef.kontakter. Går foran polFra/polTil. Utelatt: første ledige. */ kontaktFra?: string; kontaktTil?: string }

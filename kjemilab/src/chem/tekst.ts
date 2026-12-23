@@ -1,9 +1,10 @@
 /** Norske tekster om det som skjer: fargenavn, netto ioneligninger og hendelsestekster. */
-import type { Ref, RGB, Substance } from './types.ts';
+import type { Kar, Ref, RGB, Substance } from './types.ts';
 import type { ChemDb, StoffInfo } from './db.ts';
 import type { Losning, System } from './solver.ts';
 import { forkort, lagLigning as raaLigning } from './ligning.ts';
 import { hexToLinear, LAMBDA, linearToSrgb, transmittedRGB } from './spectra.ts';
+import { GJENNOM } from './synlig.ts';
 
 /** Navnet uten forklaringen i parentes bak: «fenolftalein (fargeløs lakton)» heter fenolftalein i en melding. Romertall og ladning hører til navnet. */
 export const artsnavn = (navn: string): string => navn.replace(/^løst /, '').replace(/ \([^()]*\p{L}{3}[^()]*\)$/u, '');
@@ -44,25 +45,25 @@ function kulor(c: RGB): { h: number; mx: number } {
   return { mx, h: d < 1e-4 ? 0 : 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) };
 }
 /**
- * Fargenavn for en gjennomsiktig løsning med absorbansspekteret A (per cm), sett i et begerglass (5 cm). Er den så mørk at kuløren er borte,
+ * Fargenavn for en gjennomsiktig løsning med absorbansspekteret A (per cm), sett gjennom cm væske (5 cm i et begerglass). Er den så mørk at kuløren er borte,
  * avgjør et tynnere lag: slik ser man det når man holder glasset opp mot lyset.
  */
-export function vaeskefarge(A: ArrayLike<number>): string {
-  const c = transmittedRGB(A, 5), mn = Math.min(c[0], c[1], c[2]), { h, mx } = kulor(c);
-  if (mn > 0.8) return 'fargeløs';
+export function vaeskefarge(A: ArrayLike<number>, cm = 5): string {
+  const c = transmittedRGB(A, cm), mn = Math.min(c[0], c[1], c[2]), { h, mx } = kulor(c);
+  if (mn > GJENNOM) return 'fargeløs';
   let navn = fargenavn(c).navn;
-  if (navn === 'hvit') return 'svakt ' + fargenavn(transmittedRGB(A, 20)).navn.replace('lys ', '');
-  let kul = h, vei = 5;
-  while (navn === 'svart' && vei > 0.05) { vei /= 3; const t = transmittedRGB(A, vei); navn = fargenavn(t).navn; kul = kulor(t).h; }
+  if (navn === 'hvit') return 'svakt ' + fargenavn(transmittedRGB(A, 4 * cm)).navn.replace('lys ', '');
+  let kul = h, vei = cm;
+  while (navn === 'svart' && vei > 0.01 * cm) { vei /= 3; const t = transmittedRGB(A, vei); navn = fargenavn(t).navn; kul = kulor(t).h; }
   if (/svart|grå/.test(navn)) return navn;
   const varm = kul < 40 || kul >= 340, metning = 1 - Math.sqrt(mn / Math.max(c[0], c[1], c[2], 1e-9));
-  if (varm && (metning > 0.5 || vei < 5)) {
+  if (varm && (metning > 0.5 || vei < cm)) {
     // Et bånd i ultrafiolett med hale inn i det synlige (jod, brom, dikromat, jern(III)) gir gult, oransje og brunt. Rødt krever et bånd i blågrønt.
     let topp = 0; for (let i = 1; i < A.length && LAMBDA[i] < 600; i++) if (A[i] > A[topp]) topp = i;
     if (LAMBDA[topp] < 440) return mx > 0.82 ? 'oransje' : mx < 0.35 ? 'mørkebrun' : kul < 22 || kul >= 340 ? 'rødbrun' : 'brun';
     return mx < 0.62 ? 'mørkerød' : navn;
   }
-  if (vei < 5 && kul >= 200 && kul < 290 && kulor(transmittedRGB(A, 1.5)).mx < 0.3) return 'blåsvart'; // jod og stivelse
+  if (vei < cm && kul >= 200 && kul < 290 && kulor(transmittedRGB(A, 0.3 * cm)).mx < 0.3) return 'blåsvart'; // jod og stivelse
   if (mx < 0.35 && /^(gul|blå)grønn$/.test(navn)) return 'mørkegrønn';
   return mx < 0.35 && !navn.startsWith('mørk') ? (navn === 'fiolett' || navn === 'rødfiolett' ? 'mørk ' : 'mørke') + navn.replace('lys ', '') : navn;
 }
@@ -70,9 +71,9 @@ export function vaeskefarge(A: ArrayLike<number>): string {
  * Fargenavnet etter en endring. Blekner et fargestoff på grensa mellom blått og fiolett, flytter kuløren seg noen grader uten at det er kommet et nytt stoff
  * (krystallfiolett går fra 252° til 228°). Er spekteret like i formen, er fargen den samme, bare lysere.
  */
-export function nyFarge(fra: string, A0: ArrayLike<number> | null, A1: ArrayLike<number>): string {
-  const til = vaeskefarge(A1), slekt = (n: string) => n.replace(/^(svakt |lys |mørke|mørk )/, ''); if (!A0 || til === 'fargeløs' || slekt(til) === slekt(fra)) return til;
-  const paaGrensa = (A: ArrayLike<number>) => { const { h } = kulor(transmittedRGB(A, 5)); return h > 220 && h < 270; };
+export function nyFarge(fra: string, A0: ArrayLike<number> | null, A1: ArrayLike<number>, cm = 5): string {
+  const til = vaeskefarge(A1, cm), slekt = (n: string) => n.replace(/^(svakt |lys |mørke|mørk )/, ''); if (!A0 || til === 'fargeløs' || slekt(til) === slekt(fra)) return til;
+  const paaGrensa = (A: ArrayLike<number>) => { const { h } = kulor(transmittedRGB(A, cm)); return h > 220 && h < 270; };
   if (!/blå|fiolett/.test(fra) || !paaGrensa(A0) || !paaGrensa(A1)) return til;
   let p = 0, q = 0, r = 0; for (let i = 0; i < A1.length; i++) { p += A0[i] * A1[i]; q += A0[i] ** 2; r += A1[i] ** 2; }
   return p * p > 0.996 * q * r ? (r < q ? 'lys ' : '') + slekt(fra) : til;
@@ -84,6 +85,12 @@ const FAREGASS: [string, RegExp][] = [
 ];
 /** Hvilke giftige gasser en advarsel handler om, så den samme faren ikke meldes en gang per delreaksjon. */
 export const faregasser = (tekst: string): string[] => FAREGASS.filter(([, r]) => r.test(tekst)).map(([g]) => g);
+
+/** Slaget kar ut fra rommål (mL) og full åpning (cm²): et grunt kar er åpent, et smalt og lite er et rør. */
+export const karslag = (mL: number, cm2: number): Kar => (!cm2 || !mL ? 'glass' : mL / cm2 < 4 ? 'apen' : cm2 < 5 && mL <= 30 ? 'ror' : 'glass');
+const DUGG: Record<Kar, string> = { ror: 'det dugger øverst i røret', glass: 'det dugger på glasset', apen: 'det stiger damp' };
+/** «{dugg}» i en observasjon er vanndamp fra noe tørt som varmes. Hva man ser av den, kommer an på karet: over en digel dugger det ikke. */
+export const iKaret = (tekst: string, kar: Kar = 'glass'): string => tekst.replace('{dugg}', DUGG[kar]).replace('{Dugg}', stor(DUGG[kar]));
 
 export const stor = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 

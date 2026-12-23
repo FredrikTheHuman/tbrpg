@@ -5,8 +5,8 @@
  *   const v = kat.make('vekt', obj.state, { storrelse });
  *   scene.add(v.object);  v.update(obj.state, avlesning, dt, { visuell });
  *
- * Strømlæren ligger i utstyr-strom.glb og smeltepunkt, fotosyntese, mat, tørking og lignende i utstyr-ekstra.glb. De hentes første
- * gang noe derfra lages (eller med kat.hent('utstyr-strom')). Til fila er kommet er object tomt, men ankerne er på plass, så kabler og plassering virker med en gang.
+ * Strømlæren ligger i utstyr-strom.glb, smeltepunkt, fotosyntese, mat, tørking og lignende i utstyr-ekstra.glb, og leirtrekant, propp,
+ * laboratorieløft og lignende i utstyr-fag.glb. De hentes første gang noe derfra lages (eller med kat.hent('utstyr-strom')). Til fila er kommet er object tomt, men ankerne er på plass, så kabler og plassering virker med en gang.
  *
  * Modellens origo er undersiden midt på, front mot +z, som i docs/UTSTYR.md. Alt med samme materiale deler program og tekstur.
  */
@@ -48,13 +48,15 @@ export interface Kontekst {
   kant?: { x: number; y: number } | null;
   /** Stoffet i rørene i smeltepunktapparatet, hull 1–3. null = tomt hull. */
   prover?: (Prove | null)[];
+  /** Leirtrekanten ligger på trefoten, og trådnettet er lagt bort. */
+  utenNett?: boolean;
   /** Kortbølget UV-lys (254 nm) som treffer en TLC-plate, 0–1. */
   uv?: number;
 }
 /** Laget i pipelinen for glass som bryter bildet bak seg (GLASS_LAG i vessel/VesselView). */
 const GLASSLAG = 1;
 /** Disse kan stå nede i en beholder og må derfor tegnes før den. */
-const NEDI = new Set(['termometer', 'glasstav', 'flammetrad', 'phelektrode', 'saltbro', 'pipette', 'drapeteller', 'elektrode', 'verneskjold', 'varmespiral', 'termistor', 'vannplante']);
+const NEDI = new Set(['termometer', 'glasstav', 'flammetrad', 'phelektrode', 'saltbro', 'pipette', 'drapeteller', 'elektrode', 'verneskjold', 'varmespiral', 'termistor', 'vannplante', 'pipette_liten']);
 
 export interface UtstyrInstans {
   readonly modell: string;
@@ -184,7 +186,7 @@ class Katalog implements UtstyrKatalog {
   /** Trykk med innhold. De siste 48 huskes. */
   trykk(navn: string, modell: string, data: string | undefined): Material {
     const n = `${navn}|${data ?? ''}|${modell}`; let ut = this.mats.get(n); if (ut) return ut;
-    const [type, art] = navn.split(':'), merke = type === 'merke', m = this.kilde.get(navn)!, x = m.userData as Partial<MatDef>, [b, h] = this.folie(modell, navn), L = lerret(b, h, merke ? 16 : 7, b / h < 0.1 ? 4096 : 1024);
+    const [type, art] = navn.split(':'), merke = type === 'merke', m = this.kilde.get(navn)!, x = m.userData as Partial<MatDef>, [b, h] = this.folie(modell, navn), L = lerret(b, h, merke ? 16 : 7, Math.min(b / h, h / b) < 0.1 ? 4096 : 1024);
     (merke ? ALLE_MERKER : ALLE_TRYKK)[art](L.c, b, h, data); this.trykktex.push(L.tex);
     const s = lagMateriale(navn, { lin: new Color(1, 1, 1), ru: m.roughness, me: m.metalness, ...x, detalj: undefined }, this.T, this.filer.get(this.rot.get(modell)!.userData.fil)!.ao); s.map = L.tex; s.vertexColors = false;
     if (x.detalj) { detaljer(s, x.detalj, this.T); s.normalMap!.repeat.set(b / this.T.mm(x.detalj), h / this.T.mm(x.detalj)); }

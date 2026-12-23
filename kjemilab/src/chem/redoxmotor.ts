@@ -5,7 +5,7 @@
  */
 import type { KineticReaction, Ref, RateCtx, RedoxCouple } from './types.ts';
 import { BARE_LISTET, COUPLES as STANDARDPAR, FARTSLOV, PARFAKTOR } from './data/redox.ts';
-import { forkort, lagLigning } from './ligning.ts';
+import { forkort, lagLigning, parNavn, tall } from './ligning.ts';
 
 export interface RedoksRate {
   id: string;
@@ -19,8 +19,8 @@ export interface RedoksRate {
   observasjon: string;
   forklaring: string;
   effekter?: KineticReaction['effekter'];
-  /** Det fargede stoffet observasjonen handler om, og hvor mye av det (mol/L) som skal til før man ser det. */
-  synlig?: { ref: Ref; c: number };
+  /** Det fargede stoffet observasjonen handler om. Meldes først når fargen synes gjennom glasset. */
+  synlig?: Ref;
   /** Ingenting å se, lukte eller kjenne: meldes ikke. */
   usynlig?: boolean;
   /** Skiller meldingen om at fargen blir svakere, fra den om at den blir borte. */
@@ -140,8 +140,8 @@ const SER_OX: Record<string, string> = {
   'Cl2': 'Den svakt gulgrønne fargen og klorlukten forsvinner.', 'ClO-': 'Den svakt gule fargen og klorlukten blir borte.',
 };
 const SER_RED: Record<string, string> = { 'I-': 'Løsningen blir gulbrun av jod.', 'Br-': 'Løsningen blir gul til oransje av brom.', 'Fe+2': 'Løsningen blir gul av jern(III).' };
-/** Absorbans 0,03 i et 3 cm bredt glass: c = 0,01/ε. */
-const SYNLIG: Record<string, number> = { 'MnO4-': 5e-6, 'MnO4-2': 3e-4, 'CrO4-2': 1e-5, I2: 1.5e-5, Br2: 7e-5, 'Fe+3': 2e-4, 'VO2+': 5e-4, 'VO+2': 1e-3, 'V+3': 1e-3 };
+/** Teksten handler om fargen på disse stoffene, og gjelder først når det er nok av dem til at den synes. */
+const SYNLIG = new Set(['MnO4-', 'MnO4-2', 'CrO4-2', 'I2', 'Br2', 'Fe+3', 'VO2+', 'VO+2', 'V+3']);
 const BLIR: Record<string, string> = { 'I-': 'I2', 'Br-': 'Br2', 'Fe+2': 'Fe+3' };
 /** Hele par der fargene ikke følger av ett av stoffene alene. */
 const SER_PAR: Record<string, string> = {
@@ -283,6 +283,8 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         nok = andel(b.red) / (andel(a.ox) + (oxN === 'MnO4-2' ? x.n('aq:MnO4-') : 0));
         if (nok < 0.97) ser = DELVIS[ser];
       }
+      // Tabellverdiene (E°) kan elevene slå opp. De forklarer reaksjonen så lenge konsentrasjonene ikke har snudd rekkefølgen.
+      const tabell = a.E0 > b.E0, E0 = tabell ? 'E° = ' : '';
       ut.push({
         id: f.id, par: [a.id, b.id], stoich: f.stoich, rate, dE, ligning: x.pH < 6 && f.dikromat ? f.dikromat : x.pH > (f.stoich['aq:H+'] < 0 ? 6 : 9) ? f.basisk : f.ligning,
         navn: `${kap(nf(redN))} oksideres av ${nf(oxN)}`,
@@ -291,9 +293,9 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         // Løst oksygen fra lufta tar stoffet langsomt og uten at noen ser det.
         usynlig: (a.id === 'O2/H2O' && !f.metall && !f.avsatt && !ser) || nok < 0.15 || (a.id === 'Hg2Cl2/Hg' && x.n('s:Hg') < 0.3 * x.n('s:Hg2Cl2')) || (a.id === 'MnO4-2/MnO2' && x.n('s:MnO2') < 0.3 * x.n('aq:MnO4-2')),
         nokkel: nok < 0.97 ? f.id + ':delvis' : undefined,
-        forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${e(a).toFixed(2).replace('.', ',')} V) enn paret ${b.id.replace('/', ' / ')} (${e(b).toFixed(2).replace('.', ',')} V) `
+        forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${E0}${tall(tabell ? a.E0 : e(a), 2)} V) enn paret ${parNavn(b.id)} (${E0}${tall(tabell ? b.E0 : e(b), 2)} V)${tabell ? '' : ' ved konsentrasjonene i glasset'} `
           + `og tar elektroner fra ${nf(redN)}. ${kap(nf(redN))} oksideres, ${nf(oxN)} reduseres.`,
-        synlig: farget && SYNLIG[farget] ? { ref: 'aq:' + farget, c: SYNLIG[farget] } : undefined,
+        synlig: farget && SYNLIG.has(farget) ? `aq:${farget}` : undefined,
         effekter: belegg ? { paa: f.metall, form: 'belegg' } : f.avsatt ? { form: 'bunnfall' } : undefined,
       });
     }

@@ -79,7 +79,7 @@ const diverse: KineticReaction[] = [
     id: 'slim', navn: 'Slim av PVA og boraks', type: ['polymerisering'], stoich: { 'aq:polyvinylalkohol': -20, 'aq:B(OH)4-': -1, 'aq:slimnett-': 1 }, krever: ['aq:polyvinylalkohol', 'aq:H3BO3'],
     rate: (x) => { const b = x.c('aq:B(OH)4-'), p = x.c('aq:polyvinylalkohol'); return b < 1e-3 || p < 0.15 ? 0 : 0.12 * (0.4 + 0.6 * x.stir) * Math.min(x.n('aq:polyvinylalkohol') / 20, x.n('aq:B(OH)4-')) * met(b, 0.01); },
     ligning: 'polyvinylalkohol(aq) + B(OH)₄⁻(aq) ⇌ slim', iakttas: (x) => (x.c('aq:slimnett-') > 2e-3 ? undefined : null),
-    observasjon: 'Blandingen stivner til seigt slim når man rører. Det kan strekkes, men ryker når man napper i det.', forklaring: 'Boraks gir boration, som binder seg til OH-grupper på to polymerkjeder og holder dem sammen. Bindingene brytes og dannes hele tiden, så slimet flyter sakte. Vannet er fanget i nettverket.',
+    observasjon: 'Blandingen stivner til seigt slim. Det kan strekkes, men ryker når man napper i det.', forklaring: 'Boraks gir boration, som binder seg til OH-grupper på to polymerkjeder og holder dem sammen. Bindingene brytes og dannes hele tiden, så slimet flyter sakte. Vannet er fanget i nettverket.',
   }),
   rx({
     id: 'slim-syre', navn: 'Syre løser opp slim', type: ['syre-base'], stoich: { 'aq:slimnett-': -1, 'aq:H+': -1, 'aq:polyvinylalkohol': 20, 'aq:H3BO3': 1, H2O: 1 }, krever: ['aq:slimnett-'],
@@ -118,7 +118,14 @@ const diverse: KineticReaction[] = [
   rx({
     id: 'betanin-base', navn: 'Betanin spaltes av base', type: ['organisk'], stoich: { 'aq:betanin-2': -1, H2O: -2, 'aq:betalamat-': 1, 'aq:cyklodopaglukosid': 1, 'aq:OH-': 1 }, krever: ['aq:betanin-2'],
     rate: (x) => (x.pH < 9 ? 0 : 1.0 * x.n('aq:betanin-2') * Math.min(cOH(x), 1) * x.arr(75)), ligning: 'betanin(aq) + H₂O(l) → betalamsyre(aq, gul) + cyklo-dopa-glukosid(aq)', iakttas: (x) => (x.n('aq:betalamat-') > 1.5 * tot(x, 'aq:betanin-2') ? undefined : null),
-    observasjon: 'Den rødfiolette fargen går over i gult og kommer ikke tilbake med syre.', forklaring: 'Sterk base deler betaninmolekylet i to. Den ene delen, betalamsyre, er gul. Rødkål får også gul farge i sterk base, men der er det likevekter som kan snus.',
+    observasjon: 'Den rødfiolette fargen går over i gult og kommer ikke tilbake med syre.', forklaring: 'Sterk base deler betaninmolekylet i to. Den ene delen, betalamsyre, er gul. Rødkål får også gul farge i sterk base, men tar det flere minutter, og er du rask med syre, kommer den røde fargen tilbake.',
+  }),
+  // I sterk lut åpner ringen med ladningen seg for godt. Rundt 5 min ved pH 13, under et minutt ved pH 14 og en time ved pH 12 (anslag ut fra klasseromserfaring; målte tall for rødkål er ikke funnet)
+  rx({
+    id: 'antocyanin-base', navn: 'Rødkålfargen ødelegges av sterk lut', type: ['organisk'], stoich: { 'aq:antocyanin-': -1, H2O: -1, 'aq:antocyaninkalkon-': 1 }, krever: ['aq:antocyanin-'],
+    rate: (x) => { const b = cOH(x); return b < 1e-3 ? 0 : 0.05 * met(b, 1) * tot(x, 'aq:antocyanin-') * x.V * Math.min(x.arr(65), 100); }, ligning: 'antocyanin(aq, blågrønn) + H₂O(l) → åpnet antocyanin(aq, gul)',
+    iakttas: (x) => (tot(x, 'aq:antocyaninkalkon-') > Math.max(3e-6, tot(x, 'aq:antocyanin-')) ? undefined : null),
+    observasjon: 'Saften blir gul for godt. Syre gir ikke lenger den røde fargen tilbake.', forklaring: 'Hydroksidionene åpner en av ringene i fargestoffet. Det nye stoffet er gult. Tilsettes syra med en gang, er det meste av fargestoffet fortsatt helt, og fargen blir rød.',
   }),
 ];
 
@@ -155,7 +162,7 @@ const FIOLETT = 'Mangan(II) oksideres helt til mangan(VII). Den sterke fiolettfa
 const oksidanter: KineticReaction[] = [
   rx({
     id: 'PbO2-HCl', navn: 'Bly(IV)oksid og konsentrert saltsyre', type: ['redoks', 'gassutvikling'], stoich: { 's:PbO2': -1, 'aq:H+': -4, 'aq:Cl-': -2, 'aq:Pb+2': 1, 'g:Cl2': 1, H2O: 2 }, krever: ['s:PbO2', 'aq:Cl-'],
-    rate: (x) => 2.5e-7 * x.area('PbO2') * konsHCl(x) * Math.min(x.arr(50), 50), observasjon: 'Det brune pulveret forsvinner, og det stiger opp en gulgrønn gass. Når blandingen kjølner, felles hvite nåler av blyklorid.',
+    rate: (x) => 2.5e-7 * x.area('PbO2') * konsHCl(x) * Math.min(x.arr(50), 50), observasjon: 'Det brune pulveret forsvinner, og det stiger opp en gulgrønn gass.',
     forklaring: 'Bly(IV) oksiderer klorid til klor og blir selv til bly(II). Det går alt i kald, konsentrert syre, fordi bly(IV) er et sterkere oksidasjonsmiddel enn brunstein.', effekter: { ...KLOR.effekter, roeyk: { farge: '#c9d96a', styrke: 0.6 } }, fare: KLOR.fare,
   }),
   rx({
@@ -172,7 +179,7 @@ const oksidanter: KineticReaction[] = [
   }),
   rx({
     id: 'Mn-PbO2', navn: 'Mangan(II) og bly(IV)oksid', type: ['redoks'], stoich: { 'aq:Mn+2': -2, 's:PbO2': -5, 'aq:H+': -4, 'aq:MnO4-': 2, 'aq:Pb+2': 5, H2O: 2 }, krever: ['aq:Mn+2', 's:PbO2'],
-    rate: (x) => (x.pH > 1 || tot(x, 'aq:Cl-') > 0.05 || tot(x, 'aq:SO4-2') > 0.5 ? 0 : 0.5 * flateMn(x, 'PbO2', 4e-3) * Math.min(1, 0.03 * x.arr(50))), iakttas: (x) => (x.c('aq:MnO4-') > 2e-5 ? undefined : null), observasjon: 'Når det brune pulveret synker, er væsken over fiolett.', forklaring: FIOLETT,
+    rate: (x) => (x.pH > 1 || tot(x, 'aq:Cl-') > 0.05 || tot(x, 'aq:SO4-2') > 0.5 ? 0 : 0.5 * flateMn(x, 'PbO2', 4e-3) * Math.min(1, 0.03 * x.arr(50))), iakttas: (x) => (x.c('aq:MnO4-') > 2e-5 ? undefined : null), observasjon: 'Væsken over det brune pulveret blir fiolett.', forklaring: FIOLETT,
   }),
   // k = 0,009 L/(mol·s) ved 25 °C for S₂O₈²⁻ + Ag⁺ (House, Chem. Rev. 62 (1962) 185)
   rx({

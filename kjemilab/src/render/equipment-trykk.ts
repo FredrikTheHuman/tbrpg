@@ -118,10 +118,10 @@ export const TRYKK: Record<string, Tegner> = {
     // slitasje: matte brune kokeringer
     c.strokeStyle = 'rgba(120,88,52,0.10)'; c.lineWidth = 1.6; c.beginPath(); c.arc(b / 2 + 4, h / 2 - 3, 35, 0.3, 4.4); c.stroke(); c.strokeStyle = 'rgba(120,88,52,0.06)'; c.lineWidth = 2.6; c.beginPath(); c.arc(b / 2 - 9, h / 2 + 7, 31, 2, 6.7); c.stroke();
   },
-  vekt(c, b, h) {
-    c.fillStyle = '#28323b'; c.fillRect(0, 0, b, h); rrekt(c, b / 2 - 77, h / 2 - 23, 94, 34, 2.4, '#101417');
-    tekst(c, 'KJEMILAB', 12, h - 6.6, 2.7, HVIT, { a: 'left', v: 700, sperr: 0.8 }); tekst(c, 'KL 2200', 42, h - 6.5, 2.2, LYS, { a: 'left' });
-    tekst(c, 'Maks 2200 g    d = 0,01 g', b - 12, h - 6.5, 1.9, LYS, { a: 'right' });
+  vekt(c, b, h, d) { // d: '0.001' på den som viser milligram
+    const mg = d === '0.001'; c.fillStyle = '#28323b'; c.fillRect(0, 0, b, h); rrekt(c, b / 2 - 77, h / 2 - 23, 94, 34, 2.4, '#101417');
+    tekst(c, 'KJEMILAB', 12, h - 6.6, 2.7, HVIT, { a: 'left', v: 700, sperr: 0.8 }); tekst(c, mg ? 'KL 320' : 'KL 2200', 42, h - 6.5, 2.2, LYS, { a: 'left' });
+    tekst(c, mg ? 'Maks 320 g    d = 0,001 g' : 'Maks 2200 g    d = 0,01 g', b - 12, h - 6.5, 1.9, LYS, { a: 'right' });
   },
   phmeter(c, b, h) {
     c.fillStyle = '#263544'; c.fillRect(0, 0, b, h); rrekt(c, b / 2 - 60.4, h / 2 - 53.4, 120.8, 58.8, 3.4, '#0e1215');
@@ -166,10 +166,10 @@ Object.assign(TRYKK, {
   stromforsyning(c, b, h) {
     c.fillStyle = '#c9cccb'; c.fillRect(0, 0, b, h); const x = b / 2, y = h / 2, S = '#1c2023';
     for (const q of [-40, 18]) rrekt(c, x + q - 25, y - 47, 50, 22, 1.8, '#101214');
-    skala(c, x - 46, y + 2, 15.6, -140, 140, 12, { stor: 2, tall: ['0', '2', '4', '6', '8', '10', '12'], mm: 1.9, l: 2, farge: S }); skala(c, x + 4, y + 2, 15.6, -140, 140, 6, { stor: 1, tall: ['0', '', '1', '', '2', '', '3'], mm: 1.9, l: 2, farge: S });
+    skala(c, x - 46, y + 2, 15.6, -140, 140, 15, { stor: 3, tall: ['0', '3', '6', '9', '12', '15'], mm: 1.9, l: 2, farge: S }); skala(c, x + 4, y + 2, 15.6, -140, 140, 6, { stor: 1, tall: ['0', '', '1', '', '2', '', '3'], mm: 1.9, l: 2, farge: S });
     tekst(c, 'SPENNING  V', x - 46, y + 20.6, 2, S, { v: 700 }); tekst(c, 'STRØMGRENSE  A', x + 4, y + 20.6, 2, S, { v: 700 });
     tekst(c, '−', x - 46, y + 28.2, 5, S, { v: 700 }); tekst(c, '+', x + 18, y + 28.2, 5, '#b01c1c', { v: 700 }); c.strokeStyle = S; c.lineWidth = 0.4; c.beginPath(); c.moveTo(x - 14, y + 26); c.lineTo(x - 14, y + 28); for (const [i, l] of [[0, 2.6], [0.9, 1.7], [1.8, 0.8]]) { c.moveTo(x - 14 - l, y + 28 + i); c.lineTo(x - 14 + l, y + 28 + i); } c.stroke();
-    tekst(c, '0–12 V ⎓  3 A', x + 57, y + 24, 2.3, S, { v: 700 }); tekst(c, 'KJEMILAB', x + 57, y + 37, 3, S, { v: 700, sperr: 0.8 }); tekst(c, 'Strømforsyning PS 12', x + 57, y + 42, 2, '#4b5256'); tekst(c, 'NETT', x + 60, y - 17.6, 2, S, { v: 700 });
+    tekst(c, '0–15 V ⎓  3 A', x + 57, y + 24, 2.3, S, { v: 700 }); tekst(c, 'KJEMILAB', x + 57, y + 37, 3, S, { v: 700, sperr: 0.8 }); tekst(c, 'Strømforsyning PS 15', x + 57, y + 42, 2, '#4b5256'); tekst(c, 'NETT', x + 60, y - 17.6, 2, S, { v: 700 });
   },
   sproyteflaske(c, b, h) {
     c.fillStyle = '#f4f5f3'; c.fillRect(0, 0, b, h); c.fillStyle = '#1f5fa8'; c.fillRect(0, 0, b, 12); tekst(c, 'DESTILLERT VANN', b / 2, 6.4, 4.6, '#ffffff', { v: 700, sperr: 0.4 });

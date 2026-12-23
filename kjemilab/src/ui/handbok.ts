@@ -45,7 +45,7 @@ export class Handbok implements Panel {
 
   private tegn(): void {
     const q = normaliser(this.sok.value.trim()), alle = this.k.t.forsok(), gjort = new Set(lager.hent<string[]>('gjort', []));
-    const treff = alle.filter((f) => (!this.niva || f.niva === this.niva) && (!q || normaliser([f.tittel, f.ingress, f.tema, f.hensikt, ...f.kjemikalier.map((x) => x.navn), ...f.utstyr.map((x) => x.navn)].join(' ')).includes(q)));
+    const treff = alle.filter((f) => (!this.niva || f.niva === this.niva) && (!q || normaliser([f.tittel, f.ingress, f.tema, f.hensikt, ...f.kjemikalier.map((x) => x.navn), ...f.utstyr.map((x) => x.navn), ...(f.dessuten ?? [])].join(' ')).includes(q)));
     const tema = new Map<string, Forsok[]>();
     for (const f of treff) tema.set(f.tema, [...(tema.get(f.tema) ?? []), f]);
     bytt(this.liste, treff.length ? [...tema].map(([t, fs]) => h('section', null, h('h3.gruppe', null, t), h('ul', null, fs.map((f) => {
@@ -78,7 +78,7 @@ export class Handbok implements Panel {
       h('h3', null, 'Hensikt'), h('p', { html: pentHtml(f.hensikt) }),
       h('h3', null, 'Bakgrunn'), avs(f.bakgrunn), f.ligninger.length ? h('div.ligningsliste', { html: f.ligninger.map((l) => `<p class="ligning">${pentHtml(l)}</p>`).join('') }) : null,
       h('div.hefte-lister', null,
-        h('section', null, h('h3', null, 'Utstyr'), liste(f.utstyr.map((u) => `${u.antall && u.antall > 1 ? `${u.antall} ` : ''}${esc(u.navn)}`))),
+        h('section', null, h('h3', null, 'Utstyr'), liste(f.utstyr.map((u) => `${u.antall && u.antall > 1 ? `${u.antall} ` : ''}${esc(u.navn)}`)), f.dessuten?.length ? [h('h4', null, 'Dessuten i klasserommet'), liste(f.dessuten.map(esc))] : null),
         h('section', null, h('h3', null, 'Kjemikalier'), liste(f.kjemikalier.map((c) => `${pentHtml(c.navn)}<span class="dempet tab">, ${esc(c.mengde)}</span>`)))),
       h('section.hms', null, h('h3', null, 'Sikkerhet'), h('div.hms-ikoner', { html: ikoner.filter(([v]) => v).map(([, i, n]) => `<span>${ikon(i, 30)}${n}</span>`).join('') }), avs(f.hms.tekst), h('p', { html: `<b>Avfall:</b> ${pentHtml(f.hms.avfall)}` })),
       h('h3', null, 'Framgangsmåte'), h('ol.steg', null, this.steg),

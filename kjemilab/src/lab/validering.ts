@@ -5,18 +5,18 @@ import type { Action, Cond } from './types.ts';
 import { Avbrudd } from './world.ts';
 
 /** Feltnavn med ! må være med. */
-type Slag = 'id' | 'tekst' | 'tall' | 'pluss' | 'ikkeneg' | 'punkt' | 'reagens' | 'reagenser' | 'cond' | 'tilstand' | 'noe' | 'kameramål' | 'pol' | 'arm' | 'med' | 'hvor';
+type Slag = 'id' | 'tekst' | 'tall' | 'pluss' | 'ikkeneg' | 'punkt' | 'reagens' | 'reagenser' | 'cond' | 'tilstand' | 'noe' | 'kameramål' | 'pol' | 'arm' | 'med' | 'hvor' | 'pipettype';
 const KRAV: { [K in Action['a']]: Record<string, Slag> } = {
   'ta-fram': { 'type!': 'tekst', 'id!': 'id', storrelse: 'tekst', at: 'punkt', etikett: 'tekst', state: 'tilstand', innhold: 'reagenser' },
   'fjern': { 'id!': 'id' }, 'tøm': { 'id!': 'id' }, 'flytt': { 'id!': 'id', 'til!': 'punkt' }, 'plasser': { 'id!': 'id', 'i!': 'id', slot: 'tekst' }, 'løsne': { 'id!': 'id', til: 'punkt' },
-  'tilsett': { 'til!': 'id', 'hva!': 'reagens', metode: 'tekst', varighet: 'pluss' }, 'hell': { 'fra!': 'id', 'til!': 'id', mL: 'pluss', varighet: 'pluss', medPapir: 'noe' }, 'pipetter': { 'fra!': 'id', 'til!': 'id', 'mL!': 'pluss', x: 'tall' },
+  'tilsett': { 'til!': 'id', 'hva!': 'reagens', metode: 'tekst', varighet: 'pluss' }, 'hell': { 'fra!': 'id', 'til!': 'id', mL: 'pluss', varighet: 'pluss', medPapir: 'noe' }, 'pipetter': { 'fra!': 'id', 'til!': 'id', 'mL!': 'pluss', x: 'tall', med: 'pipettype' },
   'kran': { 'id!': 'id', 'apning!': 'tall' }, 'titrer': { 'byrette!': 'id', 'til!': 'cond', maks: 'pluss' }, 'rør': { 'id!': 'id', s: 'ikkeneg' }, 'rist': { 'id!': 'id', s: 'ikkeneg' }, 'tipp': { 'id!': 'id' },
-  'sett': { 'id!': 'id', 'felt!': 'tekst', 'verdi!': 'noe' }, 'tenn': { 'id!': 'id' }, 'slukk': { 'id!': 'id' }, 'test': { 'verktoy!': 'id', 'i!': 'id', hvor: 'hvor', s: 'ikkeneg', arm: 'tekst' },
+  'sett': { 'id!': 'id', 'felt!': 'tekst', 'verdi!': 'noe' }, 'tenn': { 'id!': 'id' }, 'slukk': { 'id!': 'id' }, 'test': { 'verktoy!': 'id', 'i!': 'id', hvor: 'hvor', s: 'ikkeneg', arm: 'tekst', klokke: 'id' },
   'filtrer': { 'fra!': 'id', 'trakt!': 'id' }, 'koble': { 'fra!': 'id', 'til!': 'id', 'med!': 'med', polFra: 'pol', polTil: 'pol', kontaktFra: 'tekst', kontaktTil: 'tekst' }, 'koble-fra': { 'fra!': 'id', til: 'id', kontaktFra: 'tekst' },
   'nullstill': { 'id!': 'id' }, 'les-av': { 'id!': 'id', navn: 'tekst', arm: 'arm' }, 'vent': { til: 'cond', s: 'ikkeneg', fart: 'pluss', maks: 'pluss' }, 'kamera': { 'mot!': 'kameramål', avstand: 'pluss', vinkel: 'punkt' }, 'si': { 'tekst!': 'tekst' },
 };
 const FORKLARING: Record<string, string> = { id: 'hva handlingen gjelder', i: 'hvor det skal', fra: 'hvor det kommer fra', til: 'hvor det skal', hva: 'hvilket stoff', type: 'hvilket utstyr', felt: 'hvilken innstilling', verdi: 'den nye verdien', mL: 'volumet', apning: 'hvor mye kranen skal åpnes', byrette: 'hvilken byrette', verktoy: 'hva du tester med', trakt: 'hvilken trakt', med: 'slange, ledning eller saltbro', mot: 'hva kameraet skal se på', tekst: 'teksten' };
-const VALG: Partial<Record<Slag, readonly string[]>> = { pol: ['+', '-'], arm: ['H2', 'O2'], med: ['slange', 'ledning', 'saltbro'], hvor: ['munning', 'væske', 'flamme'] };
+const VALG: Partial<Record<Slag, readonly string[]>> = { pol: ['+', '-'], arm: ['H2', 'O2'], med: ['slange', 'ledning', 'saltbro'], hvor: ['munning', 'væske', 'flamme'], pipettype: ['dråpepipette'] };
 const erTall = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const feil = (t: string): never => { throw new Avbrudd(t); };
 
@@ -42,7 +42,7 @@ function sjekkFelt(navn: string, felt: string, slag: Slag, v: unknown): void {
     case 'reagens': sjekkReagens(v); return;
     case 'reagenser': if (!Array.isArray(v)) feil(`${her} må være en liste med stoffer.`); for (const r of v as unknown[]) sjekkReagens(r); return;
     case 'cond': sjekkCond(v); return;
-    case 'pol': case 'arm': case 'med': case 'hvor': if (!VALG[slag]!.includes(v as string)) feil(`${her} må være ${VALG[slag]!.map((x) => `«${x}»`).join(' eller ')}.`); return;
+    case 'pol': case 'arm': case 'med': case 'hvor': case 'pipettype': if (!VALG[slag]!.includes(v as string)) feil(`${her} må være ${VALG[slag]!.map((x) => `«${x}»`).join(' eller ')}.`); return;
     case 'noe': if (typeof v === 'number' && !Number.isFinite(v)) feil(`${her} må være et tall.`);
   }
 }

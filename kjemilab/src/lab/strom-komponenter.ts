@@ -45,6 +45,15 @@ const KOND: Record<string, { C: number; V: number; Rs: number; lekk: number }> =
 /** Spolene: viklingsmotstand i ohm, og induktans uten kjerne i henry. */
 const SPOLE: Record<string, { N: number; R: number; L: number }> = { '200': { N: 200, R: 1, L: 6.3e-4 }, '600': { N: 600, R: 6, L: 5.7e-3 } };
 const VARME = 5;
+/**
+ * Rask smeltesikring (F). Varmen i tråden går mot (I/In)², og den smelter ved `grense`. IEC 60127-2, ark 2 (Littelfuse 217): minst 60 min ved 1,5 · In,
+ * høyst 30 min ved 2,1 · In, 0,05–2 s ved 2,75 · In, 0,01–0,3 s ved 4 · In og høyst 0,02 s ved 10 · In. Smelteintegralet grense · tau · In² blir 1,2 A²s for 1 A
+ * (Littelfuse oppgir 1,07).
+ */
+const SIKRING = { grense: 2.9, tau: 0.4 };
+const sikringsvarme = (varme: number, I2: number, In: number, dt: number): number => varmes(varme, 0, I2 / (In * In), 1, SIKRING.tau, dt);
+/** Sikringene i multimeteret, A: 10 A-inngangen og mA-inngangen. */
+const MULTISIKRING = [['A', 10], ['mA', 0.4]] as const;
 /** Resistivitet ved 20 °C, 10⁻⁸ Ω·m (CRC Handbook). Grafitt varierer mye, 1000 er midt i området for elektrodegrafitt. */
 const RESISTIVITET: Record<string, number> = { Ag: 1.59, Cu: 1.68, Al: 2.65, Mg: 4.39, Zn: 5.9, Ni: 6.93, Fe: 9.61, Pt: 10.5, Pb: 20.8, C: 1000 };
 /** Overgangen i de to polskruene, Ω (anslag). */
@@ -234,8 +243,8 @@ const LAG: Record<string, Bygg> = {
     const s = o.state, In = parseFloat(o.storrelse ?? '1');
     if (s.rok) return { o, g: [], sperre: 'er gått', etter() { s.I = s.U = 0; } };
     return { o, g: [motstand(n('a'), n('b'), 0.1 / In)], etter([b], dt) {
-      s.I = b.I; s.U = b.U; s.varme = varmes(s.varme, 0, b.I2 / (In * In), 1, 3, dt);
-      if (s.varme > 1.7) ryk(w, o, `Sikringen gikk. Strømmen var større enn ${String(In).replace('.', ',')} A. Finn feilen før du setter inn en ny.`);
+      s.I = b.I; s.U = b.U; s.varme = sikringsvarme(s.varme, b.I2, In, dt);
+      if (s.varme > SIKRING.grense) ryk(w, o, `Sikringen gikk. Strømmen var mye større enn ${String(In).replace('.', ',')} A. Finn feilen før du setter inn en ny.`);
     } };
   },
   kondensator(w, o, n) {
@@ -320,10 +329,10 @@ const LAG: Record<string, Bygg> = {
       const v = i.V === undefined ? undefined : b[i.V], a = i[m === 'A' ? 'A' : 'mA'];
       s.vis = m === 'A' || m === 'mA' ? (a === undefined ? 0 : b[a].Im) : m === 'ohm' ? (Math.abs(v!.I) < 2.5e-8 ? null : Math.abs(v!.U / v!.I)) : v!.U;
       if (m === 'ohm' && (v!.U > 1.52 || v!.U < -0.01)) { s.vis = null; w.meldSjelden('ohm', 60, 'advarsel', 'Motstand måles uten spenning på. Koble fra spenningskilden før du måler.', o.id); }
-      for (const [k, In] of [['A', 5], ['mA', 0.4]] as const) {
+      for (const [k, In] of MULTISIKRING) {
         const j = i[k]; if (j === undefined) continue;
-        const f = `varme${k}`; s[f] = varmes(s[f] ?? 0, 0, b[j].I2 / (In * In), 1, 1, dt);
-        if (s[f] > 1.3) { s.varmeA = s.varmemA = 0; s.vis = 0; ryk(w, o, k === 'A' ? 'Sikringen i multimeteret gikk. Et amperemeter har nesten ingen motstand og må aldri kobles rett over en spenningskilde. Koble det i serie.' : 'Sikringen i multimeteret gikk. mA-området tåler 0,4 A. Sett inn en ny sikring og bruk A-området.'); break; }
+        const f = `varme${k}`; s[f] = sikringsvarme(s[f] ?? 0, b[j].I2, In, dt);
+        if (s[f] > SIKRING.grense) { s.varmeA = s.varmemA = 0; s.vis = 0; ryk(w, o, k === 'A' ? 'Sikringen i multimeteret gikk. Et amperemeter har nesten ingen motstand og må aldri kobles rett over en spenningskilde. Koble det i serie.' : 'Sikringen i multimeteret gikk. mA-området tåler 0,4 A. Sett inn en ny sikring og bruk A-området.'); break; }
       }
     } };
   },

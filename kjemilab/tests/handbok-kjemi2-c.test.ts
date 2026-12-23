@@ -150,7 +150,7 @@ describe('kjemi 2, del 3: elevens utregning treffer fasiten', () => {
 
   test('omkrystallisert benzosyre smelter skarpt ved 122 °C, og blandingen lavere og bredere', () => {
     const id = 'omkrystallisering-smeltepunkt';
-    naer(les(id, 'Urglass med tørt produkt') - les(id, 'Tomt urglass'), 1.75, 0.07); // 2,00 g − 0,14 g i 80 mL kaldt vann − litt i filteret
+    naer(les(id, 'Urglass med tørt produkt') - les(id, 'Tomt urglass'), 1.68, 0.07); // 2,00 g − 0,14 g i 80 mL kaldt vann − 0,09 g i filteret − 0,08 g på glass og papir. Elever får 75–85 %
     naer(smelt.kap1.fra, 122.4, 1); expect(smelt.kap1.til - smelt.kap1.fra).toBeLessThan(1.5);
     // Når alt er smeltet, gir K · b = 8,8 · 0,381 en senkning på 3,4 °C.
     naer(smelt.kap1.til - smelt.kap2.til, 3.4, 1.2); expect(smelt.kap2.til - smelt.kap2.fra).toBeGreaterThan(3);

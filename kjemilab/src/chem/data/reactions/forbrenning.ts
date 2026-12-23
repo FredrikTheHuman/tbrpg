@@ -6,7 +6,7 @@ import { C, flamme, forlopt, klem, met, rx, spalt, torr } from './felles.ts';
 // ------------------------------------------------------------------ gasser
 interface Gass { id: string; navn: string; c: number; h: number; o?: number; nedre: number; ovre: number; Tign: number; farge: string; obs: string; forkl?: string; sot?: boolean }
 const GASSER: Gass[] = [
-  { id: 'metan', navn: 'metan', c: 1, h: 4, nedre: 0.044, ovre: 0.17, Tign: 595, farge: '#4f7bff', obs: 'Gassen brenner med blå, nesten lydløs flamme. Det dugger på et kaldt glass som holdes over.' },
+  { id: 'metan', navn: 'metan', c: 1, h: 4, nedre: 0.044, ovre: 0.17, Tign: 595, farge: '#4f7bff', obs: 'Gassen brenner med blå, nesten lydløs flamme. Holder du et kaldt, tørt glass over, dugger det.' },
   { id: 'etan', navn: 'etan', c: 2, h: 6, nedre: 0.024, ovre: 0.143, Tign: 515, farge: '#5a86ff', obs: 'Gassen brenner med blå flamme.' },
   { id: 'propan', navn: 'propan', c: 3, h: 8, nedre: 0.017, ovre: 0.109, Tign: 470, farge: '#5f8dff', obs: 'Gassen brenner med blå flamme med gul topp.' },
   { id: 'butan', navn: 'butan', c: 4, h: 10, nedre: 0.014, ovre: 0.093, Tign: 372, farge: '#ffb84a', obs: 'Gassen brenner med gul, lysende flamme som i en lighter.' },
@@ -45,7 +45,9 @@ const gasser: KineticReaction[] = GASSER.map((g) => {
 gasser.unshift(rx({
   id: 'forbrenning-H2', navn: 'Knallgassreaksjonen', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 'g:H2': -2, 'g:O2': -1, 'g:H2O': 2 },
   rate: (x) => gassflamme(x, 'H2', 0.04, 0.75, 560) / 2,
-  observasjon: 'Det sier «pop» når flammen føres til åpningen. Er gassen blandet med luft eller oksygen, blir smellet kraftig.',
+  observasjon: 'Hydrogenet tar fyr med et «pop».',
+  // Et smell må ha både hydrogen og oksygen i karet: 7 mL hydrogen med oksygen til er nok til et skarpt smell. Er det for lite oksygen, brenner gassen rolig der den møter lufta.
+  iakttas: (x) => (x.c('g:H2') > 0.75 ? 'Hydrogenet brenner rolig med en nesten usynlig flamme der det møter lufta.' : Math.min(x.n('g:H2'), 2 * x.n('g:O2')) > 3e-4 ? 'Hydrogenet og oksygenet går av med et kraftig smell.' : undefined),
   forklaring: 'Hydrogen og oksygen danner vann. To volumdeler hydrogen og én volumdel oksygen er den mest eksplosive blandingen og kalles knallgass. Smellet er en rask utvidelse av varm vanndamp.',
   effekter: { flamme: { farge: '#ffd9b0', type: 'gass' }, lyd: 'pop' }, varmeandel: 0.05, fare: 'Bruk små mengder (reagensrør). Større mengder knallgass kan sprenge glass.',
 }));
@@ -132,7 +134,7 @@ const faste: KineticReaction[] = [
   rx({
     id: 'forbrenning-C', navn: 'Karbon brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:C': -1, 'g:O2': -1, 'g:CO2': 1 },
     rate: (x) => 4e-4 * Math.min(1, x.n('s:C') / 0.05) * torr(x) * flamme(x, 'C', { Tign: 450, ok: x.n('s:C') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }),
-    observasjon: 'Kullet gløder rødt nesten uten flamme. I rent oksygen lyser det opp og spraker.', forklaring: 'Karbon oksideres til karbondioksid. Det finnes ingen brennbar damp over kull, og derfor gløder det i stedet for å flamme.',
+    observasjon: 'Kullet gløder rødt, nesten uten flamme.', iakttas: (x) => (x.c('g:O2') > 0.4 ? 'Kullet lyser sterkt opp i oksygenet og spraker.' : undefined), forklaring: 'Karbon oksideres til karbondioksid. Det finnes ingen brennbar damp over kull, og derfor gløder det i stedet for å flamme.',
     effekter: { flamme: { farge: '#ff7a2a', type: 'fast' }, gnister: true }, varmeandel: 0.4,
   }),
   rx({
@@ -165,9 +167,9 @@ const syntese: KineticReaction[] = [
   rx({
     id: 'Fe-S', navn: 'Jern og svovel', type: ['redoks', 'syntese'], stoich: { 's:Fe': -1, 's:S': -1, 's:FeS': 1 },
     rate: (x) => pulverreaksjon(x, 'FeS', 'Fe', 'S', 1, 1, 230, 0.12),
-    observasjon: 'Når blandingen varmes i det ene punktet, begynner den å gløde. Gløden brer seg gjennom hele blandingen også etter at brenneren er tatt bort. Produktet er gråsvart og er ikke magnetisk.',
+    observasjon: 'Blandingen begynner å gløde, og gløden brer seg gjennom den av seg selv. Igjen ligger et gråsvart stoff.',
     forklaring: 'Jernatomene gir to elektroner til svovelatomene, og det dannes jern(II)sulfid. Reaksjonen er eksoterm, så varmen fra den holder den i gang. Blandingen kan skilles med magnet før reaksjonen, men ikke etter.',
-    effekter: { form: 'klump', lukt: 'svovel' }, fare: 'Litt SO₂ kan dannes. Bruk avtrekk og en bit bomull i åpningen.',
+    effekter: { form: 'klump', lukt: 'svovel' }, fare: 'Litt SO₂ kan dannes. Bruk avtrekk, og sett en løs dott glassull i åpningen hvis du bruker reagensrør.',
   }),
   rx({
     id: 'Zn-S', navn: 'Sink og svovel', type: ['redoks', 'syntese'], stoich: { 's:Zn': -1, 's:S': -1, 's:ZnS': 1 },
@@ -183,7 +185,7 @@ const syntese: KineticReaction[] = [
   rx({
     id: 'termitt', navn: 'Termittreaksjonen', type: ['redoks'], stoich: { 's:Al': -2, 's:Fe2O3': -1, 's:Fe': 2, 's:Al2O3': 1 },
     rate: (x) => (pulverfinhet(x, 'Al') < 3000 ? 0 : pulverreaksjon(x, 'termitt', 'Al', 'Fe2O3', 2, 1, 900, 0.6, !!x.mem['brann:Mg'])),
-    observasjon: 'Når magnesiumlunta når blandingen, bryter det ut et hvitglødende fyrverkeri. Smeltet jern renner ut i bunnen.',
+    observasjon: 'Det bryter ut et hvitglødende fyrverkeri. Smeltet jern renner ut i bunnen.',
     forklaring: 'Aluminium binder oksygen sterkere enn jern gjør. Reaksjonen frigir 852 kJ per mol Fe₂O₃, og temperaturen passerer 2000 °C, så jernet smelter. Den har vært brukt til å sveise jernbaneskinner.',
     effekter: { lys: { farge: '#fff0d0', styrke: 1 }, flamme: { farge: '#ffd9a0', type: 'metall' }, gnister: true, roeyk: { farge: '#e8e0d8', styrke: 1.5 }, lyd: 'fres', form: 'klump' }, varmeandel: 0.75, fare: 'Bare lærerdemonstrasjon utendørs. Kan ikke slukkes.',
   }),
@@ -235,12 +237,12 @@ const syntese: KineticReaction[] = [
   rx({
     id: 'Fe-Cl2', navn: 'Jern og klor', type: ['redoks', 'syntese'], stoich: { 's:Fe': -2, 'g:Cl2': -3, 's:FeCl3': 2 },
     rate: (x) => { const p = x.c('g:Cl2'), k = 'brann:FeCl3'; if (p < 0.05 || torr(x) < 0.5 || finhet(x, 'Fe') < 2500) { x.mem[k] = 0; return 0; } if (x.tent || x.T > C(200) || x.mem['brann:Fe']) x.mem[k] = 1; return x.mem[k] ? 3e-6 * x.area('Fe') * met(p, 0.3) : 0; },
-    observasjon: 'Varm stålull gløder i kloret, og kolben fylles av brun røyk som legger seg som brune krystaller.', forklaring: 'Klor er et sterkere oksidasjonsmiddel enn oksygen fra lufta i denne sammenhengen og oksiderer jern helt til jern(III)klorid.', effekter: { roeyk: { farge: '#7a3b12', styrke: 1.5 }, gnister: true }, varmeandel: 0.4, fare: 'Klor er giftig. Avtrekk.',
+    observasjon: 'Jernet gløder i kloret, og det velter opp brun røyk som legger seg som brune krystaller.', forklaring: 'Klor er et sterkere oksidasjonsmiddel enn oksygen fra lufta i denne sammenhengen og oksiderer jern helt til jern(III)klorid.', effekter: { roeyk: { farge: '#7a3b12', styrke: 1.5 }, gnister: true }, varmeandel: 0.4, fare: 'Klor er giftig. Avtrekk.',
   }),
   rx({
     id: 'Cu-Cl2', navn: 'Kobber og klor', type: ['redoks', 'syntese'], stoich: { 's:Cu': -1, 'g:Cl2': -1, 's:CuCl2': 1 },
     rate: (x) => { const p = x.c('g:Cl2'); return p < 0.05 || torr(x) < 0.5 || x.T < C(150) ? 0 : 2e-6 * x.area('Cu') * met(p, 0.3); },
-    observasjon: 'Den varme kobbertråden gløder i kloret og dekkes av et gulbrunt stoff som blir blågrønt i vann.', forklaring: 'Kobber oksideres til kobber(II)klorid.', effekter: { roeyk: { farge: '#8a6a2a', styrke: 0.8 }, form: 'belegg', paa: 'Cu' }, varmeandel: 0.4, fare: 'Klor er giftig. Avtrekk.',
+    observasjon: 'Det varme kobberet gløder i kloret og dekkes av et gulbrunt stoff som blir blågrønt i vann.', forklaring: 'Kobber oksideres til kobber(II)klorid.', effekter: { roeyk: { farge: '#8a6a2a', styrke: 0.8 }, form: 'belegg', paa: 'Cu' }, varmeandel: 0.4, fare: 'Klor er giftig. Avtrekk.',
   }),
   rx({
     id: 'H2-Cl2', navn: 'Hydrogen og klor (klorknallgass)', type: ['redoks', 'syntese'], stoich: { 'g:H2': -1, 'g:Cl2': -1, 'g:HCl': 2 },
@@ -250,7 +252,7 @@ const syntese: KineticReaction[] = [
       if (x.tent || x.T > C(250) || x.lys > 0.8) x.mem[k] = 1;
       return Math.min(x.n('g:H2'), x.n('g:Cl2')) * (x.mem[k] ? 25 : 0.002 * x.lys);
     },
-    observasjon: 'I dempet lys skjer det lite. Et kraftig lysglimt eller en flamme får blandingen til å smelle.', forklaring: 'Lys spalter klormolekyler til kloratomer (radikaler), og de setter i gang en kjedereaksjon som gir hydrogenklorid.', effekter: { lyd: 'smell' }, varmeandel: 0.05, fare: 'Eksplosiv og giftig.',
+    observasjon: 'Gassblandingen går av med et smell.', iakttas: (x) => (x.mem['brann:HCl'] ? undefined : null), forklaring: 'Lys spalter klormolekyler til kloratomer (radikaler), og de setter i gang en kjedereaksjon som gir hydrogenklorid.', effekter: { lyd: 'smell' }, varmeandel: 0.05, fare: 'Eksplosiv og giftig.',
   }),
   rx({
     id: 'Al-I2', navn: 'Aluminium og jod', type: ['redoks', 'syntese'], stoich: { 's:Al': -2, 's:I2': -4, 'aq:Al+3': 2, 'aq:I-': 6, 'g:I2': 1 }, krever: ['s:Al', 's:I2'], ligning: '2Al(s) + 3I₂(s) → 2AlI₃(s)',
@@ -266,7 +268,7 @@ const syntese: KineticReaction[] = [
   rx({
     id: 'Zn-I2', navn: 'Sink og jod', type: ['redoks', 'syntese'], stoich: { 's:Zn': -1, 's:I2': -1, 'aq:Zn+2': 1, 'aq:I-': 2 }, krever: ['s:Zn', 's:I2'],
     rate: (x) => (x.V < 1e-5 ? 0 : 0.03 * Math.min(x.n('s:Zn'), x.n('s:I2')) * klem(finhet(x, 'Zn') / 3000, 0.02) * x.arr(35) * (0.3 + x.stir) * klem(0.02 / x.V, 0, 3)),
-    observasjon: 'Når det tilsettes litt vann, blir blandingen varm og fiolett joddamp stiger opp. Den brune løsningen blir til slutt fargeløs.', forklaring: 'Sink oksideres til Zn²⁺ og jod reduseres til I⁻. Saltet sinkjodid kan spaltes tilbake til grunnstoffene med elektrolyse.', effekter: { roeyk: { farge: '#7a2fb0', styrke: 0.6 } }, fare: 'Joddamp er helseskadelig.',
+    observasjon: 'Blandingen blir varm, og fiolett joddamp stiger opp.', forklaring: 'Sink oksideres til Zn²⁺ og jod reduseres til I⁻. Saltet sinkjodid kan spaltes tilbake til grunnstoffene med elektrolyse.', effekter: { roeyk: { farge: '#7a2fb0', styrke: 0.6 } }, fare: 'Joddamp er helseskadelig.',
   }),
   rx({
     id: 'Al-Br2', navn: 'Aluminium og brom', type: ['redoks', 'syntese'], stoich: { 's:Al': -2, 'aq:Br2': -3, 'aq:Al+3': 2, 'aq:Br-': 6 }, krever: ['s:Al', 'aq:Br2'],
@@ -285,13 +287,13 @@ const oksider: KineticReaction[] = [
   rx({
     id: 'CuO-H2', navn: 'Kobber(II)oksid reduseres med hydrogen', type: ['redoks'], stoich: { 's:CuO': -1, 'g:H2': -1, 's:Cu': 1, 'g:H2O': 1 },
     rate: (x) => (x.T < C(120) ? 0 : 0.02 * x.n('s:CuO') * x.c('g:H2') * Math.min(10, Math.exp(-(70 / 8.314e-3) * (1 / x.T - 1 / C(300)))) * torr(x)),
-    observasjon: 'Det svarte pulveret gløder opp og blir kobberrødt, og det dugger på det kalde glasset.', forklaring: 'Hydrogen tar oksygenet fra kobber(II)oksid. Kobber reduseres og hydrogen oksideres. Metoden brukes til å bestemme formelen til oksidet.', fare: 'All luft må være drevet ut av røret før hydrogenet tennes.',
+    observasjon: 'Det svarte pulveret gløder opp og blir kobberrødt, og {dugg}.', forklaring: 'Hydrogen tar oksygenet fra kobber(II)oksid. Kobber reduseres og hydrogen oksideres. Metoden brukes til å bestemme formelen til oksidet.', fare: 'All luft må være drevet ut før hydrogenet tennes. Ellers eksploderer blandingen.',
   }),
   rx({
     id: 'CuO-C', navn: 'Kobber(II)oksid reduseres med karbon', type: ['redoks', 'gassutvikling'], stoich: { 's:CuO': -2, 's:C': -1, 's:Cu': 2, 'g:CO2': 1 },
     // Kornene må ligge inntil hverandre, så den er halvveis på rundt 20 s også når den gløder (anslag).
     rate: (x) => Math.min(x.n('s:CuO') / 2, x.n('s:C')) * Math.min(0.035, spalt(x, 550, 160)) * torr(x),
-    observasjon: 'Blandingen gløder når den varmes sterkt. Gassen gjør kalkvann melkehvitt, og det dukker opp rødbrune kobberkorn.', forklaring: 'Karbon binder oksygen sterkere enn kobber gjør. Slik har man framstilt metaller fra malm i tusenvis av år.',
+    observasjon: 'Blandingen gløder, og det dukker opp rødbrune kobberkorn. Ledes gassen i kalkvann, blir det melkehvitt.', forklaring: 'Karbon binder oksygen sterkere enn kobber gjør. Slik har man framstilt metaller fra malm i tusenvis av år.',
   }),
   rx({
     id: 'PbO-C', navn: 'Bly(II)oksid reduseres med karbon', type: ['redoks', 'gassutvikling'], stoich: { 's:PbO': -2, 's:C': -1, 's:Pb': 2, 'g:CO2': 1 },
@@ -306,7 +308,7 @@ const oksider: KineticReaction[] = [
   rx({
     id: 'Fe2O3-C', navn: 'Jern(III)oksid reduseres med karbon', type: ['redoks', 'gassutvikling'], stoich: { 's:Fe2O3': -2, 's:C': -3, 's:Fe': 4, 'g:CO2': 3 },
     rate: (x) => Math.min(x.n('s:Fe2O3') / 2, x.n('s:C') / 3) * spalt(x, 850, 200) * torr(x),
-    observasjon: 'Etter kraftig gløding finner man grå, magnetiske korn.', forklaring: 'Karbon reduserer jernoksid når temperaturen er høy nok.',
+    observasjon: 'Blandingen gløder, og det blir igjen grå korn som en magnet trekker til seg.', forklaring: 'Karbon reduserer jernoksid når temperaturen er høy nok.',
   }),
   rx({
     id: 'CuO-CO', navn: 'Kobber(II)oksid reduseres med karbonmonoksid', type: ['redoks'], stoich: { 's:CuO': -1, 'g:CO': -1, 's:Cu': 1, 'g:CO2': 1 },

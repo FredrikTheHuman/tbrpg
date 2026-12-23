@@ -98,7 +98,7 @@ export class Peker {
     if (m.knapp !== 0) { this.modus = { m: 'panorerer' }; return; } let T = m.treff; if (T && this.c.world.sitterFast(T.t.o)) { const far = this.c.ting.get(T.t.o.parent!.id); if (far) T = { ...T, t: far, del: undefined }; } // brønnene løftes med brettet
     if (!T || this.ut.laast() || this.ut.mal()) { this.modus = { m: 'dreier' }; this.kam.holdt = true; return; }
     const felt = this.feltVed(T); if (felt) { this.modus = { m: 'stiller', t: T.t, felt, v0: Number(T.t.o.state[felt.felt]) || 0 }; return; }
-    const o = T.t.o; if (o.parent && ['klemme', 'stativring', 'byretteklemme'].includes(o.type)) { this.modus = { m: 'klemme', t: T.t, h0: o.state.hoyde as number, s0: (o.state.sving as number) ?? 0 }; return; }
+    const o = T.t.o; if (o.parent && ['klemme', 'kolbeklemme', 'stativring', 'byretteklemme'].includes(o.type)) { this.modus = { m: 'klemme', t: T.t, h0: o.state.hoyde as number, s0: (o.state.sving as number) ?? 0 }; return; }
     if (this.c.world.erOpptatt(o.id)) { this.modus = { m: 'dreier' }; this.kam.holdt = true; return; }
     const p = T.t.object.position, flatt = Math.abs(this.kam.naa.el) < 0.16, n = flatt ? _b.copy(this.c.kamera.position).sub(T.p).setY(0).normalize().clone() : Y.clone(), plan = new Plane().setFromNormalAndCoplanarPoint(n, T.p);
     // Alt som står på eller i det som løftes, følger med.

@@ -306,7 +306,7 @@ export function test(rest: string, k: TolkKontekst, hele: string): Kommando | nu
   const hvor = (x: LabObject) => iSetning(x, k);
   if (PAPIR.test(rest) || /^(?:om|på) (?:det|den) er (?:sur|basisk)/i.test(rest)) {
     if (!o) return ukjent('Det er ikke noe å dyppe papiret i. Skriv for eksempel «50 mL eddik i et beger» først.');
-    const lak = /lakmus|litmus/i.test(rest), p = k.objekter.find((x) => x.type === (lak ? 'lakmuspapir' : 'phpapir')) ?? nyAv(lak ? 'lakmuspapir' : 'universalpapir', k, H, lak && /rødt/i.test(rest) ? 'rødt' : undefined);
+    const lak = /lakmus|litmus/i.test(rest), p = k.objekter.find((x) => x.type === (lak ? 'lakmuspapir' : 'phpapir') && !x.state.bleket) ?? nyAv(lak ? 'lakmuspapir' : 'universalpapir', k, H, lak && /rødt/i.test(rest) ? 'rødt' : undefined);
     H.push({ a: 'test', verktoy: p.id, i: o.id, hvor: 'væske' }); return gjor(`Dypp ${lak ? 'lakmuspapiret' : 'pH-papiret'} i ${hvor(o)}`, H);
   }
   if (/i flammen/i.test(rest) && !/^flamme/i.test(rest)) { const q = rest.replace(/\s*i flammen.*$/i, ''), x = finnObjekt(q, k), t = x ? null : k.kjemi.tolk(q).stoff; if (x?.type === 'reagensror') return varm(q, k); if (x && !x.mix) { const b = finnEllerTa('bunsenbrenner', 'bunsenbrenner', k, H); if (!b.state.tent) H.push({ a: 'tenn', id: b.id }); H.push({ a: 'test', verktoy: x.id, i: b.id, hvor: 'flamme' }); return gjor(`Hold ${iSetning(x, k)} i flammen`, H); } if (t && t.klasse.includes('metall')) return brenn(q, k); return x || t ? flammetest(q, k) : ukjent(`Fant ikke «${q}» på benken. Skriv for eksempel «flammetest litiumklorid» eller «tenn magnesiumbånd».`); }

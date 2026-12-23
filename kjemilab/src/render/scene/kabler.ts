@@ -35,7 +35,7 @@ export class Kabler {
   punkt(o: LabObject, kontakt?: string): Object3D | null {
     const t = this.c.ting.get(o.id); if (!t) return null;
     if (o.type === 'gummipropp') return t.inst!.anker('ror_ut') ?? null; if (o.type === 'gassproyte') return this.fast(t, 'tut', [0, 0, 0], true); if (o.type === 'lighter') return t.inst!.anker('slange') ?? null;
-    if (!t.inst) return null; let k = kontaktAv(o, kontakt); if (o.type === 'elektrode' && o.state.krok) return this.kroker.get(o.id)?.k.klemme ?? t.inst.anker('klemme') ?? null;
+    if (!t.inst) return null; let k = kontaktAv(o, kontakt); if (o.type === 'elektrode' && (o.state.krok || o.storrelse === 'krok')) return this.kroker.get(o.id)?.k.klemme ?? t.inst.anker('klemme') ?? null;
     if (o.type === 'multimeter' && k === 'pluss') k = o.state.modus === 'A' ? 'pluss_a' : o.state.modus === 'mA' ? 'pluss_ma' : k;
     return (k && t.inst.anker(k)) || null;
   }
@@ -85,6 +85,7 @@ export class Kabler {
     const w = this.c.world;
     for (const t of this.c.ting.values()) if (t.o.type === 'elektrode') {
       const paa = !!t.o.state.krok && !!t.o.parent; let k = this.kroker.get(t.id);
+      if (!paa && t.o.storrelse === 'krok') { this.losKrok(t, k); continue; }
       if (!paa) { if (k) { k.k.object.removeFromParent(); k.k.dispose(); this.kroker.delete(t.id); } continue; }
       const kar = this.c.ting.get(t.o.parent!.id); if (!kar) continue; const B = krokbane(w, t.id), P = w.worldPose(kar.id); if (B.length < 2) continue;
       const n = B.flat().map((x) => x.toFixed(4)).join() + kar.object.position.toArray().map((x) => x.toFixed(4)).join(); if (k?.nokkel === n) continue;
@@ -93,6 +94,12 @@ export class Kabler {
       k.linje = pkt.slice(1, 5).map((b, i) => ({ a: pkt[i], b, ra: 0.0019, rb: 0.0019, farge: [0.012, 0.012, 0.013] as const, slag: Slag.matt }));
     }
     for (const [id, k] of this.kroker) if (!this.c.ting.has(id)) { k.k.object.removeFromParent(); k.k.dispose(); this.kroker.delete(id); }
+  }
+  /** Staven på bøyd ledning når den ligger på benken eller holdes: ledningen følger staven i planet den ligger i. */
+  private losKrok(t: Ting, k: { k: Krok; nokkel: string; linje: Stykke[] } | undefined) {
+    t.object.updateWorldMatrix(true, false);
+    const pkt = [[0.094, 0], [0.105, 0], [0.109, 0.022], [0.098, 0.03], [-0.02, 0.032], [-0.028, 0.038], [-0.018, 0.045]].map(([y, z]) => t.object.localToWorld(new Vector3(0, y, z))), n = `løs${pkt[0].toArray().concat(pkt[5].toArray()).map((x) => x.toFixed(4)).join()}`; if (k?.nokkel === n) return;
+    if (!k) { k = { k: makeKrok(pkt, this.pol(t.id) === '+' ? FARGE.rod : FARGE.svart), nokkel: n, linje: [] }; this.gruppe.add(k.k.object); this.kroker.set(t.id, k); } else { k.k.update(pkt); k.nokkel = n; k.linje = []; }
   }
   /** Bøylene som går ned i glassene, i verdensmeter. */
   *kroklinjer(): Iterable<Stykke[]> { for (const k of this.kroker.values()) if (k.linje.length) yield k.linje; }

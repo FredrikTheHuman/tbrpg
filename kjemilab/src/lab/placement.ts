@@ -2,6 +2,8 @@
 import { CATALOG, erBeholder, hvile, utstyr } from './catalog.ts';
 import { kanFlyttePapir, skrapes } from './filterpapir.ts';
 import { klem, qY, rot } from './geom.ts';
+import { harBiter } from './gripe.ts';
+import { erArk } from './skrive.ts';
 import type { Action, LabObject, ObjId, SlotDef, Vec3 } from './types.ts';
 import { stor, type World } from './world.ts';
 
@@ -70,6 +72,8 @@ function sted(navn: string | undefined, nb: string): string {
   if (!navn) return `i ${nb}`; if (/(^| )(i|på|rundt|over)$/.test(navn)) return `${navn} ${nb}`;
   return nb.includes(navn.slice(navn.lastIndexOf(' ') + 1)) ? navn : `${navn} til ${nb}`;
 }
+/** Staven på bøyd ledning står på bunnen av et glass og bærer seg selv. */
+const krokfeil = (b: LabObject, F: ReturnType<typeof utstyr>, s: SlotDef): string | null => (b.type === 'elektrode' && b.storrelse === 'krok' && (s.kind === 'klemme' || (s.id === 'i' && !['begerglass', 'glasskar'].includes(F.id))) ? 'Karbonstaven på bøyd ledning står på bunnen og peker opp. Sett den rett ned i et begerglass eller et glasskar.' : null);
 /** Kan `b` settes i `f`? Gir sporet, eller grunnen til at det ikke går. */
 export function finnSpor(w: World, b: LabObject, f: LabObject, slot?: string): { slot: SlotDef } | { grunn: string } {
   const B = utstyr(b.type), F = utstyr(f.type), nb = w.navnB(b), nf = w.navnB(f);
@@ -80,7 +84,7 @@ export function finnSpor(w: World, b: LabObject, f: LabObject, slot?: string): {
   for (const s of F.slots) {
     if (slot && s.id !== slot) continue;
     if (!s.accepts.some((t) => B.tags.includes(t))) continue;
-    const k = s.stengt?.(f) ?? s.krav?.(f, b);
+    const k = s.stengt?.(f) ?? s.krav?.(f, b) ?? krokfeil(b, F, s);
     if (k) { grunn ??= k; continue; }
     const der = w.barn(f.id, s.id).filter((x) => x.id !== b.id);
     if (der.length >= (s.max ?? 1)) { fullt ??= `Det er ikke plass: ${w.navnB(der[0])} ${der.length > 1 ? `og ${der.length - 1} til ` : ''}er ${sted(s.navn, w.navnB(f)).replace(/^ned /, '')} allerede.`; continue; }
@@ -168,6 +172,10 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (flammekilde && b.state.tent && a.mix && (IFLAMMEN.has(a.type) || a.type === 'reagensror')) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'flamme', s: a.type === 'reagensror' ? 20 : 6 }, 'Hold i flammen');
   if (LYS.has(b.type) && b.state.tent && a.mix?.isEmpty && HVELV.has(a.type) && !a.parent) legg({ a: 'test', verktoy: ia, i: ib, s: 30 }, `Hold ${na} opp ned over flammen`);
   if (a.type === 'pinsett' && b.mix?.state.solids.some((l) => l.sub.startsWith('nylon'))) legg({ a: 'test', verktoy: ia, i: ib }, 'Grip hinnen og trekk opp en tråd');
+  if (a.type === 'pinsett' && a.mix?.isEmpty && harBiter(b)) legg({ a: 'test', verktoy: ia, i: ib }, 'Ta opp bitene med pinsetten');
+  if (a.type === 'pinsett' && a.mix && !a.mix.isEmpty && b.mix && (B.profil || B.tags.includes('skål'))) legg({ a: 'hell', fra: ia, til: ib }, `Legg bitene i ${nb}`);
+  if (erArk(b) && a.type === 'blyant' && ((b.state.front ?? 0) > 0.05 || !b.state.linje)) legg({ a: 'test', verktoy: ia, i: ib }, (b.state.front ?? 0) > 0.05 ? 'Merk av fronten' : 'Tegn startlinja');
+  if (erArk(b) && a.type === 'linjal') legg({ a: 'test', verktoy: ia, i: ib }, 'Mål fra startlinja');
   if (a.type === 'magnet' && b.mix) legg({ a: 'test', verktoy: ia, i: ib }, 'Før magneten bort til');
 
   for (const [ror, glass] of [[b, a], [a, b]]) if (ror.type === 'kapillarror' && glass.type !== 'kapillarror' && glass.mix?.state.solids.length && !ror.parent) legg({ a: 'hell', fra: glass.id, til: ror.id }, 'Stikk røret i stoffet og bank 3 mm ned i bunnen');
@@ -186,7 +194,8 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
       for (const mL of [5, 10, 25, 50, 100]) if (mL < V && mL <= w.ledigVolum(b) && mL >= V / 25) legg({ a: 'hell', fra: ia, til: ib, mL }, `Hell ${mL} mL`);
       if (V > 1 && a.mix.state.solids.some((s) => s.susp < 0.5 && s.mol > 1e-7) && a.type !== 'sproyteflaske') legg({ a: 'hell', fra: ia, til: ib, dekanter: true }, 'Dekanter (la bunnfallet bli igjen)');
     }
-    for (const mL of [1, 10, 25]) if (mL <= V && mL <= w.ledigVolum(b) && A.profil && a.type !== 'byrette') legg({ a: 'pipetter', fra: ia, til: ib, mL }, `Pipettér ${mL},00 mL`);
+    if (b.type === 'kyvette') { const mL = Math.min(3, Math.floor(Math.min(V, w.ledigVolum(b)) * 2) / 2); if (mL >= 0.5) legg({ a: 'pipetter', fra: ia, til: ib, mL }, `Ha ${String(mL).replace('.', ',')} mL i kyvetten med dråpepipette`); }
+    else for (const mL of [1, 5, 10, 25]) if (mL <= V && mL <= w.ledigVolum(b) && A.profil && a.type !== 'byrette') legg({ a: 'pipetter', fra: ia, til: ib, mL }, `Pipettér ${mL},00 mL`);
   }
   const gass = (o: LabObject) => o.type === 'gummipropp' || o.type === 'gassproyte' || o.type === 'lighter' || (!!o.mix && w.barn(o.id, 'munn').some((x) => x.type === 'gummipropp'));
   const mottar = (o: LabObject) => gass(o) || (!!o.mix && !!utstyr(o.type).profil);

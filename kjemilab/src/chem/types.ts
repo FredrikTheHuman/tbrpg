@@ -107,6 +107,8 @@ export interface Dissolution {
   feller?: boolean;
   /** Tidskonstant for utfelling i sekunder. Default 0.4. */
   tau?: number;
+  /** Under denne pH-en feller hydroksidet tregere, hundre ganger for hver pH-enhet (anslag for ferrihydritt). */
+  tregUnder?: number;
   /** Overmetning, ln(Q/K), som skal til før det dannes kimer uten krystaller fra før. Utelatt: 0,08 for lettløselige salter, 0,7 for tungtløselige. */
   kim?: number;
   /** Hydrat: temperaturen (°C) der krystallene går i løsning i sitt eget krystallvann. Over den er det saltet med mindre vann som felles. */
@@ -191,6 +193,9 @@ export interface Substance {
 
 // ---------------------------------------------------------------- reaksjoner
 
+/** Hva slags kar det er: 'ror' er et reagensrør, 'glass' et beger eller en kolbe, 'apen' en digel, en skål eller noe som holdes i en tang. */
+export type Kar = 'ror' | 'glass' | 'apen';
+
 export interface RateCtx {
   /** Konsentrasjon mol/L (aq/org), partialtrykk i bar (g), 1 for s hvis til stede ellers 0. */
   c(ref: Ref): number;
@@ -207,6 +212,8 @@ export interface RateCtx {
   Vorg: number;
   /** Omrøring 0..1 */
   stir: number;
+  /** For tekster som sier hvor det dugger eller hvor belegget legger seg. */
+  kar?: Kar;
   /** Arrhenius relativt til 298.15 K: exp(-Ea/R (1/T - 1/298.15)). Ea i kJ/mol. */
   arr(EaKJ: number): number;
   /** Er en tennkilde (flamme, gnist, glødende flis) til stede? */
@@ -338,6 +345,8 @@ export interface MixEnv {
   lufting?: number;
   /** Partialtrykket av vanndamp i lufta rundt, bar, når den ikke er vanlig romluft (tørkeskap, eksikkator). */
   pH2O?: number;
+  /** Slaget kar, når laben vet det. Ellers regnes det ut av rommål og åpning. */
+  kar?: Kar;
 }
 
 export interface ChemEvent {

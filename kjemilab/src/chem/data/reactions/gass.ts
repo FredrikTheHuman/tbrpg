@@ -39,17 +39,17 @@ export const GASS: KineticReaction[] = [
   rx({
     id: 'NO2-dimer', navn: 'Nitrogendioksid danner dimeren N₂O₄', type: ['syntese'], stoich: { ...NO2st }, pil: '⇌',
     rate: (x) => motLikevekt(x, NO2st, kN2O4(x), 0.05),
-    observasjon: 'Avkjøles gassen, blir den blekere. Varmes den, blir den mørkere brun.', forklaring: '2NO₂ (brun) ⇌ N₂O₄ (fargeløs) er en eksoterm likevekt. Etter Le Châteliers prinsipp forskyves den mot N₂O₄ når temperaturen synker eller trykket øker.', fare: 'NO₂ er svært giftig.', iakttas: (x) => (gassAlene(x) && x.T < 291 ? undefined : null),
+    observasjon: 'Den brune gassen blir blekere i kulden.', forklaring: '2NO₂ (brun) ⇌ N₂O₄ (fargeløs) er en eksoterm likevekt. Etter Le Châteliers prinsipp forskyves den mot N₂O₄ når temperaturen synker eller trykket øker.', fare: 'NO₂ er svært giftig.', iakttas: (x) => (gassAlene(x) && x.T < 291 ? undefined : null),
   }),
   rx({
     id: 'N2O4-spalting', navn: 'N₂O₄ spaltes til nitrogendioksid', type: ['spalting'], stoich: { ...N2O4st }, pil: '⇌',
     rate: (x) => motLikevekt(x, N2O4st, 1 / kN2O4(x), 0.05),
-    observasjon: 'Gassen blir mørkere brun når den varmes.', forklaring: 'Å bryte N–N-bindingen krever energi. Høyere temperatur forskyver derfor likevekten mot brunt NO₂.', fare: 'NO₂ er svært giftig.', iakttas: (x) => (gassAlene(x) && x.T > 300 ? undefined : null),
+    observasjon: 'Gassen blir mørkere brun i varmen.', forklaring: 'Å bryte N–N-bindingen krever energi. Høyere temperatur forskyver derfor likevekten mot brunt NO₂.', fare: 'NO₂ er svært giftig.', iakttas: (x) => (gassAlene(x) && x.T > 300 ? undefined : null),
   }),
   rx({
     id: 'NO2-vann', navn: 'Nitrogendioksid og vann', type: ['redoks', 'syre-base'], stoich: { 'g:NO2': -3, H2O: -1, 'aq:H+': 2, 'aq:NO3-': 2, 'g:NO': 1 }, krever: ['g:NO2', 'H2O'],
     rate: (x) => (vaat(x) && x.pH > -0.2 ? (x.n('g:NO2') / 3) * 0.015 * (0.3 + x.stir) : 0),
-    observasjon: 'Den brune fargen forsvinner langsomt når gassen ristes med vann, og vannet blir surt.', forklaring: 'NO₂ disproporsjonerer i vann til salpetersyre og NO. Det er siste trinn i framstillingen av salpetersyre, og en av årsakene til sur nedbør.',
+    observasjon: 'Den brune gassen forsvinner langsomt over vannet, og vannet blir surt.', forklaring: 'NO₂ disproporsjonerer i vann til salpetersyre og NO. Det er siste trinn i framstillingen av salpetersyre, og en av årsakene til sur nedbør.',
   }),
   // Løst NO₂ er bare holdbart i konsentrert salpetersyre.
   rx({
@@ -84,7 +84,7 @@ export const GASS: KineticReaction[] = [
       const st = { 'g:SO2': -2, 'g:O2': -1, 'g:SO3': 2 }, K = Math.exp((197 / 8.314462e-3) * (1 / x.T - 1 / 1050));
       return motLikevekt(x, st, K, 5 / spalt(x, 450, 80, 1));
     },
-    observasjon: 'Det dannes hvit tåke når gassen etterpå møter fuktig luft.', forklaring: 'Reaksjonen er eksoterm, så lav temperatur gir mest SO₃, men da går den for sakte. En katalysator av vanadium(V)oksid gjør at 450 °C er nok. SO₃ brukes til å lage svovelsyre.', fare: 'Svoveloksider er giftige.',
+    observasjon: 'Der gassen møter fuktig luft, dannes det hvit tåke.', forklaring: 'Reaksjonen er eksoterm, så lav temperatur gir mest SO₃, men da går den for sakte. En katalysator av vanadium(V)oksid gjør at 450 °C er nok. SO₃ brukes til å lage svovelsyre.', fare: 'Svoveloksider er giftige.',
   }),
   rx({
     id: 'NH3-O2-Pt', navn: 'Ammoniakk oksideres over platina (Ostwald)', type: ['redoks'], stoich: { 'g:NH3': -4, 'g:O2': -5, 'g:NO': 4, 'g:H2O': 6 },

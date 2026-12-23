@@ -14,11 +14,12 @@ export const INDIKATORER: Substance[] = [
   },
   {
     id: 'fenolftalein', formula: '', navn: 'fenolftaleinløsning',
-    trivial: ['fenolftalein'], synonymer: ['phenolphthalein', 'pp', 'fft', 'fenolftalein 1 % i etanol'],
+    trivial: ['fenolftalein'], synonymer: ['phenolphthalein', 'pp', 'fft', 'fenolftalein 0,5 % i etanol'],
     fase: 'l', tetthet: 0.81,
     klasse: ['indikator'], former: [], farge: '#ffffff',
-    blanding: { per: 'L', tetthet: 0.81, deler: [{ sub: 'fenolftalein_pulver', g: 10 }, { sub: 'etanol', g: 745 }, { sub: 'H2O', g: 55 }] },
-    ghs: ['GHS02', 'GHS07', 'GHS08'], H: ['H225', 'H319', 'H341', 'H350'], signal: 'Fare',
+    // 0,5 % som i skolen. Kreftfaren (H350) følger med fra 1 % fenolftalein og H319 fra 50 % etanol (CLP, spesifikke grenser i sikkerhetsdatablad for 1 % løsning)
+    blanding: { per: 'L', tetthet: 0.81, deler: [{ sub: 'fenolftalein_pulver', g: 5 }, { sub: 'etanol', g: 749 }, { sub: 'H2O', g: 56 }] },
+    ghs: ['GHS02', 'GHS07'], H: ['H225', 'H319'], signal: 'Fare',
     beskrivelse: 'Syre–base-indikator. Slår om fra fargeløs til rosafiolett ved pH 8,2–10,0.', paaHylla: true,
   },
   {

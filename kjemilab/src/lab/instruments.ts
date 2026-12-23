@@ -89,8 +89,12 @@ export function lakmusFarge(pH: number, variant: string): string {
   return linearToHex(r.map((v, k) => v + (b[k] - v) * f) as RGB);
 }
 export const lakmusNavn = (pH: number, variant: string): string => (variant === 'rødt' ? (pH > 7.8 ? 'blått' : 'rødt') : pH < 5 ? 'rødt' : pH > 6 ? 'blått' : 'lilla');
-/** Papiret får farge av pH-verdien og beholder den. */
+/** Klor og hypokloritt ødelegger fargestoffet i papiret. */
+export const bleker = (m: Mixture): boolean => m.conc('aq:ClO-') >= 0.02 || m.conc('aq:Cl2') >= 0.005;
+export function blekPapir(o: LabObject): void { o.state.bleket = true; o.state.pH = null; o.state.farge = '#efe8da'; }
+/** Papiret får farge av pH-verdien og beholder den. Et bleket papir har ikke noe fargestoff igjen. */
 export function fargPapir(o: LabObject, pH: number): void {
+  if (o.state.bleket) return;
   o.state.pH = o.type === 'phpapir' ? Math.round(pH) : pH;
   o.state.farge = o.type === 'phpapir' ? phpapirFarge(pH) : lakmusFarge(pH, o.state.variant ?? o.storrelse ?? 'blått');
 }
@@ -143,7 +147,7 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
       case 'vekt': {
         let m = 0; for (const b of w.barn(o.id, 'skal')) m += masse(w, b.id);
         const mal = m - (s.tara ?? 0); s.brutto = m;
-        s.vis = Math.abs(mal - (s.vis ?? 0)) < 0.004 ? mal : mot(s.vis ?? 0, mal, dt, 0.3);
+        s.vis = Math.abs(mal - (s.vis ?? 0)) < (o.storrelse === '0.001' ? 4e-4 : 0.004) ? mal : mot(s.vis ?? 0, mal, dt, 0.3);
         break;
       }
       case 'analysevekt': {
@@ -162,7 +166,7 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
       }
       case 'stoppeklokke': if (s.gar) s.tid += dt; break;
       case 'kromatografipapir': case 'tlcplate': { // Washburn: h² = K·t
-        if (s.flekker?.some((f: Flekk) => f.uv)) { const l = w.worldPose(o.id).pos; visUV(s.flekker, [...w.objects.values()].some((u) => u.type === 'uvlampe' && u.state.pa && String(u.state.nm) === '254' && Math.hypot(...w.worldPose(u.id).pos.map((v, i) => v - l[i])) < 0.35)); }
+        if (s.flekker?.some((f: Flekk) => f.uv)) { const l = w.worldPose(o.id).pos; visUV(s.flekker, [...w.objects.values()].some((u) => u.type === 'uvlampe' && u.state.pa && String(u.state.nm) === '254' && Math.hypot(...w.worldPose(u.id).pos.map((v, i) => v - l[i])) < 0.15)); }
         const p = proveFor(w, o), maks = utstyr(o.type).hoyde * 100 - 1;
         if (!p || s.front >= maks) break;
         if ((s.flekker ?? []).length && (w.niva(p) - (profilAv(p)?.inner[0][1] ?? 0) * 0.01) * 100 > STARTLINJE + 0.1) { s.flekker = []; w.melding('advarsel', 'Startlinja står under løpemidlet, så fargestoffene løste seg ut i glasset. Bruk mindre løpemiddel, høyst 1 cm i bunnen.', o.id); }
@@ -171,7 +175,7 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
         if (L && s.front > STARTLINJE) for (const f of s.flekker ?? []) { f.Rf = +rfI(p.mix, f, L, tlc).toFixed(2); f.y = (f.y ?? STARTLINJE) + (s.front - fra) * f.Rf; }
         break;
       }
-      case 'lakmuspapir': case 'phpapir': { const p = proveFor(w, o), pH = p ? w.analyse(p.id).pH : null; if (pH !== null) fargPapir(o, pH); break; }
+      case 'lakmuspapir': case 'phpapir': { const p = proveFor(w, o), pH = p ? w.analyse(p.id).pH : null; if (p && bleker(p.mix)) blekPapir(o); else if (pH !== null) fargPapir(o, pH); break; }
     }
   }
 }
@@ -184,14 +188,14 @@ export function avles(w: World, o: LabObject, arm?: 'H2' | 'O2'): Avlesning | nu
     case 'temperatursensor': return les(s.vis, 1, '°C');
     case 'phmeter': case 'phelektrode': return les(s.vis ?? null, 2, 'pH');
     case 'konduktivitetsmaler': return les(s.vis ?? 0, s.vis < 1 ? 4 : 2, 'mS/cm');
-    case 'vekt': return s.brutto > 2200 ? { verdi: null, tekst: 'Overlast', enhet: 'g' } : les(s.vis ?? 0, 2, 'g');
+    case 'vekt': { const mg = o.storrelse === '0.001'; return s.brutto > (mg ? 320 : 2200) ? { verdi: null, tekst: 'Overlast', enhet: 'g' } : les(s.vis ?? 0, mg ? 3 : 2, 'g'); }
     case 'analysevekt': return s.brutto > 220 ? { verdi: null, tekst: 'Overlast', enhet: 'g' } : les(s.vis ?? 0, 3, 'g');
     case 'smeltepunktapparat': return les(s.T ?? 20, 1, '°C');
     case 'torkeskap': return les(s.T ?? 20, 0, '°C');
     case 'byrette': return les(trapp(kapasitet(o) - (o.mix?.volume ?? 0), 0.05), 2, 'mL');
     case 'malesylinder': case 'reagensror': {
       const steg = kapasitet(o) <= 10 ? 0.1 : kapasitet(o) <= 50 ? 0.5 : 1;
-      if (s.invertert && o.parent?.slot !== 'munn' && !(o.mix!.isEmpty && s.tett)) return les(trapp(oppsamlet(o), steg), steg < 1 ? 1 : 0, 'mL');
+      if (s.invertert && o.parent?.slot !== 'munn' && !(o.mix!.volume < 0.1 && s.tett)) return les(trapp(oppsamlet(o), steg), steg < 1 ? 1 : 0, 'mL');
       return o.type === 'reagensror' ? null : les(trapp(o.mix?.volume ?? 0, steg), steg < 1 ? 1 : 0, 'mL');
     }
     case 'gassproyte': return les(trapp(s.mL, 0.5), 1, 'mL');
@@ -205,8 +209,8 @@ export function avles(w: World, o: LabObject, arm?: 'H2' | 'O2'): Avlesning | nu
     case 'stromforsyning': return les(s.I ?? 0, 2, 'A');
     case 'varmeplate': return les(s.T, 0, '°C');
     case 'stoppeklokke': { const t = s.tid as number; return { verdi: +t.toFixed(1), tekst: `${Math.floor(t / 60)}:${tall(t % 60, 1).padStart(4, '0')}`, enhet: 's' }; }
-    case 'phpapir': return s.farge ? { verdi: s.pH, tekst: `ca. ${s.pH}`, enhet: 'pH' } : null;
-    case 'lakmuspapir': return s.farge ? { verdi: null, tekst: lakmusNavn(s.pH, s.variant ?? o.storrelse), enhet: '' } : null;
+    case 'phpapir': if (s.bleket) return { verdi: null, tekst: 'bleket', enhet: '' }; return s.farge ? { verdi: s.pH, tekst: `ca. ${s.pH}`, enhet: 'pH' } : null;
+    case 'lakmuspapir': return s.farge ? { verdi: null, tekst: s.bleket ? 'bleket' : lakmusNavn(s.pH, s.variant ?? o.storrelse), enhet: '' } : null;
     case 'hoffmannapparat': return arm ? les(trapp(s[`${arm}mL`], 0.1), 1, 'mL') : { verdi: +trapp(s.H2mL, 0.1).toFixed(1), tekst: `H₂: ${tall(s.H2mL, 1)}  O₂: ${tall(s.O2mL, 1)}`, enhet: 'mL' };
     case 'kromatografipapir': case 'tlcplate': return les(trapp(s.front, 0.1), 1, 'cm');
     default: return null;

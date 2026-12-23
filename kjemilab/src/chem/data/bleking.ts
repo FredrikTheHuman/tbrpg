@@ -7,7 +7,7 @@ import type { ComponentDef } from '../types.ts';
 
 export interface Bleking { id: string; navn: string; klor: number; oks: number }
 export const BLEKES: Bleking[] = [
-  { id: 'antocyanin-', navn: 'antocyanin', klor: 3, oks: 0.15 }, { id: 'betanin-2', navn: 'betanin', klor: 3, oks: 0.15 }, { id: 'betalamat-', navn: 'betalamsyre', klor: 3, oks: 0.05 },
+  { id: 'antocyanin-', navn: 'antocyanin', klor: 3, oks: 0.15 }, { id: 'antocyaninkalkon-', navn: 'nedbrutt antocyanin', klor: 3, oks: 0.15 }, { id: 'betanin-2', navn: 'betanin', klor: 3, oks: 0.15 }, { id: 'betalamat-', navn: 'betalamsyre', klor: 3, oks: 0.05 },
   { id: 'polyfenolbrun-', navn: 'garvestoffer', klor: 1.5, oks: 0.05 }, { id: 'kurkumin-', navn: 'kurkumin', klor: 2, oks: 0.03 }, { id: 'sukkerkulor', navn: 'sukkerkulør', klor: 0.1, oks: 3e-3 },
   { id: 'lakmus-', navn: 'lakmus', klor: 3, oks: 0.05 }, { id: 'metyloransje-', navn: 'metyloransje', klor: 2, oks: 1e-3 }, { id: 'metylrodt-', navn: 'metylrødt', klor: 2, oks: 1e-3 },
   { id: 'bromtymolblatt-2', navn: 'bromtymolblått', klor: 0.5, oks: 1e-3 }, { id: 'fenolrodt-2', navn: 'fenolrødt', klor: 0.5, oks: 1e-3 }, { id: 'fenolftalein-2', navn: 'fenolftalein', klor: 0.3, oks: 1e-3 }, { id: 'tymolftalein-2', navn: 'tymolftalein', klor: 0.3, oks: 1e-3 },

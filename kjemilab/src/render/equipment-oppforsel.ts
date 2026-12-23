@@ -9,10 +9,11 @@ import { G, klem, mot, nb, storrelsestall, tall, type Oppdater, type Oppforsel }
 import { elektrode } from './equipment-elektrode.ts';
 import { Glimt, STROM } from './equipment-strom.ts';
 import { EKSTRA } from './equipment-ekstra.ts';
+import { FAG } from './equipment-fag.ts';
 import type { Kontekst, Rigg, Tilstand } from './equipment.ts';
 
 export const OPPFORSEL: Record<string, Oppforsel> = {
-  ...STROM, ...EKSTRA,
+  ...STROM, ...EKSTRA, ...FAG,
   bunsenbrenner: (r) => { let l = 0; return (s, _a, dt) => { l = mot(l, klem(tall(s.luft, 0.6)), dt, 0.15); r.drei('luftring', -l * 70 * G); r.drei('gasskran', klem(tall(s.gass, 0.8)) * 320 * G); }; },
 
   varmeplate: (r) => {
@@ -29,7 +30,7 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
 
   vekt: (r) => {
     let sist = '', ro = 0;
-    return (s, a, dt) => { const t = a?.tekst ?? nb(tall(s.vis), 2); ro = t === sist ? ro + dt : 0; sist = t; r.skjerm('vekt', { tekst: t.replace(/[^\d,.\-−]/g, '') || '----', enhet: a?.enhet ?? 'g', stabil: ro > 0.4 || dt === 0, netto: Math.abs(tall(s.tara)) > 0.004 }); };
+    return (s, a, dt, k) => { const fin = String(k.storrelse) === '0.001', t = a?.tekst ?? nb(tall(s.vis), fin ? 3 : 2); ro = t === sist ? ro + dt : 0; sist = t; r.trykk('trykk:vekt', fin ? '0.001' : ''); r.skjerm('vekt', { tekst: t.replace(/[^\d,.\-−]/g, '') || '----', enhet: a?.enhet ?? 'g', stabil: ro > 0.4 || dt === 0, netto: Math.abs(tall(s.tara)) > (fin ? 0.0004 : 0.004) }); };
   },
 
   termometer: (r) => {
@@ -59,7 +60,7 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   stromforsyning: (r) => {
     let u = 0, i = 0, b = 0, visU = 0; const lys = r.egetMat('lys');
     return (s, _a, dt) => {
-      const pa = !!s.pa; u = mot(u, tall(s.U, 6) / 12, dt, 0.12); i = mot(i, tall(s.Imaks, 2) / 3, dt, 0.12); b = mot(b, pa ? 1 : 0, dt, 0.05);
+      const pa = !!s.pa; u = mot(u, tall(s.U, 6) / 15, dt, 0.12); i = mot(i, tall(s.Imaks, 2) / 3, dt, 0.12); b = mot(b, pa ? 1 : 0, dt, 0.05);
       r.drei('knott_u', (140 - u * 280) * G); r.drei('knott_i', (140 - i * 280) * G); r.drei('bryter', (b * 20 - 6) * G);
       const I = pa ? tall(s.I) : 0, gr = I >= tall(s.Imaks, 2) - 1e-3; visU = pa ? tall(s.Uut, tall(s.U, 6)) : 0;
       r.skjerm('stromforsyning_v', { tekst: nb(visU, 1), enhet: 'V', pa }); r.skjerm('stromforsyning_a', { tekst: nb(I, 2), enhet: 'A', pa, grense: gr && pa });

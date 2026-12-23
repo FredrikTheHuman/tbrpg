@@ -14,8 +14,8 @@ describe('blekemidler og fargestoffer', () => {
     const k = kar('100 mL eddik', '1 ts bassengklor').ga(30);
     expect(k.ut.Cl2).toBeGreaterThan(2e-5); expect(k.ev.some((e) => e.kind === 'fare')).toBe(true);
   });
-  it.each([['20 mL rødkålsaft', 100, 0.45], ['20 mL rødvin', 100, 0.45], ['20 mL vann', 0, 0]])('klorin bleker %s', (q, s, maks) => {
-    if (!s) return; const k = kar(q as string, '5 mL klorin').ga(s as number); expect(k.farge(3).metning).toBeLessThan(maks as number); expect(k.farge(3).lyshet).toBeGreaterThan(0.85);
+  it.each([['20 mL rødkålsaft', 100, 0.45], ['20 mL rødvin', 100, 0.45]] as [string, number, number][])('klorin bleker %s', (q, s, maks) => {
+    const k = kar(q, '5 mL klorin').ga(s); expect(k.farge(3).metning).toBeLessThan(maks); expect(k.farge(3).lyshet).toBeGreaterThan(0.85);
   });
   it('oksygenbleking tar rødvin i varmt vann, men er langsommere enn klorin', () => {
     const ox = kar('50 mL vann 50 grader', '20 mL rødvin', '5 g natriumperkarbonat').ga(20), t = ox.farge(3).lyshet; ox.bad(50, 500);
@@ -138,6 +138,11 @@ describe('i laboratoriet', () => {
     l.ta('stromforsyning', 'S', 0.4, -0.1); l.gjor({ a: 'koble', fra: 'S', til: 'p', med: 'ledning', polFra: '+' }); l.gjor({ a: 'koble', fra: 'S', til: 'm', med: 'ledning', polFra: '-' }); l.gjor({ a: 'sett', id: 'S', felt: 'U', verdi: 6 }); l.gjor({ a: 'sett', id: 'S', felt: 'pa', verdi: true }); l.w.step(300);
     const U = l.w.krev('U') as Parameters<typeof l.w.armMix>[0], a = l.w.armMix(U, 'venstre'), k = l.w.armMix(U, 'hoyre');
     expect(a.conc('aq:Br3-') + a.conc('aq:Br2')).toBeGreaterThan(1e-3); expect(k.conc('aq:Br3-') + k.conc('aq:Br2')).toBeLessThan(1e-5); expect(k.pH!).toBeGreaterThan(10.5);
+  });
+  it('en tykk filterkake holder på mye vann, men kan skrapes av når trakten har sluttet å dryppe', () => {
+    const l = lagLab(); l.ta('erlenmeyerkolbe', 'E', -0.1); l.ta('trakt', 'T', 0.1, 0, undefined, { state: { filterpapir: true } }); l.gjor({ a: 'plasser', id: 'T', i: 'E' });
+    l.ta('begerglass', 'B', 0.25, 0, [{ sub: 'H2O', mL: 40 }, { sub: 'CaCO3', g: 15, form: 'pulver' }]); l.ta('urglass', 'u', 0.45);
+    l.spill({ a: 'filtrer', fra: 'B', trakt: 'T' }); l.w.step(900); expect(l.mix('T').volume).toBeGreaterThan(1.5); l.spill({ a: 'hell', fra: 'T', til: 'u' }); expect(l.mix('u').mol('s:CaCO3') * 100.09).toBeGreaterThan(10);
   });
   it('sier fra når brenneren står ved siden av røret', () => {
     const l = lagLab(); l.ta('stativ', 's', 0); l.ta('klemme', 'kl'); l.gjor({ a: 'plasser', id: 'kl', i: 's' }); l.ta('reagensror', 'r', undefined, 0, [{ sub: 'NH4Cl', g: 2 }]); l.gjor({ a: 'plasser', id: 'r', i: 'kl' }); l.ta('bunsenbrenner', 'b'); l.gjor({ a: 'plasser', id: 'b', i: 's', slot: 'fot' }); l.gjor({ a: 'tenn', id: 'b' }); l.w.step(30);
