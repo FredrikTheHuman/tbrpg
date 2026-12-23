@@ -441,16 +441,18 @@ function meldHalvreaksjon(w: World, e: Elektrode, l: Ledd): void {
   sett[k] = w.t;
   const [ox, red] = l.c.id.split('/'), pH = e.v.mix.pH ?? 7, pol = oks ? 'anoden' : 'katoden', koblet = Math.abs(e.I) > 0.2 * Math.abs(l.I) && e.I * l.I > 0; // et metall kan også løses på katoden, når det er for uedelt for løsningen
   const [v, h] = l.c.ligning.split(' → ');
-  let lign = oks ? `${h} → ${v}` : l.c.ligning, tekst: string, sted = koblet ? pol : 'metallet';
+  // En karbonstang eller en platinatråd er ikke noe metall og løses ikke: elektronene kommer fra stoffet i løsningen.
+  const inert = e.sub === 'C' || e.sub === 'Pt', staven = e.sub === 'C' ? 'karbonstaven' : e.sub === 'Pt' ? 'platinaelektroden' : 'metallet';
+  let lign = oks ? `${h} → ${v}` : l.c.ligning, tekst: string, sted = koblet ? pol : staven;
   if (l.c === H2) { if (oks) tekst = `Hydrogen oksideres ved ${sted}.`; else { tekst = `Det bobler av hydrogengass ved ${sted}.`; if (pH > 5) lign = '2H₂O + 2e⁻ → H₂ + 2OH⁻'; } }
   else if (l.c === O2) { if (!oks) return; tekst = `Det bobler av oksygengass ved ${sted}.`; lign = pH > 9 ? '4OH⁻ → O₂ + 2H₂O + 4e⁻' : '2H₂O → O₂ + 4H⁺ + 4e⁻'; }
   else if (e.smelte) { const n = NAVN[oks ? ox : red] ?? substance.get(oks ? ox : red)?.navn ?? red; tekst = oks ? `Det bobler av ${n} ved ${pol}.` : `Smeltet ${n} samler seg ved ${pol}.`; }
-  else if (l.c.red[`s:${red}`] && l.c.ox[`aq:${ox}`]) { const n = NAVN[red] ?? substance.get(red)?.navn ?? red; tekst = oks ? `${stor(n)} løses opp${koblet ? ` ved ${pol}` : ''}.` : `${stor(n)} avsettes på ${koblet ? pol : 'metallet'}.`; }
+  else if (l.c.red[`s:${red}`] && l.c.ox[`aq:${ox}`]) { const n = NAVN[red] ?? substance.get(red)?.navn ?? red; tekst = oks ? `${stor(n)} løses opp${koblet ? ` ved ${pol}` : ''}.` : `${stor(n)} avsettes på ${koblet ? pol : staven}.`; }
   else if (oks && NAVN[ox]) tekst = `Det dannes ${NAVN[ox]} ved ${pol}.`;
   else { const n = (r: Record<string, number>) => { const k = Object.keys(r).find((q) => q !== 'H2O' && q !== 'aq:H+') ?? 'l:H2O', i = k.slice(k.indexOf(':') + 1); return component.get(i)?.navn ?? substance.get(i)?.navn ?? i; }, a = n(l.c.ox), b = n(l.c.red); tekst = oks ? `${stor(b)} oksideres til ${a} ved ${sted}.` : `${stor(a)} reduseres til ${b} ved ${sted}.`; }
-  w.kjemi(e.v.id, { t: w.t, kind: 'reaksjon', id: `elektrode:${l.c.id}:${oks ? 'oks' : 'red'}`, navn: `${oks ? 'Oksidasjon' : 'Reduksjon'} ${koblet ? `ved ${pol}` : 'på metallet'}`, ligning: lign, tekst, type: ['redoks', 'elektrolyse'],
+  w.kjemi(e.v.id, { t: w.t, kind: 'reaksjon', id: `elektrode:${l.c.id}:${oks ? 'oks' : 'red'}`, navn: `${oks ? 'Oksidasjon' : 'Reduksjon'} ${koblet ? `ved ${pol}` : `på ${staven}`}`, ligning: lign, tekst, type: ['redoks', 'elektrolyse'],
     forklaring: koblet ? (oks ? 'Ved anoden avgis det elektroner. Det er oksidasjon.' : 'Ved katoden tas det opp elektroner. Det er reduksjon.')
-      : `${oks ? 'Metallet avgir elektroner. Det er oksidasjon.' : 'Her tas det opp elektroner. Det er reduksjon.'} Oksidasjon og reduksjon skjer på samme metall, uten at elektronene går gjennom ledningen.` });
+      : `${oks ? (inert ? 'Stoffet i løsningen avgir elektroner til elektroden. Det er oksidasjon.' : 'Metallet avgir elektroner. Det er oksidasjon.') : 'Her tas det opp elektroner. Det er reduksjon.'} Oksidasjon og reduksjon skjer på samme ${inert ? 'elektrode' : 'metall'}, uten at elektronene går gjennom ledningen.` });
 }
 
 /**

@@ -6,7 +6,24 @@ import { stoffFarge } from './tekst.ts';
 import { spredeflate } from './synlig.ts';
 import { psatVann, Rbar, M_LUFT } from './gases.ts';
 import { fargefelt } from './korrosjon.ts';
+import { oppblast } from './karbonsoyle.ts';
 import { skumfarge } from './skum.ts';
+
+/**
+ * Sølvhalogenidene mørkner i lys. Sølvet blir til nanokorn inne i saltkornene, og de absorberer omtrent 1·10⁴ L/(mol·cm). Med 39 mol sølvsalt per
+ * liter fast stoff og en spredning på noen tusen per cm blir K/S rundt 150 ganger andelen sølv (anslag), så en promille er nok til å gjøre hvitt grått.
+ * Grønt og gult lys tas mest i sølvklorid, og da er resten gråfiolett.
+ */
+const LYSFOLSOMT: Record<string, RGB> = { AgCl: [155, 200, 130], AgBr: [150, 165, 150], AgI: [160, 150, 150] };
+export function lysandel(m: Mixture): number {
+  let salt = 0, solv = 0;
+  for (const l of m.state.solids) if (LYSFOLSOMT[l.sub]) salt += l.mol; else if (l.sub === 'Ag' && l.form === 'bunnfall' && !l.paa) solv += l.mol;
+  return salt > 0 ? solv / (salt + solv) : 0;
+}
+function iLys(m: Mixture, sub: string, c: RGB): RGB {
+  const w = LYSFOLSOMT[sub], x = w ? lysandel(m) : 0; if (!(x > 0)) return c;
+  return c.map((v, k) => { const r = Math.max(0.01, v), q = (1 - r) ** 2 / (2 * r) + w[k] * x; return 1 + q - Math.sqrt(q * q + 2 * q); }) as RGB;
+}
 
 /** Dekadisk absorbans per cm for en av væskefasene. */
 export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
@@ -53,11 +70,13 @@ export function spredning(m: Mixture): { turb: number; farge: RGB } {
   if (!(V > 1e-6)) return { turb: 0, farge: [1, 1, 1] };
   for (const l of s.solids) if (l.susp > 0 && (!l.smeltet || l.form === 'bunnfall')) { // også ørsmå kvikksølvdråper
     // Pulver er sjelden grovere enn 10–20 µm når det svever. Mørke korn stopper også lyset som ellers ville blitt spredt framover.
-    const i = m.db.info(l.sub), c = i.s.kolloidfarge && l.form === 'bunnfall' ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, true), A = l.form === 'pulver' ? Math.max(l.area, (2200 * l.mol * i.M) / (i.s.tetthet ?? 2.2)) : l.area;
+    const i = m.db.info(l.sub), c = iLys(m, l.sub, i.s.kolloidfarge && l.form === 'bunnfall' ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, true)), A = l.form === 'pulver' ? Math.max(l.area, (2200 * l.mol * i.M) / (i.s.tetthet ?? 2.2)) : l.area;
     // Kolloidale korn må vokse til de er store nok til å spre lys: den første halve mmol/L er nesten usynlig.
     const vokst = l.form === 'bunnfall' && (i.s.flate?.bunnfall ?? 0) > 5e4 ? 1 - Math.exp(-(((l.mol / V) * 1e6 / 0.5) ** 2)) : 1;
     legg(c, (vokst * spredeflate(c, A) * l.susp) / V);
   }
+  // Når sukker forkuller i syre, svever de fineste karbonkornene i væska og gjør den svart (anslag: 3 % av karbonet, 2 µm store korn).
+  if (s.mem.kullsukker) legg([0.012, 0.012, 0.012], (0.03 * m.mol('s:C') * 12.011 * 15000) / V);
   const Vp = m.Vp * 1000;
   if (Vp > 1e-6) for (const k in s.aq) {
     const q = m.db.comp.get(k)?.kolloid;
@@ -107,7 +126,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     const b = belegg(m, l.sub);
     const Ts = Math.max(s.T, rt.Tglod[l.sub] ?? 0);
     const felles = {
-      sub: l.sub, form: l.form === 'folie' ? 'plate' : l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : stoffFarge(d, fint), metallisk: !!d.metallisk && l.form !== 'bunnfall',
+      sub: l.sub, form: l.form === 'folie' ? 'plate' : l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : iLys(m, l.sub, stoffFarge(d, fint)), metallisk: !!d.metallisk && l.form !== 'bunnfall',
       belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: (l.smeltet && l.form !== 'bunnfall') || (d.metallisk && d.smp !== undefined && d.smp < 130 && rt.akt.get('metall-vann-' + l.sub)?.aktiv) || undefined, // reaksjonsvarmen smelter natrium og kalium på vannet
     };
     if (sukkeret && l.smeltet && (l.sub === 'sakkarose' || l.sub === 'glukose')) felles.farge = felles.farge.map((v, k) => v * Math.exp(-sukkeret * [2, 9, 30][k])) as RGB;
@@ -116,10 +135,10 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
       const igjen = Math.min(1, m.mol('s:antocyanin_celle') / (3.4e-7 * Math.max(g, 1e-6)));
       felles.farge = felles.farge.map((v, k) => BLEK_KAAL[k] + (v - BLEK_KAAL[k]) * igjen ** 0.7) as RGB; tung = g > 0.12 * m.volume; mykt = 1 - igjen;
     }
-    const vol = (q: number) => (l.smeltet ? q / tett : q / tett / pakking(l.sub, l.form));
+    const pust = oppblast(m, l.sub), vol = (q: number) => (l.smeltet ? q / tett : pust ? q * pust : q / tett / pakking(l.sub, l.form));
     const flyter = vaatt && tett < tettVaeske && !tung;
     const sv = l.susp;
-    if (sv < 0.999) faste.push({ ...felles, mykt, gram: g * (1 - sv), volum: vol(g * (1 - sv)), hvor: flyter ? 'flyter' : 'bunn' });
+    if (sv < 0.999) faste.push({ ...felles, mykt, soyle: pust ? true : undefined, gram: g * (1 - sv), volum: vol(g * (1 - sv)), hvor: flyter ? 'flyter' : 'bunn' });
     if (sv > 0.001) faste.push({ ...felles, gram: g * sv, volum: vol(g * sv), hvor: 'svevende' });
   }
   for (const l of s.solids) if (l.paa) {

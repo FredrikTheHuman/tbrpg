@@ -102,6 +102,7 @@ export class Vaeskebevegelse {
       const kok = v.bobler.kilde === 'koking' ? Math.min(1, v.bobler.rate * 0.12) : Math.min(0.35, v.bobler.rate * 0.05);
       F.uro(dt, Math.min(1, kok + (magnet ? 0.5 * omr * omr : 0)));
       this.sigma = lag[n - 1].sigma; this.voldsomt(dt, magnet && virvel > dybde * 0.8 ? (virvel / dybde - 0.8) * 5 : 0, dybde);
+      if (!p.form && !v.faste.some((f) => f.soyle)) this.brus(dt, v.bobler.rate, v.skum.mL);
     }
     if (F.aktiv && n) {
       const tut = Math.max(0.05, inner[inner.length - 1][1] - topp - 0.12); F.skriv(this.yaw, tut, topp - inner[0][1] - 0.05); this.last(F);
@@ -149,6 +150,15 @@ export class Vaeskebevegelse {
     while (this.rest >= 1) {
       this.rest -= 1; this.sprut ??= this.lagSprut(); const g = mot + (r() - 0.5) * 1.1, D = d * (0.75 + 0.25 * r()), opp = 0.25 + v * (0.7 + 0.8 * r()), ut = 0.02 + 0.1 * r();
       this.sprut.slipp(c.x + Math.cos(g) * D, c.y + (kr.a * (0.8 + 0.4 * r()) + 0.15) / 100, c.z + Math.sin(g) * D, 0.0006 + 0.006 * r() ** 3, Math.cos(g) * ut - Math.sin(g) * (r() - 0.5) * 0.2, opp, Math.sin(g) * ut + Math.cos(g) * (r() - 0.5) * 0.2);
+    }
+  }
+  /** Når bobler sprekker, kaster de opp små dråper. Det synes når det bruser kraftig, og ikke når et skum som varer, ligger over (mL gass per s og mL skum). */
+  private brus(dt: number, rate: number, skum: number) {
+    const R = this.R, q = rate / (Math.PI * R * R); if (q < 0.6 || skum > 5 * rate) return; // q er farten gassen løfter flaten med, cm/s
+    const r = this.r; this.rest += Math.min(30, 9 * (q - 0.6)) * dt;
+    while (this.rest >= 1) {
+      this.rest -= 1; this.sprut ??= this.lagSprut(); const c = this.senter(_s), g = r() * 6.283, D = Math.sqrt(r()) * R * 0.0085, ut = 0.16 * r() * r(), opp = 0.35 + 0.95 * r() * Math.min(1, 0.5 + q / 8);
+      this.sprut.slipp(c.x + Math.cos(g) * D, c.y + Math.min(0.02, skum / (Math.PI * R * R) / 100) + 0.0015, c.z + Math.sin(g) * D, 0.0004 + 0.0014 * r() ** 2, Math.cos(g) * ut, opp, Math.sin(g) * ut);
     }
   }
   private lagSprut() {

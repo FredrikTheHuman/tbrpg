@@ -5,12 +5,13 @@ import type { Action, Cond } from './types.ts';
 import { Avbrudd } from './world.ts';
 
 /** Feltnavn med ! må være med. */
-type Slag = 'id' | 'tekst' | 'tall' | 'pluss' | 'ikkeneg' | 'punkt' | 'reagens' | 'reagenser' | 'cond' | 'tilstand' | 'noe' | 'kameramål' | 'pol' | 'arm' | 'med' | 'hvor' | 'pipettype';
+type Slag = 'id' | 'tekst' | 'tall' | 'pluss' | 'ikkeneg' | 'punkt' | 'reagens' | 'reagenser' | 'cond' | 'tilstand' | 'noe' | 'kameramål' | 'pol' | 'arm' | 'med' | 'hvor' | 'pipettype' | 'høyder';
 const KRAV: { [K in Action['a']]: Record<string, Slag> } = {
   'ta-fram': { 'type!': 'tekst', 'id!': 'id', storrelse: 'tekst', at: 'punkt', etikett: 'tekst', state: 'tilstand', innhold: 'reagenser' },
   'fjern': { 'id!': 'id' }, 'tøm': { 'id!': 'id' }, 'flytt': { 'id!': 'id', 'til!': 'punkt' }, 'plasser': { 'id!': 'id', 'i!': 'id', slot: 'tekst' }, 'løsne': { 'id!': 'id', til: 'punkt' },
   'tilsett': { 'til!': 'id', 'hva!': 'reagens', metode: 'tekst', varighet: 'pluss' }, 'hell': { 'fra!': 'id', 'til!': 'id', mL: 'pluss', varighet: 'pluss', medPapir: 'noe' }, 'pipetter': { 'fra!': 'id', 'til!': 'id', 'mL!': 'pluss', x: 'tall', med: 'pipettype' },
   'kran': { 'id!': 'id', 'apning!': 'tall' }, 'titrer': { 'byrette!': 'id', 'til!': 'cond', maks: 'pluss' }, 'rør': { 'id!': 'id', s: 'ikkeneg' }, 'rist': { 'id!': 'id', s: 'ikkeneg' }, 'tipp': { 'id!': 'id' },
+  'skyll': { 'id!': 'id', over: 'id', s: 'pluss' }, 'tørk': { 'id!': 'id', gni: 'noe' }, 'puss': { 'id!': 'id', med: 'id' }, 'bøy': { 'id!': 'id' }, 'luft': { 'id!': 'id' }, 'merk': { 'id!': 'id', cm: 'høyder', del: 'pluss' }, 'løft': { 'id!': 'id', s: 'ikkeneg' },
   'sett': { 'id!': 'id', 'felt!': 'tekst', 'verdi!': 'noe' }, 'tenn': { 'id!': 'id' }, 'slukk': { 'id!': 'id' }, 'test': { 'verktoy!': 'id', 'i!': 'id', hvor: 'hvor', s: 'ikkeneg', arm: 'tekst', klokke: 'id' },
   'filtrer': { 'fra!': 'id', 'trakt!': 'id' }, 'koble': { 'fra!': 'id', 'til!': 'id', 'med!': 'med', polFra: 'pol', polTil: 'pol', kontaktFra: 'tekst', kontaktTil: 'tekst' }, 'koble-fra': { 'fra!': 'id', til: 'id', kontaktFra: 'tekst' },
   'nullstill': { 'id!': 'id' }, 'les-av': { 'id!': 'id', navn: 'tekst', arm: 'arm' }, 'vent': { til: 'cond', s: 'ikkeneg', fart: 'pluss', maks: 'pluss' }, 'kamera': { 'mot!': 'kameramål', avstand: 'pluss', vinkel: 'punkt' }, 'si': { 'tekst!': 'tekst' },
@@ -38,6 +39,7 @@ function sjekkFelt(navn: string, felt: string, slag: Slag, v: unknown): void {
     case 'ikkeneg': if (!erTall(v)) feil(`${her} må være et tall.`); if ((v as number) < 0) feil(`${her} kan ikke være negativt.`); return;
     case 'punkt': if (!Array.isArray(v) || v.length !== 2 || !v.every(erTall)) feil(`${her} må være to tall.`); return;
     case 'kameramål': if (!(typeof v === 'string' || (Array.isArray(v) && v.length > 0 && (v.every((x) => typeof x === 'string') || (v.length === 3 && v.every(erTall)))))) feil(`${her} må være en ting, flere ting eller et punkt.`); return;
+    case 'høyder': for (const x of [v].flat()) if (!erTall(x) || x <= 0) feil(`${her} må være høyden over bunnen i centimeter, eller flere slike tall.`); return;
     case 'tilstand': if (typeof v !== 'object' || Array.isArray(v)) feil(`${her} må være et sett med innstillinger.`); for (const [k, x] of Object.entries(v as object)) if (typeof x === 'number' && !Number.isFinite(x)) feil(`Innstillingen «${k}» må være et tall.`); return;
     case 'reagens': sjekkReagens(v); return;
     case 'reagenser': if (!Array.isArray(v)) feil(`${her} må være en liste med stoffer.`); for (const r of v as unknown[]) sjekkReagens(r); return;

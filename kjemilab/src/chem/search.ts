@@ -72,8 +72,9 @@ const VANLIG: Record<SubstanceId, number> = Object.fromEntries((
 const GRUPPER: [string[], (s: Substance, n: string) => boolean][] = [
   ...([['syre', ['syre', 'syrer']], ['base', ['base', 'baser']], ['salt', ['salter']], ['metall', ['metall', 'metaller']], ['ikke-metall', ['ikkemetall', 'ikkemetaller']], ['oksid', ['oksid', 'oksider']],
     ['gass', ['gass', 'gasser']], ['indikator', ['indikator', 'indikatorer', 'phindikator']], ['løsemiddel', ['losemiddel', 'losemidler', 'losningsmiddel']], ['husholdning', ['husholdning', 'husholdningsstoff', 'kjokken']],
-    ['biomolekyl', ['biomolekyl', 'biomolekyler']], ['polymer', ['polymer', 'polymerer', 'plast']], ['organisk', ['organisk', 'organiske']], ['kompleks', ['kompleks', 'komplekser']]] as [Klasse, string[]][])
+    ['biomolekyl', ['biomolekyl', 'biomolekyler']], ['polymer', ['polymer', 'polymerer']], ['organisk', ['organisk', 'organiske']], ['kompleks', ['kompleks', 'komplekser']]] as [Klasse, string[]][])
     .map(([k, o]): [string[], (s: Substance) => boolean] => [o, (s) => s.klasse.includes(k)]),
+  [['plast', 'plasttype', 'plasttyper'], (s) => s.klasse.includes('polymer') && /^(?:poly|nylon|P[VTE]|ABS)/i.test(s.id)],
   [['alkohol', 'alkoholer'], (s, n) => org(s) && /ol$/.test(n) && !/indikator|fenol$/.test(n)],
   [['ester', 'estere', 'duftestere', 'fruktester'], (s, n) => org(s) && /(oat|salisylat)$/.test(n) && !s.klasse.includes('salt')],
   [['aldehyd', 'aldehyder'], (s, n) => org(s) && /(anal|aldehyd)$/.test(n)],

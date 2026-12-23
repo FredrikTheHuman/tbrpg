@@ -428,6 +428,8 @@ export interface SolidVisual {
   boyd?: boolean;
   /** 0 = rå og stiv, 1 = kokt og myk: dotten av bladstrimler faller sammen. */
   mykt?: number;
+  /** Karbonmassen fra sukker i svovelsyre, blåst opp til en porøs søyle. Den tegnes av effekten Karbonsoyle, ikke som biter. */
+  soyle?: boolean;
   /** Glødetemperatur K hvis > 750, ellers undefined. */
   glod?: number;
   smeltet?: boolean;

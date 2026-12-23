@@ -5,7 +5,7 @@ import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { anker, KROK, kroklengde } from '../../lab/catalog.ts';
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
 import type { LabObject } from '../../lab/types.ts';
-import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Krystallsnoe, Lysflamme, Magnesiumbaand, Profil, Roeyk, Skum, Termitt, Treflis, Tunggass, Turbulentflamme, Varmeflimmer, Virvel, Volumglod, type Alkali, type Effekt, type Lystype, type Roeyktype } from '../effects/index.ts';
+import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Karbonsoyle, Krystallsnoe, Lysflamme, Magnesiumbaand, Profil, Roeyk, Skum, Termitt, Treflis, Tunggass, Turbulentflamme, Varmeflimmer, Virvel, Volumglod, type Alkali, type Effekt, type Lystype, type Roeyktype } from '../effects/index.ts';
 import { klem, Lyspool, type Ctx } from './felles.ts';
 import { plateRpm, type Ting } from './ting.ts';
 
@@ -59,7 +59,7 @@ class Brann {
 /** Effektene i og over én beholder. De lages først når det skjer noe. */
 export class Kareffekter {
   readonly profil: Profil | null;
-  private bobler?: Bobler; private damp?: Roeyk; private roeyk?: Roeyk; private syre?: Roeyk; private tung?: Tunggass; private skum?: Skum; private flamme?: Turbulentflamme; private gnister?: Gnister;
+  private bobler?: Bobler; private damp?: Roeyk; private roeyk?: Roeyk; private syre?: Roeyk; private tung?: Tunggass; private skum?: Skum; private soyle?: Karbonsoyle; private flamme?: Turbulentflamme; private gnister?: Gnister;
   private front?: Flammefront; private kule?: Ildkule; private sno?: Krystallsnoe; private glod?: Volumglod; private termitt?: Termitt; private mg?: { e: Magnesiumbaand; g: Group };
   private alkali?: { e: Alkalimetall; sub: string }; private brann?: Brann;
   /** Skyer av farge og bunnfall der noe helles i. */
@@ -111,7 +111,7 @@ export class Kareffekter {
     const { ting: t, c } = this, view = t.view!, p = view.profile, P = this.profil!, y = view.flate.y, topp = v.lag.at(-1), opp = t.helning < 1.2, invertert = !!t.o.state.invertert;
     const alk = vaat && !invertert ? v.faste.find((f) => ALKALI.has(f.sub) && f.gram > 1e-4) : undefined;
     // Elektrodene har sine egne bobler, så her tegnes bare det som kommer fra resten av væsken.
-    const b = v.bobler, rate = vaat && opp && b.kilde !== 'elektrode' && !alk && !invertert ? b.rate : 0;
+    const b = v.bobler, rate = vaat && opp && b.kilde !== 'elektrode' && !alk && !invertert && !v.faste.some((f) => f.soyle) ? b.rate : 0; // gassen i karbonsøylen går ut gjennom porene
     if (rate > 0.004 && !this.bobler) this.bobler = this.inne(new Bobler(P, { fro: t.id.length * 7 + 3, maks: c.enkel ? 420 : 900, tett: ugjennomsiktig(p.material) }));
     if (this.bobler && (rate > 0 || this.bobler.antall > 0)) {
       const fast = v.faste.filter((f) => f.hvor === 'bunn').reduce((a, f) => a + f.volum, 0), Rb = profileRadius(p.inner, p.inner[0][1] + 0.4) * 0.01, rpm = plateRpm(t), w = v.omroring * 6;
@@ -122,6 +122,11 @@ export class Kareffekter {
     this.syd += ((b.kilde === 'koking' ? 0 : rate) - this.syd) * Math.min(1, dt * 4);
     const pan = c.pan(t.object.position); if (this.syd > 0.02) c.lyd.sett('bobler', t.id, Math.min(0.7, 0.13 * Math.sqrt(this.syd)), { pan, hoyde: klem(1.6 - b.mm * 0.2, 0.6, 1.8) });
     if (b.kilde === 'koking' && b.rate > 0.05) c.lyd.sett('koking', t.id, Math.min(0.8, 0.2 * Math.sqrt(b.rate)), { pan });
+
+    // Karbonsøylen fra sukker og svovelsyre
+    const kull = v.faste.find((f) => f.soyle);
+    if (kull && !this.soyle) { this.soyle = this.inne(new Karbonsoyle(p.inner)); view.innhold = true; }
+    if (this.soyle) this.soyle.update(dt, { mL: kull?.volum ?? 0, seig: klem((v.T - 60) / 180) });
 
     // Skum
     if (v.skum.mL > 0.25 && !this.skum) this.skum = this.inne(new Skum(p.inner, p.outer, { maksUte: c.enkel ? 500 : 900 }));
@@ -155,7 +160,7 @@ export class Kareffekter {
 
   private overKaret(dt: number, v: VesselVisual, vaat: boolean, smelte: boolean) {
     const { ting: t, c } = this, view = t.view, w = c.world, id = t.id, lukket = w.barn(id, 'munn').some((b) => b.type !== 'trakt') || !!t.o.state.kork || !!t.o.state.invertert || (t.o.type === 'kalorimeter' && t.o.state.lokk);
-    const over = (ut: Vector3) => (view ? (vaat && view.profile.height < 14 && !view.profile.form ? t.object.localToWorld(ut.set(0, Math.min(view.hoyde - 0.004, Math.max(view.flate.y + 0.006, view.hoyde * 0.72)), 0)) : t.munning(ut)) : t.object.localToWorld(ut.set(...anker(t.modell, 'spiss'))));
+    const over = (ut: Vector3) => (this.soyle?.object.visible ? t.object.localToWorld(ut.set(0, this.soyle.topp - 0.004, 0)) : view ? (vaat && view.profile.height < 14 && !view.profile.form ? t.object.localToWorld(ut.set(0, Math.min(view.hoyde - 0.004, Math.max(view.flate.y + 0.006, view.hoyde * 0.72)), 0)) : t.munning(ut)) : t.object.localToWorld(ut.set(...anker(t.modell, 'spiss'))));
     // Damp fra varmt vann
     const ds = !lukket && vaat && !smelte ? klem((v.T - 58) / 40) * (v.bobler.kilde === 'koking' ? 1.25 : 0.8) : 0; this.dampS += (ds - this.dampS) * Math.min(1, dt * 0.8);
     if (this.dampS > 0.03 && !this.damp && view) { this.damp = new Roeyk('damp', id.length + 2, { radius: Math.max(0.006, t.randR * 0.8) }); c.scene.add(this.damp.object); }
@@ -230,7 +235,7 @@ export class Kareffekter {
   }
 
   dispose() {
-    for (const e of [this.bobler, this.damp, this.roeyk, this.syre, this.tung, this.skum, this.flamme, this.gnister, this.front, this.kule, this.sno, this.glod, this.termitt, this.virvel, this.alkali?.e, this.mg?.e, this.brann?.flis, this.brann?.lysf, this.brann?.bunsen] as (Effekt | undefined)[]) if (e) { e.object.removeFromParent(); e.dispose(); }
+    for (const e of [this.bobler, this.damp, this.roeyk, this.syre, this.tung, this.skum, this.soyle, this.flamme, this.gnister, this.front, this.kule, this.sno, this.glod, this.termitt, this.virvel, this.alkali?.e, this.mg?.e, this.brann?.flis, this.brann?.lysf, this.brann?.bunsen] as (Effekt | undefined)[]) if (e) { e.object.removeFromParent(); e.dispose(); }
     for (const x of this.el.values()) { x.rot.removeFromParent(); x.b.dispose(); }
   }
 }

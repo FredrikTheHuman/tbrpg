@@ -175,6 +175,20 @@ export type Action =
   | { a: 'rist'; id: ObjId; s?: number }
   /** Tipp kolben, så det lille røret som står inni, velter og innholdet renner ut. */
   | { a: 'tipp'; id: ObjId }
+  /** Skyll det du holder i hånda, med sprøyteflaska: elektrode, sonde, glasstav, saltbro, propp. over = avfallsglasset under. Utelatt: glasset som er merket «Avfall» eller «Skyll». Et indikatorpapir blir bare fuktet. */
+  | { a: 'skyll'; id: ObjId; over?: ObjId; s?: number }
+  /** Tørk med tørkepapir. gni: gni hardt, så det som sitter løst på metallet, smitter av på papiret. */
+  | { a: 'tørk'; id: ObjId; gni?: boolean }
+  /** Puss metall blankt med fint sandpapir. Et glass eller ei tang: metallet som er i. med = skrap med kanten av digeltanga i stedet. */
+  | { a: 'puss'; id: ObjId; med?: ObjId }
+  /** Bøy båndet, tråden eller strimmelen som tanga eller pinsetten holder. */
+  | { a: 'bøy'; id: ObjId }
+  /** Snu skilletrakten med propp i, så stilken peker opp, og åpne krana et øyeblikk, så trykket slipper ut. */
+  | { a: 'luft'; id: ObjId }
+  /** Tusjstrek på glasset ved væskeflata. cm = i disse høydene over bunnen i stedet. del = del avstanden mellom strekene som er der, i så mange like deler. */
+  | { a: 'merk'; id: ObjId; cm?: number | number[]; del?: number }
+  /** Løft litt og sett ned igjen. Er glasset frosset fast til skåla under, følger den med. */
+  | { a: 'løft'; id: ObjId; s?: number }
   | { a: 'sett'; id: ObjId; felt: string; verdi: unknown }     // brytere, effekt, spenning
   | { a: 'tenn'; id: ObjId }                                    // brenner, lys, flis
   | { a: 'slukk'; id: ObjId }

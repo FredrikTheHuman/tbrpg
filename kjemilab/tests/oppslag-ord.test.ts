@@ -1,0 +1,90 @@
+/**
+ * Tre har prøvd laben med ord fra kjøkkenet, med slurvete skrivemåter og med alt fra skolekjemien. Her er alle ordene med fasit.
+ * Radene i tests/data er [ord, svar, fasit slik prøveren skrev den]. Svaret er
+ *   "NaCl"        sikkert, uten spørsmål
+ *   "~NaCl"       lest med en skrivefeil, og laben sier fra
+ *   "?KCl|CaCl2"  laben spør, og disse er blant forslagene
+ *   null          ukjent, uten forslag
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { slaaOpp } from '../src/chem/oppslag.ts';
+import { tolk } from '../src/chem/parse.ts';
+import { normaliser, postene } from '../src/chem/search.ts';
+
+type Rad = [ord: string, svar: string | null, fasit: string];
+type Frase = [tekst: string, stoff: string | null, mengde: Record<string, number | string> | string, fasit?: string];
+const les = <T>(navn: string): T[] => JSON.parse(readFileSync(new URL(`./data/ord-${navn}.json`, import.meta.url), 'utf8'));
+
+const registrert = new Set(postene().flatMap((p) => [p.s.navn, ...p.s.trivial, ...p.s.synonymer].map(normaliser)));
+const faktisk = (ord: string): string | null => { const s = slaaOpp(ord); return s.slag === 'ukjent' ? null : s.slag === 'spor' ? '?' + s.forslag.map((x) => x.stoff.id).join('|') : (s.rettet ? '~' : '') + s.stoff!.id; };
+
+/** Hva som er galt med svaret, eller ingenting. Varer kan komme til etter at lista ble laget, og da er ordet selv et navn i registeret. */
+function feil([ord, svar, fasit]: Rad, nyttNavn = true): string[] {
+  const er = faktisk(ord), linje = [`«${ord}» (${fasit}): ventet ${svar}, fikk ${er}`];
+  if (er === svar || (nyttNavn && er && !/^[?~]/.test(er) && registrert.has(normaliser(ord)) && (svar === null || svar.startsWith('?')))) return [];
+  if (svar === null || er === null) return linje;
+  if (svar.startsWith('?')) { const l = er.slice(1).split('|'); return er.startsWith('?') && l.length <= 3 && svar.slice(1).split('|').every((x) => l.includes(x)) ? [] : linje; }
+  return linje;
+}
+
+describe('ordene folk skriver', () => {
+  it.each([['hjemmet', 'varer fra kjøkken, bad og garasje'], ['slurv', 'skrivefeil, dialekt, engelsk og særskriving'], ['skole', 'alt fra skolekjemien']])('%s: %s', (navn) => {
+    expect(les<Rad>(navn).flatMap((r) => feil(r))).toEqual([]);
+  });
+  it('vanlige ord som ikke er stoffer, blir aldri et stoff', () => {
+    expect(les<Rad>('umulig').flatMap((r) => feil(r, false))).toEqual([]);
+  });
+  it('spør aldri om mer enn tre ting, og sier alltid fra når en skrivefeil er rettet', () => {
+    const gale: string[] = [];
+    for (const f of ['hjemmet', 'slurv', 'skole', 'umulig']) for (const [ord] of les<Rad>(f)) {
+      const s = slaaOpp(ord); if (s.slag === 'spor' && (s.forslag.length < 1 || s.forslag.length > 3)) gale.push(`${ord}: ${s.forslag.length} forslag`);
+      if (s.slag === 'ukjent' && s.forslag.length) gale.push(`${ord}: ukjent med forslag`);
+      if (s.rettet && s.stoff!.fase === 's') { const t = tolk(`5 g ${ord}`); if (t.reagens && !/^Leste «/.test(t.advarsel ?? '')) gale.push(`${ord}: ${t.advarsel}`); }
+    }
+    expect(gale).toEqual([]);
+  });
+  it('setter ikke noe i glasset når den spør eller ikke kjenner ordet', () => {
+    const gale: string[] = [];
+    for (const f of ['hjemmet', 'slurv', 'skole', 'umulig']) for (const [ord] of les<Rad>(f)) if (slaaOpp(ord).slag !== 'sikkert') for (const m of ['5 g ', '10 mL ']) { const r = tolk(m + ord).reagens; if (r && slaaOpp(r.sub).slag !== 'sikkert' && ord.length > 2) gale.push(`${m}${ord} → ${r.sub}`); }
+    expect(gale).toEqual([]);
+  });
+});
+
+describe('mengder', () => {
+  it('fraser gir riktig stoff, form og mengde', () => {
+    const gale: string[] = [];
+    for (const [tekst, stoff, mengde, fasit] of les<Frase>('fraser')) {
+      const t = tolk(tekst), r = t.reagens as Record<string, number | string> | undefined;
+      if (typeof mengde === 'string') {
+        const er = r ? `${r.sub} med mengde` : t.stoff?.id ?? (t.forslag.length ? '?' + t.forslag.map((x) => x.stoff.id).join('|') : null);
+        if (er !== stoff) gale.push(`${tekst} (${mengde}): ventet ${stoff}, fikk ${er}`);
+        continue;
+      }
+      // Romtettheten til en vare kan justeres litt. Formen og styrken kan ikke det.
+      const lik = r && r.sub === stoff && Object.entries(mengde).every(([k, v]) => (k === 'g' && typeof v === 'number' ? Math.abs(Number(r[k]) / v - 1) < 0.15 : r[k] === v)) && ['mL', 'g', 'M', 'pst', 'drops'].every((k) => (r[k] !== undefined) === (mengde[k] !== undefined));
+      if (!lik) gale.push(`${tekst} (${fasit}): ventet ${stoff} ${JSON.stringify(mengde)}, fikk ${JSON.stringify(r)} ${t.feil ?? ''}`);
+    }
+    expect(gale).toEqual([]);
+  });
+  it('et pulver på skje eller desiliter veier etter løs romtetthet', () => {
+    const g = (t: string) => tolk(t).reagens?.g ?? NaN;
+    expect(g('en strøken teskje sinkoksid')).toBeGreaterThan(2.5); expect(g('en strøken teskje sinkoksid')).toBeLessThan(5.5);
+    expect(g('1 dl mel')).toBeCloseTo(60, 0); expect(tolk('1 dl mel').reagens?.mL).toBeUndefined();
+    expect(g('en toppet teskje sukker')).toBeGreaterThan(1.5 * g('en strøken teskje sukker'));
+  });
+  it('samme vare uten mengde får samme svar hver gang', () => {
+    for (const o of ['salt', 'mel', 'eddik', 'sink', 'kobbersulfat']) expect(tolk(o)).toEqual(tolk(` ${o} `));
+  });
+});
+
+describe('formler med to bokstaver', () => {
+  it.each([['CO', 'CO'], ['Co', 'Co'], ['NO', 'NO'], ['Ni', 'Ni'], ['Ti', 'Ti'], ['Si', 'Si'], ['Ca', 'Ca']])('«%s» er %s', (ord, id) => { expect(faktisk(ord)).toBe(id); });
+  it.each([['co', ['Co', 'CO']], ['no', ['NO']], ['ni', ['Ni']], ['ti', ['Ti']], ['si', ['Si']]])('«%s» må laben spørre om', (ord, ider) => { const s = slaaOpp(ord); expect(s.slag).toBe('spor'); expect(s.forslag.map((x) => x.stoff.id).sort()).toEqual([...ider].sort()); });
+});
+
+it('et oppslag tar under 5 ms', () => {
+  const ord = ['hjemmet', 'slurv', 'umulig', 'skole'].flatMap((f) => les<Rad>(f).map(([o]) => o)); slaaOpp('oppvarming');
+  const c = process.cpuUsage(); for (const o of ord) slaaOpp(`${o}x`); const b = process.cpuUsage(c);
+  expect((b.user + b.system) / 1000 / ord.length).toBeLessThan(5);
+});

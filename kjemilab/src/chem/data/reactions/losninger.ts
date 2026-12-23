@@ -123,7 +123,8 @@ const oksidanter: KineticReaction[] = [
   }),
   rx({
     id: 'brom-base', navn: 'Brom i lut', type: ['redoks'], stoich: { 'aq:Br2': -1, 'aq:OH-': -2, 'aq:BrO-': 1, 'aq:Br-': 1, H2O: 1 }, krever: ['aq:Br2'],
-    rate: (x) => (x.pH < 8.5 ? 0 : bromVann(x)), iakttas: (x) => (x.n('aq:Br2') > 7e-5 * x.V ? undefined : null),
+    // Fargen kan bare forsvinne hvis den var til å se: 0,8 mM brom gir en absorbans på rundt 1 gjennom 5 cm, et tydelig gult skjær.
+    rate: (x) => (x.pH < 8.5 ? 0 : bromVann(x)), iakttas: (x) => (x.n('aq:Br2') > 8e-4 * x.V ? undefined : null),
     observasjon: 'Den oransje fargen forsvinner.', forklaring: 'Brom disproporsjonerer i basisk løsning til bromid og hypobromitt, BrO⁻. Surgjøres løsningen, kommer bromet tilbake.',
   }),
   rx({
@@ -263,7 +264,9 @@ const luft: KineticReaction[] = [
     id: `lys-${s}`, navn: `${['Sølvklorid', 'Sølvbromid', 'Sølvjodid'][i]} mørkner i lys`, type: ['redoks', 'spalting'], stoich: { ['s:' + s]: -2, 's:Ag': 2, [['aq:Cl2', 'aq:Br2', 'aq:I2'][i]]: 1 },
     // Bare overflatelaget svartner: farten avtar kraftig når noen prosent er omdannet.
     rate: (x) => { const n = x.n('s:' + s), a = x.n('s:Ag'); return x.V < 1e-6 ? 0 : 0.5 * [6e-5, 2e-4, 1e-5][i] * x.lys * n / (1 + 60 * a / Math.max(n, 1e-12)); },
-    observasjon: `Det ${['hvite', 'blekgule', 'gule'][i]} bunnfallet blir gråfiolett når det står i lys.`, forklaring: 'Lys får et elektron til å gå fra halogenidionet til sølvionet, og det dannes små korn av sølv. Slik virker svart-hvitt-film.', effekter: { form: 'bunnfall' },
+    // Meldes når fargen er til å se: rundt en promille av saltet er blitt til sølv.
+    iakttas: (x) => (x.n('s:Ag') > 1e-3 * x.n('s:' + s) ? undefined : null),
+    observasjon: `Det ${['hvite', 'blekgule', 'gule'][i]} bunnfallet blir ${['gråfiolett', 'grått', 'gråbrunt'][i]} når det står i lys.`, forklaring: 'Lys får et elektron til å gå fra halogenidionet til sølvionet, og det dannes små korn av sølv. Slik virker svart-hvitt-film.', effekter: { form: 'bunnfall' },
   })),
 ];
 

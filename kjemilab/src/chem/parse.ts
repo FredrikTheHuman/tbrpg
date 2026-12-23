@@ -426,11 +426,11 @@ function tolkEn(q: string): Tolkning {
   const tomt = (feil: string, mer: Partial<Tolkning> = {}): Tolkning => ({ alternativer: [], forslag: [], tolkning: '', feil, ...mer });
   let t = ' ' + q.replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').normalize('NFKC').replace(/⁄/g, '/').replace(/[«»"“”?!]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
   const vare = finnVarenavn(t); t = vare.t;
-  t = skrivOmMengder(t).replace(/(?<![\wæøå])isvann(?![\wæøå])/i, 'iskaldt vann').replace(/(?<![\wæøå])kokt\s+(?=vann)/i, '')
+  t = skrivOmMengder(t).replace(/(?<![\wæøå])is\s?vann(?![\wæøå])/i, 'iskaldt vann').replace(/(?<![\wæøå])tørr is(?=en|\s|$)/i, 'tørris').replace(/(?<![\wæøå])kokt\s+(?=vann)/i, '')
     // «Salt i et glass vann» er salt løst i vann, ikke saltvann i et glass
     .replace(RE_I_GLASS_VANN, (_, n, kar, rest) => ` i ${lesKar(kar) * (/halv/i.test(n) ? 0.5 : 1)} mL ${rest ?? ''}vann`).replace(/(?<![\wæøå])(varmt|koke|kaldt)vann(?![\wæøå])/i, (_, o) => `${/^koke/i.test(o) ? 'kokende' : o} vann`)
     .replace(/(?<=[a-zæøå]) (I{1,3}|IV|V|VI{1,2}) (?=[a-zæøå]{4})/g, '($1) ').replace(/(?<=[a-zæøå]{4}) (I{1,2})(?=\s)/g, (_, o) => ' ' + o.length);
-  const is = /(?<![\wæøå])(?:knust\s+is|is(?:bit|terning|klump)?(?:er|en|ene)?)(?![\wæøå])(?!(?<=\sis|^is)\s+(?!vann|knust)[a-zæøå]{2,}\s*$)/i;
+  const is = /(?<![\wæøå])(?:knust\s+is|is(?:bit|terning|klump)?(?:er|en|ene)?)(?![\wæøå])(?!(?<=\sis|^is)\s+(?!knust)[a-zæøå]{2,}\s*$)/i;
   if (!t.trim()) return tomt('Skriv hva du vil ha, for eksempel «50 mL 0,1 mol/L saltsyre» eller «5 g natriumklorid».');
   t = t.replace(/(\d\s?(?:mM|M|ml|mL|g|mg|mol\/[lL]|%))(?=\d)/g, '$1 ').replace(RE_TALLORD, (_, o) => TALLORD[o.toLowerCase()] + ' ');
   const erIs = is.test(t); if (erIs) t = t.replace(is, 'vann').replace(/(\d)\s+vann(?=\s*$)/, '$1 stk vann');
@@ -528,14 +528,18 @@ function tolkEn(q: string): Tolkning {
   if (!harMengde() && (losTall !== undefined || etStykke)) { const x = TABLETT.find(([re]) => re.test(navn)); if (x) navn = x[1]; }
   const f = finn(navn, k, (k.mL !== undefined || k.drops !== undefined) && k.M === undefined && gL === undefined && k.g === undefined);
   if (f.svar.slag !== 'sikkert') {
-    if (erGruppe(navn)) { const l = sok(navn, 12), n = navn.toLowerCase(); return tomt(`«${stor(navn)}» er et ord for mange stoffer. Skriv hvilket, for eksempel ${[...l].sort((a, b) => +b.stoff.navn.includes(n) - +a.stoff.navn.includes(n)).slice(0, 2).map((x) => `«${x.stoff.navn}»`).join(' eller ')}.`, { maal, rest: navn, forslag: l.slice(0, 5) }); }
+    if (erGruppe(navn)) {
+      // De som har ordet i navnet først: «syre» er eddiksyre og saltsyre
+      const n = navn.toLowerCase(), heter = (s: Substance) => [s.navn, ...s.trivial].find((x) => x.endsWith(n) && x !== n && x.length <= s.navn.length), l = sok(navn, 12).map((x) => ({ ...x, via: heter(x.stoff) ?? x.stoff.navn, har: !!heter(x.stoff) })).sort((a, b) => +b.har - +a.har).slice(0, 3).map(({ har: _, ...x }) => x);
+      return tomt(`«${stor(navn)}» er et ord for mange stoffer. Skriv hvilket, for eksempel ${eller(l.map((x) => `«${x.via}»`))}.`, { maal, rest: navn, forslag: l });
+    }
     const ord = q.toLowerCase().includes(navn.toLowerCase()) ? navn : raa, l = f.svar.forslag;
     return tomt(f.svar.flertydig && l.length > 1 ? `«${stor(ord)}» kan være flere ting. Mente du ${eller(l.map((x) => x.via ?? x.stoff.navn))}?` : `Fant ikke «${ord}». ${l.length ? `Mente du ${eller(l.map((x) => x.via ?? x.stoff.navn))}?` : 'Sjekk skrivemåten, eller prøv formelen.'}`, { maal, rest: navn, forslag: l });
   }
   const s = f.treff[0].stoff, forslag = f.treff.slice(1, 6);
   if (f.som && (k.som === undefined || f.som === 'gass')) k.som = f.som;
   if (f.form && (k.form === undefined || k.form === 'biter')) k.form = f.form; // «en bit alufolie» er folie
-  if (erIs && s.id === 'H2O') { k.form = 'biter'; delete k.som; }
+  if ((erIs || /^is(?:en)?$/i.test(navn)) && !smeltet && s.id === 'H2O') { k.form = 'biter'; delete k.som; }
   if (tilstand === 's' && s.id === 'H2O') k.form = 'biter';
   // «en cola» og «to sitroner»
   const enhet1 = enhetIvaeske(navn); if (enhet1 && !harMengde() && (losTall !== undefined || etStykke) && s.blanding?.per === 'L') { k.mL = +(enhet1 * (losTall ?? 1)).toPrecision(3); losTall = undefined; }
@@ -581,6 +585,9 @@ function tolkEn(q: string): Tolkning {
   };
   // Prosent på flasker med fast styrke velger riktig vare: 7 % eddik, 35 % eddik, 96 % etanol
   if (smeltet && s.fase === 's' && s.smp !== undefined) k.T ??= Math.round(s.smp + 10);
+  // Bare noen få gasser står i skapet som væske. 10 mL flytende oksygen er noe helt annet enn 10 mL oksygengass
+  if ((flytende || tilstand === 'l') && s.fase === 'g' && !s.blanding && k.som !== 'losning' && !substance.has(`${s.id}_flytende`) && !/^flytende/i.test(navn)) return tomt(`Laben har ikke ${navn} som væske, bare som gass${s.losning ? ' og løst i vann' : ''}.`, { maal, stoff: s });
+  if (/^vanndamp(?:en)?$/i.test(navn)) return tomt('Vanndamp får du ved å koke vann.', { maal, stoff: s });
   let id = s.id;
   if (smeltet && substance.has(`${s.id}_flytende`)) id = `${s.id}_flytende`;
   if (tilstand === 's' && substance.has(`${s.id}_fast`)) id = `${s.id}_fast`;

@@ -136,7 +136,7 @@ export class FasteStoffer {
     const sett = new Set<string>(); this.driv += Math.max(0, Math.min(0.1, t - this.sist)) * uro; this.sist = t;
     // Spikeren først: en strimmel i samme skål er tvinnet rundt den.
     (faste.some((f) => f.form === 'spiker') ? [...faste].sort((a, b) => +(b.form === 'spiker') - +(a.form === 'spiker')) : faste).forEach((f) => {
-      if (FINT.has(f.form) || f.hvor === 'svevende' || f.hvor === 'belegg' || f.gram <= 0) return;
+      if (FINT.has(f.form) || f.soyle || f.hvor === 'svevende' || f.hvor === 'belegg' || f.gram <= 0) return;
       const paa = this.rundt(f), n = `${f.sub}|${f.form}|${f.hvor}${paa ? '|viklet' : ''}${f.boyd ? '|boyd' : ''}`; sett.add(n);
       let e = this.g.get(n);
       if (e && f.gram > e.gram0 * 1.08) { this.fjern(e); e = undefined; }
@@ -199,7 +199,7 @@ export class FasteStoffer {
     const lang = lengde * skala > Rb * 1.7 || (f.form === 'spiker' && lengde * skala > Rb * 1.25), lang0 = 0.35 + (nr % 3) * 0.8 + (r() - 0.5) * 0.5;
     if (paa) M.push(paa.M[0].clone());
     for (let i = 0; i < ant && !paa; i++) {
-      const s = ant === 1 ? skala : skala * (0.72 + 0.56 * r()), a = r() * 2 * Math.PI, d = lang ? 0 : Math.sqrt(r()) * Math.max(0, R - lengde * s * (kaal ? 0.3 : 0.42)) * (kaal ? 1 : ant > 30 ? Math.min(1, 0.45 + (ant / maks) * 1.2) : 0.8);
+      const s = ant === 1 ? skala : skala * (0.72 + 0.56 * r()), a = r() * 2 * Math.PI, d = lang ? 0 : Math.sqrt(r()) * Math.max(0, R - lengde * s * (kaal ? 0.4 : 0.42)) * (kaal ? 1 : ant > 30 ? Math.min(1, 0.45 + (ant / maks) * 1.2) : 0.8);
       let x = d * Math.cos(a), z = d * Math.sin(a);
       if (lang) {
         // Lange stykker står på skrå: nedre ende mot bunnen ved den ene veggen, øvre mot den andre. De ligger side om side

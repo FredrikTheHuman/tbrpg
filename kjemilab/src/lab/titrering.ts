@@ -104,7 +104,7 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
   let sisteSide = side(malNa()), passert = false;
   let kort = false; // fargen viste seg å være forbigående, så det trengs en dråpe til
   let sistDrape = 0, holdt = 0, sistLogg = 0, etter = 0;
-  act.data = { fase: 'raskt', mL: 0, endepunkt: null, kolbe: k.id };
+  act.data = { fase: 'raskt', mL: 0, endepunkt: null, kolbe: k.id, til: a.til };
   b.state.auto = true; // kranen styres herfra, ikke av draKraner
 
   return { varighet: maks / 0.8, holder: [b.id], trengerTid: true, steg: (dt, x) => {
@@ -175,7 +175,10 @@ function ferdig(w: World, b: LabObject, k: LabObject, V: number, start: number, 
   act.data.mL = V;
   const slutt = avles(w, b)?.verdi ?? start + V, brukt = +(slutt - start).toFixed(2);
   w.journal.malinger.push({ t: w.t, obj: b.id, navn: 'Tilsatt volum', verdi: brukt, enhet: 'mL' });
-  w.journal.linjer.push({ t: w.t, type: 'måling', tekst: `Omslag etter ${tall(brukt, 2)} mL (fra ${tall(start, 2)} til ${tall(slutt, 2)} på byretta).`, obj: b.id });
+  // «Omslag» er bare riktig når en indikatorfarge stoppet titreringen. Titreres det til en pH på måleren, skifter ingen farge.
+  const maal = act.data.til as Cond | undefined;
+  const hva = maal?.t === 'pH' ? `pH ${tall(maal.v, 2)} nådd` : maal?.t === 'maler' ? 'Måleren nådde grensa' : 'Omslag';
+  w.journal.linjer.push({ t: w.t, type: 'måling', tekst: `${hva} etter ${tall(brukt, 2)} mL (fra ${tall(start, 2)} til ${tall(slutt, 2)} på byretta).`, obj: b.id });
   w.send({ type: 'maling', obj: b.id as ObjId, navn: 'Tilsatt volum', verdi: brukt, enhet: 'mL' });
   w.hendelser.set('omslag', w.t); w.hendelser.set(`${k.id}|omslag`, w.t);
   return true;
