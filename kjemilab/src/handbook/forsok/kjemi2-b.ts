@@ -3086,7 +3086,7 @@ const ASPIRIN: Forsok = {
       ferdig: { t: 'volum', obj: 'renkolbe', op: '>', mL: 50 },
       forvent: [
         { hva: 'Omtrent 2,5 g av de 3,0 g krystalliserer som nåler når løsningen kjøles til romtemperatur', c: { t: 'fast', obj: 'renkolbe', sub: 'acetylsalisylsyre', minG: 2.3 } },
-        // 26 volumprosent etanol løser to–tre ganger så mye som rent vann (4–5 g/L ved 25 °C), altså rundt 10 g/L.
+        // Vann løser 4,6 g/L ved 25 °C. For 26 volumprosent etanol er tallet et anslag: to til fire ganger så mye, og motoren regner med drøyt 10 g/L.
         { hva: 'Omtrent 0,5 g blir igjen løst i løsemidlet, slik omkrystallisering alltid koster litt', c: { t: 'og', av: [{ t: 'mol', obj: 'renkolbe', ref: 'aq:acetylsalisylsyre', op: '>', v: 0.002 }, { t: 'mol', obj: 'renkolbe', ref: 'aq:acetylsalisylsyre', op: '<', v: 0.0034 }] } },
       ],
     },

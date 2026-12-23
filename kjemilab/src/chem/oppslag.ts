@@ -176,7 +176,7 @@ function slaaNavn(t: string, q: string): Svar {
 /** Navnet i bestemt form eller flertall. */
 function slaaBoyd(t: string, q: string): Svar {
   const r = register(), n = normaliser(t);
-  for (const [re, til] of [...BOYNING, ...FLERTALL]) { const b = re.test(n) ? n.replace(re, til) : ''; if (b.length < 3 && !/^(?:te|øl|is)$/.test(b) || b === n) continue; const flertall = b.length > n.length, s = velg(r.navn.get(b)?.filter((x) => !x.forkortet && !(flertall && x.engelsk)), q) ?? velg(r.klang.get(klang(b)), q); if (s) return s; }
+  for (const [re, til] of [...BOYNING, ...FLERTALL]) { const b = re.test(n) ? n.replace(re, til) : ''; if (b.length < 3 && !/^(?:te|øl|is)$/.test(b) || b === n) continue; const flertall = b.length > n.length, s = velg(r.navn.get(b)?.filter((x) => !x.forkortet && !(flertall && x.engelsk)), q) ?? velg(r.klang.get(klang(b))?.filter((x) => !(flertall && x.engelsk)), q); if (s) return s; }
   return null;
 }
 /** Et navn på bare den ene halvdelen av et salt: «permanganat», «kromat». */
@@ -359,6 +359,7 @@ function finn(q: string): Oppslag {
   const rett = velg(r.navn.get(MENT[n] ? normaliser(MENT[n]) : n), q); if (rett) return rett;
   const f = formel(q); if (f && f.slag !== 'ukjent') return f;
   const tilstand = /[\s(]|hydrat$/i.test(q) ? medTilstand(q) : null; if (tilstand) return tilstand;
+  const antall = q.split(' ').length; if (antall > 6) return ukjent(); // en hel setning er ikke et navn med feil i
   if (erVanlig(q) || erGruppe(q)) return ukjent(); // «syre» og «metall» er mange stoffer
   const maater = skrivemaater(q);
   for (const t of maater) { const s = slaaNavn(t, q); if (s) return s; }
@@ -367,7 +368,7 @@ function finn(q: string): Oppslag {
   for (const t of maater) { const s = medEndelse(t, q); if (s) return s; }
   for (const t of maater) { const x = normaliser(t), s = erAnion(x) ? salterMed(x) : null; if (s) return s; }
   // Et riktig navn på noe laben ikke har, er ikke en skrivefeil for noe den har
-  if (f || (/\d/.test(q) && /^[A-Z([]/.test(q) && tolkFormel(formelnokkel(q))) || GRUNNSTOFFNAVN.has(klang(n)) || !gjett || maater.some((t) => erVelformet(normaliser(t)))) return ukjent();
+  if (f || (/\d/.test(q) && /^[A-Z([]/.test(q) && tolkFormel(formelnokkel(q))) || GRUNNSTOFFNAVN.has(klang(n)) || !gjett || antall > 4 || maater.some((t) => erVelformet(normaliser(t)))) return ukjent();
   // «å» skrives for o («glyserål»), og «oe» er ikke alltid ø («svoel»)
   for (const t of new Set([...maater, ...maater.flatMap((t) => (t.length > 8 ? [t.replace(/(?:ene|en|et|er)$/, '')] : []))])) for (const x of new Set([normaliser(t), normaliser(t.replace(/å/g, 'o')), t.replace(/[^a-z\d]/g, '')])) if (x === normaliser(t) || !/[æøå]/.test(t) || /å/.test(t) && x.length === normaliser(t).length) {
     const s = skrivefeil(t, x); if (!s) continue;

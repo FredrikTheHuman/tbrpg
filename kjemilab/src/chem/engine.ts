@@ -864,7 +864,7 @@ function felling(m: Mixture, x: Trinn): void {
 /** Et salt felles fordi ioneproduktet blir for stort. Molekyler har ikke noe ioneprodukt. */
 function fellingsgrunn(m: Mixture, i: StoffInfo): string {
   const st = i.s.aq!.stoich, komp = Object.keys(st).filter((k) => k !== 'H+');
-  if (komp.length > 1 || m.db.comp.get(komp[0])!.charge > 0) return 'Ioneproduktet er større enn løselighetsproduktet, så saltet feller ut.';
+  if (komp.length > 1 || m.db.comp.get(komp[0])!.charge > 0) return 'Det er mer av ionene enn vannet kan holde løst, så de går sammen til et fast salt. Ioneproduktet er større enn løselighetsproduktet.';
   return st['H+'] > 0 ? 'Når ionet tar opp H⁺, mister det ladningen sin. Molekylene som blir igjen, er lite løselige i vann og samler seg i fast form.' : 'Stoffet består av molekyler som er lite løselige i vann. Det er blitt mer av det enn vannet kan holde løst, og resten samler seg i fast form.';
 }
 
@@ -1156,7 +1156,8 @@ function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: 
   const nokkel = r.nokkel ?? r.id;
   if (erAktiv(rt, nokkel)) {
     rt.meld({ t: 0, kind: 'reaksjon', id: r.id, tekst: '' }, xi, undefined, nokkel);
-    if (r.eff?.form === 'bunnfall') for (const ref in r.stoich) if (r.stoich[ref] > 0 && ref.startsWith('s:')) rt.felt.set('felling:' + ref.slice(2), m.mol(ref)); // bunnfallet er meldt
+    // Ett bunnfall som går over til et annet, er alt meldt.
+    if (r.eff?.form === 'bunnfall' && Object.keys(r.stoich).some((q) => r.stoich[q] < 0 && q.startsWith('s:'))) for (const ref in r.stoich) if (r.stoich[ref] > 0 && ref.startsWith('s:')) rt.felt.set('felling:' + ref.slice(2), m.mol(ref));
     return;
   }
   if (r.usynlig || (nokkel !== r.id && erAktiv(rt, r.id)) || (!r.k && r.rate < 0.05 * storst)) return; // redoksmotoren følger også biveier og spor

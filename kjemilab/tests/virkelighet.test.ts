@@ -357,7 +357,7 @@ describe('destillasjon', () => {
   });
   it('rødvin: koker ved 91–92 °C, de første 10 mL holder 50–60 volumprosent og er fargeløse', () => {
     mellom(kokepunkt(mix('100 mL rødvin'))! - 273.15, 90.5, 92.5);
-    const l = oppsett('100 mL rødvin'); l.spill({ a: 'vent', til: { t: 'volum', obj: 'm', op: '>', mL: 10 }, maks: 1200 }); const m = l.mix('m'); mellom(volprosent(m), 50, 60); expect(m.mol('aq:antocyanin-')).toBeLessThan(1e-12); expect(l.mix('r').mol('aq:antocyanin-')).toBeGreaterThan(1e-5);
+    const l = oppsett('100 mL rødvin'); l.spill({ a: 'vent', til: { t: 'volum', obj: 'm', op: '>', mL: 10 }, maks: 1200 }); const m = l.mix('m'); mellom(volprosent(m), 50, 60); expect(m.mol('aq:baerantocyanin')).toBeLessThan(1e-12); expect(l.mix('r').mol('aq:baerantocyanin')).toBeGreaterThan(1e-5);
   });
 });
 

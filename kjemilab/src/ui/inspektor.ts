@@ -153,7 +153,7 @@ export class Inspektor {
     if (a.org.length) s += `<table><caption>${a.vPolar > 1e-3 ? 'I det upolare laget' : 'Organisk væske'}<small>mol/L</small></caption>${a.org.filter((x) => x.mol > 1e-9).map((x) => rad('', x.navn, pentHtml(tall(x.c)))).join('')}</table>`;
     if (a.solids.length) s += `<table><caption>Fast stoff</caption>${a.solids.filter((x) => x.g > 1e-6).map((x) => rad(formelHtml(x.formel), `${x.navn}, ${FORM_NAVN[x.form] ?? x.form}`, masse(x.g), erNy(x, nye))).join('')}</table>`;
     const gass = a.gas.filter((g) => g.p > 1e-3 && !['N2', 'O2', 'H2O'].includes(g.id) || g.p > 0.35 && g.id === 'O2');
-    if (gass.length) s += `<table><caption>Gass over<small>bar</small></caption>${gass.map((x) => rad(formelHtml(x.formel), x.navn, pentHtml(tall(x.p, 2)), erNy(x, nye))).join('')}</table>`;
+    if (gass.length) s += `<table><caption>Gass i glasset<small>trykk i bar</small></caption>${gass.map((x) => rad(formelHtml(x.formel), x.navn, pentHtml(tall(x.p, 2)), erNy(x, nye))).join('')}</table>`;
     if (f && !this.fargeForklart) s += `<p>${esc(hvorforFarge(f, a))}</p>`;
     if (this.alle && a.vPolar > 1e-3 && a.konduktivitet > 1e-4) s += `<p class="dempet tab">Ledningsevne ${tall(a.konduktivitet)} mS/cm, ionestyrke ${tall(a.ionestyrke, 2)} mol/L</p>`;
     this.innhold.hidden = !s;

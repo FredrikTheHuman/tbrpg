@@ -83,7 +83,7 @@ export const osmolar = (x: RateCtx) => (x.V > 1e-6 ? (2 * (x.n('aq:Na+') + x.n('
 /** Bakegjær: omtrent halv fart ved 5 % salt eller 35 % sukker, nesten stopp ved 10 % salt. */
 export const osmoseHemming = (x: RateCtx) => 1 / (1 + (osmolar(x) / 1.8) ** 4);
 
-const HYPO = 'Klorin er basisk og sterkt oksiderende. Det ødelegger bindingene som holder proteinkjedene i ull, silke og hår sammen. Bomull er cellulose og tåler det mye bedre. Derfor skal ikke ulltøy vaskes med klorin.';
+const HYPO = 'Klorin er basisk og sterkt oksiderende. Det ødelegger bindingene som holder proteinkjedene i ull, silke og hår sammen. Plantefibre er cellulose og tåler det mye bedre. Derfor skal ikke ulltøy vaskes med klorin.';
 const proteinfiber = (s: string, navn: string, st: Record<Ref, number>, k: number): KineticReaction => rx({
   id: `klorin-${s}`, navn: `Klorin løser opp ${navn}`, type: ['redoks', 'organisk'], stoich: st, krever: [`s:${s}`, 'aq:ClO-'], ligning: `${navn}(s) + ClO⁻(aq) → korte peptider(aq) + Cl⁻(aq)`,
   // ISO 1833-4: 1 mol/L hypokloritt løser all ull på 40 min ved 20 °C
@@ -93,7 +93,7 @@ const proteinfiber = (s: string, navn: string, st: Record<Ref, number>, k: numbe
 });
 const diverse: KineticReaction[] = [
   {
-    id: 'gjaer-salt', navn: 'Saltet stopper gjæren', type: ['enzym'], stoich: {}, krever: ['s:gjaer'], ligning: '', dH: 0,
+    id: 'gjaer-salt', navn: 'Saltet stopper gjæren', type: ['enzym'], stoich: {}, krever: ['s:gjaer'], ligning: 'H₂O(i gjærcellene) → H₂O(i saltlaken)', dH: 0,
     rate: (x) => (osmoseHemming(x) < 0.15 && x.T > 285 && x.T < 325 && SUKRE.slice(0, 4).some((r) => x.c(r) > 0.01) ? 1e-6 : 0),
     iakttas: (x) => ((x.mem.gjaersalt = (x.mem.gjaersalt ?? 0) + forlopt(x, 'gjaersalt')) > 60 ? undefined : null),
     observasjon: 'Det bobler ikke. Gjæren gjærer nesten ikke i så sterk løsning.', forklaring: 'Det er så mye salt eller sukker i vannet at vann trekkes ut av gjærcellene ved osmose, og de slutter nesten å virke. Over omtrent 5 % salt går gjæringen langsommere, og ved 10–15 % stopper den. Slik holder også salt og sukker mat fri for bakterier.',

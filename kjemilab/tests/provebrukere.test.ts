@@ -5,6 +5,7 @@ import { finnForsok, FORSOK } from '../src/handbook/index.ts';
 import { Runner } from '../src/handbook/runner.ts';
 import { tolk } from '../src/chem/parse.ts';
 import { anker, hvile, sokUtstyr, utstyr } from '../src/lab/catalog.ts';
+import { flamme } from '../src/lab/heat.ts';
 import { spornavn, taFramMedStotte } from '../src/lab/placement.ts';
 import { kontaktnavn } from '../src/lab/strom-geometri.ts';
 import type { Action, Cond, ObjId } from '../src/lab/types.ts';
@@ -196,6 +197,14 @@ describe('grensesnittet', () => {
     const les = (t: string) => { const b = benk([]), c = tolkKommando(t, b.k()); return c.slag === 'ukjent' ? c.feil : 'handlinger' in c ? c.handlinger.map((a) => `${a.a} ${'type' in a ? a.type : ''}`.trim()) : []; };
     for (const t of ['få en lampe til å lyse', 'lag en strømkrets med batteri og lampe']) expect(les(t), t).toEqual(['ta-fram batteri', 'ta-fram lyspaere', 'koble', 'koble']);
     for (const t of ['brenn magnesiumbånd med brenner', 'hold magnesiumbåndet i flammen']) expect(les(t), t).toEqual(['ta-fram bunsenbrenner', 'tenn', 'ta-fram digeltang', 'tilsett', 'test']);
+  });
+  test('enden av magnesiumbåndet er i flammen, ikke tanga', () => {
+    const w = new World(), gjor = (x: Action) => w.do(x, { straks: true });
+    gjor({ a: 'ta-fram', type: 'bunsenbrenner', id: 'br', at: [0, 0], state: { luft: 0.7, tent: true } }); gjor({ a: 'ta-fram', type: 'digeltang', id: 'tang', at: [-0.2, 0.15], innhold: [{ sub: 'Mg', g: 0.05, form: 'band' }] });
+    w.do({ a: 'test', verktoy: 'tang', i: 'br', s: 3 }); w.kjor(1);
+    const f = flamme(w, w.krev('br'))!, P = w.worldPose('tang'), e = P.pos.map((x, i) => x - 0.046 * P.opp[i]);
+    expect(Math.hypot(e[0] - f.pos[0], e[2] - f.pos[2])).toBeLessThan(0.006); expect(e[1]).toBeGreaterThan(f.pos[1]); expect(e[1]).toBeLessThan(f.pos[1] + f.h * 1.05);
+    expect(P.pos[1]).toBeGreaterThan(e[1] + 0.02);
   });
   test('melis er et pulver', () => { expect(tolk('3 ts melis').reagens).toMatchObject({ sub: 'sakkarose', form: 'pulver' }); });
   test('det som løser seg, står under det som reagerer', () => {

@@ -1,7 +1,9 @@
 /** Nynorsk til bokmål, så resten av tolken bare trenger én skrivemåte. */
 const NYNORSK: Record<string, string> = { kva: 'hva', korleis: 'hvordan', kvifor: 'hvorfor', kvar: 'hvor', ikkje: 'ikke', eg: 'jeg', frå: 'fra', noko: 'noe', nokre: 'noen', mykje: 'mye', vatn: 'vann', vatnet: 'vannet', saltvatn: 'saltvann', begerglas: 'begerglass', lagar: 'lager', blandar: 'blander', varmar: 'varmer', kokar: 'koker', tek: 'tar', gjer: 'gjør', hellar: 'heller', løyser: 'løser', løys: 'løs', ver: 'vær', dersom: 'hvis', viss: 'hvis' };
 const RE_NYNORSK = new RegExp(`(?<![\\p{L}\\d])(?:${Object.keys(NYNORSK).join('|')})(?![\\p{L}\\d])`, 'giu');
-export const bokmaal = (t: string): string => t.replace(RE_NYNORSK, (x) => (NYNORSK[x.toLowerCase()] ?? x));
+/** «Tett kolben (med en propp)» er å sette proppen i den. */
+const TETT = /(?<![\p{L}])(?:tette?|(?:lukke?|steng(?:e)?)(?=.*\smed\s))\s+(?:igjen\s+|til\s+)?(\p{L}+(?:\s\d)?)(?:\s+med\s+(?:en\s+|ei\s+)?(\p{L}*propp|kork))?(?=\s*(?:$|[,.]|og\s))/iu;
+export const bokmaal = (t: string): string => t.replace(RE_NYNORSK, (x) => (NYNORSK[x.toLowerCase()] ?? x)).replace(TETT, (_, x: string, p?: string) => `sett ${p ?? 'propp'} i ${x}`);
 
 /** Ordene setningstolken kjenner som ikke er stoffer eller utstyr: handlinger, preposisjoner og fyllord. Bokmål først, så dialekt, nynorsk og vanlige skrivefeil. */
 import { RE_KAR, RE_MAAL } from '../chem/mengdeord.ts';
@@ -58,7 +60,7 @@ export const FYLLFRASER: RegExp[] = [
   /^(?:på (?:størrelse|storleik) med|(?:så )?stor[et]? som) (?:en |et |ei )?\S+/, /^i (?:en |et )?(?:liten |stor )?(?:haug|bunke|dunge|ring|rad)(?=\s|$)/,
   /^til (?:et )?(?:fint |finere )?(?:pulver|støv|mel|smuler|mos)(?=\s|$)/,
   /^(?:har|får|vil|kan) (?:lyst til|lov til|gjerne)(?: å)?(?=\s|$)/, /^(?:har lyst på|kunne tenke (?:meg|oss)|tenkte|tenker)(?: å)?(?=\s|$)/, /^hva skjer(?: det)?(?: nå)? (?:hvis|når|om|viss)(?=\s|$)/, /^(?:hvis|når|om|viss|dersom) (?:jeg|vi|man|du|eg|en|eleven)(?=\s|$)/, /^i (?:små)?(?:biter|bitar|stykker|terninger|skiver|strimler|småbiter|småbitar|deler|halve)(?=\s|$)/, /^i to(?=$| og | ,| ;)/,
-  /^med (?:en |ei |et )?(?:skje|spatel|glasstav|pinsett|tang|digeltang|dråpeteller|sugerør|hånda|hånden|fingrene|hendene|engangspipette|dråpepipette|gaffel|trakt)(?=\s|$)/, /^(?:for å se|så (?:får|skal|kan) vi se|og se)(?: hva som skjer| om det [^,.;]*)?(?=\s|$)/, /^(?:se|ser) (?:hva som skjer|om det [^,.;]*)(?=\s|$)/, /^er det (?:mulig|lov) å(?=\s|$)/, /^går det an å(?=\s|$)/,
+  /^med (?:en |ei |et )?(?:skje|spatel|glasstav|pinsett|tang|digeltang|dråpeteller|sugerør|hånda|hånden|fingrene|hendene|engangspipette|dråpepipette|gaffel|trakt)(?=\s|$)/, /^(?:for å se|så (?:får|skal|kan) vi se|og se)(?: hva som skjer| om det (?:(?!(?:og|så|men) )[^,.;])*)?(?=\s|$)/, /^(?:se|ser) (?:hva som skjer|om det (?:(?!(?:og|så|men) )[^,.;])*)(?=\s|$)/, /^er det (?:mulig|lov) å(?=\s|$)/, /^går det an å(?=\s|$)/,
 ];
 /** Det som sier hvor lenge eller når. Laben gjør det ikke av seg selv, så det må sies fra om. */
 export const TILLEGG: RegExp[] = [
@@ -108,6 +110,8 @@ export const VERDI = /^(?:V|A|mA|mV|W|nm|Hz|rpm|[Vv]olt|[Aa]mpere?|[Oo]hm|Ω|s|s
 /** Egenskaper som ikke gjør stoffet til et annet. */
 export const PYNT = /^(?:vanlig|vanleg|hjemmelaget|ekte|økologisk|norsk|billig|skolens|kunstig|lett|liten|lita|lite|stor|stort|store|små|halv|hel|hele|løs|vill|fersk|ferske|ferskt|gammel|gammelt|gamle|fin|fint|fine|klar|klart|naturell|teknisk)$/;
 
+/** Når bare noe skal helles videre, må det blandes i et annet glass enn det skal til. */
+export const NOE_AV = /(?<!\p{L})(?:halvparten|tredjedelen|fjerdedelen|(?:litt|noe|\d+ ?ml) av (?:det|den|dette|denne|løsning\S*|blanding\S*))(?!\p{L})/iu;
 /** Det man kan spørre et måleinstrument om. */
 export const STORRELSE = /^(?:temperatur(?:en|a)?|temp(?:en)?|ph(?:-?en|-?verdi(?:en)?)?|surhet(?:en|sgrad(?:en)?)?|ledningsevne(?:n)?|ledningsevna|spenning(?:en|a)?|strøm(?:men|styrke|styrken)?|vekt(?:en)?|masse(?:n|a)?|volum(?:et)?|tid(?:en|a)?|absorbans(?:en)?|motstand(?:en)?|tetthet(?:en)?|farge(?:n)?|varme(?:n)?|gass(?:en)?|flamme(?:n)?)$/;
 export const ILD = /^(?:gass|brenner)?flamme(?:n)?$|^(?:ilden|bålet|varmen)$/i;

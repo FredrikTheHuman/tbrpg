@@ -32,6 +32,8 @@ export interface Omtale {
   utelatt?: string[];
   oppslag?: Oppslag;
   objekter?: LabObject[]; utstyr?: Utstyrstreff | null;
+  /** «… og salt i et annet»: ikke det samme glasset som før i setningen. */
+  annen?: boolean;
 }
 export interface Setning { ord: string[]; del: Omtale[]; /** Det brukeren rettet selv: «brus» i stedet for «bobleris». */ byttet?: string; /** Omtalene mønstrene i kommandotolk.ts har lest. */ overlatt?: Set<Omtale> }
 
@@ -193,6 +195,10 @@ function neste(L: Leser, i: number, k: TolkKontekst, del: Omtale[]): Omtale {
   const rest = l.slice(i, i + 9).join(' '), teller = (m: RegExpExecArray) => m[0].trim().split(/\s+/).length, forrige = del.at(-1);
   const treff = (r: RegExp): RegExpExecArray | null => r.exec(rest);
   if ((x === 'eller' || x === 'or')) return e('eller');
+  if (forrige?.prep === 'i' && treff(/^(?:(?:en|et|ei)\s+(?:annen|annet|anna)|(?:det|den)\s+andre)(?=\s|$)/)) {
+    const t = L.tingVed(i + 2) ?? beholderVed(L, i + 2), sist = del.findLast((y) => y.slag === 'beholder' || y.slag === 'ting' && !!y.utstyr?.def.profil), til = t?.til ?? i + 2;
+    if (t || i + 2 >= l.length || TEGN.test(l[i + 2]) || o.KONJ.test(l[i + 2])) return { slag: 'ting', utstyr: finnUtstyrITekst('begerglass'), ...(t ?? sist), objekter: [], fra: i, til, tekst: L.bit(i, til), annen: true };
+  }
   if (flerord(l, i)) return L.tingVed(i)!;
   if (o.TALL.test(x) && o.VERDI.test(ord[i + 1] ?? '')) return e('maal', 2); // «6 V», «450 nm»
   const grad = L.gradVed(i); if (grad && /^til$/.test(l[i - 1] ?? '')) return e('maal', grad.til - i); // «varm til 60 grader»

@@ -22,6 +22,8 @@ export interface TolkKontekst {
   innhold?(o: LabObject): Innhold | null;
   ledninger?: readonly Tube[];
   forsok?: readonly ForsokInfo[];
+  /** Glass setningen nevner ved navn. De er ikke ledige å blande i: «løs salt i vann og hell halvparten i kolben». */
+  opptatt?: ReadonlySet<ObjId>;
   nyId(type: string): ObjId;
 }
 // Det Ui bruker for å vise til ting på benken

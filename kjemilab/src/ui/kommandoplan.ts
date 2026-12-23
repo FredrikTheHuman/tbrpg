@@ -95,7 +95,7 @@ const VANN = /^(?:destillert |rent |kaldt |varmt |lunkent |kokende )?vann(?:et)?
 const VAESKE = (t: Tolkning) => t.reagens?.mL ?? (t.reagens?.drops ?? 0) * 0.05;
 /** Et tomt glass på benken med god nok plass, ellers et nytt beger. */
 export function blandeglass(k: TolkKontekst, mL: number): Mal {
-  const passer = (o: LabObject) => /^(?:begerglass|erlenmeyerkolbe)$/.test(o.type) && !!k.innhold && !fullt(o, k) && !barn(o.id, k).length && rommer(o, k) >= mL * 1.15, l = k.objekter.filter(passer);
+  const passer = (o: LabObject) => /^(?:begerglass|erlenmeyerkolbe)$/.test(o.type) && !!k.innhold && !fullt(o, k) && !k.opptatt?.has(o.id) && !barn(o.id, k).length && rommer(o, k) >= mL * 1.15, l = k.objekter.filter(passer);
   const o = l.find((x) => x === k.valgt) ?? l.find((x) => x.type === 'begerglass') ?? l[0]; if (o) return { mal: o, nytt: null };
   return { mal: null, nytt: finnUtstyrITekst(`${mL * 1.15 <= 100 ? 100 : mL * 1.15 <= 250 ? 250 : mL * 1.15 <= 400 ? 400 : mL * 1.15 <= 600 ? 600 : 1000} mL begerglass`) };
 }

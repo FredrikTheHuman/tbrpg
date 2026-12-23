@@ -15,6 +15,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { leser, RETTET } from './vessel/omgivelse.ts';
 import { FX } from './effects/felles.ts';
 import { UTLOP } from './scene/legging.ts';
+import { delOpp } from './delopp.ts';
 
 export type RomModus = 'dag' | 'mørkt';
 
@@ -222,6 +223,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     const m = mesh.material as THREE.MeshStandardMaterial, k = m.name + (mesh.geometry.attributes._lysdag ? '/h' : mesh.name.startsWith('gardin') ? '/g' : '/k');
     if (!gjort.has(k)) gjort.set(k, ny(gjort.size && [...gjort.keys()].some((q) => q.startsWith(m.name + '/')) ? m.clone() : m, mesh));
     mesh.material = gjort.get(k)!; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    if (m.name === 'benkeplate') { const g = mesh.geometry; mesh.geometry = delOpp(g, 0.16); g.dispose(); }
     if (m.name === 'benkeplate') mesh.onBeforeRender = (r, _s, kam) => speil.tegn(r, rom.speiling ? benkSkygge.kast : undefined, kam as THREE.PerspectiveCamera);
     if (m.name === 'glass') mesh.renderOrder = -1;
     if (m.name === 'glassrute') mesh.renderOrder = -2;

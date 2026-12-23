@@ -138,10 +138,10 @@ const underTut = (tut: (o: LabObject, v?: SlotVerden) => Vec3): SlotDef['pos'] =
   if (b) utAvKanten(o, b, t, v);
   return rot(qInv(w.quat), sub([t[0], underlag(o, t, v), t[2]], w.pos));
 };
-/** Et glass som ville stått halvt på fotplata, flyttes så det står helt på eller helt utenfor, så langt åpningen rekker under tuten. */
+/** Et glass som ville stått halvt på fotplata, flyttes så det står helt på eller helt utenfor, så langt åpningen rekker under tuten. Under en elektrode må det også bli plass til den andre, 2,4 cm unna. */
 function utAvKanten(o: LabObject, b: LabObject, t: Vec3, v: SlotVerden): void {
   const p = profilAv(b); let st: LabObject | undefined = o; while (st && st.type !== 'stativ') st = st.parent && v.objekt(st.parent.id); if (!p || !st) return;
-  const w = v.pose(st.id), l = rot(qInv(w.quat), sub(t, w.pos)), m = MODELL_INFO.stativ.max, r = rYtre(b), rom = Math.max(0, rRand(p) - 0.012), dx = Math.abs(l[0]) - m[0], dz = Math.abs(l[2]) - m[2], ut = dx > 0 || dz > 0;
+  const w = v.pose(st.id), l = rot(qInv(w.quat), sub(t, w.pos)), m = MODELL_INFO.stativ.max, r = rYtre(b), rom = Math.max(0, rRand(p) - (v.barn?.(o.id).some((x) => x.type === 'elektrode') ? 0.036 : 0.012)), dx = Math.abs(l[0]) - m[0], dz = Math.abs(l[2]) - m[2], ut = dx > 0 || dz > 0;
   const i = dx > dz ? 0 : 2, d = Math.max(dx, dz), mangler = ut ? r + 0.002 - d : r * 0.6 + d; if (mangler <= 0 || mangler > rom + (ut ? 0 : r)) return;
   const s: Vec3 = [0, 0, 0]; s[i] = Math.sign(l[i]) * (ut ? 1 : -1) * Math.min(mangler, rom); const q = rot(w.quat, s); t[0] += q[0]; t[2] += q[2];
 }

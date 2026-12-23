@@ -410,7 +410,7 @@ function lesTekst(q: string): Tolkning {
   return tolkEn(q);
 }
 /** «50 mL 1 M saltsyre og 2 g sink» → én tolkning per stoff. */
-export const tolkFlere = (q: string): Tolkning[] => del(q).map(tolkEn);
+export const tolkFlere = (q: string): Tolkning[] => del(q).map((x) => { const t = tolkEn(x); return t.reagens ? { ...t, reagens: { ...t.reagens } } : { ...t }; });
 
 const RE_I_GLASS_VANN = new RegExp(String.raw`\s(?:opp)?i\s+(en|et|ei|1|et halvt|en halv)\s+(?:stort?\s+|lite\s+|liten\s+)?(${RE_KAR})\s+(?:med\s+)?((?:varmt|lunkent|kaldt|iskaldt|kokende)\s+)?vann(?=\s*$)`, 'i');
 const RE_MENGDE = new RegExp(String.raw`${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?|biter?|cm|stk)${SLUTT}`, 'i');
@@ -435,7 +435,10 @@ function finnVarenavn(t: string): { t: string; navn?: string } {
 const monstre = new Map<string, RegExp>();
 /** Mønstrene i tolkEn settes sammen av de samme bitene hver gang, så de bygges bare første gang. */
 const monster = (re: string, flagg: string): RegExp => { const n = flagg + '/' + re; let r = monstre.get(n); if (!r) monstre.set(n, r = new RegExp(re, flagg)); return r; };
-function tolkEn(q: string): Tolkning {
+const lestEn = new Map<string, Tolkning>();
+/** Husker svaret: «50 mL vann og 5 g salt» leses både samlet og hver for seg. */
+function tolkEn(q: string): Tolkning { let t = lestEn.get(q); if (!t) { if (lestEn.size > 1500) lestEn.clear(); lestEn.set(q, t = lesEn(q)); } return t; }
+function lesEn(q: string): Tolkning {
   const tomt = (feil: string, mer: Partial<Tolkning> = {}): Tolkning => ({ alternativer: [], forslag: [], tolkning: '', feil, ...mer });
   let t = ' ' + q.replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').normalize('NFKC').replace(/⁄/g, '/').replace(/[«»"“”?!]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
   const vare = finnVarenavn(t); t = vare.t;
@@ -457,7 +460,7 @@ function tolkEn(q: string): Tolkning {
   const k: Omit<Skjema, 'sub'> = {};
   let maal: string | undefined, m: RegExpMatchArray | null, skje: { mL: number; navn: string } | undefined, gL: number | undefined, kjokken = false, ark = false;
 
-  if (new RegExp(String.raw`(?:^|\s)[-−]\s?${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?|M)${SLUTT}`, 'i').test(t)) return tomt('Mengden og konsentrasjonen må være større enn null.');
+  if (monster(String.raw`(?:^|\s)[-−]\s?${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?|M)${SLUTT}`, 'i').test(t)) return tomt('Mengden og konsentrasjonen må være større enn null.');
 
   // Beholder og løsemiddel
   if ((m = ta(String.raw`\s(?:oppi|nedi|over i|ned i|opp i|i|til|på)\s+(?:et\s+|en\s+|ei\s+)?(${BEHOLDER})(?=\s|[.,]|$)`))) maal = m[1].replace(/\s+/g, ' ').replace(/^(?:det|den)\s+/i, '').trim().toLowerCase();
@@ -514,10 +517,10 @@ function tolkEn(q: string): Tolkning {
   if (ord('fast|tørt?')) k.som ??= 'ren';
   const flytende = ord('flytende'), smeltet = ord('smelte[td]?|smelta') || flytende;
   const foerForm = t;
-  for (const [re, f] of FORMORD) if (ta(new RegExp(String.raw`(?<=\s)(?:${re.source.replace(/\$$/, '')})(?=\s)`, 'i'))) { k.form = f; break; }
+  for (const [re, f] of FORMORD) if (ta(String.raw`(?<=\s)(?:${re.source.replace(/\$$/, '')})(?=\s)`)) { k.form = f; break; }
   if (/(?<![\wæøå])melis(?:en)?(?![\wæøå])/i.test(t)) k.form ??= 'pulver'; // malt sukker
 
-  if (new RegExp(String.raw`${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?)${SLUTT}`, 'i').test(t) || new RegExp(String.raw`${NUM}\s*M${SLUTT}`).test(t)) return tomt('Det står to mengder av samme slag. Skriv bare én.', { maal });
+  if (monster(String.raw`${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?)${SLUTT}`, 'i').test(t) || monster(String.raw`${NUM}\s*M${SLUTT}`, '').test(t)) return tomt('Det står to mengder av samme slag. Skriv bare én.', { maal });
 
   // Resten er navnet. Et tall uten enhet foran navnet er antall stykker eller en glemt enhet.
   const raa = t.replace(/\s+/g, ' ').trim();

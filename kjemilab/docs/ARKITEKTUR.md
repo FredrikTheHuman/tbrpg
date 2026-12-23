@@ -75,6 +75,16 @@ Stoffer folk spør etter, men som laben ikke har (sprengstoff, svært giftige og
 Et salt uten hydrat i navnet er varen slik den selges: «kobber(II)klorid» er dihydratet. Vil man ha det tørre, skriver man «vannfritt».
 Vekten av ett stykke (`stykk`) og løs romtetthet (`romvekt`) står på varen. Fasiten er `tests/oppslag-ord.test.ts` med ordlistene i `tests/data/`.
 
+Hele setninger leses i tre lag, og `tolkKommando` i `ui/kommandotolk.ts` binder dem sammen:
+
+1. Mønstrene i `kommandotolk.ts` prøves først. De er raske og riktige for korte ordrer.
+2. `lesSetning` i `ui/setning.ts` finner alle omtaler i setningen: stoff med mengde, styrke og temperatur, ting på benken, handling, preposisjon og fyllord. Ordlistene ligger i `ui/setningsord.ts`. Et stoff er lengste treff i `slaaOpp`, og bare sikre treff teller.
+3. `tolkRamme` i `ui/setningsramme.ts` deler omtalene i ledd, ett for hver handling, og fyller «ha A i B». Det som alt står på benken, brukes før noe nytt hentes.
+
+`tapt` sammenligner svaret med omtalene. Mangler noe i svaret fra mønstrene, tar rammen over. Mangler det fortsatt, står det i beskjeden, eller så spør laben. Et ord skal aldri bli borte i det stille.
+`storeNok` ser til slutt etter at glasset rommer alt, og bytter til et større eller sier fra.
+Et nytt verb, fyllord eller beholdernavn er én linje i `setningsord.ts`. Et nytt mønster i `kommandotolk.ts` trengs bare når grepet er nytt. Fasiten er `tests/setninger.test.ts` med setningene i `tests/data/setninger-*.json`.
+
 ## Grafikk
 
 Enheter: meter, y opp, benkeplaten i y = 0, arbeidsflaten x ∈ [-0,95, 0,95], z ∈ [-0,32, 0,34]. Kameraet starter ved ca. (0, 0,42, 0,95) og ser mot (0, 0,1, 0).

@@ -369,6 +369,8 @@ function iFlammen(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activ
   if (ror && v.mix.volume > 0.4 * (profilAv(v)!.capacity)) w.melding('advarsel', 'Røret er for fullt. Fyll høyst en tredel når du skal varme det, ellers kan væsken støtkoke og sprute ut.', v.id);
   const fast = ror && !!v.parent?.slot.startsWith('kjeft') ? underKlemma(w, v, i, act, s) : null; if (fast) return fast;
   const m = utstyr(v.type).modell ?? v.type, spiss: Vec3 = ror ? [0, 0.012, 0] : anker(m, 'spiss'), skaft: Vec3 = ror ? [0, 0.15, 0] : anker(m, 'grep');
+  // Et bånd stikker 5 cm ut fra tanga. Den holdes på skrå over flammen, så det er enden av båndet som er i den.
+  const baand = !ror && !trad && v.mix.state.solids.some((l) => ['band', 'strimmel', 'trad'].includes(l.form)), retning: Vec3 = ror ? [0.75, 0.66, 0.1] : baand ? [0.76, 0.63, 0.15] : [0.95, 0.3, 0.15], ut = baand ? 0.044 : 0;
   act.data = { fase: 'inn' };
   // Røret holdes i en klype. Ligger det en ledig på benken, brukes den.
   const paa = ror ? w.barn(v.id, 'klype')[0] : undefined, klype = ror && !paa && v.storrelse !== '10x75' && !v.parent?.slot.startsWith('kjeft') ? [...w.objects.values()].find((o) => o.type === 'reagensrorklype' && !o.parent && !w.erOpptatt(o.id)) : undefined, la: [number, number] | undefined = klype && [klype.pos[0], klype.pos[2]];
@@ -378,7 +380,7 @@ function iFlammen(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activ
     const f = flamme(w, i);
     if (!f) throw new Avbrudd('Flammen sluknet.');
     const p: Vec3 = [f.pos[0], f.pos[1] + f.h * (ror ? 0.75 : 0.5), f.pos[2]], vugg = ror ? Math.sin(x.t * 2.5) * 0.004 : 0;
-    hold(w, v.id, start, gripepose(spiss, skaft, [p[0] + vugg, p[1], p[2]], ror ? [0.75, 0.66, 0.1] : [0.95, 0.3, 0.15]), x.t / INN);
+    hold(w, v.id, start, gripepose(spiss, skaft, [p[0] + vugg + ut * retning[0], p[1] + ut * retning[1], p[2] + ut * retning[2]], retning), x.t / INN);
     if (x.t < INN) return false;
     x.data.fase = 'test';
     if (trad) {

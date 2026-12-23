@@ -20,7 +20,7 @@ function indikator(id: SpeciesId): string | null {
   const db = standardDb();
   if (!indikatorer) {
     indikatorer = new Map(); const medH = new Set([...db.spes.values()].filter((s) => s.stoich['H+']).flatMap((s) => Object.keys(s.stoich)));
-    for (const i of db.stoff.values()) if (i.s.klasse.includes('indikator') && i.s.aq) for (const k in i.s.aq.stoich) if (k.length > 6 && medH.has(k)) indikatorer.set(k, k.startsWith('antocyanin') ? 'antocyaner, som er røde og blå fargestoffer i planter' : k.startsWith('baerantocyanin') ? 'antocyaner fra bær' : i.s.navn);
+    for (const i of db.stoff.values()) if (i.s.klasse.includes('indikator') && i.s.aq) for (const k in i.s.aq.stoich) if (k.length > 6 && medH.has(k)) indikatorer.set(k, k.startsWith('antocyanin') ? 'fargestoffet i rødkål (antocyaner)' : k.startsWith('baerantocyanin') ? 'antocyaner fra bær' : i.s.navn);
     indikatorer.delete('flavonoid');
   }
   for (const k in db.spes.get(id)?.stoich ?? {}) { const n = indikatorer.get(k); if (n) return n; }

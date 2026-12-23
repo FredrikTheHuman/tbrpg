@@ -5,6 +5,8 @@
  *   "~NaCl"       lest med en skrivefeil, og laben sier fra
  *   "?KCl|CaCl2"  laben spør, og disse er blant forslagene
  *   null          ukjent, uten forslag
+ * Den fjerde lista, ord-runde1, er lest slik skrivefeltet leser den, med styrke og tilstand i navnet («kons. H2SO4»). Der betyr
+ *   "=eddik"      laben har ikke akkurat det, bruker noe som ligner, og sier fra
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -49,6 +51,16 @@ describe('ordene folk skriver', () => {
     const gale: string[] = [];
     for (const f of ['hjemmet', 'slurv', 'skole', 'umulig']) for (const [ord] of les<Rad>(f)) if (slaaOpp(ord).slag !== 'sikkert') for (const m of ['5 g ', '10 mL ']) { const r = tolk(m + ord).reagens; if (r && slaaOpp(r.sub).slag !== 'sikkert' && ord.length > 2) gale.push(`${m}${ord} → ${r.sub}`); }
     expect(gale).toEqual([]);
+  });
+});
+
+describe('de 350 navnene fra første ordprøve', () => {
+  const svaret = (ord: string): string | null => { const t = tolk(ord); return t.stoff ? (/Laben har ikke/.test(t.advarsel ?? '') ? '=' : slaaOpp(ord).rettet ? '~' : '') + t.stoff.id : t.forslag.length ? `?${t.forslag.map((x) => x.stoff.id).join('|')}` : null; };
+  it('får svaret de skal ha', () => {
+    expect(les<Rad>('runde1').flatMap(([ord, svar, fasit]) => { const er = svaret(ord), l = er?.startsWith('?') ? er.slice(1).split('|') : []; return er === svar || svar?.startsWith('?') && l.length > 0 && svar.slice(1).split('|').every((x) => l.includes(x)) ? [] : [`«${ord}» (${fasit}): ventet ${svar}, fikk ${er}`]; })).toEqual([]);
+  });
+  it('et navn laben ikke forstår, får alltid en ferdig utfylt beskjed eller noe å velge blant', () => {
+    expect(les<Rad>('runde1').flatMap(([ord]) => { const t = tolk(ord), s = `${t.feil ?? ''} ${t.advarsel ?? ''}`; return (t.stoff || t.forslag.length || t.feil) && !/undefined|NaN|null|\[object/.test(s) ? [] : [`${ord}: ${s}`]; })).toEqual([]);
   });
 });
 

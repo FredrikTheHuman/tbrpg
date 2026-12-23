@@ -21,7 +21,10 @@ export class Utstyrsskap implements Panel {
   private k: Kontekst;
   private sok: HTMLInputElement;
   private liste = h('div.utstyrsliste');
-  private benk = h('div.benkliste', { hidden: true });
+  private benkSok = h('input.inn', { type: 'search', placeholder: 'Finn på benken …', 'aria-label': 'Finn på benken', autocomplete: 'off', spellcheck: false, oninput: () => this.oppdater() });
+  private benkSokefelt = h('div.sokefelt', null, ikonEl('lupe', 18), this.benkSok);
+  private benkrader = h('div');
+  private benk = h('div.benkliste', { hidden: true }, this.benkSokefelt, this.benkrader);
   private skap: HTMLElement;
   private faner: HTMLElement;
   private info = h('p.utstyr-info.dempet', { 'aria-live': 'polite' });
@@ -60,7 +63,7 @@ export class Utstyrsskap implements Panel {
     this.oppdater();
   }
   /** Benken er ryddet: da gjelder ikke det man søkte etter sist heller. */
-  forfra(): void { this.sok.value = ''; this.settKat(''); this.velgFane(0); this.tegn(); }
+  forfra(): void { this.sok.value = ''; this.benkSok.value = ''; this.settKat(''); this.velgFane(0); this.tegn(); }
   private velgFane(i: number): void {
     [...this.faner.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
     this.skap.hidden = i !== 0; this.benk.hidden = i !== 1;
@@ -136,11 +139,14 @@ export class Utstyrsskap implements Panel {
       return `<li style="--niva:${niva}"><button type="button" class="benkrad" data-id="${esc(o.id)}" ${o.id === valgt ? 'aria-current="true"' : ''}><span>${esc(this.k.navn(o))}</span><span class="dempet tab">${esc(st)}</span></button></li>`
         + (barn.get(o.id) ?? []).map((b) => rad(b, niva + 1)).join('');
     };
-    const ny = obj.length ? `<ul>${obj.filter((o) => !o.parent).map((o) => rad(o, 0)).join('')}</ul>` : '<p class="tomt">Benken er tom. Ta fram utstyr fra skapet, eller sett opp et forsøk fra håndboken.</p>';
+    this.benkSokefelt.hidden = obj.length < 6 && !this.benkSok.value;
+    const q = this.benkSok.value.trim().toLowerCase(), treff = q ? obj.filter((o) => `${this.k.navn(o)} ${o.type}`.toLowerCase().includes(q)) : [];
+    if (q) barn.clear(); // treffene står i en flat liste
+    const ny = q ? (treff.length ? `<ul>${treff.map((o) => rad(o, 0)).join('')}</ul>` : `<p class="tomt">Fant ikke «${esc(q)}» på benken.</p>`) : obj.length ? `<ul>${obj.filter((o) => !o.parent).map((o) => rad(o, 0)).join('')}</ul>` : '<p class="tomt">Benken er tom. Ta fram utstyr fra skapet, eller sett opp et forsøk fra håndboken.</p>';
     const fok = (document.activeElement as HTMLElement | null)?.dataset?.id;
-    if (settHtml(this.benk, ny)) {
-      for (const b of this.benk.querySelectorAll<HTMLElement>('.benkrad')) b.onclick = () => { this.k.velg(b.dataset.id!); this.k.send('kameraMot', b.dataset.id!); };
-      if (fok) this.benk.querySelector<HTMLElement>(`[data-id="${CSS.escape(fok)}"]`)?.focus({ preventScroll: true });
+    if (settHtml(this.benkrader, ny)) {
+      for (const b of this.benkrader.querySelectorAll<HTMLElement>('.benkrad')) b.onclick = () => { this.k.velg(b.dataset.id!); this.k.send('kameraMot', b.dataset.id!); };
+      if (fok) this.benkrader.querySelector<HTMLElement>(`[data-id="${CSS.escape(fok)}"]`)?.focus({ preventScroll: true });
     }
   }
 }

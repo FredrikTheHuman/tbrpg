@@ -11,7 +11,7 @@ import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iEksempel, iSetni
 import * as lag from './kommandoplan.ts';
 import { lesSetning, type Omtale } from './setning.ts';
 import { sagtMed, storeNok, tapt, tolkRamme } from './setningsramme.ts';
-import { bokmaal } from './setningsord.ts';
+import { bokmaal, NOE_AV } from './setningsord.ts';
 import type { Tolkning } from './tjenester.ts';
 
 export { finnObjekt, finnUtstyrITekst, type TolkKontekst } from './finn.ts';
@@ -111,7 +111,7 @@ export function tolkKommando(sagt: string, k: TolkKontekst): Kommando {
   const c = tolkMonster(tekst, k); if (c.slag === 'styring' || c.slag === 'apne' || !/[\p{L}]{2}/u.test(tekst)) return c;
   const S = lesSetning(tekst, k), mangler = tapt(S, c, k); if (c.slag !== 'ukjent' && !mangler.length) return storeNok(c, k, S);
   // Et spørsmål er ikke en ordre
-  const sporsmaal = /^(?:hva|hvor|hvorfor|hvordan|hvilke[nt]?|når|hvem)(?![\wæøå])(?!.*(?:hvis|når|om) | skjer med )/i.test(tekst.trim()) && !(/^hvordan\s+(?:lager|lage|blander)/i.test(tekst.trim()) && S.del.filter((x) => x.slag === 'stoff').length > 1); if (sporsmaal && c.slag === 'velg') return sagtMed(c, sagMangler(mangler.filter((x) => /^(?:ukjent|stoff|ting)$/.test(x.slag))));
+  const sporsmaal = /^(?:hva|hvor|hvorfor|hvordan|hvilke[nt]?|når|hvem)(?![\wæøå])(?!.*(?:hvis|når|om) | skjer med )/i.test(tekst.trim()) && !(/^hvordan\s+(?:lager|lage|blander)/i.test(tekst.trim()) && S.del.filter((x) => x.slag === 'stoff').length > 1); if (sporsmaal && c.slag === 'velg' && mangler.filter((x) => x.slag === 'stoff' && x.oppslag?.slag === 'sikkert').length < 2) return sagtMed(c, sagMangler(mangler.filter((x) => /^(?:ukjent|stoff|ting)$/.test(x.slag) && !/^(?:varmt?|kaldt?|surt?|basisk|tungt?)$/i.test(x.tekst))));
   const r = tolkRamme(S, k, tolkMonster), savnet = S.del.some((x) => x.slag === 'stoff' && x.oppslag?.beskjed);
   // «Amperemeter i kretsen» må forklares av den som kjenner ordet
   const igjen = r && r.slag !== 'ukjent' ? tapt(S, r, k) : [];
@@ -140,15 +140,16 @@ function tolkMonster(tekst: string, k: TolkKontekst): Kommando {
   // «ta 2 g natron og hell i begeret» er én ordre
   if (deler.length === 2) { const m = /^(?:hell|ha|slipp|legg|drypp|tilsett|put)(?: (?:det|den|dem|alt))?\s+((?:oppi|i|ned i|nedi|over i|på)\s+.+)$/i.exec(deler[1]), u = m && !finnUtstyrITekst(deler[0].replace(VERB.find(([re]) => re.test(deler[0]))?.[0] ?? /^$/, '')); if (m && u) { const c = tolkEn(`${deler[0]} ${m[1]}`, k); if (c.slag !== 'ukjent') return c; } }
   let kn = k; const H: Action[] = [], T: string[] = []; let merk = '', siste: Kommando | null = null;
+  const maalene = deler.map((x) => { const m = NOE_AV.test(x) && /\s(?:opp|ned|over)?\s?i\s+(\S.*)$/i.exec(x), o = m ? finnObjekt(m[1], k) : null; return o?.mix ? o.id : ''; });
   for (const [i, d] of deler.entries()) {
-    const c = tolkEn(d, kn);
+    const c = tolkEn(d, { ...kn, opptatt: new Set(maalene.slice(i + 1).filter(Boolean)) });
     if (c.slag === 'ukjent') { const hele = tolkEn(t, k); return hele.slag === 'ukjent' ? { ...c, feil: i ? `${c.feil} (Gjelder «${d}».)` : c.feil } : hele; }
     if (c.slag === 'styring' || c.slag === 'apne') return ukjent(i ? `Skriv «${d}» for seg selv, etter at resten er gjort.` : `Skriv «${d}» for seg selv først, og så resten.`);
     const h = c.handlinger.length ? c.handlinger : c.slag === 'tilsett' ? lag.flasker(c.flere ?? [c.tolkning], kn) : [];
     H.push(...h); T.push(oppsummer(c, kn)); if (c.slag === 'handling' && c.merk) merk = c.merk; siste = c;
     kn = etter(kn, h);
     // «varm vannet i kolben og ha i salt»: saltet skal i det glasset setningen alt handler om
-    const g = [...h].reverse().flatMap((a) => ('til' in a && typeof a.til === 'string' ? [a.til] : 'id' in a ? [a.id] : [])).map((id) => kn.objekter.find((o) => o.id === id)).find((o) => o?.mix && !/flaske/.test(o.type)); if (g) kn = { ...kn, valgt: g, sist: g };
+    const g = [...h].reverse().flatMap((a) => ('til' in a && typeof a.til === 'string' ? [a.til] : 'id' in a ? ['i' in a ? a.i : a.id, a.id] : [])).map((id) => kn.objekter.find((o) => o.id === id)).find((o) => o?.mix && !/flaske/.test(o.type)); if (g) kn = { ...kn, valgt: g, sist: g };
   }
   if (!H.length) return siste!;
   return { slag: 'handling', tekst: T.map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(', ').replace(/, ([^,]*)$/, ' og $1'), ...(merk ? { merk } : {}), handlinger: H };
