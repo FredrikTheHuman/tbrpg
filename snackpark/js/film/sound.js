@@ -9,16 +9,18 @@
 // tidene ut av filmen selv (se pins), så den følger med når et bilde flyttes.
 // Signalet 'note' i en film er en foreløpig melodi, og spilles bare når filmen ikke har musikk her.
 //
-// Tre ting går igjen:
+// Dette går igjen:
 //   døra      A C E Diss: tre trinn opp, og så ett som er litt feil. Fagott på tå hev. I film 3 blir den siste tonen riktig,
 //             og melodien snill: C E G A
 //   stjerna   G A G E: de fire første tonene i «Glade jul». Historien begynner med dem på spilledåse, og slutter med dem.
 //             Melodien fra nattmarkedet begynner også slik
 //   flukten   døras melodi i dobbelt tempo
+//   hotellet  heismusikken fra brettene (LOUNGE i audio4.js). Først langt borte i snøen, så for full musikk, og helt alene når alle har dratt
 // I det fri: «Glade jul» (Gruber, 1818), «Jingle Bells» (1857), «Deck the Halls» (walisisk, 1500-tallet) og «I Dovregubbens
 // hall» (Grieg, 1875). Resten er laget for spillet.
-import { FILMS, hasMarket } from './filmer.js';
+import { FILMS, more as goesOn } from './filmer.js';
 import { filmSound } from './lyder.js';
+import { LOUNGE } from '../audio4.js';
 
 const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -164,11 +166,61 @@ export const SCORE = {
       ...part(chord + 0.55, fit(chord + 0.55, p.end - 0.5, 6, 0.26, 0.34), 'dase', STAR, 0.8),
     ];
   },
+  hotellet(p) {
+    const e = 60 / 96 / 2, lone = p.lineEnd(0, 3.4), sigh = p.cue('svusj', p.lineEnd(1, 7) - 0.8, 1), eye = p.cue('plopp', lone + 3.8), lift = p.cue('plopp', eye + 1.6, 0.5), wink = p.cue('glitter', lift + 0.3), walk = Math.max(wink + 0.6, p.cue('vind', wink + 0.4) + 0.2), look = p.line(2, 10), stop = p.lineEnd(2, 12.9) + 0.1, far = p.cue('klokke', stop + 0.2), inn = p.line(3, 16), out = p.lineEnd(4, 21.3), klikk = p.cue('laas', out + 0.65), box = fit(0.45, lone, 12, 0.18, 0.26), door = fit(lone + 0.4, sigh, 7, 0.24, 0.4), foot = fit(walk, stop, 8, 0.3, 0.42);
+    return [
+      // spilledåsa alene. De sover
+      ...part(0.45, box, 'dase', KIND, 0.62, { swell: [1, 0.6] }),
+      // døra ligger våken: sin egen melodi, sakte, og så et sukk
+      ...part(lone + 0.4, door, 'fagott', [[45, 1], [48, 1], [52, 1], [51, 3]], 0.55), ...pads(lone + 0.4, door * 3, 'Am E', 0.45), ...part(sigh + 0.1, 0.3, 'floyte', [[64, 1], [60, 2]], 0.45),
+      ...part(lift + 0.05, 0.1, 'plukk', same([60, 64, 67, 72]), 0.6), ...part(wink, 0.16, 'dase', same([88, 91]), 0.55),
+      // opp i stormen
+      ...part(walk, foot, 'plukk', same([45, 52, 45, 52, 45, 52, 45, 52]), 0.5), ...part(walk, foot * 2, 'tromme', same([45, 45, 45, 45]), 0.28), ...pads(walk, foot * 4, 'Am Dm', 0.6, { swell: [0.7, 1.2] }), ...part(look + 0.25, fit(look, stop, 9, 0.22, 0.3), 'fele', [...STAR.slice(0, 3), [84, 3]], 0.5),
+      // et vindu, og heismusikk langt borte
+      ...part(far + 0.05, e, 'dase', until(LOUNGE, 8), 0.5, { swell: [0.55, 1.2] }), ...part(far + 0.05 + 4 * e, e * 4, 'stryk', [[[60, 64, 67], 1]], 0.5),
+      // inne: for fullt
+      ...lounge(inn + 0.05, e, 8, 16, 0.75), ...part(inn + 0.05 + 16 * e, 0.17, 'plukk', same([[60, 64, 67], [60, 64, 67]]), 0.4),
+      // låsene er slutten på strofen. Og så ett spørsmål
+      ...part(klikk + 0.14, 0.1, 'plukk', same([64, 67, 69, 67, 71, 72]), 0.34), ...part(klikk + 0.85, 1, 'dase', [[[60, 64, 72], 0.9]], 0.5), ...part(Math.min(p.end - 0.75, klikk + 1.42), 0.17, 'fagott', [[48, 1], [51, 1.6]], 0.5),
+    ];
+  },
+  glimta(p) {
+    const puff = p.cue('poff', p.end - 3.05), gone = p.cue('vind', puff + 0.9), e = fit(0.45, puff - 1.2, 8, 0.24, 0.36);
+    return [
+      ...part(0.45, e, 'dase', until(LOUNGE, 8), 0.6), ...part(0.45, e * 4, 'stryk', [[[60, 64, 67], 1], [[60, 64, 69], 1]], 0.4), ...part(0.45, e * 2, 'plukk', same([48, 55, 52, 57]), 0.35), // en vuggevise
+      ...part(puff - 0.6, 0.3, 'dase', [[76, 1], [72, 1]], 0.5), ...part(puff + 0.3, 0.32, 'dase', [[74, 3]], 0.42), // den stanser midt i
+      ...part(gone + 0.05, 0.42, 'dase', [[81, 1], [76, 2]], 0.45), ...part(gone + 0.05, 1.3, 'stryk', [[[45, 57, 60], 1]], 0.4), ...part(gone + 1.2, 0.2, 'fagott', [[48, 1], [52, 1], [55, 1.6]], 0.42), // to toner ned. Og noen som har sett det
+    ];
+  },
+  utsjekket(p, more) {
+    const e = 60 / 96 / 2, dark = p.cue('tikk', p.line(0, 6.4) - 3.1), sad = p.line(0, 6.4), back = p.cue('tass', p.lineEnd(0, 9.1) + 1, 1), ask = p.line(1, 12.5), one = p.cue('klokke', p.lineEnd(1, 15.2) + 0.7), all = Math.max(one + 0.2, p.cue('varm', one + 0.5)), top = p.line(2, 18.2), run = fit(0.35, dark, 18, 0.12, 0.17), close = Math.max(all + 8 * e, top + 0.7);
+    return [
+      // ut, alle sammen
+      ...['dase', 'fele'].flatMap((inst, i) => part(0.35, run, inst, [...until(KIND, 9), [84, 3], [79, 1], [84, 4]], [0.7, 0.45][i])), ...chop(0.35, run, 'C F C C', 4, 0.4), ...roots(0.35, run * 4, 'C F G C', 0.7), ...part(0.35, run * 2, 'tromme', same(Array(8).fill(45)), 0.34),
+      // ett lys for hver tone
+      ...part(dark, 0.27, 'dase', same([84, 81, 79, 76, 74, 72, 69, 67, 64]), 0.6, { swell: [1, 0.3] }), ...part(dark + 0.2, fit(dark, sad, 2, 0.9, 1.4), 'stryk', [[[57, 60, 64], 1], [[53, 57, 60], 1]], 0.5),
+      // heismusikken i moll, helt alene
+      ...part(sad + 0.35, 0.29, 'fele', [[76, 2], [72, 1], [76, 3], [77, 1], [76, 1]], 0.5), ...part(sad + 0.1, 1.25, 'stryk', [[[45, 57, 60, 64], 1], [[41, 57, 60, 65], 1]], 0.5),
+      // døra går tilbake
+      ...part(back, 0.22, 'plukk', [[45, 1], [0, 1], [48, 1], [0, 1], [52, 1]], 0.45), ...part(ask + 0.05, 0.27, 'fagott', until(move(KIND, -24), 8), 0.65), ...pads(ask + 0.05, 0.8, 'F G C', 0.5),
+      // stille. Så ett vindu, og så alle
+      ...lounge(all + 0.05, e, 0, 8, 0.85), ...part(all + 0.05, e, 'floyte', until(LOUNGE, 8), 0.4),
+      ...(more ? [...lounge(close, 0.27, 72, 8, 0.7), ...part(p.end - 0.5, 0.12, 'plukk', same([72]), 0.3)] : [...part(close, 0.32, 'dase', STAR, 0.7), ...part(close, 0.32, 'fele', STAR, 0.4)]),
+      ...pads(close, 1.05, more ? 'F G' : 'F C', 0.6, { swell: [0.8, 1.1] }),
+    ];
+  },
 };
-// Ferdig sortert, og husket. more: finnes verden 3?
+// Heismusikken på sitt beste: så mange åttendedeler fra et sted i LOUNGE, med gående bass og akkorder på skrå
+function lounge(at, e, from, steps, g) {
+  let q = 0; const tune = []; for (const n of LOUNGE) { if (q >= from && q + n[1] <= from + steps) tune.push(n); q += n[1]; }
+  const bars = Math.round(steps / 8), book = ['C', 'Am', 'Dm', 'G7'].slice(from === 8 ? 1 : 0), names = Array.from({ length: bars }, (_, i) => book[i % book.length]);
+  return [...part(at, e, 'dase', tune, 0.72 * g), ...part(at, e, 'plukk', move(tune, -12), 0.5 * g), ...part(at, e * 2, 'bass', names.flatMap((c) => { const b = CH[c][0]; return same([b, b + 4 - (c[1] === 'm' ? 1 : 0), b + 7, b + 5]); }), 0.8 * g),
+    ...part(at, e, 'plukk', names.flatMap((c) => [[0, 3], [CH[c].slice(1), 3], [0, 2]]), 0.34 * g), ...part(at, e, 'bjelle', names.flatMap(() => [[0, 2], [80, 2], [0, 2], [80, 2]]), 0.3 * g)];
+}
+// Ferdig sortert, og husket. more: kommer det flere brett etter filmen?
 const books = {};
 export const compose = (film, more = true) => SCORE[film.id](pins(film), more).filter((q) => q[3] > 0.05).sort((a, b) => a[0] - b[0]);
-export function score(name, more = hasMarket()) { return SCORE[name] ? books[name + more] ??= compose(FILMS[name], more) : null; }
+export function score(name, more = goesOn(name)) { return SCORE[name] ? books[name + more] ??= compose(FILMS[name], more) : null; }
 
 // ---------- instrumentene ----------
 // Ingen av dem begynner brått (12 ms eller mer), og de skarpe klangfargene går gjennom et filter som tar toppen.

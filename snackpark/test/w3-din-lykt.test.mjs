@@ -5,6 +5,7 @@
 import { createState, step } from '../js/sim.js';
 import { LEVELS } from '../js/levels.js';
 import { HUMAN, play3, check3, live, cx, feet, get, rng, T } from './bots3.mjs';
+import { holds } from '../js/folk.js';
 
 const LV = LEVELS.findIndex(L => L.id === 'din-lykt'), obj = (s, id) => s.objects.find(o => o.id === id);
 const X = p => cx(p) / T, F = p => feet(p) / T, lit = (s, id) => !!obj(s, id)?.latched, mid = o => (o.x + o.w / 2) / T;
@@ -21,7 +22,7 @@ function walk(s, p, tx, q) {
   if (o.held !== undefined && s.tick % 40 < 9) q.aim = { x: cx(p) + dir * 60, w: 0 };
   if (o.held !== undefined && s.tick % 40 < 9) return { keys: { ...k, jump: true } };
   if (o.held === undefined && !joined && edge < q.nerve) {
-    const lands = [...s.full, ...s.thin, ...(s.decks || [])].filter(r => r !== o && (!r.only || r.only === p.id) && (r.y - o.y) > -95 && (r.y - o.y) < (r.type === 'stone' ? 120 : 170) && (dir > 0 ? r.x >= o.x + o.w - 4 && r.x - o.x - o.w < 130 : r.x + r.w <= o.x + 4 && o.x - r.x - r.w < 130) && r.st !== 1);
+    const lands = [...s.full, ...s.thin, ...(s.decks || [])].filter(r => r !== o && holds(r, p) && (r.y - o.y) > -95 && (r.y - o.y) < (r.type === 'stone' ? 120 : 170) && (dir > 0 ? r.x >= o.x + o.w - 4 && r.x - o.x - o.w < 130 : r.x + r.w <= o.x + 4 && o.x - r.x - r.w < 130) && r.st !== 1);
     const end = dir > 0 ? o.x + o.w : o.x, under = s.full.some(r => r !== o && r.kind && r.y > o.y && r.y - o.y < 300 && r.x < end + dir * 60 && r.x + r.w > end + dir * 60);
     if (!lands.length && under) return { keys: k };      // bare å hoppe ned
     if (!lands.length) return edge < 0 ? { keys: { left: dir > 0, right: dir < 0 } } : { keys: {} };

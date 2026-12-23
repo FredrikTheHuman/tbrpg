@@ -48,6 +48,7 @@ export function createFilmScreen({ audio, onSkip, onMute }) {
     draw(clock, { host, meId, still = false }) {
       const film = FILMS[clock?.name];
       if (!film || root.hidden) return;
+      if (root.dataset.film !== clock.name) root.dataset.film = clock.name;      // film.css
       const now = performance.now(), gap = now - lastDraw; lastDraw = now;
       if (gap < 900) { slow = Math.max(0, slow + (gap > 42 ? gap : -gap)); if (slow > 1100 && quality > 0.5) { quality *= 0.75; slow = 0; } } // i tid, ikke i antall bilder. En telefon i strømsparing viser 30 i sekundet, og det går fint
       const { w, h, dpr } = size(), t = Math.min(clock.at, film.seconds);

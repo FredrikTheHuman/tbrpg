@@ -9,6 +9,9 @@
 import { buttonRow } from './knapper.js';
 import { LEVELS } from './levels.js';
 import { setupHazards, stepHazards, settleHazards, danger, bounce, leaveRest, calmAt, hazardRow, looseRows } from './hazards.js';
+import { present, passes, holds, takeSeat, leaveSeat, hash } from './folk.js';
+import { traits } from './traits.js';
+import { HOTEL } from './hotel.js';
 import { setupMarket, stepMarket, lateMarket, settleMarket, useSim, greet, joinCp, spill, revive, handOut, leap, strength, weight, mayPress, pressers, scale, noodleIn, marketPlayer, marketRow, faceRow, tie } from './market.js';
 
 export const TICK = 1 / 60;
@@ -31,11 +34,15 @@ const PITY = 15, AGAIN = 8;            // så mange dødsfall uten framgang gir 
 const ASLEEP = 1200;                   // har man ikke rørt seg på så lenge, kan man ikke holde på nøkkelen
 const FLOAT = 980;                     // badringen spretter opp av sjokoladen med denne farten
 
+// Reglene til verden 4, og senere verden 5 (sky: SKY). Hva modulen må kunne, står øverst i hotel.js.
+const MODULES = { hotel: HOTEL };
+const moduleOf = tr => MODULES[Object.keys(MODULES).find(k => tr[k])] || null;
+
 const NOTSOLID = { choco: 1 };
 const xo = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
 const yo = (a, b) => Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
 const hit = (a, b) => xo(a, b) > 0 && yo(a, b) > 0;
-const alive = s => s.players.filter(p => !p.done);
+const alive = s => s.players.filter(present);
 const ev = (s, type, x, y, more) => s.events.push({ type, x: Math.round(x), y: Math.round(y), ...more });
 
 // ---------- oppsett ----------
@@ -46,7 +53,7 @@ function newPlayer(p) {
   return { id: p.id, name: String(p.name ?? '').slice(0, 14), char: p.char | 0, x: 0, y: 0, w: PLAYER_W, h: PLAYER_H,
     vx: 0, vy: 0, rx: 0, ry: 0, face: 1, ground: false, hasKey: false, done: false, deaths: count(p.deaths),
     coyote: 0, buf: 0, drift: 0, held: false, cp: 0, air: 0, sup: null, lift: null, liftT: -999,
-    safe: 0, float: 0, still: 0, floorT: -999, pity: 0, ring: false };   // bare verden 2
+    seat: -1, safe: 0, float: 0, still: 0, floorT: -999, pity: 0, ring: false };   // bare verden 2
 }
 
 function applyLevel(s, n) {
@@ -86,20 +93,25 @@ function applyLevel(s, n) {
   }
   s.market = !!L.market;                   // verden 3: båndene og trampolinene fra verden 2, men ikke det slemme
   if (s.market) { setupHazards(s, d, old); setupMarket(s, d, old); }
-  s.n = n; s.rev = (s.rev || 0) + 1;
+  s.n = n;
+  if (s.mod) { setupHazards(s, d, old); s.mod.setup(s, d, old); }
+  s.rev = (s.rev || 0) + 1;
   findWalls(s);
 }
 
 // deathsTotal: hvor mange ganger gruppa har dødd så langt, også de som har gått. Uten den summeres spillernes tall.
 // deathsLevel: bare hvis brettet startes på nytt og fallene fra forrige forsøk skal telle med på brettet.
 // solo: én person styrer alle på tur ("Øv alene"), så ingenting kan kreve to som dytter samtidig.
-export function createState(levelIndex, players, { deathsTotal = 0, deathsLevel = 0, solo = false } = {}) {
+// seed: bestemmer alt som ser tilfeldig ut på brettet. Verten lager det én gang for hvert brett.
+export function createState(levelIndex, players, { deathsTotal = 0, deathsLevel = 0, solo = false, seed = 1 } = {}) {
   const level = Math.max(0, Math.min(LEVELS.length - 1, levelIndex | 0));
-  const s = { tick: 0, level, solo, status: 'playing', events: [], pend: [], players: [], rev: 0, left: new Map(),
+  const s = { tick: 0, level, solo, status: 'playing', events: [], pend: [], players: [], rev: 0, left: new Map(), seats: [], seed: seed | 0,
     deathsLevel: count(deathsLevel), deathsTotal: Math.max(count(deathsTotal), players.reduce((a, p) => a + count(p.deaths), 0)) };
+  s.tr = traits(level); s.mod = moduleOf(s.tr); s.rnd = key => hash(s.seed, key);
+  if (s.mod) s.mod.begin(s);
   applyLevel(s, players.length);
   s.key = s.keyHome && { x: s.keyHome.x, y: s.keyHome.y, holder: null };
-  for (const p of players) { const q = newPlayer(p); if (s.market) greet(s, q); place(s, q); s.players.push(q); if (s.hard) q.safe = SAFE; }
+  for (const p of players) { const q = newPlayer(p); takeSeat(s, q, p.seat); if (s.market) greet(s, q); if (s.mod) s.mod.join(s, q); else place(s, q); s.players.push(q); if (s.hard) q.safe = SAFE; }
   if (s.market) handOut(s);
   settle(s);
   return s;
@@ -108,15 +120,17 @@ export function createState(levelIndex, players, { deathsTotal = 0, deathsLevel 
 export function addPlayer(s, info) {
   if (s.players.some(p => p.id === info.id)) return;
   const p = newPlayer(info), rest = alive(s);
+  takeSeat(s, p, info.seat);
   if (s.market) greet(s, p);
   // En som var med tidligere på brettet får tallet sitt tilbake. Det ligger alt i summen for gruppa.
   p.deaths = Math.max(p.deaths, s.left.get(p.id) || 0); s.left.delete(p.id);
   s.deathsTotal = Math.max(s.deathsTotal, s.players.reduce((a, q) => a + q.deaths, p.deaths));
   // Den nye kommer inn hos den som er lengst bak, så brettet krever aldri mer enn før.
   p.cp = s.hard ? s.gcp : s.market ? joinCp(s, rest) : rest.length ? Math.min(...rest.map(q => q.cp)) : 0;
-  if (s.status === 'won') { p.done = true; s.players.push(p); return; }
+  if (s.status === 'won') { if (s.mod) s.mod.join(s, p); p.done = true; s.players.push(p); return; }
   rescale(s, s.players.length + 1);
-  place(s, p); s.players.push(p);
+  if (s.mod) s.mod.join(s, p); else place(s, p);
+  s.players.push(p);
   if (s.hard) { p.safe = SAFE; calmAt(s, p); }
   settleOutside(s);
 }
@@ -125,7 +139,8 @@ export function removePlayer(s, id) {
   const i = s.players.findIndex(p => p.id === id);
   if (i < 0) return;
   const [p] = s.players.splice(i, 1);
-  s.left.set(p.id, p.deaths);
+  s.left.set(p.id, p.deaths); leaveSeat(s, p);
+  if (s.mod) s.mod.leave(s, p);
   if (p.hasKey) dropKey(s, p);
   if (s.status === 'won' || !s.players.length) return;
   rescale(s, s.players.length);
@@ -146,12 +161,13 @@ function rescale(s, n) {
   for (const p of alive(s)) if (blockedAt(s, p, p)) {
     const y = p.y;
     for (let a = 4; a <= 160 && blockedAt(s, p, p); a += 4) p.y = y - a;
-    if (blockedAt(s, p, p)) place(s, p);
+    if (blockedAt(s, p, p)) { if (s.mod) s.mod.home(s, p); else place(s, p); }
   }
 }
 
 function dropKey(s, by) {
   for (const p of s.players) p.hasKey = false;
+  if (s.mod) { s.key = { x: s.key.x, y: s.key.y, holder: null, loose: true }; s.mod.restKey(s); return; }
   if (s.hard || s.market) {                // verden 2: nøkkelen følger gruppa, så ingen må tilbake etter den. Verden 3: den følger den som hadde den
     const c = s.cps[s.hard ? s.gcp : by.cp];
     s.key = { x: c.x + (PLAYER_W - KEY) / 2, y: c.y + 6, holder: null, loose: true }; s.keyCp = s.gcp;
@@ -176,11 +192,11 @@ function place(s, p) {
 // ---------- kollisjon ----------
 
 // Alt som er massivt akkurat nå. Lages på nytt av settle(), for det er bare der porter skifter.
-function findWalls(s) { s.walls = s.full.concat(s.objects.filter(o => o.type === 'block' || (o.type === 'gate' && !o.on) || o.wall)); }
+function findWalls(s) { s.walls = (s.mod ? s.full.filter(o => !o.off) : s.full).concat(s.objects.filter(o => !o.off && (o.type === 'block' || (o.type === 'gate' && !o.on) || o.wall))); }
 
 function blockedAt(s, r, self, all) {
-  for (const o of s.walls) if (o !== self && hit(r, o) && !(o.pass && self && o.pass === self.id)) return true;
-  for (const p of s.players) if (p !== self && !p.done && (all || !through(self, p)) && hit(r, p)) return true;
+  for (const o of s.walls) if (o !== self && hit(r, o) && !(self && passes(o, self))) return true;
+  for (const p of s.players) if (p !== self && present(p) && !p.soft && (all || !through(self, p)) && hit(r, p)) return true;
   return false;
 }
 
@@ -191,12 +207,12 @@ const through = (e, p) => (p.ghost && !!e && e.held !== undefined) || !!(e && e.
 function freeX(s, e, d) {
   if (!d) return 0;
   const test = o => {
-    if (o === e || yo(e, o) <= 0 || (o.pass && o.pass === e.id)) return;
+    if (o === e || yo(e, o) <= 0 || passes(o, e)) return;
     if (d > 0) { const g = o.x - e.x - e.w; if (g >= 0 && g < d) d = g; }
     else { const g = e.x - o.x - o.w; if (g >= 0 && -g > d) d = -g; }
   };
   for (const o of s.walls) test(o);
-  for (const p of s.players) if (!p.done && !through(e, p)) test(p);
+  for (const p of s.players) if (present(p) && !p.soft && !through(e, p)) test(p);
   if (d > 0) d = Math.min(d, Math.max(0, s.width - e.x - e.w));
   else if (d < 0) d = Math.max(d, Math.min(0, -e.x));
   return d || 0;
@@ -205,15 +221,15 @@ function freeX(s, e, d) {
 function freeY(s, e, d, skip) {
   if (!d) return 0;
   const test = o => {
-    if (o === e || xo(e, o) <= 0 || (skip && skip.includes(o)) || (o.pass && o.pass === e.id) || (o.only && o.only !== e.id)) return;
+    if (o === e || xo(e, o) <= 0 || (skip && skip.includes(o)) || passes(o, e) || !holds(o, e)) return;
     if (d > 0) { const g = o.y - e.y - e.h; if (g >= 0 && g < d) d = g; }
     else { const g = e.y - o.y - o.h; if (g >= 0 && -g > d) d = -g; }
   };
   for (const o of s.walls) test(o);
-  for (const p of s.players) if (!p.done && (d > 0 || !through(e, p))) test(p);
+  for (const p of s.players) if (present(p) && (d > 0 || !(p.soft || through(e, p)))) test(p);   // en som sover, kan man lande på, men ikke skalle i
   if (d > 0) {                               // plattformer man bare lander på ovenfra
     for (const o of s.thin) test(o);
-    for (const o of s.objects) if (o.type === 'lift' || o.type === 'mover') test(o);
+    for (const o of s.objects) if ((o.type === 'lift' || o.type === 'mover') && !o.off) test(o);
     if (s.decks) for (const o of s.decks) test(o);
   }
   return d || 0;
@@ -224,15 +240,15 @@ function support(s, p) {
   let best = null, score = 0;
   const feet = p.y + p.h;
   const test = (o, vy, bonus) => {
-    if (o === p || o.y !== feet || p.vy < vy || (o.pass && o.pass === p.id) || (o.only && o.only !== p.id)) return;
+    if (o === p || o.y !== feet || p.vy < vy || passes(o, p) || !holds(o, p)) return;
     const v = xo(p, o);
     if (v > 0 && v + bonus > score) { score = v + bonus; best = o; }
   };
-  for (const o of s.objects) if (o.type === 'lift') test(o, 0, 100); else if (o.type === 'mover') test(o, 0, 0.5);
+  for (const o of s.objects) if (o.off) continue; else if (o.type === 'lift') test(o, 0, 100); else if (o.type === 'mover') test(o, 0, 0.5);
   for (const o of s.walls) test(o, 0, 0);
   for (const o of s.thin) test(o, 0, 0);
   if (s.decks) for (const o of s.decks) test(o, 0, 0);
-  for (const q of s.players) if (!q.done) test(q, q.vy, 0.25);
+  for (const q of s.players) if (present(q)) test(q, q.vy, 0.25);
   return best;
 }
 const isP = o => !!o && o.held !== undefined;
@@ -243,7 +259,7 @@ const riding = (p, o) => root(p) === o;
 
 // Alle som står direkte eller indirekte oppå e.
 function above(s, e, out = []) {
-  for (const q of s.players) if (!q.done && q !== e && !out.includes(q) && q.y + q.h === e.y && xo(q, e) > 0) { out.push(q); above(s, q, out); }
+  for (const q of s.players) if (present(q) && q !== e && !out.includes(q) && q.y + q.h === e.y && xo(q, e) > 0) { out.push(q); above(s, q, out); }
   return out;
 }
 
@@ -256,6 +272,7 @@ function raise(s, group, d) {
 }
 
 useSim({ freeX, freeY, above });         // market.js flytter ting med de samme sveipene
+HOTEL.useSim({ freeX, freeY, above, blockedAt, movePlatform, raise, dropKey });
 
 // ---------- ett tikk ----------
 
@@ -263,6 +280,7 @@ export function step(s, inputs) {
   s.events = s.pend; s.pend = [];
   s.tick++;
   if (s.status !== 'playing') return s;
+  if (s.mod && s.mod.still(s, inputs)) { settle(s); return s; }   // ingen er våkne: alt venter
   const ps = alive(s);
   for (const p of ps) {
     const i = (inputs && inputs[p.id]) || {};
@@ -273,15 +291,17 @@ export function step(s, inputs) {
     p.want = 0;
     p.sup = support(s, p);
   }
-  for (const o of s.objects) if (o.type === 'lift') moveLift(s, o); else if (o.type === 'mover') moveMover(s, o);
+  for (const o of s.objects) if (o.off) continue; else if (o.type === 'lift') moveLift(s, o); else if (o.type === 'mover') moveMover(s, o);
   for (const o of s.objects) if (o.type === 'block') moveBlock(s, o);
   if (s.hard) stepHazards(s, ps);
   let free = ps;                           // de som går på egne bein
   if (s.market) { stepHazards(s, ps); free = stepMarket(s, ps, inputs); }
+  if (s.mod) { s.bodies = ps; stepHazards(s, ps.filter(p => s.mod.awake(s, p))); free = s.mod.early(s, ps, inputs); }
   moveX(s, free);
   moveY(s, free);
   if (s.market) lateMarket(s, ps);
-  rules(s, ps);
+  if (s.mod) s.mod.late(s, ps);
+  rules(s, s.mod ? ps.filter(present) : ps);
   settle(s);
   return s;
 }
@@ -289,7 +309,7 @@ export function step(s, inputs) {
 function movePlatform(s, o, dx, dy) {
   if (dy < 0) {
     // Ta med alle med føttene mellom gammel og ny høyde, og stablene deres.
-    const riders = s.players.filter(p => !p.done && p.vy >= 0 && xo(p, o) > 0 && p.y + p.h <= o.y && p.y + p.h > o.y + dy);
+    const riders = s.players.filter(p => present(p) && p.vy >= 0 && xo(p, o) > 0 && p.y + p.h <= o.y && p.y + p.h > o.y + dy);
     for (const p of riders) {
       const need = p.y + p.h - (o.y + dy);
       if (need <= 0) continue;
@@ -308,7 +328,7 @@ function movePlatform(s, o, dx, dy) {
     }
   }
   if (dx) {
-    for (const p of s.players) if (!p.done && p.sup === o) p.want += dx;
+    for (const p of s.players) if (present(p) && p.sup === o) p.want += dx;
     o.x += dx;
   }
   return true;
@@ -484,7 +504,8 @@ function nudge(s, p) {
 function rules(s, ps) {
   for (const p of ps) {
     const cx = p.x + p.w / 2, feet = p.y + p.h;
-    if (s.hard) {
+    if (s.mod) { if (s.mod.rules(s, p)) continue; }  // død, eller sover og rører ingenting
+    else if (s.hard) {
       const d = danger(s, p);
       if (d && perish(s, p, d)) continue;
       bounce(s, p);
@@ -501,7 +522,7 @@ function rules(s, ps) {
     }
     // Man starter igjen der man sist sto trygt på fast grunn, også om man har gått tilbake.
     // Da flytter et fall aldri noen forbi en hindring, verken fram eller tilbake.
-    if (!s.hard && p.sup && !isP(p.sup) && p.sup.kind) for (let i = s.cps.length - 1; i >= 0; i--) {
+    if (!s.hard && !s.mod && p.sup && !isP(p.sup) && p.sup.kind) for (let i = s.cps.length - 1; i >= 0; i--) {
       const c = s.cps[i];
       if (cx >= c.x0 && cx <= c.x1 && feet > c.y0 && feet <= c.y1) { p.cp = i; break; }
     }
@@ -563,13 +584,14 @@ function advance(s, p) {
 
 // Knapper, porter, heiser og krav, regnet ut på nytt fra det som står der nå.
 function settle(s) {
-  const ps = alive(s), pads = ps.concat(s.objects.filter(o => o.type === 'block'), s.market ? pressers(s) : []);
+  const all = alive(s), ps = s.mod ? all.filter(p => s.mod.awake(s, p)) : all, pads = ps.concat(s.objects.filter(o => o.type === 'block'), s.market ? pressers(s) : []);
+  const inTheWay = s.mod ? all.concat(pads) : pads;   // en som sover, trykker ikke på noe, men ingenting lukker seg oppå den
   // Når døra er åpen er gåten løst, og er man alene er det ingen å samarbeide med:
   // da skal ingenting stenge noen inne.
-  const easy = s.door.open || ps.length <= 1;
+  const easy = s.door.open || (s.tr.alone !== 'real' && ps.length <= 1);
   const crowd = z => { let k = 0; for (const p of ps) if (s.zones[z](p.x + p.w / 2, p.y + p.h)) k++; return k; };
   const wants = (d, fallback) => d.needs ? Math.max(0, d.needs(crowd, s)) : fallback;
-  for (const b of s.objects) if (b.type === 'button') {
+  for (const b of s.objects) if (b.type === 'button' && !b.off) {
     const touch = p => xo(p, b) > 0 && p.y + p.h > b.y && p.y < b.y + b.h && mayPress(b, p);
     let on;
     if (b.def.heavy) {                       // vektplate: tåler ikke mindre enn alle sammen, eller noe riktig tungt
@@ -581,7 +603,7 @@ function settle(s) {
       if (b.def.calm) { b.still = b.have < b.need ? Math.max(0, (b.still || 0) - 1) : Math.min(b.def.calm, (b.still || 0) + 1); if (b.still < b.def.calm) b.have = Math.min(b.have, Math.floor(b.need * b.still / b.def.calm)); }   // må stå rolig: tallet teller opp, og ned igjen når noen hopper. Ett utålmodig hopp skal ikke ødelegge alt
       on = b.have >= b.need || easy;
     } else {
-      on = b.latched || pads.some(touch); b.need = 1;
+      const also = !!s.mod && s.mod.press(s, b, touch); on = b.latched || also || pads.some(touch); b.need = 1;
       if (b.def.calm && !b.latched) { b.still = on ? (b.still || 0) + 1 : 0; on = b.still >= b.def.calm; }   // verden 3: ikke for den som bare hopper forbi
       b.have = on ? 1 : 0; }
     if (on && !b.on) ev(s, 'button', b.x + b.w / 2, b.y);
@@ -593,6 +615,7 @@ function settle(s) {
     const bs = linked(color);
     o.need = wants(o.def, o.def.need || 1);
     // Verden 3 teller hver tent lykt for seg, så «alle må tenne sin» ikke er løst av den første
+    if (s.mod) o.need = s.mod.ease(s, o, o.need, bs.filter(b => b.on).length);
     o.have = o.latched || (!s.market && bs.some(b => b.latched)) ? o.need : Math.min(o.need, bs.filter(b => b.on).length);
     if (o.have >= o.need) { o.linger = LINGER; if (o.def.latch && o.need > 0) o.latched = true; return true; }
     if (o.linger > 0 && o.def.mode !== 'trap') { o.linger--; return true; }
@@ -603,13 +626,14 @@ function settle(s) {
     // on = åpen. En bro er åpen (borte) til noen holder knappen, en fallem er lukket (trygg) til noen tråkker feil.
     const open = mode === 'bridge' ? !(yes || easy) : mode === 'trap' ? yes && !easy : yes || easy;
     // Den blir aldri massiv oppå noen: den venter til åpningen er tom.
-    const inside = g.on && (pads.some(p => hit(p, g)) || (s.market && noodleIn(s, g)));
+    const inside = g.on && (inTheWay.some(p => hit(p, g)) || (s.market && noodleIn(s, g)));
     g.on = open || inside;
     // En port som blir stående, blir det også når den sto åpen for en som var alene: da kan de neste følge etter.
     if (g.def.latch && inside) g.latched = true;
   }
-  if (s.hard || s.market) settleHazards(s, ps, easy, pressed, linked);
+  if (s.hard || s.market || s.mod) settleHazards(s, all, easy, pressed, linked);
   if (s.market) settleMarket(s, pressed);
+  if (s.mod) s.mod.settle(s, ps, pressed);
   findWalls(s);
   const inZone = (p, z) => p.x + p.w / 2 > z.x && p.x + p.w / 2 < z.x + z.w && p.y + p.h > z.y && p.y + p.h <= z.y + z.h;
   for (const o of s.objects) if (o.type === 'lift') {
@@ -636,7 +660,7 @@ function settle(s) {
     if (o.def.scale) o.have = ps.reduce((a, p) => a + (riding(p, o) ? weight(p) : 0), 0);
     o.on = true;
   }
-  if (s.status === 'playing' && s.players.length && !ps.length) {
+  if (s.status === 'playing' && (s.mod ? s.mod.won(s) : s.players.length && !ps.length)) {
     s.status = 'won'; ev(s, 'win', s.door.x + s.door.w / 2, s.door.y);
   }
 }
@@ -649,11 +673,11 @@ export function snapshot(s) {
     tick: s.tick, level: s.level, rev: s.rev, status: s.status, width: s.width, height: s.height,
     deathsTotal: s.deathsTotal, deathsLevel: s.deathsLevel,
     solids: s.solids.map(({ x, y, w, h, kind }) => ({ x, y, w, h, kind })),
-    players: s.players.map(p => ({ id: p.id, name: p.name, char: p.char, x: p.x, y: p.y, vx: R(p.vx) || 0, vy: R(p.vy) || 0, face: p.face, ground: p.ground, hasKey: p.hasKey, done: p.done, deaths: p.deaths, ...(s.hard ? { safe: p.safe > 0, ring: p.ring } : s.market ? marketPlayer(s, p) : {}) })),
-    objects: s.objects.map(o => o.f ? hazardRow(o) : o.k ? marketRow(o) : ({ id: o.id, type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, need: o.need, have: o.have, on: !!o.on, color: o.color, ...(o.def.mode ? { mode: o.def.mode } : {}), ...(o.type === 'block' ? { stop: o.stop } : {}), ...(s.market ? faceRow(o) : {}), ...(o.type === 'button' ? buttonRow(s, o) : {}) })).concat(s.hard || s.market ? looseRows(s) : []),
+    players: s.players.map(p => ({ id: p.id, name: p.name, char: p.char, x: p.x, y: p.y, vx: R(p.vx) || 0, vy: R(p.vy) || 0, face: p.face, ground: p.ground, hasKey: p.hasKey, done: p.done, deaths: p.deaths, ...(s.hard ? { safe: p.safe > 0, ring: p.ring } : s.market ? marketPlayer(s, p) : s.mod ? s.mod.playerRow(s, p) : {}) })),
+    objects: s.objects.map(o => s.mod && s.mod.owns(o) ? s.mod.row(o, s) : o.f ? { ...hazardRow(o), ...(s.mod ? { off: o.off ? 1 : 0 } : {}) } : o.k ? marketRow(o) : ({ id: o.id, type: o.type, x: o.x, y: o.y, w: o.w, h: o.h, need: o.need, have: o.have, on: !!o.on, color: o.color, ...(o.def.mode ? { mode: o.def.mode } : {}), ...(o.type === 'block' ? { stop: o.stop } : {}), ...(s.market ? faceRow(o) : {}), ...(o.type === 'button' ? buttonRow(s, o) : {}), ...(s.mod ? { off: o.off ? 1 : 0 } : {}) })).concat(s.hard || s.market ? looseRows(s) : []),
     key: s.key ? { x: R(s.key.x), y: R(s.key.y), holder: s.key.holder } : null,
     door: { x: s.door.x, y: s.door.y, w: s.door.w, h: s.door.h, open: s.door.open, ...(s.door.flee ? { st: s.door.st, i: s.door.i } : {}) },
-    ...(s.hard ? { cp: s.gcp } : s.market ? { tie: tie(s) } : {}),
+    ...(s.hard ? { cp: s.gcp } : s.market ? { tie: tie(s) } : s.mod ? s.mod.top(s) : {}),
     events: s.events.map(e => ({ ...e })),
   };
 }

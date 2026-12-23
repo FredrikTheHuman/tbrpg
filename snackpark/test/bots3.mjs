@@ -8,6 +8,7 @@
 //   null                          stå stille
 import { createState, step, addPlayer, removePlayer, snapshot } from '../js/sim.js';
 import { LEVELS } from '../js/levels.js';
+import { passes } from '../js/folk.js';
 import { HUMAN, rng, mk, createBot, cx, feet, live, get } from './bots2.mjs';
 export * from './bots2.mjs';
 
@@ -63,7 +64,7 @@ export function check3(level) {
     d.checkpoints.forEach((c, i) => {
       const s = createState(level, mk(n)), w = `sjekkpunkt ${i} (n=${n})`; for (const p of s.players) { p.cp = i; p.y = s.height + 300; } step(s, {});
       if (s.players.some((p, j) => s.players.slice(j + 1).some(q => hit(p, q)))) errors.add(`${w}: ikke plass til alle`);
-      if (s.players.some(p => s.walls.some(o => hit(p, o) && o.pass !== p.id))) errors.add(`${w}: noen starter inni en vegg`);
+      if (s.players.some(p => s.walls.some(o => hit(p, o) && !passes(o, p)))) errors.add(`${w}: noen starter inni en vegg`);
       if (t.includes('ride')) return; const before = s.deathsTotal; for (let k = 0; k < 400; k++) step(s, {});
       if (s.deathsTotal > before) errors.add(`${w}: man faller av å stå der`); if (s.players.some(p => p.cp !== i)) warnings.add(`${w}: noen teller som sjekkpunkt ${s.players.find(p => p.cp !== i)?.cp}`);
     });

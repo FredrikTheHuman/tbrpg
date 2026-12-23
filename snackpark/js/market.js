@@ -14,6 +14,7 @@
 //   o.who hvem den tilhører akkurat nå ('' = ingen)
 // Tider i tikk (60 i sekundet), mål i piksler, fart i piksler i sekundet.
 import { danger, bounce } from './hazards.js';
+import { bit, passes } from './folk.js';
 
 const TICK = 1 / 60, G = 1500, FALL = G * TICK, VMAX = 720, RUN = 210;
 // Så lenge uten et trykk regnes man som borte, og ingen venter på en. Å stå og vente på tur er lov, så noen ting tåler mer.
@@ -157,9 +158,11 @@ const EARLY = {
   drum: stepDrum,
 };
 
+// Hvem en ting gjelder for, som én bit for hver plass (folk.js). Ukjent eier: ingen.
+const maskOf = (s, id) => bit(s.players.find(p => p.id === id));
 // Steinene man kan lande på ovenfra akkurat nå. only: bare denne spilleren merker den.
 function stones(s) {
-  for (const o of s.objects) if (o.type === 'stone' && o.st !== 0) { o.only = s.door.open ? '' : o.who; s.decks.push(o); }
+  for (const o of s.objects) if (o.type === 'stone' && o.st !== 0) { o.only = s.door.open || !o.who ? undefined : maskOf(s, o.who); s.decks.push(o); }
 }
 
 // ---------- ett tikk, etter at folk har flyttet seg ----------
@@ -308,7 +311,7 @@ function pull(s, ps) {
     p.ux = p.hook ? 0 : base(p) + p.vx; p.uy = p.hook ? 0 : Math.min(VMAX, p.vy + FALL);
     p.acc = 0; p.tow = p.sup && p.dir ? p.dir : 0;
     p.wl = p.wr = p.wu = false;
-    for (const o of walls) if (!(o.pass && o.pass === p.id)) {
+    for (const o of walls) if (!passes(o, p)) {
       if (yo(p, o) > 0) { if (o.x === p.x + p.w) p.wr = true; else if (o.x + o.w === p.x) p.wl = true; }
       if (o.y + o.h === p.y && xo(p, o) > 0) p.wu = true;
     }
@@ -413,7 +416,7 @@ function giveFaces(s, ps) {
     const q = from.find(e => !used(e)) || from.find(e => !e.objs.some(o => o.on));
     if (q) give(q, p);
   }
-  for (const q of s.slots) for (const o of q.objs) { o.who = s.faces[q.k]?.id || ''; if (o.type === 'noren') o.pass = o.who; }
+  for (const q of s.slots) for (const o of q.objs) { o.who = s.faces[q.k]?.id || ''; if (o.type === 'noren') o.pass = maskOf(s, o.who); }
 }
 
 // ---------- lykta ----------
@@ -449,8 +452,8 @@ function resize(s, p) {
   // Vokser bare når det er plass, også til dem på hodet. Ellers venter det til man kommer ut.
   if (up && top.some(q => -sim.freeY(s, q, -up, [p, ...top]) < up)) return;
   for (let k = 0; k <= wide + 2; k += 2) for (const e of k ? [k, -k] : [0]) {
-    const r = { x: R(c - z.w / 2 + e), y: feet - z.h, w: z.w, h: z.h, id: p.id };
-    if (r.x < 0 || r.x + r.w > s.width || s.walls.some(o => !(o.pass && o.pass === p.id) && hit(r, o)) || s.players.some(q => q !== p && !q.done && !q.ghost && !p.ghost && !top.includes(q) && hit(r, q))) continue;
+    const r = { x: R(c - z.w / 2 + e), y: feet - z.h, w: z.w, h: z.h, id: p.id, seat: p.seat };
+    if (r.x < 0 || r.x + r.w > s.width || s.walls.some(o => !passes(o, r) && hit(r, o)) || s.players.some(q => q !== p && !q.done && !q.ghost && !p.ghost && !top.includes(q) && hit(r, q))) continue;
     for (const q of top) q.y -= up;
     Object.assign(p, { x: r.x, y: r.y, w: z.w, h: z.h, size: p.grow, run: z.run, grow: null });
     tell(s, p.size > 0 ? 'stor' : p.size < 0 ? 'liten' : 'vanlig', p, { who: p.id });

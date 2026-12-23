@@ -111,6 +111,8 @@ function offerHint(ms) { // av seg selv: bare det som ikke er sagt før
   $('hint').textContent = hintText(); // plassen er den samme selv om det ikke vises: tittelen legger seg under
   if (!told.has(hintText())) showHint(ms);
 }
+// Verden 4 og 5 forklarer aldri med ord: verten sier fra når hintet skal vises (én gang), og spørsmålstegnet viser det i stedet (session.demo).
+const wordless = () => worldOf(shown.level) > 3;
 function waveHelp() {
   const i = $('level').querySelector('.hud__help');
   i.classList.remove('is-waving'); void i.offsetWidth; i.classList.add('is-waving');
@@ -154,14 +156,15 @@ function watchHint(view, dt) {
   } else if ((stuckFor += dt) > STUCK) {
     stuckFor = 0;
     helpless = true;
-    if ($('scores').hidden) { if (told.has(hintText())) waveHelp(); else showHint(9000); }
+    if ($('scores').hidden) { if (wordless() || told.has(hintText())) waveHelp(); else showHint(9000); }
   }
 }
 
 function showRoom(room) {
   const old = shown;
   shown = room;
-  const host = session.isHost, last = lastInWorld(room.level), evil = worldOf(room.level) === 2, market = worldOf(room.level) === 3;
+  const host = session.isHost, last = lastInWorld(room.level), evil = worldOf(room.level) === 2, market = worldOf(room.level) === 3, hotel = worldOf(room.level) === 4;
+  for (const i of document.querySelectorAll('#deaths .ico, .scores .ico')) i.className = `ico ico--${hotel ? 'moon' : 'ghost'}`; // på hotellet er det overnattinger som telles
   setTrouble(trouble === 'pause' ? '' : trouble); // verten sier noe, altså er verten her
 
   if (room.phase === 'lobby') {
@@ -205,7 +208,7 @@ function showRoom(room) {
       hush();
       showRole(null);
       hideHint();
-      offerHint(11000);
+      if (!wordless()) offerHint(11000); else { $('hint').textContent = LEVELS[room.level].hint || ''; if (room.tip) showHint(9000); }
       renderer.enter($('hint').getBoundingClientRect().bottom); // tittelen under tipset, og blenden, se flair.js
       audio.music(host); // bare hos verten: ti telefoner med hver sin julesang i utakt blir ikke koselig
       if (!keysTold) showKeys(14000);
@@ -233,7 +236,7 @@ function showRoom(room) {
     $('pad').classList.add('is-hidden');
     $('restart').hidden = true;
     $('swap').hidden = true;
-    $('win-title').textContent = last ? 'Hele veien i mål!' : evil ? 'Alle slapp unna!' : 'Alle kom i mål!';
+    $('win-title').textContent = hotel ? 'Alle våknet på riktig side!' : last ? 'Hele veien i mål!' : evil ? 'Alle slapp unna!' : 'Alle kom i mål!';
     $('win-total').textContent = times(room.total);
     $('win-here').textContent = room.here;
     showBoard($('win-board'), room.players, session.id, { here: true, evil });
@@ -258,16 +261,18 @@ function showRoom(room) {
     $('finale-lead').textContent = room.total === 0 ? `${did} uten å dø en eneste gang. Imponerende, og litt mistenkelig.` : `${did}, og døde bare ${times(room.total)} på veien.`;
     if (evil) $('finale-lead').textContent = evilLead(byTotal(room.players), room.total);
     if (market) $('finale-lead').textContent = marketLead(room);
+    if (hotel) $('finale-lead').textContent = 'Hotellet savner dere allerede.';
     $('finale').classList.toggle('is-evil', evil);
     $('finale').classList.toggle('is-market', market);
-    $('finale-title').textContent = evil ? 'Dere slapp ut!' : market ? 'For et fyrverkeri!' : 'God jul!';
+    $('finale').classList.toggle('is-hotel', hotel);
+    $('finale-title').textContent = evil ? 'Dere slapp ut!' : market ? 'For et fyrverkeri!' : hotel ? 'Dere sjekket ut!' : 'God jul!';
     const more = host && !!LEVELS[room.level + 1]; // det finnes en verden til
     $('onward').hidden = !more;
-    $('onward').textContent = evil ? 'Videre til Nattmarkedet' : 'Klar for det onde kjøkkenet?';
-    $('to-market').hidden = !more || evil; // fra verden 1 kan man velge: det slemme, eller mer samarbeid
+    $('onward').textContent = evil ? 'Videre til Nattmarkedet' : market ? 'Videre til Hotell Bare Hyggelig' : hotel ? 'Videre' : 'Klar for det onde kjøkkenet?';
+    $('to-market').hidden = !more || worldOf(room.level) !== 1; // fra verden 1 kan man velge: det slemme, eller mer samarbeid
     $('again').textContent = more ? 'Til rommet' : 'Tilbake til rommet';
     $('again').classList.toggle('btn--primary', !more);
-    showBoard($('finale-board'), room.players, session.id, { titles: true, evil, market });
+    showBoard($('finale-board'), room.players, session.id, { titles: true, evil, market, hotel });
     $('again').hidden = !host || session.solo;
     $('finale-guest').hidden = host;
     $('finale-guest').textContent = 'Verten kan starte en ny runde.';
@@ -613,6 +618,7 @@ function swap() {
 // pointerdown: skal kunne trykkes mens en annen finger holder en knapp
 $('swap').addEventListener('pointerdown', (e) => { e.preventDefault(); swap(); });
 $('level').addEventListener('click', () => {
+  if (wordless()) { hideHint(); return session.demo(); }
   if (hintShown()) return hideHint();
   showHint(12000); showKeys(9000);
   if (LEVELS[shown.level].build(4).objects.some((o) => o.type === 'button')) $('hint').append(document.createElement('br'), RULES);
@@ -752,11 +758,12 @@ function frame() {
   if (out && !$('play').hidden && shown) {
     const evil = worldOf(out.view.level) === 2, market = !!LEVELS[out.view.level].market;
     audio.evil = evil; audio.market = market; // egen musikk og egne lyder
+    audio.hotel = worldOf(out.view.level) === 4 ? out.view.level - LEVELS.findIndex((l) => l.world === 4) + 1 : 0; // én stemme til for hvert brett
     audio.watch(out.view, session.isHost ? undefined : session.id); // hvem hoppet, og hva flytter seg?
     for (const e of out.events) {
       if (e.type === 'say') { if (evil && shown.phase === 'play') say(String(e.text).slice(0, 120)); continue; }
       const own = evil && (e.who || EVIL_SOUNDS.has(e.type));
-      if (session.isHost || (own ? session.hearsEvil(e, out.view) : market && !OLD_SOUNDS_HERE.has(e.type) ? session.hearsMarket(e, out.view) : session.hears(e, out.view))) audio.play(e.type, e);
+      if (session.isHost || (audio.hotel ? session.hearsHotel(e, out.view) : own ? session.hearsEvil(e, out.view) : market && !OLD_SOUNDS_HERE.has(e.type) ? session.hearsMarket(e, out.view) : session.hears(e, out.view))) audio.play(e.type, e);
     }
     if (evil && out.view.level === lamp.level && out.view.cp > lamp.cp) audio.play('lykt'); // et nytt sjekkpunkt er tent
     lamp.level = out.view.level; lamp.cp = out.view.cp;

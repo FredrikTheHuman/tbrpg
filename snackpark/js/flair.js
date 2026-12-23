@@ -113,7 +113,7 @@ export function createFlair({ ctx, cam, size, emit }) {
     if (!m) life.set(p.id, m = { born: t + (p.id === meId || t - start > 0.5 ? 0 : 0.05 + i * 0.04), puff: false, rest: 0, cheer: -9, long: 1, fear: -9, wake: -9, deaths: p.deaths || 0, lx: 0, ly: 0, sit: 0, tower: 0, over: 0, foot: p.char, edge: 0, jolt: -9, air: false });
     if (v.cp === undefined && (p.deaths || 0) > m.deaths) { m.born = t; m.puff = true; } // tilbake etter et bad i sjokoladen
     m.deaths = p.deaths || 0;
-    if (p.done || p.job || p.fly || p.hook) { m.busy = true; return; } // verden 3: sitter i noe, eller henger i nudelsnora
+    if (p.done || p.job || p.fly || p.hook || (p.away && v.bed !== undefined)) { m.busy = true; return; } // verden 3: sitter i noe, eller henger i nudelsnora
     m.busy = false;
     const w = p.w || PW, h = p.h || PH, cx = p.x + w / 2, feet = p.y + h, idle = p.ground && Math.abs(p.vx) < 12;
     // hvem står på meg, og hvem står jeg på?
@@ -138,7 +138,7 @@ export function createFlair({ ctx, cam, size, emit }) {
       if (best && turn > 0.3) { m.tx = clamp((best.x - p.x) / 46, -1, 1); m.ty = clamp((best.y - p.y) / 70, -1, 1); }
     }
     m.edge = m.rest > 0.25 && !m.over ? hanging(p, cx, feet, w) : 0;
-    if (v.cp !== undefined && near(p, cx, feet)) m.fear = t + 0.45;
+    if ((v.cp !== undefined || v.bed !== undefined) && near(p, cx, feet)) m.fear = t + 0.45;
   }
   function hanging(p, cx, feet, w) { // står midten av figuren utenfor kanten? -1 / 1 er siden den er på vei utfor
     let l = 1e9, r = -1e9;
@@ -182,7 +182,7 @@ export function createFlair({ ctx, cam, size, emit }) {
       if (m.edge && !glad) rot = m.edge * (0.09 + Math.sin(t * 9) * 0.07); // vingler på kanten
       if (m.rest > DOZE && !m.over && !m.tower) rot += Math.sin(t * 1.1 + char) * 0.05 + 0.05;
     }
-    const more = { ...o, squash: sq }; if (mien && !o.dead) more.mien = mien; if (m.sit > 0.02) more.sit = m.sit; if (glad && dy < -1.5) more.air = true;
+    const more = { ...o, squash: sq }; if (mien && !o.dead && !(o.mien && v.bed !== undefined)) more.mien = mien; if (m.sit > 0.02) more.sit = m.sit; if (glad && dy < -1.5) more.air = true;
     if (!rot && !dx && !dy && k === 1) return drawSnack(c, char, x, y, w, h, more);
     c.save(); c.translate(x + w / 2 + dx, y + h + dy); if (rot) c.rotate(rot); if (k !== 1) c.scale(k, k); drawSnack(c, char, -w / 2, -h, w, h, more); c.restore();
   }
@@ -190,6 +190,7 @@ export function createFlair({ ctx, cam, size, emit }) {
     now = null;
     for (const p of v.players) {
       const m = life.get(p.id); if (!m || p.done || m.busy) continue;
+      if (p.nap && v.bed !== undefined) continue; // verden 4: hotel-art.js tegner søvnen
       if (m.rest > DOZE + 1) zzz(ctx, p.x + 30, p.y - 4, still ? 0.8 : t + p.char, 12);
       else if (m.over > 2 && !still && v.cp === undefined) sweat(ctx, p.x + PW / 2, p.y + 8, t, 19, 2);
     }

@@ -294,6 +294,7 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
 .ico--home { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M3.5 11.5L12 4l8.5 7.5H18V20h-4.5v-5h-3v5H6v-8.5z'/%3E%3C/svg%3E"); }
 .ico--share { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3.5M8 7l4-3.5L16 7M6 11v9h12v-9'/%3E%3C/svg%3E"); }
 .ico--ghost { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M4 21.5V11a8 8 0 0 1 16 0v10.5l-2.7-2.3-2.6 2.3-2.7-2.3-2.7 2.3-2.6-2.3zM9 9a1.6 2 0 1 0 .01 0zM15 9a1.6 2 0 1 0 .01 0z'/%3E%3C/svg%3E"); }
+.ico--moon { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.6 2.6a9.6 9.6 0 1 0 6.8 13.7A8.2 8.2 0 0 1 14.6 2.6z'/%3E%3C/svg%3E"); }
 .ico--pc { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='4.5' width='15' height='10.5' rx='1.8'/%3E%3Cpath d='M2 19.2h20M12.8 7l-2.3 3h3l-2.3 3' stroke-width='2.2'/%3E%3C/svg%3E"); }
 .hint {
   order: 2; flex: 0 1 auto; margin: 3px auto 0; max-width: 440px;
@@ -529,6 +530,9 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
 /* verden 3: natthimmel med lykteskinn */
 .screen--finale.is-market { --ray1: #1C2A5E; --ray2: #24356F; }
 .is-market .win__title { color: #C2410C; }
+.screen--finale.is-hotel { --ray1: #8FCBB2; --ray2: #A3D5BE; }
+.is-hotel .win__title { color: #6B4FA8; }
+.is-hotel .board--titles .board__row.is-most { background: #6B4FA8; } .is-hotel .board--titles .board__row.is-most :is(small, .board__n) { color: #E9DEFF; }
 .role { background: #FFF3C9; }
 /* dødslista med hva de døde mest av: to linjer på hver */
 .board--why .board__row { height: 44px; line-height: 1.12; }

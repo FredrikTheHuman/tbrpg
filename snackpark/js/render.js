@@ -16,6 +16,7 @@ import { createFlair } from './flair.js';
 import { paintButton, paintCheck } from './knapper.js';
 import { createEvil, BURNT } from './render2.js';
 import { createMarket, NIGHT } from './market-art.js';
+import { createHotel } from './hotel-art.js';
 
 const CR = '#FFF1D6', RD = '#E5322D', IN = '#1D1A2B', TE = '#1F9E9A', YE = '#FFC531', PK = '#FF8FA3';
 const T = Math.PI * 2;
@@ -540,7 +541,7 @@ export function createRenderer(canvas) {
   let lastTick = -1;
   function takeEvents(v) {
     if (v.tick === lastTick) return; lastTick = v.tick;
-    if (hard) evil.events(); if (fest) market.events();
+    if (hard) evil.events(); if (fest) market.events(); if (extra) extra.events();
     for (const e of v.events || []) {
       const x = e.x, y = e.y;
       if (e.type === 'jump') emit(4, () => ({ x: x + rnd(-10, 10), y, vx: rnd(-50, 50), vy: rnd(-30, 0), r: rnd(3, 5), max: 0.35 }));
@@ -586,17 +587,18 @@ export function createRenderer(canvas) {
 
   // ---------- kamera ----------
   function moveCamera(v, meId, dt, inset) {
-    const act = v.players.filter(p => !p.done), base = clamp(Math.min(H / 405, W / 660), 0.76, 2.4), minZ = Math.max(MIN_ZOOM, base * 0.52);
+    const act = v.players.filter(p => !p.done), small = extra && inset >= 40 && H < 520, base = clamp(Math.min(H / ((small && extra.tall()) || 405), W / 660), 0.76, 2.4), minZ = Math.max(MIN_ZOOM, base * 0.52);
     const me = act.find(p => p.id === meId) || act.slice().sort((a, b) => a.x - b.x)[act.length >> 1];
     // luft rundt figurene, i skjermpiksler: plass til lue, navn og knapper
     const lift = hard && inset >= 40 && H < 520 ? 28 : 0; // verden 2 på liggende telefon: gulvet over knappene, så ingen felle gjemmer seg bak dem
+    const thumbs = small ? 56 : 0; // hotellet: litt mer gulv nederst på telefonen, av samme grunn
     const padX = Math.max(Math.min(W * 0.13, 110), safeL + 26, safeR + 26), padT = 62, padB = 34 + inset + lift;
     let x0, x1, y0, y1, fx, fy, inn = act;
     const add = (x, y, w, h) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y); y1 = Math.max(y1, y + h); };
     const measure = () => {
       x0 = y0 = Infinity; x1 = y1 = -Infinity;
       for (const p of inn) { const [x, y, w, h] = boxOf(p); add(x, clamp(y, -200, v.height - PH), w, h); }
-      if (fest) market.frame(add, me);
+      if (fest) market.frame(add, me); if (extra) extra.frame(add, me);
       if (me) add(clamp(me.x - 130, 0, me.x), y0, 0, 0), add(clamp(me.x + PW + 130, me.x, Math.max(me.x, v.width)), y0, 0, 0); // se litt fram, også når du går først
       else if (v.door) add(v.door.x, v.door.y, v.door.w, v.door.h); else add(0, 0, v.width, v.height);
       fx = (W - padX * 2) / (x1 - x0); fy = (H - padT - padB) / (y1 - y0);
@@ -614,7 +616,7 @@ export function createRenderer(canvas) {
     // litt under midten når det er god plass, så man ser mer av det som er over
     let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (padB - padT) / 2 / z - Math.max(0, (H / z - (y1 - y0)) * 0.06);
     cx = v.width <= hw * 2 ? v.width / 2 : clamp(cx, hw, v.width - hw);
-    cy = Math.min(Math.max(cy, hh - 260), v.height + (safeB * (inset > 40) + Math.max(0, inset - safeB - 60) + lift) / z - hh);
+    cy = Math.min(Math.max(cy, hh - 260), v.height + (safeB * (inset > 40) + Math.max(0, inset - safeB - 60) + lift + thumbs) / z - hh);
     const key = v.level + '|' + v.width + '|' + W + 'x' + H;
     if (cam.key !== key) { cam.key = key; cam.x = cx; cam.y = cy; cam.z = z; }
     const lag = hard ? evil.lag() : 1;
@@ -630,6 +632,7 @@ export function createRenderer(canvas) {
     if (!q) vis.set(p.id, q = { y: p.y, vy: 0, ground: p.ground, landT: -9, out: p.done ? 1 : 0, airT: 0, jumpT: -9, deaths: p.deaths || 0, dip: -99, lx: p.x, ly: p.y });
     const deaths = p.deaths || 0;
     if (hard) { if (evil.wet(p.id) > (q.wet || 0)) q.dip = q.wet = evil.wet(p.id); } // verden 2: hendelsen sier hva som skjedde
+    else if (extra) q.dip = -99; // verden 4: hotel-art.js viser hva som skjedde
     else if (deaths > q.deaths) { q.dip = t; ghosts.push({ char: p.char, x: q.lx, y: q.ly, t }); if (ghosts.length > 10) ghosts.shift(); }
     q.deaths = deaths; q.lx = p.x; q.ly = p.y;
     if (dt > 0) q.vy += ((p.y - q.y) / dt - q.vy) * 0.5; q.y = p.y;
@@ -647,7 +650,7 @@ export function createRenderer(canvas) {
       let { x, y } = p, w = p.w || PW, h = p.h || PH; const w0 = w, h0 = h;
       if (q.out > 0) { const f = 1 - q.out, d = v.door; const cx = d ? x + (d.x + d.w / 2 - w / 2 - x) * q.out : x; w *= f; h *= f; x = cx + (w0 - w) / 2; y = y + h0 - h; }
       const paint = (more, X = x, Y = y, W2 = w, H2 = h) => drawChar(ctx, p.char, X, Y, W2, H2, { face: p.face || 1, t: t + p.char * 0.37, moving: Math.abs(p.vx) > MOVE_EPS, air: q.airT > 0.06, squash: q.sq, ring: p.id === meId ? YE : '', choco: t - q.dip < DIP && t >= q.dip, ...more });
-      if (hard) evil.player(p, x, y, w, h, q.sq, paint); else if (fest) market.player(p, x, y, w, h, q, paint); else paint();
+      if (hard) evil.player(p, x, y, w, h, q.sq, paint); else if (fest) market.player(p, x, y, w, h, q, paint); else if (extra) extra.player(p, x, y, w, h, q, paint); else paint();
       if (t - q.dip >= DIP && q.dip > 0) { q.dip = -99; emit(7, () => ({ x: x + rnd(4, w - 4), y: y + rnd(12, h), vx: rnd(-70, 70), vy: rnd(-90, 0), g: 500, r: rnd(2.5, 4.5), c: '#8A4F2C', o: 1, max: 0.45 })); }
     }
     flair.after();
@@ -705,6 +708,7 @@ export function createRenderer(canvas) {
     seen.sort((a, b) => rank(a[0]) - rank(b[0]));
     for (const [p, X, Y, hw, ph] of seen) {
       if (fest && market.tagless(p)) { tags.delete(p.id); continue; } // i ballen står ansiktene i en egen rad
+      if (extra && extra.tagless(p)) { tags.delete(p.id); continue; } // borte et øyeblikk
       const me = p.id === meId, s = tag(nick.get(p.id) || '', me), arrow = me ? 10 : 0; let g = tags.get(p.id);
       const loaded = act.some(o => o !== p && Math.abs(o.x - p.x) < 33 && Math.abs(o.y + (o.h || PH) - p.y) < 8); // noen står på hodet
       const mid = clamp(X - s.w / 2, 3, W - s.w - 3), side = Y + ph / 2 - s.h / 2, top = Y - 21 * z - s.h - arrow;
@@ -739,7 +743,7 @@ export function createRenderer(canvas) {
       g.sort((a, b) => (a[0].id === meId ? -1 : b[0].id === meId ? 1 : 0));
       const show = (g.length > max ? g.slice(0, max - 1) : g).map(a => a[0]), rest = g.length - show.length, gap = 21;
       const w = D + 6 + (show.length - 1) * gap + (rest ? 25 : 0), X = g.reduce((q, a) => q + a[1], 0) / g.length, Y = g.reduce((q, a) => q + a[2], 0) / g.length - 46;
-      const x = side === 0 ? 22 + safeL : side === 1 ? W - 22 - safeR - w : clamp(X - w / 2, 24, W - 24 - w), y = (side < 2 ? clamp(Y, lo, Math.max(lo, hi)) : side === 2 ? lo : hi) - h / 2;
+      const x = side === 0 ? 22 + safeL : side === 1 ? W - 22 - safeR - w : clamp(X - w / 2, 24, W - 24 - w), top = extra && !side ? 116 : lo, y = (side < 2 ? clamp(Y, top, Math.max(top, hi)) : side === 2 ? lo : hi) - h / 2;
       return { side, show, rest, gap, x, y, w, h, D };
     }).filter(Boolean);
   }
@@ -767,7 +771,10 @@ export function createRenderer(canvas) {
   // ---------- verden 3 ----------
   let fest = false; // nattmarkedet? Da tegner market-art.js det som er nytt der, og render2.js låner bort bånd, trampoliner og skilt
   const market = createMarket({ ctx, rr, symbol, badge, tag, emit, cssColor, cam, marks, symbols: () => symbols, size: () => ({ W, H, dpr }), nick: id => nick.get(id), pads: () => pads() });
-  const boxOf = p => fest ? market.box(p) : [p.x, p.y, PW, PH];
+  // ---------- verden 4 og 5 ----------
+  let extra = null; // tegneren til verdenen vi er i, eller null. Den tegner alt som ikke er likt i hele spillet: bakgrunn, gulv, dør, plater og ting
+  const worlds = [createHotel({ ctx, badge, tag, emit, cssColor, cam, marks, symbols: () => symbols, size: () => ({ W, H, dpr }), nick: id => nick.get(id) })];
+  const boxOf = p => fest ? market.box(p) : extra ? extra.box(p) : [p.x, p.y, PW, PH];
 
   // ---------- hovedløkke ----------
   function resize() {
@@ -793,32 +800,35 @@ export function createRenderer(canvas) {
     const theme = (((view.level | 0) % THEMES.length) + THEMES.length) % THEMES.length;
     hard = view.cp !== undefined; if (hard) evil.begin(view, t, dt, meId); // verden 2
     fest = !hard && market.is(view); if (fest) { evil.begin(view, t, dt, meId); market.begin(view, t, dt, meId); } // verden 3
-    prepTerrain(view); prepSymbols(view); takeEvents(view); moveCamera(view, meId, dt, inset);
+    extra = hard || fest ? null : worlds.find(w => w.is(view)) || null; if (extra) extra.begin(view, t, dt, meId); // verden 4 og 5
+    if (!extra) prepTerrain(view); prepSymbols(view); takeEvents(view); moveCamera(view, meId, dt, inset);
     flair.begin(view, t, dt, meId);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (hard) evil.background(theme); else if (fest) market.background(); else drawBackground(theme, cam);
+    if (hard) evil.background(theme); else if (fest) market.background(); else if (extra) extra.background(); else drawBackground(theme, cam);
     const [qx, qy] = hard ? evil.shake() : [0, 0];
-    flair.sky();
+    if (!extra) flair.sky();
     const z = cam.z, sc = z * dpr, k = ease(dt, 11);
     ctx.setTransform(sc, 0, 0, sc, (W / 2 - cam.x * z + qx) * dpr, (H / 2 - cam.y * z + qy) * dpr);
-    const x0 = cam.x - W / 2 / z, x1 = cam.x + W / 2 / z, seen = o => o.x < x1 + 60 && o.x + o.w > x0 - 60;
+    const x0 = cam.x - W / 2 / z, x1 = cam.x + W / 2 / z, seen = o => !o.off && o.x < x1 + 60 && o.x + o.w > x0 - 60;
     const objs = view.objects || []; marks.length = 0;
-    if (fest) market.ready();
-    drawDoorGlow(view, t);
+    if (fest) market.ready(); if (extra) extra.ready();
+    if (!extra) drawDoorGlow(view, t);
+    if (extra) extra.ground(x0, x1);
     for (const o of objs) if (o.type === 'gate' && seen(o) && !(fest && o.mode === 'trap' && o.on)) { if (o.mode === 'bridge') drawBridge(o, k, sc, t); else drawGate(o, k, sc); }
     drawScale(objs.filter(isScale));
     for (const o of objs) if (o.type === 'button' && seen(o) && !(fest && market.button(o))) drawButton(o, k, t, sc);
     if (hard || fest) evil.back(x0, x1);
-    drawTerrain(x0, x1);
-    if (hard) evil.things(x0, x1, k); flair.door(() => (hard ? evil.door(view, k) : drawDoor(view, t, k, sc)));
+    if (!extra) drawTerrain(x0, x1);
+    if (hard) evil.things(x0, x1, k); flair.door(() => (hard ? evil.door(view, k) : extra ? extra.door(view.door) : drawDoor(view, t, k, sc)));
+    if (extra) extra.back(x0, x1);
     if (fest) { evil.things(x0, x1, k); market.back(x0, x1); }
-    for (const o of objs) if ((o.type === 'lift' || o.type === 'mover') && seen(o)) drawPlatform(o, t, sc);
+    for (const o of objs) if ((o.type === 'lift' || o.type === 'mover') && seen(o)) { if (extra) extra.platform(o); else drawPlatform(o, t, sc); }
     for (const o of objs) if (o.type === 'block' && seen(o)) drawBlock(o, sc, t);
     if (view.key && view.key.holder == null) drawKey(view, t, dt, sc);
     drawPlayers(view, meId, t, dt);
     for (const o of objs) if (o.type === 'block') drawJam(view, o, t, k);
-    drawLakes(t, x0, x1);
+    if (extra) { extra.water(x0, x1); extra.front(x0, x1); flair.sky(); } else drawLakes(t, x0, x1); // hotellet har ting i taket: tittelen kommer foran dem
     if (hard) { evil.front(x0, x1); evil.ghosts(); } else drawGhosts(view, t);
     if (fest) { evil.front(x0, x1); market.front(x0, x1); }
     if (view.key && view.key.holder != null) drawKey(view, t, dt, sc);
@@ -826,9 +836,9 @@ export function createRenderer(canvas) {
     if (fest) market.dark();
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (hard) evil.air(); else drawSnow(t, cam);
+    if (hard) evil.air(); else if (extra) extra.air(); else drawSnow(t, cam);
     drawTags(view, meId, t, dt, inset);
-    if (hard || fest) evil.over(); if (fest) market.over(inset, top);
+    if (hard || fest) evil.over(); if (fest) market.over(inset, top); if (extra) extra.over(inset);
     drawConfetti(view, t);
     flair.over();
   }

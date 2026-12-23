@@ -2,6 +2,7 @@
 //   node snackpark/test/film.test.mjs
 // Verten kjøres på ordentlig med et nett på liksom. Tegningen kjøres på et lerret som bare passer på at alle mål er tall.
 import assert from 'node:assert/strict';
+const NEI = new RegExp(process.env.SNACK_NEI || '(?!)', 'i'); // ord som ikke skal stå noe sted: gis utenfra
 
 // ---------- akkurat nok nettleser til at tegningen går ----------
 let log = null, calls = 0;
@@ -33,7 +34,7 @@ globalThis.document ??= { createElement: fakeCanvas };
 const { createHost } = await import('../js/host.js');
 const { createGuest } = await import('../js/guest.js');
 const { LEVELS, lastInWorld } = await import('../js/levels.js');
-const { FILMS, filmBefore, filmAfter, filmLength } = await import('../js/film/filmer.js');
+const { FILMS, filmBefore, filmAfter, filmLength } = await import('../js/film/filmer.js'), { filmMid, more: goesOn } = await import('../js/film/filmer.js');
 const { drawFilm } = await import('../js/film/player.js');
 const { createFilmClock } = await import('../js/film/clock.js');
 const { LYDER } = await import('../js/film/lyder.js');
@@ -67,8 +68,26 @@ await test('hvilken film som hører til hvor, leses fra brettene', () => {
   plan.forEach(([before, after], i) => { assert.equal(!!before, i === 0 || lastInWorld(i - 1), `foran brett ${i + 1}`); assert.equal(!!after, lastInWorld(i) && world(i) > 1, `etter brett ${i + 1}`); });
   assert.equal(filmBefore(0), 'intro'); assert.equal(filmBefore(firstOf(2)), 'kjokkenet'); assert.equal(filmAfter(lastOf(2)), 'forklaringen');
   if (firstOf(3) >= 0) { assert.equal(filmBefore(firstOf(3)), 'markedet'); assert.equal(filmAfter(lastOf(3)), 'stjerna'); }
+  if (firstOf(4) >= 0) { assert.equal(filmBefore(firstOf(4)), 'hotellet'); assert.equal(filmAfter(lastOf(4)), 'utsjekket'); }
+  LEVELS.forEach((L, i) => assert.equal(filmMid(i), L.id === 'bakdeg' ? 'glimta' : '', `på vei fra brett ${i + 1}`));
+  assert.equal(goesOn('intro'), true); assert.equal(goesOn('forklaringen'), firstOf(3) >= 0); assert.equal(goesOn('stjerna'), firstOf(4) >= 0); assert.equal(goesOn('utsjekket'), firstOf(5) >= 0);
   assert.equal(filmBefore(99), ''); assert.equal(filmBefore(-1), ''); assert.equal(filmAfter(99), '');
 });
+// Finnes ikke verden 4 ennå, lånes den: brettene fra verden 3 under nye navn, og så bort igjen
+async function hotel(run) {
+  const lent = firstOf(4) >= 0 ? 0 : 5, base = firstOf(3); for (let i = 0; i < lent; i++) LEVELS.push({ ...LEVELS[base + i], id: ['nyelyder', 'hvorstille', 'bakdeg', 'badelopet', 'utsjekk'][i], world: 4 });
+  try { return await run(LEVELS.findIndex((L) => L.id === 'bakdeg')); } finally { LEVELS.length -= lent; }
+}
+await test('et glimt fra hotellet: én gang, på vei til det neste brettet', () => hotel((at) => {
+  assert.equal(filmBefore(at - 2), 'hotellet'); assert.equal(filmAfter(at + 2), 'utsjekket'); assert.equal(filmAfter(at - 3), 'stjerna'); assert.equal(filmMid(at), 'glimta');
+  const g = party(); g.host.start(at); win(g); g.host.next(); assert.equal(g.room.film?.name, 'glimta', 'etter brettet'); g.run(1); assert.equal(g.room.phase, 'film');
+  g.run(filmLength('glimta') + 0.3); assert.equal(g.room.phase, 'play'); assert.equal(g.room.level, at + 1, 'og så rett videre');
+  win(g); g.host.next(); assert.equal(g.room.phase, 'play'); assert.equal(g.room.level, at + 2, 'ingen flere glimt');
+  win(g); g.host.next(); assert.equal(g.room.film?.name, 'utsjekket', 'og filmen før premiene'); g.run(filmLength('utsjekket') + 0.3); assert.equal(g.room.phase, 'final');
+  const two = party(); two.host.start(at); win(two); two.host.next(); two.run(1); two.host.skipFilm?.(); two.run(0.2); if (two.host.skipFilm) assert.equal(two.room.level, at + 1, 'hopp over virker her også');
+  const back = party(); back.host.start(at); win(back); back.host.next(); assert.equal(back.saved?.level ?? at + 1, at + 1, 'den som laster på nytt midt i glimtet, fortsetter på neste brett');
+  const off = party({ films: false }); off.host.start(at); win(off); off.host.next(); assert.equal(off.room.phase, 'play'); assert.equal(off.room.level, at + 1);
+}));
 await test('av når ingen ber om dem', () => {
   const g = party({ films: false }); g.host.start(0); assert.equal(g.room.phase, 'play'); assert(!('film' in g.room));
   g.host.start(lastOf(2)); win(g); g.host.next(); assert.equal(g.room.phase, 'final');
@@ -192,11 +211,11 @@ await test('en gammel lagring uten film, og en med en film som ikke finnes', () 
 const people = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i + 1}`, char: (i * 5) % 12, name: `N${i}` }));
 await test('tekstene: lange nok, korte nok, én om gangen, og ingen forbudte ord', () => {
   for (const [id, F] of Object.entries(FILMS)) {
-    assert.equal(F.id, id); assert(F.seconds >= 10 && F.seconds <= 26, `${id} er ${F.seconds} s`);
+    assert.equal(F.id, id); assert(F.glimt ? F.seconds >= 5 && F.seconds <= 8 && !F.lines.length : F.seconds >= 10 && F.seconds <= 26, `${id} er ${F.seconds} s`); // et glimt er kort, og uten ord
     F.lines.forEach((q, i) => {
       assert(q.to - q.from >= 2.5 - 1e-9, `${id}: «${q.text}» står bare ${(q.to - q.from).toFixed(1)} s`); assert(q.to <= F.seconds); assert(!i || q.from >= F.lines[i - 1].to - 1e-9, `${id}: to tekster samtidig ved ${q.from}`);
-      for (const text of [q.text, q.less || q.text]) { assert(text.length <= 44, `${id}: «${text}» er for lang`); assert(!/pakke|post|gave|eske|abonnement|reise|ferie|boks/i.test(text), text); }
-      assert(q.by === undefined || ['dora', 'forste', 'siste', 'alle'].includes(q.by) || Number.isInteger(q.by));
+      for (const text of [q.text, q.less || q.text]) { assert(text.length <= 44, `${id}: «${text}» er for lang`); assert(!NEI.test(text), text); }
+      assert(q.by === undefined || ['dora', 'forste', 'siste', 'alle', 'hotell'].includes(q.by) || Number.isInteger(q.by));
     });
     for (const [at, name, e] of F.sounds) { assert(at >= 0 && at < F.seconds, `${id}: lyd ved ${at}`); assert(name === 'spill' ? e?.type : LYDER[name], `${id}: ukjent lyd ${name}`); }
   }

@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { FILMS } from '../js/film/filmer.js';
 import { createFilmSound, score, compose, SCORE, INSTRUMENTS, DOOR, KIND, STAR, JINGLE, DECK, FALALA } from '../js/film/sound.js';
+import { LOUNGE } from '../js/audio4.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), tests = [], test = (name, f) => tests.push([name, f]), NAMES = Object.keys(FILMS);
 
@@ -50,7 +51,8 @@ test('melodiene er de samme som i spillet, og motivene går igjen', () => {
   const contour = (n) => pitches(n).slice(0, 3).map((m, i, l) => m - l[0]); assert.deepEqual(contour(DOOR), [0, 3, 7]); assert.deepEqual(contour(KIND), [0, 4, 7]); // moll og dur
   assert.equal(DOOR[3][0] - DOOR[2][0], -1, 'den lure er litt feil'); assert.equal(KIND[3][0] - KIND[2][0], 2, 'den snille er riktig'); assert.deepEqual(DOOR.slice(0, 4).map((q) => q[1]), KIND.slice(0, 4).map((q) => q[1]), 'samme rytme');
   const steps = (l) => l.map((m) => m - l[0]).join(), sly = '0,3,7,6', kind = '0,4,7,9', all = (id) => { const s = INSTRUMENTS.flatMap((inst) => { const l = score(id, true).filter((q) => q[1] === inst).map((q) => q[2]); return l.map((_, i) => steps(l.slice(i, i + 4))); }); return { sly: s.includes(sly), kind: s.includes(kind) }; };
-  assert.deepEqual(NAMES.map((id) => all(id)), [{ sly: true, kind: false }, { sly: true, kind: false }, { sly: true, kind: true }, { sly: false, kind: true }, { sly: true, kind: true }], 'døra: lur, lur, blir snill, snill, redd og så snill');
+  assert.deepEqual(NAMES.map((id) => all(id)), [{ sly: true, kind: false }, { sly: true, kind: false }, { sly: true, kind: true }, { sly: false, kind: true }, { sly: true, kind: true }, { sly: true, kind: true }, { sly: false, kind: false }, { sly: false, kind: true }], 'døra: lur, lur, blir snill, snill, redd og så snill. På hotellet ligger den våken, og til slutt er den bare snill');
+  const lift = LOUNGE.slice(0, 5).map((q) => q[0]).join(); for (const id of ['hotellet', 'glimta', 'utsjekket']) assert(line(id, 'dase', 0, 999).join().includes(lift), `${id}: heismusikken fra brettene er med`);
   const box = (id) => score(id, true).filter((q) => q[1] === 'dase' && q[4] > 0.5).map((q) => q[2]); assert.deepEqual(box('intro').slice(0, 4), pitches(STAR)); assert.deepEqual(box('stjerna').slice(-4), pitches(STAR), 'slutter med de fire tonene det begynte med');
 });
 // Musikken leser tidene ut av filmen. Her sjekkes det at den fant dem den leter etter, og at det er stille der det skal.
@@ -60,6 +62,7 @@ test('musikken passer til bildene: slår til når noe skjer, og er stille når d
   assert.equal(quiet(score('intro', true), at('intro', 'knirk', -1) + 0.1, says('intro', 2).from), 0, 'døra later som den er en dør: helt stille');
   assert.equal(quiet(score('forklaringen', true), says('forklaringen', 1).to, says('forklaringen', 2).from), 0, 'det går opp for dem: stille');
   const poff = at('stjerna', 'poff', -1); assert.equal(quiet(score('stjerna', true), poff, poff + 0.7), 0, 'poff, og så stille');
+  hits('hotellet', FILMS.hotellet.lines[3].from + 0.05, 3); hits('utsjekket', at('utsjekket', 'varm') + 0.05, 4); assert.equal(quiet(score('utsjekket', true), says('utsjekket', 1).to, at('utsjekket', 'klokke', 2)), 0, 'helt stille før det første vinduet');
   hits('forklaringen', at('forklaringen', 'varm'), 6); hits('stjerna', at('stjerna', 'varm'), 8); hits('markedet', at('markedet', 'tromme'), 2); hits('stjerna', at('stjerna', 'glitter', -1) + 0.25, 7);
 });
 test('flyttes bildene, følger musikken med, og den blir aldri rot', () => {

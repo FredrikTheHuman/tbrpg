@@ -27,23 +27,27 @@ const within = (p, g) => Math.abs(cx(p) - g.x) <= (g.tol ?? 16) && (g.y === unde
 // En egen kopi som kan spilles videre uten at originalen merker det. Brettets faste data deles.
 export function copy(s) {
   const m = new Map(), of = x => m.get(x) || x;
-  const objects = s.objects.map(o => { const c = { ...o }; if (o.m) c.m = o.m.live ? { live: o.m.live.slice() } : { ...o.m }; if (o.peas) c.peas = o.peas.map(e => ({ ...e })); m.set(o, c); return c; });
+  if (s.groups) for (const o of s.solids) if (o.pass !== undefined) m.set(o, { ...o });   // brett 18: gulv som slipper noen gjennom, skifter også
+  const objects = s.objects.map(o => { const c = { ...o }; if (o.m) c.m = o.m.live ? { live: o.m.live.slice() } : { ...o.m }; if (o.peas) c.peas = o.peas.map(e => ({ ...e })); if (o.clock) c.clock = { ...o.clock }; m.set(o, c); return c; });
   const rest = s.rest && s.rest.map(o => { const c = { ...o }; m.set(o, c); return c; });
   const players = s.players.map(p => { const c = { ...p }; m.set(p, c); return c; });
   for (const p of players) p.sup = of(p.sup);
-  return { ...s, objects, rest, players, full: s.full.map(of), walls: s.walls.map(of), decks: s.decks && s.decks.map(of), deadly: [], tides: [], key: s.key && { ...s.key }, door: { ...s.door }, events: [], pend: [], left: new Map(s.left), ...copyMarket(s, of) };
+  // Verden 4: opptakene til reprisene, og plassene
+  const rec = s.rec && Object.fromEntries(Object.entries(s.rec).map(([k, r]) => [k, { ...r, xy: r.xy.slice() }]));
+  return { ...s, ...(s.mod ? { rec } : {}), ...(s.groups ? { solids: s.solids.map(of), thin: s.thin.map(of) } : {}), seats: s.seats.map(e => e && { ...e }), objects, rest, players, full: s.full.map(of), walls: s.walls.map(of), decks: s.decks && s.decks.map(of), deadly: [], tides: [], key: s.key && { ...s.key }, door: { ...s.door }, events: [], pend: [], left: new Map(s.left), ...copyMarket(s, of) };
 }
 
 // Verden slik én robot ser den for seg: bare den selv, og alt venner holder på plass, blir slik det er nå.
 // known: feller noen har sett. De andre finnes ikke i hodet dens, og et falskt gulv ser ekte ut.
 export function mind(s, id, known, look = 1e9) {
   const c = copy(s), me = get(c, id), walls = [], gone = new Set(), near = o => o.x < cx(me) + look && o.x + o.w > cx(me) - look;
-  for (const p of c.players) if (p !== me && !p.done && Math.abs(p.vx) < 5 && p.sup && near(p)) walls.push({ x: p.x, y: p.y, w: p.w, h: p.h });
+  for (const p of c.players) if (p !== me && !p.done && !p.soft && !(p.away > 0) && Math.abs(p.vx) < 5 && p.sup && near(p)) walls.push({ x: p.x, y: p.y, w: p.w, h: p.h });
+  if (s.think) s.think(c, me, s);                            // brett 18: det den ikke kan vite, tenker den feil om
   c.players = [me]; if (me.sup && me.sup.held !== undefined) me.sup = null;
   if (c.key && c.key.holder !== null && c.key.holder !== id) c.key = null;
   for (const o of c.objects) {
     const f = o.f;
-    if (!near(o) && !(o.peas || o.type === 'chaser' || o.type === 'mover')) { gone.add(o); continue; }
+    if (!near(o) && !((s.mod && s.mod.owns(o)) || o.peas || o.type === 'chaser' || o.type === 'mover')) { gone.add(o); continue; }
     if (o.type === 'button') gone.add(o);
     else if (o.type === 'gate') { gone.add(o); if (!o.on) walls.push(o); }
     else if (o.type === 'mover' && o.def.by) { gone.add(o); walls.push({ x: o.x, y: o.y, w: o.w, h: o.h }); }
@@ -91,7 +95,7 @@ export function find(s, id, goal, { budget = 3000, horizon = Infinity, many = 1,
       if (m[1]) p.held = false;
       for (let k = 0; k < (m[2] || 80); k++) {
         const i = act(m, k); inp.push(i); step(c, { ...(others ? others(c) : {}), [id]: i });
-        if (p.deaths > dead) { hurt = true; const e = c.events.find(q => (q.who ?? q.id) === id && (q.type === 'die' || q.type === 'fall')), d = dist({ x: e.x - p.w / 2, y: e.y - p.h, w: p.w, h: p.h }); if (!doom || d < doom.left) doom = { left: d, up: n, inp, cause: e.cause }; break; }
+        if (p.deaths > dead) { hurt = true; const e = c.events.find(q => (q.who ?? q.id) === id && (q.type === 'die' || q.type === 'fall' || q.type === 'stay')), d = dist({ x: e.x - p.w / 2, y: e.y - p.h, w: p.w, h: p.h }); if (!doom || d < doom.left) doom = { left: d, up: n, inp, cause: e.cause }; break; }
         if (p.done || (!m[2] && k > 3 && p.sup)) break;
       }
       if (hurt) continue;

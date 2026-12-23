@@ -10,6 +10,7 @@
 //   audio.classic      sett true for å høre de enkle lydene (test/lyd.html)
 //   audio.evil         sett true på brettene i verden 2: da spilles den slemme musikken
 //   audio.market       det samme for verden 3: egen musikk, og lydene som begynner med «3:» (se audio3.js)
+//   audio.hotel        verden 4: 0 utenfor, 1-5 på brettene der. Egen musikk, og lydene som begynner med «4:» (se audio4.js)
 //   audio.music(true)  rolig julesløyfe, starter så snart lyden er låst opp
 //   audio.muted        les eller sett, huskes til neste gang
 // Med ti spillere kommer det mange like lyder tett: da blir hver av dem svakere og får litt ulik tone.
@@ -17,6 +18,7 @@
 
 import { evilSounds, playLair, LAIR, LAIR_STEP, SPRITE } from './audio2.js';
 import { marketSounds, playFair, FAIR, FAIR_STEP, beat } from './audio3.js';
+import { hotelSounds, hotelClips, hotelSound, createHotelEars, playLobby, LOBBY, LOBBY_STEP, EVERYBODY, SPRITE4 } from './audio4.js';
 
 const STORE = 'snackpark-muted';
 let ctx = null, master = null, fx = null, soft = null, tune = null, noiseBuf = null;
@@ -51,16 +53,17 @@ export function attach(context) {
   for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741824 - 1; }
 }
 
-function tone(out, at, f, dur, gain, { type = 'sine', to = 0, attack = 0.006 } = {}) {
+function tone(out, at, f, dur, gain, { type = 'sine', to = 0, attack = 0.006, hold = 0 } = {}) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f, at); if (to) o.frequency.exponentialRampToValueAtTime(to, at + dur);
-  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(gain, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(gain, at + attack); if (hold) g.gain.setValueAtTime(gain, at + attack + hold); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
   o.connect(g); g.connect(out); o.start(at); o.stop(at + dur + 0.02);
 }
-function hiss(out, at, dur, gain, kind, f) {
+function hiss(out, at, dur, gain, kind, f, attack = 0) {
   const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noiseBuf; b.type = kind; b.frequency.value = f; b.Q.value = 0.8;
-  g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  if (attack) { g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(gain, at + attack); } else g.gain.setValueAtTime(gain, at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
   s.connect(b); b.connect(g); g.connect(out); s.start(at); s.stop(at + dur);
 }
 function bell(out, at, m, dur, gain) { // spilledåse
@@ -88,11 +91,23 @@ const FX = {
   tap: t => tone(fx, t, 620, 0.05, 0.14, { type: 'triangle' }),
 };
 Object.assign(FX, evilSounds({ tone, hiss, bell, pitch: () => pitch }), marketSounds({ tone, hiss, bell, pitch: () => pitch }));
-let evil = false, market = false;
+let evil = false, market = false, hotel = 0;
+// Klokka i hotellet: én tone videre i den lille melodien for hvert dødsfall, den samme på alle telefonene
+let rung = 0, rungAt = -9;
+const bells = t => { if (t - rungAt > 2) rung = seen.total; rungAt = t; return rung++; };
+Object.assign(FX, hotelSounds({ tone, hiss, pitch: () => pitch, total: bells }));
+
+let plingAt = 0;
+// En gjest hører det alle skal høre, det som gjelder en selv, og det som skjer like ved. Verten hører alt.
+function hears(type, e) {
+  if (!guest || !e || EVERYBODY.test(type) || (e.who !== undefined && e.who === mine)) return true;
+  const me = seen.list.find(p => p.id === mine);
+  return !!me && Math.abs(e.x - me.x - 18) < 400 && Math.abs(e.y - me.y - 20) < 320;
+}
 
 // ---------- opptakene ----------
-const CLIPS = {}, SIZE_ALL = SPRITE.parts.reduce((a, b) => a + b); // navn -> utgaver, hver med [start, lengde, del av fila], i sekunder
-SPRITE.map.split('|').forEach((list, part) => { for (const row of list.split(',')) { const [name, at, ms] = row.trim().split(' '), key = name.split('/')[0]; (CLIPS[key] = CLIPS[key] || []).push([at / 1000, ms / 1000, part]); } });
+const CLIPS = {}, SIZE_ALL = SPRITE.parts.reduce((a, b) => a + b), SIZE_4 = SPRITE4.parts.reduce((a, b) => a + b); // navn -> utgaver, hver med [start, lengde, del av fila], i sekunder
+`${SPRITE.map}|${SPRITE4.map}`.split('|').forEach((list, part) => { for (const row of list.split(',')) { const [name, at, ms] = row.trim().split(' '), key = name.split('/')[0]; (CLIPS[key] = CLIPS[key] || []).push([at / 1000, ms / 1000, part]); } });
 let sprite = null, data = null, fetching = false, unpacking = false, tryAt = 0, classic = false;
 const onPage = typeof window !== 'undefined';
 
@@ -112,27 +127,39 @@ async function fetchClips() {
 export async function loadClips(context, file = data) {
   if (!file) return false;
   data = null; unpacking = true;
-  try {
-    const done = []; let from = 0;
-    for (const size of SPRITE.parts) {
-      const piece = file.slice(from, from += size), buf = await new Promise((yes, no) => { const p = context.decodeAudioData(piece, yes, no); if (p && p.catch) p.catch(no); });
-      const d = buf.getChannelData(0), end = buf.sampleRate * 0.19; let i = 0;
-      while (i < end && Math.abs(d[i]) < 0.25) i++;
-      if (i >= end) throw new Error('merke');
-      done.push({ buf, shift: i / buf.sampleRate - 0.1005 });
-      if (onPage) await new Promise(next => setTimeout(next, 20)); // la bildet få puste
-    }
-    sprite = done;
-  } catch (e) { tryAt = Infinity; }
-  unpacking = false;
+  try { sprite = await unpack(context, file, SPRITE.parts); } catch (e) { tryAt = Infinity; }
+  unpacking = false; if (sprite && onPage) setTimeout(fetchHotel, 3000); // i god tid før noen sjekker inn
   return !!sprite;
 }
+async function unpack(context, file, parts) {
+  const done = []; let from = 0;
+  for (const size of parts) {
+    const piece = file.slice(from, from += size), buf = await new Promise((yes, no) => { const p = context.decodeAudioData(piece, yes, no); if (p && p.catch) p.catch(no); });
+    const d = buf.getChannelData(0), end = buf.sampleRate * 0.19; let i = 0;
+    while (i < end && Math.abs(d[i]) < 0.25) i++;
+    if (i >= end) throw new Error('merke');
+    done.push({ buf, shift: i / buf.sampleRate - 0.1005 });
+    if (onPage) await new Promise(next => setTimeout(next, 20)); // la bildet få puste
+  }
+  return done;
+}
+// Hotellets lyder ligger i en egen fil, og hentes først når de andre er på plass. Til da, eller om de aldri kommer, spilles de enkle.
+let sprite4 = null, busy4 = false, try4 = 0;
+export async function loadHotel(context, file) {
+  try {
+    if (!file) { const res = await fetch(`${new URL('../sound/hotell.mp3', import.meta.url).href}?v=${SIZE_4}`); file = res.ok ? await res.arrayBuffer() : null; }
+    if (!file || file.byteLength !== SIZE_4) throw new Error('lyd');
+    try { sprite4 = await unpack(context, file, SPRITE4.parts); } catch (e) { try4 = Infinity; }
+  } catch (e) { try4 = Date.now() + 20000; }
+  return !!sprite4;
+}
+function fetchHotel() { if (onPage && ctx && !sprite4 && !busy4 && Date.now() >= try4) { busy4 = true; loadHotel(ctx).then(() => { busy4 = false; }); } }
 
 const last = {}; // utgaven sist, så den samme aldri kommer to ganger på rad
 function clip(name, at, out, gain = 1, rate = 1) {
   const list = CLIPS[name], n = list.length; let k = Math.floor(Math.random() * (last[name] === undefined ? n : n - 1)); if (k >= last[name] && n > 1) k++; last[name] = k = k % n;
   const s = ctx.createBufferSource(), g = ctx.createGain();
-  const { buf, shift } = sprite[list[k][2]];
+  const part = list[k][2], { buf, shift } = part < SPRITE.parts.length ? sprite[part] : sprite4[part - SPRITE.parts.length];
   s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain * LEVEL; s.connect(g); g.connect(out); s.start(at, Math.max(0, list[k][0] + shift), list[k][1] + 0.02);
   return { s, g, end: at + list[k][1] / rate };
 }
@@ -180,6 +207,7 @@ const NEW = {
   '3:tell': (t, out) => clip('telle', t, out, 1, up(2 * beat(t))), '3:naa': one('naa', 1, 0), '3:taiko': (t, out, e) => clip('trommeslag', t, out, 1, up(Math.min(4, 2 * (((e && e.n) || 1) - 1)))), '3:glipp': one('glipp', 1, 0),
   '3:nedtelling': one('nedtelling', 1, 0), '3:rakett': one('rakett', 0.9, 1.5), '3:smell': (t, out, e, who) => clip('stjerner', t, out, 1, up([-5, -3, 0, 2, 4][Math.max(0, who.char) % 5])),
 };
+Object.assign(NEW, hotelClips({ clip, one, total: bells }));
 
 // ---------- hva skjer på skjermen? ----------
 const SHARED = { win: 1, door: 1, key: 1, button: 1, tally: 1, award: 1, lykt: 1, fall: 1, '3:taiko': 1, '3:naa': 1, '3:bytt': 1, '3:framme': 1, '3:avgang': 1, '3:nedtelling': 1, '3:knekk': 1, '3:velt': 1 }; // dette spilles på alle telefonene omtrent samtidig: litt svakere hos gjestene
@@ -187,6 +215,7 @@ let guest = false, mine; // er dette en gjests telefon, og hvem er det sin?
 const NOBODY = { char: -1, drop: 0, under: null };
 let seen = { level: -1, tick: 0, players: new Map(), things: new Map(), list: [], done: 0, total: 0, open: false, opening: false }, pushAt = 0, raftAt = 0;
 const fallen = () => seen.list.reduce((a, p) => (p.diedAt > (a ? a.diedAt : ctx.currentTime - 0.4) ? p : a), null); // i verden 1 sier ikke hendelsen hvem, og figuren er alt flyttet
+let ears = createHotelEars(), hush = false, armed = false; // hush: anda lytter. armed: det er gardinene som jager
 const nearest = e => { if (e.type === 'fall' && !e.who) { const p = fallen(); if (p) return p; } let best = NOBODY, d = 70; for (const p of seen.list) { const q = Math.hypot(p.x + 18 - e.x, p.y + 40 - e.y); if (q < d || (e.who && p.id === e.who)) { d = e.who && p.id === e.who ? -1 : q; best = p; } } return best; };
 function look(v, meId) {
   guest = meId !== undefined; mine = meId;
@@ -213,6 +242,12 @@ function look(v, meId) {
       now.rose = dy > 0.1 ? 0 : m.rose - (dy < -0.1 ? dy : 0); now.still = dy < -0.1 ? 0 : (m.still || 0) + 1;
       if (!m.rose && now.rose) audio.play('lift'); else if (now.still > 8) { if (now.rose > 60) audio.play('ding'); now.rose = 0; }
     } else if (o.on && m.on === false && ctx && ctx.currentTime > raftAt) { raftAt = ctx.currentTime + 1.5; audio.play('raft'); }
+  }
+  if (hotel) {
+    const { out, quiet, arms } = ears(v, ctx ? ctx.currentTime : 0, near);
+    for (const type of out) audio.play(type, me ? { x: me.x, y: me.y, who: mine } : { x: -9999, y: 0 });
+    armed = arms;
+    if (quiet !== hush) { hush = quiet; if (ctx && timer) level(quiet ? 0 : 0.42, ctx.currentTime, quiet ? 0.12 : 0.5); }
   }
   // Rundt antall døde i verden 2, samtidig med at høyttaleren sier det. Bare hos verten, ellers kommer den fra ti telefoner i utakt.
   const before = seen.total, round = before < 10 ? 10 : before < 25 ? 25 : (Math.floor(before / 50) + 1) * 50; seen.total = v.deathsTotal;
@@ -260,6 +295,7 @@ const SONG = (() => {
 export function scheduleStep(i, at) { // brukes også av testene
   if (evil) return playLair(i, at, tune, { tone, hiss, freq });
   if (market) return playFair(i, at, tune, { tone, hiss, freq });
+  if (hotel) return playLobby(i, at, tune, { tone, hiss, freq }, hotel);
   for (const [k, a, b] of SONG[i % SONG.length]) {
     if (k === 'm') bell(tune, at, a, Math.min(1.5, 0.35 + b * STEP), 0.26);
     else if (k === 'b') tone(tune, at, freq(a), 0.5, 0.26, { type: 'triangle', attack: 0.012 });
@@ -272,8 +308,9 @@ export const SONG_STEPS = SONG.length, STEP_SECONDS = STEP;
 function pump() {
   if (!ctx || ctx.state !== 'running') return;
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.08; // etter pause: fortsett, ikke ta igjen
-  while (nextAt < ctx.currentTime + 0.45) { scheduleStep(pos, nextAt); const step = evil ? LAIR_STEP[pos] : market ? FAIR_STEP[pos] : STEP; pos = (pos + 1) % (evil ? LAIR : market ? FAIR : SONG).length; nextAt += step; }
+  while (nextAt < ctx.currentTime + 0.45) { scheduleStep(pos, nextAt); const step = evil ? LAIR_STEP[pos] : market ? FAIR_STEP[pos] : hotel ? LOBBY_STEP[pos] : STEP; pos = (pos + 1) % (evil ? LAIR : market ? FAIR : hotel ? LOBBY : SONG).length; nextAt += step; }
 }
+const level = (g, at, soft) => { tune.gain.cancelScheduledValues(at); tune.gain.setTargetAtTime(g, at, soft); };
 function startMusic() {
   if (timer || !wantMusic || !ctx || muted || document.hidden) return;
   tune.gain.cancelScheduledValues(ctx.currentTime); tune.gain.setTargetAtTime(0.42, ctx.currentTime, 0.1);
@@ -284,20 +321,20 @@ function stopMusic() {
   if (ctx) { tune.gain.cancelScheduledValues(ctx.currentTime); tune.gain.setTargetAtTime(0, ctx.currentTime, 0.05); }
 }
 
-const DULL = { button: 1.5, slam: 1, snap: 1 }; // det som gjentar seg i takt, går fortere i bakgrunnen
+const DULL = { '4:pling': 1.6, '4:vakne': 2, '4:pip': 1, '4:slam': 1, '4:warn': 1, button: 1.5, slam: 1, snap: 1 }; // det som gjentar seg i takt, går fortere i bakgrunnen
 export function fire(type, e, now) { // spiller av nå, eller på et tidspunkt på en OfflineAudioContext
-  const recorded = sprite && !classic && NEW[type];
+  const fourth = type.startsWith('4:'), recorded = (fourth ? sprite4 : sprite) && !classic && NEW[type];
   if (!recorded && !FX[type]) return;
   const gap = type === 'land' ? 0.09 : 0.05; // mange på en gang skal ikke bli bråk
   if (now - (lastPlay[type] ?? -1) < gap) return;
   busy[type] = (busy[type] || 0) * Math.exp(-(now - (lastPlay[type] ?? now)) / (DULL[type] || 0.35)) + 1; lastPlay[type] = now;
   pitch = [1, 1.09, 0.93, 1.16, 1.04, 0.88][wobble++ % 6];
   try {
-    const who = e && Number.isFinite(e.char) ? { ...NOBODY, ...e } : e && e.x !== undefined ? nearest(e) : NOBODY, share = guest && SHARED[type] && !(type === 'fall' && who.id === mine);
-    const out = ctx.createGain(); out.gain.value = (share ? 0.6 : 1) / (0.45 + 0.55 * busy[type]); out.connect(recorded ? soft : fx);
+    const who = e && Number.isFinite(e.char) ? { ...NOBODY, ...e } : e && e.x !== undefined ? nearest(e) : NOBODY, share = guest && (SHARED[type] || (fourth && EVERYBODY.test(type))) && !((type === 'fall' || fourth) && who.id === mine);
+    const out = ctx.createGain(); out.gain.value = (share ? 0.6 : 1) * (fourth && e && e.low || 1) / (0.45 + 0.55 * busy[type]); out.connect(recorded ? soft : fx);
     if (recorded) recorded(now + 0.002, out, e, who, seen); else FX[type](now + 0.005, out, e);
   } catch (x) { /* ignorer */ }
-  if (type === 'win' || type === 'award') { tune.gain.cancelScheduledValues(now); tune.gain.setTargetAtTime(0.05, now, 0.08); tune.gain.setTargetAtTime(0.42, now + (type === 'win' ? 2.6 : 1.7), 0.5); }
+  if (type === 'win' || type === 'award') { tune.gain.cancelScheduledValues(now); tune.gain.setTargetAtTime(0.05, now, 0.08); tune.gain.setTargetAtTime(hush ? 0 : 0.42, now + (type === 'win' ? 2.6 : 1.7), 0.5); }
 }
 
 import { createFilmSound } from './film/sound.js';
@@ -318,16 +355,23 @@ export const audio = {
         if (data) loadClips(ctx);
       }
       fetchClips();
+      if (hotel) fetchHotel();
       if (ctx.state !== 'running') ctx.resume().then(startMusic, () => {}); else startMusic();
     } catch (e) { /* uten lyd går spillet like fint */ }
   },
   watch(view, meId) { try { look(view, meId); } catch (e) { /* lyden skal aldri stoppe spillet */ } },
   play(type, e) {
+    const inn = hotel && !type.includes(':') && hotelSound(type, e, armed);
+    if (inn && FX[inn]) type = inn;
     const here = `3:${type}${e && e.cause ? `:${e.cause}` : ''}`;
     if (market && e && FX[here]) type = here; // uten hendelse er det kaka som faller, ikke ballen
     else if (e && e.cause && (FX[type + ':' + e.cause] || NEW[type + ':' + e.cause])) type += ':' + e.cause;
     if (!ctx || muted || ctx.state !== 'running') return;
-    fire(type, e, ctx.currentTime);
+    if (type.startsWith('4:') && !hears(type, e)) return;
+    if (type !== '4:pling') return fire(type, e, ctx.currentTime);
+    // Dør mange på én gang, ringer det én gang for hver, tett etter hverandre, i stedet for i munnen på hverandre
+    const now = ctx.currentTime, at = Math.max(now, plingAt); if (at > now + 1) return;
+    plingAt = at + 0.115; fire(type, at > now ? { ...e, low: 0.6 } : e, at);
   },
   film: createFilmSound(() => (ctx && !muted && ctx.state === 'running' ? { ctx, out: master, noise: noiseBuf, game: gameTo } : null)), // se film/sound.js
   music(on) { if (!on) guest = false; wantMusic = !!on; if (wantMusic) startMusic(); else stopMusic(); },
@@ -337,6 +381,8 @@ export const audio = {
   set evil(v) { if (evil !== !!v) { evil = !!v; pos = 0; } },
   get market() { return market; },
   set market(v) { if (market !== !!v) { market = !!v; pos = 0; } },
+  get hotel() { return hotel; },
+  set hotel(v) { v = Math.max(0, Math.min(5, v | 0)); if (!!hotel !== !!v) { pos = 0; hush = false; ears = createHotelEars(); if (timer) level(0.42, ctx.currentTime, 0.1); } hotel = v; if (v) fetchHotel(); },
   get muted() { return muted; },
   set muted(v) {
     muted = !!v;

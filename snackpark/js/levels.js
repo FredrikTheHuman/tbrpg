@@ -14,6 +14,7 @@
 // Da står det alltid nok folk på minst én av sidene, og ingen kan bli sittende fast.
 import { WORLD2 } from './world2.js';
 import { WORLD3 } from './world3.js';
+import { WORLD4 } from './world4.js';
 
 const T = 40;
 const by = (n, ...v) => v[Math.min(n, v.length) - 1];   // by(n, for1, for2, for3, ...)
@@ -205,6 +206,8 @@ export const LEVELS = [
 LEVELS.push(...WORLD2);
 // Verden 3, «Nattmarkedet», er samarbeid igjen, men lurere. Reglene ligger i market.js.
 LEVELS.push(...WORLD3);
+// Verden 4, «Hotell Bare Hyggelig»: å dø er bare en overnatting til. Reglene ligger i hotel.js.
+LEVELS.push(...WORLD4);
 
 // Er dette det siste brettet i sin verden? Da er det premieutdeling, ikke «neste brett».
 export const lastInWorld = i => !LEVELS[i + 1] || (LEVELS[i + 1].world || 1) !== (LEVELS[i].world || 1);

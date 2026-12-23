@@ -5,6 +5,7 @@
 .film__bar { position: absolute; z-index: 2; top: calc(10px + var(--sat)); right: calc(12px + var(--sar)); display: flex; align-items: center; gap: 10px; }
 .film__skip { min-height: 48px; padding-block: 6px; background: var(--cream); }
 .film__guest { padding: 5px 13px; border-radius: 99px; background: rgba(29, 26, 43, .62); color: var(--cream); font-size: 15px; font-weight: 800; animation: film-guest 7s both; }
+.film[data-film="hotellet"] .film__guest { animation-duration: 3.9s; } /* da sier døra sin første replikk, rett ved siden av */
 @keyframes film-guest { 80% { opacity: 1; } 100% { opacity: 0; } } /* sagt én gang er nok. Så er hjørnet ledig for bildet */
 .film__bar { transition: opacity .5s; }
 .film.is-clean .film__bar { opacity: 0; pointer-events: none; }

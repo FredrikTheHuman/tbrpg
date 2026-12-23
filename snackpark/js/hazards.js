@@ -22,6 +22,8 @@ export const HAZARDS = {
 const CAUSE = { hammer: 'hammer', pinner: 'pinner', istapp: 'istapp' };   // andre utseender klemmer
 const WAY = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
+const now = s => s.clock ?? s.tick;       // verden 4 har en klokke som stopper når alle sover
+
 const R = Math.round;
 const xo = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
 const yo = (a, b) => Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
@@ -112,7 +114,7 @@ function put(o) {                       // crusher: k piksler ut fra hvileplasse
 }
 // Det man kan lande på ovenfra akkurat nå: smuldregulv, pakker og bånd i lufta.
 function decks(s) {
-  s.decks = s.objects.filter(o => (o.type === 'crumble' && o.st < 2) || (o.type === 'belt' && o.f.thin));
+  s.decks = s.objects.filter(o => !o.off && ((o.type === 'crumble' && o.st < 2) || (o.type === 'belt' && o.f.thin)));
   if (s.rest) for (const r of s.rest) if (r.st && r.y === r.to) s.decks.push(r);
 }
 
@@ -120,12 +122,12 @@ function decks(s) {
 
 export function stepHazards(s, ps) {
   s.deadly = []; s.tides = [];
-  for (const p of ps) {
+  for (const p of s.bodies || ps) {
     if (p.safe > 0) p.safe--;
     if (p.float > 0) p.float--;
     p.still = p.dir || !p.sup ? 0 : p.still + 1;
   }
-  for (const o of s.objects) if (STEP[o.type]) STEP[o.type](s, o, ps, o.f, o.m);
+  for (const o of s.objects) if (STEP[o.type] && !o.off) STEP[o.type](s, o, ps, o.f, o.m);
   if (s.rest) for (const r of s.rest) stepRest(s, r);
   decks(s);
   stepDoor(s);
@@ -137,14 +139,14 @@ const STEP = {
     const was = o.st;
     if (f.offBy && o.on) { m.t = -1; o.st = 0; return; }
     if (f.cycle) {
-      const { on, off, phase = 0 } = f.cycle, t = (s.tick + phase) % (on + off);
+      const { on, off, phase = 0 } = f.cycle, t = (now(s) + phase) % (on + off);
       o.st = t >= off ? 2 : t >= off - f.warn ? 1 : 0;
     } else if (!f.near && !f.onBy) o.st = 2;
     else {
       if (m.t < 0 && (o.hot || (f.near && ps.some(p => inside(p, f.near))))) { m.t = 0; tell(s, 'warn', o); }
       if (m.t < 0) { o.st = 0; return; }
       o.st = m.t < f.delay ? 1 : m.t < f.delay + f.hold ? 2 : 0;
-      if (!(o.hot && o.st === 2) && ++m.t >= f.delay + f.hold + f.cool) m.t = -1;
+      if (!(o.hot && o.st === 2 && !f.once) && ++m.t >= f.delay + f.hold + f.cool) m.t = -1;
     }
     if (o.st !== 2) return;
     if (was !== 2 && (f.cycle || f.near || f.onBy)) tell(s, 'snap', o);
@@ -161,7 +163,7 @@ const STEP = {
     if (o.st === 1 && m.t++ >= f.delay) {
       o.st = 2; m.t = 0; tell(s, 'snap', o);
       for (const p of on) { p.floorT = s.tick; if (p.sup === o) { p.sup = null; if (f.fake) p.coyote = 0; } }
-    } else if (o.st === 2 && ++m.t >= f.back && !ps.some(p => hit(p, o))) { o.st = 0; m.t = 0; }
+    } else if (o.st === 2 && ++m.t >= f.back && !(s.bodies || ps).some(p => hit(p, o))) { o.st = 0; m.t = 0; }
   },
 
   // Hammer, spisepinner, istapp. m.a: 0 hviler, 1 varsler, 2 faller, 3 ligger, 4 på vei tilbake
@@ -171,7 +173,7 @@ const STEP = {
     if (m.a === 0) {
       o.st = 0;
       const p = f.near && ps.find(q => inside(q, f.near) && (!f.still || q.still >= f.still));
-      if (!held && (only || pressed || p || (f.period && (s.tick + f.phase) % f.period === 0))) {
+      if (!held && (only || pressed || p || (f.period && (now(s) + f.phase) % f.period === 0))) {
         m.a = 1; m.t = 0;
         if (p && f.still) m.ax = R(Math.max(f.near.x, Math.min(f.near.x + f.near.w - o.w, p.x + p.w / 2 - o.w / 2)));   // sikter på den som står stille
         if (!f.period) tell(s, 'warn', o);
@@ -201,16 +203,16 @@ const STEP = {
 
   belt(s, o, ps, f, m) {
     let way = 1; o.st = 0;
-    if (f.flip) { const t = (s.tick + f.phase) % (2 * f.flip); if (t >= f.flip) way = -1; if (t % f.flip >= f.flip - f.warn) o.st = 1; }
+    if (f.flip) { const t = (now(s) + f.phase) % (2 * f.flip); if (t >= f.flip) way = -1; if (t % f.flip >= f.flip - f.warn) o.st = 1; }
     if (f.flipBy && o.hot) way = -way;
     if (m.way && m.way !== way) tell(s, 'snap', o);
     m.way = way; o.v = o.go = f.v * way;
     m.r += o.v * TICK; const d = Math.trunc(m.r); m.r -= d;
-    if (d) for (const p of ps) if (p.sup === o) p.want += d;
+    if (d) for (const p of s.bodies || ps) if (p.sup === o) p.want += d;
   },
 
   shot(s, o, ps, f, m) {
-    const age = (s.tick + f.phase) % f.period, k = Math.floor((s.tick + f.phase) / f.period), on = f.offBy ? !o.on : f.onBy ? !!o.hot : true;
+    const age = (now(s) + f.phase) % f.period, k = Math.floor((now(s) + f.phase) / f.period), on = f.offBy ? !o.on : f.onBy ? !!o.hot : true;
     if (age === 0 && on) m.live.push(k);
     o.st = on && age >= f.period - f.warn ? 1 : 0;
     for (const e of o.peas) e.on = false;
@@ -290,12 +292,12 @@ export function danger(s, p) {
   if (!(p.float > 0)) {
     const deep = c => x > c.x && x < c.x + c.w && feet > c.y + SINK;
     if (s.tides.some(deep)) return { type: 'fall', cause: 'tidevann' };
-    if (p.y > s.height || s.choco.some(deep)) return { type: 'fall', cause: s.tick - p.floorT <= 90 ? 'gulv' : 'sjokolade' };
+    if (p.y > s.height || s.choco.some(deep)) return { type: 'fall', at: s.choco.find(deep), cause: s.tick - p.floorT <= 90 ? 'gulv' : 'sjokolade' };
   }
   if (p.safe > 0) return null;
   const b = { x: p.x + 5, y: p.y + 4, w: p.w - 10, h: p.h - 6 };
   for (const d of s.deadly) {
-    if (d.used) continue;
+    if (d.used || (d.hurts !== undefined && !(p.seat >= 0 && d.hurts >> p.seat & 1))) continue;   // hurts: gjelder bare noen av plassene
     if (d.door) {
       if (!within(x, p.y + p.h / 2, d) || (d.o.f.only === 'key' && !p.hasKey)) continue;
       d.o.m.t = d.o.f.chew; d.o.m.n++; d.o.st = 2; tell(s, 'eat', d.o);
@@ -315,7 +317,7 @@ export function danger(s, p) {
 export function bounce(s, p) {
   if (p.sup && p.sup.held === undefined && s.tick - p.floorT > 15) p.floorT = -999;   // sto på noe igjen: da var det ikke gulvet sin skyld (litt slakk for hælen på kanten)
   const x = p.x + p.w / 2, feet = p.y + p.h;
-  for (const o of s.objects) if (o.type === 'pad' && p.vy >= 0 && x > o.x && x < o.x + o.w && feet > o.y && feet <= o.y + o.h + 2 && !(p.sup && p.sup.held !== undefined)) {
+  for (const o of s.objects) if (o.type === 'pad' && !o.off && p.vy >= 0 && x > o.x && x < o.x + o.w && feet > o.y && feet <= o.y + o.h + 2 && !(p.sup && p.sup.held !== undefined)) {
     p.vy = -o.f.vy; p.ry = 0; p.drift = o.f.vx; p.sup = null; p.ground = false; p.coyote = p.buf = 0; p.air = 9;
     o.m.t = 14; tell(s, 'spring', o);
     return;
@@ -366,6 +368,7 @@ export function hazardRow(o) {
   if (o.type === 'belt') q.v = o.v ?? f.v;
   if (o.color) q.color = o.color;
   if (f.upBy || f.offBy) { q.need = o.need; q.have = o.have; }
+  if (o.clock) { q.u = o.clock.u; q.who = o.clock.who; }   // verden 4: krona som venter viser hvor lenge man har stått stille
   return q;
 }
 // Erter og pakker er ikke egne ting i brettet, men ser slik ut for tegneren. Antallet er fast.

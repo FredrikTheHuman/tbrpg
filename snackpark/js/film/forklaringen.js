@@ -43,9 +43,10 @@ function evil(c, x, y, s, soft, t, col = '#FFB04A', smile = 0) {
   });
 }
 // Den onde gryta, med bunnen i (x, y). Den er med hjem til jul også, se stjerna.js
-export function gryta(c, x, y, soft, t, smile) {
+export function gryta(c, x, y, soft, t, smile, sov = false) {
   const lid = 2 + Math.abs(Math.sin(t * 5)) * 3 * (1 - soft); box(c, x - 64, y - 92, 128, 90, [8, 8, 26, 26], '#352A5E', 5); for (const d of [-1, 1]) box(c, x + d * 74 - 13, y - 74, 26, 16, 7, '#352A5E', 4.5);
-  box(c, x - 70, y - 104 - lid, 140, 15, 7, '#4A3A78', 5); disc(c, x, y - 110 - lid, 9, '#4A3A78', 4.5); evil(c, x, y - 52, 34, soft, t + 0.6, '#FFB04A', smile);
+  box(c, x - 70, y - 104 - lid, 140, 15, 7, '#4A3A78', 5); disc(c, x, y - 110 - lid, 9, '#4A3A78', 4.5); if (!sov) return evil(c, x, y - 52, 34, soft, t + 0.6, '#FFB04A', smile);
+  for (const d of [-1, 1]) { c.beginPath(); c.moveTo(x + d * 18 - 11, y - 57); c.quadraticCurveTo(x + d * 18, y - 48, x + d * 18 + 11, y - 57); ink(c, 5, '#FFB04A'); } c.beginPath(); c.moveTo(x - 9, y - 36); c.quadraticCurveTo(x, y - 28, x + 9, y - 36); ink(c, 4.6, '#FFB04A'); // sover søtt
 }
 function room(k, soft, smile, hope) {
   const { t, c, more } = k, v = k.view; gradient(k, [[0, '#2C2350'], [0.6, '#4C3569'], [1, tone('#A85868', '#C9786A', smile)]], -270, G);

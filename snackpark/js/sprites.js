@@ -214,6 +214,8 @@ function newCanvas(w, h) {
   return c;
 }
 
+export const bodyOf = (char) => BODY[char] || BODY[8]; // hvor ansiktet (fy) og toppen av hodet (top) er, for det som skal sitte på en figur
+
 // Kroppen er dyr å tegne (mange kurver), så den lagres ferdig rasterisert.
 // Ansikt og føtter beveger seg og tegnes oppå hver gang.
 const BOX = { l: -100, t: -142, w: 200, h: 224 };

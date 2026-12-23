@@ -9,12 +9,13 @@
 //     open    0..1 hvor åpen den er. inni: 'morkt' | 'lys' | 'natt', det man ser gjennom åpningen
 //     star    null, eller hvor mye stjerna inni lyser (0..2). Er døra lukket, skinner det ut av nøkkelhullet
 //     talk    true mens den snakker. squash høydefaktor, tilt vinkel, cap hvor høyt snølua letter (minus: ned over øynene)
-//     blush, tear   legges oppå humøret
+//     blush, tear   legges oppå humøret. skjerf: 0..1 på halsen (den låsen henger foran), way sier hvor enden blafrer. istapp: 0..1 under nesa. natt: 0..1 nattlue utenpå snøen
 import { TAU, IN, TE, YE, RD, PK, clamp, mix, ink, fill, box, disc, line, put, glow, star as drawStar, faded } from './kit.js';
 
 // lid: hvor lukket øynene er. brow: > 0 sinte bryn, < 0 bekymrede. up: hvor høyt brynene sitter. pupil: størrelsen.
 // rx, ry, bend: kransen som munn, bend > 0 er smil. shut: øynene smiler igjen (^ ^)
 export const HUMOR = {
+  sov:    { lid: 1,    brow: -0.14, up: 1,   pupil: 1,    rx: 6,  ry: 4,   bend: 2,   blush: 0.3, tear: 0, tongue: 0, shut: 0 },
   sur:    { lid: 0.34, brow: 0.5,   up: 0,   pupil: 1,    rx: 9,  ry: 3.4, bend: -5,  blush: 0,   tear: 0, tongue: 0, shut: 0 },
   lur:    { lid: 0.46, brow: 0.32,  up: 1,   pupil: 0.95, rx: 11, ry: 3,   bend: 5,   blush: 0,   tear: 0, tongue: 0, shut: 0 },
   redd:   { lid: 0,    brow: -0.42, up: 3,   pupil: 0.6,  rx: 7,  ry: 7.5, bend: -1,  blush: 0,   tear: 0, tongue: 0, shut: 0 },
@@ -35,7 +36,7 @@ function humor(m) {
 
 const W = 60, H = 80;
 
-export function door(c, x, y, h, t, { mood = 'sur', face = 1, look = [0, 0], legs = 1, gait = 'sta', way = 1, ph, open = 0, inni = 'morkt', star = null, talk = false, squash = 1, tilt = 0, cap = 0, blush = 0, tear = 0 } = {}) {
+export function door(c, x, y, h, t, { mood = 'sur', face = 1, look = [0, 0], legs = 1, gait = 'sta', way = 1, ph, open = 0, inni = 'morkt', star = null, skjerf = 0, istapp = 0, natt = 0, talk = false, squash = 1, tilt = 0, cap = 0, blush = 0, tear = 0 } = {}) {
   const M = humor(mood), u = h / H, run = gait === 'lop', sneak = gait === 'tass', p = ph ?? t * (run ? 21 : 6.5), s = Math.sin(p);
   const reach = legs * (sneak ? 17 : 12), bob = legs * (run ? Math.abs(Math.cos(p)) * 7 : sneak ? Math.abs(s) * 5 : 0);
   put(c, x, y, () => {
@@ -62,13 +63,16 @@ export function door(c, x, y, h, t, { mood = 'sur', face = 1, look = [0, 0], leg
     leaf(c, M, t, face, look, talk, star !== null && open < 0.15 ? clamp(star) : 0);
     c.restore();
     // øynene sitter over kransen, og snølua over der igjen
+    if (istapp > 0.02) { const l = 17 * istapp; c.beginPath(); c.moveTo(-5, -51); c.quadraticCurveTo(-2.4, -51 + l * 0.5, 0, -51 + l); c.quadraticCurveTo(2.4, -51 + l * 0.5, 5, -51); c.closePath(); fill(c, '#C9ECFA', 3); }
     snowcap(c, cap, t, run);
+    if (natt > 0.02) nightcap(c, cap, t, natt);
     if (M.blush * face + blush > 0.02 && open < 0.5) { const b = Math.sqrt(clamp(M.blush * face + blush)); faded(c, 0.9, () => { disc(c, -22, -43, 6.4 * b, PK, 0, 4.3 * b); disc(c, 22, -43, 6.4 * b, PK, 0, 4.3 * b); }); } // vokser i stedet for å bli gjennomsiktig: rosa over grønt blir grått
   }, 0, u);
 
   function leaf(q, m, time, f, [lx, ly], says, shine) {
     box(q, -W / 2 + 1, -H + 4, W - 2, H - 4, [W / 2, W / 2, 0, 0], TE, 3.5);
     line(q, 2.5, 'rgba(29,26,43,.35)', -W * 0.17, -H + 12, -W * 0.17, -2); line(q, 2.5, 'rgba(29,26,43,.35)', W * 0.17, -H + 12, W * 0.17, -2);
+    if (skjerf > 0.01) scarf(q, skjerf, time);
     // kransen: en rund krans når den er dør, og leppene når den er seg selv
     const talkY = says ? 2.5 + Math.abs(Math.sin(time * 11)) * 5 : 0, rx = mix(12.5, m.rx, f), ry = mix(12.5, Math.max(m.ry, says ? talkY : 0), f), bend = mix(0, m.bend, f), y0 = mix(-51, -36.5, f);
     const lip = (a) => { const cx = Math.cos(a) * rx, low = Math.sin(a) * ry; return [cx, y0 + low + bend * (0.5 - (cx / rx) ** 2)]; };
@@ -90,6 +94,7 @@ export function door(c, x, y, h, t, { mood = 'sur', face = 1, look = [0, 0], leg
     for (const d of [-1, 1]) {
       const ex = d * 10.8;
       if (m.shut > 0.5) { q.beginPath(); q.arc(ex, y + 3, r * 0.8, Math.PI * 1.1, Math.PI * 1.9); ink(q, 4.2); }
+      else if (m.lid > 0.97) { disc(q, ex, y, r, '#17807C', 3.7); q.beginPath(); q.arc(ex, y - 3, r * 0.72, Math.PI * 0.12, Math.PI * 0.88); ink(q, 3.8); } // sover
       else {
         disc(q, ex, y, r, '#fff', 3.7);
         q.save(); q.beginPath(); q.arc(ex, y, r, 0, TAU); q.clip();
@@ -101,6 +106,14 @@ export function door(c, x, y, h, t, { mood = 'sur', face = 1, look = [0, 0], leg
       const by = y - r - 2.5 - m.up; line(q, 4.6, IN, ex + d * 7.5 * f, by - m.brow * 7, ex - d * 6.5 * f, by + m.brow * 7);
       const wet = Math.max(m.tear, tear); if (wet > 0.05) { const drop = (time * 0.55 + (d > 0 ? 0 : 0.45)) % 1, ty = y + r + drop * 26; faded(q, wet * Math.sin(Math.min(1, drop * 1.5) * Math.PI * 0.5) * (1 - drop ** 4), () => { q.beginPath(); q.moveTo(ex + d * 3, ty - 6); q.quadraticCurveTo(ex + d * 3 + 5.5, ty + 2, ex + d * 3, ty + 4); q.quadraticCurveTo(ex + d * 3 - 5.5, ty + 2, ex + d * 3, ty - 6); q.closePath(); fill(q, '#8FDCF2', 2.6); }); }
     }
+  }
+  function scarf(q, on, time) { // rundt hele bladet, under kransen. Låsen henger foran som en nål
+    const w = (W + 8) * clamp(on), l = -W / 2 - 4, blow = run ? 1 : sneak ? 0.35 : 0.12, tail = [0, 1, 2, 3].map((i) => [(way > 0 ? -W / 2 + 6 : W / 2 - 6) - way * i * (2 + 9 * blow), -21 + i * 7 * (1 - blow * 0.9) + Math.sin(time * (run ? 16 : 3) - i * 1.4) * (1 + 3 * blow) * i * 0.3]);
+    if (on > 0.95) { const go = () => { q.beginPath(); tail.forEach(([a, b], i) => q[i ? 'lineTo' : 'moveTo'](a, b)); }; go(); ink(q, 14); go(); ink(q, 8, '#E5322D'); disc(q, ...tail[2], 2, '#FFF1D6'); disc(q, ...tail[3], 2, '#FFF1D6'); }
+    q.beginPath(); q.moveTo(l, -31); q.quadraticCurveTo(l + w / 2, -25, l + w, -31); q.lineTo(l + w + 1, -20); q.quadraticCurveTo(l + w / 2, -13, l - 1, -20); q.closePath(); fill(q, RD, 3.6); for (let i = 0; i < 6; i++) { const s = (i + 0.5) / 6; if (s < on) line(q, 3, '#FFF1D6', l + w * s - 1.5, -28.5 + 5 * Math.sin(s * 3.14), l + w * s + 1.5, -19.5 + 5 * Math.sin(s * 3.14)); }
+  }
+  function nightcap(q, lift, time, on) { // skjev, med dusk som dingler på siden
+    put(q, 0, -H - lift * 32 - 2, () => { const s = Math.sin(time * 2.4) * 3; q.beginPath(); q.moveTo(-29, -3); q.bezierCurveTo(-27, -34, 8, -40, 26, -27); q.bezierCurveTo(40, -20, 47, -6, 45, 10 + s); q.quadraticCurveTo(37, -6, 28, 0); q.closePath(); fill(q, '#8FA8E8', 3.6); q.fillStyle = '#FFF1B8'; for (const [a, b] of [[-14, -13], [0, -24], [9, -11], [26, -15]]) { q.beginPath(); q.arc(a, b, 2.2, 0, TAU); q.fill(); } disc(q, 45, 13 + s, 5.6, '#FFFEFA', 3.4); box(q, -34, -8, 66, 11, 5.5, '#FFFEFA', 3.5); }, -0.05 + Math.sin(time * 9) * 0.05 * Math.min(1, Math.max(0, lift)), clamp(on, 0.02, 1.2));
   }
   function snowcap(q, lift, time, moving) {
     const w = W, wob = moving ? Math.sin(time * 24) * 1.2 : 0;

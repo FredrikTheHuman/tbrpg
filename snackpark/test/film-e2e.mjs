@@ -102,7 +102,16 @@ const tests = {
     await play(last - 1); await sleep(300); await win(); await host.see('#win'); await host.tap('#next'); await play(last); assert(!await ann.page.isVisible('#film'), 'ingen film mellom brettene');
     await win(); await host.see('#win'); await host.tap('#next'); await ann.see('#film'); assert.equal((await ann.film()).name, 'stjerna'); assert(await host.page.isVisible('#film-skip'));
     await ann.until(() => snackpark.session.film(performance.now())?.at > 21.5, null, 30000); assert(await apart(host, ann) < 0.3); assert(await ann.page.evaluate(() => document.getElementById('film').classList.contains('is-clean')), 'det siste bildet skal være uten knapper'); await ann.shot('film-god-jul');
-    await Promise.all(both.map((p) => p.see('#finale', 15000))); assert(!await host.page.isVisible('#onward')); pretend = false;
+    await Promise.all(both.map((p) => p.see('#finale', 15000))); assert.equal(await host.page.isVisible('#onward'), await host.page.evaluate(async () => (await import('./js/levels.js')).LEVELS.some((L) => L.world === 4)), 'videre til hotellet når det finnes'); pretend = false;
+  },
+  async 'filmene rundt verden 4: opp til hotellet, et glimt midt i, og alle sjekker ut'() {
+    const host = await person('Vert', PC), ann = await person('Anne'), code = await makeRoom(host), both = [host, ann]; await enter(ann, code);
+    const [first, mid, last] = await host.page.evaluate(async () => { const { LEVELS } = await import('./js/levels.js'), at = (q) => LEVELS.findIndex(q); return [at((L) => L.world === 4), at((L) => L.id === 'bakdeg'), LEVELS.findLastIndex((L) => L.world === 4)]; }); if (first < 0) return 'verden 4 finnes ikke ennå';
+    const win = async () => { await sleep(300); await host.page.evaluate(() => { const s = snackpark.session.state; for (const q of s.players) q.done = true; s.status = 'won'; }); await host.see('#win'); await host.tap('#next'); }, play = (nr) => Promise.all(both.map((p) => p.until((n) => snackpark.shown.phase === 'play' && snackpark.shown.level === n, nr)));
+    const film = async (name, at, shot) => { await ann.see('#film'); assert.equal((await ann.film()).name, name); await ann.until((q) => snackpark.session.film(performance.now())?.at > q, at, 30000); assert(await apart(host, ann) < 0.3); await ann.shot(shot); };
+    await host.page.evaluate((n) => snackpark.session.start(n), first); await film('hotellet', 19.5, 'film-hotellet'); await play(first);
+    await host.page.evaluate((n) => snackpark.session.start(n), mid); await play(mid); await win(); await film('glimta', 4.2, 'film-glimta'); await play(mid + 1); assert(!await ann.page.isVisible('#film'));
+    await host.page.evaluate((n) => snackpark.session.start(n), last); await play(last); await win(); await film('utsjekket', 19.8, 'film-utsjekket'); await Promise.all(both.map((p) => p.see('#finale', 15000)));
   },
   async 'dobbelttrykk: på «Start spillet» hopper ikke over filmen, og på «Hopp over» spør ikke om omstart'() {
     // To raske trykk på samme sted, slik folk gjør når de er i tvil om det første gikk inn. Det andre treffer det som kom under fingeren.

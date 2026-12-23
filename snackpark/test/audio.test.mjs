@@ -3,8 +3,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert';
 
-const FILE = new URL('../sound/lyder.mp3', import.meta.url), started = [];
-let clock = 1, unpacked = 0, answer = () => fs.readFileSync(FILE), fetched = 0, stopped = 0;
+const FILE = new URL('../sound/lyder.mp3', import.meta.url), FILE4 = new URL('../sound/hotell.mp3', import.meta.url), started = [];
+let clock = 1, unpacked = 0, answer = () => fs.readFileSync(FILE), fetched = 0, fetched4 = 0, stopped = 0;
 const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
 const node = (more) => ({ connect() {}, gain: param(), frequency: param(), Q: param(), playbackRate: param(), threshold: param(), ratio: param(), attack: param(), release: param(), start() {}, stop() {}, ...more });
 class Ctx {
@@ -19,16 +19,16 @@ class Ctx {
 }
 const LATE = 0.03; // stillheten denne nettleseren legger foran en mp3
 globalThis.window = { AudioContext: Ctx }; globalThis.document = { readyState: 'loading', hidden: false, addEventListener() {} }; globalThis.addEventListener = () => {};
-globalThis.fetch = async (url) => { fetched++; assert(/\/sound\/lyder\.mp3\?v=\d+$/.test(url), url); const b = answer(); return b ? { ok: true, arrayBuffer: async () => Uint8Array.from(b).buffer } : { ok: false }; };
+globalThis.fetch = async (url) => { if (/\/sound\/hotell\.mp3\?v=\d+$/.test(url)) { fetched4++; return { ok: true, arrayBuffer: async () => Uint8Array.from(fs.readFileSync(FILE4)).buffer }; } fetched++; assert(/\/sound\/lyder\.mp3\?v=\d+$/.test(url), url); const b = answer(); return b ? { ok: true, arrayBuffer: async () => Uint8Array.from(b).buffer } : { ok: false }; };
 
-const { audio, EFFECTS, OLD_EFFECTS } = await import('../js/audio.js'), { SPRITE } = await import('../js/audio2.js');
-const clips = SPRITE.map.split('|').flatMap((list, part) => list.split(',').map((r) => r.trim().split(' ')).map(([name, at, ms]) => ({ name, part, from: at / 1000, len: ms / 1000 }))), bytes = SPRITE.parts.reduce((a, b) => a + b);
+const { audio, EFFECTS, OLD_EFFECTS } = await import('../js/audio.js'), { SPRITE } = await import('../js/audio2.js'), hotell = await import('../js/audio4.js'), { SPRITE4 } = hotell;
+const clips = `${SPRITE.map}|${SPRITE4.map}`.split('|').flatMap((list, part) => list.split(',').map((r) => r.trim().split(' ')).map(([name, at, ms]) => ({ name, part, from: at / 1000, len: ms / 1000 }))), bytes = SPRITE.parts.reduce((a, b) => a + b);
 const which = (s) => clips.find((c) => c.part === s.part && Math.abs(c.from + LATE - s.from) < 0.002)?.name;
 const play = (type, e, wait = 3) => { clock += wait; started.length = 0; audio.play(type, e); return started.map(which); };
 const tests = [], test = (name, f) => tests.push([name, f]);
 
 test('kartet passer til fila, og ingen lyder ligger oppå hverandre', () => {
-  assert.equal(fs.statSync(FILE).size, bytes, 'kjør sound/lag.py på nytt'); assert(bytes < 420000, 'fila er blitt for stor');
+  assert.equal(fs.statSync(FILE).size, bytes, 'kjør sound/lag.py på nytt'); assert(bytes < 420000, 'fila er blitt for stor'); assert.equal(fs.statSync(FILE4).size, SPRITE4.parts.reduce((a, b) => a + b), 'kjør BOK=hotell sound/lag.py på nytt'); assert(fs.statSync(FILE4).size < 130000);
   clips.forEach((c, i) => { assert(c.from >= 0.2 && c.len > 0.03 && c.len < 3, c.name); if (i && clips[i - 1].part === c.part) assert(c.from >= clips[i - 1].from + clips[i - 1].len + 0.03, c.name); });
 });
 test('spiller de enkle lydene til opptakene er klare, og gir seg ikke om hentingen feiler', async () => {
@@ -37,6 +37,10 @@ test('spiller de enkle lydene til opptakene er klare, og gir seg ikke om henting
   audio.unlock(); await new Promise((r) => setTimeout(r, 5)); assert.equal(fetched, 1, 'skal vente litt før den prøver igjen');
   const now = Date.now; Date.now = () => now() + 60000; answer = () => fs.readFileSync(FILE); audio.unlock(); for (let i = 0; i < 200 && !audio.ready; i++) { await new Promise((r) => setTimeout(r, 10)); audio.unlock(); } Date.now = now;
   assert.equal(fetched, 2); assert(audio.ready);
+});
+test('hotellets lyder hentes for seg når man sjekker inn, og de enkle spilles så lenge', async () => {
+  const e = { x: 5000, y: 0 }; audio.hotel = 1; assert.equal(fetched4, 1); play('fikset', e); assert(started.length && started.every((s) => s.synth)); assert.equal(play('key').length, 1);
+  for (let i = 0; i < 200 && !(play('fikset', e)[0] || '').startsWith('h_'); i++) await new Promise((r) => setTimeout(r, 10)); assert.equal(play('fikset', e)[0].split('/')[0], 'h_fikset'); assert.equal(fetched4, 1); audio.hotel = 0;
 });
 test('alle lydene finnes som opptak, starter med en gang og ligger der kartet sier', () => {
   for (const type of EFFECTS) for (let i = 0; i < 8; i++) { const got = play(type); assert(got.length && got.every(Boolean), `${type}: ${got}`); assert(started[0].at - clock < 0.006, type); assert(started.every((s) => s.rate > 0.7 && s.rate < 2.6), type); }
@@ -63,8 +67,9 @@ test('hver snacks har sin egen hoppestemme', () => {
   audio.watch({ level: 0, tick: 1, deathsTotal: 0, objects: [], players: Array.from({ length: 12 }, (_, i) => ({ id: 'p' + i, char: i, x: i * 90, y: 200, ground: true })) });
   for (let i = 0; i < 12; i++) assert.equal(play('jump', { type: 'jump', x: i * 90 + 18, y: 240 })[0].split('/')[0], 'hopp' + i);
 });
+const several = (type) => { const [now] = play(type); return clips.filter((c) => c.name.split('/')[0] === now.split('/')[0]).length > 1; };
 test('den samme utgaven kommer aldri to ganger på rad', () => {
-  for (const type of EFFECTS.filter((t) => t.includes(':') && (!t.startsWith('3:') || ['3:krok', '3:ombord', '3:rakett', '3:smell'].includes(t)))) { let old = ''; for (let i = 0; i < 40; i++) { const [now] = play(type); assert.notEqual(now, old, type); old = now; } }
+  for (const type of EFFECTS.filter((t) => t.includes(':') && (t.startsWith('4:') ? several(t) : !t.startsWith('3:') || ['3:krok', '3:ombord', '3:rakett', '3:smell'].includes(t)))) { let old = ''; for (let i = 0; i < 40; i++) { const [now] = play(type); assert.notEqual(now, old, type); old = now; } }
 });
 test('dødsfall tett i tett får ingen kommentar, og en ny død avbryter den forrige kommentaren', () => {
   const dice = Math.random; Math.random = () => 0.1;
@@ -107,6 +112,49 @@ test('en døende kommentar tier når noen dør igjen, og døra som eter deg, hø
 test('i verden 1 får den som falt, sin egen stemme', () => {
   const two = (n) => show({ level: 6, players: [P('a', 500, 100, { char: 5, deaths: n }), P('b', 0, 400, { char: 10, deaths: 0 })] }); two(0); two(1);
   const dice = Math.random; Math.random = () => 0.5; play('fall', { type: 'fall', x: 18, y: 440 }, 0.01); const big = started[0].rate; clock += 3; play('fall', { type: 'fall', x: 18, y: 440 }, 0.01); assert(big > started[0].rate + 0.02, `${big} ${started[0].rate}`); Math.random = dice;
+});
+// ---------- verden 4 ----------
+const E = (more) => ({ x: 5000, y: 0, ...more }), base = (n) => n && n.split('/')[0];
+test('alt hotellet melder fra om, har en lyd, både som opptak og enkel, og bare der', () => {
+  const names = ['stay', 'vakne', 'hansker', 'tuck', 'fikset', 'stol', 'puter', 'heis', 'rulle', 'parkert', 'teer', 'vindu', 'plask', 'felle', 'suge', 'press', 'pip', 'floyte', 'spyl', 'skilt', 'reprise', 'klem', 'glad', 'lei', 'warn', 'slam', 'seng', 'baeres'];
+  for (const n of names) assert.notEqual(base(play(n, E())[0])?.slice(0, 2), 'h_', n); // utenfor hotellet er det ingenting nytt
+  audio.hotel = 2; for (const n of names) assert.equal(base(play(n, E())[0])?.slice(0, 2), 'h_', n);
+  assert.deepEqual(play('pip', E({ langt: 1 })), ['h_pip_langt']); assert.equal(base(play('jump', E())[0]), 'hopp8'); assert.deepEqual(play('key', E()), ['nokkel']); assert.equal(base(play('spring', E())[0]), 'sprett');
+  const up = Array.from({ length: 10 }, (_, i) => { play('klokke', E({ i })); return started[0].rate * (which(started[0]) === 'h_klokke_hoy' ? 2 : 1); }); assert.deepEqual(up, [...up].sort((a, b) => a - b)); assert.equal(new Set(up.map((q) => q.toFixed(3))).size, 10);
+  audio.classic = true; for (const n of [...names, 'klokke']) { play(n, E({ i: 3 })); assert(started.length && started.every((s) => s.synth), n); } audio.classic = false; audio.hotel = 0;
+});
+test('alt reglene i hotellet melder fra om, har en lyd', () => {
+  const dir = new URL('../js/', import.meta.url), files = ['folk.js', 'hotel.js', ...['hotel', 'w4'].flatMap((d) => (fs.existsSync(new URL(d, dir)) ? fs.readdirSync(new URL(d, dir)).map((f) => `${d}/${f}`) : []))].filter((f) => fs.existsSync(new URL(f, dir)));
+  const types = new Set(files.flatMap((f) => [...fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/\btell\(s, '(\w+)'/g)].map((m) => m[1]))), silent = [];
+  audio.hotel = 1; for (const t of types) if (!play(t, E({ i: 1 })).length) silent.push(t); audio.hotel = 0; assert.deepEqual(silent, [], 'uten lyd, legg dem inn i js/audio4.js');
+});
+test('hvert dødsfall i hotellet er én tone videre i melodien, også når ti dør på én gang', () => {
+  audio.hotel = 1; const note = (r) => Math.round(76 + 12 * Math.log2(r)), at = (total) => { clock += 5; audio.watch({ level: 15, tick: ++tick, deathsTotal: total, objects: [], players: [P('a', 0, 400)] }); started.length = 0; };
+  const tune = []; for (let n = 0; n < 8; n++) { at(16 + n); audio.play('stay', E({ who: 'a', cause: 'h_teppe' })); assert.equal(started.length, 1); tune.push(note(started[0].rate)); } assert.deepEqual(tune, hotell.PLING);
+  at(0); for (let i = 0; i < 10; i++) audio.play('stay', E({ who: 'p' + i, cause: 'h_bad' })); assert(started.length >= 8 && started.length <= 10); started.forEach((s, i) => assert(!i || (s.at - started[i - 1].at > 0.1 && note(s.rate) !== note(started[i - 1].rate)))); assert(started.at(-1).at - clock < 1.1);
+  audio.hotel = 0;
+});
+test('en gjest hører det som gjelder alle, det som gjelder en selv, og det som skjer like ved', () => {
+  audio.hotel = 3; const heard = (type, e) => { clock += 3; audio.watch({ level: 17, tick: ++tick, deathsTotal: 0, objects: [], players: [P('a', 0, 400), P('b', 3000, 400)] }, 'a'); started.length = 0; audio.play(type, e); return started.length > 0; };
+  for (const type of ['stay', 'fikset', 'pip', 'floyte', 'klem', 'klokke']) assert(heard(type, { x: 3000, y: 400, who: 'b', i: 1 }), type);
+  for (const type of ['plask', 'rulle', 'suge', 'vakne', 'spyl', 'warn', 'press']) { assert(!heard(type, { x: 3000, y: 400, who: 'b' }), type); assert(heard(type, { x: 200, y: 400 }), type); assert(heard(type, { x: 3000, y: 400, who: 'a' }), type); }
+  audio.hotel = 0; audio.watch({ level: 17, tick: ++tick, deathsTotal: 0, objects: [], players: [] });
+});
+test('hjul som ruller, støvsugeren og andeføttene høres av seg selv, og står de stille, er det stille', () => {
+  audio.hotel = 2; const run = (type, st, more = {}, speed = 2, me) => { clock += 9; started.length = 0; show({ level: 16, objects: [{ id: 'q', type, st, x: 100, y: 300, w: 160, h: 40, ...more }] }, me); for (let i = 1; i <= 120; i++) show({ level: 16, objects: [{ id: 'q', type, st, x: 100 + i * speed, y: 300, w: 160, h: 40, ...more }] }, me); return started.map(which).map(base); };
+  const rolls = run('bed', 1); assert(rolls.length >= 4 && rolls.length <= 6 && rolls.every((n) => n === 'h_rulle'), rolls.join()); assert.deepEqual(run('bed', 0, {}, 0), []); assert.deepEqual(run('bed', 2), []); assert.equal(run('bed', 3)[0], 'h_teer');
+  assert.equal(run('trap', 2, { kind: 'chaser' }, 3)[0], 'h_suge'); assert.deepEqual(run('trap', 3, { kind: 'chaser' }, 0), []); assert.deepEqual(run('trap', 2, { kind: 'hole' }, 0), []); assert.equal(run('duck', 2, { look: 1 })[0], 'h_vralt'); assert.equal(run('jakt', 2, { skin: 'and' })[0], 'h_vralt'); assert.equal(run('pool', 2, {}, 0)[0], 'h_skvulp'); assert.deepEqual(run('pool', 0, {}, 0), []);
+  assert.deepEqual(play('pip', E({ langt: 1 })), ['h_pip_langt']); assert.equal(run('jakt', 2, { skin: 'armer' })[0], 'h_armer'); assert.equal(base(play('pip', E({ langt: 1 }))[0]), 'h_armer'); show({ level: 16 }); assert.deepEqual(run('bed', 1, { off: 1 }), []);
+  assert(run('bed', 1, {}, 1, 'a').length > 2); show({}); audio.hotel = 0; assert.deepEqual(run('bed', 1), []);
+});
+test('heismusikken: klokka passer til hver akkord, takten går opp, og den varer lenge før den gjentar seg', () => {
+  const { LOUNGE, LOBBY, LOBBY_STEP, CHORDS, BARS, PLING, SCALE, playLobby } = hotell, bells = new Set([0, 4, 7, 9]);
+  assert.equal(LOUNGE.reduce((a, [, l]) => a + l, 0), 128); assert.equal(BARS.length, 16); assert.equal(LOBBY.length, LOBBY_STEP.length); assert(LOBBY_STEP.reduce((a, b) => a + b, 0) > 150);
+  for (const m of PLING) assert(bells.has(m % 12)); for (const c of Object.values(CHORDS)) for (const m of c) assert(!bells.has((m + 1) % 12), String(m)); assert.equal(SCALE.length, 10);
+  const count = (voices) => { let n = 0; const tone = () => n++, hiss = () => n++; for (let i = 0; i < LOBBY.length; i++) playLobby(i, 0, null, { tone, hiss, freq: (m) => m }, voices); return n; }, n = [1, 2, 3, 4, 5].map(count); n.forEach((x, i) => assert(!i || x > n[i - 1], n.join())); assert(n[4] / (LOBBY.length * 0.3125) < 26, 'for mange stemmer på en gammel telefon');
+});
+test('når anda lener seg ned og lytter, tier musikken, og ikke ellers', () => {
+  assert(hotell.createHotelEars()({ objects: [{ id: 'd', type: 'duck', look: 2, x: 0 }] }, 0, () => false).quiet); assert(!hotell.createHotelEars()({ objects: [{ id: 'd', type: 'duck', look: 1, x: 0 }] }, 0, () => true).quiet);
 });
 test('uten lyd eller med rare bilder skjer det ingenting', () => {
   audio.muted = true; assert.deepEqual(play('win'), []); audio.muted = false; audio.watch({}); audio.watch(null); play('finnes ikke'); assert.equal(started.length, 0);

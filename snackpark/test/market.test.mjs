@@ -7,6 +7,7 @@ import { LEVELS } from '../js/levels.js';
 import { WORLD3 } from '../js/world3.js';
 import { SIZES, noodlePath } from '../js/market.js';
 import { between } from '../js/playback.js';
+import { passes } from '../js/folk.js';
 import { readFileSync } from 'node:fs';
 import * as K from '../js/w3/kit.js';
 import { copy } from './bots2.mjs';
@@ -45,7 +46,7 @@ function sane(s, w = '') {
     if (p.fly || p.ride) return;           // setene er sjekket for seg, og kan ligge over en som er på vei om bord
     ok(p.x >= 0 && p.x + p.w <= s.width && p.y <= s.height + 40, `${w} t${s.tick} ${p.id} utenfor ${p.x},${p.y}`);
     ok(Math.abs(p.vx) <= 1000 && Math.abs(p.vy) <= 1000, `${w} t${s.tick} ${p.id} eksploderte ${p.vx},${p.vy}`);
-    for (const r of s.walls) ok(!hit(p, r) || r.pass === p.id, `${w} t${s.tick} ${p.id} (${p.x},${p.y} ${p.w}x${p.h}) inni ${r.id || r.kind}`);
+    for (const r of s.walls) ok(!hit(p, r) || passes(r, p), `${w} t${s.tick} ${p.id} (${p.x},${p.y} ${p.w}x${p.h}) inni ${r.id || r.kind}`);
     for (let j = i + 1; j < ps.length; j++) if (!ps[j].ride) apart(s, p, ps[j], w);
   });
   const seats = ps.filter(p => p.ride), full = s.walls.filter(o => o.type !== 'gate'); if (s.objects.some(o => o.type === 'ride' && o.m.a === 2)) seats.forEach((p, i) => { ok(!full.some(o => hit(p, o)), `${w} t${s.tick} setet til ${p.id} er inni noe`); for (const q of seats.slice(i + 1)) ok(!hit(p, q), `${w} t${s.tick} to i samme sete`); });

@@ -72,8 +72,9 @@ test('fra verden 1 til begge de andre, fra verden 2 til verden 3, og aldri til n
     if (to === from + 1) s.next(); else { s.visit(7); s.visit(-1); s.visit(99); assert.equal(s.room.phase, 'final'); s.visit(to); }
     assert.deepEqual([s.room.phase, s.room.level], ['play', to]);
   }
-  const s = room(14); win(s); s.next(); assert.equal(s.room.phase, 'final'); s.next(); assert.equal(s.room.phase, 'final');
-  assert(s.room.players.every((p) => p.did)); assert(!('did' in room(9).room.players[0]));
+  const s = room(14); win(s); s.next(); assert.equal(s.room.phase, 'final'); assert(s.room.players.every((p) => p.did));
+  s.next(); assert.deepEqual([s.room.phase, s.room.level], ['play', 15]); // rett videre til hotellet
+  assert(!('did' in room(9).room.players[0]));
 });
 
 test('hopp over: når gruppa står fast i verden 3, aldri ellers, og også fra det siste brettet', () => {

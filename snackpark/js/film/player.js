@@ -2,20 +2,20 @@
 //
 //   drawFilm(ctx, 'intro', 12.4, cast, { w, h, dpr, calm, more })
 //     cast   [{ id, char, name, me }], i den rekkefølgen de kom inn i rommet. 1 til 10
-//     w, h   bildet i CSS-piksler. calm: prefers-reduced-motion. more: finnes verden 3?
+//     w, h   bildet i CSS-piksler. calm: prefers-reduced-motion. more: kommer det flere brett etter denne filmen?
 //
 // En film (js/film/<navn>.js) er { id, name, seconds, sounds, lines, draw(k) }. Alt om det står i overskriften til kit.js og her:
-//   lines   [{ from, to, text, by }]. by: 'dora', 'forste', 'siste', 'alle' eller nummeret i cast gir snakkeboble. Uten by: fortellerlinje nederst
-//           less: teksten når verden 3 ikke finnes. lift: løft bobla så mye over den som snakker, når noe annet skal synes der. wide: største bredde på bobla i bokstavhøyder (15), så den deler seg i to linjer før den dekker noe viktig
+//   lines   [{ from, to, text, by }]. by: 'dora', 'forste', 'siste', 'alle', noe filmen setter med k.mark ('hotell'), eller nummeret i cast gir snakkeboble. Uten by: fortellerlinje nederst
+//           less: teksten når det ikke kommer flere brett. lift: løft bobla så mye over den som snakker, når noe annet skal synes der. aside: skyv den så mye til siden. wide: største bredde på bobla i bokstavhøyder (15), så den deler seg i to linjer før den dekker noe viktig
 //   draw(k) k er scenen: k.t, k.n, k.cast, k.c (lerretet), k.calm, k.more, og funksjonene under
 import { snack, clamp, ramp, ease, ink, fill, fade, FONT, IN, CR, WH } from './kit.js';
 import { door } from './door.js';
-import { FILMS, hasMarket } from './filmer.js';
+import { FILMS, more as goesOn } from './filmer.js';
 
 const WIDE = 960, TALL = 540;
 const SIDE = 250, TOP = 66; // hjørnet oppe til høyre, der «Hopp over» ligger (CSS-piksler)
 
-export function drawFilm(ctx, name, t, cast, { w, h, dpr = 1, calm = false, more = hasMarket() } = {}) {
+export function drawFilm(ctx, name, t, cast, { w, h, dpr = 1, calm = false, more = goesOn(name) } = {}) {
   const film = FILMS[name], who = cast?.length ? cast.slice(0, 10) : [{ id: 'p1', char: 8 }], n = who.length;
   t = clamp(t, 0, film.seconds);
   const px = Math.min(w / WIDE, h / TALL); // CSS-piksler per enhet i scenen: hele scenen er alltid med, og resten er luft rundt
@@ -75,7 +75,7 @@ function speak(k, q, text, anchors, w, h) {
     const floor = Math.min(h - edge, h / 2 + (TALL / 2) * k.px + bh * 0.6); // på høykant: rett under scenen, ikke helt nederst
     let x = w / 2, y = floor - bh;
     if (points.length) {
-      x = clamp(points.reduce((s, p) => s + p[0], 0) / points.length, bw / 2 + edge, w - bw / 2 - edge);
+      x = clamp(points.reduce((s, p) => s + p[0], 0) / points.length + (q.aside || 0) * k.px, bw / 2 + edge, w - bw / 2 - edge);
       y = clamp(Math.min(...points.map((p) => p[1])) - bh - size * 0.75 - (q.lift || 0) * k.px, edge, floor - bh);
       if (y < TOP && x + bw / 2 > w - SIDE) { if (w - SIDE - bw > edge) x = w - SIDE - bw / 2; else y = TOP; }
     }

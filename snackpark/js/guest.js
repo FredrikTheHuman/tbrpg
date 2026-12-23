@@ -54,6 +54,14 @@ export function createGuest({ onRoom, onNote, onPause }) {
       if (e.type === 'bytte') return view.objects.some((o) => o.who === net?.id && Math.abs(o.x + o.w / 2 - e.x) < 60); // det nye ansiktet er ditt
       return e.who ? e.who === net?.id : ['taiko', 'naa', 'bytt', 'avgang', 'framme', 'nedtelling', 'knekk', 'velt'].includes(e.type);
     },
+    // Verden 4: messingklokka, hammerslagene, pipet, fløyta og klokkene hører alle. Resten bare den som er like ved, eller det gjelder.
+    hearsHotel(e, view) {
+      if (['stay', 'fikset', 'pip', 'floyte', 'klokke', 'klem', 'win'].includes(e.type)) return true;
+      if (e.who) return e.who === net?.id;
+      const me = view.players.find((p) => p.id === net?.id);
+      return !!me && Math.abs(e.x - me.x - 18) < 320 && Math.abs(e.y - me.y - 20) < 320;
+    },
+    demo() { net?.send({ type: 'demo' }); },
     input(input) { net?.send(input); },
     pick(char) { net?.send({ type: 'char', char }); },
     close() { net?.close(); net = null; },

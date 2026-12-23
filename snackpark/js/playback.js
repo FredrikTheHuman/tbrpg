@@ -13,6 +13,8 @@ const mix = (a, b, k) => a + (b - a) * k;
 // Verden 2: hoppet denne til et nytt sted i stedet for å flytte seg dit? q er før, p er nå. Alt annet som er fort
 // (hamre, erter, den rullende kula, døra) skal gli hele veien.
 function jumped(q, p) {
+  if (p.j !== undefined) return q.j !== p.j;                       // verden 4 og 5: våknet i senga, eller ble satt et annet sted
+  if (p.type === 'echo' && p.u < q.u) return true;                 // reprisen begynner forfra
   if (p.safe !== undefined) return q.deaths !== p.deaths;          // døde rett ved sjekkpunktet
   if (p.nap !== undefined) return q.deaths !== p.deaths;           // verden 3: falt av, og er satt ut igjen
   if (p.st === undefined) return false;                            // verden 1
@@ -21,6 +23,14 @@ function jumped(q, p) {
   if (p.type === 'rest') return p.x !== q.x || p.y < q.y || !q.st; // en ny pakke
   if (p.type === 'chaser') return p.st < q.st;                     // begynner forfra
   return p.type === 'crusher' && p.skin === 'istapp' && p.st === 3 && q.st === 3; // knust, og en ny vokser ut
+}
+
+// Andre tall enn stedet som skal gli jevnt, for hver type. Synker et tall som går rundt (0-100) med mer enn halvparten, hopper det.
+export const GLIDE = { hus: ['hx', 'hy', 'tilt'], duck: ['u'], klokke: ['u'], sol: ['u'], hikk: ['t'] };
+function smooth(q, p, k) {
+  const out = {};
+  for (const f of GLIDE[p.type]) out[f] = f === 'u' && Math.abs(p[f] - q[f]) > 50 ? p[f] : mix(q[f], p[f], k);
+  return out;
 }
 
 // Bildet mellom a og b (k = 0..1). Den som har flyttet seg for langt (startet på nytt), glir ikke.
@@ -34,7 +44,7 @@ export function between(a, b, k) {
       const w = mix(q.w, p.w, k), h = mix(q.h, p.h, k);
       return { ...p, w, h, x: mix(q.x + q.w / 2, p.x + p.w / 2, k) - w / 2, y: mix(q.y + q.h, p.y + p.h, k) - h };
     }
-    return { ...p, x: mix(q.x, p.x, k), y: mix(q.y, p.y, k) };
+    return { ...p, x: mix(q.x, p.x, k), y: mix(q.y, p.y, k), ...(GLIDE[p.type] ? smooth(q, p, k) : {}) };
   });
   // Døra i verden 2 kan løpe, og da skal den også gli
   const door = b.door?.st === undefined || !a.door ? b.door : { ...b.door, x: mix(a.door.x, b.door.x, k), y: mix(a.door.y, b.door.y, k) };
@@ -90,7 +100,8 @@ export function createPlayback() {
       if (i > 1) snaps.splice(0, i - 1); // behold bildet vi glir fra
       const [a, b] = snaps;
       const k = b ? Math.max(0, Math.min(1, (at - a.tick) / (b.tick - a.tick))) : 1;
-      return { view: b ? between(a.s, b.s, k) : a.s, events };
+      // simTick: tiden i spillet, også mellom to bilder. Alt som følger en tidslinje, tegnes etter den (tick er bare et bildenummer hos gjesten)
+      return { view: { ...(b ? between(a.s, b.s, k) : a.s), simTick: b ? mix(a.tick, b.tick, k) : a.tick }, events };
     },
   };
 }
