@@ -4,7 +4,7 @@
  * ved likevekt. Spesielle tilfeller ligger som kuraterte KineticReaction i data/reactions.
  */
 import type { KineticReaction, Ref, RateCtx, RedoxCouple } from './types.ts';
-import { BARE_LISTET, COUPLES as STANDARDPAR, PARFAKTOR, SYREDREVET } from './data/redox.ts';
+import { BARE_LISTET, COUPLES as STANDARDPAR, FARTSLOV, PARFAKTOR } from './data/redox.ts';
 import { forkort, lagLigning } from './ligning.ts';
 
 export interface RedoksRate {
@@ -23,6 +23,8 @@ export interface RedoksRate {
   synlig?: { ref: Ref; c: number };
   /** Ingenting å se, lukte eller kjenne: meldes ikke. */
   usynlig?: boolean;
+  /** Skiller meldingen om at fargen blir svakere, fra den om at den blir borte. */
+  nokkel?: string;
   /** Cellespenning for reaksjonen under gjeldende forhold, V. */
   dE: number;
 }
@@ -147,6 +149,13 @@ const SER_PAR: Record<string, string> = {
   'MnO4-/MnO4-2': 'Løsningen går fra fiolett til grønn.', 'MnO4-/MnO2': 'Den fiolette fargen forsvinner, og det dannes brunt mangan(IV)oksid.', 'MnO4-2/MnO2': 'Den grønne fargen forsvinner, og det dannes brunt mangan(IV)oksid.',
   'Cu+2/CuI': 'Løsningen blir brun av jod, og det dannes et hvitt bunnfall av kobber(I)jodid.', 'Cu+2/CuCl': 'Det dannes et hvitt bunnfall av kobber(I)klorid.',
 };
+/** Når det er for lite av reduksjonsmiddelet til å bruke opp det fargede stoffet, blir fargen bare svakere. */
+const DELVIS: Record<string, string> = {
+  [SER_OX['MnO4-']]: 'Den fiolette fargen blir svakere.', [SER_OX['CrO4-2']]: 'Løsningen går fra oransje mot grønn.', [SER_OX.I2]: 'Den brune jodfargen blir lysere.', [SER_OX.Br2]: 'Den oransje bromfargen blir svakere.',
+  [SER_OX.Cl2]: 'Den svakt gulgrønne fargen og klorlukten blir svakere.', [SER_OX['ClO-']]: 'Klorlukten blir svakere.', [SER_OX['Fe+3']]: SER_OX['Fe+3'], [SER_OX['VO2+']]: SER_OX['VO2+'], [SER_OX['VO+2']]: SER_OX['VO+2'], [SER_OX['V+3']]: SER_OX['V+3'],
+  [SER_PAR['AuCl4-/Au']]: 'Gulfargen blir svakere, og det felles brunt, finfordelt gull.', [SER_PAR['MnO4-/MnO4-2']]: 'Løsningen går fra fiolett mot grønn.',
+  [SER_PAR['MnO4-/MnO2']]: 'Den fiolette fargen blir svakere, og det dannes brunt mangan(IV)oksid.', [SER_PAR['MnO4-2/MnO2']]: 'Den grønne fargen blir svakere, og det dannes brunt mangan(IV)oksid.',
+};
 function serPar(par: string, oxN: string, redN: string): string | undefined {
   if (par === 'Cu+2/CuI' && redN !== 'I-') return 'Det dannes et hvitt bunnfall av kobber(I)jodid.';
   if (SER_PAR[par]) return SER_PAR[par];
@@ -243,7 +252,7 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         const c1 = Math.min(...cA.map(cr)), c2 = Math.min(...cB.map(cr));
         rate = K_HOM * kv * V * c1 * c2 * x.arr(35);
       }
-      rate *= driv * portA * portB * (SYREDREVET.has(noekkel) ? Math.min(cH / 0.1, 10) : 1);
+      rate *= driv * portA * portB * ((FARTSLOV[noekkel] ?? FARTSLOV[a.id])?.(cH) ?? 1);
       if (!(rate > 1e-14)) continue;
 
       let tomt = Infinity;
@@ -264,13 +273,21 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
 
       const oxN = hoved(a.ox), redN = hoved(b.red), belegg = f.metall && f.avsatt;
       const farget = f.metall ? undefined : SER_PAR[a.id] ? oxN : (oxN === 'MnO4-' || oxN === 'CrO4-2') && redN === 'Fe+2' ? oxN : BLIR[redN] ?? oxN;
+      let ser = f.metall ? undefined : serPar(a.id, oxN, redN), nok = Infinity;
+      if (ser && DELVIS[ser]) {
+        const andel = (d: Record<Ref, number>) => { let v = Infinity; for (const r in d) if (!erProton(r) && r !== 'H2O' && f.stoich[r] < 0) v = Math.min(v, x.n(r) / -f.stoich[r]); return v; };
+        // Er det permanganat igjen, går reduksjonsmiddelet dit og ikke til manganatet.
+        nok = andel(b.red) / (andel(a.ox) + (oxN === 'MnO4-2' ? x.n('aq:MnO4-') : 0));
+        if (nok < 0.97) ser = DELVIS[ser];
+      }
       ut.push({
         id: f.id, par: [a.id, b.id], stoich: f.stoich, rate, dE, ligning: x.pH < 6 && f.dikromat ? f.dikromat : x.pH > (f.stoich['aq:H+'] < 0 ? 6 : 9) ? f.basisk : f.ligning,
         navn: `${kap(nf(redN))} oksideres av ${nf(oxN)}`,
         observasjon: belegg ? `${BELEGG[f.avsatt!] ?? `Det legger seg et belegg av ${nf(f.avsatt!)}`} på overflaten av ${nf(f.metall!)}.`
-          : f.metall ? `${kap(nf(f.metall))} løses langsomt opp.` : serPar(a.id, oxN, redN) ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Det skjer en reaksjon, men fargen endrer seg ikke.'),
+          : f.metall ? `${kap(nf(f.metall))} løses langsomt opp.` : ser ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Det skjer en reaksjon, men fargen endrer seg ikke.'),
         // Løst oksygen fra lufta tar stoffet langsomt og uten at noen ser det.
-        usynlig: a.id === 'O2/H2O' && !f.metall && !f.avsatt && !serPar(a.id, oxN, redN),
+        usynlig: (a.id === 'O2/H2O' && !f.metall && !f.avsatt && !ser) || nok < 0.15 || (a.id === 'Hg2Cl2/Hg' && x.n('s:Hg') < 0.3 * x.n('s:Hg2Cl2')),
+        nokkel: nok < 0.97 ? f.id + ':delvis' : undefined,
         forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${e(a).toFixed(2).replace('.', ',')} V) enn paret ${b.id.replace('/', ' / ')} (${e(b).toFixed(2).replace('.', ',')} V) `
           + `og tar elektroner fra ${nf(redN)}. ${kap(nf(redN))} oksideres, ${nf(oxN)} reduseres.`,
         synlig: farget && SYNLIG[farget] ? { ref: 'aq:' + farget, c: SYNLIG[farget] } : undefined,

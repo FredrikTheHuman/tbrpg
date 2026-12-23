@@ -46,7 +46,7 @@ export function spredning(m: Mixture): { turb: number; farge: RGB } {
   const s = m.state, V = (m.Vp + m.Vo) * 1000, ks: RGB = [0, 0, 0]; let turb = 0;
   const legg = (c: RGB, t: number) => { turb += t; for (let k = 0; k < 3; k++) { const r = Math.max(0.012, c[k]); ks[k] += (t * (1 - r) ** 2) / (2 * r); } };
   if (!(V > 1e-6)) return { turb: 0, farge: [1, 1, 1] };
-  for (const l of s.solids) if (l.susp > 0 && !l.smeltet) {
+  for (const l of s.solids) if (l.susp > 0 && (!l.smeltet || l.form === 'bunnfall')) { // også ørsmå kvikksølvdråper
     // Pulver er sjelden grovere enn 10–20 µm når det svever. Mørke korn stopper også lyset som ellers ville blitt spredt framover.
     const i = m.db.info(l.sub), c = i.s.kolloidfarge && l.form === 'bunnfall' ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, true), A = l.form === 'pulver' ? Math.max(l.area, (2200 * l.mol * i.M) / (i.s.tetthet ?? 2.2)) : l.area;
     // Kolloidale korn må vokse til de er store nok til å spre lys: den første halve mmol/L er nesten usynlig.
@@ -100,7 +100,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     const Ts = Math.max(s.T, rt.Tglod[l.sub] ?? 0);
     const felles = {
       sub: l.sub, form: l.form === 'folie' ? 'plate' : l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : stoffFarge(d, fint), metallisk: !!d.metallisk && l.form !== 'bunnfall',
-      belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: l.smeltet || (d.metallisk && d.smp !== undefined && d.smp < 130 && rt.akt.get('metall-vann-' + l.sub)?.aktiv) || undefined, // reaksjonsvarmen smelter natrium og kalium på vannet
+      belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: (l.smeltet && l.form !== 'bunnfall') || (d.metallisk && d.smp !== undefined && d.smp < 130 && rt.akt.get('metall-vann-' + l.sub)?.aktiv) || undefined, // reaksjonsvarmen smelter natrium og kalium på vannet
     };
     const vol = (q: number) => (l.smeltet ? q / tett : q / tett / pakking(l.sub, l.form));
     const flyter = vaatt && tett < tettVaeske;

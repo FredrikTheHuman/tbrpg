@@ -168,7 +168,7 @@ export const METALLER: Substance[] = [
   {
     id: 'Hg', formula: 'Hg', navn: 'kvikksølv', cas: '7439-97-6', fase: 'l', klasse: ['metall'],
     trivial: [], synonymer: ['mercury', 'quicksilver'], tetthet: 13.534, smp: -38.8, kp: 356.6, Hf: 0, Cp: 28, dHfus: 2.29, dHvap: 59.1,
-    farge: '#c9cacb', metallisk: true, former: [], ghs: ['GHS06', 'GHS08', 'GHS09'], H: ['H330', 'H360', 'H372', 'H410'], signal: 'Fare',
+    farge: '#c9cacb', pulverfarge: '#5b5c5e', flate: { bunnfall: 9e3 }, metallisk: true, former: [], ghs: ['GHS06', 'GHS08', 'GHS09'], H: ['H330', 'H360', 'H372', 'H410'], signal: 'Fare',
     beskrivelse: 'Det eneste metallet som er flytende ved romtemperatur. Dampen er svært giftig, og kvikksølv er forbudt i norske produkter og skal ikke brukes i skolen.', paaHylla: true,
   },
 ];

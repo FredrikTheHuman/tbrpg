@@ -102,10 +102,16 @@ export const BARE_LISTET = new Set([
 ]);
 
 /**
- * Par der farten er proporsjonal med [H⁺]; faktoren i PARFAKTOR gjelder ved 0,1 mol/L. Jodid og luft: v = k·[H⁺][I⁻][O₂] (fartsloven er velkjent, k er et anslag).
- * Derfor gulner surt kaliumjodid på minutter, mens en nøytral løsning holder seg fargeløs i ukevis.
+ * Hvordan farten avhenger av [H⁺], etter par (oksidasjonsmiddel|reduksjonsmiddel) eller oksidasjonsmiddelets halvreaksjon alene.
+ * Jodid og luft: v = k·[H⁺][I⁻][O₂] (fartsloven er velkjent, k er et anslag), og faktoren i PARFAKTOR gjelder ved 0,1 mol/L. Derfor gulner surt
+ * kaliumjodid på minutter, mens en nøytral løsning holder seg fargeløs i ukevis. Nitritt oksiderer bare som HNO₂ og NO⁺, altså i syre: en nøytral
+ * blanding av nitritt og jodid er fargeløs til noen har i syre. Manganat er stabilt i sterk lut og går over til permanganat og brunstein når luten er svak.
  */
-export const SYREDREVET = new Set(['O2/H2O|I2/I-']);
+export const FARTSLOV: Record<string, (cH: number) => number> = {
+  'O2/H2O|I2/I-': (h) => Math.min(h / 0.1, 10),
+  'NO2-/NO': (h) => Math.min(1, (h / 1e-3) ** 2),
+  'MnO4-2/MnO2|MnO4-/MnO4-2': (h) => h / (h + 1e-12),
+};
 
 /**
  * Par (oksidasjonsmiddel|reduksjonsmiddel) der hastigheten kOx·kRed er feil.
@@ -126,6 +132,7 @@ export const PARFAKTOR: Record<string, number> = {
   'I2/I-|S4O6-2/S2O3-2': 1e4, 'I2/I-|dehydroaskorbinsyre/askorbat': 1e4,
   // Sulfitt: 1,7·10⁶ L/(mol·s) med HSO₃⁻ og 3,1·10⁹ med SO₃²⁻ (Yiin og Margerum 1990). Derfor er jodklokka fargeløs helt til sulfitten er brukt opp.
   'I2/I-|SO4-2/SO3-2': 1e6,
+  'MnO4-2/MnO2|SO4-2/SO3-2': 1e-4, // grønt manganat holder seg i flere minutter i sterk lut, også med overskudd av sulfitt
   // v = 60 s⁻¹ · [ClO⁻][I⁻]/[OH⁻], altså over på et øyeblikk også ved pH 11
   'ClO-/Cl-|I2/I-': 200,
   // Løst oksygen

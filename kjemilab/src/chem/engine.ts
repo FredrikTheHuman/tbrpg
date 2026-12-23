@@ -60,6 +60,8 @@ export interface Runtime {
   skift: Map<string, { n: number; nytt: number }>;
   /** Kompleks → andel sist, for hysterese */
   andel: Map<string, number>;
+  /** Tungtløselige stoffer som går i løsning: mest som har ligget der, mengden sist, og om det er meldt at bare litt løses */
+  topp: Map<string, { topp: number; sist: number; litt?: boolean }>;
   /** Mengden av hvert bunnfall da det sist ble meldt, mol */
   felt: Map<string, number>;
   /** Gasser man kjenner lukten av nå, og når en lukt sist ble meldt */
@@ -80,7 +82,7 @@ export function nyRuntime(): Runtime {
   const rt: Runtime = {
     t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0, skumFarge: [0.9, 0.9, 0.9],
     roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
-    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
+    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), topp: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
     nytt: 1, kjent: new Map(), Tmerke: NaN, tent: false, skift: new Map(),
     // En prosess meldes når den starter. For å meldes igjen må den ha ligget nede i 4 s, og noe nytt må ha skjedd med innholdet siden sist.
     // Ellers ville hver dråpe i en titrering gitt samme melding.
@@ -514,15 +516,26 @@ function opplosning(m: Mixture, x: Trinn): void {
     if (base) overflateboble(m, x, i, dn, A);
     m.settEntalpi(x.E);
     if (dn > 1e-9) x.aktiv = true;
-    const id = 'opplosning:' + sub;
+    const id = 'opplosning:' + sub, tung = aq.logK !== undefined;
+    // Et bunnfall som går i løsning igjen når det varmes eller får et overskudd av noe, meldes når det merkes og når alt er borte.
+    let topp = n;
+    if (tung && !base) {
+      const q = m.rt.topp.get(sub); topp = q ? Math.max(n, q.topp * Math.min(1, n / q.sist)) : n;
+      if (n - dn < 0.02 * topp && (topp * i.M) / (m.Vp * 1000) > 2e-4 && (q?.litt || !(m.rt.kjent.get(sub)! > 0))) {
+        m.rt.ventende.push({ t: m.rt.t, kind: 'opplosning', id: 'opploest:' + sub, navn: stor(i.s.navn), tekst: `Nå er alt ${m.rt.kjent.get(sub)! > 0 ? '' : 'bunnfallet av '}${kortnavn(i.s)} løst.` });
+        m.rt.topp.delete(sub);
+      } else m.rt.topp.set(sub, { topp, sist: n - dn, litt: q?.litt });
+    }
     if (dn > 1e-9 * n && dn / x.h > 1e-8) {
       if (erAktiv(m.rt, id)) m.rt.meld({ t: 0, kind: 'opplosning', id, tekst: '' }, dn);
       else {
-        const g = dn * i.M, tung = aq.logK !== undefined;
-        const na = m.losning();
+        const g = dn * i.M, na = m.losning();
         // Et snev av et tungtløselig salt som løser seg er ikke noe man ser.
         if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (na.L.nw > 0.5 * m.antallLost() ? (tung ? 2e-3 : 1e-3) : Math.max(1e-3, 5 * na.L.V))) {
-          const blir = tung && !base ? blirTil(m, i) : undefined, litt = tung && !base && met < 0.1 * n;
+          const blir = tung && !base ? blirTil(m, i) : undefined, litt = tung && !base && !blir && met < 0.1 * n && n > 0.7 * topp;
+          // Litt av et bunnfall som er i likevekt, er alltid på vei i løsning. Det er ikke noe man ser.
+          if (litt && !(m.rt.kjent.get(sub)! > 0)) { m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity); continue; }
+          if (litt && m.rt.topp.has(sub)) m.rt.topp.get(sub)!.litt = true;
           m.rt.meld({
             t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: blir ? `${stor(kortnavn(i.s))} går over til ${kortnavn(blir.s)}, som er enda tyngre løselig.` : litt ? `Bare litt ${kortnavn(i.s)} løser seg. Resten blir liggende.` : `${stor(kortnavn(i.s))} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
             ligning: opplosningsligning(i, na.sys, na.L, m.db, pHfor < 5 ? pHfor : Math.max(pHfor, m.pH ?? 7), blir, (k) => tung && (s.aq[k] ?? 0) > 0.5 * Math.min(n, met)), forklaring: varmetekst(m, i),
@@ -806,7 +819,7 @@ export function lagCtx(m: Mixture, e: { stir: number; tent: boolean; lys: number
   };
 }
 
-interface Rate { stoich: Record<Ref, number>; rate: number; k: Kompilert | null; id: string; ligning: string; navn?: string; obs?: string; forkl?: string; eff?: KineticReaction['effekter']; dH: number; dHkorr: number; brann: boolean; synlig?: { ref: Ref; c: number }; usynlig?: boolean }
+interface Rate { stoich: Record<Ref, number>; rate: number; k: Kompilert | null; id: string; ligning: string; navn?: string; obs?: string; forkl?: string; eff?: KineticReaction['effekter']; dH: number; dHkorr: number; brann: boolean; synlig?: { ref: Ref; c: number }; usynlig?: boolean; nokkel?: string }
 
 const binder = (r: Rate) => r.stoich.H2O < 0 && r.stoich['aq:OH-'] > 0 && !!r.k?.krever.includes('H2O');
 
@@ -829,9 +842,9 @@ function kinetikk(m: Mixture, x: Trinn): void {
       if (rate > 1e-13) rater.push({ stoich: k.r.stoich, rate, k, id: k.r.id, ligning: k.r.ligning, navn: k.r.navn, obs: k.r.observasjon, forkl: k.r.forklaring, eff: k.r.effekter, dH: k.dH, dHkorr: k.dHkorr, brann: k.brann });
     }
     if (polar && m.db.redoks) for (const q of m.db.redoks(ctx, m.db)) if (q.rate > 1e-13) {
-      const r = q as typeof q & { navn?: string; observasjon?: string; forklaring?: string; effekter?: KineticReaction['effekter']; synlig?: Rate['synlig']; usynlig?: boolean };
+      const r = q as typeof q & { navn?: string; observasjon?: string; forklaring?: string; effekter?: KineticReaction['effekter']; synlig?: Rate['synlig']; usynlig?: boolean; nokkel?: string };
       const { dH } = reaksjonsvarme(m, q.stoich);
-      rater.push({ stoich: q.stoich, rate: q.rate, k: null, id: q.id, ligning: q.ligning, navn: r.navn, obs: r.observasjon, forkl: r.forklaring, eff: r.effekter, dH, dHkorr: 0, brann: false, synlig: r.synlig, usynlig: r.usynlig });
+      rater.push({ stoich: q.stoich, rate: q.rate, k: null, id: q.id, ligning: q.ligning, navn: r.navn, obs: r.observasjon, forkl: r.forklaring, eff: r.effekter, dH, dHkorr: 0, brann: false, synlig: r.synlig, usynlig: r.usynlig, nokkel: r.nokkel });
     }
     if (!rater.length) return;
 
@@ -938,8 +951,9 @@ function omsett(m: Mixture, x: Trinn, r: Rate, u: Record<string, number>, xi: nu
 function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: number, ctx: RateCtx): void {
   const rt = m.rt, n = m.state.water / 55.5;
   // Verken sporomsetning eller svært trege prosesser er noe man legger merke til.
-  if (erAktiv(rt, r.id)) { rt.meld({ t: 0, kind: 'reaksjon', id: r.id, tekst: '' }, xi); return; }
-  if (r.usynlig || (!r.k && r.rate < 0.05 * storst)) return; // redoksmotoren følger også biveier og spor
+  const nokkel = r.nokkel ?? r.id;
+  if (erAktiv(rt, nokkel)) { rt.meld({ t: 0, kind: 'reaksjon', id: r.id, tekst: '' }, xi, undefined, nokkel); return; }
+  if (r.usynlig || (nokkel !== r.id && erAktiv(rt, r.id)) || (!r.k && r.rate < 0.05 * storst)) return; // redoksmotoren følger også biveier og spor
   // «Løsningen blir gul av brom» gjelder først når det er nok brom til at noen ser det.
   if (r.synlig && m.mol(r.synlig.ref) + Math.max(0, -(r.stoich[r.synlig.ref] ?? 0)) * xi < r.synlig.c * m.Vp) return;
   const sett = r.k?.r.iakttas?.(ctx, r.rate);
@@ -948,7 +962,7 @@ function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: 
   if (!rt.meld({
     t: rt.t, kind: r.brann ? 'antennelse' : 'reaksjon', id: r.id, navn: r.navn ?? stor(r.id), ligning: r.ligning, tekst: sett ?? r.obs ?? 'Det skjer en redoksreaksjon.',
     forklaring: r.forkl, type: r.k?.r.type ?? ['redoks'],
-  }, xi, terskel)) { if (xi / dt < 1e-10) rt.akt.get(r.id)!.mol = 0; return; }
+  }, xi, terskel, nokkel)) { if (xi / dt < 1e-10) rt.akt.get(nokkel)!.mol = 0; return; }
   const k = r.k?.r;
   if (k?.fare && (k.fareVed?.(ctx) ?? true)) {
     const g = faregasser(k.fare), kjent = g.length > 0 && g.every((q) => rt.t - (rt.varslet.get(q) ?? -1e9) < 120);
@@ -1415,6 +1429,7 @@ const LUKT: Record<SubstanceId, [number, string]> = {
   NH3: [1e-4, 'Det lukter stikkende av ammoniakk.'], SO2: [1e-5, 'Det lukter stikkende av svoveldioksid.'], H2S: [2e-6, 'Det lukter råtne egg av hydrogensulfid.'],
   Cl2: [1e-5, 'Det lukter klor, som i en svømmehall, men sterkere.'], HCl: [5e-5, 'Det lukter stikkende av hydrogenklorid.'], NO2: [1e-5, 'Det lukter stikkende av nitrogendioksid.'],
   Br2: [1e-5, 'Det lukter stikkende av brom.'],
+  metylamin: [1e-5, 'Det lukter sterkt av fisk og ammoniakk.'], etylamin: [1e-5, 'Det lukter av fisk og ammoniakk.'], dietylamin: [1e-5, 'Det lukter av fisk og ammoniakk.'], trietylamin: [1e-5, 'Det lukter kraftig av gammel fisk.'],
 };
 function luktHendelse(m: Mixture): void {
   const rt = m.rt, s = m.state;
@@ -1458,8 +1473,8 @@ function knappest(m: Mixture, sp: SpeciesInfo): [number, number] {
 /** Kompleksene i en løsning som helles i et tomt glass er ikke dannet der. */
 export function kjentLosning(m: Mixture): void {
   const { sys, L } = m.losning();
-  // Lukten av det man nettopp helte fra flasken er heller ikke en nyhet.
-  for (let j = 0; j < sys.ns; j++) { const q = m.db.spes.get(sys.species[j])!.gass; if (q && LUKT[q] && L.n[j] / L.V > 1e-3) m.rt.lukter.add(q); }
+  // Lukten av det man nettopp helte fra flasken er heller ikke en nyhet, med mindre den er kjennetegnet på stoffet (aminene).
+  for (let j = 0; j < sys.ns; j++) { const q = m.db.spes.get(sys.species[j])!.gass; if (q && LUKT[q] && !q.endsWith('amin') && L.n[j] / L.V > 1e-3) m.rt.lukter.add(q); }
   if ((m.state.aq['Cl-'] ?? 0) / L.V > 3) m.rt.lukter.add('HCl');
   for (let j = sys.nc; j < sys.ns; j++) { const sp = m.db.spes.get(sys.species[j])!; if (sp.eps && L.n[j] > 0.04 * knappest(m, sp)[1]) m.rt.andel.set(sp.id, 1); }
 }
@@ -1497,7 +1512,7 @@ function kompleksHendelser(m: Mixture): void {
 
 function fargeHendelse(m: Mixture, dt: number): void {
   // Så lenge bunnfall svever i væsken, ser man bare et tynt lag av løsningen foran det. Fargeskiftet meldes når det er tydelig også der.
-  let grums = 0; for (const l of m.state.solids) if (l.susp > 0 && !l.smeltet) grums += l.area * l.susp;
+  let grums = 0; for (const l of m.state.solids) if (l.susp > 0 && (!l.smeltet || l.form === 'bunnfall')) grums += l.area * l.susp;
   const f = m.rt.farge, grumset = 0.15 * grums > (m.Vp + m.Vo) * 1000;
   if (grumset) {
     if (!f.A || m.rt.t - f.sett < 0.5) return;

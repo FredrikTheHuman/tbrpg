@@ -1,5 +1,6 @@
 /** Plassering på benken, forslag til spor for dra-og-slipp, og hvilke handlinger som gir mening mellom to ting. */
 import { CATALOG, erBeholder, hvile, utstyr } from './catalog.ts';
+import { kanFlyttePapir, skrapes } from './filterpapir.ts';
 import { klem, qY, rot } from './geom.ts';
 import type { Action, LabObject, ObjId, SlotDef, Vec3 } from './types.ts';
 import { stor, type World } from './world.ts';

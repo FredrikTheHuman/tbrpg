@@ -9,6 +9,7 @@ import { kapillarprove } from '../equipment-ekstra.ts';
 import { VesselView } from '../vessel/VesselView.ts';
 import { Kareffekter } from './effekter.ts';
 import { Fjaer, tilQ, tilV, type Ctx } from './felles.ts';
+import { Papirark } from './papir.ts';
 
 const _p = new Vector3(), _q = new Quaternion(), _i = new Quaternion(), _p2 = new Vector3(), _q2 = new Quaternion();
 
@@ -28,6 +29,8 @@ export class Ting {
   innhold: VesselVisual | 'tom' | null = null;
   /** Lokket på en beholder som har egen modell til det. */
   private lokk: UtstyrInstans | null = null;
+  /** Filterpapir som ligger på et urglass. */
+  private papir: Papirark | null = null;
   readonly modell: string;
   readonly fx: Kareffekter;
 
@@ -110,6 +113,8 @@ export class Ting {
     const w = this.c.world, o = this.o, s = o.state;
     if (this.view) {
       if (this.lokk) this.lokk.object.visible = !!s.lokk;
+      if (s.papir && !this.papir) { this.papir = new Papirark(this.view.profile); this.object.add(this.papir.mesh); } else if (!s.papir && this.papir) { this.papir.dispose(); this.papir = null; }
+      this.papir?.sett((o.mix?.volume ?? 0) > 0.05);
       if (o.type === 'dryppbronn') { const tom = !o.mix || o.mix.isEmpty; this.view.mesh.visible = !tom; if (tom) return; } // brettet har brønnen fra før
       const v = this.view, e = etiketter ? o.etikett : undefined; let vis = w.visuell(o.id); if (this.filter) vis = this.filter(vis);
       if (e !== this.merkelapp) { this.merkelapp = e; v.setEtikett(e); }
@@ -157,7 +162,7 @@ export class Ting {
     return k;
   }
 
-  dispose() { this.lokk?.dispose(); this.fx.dispose(); this.view?.dispose(); this.inst?.dispose(); }
+  dispose() { this.lokk?.dispose(); this.papir?.dispose(); this.fx.dispose(); this.view?.dispose(); this.inst?.dispose(); }
 }
 
 /** Kortbølget UV-lys på en TLC-plate, 0–1: fullt under lampa og svakere ut til siden. */
