@@ -668,7 +668,7 @@ export const TITRERKURVE: Forsok = {
         ...punkter('', 'svak', 25, 25.1, 25.2, 25.5),
       ],
       observer: 'pH hopper fra under 8 til omtrent 10 på to dråper, og løsningen blir kraftig rosa.',
-      slutning: 'Den bratteste dråpen kom mellom 25,0 og 25,1 mL, så der er eddiksyra brukt opp. Dermed var 12,5 mL halvveis, og vi kan stole på pKa.',
+      slutning: 'Kurven er brattest mellom 25,0 og 25,1 mL, så der er eddiksyra brukt opp. Dermed var 12,5 mL virkelig halvveis, og vi kan stole på pKa.',
       ferdig: og(farge('svak', [290, 345], 0.4), { t: 'volum', obj: 'svak', op: '>', mL: 100.3 }),
       forvent: [
         { hva: 'pH er omtrent 10,7 ved 25,5 mL', c: pH('svak', 10.55, 10.9) },
@@ -921,7 +921,7 @@ export const STERKE_OG_SVAKE: Forsok = {
         ...maalI('ledning', 'ledning', 'lut', 'Ledningsevne i NaOH', 5),
       ],
       observer: 'Begge saltene leder godt. Ammoniakk leder like dårlig som eddiksyre, og luten leder best av de fire.',
-      slutning: 'Ammoniakk har få ioner, som eddiksyra. Men saltet av eddiksyre leder godt, så et salt er helt delt i ioner selv om syra det kommer fra, er svak.',
+      slutning: 'Ammoniakk har få ioner, som eddiksyra. Men natriumacetat leder godt, så det er delt helt i ioner, selv om syra det kommer fra, er svak.',
       ferdig: { t: 'plassert', obj: 'ledning', i: 'lut' },
       forvent: [{ hva: 'Natriumhydroksid: 19,8 mS/cm ± 10 % ved 20 °C', c: viser('ledning', 17.8, 21.8) }],
     },
@@ -1501,7 +1501,7 @@ export const FORBRENNING: Forsok = {
       tips: 'Er glasset for høyt, går varmen forbi. Er det for lavt, får flammen for lite luft og soter.',
       handlinger: brennAlkohol('metanol', 'Metanol'),
       observer: 'Metanol brenner med en svak blå flamme som nesten ikke synes. Glasset blir ikke sotet.',
-      slutning: 'Vannet tok opp 200 g · 4,18 J/(g · K) · 29,7 K = 24,8 kJ fra 2,95 g metanol, og det gir −270 kJ/mol. Tabellen sier −726, så det meste av varmen gikk forbi glasset.',
+      slutning: 'Vannet tok opp 200 g · 4,18 J/(g · K) · 29,7 K = 24,8 kJ fra 2,95 g metanol, og det gir −270 kJ/mol. Tabellen sier −726, så det meste av varmen nådde aldri vannet.',
       ferdig: og(temp('glass', 44, 60), { t: 'plassert', obj: 'metanol', i: 'vekt' }),
       forvent: [
         { hva: 'Vannet er varmet 30 °C', c: temp('glass', 48.5, 51.5) },

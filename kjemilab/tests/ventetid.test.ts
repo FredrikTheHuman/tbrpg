@@ -35,7 +35,8 @@ const MASKINER: Record<string, Maskin> = {
   'tregt nett': { ...PC, hent: 40, bygg: 1, fart: 0.5 },
   'stans midtveis': { ...PC, hent: 4, bygg: 1.5, fart: 1, stans: [8, 25] },
   'lang stans': { ...PC, hent: 4, bygg: 1.5, fart: 1, stans: [8, 90] },
-  'uten skjermkort': { hent: 6, bygg: 4, fart: 0.8, traader: 1, tegn: 70, programvare: true },
+  'uten skjermkort': { hent: 12, bygg: 45, fart: 0.2, traader: 1, tegn: 60, programvare: true },
+  'uten skjermkort, tregt': { hent: 42, bygg: 165, fart: 0.2, traader: 1, tegn: 155, programvare: true }, // målt på en opptatt maskin
 };
 
 /** Ett tall om gangen, i den rekkefølgen de vises. */

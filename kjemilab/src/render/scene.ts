@@ -42,7 +42,7 @@ export interface SceneValg {
   /** Hvor langt oppvarmingen er kommet, 0–1. igang = false når den venter på noe annet. */ framdrift?: Framdrift;
   /** Straks det er klart om prosessoren må tegne. */ vedSkjermkort?: (mangler: boolean) => void;
 }
-type Framdrift = (del: 'program' | 'tegn', andel: number, igang?: boolean) => void;
+type Framdrift = (del: 'bygg' | 'program' | 'tegn', andel: number, igang?: boolean) => void;
 export type { Pekemottaker };
 /** Middelfargen i rom-benk-farge.webp, lineær. */
 const BENKFARGE: [number, number, number] = [0.27, 0.282, 0.286];
@@ -170,7 +170,7 @@ export class LabScene {
     if (this.film?.ferdig) this.stoppFilm(); const film = this.film, w = this.c.world, fx = film ? film.steg(dt) : fart <= 0 ? 0 : dt * Math.min(1, fart); this.uhell.forst(); const nye = this.synk(), straks = this.forste || this.kutt || nye > 3; this.bilde++; this.forste = this.kutt = false;
     this.skyvFritt(); this.synlig(); this.kam.oppdater(dt); this.rist(dt); this.pl.kamera.updateMatrixWorld(); this.peker.oppdater(dt); this.handlinger.forst(fx);
     this.uhell.beveg(fx);
-    for (const t of this.ting.values()) t.plasser(dt * klem(fart, 1, 3), this.bilde, straks);
+    this.faste.fordel(); for (const t of this.ting.values()) t.plasser(dt * klem(fart, 1, 3), this.bilde, straks);
     for (const t of this.ting.values()) { t.oppdater(fx, this.etiketter); const l = t.inst?.lys; if (l && l.styrke > 0) this.c.lys.meld(t.object.localToWorld(_v.set(...l.punkt)), l.farge, l.styrke * 0.05); }
     for (const t of this.ting.values()) t.fx.oppdater(fx);
     this.handlinger.oppdater(fx); this.faste.oppdater(dt, straks); this.kabler.oppdater(fx); this.trader.oppdater(fx); finnInnhold(this.ting, this.kabler, this.trader); this.sol(fx); this.uhell.oppdater(fx); this.c.lys.fordel(dt); for (const t of this.ting.values()) t.view?.belys(this.c.lys.lys); this.lyd.update(); this.rom.oppdater(dt); { const s = this.rom.andel; if (s !== this.omgivelse && (Math.abs(Math.log((1.003 - s) / (1.003 - this.omgivelse))) > 0.9 || s === 0 || s === 1)) this.settOmgivelse(); } this.pl.innstilling.eksponering = this.rom.eksponering; this.fokus();

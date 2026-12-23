@@ -118,7 +118,8 @@ const WINKLER: Forsok = {
         { a: 'vent', til: { t: 'temp', obj: 'kokekolbe', op: '>', C: 99 }, maks: 1800 },
         { a: 'vent', s: 120 },
       ],
-      observer: 'Små bobler setter seg på glasset og stiger opp lenge før vannet koker: Gassen som var løst, drives ut. Til slutt koker det kraftig.',
+      observer: 'Små bobler setter seg på glasset og stiger opp lenge før vannet koker. Til slutt koker det kraftig.',
+      slutning: 'Så tidlig må boblene være gass som var løst i vannet. Dette vannet skal altså ha mindre oksygen, men hvor mye som er igjen, ser vi ikke.',
       ferdig: og({ t: 'plassert', obj: 'kokekolbe', i: 'plate' }, { t: 'temp', obj: 'kokekolbe', op: '>', C: 98 }),
       forvent: [
         { hva: 'Vannet koker', c: temp('kokekolbe', 98.5, 101) },
@@ -192,6 +193,7 @@ const WINKLER: Forsok = {
         { a: 'vent', s: 6, fart: 1 },
       ],
       observer: 'To milliliter vann renner over. Når luten kommer i, felles et hvitt stoff som straks blir gulbrunt.',
+      slutning: 'Stoffet ble brunt uten at vi tilsatte noe mer. Noe i vannet må ha oksidert det, og det passer med oksygenet vi leter etter.',
       ferdig: og(tilstand('prove1', 'kork', true), mer('prove1', 146), { t: 'pH', obj: 'prove1', op: '>', v: 12 }),
       forvent: [
         { hva: 'Løsningen er sterkt basisk', c: { t: 'pH', obj: 'prove1', op: '>', v: 12 } },
@@ -207,7 +209,8 @@ const WINKLER: Forsok = {
         { a: 'kamera', mot: ['prove1', 'prove2'], avstand: 0.4, vinkel: [4, 10] },
         { a: 'vent', s: 5, fart: 1 },
       ],
-      observer: 'I det kokte vannet er bunnfallet nesten hvitt, bare med et svakt gulbrunt skjær. Forskjellen er oksygenet.',
+      observer: 'I det kokte vannet er bunnfallet nesten hvitt, bare med et svakt gulbrunt skjær.',
+      slutning: 'Løsningene vi tilsatte, var de samme, så forskjellen må ligge i vannet. Det kokte har mye mindre oksygen, men ikke null, for helt hvitt er det ikke.',
       ferdig: og(tilstand('prove2', 'kork', true), mer('prove2', 146), { t: 'pH', obj: 'prove2', op: '>', v: 12 }),
       forvent: [
         { hva: 'Bunnfallet i det kokte vannet er mye lysere', c: { t: 'farge', obj: 'prove2', metningMax: 0.3, lyshetMin: 0.6 } },
@@ -223,7 +226,7 @@ const WINKLER: Forsok = {
         { a: 'rist', id: 'prove2', s: 20 },
         { a: 'vent', s: 120 },
       ],
-      observer: 'Det flokete bunnfallet synker, og væska over blir klar. Oksygenet fra vannet ligger nå i det brune stoffet på bunnen.',
+      observer: 'Det flokete bunnfallet synker, og væska over blir klar.',
       forvent: [
         { hva: 'Det er ikke mer oksygen igjen i vannet', c: og({ t: 'kons', obj: 'prove1', ref: 'aq:O2', op: '<', v: mgO2(0.3) }, { t: 'kons', obj: 'prove2', ref: 'aq:O2', op: '<', v: mgO2(0.3) }) },
         { hva: 'Hvert O₂-molekyl har gitt to MnO₂: omtrent 0,08 mmol i det luftede vannet', c: mol('prove1', 's:MnO2', 7.4e-5, 8.8e-5) },
@@ -280,6 +283,7 @@ const WINKLER: Forsok = {
         ...lesByretteVed('Sluttvolum, luftet vann', 11.2),
       ],
       observer: 'Den blå løsningen blekner og blir helt fargeløs med én dråpe.',
+      slutning: '11,65 mL − 0,25 mL = 11,40 mL er 0,1140 mmol tiosulfat. Fire slike ioner svarer til ett O₂, så det var 0,0285 mmol i 100 mL, altså 9,1 mg/L.',
       ferdig: AVBLA('kolbe1'),
       forvent: [
         { hva: 'Forbruket er 11,0 ± 0,5 mL', c: mol('kolbe1', 'aq:S4O6-2', 10.6 * 0.005e-3, 11.5 * 0.005e-3) },
@@ -302,6 +306,7 @@ const WINKLER: Forsok = {
         ...lesByretteVed('Sluttvolum, kokt vann', 13),
       ],
       observer: 'Allerede etter omtrent én milliliter er den blå fargen borte.',
+      slutning: '1,15 mL gir 0,9 mg/L, en tidel av det luftede vannet hadde. Litt kan ha kommet tilbake fra lufta, så kokingen drev trolig ut enda mer.',
       ferdig: og({ t: 'plassert', obj: 'kolbe2', i: 'byrette' }, { t: 'mol', obj: 'kolbe2', ref: 'aq:S4O6-2', op: '>', v: 1e-6 }, AVBLA('kolbe2')),
       forvent: [
         { hva: 'Forbruket er under en tredel av det for luftet vann', c: { t: 'mol', obj: 'kolbe2', ref: 'aq:S4O6-2', op: '<', v: 3.5 * 0.005e-3 } },
@@ -320,6 +325,12 @@ const WINKLER: Forsok = {
     'MnO₂(s) + 2I⁻(aq) + 4H⁺(aq) → Mn²⁺(aq) + I₂(aq) + 2H₂O(l)',
     'I₂(aq) + 2S₂O₃²⁻(aq) → 2I⁻(aq) + S₄O₆²⁻(aq)',
   ],
+  oppsummering: [
+    { funn: 'Bunnfallet ble brunt i det luftede vannet og nesten hvitt i det kokte.', slutning: 'Fargen viser hvor det er mest oksygen. For å få et tall måtte vi gjøre det brune om til jod, som lar seg titrere.' },
+    { funn: 'Luftet vann brukte 11,40 mL tiosulfat.', slutning: 'Når vi regner med plassen reagensene tok, blir det 9,2 mg/L. Det er akkurat så mye vann kan holde ved 19,5 °C, så det er mettet.' },
+    { funn: 'Kokt vann brukte 1,15 mL.', slutning: 'Det er 0,9 mg/L, langt under de 5–6 mg/L en ørret trenger. Flaskene så helt like ut fra starten, så oksygen må måles.' },
+  ],
+  svar: 'Luftet vann har 9,2 mg oksygen per liter og er mettet. Kokt vann har bare 0,9 mg/L, så varmen drev ut omtrent ni tideler av oksygenet.',
   sporsmal: [
     { q: 'Hvorfor må flaska være helt full?', a: '1 mL luft inneholder omtrent 0,28 mg oksygen, like mye som 31 mL mettet vann. Når du vender flaska, løser noe av det seg i vannet. Selv en liten luftlomme under korken gir derfor for høyt svar.' },
     { q: 'Hvorfor svarer 1 mol O₂ til 4 mol tiosulfat?', a: 'O₂ tar opp fire elektroner. Elektronene kommer til slutt fra tiosulfat, og hvert ion gir fra seg ett.' },
@@ -1783,6 +1794,7 @@ const OMKRYSTALLISERING: Forsok = {
         { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 84 }, maks: 1500 }, sett('plate', 'varme', 100), { a: 'rør', id: 'kolbe', s: 30 }, { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 92 }, fart: 6, maks: 240 }, les('sensor', 'Temperatur før filtrering'),
       ],
       observer: 'I kaldt vann skjer det nesten ingenting. Når løsningen blir varm, forsvinner de hvite krystallene, og bare sand ligger igjen på bunnen.',
+      slutning: 'Sanda løser seg ikke, og benzosyra gjør det bare i varmt vann. Saltet synes ikke, men er også løst, så filteret tar bare den ene urenheten.',
       ferdig: og({ t: 'temp', obj: 'kolbe', op: '>', C: 82 }, { t: 'mol', obj: 'kolbe', ref: 'aq:benzosyre', op: '>', v: 0.014 }),
       forvent: [
         { hva: 'All benzosyra er løst', c: { t: 'mol', obj: 'kolbe', ref: 's:benzosyre', op: '<', v: 1e-5 } },
@@ -1814,6 +1826,7 @@ const OMKRYSTALLISERING: Forsok = {
         { a: 'vent', til: { t: 'temp', obj: 'filtrat', op: '<', C: 34 }, maks: 6000 }, les('sensor', 'Temperatur etter kjøling på benken'),
       ],
       observer: 'Det glitrer i væska. De tynne, blanke flakene blir flere og flere mens løsningen kjøles, og til slutt fyller de hele kolben.',
+      slutning: 'Det kalde vannet har ikke plass til all benzosyra, så den kommer ut som fast stoff. Saltet er det derimot plass til, og det blir igjen i væska.',
       ferdig: og({ t: 'temp', obj: 'filtrat', op: '<', C: 40 }, { t: 'fast', obj: 'filtrat', sub: 'benzosyre', minG: 1.2 }),
       forvent: [{ hva: 'Over 1,3 g har krystallisert', c: { t: 'fast', obj: 'filtrat', sub: 'benzosyre', minG: 1.3 } }],
     },
@@ -1849,7 +1862,8 @@ const OMKRYSTALLISERING: Forsok = {
         sett('skap', 'dor', true), { a: 'løsne', id: 'produkt', til: [0.18, 0.04] }, sett('skap', 'dor', false), sett('skap', 'pa', false), { a: 'vent', s: 480 },
         { a: 'kamera', mot: ['vekt', 'produkt'], avstand: 0.55, vinkel: [4, 20] }, { a: 'plasser', id: 'produkt', i: 'vekt' }, { a: 'vent', s: 2, fart: 1 }, les('vekt', 'Urglass med tørt produkt'),
       ],
-      observer: 'Krystallene er tørre og lette, og de glitrer. Du har fått tilbake omtrent 1,7 g av de 2,00 g. Resten er løst i filtratet eller henger igjen i kolben og på papiret.',
+      observer: 'Krystallene er tørre og lette, og de glitrer. Du har fått tilbake omtrent 1,7 g av de 2,00 g.',
+      slutning: 'Utbyttet er 1,69/2,00 = 85 %. Resten er løst i filtratet eller henger igjen i utstyret, men om det vi har, er rent, kan vekta ikke si.',
       ferdig: og({ t: 'plassert', obj: 'produkt', i: 'vekt' }, { t: 'fast', obj: 'produkt', sub: 'benzosyre', minG: 1.2 }, { t: 'volum', obj: 'produkt', op: '<', mL: 0.01 }),
       forvent: [
         // 80 mL vann på 5 °C holder 0,14 g, filteret tar 0,05–0,2 g, og 0,05–0,1 g henger igjen på glass og papir
@@ -1868,6 +1882,7 @@ const OMKRYSTALLISERING: Forsok = {
         ...['ror1', 'ror2'].map((til): Action => ({ a: 'tilsett', til, hva: { sub: 'AgNO3', M: 0.1, drops: 3 }, metode: 'dråpeteller' })), { a: 'rist', id: 'ror1', s: 2 }, { a: 'vent', s: 5, fart: 1 },
       ],
       observer: 'Filtratet blir melkehvitt av sølvklorid. I produktet er det nesten ikke klorid, og vannet er klart. Noen benzosyrekrystaller flyter rundt.',
+      slutning: 'Saltet ble altså med filtratet, slik det skulle. Prøven svarer bare på klorid, så andre urenheter må vi finne på en annen måte.',
       ferdig: og(hendt('felling:AgCl', 'ror1'), { t: 'mol', obj: 'ror2', ref: 'aq:NO3-', op: '>', v: 5e-6 }),
       forvent: [
         { hva: 'Filtratet inneholder klorid', c: { t: 'fast', obj: 'ror1', sub: 'AgCl', minG: 1e-3 } },
@@ -1899,6 +1914,7 @@ const OMKRYSTALLISERING: Forsok = {
         sett('apparat', 'kjor', true), { a: 'vent', til: { t: 'tilstand', obj: 'kap1', felt: 'smeltSlutt', min: 100 }, fart: 20, maks: 1200 }, { a: 'vent', s: 5, fart: 1 },
       ],
       observer: 'Blandingen synker sammen først, flere grader før det rene stoffet. Det rene produktet holder seg uendret helt til 122 °C, og så smelter alt nesten på én gang.',
+      slutning: '5 % av et fremmed stoff ga 9 °C tidligere start og et bredt område. Vårt produkt smeltet på en halv grad, så det kan ikke ha mye av noe slikt i seg.',
       ferdig: og({ t: 'tilstand', obj: 'kap1', felt: 'smeltSlutt', min: 100 }, { t: 'tilstand', obj: 'kap2', felt: 'smeltSlutt', min: 100 }),
       forvent: [
         { hva: 'Det rene produktet smelter mellom 121 og 124 °C', c: og(felt('kap1', 'smeltStart', 121, 123.5), felt('kap1', 'smeltSlutt', 121.5, 124.5)) },
@@ -1914,6 +1930,12 @@ const OMKRYSTALLISERING: Forsok = {
     'Regn på det siste tallet: 5,0 g salisylsyre er 36,2 mmol. I 95 g benzosyre blir det 0,381 mol/kg. Når alt er smeltet, er smeltepunktet senket med ΔT = K · b = 8,8 K · kg/mol · 0,381 mol/kg = 3,4 °C. Vi leste av 4,2 °C.',
   ],
   ligninger: ['C₆H₅COOH(s) ⇌ C₆H₅COOH(aq)', 'C₆H₅COOH(s) → C₆H₅COOH(l)', 'Ag⁺(aq) + Cl⁻(aq) → AgCl(s)'],
+  svar: 'Benzosyra ble ren: Den smelter innenfor en halv grad ved 123 °C og har nesten ikke klorid. Det kostet 15 % av stoffet, for utbyttet var 85 %.',
+  oppsummering: [
+    { funn: 'Vi fikk tilbake 1,69 g av 2,00 g.', slutning: 'Litt blir alltid igjen i vannet, også når det er iskaldt. Mindre vann ville gitt mer, men da krystalliserer det lettere i trakta.' },
+    { funn: 'Sanda ble igjen i filteret, og kloridet havnet i filtratet.', slutning: 'De to urenhetene ble fjernet hver på sin måte: den ene fordi den ikke løser seg, den andre fordi den løser seg godt også i kulda.' },
+    { funn: 'Produktet smeltet fra 122,8 til 123,3 °C, og blandingen fra 113,8 til 119,1 °C.', slutning: 'Et smalt område nær tabellverdien, 122,4 °C, tyder på et rent stoff. Uten blandingen ville vi ikke visst hvor mye 5 % betyr.' },
+  ],
   sporsmal: [
     { q: 'Hvorfor skal løsningen kjøle seg langsomt?', a: 'Da vokser det store krystaller som stenger urenhetene ute. Kjøler du fort, får du mange små krystaller med urent vann mellom seg.' },
     { q: 'Hvorfor senker ikke sand og salt smeltepunktet, når salisylsyre gjør det?', a: 'Bare stoffer som løser seg i smelta, senker smeltepunktet. Sand og salt løser seg ikke i smeltet benzosyre.' },
@@ -2009,7 +2031,8 @@ const TLC: Forsok = {
         { a: 'rør', id: 'morter', s: 10 }, { a: 'hell', fra: 'morter', til: 'glass' },
         { a: 'tilsett', til: 'sylinder', hva: { sub: 'etanol', pst: 96, mL: 10 } }, { a: 'hell', fra: 'sylinder', til: 'glass' }, { a: 'rør', id: 'glass', s: 60 },
       ],
-      observer: 'Etanolen blir blakket. Virkestoffene løser seg, men fyllstoffet gjør det ikke.',
+      observer: 'Etanolen blir blakket.',
+      slutning: 'Noe i tabletten løser seg ikke, og det er fyllstoffet. Vi regner med at virkestoffene er i etanolen, men det får vi først vite på plata.',
       ferdig: og({ t: 'volum', obj: 'glass', op: '>', mL: 8 }, { t: 'mol', obj: 'glass', ref: 'aq:paracetamol', op: '>', v: 0.0006 }),
       forvent: [
         { hva: 'Paracetamolen og koffeinet er løst', c: og(mol('glass', 'aq:paracetamol', 0.00078, 0.00084), mol('glass', 'aq:koffein', 0.000078, 0.000085)) },
@@ -2065,6 +2088,7 @@ const TLC: Forsok = {
         { a: 'vent', s: 240, fart: 30 }, { a: 'plasser', id: 'tlc', i: 'lampe', slot: 'under' }, sett('lampe', 'pa', true), { a: 'kamera', mot: 'lampe', avstand: 0.26, vinkel: [-14, 50] }, { a: 'vent', s: 4, fart: 1 }, { a: 'test', verktoy: 'blyant', i: 'tlc' }, { a: 'vent', s: 2, fart: 1 },
       ],
       observer: 'Plata lyser grønt, og flekkene er mørke. Prøven har to flekker: en stor i samme høyde som paracetamol og en svak i samme høyde som koffein. Det er ingenting i høyde med acetylsalisylsyre.',
+      slutning: 'Lik høyde på samme plate tyder på likt stoff: paracetamol og koffein. En koffeinflekk på 3 µg synes, så acetylsalisylsyre ville vi trolig ha sett.',
       ferdig: og({ t: 'plassert', obj: 'tlc', i: 'lampe' }, tilstand('lampe', 'pa', true)),
       forvent: [{ hva: 'Lampa står på 254 nm', c: tilstand('lampe', 'nm', '254') }],
     },
@@ -2072,6 +2096,7 @@ const TLC: Forsok = {
       tekst: 'Slå av lampa. Mål avstanden fra startlinja til midten av hver flekk, og regn ut Rf.',
       handlinger: [sett('lampe', 'pa', false), { a: 'løsne', id: 'tlc', til: [-0.08, 0.1] }, { a: 'kamera', mot: 'tlc', avstand: 0.3, vinkel: [0, 55] }, { a: 'test', verktoy: 'linjal', i: 'tlc' }, { a: 'vent', s: 2, fart: 1 }],
       observer: 'Acetylsalisylsyre har gått omtrent 2,4 cm, paracetamol 1,3 cm og koffein 0,45 cm.',
+      slutning: 'Rf blir 0,44, 0,24 og 0,08. De tre kjente stoffene er lette å skille fra hverandre, men et fjerde stoff kan ha samme verdi som ett av dem.',
       ferdig: tilstand('lampe', 'pa', false),
     },
   ],
@@ -2082,6 +2107,12 @@ const TLC: Forsok = {
     'Hvor lite er det som skal til? 2 µL av en løsning med 12,5 mg/mL er 25 µg paracetamol. Koffeinflekken kommer av bare 3 µg.',
   ],
   ligninger: ['Rf = avstand stoff / avstand front'],
+  oppsummering: [
+    { funn: 'Prøven ga to flekker, i høyde med paracetamol og koffein.', slutning: 'Det er minst to stoffer som tar opp UV-lys i tabletten. Høyden peker på hvilke, men er ikke noe endelig bevis.' },
+    { funn: 'Prøven hadde ingen flekk ved Rf 0,44.', slutning: 'Det er lettere å utelukke et stoff enn å bevise det: Acetylsalisylsyre måtte ha havnet akkurat der.' },
+    { funn: 'Paracetamolflekken var stor, og koffeinflekken svak.', slutning: 'Det tyder på at tabletten har mest paracetamol. Hvor mye det er, kan vi ikke lese av størrelsen.' },
+  ],
+  svar: 'Tabletten inneholder trolig paracetamol og koffein, og ikke acetylsalisylsyre. En ny plate med et annet løpemiddel ville gjort oss sikrere.',
   sporsmal: [
     { q: 'Hvorfor tegner vi startlinja med blyant og ikke med penn?', a: 'Grafitt løser seg ikke. Blekk er en blanding av fargestoffer som ville fulgt med løpemiddelet oppover og ødelagt resultatet.' },
     { q: 'Hvorfor vandrer paracetamol kortere enn acetylsalisylsyre her?', a: 'Paracetamol har både en OH-gruppe og en NH-gruppe som gir hydrogen til hydrogenbindinger med silikagelen. Det binder seg sterkere til plata.' },
@@ -2247,7 +2278,7 @@ const ANODISERING: Forsok = {
         { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'kamera', mot: ['al', 'blank'], avstand: 0.3, vinkel: [0, 50] }, { a: 'tørk', id: 'al', gni: true }, { a: 'vent', s: 4, fart: 1 },
       ],
       observer: 'Vannet blir nesten ikke farget, og fargen lar seg ikke gni av.',
-      slutning: 'Fargen slipper verken ut i vannet eller av på papiret, så porene er trolig tettet. En farget strimmel som ikke var kokt, ville gjort oss sikrere.',
+      slutning: 'Det tyder på at porene er tettet med fargestoffet inni. En anodisert strimmel som var farget, men ikke kokt, ville gjort oss sikrere.',
       ferdig: felt('al', 'eloks.tett', 0.85),
       forvent: [
         { hva: 'Porene er tettet', c: felt('al', 'eloks.tett', 0.9) },

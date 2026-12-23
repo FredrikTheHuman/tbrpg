@@ -24,7 +24,7 @@ const START: Action[] = [
   { a: 'ta-fram', type: 'begerglass', id: 'beger2', storrelse: '100', at: [0.15, 0.05] },
 ];
 
-const las = new Lasteskjerm($('#lasting')), framdrift = (del: 'program' | 'tegn', andel: number, igang?: boolean) => las.meld(del, andel, igang);
+const las = new Lasteskjerm($('#lasting')), framdrift = (del: 'bygg' | 'program' | 'tegn', andel: number, igang?: boolean) => las.meld(del, andel, igang);
 
 async function start() {
   // Når alle filene er hentet, settes rommet sammen i ett strekk.
@@ -57,7 +57,7 @@ async function start() {
   let lagretT = -1; const lagre = () => { if (ren || runner.modus !== null || world.t === lagretT) return; lagretT = world.t; try { localStorage.setItem(BENK, world.serialize()); } catch { /* fullt eller privat modus */ } };
   setInterval(lagre, 8000); addEventListener('pagehide', lagre); document.addEventListener('visibilitychange', () => { if (document.hidden) lagre(); });
 
-  lab.fokusTil('benk', { straks: true }); las.meld('bygg', 1); await lab.varmOpp(sok.has('varm'), framdrift);
+  lab.fokusTil('benk', { straks: true }); await lab.varmOpp(sok.has('varm'), framdrift);
 
   // Forsøk som må ses i mørke, slukker lyset selv mens de vises, og tenner det igjen etterpå.
   let morkt = false; const rommet = () => { if (runner.morkt === morkt) return; morkt = !morkt; const m = morkt || ui.inn.tema === 'mørk'; ui.rot.dataset.tema = m ? 'mørk' : 'dag'; lab.settModus(m ? 'mørkt' : 'dag', 1.6); };

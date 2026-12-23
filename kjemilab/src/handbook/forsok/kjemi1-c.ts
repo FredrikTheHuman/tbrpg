@@ -146,7 +146,7 @@ const BUTAN: Forsok = {
   ],
   ligninger: ['C₄H₁₀(l) → C₄H₁₀(g)', 'pV = nRT', 'p(C₄H₁₀) = p(luft) − p(H₂O)'],
   oppsummering: [
-    { funn: '0,55 g gass fylte 230 mL over vann.', slutning: 'Vanndampen står for 23 av de 1013 hPa, så butanen har 990 hPa. Det gir 9,35 mmol. Glemmer vi dampen, blir M over 2 % for lav.' },
+    { funn: '0,55 g gass fylte 230 mL over vann.', slutning: 'Vanndampen står for 23 av de 1013 hPa, så butanen har bare 990 hPa. Glemmer vi dampen, blir M over 2 % for lav.' },
     { funn: 'Tre målinger ga 58,8, 57,6 og 58,8 g/mol.', slutning: 'Snittet er 58,4 g/mol. Ren propan, med 44,1 g/mol, er utelukket, men butan og isobutan veier like mye og kan ikke skilles.' },
   ],
   svar: 'Den molare massen er 58 g/mol, med en usikkerhet på omtrent 1 g/mol. Det passer med C₄H₁₀, som har 58,1 g/mol.',
@@ -381,7 +381,7 @@ const GRAVIMETRI: Forsok = {
         { a: 'vent', s: 10 },
       ],
       observer: 'Bunnfallet har samlet seg på bunnen, og væsken over er klar. Dråpene gir ingen ny blakking.',
-      slutning: 'Bariumionene vi dryppet i, fant ikke noe sulfat. Alt sulfatet ligger altså i bunnfallet, og ingenting blir borte med filtratet.',
+      slutning: 'Bariumionene vi dryppet i, fant ikke noe sulfat å reagere med. Alt sulfatet ligger altså i bunnfallet, så nå gjelder det bare å få med seg hvert korn.',
       ferdig: og({ t: 'fast', obj: 'glass', sub: 'BaSO4', minG: 1.1 }, { t: 'mol', obj: 'glass', ref: 'aq:Ba+2', op: '>', v: 5.15e-4 }),
       forvent: [
         { hva: 'Temperaturen har holdt seg på 80–92 °C', c: temp('glass', 80, 92) },
@@ -858,7 +858,7 @@ const SALMIAKK: Forsok = {
   oppsummering: [
     { funn: 'Med metylrødt trengtes det 28,05 mL saltsyre.', slutning: 'Målekolben hadde 0,112 mol/L, og salmiakken var fortynnet 50 ganger. I flaska er det 5,61 mol/L, og det er 10,0 %.' },
     { funn: 'Fenolftalein bleknet over flere milliliter og var borte ved 26,70 mL.', slutning: 'Det gir 9,5 %, og like galt hver gang. En feil indikator retter vi ikke opp med flere paralleller.' },
-    { funn: 'Kurven var brattest ved 27,8 mL, litt før den raske titreringen.', slutning: 'Mens vi noterte pH, sto prøven åpen og ble rørt. Det passer med at 1–2 % av ammoniakken fordampet.' },
+    { funn: 'Kurven var brattest mellom 27,7 og 27,9 mL, men den raske titreringen ga 28,05 mL.', slutning: 'Mens vi noterte pH, sto prøven åpen og ble rørt. Det passer med at 1–2 % av ammoniakken fordampet.' },
   ],
   svar: 'Salmiakken inneholder 10,0 % ammoniakk. Vi må bruke metylrødt, fordi ammonium er en svak syre og pH derfor er omtrent 5,3 når all ammoniakken er brukt opp.',
   sporsmal: [
@@ -1421,7 +1421,7 @@ const TEMPERATUR: Forsok = {
         { a: 'kamera', mot: ['tioflaske', 'k1', 'avfall', 'klokke'], vinkel: [4, 24] },
       ],
       observer: 'Avfallsglasset er gulhvitt av svovel. Den stikkende lukta er borte.',
-      slutning: 'De fire punktene ligger på en rett linje, slik Arrhenius fant. Stigningstallet er −6,88 · 10³ K, og ganger vi med R, får vi Ea = 57 kJ/mol.',
+      slutning: 'De fire punktene ligger på en rett linje, slik Arrhenius fant. Stigningstallet −Ea/R er −6,88 · 10³ K, og det gir Ea = 57 kJ/mol.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'k4', op: '<', mL: 5 }, { t: 'mol', obj: 'avfall', ref: 's:S', op: '>', v: 5e-4 }] },
       forvent: [
         { hva: 'Avfallet er fortsatt basisk, så svoveldioksidet er bundet som sulfitt', c: pH('avfall', 9, 12) },

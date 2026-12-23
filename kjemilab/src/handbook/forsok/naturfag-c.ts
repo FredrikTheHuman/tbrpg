@@ -1123,7 +1123,8 @@ const AMYLASE: Forsok = {
         { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), drypp('ror2', prove(0)),
         { a: 'kamera', mot: 'brett', avstand: 0.34, vinkel: [2, 48] }, vent(2),
       ],
-      observer: 'Jodet er brunt. Dråpen fra rør 2 blir blåsvart i samme øyeblikk. Det er fortsatt mye stivelse.',
+      observer: 'Jodet er brunt. Dråpen fra rør 2 blir blåsvart i samme øyeblikk.',
+      slutning: 'Enzymet har ikke rukket å gjøre noe ennå, så det er mye stivelse her. Når en prøve ikke lenger blir mørk, vet vi at stivelsen er brukt opp.',
       ferdig: og({ t: 'volum', obj: 'ror2', op: '>', mL: 7 }, svart(prove(0))),
       forvent: [
         { hva: 'Den første prøven er blåsvart', c: svart(prove(0)) },
@@ -1141,7 +1142,8 @@ const AMYLASE: Forsok = {
         ...[1, 2, 3, 4, 5].flatMap((i): Action[] => [etter(60 * i - 1), drypp('ror2', prove(i)), vent(1), ...(i < 5 ? [{ a: 'skyll', id: 'drapeteller', over: 'avfall' } as Action] : [])]),
         { a: 'kamera', mot: 'brett', avstand: 0.32, vinkel: [2, 52] }, vent(1),
       ],
-      observer: 'De første prøvene blir blåsvarte, og så blir de mørkt rødbrune når kjedene er blitt korte. Etter fire–fem minutter blir jodet bare gulbrunt og litt tynnere. Da er stivelsen i rør 2 borte.',
+      observer: 'De første prøvene blir blåsvarte, og så blir de mørkt rødbrune. Etter fire–fem minutter blir jodet bare gulbrunt og litt tynnere.',
+      slutning: 'Fargen endret seg litt etter litt, så kjedene blir klippet kortere og kortere. Når jodet beholder sin egen farge, er det ikke stivelse igjen i rør 2.',
       ferdig: og(gult(prove(5)), viser('klokke', 280), { t: 'mol', obj: 'ror2', ref: 'aq:stivelse', op: '<', v: 1e-5 }),
       forvent: [
         { hva: 'Etter 1 og 2 min: blåsvart', c: og(svart(prove(1)), svart(prove(2))) },
@@ -1156,7 +1158,8 @@ const AMYLASE: Forsok = {
         { a: 'kamera', mot: 'rorstativ', avstand: 0.45, vinkel: [2, 12] },
         ...['ror2', 'ror4', 'ror5', 'ror6'].map(tilStativ), ...['ror2', 'ror4', 'ror5', 'ror6'].flatMap(JOD_I), vent(2),
       ],
-      observer: 'Bare rør 2, med pH 7, er gult. Rør 5 (pH 4) og rør 6 (pH 10) er blåsvarte, akkurat som rør 4 uten enzym. Enzymet virker dårlig når det er for surt eller for basisk.',
+      observer: 'Bare rør 2, med pH 7, er gult. Rør 5 (pH 4) og rør 6 (pH 10) er blåsvarte, akkurat som rør 4 uten enzym.',
+      slutning: 'Uten enzym skjer det ingenting, så det er enzymet som spalter stivelsen. Av de tre pH-verdiene vi prøvde, er 7 den eneste som passer det godt.',
       ferdig: og(gult('ror2'), svart('ror4'), svart('ror5'), svart('ror6')),
       forvent: [
         { hva: 'pH 7: gult', c: gult('ror2') },
@@ -1177,6 +1180,7 @@ const AMYLASE: Forsok = {
         { a: 'kamera', mot: ['bad37', 'brett'], avstand: 0.6, vinkel: [2, 32] }, vent(2),
       ],
       observer: 'Begge prøvene er blåsvarte. Verken det kalde eller det varme enzymet har klart jobben. Men er det av samme grunn?',
+      slutning: 'Vi vet bare at det er stivelse igjen i begge. Enzymet kan være tregt eller ødelagt, og det finner vi ut når begge rørene får 37 °C.',
       ferdig: og({ t: 'plassert', obj: 'ror1', i: 'bad37' }, { t: 'plassert', obj: 'ror3', i: 'bad37' }),
       forvent: [
         { hva: 'Prøven fra isvann er blåsvart', c: svart(FRA_IS) },
@@ -1192,7 +1196,8 @@ const AMYLASE: Forsok = {
         etter(360), { a: 'kamera', mot: 'rorstativ', avstand: 0.45, vinkel: [2, 12] },
         tilStativ('ror1'), tilStativ('ror3'), ...JOD_I('ror1'), ...JOD_I('ror3'), vent(2),
       ],
-      observer: 'Røret som sto i isvann, er nå gult som rør 2. Enzymet begynte å arbeide så snart det ble varmt. Røret som sto på 80 °C, er fortsatt blåsvart som rør 4. Det enzymet er ødelagt og kommer aldri i gang igjen.',
+      observer: 'Røret som sto i isvann, er nå gult som rør 2. Røret som sto på 80 °C, er fortsatt blåsvart som rør 4.',
+      slutning: 'Kulden hadde bare bremset enzymet, for i varmen gjorde det jobben. Varmen på 80 °C ødela det, og da hjelper det ikke å kjøle det ned.',
       ferdig: og(gult('ror1'), svart('ror3')),
       forvent: [
         { hva: 'Fra isvann til 37 °C: gult', c: gult('ror1') },
@@ -1207,6 +1212,12 @@ const AMYLASE: Forsok = {
     'Hver glukoseenhet i stivelsen veier 162 g/mol: 0,050 g / 162 g/mol = 0,31 mmol. To enheter gir én maltose, altså 0,15 mmol · 342 g/mol = 0,053 g maltose. Massen er blitt litt større fordi det bygges inn ett vannmolekyl for hver maltose.',
   ],
   ligninger: ['2C₆H₁₀O₅(aq) + H₂O(l) → C₁₂H₂₂O₁₁(aq)'],
+  oppsummering: [
+    { funn: 'Ved 37 °C og pH 7 var stivelsen borte etter fire–fem minutter.', slutning: 'Amylase klipper stivelse til biter som er for korte for jodet. Jodprøven viser at stivelsen er borte, men ikke hva den er blitt til.' },
+    { funn: 'Ved pH 4 og pH 10 var rørene fortsatt blåsvarte.', slutning: 'Enzymet i spytt passer til munnen, der pH er rundt 7. Vil vi vite nøyaktig hva som er best, må vi prøve flere verdier.' },
+    { funn: 'Etter isvann kom enzymet i gang igjen, men ikke etter 80 °C.', slutning: 'To rør kan se like ut av helt forskjellig grunn. Først da vi ga dem samme temperatur, så vi hvilket enzym som var ødelagt.' },
+  ],
+  svar: 'Amylase klipper opp stivelse på noen minutter, og av det vi prøvde, gikk det best ved 37 °C og pH 7. Kulde gjør enzymet tregt, og 80 °C ødelegger det for godt.',
   sporsmal: [
     { q: 'Hva er vitsen med rør 4, som ikke fikk enzym?', a: 'Det viser at stivelsen ikke forsvinner av seg selv når den står i varmt vann. Uten kontrollen kunne vi ikke vært sikre på at det var enzymet som gjorde jobben.' },
     { q: 'Hvorfor virker det kalde enzymet igjen når det blir varmt, men ikke det som har stått på 80 °C?', a: 'I kulde har molekylene bare lite fart, så de støter sjelden sammen. Formen på enzymet er hel. På 80 °C folder proteinet seg ut, og det finner ikke tilbake til den riktige formen. Vi sier at enzymet er denaturert. Det samme skjer med eggehvite i stekepanna.' },
@@ -1335,6 +1346,7 @@ const FOTOSYNTESE: Forsok = {
         { a: 'plasser', id: 'elektrode', i: 'kolbe' }, vent(12), les('meter', 'pH med kullsyre'), { a: 'løsne', id: 'elektrode', til: [0.53, 0.14] },
       ],
       observer: 'Fargen går fra blå via grønn til gul, og pH synker til omtrent 6,2.',
+      slutning: 'Gult betyr altså mye karbondioksid i vannet. Tar planten opp gassen, skal fargen gå motsatt vei, mot blått.',
       ferdig: og(gul('kolbe'), { t: 'kons', obj: 'kolbe', ref: 'aq:CO2', op: '>', v: 5e-4 }),
       forvent: [
         { hva: 'pH er 6,0–6,4', c: pH('kolbe', 6, 6.4) },
@@ -1369,7 +1381,8 @@ const FOTOSYNTESE: Forsok = {
         { a: 'kamera', mot: 'ror1', avstand: 0.34, vinkel: [0, 6] },
         { a: 'vent', s: 890 }, vent(4),
       ],
-      observer: 'Det kommer små bobler fra stilken på hornbladet i rør 1. Det er oksygen. Vannet er fortsatt gult. I rør 2 skjer det ingenting.',
+      observer: 'Det kommer små bobler fra stilken på hornbladet i rør 1. Vannet er fortsatt gult. I rør 2 skjer det ingenting.',
+      slutning: 'Boblene kommer fra planten, for lyset alene gir ingen. De er trolig oksygen fra fotosyntesen, men det har vi ikke prøvd.',
       ferdig: og({ t: 'tilstand', obj: 'lampe', felt: 'pa', verdi: true }, { t: 'plassert', obj: 'folie3', i: 'ror3' }, { t: 'plassert', obj: 'folie4', i: 'ror4' }, viser('klokke', 800)),
       forvent: [
         { hva: 'Hornbladet i lys lager bobler', c: felt('kvist1', 'bobler', 1) },
@@ -1384,6 +1397,7 @@ const FOTOSYNTESE: Forsok = {
         { a: 'vent', til: viser('klokke', 3600), maks: 1000 }, vent(2), { a: 'vent', til: viser('klokke', 4500), maks: 1000 }, vent(1),
       ],
       observer: 'Rør 1 blir gulgrønt, så grønt etter omtrent 40 minutter, og blått etter litt over en time. Rør 2 er fortsatt gult.',
+      slutning: 'Karbondioksidet i rør 1 er nesten brukt opp. Rør 2 fikk like mye lys og er like gult, så det må være planten som har tatt det.',
       ferdig: og(blaa('ror1'), viser('klokke', 4000)),
       forvent: [
         { hva: 'Rør 1 er blitt blått', c: blaa('ror1') },
@@ -1397,6 +1411,7 @@ const FOTOSYNTESE: Forsok = {
         { a: 'løsne', id: 'folie3', til: PLASS.folie3 }, { a: 'løsne', id: 'folie4', til: PLASS.folie4 }, SE_ROR, vent(3),
       ],
       observer: 'Rør 1 (lys og plante) er blått. Rør 2 (lys uten plante) og rør 3 (mørke og plante) er gule. Rør 4 begynte som blått, men er blitt grønt i mørket.',
+      slutning: 'Rør 3 viser at planten trenger lys for å ta opp karbondioksid. I rør 4 ble vannet surere, så i mørket gir den fra seg karbondioksid i stedet.',
       ferdig: og({ t: 'tilstand', obj: 'lampe', felt: 'pa', verdi: false }, gronn('ror4')),
       forvent: [
         { hva: 'Lys og plante: blått', c: blaa('ror1') },
@@ -1412,6 +1427,7 @@ const FOTOSYNTESE: Forsok = {
         ...FOTORIGG.flatMap(({ id, plante, propp }): Action[] => [{ a: 'løsne', id: propp, til: PLASS[propp] }, ...(plante ? [{ a: 'løsne', id: plante, til: PLASS[plante] } as Action] : []), ...malRor(id)]),
       ],
       observer: 'pH er høyest i rør 1, omtrent 7,6. Rør 2 og rør 3 ligger på 6,3, og rør 4 er på 6,9.',
+      slutning: 'I lys steg pH fra 6,2 til 7,6, og i mørke falt den bare fra 7,5 til 6,9. Fotosyntesen går altså mye fortere enn celleåndingen når det er lyst.',
       ferdig: { t: 'plassert', obj: 'elektrode', i: 'ror4' },
       forvent: [
         { hva: 'Rør 1: pH 7,4–8,0', c: pH('ror1', 7.4, 8) },
@@ -1432,6 +1448,11 @@ const FOTOSYNTESE: Forsok = {
     'C₆H₁₂O₆(aq) + 6O₂(aq) → 6CO₂(aq) + 6H₂O(l)',
     'CO₂(aq) + H₂O(l) ⇌ HCO₃⁻(aq) + H⁺(aq)',
   ],
+  oppsummering: [
+    { funn: 'I lys gjorde planten gult vann blått. Uten plante skjedde det ingenting.', slutning: 'Vannet ble mindre surt fordi planten tok opp karbondioksid. Det er dette den lager sukker av.' },
+    { funn: 'I mørke ble gult vann ikke blått, og blått vann ble grønt.', slutning: 'Uten lys er det bare celleånding. Den foregår nok i lys også, men der ser vi den ikke fordi fotosyntesen bruker mer enn den lager.' },
+  ],
+  svar: 'I lys tar vannplanten opp mer karbondioksid enn den lager. I mørke er det omvendt, for da ånder den bare, og karbondioksidet gjør vannet surere.',
   sporsmal: [
     { q: 'Hvorfor har vi med et rør uten plante?', a: 'Det viser at lyset alene ikke endrer fargen. Uten den kontrollen kunne vi ikke vært sikre på at det var planten som gjorde det.' },
     { q: 'Hva skjer med karbonet planten tar opp?', a: 'Det blir bygd inn i sukker, og videre i cellulose og andre stoffer i planten.' },
@@ -1545,6 +1566,7 @@ const ENERGI_MAT: Forsok = {
       tips: 'Det tar 10–20 sekunder før nøtta tar fyr. Alt som brenner før holderen er på plass under kolben, er varme du mister.',
       handlinger: brennUt('nott', 'Nøtt'),
       observer: 'Nøtta brenner med gul flamme i omtrent tre minutter, og det legger seg svart sot under kolben. Vannet blir rundt 20 grader varmere.',
+      slutning: 'Energien i nøtta er blitt til varme, og noe av den havnet i vannet. Sota viser at ikke alt brant helt opp, så litt energi er igjen der.',
       ferdig: og(temp('kolbe', 35, 55), { t: 'tilstand', obj: 'nott', felt: 'tent', verdi: false }),
       forvent: [
         { hva: 'Vannet er 18–28 grader varmere', c: temp('kolbe', 38, 48) },
@@ -1556,6 +1578,7 @@ const ENERGI_MAT: Forsok = {
       tekst: 'Vent til holderen er kald, og vei den igjen. Forskjellen er det som har brent.',
       handlinger: [TIL_BRENNPLASS, { a: 'vent', s: 60 }, ...veiMat('Nøtt', 'etter')],
       observer: 'Det er igjen en svart klump på omtrent 0,05 g. Altså har 0,45 g av nøtta brent.',
+      slutning: 'Vannet fikk 50 g · 4,18 J/(g · K) · 20,2 K = 4,2 kJ fra 0,45 g nøtt. Det er 9,4 kJ/g, og regnet per gram kan vi sammenlikne ulik mat.',
       ferdig: { t: 'plassert', obj: 'holder', i: 'vekt' },
       forvent: [{ hva: 'Holderen med resten av nøtta veier 6,25 g', c: viser('vekt', 6.23, 6.28) }],
     },
@@ -1575,6 +1598,7 @@ const ENERGI_MAT: Forsok = {
       tekst: 'Tenn flaket, og skyv det inn under kolben. Les av den høyeste temperaturen, og vei holderen når den er kald.',
       handlinger: [...brennUt('flak', 'Potetgull'), TIL_BRENNPLASS, { a: 'vent', s: 60 }, ...veiMat('Potetgull', 'etter')],
       observer: 'Potetgullet tar fyr med en gang og brenner med stor flamme. Det meste av varmen slår opp langs sidene av kolben. Vannet blir varmere enn med nøtta, men så har det også brent mer mat.',
+      slutning: 'Vannet ble 40,8 grader varmere, men da hadde 1,53 g brent. Det gir 5,6 kJ/g, så det er nøtta som gir mest for hvert gram.',
       ferdig: og(temp('kolbe', 40, 90), { t: 'tilstand', obj: 'flak', felt: 'tent', verdi: false }),
       forvent: [{ hva: 'Det meste av flaket har brent', c: felt('flak', 'brenselG', 0, 0.06) }],
     },
@@ -1587,6 +1611,11 @@ const ENERGI_MAT: Forsok = {
     'Andre som har gjort forsøket med en peanøtt, har fått 11–12 kJ/g når de satte en skjerm rundt flammen. Det er omtrent halvparten av tallet på posen.',
   ],
   ligninger: ['C₅₇H₁₀₄O₆(l) + 80O₂(g) → 57CO₂(g) + 52H₂O(g)'],
+  oppsummering: [
+    { funn: 'Nøtta ga 9,4 kJ/g, og potetgullet ga 5,6 kJ/g.', slutning: 'Posene viser den samme rekkefølgen. Det passer med at nøtta har mest fett, men fettet målte vi ikke selv.' },
+    { funn: 'På posene står det 24,6 og 20,9 kJ/g.', slutning: 'Vannet fikk bare 38 % og 27 % av energien. Tapet var ulikt, så forskjellen på nøtt og potetgull ser større ut hos oss enn den er.' },
+  ],
+  svar: 'Vi målte 9,4 kJ/g i nøtta og 5,6 kJ/g i potetgullet. Det er under halvparten av det som står på posene, for mye av varmen går forbi kolben og ut i rommet.',
   sporsmal: [
     { q: 'Hvorfor blir svaret lavere enn det som står på pakken?', a: 'Mye av varmen går til lufta og glasset. Sota viser dessuten at forbrenningen ikke er fullstendig: Karbonet i sota kunne ha brent og gitt mer varme.' },
     { q: 'Hvordan kan du få et bedre resultat?', a: 'Sett en skjerm av folie rundt flammen, ha lokk på kolben, og sørg for at det er kort vei fra flammen til glasset.' },

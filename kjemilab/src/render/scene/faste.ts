@@ -8,10 +8,11 @@
  */
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
 import { ANCHORS, MODELL_INFO } from '../../lab/anchors.ts';
+import { utstyr } from '../../lab/catalog.ts';
 import { profileRadius } from '../../lab/profiles.ts';
 import type { ObjId } from '../../lab/types.ts';
 import { klem, type Ctx } from './felles.ts';
-import { fordelUtlop, HENGENDE, KRANER, legg, sirkel, utenfor, UTLOP, type Brenner, type Ende3, type Hinder2, type Linje, type P2, type P3 } from './legging.ts';
+import { fordelUtlop, HENGENDE, KRANER, LAV, legg, sirkel, utenfor, UTLOP, type Brenner, type Ende3, type Hinder2, type Linje, type P2, type P3 } from './legging.ts';
 import type { Ting } from './ting.ts';
 
 /** Rød gummislange 13 mm og rund nettledning 6,4 mm. `enkel` er delingen på de laveste nivåene. */
@@ -60,12 +61,15 @@ class Ror {
 type Slag = keyof typeof SLAG;
 interface Fast extends Linje { id: ObjId; slag: Slag; utlop?: number; ende: Ende3; /** Der festet var da veien ble regnet ut. */ fra: P3; mal: Vector3[]; naa: Vector3[]; vist: Vector3[]; ror: Ror; mesh: Mesh; rolig: boolean; forbi: boolean; lavt: number; tid: number; fro: number; punkter: Vector3[] }
 
+/** Glass, mat, planter og alt som har stoff i eller på seg, går slangen utenom uansett hvor lavt det er. Verktøy, papir og foten på stativet kan den ligge over. */
+const skalStaaFritt = (t: Ting): boolean => { const d = utstyr(t.o.type); return !!t.view || (!!t.o.mix && !t.o.mix.isEmpty) || d.tags.some((x) => x === 'mat' || x === 'plante' || x === 'sonde') || t.modell === 'dryppebrett'; };
 /** Det som er i veien for en slange på benken, sett ovenfra. */
-export function hindreFor(t: Ting): Hinder2[] {
+export function hindreFor(t: Ting): Hinder2[] { const H = benkhindre(t); if (H.length && skalStaaFritt(t)) for (const h of H) h.topp = Math.max(h.topp, LAV + 0.001); return H; }
+function benkhindre(t: Ting): Hinder2[] {
   const o = t.object, p = o.position; if (p.y > 0.02 || t.styrt || t.o.type === 'ark') return [];
   o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements, I = MODELL_INFO[t.modell], P = t.view?.profile;
   if (t.modell === 'trefot') return [90, 210, 330].map((g) => { const a = (g * Math.PI) / 180; _v.set(0.081 * Math.cos(a), 0, 0.081 * Math.sin(a)).applyMatrix4(o.matrixWorld); return sirkel(_v.x, _v.z, 0.01); });
-  if (P && e[5] > 0.95) { const U = [...P.outer].sort((a, b) => a[1] - b[1]); let r = 0; for (let y = 0.2; y < 6; y += 0.4) if (y < P.height) r = Math.max(r, profileRadius(U, y) * 0.01); return [sirkel(p.x, p.z, r || t.radius, t.view!.hoyde)]; }
+  if (P && e[5] > 0.95) { const U = [...P.outer].sort((a, b) => a[1] - b[1]); let r = 0; for (let y = 0.2; y < 6; y += 0.4) if (y < P.height) r = Math.max(r, profileRadius(U, y) * 0.01); return [sirkel(p.x, p.z, P.height < 6 ? t.radius : r, t.view!.hoyde)]; }
   if (t.modell === 'bunsenbrenner' || (!I && !P)) return [sirkel(p.x, p.z, t.radius, t.hoyde)];
   const R = t.radius, nett = ANCHORS[t.modell]?.nett, lo = I ? [...I.min] : [-R, 0, -R], hi = I ? [...I.max] : [R, t.hoyde, R]; if (nett) lo[2] = nett[2] + 0.012;
   const midt = _v.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2).applyMatrix4(o.matrixWorld), akser = [0, 1, 2].map((k) => ({ x: e[k * 4], y: e[k * 4 + 1], z: e[k * 4 + 2], h: (hi[k] - lo[k]) / 2 })).sort((a, b) => Math.abs(a.y) - Math.abs(b.y)), [a, b, c] = akser, l = Math.hypot(a.x, a.z) || 1;
@@ -87,13 +91,21 @@ export class Faste {
   linjer(): Iterable<Linje & { id: ObjId; utlop?: number }> { return this.liste.values(); }
   get rolig(): boolean { for (const f of this.liste.values()) if (!f.rolig || f.forbi) return false; return true; }
 
+  /** Velger utløp til brennerne og snur dem, så stussen peker mot krana slangen går til. Kalles før tingene får plassen sin i bildet. */
+  fordel() {
+    const B: Brenner[] = [], w = this.c.world, L = [...this.c.ting.values()].filter((t) => t.o.type === 'bunsenbrenner' && t.inst && t.object.visible !== false);
+    for (const t of L) { const r = w.rt(t.id), [x, , z] = t.styrt ? t.styrt.p.toArray() : w.worldPose(t.id).pos; B.push({ id: t.id, x, z, loftet: !!t.styrt || !!r.holdt || !!r.anim }); }
+    if (B.length || this.utlop.size) this.utlop = fordelUtlop(B, this.utlop);
+    L.forEach((t, i) => { const n = this.utlop.get(t.id); t.snudd = n !== undefined && !t.o.state.veltet && UTLOP[n].x > B[i].x; });
+  }
+
   oppdater(dt: number, straks = false) {
-    const B: Brenner[] = [], alle: [Ting, Slag][] = [], w = this.c.world;
+    const alle: [Ting, Slag][] = [];
     for (const t of this.c.ting.values()) {
       if (!t.inst || t.object.visible === false) continue;
-      if (ANCHORS[t.modell]?.nett) alle.push([t, 'nett']); else if (t.o.type === 'bunsenbrenner') { alle.push([t, 'slange']); const p = t.object.position; B.push({ id: t.id, x: p.x, z: p.z, loftet: !t.iRo || !!w.rt(t.id).holdt }); }
+      if (ANCHORS[t.modell]?.nett) alle.push([t, 'nett']); else if (t.o.type === 'bunsenbrenner') alle.push([t, 'slange']);
     }
-    if (B.length || this.utlop.size) this.utlop = fordelUtlop(B, this.utlop); this.handtakene(dt, straks);
+    this.handtakene(dt, straks);
     for (const [id, f] of this.liste) if (!alle.some(([t, s]) => t.id === id && s === f.slag)) { this.fjern(f); this.liste.delete(id); }
     if (!alle.length) { this.nokkel = this.sett = ''; return; }
     if (this.enkel !== this.c.enkel) this.byttDeling();
@@ -123,9 +135,9 @@ export class Faste {
     if (n === this.nokkel) { this.sett = n; return; } if (n !== this.sett && !straks) { this.sett = n; return; } // vent til det står
     this.nokkel = this.sett = n; this.hindre = [...FASTE, ...L.flatMap(hindreFor)]; for (const f of this.liste.values()) if (this.maaFlyttes(f)) f.forbi = true;
   }
-  private lavt(f: Pick<Fast, 'mal' | 'r'>): number { let s = 0; for (const h of this.hindre) if (h.topp <= 0.018) for (const p of f.mal) if (utenfor(h, p.x, p.z) < f.r * 0.6) s += h.topp; return s; }
+  private lavt(f: Pick<Fast, 'mal' | 'r'>): number { let s = 0; for (const h of this.hindre) if (h.topp <= LAV) for (const p of f.mal) if (utenfor(h, p.x, p.z) < f.r * 0.6) s += h.topp; return s; }
   private maaFlyttes(f: Fast): boolean {
-    for (const h of this.hindre) if (h.topp > 0.018) for (let i = 3; i < f.mal.length - 3; i++) { const p = f.mal[i]; if (p.y > -0.001 && utenfor(h, p.x, p.z) < f.r - 0.001) return true; }
+    for (const h of this.hindre) if (h.topp > LAV) for (let i = 3; i < f.mal.length - 3; i++) { const p = f.mal[i]; if (p.y > -0.001 && utenfor(h, p.x, p.z) < f.r - 0.001) return true; }
     return Math.abs(this.lavt(f) - f.lavt) > 1e-4;
   }
 

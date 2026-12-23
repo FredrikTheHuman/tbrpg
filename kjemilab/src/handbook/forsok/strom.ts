@@ -642,7 +642,7 @@ const MOTSTANDER: Forsok = {
         les('meter', 'R₁ og R₂ i parallell'),
       ],
       observer: 'Måleren viser omtrent 150 Ω. Det er mindre enn hver av dem.',
-      slutning: 'Motstandene er de samme som i forrige steg, så det er koblingen som gjør forskjellen. Strømmen har fått to veier å velge mellom, og da slipper den lettere fram.',
+      slutning: 'Motstandene er de samme som i forrige steg, så det er koblingen som gjør forskjellen. Strømmen har fått en vei til, og da slipper den lettere fram.',
       ferdig: viser('meter', 100, 200),
       forvent: [{ hva: 'I parallell: 150 Ω', c: viser('meter', 147, 153) }],
     },
@@ -682,7 +682,7 @@ const MOTSTANDER: Forsok = {
   ],
   ligninger: ['serie: R = R₁ + R₂', 'parallell: 1/R = 1/R₁ + 1/R₂'],
   oppsummering: [
-    { funn: 'Ohmmeteret viste 220 Ω, 470 Ω og 1000 Ω, slik ringene sa.', slutning: 'Fargekoden er til å stole på. Vi kan finne riktig motstand uten å måle.' },
+    { funn: 'Ohmmeteret viste 220 Ω, 470 Ω og 1000 Ω, slik ringene sa.', slutning: 'Fargekoden er til å stole på, innenfor de ± 5 % gullringen lover. Vi kan altså velge motstand uten å måle.' },
     { funn: 'De samme to motstandene ga 690 Ω i serie og 150 Ω i parallell.', slutning: 'Etter hverandre gir de summen, 220 + 470 = 690. Side om side er det 1/R vi må addere: 1/220 + 1/470 er omtrent 1/150.' },
     { funn: 'Over batteriet fikk R₁ 3,0 V og R₂ 6,4 V.', slutning: 'To motstander i serie deler spenningen i samme forhold som resistansene. Det kaller vi en spenningsdeler.' },
   ],
@@ -1146,7 +1146,7 @@ const ELEKTROMAGNET: Forsok = {
         les('ampere', 'Strøm uten jernkjerne'),
       ],
       observer: 'Spolen klarer ikke å løfte noe, eller bare en enkelt binders.',
-      slutning: 'Strøm og vindinger er som da den løftet over 20. Nesten all løftekraften kommer altså fra jernet, men jernet trenger feltet fra spolen for å bli magnetisk.',
+      slutning: 'Strømmen og vindingene er de samme som da den løftet over 20. Nesten all løftekraften kommer altså fra jernet, men jernet trenger feltet fra spolen for å bli magnetisk.',
       ferdig: og(er('spole600', 'kjerne', false), viser('ampere', 0.5)),
       forvent: [
         { hva: 'Uten jern løfter den nesten ingenting', c: felt('spole600', 'binders', 0, 2) },
@@ -2383,7 +2383,7 @@ const SAMLE_GASS: Forsok = {
         ...[1, 2, 3, 6].flatMap((U) => [sett('strom', 'U', U), vent(4), les('meter', `Strøm ved ${U} V`)]),
       ],
       observer: 'Ved 1 og 2 V skjer det nesten ingenting. Ved 3 V kommer det små bobler, og ved 6 V bobler det kraftig fra begge stavene, mest fra den som er koblet til minus.',
-      slutning: 'Vannet deler seg ikke uansett, for det trengs en viss spenning: her mellom 2 og 3 V. Det kommer mest gass ved minus, men hvilke gasser det er, vet vi ikke ennå.',
+      slutning: 'Det trengs en viss spenning før vannet deler seg, her et sted mellom 2 og 3 V. Det kommer mest gass ved minus, men hvilke gasser det er, vet vi ikke ennå.',
       ferdig: viser('meter', 0.1),
       forvent: [
         { hva: 'Det går omtrent 0,9 A gjennom løsningen ved 6 V', c: viser('meter', 0.75, 1.1) },

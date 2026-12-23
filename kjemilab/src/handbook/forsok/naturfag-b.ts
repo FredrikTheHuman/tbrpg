@@ -1342,7 +1342,7 @@ const KOBBERKLORID: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Stav 1 med kobber' },
       ],
       observer: 'Den delen av staven som sto i løsningen, er dekket av et matt, kobberrødt lag. Staven er omtrent 0,1 g tyngre enn før.',
-      slutning: '0,25 A i 1200 s er 300 C, og det skal gi 0,099 g kobber. Vekta viste 0,09 g mer. Den måler bare hele hundredeler, så tallene stemmer så godt vi kan se.',
+      slutning: '0,25 A i 1200 s er 300 C, og det skal gi 0,099 g kobber. Vekta viste 0,09 g mer og måler bare hele hundredeler, så tallene stemmer så godt vi kan se.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'stav1', i: 'vekt' }, { t: 'maler', obj: 'klokke', min: 1150 }] },
       forvent: [
         { hva: 'Staven veier omtrent 0,1 g mer enn i starten (0,099 g kobber etter Faradays lov)', c: { t: 'maler', obj: 'vekt', min: 5.18, max: 5.2 } },
@@ -2179,6 +2179,7 @@ const KALKSTEIN: Forsok = {
         { a: 'vent', s: 30, fart: 8 }, { a: 'les-av', id: 'vekt', navn: '2 M biter, 120 s' },
       ],
       observer: 'Det bruser jevnt av bitene, og tallet på vekta synker hele tiden.',
+      slutning: 'Det som mangler på vekta, er gass som har gått ut av kolben. Etter ett minutt er det 10,00 g − 9,51 g = 0,49 g, og slik kan vi måle farten.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe1', i: 'vekt' }, { t: 'hendelse', id: 'gass:CO2', obj: 'kolbe1' }] },
       forvent: [
         { hva: 'Det er dannet karbondioksid', c: { t: 'mol', obj: 'kolbe1', ref: 'aq:Ca+2', op: '>', v: 0.004 } },
@@ -2193,6 +2194,7 @@ const KALKSTEIN: Forsok = {
         { a: 'vent', s: 180, fart: 40 }, { a: 'les-av', id: 'vekt', navn: '2 M biter, 480 s' },
       ],
       observer: 'Bruset avtar, og vekta synker langsommere og langsommere. Til slutt står den nesten stille på omtrent 8,5 g.',
+      slutning: 'Det er mye stein igjen, så det må være syra som tar slutt. Jo mindre syre det er igjen, desto saktere går det.',
       ferdig: { t: 'maler', obj: 'vekt', max: 8.6 },
       forvent: [
         // 1,76 g minus 0,07 g i vannet og 0,13 g ekstra i kolben under dotten er 1,56 g når all syra er brukt. Etter åtte minutter mangler det litt.
@@ -2220,6 +2222,7 @@ const KALKSTEIN: Forsok = {
         { a: 'vent', s: 180, fart: 40 }, { a: 'les-av', id: 'vekt', navn: '1 M biter, 480 s' },
       ],
       observer: 'Det bruser roligere enn i kolbe 1. Vekta synker omtrent halvparten så fort og stopper på omtrent 9,3 g.',
+      slutning: 'Etter ett minutt er 0,23 g borte, mot 0,49 g i kolbe 1. Dobbelt så sterk syre ga altså omtrent dobbelt så høy fart.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe2', i: 'vekt' }, { t: 'mol', obj: 'kolbe2', ref: 'aq:Ca+2', op: '>', v: 0.012 }] },
       forvent: [{ hva: 'Massetapet er 0,6–0,7 g: 0,88 g minus gassen som er igjen', c: { t: 'maler', obj: 'vekt', min: 9.29, max: 9.41 } }],
     },
@@ -2240,6 +2243,7 @@ const KALKSTEIN: Forsok = {
         { a: 'vent', s: 60, fart: 15 }, { a: 'les-av', id: 'vekt', navn: '2 M pulver, slutt' },
       ],
       observer: 'Det skummer opp så snart pulveret treffer syra, og er over på noen sekunder. Løsningen blir melkehvit av pulver som er til overs.',
+      slutning: 'Syra og massen av stein er den samme som i kolbe 1. Bare overflata er større, så det må være den som gjør at alt er over på sekunder.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe3', i: 'vekt' }, { t: 'mol', obj: 'kolbe3', ref: 'aq:Ca+2', op: '>', v: 0.025 }] },
       forvent: [{ hva: 'Massetapet er det samme som i kolbe 1, 1,4–1,6 g', c: { t: 'maler', obj: 'vekt', min: 8.4, max: 8.6 } }],
     },
@@ -2252,6 +2256,12 @@ const KALKSTEIN: Forsok = {
     'Biter og pulver ga samme massetap til slutt. Da er det bare farten som er endret, ikke mengden produkt. Bare 4,0 g av de 10,0 g kalkstein er brukt opp i kolbe 1 og 3.',
   ],
   ligninger: ['CaCO₃(s) + 2H⁺(aq) → Ca²⁺(aq) + H₂O(l) + CO₂(g)'],
+  oppsummering: [
+    { funn: 'På ett minutt mistet kolben 0,49 g med 2,0 mol/L syre og 0,23 g med 1,0 mol/L.', slutning: 'Med dobbelt så mange H⁺ i hver milliliter blir steinen truffet dobbelt så ofte. Det passer med den farten vi målte.' },
+    { funn: 'Bitene brukte over åtte minutter, og pulveret var ferdig på noen sekunder.', slutning: 'Syra når bare det som ligger ytterst. I et pulver er nesten alt ytterst, og derfor kan mye reagere samtidig.' },
+    { funn: 'Biter og pulver ga omtrent like stort tap til slutt: 1,5 g.', slutning: 'Høyere fart gir ikke mer gass. Mengden er bestemt av syra, og den var lik i de to kolbene.' },
+  ],
+  svar: 'Sterkere syre og større overflate gir høyere reaksjonsfart, for da treffer flere partikler hverandre hvert sekund. Hvor mye gass vi får til slutt, avhenger av hvor mye syre vi har.',
   sporsmal: [
     { q: 'Hvorfor er kurvene brattest i starten?', a: 'Da er konsentrasjonen av H⁺ høyest, så det er flest kollisjoner per sekund. Etter hvert som syra brukes opp, går det langsommere.' },
     { q: 'Hvorfor ga pulver og biter samme massetap?', a: 'Mengden syre var den samme, og det var syra som tok slutt. Overflata bestemmer bare hvor fort det går.' },
@@ -2365,7 +2375,8 @@ const HAVET: Forsok = {
         { a: 'vent', s: 20 },
         { a: 'les-av', id: 'meter', navn: 'Sjøvann før' },
       ],
-      observer: 'Det destillerte vannet er gult og litt surt, omtrent pH 5,8, fordi det har tatt opp CO₂ fra lufta. Sjøvannet er blått, og pH er omtrent 8,1.',
+      observer: 'Det destillerte vannet er gult, og pH er omtrent 5,8. Sjøvannet er blått, og pH er omtrent 8,1.',
+      slutning: 'Det destillerte vannet er litt surt allerede, for det har tatt opp CO₂ fra lufta. Glassene har altså ikke samme utgangspunkt, og det må vi huske på.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'ferskt', op: '>', mL: 40 }, { t: 'volum', obj: 'salt', op: '>', mL: 40 }, { t: 'farge', obj: 'salt', hue: [170, 250], metningMin: 0.1 }] },
       forvent: [
         { hva: 'Sjøvann har pH 8,0–8,3', c: { t: 'maler', obj: 'meter', min: 8.0, max: 8.3 } },
@@ -2392,6 +2403,7 @@ const HAVET: Forsok = {
         { a: 'les-av', id: 'meter', navn: 'Destillert vann etter CO₂' },
       ],
       observer: 'Det bruser i kolben, og det bobler i glasset. Vannet var gult fra før og er fortsatt gult, så indikatoren viser ingen endring. Det gjør pH-meteret: pH synker til omtrent 4,1.',
+      slutning: 'Karbondioksid gjør vannet surere. Indikatoren kunne ikke vise det, for BTB er like gul ved pH 4 som ved pH 5,8.',
       ferdig: { t: 'og', av: [{ t: 'pH', obj: 'ferskt', op: '<', v: 4.6 }, { t: 'mol', obj: 'ferskt', ref: 'aq:CO2', op: '>', v: 2e-4 }] },
       forvent: [
         { hva: 'pH i det destillerte vannet har sunket til 3,8–4,2', c: { t: 'maler', obj: 'meter', min: 3.8, max: 4.2 } },
@@ -2416,6 +2428,7 @@ const HAVET: Forsok = {
         { a: 'les-av', id: 'meter', navn: 'Sjøvann etter CO₂' },
       ],
       observer: 'Fargen går fra blå via grønn til gul. pH stopper på omtrent 5,3, altså mer enn en hel enhet høyere enn i det destillerte vannet.',
+      slutning: 'pH falt mest i sjøvannet, fra 8,1 til 5,3, og likevel ble det minst surt. Noe i sjøvannet må ha bundet det meste av H⁺ som gassen laget.',
       ferdig: { t: 'og', av: [{ t: 'pH', obj: 'salt', op: '<', v: 5.8 }, { t: 'mol', obj: 'salt', ref: 'aq:CO2', op: '>', v: 2e-4 }] },
       forvent: [
         { hva: 'pH i sjøvannet har sunket til 4,9–5,3, en hel enhet over det destillerte vannet', c: { t: 'maler', obj: 'meter', min: 4.85, max: 5.3 } },
@@ -2433,6 +2446,7 @@ const HAVET: Forsok = {
         { a: 'les-av', id: 'meter', navn: 'Destillert vann etter et kvarter' },
       ],
       observer: 'Små bobler sitter på glasset. pH har steget litt i begge, mest i sjøvannet.',
+      slutning: 'Når karbondioksid går ut av vannet, blir det mindre surt igjen. Men det går sakte: På et kvarter steg pH bare 0,1 til 0,2.',
       forvent: [
         { hva: 'pH i sjøvannet stiger igjen når CO₂ går ut', c: { t: 'pH', obj: 'salt', op: '>', v: 5.2 } },
         { hva: 'pH i det destillerte vannet stiger også litt, til 4,05–4,25', c: { t: 'og', av: [{ t: 'pH', obj: 'ferskt', op: '>', v: 4.05 }, { t: 'pH', obj: 'ferskt', op: '<', v: 4.25 }] } },
@@ -2449,6 +2463,12 @@ const HAVET: Forsok = {
     'CO₂(aq) + H₂O(l) ⇌ HCO₃⁻(aq) + H⁺(aq)',
     'CO₂(aq) + CO₃²⁻(aq) + H₂O(l) ⇌ 2HCO₃⁻(aq)',
   ],
+  oppsummering: [
+    { funn: 'Like mye karbondioksid ga pH 4,1 i destillert vann og 5,3 i sjøvann.', slutning: 'Hvert helt trinn på pH-skalaen er ti ganger så mye H⁺. Det er derfor omtrent 16 ganger så mye H⁺ i det destillerte vannet.' },
+    { funn: 'Sjøvannet gikk fra blått til gult.', slutning: 'Ionene i sjøvann demper forsuringen, men stopper den ikke. Havet blir aldri så surt som i glasset, for vi brukte ren karbondioksid.' },
+    { funn: 'pH steg litt da glassene sto åpne.', slutning: 'Vannet bytter karbondioksid med lufta. Derfor har det noe å si for havet hvor mye av gassen det er i lufta.' },
+  ],
+  svar: 'Karbondioksid gjør vann surere, også sjøvann. Hydrogenkarbonat og karbonat i sjøvannet binder det meste av H⁺, og derfor endte det på pH 5,3 og ikke på 4,1.',
   sporsmal: [
     { q: 'Hvorfor ble sjøvannet mindre surt enn det destillerte vannet, selv om begge fikk like mye CO₂?', a: 'Sjøvann inneholder hydrogenkarbonat og karbonat. De tar opp H⁺-ionene, så konsentrasjonen av H⁺ øker mye mindre enn i rent vann.' },
     { q: 'Hvorfor er havforsuring et problem for skjell og koraller?', a: 'H⁺ reagerer med karbonat og gjør det til hydrogenkarbonat. Da blir det mindre karbonat igjen til å bygge skall av kalsiumkarbonat, og skall som finnes fra før, kan begynne å løse seg.' },

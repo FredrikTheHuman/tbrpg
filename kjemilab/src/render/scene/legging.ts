@@ -32,7 +32,8 @@ export function fordelUtlop(brennere: readonly Brenner[], forrige: ReadonlyMap<s
 /** Noe på benken sett ovenfra: en firkant med halve sider hx og hz langs u og på tvers, og runding r. En sirkel har hx = hz = 0. */
 export interface Hinder2 { x: number; z: number; ux: number; uz: number; hx: number; hz: number; r: number; /** Høyden over benken. Det som er lavt, kan slangen ligge over. */ topp: number }
 export const sirkel = (x: number, z: number, r: number, topp = 1): Hinder2 => ({ x, z, ux: 1, uz: 0, hx: 0, hz: 0, r, topp });
-const LAV = 0.018;
+/** Lavere enn dette kan slangen ligge over tingen, om den må. */
+export const LAV = 0.018;
 /** Avstand fra kanten av hinderet, minus inne i det. `n` får retningen ut. */
 export function utenfor(h: Hinder2, x: number, z: number, n?: P2): number {
   const dx = x - h.x, dz = z - h.z, a = dx * h.ux + dz * h.uz, b = -dx * h.uz + dz * h.ux, sa = a < 0 ? -1 : 1, sb = b < 0 ? -1 : 1, qa = Math.abs(a) - h.hx, qb = Math.abs(b) - h.hz;
@@ -101,6 +102,8 @@ export interface Leggvalg {
   /** Så langt fram slangen er rett ved festene. */ rett: number;
   hindre: readonly Hinder2[]; andre: readonly Linje[]; /** Der den lå sist: den blir helst der. */ gammel?: readonly P2[]; /** 0–1, så to like slanger ikke ligger likt. */ fro?: number;
 }
+/** Et stivt rør som løftes ett sted, slipper benken lenge før: en bjelke med tyngde på flatt underlag. d er avstanden fra stedet, g er løftet. */
+const loftet = (g: number, d: number, r: number): number => { const t = 1 - d / (5.1 * Math.sqrt(r) * g ** 0.25); return t > 0 ? g * t * t * t * (4 - 3 * t) : 0; };
 const falle = (t: number) => (t <= 0 ? 1 : t >= 1 ? 0 : 1 - t * t * (3 - 2 * t));
 /** Der ledningen henger ned bak benken og går inn i en gjennomføring i bakplata, som ligger 5–8 cm innenfor kanten. Første tall er z, det andre er fallet. */
 const HENG: readonly P2[] = [[-0.4215, 0.0], [-0.4285, -0.012], [-0.4295, -0.04], [-0.4295, -0.085], [-0.427, -0.122], [-0.416, -0.146], [-0.397, -0.156], [0, -0.158]];
@@ -151,7 +154,9 @@ export function legg(v: Leggvalg): P3[] {
     for (const l of v.andre) { const m = r + l.r; for (let k = 1; k < l.punkter.length; k++) { const c = l.punkter[k - 1], e = l.punkter[k], ex = e.x - c.x, ez = e.z - c.z, l2 = ex * ex + ez * ez; if (Math.abs(x - c.x) > m + Math.abs(ex) || Math.abs(z - c.z) > m + Math.abs(ez)) continue; const t = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - c.x) * ex + (z - c.z) * ez) / l2)) : 0, d = Math.hypot(x - c.x - ex * t, z - c.z - ez * t), cy = c.y + (e.y - c.y) * t; if (d < m && cy < 0.05 && cy > -0.004) g = Math.max(g, cy + Math.sqrt(m * m - d * d) - r + 0.0008); } }
     gulv[i] = Math.max(gulv[i], g); if (i) loftIKryss(p, i, v.andre, r, gulv);
   }
-  for (let i = 0; i < n; i++) { let g = 0; for (let k = 0; k < n; k++) if (gulv[k] > 0) g = Math.max(g, gulv[k] - (6 * Math.max(0, Math.abs(s[i] - s[k]) - h * 0.7) ** 2)); y[i] = r + Math.max(g, h0 * falle((s[i] - v.rett) / L0) + h1 * falle((S - s[i] - v.rett) / L1)); }
+  for (let i = 0; i < n; i++) { let g = 0; for (let k = 0; k < n; k++) if (gulv[k] > 0) g = Math.max(g, loftet(gulv[k], Math.abs(s[i] - s[k]), r)); y[i] = r + Math.max(g, h0 * falle((s[i] - v.rett) / L0) + h1 * falle((S - s[i] - v.rett) / L1)); }
+  // Et søkk mellom to løft fylles, og knekkene der de møtes, rundes av.
+  for (let runde = 0; runde < 10; runde++) { let a = y[0]; for (let i = 1; i < n - 1; i++) { const b = y[i]; if (!fast[i]) y[i] = Math.max(r + gulv[i], 0.5 * b + 0.25 * (a + y[i + 1])); a = b; } }
   const P = p.map((e, i): P3 => [e[0], y[i], e[1]]); if (til) return P;
   // Over kanten: høyden den kommer med, følger med litt ned.
   const X = p[n - 1][0], Y = y[n - 1], dx = X - p[n - 3][0], Zk = Math.min(0, p[n - 1][1] - BAK);

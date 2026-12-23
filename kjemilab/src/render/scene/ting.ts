@@ -16,7 +16,7 @@ import { Rim } from './rim.ts';
 import { medSmelte } from './smelte.ts';
 import { Tusjstreker } from './streker.ts';
 
-const _p = new Vector3(), _q = new Quaternion(), _i = new Quaternion(), _p2 = new Vector3(), _q2 = new Quaternion();
+const _p = new Vector3(), _q = new Quaternion(), _i = new Quaternion(), _p2 = new Vector3(), _q2 = new Quaternion(), SNU = new Quaternion(0, 1, 0, 0);
 
 export class Ting {
   readonly object: Object3D;
@@ -25,6 +25,8 @@ export class Ting {
   readonly fjaer = new Fjaer();
   /** Stilling scenen selv bestemmer: ting som dras, og glass som svinges i hånda. */
   styrt: { p: Vector3; q: Quaternion; wp?: number; wq?: number } | null = null;
+  /** Satt med baksiden fram: brenneren, når krana slangen går til, står til høyre. Lufthullene er like på begge sider. */
+  snudd = false;
   /** Hentes fram fra lufta over benken første gang. */
   ny = true;
   private forrige: Pose | null = null; private merkelapp: string | undefined; private rolig = 0; private bilde = -1;
@@ -96,6 +98,7 @@ export class Ting {
     }
     if (o.type === 'saltbro' && o.state.fra) this.bro(_p, _q);
     if (S) { _p.copy(S.p); _q.copy(S.q); }
+    if (this.snudd) _q.multiply(SNU);
     if (this.ny) {
       this.ny = false; f.settes(_p, _q); this.rolig = 9;
       if (!straks && !o.parent) f.p.y += 0.07, (this.rolig = 0);

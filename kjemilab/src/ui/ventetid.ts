@@ -10,8 +10,8 @@ export type Tider = Record<Del, number> & { /** Den delen av programtida som kom
 
 /** Sekunder på en vanlig bærbar. Brukes til forholdet mellom delene, og vises aldri som tall før noe er målt. */
 const VANLIG: Tider = { hent: 4, bygg: 1.5, program: 12, tegn: 2 };
-/** Uten skjermkort er det tegningen som koster. */
-const PROGRAMVARE: Tider = { hent: 4, bygg: 2, program: 15, tegn: 40 };
+/** Uten skjermkort er det tegningen som koster, både av lyset i rommet og av det første bildet. */
+const PROGRAMVARE: Tider = { hent: 10, bygg: 35, program: 4, tegn: 35 };
 /** Så stor del av programmene kan ikke lages før rommet er satt sammen. */
 const SENE = 0.5;
 const klem = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
@@ -34,7 +34,7 @@ export class Anslag {
   /** Hele tida en del kommer til å ta. */
   private hele(del: Del): number {
     const d = this.d[del], grunn = this.o.sist ?? (this.o.programvare ? PROGRAMVARE : VANLIG); let v = grunn[del];
-    if (del === 'tegn') { const p = this.d.program; if (p.andel > 0.1) v *= klem(this.hele('program') / Math.max(0.05, grunn.program), 0.1, 20); } // et skjermkort som er tregt med det ene, er tregt med det andre
+    if (del === 'tegn') { const f: Del = this.o.programvare ? 'bygg' : 'program'; if (this.d[f].andel > 0.1) v *= klem(this.hele(f) / Math.max(0.05, grunn[f]), 0.1, 20); } // et skjermkort som er tregt med det ene, er tregt med det andre
     return d.andel < 0.02 ? Math.max(v, d.brukt * 1.3) : (d.brukt + 0.15 * v) / (d.andel + 0.15);
   }
   private igjen(del: Del) { return (1 - this.d[del].andel) * this.hele(del); }
@@ -46,7 +46,7 @@ export class Anslag {
     const stille = Math.max(0, t - this.framgang - Math.max(4, 0.35 * this.hele('program'), 0.25 * this.hele('tegn')));
     const sist = this.o.sist, sene = sist?.sene !== undefined && sist.program > 0 ? sist.sene / sist.program : SENE;
     const sek = Math.max(filer + Math.min(p, sene * this.hele('program')), p) + this.igjen('tegn') + stille;
-    const maalt = this.o.programvare ? tegn.andel > 0.04 : (hent.andel >= 0.6 || (hent.andel >= 0.25 && hent.brukt > 3)) && ((program.andel >= 0.12 && program.brukt >= 1) || tegn.andel > 0);
+    const maalt = this.o.programvare ? this.d.bygg.andel === 1 || tegn.andel > 0.04 : (hent.andel >= 0.6 || (hent.andel >= 0.25 && hent.brukt > 3)) && ((program.andel >= 0.12 && program.brukt >= 1) || tegn.andel > 0);
     return { sek, sikker: maalt || !!(this.o.sikker && this.o.sist) };
   }
 }
