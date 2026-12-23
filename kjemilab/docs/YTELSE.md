@@ -24,7 +24,7 @@ Bildet får aldri flere piksler enn grensen, uansett skjerm:
 | 1366 × 768, 1× | 1075 × 605 | 1366 × 768 | 1366 × 768 | 1366 × 768 | 1366 × 768 |
 | 1920 × 1080, 2× | 1075 × 605 | 1398 × 787 | 1920 × 1080 | 2733 × 1537 | 3840 × 2160 |
 | 3840 × 2160, 1× | 1075 × 605 | 1398 × 787 | 1932 × 1087 | 2733 × 1537 | 3840 × 2160 |
-| 390 × 844, 3× (mobil) | @MOBIL@ |
+| 390 × 844, 3× (mobil) | 390 × 844 | 504 × 1091 | 697 × 1507 | 985 × 2132 | 1170 × 2532 |
 
 ## Slik holder «auto» bildet flytende
 
@@ -75,7 +75,7 @@ Stråler er antall piksler med strålesporing gjennom glass og væske, der en pi
 - Det dyre er strålene, ikke tegnekallene. «enklest» følger opptil 5 brytninger og én stråle per piksel, «middels» 7 og inntil 3.
 - Strålene dekker 6–15 % av bildet i vanlige utsnitt. Fyller ett glass hele bildet, blir det mange ganger mer, og da er det
   reguleringen av oppløsningen som redder bildetiden.
-- Skyggene på benken (`BenkSkygge`) regnes i 48 små deler, én per bilde, og bare etter at noe er flyttet.
+- Skyggene på benken (`BenkSkygge`) regnes i 8 deler, én per bilde, i 6 runder, og bare etter at noe er flyttet.
 - Lyset gjennom glass (kaustikk) er 10 240 fotoner per runde, 12–96 runder etter nivå. Så står kartet stille.
 
 ## Minne
@@ -93,7 +93,14 @@ Tallene står stille fra femte runde, så ingenting lekker.
 
 ## Skyggeleggere
 
-@VARM@
+Alt kompileres mens lasteskjermen står. `src/render/scene/oppvarming.ts` setter fram ett eksempel av hvert slag materiale (glass, væske,
+flammer, bobler, skum, plast, alle utstyrsmodeller) og tegner det én gang i miniatyr. `Pipeline.varmOpp()` tar etterbehandlingen, også
+det «auto» først slår på når den går opp et nivå. Eksemplene beholdes, for three sletter et program når det siste materialet som bruker
+det, er borte.
+
+Prøvd med `?varm` (tvinger full oppvarming også uten skjermkort): ti forsøk etter hverandre (elektrolyse, elefanttannkrem, daniell-celle,
+destillasjon, magnesium, luminol, felling, alkalimetaller, titrering, strømkrets) og bytte mellom alle nivåer ga **ingen nye programmer**.
+Antallet sto på 149 hele veien. Hovedutsnittet er klart før resten; strømutstyret varmes opp etterpå.
 
 ## Mistet WebGL-kontekst
 

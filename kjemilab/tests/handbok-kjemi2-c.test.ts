@@ -1,5 +1,5 @@
 /**
- * Kjemi 2, tredje del (E21–E25, E28 og E29 i docs/FORSOK-NYE-KJEMI2.md).
+ * Kjemi 2, tredje del (E21–E30 i docs/FORSOK-NYE-KJEMI2.md).
  *
  * Først spilles hvert forsøk gjennom i riggen, som kontrollerer alle kravene i stegene. Deretter regner vi slik eleven gjør, med de tallene
  * instrumentene viste, og sammenlikner med fasiten. Er noe rødt her fordi motoren gjør feil, skal motoren rettes, ikke kravet.
@@ -7,14 +7,22 @@
 import { describe, expect, test } from 'vitest';
 import { KJEMI2_C } from '../src/handbook/forsok/kjemi2-c.ts';
 import { finnForsok, REKKEFOLGE } from '../src/handbook/index.ts';
+import type { World } from '../src/lab/world.ts';
 import { feiltekst, kjorForsok, type Rapport } from './handbok-rigg.ts';
 
 const TID = 300_000, F = 96485, R = 8.314;
 const rapporter = new Map<string, Rapport>();
+/** Det eleven ser uten et instrument, lagret underveis: smelteområdene i lupa, og flekkene på plata under UV-lampa. */
+const smelt: Record<string, { fra: number; til: number }> = {};
+let flekker: { x: number; cm: number; id: string }[] = [], front = 0;
+const SE: Record<string, (nr: number, w: World) => void> = {
+  'omkrystallisering-smeltepunkt': (_nr, w) => { for (const id of ['kap1', 'kap2']) { const s = w.objekt(id)?.state; if (s?.smeltSlutt) smelt[id] = { fra: s.smeltStart, til: s.smeltSlutt }; } },
+  'tynnsjiktkromatografi': (nr, w) => { const s = w.objekt('tlc')!.state; if (nr === 6) { front = s.front - 1.5; flekker = s.flekker.filter((f: { mengde: number }) => f.mengde > 0).map((f: { x: number; y: number; id: string }) => ({ x: f.x, cm: f.y - 1.5, id: f.id })); } },
+};
 /** Hvert forsøk regnes ut én gang og brukes av begge testene. Grensa er romslig, for testene kjører ofte ved siden av andre. */
 const rapport = (id: string): Rapport => {
   let r = rapporter.get(id);
-  if (!r) rapporter.set(id, (r = kjorForsok(KJEMI2_C.find((f) => f.id === id)!, { maksSek: 240 })));
+  if (!r) rapporter.set(id, (r = kjorForsok(KJEMI2_C.find((f) => f.id === id)!, { maksSek: 240, etterSteg: (nr, w) => SE[id]?.(nr, w) })));
   return r;
 };
 const malinger = (id: string) => rapport(id).steg.flatMap((s) => s.malinger);
@@ -34,7 +42,7 @@ const linje = (x: number[], y: number[]) => {
 
 test('forsøkene kommer i rekkefølgen fra håndboka, og «relatert» viser til forsøk som finnes', () => {
   const ider = KJEMI2_C.map((f) => f.id);
-  expect(ider).toEqual(['oksygen-i-vann-winkler', 'hydrogenperoksid-permanganat', 'konsentrasjonscelle-nernst', 'brenselcelle', 'blyakkumulator', 'fartslov-krystallfiolett', 'indikator-pka']);
+  expect(ider).toEqual(['oksygen-i-vann-winkler', 'hydrogenperoksid-permanganat', 'konsentrasjonscelle-nernst', 'brenselcelle', 'blyakkumulator', 'omkrystallisering-smeltepunkt', 'tynnsjiktkromatografi', 'fartslov-krystallfiolett', 'indikator-pka', 'anodisering-aluminium']);
   for (const id of ider) expect(REKKEFOLGE.kjemi2).toContain(id);
   const alle = new Set(Object.values(REKKEFOLGE).flat());
   for (const f of KJEMI2_C) for (const r of f.relatert ?? []) expect(alle, `${f.id} → ${r}`).toContain(r);
@@ -138,5 +146,28 @@ describe('kjemi 2, del 3: elevens utregning treffer fasiten', () => {
     naer(pKa.reduce((a, b) => a + b, 0) / 9, 7.05, 0.15);
     expect(Math.max(...pKa) - Math.min(...pKa)).toBeLessThan(0.2);
     naer(linje(pH, lg).a, 1, 0.1);
+  }, TID);
+
+  test('omkrystallisert benzosyre smelter skarpt ved 122 °C, og blandingen lavere og bredere', () => {
+    const id = 'omkrystallisering-smeltepunkt';
+    naer(les(id, 'Urglass med tørt produkt') - les(id, 'Tomt urglass'), 1.75, 0.07); // 2,00 g − 0,14 g i 80 mL kaldt vann − litt i filteret
+    naer(smelt.kap1.fra, 122.4, 1); expect(smelt.kap1.til - smelt.kap1.fra).toBeLessThan(1.5);
+    // Når alt er smeltet, gir K · b = 8,8 · 0,381 en senkning på 3,4 °C.
+    naer(smelt.kap1.til - smelt.kap2.til, 3.4, 1.2); expect(smelt.kap2.til - smelt.kap2.fra).toBeGreaterThan(3);
+  }, TID);
+
+  test('tabletten gir to flekker, i samme høyde som paracetamol og koffein', () => {
+    rapport('tynnsjiktkromatografi');
+    const Rf = (x: number) => flekker.filter((f) => Math.abs(f.x - x) < 0.02).map((f) => f.cm / front).sort((a, b) => b - a), [asa, para, koffein, prove] = [0.15, 0.38, 0.62, 0.85].map(Rf);
+    expect([asa, para, koffein].map((r) => r.length)).toEqual([1, 1, 1]);
+    naer(asa[0], 0.45, 0.07); naer(para[0], 0.24, 0.07); naer(koffein[0], 0.08, 0.07);
+    expect(prove).toHaveLength(2); naer(prove[0], para[0], 0.01); naer(prove[1], koffein[0], 0.01);
+  }, TID);
+
+  test('oksidlaget følger Faradays lov: 8 µm og 18 mg', () => {
+    const id = 'anodisering-aluminium', I = [10, 20, 30, 40].map((m) => les(id, `Strøm etter ${m} min`) / 1000), Q = (I.reduce((a, b) => a + b, 0) / 4) * 2400;
+    naer(I[3], I[0], 0.005); // strømmen er jevn
+    const n = Q / (6 * F); naer(((n * 101.96) / (15.7 * 3)) * 1e4, 8.4, 0.6);
+    naer((les(id, 'Strimmel 1 etter') - les(id, 'Strimmel 1 før')) * 1000, n * 3 * 16 * 1000, 1.5);
   }, TID);
 });

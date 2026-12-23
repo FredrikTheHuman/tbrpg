@@ -331,6 +331,12 @@ vec3 lysI(vec3 p, int k) {
 
 ${KROPP_GLSL}
 
+/** Lyset som kommer ut av væsken nederst når den er grumsete eller lyser selv. Klar væske slipper dagslyset gjennom i stedet, og det er med i kaustikken. */
+vec3 innholdLys() {
+  if (uNL == 0) return vec3(0.);
+  vec4 a = uAbs[0]; return tykk(a.a * uSpr[0].rgb / (a.rgb + a.a + 1e-4)) * (1. - exp(-a.a * 1.5)) * irr(vec3(0., 1., 0.)) * .55 + uEmi[0] * .35 * min(uLag[0].x, 4.);
+}
+
 /** Absorpsjon, spredning og egenlys over en strekning L i lag k. */
 void medium(int k, vec3 p, vec3 d, float L, inout vec3 thr, inout vec3 col) {
   if (k >= uNL) {
@@ -530,6 +536,7 @@ void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out ve
         float sk; vec4 tr = trykkVed(p, sk);
         if (tr.a > 0.) { vec3 nW = uRot * n; col += thr * tr.a * tr.rgb * (irr(-nW) * .75 + irr(nW) * .22); thr *= 1. - tr.a; }
         thr *= 1. - F; d = normalize(N_GLASS * d + (ct - N_GLASS * c) * n);
+        if (n.y < -.6 && p.y < .4) col += thr * innholdLys() * .3; // benken rett under glasset får lys fra innholdet
         sluttP = q; sluttD = uRot * d; slutt = 1.;
       } else {
         if (uSed.x >= 0. && p.y < sedH(p)) { col += thr * pulver(p, -n, true); slutt = 2.; break; }
@@ -678,7 +685,7 @@ void main() {
   if (ant > 1.5) col = (sum + min(col, vec3(12.))) / ant;
   // Nederst i hælen spretter strålene kaotisk og blir til glitter uansett hvor mange man tar. Det øyet ser der, er snittet.
   float kaos = vDel < .5 ? smoothstep(.02, .10, gKrev) * smoothstep(.55, .22, vHvile.y) * smoothstep(.05, .5, length(vHvile.xz)) : 0.;
-  if (kaos > 0.) { vec3 snitt = exp(-uGlassAbs * 4.) * (irr(normalize(vec3(nW0.x, .4, nW0.z))) * .55 + irr(vec3(0., 1., 0.)) * .22); col = mix(col, mix(snitt, min(col, snitt * 1.25), .3), kaos * .8); }
+  if (kaos > 0.) { vec3 snitt = exp(-uGlassAbs * 4.) * (irr(normalize(vec3(nW0.x, .4, nW0.z))) * .55 + irr(vec3(0., 1., 0.)) * .22 + innholdLys() * .6); col = mix(col, mix(snitt, min(col, snitt * 1.25), .3), kaos * .8); }
   gl_FragColor = vec4(min(col, vec3(60.)), 1.);
 }
 `;

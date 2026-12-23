@@ -1,5 +1,5 @@
 /**
- * K21–K23 og K25 (docs/FORSOK-NYE-KJEMI1.md).
+ * K20–K25 (docs/FORSOK-NYE-KJEMI1.md).
  *
  * Først spilles hvert forsøk gjennom i riggen, som kontrollerer alle kravene i stegene. Deretter regner vi slik eleven gjør, med de tallene
  * instrumentene viste, og sammenlikner med fasit. Er noe rødt her fordi motoren gjør feil, skal motoren rettes, ikke kravet.
@@ -27,7 +27,7 @@ const naer = (verdi: number, fasit: number, pst: number) => { expect(Math.abs(ve
 const mellom = (verdi: number, min: number, maks: number) => { expect(verdi).toBeGreaterThanOrEqual(min); expect(verdi).toBeLessThanOrEqual(maks); };
 
 test('forsøkene er med i håndboka, og alt de viser til, finnes', () => {
-  expect(KJEMI1_C.map((f) => f.id)).toEqual(expect.arrayContaining(['gravimetri-sulfat', 'titrering-svak-base', 'totalsyre-juice', 'temperatur-reaksjonsfart']));
+  expect(KJEMI1_C.map((f) => f.id)).toEqual(['molar-masse-butan', 'gravimetri-sulfat', 'titrering-svak-base', 'totalsyre-juice', 'kobberoksid-karbon', 'temperatur-reaksjonsfart']);
   for (const f of KJEMI1_C) {
     expect(REKKEFOLGE.kjemi1).toContain(f.id);
     for (const id of f.relatert ?? []) expect(finnForsok(id), `${f.id} viser til ${id}`).toBeDefined();
@@ -43,6 +43,22 @@ describe('kjemi 1, nye forsøk: stegene', () => {
 });
 
 describe('kjemi 1, nye forsøk: elevens utregning stemmer med fasit', () => {
+  test('lightergass: pV = nRT gir 58 g/mol, og 2–3 % for lite uten vanndampen', () => {
+    const id = 'molar-masse-butan', T = les(id, 'Temperatur i vannet') + 273.15, veid = ['før måling 1', 'etter måling 1', 'etter måling 2', 'etter måling 3'].map((n) => les(id, `Lighter ${n}`));
+    const M = (p: number) => [1, 2, 3].map((i) => ((veid[i - 1] - veid[i]) * 8.314 * T) / (p * les(id, `Volum ${i}`) * 1e-6)), snitt = (x: number[]) => x.reduce((a, b) => a + b) / 3;
+    for (const m of M(101325 - 2339)) mellom(m, 56.6, 59.6);
+    naer(snitt(M(101325 - 2339)), 58.12, 1.5);
+    mellom(1 - snitt(M(101325)) / snitt(M(101325 - 2339)), 0.02, 0.03);
+  }, TID);
+
+  test('kobber av kobberoksid: røret mister 0,55 g karbondioksid og gir 1,60 g kobber', () => {
+    const id = 'kobberoksid-karbon', tom = les(id, 'Tomt rør'), for_ = les(id, 'Rør før'), etter = les(id, 'Rør etter');
+    naer(for_ - tom, 2.2, 1);
+    mellom(for_ - etter, 0.52, 0.58);
+    // Det som er igjen, er kobber og karbonet som var til overs.
+    const n = (for_ - etter) / 44.01; naer(n * 2 * 63.55, 1.6, 3); naer(etter - tom, 1.6 + 0.2 - n * 12.01, 3);
+  }, TID);
+
   test('gravimetri: massen av bariumsulfat gir 0,100 mol/L sulfat', () => {
     const id = 'gravimetri-sulfat', tom = les(id, 'Tomt urglass'), torr = les(id, 'Etter tørking');
     naer((torr - tom) / 233.39 / 0.05, 0.1, 0.5); // analysevekta viser milligram

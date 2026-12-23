@@ -7,14 +7,14 @@ gassvolum ved 25 °C og 1 atm (Vm = 24,5 L/mol), 1 dråpe = 0,05 mL, romtemperat
 | Nr | id | Skrevet? | Det viktigste som mangler i motoren |
 |---|---|---|---|
 | N26 | `gjaring-karbondioksid` | ja | gassfarten synker ikke mellom 40 og 50 °C |
-| N27 | `amylase-stivelse` | ja | jod stopper ikke enzymet; dryppebrett; mellomfargene fiolett og rødbrun |
-| N28 | `fotosyntese-vannplante` | nei, venter på utstyr | plante, fotosyntese og celleånding, lampe og mørke |
-| N29 | `ledningsevne-stoffer` | ja, også metallene | to kontakter på en metallstrimmel |
+| N27 | `amylase-stivelse` | ja, med dryppebrett | jod stopper ikke enzymet; mellomfargene fiolett og rødbrun |
+| N28 | `fotosyntese-vannplante` | ja | bobler fra planten |
+| N29 | `ledningsevne-stoffer` | ja, med metallstrimler | – |
 | N30 | `termisk-spalting` | ja | brennerflammen gir for lav temperatur i reagensrøret |
-| N31 | `energi-i-nott` | nei, venter på utstyr | nøtt på holder som brennbart objekt |
+| N31 | `energi-i-nott` | ja, med potetgull som nøttefritt alternativ | – |
 | N32 | `ammoniakk-framstilling` | ja, også vann som suges inn | omvendt kolbe; ekte springvann med stråle |
 
-De fem ferdige forsøkene ligger i `src/handbook/forsok/naturfag-c.ts`, og `tests/handbok-naturfag-c.test.ts` regner ut resultatene slik eleven gjør. Der skriptet avviker fra den første utgaven av fagdelen, står det en linje merket **Endret.** med grunnen.
+Alle sju forsøkene er skrevet. De ligger i `src/handbook/forsok/naturfag-c.ts`, og `tests/handbok-naturfag-c.test.ts` regner ut resultatene slik eleven gjør. Der skriptet avviker fra den første utgaven av fagdelen, står det en linje merket **Endret.** med grunnen.
 
 **Slik er tallene merket.** Tall fra andre har lenke. «Lest» og «sammendrag» i kildelista nederst sier om siden er åpnet eller bare sett som søkesammendrag.
 «Beregnet» er vår egen utregning. «Anslag» er erfaringstall uten kilde og skal ikke brukes som testkrav. «Motor» er det simulatoren ga 23. desember 2026. Motoren ble endret av andre samme dag, så kjør kommandoene på nytt før tallene blir testkrav.
@@ -30,7 +30,7 @@ De fem ferdige forsøkene ligger i `src/handbook/forsok/naturfag-c.ts`, og `test
 ## Kompetansemål
 
 Kodene er fra NAT01-05 ([10. trinn](https://www.udir.no/lk20/nat01-05/kompetansemaal-og-vurdering/kv1078), [Vg1 studieforberedende](https://www.udir.no/lk20/nat01-05/kompetansemaal-og-vurdering/kv1079)), kontrollert mot Udirs eget
-grensesnitt 23. desember 2026. Målene er gjengitt i kortform. De som er merket med ny, står ikke i tabellen i `docs/FORSOK.md`. Temaet «Biokjemi» (N26 og N28) er også nytt.
+grensesnitt 23. desember 2026. Målene er gjengitt i kortform. De som er merket med ny, kom inn i håndboken med disse forsøkene. Temaet «Biokjemi» (N26 og N28) er også nytt.
 
 | Kode | Trinn | Kortform |
 |---|---|---|
@@ -131,7 +131,7 @@ Kalkvann ved 40 °C: turbiditet 0,09 /cm etter 3 min, 0,46 etter 5 min og 2,6 et
 - Et enzym er et protein med en nøyaktig form. Varme gjør at reaksjonen går fortere, men over 60–70 °C faller formen sammen, og enzymet blir ødelagt for godt. Kulde ødelegger ikke enzymet, den gjør det bare langsomt.
 - pH virker også inn. Amylase i spytt arbeider best rundt pH 7. I magesekken er det altfor surt.
 
-**Utstyr.** `reagensror` ×6; `reagensrorstativ`; `begerglass` 400 ×3; `varmeplate`; `drapeteller`; `urglass` ×6; `temperatursensor`; `stoppeklokke`
+**Utstyr.** `reagensror` ×6; `reagensrorstativ`; `begerglass` 400 ×3; `varmeplate`; `drapeteller`; `dryppebrett`; `temperatursensor`; `stoppeklokke`
 **Kjemikalier.**
 - `stivelseslosning` 1 %, 5,0 mL per rør
 - `amylaselosning` 0,1 %, 2,0 mL per rør
@@ -144,13 +144,13 @@ Volumene følger vanlige oppskrifter: 2 mL stivelse, 2 mL amylase og 1 mL buffer
 **Framgangsmåte → observasjon.**
 1. Gjør klar tre vannbad i begerglass: isvann, 37 °C og 80 °C. → Isvannet holder 0–5 °C så lenge det er is igjen.
 2. Ha 5,0 mL stivelsesløsning i seks rør. Tilsett 1,0 mL buffer: pH 7 i rør 1–4, pH 4 i rør 5 og pH 10 i rør 6. Sett rør 1 i isvann, rør 3 i badet på 80 °C og resten i badet på 37 °C. Vent 3 min. → Fargeløse, litt blakke løsninger.
-3. Drypp jodløsning på seks urglass merket 0–5. Tilsett 2,0 mL vann i rør 4 og 2,0 mL amylase i de andre, rør 2 til slutt. Start klokka, og ta en dråpe fra rør 2 til urglass 0. → **Blåsvart.**
-4. Ta en dråpe fra rør 2 til neste urglass hvert minutt. → Først blåsvart. Etter **4–5 min** beholder jodet den gulbrune fargen sin: Stivelsen er borte.
+3. Drypp én dråpe jodløsning i brønnene på dryppebrettet. Tilsett 2,0 mL vann i rør 4 og 2,0 mL amylase i de andre, rør 2 til slutt. Start klokka, og ta en dråpe fra rør 2 til den første brønnen. → **Blåsvart.**
+4. Ta en dråpe fra rør 2 til neste brønn hvert minutt. → Først blåsvart. Etter **4–5 min** beholder jodet den gulbrune fargen sin: Stivelsen er borte.
 5. Ta med en gang rør 2, 4, 5 og 6 opp, og drypp 3 dråper jodløsning i hvert. → Rør 2 (pH 7): **gult**. Rør 4 (uten enzym), rør 5 (pH 4) og rør 6 (pH 10): blåsvarte.
 6. Etter 8 min: Prøv en dråpe fra rør 1 og en fra rør 3 på jod. Flytt begge rørene over i badet på 37 °C. → Begge prøvene er blåsvarte.
 7. Vent 6 min, ta rørene opp og drypp 3 dråper jodløsning i hvert. → Det kalde røret blir nå **gult**, men det varme er fortsatt blåsvart. Kulde bremser enzymet, varme ødelegger det.
 
-**Endret.** Alle seks rørene går i samme runde. Før trengte forsøket tre runder og ni rør, og det rekker ingen på 50 minutter. Rør 1 og 3 prøves med en dråpe på urglass, så de samme rørene kan varmes videre.
+**Endret.** Prøvene settes av på et dryppebrett, ikke på seks urglass, med én dråpe jodløsning i hver brønn. Med tre dråper blir den lille prøven borte i den brune fargen. Alle seks rørene går i samme runde. Før trengte forsøket tre runder og ni rør, og det rekker ingen på 50 minutter. Rør 1 og 3 prøves med en dråpe på brettet, så de samme rørene kan varmes videre.
 
 **Ligninger.** `2C₆H₁₀O₅(aq) + H₂O(l) → C₁₂H₂₂O₁₁(aq)`
 
@@ -179,7 +179,7 @@ Et britisk oppgavesett bruker 50 s som tid ved pH 6 med sterkere enzym ([SME-AMY
 - `nice -n 10 node tools/kjemi/lek.ts --glass 25 "5 mL stivelseslosning" "1 mL amylaselosning" vent:120 --hver 30` viser at pH stiger fra 7,0 til 8,1 uten buffer. Buffer må derfor være med.
 
 *Mangler.*
-1. **Dryppebrett** (12 hull, à 1 mL) i katalogen. I dag må skriptet bruke seks urglass, som tar stor plass.
+1. *Rettet:* **Dryppebrett** med 12 brønner er i katalogen og i bruk.
 2. **Mellomfargene.** I virkeligheten går fargen med jod fra blåsvart til fiolett, rødbrun og gul, fordi kjedene blir gradvis kortere. Motoren går rett fra svart til gul, selv om teksten i `amylase-stivelse` lover fiolett og brunt. Forslag: et mellomstoff `dekstrin` med eget jodkompleks (topp ca. 520–540 nm, rødbrunt), dannet fra stivelse og videre spaltet til maltose med samme fartslov.
 3. **Jod stopper ikke enzymet.** Prøvene på urglassene blekner fra svart til gult av seg selv etter 7–10 min, fordi amylasen arbeider videre i jodet. I virkeligheten hemmer jod enzymet, og prøvene kan sammenliknes når serien er ferdig. Meldt til motoren.
 4. **Små prøver.** Handlingen `pipetter` med 0,05 mL bør vises som én dråpe fra dråpetelleren.
@@ -200,12 +200,12 @@ Et britisk oppgavesett bruker 50 s som tid ved pH 6 med sterkere enzym ([SME-AMY
 - Planter ånder også, hele døgnet. I celleåndingen brukes sukker og oksygen, og det dannes karbondioksid. I sterkt lys går fotosyntesen mye raskere enn celleåndingen. I mørket er det bare celleånding.
 - Karbondioksid gjør vann svakt surt. Tar planten det opp, stiger pH. Bromtymolblått (BTB) viser det med farger: gul under pH 6, grønn rundt 7 og blå over 7,6.
 
-**Utstyr.** `reagensror` ×4 med tett propp; `reagensrorstativ`; `erlenmeyerkolbe` 250; `malesylinder` 100; `drapeteller`; `vekt`; `pinsett`; `phmeter`; `phelektrode`; `stoppeklokke`; lampe (mangler); aluminiumsfolie (mangler)
+**Utstyr.** `reagensror` ×4 med tett propp; `reagensrorstativ`; `erlenmeyerkolbe` 250; `malesylinder` 100; `drapeteller`; `vekt`; `pinsett`; `phmeter`; `phelektrode`; `stoppeklokke`; `plantelampe`; `foliehylse` ×2; `malesylinder` 25
 **Kjemikalier.**
 - `springvann` 100 mL
 - `bromtymolblatt` 20 dråper
-- `mineralvann` 10 dråper (0,5 mL) til de 82 mL som er igjen i kolben, eller pust gjennom et sugerør
-- hornblad, tre skudd à 1,0 g, til rør 1, 2 og 4 (mangler)
+- `mineralvann` 15–20 dråper til de 82 mL som er igjen i kolben, eller pust gjennom et sugerør
+- hornblad, tre skudd à 1,0 g, til rør 1, 3 og 4
 
 **Framgangsmåte → observasjon.**
 1. Ha 100 mL springvann i kolben og tilsett 20 dråper BTB. → Blå løsning, pH ca. 7,4. Hell 18 mL over i rør 4.
@@ -216,6 +216,7 @@ Et britisk oppgavesett bruker 50 s som tid ved pH 6 med sterkere enzym ([SME-AMY
 6. Ta av folien og sammenlikn etter 60 min. → Rør 1 (lys og plante): blått. Rør 2 (mørke og plante): fortsatt gult. Rør 3 (lys uten plante): fortsatt gult. Rør 4 (blått fra start, mørke og plante): **grønt**.
 7. Mål pH i alle rørene. → Omtrent 7,6, 6,1, 6,2 og 6,8.
 
+**Endret.** (1) Rør 2 er nå røret *uten* plante, og rør 3 står i mørket. Da kommer kontrollene i samme rekkefølge som spørsmålene eleven stiller: Er det lyset? Er det planten? (2) Det trengs 18 dråper mineralvann, ikke 10. En del av karbondioksidet slipper ut når kolben svinges. (3) Rørene står i 75 minutter. Etter 60 var rør 1 fortsatt på vei fra grønt til blått. (4) Vannglasset foran lampa er tatt bort, for lampa er en LED-lampe som nesten ikke varmer. (5) 18 mL måles i en sylinder på 25 mL.
 **Ligninger.** `6CO₂(aq) + 6H₂O(l) → C₆H₁₂O₆(aq) + 6O₂(g)` ; `C₆H₁₂O₆(aq) + 6O₂(aq) → 6CO₂(aq) + 6H₂O(l)` ; `CO₂(aq) + H₂O(l) ⇌ HCO₃⁻(aq) + H⁺(aq)`
 
 **Måledata.** Kjente tider: grønt til blått etter 30–60 min med et 6 cm skudd i et rør på 25 × 150 mm, og fortsatt gulgrønt i mørke ([CAROLINA-FOTO](https://knowledge.carolina.com/wp-content/uploads/pdfs/Photosynthesis_Teach_Essentials.pdf)). 45 min med 7–8 cm hornblad i et rør på 15 mL ([ABLE-43]). 20–30 min i sol eller sterkt lampelys ([STHLM-FOTO](https://asovuxengymnasium.stockholm.se/siteassets/provningar/tillgangliga-pdfer-for-provningar-i-naturvetenskap/laboration-fotosyntes.pdf)). pH-verdiene i punkt 7 er beregnet.
@@ -224,15 +225,15 @@ Et britisk oppgavesett bruker 50 s som tid ved pH 6 med sterkere enzym ([SME-AMY
 [CO₂] = [HCO₃⁻] · 10^(6,38 − pH). Ved pH 6,2: 0,98 mmol/L. Ved pH 7,6: 0,04 mmol/L. Forskjellen er 0,94 mmol/L · 0,018 L = **17 µmol CO₂**.
 Planten lager like mye oksygen: 17 µmol · 24,5 mL/mmol = **0,4 mL O₂**. Det meste løser seg i vannet. Derfor er fargen lettere å se enn gassen.
 **HMS.** Lampa blir varm, og vann og strøm må holdes fra hverandre. Bruk eget sugerør, og blås, ikke sug. **Avfall.** Vannplanter skal aldri i naturen eller i vasken. En bit på noen få centimeter kan bli en ny bestand. Tørk plantene og kast dem i restavfallet. Løsningen kan helles i vasken.
-**Spørsmål.** Hvorfor har vi et rør uten plante? → For å vise at lyset alene ikke endrer fargen. ;; Hva skjer med karbonet planten tar opp? → Det blir bygd inn i sukker og videre i cellulose og andre stoffer i planten. ;; Lager planten karbondioksid i lyset også? → Ja, men den bruker mye mer enn den lager. ;; Hva skjer i rør 1 hvis det blir stående i mørket over natten? → Celleåndingen lager CO₂, og vannet blir gult igjen. ;; Hvorfor setter vi et glass vann foran lampa? → Vannet tar opp varmen, så rørene ikke blir ulike i temperatur.
+**Spørsmål.** Hvorfor har vi et rør uten plante? → For å vise at lyset alene ikke endrer fargen. ;; Hva skjer med karbonet planten tar opp? → Det blir bygd inn i sukker og videre i cellulose og andre stoffer i planten. ;; Lager planten karbondioksid i lyset også? → Ja, men den bruker mye mer enn den lager. ;; Hva skjer i rør 1 hvis det blir stående i mørket over natten? → Celleåndingen lager CO₂, og vannet blir gult igjen. 
 **Feilkilder.** Svak eller skadet plante. For mye CO₂ i starten: 1 mL mineralvann per rør tar mange timer å bruke opp. Lufta i røret tar opp CO₂. Varme fra lampa øker farten.
 **Sjekk.** Startløsning: pH 7,4 ± 0,2 og blå · med 0,6 mL mineralvann per 100 mL: pH 6,2 ± 0,2 og gul · 1,0 g plante i 18 mL i lys: pH 7,0 etter 45 ± 15 min og 7,6 etter 60 ± 20 min, kulør blå · mørke: pH synker med 0,0–0,2 på 60 min, fortsatt gul · uten plante: pH endres mindre enn 0,1 · rør 4: fra pH 7,4 til 6,8 ± 0,2 på 60 min, grønn · O₂ dannet : CO₂ brukt = 1,0 ± 0,05
 **Kilde.** [ABLE-43] [CAROLINA-FOTO] [STHLM-FOTO] [AU-FOTO] [KR-FOTO] [VAN-1976] [HYLDGAARD-2012] [MDIR-VASSPEST] [SNL-HORNBLAD] [SNL-EGERIA]
 
 **Motorbehov.**
-*Virker i dag.* Bare vannkjemien og indikatoren. `nice -n 10 node tools/kjemi/lek.ts --glass 100 --tid 3 luft:0 "100 mL springvann" "20 dråper bromtymolblått" "0,6 mL kullsyrevann"` ga pH 6,22 og gul farge (CO₂ 0,91 mmol/L, HCO₃⁻ 0,66 mmol/L). Uten mineralvann er pH 7,43 og fargen blå.
+*Virker i dag.* Hele forsøket er skrevet, og kravene er grønne: hornblad, fotosyntese og celleånding, plantelampe, foliehylse og tett propp. Etter 40 minutter er rør 1 grønt, og etter 75 er pH 7,6. Rør 3 har pH 6,3 og rør 4 pH 6,9. Vannkjemien alene: `nice -n 10 node tools/kjemi/lek.ts --glass 100 --tid 3 luft:0 "100 mL springvann" "20 dråper bromtymolblått" "0,6 mL kullsyrevann"` ga pH 6,22 og gul farge (CO₂ 0,91 mmol/L, HCO₃⁻ 0,66 mmol/L). Uten mineralvann er pH 7,43 og fargen blå.
 
-*Mangler.* Søk etter «vannpest», «fotosyntese» og «elodea» i `src/` ga ingen treff.
+*Bestillingen.* Punkt 1–5 er laget, se `src/lab/plantelys.ts` og `docs/UTSTYR.md`. Punkt 6 gjenstår.
 1. **Stoffet `hornblad`**: grønt plantestoff, tetthet ca. 1,0 g/mL, løses ikke, veies i gram fersk masse. Modell: grønt skudd på 6–8 cm som passer i reagensrør.
 2. **Fotosyntese** som reaksjon: `6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂`. Sukkeret blir i planten, ikke i vannet.
    Fart = Vmaks · m · [CO₂]/(Km + [CO₂]) · 1,2 · L/(L + 0,2) · Q10-faktor 2 (maks ved 28,5 °C), der L er lyset fra 0 til 1 (L = 1 er metning) og m er fersk masse.
@@ -256,7 +257,7 @@ Planten lager like mye oksygen: 17 µmol · 24,5 mL/mmol = **0,4 mL O₂**. Det 
 - Sukker består av molekyler uten ladning. De blir ikke til ioner i vann, så sukkervann leder ikke.
 - Syrer er også molekyler, men de reagerer med vann og lager ioner. Saltsyre gjør det fullt ut og leder godt. Bare litt over 1 % av etansyremolekylene i 0,1 mol/L eddiksyre gjør det, og løsningen leder dårlig.
 
-**Utstyr.** `batteri` 9; `bryter`; `lyspaere` 6; `multimeter`; `elektrodeholder`; `elektrode` (`C`) ×2; `begerglass` 100 ×8; `konduktivitetsmaler`; `sproyteflaske`; `vekt`; `spatel`; `glasstav`; `malesylinder` 100; `elektrode` av kobber, sink og jern som metallstrimler
+**Utstyr.** `batteri` 9; `bryter`; `lyspaere` 6; `multimeter`; `elektrodeholder`; `elektrode` (`C`) ×2; `begerglass` 100 ×8; `konduktivitetsmaler`; `sproyteflaske`; `vekt`; `spatel`; `glasstav`; `malesylinder` 100; `metallstrimmel` ×3 (kobber, sink og jern)
 **Kjemikalier.**
 - `NaCl` fast, 30 g i beger 1
 - `H2O` 60 mL i beger 2
@@ -277,7 +278,7 @@ Planten lager like mye oksygen: 17 µmol · 24,5 mL/mmol = **0,4 mL O₂**. Det 
 7. Prøv saltsyre og etansyre med samme konsentrasjon. → Saltsyra får pæra til å **lyse svakt** (190 mA). Med etansyra er den mørk (7 mA).
 8. Mål alle løsningene med ledningsevnemåleren og sett dem i rekkefølge. → Måleren skiller også mellom løsningene som ikke tenner pæra.
 
-**Endret.** Løsningen på 1,0 mol/L lages av det destillerte vannet som nettopp ble prøvd. Da ser eleven at salt og vann ikke leder hver for seg, men sammen. Løsningen er 3,5 g i 60 mL vann.
+**Endret.** Metallene er strimler av kobber, sink og jern, med en klemme i hver ende, så strømmen må gå gjennom hele metallet. Løsningen på 1,0 mol/L lages av det destillerte vannet som nettopp ble prøvd. Da ser eleven at salt og vann ikke leder hver for seg, men sammen. Løsningen er 3,5 g i 60 mL vann.
 Punkt 8 måler med skylling mellom hver prøve, fra dårligst til best leder, så rester betyr minst mulig.
 
 **Ligninger.** `NaCl(s) → Na⁺(aq) + Cl⁻(aq)` ; `C₁₂H₂₂O₁₁(s) → C₁₂H₂₂O₁₁(aq)` ; `HCl(g) + H₂O(l) → H₃O⁺(aq) + Cl⁻(aq)` ; `CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)`
@@ -388,10 +389,10 @@ Kalkvann, 5 mL med 0,02 mol/L, felles helt av 0,10 mmol CO₂, altså bare **2,5
 - Fett har over dobbelt så mye energi per gram som karbohydrat og protein. Nøtter er nesten halvparten fett og brenner derfor lenge og godt.
 - Mye av varmen går forbi kolben og ut i rommet. Målingen blir derfor alltid lavere enn tallet på pakken. Forholdet mellom de to kaller vi virkningsgrad.
 
-**Utstyr.** `erlenmeyerkolbe` 100; `stativ`; `klemme`; `temperatursensor`; `vekt`; `malesylinder` 50; `lighter`; `glasstav`; nøtteholder: nål i en kork (mangler)
+**Utstyr.** `erlenmeyerkolbe` 100; `stativ`; `klemme`; `temperatursensor`; `vekt`; `malesylinder` 50; `lighter`; `glasstav`; nøtteholder: nål i en kork
 **Kjemikalier.**
-- cashewnøtt, en halv, 0,50 g (mangler)
-- ostepop, 0,50 g, som nøttefritt alternativ (mangler)
+- cashewnøtt, en halv, 0,50 g
+- potetgull, ca. 1,7 g, som nøttefritt alternativ
 - `H2O` 50 mL per forsøk
 
 **Framgangsmåte → observasjon.**
@@ -404,6 +405,7 @@ Kalkvann, 5 mL med 0,02 mol/L, felles helt av 0,10 mmol CO₂, altså bare **2,5
 7. Regn ut energien per gram og sammenlikn med varedeklarasjonen. → Du får rundt **11 kJ/g**. På pakken står det 25 kJ/g.
 8. Gjenta med ostepop og nytt vann. → Den brenner raskere og gir mindre varme per gram.
 
+**Endret.** (1) Potetgull er det nøttefrie alternativet i stedet for ostepop, for det ligger i katalogen og står i samme tabell. (2) Holderen veies sammen med maten før og etter, så eleven slipper å ta av den varme resten. (3) Nøtta ga 20,0 → 40,2 °C med 0,45 g brent, altså 9,4 kJ/g. Potetgullet ga 20,0 → 60,8 °C med 1,53 g brent, altså 5,6 kJ/g. Det brenner fortere og med større flamme, så mer av varmen går forbi kolben.
 **Ligninger.** Fettet i nøtta kan skrives som olein: `C₅₇H₁₀₄O₆(l) + 80O₂(g) → 57CO₂(g) + 52H₂O(g)`
 
 **Måledata.** Energi i mat ([MATVARETABELLEN](https://www.matvaretabellen.no/gruppe/notter/), per 100 g; [ostepop](https://www.matvaretabellen.no/ostepop/) og [potetchips](https://www.matvaretabellen.no/potetchips/) har egne sider):
@@ -433,13 +435,13 @@ Bare teorien: 0,45 · 24,6 = 11,1 kJ ville ha varmet vannet 53 grader.
 **HMS.** **Spør om nøtteallergi før timen.** Er noen i klassen eller blant dem som bruker rommet etterpå, allergiske, skal dere ikke bruke nøtter i det hele tatt: Rester kan henge i lufta etter brenningen ([SIS-45]). Bruk ostepop eller potetchips. Bruk vernebriller, ha håret samlet og arbeid på et ildfast underlag i avtrekk eller et godt luftet rom. Ingen skal spise av maten på laben. Glasset og holderen er varme lenge. **Avfall.** Kalde rester i restavfallet, vannet i vasken.
 **Spørsmål.** Hvorfor blir svaret lavere enn på pakken? → Mye av varmen går til lufta og glasset, og sot viser at forbrenningen ikke er fullstendig. ;; Hvordan kan du få et bedre resultat? → Sett en skjerm av folie rundt flammen, ha lokk på kolben og sørg for liten avstand. ;; Hvorfor har valnøtt mer energi enn ostepop? → Den inneholder nesten dobbelt så mye fett. ;; Hvor kom energien i nøtta fra? → Fra sola. Treet lagret den i fett gjennom fotosyntesen. ;; En gutt trenger 11 000 kJ per dag. Hvor mange gram nøtter er det? → 11 000/24,6 = 447 g.
 **Feilkilder.** Varme som går forbi kolben (størst). Nøtta brenner litt før den kommer under kolben. Sot isolerer glasset. Varmen i glasset er ikke regnet med. Nøtta blir ikke helt utbrent.
-**Sjekk.** 0,50 g cashewnøtt under 50 mL vann, 3 cm avstand: ΔT 18–28 °C · brenntid 1,5–4 min · rest 0,03–0,10 g · energi per brent gram 8–13 kJ/g · virkningsgrad 35–55 % · brenning av 0,45 g frigjør 11,1 ± 0,3 kJ i motoren · ostepop gir lavere kJ/g enn nøtt · kolben får sot
+**Sjekk.** 0,50 g cashewnøtt under 50 mL vann, 3 cm avstand: ΔT 18–28 °C · brenntid 1,5–4 min · rest 0,03–0,10 g · energi per brent gram 8–13 kJ/g · virkningsgrad 35–55 % · brenning av 0,45 g frigjør 11,1 ± 0,3 kJ i motoren · potetgull gir lavere kJ/g enn nøtt · kolben får sot
 **Kilde.** [FLINN-NOTT] [CASE-41] [SIS-45] [MATVARETABELLEN]
 
 **Motorbehov.**
-*Virker i dag.* Oppvarmingen, men ikke nøtta. Med et stearinlys som stedfortreder (70 W) i sporet `under` på klemma og 50 mL vann i `erlenmeyerkolbe` 100: 12,3 kJ frigjort på 180 s ga 20,0 → 46,0 °C, altså en virkningsgrad på **44 %**. Det er midt i det de ekte forsøkene viser, så `src/lab/heat.ts` trenger ingen endring for dette.
+*Virker i dag.* Hele forsøket er skrevet, og kravene er grønne. Før nøtta kom, ble oppvarmingen prøvd med et stearinlys som stedfortreder (70 W) i sporet `under` på klemma og 50 mL vann i `erlenmeyerkolbe` 100: 12,3 kJ frigjort på 180 s ga 20,0 → 46,0 °C, altså en virkningsgrad på **44 %**. Det er midt i det de ekte forsøkene viser.
 
-*Mangler.*
+*Bestillingen, som er laget.*
 1. **`nott` som utstyr**: et brennbart objekt på nål i kork. Tilstand som lysene har: `tent`, `brensel`, `brenselG`. Nye linjer i `BRENSEL`: cashew 24,6 kJ/g, peanøtt 24,6, valnøtt 28,0, mandel 24,9, ostepop 22,8, potetchips 20,9. Brennverdien målt i kalorimeter er litt høyere enn på varedeklarasjonen (cashew 25,5 og valnøtt 29,3 kJ/g ifølge [TI-NOTT](https://education.ti.com/-/media/7FE2B5A4BDBB4896AE5FF7E3B2066B95)), men tallet på pakken er det eleven sammenlikner med.
 2. **Effekt** 70 W for en halv nøtt på 0,5 g (anslag; gir 2,6 min brenntid), og 120 W for ostepop. Effekten bør avta mot slutten.
 3. **Rest**: 10 % av massen blir igjen som svart kull, og flammen slukner når bare det er igjen. Holderen må kunne stå på vekta, både før og etter. Massetapet må stemme med `brenselG`.

@@ -25,7 +25,11 @@ const les = (id: string, navn: string): number => {
 /** Verdien skal ligge innenfor fasit ± slingring. */
 const naer = (verdi: number, fasit: number, slingring: number) => { expect(verdi).toBeGreaterThanOrEqual(fasit - slingring); expect(verdi).toBeLessThanOrEqual(fasit + slingring); };
 
-test('alle tolv forsøkene er med, i rekkefølgen fra heftet', () => { expect(KJEMI2_A.map((f) => f.id)).toEqual(REKKEFOLGE.kjemi2.slice(0, 12)); });
+test('de tolv forsøkene er med, og de kommer i samme rekkefølge som i håndboka', () => {
+  const ider = KJEMI2_A.map((f) => f.id);
+  expect(ider).toHaveLength(12);
+  expect(REKKEFOLGE.kjemi2.filter((id) => ider.includes(id))).toEqual(ider); // de nye forsøkene (kjemi2-c.ts) står innimellom
+});
 
 describe('kjemi 2, del 1: stegene', () => {
   test.each(KJEMI2_A.map((f) => [f.id, f] as const))('%s', (id, f) => {

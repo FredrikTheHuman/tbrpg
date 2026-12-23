@@ -1,6 +1,6 @@
 # Nye forsøk til kjemi 1 – fagkilde for K20–K25
 
-Seks vanlige skoleforsøk som manglet i håndboken. Dokumentet er fagdelen. Skriptene lages etter dette. K21, K22, K23 og K25 ligger i `src/handbook/forsok/kjemi1-c.ts`, og `tests/handbok-kjemi1-c.test.ts` kontrollerer dem. K20 og K24 venter på nytt utstyr.
+Seks vanlige skoleforsøk som manglet i håndboken. Dokumentet er fagdelen. Skriptene ligger i `src/handbook/forsok/kjemi1-c.ts`, og `tests/handbok-kjemi1-c.test.ts` kontrollerer dem. Der et skript avviker fra den første utgaven, står det en linje merket **Endret.** med grunnen.
 Feltene og konvensjonene er de samme som i `docs/FORSOK.md`, med to nye felt: **Teori** (råstoff for `bakgrunn`) og **Motorbehov**.
 
 - Alle mengder og svar er regnet ut på nytt for dette dokumentet. Tall fra kilder har nøkkel i hakeparentes, og nøklene står nederst med lenke.
@@ -13,11 +13,11 @@ Feltene og konvensjonene er de samme som i `docs/FORSOK.md`, med to nye felt: **
 
 | Nr. | id | Tittel | Tid | Vanskegrad | Klar for skript? |
 |---|---|---|---|---|---|
-| K20 | `molar-masse-butan` | Molar masse til gassen i en lighter | 60 min | 2 | Nei, mangler én handling: å slippe gass fra lighteren |
-| K21 | `gravimetri-sulfat` | Gravimetri: sulfat som bariumsulfat | 135 min | 3 | Skrevet. Feil M1 gir fortsatt en falsk advarsel om HCl |
+| K20 | `molar-masse-butan` | Molar masse til gassen i en lighter | 60 min | 2 | Skrevet |
+| K21 | `gravimetri-sulfat` | Gravimetri: sulfat som bariumsulfat | 180 min | 3 | Skrevet, med tørkeskap, eksikkator og analysevekt |
 | K22 | `titrering-svak-base` | Titrering av en svak base: salmiakk | 90 min | 3 | Skrevet |
 | K23 | `totalsyre-juice` | Totalsyre i juice | 75 min | 2 | Skrevet |
-| K24 | `kobberoksid-karbon` | Kobber av kobberoksid og karbon | 45 min | 2 | Nei, reagensrøret blir ikke varmt nok (M2) |
+| K24 | `kobberoksid-karbon` | Kobber av kobberoksid og karbon | 45 min | 2 | Skrevet |
 | K25 | `temperatur-reaksjonsfart` | Temperatur og reaksjonsfart: aktiveringsenergi | 80 min | 3 | Skrevet. Temperaturdelen av K09 er flyttet hit |
 
 ---
@@ -52,6 +52,8 @@ Feltene og konvensjonene er de samme som i `docs/FORSOK.md`, med to nye felt: **
 7. Slipp ut gassen i avtrekket, langt fra flammer. Fyll sylinderen på nytt, og gjør to målinger til. → Tre verdier for M. De bør ligge innenfor ca. ±2 g/mol.
 8. Regn ut M med og uten korreksjon for vanndamp. → Uten korreksjon blir svaret 2–3 % for lavt.
 
+**Endret.** Gassen går gjennom en tynn slange fra lighteren til sylinderen. Da holder lighteren seg tørr, og vann på lighteren er ikke lenger den største feilen. Den er i stedet blitt et spørsmål. Slangen er full av luft ved første måling, og det står under feilkilder. Vekta viser 0,01 g. Simulatoren gir 230, 222 og 226 mL ved 20 °C, og M blir 57,8, 58,7 og 57,7 g/mol.
+
 **Ligninger.** `C₄H₁₀(l) → C₄H₁₀(g)` ; `pV = nRT` ; `p(C₄H₁₀) = p(luft) − p(H₂O)`
 
 **Måledata.** 21,5 °C, 1008 hPa, p(H₂O) = 25,6 hPa.
@@ -78,7 +80,7 @@ Med 100 mL sylinder er Δm bare 0,23 g, og usikkerheten fra veiingen blir 4 %. D
 **Motorbehov.**
 - *Virker i dag:* fysikken. En labverden med 2 L vann i `glasskar`, 250 mL `malesylinder` i sporet `oppsamling` og 0,55 g butan ført inn med funksjonen `lever()` viser **233 mL**, det samme som regnestykket. Etter 27 minutter er det fortsatt 233 mL, og 0,4 % av butanen er løst i vannet. Ved 22 °C viser den 235–236 mL (regnet: 235).
 - *Virker i dag:* `lighter` med `state: { brenselG: 5 }` veier 95,00 g, og 94,45 g når `brenselG` er 4,45. Vekta trenger altså ingen endring.
-- *Mangler:* `{ a: 'tilsett', til: 'syl', hva: { sub: 'butan', g: 0.55 } }` avbrytes med «Målesylinderen står opp ned i karet». Det trengs en handling som slipper gass fra lighteren inn i en omvendt sylinder: la `lighter` starte med `brenselG` 5, trekk fra det som slippes ut, og send gassen gjennom `lever()`. Strøm 1–2 mL/s (anslag).
+- *Rettet (M4):* lighteren kan slippe gass inn i en omvendt sylinder, og massen den mister, vises på vekta.
 - *Ønske:* våt lighter. 0,05–0,2 g vann (anslag) som forsvinner når den tørkes, viser den viktigste feilkilden.
 
 **Kilde.** [FLINN-BUTAN] [AACT-BUTAN] [LECTIO-BUTAN] [CLAS-SDB] [BEREGNET]
@@ -86,7 +88,7 @@ Med 100 mL sylinder er Δm bare 0,23 g, og usikkerheten fra veiingen blir 4 %. D
 ---
 
 ### K21 · `gravimetri-sulfat` · Gravimetri: sulfat som bariumsulfat
-**Nivå** kjemi1 · **Tema** Analyse · **Mål** KM6233, KM6235, KM6227, KM6238 · **Tid** 135 min · **Vanskegrad** 3
+**Nivå** kjemi1 · **Tema** Analyse · **Mål** KM6233, KM6235, KM6227, KM6238 · **Tid** 180 min · **Vanskegrad** 3
 
 **Hensikt.** Bestemme konsentrasjonen av sulfat i en løsning ved å felle, filtrere, tørke og veie bariumsulfat.
 
@@ -97,7 +99,7 @@ Med 100 mL sylinder er Δm bare 0,23 g, og usikkerheten fra veiingen blir 4 %. D
 - Løsningen er varm og litt sur, og bariumkloridet tilsettes sakte. Da får vi færre og større krystaller. Fine korn går gjennom filterpapiret, og en rask felling river med seg flere fremmede ioner. Syren hindrer også at bariumkarbonat felles.
 - Til slutt skal bunnfallet stå varmt en stund. De minste krystallene løses opp, og de store vokser. Det kalles å modne bunnfallet.
 
-**Utstyr.** `begerglass` 250, 50; `pipette` 25; `malesylinder` 10, 25, 50; `varmeplate`; `glasstav`; `termometer`; `trakt` med filterpapir; `erlenmeyerkolbe` 250; `sproyteflaske`; `reagensror` ×2; `reagensrorstativ`; `drapeteller`; `urglass`; `vekt`
+**Utstyr.** `begerglass` 250, 50; `pipette` 25; `malesylinder` 10, 25, 50; `varmeplate`; `glasstav`; `termometer`; `trakt` med filterpapir; `erlenmeyerkolbe` 250; `sproyteflaske`; `reagensror` ×2; `reagensrorstativ`; `drapeteller`; `urglass`; `analysevekt`; `torkeskap`; `eksikkator`
 
 **Kjemikalier.**
 - `Na2SO4` «ukjent» løsning, ca. 0,10 M, 2 × 25,00 mL
@@ -105,7 +107,6 @@ Med 100 mL sylinder er Δm bare 0,23 g, og usikkerheten fra veiingen blir 4 %. D
 - `BaCl2_2H2O` 0,25 M, 22 mL (61 g/L av dihydratet)
 - `AgNO3` 0,1 M, noen dråper til kloridtest
 - `H2O` destillert, 50 mL til fortynning og 3 × 10 mL varmt vann til vask
-- `etanol`, 10 mL til den siste skyllingen. Varmeplata skal være av.
 
 **Framgangsmåte → observasjon.**
 1. Vei et tørt filterpapir sammen med et urglass. → F.eks. 18,96 g.
@@ -137,12 +138,13 @@ Usikkerhet: to veiinger på ±0,01 g gir ±0,014 g, altså ±1,2 %. Med en vekt 
 **Sjekk.** 50 mL 0,100 M Na₂SO₄ + 22 mL 0,25 M BaCl₂ gir m(s:BaSO₄) = 1,167 g ± 1 % · etter 4 mL er det 0,233 g og etter 12 mL 0,700 g (± 2 %) · hvitt bunnfall: metning < 0,05 · temperatur 80–90 °C under fellingen · etter 10 min uten røring er væsken over bunnfallet klar · filtratet er klart, med under 1 mg BaSO₄ · kloriden i papiret synker minst ti ganger per vask, og er under 1·10⁻³ mol/L etter tre · testrør med 0,5 mM Cl⁻ og to dråper AgNO₃ blir synlig blakt · tørr masse 1,17 ± 0,01 g på vekta, og den endres mindre enn 0,01 g på 15 min.
 
 **Motorbehov.**
-- *Slik ble skriptet:* Trakta veies med papiret i (48,00 g), for papiret er ikke et løst objekt. Begerglasset skylles med 2 × 10 mL varmt vann, og de siste 10 mL går rett i papiret og samles for seg til kloridprøven. Deretter skylles det med 10 mL **etanol**. Det er vanlig praksis og gjør at papiret tørker på ca. 25 min i stedet for ca. 2 timer, så hele forsøket får plass på én økt. BaSO₄ er enda mindre løselig i etanol. Etter 30 min og 45 min viser vekta 49,17 g, altså **1,17 g** og 0,100 mol/L.
+- *Slik ble skriptet:* Begerglasset skylles med 2 × 10 mL varmt vann, og de siste 10 mL går rett i papiret og samles for seg til kloridprøven. Bunnfallet skrapes over på et veid urglass og tørkes i tørkeskap på 105 °C i 45 min og så 15 min til. Urglasset kjøles i eksikkator før hver veiing. Analysevekta viser 18,000 → 19,167 → 19,167 g, altså **1,167 g** og 0,1000 mol/L.
+- **Endret.** Den første utgaven skylte med 10 mL etanol og tørket på plate, fordi tørkeskapet manglet. Etanol skal ikke inn i et varmt tørkeskap, for dampen kan antennes. Forsøket tar derfor 180 min.
 - *Virker i dag:* fellingen. `node tools/kjemi/lek.ts --kort --tid 5 "50 mL 0,1 M natriumsulfat" "50 mL vann" "1 mL 2 M saltsyre" varm:85 "22 mL 0,25 M bariumklorid" vent:60` gir **1,17 g BaSO₄**, pH 1,91 og hvit, uklar væske.
 - *Virker i dag:* hele gangen i labverdenen. Bunnfallet synker på 10 min, `filtrer` tar ca. 3 min, og 1,17 g ligger i trakten med under 0,1 mg i filtratet. Tre vaskinger senker Cl⁻ fra 0,12 til 0,0002 mol/L (klorid i vannet som blir igjen i papiret).
 - *Virker i dag:* tørking og veiing på to måter (prøvd med 25 mL prøve, 0,583 g). Trakt med papir rett på `vekt`: 48,00 g før og 48,59 g etter lufttørking. Eller `hell` fra trakt til `urglass`, `varmeplate` på 110 °C i 30 min: 18,00 → 18,58 g.
-- *Feil som må rettes (M1):* når de siste mikroliterne tørker, oppstår det saltsyre av ingenting. Se M1 nederst. Labben advarer da mot hydrogenklorid og ber om avtrekk midt i et ufarlig steg.
-- *Mangler:* vekt med 0,001 g oppløsning (`storrelse`), varmeskap på 105 °C (kammer som tar urglass, skål og digel) og løst filterpapir som kan veies og legges på urglass.
+- *Rettet:* M1 (saltsyre av ingenting når de siste mikroliterne tørker), analysevekt, tørkeskap og eksikkator.
+- *Mangler:* løst filterpapir som kan veies og legges på urglass.
 - *Ønske:* bunnfall som er felt kaldt og raskt, bør gå delvis gjennom papiret. I dag holder papiret igjen alt, også når bunnfallet ikke er modnet.
 - *Til skriptet:* `vent` stopper etter 60 min hvis ikke `maks` er satt høyere.
 
@@ -293,13 +295,12 @@ Stoffmengde sure protoner: 1,453 mmol/0,02500 L = 58 mmol/L i eplejuice og 2,130
 - Gassen påvises med kalkvann. CO₂ gir hvitt kalsiumkarbonat.
 - Jern framstilles på samme måte i masovnen. Metoden slipper ut CO₂, og industrien leter derfor etter andre reduksjonsmidler, for eksempel hydrogen.
 
-**Utstyr.** `morter`; `reagensror` ×2; `stativ`; `klemme`; `gummipropp` med slange; `bunsenbrenner`; `lighter`; `begerglass` 100 ×2, 250; `vekt`; `spatel`; `urglass`
+**Utstyr.** `morter`; `reagensror`; `stativ`; `klemme`; `gummipropp` med slange; `bunsenbrenner`; `lighter`; `begerglass` 100 ×2; `vekt`; `spatel`; `urglass`
 
 **Kjemikalier.**
 - `CuO` tørt pulver, 2,00 g
 - `C` trekull i fint, tørt pulver, 0,20 g (ca. 30 % mer enn nødvendig)
 - `kalkvann` 50 mL i begerglass
-- `H2O` 50 mL til å slemme bort kullrester
 
 **Framgangsmåte → observasjon.**
 1. Bland 2,00 g kobberoksid og 0,20 g trekull godt i en tørr morter. → Jevnt, **svart** pulver.
@@ -309,7 +310,9 @@ Stoffmengde sure protoner: 1,453 mmol/0,02500 L = 58 mmol/L i eplejuice og 2,130
 5. Følg med på kalkvannet. → Det blir **melkehvitt** i løpet av sekunder når gløden brer seg.
 6. **Løft slangen opp av kalkvannet før du slukker brenneren.** → Kalkvannet blir ikke sugd tilbake i det varme røret.
 7. La røret kjøle seg ned med proppen i, og vei det. → Det er ca. **0,55 g** lettere.
-8. Hell innholdet på et urglass. Rør det ut i vann, og hell av det svarte kullet. → **Rødbrune korn og flak** av kobber blir igjen.
+8. Hell innholdet på et urglass. → **Rødbrune korn og flak** av kobber, med noen svarte kullkorn i.
+
+**Endret.** Slemming med vann, som skyller bort kullet, står som tips. Motoren kan ikke skille korn etter tetthet når vann helles av. Simulatoren gir 16,93 → 19,13 → 18,59 g, altså et massetap på 0,54 g.
 
 **Ligninger.** `2CuO(s) + C(s) → 2Cu(s) + CO₂(g)` ; `CO₂(aq) + Ca²⁺(aq) + 2OH⁻(aq) → CaCO₃(s) + H₂O(l)`
 
@@ -331,10 +334,8 @@ Kalkvannet: 50 mL mettet løsning har ca. 1,1 mmol Ca(OH)₂. Den første tideld
 **Motorbehov.**
 - *Virker i dag:* reaksjonen i **digel**. 2,00 g CuO og 0,20 g C i `digel` med lokk på `trefot` over full brenner reagerer etter 20 s og gir **1,598 g Cu** innen ett minutt. Digelen når 728 °C. Produktet er rødbrunt (#86472e).
 - *Virker i dag:* gass og kalkvann, prøvd ved å tvinge røret til 640 °C. 50 mL kalkvann ble hvitt, med opptil 0,77 mmol CaCO₃ (0,077 g). Slangen i væsken ved slukking ga tilbakeslag med riktig advarsel. Løftet slange ga ingen feil.
-- *Mangler (M2):* **reagensrøret blir ikke varmt nok.** Det stanser på 250 °C med vanlig flamme og 285 °C med gass og luft på fullt, uansett hvor mye pulver det er i. Da blir det 0,2 mg kobber på 15 min. I virkeligheten blir glasset rødglødende. Årsak og forslag til rettelse står nederst.
-- *Mangler (M3):* fast stoff i røret gir falskt tilbakeslag før brenneren er tent. Se nederst.
-- *Bør endres:* karbonmonoksid fra digelen gir hvert 90. sekund rådet «Bruk varmeplate eller vannbad når du varmer brennbare væsker». Det passer ikke for glødende kull. Meldingen bør handle om CO og avtrekk.
-- *Nødløsning:* skriv forsøket med digel uten kalkvann. Da faller påvisningen av CO₂ bort, og det er halve poenget. Vent heller på M2.
+- *Rettet:* M2 (reagensrøret blir varmt nok, og blandingen gløder), M3 (falskt tilbakeslag) og M6 (meldingen om karbonmonoksid). Hele forsøket går i reagensrør.
+- *Mangler:* slemming, altså å helle av vann med kullkorn mens kobberet blir liggende.
 
 **Kilde.** [PHYWE-CUO] [SEILNACHT-CUO] [FLINN-CUO] (sammendrag) [RSC-ROR] (sammendrag) [BEREGNET]
 
@@ -413,23 +414,25 @@ Svovel når krysset er borte: 0,18 mmol = 5,8 mg. Bare 7 % av tiosulfatet har re
 
 ## Motorbehov samlet, i prioritert rekkefølge
 
-**M1. Stoff oppstår når fuktig, fast stoff tørker (feil, haster).** Gjelder alle forsøk der noe tørkes.
+M1–M6 er rettet, og forsøkene bruker dem. Beskrivelsene står igjen som bakgrunn.
+
+**M1. Stoff oppstår når fuktig, fast stoff tørker (rettet).** Gjelder alle forsøk der noe tørkes.
 `node tools/kjemi/lek.ts --kort --glass 250 "0,6 g bariumsulfat" "0,1 mL 0,0001 M saltsyre" vent:1800` starter med 1·10⁻⁵ mmol HCl og slipper ut **237 mmol HCl** (8,6 g). Det dannes også 2,6 µg BaCl₂·2H₂O, og pH blir −0,96.
 Uten fast stoff til stede er feilen mye mindre, men 1,6·10⁻⁴ mmol ut er fortsatt 16 ganger mer enn det som var i glasset. I labverdenen begynner feilen når væsken er under ca. 2 µL. Massebalansen bør holdes også for de siste mikroliterne, og resten av væsken bør fjernes når den er mindre enn en fast grense.
 
-**M2. Reagensrør i brennerflamme blir for kaldt (K24 og andre forsøk som krever over 300 °C).** I dag 250–285 °C.
+**M2. Reagensrør i brennerflamme blir for kaldt (K24 og andre forsøk som krever over 300 °C) (rettet).** Før 250–285 °C.
 Glass leder varme dårlig, 1,1 W/(m·K). Med 1,2 mm vegg er kjøleribben som følger temperaturen til innholdet, bare √(k·t/h) ≈ 0,5–0,8 cm lang. `src/lab/heat.ts` linje 127 (`ribbe`) lar opptil 57 % av hele den tomme veggen, ca. 9 cm, avgi varme.
 Et eget regnestykke med tallene i `heat.ts` gir 282 °C med dagens ribbe, **576 °C** med ribbe på høyst 1 cm, og ca. 700 °C hvis flammen også dekker de nederste 2 cm av siden. `flater()` bør dessuten regne med volumet av tørt pulver. I dag brukes bare væskevolumet, så røret regnes som tomt.
 Krav: 2 g tørt pulver skal nå 550–700 °C på 1–3 min med åpen luftring. Begerglass og kolber med væske må ikke endres.
 
-**M3. Falskt tilbakeslag når det er fast stoff i røret (feil, liten rettelse).** 5 g NaCl i et reagensrør med slange til kalkvann suger 2,7 mL væske inn i røret ved romtemperatur, uten at noe er varmet. Det samme skjer med 2 g karbon (1,0 mL) og 10 g CuO (1,7 mL).
+**M3. Falskt tilbakeslag når det er fast stoff i røret (rettet).** 5 g NaCl i et reagensrør med slange til kalkvann suger 2,7 mL væske inn i røret ved romtemperatur, uten at noe er varmet. Det samme skjer med 2 g karbon (1,0 mL) og 10 g CuO (1,7 mL).
 `gasstrykk()` i `src/lab/gasflow.ts` linje 88 trekker fra væskevolumet, men ikke `mix.fastVolum`. `Mixture.gassvolum` trekker fra begge. Trykket blir derfor regnet for lavt.
 
-**M4. Slippe gass fra lighteren inn i en omvendt sylinder (K20).** Ny handling og `brenselG` i `lighter`, se K20. Gassfysikken og vekta er klare.
+**M4. Slippe gass fra lighteren inn i en omvendt sylinder (K20) (rettet).**
 
-**M5. Utstyr til gravimetri (K21, også nyttig for E18 og K17).** Vekt med 0,001 g oppløsning, varmeskap 50–110 °C, og løst filterpapir som kan veies.
+**M5. Utstyr til gravimetri (K21, også nyttig for E18 og K17).** Analysevekt, tørkeskap og eksikkator er laget. Løst filterpapir som kan veies, mangler.
 
-**M6. Riktig melding ved CO fra glødende kull (K24).** I dag kommer rådet om vannbad for brennbare væsker gjentatte ganger.
+**M6. Riktig melding ved CO fra glødende kull (K24) (rettet).**
 
 **M7. Små ønsker.** Pause før løsningen blir blakk (K25), lysere eplejuice (K23), fine korn gjennom filteret når felling skjer kaldt (K21), våt lighter (K20), «hvitvin» som ikke blir sinksulfat.
 

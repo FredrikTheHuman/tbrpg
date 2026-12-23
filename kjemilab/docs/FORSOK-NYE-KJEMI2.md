@@ -7,7 +7,7 @@ Kildenøklene i hakeparentes står nederst i dette dokumentet. Teksten er skreve
 - **«Motor:»** er tall jeg har målt i simulatoren 23. desember 2026. **«Anslag»** er tall uten kilde. De skal ikke brukes som testkrav.
 - Kompetansemålene er kontrollert mot Udirs eget register for KJE01-02 [UDIR]. Mål merket (K1) hører til Kjemi 1 og er tatt med som repetisjon.
 - Motorprøvene er kjørt i `World` ved 20 °C med tidssteg på 1 s.
-- E21–E25, E28 og E29 ligger i `src/handbook/forsok/kjemi2-c.ts`, og elevens utregning prøves i `tests/handbok-kjemi2-c.test.ts`. Der forsøket avviker fra det første utkastet, står grunnen under **Endret.**
+- Alle ti ligger i `src/handbook/forsok/kjemi2-c.ts`, og elevens utregning prøves i `tests/handbok-kjemi2-c.test.ts`. Der forsøket avviker fra det første utkastet, står grunnen under **Endret.**
 
 | Nr. | id | Forsøk | Status |
 |---|---|---|---|
@@ -16,11 +16,11 @@ Kildenøklene i hakeparentes står nederst i dette dokumentet. Teksten er skreve
 | E23 | `konsentrasjonscelle-nernst` | Konsentrasjonscelle | skrevet, med fast ionestyrke |
 | E24 | `brenselcelle` | Brenselcelle | skrevet med platina; karbon virker ikke ennå |
 | E25 | `blyakkumulator` | Blyakkumulator | skrevet |
-| E26 | `omkrystallisering-smeltepunkt` | Omkrystallisering av benzosyre | rensingen er klar; smeltepunktapparat mangler |
-| E27 | `tynnsjiktkromatografi` | Smertestillende tabletter | delvis; ibuprofen og valg av løpemiddel mangler |
+| E26 | `omkrystallisering-smeltepunkt` | Omkrystallisering av benzosyre | skrevet, med smeltepunktapparat |
+| E27 | `tynnsjiktkromatografi` | Smertestillende tabletter | skrevet, med ren etyletanoat som løpemiddel |
 | E28 | `fartslov-krystallfiolett` | Fartslov | skrevet for romtemperatur; andre temperaturer kan komme nå som `cOH` følger temperaturen |
 | E29 | `indikator-pka` | pKa for bromtymolblått | skrevet |
-| E30 | `anodisering-aluminium` | Anodisering | oksidlaget er klart; farging og tetting mangler |
+| E30 | `anodisering-aluminium` | Anodisering | skrevet for 12 V |
 
 **Overlapp med forsøk som finnes.** E18 har alt omkrystallisering av acetylsalisylsyre og en liten TLC-kontroll. Derfor bruker E26 benzosyre, og E27 handler om å
 kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager hele grafen. S14 samler gass med karbonelektroder, mens E24 måler hva cella gir tilbake.
@@ -186,7 +186,7 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 **Kilde.** [BAYREUTH-PB] (20 % syre, ca. 2 V), [PREPROOM], [PHYWE-PB] (spenning, elevforbud), [MIT-PB] (halvreaksjoner)
 
 ### E26 · `omkrystallisering-smeltepunkt` · Omkrystallisering av benzosyre og smeltepunkt
-**Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6220, KM6212, KM6221 · **Tid** 90 min · **Vanskegrad** 2
+**Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6220, KM6212, KM6221 · **Tid** 150 min · **Vanskegrad** 2
 **Hensikt.** Rense forurenset benzosyre ved omkrystallisering fra vann, og bruke utbytte og smeltepunkt til å vurdere resultatet.
 **Teori.** Omkrystallisering bygger på at stoffet løses mye bedre i varmt enn i kaldt løsemiddel. Benzosyre løses med 6,8 g per 100 mL vann ved 95 °C, men bare 0,29 g ved 20 °C [USP; WIKIBOOKS]. Uløselige forurensninger filtreres fra den varme løsningen. Løselige forurensninger blir igjen i den kalde. Litt av produktet går alltid tapt. Et rent stoff smelter skarpt. En forurensning som løses i smelta, gjør at stoffet smelter lavere og over et større område.
 **Utstyr.** `vekt`; `erlenmeyerkolbe` 250; `begerglass` 250 ×2; `varmeplate`; `trakt`; `buchnertrakt`; `sugekolbe`; `glasskar`; `glasstav`; `malesylinder` 100, 10; `urglass`; `temperatursensor`; `reagensror` ×2; `reagensrorstativ`; `smeltepunktapparat` med kapillærrør (mangler)
@@ -204,23 +204,25 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 6. Kloridprøve: 3 dråper sølvnitrat i 2 mL filtrat, og i 2 mL vann ristet med litt produkt. → Hvitt bunnfall i filtratet, klart i produktprøven.
 7. Tørk og vei produktet.
 8. Mål smeltepunktet for produktet, og for produkt blandet med 5 % salisylsyre. → Rent: skarpt ved ca. 122 °C. Blandet: noen grader lavere og over flere grader.
+**Endret.** (1) Etter isbad blir utbyttet 1,77 g (89 %). Det første tallet, 1,61 g, var uten isbad. Kravet er derfor 1,65–1,81 g. I et ekte forsøk går også noe tapt på glass og papir, se elevresultatet på 79 % under feilkilder. (2) Produktet tørkes i tørkeskap på 80 °C, godt under smeltepunktet. (3) Blandingen begynner å smelte 9 °C lavere enn det rene stoffet og er ferdig smeltet 4 °C lavere: 113,8–119,1 °C mot 122,8–123,3 °C. En blanding begynner å smelte ved den eutektiske temperaturen, og øyet ser det når noen prosent er flytende. Regnestykket under gjelder slutten. (4) Forvarming av trakta er et tips. (5) Tørkingen og de to langsomme målingene gjør at forsøket tar 150 min.
 **Ligninger.** `C₆H₅COOH(s) ⇌ C₆H₅COOH(aq)` ; `C₆H₅COOH(s) → C₆H₅COOH(l)` ; `Ag⁺(aq) + Cl⁻(aq) → AgCl(s)`
 **Regneeksempel.** Produkt 1,61 g av 2,00 g gir et utbytte på **81 %**. Største mulige utbytte: 80 mL vann holder 0,80 · 0,29 = 0,23 g løst ved 20 °C, altså høyst 1,77 g = **88 %**, og 93 % ved 0 °C (0,17 g/100 mL). Smeltepunktsenkning med 5 % salisylsyre: 5,0 g/138,1 = 36,2 mmol i 95 g benzosyre gir 0,381 mol/kg. K = R·T²·M/ΔH = 8,314 · 395,6² · 0,1221/18 000 = 8,8 K·kg/mol, så ΔT = **3,4 °C**.
 **HMS.** Vernebriller. Benzosyre irriterer huden og gir alvorlig øyeskade, og støvet er skadelig ved innånding. Pass på damp og kokende vann. Sølvnitrat gir flekker. **Avfall.** Vannløsningen kan i vasken. Sølvprøvene samles.
 **Spørsmål.** Hvorfor skal løsningen kjøle langsomt? → Da vokser store krystaller som stenger urenheter ute. Rask avkjøling gir små krystaller med innestengt løsning. ;; Hvorfor senker ikke sand og salt smeltepunktet, mens salisylsyre gjør det? → Bare stoffer som løses i smelta, senker smeltepunktet. ;; Hva skjer med utbyttet hvis du bruker 200 mL vann? → 0,58 g blir igjen i løsningen, og utbyttet blir høyst 71 %. ;; Hvordan kan en blandingsprøve avsløre hvilket stoff du har? → Blander du produktet med et kjent, rent stoff og smeltepunktet ikke endrer seg, er det samme stoff.
 **Feilkilder.** For mye vann og kald trakt gir lavt utbytte. Fuktig produkt gir for høyt. Rask oppvarming gir for høyt avlest smeltepunkt. Et ekte elevresultat fra vann: 0,87 g av ca. 1,1 g, 79 % [DEPAUL].
-**Sjekk.** alt løst ved 80 mL og > 85 °C · filteret holder tilbake all sand · utbytte 1,45–1,75 g (72–88 %) · AgCl felles i filtratet, ikke i produktprøven · natrium i det tørre produktet < 0,1 mg · rent stoff smelter 121–123 °C · 5 % salisylsyre gir start 2–5 °C lavere (krever nytt)
+**Sjekk.** alt løst ved 80 mL og > 85 °C · filteret holder tilbake all sand · utbytte 1,65–1,81 g (82–91 %) med isbad · AgCl felles i filtratet, ikke i produktprøven · natrium i det tørre produktet < 0,1 mg · rent stoff smelter innenfor 1,5 °C ved 121,4–123,5 °C · med 5 % salisylsyre er alt smeltet 2–5 °C lavere, og området er over 3 °C bredt
 **Motorbehov.**
-- *Virker i dag:* steg 1–7. Motor: 80 mL ved 86 °C løser alt på under et minutt; filteret holder 0,300 g sand og 0,097 g benzosyre; 1,58 g har krystallisert ved 33 °C; 1,61 g i büchnertrakta etter avkjøling til 29 °C, uten isbad; 0,05 mg NaCl igjen etter vask. Kloridprøven virker.
+- *Virker i dag:* hele forsøket. Motor: 80 mL ved 86 °C løser alt på under et minutt; filteret holder 0,300 g sand og 0,097 g benzosyre; 1,58 g har krystallisert ved 33 °C; 1,61 g i büchnertrakta etter avkjøling til 29 °C, uten isbad; 0,05 mg NaCl igjen etter vask. Kloridprøven virker.
 - *Virker som nødløsning:* 1,6 g tørr benzosyre i `begerglass` 50 på plate (160 °C) med `temperatursensor`: temperaturen stiger til **122,3 °C** og står stille mens stoffet smelter.
-- *Mangler:* (1) `smeltepunktapparat` med kapillærrør, lupe og oppvarming på 1–2 °C/min. (2) Smeltepunktsenkning: motoren smelter benzosyre ved 122,4 °C også med 9 % salisylsyre til stede (`lek.ts "5 g benzosyre" "0,5 g salisylsyre" varm:128`). Formelen over er nok for små mengder, og det trengs `smp` og `dHfus` for hovedstoffet. (3) Varmeovergang til et rør i oljebad: et fylt reagensrør i glyserol på 132 °C stanser på 101 °C, og det er ikke realistisk.
+- *Rettet:* smeltepunktapparat med kapillærrør, og smeltepunktsenkning (`src/lab/smeltepunkt.ts`).
+- *Mangler:* Varmeovergang til et rør i oljebad: et fylt reagensrør i glyserol på 132 °C stanser på 101 °C, og det er ikke realistisk.
 **Kilde.** [UIO-BENZO] (30 mL vann per gram), [STOCKTON] (varmt vann i små porsjoner, isbad), [DEPAUL] (utbytte og smeltepunkt), [USP], [WIKIBOOKS]
 
 ### E27 · `tynnsjiktkromatografi` · Hva er det i tabletten? Tynnsjiktkromatografi
 **Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6218, KM6221 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Finne virkestoffene i en smertestillende tablett ved å sammenligne med kjente stoffer på ei TLC-plate.
 **Teori.** Den stasjonære fasen er silikagel, som er polar. Den mobile fasen er etyletanoat, som er mindre polar. Stoffer som danner sterke hydrogenbindinger til silikagelen, vandrer kort. Rf er avstanden stoffet har vandret, delt på avstanden væskefronten har vandret, begge målt fra startlinja. Plata inneholder et stoff som lyser grønt i UV-lys ved 254 nm. Aromatiske stoffer tar opp lyset og synes som mørke flekker. Rf avhenger av plate og løpemiddel. Derfor må referansene stå på samme plate som prøven.
-**Utstyr.** `tlcplate`; `begerglass` 100 (kammer), 50; `urglass` (lokk); `uvlampe`; `trakt`; `erlenmeyerkolbe` 100; `reagensror` ×3; `reagensrorstativ`; `pipette` eller kapillærrør; `malesylinder` 10; `vekt`; blyant og linjal
+**Utstyr.** `tlcplate`; `tlckammer` med lokk; `begerglass` 50; `uvlampe`; `trakt`; `erlenmeyerkolbe` 100; `reagensror` ×3; `reagensrorstativ`; `pipette` eller kapillærrør; `malesylinder` 10; `vekt`; blyant og linjal
 **Kjemikalier.**
 - Prøve: en kvart tablett med paracetamol 500 mg og koffein 65 mg [EMC], altså `paracetamol` 0,125 g, `koffein` 0,016 g og `stivelse` 0,05 g (fyllstoff, anslag), i 10 mL `etanol` 96 %
 - Referanser: `acetylsalisylsyre`, `paracetamol` og `koffein`, 0,050 g hver i 5 mL etanol
@@ -233,12 +235,13 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 5. Ta ut plata når fronten er nesten øverst, og merk fronten straks. → Ca. 14 min for 7 cm.
 6. La plata tørke i avtrekk, og se på den under UV-lampa. → Mørke flekker på grønn bunn. Prøven gir to flekker, i samme høyde som paracetamol og koffein.
 7. Mål og regn ut Rf.
+**Endret.** Plata står i et eget TLC-kammer med lokk. Rf-verdiene står i en tabell i resultatet, og der er avstandene målt fra startlinja. Motoren gir 0,44, 0,24 og 0,08 med fronten på 6,96 cm.
 **Ligninger.** `Rf = avstand stoff / avstand front` (ingen kjemisk reaksjon)
 **Regneeksempel.** Fronten har gått 5,5 cm fra startlinja. Acetylsalisylsyre har gått 2,5 cm: Rf = 2,5/5,5 = **0,45**. Prøvens flekker ved 1,3 cm og 0,45 cm gir **0,24** og **0,08**, altså paracetamol og koffein. Mengden som er satt av: 2 µL av 12,5 mg/mL = 25 µg paracetamol (0,17 µmol) og 3,2 µg koffein (17 nmol).
 **HMS.** Vernebriller. Etyletanoat og etanol er svært brannfarlige. Arbeid i avtrekk uten åpen flamme. Se aldri inn i UV-lampa. Ingen tabletter skal svelges. **Avfall.** Løpemiddelet i organisk, halogenfritt avfall. Tablettrester leveres som legemiddelavfall.
 **Spørsmål.** Hvorfor skal startlinja tegnes med blyant? → Blekk er en blanding av fargestoffer som følger løpemiddelet. ;; Hva skjer hvis væska står over startlinja? → Stoffene løses ut i kammeret. ;; Hvorfor går paracetamol kortere enn acetylsalisylsyre i dette løpemiddelet? → Paracetamol har både OH og NH som binder sterkt til silikagelen. ;; Hvordan flytter man alle flekkene høyere? → Bruk et mer polart løpemiddel, for eksempel med litt metanol.
 **Feilkilder.** For store flekker gir hale. Kammer uten lokk gir ujevn front. To stoffer kan ha samme Rf i ett løpemiddel. Derfor er TLC et sterkt tegn, men ikke et bevis.
-**Sjekk.** Rf i ren etyletanoat (± 0,07): acetylsalisylsyre 0,45 · paracetamol 0,24 · koffein 0,08 · ibuprofen 0,60 [STEVENS] (paracetamol og ibuprofen krever nytt i motoren) · prøven gir nøyaktig to flekker · ingen flekker synes uten UV-lampe · fronten når 7 cm på 12–16 min · væske over startlinja vasker bort flekkene
+**Sjekk.** Rf i ren etyletanoat (± 0,07): acetylsalisylsyre 0,45 · paracetamol 0,24 · koffein 0,08 · ibuprofen 0,60 [STEVENS] · prøven gir nøyaktig to flekker · ingen flekker synes uten UV-lampe · fronten når 7 cm på 12–16 min · væske over startlinja vasker bort flekkene
 **Motorbehov.**
 - *Virker i dag:* uttrekking, filtrering, avsetting, framkalling, UV-visning og advarselen om startlinja. Motor: flekkene i tablettprøven er paracetamol og koffein; fronten når 7,0 cm (største verdi) etter ca. 820 s.
 - *Vent til stoffet er løst før du pipetterer.* Settes prøven av før det, blir plata tom uten noen forklaring.
@@ -324,32 +327,34 @@ For 12,5 mL: (0,571 − 0,001)/(1,327 − 0,571) = 0,754 og pKa = 6,89 − log 0
 **Kilde.** [TRUMAN-BTB] (fosfatserie, to bølgelengder, log-forhold), [AVDEEF] (pKa 7,12)
 
 ### E30 · `anodisering-aluminium` · Anodisering og farging av aluminium
-**Nivå** kjemi2 · **Tema** Elektrokjemi og metaller · **Mål** KM6214, KM6211, KM6221 · **Tid** 90 min · **Vanskegrad** 2
+**Nivå** kjemi2 · **Tema** Elektrokjemi og metaller · **Mål** KM6214, KM6211, KM6221 · **Tid** 120 min · **Vanskegrad** 2
 **Hensikt.** Lage et tykt oksidlag på aluminium, regne ut tykkelsen med Faradays lov, og farge laget.
 **Teori.** Aluminium har fra naturen et oksidlag på noen nanometer. Når aluminium er anode i svovelsyre, vokser laget til 5–30 µm [OPENLEARN]. Oksidet blir porøst, fordi syra løser litt av det mens det vokser. Porene lar strømmen gå videre, og de kan fylles med fargestoff. Når laget så kokes i vann, dannes det vannholdig oksid som tar større plass og lukker porene. Prosessen heter eloksering og brukes på vindusrammer, kasseroller og telefoner.
-**Utstyr.** `begerglass` 250 ×3, 400; `elektrode` (Al, `strimmel`); `elektrode` (C); `stromforsyning`; `multimeter`; `ledning` ×4; `varmeplate`; `temperatursensor`; `stoppeklokke`; `vekt` (0,001 g); `digeltang`
+**Utstyr.** `begerglass` 250 ×5; `elektrode` (Al) ×2; `elektrode` (C); `stromforsyning`; `multimeter`; `varmeplate`; `temperatursensor`; `stoppeklokke`; `analysevekt`
 **Kjemikalier.**
 - `Al` strimmel, 4,9 cm nede i syra (areal 15,7 cm² med begge sider)
-- `NaOH` 1,0 M, 100 mL (rensing)
+- `NaOH` 1,0 M, 180 mL (rensing)
 - `H2SO4` 2,0 M, 200 mL (ca. 18 %)
-- fargebad ved 65 °C, 100 mL: tekstilfarge eller fyllepennblekk [CREATIVE]. I katalogen er `alizaringult` 1 g/L nærmest (eget valg, ikke hentet fra en oppskrift)
+- fargebad ved 65 °C, 180 mL: tekstilfarge eller fyllepennblekk [CREATIVE]. I katalogen er `alizaringult` 1 g/L nærmest (eget valg, ikke hentet fra en oppskrift)
 - `H2O` til skylling og koking
 **Framgangsmåte → observasjon.**
 1. Rens strimmelen i lut i 1 min, og skyll godt. Ta ikke på flata etterpå. → Det bobler svakt av hydrogen, og overflaten blir matt.
 2. Vei strimmelen tørr. Sett den som anode og karbonstanga som katode i svovelsyra.
-3. Slå på 15 V, og les av strømmen hvert 5. minutt i 20 min. → Livlig hydrogenutvikling ved katoden, lite ved anoden. Løsningen blir noen grader varmere.
+3. Slå på 12 V, og les av strømmen hvert 10. minutt i 40 min. → Livlig hydrogenutvikling ved katoden, lite ved anoden. Løsningen blir noen grader varmere.
 4. Slå av, skyll strimmelen, tørk og vei. → Aluminiumet er litt gråere og matt. Det har blitt tyngre.
 5. Farg i 10 min i fargebadet ved 65 °C. Ta med en strimmel som ikke er anodisert. → Den anodiserte delen tar farge, resten blir blank.
 6. Kok strimmelen i vann i 10 min, og gni med et papir. → Fargen sitter fast.
+**Endret.** Strømforsyningen på laben går til 12 V. Derfor står strimmelen i 40 min på 12 V i stedet for 20 min på 15 V. Ladningen blir den samme: 0,0935 A · 2400 s = 224 C, og laget blir like tykt. Med halve strømtettheten blir tommelfingerregelen 7,7 µm.
 **Ligninger.** `2Al(s) + 3H₂O(l) → Al₂O₃(s) + 6H⁺(aq) + 6e⁻` (anode) ; `2H⁺(aq) + 2e⁻ → H₂(g)` (katode) ; `Al₂O₃(s) + H₂O(l) → 2AlO(OH)(s)` (tetting)
-**Regneeksempel.** 0,187 A i 1200 s gir **225 C**. n(Al₂O₃) = 225/(6 · 96 485) = 0,388 mmol = **39,6 mg**. Med areal 15,7 cm² og tetthet 3,0 g/cm³ (anslag for porøst lag) blir tykkelsen 0,0396/(15,7 · 3,0) = 8,4·10⁻⁴ cm = **8,4 µm**. Strømtettheten er 1,19 A/dm². Industriens tommelfingerregel, minutter = µm · 3,12/(A/dm²) [PF-312], gir 20 · 1,19/3,12 = **7,6 µm**. Massen øker med oksygenet i laget: 0,388 · 3 · 16,00 = **18,6 mg**.
+**Regneeksempel (15 V i 20 min).** 0,187 A i 1200 s gir **225 C**. n(Al₂O₃) = 225/(6 · 96 485) = 0,388 mmol = **39,6 mg**. Med areal 15,7 cm² og tetthet 3,0 g/cm³ (anslag for porøst lag) blir tykkelsen 0,0396/(15,7 · 3,0) = 8,4·10⁻⁴ cm = **8,4 µm**. Strømtettheten er 1,19 A/dm². Industriens tommelfingerregel, minutter = µm · 3,12/(A/dm²) [PF-312], gir 20 · 1,19/3,12 = **7,6 µm**. Massen øker med oksygenet i laget: 0,388 · 3 · 16,00 = **18,6 mg**.
 **HMS.** Vernebriller og hansker. Lut og 2 M svovelsyre er etsende. Boblene gir en fin syretåke, så arbeid i avtrekk og dekk glasset med papir. Slå av strømmen før du rører klemmene. **Avfall.** Syra samles og kan brukes igjen. Fargebadet samles.
 **Spørsmål.** Hvorfor øker massen når anoden oksideres? → Aluminiumet blir værende som oksid, og oksygen fra vannet kommer i tillegg. ;; Hvorfor bruker man svovelsyre og ikke saltsyre? → Klorid ødelegger oksidlaget lokalt, og metallet løses opp i groper. ;; Hvorfor må fargen inn før kokingen? → Kokingen lukker porene. ;; Hvorfor er ikke strømmen null når oksidet er en isolator? → Porene når nesten ned til metallet, og bare et tynt lag i bunnen skiller.
 **Feilkilder.** Dårlig kontakt og fett gir flekker. Litt av oksidet løses i syra, særlig over 25 °C, så målt masseøkning blir lavere enn den beregnede. Begge sider og kantene må regnes med i arealet.
-**Sjekk.** strøm 0,15–0,25 A ved 15 V og jevn i 20 min · Al₂O₃ dannet = Q/6F innen 3 % · masseøkning 17–20 mg ved 225 C · tykkelse 7–9 µm · temperaturen i badet stiger 2–5 °C · farge bare på anodisert flate (krever nytt)
+**Sjekk.** strøm 0,08–0,11 A ved 12 V (0,15–0,25 A ved 15 V) og jevn · Al₂O₃ dannet = Q/6F innen 3 % · masseøkning 17–20 mg ved 225 C · tykkelse 7–9 µm · temperaturen i badet stiger 1–5 °C · farge bare på anodisert flate
 **Motorbehov.**
 - *Virker i dag:* oksidlaget. Motor med karbonkatode ved 15 V: 0,187 A, 224,6 C, 0,387 mmol Al₂O₃, 4,0500 → 4,0685 g, badet 20,0 → 23,3 °C. Ved 12 V: 0,096 A og 115 C på 20 min. Rensingen i lut gir hydrogen.
-- *Mangler:* (1) belegget `Al2O3` har ingen egen farge (står alt i `KJENTE-FEIL.md`). (2) Fargeopptak: `state.belegg.Al2O3` må kunne binde fargestoff fra et bad, for eksempel proporsjonalt med tykkelsen, med metning etter 5–10 min ved 65 °C [SWISSEDUC-ELOKS]. I dag skjer ingenting på 5 min i fargebad. (3) Tetting i kokende vann, som gjør at fargen ikke vaskes ut. (4) Gjerne litt oppløsning av laget, slik at utbyttet blir 85–95 % (anslag fra forskjellen mellom 7,6 og 8,4 µm).
+- *Rettet:* fargeopptak og tetting (`src/lab/eloksering.ts`).
+- *Mangler:* litt oppløsning av laget, slik at utbyttet blir 85–95 % (anslag fra forskjellen mellom 7,6 og 8,4 µm).
 **Kilde.** [CREATIVE] (15 V i 30 min, fargebad 10 min, koking 10 min), [SWISSEDUC-ELOKS] (20 % syre, 65 °C, 5–10 min), [DARMSTADT] (200 g/L svovelsyre), [OPENLEARN], [PF-312]
 
 ---
@@ -359,9 +364,9 @@ For 12,5 mL: (0,571 − 0,001)/(1,327 − 0,571) = 0,754 og pKa = 6,89 − log 0
 | Pri. | Behov | Gjelder | Hvor |
 |---|---|---|---|
 | – | *Rettet:* `cOH` bruker pKw(T), så [OH⁻] er riktig ved alle temperaturer | E28 og alle basiske reaksjoner | `reactions/felles.ts` |
-| 2 | Smeltepunktapparat med kapillærrør, og smeltepunktsenkning | E26, og E18 | katalog, `engine.ts` |
-| 3 | Farging og tetting av anodisert aluminium, og farge på `Al2O3`-belegget | E30 | `circuits.ts`, scenen |
-| 4 | `ibuprofen`, og Rf som avhenger av løpemiddelet | E27, E18 | `kromatografi.ts`, stoffdata |
+| – | *Rettet:* smeltepunktapparat og smeltepunktsenkning | E26, og E18 | `smeltepunkt.ts` |
+| – | *Rettet:* farging og tetting av anodisert aluminium | E30 | `eloksering.ts` |
+| – | *Rettet:* Rf som avhenger av løpemiddelet | E27, E18 | `kromatografi.ts` |
 | 5 | Nyfelt brunstein løses mye fortere i sur jodid | E21 | `redoxmotor.ts` |
 | 6 | Karbonelektroder som holder på gass etter elektrolyse | E24, S14 | `circuits.ts` |
 | 7 | Aktiviteter i stedet for konsentrasjoner i Nernsts ligning | E23 uten bakgrunnssalt, E11 | `circuits.ts`, `electro.ts` |

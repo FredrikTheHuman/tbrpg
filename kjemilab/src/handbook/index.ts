@@ -11,7 +11,7 @@ import { NATURFAG_C } from './forsok/naturfag-c.ts';
 import { STROM } from './forsok/strom.ts';
 import type { Forsok, Niva } from './types.ts';
 
-/** Rekkefølgen følger docs/FORSOK.md (N01–N25, K01–K19, E01–E20, U01–U06). De nye fra docs/FORSOK-NYE-*.md (N26–N32, K20–K25, E21–E30) står ved siden av det de ligner på, også de som ikke er skrevet ennå. Strømforsøkene S01–S15 (docs/FORSOK-STROM.md) kommer sist i naturfag. */
+/** Rekkefølgen følger docs/FORSOK.md (N01–N25, K01–K19, E01–E20, U01–U06). De nye fra docs/FORSOK-NYE-*.md (N26–N32, K20–K25, E21–E30) står ved siden av det de ligner på. Strømforsøkene S01–S15 (docs/FORSOK-STROM.md) kommer sist i naturfag. */
 export const REKKEFOLGE: Record<Niva, string[]> = {
   naturfag: ['pavisning-hydrogen', 'pavisning-oksygen', 'pavisning-karbondioksid', 'magnesium-brenner', 'jern-og-svovel', 'alkalimetaller-i-vann', 'flammefarger',
     'stearinlys-forbrenning', 'massebevaring', 'termisk-spalting', 'rodkal-indikator', 'noytralisasjon-koksalt', 'ammoniakk-framstilling', 'fellingsreaksjoner', 'spenningsrekka', 'blastein-krystallvann',

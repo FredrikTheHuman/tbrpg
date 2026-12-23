@@ -49,6 +49,7 @@ ${FELLES}
 uniform vec3 uSigma; uniform float uTurb; uniform vec3 uLysR; uniform mat3 uVisTilVerden; uniform float uPiksel;
 varying vec2 vQ; varying vec4 vI; varying float vVei; varying float vR;
 void main(){
+  if(uHarDybde>.5&&sceneZ(gl_FragCoord.xy)<1./gl_FragCoord.w-vVei*.01-.003) discard; // noe står foran glasset
   /* store bobler er flattrykte og slår seg i svingninger */
   vec2 q=vQ; q.y*=vI.y;
   float an=atan(q.y,q.x), ustab=clamp((vR-.0012)*160.,0.,.22);

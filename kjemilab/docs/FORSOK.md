@@ -1,7 +1,8 @@
 # Forsøk – fagkilde for håndboken
 
-70 forsøk: naturfag (N01–N25), Kjemi 1 (K01–K19), Kjemi 2 (E01–E20) og Utforsk (U01–U06). De 15 strømforsøkene (S01–S15) står i
-`docs/FORSOK-STROM.md`, så håndboken har 85 til sammen. Dokumentet er råstoff for
+93 forsøk: naturfag (N01–N32), Kjemi 1 (K01–K25), Kjemi 2 (E01–E30) og Utforsk (U01–U06). De 15 strømforsøkene (S01–S15) står i
+`docs/FORSOK-STROM.md`, så håndboken har 108 til sammen. 70 av forsøkene er beskrevet her. De 23 nyeste står i oversikten, men er beskrevet for seg:
+N26–N32 i `docs/FORSOK-NYE-NATURFAG.md`, K20–K25 i `docs/FORSOK-NYE-KJEMI1.md` og E21–E30 i `docs/FORSOK-NYE-KJEMI2.md`. Kildene deres står der. Dokumentet er råstoff for
 `src/handbook/` (typen `Forsok`), og «Sjekk»-linjene er råstoff for tester. Teksten er skrevet for dette prosjektet.
 Kildenøkler i hakeparentes er forklart i `docs/kilder.md`.
 
@@ -47,20 +48,26 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | Kode | Fag | Kortform |
 |---|---|---|
 | KM13854 | naturfag 10. trinn | spørsmål, hypoteser, variabler og datainnsamling |
+| KM13855 | naturfag 10. trinn | analysere og bruke innsamlede data, vurdere kvaliteten |
 | KM13857 | naturfag 10. trinn | risikovurdering og sikkerhetstiltak |
 | KM13861 | naturfag 10. trinn | kjemiske reaksjoner, massebevaring, forbrenning |
 | KM13862 | naturfag 10. trinn | atommodeller og periodesystemet |
 | KM13863 | naturfag 10. trinn | drivhuseffekt og klimaendringer |
 | KM13864 | naturfag 10. trinn | energibevaring, omdanning og lagring av energi |
+| KM13868 | naturfag 10. trinn | levende og ikke-levende faktorer, energi og stoff i kretsløp |
+| KM13870 | naturfag 10. trinn | fotosyntese, celleånding og karbonkretsløpet |
+| KM13877 | naturfag Vg1 SF | risikovurdere egne forsøk og håndtere avfallet |
 | KM13880 | naturfag Vg1 SF | kjemiske bindinger og stoffers egenskaper |
 | KM13881 | naturfag Vg1 SF | organiske og uorganiske karbonforbindelser |
 | KM13882 | naturfag Vg1 SF | elektromagnetisk og ioniserende stråling |
+| KM13885 | naturfag Vg1 SF | bioteknologi |
 | KM13888 | naturfag Vg1 SF | næringsstoffer og kosthold |
 | KM6238 | Kjemi 1 | planlegge og gjennomføre forsøk, usikkerhet og feilkilder |
 | KM6237 | Kjemi 1 | data, simuleringer og beregninger |
 | KM6231 | Kjemi 1 | kjemisk binding, struktur og egenskaper |
 | KM6235 | Kjemi 1 | beregninger på reaksjoner, reaksjonstyper |
 | KM6236 | Kjemi 1 | konsentrasjonsenheter, vann- og luftkvalitet |
+| KM6226 | Kjemi 1 | grønn kjemi og bærekraftig utvikling |
 | KM6233 | Kjemi 1 | volumetrisk og gravimetrisk titreranalyse |
 | KM6224 | Kjemi 1 | spektre og spektroskopiske metoder |
 | KM6229 | Kjemi 1 | entalpi |
@@ -110,6 +117,13 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | N23 | `eksoterm-endoterm` | Eksoterme og endoterme prosesser | Energi | 40 min | 1 |
 | N24 | `reaksjonsfart-kalkstein` | Reaksjonsfart: kalkstein og saltsyre | Reaksjonsfart og katalyse | 45 min | 2 |
 | N25 | `havforsuring` | Hva skjer med vannet når det tar opp CO₂? | Miljø og klima | 40 min | 1 |
+| N26 | `gjaring-karbondioksid` | Gjæring: Gjær lager karbondioksid | Biokjemi | 50 min | 2 |
+| N27 | `amylase-stivelse` | Enzymet amylase spalter stivelse | Næringsstoffer | 50 min | 2 |
+| N28 | `fotosyntese-vannplante` | Fotosyntese: Planten endrer fargen på vannet | Biokjemi | 90 min | 2 |
+| N29 | `ledningsevne-stoffer` | Hvilke stoffer leder strøm? | Elektrisitet | 45 min | 1 |
+| N30 | `termisk-spalting` | Termisk spalting av natron og kobberkarbonat | Kjemiske reaksjoner | 50 min | 2 |
+| N31 | `energi-i-nott` | Hvor mye energi er det i en nøtt? | Energi | 45 min | 2 |
+| N32 | `ammoniakk-framstilling` | Framstilling og påvisning av ammoniakk (lærerdemonstrasjon) | Gasser | 40 min | 3 |
 | K01 | `lage-losning-malekolbe` | Lage en løsning med kjent konsentrasjon, og fortynne den | Konsentrasjon | 40 min | 1 |
 | K02 | `titrering-sterk-syre` | Titrering av saltsyre med natriumhydroksid | Syrer og baser | 60 min | 2 |
 | K03 | `eddiksyre-i-eddik` | Hvor mye eddiksyre er det i eddik? | Syrer og baser | 60 min | 2 |
@@ -129,6 +143,12 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | K17 | `formel-magnesiumoksid` | Formelen til magnesiumoksid | Mol og støkiometri | 50 min | 2 |
 | K18 | `molvolum-hydrogen` | Molvolumet til en gass | Mol og støkiometri | 40 min | 2 |
 | K19 | `kolorimetri-kobber` | Kolorimetri: kobber i en ukjent prøve | Analyse | 90 min | 3 |
+| K20 | `molar-masse-butan` | Molar masse til gassen i en lighter | Mol og støkiometri | 60 min | 2 |
+| K21 | `gravimetri-sulfat` | Gravimetri: sulfat som bariumsulfat | Analyse | 180 min | 3 |
+| K22 | `titrering-svak-base` | Titrering av en svak base: salmiakk | Syrer og baser | 90 min | 3 |
+| K23 | `totalsyre-juice` | Totalsyre i juice | Syrer og baser | 75 min | 2 |
+| K24 | `kobberoksid-karbon` | Kobber av kobberoksid og karbon | Redoks | 45 min | 2 |
+| K25 | `temperatur-reaksjonsfart` | Temperatur og reaksjonsfart: aktiveringsenergi | Reaksjonsfart og katalyse | 80 min | 3 |
 | E01 | `loselighetsprodukt-kalsiumhydroksid` | Løselighetsproduktet til kalsiumhydroksid | Løselighet | 60 min | 2 |
 | E02 | `kc-jerntiocyanat` | Likevektskonstanten for FeSCN²⁺ | Likevekt | 90 min | 3 |
 | E03 | `entropi-endoterm-reaksjon` | En endoterm reaksjon som går av seg selv | Energi og entropi | 15 min | 1 |
@@ -149,6 +169,16 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | E18 | `aspirin` | Acetylsalisylsyre: syntese, utbytte og renhet | Organisk kjemi | 120 min | 3 |
 | E19 | `sape` | Såpe: basisk hydrolyse av fett | Organisk kjemi | 70 min | 2 |
 | E20 | `nylon` | Nylontråden | Organisk kjemi | 30 min | 2 |
+| E21 | `oksygen-i-vann-winkler` | Oksygen i vann: Winklers metode | Redoks | 60 min | 3 |
+| E22 | `hydrogenperoksid-permanganat` | Hvor sterkt er hydrogenperoksidet fra apoteket? | Redoks | 60 min | 2 |
+| E23 | `konsentrasjonscelle-nernst` | Konsentrasjonscelle og Nernsts likning | Elektrokjemi | 60 min | 3 |
+| E24 | `brenselcelle` | Brenselcelle: vann blir til strøm igjen | Elektrokjemi | 75 min | 2 |
+| E25 | `blyakkumulator` | Blyakkumulatoren: lading, utlading og virkningsgrad *(lærerdemonstrasjon)* | Elektrokjemi | 60 min | 2 |
+| E26 | `omkrystallisering-smeltepunkt` | Omkrystallisering av benzosyre og smeltepunkt | Organisk kjemi | 150 min | 2 |
+| E27 | `tynnsjiktkromatografi` | Hva er det i tabletten? Tynnsjiktkromatografi | Organisk kjemi | 60 min | 2 |
+| E28 | `fartslov-krystallfiolett` | Fartsloven for avfarging av krystallfiolett | Reaksjonsfart og katalyse | 90 min | 3 |
+| E29 | `indikator-pka` | pKa for bromtymolblått | Syrer og baser | 75 min | 3 |
+| E30 | `anodisering-aluminium` | Anodisering og farging av aluminium | Elektrokjemi og metaller | 120 min | 2 |
 | U01 | `jodklokke` | Jodklokka | Reaksjonsfart og katalyse | 50 min | 2 |
 | U02 | `briggs-rauscher` | Briggs–Rauscher: klokka som slår fram og tilbake | Reaksjonsfart og katalyse | 20 min | 2 |
 | U03 | `kamelon` | Den kjemiske kamelonen | Redoks | 15 min | 1 |

@@ -37,6 +37,7 @@ export class Kommandolinje {
       h('div.kommando-felt', null, ikonEl('fram', 18), this.inn, h('kbd', { 'aria-hidden': 'true' }, '/'), h('button.ikonknapp.kommando-ok', { type: 'submit', 'aria-label': 'Utfør' }, ikonEl('lenke', 20))));
     this.el.addEventListener('focusout', (e) => { if (!this.el.contains(e.relatedTarget as Node | null)) this.lukk(); });
     this.liste.addEventListener('pointerdown', (e) => e.preventDefault());
+    this.inn.addEventListener('click', () => { if (this.boks.hidden) this.tegn(); }); // feltet har ofte fokus fra før
     this.liste.addEventListener('click', (e) => { const li = (e.target as HTMLElement).closest<HTMLElement>('li[data-i]'); if (li) this.velg(+li.dataset.i!); });
   }
   fokus(start?: string): void { if (start !== undefined) this.inn.value = start; this.inn.focus(); this.inn.select(); }

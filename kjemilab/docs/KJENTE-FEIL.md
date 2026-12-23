@@ -73,3 +73,4 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 54. `utstyr_eksport.py` må pakke alle tre settene med meshopt, ellers blir utstyr.glb og utstyr-strom.glb store igjen ved nytt bygg. `meshoptimizer` må stå i package.json (devDependencies).
 55. Bobler tegnes foran ting som står foran dem (sett på trestativet foran reagensrør). `src/render/effects/bobler.ts` mangler dybdetesten som `vaeske.ts` har.
 56. Folieskåla under korken får mørke felt når det står mørkt utstyr nær. Sjekk speilingen.
+57. Strålen ved helling (helling-av-kobbersulfat-ny.mp4, 1,5 s): taggene på væskeflaten er borte, men strålen har sagtannet venstre kant, en utbuling like under tuten, og er for bred. Den skal ha glatt kant, være bredest ved tuten og smalne jevnt (A·v = konstant). Etter hellingen skal siste rest gå over i dråper fra tuten.

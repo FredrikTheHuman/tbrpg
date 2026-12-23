@@ -41,6 +41,12 @@ const _p = new Vector3(), _q = new Quaternion(), _n = new Vector3(), _k = new Ve
 const _lok = new Matrix4(), _verdenTilCm = new Matrix4();
 const mykt = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
 
+/**
+ * Hvor mye av lyset hvert korn må sende videre for at en tett, grumsete væske skal få fargen R. Omvendt av tykk() i sporing.glsl.ts:
+ * lyset treffer mange korn før det slipper ut, så et stoff som ser lyst blått ut, tar bare noen få prosent hver gang.
+ */
+export function albedo(R: number): number { const r = Math.min(0.94, Math.max(0, R)), b = 1.139 + 1.17 * r, s = (b - Math.sqrt(b * b - 0.556 * (1 - r))) / 0.278; return Math.max(0, 1 - s * s); }
+
 export class VesselView {
   readonly group = new Group();
   readonly mesh: Mesh<BufferGeometry>;
@@ -150,7 +156,7 @@ export class VesselView {
       const a = k.uAbs.value[i], ny = this.forst || a.lengthSq() === 0 ? 1 : f;
       a.x += (l.sigma[0] - a.x) * ny; a.y += (l.sigma[1] - a.y) * ny; a.z += (l.sigma[2] - a.z) * ny; a.w += (l.turbiditet - a.w) * ny;
       const svev = v.faste.some((q) => q.hvor === 'svevende'), uj = svev ? 0.85 * Math.max(0.25, 1 - v.omroring * 0.6) * Math.min(1, 6 / Math.max(1, l.turbiditet)) : 0;
-      const b = u.uSpr.value[i]; b.set(l.spredfarge[0], l.spredfarge[1], l.spredfarge[2], b.w + (uj - b.w) * (this.forst ? 1 : mykt(dt, 0.8)));
+      const b = u.uSpr.value[i]; b.set(albedo(l.spredfarge[0]), albedo(l.spredfarge[1]), albedo(l.spredfarge[2]), b.w + (uj - b.w) * (this.forst ? 1 : mykt(dt, 0.8)));
       u.uEmi.value[i].set(...l.emisjon);
     });
     for (let i = n; i < 3; i++) k.uAbs.value[i].set(0, 0, 0, 0);

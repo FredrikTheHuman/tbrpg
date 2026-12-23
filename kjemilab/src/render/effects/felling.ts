@@ -145,6 +145,8 @@ void main(){
       fragmentShader: /* glsl */ `${FELLES}
 uniform vec3 uFargeK,uSigma,uLysR,uLysG; uniform float uGlans; varying vec2 vQ; varying vec3 vN,vV; varying float vA,vVei,vTone;
 void main(){
+  if(uHarDybde>.5&&sceneZ(gl_FragCoord.xy)<1./gl_FragCoord.w-vVei*.01-.003) discard; // noe står foran glasset
+
   vec2 q=abs(vQ); if(max(q.x*.866+q.y*.5,q.y)>.866||vA<.01) discard;
   vec3 N=normalize(vN); if(dot(N,vV)<0.) N=-N;
   vec3 L=miljo(vec3(0.,1.,0.),6.)*.7+miljo(N,5.)*.6+uLysG;

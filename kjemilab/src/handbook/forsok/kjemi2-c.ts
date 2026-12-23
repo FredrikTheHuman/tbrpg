@@ -2033,7 +2033,7 @@ const ANODISERING: Forsok = {
       'Bruk vernebriller og hansker. Lut på 1 mol/L og svovelsyre på 2 mol/L er etsende. Skyll straks med mye vann ved søl.',
       'Arbeid i avtrekk. Ved karbonstaven dannes det hydrogen, som er brannfarlig, og boblene river med seg en fin tåke av syre. Dekk glasset med et papir.',
       'Slå av strømforsyningen før du rører klemmene eller strimmelen.',
-      'Kokende vann og varmt fargebad gir brannskader. Bruk tang når du tar opp strimlene.',
+      'Kokende vann og varmt fargebad gir brannskader. Ta i den øverste, tørre enden når du løfter strimlene opp.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
     avfall: 'Svovelsyra og fargebadet samles og kan brukes igjen. Luten nøytraliseres før den helles i vasken.',
@@ -2142,7 +2142,7 @@ const ANODISERING: Forsok = {
     'Hver Al₂O₃ trenger seks elektroner: n(Al₂O₃) = Q/(6F) = 224 C / (6 · 96 485 C/mol) = 3,88 · 10⁻⁴ mol. Det er 3,88 · 10⁻⁴ mol · 101,96 g/mol = 39,5 mg.',
     'Strimmelen sto 4,9 cm nede i syra, og arealet med begge sidene er 15,7 cm². Vi regner med at det porøse laget har tetthet 3,0 g/cm³. Tykkelsen er 0,0395 g / (15,7 cm² · 3,0 g/cm³) = 8,4 · 10⁻⁴ cm = 8,4 µm.',
     'Bare oksygenet kommer i tillegg: 3 · 16,00 g/mol · 3,88 · 10⁻⁴ mol = 18,6 mg. Vekta viste 18 mg mer enn før.',
-    'Bransjen har en tommelfingerregel: tid i minutter = 3,12 · tykkelse i µm / strømtetthet i A/dm². Vi hadde 0,0935 A / 0,157 dm² = 0,60 A/dm². Da skal laget være 40 · 0,60 / 3,12 = 7,7 µm. Den tar med at syra løser opp litt av laget.',
+    'Bransjen har en tommelfingerregel: tid i minutter = 3,12 · tykkelse i µm / strømtetthet i A/dm². Vi hadde 0,0935 A / 0,157 dm² = 0,60 A/dm². Da skal laget være 40 · 0,60 / 3,12 = 7,7 µm. Regelen tar med at syra løser opp litt av laget.',
   ],
   ligninger: ['Anode: 2Al(s) + 3H₂O(l) → Al₂O₃(s) + 6H⁺(aq) + 6e⁻', 'Katode: 2H⁺(aq) + 2e⁻ → H₂(g)', 'Tetting: Al₂O₃(s) + H₂O(l) → 2AlO(OH)(s)'],
   sporsmal: [
@@ -2161,4 +2161,4 @@ const ANODISERING: Forsok = {
   relatert: ['elektroplettering', 'korrosjon', 'daniell-celle'],
 };
 
-export const KJEMI2_C: Forsok[] = [WINKLER, PEROKSID, NERNST, BRENSELCELLE, BLYAKKUMULATOR, FARTSLOV, INDIKATOR, OMKRYSTALLISERING, TLC, ANODISERING];
+export const KJEMI2_C: Forsok[] = [WINKLER, PEROKSID, NERNST, BRENSELCELLE, BLYAKKUMULATOR, OMKRYSTALLISERING, TLC, FARTSLOV, INDIKATOR, ANODISERING];
