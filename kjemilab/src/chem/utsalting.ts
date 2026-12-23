@@ -56,6 +56,21 @@ export function utsaltet(m: Mixture): number {
 /** Løsemidlene som går i det øverste laget sammen med alkoholen. */
 export const erLosemiddel = (id: string) => LOSEMIDLER.has(id);
 
+const paaKull = new WeakMap<ChemDb, [string, string, Record<string, number>][]>();
+/** Stoffer aktivt kull tar opp: fargede organiske stoffer over 150 g/mol, jod og koffein. */
+export function adsorberes(db: ChemDb): [string, string, Record<string, number>][] {
+  let l = paaKull.get(db);
+  if (!l) {
+    l = [];
+    const enkelt = new Set(['Na+', 'K+', 'Cl-', 'H+']);
+    for (const c of db.comp.values()) if (c.id === 'I2' || c.id === 'koffein' || (c.bands && db.spes.get(c.id)!.M > 150 && /C\d/.test(c.formula) && !/Fe|Co|Cu|Ni|Mn/.test(c.formula))) {
+      for (const i of db.stoff.values()) if (i.s.fase === 's' && !i.s.blanding && i.s.aq?.stoich[c.id] === 1 && !i.s.aq.h2o && Object.keys(i.s.aq.stoich).every((k) => k === c.id || enkelt.has(k))) { l.push([c.id, i.s.id, i.s.aq.stoich]); break; }
+    }
+    paaKull.set(db, l);
+  }
+  return l;
+}
+
 const fargestoffer = new WeakMap<ChemDb, [string, string, Record<string, number>][]>();
 /** Store fargede ioner fra organiske fargestoffer: [komponent, fast stoff, støkiometri]. De liker seg bedre i alkoholen enn i saltvannet. */
 export function fargestoffliste(db: ChemDb): [string, string, Record<string, number>][] {

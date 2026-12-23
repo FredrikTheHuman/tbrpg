@@ -1,6 +1,6 @@
 /** Reaksjoner elever finner på selv: bleking av farger, klorin og løsemidler, sølvpuss, slim, blekk, azofargestoffer og påvisning av mangan. */
 import type { KineticReaction, RateCtx, Ref } from '../../types.ts';
-import { C, cH, cOH, klem, met, rx, terskel, tot } from './felles.ts';
+import { C, cH, cOH, forlopt, klem, met, rx, terskel, tot } from './felles.ts';
 import { BLEKES } from '../bleking.ts';
 
 // ------------------------------------------------------------------ bleking
@@ -42,6 +42,8 @@ const haloform = HALOFORM.map(({ a, navn, st, k, Ea, alk }) => rx({
 
 // ------------------------------------------------------------------ sølvpuss, blekk og slim
 
+/** Hvor godt overflatestoffet dekker oljedråpene (0–1). Kalk og syre tar bort såpa. */
+const tensid = (x: RateCtx) => met(tot(x, 'aq:dodekylsulfat-') + x.c('aq:oleat-') + x.c('aq:palmitat-') + x.c('aq:stearat-') + 20 * tot(x, 'aq:kasein-2'), 2e-3);
 const diverse: KineticReaction[] = [
   // Aluminium og sølvsulfid i kontakt, med ionene i løsningen som strømvei. Et svart belegg er borte på et par minutter nær 100 °C og på timer i kaldt vann (anslag).
   rx({
@@ -49,6 +51,22 @@ const diverse: KineticReaction[] = [
     rate: (x) => (x.V < 1e-3 || x.pH < 7.5 ? 0 : (x.n('s:Ag2S') / 3) * 0.015 * Math.exp(-(50 / 8.314462e-3) * (1 / x.T - 1 / C(90))) * met(tot(x, 'aq:Na+') + tot(x, 'aq:K+'), 0.05) * Math.min(1, x.area('Al') / 20)),
     iakttas: (x) => (x.T < 318 ? 'Det svarte belegget på sølvet blir langsomt lysere.' : undefined),
     observasjon: 'Det svarte belegget forsvinner, og sølvet blir blankt. Det lukter svakt av råtne egg, og folien blir matt.', forklaring: 'Sølvet og folien er et galvanisk element i saltvannet. Aluminium gir fra seg elektroner, og sølvionene i belegget blir til sølv igjen. Ingen sølv går tapt, slik det gjør med pussemiddel.', effekter: { paa: 'Ag', form: 'belegg', lukt: 'svakt av råtne egg' },
+  }),
+  // Svart, glovarmt kobber dyppes i alkohol
+  ...([['metanol', 'aq:metanal', 'metanal', 'stikkende av metanal'], ['etanol', 'aq:etanal', 'etanal', 'skarpt og fruktig av etanal'], ['propan-1-ol', 'aq:propanal', 'propanal', 'skarpt av propanal'], ['butan-1-ol', 'aq:butanal', 'butanal', 'harskt av butanal'], ['propan-2-ol', 'aq:propanon', 'propanon', 'søtt av aceton']] as [string, Ref, string, string][]).map(([a, p, navn, lukt]) => rx({
+    id: `CuO-${a}`, navn: `Varmt kobber(II)oksid og ${a}`, type: ['redoks', 'organisk'], stoich: { 's:CuO': -1, [`aq:${a}`]: -1, 's:Cu': 1, [p]: 1, H2O: 1 }, krever: ['s:CuO', `aq:${a}`],
+    rate: (x) => {
+      const T = Math.max(x.T - 273.15, x.mem.glovarmt ?? 0); if (x.mem.glovarmt) x.mem.glovarmt = Math.max(0, x.mem.glovarmt - 80 * forlopt(x, 'glovarmt:' + a));
+      return T < 250 ? 0 : 1.5 * x.n('s:CuO') * met((x.n(`aq:${a}` as Ref) * 0.06) / Math.max(x.V, 1e-6), 0.3);
+    },
+    observasjon: `Det freser. Det svarte belegget forsvinner, og kobberet blir blankt igjen. Det lukter ${lukt}.`,
+    forklaring: `Varmt kobber(II)oksid oksiderer alkoholen til ${navn} og blir selv redusert til kobber. ${a === 'propan-2-ol' ? 'En sekundær alkohol gir et keton.' : 'En primær alkohol gir et aldehyd.'}`, iakttas: (x) => (x.n(`aq:${a}` as Ref) > 0.3 * (x.n('aq:etanol') + x.n('aq:metanol') + x.n('aq:propan-2-ol')) ? undefined : null),
+    effekter: { lyd: 'fres', lukt }, fare: 'Alkohol er brannfarlig. Hold flammen unna og bruk liten mengde.',
+  })),
+  rx({
+    id: 'isopor-aceton', navn: 'Isopor faller sammen i aceton', type: ['faseovergang'], stoich: { 's:polystyren': -1, 's:polystyren_myk': 1 }, krever: ['s:polystyren'],
+    rate: (x) => { const v = Math.max(x.V, 1e-6), a = (58.08 * x.n('aq:propanon')) / 790 / v + (88.1 * x.n('aq:etyletanoat')) / 900 / v; return a < 0.7 || v < 1e-3 ? 0 : 0.25 * x.n('s:polystyren') * klem((a - 0.7) / 0.25); },
+    ligning: 'polystyren(skum) → polystyren(seig) + luft', observasjon: 'Isoporen freser og faller sammen på noen sekunder. Igjen ligger en seig, klebrig klump.', forklaring: 'Isopor er 98 % luft. Aceton trenger inn mellom polymerkjedene og gjør dem myke, så boblene sprekker og luften slipper ut. Kjedene brytes ikke, så plasten er fortsatt polystyren.', effekter: { form: 'klump', lyd: 'fres' },
   }),
   // Katekolgrupper binder jern(III) så sterkt at jern(II) oksideres av lufta på sekunder også i svakt sur løsning
   rx({
@@ -67,6 +85,34 @@ const diverse: KineticReaction[] = [
     id: 'slim-syre', navn: 'Syre løser opp slim', type: ['syre-base'], stoich: { 'aq:slimnett-': -1, 'aq:H+': -1, 'aq:polyvinylalkohol': 20, 'aq:H3BO3': 1, H2O: 1 }, krever: ['aq:slimnett-'],
     rate: (x) => (x.pH > 7.3 ? 0 : 0.15 * (0.4 + 0.6 * x.stir) * x.n('aq:slimnett-') * Math.min(1, 7.3 - x.pH)), ligning: 'slim + H⁺(aq) → polyvinylalkohol(aq) + H₃BO₃(aq) + H₂O(l)',
     observasjon: 'Slimet blir tyntflytende igjen.', forklaring: 'Syra gjør borationene om til borsyre, som ikke binder kjedene sammen. Med mer boraks eller natron kommer slimet tilbake.',
+  }),
+  // ------------------------------------------------ såpe, syre og olje
+  rx({
+    id: 'fettsyre-ut', navn: 'Syre ødelegger såpa', type: ['syre-base', 'felling'], stoich: { 'aq:oleat-': -1, 'aq:H+': -1, 'aq:emulgertoljesyre': 1 }, krever: ['aq:oleat-'],
+    rate: (x) => (x.c('aq:oljesyre') > 2e-6 ? 2 * x.n('aq:oljesyre') : 0), ligning: 'C₁₇H₃₃COO⁻(aq) + H⁺(aq) → C₁₇H₃₃COOH(l)', iakttas: (x) => (x.c('aq:emulgertoljesyre') > 3e-4 ? undefined : null),
+    observasjon: 'Løsningen blir melkehvit og grumsete, og skummet faller sammen.', forklaring: 'Såpe er salter av fettsyrer. Med syre blir de til fettsyrer, som ikke løses i vann. De skiller seg ut som små dråper og samler seg på overflaten. Derfor virker ikke såpe i surt vann.',
+  }),
+  rx({
+    id: 'fettsyre-inn', navn: 'Fettsyre blir såpe', type: ['syre-base'], stoich: { 'aq:emulgertoljesyre': -1, 'aq:OH-': -1, 'aq:oleat-': 1, H2O: 1 }, krever: ['aq:emulgertoljesyre'],
+    rate: (x) => (x.pH < 8.5 ? 0 : 1 * x.n('aq:emulgertoljesyre')), iakttas: (x) => (x.c('aq:emulgertoljesyre') > 3e-4 ? undefined : null), observasjon: 'Væsken klarner og skummer igjen.', forklaring: 'Basen tar protonet fra fettsyra, og såpa er tilbake.',
+  }),
+  rx({
+    id: 'fettsyre-samles', navn: 'Fettsyra flyter opp', type: ['felling'], stoich: { 'aq:emulgertoljesyre': -1, 'org:oljesyre': 1 }, krever: ['aq:emulgertoljesyre'],
+    rate: (x) => 4e-3 * x.n('aq:emulgertoljesyre'), iakttas: (x) => (x.n('org:oljesyre') > 2e-4 ? undefined : null), ligning: 'C₁₇H₃₃COOH(dråper) → C₁₇H₃₃COOH(l)',
+    observasjon: 'Fettsyra samler seg i klumper og en oljehinne på overflaten.', forklaring: 'Fettsyrer har lavere tetthet enn vann.',
+  }),
+  rx({
+    id: 'emulsjon', navn: 'Olje og vann blir en emulsjon', type: ['faseovergang'], stoich: { 'org:triolein': -1, 'aq:emulgertfett': 1 }, krever: ['org:triolein', 'H2O'],
+    rate: (x) => { const v = (x.stir > 0.25 ? 0.03 * x.stir * x.stir : 0) * tensid(x) * x.n('org:triolein') * (x.V > 0.2 * x.Vorg ? 1 : 0); x.mem.emulsjon = klem((x.mem.emulsjon ?? 0) + v * forlopt(x, 'emulsjon'), 0, x.n('aq:emulgertfett') + 1e-3); return v; },
+    ligning: 'olje(l) → olje(dråper i vann)', iakttas: (x) => (x.n('aq:emulgertfett') > 1e-3 * x.V ? undefined : null),
+    observasjon: 'Oljen deler seg i bitte små dråper, og blandingen blir melkehvit.', forklaring: 'Såpemolekylene har en ende som liker vann og en hale som liker olje. De legger seg rundt dråpene og hindrer dem i å flyte sammen. Slik fjerner såpe fett.',
+  }),
+  // Dråper med såpehinne flyter opp i løpet av timer
+  rx({
+    id: 'emulsjon-skiller', navn: 'Emulsjonen skiller seg', type: ['faseovergang'], stoich: { 'aq:emulgertfett': -1, 'org:triolein': 1 }, krever: ['aq:emulgertfett'],
+    rate: (x) => { const n = Math.min(x.mem.emulsjon ?? 0, x.n('aq:emulgertfett')); if (!(n > 1e-9)) return 0; const v = n * (x.stir > 0.25 ? 0 : 1e-4 + 0.03 * (1 - tensid(x))); x.mem.emulsjon = Math.max(0, x.mem.emulsjon - v * forlopt(x, 'emulsjon-skiller')); return v; },
+    ligning: 'olje(dråper i vann) → olje(l)', iakttas: (x) => (x.n('org:triolein') > 3 * x.n('aq:emulgertfett') ? undefined : null),
+    observasjon: 'Oljen samler seg igjen øverst.', forklaring: 'Oljedråpene flyter sammen fordi olje har lavere tetthet enn vann.',
   }),
   // Halveringstiden er rundt ett minutt ved pH 12 (von Elbe m.fl., J. Food Sci. 39 (1974) 334, ekstrapolert)
   rx({
@@ -151,12 +197,12 @@ const oksidanter: KineticReaction[] = [
     id: 'kobolt-tartrat-1', navn: 'Kobolt oksideres av hydrogenperoksid', type: ['redoks', 'kompleks'], stoich: { 'aq:Co+2': -2, 'aq:H2O2': -1, 'aq:H+': -2, 'aq:Co+3': 2, H2O: 2 }, krever: ['aq:Co+2', 'aq:H2O2', 'aq:tartrat-2'],
     // Selvforsterkende: fargen slår om først etter en stund (Ea 80 kJ/mol er anslag)
     rate: (x) => (x.pH < 4 || tot(x, 'aq:tartrat-2') < 0.02 ? 0 : 0.5 * x.n('aq:Co+2') * met(x.c('aq:H2O2'), 0.05) * (3e-4 + 0.008 * (tot(x, 'aq:Co+3') / (tot(x, 'aq:Co+2') + tot(x, 'aq:Co+3') + 1e-9))) * x.arr(80)),
-    iakttas: (x) => (tot(x, 'aq:Co+3') > 0.4 * tot(x, 'aq:Co+2') ? undefined : null), ligning: '2Co²⁺(aq) + H₂O₂(aq) + 4C₄H₄O₆²⁻(aq) → 2[Co(C₄H₄O₆)₂]⁻(aq) + 2OH⁻(aq)',
+    iakttas: (x) => (tot(x, 'aq:Co+3') > 0.25 * tot(x, 'aq:Co+2') ? undefined : null), ligning: '2Co²⁺(aq) + H₂O₂(aq) + 4C₄H₄O₆²⁻(aq) → 2[Co(C₄H₄O₆)₂]⁻(aq) + 2OH⁻(aq)',
     observasjon: 'Den rosa løsningen blir grønn, og så begynner det å bruse kraftig.', forklaring: 'Kobolt(II) er katalysator når hydrogenperoksid oksiderer tartrat. Underveis går det over i et grønt kobolt(III)kompleks, så her ser man mellomproduktet.',
   }),
   rx({
     id: 'kobolt-tartrat-2', navn: 'Hydrogenperoksid oksiderer tartrat', type: ['redoks', 'gassutvikling'], stoich: { 'aq:tartrat-2': -1, 'aq:H2O2': -5, 'aq:H+': -2, 'aq:CO2': 4, H2O: 8 }, krever: ['aq:tartrat-2', 'aq:H2O2', 'aq:Cotartrat2-'],
-    rate: (x) => 0.012 * x.n('aq:Cotartrat2-') * met(x.c('aq:H2O2'), 0.05) * met(tot(x, 'aq:tartrat-2'), 0.02) * x.arr(80), effekter: { skum: 0.6 }, iakttas: (x) => (x.c('aq:Cotartrat2-') > 3e-3 ? undefined : null),
+    rate: (x) => 0.012 * x.n('aq:Cotartrat2-') * met(x.c('aq:H2O2'), 0.05) * met(tot(x, 'aq:tartrat-2'), 0.02) * x.arr(80), effekter: { skum: 0.6 }, iakttas: (x) => (x.c('aq:Cotartrat2-') > 6e-3 ? undefined : null),
     observasjon: 'Den grønne løsningen skummer kraftig av karbondioksid og blir varm.', forklaring: 'Hydrogenperoksid og tartrat reagerer nesten ikke uten katalysator. Med kobolt(III) går det på et minutt.',
   }),
   rx({

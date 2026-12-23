@@ -111,6 +111,8 @@ export interface Dissolution {
   kim?: number;
   /** Hydrat: temperaturen (°C) der krystallene går i løsning i sitt eget krystallvann. Over den er det saltet med mindre vann som felles. */
   smeltT?: number;
+  /** Saltet med mindre krystallvann som felles i stedet over smeltT. Utelatt: smelta har samme sammensetning som krystallene. */
+  smelterTil?: SubstanceId;
 }
 
 // ---------------------------------------------------------------- stoffer
@@ -196,6 +198,8 @@ export interface RateCtx {
   n(ref: Ref): number;
   /** Total overflate i cm² for et fast stoff. */
   area(sub: SubstanceId): number;
+  /** Overflaten av det som er finfordelt (pulver og bunnfall), cm². */
+  pulver?(sub: SubstanceId): number;
   T: number;
   pH: number;
   /** Volum polar fase, L. */

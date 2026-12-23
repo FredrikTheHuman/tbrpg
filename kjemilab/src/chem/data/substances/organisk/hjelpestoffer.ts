@@ -5,9 +5,9 @@ import type { Substance } from '../../../types.ts';
 export const HJELPESTOFFER: Substance[] = [
   // Pseudoformel; ε tilpasset A(610 nm) ≈ 0,1 og A(430 nm) ≈ 0,7 per cm for 1 g/L
   {
-    id: 'sukkerkulor', formula: 'C12H14O9', navn: 'sukkerkulør',
+    id: 'sukkerkulor', formula: 'C12H18O9', navn: 'sukkerkulør',
     trivial: ['karamellfarge', 'kulør'], synonymer: ['caramel color', 'E150d'], cas: '8028-89-5',
-    fase: 's', tetthet: 1.5, Hf: -1500,
+    fase: 's', tetthet: 1.5, Hf: -1650,
     klasse: ['organisk', 'husholdning'], former: ['pulver', 'klump'], farge: '#2a1006',
     aq: { stoich: { sukkerkulor: 1 }, fri: true },
     ghs: [],

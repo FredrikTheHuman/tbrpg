@@ -53,6 +53,8 @@ gasser.unshift(rx({
 // ------------------------------------------------------------------ faste stoffer
 /** Overflate per mol avgjør om et metall kan brenne: stålull og pulver ja, spiker nei. */
 const finhet = (x: RateCtx, s: string) => x.area(s) / Math.max(x.n('s:' + s), 1e-12);
+/** Folie er like tynn som et pulverkorn, men oksidhinnen holder på det smeltede metallet, så den brenner ikke i en gassflamme. */
+const pulverfinhet = (x: RateCtx, s: string) => (x.pulver ?? x.area)(s) / Math.max(x.n('s:' + s), 1e-12);
 /** Oksidlaget på jerntrådene stenger mer og mer. I luft dør gløden ut når omtrent to tredeler er omsatt, i oksygen brenner nesten alt. */
 const apentMetall = (x: RateCtx) => { const o = 3 * x.n('s:Fe3O4'), n = o + x.n('s:Fe'); return n > 0 ? klem(1 - o / n / (x.c('g:O2') > 0.4 ? 0.97 : 0.65)) : 0; };
 const FM = { type: 'metall' as const };
@@ -99,7 +101,7 @@ const faste: KineticReaction[] = [
   rx({
     id: 'forbrenning-Al', navn: 'Aluminiumpulver brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:Al': -4, 'g:O2': -3, 's:Al2O3': 2 },
     // Blandet med metalloksid er det termittreaksjonen som går, og den tennes ikke av en gassbrenner.
-    rate: (x) => (finhet(x, 'Al') > 3000 && x.n('s:Fe2O3') + x.n('s:CuO') < 0.1 * x.n('s:Al') ? (2e-5 / 4) * x.area('Al') * torr(x) * flamme(x, 'Al', { Tign: 650, ok: x.n('s:Al') > 1e-6 && torr(x) > 0.5, o2min: 0.1 }) : 0),
+    rate: (x) => (pulverfinhet(x, 'Al') > 3000 && x.n('s:Fe2O3') + x.n('s:CuO') < 0.1 * x.n('s:Al') ? (2e-5 / 4) * x.area('Al') * torr(x) * flamme(x, 'Al', { Tign: 650, ok: x.n('s:Al') > 1e-6 && torr(x) > 0.5, o2min: 0.1 }) : 0),
     observasjon: 'Pulveret brenner med hvitt lys og gnister.', forklaring: 'I pulverform har aluminium så stor overflate at oksidhinnen ikke rekker å beskytte metallet.',
     effekter: { lys: { farge: '#ffffff', styrke: 0.8 }, gnister: true, flamme: { farge: '#ffffff', ...FM } }, varmeandel: 0.35,
   }),
@@ -180,14 +182,14 @@ const syntese: KineticReaction[] = [
   }),
   rx({
     id: 'termitt', navn: 'Termittreaksjonen', type: ['redoks'], stoich: { 's:Al': -2, 's:Fe2O3': -1, 's:Fe': 2, 's:Al2O3': 1 },
-    rate: (x) => (finhet(x, 'Al') < 3000 ? 0 : pulverreaksjon(x, 'termitt', 'Al', 'Fe2O3', 2, 1, 900, 0.6, !!x.mem['brann:Mg'])),
+    rate: (x) => (pulverfinhet(x, 'Al') < 3000 ? 0 : pulverreaksjon(x, 'termitt', 'Al', 'Fe2O3', 2, 1, 900, 0.6, !!x.mem['brann:Mg'])),
     observasjon: 'Når magnesiumlunta når blandingen, bryter det ut et hvitglødende fyrverkeri. Smeltet jern renner ut i bunnen.',
     forklaring: 'Aluminium binder oksygen sterkere enn jern gjør. Reaksjonen frigir 852 kJ per mol Fe₂O₃, og temperaturen passerer 2000 °C, så jernet smelter. Den har vært brukt til å sveise jernbaneskinner.',
     effekter: { lys: { farge: '#fff0d0', styrke: 1 }, flamme: { farge: '#ffd9a0', type: 'metall' }, gnister: true, roeyk: { farge: '#e8e0d8', styrke: 1.5 }, lyd: 'fres', form: 'klump' }, varmeandel: 0.75, fare: 'Bare lærerdemonstrasjon utendørs. Kan ikke slukkes.',
   }),
   rx({
     id: 'Al-CuO', navn: 'Aluminium og kobber(II)oksid', type: ['redoks'], stoich: { 's:Al': -2, 's:CuO': -3, 's:Cu': 3, 's:Al2O3': 1 },
-    rate: (x) => (finhet(x, 'Al') < 3000 ? 0 : pulverreaksjon(x, 'AlCuO', 'Al', 'CuO', 2, 3, 800, 8, !!x.mem['brann:Mg'])),
+    rate: (x) => (pulverfinhet(x, 'Al') < 3000 ? 0 : pulverreaksjon(x, 'AlCuO', 'Al', 'CuO', 2, 3, 800, 8, !!x.mem['brann:Mg'])),
     observasjon: 'Blandingen forsvinner i et smell og et hvitt lysglimt.', forklaring: 'Drivkraften er enda større enn i vanlig termitt, og reaksjonen er nesten eksplosiv.', effekter: { lys: { farge: '#ffffff', styrke: 1 }, gnister: true, lyd: 'smell', roeyk: { farge: '#d8a080', styrke: 2 } }, varmeandel: 0.5, fare: 'Eksplosiv. Skal ikke utføres på skolen.',
   }),
   ...([
@@ -255,7 +257,7 @@ const syntese: KineticReaction[] = [
     // Haugen blir flere hundre grader varm, selv om glasset bare blir lunkent. Rundt en firedel av joden driver av som damp (anslag).
     rate: (x) => {
       const k = 'glod:AlI', xi = Math.min(x.n('s:Al') / 2, x.n('s:I2') / 4);
-      if (xi < 1e-8 || x.V > 0.003 || finhet(x, 'Al') < 3000) { x.mem[k] = 0; return 0; }
+      if (xi < 1e-8 || x.V > 0.003 || pulverfinhet(x, 'Al') < 3000) { x.mem[k] = 0; return 0; }
       if (x.V > 1e-5 || x.T > C(120)) x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k) * x.arr(50);
       return (x.mem[k] ?? 0) > 8 ? 0.15 * xi : 0;
     },
@@ -336,6 +338,7 @@ const pyro: KineticReaction[] = [
     id: 'KClO3-sukker', navn: 'Kaliumklorat og sukker', type: ['redoks', 'forbrenning'], stoich: { 's:KClO3': -8, 's:sakkarose': -1, 's:KCl': 8, 'g:CO2': 12, 'g:H2O': 11 },
     rate: (x) => {
       const xi = Math.min(x.n('s:KClO3') / 8, x.n('s:sakkarose')), k = 'glod:klorat';
+      if (xi < 1e-5 && x.mem[k]) { x.mem.front = 8; x.mem['dt:front'] = 0; }
       if (xi < 1e-8 || x.V > 0.002) { x.mem[k] = 0; return 0; }
       if ((x.tent && torr(x) > 0.5) || x.T > C(220) || (x.V > 0 && x.n('aq:SO4-2') / x.V > 12)) x.mem[k] = 1;
       return x.mem[k] ? 0.6 * xi : 0;
@@ -350,12 +353,13 @@ const pyro: KineticReaction[] = [
     effekter: { flamme: { farge: '#c9a8ff', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2 }, lyd: 'smell' }, varmeandel: 0.4, fare: 'EKSPLOSJONSFARE. Klorat og svovel må aldri blandes.',
   }),
   rx({
-    id: 'KNO3-sukker', navn: 'Kaliumnitrat og sukker', type: ['redoks', 'forbrenning'], stoich: { 's:KNO3': -6, 's:sakkarose': -1, 's:K2CO3': 3, 'g:CO2': 4, 'g:CO': 5, 'g:H2O': 7, 'g:H2': 4, 'g:N2': 3 },
+    id: 'KNO3-sukker', navn: 'Kaliumnitrat og sukker', type: ['redoks', 'forbrenning'], stoich: { 's:KNO3': -48, 's:sakkarose': -5, 's:K2CO3': 24, 'g:CO2': 36, 'g:H2O': 55, 'g:N2': 24 },
     rate: (x) => {
-      const xi = Math.min(x.n('s:KNO3') / 6, x.n('s:sakkarose')), k = 'glod:salpetersukker';
+      const xi = Math.min(x.n('s:KNO3') / 48, x.n('s:sakkarose') / 5), k = 'glod:salpetersukker';
+      if (xi < 1e-5 && x.mem[k] > 1.5) { x.mem.front = 8; x.mem['dt:front'] = 0; } // sukkeret som er til overs, forkuller i den glødende resten
       if (xi < 1e-9 || torr(x) < 0.5) { x.mem[k] = 0; return 0; }
       if (x.T > C(350)) x.mem[k] = 2; else if (x.tent) x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k);
-      return (x.mem[k] ?? 0) > 1.5 ? 0.5 * xi + 2e-4 * klem(xi / 1e-5) : 0; // brennfronten går et par mm i sekundet
+      return (x.mem[k] ?? 0) > 1.5 ? 0.5 * xi + 3e-5 * klem(xi / 1e-5) : 0; // brennfronten går et par mm i sekundet
     },
     observasjon: 'Sukkeret smelter og blir brunt. Så tar blandingen fyr og brenner fresende med fiolett flamme og tykk, hvit røyk.', forklaring: 'Kaliumnitrat avgir oksygen til sukkeret, så blandingen brenner uten luft. Det er den samme blandingen som brukes i enkle røykbomber og modellraketter.',
     effekter: { flamme: { farge: '#dca8ff', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2.5 }, lyd: 'fres' }, varmeandel: 0.4, fare: 'Brenner voldsomt og kan ikke kveles. Skal ikke utføres av elever.',

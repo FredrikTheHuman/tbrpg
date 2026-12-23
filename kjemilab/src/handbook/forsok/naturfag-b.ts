@@ -34,7 +34,7 @@ const BLASTEIN: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller. Krystallene kan sprute når vannet går ut, så ikke bøy deg over digelen.',
-      'Kobbersulfat er helseskadelig å svelge og irriterer øynene. Vask hendene etterpå.',
+      'Kobbersulfat kan gi alvorlig øyeskade og er farlig å svelge. Vask hendene etterpå.',
       'En varm digel ser akkurat ut som en kald. Bruk digeltang, og la den kjølne på trådnettet.',
       'Hold flammen lav. Blir pulveret svart, har det vært for varmt, og det kan ha kommet giftig svoveltrioksid. Slukk da brenneren og luft ut.',
     ],
@@ -186,36 +186,38 @@ const RODVIN: Forsok = {
   ],
   utstyr: [
     { type: 'varmeplate', navn: 'Varmeplate' },
-    { type: 'begerglass', navn: 'Begerglass, 600 mL, til oljebad' },
+    { type: 'begerglass', navn: 'Begerglass, 600 mL eller større, til oljebad' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til vinen' },
-    { type: 'rundkolbe', navn: 'Rundkolbe, 250 mL' },
-    { type: 'destillasjonsbro', navn: 'Destillasjonshode' },
-    { type: 'termometer', navn: 'Termometer' },
-    { type: 'liebigkjoler', navn: 'Kjøler med slanger til kaldt vann' },
-    { type: 'malesylinder', navn: 'Målesylinder, 25 mL', antall: 2 },
-    { type: 'inndampingsskal', navn: 'Porselensskål', antall: 2 },
+    { type: 'rundkolbe', navn: 'Rundkolbe, 250 mL, med stativ og klemme til kolbehalsen' },
+    { type: 'destillasjonsbro', navn: 'Destillasjonshode, med slipklemmer til alle koblingene' },
+    { type: 'termometer', navn: 'Termometer til dampen' },
+    { type: 'temperatursensor', navn: 'Digitalt termometer til oljebadet' },
+    { type: 'liebigkjoler', navn: 'Kjøler med slanger til kaldt vann, og stativ og klemme' },
+    { type: 'malesylinder', navn: 'Målesylinder, 25 mL, på løftebord eller klosser', antall: 2 },
+    { type: 'inndampingsskal', navn: 'Porselensskål, med lokk av metall til å slukke med', antall: 2 },
     { type: 'lighter', navn: 'Lighter med langt skaft' },
   ],
   kjemikalier: [
     { hva: { sub: 'rodvin', mL: 100 }, navn: 'Rødvin, 12 volumprosent etanol', mengde: '100 mL' },
     { hva: { sub: 'SiO2', g: 1.5, form: 'biter' }, navn: 'Kokesteiner', mengde: '3 stk' },
-    { hva: { sub: 'solsikkeolje', mL: 300 }, navn: 'Matolje til oljebadet', mengde: '300 mL' },
+    { hva: { sub: 'solsikkeolje', mL: 200 }, navn: 'Matolje til oljebadet', mengde: '200 mL' },
   ],
   hms: {
     tekst: [
       'Bruk vernebriller. Etanoldamp er meget brannfarlig. Varm med varmeplate, aldri med åpen flamme, og hold lighteren unna til apparatet er slått av.',
-      'Oljebadet blir over 120 °C varmt og holder lenge på varmen. Ikke flytt det, og hold vann unna.',
+      'Oljebadet blir over 120 °C varmt og holder lenge på varmen. Slå av plata hvis oljen passerer 140 °C. Ikke flytt badet, og hold vann unna. Oljen utvider seg, så det skal være minst 3 cm fra oljen til kanten av glasset. Har skolen en kolbevarmer, er den tryggere.',
       'Åpningen ved målesylinderen må aldri tettes. Er apparatet lukket, bygger det seg opp trykk.',
-      'Destillatet skal ikke drikkes. Utstyret på laben er ikke rent nok til mat, og det er forbudt å framstille brennevin selv.',
-      'Etanolflammen er blå og vanskelig å se i dagslys. Tenn på høyst 2 mL om gangen, og legg et lokk over for å slukke.',
+      'Destillatet skal ikke drikkes. Utstyret på laben er ikke rent nok til mat.',
+      'Alkoholloven § 8-1 forbyr å lage brennevin uten tillatelse. Læreren må avklare med skolen at forsøket kan gjøres med vin. Ellers kan dere bruke 12 % denaturert etanol i vann med litt konditorfarge.',
+      'Etanolflammen er blå og vanskelig å se i dagslys. Tenn på høyst 2 mL om gangen, på en annen benk enn apparatet, og legg et lokk over for å slukke.',
     ],
     vernebriller: true,
     avfall: 'Vinresten og små mengder destillat kan helles i vasken med mye vann. Skyll kokesteinene og kast dem. La oljen kjølne helt, og ta vare på den til neste gang.',
   },
   oppsett: [
-    // Oljebadet er lunkent på forhånd. Å varme 300 mL olje fra romtemperatur tar bare tid og viser ingenting.
+    // Oljebadet er lunkent på forhånd. Å varme 200 mL olje fra romtemperatur tar bare tid og viser ingenting.
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.12, 0], state: { varme: 60, T: 60 } },
-    { a: 'ta-fram', type: 'begerglass', id: 'bad', storrelse: '600', etikett: 'Oljebad', innhold: [{ sub: 'solsikkeolje', mL: 300, T: 60 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'bad', storrelse: '600', etikett: 'Oljebad', innhold: [{ sub: 'solsikkeolje', mL: 200, T: 60 }] },
     { a: 'plasser', id: 'bad', i: 'plate', slot: 'topp' },
     { a: 'ta-fram', type: 'rundkolbe', id: 'kolbe', storrelse: '250' },
     { a: 'plasser', id: 'kolbe', i: 'bad', slot: 'bad' },
@@ -223,6 +225,8 @@ const RODVIN: Forsok = {
     { a: 'ta-fram', type: 'destillasjonsbro', id: 'hode', at: [-0.51, 0.06] },
     { a: 'ta-fram', type: 'liebigkjoler', id: 'kjoler', state: { vann: false }, at: [0.03, 0.27] },
     { a: 'ta-fram', type: 'termometer', id: 'termometer', at: [-0.3, 0.24] },
+    { a: 'ta-fram', type: 'temperatursensor', id: 'oljeterm', at: [-0.42, 0.18] },
+    { a: 'plasser', id: 'oljeterm', i: 'bad' },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder1', storrelse: '25', at: [0.36, 0.02], etikett: '1' },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder2', storrelse: '25', at: [0.44, 0.02], etikett: '2' },
     { a: 'ta-fram', type: 'inndampingsskal', id: 'skal1', at: [0.42, -0.14], etikett: '1' },
@@ -233,7 +237,7 @@ const RODVIN: Forsok = {
   steg: [
     {
       tekst: 'Hell 100 mL rødvin i rundkolben, og slipp i tre kokesteiner.',
-      tips: 'Sett oljebadet på 60 °C før du begynner, så går oppvarmingen raskere etterpå. Kokesteinene er ru og gir små bobler et sted å starte. Uten dem kan væska bli overopphetet og støte opp i kjøleren. Legg dem alltid i før du varmer, aldri i en væske som er varm.',
+      tips: 'Oljen skal stå like høyt som vinen, ikke høyere. Sett oljebadet på 60 °C før du begynner, så går oppvarmingen raskere etterpå. Kokesteinene er ru og gir små bobler et sted å starte. Uten dem kan væska bli overopphetet og støte opp i kjøleren. Legg dem alltid i før du varmer, aldri i en væske som er varm.',
       handlinger: [
         { a: 'kamera', mot: ['vin', 'kolbe'], vinkel: [-4, 16] },
         { a: 'hell', fra: 'vin', til: 'kolbe' },
@@ -247,7 +251,7 @@ const RODVIN: Forsok = {
       ],
     },
     {
-      tekst: 'Sett destillasjonshodet i kolben, termometeret i hodet og kjøleren i sidearmen. Plasser målesylinder 1 under utløpet, og slå på kjølevannet.',
+      tekst: 'Fest kolbehalsen i en klemme, så kolben henger i oljebadet uten å stå på bunnen. Sett destillasjonshodet i kolben, termometeret i hodet og kjøleren i sidearmen. Fest kjøleren i en klemme, og sett slipklemmer på koblingene. Plasser målesylinder 1 under utløpet, og slå på kjølevannet.',
       tips: 'Kjølevannet skal inn nederst og ut øverst. Da er kjøleren alltid full av vann, og det kaldeste vannet møter dampen til slutt. Termometerkula skal stå rett utenfor åpningen til kjøleren, for det er dampen som skal måles.',
       handlinger: [
         { a: 'kamera', mot: ['kolbe', 'sylinder1'], vinkel: [6, 12] },
@@ -266,19 +270,21 @@ const RODVIN: Forsok = {
     },
     {
       tekst: 'Still varmeplata på 250 °C. Vent til vinen koker og de første dråpene faller ned i målesylinderen.',
-      tips: 'Oljebadet varmer jevnt fra alle kanter og blir varmere enn et vannbad kan bli. Følg med på termometeret øverst. Det står stille lenge, og så stiger det brått når dampen når fram.',
+      tips: 'Oljebadet varmer jevnt fra alle kanter og blir varmere enn et vannbad kan bli. Følg med på termometeret øverst. Det står stille lenge, og så stiger det brått når dampen når fram. Følg også med på oljen. Den skal ikke over 140 °C.',
       handlinger: [
         { a: 'kamera', mot: ['plate', 'kolbe', 'sylinder1'], vinkel: [6, 12] },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 250 },
         { a: 'vent', til: { t: 'volum', obj: 'sylinder1', op: '>', mL: 1 }, maks: 3000 },
         { a: 'les-av', id: 'termometer', navn: 'Damptemperatur ved første mL' },
+        { a: 'les-av', id: 'oljeterm', navn: 'Temperatur i oljen' },
       ],
-      observer: 'Vinen koker ved litt over 91 °C, ikke ved 78 °C. Det dugger i kjøleren, og klare dråper renner ut.',
+      observer: 'Termometeret i hodet stiger brått når dampen når fram, og viser litt over 80 °C. Selve vinen i kolben koker ved litt over 91 °C, ikke ved 78 °C. Det dugger i kjøleren, og klare dråper renner ut.',
       ferdig: { t: 'volum', obj: 'sylinder1', op: '>', mL: 0.8 },
       forvent: [
         { hva: 'Vinen begynner å koke ved 91,5 ± 1 °C', c: { t: 'og', av: [{ t: 'temp', obj: 'kolbe', op: '>', C: 90.5 }, { t: 'temp', obj: 'kolbe', op: '<', C: 92.7 }] } },
         { hva: 'Vinen koker', c: { t: 'hendelse', id: 'koking', obj: 'kolbe' } },
         { hva: 'Dampen har nådd termometeret', c: { t: 'maler', obj: 'termometer', min: 78, max: 95 } },
+        { hva: 'Oljen er under 140 °C', c: { t: 'maler', obj: 'oljeterm', min: 100, max: 140 } },
       ],
     },
     {
@@ -311,19 +317,22 @@ const RODVIN: Forsok = {
         { a: 'løsne', id: 'sylinder2', til: [0.36, 0.1] },
         { a: 'plasser', id: 'vin', i: 'kjoler' },
       ],
-      observer: 'Fraksjon 2 ser helt lik ut som fraksjon 1. Vinen i kolben er like rød som før, og temperaturen har steget til omtrent 97 °C.',
+      observer: 'Fraksjon 2 ser helt lik ut som fraksjon 1. Vinen i kolben er like rød som før, men den koker nå ved omtrent 97 °C.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'sylinder2', op: '>', mL: 8 }, { t: 'tilstand', obj: 'plate', felt: 'varme', verdi: 0 }] },
       forvent: [
         { hva: 'Fraksjon 2 er svakere enn fraksjon 1', c: { t: 'og', av: [{ t: 'kons', obj: 'sylinder2', ref: 'aq:etanol', op: '>', v: 5 }, { t: 'kons', obj: 'sylinder2', ref: 'aq:etanol', op: '<', v: 7.8 }] } },
         { hva: 'Omtrent tre firedeler av etanolen er destillert over', c: { t: 'og', av: [{ t: 'mol', obj: 'kolbe', ref: 'aq:etanol', op: '>', v: 0.035 }, { t: 'mol', obj: 'kolbe', ref: 'aq:etanol', op: '<', v: 0.06 }] } },
+        { hva: 'Oljen er under 140 °C', c: { t: 'maler', obj: 'oljeterm', min: 100, max: 140 } },
         { hva: 'Kolben er omtrent 97 °C', c: { t: 'og', av: [{ t: 'temp', obj: 'kolbe', op: '>', C: 95.7 }, { t: 'temp', obj: 'kolbe', op: '<', C: 98.2 }] } },
         { hva: 'Fargen er blitt igjen i kolben', c: { t: 'og', av: [{ t: 'farge', obj: 'kolbe', hue: [330, 20], metningMin: 0.7, lyshetMax: 0.35 }, { t: 'farge', obj: 'sylinder2', metningMax: 0.02 }] } },
       ],
     },
     {
-      tekst: 'Hell 2 mL fra hver målesylinder i hver sin porselensskål. Før en flamme bort til skålene, først nummer 1 og så nummer 2.',
-      tips: 'Sett målesylindrene godt unna før du tenner. Skjerm for lyset med hånda, så ser du flammen bedre.',
+      tekst: 'Vent til det har sluttet å koke og dryppe. Ta med skålene til en annen benk, minst to meter unna. Hell 2 mL fra hver målesylinder i hver sin skål, og dekk til resten av destillatet. Før så en flamme bort til skålene, først nummer 1 og så nummer 2.',
+      tips: 'Ha lokket klart før du tenner. Skjerm for lyset med hånda, så ser du flammen bedre.',
       handlinger: [
+        { a: 'kamera', mot: ['plate', 'kolbe'], vinkel: [6, 12] },
+        { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '<', C: 85 }, maks: 6000 },
         { a: 'kamera', mot: ['skal1', 'skal2'], avstand: 0.6, vinkel: [6, 24] },
         { a: 'hell', fra: 'sylinder1', til: 'skal1', mL: 2 },
         { a: 'hell', fra: 'sylinder2', til: 'skal2', mL: 2 },
@@ -336,13 +345,14 @@ const RODVIN: Forsok = {
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'skal1', op: '>', mL: 0.5 }, { t: 'volum', obj: 'skal2', op: '>', mL: 0.5 }] },
       forvent: [
         { hva: 'Fraksjon 1 brenner', c: { t: 'hendelse', id: 'brann:etanol', obj: 'skal1' } },
+        { hva: 'Det har sluttet å koke', c: { t: 'temp', obj: 'kolbe', op: '<', C: 88 } },
       ],
     },
   ],
   resultat: [
     'Før: 100 mL vin med 12 volumprosent etanol inneholder 12 mL ren etanol. Det er 12 mL · 0,789 g/mL = 9,5 g, eller 0,206 mol.',
     'Fraksjon 1: De første 10 mL inneholder omtrent 53 volumprosent etanol, altså drøyt 5 mL. Bare fraksjon 1 har dermed fått med seg 44 % av all etanolen i en tidel av volumet.',
-    'Fraksjon 2 er svakere, omtrent 38 volumprosent. Til sammen er 77 % av etanolen kommet over i de første 20 mL, og blandingen av dem ville hatt en styrke på omkring 46 volumprosent.',
+    'Fraksjon 2 er svakere, omtrent 38 volumprosent. Til sammen er 76 % av etanolen kommet over i de første 20 mL, og blandingen av dem ville hatt en styrke på omkring 46 volumprosent.',
     'Destillasjonen gjorde etanolen fire ganger så konsentrert, men ikke ren. For å komme høyere må destillatet destilleres på nytt. Selv da stopper det på 95,6 masseprosent, for ved den styrken har dampen nøyaktig samme sammensetning som væska.',
   ],
   ligninger: ['C₂H₅OH(l) → C₂H₅OH(g)', 'C₂H₅OH(g) → C₂H₅OH(l)', 'C₂H₅OH(g) + 3O₂(g) → 2CO₂(g) + 3H₂O(g)'],

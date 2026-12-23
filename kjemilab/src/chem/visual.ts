@@ -92,6 +92,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   }
   if (lag.length === 2 && dO > dP) lag.reverse();
 
+  const kulor = m.mol('s:sukkerkulor') * 306, sukkeret = kulor > 1e-6 ? kulor / (kulor + m.mol('s:sakkarose') * 342 + m.mol('s:glukose') * 180) : 0; // smeltet sukker blir gult, brunt og svart
   for (const l of s.solids) {
     if (l.paa) continue;
     const i = db.info(l.sub), d = i.s, g = l.mol * i.M;
@@ -104,6 +105,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
       sub: l.sub, form: l.form === 'folie' ? 'plate' : l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : stoffFarge(d, fint), metallisk: !!d.metallisk && l.form !== 'bunnfall',
       belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: (l.smeltet && l.form !== 'bunnfall') || (d.metallisk && d.smp !== undefined && d.smp < 130 && rt.akt.get('metall-vann-' + l.sub)?.aktiv) || undefined, // reaksjonsvarmen smelter natrium og kalium på vannet
     };
+    if (sukkeret && l.smeltet && (l.sub === 'sakkarose' || l.sub === 'glukose')) felles.farge = felles.farge.map((v, k) => v * Math.exp(-sukkeret * [2, 9, 30][k])) as RGB;
     const vol = (q: number) => (l.smeltet ? q / tett : q / tett / pakking(l.sub, l.form));
     const flyter = vaatt && tett < tettVaeske;
     const sv = l.susp;

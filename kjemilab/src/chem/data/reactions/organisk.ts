@@ -1,6 +1,6 @@
 /** Organiske og biokjemiske reaksjoner: estere, oksidasjon av alkoholer, påvisningsreaksjoner, polymerer, enzymer og fargereaksjoner. */
 import type { KineticReaction, RateCtx, Ref } from '../../types.ts';
-import { cH, cOH, C, enzym, klem, met, rx, terskel, tot, vaat } from './felles.ts';
+import { cH, cOH, C, enzym, forlopt, klem, met, rx, terskel, tot, vaat } from './felles.ts';
 
 /** mol/L regnet over hele væsken når det er lite vann (konsentrert blanding av syre og alkohol), ellers i vannfasen. */
 const blandet = (x: RateCtx) => { const V = x.V + x.Vorg; return V > 1e-7 && x.n('H2O') / V < 25; };
@@ -69,7 +69,13 @@ function ester([id, syre, alk, f, kOH, lukt]: (typeof ESTERE)[number]): KineticR
     }),
     rx({
       id: 'hydrolyse-' + id, navn: `Sur hydrolyse av ${id}`, type: ['organisk'], pil: '⇌', stoich: { [E]: -1, H2O: -1, [s.ref]: 1, [A]: 1 },
-      rate: (x) => (x.pH > 5 && !blandet(x) ? 0 : Math.max(0, -netto(x))),
+      rate: (x) => {
+        const r = x.pH > 5 && !blandet(x) ? 0 : Math.max(0, -netto(x)), k = 'hydrolysert:' + id;
+        if (r > 0) x.mem[k] = Math.min((x.mem[k] ?? 0) + r * forlopt(x, 'hydrolyse:' + id), 1); else if (x.mem[k]) x.mem[k] = 0;
+        return r;
+      },
+      // Nær likevekt går litt ester fram og tilbake uten at noen ser det
+      iakttas: (x) => ((x.mem['hydrolysert:' + id] ?? 0) > 0.1 * (x.n('aq:' + id) + x.n('org:' + id)) ? undefined : null),
       observasjon: 'Esterlaget blir langsomt mindre, og fruktlukten svekkes.', forklaring: 'Hydrolyse er det motsatte av forestring. Mye vann skyver likevekten mot syre og alkohol, og H⁺ katalyserer reaksjonen begge veier.',
     }),
     rx({
@@ -462,7 +468,7 @@ const LYS = 'Indigokarmin har tre oksidasjonstrinn med hver sin farge. Glukose r
 const farger: KineticReaction[] = [
   // Gul etter ett minutt og brun etter 3–4 min i nesten kokende 2 mol/L lut, og nesten ingenting ved romtemperatur (anslag). Fargestoffene er mange; regnskapet bruker sukkerkulør.
   rx({
-    id: 'glukose-lut', navn: 'Glukose brunes av varm lut', type: ['organisk'], stoich: { 'aq:glukose': -3, 'aq:sukkerkulor': 1, 'aq:glyserol': 2, H2O: 3 }, ligning: 'glukose(aq) → brune fargestoffer(aq)   (OH⁻, varme)',
+    id: 'glukose-lut', navn: 'Glukose brunes av varm lut', type: ['organisk'], stoich: { 'aq:glukose': -3, 'aq:OH-': -2, 'aq:sukkerkulor': 1, 'aq:laktat-': 2, H2O: 5 }, ligning: 'glukose(aq) → brune fargestoffer(aq)   (OH⁻, varme)',
     rate: (x) => (x.T < 320 || cOH(x) < 0.01 ? 0 : (x.n('aq:glukose') / 3) * Math.min(cOH(x), 3) * 1.5e-4 * Math.exp(-(100 / 8.314e-3) * (1 / x.T - 1 / C(95)))), iakttas: (x) => (x.n('aq:sukkerkulor') > 2e-4 * x.V ? undefined : null),
     observasjon: 'Løsningen blir gul, så brun, og lukter karamell.', forklaring: 'Varm lut bryter ned sukkeret. Bitene setter seg sammen til store, brune molekyler (Moores prøve). Ketoner og aldehyder gjør det samme, men ikke sukrose.', effekter: { lukt: 'karamell' },
   }),

@@ -31,7 +31,7 @@ export const LAGE_LOSNING: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Kobbersulfat gir alvorlig øyeirritasjon. Vask hendene etterpå.',
+      'Fast kobbersulfat kan gi alvorlig øyeskade og er farlig å svelge. Bruk vernebriller, og vask hendene etterpå.',
       'Kobbersulfat er meget giftig for liv i vann og skal aldri i vasken.',
     ],
     vernebriller: true,
@@ -220,9 +220,9 @@ export const EDDIK: Forsok = {
   hensikt: 'Kontrollere varedeklarasjonen på 7 % eddik ved å titrere med natriumhydroksid.',
   bakgrunn: [
     'Eddik er en løsning av etansyre, som til daglig heter eddiksyre. På flaska er innholdet gitt i masseprosent: 7 % betyr at det er 7 g eddiksyre i 100 g eddik. Mengden kan bestemmes ved å titrere med en natriumhydroksidløsning som vi kjenner konsentrasjonen av.',
-    'Eddiksyre er en svak syre. Bare omtrent én av hundre molekyler har gitt fra seg protonet sitt til vannet. Likevel reagerer all eddiksyra med luten, for hvert OH⁻-ion som kommer i, tar et proton fra et nytt syremolekyl. Forbruket av lut forteller altså hvor mye syre det er i alt, ikke bare hvor mye som er protolysert.',
+    'Eddiksyre er en svak syre. I den fortynnede eddiken har bare omtrent ett av hundre molekyler gitt fra seg protonet sitt til vannet. Likevel reagerer all eddiksyra med luten, for hvert OH⁻-ion som kommer i, tar et proton fra et nytt syremolekyl. Forbruket av lut forteller altså hvor mye syre det er i alt, ikke bare hvor mye som er protolysert.',
     'I ekvivalenspunktet er all eddiksyra blitt til acetationer, CH₃COO⁻. Acetat er en svak base, og løsningen har derfor pH omtrent 8,7 og ikke 7. Indikatoren må slå om i dette området. Fenolftalein er fargeløst under pH 8,2 og rosa over, og passer perfekt.',
-    'Ufortynnet eddik er så sterk at hver prøve ville brukt opp mange byretter med lut. Derfor fortynner vi den nøyaktig ti ganger først, og regner tilbake til slutt.',
+    'Ufortynnet eddik er så konsentrert at hver prøve ville brukt opp nesten fem fulle byretter med lut. Derfor fortynner vi den nøyaktig ti ganger først, og regner tilbake til slutt.',
   ],
   utstyr: [
     { type: 'stativ', navn: 'Stativ' },
@@ -241,13 +241,14 @@ export const EDDIK: Forsok = {
   kjemikalier: [
     { hva: { sub: 'eddik', mL: 25 }, navn: 'Klar eddik, 7 %', mengde: '10,00 mL, og litt til å skylle pipetta med' },
     { hva: { sub: 'NaOH', M: 0.1, mL: 70 }, navn: 'Natriumhydroksidløsning, NaOH, 0,100 mol/L', mengde: '70 mL' },
-    { hva: { sub: 'fenolftalein', drops: 6 }, navn: 'Fenolftalein', mengde: '3 dråper per titrering' },
+    { hva: { sub: 'fenolftalein', drops: 6 }, navn: 'Fenolftaleinløsning, 0,5 % i etanol', mengde: '3 dråper per titrering' },
     { hva: { sub: 'H2O', mL: 160 }, navn: 'Destillert vann', mengde: '160 mL' },
   ],
   hms: {
     tekst: [
       'Bruk vernebriller. Lut på 0,1 mol/L skader øynene hvis du ikke skyller straks.',
       'Fyll byretta under øyehøyde, og bruk alltid pipettefyller.',
+      'Fenolftaleinløsningen er brannfarlig. Bruk en løsning under 1 %. Sterkere løsninger er merket som kreftfremkallende.',
     ],
     vernebriller: true,
     avfall: 'Alt kan helles i vasken med rikelig vann. Skyll byretta med vann så snart du er ferdig.',
@@ -327,7 +328,7 @@ export const EDDIK: Forsok = {
     },
     {
       tekst: 'Pipettér 20,00 mL fortynnet eddik (2 · 10,00 mL) over i hver av de to erlenmeyerkolbene.',
-      tips: 'Skyll pipetta med den fortynnede eddiken først. Rester av den sterke eddiken gir for høyt svar.',
+      tips: 'Skyll pipetta med den fortynnede eddiken først. Rester av den ufortynnede eddiken gir for høyt svar.',
       handlinger: [
         { a: 'kamera', mot: ['malekolbe', 'kolbe1', 'kolbe2'], vinkel: [0, 14] },
         { a: 'pipetter', fra: 'malekolbe', til: 'avfall', mL: 4 },
@@ -441,9 +442,9 @@ export const EDDIK: Forsok = {
   relatert: ['titrering-sterk-syre', 'titrerkurve-svak-syre', 'lage-losning-malekolbe'],
 };
 
-/** Slipp ned lut til det er tilsatt `v` mL i alt, vent til elektroden har stilt seg inn, og noter pH. Glasset inneholder 25,09 mL før start (syre og to dråper). */
+/** Slipp ned lut til det er tilsatt `v` mL i alt, vent til elektroden har stilt seg inn, og noter pH. Glasset inneholder 75,09 mL før start (syre, vann og to dråper). */
 const punkter = (merke: string, glass: string, fra: number, ...v: number[]): Forsok['oppsett'] => v.flatMap((x, i) => [
-  ...slipp(glass, 25.09 + x, x - (i ? v[i - 1] : fra)),
+  ...slipp(glass, 75.09 + x, x - (i ? v[i - 1] : fra)),
   { a: 'vent', s: 7, fart: 4 },
   { a: 'les-av', id: 'meter', navn: `${merke}pH ved ${x.toFixed(1).replace('.', ',')} mL` },
 ]);
@@ -471,23 +472,25 @@ export const TITRERKURVE: Forsok = {
     { type: 'varmeplate', navn: 'Magnetrører' },
     { type: 'rorermagnet', navn: 'Rørermagnet', antall: 2 },
     { type: 'pipette', navn: 'Helpipette, 25 mL, med pipettefyller' },
-    { type: 'begerglass', navn: 'Begerglass, 100 mL, til syrer og lut', antall: 3 },
+    { type: 'begerglass', navn: 'Begerglass, 100 mL, til å hente lut og syrer i', antall: 3 },
     { type: 'begerglass', navn: 'Begerglass, 50 mL, til bufferløsninger', antall: 2 },
-    { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
+    { type: 'begerglass', navn: 'Begerglass, 250 mL, til de to prøvene og til avfall', antall: 3 },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 3 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
   kjemikalier: [
-    { hva: { sub: 'etansyre', M: 0.1, mL: 25 }, navn: 'Eddiksyre, CH₃COOH, 0,100 mol/L', mengde: '25,00 mL' },
-    { hva: { sub: 'HCl', M: 0.1, mL: 25 }, navn: 'Saltsyre, HCl, 0,100 mol/L', mengde: '25,00 mL' },
+    { hva: { sub: 'etansyre', M: 0.1, mL: 25 }, navn: 'Eddiksyre, CH₃COOH, 0,100 mol/L', mengde: '25,00 mL, og litt til å skylle med' },
+    { hva: { sub: 'HCl', M: 0.1, mL: 25 }, navn: 'Saltsyre, HCl, 0,100 mol/L', mengde: '25,00 mL, og litt til å skylle med' },
     { hva: { sub: 'NaOH', M: 0.1, mL: 120 }, navn: 'Natriumhydroksidløsning, NaOH, 0,100 mol/L', mengde: '2 · 50 mL, og litt til å skylle med' },
-    { hva: { sub: 'fenolftalein', drops: 4 }, navn: 'Fenolftalein', mengde: '2 dråper i hver prøve' },
+    { hva: { sub: 'fenolftalein', drops: 4 }, navn: 'Fenolftaleinløsning, 0,5 % i etanol', mengde: '2 dråper i hver prøve' },
+    { hva: { sub: 'H2O', mL: 100 }, navn: 'Destillert vann', mengde: '50 mL til hver prøve, og til å skylle elektroden' },
     { hva: { sub: 'buffer-4', mL: 25 }, navn: 'Bufferløsning pH 4,0', mengde: '25 mL' },
     { hva: { sub: 'buffer-7', mL: 25 }, navn: 'Bufferløsning pH 7,0', mengde: '25 mL' },
   ],
   hms: {
     tekst: [
       'Bruk vernebriller. Løsningene er fortynnede, men lut skader øynene. Skyll straks med mye vann ved søl.',
+      'Fenolftaleinløsningen er brannfarlig. Bruk en løsning under 1 %. Sterkere løsninger er merket som kreftfremkallende.',
       'Glasskula nederst på pH-elektroden er tynn og dyr. Pass på at magneten ikke slår mot den, og la den aldri tørke ut.',
     ],
     vernebriller: true,
@@ -500,10 +503,12 @@ export const TITRERKURVE: Forsok = {
     { a: 'ta-fram', type: 'reagensflaske', id: 'eddikflaske', storrelse: '250', at: [-0.39, -0.17], etikett: 'CH₃COOH 0,100 M', innhold: [{ sub: 'etansyre', M: 0.1, mL: 220 }] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'saltsyreflaske', storrelse: '250', at: [-0.51, -0.17], etikett: 'HCl 0,100 M', innhold: [{ sub: 'HCl', M: 0.1, mL: 220 }] },
     { a: 'ta-fram', type: 'begerglass', id: 'lut', storrelse: '100', at: [-0.25, 0.0], etikett: 'NaOH' },
-    { a: 'ta-fram', type: 'begerglass', id: 'svak', storrelse: '100', at: [-0.36, 0.02], etikett: 'CH₃COOH' },
-    { a: 'ta-fram', type: 'begerglass', id: 'sterk', storrelse: '100', at: [-0.47, 0.02], etikett: 'HCl' },
-    { a: 'ta-fram', type: 'rorermagnet', id: 'magnet1', at: [-0.36, 0.11] },
-    { a: 'ta-fram', type: 'rorermagnet', id: 'magnet2', at: [-0.47, 0.11] },
+    { a: 'ta-fram', type: 'begerglass', id: 'eddikglass', storrelse: '100', at: [-0.39, -0.07], etikett: 'CH₃COOH' },
+    { a: 'ta-fram', type: 'begerglass', id: 'saltsyreglass', storrelse: '100', at: [-0.51, -0.07], etikett: 'HCl' },
+    { a: 'ta-fram', type: 'begerglass', id: 'svak', storrelse: '250', at: [-0.35, 0.05], etikett: 'Prøve 1: CH₃COOH' },
+    { a: 'ta-fram', type: 'begerglass', id: 'sterk', storrelse: '250', at: [-0.45, 0.05], etikett: 'Prøve 2: HCl' },
+    { a: 'ta-fram', type: 'rorermagnet', id: 'magnet1', at: [-0.35, 0.14] },
+    { a: 'ta-fram', type: 'rorermagnet', id: 'magnet2', at: [-0.45, 0.14] },
     { a: 'ta-fram', type: 'phmeter', id: 'meter', at: [0.5, -0.06] },
     { a: 'ta-fram', type: 'begerglass', id: 'buffer4', storrelse: '50', at: [0.44, 0.1], etikett: 'pH 4', innhold: [{ sub: 'buffer-4', mL: 25 }] },
     { a: 'ta-fram', type: 'begerglass', id: 'buffer7', storrelse: '50', at: [0.53, 0.1], etikett: 'pH 7', innhold: [{ sub: 'buffer-7', mL: 25 }] },
@@ -548,19 +553,22 @@ export const TITRERKURVE: Forsok = {
       forvent: [{ hva: 'Byretta er fylt til like under null', c: viser('byrette', 0.05, 0.4) }],
     },
     {
-      tekst: 'Hell litt eddiksyre i begerglasset, skyll pipetta, og kast skyllevæska. Pipettér 25,00 mL eddiksyre over i det rene begerglasset. Ha i magneten og 2 dråper fenolftalein.',
+      tekst: 'Hell omtrent 40 mL eddiksyre i et lite begerglass. Skyll pipetta med litt av den, og kast skyllevæska. Pipettér 25,00 mL over i et rent begerglass på 250 mL. Tilsett omtrent 50 mL destillert vann, magneten og 2 dråper fenolftalein.',
+      tips: 'Pipettér aldri rett fra flaska. Vannet gjør at elektroden står dypt nok. Det endrer ikke stoffmengden syre, så ekvivalenspunktet blir det samme.',
       handlinger: [
         { a: 'kamera', mot: ['eddikflaske', 'svak', 'avfall'], vinkel: [-4, 16] },
-        { a: 'pipetter', fra: 'eddikflaske', til: 'avfall', mL: 5 },
-        { a: 'pipetter', fra: 'eddikflaske', til: 'svak', mL: 25 },
+        { a: 'hell', fra: 'eddikflaske', til: 'eddikglass', mL: 40 },
+        { a: 'pipetter', fra: 'eddikglass', til: 'avfall', mL: 5 },
+        { a: 'pipetter', fra: 'eddikglass', til: 'svak', mL: 25 },
+        { a: 'hell', fra: 'vann', til: 'svak', mL: 50 },
         { a: 'plasser', id: 'magnet1', i: 'svak' },
         { a: 'tilsett', til: 'svak', hva: { sub: 'fenolftalein', drops: 2 } },
       ],
       observer: 'Løsningen er fargeløs.',
-      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 24 },
+      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 70 },
       forvent: [
         { hva: 'Det er 2,50 mmol eddiksyre i begerglasset', c: mol('svak', 'aq:CH3COO-', 2.48e-3, 2.52e-3) },
-        { hva: 'pH er omtrent 2,9', c: pH('svak', 2.78, 2.98) },
+        { hva: 'pH er omtrent 3,1', c: pH('svak', 3.02, 3.22) },
       ],
     },
     {
@@ -578,9 +586,9 @@ export const TITRERKURVE: Forsok = {
         { a: 'vent', s: 12, fart: 3 },
         { a: 'les-av', id: 'meter', navn: 'pH ved 0,0 mL' },
       ],
-      observer: 'En svak syre på 0,100 mol/L har pH 2,9. Var alle molekylene protolysert, ville pH vært 1,0.',
+      observer: 'Løsningen er nå 0,033 mol/L og har pH 3,1. Var alle molekylene protolysert, ville pH vært 1,5.',
       ferdig: og({ t: 'plassert', obj: 'svak', i: 'rorer' }, { t: 'plassert', obj: 'elektrode', i: 'svak' }, { t: 'tilstand', obj: 'rorer', felt: 'ror', verdi: 350 }),
-      forvent: [{ hva: 'pH-meteret viser 2,88 ± 0,10', c: viser('meter', 2.78, 2.98) }],
+      forvent: [{ hva: 'pH-meteret viser 3,12 ± 0,10', c: viser('meter', 3.02, 3.22) }],
     },
     {
       tekst: 'Tilsett 2,5 mL lut om gangen til du har tilsatt 12,5 mL. Vent til pH-meteret står stille, og noter pH hver gang.',
@@ -590,8 +598,8 @@ export const TITRERKURVE: Forsok = {
         ...punkter('', 'svak', 0, 2.5, 5, 7.5, 10, 12.5),
       ],
       observer: 'pH stiger fort i begynnelsen og så saktere og saktere.',
-      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 36.5 },
-      forvent: [{ hva: 'I halvtitrerpunktet er pH 4,76 ± 0,10', c: og(pH('svak', 4.66, 4.86), mL('svak', 37.3, 37.75)) }],
+      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 86.5 },
+      forvent: [{ hva: 'I halvtitrerpunktet er pH 4,76 ± 0,10', c: og(pH('svak', 4.66, 4.86), mL('svak', 87.3, 87.75)) }],
     },
     {
       tekst: 'Fortsett med 2,5 mL om gangen til 22,5 mL. Tilsett deretter 0,5 mL om gangen til 24,5 mL.',
@@ -600,7 +608,7 @@ export const TITRERKURVE: Forsok = {
         ...punkter('', 'svak', 12.5, 15, 17.5, 20, 22.5, 23, 23.5, 24, 24.5),
       ],
       observer: 'Hver halve milliliter løfter nå pH like mye som 2,5 mL gjorde i sted. Spranget nærmer seg.',
-      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 49 },
+      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 99 },
       forvent: [
         { hva: 'pH er omtrent 6,4 ved 24,5 mL', c: pH('svak', 6.25, 6.6) },
         { hva: 'Løsningen er fortsatt fargeløs', c: fargelos('svak') },
@@ -613,9 +621,12 @@ export const TITRERKURVE: Forsok = {
         { a: 'kamera', mot: ['svak', 'meter'], avstand: 0.62, vinkel: [14, 16] },
         ...punkter('', 'svak', 24.5, 24.7, 24.8, 24.9, 25),
       ],
-      observer: 'Nå skal det bare to dråper til for å løfte pH fra 7 til over 8. Der luten treffer, blir løsningen rosa et øyeblikk.',
-      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 49.8 },
-      forvent: [{ hva: 'I ekvivalenspunktet er løsningen basisk: 8,7 i teorien, og mellom 7,8 og 9,0 når du er mindre enn en halv dråpe unna', c: pH('svak', 7.8, 9.0) }],
+      observer: 'Nå løfter to dråper pH fra 7,0 til 7,7. Der luten treffer, blir løsningen rosa et øyeblikk.',
+      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 99.8 },
+      forvent: [
+        // En halv dråpe (0,025 mL) for lite gir pH = 4,70 + lg(2,4975/0,0025) = 7,70. Litt CO₂ fra lufta trekker den ytterligere ned.
+        { hva: 'I ekvivalenspunktet er løsningen basisk: 8,6 i teorien, og mellom 7,6 og 9,0 når du er en halv dråpe unna', c: pH('svak', 7.6, 9.0) },
+      ],
     },
     {
       tekst: 'Fortsett med 0,1 mL om gangen til 25,2 mL, og ta et punkt til ved 25,5 mL.',
@@ -623,10 +634,10 @@ export const TITRERKURVE: Forsok = {
         { a: 'kamera', mot: ['svak', 'meter'], avstand: 0.62, vinkel: [14, 16] },
         ...punkter('', 'svak', 25, 25.1, 25.2, 25.5),
       ],
-      observer: 'pH hopper til over 10 på to dråper, og løsningen blir kraftig rosa.',
-      ferdig: og(farge('svak', [290, 345], 0.4), { t: 'volum', obj: 'svak', op: '>', mL: 50.3 }),
+      observer: 'pH hopper fra under 8 til nesten 10 på to dråper, og løsningen blir kraftig rosa.',
+      ferdig: og(farge('svak', [290, 345], 0.4), { t: 'volum', obj: 'svak', op: '>', mL: 100.3 }),
       forvent: [
-        { hva: 'pH er omtrent 11,0 ved 25,5 mL', c: pH('svak', 10.85, 11.2) },
+        { hva: 'pH er omtrent 10,7 ved 25,5 mL', c: pH('svak', 10.55, 10.9) },
         { hva: 'Løsningen er rosa', c: farge('svak', [290, 345], 0.4) },
       ],
     },
@@ -638,16 +649,16 @@ export const TITRERKURVE: Forsok = {
         { a: 'sett', id: 'rorer', felt: 'ror', verdi: 0 },
       ],
       observer: 'Kurven flater ut igjen. Nå er det bare overskuddet av lut som bestemmer pH.',
-      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 72 },
-      forvent: [{ hva: 'pH er omtrent 12,5 ved 49 mL', c: pH('svak', 12.4, 12.65) }],
+      ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 122 },
+      forvent: [{ hva: 'pH er omtrent 12,4 ved 49 mL', c: pH('svak', 12.25, 12.5) }],
     },
     {
-      tekst: 'Skyll elektroden, og sett begerglasset til side. Fyll byretta på nytt. Pipettér 25,00 mL saltsyre på 0,100 mol/L i et rent begerglass, og tilsett magnet og 2 dråper fenolftalein.',
-      tips: 'Skyll også pipetta med saltsyra før du måler opp.',
+      tekst: 'Skyll elektroden, og sett begerglasset til side. Fyll byretta på nytt. Hent omtrent 40 mL saltsyre på 0,100 mol/L i et lite begerglass, og pipettér 25,00 mL av den over i et rent begerglass på 250 mL. Tilsett omtrent 50 mL destillert vann, magnet og 2 dråper fenolftalein.',
+      tips: 'Skyll pipetta med litt av saltsyra før du måler opp.',
       handlinger: [
         { a: 'kamera', mot: ['stativ', 'svak', 'byrette'], avstand: 1.2, vinkel: [6, 12] },
         { a: 'løsne', id: 'elektrode', til: [0.5, 0.2] },
-        { a: 'løsne', id: 'svak', til: [-0.36, 0.02] },
+        { a: 'løsne', id: 'svak', til: [-0.35, 0.05] },
         { a: 'plasser', id: 'byrettetrakt', i: 'byrette' },
         { a: 'hell', fra: 'lutflaske', til: 'lut', mL: 45 },
         { a: 'kamera', mot: [-0.05, 0.75, 0], avstand: 0.75, vinkel: [-6, 6] },
@@ -655,13 +666,15 @@ export const TITRERKURVE: Forsok = {
         { a: 'vent', til: { t: 'volum', obj: 'byrettetrakt', op: '<', mL: 0.05 } },
         { a: 'løsne', id: 'byrettetrakt', til: [0.3, 0.26] },
         { a: 'kamera', mot: ['saltsyreflaske', 'sterk', 'avfall'], vinkel: [-4, 16] },
-        { a: 'pipetter', fra: 'saltsyreflaske', til: 'avfall', mL: 5 },
-        { a: 'pipetter', fra: 'saltsyreflaske', til: 'sterk', mL: 25 },
+        { a: 'hell', fra: 'saltsyreflaske', til: 'saltsyreglass', mL: 40 },
+        { a: 'pipetter', fra: 'saltsyreglass', til: 'avfall', mL: 5 },
+        { a: 'pipetter', fra: 'saltsyreglass', til: 'sterk', mL: 25 },
+        { a: 'hell', fra: 'vann', til: 'sterk', mL: 50 },
         { a: 'plasser', id: 'magnet2', i: 'sterk' },
         { a: 'tilsett', til: 'sterk', hva: { sub: 'fenolftalein', drops: 2 } },
       ],
       observer: 'Saltsyra ser helt lik ut som eddiksyra.',
-      ferdig: og({ t: 'volum', obj: 'sterk', op: '>', mL: 24 }, { t: 'volum', obj: 'byrette', op: '>', mL: 40 }),
+      ferdig: og({ t: 'volum', obj: 'sterk', op: '>', mL: 70 }, { t: 'volum', obj: 'byrette', op: '>', mL: 40 }),
       forvent: [
         { hva: 'Byretta er fylt igjen', c: viser('byrette', 0, 1) },
         { hva: 'Det er 2,50 mmol saltsyre i begerglasset', c: mol('sterk', 'aq:Cl-', 2.48e-3, 2.52e-3) },
@@ -679,10 +692,11 @@ export const TITRERKURVE: Forsok = {
         { a: 'les-av', id: 'meter', navn: 'HCl: pH ved 0,0 mL' },
         ...punkter('HCl: ', 'sterk', 0, 5, 10, 15, 20, 22.5, 24, 24.5, 24.9),
       ],
-      observer: 'pH starter på 1,0 og stiger nesten ikke. Etter 20 mL er den fortsatt under 2.',
-      ferdig: { t: 'volum', obj: 'sterk', op: '>', mL: 49 },
+      observer: 'pH starter på omtrent 1,6 og stiger lite. Etter 20 mL er den fortsatt under 2,5.',
+      ferdig: { t: 'volum', obj: 'sterk', op: '>', mL: 99 },
       forvent: [
-        { hva: 'pH er omtrent 3,7 ved 24,9 mL, altså mye lavere enn for eddiksyra', c: pH('sterk', 3.5, 4.0) },
+        // 24,9 mL gir pH 4,07 og 24,95 mL gir 4,37. Byretta stopper innenfor én dråpe.
+        { hva: 'pH er litt over 4 ved 24,9 mL, altså mye lavere enn for eddiksyra', c: pH('sterk', 3.9, 4.5) },
         { hva: 'Løsningen er fargeløs', c: fargelos('sterk') },
       ],
     },
@@ -694,9 +708,9 @@ export const TITRERKURVE: Forsok = {
         { a: 'sett', id: 'rorer', felt: 'ror', verdi: 0 },
       ],
       observer: 'Spranget er mye høyere enn for eddiksyra, men det kommer etter det samme volumet: 25 mL.',
-      ferdig: og(farge('sterk', [290, 345], 0.1), { t: 'volum', obj: 'sterk', op: '>', mL: 60 }),
+      ferdig: og(farge('sterk', [290, 345], 0.1), { t: 'volum', obj: 'sterk', op: '>', mL: 110 }),
       forvent: [
-        { hva: 'pH er omtrent 12,4 ved 40 mL', c: pH('sterk', 12.25, 12.5) },
+        { hva: 'pH er omtrent 12,2 ved 40 mL', c: pH('sterk', 12.1, 12.35) },
         { hva: 'Løsningen er rosa', c: farge('sterk', [290, 345], 0.2) },
       ],
     },
@@ -704,7 +718,7 @@ export const TITRERKURVE: Forsok = {
   resultat: [
     'Tegn pH mot tilsatt volum for begge syrene i samme diagram. Det bratteste punktet ligger ved 25,0 mL på begge kurvene. Stoffmengden lut er da 0,100 mol/L · 0,0250 L = 2,50 · 10⁻³ mol, og det er like mye som stoffmengden syre du pipetterte ut.',
     'Halvtitrerpunktet for eddiksyre er ved 12,5 mL. Der er pH = pKa. Pensumverdien er 4,76, og det gir Ka = 10⁻⁴·⁷⁶ = 1,7 · 10⁻⁵ mol/L. Målingen din blir omtrent 4,7, fordi ionene i løsningen påvirker hverandre litt.',
-    'Ved ekvivalenspunktet er pH omtrent 8,7 for eddiksyre og 7 for saltsyre. For eddiksyra ligger spranget mellom pH 7 og 10,3, for saltsyra mellom pH 4 og 10,3. Vi målte 7,9 for eddiksyra. Kurven er så bratt her at 0,01 mL lut fra eller til flytter pH flere tideler, og én dråpe er 0,05 mL. I tillegg har løsningen tatt opp litt karbondioksid fra lufta, og det trekker pH ned. Derfor leser vi ekvivalenspunktet av kurven og ikke av ett enkelt målepunkt.',
+    'I ekvivalenspunktet skal pH være omtrent 8,6 for eddiksyre og 7 for saltsyre. For eddiksyra ligger spranget mellom pH 7 og 10,3, for saltsyra mellom pH 4 og 10,3. Ved 25,0 mL målte vi 7,7 for eddiksyra og 5,3 for saltsyra. Kurvene er så bratte her at en halv dråpe fra eller til flytter pH en hel enhet eller mer. I tillegg har løsningene tatt opp litt karbondioksid fra lufta, og det trekker pH ned. Derfor leser vi ekvivalenspunktet av kurven og ikke av ett enkelt målepunkt.',
     'Fenolftalein slår om ved pH 8,2 og treffer derfor spranget i begge titreringene.',
   ],
   ligninger: ['CH₃COOH(aq) + OH⁻(aq) → CH₃COO⁻(aq) + H₂O(l)', 'CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)', 'H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)'],
@@ -712,8 +726,8 @@ export const TITRERKURVE: Forsok = {
     { q: 'Hvorfor er pH over 7 i ekvivalenspunktet når du titrerer eddiksyre?', a: 'All syra er omdannet til acetationer, CH₃COO⁻. De er en svak base og reagerer litt med vann: CH₃COO⁻ + H₂O ⇌ CH₃COOH + OH⁻.' },
     { q: 'Hva er det i begerglasset når du har tilsatt 12,5 mL?', a: 'Like mye CH₃COOH og CH₃COO⁻, sammen med Na⁺-ioner. Det er en buffer, og derfor er kurven flat her.' },
     { q: 'Trenger du mer lut til en sterk syre enn til en svak når konsentrasjon og volum er like?', a: 'Nei. Stoffmengden syre er den samme, og luten tar protonet fra alle molekylene uansett. Styrken bestemmer formen på kurven, ikke volumet.' },
-    { q: 'Kunne du brukt bromtymolblått (pH 6,0–7,6) til eddiksyra?', a: 'Dårlig. Omslaget ville startet ved 23,6 mL (pH 6,0) og vært ferdig like før 25 mL (pH 7,6). Fargen ville altså endret seg gradvis over mer enn en milliliter.' },
-    { q: 'Hvordan ville kurven sett ut hvis eddiksyra var 0,010 mol/L og luten også 0,010 mol/L?', a: 'Ekvivalenspunktet ville fortsatt være ved 25,0 mL, men kurven ville startet høyere (pH 3,4), og spranget ville vært lavere.' },
+    { q: 'Kunne du brukt bromtymolblått (pH 6,0–7,6) til eddiksyra?', a: 'Dårlig. Omslaget ville startet ved 23,8 mL (pH 6,0) og vært ferdig like før 25 mL (pH 7,6). Fargen ville altså endret seg gradvis over mer enn en milliliter.' },
+    { q: 'Hvordan ville kurven sett ut hvis eddiksyra var 0,010 mol/L og luten også 0,010 mol/L?', a: 'Ekvivalenspunktet ville fortsatt være ved 25,0 mL, men kurven ville startet høyere (pH 3,6), og spranget ville vært lavere.' },
   ],
   feilkilder: [
     'pH-meteret er dårlig kalibrert. Da er hele kurven forskjøvet, og pKa blir feil.',
@@ -755,7 +769,7 @@ export const STERKE_OG_SVAKE: Forsok = {
     { type: 'konduktivitetsmaler', navn: 'Ledningsevnemåler' },
     { type: 'malesylinder', navn: 'Målesylinder, 10 mL', antall: 2 },
     { type: 'reagensror', navn: 'Reagensrør', antall: 2 },
-    { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
+    { type: 'reagensrorstativ', navn: 'Reagensrørstativ. Du trenger også fint sandpapir til å pusse magnesiumet' },
   ],
   kjemikalier: [
     { hva: { sub: 'HCl', M: 0.1, mL: 50 }, navn: 'Saltsyre, HCl, 0,10 mol/L', mengde: '50 mL' },
@@ -911,7 +925,7 @@ export const STERKE_OG_SVAKE: Forsok = {
   resultat: [
     'Eddiksyre: [H₃O⁺] ≈ √(Ka · c) = √(1,75 · 10⁻⁵ · 0,10) = 1,3 · 10⁻³ mol/L, og pH = 2,88. Protolysegraden er 1,3 · 10⁻³ / 0,10 = 1,3 %. I saltsyra er den 100 %.',
     'Ammoniakk: [OH⁻] ≈ √(1,76 · 10⁻⁵ · 0,10) = 1,3 · 10⁻³ mol/L. Ved 25 °C er pH = 14,00 − 2,88 = 11,1. Også her er protolysegraden 1,3 %. Lab-en holder 20 °C, og da er pH i de basiske løsningene litt høyere.',
-    'Ledningsevnen ved 20 °C er omtrent 35 mS/cm for HCl, 20 for NaOH, 12 for NH₄Cl, 9,6 for NaCl og 6,6 for CH₃COONa. For CH₃COOH og NH₃ er den bare 0,3–0,5. Tallene stiger med omtrent 2 % per grad.',
+    'Ledningsevnen ved 20 °C er omtrent 36 mS/cm for HCl, 20 for NaOH, 12 for NH₄Cl, 9,5 for NaCl og 6,5 for CH₃COONa. For CH₃COOH og NH₃ er den bare 0,3–0,5. Tallene stiger med omtrent 2 % per grad.',
     'Begge syrerørene inneholdt 0,10 mol/L · 0,0050 L = 0,50 mmol syre. Begge løser derfor 0,25 mmol magnesium og gir like mye hydrogen til slutt. Styrken avgjør hvor fort det går, ikke hvor mye det blir.',
   ],
   ligninger: [
@@ -1088,8 +1102,8 @@ export const NOYTRALISASJON: Forsok = {
     },
   ],
   resultat: [
-    'Med saltsyre stiger temperaturen fra 20,0 til omtrent 26,7 °C. Tegn temperaturen mot tida, trekk avkjølingslinja tilbake til blandingsøyeblikket, og les av ΔT = 6,7 °C.',
-    'q = m · c · ΔT = 100 g · 4,18 J/(g · K) · 6,7 K = 2,8 kJ. Det reagerte n = 1,00 mol/L · 0,0500 L = 0,0500 mol, så ΔH = −2,8 kJ / 0,0500 mol = −56 kJ/mol. Tabellverdien er −55,8 kJ/mol ved 25 °C.',
+    'Med saltsyre stiger temperaturen fra 20,0 til omtrent 26,8 °C. Tegn temperaturen mot tida, trekk avkjølingslinja tilbake til blandingsøyeblikket, og les av ΔT = 6,8 °C.',
+    'q = m · c · ΔT = 100 g · 4,18 J/(g · K) · 6,8 K = 2,84 kJ. Det reagerte n = 1,00 mol/L · 0,0500 L = 0,0500 mol, så ΔH = −2,84 kJ / 0,0500 mol = −57 kJ/mol. Tabellverdien er −55,8 kJ/mol ved 25 °C. Leser du av 0,1 °C feil, flytter svaret seg 0,8 kJ/mol.',
     'At det stemmer så godt, skyldes delvis at to feil motvirker hverandre: Varmekapasiteten til en saltløsning er litt lavere enn for rent vann, og løsningen veier litt mer enn 100 g.',
     'Med eddiksyre blir temperaturøkningen nesten den samme. Det koster nesten ingen energi å ta protonet fra eddiksyremolekylene, så varmen kommer også her fra at H₃O⁺ og OH⁻ blir til vann.',
   ],
@@ -1097,7 +1111,7 @@ export const NOYTRALISASJON: Forsok = {
   sporsmal: [
     { q: 'Hvorfor blir ΔH omtrent den samme for saltsyre og salpetersyre?', a: 'Begge er sterke syrer, og nettoreaksjonen er den samme: H₃O⁺ + OH⁻ → 2H₂O. Na⁺, Cl⁻ og NO₃⁻ er tilskuerioner og deltar ikke.' },
     { q: 'Hva ville temperaturstigningen blitt hvis du brukte 100 mL av begge løsningene?', a: 'Den samme. Det frigjøres dobbelt så mye varme, men den skal varme opp dobbelt så mye løsning.' },
-    { q: 'Hva ville den blitt hvis begge løsningene var 0,50 mol/L?', a: 'Omtrent halvparten, 3,3 °C. Det reagerer halvparten så mye stoff i den samme mengden løsning.' },
+    { q: 'Hva ville den blitt hvis begge løsningene var 0,50 mol/L?', a: 'Omtrent halvparten, 3,4 °C. Det reagerer halvparten så mye stoff i den samme mengden løsning.' },
     { q: 'Hvorfor har vi brukt like mange mol syre og base?', a: 'Da reagerer alt, og vi vet hvor mange mol vann som dannes. Hadde vi hatt overskudd av den ene, måtte vi regnet med den som er begrensende.' },
   ],
   feilkilder: [
@@ -1140,7 +1154,7 @@ export const HESS: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Kobbersulfat gir alvorlig øyeirritasjon. Unngå å puste inn støv fra pulveret.',
+      'Fast kobbersulfat kan gi alvorlig øyeskade og er farlig å svelge. Bruk vernebriller, og unngå å puste inn støv fra pulveret.',
       'Kobbersulfat er meget giftig for liv i vann.',
     ],
     vernebriller: true,
@@ -1311,7 +1325,7 @@ const brennAlkohol = (id: string, navn: string): Forsok['oppsett'] => [
   { a: 'vent', s: 2, fart: 1 },
   { a: 'les-av', id: 'vekt', navn: `${navn}: brenner etter` },
 ];
-/** Forbrukt masse i gram, lest som brenneren på vekta. Startmassen er 95 g glass og 20 mL alkohol. */
+/** Forbrukt masse i gram, lest som brenneren på vekta. Startmassen er 95 g glass og 40 mL alkohol. */
 const etterMasse = (min: number, max: number) => viser('vekt', min, max);
 /** Bytt til 200 mL kaldt vann i glasset. */
 const nyttVann: Forsok['oppsett'] = [
@@ -1336,7 +1350,7 @@ export const FORBRENNING: Forsok = {
     'Tallene våre blir mye lavere enn tabellverdiene. Mesteparten av varmen går opp langs glasset og ut i rommet. Fordi tapet er omtrent like stort hver gang, kan vi likevel sammenlikne alkoholene med hverandre.',
   ],
   utstyr: [
-    { type: 'alkoholbrenner', navn: 'Spritbrenner med lokk', antall: 3 },
+    { type: 'alkoholbrenner', navn: 'Spritbrenner med lokk, ca. 50 mL', antall: 3 },
     { type: 'stativ', navn: 'Stativ' },
     { type: 'klemme', navn: 'Klemme' },
     { type: 'begerglass', navn: 'Begerglass, 400 mL' },
@@ -1347,15 +1361,17 @@ export const FORBRENNING: Forsok = {
     { type: 'lighter', navn: 'Lighter' },
   ],
   kjemikalier: [
-    { hva: { sub: 'metanol', mL: 20 }, navn: 'Metanol, CH₃OH', mengde: '20 mL' },
-    { hva: { sub: 'etanol', mL: 20 }, navn: 'Etanol, C₂H₅OH', mengde: '20 mL' },
-    { hva: { sub: 'propan-1-ol', mL: 20 }, navn: 'Propan-1-ol, C₃H₇OH', mengde: '20 mL' },
+    { hva: { sub: 'metanol', mL: 40 }, navn: 'Metanol, CH₃OH', mengde: '40 mL' },
+    { hva: { sub: 'etanol', mL: 40 }, navn: 'Etanol, C₂H₅OH', mengde: '40 mL' },
+    { hva: { sub: 'propan-1-ol', mL: 40 }, navn: 'Propan-1-ol, C₃H₇OH', mengde: '40 mL' },
     { hva: { sub: 'H2O', mL: 600 }, navn: 'Kaldt vann', mengde: '3 · 200 mL' },
   ],
   hms: {
     tekst: [
       'Bruk vernebriller. Alkoholene er meget brannfarlige. Fyll brennerne før noen tenner en flamme, tørk opp søl, og sett flaskene bort.',
       'Metanol er giftig å drikke, å puste inn og å få på huden. Bruk hansker, og sørg for god ventilasjon.',
+      'I en spritbrenner som er nesten tom, eller der veken sitter løst, kan dampen antenne inne i brenneren og sprenge den. Veken skal fylle hele holderen, og brenneren skal være godt fylt. Bruk små brennere, på omtrent 50 mL. La læreren fylle metanolen i avtrekk, og gjerne vise den delen av forsøket.',
+      'Propan-1-ol kan gi alvorlig øyeskade, og dampen kan gjøre deg døsig.',
       'Metanolflammen er nesten usynlig. Anta alltid at en brenner er tent og varm til du vet noe annet.',
       'Fyll aldri på en brenner som er varm. Slokk med lokket, ikke ved å blåse. Glasset og klemma er varme etterpå.',
     ],
@@ -1381,18 +1397,18 @@ export const FORBRENNING: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Fyll hver spritbrenner med omtrent 20 mL av hver sin alkohol. Sett på lokkene.',
-      tips: 'Brennerne skal ikke være fulle. Merk dem godt, for alkoholene ser helt like ut.',
+      tekst: 'Fyll hver spritbrenner på 50 mL med omtrent 40 mL av hver sin alkohol. Kontroller at veken sitter tett, og sett på lokkene.',
+      tips: 'En brenner som er nesten tom, har mye damp over væska og er farligere enn en som er godt fylt. Merk dem godt, for alkoholene ser helt like ut.',
       handlinger: [
         { a: 'kamera', mot: ['metanol', 'propanol'], avstand: 0.55, vinkel: [-4, 20] },
-        { a: 'tilsett', til: 'metanol', hva: { sub: 'metanol', mL: 20 } },
-        { a: 'tilsett', til: 'etanol', hva: { sub: 'etanol', mL: 20 } },
-        { a: 'tilsett', til: 'propanol', hva: { sub: 'propan-1-ol', mL: 20 } },
+        { a: 'tilsett', til: 'metanol', hva: { sub: 'metanol', mL: 40 } },
+        { a: 'tilsett', til: 'etanol', hva: { sub: 'etanol', mL: 40 } },
+        { a: 'tilsett', til: 'propanol', hva: { sub: 'propan-1-ol', mL: 40 } },
       ],
       observer: 'Alle tre er klare væsker som lukter sprit.',
-      ferdig: og({ t: 'volum', obj: 'metanol', op: '>', mL: 15 }, { t: 'volum', obj: 'etanol', op: '>', mL: 15 }, { t: 'volum', obj: 'propanol', op: '>', mL: 15 }),
+      ferdig: og({ t: 'volum', obj: 'metanol', op: '>', mL: 35 }, { t: 'volum', obj: 'etanol', op: '>', mL: 35 }, { t: 'volum', obj: 'propanol', op: '>', mL: 35 }),
       forvent: [
-        { hva: 'Det er 20 mL i hver brenner, nok til mange forsøk', c: og({ t: 'volum', obj: 'metanol', op: '>', mL: 19 }, { t: 'volum', obj: 'metanol', op: '<', mL: 21 }, { t: 'volum', obj: 'etanol', op: '>', mL: 19 }, { t: 'volum', obj: 'etanol', op: '<', mL: 21 }, { t: 'volum', obj: 'propanol', op: '>', mL: 19 }, { t: 'volum', obj: 'propanol', op: '<', mL: 21 }) },
+        { hva: 'Det er 40 mL i hver brenner, nok til mange forsøk', c: og(mL('metanol', 39, 41), mL('etanol', 39, 41), mL('propanol', 39, 41)) },
       ],
     },
     {
@@ -1416,7 +1432,7 @@ export const FORBRENNING: Forsok = {
       ferdig: og(temp('glass', 44, 60), { t: 'plassert', obj: 'metanol', i: 'vekt' }),
       forvent: [
         { hva: 'Vannet er varmet 30 °C', c: temp('glass', 48.5, 51.5) },
-        { hva: 'Brenneren har mistet mellom 1,85 og 3,2 g metanol (virkningsgrad 35–60 %)', c: etterMasse(107.63, 108.98) },
+        { hva: 'Brenneren har mistet mellom 1,85 og 3,2 g metanol (virkningsgrad 35–60 %)', c: etterMasse(123.46, 124.81) },
       ],
     },
     {
@@ -1426,7 +1442,7 @@ export const FORBRENNING: Forsok = {
       ferdig: og(temp('glass', 44, 60), { t: 'plassert', obj: 'etanol', i: 'vekt' }),
       forvent: [
         { hva: 'Vannet er varmet 30 °C', c: temp('glass', 48.5, 51.5) },
-        { hva: 'Brenneren har mistet mellom 1,4 og 2,4 g etanol (virkningsgrad 35–60 %)', c: etterMasse(108.38, 109.38) },
+        { hva: 'Brenneren har mistet mellom 1,4 og 2,4 g etanol (virkningsgrad 35–60 %)', c: etterMasse(124.18, 125.18) },
       ],
     },
     {
@@ -1436,13 +1452,13 @@ export const FORBRENNING: Forsok = {
       ferdig: og(temp('glass', 44, 60), { t: 'plassert', obj: 'propanol', i: 'vekt' }),
       forvent: [
         { hva: 'Vannet er varmet 30 °C', c: temp('glass', 48.5, 51.5) },
-        { hva: 'Brenneren har mistet mellom 1,2 og 2,1 g propan-1-ol (virkningsgrad 35–60 %)', c: etterMasse(108.88, 109.79) },
+        { hva: 'Brenneren har mistet mellom 1,2 og 2,1 g propan-1-ol (virkningsgrad 35–60 %)', c: etterMasse(124.88, 125.78) },
       ],
     },
   ],
   resultat: [
-    'Etanol: q = m · c · ΔT = 200 g · 4,18 J/(g · K) · 29,7 K = 24,8 kJ. Brenneren mistet 2,15 g, og n = 2,15 g / 46,07 g/mol = 0,0467 mol. Da er ΔH = −24,8 kJ / 0,0467 mol = −531 kJ/mol. Tabellverdien er −1367 kJ/mol, så virkningsgraden er 39 %.',
-    'Metanol: 2,94 g gir n = 0,0918 mol og ΔH = −270 kJ/mol. Tabellverdien er −726 kJ/mol, og virkningsgraden er 37 %.',
+    'Etanol: q = m · c · ΔT = 200 g · 4,18 J/(g · K) · 29,7 K = 24,8 kJ. Brenneren mistet 2,16 g, og n = 2,16 g / 46,07 g/mol = 0,0469 mol. Da er ΔH = −24,8 kJ / 0,0469 mol = −529 kJ/mol. Tabellverdien er −1367 kJ/mol, så virkningsgraden er 39 %.',
+    'Metanol: 2,95 g gir n = 0,0921 mol og ΔH = −269 kJ/mol. Tabellverdien er −726 kJ/mol, og virkningsgraden er 37 %.',
     'Propan-1-ol: 1,87 g gir n = 0,0311 mol og ΔH = −797 kJ/mol. Tabellverdien er −2021 kJ/mol, og virkningsgraden er 39 %.',
     'Tallene er altfor lave, men mønsteret er riktig: Forbrenningsentalpien øker omtrent like mye for hver CH₂-gruppe. Tabellen gir rundt 650 kJ/mol per trinn, og vi får omtrent 40 % av det.',
   ],
@@ -1516,7 +1532,7 @@ export const TIOSULFAT: Forsok = {
     { type: 'temperatursensor', navn: 'Digital temperatursensor' },
     { type: 'begerglass', navn: 'Begerglass, 600 mL, med natriumkarbonatløsning til avfall' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 2 },
-    { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
+    { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann. Du trenger også et hvitt ark og en svart tusj' },
   ],
   kjemikalier: [
     { hva: { sub: 'Na2S2O3_5H2O', M: 0.2, mL: 175 }, navn: 'Natriumtiosulfatløsning, Na₂S₂O₃, 0,20 mol/L (50 g/L Na₂S₂O₃·5H₂O)', mengde: '175 mL' },
@@ -1732,6 +1748,7 @@ export const KATALYSATOR: Forsok = {
       'Bruk vernebriller. Hydrogenperoksid på 0,15 mol/L er så fortynnet at det bare irriterer, men løsninger over 8 % kan gi alvorlig øyeskade.',
       'Sett aldri i en tett propp uten at gassprøyta er koblet til. Oksygenet bygger opp trykk, og proppen kan fly.',
       'Brunstein er helseskadelig å puste inn. Ikke virvle opp støvet.',
+      'Jern(III)kloridløsningen irriterer øynene og gir flekker på hud og klær.',
       'Varmeplata og begerglasset med kokt gjær er varme. Ta tak øverst på glasset.',
     ],
     vernebriller: true,

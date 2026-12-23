@@ -899,7 +899,7 @@ const BUFFER: Forsok = {
     'Regnet med bufferlikningen: Bufferen inneholder 0,050 L · 0,10 mol/L = 5,0 mmol av både syra og basen. 1,0 mL saltsyre tilfører 1,0 mmol H₃O⁺ og gjør om like mye etanoat til eddiksyre. Da er det 4,0 mmol base og 6,0 mmol syre, og pH = 4,76 + lg(4,0/6,0) = 4,58. Med lut blir det 6,0 mmol base og 4,0 mmol syre, og pH = 4,76 + lg(6,0/4,0) = 4,94.',
     'Alle de målte verdiene ligger omtrent 0,1 under de beregnede. pH-meteret måler aktiviteten til H₃O⁺, og ionene i bufferen påvirker hverandre. Forskjellene stemmer likevel: Både beregningen og målingen gir en endring på 0,17–0,18.',
     'Etter 5,0 mL saltsyre er alt etanoatet brukt opp. Da er det bare eddiksyre igjen i løsningen, og pH er 2,9. Hver ny milliliter virker nå som i rent vann. Kapasiteten til bufferen var altså 5,0 mmol sterk syre.',
-    'Fortynningen til en tidel flyttet pH fra 4,66 til 4,73. Forholdet mellom base og syre er det samme, men kapasiteten er redusert, for det er ikke blitt flere mol i glasset.',
+    'Fortynningen til en tidel flyttet pH fra 4,67 til 4,73. Forholdet mellom base og syre er det samme, men kapasiteten er redusert, for det er ti ganger færre mol i hver milliliter.',
   ],
   ligninger: ['CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)', 'CH₃COO⁻(aq) + H₃O⁺(aq) → CH₃COOH(aq) + H₂O(l)', 'CH₃COOH(aq) + OH⁻(aq) → CH₃COO⁻(aq) + H₂O(l)'],
   sporsmal: [
@@ -1037,15 +1037,15 @@ const FOSFORSYRE: Forsok = {
         { a: 'vent', s: 15, fart: 3 },
         { a: 'les-av', id: 'phmeter', navn: 'pH ved 0,0 mL' },
       ],
-      observer: 'pH er 1,8. Fosforsyre er en middels sterk syre: Omtrent hvert tredje molekyl har gitt fra seg det første protonet.',
+      observer: 'pH er 2,1. Fosforsyre er en middels sterk syre: Omtrent halvparten av molekylene har gitt fra seg det første protonet.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'syre', i: 'rorer' }, { t: 'plassert', obj: 'elektrode', i: 'syre' }] },
-      forvent: [{ hva: 'pH er 1,82 ± 0,08', c: pH('syre', 1.74, 1.9) }],
+      forvent: [{ hva: 'pH er 2,06 ± 0,08', c: pH('syre', 1.98, 2.14) }],
     },
     {
       tekst: 'Tilsett lut, 1,0 mL om gangen, til du har tilsatt 9,0 mL. Vent til pH-meteret står stille, og noter pH hver gang.',
       tips: 'Tilsatt volum er forskjellen fra startvolumet på byretta. Skriv begge tallene i tabellen.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], vinkel: [14, 14] }, ...syrepunkter(0, 9, 1)],
-      observer: 'pH stiger langsomt, fra 1,8 til omtrent 3.',
+      observer: 'pH stiger langsomt, fra 2,1 til 3,3.',
       ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 58.5 },
       forvent: [{ hva: 'Ved 9,0 mL er pH fortsatt under 3,5', c: pH('syre', 2.9, 3.4) }],
     },
@@ -1053,7 +1053,7 @@ const FOSFORSYRE: Forsok = {
       tekst: 'Tilsett 0,2 mL om gangen fra 9,0 til 10,0 mL.',
       tips: 'Fire dråper er 0,2 mL. Det er her det første spranget kommer, og da trenger du tette målepunkter.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], avstand: 0.62, vinkel: [14, 16] }, ...syrepunkter(9, 10, 0.2)],
-      observer: 'pH øker mer og mer for hver porsjon. Ved 10,0 mL passerer den omtrent 4,6.',
+      observer: 'pH øker mer og mer for hver porsjon. Ved 10,0 mL er den mellom 4,5 og 5.',
       ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 59.8 },
       forvent: [{ hva: 'I det første ekvivalenspunktet, ved 10,0 mL, er pH 4,6 ± 0,3', c: pH('syre', 4.3, 4.95) }],
     },
@@ -1061,9 +1061,9 @@ const FOSFORSYRE: Forsok = {
       tekst: 'Fortsett med 0,2 mL om gangen til 11,0 mL, og deretter 1,0 mL om gangen til 15,0 mL.',
       tips: 'Ved 15,0 mL er du midt mellom de to ekvivalenspunktene. Sett en ring rundt den pH-verdien.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], vinkel: [14, 14] }, ...syrepunkter(10, 11, 0.2), ...syrepunkter(11, 15, 1)],
-      observer: 'Etter spranget flater kurven ut igjen. Ved 15,0 mL er pH like under 7.',
+      observer: 'Etter spranget flater kurven ut igjen. Ved 15,0 mL er pH omtrent 7.',
       ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 64.5 },
-      forvent: [{ hva: 'Ved 15,0 mL er pH 6,93 ± 0,10', c: pH('syre', 6.83, 7.03) }],
+      forvent: [{ hva: 'Ved 15,0 mL er pH 6,99 ± 0,10', c: pH('syre', 6.89, 7.09) }],
     },
     {
       tekst: 'Fortsett med 1,0 mL om gangen til 19,0 mL, og med 0,2 mL om gangen til 20,0 mL.',
@@ -1153,14 +1153,14 @@ const FOSFORSYRE: Forsok = {
   resultat: [
     'Tegn pH mot tilsatt volum. Kurven har to bratte partier. Midt i det første er det tilsatt 10,0 mL lut, og midt i det andre 20,0 mL. Det trengs altså like mye lut til hvert av de to første protonene.',
     'Kontroll: 20,00 mL fosforsyre på 0,0500 mol/L inneholder 0,02000 L · 0,0500 mol/L = 1,00 mmol. Ett proton per molekyl krever 1,00 mmol OH⁻, og det finnes i 1,00 mmol / 0,100 mol/L = 10,0 mL lut.',
-    'Ved 15,0 mL er halvparten av H₂PO₄⁻ blitt til HPO₄²⁻, og pH er lik pKa2. Vi måler 6,9. Tabellverdien er 7,20. Forskjellen kommer av at løsningen er full av ioner, og at det er aktiviteten til ionene som teller, ikke konsentrasjonen.',
+    'Ved 15,0 mL er halvparten av H₂PO₄⁻ blitt til HPO₄²⁻, og pH er lik pKa2. Vi måler 7,0. Tabellverdien er 7,20. Forskjellen kommer av at løsningen er full av ioner, og at det er aktiviteten til ionene som teller, ikke konsentrasjonen.',
     'Det tredje spranget uteblir. HPO₄²⁻ er en så svak syre at reaksjonen med hydroksid bare går et stykke på vei i så fortynnet lut. Fra 25 mL og utover er det overskuddet av lut som bestemmer pH.',
     'Metyloransje skiftet ved 10,05 mL og tymolftalein ved 20,05 mL. Med riktig indikator kan du altså velge hvilket av de to protonene du vil måle.',
   ],
   ligninger: ['H₃PO₄(aq) + OH⁻(aq) → H₂PO₄⁻(aq) + H₂O(l)', 'H₂PO₄⁻(aq) + OH⁻(aq) → HPO₄²⁻(aq) + H₂O(l)', 'HPO₄²⁻(aq) + OH⁻(aq) ⇌ PO₄³⁻(aq) + H₂O(l)'],
   sporsmal: [
     { q: 'Hvorfor ser du ikke det tredje spranget?', a: 'pKa3 er 12,4. HPO₄²⁻ er nesten like svak som syre som vannet selv, så protonet reagerer ikke fullstendig i fortynnet lut, og pH øker jevnt.' },
-    { q: 'Hvorfor starter kurven på pH 1,8 og ikke på 1,3?', a: 'Hadde fosforsyre vært en sterk syre, ville [H₃O⁺] vært 0,050 mol/L og pH 1,3. Bare omtrent en tredel av molekylene er protolysert.' },
+    { q: 'Hvorfor starter kurven på pH 2,1 og ikke på 1,7?', a: 'Det er 1,00 mmol fosforsyre i omtrent 50 mL. Hadde det vært en sterk syre, ville [H₃O⁺] vært 0,020 mol/L og pH 1,7. Bare omtrent halvparten av molekylene er protolysert.' },
     { q: 'Hvilket ion er det mest av i blodet ved pH 7,4: H₂PO₄⁻ eller HPO₄²⁻?', a: 'HPO₄²⁻. pH er litt høyere enn pKa2, så det er mer av basen enn av syra.' },
     { q: 'Hvor finner du fosforsyre til daglig?', a: 'I cola. Den gir den syrlige smaken og en pH på omtrent 2,5.' },
   ],
@@ -1225,7 +1225,7 @@ const SALTANALYSE: Forsok = {
     { hva: { sub: 'CuSO4_5H2O', g: 0.5, form: 'pulver' }, navn: 'Ukjent A (fasit: kobber(II)sulfat, CuSO₄ · 5H₂O)', mengde: '0,5 g' },
     { hva: { sub: 'FeCl3_6H2O', g: 0.5, form: 'krystaller' }, navn: 'Ukjent B (fasit: jern(III)klorid, FeCl₃ · 6H₂O)', mengde: '0,5 g' },
     { hva: { sub: 'ZnSO4_7H2O', g: 0.5, form: 'pulver' }, navn: 'Ukjent C (fasit: sinksulfat, ZnSO₄ · 7H₂O)', mengde: '0,5 g' },
-    { hva: { sub: 'NiCl2_6H2O', g: 0.5, form: 'krystaller' }, navn: 'Ukjent D (fasit: nikkel(II)klorid, NiCl₂ · 6H₂O)', mengde: '0,5 g' },
+    { hva: { sub: 'NiCl2_6H2O', M: 0.1, mL: 20 }, navn: 'Ukjent D (fasit: nikkel(II)klorid, NiCl₂), ferdig løst av læreren, 0,10 mol/L', mengde: '20 mL' },
     { hva: { sub: 'BaCl2_2H2O', g: 0.5, form: 'krystaller' }, navn: 'Ukjent E (fasit: bariumklorid, BaCl₂ · 2H₂O)', mengde: '0,5 g' },
     { hva: { sub: 'Na2CO3', g: 0.5, form: 'pulver' }, navn: 'Ukjent F (fasit: natriumkarbonat, Na₂CO₃)', mengde: '0,5 g' },
     { hva: { sub: 'NaOH', M: 2, drops: 120 }, navn: 'Natriumhydroksid, NaOH, 2 mol/L', mengde: 'dråpeflaske' },
@@ -1234,20 +1234,21 @@ const SALTANALYSE: Forsok = {
     { hva: { sub: 'KSCN', pst: 2, drops: 2 }, navn: 'Kaliumtiocyanat, KSCN, 2 %', mengde: 'dråpeflaske' },
     { hva: { sub: 'KI', pst: 10, drops: 10 }, navn: 'Kaliumjodid, KI, 10 %', mengde: 'dråpeflaske' },
     { hva: { sub: 'dimetylglyoksim', pst: 1, drops: 20 }, navn: 'Dimetylglyoksim, 1 % i etanol', mengde: 'dråpeflaske' },
-    { hva: { sub: 'HNO3', M: 2, drops: 30 }, navn: 'Salpetersyre, HNO₃, 2 mol/L', mengde: 'dråpeflaske' },
+    { hva: { sub: 'HNO3', M: 2, drops: 60 }, navn: 'Salpetersyre, HNO₃, 2 mol/L', mengde: 'dråpeflaske' },
     { hva: { sub: 'AgNO3', M: 0.1, drops: 30 }, navn: 'Sølvnitrat, AgNO₃, 0,1 mol/L', mengde: 'dråpeflaske' },
     { hva: { sub: 'HCl', M: 2, mL: 20 }, navn: 'Saltsyre, HCl, 2 mol/L', mengde: 'dråpeflaske, og 20 mL til å rense tråden' },
     { hva: { sub: 'Ba(NO3)2', M: 0.1, drops: 30 }, navn: 'Bariumnitrat, Ba(NO₃)₂, 0,1 mol/L', mengde: 'dråpeflaske' },
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller og hansker. Behandle alle ukjente stoffer som om de er giftige. Nikkel- og bariumsalter er det, og sølvnitrat gir svarte flekker på huden.',
-      'Natriumhydroksid, saltsyre og salpetersyre på 2 mol/L er etsende. Ammoniakk irriterer luftveiene, så hold flasken lukket og arbeid med god ventilasjon.',
+      'Bruk vernebriller og hansker. Behandle alle ukjente stoffer som om de er giftige. Bariumsaltet er det, og sølvnitrat gir svarte flekker på huden.',
+      'Nikkel(II)klorid kan gi kreft ved innånding, skade fosteret og gi allergi i hud og luftveier. Læreren løser saltet i avtrekk uten å støve, og deler ut D som ferdig løsning. Elevene skal ikke ha det faste saltet. Søl tørkes opp med en gang.',
+      'Natriumhydroksid og salpetersyre på 2 mol/L er etsende. Saltsyre på 2 mol/L irriterer hud og øyne. Ammoniakk irriterer luftveiene, så hold flasken lukket og arbeid i avtrekk.',
       'Kaliumheksacyanoferrat(II) må ikke varmes med sterk syre. Da kan det dannes giftig hydrogencyanid.',
       'Dimetylglyoksim er løst i etanol, som er brannfarlig. Sett den flasken bort før du tenner brenneren.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
-    avfall: 'Samle alle løsningene i beholderen for tungmetaller. Det gjelder også det første skyllevannet. Rørene med heksacyanoferrat(II) samles for seg, uten syre, så det ikke kan dannes hydrogencyanid.',
+    avfall: 'Samle løsningene i beholderen for tungmetaller. Det gjelder også det første skyllevannet. Rør som har fått sølvnitrat, tømmes i en egen beholder for sølv. Den skal være sur og uten ammoniakk, for sølv og ammoniakk kan danne et stoff som eksploderer når det tørker. Rørene med heksacyanoferrat(II) samles for seg, uten syre, så det ikke kan dannes hydrogencyanid.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'reagensrorstativ', id: 'stativ1', at: [-0.15, 0.0] },
@@ -1256,8 +1257,8 @@ const SALTANALYSE: Forsok = {
       { a: 'ta-fram', type: 'reagensror', id: `${p}${rekke}`, etikett: `${p.toUpperCase()}${rekke}` },
       { a: 'plasser', id: `${p}${rekke}`, i: `stativ${rekke}`, slot: `hull${i + 1}` },
     ])),
-    ...([['CuSO4_5H2O', 'pulver'], ['FeCl3_6H2O', 'krystaller'], ['ZnSO4_7H2O', 'pulver'], ['NiCl2_6H2O', 'krystaller'], ['BaCl2_2H2O', 'krystaller'], ['Na2CO3', 'pulver']] as const).map(([sub, form], i): Action =>
-      ({ a: 'ta-fram', type: 'begerglass', id: `prove-${PROVER[i]}`, storrelse: '50', at: [-0.25 + 0.1 * i, 0.19], etikett: PROVER[i].toUpperCase(), innhold: [{ sub, g: 0.5, form }] })),
+    ...([['CuSO4_5H2O', 'pulver'], ['FeCl3_6H2O', 'krystaller'], ['ZnSO4_7H2O', 'pulver'], ['NiCl2_6H2O', 'løst'], ['BaCl2_2H2O', 'krystaller'], ['Na2CO3', 'pulver']] as const).map(([sub, form], i): Action =>
+      ({ a: 'ta-fram', type: 'begerglass', id: `prove-${PROVER[i]}`, storrelse: '50', at: [-0.25 + 0.1 * i, 0.19], etikett: PROVER[i].toUpperCase(), innhold: [form === 'løst' ? { sub, M: 0.1, mL: 20 } : { sub, g: 0.5, form }] })),
     { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [-0.4, 0.0] },
     { a: 'ta-fram', type: 'phpapir', id: 'papir', at: [-0.4, 0.2] },
     { a: 'ta-fram', type: 'glasstav', id: 'glasstav', at: [-0.1, 0.27] },
@@ -1270,13 +1271,13 @@ const SALTANALYSE: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Se på de seks prøvene og noter fargen. Løs hver prøve i 20 mL destillert vann. Rør med en ren glasstav.',
+      tekst: 'Se på de seks prøvene og noter fargen. D er løst på forhånd. Løs hver av de andre i 20 mL destillert vann. Rør med en ren glasstav.',
       tips: 'Lag en tabell med A–F bortover og reagensene nedover. Skyll glasstaven mellom hver prøve, ellers flytter du ioner fra glass til glass.',
       handlinger: [
         { a: 'kamera', mot: ['prove-a', 'prove-f'], avstand: 0.75, vinkel: [0, 30] },
-        ...PROVER.flatMap((p): Action[] => [{ a: 'hell', fra: 'vann', til: `prove-${p}`, mL: 20 }, { a: 'rør', id: `prove-${p}`, s: 12 }]),
+        ...PROVER.filter((p) => p !== 'd').flatMap((p): Action[] => [{ a: 'hell', fra: 'vann', til: `prove-${p}`, mL: 20 }, { a: 'rør', id: `prove-${p}`, s: 12 }]),
       ],
-      observer: 'A blir blå, B gulbrun og D grønn. C, E og F er hvite pulvere som gir fargeløse løsninger.',
+      observer: 'A blir blå og B gulbrun. D er en grønn løsning. C, E og F er hvite pulvere som gir fargeløse løsninger.',
       ferdig: { t: 'og', av: PROVER.map((p): Cond => ({ t: 'volum', obj: `prove-${p}`, op: '>', mL: 18 })) },
       forvent: [
         { hva: 'A er blå', c: { t: 'farge', obj: 'prove-a', hue: [180, 215], metningMin: 0.2 } },
@@ -1409,38 +1410,42 @@ const SALTANALYSE: Forsok = {
       ],
     },
     {
-      tekst: 'Tøm og skyll rørene, og fordel nye prøver. Tilsett 5 dråper salpetersyre og så 5 dråper sølvnitrat i hvert rør i rekke 1.',
-      tips: 'Se nøye etter mens du tilsetter syra. Det er da karbonat avslører seg.',
+      tekst: 'Tøm og skyll rørene, og fordel nye prøver. Tilsett salpetersyre i rekke 1 til bruset stopper, minst 10 dråper i hvert rør. Kontroller med indikatorpapir at F1 er sur. Tilsett så 5 dråper sølvnitrat i hvert rør.',
+      tips: 'Se nøye etter mens du tilsetter syra. Det er da karbonat avslører seg. Er det for lite syre, feller resten av karbonatet sølvionene, og du tror at prøven inneholder klorid.',
       handlinger: [
         { a: 'kamera', mot: ['stativ1', 'stativ2', 'prove-a', 'prove-f'], vinkel: [0, 20] },
         ...tomRekke(1), ...tomRekke(2),
         ...fordel(1), ...fordel(2),
         { a: 'kamera', mot: 'stativ1', avstand: 0.5, vinkel: [0, 8] },
-        ...drypp(1, { sub: 'HNO3', M: 2, drops: 5 }), ...ristRekke(1),
+        ...drypp(1, { sub: 'HNO3', M: 2, drops: 10 }), ...ristRekke(1),
+        { a: 'test', verktoy: 'papir', i: 'f1', hvor: 'væske', s: 2 },
         ...drypp(1, { sub: 'AgNO3', M: 0.1, drops: 5 }), ...ristRekke(1),
       ],
       observer: 'F bruser når syra kommer i. B, D og E får hvitt, osteaktig bunnfall med sølvnitrat. A, C og F forblir klare.',
-      ferdig: { t: 'og', av: [{ t: 'fast', obj: 'e1', sub: 'AgCl', minG: 0.001 }, { t: 'volum', obj: 'f1', op: '>', mL: 1.3 }] },
+      ferdig: { t: 'og', av: [{ t: 'fast', obj: 'e1', sub: 'AgCl', minG: 0.001 }, { t: 'volum', obj: 'f1', op: '>', mL: 1.6 }] },
       forvent: [
         { hva: 'B, D og E: Hvitt bunnfall av sølvklorid', c: { t: 'og', av: [{ t: 'fast', obj: 'b1', sub: 'AgCl', minG: 0.003 }, { t: 'fast', obj: 'd1', sub: 'AgCl', minG: 0.003 }, { t: 'fast', obj: 'e1', sub: 'AgCl', minG: 0.003 }] } },
         { hva: 'F: Det bruser av karbondioksid', c: { t: 'hendelse', id: 'gass:CO2', obj: 'f1' } },
         { hva: 'A, C og F: Ikke sølvklorid', c: { t: 'og', av: ['a1', 'c1', 'f1'].map((o): Cond => ({ t: 'mol', obj: o, ref: 's:AgCl', op: '<', v: 1e-8 })) } },
         { hva: 'F er klar: Karbonatet er borte før sølvet kommer', c: klar('f1') },
+        { hva: 'F er tydelig sur, så syra er i overskudd', c: { t: 'pH', obj: 'f1', op: '<', v: 1.5 } },
       ],
     },
     {
-      tekst: 'Tilsett 5 dråper saltsyre og så 5 dråper bariumnitrat i hvert rør i rekke 2.',
+      tekst: 'Tilsett saltsyre i rekke 2 til bruset stopper, minst 10 dråper i hvert rør. Kontroller at F2 er sur. Tilsett så 5 dråper bariumnitrat i hvert rør.',
       handlinger: [
         { a: 'kamera', mot: 'stativ2', avstand: 0.5, vinkel: [0, 8] },
-        ...drypp(2, { sub: 'HCl', M: 2, drops: 5 }), ...ristRekke(2),
+        ...drypp(2, { sub: 'HCl', M: 2, drops: 10 }), ...ristRekke(2),
+        { a: 'test', verktoy: 'papir', i: 'f2', hvor: 'væske', s: 2 },
         ...drypp(2, { sub: 'Ba(NO3)2', M: 0.1, drops: 5 }), ...ristRekke(2),
       ],
       observer: 'F bruser også i saltsyre. A og C får et fint, hvitt bunnfall med bariumnitrat. De andre er klare.',
-      ferdig: { t: 'og', av: [{ t: 'fast', obj: 'c2', sub: 'BaSO4', minG: 0.001 }, { t: 'volum', obj: 'f2', op: '>', mL: 1.3 }] },
+      ferdig: { t: 'og', av: [{ t: 'fast', obj: 'c2', sub: 'BaSO4', minG: 0.001 }, { t: 'volum', obj: 'f2', op: '>', mL: 1.6 }] },
       forvent: [
         { hva: 'A og C: Hvitt bunnfall av bariumsulfat', c: { t: 'og', av: [{ t: 'fast', obj: 'a2', sub: 'BaSO4', minG: 0.004 }, { t: 'fast', obj: 'c2', sub: 'BaSO4', minG: 0.004 }] } },
         { hva: 'F: Det bruser av karbondioksid', c: { t: 'hendelse', id: 'gass:CO2', obj: 'f2' } },
         { hva: 'E: Ingen felling', c: klar('e2') },
+        { hva: 'F er tydelig sur, så syra er i overskudd', c: { t: 'pH', obj: 'f2', op: '<', v: 1.5 } },
       ],
     },
     {
@@ -1468,7 +1473,7 @@ const SALTANALYSE: Forsok = {
     'A er kobber(II)sulfat. Blå farge, blått bunnfall med litt ammoniakk, mørkeblå løsning med mye, og grønn flamme gir Cu²⁺. Bunnfall med bariumnitrat i sur løsning gir SO₄²⁻.',
     'B er jern(III)klorid. Løsningen er gulbrun og sterkt sur, hydroksidet er rustbrunt og uløselig, tiocyanat gir blodrød farge og heksacyanoferrat(II) gir berlinerblått. Sølvnitrat gir hvitt sølvklorid.',
     'C er sinksulfat. Hydroksidet er hvitt og løser seg i overskudd av både natriumhydroksid og ammoniakk. Bariumnitrat gir bunnfall. D er nikkel(II)klorid: grønn løsning, blå med ammoniakk, lakserødt bunnfall med dimetylglyoksim og hvitt med sølvnitrat.',
-    'E er bariumklorid. Det feller verken med natriumhydroksid eller ammoniakk, men flammen er gulgrønn, og sølvnitrat gir sølvklorid. F er natriumkarbonat: pH 11,5, brusing med syre og gul flamme.',
+    'E er bariumklorid. Det feller verken med natriumhydroksid eller ammoniakk, men flammen er gulgrønn, og sølvnitrat gir sølvklorid. F er natriumkarbonat: pH rundt 12 på indikatorpapiret, brusing med syre og gul flamme.',
     'Er sølvprøven følsom nok? Én dråpe sølvnitrat, 0,05 mL på 0,1 mol/L, i 2 mL løsning gir [Ag⁺] = 2,4 · 10⁻³ mol/L. Sølvklorid har Ksp = 1,8 · 10⁻¹⁰, så det felles når [Cl⁻] er over 1,8 · 10⁻¹⁰ / 2,4 · 10⁻³ = 7 · 10⁻⁸ mol/L. Prøven er altså så følsom at vanlig springvann blir uklart. Derfor må vi bruke destillert vann.',
   ],
   ligninger: [
@@ -1518,7 +1523,7 @@ const PERMANGANAT: Forsok = {
   utstyr: [
     { type: 'vekt', navn: 'Vekt' },
     { type: 'urglass', navn: 'Urglass' },
-    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 100 mL, til å løse stålulla i' },
+    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 100 mL, til å løse stålulla i. Du trenger også en dott vatt til åpningen' },
     { type: 'varmeplate', navn: 'Varmeplate' },
     { type: 'malesylinder', navn: 'Målesylinder, 50 mL' },
     { type: 'malekolbe', navn: 'Målekolbe, 100 mL' },
@@ -1533,9 +1538,9 @@ const PERMANGANAT: Forsok = {
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
   kjemikalier: [
-    { hva: { sub: 'Fe', g: 0.5, form: 'fiber' }, navn: 'Stålull, fin og fri for olje', mengde: '0,500 g' },
+    { hva: { sub: 'Fe', g: 0.5, form: 'fiber' }, navn: 'Stålull, fin og fri for olje', mengde: '0,50 g' },
     { hva: { sub: 'H2SO4', M: 2, mL: 70 }, navn: 'Svovelsyre, H₂SO₄, 2,0 mol/L', mengde: '50 mL, og 10 mL per titrering' },
-    { hva: { sub: 'KMnO4', M: 0.02, mL: 30 }, navn: 'Kaliumpermanganatløsning, KMnO₄, 0,0200 mol/L', mengde: '30 mL til to titreringer, og litt til å skylle byretta' },
+    { hva: { sub: 'KMnO4', M: 0.02, mL: 60 }, navn: 'Kaliumpermanganatløsning, KMnO₄, 0,0200 mol/L', mengde: '60 mL til å skylle og fylle byretta. Titreringene bruker 18 mL' },
     { hva: { sub: 'H2O', mL: 100 }, navn: 'Destillert vann', mengde: '20 mL per titrering, og til å fylle målekolben' },
   ],
   hms: {
@@ -1570,8 +1575,8 @@ const PERMANGANAT: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Vei opp 0,500 g stålull på et urglass.',
-      tips: 'Vask stålulla i litt aceton først hvis den kjennes fettet. Olje veier, men er ikke jern.',
+      tekst: 'Vei opp 0,50 g stålull på et urglass.',
+      tips: 'Stålulla må være fri for olje. Olje veier, men er ikke jern. Har du en vekt med tre desimaler, bruker du den.',
       handlinger: [
         { a: 'kamera', mot: 'vekt', avstand: 0.6, vinkel: [6, 24] },
         { a: 'plasser', id: 'stalull', i: 'vekt' },
@@ -1586,8 +1591,8 @@ const PERMANGANAT: Forsok = {
       forvent: [{ hva: 'Vekta viser 0,50 g', c: { t: 'maler', obj: 'vekt', min: 0.495, max: 0.505 } }],
     },
     {
-      tekst: 'Ha stålulla i kolben på 100 mL. Mål opp 50 mL svovelsyre, 2,0 mol/L, og hell den over.',
-      tips: 'Sett en dott vatt i åpningen. Den slipper ut hydrogenet, men holder igjen syredråpene.',
+      tekst: 'Ha stålulla i kolben på 100 mL. Mål opp 50 mL svovelsyre, 2,0 mol/L, og hell den over. Sett en løs dott vatt i åpningen.',
+      tips: 'Vatten slipper ut hydrogenet, men holder igjen syredråpene. Den vises ikke i simulatoren.',
       handlinger: [
         { a: 'kamera', mot: ['stalull', 'loskolbe', 'sylinder', 'svovelsyre'], vinkel: [-4, 18] },
         { a: 'løsne', id: 'stalull', til: [-0.64, 0.2] },
@@ -1736,8 +1741,8 @@ const PERMANGANAT: Forsok = {
   ],
   resultat: [
     'De to titreringene brukte 9,0 mL permanganatløsning hver. Da er n(MnO₄⁻) = 0,0200 mol/L · 0,00900 L = 0,180 mmol. Hvert permanganation oksiderer fem jern(II)-ioner, så n(Fe²⁺) = 5 · 0,180 mmol = 0,900 mmol.',
-    'Det var i 10,00 mL, en tidel av målekolben. I hele kolben er det 9,00 mmol jern, og massen er 9,00 mmol · 55,85 g/mol = 0,503 g. Vi veide inn 0,500 g, så svaret er 100 % innenfor usikkerheten. Rent jern skal gi 8,95 mL, og 0,05 mL er én dråpe.',
-    'Ekte stålull inneholder litt karbon, mangan og ofte et spor av olje, og gir gjerne 98–99 %. Får du for eksempel 8,82 mL, blir n(Fe²⁺) = 5 · 0,0200 mol/L · 0,00882 L = 0,882 mmol. Det gir 0,493 g i kolben, og 98,5 % jern.',
+    'Det var i 10,00 mL, en tidel av målekolben. I hele kolben er det 9,00 mmol jern, og massen er 9,00 mmol · 55,85 g/mol = 0,503 g. Vi veide inn 0,50 g, så svaret er 100 % innenfor usikkerheten. Vekta viser to desimaler, og 0,01 g er 2 % av massen. Rent jern skal gi 8,95 mL, og 0,05 mL er én dråpe.',
+    'Ekte stålull inneholder litt karbon, mangan og ofte et spor av olje, og gir gjerne 98–99 %. Får du for eksempel 8,82 mL, blir n(Fe²⁺) = 5 · 0,0200 mol/L · 0,00882 L = 0,882 mmol. Det gir 0,493 g i kolben, og 98,5 % jern. En så liten forskjell kan du bare stole på hvis stålulla er veid med tre desimaler.',
   ],
   ligninger: ['Fe(s) + 2H⁺(aq) → Fe²⁺(aq) + H₂(g)', 'MnO₄⁻(aq) + 5Fe²⁺(aq) + 8H⁺(aq) → Mn²⁺(aq) + 5Fe³⁺(aq) + 4H₂O(l)'],
   sporsmal: [
@@ -1748,6 +1753,7 @@ const PERMANGANAT: Forsok = {
     { q: 'Vis med oksidasjonstall at forholdet mellom Fe²⁺ og MnO₄⁻ må være 5 : 1.', a: 'Mangan går fra +VII til +II og tar opp fem elektroner. Jern går fra +II til +III og gir fra seg ett. Det må fem jernioner til for å gi like mange elektroner som ett permanganation tar opp.' },
   ],
   feilkilder: [
+    'Vekta viser bare to desimaler. Det gir en usikkerhet på omtrent 2 % i svaret, mye mer enn titreringen gjør.',
     'Luft oksiderer Fe²⁺. Titrer samme dag, og helst med en gang.',
     'Uløst stålull i filteret, eller løsning som ikke ble skylt over i målekolben, gir for lavt svar.',
     'Avlesning ved overkanten før og ved bunnen av menisken etterpå gir en feil på flere tideler.',
@@ -1791,7 +1797,7 @@ const KLORIN: Forsok = {
     { hva: { sub: 'klorin', mL: 5 }, navn: 'Klorin uten tilsatt såpe eller parfyme', mengde: '5,00 mL' },
     { hva: { sub: 'KI', g: 2, form: 'krystaller' }, navn: 'Kaliumjodid, KI', mengde: '1,0 g per titrering' },
     { hva: { sub: 'HCl', M: 1, mL: 20 }, navn: 'Saltsyre, HCl, 1,0 mol/L', mengde: '10 mL per titrering' },
-    { hva: { sub: 'Na2S2O3_5H2O', M: 0.05, mL: 30 }, navn: 'Natriumtiosulfatløsning, Na₂S₂O₃, 0,0500 mol/L', mengde: '30 mL til to titreringer, og litt til å skylle byretta' },
+    { hva: { sub: 'Na2S2O3_5H2O', M: 0.05, mL: 60 }, navn: 'Natriumtiosulfatløsning, Na₂S₂O₃, 0,0500 mol/L', mengde: '60 mL til å skylle og fylle byretta. Titreringene bruker 26 mL' },
     { hva: { sub: 'stivelseslosning', mL: 2 }, navn: 'Stivelsesløsning, 1 %', mengde: '1 mL per titrering' },
     { hva: { sub: 'H2O', mL: 100 }, navn: 'Destillert vann', mengde: '50 mL per titrering, og til å fylle målekolben' },
   ],
@@ -2023,14 +2029,14 @@ const CVITAMIN: Forsok = {
     ...BYRETTEUTSTYR,
     { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL', antall: 3 },
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til jodløsningen og juicen', antall: 2 },
-    { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
+    { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall. Du trenger også ca. 10 mL natriumtiosulfat, 0,1 mol/L, til å avfarge jodrester' },
     { type: 'reagensflaske', navn: 'Reagensflaske med jodløsning' },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
   kjemikalier: [
     { hva: { sub: 'askorbinsyre', g: 0.5, form: 'klump' }, navn: 'C-vitamintablett med 500 mg askorbinsyre', mengde: '1 tablett' },
-    { hva: { sub: 'I2', M: 0.01, mL: 60 }, navn: 'Jodløsning, I₂, 0,0100 mol/L', mengde: '60 mL, og litt til å skylle byretta' },
-    { hva: { sub: 'KI', M: 0.03, mL: 60 }, navn: 'Kaliumjodid, KI, 0,03 mol/L', mengde: 'i jodløsningen' },
+    { hva: { sub: 'I2', M: 0.01, mL: 100 }, navn: 'Jodløsning, I₂, 0,0100 mol/L', mengde: '100 mL til å skylle byretta og fylle den to ganger' },
+    { hva: { sub: 'KI', M: 0.03, mL: 100 }, navn: 'Kaliumjodid, KI, 0,03 mol/L', mengde: 'i jodløsningen' },
     { hva: { sub: 'stivelseslosning', mL: 3 }, navn: 'Stivelsesløsning, 1 %', mengde: '1 mL per titrering' },
     { hva: { sub: 'appelsinjuice', mL: 20 }, navn: 'Appelsinjuice, silt', mengde: '20,00 mL' },
     { hva: { sub: 'H2O', mL: 310 }, navn: 'Destillert vann', mengde: 'til å fylle målekolben' },
@@ -2041,7 +2047,7 @@ const CVITAMIN: Forsok = {
       'Ikke spis tabletter eller drikk juice på laboratoriet, heller ikke det som er til overs.',
     ],
     vernebriller: true,
-    avfall: 'Ha i noen dråper natriumtiosulfat til den blå fargen er borte, og hell løsningene i vasken.',
+    avfall: 'Ha natriumtiosulfat, 0,1 mol/L, i de titrerte løsningene til den blå fargen er borte. Gjør det samme med ubrukt jodløsning til den er fargeløs. Hell løsningene i vasken.',
   },
   oppsett: [
     ...byretteoppsett('I₂ 0,0100 M'),
@@ -2257,7 +2263,7 @@ const VANNHARDHET: Forsok = {
   kjemikalier: [
     { hva: { sub: 'CaCl2', M: 0.0015, mL: 100 }, navn: 'Vannprøve med kalsiumklorid, CaCl₂, 1,50 mmol/L', mengde: '50,00 mL per titrering' },
     { hva: { sub: 'MgSO4_7H2O', M: 0.0005, mL: 100 }, navn: 'Magnesiumsulfat, MgSO₄, 0,50 mmol/L, i vannprøven', mengde: 'i vannprøven' },
-    { hva: { sub: 'Na2H2EDTA_2H2O', g: 0.931, form: 'pulver' }, navn: 'Dinatrium-EDTA-dihydrat, Na₂H₂EDTA · 2H₂O', mengde: '0,931 g' },
+    { hva: { sub: 'Na2H2EDTA_2H2O', g: 0.93, form: 'pulver' }, navn: 'Dinatrium-EDTA-dihydrat, Na₂H₂EDTA · 2H₂O', mengde: '0,93 g' },
     { hva: { sub: 'NH4Cl', M: 1, mL: 10 }, navn: 'Ammoniumklorid, NH₄Cl, 1,0 mol/L, i bufferen', mengde: '5 mL buffer per titrering' },
     { hva: { sub: 'NH3', M: 6, mL: 10 }, navn: 'Ammoniakk, NH₃, 6 mol/L, i bufferen', mengde: 'i bufferen' },
     { hva: { sub: 'eriokromsvart', drops: 6 }, navn: 'Eriokromsvart T', mengde: '3 dråper per titrering' },
@@ -2265,8 +2271,8 @@ const VANNHARDHET: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bufferen inneholder ammoniakk, 6 mol/L. Åpne flasken i avtrekk, og unngå å puste inn dampen. Hold den vekk fra varmeplata.',
-      'Bruk vernebriller og hansker. Bufferen er etsende for hud og øyne.',
+      'Bruk vernebriller og hansker. Bufferen inneholder ammoniakk, 6 mol/L. Den er etsende for hud og øyne, og dampen irriterer luftveiene.',
+      'Tilsett bufferen og titrer i avtrekk. Åpne flasken bare der, og hold den vekk fra varmeplata. Varm vannprøven før bufferen kommer i, ikke etterpå.',
       'Kolben er varm etter oppvarmingen. Hold den i halsen med en klut.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
@@ -2295,14 +2301,14 @@ const VANNHARDHET: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Vei opp 0,931 g EDTA på et urglass.',
+      tekst: 'Vei opp 0,93 g EDTA på et urglass.',
       tips: 'EDTA er et av de få stoffene som er så rene og stabile at du kan lage en nøyaktig løsning bare ved å veie.',
       handlinger: [
         { a: 'kamera', mot: 'vekt', avstand: 0.6, vinkel: [6, 24] },
         { a: 'plasser', id: 'edtaglass', i: 'vekt' },
         { a: 'vent', s: 1.5, fart: 1 },
         { a: 'nullstill', id: 'vekt' },
-        { a: 'tilsett', til: 'edtaglass', hva: { sub: 'Na2H2EDTA_2H2O', g: 0.931, form: 'pulver' } },
+        { a: 'tilsett', til: 'edtaglass', hva: { sub: 'Na2H2EDTA_2H2O', g: 0.93, form: 'pulver' } },
         { a: 'vent', s: 1.5, fart: 1 },
         { a: 'les-av', id: 'vekt', navn: 'Masse EDTA' },
       ],
@@ -2346,58 +2352,49 @@ const VANNHARDHET: Forsok = {
       forvent: [FYLT_KRAV],
     },
     {
-      tekst: 'Pipettér 2 · 25,00 mL av vannprøven i hver erlenmeyerkolbe. Tilsett 5 mL buffer i hver, og kontroller pH i den første med indikatorpapir.',
-      tips: 'Bufferen lukter sterkt. Sett korken på flasken med en gang.',
+      tekst: 'Pipettér 2 · 25,00 mL av vannprøven i hver erlenmeyerkolbe. Varm den første på varmeplata til 50–60 °C. Slå av plata, og ta kolben av.',
+      tips: 'Magnesium bytter ligand langsomt i kaldt vann, og varmen gjør omslaget skarpt. Varm vannet før bufferen kommer i. Varmer du etterpå, damper det av mye ammoniakk, og pH synker.',
       handlinger: [
         { a: 'kamera', mot: ['vannprove', 'kolbe1', 'kolbe2'], vinkel: [0, 16] },
-        ...['kolbe1', 'kolbe2'].flatMap((k): Action[] => [
-          ...pipetterGanger('vannprove', k, 25, 2),
-          { a: 'hell', fra: 'buffer', til: 'sylinder', mL: 5 },
-          { a: 'hell', fra: 'sylinder', til: k },
-          { a: 'rist', id: k, s: 2 },
-        ]),
-        { a: 'test', verktoy: 'papir', i: 'kolbe1', hvor: 'væske', s: 2 },
-      ],
-      observer: 'Det lukter ammoniakk. Papiret blir mørkeblått, og viser at pH er rundt 10.',
-      ferdig: { t: 'og', av: [{ t: 'pH', obj: 'kolbe1', op: '>', v: 9 }, { t: 'pH', obj: 'kolbe2', op: '>', v: 9 }] },
-      forvent: [
-        { hva: 'pH er 10,0 ± 0,4', c: pH('kolbe1', 9.6, 10.4) },
-        { hva: 'Det er 0,100 mmol kalsium og magnesium i kolben', c: { t: 'og', av: [mol('kolbe1', 'aq:Ca+2', 7.4e-5, 7.6e-5), mol('kolbe1', 'aq:Mg+2', 2.45e-5, 2.55e-5)] } },
-      ],
-    },
-    {
-      tekst: 'Tilsett 3 dråper eriokromsvart T i hver kolbe, og sving.',
-      tips: 'I destillert vann med buffer er den samme indikatoren blå. Lag gjerne en slik prøve, så vet du hvilken farge du skal ende på.',
-      handlinger: [
-        { a: 'kamera', mot: ['kolbe1', 'kolbe2'], avstand: 0.5, vinkel: [6, 14] },
-        ...['kolbe1', 'kolbe2'].flatMap((k): Action[] => [{ a: 'tilsett', til: k, hva: { sub: 'eriokromsvart', drops: 3 } }, { a: 'rist', id: k, s: 3 }]),
-      ],
-      observer: 'Løsningen blir vinrød.',
-      ferdig: { t: 'og', av: [{ t: 'farge', obj: 'kolbe1', metningMin: 0.05 }, { t: 'farge', obj: 'kolbe2', metningMin: 0.05 }] },
-      forvent: [{ hva: 'Indikatoren er vinrød, bundet til magnesium', c: { t: 'farge', obj: 'kolbe1', hue: [320, 348], metningMin: 0.05 } }],
-    },
-    {
-      tekst: 'Varm den første kolben på varmeplata til 50–60 °C.',
-      tips: 'Magnesium bytter ligand langsomt i kaldt vann. Varmen gjør omslaget skarpt. Ikke varm mer, for da damper ammoniakken av og pH synker.',
-      handlinger: [
+        ...['kolbe1', 'kolbe2'].flatMap((k): Action[] => pipetterGanger('vannprove', k, 25, 2)),
         { a: 'plasser', id: 'kolbe1', i: 'plate' },
         { a: 'plasser', id: 'termometer', i: 'kolbe1' },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 130 },
         { a: 'kamera', mot: ['kolbe1', 'plate'], avstand: 0.55, vinkel: [6, 16] },
-        { a: 'vent', til: { t: 'temp', obj: 'kolbe1', op: '>', C: 54 }, maks: 1500 },
+        { a: 'vent', til: { t: 'temp', obj: 'kolbe1', op: '>', C: 56 }, maks: 1500 },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 0 },
         { a: 'les-av', id: 'termometer', navn: 'Temperatur før titrering' },
         { a: 'løsne', id: 'termometer', til: [0.52, 0.14] },
+        { a: 'løsne', id: 'kolbe1', til: [0.16, 0.1] },
       ],
-      observer: 'Fargen endrer seg ikke under oppvarmingen.',
-      ferdig: { t: 'og', av: [{ t: 'temp', obj: 'kolbe1', op: '>', C: 45 }, { t: 'volum', obj: 'kolbe1', op: '>', mL: 45 }] },
+      observer: 'Vannprøven er klar og fargeløs hele tida.',
+      ferdig: { t: 'og', av: [{ t: 'temp', obj: 'kolbe1', op: '>', C: 45 }, { t: 'volum', obj: 'kolbe1', op: '>', mL: 45 }, { t: 'volum', obj: 'kolbe2', op: '>', mL: 45 }] },
       forvent: [
         { hva: 'Løsningen holder 50–60 °C', c: temp('kolbe1', 48, 62) },
-        { hva: 'pH er fortsatt over 9', c: { t: 'pH', obj: 'kolbe1', op: '>', v: 9 } },
+        { hva: 'Det er 0,100 mmol kalsium og magnesium i kolben', c: { t: 'og', av: [mol('kolbe1', 'aq:Ca+2', 7.4e-5, 7.6e-5), mol('kolbe1', 'aq:Mg+2', 2.45e-5, 2.55e-5)] } },
       ],
     },
     {
-      tekst: 'Titrer langsomt med EDTA til fargen er rent blå, uten rødt skjær. Les av byretta.',
+      tekst: 'Arbeid i avtrekk fra nå av. Tilsett 5 mL buffer og 3 dråper eriokromsvart T i den varme kolben, og sving. Kontroller pH med indikatorpapir.',
+      tips: 'Sett korken på bufferflasken med en gang, og hold den vekk fra varmeplata. I destillert vann med buffer er den samme indikatoren blå. Lag gjerne en slik prøve, så vet du hvilken farge du skal ende på.',
+      handlinger: [
+        { a: 'kamera', mot: ['buffer', 'kolbe1', 'sylinder'], vinkel: [0, 16] },
+        { a: 'hell', fra: 'buffer', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'kolbe1' },
+        { a: 'tilsett', til: 'kolbe1', hva: { sub: 'eriokromsvart', drops: 3 } },
+        { a: 'rist', id: 'kolbe1', s: 3 },
+        { a: 'kamera', mot: 'kolbe1', avstand: 0.5, vinkel: [6, 14] },
+        { a: 'test', verktoy: 'papir', i: 'kolbe1', hvor: 'væske', s: 2 },
+      ],
+      observer: 'Det lukter ammoniakk. Løsningen blir vinrød, og papiret viser at pH er mellom 9 og 10.',
+      ferdig: { t: 'og', av: [{ t: 'pH', obj: 'kolbe1', op: '>', v: 8.8 }, { t: 'farge', obj: 'kolbe1', metningMin: 0.05 }] },
+      forvent: [
+        { hva: 'Bufferen holder pH mellom 9 og 10,4', c: pH('kolbe1', 9, 10.4) },
+        { hva: 'Indikatoren er vinrød, bundet til magnesium', c: { t: 'farge', obj: 'kolbe1', hue: [320, 348], metningMin: 0.05 } },
+      ],
+    },
+    {
+      tekst: 'Sett kolben under byretta. Titrer langsomt med EDTA til fargen er rent blå, uten rødt skjær. Les av byretta.',
       tips: 'Ta de siste dråpene med noen sekunders mellomrom. Hold et hvitt ark bak kolben.',
       handlinger: [
         { a: 'løsne', id: 'avfall', til: [0.28, -0.16] },
@@ -2414,15 +2411,21 @@ const VANNHARDHET: Forsok = {
       ],
     },
     {
-      tekst: 'Varm og titrer den andre kolben på samme måte.',
+      tekst: 'Gjør det samme med den andre kolben: Varm den, ta den av plata, tilsett 5 mL buffer og 3 dråper indikator, og titrer.',
       tips: 'Ta gjerne med en vannprøve hjemmefra som tredje titrering. Norsk springvann er ofte så bløtt at det holder med noen få milliliter.',
       handlinger: [
         { a: 'løsne', id: 'kolbe1', til: [0.16, 0.1] },
         { a: 'plasser', id: 'kolbe2', i: 'plate' },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 130 },
         { a: 'kamera', mot: ['kolbe2', 'plate'], avstand: 0.55, vinkel: [6, 16] },
-        { a: 'vent', til: { t: 'temp', obj: 'kolbe2', op: '>', C: 54 }, maks: 1500 },
+        { a: 'vent', til: { t: 'temp', obj: 'kolbe2', op: '>', C: 56 }, maks: 1500 },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 0 },
+        { a: 'løsne', id: 'kolbe2', til: [0.26, 0.1] },
+        { a: 'kamera', mot: ['buffer', 'kolbe2', 'sylinder'], vinkel: [0, 16] },
+        { a: 'hell', fra: 'buffer', til: 'sylinder', mL: 5 },
+        { a: 'hell', fra: 'sylinder', til: 'kolbe2' },
+        { a: 'tilsett', til: 'kolbe2', hva: { sub: 'eriokromsvart', drops: 3 } },
+        { a: 'rist', id: 'kolbe2', s: 3 },
         { a: 'plasser', id: 'kolbe2', i: 'byrette' },
         { a: 'kamera', mot: 'kolbe2', avstand: 0.5, vinkel: [8, 14] },
         { a: 'titrer', byrette: 'byrette', til: EDTAOMSLAG('kolbe2') },
@@ -2434,7 +2437,7 @@ const VANNHARDHET: Forsok = {
     },
   ],
   resultat: [
-    'Hver titrering brukte 10,0 mL EDTA-løsning. n(EDTA) = 0,0100 mol/L · 0,0100 L = 0,100 mmol. Ett EDTA-ion griper ett metallion, så det var 0,100 mmol Ca²⁺ og Mg²⁺ til sammen i prøven.',
+    'Løsningen av EDTA: 0,93 g / 372,2 g/mol = 2,50 mmol i 0,2500 L gir 0,0100 mol/L. Hver titrering brukte 10,0 mL. n(EDTA) = 0,0100 mol/L · 0,0100 L = 0,100 mmol. Ett EDTA-ion griper ett metallion, så det var 0,100 mmol Ca²⁺ og Mg²⁺ til sammen i prøven.',
     'Prøven var på 50,00 mL. Konsentrasjonen er 0,100 mmol / 0,0500 L = 2,00 mmol/L.',
     'I tyske hardhetsgrader blir det 2,00 · 5,608 = 11,2 °dH. Vannet er middels hardt. Grensene varierer fra land til land, men ofte regnes under 4 °dH som svært bløtt, 4–8 som bløtt, 8–17 som middels hardt og over 17 som hardt.',
   ],
@@ -2447,6 +2450,7 @@ const VANNHARDHET: Forsok = {
     { q: 'EDTA brukes også i matvarer som E385. Hva gjør det der?', a: 'Det binder spor av jern og kobber. De metallionene er katalysatorer for reaksjoner som gjør maten harsk.' },
   ],
   feilkilder: [
+    'Vekta viser to desimaler. 0,005 g fra eller til gir en feil på 0,5 % i konsentrasjonen av EDTA.',
     'For rask titrering. I kaldt vann bytter magnesium ligand så langsomt at du lett går for langt.',
     'Ioner som Fe³⁺ og Cu²⁺ binder seg så hardt til indikatoren at den ikke skifter farge.',
     'For lite buffer. Reaksjonen frigjør H⁺, og pH synker hvis bufferen er svak.',
@@ -2479,12 +2483,13 @@ const DANIELL: Forsok = {
   ],
   utstyr: [
     { type: 'begerglass', navn: 'Begerglass, 100 mL', antall: 4 },
-    { type: 'elektrode', navn: 'Elektroder av sink, kobber og sølv', antall: 3 },
+    { type: 'elektrode', navn: 'Elektroder av sink, kobber og sølv. Du trenger også fint sandpapir', antall: 3 },
     { type: 'saltbro', navn: 'Saltbro med kaliumnitrat, KNO₃' },
     { type: 'multimeter', navn: 'Multimeter med to ledninger' },
     { type: 'lyspaere', navn: 'Lyspære, 2,5 V, i sokkel' },
     { type: 'temperatursensor', navn: 'Temperatursensor' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 4 },
+    { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann. Du trenger også et glass til skyllevannet' },
   ],
   kjemikalier: [
     { hva: { sub: 'ZnSO4_7H2O', M: 1, mL: 50 }, navn: 'Sinksulfatløsning, ZnSO₄, 1,0 mol/L', mengde: '50 mL' },
@@ -2493,7 +2498,7 @@ const DANIELL: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Sølvnitrat er etsende og gir svarte flekker på huden. Bruk hansker når du heller den.',
+      'Bruk vernebriller. Sølvnitratløsningen på 0,10 mol/L irriterer øyne og hud og gir svarte flekker. Bruk hansker når du heller den. Fast sølvnitrat er etsende.',
       'Sink- og kobbersulfat er skadelige å svelge og giftige for livet i vannet. Løsninger på 1,0 mol/L gir alvorlig øyeskade, så vernebrillene skal stå på.',
     ],
     vernebriller: true, hansker: true,
@@ -2515,6 +2520,7 @@ const DANIELL: Forsok = {
     { a: 'ta-fram', type: 'multimeter', id: 'meter', at: [0.09, 0.17], state: { modus: 'V' } },
     { a: 'ta-fram', type: 'lyspaere', id: 'paere', storrelse: '2.5', at: [0.24, 0.1] },
     { a: 'ta-fram', type: 'temperatursensor', id: 'termometer', at: [0.38, 0.22] },
+    { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [0.52, 0.02] },
     { a: 'kamera', mot: ['sinkflaske', 'sink', 'paere'], vinkel: [2, 20] },
   ],
   steg: [
@@ -2538,7 +2544,7 @@ const DANIELL: Forsok = {
       ],
     },
     {
-      tekst: 'Puss elektrodene blanke med sandpapir. Sett sinken i sinksulfat og kobberet i kobbersulfat. Koble voltmeteret mellom dem: kobber til pluss og sink til minus.',
+      tekst: 'Puss elektrodene blanke med sandpapir, og skyll dem med destillert vann. Sett sinken i sinksulfat og kobberet i kobbersulfat. Koble voltmeteret mellom dem: kobber til pluss og sink til minus.',
       tips: 'Oksidlaget på metallene er nesten usynlig, men det er nok til å gi en ustabil måling.',
       handlinger: [
         { a: 'kamera', mot: ['zn', 'sink', 'kobber', 'meter'], vinkel: [2, 18] },
@@ -2592,7 +2598,7 @@ const DANIELL: Forsok = {
       forvent: [{ hva: 'Spenningen er null igjen', c: spenning(-0.01, 0.01) }],
     },
     {
-      tekst: 'Hell 50 mL kobbersulfatløsning, 0,010 mol/L, i det tredje glasset. Skyll kobberelektroden, flytt den over dit, og sett inn saltbroa mellom sinkglasset og det nye glasset. Les av.',
+      tekst: 'Hell 50 mL kobbersulfatløsning, 0,010 mol/L, i det tredje glasset. Skyll kobberelektroden med destillert vann, flytt den over dit, og sett inn saltbroa mellom sinkglasset og det nye glasset. Les av.',
       tips: 'Skyll også saltbroa. En dråpe av den sterke løsningen er nok til å ødelegge en løsning som er hundre ganger tynnere.',
       handlinger: [
         { a: 'kamera', mot: ['tynnflaske', 'tynn', 'meter'], vinkel: [2, 18] },
@@ -2633,7 +2639,7 @@ const DANIELL: Forsok = {
     },
     {
       tekst: 'Bygg opp daniellcella med 1,0 mol/L kobbersulfat igjen. Ta bort voltmeteret, og koble en lyspære mellom elektrodene.',
-      tips: 'Pæra trenger omtrent 0,2 A. Tenk gjennom hvor ionene må gå, og om det er god plass der.',
+      tips: 'Pæra er laget for 2,5 V og 0,1 A. Hva gir cella? Tenk også gjennom hvor ionene må gå, og om det er god plass der.',
       handlinger: [
         { a: 'koble-fra', fra: 'sink', til: 'solv' },
         ...kobleFraMeter('ag', 'zn'),
@@ -2647,7 +2653,7 @@ const DANIELL: Forsok = {
         { a: 'kamera', mot: ['sink', 'kobber', 'paere'], avstand: 0.62, vinkel: [4, 18] },
         { a: 'vent', s: 6, fart: 1 },
       ],
-      observer: 'Pæra lyser ikke. Spenningen er stor nok, men strømmen er altfor liten: Ionene kommer ikke fort nok gjennom saltbroa.',
+      observer: 'Pæra lyser ikke. Cella gir bare 1,1 V til en pære på 2,5 V, og den indre motstanden er så stor at det går altfor lite strøm. Ionene kommer ikke fort nok gjennom saltbroa.',
       forvent: [{ hva: 'Pæra er mørk', c: { t: 'tilstand', obj: 'paere', felt: 'lyser', verdi: 0 } }],
     },
     {
@@ -2677,7 +2683,7 @@ const DANIELL: Forsok = {
     'Med 0,010 mol/L kobberioner sier Nernsts likning at E = 1,104 V − (0,0592 V / 2) · lg(1,0/0,010) = 1,104 V − 0,059 V = 1,04 V. Vi målte 1,06 V. I den sterke løsningen er mange av ionene bundet sammen i par og virker ikke hver for seg. Forskjellen på de to glassene er derfor i praksis mindre enn hundre ganger.',
     'Med sølv er E° = 0,800 V − (−0,762 V) = 1,56 V. Løsningen er 0,10 mol/L, og hvert sølvion tar opp ett elektron, så vi trekker fra 0,0592 V · lg(1/0,10) = 0,059 V. Det gir 1,50 V. Vi målte 1,52 V.',
     'Energien som frigjøres når ett mol sink reagerer i daniellcella, er ΔG° = −nFE° = −2 · 96 485 C/mol · 1,104 V = −213 kJ/mol. Den er negativ, og reaksjonen går av seg selv.',
-    'Kortslutningsstrømmen var 10 mA. En lyspære trenger omtrent 200 mA. Cella har høy nok spenning, men for stor indre motstand. I et ekte batteri ligger elektrodene tett sammen og har stor overflate.',
+    'Kortslutningsstrømmen var 10 mA. Lyspæra trenger 100 mA og 2,5 V. Cella gir altså både for lav spenning og for liten strøm, for den indre motstanden er stor. I et ekte batteri ligger elektrodene tett sammen og har stor overflate, og ofte er flere celler koblet i serie.',
   ],
   ligninger: ['Zn(s) → Zn²⁺(aq) + 2e⁻', 'Cu²⁺(aq) + 2e⁻ → Cu(s)', 'Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)', 'Zn(s) + 2Ag⁺(aq) → Zn²⁺(aq) + 2Ag(s)'],
   sporsmal: [
@@ -2718,7 +2724,7 @@ const PLETTERING: Forsok = {
     { type: 'malesylinder', navn: 'Målesylinder, 10 mL' },
     { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
     { type: 'multimeter', navn: 'Multimeter' },
-    { type: 'elektrode', navn: 'Kobberplate, og to nikkelnøkler til å plettere', antall: 3 },
+    { type: 'elektrode', navn: 'Kobberplate, og to nikkelnøkler til å plettere. Du trenger også fint sandpapir, oppvaskmiddel og tørkepapir', antall: 3 },
     { type: 'vekt', navn: 'Vekt' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
@@ -2730,8 +2736,8 @@ const PLETTERING: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller og hansker. Badet er surt og irriterer hud og øyne.',
-      'Kobbersulfat er skadelig å svelge og giftig for livet i vannet, og badet på 0,50 mol/L gir alvorlig øyeskade.',
+      'Bruk vernebriller og hansker. Badet gir alvorlig øyeskade og irriterer huden. Får du søl i øyet, skyller du lenge med vann og får hjelp av lege.',
+      'Kobbersulfat er skadelig å svelge og giftig for livet i vannet.',
       'Ved høy strøm dannes det litt hydrogen, som er brannfarlig. Luft godt, og hold ild unna.',
     ],
     vernebriller: true, hansker: true,
@@ -2774,7 +2780,7 @@ const PLETTERING: Forsok = {
       ],
     },
     {
-      tekst: 'Puss kobberplata og nøkkelen, og vask dem med såpe til vannet flyter jevnt utover. Skyll og tørk. Vei begge, og skriv ned massene.',
+      tekst: 'Puss kobberplata og nøkkelen med fint sandpapir, og vask dem med oppvaskmiddel til vannet flyter jevnt utover. Skyll og tørk. Vei begge, og skriv ned massene.',
       tips: 'Ta bare i den øverste enden etterpå. Der det er fett fra fingrene, fester ikke kobberet seg.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'kobber'], vinkel: [-4, 20] },
@@ -2849,7 +2855,7 @@ const PLETTERING: Forsok = {
       ],
     },
     {
-      tekst: 'Ta opp nøkkelen. Skyll den i destillert vann, dypp den i etanol, og la den tørke. Vei den.',
+      tekst: 'Ta opp nøkkelen. Skyll den med destillert vann, og klapp den forsiktig med tørkepapir. La den tørke helt i varm luft, og vei den.',
       tips: 'Ikke gni på belegget. Én dråpe vann veier 0,05 g, nesten halvparten av kobberet, så nøkkelen må være helt tørr.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'bad'], vinkel: [-4, 18] },
@@ -2858,7 +2864,7 @@ const PLETTERING: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
         { a: 'les-av', id: 'vekt', navn: 'Masse nøkkel etter' },
       ],
-      observer: 'Nøkkelen er blitt 0,12 g tyngre.',
+      observer: 'Nøkkelen er blitt 0,11 g tyngre.',
       ferdig: { t: 'plassert', obj: 'nokkel', i: 'vekt' },
       forvent: [{ hva: 'Nøkkelen har økt fra 13,37 g med 0,119 g', c: { t: 'maler', obj: 'vekt', min: 13.475, max: 13.505 } }],
     },

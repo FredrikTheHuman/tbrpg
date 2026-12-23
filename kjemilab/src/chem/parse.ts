@@ -365,7 +365,7 @@ function skjenavn(o: string, n: number): string {
 
 const TALLORD: Record<string, string> = { 'en halv': '0,5', 'et halvt': '0,5', halv: '0,5', halvannen: '1,5', 'et par': '2', 'noen få': '3', noen: '3', en: '1', ei: '1', ett: '1', et: '1', to: '2', tre: '3', fire: '4', fem: '5', seks: '6', sju: '7', syv: '7', åtte: '8', ni: '9', ti: '10', femten: '15', tjue: '20', tretti: '30', førti: '40', femti: '50', hundre: '100' };
 const STYKKORD = String.raw`[a-zæøå]*(?:bit(?:er)?|spik(?:er|re|rer)|tråd(?:er)?|bånd|strim(?:mel|ler)|tablett(?:er)?|stang|stenger|stav(?:er)?|plater?|klump(?:er)?|korn)`;
-const RE_TALLORD = new RegExp(String.raw`(?<![\wæøå])(${Object.keys(TALLORD).join('|')})\s+(?=(?:kopp|glass (?!\d)|dråp|drop|ml|milli|cl|dl|desi|liter|gram|mg|mol|mmol|teskje|spiseskje|ts|ss|spatel|klype|knivsodd|pipette|skje|stk|stykk|liten |stor |${STYKKORD})(?![\wæøå]*\d))`, 'gi');
+const RE_TALLORD = new RegExp(String.raw`(?<![\wæøå])(?<!(?:^|\s)(?:i|oppi|nedi|på|til)\s+)(${Object.keys(TALLORD).join('|')})\s+(?=(?:kopp|glass (?!\d)|dråp|drop|ml|milli|cl|dl|desi|liter|gram|mg|mol|mmol|teskje|spiseskje|ts|ss|spatel|klype|knivsodd|pipette|skje|stk|stykk|liten |stor |${STYKKORD})(?![\wæøå]*\d))`, 'gi');
 
 const FORMORD: [RegExp, Form][] = [
   [/(?:fil)?spon(?:en|er)?$/, 'spon'], [/(?<!k)ull(?:en)?$/, 'fiber'], [/(?:bånd|baand)(?:et)?$/, 'band'], [/tråd(?:er|en)?$/, 'trad'], [/spik(?:er|re|rer|eren)$/, 'spiker'], [/folie(?:n|r|t|biter)?$/, 'folie'], [/(?:blikk|plate)(?:n|r|t|biter)?$/, 'plate'],
@@ -449,7 +449,7 @@ function tolkEn(q: string): Tolkning {
   }
   // Et drikkeglass og en kopp rommer omtrent 2 dl
   if (k.mL === undefined && k.g === undefined && !skje && (m = ta(String.raw`${NUM}\s*(kopp(?:er)?|glass)\s+(?:med\s+|av\s+)?(?=[a-zæøå]{2})`))) { k.mL = 200 * les(m[1]); }
-  if ((m = ta(String.raw`${NUM}\s*(?:stk\.?|stykker|stykk|(?:knust\s+)?tablett(?:er)?(?=\s+[a-zæøå]))${SLUTT}`))) k.stk = les(m[1]);
+  if ((m = ta(String.raw`${NUM}\s*(?:stk\.?|stykker|stykk|(?:knust\s+)?tablett(?:er)?(?=\s+[a-zæøå]))${SLUTT}`))) { k.stk = les(m[1]); if (/tablett/i.test(m[0])) t = t.replace(/(?<![\wæøå])(aspirin|acetylsalisylsyre)(?![\wæøå])/i, 'globoid').replace(/(?<![\wæøå])paracetamol(?![\wæøå])/i, 'paracet'); }
   const knust = !!ta(/(?<![\wæøå])(?:fin)?(?:knust|malt|pulverisert|støtt)e?(?![\wæøå])/i), etStykke = /^\s*(?:en|ei|et|ett)\s/i.test(t);
 
   // Tilstand og form skrevet som egne ord
@@ -557,18 +557,20 @@ function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff
   if (treff[0]?.stoff.id === 'sjovann' && /^saltvann(?:sløsning)?$/.test(lav) && (k.M !== undefined || k.pst !== undefined || k.som)) { treff = sok('natriumklorid', 12); if (!k.som) som = 'losning'; }
   if (toerr) treff = [...treff.filter((x) => !/hydrat$/.test(x.stoff.navn)), ...treff.filter((x) => /hydrat$/.test(x.stoff.navn))];
   let avvist: Treff[] | undefined;
-  if (treff[0] && (treff[0].poeng < (navn.length < 3 ? 900 : 600) || (treff[0].poeng < 860 && !ligner(navn, treff[0].stoff)))) { avvist = treff; treff = []; } // «te» er ikke starten på tein
+  if (treff[0] && (treff[0].poeng < (navn.length < 3 ? 900 : navn.length < 5 ? 600 : 400) || (treff[0].poeng < 860 && !ligner(navn, treff[0].stoff)))) { avvist = treff; treff = []; } // «te» er ikke starten på tein
   return { treff, form, som, brukt: brukt(treff, navn), avvist };
 }
 
 /** Er det skrevne ordet et halvferdig navn eller en liten skrivefeil? «saft» er ikke salt, og «tran» er ikke starten på trans-butendisyre. */
 function ligner(navn: string, s: Substance): boolean {
+  if (/^(?:klor|jod|brom|fluor|oks|hydroks|sulf|nitr|karbid)id$|^(?:hydrogen)?(?:sulf|karbon|nitr|fosf|klor|acet|sitr|oksal)(?:at|itt)$/i.test(navn.trim())) return false; // mange salter heter dette
   if (/\s/.test(navn.trim())) return true;
   const n = normaliser(navn), maks = n.length >= 8 ? 2 : n.length >= 5 ? 1 : 0;
   for (const x of [s.navn, ...s.trivial, ...s.synonymer, s.id]) for (const y of [x, x.replace(/\s*\([^)]*\)/g, ''), x.replace(UTEN_VANN, '')]) {
     const k = normaliser(y);
-    if ((k.startsWith(n) && n.length >= 0.6 * k.length) || (maks && (avstand(n, k, maks) <= maks || (n.length >= 6 && avstand(n, k.slice(0, n.length), 1) <= 1)))) return true;
-    if (/\s|-|\//.test(y) && y.split(/[\s/-]+/).some((o) => normaliser(o) === n)) return true;
+    if ((k.startsWith(n) && n.length >= 0.6 * k.length) || (n.length >= 5 && k.endsWith(n) && n.length >= 0.45 * k.length)) return true;
+    if (maks && (avstand(n, k, maks) <= maks || (n.length >= (k.length > n.length / 0.6 ? 8 : 6) && avstand(n, k.slice(0, n.length), 1) <= 1))) return true;
+    if (/\s|-|\//.test(y) && y.split(/[\s/-]+/).some((o) => { const d = normaliser(o); return d === n || (n.length >= 5 && d.startsWith(n) && n.length >= 0.6 * d.length); })) return true;
   }
   return false;
 }

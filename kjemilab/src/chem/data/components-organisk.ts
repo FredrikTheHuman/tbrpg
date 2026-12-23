@@ -37,6 +37,7 @@ export const COMPONENTS_ORGANISK: ComponentDef[] = [
   { id: 'gallat-', formula: 'C7H5O5', charge: -1, navn: 'gallation', Hf: -983, lambda0: 30 },
   { id: 'dodekylsulfat-', formula: 'C12H25SO4', charge: -1, navn: 'dodekylsulfation', Hf: -1270, lambda0: 24, skum: 1 },
   { id: 'kasein-2', formula: 'C119H185N32O37P', charge: -2, navn: 'kaseinmiceller', Hf: -12501, kolloid: { spredning: 700, farge: '#fffdf5', klarOver: 12 }, skum: 0.3 },
+  { id: 'emulgertoljesyre', formula: 'C18H34O2', charge: 0, navn: 'fettsyredråper', Hf: -764, kolloid: { spredning: 300, farge: '#fffdf0' } },
   { id: 'emulgertfett', formula: 'C57H104O6', charge: 0, navn: 'emulgert fett', Hf: -2190, kolloid: { spredning: 400, farge: '#fffbea' } },
   { id: 'aminoftalat-2', formula: 'C8H5NO4', charge: -2, navn: '3-aminoftalation', Hf: -620, lambda0: 100 },
   { id: 'hydrindantin', formula: 'C18H10O6', charge: 0, navn: 'hydrindantin', Hf: -1000 },
@@ -195,6 +196,6 @@ export const COMPONENTS_ORGANISK: ComponentDef[] = [
   { id: 'ninhydrin', formula: 'C9H6O4', charge: 0, navn: 'ninhydrin', Hf: -752, kow: 1 },
   { id: 'fluorescein', formula: 'C20H12O5', charge: 0, navn: 'fluorescein', Hf: -540, kow: 10 },
   { id: 'polyvinylalkohol', formula: 'C2H4O', charge: 0, navn: 'polyvinylalkohol', Hf: -244, kow: 1e-06 },
-  { id: 'sukkerkulor', formula: 'C12H14O9', charge: 0, navn: 'sukkerkulør', Hf: -1510, kow: 1e-06, bands: [{ nm: 400, eps: 370, fwhm: 170 }, { nm: 330, eps: 1500, fwhm: 130 }, { nm: 520, eps: 70, fwhm: 190 }] },
+  { id: 'sukkerkulor', formula: 'C12H18O9', charge: 0, navn: 'sukkerkulør', Hf: -1660, kow: 1e-06, bands: [{ nm: 400, eps: 370, fwhm: 170 }, { nm: 330, eps: 1500, fwhm: 130 }, { nm: 520, eps: 70, fwhm: 190 }] },
   { id: 'karotenemulsjon', formula: 'C40H56', charge: 0, navn: 'karotenoider med fruktkjøtt', Hf: 100, kow: 0, bands: [{ nm: 440, eps: 1900, fwhm: 70 }, { nm: 470, eps: 1100, fwhm: 40 }], kolloid: { spredning: 1100, farge: '#ffb84a' } },
 ];

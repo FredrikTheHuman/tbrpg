@@ -12,7 +12,7 @@ import { losKretser } from './circuits.ts';
 import { oppfylt } from './conditions.ts';
 import { flyttGass, proppvolum, tetthet, tomtGlass } from './gasflow.ts';
 import { add, ENHET, klem, qMul, qY, qZ, rot, type Quat } from './geom.ts';
-import { varm, type flater } from './heat.ts';
+import { GRIPER, varm, type flater } from './heat.ts';
 import type { GlassProfile } from './profiles.ts';
 import { avles, oppdaterInstrumenter } from './instruments.ts';
 import { ledigPlass } from './placement.ts';
@@ -436,9 +436,9 @@ export class World {
       if (mix.isEmpty && !harGass(mix)) { tomtGlass(this, o, dt); continue; }
       const T0 = mix.state.T, lukk = tetthet(this, o);
       r.env = {
-        Tamb: r.rom?.T ?? this.Tamb, pH2O: r.rom?.pH2O, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: Math.max(r.stir, (r.mem.ferskTil ?? -1) > this.t ? 0.5 : 0), capacity: (randvolum(o) - proppvolum(this, o)) / 1000,
+        Tamb: r.rom?.T ?? this.Tamb, pH2O: r.rom?.pH2O, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: Math.max(r.stir, (r.mem.ferskTil ?? -1) > this.t ? 0.5 : 0), capacity: GRIPER.has(o.type) ? 0.04 : (randvolum(o) - proppvolum(this, o)) / 1000,
         opening: lukk.apning, surface: r.env.surface ?? 10, tent: r.tentTil > this.t, lys: Math.max(r.lys, 0.15), flameT: r.flameT,
-        lufting: (r.mem.luftes ?? -1) > this.t ? r.mem.lufting : undefined, // gassen veksles når glasset svinges i hånda
+        lufting: (r.mem.luftes ?? -1) > this.t ? r.mem.lufting : GRIPER.has(o.type) ? 60 : undefined, // gassen veksles når glasset svinges i hånda, og rundt et stykke i tanga er det alltid frisk luft
       };
       r.mem.lukket = lukk.type !== 'åpen';
       const res = mix.step(dt, r.env);

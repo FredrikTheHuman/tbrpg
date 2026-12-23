@@ -19,7 +19,7 @@ export const SULFATER: Substance[] = [
   {
     id: 'Na2SO4_10H2O', formula: 'Na2SO4·10H2O', navn: 'natriumsulfat-dekahydrat', cas: '7727-73-3', fase: 's', klasse: ['salt'],
     trivial: ['glaubersalt', 'mirabilitt'], synonymer: ['sodium sulfate decahydrate', 'Glauber’s salt', 'natriumsulfat-10-vann'], tetthet: 1.46, smp: 32.4, Hf: -4327.3,
-    aq: { stoich: { 'Na+': 2, 'SO4-2': 1 }, smeltT: 32.4, h2o: 10, s: [[0, 11.9], [10, 23.3], [20, 58.8], [25, 99], [30, 192]] }, farge: '#fdfdfd', former: ['krystaller'],
+    aq: { stoich: { 'Na+': 2, 'SO4-2': 1 }, smeltT: 32.4, smelterTil: 'Na2SO4', h2o: 10, s: [[0, 11.9], [10, 23.3], [20, 58.8], [25, 99], [30, 192]] }, farge: '#fdfdfd', former: ['krystaller'],
     flammefarge: { hex: '#ffb020', navn: 'gul' }, ghs: [],
     beskrivelse: 'Store, klare krystaller som avkjøler vannet når de løses, og som forvitrer til hvitt pulver i tørr luft. Smelter i sitt eget krystallvann ved 32 °C.', paaHylla: true,
   },

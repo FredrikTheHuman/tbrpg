@@ -15,7 +15,7 @@ import { hexToLinear, transmittedRGB } from './spectra.ts';
 import { absorbans, spredning } from './visual.ts';
 import { denaturer } from './data/reactions/felles.ts';
 import { flate } from './mixture.ts';
-import { erLosemiddel, fargestoffliste, utsaltet } from './utsalting.ts';
+import { adsorberes, erLosemiddel, fargestoffliste, utsaltet } from './utsalting.ts';
 import { forkort } from './ligning.ts';
 import { tolkFormel } from './formula.ts';
 
@@ -205,7 +205,7 @@ function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, num
   smelting(m, x);
   koking(m, x);
   const vaatt = m.harPolar;
-  if (vaatt) { opplosning(m, x); felling(m, x); torrkok(m, x); }
+  if (vaatt) { opplosning(m, x); felling(m, x); torrkok(m, x); adsorpsjon(m, x); }
   kinetikk(m, x);
   upolar(m, x);
   gassutveksling(m, x);
@@ -271,7 +271,10 @@ function smelting(m: Mixture, x: Trinn): void {
     const i = m.db.info(l.sub), d = i.s;
     if (d.formula === 'H2O') { vann = true; continue; }
     if (bl?.deler.has(l.sub)) continue;
-    if (d.aq?.smeltT !== undefined && s.T > d.aq.smeltT + 273.15) { iKrystallvann(m, x, l.sub); continue; }
+    if (d.aq?.smeltT !== undefined) {
+      if (s.T > d.aq.smeltT + 273.15) { iKrystallvann(m, x, l.sub); continue; }
+      if (s.T < d.aq.smeltT + 270.15) delete s.mem['krystallvann:' + l.sub];
+    }
     if (d.metallisk && d.kp !== undefined && s.T > d.kp + 273.15 && x.e.opening > 0) {
       // Et metall blir ikke varmere enn kokepunktet. Dampen går opp i rommet og brenner der.
       const n = Math.min(l.mol, ((s.T - d.kp - 273.15) * (m.cp() + x.e.Cves)) / 1000 / (i.HfG - i.Hf));
@@ -289,6 +292,7 @@ function smelting(m: Mixture, x: Trinn): void {
       l.area *= 1 - n / l.mol; l.mol -= n;
       m.ryddFast(); m.settEntalpi(x.E); x.aktiv = true;
       if (d.fase === 'l') continue; // kvikksølv som skilles ut, er flytende fra første stund
+      if (s.mem['brann:' + l.sub]) continue; // smelter mens det brenner
       if (!erAktiv(rt, 'smelting:' + l.sub)) rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:' + l.sub, navn: stor(d.navn), tekst: `${stor(kortnavn(d))} smelter ved ${String(d.smp).replace('.', ',')} °C.`, type: ['faseovergang'], ligning: `${lagLigning({ ['s:' + l.sub]: -1 }).split(' →')[0]} → ${lagLigning({ ['s:' + l.sub]: -1 }).split('(s)')[0]}(l)` }, n, 1e-6);
       else rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:' + l.sub, tekst: '' }, n);
     } else if (l.smeltet && d.fase === 's' && s.T < Tm - 1) {
@@ -308,6 +312,9 @@ function iKrystallvann(m: Mixture, x: Trinn, sub: SubstanceId): void {
   const dn = Math.min(n, ((s.T - aq.smeltT! - 273.15) * (m.cp() + x.e.Cves)) / 1000 / Math.max(20, aq.dH ?? 10 + 6 * aq.h2o!), n * 0.5 + 1e-6);
   if (dn < 1e-12) return;
   m.taFast(sub, dn); brukLosning(m, i, dn); m.settEntalpi(x.E); x.aktiv = true;
+  const k = 'krystallvann:' + sub;
+  if (!erAktiv(m.rt, 'smelting:' + sub) && s.mem[k]) return;
+  s.mem[k] = 1;
   m.rt.meld({ t: m.rt.t, kind: 'smelting', id: 'smelting:' + sub, navn: stor(i.s.navn), tekst: `${stor(kortnavn(i.s))} smelter i sitt eget krystallvann ved ${Math.round(aq.smeltT!)} °C.`, type: ['faseovergang'], forklaring: `Når saltet varmes, slipper krystallvannet ut av gitteret, og ionene løser seg i det. Varmes det videre, koker vannet bort, og saltet blir tørt igjen.` }, dn, 1e-6);
 }
 
@@ -483,7 +490,7 @@ function brukLosning(m: Mixture, i: StoffInfo, dn: number): void {
 
 function opplosning(m: Mixture, x: Trinn): void {
   const s = m.state, subs = new Set<string>();
-  for (const l of s.solids) if (l.sub !== 'H2O' && m.db.info(l.sub).s.aq) subs.add(l.sub);
+  for (const l of s.solids) if (l.sub !== 'H2O' && l.paa !== KULL && m.db.info(l.sub).s.aq) subs.add(l.sub);
   for (const sub of subs) {
     const i = m.db.info(sub), aq = i.s.aq!, n = m.mol('s:' + sub);
     if (!(n > 0)) continue;
@@ -537,7 +544,7 @@ function opplosning(m: Mixture, x: Trinn): void {
         m.rt.topp.delete(sub);
       } else m.rt.topp.set(sub, { topp, sist: n - dn, litt: q?.litt });
     }
-    if (dn > 1e-9 * n && dn / x.h > 1e-8) {
+    if (dn > 1e-9 * n && dn / x.h > 1e-8 && !s.mem['krystallvann:' + sub]) {
       if (erAktiv(m.rt, id)) m.rt.meld({ t: 0, kind: 'opplosning', id, tekst: '' }, dn);
       else {
         const g = dn * i.M, na = m.losning();
@@ -668,9 +675,10 @@ function felling(m: Mixture, x: Trinn): void {
   for (const f of sys.faste) {
     const i = f.info, finnes = s.solids.some((l) => l.sub === i.s.id && !l.smeltet);
     if (herder(m, i)) continue;
-    const over = (q: StoffInfo) => q.s.aq!.smeltT !== undefined && s.T > q.s.aq!.smeltT + 273.15;
-    if (over(i)) continue;
-    if (!i.feller && !sys.faste.some((g) => over(g.info) && g.nu.every((v, k) => k === 0 || v === f.nu[k])) && (!finnes || sys.faste.some((g) => g !== f && g.info.feller && g.h2o > 0 && g.nu.every((v, k) => k === 0 || v === f.nu[k])))) continue; // vannfritt salt vokser ikke der hydratet felles
+    // Over smeltepunktet krystalliserer ikke hydratet før det er mindre vann igjen enn i krystallene. Noen gir plass for et salt med mindre vann.
+    const aq = i.s.aq!;
+    if (aq.smeltT !== undefined && s.T > aq.smeltT + 273.15 - 0.5 && (aq.smelterTil || s.water > aq.h2o! * Math.min(...Object.keys(aq.stoich).filter((k) => k !== 'H+').map((k) => (s.aq[k] ?? 0) / aq.stoich[k])))) continue;
+    if (!i.feller && !sys.faste.some((g) => g.info.s.aq!.smelterTil === i.s.id && s.T > g.info.s.aq!.smeltT! + 273.15) && (!finnes || sys.faste.some((g) => g !== f && g.info.feller && g.h2o > 0 && g.nu.every((v, k) => k === 0 || v === f.nu[k])))) continue; // vannfritt salt vokser ikke der hydratet felles
     let mulig = true;
     for (let k = 1; k < sys.nc; k++) if (f.nu[k] > 0 && !(T[k] > 1e-15)) { mulig = false; break; }
     if (!mulig) continue;
@@ -679,8 +687,8 @@ function felling(m: Mixture, x: Trinn): void {
     const k0 = m.db.lnKs(i, s.T) + kosolvens(m, sys, i), si = si0 - k0;
     // Kimdanning krever litt overmetning når det ikke finnes krystaller fra før.
     // Kalsitt danner kimer tregt, og magnesium hemmer det mer: sjøvann er overmettet uten å felle.
-    // Tartrat og sitrat holder karbonater av overgangsmetaller i løsning.
-    const holdt = i.s.aq!.stoich['CO3-2'] && !finnes && ['Co+2', 'Ni+2', 'Mn+2', 'Zn+2', 'Fe+2'].some((k) => i.s.aq!.stoich[k]) ? 9 * Math.min(1, (m.conc('aq:tartrat-2') + m.conc('aq:sitrat-3')) / 0.05) : 0;
+    // Tartrat og sitrat holder karbonater og hydroksider av overgangsmetaller i løsning.
+    const holdt = (i.s.aq!.stoich['CO3-2'] || i.s.aq!.stoich['H+'] < 0) && Object.keys(i.s.aq!.stoich).length === 2 && !finnes && ['Co+2', 'Ni+2', 'Mn+2', 'Zn+2', 'Fe+2'].some((k) => i.s.aq!.stoich[k]) ? 12 * Math.min(1, (m.conc('aq:tartrat-2') + m.conc('aq:sitrat-3')) / 0.05) : 0;
     const terskel = holdt > 0.7 ? holdt : finnes ? 1e-3 : i.s.id === 'CaCO3' ? 1.2 + 2 * Math.min(1, m.conc('aq:Mg+2') / 0.02) : i.s.aq!.kim ?? (i.s.aq!.logK !== undefined ? 0.7 : Object.keys(i.s.aq!.stoich).length < 2 ? 0.25 : 0.08);
     if (si > terskel) { kand.push(f); lnK.push(k0); }
   }
@@ -829,7 +837,7 @@ export function lagCtx(m: Mixture, e: { stir: number; tent: boolean; lys: number
   // Så lenge det er vann igjen, holder kokingen stoffene i det nær kokepunktet: 1/T = 1/373 K + (R/ΔHvap)·ln a(vann), og noen grader til.
   const T = m.harPolar && m.state.water > 1e-6 ? Math.min(m.state.T, 1 / (1 / 373.15 + 2.045e-4 * Math.log(Math.max(0.01, m.losning().L.aw))) + 10) : m.state.T;
   return {
-    c: (r) => m.conc(r), n: (r) => m.mol(r), area: (s) => m.areal(s), T, pH, V, Vorg: m.Vo, stir: Math.max(e.stir, boblerore(m, e.surface ?? 20)),
+    c: (r) => m.conc(r), n: (r) => m.mol(r), area: (s) => m.areal(s), pulver: (s) => { let a = 0; for (const l of m.state.solids) if (l.sub === s && (l.form === 'pulver' || l.form === 'bunnfall')) a += l.area; return a; }, T, pH, V, Vorg: m.Vo, stir: Math.max(e.stir, boblerore(m, e.surface ?? 20)),
     arr: (Ea) => Math.exp(((-Ea * 1000) / R) * (1 / T - 1 / 298.15)), tent: e.tent, lys: e.lys, mem: m.state.mem, dt,
   };
 }
@@ -1037,6 +1045,29 @@ function utsalting(m: Mixture, x: Trinn, f: number, ut: number): boolean {
     if (navn && m.Vo > 5e-4) m.rt.meld({ t: m.rt.t, kind: 'opplosning', id: 'utsalting', navn: 'Utsalting', tekst: `Væsken deler seg i to lag. ${stor(navn)} legger seg øverst, og saltvannet ligger under.`, forklaring: `Saltet binder så mye av vannet at det ikke er nok igjen til å holde ${navn} løst.` }, 1);
   }
   return endret;
+}
+
+const KULL = 'aktivtkull';
+/** Aktivt kull binder store, flate molekyler på overflaten: fargestoffer og jod, men ikke vanlige salter. Kapasiteten er rundt 0,2 g per gram kull, og likevekten ligger langt mot kullet. */
+function adsorpsjon(m: Mixture, x: Trinn): void {
+  const s = m.state, n = m.mol('s:' + KULL);
+  if (!(n > 0)) return;
+  const g = n * m.db.info(KULL).M; let q = 0, tatt = 0, foer = 0;
+  for (const l of s.solids) if (l.paa === KULL) q += l.mol * m.db.info(l.sub).M;
+  const theta = q / (0.2 * g); if (theta >= 1) return;
+  const f = 1 - Math.exp((-(8e-4 + 0.01 * x.e.stir) * g * (1 - theta) * x.h) / Math.max(0.01, m.Vp * 10));
+  for (const [c, stoff, st] of adsorberes(m.db)) {
+    const a = s.aq[c] ?? 0; if (!(a > 1e-13)) continue;
+    let dn = Math.max(0, a - (theta / (1 - theta) / 2e6) * m.Vp) * f; for (const k in st) if (st[k] > 0) dn = Math.min(dn, (0.95 * (s.aq[k] ?? 0)) / st[k]);
+    const M = m.db.info(stoff).M; dn = Math.min(dn, (0.2 * g - q - tatt) / M);
+    if (!(dn > 1e-14)) continue;
+    for (const k in st) s.aq[k] = (s.aq[k] ?? 0) - dn * st[k];
+    m.leggFast({ sub: stoff, mol: dn, form: 'belegg', area: 0, susp: 0, paa: KULL }); tatt += dn * M; foer += a;
+  }
+  if (!tatt) return;
+  if (tatt > 1e-7) x.aktiv = true;
+  m.settEntalpi(x.E);
+  if (foer > 1e-6 * m.Vp) m.rt.meld({ t: m.rt.t, kind: 'reaksjon', id: 'adsorpsjon', navn: 'Adsorpsjon på aktivt kull', type: ['faseovergang'], tekst: 'Fargen svekkes. Fargestoffet fester seg til kullet, så væsken blir klar når kullet filtreres fra.', forklaring: 'Aktivt kull er fullt av porer, og ett gram har en overflate på størrelse med en fotballbane. Store molekyler fester seg der (adsorpsjon). Små ioner som natrium og klorid blir værende i vannet. Derfor brukes aktivt kull i vannrensing og mot forgiftning.' }, tatt / 300, 2e-9);
 }
 
 /** Metning i den upolare fasen, mol/L. Etansyreanhydrid er et mye bedre løsemiddel for organiske syrer enn hydrokarboner, særlig i varmen (anslått). */

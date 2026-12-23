@@ -62,6 +62,14 @@ export const POLYMERER: Substance[] = [
     ghs: [],
     beskrivelse: 'Hvit, lett plast. Ekspandert polystyren (isopor) faller sammen i propanon fordi gassen slipper ut.', paaHylla: true,
   },
+  // Isopor som har mistet luften. Aceton gjør plasten myk, men løser den ikke
+  {
+    id: 'polystyren_myk', formula: 'C8H8', navn: 'polystyren, mykt av aceton',
+    trivial: ['seig isopor'], synonymer: [], fase: 's', tetthet: 1.05, Hf: 34,
+    klasse: ['polymer', 'organisk'], former: ['klump'], farge: '#f4f4f0', org: 30, etanol: 0,
+    brenner: { Tign: 490, flamme: 'gul og sterkt sotende' }, ghs: [],
+    beskrivelse: 'Seig klump som blir igjen når isopor faller sammen i aceton. Den blir hard når acetonen har fordampet.', paaHylla: false,
+  },
   // Hf per monomerenhet
   {
     id: 'polyeten', formula: 'C2H4', navn: 'polyeten',

@@ -67,7 +67,7 @@ describe('kjemi 2, del 1: elevens utregning treffer fasiten', () => {
     const bratteste = (V: number[]) => V.map((v) => ({ v: v + 0.1, d: p(+(v + 0.2).toFixed(1)) - p(v) })).sort((a, b) => b.d - a.d)[0].v;
     naer(bratteste([...tett(9), ...tett(10)]), 10, 0.15);
     naer(bratteste([...tett(19), ...tett(20)]), 20, 0.15);
-    naer(p(15), 6.93, 0.1);
+    naer(p(15), 6.99, 0.1); // pKa2 = 7,20 minus aktivitetsleddet ved ionestyrken 0,031 mol/L (20 mL syre, 30 mL vann og 15 mL lut)
     for (let V = 25; V < 35; V++) expect(p(V + 1) - p(V)).toBeLessThan(0.15);
     naer(les(id, 'Sluttvolum, metyloransje') - les(id, 'Startvolum, metyloransje'), 10, 0.3);
     naer(les(id, 'Sluttvolum, tymolftalein') - les(id, 'Startvolum, tymolftalein'), 20, 0.3);

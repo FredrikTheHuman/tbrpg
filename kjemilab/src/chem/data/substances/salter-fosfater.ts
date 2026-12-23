@@ -33,7 +33,7 @@ export const FOSFATER: Substance[] = [
   {
     id: 'Na2HPO4_12H2O', formula: 'Na2HPO4·12H2O', navn: 'dinatriumhydrogenfosfat-dodekahydrat', cas: '10039-32-4', fase: 's', klasse: ['salt'],
     trivial: ['natriumhydrogenfosfat'], synonymer: ['disodium hydrogen phosphate dodecahydrate', 'dinatriumhydrogenfosfat-12-vann'], tetthet: 1.52, smp: 35.1, Hf: -5297.8,
-    aq: { stoich: { 'Na+': 2, 'H+': 1, 'PO4-3': 1 }, smeltT: 35, h2o: 12, s: [[0, 4.4], [10, 11.9], [20, 23.3], [25, 36.3], [30, 70]] }, farge: '#fdfdfd', former: ['krystaller'],
+    aq: { stoich: { 'Na+': 2, 'H+': 1, 'PO4-3': 1 }, smeltT: 35, smelterTil: 'Na2HPO4_2H2O', h2o: 12, s: [[0, 4.4], [10, 11.9], [20, 23.3], [25, 36.3], [30, 70]] }, farge: '#fdfdfd', former: ['krystaller'],
     flammefarge: { hex: '#ffb020', navn: 'gul' }, ghs: [],
     beskrivelse: 'Store, fargeløse krystaller som smelter i eget krystallvann ved 35 °C og forvitrer i tørr luft.', paaHylla: true,
   },

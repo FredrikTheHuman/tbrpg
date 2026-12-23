@@ -106,6 +106,10 @@ function hInne(m: Mixture): number {
 export const varmekapasitet = (o: Beholder): number => o.mix.cp() + 0.05;
 const CP_VEGG: Record<string, number> = { glass: 0.84, porselen: 1.0, plast: 1.6, metall: 0.5, isopor: 1.3 };
 
+export const GRIPER = new Set(['digeltang', 'pinsett']);
+/** Overflaten av stykkene i tanga, m². Flammen dekker høyst 12 cm² av dem. */
+const iTanga = (o: Beholder): number => { let A = 0; for (const l of o.mix.state.solids) if (l.form !== 'pulver' && l.form !== 'bunnfall' && l.form !== 'belegg') A += l.area; return Math.min(A, 12) * 1e-4; };
+
 /** Den beholderen (eller tanga) som står nærmest rett over flammen, og avstanden fra brennermunningen. */
 export function overFlamme(w: World, f: Flamme): { o: LabObject; gap: number } | null {
   let best: { o: LabObject; gap: number } | null = null;
@@ -139,8 +143,9 @@ export function varm(w: World, dt: number): void {
     const T = o.mix.state.T, h = hLuft(T, w.Tamb);
     if (!p) { // tang, tråd, trakt og andre små holdere
       geo.set(o.id, null);
-      r.UA = h * (utstyr(o.type).kapasitet! > 20 ? 0.008 : 0.0012);
-      r.env.Cves = Math.min(20, utstyr(o.type).kapasitet! * 0.5 + 0.5); r.env.surface = 3;
+      const gripe = GRIPER.has(o.type);
+      r.UA = h * (utstyr(o.type).kapasitet! > 20 ? 0.008 : gripe ? Math.max(0.0003, iTanga(o)) * (r.tentTil > w.t ? 0.5 : 1) : 0.0012); // inne i flammen er det bare strålingen som tapper
+      r.env.Cves = gripe ? 0.4 : Math.min(20, utstyr(o.type).kapasitet! * 0.5 + 0.5); r.env.surface = 3; // bare tuppen av tanga er i kontakt med stykket
       if (o.type === 'kapillarror') { r.env.Cves = 0.015; r.env.surface = 0.0106; r.UA = 0.001; }
       if (o.state.filterpapir) { r.env.surface = 110; r.UA = h * 0.02; } // det våte papiret tørker fra hele flaten
       continue;
@@ -218,7 +223,7 @@ function brennere(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater
     if (!treff) continue;
     const b = treff.o as Beholder, r = w.rt(b.id), p = profilAv(b), g = geo.get(b.id), T = b.mix.state.T;
     r.aktivTil = w.t + 3;
-    if (!p || !g) { r.heatW += 0.004 * (f.T - T) * (f.type === 'blå' ? 2 : 1.2); r.flameT = f.T; r.tentTil = w.t + 0.3; continue; } // midt i flammen
+    if (!p || !g) { r.heatW += (GRIPER.has(b.type) ? Math.max(0.004, 80 * iTanga(b)) : 0.004) * (f.T - T) * (f.type === 'blå' ? 2 : 1.2); r.flameT = f.T; r.tentTil = w.t + 0.3; continue; } // midt i flammen
     if (treff.gap > f.h * 1.6 && f.W < 300) w.meldSjelden(`lavflamme:${b.id}`, 300, 'info', 'Flammen når ikke opp til glasset, så det meste av varmen går forbi. Heng glasset i en stativklemme eller stativring, og senk det til like over flammen.', b.id);
     const nett = b.parent && w.objekt(b.parent.id)?.type === 'trefot' && b.type !== 'digel';
     const R = g.R + 0.5, A = (b.type === 'digel' ? 1.3 * hele(p) : Math.PI * R * R + 0.25 * g.side) * 1e-4;

@@ -1,10 +1,10 @@
 /** Termisk spalting, avgivelse og opptak av krystallvann, og katalytisk spalting av hydrogenperoksid. */
 import type { KineticReaction, RateCtx, Ref } from '../../types.ts';
-import { cH, enzym, forlopt, klem, met, rx, spalt, torr, vaat } from './felles.ts';
+import { C, cH, enzym, forlopt, klem, met, rx, spalt, torr, tot, vaat } from './felles.ts';
 
 /** T0: temperatur (°C) der stoffet spaltes med tidskonstant ca. 100 s. */
 /** Når en krutt- eller klorblanding brenner, går det en glødende front gjennom haugen, og sukkeret som er til overs, forkuller i den. */
-const front = (x: RateCtx) => (x.mem['glod:salpetersukker'] > 1.5 || x.mem['glod:klorat'] > 0 ? 0.5 : 0);
+const front = (x: RateCtx, sub: string) => { if (!(x.mem.front > 0)) return 0; if (sub === 'sakkarose') x.mem.front -= forlopt(x, 'front'); return 0.5; };
 interface Spalting { varmeandel?: number; front?: boolean; id: string; navn: string; sub: string; stoich: Record<Ref, number>; T0: number; Ea: number; obs: string; forkl: string; fare?: string; lukt?: string; ekstra?: (x: RateCtx) => number; lyd?: 'fres' | 'sus' }
 const SPALTING: Spalting[] = [
   { id: 'spalting-NaHCO3', navn: 'Natron spaltes', sub: 'NaHCO3', stoich: { 's:NaHCO3': -2, 's:Na2CO3': 1, 'g:H2O': 1, 'g:CO2': 1 }, T0: 150, Ea: 100, obs: 'Pulveret ser likt ut, men det «koker» av gass, det dugger øverst i røret, og gassen gjør kalkvann melkehvitt.', forkl: 'Natriumhydrogenkarbonat spaltes til natriumkarbonat, vann og karbondioksid. Det er CO₂ som får kaker til å heve seg.' },
@@ -40,8 +40,8 @@ const SPALTING: Spalting[] = [
   { id: 'spalting-FeSO4', navn: 'Jern(II)sulfat spaltes', sub: 'FeSO4', stoich: { 's:FeSO4': -2, 's:Fe2O3': 1, 'g:SO2': 1, 'g:SO3': 1 }, T0: 640, Ea: 200, obs: 'Det blekgrønne saltet blir først hvitt og så rødbrunt, og det utvikles stikkende gass.', forkl: 'Slik ble svovelsyre («vitriololje») framstilt i gamle dager.', fare: 'Svoveloksider er giftige. Avtrekk.' },
   { id: 'spalting-CuSO4', navn: 'Kobbersulfat spaltes', sub: 'CuSO4', stoich: { 's:CuSO4': -1, 's:CuO': 1, 'g:SO3': 1 }, T0: 680, Ea: 210, obs: 'Det hvite pulveret blir svart.', forkl: 'Ved sterk gløding spaltes sulfatet til kobber(II)oksid.', fare: 'SO₃ er etsende.' },
   // Smeltet sukker blir gult ved 170, brunt ved 190 og svart ved 230 °C i løpet av minutter. Reaksjonene til rent karbon og vann er mye mer eksoterme enn målt varme fra karamellisering, så bare litt av varmen regnes med
-  { id: 'karamellisering', navn: 'Sukker karamelliseres', sub: 'sakkarose', stoich: { 's:sakkarose': -1, 's:sukkerkulor': 1, 'g:H2O': 4 }, T0: 205, Ea: 130, obs: 'Sukkeret smelter, blir gult og så brunt, og det lukter karamell.', forkl: 'I varmen spaltes sukkeret til glukose og fruktose. De mister vann og setter seg sammen til brune stoffer som smaker og lukter karamell.', lukt: 'karamell', varmeandel: 0.2, front: true },
-  { id: 'forkulling-karamell', navn: 'Karamell forkuller', sub: 'sukkerkulor', stoich: { 's:sukkerkulor': -1, 's:C': 11, 'g:H2O': 7, 'g:CO2': 1 }, T0: 235, Ea: 130, obs: 'Karamellen eser opp, ryker og blir til svart kull. Det dugger på glasset.', forkl: 'Karbohydrater spaltes i sterk varme til karbon og vann.', lukt: 'brent sukker', varmeandel: 0.2, front: true },
+  { id: 'karamellisering', navn: 'Sukker karamelliseres', sub: 'sakkarose', stoich: { 's:sakkarose': -1, 's:sukkerkulor': 1, 'g:H2O': 2 }, T0: 205, Ea: 130, obs: 'Sukkeret smelter, blir gult og så brunt, og det lukter karamell.', forkl: 'I varmen spaltes sukkeret til glukose og fruktose. De mister vann og setter seg sammen til brune stoffer som smaker og lukter karamell.', lukt: 'karamell', varmeandel: 0.2, front: true },
+  { id: 'forkulling-karamell', navn: 'Karamell forkuller', sub: 'sukkerkulor', stoich: { 's:sukkerkulor': -1, 's:C': 12, 'g:H2O': 9 }, T0: 235, Ea: 130, obs: 'Karamellen eser opp, ryker og blir til svart kull. Det dugger på glasset.', forkl: 'Karbohydrater spaltes i sterk varme til karbon og vann.', lukt: 'brent sukker', varmeandel: 0.2, front: true },
   { id: 'forkulling-glukose', navn: 'Glukose forkuller', sub: 'glukose', stoich: { 's:glukose': -1, 's:C': 6, 'g:H2O': 6 }, T0: 220, Ea: 130, obs: 'Stoffet smelter, blir brunt og til slutt svart.', forkl: 'Karbohydrater spaltes i varmen til karbon og vann.', lukt: 'karamell', varmeandel: 0.2 },
   { id: 'forkulling-stivelse', navn: 'Stivelse forkuller', sub: 'stivelse', stoich: { 's:stivelse': -1, 's:C': 6, 'g:H2O': 5 }, T0: 300, Ea: 150, obs: 'Pulveret blir brunt og så svart, og det lukter brent brød.', forkl: 'Karbohydrater spaltes i varmen til karbon og vann.', lukt: 'brent brød', varmeandel: 0.2 },
 ];
@@ -49,7 +49,7 @@ const spaltinger: KineticReaction[] = SPALTING.map((s) => {
   const nu = -s.stoich['s:' + s.sub];
   return rx({
     id: s.id, navn: s.navn, type: ['spalting', ...(Object.keys(s.stoich).some((r) => r.startsWith('g:') && r !== 'g:H2O') ? ['gassutvikling' as const] : [])], stoich: s.stoich,
-    rate: (x) => { if (x.T < 310 && !(s.front && front(x))) return 0; const k = Math.max(spalt(x, s.T0, s.Ea), s.front ? front(x) : 0); return k < 1e-7 ? 0 : (k * x.n('s:' + s.sub) / nu) * torr(x) * (s.ekstra ? s.ekstra(x) : 1); },
+    rate: (x) => { if (x.T < 310 && !(x.mem.front > 0)) return 0; const k = Math.max(spalt(x, s.T0, s.Ea), s.front ? front(x, s.sub) : 0); return k < 1e-7 ? 0 : (k * x.n('s:' + s.sub) / nu) * torr(x) * (s.ekstra ? s.ekstra(x) : 1); },
     observasjon: s.obs, forklaring: s.forkl, fare: s.fare, varmeandel: s.varmeandel, effekter: { form: 'pulver', ...(s.lukt ? { lukt: s.lukt } : {}), ...(s.lyd ? { lyd: s.lyd } : {}) },
   });
 });
@@ -99,7 +99,7 @@ const luktesalt: KineticReaction[] = ([['(NH4)2CO3', 2], ['NH4HCO3', 1]] as cons
 
 // ------------------------------------------------------------------ krystallvann
 /** dH: varmen per mol vann (kJ) når saltet mister alt krystallvannet som damp, fra dannelsesvarmene i stoffdataene. */
-interface Hydrat { vaat: string; toerr: string; n: number; dH: number; T0: number; Ea: number; navn: string; fv: string; ft: string; opptak: number; forkl?: string }
+interface Hydrat { /** Over denne temperaturen (°C) finnes ikke hydratet som fast stoff. */ smelter?: number; vaat: string; toerr: string; n: number; dH: number; T0: number; Ea: number; navn: string; fv: string; ft: string; opptak: number; forkl?: string }
 /**
  * Hvor langt unna likevekt avgivelsen av krystallvann er (0–1). Damptrykket over et hydrat følger ln p = 17,8 − ΔH/RT, der 148 J/(mol·K)
  * passer for alle vanlige hydrater. I fuktig luft (minst 10 mbar) eller damp gir blåstein derfor ikke fra seg vann før det er varmt nok.
@@ -111,12 +111,12 @@ const HYDRATER: Hydrat[] = [
   { vaat: 'CoCl2_6H2O', toerr: 'CoCl2', n: 6, dH: 58.7, T0: 105, Ea: 90, navn: 'koboltklorid', fv: 'rosa', ft: 'blå', opptak: 0.3, forkl: 'I hydratet er Co²⁺ omgitt av vannmolekyler og er rosa. Uten vann sitter kloridioner rundt ionet, og fargen er blå. Slik virker koboltkloridpapir som fuktindikator.' },
   { vaat: 'FeSO4_7H2O', toerr: 'FeSO4', n: 7, dH: 56.2, T0: 120, Ea: 90, navn: 'jern(II)sulfat', fv: 'blågrønn', ft: 'hvit', opptak: 0.1 },
   { vaat: 'MgSO4_7H2O', toerr: 'MgSO4', n: 7, dH: 58.7, T0: 140, Ea: 90, navn: 'magnesiumsulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.1 },
-  { vaat: 'Na2CO3_10H2O', toerr: 'Na2CO3', n: 10, dH: 53.3, T0: 85, Ea: 80, navn: 'natriumkarbonat', fv: 'glassklar', ft: 'hvit', opptak: 0.1 },
-  { vaat: 'Na2SO4_10H2O', toerr: 'Na2SO4', n: 10, dH: 52.2, T0: 85, Ea: 80, navn: 'natriumsulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
+  { smelter: 33, vaat: 'Na2CO3_10H2O', toerr: 'Na2CO3', n: 10, dH: 53.3, T0: 85, Ea: 80, navn: 'natriumkarbonat', fv: 'glassklar', ft: 'hvit', opptak: 0.1 },
+  { smelter: 32.4, vaat: 'Na2SO4_10H2O', toerr: 'Na2SO4', n: 10, dH: 52.2, T0: 85, Ea: 80, navn: 'natriumsulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
   { vaat: 'ZnSO4_7H2O', toerr: 'ZnSO4', n: 7, dH: 57.5, T0: 130, Ea: 90, navn: 'sinksulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
   { vaat: 'NiSO4_6H2O', toerr: 'NiSO4', n: 6, dH: 59.8, T0: 160, Ea: 95, navn: 'nikkelsulfat', fv: 'grønn', ft: 'gul', opptak: 0.05 },
   { vaat: 'BaCl2_2H2O', toerr: 'BaCl2', n: 2, dH: 60.8, T0: 115, Ea: 90, navn: 'bariumklorid', fv: 'hvit', ft: 'hvit', opptak: 0.05 },
-  { vaat: 'CaCl2_6H2O', toerr: 'CaCl2', n: 6, dH: 60.3, T0: 150, Ea: 85, navn: 'kalsiumklorid', fv: 'hvit', ft: 'hvit', opptak: 0.3 },
+  { smelter: 30, vaat: 'CaCl2_6H2O', toerr: 'CaCl2', n: 6, dH: 60.3, T0: 150, Ea: 85, navn: 'kalsiumklorid', fv: 'hvit', ft: 'hvit', opptak: 0.3 },
   { vaat: 'Na2S2O3_5H2O', toerr: 'Na2S2O3', n: 5, dH: 55.2, T0: 110, Ea: 80, navn: 'natriumtiosulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
 ];
 const hydrater: KineticReaction[] = HYDRATER.flatMap((h) => [
@@ -131,7 +131,7 @@ const hydrater: KineticReaction[] = HYDRATER.flatMap((h) => [
   rx({
     id: `hydrering-${h.toerr}`, navn: `Vannfritt ${h.navn} tar opp vann`, type: ['syntese'], stoich: { ['s:' + h.toerr]: -1, H2O: -h.n, ['s:' + h.vaat]: 1 },
     // Bare når det er lite vann: med mye vann løses saltet i stedet (løselighetsmodellen tar seg av det).
-    rate: (x) => { const n = x.n('s:' + h.toerr), w = x.n('H2O'); return n < 1e-8 || w < 1e-7 || x.T > 363 || x.c('aq:HSO4-') > 12 ? 0 : h.opptak * Math.min(n, w / h.n) * klem(1.2 - w / (40 * n)); },
+    rate: (x) => { const n = x.n('s:' + h.toerr), w = x.n('H2O'); return n < 1e-8 || w < 1e-7 || x.T > C(h.smelter ?? 90) || x.c('aq:HSO4-') > 12 ? 0 : h.opptak * Math.min(n, w / h.n) * klem(1.2 - w / (40 * n)); },
     observasjon: h.fv === h.ft ? 'Pulveret klumper seg og blir varmt.' : `Pulveret blir ${h.fv === 'blågrønn' ? 'blågrønt' : h.fv === 'glassklar' ? 'klumpete' : h.fv === 'grønn' ? 'grønt' : h.fv === 'blå' ? 'blått' : h.fv} og varmt når vannet drypper på.`,
     forklaring: `Vannmolekylene går inn i saltgitteret igjen. Det frigis energi når ionene hydratiseres.${h.forkl ? ' Fargeskiftet brukes til å påvise vann.' : ''}`, effekter: { form: 'krystaller' },
   }),
@@ -178,6 +178,13 @@ const peroksid: KineticReaction[] = [
   ...([['potetvev', 'rå potet', 1.4e-7, 'Det stiger små bobler fra snittflatene, og det legger seg skum på overflaten.'], ['levervev', 'rå lever', 3e-6, 'Det skummer kraftig med en gang, og blandingen blir varm.']] as const).map(([v, navn, k, obs]) =>
     // Overflaten avgjør: enzymet sitter i cellene, og bare de oppskårne kommer i kontakt med peroksidet. Tallet er for 3 % (0,9 mol/L)
     perokr(`H2O2-${v}`, `Hydrogenperoksid og ${navn}`, 's:' + v, (x) => (enzym(x, 'enz:' + v) * k * x.area(v) * met(x.c('aq:H2O2'), 0.5) * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.5, 2))) / 0.64, obs, 'Celler i planter og dyr inneholder enzymet katalase, som beskytter dem mot hydrogenperoksid. Lever har mye mer av det enn potet. Kokte biter virker ikke, fordi enzymet er denaturert.', v === 'levervev' ? 1 : 0.4, ['enzym', 'spalting', 'gassutvikling'])),
+  // Uten katalysator er det spor av metaller i vannet som spalter peroksidet, raskest rundt pH 11,6. Halveringstid rundt en time ved 60 °C og døgn ved 20 °C (anslag)
+  rx({
+    id: 'H2O2-base', navn: 'Hydrogenperoksid i varm, basisk løsning', type: ['spalting', 'redoks', 'gassutvikling'], stoich: H2O2st, krever: ['aq:H2O2'],
+    rate: (x) => { const c = tot(x, 'aq:H2O2'), f = c > 1e-3 ? x.c('aq:HO2-') / c : 0; return 0.5 * 4 * f * (1 - f) * 4e-4 * Math.exp(-(75 / 8.314e-3) * (1 / x.T - 1 / C(60))) * x.n('aq:H2O2'); },
+    iakttas: (x, r) => (r > 1e-5 * x.V ? undefined : null), effekter: { skum: 0.3 },
+    observasjon: 'Det stiger små bobler av oksygen gjennom hele løsningen.', forklaring: 'I basisk løsning er noe av hydrogenperoksidet HO₂⁻, som spaltes lettere. Jo varmere vannet er, desto fortere går det. Derfor virker oksygenblekemidler best i varmt vann.',
+  }),
   rx({
     id: 'H2O2-Ag2O', navn: 'Hydrogenperoksid og sølvoksid', type: ['redoks', 'gassutvikling'], stoich: { 's:Ag2O': -1, 'aq:H2O2': -1, 's:Ag': 2, H2O: 1, 'g:O2': 1 },
     rate: (x) => 1.5e-6 * x.area('Ag2O') * x.c('aq:H2O2') * x.arr(45),

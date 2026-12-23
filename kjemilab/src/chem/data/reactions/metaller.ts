@@ -204,6 +204,20 @@ const NITRAT: Nitrat[] = [
   { m: 'Hg', navn: 'Kvikksølv', ion: 'Hg+2', z: 2, k: 5e-6, obsK: 'Kvikksølvet løses mens det utvikles brun gass.', obsF: 'Kvikksølvet løses langsomt.' },
   { m: 'Ni', navn: 'Nikkel', ion: 'Ni+2', z: 2, k: 2e-6, obsK: 'Nikkelet løses langsomt og løsningen blir grønn.', obsF: 'Nikkelet løses og løsningen blir grønn.', fortynnet: 4 },
 ];
+/** Messing løses som én legering i salpetersyre. Sinken går ikke ut alene, for nitrat angriper kobberet like fort. */
+const messing: KineticReaction[] = [true, false].map((sterk) => rx({
+  id: sterk ? 'messing-HNO3-kons' : 'messing-HNO3-fort', navn: `Messing og ${sterk ? 'konsentrert' : 'fortynnet'} salpetersyre`, type: ['redoks', 'gassutvikling'],
+  stoich: sterk ? { 's:messing': -1, 'aq:H+': -32, 'aq:NO3-': -16, 'aq:Cu+2': 5, 'aq:Zn+2': 3, 'aq:NO2': 16, H2O: 16 } : { 's:messing': -3, 'aq:H+': -64, 'aq:NO3-': -16, 'aq:Cu+2': 15, 'aq:Zn+2': 9, 'g:NO': 16, H2O: 32 },
+  krever: ['s:messing', 'aq:NO3-'], ligning: sterk ? 'Cu₅Zn₃(s) + 16NO₃⁻(aq) + 32H⁺(aq) → 5Cu²⁺(aq) + 3Zn²⁺(aq) + 16NO₂(aq) + 16H₂O(l)' : '3Cu₅Zn₃(s) + 16NO₃⁻(aq) + 64H⁺(aq) → 15Cu²⁺(aq) + 9Zn²⁺(aq) + 16NO(g) + 32H₂O(l)',
+  rate: (x) => {
+    const c = tot(x, 'aq:NO3-'), q = Math.min(c, cH(x) * 1.5);
+    if (sterk) return x.pH > 0.5 || c < 3 ? 0 : (4e-5 / 8) * x.area('messing') * kons(c) * x.arr(40);
+    return x.pH > 1 || q < 0.2 ? 0 : ((0.05 * 7e-5) / 24) * x.area('messing') * (q / 4) ** 2 * (1 - kons(c)) * x.arr(50);
+  },
+  observasjon: sterk ? 'Messingen reagerer voldsomt. Tykk, brun gass velter opp, og løsningen blir grønn og siden blå.' : 'Det bobler rolig. Gassen blir brun når den møter luft, og løsningen blir blå.', iakttas: (x) => ((kons(tot(x, 'aq:NO3-')) < 0.4) === sterk ? null : undefined),
+  forklaring: 'Messing er kobber og sink. Nitrationet oksiderer begge metallene. Kobberionene gjør løsningen blå, og sinkionene er fargeløse.',
+  effekter: sterk ? { roeyk: { farge: '#a5521c', styrke: 1 }, lyd: 'fres', lukt: 'skarp og stikkende av nitrogendioksid' } : { lyd: 'fres' }, fare: 'Nitrogenoksider er giftige. Utføres i avtrekk.',
+}));
 const salpetersyre: KineticReaction[] = NITRAT.flatMap((d) => {
   const a = d.z === 2 ? 1 : 2; // antall metallatomer per 2 e⁻
   return [
@@ -344,4 +358,4 @@ const svovelsyre: KineticReaction[] = [
   }),
 ];
 
-export const METALLER: KineticReaction[] = [...metallSyre, ...alkoholat, ...alkoholatOrg, ...alkaliEddik, kobberAmmoniakk, ...metallVann, ...varmtVann, ...salpetersyre, ...svovelsyre];
+export const METALLER: KineticReaction[] = [...metallSyre, ...alkoholat, ...alkoholatOrg, ...alkaliEddik, kobberAmmoniakk, ...metallVann, ...varmtVann, ...salpetersyre, ...messing, ...svovelsyre];

@@ -187,7 +187,9 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
     const i0 = A * (c.eta === undefined || c.eta < 0.01 ? 1e-2 : 1e-3 * Math.pow(10, (-Math.min(c.eta, 0.07) * c.n) / 0.118)) * Math.sqrt(co * cr);
     // Nær flaten er det alltid litt Cu⁺, og nesten alt er bundet til klorid.
     const Cl = m.conc('aq:Cl-'), cu1 = c.id === 'Cu+/Cu' ? 1e-5 / (1 + 2.6e5 * Cl ** 2 + 5.6e4 * Cl ** 3) : 0;
-    ut.push({ c, E: cu1 ? c.E0 + Math.log(Math.max(m.conc('aq:Cu+'), cu1)) / f : metallpar ? metallpotensial(c, m) : nernst(c, konk, T, pH), i0, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa, fk, La: Math.max(La, 1e-15), Lk: Math.max(Lk, 1e-15), I: 0, I1: 0, Q: 0 });
+    ut.push({ c, E: cu1 ? c.E0 + Math.log(Math.max(m.conc('aq:Cu+'), cu1)) / f : metallpar ? metallpotensial(c, m) : nernst(c, konk, T, pH), i0, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa, fk, La: Math.max(La, 1e-15), Lk: Math.max(Lk, 1e-15), I: 0, I1: 0, Q: 0,
+      // Et fast produkt som ikke finnes på elektroden ennå, dannes først over likevektspotensialet. Sølv i kloridløsning går ikke over til AgCl av seg selv.
+      ...(fa && !fk && Object.keys(c.ox).some((r) => r.startsWith('s:')) ? { egen: { i0, sa: (c.n / 2) * f } } : {}) });
   }
 
   let kat = 1, ventil = Infinity; // et tett oksidlag leder dårlig, så lite kan reduseres på det

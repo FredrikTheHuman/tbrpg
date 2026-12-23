@@ -388,6 +388,7 @@ export class Mixture {
     for (const k in t.aq) s.aq[k] = (s.aq[k] ?? 0) + t.aq[k];
     for (const k in t.org) if (t.org[k] > 0) s.org[k] = (s.org[k] ?? 0) + t.org[k];
     for (const k in t.gas) if (t.gas[k] > 0) s.gas[k] = (s.gas[k] ?? 0) + t.gas[k];
+    if (t.T > 523 && t.T > s.T + 150 && m.mol('s:CuO') > 0) s.mem.glovarmt = t.T - 273.15; // stykket er varmt et øyeblikk etter at det er dyppet
     for (const l of t.solids) this.leggFast({ ...l });
     for (const k in t.mem) if (k[0] !== '_' && !k.startsWith('enz:') && s.mem[k] === undefined) s.mem[k] = t.mem[k];
     this.fordelVaesker();

@@ -306,7 +306,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'Ba(OH)2_8H2O', formula: 'Ba(OH)2·8H2O', navn: 'bariumhydroksid-oktahydrat', cas: '12230-71-6', fase: 's', klasse: ['base'],
     trivial: ['barytvann', 'bariumhydroksid'], synonymer: ['barium hydroxide octahydrate', 'baryta water', 'bariumhydroksid-8-vann'], tetthet: 2.18, smp: 78, Hf: -3342.2,
-    aq: { stoich: { 'Ba+2': 1, 'H+': -2 }, smeltT: 78, h2o: 10, s: [[0, 3.12], [10, 4.66], [20, 7.4], [30, 10.8], [40, 16.3], [50, 23.9], [60, 46.7]] },
+    aq: { stoich: { 'Ba+2': 1, 'H+': -2 }, h2o: 10, s: [[0, 3.12], [10, 4.66], [20, 7.4], [30, 10.8], [40, 16.3], [50, 23.9], [60, 46.7]] },
     farge: '#fbfbfa', former: ['krystaller'], losning: { konsentrert: 0.2, vanlige: [0.05, 0.1] }, flammefarge: { hex: '#a6d83e', navn: 'gulgrønn' },
     ghs: ['GHS05', 'GHS07'], H: ['H302', 'H332', 'H314'], signal: 'Fare',
     beskrivelse: 'Fargeløse krystaller av en sterk base. Blandet med ammoniumklorid eller ammoniumtiocyanat gir de en reaksjon som er så endoterm at begerglasset fryser fast. Giftig.', paaHylla: true,
