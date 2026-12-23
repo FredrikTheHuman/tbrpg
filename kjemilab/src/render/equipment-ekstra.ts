@@ -66,7 +66,7 @@ const plantelampe: Oppforsel = (r) => {
   const farge = new Color(1, 0.955, 0.88), P = lys.position.clone(), RT = lys.quaternion.clone(); let v = 0, sving = -1;
   return (s, _a, dt) => {
     v = mot(v, s.pa ? klem(tall(s.lysstyrke, 1), 0.05, 1) : 0, dt, 0.05); const m = s.retning === 'venstre' ? Math.PI : 0; sving = sving < 0 ? m : mot(sving, m, dt, 0.22); r.drei('overdel', sving); r.drei('dimmer', (135 - 270 * klem(tall(s.lysstyrke, 1))) * G);
-    lys.position.copy(P).applyAxisAngle(OPP, sving); lys.quaternion.setFromAxisAngle(OPP, sving).multiply(RT); if (glass) { glass.color.set(0xd9dad6); glass.roughness = 0.35; glass.emissive.copy(farge); glass.emissiveIntensity = v * 9; } plan.visible = v > 0.01; plan.material.color.setRGB(farge.r, farge.g, farge.b).multiplyScalar(0.55 * v);
+    lys.position.copy(P).applyAxisAngle(OPP, sving); lys.quaternion.setFromAxisAngle(OPP, sving).multiply(RT); if (glass) { glass.color.set(0xd9dad6); glass.roughness = 0.35; glass.emissive.copy(farge); glass.emissiveIntensity = v * 9; } plan.visible = v > 0.01; plan.material.color.setRGB(farge.r, farge.g, farge.b).multiplyScalar(0.2 * v);
     lampe(b, !!s.pa, 0x40a0ff, 0x2a5f8a); const q = lys.position; r.lys = v > 0.01 ? { farge, styrke: 1.5 * v, punkt: [q.x + Math.cos(sving) * 0.03, q.y - 0.016, q.z - Math.sin(sving) * 0.03] } : null;
   };
 };
@@ -83,7 +83,7 @@ function matmateriale(base: MeshStandardMaterial): Matmat {
   koble(m, 'mat', (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vMt; uniform float uKrymp;\n${stoy}`).replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
-      vMt = position; float kn = sm( position * 520.0 ) - 0.5; transformed += normal * kn * 0.0011 * uKrymp; transformed.xz *= 1.0 - 0.16 * uKrymp; transformed.y *= 1.0 - 0.22 * uKrymp;`);
+      vMt = position; transformed += ( vec3( sm( position * 520.0 ), sm( position * 520.0 + 9.3 ), sm( position * 520.0 + 17.7 ) ) - 0.5 ) * 0.0017 * uKrymp; transformed.xz *= 1.0 - 0.16 * uKrymp; transformed.y *= 1.0 - 0.22 * uKrymp;`);
     s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vMt; uniform float uKull, uGlo, uTid;\n${stoy}\nvoid main() {`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         float nk = 0.62 * sm( vMt * 260.0 ) + 0.38 * sm( vMt * 900.0 ), dk = uKull * 1.75 - 0.25 - nk * 0.85 - clamp( vMt.y * 38.0, 0.0, 0.45 );
@@ -91,7 +91,7 @@ function matmateriale(base: MeshStandardMaterial): Matmat {
         diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.34, 0.17, 0.07 ), brunet ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.012, 0.011, 0.011 ) * ( 0.5 + 1.3 * sm( vMt * 2400.0 ) ), kull );`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.28, brunet * ( 1.0 - kull ) ); roughnessFactor = mix( roughnessFactor, 0.93, kull );')
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
-        float pu = 0.4 + 1.2 * sm( vMt * 700.0 + vec3( 0.0, - uTid * 0.8, uTid * 0.6 ) ), gm = uGlo * kull * smoothstep( 0.72, 0.34, nk ) * pu; totalEmissiveRadiance += vec3( 1.0, 0.16 + 0.18 * gm, 0.02 ) * gm * 5.0;`);
+        float pu = 0.4 + 1.2 * sm( vMt * 700.0 + vec3( 0.0, - uTid * 0.8, uTid * 0.6 ) ), gm = uGlo * kull * smoothstep( 0.46, 0.20, nk + 0.10 * dk ) * pu; totalEmissiveRadiance += vec3( 1.0, 0.13 + 0.16 * gm, 0.015 ) * gm * 1.9;`);
   }); return { mat: m, u };
 }
 const SORTER = ['cashewnott', 'peanott', 'potetgull', 'knekkebrod'];

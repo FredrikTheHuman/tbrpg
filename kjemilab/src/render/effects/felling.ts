@@ -68,8 +68,8 @@ export class Virvel implements Effekt<VirvelParams> {
   private readonly T = Array.from({ length: 10 }, () => new Vector4()); private readonly U = Array.from({ length: 10 }, () => new Vector4());
   constructor(readonly profil: Profil) {
     const r = profil.maksR, min = v3(-r, profil.bunn, -r), maks = v3(r, profil.topp, r);
-    const u = { ...profil.uniforms(), uT: { value: this.T }, uU: { value: this.U }, uSigma: { value: v3() }, uSpredF: { value: v3() }, uSpred: { value: 0 }, uOver: { value: 0 }, uTau: { value: 2 }, uSynk: { value: 0 }, uRot: { value: 0 } };
-    const st = antallSteg(r > 0.015 ? 40 : 22);
+    const u = { ...profil.uniforms(), uT: { value: this.T }, uU: { value: this.U }, uSigma: { value: v3() }, uSpredF: { value: v3() }, uSpred: { value: 0 }, uOver: { value: 0 }, uTau: { value: 2 }, uSynk: { value: 0 }, uRot: { value: 0 }, uStegN: { value: r > 0.015 ? 40 : 22 } };
+    const st = antallSteg('uStegN');
     this.demp = new Volum(VIRVEL, { min, maks, uniforms: u, blanding: 'demp', orden: FX_ORDEN.iVaeske, defines: { STEG: st } });
     this.spred = new Volum(VIRVEL, { min, maks, uniforms: u, orden: FX_ORDEN.iVaeske + 1, defines: { STEG: st, SPREDNING: 1 } });
     this.object.add(this.demp, this.spred);

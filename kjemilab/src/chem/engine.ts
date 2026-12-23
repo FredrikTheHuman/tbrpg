@@ -342,7 +342,9 @@ export function damptrykk(m: Mixture, T: number): Flyktig[] {
       const xb = org / (org + L.nw), [g1, gw] = vanLaar(f.i.s.id, xb);
       lgw += (f.a / org) * gw;
       const sp = m.db.spes.get(sys.species[f.k])!;
-      ut.push({ gass: f.i.s.id, i: f.i, p: Math.max(0, (f.a / sum) * Math.exp(g1 + bundet) * psat(f.i.s, T) - (nO > 0 ? ((s.org[f.i.s.id] ?? 0) / nO) * psat(f.i.s, T) : 0)), n: f.a, fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
+      // Er stoffet også i det upolare laget, teller hvert lager etter hvor mye det holder. Ellers ville en usynlig hinne av ren etanol bestemt damptrykket.
+      const del = f.a / (f.a + (s.org[f.i.s.id] ?? 0));
+      ut.push({ gass: f.i.s.id, i: f.i, p: del * (f.a / sum) * Math.exp(g1 + bundet) * psat(f.i.s, T), n: f.a, fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
     }
     if (L.nw > 0) { const w = m.db.info('H2O'); ut.push({ gass: 'H2O', i: w, p: (L.nw / sum) * Math.exp(lgw) * psat(w.s, T), n: L.nw, fra: 'vann', id: 'H2O', h2o: 0 }); }
     // Tungtløselige væsker løst i vann (etyletanoat, brom): aktivitet = c/c_metning.
@@ -356,7 +358,7 @@ export function damptrykk(m: Mixture, T: number): Flyktig[] {
       if (over > 0) ut.push({ gass: i.s.id, i, p: over * psat(i.s, T), n: L.n[k], fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
     }
   }
-  if (nO > 0) for (const k in s.org) { const i = m.db.info(k); const p = i.s.fase === 's' ? 0 : psat(i.s, T); if (p > 0) ut.push({ gass: k, i, p: (s.org[k] / nO) * p, n: s.org[k], fra: 'org', id: k, h2o: 0 }); }
+  if (nO > 0) for (const k in s.org) { const i = m.db.info(k); const p = i.s.fase === 's' ? 0 : psat(i.s, T), q = i.blandbar ? ut.find((f) => f.gass === k) : undefined; if (p > 0) ut.push({ gass: k, i, p: (s.org[k] / nO) * p * (q ? s.org[k] / (s.org[k] + q.n) : 1), n: s.org[k], fra: 'org', id: k, h2o: 0 }); }
   return ut;
 }
 
@@ -1111,9 +1113,14 @@ function gassutveksling(m: Mixture, x: Trinn): void {
     }
   }
   const damp = vaatt ? damptrykk(m, T) : [];
-  // Oljelag på toppen hindrer fordamping fra vannet under
-  const lokk = Object.keys(s.org).length > 0 && m.tetthetOrg() < m.tetthetPolar();
-  for (const q of damp) b.push({ gass: q.gass, p: q.p, G: q.fra !== 'org' && lokk ? Gg * 0.02 : Gg, n: q.n, ta: (dn) => taVaeske(m, q, dn) });
+  // Et oljelag på toppen hindrer fordamping fra vannet under. Ti mikrometer olje slipper gjennom like mye som gassfilmen over (D·K/d, der olje tar opp 0,05 mol/L vann).
+  const lokk = Object.keys(s.org).length > 0 && m.tetthetOrg() < m.tetthetPolar() ? Math.max(0.02, 1 / (1 + (m.Vo * 1000) / Math.max(A, 0.1) / 1e-3)) : 1;
+  for (const q of damp) {
+    // Et stoff som er i både vannet og det upolare laget, har bare én overflate å fordampe fra. Dampen felles ut der det er mest av det.
+    const to = q.fra !== 'aq' ? undefined : damp.find((o) => o.fra === 'org' && o.gass === q.gass);
+    if (to) b.push({ gass: q.gass, p: q.p + to.p, G: Gg, n: q.n + to.n, ta: (dn) => { if (dn < 0) taVaeske(m, q.n > to.n ? q : to, dn); else { taVaeske(m, q, (dn * q.n) / (q.n + to.n)); taVaeske(m, to, (dn * to.n) / (q.n + to.n)); } } });
+    else if (q.fra !== 'org' || !damp.some((o) => o.fra === 'aq' && o.gass === q.gass)) b.push({ gass: q.gass, p: q.p, G: q.fra !== 'org' ? Gg * lokk : Gg, n: q.n, ta: (dn) => taVaeske(m, q, dn) });
+  }
   // Sublimasjon av jod: damptrykk 0,41 mbar ved 25 °C, ΔHsub = 62,4 kJ/mol (CRC)
   for (const l of s.solids) if (l.sub === 'I2' && !l.smeltet) {
     const p = 4.1e-4 * Math.exp((-62400 / R) * (1 / T - 1 / 298.15));

@@ -437,6 +437,7 @@ void main() {
 `;
 
 export const FRAGMENT = /* glsl */ `
+uniform ivec3 uStegA, uStegB;
 varying vec3 vHvile, vVerden, vNorm;
 varying float vDel, vTut;
 float gTrykkLod, gPiksCm, gBunt = 0., gKrev = 0.;

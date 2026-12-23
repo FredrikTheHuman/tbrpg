@@ -79,7 +79,7 @@ function form(f: Form, sub: string, vol: number, fro: number): { g: BufferGeomet
   }
 }
 
-interface Gruppe { nokkel: string; mesh: InstancedMesh<BufferGeometry, MeshPhysicalMaterial>; u: { uBel: IUniform<Color>; uBelM: IUniform<number>; uDek: IUniform<number>; uVatY: IUniform<number> }; gram0: number; M: Matrix4[]; s: number; flyter: boolean; ligger: number; tykk: number; /** Høyden (cm) bitene rekker opp til, lokalt. */ topp: number; }
+interface Gruppe { uro?: number; nokkel: string; mesh: InstancedMesh<BufferGeometry, MeshPhysicalMaterial>; u: { uBel: IUniform<Color>; uBelM: IUniform<number>; uDek: IUniform<number>; uVatY: IUniform<number> }; gram0: number; M: Matrix4[]; s: number; flyter: boolean; ligger: number; tykk: number; /** Høyden (cm) bitene rekker opp til, lokalt. */ topp: number; }
 
 export class FasteStoffer {
   readonly group = new Group();
@@ -92,9 +92,10 @@ export class FasteStoffer {
   /** Høydene (cm, lokalt) bitene ligger mellom. flate = nivået det som flyter, ligger i. */
   omfang(flate: number): [number, number] { let a = 1e3, b = -1e3; for (const e of this.g.values()) { a = Math.min(a, e.flyter ? flate - 1.6 : 0); b = Math.max(b, e.flyter ? flate + 1.6 : e.topp); } return [a, b]; }
 
+  /** Det som flyter, driver bare mens vannet er urolig. */ private driv = 0; private sist = 0;
   /** hoyde: lokal høyde (cm) til den bølgende flaten. vaatY: vannrett væskenivå i verden (m), null når det er tørt. */
-  update(faste: readonly SolidVisual[], hoyde: (x: number, z: number) => number, t: number, vaatY: number | null) {
-    const sett = new Set<string>();
+  update(faste: readonly SolidVisual[], hoyde: (x: number, z: number) => number, t: number, vaatY: number | null, uro = 1) {
+    const sett = new Set<string>(); this.driv += Math.max(0, Math.min(0.1, t - this.sist)) * uro; this.sist = t;
     faste.forEach((f) => {
       if (FINT.has(f.form) || f.hvor === 'svevende' || f.hvor === 'belegg' || f.gram <= 0) return;
       const n = `${f.sub}|${f.form}|${f.hvor}`; sett.add(n);
@@ -102,11 +103,12 @@ export class FasteStoffer {
       if (e && f.gram > e.gram0 * 1.08) { this.fjern(e); e = undefined; }
       if (!e) { e = this.lag(f, n, this.g.size); this.g.set(n, e); this.group.add(e.mesh); }
       const s = Math.max(0.12, Math.cbrt(Math.min(1, f.gram / e.gram0)));
-      if (Math.abs(s - e.s) > 0.004 || e.flyter) {
+      if (Math.abs(s - e.s) > 0.004 || (e.flyter && (uro > 0.01 || e.uro !== uro))) {
+        e.uro = uro;
         e.s = s; const m = new Matrix4(), S = new Matrix4().makeScale(s, s, s);
         e.M.forEach((M, i) => {
           m.copy(M).multiply(S);
-          if (e!.flyter) { m.elements[13] = (hoyde(m.elements[12] * 100, m.elements[14] * 100) + e!.ligger * s * 0.25 + 0.03 * Math.sin(t * 3 + i)) / 100; m.elements[12] += 0.0012 * Math.sin(t * 0.7 + i * 2); m.elements[14] += 0.0012 * Math.cos(t * 0.6 + i); }
+          if (e!.flyter) { m.elements[13] = (hoyde(m.elements[12] * 100, m.elements[14] * 100) + e!.ligger * s * 0.25 + uro * 0.03 * Math.sin(t * 3 + i)) / 100; m.elements[12] += 0.0012 * Math.sin(this.driv * 0.7 + i * 2); m.elements[14] += 0.0012 * Math.cos(this.driv * 0.6 + i); }
           else m.elements[13] -= (e!.ligger * (1 - s)) / 100 * 0.9;
           e!.mesh.setMatrixAt(i, m);
         });

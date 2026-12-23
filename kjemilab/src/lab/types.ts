@@ -174,7 +174,7 @@ export type Action =
   | { a: 'filtrer'; fra: ObjId; trakt: ObjId; }
   | { a: 'koble'; fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-';
       /** Navngitt kontakt fra EquipmentDef.kontakter. Går foran polFra/polTil. Utelatt: første ledige. */ kontaktFra?: string; kontaktTil?: string }
-  | { a: 'koble-fra'; fra: ObjId; til?: ObjId; /** Bare ledningen i denne kontakten på `fra`. */ kontaktFra?: string }
+  | { a: 'koble-fra'; fra: ObjId; til?: ObjId; /** Bare ledningen i denne kontakten på `fra`, og i den andre enden på `til`. */ kontaktFra?: string; kontaktTil?: string }
   | { a: 'nullstill'; id: ObjId }                               // tarer vekt, nullstill stoppeklokke
   | { a: 'les-av'; id: ObjId; navn?: string; /** Rør på Hofmann-apparatet. Utelatt: begge. */ arm?: 'H2' | 'O2' }                   // lagre måling i journalen
   | { a: 'vent'; til?: Cond; s?: number; /** tidsraffing for visning */ fart?: number; maks?: number }

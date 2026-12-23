@@ -56,7 +56,7 @@ export const OKSOANIONSALTER: Substance[] = [
   },
   // Kobber(II) og kromat i nøytral løsning gir et basisk, brunt salt, ikke blått hydroksid ved siden av kromatet. log K er et anslag, 1,5 lavere enn for blandingen.
   {
-    id: 'Cu3CrO4(OH)4', formula: 'Cu3(CrO4)(OH)4', navn: 'basisk kobber(II)kromat', fase: 's', klasse: ['salt'],
+    id: 'Cu3CrO4(OH)4', formula: 'Cu3(CrO4)(OH)4', navn: 'basisk kobber(II)kromat', cas: '12433-14-6', fase: 's', klasse: ['salt'],
     trivial: ['basisk kobberkromat'], synonymer: ['basic copper chromate'], tetthet: 4, aq: { stoich: { 'Cu+2': 3, 'CrO4-2': 1, 'H+': -4 }, h2o: 4, logK: 10.4, dH: 0 },
     farge: '#8f5a2c', former: ['bunnfall', 'pulver'], ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H317', 'H350', 'H410'], signal: 'Fare',
     beskrivelse: 'Brunt bunnfall av kobber(II) og kaliumkromat. Løses i syre og i ammoniakk. Inneholder krom(VI).', paaHylla: false,

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Mixture } from '../src/chem/mixture.ts';
 import { standardDb } from '../src/chem/db.ts';
+import { damptrykk } from '../src/chem/engine.ts';
 import { System } from '../src/chem/solver.ts';
 import { tolk } from '../src/chem/parse.ts';
 import { hexToLinear } from '../src/chem/spectra.ts';
@@ -17,7 +18,10 @@ describe('protonmeldinger og fortynning av syre', () => {
   it('klorid og nitrat tar ikke opp protoner fra en sterk syre', () => {
     for (const q of [['20 mL 1 M natriumnitrat', '20 mL konsentrert saltsyre'], ['20 mL 1 M natriumklorid', '20 mL 6 M salpetersyre'], ['20 mL 1 M kaliumjodid', '5 mL 1 M saltsyre']]) expect(kar(...q).ga(5).har('noytralisasjon'), q.join()).toBe(false);
   });
-  it('svovelsyre som fortynnes, er ikke en nøytralisasjon', () => { expect(kar('50 mL vann', '10 mL konsentrert svovelsyre').ga(5).har('noytralisasjon')).toBe(false); });
+  it('svovelsyre som fortynnes, er ikke en nøytralisasjon', () => {
+    expect(kar('50 mL vann', '10 mL konsentrert svovelsyre').ga(5).har('noytralisasjon')).toBe(false);
+    expect(kar('20 mL 0,1 M natriumsulfat', '20 mL 1 M svovelsyre').ga(5).har('noytralisasjon')).toBe(false);
+  });
   it('vann helt i konsentrert syre gir advarsel, syre helt i vann gjør ikke det', () => {
     const feil = kar('20 mL konsentrert svovelsyre').ga(1).til('5 mL vann').ga(2), rett = kar('50 mL vann').ga(1).til('5 mL konsentrert svovelsyre').ga(2);
     expect(feil.har('fare:vann-i-syre')).toBe(true); expect(rett.har('fare:vann-i-syre')).toBe(false); expect(rett.har('fortynning:syre')).toBe(true);
@@ -26,6 +30,10 @@ describe('protonmeldinger og fortynning av syre', () => {
     expect(kar('20 mL 0,1 M eddiksyre', '10 mL 0,1 M NaOH').ga(2).har('noytralisasjon')).toBe(true);
     expect(kar('20 mL 0,1 M ammoniakk', '10 mL 0,1 M saltsyre').ga(2).har('noytralisasjon')).toBe(true);
   });
+  it.each([
+    ['20 mL 1 M eddiksyre', '20 mL 0,5 M natriumhydrogenkarbonat', 'CH₃COOH(aq) + HCO₃⁻(aq) → CH₃COO⁻(aq) + CO₂(aq) + H₂O(l)'], ['20 mL 0,1 M eddiksyre', '20 mL 0,1 M ammoniakk', 'CH₃COOH(aq) + NH₃(aq) → CH₃COO⁻(aq) + NH₄⁺(aq)'],
+    ['20 mL 0,1 M natriumkarbonat', '20 mL 0,1 M eddiksyre', 'CH₃COOH(aq) + CO₃²⁻(aq) → CH₃COO⁻(aq) + HCO₃⁻(aq)'], ['20 mL 0,1 M eddiksyre', '20 mL 0,1 M NaOH', 'CH₃COOH(aq) + OH⁻(aq) → CH₃COO⁻(aq) + H₂O(l)'],
+  ])('%s og %s får ligningen for syra og basen som er der', (a, b, l) => { expect(kar(a, b).ga(2).lign('noytralisasjon')).toBe(l); });
   it('en indikator alene i lut er et fargeskifte, ikke en nøytralisasjon', () => {
     const k = kar('50 mL 0,1 M NaOH', '5 mL fenolftalein').ga(2);
     expect(k.har('noytralisasjon')).toBe(false); expect(iKulor(k.farge(1).hue, 300, 355)).toBe(true);
@@ -72,6 +80,25 @@ describe('reagenser', () => {
     const m = new Mixture(); m.add({ sub: 'NaCl', M: 18, mL: 100 });
     expect(m.conc('aq:Na+')).toBeLessThan(6.5); expect(m.mol('s:NaCl')).toBeGreaterThan(0.5);
     const b = new Mixture(); b.add({ sub: '2-metylpropan', M: 18, mL: 100 }); expect(b.conc('aq:2-metylpropan')).toBeLessThan(0.02);
+  });
+  it('jodløsning 0,01 M på flaske blir klar når den får kaliumjodid', () => {
+    const m = new Mixture(); m.add({ sub: 'I2', M: 0.01, mL: 220 }); m.add({ sub: 'KI', mol: 0.0066, form: 'pulver' });
+    for (let k = 0; k < 40; k++) m.step(0.5, { stir: 0, capacity: 0.25, opening: 1, surface: 20 });
+    expect(m.mol('s:I2')).toBeLessThan(2e-5); expect(m.mol('aq:I2')).toBeGreaterThan(0.00215);
+  });
+  it('fett forsåpes på et kvarter i varm lut med etanol, og en usynlig fettrest får ikke såpa til å koke', () => {
+    const m = new Mixture(); m.add({ sub: 'olivenolje', g: 10 }); m.add({ sub: 'etanol', pst: 96, mL: 10 }); m.add({ sub: 'NaOH', M: 5, mL: 10 });
+    const f0 = m.mol('org:triolein'), miljo = { Tamb: 348, UA: 2, Cves: 80, stir: 0.8, capacity: 0.33, opening: 3, surface: 20 }; let p = 0; const id = new Set<string>();
+    for (let k = 0; k < 1800; k++) { for (const e of m.step(0.5, miljo).events) id.add(e.id); if (k === 360) expect(m.mol('org:triolein') / f0).toBeGreaterThan(0.1); if (k > 600) p = Math.max(p, damptrykk(m, m.state.T).filter((q) => q.gass === 'etanol').reduce((q, r) => q + r.p, 0)); }
+    expect(m.mol('org:triolein') / f0).toBeLessThan(0.05); expect(p).toBeLessThan(0.45); expect(id.has('koking')).toBe(false);
+  });
+  it('hydrogenperoksid og tiosulfat ender ikke som sterk lut', () => {
+    const m = new Mixture(); m.add({ sub: 'H2O2', M: 0.8, mL: 300 }); m.add({ sub: 'H2SO4', M: 0.5, mL: 5 }); m.add({ sub: 'Na2S2O3', M: 1, mL: 40 });
+    for (let k = 0; k < 400; k++) m.step(0.5, { stir: 0.8, capacity: 0.6, opening: 40, surface: 60 });
+    expect(m.pH!).toBeLessThan(9); expect(m.mol('aq:SO4-2')).toBeGreaterThan(0.004);
+  });
+  it('et rent amin blandes med litt vann uten å bli iskaldt', () => {
+    for (const sub of ['etylamin', 'dietylamin']) for (const mL of [0.1, 7, 50]) { const m = new Mixture(); m.add({ sub, mL: 100 }); const T0 = m.state.T; m.add({ sub: 'H2O', mL }); expect(m.state.T - T0, `${sub} + ${mL} mL`).toBeGreaterThan(-1); expect(m.state.T - T0).toBeLessThan(60); expect(m.pH ?? 13).toBeLessThan(15); }
   });
   it('en stivelsesløsning er kokt på forhånd og er klar', () => { const m = new Mixture(); m.add({ sub: 'stivelse', M: 0.03, mL: 20 }); expect(m.mol('aq:stivelse')).toBeCloseTo(6e-4, 7); });
   it('maursyre uten styrke er handelsvaren, og 1,2-dikloretan finnes', () => {

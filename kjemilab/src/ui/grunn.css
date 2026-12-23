@@ -43,7 +43,7 @@
 .kl i.str { font-style: italic; }
 .kl .ikon { flex: none; display: block; }
 .kl .pil { width: 1.9em; height: .72em; vertical-align: .02em; margin: 0 .12em; fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
-.kl .fase { font-size: .84em; color: var(--blekk-3); }
+.kl .fase { font-size: max(13px, .8em); color: var(--blekk-3); }
 .kl .dempet { color: var(--blekk-3); }
 .kl .kun-leser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .kl :focus-visible { outline: 2px solid var(--kork); outline-offset: 2px; }
@@ -72,7 +72,7 @@
 .kl .ikonknapp:disabled { opacity: .35; cursor: default; background: none; }
 
 .kl .felt { display: block; }
-.kl .felt > span:not(.med-enhet) { display: block; height: 20px; line-height: 19px; white-space: nowrap; font-size: .9em; color: var(--blekk-2); margin-bottom: 2px; }
+.kl .felt > span:not(.med-enhet), .kl .felt-navn { display: block; height: 20px; line-height: 19px; white-space: nowrap; font-size: max(13px, .9em); color: var(--blekk-2); margin-bottom: 2px; }
 .kl .inn {
   width: 100%; min-width: 0; min-height: var(--h); padding: 0 10px; border: 1px solid var(--strek-2); border-radius: var(--r); background: var(--papir); outline-offset: 0;
 }
@@ -129,7 +129,7 @@
 .kl .skyver input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--papir); border: 1.5px solid var(--kork); }
 .kl .skyver input::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; background: var(--papir); border: 1.5px solid var(--kork); }
 
-.kl kbd { font: inherit; font-size: .82em; font-weight: 600; min-width: 1.7em; padding: 1px 5px; border: 1px solid var(--strek-2); border-bottom-width: 2px; border-radius: 4px; color: var(--blekk-2); text-align: center; display: inline-block; background: var(--papir); }
+.kl kbd { font: inherit; font-size: 13px; font-weight: 600; min-width: 1.7em; padding: 1px 5px; border: 1px solid var(--strek-2); border-bottom-width: 2px; border-radius: 4px; color: var(--blekk-2); text-align: center; display: inline-block; background: var(--papir); }
 @media (prefers-reduced-motion: no-preference) {
   .kl .panel, .kl .inspektor, .kl .varsel { animation: kl-inn .18s cubic-bezier(.2, .7, .3, 1); }
   @keyframes kl-inn { from { opacity: 0; transform: translateY(6px); } }

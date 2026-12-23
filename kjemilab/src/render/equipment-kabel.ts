@@ -34,6 +34,15 @@ export function kassehinder(modell: string, w: Matrix4): Hinder | null {
     const k = Math.min(a, b, c, d, t); if (k === t) v.y += t; else if (k === a) v.x -= a; else if (k === b) v.x += b; else if (k === c) v.z -= c; else v.z += d; p.copy(v.applyMatrix4(M));
   };
 }
+/** En annen ledning: denne legger seg oppå den i stedet for gjennom den. */
+export const kabelhinder = (annen: Kabel): Hinder => (p, r) => {
+  const P = annen.punkter, s = r + annen.r;
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i], b = P[i + 1], dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz; if (Math.abs(p.x - a.x) > 0.03 || Math.abs(p.z - a.z) > 0.03) continue;
+    const t = l > 1e-12 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l)) : 0, d = Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t), y = a.y + (b.y - a.y) * t; if (d >= s * 2.5) continue;
+    const h = y + (d < s ? Math.sqrt(s * s - d * d) : 0) + (d < s ? 0 : -(d - s) * 0.7); if (p.y < h && p.y > y - s * 1.2) p.y = h;
+  }
+};
 export type Gulv = (x: number, z: number) => number;
 export type Endetype = 'banan' | 'stabelplugg' | 'krokodille' | 'ingen';
 export interface Kabel {

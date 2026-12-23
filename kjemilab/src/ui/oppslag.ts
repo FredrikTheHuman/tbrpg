@@ -4,6 +4,7 @@ import { bytt, erBeroring, esc, h, piltaster, settHtml } from './dom.ts';
 import { GRUNNSTOFFER, KATEGORI_NAVN, SUBLIMERER, type GrunnstoffInfo } from './grunnstoffer.ts';
 import { ikonEl } from './ikoner.ts';
 import { type Kontekst, type Panel } from './kontekst.ts';
+import { kopier } from './kopier.ts';
 import { ANIONER, INDIKATORER, KATIONER, LOSELIGHET, saltformel, SPENNING, SYRER, type Halv, type Indikator, type Ion } from './oppslagsdata.ts';
 import { balanser, beregnPH, type Losningstype } from './regning.ts';
 import { fast, formelHtml, formelTekst, lesTall, normaliser, pentHtml, sig, sigEnhet, tall, volum } from './tekst.ts';
@@ -219,7 +220,7 @@ export class Oppslag implements Panel {
       const r = balanser(s); if ('feil' in r) { ut.innerHTML = `<p class="obs">${pentHtml(r.feil)}</p>`; return; }
       const side = (l: [bigint, string][]) => l.map(([n, f]) => `${n === 1n ? '' : `<b>${n}</b>`}${f === 'e⁻' ? 'e<sup>−</sup>' : formelHtml(f)}`).join(' + ');
       ut.innerHTML = `<p class="ligning stor">${side(r.venstre)}${pentHtml(' → ')}${side(r.hoyre)}</p><p class="dempet tab">På hver side: ${r.sjekk.map((x) => `${tall(x.n)} ${x.symbol}`).join(', ')}</p>`;
-      ut.append(h('button.knapp.liten', { type: 'button', onclick: (e: Event) => { void navigator.clipboard?.writeText([r.venstre, r.hoyre].map((l) => l.map(([n, f]) => (n === 1n ? '' : n) + (f === 'e⁻' ? f : formelTekst(f))).join(' + ')).join(' → ')); (e.target as HTMLElement).textContent = 'Kopiert'; } }, 'Kopier'));
+      ut.append(h('button.knapp.liten', { type: 'button', onclick: (e: Event) => { const b = e.currentTarget as HTMLElement; void kopier(b, [r.venstre, r.hoyre].map((l) => l.map(([n, f]) => (n === 1n ? '' : n) + (f === 'e⁻' ? f : formelTekst(f))).join(' + ')).join(' → '), b); } }, 'Kopier'));
     };
     const inn = h('input.inn.ligningsfelt', { type: 'text', value: 'KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2', 'aria-label': 'Ubalansert ligning', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, oninput: regn });
     regn();

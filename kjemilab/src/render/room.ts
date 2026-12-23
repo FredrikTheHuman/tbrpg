@@ -28,6 +28,7 @@ export interface Rom {
   /** Vindusretningen. Lyser bare dynamiske objekter; det bakte rommet ser bort fra retningslys. */
   nokkellys: THREE.DirectionalLight;
   benkSkygge: BenkSkygge;
+  /** Veggklokka, som går hvert sekund. */ klokke: THREE.Vector3;
   modus: RomModus;
   /** Speiling av gjenstandene i benkeplaten. Tegner dem en gang til i halv oppløsning; slå av på «lav». */
   speiling: boolean;
@@ -37,6 +38,8 @@ export interface Rom {
   setMode(m: RomModus, overgang?: number): void;
   /** Kalles én gang per bilde, før scenen tegnes. */
   oppdater(dt: number): void;
+  /** WebGL-konteksten har vært borte: alt som bare fantes på skjermkortet, lages på nytt. */
+  gjenopprett(): void;
   dispose(): void;
 }
 
@@ -236,13 +239,14 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     rom.eksponering = e[0] * Math.pow(e[1] / e[0], s * s);
   };
   const rom: Rom = {
-    group, env: omg.env.texture, envSharp: omg.skarp.texture, envKilder: { dag: omgDag, 'mørkt': omgMork }, nokkellys, benkSkygge, modus: 'dag', speiling: valg.speil !== false, eksponering: 1,
+    group, env: omg.env.texture, envSharp: omg.skarp.texture, envKilder: { dag: omgDag, 'mørkt': omgMork }, nokkellys, benkSkygge, klokke: visere[0].position, modus: 'dag', speiling: valg.speil !== false, eksponering: 1,
     setMode(m, overgang = 1.6) { rom.modus = m; maal = m === 'dag' ? 0 : 1; fart = overgang > 0 ? 1 / overgang : 0; if (!fart) { t = maal; bruk(); } },
     oppdater(dt) {
       if (t !== maal) { t = maal > t ? Math.min(maal, t + dt * fart) : Math.max(maal, t - dt * fart); bruk(); }
-      if ((sekund += dt) >= 1) { sekund = 0; stillKlokka(); }
+      if ((sekund += dt) >= 1 || dt === 0) { sekund = 0; stillKlokka(); }
       benkSkygge.oppdater();
     },
+    gjenopprett() { omg.lagKilder(); benkSkygge.forfra(); bruk(); },
     dispose() {
       omg.dispose(); benkSkygge.dispose(); speil.dispose(); for (const x of [lysDag, lysMork, benkDag, benkMork, bFarge, bNormal, bRuhet, bSlit, utsikt]) x.dispose();
       group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
@@ -257,7 +261,7 @@ function rettLyset(kart: THREE.DataTexture, prover: number[][]) {
   const les = leser(kart), c = new THREE.Vector3(), L = prover.map(([x, y, z]) => {
     let s = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const v = Math.acos(Math.min(1, Math.max(-1, y))) / Math.PI + i * 0.008, u = Math.atan2(z, x) / (2 * Math.PI) + 0.5 + j * 0.008; les(((u % 1) + 1) % 1, kart.flipY ? 1 - v : v, c); s += (0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z) / 9; } return Math.max(1e-6, s);
   }), m = L.reduce((a, b) => a + b, 0) / L.length;
-  prover.forEach((p, i) => { const k = Math.min(4, Math.pow(L[i] / m, RETTET - 1)); p[3] *= k; p[4] *= k; p[5] *= k; });
+  prover.forEach((p, i) => { const k = Math.min(12, Math.pow(L[i] / m, RETTET - 1)); p[3] *= k; p[4] *= k; p[5] *= k; });
 }
 function skaler(t: THREE.DataTexture, k: number) {
   const d = t.image.data as Uint16Array, U = THREE.DataUtils, tab = new Uint16Array(32768);
@@ -341,11 +345,21 @@ class Pass {
 class Omgivelse {
   skarp: THREE.WebGLRenderTarget; full: THREE.WebGLCubeRenderTarget; env: THREE.WebGLCubeRenderTarget;
   private kilder: THREE.WebGLCubeRenderTarget[][] = []; private blander: Pass; private kube: THREE.CubeCamera; private boks: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
-  constructor(private r: THREE.WebGLRenderer, private dag: THREE.Texture, private mork: THREE.Texture, d: Romdata) {
+  constructor(private r: THREE.WebGLRenderer, private dag: THREE.Texture, private mork: THREE.Texture, private d: Romdata) {
     const { width: w, height: h } = dag.image as { width: number; height: number };
     this.skarp = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, wrapS: THREE.RepeatWrapping, anisotropy: 4 });
     this.skarp.texture.mapping = THREE.EquirectangularReflectionMapping; this.skarp.texture.name = 'rom-omgivelse';
     this.blander = new Pass(/* glsl */`varying vec2 vUv; uniform sampler2D a, b; uniform float t; void main() { gl_FragColor = vec4( mix( texture2D( a, vUv ).rgb, texture2D( b, vUv ).rgb, t ), 1. ); }`, { a: { value: dag }, b: { value: mork }, t: { value: 0 } });
+    [this.full, this.env] = this.lagKilder(true)!;
+    this.boks = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5), new THREE.ShaderMaterial({
+      side: THREE.BackSide, blending: THREE.NoBlending, depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: null }, t: { value: 0 }, lod: { value: 0 } }, vertexShader: THREE.ShaderChunk.cube_vert,
+      fragmentShader: 'varying vec3 vWorldDirection; uniform samplerCube a, b; uniform float t, lod; void main() { gl_FragColor = vec4( mix( textureLod( a, vWorldDirection, lod ).rgb, textureLod( b, vWorldDirection, lod ).rgb, t ), 1. ); }',
+    }));
+    this.kube = new THREE.CubeCamera(1, 10, this.full);
+  }
+  /** Filtrerer kartene til hver modus. Med `maal` også målene de blandes til, som beholdes hele tiden fordi materialene viser til dem. */
+  lagKilder(maal = false): [THREE.WebGLCubeRenderTarget, THREE.WebGLCubeRenderTarget] | null {
+    const { r, dag, mork, d } = this; this.kilder.flat().forEach((k) => k.dispose()); this.kilder = [];
     // Vindusandelen som nøkkellyset overtar, tas ut av omgivelsen til dynamiske objekter.
     const maske = new Pass(/* glsl */`varying vec2 vUv; uniform sampler2D a; uniform float andel; uniform vec4 v[4];
       void main() { float az = ( vUv.x - .5 ) * 6.2831853, el = ( vUv.y - .5 ) * 3.14159265; vec3 d = vec3( cos( el ) * cos( az ), sin( el ), cos( el ) * sin( az ) ); vec3 c = texture2D( a, vUv ).rgb;
@@ -354,13 +368,9 @@ class Omgivelse {
     const tmp = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping }); tmp.texture.mapping = THREE.EquirectangularReflectionMapping;
     const pm = new THREE.PMREMGenerator(r);
     for (const andel of [0, d.andel]) this.kilder.push([dag, mork].map((k) => { maske.u.a.value = k; maske.u.andel.value = andel; maske.tegn(r, tmp); return pm.fromEquirectangular(tmp.texture); }));
-    maske.u.a.value = dag; maske.u.andel.value = 0; maske.tegn(r, tmp); this.full = pm.fromEquirectangular(tmp.texture); this.env = pm.fromEquirectangular(tmp.texture);
+    maske.u.a.value = dag; maske.u.andel.value = 0; maske.tegn(r, tmp); const ut: [THREE.WebGLCubeRenderTarget, THREE.WebGLCubeRenderTarget] | null = maal ? [pm.fromEquirectangular(tmp.texture), pm.fromEquirectangular(tmp.texture)] : null;
     pm.dispose(); tmp.dispose(); maske.dispose();
-    this.boks = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5), new THREE.ShaderMaterial({
-      side: THREE.BackSide, blending: THREE.NoBlending, depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: null }, t: { value: 0 }, lod: { value: 0 } }, vertexShader: THREE.ShaderChunk.cube_vert,
-      fragmentShader: 'varying vec3 vWorldDirection; uniform samplerCube a, b; uniform float t, lod; void main() { gl_FragColor = vec4( mix( textureLod( a, vWorldDirection, lod ).rgb, textureLod( b, vWorldDirection, lod ).rgb, t ), 1. ); }',
-    }));
-    this.kube = new THREE.CubeCamera(1, 10, this.full);
+    return ut;
   }
   bland(t: number) {
     this.blander.u.t.value = t; this.blander.tegn(this.r, this.skarp);
@@ -379,7 +389,8 @@ class Omgivelse {
 /**
  * Lyset på benken er en sum over retninger. For hver retning projiseres de dynamiske objektene ned på platen med
  * multiplikativ gjennomskinn, og resultatet vektes med lyset derfra (retningene er samplet fra omgivelseskartet).
- * Ringen har BOLKER deler; én del tegnes på nytt per bilde så lenge noe beveger seg, ellers ingenting.
+ * Ringen har BOLKER deler; én del tegnes på nytt per bilde så lenge noe beveger seg. Står alt stille, går ringen noen runder til med
+ * retningene litt forskjøvet, så skyggene blir myke uten striper, og deretter tegnes ingenting.
  *
  * Styring per mesh: userData.skygge = false (ingen skygge) | tall 0..1 | THREE.Color (gjennomskinn ved rett innfall).
  * Uten angivelse: gjennomsiktige materialer slipper 0,93 per flate gjennom, alt annet er tett.
@@ -389,13 +400,14 @@ export class BenkSkygge {
   tekstur: THREE.Texture;
   private static BOLKER = 8;
   kast?: THREE.Object3D; private bolk: THREE.WebGLRenderTarget[]; private ut: THREE.WebGLRenderTarget; private en: THREE.WebGLRenderTarget;
-  private legg: Pass; private sum: Pass; private cam = new THREE.OrthographicCamera(); private mats = new Map<string, THREE.ShaderMaterial>(); private skjult = new THREE.MeshBasicMaterial({ visible: false });
+  private legg: Pass; private demp: Pass; private runde = 0; runder = 6; private sum: Pass; private cam = new THREE.OrthographicCamera(); private mats = new Map<string, THREE.ShaderMaterial>(); private skjult = new THREE.MeshBasicMaterial({ visible: false });
   private nummer = 0; private rester = 0; private merke = ''; private t = 0; private lys = { value: new THREE.Vector3(0, 1, 0) };
   /** n = retninger per bolk: 4 (lav) … 16 (ultra). */
   constructor(private r: THREE.WebGLRenderer, private d: Romdata, public n: number) {
     const W = 1024, H = 372, o = { depthBuffer: false, type: THREE.HalfFloatType };
     this.en = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false }); this.bolk = Array.from({ length: BenkSkygge.BOLKER }, () => new THREE.WebGLRenderTarget(W, H, o)); this.ut = new THREE.WebGLRenderTarget(W, H, o); this.tekstur = this.ut.texture;
     this.legg = new Pass('varying vec2 vUv; uniform sampler2D a; uniform vec3 w; void main() { gl_FragColor = vec4( texture2D( a, vUv ).rgb * w, 1. ); }', { a: { value: this.en.texture }, w: { value: new THREE.Vector3() } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
+    this.demp = new Pass('uniform float k; void main() { gl_FragColor = vec4( k ); }', { k: { value: 0 } }, { blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendEquation: THREE.AddEquation });
     const N = BenkSkygge.BOLKER;
     this.sum = new Pass(/* glsl */`varying vec2 vUv; uniform sampler2D b[${N}]; uniform vec2 p; vec3 s( vec2 u ) { return ${Array.from({ length: N }, (_, i) => `texture2D( b[${i}], u ).rgb`).join(' + ')}; }
       void main() { vec3 c = s( vUv + p * vec2( .5, .5 ) ) + s( vUv + p * vec2( -.5, .5 ) ) + s( vUv + p * vec2( .5, -.5 ) ) + s( vUv - p * .5 ); gl_FragColor = vec4( c * .25, 1. ); }`, { b: { value: this.bolk.map((q) => q.texture) }, p: { value: new THREE.Vector2(1 / W, 1 / H) } });
@@ -407,28 +419,33 @@ export class BenkSkygge {
     if (typeof tilstand === 'number') { if (Math.abs(tilstand - this.t) > 0.02 || tilstand === 0 || tilstand === 1) { this.t = tilstand; this.endret(); } } else { this.kast = tilstand; this.endret(); }
   }
   /** Meld fra når geometri endres uten at noe flytter seg (væskenivå, form). */
-  endret() { this.rester = BenkSkygge.BOLKER; }
+  endret() { this.rester = BenkSkygge.BOLKER * this.runder; this.runde = 0; }
+  /** Målene er tomme etter at WebGL-konteksten har vært borte. */
+  forfra() { for (const b of this.bolk) this.fyll(b, 1 / BenkSkygge.BOLKER); this.sum.tegn(this.r, this.ut); this.endret(); }
+  /** Skyggene er ikke ferdig regnet etter at noe flyttet seg. */
+  get aktiv() { return this.rester > 0; }
   /** Regn hele ringen nå (stillbilder, første bilde). */
   fullfor() { if (!this.kast) return; for (let i = 0; i < BenkSkygge.BOLKER; i++) this.enBolk(); this.rester = 0; this.sum.tegn(this.r, this.ut); }
   oppdater() {
     if (!this.kast) return;
     let h = 0, k = 0; this.kast.updateWorldMatrix(true, true);
-    this.kast.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh) { const e = o.matrixWorld.elements; h = (h * 31 + e[12] * 7919 + e[13] * 104729 + e[14] * 1299709 + e[0] * 611 + e[5] * 937 + e[1] * 173 + e[8] * 291) % 1e9; k++; } });
+    this.kast.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh) { const e = o.matrixWorld.elements; const kabel = o.name === 'kabel' ? ((o as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute).version : 0; h = (h * 31 + kabel * 37 + e[12] * 7919 + e[13] * 104729 + e[14] * 1299709 + e[0] * 611 + e[5] * 937 + e[1] * 173 + e[8] * 291) % 1e9; k++; } });
     const m = k + ':' + h.toFixed(3); if (m !== this.merke) { this.merke = m; this.endret(); }
-    if (this.rester > 0) { this.rester--; this.enBolk(); this.sum.tegn(this.r, this.ut); }
+    if (this.rester > 0) { this.enBolk(this.runde); this.rester--; this.sum.tegn(this.r, this.ut); if (this.rester % BenkSkygge.BOLKER === 0) this.runde++; }
   }
   private fyll(b: THREE.WebGLRenderTarget, v: number) { const c = this.r.getClearColor(new THREE.Color()), a = this.r.getClearAlpha(), f = this.r.getRenderTarget(); this.r.setRenderTarget(b); this.r.setClearColor(new THREE.Color().setRGB(v, v, v, THREE.LinearSRGBColorSpace), 1); this.r.clear(true, false, false); this.r.setClearColor(c, a); this.r.setRenderTarget(f); }
-  private enBolk() {
+  /** Første runde (0) erstatter delen, de neste blandes inn i snittet. */
+  private enBolk(runde = 0) {
     const b = this.bolk[this.nummer], start = this.nummer, r = this.r; this.nummer = (this.nummer + 1) % BenkSkygge.BOLKER;
     const alle = (this.t < 0.5 ? this.d.dag : this.d.morkt).prover, tot = Math.min(alle.length, this.n * BenkSkygge.BOLKER), sum = [0, 0, 0];
     for (let i = 0; i < tot; i++) for (let c = 0; c < 3; c++) sum[c] += alle[i][3 + c];
     const bytt: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
     this.kast!.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.material && o.layers.test(this.cam.layers)) { bytt.push([m, m.material]); m.material = this.skyggemat(m); } });
-    this.fyll(b, 0);
-    const auto = r.shadowMap.autoUpdate, foer = r.getRenderTarget(), rens = r.autoClear; r.shadowMap.autoUpdate = false;
+    if (runde) { this.demp.u.k.value = runde / (runde + 1); this.demp.tegn(r, b); } else this.fyll(b, 0);
+    const del = 1 / (runde + 1), auto = r.shadowMap.autoUpdate, foer = r.getRenderTarget(), rens = r.autoClear; r.shadowMap.autoUpdate = false;
     for (let i = start; i < tot; i += BenkSkygge.BOLKER) {
-      const p = alle[i]; this.lys.value.set(p[0], p[1], p[2]); this.fyll(this.en, 1); r.setRenderTarget(this.en); r.autoClear = false; r.render(this.kast as THREE.Scene, this.cam);
-      this.legg.u.w.value.set(p[3] / sum[0], p[4] / sum[1], p[5] / sum[2]); this.legg.tegn(r, b);
+      const p = alle[i]; this.lys.value.set(p[0], p[1], p[2]); if (runde) { const a = i * 2.4 + runde * 1.9, q = 0.05 + 0.03 * ((i * 7 + runde * 3) % 4); this.lys.value.x += Math.cos(a) * q; this.lys.value.z += Math.sin(a) * q; this.lys.value.y = Math.max(0.06, this.lys.value.y + Math.sin(a * 1.7) * q * 0.7); this.lys.value.normalize(); } this.fyll(this.en, 1); r.setRenderTarget(this.en); r.autoClear = false; r.render(this.kast as THREE.Scene, this.cam);
+      this.legg.u.w.value.set(p[3] / sum[0] * del, p[4] / sum[1] * del, p[5] / sum[2] * del); this.legg.tegn(r, b);
     }
     r.shadowMap.autoUpdate = auto; r.autoClear = rens; r.setRenderTarget(foer);
     for (const [m, mat] of bytt) m.material = mat;
@@ -450,7 +467,7 @@ export class BenkSkygge {
     }));
     return s;
   }
-  dispose() { [this.en, this.ut, ...this.bolk].forEach((q) => q.dispose()); this.legg.dispose(); this.sum.dispose(); this.mats.forEach((m) => m.dispose()); this.skjult.dispose(); }
+  dispose() { [this.en, this.ut, ...this.bolk].forEach((q) => q.dispose()); this.legg.dispose(); this.demp.dispose(); this.sum.dispose(); this.mats.forEach((m) => m.dispose()); this.skjult.dispose(); }
 }
 
 // ------------------------------------------------------------------ speiling i benken

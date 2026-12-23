@@ -21,6 +21,7 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { FX, FX_LAG, settKvalitet as settEffektKvalitet } from './effects/felles.ts';
 import { gjettKvalitet, NIVAER, type Kvalitetsniva, type Kvalitetsvalg } from './quality.ts';
+import { autoStige, fastStige, Gputid, Regulator } from './regulator.ts';
 import { settSteg } from './vessel/karmateriale.ts';
 import { FELLES, settOmgivelse, type OmgivelseValg } from './vessel/omgivelse.ts';
 import { GLASS_LAG, type VesselView } from './vessel/VesselView.ts';
@@ -83,12 +84,13 @@ float lin(float z){ return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)); }
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){
   vec3 c=textureLod(uBilde,vUv,0.).rgb;
-  if(uDof>0.){
+  float zP=lin(textureLod(uDybde,vUv,0.).r), rP=clamp(uDof*max(0.,abs(zP-uFokus)-uBand)/zP,0.,uDofR);
+  if(rP>.6){ // det som er skarpt, er de fleste pikslene, og trenger ingen prøver
     // Uskarpheten vokser med avstanden fra skarphetsplanet. Prøvene ligger i en gyllen spiral og leses fra et litt mindre bilde, så
     // de få som trengs, dekker hele skiven uten korn.
-    float z=lin(textureLod(uDybde,vUv,0.).r), r=clamp(uDof*max(0.,abs(z-uFokus)-uBand)/z,0.,uDofR); vec3 s=c; float v=1., f=h(gl_FragCoord.xy)*6.2831853, L=max(log2(uDofR/7.),0.)+.7;
+    float z=zP, r=rP; vec3 s=c; float v=1., f=h(gl_FragCoord.xy)*6.2831853, L=max(log2(uDofR/7.),0.)+.7;
     for(int i=1;i<25;i++){ float a=float(i)*2.39996+f, q=sqrt((float(i)-.5)/24.)*uDofR; vec2 u=vUv+vec2(cos(a),sin(a))*q*uPx; float zi=lin(textureLod(uDybde,u,0.).r), ri=clamp(uDof*max(0.,abs(zi-uFokus)-uBand)/zi,0.,uDofR); if(zi>z) ri=min(ri,r); float w=smoothstep(q-1.,q+1.,ri); if(w>0.){ vec3 b=min(textureLod(uBilde,u,L*smoothstep(1.,6.,ri)).rgb,vec3(8.)); s+=b*w; v+=w; } }
-    c=s/v;
+    c=mix(c,s/v,smoothstep(.6,1.4,r));
   }
   c=mix(c,textureLod(uGlod,vUv,0.).rgb,uGlodK);
   vec2 q=vUv-.5; c*=1.-uVig*dot(q,q)*1.6;
@@ -118,12 +120,19 @@ export class Pipeline {
   /** Flatene som får en tynn strek rundt seg. */
   valgt: Object3D[] = [];
   private valgtMaal: WebGLRenderTarget | null = null; private hvit = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide });
+  /** Utstyr av klart glass og plast. Det skriver ikke dybde når det tegnes, men skarpheten i sluttbildet må følge det og ikke veggen bak. */
+  private klart: Mesh[] = []; private bareDybde = new MeshBasicMaterial({ colorWrite: false, side: DoubleSide });
   readonly vedGjenoppretting: (() => void)[] = [];
-  readonly statistikk = { fps: 60, trinn: 0, kar: 0, skala: 1 };
+  /** Skjermkortet mistet bildet (false) eller er tilbake (true). */ vedKontekst: ((paa: boolean) => void) | null = null;
+  get borte() { return this.tapt; }
+  readonly statistikk = { fps: 60, trinn: 0, kar: 0, skala: 1, tegnet: 0 };
   niva: Kvalitetsniva = 'middels';
   private valg: Kvalitetsvalg = 'auto';
   private A!: WebGLRenderTarget; private ldr!: WebGLRenderTarget; private ldr2!: WebGLRenderTarget; private ao!: WebGLRenderTarget; private ned: WebGLRenderTarget[] = []; private opp: WebGLRenderTarget[] = [];
-  private b = 1; private h = 1; private skala = 1; private tapt = false; private bilde = 0; private tid = 0; private sistMs = 0; private snittMs = 16; private rolig = 0;
+  private b = 1; private h = 1; private skala = 1; private tapt = false; private bilde = 0; private tid = 0; private sistMs = 0; private reg!: Regulator; private gputid!: Gputid; private flate = [0, 0, 0];
+  /** Sann mens noe som regnes ut over flere bilder (det brutte lyset under glassene), ikke er ferdig. */ uferdig = false;
+  /** Av når bildene tegnes ett om gangen til skjermbilder og film: da sier tiden mellom dem ingenting. */ regulerer = true;
+  /** Kalles når «auto» har byttet nivå. */ vedNiva: (() => void) | null = null;
   private ps = new Scene(); private pk = new OrthographicCamera(-1, 1, 1, -1, 0, 1); private pm = new Mesh(new PlaneGeometry(2, 2));
   private smaa: SMAAPass | null = null; private kart: { t: DataTexture; o: OmgivelseValg } | null = null;
   private vp = new Matrix4(); private ting: Ting[] = [];
@@ -142,12 +151,11 @@ export class Pipeline {
     const r = (this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' }));
     r.autoClear = false; r.toneMapping = NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = false;
     this.mFxaa.fragmentShader = FXAAShader.fragmentShader; this.mFxaa.vertexShader = FXAAShader.vertexShader; this.mFxaa.needsUpdate = true;
-    this.pm.frustumCulled = false; this.ps.add(this.pm);
+    this.pm.frustumCulled = false; this.ps.add(this.pm); this.gputid = new Gputid(r.getContext() as WebGL2RenderingContext);
     this.scene.background = new Color(0x202225);
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.tapt = true; });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.tapt = true; this.vedKontekst?.(false); });
     canvas.addEventListener('webglcontextrestored', () => {
-      this.tapt = false; if (this.kart) this.setOmgivelse(this.kart.t, this.kart.o);
-      this.lagMaal(); for (const f of this.vedGjenoppretting) f();
+      this.tapt = false; this.gputid = new Gputid(r.getContext() as WebGL2RenderingContext); this.lagMaal(); for (const f of this.vedGjenoppretting) f(); if (this.kart) this.setOmgivelse(this.kart.t, this.kart.o); this.vedKontekst?.(true);
     });
     this.setQuality(kvalitet);
   }
@@ -159,18 +167,19 @@ export class Pipeline {
   }
 
   setQuality(k: Kvalitetsvalg) {
-    this.valg = k; this.niva = k === 'auto' ? gjettKvalitet(this.renderer.getContext() as WebGL2RenderingContext) : k; this.skala = 1;
+    if (k !== 'auto' && !(k in NIVAER)) k = 'auto'; this.valg = k; this.niva = k === 'auto' ? gjettKvalitet(this.renderer.getContext() as WebGL2RenderingContext) : k;
+    const S = k === 'auto' ? autoStige() : fastStige(k); this.reg = new Regulator(S, S.findLastIndex((t) => t.niva === this.niva)); this.skala = 1;
     this.bruk();
   }
   private bruk() {
     settSteg(NIVAER[this.niva].steg); settEffektKvalitet(this.niva);
-    this.smaa?.dispose(); this.smaa = NIVAER[this.niva].aa === 'smaa' ? new SMAAPass() : null;
-    this.resize();
+    if (NIVAER[this.niva].aa === 'smaa') this.smaa ??= new SMAAPass();
+    this.resize(...(this.flate[0] ? this.flate as [number, number, number] : [])); this.vedNiva?.();
   }
 
   /** Uten argumenter brukes størrelsen lerretet har på siden. */
   resize(b = this.canvas.clientWidth || this.canvas.width, h = this.canvas.clientHeight || this.canvas.height, dpr = globalThis.devicePixelRatio || 1) {
-    const q = NIVAER[this.niva]; let f = Math.min(dpr, q.dpr);
+    this.flate = [b, h, dpr]; const q = NIVAER[this.niva]; let f = Math.min(dpr, q.dpr);
     f *= Math.min(1, Math.sqrt(q.maksPiksler / Math.max(1, b * h * f * f))) * this.skala;
     const B = Math.max(2, Math.round(b * f)), H = Math.max(2, Math.round(h * f));
     this.kamera.aspect = b / Math.max(1, h); this.kamera.updateProjectionMatrix();
@@ -186,19 +195,20 @@ export class Pipeline {
     this.ao = new WebGLRenderTarget(Math.max(1, b >> 1), Math.max(1, h >> 1), { type: UnsignedByteType, format: RedFormat, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
     this.ned = []; this.opp = []; let x = b >> 1, y = h >> 1;
     for (let i = 0; i < 6 && Math.min(x, y) > 6; i++, x >>= 1, y >>= 1) { this.ned.push(new WebGLRenderTarget(x, y, { ...lin, type: HalfFloatType })); this.opp.push(new WebGLRenderTarget(x, y, { ...lin, type: HalfFloatType })); }
-    this.smaa?.setSize(b, h);
+    if (q.aa === 'smaa') this.smaa?.setSize(b, h);
   }
   private slettMaal() { for (const t of [this.A, this.ldr, this.ldr2, this.ao, ...this.ned, ...this.opp]) { t?.depthTexture?.dispose(); t?.dispose(); } }
   private fyll(m: ShaderMaterial, mal: WebGLRenderTarget | null) { this.pm.material = m; m.uniformsNeedUpdate = true; this.renderer.setRenderTarget(mal); this.renderer.render(this.ps, this.pk); }
 
   /** Finn glass og effekter i scenen, med omriss på skjermen og avstand. */
   private samle() {
-    const L = this.ting, k = this.kamera; L.length = 0;
+    const L = this.ting, k = this.kamera; L.length = this.klart.length = 0;
     const hode = _hoyre.setFromMatrixColumn(k.matrixWorld, 0), opp = _opp.setFromMatrixColumn(k.matrixWorld, 1), opak: Mesh[] = [];
     this.scene.traverseVisible((o: Object3D) => {
       const m = o as Mesh; if (!m.isMesh && !(o as { isPoints?: boolean }).isPoints && !(o as { isSprite?: boolean }).isSprite) return;
       const glass = (m.layers.mask & (1 << GLASS_LAG)) !== 0, effekt = (m.layers.mask & (1 << FX_LAG.effekt)) !== 0;
       if (!glass && !effekt) { if (m.isMesh && !kjent(m) && !(m as { isInstancedMesh?: boolean }).isInstancedMesh && m.layers.mask & 1) opak.push(m); return; }
+      const mt = m.material as Material; if (glass && mt.transparent && mt.blending === CustomBlending && !mt.depthWrite) this.klart.push(m);
       const g = m.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere();
       g?.boundingSphere ? _s.copy(g.boundingSphere).applyMatrix4(m.matrixWorld) : _s.set(_v.setFromMatrixPosition(m.matrixWorld), 0.05);
       const t: Ting = { o: m, kar: m.userData.kar as VesselView | undefined, effekt, dist: _w.copy(_s.center).sub(k.position).length(), x0: 9, y0: 9, x1: -9, y1: -9, trinn: 0, maske: m.layers.mask, orden: m.renderOrder };
@@ -256,7 +266,7 @@ export class Pipeline {
 
   render(dt: number) {
     if (this.tapt) return;
-    this.takt(); const r = this.renderer, k = this.kamera, s = this.scene, I = this.innstilling, q = NIVAER[this.niva];
+    this.takt(); this.gputid.start(); const r = this.renderer, k = this.kamera, s = this.scene, I = this.innstilling, q = NIVAER[this.niva];
     this.tid += dt; this.bilde++; r.info.reset();
     s.updateMatrixWorld(); k.updateMatrixWorld(); this.vp.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse);
     FELLES.uVP.value.copy(this.vp); FELLES.uNF.value.set(k.near, k.far); FX.uNF.value.set(k.near, k.far); FX.uOppl.value.set(this.b, this.h);
@@ -264,11 +274,12 @@ export class Pipeline {
     for (const t of L) if (t.kar) for (const o of t.kar.vaeske.verdensting) if (!o.parent) s.add(o);
     this.merk();
     // Fotonene koster like mye som beholderen selv, så bare noen få skyggekart oppdateres per bilde, på omgang.
-    const K = L.filter((t) => t.kar?.skygge); const hver = this.niva === 'lav' ? 2 : 1, runde = Math.floor(this.bilde / hver); let igjen = this.bilde % hver ? 0 : q.skyggerPerBilde; // «lav»: annethvert bilde
+    this.uferdig = false; const K = L.filter((t) => t.kar?.skygge); const hver = q.skyggerPerBilde < 2 || this.niva === 'lav' ? 2 : 1, runde = Math.floor(this.bilde / hver); let igjen = this.bilde % hver ? 0 : q.skyggerPerBilde; // «lav»: annethvert bilde
     for (let i = 0; i < K.length && igjen > 0; i++) {
       const v = K[(i + runde * q.skyggerPerBilde) % K.length].kar!, sk = v.skygge!; if (!sk.mesh.parent) s.add(sk.mesh); sk.maks = q.fotoner;
       if (v.forbered(r)) igjen--; sk.mesh.updateMatrixWorld(true);
     }
+    for (const t of K) if (t.kar!.skygge!.uferdig) this.uferdig = true;
 
     this.merk('kaustikk');
     FX.uHarDybde.value = 0; FX.uHarFarge.value = 0;
@@ -289,7 +300,12 @@ export class Pipeline {
     r.setRenderTarget(this.A);
     for (let i = 0; i < n; i++) { k.layers.set(10 + i); r.render(s, k); }
     for (const t of L) { t.o.layers.mask = t.maske; t.o.renderOrder = t.orden; }
-    k.layers.set(FX_LAG.brytning); r.render(s, k); k.layers.set(0);
+    k.layers.set(FX_LAG.brytning); r.render(s, k);
+    if (q.dof && I.dof > 0 && this.klart.length) {
+      const m = this.klart.map((o) => o.layers.mask); for (const o of this.klart) o.layers.set(29);
+      s.overrideMaterial = this.bareDybde; k.layers.set(29); r.render(s, k); s.overrideMaterial = null; this.klart.forEach((o, i) => (o.layers.mask = m[i]));
+    }
+    k.layers.set(0);
     s.background = bg; r.shadowMap.autoUpdate = sm; s.matrixWorldAutoUpdate = auto;
 
     this.merk('glass og effekter');
@@ -304,8 +320,8 @@ export class Pipeline {
     u.uBilde.value = C; u.uDybde.value = D; u.uTid.value = this.tid; u.uKorn.value = I.korn; u.uVig.value = I.vignett; u.uDof.value = I.dof * this.h / 1080; u.uDofR.value = Math.max(5, 17 * this.h / 1080); u.uFokus.value = I.fokus; u.uBand.value = I.band; u.uValgtK.value = this.maske(); u.uValgt.value = this.valgtMaal?.texture ?? C; u.uKontrast.value = I.kontrast; u.uMetning.value = I.metning; u.uPx.value.set(1 / this.b, 1 / this.h); u.uTone.value = I.tone === 'agx' ? 0 : 1; u.toneMappingExposure.value = I.eksponering;
     this.fyll(this.mSlutt, q.aa === 'ingen' ? null : this.ldr);
     if (q.aa === 'fxaa') { this.mFxaa.uniforms.tDiffuse.value = this.ldr.texture; this.mFxaa.uniforms.resolution.value.set(1 / this.b, 1 / this.h); this.fyll(this.mFxaa, null); }
-    else if (this.smaa) { this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); }
-    r.setRenderTarget(null); this.merk('sluttbilde');
+    else if (q.aa === 'smaa' && this.smaa) { this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); }
+    r.setRenderTarget(null); this.merk('sluttbilde'); this.gputid.slutt(); this.statistikk.tegnet++;
   }
 
   /** Tegner det valgte som hvit maske. Gir strektykkelsen i piksler, 0 når ingenting er valgt. */
@@ -316,21 +332,26 @@ export class Pipeline {
     s.overrideMaterial = this.hvit; k.layers.set(30); r.setRenderTarget(this.valgtMaal); r.clear(); r.render(s, k); s.overrideMaterial = null; k.layers.set(0); L.forEach((o, i) => (o.layers.mask = m[i])); s.background = bg; s.environment = env; s.matrixWorldAutoUpdate = auto; r.shadowMap.autoUpdate = sm; return Math.max(1, this.h / 900);
   }
 
-  /** Dynamisk oppløsning: under 45 fps skaleres det ned, og «auto» bytter også nivå når det ikke er nok. */
+  /** Et opphold der ingenting ble tegnet. */
+  opphold() { this.reg.avbrudd(); this.sistMs = 0; }
+  /** Måler hvor lenge bildene tar, og går et trinn opp eller ned i kvalitet (regulator.ts). */
   private takt() {
-    const n = performance.now(), ms = n - this.sistMs; this.sistMs = n;
-    if (ms <= 0 || ms > 500) return;
-    this.snittMs += (ms - this.snittMs) * 0.06; this.rolig++; this.statistikk.fps = 1000 / this.snittMs; this.statistikk.skala = this.skala;
-    if (this.rolig < 70) return;
-    if (this.snittMs > 22.5) {
-      if (this.skala > 0.62) { this.skala *= 0.86; this.resize(); }
-      else if (this.valg === 'auto' && this.niva !== 'lav') { this.niva = this.niva === 'ultra' ? 'høy' : this.niva === 'høy' ? 'middels' : 'lav'; this.skala = 0.85; this.bruk(); }
-      this.rolig = 0;
-    } else if (this.snittMs < 13.5 && this.skala < 1 && this.rolig > 400) { this.skala = Math.min(1, this.skala * 1.1); this.resize(); this.rolig = 0; }
+    const n = performance.now(), ms = this.sistMs ? n - this.sistMs : 0; this.sistMs = n; const gpu = this.gputid.les(); if (!this.regulerer) return;
+    if (this.reg.bilde(ms, gpu)) { const t = this.reg.trinn, nytt = t.niva !== this.niva; this.skala = t.skala; if (nytt) { this.niva = t.niva; this.bruk(); } else this.resize(...(this.flate as [number, number, number])); }
+    this.statistikk.fps = this.reg.fps; this.statistikk.skala = this.skala;
   }
 
   /** Kompiler skyggeleggerne på forhånd, så første forsøk ikke hakker. */
-  async varmOpp() { await this.renderer.compileAsync(this.scene, this.kamera); }
+  async varmOpp() {
+    await this.kompiler(this.scene); const r = this.renderer;
+    if (this.reg.stige.some((t) => NIVAER[t.niva].aa === 'smaa') && this.reg.i > 3) { this.smaa ??= new SMAAPass(); this.smaa.setSize(this.b, this.h); this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); this.fyll(this.mGtao, this.ao); r.setRenderTarget(null); }
+  }
+  /** Kompilerer alt under `rot` i samme sammenheng som det tegnes i render(): opakt med lysene, glass og effekter uten. */
+  async kompiler(rot: Object3D) {
+    const r = this.renderer, k = this.kamera, L: Object3D[][] = [[], []]; rot.traverse((o) => { if ((o as Mesh).material) L[o.layers.mask & 1 ? 0 : 1].push(o); });
+    const mal = r.getRenderTarget(), lag = k.layers.mask, v = L.map((l, i) => { if (!l.length) return null; r.setRenderTarget(this.A); k.layers.set(i ? 20 : 0); return r.compileAsync({ traverse: (f: (o: Object3D) => void) => l.forEach(f), traverseVisible() {} } as unknown as Scene, k, this.scene); });
+    k.layers.mask = lag; r.setRenderTarget(mal); await Promise.all(v);
+  }
 
-  dispose() { this.slettMaal(); this.valgtMaal?.dispose(); this.hvit.dispose(); this.smaa?.dispose(); for (const m of [this.mGtao, this.mGtaoUt, this.mNed, this.mOpp, this.mSlutt, this.mFxaa]) m.dispose(); this.renderer.dispose(); }
+  dispose() { this.slettMaal(); this.valgtMaal?.dispose(); this.hvit.dispose(); this.bareDybde.dispose(); this.smaa?.dispose(); for (const m of [this.mGtao, this.mGtaoUt, this.mNed, this.mOpp, this.mSlutt, this.mFxaa]) m.dispose(); this.renderer.dispose(); }
 }

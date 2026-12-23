@@ -50,14 +50,16 @@ async function start() {
   let lagretT = -1; const lagre = () => { if (ren || runner.modus !== null || world.t === lagretT) return; lagretT = world.t; try { localStorage.setItem(BENK, world.serialize()); } catch { /* fullt eller privat modus */ } };
   setInterval(lagre, 8000); addEventListener('pagehide', lagre); document.addEventListener('visibilitychange', () => { if (document.hidden) lagre(); });
 
-  lab.fokusTil('benk', { straks: true }); vis(0.92, 'Varmer opp skjermkortet'); await lab.varmOpp(); vis(1);
+  lab.fokusTil('benk', { straks: true }); vis(0.92, 'Varmer opp skjermkortet'); await lab.varmOpp(sok.has('varm')); vis(1);
 
-  const bilde = (dt: number) => { let fart = 0; if (!tid.pause) { fart = tid.fart; const s = runner.kjor(dt, { fart }); fart = dt > 0 ? s / dt : fart; } lab.oppdater(dt, tid.pause ? 0 : Math.max(fart, 0.05)); ui.update(dt); lab.tegn(dt); };
-  let sist = performance.now(), manuell = false;
+  let manuell = false;
+  const bilde = (dt: number) => { let fart = 0; if (!tid.pause) { fart = tid.fart; const s = runner.kjor(dt, { fart }); fart = dt > 0 ? s / dt : fart; } lab.oppdater(dt, tid.pause ? 0 : Math.max(fart, 0.05)); ui.update(dt); lab.tegn(dt, manuell); };
+  let sist = performance.now();
   const lokke = (n: number) => { if (manuell) return; requestAnimationFrame(lokke); const dt = Math.min(0.1, Math.max(0, (n - sist) / 1000)); sist = n; if (!document.hidden) bilde(dt); };
   requestAnimationFrame((n) => { sist = n; lokke(n); });
-  Object.assign(window, { __lab: { world, runner, ui, lab, lyd, tid, get skjult() { return skjult; } }, /** Ett bilde om gangen, til skjermbilder og video. */ __steg: (dt: number) => { manuell = true; bilde(dt); }, __klar: true });
-  las.classList.add('borte'); setTimeout(() => las.remove(), 800);
+  Object.assign(window, { __lab: { world, runner, ui, lab, lyd, tid, get skjult() { return skjult; } }, /** Ett bilde om gangen, til skjermbilder og video. */ __steg: (dt: number) => { manuell = true; lab.pl.regulerer = false; bilde(dt); }, __klar: true });
+  las.classList.add('borte'); setTimeout(() => las.remove(), 800); setTimeout(() => { void lab.ettertenn(); }, 1500);
+  const borte = $('#mistet'); lab.pl.vedKontekst = (paa) => { borte.hidden = paa; };
 }
 function lagret<T>(n: string): T | null { try { const s = localStorage.getItem(n); return s ? (JSON.parse(s) as T) : null; } catch { return null; } }
 

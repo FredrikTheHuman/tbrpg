@@ -5,7 +5,7 @@ import { sok } from '../chem/search.ts';
 import { tolk, tolkFlere } from '../chem/parse.ts';
 import type { Forsok } from '../handbook/types.ts';
 import { CATALOG, utstyr } from '../lab/catalog.ts';
-import { taFramMedStotte } from '../lab/placement.ts';
+import { mulige, taFramMedStotte } from '../lab/placement.ts';
 import type { World } from '../lab/world.ts';
 import type { LabTjeneste, Tjenester } from './tjenester.ts';
 
@@ -35,6 +35,7 @@ export function labTjeneste(w: World): LabTjeneste {
     lytt: (f) => w.on(f),
     tid: () => w.t,
     katalog: () => CATALOG,
+    mulige: (a, b) => mulige(w, a, b),
     forbindelser: () => w.tubes,
     journal: () => w.journal,
     analyse: (o) => (o.mix ? w.analyse(o.id) : null),

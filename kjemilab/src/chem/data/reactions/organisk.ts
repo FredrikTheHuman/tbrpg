@@ -86,10 +86,11 @@ const forsaapning = (fett: keyof typeof FETTSYRE, fase: 's' | 'org'): KineticRea
   return rx({
     id: `saapekoking-${fett}-${fase}`, navn: 'Forsåpning av fett', type: ['organisk'], stoich: { [F]: -1, 'aq:OH-': -3, [FETTSYRE[fett]]: 3, 'aq:glyserol': 1 }, krever: [F],
     // Går på grenseflaten mellom fett og lut. Etanol gjør at de blander seg, og såpen som dannes emulgerer resten.
+    // Tilpasset omtrent 98 % på 15–20 min ved 70 °C med etanol og omrøring, som i skoleforsøket, og et døgn i kald lut uten (anslag).
     rate: (x) => {
       if (x.pH < 11 || !vaat(x) || (fase === 's' && x.T < C(60))) return 0;
       const et = klem(x.n('aq:etanol') / x.V / 5), saape = met(x.n('aq:oleat-') + x.n('aq:stearat-'), 0.02 * x.V);
-      return 3e-5 * x.n(F) * Math.min(tot(x, 'aq:Na+') + tot(x, 'aq:K+'), cOH(x) * 1.5, 8) * (1 + 8 * et) * (1 + 3 * saape) * (0.3 + x.stir) * x.arr(55) * 2;
+      return 9e-6 * x.n(F) * Math.min(tot(x, 'aq:Na+') + tot(x, 'aq:K+'), cOH(x) * 1.5, 8) * (1 + 8 * et) * (1 + 3 * saape) * (0.3 + x.stir) * x.arr(55);
     },
     observasjon: 'Blandingen tykner og blir jevn etter hvert som fettet omdannes. Den skummer når man rister den med vann.',
     forklaring: 'Fett er en triester av glyserol og fettsyrer. Lut hydrolyserer esterbindingene, og det dannes glyserol og fettsyresalter, altså såpe. Med mettet NaCl-løsning felles såpen ut (utsalting).',
@@ -390,8 +391,8 @@ const bio: KineticReaction[] = [
     id: 'amylase-stivelse', navn: 'Amylase bryter ned stivelse', type: ['enzym', 'organisk'], stoich: { 'aq:stivelse': -2, H2O: -1, 'aq:maltose': 1 }, krever: ['aq:stivelse', 'aq:amylase'],
     // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Km er lav fordi enzymet klipper
     // midt i kjedene: de lange kjedene som binder jod, er borte lenge før alt er blitt maltose.
-    // Jod hemmer enzymet sterkt, og derfor stopper reaksjonen i prøvene på dryppebrettet (50 % ved 2·10⁻⁵ mol/L, anslag).
-    rate: (x) => ((0.5 * 50) / (1 + (x.c('aq:I2') + x.c('aq:I3-')) / 2e-5)) * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.001) * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
+    // Mye fritt jod ødelegger enzymet, så reaksjonen stopper i prøvene på dryppebrettet. Et par dråper jod i et helt glass gjør lite (halv fart ved 3·10⁻⁴ mol/L, anslag).
+    rate: (x) => ((0.5 * 50) / (1 + ((x.c('aq:I2') + x.c('aq:I3-')) / 3e-4) ** 2)) * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.001) * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
     observasjon: 'Prøver med jod blir først blåsvarte, så fiolette og brune. Til slutt gir de ingen fargeendring.', forklaring: 'Amylase i spytt og bukspytt hydrolyserer stivelse til maltose. Enzymet virker best ved 37 °C og pH 7. Koking eller sterk syre ødelegger det.',
   }),
   rx({

@@ -1,11 +1,11 @@
 /** Ledninger, slanger og glassrør mellom tingene, og kontaktene de sitter i. */
 import { CurvePath, Group, LineCurve3, Mesh, Object3D, QuadraticBezierCurve3, Vector3 } from 'three';
 
-import { heightAt, volumeAt } from '../../lab/profiles.ts';
+import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
 import { kontaktAv, kontakter, krokbane, KONTAKTNAVN } from '../../lab/strom-geometri.ts';
 import type { LabObject, Tube } from '../../lab/types.ts';
 import { Bobler, Profil } from '../effects/index.ts';
-import { kabelgulv, makeCable, makeKrok, type Ende, type Gulv, type Kabel, type Krok } from '../equipment.ts';
+import { kabelgulv, kabelhinder, kassehinder, makeCable, makeKrok, rundHinder, type Ende, type Gulv, type Hinder, type Kabel, type Krok } from '../equipment.ts';
 import { Slag, type Stykke } from '../vessel/kropper.ts';
 import { rorMesh } from '../vessel/ror.ts';
 import { klem, type Ctx } from './felles.ts';
@@ -23,10 +23,10 @@ export function rundet(P: Vector3[], r: number): CurvePath<Vector3> {
 }
 
 interface Innlop { grp: Group; glass: Mesh; ende: Object3D; spiss: Vector3; bobler?: Bobler; rot?: Object3D; nokkel: string }
-interface Forbindelse { kabel: Kabel; innlop?: Innlop; sett: boolean; gulvNr: number; a: Object3D; b: Object3D }
+interface Forbindelse { kabel: Kabel; innlop?: Innlop; sett: boolean; gulvNr: number; nr: number; a: Object3D; b: Object3D }
 
 export class Kabler {
-  private liste = new Map<string, Forbindelse>(); private kroker = new Map<string, { k: Krok; nokkel: string; linje: Stykke[] }>(); private gulv: Gulv = () => 0; private gulvNr = 0; private gulvNokkel = ''; private gulvTid = 9; private faste = new Map<string, Object3D>();
+  private liste = new Map<string, Forbindelse>(); private kroker = new Map<string, { k: Krok; nokkel: string; linje: Stykke[] }>(); private gulv: Gulv = () => 0; private gulvNr = 0; private gulvNokkel = ''; private gulvTid = 9; private faste = new Map<string, Object3D>(); private hindre: { id: string; kasse: boolean; h: Hinder }[] = [];
   readonly gruppe = new Group();
   constructor(readonly c: Ctx) { c.scene.add(this.gruppe); }
   readonly underlag: Gulv = (x, z) => this.gulv(x, z);
@@ -55,7 +55,11 @@ export class Kabler {
 
   oppdater(dt: number) {
     const w = this.c.world; this.gulvTid += dt;
-    if (this.gulvTid > 0.15) { this.gulvTid = 0; let n = ''; const L: { modell: string; object: Object3D }[] = []; for (const t of this.c.ting.values()) if (t.inst && !t.o.parent) { L.push({ modell: t.modell, object: t.object }); const p = t.object.position; n += `${t.id}${p.x.toFixed(3)}${p.z.toFixed(3)}${t.object.rotation.y.toFixed(2)};`; } if (n !== this.gulvNokkel) { this.gulvNokkel = n; this.gulv = kabelgulv(L); this.gulvNr++; } }
+    if (this.gulvTid > 0.15) {
+      this.gulvTid = 0; let n = ''; const L: Ting[] = [];
+      for (const t of this.c.ting.values()) if (!t.o.parent && !t.styrt) { L.push(t); const p = t.object.position; n += `${t.id}${p.x.toFixed(3)}${p.y.toFixed(3)}${p.z.toFixed(3)}${t.object.rotation.y.toFixed(2)};`; }
+      if (n !== this.gulvNokkel) { this.gulvNokkel = n; this.gulv = kabelgulv(L.filter((t) => t.inst)); this.hindre = L.flatMap((t) => this.hinder(t)); this.gulvNr++; }
+    }
     this.krokene();
     for (const f of this.liste.values()) f.sett = false;
     const talt = new Map<string, number>(); let nr = 0;
@@ -64,6 +68,17 @@ export class Kabler {
       const f = this.en(s, n, nr); if (f) { f.sett = true; if (f.innlop) this.innlopet(s, f.innlop, dt); }
     }
     for (const [k, f] of this.liste) if (!f.sett) { f.kabel.object.removeFromParent(); f.kabel.dispose(); this.fjernInnlop(f.innlop); this.liste.delete(k); }
+  }
+
+  /** Det en ledning må gå rundt eller over når den ligger på benken. */
+  private hinder(t: Ting): { id: string; kasse: boolean; h: Hinder }[] {
+    const p = t.object.position;
+    if (t.view) { const P = [...t.view.profile.outer].sort((a, b) => a[1] - b[1]); return [{ id: t.id, kasse: false, h: rundHinder(p.x, p.y, p.z, t.view.hoyde, (y) => profileRadius(P, y * 100) * 0.01) }]; }
+    if (t.modell === 'stativ') { const s = t.inst!.anker('stang_bunn')?.getWorldPosition(new Vector3()) ?? p; return [{ id: t.id, kasse: false, h: rundHinder(s.x, 0, s.z, t.hoyde, () => 0.0065) }]; }
+    const h = p.y < 0.02 && t.o.type !== 'elektrode' ? kassehinder(t.modell, t.object.matrixWorld) : null; return h ? [{ id: t.id, kasse: true, h }] : [];
+  }
+  private hindreFor(A: string, B: string, nr: number): Hinder[] {
+    const ut = this.hindre.filter((h) => !(h.kasse && (h.id === A || h.id === B))).map((h) => h.h); for (const f of this.liste.values()) if (f.nr < nr) ut.push(kabelhinder(f.kabel)); return ut;
   }
 
   private krokene() {
@@ -93,10 +108,11 @@ export class Kabler {
     } else if (A.type === 'phelektrode' || B.type === 'phelektrode') { a = this.c.ting.get(A.id)?.inst?.anker('kabel') ?? null; b = this.c.ting.get(B.id)?.inst?.anker('kabel') ?? null; }
     else { a = this.punkt(A, s.kontaktFra); b = this.punkt(B, s.kontaktTil); }
     if (!a || !b) return null;
-    if (f && (f.a !== a || f.b !== b || f.gulvNr !== this.gulvNr)) { f.kabel.object.removeFromParent(); f.kabel.dispose(); this.liste.delete(n); if (f.innlop !== innlop) this.fjernInnlop(f.innlop); f = undefined; }
+    if (f && (f.a !== a || f.b !== b)) { f.kabel.object.removeFromParent(); f.kabel.dispose(); this.liste.delete(n); if (f.innlop !== innlop) this.fjernInnlop(f.innlop); f = undefined; }
+    if (f && f.gulvNr !== this.gulvNr) { f.gulvNr = this.gulvNr; f.kabel.omgivelse(this.underlag, this.hindreFor(A.id, B.id, nr)); }
     if (!f) {
       const sensor = A.type === 'phelektrode' || B.type === 'phelektrode', type = s.med === 'slange' ? 'slange' : sensor ? 'sensor' : 'ledning', d = a.getWorldPosition(new Vector3()).distanceTo(b.getWorldPosition(new Vector3()));
-      f = { kabel: makeCable(a, b, type === 'slange' ? 0.14 : d < 0.12 ? 0.6 : 0.3, type, { ...(type === 'ledning' && { farge: this.farge(s.kontaktFra ?? s.polFra, s.kontaktTil ?? s.polTil, nr) }), ...(type !== 'ledning' && { endeA: 'ingen' as const, endeB: 'ingen' as const }), benk: this.underlag }), innlop, sett: true, gulvNr: this.gulvNr, a, b };
+      f = { kabel: makeCable(a, b, type === 'slange' ? 0.14 : d < 0.12 ? 0.5 : 0.24, type, { ...(type === 'ledning' && { farge: this.farge(s.kontaktFra ?? s.polFra, s.kontaktTil ?? s.polTil, nr) }), ...(type !== 'ledning' && { endeA: 'ingen' as const, endeB: 'ingen' as const }), benk: this.underlag, hinder: this.hindreFor(A.id, B.id, nr) }), innlop, sett: true, gulvNr: this.gulvNr, nr, a, b };
       this.gruppe.add(f.kabel.object); this.liste.set(n, f);
     }
     f.innlop = innlop; f.kabel.update(); return f;

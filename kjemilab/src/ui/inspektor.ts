@@ -2,26 +2,35 @@
 import { component, aqSpecies } from '../chem/registry.ts';
 import { linearToHex } from '../chem/spectra.ts';
 import { profilAv } from '../lab/catalog.ts';
-import type { Action, EquipmentDef, Kontroll, LabObject, ObjId } from '../lab/types.ts';
-import { bytt, esc, h, settHtml, settTekst } from './dom.ts';
+import { KONTAKTNAVN, kontaktAv, polAv } from '../lab/strom-geometri.ts';
+import type { Action, EquipmentDef, Kontroll, LabObject, ObjId, Tube } from '../lab/types.ts';
+import { bytt, erBeroring, esc, h, settHtml, settTekst } from './dom.ts';
 import { ikon, ikonEl, type Ikon } from './ikoner.ts';
+import { iSetning, tolkKontekst } from './finn.ts';
 import { gassfarge, lagfarge, type Kontekst } from './kontekst.ts';
 import { tegnGlass, tegnInnhold, tegnModell } from './tegninger.ts';
 import { fast, formelHtml, FORM_NAVN, lesTall, masse, pentHtml, stor, tall, volum } from './tekst.ts';
+import { erNy, fargekilde, hvorforFarge, penTekst, proveVidere, viktigeArter, type Videre } from './utforsk.ts';
 
-interface Mal { tittel: string; knapp: string; kan: (o: LabObject) => boolean; mL?: boolean; gjor: (o: LabObject, mL?: number) => void }
+interface Mal { tittel: string; knapp: string; kan: (o: LabObject) => boolean; mL?: boolean; /** Kan la bunnfallet bli igjen */ dekanter?: boolean; /** Kontaktene ledningen skal gå mellom velges også */ kontakter?: boolean; gjor: (o: LabObject, v: { mL?: number; dekanter?: boolean; fra?: string; til?: string }) => void }
 
 export class Inspektor {
   readonly el: HTMLElement;
   private k: Kontekst;
   private o: LabObject | null = null;
-  private navn = h('input.inspektor-navn', { 'aria-label': 'Navn på objektet', maxLength: 40, onchange: () => this.dop(), onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); } });
+  private navn = h('input.inspektor-navn', { 'aria-label': 'Navn', maxLength: 40, onchange: () => this.dop(), onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); } });
   private type = h('span.dempet');
   private bilde = h('div.inspektor-bilde');
   private tall = h('dl.maalinger.tab');
   private skjer = h('section.skjer', { 'aria-label': 'Hva skjer' });
   private skjerInn = h('div');
   private innhold = h('section.innhold');
+  private koblinger = h('section.koblinger', { 'aria-label': 'Koblinger', hidden: true });
+  private ekstra = h('div.ekstra', { hidden: true });
+  private videre = h('section.videre', { 'aria-label': 'Prøv videre', hidden: true });
+  private forslag: Videre[] = [];
+  private gjort = new Map<ObjId, Set<string>>();
+  private sistTreg = -1;
   private kontroller = h('div.kontroller');
   private knapper = h('div.handlinger');
   private skjema = h('form.mal-skjema', { hidden: true });
@@ -32,17 +41,22 @@ export class Inspektor {
     this.k = k;
     this.skjer.append(this.skjerInn);
     this.innhold.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.vis-alle')) { this.alle = !this.alle; this.oppdater(); } });
-    this.el = h('aside.inspektor', { 'aria-label': 'Valgt objekt', hidden: true },
+    this.el = h('aside.inspektor', { 'aria-label': 'Det du har valgt', hidden: true },
       h('div.dragehandtak', { 'aria-hidden': 'true' }),
       h('header', null, h('div.inspektor-tittel', null, this.navn, this.type),
         h('button.ikonknapp', { type: 'button', 'aria-label': 'Se nærmere på', title: 'Se nærmere på', onclick: () => this.o && k.send('kameraMot', this.o.id) }, ikonEl('sikt')),
         h('button.ikonknapp', { type: 'button', 'aria-label': 'Lukk', onclick: () => k.velg(null) }, ikonEl('lukk'))),
-      h('div.inspektor-innhold', null, h('div.inspektor-hode', null, this.bilde, this.tall), this.kontroller, this.knapper, this.skjema, this.skjer, this.innhold));
+      h('div.inspektor-innhold', null, h('div.inspektor-hode', null, this.bilde, this.tall), this.kontroller, this.knapper, this.ekstra, this.skjema, this.koblinger, this.skjer, this.innhold, this.videre));
+    this.koblinger.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'), t = b && this.mine()[+b.dataset.i!]; if (t) this.kobleFra(t); });
+    this.videre.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]'), f = b && this.forslag[+b.dataset.i!], id = this.o?.id; if (!f || !id) return;
+      if (this.k.skriv(f.tekst)) { const s = this.gjort.get(id) ?? new Set<string>(); this.gjort.set(id, s.add(f.vis)); this.sistTreg = -1; }
+    });
   }
 
   vis(o: LabObject | null): void {
     if (o?.id === this.o?.id && !!o === !this.el.hidden) { this.o = o; return; }
-    this.o = o; this.alle = false; this.lukkSkjema();
+    this.o = o; this.alle = false; this.sistTreg = -1; this.lukkSkjema();
     this.el.hidden = !o;
     if (!o) return;
     const d = this.k.def(o);
@@ -86,46 +100,86 @@ export class Inspektor {
     if (a) {
       const tom = a.masse < 1e-4 && vaske < 1e-3;
       if (!tom || a.gas.length) m.push(['Temperatur', `${fast(a.T, 1)}<small> °C</small>`]);
-      if (vaske > 1e-3) m.push(['Volum', delTall(volum(vaske))]);
-      if (a.pH != null && a.vPolar > 1e-3) m.push(['pH', fast(a.pH, 2)]);
-      if (a.masse > 1e-4) m.push(['Masse', delTall(masse(a.masse))]);
+      if (vaske > 0.01) m.push(['Volum', delTall(volum(vaske))]); else if (vaske > 1e-5 && !a.solids.some((s) => s.g > 1e-3)) m.push(['Innhold', '<small>Litt dugg</small>']);
+      if (a.pH != null && a.vPolar > 0.01) m.push(['pH', fast(a.pH, 2)]);
+      if (a.masse > 0.01 || (a.masse > 1e-4 && a.solids.length)) m.push(['Masse', delTall(masse(a.masse))]);
       if (tom) m.push(['Innhold', '<small>Tom</small>']);
     }
+    m.push(...tilstandstall(o));
     settHtml(this.tall, m.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join(''));
     this.visSkjer(o);
-    this.visInnhold(a);
+    this.visInnhold(o, a, v);
+    this.visKoblinger(o);
     this.synkKontroller(o);
+    // Det som krever litt mer regning, holder det å se på en gang i sekundet
+    const t = performance.now(); if (this.sistTreg >= 0 && t - this.sistTreg < 1000) return;
+    this.sistTreg = t; this.visEkstra(o); this.visVidere(o, a, v);
   }
 
   private visSkjer(o: LabObject): void {
     const naa = this.k.logg.naa(o.id), rest = this.k.logg.for(o.id).filter((p) => !naa.includes(p)).slice(0, naa.length ? 1 : 3), t = this.k.t.lab.tid();
-    const post = (p: (typeof naa)[number], pagar: boolean) => {
+    // Forklaringen står bare på det øverste, så lista blir kort
+    const post = (p: (typeof naa)[number], pagar: boolean, nr: number) => {
       const e = p.ev, siden = Math.round(t - p.sist);
-      return `<li class="${pagar ? 'pagar' : ''}"><div class="skjer-hode"><b>${esc(stor(e.navn ?? e.type?.[0] ?? e.kind))}</b><span class="dempet tab">${pagar ? 'pågår' : siden < 60 ? `for ${siden} s siden` : `for ${Math.round(siden / 60)} min siden`}</span></div>`
-        + (e.ligning ? `<p class="ligning">${pentHtml(e.ligning)}</p>` : '') + `<p>${esc(e.tekst)}</p>` + (e.forklaring ? `<p class="hvorfor">${esc(e.forklaring)}</p>` : '') + '</li>';
+      return `<li class="${pagar ? 'pagar' : ''}"><div class="skjer-hode"><b>${esc(stor(e.navn ?? SLAG[e.kind] ?? (e.type?.[0] ? TYPE[e.type[0]] : undefined) ?? 'Reaksjon'))}</b><span class="dempet tab">${pagar ? 'pågår' : siden < 60 ? `for ${siden} s siden` : `for ${Math.round(siden / 60)} min siden`}</span></div>`
+        + (e.ligning ? `<p class="ligning">${pentHtml(e.ligning)}</p>` : '') + `<p>${esc(penTekst(e.tekst))}</p>` + (p.hvorfor ?? (nr === 0 && e.forklaring) ? `<p class="hvorfor">${esc(penTekst(p.hvorfor ?? e.forklaring!))}</p>` : '') + '</li>';
     };
-    const alle = [...naa.slice(0, 4).map((p) => post(p, true)), ...rest.map((p) => post(p, false))];
+    const synlig = naa.slice(0, 3), alle = [...synlig.map((p, i) => post(p, true, i)), ...rest.map((p, i) => post(p, false, i + synlig.length))];
     this.skjer.hidden = !alle.length;
     // Bare tidsangivelsen endrer seg hvert sekund; da slipper vi å tegne om annet enn når den gjør det
     settHtml(this.skjerInn, alle.length ? `<h3>Hva skjer?</h3><ul>${alle.join('')}</ul>` : '');
   }
 
-  private visInnhold(a: ReturnType<Kontekst['t']['lab']['analyse']>): void {
+  private visInnhold(o: LabObject, a: ReturnType<Kontekst['t']['lab']['analyse']>, v: ReturnType<Kontekst['t']['lab']['visual']>): void {
     if (!a) { this.innhold.hidden = true; return; }
-    const sp = a.species.filter((s) => s.id !== 'H2O' && s.c > 1e-14), grense = sp.length ? Math.max(1e-7, sp[0].c * 1e-4) : 0;
-    const vis = this.alle ? sp : sp.filter((s) => s.c >= grense || ((s.id === 'H+' || s.id === 'OH-') && s.c > 1e-7)).slice(0, 9);
-    const navn = (id: string, n: string) => n || component.get(id)?.navn || aqSpecies.get(id)?.navn || '';
-    const rad = (f: string, n: string, v: string) => `<tr><td class="f">${f}</td><td class="n">${esc(n)}</td><td class="v tab">${v}</td></tr>`;
+    const nye = this.k.logg.nye(o.id), f = a.vPolar > 0.01 ? fargekilde(a, v) : null, { vis: korte, alle } = viktigeArter(a, nye, 7, f && !f.grums ? f.id : null), vis = this.alle ? alle : korte;
+    const navn = (id: string, n: string) => (id === 'H+' ? 'oksoniumion' : n || component.get(id)?.navn || aqSpecies.get(id)?.navn || '');
+    const rad = (f: string, n: string, v: string, ny = false) => `<tr><td class="f">${f}</td><td class="n">${esc(n)}${ny ? ' <small class="ny">nytt</small>' : ''}</td><td class="v tab">${v}</td></tr>`;
     let s = '';
-    if (vis.length) s += `<table><caption>I løsningen<small>mol/L</small></caption>${vis.map((x) => rad(formelHtml(x.id === 'H+' ? 'H3O+' : /[a-zæøå]{3}/.test(x.id) ? '' : x.id), x.id === 'H+' ? 'oksoniumion' : navn(x.id, x.navn), pentHtml(tall(x.c, x.c < 1e-3 ? 2 : 3)))).join('')}</table>`
-      + (sp.length > vis.length || this.alle ? `<button type="button" class="lenke vis-alle">${this.alle ? 'Vis bare de viktigste' : `Vis alle ${sp.length} partikkelslag`}</button>` : '');
+    if (vis.length) s += `<table><caption>I løsningen<small>mol/L</small></caption>${vis.map((x) => rad(formelHtml(x.id === 'H+' ? 'H3O+' : /[a-zæøå]{3}/.test(x.id) || x.formel.length > 14 ? '' : x.id), navn(x.id, x.navn), pentHtml(tall(x.c, x.c < 1e-3 ? 2 : 3)), erNy(x, nye))).join('')}</table>`
+      + (alle.length > vis.length || this.alle ? `<button type="button" class="lenke vis-alle">${this.alle ? 'Vis bare de viktigste' : `Vis alle ${alle.length}`}</button>` : '');
     if (a.org.length) s += `<table><caption>${a.vPolar > 1e-3 ? 'I det upolare laget' : 'Organisk væske'}<small>mol/L</small></caption>${a.org.filter((x) => x.mol > 1e-9).map((x) => rad('', x.navn, pentHtml(tall(x.c)))).join('')}</table>`;
-    if (a.solids.length) s += `<table><caption>Fast stoff</caption>${a.solids.filter((x) => x.g > 1e-6).map((x) => rad(formelHtml(x.formel), `${x.navn}, ${FORM_NAVN[x.form] ?? x.form}`, masse(x.g))).join('')}</table>`;
+    if (a.solids.length) s += `<table><caption>Fast stoff</caption>${a.solids.filter((x) => x.g > 1e-6).map((x) => rad(formelHtml(x.formel), `${x.navn}, ${FORM_NAVN[x.form] ?? x.form}`, masse(x.g), erNy(x, nye))).join('')}</table>`;
     const gass = a.gas.filter((g) => g.p > 1e-3 && !['N2', 'O2', 'H2O'].includes(g.id) || g.p > 0.35 && g.id === 'O2');
-    if (gass.length) s += `<table><caption>Gass over<small>bar</small></caption>${gass.map((x) => rad(formelHtml(x.formel), x.navn, pentHtml(tall(x.p, 2)))).join('')}</table>`;
-    if (a.vPolar > 1e-3 && a.konduktivitet > 1e-4) s += `<p class="dempet tab">Ledningsevne ${tall(a.konduktivitet)} mS/cm, ionestyrke ${tall(a.ionestyrke, 2)} mol/L</p>`;
+    if (gass.length) s += `<table><caption>Gass over<small>bar</small></caption>${gass.map((x) => rad(formelHtml(x.formel), x.navn, pentHtml(tall(x.p, 2)), erNy(x, nye))).join('')}</table>`;
+    if (f) s += `<p>${esc(hvorforFarge(f, a))}</p>`;
+    if (this.alle && a.vPolar > 1e-3 && a.konduktivitet > 1e-4) s += `<p class="dempet tab">Ledningsevne ${tall(a.konduktivitet)} mS/cm, ionestyrke ${tall(a.ionestyrke, 2)} mol/L</p>`;
     this.innhold.hidden = !s;
     settHtml(this.innhold, s);
+  }
+
+  // ---------------------------------------------------------------- koblinger
+
+  private mine(): Tube[] { const id = this.o?.id; return this.k.t.lab.forbindelser().filter((f) => f.fra === id || f.til === id); }
+  private visKoblinger(o: LabObject): void {
+    const l = this.mine(), N = (id: ObjId) => { const x = this.k.t.lab.hent(id); return x ? iSetning(x, tolkKontekst(this.k.t, null)) : 'noe som er borte'; };
+    this.koblinger.hidden = !l.length;
+    const tekst = (f: Tube) => {
+      const forst = f.fra === o.id, annen = forst ? f.til : f.fra; if (f.med !== 'ledning') return `${f.med === 'slange' ? 'Slange' : 'Saltbro'} til ${N(annen)}`;
+      const min = this.kontakt(f, forst), din = this.kontakt(f, !forst), x = this.k.t.lab.hent(annen), flere = (y?: LabObject) => (y ? (this.k.def(y)?.kontakter?.length ?? 0) > 1 : false);
+      return `${flere(o) ? `Fra ${KONTAKTNAVN[min] ?? min} til` : 'Ledning til'} ${flere(x) ? `${KONTAKTNAVN[din] ?? din} på ` : ''}${annen === o.id ? 'samme ting' : N(annen)}`;
+    };
+    settHtml(this.koblinger, l.map((f, i) => { const n = tekst(f); return `<div><span>${esc(stor(n))}</span><button type="button" class="ikonknapp" data-i="${i}" title="Koble fra" aria-label="Koble fra: ${esc(n)}">${ikon('lukk', 17)}</button></div>`; }).join(''));
+  }
+  private kontakt(f: Tube, fra: boolean): string { const o = this.k.t.lab.hent(fra ? f.fra : f.til); return o && this.k.def(o)?.kontakter?.length ? kontaktAv(o, fra ? f.kontaktFra : f.kontaktTil, fra ? f.polFra : f.polTil) : ''; }
+  private kobleFra(f: Tube): void { this.k.utfor({ a: 'koble-fra', fra: f.fra, til: f.til, ...(f.med === 'ledning' && this.kontakt(f, true) && this.kontakt(f, false) ? { kontaktFra: this.kontakt(f, true), kontaktTil: this.kontakt(f, false) } : {}) }); this.oppdater(); }
+
+  // ---------------------------------------------------------------- det som bare av og til er mulig, og forslag
+
+  /** Handlinger som krever at to ting står på benken samtidig: holde et glass over en flamme, trekke opp en tråd, tippe kolben. */
+  private visEkstra(o: LabObject): void {
+    const m = this.k.t.lab.mulige; if (!m) return;
+    const dekket = /^(?:lakmuspapir|phpapir|flammetrad|magnet|treflis|fyrstikk)$/, l = m(o.id).filter((x) => x.action.a === 'tipp' || (x.action.a === 'nullstill' && !this.k.def(o)?.kontroller?.some((c) => c.type === 'knapp')));
+    for (const x of this.k.t.lab.objekter()) if (x.id !== o.id) for (const [a, b, snudd] of [[o, x, false], [x, o, true]] as const) if (!dekket.test(a.type) && (a.type === 'pinsett' || (this.k.def(b)?.tags.includes('varmekilde') || b.state.tent)))
+      for (const q of m(a.id, b.id)) if (q.action.a === 'test' && !(snudd && q.navn === 'Hold i flammen')) l.push(q);
+    const n = new Map(l.map((x) => [x.navn, x.action])), nokkel = [...n.keys()].join('|');
+    this.ekstra.hidden = !n.size; if (this.ekstra.dataset.n === nokkel) return; this.ekstra.dataset.n = nokkel;
+    bytt(this.ekstra, [...n].slice(0, 4).map(([navn, a]) => h('button.knapp.liten', { type: 'button', onclick: () => { this.k.utfor(a); this.sistTreg = -1; } }, navn)));
+  }
+  private visVidere(o: LabObject, a: ReturnType<Kontekst['t']['lab']['analyse']>, v: ReturnType<Kontekst['t']['lab']['visual']>): void {
+    this.forslag = this.k.t.runner?.modus ? [] : proveVidere(o, a, tolkKontekst(this.k.t, o), v, this.gjort.get(o.id));
+    this.videre.hidden = !this.forslag.length;
+    settHtml(this.videre, this.forslag.length ? `<h3>Prøv videre</h3>${this.forslag.map((f, i) => `<button type="button" data-i="${i}"><b>${esc(f.vis)}</b><span>${esc(f.lurer)}</span></button>`).join('')}` : '');
   }
 
   // ---------------------------------------------------------------- betjening
@@ -171,7 +225,7 @@ export class Inspektor {
     const gjor = (a: Action) => () => k.utfor(a);
     const pass = (x: LabObject) => !!d && x.id !== o.id && x.parent?.id !== o.id && !!k.def(x)?.slots.some((s) => s.accepts.some((t) => tags.has(t)));
     if (o.mix) {
-      kn.push(['hell', 'Hell i …', () => this.apneSkjema({ tittel: 'Hell over i', knapp: 'Hell', kan: (x) => !!x.mix && x.id !== o.id, mL: true, gjor: (til, mL) => k.utfor(tags.has('trakt') ? { a: 'filtrer', fra: o.id, trakt: til.id } : k.def(til)?.tags.includes('trakt') ? { a: 'filtrer', fra: o.id, trakt: til.id } : { a: 'hell', fra: o.id, til: til.id, mL }) })]);
+      kn.push(['hell', 'Hell i …', () => this.apneSkjema({ tittel: 'Hell over i', knapp: 'Hell', kan: (x) => !!x.mix && x.id !== o.id, mL: true, dekanter: true, gjor: (til, { mL, dekanter }) => k.utfor(k.def(til)?.tags.includes('trakt') && !tags.has('trakt') ? { a: 'filtrer', fra: o.id, trakt: til.id } : { a: 'hell', fra: o.id, til: til.id, mL, ...(dekanter ? { dekanter } : {}) }) })]);
       if (!tags.has('byrette')) kn.push(['ror', 'Rør', gjor({ a: 'rør', id: o.id }), 'R'], ['rist', 'Rist', gjor({ a: 'rist', id: o.id })]);
     }
     if (tags.has('flis') || tags.has('papir') || o.type === 'flammetrad' || o.type === 'magnet') {
@@ -180,9 +234,9 @@ export class Inspektor {
     }
     if ([...k.t.lab.objekter()].some(pass)) kn.push(['bytt', 'Plasser …', () => this.apneSkjema({ tittel: 'Sett i eller på', knapp: 'Sett', kan: pass, gjor: (til) => k.utfor({ a: 'plasser', id: o.id, i: til.id }) })]);
     if (o.parent) kn.push(['tom', 'Ta ned', gjor({ a: 'løsne', id: o.id })]);
-    if (tags.has('strøm') || tags.has('elektrode') || o.type === 'hoffmannapparat') kn.push(['lenke', 'Koble ledning til …', () => this.apneSkjema({ tittel: 'Koble ledning til', knapp: 'Koble', kan: (x) => x.id !== o.id && !!k.def(x)?.tags.some((t) => t === 'strøm' || t === 'elektrode') || x.type === 'hoffmannapparat', gjor: (til) => k.utfor({ a: 'koble', fra: o.id, til: til.id, med: 'ledning' }) })]);
+    if (d?.kontakter?.length) kn.push(['lenke', 'Koble ledning …', () => this.apneSkjema({ tittel: 'Koble ledning til', knapp: 'Koble', kontakter: true, kan: (x) => !!k.def(x)?.kontakter?.length && (x.id !== o.id || d.kontakter!.length > 1), gjor: (til, { fra, til: i }) => k.utfor({ a: 'koble', fra: o.id, til: til.id, med: 'ledning', ...(fra ? { kontaktFra: fra, polFra: polAv(fra) } : {}), ...(i ? { kontaktTil: i, polTil: polAv(i) } : {}) }) })]);
+    else if (o.type === 'phelektrode' || o.type === 'phmeter') kn.push(['lenke', 'Koble sammen …', () => this.apneSkjema({ tittel: o.type === 'phmeter' ? 'Koble til elektroden' : 'Koble til pH-meteret', knapp: 'Koble', kan: (x) => x.type === (o.type === 'phmeter' ? 'phelektrode' : 'phmeter'), gjor: (til) => k.utfor({ a: 'koble', fra: o.id, til: til.id, med: 'ledning' }) })]);
     if (tags.has('propp') || tags.has('gassmåler')) kn.push(['lenke', 'Koble slange til …', () => this.apneSkjema({ tittel: 'Koble slange til', knapp: 'Koble', kan: (x) => x.id !== o.id && (!!x.mix || !!k.def(x)?.tags.some((t) => t === 'propp' || t === 'gassmåler')), gjor: (til) => k.utfor({ a: 'koble', fra: o.id, til: til.id, med: 'slange' }) })]);
-    if (k.t.lab.forbindelser().some((f) => f.fra === o.id || f.til === o.id)) kn.push(['lukk', 'Koble fra', gjor({ a: 'koble-fra', fra: o.id })]);
     if (tags.has('måler') || tags.has('gassmåler') || tags.has('byrette')) kn.push(['journal', 'Før i journalen', gjor({ a: 'les-av', id: o.id })]);
     if (o.mix) kn.push(['vask', 'Tøm', gjor({ a: 'tøm', id: o.id })]);
     kn.push(['fjern', 'Fjern', () => { k.utfor({ a: 'fjern', id: o.id }); k.velg(null); }, 'Del']);
@@ -193,26 +247,35 @@ export class Inspektor {
   // ---------------------------------------------------------------- mål for handling
 
   private apneSkjema(m: Mal): void {
-    const mulige = [...this.k.t.lab.objekter()].filter(m.kan);
-    if (!mulige.length) { this.k.varsel('info', 'Det står ingenting på benken som passer. Ta fram noe fra utstyrsskapet først.'); return; }
+    const mulige = [...this.k.t.lab.objekter()].filter(m.kan), o = this.o;
+    if (!mulige.length || !o) { this.k.varsel('info', 'Det står ingenting på benken som passer. Ta fram noe fra utstyrsskapet først.'); return; }
     this.mal = m;
-    const sel = h('select.inn', { name: 'mal', 'aria-label': m.tittel }, mulige.map((x) => h('option', { value: x.id }, this.k.navn(x))));
+    // Selve tingen står sist: en ledning fra en kontakt til en annen på samme ting er sjelden det man vil
+    mulige.sort((a, b) => Number(a === o) - Number(b === o));
+    const navn = (x: LabObject) => (x === o ? `${this.k.navn(x)} (samme)` : this.k.navn(x));
+    const sel = h('select.inn', { name: 'mal', 'aria-label': m.tittel, onchange: () => fyllTil() }, mulige.map((x) => h('option', { value: x.id }, navn(x))));
     const mL = m.mL ? h('input.inn', { name: 'mL', type: 'text', inputMode: 'decimal', placeholder: 'alt', 'aria-label': 'Volum i milliliter, tomt felt betyr alt', autocomplete: 'off' }) : null;
+    const bunn = m.dekanter && o.mix?.state.solids.some((s) => s.susp < 0.5 && s.mol > 1e-7) && (o.mix?.volume ?? 0) > 1 ? h('input', { type: 'checkbox' }) : null;
+    const kontaktvalg = (x: LabObject, ledig: string | undefined) => { const brukt = new Set(this.k.t.lab.forbindelser().flatMap((f) => [...(f.fra === x.id ? [this.kontakt(f, true)] : []), ...(f.til === x.id ? [this.kontakt(f, false)] : [])])), l = this.k.def(x)?.kontakter ?? [], forste = ledig ?? l.find((q) => !brukt.has(q)) ?? l[0]; return l.map((q) => h('option', { value: q, selected: q === forste }, `${stor(/^[ab]$/.test(q) ? `kontakt ${q}` : KONTAKTNAVN[q] ?? q)}${brukt.has(q) ? ' (i bruk)' : ''}`)); };
+    const fra = m.kontakter ? h('select.inn', { 'aria-label': `Kontakt på ${this.k.navn(o)}`, onchange: () => fyllTil() }, kontaktvalg(o, undefined)) : null, til = m.kontakter ? h('select.inn', { 'aria-label': 'Kontakt i den andre enden' }) : null;
+    const fyllTil = () => { if (!til || !fra) return; const x = this.k.t.lab.hent(sel.value); if (x) bytt(til, kontaktvalg(x, x === o ? this.k.def(o)!.kontakter!.find((q) => q !== fra.value) : undefined)); til.hidden = til.options.length < 2; };
+    if (fra) fra.hidden = fra.options.length < 2; fyllTil();
     this.skjema.onsubmit = (e) => {
       e.preventDefault();
-      const til = this.k.t.lab.hent(sel.value), v = mL?.value.trim() ? lesTall(mL.value) : undefined;
+      const x = this.k.t.lab.hent(sel.value), v = mL?.value.trim() ? lesTall(mL.value) : undefined;
       if (v === null) { mL!.focus(); return; }
-      if (til) m.gjor(til, v);
-      this.lukkSkjema();
+      if (x) m.gjor(x, { mL: v, dekanter: bunn?.checked, fra: fra?.value, til: til?.value });
+      this.lukkSkjema(); this.oppdater();
     };
-    bytt(this.skjema, h('p', null, m.tittel, h('span.dempet', null, ' (eller klikk i bildet)')), h('div.mal-rad', null, sel, mL ? h('span.med-enhet', null, mL, h('span', null, 'mL')) : null,
-      h('button.knapp.primar', { type: 'submit' }, m.knapp), h('button.ikonknapp', { type: 'button', 'aria-label': 'Avbryt', onclick: () => this.lukkSkjema() }, ikonEl('lukk'))));
+    bytt(this.skjema, h('p', null, m.tittel, h('span.dempet', null, erBeroring() ? ' (eller trykk på det i bildet)' : ' (eller klikk på det i bildet)')), fra && !fra.hidden ? h('label.felt', null, h('span', null, 'Fra'), fra) : null,
+      fra && !fra.hidden ? h('span.felt-navn', null, 'Til') : null, h('div.mal-rad', null, sel, til, mL ? h('span.med-enhet', null, mL, h('span', null, 'mL')) : null), bunn ? h('label.bryter', null, 'La bunnfallet bli igjen', bunn) : null,
+      h('div.mal-rad', null, h('button.knapp.primar', { type: 'submit' }, m.knapp), h('button.knapp', { type: 'button', onclick: () => this.lukkSkjema() }, 'Avbryt')));
     this.skjema.hidden = false;
     (mL ?? sel).focus({ preventScroll: true });
     this.skjema.scrollIntoView({ block: 'nearest' });
   }
   /** Åpner målvelgeren for andre deler av UI. */
-  sporMal(tittel: string, kan: (o: LabObject) => boolean, gjor: (o: LabObject) => void): void { this.apneSkjema({ tittel, knapp: 'Velg', kan, gjor }); }
+  sporMal(tittel: string, kan: (o: LabObject) => boolean, gjor: (o: LabObject) => void): void { this.apneSkjema({ tittel, knapp: 'Velg', kan, gjor: (o) => gjor(o) }); }
   lukkSkjema(): boolean { const apen = !this.skjema.hidden; this.mal = null; this.skjema.hidden = true; return apen; }
   get venterPaMal(): boolean { return !!this.mal; }
   /** Klikk på et objekt i 3D mens skjemaet er åpent: velg det som mål i stedet for å bytte utvalg. */
@@ -222,11 +285,28 @@ export class Inspektor {
     if (!o) { this.lukkSkjema(); return true; }
     if (!this.mal.kan(o)) return false;
     const s = this.skjema.elements.namedItem('mal') as HTMLSelectElement;
-    s.value = o.id;
-    if (this.mal.mL) (this.skjema.elements.namedItem('mL') as HTMLInputElement).focus({ preventScroll: true });
+    s.value = o.id; s.dispatchEvent(new Event('change'));
+    const valg = this.mal.kontakter && [...this.skjema.querySelectorAll('select')].filter((x) => !x.hidden).length > 1;
+    if (valg) this.skjema.querySelector<HTMLElement>('.primar')!.focus({ preventScroll: true });
+    else if (this.mal.mL) (this.skjema.elements.namedItem('mL') as HTMLInputElement).focus({ preventScroll: true });
     else this.skjema.requestSubmit();
     return true;
   }
+}
+
+const TYPE: Partial<Record<string, string>> = { organisk: 'Organisk reaksjon', redoks: 'Elektronoverføring', 'syre-base': 'Syre og base', felling: 'Bunnfall', kompleks: 'Ny farge' };
+const SLAG: Partial<Record<string, string>> = { fargeendring: 'Ny farge', koking: 'Koker', smelting: 'Smelter', antennelse: 'Tar fyr', smell: 'Smell', lukt: 'Lukt', gass: 'Gass', felling: 'Bunnfall', opplosning: 'Løses opp', fare: 'Vær forsiktig' };
+/** Det som ellers bare ses på tingen selv: turtall, kompassutslag, magnetfelt, binders, og om noe er røket. */
+export function tilstandstall(o: LabObject): [string, string][] {
+  const s = o.state as Record<string, number | boolean | undefined>, ut: [string, string][] = [], n = (v: unknown) => Number(v ?? 0);
+  if (o.type === 'elmotor' || o.type === 'propell') ut.push(['Turtall', `${tall(Math.round(Math.abs(n(s.rpm)) / 10) * 10)}<small> o/min${n(s.rpm) < -20 ? ', baklengs' : ''}</small>`]);
+  if (o.type === 'kompass') { const g = Math.round((n(s.vinkel) * 180) / Math.PI); ut.push(['Nåla peker', Math.abs(g) < 2 ? '<small>mot nord</small>' : `${Math.abs(g)}°<small> mot ${g > 0 ? 'vest' : 'øst'}</small>`]); }
+  if (o.type === 'spole') { const B = Math.abs(n(s.B)) * 1000; ut.push(['Magnetfelt', `${tall(B < 0.005 ? 0 : B)}<small> mT</small>`]); if (n(s.binders)) ut.push(['Løfter', `${n(s.binders)}<small> binders</small>`]); }
+  if (o.type === 'binders') ut.push(['I skåla', `${n(s.antall)}<small> binders</small>`]);
+  if (o.type === 'batteri') ut.push(['Ladning', `${Math.round(n(s.rest) * 100)}<small> %</small>`]);
+  if (/^(?:motstand|varmespiral|spole|elmotor|diode)$/.test(o.type) && n(s.T) > 30) ut.push(['Temperatur', `${fast(n(s.T), 0)}<small> °C</small>`]);
+  if (s.rok) ut.push(['Tilstand', '<small>Røket</small>']);
+  return ut;
 }
 
 /** '50 mL' → '50<small> mL</small>' */

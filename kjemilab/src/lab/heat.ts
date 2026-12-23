@@ -176,7 +176,8 @@ function brennere(w: World, dt: number, geo: Map<ObjId, ReturnType<typeof flater
     if (!o.state.tent) continue;
     const f = flamme(w, o);
     if (!f) { o.state.tent = false; if (o.state.brenselG !== undefined) w.melding('info', `${stor(w.navnB(o))} har brent ut.`, o.id); continue; }
-    if (o.state.brenselG !== undefined) o.state.brenselG = Math.max(0, o.state.brenselG - (f.W / BRENSEL[o.state.brensel].kJg / 1000) * dt);
+    const kJg = BRENSEL[o.state.brensel]?.kJg; // maten har ingen brennverdi her ennå, se docs/UTSTYR.md
+    if (kJg && o.state.brenselG !== undefined) o.state.brenselG = Math.max(0, o.state.brenselG - (f.W / kJg / 1000) * dt);
     if (o.type === 'bunsenbrenner') o.state.flammetype = f.type;
     if (o.type === 'fyrstikk' || o.type === 'treflis') {
       o.state.rest = Math.max(0, o.state.rest - dt / (o.type === 'fyrstikk' ? 15 : 60));

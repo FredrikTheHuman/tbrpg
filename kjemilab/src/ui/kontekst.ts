@@ -7,6 +7,7 @@ import type { Action, EquipmentDef, LabObject, ObjId, WorldEvent } from '../lab/
 import type { Ikon } from './ikoner.ts';
 import type { Innstillinger, Tjenester, UiHendelser } from './tjenester.ts';
 import { formelTekst, kons, stor, tall } from './tekst.ts';
+import { produkter } from './utforsk.ts';
 
 export type PanelId = 'kjemikalier' | 'utstyr' | 'handbok' | 'oppslag' | 'journal';
 
@@ -45,21 +46,25 @@ export interface Kontekst {
   navn(o: LabObject | ObjId): string;
   beholdere(): LabObject[];
   nyId(type: string): ObjId;
+  /** Gjør det som er skrevet, som om brukeren skrev det selv. */
+  skriv(tekst: string): boolean;
   /** Peker et mål: brukeren klikker en beholder i 3D eller i lista. */
   velgMal(tittel: string, kan: (o: LabObject) => boolean, ferdig: (o: LabObject) => void): void;
 }
 
 // ---------------------------------------------------------------- reaksjonslogg
 
-export interface Pagaende { ev: ChemEvent; forst: number; sist: number; ganger: number }
+export interface Pagaende { ev: ChemEvent; forst: number; sist: number; ganger: number; /** Hvorfor fargen skiftet */ hvorfor?: string }
 
+const INGEN: ReadonlySet<string> = new Set();
 /** Husker hvilke reaksjoner som har skjedd hvor, og hva som pågår. */
 export class Reaksjonslogg {
   private per = new Map<ObjId, Map<string, Pagaende>>();
+  private laget = new Map<ObjId, Set<string>>();
   private tid: () => number;
   constructor(tid: () => number) { this.tid = tid; }
   ta(e: WorldEvent): Pagaende | null {
-    if (e.type === 'objekt' && e.hva === 'fjernet') { this.per.delete(e.obj); return null; }
+    if (e.type === 'objekt' && e.hva === 'fjernet') { this.per.delete(e.obj); this.laget.delete(e.obj); return null; }
     if (e.type !== 'kjemi') return null;
     const m = this.per.get(e.obj) ?? new Map<string, Pagaende>();
     this.per.set(e.obj, m);
@@ -67,12 +72,15 @@ export class Reaksjonslogg {
     // Samme reaksjon etter en pause regnes som ny
     const p = g && t - g.sist < 30 ? g : { ev: e.ev, forst: t, sist: t, ganger: 0 };
     p.ev = e.ev; p.sist = t; p.ganger++;
+    if (e.ev.kind === 'reaksjon' || e.ev.kind === 'felling' || e.ev.kind === 'gass') { const s = this.laget.get(e.obj) ?? new Set<string>(); this.laget.set(e.obj, s); for (const f of produkter(e.ev.ligning)) s.add(f); }
     m.set(e.ev.id, p);
     return p;
   }
   for(obj: ObjId): Pagaende[] { return [...(this.per.get(obj)?.values() ?? [])].sort((a, b) => b.sist - a.sist); }
   naa(obj: ObjId, vindu = 4): Pagaende[] { const t = this.tid(); return this.for(obj).filter((p) => t - p.sist <= vindu); }
-  tom(): void { this.per.clear(); }
+  /** Formlene på det som er blitt til i glasset: «Cu²⁺», «AgCl». */
+  nye(obj: ObjId): ReadonlySet<string> { return this.laget.get(obj) ?? INGEN; }
+  tom(obj?: ObjId): void { if (obj) { this.per.delete(obj); this.laget.delete(obj); } else { this.per.clear(); this.laget.clear(); } }
 }
 
 // ---------------------------------------------------------------- farger og navn

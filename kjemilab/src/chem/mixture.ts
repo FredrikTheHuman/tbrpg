@@ -245,7 +245,7 @@ export class Mixture {
         const c = db.metning(i, m.state.T);
         if (V > 0 && n > 1.05 * c * V) {
           if (s.fase === 'g') m.leggInn(i, n - c * V);
-          else { const rest = Math.min((n - c * V) / Math.max(1 - (c * i.Vm) / 1000, 0.05), (950 * V) / i.Vm); m.leggInn(i, rest, undefined, s.fase === 's' ? 'pulver' : undefined); V -= (rest * i.Vm) / 1000; }
+          else { const rest = Math.min((n - c * V) / Math.max(1 - (c * i.Vm) / 1000, 0.05), (950 * V) / i.Vm); m.overskudd(i, rest); V -= (rest * i.Vm) / 1000; }
           n = c * V;
         }
         m.leggInn(i, n, 'løst');
@@ -268,7 +268,7 @@ export class Mixture {
       } else {
         const p = Math.min(100, Math.max(0, r.pst!)), n = p / i.M;
         const c = db.metning(i, m.state.T), lost = i.s.aq!.s ? (loselighetskurve(i.s.aq!.s, m.state.T - 273.15) * (100 - p)) / 100 / i.M : c * 0.001 * (100 - p);
-        if (n > 1.05 * lost) m.leggInn(i, n - lost, undefined, s.fase === 's' ? 'pulver' : undefined);
+        if (n > 1.05 * lost) m.overskudd(i, n - lost);
         m.leggInn(i, n > 1.05 * lost ? lost : n, 'løst');
         m.state.water += (100 - p) / VANN.M;
         const f = r.g !== undefined ? r.g / 100 : mL !== undefined ? mL / (m.volume + m.fastVolum) : (r.mol ?? 0) / (n || 1);
@@ -297,6 +297,12 @@ export class Mixture {
     if (d.fase === 'l' && d.id !== 'H2O' && !d.metallisk && !form) { s.org[d.id] = (s.org[d.id] ?? 0) + n; return; }
     const f = (form && form in FLATE ? form : undefined) ?? d.former[0] ?? (d.fase === 'l' ? 'biter' : 'pulver');
     this.leggFast({ sub: d.id, mol: n, form: f, area: flate(i, f, n * i.M), susp: 0, smeltet: d.fase === 'l' && d.metallisk ? true : undefined });
+  }
+
+  /** Det en for sterk løsning ikke holder på, er finkornet som et bunnfall og løser seg fort når det får noe å løse seg i (jod i kaliumjodid). */
+  private overskudd(i: StoffInfo, n: number): void {
+    if (i.s.fase !== 's') this.leggInn(i, n);
+    else this.leggFast({ sub: i.s.id, mol: n, form: 'pulver', area: flate(i, 'bunnfall', n * i.M), susp: 0 });
   }
 
   /** Vannmengden som gir akkurat volumet V (L) med det som alt er løst. */
@@ -437,22 +443,38 @@ export class Mixture {
       const ev: ChemEvent = { t: this.rt.t, kind: 'reaksjon', id: 'noytralisasjon', navn: 'Nøytralisasjon', type: ['syre-base'], mol, ligning, tekst, forklaring: 'Et proton overføres fra syren til basen. Reaksjonen frigjør varme.' };
       this.rt.meld(ev, mol, undefined, 'noytralisasjon ' + ligning); // karbonat og hydrogenkarbonat tar imot hvert sitt proton
     };
+    const kjerne = (st: Record<string, number>) => Object.keys(st).filter((k) => k !== 'H+').map((k) => k + st[k]).sort().join(), art = (id: string) => this.db.spes.get(id)!, nH = (id: string) => art(id).stoich['H+'] ?? 0;
+    /** Den korresponderende syra eller basen som det er blitt mest av. */
+    const maken = (fra: string): [string, number] => { let til = '', best = 0; for (const id of e.keys()) if (id !== fra && d(id) > best && kjerne(art(id).stoich) === kjerne(art(fra).stoich)) { best = d(id); til = id; } return [til, best]; };
+    const surest = (a.get('H+') ?? 0) >= (b.get('H+') ?? 0) ? a : b;
+    // Indikatorer (omslaget meldes som fargeskifte) og metallioner som danner hydroksidkomplekser, er ikke det vi mener med nøytralisasjon.
+    const utenom = (fra: string, til: string) => Object.keys(art(fra).stoich).some((k) => this.db.indikatorer.has(k) || (k !== 'H+' && this.db.comp.get(k)!.charge > 0 && art(til).h2o !== art(fra).h2o));
+    // Svak syre og svak base: nesten alle protonene går rett fra molekyl til molekyl, og H₃O⁺ og OH⁻ er bare en liten del.
+    const side = (l: Map<string, number>, tegn: number) => {
+      let fra = '', til = '', n = 0;
+      for (const id of l.keys()) if (id !== 'H+' && id !== 'OH-' && -d(id) > n && l.get(id)! > 0.5 * ((a.get(id) ?? 0) + (b.get(id) ?? 0)) && kjerne(art(id).stoich)) { const [t] = maken(id); if (t && tegn * (nH(t) - nH(id)) > 0 && !utenom(id, t)) { fra = id; til = t; n = -d(id); } }
+      return { fra, til, n, z: fra ? Math.abs(nH(til) - nH(fra)) : 0 };
+    };
+    const s = side(surest, -1), q = side(surest === a ? b : a, 1);
+    if (Math.min(s.n * s.z, q.n * q.z) > 3 * Math.max(h, o)) {
+      const f = s.z === q.z ? s.z : 1, st: Record<string, number> = {}, til = (k: string, v: number) => { st[k] = (st[k] ?? 0) + v; };
+      til('aq:' + s.fra, -q.z / f); til('aq:' + s.til, q.z / f); til('aq:' + q.fra, -s.z / f); til('aq:' + q.til, s.z / f);
+      til('H2O', ((art(s.fra).h2o - art(s.til).h2o) * q.z + (art(q.fra).h2o - art(q.til).h2o) * s.z) / f);
+      return legg(lagLigning(st), Math.min(s.n, q.n), `${stor(artsnavn(art(s.fra).navn))} avgir protoner til ${artsnavn(art(q.fra).navn)}.`);
+    }
     if (Math.min(h, o) > 0.5 * Math.max(h, o)) return legg('H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)', Math.min(h, o), 'Syren og basen nøytraliserer hverandre.');
     // Svak syre + OH⁻ eller svak base + H⁺: finn paret som har skiftet mest.
     let fra = '', mx = 0;
     for (const id of e.keys()) { const x = -d(id); if (id !== 'H+' && id !== 'OH-' && x > mx) { mx = x; fra = id; } }
     if (!fra || mx < 0.3 * Math.max(h, o)) return;
-    const sf = this.db.spes.get(fra)!; let til = '', best = 0;
-    if (Object.keys(sf.stoich).some((k) => this.db.indikatorer.has(k))) return; // omslaget meldes som fargeskifte
-    const kjerne = (st: Record<string, number>) => Object.keys(st).filter((k) => k !== 'H+').map((k) => k + st[k]).sort().join();
-    for (const id of e.keys()) if (id !== fra && kjerne(this.db.spes.get(id)!.stoich) === kjerne(sf.stoich) && d(id) > best) { best = d(id); til = id; }
-    if (!til || !kjerne(sf.stoich)) return;
-    const st2 = this.db.spes.get(til)!, dh = (st2.stoich['H+'] ?? 0) - (sf.stoich['H+'] ?? 0), dw = st2.h2o - sf.h2o;
-    // Metallioner som danner hydroksidkomplekser er ikke det vi mener med nøytralisasjon.
-    if (dw !== 0 && Object.keys(sf.stoich).some((k) => k !== 'H+' && this.db.comp.get(k)!.charge > 0)) return;
+    const sf = art(fra);
+    const [til, best] = maken(fra);
+    if (!til || !kjerne(sf.stoich) || utenom(fra, til)) return;
+    const st2 = art(til), dh = (st2.stoich['H+'] ?? 0) - (sf.stoich['H+'] ?? 0), dw = st2.h2o - sf.h2o;
     // Syre og base må komme fra hver sin løsning. Når svovelsyre fortynnes, skifter sulfat og hydrogensulfat plass uten at noe nøytraliseres.
-    const surest = (a.get('H+') ?? 0) >= (b.get('H+') ?? 0) ? a : b;
     if ((((h > o) === (surest === a) ? a : b).get(fra) ?? 0) > 0.5 * ((a.get(fra) ?? 0) + (b.get(fra) ?? 0))) return;
+    // Svovelsyre i en sulfatløsning: syra har alt samme par, så dette er en blanding og ikke en nøytralisasjon.
+    if (h > o && (surest.get(til) ?? 0) > best) return;
     // Korresponderende base til en sterk syre (Cl⁻, NO₃⁻) tar ikke opp protoner i det eleven vil kalle en nøytralisasjon.
     const lgK = (id: string) => this.db.data.species.find((q) => q.id === id)?.logK ?? 0;
     if (h > o && dh > 0 && lgK(til) < lgK(fra)) return;

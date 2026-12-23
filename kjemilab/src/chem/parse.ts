@@ -369,7 +369,7 @@ const FORMORD: [RegExp, Form][] = [
   [/krystall(?:er|en)?$/, 'krystaller'], [/klump(?:er|en)?$/, 'klump'], [/bit(?:er|en)?$/, 'biter'],
 ];
 const BEHOLDER = String.raw`(?:(?:stort?|lite|liten|det|den)\s+)*(?:begerglass|beger|erlenmeyerkolbe|erlenmeyer|rundkolbe|målekolbe|kolbe|reagensrør|reagensglass|målesylinder|måleglass|byrette|dråpetrakt|skilletrakt|petriskål|krystallisasjonsskål|porselensskål|inndampingsskål|skål|digel|urglass|gassflaske|vaskeflaske|sugeflaske|flaske|kalorimeter|u-rør|rør|kar|boks|kopp|glass)(?:et|en|n|a)?(?:\s*(?:nr\.?|nummer)?\s*(?:\d+|[a-f])(?![\wæøå]))?`;
-const FYLL = /(?<![\wæøå(-])(?:av|med|litt|noe|ca\.?|cirka|omtrent|omlag|tilsett|tilsatt|hell|ha|ta|legg|drypp|bland|sammen|på|ved|og|som|er|ferdig|vandig|konsentrasjon(?:en)?|styrke|temperatur|lag|gi|meg|jeg|vil|vær|så|snill|takk|skal|trenger|the|of|løst|oppløst|i|til|en|et|ei|stk\.?|stykker|stykk)(?![\wæøå-])/gi;
+const FYLL = /(?<![\wæøå(-])(?:av|med|litt|noe|ca\.?|cirka|omtrent|omlag|tilsett|tilsatt|hell|ha|ta|legg|drypp|bland|sammen|på|ved|og|som|er|ferdig|vandig|konsentrasjon(?:en)?|styrke|temperatur|lag|gi|meg|jeg|vil|vær|så|snill|takk|skal|trenger|the|of|løst|oppløst|i|til|en|et|ei|stk\.?|stykker|stykk)(?![\wæøå(-])/gi;
 
 /** Leser én mengde og ett stoff ut av teksten. */
 export function tolk(q: string): Tolkning {
@@ -462,6 +462,7 @@ function tolkEn(q: string): Tolkning {
   // Resten er navnet. Et tall uten enhet foran navnet er antall stykker eller en glemt enhet.
   const raa = t.replace(/\s+/g, ' ').trim();
   let navn = t.replace(FYLL, ' ').replace(/(^|\s)[.,:;-]+(?=\s|$)/g, ' ').replace(/[\s,.:]+$/g, '').replace(/^[\s,.:]+/, '').replace(/\s+/g, ' ').trim();
+  if (!/[a-zæøå]/i.test(navn) && (/(?<![\wæøå])Ca(?![\wæøå.])/.test(t) || /^\s*ca\s*$/i.test(q))) navn = 'Ca'; // «5 g Ca» er kalsium, ikke cirka
   let losTall: number | undefined;
   const harMengde = () => k.mL !== undefined || k.g !== undefined || k.mol !== undefined || k.drops !== undefined || k.cm !== undefined || k.stk !== undefined || skje !== undefined;
   if ((m = navn.match(/^(\d+(?:[.,]\d+)?)\s+(?=[a-zæøåA-Z])(.*)$/)) && !(sok(navn, 1)[0]?.poeng > 985)) { losTall = les(m[1]); navn = m[2]; }
@@ -521,6 +522,7 @@ function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff
   const brukt = (t: Treff[], n: string) => (t[0]?.poeng > 985 && t[0].via && (/^[A-Z]{3,}$/.test(t[0].via) || !/\d|^[A-Z][a-z]?[A-Z(]/.test(t[0].via)) && normaliser(t[0].via) !== normaliser(t[0].stoff.formula) && normaliser(t[0].via) === normaliser(n) ? t[0].via : undefined);
   const toerr = /(?<![\wæøå])vannfritt?(?![\wæøå])/i.test(navn);
   if (toerr) navn = navn.replace(/(?<![\wæøå])vannfritt?(?![\wæøå])/i, '').trim();
+  if (/^co\(oh\)[23]$/.test(navn)) navn = 'Co(OH)' + navn.slice(-1); // ikke (COOH)₂
   let treff = sok(navn, 12), form: Form | undefined, som: Skjema['som'];
   const lav = navn.toLowerCase(), beste = () => treff[0]?.poeng ?? 0;
   // «3 dråper stivelse» er flasken med stivelsesløsning når den finnes

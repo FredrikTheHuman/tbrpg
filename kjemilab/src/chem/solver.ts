@@ -185,7 +185,7 @@ export class System {
 
   private oppdaterK(T: number): void {
     if (T === this.lnKT) return;
-    const f = (1000 / R) * (1 / T0 - 1 / T);
+    const f = (1000 / R) * (1 / T0 - 1 / Math.max(T, 263.15)); // under −10 °C finnes det knapt målinger, og ΔH gjelder ikke så langt ut
     for (let s = this.nc; s < this.ns; s++) this.lnK[s] = this.logK[s] * LN10 + this.dH[s] * f;
     this.lnKT = T;
   }
@@ -255,6 +255,9 @@ export class System {
     if (los) for (let s = this.nc; s < this.ns; s++) H += los.n[s] * this.dH[s];
     return { H, Cp };
   }
+
+  /** Uten vann og syre finnes det ingen protoner å bytte: et rent amin er verken ammoniumion eller hydroksid. */
+  private bytterH(s: number): boolean { for (let k = this.start[s]; k < this.start[s + 1]; k++) if (this.kol[k] === 0) return true; return false; }
 
   ny(): Losning {
     return { x: new Float64Array(this.nc).fill(NaN), n: new Float64Array(this.ns), lg: new Float64Array(this.ns), I: 0, aw: 1, nw: 0, V: 0, iter: 0, ok: false, hal: 0 };
@@ -335,7 +338,7 @@ export class System {
         let e = lnK[s] - g + lnV + this.hal[s] * hal - this.vut[s] * Math.max(lnaw, LNAW_MIN) + apr * this.zCl[s];
         if (this.h2o[s] !== 0) e += this.h2o[s] * lnaw;
         for (let k = start[s]; k < start[s + 1]; k++) e += nu[k] * x[kol[k]];
-        if (utenH && s === 0) e = -800;
+        if (utenH && this.bytterH(s)) e = -800;
         const ns_ = (n[s] = Math.exp(e > 200 ? 200 : e));
         nyI += zz * zz * ns_; sumN += ns_; bundet += this.h2o[s] * ns_;
         for (let k = start[s]; k < start[s + 1]; k++) { const v = nu[k] * ns_; if (v > 0) P[kol[k]] += v; else N[kol[k]] -= v; }
@@ -436,7 +439,7 @@ export class System {
       for (let s = 0; s < ns; s++) {
         let e = lnK[s] - L.lg[s] + lnV + this.h2o[s] * lnaw + this.hal[s] * L.hal - this.vut[s] * Math.max(lnaw, LNAW_MIN) + apr * this.zCl[s];
         for (let k = start[s]; k < start[s + 1]; k++) e += nu[k] * y[kol[k]];
-        n[s] = Math.exp(Math.min(e, 100)); f += n[s];
+        n[s] = utenH && this.bytterH(s) ? 0 : Math.exp(Math.min(e, 100)); f += n[s];
       }
       for (let i = 0; i < nc; i++) f -= T[i] * y[i];
       return f;

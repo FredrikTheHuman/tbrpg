@@ -4,7 +4,7 @@ import { CATALOG, norm, sokUtstyr } from '../lab/catalog.ts';
 import type { Substance } from '../chem/types.ts';
 import type { EquipmentDef, LabObject } from '../lab/types.ts';
 import { alias, finnObjekt, iSetning, liten, type TolkKontekst } from './finn.ts';
-import { halvferdig, tolkKommando } from './kommandotolk.ts';
+import { halvferdig, tolkKommando, type Kommando } from './kommandotolk.ts';
 import { medMengde } from './kommandoplan.ts';
 
 export interface Forslag {
@@ -102,6 +102,12 @@ function passer(verb: string, k: TolkKontekst, foran: string): (o: LabObject) =>
   }
 }
 
+/** Tolkingen av det som står i feltet nå. Er siste ord halvskrevet og må gjettes, gjelder det øverste forslaget, så feltet og lista er enige. */
+export function tolkMedForslag(tekst: string, k: TolkKontekst, forslag: readonly Forslag[]): Kommando {
+  const c = tolkKommando(tekst, k), f = forslag[0];
+  return c.slag === 'tilsett' && !c.flere && /^Leste «/.test(c.tolkning.advarsel ?? '') && f?.slag === 'stoff' && f.tekst.toLowerCase().startsWith(tekst.trim().toLowerCase()) ? tolkKommando(f.tekst, k) : c;
+}
+
 export function lagForslag(tekst: string, k: TolkKontekst, historie: readonly string[] = []): Forslag[] {
   const t = tekst.replace(/^\s+/, ''), ren = t.trim(), ut: Kand[] = [];
   if (!ren) return [];
@@ -139,7 +145,7 @@ export function lagForslag(tekst: string, k: TolkKontekst, historie: readonly st
     const n = normaliser(q); if (n.length > 2 && !foran) for (const f of k.forsok ?? []) { const a = normaliser(f.tittel); if (a.startsWith(n) || f.id.replace(/-/g, '').startsWith(n) || f.tittel.toLowerCase().split(/[\s:,–-]+/).some((o) => normaliser(o).startsWith(n))) legg({ slag: 'forsok', tekst: `forsøk ${f.tittel}`, vis: f.tittel, kjor: true, p: a.startsWith(n) ? 1250 : 1050 }); }
   }
   // Ferdig setning uten sted: hvor skal det?
-  const c = d.fra > 0 && q ? tolkKommando(ren, k) : null, hel = (s: Substance) => [s.navn, s.id, s.formula, ...s.trivial].some((x) => normaliser(x) === normaliser(q)) || LOSNING.includes(q.toLowerCase());
+  const c = d.fra > 0 && q ? tolkKommando(ren, k) : null, hel = (s: Substance) => s.id === q || s.formula === q || [s.navn, ...s.trivial].some((x) => normaliser(x) === normaliser(q)) || LOSNING.includes(q.toLowerCase());
   if (c?.slag === 'tilsett' && c.tolkning.reagens && !c.mal && !c.nyttMal && /\d/.test(foran) && q.length > 1 && hel(c.tolkning.stoff!)) { const g = paaBenken('', k, (o) => !!o.mix && !/flaske|trakt/.test(o.type)); g.slice(0, 2).forEach((o, i) => legg({ slag: 'objekt', objekt: o.objekt, tekst: `${ren} i ${o.vis}`, vis: `${ren} i ${o.vis}`, kjor: true, p: 2600 - i })); }
   return avslutt(ut, lav, k);
 }

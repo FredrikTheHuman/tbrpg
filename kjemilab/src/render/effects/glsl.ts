@@ -66,7 +66,7 @@ void main(){
 /** Rammen rundt et strålefulgt volum. `kropp` definerer vec4 volum(ro, rd, t0, t1, jitter). */
 export const volumFrag = (kropp: string) => /* glsl */ `
 uniform vec3 uKam, uFrem, uBMin, uBMaks;
-uniform float uTid;
+uniform float uTid, uStegF, uStegN;
 varying vec3 vL;
 ${FELLES}
 /* Skjæring stråle–sylinder om y-aksen. Returnerer tomt intervall ved bom. */

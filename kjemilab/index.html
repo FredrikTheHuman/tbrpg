@@ -20,6 +20,8 @@ input,textarea,select,.hefte,[contenteditable]{-webkit-user-select:text;user-sel
 #lasting p{margin:0;min-height:1.4em}
 #lasting .ror{width:min(320px,74vw);height:12px;border-radius:7px;border:1.5px solid #4d4a43;background:rgb(255 255 255 / .35);overflow:hidden}
 #lasting .ror i{display:block;height:100%;width:0;background:linear-gradient(#3d92cc,#1f689f);border-radius:0 6px 6px 0;transition:width .35s}
+#mistet{position:fixed;inset:auto 0 24px;z-index:9;margin:auto;width:fit-content;max-width:min(460px,86vw);padding:12px 18px;border-radius:12px;background:#26241f;color:#f6f1e7;font:500 15px/1.4 'Schibsted Grotesk Variable',system-ui,sans-serif}
+#mistet[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){#lasting,#lasting .ror i{transition:none}}
 </style>
 </head>
@@ -27,6 +29,7 @@ input,textarea,select,.hefte,[contenteditable]{-webkit-user-select:text;user-sel
 <canvas id="lab" aria-label="Laboratoriebenken i 3D. Alt kan også gjøres fra panelene."></canvas>
 <div id="app"></div>
 <div id="lasting"><h1>Kjemilab</h1><div class="ror" role="progressbar" aria-label="Laster" aria-valuemin="0" aria-valuemax="100"><i></i></div><p role="status">Henter laboratoriet</p></div>
+<div id="mistet" role="status" hidden>Skjermkortet mistet bildet. Det hentes fram igjen, og ingenting på benken er borte.</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

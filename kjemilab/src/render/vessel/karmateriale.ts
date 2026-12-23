@@ -14,9 +14,11 @@ const TOMT = new DataTexture(new Uint8Array(4), 1, 1); TOMT.needsUpdate = true;
 /** Steg i strålesporingen. Settes av kvalitetsnivået. */
 export interface Steg { sprett: number; ut: number; ting: number; flate: number; sky: number; /** Bølgefeltet: ruter langs siden og korteste bølge ξ = kR. */ felt: number; xi: number; /** Stråler per piksel der lyset bøyes brått. */ prover: number; }
 export const STEG = { v: { sprett: 8, ut: 9, ting: 9, flate: 7, sky: 9, felt: 64, xi: 36, prover: 4 } as Steg };
-const alle = new Set<ShaderMaterial>();
-const definer = (m: ShaderMaterial) => { const s = STEG.v; Object.assign(m.defines, { SPRETT: s.sprett, UTSTEG: s.ut, TINGSTEG: s.ting, FLATESTEG: s.flate, SKYSTEG: s.sky, PROVER: s.prover }); m.needsUpdate = true; };
-export function settSteg(s: Steg) { if (JSON.stringify(s) === JSON.stringify(STEG.v)) return; STEG.v = s; alle.forEach(definer); }
+/** Stegene er uniforms, ikke konstanter i programmet, så kvaliteten kan endres midt i et forsøk uten at noe kompileres på nytt. */
+const STEGU = { uStegA: { value: new Vector3() }, uStegB: { value: new Vector3() } };
+const STEGDEF = { SPRETT: 'uStegA.x', UTSTEG: 'uStegA.y', TINGSTEG: 'uStegA.z', FLATESTEG: 'uStegB.x', SKYSTEG: 'uStegB.y', PROVER: 'uStegB.z' };
+export function settSteg(s: Steg) { STEG.v = s; STEGU.uStegA.value.set(s.sprett, s.ut, s.ting); STEGU.uStegB.value.set(s.flate, s.sky, s.prover); }
+settSteg(STEG.v);
 
 export const vek4 = (n: number) => Array.from({ length: n }, () => new Vector4());
 export const vek3 = (n: number) => Array.from({ length: n }, () => new Vector3());
@@ -37,7 +39,7 @@ export type KjerneUniforms = ReturnType<typeof kjerneUniforms>;
 export function karMateriale(p: GlassProfile, kjerne: KjerneUniforms) {
   const t = tomtTrykk(), opak = p.material === 'porselen' || p.material === 'isopor' || p.material === 'metall' || p.material === 'plast';
   const u = {
-    ...kjerne, ...FELLES, uStoy: fxUniforms().uStoy as IUniform,
+    ...kjerne, ...FELLES, ...STEGU, uStoy: fxUniforms().uStoy as IUniform,
     uTid: { value: 0 }, uL2W: { value: new Matrix4() }, uRot: { value: new Matrix3() }, uInnhold: { value: 0 }, uInnY: { value: new Vector2(0, 100) }, ...kroppUniforms(),
     uSpr: { value: vek4(3) }, uEmi: { value: vek3(3) }, uPl: { value: vek4(6) }, uPlF: { value: vek3(6) }, uNP: { value: 0 },
     uGass: { value: new Vector4() }, uDamp: { value: 0 }, uDugg: { value: 0 }, uBolge: { value: 0 }, uFilm: { value: TOMT as Texture }, uFilmK: { value: new Vector2(0, FILMPUNKTER) },
@@ -46,13 +48,12 @@ export function karMateriale(p: GlassProfile, kjerne: KjerneUniforms) {
     uTrykk: { value: t.tekstur }, uTrykkR: { value: t.omrade }, uTrykkPix: { value: t.pix }, uEtikett: { value: t.tekstur }, uEtikettR: { value: t.omrade }, uHarEtikett: { value: 0 },
     uKeram: { value: p.material === 'metall' ? new Vector3(0.35, 0.36, 0.38) : new Vector3(0.83, 0.82, 0.79) }, uKeramLod: { value: 1.2 }, uGlod: { value: new Vector3() },
   };
-  const defines: Record<string, unknown> = { MAKS_SEG };
+  const defines: Record<string, unknown> = { MAKS_SEG, ...STEGDEF };
   if (p.form?.type === 'kasse') defines.KASSE = 1;
   if (p.form?.type === 'u') defines.UROR = 1;
   if (opak) defines.OPAK = 1;
   if (p.material === 'isopor') defines.ISOPOR = 1;
   const m = new ShaderMaterial({ vertexShader: VERTEKS, fragmentShader: FRAGMENT, uniforms: u as unknown as Record<string, IUniform>, defines, blending: NoBlending, toneMapped: false });
-  definer(m); alle.add(m); m.addEventListener('dispose', () => alle.delete(m));
   return { m, u, opak };
 }
 export type KarUniforms = ReturnType<typeof karMateriale>['u'];

@@ -60,7 +60,8 @@ Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksport
 | drapeteller | Dråpeteller | spiss |
 | pipette | Helpipette med pipettefyller (10, 25 mL) | spiss |
 | sproyteflaske | Sprøyteflaske med destillert vann | spiss |
-| fyrstikk, treflis, lighter | Fyrstikk, Treflis, Lighter | flamme, grep |
+| fyrstikk, treflis | Fyrstikk, Treflis | flamme, grep |
+| lighter | Lighter | flamme, grep, slange |
 | flammetrad | Platinatråd for flammetest | spiss, grep |
 | lakmuspapir, phpapir | Lakmuspapir (rødt/blått), Universalindikatorpapir | spiss |
 | kromatografipapir, tlcplate | Kromatografipapir, TLC-plate | bunn, topp |
@@ -179,6 +180,50 @@ const b = makeKrok(krokbane(w, id), farge); b.klemme;       // bøylen under en 
 - Røyk (`royk`) og lyd (`lyd`, `hz`) lages av scenen.
 
 Tilstandsfelt lagt til i strømkontrollen: `byttet` og `rorgass` (Hofmann-apparat med byttede poler og hvilken gass hvert rør har), `masse0` (`{sub, g}`) og `taert` (elektrode som er løst opp).
+
+## Ekstrautstyr (`utstyr-ekstra.glb`)
+Labverden: `src/lab/catalog-ekstra.ts`. Modeller: `public/assets/utstyr-ekstra.glb` (egen fil, pakket med meshopt, lastes når noe herfra tas fram). Ankere: `src/lab/anchors-ekstra.ts`.
+Bygges med `tools/blender/utstyr.py --sett ekstra`, som ikke rører de andre pakkene. Oppførsel: `src/render/equipment-ekstra.ts`.
+
+| modell / id | navn | størrelser eller spor | ankere |
+|---|---|---|---|
+| smeltepunktapparat | Smeltepunktapparat | sporene `ror1`, `ror2`, `ror3` tar kapillarrør | ror1, ror2, ror3, lupe, display, start |
+| kapillarror | Kapillarrør | 100 mm, 1,06 mm² innvendig, rommer 0,1 mL | bunn, grep |
+| vannplante | Kvist av hornblad, 7 cm og 1,0 g | går ned i reagensrør og beger med snittflaten opp | boble, bunn, grep |
+| foliehylse | Hylse av aluminiumsfolie | settes i sporet `hylse` på et reagensrør på 16 × 160 mm | bunn, grep |
+| plantelampe | Plantelampe, 18 W hvit LED | – | lys, bryter, dimmer |
+| matholder | Nål i kork på folieskål | sporet `naal` tar mat | naal, flamme, grep |
+| mat | Mat å brenne | `cashewnott` (halv, 0,5 g), `peanott` (0,65 g), `potetgull` (1,7 g), `knekkebrod` (1,6 g) | feste, flamme, grep |
+| dryppebrett | Dryppebrett med 12 brønner | hver brønn er en egen beholder, se under | bronn1, bronn12, topp |
+| metallstrimmel | Metallstrimmel med to kontakter | metallene fra `elektrode`, i `state.sub` | a, b, strimmel |
+| torkeskap | Tørkeskap 40–200 °C | sporene `hylle1`, `hylle2` | display, hylle1, hylle2, dor, foler |
+| eksikkator | Eksikkator med silikagel | sporet `plate` | plate, lokk |
+| analysevekt | Analysevekt 0,001 g, 220 g | sporet `skal` | display, tara, skal, dor |
+| tlclokk | Lokket på `tlckammer` | tegnes av kammeret | knott |
+
+`tlckammer` er et glass med profil og sporet `i`. `uvlampe` har fått bølgelengden 254 nm og sporet `under` til en TLC-plate. `lighter` har fått festepunktet `slange`.
+
+**Brønnene.** Når `dryppebrett` tas fram, lager labverdenen også `<id>_1` til `<id>_12` (type `dryppbronn`, 1 mL), nummerert fra venstre med bakerste rad først. De er vanlige beholdere:
+`{ a: 'tilsett', til: 'brett_3', hva: … }`. De sitter fast (`World.sitterFast`), flyttes og ryddes bort sammen med brettet, og er ikke med i utstyrslista.
+
+### Feltene grafikken leser, og hva motoren må fylle
+«Styres» settes av brukeren i panelet. «Må fylles» er det **ingen** som regner ut ennå. Uten verdi står utstyret stille på startverdien, og ingenting stopper opp.
+
+| id | styres | må fylles av motoren |
+|---|---|---|
+| **smeltepunktapparat** | `pa`, `start` (30–300 °C), `fart` (tekst: `'1'`, `'2'`, `'5'`, `'10'` °C per minutt), `kjor` | `T` (°C, vises med én desimal). Tenkt gang: raskt til `start`, vent der til `kjor`, så `fart`. Kapillarrørene i `ror1`–`ror3` må få samme temperatur |
+| **kapillarror** | – | Helst ingenting eget: lupa og røret leser innholdet (`Mixture`). Høyden er samlet volum / 0,0106 cm², og smeltet andel er væskevolum / samlet volum. Feltene `mm` (høyde), `smelt` 0–1 og `farge` (`'#rrggbb'` eller lineær `[r, g, b]`) går foran innholdet. `tilstand` kan være `'fast'`, `'fuktig'`, `'halv'` eller `'smeltet'` og brukes når `smelt` mangler. Stoffet ser fuktig ut for `smelt` mellom 0,004 og 0,35, og er helt klart fra 0,97 |
+| **vannplante** | – | `bobler` (antall per minutt, 0–240) og `helse` (1 = frisk, 0 = brun). Boblene vises bare når ankeret `boble` er under vannflaten. O₂, CO₂ og pH hører til i `Mixture` i røret |
+| **plantelampe** | `pa`, `lysstyrke` 0,05–1, `retning` `'hoyre'` eller `'venstre'` | Lyset på en ting: `plantelys(w, id)` i `src/lab/plantelys.ts`, i µmol fotoner/m² s. Avtar med avstanden, er 0 bak foliehylse og er skilt fra UV-feltet `lys`. Med full styrke gir den rundt 350 i et rør 20 cm unna. 2,5 µmol/J er et anslag. N28 regner 600–700 som metning. Glass og vann imellom demper ikke lyset i denne funksjonen |
+| **foliehylse** | – | ingen felt. Den er barn i sporet `hylse` |
+| **mat** | `tent` | `brenselG` (brennbart igjen, g; starter på masse − rest), `glor` (glør uten flamme), og `tent: false` når den er brent ut. Bruning og forkulling følger `brenselG / brennbart(storrelse)`; `rest` 1 → 0 går foran. `brensel` er sorten. **`BRENSEL` i `src/lab/heat.ts` mangler sortene**, så maten brenner nå med en standardflamme på 40 W og blir aldri brukt opp |
+| **metallstrimmel** | `sub` | `I`, `U`, `T` (gløder fra ca. 520 °C). `LAG` i `src/lab/strom-komponenter.ts` mangler typen, så den leder ikke ennå. Mellom kontaktene: 67 mm, tverrsnitt 15 mm² |
+| **torkeskap** | `pa`, `mal` (40–200 °C), `dor` | `T` (°C). Det som står på hyllene, må varmes og tørke mot `T` |
+| **eksikkator** | `lokk` | `torkemiddel` 1 → 0 (oransje → grønn). Krystallvann og fukt i det som står på plata |
+| **analysevekt** | `dor`, knappen «Nullstill» | avlesning med 3 desimaler i g, eller `vis` (g), og `tara`. `src/lab/instruments.ts` kjenner ikke typen ennå, så den viser 0,000. Når døra er åpen, vises ikke tegnet for stabil verdi |
+| **tlckammer** | `lokk` | metning med damp, om det trengs |
+| **uvlampe** | `pa`, `nm` `'254'` eller `'365'` | Ingenting nytt. Grafikken lar `tlcplate` lyse grønt bare under 254 nm, i sporet `under` eller nær lampa på benken, og tegner flekker med `uv: true` som mørke der. `instruments.ts` viser fortsatt slike flekker for en hvilken som helst UV-lampe nærmere enn 0,35 m, også 365 nm |
+| **lighter** | `gass` (slipper gass uten flamme) | gass gjennom slangen: `tubes[].mLs`. `koble` med `med: 'slange'` går fra lighteren til en beholder, en gassprøyte eller en gummipropp. Lighteren har verken `brensel` eller gassmengde |
 
 ### Glass i glass, bad og prøver
 | Hvor | hva grafikken og UI-et leser |

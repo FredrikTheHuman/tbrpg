@@ -10,18 +10,23 @@ import { hoydeAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
 import type { LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
 import { utsnitt, type KameraHandling } from '../handbook/runner.ts';
-import { Soel } from './effects/index.ts';
+import { MODELL_INFO } from '../lab/anchors.ts';
+import { FX, Soel } from './effects/index.ts';
 import { loadEquipment, type UtstyrInstans, type UtstyrKatalog } from './equipment.ts';
 import { Lyd } from './lyd.ts';
 import { Pipeline, type Kvalitetsvalg } from './pipeline.ts';
+import { erProgramvare, NIVAER } from './quality.ts';
 import { loadRoom, type Rom, type RomModus } from './room.ts';
 import { klem, Lyspool, type Ctx } from './scene/felles.ts';
 import { Handlinger } from './scene/handlinger.ts';
 import { finnInnhold } from './scene/innhold.ts';
 import { Kabler } from './scene/kabler.ts';
 import { Kamerastyring, type Fritt } from './scene/kamera.ts';
+import { Oppvarming } from './scene/oppvarming.ts';
 import { Peker, type Pekemottaker } from './scene/pek.ts';
+import { sjekksum, utenom } from './scene/ro.ts';
 import { Ting } from './scene/ting.ts';
+import { FELLES } from './vessel/omgivelse.ts';
 import { VesselView } from './vessel/VesselView.ts';
 
 export interface SceneValg { kvalitet?: Kvalitetsvalg; modus?: RomModus; lyd?: Lyd }
@@ -42,24 +47,26 @@ export class LabScene {
 
   static async last(lerret: HTMLCanvasElement, world: World, v: SceneValg & { framdrift?: (andel: number, hva: string) => void } = {}): Promise<LabScene> {
     const pl = new Pipeline(lerret, v.kvalitet ?? 'auto'); let ferdig = 0; const meld = (d: number, t: string) => v.framdrift?.((ferdig += d), t);
-    const [rom, kat] = await Promise.all([loadRoom(pl.renderer, { speil: pl.niva !== 'lav', skyggekvalitet: pl.niva === 'lav' ? 6 : 8 }).then((r) => { meld(0.5, 'Laboratoriet er på plass'); return r; }), loadEquipment({ rot: import.meta.env.BASE_URL + 'assets/', renderer: pl.renderer }).then((k) => { meld(0.3, 'Utstyret er på plass'); return k; })]);
+    const [rom, kat] = await Promise.all([loadRoom(pl.renderer, { speil: NIVAER[pl.niva].speil, skyggekvalitet: NIVAER[pl.niva].skyggeretninger }).then((r) => { meld(0.5, 'Laboratoriet er på plass'); return r; }), loadEquipment({ rot: import.meta.env.BASE_URL + 'assets/', renderer: pl.renderer }).then((k) => { meld(0.3, 'Utstyret er på plass'); return k; })]);
     return new LabScene(pl, rom, kat, world, v);
   }
 
   private constructor(pl: Pipeline, readonly rom: Rom, readonly kat: UtstyrKatalog, readonly world: World, v: SceneValg) {
     this.pl = pl; this.lyd = v.lyd ?? new Lyd(); const s = pl.scene, k = pl.kamera; this.kam = new Kamerastyring(k); const lys = new Lyspool(3); this.benk.name = 'benk'; s.add(rom.group, rom.nokkellys, lys.gruppe, this.benk); s.environment = rom.env; rom.benkSkygge.sett(this.benk);
-    const self = this; this.c = { world, scene: this.benk as Object3D as Scene, kat, kamera: k, ting: this.ting, lys, lyd: this.lyd, get enkel() { return self.pl.niva === 'lav'; }, pan: (p) => klem(_v.copy(p).project(k).x * 0.7, -1, 1) } as Ctx;
+    const self = this; this.c = { world, scene: this.benk as Object3D as Scene, kat, kamera: k, ting: this.ting, lys, lyd: this.lyd, get enkel() { return self.pl.niva === 'lav' || self.pl.niva === 'enklest'; }, pan: (p) => klem(_v.copy(p).project(k).x * 0.7, -1, 1) } as Ctx;
     if (v.modus && v.modus !== rom.modus) rom.setMode(v.modus, 0); this.settOmgivelse();
     this.kabler = new Kabler(this.c); this.handlinger = new Handlinger(this.c);
     this.peker = new Peker(this.c, this.kabler, this.kam, pl.canvas, { velg: (i) => this.mottaker.velg(i), pek: (i, x, y) => this.mottaker.pek(i, x, y), valgt: () => this.mottaker.valgt(), mal: () => this.mottaker.mal(), laast: () => this.mottaker.laast() }); this.peker.vedFokus = (id) => this.fokusTil(id);
-    this.meldAv = world.on((e) => this.hendelse(e)); this.obs = new ResizeObserver(() => this.storrelse()); this.obs.observe(pl.canvas); this.storrelse(); this.fokusTil('benk'); this.kam.straks(); pl.vedGjenoppretting.push(() => this.settOmgivelse());
+    this.meldAv = world.on((e) => this.hendelse(e)); this.obs = new ResizeObserver(() => this.storrelse()); this.obs.observe(pl.canvas); this.storrelse(); this.fokusTil('benk'); this.kam.straks(); pl.vedGjenoppretting.push(() => { rom.gjenopprett(); this.settOmgivelse(); for (const t of this.ting.values()) t.view?.skygge?.forfra(); this.sum = ''; }); pl.vedNiva = () => this.nyttNiva(); this.nyttNiva(); utenom(...Object.values(FX), ...Object.values(FELLES));
   }
 
   // ---------------------------------------------------------------- rom, kvalitet og kamera
 
   private settOmgivelse() { const r = this.rom; this.pl.innstilling.eksponering = r.eksponering; this.pl.setOmgivelse(r.envKilder[r.modus], { opptak: OPPTAK, boks: BOKS, benk: [-1.1, 1.1, -0.42, 0.38], benkfarge: BENKFARGE }); }
   settModus(m: RomModus, overgang = 1.4) { if (m === this.rom.modus) return; this.rom.setMode(m, overgang); this.settOmgivelse(); }
-  settKvalitet(k: Kvalitetsvalg) { this.pl.setQuality(k); this.rom.speiling = this.pl.niva !== 'lav'; this.storrelse(); }
+  settKvalitet(k: Kvalitetsvalg) { this.pl.setQuality(k); this.storrelse(); }
+  /** «auto» eller brukeren har byttet kvalitet. */
+  private nyttNiva() { const q = NIVAER[this.pl.niva], b = this.rom.benkSkygge; this.rom.speiling = q.speil; if (b.n !== q.skyggeretninger) { b.n = q.skyggeretninger; b.endret(); } this.sum = ''; }
   storrelse() { const l = this.pl.canvas; if (!l.clientWidth) return; this.kam.storrelse(l.clientWidth, l.clientHeight); this.pl.resize(); }
   /** Delen av bildet panelene dekker, i CSS-piksler. */
   settFritt(f: Fritt) { this.kam.settFritt(f, false); this.nyttFritt = f; }
@@ -136,15 +143,36 @@ export class LabScene {
     const v = this.mottaker.valgt(), t = v ? this.ting.get(v) : undefined; this.pl.valgt = t && !w.erOpptatt(t.id) ? (t.view ? [t.view.mesh] : t.inst!.pick) : [];
   }
   /** Rommet bak benken blir mykt, mest på nært hold. Det man arbeider med, er alltid skarpt. */
-  private fokus() { const I = this.pl.innstilling, r = this.kam.naa.r; I.fokus = r; I.band = 0.2 + r * 0.28; I.dof = this.pl.niva === 'lav' ? 0 : klem(8 / Math.max(0.3, r), 7, 20); }
+  private fokus() { const I = this.pl.innstilling, r = this.kam.naa.r; I.fokus = r; I.band = 0.2 + r * 0.28; I.dof = !NIVAER[this.pl.niva].dof ? 0 : klem(8 / Math.max(0.3, r), 7, 20); }
   private sol(dt: number) {
     const S = this.world.sol; while (this.soel.length > S.length) { const s = this.soel.pop()!.s; s.object.removeFromParent(); s.dispose(); }
     S.forEach((x, i) => { let s = this.soel[i]; if (!s) { s = { s: new Soel(i * 3 + 1), mL: 0 }; this.soel.push(s); this.benk.add(s.s.object); } s.s.object.position.set(x.pos[0], 0, x.pos[2]); s.s.update(dt, { mL: Math.min(60, x.mL), sigma: x.farge.map((f) => Math.min(8, -Math.log(klem(f, 0.001, 0.999)) / 0.4)) as [number, number, number] }); });
   }
-  tegn(dt: number) { this.pl.render(dt); }
-  async varmOpp() { this.oppdater(1 / 60); await this.pl.varmOpp(); this.tegn(1 / 60); }
+  private sum = ''; private still = 0; private sekund = 0;
+  /** Tegner bildet hvis noe har endret seg siden sist. `tving` tegner uansett. Gir sann når det ble tegnet. */
+  tegn(dt: number, tving = false): boolean {
+    const pl = this.pl, k = pl.kamera, I = pl.innstilling, b = this.rom.benkSkygge; if (pl.borte) return false;
+    _v.copy(this.rom.klokke).project(k); if (Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 && _v.z < 1) this.sekund = Math.floor(Date.now() / 1000);
+    const s = sjekksum(pl.renderer, [this.benk, this.c.lys.gruppe], k, [I.eksponering, I.dof, I.fokus, I.band, pl.canvas.width, pl.canvas.height, this.sekund, this.rom.nokkellys.intensity, pl.valgt.length, ...pl.valgt.map((o) => o.id)]);
+    if (s !== this.sum) { this.sum = s; this.still = 0; } else this.still++;
+    if (!tving && this.still > 2 && !pl.uferdig && !b.aktiv) { pl.opphold(); return false; }
+    pl.renderer.shadowMap.autoUpdate = false; if (this.still < 3 || b.aktiv) pl.renderer.shadowMap.needsUpdate = true;
+    pl.render(dt); return true;
+  }
+  private varmer: Oppvarming | null = null;
+  /** Kompilerer alt på forhånd. Det som bare trengs i enkelte forsøk, hentes og varmes opp etterpå med `ettertenn`. */
+  async varmOpp(alt = false) {
+    this.oppdater(1 / 60); if (!alt && erProgramvare(this.pl.renderer.getContext() as WebGL2RenderingContext)) { this.tegn(1 / 60, true); return; } // uten skjermkort koster hvert program sekunder
+    const v = (this.varmer = new Oppvarming(this.pl, this.kat, this.benk, this.rom.benkSkygge)); await this.pl.varmOpp(); await v.grunn(); await v.utstyr(this.modeller(undefined)); this.tegn(1 / 60, true);
+  }
+  private modeller(fil: string | undefined) { return this.kat.modeller.filter((m) => MODELL_INFO[m]?.fil === fil); }
+  /** Henter modellfilene som lastes ved behov, mens ingenting annet skjer, så utstyret er klart når det tas fram. */
+  async ettertenn() {
+    if (!this.varmer) return;
+    for (const fil of new Set(Object.values(MODELL_INFO).map((i) => i.fil).filter((f): f is string => !!f))) try { await this.kat.hent(fil); await new Promise<void>((r) => ('requestIdleCallback' in globalThis ? requestIdleCallback(() => r(), { timeout: 4000 }) : setTimeout(r, 500))); await this.varmer?.utstyr(this.modeller(fil)); } catch { /* hentes på nytt når noe derfra tas fram */ }
+  }
 
   /** Rammen rundt objektene på skjermen, i CSS-piksler. Til tester og skjermbilder. */
   ramme(id: ObjId) { const t = this.ting.get(id); if (!t) return null; const b = new Box3(); for (const m of t.view ? [t.view.mesh] : t.inst!.pick) if (!(m as { isInstancedMesh?: boolean }).isInstancedMesh) b.expandByObject(m, true); const l = this.pl.canvas.getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < 8; i++) { _v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(this.pl.kamera); const x = l.left + (_v.x * 0.5 + 0.5) * l.width, y = l.top + (0.5 - _v.y * 0.5) * l.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x: x0, y: y0, b: x1 - x0, h: y1 - y0 }; }
-  dispose() { this.meldAv(); this.obs.disconnect(); this.peker.dispose(); this.handlinger.dispose(); for (const t of this.ting.values()) t.dispose(); this.rom.dispose(); this.kat.dispose(); this.lyd.dispose(); this.pl.dispose(); }
+  dispose() { this.meldAv(); this.obs.disconnect(); this.peker.dispose(); this.handlinger.dispose(); for (const t of this.ting.values()) t.dispose(); this.varmer?.dispose(); this.rom.dispose(); this.kat.dispose(); this.lyd.dispose(); this.pl.dispose(); }
 }

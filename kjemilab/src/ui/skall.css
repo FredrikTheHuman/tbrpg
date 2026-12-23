@@ -1,5 +1,5 @@
 /* Skallet: skinne, panel, inspektør, topp, kommandolinje, varsler. Mobil: alt blir ark fra bunnen. */
-.kl { --kant: 12px; --skinne: 76px; --v: calc(var(--kant) + var(--skinne)); --hoyre: 0px; --inspektor: 316px; --hode: 46px; }
+.kl { --kant: 12px; --skinne: 88px; --v: calc(var(--kant) + var(--skinne)); --hoyre: 0px; --inspektor: 316px; --hode: 46px; }
 .kl.panel-apent { --v: calc(var(--kant) + var(--skinne) + 8px + var(--bredde, 372px)); }
 .kl:has(> .inspektor:not([hidden])) { --hoyre: calc(var(--inspektor) + var(--kant)); }
 .kl > * { pointer-events: auto; }
@@ -9,7 +9,7 @@
 
 /* --- skinne --- */
 .kl .skinne { position: absolute; left: var(--kant); top: var(--kant); width: var(--skinne); padding: 5px; display: grid; gap: 3px; z-index: 5; }
-.kl .skinne button { display: grid; justify-items: center; gap: 4px; padding: 9px 0 7px; border: 0; border-radius: var(--r); background: none; color: var(--blekk-2); font-size: 11.5px; font-weight: 540; line-height: 1.1; cursor: pointer; touch-action: manipulation; }
+.kl .skinne button { display: grid; justify-items: center; gap: 4px; padding: 9px 0 7px; border: 0; border-radius: var(--r); background: none; color: var(--blekk-2); font-size: 13px; font-weight: 540; line-height: 1.1; cursor: pointer; touch-action: manipulation; }
 .kl .skinne button:hover { background: var(--flate); color: var(--blekk); }
 .kl .skinne button[aria-expanded='true'] { background: var(--blekk); color: var(--papir); }
 
@@ -36,7 +36,7 @@
 /* --- sprettvindu --- */
 .kl .sprett { position: absolute; right: var(--kant); top: calc(var(--kant) + var(--hode) + 6px); width: 322px; max-height: calc(100% - var(--hode) - 40px); overflow: auto; padding: 14px 16px 16px; z-index: 8; display: grid; gap: 10px; scrollbar-width: thin; }
 .kl .sprett h2 { font-size: 17px; font-weight: 680; }
-.kl .sprett small { display: block; font-size: .9em; color: var(--blekk-3); font-weight: 400; }
+.kl .sprett small { display: block; font-size: 13px; color: var(--blekk-3); font-weight: 400; }
 .kl .sprett legend { font-size: .93em; color: var(--blekk-2); padding: 4px 0 4px; }
 .kl .radio { display: grid; grid-template-columns: auto 1fr; gap: 9px; padding: 5px 0; cursor: pointer; font-weight: 540; }
 .kl .radio input { width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--kork); }
@@ -71,7 +71,7 @@
 .kl .maalinger small { font-size: 13px; font-weight: 450; color: var(--blekk-2); }
 .kl .kontroller { display: grid; gap: 8px; padding: 12px 0 2px; }
 .kl .handlinger { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 1px; margin: 12px -8px 0; padding-top: 8px; border-top: 1px solid var(--strek); }
-.kl .handlinger button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 7px 2px 6px; border: 0; border-radius: var(--r); background: none; color: var(--blekk-2); font-size: 12px; line-height: 1.15; cursor: pointer; }
+.kl .handlinger button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 7px 2px 6px; border: 0; border-radius: var(--r); background: none; color: var(--blekk-2); font-size: 13px; line-height: 1.15; cursor: pointer; }
 .kl .handlinger button:hover { background: var(--flate); color: var(--blekk); }
 .kl .mal-skjema { padding: 11px 12px 12px; margin: 10px -4px 0; background: var(--kork-svak); border-radius: var(--r); }
 .kl .mal-skjema p { padding-bottom: 7px; font-weight: 560; } .kl .mal-skjema p span { font-weight: 400; }
@@ -82,7 +82,7 @@
 .kl .skjer li::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 1px; background: var(--strek); }
 .kl .skjer li.pagar::before { background: var(--kork); }
 .kl .skjer-hode { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.kl .skjer-hode b { font-weight: 620; } .kl .skjer-hode span { font-size: 12.5px; white-space: nowrap; }
+.kl .skjer-hode b { font-weight: 620; } .kl .skjer-hode span { font-size: 13px; white-space: nowrap; }
 .kl .ligning { font-weight: 540; line-height: 1.6; overflow-wrap: anywhere; font-feature-settings: 'lnum'; }
 .kl .hvorfor { color: var(--blekk-2); font-size: .95em; }
 .kl .innhold { margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--strek); }
@@ -146,7 +146,7 @@
 .kl .avspiller-hode > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kl .avspiller-tekst { font-size: 16px; line-height: 1.42; padding: 0 8px 9px 0; min-height: 56px; max-height: 32vh; overflow: auto; }
 .kl .avspiller-tekst .hake { display: inline-grid; vertical-align: -4px; margin-right: 6px; color: var(--ok); }
-.kl :is(.tips, .observer) { font-size: .92em; color: var(--blekk-2); margin-top: 4px; }
+.kl :is(.tips, .observer) { font-size: max(14px, .92em); color: var(--blekk-2); margin-top: 4px; }
 .kl .observer { display: grid; grid-template-columns: auto 1fr; gap: 7px; } .kl .observer .ikon { margin-top: 2px; color: var(--kork); }
 .kl .avspiller-knapper { display: flex; align-items: center; gap: 4px; margin-left: -8px; }
 .kl .avspiller-knapper .fart { margin-left: auto; } .kl .avspiller-knapper .knapp { margin-left: 8px; } .kl .avspiller-knapper .knapp.primar { margin-left: auto; }
@@ -157,7 +157,7 @@
 /* --- varsler --- */
 .kl .varsler { position: absolute; top: var(--kant); left: calc(var(--v) + var(--kant)); right: calc(440px + var(--kant)); display: grid; gap: 7px; justify-items: start; z-index: 6; }
 .kl .varsel { width: min(400px, 100%); display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 10px 7px 11px 13px; border-left: 5px solid var(--blekk-3); transition: opacity .16s; }
-.kl .varsel > .ikon { margin-top: 1px; } .kl .varsel > .ikonknapp { width: 26px; height: 26px; }
+.kl .varsel > .ikon { margin-top: 1px; } .kl .varsel > .ikonknapp { margin: -5px -3px -5px 0; }
 .kl .varsel b { font-weight: 660; } .kl .varsel .lenke { margin-top: 3px; }
 .kl .varsel.advarsel { border-color: var(--varsel); } .kl .varsel.advarsel > .ikon { color: var(--varsel); }
 .kl .varsel.fare { border-color: var(--fare); background: color-mix(in srgb, var(--fare-svak) 100%, var(--papir)); } .kl .varsel.fare > .ikon { color: var(--fare); }
@@ -189,13 +189,13 @@
   .kl .panel[data-p='oppslag'] { top: calc(var(--kant) + var(--hode) + 8px); }
 }
 @media (max-width: 890px) { .kl.panel-apent .inspektor { display: none; } .kl .panel { top: calc(var(--kant) + var(--hode) + 8px); } }
-@media (max-width: 960px) { .kl { --skinne: 66px; } .kl .skinne button { font-size: 10.5px; } .kl.panel-apent .topp .fart { display: none; } .kl.panel-apent .fart-smal { display: block; } }
+@media (max-width: 960px) { .kl { --skinne: 84px; } .kl.panel-apent .topp .fart { display: none; } .kl.panel-apent .fart-smal { display: block; } }
 
 /* --- mobil --- */
 @media (max-width: 759px) {
   .kl { --kant: 8px; --skjerm: calc(env(safe-area-inset-bottom) + 62px); --v: 0px !important; --hoyre: 0px !important; }
   .kl .skinne { left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 0; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--strek); }
-  .kl .skinne button { padding: 7px 0 6px; font-size: 11px; }
+  .kl .skinne button { padding: 7px 0 6px; min-width: 0; min-height: 48px; letter-spacing: -.02em; }
   .kl .topp { left: var(--kant); right: var(--kant); justify-content: space-between; } .kl .topp .skille { display: none; } .kl .tid .fart { display: none; } .kl .fart-smal { display: block; }
   .kl .bunn { bottom: calc(var(--skjerm) + 8px); }
   .kl :is(.panel, .panel[data-p='oppslag'], .inspektor) { left: 0; right: 0; top: auto; bottom: var(--skjerm); width: auto; max-height: none; border-radius: 12px 12px 0 0; box-shadow: 0 -2px 4px rgb(8 16 24 / .08), 0 -8px 30px rgb(8 16 24 / .16); transition: height .16s; }
@@ -207,7 +207,37 @@
   .kl .varsler, .kl.panel-apent .varsler { left: var(--kant); right: var(--kant); top: calc(var(--kant) + var(--hode) + 6px); } .kl .varsel { width: 100%; }
   .kl .sprett { left: var(--kant); right: var(--kant); width: auto; max-height: calc(100% - var(--hode) - var(--skjerm) - 24px); }
   .kl .kommando-felt kbd { display: none; } .kl .kommando-boks { max-height: 46vh; overflow: auto; }
+  .kl .avspiller-strek button { height: 44px; margin-bottom: -28px; z-index: 1; } .kl .avspiller-hode { position: relative; z-index: 2; pointer-events: none; } .kl .avspiller-hode > :is(button) { pointer-events: auto; }
   .kl .avspiller-tekst { font-size: 15.5px; max-height: 26vh; } .kl .taster { display: none; }
 }
-.kl .innhold caption small { float: right; font-weight: 400; font-size: 12.5px; color: var(--blekk-3); }
+.kl .innhold caption small { float: right; font-weight: 400; font-size: 13px; color: var(--blekk-3); }
 .kl .innhold .n { overflow-wrap: anywhere; hyphens: auto; }
+
+/* --- koblinger, sjeldne muligheter og forslag i inspektøren --- */
+.kl .innhold > p { margin-top: 2px; }
+.kl .ny { color: var(--kork); font-size: 13px; font-weight: 560; }
+.kl .koblinger { margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--strek); }
+.kl .koblinger > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .kl .koblinger .ikonknapp { margin-right: -7px; }
+.kl .ekstra { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .kl .ekstra .knapp { white-space: normal; text-align: left; padding-block: 5px; line-height: 1.25; }
+.kl .videre { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--strek); }
+.kl .videre h3 { font-size: 14px; font-weight: 660; padding-bottom: 2px; }
+.kl .videre button { width: calc(100% + 16px); margin: 0 -8px; padding: 6px 8px; min-height: var(--h); display: block; border: 0; border-radius: var(--r); background: none; text-align: left; cursor: pointer; line-height: 1.3; }
+.kl .videre button:hover { background: var(--flate); } .kl .videre b { display: block; font-weight: 580; color: var(--kork); } .kl .videre span { color: var(--blekk-2); }
+.kl .mal-skjema .felt { padding-bottom: 7px; } .kl .mal-skjema .mal-rad + .mal-rad, .kl .mal-skjema .bryter + .mal-rad { margin-top: 8px; } .kl .mal-skjema .mal-rad .knapp { flex: 1; }
+.kl .naa .farge { flex-basis: 100%; }
+.kl .varsel .lenke { min-height: calc(var(--h) - 8px); }
+/* --- lagrede benker og kopiering --- */
+.kl .kopifelt { display: grid; gap: 7px; margin: 9px 0; } .kl .kopifelt[hidden] { display: none; }
+.kl textarea.inn { padding: 8px 10px; resize: vertical; line-height: 1.4; font-size: 13px; overflow-wrap: anywhere; } @media (pointer: coarse) { .kl textarea.inn { font-size: 16px; } }
+.kl .oppsettliste li { min-height: var(--h); gap: 2px; } .kl .oppsettliste li > .lenke { margin-left: 12px; min-height: var(--h); }
+.kl .sprett-knapper { flex-wrap: wrap; } .kl .sprett-knapper .knapp { flex: 1; }
+/* --- berøring: alt skal kunne treffes med en finger --- */
+@media (pointer: coarse) {
+  .kl .kommando-forslag li, .kl .stoffrad, .kl .benkrad, .kl .brikke, .kl .spenning button, .kl .losing button, .kl .bryter, .kl .radio, .kl .sjekkliste label, .kl details > summary, .kl .koblinger > div { min-height: 44px; }
+  .kl .fart > button, .kl .knapp.liten, .kl .segment > button, .kl .faner > button { min-height: 44px; }
+  .kl .losing button, .kl .periodesystem button { min-width: 44px; } .kl .periodesystem { grid-template-columns: repeat(18, minmax(44px, 1fr)); min-width: 826px; }
+  .kl .bryter, .kl .radio, .kl .sjekkliste label { align-items: center; } .kl :is(.radio, .sjekkliste) input { width: 22px; height: 22px; }
+  .kl .lenke, .kl .j-obj { min-height: 44px; display: inline-flex; align-items: center; } .kl .innhold .vis-alle { display: flex; margin: 0; }
+  .kl .kommando-felt { height: 50px; } .kl .kommando-felt input { font-size: 16px; }
+  .kl .skyver input { height: 44px; }
+}

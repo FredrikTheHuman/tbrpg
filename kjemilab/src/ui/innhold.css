@@ -19,8 +19,8 @@
 .kl .etikett > header { padding: 11px 13px 7px; } .kl .etikett h3 { font-size: 22px; line-height: 1.12; font-weight: 760; letter-spacing: -.012em; overflow-wrap: anywhere; } .kl .etikett header p { font-size: 13.5px; margin-top: 3px; color: var(--blekk-2); }
 .kl .etikett-midt { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; padding: 0 13px 11px; }
 .kl .etikett-formel { font-size: 21px; font-weight: 640; line-height: 1.2; overflow-wrap: anywhere; }
-.kl .etikett dl { font-size: 12.5px; line-height: 1.4; } .kl .etikett dl div { display: flex; gap: 6px; justify-content: flex-end; text-align: right; } .kl .etikett dt { color: var(--blekk-3); }
-.kl .etikett-fare { display: grid; grid-template-columns: auto 1fr; gap: 11px; align-items: center; border-top: 1.5px solid var(--blekk); padding: 8px 13px 9px 9px; font-size: 12.5px; line-height: 1.32; } .kl .etikett-fare strong { font-weight: 740; }
+.kl .etikett dl { font-size: 13px; line-height: 1.4; } .kl .etikett dl div { display: flex; gap: 6px; justify-content: flex-end; text-align: right; } .kl .etikett dt { color: var(--blekk-3); }
+.kl .etikett-fare { display: grid; grid-template-columns: auto 1fr; gap: 11px; align-items: center; border-top: 1.5px solid var(--blekk); padding: 8px 13px 9px 9px; font-size: 13px; line-height: 1.32; } .kl .etikett-fare strong { font-weight: 740; }
 .kl .etikett-fare.ingen { display: block; padding-left: 13px; color: var(--blekk-2); }
 .kl .etikett-ghs { display: flex; flex-wrap: wrap; max-width: 98px; } .kl .etikett-ghs .ghs { margin: -1px; }
 
@@ -36,7 +36,7 @@
 .kl .utstyr > .faner { margin-bottom: 11px; }
 .kl .glassrekke h4 { font-size: 14px; font-weight: 540; color: var(--blekk-2); } .kl .glassrekke { padding: 3px 0 7px; }
 .kl .glassrekke-rad { display: flex; align-items: flex-end; gap: 4px; margin: 0 -5px; }
-.kl .ting { border: 0; background: none; border-radius: var(--r); cursor: pointer; display: grid; justify-items: center; align-content: end; gap: 5px; padding: 6px 5px; font-size: 12.5px; line-height: 1.18; text-align: center; color: var(--blekk-2); user-select: none; outline-offset: -2px; }
+.kl .ting { border: 0; background: none; border-radius: var(--r); cursor: pointer; display: grid; justify-items: center; align-content: end; gap: 5px; padding: 6px 5px; font-size: 13px; line-height: 1.18; text-align: center; color: var(--blekk-2); user-select: none; outline-offset: -2px; }
 .kl .ting:hover { background: var(--flate); color: var(--blekk); } .kl .ting:hover .tegning { stroke: var(--kork); }
 .kl .ting-rutenett { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 0 -5px; } .kl .ting-rutenett li { display: grid; } .kl .ting-rutenett .ting { align-content: start; overflow-wrap: anywhere; hyphens: auto; }
 .kl .ting-bilde { height: 64px; display: grid; place-items: end center; } .kl .ting-bilde img { max-height: 64px; max-width: 100%; }
@@ -53,7 +53,7 @@
 .kl .hefte h2 { font-size: 27px; line-height: 1.1; font-weight: 740; letter-spacing: -.016em; outline: 0; text-wrap: balance; margin: 2px 0 7px; } .kl .hefte-over { font-size: 13.5px; color: var(--blekk-3); } .kl .hefte-ingress { font-size: 16px; line-height: 1.45; color: var(--blekk-2); }
 .kl .hefte h3 { font-size: 17px; font-weight: 700; line-height: 1.2; padding: 22px 0 5px; } .kl .hefte h4 { font-size: 15px; font-weight: 660; padding: 12px 0 3px; } .kl .hefte p + p { margin-top: 8px; }
 .kl .hefte-valg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--blekk); border-radius: var(--r); margin: 15px 0 0; overflow: hidden; }
-.kl .hefte-valg button { display: grid; justify-items: start; align-content: start; padding: 10px 11px 11px; border: 0; border-left: 1.5px solid var(--blekk); background: none; text-align: left; cursor: pointer; line-height: 1.25; outline-offset: -4px; } .kl .hefte-valg button:first-child { border-left: 0; } .kl .hefte-valg b { font-size: 15.5px; font-weight: 680; padding: 6px 0 1px; } .kl .hefte-valg span { font-size: 12.5px; color: var(--blekk-2); }
+.kl .hefte-valg button { display: grid; justify-items: start; align-content: start; padding: 10px 11px 11px; border: 0; border-left: 1.5px solid var(--blekk); background: none; text-align: left; cursor: pointer; line-height: 1.25; outline-offset: -4px; } .kl .hefte-valg button:first-child { border-left: 0; } .kl .hefte-valg b { font-size: 15.5px; font-weight: 680; padding: 6px 0 1px; } .kl .hefte-valg span { font-size: 13px; color: var(--blekk-2); }
 .kl .hefte-valg button:hover { background: var(--flate); } .kl .hefte-valg .primar { background: var(--blekk); color: var(--papir); } .kl .hefte-valg .primar:hover { background: color-mix(in srgb, var(--blekk) 86%, var(--papir)); } .kl .hefte-valg .primar span { color: inherit; opacity: .8; } .kl .hefte-valg button:disabled { opacity: .5; cursor: default; }
 .kl .ligningsliste { padding: 9px 0 3px 18px; } .kl .ligningsliste .ligning { font-size: 15.5px; } .kl .ligningsliste p + p { margin-top: 3px; }
 .kl .hefte-lister { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; } .kl .sjekkliste { line-height: 1.32; } .kl .sjekkliste label { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 4px 0; cursor: pointer; } .kl .sjekkliste input { width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--blekk); } .kl .sjekkliste input:checked + span { color: var(--blekk-3); text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -72,8 +72,8 @@
 .kl .periodesystem { display: grid; grid-template-columns: repeat(18, minmax(36px, 1fr)); grid-template-rows: repeat(7, auto) 9px repeat(2, auto); gap: 2px; min-width: 684px; }
 .kl .periodesystem button { display: grid; justify-items: center; align-content: center; min-width: 0; height: 49px; padding: 3px 0 2px; border: 0; border-top: 3px solid var(--k); border-radius: 2px; background: color-mix(in srgb, var(--k) 17%, var(--papir)); cursor: pointer; line-height: 1.02; outline-offset: 0; position: relative; }
 .kl .periodesystem button:hover { background: color-mix(in srgb, var(--k) 36%, var(--papir)); } .kl .periodesystem button[aria-current] { background: var(--blekk); color: var(--papir); z-index: 1; } .kl .periodesystem button[aria-current] :is(small, span) { color: inherit; }
-.kl .periodesystem small { font-size: 9.5px; color: var(--blekk-2); justify-self: start; padding-left: 3px; } .kl .periodesystem b { font-size: 15px; font-weight: 660; margin-top: -2px; } .kl .periodesystem button span { font-size: 9px; color: var(--blekk-2); letter-spacing: -.02em; }
-.kl .f-merke { font-size: 10.5px; color: var(--blekk-3); display: grid; place-items: center; }
+.kl .periodesystem small { font-size: 13px; letter-spacing: -.03em; line-height: 1; color: var(--blekk-2); justify-self: start; padding-left: 3px; } .kl .periodesystem b { font-size: 15px; font-weight: 660; margin-top: -2px; } .kl .periodesystem button span { font-size: 13px; line-height: 1; color: var(--blekk-2); letter-spacing: -.02em; }
+.kl .f-merke { font-size: 13px; color: var(--blekk-3); display: grid; place-items: center; }
 .kl .kategorier, .kl .tegnforklaring { display: flex; flex-wrap: wrap; gap: 4px 15px; padding-top: 11px; font-size: 13px; color: var(--blekk-2); } .kl .kategorier li::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--k); }
 .kl .grunnstoff { display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(0, 2.6fr); gap: 4px 16px; align-items: start; min-height: 104px; padding-bottom: 13px; }
 .kl .grunnstoff-rute { width: 74px; height: 80px; background: color-mix(in srgb, var(--k) 17%, var(--papir)); border-top: 5px solid var(--k); border-radius: 3px; padding: 3px 7px; } .kl .grunnstoff-rute b { display: block; font-size: 35px; line-height: 1.1; font-weight: 700; } .kl .grunnstoff-rute span { font-size: 13px; }

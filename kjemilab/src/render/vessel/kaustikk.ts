@@ -100,6 +100,10 @@ export class Kaustikk {
   private scene = new Scene(); private pts: Points<BufferGeometry, ShaderMaterial>; private u: Record<string, IUniform>;
   private n = 0; private runde = 0; private signatur = ''; private halv: number; private fot: number;
   maks = 48;
+  /** Kartet blir fortsatt finere, og det må tegnes flere bilder. */
+  get uferdig() { return this.mesh.visible && this.n < this.maks; }
+  /** Målene er tomme etter at WebGL-konteksten har vært borte. */
+  forfra() { this.n = 0; this.signatur = ''; }
 
   constructor(kjerne: KjerneUniforms, senter: Vector3, rad: number, defines: Record<string, unknown>, opak: boolean, munn: number, fot = 0) {
     if (!punkter) { punkter = new BufferGeometry(); punkter.setAttribute('position', new BufferAttribute(new Float32Array(N * 2 * 3), 3)); }
@@ -112,13 +116,13 @@ export class Kaustikk {
     const m = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: d, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthTest: false, depthWrite: false, transparent: true, toneMapped: false });
     this.pts = new Points(punkter, m); this.pts.frustumCulled = false; this.scene.add(this.pts);
     const dm = new ShaderMaterial({
-      uniforms: { uKart: { value: this.mal[0].texture }, uK: { value: 0 }, uTx: { value: 1 / OPPL }, uFot: { value: new Vector3(fot, 0, opak ? 0.55 : 0.42) } },
+      uniforms: { uKart: { value: this.mal[0].texture }, uK: { value: 0 }, uTx: { value: 1 / OPPL }, uFot: { value: new Vector3(fot, 0, opak ? 0.7 : 0.62) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform sampler2D uKart; uniform float uK,uTx; uniform vec3 uFot; varying vec2 vUv;
         void main(){ vec3 c=texture2D(uKart,vUv).rgb*.4; for(int i=0;i<6;i++){ float a=float(i)*1.0472; c+=texture2D(uKart,vUv+vec2(cos(a),sin(a))*uTx*1.1).rgb*.1; }
         vec2 q=vUv*2.-1.; float f=1.-smoothstep(.72,1.,max(abs(q.x),abs(q.y))); float d=length(q)*${this.halv.toFixed(4)}-uFot.x;
         // Foten stenger for lyset langs benken: en smal, mørk rand der glasset står, som kartet er for grovt til å vise.
-        float k=uFot.y*uFot.z*(d>0.?.75*exp(-d/.16)+.25*exp(-d/.9):mix(.45,1.,exp(d/.25))); gl_FragColor=vec4(max(1.+c*uK*f,vec3(.03))*(1.-k*f),1.); }`,
+        float k=uFot.y*uFot.z*(d>0.?.42*exp(-d/.16)+.34*exp(-d/.65)+.24*exp(-d/2.4):mix(.6,1.,exp(d/.3))); gl_FragColor=vec4(max(1.+c*uK*f,vec3(.03))*(1.-k*f),1.); }`,
       blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor, depthWrite: false, transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
     const g = new PlaneGeometry(this.halv * 0.02, this.halv * 0.02); g.rotateX(-Math.PI / 2);
@@ -143,7 +147,7 @@ export class Kaustikk {
       this.pts.material.uniformsNeedUpdate = true; r.render(this.scene, ortho); this.mal.reverse();
     }
     r.setRenderTarget(null); r.autoClear = auto;
-    this.mesh.material.uniforms.uKart.value = this.mal[0].texture; this.mesh.material.uniforms.uK.value = 1;
+    this.mesh.material.uniforms.uKart.value = this.mal[0].texture; this.mesh.material.uniforms.uK.value = 1.2;
     this.mesh.material.uniforms.uFot.value.y = this.fot > 0 ? Math.max(0, 1 - (pos.y - underlag) / 0.012) * Math.max(0, rot.elements[4] - 0.9) * 10 : 0;
     this.mesh.position.set(pos.x, underlag + 0.0004, pos.z); this.mesh.visible = true;
     return true;

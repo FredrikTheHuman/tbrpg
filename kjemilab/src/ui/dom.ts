@@ -49,20 +49,22 @@ export function piltaster(rot: HTMLElement, velger: string, kolonner?: () => num
   });
 }
 
-/** localStorage kan mangle eller være full (privat vindu, iframe). Da husker vi bare i minnet. */
+/** localStorage kan mangle eller være full (privat vindu, siden ligger i en ramme). Da husker vi bare i minnet, til siden lukkes. */
 const minne = new Map<string, string>();
 export const lager = {
   hent<T>(k: string, standard: T): T {
-    let s: string | null = minne.get(k) ?? null;
-    try { s = localStorage.getItem('kjemilab.' + k) ?? s; } catch { /* utilgjengelig */ }
+    let s: string | null = minne.get(k) ?? null; // det som ikke lot seg skrive, er nyere enn det som ligger der
+    if (s === null) try { s = localStorage.getItem('kjemilab.' + k); } catch { /* utilgjengelig */ }
     if (s == null) return standard;
     try { return JSON.parse(s) as T; } catch { return standard; }
   },
+  /** false: det huskes bare til siden lukkes. */
   sett(k: string, v: unknown): boolean {
     const s = JSON.stringify(v);
-    minne.set(k, s);
-    try { localStorage.setItem('kjemilab.' + k, s); return true; } catch { return false; }
+    try { localStorage.setItem('kjemilab.' + k, s); minne.delete(k); return true; } catch { minne.set(k, s); return false; }
   },
+  /** Kan nettleseren huske noe til neste gang? En full lagringsplass teller som ja. */
+  varig(): boolean { try { const p = 'kjemilab.prove'; localStorage.setItem(p, '1'); localStorage.removeItem(p); return true; } catch (e) { return typeof localStorage !== 'undefined' && (e as DOMException)?.name === 'QuotaExceededError' && localStorage.length > 0; } },
 };
 
 export const erSmal = () => matchMedia('(max-width: 759px)').matches;

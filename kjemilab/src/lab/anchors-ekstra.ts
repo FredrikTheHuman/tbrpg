@@ -4,7 +4,7 @@ import type { Vec3 } from './types.ts';
 
 /** Ankerpunkter i meter, lokalt for modellen (underside i y = 0, front mot +z). */
 export const ANCHORS_EKSTRA: Record<string, Record<string, Vec3>> = {
-  'smeltepunktapparat': { 'ror1': [-0.008, 0.06, -0.052], 'ror2': [0, 0.06, -0.052], 'ror3': [0.008, 0.06, -0.052], 'display': [-0.029, 0.06322, 0.07121], 'lupe': [0, 0.11378, 0.03194], 'start': [0.05, 0.11304, 0.01493] },
+  'smeltepunktapparat': { 'ror1': [-0.008, 0.06, -0.052], 'ror2': [0, 0.06, -0.052], 'ror3': [0.008, 0.06, -0.052], 'lupe': [0, 0.11378, 0.03194], 'display': [-0.029, 0.06322, 0.07121], 'start': [0.05, 0.11304, 0.01493] },
   'kapillarror': { 'bunn': [0, 0.00072, 0], 'grep': [0, 0.08, 0] },
   'vannplante': { 'boble': [0, 0.0723, 0], 'bunn': [0, 0, 0], 'grep': [0, 0.066, 0] },
   'foliehylse': { 'bunn': [0, 0.0008, 0], 'grep': [0, 0.0966, 0] },
@@ -21,7 +21,7 @@ export const ANCHORS_EKSTRA: Record<string, Record<string, Vec3>> = {
 
 /** Retning ut fra ankeret (enhetsvektor): slangestuss, flamme, spiss, slip … */
 export const ANCHOR_DIRS_EKSTRA: Record<string, Record<string, Vec3>> = {
-  'smeltepunktapparat': { 'ror1': [0, 1, 0], 'ror2': [0, 1, 0], 'ror3': [0, 1, 0], 'display': [0, 0.79083, 0.61203], 'lupe': [0, 0.79083, 0.61203], 'start': [0, 0.79083, 0.61203] },
+  'smeltepunktapparat': { 'ror1': [0, 1, 0], 'ror2': [0, 1, 0], 'ror3': [0, 1, 0], 'lupe': [0, 0.79083, 0.61203], 'display': [0, 0.79083, 0.61203], 'start': [0, 0.79083, 0.61203] },
   'kapillarror': { 'bunn': [0, -1, 0], 'grep': [0, 1, 0] },
   'vannplante': { 'boble': [0, 1, 0], 'bunn': [0, -1, 0], 'grep': [0, 1, 0] },
   'foliehylse': { 'bunn': [0, -1, 0], 'grep': [0, 1, 0] },
@@ -39,8 +39,8 @@ export const ANCHOR_DIRS_EKSTRA: Record<string, Record<string, Vec3>> = {
 export const MODELL_INFO_EKSTRA: Record<string, ModellInfo> = {
   'smeltepunktapparat': { min: [-0.07525, -0.00035, -0.21991], max: [0.08652, 0.13142, 0.10373], fil: 'utstyr-ekstra' },
   'kapillarror': { min: [-0.00075, 0, -0.00073], max: [0.00075, 0.1, 0.00073], ligger: true, fil: 'utstyr-ekstra' },
-  'vannplante': { min: [-0.00636, -0.00326, -0.00636], max: [0.00634, 0.07215, 0.0064], ligger: true, fil: 'utstyr-ekstra' },
-  'foliehylse': { min: [-0.00902, 0, -0.00886], max: [0.00924, 0.14035, 0.00891], ligger: true, fil: 'utstyr-ekstra' },
+  'vannplante': { min: [-0.00637, -0.00383, -0.00636], max: [0.00659, 0.07215, 0.00657], ligger: true, fil: 'utstyr-ekstra' },
+  'foliehylse': { min: [-0.00917, 0, -0.0091], max: [0.00936, 0.14035, 0.00918], ligger: true, fil: 'utstyr-ekstra' },
   'plantelampe': { min: [-0.065, -0.0001, -0.18193], max: [0.065, 0.25754, 0.065], fil: 'utstyr-ekstra' },
   'matholder': { min: [-0.03423, 8e-05, -0.03427], max: [0.03423, 0.0632, 0.03408], fil: 'utstyr-ekstra' },
   'mat': { min: [-0.02369, -6e-05, -0.01921], max: [0.0253, 0.01382, 0.01956], fil: 'utstyr-ekstra' },

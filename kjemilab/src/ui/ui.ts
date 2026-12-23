@@ -7,7 +7,7 @@ import './skall.css';
 import './innhold.css';
 import type { Action, Activity, EquipmentDef, LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import { bytt, erBeroring, erSmal, esc, h, lager, settHtml } from './dom.ts';
-import { ledigId, navnPaa } from './finn.ts';
+import { iSetning, ledigId, navnPaa, tolkKontekst } from './finn.ts';
 import { ghsSprite } from './ghs.ts';
 import { Avspiller, Handbok } from './handbok.ts';
 import { ikon, ikonEl } from './ikoner.ts';
@@ -20,6 +20,7 @@ import { hjelp, innstillinger, omvisning, oppsett, Sprett, type MenyValg } from 
 import { Oppslag } from './oppslag.ts';
 import { pentHtml, stor, varighet, volum } from './tekst.ts';
 import type { Innstillinger, Tjenester, UiHendelser } from './tjenester.ts';
+import { fargekilde, hvorforSkifte, type Fargekilde } from './utforsk.ts';
 import { Utstyrsskap } from './utstyr.ts';
 
 export type { Innstillinger, Tjenester, UiHendelser } from './tjenester.ts';
@@ -59,6 +60,9 @@ export class Ui implements Kontekst {
   private lyttere = new Map<string, Set<(d: never) => void>>();
   private siden = 0;
   private naaTil = 0;
+  /** Hva som farget hvert glass sist, så vi kan si hvorfor fargen skiftet. */
+  private farger = new Map<ObjId, Fargekilde | null>();
+  private fargeNr = 0;
   private sistVarsel = new Map<string, number>();
   private skjult = false;
   private meny: MenyValg;
@@ -71,7 +75,7 @@ export class Ui implements Kontekst {
     this.paneler = [new Kjemikalieskap(this), new Utstyrsskap(this), new Handbok(this), new Oppslag(this), new Journalpanel(this)];
     this.inspektor = new Inspektor(this);
     this.avspiller = new Avspiller(this);
-    this.meny = { k: this, endre: (d) => this.endre(d), nullstill: () => this.nullstill(), omvisning: () => { this.sprett.lukk(false); this.apne(null); omvisning(this.rot); } };
+    this.meny = { k: this, endre: (d) => this.endre(d), nullstill: () => this.nullstill(), apneBenk: (d, m) => this.apneBenk(d, m), omvisning: () => { this.sprett.lukk(false); this.apne(null); omvisning(this.rot); } };
     this.kommando = new Kommandolinje(this, (hva) => {
       if (hva === 'nullstill') this.nullstill(); else if (hva === 'hjelp') this.rot.querySelector<HTMLElement>('[data-m="hjelp"]')!.click(); else if (hva === 'angre') this.angre();
       else if (hva === 'lys' || hva === 'mørkt') this.endre({ tema: hva === 'lys' ? 'dag' : 'mørk' }); else if (hva === 'fortere' || hva === 'saktere') { this.endreFart(hva === 'fortere' ? 1 : -1); this.settPause(false); } else this.settPause(hva === 'pause');
@@ -83,7 +87,7 @@ export class Ui implements Kontekst {
     }));
     this.panel = h('section.panel', { id: 'kl-panel', hidden: true, 'aria-label': '' }, h('div.dragehandtak', { 'aria-hidden': 'true' }),
       h('header.panel-topp', null, this.panelTittel, h('button.ikonknapp', { type: 'button', 'aria-label': 'Lukk panelet', title: 'Lukk (Esc)', onclick: () => this.apne(null) }, ikonEl('lukk'))), this.panelInn);
-    this.farter = h('div.segment.fart', { role: 'group', 'aria-label': 'Tidens fart' }, FARTER.map((f) => h('button', { type: 'button', 'data-f': f, 'aria-label': `${f} ganger normal fart`, onclick: () => { tjenester.tid.fart = f; this.settPause(false); } }, `${String(f).replace('0.25', '¼')}×`)));
+    this.farter = h('div.segment.fart', { role: 'group', 'aria-label': 'Tidens fart' }, FARTER.map((f) => h('button', { type: 'button', 'data-f': f, 'aria-label': f === 0.25 ? 'En fjerdedel av normal fart' : f === 1 ? 'Normal fart' : `${f} ganger normal fart`, onclick: () => { tjenester.tid.fart = f; this.settPause(false); } }, `${String(f).replace('0.25', '¼')}×`)));
 
     this.rot = h('div.kl', { 'data-tema': this.inn.tema }, ghsSprite(), this.skinne, this.panel, this.lagTopp(), this.inspektor.el,
       h('div.bunn', null, this.naa, this.avspiller.el, this.kommando.el), this.varsler, this.etikett, this.sprett.el);
@@ -124,6 +128,7 @@ export class Ui implements Kontekst {
     const akt = this.t.lab.utfor(a); if (akt.avbrutt) return null;
     const id = 'til' in a && typeof a.til === 'string' ? a.til : 'id' in a ? a.id : 'fra' in a ? a.fra : null; if (id && this.t.lab.hent(id)) this.sistId = id;
     this.send('action', a);
+    if (a.a === 'tøm') this.logg.tom(a.id); // glasset er rent, og det som skjedde i det, er borte
     return akt;
   }
   utforRekke(l: readonly Action[], velg = false): boolean {
@@ -139,14 +144,26 @@ export class Ui implements Kontekst {
     while (r.l.length && (!r.akt || r.akt.ferdig)) { r.akt = this.kjor(r.l.shift()!); if (!r.akt) return false; if (r.velg && this.t.lab.hent(r.velg)) { this.velg(r.velg); r.velg = null; } }
     return true;
   }
+  skriv(tekst: string): boolean { return this.kommando.skriv(tekst); }
   sist(): LabObject | null { return this.sistId ? this.t.lab.hent(this.sistId) ?? null : null; }
+
+  private glem(): void { this.logg.tom(); this.farger.clear(); this.naaTil = 0; }
 
   // ---------------------------------------------------------------- angre
 
   husk(data: unknown = this.t.lab.lagre()): void { this.angreliste.push(data); if (this.angreliste.length > 12) this.angreliste.shift(); }
   private angre(): void {
     const d = this.angreliste.pop(); if (!d) return this.varsel('info', 'Det er ikke noe å angre.');
-    this.rekker = []; this.t.runner?.stopp(); this.velg(null); this.logg.tom(); this.t.lab.gjenopprett(d); this.varsel('info', 'Angret. Benken er som før.');
+    this.rekker = []; this.t.runner?.stopp(); this.velg(null); this.glem(); this.t.lab.gjenopprett(d); this.varsel('info', 'Angret. Benken er som før.');
+  }
+  /** Bytter ut alt på benken med en lagret benk. Er den ødelagt, står den gamle benken igjen. */
+  private apneBenk(data: unknown, melding: string): boolean {
+    const for_ = this.t.lab.lagre(), typer = new Set(this.t.lab.katalog().map((d) => d.id));
+    if (!(data as { objekter: { type: string }[] }).objekter.every((o) => typer.has(o.type))) return false;
+    this.rekker = []; this.t.runner?.stopp(); this.velg(null);
+    try { this.t.lab.gjenopprett(data); } catch { this.t.lab.gjenopprett(for_); return false; }
+    this.husk(for_); this.glem(); this.sprett.lukk(); this.varsel('info', melding, { knapp: { navn: 'Angre', gjor: () => this.angre() } }); this.send('kameraMot', 'benk');
+    return true;
   }
   /** Det man gjør med musa på benken, kan også angres. Bildet tas når fingeren settes ned, og beholdes bare hvis noe skjedde. */
   private huskMus(): void {
@@ -197,7 +214,7 @@ export class Ui implements Kontekst {
     const lukk = () => { el.classList.add('ut'); setTimeout(() => el.remove(), 180); };
     const el = h('div', { class: `varsel ${niva}`, role: niva === 'fare' ? 'alert' : null, 'data-obj': v.obj ?? null });
     el.innerHTML = `${ikon(niva === 'info' ? 'info' : 'varsel', 22)}<div>${v.tittel ? `<b>${esc(v.tittel)}</b>` : ''}<p>${v.html ?? esc(tekst)}</p></div>`;
-    if (v.obj && this.t.lab.hent(v.obj)) el.querySelector('div')!.append(h('button.lenke', { type: 'button', onclick: () => { this.velg(v.obj!); this.send('kameraMot', v.obj!); lukk(); } }, `Se på ${this.navn(v.obj).toLowerCase()}`));
+    if (v.obj && this.t.lab.hent(v.obj)) el.querySelector('div')!.append(h('button.lenke', { type: 'button', onclick: () => { this.velg(v.obj!); this.send('kameraMot', v.obj!); lukk(); } }, `Se på ${iSetning(this.t.lab.hent(v.obj)!, tolkKontekst(this.t, null))}`));
     if (v.knapp) { const b = v.knapp; el.querySelector('div')!.append(h('button.lenke', { type: 'button', onclick: () => { b.gjor(); lukk(); } }, b.navn)); }
     el.append(h('button.ikonknapp', { type: 'button', 'aria-label': 'Lukk varselet', onclick: lukk }, ikonEl('lukk', 16)));
     this.varsler.append(el);
@@ -215,7 +232,7 @@ export class Ui implements Kontekst {
     this.temaKnapp = h('button.ikonknapp', { type: 'button', onclick: () => this.endre({ tema: this.inn.tema === 'dag' ? 'mørk' : 'dag' }) });
     this.visTema();
     return h('div.topp', { role: 'toolbar', 'aria-label': 'Tid og innstillinger' }, h('div.tid', null, this.tidKnapp, this.klokke, this.farter, this.fartSmal), h('i.skille'), this.temaKnapp,
-      m('oppsett', 'lagre', 'Lagre og åpne oppsett', () => oppsett(this.meny)), m('innstillinger', 'innstillinger', 'Innstillinger', () => innstillinger(this.meny)), m('hjelp', 'hjelp', 'Hjelp', () => hjelp(this.meny)));
+      m('oppsett', 'lagre', 'Lagre og åpne benker', () => oppsett(this.meny)), m('innstillinger', 'innstillinger', 'Innstillinger', () => innstillinger(this.meny)), m('hjelp', 'hjelp', 'Hjelp', () => hjelp(this.meny)));
   }
   private settPause(p: boolean): void { this.t.tid.pause = p; this.visTid(); }
   private endreFart(d: 1 | -1): void { this.t.tid.fart = FARTER[Math.max(0, Math.min(FARTER.length - 1, FARTER.indexOf(this.t.tid.fart) + d))]; this.visTid(); }
@@ -233,7 +250,7 @@ export class Ui implements Kontekst {
     this.rot.dataset.tema = this.inn.tema; this.visTema();
     this.send('innstilling', this.inn);
   }
-  private nullstill(): void { const tom = ![...this.t.lab.objekter()].length; if (!tom) this.husk(); this.rekker = []; this.t.runner?.stopp(); this.t.lab.nullstill(); this.logg.tom(); this.velg(null); this.sprett.lukk(false); this.varsel('info', 'Benken er ryddet.', tom ? {} : { ms: 9000, knapp: { navn: 'Angre', gjor: () => this.angre() } }); }
+  private nullstill(): void { const tom = ![...this.t.lab.objekter()].length; if (!tom) this.husk(); this.rekker = []; this.t.runner?.stopp(); this.t.lab.nullstill(); this.glem(); this.velg(null); this.sprett.lukk(false); this.varsel('info', 'Benken er ryddet.', tom ? {} : { ms: 9000, knapp: { navn: 'Angre', gjor: () => this.angre() } }); }
 
   // ---------------------------------------------------------------- hendelser fra labverdenen
 
@@ -242,13 +259,26 @@ export class Ui implements Kontekst {
     if (e.type === 'melding') this.varsel(e.niva, e.tekst, { obj: e.obj });
     const p = this.logg.ta(e);
     if (!p || e.type !== 'kjemi') return;
+    if (e.ev.kind === 'fargeendring') p.hvorfor = this.fargeskifte(e.obj);
     if (e.ev.kind === 'fare') this.varsel('fare', e.ev.tekst, { obj: e.obj, tittel: e.ev.navn ? stor(e.ev.navn) : undefined });
-    else if (p.ganger === 1 && (e.ev.ligning || e.ev.kind === 'felling' || e.ev.kind === 'koking')) {
+    else if (e.ev.kind === 'fargeendring' && performance.now() < this.naaTil && this.naa.dataset.obj === e.obj) { // hører til reaksjonen som alt står der
+      let s = this.naa.querySelector('.farge'); if (!s) this.naa.append((s = h('span.farge'))); s.textContent = p.hvorfor ?? ''; this.naaTil = performance.now() + 7000;
+    } else if (p.ganger === 1 && (e.ev.ligning || /^(?:felling|koking|fargeendring)$/.test(e.ev.kind))) {
       this.naa.dataset.obj = e.obj;
-      this.naa.innerHTML = `<b>${esc(stor(e.ev.navn ?? e.ev.tekst))}</b>${e.ev.ligning ? `<span class="ligning">${pentHtml(e.ev.ligning)}</span>` : ''}<span class="dempet">${esc(this.navn(e.obj))}</span>`;
+      this.naa.innerHTML = `<b>${esc(stor(e.ev.navn ?? e.ev.tekst))}</b>${e.ev.ligning ? `<span class="ligning">${pentHtml(e.ev.ligning)}</span>` : ''}<span class="dempet">${esc(p.hvorfor ?? this.navn(e.obj))}</span>`;
       this.naa.setAttribute('aria-label', `${stor(e.ev.navn ?? e.ev.tekst)} i ${this.navn(e.obj)}. Vis.`);
       this.naaTil = performance.now() + 7000;
     }
+  }
+
+  private fargeskifte(id: ObjId): string | undefined {
+    const o = this.t.lab.hent(id), a = o && this.t.lab.analyse(o); if (!o || !a) return undefined;
+    const ny = a.vPolar > 0.01 ? fargekilde(a, this.t.lab.visual(o)) : null, for_ = this.farger.get(id) ?? null; this.farger.set(id, ny);
+    return hvorforSkifte(for_, ny, a) || undefined;
+  }
+  /** Ett glass om gangen, så det ikke merkes. */
+  private folgFarge(): void {
+    const l = this.beholdere(), o = l[this.fargeNr++ % Math.max(1, l.length)], a = o && this.t.lab.analyse(o); if (o && a && a.vPolar > 0.01) { const f = fargekilde(a, this.t.lab.visual(o)); if (f || !this.farger.get(o.id)) this.farger.set(o.id, f); }
   }
 
   // ---------------------------------------------------------------- til grafikken
@@ -290,6 +320,7 @@ export class Ui implements Kontekst {
     const t = this.t.lab.tid(), s = varighet(t);
     if (this.klokke.textContent !== s) this.klokke.textContent = s;
     if (this.id && !this.t.lab.hent(this.id)) this.velg(null);
+    this.folgFarge();
     this.inspektor.oppdater();
     this.apent?.oppdater?.();
     this.avspiller.oppdater();

@@ -1,8 +1,9 @@
 /** Journalen: tidslinje med hendelser, ligninger og målinger, graf over instrumentene, og kopiering ut. */
 import type { Journal, ObjId, Serie } from '../lab/types.ts';
-import { esc, h, settHtml } from './dom.ts';
+import { esc, h, settHtml, settTekst } from './dom.ts';
 import { Graf, type GrafSerie } from './graf.ts';
 import { ikonEl } from './ikoner.ts';
+import { kopier } from './kopier.ts';
 import type { Kontekst, Panel } from './kontekst.ts';
 import { pentHtml, tall, varighet } from './tekst.ts';
 
@@ -14,13 +15,15 @@ export class Journalpanel implements Panel {
   private grafdel = h('div.grafdel', { hidden: true });
   private graf = new Graf(230);
   private faner: HTMLElement;
-  private y = h('select.inn', { 'aria-label': 'Størrelse', onchange: () => this.oppdater() });
+  private y = h('select.inn', { 'aria-label': 'Loddrett akse', onchange: () => this.oppdater() });
   private x = h('select.inn', { 'aria-label': 'Vannrett akse', onchange: () => this.oppdater() });
   private der = h('input', { type: 'checkbox', role: 'switch', onchange: () => this.oppdater() });
+  private derTekst = h('span', null, 'Vis stigningen og ekvivalenspunktet');
   private brikker = h('div.brikker.serier', { role: 'group', 'aria-label': 'Serier' });
   private tabell = h('div.maletabell');
   private tomGraf = h('p.tomt', { hidden: true }, 'Ingen målinger ennå. Sett et instrument på benken, for eksempel en pH-elektrode eller en vekt, så tegnes kurven her.');
   private skjulte = new Set<ObjId>();
+  private valgtX = '';
   private sisteAntall = -1;
   private foretrukket: { x?: ObjId } = {};
 
@@ -28,11 +31,11 @@ export class Journalpanel implements Panel {
     this.k = k;
     const fane = (n: string, i: number) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(i === 0), onclick: () => this.velg(i) }, n);
     this.faner = h('div.faner', { role: 'tablist' }, fane('Tidslinje', 0), fane('Graf', 1));
-    this.grafdel.append(h('div.grafvalg', null, h('label.felt', null, h('span', null, 'Vis'), this.y), h('label.felt', null, h('span', null, 'Mot'), this.x)), this.brikker, this.graf.el, this.tomGraf,
-      h('label.bryter', null, 'Vis stigningen og ekvivalenspunktet', this.der), this.tabell);
+    this.grafdel.append(h('div.grafvalg', null, h('label.felt', null, h('span', null, 'Loddrett'), this.y), h('label.felt', null, h('span', null, 'Vannrett'), this.x)), this.brikker, this.graf.el, this.tomGraf,
+      h('label.bryter', null, this.derTekst, this.der), this.tabell);
     this.el = h('div.journal', null, this.faner, this.linje, this.grafdel,
-      h('div.panel-bunn', null, h('button.knapp', { type: 'button', onclick: (e: Event) => this.kopier(e, this.somTekst()) }, ikonEl('kopier', 18), h('span', null, 'Kopier som tekst')),
-        h('button.knapp', { type: 'button', onclick: (e: Event) => this.kopier(e, this.somCsv()) }, ikonEl('kopier', 18), h('span', null, 'Kopier tall (CSV)'))));
+      h('div.panel-bunn', null, h('button.knapp', { type: 'button', onclick: (e: Event) => this.kopier(e, this.somTekst()) }, ikonEl('kopier', 18), h('span', null, 'Kopier tekst')),
+        h('button.knapp', { type: 'button', onclick: (e: Event) => this.kopier(e, this.somCsv()) }, ikonEl('kopier', 18), h('span', null, 'Kopier tall til regneark'))));
   }
 
   vis(data?: unknown): void {
@@ -72,22 +75,29 @@ export class Journalpanel implements Panel {
     const j = this.k.t.lab.journal(), type = (id: ObjId) => this.k.t.lab.hent(id)?.type;
     // Elektroden og meteret den er koblet til viser det samme; da holder det med meteret
     const meter = Object.keys(j.serier).some((id) => type(id) === 'phmeter'), alle = Object.entries(j.serier).filter(([id, s]) => s.t.length > 1 && !(meter && type(id) === 'phelektrode'));
-    const enheter = [...new Set(alle.map(([, s]) => s.enhet))], navn: Record<string, string> = { pH: 'pH', '°C': 'Temperatur (°C)', mL: 'Volum (mL)', g: 'Masse (g)', V: 'Spenning (V)', mV: 'Spenning (mV)', A: 'Strøm (A)', mA: 'Strøm (mA)', 'mS/cm': 'Ledningsevne (mS/cm)', s: 'Tid (s)' };
+    const enheter = [...new Set(alle.map(([, s]) => s.enhet))], navn: Record<string, string> = { pH: 'pH', '°C': 'Temperatur (°C)', mL: 'Volum (mL)', g: 'Masse (g)', V: 'Spenning (V)', mV: 'Spenning (mV)', A: 'Strøm (A)', mA: 'Strøm (mA)', 'mS/cm': 'Ledningsevne (mS/cm)', s: 'Tid (s)', cm: 'Lengde (cm)', '%': 'Transmittans (%)', 'Ω': 'Motstand (Ω)', 'kΩ': 'Motstand (kΩ)', 'MΩ': 'Motstand (MΩ)' };
     const pri = ['pH', '°C', 'mS/cm', 'V', 'mV', 'A', 'mA', 'g', '', 'mL'];
     enheter.sort((a, b) => pri.indexOf(a) - pri.indexOf(b));
     settHtml(this.y, enheter.map((e) => `<option value="${esc(e)}">${esc(navn[e] ?? (e || 'Absorbans'))}</option>`).join(''));
-    const vol = alle.filter(([, s]) => s.enhet === 'mL');
-    if (settHtml(this.x, '<option value="">Tid</option>' + vol.map(([id, s]) => `<option value="${esc(id)}">Volum fra ${esc(this.serienavn(id, s).toLowerCase())}</option>`).join('')) && this.foretrukket.x && vol.some(([id]) => id === this.foretrukket.x)) this.x.value = this.foretrukket.x;
+    const enhet = this.y.value, utvalg = alle.filter(([, s]) => s.enhet === enhet);
+    // Vannrett akse: tiden, volumet fra en byrette, eller en hvilken som helst annen måling (spenning mot strøm)
+    const andre = alle.filter(([id]) => utvalg.length > 1 || id !== utvalg[0]?.[0]);
+    if (settHtml(this.x, '<option value="">Tid</option>' + andre.map(([id, s]) => `<option value="${esc(id)}">${s.enhet === 'mL' ? `Volum fra ${esc(this.serienavn(id, s).toLowerCase())}` : `${esc(navn[s.enhet] ?? (s.enhet || 'Absorbans'))}, ${esc(this.serienavn(id, s))}`}</option>`).join(''))) {
+      const onsket = this.foretrukket.x ?? this.valgtX; if (onsket && andre.some(([id]) => id === onsket)) this.x.value = onsket;
+    }
+    this.valgtX = this.x.value;
     const tomt = !alle.length;
     this.tomGraf.hidden = !tomt; this.graf.el.hidden = tomt; this.tabell.hidden = !j.malinger.length;
-    const enhet = this.y.value, xs = j.serier[this.x.value], utvalg = alle.filter(([, s]) => s.enhet === enhet);
-    const serier: GrafSerie[] = utvalg.map(([id, s], i) => ({ ...(xs ? motVolum(s, xs) : { x: s.t, y: s.v }), navn: this.serienavn(id, s), enhet: s.enhet, farge: i })).filter((_, i) => !this.skjulte.has(utvalg[i][0]));
+    const xs = j.serier[this.x.value], volum = xs?.enhet === 'mL', mot = !!xs && !volum;
+    const serier: GrafSerie[] = utvalg.map(([id, s], i) => ({ ...(volum ? motVolum(s, xs) : mot ? motMaling(s, xs) : { x: s.t, y: s.v }), navn: this.serienavn(id, s), enhet: s.enhet, farge: i })).filter((_, i) => !this.skjulte.has(utvalg[i][0]) && utvalg[i][0] !== this.x.value);
     const maksT = Math.max(0, ...utvalg.map(([, s]) => s.t[s.t.length - 1])), min = !xs && maksT > 600;
     if (min) for (const s of serier) s.x = s.x.map((v) => v / 60);
     this.brikker.hidden = utvalg.length < 2;
     if (settHtml(this.brikker, utvalg.map(([id, s], i) => `<button type="button" class="brikke" style="--k:var(--serie-${(i % 6) + 1})" data-id="${esc(id)}" aria-pressed="${!this.skjulte.has(id)}">${esc(this.serienavn(id, s))}</button>`).join('')))
       for (const b of this.brikker.querySelectorAll<HTMLElement>('button')) b.onclick = () => { const id = b.dataset.id!; if (this.skjulte.has(id)) this.skjulte.delete(id); else this.skjulte.add(id); this.oppdater(); };
-    this.graf.sett({ serier, xNavn: xs ? 'Tilsatt volum' : 'Tid', xEnhet: xs ? 'mL' : min ? 'min' : 's', derivert: this.der.checked });
+    settTekst(this.derTekst, mot ? 'Tegn en rett linje gjennom punktene' : 'Vis stigningen og ekvivalenspunktet');
+    const xNavn = volum ? 'Tilsatt volum' : mot ? (navn[xs.enhet] ?? (xs.enhet || 'Absorbans')).replace(/ \(.*/, '') : 'Tid';
+    this.graf.sett({ serier, xNavn, xEnhet: volum ? 'mL' : mot ? (xs.enhet === 'pH' ? '' : xs.enhet) : min ? 'min' : 's', derivert: !mot && this.der.checked, punkter: mot, linje: mot && this.der.checked });
     settHtml(this.tabell, j.malinger.length ? `<table><caption>Førte målinger</caption>${j.malinger.slice(-30).map((m) => `<tr><td class="tab dempet">${varighet(m.t)}</td><td>${esc(m.navn)}</td><td class="tab v">${tall(m.verdi, 4)} ${esc(m.enhet)}</td></tr>`).join('')}</table>` : '');
   }
   private serienavn(id: ObjId, s: Serie): string { return this.k.t.lab.hent(id) ? this.k.navn(id) : s.navn; }
@@ -100,19 +110,8 @@ export class Journalpanel implements Panel {
       ...(j.malinger.length ? ['', 'Målinger', ...j.malinger.map((m) => `${varighet(m.t).padStart(6)}  ${m.navn}: ${tall(m.verdi, 4)} ${m.enhet}`)] : [])].join('\n');
   }
   private somCsv(): string { return csv(this.k.t.lab.journal(), (id, s) => this.serienavn(id, s)); }
-  private kopier(e: Event, tekst: string): void {
-    const s = (e.currentTarget as HTMLElement).querySelector('span')!, for_ = s.dataset.t ?? s.textContent!;
-    s.dataset.t = for_;
-    const si = (t: string) => { s.textContent = t; setTimeout(() => { s.textContent = for_; }, 1500); };
-    navigator.clipboard?.writeText(tekst).then(() => si('Kopiert'), () => this.lastNed(tekst, si)) ?? this.lastNed(tekst, si);
-  }
-  /** Utklippstavla kan være sperret (iframe). Da lastes fila ned i stedet. */
-  private lastNed(tekst: string, si: (t: string) => void): void {
-    const a = h('a', { href: URL.createObjectURL(new Blob([tekst], { type: 'text/plain;charset=utf-8' })), download: 'journal.txt' });
-    a.click(); URL.revokeObjectURL(a.href); si('Lastet ned');
-  }
+  private kopier(e: Event, tekst: string): void { void kopier(e.currentTarget as HTMLElement, tekst, this.faner); }
 }
-
 
 /** Serie som funksjon av volumet tappet fra en annen serie (byrette). Bare punkter der volumet har økt. */
 export function motVolum(s: Serie, v: Serie): { x: number[]; y: number[] } {
@@ -127,6 +126,19 @@ export function motVolum(s: Serie, v: Serie): { x: number[]; y: number[] } {
     x.push(Math.max(0, dv)); y.push(s.v[k]);
   }
   return { x, y };
+}
+
+/** En måling mot en annen, punkt for punkt i tid. Avlesninger på vei fra en verdi til en annen tas ikke med, for da henger det ene instrumentet etter det andre. */
+export function motMaling(s: Serie, xs: Serie): { x: number[]; y: number[] } {
+  const x: number[] = [], y: number[] = [], spenn = (v: number[]) => Math.max(1e-12, Math.max(...v.slice(-4000)) - Math.min(...v.slice(-4000))), dx = spenn(xs.v) / 200, dy = spenn(s.v) / 200, sett = new Set<string>();
+  const ved = (q: Serie, t: number): number | null => { if (!q.t.length || t < q.t[0] || t > q.t[q.t.length - 1]) return null; let lo = 0, hi = q.t.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (q.t[m] <= t) lo = m; else hi = m; } const d = q.t[hi] - q.t[lo]; return d > 0 ? q.v[lo] + ((q.v[hi] - q.v[lo]) * (t - q.t[lo])) / d : q.v[lo]; };
+  for (let k = 0; k < s.t.length; k++) {
+    const a = ved(xs, s.t[k]); if (a === null) continue;
+    const for_ = k ? ved(xs, s.t[k - 1]) : null; if (k && ((for_ !== null && Math.abs(a - for_) > dx) || Math.abs(s.v[k] - s.v[k - 1]) > dy)) continue;
+    const n = `${Math.round(a / dx)}|${Math.round(s.v[k] / dy)}`; if (sett.has(n)) continue; sett.add(n); x.push(a); y.push(s.v[k]);
+  }
+  const rekkefolge = x.map((_, i) => i).sort((i, j) => x[i] - x[j]);
+  return { x: rekkefolge.map((i) => x[i]), y: rekkefolge.map((i) => y[i]) };
 }
 
 /** Semikolon og desimalkomma, slik norsk Excel vil ha det. */

@@ -83,6 +83,7 @@ export class VesselView {
   }
 
   /** Kalles hvert bilde: start på nytt, og så legges alt som står nede i karet, inn med `leggKropper`. */
+  private uro = 0;
   nullstillKropper() { this.u.uNG.value = 0; _verdenTilCm.copy(this.group.matrixWorld).invert(); this.verdenTilCm.makeScale(100, 100, 100).multiply(_verdenTilCm); }
   private verdenTilCm = new Matrix4();
   /** Stykker gitt lokalt i `rom` (tingens matrixWorld). Se vessel/kropper.ts. */
@@ -159,9 +160,10 @@ export class VesselView {
     const L = this.skyer.liste; u.uNP.value = L.length;
     L.forEach((q, i) => { u.uPl.value[i].set(q.p.x, q.p.y, q.p.z, q.r); u.uPlF.value[i].copy(q.sigma); });
 
+    this.uro += ((this.vaeske.felt.aktiv || v.omroring > 0.02 || v.bobler.rate > 0.02 ? 1 : 0) - this.uro) * mykt(dt, 1.2); if (this.uro < 0.008) this.uro = 0;
     this.pulver(v.faste, dt, n > 0);
     this.speil(v.faste);
-    this.faste.update(v.faste, (x, z) => this.vaeske.hoyde(x, z), this.t, n ? _p.y + this.nivaa[n - 1] / 100 : null);
+    this.faste.update(v.faste, (x, z) => this.vaeske.hoyde(x, z), this.t, n ? _p.y + this.nivaa[n - 1] / 100 : null, this.uro);
 
     const g = v.gass; u.uGass.value.set(g.sigma[0], g.sigma[1], g.sigma[2], Math.max(-0.5, Math.min(1, (g.relTetthet - 1) * 0.8)));
     if (g.relTetthet <= 1) u.uGass.value.w = 0;
@@ -209,6 +211,8 @@ export class VesselView {
   /** Gjenstander i omslutningen, i verden: brukes av pipelinen for å slå på søket i dybdebildet. */
   get hoyde() { return this.profile.height / 100; }
   get radius() { return this.d.Rmaks / 100; }
+  /** Noe i skyggeleggeren skifter med klokka: farget gass, damp, grums som driver, fargeskyer eller krusning. */
+  get levende() { const u = this.u; return u.uNP.value > 0 || u.uDamp.value > 0 || u.uBolge.value > 0 || u.uGass.value.x + u.uGass.value.y + u.uGass.value.z > 0 || u.uSpr.value.some((s, i) => i < this.kj.uNL.value && s.w > 0.01 && this.kj.uAbs.value[i].w > 1e-3); }
   get gjeldende(): VesselVisual { return this.visual; }
 
   dispose() {

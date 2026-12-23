@@ -35,7 +35,8 @@ describe('komplekser og bunnfall', () => {
   it('for lite glysin holder ikke på alt kobberet', () => expect(kar('20 mL 0,1 M kobbersulfat', '0,05 g glysin', '10 mL 1 M natriumhydroksid').ga(60).g('Cu(OH)2')).toBeGreaterThan(0.1));
   it('kobber(II) og kromat gir brunt bunnfall som løses i syre og i ammoniakk', () => {
     const lag = () => kar('20 mL 0,1 M kaliumkromat', '20 mL 0,1 M kobbersulfat').ga(20);
-    expect(lag().g('CuCrO4')).toBeGreaterThan(0.05); expect(lag().lign('felling:CuCrO4')).toBe('Cu²⁺(aq) + CrO₄²⁻(aq) → CuCrO₄(s)');
+    // Kromationet er basisk, så det som felles fra kaliumkromat, er det basiske saltet (basic cupric chromate, CuCrO₄·2Cu(OH)₂, CAS 12433-14-6). Nøytralt CuCrO₄ får en fra CrO₃.
+    expect(lag().g('Cu3CrO4(OH)4')).toBeGreaterThan(0.05); expect(lag().lign('felling:Cu3CrO4(OH)4')).toBe('3Cu²⁺(aq) + CrO₄²⁻(aq) + 4OH⁻(aq) → Cu₃CrO₄(OH)₄(s)');
     expect(bunn(lag().til('10 mL 1 M svovelsyre').ga(30))).toEqual([]); expect(bunn(lag().til('10 mL 6 M ammoniakk').ga(30))).toEqual([]);
   });
   it('dikromat og kobber(II) gir ikke bunnfall', () => expect(bunn(kar('20 mL 0,1 M kaliumdikromat', '20 mL 0,1 M kobbersulfat').ga(60))).toEqual([]));

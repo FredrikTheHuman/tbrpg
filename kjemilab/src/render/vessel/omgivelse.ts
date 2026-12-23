@@ -45,7 +45,7 @@ export interface OmgivelseValg {
  * Lyset på benken trekkes etter radians^RETTET i stedet for radians. Vinduene teller da mer enn tak og vegger, og skyggene får
  * retning slik de har på et fotografi tatt nær vinduet. Summen av lyset på benken er den samme.
  */
-export const RETTET = 1.45;
+export const RETTET = 1.9;
 
 /** Leser lineær radians fra et ekvirektangulært kart i halv- eller flyttall. */
 export function leser(t: DataTexture): (u: number, v: number, ut: Vector3) => void {

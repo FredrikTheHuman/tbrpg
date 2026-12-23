@@ -22,6 +22,8 @@ export interface LabTjeneste {
   /** Simulert tid i sekunder siden benken ble nullstilt. */
   tid(): number;
   katalog(): readonly EquipmentDef[];
+  /** Det som er mulig å gjøre med en ting, alene eller sammen med en annen. */
+  mulige?(a: ObjId, b?: ObjId): { action: Action; navn: string }[];
   forbindelser(): readonly Tube[];
   journal(): Journal;
   analyse(o: LabObject): Analysis | null;

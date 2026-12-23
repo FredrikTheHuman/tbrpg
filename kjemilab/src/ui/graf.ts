@@ -8,6 +8,10 @@ export interface GrafData {
   xNavn: string; xEnhet: string;
   /** Vis Δy/Δx for første serie og marker bratteste punkt (ekvivalenspunkt). */
   derivert?: boolean;
+  /** Enkeltpunkter i stedet for kurve: en måling mot en annen. x må fortsatt være sortert. */
+  punkter?: boolean;
+  /** Rett linje gjennom punktene i første serie (minste kvadraters metode). */
+  linje?: boolean;
 }
 
 export class Graf {
@@ -45,7 +49,7 @@ export class Graf {
     const g = this.c.getContext('2d')!, cs = getComputedStyle(this.el), f = (n: string) => cs.getPropertyValue(n).trim();
     const blekk = f('--blekk-2'), svak = f('--strek'), papir = f('--papir'), akse = f('--strek-2'), farge = (i: number) => f(`--serie-${(i % 6) + 1}`);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, B, H);
-    g.font = `500 11.5px ${cs.fontFamily}`; g.textBaseline = 'middle';
+    g.font = `500 13px ${cs.fontFamily}`; g.textBaseline = 'middle';
     const s = this.d.serier.filter((x) => x.x.length > 0);
     if (!s.length) return;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -55,7 +59,7 @@ export class Graf {
     if (spenn < min) { const m = (y0 + y1) / 2; y0 = m - min / 2; y1 = m + min / 2; }
     const ty = trinn(y0, y1, 5); y0 = Math.floor(y0 / ty) * ty; y1 = Math.ceil(y1 / ty) * ty;
     if (s[0].enhet === 'pH') { y0 = Math.max(0, y0); y1 = Math.min(14, y1); }
-    const dy = desimaler(ty), pl = Math.max(...[y0, y1].map((v) => g.measureText(fast(v, dy)).width)) + 12, pr = 14, pt = 22, pb = 34, hh = this.hoyde - pt - pb;
+    const dy = desimaler(ty), pl = Math.max(...[y0, y1].map((v) => g.measureText(fast(v, dy)).width)) + 12, pr = 14, pt = 24, pb = 38, hh = this.hoyde - pt - pb;
     const X = (v: number) => pl + ((v - x0) / (x1 - x0)) * (B - pl - pr), Y = (v: number) => pt + (1 - (v - y0) / (y1 - y0)) * hh;
     this.omr = { x0, x1, px: pl, pw: B - pl - pr };
     // Rutenett og akser
@@ -65,20 +69,27 @@ export class Graf {
       g.strokeStyle = Math.abs(v - y0) < ty * 0.01 ? akse : svak; g.beginPath(); g.moveTo(pl, y); g.lineTo(B - pr, y); g.stroke();
       g.fillText(fast(v, dy), pl - 7, y);
     }
-    const tx = trinn(x0, x1, Math.max(3, Math.floor((B - pl) / 70))), dx = desimaler(tx);
+    const tx = trinn(x0, x1, Math.max(3, Math.floor((B - pl) / 76))), dx = desimaler(tx);
     g.textAlign = 'center';
     const bunn = this.hoyde - pb;
-    for (let v = Math.ceil(x0 / tx - 1e-6) * tx; v <= x1 + tx * 0.001; v += tx) { const x = Math.round(X(v)) + 0.5; g.strokeStyle = akse; g.beginPath(); g.moveTo(x, bunn); g.lineTo(x, bunn + 4); g.stroke(); g.fillText(fast(v, dx), x, bunn + 13); }
+    for (let v = Math.ceil(x0 / tx - 1e-6) * tx; v <= x1 + tx * 0.001; v += tx) { const x = Math.round(X(v)) + 0.5; g.strokeStyle = akse; g.beginPath(); g.moveTo(x, bunn); g.lineTo(x, bunn + 4); g.stroke(); g.fillText(fast(v, dx), x, bunn + 14); }
     g.textAlign = 'left'; g.fillText(s[0].enhet === 'pH' ? 'pH' : `${s.length === 1 ? s[0].navn + ', ' : ''}${s[0].enhet}`, 0, 8);
-    g.textAlign = 'right'; g.fillText(`${this.d.xNavn}, ${this.d.xEnhet}`, B - pr, this.hoyde - 7);
+    g.textAlign = 'right'; g.fillText([this.d.xNavn, this.d.xEnhet].filter(Boolean).join(', '), B - pr, this.hoyde - 7);
     // Serier
     g.lineJoin = g.lineCap = 'round';
-    for (const q of s) {
+    if (this.d.punkter) for (const q of s) q.x.forEach((v, i) => punkt(g, X(v), Y(q.y[i]), 3, farge(q.farge), papir));
+    else for (const q of s) {
       g.strokeStyle = farge(q.farge); g.lineWidth = 2; g.beginPath();
       const n = q.x.length, hopp = Math.max(1, Math.floor(n / (2 * B)));
       for (let i = 0; i < n; i += hopp) { const x = X(q.x[i]), y = Y(q.y[i]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
       g.lineTo(X(q.x[n - 1]), Y(q.y[n - 1])); g.stroke();
       punkt(g, X(q.x[n - 1]), Y(q.y[n - 1]), 3.5, farge(q.farge), papir);
+    }
+    const L = this.d.linje ? rettLinje(s[0].x, s[0].y) : null;
+    if (L) {
+      g.save(); g.beginPath(); g.rect(pl, pt, B - pl - pr, hh); g.clip(); g.strokeStyle = blekk; g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(X(x0), Y(L.a * x0 + L.b)); g.lineTo(X(x1), Y(L.a * x1 + L.b)); g.stroke(); g.restore();
+      const t = `Stigning ${tall(L.a)} ${[s[0].enhet, this.d.xEnhet].filter(Boolean).join('/')}`, w = g.measureText(t).width, vx = L.a > 0 ? pl + 8 : B - pr - w - 8; // hjørnet linja ikke går gjennom
+      g.fillStyle = papir; g.fillRect(vx - 3, pt - 2, w + 6, 17); g.fillStyle = blekk; g.textAlign = 'left'; g.fillText(t, vx, pt + 7);
     }
     if (der) this.tegnDerivert(g, s[0], X, B, pl, pr, H, { blekk, svak, akse, papir, farge: farge(s[0].farge), Y });
     this.visPeker(g, s, X, Y, { blekk, papir, farge, topp: pt, bunn: der ? H - 18 : bunn }, B);
@@ -137,6 +148,12 @@ export function derivert(x: readonly number[], y: readonly number[]): { x: numbe
   const ux: number[] = [], uy: number[] = [];
   for (let i = 1; i < px.length; i++) { ux.push((px[i] + px[i - 1]) / 2); uy.push((py[i] - py[i - 1]) / (px[i] - px[i - 1])); }
   return { x: ux, y: uy };
+}
+/** Rett linje y = a·x + b. null når punktene ikke har noen utstrekning. */
+export function rettLinje(x: readonly number[], y: readonly number[]): { a: number; b: number } | null {
+  const n = x.length; if (n < 2) return null;
+  const mx = x.reduce((p, v) => p + v, 0) / n, my = y.reduce((p, v) => p + v, 0) / n; let sxx = 0, sxy = 0; for (let i = 0; i < n; i++) { sxx += (x[i] - mx) ** 2; sxy += (x[i] - mx) * (y[i] - my); }
+  return sxx > 0 ? { a: sxy / sxx, b: my - (sxy / sxx) * mx } : null;
 }
 /** Bratteste punkt, funnet som toppen av en parabel gjennom de tre største naboene. null uten tydelig topp. */
 export function ekvivalens(x: readonly number[], y: readonly number[]): { x: number; y: number } | null {

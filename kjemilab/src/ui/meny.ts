@@ -1,10 +1,12 @@
-/** Menyene oppe til høyre: innstillinger, oppsett (lagre og åpne), hjelp, og omvisningen første gang. */
+/** Menyene oppe til høyre: innstillinger, lagrede benker, hjelp, og omvisningen første gang. */
+import { angreSlett, benker, dopOm, fraTekst, lagreBenk, ledigNavn, slettBenk, tilTekst, type Benk } from './benker.ts';
 import { h, lager, bytt, esc } from './dom.ts';
 import { ikon, ikonEl, type Ikon } from './ikoner.ts';
+import { kopier } from './kopier.ts';
 import type { Kontekst } from './kontekst.ts';
 import type { Innstillinger, Kvalitet } from './tjenester.ts';
 
-export interface MenyValg { k: Kontekst; endre(d: Partial<Innstillinger>): void; nullstill(): void; omvisning(): void }
+export interface MenyValg { k: Kontekst; endre(d: Partial<Innstillinger>): void; nullstill(): void; omvisning(): void; /** Bytter ut det som står på benken. false hvis det ikke lot seg gjøre. */ apneBenk(data: unknown, melding: string): boolean }
 
 /** Liten flate festet under en knapp. Lukkes med Escape, klikk utenfor eller ny knapp. */
 export class Sprett {
@@ -39,24 +41,41 @@ export function innstillinger(v: MenyValg): Node[] {
     h('fieldset', null, h('legend', null, 'Regnemodell'), modell(true, 'Skolemodell', 'pH og likevekt regnes med konsentrasjoner, som i læreboka.'), modell(false, 'Virkelighetsnær', 'Tar med at ioner påvirker hverandre (aktivitet). pH kan avvike litt fra læreboka.'))];
 }
 
-interface Lagret { navn: string; tid: number; data: unknown }
 export function oppsett(v: MenyValg): Node[] {
-  const lab = v.k.t.lab, ul = h('ul.oppsettliste'), les = () => lager.hent<Lagret[]>('oppsett', []);
-  const navn = h('input.inn', { type: 'text', placeholder: 'Navn på oppsettet', 'aria-label': 'Navn på oppsettet', maxLength: 50 });
-  const tegn = () => { const l = les(); bytt(ul, l.length ? l.map((o, i) => h('li', null,
-    h('button', { type: 'button', onclick: () => { lab.gjenopprett(o.data); v.k.velg(null); v.k.varsel('info', `Åpnet «${o.navn}».`); } }, h('b', null, o.navn), h('small', null, new Date(o.tid).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))),
-    h('button.ikonknapp', { type: 'button', 'aria-label': `Slett ${o.navn}`, onclick: () => { const n = les(); n.splice(i, 1); lager.sett('oppsett', n); tegn(); } }, ikonEl('fjern', 18)))) : h('li.dempet', null, 'Ingen lagrede oppsett.')); };
+  const lab = v.k.t.lab, ul = h('ul.oppsettliste', { 'aria-label': 'Lagrede benker' }), varig = lager.varig();
+  const navn = h('input.inn', { type: 'text', placeholder: 'Gi benken et navn', 'aria-label': 'Navn på benken', maxLength: 50, autocomplete: 'off', oninput: () => { ok.textContent = benker().some((b) => b.navn === navn.value.trim()) ? 'Lagre over' : 'Lagre'; } }), ok = h('button.knapp.primar', { type: 'submit' }, 'Lagre');
+  const status = h('p.dempet', { role: 'status', hidden: varig }, 'Nettleseren husker ikke benkene etter at siden er lukket. Kopier benken for å ta vare på den.');
+  const tegn = (fokus?: string) => {
+    const l = benker(); bytt(ul, l.length ? l.map(rad) : h('li.dempet', null, 'Ingen benker er lagret ennå.'));
+    if (fokus !== undefined) ([...ul.querySelectorAll<HTMLElement>('[data-navn]')].find((b) => b.dataset.navn === fokus) ?? navn).focus({ preventScroll: true });
+  };
+  const rad = (b: Benk): HTMLElement => {
+    const li = h('li', null,
+      h('button', { type: 'button', 'data-navn': b.navn, 'aria-label': `Åpne ${b.navn}`, onclick: () => v.apneBenk(b.data, `Åpnet «${b.navn}».`) }, h('b', null, b.navn), h('small', null, new Date(b.tid).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))),
+      h('button.ikonknapp', { type: 'button', 'aria-label': `Endre navn på ${b.navn}`, title: 'Endre navn', onclick: () => {
+        let ferdig = false; const slutt = (n: string) => { if (!ferdig) { ferdig = true; tegn(dopOm(b.navn, n)); } };
+        const f = h('input.inn', { type: 'text', value: b.navn, maxLength: 50, 'aria-label': 'Nytt navn', onblur: () => slutt(f.value), onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); slutt(f.value); } else if (e.key === 'Escape') { e.stopPropagation(); slutt(b.navn); } } });
+        bytt(li, f); f.focus(); f.select();
+      } }, ikonEl('blyant', 18)),
+      h('button.ikonknapp', { type: 'button', 'aria-label': `Slett ${b.navn}`, title: 'Slett', onclick: () => {
+        const bort = slettBenk(b.navn); if (!bort) return;
+        const a = h('button.lenke', { type: 'button', onclick: () => { angreSlett(bort); tegn(b.navn); } }, 'Angre'); bytt(li, h('span.dempet', null, `«${b.navn}» er slettet.`), a); a.focus({ preventScroll: true });
+      } }, ikonEl('fjern', 18)));
+    return li;
+  };
   tegn();
   const lagre = () => {
-    const n = navn.value.trim() || `Oppsett ${les().length + 1}`, ny = [{ navn: n, tid: Date.now(), data: lab.lagre() }, ...les().filter((x) => x.navn !== n)].slice(0, 20);
-    if (!lager.sett('oppsett', ny)) v.k.varsel('advarsel', 'Nettleseren lar oss ikke lagre varig. Oppsettet huskes til du lukker siden. Last det ned som fil for å ta vare på det.');
-    navn.value = ''; tegn();
+    const n = navn.value.trim() || ledigNavn(''), gikk = lagreBenk(n, lab.lagre());
+    if (!gikk && varig) { status.hidden = false; status.textContent = 'Det er ikke plass til flere benker i nettleseren. Denne huskes bare til siden lukkes. Slett noen, og lagre på nytt.'; }
+    navn.value = ''; ok.textContent = 'Lagre'; tegn(n);
   };
-  const fil = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { const f = fil.files?.[0]; if (!f) return; try { lab.gjenopprett(JSON.parse(await f.text())); v.k.velg(null); } catch { v.k.varsel('advarsel', 'Fila lot seg ikke lese som et oppsett fra Kjemilab.'); } } });
-  return [h('h2', null, 'Oppsett'),
-    h('form.lagre-rad', { onsubmit: (e: Event) => { e.preventDefault(); lagre(); } }, navn, h('button.knapp.primar', { type: 'submit' }, 'Lagre')), ul,
-    h('div.sprett-knapper', null, h('button.knapp.liten', { type: 'button', onclick: () => { const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(lab.lagre())], { type: 'application/json' })), download: 'kjemilab-oppsett.json' }); a.click(); URL.revokeObjectURL(a.href); } }, ikonEl('lastned', 17), 'Last ned'), h('button.knapp.liten', { type: 'button', onclick: () => fil.click() }, ikonEl('apne', 17), 'Åpne fil'), fil),
-    h('button.knapp.fare', { type: 'button', onclick: (e: Event) => { const b = e.currentTarget as HTMLButtonElement; if (b.dataset.sikker) v.nullstill(); else { b.dataset.sikker = '1'; b.textContent = 'Trykk en gang til for å rydde alt'; setTimeout(() => { delete b.dataset.sikker; b.textContent = 'Rydd hele benken'; }, 3500); } } }, 'Rydd hele benken')];
+  const inn = h('textarea.inn', { rows: 4, 'aria-label': 'Lim inn teksten til en benk', placeholder: 'Lim inn teksten her', spellcheck: false, oninput: () => { feil.hidden = true; } }), feil = h('p.obs', { hidden: true, role: 'alert' }, 'Dette er ikke en hel benk fra Kjemilab. Kopier teksten på nytt, helt fra starten til slutten.');
+  const limInn = h('form.kopifelt', { hidden: true, onsubmit: (e: Event) => { e.preventDefault(); const d = fraTekst(inn.value); if (!d || !v.apneBenk(d, 'Benken er åpnet.')) { feil.hidden = false; inn.focus(); } } }, inn, feil, h('button.knapp.liten', { type: 'submit' }, 'Åpne benken'));
+  const knapper = h('div.sprett-knapper', null,
+    h('button.knapp.liten', { type: 'button', onclick: (e: Event) => { limInn.hidden = true; void kopier(e.currentTarget as HTMLElement, tilTekst(lab.lagre()), knapper); } }, ikonEl('kopier', 17), h('span', null, 'Kopier benken')),
+    h('button.knapp.liten', { type: 'button', onclick: () => { limInn.hidden = !limInn.hidden; if (!limInn.hidden) inn.focus(); } }, ikonEl('apne', 17), h('span', null, 'Lim inn en benk')));
+  return [h('h2', null, 'Lagrede benker'), h('form.lagre-rad', { onsubmit: (e: Event) => { e.preventDefault(); lagre(); } }, navn, ok), status, ul, knapper, limInn,
+    h('button.knapp.fare', { type: 'button', onclick: () => v.nullstill() }, 'Rydd benken')];
 }
 
 export const TASTER: [string, string][] = [['/', 'Skriv en kommando'], ['K', 'Kjemikalier'], ['U', 'Utstyr'], ['B', 'Håndbok'], ['O', 'Oppslag'], ['J', 'Journal'], ['Mellomrom', 'Pause og start'], ['+ −', 'Fortere og saktere'], ['N', 'Neste ting på benken'], ['R', 'Rør i det som er valgt'], ['Del', 'Fjern det som er valgt'], ['F', 'Se nærmere på det valgte'], ['H', 'Skjul alt utenom bildet'], ['Esc', 'Lukk']];

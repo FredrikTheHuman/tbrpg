@@ -5,14 +5,15 @@ import { CATALOG } from '../src/lab/catalog.ts';
 import { OPPFORSEL } from '../src/render/equipment-oppforsel.ts';
 import { ALLE_MERKER, ALLE_TRYKK, fargeringer, RINGFARGE } from '../src/render/equipment-trykk-strom.ts';
 import { MM_VINKEL, SKJERM } from '../src/render/equipment-trykk.ts';
+import { SKJERM_EKSTRA } from '../src/render/equipment-trykk-ekstra.ts';
 
 const les = (navn: string) => { const fil = new URL(`../public/assets/${navn}.glb`, import.meta.url), b = readFileSync(fil); return { fil, J: JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) }; };
-const SETT = [{ navn: 'utstyr', ...les('utstyr'), trekanter: 250_000, mb: 9 }, { navn: 'utstyr-strom', ...les('utstyr-strom'), trekanter: 150_000, mb: 4 }];
+const SETT = [{ navn: 'utstyr', ...les('utstyr'), trekanter: 250_000, mb: 9 }, { navn: 'utstyr-strom', ...les('utstyr-strom'), trekanter: 150_000, mb: 4 }, { navn: 'utstyr-ekstra', ...les('utstyr-ekstra'), trekanter: 150_000, mb: 3 }];
 const iGlb = new Set<string>(SETT.map((x) => x.J).flatMap((j) => j.nodes.filter((n: any) => n.extras?.modell).map((n: any) => n.extras.modell)));
 
 describe('utstyr.glb', () => {
   it('har modell, ankere og mål for alt i katalogen som trenger det', () => {
-    const uten = CATALOG.filter((d) => d.modell && !(iGlb.has(d.modell) && ANCHORS[d.modell] && MODELL_INFO[d.modell])).map((d) => d.id);
+    const uten = CATALOG.flatMap((d) => [d, ...(d.lokkmodell ? [{ ...d, modell: d.lokkmodell }] : [])]).filter((d) => d.modell && !(iGlb.has(d.modell) && ANCHORS[d.modell] && MODELL_INFO[d.modell])).map((d) => d.id);
     expect(uten).toEqual([]);
   });
   it('følger ankertabellen i docs/UTSTYR.md', () => {
@@ -32,7 +33,7 @@ describe('utstyr.glb', () => {
     expect(t).toBeLessThan(trekanter); expect(statSync(fil).size).toBeLessThan(mb * 1e6);
   });
   it.each(SETT)('$navn har tegnefunksjon for hvert trykk og display', ({ J }) => {
-    const uten = (J.materials as { name: string }[]).map((m) => m.name.split(':')).filter(([t, n]) => n && ((t === 'trykk' && !ALLE_TRYKK[n]) || (t === 'merke' && !ALLE_MERKER[n]) || ((t === 'lcd' || (t === 'led' && !/^(brikke|linse)/.test(n))) && !SKJERM[n]))).map((x) => x.join(':'));
+    const uten = (J.materials as { name: string }[]).map((m) => m.name.split(':')).filter(([t, n]) => n && ((t === 'trykk' && !ALLE_TRYKK[n]) || (t === 'merke' && !ALLE_MERKER[n]) || ((t === 'lcd' || (t === 'led' && !/^(brikke|linse)/.test(n))) && !SKJERM[n] && !SKJERM_EKSTRA[n]))).map((x) => x.join(':'));
     expect(uten).toEqual([]);
   });
   it('sier hvilken fil hver modell ligger i', () => {

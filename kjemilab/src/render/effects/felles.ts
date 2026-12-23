@@ -35,8 +35,8 @@ export const FX_LAG = { opak: 0, effekt: 2, brytning: 3 } as const;
  */
 export const FX_ORDEN = { gassrom: 20040, iVaeske: 20050, overflate: 20060, bobler: 20062, utenfor: 20100, flamme: 20110, varme: 20120 } as const;
 
-export type Kvalitet = 'lav' | 'middels' | 'høy' | 'ultra';
-const STEGFAKTOR: Record<Kvalitet, number> = { lav: 0.6, middels: 0.8, høy: 1, ultra: 1.5 };
+export type Kvalitet = 'enklest' | 'lav' | 'middels' | 'høy' | 'ultra';
+const STEGFAKTOR: Record<Kvalitet, number> = { enklest: 0.45, lav: 0.6, middels: 0.8, høy: 1, ultra: 1.5 };
 
 const tom = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 tom.needsUpdate = true;
@@ -72,10 +72,11 @@ export const FX = {
   /** Ekstra uskarphet, avhengig av kartets oppløsning. */
   uMiljoLod: { value: 0 },
   uLysskala: { value: 1 },
+  uStegF: { value: 1 },
 };
-let stegfaktor = STEGFAKTOR['høy'];
-export function settKvalitet(k: Kvalitet) { stegfaktor = STEGFAKTOR[k]; }
-export const antallSteg = (n: number) => Math.max(6, Math.round(n * stegfaktor));
+export function settKvalitet(k: Kvalitet) { FX.uStegF.value = STEGFAKTOR[k]; }
+/** Antall steg langs strålen, som uttrykk i skyggeleggeren. Følger kvaliteten uten at programmet kompileres på nytt. */
+export const antallSteg = (n: number | 'uStegN') => `max(6,int(uStegF*${n === 'uStegN' ? n : n + '.'}+.5))`;
 
 export function fxUniforms(ekstra: Record<string, IUniform> = {}): Record<string, IUniform> {
   if (!FX.uStoy.value) FX.uStoy.value = lagStoy();
@@ -238,7 +239,7 @@ export class Volum extends Mesh<BoxGeometry, ShaderMaterial> {
     const s = new Vector3().subVectors(o.maks, o.min), c = new Vector3().addVectors(o.maks, o.min).multiplyScalar(0.5);
     const g = new BoxGeometry(s.x, s.y, s.z); g.translate(c.x, c.y, c.z);
     const u = fxUniforms({
-      uKam: { value: new Vector3() }, uFrem: { value: new Vector3() }, uSenter: { value: c }, uTid: { value: 0 },
+      uKam: { value: new Vector3() }, uFrem: { value: new Vector3() }, uSenter: { value: c }, uTid: { value: 0 }, uStegN: { value: 22 },
       uBMin: { value: o.min.clone() }, uBMaks: { value: o.maks.clone() }, ...o.uniforms,
     });
     const m = new ShaderMaterial({ vertexShader: VOLUM_VERT, fragmentShader: volumFrag(kropp), uniforms: u, side: BackSide, transparent: true, depthWrite: false, defines: { ...o.defines } });

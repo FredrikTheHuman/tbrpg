@@ -9,6 +9,13 @@ const surt = (x: RateCtx) => met(cH(x), 1e-5);
 
 const klokker: KineticReaction[] = [
   rx({
+    id: 'tiosulfat-peroksid-base', navn: 'Tiosulfat og hydrogenperoksid', type: ['redoks'], stoich: { 'aq:S2O3-2': -1, 'aq:H2O2': -4, 'aq:SO4-2': 2, 'aq:H+': 2, H2O: 3 }, krever: ['aq:S2O3-2'],
+    // I sur løsning blir tiosulfat til tetrationat og bruker opp syre. Over pH 8 går det helt til sulfat og gir syre, så blandingen blir aldri sterkt basisk av seg selv.
+    // k = 0,025 L/(mol·s) ved 25 °C (Lu mfl., Inorg. Chem. 2010). Omslaget ved pH 8 og Ea er anslag.
+    rate: (x) => (x.pH < 6.5 ? 0 : 0.025 * x.V * x.c('aq:S2O3-2') * tot(x, 'aq:H2O2') * terskel(x.pH, 8, 0.3) * x.arr(50)),
+    observasjon: 'Blandingen blir varm, men skifter ikke farge.', forklaring: 'Hydrogenperoksid oksiderer tiosulfat til sulfat. Tiosulfat brukes til å fjerne jod og peroksid før avfallet helles ut.',
+  }),
+  rx({
     id: 'tiosulfat-syre', navn: 'Tiosulfat og syre', type: ['redoks', 'felling'], stoich: { 'aq:S2O3-2': -1, 'aq:H+': -2, 's:S': 1, 'aq:SO2': 1, H2O: 1 }, krever: ['aq:S2O3-2'],
     // Tilnærmet 1. orden i tiosulfat og lav orden i H⁺; Ea ca. 55 kJ/mol gir dobling per 10 grader.
     rate: (x) => { const h = cH(x); return x.pH > 4.5 ? 0 : 1.3e-3 * x.n('aq:S2O3-2') * Math.pow(h / 0.2, 0.25) * met(h, 0.005) * x.arr(55); },

@@ -56,7 +56,7 @@ function pafyll(w: World, id: ObjId): Beholder {
   const o = w.krevBeholder(id);
   if (o.type === 'gassproyte') throw new Avbrudd('Gassprøyta er bare til gass. Koble den til med en slange.');
   if (o.type === 'flammetrad') throw new Avbrudd('Dypp platinatråden i saltet eller løsningen i stedet.');
-  if (!profilAv(o) && !['tang', 'digeltang', 'spatel', 'hoffmannapparat', 'sproyteflaske'].includes(o.type) && !utstyr(o.type).tags.includes('trakt')) throw new Avbrudd(`${stor(w.navnB(o))} fylles ikke på den måten.`);
+  if (!profilAv(o) && !['tang', 'digeltang', 'spatel', 'hoffmannapparat', 'sproyteflaske', 'kapillarror'].includes(o.type) && !utstyr(o.type).tags.includes('trakt')) throw new Avbrudd(`${stor(w.navnB(o))} fylles ikke på den måten.`);
   if (o.state.invertert) throw new Avbrudd(`${stor(w.navnB(o))} står opp ned.`);
   bakPropp(w, o);
   const m = w.barn(o.id, 'munn')[0];
@@ -450,7 +450,9 @@ function koble(w: World, a: Extract<Action, { a: 'koble' }>, act: Activity, stra
 }
 
 function kobleFra(w: World, a: Extract<Action, { a: 'koble-fra' }>): null {
-  const iKontakt = (s: Tube) => { const o = w.objekt(a.fra); return !a.kontaktFra || !o || (s.fra === a.fra && kontaktAv(o, s.kontaktFra, s.polFra) === a.kontaktFra) || (s.til === a.fra && kontaktAv(o, s.kontaktTil, s.polTil) === a.kontaktFra); };
+  const ende = (s: Tube, forst: boolean) => { const o = w.objekt(forst ? s.fra : s.til); return o && (forst ? kontaktAv(o, s.kontaktFra, s.polFra) : kontaktAv(o, s.kontaktTil, s.polTil)); };
+  const passer = (s: Tube, snudd: boolean) => (snudd ? s.til : s.fra) === a.fra && (!a.kontaktFra || ende(s, !snudd) === a.kontaktFra) && (!a.kontaktTil || ende(s, snudd) === a.kontaktTil);
+  const iKontakt = (s: Tube) => (!a.kontaktFra && !a.kontaktTil) || passer(s, false) || passer(s, true);
   const treff = (s: Tube) => (a.til === undefined ? s.fra === a.fra || s.til === a.fra : (s.fra === a.fra && s.til === a.til) || (s.fra === a.til && s.til === a.fra)) && iKontakt(s);
   const bort = w.tubes.filter(treff);
   if (!bort.length) throw new Avbrudd(`Det er ingenting koblet til ${w.navnB(a.fra)}.`);

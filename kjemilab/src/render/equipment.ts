@@ -27,7 +27,7 @@ import type { Prove } from './equipment-ekstra.ts';
 import type { Oppdater } from './equipment-hjelp.ts';
 import { settKabelkatalog } from './equipment-kabel.ts';
 
-export { kabelgulv, makeCable, makeKrok, type Ende, type Endetype, type Gulv, type Kabel, type KabelType, type Kabelvalg, type Krok } from './equipment-kabel.ts';
+export { kabelgulv, kabelhinder, kassehinder, rundHinder, makeCable, makeKrok, type Ende, type Endetype, type Gulv, type Hinder, type Kabel, type KabelType, type Kabelvalg, type Krok } from './equipment-kabel.ts';
 
 export type Tilstand = Record<string, any>;
 /** Det verden vet utover state: innholdet (for pipette, trakt …) og hvor sterkt lys som treffer. */

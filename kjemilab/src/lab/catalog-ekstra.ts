@@ -23,9 +23,9 @@ export const MAT: Record<string, { navn: string; bestemt: string; g: number; res
 /** Det brennbare i en bit fra starten av, g. */
 export const brennbart = (storrelse?: string): number => { const m = MAT[storrelse ?? 'cashewnott'] ?? MAT.cashewnott; return +(m.g - m.restG).toFixed(3); };
 
-/** Brønnene i dryppebrettet: 22 mm vide og 7 mm dype, 1,3 mL til kanten. Halvkuleform, i glassert porselen. */
+/** Brønnene i dryppebrettet: 21 mm vide og 7 mm dype, 1,3 mL til kanten. Halvkuleform, i glassert porselen. */
 const bronn = ((): GlassProfile => {
-  const inner = avrund([[0, 0.055], [0.62, 0.17, 1.2], [1.03, 0.6, 1.4], [1.06, 0.73]]), outer = avrund([[0, 0], [0.64, 0.115], [1.06, 0.57], [1.1, 0.73]]);
+  const inner = avrund([[0, 0.055], [0.62, 0.17, 1.2], [1.01, 0.6, 1.4], [1.045, 0.73]]), outer = avrund([[0, 0], [0.64, 0.115], [1.035, 0.57], [1.075, 0.73]]); // like innenfor kanten på brettet
   return { inner, outer, height: 0.75, capacity: 1, material: 'porselen' };
 })();
 /** TLC-kammer: rett glass med flat bunn, 62 mm lysning og 105 mm høyt, slipt øverst for lokket. */
