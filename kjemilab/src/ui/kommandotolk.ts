@@ -42,7 +42,7 @@ const VERB: [RegExp, Verb][] = [
   [V('løse? opp|løse?|oppløse?|dissolve'), 'løs'], [V('fyll(?:e)? opp|fyll(?:e)? på|fyll(?:e)?|fill'), 'fyll'], [V('fortynne?|tynn ut|spe(?: ut)?|dilute'), 'fortynn'], [V('filtrere?r?|filter|sil'), 'filtrer'], [V('dekanter(?:e)?'), 'dekanter'],
   [V('tilsett(?:e)?(?: mer| litt mer)?|ha oppi|ha i|ha|drypp(?:e)?|hell oppi|legge? i|legge?|slipp(?:e)? oppi|slipp(?:e)?|putte?|kast|mål opp|vei opp|vei inn|vei ut|vei av|dryss(?:e)?|strø|add'), 'tilsett'],
   [V('pipettér|pipettere?'), 'pipetter'], [V('hell over|helle?|overføre?|tøm over|pour|transfer'), 'hell'], [V('titrér|titrere?|titrate'), 'titrer'],
-  [V('ta fram|ta frem|sett fram|sett frem|hente?|finn fram|finn frem|gi meg|ny|nytt|få|jeg trenger|trenger|get|take'), 'taframm'],
+  [V('ta fr[ae]m|sette? fr[ae]m|hente?|finne? fr[ae]m|gi meg|ny|nytt|få|jeg trenger|trenger|get|take'), 'taframm'],
   [V('rør om i|rør om|rør godt|røre?(?: litt)?(?: om)?|stir'), 'rør'], [V('bland(?:e)? sammen|bland(?:e)?|mikse?|mix|combine'), 'bland'], [V('riste?|vend|sving|shake|swirl'), 'rist'],
   [V('fjerne?|rydd bort|ryd vekk|rydd vekk|rydde?|slette?|ta bort|ta vekk|sett bort|kast ut|remove|delete'), 'fjern'],
   [V('pusse?(?: blankt?)?|skrape?|slipe?'), 'puss'], [V('tørke?(?: av)?'), 'tørk'], [V('gni(?: på)?'), 'gni'], [V('fukte?'), 'fukt'], [V('lufte?(?: ut)?'), 'luft'], [V('bøye?'), 'bøy'], [V('løfte?(?: opp)?'), 'løft'],
@@ -118,8 +118,12 @@ export function tolkKommando(sagt: string, k: TolkKontekst): Kommando {
 }
 const sagMangler = (alle: Omtale[]): string => { const l = alle.filter((x) => x.slag !== 'løst'), lost = alle.filter((x) => x.slag === 'løst').map(sagtLost), n = l.filter((x) => x.slag !== 'prep').map((x) => `«${x.tekst}»`); return [...lost, ...(n.length ? [`Skjønte ikke ${n.join(' og ')}, så det er ikke gjort noe med det.`] : [])].join(' '); };
 
+/** «Hell ut alt og begynn på nytt»: når alt skal bort og det siste er å begynne på nytt, er det benken som skal ryddes. */
+const alleBort = (t: string): boolean => { const l = t.split(/\s*[,.]\s*(?:og\s+)?|\s+og\s+(?:så\s+)?/i).filter(Boolean), ny = STYRING.find(([, h]) => h === 'nullstill')![0]; return l.length > 1 && ny.test(l.at(-1)!) && l.slice(0, -1).every((x) => ny.test(x) || /^(?:hell|tøm|kast|vask|rydd|fjern|skyll|ta|slå)(?:\s+(?:ut|bort|vekk|opp|av))?\s+(?:alt|alle|alt sammen|glassene|begrene|dette|det)(?:\s+\S+)?$/i.test(x)); };
+
 function tolkMonster(tekst: string, k: TolkKontekst): Kommando {
   let t = tekst.trim().replace(/[!?.]+$/, (m) => (m.includes('?') && m.length === tekst.trim().length ? m : '')).replace(/\s+/g, ' ');
+  if (alleBort(t)) t = 'nullstill';
   if (!t) return ukjent('Skriv hva du vil gjøre, for eksempel «50 mL 0,1 M saltsyre» eller «250 mL beger».');
   // «2 dråper fenolftalein i alle brønnene»
   const alle = /^(.+?)\s+(i|på|oppi)\s+(?:alle(?:\s+(?:de|dem))?|hver(?:\s+av)?|samtlige)\s*(?:brønne?ne?|brønner|hull(?:ene)?|glass(?:ene)?|rør(?:ene)?|reagensrør(?:ene)?|beger(?:e|ne|glassene)?|begre|kolbe(?:r|ne|ene)?)$/i.exec(t);

@@ -54,6 +54,7 @@ export const KONJ = /^(?:og|samt|pluss|and|samt|\+|&|òg)$/;
 
 /** Uttrykk uten innhold for laben. De telles i hele fraser, for «i» og «til» alene betyr noe. */
 export const FYLLFRASER: RegExp[] = [
+  /^(?:for eksempel|det vil si|også kalt|for ordens skyld|for moro skyld)(?=\s|$)/,
   /^(?:vær så (?:snill|god)|er du snill|hvis (?:det går|du vil|du kan|du har)|om (?:du vil|du kan|mulig|det går)|så (?:du )?(?:kan|snill))(?: å)?(?=\s|$)/, /^(?:til|på) slutt(?:en)?(?=\s|$)/, /^i så fall(?=\s|$)/, /^(?:i tillegg|for seg selv|med en gang|en gang til|om gangen|av gangen|til sammen|på nytt|på en gang|så fort som mulig|så mye som mulig|hele tiden|hele tida|på forhånd)(?=\s|$)/,
   /^(?:fra|på|i|til) (?:peisen|ovnen|butikken|kjøkkenet|springen|krana|kranen|apoteket|skapet|kjemikalieskapet|kjøleskapet|fryseren|hylla|hyllen|laben|labben|hagen|stranda|stranden|skogen|naturen|havet|garasjen|boden|kiosken|bensinstasjonen|freia|tine|plantasjen|rema|kiwi|pakken|posen|boksen|tuben|esken)(?=\s|$)/,
   /^(?:lurer|lurte|lure) på(?: om)?(?=\s|$)/, /^i (?:det |ett og )?(?:samme|same) (?:glass(?:et)?|beger(?:et)?|kolben?|skåla?)(?=\s|$)/,
@@ -113,7 +114,7 @@ export const RE_KARORD = new RegExp(`^(?:${RE_KAR})$`, 'i');
 /** Enheter som alltid er en mengde, også uten stoffet rett bak. */
 export const ENHET = new RegExp(`^(?:ml|milliliter|cm\\^?3|ccm|kubikk|cl|centiliter|dl|desiliter|desi|liter|l|[μµu]l|gram|gr|g|mg|milligram|kilogram|kilo|kg|hg|hekto|mmol|mol|dråp(?:e|er|a|ar)|dråpene|dr|drops|cm|centimeter|mm|${RE_MAAL})$`, 'i');
 /** Pakninger og stykker: bare en mengde når stoffet står rett bak. */
-export const PAKNING = /^(?:pose[r]?|pakke[r]?|pk|pakning(?:er)?|eske[r]?|tube[r]?|stk|stykk(?:e|er|a)?|skive[r]?|ark|blad(?:er)?|bit(?:er|ar|en)?|klump(?:er)?|stripe[r]?|strim(?:mel|ler)|plate[r]?|tråd(?:er)?|stang|stenger|korn|krystall(?:er)?|tablett(?:er)?|porsjon(?:er)?|porsjons(?:pakke|pose)[r]?|isbit(?:er)?|båt(?:er)?|terning(?:er)?|fedd|del|deler)$/i;
+export const PAKNING = /^(?:pose[r]?|pakke[r]?|pk|pakning(?:er)?|eske[r]?|tube[r]?|stk|stykk(?:e|er|a)?|skive[r]?|ark|blad(?:er)?|bit(?:er|ar|en)?|klump(?:er)?|stripe[r]?|strim(?:mel|ler)|plate[r]?|tråd(?:er)?|stang|stenger|korn|krystall(?:er)?|tablett(?:er)?|porsjon(?:er)?|porsjons(?:pakke|pose)[r]?|isbit(?:er)?|båt(?:er)?|terning(?:er)?|rute[r]?|fedd|del|deler)$/i;
 export const TALLORD = /^(?:en|ei|ett|et|ein|eit|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti|elleve|tolv|femten|tjue|tretti|førti|femti|hundre|halv|halvt|halve|noen|nokre|par)$/;
 export const TALL = /^(?:\d+(?:[.,]\d+)?|\d+\/\d+)$/;
 export const OMTRENT = /^(?:ca|cirka|sirka|omtrent|omlag|rundt|sånn|cirka|nesten|drøyt|knapt|minst|høyst|maks|circa|akkurat|nøyaktig|totalt)$/;

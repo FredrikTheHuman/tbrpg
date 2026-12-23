@@ -32,6 +32,8 @@ export interface Omtale {
   bestemt?: boolean;
   /** «20 mL av …»: tas ut av noe. */
   av?: boolean;
+  /** Det som sies om et løst tillegg, når det er noe mer å si enn at det ikke betyr noe. */
+  beskjed?: string;
   /** Et mål laben ikke kjenner: «ruter» i «2 ruter sjokolade». */
   maalord?: string;
   /** Et ord for mange stoffer: «syre», «noe basisk». */
@@ -131,14 +133,14 @@ class Leser {
     if (/^(?:en|et|ei)$/.test(l[i]) && /^(?:hel|god|masse|smule|del)$/.test(l[i + 1] ?? '') && (!/^(?:hel|god)$/.test(l[i + 1]) || /^(?:del|masse|haug|mengde)$/.test(l[i + 2] ?? ''))) { const b = bak(/^(?:hel|god)$/.test(l[i + 1]) ? i + 3 : i + 2); return { ...b, tekst: 'litt', ubestemt: true }; }
     if (o.ENHET.test(enhet) && (tall || j > fra || !/^(?:l|g|gr|m|a|dr|hel|skje|kork|spatel)$/.test(enhet))) { const b = bak(j + 1); return { ...b, tekst: this.maalTekst(fra, l[j + 1] === 'med' && l[j + 2] === 'topp' ? j + 3 : j + 1) }; }
     if (o.RE_KARORD.test(enhet) || o.PAKNING.test(enhet)) { const b = bak(j + 1); if (this.stoffKommer(b.til)) return { ...b, tekst: this.maalTekst(fra, j + 1) }; }
-    if (tall && this.ukjentMaal(j)) return { ...bak(j + 1), tekst: this.bit(fra, j + 1), maalord: this.ord[j] };
+    if (tall && !/^(?:en|ei|ett|et|ein|eit)$/.test(l[fra]) && this.ukjentMaal(j)) return { ...bak(j + 1), tekst: this.bit(fra, j + 1), maalord: this.ord[j] };
     if (tall && etterTall > fra && !/^(?:en|ei|ett|et|ein|eit)$/.test(l[etterTall - 1]) && this.stoffKommer(etterTall)) return { til: etterTall, tekst: this.bit(fra, etterTall), ...(/^(?:noen|nokre)$/.test(l[fra]) ? { ubestemt: true } : {}) };
     if (o.UBESTEMT.test(l[i]) && !this.tegn(i + 1)) { const b = bak(i + 1); return { ...b, tekst: this.l[i] === 'overskudd' ? 'overskudd' : 'litt', ubestemt: true }; }
     return null;
   }
   /** Står det et stoff her, eventuelt med artikkel, styrke eller egenskap foran? */
   private stoffKommer(i: number): boolean {
-    for (let j = i; j < i + 5 && !this.tegn(j); j++) { if (this.navnVed(j)) return true; const t = this.styrkeVed(j) ?? this.gradVed(j); if (t) { j = t.til - 1; continue; } if (!o.EGENSKAP.test(this.l[j]) && !/^(?:av|med|den|det|de|denne|dette)$/.test(this.l[j])) return j === i && this.gjettVed(j) !== null; }
+    for (let j = i; j < i + 5 && !this.tegn(j); j++) { if (this.navnVed(j)) return true; const t = this.styrkeVed(j) ?? this.gradVed(j); if (t) { j = t.til - 1; continue; } if (!o.EGENSKAP.test(this.l[j]) && !(o.EGENSKAPSFORM.test(this.l[j]) && this.sikkertStoff(j + 1)) && !/^(?:av|med|den|det|de|denne|dette)$/.test(this.l[j])) return j === i && this.gjettVed(j) !== null; }
     return false;
   }
   private styrkeVed(i: number): { til: number; tekst: string } | null {
@@ -247,7 +249,7 @@ function neste(L: Leser, i: number, k: TolkKontekst, del: Omtale[]): Omtale {
   if (/^(?:noe|noko|litt)$/.test(x) && o.klasse(`${x} ${l[i + 1] ?? ''}`)) return e('ukjent', 2, { klasse: true });
   const a = L.omtaleVed(i, plass), t = L.tingVed(i);
   // «fra et gammelt termometer»: tingen står ikke her, og det er ikke den som skal i glasset
-  if (forrige?.prep === 'fra' && t && !t.objekter?.length && !a?.mengde) return t;
+  if (forrige?.prep === 'fra' && t && !t.objekter?.length && !a?.mengde && a?.oppslag?.slag !== 'sikkert') return t;
   // «et glass» er noe å ha i, men «5 g glass» er stoffet
   if (t && (!a || a.slag === 'mengde' || t.til > a.til || (!a.mengde || /^\d+$/.test(a.mengde)) && o.HEL_TING.test(t.utstyr?.def.id ?? '') || !a.mengde && t.til === a.til && t.utstyr?.def.id === 'begerglass')) return t;
   if (a?.slag === 'stoff') {

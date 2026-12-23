@@ -9,6 +9,8 @@ import * as o from './setningsord.ts';
 export const sammeStoff = (a: string, b: string): boolean => a.replace(/_\d*H2O$|_pulver$/, '') === b.replace(/_\d*H2O$|_pulver$/, '');
 
 const sikker = (x: Omtale | undefined): boolean => x?.slag === 'stoff' && x.oppslag?.slag === 'sikkert';
+/** Laben vet hva det er, også når den ikke har det. */
+const kjent = (x: Omtale | undefined): boolean => sikker(x) || x?.slag === 'stoff' && !!x.oppslag?.beskjed;
 const uvesentlig = (x: Omtale | undefined): boolean => x?.slag === 'fyll' || x?.slag === 'tegn' && x.tekst !== '(' && x.tekst !== ')';
 const skille = (x: Omtale | undefined): boolean => !x || x.slag === 'tegn' || x.slag === 'konj';
 const uten = (del: Omtale[], i: number): boolean => { let j = i - 1; while (del[j]?.slag === 'fyll') j--; return del[j]?.prep === 'uten' || del[j]?.slag === 'nekt'; };
@@ -60,8 +62,8 @@ function altsa(del: Omtale[]): Omtale[] {
 
 /** «På salaten», «til plenen», «fra pappas bod», «hver gruppe henter»: stedet, formålet og den som gjør det, finnes ikke i laben. */
 function lose(del: Omtale[]): Omtale[] {
-  if (!del.some(sikker)) return del;
-  const ut: Omtale[] = [], slaa = (fra: number, til: number): void => { const l = del.slice(fra, til); ut.push({ slag: 'løst', fra: l[0].fra, til: l.at(-1)!.til, tekst: l.map((x) => x.tekst).join(' ') }); };
+  if (!del.some(kjent)) return del;
+  const ut: Omtale[] = [], slaa = (fra: number, til: number, beskjed?: string): void => { const l = del.slice(fra, til); ut.push({ slag: 'løst', fra: l[0].fra, til: l.at(-1)!.til, tekst: l.map((x) => x.tekst).join(' '), ...(beskjed ? { beskjed } : {}) }); };
   for (let i = 0; i < del.length; i++) {
     const e = del[i];
     if (!i || skille(del[i - 1])) { // den som gjør det, står foran verbet
@@ -72,13 +74,17 @@ function lose(del: Omtale[]): Omtale[] {
       }
     }
     // «vask såret med litt pyrisept»: det som skal vaskes, er ikke her, men det det vaskes med
-    if (e.slag === 'handling' && e.h === 'annet' && del[i + 1]?.slag === 'ukjent' && o.BESTEMT_FORM.test(del[i + 1].tekst.toLowerCase()) && del[i + 2]?.prep === 'med' && sikker(del[i + 3])) { slaa(i, i + 2); i += 2; continue; }
+    if (e.slag === 'handling' && e.h === 'annet' && del[i + 1]?.slag === 'ukjent' && o.BESTEMT_FORM.test(del[i + 1].tekst.toLowerCase()) && del[i + 2]?.prep === 'med' && kjent(del[i + 3])) { slaa(i, i + 2); i += 2; continue; }
+    if (e.slag === 'handling' && e.h === 'lag') { // «vi lager ost»: osten er det som kommer ut av det som alt er nevnt
+      let j = i + 1; while (del[j]?.slag === 'fyll') j++; const p = del[j], foran = ut.filter(sikker);
+      if (p?.slag === 'stoff' && !p.mengde && skille(del[j + 1]) && !del.slice(j).some((x) => x.slag === 'prep') && foran.length > 1 && foran.some((x) => x.mengde)) { slaa(i, j + 1, `«${p.tekst[0].toUpperCase()}${p.tekst.slice(1)}» lager du av stoffene som er funnet fram.`); i = j; continue; }
+    }
     if (e.slag !== 'prep' || !/^(?:i|fra|for|av)$/.test(e.prep!) || o.ALTSA.test(del[i + 1]?.tekst.toLowerCase() ?? '')) { ut.push(e); continue; }
     let j = i + 1; while (del[j]?.slag === 'fyll' || del[j]?.slag === 'ukjent' && !del[j].klasse && !del[j].navn) j++;
     while (del[j - 1]?.slag === 'fyll') j--;
     const ord = del.slice(i + 1, j).filter((x) => x.slag === 'ukjent').map((x) => x.tekst.toLowerCase()), t = del[i + 1], til = /^til$/i.test(e.tekst), putter = [...ut].reverse().find((x) => x.slag === 'handling' || x.slag === 'konj')?.h;
     // «salt til slim»: slimet er det det skal bli, ikke noe å ha det i
-    if (til && t?.slag === 'stoff' && !sikker(t) && t.oppslag?.beskjed && !t.mengde && sikker(ut.findLast((x) => x.slag === 'stoff'))) { slaa(i, i + 2); ut.at(-1)!.navn = t.oppslag.beskjed; i++; continue; }
+    if (til && t?.slag === 'stoff' && !sikker(t) && t.oppslag?.beskjed && !t.mengde && sikker(ut.findLast((x) => x.slag === 'stoff'))) { slaa(i, i + 2, `${t.oppslag.beskjed} «${e.tekst} ${t.tekst}» har ingen betydning her.`); i++; continue; }
     if (e.prep === 'fra' && t?.slag === 'ting' && !t.objekter?.length && ut.some(sikker)) { slaa(i, i + 2); i++; continue; }
     const ute = ord.length > 0 && (e.prep === 'fra' || e.prep === 'for' || o.BESTEMT_FORM.test(ord.at(-1)!) || ord.length > 1 && o.EIER.test(ord[0]) || til && putter !== 'legg' && putter !== 'hell');
     if (ute) { slaa(i, j); i = j - 1; continue; }
@@ -139,8 +145,15 @@ function toGanger(del: Omtale[]): Omtale[] {
   return ut;
 }
 
+/** «200 ml vann med 5 % salt» er én løsning: styrken gjelder det som er løst, og mengden er hele løsningen. */
+function losning(del: Omtale[]): Omtale[] {
+  const i = del.findIndex((x, n) => sikker(x) && !!x.mengde && !x.styrke && del[n + 1]?.prep === 'med' && sikker(del[n + 2]) && !!del[n + 2].styrke && !del[n + 2].mengde); if (i < 0) return del;
+  const a = del[i], b = del[i + 2], A = a.oppslag!.stoff!, B = b.oppslag!.stoff!; if (A.id !== 'H2O' && A.id !== B.id && !/løsning|vann$/i.test(a.navn ?? '')) return del;
+  const ny = { ...b, fra: a.fra }; feste(ny, { ...a, styrke: undefined, varme: a.varme }); ny.tekst = `${a.tekst} med ${b.tekst}`; return [...del.slice(0, i), ny, ...del.slice(i + 3)];
+}
+
 /** Alt i rekkefølge: først hva som er stoffer og hva som er utenom, så hvilken mengde som hører til hva. */
-export const rydd = (del: Omtale[]): Omtale[] => toGanger(mengder(avHver(lose(altsa(parenteser(maalord(bakfram(del))))))));
+export const rydd = (del: Omtale[]): Omtale[] => toGanger(mengder(avHver(lose(losning(altsa(parenteser(maalord(bakfram(del)))))))));
 
 function feste(s: Omtale, m: Omtale): void {
   const foer = s.mengde; if (m.mengde) { s.mengde = m.mengde; s.ubestemt = m.ubestemt; s.maalord = m.maalord; } if (m.styrke) s.styrke = m.styrke; if (m.varme) s.varme = m.varme;

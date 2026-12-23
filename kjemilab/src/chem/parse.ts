@@ -49,7 +49,7 @@ export const STYKKER: Partial<Record<Form, { cm3: number; perCm?: number }>> = {
 const JOD: [number, SubstanceId][] = [[0.1, 'jodlosning-0.1'], [0.05, 'jodlosning'], [0.005, 'jodlosning-0.005']];
 const FLASKER: Record<SubstanceId, [number, SubstanceId][]> = { jodlosning: JOD, 'jodlosning-0.1': JOD, 'jodlosning-0.005': JOD, I2: JOD };
 const STYKKMASSE: Record<SubstanceId, number> = {
-  brusetablett: 4.5, globoid: 0.59, dispril: 0.6, paracet: 0.6, potet: 100, agurk: 350, lever: 5, anlopt_solv: 40,
+  K: 0.05, Na: 0.1, Li: 0.05, Cs: 0.05, Rb: 0.05, brusetablett: 4.5, globoid: 0.59, dispril: 0.6, paracet: 0.6, potet: 100, agurk: 350, lever: 5, anlopt_solv: 40,
   mentos: 2.7, syrenoytraliserende: 1.3, gaviscon: 1.5, hermetikkboks: 30,
 };
 const stykkmasse = (s: Substance): number | undefined => s.stykk ?? STYKKMASSE[s.id];
@@ -57,8 +57,8 @@ const stykkmasse = (s: Substance): number | undefined => s.stykk ?? STYKKMASSE[s
 const TING: [RegExp, number, Form?][] = [
   [/^(?:bly|fiske)?lodd(?:et)?$/, 10], [/^isoporkopp(?:en|er)?$/, 2.5], [/^(?:rustfri |stål)skje(?:en|er)?$/, 40], [/^messingskrue(?:n|r)?$/, 3],
   [/^(?:gull|gifte|sølv)ring(?:en|er)?$/, 3], [/^(?:gull|sølv)(?:kjede|smykke)(?:t|et|r|ne)?$/, 5], [/^(?:hus|dør)?nøkkel(?:en|er|ene)?$/, 8],
-  [/^binders(?:en|ene)?$/, 1, 'trad'], [/^knappenål(?:a|en|er)?$/, 0.13, 'trad'], [/^(?:ti|tjue)kron(?:a|e|en|er|ing|ingen)?$/, 6.8], [/^(?:10|20)-?kron(?:a|e|en|er|ing|ingen)?$/, 6.8],
-  [/^(?:en|fem)?kron(?:a|e|en|er|estykke|estykket)?$/, 7.85], [/^(?:1|5)-?kron(?:a|e|en|er|estykke|estykket)?$/, 7.85], [/^mynt(?:en|er|ene)?$/, 6.8], [/^(?:femti|50-?)øring(?:en|er)?$/, 3.6], [/^(?:melke)?tann(?:a|en)?$|^tenner$/, 1], [/^(?:kylling)?(?:bein|knokkel)(?:et)?$/, 10], [/^hårstrå(?:et)?$/, 0.001],
+  [/^binders(?:en|ene)?$/, 1, 'trad'], [/^knappenål(?:a|en|er)?$/, 0.13, 'trad'], [/^(?:ti|10)-?kron(?:a|e|en|er|ing|ingen|inger|estykke|estykket)?$/, 6.8], [/^(?:tjue|20)-?kron(?:a|e|en|er|ing|ingen|inger|estykke|estykket)?$/, 9.9],
+  [/^(?:fem|5)-?kron(?:a|e|en|er|ing|ingen|inger|estykke|estykket)?$/, 7.85], [/^(?:(?:en|ett|1)-?)?kron(?:a|e|en|er|ing|ingen|inger|estykke|estykket)?$/, 4.35], [/^mynt(?:en|er|ene)?$/, 6.8], [/^(?:femti|50-?)øring(?:en|er)?$/, 3.6], [/^(?:melke)?tann(?:a|en)?$|^tenner$/, 1], [/^(?:kylling)?(?:bein|knokkel)(?:et)?$/, 10], [/^hårstrå(?:et)?$/, 0.001],
   [/^(?:brus|øl|cola)boks(?:en|er)?$/, 13], [/^blikkboks(?:en|er)?$/, 30], [/^eggeskall(?:et|ene)?$/, 5.5, 'plate'],
   [/^(?:jern|stål|kobber)?spik(?:er|re|rer|eren|rene)$/, 2.5], [/^stearinlys(?:et)?$/, 50], [/^grillkull(?:et|ene|a)?$/, 30], [/^fyrstikk(?:er|en)?$/, 0.15], [/^(?:plast|bære)poser?$/, 5], [/^gaff(?:el|elen|ler)$/, 45], [/^kniv(?:en|er)?$/, 60],
   [/mynt(?:en|er)?$/, 6.8], [/(?:skrue|mutter|bolt|nagle)(?:n|r|en|er)?$/, 3], [/(?:gryte|panne|kjele|kanne)(?:n|r)?$/, 500], [/.(?:rør|skje|gaffel|kopp|barre)(?:en|et|er|n)?$/, 40],
@@ -499,12 +499,12 @@ function lesEn(q: string): Tolkning {
   if ((m = ta(String.raw`${NUM}\s*(${RE_MASSE})${SLUTT}`))) { k.g = les(m[1]) * enhet(MASSE, m[2]); mengder.push(m[0]); }
   if ((m = ta(String.raw`${NUM}\s*(cm|centimeter|mm|millimeter)${SLUTT}`))) k.cm = les(m[1]) * (/^m/i.test(m[2]) ? 0.1 : 1);
   if ((m = ta(String.raw`(?:${NUM}\s*|(?<![\wæøå]))((?:(?:strøk(?:en|et|ne)|toppe(?:t|de)|topp|store?|liten|lita|små|gode?|drøy|knapp|rund)\s+)*)(${RE_MAAL})(\s+med\s+topp)?${SLUTT}(?<!(?:kork|skje)(?=\s*$))`))) {
-    skje = lesMaal(m[3], m[1] ? les(m[1]) : 1, /topp/i.test(m[2] + (m[4] ?? '')));
+    skje = lesMaal(m[3], m[1] ? les(m[1]) : 1, /topp/i.test(m[2] + (m[4] ?? '')), t);
   }
   if (k.mL === undefined && k.g === undefined && !skje && (m = ta(String.raw`${NUM}\s*(?:(?:stort?|lite|liten|fullt?)\s+)?(${RE_KAR})\s+(?:med\s+|av\s+)?(?=[a-zæøå]{2})`))) { k.mL = les(m[1]) * lesKar(m[2], t); kjokken = true; }
   let pakke: number | undefined;
   if ((m = ta(String.raw`(?:${NUM}\s*)?(?:poser?|pakker?|pk\.?|pakning(?:er)?|esker?|tuber?)\s+(?:med\s+)?(?=[a-zæøå]{2})`))) pakke = m[1] ? les(m[1]) : 1;
-  if ((m = ta(String.raw`${NUM}\s*(?:stk\.?|stykker|stykke|stykk|(?:knust\s+)?tablett(?:er)?(?=\s+[a-zæøå]))${SLUTT}`))) { k.stk = les(m[1]); if (/tablett/i.test(m[0])) t = t.replace(/(?<![\wæøå])(aspirin|acetylsalisylsyre)(?![\wæøå])/i, 'globoid').replace(/(?<![\wæøå])paracetamol(?![\wæøå])/i, 'paracet'); }
+  if ((m = ta(String.raw`${NUM}\s*(?:stk\.?|stykker|stykke|stykk|ruter?(?=\s+[a-zæøå])|(?:knust\s+)?tablett(?:er)?(?=\s+[a-zæøå]))${SLUTT}`))) { k.stk = les(m[1]); if (/tablett/i.test(m[0])) t = t.replace(/(?<![\wæøå])(aspirin|acetylsalisylsyre)(?![\wæøå])/i, 'globoid').replace(/(?<![\wæøå])paracetamol(?![\wæøå])/i, 'paracet'); }
   if (k.stk === undefined && (m = ta(String.raw`${NUM}\s*(skiver?|ark|blad(?:er)?)\s+(?:med\s+|av\s+)?(?=[a-zæøå]{2})`))) { k.stk = les(m[1]); ark = !/^sk/i.test(m[2]); }
   const knust = !!ta(/(?<![\wæøå])(?:fin)?(?:knust|malt|pulverisert|støtt)e?(?![\wæøå])/i), etStykke = /^\s*(?:en|ei|et|ett)\s/i.test(t);
 
@@ -610,7 +610,7 @@ function lesEn(q: string): Tolkning {
   if ((flytende || tilstand === 'l') && s.fase === 'g' && !s.blanding && k.som !== 'losning' && !substance.has(`${s.id}_flytende`) && !/^flytende/i.test(navn)) return tomt(`Laben har ikke ${navn} som væske, bare som gass${s.losning ? ' og løst i vann' : ''}.`, { maal, stoff: s });
   if (/^vanndamp(?:en)?$/i.test(navn)) return tomt('Vanndamp får du ved å koke vann.', { maal, stoff: s });
   let id = s.id;
-  if (id === 'salmiakk' && k.som === 'konsentrert') id = 'NH3';
+  if (id === 'salmiakk' && (k.som === 'konsentrert' || k.M !== undefined || k.pst !== undefined && Math.abs(k.pst - 10) > 2)) id = 'NH3'; // flasken er 10 %, og sterkere enn det er ammoniakk
   if (smeltet && substance.has(`${s.id}_flytende`)) id = `${s.id}_flytende`;
   if (tilstand === 's' && substance.has(`${s.id}_fast`)) id = `${s.id}_fast`;
   // Gram av en ferdig løsning er det rene stoffet: «0,1 g dimetylglyoksim» er pulveret, ikke 0,1 g av etanolløsningen
