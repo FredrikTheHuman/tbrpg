@@ -86,8 +86,8 @@ export class Nedtelling {
       this.tom = this.D < 5 ? this.tom + kort : 0; if (this.tom > 9 && rest > 1) this.over = true;
     }
     if (this.teller) this.vist = Math.min(this.vist, rund(this.D));
-    // Så stor del av tida er gått. Streken går aldri tilbake; er den kommet for langt, siger den videre mens tida tar den igjen.
-    const igjen = Math.max(this.D, rest * 0.7); const tak = this.teller ? 0.985 : UVISST; this.p = Math.min(tak, Math.max(this.p + (tak - this.p) * 0.008 * dt, t / Math.max(0.1, t + igjen)));
+    // Så stor del av tida er gått. Streken går aldri tilbake; er den kommet for langt, siger den videre mens tida tar den igjen. Hoppet når det første tallet kommer, tas over et par sekunder.
+    const igjen = Math.max(this.D, rest * 0.7); const tak = this.teller ? 0.985 : UVISST; const mot = Math.min(tak, t / Math.max(0.1, t + igjen)); this.p += Math.max((tak - this.p) * 0.008 * dt, (mot - this.p) * Math.min(1, dt * 1.5));
     const tilstand = !this.teller ? 'ukjent' : this.over || (this.hoppet && this.D < 5 && rest > this.D + 2) ? 'overtid' : this.D < 5 ? 'snart' : 'teller';
     return { andel: this.p, sekunder: tilstand === 'teller' ? this.vist : null, tilstand, forsinket: this.hoppet, rest: Math.max(1, igjen) };
   }

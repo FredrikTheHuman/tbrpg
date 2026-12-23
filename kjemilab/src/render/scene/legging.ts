@@ -56,8 +56,8 @@ function kostnader(r: number, hindre: readonly Hinder2[], andre: readonly Linje[
   for (let j = 0; j < NZ; j++) { const z = Z0 + j * C, k = 1 + 2.6 * Math.max(0, Math.min(1, (z + 0.3) / 0.5)) + (z < BAK + r + 0.006 || z > 0.37 ? 5 : 0); for (let i = 0; i < NX; i++) K[j * NX + i] = k + (X0 + i * C < -1.085 ? 5 : 0); }
   for (const p of gammel ?? []) K[cz(p[1]) * NX + cx(p[0])] *= 0.8;
   for (const l of andre) for (let q = 1; q < l.punkter.length; q++) { // langs en annen slange er det plass, men ikke oppå den
-    const a = l.punkter[q - 1], b = l.punkter[q]; if (Math.min(a.y, b.y) > 0.05 || a.y < -0.005) continue; const m = r + l.r + 0.004;
-    for (let j = cz(Math.min(a.z, b.z) - m); j <= cz(Math.max(a.z, b.z) + m); j++) for (let i = cx(Math.min(a.x, b.x) - m); i <= cx(Math.max(a.x, b.x) + m); i++) K[j * NX + i] = Math.max(K[j * NX + i], 6);
+    const a = l.punkter[q - 1], b = l.punkter[q]; if (Math.min(a.y, b.y) > 0.05 || a.y < -0.005) continue; const m = r + l.r + 0.004, pris = 6 + 1500 * Math.max(0, Math.max(a.y, b.y) - l.r); // den krysser helst der den andre ligger flatt på benken
+    for (let j = cz(Math.min(a.z, b.z) - m); j <= cz(Math.max(a.z, b.z) + m); j++) for (let i = cx(Math.min(a.x, b.x) - m); i <= cx(Math.max(a.x, b.x) + m); i++) K[j * NX + i] = Math.max(K[j * NX + i], pris);
   }
   for (const h of hindre) {
     const s = Math.hypot(h.hx, h.hz) + h.r + r + 0.05;
