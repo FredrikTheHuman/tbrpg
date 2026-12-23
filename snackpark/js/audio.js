@@ -9,12 +9,14 @@
 //   audio.play('tally', { n })   teller opp en liste med n navn
 //   audio.classic      sett true for å høre de enkle lydene (test/lyd.html)
 //   audio.evil         sett true på brettene i verden 2: da spilles den slemme musikken
+//   audio.market       det samme for verden 3: egen musikk, og lydene som begynner med «3:» (se audio3.js)
 //   audio.music(true)  rolig julesløyfe, starter så snart lyden er låst opp
 //   audio.muted        les eller sett, huskes til neste gang
 // Med ti spillere kommer det mange like lyder tett: da blir hver av dem svakere og får litt ulik tone.
 // Melodiene er i det fri: "Jingle Bells" (1857) og "Deck the Halls" (walisisk, 1500-tallet).
 
 import { evilSounds, playLair, LAIR, LAIR_STEP, SPRITE } from './audio2.js';
+import { marketSounds, playFair, FAIR, FAIR_STEP, beat } from './audio3.js';
 
 const STORE = 'snackpark-muted';
 let ctx = null, master = null, fx = null, soft = null, tune = null, noiseBuf = null;
@@ -33,9 +35,9 @@ export function attach(context) {
   master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
   fx = ctx.createGain(); fx.gain.value = 0.8;
   tune = ctx.createGain(); tune.gain.value = 0.42;
-  // Opptakene går gjennom sitt eget løp: litt lavere, og uten det skarpeste og det dypeste, for de var litt voldsomme.
+  // Opptakene går gjennom sitt eget løp: litt lavere, og uten det skarpeste og det dypeste. Resten av det voldsomme er tatt i oppskriftene.
   const boom = ctx.createBiquadFilter(), sharp = ctx.createBiquadFilter();
-  soft = ctx.createGain(); soft.gain.value = 0.72;
+  soft = ctx.createGain(); soft.gain.value = 0.85;
   boom.type = 'lowshelf'; boom.frequency.value = 190; boom.gain.value = -6;
   sharp.type = 'highshelf'; sharp.frequency.value = 3800; sharp.gain.value = -5;
   soft.connect(boom); boom.connect(sharp); sharp.connect(fx);
@@ -85,8 +87,8 @@ const FX = {
   award: t => { [0, 0.09, 0.18].forEach(d => tone(fx, t + d, 196, 0.09, 0.16, { type: 'triangle' })); [67, 71, 74, 79].forEach((m, i) => bell(fx, t + 0.3 + i * 0.03, m, 1.1, 0.13)); },
   tap: t => tone(fx, t, 620, 0.05, 0.14, { type: 'triangle' }),
 };
-Object.assign(FX, evilSounds({ tone, hiss, bell, pitch: () => pitch }));
-let evil = false;
+Object.assign(FX, evilSounds({ tone, hiss, bell, pitch: () => pitch }), marketSounds({ tone, hiss, bell, pitch: () => pitch }));
+let evil = false, market = false;
 
 // ---------- opptakene ----------
 const CLIPS = {}, SIZE_ALL = SPRITE.parts.reduce((a, b) => a + b); // navn -> utgaver, hver med [start, lengde, del av fila], i sekunder
@@ -143,16 +145,17 @@ const SIZE = [1.05, 0.96, 1.02, 1.1, 1.07, 1.14, 0.93, 1, 0.97, 1.04, 0.91, 1.01
 const wide = (k, n) => (1 + ((SIZE[k] || 1) - 1) * n) * (0.98 + Math.random() * 0.04);
 
 let squeaks = 0, chew = null, squeakAt = 0, lastDeath = -9, lastSad = -60, comment = null;
-const dead = (name, odds = 0.3) => (t, out, e, who) => { // selve dødsfallet, og av og til en kommentar når det er blitt stille
+const dead = (name, odds = 0.12) => (t, out, e, who) => { // selve dødsfallet, og av og til en kommentar når det er blitt stille
   hushClip(comment, t); comment = null;
-  const c = clip(name, t, out, 1, wide(who.char, 0.5)), calm = t - lastDeath > 1.8; lastDeath = t;
+  const c = clip(name, t, out, 1, wide(who.char, 0.5)), calm = t - lastDeath > 3; lastDeath = t;
   if (!calm || Math.random() > odds) return;
   const sad = t - lastSad > 60 && Math.random() < 0.15; if (sad) lastSad = t;
-  comment = clip(sad ? 'trist' : 'etter', c.end + 0.12, out, 0.75);
+  comment = clip(sad ? 'trist' : 'etter', c.end + 0.2, out, 0.7);
 };
 const one = (name, gain = 1, spread = 0.5) => (t, out, e, who) => { clip(name, t, out, gain, wide(who.char, spread)); };
+const grown = who => (who.h > 50 ? 0.8 : who.h < 30 ? 1.25 : 1); // stor og liten på Nattmarkedet har hver sin stemme
 const NEW = {
-  jump: (t, out, e, who) => clip('hopp' + (who.char >= 0 ? who.char : 8), t, out, 0.8, 0.96 + Math.random() * 0.08),
+  jump: (t, out, e, who) => clip('hopp' + (who.char >= 0 ? who.char : 8), t, out, 0.8, (0.96 + Math.random() * 0.08) * grown(who)),
   land: (t, out, e, who) => {
     const far = who.drop || 0;
     if (who.under) { squeaks = squeaks * Math.exp((squeakAt - t) / 2) + 1; squeakAt = t; clip('hode', t, out, 1 / (0.4 + 0.6 * squeaks), wide(who.under.char, 1)); } // morsomt én gang, slitsomt i en kø
@@ -167,14 +170,19 @@ const NEW = {
   tally: (t, out, e) => { const n = Math.min(10, (e && e.n) || 1); for (let i = 0; i < n; i++) clip('tell', t + i * 0.075, out, 0.6 + 0.4 * i / n, up(n > 1 ? STAIR[i] : 0)); if (n > 1) clip('tell_ferdig', t + n * 0.075 + 0.03, out); },
   button: one('knapp', 1, 0), key: one('nokkel', 1, 0), win: one('seier', 1, 0), join: one('med'), leave: one('ut'), award: one('pris', 1, 0), tap: one('trykk'),
   push: one('dytt'), dunk: one('dunk'), lift: one('heis'), ding: one('pling', 1, 0), raft: one('flaate'), milestone: one('milepael', 1, 0), comment: one('etter', 0.75), sad: one('trist', 0.75),
-  'die:pigg': dead('pigg'), 'die:hammer': dead('hammer'), 'die:klem': dead('klem'), 'die:ball': dead('riskule'), 'die:pinner': dead('pinner'), 'die:istapp': dead('istapp'), 'die:ert': dead('ert'), 'die:dor': (t, out, e, who) => { hushClip(chew, t); chew = null; dead('spist', 0.2)(t, out, e, who); },
+  'die:pigg': dead('pigg'), 'die:hammer': dead('hammer'), 'die:klem': dead('klem'), 'die:ball': dead('riskule'), 'die:pinner': dead('pinner'), 'die:istapp': dead('istapp'), 'die:ert': dead('ert'), 'die:dor': (t, out, e, who) => { hushClip(chew, t); chew = null; dead('spist')(t, out, e, who); },
   eat: (t, out) => { chew = clip('spist', t, out, 0.55); }, // døra tok en annen, eller bare baderingen. Er det deg, kommer «die» i samme øyeblikk og overtar
   'fall:sjokolade': dead('bad'), 'fall:tidevann': dead('flo'), 'fall:gulv': dead('gulv'),
   'ring:ny': one('nyring'), 'ring:sprakk': one('ringsprakk'), warn: one('varsel', 1, 0), snap: one('klikk'), slam: one('smell'), spring: one('sprett'), flee: one('doraflykt'), lykt: one('lykt', 1, 0),
+  '3:nam:stor': one('nam_stor'), '3:nam:liten': one('nam_liten'), '3:nam:te': one('nam_te'), '3:stor': one('stor'), '3:liten': one('liten'), '3:vanlig': one('vanlig'), '3:knekk': one('knekk', 1, 0),
+  '3:lykta': one('lykta', 1, 0), '3:bytte': one('bytte', 1, 0), '3:krok': one('krok'), '3:ombord': one('ombord'), '3:avgang': one('avgang', 1, 0), '3:bytt': one('bytt', 1, 0),
+  '3:hopp': one('ball_hopp', 1, 0), '3:dunk': one('ball_dunk', 1, 0), '3:bom': one('ball_bom', 1, 0), '3:plask': one('ball_plask', 1, 0), '3:velt': one('ball_velt', 1, 0), '3:framme': one('ball_framme', 1, 0),
+  '3:tell': (t, out) => clip('telle', t, out, 1, up(2 * beat(t))), '3:naa': one('naa', 1, 0), '3:taiko': (t, out, e) => clip('trommeslag', t, out, 1, up(Math.min(4, 2 * (((e && e.n) || 1) - 1)))), '3:glipp': one('glipp', 1, 0),
+  '3:nedtelling': one('nedtelling', 1, 0), '3:rakett': one('rakett', 0.9, 1.5), '3:smell': (t, out, e, who) => clip('stjerner', t, out, 1, up([-5, -3, 0, 2, 4][Math.max(0, who.char) % 5])),
 };
 
 // ---------- hva skjer på skjermen? ----------
-const SHARED = { win: 1, door: 1, key: 1, button: 1, tally: 1, award: 1, lykt: 1, fall: 1 }; // dette spilles på alle telefonene omtrent samtidig: litt svakere hos gjestene
+const SHARED = { win: 1, door: 1, key: 1, button: 1, tally: 1, award: 1, lykt: 1, fall: 1, '3:taiko': 1, '3:naa': 1, '3:bytt': 1, '3:framme': 1, '3:avgang': 1, '3:nedtelling': 1, '3:knekk': 1, '3:velt': 1 }; // dette spilles på alle telefonene omtrent samtidig: litt svakere hos gjestene
 let guest = false, mine; // er dette en gjests telefon, og hvem er det sin?
 const NOBODY = { char: -1, drop: 0, under: null };
 let seen = { level: -1, tick: 0, players: new Map(), things: new Map(), list: [], done: 0, total: 0, open: false, opening: false }, pushAt = 0, raftAt = 0;
@@ -188,10 +196,10 @@ function look(v, meId) {
     const m = seen.players.get(p.id) || { y: p.y, top: p.y, drop: 0 }; seen.players.set(p.id, m);
     if (Math.abs(p.y - m.y) > 120) m.top = p.y; // flyttet, ikke falt
     if (!p.ground) { m.top = Math.min(m.top, p.y); m.drop = p.y - m.top; } else { if (m.air) m.drop = Math.max(m.drop, p.y - m.top); m.top = p.y; }
-    m.air = !p.ground; m.y = p.y; if (m.deaths !== undefined && p.deaths > m.deaths && ctx) m.diedAt = ctx.currentTime; m.deaths = p.deaths; return { id: p.id, char: p.char, x: p.x, y: p.y, done: p.done, drop: m.drop, under: null, diedAt: m.diedAt || -9 };
+    m.air = !p.ground; m.y = p.y; if (m.deaths !== undefined && p.deaths > m.deaths && ctx) m.diedAt = ctx.currentTime; m.deaths = p.deaths; return { id: p.id, char: p.char, x: p.x, y: p.y, h: p.h || 40, done: p.done, drop: m.drop, under: null, diedAt: m.diedAt || -9 };
   });
   // Romslig i høyden: på en jevn skjerm vises den som lander, fortsatt et stykke over hodet
-  for (const p of seen.list) if (!p.done) p.under = seen.list.find(q => q !== p && !q.done && q.y - p.y > 22 && q.y - p.y < 56 && Math.abs(q.x - p.x) < 34) || null;
+  for (const p of seen.list) if (!p.done) p.under = seen.list.find(q => q !== p && !q.done && q.y - p.y > p.h - 18 && q.y - p.y < p.h + 16 && Math.abs(q.x - p.x) < 34) || null;
   seen.done = seen.list.filter(p => p.done).length;
   const open = !!(v.door && v.door.open); if (open && !seen.open && !fresh) seen.opening = true; seen.open = open; if (!open) seen.opening = false;
   const me = meId === undefined ? null : seen.list.find(p => p.id === meId), near = o => (meId === undefined ? true : !!me && me.x > o.x - 340 && me.x < o.x + o.w + 340);
@@ -251,6 +259,7 @@ const SONG = (() => {
 
 export function scheduleStep(i, at) { // brukes også av testene
   if (evil) return playLair(i, at, tune, { tone, hiss, freq });
+  if (market) return playFair(i, at, tune, { tone, hiss, freq });
   for (const [k, a, b] of SONG[i % SONG.length]) {
     if (k === 'm') bell(tune, at, a, Math.min(1.5, 0.35 + b * STEP), 0.26);
     else if (k === 'b') tone(tune, at, freq(a), 0.5, 0.26, { type: 'triangle', attack: 0.012 });
@@ -263,7 +272,7 @@ export const SONG_STEPS = SONG.length, STEP_SECONDS = STEP;
 function pump() {
   if (!ctx || ctx.state !== 'running') return;
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.08; // etter pause: fortsett, ikke ta igjen
-  while (nextAt < ctx.currentTime + 0.45) { scheduleStep(pos, nextAt); const step = evil ? LAIR_STEP[pos] : STEP; pos = (pos + 1) % (evil ? LAIR : SONG).length; nextAt += step; }
+  while (nextAt < ctx.currentTime + 0.45) { scheduleStep(pos, nextAt); const step = evil ? LAIR_STEP[pos] : market ? FAIR_STEP[pos] : STEP; pos = (pos + 1) % (evil ? LAIR : market ? FAIR : SONG).length; nextAt += step; }
 }
 function startMusic() {
   if (timer || !wantMusic || !ctx || muted || document.hidden) return;
@@ -286,7 +295,7 @@ export function fire(type, e, now) { // spiller av nå, eller på et tidspunkt p
   try {
     const who = e && Number.isFinite(e.char) ? { ...NOBODY, ...e } : e && e.x !== undefined ? nearest(e) : NOBODY, share = guest && SHARED[type] && !(type === 'fall' && who.id === mine);
     const out = ctx.createGain(); out.gain.value = (share ? 0.6 : 1) / (0.45 + 0.55 * busy[type]); out.connect(recorded ? soft : fx);
-    if (recorded) recorded(now + 0.002, out, e, who, seen); else FX[type](now + 0.005, out);
+    if (recorded) recorded(now + 0.002, out, e, who, seen); else FX[type](now + 0.005, out, e);
   } catch (x) { /* ignorer */ }
   if (type === 'win' || type === 'award') { tune.gain.cancelScheduledValues(now); tune.gain.setTargetAtTime(0.05, now, 0.08); tune.gain.setTargetAtTime(0.42, now + (type === 'win' ? 2.6 : 1.7), 0.5); }
 }
@@ -314,7 +323,9 @@ export const audio = {
   },
   watch(view, meId) { try { look(view, meId); } catch (e) { /* lyden skal aldri stoppe spillet */ } },
   play(type, e) {
-    if (e && e.cause && (FX[type + ':' + e.cause] || NEW[type + ':' + e.cause])) type += ':' + e.cause;
+    const here = `3:${type}${e && e.cause ? `:${e.cause}` : ''}`;
+    if (market && e && FX[here]) type = here; // uten hendelse er det kaka som faller, ikke ballen
+    else if (e && e.cause && (FX[type + ':' + e.cause] || NEW[type + ':' + e.cause])) type += ':' + e.cause;
     if (!ctx || muted || ctx.state !== 'running') return;
     fire(type, e, ctx.currentTime);
   },
@@ -324,6 +335,8 @@ export const audio = {
   get ready() { return !!sprite; },
   get evil() { return evil; },
   set evil(v) { if (evil !== !!v) { evil = !!v; pos = 0; } },
+  get market() { return market; },
+  set market(v) { if (market !== !!v) { market = !!v; pos = 0; } },
   get muted() { return muted; },
   set muted(v) {
     muted = !!v;

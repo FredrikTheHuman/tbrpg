@@ -9,12 +9,13 @@
 // må hendelsene fra alle tick ligge i det siste.
 // Når players[].deaths øker, stiger en liten engel opp der figuren falt, og figuren er
 // sjokoladedyppet noen sekunder etter at den er tilbake. Det trengs ingen egen hendelse for det.
-// Valgfritt i draw: bottomInset = piksler nederst som er dekket av knapper. Uten den ser tegneren
+// Valgfritt i draw: top = underkanten av et tips som står øverst (verden 3). bottomInset = piksler nederst som er dekket av knapper. Uten den ser tegneren
 // selv etter om berøringsknappene er framme (.has-touch / .has-keys på <body>, ellers om det er mus).
 
 import { createFlair } from './flair.js';
 import { paintButton, paintCheck } from './knapper.js';
 import { createEvil, BURNT } from './render2.js';
+import { createMarket, NIGHT } from './market-art.js';
 
 const CR = '#FFF1D6', RD = '#E5322D', IN = '#1D1A2B', TE = '#1F9E9A', YE = '#FFC531', PK = '#FF8FA3';
 const T = Math.PI * 2;
@@ -259,7 +260,7 @@ export function createRenderer(canvas) {
   const isLake = k => /lake|choc|sjok|water|vann|lava|hazard/i.test(k || '');
   function prepTerrain(v) {
     let sum = 0; for (const s of v.solids) sum += s.x * 3 + s.y * 5 + s.w * 7 + s.h * 11;
-    const evil = v.cp !== undefined, key = [v.level, v.solids.length, v.width, v.height, sum].join('|');
+    const look = v.cp !== undefined ? BURNT : fest ? NIGHT : null, key = [v.level, v.solids.length, v.width, v.height, sum].join('|');
     if (key === terrainKey) return;
     terrainKey = key;
     const all = v.solids.filter(s => !isLake(s.kind));
@@ -269,7 +270,7 @@ export function createRenderer(canvas) {
     });
     const touches = (px, py, me) => ext.some(o => o !== me && px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + o.h);
     const t = { outline: new Path2D(), earth: new Path2D(), brick: new Path2D(), mortar: new Path2D(), wafer: new Path2D(), dots: new Map(), lines: new Path2D(), snow: new Path2D(), lakes: [], fill: ctx.createLinearGradient(0, v.height - 220, 0, v.height + 60) };
-    t.evil = evil; t.fill.addColorStop(0, evil ? BURNT.earth[0] : '#CE8850'); t.fill.addColorStop(1, evil ? BURNT.earth[1] : '#A9642F');
+    t.look = look; t.fill.addColorStop(0, look ? look.earth[0] : '#CE8850'); t.fill.addColorStop(1, look ? look.earth[1] : '#A9642F');
     ext.forEach((e, n) => {
       const R = Math.min(9, e.w / 2, e.h / 2), q = 2;
       const rad = [touches(e.x - q, e.y + q, e) || touches(e.x + q, e.y - q, e), touches(e.x + e.w + q, e.y + q, e) || touches(e.x + e.w - q, e.y - q, e),
@@ -288,6 +289,7 @@ export function createRenderer(canvas) {
         const px = x + hash(i + 1) * 12 - 6, py = y + hash(i + 2) * 10 - 5, r = 2.2 + hash(i + 3) * 2.8;
         const c = Math.floor(px / 400); let d = t.dots.get(c); if (!d) t.dots.set(c, d = new Path2D()); // delt opp, så bare det synlige tegnes
         d.moveTo(px + r, py); d.ellipse(px, py, r, r * 0.8, 0, 0, T);
+        if (fest && hash(i + 4) > 0.93) market.treat(d, px, py + 14, hash(i + 5)); // nedgravd godteri
       }
       // snø på alle flater det går an å stå på
       let open = [[e.x, e.x + e.w]];
@@ -314,7 +316,7 @@ export function createRenderer(canvas) {
     terrain = t;
   }
   function drawTerrain(x0, x1) {
-    const t = terrain, B = t.evil && BURNT; // verden 2 er den samme pepperkaka, litt brent
+    const t = terrain, B = t.look; // verden 2 er den samme pepperkaka, litt brent. Verden 3: i lykteskinn
     ctx.lineJoin = 'round'; ctx.strokeStyle = IN; ctx.lineWidth = 7; ctx.stroke(t.outline);
     ctx.fillStyle = t.fill; ctx.fill(t.earth);
     ctx.fillStyle = B ? B.dots : 'rgba(110,52,18,.45)'; for (let c = Math.floor(x0 / 400) - 1; c <= x1 / 400; c++) if (t.dots.has(c)) ctx.fill(t.dots.get(c));
@@ -353,7 +355,7 @@ export function createRenderer(canvas) {
   function prepSymbols(v) {
     const key = v.level + ':' + v.objects.length; if (key === symbolKey) return;
     symbolKey = key; symbols = new Map();
-    for (const o of v.objects) if ((o.type === 'button' || o.type === 'gate') && !symbols.has(o.color)) {
+    for (const o of v.objects) if ((o.type === 'button' || o.type === 'gate' || o.type === 'drum') && !symbols.has(o.color)) {
       let i = PALETTE.indexOf(cssColor(o.color)); const used = [...symbols.values()];
       if (i < 0 || used.includes(i)) i = [0, 1, 2, 3, 4, 5, 6, 7].find(q => !used.includes(q)) || 0;
       symbols.set(o.color, i);
@@ -514,7 +516,7 @@ export function createRenderer(canvas) {
   function drawKey(v, t, dt, sc) {
     const q = v.key; if (!q) { keyVis.on = false; return; }
     let tx = q.x + 14, ty = q.y + 14 + Math.sin(t * 3) * 3; const h = q.holder != null && v.players.find(p => p.id === q.holder);
-    if (h) { tx = h.x + PW / 2 - (h.face || 1) * 32; ty = h.y + 12 + Math.sin(t * 5) * 3; }
+    if (h) { tx = h.x + (h.w || PW) / 2 - (h.face || 1) * (h.w > 50 ? 46 : 32); ty = h.y + 12 + Math.sin(t * 5) * 3; }
     if (!keyVis.on || Math.hypot(tx - keyVis.x, ty - keyVis.y) > 400) { keyVis.x = tx; keyVis.y = ty; keyVis.on = true; }
     const e = ease(dt, 14); keyVis.x += (tx - keyVis.x) * e; keyVis.y += (ty - keyVis.y) * e;
     const s = sprite('key', 48, 48, sc, c => {
@@ -538,7 +540,7 @@ export function createRenderer(canvas) {
   let lastTick = -1;
   function takeEvents(v) {
     if (v.tick === lastTick) return; lastTick = v.tick;
-    if (hard) evil.events();
+    if (hard) evil.events(); if (fest) market.events();
     for (const e of v.events || []) {
       const x = e.x, y = e.y;
       if (e.type === 'jump') emit(4, () => ({ x: x + rnd(-10, 10), y, vx: rnd(-50, 50), vy: rnd(-30, 0), r: rnd(3, 5), max: 0.35 }));
@@ -593,7 +595,8 @@ export function createRenderer(canvas) {
     const add = (x, y, w, h) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y); y1 = Math.max(y1, y + h); };
     const measure = () => {
       x0 = y0 = Infinity; x1 = y1 = -Infinity;
-      for (const p of inn) add(p.x, clamp(p.y, -200, v.height - PH), PW, PH);
+      for (const p of inn) { const [x, y, w, h] = boxOf(p); add(x, clamp(y, -200, v.height - PH), w, h); }
+      if (fest) market.frame(add, me);
       if (me) add(clamp(me.x - 130, 0, me.x), y0, 0, 0), add(clamp(me.x + PW + 130, me.x, Math.max(me.x, v.width)), y0, 0, 0); // se litt fram, også når du går først
       else if (v.door) add(v.door.x, v.door.y, v.door.w, v.door.h); else add(0, 0, v.width, v.height);
       fx = (W - padX * 2) / (x1 - x0); fy = (H - padT - padB) / (y1 - y0);
@@ -641,10 +644,10 @@ export function createRenderer(canvas) {
     const order = v.players.slice().sort((a, b) => b.y - a.y || (a.id === meId ? 1 : b.id === meId ? -1 : 0));
     for (const p of order) { flair.act(p);
       const q = visual(p, t, dt); if (q.out >= 1) continue;
-      let { x, y } = p, w = PW, h = PH;
-      if (q.out > 0) { const f = 1 - q.out, d = v.door; const cx = d ? x + (d.x + d.w / 2 - w / 2 - x) * q.out : x; w *= f; h *= f; x = cx + (PW - w) / 2; y = y + PH - h; }
-      const paint = more => drawChar(ctx, p.char, x, y, w, h, { face: p.face || 1, t: t + p.char * 0.37, moving: Math.abs(p.vx) > MOVE_EPS, air: q.airT > 0.06, squash: q.sq, ring: p.id === meId ? YE : '', choco: t - q.dip < DIP && t >= q.dip, ...more });
-      if (hard) evil.player(p, x, y, w, h, q.sq, paint); else paint();
+      let { x, y } = p, w = p.w || PW, h = p.h || PH; const w0 = w, h0 = h;
+      if (q.out > 0) { const f = 1 - q.out, d = v.door; const cx = d ? x + (d.x + d.w / 2 - w / 2 - x) * q.out : x; w *= f; h *= f; x = cx + (w0 - w) / 2; y = y + h0 - h; }
+      const paint = (more, X = x, Y = y, W2 = w, H2 = h) => drawChar(ctx, p.char, X, Y, W2, H2, { face: p.face || 1, t: t + p.char * 0.37, moving: Math.abs(p.vx) > MOVE_EPS, air: q.airT > 0.06, squash: q.sq, ring: p.id === meId ? YE : '', choco: t - q.dip < DIP && t >= q.dip, ...more });
+      if (hard) evil.player(p, x, y, w, h, q.sq, paint); else if (fest) market.player(p, x, y, w, h, q, paint); else paint();
       if (t - q.dip >= DIP && q.dip > 0) { q.dip = -99; emit(7, () => ({ x: x + rnd(4, w - 4), y: y + rnd(12, h), vx: rnd(-70, 70), vy: rnd(-90, 0), g: 500, r: rnd(2.5, 4.5), c: '#8A4F2C', o: 1, max: 0.45 })); }
     }
     flair.after();
@@ -686,13 +689,13 @@ export function createRenderer(canvas) {
   function drawTags(v, meId, t, dt, inset) { // i skjermpiksler
     prepNames(v);
     const z = cam.z, sx = x => (x - cam.x) * z + W / 2, sy = y => (y - cam.y) * z + H / 2, act = v.players.filter(p => !p.done);
-    const placed = [], away = [], seen = [], hw = PW / 2 * z, ph = PH * z, order = act.length > CROWD ? SLOTS_CROWD : SLOTS;
+    const placed = [], away = [], seen = [], order = act.length > CROWD ? SLOTS_CROWD : SLOTS;
     for (const p of act) {
-      const X = sx(p.x + PW / 2), Y = sy(p.y);
-      if (X < -hw * 0.4 || X > W + hw * 0.4 || Y < -ph * 0.6 || Y > H) { away.push([p, X, Y + ph / 2]); tags.delete(p.id); } else seen.push([p, X, Y]);
+      const [bx, by, bw, bh] = boxOf(p), X = sx(bx + bw / 2), Y = sy(by), hw = bw / 2 * z, ph = bh * z;
+      if (X < -hw * 0.4 || X > W + hw * 0.4 || Y < -ph * 0.6 || Y > H) { away.push([p, X, Y + ph / 2]); tags.delete(p.id); } else seen.push([p, X, Y, hw, ph]);
     }
     const hits = (b, x, y, w, h) => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1];
-    const faces = seen.map(([p, X, Y]) => [X - hw * 0.8, Y + 2, hw * 1.6, ph * 0.8, p]); // heller ingen lapp enn et dekket ansikt
+    const faces = seen.map(([p, X, Y, hw, ph]) => [X - hw * 0.8, Y + 2, hw * 1.6, ph * 0.8, p]); // heller ingen lapp enn et dekket ansikt
     if (inset >= 40) { // ikke under berøringsknappene (samme mål som .pad__btn i style.css)
       const { a, b, y } = pads(); placed.push([safeL, y - a, 34 + a * 2, a + 18 + safeB], [W - 20 - safeR - b, y - b, b + 20, b + 18 + safeB]);
     }
@@ -700,9 +703,10 @@ export function createRenderer(canvas) {
     const edge = placeAway(away, meId, inset); for (const g of edge) placed.push([g.x - 12, g.y, g.w + 24, g.h + (g.show.length > 1 ? 0 : 20)]);
     const rank = p => p.id === meId ? 0 : (tags.get(p.id) || { a: 0 }).a > 0.5 ? 1 : 2; // de som alt har lapp får beholde den
     seen.sort((a, b) => rank(a[0]) - rank(b[0]));
-    for (const [p, X, Y] of seen) {
+    for (const [p, X, Y, hw, ph] of seen) {
+      if (fest && market.tagless(p)) { tags.delete(p.id); continue; } // i ballen står ansiktene i en egen rad
       const me = p.id === meId, s = tag(nick.get(p.id) || '', me), arrow = me ? 10 : 0; let g = tags.get(p.id);
-      const loaded = act.some(o => o !== p && Math.abs(o.x - p.x) < 33 && Math.abs(o.y + PH - p.y) < 8); // noen står på hodet
+      const loaded = act.some(o => o !== p && Math.abs(o.x - p.x) < 33 && Math.abs(o.y + (o.h || PH) - p.y) < 8); // noen står på hodet
       const mid = clamp(X - s.w / 2, 3, W - s.w - 3), side = Y + ph / 2 - s.h / 2, top = Y - 21 * z - s.h - arrow;
       const at = { up0: [mid, top], up1: [mid, top - s.h + 4], up2: [mid, top - 2 * s.h + 8], down: [mid, Y + ph + 7 + arrow], right: [X + hw + 6 + arrow, side], left: [X - hw - 6 - arrow - s.w, side] };
       const free = k => { const [x, y] = at[k]; return x > 2 && x + s.w < W - 2 && y > 2 && y + s.h < H && !placed.some(b => hits(b, x, y + 2, s.w, s.h - 4)) && !faces.some(b => b[4] !== p && hits(b, x, y + 4, s.w, s.h - 7)); };
@@ -760,6 +764,10 @@ export function createRenderer(canvas) {
   // ---------- verden 2 ----------
   let hard = false; // slemt brett? Da tegner render2.js fellene, dødsfallene og kjøkkenet bak
   const evil = createEvil({ ctx, rr, symbol, badge, tag, emit, cssColor, drawDoor, cam, marks, symbols: () => symbols, size: () => ({ W, H, dpr }) });
+  // ---------- verden 3 ----------
+  let fest = false; // nattmarkedet? Da tegner market-art.js det som er nytt der, og render2.js låner bort bånd, trampoliner og skilt
+  const market = createMarket({ ctx, rr, symbol, badge, tag, emit, cssColor, cam, marks, symbols: () => symbols, size: () => ({ W, H, dpr }), nick: id => nick.get(id), pads: () => pads() });
+  const boxOf = p => fest ? market.box(p) : [p.x, p.y, PW, PH];
 
   // ---------- hovedløkke ----------
   function resize() {
@@ -776,7 +784,7 @@ export function createRenderer(canvas) {
   const mouse = typeof matchMedia === 'function' ? matchMedia('(hover: hover) and (pointer: fine)') : { matches: false };
   const touchUi = () => { const b = document.body.classList; return b.contains('has-touch') || (!b.contains('has-keys') && !mouse.matches); };
   let last = null;
-  function draw(view, { t = performance.now() / 1000, meId = null, bottomInset } = {}) {
+  function draw(view, { t = performance.now() / 1000, meId = null, bottomInset, top = 0 } = {}) {
     if (!sized) resize();
     if (!view || W < 2 || H < 2) return;
     const gone = last === null ? 0 : t - last, dt = clamp(gone, 0, 0.05); last = t;
@@ -784,24 +792,27 @@ export function createRenderer(canvas) {
     const inset = bottomInset === undefined ? (touchUi() ? (H < 520 ? 52 : 116) + safeB : 24) : bottomInset;
     const theme = (((view.level | 0) % THEMES.length) + THEMES.length) % THEMES.length;
     hard = view.cp !== undefined; if (hard) evil.begin(view, t, dt, meId); // verden 2
+    fest = !hard && market.is(view); if (fest) { evil.begin(view, t, dt, meId); market.begin(view, t, dt, meId); } // verden 3
     prepTerrain(view); prepSymbols(view); takeEvents(view); moveCamera(view, meId, dt, inset);
     flair.begin(view, t, dt, meId);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (hard) evil.background(theme); else drawBackground(theme, cam);
+    if (hard) evil.background(theme); else if (fest) market.background(); else drawBackground(theme, cam);
     const [qx, qy] = hard ? evil.shake() : [0, 0];
     flair.sky();
     const z = cam.z, sc = z * dpr, k = ease(dt, 11);
     ctx.setTransform(sc, 0, 0, sc, (W / 2 - cam.x * z + qx) * dpr, (H / 2 - cam.y * z + qy) * dpr);
     const x0 = cam.x - W / 2 / z, x1 = cam.x + W / 2 / z, seen = o => o.x < x1 + 60 && o.x + o.w > x0 - 60;
     const objs = view.objects || []; marks.length = 0;
+    if (fest) market.ready();
     drawDoorGlow(view, t);
-    for (const o of objs) if (o.type === 'gate' && seen(o)) { if (o.mode === 'bridge') drawBridge(o, k, sc, t); else drawGate(o, k, sc); }
+    for (const o of objs) if (o.type === 'gate' && seen(o) && !(fest && o.mode === 'trap' && o.on)) { if (o.mode === 'bridge') drawBridge(o, k, sc, t); else drawGate(o, k, sc); }
     drawScale(objs.filter(isScale));
-    for (const o of objs) if (o.type === 'button' && seen(o)) drawButton(o, k, t, sc);
-    if (hard) evil.back(x0, x1);
+    for (const o of objs) if (o.type === 'button' && seen(o) && !(fest && market.button(o))) drawButton(o, k, t, sc);
+    if (hard || fest) evil.back(x0, x1);
     drawTerrain(x0, x1);
     if (hard) evil.things(x0, x1, k); flair.door(() => (hard ? evil.door(view, k) : drawDoor(view, t, k, sc)));
+    if (fest) { evil.things(x0, x1, k); market.back(x0, x1); }
     for (const o of objs) if ((o.type === 'lift' || o.type === 'mover') && seen(o)) drawPlatform(o, t, sc);
     for (const o of objs) if (o.type === 'block' && seen(o)) drawBlock(o, sc, t);
     if (view.key && view.key.holder == null) drawKey(view, t, dt, sc);
@@ -809,13 +820,15 @@ export function createRenderer(canvas) {
     for (const o of objs) if (o.type === 'block') drawJam(view, o, t, k);
     drawLakes(t, x0, x1);
     if (hard) { evil.front(x0, x1); evil.ghosts(); } else drawGhosts(view, t);
+    if (fest) { evil.front(x0, x1); market.front(x0, x1); }
     if (view.key && view.key.holder != null) drawKey(view, t, dt, sc);
     drawParts(dt);
+    if (fest) market.dark();
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (hard) evil.air(); else drawSnow(t, cam);
     drawTags(view, meId, t, dt, inset);
-    if (hard) evil.over();
+    if (hard || fest) evil.over(); if (fest) market.over(inset, top);
     drawConfetti(view, t);
     flair.over();
   }

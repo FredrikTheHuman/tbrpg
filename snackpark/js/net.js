@@ -19,7 +19,7 @@ export const CODE_ALPHABET = 'BCDFGHJKLMNPRSTVXZ';
 const PREFIX = 'snackpark-v1-';
 // One number for the whole release: raise it here and in index.html (?v=) every time something new goes out.
 // The files are then fetched anew, and a page that is still open with the old ones is told to reload.
-export const VERSION = 8;
+export const VERSION = 9;
 const NAME_MAX = 14;
 const NO_NAME = 'Spiller';
 const CHAR_COUNT = 12;
@@ -349,8 +349,13 @@ function snapshotPath(msg) {
 // set of players changes. After that each snapshot is only what differs from the baseline. It never
 // depends on the previous snapshot, so a lost one does no harm, and it is encoded once for everybody.
 //
+// A level in world 3 drifts far from its baseline (every lantern lit, every face with a new owner), and all
+// of that is sent again in every snapshot. There a big difference is worth a new baseline, now and then.
+//
 // A changed row is [index, mask, values...]: bit i of the mask is field i of the baseline row.
 // A changed boolean has no value, as it can only be the opposite.
+const BIG_CHANGE = 850; // characters. With events around it, more than this is close to a full packet
+const REBASE_GAP = 120; // snapshots between two such baselines, about four seconds
 const FIXED = new Set(['id', 'name', 'char', 'type', 'color']); // a change here means a new baseline
 
 const same = (a, b) => a === b || (!!a && !!b && typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b));
@@ -422,6 +427,7 @@ function createPacker() {
   let solids = '';
   let baseText = '';
   let version = 0;
+  let since = REBASE_GAP; // snapshots since the baseline was replaced for being too far away
   return (msg, forceReliable) => {
     const path = forceReliable ? null : snapshotPath(msg);
     if (path === null) return { text: JSON.stringify({ k: 'm', d: msg }) };
@@ -429,7 +435,9 @@ function createPacker() {
     const now = splitSnapshot(snap);
     const solidsNow = JSON.stringify(now.solids);
     let changes = base && solidsNow === solids ? now.lists.map((rows, i) => diffRows(rows, base[i])) : [null];
-    if (changes.includes(null)) {
+    const far = ++since > REBASE_GAP && snap.tie !== undefined && !changes.includes(null) && JSON.stringify(changes).length > BIG_CHANGE;
+    if (far) since = 0;
+    if (far || changes.includes(null)) {
       baseText = JSON.stringify(now, hundredths);
       base = JSON.parse(baseText).lists; // exactly what the receivers get
       solids = solidsNow;

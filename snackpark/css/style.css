@@ -28,7 +28,8 @@
                            er tastatur. .is-gone toner ut. + .keys--menu i lobbyen, der den står i vanlig flyt
     .swap                  "Bytt figur" når én øver alene: canvas + tekst
     .say                   høyttaleren i verden 2: én linje om den som nettopp døde. .is-gone toner ut
-    .skip                  liten knapp hos verten når gruppa har stått lenge på et brett i verden 2
+    .role                  verden 3: som .say, men om deg selv (ditt ansikt, din lykt, din størrelse). Går bort når den er lest
+    .skip                  liten knapp hos verten når gruppa har stått lenge på et brett i verden 2 eller 3
     .rotate                "snu telefonen": alltid i HTML-en, vises av seg selv. Inni: .rotate__phone + <p>, .rotate__help, knapp
 
   FALLTELLEREN
@@ -525,6 +526,10 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
 .skip--low { top: calc(156px + var(--sat)); }
 .screen--finale.is-evil { --ray1: #3A2350; --ray2: #45295E; }
 .is-evil .win__title { color: #6B2D8C; }
+/* verden 3: natthimmel med lykteskinn */
+.screen--finale.is-market { --ray1: #1C2A5E; --ray2: #24356F; }
+.is-market .win__title { color: #C2410C; }
+.role { background: #FFF3C9; }
 /* dødslista med hva de døde mest av: to linjer på hver */
 .board--why .board__row { height: 44px; line-height: 1.12; }
 .board--why.board--mini .board__row { height: 34px; }
@@ -533,6 +538,7 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
   .say { font-size: 14.5px; padding: 4px 12px; }
   .board--why .board__row { height: 35px; } .board--why.board--mini .board__row { height: 31px; }
   .finale .btn-row { gap: 8px; } .finale #onward:not([hidden]) ~ .btn, .finale #onward { padding-inline: 12px; font-size: 15px; }
+  .finale .btn-row:has(#to-market:not([hidden])) { flex-wrap: nowrap; gap: 6px; } .finale .btn-row:has(#to-market:not([hidden])) .btn { padding-inline: 8px; font-size: clamp(12.5px, 2vw, 15px); line-height: 1.05; white-space: nowrap; } .finale .btn-row:has(#to-market:not([hidden])) #onward { max-width: 170px; padding-block: 0; font-size: clamp(11.5px, 1.7vw, 14px); line-height: 1; white-space: normal; }
 }
 @media (max-height: 360px) and (min-width: 480px) and (orientation: landscape) {
   .finale:has(#onward:not([hidden])) { gap: 3px; }
@@ -540,7 +546,7 @@ select.input { font-size: 17px; font-weight: 800; padding: 0 32px 0 14px; cursor
 }
 @media (min-width: 480px) and (max-width: 640px) and (orientation: landscape) { .say { font-size: 13.5px; padding: 3px 10px; } .skip { top: calc(116px + var(--sat)); } .skip--low { top: calc(156px + var(--sat)); } }
 @media (max-height: 300px) and (min-width: 480px) and (orientation: landscape) { .board--why:not(.board--mini) .board__row { height: 28px; margin-bottom: 2px; } }
-@media (orientation: portrait) and (max-width: 700px) { .say { --l: 12px; --r: 12px; --b: 128px; font-size: 15px; } .skip { top: calc(60px + var(--sat)); } .skip--low { top: calc(290px + var(--sat)); } .board--why .board__row { height: 40px; } }
+@media (orientation: portrait) and (max-width: 700px) { .say { --l: 12px; --r: 12px; --b: 128px; font-size: 15px; } .role { bottom: auto; top: calc(186px + var(--sat)); } body:has(#swap:not([hidden])) .role { --r: 84px; } .skip { top: calc(60px + var(--sat)); } .skip--low { top: calc(290px + var(--sat)); } .board--why .board__row { height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .say.is-new { animation: none; } }
 
 /* ---------- bare galleriet ---------- */

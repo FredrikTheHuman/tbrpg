@@ -4,6 +4,7 @@ import { CHARS, drawPortrait } from './sprites.js';
 import { LEVELS } from './levels.js';
 import { topCause, causeLabel, evilTitles } from './causes.js';
 import { danceStep, portraitPose } from './flair.js';
+import { kindTitles } from './deeds.js';
 
 export const $ = (id) => document.getElementById(id);
 export const MAX = 10;
@@ -17,7 +18,7 @@ export function el(tag, cls, text) {
 }
 
 // ---------- valg av brett, gruppert etter verden ----------
-export const WORLDS = { 1: 'Snack Park', 2: 'Det onde kjøkkenet' };
+export const WORLDS = { 1: 'Snack Park', 2: 'Det onde kjøkkenet', 3: 'Nattmarkedet' };
 export const worldOf = (level) => LEVELS[level]?.world || 1;
 export function fillLevels(select, chosen = 0) {
   const groups = Object.entries(WORLDS).map(([nr, name]) => {
@@ -147,9 +148,10 @@ export function rank(players) {
 }
 
 // onPick: gjør navnene på de andre til knapper (verten kan gi noen en pause)
+// market: verden 3. Da handler titlene om hva hver enkelt gjorde for de andre (p.did)
 // evil: verden 2. Da står det også hva hver enkelt har dødd mest av: p.by i romtilstanden, p.top i bildene
-export function showBoard(root, players, meId, { here = false, titles = false, onPick = null, evil = false } = {}) {
-  const evilNames = evil && titles ? evilTitles(players.filter((p) => p.on !== false)) : null;
+export function showBoard(root, players, meId, { here = false, titles = false, onPick = null, evil = false, market = false } = {}) {
+  const evilNames = titles && (evil || market) ? (evil ? evilTitles : kindTitles)(players.filter((p) => p.on !== false)) : null;
   root.classList.toggle('board--why', evil && !titles);
   root.replaceChildren(...rank(players).map((p) => {
     const li = el('li', 'board__row');

@@ -36,7 +36,8 @@ export default {
         // Døra blir mett, og da går resten rett gjennom. For lavt til å hoppe over. Pinnene i taket tar den som blir stående i veien.
         mimic('m1', 41, 11, { full: by(n, 2, 2, 2, 3, 3, 3, 4) }), pinner('n1', 41.1, 4.9, 2.1, { still: 100, near: area(40.2, 8.7, 3.2, 2.3) }),
         // Den i gropa holder broa. Vennene på den andre siden kan takke med den rosa.
-        button('a', RED, 53, 14.4), bridge('bro', RED, 56.5, 11, 8.5), spikes('ut', 50.5, 14.4, 0.8),
+        button('a', RED, 53, 14.4), bridge('bro', RED, 56.5, 11, 8.5, { needs: (c, s) => (s.players.filter(p => !p.done && !(p.still > 480)).length > 1 ? 1 : 0) }),   // er alle andre sovnet, ligger den der, som når man er alene
+        spikes('ut', 50.5, 14.4, 0.8),
         spikes('takk', 51.3, 14.4, 2.7, { onBy: PINK, delay: 24 }), button('rosa', PINK, 67.5, 11),
         spikes('p8', 55.3, 11, 1, { cycle: { on: 55, off: 65 } }), shot('e1', 65, 9.9, 'left', { period: 85, v: 250, range: 380 }),
         ...[0, 1, 2, 3, 4, 5].map(i => crumble('s' + i, 72.5 + 1.75 * i, 11, 1.75, { delay: 30, back: 150 })),

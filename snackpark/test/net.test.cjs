@@ -341,7 +341,7 @@ const tests = {
     let seed = 11;
     const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     const said = [];
-    for (let level = LEVELS.findIndex((L) => L.hard); level < LEVELS.length; level++) {
+    for (let level = LEVELS.findIndex((L) => L.hard); LEVELS[level]?.hard; level++) {
       const pack = inner.createPacker();
       const fast = [];
       const heard = [];
@@ -380,6 +380,51 @@ const tests = {
       const most = Math.max(...fast);
       said.push(`${level + 1}: ${Math.round(fast.reduce((a, b) => a + b, 0) / fast.length)}/${most}`);
       assert.ok(most < 1180, `brett ${level + 1}: ${most} byte får ikke plass i én nettverkspakke`);
+    }
+    return `byte per bilde med ti, snitt/største: ${said.join('  ')}`;
+  },
+
+  // Verden 3 har mange ting med eier, og lykter som blir stående tent. Da er bildet snart langt fra det første, og alt måtte sendes hver gang.
+  async 'verden 3 får plass i én nettverkspakke, også langt ut i brettet'() {
+    const own = (name) => import(require('url').pathToFileURL(path.join(ROOT, 'js', name)).href);
+    const [{ createHost }, { LEVELS }] = [await own('host.js'), await own('levels.js')];
+    const source = fs.readFileSync(path.join(ROOT, 'js/net.js'), 'utf8') + '\nexport { createPacker, createSender, createReceiver };';
+    const inner = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+    let seed = 5;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const said = [];
+    for (let level = LEVELS.findIndex((L) => L.market); LEVELS[level]?.market; level++) {
+      const pack = inner.createPacker(), fast = [];
+      let got = null, whole = 0;
+      const receive = inner.createReceiver((m) => { if (m.type === 'snap') got = m.s; });
+      const send = inner.createSender({
+        open: true, fastOk: true, buffered: () => 0, fastReady: () => true, fastBuffered: () => 0,
+        sendReliable: (t) => { if (t.startsWith('{"k":"t"')) whole++; receive(JSON.parse(t)); },
+        sendFast: (t) => fast.push(Buffer.byteLength(t)) && random() > 0.1 && receive(JSON.parse(t)),
+      });
+      const host = createHost({ name: 'Tante Tone Bjørg', char: 0 }, { onRoom() {} });
+      host.attach({ broadcast: (m) => send(pack(m)), send: (id, m) => send(pack(m)), save: () => ({}) });
+      for (let i = 2; i <= 10; i++) host.onJoin(`p${i}`, { name: `Svigerinne nr ${i}`, char: i });
+      host.start(level);
+      let now = 0, compared = 0;
+      for (let t = 1; t <= 6000 && host.room.phase === 'play'; t++) {
+        for (let i = 1; i <= 10; i++) if (random() < 0.04) {
+          const input = { left: random() < 0.25, right: random() < 0.75, jump: random() < 0.5 };
+          if (i > 1) host.onInput(`p${i}`, input); else host.input(input);
+        }
+        const s = host.state, c = s.cps[Math.min(s.cps.length - 1, Math.floor(t / 550))]; // gruppa flyttes framover, og lyktene bak den er tent
+        if (t % 550 === 0 && !s.objects.some((o) => o.type === 'ride')) for (const p of s.players) if (!p.fly) { p.x = c.x; p.y = c.y; p.vx = p.vy = 0; }
+        for (const o of s.objects) if (o.type === 'button' && o.def.latch && o.x < c.x - 300) o.on = o.latched = true;
+        host.frame(now += 1000 / 60);
+        if (got?.tick !== host.view.tick) continue;
+        compared++;
+        assert.deepStrictEqual({ ...got, events: 0 }, { ...rounded(host.view), events: 0 });
+      }
+      assert.ok(compared > 1000, `${compared}`);
+      const mean = Math.round(fast.reduce((a, b) => a + b, 0) / fast.length), big = fast.filter((b) => b >= 1180).length / fast.length;
+      said.push(`${level + 1}: ${mean}/${Math.max(...fast)}`);
+      assert.ok(big < 0.02 && mean < 1000, `brett ${level + 1}: ${(big * 100).toFixed(1)} % av bildene får ikke plass i én nettverkspakke (snitt ${mean})`);
+      assert.ok(whole < 2 + 6000 / 240, `brett ${level + 1}: hele bildet sendt ${whole} ganger`);
     }
     return `byte per bilde med ti, snitt/største: ${said.join('  ')}`;
   },

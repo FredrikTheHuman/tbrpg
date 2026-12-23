@@ -7,7 +7,7 @@ import { createHost } from '../js/host.js';
 import { between } from '../js/playback.js';
 import { LEVELS, lastInWorld } from '../js/levels.js';
 
-const EVIL = LEVELS.findIndex((L) => L.hard), LAST = LEVELS.length - 1;
+const EVIL = LEVELS.findIndex((L) => L.hard), LAST = LEVELS.findLastIndex((L) => L.hard);
 let seed = 5;
 const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const ten = Array.from({ length: 10 }, (_, i) => ({ id: `p${i + 1}`, name: ['Kari', 'Bo', 'Åse Marie', 'Ole', 'Tante Tone', 'Svigerinne Liv', 'Per', 'Jo', 'Ida', 'Nils'][i], done: false }));
@@ -158,7 +158,7 @@ const tests = {
     h.skip();
     assert.deepEqual([room.phase, room.level, room.total], ['final', LAST, total]);
     assert.equal(byTotal(room.players), total - 1);
-    h.next(); assert.equal(room.phase, 'final');
+    h.next(); assert.deepEqual([room.phase, room.level, room.total], ['play', LAST + 1, total]); // rett videre til verden 3
     // Nytt spill fra rommet begynner på null
     h.toLobby(); h.start(EVIL);
     assert(room.total === 0 && room.players.every((p) => p.deaths === 0 && !Object.keys(p.by).length));
@@ -187,8 +187,8 @@ const tests = {
   },
 
   'verdenene henger sammen'() {
-    assert.equal(LEVELS.length, 10); assert.equal(EVIL, 5);
-    assert.deepEqual(LEVELS.map((_, i) => lastInWorld(i)).flatMap((x, i) => (x ? [i] : [])), [4, 9]);
+    assert.equal(LEVELS.length, 15); assert.equal(EVIL, 5);
+    assert.deepEqual(LEVELS.map((_, i) => lastInWorld(i)).flatMap((x, i) => (x ? [i] : [])), [4, 9, 14]);
   },
 };
 

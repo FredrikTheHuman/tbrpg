@@ -10,6 +10,7 @@
 import { createState, step, snapshot } from '../js/sim.js';
 import { LEVELS } from '../js/levels.js';
 import { HAZARDS } from '../js/hazards.js';
+import { copyMarket } from '../js/market.js';
 
 export const T = 40;
 export const HUMAN = { lag: 6, react: 12, noise: 3, look: 700, budget: 260 };   // tikk, tikk, tikk (standardavvik), px, forsøk per plan
@@ -30,7 +31,7 @@ export function copy(s) {
   const rest = s.rest && s.rest.map(o => { const c = { ...o }; m.set(o, c); return c; });
   const players = s.players.map(p => { const c = { ...p }; m.set(p, c); return c; });
   for (const p of players) p.sup = of(p.sup);
-  return { ...s, objects, rest, players, full: s.full.map(of), walls: s.walls.map(of), decks: s.decks && s.decks.map(of), deadly: [], tides: [], key: s.key && { ...s.key }, door: { ...s.door }, events: [], pend: [], left: new Map(s.left) };
+  return { ...s, objects, rest, players, full: s.full.map(of), walls: s.walls.map(of), decks: s.decks && s.decks.map(of), deadly: [], tides: [], key: s.key && { ...s.key }, door: { ...s.door }, events: [], pend: [], left: new Map(s.left), ...copyMarket(s, of) };
 }
 
 // Verden slik én robot ser den for seg: bare den selv, og alt venner holder på plass, blir slik det er nå.
@@ -90,7 +91,7 @@ export function find(s, id, goal, { budget = 3000, horizon = Infinity, many = 1,
       if (m[1]) p.held = false;
       for (let k = 0; k < (m[2] || 80); k++) {
         const i = act(m, k); inp.push(i); step(c, { ...(others ? others(c) : {}), [id]: i });
-        if (p.deaths > dead) { hurt = true; const e = c.events.find(q => q.who === id && (q.type === 'die' || q.type === 'fall')), d = dist({ x: e.x - p.w / 2, y: e.y - p.h, w: p.w, h: p.h }); if (!doom || d < doom.left) doom = { left: d, up: n, inp, cause: e.cause }; break; }
+        if (p.deaths > dead) { hurt = true; const e = c.events.find(q => (q.who ?? q.id) === id && (q.type === 'die' || q.type === 'fall')), d = dist({ x: e.x - p.w / 2, y: e.y - p.h, w: p.w, h: p.h }); if (!doom || d < doom.left) doom = { left: d, up: n, inp, cause: e.cause }; break; }
         if (p.done || (!m[2] && k > 3 && p.sup)) break;
       }
       if (hurt) continue;

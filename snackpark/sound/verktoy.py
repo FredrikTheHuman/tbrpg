@@ -52,7 +52,11 @@ def perc(d, fall, a=.002): # rask start, naturlig fall
 def bow(d, a=.02, r=.05): t = T(d); return np.sin(np.clip(t / a, 0, 1) * np.pi / 2) * np.sin(np.clip((d - t) / r, 0, 1) * np.pi / 2)
 def line(d, *pts): # kurve gjennom (tid, verdi), jevn i toneskala
     t, v = zip(*pts); return np.exp(np.interp(T(d), t, np.log(v)))
+TEMPO = 1.
+def tempo(v): # under 1: det som kommer etter det første slaget, kommer litt tettere
+    global TEMPO; TEMPO = v
 def mix(*parts, d=None): # (tid, lyd, styrke)
+    parts = [(t if t < .15 else .15 + (t - .15) * TEMPO, x, g) for t, x, g in parts]
     n = N(d) if d else max(N(t) + len(x) for t, x, _ in parts); out = np.zeros(n)
     for t, x, g in parts:
         i = N(t) if t else 0; x = x[:max(0, n - i)]; out[i:i + len(x)] += x * g
@@ -74,7 +78,7 @@ def air(d, f, q=2.): # støy gjennom et smalt filter som flytter seg etter kurve
     f = np.full(N(d), f) if np.isscalar(f) else f; n = len(f)
     F, t, Z = stft(rng.standard_normal(n + 1024), SR, nperseg=512, noverlap=384); c = np.interp(t * SR, np.arange(n), f)
     Z *= 1 / (1 + (q * (F[:, None] / c - c / np.maximum(F[:, None], 1))) ** 2); return unit(istft(Z, SR, nperseg=512, noverlap=384)[1][:n])
-def modes(d, fs, falls, amps=None, a=.0008): # noe hardt som slås på: glass, metall, porselen, tre
+def modes(d, fs, falls, amps=None, a=.002): # noe hardt som slås på: glass, metall, porselen, tre
     t = T(d); x = np.zeros(len(t))
     for i, f in enumerate(fs): x += (amps[i] if amps is not None else 1 / (1 + i * .5)) * np.sin(2 * np.pi * f * t + i) * np.exp(-t / (falls[i] if np.ndim(falls) else falls / (1 + i * .35)))
     return unit(x * np.minimum(1, t / a)) * np.clip((d - t) / .01, 0, 1)
@@ -82,8 +86,8 @@ def glass(d=.3, f=1500, fall=.07): return modes(d, [f, f * 1.51, f * 2.32, f * 2
 def tin(d=.25, f=700, fall=.05): return modes(d, [f, f * 1.34, f * 1.83, f * 2.41, f * 3.17, f * 4.3], fall)
 def bubble(f=400, up=1.9, d=.07): # luftboble: tonen stiger når den når toppen
     t = T(d); x = sine(f * (1 + (up - 1) * (t / d) ** 1.4)); return (x + .22 * x * np.abs(x)) * perc(d, d / 2.6, .003)
-def pop(f=500, d=.06): return mix((0, bubble(f, 1.7, d), 1), (0, bp(noise(.012), 900, 4000) * perc(.012, .004, .0005), 1.1))
-def click(f=2200, d=.014): return unit(bp(noise(d), f * .6, f * 1.5)) * perc(d, d / 4, .0004)
+def pop(f=500, d=.06): return mix((0, bubble(f, 1.7, d), 1), (0, bp(noise(.012), 900, 3200) * perc(.012, .004, .001), .45))
+def click(f=2200, d=.014): return unit(bp(noise(d), f * .6, f * 1.4)) * perc(d, d / 4, .001) * .6
 def grains(d, n, lo, hi, size=.008, shape=None): # knas: mange bittesmå brudd
     out = np.zeros(N(d) + N(.05))
     for _ in range(n):
@@ -91,10 +95,10 @@ def grains(d, n, lo, hi, size=.008, shape=None): # knas: mange bittesmå brudd
         x = bp(noise(s), f * .75, f * 1.35) * perc(s, s / 3, .0004); i = N(t); out[i:i + len(x)] += unit(x) * g
     return unit(out)
 def thud(f=190, d=.22, slap=.5): # dunk som også høres på en liten høyttaler: overtonene ligger over 300 Hz
-    t = T(d); x = sine(f * (.6 + 1.1 * np.exp(-t / .02))); x = drive(x + .25 * x * np.abs(x) + .25 * x * x, 5) * perc(d, d / 5, .001)
-    return mix((0, x, .8), (0, modes(d, [f * 2.3, f * 3.6, f * 5.3], .035, [1, .7, .4]), .75), (0, lp(noise(.05), 1800) * perc(.05, .014, .0006), 2.2 * slap))
+    t = T(d); x = sine(f * (1.15 + .5 * np.exp(-t / .025))); x = drive(x + .25 * x * np.abs(x) + .2 * x * x, 2.2) * perc(d, d / 5.5, .005)
+    return mix((0, x, .8), (0, modes(d, [f * 2, f * 3, f * 4.5], .045, [1, .4, .15], .004), .5), (0, lp(noise(.05), 1400) * perc(.05, .014, .003), .8 * slap))
 def splat(d=.26, f=1500, wet=5): # klask, og så småtteri som lander
-    x = [(0, air(d, line(d, (0, f), (d * .3, f * .45), (d, f * .35)), 1.1) * perc(d, .045, .0008), 1), (0, thud(210, .16, .4), .7)]
+    x = [(0, air(d, line(d, (0, f), (d * .3, f * .45), (d, f * .35)), 1.1) * perc(d, .04, .006), .55), (0, thud(240, .13, .3), .6)]
     for i in range(wet): x.append((rnd(.035, d), bubble(rnd(450, 1100), rnd(1.3, 2.2), rnd(.025, .05)), rnd(.12, .3)))
     return mix(*x)
 def squish(d=.2, a=500, b=1500, n=26): # seigt og vått
@@ -116,7 +120,7 @@ def quack(p=1., d=.15):
     return drive(x * (.72 + .28 * np.sign(sine(f / 2))), 1.6)
 def raspberry(d, a, b, wob=.12, n=7): # luft som slipper ut mellom gummileppene
     t = T(d); f = line(d, (0, a), (d, b)) * (1 + wob * np.sin(2 * np.pi * n * t / d * (1 + t / d)))
-    x = rubber(f, 1, 1100) * (.6 + .4 * sine(np.full(len(t), 31.))); return mix((0, x * bow(d, .008, .09), 1), (0, air(d, 1500, 1) * bow(d, .01, .1), .3))
+    x = rubber(f, 1, 1100) * (.6 + .4 * sine(np.full(len(t), 31.))); return mix((0, x * bow(d, .008, .09), 1), (0, air(d, 1300, 1.5) * bow(d, .02, .1), .12))
 def boing(d=.5, f=260, up=1.5, depth=.2, r0=11, r1=17): # fjær
     t = T(d); r = np.interp(t, [0, d], [r0, r1]); w = np.sin(2 * np.pi * np.cumsum(r) / SR); e = np.exp(-t / (d * .4))
     c = f * (1 + (up - 1) * t / d) * (1 + depth * w * e); x = sine(c) + .5 * sine(c * 2.01) * (.5 + .5 * w) + .32 * sine(c * 3.02) * e + .2 * sine(c * 5.1) * e * e
@@ -129,7 +133,7 @@ def whistle(f, g=1.): # lotusfløyte: en ekte panfløyte dratt opp og ned
     t = np.arange(len(f)) / SR; return unit(bend(x, f * (1 + .012 * np.sin(2 * np.pi * 7 * t)) / base)) * bow(len(f) / SR, .012, .05) * g
 def slide(d, *pts): return whistle(line(d, *pts))
 def shatter(d=.35, n=9, f=1700): # is og glass i småbiter
-    x = [(0, bp(noise(.05), 1500, 5000) * perc(.05, .014, .0005), 2.2)]
+    x = [(0, bp(noise(.05), 1200, 3600) * perc(.05, .014, .002), .7)]
     for i in range(n): x.append((rnd(0, 1) ** 2 * d * .7 if i else 0, glass(.16, rnd(.8, 1.9) * f, rnd(.018, .05)), rnd(.25, .6)))
     return mix(*x)
 def whoosh(d, a, b, at=.5): t = T(d); return air(d, line(d, (0, a), (d * at, b), (d, a)), 1.3) * np.sin(np.pi * (t / d) ** (np.log(.5) / np.log(at))) ** 2
@@ -144,9 +148,13 @@ def _k(x): # styrken slik en liten høyttaler og et øre får den med seg
     x = hp(x, 380); y = hp(x, 1500, 1); return x + .55 * y
 def loud(x, win=.1): # sterkeste tidels sekund, i dB
     y = _k(np.concatenate([x, np.zeros(N(win))])) ** 2; c = np.concatenate([[0], np.cumsum(y)]); w = N(win); return 10 * np.log10((c[w:] - c[:-w]).max() / w + 1e-12)
-def master(x, target, wet=.35, warm=1.3, floor=-38, peak=.89):
+def soften(x, ms): # anslaget får bruke noen tusendels sekunder på å komme, uansett hvor i lyden det er: et dytt i stedet for et smekk
+    n = 16; k = max(1, len(x) // n); e = np.abs(x[:k * n]).reshape(k, n).max(1); e = np.maximum(e, np.roll(np.append(e, 0), -1)[:k]); step = 1 - np.exp(-n / SR * 1000 / ms); g = np.ones(k); y = 0.
+    for i in range(k): y = min(e[i], y + (e[i] - y) * step + e.max() * .004); g[i] = y / (e[i] + 1e-9)
+    return x * np.interp(np.arange(len(x)), np.arange(k) * n + n / 2, g)
+def master(x, target, wet=.35, warm=1.3, soft=4., floor=-35, peak=.6):
     x = unit(x); x = mix((0, x, 1), (0, fftconvolve(x, ROOM), wet)) if wet else x
-    x = hp(x, 170); x = x - .5 * lp(x, 320, 1); x = drive(unit(x), warm); x = x - .45 * hp(x, 6000, 1); x = unit(x)
+    x = hp(x, 210); x = x - .75 * lp(x, 400, 1); x = drive(unit(soften(x, soft)), warm); x = x - .6 * hp(x, 4200, 1); x = unit(soften(x, soft))
     i = int(np.argmax(np.abs(x) > .035)); x = x[max(0, i - 24):]; x[:24] *= np.linspace(0, 1, 24)
     e = np.sqrt(np.convolve(x * x, np.ones(441) / 441, 'same')); last = np.nonzero(e > e.max() * 10 ** (floor / 20))[0][-1]; x = x[:last + 1]; n = min(len(x) // 3, N(.05)); x[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
     for _ in range(4): # rolig begrenser: heller litt tettere enn for svakt

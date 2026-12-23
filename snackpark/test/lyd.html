@@ -41,11 +41,13 @@
   <div id="board" hidden>
     <div class="card">
       <h2 style="margin-top:0">Spill en runde</h2>
-      <p>Femten sekunder med musikk, slik det høres ut når fire spiller sammen.</p>
+      <p>Femten sekunder med musikk, slik det høres ut når fire spiller sammen. «Ny, mykere» er de nye lydene etter at de er gjort mykere og lavere.</p>
       <div>Verden 1</div>
-      <div class="pair"><button data-round="0">Ny</button><button data-round="0" data-old class="old">Gammel</button></div>
+      <div class="pair"><button data-round="0">Ny, mykere</button><button data-round="0" data-old class="old">Gammel</button></div>
       <div>Det onde kjøkkenet</div>
-      <div class="pair"><button data-round="1">Ny</button><button data-round="1" data-old class="old">Gammel</button></div>
+      <div class="pair"><button data-round="1">Ny, mykere</button><button data-round="1" data-old class="old">Gammel</button></div>
+      <div>Nattmarkedet</div>
+      <div class="pair"><button data-round="2">Ny, mykere</button><button data-round="2" data-old class="old">Enkel</button></div>
       <div id="bar"><i></i></div>
       <p id="what" aria-live="polite">Trykk på en av knappene.</p>
     </div>
@@ -68,15 +70,16 @@ const GROUPS = [
   ['På brettene', [['Tråkker på en knapp', 'button'], ['Tar nøkkelen', 'key'], ['Døra åpner seg', 'door'], ['Den første går inn', 'door', { inside: 1 }], ['Den fjerde går inn', 'door', { inside: 4 }], ['Skyver kaka', 'push'], ['Kaka faller på plass', 'dunk'], ['Heisen starter', 'lift'], ['Heisen er framme', 'ding'], ['Flåten starter', 'raft'], ['Faller i sjokoladen', 'fall', { char: 8 }], ['Alle er i mål', 'win'], ['Premien for flest fall', 'award']]],
   ['Slik dør man i kjøkkenet', [['Pigger', 'die:pigg'], ['Hammer', 'die:hammer'], ['Klemt flat', 'die:klem'], ['Riskula', 'die:ball'], ['Spisepinner', 'die:pinner'], ['Istapp', 'die:istapp'], ['Wasabiert', 'die:ert'], ['Spist av døra', 'die:dor'], ['Sjokolade', 'fall:sjokolade'], ['Tidevann', 'fall:tidevann'], ['Gulvet gir etter', 'fall:gulv'], ['Kommentaren som kommer av og til', 'comment'], ['Den triste, som kommer sjelden', 'sad']]],
   ['Annet i kjøkkenet', [['Noe er i ferd med å skje', 'warn'], ['Pigger spretter fram', 'snap'], ['Noe tungt treffer gulvet', 'slam'], ['Spretter på puta', 'spring'], ['Døra stikker av', 'flee'], ['Lykta tennes', 'lykt'], ['Får badering', 'ring:ny'], ['Baderingen sprekker', 'ring:sprakk'], ['Rundt antall døde', 'milestone']]],
+  ['På Nattmarkedet', [['Spiser og blir stor', '3:nam:stor'], ['Spiser og blir liten', '3:nam:liten'], ['Vokser', '3:stor'], ['Krymper', '3:liten'], ['Blir vanlig igjen', '3:vanlig'], ['Lokket ryker', '3:knekk'], ['Får lykta', '3:lykta'], ['Et ansikt får ny eier', '3:bytte'], ['Tar tak i en krok', '3:krok'], ['Går om bord', '3:ombord'], ['Dere kjører', '3:avgang'], ['Jobbene bytter plass', '3:bytt'], ['Ballen hopper', '3:hopp'], ['Ballen lander', '3:bom'], ['Ballen treffer noe', '3:dunk'], ['Ballen i sjokoladen', '3:plask'], ['Ballen velter', '3:velt'], ['Ballen er framme', '3:framme'], ['Tre, to, én', '3:tell'], ['Nå!', '3:naa'], ['Alle traff tromma', '3:taiko', { n: 1 }], ['Ikke helt i takt', '3:glipp'], ['Snart fyrverkeri', '3:nedtelling'], ['Rakett', '3:rakett'], ['Smeller og glitrer', '3:smell']]],
   ['I menyene', [['Trykker på en knapp', 'tap'], ['Noen kommer inn', 'join'], ['Noen går ut', 'leave'], ['Dødslista telles opp', 'tally', { n: 6 }]]],
 ];
 for (const [title, rows] of GROUPS) {
   const list = el('ul'); $('groups').append(el('h2', title), list);
   for (const [name, type, e] of rows) {
-    const li = el('li'), now = el('button', 'Ny');
+    const li = el('li'), now = el('button', 'Ny, mykere');
     if (type === 'jump') { const c = el('canvas'); c.width = c.height = 132; try { drawPortrait(c, e.char, {}); } catch (x) { c.hidden = true; } li.append(c); }
-    now.setAttribute('aria-label', `${name.replace(/\u00AD/g, '')}, ny lyd`); now.onclick = () => play(type, { char: Math.floor(Math.random() * 12), ...e }); li.append(el('span', name), now);
-    if (OLD_EFFECTS.includes(type) && !(e && e.inside)) { const old = el('button', 'Gammel', 'old'); old.setAttribute('aria-label', `${name.replace(/\u00AD/g, '')}, gammel lyd`); old.onclick = () => play(type, e, true); li.append(old); }
+    now.setAttribute('aria-label', `${name.replace(/\u00AD/g, '')}, ny, mykere lyd`); now.onclick = () => play(type, { char: Math.floor(Math.random() * 12), ...e }); li.append(el('span', name), now);
+    if (OLD_EFFECTS.includes(type) && !(e && e.inside)) { const old = el('button', type.startsWith('3:') ? 'Enkel' : 'Gammel', 'old'); old.setAttribute('aria-label', `${name.replace(/\u00AD/g, '')}, gammel lyd`); old.onclick = () => play(type, e, true); li.append(old); }
     list.append(li);
   }
 }
@@ -87,13 +90,14 @@ const ROUNDS = [
   [...hop(0.5, 8), ...hop(0.95, 4), ...hop(1.5, 6), ...hop(1.75, 0), [2.5, 'button', 0, 'Noen tråkker på knappen'], ...hop(2.9, 8), ...hop(3.3, 4), [3.75, 'key', 0, 'Nøkkelen er tatt'], ...[4.7, 4.97, 5.24, 5.51, 5.78, 6.05].map((t) => [t, 'push', 0, 'Kaka skyves']), [6.35, 'dunk'], ...hop(5.2, 0), ...hop(6.6, 6), [7.5, 'jump', { char: 8 }], [8.3, 'fall', { char: 8 }, 'Plask!'], [8.7, 'lift', 0, 'Heisen går'], [9.1, 'land', { char: 4, drop: 60, under: { char: 6 } }, 'Av hodet mitt!'], [10.2, 'ding'], ...hop(9.6, 8), ...hop(10.3, 0),
     [11, 'door', 0, 'Døra er åpen'], [11.8, 'door', { inside: 1 }], [12.05, 'door', { inside: 2 }], [12.35, 'door', { inside: 3 }], [12.8, 'door', { inside: 4 }], [12.85, 'win', 0, 'Alle er i mål!'], [14.4, 'tally', { n: 4 }]],
   [...hop(0.4, 2), ...hop(0.8, 7), [1.4, 'warn'], [1.9, 'slam'], [2, 'die:hammer', { char: 2 }, 'Hammeren'], ...hop(2.6, 9), [3.4, 'spring', 0, 'Rett på puta'], [4.1, 'die:pigg', { char: 9 }, 'Og rett i piggene'], ...hop(4.6, 7), [5.5, 'lykt', 0, 'Lykta tennes'], ...hop(5.9, 11), [6.5, 'warn'], [7, 'die:istapp', { char: 11 }, 'Istapp'], [8.2, 'fall:gulv', { char: 7 }, 'Det var ikke et gulv'], [9.4, 'ring:ny', { char: 7 }, 'En liten trøst'], ...hop(9.9, 2), ...hop(10.2, 7), [10.9, 'die:ert', { char: 2 }, 'Wasabi'], [11.9, 'flee', 0, 'Døra stikker av'], ...hop(12, 9), [12.9, 'die:dor', { char: 9 }, 'Feil dør'], [13.9, 'milestone', 0, 'Femti døde. Gratulerer.']],
+  [...hop(0.5, 5), ...hop(0.9, 6), [1.6, '3:lykta', { char: 5 }, 'Noen tar lykta'], ...hop(2.1, 10), [2.9, '3:krok', { char: 6 }], [3.4, '3:nam:stor', { char: 8 }, 'Dorayaki'], [3.8, '3:stor', { char: 8 }, 'Nå er noen stor'], ...hop(4.4, 5), [5, '3:avgang', 0, 'Alle er om bord'], [5.7, '3:hopp'], [6.5, '3:bom'], [7, '3:bytt', 0, 'Nå styrer du noe annet'], [7.7, '3:framme'], [8.8, '3:tell', 0, 'Tre'], [9.5, '3:tell', 0, 'To'], [10.2, '3:tell', 0, 'Én'], [10.9, '3:naa', 0, 'NÅ!'], [11.1, '3:taiko', { n: 1 }, 'Sammen!'], [12.1, '3:rakett', { char: 5 }, 'Og så fyrverkeri'], [12.6, '3:smell', { char: 5 }], [12.7, '3:rakett', { char: 6 }], [13.2, '3:smell', { char: 6 }], [13.4, '3:rakett', { char: 8 }], [13.9, '3:smell', { char: 8 }]],
 ];
 let timers = [], active = null;
 function stop() { timers.forEach(clearTimeout); timers = []; active?.classList.remove('on'); active = null; audio.music(false); const i = $('bar').firstElementChild; i.style.transition = 'none'; i.style.width = 0; }
 for (const b of document.querySelectorAll('[data-round]')) b.onclick = () => {
   const again = active === b; stop(); if (again) { $('what').textContent = 'Stoppet.'; return; }
   const old = 'old' in b.dataset, round = ROUNDS[b.dataset.round]; active = b; b.classList.add('on');
-  audio.unlock(); audio.evil = b.dataset.round === '1'; audio.music(true); $('what').textContent = 'Musikken begynner …';
+  audio.unlock(); audio.evil = b.dataset.round === '1'; audio.market = b.dataset.round === '2'; audio.music(true); $('what').textContent = 'Musikken begynner …';
   const i = $('bar').firstElementChild; i.offsetWidth; i.style.transition = 'width 15.6s linear'; i.style.width = '100%';
   for (const [at, type, e, text] of round) timers.push(setTimeout(() => { play(type, e || undefined, old); if (text) $('what').textContent = text; }, at * 1000));
   timers.push(setTimeout(() => { stop(); $('what').textContent = 'Ferdig.'; }, 15600));

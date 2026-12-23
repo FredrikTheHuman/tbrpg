@@ -5,9 +5,11 @@
     ?view=game            prøvebildet i fullskjerm med knapper   &theme=0..4  &still=1  &spread=1  &me=c  &won=1  &fell=1
     ?view=level           et ekte brett fra levels.js: &level=0..4 &n=2..10 &x=flytt spillerne &y=  &gap=avstand mellom dem
                           (piltaster styrer den første, eller den med &me=)
-                          level=5..9 er verden 2. &play=1 lar en robot som bare går til høyre styre de andre
+                          level=5..9 er verden 2, 10..14 er verden 3. &play=1 lar en robot som bare går til høyre styre de andre
     ?view=feller          verden 2: hver felle i hver tilstand (0 rolig, 1 varsler, 2 farlig, 3 ferdig)   &theme=0..4  &del=0..3  &gaar=1 går gjennom tilstandene
     ?view=dod             alle måtene å dø på, på rad og rekke   &arsak=pigg &n=1..10 &takt=sekunder
+    ?view=marked          verden 3: alt det nye, i hver tilstand   &del=0 ansikter  1 mørket  2 stor og liten, krok og nudelsnor  3 ballen med jobber
+                          4 ballen med stemmer  5 båten  6 tromma  7 fyrverkeriet   &theme=0..4 &n=1..10 &me=a &x=flytt kameraet &rull=0 står stille
     ?view=start|lobby|hud|scores|win|finale|lost|loading|chars     &n=2..10 virker på de fleste   &guest=1 lobbyen som gjest
     ?view=film            filmene i js/film/   &film=intro|kjokkenet|forklaringen|markedet|stjerna &n=1..10 &cast=8,0,1 (figurene) &t=12.4 (stå stille der)
                           &ark=1 alle bildene på ett ark: &steg=0.5 &fra=10 &til=14 &w=667 &h=375 &zoom=0.6   &rolig=1 mindre bevegelse   &uten3=1 som om verden 3 ikke finnes
@@ -216,6 +218,46 @@ function traps(part) {
     return evilView(mock, { objects, width, height: 560, solids: S, door: { x: width - 130, y: G - 80, w: 60, h: 80, open: false, st: [2, 3, 0][Math.floor(t / 2) % 3], i: 1 }, players: who.map((p, i) => ({ ...p, x: x + i * 50, y: G - 40, vx: 0, vy: 0, face: 1, ground: true, hasKey: !i, done: false, ring: i === 1, safe: i === 2 })) }); };
 }
 const PINK = '#FF8FA3';
+// ---- verden 3: alt det nye, uten simuleringen. t styrer tilstandene
+function fair(part) {
+  const G = 400, who = cast(N), RED = '#E5322D', TEAL = '#1F9E9A', YEL = '#FFC531', ids = i => IDS[i % N];
+  const base = (x, y, w, h = 600) => ({ x, y, w, h, kind: 'ground' }), man = (i, x, y = G - 40, more) => ({ ...who[i], x: Math.round(x), y: Math.round(y), vx: 0, vy: 0, face: 1, ground: true, hasKey: false, done: false, nap: false, ...more });
+  let last = {}; const once = (k, on, e) => { const was = last[k]; last[k] = on; return on && !was ? [e] : []; };
+  const view = (o, more) => ({ tick: Math.floor(time() * 60), level: 10 + theme, status: 'playing', deathsTotal: 0, width: 2000, height: 640, key: null, door: { x: 1900, y: G - 80, w: 60, h: 80, open: false }, events: [], tie: '', solids: [base(0, G, 2000)], ...more, mock: o });
+  const mk = more => ({ market: true, theme, signs: [], objects: [], checkpoints: [], ...more });
+  const X = +(q.get('x') || 0), go = q.get('rull') !== '0';
+  if (part < 2) {
+    const O = [...[0, 1, 2, 3].map(i => ({ id: 'l' + i, type: 'button', skin: 'lykt', face: i, color: i < 2 ? RED : TEAL, x: 180 + i * 110, y: G - 108, w: 40, h: 48, ...(part && i === 3 ? { light: 300 } : {}) })), { id: 'b', type: 'button', face: 4, color: YEL, x: 640, y: G - 8, w: 40, h: 8 }, { id: 'b2', type: 'button', face: 0, color: YEL, x: 730, y: G - 8, w: 40, h: 8 },
+      { id: 'g', type: 'gate', color: RED, x: 800, y: G - 120, w: 40, h: 120 }, { id: 'n1', type: 'noren', face: 0, x: 900, y: G - 100, w: 20, h: 100 }, { id: 'n2', type: 'noren', face: 1, x: 1010, y: G - 100, w: 20, h: 100 },
+      ...[0, 1, 2, 3, 4, 5].map(i => ({ id: 's' + i, type: 'stone', x: 1110 + i * 82, y: G - 20 - (i % 2) * 20, w: 56, h: 16, ...(i < 3 ? { face: i } : { lit: true }) })), ...(part ? [{ id: 'L', type: 'lantern', x: 0, y: 0, w: 28, h: 34 }] : [])];
+    const M = mk({ objects: O, dark: part ? [{ x: 300, y: 0, w: 1500, h: 640 }] : [], checkpoints: [{ x: 0, y: 0, x0: 0, x1: 0, y0: 0, y1: 0 }, { x: 90, y: G - 40, x0: 0, x1: 160, y0: 0, y1: G + 40 }] });
+    return t => { const step = go ? Math.floor(t / 1.5) : 0, c = part ? (go ? 700 + Math.sin(t * 0.3) * 420 : 700) + X : 300 + X; const P = who.map((p, i) => man(i, c + (i - 2) * 48, G - 40, { vx: part && go ? 60 : 0 }));
+      const objs = O.map((o, i) => o.type === 'button' ? { id: o.id, type: o.type, skin: o.skin, color: o.color, x: o.x, y: o.y, w: o.w, h: o.h, need: 1, have: 0, on: step % 5 > i % 5, who: ids(o.face + (step % 7 === 6 ? 1 : 0)) } : o.type === 'gate' ? { ...o, on: false, need: 2, have: Math.min(2, step % 5) } : o.type === 'stone' ? { ...o, st: o.lit ? (part ? (Math.abs(o.x - c) < 200 ? 2 : Math.abs(o.x - c) < 240 ? 1 : 0) : i % 3) : 2, who: o.lit ? '' : ids(o.face) } : o.type === 'lantern' ? { ...o, st: 2, who: 'a', r: 170, x: P[0].x + 22, y: P[0].y - 6 } : { ...o, st: 0, who: ids(o.face) });
+      return view(M, { objects: objs, players: P, width: 1980 }); };
+  }
+  if (part === 2) {
+    const O = [{ id: 'd', type: 'food', kind: 1, x: 150, y: G - 32, w: 30, h: 30 }, { id: 'k', type: 'food', kind: -1, x: 230, y: G - 32, w: 30, h: 30 }, { id: 't', type: 'food', kind: 0, x: 310, y: G - 32, w: 30, h: 30 }, { id: 'v', type: 'button', weight: 3, color: TEAL, x: 380, y: G - 8, w: 80, h: 8 }, { id: 'l', type: 'lid', weight: 3, x: 520, y: G, w: 200, h: 20 }, { id: 'h1', type: 'hook', x: 988, y: 188, w: 24, h: 24 }, { id: 'h2', type: 'hook', x: 1208, y: 228, w: 24, h: 24 }];
+    const M = mk({ objects: O, noodle: { len: 150 } }), S = [base(0, G, 520), base(720, G, 180), base(1300, G, 700), { x: 900, y: G + 130, w: 400, h: 300, kind: 'choco' }];
+    return t => { const u = go ? Math.floor(t / 1.6) % 4 : 2, sw = go ? Math.sin(t * 3.1) : 0.5, big = u % 2 ? { w: 64, h: 72 } : { w: 36, h: 40 }, sm = u > 1 ? { w: 20, h: 22 } : { w: 36, h: 40 };
+      const P = [man(0, 400, G - big.h, { ...big }), man(1, 560 - sm.w / 2, G - sm.h, { ...sm }), man(2, 480, G - 40, { w: 36, h: 40, nap: true }), man(3, 780, G - 40, { w: 36, h: 40 }), man(4, 850, G - 40, { w: 36, h: 40 }), man(5, 982, 198, { w: 36, h: 40, ground: false, hook: true }), man(6, 982 + sw * 90, 198 + Math.cos(sw * 0.7) * 125, { w: 36, h: 40, ground: false }), man(7, 1202, 238, { w: 36, h: 40, ground: false, hook: true }), man(8, 1310, G - 40, { w: 36, h: 40 }), man(9, 1440, G - 40, { w: 36, h: 40 })].filter(p => p.id).map(p => ({ ...p, x: p.x }));
+      return view(M, { solids: S, players: P, tie: '200110101'.slice(0, Math.max(0, N - 1)), objects: O.map(o => ({ ...o, st: o.type === 'hook' ? 2 : o.type === 'food' && u === 3 ? 3 : o.type === 'lid' && u === 3 ? 3 : 0, ...(o.weight ? { need: 3, have: u, on: u > 2 } : {}) })), events: once('knekk', u === 3, { type: 'knekk', x: 620, y: G + 10 }) }); };
+  }
+  if (part < 6) {
+    const boat = part === 5, vote = part === 4, w = 220, h = boat ? 44 : 220, O = [{ id: 'ball', type: 'ride', inside: !boat, w, h }], M = mk({ objects: O }), J = ['right', 'left', 'jump'];
+    return t => { const a = go ? t % 16 : 5, st = a < 1.5 ? 0 : a < 3 ? 1 : a > 14.5 ? 3 : 2, x = 200 + X + (st < 2 ? 0 : go ? (a - 3) * 90 : 200), hop = st === 2 && a % 4 > 3 ? Math.sin((a % 4 - 3) * Math.PI) * 150 : 0, y = G - h - hop + (boat ? 8 : 0), turn = Math.floor(a / 6), rows = Math.ceil(N / 5), v = st === 2 && a % 6 > 4 ? Math.ceil(6 - a % 6) : 0;
+      const P = who.map((p, i) => { const r = Math.floor(i / 5), many = Math.min(5, N - r * 5), act = Math.sin(t * 2 + i * 1.7) > 0; return man(i, x + w / 2 - many * 21 + 3 + (i % 5) * 42, boat ? y - (r + 1) * 40 : y + h / 2 + rows * 20 - (r + 1) * 40, { job: st !== 2 || vote ? '' : N < 3 ? (N < 2 ? 'right left jump' : i ? 'jump' : 'right left') : J[(i + turn) % 3], act: st === 2 && act, face: i % 3 ? 1 : -1 }); });
+      const ev = [...once('bytt', turn > 0 && st === 2 && a % 6 < 0.3, { type: 'bytt', x: x + w / 2, y }), ...once('bom', st === 2 && a % 4 < 0.2, { type: 'bom', x: x + w / 2, y: y + h }), ...once('hopp', hop > 0, { type: 'hopp', x: x + w / 2, y: y + h }), ...once('velt', a > 13.4 && a < 14, { type: 'velt', x: x + w / 2, y: y + h / 2 })];
+      return view(M, { players: P, events: ev, solids: boat ? [base(0, G, 180), { x: 180, y: G, w: 1400, h: 300, kind: 'choco' }, base(1580, G, 420)] : [base(0, G, 2000)], objects: [{ id: 'ball', type: 'ride', x, y, w, h, st, v: vote ? 0 : v, skin: boat ? 'baat' : 'daruma', lean: Math.round(Math.sin(t) * 100), on: hop === 0, mode: vote ? 'vote' : 'split', need: st < 2 ? N : vote ? Math.ceil(N / 2) : 0, have: st < 2 ? Math.min(N, Math.floor(a * 4)) : vote ? Math.floor(a * 2) % 3 : 0 }] }); };
+  }
+  if (part === 6) {
+    const O = [{ id: 't', type: 'drum', times: 3, color: RED, x: 300, y: G - 40, w: 440, h: 40 }], M = mk({ objects: O });
+    return t => { const a = go ? t % 7 : +(q.get('naar') || 2.4), n = Math.floor(t / 7) % 3, st = a < 1 ? 0 : a < 3.6 ? 1 : a < 4.4 ? 2 : a < 6 ? 0 : 3, v = a > 1.5 && a < 3.6 ? 3 - Math.floor((a - 1.5) / 0.7) : 0, up = a > 3.9 && a < 4.5 ? Math.sin((a - 3.9) / 0.6 * Math.PI) * 80 : 0;
+      return view(M, { width: 1200, players: who.map((p, i) => man(i, 312 + i * 42, G - 80 - up, { ground: !up })), objects: [{ id: 't', type: 'drum', color: RED, x: 300, y: G - 40, w: 440, h: 40, st, v, n, need: N, have: a < 1 ? Math.floor(a * N) : st === 2 ? Math.floor((a - 3.6) * N) : N }], events: [...once('taiko', a > 4.4 && a < 5, { type: 'taiko', x: 520, y: G - 20, n: 1 }), ...once('glipp', a > 5.2 && a < 5.6, { type: 'glipp', x: 520, y: G - 20 })] }); };
+  }
+  const O = [{ id: 's', type: 'show', x: 300, y: G - 240, w: 560, h: 240 }], M = mk({ objects: O });
+  return t => { const a = t % 24, ev = []; const P = who.map((p, i) => { const s = 3 + i * 0.5, u = Math.max(0, Math.min(1, (a - s) / 1.6)), e = 1 - (1 - u) * (1 - u), x0 = 340 + i * 48, tx = 200 + 80 * ((i * 7 + 3) % 10 + 0.5), ty = -120 + 40 * (i * 3 % 5); ev.push(...once('r' + i, a > s && a < s + 1, { type: 'rakett', who: p.id, x: x0 + 18, y: G - 20 }), ...once('s' + i, u === 1, { type: 'smell', who: p.id, x: tx + 18, y: ty + 20 })); return man(i, x0 + (tx - x0) * e, G - 40 + (ty - G + 40) * e, { fly: a < 2 ? 0 : u === 0 ? 1 : u < 1 ? 2 : 3, ground: u === 0 }); });
+    return view(M, { width: 1200, events: ev, players: P, door: { x: -800, y: 0, w: 60, h: 80, open: a > 2 }, objects: [{ id: 's', type: 'show', x: 300, y: G - 240, w: 560, h: 240, st: a < 2 ? 0 : 2, need: N, have: Math.min(N, Math.floor(a * 5)), v: P.filter(p => p.fly === 3).length }] }); };
+}
 function deaths() {
   const C = q.has('arsak') ? [q.get('arsak')] : ['pigg', 'hammer', 'pinner', 'istapp', 'ert', 'ball', 'dor', 'klem', 'sjokolade', 'tidevann', 'gulv'], G = 400, who = cast(N), beat = +(q.get('takt') || 1.4); let last = -1;
   const S = [{ x: 0, y: G, w: 1500, h: 200, kind: 'ground' }, { x: 1700, y: G, w: 400, h: 200, kind: 'ground' }], mock = { signs: [], checkpoints: [{ x: 60, y: G - 40, x0: 0, x1: 300 }], objects: [{ id: 'n', type: 'crusher', skin: 'pinner', dir: 'down', x: 630, y: 80, w: 56, h: 160, drop: 160 }, { id: 'b', type: 'chaser', skin: 'ball', x: 900, y: G - 120, w: 120, h: 120 }, { id: 'm', type: 'mimic', x: 1150, y: G - 80, w: 60, h: 80 }, { id: 'p', type: 'spike', dir: 'up', x: 460, y: G - 20, w: 80, h: 20 }] };
@@ -270,6 +312,7 @@ addEventListener('keydown', () => { document.body.classList.add('has-keys'); doc
 if (mode === 'game' || mode === 'hud' || mode === 'scores') { document.body.classList.add('is-playing'); game(app); show('hud'); }
 else if (mode === 'feller') { document.body.classList.add('is-playing'); const cv = el('canvas', 'game'); app.append(cv); const r = createRenderer(cv), f = traps(+(q.get('del') || 0)); loops.push(t => r.draw(f(t), { t, meId: 'a', bottomInset: 10 })); }
 else if (mode === 'dod') { document.body.classList.add('is-playing'); const cv = el('canvas', 'game'); app.append(cv); const r = createRenderer(cv), f = deaths(); loops.push(t => r.draw(f(t), { t, meId: ME, bottomInset: 10 })); }
+else if (mode === 'marked') { document.body.classList.add('is-playing'); const cv = el('canvas', 'game'); app.append(cv); const r = createRenderer(cv), f = fair(+(q.get('del') || 0)); loops.push(t => r.draw(f(t), { t, meId: ME, ...(q.has('inset') ? { bottomInset: +q.get('inset') } : {}) })); }
 else if (mode === 'level') {
   document.body.classList.add('is-playing'); show('hud');
   const S = await import('../js/sim.js');
@@ -327,7 +370,7 @@ else {
   const snd = el('p', '', '<b>Lyd:</b> '); wrap.append(snd);
   ['jump', 'land', 'button', 'key', 'door', 'fall', 'win', 'join', 'tally', 'award', 'tap'].forEach(n => { const b = el('button', 'btn btn--small', n); b.onclick = () => { audio.unlock(); audio.play(n); }; snd.append(b, ' '); });
   const mean = el('p', '', '<b>Verden 2:</b> '); wrap.append(mean); EFFECTS.filter(n => /:|warn|snap|slam|spring|flee|lykt/.test(n)).forEach(n => { const b = el('button', 'btn btn--small', n); b.onclick = () => { audio.unlock(); audio.play(n); }; mean.append(b, ' '); });
-  const lair = el('button', 'btn btn--small btn--teal', 'musikk i verden 2'); lair.onclick = () => { audio.unlock(); audio.evil = !audio.evil; audio.music(true); }; mean.append(lair, ' '); nav.innerHTML += ' · ' + [0, 1, 2, 3].map(d => `<a href="?view=feller&del=${d}&gaar=1">feller ${d + 1}</a>`).join(' · ') + ' · <a href="?view=dod">dødsfall</a> · ' + [5, 6, 7, 8, 9].map(l => `<a href="?view=level&level=${l}">brett ${l + 1}</a>`).join(' · ');
+  const lair = el('button', 'btn btn--small btn--teal', 'musikk i verden 2'); lair.onclick = () => { audio.unlock(); audio.evil = !audio.evil; audio.music(true); }; mean.append(lair, ' '); nav.innerHTML += ' · ' + [0, 1, 2, 3].map(d => `<a href="?view=feller&del=${d}&gaar=1">feller ${d + 1}</a>`).join(' · ') + ' · <a href="?view=dod">dødsfall</a> · ' + [5, 6, 7, 8, 9].map(l => `<a href="?view=level&level=${l}">brett ${l + 1}</a>`).join(' · ') + '<br>Nattmarkedet: ' + ['ansikter', 'mørket', 'stor og liten', 'ballen', 'stemmer', 'båten', 'tromma', 'fyrverkeriet'].map((n, d) => `<a href="?view=marked&del=${d}">${n}</a>`).join(' · ') + ' · ' + [10, 11, 12, 13, 14].map(l => `<a href="?view=level&level=${l}">brett ${l + 1}</a>`).join(' · ');
   let on = false; const m = el('button', 'btn btn--small btn--teal', 'musikk'); m.onclick = () => { audio.unlock(); audio.music(on = !on); }; snd.append(m);
 }
 fill();

@@ -9,10 +9,10 @@
 import { T, ground, brick, thin, choco, cp, key, door, sign, button, hammer, crusher, spikes, shot, area, RED, BLUE, GREEN, TEAL, PINK } from './kit.js';
 
 const H = 14, ROSA = '#FF8FA4';        // egen rosa for siste rom, så ingen på den første kan låse den
-// Hvor mange må holde? Én. Men ingen hvis alle andre har stått urørlig i 20 sekunder uten å holde noe.
+// Hvor mange må holde? Én. Men ingen hvis alle andre har stått urørlig i 8 sekunder uten å holde noe.
 const held = (_, s) => {
   const on = p => s.objects.some(b => b.type === 'button' && p.x < b.x + b.w && p.x + p.w > b.x && p.y + p.h > b.y && p.y < b.y + b.h);
-  return s.players.filter(p => !p.done && (p.still < 1200 || on(p))).length > 1 ? 1 : 0;
+  return s.players.filter(p => !p.done && (p.still < 480 || on(p))).length > 1 ? 1 : 0;
 };
 const QUICK = { period: 120, hold: 24 };
 // De store hamrene må holdes av en venn. Er man alene, går de i takt i stedet, ellers var brettet bare en spasertur.
@@ -24,7 +24,7 @@ export default {
   id: 'mochihammeren', name: 'Mochihammeren', world: 2, hard: true,
   hint: 'Når en venn står på knappen, holder hammeren seg oppe. Stoler du på vennen din?',
   stuckHint: 'Én må stå på knappen så de andre kommer forbi. Sitter du fast? Dø, så starter du ved siste lykt.',
-  soloHint: 'Når du øver alene, går de store hamrene opp og ned av seg selv. Følg takten!',
+  soloHint: 'Sett den ene på knappen, og bytt til den andre. Går ikke det, så vent litt.',
   width: 119 * T, height: H * T,
   signs: [
     sign(5, 11, 'Følg takten'), sign(18.7, 11, 'Den siste er ute av takt'), sign(24, 11, 'Stol på meg'), sign(39, 11, 'Stå helt stille på knappen'), sign(53.3, 11, 'Ikke stå stille likevel!'), sign(58.1, 11, 'Vent her, det er trygt'),

@@ -6,22 +6,21 @@
 
 const TRAPS = ['onBy', 'dropBy', 'flipBy'], HOLDS = ['upBy', 'offBy'];
 
-// Fra spillet: hva slags knapp er dette, og er den ferdig? Bare det som ikke er vanlig, sendes over nettet.
+// Fra spillet: hva slags knapp er dette, og er den ferdig? 
 export function buttonRow(s, b) {
   let trap = false, users = 0, left = 0;
   for (const o of s.objects) {
     if (o === b || o.type === 'button') continue;
+    if (o.type === 'ride' || o.type === 'stone') continue;
     if (o.f) { if (TRAPS.some((k) => o.f[k] === b.color)) trap = true; else if (HOLDS.some((k) => o.f[k] === b.color)) { users++; left++; } continue; }
     if (o.def?.by === b.color) { users++; left++; continue; }
     if (o.type !== 'gate' || o.color !== b.color) continue;
-    if (o.def.mode === 'trap') { trap = true; continue; }
+    if (o.def.mode === 'trap') { if (!o.def.needs) trap = true; continue; } // trinn som teller folk, hører ikke til en knapp
     users++;
     if (!o.latched && !(o.def.freed && s.objects.some((q) => q.type === 'button' && q.color === o.def.freed && q.latched))) left++;
   }
-  const row = {};
-  if (trap) row.art = 'felle'; else if (b.def.latch) row.art = 'las';
-  if (b.latched || (!trap && users && !left)) row.ferdig = 1;
-  return row;
+  // alltid de samme feltene: et felt som kommer til, gjør at hele bildet må sendes på nytt (diffRows i net.js)
+  return { art: trap ? 'felle' : b.def.latch ? 'las' : 'fjaer', ferdig: b.latched || (!trap && users && !left) ? 1 : 0 };
 }
 
 export const RULES = 'Knapp med fjær: stå på den. Flat knapp: trykk én gang. Knapp med glis: felle!';

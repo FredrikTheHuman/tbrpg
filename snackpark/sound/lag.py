@@ -10,11 +10,11 @@ HERE = Path(__file__).resolve().parent; JS = HERE.parent / 'js' / 'audio2.js'; o
 only = sys.argv[2] if len(sys.argv) > 2 else ''
 def build(final):
     made = {}
-    for n, (name, (target, takes, wet, warm)) in enumerate(oppskrifter.S.items()):
+    for n, (name, (target, takes, wet, warm, soft, tett)) in enumerate(oppskrifter.S.items()):
         for k, f in enumerate(takes):
             if only and not re.match(only, name): continue
-            seed(1000 + n * 10 + k); x = f(k)
-            if final: made[name if len(takes) == 1 else f'{name}/{k}'] = master(np.nan_to_num(x), target, wet, warm)
+            seed(1000 + n * 10 + k); tempo(tett); x = f(k); tempo(1.)
+            if final: made[name if len(takes) == 1 else f'{name}/{k}'] = master(np.nan_to_num(x), target, wet, warm, soft)
     return made
 build(False); render(); made = build(True)
 def save(path, x):
@@ -39,7 +39,7 @@ with open(HERE / 'lyder.mp3', 'wb') as whole:
             if len(row) + len(e) > 150: rows.append(row); row = ''
             row += (', ' if row else '') + e
         blocks.append(',\n'.join(rows + [row])); total += ms; save(wav, mix(*mixed, d=ms / 1000 + .1))
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'libmp3lame', '-ar', '32000', '-q:a', '7', '-compression_level', '0', '-map_metadata', '-1', '-id3v2_version', '0', str(mp3)], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'libmp3lame', '-ar', '24000', '-q:a', '7', '-compression_level', '0', '-map_metadata', '-1', '-id3v2_version', '0', str(mp3)], check=True)
         sizes.append(mp3.stat().st_size); whole.write(mp3.read_bytes())
 wav.unlink(); mp3.unlink()
 block = '// <kart> skrives av sound/lag.py: størrelsen på hver del av fila, og så navn, start og lengde i millisekunder for det som er i den\nexport const SPRITE = { parts: %s, map: `\n%s` };\n// </kart>' % (sizes, '\n|\n'.join(blocks))

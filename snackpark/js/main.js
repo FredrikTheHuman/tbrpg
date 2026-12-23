@@ -15,6 +15,8 @@ import { createFilmScreen } from './film/scene.js';
 import { RULES } from './knapper.js';
 import { filmBefore } from './film/filmer.js';
 import { swish, winDance, startPage } from './flair-ui.js';
+import { roleLine } from './roles.js';
+import { together } from './deeds.js';
 
 const ME = 'snackpark-meg', // i fanen: den du er i rommet her. I nettleseren: forslaget neste gang
    IN_ROOM = 'snackpark-inne', HOSTING = 'snackpark-vert', SOLO_LEVEL = 'snackpark-ovelse';
@@ -85,20 +87,24 @@ let winTimer = 0;
 // På det første brettet blir det stående til man har både gått og hoppet. Hvert tips kommer av seg selv bare
 // én gang. Står gruppa fast, kommer et nytt tips hvis brettet har ett, ellers vinker spørsmålstegnet: der ligger det.
 const STUCK = 75000;
-let hintLeft = 0, keysLeft = 0, best = null, stuckFor = 0;
+let hintLeft = 0, keysLeft = 0, best = null, stuckFor = 0, tip = null, tipped = new Set();
+let hintEdge = 0; // underkanten av tipset, så tegneren kan legge ting under det
+let helpless = false; // gruppa har stått fast siden sist den kom videre
 const upright = matchMedia('(orientation: portrait) and (max-width: 700px)'); // samme regel som .rotate i style.css
 const turning = () => upright.matches && !body.classList.contains('portrait-ok');
 const hintShown = () => !$('hint').classList.contains('is-gone');
 const told = new Set(); // tips som alt har vist seg her
 function hintText() {
-  const L = LEVELS[shown.level], late = L.stuckHint && best?.right > L.stuckFrom; // noen er kommet til det siste i brettet
-  return (late && L.stuckHint) || (session.solo && L.soloHint) || L.hint;
+  // stuckHint: når noen er kommet til det siste i brettet (stuckFrom). Står ikke det på brettet: et stykke ut, eller når gruppa står fast
+  const L = LEVELS[shown.level], late = L.stuckHint && (L.stuckFrom ? best?.right > L.stuckFrom : helpless || best?.right > 800);
+  return tip || (late && L.stuckHint) || (session.solo && L.soloHint) || L.hint;
 }
 function showHint(ms) {
   const text = hintText();
   told.add(text);
   $('hint').textContent = text;
   $('hint').classList.remove('is-gone');
+  hintEdge = $('hint').getBoundingClientRect().bottom;
   hintLeft = ms;
 }
 function offerHint(ms) { // av seg selv: bare det som ikke er sagt før
@@ -126,6 +132,17 @@ function watchHint(view, dt) {
   keysLeft -= dt;
   if (hintShown() && hintLeft <= 0 && knows) hideHint();
   if (keysLeft <= 0 && knows) $('keys').classList.add('is-gone');
+  // Verden 3: et kort tips første gang jeg kommer til noe nytt. Det er også det som vises igjen om vi står fast der.
+  const me = LEVELS[shown.level].tips && view.players.find((p) => p.id === session.id && !p.done);
+  if (me?.fly) hideHint(); // fyrverkeriet går: nå er det bare å se
+  else if (me) {
+    const x = (me.x + (me.w || 36) / 2) / 40, y = (me.y + (me.h || 40)) / 40, k = LEVELS[shown.level].tips.map((q) => q.at(x, y)).lastIndexOf(true);
+    if (k >= 0 && !tipped.has(k) && $('scores').hidden) {
+      const q = LEVELS[shown.level].tips[k];
+      tipped.add(k);
+      if (!session.solo || q.solo !== '') { tip = (session.solo && q.solo) || (view.players.length >= (q.from || 4) && q.many) || q.text; offerHint(7500); }
+    }
+  }
   // Framgang: noen kom lenger enn før, til en av sidene, tok nøkkelen, åpnet døra eller gikk inn.
   const xs = view.players.filter((p) => !p.done).map((p) => p.x);
   if (!xs.length) return;
@@ -133,8 +150,10 @@ function watchHint(view, dt) {
   if (!best || now.right > best.right + 120 || now.left > best.left + 120 || now.steps > best.steps) {
     best = best ? { right: Math.max(now.right, best.right), left: Math.max(now.left, best.left), steps: Math.max(now.steps, best.steps) } : now;
     stuckFor = 0;
+    helpless = false;
   } else if ((stuckFor += dt) > STUCK) {
     stuckFor = 0;
+    helpless = true;
     if ($('scores').hidden) { if (told.has(hintText())) waveHelp(); else showHint(9000); }
   }
 }
@@ -142,7 +161,7 @@ function watchHint(view, dt) {
 function showRoom(room) {
   const old = shown;
   shown = room;
-  const host = session.isHost, last = lastInWorld(room.level), evil = worldOf(room.level) === 2;
+  const host = session.isHost, last = lastInWorld(room.level), evil = worldOf(room.level) === 2, market = worldOf(room.level) === 3;
   setTrouble(trouble === 'pause' ? '' : trouble); // verten sier noe, altså er verten her
 
   if (room.phase === 'lobby') {
@@ -179,9 +198,12 @@ function showRoom(room) {
       $('level-name').textContent = LEVELS[room.level].name;
       go('play');
       tried.walk = tried.jump = false;
-      best = null;
+      best = tip = null;
+      tipped.clear();
       stuckFor = 0;
+      helpless = false;
       hush();
+      showRole(null);
       hideHint();
       offerHint(11000);
       renderer.enter($('hint').getBoundingClientRect().bottom); // tittelen under tipset, og blenden, se flair.js
@@ -203,6 +225,7 @@ function showRoom(room) {
       go('play');
       hideHint();
       hush();
+      showRole(null);
       $('keys').classList.add('is-gone');
       clearTimeout(winTimer);
       winTimer = setTimeout(() => { $('win').hidden = false; showScores(false); winDance(room.players.filter((p) => p.on).map((p) => p.char)); audio.play('tally', { n: room.players.length }); }, old?.phase === 'play' ? 1500 : 0);
@@ -234,13 +257,17 @@ function showRoom(room) {
     const did = room.from === 0 ? 'Dere klarte alle brettene' : 'Dere kom helt i mål';
     $('finale-lead').textContent = room.total === 0 ? `${did} uten å dø en eneste gang. Imponerende, og litt mistenkelig.` : `${did}, og døde bare ${times(room.total)} på veien.`;
     if (evil) $('finale-lead').textContent = evilLead(byTotal(room.players), room.total);
+    if (market) $('finale-lead').textContent = marketLead(room);
     $('finale').classList.toggle('is-evil', evil);
-    $('finale-title').textContent = evil ? 'Dere slapp ut!' : 'God jul!';
+    $('finale').classList.toggle('is-market', market);
+    $('finale-title').textContent = evil ? 'Dere slapp ut!' : market ? 'For et fyrverkeri!' : 'God jul!';
     const more = host && !!LEVELS[room.level + 1]; // det finnes en verden til
     $('onward').hidden = !more;
+    $('onward').textContent = evil ? 'Videre til Nattmarkedet' : 'Klar for det onde kjøkkenet?';
+    $('to-market').hidden = !more || evil; // fra verden 1 kan man velge: det slemme, eller mer samarbeid
     $('again').textContent = more ? 'Til rommet' : 'Tilbake til rommet';
     $('again').classList.toggle('btn--primary', !more);
-    showBoard($('finale-board'), room.players, session.id, { titles: true, evil });
+    showBoard($('finale-board'), room.players, session.id, { titles: true, evil, market });
     $('again').hidden = !host || session.solo;
     $('finale-guest').hidden = host;
     $('finale-guest').textContent = 'Verten kan starte en ny runde.';
@@ -250,6 +277,11 @@ function showRoom(room) {
     }
   }
   steer();
+}
+
+function marketLead(room) {
+  const did = together(room.players);
+  return `Dere kom gjennom hele Nattmarkedet sammen${room.total === 0 ? ', uten å dø en eneste gang' : ''}.${did ? ` Underveis ${did.replace(/^\S+/, '$& dere')}.` : ''}`;
 }
 
 // here: døde i det onde kjøkkenet. total: alle, også fra verden 1 når de gikk rett videre derfra.
@@ -607,15 +639,15 @@ async function question(q) {
   return yes;
 }
 $('restart').addEventListener('click', async () => {
-  const evil = worldOf(shown.level) === 2, solo = session.solo, levels = solo ? shown.level : null; // den som øver, kan også velge et annet brett her
+  const other = worldOf(shown.level) > 1, solo = session.solo, levels = solo ? shown.level : null; // den som øver, kan også velge et annet brett her
   const yes = await question({ title: solo ? 'På nytt, eller et annet brett?' : 'Starte brettet på nytt?', text: solo ? 'Du begynner fra starten av brettet du velger.' : 'Alle begynner fra starten av brettet. Dødstallene beholdes, dessverre.', levels,
-    yes: solo ? 'Start' : 'Start på nytt', other: evil && !solo ? 'Hopp over brettet' : '', no: 'Spill videre' });
+    yes: solo ? 'Start' : 'Start på nytt', other: other && !solo ? 'Hopp over brettet' : '', no: 'Spill videre' });
   if (yes === 'other') session?.skip();
   else if (yes && solo && askedLevel() !== shown.level) session?.start(askedLevel());
   else if (yes) session?.restart();
 });
 $('skip').addEventListener('click', async () => {
-  if (await question({ title: 'Hoppe over brettet?', text: 'Dere går rett til det neste. Dødstallene blir med, og kjøkkenet later som ingenting.', yes: 'Hopp over', no: 'Vi gir oss ikke' })) session?.skip();
+  if (await question({ title: 'Hoppe over brettet?', text: `Dere går rett ${lastInWorld(shown.level) ? 'til premieutdelingen' : 'til det neste'}. ${worldOf(shown.level) === 2 ? 'Dødstallene blir med, og kjøkkenet later som ingenting.' : 'Dere kan alltid komme tilbake og prøve igjen senere.'}`, yes: 'Hopp over', no: 'Vi gir oss ikke' })) session?.skip();
 });
 $('quit').addEventListener('click', async () => {
   if (session.solo) {
@@ -628,6 +660,7 @@ $('next').addEventListener('click', () => session?.next());
 $('replay').addEventListener('click', () => session?.replay());
 $('again').addEventListener('click', () => session?.toLobby());
 $('onward').addEventListener('click', () => session?.next());
+$('to-market').addEventListener('click', () => session?.visit(LEVELS.findIndex((L) => L.world === 3)));
 $('finish').addEventListener('click', async () => {
   if (session?.isHost && !session.solo && shown.players.some((p) => p.on && p.id !== session.id)
     && !await question({ title: 'Lukke rommet?', text: 'Rommet lukkes for alle.', yes: 'Lukk rommet', no: 'Bli her' })) return;
@@ -683,7 +716,29 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------------------------------------------------------------- hver bilderute
 
+// Verden 3: hvem du er akkurat nå. null tømmer linja med en gang. Hver forklaring kommer bare én gang, og går bort når den
+// er lest eller ikke gjelder lenger. Siden er det tegningen som viser det: ansiktet på tingen, lykta i hånda, størrelsen.
+const READ = 7000;
+let roleAt = 0;
+const roles = new Set();
+function showRole(text, now = 0) {
+  const line = $('role');
+  if (text === null) { roleAt = 0; line.classList.add('is-gone'); line.textContent = ''; return; }
+  if (!line.classList.contains('is-gone')) {
+    if (now - roleAt > (text === line.textContent ? READ : text && !roles.has(text) ? 2500 : 1000)) line.classList.add('is-gone');
+    return;
+  }
+  if (!text || roles.has(text)) return;
+  roles.add(text);
+  roleAt = now;
+  line.textContent = text;
+  line.classList.remove('is-gone', 'is-new');
+  void line.offsetWidth; // start animasjonen på nytt
+  line.classList.add('is-new');
+}
+
 const EVIL_SOUNDS = new Set(['warn', 'snap', 'slam', 'spring', 'flee', 'eat']);
+const OLD_SOUNDS_HERE = new Set(['jump', 'land', 'key', 'button', 'door', 'fall', 'win']); // disse er som i verden 1, også på Nattmarkedet
 let lastFrame = 0;
 const lamp = { level: -1, cp: 0 };
 function frame() {
@@ -695,20 +750,24 @@ function frame() {
   const out = session.frame(now);
   if (shown?.phase === 'film') film.draw(session.film(now), { host: session.isHost, meId: session.id });
   if (out && !$('play').hidden && shown) {
-    const evil = worldOf(out.view.level) === 2;
+    const evil = worldOf(out.view.level) === 2, market = !!LEVELS[out.view.level].market;
+    audio.evil = evil; audio.market = market; // egen musikk og egne lyder
     audio.watch(out.view, session.isHost ? undefined : session.id); // hvem hoppet, og hva flytter seg?
     for (const e of out.events) {
       if (e.type === 'say') { if (evil && shown.phase === 'play') say(String(e.text).slice(0, 120)); continue; }
       const own = evil && (e.who || EVIL_SOUNDS.has(e.type));
-      if (session.isHost || (own ? session.hearsEvil(e, out.view) : session.hears(e, out.view))) audio.play(e.type, e);
+      if (session.isHost || (own ? session.hearsEvil(e, out.view) : market && !OLD_SOUNDS_HERE.has(e.type) ? session.hearsMarket(e, out.view) : session.hears(e, out.view))) audio.play(e.type, e);
     }
-    audio.evil = evil; // egen musikk
     if (evil && out.view.level === lamp.level && out.view.cp > lamp.cp) audio.play('lykt'); // et nytt sjekkpunkt er tent
     lamp.level = out.view.level; lamp.cp = out.view.cp;
     $('skip').hidden = !session.enough;
-    renderer.draw(session.isHost ? { ...out.view, events: out.events } : out.view, { t: now / 1000, meId: session.id });
+    renderer.draw(session.isHost ? { ...out.view, events: out.events } : out.view, { t: now / 1000, meId: session.id, top: hintShown() ? hintEdge : 0 });
     showDeaths(out.view);
     watchHint(out.view, dt);
+    if (market && shown.phase === 'play' && !turning() && !trouble) {
+      showRole(roleLine(out.view, session.id), now);
+      $('pad').classList.toggle('is-hidden', !!out.view.players.find((p) => p.id === session.id)?.fly); // på himmelen er det ingenting å styre
+    }
     if (session.solo && shown.phase === 'play') {
       const mine = out.view.players.find((p) => p.id === session.id);
       if (mine?.done) swap(); // den ene er inne: da styrer du den andre

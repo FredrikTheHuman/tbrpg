@@ -47,12 +47,24 @@ test('alt spillet melder fra om, har en lyd', async () => {
   for (const type of types) assert(EFFECTS.includes(type), type);
   for (const id of Object.keys(CAUSES)) assert(EFFECTS.includes('die:' + id) || EFFECTS.includes('fall:' + id), id);
 });
+test('alt Nattmarkedet melder fra om, har en lyd, både som opptak og enkel, og bare der', async () => {
+  const code = fs.readFileSync(new URL('../js/market.js', import.meta.url), 'utf8'), types = new Set([...code.matchAll(/\btell\(s, ([^;]*?), (?:o|p|q|to|q\.objs\[0\])\b/g)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1])));
+  assert(types.size > 20, [...types].join());
+  for (const type of types) { const all = type === 'nam' ? ['stor', 'liten', 'te'].map((c) => `3:nam:${c}`) : [`3:${type}`]; if (['key', 'jump', 'spring'].includes(type)) continue; for (const t of all) assert(EFFECTS.includes(t) && OLD_EFFECTS.includes(t), t); }
+  const e = { x: 5000, y: 0 }; assert.deepEqual(play('dunk', e), ['dunk']); assert.deepEqual(play('hopp', e), []);
+  audio.market = true; assert.equal(play('dunk', e)[0].split('/')[0], 'ball_dunk'); assert.deepEqual(play('dunk'), ['dunk'], 'kaka er ikke ballen'); assert.deepEqual(play('nam', { ...e, cause: 'liten' }), ['nam_liten']); assert.equal(play('jump', e)[0].split('/')[0], 'hopp8');
+  audio.classic = true; for (const type of OLD_EFFECTS) { play(type, e); assert(started.length && started.every((s) => s.synth), type); } audio.classic = false; audio.market = false;
+});
+test('tromma teller oppover, og store og små snacks har hver sin stemme', () => {
+  audio.market = true; const t = { x: 5000, y: 0 }, rates = [9, 0.7, 0.7, 9].map((wait) => { play('tell', t, wait); return started[0].rate; }); assert(rates[0] < rates[1] && rates[1] < rates[2] && rates[3] === rates[0], rates.join());
+  const voice = (h) => { audio.watch({ level: 7, tick: ++tick, deathsTotal: 0, objects: [], players: [P('a', 0, 440 - h, { h, w: h })] }); play('jump', { x: h / 2, y: 440 }); return started[0].rate; }; assert(voice(72) < 0.9 && voice(22) > 1.15 && Math.abs(voice(40) - 1) < 0.05); audio.market = false;
+});
 test('hver snacks har sin egen hoppestemme', () => {
   audio.watch({ level: 0, tick: 1, deathsTotal: 0, objects: [], players: Array.from({ length: 12 }, (_, i) => ({ id: 'p' + i, char: i, x: i * 90, y: 200, ground: true })) });
   for (let i = 0; i < 12; i++) assert.equal(play('jump', { type: 'jump', x: i * 90 + 18, y: 240 })[0].split('/')[0], 'hopp' + i);
 });
 test('den samme utgaven kommer aldri to ganger på rad', () => {
-  for (const type of EFFECTS.filter((t) => t.includes(':'))) { let old = ''; for (let i = 0; i < 40; i++) { const [now] = play(type); assert.notEqual(now, old, type); old = now; } }
+  for (const type of EFFECTS.filter((t) => t.includes(':') && (!t.startsWith('3:') || ['3:krok', '3:ombord', '3:rakett', '3:smell'].includes(t)))) { let old = ''; for (let i = 0; i < 40; i++) { const [now] = play(type); assert.notEqual(now, old, type); old = now; } }
 });
 test('dødsfall tett i tett får ingen kommentar, og en ny død avbryter den forrige kommentaren', () => {
   const dice = Math.random; Math.random = () => 0.1;

@@ -13,6 +13,7 @@
 // En fast regel for alle knapperader som skal holdes fra to sider: kravet er høyst halve gruppa.
 // Da står det alltid nok folk på minst én av sidene, og ingen kan bli sittende fast.
 import { WORLD2 } from './world2.js';
+import { WORLD3 } from './world3.js';
 
 const T = 40;
 const by = (n, ...v) => v[Math.min(n, v.length) - 1];   // by(n, for1, for2, for3, ...)
@@ -32,7 +33,8 @@ const door = (x, y) => ({ x: x * T, y: (y - 2) * T, w: 60, h: 80 });
 const RED = '#E5322D', TEAL = '#1F9E9A', PINK = '#FF8FA3', YEL = '#FFC531', BLUE = '#2F7FE0', GREEN = '#27A35A';
 
 // hint vises når brettet starter, og igjen når gruppa har stått fast en stund. Er noen kommet forbi stuckFrom (px),
-// vises stuckHint i stedet. soloHint gjelder den som øver alene.
+// vises stuckHint i stedet. soloHint gjelder den som øver alene. tips (verden 3): [{ at: (x, føtter) i ruter, text }], vises
+// første gang man kommer dit. many: med fire eller flere (eller from), solo: når man øver alene ('' = ikke noe tips).
 export const LEVELS = [
   {
     // Lær å gå, hoppe, stå på hverandre og lese en teller. Ingen kan gjøre noe galt som varer.
@@ -201,6 +203,8 @@ export const LEVELS = [
 
 // Verden 2, «Det onde kjøkkenet», er frivillig og ligger rett etter verden 1. Brett uten world hører til verden 1.
 LEVELS.push(...WORLD2);
+// Verden 3, «Nattmarkedet», er samarbeid igjen, men lurere. Reglene ligger i market.js.
+LEVELS.push(...WORLD3);
 
 // Er dette det siste brettet i sin verden? Da er det premieutdeling, ikke «neste brett».
 export const lastInWorld = i => !LEVELS[i + 1] || (LEVELS[i + 1].world || 1) !== (LEVELS[i].world || 1);

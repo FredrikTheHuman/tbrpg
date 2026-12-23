@@ -6,6 +6,7 @@
 // by er bare fra verden 2: hvor mange ganger man har dødd av hva der (se causes.js).
 // film er bare med i fasen 'film': { name, at: sekunder ut i filmen, cast:[{id,char,name}] }. Verten har klokka, og sier
 // fra hvor langt den er kommet med { type:'film', at } to ganger i sekundet.
+// did er bare med i premieutdelingen i verden 3: hva man gjorde for de andre (se deeds.js).
 // run øker hver gang et brett startes, så gjestene vet at bildene begynner på nytt.
 import { createState, step, snapshot, addPlayer, removePlayer, TICK } from './sim.js';
 import { LEVELS, lastInWorld } from './levels.js';
@@ -15,10 +16,13 @@ import { between } from './playback.js';
 import { createSpeaker } from './speaker.js';
 import { topCause } from './causes.js';
 import { filmBefore, filmAfter, filmLength } from './film/filmer.js';
+import { watchDeeds } from './deeds.js';
 
 const IDLE = { left: false, right: false, jump: false };
 // Verden 2: etter så mange tikk på brettet, eller så mange dødsfall uten et nytt sjekkpunkt, kan verten hoppe over det.
 const ENOUGH = { ticks: 8 * 60 * 60, deaths: 60 };
+// Verden 3 har få dødsfall, så der er det tiden som teller: på brettet i alt, eller siden noen sist kom lenger.
+const STUCK = { ticks: 10 * 60 * 60, still: 4 * 60 * 60, deaths: 40 };
 
 // Egne trykk legges i kø med ett steg per tikk, så et raskt trykk aldri blir borte mellom to bilderuter.
 function createKeyQueue() {
@@ -44,6 +48,7 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
   let film = null; // { name, at, cast, after, told, kept } mens en film går. after: den hører til etter brettet, ikke foran
   let resume = null; // { level, again, here } når et avbrutt spill venter på å fortsette
   const speaker = createSpeaker();
+  let still = 0; const lit = new Set(); // verden 3: tikk siden noen kom lenger, og lyktene som er tent
   let spent = 0, stuck = 0, reached = 0; // tikk på brettet, dødsfall siden sjekkpunktet, og hvilket sjekkpunkt det var
 
   const online = () => [...people.values()].filter((p) => p.on);
@@ -59,14 +64,14 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
     return n;
   };
   const enter = (id, who) => {
-    const p = { id, name: freeName(cleanName(who.name), id), char: freeChar(who.char, id), deaths: 0, start: 0, on: true, played: false, by: {} };
+    const p = { id, name: freeName(cleanName(who.name), id), char: freeChar(who.char, id), deaths: 0, start: 0, on: true, played: false, by: {}, did: {} };
     people.set(id, p);
     return p;
   };
   enter(HOST_ID, { name, char });
   if (solo) enter('p2', { name: 'Makker', char: char === 8 ? 1 : 8 });
   if (saved) {
-    for (const p of saved.people) people.set(p.id, { by: {}, ...p, on: p.id === HOST_ID });
+    for (const p of saved.people) people.set(p.id, { by: {}, did: {}, ...p, on: p.id === HOST_ID });
     run = saved.run; // teller videre, så gjestene ser at det er noe nytt
     if (saved.game) {
       ({ total, from } = saved.game);
@@ -79,7 +84,7 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
   const room = () => ({
     type: 'room', phase, ...(film && { film: { name: film.name, at: film.at, cast: film.cast } }), run, level, from, pc, total: state ? state.deathsTotal : total, here: state ? state.deathsLevel : 0,
     players: [...people.values()].filter((p) => p.on || (p.played && phase !== 'lobby'))
-      .map(({ id, name, char, deaths, start, on, by }) => ({ id, name, char, deaths, here: deaths - start, on, by })),
+      .map(({ id, name, char, deaths, start, on, by, did }) => ({ id, name, char, deaths, here: deaths - start, on, by, ...(phase === 'final' && LEVELS[level].market ? { did } : {}) })),
   });
   function publish() {
     const r = room();
@@ -156,7 +161,8 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
     count();
     const here = !again ? 0 : state ? state.deathsLevel : resume?.here ?? 0;
     spent = !again ? 0 : state ? spent : resume?.spent ?? 0;
-    stuck = reached = 0;
+    stuck = reached = still = 0;
+    lit.clear();
     speaker.start();
     resume = null;
     if (!again) for (const p of people.values()) p.start = p.deaths;
@@ -183,6 +189,7 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
     unsent.push(...view.events);
     since++;
     if (state.hard) evil();
+    if (state.market) together();
     if (view.events.some((e) => e.type === 'fall' || e.type === 'die')) { count(); save(); }
     if (state.status === 'won') {
       sendSnap();
@@ -203,6 +210,15 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
     stuck += died.length;
     const text = speaker.hear(view.events, { players: view.players, total: view.deathsTotal, here: view.deathsLevel });
     if (text) { fresh.push({ type: 'say', text }); unsent.push({ type: 'say', text }); }
+  }
+
+  // Verden 3: tell hva folk gjør for hverandre, og følg med på om gruppa kommer videre.
+  function together() {
+    watchDeeds(view, (id) => people.get(id), lit);
+    spent++;
+    stuck += view.events.filter((e) => e.type === 'fall').length;
+    const far = Math.max(...state.players.map((p) => p.cp)) + (state.door.open ? 100 : 0) + state.players.filter((p) => p.done).length;
+    if (far > reached) { reached = far; stuck = still = 0; } else still++;
   }
 
   // Til neste brett, eller til premieutdelingen etter det siste i en verden.
@@ -275,19 +291,26 @@ export function createHost({ name, char }, { solo = false, pc = false, films = f
       state = null;
       total = 0;
       from = index;
-      for (const [id, p] of people) { if (!p.on) people.delete(id); p.deaths = p.start = 0; p.played = false; p.by = {}; }
+      for (const [id, p] of people) { if (!p.on) people.delete(id); p.deaths = p.start = 0; p.played = false; p.by = {}; p.did = {}; }
       open(index);
     },
     next() {
       if (phase === 'win') onward();
       else if (phase === 'final' && LEVELS[level + 1]) open(level + 1); // rett videre til neste verden, med dødstallene
     },
-    // Når gruppa har fått nok av et brett i verden 2. enough: på tide å tilby det uten at noen spør.
-    get enough() { return phase === 'play' && !!state.hard && (spent >= ENOUGH.ticks || stuck >= ENOUGH.deaths); },
+    // Fra premieutdelingen i verden 1 kan man også gå rett til en annen verden enn den neste.
+    visit(index) { if (phase === 'final' && LEVELS[index] && lastInWorld(index - 1)) open(index); },
+    // Når gruppa har fått nok av et brett i verden 2 eller 3. enough: på tide å tilby det uten at noen spør.
+    get enough() {
+      if (phase !== 'play') return false;
+      if (state.market) return !state.players.some((p) => p.fly) && (spent >= STUCK.ticks || still >= STUCK.still || stuck >= STUCK.deaths);
+      return !!state.hard && (spent >= ENOUGH.ticks || stuck >= ENOUGH.deaths);
+    },
     skip() {
-      if (phase !== 'play' || !state.hard) return;
+      if (phase !== 'play' || !(state.hard || state.market)) return;
+      const text = state.hard ? 'Brettet er hoppet over. Kjøkkenet later som ingenting.' : 'Brettet er hoppet over. Lyktene lyser like fint for dere.';
       onward();
-      note('Brettet er hoppet over. Kjøkkenet later som ingenting.');
+      note(text);
     },
     replay() { if (phase === 'win') begin(level); },
     restart() { if (phase === 'play') begin(level, true); },

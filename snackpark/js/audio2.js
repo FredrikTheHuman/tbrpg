@@ -67,31 +67,34 @@ export function playLair(i, at, out, { tone, hiss, freq }) {
 }
 
 // <kart> skrives av sound/lag.py: størrelsen på hver del av fila, og så navn, start og lengde i millisekunder for det som er i den
-export const SPRITE = { parts: [54648, 51408, 55728, 51624, 51048, 51192, 52092, 44532], map: `
-hopp0/0 200 273, hopp0/1 518 249, hopp1/0 812 260, hopp1/1 1117 274, hopp2/0 1436 249, hopp2/1 1730 250, hopp3/0 2025 191, hopp3/1 2261 192,
-hopp4/0 2498 255, hopp4/1 2798 249, hopp5/0 3092 369, hopp5/1 3506 400, hopp6/0 3951 269, hopp6/1 4265 250, hopp7/0 4560 297, hopp7/1 4902 296,
-hopp8/0 5243 283, hopp8/1 5571 289, hopp9/0 5905 230, hopp9/1 6180 245, hopp10/0 6470 317, hopp10/1 6832 296, hopp11/0 7173 302, hopp11/1 7520 325,
-land_a/0 7890 132, land_a/1 8067 136, land_a/2 8248 127, land_b/0 8420 167, land_b/1 8632 218, land_c/0 8895 366, land_c/1 9306 353, hode/0 9704 232,
-hode/1 9981 350, hode/2 10376 292, knapp/0 10713 475, knapp/1 11233 475
+export const SPRITE = { parts: [51840, 54456, 50808, 53424, 47472, 51480, 41952, 53616], map: `
+hopp0/0 200 273, hopp0/1 518 248, hopp1/0 811 271, hopp1/1 1127 276, hopp2/0 1448 266, hopp2/1 1759 268, hopp3/0 2072 194, hopp3/1 2311 195,
+hopp4/0 2551 257, hopp4/1 2853 246, hopp5/0 3144 367, hopp5/1 3556 403, hopp6/0 4004 267, hopp6/1 4316 248, hopp7/0 4609 298, hopp7/1 4952 301,
+hopp8/0 5298 282, hopp8/1 5625 287, hopp9/0 5957 216, hopp9/1 6218 218, hopp10/0 6481 313, hopp10/1 6839 291, hopp11/0 7175 299, hopp11/1 7519 295,
+land_a/0 7859 144, land_a/1 8048 140, land_a/2 8233 129, land_b/0 8407 177, land_b/1 8629 175, land_c/0 8849 370, land_c/1 9264 355, hode/0 9664 234,
+hode/1 9943 356, hode/2 10344 292, knapp/0 10681 485, knapp/1 11211 485, nokkel 11741 851, dor 12637 1210
 |
-nokkel 200 852, dor 1097 1201, inn 2343 437, dytt/0 2825 346, dytt/1 3216 349, dytt/2 3610 332, dytt/3 3987 343, dunk 4375 398, heis 4818 671,
-pling 5534 720, flaate 6299 564, plask/0 6908 377, plask/1 7330 457, plask/2 7832 467, blub/0 8344 679, blub/1 9068 636, blub/2 9749 851
+inn 200 433, dytt/0 678 356, dytt/1 1079 356, dytt/2 1480 344, dytt/3 1869 350, dunk 2264 344, heis 2653 670, pling 3368 712, flaate 4125 576,
+plask/0 4746 382, plask/1 5173 456, plask/2 5674 467, blub/0 6186 675, blub/1 6906 624, blub/2 7575 844, seier 8464 2634, pris 11143 1700, med 12888 504
 |
-seier 200 2638, pris 2883 1703, med 4631 503, ut 5179 462, trykk/0 5686 117, trykk/1 5848 130, tell 6023 273, tell_ferdig 6341 440, varsel/0 6826 215,
-varsel/1 7086 212, klikk/0 7343 158, klikk/1 7546 155, smell/0 7746 355, smell/1 8146 345, sprett/0 8536 524, sprett/1 9105 529, doraflykt/0 9679 645
+ut 200 456, trykk/0 701 114, trykk/1 860 131, tell 1036 272, tell_ferdig 1353 448, varsel/0 1846 317, varsel/1 2208 286, klikk/0 2539 159,
+klikk/1 2743 161, smell/0 2949 311, smell/1 3305 295, sprett/0 3645 451, sprett/1 4141 465, doraflykt/0 4651 645, doraflykt/1 5341 656, lykt 6042 953,
+nyring/0 7040 599, nyring/1 7684 698, ringsprakk/0 8427 758, ringsprakk/1 9230 663, pigg/0 9938 894, pigg/1 10877 655, pigg/2 11577 766,
+pigg/3 12388 607
 |
-doraflykt/1 200 658, lykt 903 954, nyring/0 1902 619, nyring/1 2566 700, ringsprakk/0 3311 768, ringsprakk/1 4124 670, pigg/0 4839 1016, pigg/1 5900 657,
-pigg/2 6602 877, pigg/3 7524 671, hammer/0 8240 874, hammer/1 9159 1202
+hammer/0 200 805, hammer/1 1050 923, hammer/2 2018 1016, hammer/3 3079 879, klem/0 4003 710, klem/1 4758 654, klem/2 5457 626, riskule/0 6128 793,
+riskule/1 6966 791, riskule/2 7802 690, pinner/0 8537 838, pinner/1 9420 937, pinner/2 10402 858, istapp/0 11305 859, istapp/1 12209 1254
 |
-hammer/2 200 1062, hammer/3 1307 1004, klem/0 2356 750, klem/1 3151 707, klem/2 3903 690, riskule/0 4638 865, riskule/1 5548 826, riskule/2 6419 718,
-pinner/0 7182 949, pinner/1 8176 1112, pinner/2 9333 1114
+istapp/2 200 789, ert/0 1034 851, ert/1 1930 656, ert/2 2631 861, spist/0 3537 856, spist/1 4438 930, spist/2 5413 1171, spist/3 6629 853,
+bad/0 7527 975, bad/1 8547 844, bad/2 9436 852, flo/0 10333 864, flo/1 11242 1246
 |
-istapp/0 200 760, istapp/1 1005 1216, istapp/2 2266 887, ert/0 3198 951, ert/1 4194 719, ert/2 4958 892, spist/0 5895 1035, spist/1 6975 990,
-spist/2 8010 1460
+flo/2 200 840, gulv/0 1085 1054, gulv/1 2184 952, gulv/2 3181 962, etter/0 4188 691, etter/1 4924 955, etter/2 5924 531, etter/3 6500 788,
+etter/4 7333 780, etter/5 8158 654, etter/6 8857 819, etter/7 9721 398, trist 10164 1614, milepael 11823 1329
 |
-spist/3 200 962, bad/0 1207 1101, bad/1 2353 950, bad/2 3348 906, flo/0 4299 971, flo/1 5315 1399, flo/2 6759 926, gulv/0 7730 1222, gulv/1 8997 1081,
-gulv/2 10123 1063
+nam_stor 200 505, nam_liten 750 487, nam_te 1282 497, stor 1824 717, liten 2586 405, vanlig 3036 485, knekk 3566 397, lykta 4008 783, bytte 4836 708,
+krok/0 5589 356, krok/1 5990 353, ombord/0 6388 384, ombord/1 6817 364, avgang 7226 647, bytt 7918 762, ball_hopp/0 8725 410, ball_hopp/1 9180 396,
+ball_dunk/0 9621 320, ball_dunk/1 9986 324, ball_bom/0 10355 443, ball_bom/1 10843 429, ball_velt 11317 869
 |
-etter/0 200 692, etter/1 937 949, etter/2 1931 533, etter/3 2509 781, etter/4 3335 780, etter/5 4160 648, etter/6 4853 818, etter/7 5716 399,
-trist 6160 1614, milepael 7819 1322` };
+ball_plask 200 473, ball_framme 718 1216, telle 1979 255, naa 2279 802, trommeslag/0 3126 1065, trommeslag/1 4236 1067, glipp 5348 519,
+nedtelling 5912 1755, rakett/0 7712 590, rakett/1 8347 560, rakett/2 8952 577, stjerner/0 9574 920, stjerner/1 10539 934, stjerner/2 11518 915` };
 // </kart>

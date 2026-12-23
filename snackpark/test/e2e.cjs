@@ -436,7 +436,7 @@ const tests = {
     const code = await makeRoom(host);
     await enter(ann, code); await enter(bo, code);
     assert(loaded.length > 15 && loaded.every((u) => /\?v=\d+$/.test(u)), `uten nummer: ${loaded.filter((u) => !/\?v=/.test(u))}`);
-    assert.deepEqual(await host.page.locator('#from-level optgroup').evaluateAll((g) => g.map((x) => [x.label, x.children.length])), [['Verden 1: Snack Park', 5], ['Verden 2: Det onde kjøkkenet', 5]]);
+    assert.deepEqual(await host.page.locator('#from-level optgroup').evaluateAll((g) => g.map((x) => [x.label, x.children.length])), [['Verden 1: Snack Park', 5], ['Verden 2: Det onde kjøkkenet', 5], ['Verden 3: Nattmarkedet', 5]]);
     const finish = async () => { await host.page.evaluate(() => { for (const p of snackpark.session.state.players) p.done = true; }); await Promise.all(all.map((p) => p.see('#win'))); };
     const die = async (p, n = 1) => { for (let i = 0; i < n; i++) { await host.page.evaluate((id) => { const q = snackpark.session.state.players.find((x) => x.id === id); q.ring = false; q.y = 9999; }, p.id); await sleep(80); } };
     const said = (p) => p.page.evaluate(() => (window.lines ??= []));
@@ -452,7 +452,8 @@ const tests = {
     await finish(); await host.tap('#next'); await Promise.all(all.map((p) => p.see('#finale')));
     assert.equal(await ann.text('#finale-title'), 'God jul!');
     assert.equal(await host.text('#onward'), 'Klar for det onde kjøkkenet?');
-    assert(await ann.page.isHidden('#onward'));
+    assert(await host.page.isVisible('#to-market')); // man kan også gå rett til Nattmarkedet
+    assert(await ann.page.isHidden('#onward') && await ann.page.isHidden('#to-market'));
     await sleep(400); await Promise.all([host.shot('90-finale1-vert-667'), ann.shot('90-finale1-gjest-844')]);
 
     // Vertens side lastes på nytt akkurat her, og så går de videre med dødstallene
@@ -526,9 +527,54 @@ const tests = {
     assert.deepEqual(titles[0], titles[1]); assert.deepEqual(titles[0], titles[2]);
     assert.equal(titles[0].Bo, 'Spist av døra'); assert.equal(titles[0].Vert, 'Ikke en skramme'); assert.equal(titles[0].Anne, 'Bor i sjokoladen');
     assert.equal(await ann.text('#finale-title'), 'Dere slapp ut!');
-    assert(await host.page.isHidden('#onward'));
+    assert.equal(await host.text('#onward'), 'Videre til Nattmarkedet'); assert(await host.page.isHidden('#to-market'));
+    const before = await host.page.evaluate(() => snackpark.shown.total);
+    await host.tap('#onward'); for (const p of all) await until(p, () => snackpark.shown.level === 10 && snackpark.shown.phase === 'play');
+    assert.equal(await ann.page.evaluate(() => snackpark.shown.total), before); // dødstallene blir med
     for (const p of all) p.page.errors = p.page.errors.filter((e) => !/WebSocket|ERR_/.test(e));
     return `linjer: ${lines[0].join(' / ')}`;
+  },
+
+  // Verden 3: alle brettene går hos vert og gjest uten feil, og begge ser det samme. Fra det siste er det premieutdeling.
+  async 'nattmarkedet hos vert og gjest'() {
+    const host = await person('Vert'), ann = await person('Anne', BIG_PHONE), bo = await person('Bo', PC), all = [host, ann, bo];
+    const code = await makeRoom(host);
+    await enter(ann, code); await enter(bo, code);
+    assert.equal(await host.page.locator('#from-level optgroup').nth(2).getAttribute('label'), 'Verden 3: Nattmarkedet');
+    // Fra premieutdelingen i verden 1 går det også rett til Nattmarkedet
+    await host.page.selectOption('#from-level', '4');
+    await host.tap('#begin'); await Promise.all(all.map((p) => p.see('#level')));
+    await host.page.evaluate(() => { for (const p of snackpark.session.state.players) p.done = true; }); await host.see('#win');
+    await host.tap('#next'); await host.see('#finale'); await host.tap('#to-market');
+    for (let level = 10; level < 15; level++) {
+      await Promise.all(all.map((p) => until(p, (l) => snackpark.shown.level === l && snackpark.shown.phase === 'play', level)));
+      await sleep(level === 13 ? 7000 : 1500); await Promise.all([host.shot(`w3-${level + 1}-667`), ann.shot(`w3-${level + 1}-844`)]);
+      const mine = await host.page.evaluate(() => snackpark.session.state.players.map((p) => p.id + (p.ride ? 'r' : '')).join());
+      assert.equal(mine, level === 13 && mine.includes('r') ? 'p1r,p2r,p3r' : 'p1,p2,p3');
+      assert(await ann.page.evaluate(() => snackpark.audio.market && !snackpark.audio.evil)); // egen musikk
+      if (level === 11) { // hver sin linje: den som får lykta, og bare den
+        await host.page.evaluate((id) => { const s = snackpark.session.state; window.lamp = setInterval(() => { const o = s.objects.find((q) => q.type === 'lantern'); if (o) o.who = id; }, 5); }, ann.id);
+        if (await host.page.evaluate(() => snackpark.session.state.objects.some((o) => o.type === 'lantern'))) { await until(ann, () => /Du bærer lykta/.test(document.getElementById('role').textContent), null, 6000); assert(!/Du bærer/.test(await bo.page.textContent('#role'))); await ann.shot('w3-rolle-844'); }
+        await host.page.evaluate(() => clearInterval(lamp));
+        // Står gruppa fast, kommer den samme knappen som i verden 2, og med snillere ord
+        assert(await host.page.isHidden('#skip'));
+        for (let i = 0; i < 40; i++) { await host.page.evaluate(() => { snackpark.session.state.players[1].y = 9999; }); await sleep(120); if (await host.page.isVisible('#skip')) break; }
+        await host.page.evaluate(() => { const s = snackpark.session; for (let i = 0; i < 40; i++) s.state.pend.push({ type: 'fall', id: 'p2', x: 0, y: 0 }); });
+        await host.see('#skip'); assert(await ann.page.isHidden('#skip')); await host.shot('w3-hopp-over-667');
+        await host.tap('#skip'); await host.see('#ask'); assert(!/kjøkkenet/i.test(await host.text('#ask'))); await host.tap('#ask-yes');
+        continue;
+      }
+      await host.page.evaluate(() => { for (const p of snackpark.session.state.players) p.done = true; }); await Promise.all(all.map((p) => p.see('#win')));
+      await host.tap('#next');
+    }
+    await Promise.all(all.map((p) => p.see('#finale')));
+    assert(await host.page.isHidden('#onward') && await host.page.isHidden('#to-market'));
+    assert.equal(await ann.text('#finale-title'), 'For et fyrverkeri!');
+    await sleep(500); await Promise.all([host.shot('w3-finale-667'), ann.shot('w3-finale-844'), bo.shot('w3-finale-1366')]);
+    const boards = await Promise.all(all.map((p) => p.text('#finale-board'))), leads = await Promise.all(all.map((p) => p.text('#finale-lead')));
+    assert(boards.every((b) => b.replace(/\s/g, '') === boards[0].replace(/\s/g, '')) && leads.every((l) => l === leads[0]), JSON.stringify([boards, leads]));
+    const kind = await host.page.locator('#finale-board small').allInnerTexts(); assert.equal(new Set(kind).size, 3, kind.join());
+    return `${leads[0]} ${kind.join(' / ')}`;
   },
 
   // Ti spillere med lange navn i det onde kjøkkenet: alt får plass, på alle skjermer
@@ -556,7 +602,7 @@ const tests = {
       await p.tap('#begin'); if (tall) await p.tap('#rotate-skip');
       const finish = async () => { await p.page.evaluate(() => { for (const q of snackpark.session.state.players) q.done = true; }); await p.see('#win'); };
       await p.see('#level'); await finish(); await p.tap('#next'); await p.see('#finale');
-      await inside('finale1', tall ? [] : ['#onward', '#again', '#finish']);
+      await inside('finale1', tall ? [] : ['#onward', '#to-market', '#again', '#finish']);
       await p.tap('#onward'); await until(p, () => snackpark.shown.level === 5 && snackpark.shown.phase === 'play');
       const kill = (cause, k, times) => p.page.evaluate(([cause, k, times]) => { const s = snackpark.session.state; s.players.forEach((q, i) => { if (i % 3 !== k) return; for (let j = 0; j <= times + i; j++) { s.pend.push({ type: 'die', cause, who: q.id, x: q.x, y: q.y }); q.deaths++; s.deathsTotal++; s.deathsLevel++; } }); }, [cause, k, times]);
       await kill('gulv', 0, 7); await kill('tidevann', 1, 6); await kill('ert', 2, 1);
@@ -571,14 +617,21 @@ const tests = {
       await p.tap('#deaths'); await inside('dødsliste', ['#scores']); await cut('dødsliste', '#scores-list .board__row'); await p.tap('#scores');
       await finish(); await inside('vunnet', tall ? [] : ['#next', '#replay']); await cut('vunnet', '#win-board .board__row');
       for (let i = 6; i < 10; i++) { await p.tap('#next'); await until(p, (l) => snackpark.shown.level === l && snackpark.shown.phase === 'play', i); await finish(); }
-      await p.tap('#next'); await p.see('#finale'); await inside('finale2', tall ? [] : ['#again', '#finish']); await cut('finale2', '#finale-board .board__row');
+      await p.tap('#next'); await p.see('#finale'); await inside('finale2', tall ? [] : ['#onward', '#again', '#finish']); await cut('finale2', '#finale-board .board__row');
+      // Verden 3: linja om deg selv, og premieutdelingen
+      await p.tap('#onward'); await until(p, () => snackpark.shown.level === 10 && snackpark.shown.phase === 'play');
+      await p.page.evaluate(() => { const e = document.getElementById('role'); e.classList.remove('is-gone'); e.textContent = 'Du er stor: tung og sterk, men får ikke plass overalt.'; });
+      await inside('nattmarkedet', ['#role']);
+      const r = await box('#role'); for (const b of await p.page.locator('.pad__btn:visible').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().toJSON()))) if (r.x < b.x + b.width && r.x + r.width > b.x && r.y < b.y + b.height && r.y + r.height > b.y) wrong.push(`${size}: linja om deg selv ligger over berøringsknappene`);
+      for (let i = 10; i < 15; i++) { await until(p, (l) => snackpark.shown.level === l && snackpark.shown.phase === 'play', i); await finish(); await p.tap('#next'); }
+      await p.see('#finale'); await inside('finale3', tall ? [] : ['#again', '#finish']); await cut('finale3', '#finale-board .board__row');
     }));
     assert.deepEqual(wrong, []);
     return sizes.map((s) => s[0]).join(', ');
   }])),
 
   // Øv alene: første gang rett på brett 1, siden velger man selv, også underveis
-  async 'øv alene i begge verdenene'() {
+  async 'øv alene i alle verdenene'() {
     const p = await person('Solo'); await p.write();
     await p.tap('#solo'); await p.see('#level');
     assert.equal(await p.text('#level-no'), '1');
@@ -595,7 +648,18 @@ const tests = {
     await p.page.evaluate(() => { for (const q of snackpark.session.state.players) q.done = true; });
     await p.see('#win'); await p.tap('#next'); await p.see('#finale'); await p.tap('#onward');
     await until(p, () => snackpark.shown.level === 5 && snackpark.shown.phase === 'play');
-    return 'brett 1, bytte til brett 8, husket det, og rett videre fra verden 1';
+    // Og hvert brett på Nattmarkedet, også etter ny lasting
+    for (let i = 10; i < 15; i++) {
+      await p.tap('#restart'); await p.see('#ask-level'); await p.page.selectOption('#ask-level', String(i)); await p.tap('#ask-yes');
+      await until(p, (l) => snackpark.shown.level === l && snackpark.shown.phase === 'play', i); await sleep(500);
+      if (i === 11) await p.shot('98-øv-nattmarkedet-667');
+    }
+    await p.tap('#quit'); await p.tap('#ask-yes'); await p.page.reload(); await p.see('#start');
+    await p.tap('#solo'); await p.see('#ask-level'); assert.equal(await p.page.inputValue('#ask-level'), '14'); await p.tap('#ask-yes'); await p.see('#level');
+    assert.equal(await p.text('#level-no'), '15');
+    await p.page.evaluate(() => { for (const q of snackpark.session.state.players) q.done = true; }); await p.see('#win'); await p.tap('#next'); await p.see('#finale');
+    assert.equal(await p.text('#finale-title'), 'For et fyrverkeri!'); await p.shot('98-øv-finale3-667');
+    return 'brett 1, bytte til brett 8, husket det, rett videre fra verden 1, og alle fem på Nattmarkedet';
   },
 
   // Lenken i adresselinja, invitasjoner i en brukt fane, avbrutt innlogging, og sluttlista når verten går
@@ -799,6 +863,49 @@ const tests = {
     await p.page.click('#restart'); await sleep(300); if (await p.page.locator('#ask').isVisible()) await p.page.click('#ask-yes');
     await sleep(700); assert(await gone('hint'), 'tipset kom igjen da brettet startet på nytt');
     return 'tipset og tastene én gang, så vinker spørsmålstegnet';
+  },
+
+  // Brett som har et eget råd til den som står fast, sier det. I verden 2 gjorde ingen av dem det
+  async 'rådet til den som står fast'() {
+    const p = await person('Solo', PC);
+    await p.page.route(/js\/main\.js/, async (r) => { const a = await r.fetch(), b = await a.text(); await r.fulfill({ response: a, body: b.replace('STUCK = 75000', 'STUCK = 2500') }); });
+    await p.page.reload(); await p.write(); await p.tap('#solo'); await p.see('#level');
+    const want = await p.page.evaluate(async () => (await import('./js/levels.js')).LEVELS.map((L, i) => [i, L.stuckHint, L.stuckFrom]).filter((l) => l[1] && !l[2]));
+    assert(want.length > 2, `${want.length} brett`);
+    for (const [i, text] of want) {
+      await p.page.evaluate((i) => snackpark.session.start(i), i); await until(p, (i) => snackpark.shown.level === i && snackpark.shown.phase === 'play', i);
+      assert.notEqual(await p.text('#hint'), text, `brett ${i + 1}: rådet kom med en gang`);
+      await until(p, (t) => { const e = document.getElementById('hint'); return e.textContent === t && !e.classList.contains('is-gone'); }, text, 9000).catch(() => assert.fail(`brett ${i + 1}: rådet kom aldri`));
+    }
+    return `brett ${want.map((l) => l[0] + 1).join(', ')}`;
+  },
+
+  // Linja om deg selv: hver setning én gang, helt borte etterpå, og aldri over figurene på en stående telefon
+  async 'linja om deg selv går bort'() {
+    const sizes = [PHONE, { ...PHONE, viewport: { width: 390, height: 844 } }], wrong = [];
+    await Promise.all(sizes.map(async (size, i) => {
+      const p = await person(['Mina', 'Jonas'][i], size), tall = size.viewport.height > 700;
+      await p.write(); await p.tap('#solo'); if (tall) await p.tap('#rotate-skip');
+      const line = () => p.page.evaluate(() => { const e = document.getElementById('role'), r = e.getBoundingClientRect(); return { text: e.textContent, gone: e.classList.contains('is-gone'), see: +getComputedStyle(e).opacity, top: r.top, bottom: r.bottom, hint: document.getElementById('hint').getBoundingClientRect().bottom }; });
+      const grow = (w, h) => p.page.evaluate(([w, h]) => { for (const q of snackpark.session.state.players) { q.w = w; q.h = h; } }, [w, h]);
+      await p.page.evaluate(() => snackpark.session.start(13 - 1)); await until(p, () => snackpark.shown.level === 12 && snackpark.shown.phase === 'play');
+      await grow(64, 72); await until(p, () => /Du er stor/.test(document.getElementById('role').textContent) && !document.getElementById('role').classList.contains('is-gone'), null, 6000);
+      const now = await line(); await p.shot(`w3-linja-${size.viewport.width}`);
+      if (await p.page.evaluate(() => { const a = document.getElementById('role').getBoundingClientRect(), b = document.getElementById('swap').getBoundingClientRect(); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; })) wrong.push(`${size.viewport.width}: linja ligger bak «Bytt»`);
+      if (tall && (now.top < now.hint || now.bottom > 844 * 0.45)) wrong.push(`stående: linja ligger på ${now.top}-${now.bottom}, tipset slutter på ${now.hint}`);
+      await sleep(8600); const later = await line(); if (later.see > 0.02) wrong.push(`${size.viewport.width}: fortsatt synlig (${later.see}) etter at den er lest`);
+      await grow(40, 44); await sleep(1500); await grow(64, 72); await sleep(1500);
+      if (!(await line()).gone) wrong.push(`${size.viewport.width}: samme setning kom igjen`);
+      // Når man flyr opp i fyrverkeriet, er det ingenting å trykke på
+      await p.page.evaluate(() => { snackpark.session.start(14); }); await until(p, () => snackpark.shown.level === 14 && snackpark.shown.phase === 'play');
+      if (!await p.page.isVisible('.pad__btn--jump')) wrong.push('knappene mangler på brett 15');
+      await p.page.evaluate(() => { window.up = setInterval(() => { for (const q of snackpark.session.state.players) q.fly = q.fly || { t: 0 }; }, 5); }); await sleep(400);
+      const seen = await p.page.evaluate(() => [getComputedStyle(document.getElementById('pad')).display, document.getElementById('hint').classList.contains('is-gone')]);
+      if (seen[0] !== 'none' || !seen[1]) wrong.push(`${size.viewport.width}: knapper eller tips over fyrverkeriet (${seen})`);
+      await p.page.evaluate(() => clearInterval(up));
+    }));
+    assert.deepEqual(wrong, []);
+    return '667x375 og 390x844';
   },
 
   // Flere fingre på en gang, gli mellom knappene, og ingen knapper som henger

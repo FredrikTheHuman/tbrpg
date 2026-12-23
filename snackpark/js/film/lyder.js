@@ -12,15 +12,15 @@ const NOTE = {
 };
 export const LYDER = {
   note: (a, t, e) => (NOTE[e.kind] || NOTE.dase)(a, t, e.m, e.d || 0.4, e.g || 1),
-  plopp: (a, t, e) => { const h = e.hoy || 1; a.tone(a.out, t, 260 * h, 0.12, 0.24, { to: 640 * h }); },
+  plopp: (a, t, e) => { const h = e.hoy || 1; a.tone(a.out, t, 260 * h, 0.12, 0.21, { to: 640 * h }); },
   tass: (a, t, e) => { a.tone(a.out, t, 210 * (e.hoy || 1), 0.06, 0.13, { type: 'triangle', to: 120 }); a.hiss(a.out, t, 0.04, 0.03, 'lowpass', 1400); },
   svusj: (a, t, e) => { a.hiss(a.out, t, e.d || 0.4, 0.16, 'bandpass', 900 * (e.hoy || 1)); a.tone(a.out, t, 300, e.d || 0.4, 0.05, { to: 900 }); },
   smekk: (a, t) => { a.tone(a.out, t, 150, 0.16, 0.4, { to: 55 }); a.hiss(a.out, t, 0.09, 0.24, 'lowpass', 1800); a.tone(a.out, t + 0.02, 420, 0.05, 0.12, { type: 'square', to: 200 }); },
   knirk: (a, t) => { for (let i = 0; i < 7; i++) a.tone(a.out, t + i * 0.055, 170 + i * 26 + (i % 2) * 40, 0.05, 0.07, { type: 'sawtooth' }); },
-  gulp: (a, t, e) => { const h = e.hoy || 1; a.tone(a.out, t, 340 * h, 0.1, 0.24, { to: 150 * h }); a.tone(a.out, t + 0.12, 130 * h, 0.13, 0.26, { to: 300 * h }); },
-  dunk: (a, t) => { a.tone(a.out, t, 110, 0.32, 0.5, { to: 38 }); a.hiss(a.out, t, 0.2, 0.2, 'lowpass', 700); },
+  gulp: (a, t, e) => { const h = e.hoy || 1; a.tone(a.out, t, 340 * h, 0.1, 0.21, { to: 150 * h }); a.tone(a.out, t + 0.12, 130 * h, 0.13, 0.23, { to: 300 * h }); },
+  dunk: (a, t) => { a.tone(a.out, t, 110, 0.32, 0.43, { to: 38 }); a.hiss(a.out, t, 0.2, 0.17, 'lowpass', 700); },
   snork: (a, t) => { a.tone(a.out, t, 78, 0.7, 0.09, { type: 'sawtooth', to: 104, attack: 0.25 }); a.hiss(a.out, t + 0.75, 0.55, 0.035, 'bandpass', 700); },
-  tromme: (a, t, e) => { const g = e.g || 1; a.tone(a.out, t, 120 * (e.hoy || 1), 0.24, 0.42 * g, { to: 62 }); a.hiss(a.out, t, 0.05, 0.08 * g, 'lowpass', 1200); },
+  tromme: (a, t, e) => { const g = e.g || 1; a.tone(a.out, t, 120 * (e.hoy || 1), 0.24, 0.39 * g, { to: 62 }); a.hiss(a.out, t, 0.05, 0.08 * g, 'lowpass', 1200); },
   poff: (a, t) => { a.hiss(a.out, t, 0.14, 0.12, 'lowpass', 900); a.tone(a.out, t, 240, 0.12, 0.1, { to: 90 }); },
   smell: (a, t, e) => { const g = e.g || 1; a.tone(a.out, t, 95, 0.7, 0.4 * g, { to: 34 }); a.hiss(a.out, t, 0.6, 0.18 * g, 'lowpass', 620); a.hiss(a.out, t + 0.18, 0.5, 0.05 * g, 'highpass', 4200); }, // fyrverkeri, langt borte
   hvin: (a, t, e) => { a.tone(a.out, t, 520, e.d || 1.2, 0.07, { to: 1750, attack: 0.1 }); a.hiss(a.out, t, e.d || 0.6, 0.04, 'highpass', 3000); },

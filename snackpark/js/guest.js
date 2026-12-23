@@ -49,6 +49,11 @@ export function createGuest({ onRoom, onNote, onPause }) {
       const me = view.players.find((p) => p.id === net?.id);
       return !!me && Math.abs(e.x - me.x - 18) < 320 && Math.abs(e.y - me.y - 20) < 320;
     },
+    // Verden 3: det man gjør selv, og de store øyeblikkene. Nedtellingen og resten spiller verten, så ti telefoner ikke teller i utakt.
+    hearsMarket(e, view) {
+      if (e.type === 'bytte') return view.objects.some((o) => o.who === net?.id && Math.abs(o.x + o.w / 2 - e.x) < 60); // det nye ansiktet er ditt
+      return e.who ? e.who === net?.id : ['taiko', 'naa', 'bytt', 'avgang', 'framme', 'nedtelling', 'knekk', 'velt'].includes(e.type);
+    },
     input(input) { net?.send(input); },
     pick(char) { net?.send({ type: 'char', char }); },
     close() { net?.close(); net = null; },

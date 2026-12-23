@@ -14,7 +14,9 @@ const mix = (a, b, k) => a + (b - a) * k;
 // (hamre, erter, den rullende kula, døra) skal gli hele veien.
 function jumped(q, p) {
   if (p.safe !== undefined) return q.deaths !== p.deaths;          // døde rett ved sjekkpunktet
+  if (p.nap !== undefined) return q.deaths !== p.deaths;           // verden 3: falt av, og er satt ut igjen
   if (p.st === undefined) return false;                            // verden 1
+  if (p.type === 'lantern') return p.who !== q.who && Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 90; // gitt videre langt
   if (p.type === 'pea') return p.st !== q.st;                      // en ny ert på samme plass i lista
   if (p.type === 'rest') return p.x !== q.x || p.y < q.y || !q.st; // en ny pakke
   if (p.type === 'chaser') return p.st < q.st;                     // begynner forfra
@@ -28,6 +30,10 @@ export function between(a, b, k) {
   const glide = (list, old) => list.map((p) => {
     const q = old.find((o) => o.id === p.id);
     if (!q || q.done !== p.done || jumped(q, p) || Math.abs(q.x - p.x) > reach || Math.abs(q.y - p.y) > reach) return p;
+    if (p.w !== q.w || p.h !== q.h) { // verden 3: vokser eller krymper jevnt, med føttene der de er
+      const w = mix(q.w, p.w, k), h = mix(q.h, p.h, k);
+      return { ...p, w, h, x: mix(q.x + q.w / 2, p.x + p.w / 2, k) - w / 2, y: mix(q.y + q.h, p.y + p.h, k) - h };
+    }
     return { ...p, x: mix(q.x, p.x, k), y: mix(q.y, p.y, k) };
   });
   // Døra i verden 2 kan løpe, og da skal den også gli
