@@ -219,7 +219,7 @@ const KALKVANN: Forsok = {
       forvent: [
         { hva: 'Løsningen er fargeløs', c: { t: 'farge', obj: 'kolbe', metningMax: 0.02, lyshetMin: 0.95 } },
         { hva: 'Forbruket er mellom 20 og 23 mL', c: mol('kolbe', 'aq:Cl-', 1.0e-3, 1.15e-3) },
-        { hva: 'Overskuddet av syre er under to dråper', c: { t: 'pH', obj: 'kolbe', op: '>', v: 3.5 } },
+        { hva: 'Overskuddet av syre er under to dråper', c: { t: 'pH', obj: 'kolbe', op: '>', v: 4 } },
       ],
     },
     {
@@ -280,7 +280,7 @@ const JERNTIOCYANAT: Forsok = {
     'Når jern(III)ioner møter tiocyanationer, dannes det et rødt kompleks: Fe³⁺(aq) + SCN⁻(aq) ⇌ FeSCN²⁺(aq). Reaksjonen går ikke helt til høyre. Når det ser ut til at ingenting skjer lenger, er det likevekt. Da dannes komplekset akkurat like fort som det spaltes, og alle tre ionene er til stede samtidig.',
     'Massevirkningsloven sier at brøken Kc = [FeSCN²⁺]/([Fe³⁺][SCN⁻]) har samme verdi i alle blandinger ved samme temperatur, uansett hvor mye vi startet med. Det er denne påstanden forsøket prøver. Vi blander i fem ulike forhold og ser om brøken blir den samme.',
     'Bare komplekset har farge av betydning i så tynne løsninger. Derfor kan vi måle hvor mye det er, uten å forstyrre likevekten. Et spektrofotometer sender lys med én bølgelengde gjennom prøven og måler absorbansen A, som er proporsjonal med konsentrasjonen (Lambert-Beers lov). FeSCN²⁺ absorberer blått lys sterkest, nær 455 nm. Derfor ser løsningen oransje ut når den er tynn, og blodrød når den er sterk.',
-    'For å gjøre absorbans om til konsentrasjon trenger vi en standard, en løsning med kjent innhold av FeSCN²⁺. Vi lager den med 450 ganger så mye Fe³⁺ som SCN⁻. Etter Le Châteliers prinsipp blir nesten alt tiocyanatet da bundet, og vi kan regne med at [FeSCN²⁺] er lik den tiocyanatkonsentrasjonen vi startet med.',
+    'For å gjøre absorbans om til konsentrasjon trenger vi en standard, en løsning med kjent innhold av FeSCN²⁺. Vi lager den med 4500 ganger så mye Fe³⁺ som SCN⁻. Etter Le Châteliers prinsipp blir nesten alt tiocyanatet da bundet, og vi kan regne med at [FeSCN²⁺] er lik den tiocyanatkonsentrasjonen vi startet med.',
     'Alle løsningene inneholder salpetersyre, 0,50 mol/L. Uten syre ville Fe³⁺ gitt fra seg protoner til vannet og dannet gulbrunt FeOH²⁺, og til slutt rust. Syra holder også ionestyrken lik i alle rørene, og det gjør det lettere å få samme Kc.',
   ],
   utstyr: [
@@ -307,7 +307,7 @@ const JERNTIOCYANAT: Forsok = {
     tekst: [
       'Bruk vernebriller og hansker. Salpetersyre på 0,50 mol/L er etsende og gir gule flekker på huden.',
       'Bruk pipettefyller. Ingen av løsningene skal suges opp med munnen.',
-      'Bland ikke tiocyanat med sterk syre som varmes. Da kan det dannes giftige gasser.',
+      'Varm aldri tiocyanat sammen med sterk syre. Da kan det dannes giftige gasser.',
     ],
     vernebriller: true, hansker: true,
     avfall: 'Samle løsningene i beholderen for surt, uorganisk avfall.',
@@ -1237,7 +1237,7 @@ const SALTANALYSE: Forsok = {
       'Dimetylglyoksim er løst i etanol, som er brannfarlig. Sett den flasken bort før du tenner brenneren.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
-    avfall: 'Samle alle løsningene i beholderen for tungmetaller. Det gjelder også det første skyllevannet.',
+    avfall: 'Samle alle løsningene i beholderen for tungmetaller. Det gjelder også det første skyllevannet. Rørene med heksacyanoferrat(II) samles for seg, uten syre, så det ikke kan dannes hydrogencyanid.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'reagensrorstativ', id: 'stativ1', at: [-0.15, 0.0] },
@@ -1702,7 +1702,7 @@ const PERMANGANAT: Forsok = {
       forvent: [
         { hva: 'Omslaget kommer ved 8,95 ± 0,1 mL', c: mol('kolbe1', 'aq:K+', 8.85 * 0.02e-3, 9.05 * 0.02e-3) },
         { hva: 'Alt jernet er oksidert', c: { t: 'mol', obj: 'kolbe1', ref: 'aq:Fe+2', op: '<', v: 5e-6 } },
-        { hva: 'Løsningen er lys: svakt gul med et rosa skjær', c: { t: 'farge', obj: 'kolbe1', metningMax: 0.65, lyshetMin: 0.7 } },
+        { hva: 'Løsningen er lys: svakt gul med et rosa skjær', c: { t: 'farge', obj: 'kolbe1', metningMax: 0.6, lyshetMin: 0.75 } },
         { hva: 'pH er fortsatt under 1', c: { t: 'pH', obj: 'kolbe1', op: '<', v: 1 } },
       ],
     },
@@ -1752,13 +1752,13 @@ const KLORIN: Forsok = {
   id: 'klorin-jodometri',
   tittel: 'Hvor mye hypokloritt er det i klorin?',
   niva: 'kjemi2', tema: 'Redoks',
-  ingress: 'Mål styrken på et blekemiddel ved å la det lage jod, og tell joden etterpå.',
+  ingress: 'Mål styrken på et blekemiddel ved å la det lage jod, og tell jodet etterpå.',
   minutter: 60, vanskelighet: 3,
   hensikt: 'Bestemme innholdet av natriumhypokloritt i klorin ved jodometrisk titrering.',
   bakgrunn: [
     'Klorin er en løsning av natriumhypokloritt, NaClO, i svak lut. Hypoklorittionet er et sterkt oksidasjonsmiddel, og det er derfor klorin bleker fargestoffer og dreper bakterier. Styrken avtar når flasken blir gammel.',
     'Vi kunne tenke oss å titrere hypoklorittet direkte, men det går dårlig. Den reaksjonen har ikke noe fast forhold mellom stoffene. I stedet går vi en omvei: Vi tilsetter et overskudd av jodid. I sur løsning oksiderer hvert hypoklorittion to jodidioner til ett jodmolekyl. Mengden jod forteller da nøyaktig hvor mye hypokloritt det var. Metoden heter jodometri.',
-    'Joden titreres med natriumtiosulfat, Na₂S₂O₃. To tiosulfationer reduserer ett jodmolekyl til jodid og blir selv til tetrationat. Den brune fargen blekner etter hvert som joden forsvinner.',
+    'Joden titreres med natriumtiosulfat, Na₂S₂O₃. To tiosulfationer reduserer ett jodmolekyl til jodid og blir selv til tetrationat. Den brune fargen blekner etter hvert som jodet forsvinner.',
     'Det siste, svakt gule er vanskelig å se. Derfor tilsetter vi stivelse mot slutten. Stivelse og jod danner en blåsvart forbindelse som er synlig selv når det er svært lite jod igjen. Når den siste blåfargen forsvinner, er vi i ekvivalenspunktet.',
   ],
   utstyr: [
@@ -1915,7 +1915,7 @@ const KLORIN: Forsok = {
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe1', i: 'byrette' }, { t: 'farge', obj: 'kolbe1', hue: [200, 290], lyshetMax: 0.55 }] },
       forvent: [
         { hva: 'Løsningen er blåsvart', c: { t: 'farge', obj: 'kolbe1', hue: [200, 290], lyshetMax: 0.4 } },
-        { hva: 'Mesteparten av joden er brukt opp, men ikke alt', c: mol('kolbe1', 'aq:I2', 3e-6, 6e-5) },
+        { hva: 'Mesteparten av jodet er brukt opp, men ikke alt', c: mol('kolbe1', 'aq:I2', 3e-6, 6e-5) },
       ],
     },
     {
@@ -1930,7 +1930,7 @@ const KLORIN: Forsok = {
       ferdig: { t: 'farge', obj: 'kolbe1', metningMax: 0.05, lyshetMin: 0.95 },
       forvent: [
         { hva: 'Omslaget kommer ved 12,90 ± 0,1 mL', c: mol('kolbe1', 'aq:S4O6-2', 12.8 * 0.025e-3, 13.02 * 0.025e-3) },
-        { hva: 'All joden er redusert', c: { t: 'mol', obj: 'kolbe1', ref: 'aq:I2', op: '<', v: 5e-7 } },
+        { hva: 'Alt jodet er redusert', c: { t: 'mol', obj: 'kolbe1', ref: 'aq:I2', op: '<', v: 5e-7 } },
       ],
     },
     {
@@ -2255,11 +2255,11 @@ const VANNHARDHET: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bufferen inneholder konsentrert ammoniakk. Åpne flasken i avtrekk, og unngå å puste inn dampen. Hold den vekk fra varmeplata.',
-      'Bruk vernebriller. Bufferen er etsende for øynene.',
+      'Bufferen inneholder ammoniakk, 6 mol/L. Åpne flasken i avtrekk, og unngå å puste inn dampen. Hold den vekk fra varmeplata.',
+      'Bruk vernebriller og hansker. Bufferen er etsende for hud og øyne.',
       'Kolben er varm etter oppvarmingen. Hold den i halsen med en klut.',
     ],
-    vernebriller: true, avtrekk: true,
+    vernebriller: true, hansker: true, avtrekk: true,
     avfall: 'Løsningene kan helles i vasken med mye vann.',
   },
   oppsett: [
@@ -2426,7 +2426,7 @@ const VANNHARDHET: Forsok = {
   resultat: [
     'Hver titrering brukte 10,0 mL EDTA-løsning. n(EDTA) = 0,0100 mol/L · 0,0100 L = 0,100 mmol. Ett EDTA-ion griper ett metallion, så det var 0,100 mmol Ca²⁺ og Mg²⁺ til sammen i prøven.',
     'Prøven var på 50,00 mL. Konsentrasjonen er 0,100 mmol / 0,0500 L = 2,00 mmol/L.',
-    'I tyske hardhetsgrader blir det 2,00 · 5,608 = 11,2 °dH. Vannet er middels hardt. Under 4 °dH regnes som svært bløtt, 4–8 som bløtt, 8–17 som middels hardt og over 17 som hardt.',
+    'I tyske hardhetsgrader blir det 2,00 · 5,608 = 11,2 °dH. Vannet er middels hardt. Grensene varierer fra land til land, men ofte regnes under 4 °dH som svært bløtt, 4–8 som bløtt, 8–17 som middels hardt og over 17 som hardt.',
   ],
   ligninger: ['Ca²⁺(aq) + H₂EDTA²⁻(aq) → CaEDTA²⁻(aq) + 2H⁺(aq)', 'Mg²⁺(aq) + H₂EDTA²⁻(aq) → MgEDTA²⁻(aq) + 2H⁺(aq)'],
   sporsmal: [
@@ -2484,7 +2484,7 @@ const DANIELL: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller. Sølvnitrat er etsende og gir svarte flekker på huden. Bruk hansker når du heller den.',
-      'Sink- og kobbersulfat er skadelige å svelge og giftige for livet i vannet.',
+      'Sink- og kobbersulfat er skadelige å svelge og giftige for livet i vannet. Løsninger på 1,0 mol/L gir alvorlig øyeskade, så vernebrillene skal stå på.',
     ],
     vernebriller: true, hansker: true,
     avfall: 'Løsningene kan brukes flere ganger. Ellers samles de som tungmetallavfall. Sølvløsningen samles for seg.',
@@ -2667,7 +2667,7 @@ const DANIELL: Forsok = {
     'Med 0,010 mol/L kobberioner sier Nernsts likning at E = 1,104 V − (0,0592 V / 2) · lg(1,0/0,010) = 1,104 V − 0,059 V = 1,04 V. Vi målte 1,06 V. I den sterke løsningen er mange av ionene bundet sammen i par og virker ikke hver for seg. Forskjellen på de to glassene er derfor i praksis mindre enn hundre ganger.',
     'Med sølv er E° = 0,800 V − (−0,762 V) = 1,56 V. Løsningen er 0,10 mol/L, og hvert sølvion tar opp ett elektron, så vi trekker fra 0,0592 V · lg(1/0,10) = 0,059 V. Det gir 1,50 V. Vi målte 1,52 V.',
     'Energien som frigjøres når ett mol sink reagerer i daniellcella, er ΔG° = −nFE° = −2 · 96 485 C/mol · 1,104 V = −213 kJ/mol. Den er negativ, og reaksjonen går av seg selv.',
-    'Kortslutningsstrømmen var 7,5 mA. En lyspære trenger omtrent 200 mA. Cella har høy nok spenning, men for stor indre motstand. I et ekte batteri ligger elektrodene tett sammen og har stor overflate.',
+    'Kortslutningsstrømmen var 10 mA. En lyspære trenger omtrent 200 mA. Cella har høy nok spenning, men for stor indre motstand. I et ekte batteri ligger elektrodene tett sammen og har stor overflate.',
   ],
   ligninger: ['Zn(s) → Zn²⁺(aq) + 2e⁻', 'Cu²⁺(aq) + 2e⁻ → Cu(s)', 'Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)', 'Zn(s) + 2Ag⁺(aq) → Zn²⁺(aq) + 2Ag(s)'],
   sporsmal: [
@@ -2721,7 +2721,7 @@ const PLETTERING: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller og hansker. Badet er surt og irriterer hud og øyne.',
-      'Kobbersulfat er skadelig å svelge og giftig for livet i vannet.',
+      'Kobbersulfat er skadelig å svelge og giftig for livet i vannet, og badet på 0,50 mol/L gir alvorlig øyeskade.',
       'Ved høy strøm dannes det litt hydrogen, som er brannfarlig. Luft godt, og hold ild unna.',
     ],
     vernebriller: true, hansker: true,
@@ -2903,7 +2903,7 @@ const PLETTERING: Forsok = {
     },
   ],
   resultat: [
-    'Nøkkelen økte fra 13,37 g til 13,49 g, altså med 0,12 g. Kobberplata minket like mye, fra 13,44 g til 13,32 g.',
+    'Nøkkelen økte fra 13,37 g til 13,48 g, altså med 0,11 g. Kobberplata minket like mye, fra 13,44 g til 13,32 g.',
     'Beregnet masse: Ladningen er Q = I · t = 0,30 A · 1200 s = 360 C. Det er n(e⁻) = 360 C / 96 485 C/mol = 3,73 mmol elektroner. To elektroner gir ett kobberatom, så n(Cu) = 1,87 mmol, og m = 1,87 mmol · 63,55 g/mol = 0,119 g. Det stemmer med vekta.',
     'Tykkelsen finner vi av massen, tettheten til kobber og arealet. Er arealet under væska 20 cm², blir tykkelsen 0,119 g / (8,96 g/cm³ · 20 cm²) = 6,6 · 10⁻⁴ cm = 6,6 µm. Et hårstrå er ti ganger så tykt.',
     'Badet var like blått etterpå. Det ble tilført og fjernet like mange kobberioner.',

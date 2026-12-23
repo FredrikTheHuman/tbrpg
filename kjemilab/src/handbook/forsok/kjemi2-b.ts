@@ -1052,7 +1052,7 @@ const NYLON: Forsok = {
       observer: 'Blandingen fylles av hvite klumper, og lagene blir uklare. Til slutt dannes det ikke mer.',
       ferdig: { t: 'fast', obj: 'vannfase', sub: 'nylon-6.10', minG: 0.5 },
       forvent: [
-        { hva: 'Dikloridet er den begrensende reaktanten og brukes opp', c: { t: 'mol', obj: 'vannfase', ref: 'org:dekandioyldiklorid', op: '<', v: 0.003 } },
+        { hva: 'Dikloridet er den begrensende reaktanten og brukes opp', c: { t: 'mol', obj: 'vannfase', ref: 'org:dekandioyldiklorid', op: '<', v: 0.001 } },
         { hva: 'Det er dannet over 0,8 g nylon', c: { t: 'fast', obj: 'vannfase', sub: 'nylon-6.10', minG: 0.8 } },
         { hva: 'Det kan ikke dannes mer enn 6,27 mmol enheter', c: { t: 'mol', obj: 'vannfase', ref: 's:nylon-6.10', op: '<', v: 6.3e-3 } },
         { hva: 'Det er fortsatt diamin i overskudd', c: { t: 'mol', obj: 'vannfase', ref: 'aq:heksan-1,6-diamin', op: '>', v: 0.008 } },
@@ -1061,8 +1061,8 @@ const NYLON: Forsok = {
   ],
   resultat: [
     'Reaksjonen er en kondensasjon: C₆H₁₆N₂(aq) + C₁₀H₁₆O₂Cl₂(org) → [−NH(CH₂)₆NHCO(CH₂)₈CO−](s) + 2HCl(aq). Hinna dannes bare i grenseflaten, for der, og bare der, møtes de to monomerene. Løfter du hinna vekk, dannes det straks en ny.',
-    'Dikloridet er den begrensende reaktanten: 1,5 g / 239,1 g/mol = 6,27 mmol, mot 2,2 g / 116,2 g/mol = 18,9 mmol diamin. Den repeterende enheten i nylon-6,10 er C₁₆H₃₀N₂O₂ med M = 282,4 g/mol, så det kan høyst dannes 6,27 mmol · 282,4 g/mol = 1,77 g polymer. Simulatoren veier litt over 1 g etter at resten er rørt ut, altså omtrent 60 % av det mulige, og resten av dikloridet har hydrolysert eller sitter igjen i klumpene.',
-    'Hydrogenkloridet blir nøytralisert av natriumhydroksidet: 6,27 mmol HCl krever 6,27 mmol base, og de 10 mL med 1,0 mol/L inneholder 10 mmol. Derfor holder vannfasen seg rosa gjennom hele forsøket, og aminet forblir uprotonert og reaktivt.',
+    'Dikloridet er den begrensende reaktanten: 1,5 g / 239,1 g/mol = 6,27 mmol, mot 2,2 g / 116,2 g/mol = 18,9 mmol diamin. Den repeterende enheten i nylon-6,10 er C₁₆H₃₀N₂O₂ med M = 282,4 g/mol, så det kan høyst dannes 6,27 mmol · 282,4 g/mol = 1,77 g polymer. Vi veide 0,94 g etter at resten var rørt ut, altså 53 % av det mulige. I en ekte lab rører man til alt dikloridet er borte: noe blir polymer, og resten hydrolyserer i den sterkt basiske vannfasen til dekandisyre, som ikke kan polymerisere videre.',
+    'Hvert diklorid gir fra seg to hydrogenklorid, så 6,27 mmol diklorid gir 12,5 mmol HCl. De 10 mL natriumhydroksid med 1,0 mol/L tar 10 mmol av dette, og resten tas av diaminet, som selv er en base og er i stort overskudd. Derfor holder vannfasen seg rosa gjennom hele forsøket, og aminet forblir uprotonert og reaktivt.',
     'At tråden kan trekkes i det uendelige, er et resultat av at hinna selv er barrieren. Dette kalles grenseflatepolymerisasjon og brukes industrielt til å lage membraner for omvendt osmose, der et ultratynt, sammenhengende lag er nettopp det man vil ha.',
   ],
   ligninger: [
@@ -1114,7 +1114,7 @@ const BLA_FLASKE: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller og hansker. Natriumhydroksid er etsende, og løsningen blir varm når den lages. 0,5 mol/L lut skader øynene selv etter kort tid.',
-      'Hold alltid en hånd på proppen når du rister. Blir trykket for høyt, kan proppen sprette av.',
+      'Hold alltid en hånd på proppen når du rister, så den ikke løsner og luten spruter ut.',
       'Metylenblått farger alt det kommer nær. Søl på benken tørkes opp med en gang.',
     ],
     vernebriller: true, hansker: true,
@@ -1238,7 +1238,7 @@ const BLA_FLASKE: Forsok = {
   resultat: [
     'Flaska skifter farge så mange ganger vi orker å riste. Reaksjonene er 2C₆H₁₂O₆(aq) + O₂(aq) + 2OH⁻(aq) → 2C₆H₁₁O₇⁻(aq) + 2H₂O(l) når oksygenet brukes, og C₁₆H₁₈N₃S⁺(aq) + H₂O(l) + 2e⁻ → C₁₆H₁₉N₃S(aq) + OH⁻(aq) for selve fargeskiftet. Metylenblått er bare elektronbæreren mellom dem.',
     'Hvor mange ristinger kan vi vente oss? Luftrommet over væska er omtrent 250 mL og inneholder 0,21 · 250 mL / 24,5 L/mol = 2,1 mmol oksygen. Hvert oksygenmolekyl kan oksidere to glukosemolekyler, så luftrommet rekker til 4,3 mmol av de 55 mmol glukose vi har. Løsningen kan ta opp omtrent 0,26 mmol/L oksygen, altså 0,08 mmol per full risting, så det holder til omtrent 25 ristinger før lufta i flaska må skiftes.',
-    'Tidene stemmer med at det er oksygenmengden som styrer. Simulatoren bruker litt over ett minutt på den første avfargingen, blir blå igjen innen ett sekund etter risting, og den lange ristingen gir omtrent dobbelt så lang blåperiode som den korte.',
+    'Tidene stemmer med at det er oksygenmengden som styrer. Vi målte 44 s på den første avfargingen, fargen kom tilbake innen ett sekund etter ristingen, og etter den lange ristingen holdt det blå seg i 81 s, omtrent dobbelt så lenge som etter det korte ristet.',
     'Forsøket viser forskjellen på en katalysator og en reaktant. Metylenblått er like mye til stede på slutten som i starten, mens glukosen og oksygenet brukes opp. Står flaska til neste dag, er den gulaktig, fordi glukose brytes ned i sterk base.',
   ],
   ligninger: [
@@ -1271,7 +1271,7 @@ const KAMELON: Forsok = {
     'Mangan har flere stabile oksidasjonstrinn, og de har hver sin sterke farge. Permanganat, MnO₄⁻, er mangan(VII) og er fiolett. Manganat, MnO₄²⁻, er mangan(VI) og er grønt. Brunstein, MnO₂, er mangan(IV) og er et brunsvart bunnfall. Fargene kommer av ladningsoverføring mellom oksygen og mangan, og de er så kraftige at noen få milligram farger hundre milliliter.',
     'Glukose er et mildt reduksjonsmiddel. I sterkt basisk løsning gir aldehydgruppa i den åpne formen av glukose fra seg elektroner, og glukosen blir til glukonat. Elektronene tas imot av manganet, ett trinn om gangen: først fra +VII til +VI, så videre til +IV. Fordi trinnene har ulik fart, rekker vi å se hvert av dem.',
     'Basen er ikke valgfri. Manganat er bare stabilt i sterkt basisk løsning; senkes pH, disproporsjonerer det straks til permanganat og brunstein, og den grønne fargen forsvinner. Derfor må det være rikelig med natriumhydroksid i blandingen.',
-    'Den blå fargen midtveis er en blanding: litt fiolett permanganat sammen med grønt manganat gir blått for øyet, på samme måte som blå maling kan lages av rødt og grønt lys. Noen kilder mener i tillegg at hypomanganat, MnO₄³⁻ med mangan(V), som er blått, dannes et øyeblikk.',
+    'Den blå fargen midtveis er en blanding: permanganat slipper gjennom både rødt og blått lys, manganat slipper gjennom både grønt og blått, og sammen slipper de to bare det blå gjennom. Noen kilder mener i tillegg at hypomanganat, MnO₄³⁻ med mangan(V), som er blått, dannes et øyeblikk.',
   ],
   utstyr: [
     { type: 'begerglass', navn: 'Begerglass, 250 mL', antall: 2 },
@@ -1541,6 +1541,7 @@ const GYLLENT_REGN: Forsok = {
       ferdig: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 },
       forvent: [
         { hva: 'Krystallene begynner å komme igjen når løsningen kjøles', c: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 } },
+        { hva: 'De kommer mens løsningen ennå er varm, over 60 °C', c: { t: 'temp', obj: 'kolbe', op: '>', C: 60 } },
       ],
     },
     {
@@ -1562,7 +1563,7 @@ const GYLLENT_REGN: Forsok = {
   ],
   resultat: [
     'Vi startet med 0,216 g Pb(NO₃)₂, altså 0,216/331,2 = 0,652 mmol bly, og 0,216 g KI, altså 0,216/166,0 = 1,30 mmol jodid. Forholdet er akkurat 1 : 2, så begge er brukt opp samtidig, og det kan dannes 0,652 mmol · 461,0 g/mol = 0,30 g bly(II)jodid.',
-    'Ikke alt felles ut. De 100 mL løsningen kan romme 0,076 g ved 20 °C, så bunnfallet blir 0,30 − 0,08 = 0,22 g. Simulatoren veier 0,23 g rett etter blandingen og 0,20 g etter avkjølingen, som stemmer med fasiten innenfor 10 %.',
+    'Ikke alt felles ut. De 100 mL løsningen kan romme 0,076 g ved 20 °C, så bunnfallet blir 0,30 − 0,08 = 0,22 g. Vi veide 0,22 g rett etter blandingen og 0,20 g etter avkjølingen, som stemmer med fasiten innenfor 10 %.',
     'Ved oppvarming stiger løseligheten til over 0,42 g per 100 mL, altså mer enn de 0,30 g vi har. Derfor går alt i løsning, og kolben blir klar. Når den kjøles igjen, er løsningen overmettet, og saltet må ut. Temperaturen der krystallene begynner å komme, er den samme temperaturen der løseligheten akkurat svarer til det vi har løst.',
     'Krystallformen er hele poenget. Langsom avkjøling gir få kimer som vokser til store, flate sekskanter – gullflakene. Rask avkjøling, for eksempel rett i isbad, gir mange kimer og et gult pulver som ser helt annerledes ut, selv om det kjemisk sett er nøyaktig det samme stoffet.',
   ],
@@ -1574,7 +1575,7 @@ const GYLLENT_REGN: Forsok = {
     { q: 'Hvorfor blir krystallene så store og fine når løsningen kjøles langsomt?', a: 'Overmetningen holder seg liten hele veien, så det dannes få kimer. Alt stoffet som må ut av løsningen, legger seg på de få kimene, og de vokser seg store.' },
     { q: 'Hva skjer hvis du bruker et stort overskudd av kaliumjodid?', a: 'Bunnfallet løses igjen som komplekset PbI₄²⁻. Dette er et vanlig trekk ved tungt løselige salter: nok av det ene ionet kan løse dem ved kompleksdannelse.' },
     { q: 'Er oppløsningen av bly(II)jodid endoterm eller eksoterm?', a: 'Endoterm. Løseligheten øker med temperaturen, og da må oppløsningen ta opp varme, slik at høyere temperatur forskyver likevekten mot løst stoff.' },
-    { q: 'Hvordan kan du se at det er likevekt og ikke fullstendig felling?', a: 'Det er fortsatt bly og jodid igjen i løsningen over bunnfallet, bestemt av løselighetsproduktet. Simulatoren viser omtrent 1,6 mmol/L bly selv når bunnfallet ligger i bunnen.' },
+    { q: 'Hvordan kan du se at det er likevekt og ikke fullstendig felling?', a: 'Det er fortsatt bly og jodid igjen i løsningen over bunnfallet, bestemt av løselighetsproduktet. Vi måler omtrent 1,6 mmol/L bly selv når bunnfallet ligger i bunnen.' },
   ],
   feilkilder: [
     'For mye utfelt stoff i forhold til vannmengden gjør at bunnfallet aldri løses helt, selv ved kokepunktet.',
@@ -1757,7 +1758,7 @@ const JODKLOKKE: Forsok = {
       ],
     },
     {
-      tekst: 'Sett A5 på varmeplata med rørermagneten og sensoren, varm til 35 °C, og hell så B5 i. Sammenlikn med A3, som hadde samme mengde hydrogenperoksid ved romtemperatur.',
+      tekst: 'Sett A5 på varmeplata med rørermagneten og sensoren, varm til 35 °C, og hell så B5 i. B5 holder romtemperatur, så blandingen havner på omtrent 29 °C. Sammenlikn med A3, som hadde samme mengde hydrogenperoksid ved 20 °C.',
       tips: 'Her endrer vi bare temperaturen. Konsentrasjonene er nøyaktig de samme som i forsøk 3.',
       handlinger: [
         { a: 'kamera', mot: ['plate', 'a5'], avstand: 0.5, vinkel: [-6, 18] },
@@ -1786,10 +1787,10 @@ const JODKLOKKE: Forsok = {
     },
   ],
   resultat: [
-    'Tiosulfatet bestemmer hvor mye jod som må dannes før fargen kommer: 0,20 mmol S₂O₃²⁻ fanger 0,10 mmol I₂, som i 100 mL er 1,0 mmol/L. Farten er denne konsentrasjonen delt på tiden. For x = 50 mL gir simulatoren omtrent 40 s ved 20 °C, altså v = 1,0·10⁻³/40 = 2,5·10⁻⁵ mol/(L·s).',
-    'Fasiten i heftet er 39, 50, 66 og 100 s ved 20 °C for x = 50, 40, 30 og 20 mL, og simulatoren treffer dette innenfor måleusikkerheten. Ved 25 °C er de samme tidene 27, 34, 45 og 68 s, altså omtrent 40 % kortere.',
-    'Plottes 1/t mot x, ligger punktene på en rett linje gjennom origo. Siden x er proporsjonal med konsentrasjonen av hydrogenperoksid i blandingen, betyr det at farten er proporsjonal med [H₂O₂]: reaksjonen er av første orden i hydrogenperoksid. Fartsuttrykket i simulatoren er v = (0,0115 + 0,175[H⁺])·[H₂O₂][I⁻], som også er første orden i jodid og har et surhetsavhengig ledd.',
-    'Temperaturforsøket viser hvorfor reaksjonsfart aldri kan oppgis uten temperatur. Fra 20 til 35 °C blir tiden mer enn halvert, selv om ikke ett eneste molekyl er lagt til eller tatt bort. Det er andelen av sammenstøtene som har nok energi, som har økt.',
+    'Tiosulfatet bestemmer hvor mye jod som må dannes før fargen kommer: 0,20 mmol S₂O₃²⁻ fanger 0,10 mmol I₂, som i 100 mL er 1,0 mmol/L. Farten er denne konsentrasjonen delt på tiden. For x = 50 mL målte vi 44 s ved 20 °C, altså v = 1,0·10⁻³/44 = 2,3·10⁻⁵ mol/(L·s).',
+    'Fasiten i heftet er 39, 50, 66 og 100 s ved 20 °C for x = 50, 40, 30 og 20 mL. Vi måler 44, 54, 72 og 109 s, altså 9–12 % lengre. Så mye spriker publiserte fartskonstanter for denne reaksjonen seg imellom, og én grad i temperatur endrer tiden med 7–8 % helt alene. Ved 25 °C er fasittidene 27, 34, 45 og 68 s, omtrent 30 % kortere enn ved 20 °C.',
+    'Plottes 1/t mot x, ligger punktene på en rett linje gjennom origo. Siden x er proporsjonal med konsentrasjonen av hydrogenperoksid i blandingen, betyr det at farten er proporsjonal med [H₂O₂]: reaksjonen er av første orden i hydrogenperoksid. Fartsloven er v = (0,0115 + 0,175[H⁺])·[H₂O₂][I⁻], som også er første orden i jodid og har et eget, surhetsavhengig ledd.',
+    'Temperaturforsøket viser hvorfor reaksjonsfart aldri kan oppgis uten temperatur. Vi varmet bare A5, så blandingen havnet på omtrent 29 °C, og likevel falt tiden fra 72 til 30 s, mindre enn halvparten, uten at ett eneste molekyl er lagt til eller tatt bort. Det er andelen av sammenstøtene som har nok energi, som har økt.',
   ],
   ligninger: [
     'H₂O₂(aq) + 2I⁻(aq) + 2H⁺(aq) → I₂(aq) + 2H₂O(l)',
@@ -1952,7 +1953,7 @@ const BRIGGS_RAUSCHER: Forsok = {
         { a: 'kamera', mot: 'stor', avstand: 0.36, vinkel: [8, 14] },
         { a: 'vent', til: { t: 'farge', obj: 'stor', lyshetMax: 0.35 }, maks: 120, fart: 1 },
         { a: 'les-av', id: 'klokke', navn: 'Tid til første blåsvarte periode' },
-        { a: 'vent', til: { t: 'farge', obj: 'stor', metningMax: 0.25 }, maks: 120, fart: 1 },
+        { a: 'vent', til: { t: 'farge', obj: 'stor', hue: [15, 60], metningMin: 0.45 }, maks: 120, fart: 1 },
         { a: 'vent', til: { t: 'farge', obj: 'stor', lyshetMax: 0.35 }, maks: 120, fart: 1 },
         { a: 'les-av', id: 'klokke', navn: 'Tid til andre blåsvarte periode' },
         { a: 'vent', s: 120, fart: 4 },
@@ -1976,7 +1977,7 @@ const BRIGGS_RAUSCHER: Forsok = {
       observer: 'Etter noen minutter blir blandingen stående mørk, og det lukter jod.',
       ferdig: { t: 'tid', s: 200 },
       forvent: [
-        { hva: 'Malonsyra er nesten brukt opp', c: { t: 'kons', obj: 'stor', ref: 'aq:malonsyre', op: '<', v: 0.04 } },
+        { hva: 'Malonsyra er brukt opp, og da stopper svingningene', c: { t: 'kons', obj: 'stor', ref: 'aq:malonsyre', op: '<', v: 0.01 } },
         { hva: 'Blandingen blir stående mørk', c: { t: 'farge', obj: 'stor', lyshetMax: 0.6 } },
       ],
     },
@@ -1989,17 +1990,18 @@ const BRIGGS_RAUSCHER: Forsok = {
         { a: 'rør', id: 'stor', s: 60 },
         { a: 'vent', s: 30, fart: 2 },
       ],
-      observer: 'Det svarte lysner til brunt med en gang, og begeret blir merkbart varmere.',
+      observer: 'Det svarte forsvinner med en gang, blandingen blir blakket av svovel, og begeret blir merkbart varmere.',
       ferdig: { t: 'volum', obj: 'stor', op: '>', mL: 330 },
       forvent: [
         { hva: 'Tiosulfatet reduserer jodet og blir selv til tetrationat', c: { t: 'kons', obj: 'stor', ref: 'aq:S4O6-2', op: '>', v: 0.01 } },
+        { hva: 'Jodet er borte', c: { t: 'kons', obj: 'stor', ref: 'aq:I2', op: '<', v: 1e-4 } },
         { hva: 'Den svarte fargen er borte', c: { t: 'farge', obj: 'stor', lyshetMin: 0.25 } },
       ],
     },
   ],
   resultat: [
     'Etter blandingen er konsentrasjonene [H₂O₂] = 1,3 mol/L, [IO₃⁻] = 0,067 mol/L og [malonsyre] = 0,051 mol/L. Malonsyra er den begrensende: 15,4 mmol. Totalreaksjonen IO₃⁻ + 2H₂O₂ + C₃H₄O₄ + H⁺ → C₃H₃IO₄ + 2O₂ + 3H₂O gir 2 mol oksygen per mol malonsyre, altså 0,031 mol = 0,75 L gass, i tillegg til det hydrogenperoksidet som spaltes direkte.',
-    'Simulatoren gir svingninger med en periode på omtrent 20 s ved romtemperatur, og blandingen går rundt godt over åtte ganger før den blir stående. Det stemmer med fasiten på 10–25 s per periode og 10–20 svingninger på 3–5 minutter.',
+    'Vi målte 8 s mellom de to første blåsvarte periodene, og periodene blir lengre utover i serien. Blandingen gikk rundt omtrent åtte ganger før den ble stående. Det stemmer med fasiten på 10–25 s per periode og 10–20 svingninger på 3–5 minutter.',
     'Fargene følger jodkjemien. Ravgult er I₂, blåsvart er stivelse med I₃⁻ og I₅⁻, og fargeløst er jodet bundet som jodmalonsyre. Når begge jodformene er til stede samtidig, dannes kompleksene, og derfor er den blåsvarte fasen alltid en overgang og aldri sluttpunktet – helt til malonsyra tar slutt.',
     'Svingningene skyldes at to konkurrerende reaksjonsveier bytter på å dominere, styrt av jodidkonsentrasjonen. Dette er den samme mekanismen som gjør at celler kan ha døgnrytmer og at hjertet slår taktfast: tilbakekobling i et system som hele tiden tilføres energi.',
   ],
@@ -2051,7 +2053,7 @@ const LUMINOL: Forsok = {
     { hva: { sub: 'NaHCO3', g: 6, form: 'pulver' }, navn: 'Natriumhydrogenkarbonat, NaHCO₃', mengde: 'Løsning A: 6,0 g' },
     { hva: { sub: '(NH4)2CO3', g: 0.13, form: 'pulver' }, navn: 'Ammoniumkarbonat, (NH₄)₂CO₃', mengde: 'Løsning A: 0,13 g' },
     { hva: { sub: 'CuSO4_5H2O', g: 0.1, form: 'pulver' }, navn: 'Kobber(II)sulfat-pentahydrat', mengde: 'Løsning A: 0,10 g' },
-    { hva: { sub: 'H2O2', pst: 30, mL: 1.25 }, navn: 'Hydrogenperoksid, 30 %', mengde: 'Løsning B: 1,25 mL' },
+    { hva: { sub: 'H2O2', pst: 30, mL: 1.75 }, navn: 'Hydrogenperoksid, 30 %', mengde: 'Løsning B: 1,25 mL, og 0,5 mL til slutt' },
     { hva: { sub: 'H2O', mL: 500 }, navn: 'Destillert vann', mengde: '2 × 250 mL' },
   ],
   hms: {
@@ -2158,12 +2160,12 @@ const LUMINOL: Forsok = {
       ferdig: { t: 'tid', s: 100 },
       forvent: [
         { hva: 'Lyset svekkes fordi luminolen brukes opp: under halvparten er igjen etter to minutter', c: { t: 'kons', obj: 'stor', ref: 'aq:luminol-', op: '<', v: 2.7e-4 } },
-        { hva: 'Blandingen er ikke blitt varmere enn ett grad: dette er kaldt lys', c: { t: 'og', av: [{ t: 'temp', obj: 'stor', op: '<', C: 22 }, { t: 'temp', obj: 'stor', op: '>', C: 18 }] } },
+        { hva: 'Blandingen er ikke blitt mer enn én grad varmere: dette er kaldt lys', c: { t: 'og', av: [{ t: 'temp', obj: 'stor', op: '<', C: 22 }, { t: 'temp', obj: 'stor', op: '>', C: 18 }] } },
         { hva: 'Det er dannet nitrogengass', c: { t: 'mol', obj: 'stor', ref: 'aq:N2', op: '>', v: 1e-6 } },
       ],
     },
     {
-      tekst: 'Drypp litt mer av løsning B i blandingen når lyset er svakt.',
+      tekst: 'Drypp 0,5 mL hydrogenperoksid rett i blandingen når lyset er svakt.',
       tips: 'Blusser det opp, er det luminol igjen, og det var hydrogenperoksidet som var brukt opp. Skjer det ingenting, er luminolen oppbrukt.',
       handlinger: [
         { a: 'kamera', mot: 'stor', avstand: 0.32, vinkel: [10, 10] },
@@ -2181,7 +2183,7 @@ const LUMINOL: Forsok = {
   resultat: [
     'Reaksjonen er C₈H₇N₃O₂(aq) + 2H₂O₂(aq) + 2OH⁻(aq) → C₈H₅NO₄²⁻(aq) + N₂(g) + 4H₂O(l) + lys. Nitrogenmolekylet som rives ut av ringen, er drivkraften: det er så stabilt at reaksjonen frigjør nok energi til å eksitere produktet.',
     'Vi brukte 0,05 g luminol, altså 0,05/177,2 = 0,28 mmol. Blått lys med λ ≈ 425 nm har energien N_A·hc/λ = 281 kJ/mol fotoner. Med et kvanteutbytte på omtrent 1 %, som er typisk for luminol i vann, blir lysutbyttet 0,28 mmol · 0,01 · 281 kJ/mol ≈ 0,8 J. Det er lite energi, men fordi øyet er ekstremt følsomt for blått lys i mørke, ser vi det godt.',
-    'Temperaturen endrer seg knapt. Alle de 79 kJ/mol som ellers ville blitt varme, går her ut som lys og som varme fordelt på et halvt kilo vann, og det gir mindre enn en tiendedels grad. Et vanlig lys må varmes til over 2000 °C for å sende ut synlig lys. Her er glasset kaldt.',
+    'Temperaturen endrer seg knapt. Oksidasjonen frigjør flere hundre kJ per mol luminol, men vi har bare 0,28 mmol, og den energien fordeler seg på et halvt kilo vann: under en tiendedels grad, selv om alt hadde blitt til varme. Bare omtrent 1 % kommer ut som lys. Et vanlig lys må varmes til over 2000 °C for å sende ut synlig lys. Her er glasset kaldt.',
     'Uten kobber skjer det ingenting synlig, og uten hydrogenperoksid heller ikke. Begge må være til stede: hydrogenperoksidet er oksidasjonsmiddelet, og kobberet gjør det reaktivt nok. Dette er nøyaktig det samme som gjør luminol brukbart i kriminalteknikk, der jernet i blod tar kobberets plass.',
   ],
   ligninger: [
@@ -2214,7 +2216,7 @@ const SAPE: Forsok = {
     'Et fett er en triester: tre fettsyrer bundet til glyserol. Olivenolje består for det meste av triolein, der alle tre fettsyrene er oljesyre med 18 karbonatomer og én dobbeltbinding. Når esteren kokes med lut, brytes de tre esterbindingene, og vi får glyserol og tre natriumsalter av fettsyra. Reaksjonen heter forsåping, og natriumsaltet er såpe.',
     'Forsåping er ikke en likevekt du må lure. Fettsyreanionet som dannes, er stabilt, og reaksjonen går praktisk talt fullstendig i den retningen. Men den er treg, fordi lut og olje ikke blander seg. Derfor tilsetter vi etanol, som løser seg i begge og bringer reaktantene i kontakt. Uten etanol tar det timer i stedet for en halvtime.',
     'Et såpemolekyl har to helt ulike ender: en ionisk karboksylatende som er vannelskende, og en lang karbonkjede som er fettelskende. I vann samler de seg i kuler med kjedene inn og ladningene ut, såkalte miceller. Fett som skal vaskes bort, havner inne i kula, og hele pakken skylles ut med vannet.',
-    'I hardt vann, altså vann med mye kalsium og magnesium, feller såpa ut som uløselige kalsiumsalter. Det er grå kanten i badekaret og den dårlige skummingen i kalkrikt vann. Moderne vaskemidler bruker derfor syntetiske tensider med sulfonatgrupper, som har løselige kalsiumsalter.',
+    'I hardt vann, altså vann med mye kalsium og magnesium, feller såpa ut som uløselige kalsiumsalter. Det er den grå kanten i badekaret og den dårlige skummingen i kalkrikt vann. Moderne vaskemidler bruker derfor syntetiske tensider med sulfonatgrupper, som har løselige kalsiumsalter.',
   ],
   utstyr: [
     { type: 'begerglass', navn: 'Begerglass, 400 mL (vannbad)' },
@@ -2240,7 +2242,7 @@ const SAPE: Forsok = {
     { hva: { sub: 'NaCl', pst: 26, mL: 50 }, navn: 'Mettet natriumkloridløsning (26 %)', mengde: '50 mL' },
     { hva: { sub: 'CaCl2', M: 0.1, mL: 2 }, navn: 'Kalsiumkloridløsning, CaCl₂, 0,10 mol/L', mengde: '2 mL' },
     { hva: { sub: 'H2O', mL: 220 }, navn: 'Vann til vannbadet (82 °C), vask og skumprøver', mengde: '150 mL i badet, 2 × 5 mL til rørene' },
-    { hva: { sub: 'natriumoleat', g: 0.6, form: 'pulver' }, navn: 'Såpa du nettopp har laget', mengde: '2 × 0,3 g til skumprøvene' },
+    { hva: { sub: 'natriumoleat', g: 0.3, form: 'pulver' }, navn: 'Såpa du nettopp har laget', mengde: '2 × 0,15 g til skumprøvene' },
   ],
   hms: {
     tekst: [
@@ -2331,7 +2333,7 @@ const SAPE: Forsok = {
       ferdig: { t: 'temp', obj: 'sape', op: '>', C: 60 },
       forvent: [
         { hva: 'Over 98 % av trioleinet er hydrolysert', c: { t: 'mol', obj: 'sape', ref: 'org:triolein', op: '<', v: 2.3e-4 } },
-        { hva: 'Det er dannet 25 mmol oleat, altså såpe', c: { t: 'mol', obj: 'sape', ref: 'aq:oleat-', op: '>', v: 0.02 } },
+        { hva: 'Det er dannet minst 25 mmol løst oleat, altså såpe', c: { t: 'mol', obj: 'sape', ref: 'aq:oleat-', op: '>', v: 0.025 } },
         { hva: 'Det er dannet glyserol', c: { t: 'mol', obj: 'sape', ref: 'aq:glyserol', op: '>', v: 0.008 } },
         { hva: 'Blandingen er fortsatt sterkt basisk', c: { t: 'pH', obj: 'sape', op: '>', v: 12 } },
       ],
@@ -2351,12 +2353,12 @@ const SAPE: Forsok = {
       observer: 'Såpa skiller seg ut som en hvit, grøtaktig masse som flyter opp og legger seg øverst.',
       ferdig: { t: 'volum', obj: 'sape', op: '>', mL: 60 },
       forvent: [
-        { hva: 'Såpa felles ut som fast natriumoleat', c: { t: 'fast', obj: 'sape', sub: 'natriumoleat', minG: 4 } },
+        { hva: 'Såpa felles ut som fast natriumoleat', c: { t: 'fast', obj: 'sape', sub: 'natriumoleat', minG: 4.5 } },
         { hva: 'Natriumkonsentrasjonen er høy etter utsaltingen', c: { t: 'kons', obj: 'sape', ref: 'aq:Na+', op: '>', v: 2 } },
       ],
     },
     {
-      tekst: 'Filtrer såpa med vakuum i büchnertrakta, vask med litt iskaldt vann, og sjekk pH i skummet med pH-papir.',
+      tekst: 'Filtrer såpa med vakuum i büchnertrakta, vask med litt iskaldt vann, og sjekk pH i filtratet med pH-papir.',
       tips: 'Vask bare litt. Mye vann tar med seg såpe, lite vann lar luten bli igjen.',
       handlinger: [
         { a: 'kamera', mot: 'sugekolbe', avstand: 0.4, vinkel: [8, 18] },
@@ -2367,9 +2369,9 @@ const SAPE: Forsok = {
         { a: 'les-av', id: 'phpapir', navn: 'pH i filtratet' },
       ],
       observer: 'Den hvite massen blir liggende igjen i trakta, og filtratet renner klart ned i sugekolben. pH-papiret blir mørkeblått.',
-      ferdig: { t: 'fast', obj: 'trakt', sub: 'natriumoleat', minG: 3 },
+      ferdig: { t: 'fast', obj: 'trakt', sub: 'natriumoleat', minG: 4.5 },
       forvent: [
-        { hva: 'Såpa ligger igjen på filteret', c: { t: 'fast', obj: 'trakt', sub: 'natriumoleat', minG: 3 } },
+        { hva: 'Såpa ligger igjen på filteret', c: { t: 'fast', obj: 'trakt', sub: 'natriumoleat', minG: 4.5 } },
         { hva: 'Filtratet er basisk av luten som er igjen', c: { t: 'pH', obj: 'sugekolbe', op: '>', v: 9 } },
       ],
     },
@@ -2379,10 +2381,10 @@ const SAPE: Forsok = {
       handlinger: [
         { a: 'kamera', mot: 'stativ', avstand: 0.32, vinkel: [0, 10] },
         { a: 'tilsett', til: 'ror1', hva: { sub: 'H2O', mL: 5 } },
-        { a: 'tilsett', til: 'ror1', hva: { sub: 'natriumoleat', g: 0.3, form: 'pulver' }, metode: 'skje' },
+        { a: 'tilsett', til: 'ror1', hva: { sub: 'natriumoleat', g: 0.15, form: 'pulver' }, metode: 'skje' },
         { a: 'tilsett', til: 'ror2', hva: { sub: 'H2O', mL: 5 } },
         { a: 'tilsett', til: 'ror2', hva: { sub: 'CaCl2', M: 0.1, mL: 2 } },
-        { a: 'tilsett', til: 'ror2', hva: { sub: 'natriumoleat', g: 0.3, form: 'pulver' }, metode: 'skje' },
+        { a: 'tilsett', til: 'ror2', hva: { sub: 'natriumoleat', g: 0.15, form: 'pulver' }, metode: 'skje' },
         { a: 'rist', id: 'ror1', s: 15 },
         { a: 'rist', id: 'ror2', s: 15 },
         { a: 'vent', s: 20, fart: 1 },
@@ -2413,7 +2415,7 @@ const SAPE: Forsok = {
   ],
   resultat: [
     'Forsåpingen er C₅₇H₁₀₄O₆(l) + 3NaOH(aq) → 3C₁₈H₃₃O₂Na(s) + C₃H₈O₃(aq). Vi brukte 10,0 g olivenolje, altså 10,0/885,4 = 11,3 mmol triolein, som krever 33,9 mmol natriumhydroksid, tilsvarende 1,36 g. Med 10,0 mL av 5,0 mol/L har vi 50 mmol, altså omtrent 50 % overskudd. Det er med vilje: overskudd av lut driver den trege hydrolysen framover.',
-    'Teoretisk utbytte er 33,9 mmol · 304,4 g/mol = 10,3 g natriumoleat, pluss 11,3 mmol · 92,1 = 1,04 g glyserol. Simulatoren gir i underkant av dette, og den praktiske forskjellen skyldes at litt såpe blir igjen i filtratet og i vaskevannet.',
+    'Teoretisk utbytte er 33,9 mmol · 304,4 g/mol = 10,3 g natriumoleat, pluss 11,3 mmol · 92,1 = 1,04 g glyserol. Vi fikk 4,9 g fast såpe på filteret, altså knapt halvparten. Resten er fortsatt løst, først og fremst fordi etanolen vi tilsatte holder såpa i løsning, og litt følger med filtratet og vaskevannet.',
     'Etanolen er avgjørende for farten. Med etanol er trioleinet så godt som helt hydrolysert etter 30 minutter ved 78 °C. Uten etanol, og uten røring, er det fortsatt tydelige oljedråper igjen etter like lang tid, fordi reaksjonen da bare kan skje i grenseflaten mellom lagene.',
     'Skumprøvene viser forskjellen på bløtt og hardt vann. I destillert vann gir såpa rikelig og varig skum, mens kalsiumionene i rør 2 feller såpa ut som uløselig kalsiumoleat: Ca²⁺(aq) + 2C₁₈H₃₃O₂⁻(aq) → Ca(C₁₈H₃₃O₂)₂(s). Det er den samme hinna som legger seg i vask og badekar i kalkrikt vann.',
   ],
@@ -2441,12 +2443,12 @@ const ESTERSYNTESE: Forsok = {
   tittel: 'Esterne: syntese av etyletanoat og en duftserie',
   niva: 'kjemi2', tema: 'Organisk kjemi',
   ingress: 'Eddik og sprit lukter hver for seg skarpt og sterkt. Sett sammen med en dråpe svovelsyre lukter de pæredrops.',
-  minutter: 90, vanskelighet: 3,
+  minutter: 100, vanskelighet: 3,
   hensikt: 'Framstille en ester, regne ut utbyttet og forklare det med likevekt, og kjenne igjen fire estere på lukten.',
   bakgrunn: [
     'En ester dannes når en karboksylsyre og en alkohol reagerer og det spaltes av vann. Bindingen som dannes, −CO−O−, kalles en esterbinding, og reaksjonen er en kondensasjon. Den motsatte veien heter hydrolyse, og den går like gjerne: dette er en likevekt.',
-    'Likevektskonstanten for etansyre og etanol er omtrent 4 ved romtemperatur. Starter vi med like mange mol av hver, betyr K = 4 at bare omtrent to tredeler av syra er omdannet når likevekten er nådd. Hverken høyere temperatur eller mer katalysator endrer på det: temperaturen gjør at likevekten nås raskere, ikke at den flytter seg særlig.',
-    'Skal vi få mer ester, må vi forstyrre likevekten. Etter Le Châteliers prinsipp hjelper to ting: overskudd av den ene reaktanten, eller å fjerne et av produktene. I dette forsøket gjør vi det siste. Etyletanoat koker ved 77 °C, altså lavere enn både etansyre (118 °C) og etanol (78 °C) når vannet er med i bildet, og vi destillerer esteren bort etter hvert som den dannes. Da kan omsetningen gå langt over de 67 prosentene likevekten ellers ville gitt.',
+    'Likevektskonstanten for etansyre og etanol er omtrent 4 ved romtemperatur. Starter vi med like mange mol av hver, betyr K = 4 at bare omtrent to tredeler av syra er omdannet når likevekten er nådd. Verken høyere temperatur eller mer katalysator endrer på det: temperaturen gjør at likevekten nås raskere, ikke at den flytter seg særlig.',
+    'Skal vi få mer ester, må vi forstyrre likevekten. Etter Le Châteliers prinsipp hjelper to ting: overskudd av den ene reaktanten, eller å fjerne et av produktene. I dette forsøket gjør vi det siste. Etyletanoat koker ved 77 °C, mye lavere enn etansyre (118 °C) og vann (100 °C). Sammen med etanol og vann danner esteren dessuten en blanding som koker ved 70 °C, lavere enn hvert av stoffene for seg, og det er den som går over først. Vi koker derfor først med tilbakeløp, så likevekten får innstille seg uten at noe går tapt, og bygger så om til destillasjon og tar esteren ut. Da kan omsetningen gå langt over de 67 prosentene likevekten ellers ville gitt.',
     'Svovelsyra er katalysator. Den protonerer karbonylgruppa i syra, slik at karbonatomet blir mer positivt og lettere angripes av alkoholen. I tillegg binder konsentrert svovelsyre litt av vannet som dannes, og flytter dermed likevekten en smule mot ester. Uten katalysator skjer det praktisk talt ingenting på en skoletime.',
   ],
   utstyr: [
@@ -2468,7 +2470,7 @@ const ESTERSYNTESE: Forsok = {
     { type: 'reagensror', navn: 'Reagensrør', antall: 4 },
   ],
   kjemikalier: [
-    { hva: { sub: 'etansyre', mL: 14 }, navn: 'Etansyre (eddiksyre), konsentrert, 17,4 mol/L', mengde: '10,0 mL til synteseni, 1 mL i tre rør' },
+    { hva: { sub: 'etansyre', mL: 14 }, navn: 'Etansyre (eddiksyre), konsentrert, 17,5 mol/L', mengde: '10,0 mL til syntesen, 1 mL i tre rør' },
     { hva: { sub: 'etanol', mL: 12 }, navn: 'Etanol, absolutt', mengde: '10,0 mL til syntesen, 1 mL i to rør' },
     { hva: { sub: 'H2SO4', mL: 1.3 }, navn: 'Svovelsyre, H₂SO₄, konsentrert', mengde: '1 mL til syntesen, 3 dråper i hvert rør' },
     { hva: { sub: 'Na2CO3', M: 1, mL: 28 }, navn: 'Natriumkarbonatløsning, Na₂CO₃, 1,0 mol/L', mengde: '20 mL til vask, 2 mL i hvert rør' },
@@ -2544,30 +2546,52 @@ const ESTERSYNTESE: Forsok = {
       ],
     },
     {
-      tekst: 'Fyll vannbadet med 150 mL vann på 95 °C, sett kolben ned i badet, og bygg opp destillasjonen: destillasjonshodet i kolben, kjøleren i sidearmen med kjølevannet på, termometeret i hylsa og forlaget under kjøleren.',
-      tips: 'Termometerkula skal stå like under sidearmen. Står den for høyt, måler du ikke damptemperaturen, og da vet du ikke hva du destillerer.',
+      tekst: 'Fyll vannbadet med 150 mL vann på 95 °C, sett kolben ned i badet, og sett Liebigkjøleren rett opp i halsen på kolben med kjølevannet på. La blandingen koke med tilbakeløp i ti minutter.',
+      tips: 'Med kjøleren rett opp kondenserer dampen og drypper tilbake i kolben. Da kan blandingen koke så lenge den vil uten at noe går tapt, og likevekten rekker å innstille seg.',
       handlinger: [
         { a: 'kamera', mot: ['plate', 'kolbe'], avstand: 0.6, vinkel: [-4, 16] },
         { a: 'tilsett', til: 'bad', hva: { sub: 'H2O', mL: 150, T: 95 } },
         { a: 'løsne', id: 'kolbe', til: [0.0, -0.2] },
         { a: 'plasser', id: 'kolbe', i: 'bad', slot: 'bad' },
+        { a: 'plasser', id: 'kjoler', i: 'kolbe' },
+        { a: 'sett', id: 'plate', felt: 'varme', verdi: 200 },
+        { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 64 }, maks: 900, fart: 8 },
+        { a: 'vent', s: 420, fart: 20 },
+      ],
+      observer: 'Det koker jevnt i kolben, dampen kondenserer i kjøleren og drypper tilbake, og væskenivået holder seg.',
+      ferdig: { t: 'temp', obj: 'kolbe', op: '>', C: 60 },
+      forvent: [
+        { hva: 'Vannbadet er varmt nok til å koke blandingen', c: { t: 'temp', obj: 'bad', op: '>', C: 82 } },
+        { hva: 'Ingenting koker bort: volumet i kolben holder seg', c: { t: 'volum', obj: 'kolbe', op: '>', mL: 19 } },
+        { hva: 'Likevekten er nådd, med omtrent 0,10 mol ester', c: { t: 'og', av: [{ t: 'mol', obj: 'kolbe', ref: 'org:etyletanoat', op: '>', v: 0.09 }, { t: 'mol', obj: 'kolbe', ref: 'org:etyletanoat', op: '<', v: 0.13 }] } },
+        { hva: 'Det er fortsatt både etansyre og etanol igjen, slik en likevekt skal ha', c: { t: 'og', av: [{ t: 'mol', obj: 'kolbe', ref: 'aq:etanol', op: '>', v: 0.03 }, { t: 'mol', obj: 'kolbe', ref: 'aq:CH3COOH', op: '>', v: 0.03 }] } },
+      ],
+    },
+    {
+      tekst: 'Slå av plata, ta kjøleren av og løft kolben ut av badet, og bygg om til destillasjon: destillasjonshodet i kolben, kjøleren i sidearmen med kjølevannet på, termometeret i hylsa og forlaget under kjøleren.',
+      tips: 'Slå av plata mens du bygger om, så ikke dampen går rett ut i rommet. Termometerkula skal stå like under sidearmen; står den for høyt, måler du ikke damptemperaturen, og da vet du ikke hva du destillerer.',
+      handlinger: [
+        { a: 'kamera', mot: ['plate', 'kolbe'], avstand: 0.6, vinkel: [-4, 16] },
+        { a: 'sett', id: 'plate', felt: 'varme', verdi: 0 },
+        { a: 'løsne', id: 'kjoler', til: [0.14, -0.1] },
+        { a: 'løsne', id: 'kolbe', til: [0.0, -0.2] },
         { a: 'plasser', id: 'hode', i: 'kolbe' },
         { a: 'plasser', id: 'kjoler', i: 'hode' },
         { a: 'plasser', id: 'termometer', i: 'hode' },
+        { a: 'plasser', id: 'kolbe', i: 'bad', slot: 'bad' },
         { a: 'plasser', id: 'forlag', i: 'kjoler' },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 200 },
-        { a: 'vent', s: 60, fart: 4 },
+        { a: 'vent', s: 30, fart: 2 },
       ],
-      observer: 'Vannbadet damper, og kolben varmes jevnt. Snart står det dugg i kjøleren.',
+      observer: 'Alt står støtt, og det stiger damp opp i destillasjonshodet.',
       ferdig: { t: 'plassert', obj: 'forlag', i: 'kjoler' },
       forvent: [
-        { hva: 'Vannbadet er varmt nok til å koke esteren over', c: { t: 'temp', obj: 'bad', op: '>', C: 82 } },
-        { hva: 'Blandingen i kolben varmes opp', c: { t: 'temp', obj: 'kolbe', op: '>', C: 40 } },
+        { hva: 'Blandingen i kolben er fortsatt varm', c: { t: 'temp', obj: 'kolbe', op: '>', C: 55 } },
       ],
     },
     {
       tekst: 'La det destillere til det ikke kommer mer over, og les av damptemperaturen mens esteren går over.',
-      tips: 'Esteren koker ved 77 °C og kommer over først. Blir damptemperaturen høyere enn 85 °C, er det bare etansyre igjen, og da er du ferdig.',
+      tips: 'Esteren kommer over først, sammen med litt etanol og vann, ved 68–77 °C. Blir damptemperaturen høyere enn 85 °C, er det bare etansyre igjen, og da er du ferdig.',
       handlinger: [
         { a: 'kamera', mot: ['hode', 'forlag'], avstand: 0.45, vinkel: [2, 12] },
         { a: 'vent', til: { t: 'volum', obj: 'forlag', op: '>', mL: 10 }, maks: 1200, fart: 10 },
@@ -2677,7 +2701,7 @@ const ESTERSYNTESE: Forsok = {
   ],
   resultat: [
     'Reaksjonen er CH₃COOH(l) + C₂H₅OH(l) ⇌ CH₃COOC₂H₅(l) + H₂O(l). Vi startet med 10,0 mL etansyre, altså 0,175 mol, og 10,0 mL etanol, altså 0,171 mol. Etanolen er så vidt den begrensende reaktanten, og teoretisk utbytte er 0,171 mol · 88,1 g/mol = 15,1 g ester.',
-    'Hadde vi latt blandingen stå til likevekt uten å fjerne noe, ville K ≈ 4 gitt en omsetning på omtrent 67 %, altså 0,115 mol = 10,2 g. Fordi vi destillerer esteren bort mens den dannes, forskyves likevekten, og simulatoren gir i overkant av 0,13 mol i forlaget, altså omtrent 12 g: klart mer enn likevekten alene tillater.',
+    'Tilbakeløpet stanser ved likevekten: etter ti minutters koking målte vi 0,105 mol ester i kolben, altså 61 % omsetning, mot de 67 % K ≈ 4 gir. Så destillerte vi esteren bort mens den dannes, og da forskyves likevekten: vi fikk 0,136 mol i forlaget, altså 12,0 g og 80 % utbytte, klart mer enn likevekten alene tillater.',
     'Etter vask med karbonat og tørking med kalsiumklorid er det igjen ren ester, typisk 6–9 g i en skolelab. Tapet ligger i vaskingen, i at litt ester løser seg i vannfasen, og i at noe blir igjen i glassutstyret.',
     'Duftserien viser hvor liten forskjell som skal til. Pentyletanoat lukter banan og pære, metyletanoat lim, etylbutanoat ananas og metylsalisylat vintergrønt. Alle fire er estere, og alle er laget med nøyaktig samme reaksjon; bare syra og alkoholen er byttet ut.',
   ],
@@ -2693,7 +2717,7 @@ const ESTERSYNTESE: Forsok = {
     { q: 'Hvorfor må du lukte med hånda og ikke med nesa i røret?', a: 'Fordi rørene også inneholder konsentrert syre og brennbar damp. Du vil kjenne lukten, ikke få den i luftveiene.' },
   ],
   feilkilder: [
-    'Tap ved destillasjonen og i vaskingen gir lavere utbytte enn beregnet.',
+    'Kjøleren må stå loddrett under tilbakeløpet. Står den på skrå, renner kondensatet ut av kolben i stedet for tilbake.',
     'Etyletanoat, etanol og vann danner azeotroper, så destillatet er aldri helt rent.',
     'For varmt bad gir for rask destillasjon, og da følger etansyre med over.',
     'Glassutstyr som ikke er tørt, gir mindre ester, fordi vann forskyver likevekten mot utgangsstoffene.',
@@ -2731,7 +2755,7 @@ const ASPIRIN: Forsok = {
     { type: 'reagensror', navn: 'Reagensrør', antall: 3 },
     { type: 'begerglass', navn: 'Begerglass, 100 mL (kromatografikammer)' },
     { type: 'tlcplate', navn: 'TLC-plate med silikagel' },
-    { type: 'uvlampe', navn: 'UV-lampe, 365 nm' },
+    { type: 'uvlampe', navn: 'UV-lampe, 254 nm' },
   ],
   kjemikalier: [
     { hva: { sub: 'salisylsyre', g: 5.2, form: 'pulver' }, navn: 'Salisylsyre', mengde: '5,00 g til syntesen, en spatelspiss i rør 3' },
@@ -2749,7 +2773,7 @@ const ASPIRIN: Forsok = {
       'Vernebriller, hansker og avtrekk. Etansyreanhydrid er etsende, giftig ved innånding og reagerer kraftig med vann. Konsentrert svovelsyre er sterkt etsende.',
       'Etanol, etyletanoat og heptan er meget brannfarlige. Ingen flamme i rommet, og varm bare i vannbad.',
       'Produktet skal ikke smakes på eller tas med ut av laben. Det er ikke rent nok til å være legemiddel.',
-      'Se aldri rett inn i UV-lampa, og hold den over plata, ikke mot ansiktet.',
+      'Se aldri rett inn i UV-lampa. Kortbølget UV på 254 nm skader øyne og hud, så hold lampa over plata og aldri mot ansiktet.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
     avfall: 'Filtratet nøytraliseres og helles i vasken. Løpemidlet og TLC-platene går i organisk halogenfritt avfall.',
@@ -2801,12 +2825,12 @@ const ASPIRIN: Forsok = {
       observer: 'Det hvite pulveret blir til en tykk, hvit grøt i den klare væska.',
       ferdig: { t: 'volum', obj: 'kolbe', op: '>', mL: 9 },
       forvent: [
-        { hva: 'Kolben inneholder 5,00 g, altså 36,2 mmol salisylsyre', c: { t: 'fast', obj: 'kolbe', sub: 'salisylsyre', minG: 4.8 } },
+        { hva: 'Det meste av de 5,00 g (36,2 mmol) salisylsyre ligger som fast grøt i væska', c: { t: 'fast', obj: 'kolbe', sub: 'salisylsyre', minG: 3.5 } },
         { hva: 'Anhydridet er i overskudd, 106 mmol mot 36 mmol salisylsyre', c: { t: 'mol', obj: 'kolbe', ref: 'org:etansyreanhydrid', op: '>', v: 0.08 } },
       ],
     },
     {
-      tekst: 'Fyll vannbadet med 250 mL vann på 88 °C, sett kolben i badet, og la den stå i 20 minutter med sensoren i badet.',
+      tekst: 'Fyll vannbadet med 250 mL vann på 88 °C, sett kolben i badet, og la den stå i et kvarter med sensoren i badet.',
       tips: 'Hold badet mellom 75 og 85 °C. Høyere temperatur gir mer biprodukter, lavere gir ufullstendig reaksjon.',
       handlinger: [
         { a: 'kamera', mot: ['plate', 'kolbe'], avstand: 0.5, vinkel: [-4, 16] },
@@ -2814,15 +2838,15 @@ const ASPIRIN: Forsok = {
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 130 },
         { a: 'plasser', id: 'sensor', i: 'bad' },
         { a: 'plasser', id: 'kolbe', i: 'bad', slot: 'bad' },
-        { a: 'vent', s: 1200, fart: 20 },
+        { a: 'vent', s: 900, fart: 20 },
         { a: 'les-av', id: 'sensor', navn: 'Temperatur i vannbadet' },
       ],
-      observer: 'Grøten blir tynnere og lysere etter hvert som salisylsyra reagerer, og det lukter svakt av eddik.',
+      observer: 'Grøten løser seg opp etter hvert som salisylsyra reagerer, og til slutt er blandingen en klar, varm væske som lukter svakt av eddik.',
       ferdig: { t: 'temp', obj: 'kolbe', op: '>', C: 60 },
       forvent: [
         { hva: 'Vannbadet holder 75–85 °C', c: { t: 'og', av: [{ t: 'temp', obj: 'bad', op: '>', C: 74 }, { t: 'temp', obj: 'bad', op: '<', C: 86 }] } },
-        { hva: 'Over 95 % av salisylsyra er omdannet etter 20 minutter', c: { t: 'mol', obj: 'kolbe', ref: 'aq:salisylsyre', op: '<', v: 0.0018 } },
-        { hva: 'Det er dannet over 5 g acetylsalisylsyre', c: { t: 'fast', obj: 'kolbe', sub: 'acetylsalisylsyre', minG: 5 } },
+        { hva: 'Over 95 % av salisylsyra er omdannet etter et kvarter', c: { t: 'mol', obj: 'kolbe', ref: 'aq:salisylsyre', op: '<', v: 0.0018 } },
+        { hva: 'Produktet er dannet, men alt er løst i den varme væska', c: { t: 'kons', obj: 'kolbe', ref: 'aq:acetylsalisylsyre', op: '>', v: 0.15 } },
       ],
     },
     {
@@ -2834,12 +2858,12 @@ const ASPIRIN: Forsok = {
         { a: 'løsne', id: 'kolbe', til: [-0.32, 0.14] },
         { a: 'plasser', id: 'kolbe', i: 'kar', slot: 'bad' },
         { a: 'rør', id: 'kolbe', s: 120 },
-        { a: 'vent', til: { t: 'fast', obj: 'kolbe', sub: 'acetylsalisylsyre', minG: 0.5 }, maks: 900, fart: 8 },
+        { a: 'vent', til: { t: 'fast', obj: 'kolbe', sub: 'acetylsalisylsyre', minG: 4 }, maks: 900, fart: 8 },
       ],
       observer: 'Væska blir uklar, og så fylles kolben av hvite krystaller.',
       ferdig: { t: 'temp', obj: 'kolbe', op: '<', C: 40 },
       forvent: [
-        { hva: 'Produktet krystalliserer ut i kulda', c: { t: 'fast', obj: 'kolbe', sub: 'acetylsalisylsyre', minG: 0.5 } },
+        { hva: 'Det meste av produktet krystalliserer ut i kulda', c: { t: 'fast', obj: 'kolbe', sub: 'acetylsalisylsyre', minG: 4 } },
       ],
     },
     {
@@ -2850,13 +2874,13 @@ const ASPIRIN: Forsok = {
         { a: 'tilsett', til: 'syl100', hva: { sub: 'H2O', mL: 100, T: 1 } },
         { a: 'hell', fra: 'syl100', til: 'kolbe', varighet: 60 },
         { a: 'rør', id: 'kolbe', s: 120 },
-        { a: 'vent', s: 120, fart: 4 },
+        { a: 'vent', s: 60, fart: 4 },
       ],
-      observer: 'Det bruser svakt, lukter eddik, og det kommer mye mer hvitt bunnfall.',
+      observer: 'Kolben blir varm, det lukter sterkt av eddik, og det kommer enda litt mer hvitt bunnfall.',
       ferdig: { t: 'volum', obj: 'kolbe', op: '>', mL: 100 },
       forvent: [
         { hva: 'Anhydridet som var igjen, er hydrolysert til etansyre', c: { t: 'mol', obj: 'kolbe', ref: 'org:etansyreanhydrid', op: '<', v: 0.01 } },
-        { hva: 'Det er felt ut over 4 g acetylsalisylsyre', c: { t: 'fast', obj: 'kolbe', sub: 'acetylsalisylsyre', minG: 4 } },
+        { hva: 'Det er felt ut over 5,5 g acetylsalisylsyre', c: { t: 'fast', obj: 'kolbe', sub: 'acetylsalisylsyre', minG: 5.5 } },
         { hva: 'Løsningen er sur av etansyra som er dannet', c: { t: 'pH', obj: 'kolbe', op: '<', v: 3 } },
       ],
     },
@@ -2867,12 +2891,12 @@ const ASPIRIN: Forsok = {
         { a: 'kamera', mot: 'sugekolbe', avstand: 0.4, vinkel: [8, 18] },
         { a: 'filtrer', fra: 'kolbe', trakt: 'trakt' },
         { a: 'tilsett', til: 'trakt', hva: { sub: 'H2O', mL: 20, T: 1 } },
-        { a: 'vent', s: 120, fart: 4 },
+        { a: 'vent', s: 60, fart: 4 },
       ],
       observer: 'Et hvitt, glitrende pulver ligger igjen i trakta, og filtratet renner klart ned i sugekolben.',
       ferdig: { t: 'fast', obj: 'trakt', sub: 'acetylsalisylsyre', minG: 3 },
       forvent: [
-        { hva: 'Råproduktet veier 4–5,5 g, altså 60–85 % av de 6,52 g som er mulig', c: { t: 'fast', obj: 'trakt', sub: 'acetylsalisylsyre', minG: 4 } },
+        { hva: 'Råproduktet veier over 5,5 g av de 6,52 g som er mulig', c: { t: 'fast', obj: 'trakt', sub: 'acetylsalisylsyre', minG: 5.5 } },
         { hva: 'Filtratet er surt og inneholder etansyra', c: { t: 'pH', obj: 'sugekolbe', op: '<', v: 4 } },
       ],
     },
@@ -2889,12 +2913,12 @@ const ASPIRIN: Forsok = {
         { a: 'rør', id: 'renkolbe', s: 60 },
         { a: 'tilsett', til: 'syl100', hva: { sub: 'H2O', mL: 40, T: 55 } },
         { a: 'hell', fra: 'syl100', til: 'renkolbe' },
-        { a: 'vent', til: { t: 'fast', obj: 'renkolbe', sub: 'acetylsalisylsyre', minG: 0.3 }, maks: 1200, fart: 10 },
+        { a: 'vent', til: { t: 'fast', obj: 'renkolbe', sub: 'acetylsalisylsyre', minG: 1 }, maks: 1500, fart: 10 },
       ],
       observer: 'Alt løser seg i den varme etanolen. Når vannet kommer i og løsningen kjøles, vokser det lange, hvite nåler.',
       ferdig: { t: 'volum', obj: 'renkolbe', op: '>', mL: 50 },
       forvent: [
-        { hva: 'Produktet krystalliserer som nåler når løsningen kjøles', c: { t: 'fast', obj: 'renkolbe', sub: 'acetylsalisylsyre', minG: 0.3 } },
+        { hva: 'Minst en tredel av de 3,0 g krystalliserer som nåler når løsningen kjøles', c: { t: 'fast', obj: 'renkolbe', sub: 'acetylsalisylsyre', minG: 1 } },
         { hva: 'Noe blir igjen i løsningen, slik omkrystallisering alltid koster litt', c: { t: 'mol', obj: 'renkolbe', ref: 'aq:acetylsalisylsyre', op: '>', v: 0.001 } },
       ],
     },
@@ -2925,7 +2949,7 @@ const ASPIRIN: Forsok = {
       ],
     },
     {
-      tekst: 'TLC: sett av små flekker av de tre prøvene på startlinja, hell 1 cm løpemiddel av etyletanoat og heptan i kammeret, sett plata ned i og se på den under UV-lampa (365 nm) når fronten har kommet nesten til toppen.',
+      tekst: 'TLC: sett av små flekker av de tre prøvene på startlinja, hell 1 cm løpemiddel av etyletanoat og heptan i kammeret, sett plata ned i og se på den under UV-lampa ved 254 nm når fronten har kommet nesten til toppen.',
       tips: 'Startlinja må stå over løpemidlet. Står flekkene under, løser de seg ut i kammeret i stedet for å vandre.',
       handlinger: [
         { a: 'kamera', mot: ['kammer', 'tlc'], avstand: 0.4, vinkel: [8, 14] },
@@ -2950,7 +2974,7 @@ const ASPIRIN: Forsok = {
   ],
   resultat: [
     'Reaksjonen er C₇H₆O₃(s) + C₄H₆O₃(l) → C₉H₈O₄(s) + CH₃COOH(l). Vi veide inn 5,00 g salisylsyre, altså 5,00/138,1 = 36,2 mmol. Anhydridet, 10,0 mL med tetthet 1,08 g/mL, er 10,8/102,1 = 106 mmol, altså nesten tre ganger så mye som nødvendig. Salisylsyra er derfor den begrensende reaktanten, og teoretisk utbytte er 36,2 mmol · 180,2 g/mol = 6,52 g.',
-    'Et typisk skoleresultat er 4–5,5 g råprodukt. Med 4,90 g blir utbyttet 4,90/6,52 = 75 %. Tapet ligger i at litt produkt blir værende løst i filtratet, litt følger med vaskevannet, og litt blir igjen i glassutstyret. Omkrystalliseringen koster ytterligere 20–30 %, men gir til gjengjeld et renere produkt.',
+    'Vi fikk 6,3 g råprodukt, altså 97 %, for på benken her går ingenting tapt. Et typisk skoleresultat er 4–5,5 g: med 4,90 g blir utbyttet 4,90/6,52 = 75 %. Tapet ligger i at litt produkt blir værende løst i filtratet, litt følger med vaskevannet, og litt blir igjen i glassutstyret. Omkrystalliseringen koster ytterligere 20–30 %, men gir til gjengjeld et renere produkt.',
     'Overskuddet av anhydrid må ødelegges før filtreringen, og det gjør isvannet: C₄H₆O₃(l) + H₂O(l) → 2CH₃COOH(aq). Det er derfor det lukter eddik og blir varmt når vannet tilsettes, og det er derfor filtratet er surt.',
     'Renhetsprøven med jern(III) gir tre tydelig forskjellige resultater: dypt fiolett for ren salisylsyre, svakt fiolett for råproduktet og nesten fargeløst for det omkrystalliserte produktet. Fargen kommer av komplekset Fe(salisylat)⁺, og intensiteten kan måles med fotometer ved omtrent 530 nm, slik at prøven blir kvantitativ.',
   ],

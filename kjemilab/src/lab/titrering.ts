@@ -82,6 +82,7 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
   const magnet = () => w.rt(k.id).ror > 0;
   const sidenNa = () => side(maling(w, a.til, k, k.mix));
   let sisteSide = sidenNa(), passert = false;
+  let kort = false; // fargen viste seg å være forbigående, så det trengs en dråpe til
   let sistDrape = 0, holdt = 0, sistLogg = 0, etter = 0;
   act.data = { fase: 'raskt', mL: 0, endepunkt: null, kolbe: k.id };
   b.state.auto = true; // kranen styres herfra, ikke av draKraner
@@ -98,10 +99,11 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
     // Omslaget kan være passert uten at fargen var innom vinduet. Da er denne dråpen endepunktet.
     const s = sidenNa();
     if (s !== 0) { if (sisteSide !== 0 && s !== sisteSide) passert = true; if (!passert) sisteSide = s; else if (s === sisteSide) passert = false; }
-    if ((oppfylt(w, a.til) || (passert && kanProve)) && (!sok || (sok.ferdig && (sok.funnet === null || igjen < 0.06)))) {
+    if (!kort && (oppfylt(w, a.til) || (passert && kanProve)) && (!sok || (sok.ferdig && (sok.funnet === null || igjen < 0.06)))) {
       settKran(b, 0); r.strom = 0; d.fase = 'venter';
       holdt += dt;
       if (holdt < 2.5) return false;
+      if (sok && !passert && !varer(w, a.til, k)) { kort = true; holdt = 0; return false; }
       return ferdig(w, b, k, V, start, act);
     }
     holdt = 0;
@@ -121,7 +123,7 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
     const pause = kanProve ? 1.1 : 1.6;
     settKran(b, 0.04);
     if (w.t - sistDrape < pause) return false;
-    sistDrape = w.t;
+    sistDrape = w.t; kort = false;
     // Løsningen tar opp litt CO₂ underveis, så kolben er ikke helt lik kopien. De siste brøkdelene av en dråpe velges derfor ut fra kolben slik den er nå.
     const naer = !!sok && igjen < 0.03;
     if (naer) { etter += 0.01; if (etter > 0.6) { settKran(b, 0); throw new Avbrudd(`Tilsatte ${tall(V, 2)} mL. Omslaget var ikke tydelig nok til å stoppe på.`); } }
@@ -140,6 +142,12 @@ function forsiktig(w: World, c: Cond, k: Beholder, b: Beholder, fra: number): nu
     if (oppfylt(w, c, { mix: { [k.id]: m } }) || s === 0 || fra === 0 || s === fra) return v;
   }
   return 0.0005;
+}
+/** Står omslaget i 15 s? En treg reaksjon kan bruke opp overskuddet etter at fargen har slått om. */
+function varer(w: World, c: Cond, k: Beholder): boolean {
+  const env = { ...w.miljo(k.id), stir: 0.8, tent: false }, m = k.mix.clone();
+  for (let i = 0; i < 6; i++) { m.step(2.5, env); if (!oppfylt(w, c, { mix: { [k.id]: m } })) return false; }
+  return true;
 }
 function settKran(b: LabObject, q: number): void { b.state.kran = q <= 0 ? 0 : Math.min(1, Math.pow(q / 2.2, 1 / 1.6)); }
 

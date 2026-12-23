@@ -2,6 +2,7 @@
 import { hexToLinear, linearToHex, linearToSrgb } from '../chem/spectra.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import type { LiquidLayerVisual, RGB, VesselVisual } from '../chem/types.ts';
+import { substance } from '../chem/registry.ts';
 import { finnUtstyr } from './catalog.ts';
 import { avles } from './instruments.ts';
 import type { Cond, ObjId } from './types.ts';
@@ -68,6 +69,7 @@ export function oppfylt(w: World, c: Cond, v: TestValg = {}): boolean {
     case 'volum': {
       const o = w.objekt(c.obj);
       if (o && (o.type === 'gassproyte' || o.state.invertert)) return op(w.reading(c.obj)?.verdi, c.op, c.mL); // oppsamlet gass
+      if (o?.type === 'alkoholbrenner') return op((o.state.brenselG ?? 0) / (substance.get(o.state.brensel)?.tetthet ?? 0.8), c.op, c.mL);
       return op(mix(c.obj)?.volume, c.op, c.mL);
     }
     case 'farge': {

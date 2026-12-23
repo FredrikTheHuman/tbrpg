@@ -34,6 +34,8 @@ export const AQ_SPECIES_ORGANISK: AqSpeciesDef[] = [
   { id: 'malonat-2', navn: 'malonation', stoich: { malonsyre: 1, 'H+': -2 }, logK: -8.55, dH: -5, lambda0: 127 },
   { id: 'Hjodmalonat-', navn: 'hydrogenjodmalonation', stoich: { jodmalonsyre: 1, 'H+': -1 }, logK: -2.2, dH: 0, lambda0: 33 },
   { id: 'Hadipat-', navn: 'hydrogenadipation', stoich: { 'adipat-2': 1, 'H+': 1 }, logK: 5.412, dH: 2, lambda0: 30 },
+  { id: 'Hsebasat-', navn: 'hydrogendekandioation', stoich: { 'sebasat-2': 1, 'H+': 1 }, logK: 5.45, dH: 2, lambda0: 27 },
+  { id: 'dekandisyre', navn: 'dekandisyre', stoich: { 'sebasat-2': 1, 'H+': 2 }, logK: 10.17, dH: 2 },
   { id: 'heksandisyre', navn: 'heksandisyre', stoich: { 'adipat-2': 1, 'H+': 2 }, logK: 9.83, dH: 2 },
   { id: 'benzosyre', navn: 'benzosyre', stoich: { 'C6H5COO-': 1, 'H+': 1 }, logK: 4.202, dH: -0.46, kow: 20 },
   { id: 'Hsalisylat-', navn: 'salisylation', stoich: { 'salisylat-2': 1, 'H+': 1 }, logK: 13.7, dH: -35.8, lambda0: 36 },

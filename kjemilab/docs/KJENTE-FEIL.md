@@ -19,7 +19,7 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 14. Ikke sett på film: sikring som ryker, nullstilling av utstyr.
 15. Hovedutsnitt dag (rom-03-hovedutsnitt-dag-med-glass.png): glassene har nesten ingen skygge/kontaktskygge på benken og ser litt svevende ut. Benkeplaten er jevngrå uten slitasje eller speiling. Mørk stripe nederst (benkekanten) bør ut av utsnittet.
 16. Rom dag (rom-04): brune, skitne flekker langs kantene på skapdørene i arbeidsbenken (lysmap-lekkasje). Rom skumring (rom-05): vinduet er helt hvitt uten utsikt og for lyst mot rommet; flekker på vegg ved avtrekk og vindu. Punkt 7 er ellers mye bedre.
-17. Skumring (rom-08): speilbildet av flammen på benken er avkuttet, med rett kant og rutemønster. Gjenskinnet fra luminolglasset er pent, men korteste kant er pikselert. En lys, tynn strek på et skap til høyre.
+17. Skumring (rom-08): speilbildet av flammen er rettet (mykt i rom-10-det-blir-skumring-med-flamme.mp4). Gjenstår: gjenskinnet fra luminolglasset er pikselert i kanten, og en lys, tynn strek på et skap til høyre.
 
 ## Meldt av strømkontrollen
 18. Hofmann-apparatet: `src/render/equipment-oppforsel.ts` må bruke `state.byttet` og `state.rorgass`. Nå vises gassen i feil arm når polene er byttet, og Cl₂ vises som O₂.

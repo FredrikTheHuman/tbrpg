@@ -345,7 +345,7 @@ export class Mixture {
   }
   ryddFast(): void {
     const s = this.state.solids;
-    for (let i = s.length - 1; i >= 0; i--) if (!(s[i].mol > 1e-13)) s.splice(i, 1);
+    for (let i = s.length - 1; i >= 0; i--) if (!(s[i].mol > 1e-12)) s.splice(i, 1);
     for (const l of s) if (l.paa && !s.some((q) => q.sub === l.paa)) { delete l.paa; if (l.form === 'belegg') l.form = 'bunnfall'; }
   }
 

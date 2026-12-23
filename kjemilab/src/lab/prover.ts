@@ -116,11 +116,13 @@ function gassprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: Acti
 
 /** Åpne krana på en arm av Hofmann-apparatet og før flisa til tuten. */
 function hofmannprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity): Driver {
-  const glor = !!v.state.glor && !v.state.tent, g = a.arm ?? (glor ? 'O2' : 'H2'), felt = `${g}mL`, navn = g === 'H2' ? 'hydrogen' : 'oksygen';
+  const glor = !!v.state.glor && !v.state.tent, g = a.arm === 'H2' || a.arm === 'O2' ? a.arm : glor ? 'O2' : 'H2', felt = `${g}mL`;
+  // Er polene byttet, står hydrogenet over plusskontakten.
+  const iPluss = (g === 'O2') !== !!i.state.byttet, ror: Record<string, number> = i.state.rorgass?.[iPluss ? 'pluss' : 'minus'] ?? {}, klor = g === 'O2' && (ror.Cl2 ?? 0) > (ror.O2 ?? 0), navn = g === 'H2' ? 'hydrogen' : klor ? 'klor' : 'oksygen';
   if ((i.state[felt] ?? 0) < 1) throw new Avbrudd(`Det er for lite gass i armen med ${navn}. La strømmen gå til det er samlet minst 1 mL.`);
   const m = utstyr(v.type).modell ?? v.type, spiss = anker(m, 'flamme'), grep = anker(m, 'grep'), start = w.worldPose(v.id), INN = 0.8, UT = 3;
   const skaft: Vec3 = Math.hypot(...grep.map((x, k) => x - spiss[k])) > 0.01 ? grep : [spiss[0], spiss[1] + 0.1, spiss[2]];
-  const tut = w.verdenspunkt(i.id, anker('hoffmannapparat', g === 'H2' ? 'ror_h2' : 'ror_o2'));
+  const tut = w.verdenspunkt(i.id, anker('hoffmannapparat', iPluss ? 'ror_o2' : 'ror_h2'));
   act.data = { fase: 'inn', hvor: 'munning', arm: g };
   let vurdert = false;
   return { varighet: INN + UT, holder: [v.id], trengerTid: true, steg: (_dt, x) => {
@@ -128,7 +130,8 @@ function hofmannprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: A
     if (x.t < INN) return false;
     if (!vurdert) {
       vurdert = true; x.data.fase = 'test'; i.state[felt] = 0;
-      if (g === 'O2') {
+      if (klor) { v.state.tent = false; v.state.glor = false; meld(w, act, i, ['test-negativ'], 'Flisa flammer ikke opp. Gassen er gulgrønn og stikkende: Det er klor, ikke oksygen.', { forklaring: 'Med kloridioner i løsningen dannes det klor ved anoden. Test klor med fuktig lakmuspapir, som blekes.' }); }
+      else if (g === 'O2') {
         v.state.tent = true; v.state.glor = false; v.state.kraftig = w.t; w.lyd('fres', i.id, 0.6);
         meld(w, act, i, ['test-oksygen'], glor ? 'Den glødende flisa flammer opp. Gassen er oksygen.' : 'Flammen blusser kraftig opp. Gassen er oksygen.', { forklaring: 'Oksygen dannes ved den positive elektroden, anoden.' });
       } else if (glor) meld(w, act, i, ['test-negativ'], 'Gløden er for kald til å tenne hydrogenet. Bruk en brennende flis.');
@@ -172,20 +175,22 @@ function papir(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity
   const iVaeske = a.hvor !== 'munning', s = a.s ?? 1.5, INN = 0.7, start = w.worldPose(v.id);
   if (iVaeske && i.mix.volume < 0.05) throw new Avbrudd(`Det er ingen væske i ${w.navnB(i)}. Fukt papiret og hold det over åpningen for å teste en gass.`);
   if (w.barn(i.id, 'munn').some((b) => b.type === 'gummipropp')) throw new Avbrudd('Ta ut proppen først.');
-  act.data = { fase: 'inn', hvor: iVaeske ? 'væske' : 'munning' };
+  const arm = i.type !== 'u-ror' ? undefined : a.arm === 'hoyre' ? 'hoyre' : 'venstre', mix = arm && iVaeske ? w.armMix(i, arm) : i.mix;
+  act.data = { fase: 'inn', hvor: iVaeske ? 'væske' : 'munning', ...(arm && { arm }) };
   let gjort = false;
   return { varighet: INN + s + 0.3, holder: [v.id], trengerTid: false, steg: (_dt, x) => {
-    const ap = apning(w, i), y = iVaeske ? w.worldPose(i.id).pos[1] + Math.max(0.004, w.niva(i) - 0.012) : ap.pos[1] + 0.008;
+    const ap = apning(w, i); if (arm) { const q = w.verdenspunkt(i.id, [(arm === 'hoyre' ? 1 : -1) * 0.042, 0, 0]); ap.pos = [q[0], ap.pos[1], q[2]]; }
+    const y = iVaeske ? w.worldPose(i.id).pos[1] + Math.max(0.004, w.niva(i) - 0.012) : ap.pos[1] + 0.008;
     hold(w, v.id, start, gripepose([0, 0, 0], [0, 0.06, 0], [ap.pos[0], y, ap.pos[2]], iVaeske ? [0.1, 1, 0.05] : [1, 0.25, 0.2]), x.t < INN + s ? x.t / INN : 1);
     if (x.t >= INN + 0.3 && !gjort) {
       gjort = true;
       if (iVaeske) {
-        const pH = i.mix.analyse().pH;
+        const pH = mix.analyse().pH;
         if (pH === null) { meld(w, act, i, ['test-indikatorpapir'], 'Papiret skifter ikke farge. Det er ikke vann i væsken, så det dannes ingen ioner som kan gi pH.'); return false; }
-        if (!bleket(w, i, act, v)) svar(w, act, v, i, pH, 'Løsningen');
+        if (!bleket(w, i, act, v, mix)) svar(w, act, v, i, pH, 'Løsningen');
       } else {
         const p = (k: string) => i.mix.conc(`g:${k}`);
-        if (p('Cl2') > 5e-4) { v.state.farge = '#efe8da'; v.state.pH = null; meld(w, act, i, ['test-klor', 'test-indikatorpapir'], 'Det fuktige papiret blekes. Gassen er klor.', { forklaring: 'Klor løser seg i vannet på papiret og danner hypoklorsyre, som ødelegger fargestoffet.' }); return false; }
+        if (p('Cl2') > 2e-4) { v.state.farge = '#efe8da'; v.state.pH = null; meld(w, act, i, ['test-klor', 'test-indikatorpapir'], 'Det fuktige papiret blekes. Gassen er klor.', { forklaring: 'Klor løser seg i vannet på papiret og danner hypoklorsyre, som ødelegger fargestoffet.' }); return false; }
         const pH = p('NH3') > 5e-5 ? 10.8 : p('HCl') > 5e-5 || p('HBr') > 5e-5 || p('HI') > 5e-5 || p('SO2') > 2e-4 || p('NO2') > 2e-4 ? 2 : p('CO2') > 0.2 ? 5.4 : 7;
         svar(w, act, v, i, pH, 'Gassen');
       }
@@ -193,9 +198,9 @@ function papir(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity
     return x.t >= INN + s + 0.3;
   } };
 }
-function bleket(w: World, i: Beholder, act: Activity, v: LabObject): boolean {
-  if (i.mix.conc('aq:ClO-') < 0.02 && i.mix.conc('aq:Cl2') < 0.005) return false;
-  const pH = i.mix.analyse().pH ?? 7;
+function bleket(w: World, i: Beholder, act: Activity, v: LabObject, mix: Mixture): boolean {
+  if (mix.conc('aq:ClO-') < 0.02 && mix.conc('aq:Cl2') < 0.005) return false;
+  const pH = mix.analyse().pH ?? 7;
   fargPapir(v, pH);
   meld(w, act, i, ['test-indikatorpapir'], `Papiret viser først ${pH > 8 ? 'basisk' : 'surt'}, og blekes så av hypokloritten.`);
   v.state.farge = '#f0eadc';

@@ -164,13 +164,17 @@ export class World {
     if (!a || o.mix.isEmpty) return this.visuell(id);
     const r = this.rt(id), k = `vis:${arm}`, f = r.mem[k];
     if (f && this.t - f.t < 0.25 && this.t >= f.t) return f.vis;
-    const m = o.mix.clone(), s = m.state, t = arm === 'hoyre' ? 1 : -1;
-    s.water /= 2;
-    for (const c in s.aq) s.aq[c] = s.aq[c] / 2; // forskjellen er lagret som halvparten av (høyre − venstre)
-    for (const c in a) { const v = (s.aq[c] ?? 0) + t * a[c]; s.aq[c] = c === 'H+' ? v : Math.max(0, v); }
-    const vis = m.visual(this.lysvei(o), r.env);
+    const vis = this.armMix(o, arm).visual(this.lysvei(o), r.env);
     r.mem[k] = { t: this.t, vis };
     return vis;
+  }
+  /** Løsningen i den ene armen, som en egen blanding med halve volumet. Endringer i den virker ikke tilbake på glasset. */
+  armMix(o: LabObject & { mix: Mixture }, arm: 'venstre' | 'hoyre'): Mixture {
+    const m = o.mix.clone(), s = m.state, a = o.state.armer as Record<string, number> | undefined, t = arm === 'hoyre' ? 1 : -1;
+    s.water /= 2;
+    for (const c in s.aq) s.aq[c] = s.aq[c] / 2; // forskjellen er lagret som halvparten av (høyre − venstre)
+    for (const c in a ?? {}) { const v = (s.aq[c] ?? 0) + t * a![c]; s.aq[c] = c === 'H+' ? v : Math.max(0, v); }
+    return m;
   }
   /** Miljøet blandingen sist ble regnet med. Grafikken gir det videre til Mixture.visual(). */
   miljo(id: ObjId): Partial<MixEnv> { return this.rt(id).env; }

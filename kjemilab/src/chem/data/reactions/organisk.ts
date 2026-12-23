@@ -7,6 +7,8 @@ const blandet = (x: RateCtx) => { const V = x.V + x.Vorg; return V > 1e-7 && x.n
 /** Syrekatalysator: H⁺, eller svovelsyre/fosforsyre i nesten vannfri blanding der pH ikke gir mening. */
 const kat = (x: RateCtx) => klem(blandet(x) ? Math.max((x.n('aq:SO4-2') + 0.1 * x.n('aq:PO4-3')) / (x.V + x.Vorg), x.V > 0 ? x.c('aq:H+') : 0) : cH(x), 0, 2);
 /** Konsentrert svovelsyre: 0 under ca. 9 mol/L, 1 over 13. */
+/** Grenseflaten mellom olje og vann i forhold til en rolig flate i et begerglass. Kraftig omrøring lager en emulsjon (anslag). */
+const emulsjon = (x: RateCtx) => 0.3 + 3 * x.stir + 25 * Math.max(0, x.stir - 0.4);
 const konsSvovel = (x: RateCtx) => (x.V < 1e-5 ? 0 : terskel(x.n('aq:SO4-2') / x.V, 11, 0.7));
 /** Hydrolyse trenger fritt vann. I konsentrert syre er nesten alt bundet til H₃O⁺ og svovelsyra. */
 const frittVann = (x: RateCtx) => Math.min(1, x.c('H2O') / 50) ** 2;
@@ -330,9 +332,16 @@ const synteser: KineticReaction[] = [
   ...([['dekandioyldiklorid', 'nylon-6.10', 'Nylon 6,10'], ['heksandioyldiklorid', 'nylon-6.6', 'Nylon 6,6']] as const).map(([k, p, navn]) => rx({
     id: p, navn: `${navn} på grenseflaten`, type: ['organisk', 'polymerisering'], stoich: { ['org:' + k]: -1, 'aq:heksan-1,6-diamin': -1, ['s:' + p]: 1, 'aq:H+': 2, 'aq:Cl-': 2 },
     // Hinnen bremser reaksjonen; omrøring eller å trekke ut tråden gir ny grenseflate.
-    rate: (x: RateCtx) => 6e-6 * (0.3 + 3 * x.stir) * met(x.c('org:' + k), 0.1) * met(tot(x, 'aq:heksan-1,6-diamin'), 0.1),
+    rate: (x: RateCtx) => 6e-6 * emulsjon(x) * met(x.c('org:' + k), 0.1) * met(tot(x, 'aq:heksan-1,6-diamin'), 0.1),
     observasjon: 'Der de to væskene møtes, dannes det straks en hvit hinne. Den kan løftes opp med en pinsett og trekkes ut til en lang tråd.',
     forklaring: 'Diaminet i vannfasen og disyrekloridet i den upolare fasen kondenserer på grenseflaten til et polyamid. HCl spaltes av og nøytraliseres av overskudd av amin eller lut.', effekter: { form: 'fiber' as const }, fare: 'Disyreklorider etser. Bruk hansker, og skyll tråden før du tar på den.',
+  })),
+  ...([['dekandioyldiklorid', 'sebasat-2', 'Dekandioyldiklorid'], ['heksandioyldiklorid', 'adipat-2', 'Heksandioyldiklorid']] as const).map(([k, p, navn]) => rx({
+    id: k + '-vann', navn: `${navn} og vann`, type: ['organisk'], stoich: { ['org:' + k]: -1, H2O: -2, ['aq:' + p]: 1, 'aq:H+': 4, 'aq:Cl-': 2 },
+    // Aminet er en mye bedre nukleofil enn OH⁻ og vann, så hydrolysen merkes først når det er lite amin igjen.
+    rate: (x: RateCtx) => (vaat(x) ? 1.5e-6 * emulsjon(x) * met(x.c('org:' + k), 0.1) * (0.01 + met(cOH(x), 0.1)) : 0),
+    observasjon: 'Dikloridet forsvinner sakte fra den upolare fasen uten at det dannes noe fast stoff.',
+    forklaring: 'Syrekloridet blir hydrolysert til en dikarboksylsyre. I basisk løsning går det fortere, og syra foreligger som ioner.', fare: 'Disyreklorider etser. Bruk hansker.',
   })),
   rx({
     id: 'etanoylklorid-vann', navn: 'Etanoylklorid og vann', type: ['organisk'], stoich: { 'org:etanoylklorid': -1, H2O: -1, 'aq:CH3COOH': 1, 'aq:H+': 1, 'aq:Cl-': 1 }, rate: (x) => (vaat(x) ? 0.3 * (0.2 + x.stir) * x.n('org:etanoylklorid') * x.arr(40) : 0),

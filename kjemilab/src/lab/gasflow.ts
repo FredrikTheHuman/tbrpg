@@ -80,7 +80,8 @@ function slippUt(w: World, o: LabObject, g: Gass): void {
 /** Volumet av det en gummipropp stikker ned i halsen (rundt 1 cm), mL. Gassen under blir presset ut i slangen, og sprøyta hopper noen milliliter. */
 export function proppvolum(w: World, o: LabObject): number {
   const p = profilAv(o);
-  return p && w.barn(o.id, 'munn').some((x) => x.type === 'gummipropp' && !x.state.apen) ? Math.min(4, 0.8 * Math.PI * (rRand(p) * 100) ** 2, 0.1 * randvolum(o)) : 0;
+  // Uten slange slipper lufta ut forbi proppen før den tetter.
+  return p && w.barn(o.id, 'munn').some((x) => x.type === 'gummipropp' && !x.state.apen && slangeFra(w, x.id, o.id)) ? Math.min(4, 0.8 * Math.PI * (rRand(p) * 100) ** 2, 0.1 * randvolum(o)) : 0;
 }
 /** Trykket i en tett beholder, bar. */
 export function gasstrykk(w: World, o: Beholder): { P: number; Vh: number; n: number } {
@@ -255,7 +256,7 @@ export const oppsamlet = (o: LabObject) => Math.max(0, randvolum(o) - (o.mix?.vo
 
 /**
  * Temperaturen der væska som dampen blir til, koker. I hodet er dampen i likevekt med det kondensatet som renner tilbake langs glasset.
- * Kondensatet regnes som én fase: vann og alkohol med van Laar, og resten mot dem med ln γ = 0,8(1 − x)² (passer for etyletanoat og etanol).
+ * Kondensatet regnes som én fase: vann og alkohol med van Laar, og resten mot dem med ln γ = 0,9(1 − x)² (passer for etyletanoat og etanol).
  */
 function dampkokepunkt(g: Gass, P: number): number {
   const polar: Gass = {}, andre: [Substance, number][] = []; let n = 0, na = 0;
@@ -268,8 +269,8 @@ function dampkokepunkt(g: Gass, P: number): number {
   const m = Mixture.fraDamp(polar, 25), xa = na / n, fw = (g.H2O ?? 0) / n; let a = 280, b = 520;
   for (let i = 0; i < 14; i++) {
     const T = (a + b) / 2; let p = 0;
-    for (const d of damptrykk(m, T)) p += d.p * (1 - xa) * Math.exp(0.8 * xa * xa);
-    for (const [s, q] of andre) p += Math.min(1, (q / n) * Math.exp(0.8 * (1 - xa) ** 2) * Math.pow(50, fw * fw)) * psat(s, T);
+    for (const d of damptrykk(m, T)) p += d.p * (1 - xa) * Math.exp(0.9 * xa * xa);
+    for (const [s, q] of andre) p += Math.min(1, (q / n) * Math.exp(0.9 * (1 - xa) ** 2) * Math.pow(12, fw * fw)) * psat(s, T);
     if (p < P) a = T; else b = T;
   }
   return (a + b) / 2;

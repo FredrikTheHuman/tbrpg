@@ -201,6 +201,15 @@ export const SYRER: Substance[] = [
     beskrivelse: 'Hvitt, krystallinsk pulver. Monomer i nylon-6,6 sammen med heksan-1,6-diamin.', paaHylla: true,
   },
   {
+    id: 'dekandisyre', formula: 'HOOC(CH2)8COOH', navn: 'dekandisyre',
+    trivial: ['sebasinsyre'], synonymer: ['sebacic acid', 'decanedioic acid', 'C10H18O4'], cas: '111-20-6',
+    fase: 's', tetthet: 1.21, smp: 134.5, Hf: -1082.6, dHfus: 40.8,
+    klasse: ['organisk', 'syre'], former: ['pulver', 'krystaller'], farge: '#ffffff', etanol: 10,
+    aq: { stoich: { 'sebasat-2': 1, 'H+': 2 }, s: [[0, 0.004], [20, 0.1], [60, 0.4], [100, 2]] },
+    ghs: [],
+    beskrivelse: 'Hvitt pulver. Dannes når dekandioyldiklorid reagerer med vann eller lut, og felles ut når løsningen gjøres sur.', paaHylla: false,
+  },
+  {
     id: 'benzosyre', formula: 'C6H5COOH', navn: 'benzosyre',
     trivial: ['benzenkarboksylsyre'], synonymer: ['benzoic acid', 'C7H6O2', 'E210', 'benzoesyre'], cas: '65-85-0',
     fase: 's', tetthet: 1.266, smp: 122.4, kp: 250.2, Hf: -385.2, Cp: 146.8, dHfus: 18,

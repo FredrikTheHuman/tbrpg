@@ -160,7 +160,7 @@ export type Action =
   | { a: 'tenn'; id: ObjId }                                    // brenner, lys, flis
   | { a: 'slukk'; id: ObjId }
   /** Før flis/flamme/papir/tråd til åpningen eller ned i. */
-  | { a: 'test'; verktoy: ObjId; i: ObjId; hvor?: 'munning' | 'væske' | 'flamme'; s?: number; /** Hvilken arm på Hofmann-apparatet. Utelatt: flamme til H2, glødende flis til O2. */ arm?: 'H2' | 'O2' }
+  | { a: 'test'; verktoy: ObjId; i: ObjId; hvor?: 'munning' | 'væske' | 'flamme'; s?: number; /** Hofmann-apparatet: hvilken gass (utelatt: flamme til H2, glødende flis til O2). U-rør: hvilken arm papiret holdes i (utelatt: venstre). */ arm?: 'H2' | 'O2' | 'venstre' | 'hoyre' }
   | { a: 'filtrer'; fra: ObjId; trakt: ObjId; }
   | { a: 'koble'; fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-';
       /** Navngitt kontakt fra EquipmentDef.kontakter. Går foran polFra/polTil. Utelatt: første ledige. */ kontaktFra?: string; kontaktTil?: string }

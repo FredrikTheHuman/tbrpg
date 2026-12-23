@@ -349,7 +349,7 @@ const harPropp = (w: World, o: LabObject) => o.type === 'gummipropp' || o.type =
 
 function koble(w: World, a: Extract<Action, { a: 'koble' }>, act: Activity, straks: boolean): Driver | null {
   const f = w.krev(a.fra), t = w.krev(a.til);
-  if (f === t) throw new Avbrudd('Velg to forskjellige ting å koble sammen.');
+  if (f === t && a.med !== 'ledning') throw new Avbrudd('Velg to forskjellige ting å koble sammen.');
   if (a.med === 'slange') {
     const kilde = harPropp(w, f), mal = harPropp(w, t);
     if (!kilde && !mal) throw new Avbrudd(`Slangen må festes til et glassrør. Sett en gummipropp i ${w.navnB(f.mix ? f : t)} først.`);
@@ -366,7 +366,9 @@ function koble(w: World, a: Extract<Action, { a: 'koble' }>, act: Activity, stra
       if (navn !== undefined && !k.includes(navn)) throw new Avbrudd(`${stor(w.navnB(o))} har ikke noen kontakt som heter «${navn}». Mulige: ${k.join(', ')}.`);
       return navn ?? (pol && k.length > 1 ? kontaktAv(o, undefined, pol) : ledigKontakt(w, o));
     };
-    const kf = velg(f, a.kontaktFra, a.polFra), kt = velg(t, a.kontaktTil, a.polTil);
+    if (f === t && utstyr(f.type).kontakter!.length < 2) throw new Avbrudd(`${stor(w.navnB(f))} har bare én kontakt. Velg noe annet å koble ledningen til.`);
+    const kf = velg(f, a.kontaktFra, a.polFra), kt = f === t && a.kontaktTil === undefined && a.polTil === undefined ? utstyr(t.type).kontakter!.find((k) => k !== kf)! : velg(t, a.kontaktTil, a.polTil);
+    if (f === t && kf === kt) throw new Avbrudd('Velg to forskjellige kontakter.');
     const s: Tube = { fra: a.fra, til: a.til, med: 'ledning', polFra: polAv(kf), polTil: polAv(kt), kontaktFra: kf, kontaktTil: kt, A: 0 };
     const lik = (q: Tube, x: ObjId, kx: string, y: ObjId, ky: string) => q.fra === x && q.til === y && kontaktAv(w.krev(x), q.kontaktFra, q.polFra) === kx && kontaktAv(w.krev(y), q.kontaktTil, q.polTil) === ky;
     if (w.tubes.some((q) => q.med === 'ledning' && (lik(q, a.fra, kf, a.til, kt) || lik(q, a.til, kt, a.fra, kf)))) throw new Avbrudd('Den ledningen er allerede koblet til.');

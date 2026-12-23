@@ -1,7 +1,7 @@
 #!/bin/bash
 # Hele løypa fra modell til ferdige filer. Miljø: ROM_ARB (arbeidsmappe), PY (python med bpy).
 # rom_alt.sh <px lysmap> <spp> <px omgivelse> <spp omgivelse> <spp hjørnelys>. HOPP_BYGG=1 / HOPP_ENV=1 / HOPP_BAK=1 hopper over trinn.
-# Levert utgave: rom_alt.sh 2048 32 2048 32 96
+# Levert utgave: rom_alt.sh 2048 20 2048 20 80 (36 CPU-minutter). Bare støydemping og eksport på nytt: sett alle tre HOPP_-ene (1,5 min).
 set -e
 B=$(cd "$(dirname "$0")" && pwd); export ROM_ARB=${ROM_ARB:-/tmp/claude-0/s/097228059219/scratchpad/rom}; PY=${PY:-$ROM_ARB/../bvenv/bin/python}
 export ROM_UT=$ROM_ARB/klar; mkdir -p $ROM_UT; PX=${1:-2048}; S=${2:-32}; EW=${3:-2048}; ES=${4:-32}; VS=${5:-96}; f() { grep -vE "INFO|^$|WARNING CUEW|Read blend"; }

@@ -1048,9 +1048,9 @@ function gassutveksling(m: Mixture, x: Trinn): void {
   const rho = nG > 0 ? ((mG / nG / M_LUFT) * e.Tamb) / T : 1, flamme = m.rt.flamme ? 6 : 1;
   const dyp = Math.max(1, (x.Vh * 1000) / Math.max(e.opening, 1)), rad = Math.sqrt(Math.max(e.opening, 0.01) / Math.PI);
   // I et smalt, dypt rør når ikke trekken fra rommet ned, og oppdriften må overvinne seigheten: Ra = g·Δρ/ρ·r⁴/(ν·D·L), ustabilt over 68.
-  const trekk = 1 / (1 + (dyp / (2 * rad)) ** 2 / 8), Ra = (981 * Math.max(0, 1 - rho) * rad ** 4 * Math.pow(e.Tamb / T, 3.5)) / (0.15 * 0.2 * dyp);
+  const trekk = 1 / (1 + (dyp / (2 * rad)) ** 3 / 3), Ra = (981 * Math.max(0, 1 - rho) * rad ** 4 * Math.pow(e.Tamb / T, 3.5)) / (0.15 * 0.2 * dyp);
   const konv = rho <= 1 ? 0.5 * trekk + 5 * Math.sqrt(1 - rho) * Math.max(0, 1 - 68 / Math.max(Ra, 1e-9)) : 0.5 * trekk * Math.exp(-4 * (rho - 1));
-  const kRom = e.opening > 0 ? (e.opening * ((konv + (e.lufting ?? 0)) * flamme * Math.min(1, e.opening / 3) + 0.5 / dyp)) / (x.Vh * 1000) : 0;
+  const kRom = e.opening > 0 ? (e.opening * ((konv + (e.lufting ?? 0)) * flamme * Math.min(1, e.opening / 3) + 0.2 / dyp)) / (x.Vh * 1000) : 0;
   const luft = e.opening > 0 ? romluft(e.Tamb, e.P) : {};
   const gasser = new Set([...Object.keys(s.gas), ...b.map((q) => q.gass), ...Object.keys(luft)]);
   for (const g of gasser) {

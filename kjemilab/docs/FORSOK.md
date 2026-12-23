@@ -771,9 +771,9 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Ligninger.** `H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)`
 **Regneeksempel.** n(NaOH) = 0,1000 · 0,01970 = 1,970 mmol = n(HCl). c(HCl) = 1,970 mmol/20,00 mL = **0,0985 mol/L**. Usikkerhet ±0,05 mL på 19,70 mL gir ±0,3 %.
 **HMS.** Vernebriller. 0,1 M løsninger er lite farlige. Fyll byretta under øyehøyde. **Avfall.** Vasken; tøm og skyll byretta.
-**Spørsmål.** Spiller det noen rolle hvor mye vann du tilsetter i kolben? → Nei, stoffmengden syre er den samme. ;; Hvorfor passer både BTB og fenolftalein? → pH går fra 4 til 10 på 0,1 mL. ;; Hva er tiltrert og hva er titrator? → Saltsyra titreres; NaOH i byretta er titreringsløsningen.
+**Spørsmål.** Spiller det noen rolle hvor mye vann du tilsetter i kolben? → Nei, stoffmengden syre er den samme. ;; Hvorfor passer både BTB og fenolftalein? → pH går fra 4 til 10 på 0,1 mL. ;; Hva er titrert og hva er titrator? → Saltsyra titreres; NaOH i byretta er titreringsløsningen.
 **Feilkilder.** NaOH tar opp CO₂. Luftboble i tuppen. Byretta vått skylt med vann i stedet for lut.
-**Sjekk.** pH etter V: 0 → 1,0; 10 → 1,5; 19,0 → 2,7; 19,65 → 3,9; 19,70 → 7,0; 19,75 → 10,1; 21 → 11,5 (uten fortynningsvann, ideell modell; Davies ±0,1).
+**Sjekk.** pH etter V: 0 → 1,0; 10 → 1,5; 19,0 → 2,7; 19,65 → 3,9; 19,70 → 7,0; 19,75 → 10,1; 21 → 11,5 (uten fortynningsvann, ideell modell; Davies ±0,1) · BTB skal stå **grønt** (kulør 95–170°) i hele omslaget fra pH 6,0 til 7,6, ikke hoppe fra gult til blått.
 **Kilde.** [NATURFAG-655626], [BEREGNET-PH]
 
 ### K03 · `eddiksyre-i-eddik` · Hvor mye eddiksyre er det i eddik?
@@ -827,17 +827,17 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Utstyr.** `begerglass` 100 ×7; `phmeter`; `phelektrode`; `konduktivitetsmaler`; `sproyteflaske`; `reagensror` ×2; `reagensrorstativ`; `malesylinder` 10
 **Kjemikalier.** (50 mL 0,10 M av hver)
 - `HCl`, `etansyre`, `NH4Cl`, `NaCl`, `CH3COONa`, `NH3`, `NaOH`
-- `Mg` bånd 2 × 0,050 g
+- `Mg` bånd 2 × 0,10 g
 **Framgangsmåte → observasjon.**
-1. Mål pH i hver løsning. Skyll elektroden mellom hver. → 1,0 · 2,9 · 5,1 · 7,0 · 8,9 · 11,1 · 13,0.
-2. Mål ledningsevnen. → HCl ca. 39 mS/cm, NaOH 22, NH₄Cl 13, NaCl 11, natriumetanoat 7, NH₃ og eddiksyre bare 0,4–0,5.
+1. Mål pH i hver løsning. Skyll elektroden mellom hver. → 1,1 · 2,9 · 5,3 · 6,4 · 8,8 · 11,3 · 13,0. (Saltvannet er under 7 fordi vannet har tatt opp CO₂ fra lufta.)
+2. Mål ledningsevnen. → Ved 20 °C: HCl ca. 35 mS/cm, NaOH 20, NH₄Cl 11,5, NaCl 9,5, natriumetanoat 6,5, NH₃ og eddiksyre bare 0,3–0,5. Tabellverdier gjelder 25 °C og ligger omtrent 10 % høyere.
 3. Hell 5 mL HCl og 5 mL eddiksyre i to rør og slipp en magnesiumbit i hver. → HCl bruser mye kraftigere, men begge gir til slutt samme gassmengde dersom syra er i overskudd.
 **Ligninger.** `HCl(aq) + H₂O(l) → H₃O⁺(aq) + Cl⁻(aq)` ; `CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)` ; `NH₃(aq) + H₂O(l) ⇌ NH₄⁺(aq) + OH⁻(aq)` ; `NH₄⁺(aq) + H₂O(l) ⇌ NH₃(aq) + H₃O⁺(aq)` ; `CH₃COO⁻(aq) + H₂O(l) ⇌ CH₃COOH(aq) + OH⁻(aq)`
 **Regneeksempel.** Eddiksyre: [H₃O⁺] ≈ √(1,75·10⁻⁵ · 0,10) = 1,32·10⁻³ mol/L, pH = **2,88**; protolysegrad 1,3 %. NH₃: [OH⁻] = √(1,76·10⁻⁵ · 0,10) = 1,33·10⁻³, pH = 14,00 − 2,88 = **11,12**.
 **HMS.** Vernebriller. **Avfall.** Vasken.
 **Spørsmål.** Er en svak syre det samme som en fortynnet syre? → Nei. Svak betyr at få molekyler protolyserer; fortynnet betyr få molekyler per liter. ;; Hvorfor leder saltsyre bedre enn NaCl? → H₃O⁺ har svært høy ionemobilitet.
 **Feilkilder.** CO₂ i NaCl-løsningen gir pH 5,6–6. Rester på elektroden.
-**Sjekk.** pH ± 0,15 · ledningsevne: 39,1 / 0,52 / 12,9 / 10,7 / 7,3 / 0,36 / 22 mS/cm ± 10 % (25 °C).
+**Sjekk.** pH ± 0,3 · ledningsevne ved 20 °C: 35 / 0,47 / 11,5 / 9,5 / 6,5 / 0,32 / 20 mS/cm ± 10 %, altså ca. 10 % under tabellverdiene 39,1 / 0,52 / 12,9 / 10,7 / 7,3 / 0,36 / 22 ved 25 °C.
 **Kilde.** [BEREGNET-PH]; ledningsevne fra λ° i [KOMPONENTER-TS]
 
 ### K06 · `noytralisasjonsentalpi` · Nøytralisasjonsentalpi
@@ -870,15 +870,15 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - `CuSO4_5H2O` pulver 6,24 g (0,0250 mol) i `H2O` 47,8 mL
 **Framgangsmåte → observasjon.**
 1. 50,0 mL vann i kalorimeteret. Noter temperaturen i 2 min. → Stabil.
-2. Tilsett 3,99 g hvitt kobbersulfat og rør. → Blir blått; temperaturen stiger ca. **8,5 grader**.
-3. Skyll. Mål 47,8 mL vann (krystallvannet bidrar med 2,2 mL). Tilsett 6,24 g finknust blåstein og rør til alt er løst. → Temperaturen synker ca. **0,7 grader**. Bruk 0,01 °C oppløsning.
+2. Tilsett 3,99 g hvitt kobbersulfat og rør. → Blir blått; temperaturen stiger **7,7 grader** (fasit fra Hf-data: 8,5).
+3. Skyll. Mål 47,8 mL vann (krystallvannet bidrar med 2,2 mL). Tilsett 6,24 g finknust blåstein og rør til alt er løst. → Temperaturen synker **1,3 grader**. Bruk 0,01 °C oppløsning.
 4. Regn ut ΔH₁ og ΔH₂, og bruk Hess' lov.
 **Ligninger.** `CuSO₄(s) → Cu²⁺(aq) + SO₄²⁻(aq)` ; `CuSO₄·5H₂O(s) → Cu²⁺(aq) + SO₄²⁻(aq) + 5H₂O(l)` ; `CuSO₄(s) + 5H₂O(l) → CuSO₄·5H₂O(s)`
-**Regneeksempel.** ΔH₁ = −(54,0 g · 3,95 J/(g·K) · 8,57 K)/0,0250 mol = −73 kJ/mol. ΔH₂ = +(54,0 · 3,95 · 0,70)/0,0250 = +6,0 kJ/mol. ΔH = ΔH₁ − ΔH₂ = −73 − 6 = **−79 kJ/mol**.
+**Regneeksempel.** ΔH₁ = −(54,0 g · 3,95 J/(g·K) · 7,7 K)/0,0250 mol = −66 kJ/mol. ΔH₂ = +(54,0 · 3,95 · 1,3)/0,0250 = +11 kJ/mol. ΔH = ΔH₁ − ΔH₂ = −66 − 11 = **−77 kJ/mol**. Tabellverdiene for oppløsningsentalpiene er −73 og +11,7 kJ/mol; summen, som er det forsøket måler, treffer innenfor noen få kJ/mol.
 **HMS.** Vernebriller. **Avfall.** Tungmetallioneavfall.
 **Spørsmål.** Hvorfor kan ikke hydratiseringen måles direkte? → Det er umulig å få akkurat 5 H₂O til å reagere jevnt med et fast pulver. ;; Hvor er feilen størst? → I ΔH₂, fordi ΔT er så liten: ±0,1 K gir ±14 %.
 **Feilkilder.** Det vannfrie saltet har alt tatt opp fukt (blått skjær). Langsom oppløsning gir varmetap.
-**Sjekk.** ΔT₁ = +8,5 ± 0,6 K · ΔT₂ = −0,7 ± 0,15 K · ΔH = −79 kJ/mol fra Hf.
+**Sjekk.** ΔT₁ = +7,7 ± 0,8 K · ΔT₂ = −1,3 ± 0,4 K · ΔH = −77 ± 6 kJ/mol (Hf-data gir −79).
 **Kilde.** [EGEN], [BEREGNET-TERMO]
 
 ### K08 · `forbrenningsentalpi-alkoholer` · Forbrenningsentalpi for alkoholer
@@ -937,9 +937,9 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - e) `katalase` (0,5 g tørrgjær i 5 mL vann)
 - f) `SiO2` pulver 0,10 g (kontroll)
 **Framgangsmåte → observasjon.**
-1. 50 mL 0,15 M H₂O₂ i kolben. Koble til gassprøyta og nullstill. → Ingen gass på 5 min (a).
+1. 50 mL 0,15 M H₂O₂ i kolben. Koble til gassprøyta og nullstill. → Ingen gass på 5 min (a). Proppen skyver omtrent 3 mL luft inn i sprøyta når den settes i; det kommer i tillegg til gassen i alle målingene.
 2. Tilsett MnO₂, sett i proppen og start klokka. Les av hvert 10. s. → Bruser straks; 90 mL på 1–2 min (typisk).
-3. Gjenta med de andre. → KI: jevn, langsommere og gul løsning. FeCl₃: brunere løsning, så stadig raskere. Gjær: svært rask, med skum. Sand: ingenting.
+3. Gjenta med de andre. → KI: jevn, langsommere og gul løsning, 4 mL etter 1 min og 7 mL etter 5 min. FeCl₃: brunere løsning, så stadig raskere, 11,5 mL etter 4 min. Gjær: svært rask, med skum, 78 mL på 1 min. Sand: ingenting.
 4. Kok litt gjærløsning, avkjøl og prøv igjen. → Nesten ingen reaksjon.
 5. Filtrer og vei brunsteinen. → 0,10 g, uendret.
 **Ligninger.** `2H₂O₂(aq) → 2H₂O(l) + O₂(g)`
@@ -982,19 +982,19 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Kjemikalier.**
 - `CoCl2_6H2O` 1,0 g i `H2O` 10 mL (0,42 M)
 - `HCl` konsentrert (12 M), 15 mL
-- `H2O` 2 mL (rør 3)
+- `H2O` 3 mL (rør 3)
 **Framgangsmåte → observasjon.**
 1. Løs koboltsaltet i 10 mL vann. → Rosa løsning.
 2. Tilsett 15 mL konsentrert saltsyre **i avtrekk**, litt om gangen, til fargen er fiolett. → Rosa → fiolett → blå.
 3. Fordel i tre rør. Rør 1 i vannbad (80 °C). → **Blå.**
 4. Rør 2 i isbad. → **Rosa.** Bytt om rørene: fargene bytter også.
-5. Rør 3: tilsett 2 mL vann. → Rosa.
+5. Rør 3: tilsett 3 mL vann. → Rosa.
 **Ligninger.** `Co(H₂O)₆²⁺(aq) + 4Cl⁻(aq) ⇌ CoCl₄²⁻(aq) + 6H₂O(l)`
-**Regneeksempel.** Blandingen inneholder 4,2 mmol Co²⁺ og 180 mmol Cl⁻ i ca. 25 mL: [Co²⁺]₀ = 0,17 M og [Cl⁻] ≈ **7,2 M**. Kloridet er i stort overskudd, så det er [Cl⁻]⁴ og temperaturen som bestemmer fargen.
+**Regneeksempel.** Blandingen inneholder 4,2 mmol Co²⁺ og 188 mmol Cl⁻ i ca. 25 mL: [Co²⁺]₀ = 0,17 M og [Cl⁻] ≈ **7,5 M**. Kloridet er i stort overskudd, så det er [Cl⁻]⁴ og temperaturen som bestemmer fargen.
 **HMS.** Koboltsalter er klassifisert som kreftfremkallende, mutagene og reproduksjonsskadelige. **Bruk simulatoren, film eller en forseglet ampulle i klasserommet.** Konsentrert HCl er etsende og gir damp. **Avfall.** Tungmetallioneavfall.
 **Spørsmål.** Hvilken vei er endoterm? → Mot blått; oppvarming favoriserer den endoterme retningen. ;; Hvorfor gjør vann løsningen rosa? → Kloridkonsentrasjonen faller, og vann er et reaksjonsprodukt på høyre side.
 **Feilkilder.** For mye syre gir blått uansett temperatur.
-**Sjekk.** kulør ved 20 °C 260–320° · 80 °C 210–245° · 0 °C 320–350° · ΔH = +50 ± 10 kJ/mol.
+**Sjekk.** kulør ved 20 °C 260–320° · 80 °C 210–248° · 0 °C 318–352° · ΔH = +50 ± 10 kJ/mol. Motoren gir 254° i det varme røret, altså fiolett i stedet for blått; kravet står rødt med vilje.
 **Kilde.** [TEMPLE-KOBOLT]; [RSC-KOBOLT] (søkesammendrag)
 
 ### K13 · `likevekt-kromat-dikromat` · Kjemisk likevekt: kromat og dikromat
@@ -1136,20 +1136,20 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Utstyr.** `malekolbe` 50 ×6; `pipette` 10; `byrette`; `stativ`; `byretteklemme`; `kyvette` ×6; `spektrofotometer`; `drapeteller`; `malesylinder` 10; `sproyteflaske`
 **Kjemikalier.**
 - `CuSO4_5H2O` 0,0500 M, 2,00 / 4,00 / 6,00 / 8,00 / 10,00 mL (fra byrette)
-- `NH3` 2,0 M, 10 mL i hver kolbe
+- `NH3` 4,0 M, 10 mL i hver kolbe
 - `CuSO4_5H2O` ukjent prøve (fasit 5,6 mM ferdig fortynnet), 10,00 mL av 0,0280 M
 - `H2O` til 50,0 mL
 **Framgangsmåte → observasjon.**
 1. Mål opp kobberløsningen i fem målekolber, tilsett 10 mL ammoniakk i hver og fyll til 50,0 mL. → Først lyseblått bunnfall, så klar **mørkeblå** løsning. Serien er 2, 4, 6, 8 og 10 mM.
 2. Lag den ukjente på samme måte. → Blåfarge midt i serien.
 3. Ta opp spekteret av 10 mM-løsningen fra 400 til 750 nm. → Bredt absorpsjonsbånd med topp rundt 600–620 nm.
-4. Nullstill med ammoniakkløsning uten kobber, og mål absorbansen til alle ved toppen. → Jevnt stigende, fra ca. 0,1 til 0,5.
+4. Nullstill med ammoniakkløsning uten kobber, og mål absorbansen til alle ved toppen. → Jevnt stigende: 0,121 · 0,237 · 0,355 · 0,471 · 0,585.
 5. Tegn A mot c, legg en rett linje gjennom punktene og les av den ukjente. → R² > 0,99.
 **Ligninger.** `Cu²⁺(aq) + 4NH₃(aq) ⇌ Cu(NH₃)₄²⁺(aq)`
-**Regneeksempel.** Med ε ≈ 50 L/(mol·cm) og l = 1,00 cm: A(10 mM) = 0,50, stigningstall 0,050 per mM. Ukjent A = 0,28 ⇒ c = 0,28/0,050 = **5,6 mM** i kolben, altså 5,6 · 50,0/10,00 = 28 mM i prøven.
-**HMS.** Vernebriller, avtrekk: ammoniakk er stikkende. **Avfall.** Tungmetallioneavfall.
+**Regneeksempel.** Med ε = 58,5 L/(mol·cm) og l = 1,00 cm: A(10 mM) = 0,585, stigningstall 0,0585 per mM. Ukjent A = 0,329 ⇒ c = 0,329/0,0585 = **5,6 mM** i kolben, altså 5,6 · 50,0/10,00 = 28 mM i prøven.
+**HMS.** Vernebriller, hansker og avtrekk: ammoniakk 4,0 mol/L er etsende og stikkende. **Avfall.** Tungmetallioneavfall.
 **Spørsmål.** Hvorfor tilsettes ammoniakk? → Komplekset absorberer 4–5 ganger sterkere enn Cu(H₂O)₆²⁺. ;; Hvorfor måler vi ved 610 nm og ikke 450 nm? → Der er absorbansen størst, og en liten feil i bølgelengde betyr minst. ;; Når gjelder ikke Beers lov? → Ved høye konsentrasjoner, eller når likevekten forskyves.
-**Feilkilder.** Fingermerker på kyvetten, for lite ammoniakk, bobler.
+**Feilkilder.** Fingermerker på kyvetten, for lite ammoniakk, bobler. Med svakere ammoniakk enn 4 mol/L blir ikke alt kobberet bundet som kompleks, og det lyseblå hydroksidet blir liggende.
 **Sjekk.** λmaks 590–620 nm · lineært (R² > 0,999) i modellen · A(ukjent)/A(10 mM) = 0,56 ± 0,01 · bruk motorens ε, ikke 50.
 **Kilde.** [UIO-GW] (kobberioner og farge), [UDIR-K1]; ε ≈ 50 er en husket verdi
 
@@ -1390,8 +1390,8 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 4. Les av. → **10,0 mL**.
 5. Gjør det samme med springvann hjemmefra. → Norsk springvann bruker ofte under 5 mL (typisk).
 **Ligninger.** `Ca²⁺(aq) + H₂EDTA²⁻(aq) → CaEDTA²⁻(aq) + 2H⁺(aq)` ; `Mg²⁺(aq) + H₂EDTA²⁻(aq) → MgEDTA²⁻(aq) + 2H⁺(aq)`
-**Regneeksempel.** n(EDTA) = 0,0100 · 0,0100 = 0,100 mmol i 50,00 mL ⇒ 2,00 mmol/L. Tyske hardhetsgrader: 2,00 · 5,608 = **11,2 °dH**, middels hardt (0–4 svært bløtt, 4–8 bløtt, 8–17 middels, over 17 hardt).
-**HMS.** Vernebriller, avtrekk: bufferen lukter ammoniakk. **Avfall.** Vasken.
+**Regneeksempel.** n(EDTA) = 0,0100 · 0,0100 = 0,100 mmol i 50,00 mL ⇒ 2,00 mmol/L. Tyske hardhetsgrader: 2,00 · 5,608 = **11,2 °dH**, middels hardt. Grensene varierer fra land til land; ofte brukes 0–4 svært bløtt, 4–8 bløtt, 8–17 middels, over 17 hardt.
+**HMS.** Vernebriller, hansker, avtrekk: bufferen inneholder ammoniakk 6 mol/L og er etsende. **Avfall.** Vasken.
 **Spørsmål.** Hvorfor må pH være 10? → Lavere pH gir svakere EDTA-kompleks; høyere feller Mg(OH)₂. ;; Hvorfor må det være litt Mg²⁺ til stede? → Omslaget styres av det røde Mg-indikatorkomplekset; Ca-komplekset er for svakt. ;; Hva merker du til hardt vann? → Kalkbelegg, og såpa skummer dårlig.
 **Feilkilder.** Titrert for fort: kompleksdannelsen med Mg²⁺ er treg i kaldt vann. Indikatoren ødelegges av Fe³⁺ og Cu²⁺.
 **Sjekk.** ekvivalenspunkt 10,00 ± 0,1 mL · kulør 320–345° → 215–240° innen 0,2 mL.
@@ -1409,16 +1409,16 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 1. Puss elektrodene. Sett Zn i sinksulfat og Cu i kobbersulfat. → Ingen strøm; voltmeteret viser 0.
 2. Sett i saltbroa og koble voltmeteret (Zn til minus, Cu til pluss). → **1,10 V** (1,08–1,10 V i praksis).
 3. Bytt om ledningene. → −1,10 V.
-4. Bytt til 0,010 M CuSO₄. → Faller til ca. **1,04 V**.
+4. Bytt til 0,010 M CuSO₄. → Faller til ca. **1,06 V** (Nernst med konsentrasjoner gir 1,04).
 5. Ta ut saltbroa. → 0 V.
-6. Bytt Cu/Cu²⁺ med Ag/0,10 M Ag⁺. → Ca. **1,50 V**.
-7. Koble til en lyspære. → Den lyser vanligvis ikke: cella leverer for liten strøm. La den stå kortsluttet i 30 min: sink tæres, kobber legger seg på katoden.
+6. Bytt Cu/Cu²⁺ med Ag/0,10 M Ag⁺. → Ca. **1,52 V** (beregnet 1,50).
+7. Koble til en lyspære. → Den lyser vanligvis ikke: cella leverer for liten strøm, omtrent 10 mA kortsluttet mot de 200 mA pæra trenger. La den stå kortsluttet i 30 min: sink tæres, kobber legger seg på katoden.
 **Ligninger.** `Zn(s) → Zn²⁺(aq) + 2e⁻` ; `Cu²⁺(aq) + 2e⁻ → Cu(s)` ; `Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)` ; `Zn(s) + 2Ag⁺(aq) → Zn²⁺(aq) + 2Ag(s)`
 **Regneeksempel.** E° = 0,342 − (−0,762) = 1,104 V. Med 0,010 M Cu²⁺: E = 1,104 − (0,0592/2)·lg(1,0/0,010) = 1,104 − 0,059 = **1,04 V**. ΔG° = −nFE° = −2 · 96 485 · 1,104 = −213 kJ/mol.
-**HMS.** Vernebriller. Sink- og kobbersulfat er giftige for vannlevende organismer. **Avfall.** Tungmetallioneavfall.
+**HMS.** Vernebriller og hansker. Sink- og kobbersulfat er giftige for vannlevende organismer, og 1,0 M løsninger gir alvorlig øyeskade. **Avfall.** Tungmetallioneavfall.
 **Spørsmål.** Hva gjør saltbroa? → Slutter kretsen: anioner vandrer mot sinksiden og kationer mot kobbersiden, så løsningene holder seg elektrisk nøytrale. ;; Hvilken elektrode er anode? → Sink; der skjer oksidasjonen. I en galvanisk celle er anoden minuspol. ;; Hva er spenningen når cella er «flat»? → 0 V, da er det likevekt.
 **Feilkilder.** Oksid på elektrodene. Tørr saltbro. Målingen belaster cella hvis voltmeteret har lav motstand.
-**Sjekk.** 1,10 ± 0,01 V · 1,04 ± 0,01 V · uten saltbro 0 V · Ag 0,10 M / Zn 1,0 M: 1,50 ± 0,02 V.
+**Sjekk.** 1,10 ± 0,01 V · 1,06 ± 0,02 V · uten saltbro 0 V · Ag 0,10 M / Zn 1,0 M: 1,52 ± 0,02 V. De to siste ligger 0,02 V over Nernst med konsentrasjoner, fordi aktivitetene i de sterke løsningene er mindre enn konsentrasjonene.
 **Kilde.** [NDLA-13972], [NATURFAG-652921] (at cella er for svak til en lyspære), E° fra [REDOX-TS]
 
 ### E12 · `elektroplettering` · Elektroplettering: legg kobber på en nøkkel
@@ -1432,7 +1432,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 1. Avfett gjenstanden (nikkelelektroden) og vei begge elektrodene. → F.eks. 12,40 g og 25,10 g.
 2. Koble **kobber til pluss** og **gjenstanden til minus**. Senk dem i badet. → Uten strøm skjer det ikke noe synlig med det første.
 3. Slå på og juster til 0,30 A. La det gå i 20 min. → Lakserosa kobberlag på gjenstanden i løpet av sekunder. Kobberanoden blir matt.
-4. Slå av, skyll, tørk og vei. → Gjenstanden **+0,12 g**, anoden −0,12 g. Blåfargen er uendret.
+4. Slå av, skyll, tørk og vei. → Gjenstanden **+0,11 g** (vekta viser to desimaler), anoden −0,12 g. Blåfargen er uendret.
 5. Prøv 1,5 A i 2 min på en ny gjenstand. → Mørkt, løst belegg som kan gnis av.
 **Ligninger.** `Cu(s) → Cu²⁺(aq) + 2e⁻` ; `Cu²⁺(aq) + 2e⁻ → Cu(s)`
 **Regneeksempel.** Q = 0,30 A · 1200 s = 360 C; n(e⁻) = 360/96 485 = 3,73 mmol; n(Cu) = 1,87 mmol; m = 1,87 · 63,55 = **0,119 g**. Fordelt på 20 cm²: 0,119/(8,96 · 20) = 6,6·10⁻⁴ cm = **6,6 µm**.
@@ -1462,7 +1462,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **HMS.** Vernebriller. K₃Fe(CN)₆ må ikke blandes med sterk syre og varme. **Avfall.** Metaller tas ut; resten i metallioneavfall.
 **Spørsmål.** Hvorfor blir det blått ved hodet og spissen? → Der er metallet deformert (spenninger i gitteret), så jernet oksideres lettest. ;; Hvorfor beskytter sink selv når laget er ripet? → Sink er mindre edelt og oksideres først (offeranode). ;; Hva skjer med blikk (tinn) når laget ripes? → Jernet ruster raskere, for tinn er edlere.
 **Feilkilder.** Fett på spikeren. Løsningen flyttes og fargene blandes.
-**Sjekk.** med Zn: aq:Fe+2 ≈ 0 · med Cu: korrosjonsfart > uten · blått = Fe²⁺ + Fe(CN)₆³⁻, rosa = pH > 8,2.
+**Sjekk.** med Zn: aq:Fe+2 ≈ 0 · med Cu: korrosjonsfart > uten · blått = Fe²⁺ + Fe(CN)₆³⁻, rosa = pH > 8,2. Det blå kommer i løpet av minutter og måles først; rust (Fe(OH)₃) kommer først etter et døgn. Den rosa sonen er lokal, rundt katodeområdet, ikke i hele skåla.
 **Kilde.** [NDLA-21950] (oppskriften: 10 g NaCl, 1 g K₃Fe(CN)₆ og 10 mL 0,1 % fenolftalein til 500 mL)
 
 ### E14 · `oksidasjon-alkoholer` · Oksidasjon av primære, sekundære og tertiære alkoholer
@@ -1542,7 +1542,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Hensikt.** Framstille en ester, regne utbytte og forklare det med likevekt.
 **Utstyr.** `rundkolbe` 100; `liebigkjoler`; `stativ` ×2; `klemme` ×2; `varmeplate`; `begerglass` 250; `destillasjonsbro`; `termometer`; `skilletrakt`; `stativring`; `erlenmeyerkolbe` 100; `malesylinder` 10, 25; `vekt`; `reagensror` ×4; `reagensrorstativ`; `drapeteller`
 **Kjemikalier.**
-- `etansyre` konsentrert (17,4 M), 10,0 mL
+- `etansyre` konsentrert (17,5 M), 10,0 mL
 - `etanol` absolutt, 10,0 mL
 - `H2SO4` konsentrert, 1 mL (katalysator)
 - `Na2CO3` 1,0 M, 20 mL (vask)
@@ -1551,17 +1551,17 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - duftserie, 1 mL syre + 1 mL alkohol + 3 dr. H₂SO₄: `etansyre`+`pentan-1-ol`; `etansyre`+`metanol`; `butansyre`+`etanol`; `salisylsyre` 0,5 g+`metanol`
 **Framgangsmåte → observasjon.**
 1. Bland syre og etanol i rundkolben, tilsett svovelsyra langsomt og et par kokesteiner. → Blir varmt.
-2. Sett på kjøleren loddrett (tilbakeløp) og kok forsiktig i 20–30 min. → Koker ved 70–80 °C; dråper renner tilbake.
-3. Bygg om til destillasjon og samle det som koker ved 74–80 °C. → Klar væske med lukt av pæredrops/lim.
+2. Sett på kjøleren loddrett (tilbakeløp) og kok forsiktig i 10–30 min. → Koker ved 66–80 °C; dråper renner tilbake, og væskenivået holder seg. Med svovelsyre som katalysator er likevekten nådd på under ti minutter.
+3. Bygg om til destillasjon og samle det som kommer over. → Klar væske med lukt av pæredrops/lim. Den første fraksjonen kommer ved **68–72 °C**, ikke ved esterens eget kokepunkt på 77 °C, fordi ester, etanol og vann danner en azeotrop som koker ved 70,2 °C. Mot slutten stiger damptemperaturen.
 4. Rist destillatet med 20 mL Na₂CO₃-løsning i skilletrakt. Slipp ut trykket ofte. → Bruser av CO₂. Esteren er øverst (0,90 g/mL).
 5. Tørk med CaCl₂, dekanter og vei. → Typisk 6–9 g.
 6. **Duftserie:** varm rørene i vannbad (70 °C) i 5 min og hell dem i 50 mL Na₂CO₃-løsning. → Pentyletanoat: banan/pære. Metyletanoat: lim. Etylbutanoat: ananas. Metylsalisylat: vintergrønt.
 **Ligninger.** `CH₃COOH(l) + C₂H₅OH(l) ⇌ CH₃COOC₂H₅(l) + H₂O(l)`
-**Regneeksempel.** n(syre) = 0,175 mol, n(etanol) = 0,171 mol ⇒ teoretisk utbytte 0,171 · 88,1 = **15,1 g**. Med K ≈ 4 stanser reaksjonen ved ca. 67 %: 0,115 mol = 10,2 g. Dobler du etanolmengden, stiger omsetningen av syra til 85 %.
+**Regneeksempel.** n(syre) = 0,175 mol, n(etanol) = 0,171 mol ⇒ teoretisk utbytte 0,171 · 88,1 = **15,1 g**. Med K ≈ 4 stanser reaksjonen ved ca. 67 %: 0,115 mol = 10,2 g; etter tilbakeløpet måler vi 0,105 mol, altså 61 %. Destillasjonen fjerner esteren og forskyver likevekten: 0,136 mol = **12,0 g i forlaget, 80 %**. Dobler du etanolmengden i stedet, stiger omsetningen av syra til 85 %.
 **HMS.** Vernebriller, hansker, avtrekk. Konsentrert H₂SO₄ og etansyre er sterkt etsende; estrene er meget brannfarlige. **Avfall.** Organisk halogenfritt; vannfasen nøytraliseres.
 **Spørsmål.** Hva gjør svovelsyra? → Katalyserer, og binder litt av vannet. ;; Hvordan kan du øke utbyttet? → Overskudd av én reaktant, eller fjern ester/vann underveis. ;; Hva slags reaksjon er dette? → Kondensasjon; den omvendte er hydrolyse.
 **Feilkilder.** Tap ved destillasjon og vask. Azeotroper mellom etyletanoat, etanol og vann.
-**Sjekk.** likevektsomsetning 67 ± 4 % ved 1 : 1 · uten syrekatalysator < 1 % på 30 min · etyletanoat i øvre fase etter vask.
+**Sjekk.** likevektsomsetning 61–67 % ved 1 : 1 etter tilbakeløp · damptemperatur 68–77 °C under destillasjonen · uten syrekatalysator < 1 % på 30 min · etyletanoat i øvre fase etter vask.
 **Kilde.** [RSC-ESTER] (søkesammendrag: duftserie), [EGEN]
 
 ### E18 · `aspirin` · Acetylsalisylsyre: syntese, utbytte og renhet
@@ -1578,7 +1578,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - `etyletanoat` 5 mL + `heptan` 5 mL (løpemiddel, TLC)
 **Framgangsmåte → observasjon.**
 1. Ha salisylsyra i en **tørr** kolbe. Tilsett anhydridet og så svovelsyra. → Hvit grøt.
-2. Varm i vannbad ved 80 °C i 20 min. → Alt løses til en klar væske.
+2. Varm i vannbad ved 80 °C i 15–20 min. → Alt løses til en klar væske.
 3. Avkjøl til romtemperatur og så i isbad; skrap med glasstaven. → Hvite krystaller.
 4. Tilsett 100 mL isvann litt etter litt. → Mer krystaller; overskuddet av anhydrid hydrolyseres (varme, eddiklukt).
 5. Filtrer med vakuum, vask med litt isvann, la tørke. → Hvitt, glitrende pulver, typisk **4–5,5 g**.
@@ -1590,7 +1590,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **HMS.** Vernebriller, hansker, avtrekk. Etansyreanhydrid er etsende, giftig ved innånding og reagerer kraftig med vann. **Produktet skal ikke smakes på.** **Avfall.** Filtratet nøytraliseres; TLC-løsning i organisk halogenfritt.
 **Spørsmål.** Hvorfor må kolben være tørr? → Vann hydrolyserer anhydridet. ;; Hvorfor gir ASA ikke fiolett farge med Fe³⁺? → Fenolgruppen er forestret. ;; Hvorfor lukter gammel aspirin eddik? → Esteren hydrolyseres til salisylsyre og etansyre.
 **Feilkilder.** Fuktig produkt gir utbytte over 100 %. For varm omkrystallisering hydrolyserer produktet. Smeltepunktet (tabell 135–143 °C) er dårlig renhetskriterium fordi stoffet spaltes under oppvarming.
-**Sjekk.** omsetning av salisylsyre > 95 % etter 20 min ved 80 °C · teoretisk 6,52 g · Fe³⁺-prøve: absorbans ved ca. 530 nm proporsjonal med salisylsyre.
+**Sjekk.** omsetning av salisylsyre > 95 % etter 15 min ved 80 °C · ingenting fast igjen i den varme kolben · teoretisk 6,52 g · Fe³⁺-prøve: absorbans ved ca. 530 nm proporsjonal med salisylsyre. Uten søl på benken gir motoren 6,3 g råprodukt; i en skolelab er 4–5,5 g vanlig.
 **Kilde.** [DK-ASPIRIN] (eksperiment 29 og 30: 80 °C, isvann, Fe³⁺-prøven, smeltepunktområdet), [EGEN]
 
 ### E19 · `sape` · Såpe: basisk hydrolyse av fett
@@ -1603,12 +1603,12 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - `etanol` 96 %, 10 mL
 - `NaCl` mettet løsning (26 %), 50 mL
 - `CaCl2` 0,10 M, 2 mL
-- `H2O` iskaldt til vask, og 2 × 5 mL til skumprøvene
+- `H2O` iskaldt til vask, og 2 × 5 mL til skumprøvene (2 × 0,15 g såpe)
 **Framgangsmåte → observasjon.**
 1. Bland olje, etanol og NaOH i begerglasset. → To lag.
 2. Varm i vannbad (75–80 °C) med røring i 30 min. → Emulsjon som blir tykk og jevn, uten oljedråper.
 3. Hell blandingen i 50 mL mettet saltløsning og rør. → Såpa flyter opp som hvit ostemasse (utsalting).
-4. Filtrer med vakuum og vask med litt iskaldt vann. → Hvit til gulaktig masse. pH i skummet ca. 9–10.
+4. Filtrer med vakuum og vask med litt iskaldt vann. → Hvit til gulaktig masse. pH i filtratet er over 9: luten er i overskudd.
 5. Rist en bit i destillert vann (rør 1). → Mye, varig skum.
 6. Rist en bit i vann med 2 mL CaCl₂ (rør 2). → Lite skum, hvitt grums (kalksåpe).
 7. Tilsett olje i rør 1 og rist. → Melkehvit emulsjon.
@@ -1617,7 +1617,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **HMS.** Vernebriller og hansker: 5 M NaOH gir alvorlige etseskader, særlig varm. Etanol er brannfarlig: ikke åpen flamme. **Skolesåpe skal ikke brukes på huden** (overskudd av lut). **Avfall.** Vasken etter nøytralisering.
 **Spørsmål.** Hvorfor virker såpe rensende? → Den ioniske enden er vannelskende og kjeden fettelskende, så fett pakkes inn i miceller. ;; Hvorfor feller NaCl ut såpa? → Høy [Na⁺] presser likevekten mot fast natriumsalt (fellesioneffekt). ;; Hvorfor virker såpe dårlig i surt vann? → Den blir til uløselig fettsyre.
 **Feilkilder.** Ufullstendig hydrolyse gir fet såpe. Vann i produktet.
-**Sjekk.** triolein < 2 % igjen etter 30 min ved 78 °C med etanol, betydelig tregere uten · s:natriumoleat etter utsalting ≈ 10 g · Ca²⁺ gir `kalsiumoleat`.
+**Sjekk.** triolein < 2 % igjen etter 30 min ved 78 °C med etanol, betydelig tregere uten · s:natriumoleat etter utsalting 5–10 g; etanolen som er igjen i blandingen holder resten løst · Ca²⁺ gir `kalsiumoleat`.
 **Kilde.** [NDLA-40318] (husholdningssåpe: 500 g kokosfett, 65 g NaOH, 150 g vann), [EGEN]
 
 ### E20 · `nylon` · Nylontråden
@@ -1637,7 +1637,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 5. Vask tråden godt med vann før du tar på den. → Hvit, glinsende, litt skjør tråd.
 6. Rør om resten til alt har reagert. → Klumper.
 **Ligninger.** `C₆H₁₆N₂(aq) + C₁₀H₁₆O₂Cl₂(org) → C₁₆H₃₀N₂O₂(s) + 2HCl(aq)`
-**Regneeksempel.** Diklorid: 1,5/239,1 = 6,27 mmol, begrensende (diamin 18,9 mmol). Repeterende enhet C₁₆H₃₀N₂O₂ har M = 282,4 g/mol ⇒ maks **1,77 g nylon-6,10**.
+**Regneeksempel.** Diklorid: 1,5/239,1 = 6,27 mmol, begrensende (diamin 18,9 mmol). Repeterende enhet C₁₆H₃₀N₂O₂ har M = 282,4 g/mol ⇒ maks **1,77 g nylon-6,10**. Hvert diklorid gir fra seg to HCl, altså 12,5 mmol: de 10 mmol NaOH tar mesteparten, og diaminoverskuddet resten.
 **HMS.** Vernebriller, hansker, avtrekk. Dikloridet og diaminet er etsende; sykloheksan er meget brannfarlig. Ta aldri på uvasket tråd. **Avfall.** Nylon i restavfall etter vask; væskene i organisk (halogenholdig) avfall.
 **Spørsmål.** Hvorfor heter det nylon-6,10? → 6 C-atomer i diaminet, 10 i disyredelen. ;; Hvilken binding dannes, og hvor finner du den i kroppen? → Amidbinding; i proteiner heter den peptidbinding. ;; Hvorfor blir reaksjonen begrenset til grenseflaten? → Monomerene er i hver sin fase, og hinna hindrer videre blanding.
 **Feilkilder.** Lagene blandes hvis man heller for fort. Gammelt diklorid er hydrolysert.
@@ -1656,15 +1656,15 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Framgangsmåte → observasjon.**
 1. Mål opp beger 1 og 2 for x = 50 mL. → Begge er fargeløse.
 2. Hell beger 2 i beger 1 under røring og start klokka. → Ingenting skjer … så blir alt **blåsvart på et øyeblikk**.
-3. Stopp klokka og gjenta med de andre x-verdiene. → Ved 25 °C: **27 · 34 · 45 · 68 · 140 s**. (Ved 20 °C: 39 · 50 · 66 · 100 · 207 s.)
+3. Stopp klokka og gjenta med de andre x-verdiene. → Ved 25 °C: **27 · 34 · 45 · 68 · 140 s**, altså omtrent 30 % kortere enn ved 20 °C: 39 · 50 · 66 · 100 · 207 s. Motoren gir 44 · 54 · 72 · 109 s ved 20 °C.
 4. Plott 1/t mot x. → Rett linje gjennom origo: første orden i H₂O₂.
-5. Prøv x = 30 ved 10 °C og 35 °C. → Ca. 150 s og 22 s.
+5. Prøv x = 30 ved 10 °C og 35 °C. → Ca. 150 s og 22 s. Varmer du bare den ene halvdelen til 35 °C, havner blandingen på 29 °C, og tiden blir 30 s i stedet for 72 s.
 **Ligninger.** `H₂O₂(aq) + 2I⁻(aq) + 2H⁺(aq) → I₂(aq) + 2H₂O(l)` ; `I₂(aq) + 2S₂O₃²⁻(aq) → 2I⁻(aq) + S₄O₆²⁻(aq)`
 **Regneeksempel.** 0,20 mmol S₂O₃²⁻ i 100 mL fanger 0,10 mmol I₂, altså 1,0·10⁻³ mol/L. Med x = 50 er t = 26,7 s og farten 1,0·10⁻³/26,7 = **3,7·10⁻⁵ mol/(L·s)**. Modell: v = (0,0115 + 0,175[H⁺])·[H₂O₂][I⁻].
 **HMS.** Vernebriller. **Avfall.** Avfarg med tiosulfat og hell i vasken.
 **Spørsmål.** Hvorfor kommer fargen så plutselig? → Tiosulfat bruker opp jodet like fort som det dannes, helt til tiosulfatet er slutt. ;; Hva skjer med tiden hvis du dobler tiosulfatmengden? → Den dobles. ;; Er jodid katalysator her? → Nei, det brukes og gjendannes så lenge det er tiosulfat, men omdannes til jod til slutt.
 **Feilkilder.** Unøyaktige volumer; temperaturen varierer; gammel stivelse gir brunfiolett.
-**Sjekk.** t(25 °C) = 27/34/45/68/140 s ± 10 % · aq:I2 < 10⁻⁶ M før omslag · t ∝ n(S₂O₃²⁻).
+**Sjekk.** t(20 °C) = 39/50/66/100 s ± 15 % · aq:I2 < 10⁻⁶ M før omslag · t ∝ n(S₂O₃²⁻) · 1/t rett linje gjennom origo mot x innen 5 %. Toleransen er 15 % fordi publiserte fartskonstanter for jod–hydrogenperoksid spriker omtrent så mye, og fordi én grad i romtemperatur alene endrer tiden 7–8 %.
 **Kilde.** [NDLA-17281] og [NATURFAG-1039356] (varianter), [RSC-KLOKKE] (søkesammendrag), [KIN-H2O2] (fartsloven); egne volumer
 
 ### U02 · `briggs-rauscher` · Briggs–Rauscher: klokka som slår fram og tilbake
@@ -1772,7 +1772,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **HMS.** Blysalter er giftige, reproduksjonsskadelige og miljøfarlige. **Gjør forsøket bare i simulatoren.** **Avfall.** (Reelt: farlig avfall, tungmetaller.)
 **Spørsmål.** Hvorfor blir krystallene så fine når det kjøles langsomt? → Få kim får tid til å vokse seg store. ;; Hva skjer hvis du bruker stort overskudd av KI? → Bunnfallet løses som PbI₄²⁻. ;; Er oppløsningen endoterm? → Ja, siden løseligheten øker med temperaturen.
 **Feilkilder.** For mye bunnfall løser seg aldri. Rask avkjøling gir gult pulver.
-**Sjekk.** s:PbI2 = 0,22 g ± 10 % ved 20 °C før varming (resten er løst) · helt løst mellom 80 og 90 °C · etter avkjøling til 20 °C 0,22 g ± 10 % · krystallform «gullflak».
+**Sjekk.** s:PbI2 = 0,22 g ± 10 % ved 20 °C før varming (resten er løst) · helt løst mellom 80 og 90 °C · de første krystallene kommer igjen ved 73 ± 8 °C, ikke først når løsningen er kald · etter avkjøling til 20 °C 0,22 g ± 10 % · krystallform «gullflak».
 **Kilde.** [WIKI-LOSELIGHET] (PbI₂: 0,076 g/100 mL ved 20 °C, 0,42 ved 100 °C)
 
 ## Vedlegg: stoffer som brukes

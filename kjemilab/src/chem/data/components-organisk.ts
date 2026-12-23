@@ -28,6 +28,7 @@ export const COMPONENTS_ORGANISK: ComponentDef[] = [
   { id: 'fumarat-2', formula: 'C4H2O4', charge: -2, navn: 'fumaration', Hf: -787.2, lambda0: 123.6 },
   { id: 'jodmalonsyre', formula: 'C3H3IO4', charge: 0, navn: 'jodmalonsyre', Hf: -762 },
   { id: 'adipat-2', formula: 'C6H8O4', charge: -2, navn: 'adipation', Hf: -963.3, lambda0: 100 },
+  { id: 'sebasat-2', formula: 'C10H16O4', charge: -2, navn: 'dekandioation', Hf: -1049.6, lambda0: 90 },
   { id: 'C6H5COO-', formula: 'C7H5O2', charge: -1, navn: 'benzoation', Hf: -361.7, lambda0: 32.4 },
   { id: 'salisylat-2', formula: 'C7H4O3', charge: -2, navn: 'salisylation (fullstendig deprotonert)', Hf: -527.1, lambda0: 80 },
   { id: 'acetylsalisylat-', formula: 'C9H7O4', charge: -1, navn: 'acetylsalisylation', Hf: -787.6, lambda0: 30 },
