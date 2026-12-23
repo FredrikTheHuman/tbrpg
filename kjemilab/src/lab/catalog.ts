@@ -367,7 +367,7 @@ export const CATALOG: EquipmentDef[] = [
   // ---- glass
   { id: 'begerglass', navn: 'Begerglass', synonymer: ['beger', 'beaker', 'glassbeger'], kategori: G, tags: ['beholder', 'åpen', 'flatbunn', 'bad'],
     beskrivelse: 'Vidt glass med helletut til blanding, oppløsning og oppvarming. Strekene er bare omtrentlige (±5 %).',
-    storrelser: mL(50, 100, 250, 400, 600), standard: '250', profil: prof('beaker', P.beaker), slots: vid, radius: 0.037, hoyde: 0.086, masse: glassmasse },
+    storrelser: mL(50, 100, 250, 400, 600, 1000), standard: '250', profil: prof('beaker', P.beaker), slots: vid, radius: 0.037, hoyde: 0.086, masse: glassmasse },
   { id: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe', synonymer: ['e-kolbe', 'kolbe', 'konisk kolbe', 'erlenmeyer', 'titrerkolbe', 'flask'], kategori: G, tags: ['beholder', 'åpen', 'kolbe', 'flatbunn'],
     beskrivelse: 'Konisk kolbe som kan svinges uten å skvette. Brukes til titrering og til gassutvikling med propp og gassrør.',
     storrelser: mL(100, 250, 500), standard: '250', profil: prof('erlenmeyer', P.erlenmeyer), slots: smal, radius: 0.047, hoyde: 0.103, masse: glassmasse },

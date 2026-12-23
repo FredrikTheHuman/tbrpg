@@ -91,7 +91,7 @@ export const HVERDAG: Substance[] = [
     beskrivelse: 'Hvitt pulver av klor og lesket kalk, brukt til bleking og desinfeksjon. Gir giftig klorgass med syre.',
   }),
   fast({
-    id: 'flekkfjerner', navn: 'flekkfjerner med aktivt oksygen', trivial: ['oxi clean', 'oxiclean', 'vanish', 'vanish oxi action', 'oxi'], synonymer: ['oxygen bleach'], farge: '#ffffff', tetthet: 1, former: ['granulat'], ghs: ['GHS05', 'GHS07'], H: ['H302', 'H318'], signal: 'Fare',
+    id: 'flekkfjerner', navn: 'flekkfjerner med aktivt oksygen', trivial: ['oxi clean', 'oxiclean', 'oxi action', 'vanish', 'vanish oxi action', 'oxi'], synonymer: ['oxygen bleach'], farge: '#ffffff', tetthet: 1, former: ['granulat'], ghs: ['GHS05', 'GHS07'], H: ['H302', 'H318'], signal: 'Fare',
     deler: [{ sub: 'Na2CO3_1.5H2O2', g: 50 }, { sub: 'Na2CO3', g: 46 }, { sub: 'natriumdodekylsulfat', g: 4 }],
     beskrivelse: 'Hvite korn av natriumperkarbonat og soda. Gir hydrogenperoksid i varmt vann, som bleker rødvin, saft og kaffe.',
   }),

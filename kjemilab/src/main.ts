@@ -37,7 +37,7 @@ async function start() {
 
   const ui = new Ui($('#app'), lagTjenester({ world, tid, runner, forsok: () => FORSOK, benkPunkt: (x, y) => lab.benkPunkt(x, y), objektVed: (x, y) => lab.objektVed(x, y) }));
   let valgt: string | null = null;
-  lab.mottaker = { velg: (id) => ui.velg(id), pek: (id, x, y) => ui.pek(id, x, y), valgt: () => valgt, mal: () => ui.mal, laast: () => runner.modus === 'demo' && runner.spiller };
+  lab.mottaker = { velg: (id) => ui.velg(id), pek: (id, x, y) => ui.pek(id, x, y), valgt: () => valgt, mal: () => ui.mal, kanVaereMal: (id) => ui.kanVaereMal(id), laast: () => runner.modus === 'demo' && runner.spiller };
   const bruk = (i: Innstillinger, forste = false) => {
     lab.settModus(i.tema === 'mørk' ? 'mørkt' : 'dag', forste ? 0 : 1.6); if (!forste && i.kvalitet !== kvalitet) lab.settKvalitet(i.kvalitet); kvalitet = i.kvalitet; lyd.paa = i.lyd; lyd.volum = i.volum; lab.etiketter = i.etiketter; config.ideell = i.skolemodell;
   };

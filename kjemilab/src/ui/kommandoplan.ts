@@ -28,10 +28,9 @@ export function aktuelt(k: TolkKontekst, slag: 'innhold' | 'glass', ok: (o: LabO
   return l.find((o) => o === k.valgt) ?? l.find((o) => o === k.sist) ?? l.find((o) => fullt(o, k) && !FLASKE.has(o.type)) ?? l.find((o) => !FLASKE.has(o.type)) ?? l[0] ?? null;
 }
 /** Ta fram noe nytt og bruk det videre i samme setning. */
-export function ny(u: Pick<Utstyrstreff, 'def' | 'storrelse' | 'state'>, k: TolkKontekst, H: Action[]): LabObject {
-  const a: Extract<Action, { a: 'ta-fram' }> = { a: 'ta-fram', type: u.def.id, id: etter(k, H).nyId(u.def.id), storrelse: u.storrelse, ...(u.state ? { state: u.state } : {}) };
-  H.push(a); return kommende(a);
-}
+export function ny(u: Pick<Utstyrstreff, 'def' | 'storrelse' | 'state'>, k: TolkKontekst, H: Action[]): LabObject { const a = nyI(u, etter(k, H)); H.push(a); return kommende(a); }
+/** Handlingen som tar det fram. */
+export const nyI = (u: Pick<Utstyrstreff, 'def' | 'storrelse' | 'state'>, k: TolkKontekst): Extract<Action, { a: 'ta-fram' }> => ({ a: 'ta-fram', type: u.def.id, id: k.nyId(u.def.id), storrelse: u.storrelse, ...(u.state ? { state: u.state } : {}) });
 const nyAv = (navn: string, k: TolkKontekst, H: Action[], storrelse?: string) => { const u = finnUtstyrITekst(navn)!; return ny({ ...u, storrelse: storrelse ?? u.storrelse }, k, H); };
 /** Det som alt står på benken og er ledig, ellers et nytt. */
 const finnEllerTa = (type: string, navn: string, k: TolkKontekst, H: Action[], ok: (o: LabObject) => boolean = () => true) => k.objekter.find((o) => o.type === type && ok(o)) ?? nyAv(navn, k, H);
@@ -66,7 +65,7 @@ const FARLIG = new Set(['Na', 'K', 'Li', 'Rb', 'Cs', 'Ca']);
 export function medMengde(tekst: string, k: TolkKontekst, iVann = false): Tolkning {
   const ren = tekst.trim().replace(/^(?:mer|noen|litt mer|enda mer|resten av)\s+/i, ''), t = k.kjemi.tolk(ren), s = t.stoff;
   if (t.reagens || !s || !/^(?:Hvor mye|Oppgi)/.test(t.feil ?? '')) return t;
-  const litt = /(?<![\wæøå])(?:litt|bittelitt|en smule|dæsj|skvett)(?![\wæøå])/i.test(tekst), losning = LOSNING.test(ren), fast = s.fase === 's' && !losning && (s.klasse.includes('metall') || s.klasse.includes('ikke-metall') || !s.losning || iVann || KJOKKEN.test(ren) || torrvare(stoffordet(ren)));
+  const litt = /(?<![\wæøå])(?:litt|bittelitt|en smule|dæsj|skvett)(?![\wæøå])/i.test(tekst), losning = LOSNING.test(ren), fast = s.fase === 's' && !losning && (litt && !s.klasse.includes('indikator') || s.klasse.includes('metall') || s.klasse.includes('ikke-metall') || !s.losning || iVann || KJOKKEN.test(ren) || torrvare(stoffordet(ren)));
   const vare = s.blanding?.per === '100g';
   const forsok = vare ? (s.stykk ? ['1 stk'] : [litt ? '0,5 g' : s.klasse.includes('indikator') ? '5 g' : '2 g']) : s.klasse.includes('indikator') ? (/saft|te$/i.test(ren) ? ['5 mL', '5 g'] : ['3 dråper', '5 mL', '5 g']) : /isbiter?$/i.test(ren) ? ['3'] : FARLIG.has(s.id) ? ['0,1 g'] : STYKKE.test(ren) ? ['1 stk', '3 cm', '2 g'] : fast ? [litt ? '0,5 g' : '2 g', '50 mL'] : [litt ? '5 mL' : '50 mL', litt ? '0,5 g' : '2 g', '1 stk'];
   for (const m of forsok) {

@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { DataTexture, DataUtils, HalfFloatType, RGBAFormat } from 'three';
 import { blandKart } from '../src/render/scene/overgang.ts';
 import { medSmelte, varmGassfarge } from '../src/render/scene/smelte.ts';
+import { draape } from '../src/render/vessel/faste.ts';
+import { profilAv } from '../src/lab/catalog.ts';
+import { profileRadius } from '../src/lab/profiles.ts';
 import { lagLab } from './lab-hjelp.ts';
 
 describe('smeltet salt', () => {
@@ -12,6 +15,15 @@ describe('smeltet salt', () => {
     expect(u.lag).toHaveLength(1); expect(u.lag[0].volume).toBeCloseTo(f.volum, 3); expect(u.lag[0].sigma[2]).toBeGreaterThan(5 * u.lag[0].sigma[1]); expect(u.faste.map((x) => x.sub)).toEqual(['Pb']);
   });
   it('bromdamp er brun', () => { const [r, g, b] = varmGassfarge([0, 0.0313, 0.135]); expect(r).toBeGreaterThan(g * 1.4); expect(g).toBeGreaterThan(b * 2); });
+});
+
+describe('smeltet metall', () => {
+  const p = profilAv({ type: 'digel' } as never)!, maal = (V: number) => { const d = draape(V, p); d.g.computeBoundingBox(); const b = d.g.boundingBox!; return { r: b.max.x, h: b.max.y - b.min.y }; };
+  it('små dråper er runde, store er flate, og volumet stemmer', () => {
+    const liten = maal(0.004), stor = maal(0.6); expect(liten.h).toBeCloseTo(2 * liten.r, 2); expect(stor.h).toBeLessThan(0.7 * stor.r);
+    for (const [V, d] of [[0.004, liten], [0.6, stor]] as const) expect((4 / 3) * Math.PI * d.r ** 2 * (d.h / 2)).toBeCloseTo(V, 3);
+  });
+  it('dråpen får plass i digelen', () => { const d = maal(4); expect(d.r).toBeLessThanOrEqual(profileRadius(p.inner, p.inner[0][1] + d.h / 2) + 0.05); });
 });
 
 describe('omgivelsen mens lyset slukkes', () => {

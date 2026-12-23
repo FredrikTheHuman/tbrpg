@@ -69,7 +69,9 @@ export const MATVARER: Substance[] = [
   // ---------------------------------------------------------------- meieri og mat
   melk('helmelk', 'helmelk (3,5 % fett)', ['helmelk', 'h-melk'], 'whole milk', 36, 27, 47, 1.031, 'Hvit emulsjon av fettdråper og proteinmiceller i vann, med 3,5 % fett. Skiller seg i ostemasse og myse når pH synker mot 4,6.'),
   melk('skummetmelk', 'skummet melk (0,1 % fett)', ['skummet melk', 'skummetmelk', 'skummamelk'], 'skimmed milk', 1, 28, 48, 1.035, 'Hvit, litt blålig melk nesten uten fett. Kaseinet er like mye som i helmelk, så den skiller seg like godt med syre.'),
-  melk('flote', 'fløte (35 % fett)', ['fløte', 'kremfløte', 'kaffefløte', 'matfløte'], 'cream', 350, 17, 31, 0.997, 'Tykk, gulhvit emulsjon med 35 % melkefett. Lettere enn melk og legger seg øverst når rå melk står.'),
+  melk('flote', 'fløte (35 % fett)', ['fløte', 'kremfløte'], 'cream', 350, 17, 31, 0.997, 'Tykk, gulhvit emulsjon med 35 % melkefett. Lettere enn melk og legger seg øverst når rå melk står.'),
+  melk('matflote', 'matfløte (18 % fett)', ['matfløte', 'lettfløte'], 'cooking cream', 182, 26, 39, 1.012, 'Gulhvit emulsjon med 18 % melkefett.'),
+  melk('kaffeflote', 'kaffefløte (10 % fett)', ['kaffefløte'], 'coffee cream', 102, 30, 42, 1.024, 'Hvit emulsjon med 10 % melkefett.'),
   vaeske({
     id: 'romme', navn: 'rømme (35 % fett)', trivial: ['rømme', 'seterrømme', 'lettrømme', 'crème fraîche'], synonymer: ['sour cream'], farge: '#fffbea', tetthet: 0.99,
     deler: [{ sub: 'melkefett', g: 345 }, { sub: 'kasein', g: 17, form: 'bunnfall' }, { sub: 'laktose', g: 26 }, { sub: 'melkesyre', g: 6 }, { sub: 'NaOH', g: 1.15 }, { sub: 'proteinsalt', g: 5.6 }, { sub: 'KCl', g: 0.6 }, { sub: 'CaCl2', g: 0.6 }],

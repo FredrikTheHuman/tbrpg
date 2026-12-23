@@ -5,10 +5,8 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 ## Sett på bilder
 2. Propell i fart: ser riktig ut i film (motorkrets-bryteren-legges-over.mp4). Bare stillbilder ser røde ut. Ingen retting nødvendig.
 5. Taggete kant på væskefilmen (skvulp-når-begerglasset-stanser.png, venstre side). Ikke sett igjen i nye filmer på «lav», men heller ikke sjekket på «høy».
-7. Mørkt rom: flekkete skap og for mørkt (rom-mørkt.png).
 9. Filtrering: svake loddrette striper i kolbens vegg over væsken. Stripene i andre glass er speilbildet av vindusrekka og er riktige. Selve filtreringen er ikke sett på nytt.
 14. Ikke sett på film: sikring som ryker, nullstilling av utstyr.
-17. Luminol i mørkt rom er rettet (luminol-lyser-i-mørkt-rom.png). Gjenstår: en tynn, loddrett, lys strek i ett av vinduene i skumring, der gardinen slutter.
 
 ## Meldt av strømkontrollen
 
@@ -21,9 +19,6 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 
 ## Meldt av elektrokjemi og labverden
 39. Lite reagensrør i kolbe (sporet `ror`): skal stå på skrå under proppen, og ligge når `state.veltet` er satt. Kolben bør tippes litt mens handlingen `tipp` går.
-41. Kolbe i klemme nede i et vannbad: sjekk at badets væske tegnes rundt kolben, og at væskeflaten i badet ikke vises inne i kolben.
-42. Smeltet salt med elektroder: bobler og brun bromdamp ved anoden, blank metallsmelte på bunnen av digelen.
 
 
 ## Fra den som laget ekstrautstyret (gjelder src/ui og tools)
-56. Folieskåla under korken får mørke felt når det står mørkt utstyr nær. Sjekk speilingen.

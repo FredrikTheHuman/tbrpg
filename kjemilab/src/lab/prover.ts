@@ -1,6 +1,7 @@
 /** Prøver man gjør med et verktøy i hånda: gassprøve med flis, indikatorpapir, flammetest, oppvarming i flammen og magnet. */
 import { molarMasse, tolkFormel } from '../chem/formula.ts';
 import { psatVann, Rbar, romluft } from '../chem/gases.ts';
+import { damptrykk } from '../chem/engine.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
 import type { ChemEvent } from '../chem/types.ts';
@@ -109,7 +110,7 @@ function gassprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: Acti
   const s = a.s ?? 3, INN = 0.8, start = w.worldPose(v.id), m = utstyr(v.type).modell ?? v.type;
   const spiss = anker(m, 'flamme'), g = anker(m, 'grep'), skaft: Vec3 = Math.hypot(...g.map((x, k) => x - spiss[k])) > 0.01 ? g : [spiss[0], spiss[1] + 0.1, spiss[2]];
   act.data = { fase: 'inn', hvor: 'munning' };
-  let vurdert = false, brant = false, rolig = 0;
+  let vurdert = false, brant = false, rolig = 0, slaarNed = false;
   return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (dt, x) => {
     const ap = apning(w, i), dypt = Math.min(0.02, hoydeAv(i) * 0.15) * (i.state.invertert ? -1 : 1);
     hold(w, v.id, start, gripepose(spiss, skaft, [ap.pos[0], ap.pos[1] - (x.t > INN ? dypt : -0.01), ap.pos[2]], [0.75, 0.6, 0.35]), x.t / INN);
@@ -117,7 +118,14 @@ function gassprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: Acti
     if (!vurdert) {
       vurdert = true; x.data.fase = 'test';
       i.state.tett = false;
-      const torr = i.mix.volume < 0.02, H2 = i.mix.state.gas.H2 ?? 0; if (vurder(w, v, i, act) === 'rolig') rolig = H2; brant = torr && (rolig > 0 || (!!w.rt(i.id).tentTil && w.rt(i.id).tentTil > w.t));
+      const torr = i.mix.volume < 0.02, H2 = i.mix.state.gas.H2 ?? 0, svar = vurder(w, v, i, act); if (svar === 'rolig') rolig = H2; slaarNed = svar === 'innhold'; brant = torr && (rolig > 0 || (!!w.rt(i.id).tentTil && w.rt(i.id).tentTil > w.t));
+    }
+    // Dampen over en brennbar væske tar fyr, og flammen slår ned i glasset. I ei grunn skål når flammen ned til det som ligger der.
+    if (slaarNed) {
+      // Innholdet har tatt fyr hvis det fortsetter å brenne når flammen er borte.
+      const r = w.rt(i.id), t = x.t - INN;
+      if (t < 1.2) { r.tentTil = w.t + 0.15; r.aktivTil = w.t + 2; }
+      else if (t > 1.7 || t > s - 0.2) { slaarNed = false; if (w.visuell(i.id).flamme !== null) meld(w, act, i, ['test-brennbar'], `Det som er i ${w.navnB(i)}, tar fyr.`, { type: ['forbrenning'] }); else meld(w, act, i, ['test-negativ'], `Det som er i ${w.navnB(i)}, brenner ikke av seg selv når flammen tas bort.`); }
     }
     // Flammen står i åpningen, der lufta slipper til. Et fullt reagensrør brenner ut på et par sekunder, og omtrent halvparten av dampen blir i glasset (anslag).
     if (rolig > 0) { const g = i.mix.state.gas, dn = Math.min(g.H2 ?? 0, (rolig * dt) / 2); g.H2 = (g.H2 ?? 0) - dn; g.H2O = (g.H2O ?? 0) + dn / 2; w.rt(i.id).aktivTil = w.t + 3; }
@@ -165,8 +173,16 @@ function hofmannprove(w: World, v: LabObject, i: Beholder, a: TestAction, act: A
   } };
 }
 
-/** Gir «rolig» når gassen er så ren at den bare brenner i åpningen. */
-function vurder(w: World, v: LabObject, i: Beholder, act: Activity): 'rolig' | undefined {
+/** Kan en flamme ved åpningen tenne det som ligger i glasset? Væsker over flammepunktet gjør det, og faste stoffer når skåla er så grunn at flammen når ned. */
+function kanTaFyr(i: Beholder): boolean {
+  const m = i.mix; let x = 0;
+  if (m.volume > 0.01) for (const q of damptrykk(m, m.state.T)) if (q.i.s.brenner) x += q.p / (LEL[q.gass] ?? 0.012);
+  return x > 1 || (hoydeAv(i) < 0.06 && m.state.solids.length > 0);
+}
+const meldLuft = (w: World, i: Beholder, act: Activity, glor: boolean) => meld(w, act, i, ['test-negativ'], glor ? 'Flisa gløder videre som før. Gassen er omtrent som vanlig luft.' : 'Flammen brenner som før. Gassen er omtrent som vanlig luft.');
+
+/** Gir «rolig» når gassen er så ren at den bare brenner i åpningen, og «innhold» når flammen kan nå noe brennbart i glasset. */
+function vurder(w: World, v: LabObject, i: Beholder, act: Activity): 'rolig' | 'innhold' | undefined {
   const x = gassandeler(i.mix), O2 = x.O2 ?? 0.21, H2 = x.H2 ?? 0, CO2 = x.CO2 ?? 0, r = w.rt(i.id);
   const V = i.mix.gassvolum * 1000, glor = !!v.state.glor && !v.state.tent;
   let brennbar = '', andel = 0;
@@ -197,7 +213,8 @@ function vurder(w: World, v: LabObject, i: Beholder, act: Activity): 'rolig' | u
     v.state.tent = false; v.state.glor = false;
     if (CO2 > 0.05) meld(w, act, i, ['test-karbondioksid', 'test-slukner'], `${glor ? 'Gløden' : 'Flammen'} slukner med en gang. Gassen er sannsynligvis karbondioksid.`, { forklaring: 'Karbondioksid brenner ikke og fortrenger oksygenet. Bekreft med kalkvann: det blir melkehvitt.' });
     else meld(w, act, i, ['test-slukner'], `${glor ? 'Gløden' : 'Flammen'} slukner. Det er for lite oksygen i gassen.`);
-  } else meld(w, act, i, ['test-negativ'], glor ? 'Flisa gløder videre som før. Gassen er omtrent som vanlig luft.' : 'Flammen brenner som før. Gassen er omtrent som vanlig luft.');
+  } else if (!glor && kanTaFyr(i)) return 'innhold';
+  else meldLuft(w, i, act, glor);
 }
 
 // ---------------------------------------------------------------- papir

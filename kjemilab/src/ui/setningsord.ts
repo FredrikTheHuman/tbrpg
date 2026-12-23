@@ -67,6 +67,7 @@ export const beholder = (l: string): string | undefined => BEHOLDER.find(([re]) 
 
 // ---------------------------------------------------------------- mengder
 
+export const RE_MAALORD = new RegExp(`^(?:${RE_MAAL})$`, 'i');
 export const RE_KARORD = new RegExp(`^(?:${RE_KAR})$`, 'i');
 /** Enheter som alltid er en mengde, også uten stoffet rett bak. */
 export const ENHET = new RegExp(`^(?:ml|milliliter|cm\\^?3|ccm|kubikk|cl|centiliter|dl|desiliter|desi|liter|l|[μµu]l|gram|gr|g|mg|milligram|kilogram|kilo|kg|hg|hekto|mmol|mol|dråp(?:e|er|a|ar)|dråpene|dr|drops|cm|centimeter|mm|${RE_MAAL})$`, 'i');
@@ -77,13 +78,19 @@ export const TALL = /^(?:\d+(?:[.,]\d+)?|\d+\/\d+)$/;
 export const OMTRENT = /^(?:ca|cirka|sirka|omtrent|omlag|rundt|sånn|cirka|nesten|drøyt|knapt|minst|høyst|maks|circa|akkurat|nøyaktig|totalt)$/;
 /** Ord foran en enhet: «en god klunk», «3 store skjeer». */
 export const GRAD = /^(?:toppet|toppede|toppa|strøken|strøkne|strøket|store|stor|stort|svær|svære|diger|liten|lita|lite|små|god|gode|godt|drøy|knapp|rund|full|fullt|fulle|hel|helt|hele|halv|halvt|ny|nytt|(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig)$/;
+/** Grader som ikke sier noe om hvor mye det er, og som mengdetolken ikke leser. */
+export const SKRYT = /^(?:(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig|svær|svære|diger|ny|nytt|hel|helt|hele)$/i;
 export const UBESTEMT = /^(?:litt|litegrann|litegranne|noe|noko|noen|nokre|masse|mye|mykje|mer|meir|nok|bittelitt|overskudd|smule)$/;
 
 /** Ord som beskriver stoffet, og som mengdetolken i chem/parse.ts leser. */
 export const EGENSKAP = /^(?:kokende|kokvarmt?|glovarmt?|varmt?|varme|lunkent?|lunka|lunken|iskaldt?|iskalde?|kaldt?|kalde|romtemperert|konsentrert|kons|konsentrerte|fortynna|fortynnet|fortynnede|sterk|sterkt|svak|svakt|mettet|metta|vandig|fast|flytende|smelta|smeltet|vannfri|vannfritt|tørr|tørt|tørka|tørket|rent?|reine?|reint|rusten|rustent|rustne|knust|knuste|malt|finmalt|finknust|pulverisert|destillert|ionebyttet|deionisert|kokt|kokte|råt?|rå|fersk|ferske|ferskt|vått|våt|gammel|gammelt|gamle|vanlig|vanleg|hjemmelaget|ekte|økologisk|norsk|fin|fint|fine|grov|grovt|grove|hvit|hvitt|kvit|kvitt|svart|sort|rød|rødt|raud|raudt|gul|gult|grønn|grønt|blå|blått|brun|brunt|oransje|klar|klart|søt|søtt|sur|surt|naturell|usaltet|saltet|absolutt|teknisk|rør|tynn|tynt|tykk|tykt|lett|liten|lita|lite|stor|stort|store|små|halv|hel|hele|løs|vill|billig|kunstig|skolens)$/;
 export const EGENSKAP_BAK = /^(?:pulver|pulveret|granulat|granuler|krystaller|krystall|biter|bit|spon|pellets|perler|løsning|løsninga|løsningen|oppløsning|band|bånd|tråd|folie|plate|ull|korn|klump|stang|støv|gass|gassen|(?:hemi|mono|di|tri|tetra|penta|heksa|hepta|okta|nona|deka)hydrat|vannfri|vannfritt|\((?:aq|s|l|g)\))$/;
 
+/** Egenskaper som ikke gjør stoffet til et annet. */
+export const PYNT = /^(?:vanlig|vanleg|hjemmelaget|ekte|økologisk|norsk|billig|skolens|kunstig|lett|liten|lita|lite|stor|stort|store|små|halv|hel|hele|løs|vill|fersk|ferske|ferskt|gammel|gammelt|gamle|fin|fint|fine|klar|klart|naturell|teknisk)$/;
+
 /** Det man kan spørre et måleinstrument om. */
 export const STORRELSE = /^(?:temperatur(?:en|a)?|temp(?:en)?|ph(?:-?en|-?verdi(?:en)?)?|surhet(?:en|sgrad(?:en)?)?|ledningsevne(?:n)?|ledningsevna|spenning(?:en|a)?|strøm(?:men|styrke|styrken)?|vekt(?:en)?|masse(?:n|a)?|volum(?:et)?|tid(?:en|a)?|absorbans(?:en)?|motstand(?:en)?|tetthet(?:en)?|farge(?:n)?|varme(?:n)?|gass(?:en)?|flamme(?:n)?)$/;
+export const ILD = /^(?:gass|brenner)?flamme(?:n)?$|^(?:ilden|bålet|varmen)$/i;
 /** Ord som hører til mønstrene i kommandotolk.ts. */
 export const KJENT_ANNET = /^(?:omslag(?:et)?|rosa|fiolett|lilla|endepunkt(?:et)?|ekvivalenspunkt(?:et)?|koking|koker|bunnfall(?:et)?|benken|bordet|ledning(?:er|en|ene)?|slange[nr]?|gasslange[nr]?|pluss|minus|plusspolen?|minuspolen?|pol(?:en)?|kran(?:a|en)?|bad(?:et)?|isbad(?:et)?|vannbad(?:et)?|knallgass(?:en|prøven?)?|flisprøven?|flisa|flis|flammetest|flammeprøve|flammefarge|saltbro(?:en|a)?|mørkt?|lyset?|strek(?:er|en)?|startlinja|fronten|kretsen|omrøring(?:en)?|rører(?:en)?|pumpa|kjølevannet|grader|celsius|volt|ampere?|nm|rpm|sekund(?:er)?|minutt(?:er)?|time[r]?|forsøk(?:et)?|eksperiment(?:et)?|stoff(?:et|er|ene)?|kjemikalier|utstyr|glødende|brennende|sug(?:et)?|vakuum|spenningen|basisk|sur|surt|hva|hvor|hvorfor|hvordan|hvilken|hvilke|hvilket|mye|skjer)$/;

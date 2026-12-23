@@ -34,10 +34,10 @@ function avstand(p: Avtrykk, q: Avtrykk): number {
  * Alt på bordet som er i veien for `for_`, også det som står under en byrette eller i en klemme. Et papirark er ikke i veien for noe:
  * glass og stativ står oppå det, og det skyves inn under dem. Bare to ark kan ikke ligge på samme sted. `alt` tar med alt som ligger der.
  */
-function opptatt(w: World, for_: LabObject, alt = false): Avtrykk[] {
+function opptatt(w: World, for_: LabObject, alt = false, uten?: ObjId): Avtrykk[] {
   const ut: Avtrykk[] = [], unntatt = for_.id;
   for (const o of w.objects.values()) {
-    if (o.id === unntatt || (!alt && (o.type === 'ark') !== (for_.type === 'ark'))) continue;
+    if (o.id === unntatt || o.id === uten || (o.type === 'saltbro' && o.state.fra) || (!alt && (o.type === 'ark') !== (for_.type === 'ark'))) continue;
     if (!o.parent) { ut.push(avtrykk(o, o.pos[0], o.pos[2])); continue; }
     if (tilhorer(w, o, unntatt)) continue;
     if (w.spor(o)?.kind === 'under') { const p = w.worldPose(o.id).pos; ut.push(avtrykk(o, p[0], p[2])); }
@@ -47,9 +47,10 @@ function opptatt(w: World, for_: LabObject, alt = false): Avtrykk[] {
 function tilhorer(w: World, o: LabObject, id: ObjId): boolean { for (let x: LabObject | undefined = o; x?.parent; x = w.objekt(x.parent.id)) if (x.parent.id === id) return true; return false; }
 const paaBenken = (f: Avtrykk) => [f.a, f.b].every(([x, z]) => x - f.r >= BENK.x[0] - 0.01 && x + f.r <= BENK.x[1] + 0.01 && z - f.r >= BENK.z[0] - 0.02 && z + f.r <= BENK.z[1] + 0.02);
 
-export function kolliderer(w: World, o: LabObject, x: number, z: number): boolean {
+/** `uten`: noe som er på vei bort derfra og ikke teller. */
+export function kolliderer(w: World, o: LabObject, x: number, z: number, uten?: ObjId): boolean {
   const f = avtrykk(o, x, z);
-  return !paaBenken(f) || opptatt(w, o).some((q) => avstand(f, q) < 0.001);
+  return !paaBenken(f) || opptatt(w, o, false, uten).some((q) => avstand(f, q) < 0.001);
 }
 
 /** Første ledige plass, nærmest `naer` eller i sonen der slikt utstyr pleier å stå. */
@@ -193,6 +194,8 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (papir && b.mix) { if (b.mix.volume > 0.05) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'væske' }, 'Dypp papiret i væsken'); if (B.profil) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'munning' }, 'Hold fuktet papir over åpningen'); }
   if (a.type === 'flammetrad' && b.mix && !b.mix.isEmpty) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'væske' }, 'Dypp tråden');
   if (flammekilde && b.state.tent && a.mix && (IFLAMMEN.has(a.type) || a.type === 'reagensror')) legg({ a: 'test', verktoy: ia, i: ib, hvor: 'flamme', s: a.type === 'reagensror' ? 20 : 6 }, 'Hold i flammen');
+  if (LYS.has(b.type) && b.state.tent && a.mix && A.profil && !w.barn(ia, 'munn').length && (a.mix.state.gas.CO2 ?? 0) > 1e-3) legg({ a: 'hell', fra: ia, til: ib }, `Hell gassen over ${nb}`);
+  if (LYS.has(a.type) && a.state.tent && b.mix && B.profil && a.type !== 'alkoholbrenner') legg({ a: 'test', verktoy: ia, i: ib, hvor: 'munning' }, `Senk ${na} ned i ${nb}`);
   if (LYS.has(b.type) && b.state.tent && a.mix?.isEmpty && HVELV.has(a.type) && !a.parent) legg({ a: 'test', verktoy: ia, i: ib, s: 30 }, `Hold ${na} opp ned over flammen`);
   if (a.type === 'pinsett' && b.mix?.state.solids.some((l) => l.sub.startsWith('nylon'))) legg({ a: 'test', verktoy: ia, i: ib }, 'Grip hinnen og trekk opp en tråd');
   if (a.type === 'pinsett' && a.mix?.isEmpty && harBiter(b)) legg({ a: 'test', verktoy: ia, i: ib }, 'Ta opp bitene med pinsetten');

@@ -13,7 +13,11 @@ import { tegnGlass, tegnInnhold, tegnModell } from './tegninger.ts';
 import { fast, formelHtml, FORM_NAVN, lesTall, masse, pentHtml, stor, tall, volum } from './tekst.ts';
 import { erNy, fargekilde, hvorforFarge, penTekst, proveVidere, viktigeArter, type Videre } from './utforsk.ts';
 
-interface Mal { tittel: string; knapp: string; kan: (o: LabObject) => boolean; mL?: boolean; /** Kan la bunnfallet bli igjen */ dekanter?: boolean; /** Kontaktene ledningen skal gå mellom velges også */ kontakter?: boolean; gjor: (o: LabObject, v: { mL?: number; dekanter?: boolean; fra?: string; til?: string }) => void }
+interface Mal { tittel: string; knapp: string; kan: (o: LabObject) => boolean; mL?: boolean; /** Kan la bunnfallet bli igjen */ dekanter?: boolean; /** Kontaktene ledningen skal gå mellom velges også */ kontakter?: boolean;
+  /** Handlingen gjelder to andre ting: den første velges i et eget felt. */ kilde?: { navn: string; til: string; kan: (o: LabObject) => boolean };
+  /** Volumet må oppgis, og feltet begynner på dette. */ startmL?: number;
+  /** Målet kan tas imot på flere måter, og da velges måten også. */ mater?: (o: LabObject) => { action: Action; navn: string }[];
+  gjor: (o: LabObject, v: { mL?: number; dekanter?: boolean; fra?: string; til?: string; kilde?: LabObject; mate?: Action }) => void }
 
 export class Inspektor {
   readonly el: HTMLElement;
@@ -228,21 +232,27 @@ export class Inspektor {
     const k = this.k, kn: [Ikon, string, () => void, string?][] = [], tags = new Set<string>(d?.tags ?? []);
     const gjor = (a: Action) => () => k.utfor(a);
     const pass = (x: LabObject) => !!d && x.id !== o.id && x.parent?.id !== o.id && !!k.def(x)?.slots.some((s) => s.accepts.some((t) => tags.has(t)));
-    if (o.mix) {
-      kn.push(['hell', 'Hell i …', () => this.apneSkjema({ tittel: 'Hell over i', knapp: 'Hell', kan: (x) => !!x.mix && x.id !== o.id, mL: true, dekanter: true, gjor: (til, { mL, dekanter }) => k.utfor(k.def(til)?.tags.includes('trakt') && !tags.has('trakt') ? { a: 'filtrer', fra: o.id, trakt: til.id } : { a: 'hell', fra: o.id, til: til.id, mL, ...(dekanter ? { dekanter } : {}) }) })]);
-      if (!tags.has('byrette')) kn.push(['ror', 'Rør', gjor({ a: 'rør', id: o.id }), 'R'], ['rist', 'Rist', gjor({ a: 'rist', id: o.id })]);
+    const pipette = PIPETTER.has(o.type), kanTaImot = (x: LabObject) => !!x.mix && !PIPETTER.has(x.type) && !!(k.def(x)?.profil || k.def(x)?.tags.includes('trakt')) && !['gassproyte', 'flammetrad'].includes(x.type);
+    if (pipette) kn.push(['pipette', 'Pipettér …', () => this.apneSkjema({ tittel: 'Sug opp og slipp ut', knapp: 'Pipettér', kilde: { navn: 'Sug opp fra', til: 'Slipp ut i', kan: (x) => !!x.mix && x.mix.volume > 0.02 && x.id !== o.id && !PIPETTER.has(x.type) }, kan: kanTaImot, mL: true, startmL: o.type === 'pipette' ? parseFloat(o.storrelse ?? '10') : 1, gjor: (til, { mL, kilde }) => { if (kilde) k.utfor({ a: 'pipetter', fra: kilde.id, til: til.id, mL: mL!, ...(o.type === 'drapeteller' ? { med: 'dråpepipette' as const } : {}) }); } })]);
+    if (o.mix && !pipette) {
+      kn.push(['hell', 'Hell i …', () => this.apneSkjema({ tittel: 'Hell over i', knapp: 'Hell', kan: (x) => !!x.mix && x.id !== o.id && !k.def(x)?.tags.includes('verktøy') && !/pipett|teller/.test(x.type), mL: true, dekanter: true, gjor: (til, { mL, dekanter }) => k.utfor(k.def(til)?.tags.includes('trakt') && !tags.has('trakt') ? { a: 'filtrer', fra: o.id, trakt: til.id } : { a: 'hell', fra: o.id, til: til.id, mL, ...(dekanter ? { dekanter } : {}) }) })]);
+      if (!pipette && [...k.t.lab.objekter()].some((x) => PIPETTER.has(x.type))) kn.push(['pipette', 'Pipettér …', () => this.apneSkjema({ tittel: 'Pipettér over i', knapp: 'Pipettér', kan: (x) => kanTaImot(x) && x.id !== o.id, mL: true, startmL: 10, gjor: (til, { mL }) => k.utfor({ a: 'pipetter', fra: o.id, til: til.id, mL: mL! }) })]);
+      if (!tags.has('byrette') && !pipette) kn.push(['ror', 'Rør', gjor({ a: 'rør', id: o.id }), 'R'], ['rist', 'Rist', gjor({ a: 'rist', id: o.id })]);
     }
     if (tags.has('flis') || tags.has('papir') || o.type === 'flammetrad' || o.type === 'magnet') {
       const flamme = o.type === 'flammetrad', papir = tags.has('papir');
       kn.push([papir ? 'vask' : 'flamme', flamme ? 'Hold i flammen …' : papir ? 'Dypp i …' : 'Hold ved åpningen …', () => this.apneSkjema({ tittel: flamme ? 'Hold tråden i' : papir ? 'Dypp i' : 'Hold ved', knapp: 'Test', kan: (x) => x.id !== o.id && (flamme ? !!k.def(x)?.tags.includes('varmekilde') || !!x.mix : !!x.mix), gjor: (til) => k.utfor({ a: 'test', verktoy: o.id, i: til.id, hvor: papir ? 'væske' : k.def(til)?.tags.includes('varmekilde') ? 'flamme' : flamme ? 'væske' : 'munning' }) })]);
     }
-    if ([...k.t.lab.objekter()].some(pass)) kn.push(['bytt', 'Plasser …', () => this.apneSkjema({ tittel: 'Sett i eller på', knapp: 'Sett', kan: pass, gjor: (til) => k.utfor({ a: 'plasser', id: o.id, i: til.id }) })]);
+    const glass = (x: LabObject) => x.type === 'begerglass' && (x.mix?.volume ?? 0) > 1;
+    if (o.type === 'saltbro' && !o.state.fra) kn.push(['bytt', 'Sett mellom …', () => this.apneSkjema({ tittel: 'Sett saltbroen mellom', knapp: 'Sett', kilde: { navn: 'Det ene glasset', til: 'Det andre glasset', kan: glass }, kan: glass, gjor: (til, { kilde }) => { if (kilde) k.utfor({ a: 'koble', fra: kilde.id, til: til.id, med: 'saltbro' }); } })]);
+    else if (o.type === 'saltbro') kn.push(['tom', 'Ta ned', gjor({ a: 'løsne', id: o.id })]);
+    else if ([...k.t.lab.objekter()].some(pass)) kn.push(['bytt', 'Plasser …', () => this.apneSkjema({ tittel: 'Sett i eller på', knapp: 'Sett', kan: pass, mater: (x) => (k.t.lab.mulige?.(o.id, x.id) ?? []).filter((m) => m.action.a === 'plasser'), gjor: (til, { mate }) => k.utfor(mate ?? { a: 'plasser', id: o.id, i: til.id }) })]);
     if (o.parent) kn.push(['tom', 'Ta ned', gjor({ a: 'løsne', id: o.id })]);
     if (d?.kontakter?.length) kn.push(['lenke', 'Koble ledning …', () => this.apneSkjema({ tittel: 'Koble ledning til', knapp: 'Koble', kontakter: true, kan: (x) => !!k.def(x)?.kontakter?.length && (x.id !== o.id || d.kontakter!.length > 1), gjor: (til, { fra, til: i }) => k.utfor({ a: 'koble', fra: o.id, til: til.id, med: 'ledning', ...(fra ? { kontaktFra: fra, polFra: polAv(fra) } : {}), ...(i ? { kontaktTil: i, polTil: polAv(i) } : {}) }) })]);
     else if (o.type === 'phelektrode' || o.type === 'phmeter') kn.push(['lenke', 'Koble sammen …', () => this.apneSkjema({ tittel: o.type === 'phmeter' ? 'Koble til elektroden' : 'Koble til pH-meteret', knapp: 'Koble', kan: (x) => x.type === (o.type === 'phmeter' ? 'phelektrode' : 'phmeter'), gjor: (til) => k.utfor({ a: 'koble', fra: o.id, til: til.id, med: 'ledning' }) })]);
     if (tags.has('propp') || tags.has('gassmåler')) kn.push(['lenke', 'Koble slange til …', () => this.apneSkjema({ tittel: 'Koble slange til', knapp: 'Koble', kan: (x) => x.id !== o.id && (!!x.mix || !!k.def(x)?.tags.some((t) => t === 'propp' || t === 'gassmåler')), gjor: (til) => k.utfor({ a: 'koble', fra: o.id, til: til.id, med: 'slange' }) })]);
     if (tags.has('måler') || tags.has('gassmåler') || tags.has('byrette')) kn.push(['journal', 'Før i journalen', gjor({ a: 'les-av', id: o.id })]);
-    if (o.mix) kn.push(['vask', 'Tøm', gjor({ a: 'tøm', id: o.id })]);
+    if (o.mix && !pipette) kn.push(['vask', 'Tøm', gjor({ a: 'tøm', id: o.id })]);
     kn.push(['fjern', 'Fjern', () => { k.utfor({ a: 'fjern', id: o.id }); k.velg(null); }, 'Del']);
     this.knapper.style.setProperty('--n', String(kn.length > 5 ? Math.ceil(kn.length / 2) : kn.length));
     bytt(this.knapper, kn.map(([i, n, f, t]) => { const b = h('button', { type: 'button', onclick: f, title: t ? `${n} (${t})` : undefined }); b.innerHTML = `${ikon(i, 20)}<span>${n}</span>`; return b; }));
@@ -251,43 +261,56 @@ export class Inspektor {
   // ---------------------------------------------------------------- mål for handling
 
   private apneSkjema(m: Mal): void {
-    const mulige = [...this.k.t.lab.objekter()].filter(m.kan), o = this.o;
+    const mulige = [...this.k.t.lab.objekter()].filter(m.kan), o = this.o, kilder = m.kilde ? [...this.k.t.lab.objekter()].filter(m.kilde.kan) : null;
+    if (kilder && (!kilder.length || !mulige.some((x) => x !== kilder[0]))) { this.k.varsel('info', o?.type === 'saltbro' ? 'Saltbroen trenger to begerglass med løsning i. Fyll dem først.' : kilder.length ? 'Det står ikke noe glass på benken å slippe ut i. Ta fram et fra utstyrsskapet først.' : 'Det er ingen væske på benken å suge opp.'); return; }
     if (!mulige.length || !o) { this.k.varsel('info', 'Det står ingenting på benken som passer. Ta fram noe fra utstyrsskapet først.'); return; }
-    this.mal = m;
+    this.mal = m; delete this.skjema.dataset.valgt;
     // Selve tingen står sist: en ledning fra en kontakt til en annen på samme ting er sjelden det man vil
     mulige.sort((a, b) => Number(a === o) - Number(b === o));
     const navn = (x: LabObject) => (x === o ? `${this.k.navn(x)} (samme)` : this.k.navn(x));
-    const sel = h('select.inn', { name: 'mal', 'aria-label': m.tittel, onchange: () => fyllTil() }, mulige.map((x) => h('option', { value: x.id }, navn(x))));
+    const kilde = kilder && h('select.inn', { name: 'kilde', 'aria-label': m.kilde!.navn, onchange: () => { if (sel.value === kilde!.value) sel.value = mulige.find((x) => x.id !== kilde!.value)?.id ?? ''; } }, kilder.map((x) => h('option', { value: x.id }, this.k.navn(x))));
+    const sel: HTMLSelectElement = h('select.inn', { name: 'mal', 'aria-label': m.kilde?.til ?? m.tittel, onchange: () => { if (kilde && kilde.value === sel.value) kilde.value = kilder!.find((x) => x.id !== sel.value)?.id ?? ''; fyllTil(); fyllMate(); } }, mulige.map((x) => h('option', { value: x.id }, navn(x))));
     const mL = m.mL ? h('input.inn', { name: 'mL', type: 'text', inputMode: 'decimal', placeholder: 'alt', 'aria-label': 'Volum i milliliter, tomt felt betyr alt', autocomplete: 'off' }) : null;
+    if (mL && m.startmL) { mL.value = tall(m.startmL); mL.placeholder = ''; mL.setAttribute('aria-label', 'Volum i milliliter'); }
+    const mate = m.mater ? h('select.inn', { 'aria-label': 'Hvordan' }) : null, mateRad = mate && h('label.felt', { hidden: true }, h('span', null, 'Hvordan'), mate); let mater: { action: Action; navn: string }[] = [];
+    const fyllMate = () => { if (!mate) return; const x = this.k.t.lab.hent(sel.value); mater = x ? m.mater!(x) : []; const best = Math.max(0, mater.findIndex((q) => q.action.a === 'plasser' && q.action.slot === 'oppsamling' && x?.type === 'glasskar')); bytt(mate, mater.map((q, i) => h('option', { value: String(i), selected: i === best }, `${stor(q.navn.replace(/^Sett .*?(?= (?:opp ned |ned )?(?:i|på|under|over|rundt|gjennom|til|mellom) )/, '').trim())}${q.action.a === 'plasser' && q.action.slot === 'oppsamling' ? ', fylt med vann' : ''}`))); mateRad!.hidden = mater.length < 2; };
     const bunn = m.dekanter && o.mix?.state.solids.some((s) => s.susp < 0.5 && s.mol > 1e-7) && (o.mix?.volume ?? 0) > 1 ? h('input', { type: 'checkbox' }) : null;
     const kontaktvalg = (x: LabObject, ledig: string | undefined) => { const brukt = new Set(this.k.t.lab.forbindelser().flatMap((f) => [...(f.fra === x.id ? [this.kontakt(f, true)] : []), ...(f.til === x.id ? [this.kontakt(f, false)] : [])])), l = this.k.def(x)?.kontakter ?? [], forste = ledig ?? l.find((q) => !brukt.has(q)) ?? l[0]; return l.map((q) => h('option', { value: q, selected: q === forste }, `${stor(/^[ab]$/.test(q) ? `kontakt ${q}` : KONTAKTNAVN[q] ?? q)}${brukt.has(q) ? ' (i bruk)' : ''}`)); };
     const fra = m.kontakter ? h('select.inn', { 'aria-label': `Kontakt på ${this.k.navn(o)}`, onchange: () => fyllTil() }, kontaktvalg(o, undefined)) : null, til = m.kontakter ? h('select.inn', { 'aria-label': 'Kontakt i den andre enden' }) : null;
     const fyllTil = () => { if (!til || !fra) return; const x = this.k.t.lab.hent(sel.value); if (x) bytt(til, kontaktvalg(x, x === o ? this.k.def(o)!.kontakter!.find((q) => q !== fra.value) : undefined)); til.hidden = til.options.length < 2; };
-    if (fra) fra.hidden = fra.options.length < 2; fyllTil();
+    if (fra) fra.hidden = fra.options.length < 2; if (kilde) kilde.dispatchEvent(new Event('change')); fyllTil(); fyllMate();
     this.skjema.onsubmit = (e) => {
       e.preventDefault();
       const x = this.k.t.lab.hent(sel.value), v = mL?.value.trim() ? lesTall(mL.value) : undefined;
-      if (v === null) { mL!.focus(); return; }
-      if (x) m.gjor(x, { mL: v, dekanter: bunn?.checked, fra: fra?.value, til: til?.value });
+      if (v === null || (m.startmL && !(v! > 0))) { mL!.focus(); return; }
+      if (x) m.gjor(x, { mL: v, dekanter: bunn?.checked, fra: fra?.value, til: til?.value, kilde: kilde ? this.k.t.lab.hent(kilde.value) : undefined, mate: mater.length > 1 ? mater[+mate!.value]?.action : undefined });
       this.lukkSkjema(); this.oppdater();
     };
     bytt(this.skjema, h('p', null, m.tittel, h('span.dempet', null, erBeroring() ? ' (eller trykk på det i bildet)' : ' (eller klikk på det i bildet)')), fra && !fra.hidden ? h('label.felt', null, h('span', null, 'Fra'), fra) : null,
-      fra && !fra.hidden ? h('span.felt-navn', null, 'Til') : null, h('div.mal-rad', null, sel, til, mL ? h('span.med-enhet', null, mL, h('span', null, 'mL')) : null), bunn ? h('label.bryter', null, 'La bunnfallet bli igjen', bunn) : null,
+      kilde ? h('label.felt', null, h('span', null, m.kilde!.navn), kilde) : null, kilde ? h('span.felt-navn', null, m.kilde!.til) : null,
+      fra && !fra.hidden ? h('span.felt-navn', null, 'Til') : null, h('div.mal-rad', null, sel, til, mL ? h('span.med-enhet', null, mL, h('span', null, 'mL')) : null), mateRad, bunn ? h('label.bryter', null, 'La bunnfallet bli igjen', bunn) : null,
       h('div.mal-rad', null, h('button.knapp.primar', { type: 'submit' }, m.knapp), h('button.knapp', { type: 'button', onclick: () => this.lukkSkjema() }, 'Avbryt')));
     this.skjema.hidden = false;
-    (mL ?? sel).focus({ preventScroll: true });
+    (kilde ?? mL ?? sel).focus({ preventScroll: true });
     this.skjema.scrollIntoView({ block: 'nearest' });
   }
   /** Åpner målvelgeren for andre deler av UI. */
   sporMal(tittel: string, kan: (o: LabObject) => boolean, gjor: (o: LabObject) => void): void { this.apneSkjema({ tittel, knapp: 'Velg', kan, gjor: (o) => gjor(o) }); }
   lukkSkjema(): boolean { const apen = !this.skjema.hidden; this.mal = null; this.skjema.hidden = true; return apen; }
   get venterPaMal(): boolean { return !!this.mal; }
+  kanVaereMal(id: ObjId): boolean { const o = this.k.t.lab.hent(id); return !!o && !!this.mal && (this.mal.kan(o) || !!this.mal.kilde?.kan(o)); }
   /** Klikk på et objekt i 3D mens skjemaet er åpent: velg det som mål i stedet for å bytte utvalg. */
   taMal(id: ObjId | null): boolean {
     if (!this.mal) return false;
     const o = id ? this.k.t.lab.hent(id) : undefined;
     if (!o) { this.lukkSkjema(); return true; }
-    if (!this.mal.kan(o)) return false;
+    // Et bom skal ikke koste det man har fylt inn: skjemaet står, og man får vite hva som passer
+    if (o === this.o && !this.mal.kan(o)) return true;
+    if (!this.mal.kan(o)) { this.k.varsel('info', `${stor(this.k.navn(o))} passer ikke her. Velg noe annet, eller trykk Avbryt.`, { ms: 3500 }); return true; }
+    if (this.mal.kilde) { // første trykk velger det ene, neste det andre
+      const k = this.skjema.elements.namedItem('kilde') as HTMLSelectElement, forst = !this.skjema.dataset.valgt && this.mal.kilde.kan(o), felt = forst ? k : this.skjema.elements.namedItem('mal') as HTMLSelectElement;
+      felt.value = o.id; felt.dispatchEvent(new Event('change')); this.skjema.dataset.valgt = 'ja'; return true;
+    }
     const s = this.skjema.elements.namedItem('mal') as HTMLSelectElement;
     s.value = o.id; s.dispatchEvent(new Event('change'));
     const valg = this.mal.kontakter && [...this.skjema.querySelectorAll('select')].filter((x) => !x.hidden).length > 1;
@@ -298,6 +321,7 @@ export class Inspektor {
   }
 }
 
+const PIPETTER = new Set(['pipette', 'drapeteller']);
 /** Det man gjør med hendene med én ting. Knappene vises bare når det går an. */
 const HANDGREP = new Set<Action['a']>(['tipp', 'skyll', 'tørk', 'puss', 'bøy', 'luft', 'merk', 'løft']);
 const TYPE: Partial<Record<string, string>> = { organisk: 'Organisk reaksjon', redoks: 'Elektronoverføring', 'syre-base': 'Syre og base', felling: 'Bunnfall', kompleks: 'Ny farge' };

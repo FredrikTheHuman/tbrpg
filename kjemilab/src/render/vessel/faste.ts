@@ -1,7 +1,7 @@
 /** Faste stoffer i beholderen som egne former: biter, bånd, spiker, krystaller … Finkornet stoff tegnes av glasskyggeleggeren. */
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, MeshPhysicalMaterial,
-  PlaneGeometry, Quaternion, TubeGeometry, Vector2, Vector3, Vector4, type IUniform,
+  PlaneGeometry, Quaternion, SphereGeometry, TubeGeometry, Vector2, Vector3, Vector4, type IUniform,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { SolidVisual } from '../../chem/types.ts';
@@ -61,6 +61,14 @@ function bladstrimler(fro: number): BufferGeometry {
     g.rotateX((r() - 0.5) * 1.2); g.rotateY(k * 1.15 + r() * 0.7); g.translate((r() - 0.5) * 1.1, (k - 1) * 0.13, (r() - 0.5) * 1.1); deler.push(g);
   }
   const g = mergeGeometries(deler)!; g.setAttribute('color', new BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g;
+}
+/** Smeltet metall på bunnen: en blank dråpe, ikke et stykke med kanter. */
+const perle = (f: SolidVisual): boolean => !!f.smeltet && f.metallisk && f.hvor === 'bunn';
+/** Overflatespenningen holder små dråper runde. Store flyter ut til de er 3–4 mm høye, eller til de når veggen. Volumet er i cm³. */
+export function draape(V: number, p: GlassProfile): { g: BufferGeometry; ligger: number; lengde: number } {
+  const v = Math.max(1e-4, V), kule = Math.cbrt((3 * v) / (4 * Math.PI)); let b = Math.min(kule, 0.18), a = Math.sqrt((3 * v) / (4 * Math.PI * b));
+  for (let i = 0; i < 6; i++) { const R = Math.max(0.2, profileRadius(p.inner, p.inner[0][1] + b)) * 0.97; if (a <= R) break; a = R; b = (3 * v) / (4 * Math.PI * a * a); }
+  const g = new SphereGeometry(1, 40, 24); g.scale(a, b, a); return { g, ligger: b, lengde: 2 * a };
 }
 /** Enhetsformer med volum nær 1 cm³ … skaleres ved utplassering. Lokale cm. */
 function form(f: Form, sub: string, vol: number, fro: number, boyd = false): { g: BufferGeometry; ligger: number; lengde: number } {
@@ -137,7 +145,7 @@ export class FasteStoffer {
     // Spikeren først: en strimmel i samme skål er tvinnet rundt den.
     (faste.some((f) => f.form === 'spiker') ? [...faste].sort((a, b) => +(b.form === 'spiker') - +(a.form === 'spiker')) : faste).forEach((f) => {
       if (FINT.has(f.form) || f.soyle || f.hvor === 'svevende' || f.hvor === 'belegg' || f.gram <= 0) return;
-      const paa = this.rundt(f), n = `${f.sub}|${f.form}|${f.hvor}${paa ? '|viklet' : ''}${f.boyd ? '|boyd' : ''}`; sett.add(n);
+      const paa = this.rundt(f), n = `${f.sub}|${f.form}|${f.hvor}${paa ? '|viklet' : ''}${f.boyd ? '|boyd' : ''}${perle(f) ? '|perle' : ''}`; sett.add(n);
       let e = this.g.get(n);
       if (e && f.gram > e.gram0 * 1.08) { this.fjern(e); e = undefined; }
       if (!e) { e = this.lag(f, n, this.g.size, paa); this.g.set(n, e); this.group.add(e.mesh); }
@@ -190,7 +198,7 @@ export class FasteStoffer {
   private lag(f: SolidVisual, nokkel: string, nr: number, paa: Gruppe | null = null): Gruppe {
     const [cm3, maks] = f.sub === 'kaalblad' ? KAAL : STYKK[f.form] ?? STYKK.biter, fro = [...f.sub].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) + nr;
     const kaal = f.sub === 'kaalblad', poro = kaal || f.form === 'stang' ? 0.65 : f.form === 'krystaller' || f.form === 'granulat' || f.form === 'spon' ? 0.6 : 1, V = Math.max(1e-4, f.volum * poro);
-    const ant = Math.max(1, Math.min(maks, Math.round(V / cm3))), skala = Math.cbrt(V / ant / cm3), { g, ligger, lengde } = paa ? { g: viklet(V), ligger: 0.18, lengde: 1 } : form(f.form, f.sub, cm3, fro, f.boyd);
+    const dr = !paa && perle(f) ? draape(f.volum, this.p) : null, ant = dr ? 1 : Math.max(1, Math.min(maks, Math.round(V / cm3))), skala = dr ? 1 : Math.cbrt(V / ant / cm3), { g, ligger, lengde } = dr ?? (paa ? { g: viklet(V), ligger: 0.18, lengde: 1 } : form(f.form, f.sub, cm3, fro, f.boyd));
     const inner = this.p.inner, r = slump(fro + 99), bunn = inner[0][1], flyter = f.hvor === 'flyter';
     const Rb = Math.max(0.25, profileRadius(inner, bunn + Math.max(0.35, lengde * 0.12))), R = Rb * 0.93, M: Matrix4[] = [];
     // Høydekart over haugen i bunnen, 16 × 16 ruter.
@@ -211,8 +219,8 @@ export class FasteStoffer {
         pos.x -= ux * mest; pos.z -= uz * mest; if (t > 3) sk.multiplyScalar(0.93);
       }
     };
-    if (paa) M.push(paa.M[0].clone());
-    for (let i = 0; i < ant && !paa; i++) {
+    if (paa) M.push(paa.M[0].clone()); else if (dr) M.push(new Matrix4().compose(pos.set(0, (bunn + ligger + 0.01) * 0.01, 0), q, sk.setScalar(0.01)));
+    for (let i = 0; i < ant && !paa && !dr; i++) {
       const s = ant === 1 || f.form === 'stang' ? skala : skala * (0.72 + 0.56 * r()), a = r() * 2 * Math.PI, d = lang ? 0 : Math.sqrt(r()) * Math.max(0, R - lengde * s * (kaal ? 0.4 : 0.42)) * (kaal ? 1 : ant > 30 ? Math.min(1, 0.45 + (ant / maks) * 1.2) : 0.8);
       let x = d * Math.cos(a), z = d * Math.sin(a);
       const smal = f.form === 'plate' || f.form === 'strimmel' ? Math.min(1, (1.15 * Rb) / ((boks.max.z - boks.min.z) * s)) : 1; // i et trangt glass er platene smalere og tykkere

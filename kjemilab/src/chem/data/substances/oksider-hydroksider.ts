@@ -76,7 +76,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'H2SiO3', formula: 'H2SiO3', navn: 'kiselsyre (kiselgel)', cas: '7699-41-4', fase: 's', klasse: ['oksid', 'syre'],
-    trivial: ['kiselgel'], synonymer: ['silica gel', 'silicic acid', 'metasilicic acid'], tetthet: 2.1, Hf: -1188.7,
+    trivial: ['kiselgel'], synonymer: ['silicic acid', 'metasilicic acid'], tetthet: 2.1, Hf: -1188.7,
     aq: { stoich: { 'SiO3-2': 1, 'H+': 2 }, logK: -25.75, dH: 75, k: 0.002, tau: 6 }, farge: '#f4f6f7', former: ['bunnfall', 'granulat'], ghs: [],
     beskrivelse: 'Vannholdig, amorf silika som felles som en geléaktig masse når vannglass tilsettes syre. Tørket kiselgel tar opp fuktighet fra lufta og ligger i små poser i emballasje.', paaHylla: true,
   },

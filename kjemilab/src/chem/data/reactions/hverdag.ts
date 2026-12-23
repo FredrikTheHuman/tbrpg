@@ -107,8 +107,8 @@ const diverse: KineticReaction[] = [
   // Majones: oljen deler seg i dråper med en hinne av lecitin. Farten er den samme, men emulsjonen tåler salt og syre.
   rx({
     id: 'emulsjon-egg', navn: 'Eggeplomme gir en emulsjon', type: ['faseovergang'], stoich: { 'org:triolein': -1, 'aq:emulgertfett': 1 }, krever: ['org:triolein', 'H2O', 'aq:lecitin'],
-    rate: (x) => { const v = (x.stir > 0.25 && lecitin(x) >= tensid(x) ? 0.06 * x.stir * x.stir : 0) * lecitin(x) * x.n('org:triolein'); x.mem.emulsjon = klem((x.mem.emulsjon ?? 0) + v * forlopt(x, 'emulsjon-egg'), 0, x.n('aq:emulgertfett') + 1e-3); return v; },
-    ligning: 'olje(l) → olje(dråper i vann)', iakttas: (x) => (x.n('org:triolein') < 0.3 * (x.mem.emulsjon ?? 0) ? undefined : null),
+    rate: (x) => { const v = (x.stir > 0.25 && lecitin(x) >= tensid(x) ? 0.3 * x.stir * x.stir : 0) * lecitin(x) * x.n('org:triolein'); x.mem.emulsjon = klem((x.mem.emulsjon ?? 0) + v * forlopt(x, 'emulsjon-egg'), 0, x.n('aq:emulgertfett') + 1e-3); return v; },
+    ligning: 'olje(l) → olje(dråper i vann)', iakttas: (x) => (x.n('org:triolein') < 2 * (x.mem.emulsjon ?? 0) ? undefined : null),
     observasjon: 'Oljen blir borte i blandingen, som blir tykk, gul og ugjennomsiktig.', forklaring: 'Eggeplomme har lecitin. Den ene enden av molekylet liker vann og den andre olje, så det legger seg som en hinne rundt oljedråpene og hindrer dem i å flyte sammen. Det er slik majones lages.',
   }),
   rx({
@@ -121,7 +121,7 @@ const diverse: KineticReaction[] = [
   rx({
     id: 'emulsjon-skiller', navn: 'Emulsjonen skiller seg', type: ['faseovergang'], stoich: { 'aq:emulgertfett': -1, 'org:triolein': 1 }, krever: ['aq:emulgertfett'],
     rate: (x) => { const n = Math.min(x.mem.emulsjon ?? 0, x.n('aq:emulgertfett')); if (!(n > 1e-9)) return 0; const v = n * (x.stir > 0.25 ? 0 : (lecitin(x) > tensid(x) ? 1e-6 : 1e-4) + 0.03 * (1 - emulgator(x))); x.mem.emulsjon = Math.max(0, x.mem.emulsjon - v * forlopt(x, 'emulsjon-skiller')); return v; },
-    ligning: 'olje(dråper i vann) → olje(l)', iakttas: (x) => (x.n('org:triolein') > 3 * x.n('aq:emulgertfett') ? undefined : null),
+    ligning: 'olje(dråper i vann) → olje(l)', iakttas: (x) => (x.n('org:triolein') > 3 * x.n('aq:emulgertfett') && x.n('aq:emulgertfett') < 0.05 * x.V ? undefined : null),
     observasjon: 'Oljen samler seg igjen øverst.', forklaring: 'Oljedråpene flyter sammen fordi olje har lavere tetthet enn vann.',
   }),
   // Halveringstiden er rundt ett minutt ved pH 12 (von Elbe m.fl., J. Food Sci. 39 (1974) 334, ekstrapolert)

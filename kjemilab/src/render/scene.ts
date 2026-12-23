@@ -60,7 +60,7 @@ export class LabScene {
     const self = this; this.c = { world, scene: this.benk as Object3D as Scene, kat, kamera: k, ting: this.ting, lys, lyd: this.lyd, get enkel() { return self.pl.niva === 'lav' || self.pl.niva === 'enklest'; }, pan: (p) => klem(_v.copy(p).project(k).x * 0.7, -1, 1) } as Ctx;
     if (v.modus && v.modus !== rom.modus) rom.setMode(v.modus, 0); this.settOmgivelse();
     this.kabler = new Kabler(this.c); this.faste = this.kabler.tilkoblet = new Faste(this.c, rom.settKran); this.trader = new Trader(this.c); this.handlinger = new Handlinger(this.c);
-    this.peker = new Peker(this.c, this.kabler, this.kam, pl.canvas, { velg: (i) => this.mottaker.velg(i), pek: (i, x, y) => this.mottaker.pek(i, x, y), valgt: () => this.mottaker.valgt(), mal: () => this.mottaker.mal(), laast: () => this.mottaker.laast() }); this.peker.vedFokus = (id) => this.fokusTil(id);
+    this.peker = new Peker(this.c, this.kabler, this.kam, pl.canvas, { velg: (i) => this.mottaker.velg(i), pek: (i, x, y) => this.mottaker.pek(i, x, y), valgt: () => this.mottaker.valgt(), mal: () => this.mottaker.mal(), kanVaereMal: (i) => this.mottaker.kanVaereMal?.(i) ?? true, laast: () => this.mottaker.laast() }); this.peker.vedFokus = (id) => this.fokusTil(id);
     this.meldAv = world.on((e) => this.hendelse(e)); this.obs = new ResizeObserver(() => this.storrelse()); this.obs.observe(pl.canvas); this.storrelse(); this.fokusTil('benk'); this.kam.straks(); pl.vedGjenoppretting.push(() => { rom.gjenopprett(); this.settOmgivelse(); for (const t of this.ting.values()) t.view?.skygge?.forfra(); this.sum = ''; }); pl.vedNiva = () => this.nyttNiva(); this.nyttNiva(); utenom(...Object.values(FX), ...Object.values(FELLES));
   }
 

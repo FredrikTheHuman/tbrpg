@@ -271,7 +271,7 @@ export const VARER: Substance[] = [
   ...mat({
     id: 'lok', navn: 'løk', trivial: ['gul løk', 'rødløk', 'løkbit'], synonymer: ['onion'], farge: '#f3ecd2', tetthet: 0.95, former: ['biter'], stykk: 100, vann: 70, beskrivelse: 'Grønnsak med omtrent 90 % vann. Svovelstoffene som gir lukt og tårer, er ikke med her.' }),
   ...mat({
-    id: 'hvitlok', navn: 'hvitløk', trivial: ['hvitløksfedd', 'hvitløkbåt'], synonymer: ['garlic'], farge: '#f7f1df', tetthet: 1.05, former: ['biter'], stykk: 4, vann: 15, beskrivelse: 'Fedd av hvitløk med omtrent 60 % vann. Lukten kommer av svovelforbindelser, som ikke er med her.' }),
+    id: 'hvitlok', navn: 'hvitløk', trivial: ['hvitløksfedd', 'hvitløkfedd', 'hvitløkbåt', 'hvitløksbåt'], synonymer: ['garlic'], farge: '#f7f1df', tetthet: 1.05, former: ['biter'], stykk: 4, vann: 15, beskrivelse: 'Fedd av hvitløk med omtrent 60 % vann. Lukten kommer av svovelforbindelser, som ikke er med her.' }),
   ...mat({
     id: 'agurk', navn: 'agurk', trivial: ['agurkskive', 'slangeagurk'], synonymer: ['cucumber'], farge: '#bcd68a', tetthet: 0.96, former: ['biter'], vann: 200, beskrivelse: 'Grønnsak med omtrent 96 % vann.' }),
   ...mat({
@@ -483,7 +483,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Hvite krystaller av soda og silikat som løser fett og matter ned gammel maling. Sterkt basisk, pH ca. 11,5.',
   }),
   vaeske({
-    id: 'kalkfjerner', navn: 'kalkfjerner (10 % sitronsyre)', trivial: ['avkalker', 'kaffetrakterrens', 'descaler', 'flytende avkalkingsmiddel', 'viakal', 'glansemiddel'], synonymer: ['limescale remover', 'rinse aid'], farge: '#ffffff', tetthet: 1.04, ...OYE,
+    id: 'kalkfjerner', navn: 'kalkfjerner (10 % sitronsyre)', trivial: ['avkalker', 'kjelerens', 'kaffetrakterrens', 'descaler', 'flytende avkalkingsmiddel', 'viakal', 'glansemiddel'], synonymer: ['limescale remover', 'rinse aid'], farge: '#ffffff', tetthet: 1.04, ...OYE,
     deler: [{ sub: 'sitronsyre', g: 104 }, { sub: 'natriumdodekylsulfat', g: 5 }],
     beskrivelse: 'Klar, sur væske med omtrent 10 % sitronsyre og litt tensid. Løser kalk under brusing. Andre merker bruker eddiksyre, sulfaminsyre eller fosforsyre. pH ca. 1,8.',
   }),
@@ -515,7 +515,7 @@ export const VARER: Substance[] = [
   }),
   // ---------------------------------------------------------------- hygiene og hud
   vaeske({
-    id: 'tannkrem', navn: 'tannkrem', trivial: ['solidox', 'colgate', 'zendium', 'tannpasta', 'sensodyne', 'pepsodent'], synonymer: ['toothpaste'], farge: '#fbfcfc', tetthet: 1.35,
+    id: 'tannkrem', navn: 'tannkrem', trivial: ['solidox', 'colgate', 'zendium', 'tannpasta', 'fluortannkrem', 'fluortannpasta', 'sensodyne', 'pepsodent'], synonymer: ['toothpaste'], farge: '#fbfcfc', tetthet: 1.35,
     deler: [{ sub: 'H2SiO3', g: 250, form: 'bunnfall' }, { sub: 'TiO2', g: 5, form: 'pulver' }, { sub: 'glyserol', g: 480 }, { sub: 'natriumdodekylsulfat', g: 20 }, { sub: 'NaF', g: 4.3 }, { sub: 'Na2HPO4', g: 2 }, { sub: 'NaH2PO4_H2O', g: 1.2 }],
     beskrivelse: 'Hvit pasta av finmalt silika som sliper, glyserol, tensid og 0,32 % natriumfluorid (1450 ppm fluor). pH ca. 7. Noen merker bruker kalk i stedet for silika.',
   }),
@@ -688,7 +688,7 @@ export const VARER: Substance[] = [
     { klasse: ['biomolekyl', 'husholdning'], synonymer: ['wood', 'sawdust'], brenner: { Tign: 280, flamme: 'gul' }, romvekt: 0.25 }),
   stoff('kork', 'kork', ['vinkork', 'korkpropp', 'korkbit'], '#c4935a', 0.2, 'C6H9O4', -780, 'Lett bark fra korkeik, full av små luftrom. Flyter høyt på vann og tåler de fleste væsker. Brenner sakte.',
     { klasse: ['biomolekyl', 'husholdning'], synonymer: ['cork'], stykk: 4, brenner: { Tign: 350, flamme: 'gul' }, romvekt: 0.12 }),
-  stoff('ull', 'ull', ['saueull', 'ullgarn', 'ulltråd', 'ullgenser', 'hår', 'fjær', 'negler'], '#efe8d8', 1.3, 'C4H7N1O2', -400, 'Fibre av proteinet keratin. Løser seg ikke i vann og syre. Svis når det holdes i en flamme, men slokker av seg selv og lukter brent hår.',
+  stoff('ull', 'ull', ['saueull', 'ullgarn', 'ulltråd', 'ullgenser', 'hår', 'hårstrå', 'hårlokk', 'fjær', 'negler'], '#efe8d8', 1.3, 'C4H7N1O2', -400, 'Fibre av proteinet keratin. Løser seg ikke i vann og syre. Svis når det holdes i en flamme, men slokker av seg selv og lukter brent hår.',
     { klasse: ['biomolekyl', 'husholdning'], synonymer: ['wool', 'hair'], former: ['fiber'] }),
   stoff('silke', 'silke', ['silketråd', 'silkestoff', 'silkeskjerf'], '#f4ecdc', 1.34, 'C5H8N2O2', -420, 'Fibre av proteinet fibroin, bygd av glysin, alanin og serin. Løser seg ikke i vann. Svis når det holdes i en flamme, og lukter brent hår.',
     { klasse: ['biomolekyl', 'husholdning'], synonymer: ['silk'], cas: '9007-76-5', former: ['fiber'] }),
@@ -743,7 +743,7 @@ export const VARER: Substance[] = [
   stoff('murstein', 'murstein', ['tegl', 'teglstein', 'takstein'], '#a5482f', 1.9, 'Al2Si2O7', -3900, 'Brent leire. Rødfargen kommer av jern(III)oksid. Suger vann, men reagerer ikke med syrer og baser.', { synonymer: ['brick'] }),
   stoff('stein', 'stein (granitt)', ['grus', 'småstein', 'granitt', 'gråstein', 'pukk', 'singel'], '#8f8d89', 2.65, 'KAlSi3O8', -3980, 'Grå bergart av feltspat, kvarts og glimmer. Bruser ikke med syre, i motsetning til kalkstein og marmor.', { synonymer: ['gravel', 'granite'], romvekt: 1.5 }),
   fast({
-    id: 'tavlekritt', navn: 'tavlekritt', trivial: ['krittstykke', 'krittbit', 'kritt til tavla'], synonymer: ['blackboard chalk'], farge: '#fbfbf8', tetthet: 2.3, former: ['biter', 'pulver'], stykk: 8,
+    id: 'tavlekritt', navn: 'tavlekritt', trivial: ['skolekritt', 'krittstykke', 'krittbit', 'kritt til tavla'], synonymer: ['blackboard chalk'], farge: '#fbfbf8', tetthet: 2.3, former: ['biter', 'pulver'], stykk: 8,
     deler: [{ sub: 'CaCO3', g: 60 }, { sub: 'CaSO4_2H2O', g: 40 }], beskrivelse: 'Hvit stang på omtrent 8 g. Er laget av kalk, gips eller begge deler. Kalken bruser med syre, gipsen gjør det ikke.' }),
   // ---------------------------------------------------------------- hage og fukt
   vaeske({
@@ -752,7 +752,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Blågrønn løsning med nitrogen, fosfor og kalium. Tynnes med vann før bruk, ofte 5 mL per liter.',
   }),
   fast({
-    id: 'silikagel', navn: 'silikagel', trivial: ['tørkepose', 'silikaposer', 'silikakuler', 'kiselgelkuler'], synonymer: ['silica gel beads'], farge: '#f6f8f8', tetthet: 2.2, former: ['granulat'], romvekt: 0.7, stykk: 3,
+    id: 'silikagel', navn: 'silikagel', trivial: ['tørkepose', 'silikaposer', 'silikakuler', 'kiselgelkuler'], synonymer: ['silica gel', 'silicagel', 'silica gel beads'], farge: '#f6f8f8', tetthet: 2.2, former: ['granulat'], romvekt: 0.7, stykk: 3,
     deler: [{ sub: 'H2SiO3', g: 100, form: 'granulat' }], beskrivelse: 'Tørre, klare kuler av porøs kiselgel i små poser. Trekker til seg vanndamp fra lufta og reagerer ikke med vanlige syrer.' }),
   ...mat({
     id: 'sneglegift', navn: 'sneglegift (jernfosfat)', trivial: ['ferramol', 'snegleskorn', 'sneglekorn'], synonymer: ['slug bait'], farge: '#4a78a8', tetthet: 1.3, former: ['granulat'], romvekt: 0.75,
@@ -764,7 +764,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Stål med et lag sink. Sinken tæres først og beskytter stålet mot rust, også der det er riper. Bruser i saltsyre til sinken er borte.',
   }),
   {
-    id: 'bronse', formula: 'Cu17Sn', navn: 'bronse', trivial: ['bronsemedalje', 'tinnbronse'], synonymer: ['bronze'], fase: 's', tetthet: 8.8, smp: 1000, Hf: 0, Cp: 445, klasse: ['metall'], metallisk: true, former: ['plate', 'biter'], farge: '#b0793f', pulverfarge: '#8d6133', ghs: [],
+    id: 'bronse', formula: 'Cu17Sn', navn: 'bronse', trivial: ['bronsemedalje', 'tinnbronse', 'femtiøring', '50-øring'], synonymer: ['bronze'], fase: 's', tetthet: 8.8, smp: 1000, Hf: 0, Cp: 445, klasse: ['metall'], metallisk: true, former: ['plate', 'biter'], farge: '#b0793f', pulverfarge: '#8d6133', ghs: [],
     beskrivelse: 'Rødbrun legering av omtrent 90 % kobber og 10 % tinn. Hardere enn kobber og tåler vann og fortynnet saltsyre godt.', paaHylla: true,
   },
   stoff('magnet', 'magnet', ['kjøleskapsmagnet', 'ferrittmagnet', 'hesteskomagnet', 'stavmagnet'], '#2e2f33', 4.9, 'SrFe12O19', -5500, 'Svart, hard keramikk av strontium og jernoksid. Tiltrekker seg jern, nikkel og kobolt, også gjennom vann. Rent aluminium og kobber blir ikke tiltrukket.', { synonymer: ['ferrite magnet'], stykk: 15 }),

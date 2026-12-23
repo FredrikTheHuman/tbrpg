@@ -303,8 +303,9 @@ function smelting(m: Mixture, x: Trinn): void {
     }
     if (d.smp === undefined || !d.dHfus) continue;
     const Tm = d.smp + 273.15, C = m.cp() + x.e.Cves, brenner = !!(s.mem['brann:' + l.sub] || s.mem['_brenner:' + l.sub]);
-    if (!l.smeltet && brenner && s.T <= Tm && l.form !== 'belegg') {
+    if (!l.smeltet && brenner && !(d.metallisk && d.smp > 400) && s.T <= Tm && l.form !== 'belegg') {
       // Under flammen er det mye varmere enn i resten av karet, og toppen av haugen smelter. Et kvart minutt for hele haugen er et anslag.
+      // Magnesiumbånd, stålull og metallpulver blir til oksid der de står. De renner ikke sammen til en dråpe, som ville hatt for liten flate til å brenne videre.
       const n = l.mol < 1e-6 ? l.mol : l.mol * (1 - Math.exp(-x.h / 15));
       m.leggFast({ sub: l.sub, mol: n, form: l.form, area: l.area * (n / l.mol), susp: 0, smeltet: true });
       l.area *= 1 - n / l.mol; l.mol -= n; m.ryddFast(); m.settEntalpi(x.E); x.aktiv = true;

@@ -40,6 +40,7 @@ export const VARIANTER: Record<string, { type: string; storrelse?: string; state
   nokkel: { type: 'elektrode', storrelse: 'nokkel' }, dornokkel: { type: 'elektrode', storrelse: 'nokkel' }, lasnokkel: { type: 'elektrode', storrelse: 'nokkel' },
   sinkplate: { type: 'elektrode', storrelse: 'plate', state: { sub: 'Zn' } }, kobberplate: { type: 'elektrode', storrelse: 'plate', state: { sub: 'Cu' } }, blyplate: { type: 'elektrode', storrelse: 'plate', state: { sub: 'Pb' } },
   kobbertrad: { type: 'elektrode', storrelse: 'trad', state: { sub: 'Cu' } }, karbonstav: { type: 'elektrode', state: { sub: 'C' } }, grafittstav: { type: 'elektrode', state: { sub: 'C' } },
+  ...Object.fromEntries(([['kobber', 'Cu'], ['sink', 'Zn'], ['jern', 'Fe'], ['magnesium', 'Mg'], ['aluminium', 'Al'], ['aluminiums', 'Al'], ['bly', 'Pb'], ['solv', 'Ag'], ['nikkel', 'Ni'], ['tinn', 'Sn'], ['karbon', 'C']] as const).map(([k, id]) => [k + 'strimmel', { type: 'elektrode', state: { sub: id } }])),
   sitron: { type: 'frukt', storrelse: 'sitron' }, appelsin: { type: 'frukt', storrelse: 'appelsin' }, eple: { type: 'frukt', storrelse: 'eple' }, potet: { type: 'frukt', storrelse: 'potet' },
 };
 

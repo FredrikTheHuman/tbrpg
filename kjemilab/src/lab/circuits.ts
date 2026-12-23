@@ -11,7 +11,7 @@
 import { component, substance } from '../chem/registry.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import type { RedoxCouple, Ref } from '../chem/types.ts';
-import { cellespenning, elektrodelag, katodefelling, ledningsevne, medSpor, metallpotensial, skjermAvtar, type Celle } from '../chem/electro.ts';
+import { cellespenning, elektrodelag, katodefelling, ledningsevne, medSpor, metallpotensial, motion, skjermAvtar, type Celle } from '../chem/electro.ts';
 import { nernst, passivering } from '../chem/redoxmotor.ts';
 import { molarMasse } from '../chem/formula.ts';
 import { psatVann, Rbar } from '../chem/gases.ts';
@@ -203,6 +203,9 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
     if (fa && c.id === 'Ni+2/Ni' && Math.max(m.conc('aq:Cu+2'), m.conc('aq:Ag+'), m.conc('aq:Fe+3')) > 1e-3) La = Math.min(La, A * 0.01 * passivering('Ni', { c: (r: Ref) => m.conc(r), n: (r: Ref) => m.mol(r), V, pH }));
     const lut = fa ? LUTFAST[c.id.slice(c.id.indexOf('/') + 1)] : undefined;
     if (lut) La = Math.min(La, A * Math.pow(10, 1 - 7 * passivLut(lut.pH, pH, m.conc('aq:Cl-'))));
+    // Sølv i en jodidløsning veksler elektroner over jodid og sølvjodid: Ag + I⁻ ⇌ AgI + e⁻. Det går mye lettere enn med de få frie sølvionene.
+    const X = metallpar && fa && co < 1e-4 ? motion(c, m) : undefined;
+    if (X) { co = Math.max(co, X); Lk = Math.max(Lk, Math.min(diff(1, X, 1), 0.25 * F * (m.state.aq[Object.keys(c.ox)[0].slice(3)] ?? 0))); }
     const i0 = A * (c.eta === undefined || c.eta < 0.01 ? 1e-2 : 1e-3 * Math.pow(10, (-Math.min(c.eta, 0.07) * c.n) / 0.118)) * Math.sqrt(co * cr);
     // Nær flaten er det alltid litt Cu⁺, og nesten alt er bundet til klorid.
     const Cl = m.conc('aq:Cl-'), cu1 = c.id === 'Cu+/Cu' ? 1e-5 / (1 + 2.6e5 * Cl ** 2 + 5.6e4 * Cl ** 3) : 0;

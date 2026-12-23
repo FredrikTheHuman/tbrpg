@@ -303,6 +303,7 @@ export class Ui implements Kontekst {
   }
   get apentPanel(): PanelId | null { return this.apent?.id ?? null; }
   get mal(): boolean { return this.inspektor.venterPaMal; }
+  kanVaereMal(id: ObjId): boolean { return this.inspektor.kanVaereMal(id); }
 
   private utsnitt(): void {
     requestAnimationFrame(() => {

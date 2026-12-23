@@ -545,7 +545,7 @@ const bio: KineticReaction[] = [
       const metall = tot(x, 'aq:Pb+2') + tot(x, 'aq:Hg+2') + tot(x, 'aq:Ag+') + 0.3 * tot(x, 'aq:Cu+2') * (x.pH < 9 ? 1 : 0), v = 0.05 * terskel(x.T, C(68), 2) + 0.05 * terskel(-x.pH, -1.5, 0.3) + 0.05 * terskel(tot(x, 'aq:etanol'), 8, 0.7) + 0.05 * met(metall, 0.03);
       return v < 1e-4 ? 0 : v * x.n('aq:protein');
     },
-    iakttas: (x) => (x.n('aq:lecitin') > 1e-6 ? 'Eggeplommen stivner til en fast, lysegul masse.' : undefined),
+    iakttas: (x) => (x.n('s:protein_koagulert') < 0.01 * x.n('aq:protein') ? null : x.n('aq:lecitin') > 1e-6 ? 'Eggeplommen stivner til en fast, lysegul masse.' : undefined),
     observasjon: 'Den klare løsningen blir hvit og stivner i flak.', forklaring: 'Varme, syre, alkohol og tungmetallioner ødelegger den tredimensjonale formen til proteinet. Molekylene klumper seg sammen. Prosessen kan ikke snus.', effekter: { form: 'bunnfall' },
   }),
   // Nitrering av tyrosin og tryptofan; ett tyrosin per ca. 24 aminosyrer. Gul etter et halvt minutt i kald konsentrert syre (anslag).

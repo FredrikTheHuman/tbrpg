@@ -7,7 +7,8 @@
 import type { BufferGeometry, InstancedMesh, Material, Mesh, Object3D, PerspectiveCamera, Texture, WebGLRenderer } from 'three';
 
 let h1 = 0, h2 = 0;
-const tall = (x: number) => { h1 = (h1 * 31 + x * 8191.37) % 1e9; h2 = (h2 * 17 + x * 131.071) % 1e9; };
+/** NaN og uendelig smitter over på hele summen, og da ville bildet stått stille til noen fjernet det som ga tallet. De teller derfor som faste verdier. */
+const tall = (y: number) => { const x = Number.isFinite(y) ? y : y > 0 ? 7e7 : y < 0 ? -7e7 : 3e7; h1 = (h1 * 31 + x * 8191.37) % 1e9; h2 = (h2 * 17 + x * 131.071) % 1e9; };
 const liste = (e: ArrayLike<number>) => { for (let i = 0; i < e.length; i++) tall(e[i]); };
 /** Verdier av alle slag en uniform kan ha. */
 function verdi(v: unknown, dybde = 0): void {

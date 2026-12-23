@@ -86,7 +86,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'mineralvann', formula: '', navn: 'mineralvann (Farris)',
-    trivial: ['mineralvann', 'farris', 'kullsyrevann', 'brusvann', 'sodavann', 'olden', 'imsdal med kullsyre'], synonymer: ['sparkling water', 'soda water', 'carbonated water'],
+    trivial: ['mineralvann', 'farris', 'kullsyrevann', 'brusvann', 'sodavann', 'sprudlevann', 'farris bris', 'olden', 'imsdal med kullsyre'], synonymer: ['sparkling water', 'soda water', 'carbonated water'],
     fase: 'l', tetthet: 1,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 1, deler: [{ sub: 'NaHCO3', g: 0.413 }, { sub: 'NaCl', g: 0.845 }, { sub: 'KCl', g: 0.031 }, { sub: 'MgCl2', g: 0.121 }, { sub: 'CaCl2', g: 0.078 }, { sub: 'Na2SO4', g: 0.016 }, { sub: 'CO2', g: 6.5 }, { sub: 'H2O', g: 992 }] },
@@ -185,7 +185,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'bensin', formula: '', navn: 'bensin (95 oktan)',
-    trivial: ['bensin', 'blyfri bensin', 'drivstoff'], synonymer: ['petrol', 'gasoline'],
+    trivial: ['bensin', 'blyfri bensin', 'drivstoff', '95 oktan', '98 oktan', 'bensin 95', 'bensin 98', 'blyfri 95', 'blyfri 98', '95 oktan bensin', '98 oktan bensin'], synonymer: ['petrol', 'gasoline'],
     fase: 'l', tetthet: 0.739,
     klasse: ['husholdning'], former: [], farge: '#fdf6d8',
     blanding: { per: 'L', tetthet: 0.739, deler: [{ sub: '2,2,4-trimetylpentan', g: 327 }, { sub: 'pentan', g: 130 }, { sub: 'heptan', g: 60 }, { sub: 'toluen', g: 130 }, { sub: '1,4-dimetylbenzen', g: 92 }] },
@@ -241,7 +241,7 @@ export const HUSHOLDNING: Substance[] = [
   // Etter en vannanalyse fra Oslo kommune: Ca 16,2 mg/L, Cl 6,8 mg/L, Na 1,8 mg/L, alkalitet 0,64 mmol/L, pH 7,58 og 10,3 mS/m. Resten av kalsiumet regnes som sulfat.
   {
     id: 'springvann', formula: '', navn: 'springvann',
-    trivial: ['springvann', 'kranvann', 'drikkevann', 'vann fra springen'], synonymer: ['tap water'],
+    trivial: ['springvann', 'kranvann', 'drikkevann', 'imsdal', 'kildevann', 'flaskevann', 'vann fra springen'], synonymer: ['tap water'],
     fase: 'l', tetthet: 0.998,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 0.998, deler: [{ sub: 'CaCl2', g: 0.01065 }, { sub: 'NaHCO3', g: 0.0066 }, { sub: 'CaSO4', g: 0.0037 }, { sub: 'Ca(OH)2', g: 0.0208 }, { sub: 'CO2', g: 0.0266 }, { sub: 'H2O', g: 997.93 }] },
@@ -305,7 +305,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'kunstgjodsel', formula: '', navn: 'kunstgjødsel (fullgjødsel NPK)',
-    trivial: ['kunstgjødsel', 'fullgjødsel', 'NPK', 'hagegjødsel', 'gjødsel'], synonymer: ['fertilizer', 'NPK fertilizer'],
+    trivial: ['kunstgjødsel', 'fullgjødsel', 'NPK', 'hagegjødsel', 'plantegjødsel', 'blomstergjødsel', 'gjødsel'], synonymer: ['fertilizer', 'NPK fertilizer'],
     fase: 's', tetthet: 1.7,
     klasse: ['husholdning'], former: ['granulat'], farge: '#d8d2c4',
     blanding: { per: '100g', tetthet: 1.7, deler: [{ sub: 'NH4NO3', g: 38 }, { sub: 'NH4H2PO4', g: 12 }, { sub: 'K2SO4', g: 36 }, { sub: 'CaSO4_2H2O', g: 14 }] },

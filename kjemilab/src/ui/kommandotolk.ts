@@ -2,13 +2,15 @@
  * Tolker fri tekst til handlinger: «50 mL 0,1 M saltsyre i beger 1», «varm opp», «mål pH», «bland eddik og natron», «koble batteriet til elektrodene».
  * Uten DOM, så den kan testes i Node. Selve stoffnavnet og mengden tolkes av chem/parse.ts via KjemiTjeneste.
  */
-import { slaaOpp } from '../chem/oppslag.ts';
+import { navnFinnes, slaaOpp } from '../chem/oppslag.ts';
 import { normaliser } from '../chem/search.ts';
 import { kanBoyes, kanMerkes, kanPusses, kanSkylles, kanTorkes, metallnavn } from '../lab/grep.ts';
 import type { Action, EquipmentDef, LabObject } from '../lab/types.ts';
 import { stoffordet } from './sikker.ts';
 import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, liten, stor, TALLORD, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import * as lag from './kommandoplan.ts';
+import { lesSetning, type Omtale } from './setning.ts';
+import { sagtMed, storeNok, tapt, tolkRamme } from './setningsramme.ts';
 import type { Tolkning } from './tjenester.ts';
 
 export { finnObjekt, finnUtstyrITekst, type TolkKontekst } from './finn.ts';
@@ -92,7 +94,20 @@ export function oppsummer(c: Kommando, k: TolkKontekst): string {
   return '';
 }
 
+/**
+ * Mønstrene her tolker korte, vanlige setninger. Svaret gjelder bare når alt i setningen er kommet med (`tapt`); ellers leses hele setningen
+ * i lag av setning.ts og setningsramme.ts.
+ */
 export function tolkKommando(tekst: string, k: TolkKontekst): Kommando {
+  const c = tolkMonster(tekst, k); if (c.slag === 'styring' || c.slag === 'apne' || !/[\p{L}]{2}/u.test(tekst)) return c;
+  const S = lesSetning(tekst, k), mangler = tapt(S, c, k); if (c.slag !== 'ukjent' && !mangler.length) return storeNok(c, k);
+  const r = tolkRamme(S, k, tolkMonster);
+  if (!r || r.slag === 'ukjent') { if (c.slag === 'ukjent') return r && (!c.mente || r.slag === 'ukjent' && r.mente) && /[«]/.test(r.slag === 'ukjent' ? r.feil : '') && S.del.some((x) => x.slag === 'stoff' || x.slag === 'ukjent') ? r : c; if (r) return r; return storeNok(sagtMed(c, sagMangler(mangler)), k); }
+  const igjen = tapt(S, r, k); return storeNok(igjen.length ? sagtMed(r, sagMangler(igjen)) : r, k);
+}
+const sagMangler = (l: Omtale[]): string => `Skjønte ikke ${l.map((x) => `«${x.tekst}»`).join(' og ')}, så det er ikke gjort noe med det.`;
+
+function tolkMonster(tekst: string, k: TolkKontekst): Kommando {
   let t = tekst.trim().replace(/[!?.]+$/, (m) => (m.includes('?') && m.length === tekst.trim().length ? m : '')).replace(/\s+/g, ' ');
   if (!t) return ukjent('Skriv hva du vil gjøre, for eksempel «50 mL 0,1 M saltsyre» eller «250 mL beger».');
   // «2 dråper fenolftalein i alle brønnene»
@@ -442,6 +457,8 @@ export function halvferdig(tekst: string, k: TolkKontekst): Halvferdig {
   if (/^(?:hell|pipetter)$/.test(verb)) { const m = MENGDE.exec(tekst.slice(fra)); if (m && /\d.*\s$/.test(m[0]) && !/^(?:fra|av)\b/i.test(tekst.slice(fra + m[0].length))) { fra += m[0].length; for (let i = 0; i < 3; i++) { const n = MENGDE.exec(tekst.slice(fra)); if (!n || !/\d.*\s$/.test(n[0])) break; fra += n[0].length; } return { fra, tekst: tekst.slice(fra), venter: 'stoff', verb }; } }
   if (PAA_TING.has(verb)) return { fra, tekst: tekst.slice(fra), venter: 'objekt', verb };
   const start = fra;
-  for (let i = 0; i < 4; i++) { const m = MENGDE.exec(tekst.slice(fra)); if (!m || !m[0] || (!/\s$/.test(m[0]) && !/\d/.test(m[0])) || (fra === start && !/^(?:\d|ca|omtrent|en |ett |et |to |tre |fire |fem |noen |litt )/i.test(m[0]))) break; if (/^[\d.,]+$/.test(m[0]) && fra + m[0].length === tekst.length) break; fra += m[0].length; const av = /^(?:av|med)\s+/i.exec(tekst.slice(fra)); if (av) fra += av[0].length; }
+  // Tallet først i «2-oksopropansyre» og «2 propanol» hører til navnet
+  const inavn = (t: string) => /^\d+(?:,\d+)*-[a-zæøå(]/i.test(t) || /^\d+ \S/.test(t) && navnFinnes(t);
+  for (let i = 0; i < 4 && !inavn(tekst.slice(fra)); i++) { const m = MENGDE.exec(tekst.slice(fra)); if (!m || !m[0] || (!/\s$/.test(m[0]) && !/\d/.test(m[0])) || (fra === start && !/^(?:\d|ca|omtrent|en |ett |et |to |tre |fire |fem |noen |litt )/i.test(m[0]))) break; if (/^[\d.,]+$/.test(m[0]) && fra + m[0].length === tekst.length) break; fra += m[0].length; const av = /^(?:av|med)\s+/i.exec(tekst.slice(fra)); if (av) fra += av[0].length; }
   return { fra, tekst: tekst.slice(fra), venter: fra > start || verb === 'tilsett' || verb === 'bland' || verb === 'løs' ? 'stoff' : 'alt', verb };
 }

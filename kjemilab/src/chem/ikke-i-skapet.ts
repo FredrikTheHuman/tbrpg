@@ -64,6 +64,8 @@ const RADER: [string, string, string?][] = [
   ['batteri|batterier|AA-batteri|AAA-batteri|litiumbatteri|bilbatteri|knappcellebatteri|lommelyktbatteri', BATTERI],
   ['Roundup|glyfosat|ugressmiddel|maurgift|rottegift|musegift|myggmiddel|insektmiddel|plantevernmiddel', 'Det er gift mot ugress eller skadedyr.'],
   ['barberskum|barbergele', 'Det er såpe og vann pisket med gass.', 'såpeløsning|glyserol'], ['hårbleking|hårblekemiddel', 'Det som bleker, er hydrogenperoksid.', 'hydrogenperoksid'], ['hårfarge', 'Fargen dannes med hydrogenperoksid.', 'hydrogenperoksid'],
+  ['impregnering|impregneringsspray|skoimpregnering|teltimpregnering', 'Den gjør tøy vannavvisende. Parafinvoks gjør noe av det samme.', 'parafin'], ['tabasco|sriracha|chilisaus|sweet chili', 'Eddik er det som gjør chilisaus sur.', 'eddik'], ['chiafrø|linfrø|basilikumfrø', 'Frøene lager gele i vann. Det gjør gelatin også.', 'gelatin'],
+  ['sinkbatteri|zinkbatteri|sink-karbon-batteri|knappcelle|knappebatteri', BATTERI],
   ['sølvpuss', 'Aluminiumsfolie og varmt vann med natron pusser også sølv.', 'natron|alufolie'], ['kobberpuss|messingpuss', 'Eddik og salt pusser også kobber.', 'eddik|bordsalt'],
   ['stjerneskudd', 'Gnistene er glødende jernspon.', 'jernpulver'], ['fyrstikkhode|fyrstikkhoder', 'Satsen er kaliumklorat og svovel.', 'kaliumklorat|svovel'], ['kvikksølvtermometer', 'Et vanlig termometer ligger blant utstyret.'],
   ['brannslukningsapparat|brannslukker', 'Apparatene er fylt med karbondioksid eller pulver.', 'karbondioksid|natron'], ['blyant', 'Stiften er grafitt og leire.', 'blyantmine'], ['glødelampe|lyspære', UTSTYR],
@@ -71,6 +73,17 @@ const RADER: [string, string, string?][] = [
   ['slim|slime|leketøysslim', '=Slim lages av hobbylim og boraks løst i vann.', 'hobbylim|boraks'], ['kjøkkensvamp|svamp|vaskesvamp', 'Mange svamper er av cellulose.', 'cellulose'], ['plastelina|modelleire|modellkitt', 'Vanlig leire finnes.', 'leire'], ['blod', 'Av kroppsvæsker finnes bare fysiologisk saltvann.', 'fysiologisk saltvann'], ['iskrem|softis', 'Fløte, melk og sukker finnes.', 'fløte|sukker'], ['salatdressing', 'Majones, olje og eddik finnes.', 'majones|solsikkeolje|eddik'],
   ['safran', 'Gurkemeie farger også gult.', 'gurkemeie'], ['bremsevæske', 'Frostvæske finnes.', 'frostvæske'], ['møbelpolish', 'Bivoks finnes.', 'bivoks|linolje'], ['Villa|Villa Farris', 'Cola, sitronbrus og mineralvann finnes.', 'sitronbrus|cola'],
 ];
+
+/** Det laben ikke har, men der noe annet i skapet er nesten likt og kan brukes. Svaret sier alltid hva som er brukt. */
+const NESTEN: [string, string, string?][] = [
+  ['kattesand|bentonitt|bleikleire', 'leire', ' av et annet slag'], ["O'boy|oboy|nesquik|sjokoladepulver", 'kakaopulver'], ['skyr|gresk yoghurt', 'yoghurt'], ['kefir', 'kulturmelk'], ['kokosmelk|mandelmelk|havremelk|havredrikk|rismelk', 'soyamelk'],
+  ['Urge|Mountain Dew', 'sitronbrus', ' med like mye syre og sukker'],
+  ['gin|rom|lys rom|hvit rom|tequila|akevitt|akvavitt|snaps', 'vodka', ' med like mye alkohol'], ['mørk rom|brun rom|konjakk|cognac|brandy', 'whisky', ' med like mye alkohol'], ['sider|cider|eplesider|pæresider', 'øl', ' med omtrent like mye alkohol'],
+  ['rosévin|rosevin|rosé|musserende vin|prosecco|cava', 'hvitvin'], ['husholdningssaft', 'bringebærsaft'], ['smågodt|vingummi|gummibjørn|gummibamse', 'seigmann'],
+];
+const nesten = new Map(NESTEN.flatMap(([l, navn, hva]) => l.split('|').map((x): [string, [string, string]] => [normaliser(x), [navn, hva ?? '']])));
+/** Det i skapet som ligner mest, og hva slags likhet det er. */
+export const ligner = (ord: string): [navn: string, hva: string] | undefined => nesten.get(normaliser(ord)) ?? nesten.get(normaliser(ord).replace(/(?:en|et|n|a)$/, ''));
 
 const tabell = new Map<string, [grunn: string, isteden: string[]]>();
 for (const [navn, grunn, isteden] of RADER) for (const n of navn.split('|')) tabell.set(normaliser(n), [grunn, isteden?.split('|') ?? []]);

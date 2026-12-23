@@ -20,6 +20,8 @@ export interface Pekemottaker {
   valgt(): ObjId | null;
   /** Panelet venter på at man velger et mål. */
   mal(): boolean;
+  /** Kan det man peker på, være målet? */
+  kanVaereMal?(id: ObjId): boolean;
   /** Sann mens et forsøk vises og brukeren ikke skal flytte på noe. */
   laast(): boolean;
 }
@@ -50,7 +52,7 @@ export class Peker {
     const pa = <K extends keyof HTMLElementEventMap>(n: K, f: (e: HTMLElementEventMap[K]) => void, o?: AddEventListenerOptions) => { lerret.addEventListener(n, f, o); this.meldAv.push(() => lerret.removeEventListener(n, f, o)); };
     pa('pointerdown', (e) => this.trykk(e)); pa('pointermove', (e) => this.flytt(e)); pa('pointerup', (e) => this.slipp(e)); pa('pointercancel', (e) => this.slipp(e, true)); pa('pointerleave', () => { this.inne = false; if (!this.modus) this.ut.pek(null); });
     pa('contextmenu', (e) => e.preventDefault()); pa('wheel', (e) => this.hjul(e), { passive: false }); pa('dblclick', (e) => { const t = this.treff(e.clientX, e.clientY); if (t) this.vedFokus?.(t.t.id); });
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && this.modus && this.modus.m !== 'dreier' && this.modus.m !== 'trykk') { e.stopPropagation(); this.avbryt(); } }; addEventListener('keydown', esc, true); this.meldAv.push(() => removeEventListener('keydown', esc, true));
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && (this.venter || (this.modus && this.modus.m !== 'dreier' && this.modus.m !== 'trykk'))) { e.stopPropagation(); this.avbryt(); } }; addEventListener('keydown', esc, true); this.meldAv.push(() => removeEventListener('keydown', esc, true));
   }
   vedFokus: ((id: ObjId) => void) | null = null;
   get aktiv() { return !!this.modus && this.modus.m !== 'trykk'; }
@@ -79,6 +81,7 @@ export class Peker {
     this.kam.stans(); this.naa.set(e.clientX, e.clientY); this.sist.copy(this.naa); this.ut.pek(null);
     if (this.fingre.size === 2) { if (this.modus?.m === 'drar' || this.modus?.m === 'heller') return; this.modus = { m: 'panorerer' }; const [a, b] = [...this.fingre.values()]; this.klype = a.distanceTo(b); this.sist.copy(a).add(b).multiplyScalar(0.5); return; }
     this.ned.copy(this.naa); this.tid = performance.now();
+    if (this.venter) { const fra = this.venter, k = e.button === 0 ? this.andreEnde(fra) : null; this.venter = null; this.vis(null); if (k) { this.koble(fra, k); this.modus = null; return; } }
     if (e.button === 0 && !e.shiftKey && !this.ut.laast() && !this.ut.mal()) { const k = this.naerKontakt(e.clientX, e.clientY, this.beroring ? 24 : 13); if (k && (this.kontakter.some((q) => q.ende === k.ende) || this.beroring)) return this.startKobling(k); }
     const t = this.treff(e.clientX, e.clientY); this.modus = { m: 'trykk', treff: t, knapp: e.shiftKey ? 2 : e.button };
     if (t && e.button === 0 && t.t.o.type === 'trykknapp' && t.del?.startsWith('knapp')) { this.gjor({ a: 'sett', id: t.t.id, felt: 'pa', verdi: true }); this.modus = { m: 'holder', t: t.t, felt: 'pa' }; }
@@ -114,15 +117,23 @@ export class Peker {
     switch (m.m) {
       case 'trykk': if (m.knapp === 0) this.klikk(m.treff); break;
       case 'drar': this.sett(m); break; case 'heller': this.stoppHelling(m); break; case 'holder': this.gjor({ a: 'sett', id: m.t.id, felt: m.felt, verdi: false }); break;
-      case 'kobler': m.kabel.object.removeFromParent(); m.kabel.dispose(); if (m.naer) this.koble(m.k, m.naer); else { const t = this.treff(this.naa.x, this.naa.y); const L = t ? this.kabler.kontakter().filter((k) => k.id === t.t.id && k.id !== m.k.id) : []; if (L.length) this.koble(m.k, L.sort((a, b) => this.avst(a) - this.avst(b))[0]); else if (t && m.k.med === 'slange' && t.t.id !== m.k.id && t.t.o.mix) this.gjor({ a: 'koble', fra: m.k.id, til: t.t.id, med: 'slange' }); } break;
+      case 'kobler': m.kabel.object.removeFromParent(); m.kabel.dispose(); if (this.naa.distanceTo(this.ned) < 10) { // et trykk, ikke et drag: velg tingen først, og så kontakten ledningen skal gå fra
+        if (this.ut.valgt() === m.k.id || !this.beroring) this.venter = m.k; else this.klikk(this.treff(this.naa.x, this.naa.y)); } else if (m.naer) this.koble(m.k, m.naer); else { const t = this.treff(this.naa.x, this.naa.y); const L = t ? this.kabler.kontakter().filter((k) => k.id === t.t.id && k.id !== m.k.id) : []; if (L.length) this.koble(m.k, L.sort((a, b) => this.avst(a) - this.avst(b))[0]); else if (t && m.k.med === 'slange' && t.t.id !== m.k.id && t.t.o.mix) this.gjor({ a: 'koble', fra: m.k.id, til: t.t.id, med: 'slange' }); } break;
     }
   }
   avbryt() {
+    this.venter = null;
     const m = this.modus; this.modus = null; this.kam.holdt = false; this.vis(null); if (!m) return; if (m.m === 'drar') this.tilbake(m.t); else if (m.m === 'heller') this.stoppHelling(m); else if (m.m === 'kobler') { m.kabel.object.removeFromParent(); m.kabel.dispose(); } else if (m.m === 'holder') this.gjor({ a: 'sett', id: m.t.id, felt: m.felt, verdi: false });
   }
 
+  /** Målet man peker på. Et stativ står ofte foran røret man vil treffe, og da gjelder røret. */
+  private malVed(T: Treff | null): ObjId | null {
+    const kan = (id: ObjId) => this.ut.kanVaereMal?.(id) ?? true; if (!T) return null; if (kan(T.t.id)) return T.t.id;
+    let best: ObjId | null = null, bd = this.beroring ? 26 : 16; for (const id of this.medfolge(T.t.id)) { const t = this.c.ting.get(id); if (!t || id === T.t.id || !kan(id)) continue; const a = this.skjerm(t.object.getWorldPosition(_a)), b = this.skjerm(t.munning(_a)), u = b.clone().sub(a), l = u.lengthSq(), k = klem(l > 0 ? this.naa.clone().sub(a).dot(u) / l : 0, 0, 1), d = a.addScaledVector(u, k).distanceTo(this.naa); if (d < bd) { bd = d; best = id; } }
+    return best ?? T.t.id;
+  }
   private klikk(T: Treff | null) {
-    if (this.ut.mal()) { this.ut.velg(T?.t.id ?? null); return; } if (!T) { this.ut.velg(null); return; } const o = T.t.o, d = T.del ?? '';
+    if (this.ut.mal()) { this.ut.velg(this.malVed(T)); return; } if (!T) { this.ut.velg(null); return; } const o = T.t.o, d = T.del ?? '';
     if (!this.ut.laast()) {
       const K = utstyr(o.type).kontroller ?? [], brytere = K.filter((k): k is Extract<Kontroll, { type: 'bryter' }> => k.type === 'bryter'), bryter = brytere.find((k) => k.felt === d) ?? brytere[0];
       if (o.type === 'bryter' || (bryter && /^(bryter|blad|lokk|kork|blade|dor)/.test(d))) { if (bryter) this.gjor({ a: 'sett', id: o.id, felt: bryter.felt, verdi: !o.state[bryter.felt] }); this.c.lyd.spill('klikk', { styrke: 0.5, pan: this.c.pan(T.p) }); }
@@ -215,10 +226,16 @@ export class Peker {
 
   private avst(k: Kontakt) { return this.skjerm(k.ende.getWorldPosition(_a)).distanceTo(this.naa); }
   private naerKontakt(x: number, y: number, r: number, ikke?: Kontakt): Kontakt | null { _n.set(x, y); const m = _n.clone(); let b: Kontakt | null = null, bd = r; for (const k of this.kabler.kontakter()) { if (ikke && (k.ende === ikke.ende || (ikke.med === 'slange') !== (k.med === 'slange'))) continue; const d = this.skjerm(k.ende.getWorldPosition(_a)).distanceTo(m); if (d < bd) { bd = d; b = k; } } return b; }
+  /** Kontakten ledningen fra `fra` skal til når man trykker her: den nærmeste, eller den beste på tingen man traff. */
+  private andreEnde(fra: Kontakt): Kontakt | null {
+    const k = this.naerKontakt(this.naa.x, this.naa.y, this.beroring ? 34 : 18, fra); if (k) return k; const t = this.treff(this.naa.x, this.naa.y)?.t; if (!t || t.id === fra.id) return null;
+    return this.kabler.kontakter().filter((q) => q.id === t.id && (q.med === 'slange') === (fra.med === 'slange')).sort((a, b) => this.avst(a) - this.avst(b))[0] ?? null;
+  }
+  private venter: Kontakt | null = null;
   private startKobling(k: Kontakt) { const ende = k.ende.getWorldPosition(new Vector3()); this.modus = { m: 'kobler', k, kabel: this.kabler.forhaandsvis(k.ende, ende, k.med, k.navn), ende, naer: null }; }
   private koble(a: Kontakt, b: Kontakt) { const navn = (k: Kontakt) => (['ror', 'kabel'].includes(k.navn) ? undefined : k.navn); const r = this.gjor({ a: 'koble', fra: a.id, til: b.id, med: a.med, kontaktFra: navn(a), kontaktTil: navn(b) }); if (!r.avbrutt) this.c.lyd.spill('klikk', { styrke: 0.35, pan: this.c.pan(b.ende.getWorldPosition(_a)) }); }
   private kobler(m: Extract<Modus, { m: 'kobler' }>) {
-    m.naer = this.naerKontakt(this.naa.x, this.naa.y, this.beroring ? 40 : 26, m.k); if (m.naer) m.naer.ende.getWorldPosition(m.ende); else { const g = this.treff(this.naa.x, this.naa.y, undefined, 0), s = m.k.ende.getWorldPosition(_b); if (g) m.ende.copy(g.p); else { const n = this.c.kamera.getWorldDirection(new Vector3()), q = this.straal(this.naa.x, this.naa.y).ray.intersectPlane(new Plane().setFromNormalAndCoplanarPoint(n, s.clone()), _a); if (q) m.ende.copy(q); m.ende.y = Math.max(0.01, m.ende.y); } }
+    m.naer = this.naerKontakt(this.naa.x, this.naa.y, this.beroring ? 40 : 26, m.k); if (m.naer?.id === m.k.id && (this.avst(m.naer) > 16 || this.avst(m.k) < 10)) m.naer = null; if (m.naer) m.naer.ende.getWorldPosition(m.ende); else { const g = this.treff(this.naa.x, this.naa.y, undefined, 0), s = m.k.ende.getWorldPosition(_b); if (g) m.ende.copy(g.p); else { const n = this.c.kamera.getWorldDirection(new Vector3()), q = this.straal(this.naa.x, this.naa.y).ray.intersectPlane(new Plane().setFromNormalAndCoplanarPoint(n, s.clone()), _a); if (q) m.ende.copy(q); m.ende.y = Math.max(0.01, m.ende.y); } }
     m.kabel.update(m.k.ende, m.ende); this.vis(m.naer ? `${stor(m.k.tekst)} til ${m.naer.tekst}` : m.k.med === 'slange' ? 'Dra slangen til et glass eller en annen propp' : `Ledning fra ${m.k.tekst}`);
   }
 
@@ -232,6 +249,8 @@ export class Peker {
     const m = this.modus; if (m?.m === 'drar') this.drar(m, dt); else if (m?.m === 'kobler') this.kobler(m);
     else if (m?.m === 'heller') { const d = m.akt.data; if (m.akt.ferdig) { this.modus = null; this.vis(null); } else this.vis(`${tekstTall(d.overfort ?? 0, (d.overfort ?? 0) < 10 ? 0.1 : 1)} mL i ${this.c.world.navnB(m.til.id)}\nSlipp for å stoppe`); }
     if (this.landing && (this.landing.om -= dt) <= 0) { const t = this.landing.t; this.landing = null; if (this.c.ting.has(t.id)) this.c.lyd.spill(t.view ? 'glass' : 'klikk', { styrke: 0.16, pan: this.c.pan(t.object.position) }); }
+    if (this.venter && (!this.c.ting.has(this.venter.id) || this.ut.mal())) this.venter = null;
+    if (!m && this.venter) { this.vis(`${this.beroring ? 'Trykk' : 'Klikk'} på det ${this.venter.med === 'slange' ? 'slangen' : 'ledningen'} fra ${this.venter.tekst} skal til`); this.hintTil = performance.now() + 120; }
     if (!m && !this.hint.hidden && performance.now() > this.hintTil) this.vis(null);
     const R = this.lerret.getBoundingClientRect(); if (!this.hint.hidden) { const b = this.hint.offsetWidth; this.hint.style.transform = `translate(${klem(this.naa.x - R.left + 18, 8, R.width - b - 8)}px, ${Math.max(8, this.naa.y - R.top - (this.beroring ? 74 : 40))}px)`; }
     this.peking(dt); this.merk();
@@ -242,11 +261,11 @@ export class Peker {
   }
   /** Ringer over kontaktene på det man peker på, har valgt, eller kan koble til. */
   private merk() {
-    const m = this.modus, valgt = this.ut.valgt(), L: Kontakt[] = []; if (!this.ut.laast()) for (const k of m && m.m !== 'kobler' && m.m !== 'trykk' ? [] : this.kabler.kontakter()) { if (m?.m === 'kobler') { if (k.ende !== m.k.ende && (k.med === 'slange') === (m.k.med === 'slange')) L.push(k); } else if (k.id === valgt || k.id === this.hover?.t.id || (this.inne && !this.beroring && this.avst(k) < 26)) L.push(k); }
-    this.kontakter = L; const R = this.lerret.getBoundingClientRect(), naer = m?.m === 'kobler' ? m.naer : L.reduce<Kontakt | null>((b, k) => (this.avst(k) < 13 && (!b || this.avst(k) < this.avst(b)) ? k : b), null);
+    const m = this.modus, fra = m?.m === 'kobler' ? m.k : !m || m.m === 'trykk' ? this.venter : null, valgt = this.ut.valgt(), L: Kontakt[] = []; if (!this.ut.laast()) for (const k of m && m.m !== 'kobler' && m.m !== 'trykk' ? [] : this.kabler.kontakter()) { if (fra) { if (k.ende !== fra.ende && (k.med === 'slange') === (fra.med === 'slange')) L.push(k); } else if (k.id === valgt || k.id === this.hover?.t.id || (this.inne && !this.beroring && this.avst(k) < 26)) L.push(k); }
+    this.kontakter = L; const F = this.kam.fri, R = this.lerret.getBoundingClientRect(), naer = m?.m === 'kobler' ? m.naer : L.reduce<Kontakt | null>((b, k) => (this.avst(k) < 13 && (!b || this.avst(k) < this.avst(b)) ? k : b), null);
     while (this.merker.length < L.length) { const e = document.createElement('div'); e.className = 'kontakt'; this.lag.append(e); this.merker.push(e); }
-    this.merker.forEach((e, i) => { const k = L[i]; e.hidden = !k; if (!k) return; const s = this.skjerm(k.ende.getWorldPosition(_a)); e.style.translate = `${(s.x - R.left).toFixed(1)}px ${(s.y - R.top).toFixed(1)}px`; e.dataset.pol = k.navn.startsWith('pluss') ? '+' : k.navn === 'minus' ? '-' : ''; e.classList.toggle('naer', naer?.ende === k.ende); });
-    if (!m && naer && this.inne) { this.lerret.style.cursor = 'crosshair'; this.vis(`Dra ut en ${naer.med === 'slange' ? 'slange' : 'ledning'} fra ${naer.tekst}`); this.hintTil = performance.now() + 120; this.ut.pek(null); }
+    this.merker.forEach((e, i) => { const k = L[i]; e.hidden = !k; if (!k) return; const s = this.skjerm(k.ende.getWorldPosition(_a)); if (s.x < R.left + F.venstre || s.x > R.right - F.hoyre || s.y > R.bottom - F.bunn) { e.hidden = true; return; } e.style.translate = `${(s.x - R.left).toFixed(1)}px ${(s.y - R.top).toFixed(1)}px`; e.dataset.pol = k.navn.startsWith('pluss') ? '+' : k.navn === 'minus' ? '-' : ''; e.classList.toggle('naer', naer?.ende === k.ende); });
+    if (!m && naer && this.inne && !this.venter) { this.lerret.style.cursor = 'crosshair'; this.vis(`Dra ut en ${naer.med === 'slange' ? 'slange' : 'ledning'} fra ${naer.tekst}`); this.hintTil = performance.now() + 120; this.ut.pek(null); }
   }
   dispose() { for (const f of this.meldAv) f(); this.lag.remove(); }
 }

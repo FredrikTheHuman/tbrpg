@@ -5,7 +5,7 @@ import type { Substance } from '../../../types.ts';
 export const KARBOHYDRATER: Substance[] = [
   {
     id: 'glukose', formula: 'C6H12O6', navn: 'D-glukose',
-    trivial: ['druesukker', 'glukose', 'blodsukker', 'dekstrose'], synonymer: ['glucose', 'dextrose', 'D-glucose', 'dextrosol'], cas: '50-99-7',
+    trivial: ['druesukker', 'glukose', 'blodsukker', 'dekstrose', 'Dextro Energy'], synonymer: ['glucose', 'dextrose', 'D-glucose', 'dextrosol'], cas: '50-99-7',
     fase: 's', tetthet: 1.54, smp: 146, Hf: -1273.3,
     klasse: ['organisk', 'biomolekyl'], former: ['pulver', 'krystaller'], farge: '#ffffff', etanol: 0.6,
     aq: { stoich: { glukose: 1 }, s: [[0, 54], [20, 90], [25, 103], [30, 120], [40, 162], [50, 244], [70, 358], [90, 556]] },

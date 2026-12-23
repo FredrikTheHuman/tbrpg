@@ -228,6 +228,8 @@ export function lever(w: World, til: LabObject, g: Gass, T: number, dt: number):
 /**
  * Gass som bobler opp gjennom væsken: en del løser seg før boblene når overflaten, og `ut` får resten.
  * `lett` er andelen for HCl og ammoniakk, som tas nesten helt opp.
+ * Eddikdamp og andre damper som er fullt blandbare med vann, er borte før bobla når overflaten: diffusjonstida d²/(4π²·D·2,5) er 0,02 s i en 5 mm boble,
+ * mot omtrent 0,3 s på vei opp. Uten det ville det luktet eddik av vannet på den andre siden av slangen.
  * `treg` er andelen for gasser som CO₂ i rent vann: en tredel når boblene er små og væsken røres rundt. For 5 mm bobler som stiger 10 cm (0,5 s)
  * i et stille måleglass er den kL·(6/d)·t·H·RT = 2·10⁻⁴ · 1200 · 0,5 · 0,9 ≈ 0,1. Den følger H, så hydrogen, oksygen og butan (H ≈ 0,001) løser seg nesten ikke på veien opp.
  */
@@ -239,7 +241,7 @@ function opptak(w: World, m: Mixture, g: Gass, treg: number, lett: number, ut: (
     let f = 0; const sp = m.harPolar ? losGass(m, k) : null;
     if (sp) {
       const p = (g[k] / n) * w.P, H = HENRY[k] ? henry(HENRY[k], m.state.T) : Infinity, metning = H === Infinity ? 0 : m.conc(`aq:${sp.id}`) / (H * p);
-      f = (H > 20 ? lett : H > 0.5 ? 0.7 : treg * Math.min(1, H / 0.039)) * klem(1 - metning, 0, 1);
+      f = (H > 20 ? (H === Infinity && k !== 'HCl' ? 0.9995 : lett) : H > 0.5 ? 0.7 : treg * Math.min(1, H / 0.039)) * klem(1 - metning, 0, 1);
       if (H < Infinity) f = Math.min(f, (Math.max(0, 1 - metning) * H * p * m.volume) / 1000 / g[k] + (sp.id === 'CO2' || sp.id === 'SO2' || sp.id === 'H2S' ? 0.35 : 0)); // syregassene brukes opp av basen etter hvert
       f = klem(f, 0, lett);
       for (const c in sp.stoich) los.state.aq[c] = (los.state.aq[c] ?? 0) + f * g[k] * sp.stoich[c];

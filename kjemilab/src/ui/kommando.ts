@@ -136,7 +136,7 @@ export class Kommandolinje {
     else if (c.slag === 'velg') { k.velg(c.objekt.id); k.send('kameraMot', c.objekt.id); if (c.svar) k.varsel('info', c.svar); }
     else if (c.slag !== 'ukjent') {
       // Uten mål settes hvert stoff fram i sin egen flaske
-      const a = c.slag === 'tilsett' && !c.handlinger.length ? flasker(c.flere ?? [c.tolkning], this.ktx()).map((x): Action => (x.a === 'ta-fram' && x.innhold ? { ...x, etikett: reagensNavn(k.t.kjemi.stoff(x.innhold[0].sub), x.innhold[0]) } : x)) : c.handlinger;
+      const a = c.slag === 'tilsett' && !c.handlinger.length ? flasker(c.flere ?? [c.tolkning], this.ktx()) : c.handlinger;
       if (!k.utforRekke(a, true)) return false;
       if (c.slag === 'handling' && c.merk) k.varsel('info', c.merk);
     }

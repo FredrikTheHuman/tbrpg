@@ -22,6 +22,7 @@ import { stegEkstra } from './ekstra.ts';
 import { overvak } from './sikkerhet.ts';
 import { klargjorStrom } from './strom-komponenter.ts';
 import { lekk } from './rorvarme.ts';
+import { brostilling, brovakt } from './saltbro.ts';
 import { draKraner, filtrer } from './transfer.ts';
 import type { Action, Activity, Avlesning, Cond, EquipmentId, Journal, LabObject, ObjId, Pose, SlotDef, SlotVerden, Tube, Vec3, WorldEvent } from './types.ts';
 
@@ -241,6 +242,7 @@ export class World {
         return pose(add(P.pos, rot(P.quat, lokal)), q);
       }
     }
+    if (o.type === 'saltbro' && o.state.fra) { const b = brostilling(this, o); if (b) return pose(b.pos, b.quat); }
     const h = hvile(o);
     return pose(add([o.pos[0], o.pos[1] + h.loft, o.pos[2]], rot(qY(o.rotY), h.forskyv)), qMul(qY(o.rotY), h.quat));
   }
@@ -444,6 +446,7 @@ export class World {
     draKraner(this, h);
     filtrer(this, h);
     lekk(this, h);
+    brovakt(this);
     varm(this, h);
     stegEkstra(this, h);
     this.stegBlandinger(h);

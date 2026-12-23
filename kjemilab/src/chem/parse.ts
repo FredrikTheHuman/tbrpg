@@ -58,9 +58,9 @@ const TING: [RegExp, number, Form?][] = [
   [/^(?:bly|fiske)?lodd(?:et)?$/, 10], [/^isoporkopp(?:en|er)?$/, 2.5], [/^(?:rustfri |stål)skje(?:en|er)?$/, 40], [/^messingskrue(?:n|r)?$/, 3],
   [/^(?:gull|gifte|sølv)ring(?:en|er)?$/, 3], [/^(?:gull|sølv)(?:kjede|smykke)(?:t|et|r|ne)?$/, 5], [/^(?:hus|dør)?nøkkel(?:en|er|ene)?$/, 8],
   [/^binders(?:en|ene)?$/, 1, 'trad'], [/^knappenål(?:a|en|er)?$/, 0.13, 'trad'], [/^(?:ti|tjue)kron(?:a|e|en|er|ing|ingen)?$/, 6.8], [/^(?:10|20)-?kron(?:a|e|en|er|ing|ingen)?$/, 6.8],
-  [/^(?:en|fem)?kron(?:a|e|en|er|estykke|estykket)?$/, 7.85], [/^(?:1|5)-?kron(?:a|e|en|er|estykke|estykket)?$/, 7.85], [/^mynt(?:en|er|ene)?$/, 6.8],
+  [/^(?:en|fem)?kron(?:a|e|en|er|estykke|estykket)?$/, 7.85], [/^(?:1|5)-?kron(?:a|e|en|er|estykke|estykket)?$/, 7.85], [/^mynt(?:en|er|ene)?$/, 6.8], [/^(?:femti|50-?)øring(?:en|er)?$/, 3.6], [/^(?:melke)?tann(?:a|en)?$|^tenner$/, 1], [/^(?:kylling)?(?:bein|knokkel)(?:et)?$/, 10], [/^hårstrå(?:et)?$/, 0.001],
   [/^(?:brus|øl|cola)boks(?:en|er)?$/, 13], [/^blikkboks(?:en|er)?$/, 30], [/^eggeskall(?:et|ene)?$/, 5.5, 'plate'],
-  [/^(?:jern|stål|kobber)?spik(?:er|re|rer|eren|rene)$/, 2.5], [/^stearinlys(?:et)?$/, 50], [/^fyrstikk(?:er|en)?$/, 0.15], [/^(?:plast|bære)poser?$/, 5], [/^gaff(?:el|elen|ler)$/, 45], [/^kniv(?:en|er)?$/, 60],
+  [/^(?:jern|stål|kobber)?spik(?:er|re|rer|eren|rene)$/, 2.5], [/^stearinlys(?:et)?$/, 50], [/^grillkull(?:et|ene|a)?$/, 30], [/^fyrstikk(?:er|en)?$/, 0.15], [/^(?:plast|bære)poser?$/, 5], [/^gaff(?:el|elen|ler)$/, 45], [/^kniv(?:en|er)?$/, 60],
   [/mynt(?:en|er)?$/, 6.8], [/(?:skrue|mutter|bolt|nagle)(?:n|r|en|er)?$/, 3], [/(?:gryte|panne|kjele|kanne)(?:n|r)?$/, 500], [/.(?:rør|skje|gaffel|kopp|barre)(?:en|et|er|n)?$/, 40],
 ];
 /** Romvekt (g/mL) for pulver som er mye luftigere enn 55 % av tettheten. */
@@ -439,15 +439,15 @@ function tolkEn(q: string): Tolkning {
   const tomt = (feil: string, mer: Partial<Tolkning> = {}): Tolkning => ({ alternativer: [], forslag: [], tolkning: '', feil, ...mer });
   let t = ' ' + q.replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').normalize('NFKC').replace(/⁄/g, '/').replace(/[«»"“”?!]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
   const vare = finnVarenavn(t); t = vare.t;
-  t = skrivOmMengder(t).replace(/(?<![\wæøå])is\s?vann(?![\wæøå])/i, 'iskaldt vann').replace(/(?<![\wæøå])tørr is(?=en|\s|$)/i, 'tørris').replace(/(?<![\wæøå])kokt\s+(?=vann)/i, '')
+  t = skrivOmMengder(t).replace(/(?<![\wæøå])tørr is(?=en|\s|$)/i, 'tørris').replace(/(?<![\wæøå])kokt\s+(?=vann)/i, '')
     // «Salt i et glass vann» er salt løst i vann, ikke saltvann i et glass
-    .replace(RE_I_GLASS_VANN, (_, n, kar, rest) => ` i ${lesKar(kar) * (/halv/i.test(n) ? 0.5 : 1)} mL ${rest ?? ''}vann`).replace(/(?<![\wæøå])(varmt|koke|kaldt)vann(?![\wæøå])/i, (_, o) => `${/^koke/i.test(o) ? 'kokende' : o} vann`)
+    .replace(RE_I_GLASS_VANN, (_, n, kar, rest) => ` i ${lesKar(kar) * (/halv/i.test(n) ? 0.5 : 1)} mL ${rest ?? ''}vann`)
     .replace(/(?<=[a-zæøå]) (I{1,3}|IV|V|VI{1,2}) (?=[a-zæøå]{4})/g, '($1) ').replace(/(?<=[a-zæøå]{4}) (I{1,2})(?=\s)/g, (_, o) => ' ' + o.length);
   const is = /(?<![\wæøå])(?:knust\s+is|(?<!kunstig )snø(?:en)?|(?<!dry[ -])ice|is(?:bit|terning|klump)?(?:er|en|ene)?)(?![\wæøå])(?!(?<=\sis|^is)\s+(?!knust)[a-zæøå]{2,}\s*$)/i;
   if (!t.trim()) return tomt('Skriv hva du vil ha, for eksempel «50 mL 0,1 mol/L saltsyre» eller «5 g natriumklorid».');
   t = t.replace(/(\d\s?(?:mM|M|ml|mL|g|mg|mol\/[lL]|%))(?=\d)/g, '$1 ').replace(RE_TALLORD, (_, o) => TALLORD[o.toLowerCase()] + ' ');
   const erIs = is.test(t); if (erIs) t = t.replace(is, 'vann').replace(/(\d)\s+vann(?=\s*$)/, '$1 stk vann');
-  const rust = /(?<![\wæøå])rust(?:en|ne)\s+(?=[a-zæøå]{3})/i, rusten = rust.test(t); if (rusten) t = t.replace(rust, '');
+  const rust = /(?<![\wæøå])rust(?:en|ne|ent)\s+(?=[a-zæøå]{3})/i, rusten = rust.test(t); if (rusten) t = t.replace(rust, '');
   /** Henter ut et mønster og fjerner det fra teksten. */
   const ta = (re: RegExp | string, flagg = 'i'): RegExpMatchArray | null => {
     const m = t.match(typeof re === 'string' ? monster(re, flagg) : re);
@@ -469,8 +469,8 @@ function tolkEn(q: string): Tolkning {
   if ((m = ta(String.raw`([-−]?)${NUM}\s*(?:°\s*c?|º\s*c?|grader(?:\s*c(?:elsius)?)?|celsius|C(?!-))${SLUTT}`, ''))) k.T = (m[1] ? -1 : 1) * les(m[2]);
   else if ((m = ta(String.raw`([-−]?)${NUM}\s*(?:°\s*c|grader(?:\s*c(?:elsius)?)?|celsius)${SLUTT}`))) k.T = (m[1] ? -1 : 1) * les(m[2]);
   else if ((m = ta(String.raw`${NUM}\s*K${SLUTT}`, ''))) k.T = les(m[1]) - 273.15;
-  const temp = ta(/(?<![\wæøå])(kokende|kokvarmt?|glovarmt?|varmt?|varme|lunkent?|iskaldt?|kaldt?|romtemperert)(?![\wæøå])/i);
-  if (temp && k.T === undefined) { const o = temp[1].toLowerCase(); k.T = /^kok/.test(o) ? 98 : /^glo/.test(o) ? 80 : /^var/.test(o) ? 60 : /^lun/.test(o) ? 37 : /^is/.test(o) ? 1 : /^kal/.test(o) ? 5 : 20; }
+  const temp = ta(/(?<![\wæøå])(kokende|kokvarmt?|kokheite?|glovarmt?|varmt?|varm[ea]|hete?|lunk(?:ent?|ne|a)|iskaldt?|kald[te]?|kjølig|romtemperert)(?![\wæøå])/i);
+  if (temp && k.T === undefined) { const o = temp[1].toLowerCase(); k.T = /^kok/.test(o) ? 98 : /^glo/.test(o) ? 80 : /^(?:var|het)/.test(o) ? 60 : /^lun/.test(o) ? 37 : /^is/.test(o) ? 1 : /^k/.test(o) ? 5 : 20; }
 
   // Konsentrasjon
   let mm: RegExpMatchArray | null;
@@ -512,7 +512,7 @@ function tolkEn(q: string): Tolkning {
   if (tilstand === 'aq' || ord('vandig')) k.som ??= 'losning'; else if (tilstand) k.som ??= tilstand[0] === 'g' ? 'gass' : 'ren';
   if (ord('(?:opp)?løsning(?:en)?')) { k.som ??= 'losning'; t = t.replace(/-(?=\s*$)/, ''); }
   if (ord('fast|tørt?')) k.som ??= 'ren';
-  const flytende = ord('flytende'), smeltet = ord('smeltet|smelte') || flytende;
+  const flytende = ord('flytende'), smeltet = ord('smelte[td]?|smelta') || flytende;
   const foerForm = t;
   for (const [re, f] of FORMORD) if (ta(new RegExp(String.raw`(?<=\s)(?:${re.source.replace(/\$$/, '')})(?=\s)`, 'i'))) { k.form = f; break; }
 
@@ -570,7 +570,7 @@ function tolkEn(q: string): Tolkning {
     if (k.form && STYKKER[k.form] && s.fase === 's' && Number.isInteger(losTall) || stykkmasse(s)) k.stk = losTall;
     else return tomt(`Mangler enhet etter ${tall(losTall)}. Mener du ${s.fase === 's' && k.M === undefined ? `${tall(losTall)} g eller ${tall(losTall)} mL` : `${tall(losTall)} mL`}?`, { maal, stoff: s, forslag, alternativer: [lagReagens({ sub: s.id, ...k, ...(s.fase === 's' && k.M === undefined ? { g: losTall } : { mL: losTall }) }).reagens].filter((x) => !!x) });
   }
-  const skrevet = navn, bygg = (id: SubstanceId, navn?: string): Bygd => {
+  const skrevet = f.svar.rettet && f.svar.via ? f.svar.via : navn, bygg = (id: SubstanceId, navn?: string): Bygd => {
     const x = substance.get(id)!, kk: Skjema = { sub: id, ...k };
     if (gL !== undefined) { if (!x.formula) return { feil: `${stor(x.navn)} er en ferdig vare, så konsentrasjonen kan ikke velges.`, tolkning: '' }; kk.M = +(gL / molarMasse(x.formula)).toPrecision(4); }
     if (pakke !== undefined && !(k.g || k.mL || k.drops || k.mol || skje)) {
@@ -603,6 +603,7 @@ function tolkEn(q: string): Tolkning {
   if ((flytende || tilstand === 'l') && s.fase === 'g' && !s.blanding && k.som !== 'losning' && !substance.has(`${s.id}_flytende`) && !/^flytende/i.test(navn)) return tomt(`Laben har ikke ${navn} som væske, bare som gass${s.losning ? ' og løst i vann' : ''}.`, { maal, stoff: s });
   if (/^vanndamp(?:en)?$/i.test(navn)) return tomt('Vanndamp får du ved å koke vann.', { maal, stoff: s });
   let id = s.id;
+  if (id === 'salmiakk' && k.som === 'konsentrert') id = 'NH3';
   if (smeltet && substance.has(`${s.id}_flytende`)) id = `${s.id}_flytende`;
   if (tilstand === 's' && substance.has(`${s.id}_fast`)) id = `${s.id}_fast`;
   // Gram av en ferdig løsning er det rene stoffet: «0,1 g dimetylglyoksim» er pulveret, ikke 0,1 g av etanolløsningen
@@ -620,8 +621,8 @@ function tolkEn(q: string): Tolkning {
   const alternativer: Reagens[] = [];
   if (b.reagens) { for (const a of f.treff.slice(1)) if (a.stoff.id !== stoff.id && !(a.stoff.id.endsWith('_pulver') && !k.g && !k.mol) && a.poeng > Math.max(600, f.treff[0].poeng - 130) && alternativer.length < 5) { const r = bygg(a.stoff.id).reagens; if (r) alternativer.push(r); } }
   else if (!harMengde()) alternativer.push(...(stoff.fase === 's' && !stoff.blanding && torrvare(navn) ? [1, 5].flatMap((g) => lagReagens({ ...k, sub: stoff.id, g }).reagens ?? []) : standardmengder(stoff, k)));
-  if (!b.reagens) return { stoff, maal, alternativer, forslag, feil: b.feil, tolkning: '' };
-  const lestSom = f.svar.via ?? stoff.navn, usikker = [f.svar.rettet ? `Leste «${navn}» som ${lestSom}${/\d/.test(lestSom) || normaliser(lestSom) === normaliser(stoff.navn) || stoff.blanding ? '' : ` (${stoff.navn})`}.` : '', rusten && stoff.id !== 'rustent_jern' ? 'Rusten er ikke tatt med.' : '', f.obs ?? ''].filter(Boolean).join(' ');
+  if (!b.reagens) return { stoff, maal, alternativer, forslag, feil: b.feil, tolkning: '', ...(f.svar.obs ? { advarsel: f.svar.obs } : {}) };
+  const lestSom = f.svar.via ?? stoff.navn, usikker = [f.svar.rettet ? `Leste «${navn}» som ${lestSom}${/\d/.test(lestSom) || normaliser(lestSom) === normaliser(stoff.navn) || stoff.blanding ? '' : ` (${stoff.navn})`}.` : '', rusten && stoff.id !== 'rustent_jern' ? 'Rusten er ikke tatt med.' : '', f.svar.obs ?? '', f.obs ?? ''].filter(Boolean).join(' ');
   const { mol, gram } = stoffmengde(stoff, b.reagens);
   return {
     reagens: b.reagens, stoff, maal, alternativer, forslag, tolkning: b.tolkning + (maal ? ` i ${maal}` : ''),
@@ -639,7 +640,7 @@ function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean, kjokken 
   if (somVaeske && (k.som === undefined || k.som === 'losning') && (k.pst === undefined || (s.id === 'stivelse' && k.pst <= 2)) && s.fase === 's' && s.id !== 'sakkarose' && (k.drops !== undefined || k.pst !== undefined || !torrvare(navn) || (/^stivelse/.test(lav) && !kjokken))) for (const n of ['flytende ' + navn, navn + 'løsning', navn + 'sløsning', navn + 'vann']) { const v = slaaOpp(n); if (v.slag === 'sikkert' && !v.rettet && v.stoff!.blanding?.per === 'L') return { treff: [{ stoff: v.stoff!, poeng: 1000, likhet: 1000 }, ...alle], svar }; }
   let som: Skjema['som'] = svar.som;
   if (k.M === undefined && k.pst === undefined && /^hydrogen(?:klorid|bromid|jodid|fluorid)$|^(?:klor(?:gass)?|chlorine(?: gas)?|cl2|so2|svoveldioksid|sulfur dioxide)$/.test(lav)) som = 'gass';
-  if (/^iseddik$/.test(lav)) som = 'ren';
+  if (/^(?:iseddik|glacial acetic acid|eddiksyre glacial)$/.test(lav)) som = 'ren';
   if (/^(?:teknisk |t-)?sprit(?:en)?$/.test(lav) && s.id === 'etanol' && k.M === undefined && k.pst === undefined) { k.pst = 96; k.vol = true; }
   if (/^vitriololje$|^skjedevann$/.test(lav)) som = 'konsentrert';
   if (som !== 'konsentrert' && (/.vann$/.test(lav) || /^(?:karbonsyre|h2co3|h2so3|svovelsyrling|nh4oh)$/.test(lav)) && !s.blanding && s.id !== 'H2O') som = 'losning';
@@ -656,7 +657,7 @@ const TABLETT: [RegExp, string][] = [[/^(?:aspirin|acetylsalisylsyre)$/i, 'globo
 const kjent = (navn: string): boolean => { const o = slaaOpp(navn); return o.slag === 'sikkert' && !o.rettet; };
 const eller = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} eller ${l.at(-1)}`);
 /** Navn man bare bruker om det tørre stoffet. «50 mL kjøkkensalt» er ikke en løsning. */
-export const torrvare = (navn: string): boolean => /(?<!blodlut)(?:salt(?:et)?|sukker(?:et)?|farin|melis|soda|natron|(?<!fl)aske|mel|stivelse|maizena|maisenna|vitriol|blåstein|bora(?:ks|x)|kalk|gips|kritt|sand|pulver|korn|mosefjerner|alun)$/i.test(navn.trim());
+export const torrvare = (navn: string): boolean => /(?<!blodlut)(?:salt(?:et)?|sukker(?:et)?|farin|melis|soda|natron|(?<!fl)aske|mel|stivelse|maizena|maisenna|vitriol|blåstein|bora(?:ks|x)|kalk|gips|kritt|sand|pulver|korn|mosefjerner|alun|mjøl)(?<!salte?)(?:e?n|e?t|a|ene)?$|salt(?:et)?$/i.test(navn.trim());
 const systematisk = (navn: string): boolean => erVelformet(normaliser(navn)) || /\d|[A-Z].*[A-Z]/.test(navn);
 
 /** Vanlige uttak, vist når brukeren bare har skrevet navnet. */

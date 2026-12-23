@@ -165,14 +165,23 @@ export function medSpor(c: RedoxCouple, conc: (r: Ref) => number): (r: Ref) => n
   return (q) => (q.startsWith('aq:') ? Math.max(conc(q), q in c.ox ? gOx : gRed) : conc(q));
 }
 
+/** Ligger det et tungtløselig salt av metallet i løsningen (sølv i jodid)? Da er dette konsentrasjonen av det andre ionet i saltet, mol/L. */
+export function motion(c: RedoxCouple, m: Mixture): number | undefined {
+  const ion = Object.keys(c.ox)[0].slice(3), metall = c.id.slice(c.id.indexOf('/') + 1);
+  for (const l of m.state.solids) {
+    const st = l.sub !== metall ? m.db.info(l.sub).s.aq?.stoich : undefined, x = st?.[ion] ? Object.keys(st).find((k) => k !== ion && k !== 'H+') : undefined;
+    if (x) return m.conc(`aq:${x}`);
+  }
+  return undefined;
+}
+
 /**
  * Potensialet til et metall og ionet dets. Er ionet bundet i komplekser (sinkat i lut, amminkomplekser), teller bare den frie andelen,
  * og den kan være langt under sporgrensen i `nernst`. Sink i 1 mol/L lut skal gi rundt −1,3 V. `gulv` er det minste av ionet som alltid er til stede, mol/L.
  */
 export function metallpotensial(c: RedoxCouple, m: Mixture, gulv = 1e-7): number {
-  const r = Object.keys(c.ox)[0] as Ref, ion = r.slice(3);
-  // Ligger det et tungtløselig salt av metallet i løsningen (sølv i jodid), er det saltet som bestemmer hvor mye det er av ionet.
-  if (m.state.solids.some((l) => l.sub !== c.id.split('/')[1] && m.db.info(l.sub).s.aq?.stoich[ion])) gulv = 1e-12;
+  const r = Object.keys(c.ox)[0] as Ref;
+  if (motion(c, m) !== undefined) gulv = 1e-12; // saltet bestemmer hvor mye det er av ionet
   const n = m.mol(r) / m.Vp, x = (n > 1e-14 ? Math.min(1, m.conc(r) / n) : 1) * Math.max(n, gulv);
   return c.E0 + ((c.ox[r] * 8.314462618 * m.state.T) / (c.n * FARADAY)) * Math.log(Math.max(x, 1e-40));
 }

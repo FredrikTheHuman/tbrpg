@@ -137,13 +137,14 @@ const faste: KineticReaction[] = [
   rx({
     id: 'forbrenning-S', navn: 'Svovel brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:S': -1, 'g:O2': -1, 'g:SO2': 1 },
     // Blandet med jernpulver er det sulfiddannelsen som går; bare litt av svovelet brenner i overflaten.
-    rate: (x) => 1.2e-3 * (x.n('s:KClO3') > 0.05 * x.n('s:S') ? 0 : x.n('s:Fe') > 0.3 * x.n('s:S') && finhet(x, 'Fe') > 1000 ? 0.1 : 1) * Math.min(1, x.n('s:S') / 0.01) * torr(x) * flamme(x, 'S', { Tign: 235, ok: x.n('s:S') > 1e-7 && torr(x) > 0.5 }),
+    // Omtrent 1 mg/(cm²·s) fra ei skål. Svovel brenner lenge etter at et stearinlys ville sluknet.
+    rate: (x) => 4e-4 * (x.n('s:KClO3') > 0.05 * x.n('s:S') ? 0 : x.n('s:Fe') > 0.3 * x.n('s:S') && finhet(x, 'Fe') > 1000 ? 0.1 : 1) * Math.min(1, x.n('s:S') / 0.01) * torr(x) * flamme(x, 'S', { Tign: 235, ok: x.n('s:S') > 1e-7 && torr(x) > 0.5, o2min: 0.08 }),
     observasjon: 'Svovelet smelter til en rød væske og brenner med svak, blå flamme. Det lukter stikkende.', forklaring: 'Svovel reagerer med oksygen til svoveldioksid. Gassen løses i vann og gir en sur løsning. Det er en av årsakene til sur nedbør.',
     effekter: { flamme: { farge: '#3d5bff', type: 'fast' }, lukt: 'stikkende, som en avbrent fyrstikk' }, varmeandel: 0.25, fare: 'SO₂ irriterer luftveiene. Utføres i avtrekk.',
   }),
   rx({
     id: 'forbrenning-C', navn: 'Karbon brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:C': -1, 'g:O2': -1, 'g:CO2': 1 },
-    rate: (x) => 4e-4 * Math.min(1, x.n('s:C') / 0.05) * torr(x) * flamme(x, 'C', { Tign: 450, ok: x.n('s:C') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }),
+    rate: (x) => 4e-4 * Math.min(1, x.n('s:C') / 0.05) * torr(x) * flamme(x, 'C', { Tign: 450, ok: x.n('s:C') > 1e-6 && torr(x) > 0.5 && !svidd(x), o2min: 0.12 }),
     observasjon: 'Kullet gløder rødt, nesten uten flamme.', iakttas: (x) => (x.n('s:C') < 5e-3 ? null : x.c('g:O2') > 0.4 ? 'Kullet lyser sterkt opp i oksygenet og spraker.' : undefined), forklaring: 'Karbon oksideres til karbondioksid. Det finnes ingen brennbar damp over kull, og derfor gløder det i stedet for å flamme.',
     effekter: { flamme: { farge: '#ff7a2a', type: 'fast' }, gnister: true }, varmeandel: 0.4,
   }),
@@ -390,4 +391,6 @@ const pyro: KineticReaction[] = [
   }),
 ];
 
+/** Bare en svidd flekk på en haug mel eller sukker. Den ulmer ikke videre av seg selv. */
+const svidd = (x: RateCtx) => x.n('s:C') < 5e-3 && 0.16 * (x.n('s:stivelse') + x.n('s:cellulose')) + 0.34 * x.n('s:sakkarose') > 0.05 * x.n('s:C');
 export const FORBRENNING: KineticReaction[] = [...gasser, ...faste, ...syntese, ...oksider, ...pyro];
