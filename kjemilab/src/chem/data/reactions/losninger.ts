@@ -1,5 +1,5 @@
 /** Redoksreaksjoner, klokker og andre langsomme reaksjoner i vannløsning. */
-import type { KineticReaction, RateCtx } from '../../types.ts';
+import type { KineticReaction, RateCtx, Ref } from '../../types.ts';
 import { cH, cOH, finnes, forlopt, klem, met, motLikevekt, rx, spalt, terskel, tot, vaat } from './felles.ts';
 import { hypojoditt, jodoformSubstrat } from './organisk.ts';
 
@@ -95,7 +95,7 @@ const oksidanter: KineticReaction[] = [
     // Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, K = 4,5·10⁻⁴; med pKa(HClO) = 7,53 blir K = 7,5·10¹⁰ for reaksjonen slik den står.
     rate: (x) => { if (x.mem.klorinmeldt) x.mem.klorinmeldt += forlopt(x, 'klorinmeldt'); return x.mem.klorvann ? 0 : klorTilbake(x); },
     observasjon: 'Blandingen blir gulgrønn og bruser, og det lukter sterkt av klor.', forklaring: 'Klorin inneholder både hypokloritt og klorid. I sur løsning synproporsjonerer de til giftig klorgass. Klorin må derfor aldri blandes med eddik, kalkfjerner eller andre sure rengjøringsmidler.',
-    effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.', iakttas: (x) => { if (reduktor(x) || x.n('aq:Cl2') + x.n('g:Cl2') < 1e-7 || (x.mem.klorinmeldt ?? 0) > 2) return null; x.mem.klorinmeldt ||= 1e-6; return undefined; }, // meldes én gang
+    effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.', iakttas: (x) => { if (reduktor(x) || x.n('aq:Cl2') + x.n('g:Cl2') < 1e-7 || (x.c('aq:Cl2') < 5e-3 && x.n('s:Fe(OH)3') > 1e-5) || (x.mem.klorinmeldt ?? 0) > 2) return null; x.mem.klorinmeldt ||= 1e-6; return undefined; }, // meldes én gang
   }),
   // Samme likevekt når løsningen er klorvann: kloret som damper av, dannes på nytt. Det er ingen klorinulykke.
   rx({
@@ -197,7 +197,44 @@ const oksidanter: KineticReaction[] = [
   }),
 ];
 
+/**
+ * Hydroksidbunnfall av metaller som lett oksideres videre. Oksidasjonsmidlene når hydroksidet i fast form, så reaksjonen går også når det nesten ikke er metallioner løst.
+ * [oksidasjonsmiddel, hydroksid, støkiometri, observasjon]
+ */
+const HYDROKSIDOKS: ['H2O2' | 'ClO-' | 'MnO4-', string, Record<Ref, number>, string][] = [
+  ['H2O2', 'Fe(OH)2', { 's:Fe(OH)2': -2, 'aq:H2O2': -1, 's:Fe(OH)3': 2 }, 'Det grønne bunnfallet blir rustbrunt på et øyeblikk.'],
+  ['ClO-', 'Fe(OH)2', { 's:Fe(OH)2': -2, 'aq:ClO-': -1, H2O: -1, 's:Fe(OH)3': 2, 'aq:Cl-': 1 }, 'Det grønne bunnfallet blir rustbrunt på et øyeblikk.'],
+  ['MnO4-', 'Fe(OH)2', { 's:Fe(OH)2': -3, 'aq:MnO4-': -1, H2O: -2, 's:Fe(OH)3': 3, 's:MnO2': 1, 'aq:OH-': 1 }, 'Den fiolette fargen forsvinner, og bunnfallet blir brunt.'],
+  ['H2O2', 'Co(OH)2', { 's:Co(OH)2': -2, 'aq:H2O2': -1, 's:CoOOH': 2, H2O: 2 }, 'Bunnfallet blir brunsvart på et øyeblikk, og det begynner å boble.'],
+  ['ClO-', 'Co(OH)2', { 's:Co(OH)2': -2, 'aq:ClO-': -1, 's:CoOOH': 2, 'aq:Cl-': 1, H2O: 1 }, 'Bunnfallet blir brunsvart på et øyeblikk.'],
+  ['ClO-', 'Ni(OH)2', { 's:Ni(OH)2': -2, 'aq:ClO-': -1, 's:NiOOH': 2, 'aq:Cl-': 1, H2O: 1 }, 'Det grønne bunnfallet blir svart.'],
+  ['ClO-', 'Mn(OH)2', { 's:Mn(OH)2': -1, 'aq:ClO-': -1, 's:MnO2': 1, 'aq:Cl-': 1, H2O: 1 }, 'Det hvite bunnfallet blir brunsvart på et øyeblikk.'],
+];
+const OKSNAVN = { H2O2: 'hydrogenperoksid', 'ClO-': 'hypokloritt', 'MnO4-': 'permanganat' }, HYDNAVN: Record<string, [string, string]> = { Fe: ['Jern', 'jern(III)hydroksid'], Co: ['Kobolt', 'kobolt(III)oksidhydroksid'], Ni: ['Nikkel', 'nikkel(III)oksidhydroksid'], Mn: ['Mangan', 'mangan(IV)oksid'] };
+const hydroksidOks: KineticReaction[] = HYDROKSIDOKS.map(([ox, s, stoich, observasjon]) => {
+  const [navn, produkt] = HYDNAVN[s.slice(0, 2)];
+  return rx({
+    id: `${s}-${ox}`, navn: `${navn}(II)hydroksid og ${OKSNAVN[ox]}`, type: ['redoks'], stoich,
+    rate: (x) => (x.pH < 6.5 ? 0 : (s === 'Ni(OH)2' ? 0.2 : 0.8) * x.n('s:' + s) * met(tot(x, 'aq:' + ox), 0.01)),
+    // Er oksidasjonsmiddelet der fra før, rekker ingen å se det første bunnfallet.
+    iakttas: (x) => (s === 'Ni(OH)2' || x.mem['_sett:' + s] ? undefined : `Blandingen blir straks ${{ Fe: 'tykk og rustbrun', Co: 'brunsvart', Mn: 'brunsvart' }[s.slice(0, 2)]} av ${produkt}.`),
+    observasjon, forklaring: `${navn}(II)hydroksid avgir lett elektroner i basisk løsning. ${OKSNAVN[ox][0].toUpperCase()}${OKSNAVN[ox].slice(1)} oksiderer det til ${produkt}.`, effekter: { form: 'bunnfall' },
+  });
+});
+
 const luft: KineticReaction[] = [
+  rx({
+    id: 'Co(OH)2-luft', navn: 'Kobolt(II)hydroksid oksideres av luft', type: ['redoks'], stoich: { 's:Co(OH)2': -4, 'aq:O2': -1, 's:CoOOH': 4, H2O: 2 },
+    rate: (x) => 0.25 * 1.5e-4 * x.n('s:Co(OH)2') * (x.c('aq:O2') / 2.6e-4) * (0.3 + 0.7 * x.stir), // brunt etter en time eller to (anslag)
+    iakttas: (x) => (x.n('s:CoOOH') > 0.1 * x.n('s:Co(OH)2') ? undefined : null),
+    observasjon: 'Bunnfallet blir langsomt brunt, først øverst der det er i kontakt med luft.', forklaring: 'Oksygen fra lufta oksiderer kobolt(II) til kobolt(III) i basisk løsning.', effekter: { form: 'bunnfall' },
+  }),
+  // Stannitt er et sterkt reduksjonsmiddel i lut og brukes som påvisning av vismut.
+  rx({
+    id: 'stannitt-vismut', navn: 'Stannitt reduserer vismut', type: ['redoks'], stoich: { 's:Bi(OH)3': -2, 'aq:Sn(OH)3-': -3, 'aq:OH-': -3, 's:Bi': 2, 'aq:Sn(OH)6-2': 3 }, krever: ['s:Bi(OH)3', 'aq:Sn+2'],
+    rate: (x) => (x.pH < 11 ? 0 : 0.4 * x.n('s:Bi(OH)3') * met(x.c('aq:Sn(OH)3-'), 0.01)),
+    observasjon: 'Det hvite bunnfallet blir svart med en gang.', forklaring: 'I sterk lut finnes tinn(II) som stannitt, Sn(OH)₃⁻. Det avgir to elektroner til vismut(III), som blir til svart, finfordelt vismutmetall. Slik påvises vismut.', effekter: { form: 'bunnfall' },
+  }),
   rx({
     id: 'Fe2-luft', navn: 'Jern(II) oksideres av luft', type: ['redoks'], stoich: { 'aq:Fe+2': -4, 'aq:O2': -1, 'aq:H+': -4, 'aq:Fe+3': 4, H2O: 2 }, krever: ['aq:Fe+2', 'aq:O2'],
     // Stumm & Lee: −d[Fe²⁺]/dt = k[Fe²⁺]·p(O₂)·[OH⁻]², k = 8·10¹³ L²/(mol²·bar·min).
@@ -355,4 +392,4 @@ const kobberTiosulfat: KineticReaction[] = [
   }),
 ];
 
-export const LOSNINGER: KineticReaction[] = [...kobberTiosulfat, ...klokker, ...oksidanter, ...luft, ...kamelon, ...salter, ...sulfidPeroksid];
+export const LOSNINGER: KineticReaction[] = [...kobberTiosulfat, ...klokker, ...oksidanter, ...hydroksidOks, ...luft, ...kamelon, ...salter, ...sulfidPeroksid];

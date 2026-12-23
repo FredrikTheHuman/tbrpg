@@ -106,6 +106,10 @@ export function nyRuntime(): Runtime {
   return rt;
 }
 
+/** Hydroksidene av jern(II), mangan(II) og kobolt(II) lever under et sekund når det er nok hydrogenperoksid, klorin eller permanganat til å oksidere dem. Da ser ingen dem. */
+const FLYKTIGE = new Set(['Fe(OH)2', 'Mn(OH)2', 'Co(OH)2']), OKSIDANTER: [string, number][] = [['H2O2', 2], ['ClO-', 2], ['MnO4-', 3]];
+const flyktig = (m: Mixture, sub: SubstanceId): boolean => { if (!FLYKTIGE.has(sub)) return false; let e = 0; for (const [k, z] of OKSIDANTER) e += z * (m.state.aq[k] ?? 0); return e > m.mol('s:' + sub); };
+
 /** Er prosessen i gang uten at det er noe nytt å si om den? Sparer arbeidet med å lage hendelsestekst. */
 const erAktiv = (rt: Runtime, id: string) => { const a = rt.akt.get(id); return !!a && a.aktiv && rt.t - a.sist <= 4 && (a.meldt === true || rt.nytt - (a.nytt ?? -9) < 1); };
 
@@ -552,7 +556,7 @@ function opplosning(m: Mixture, x: Trinn): void {
     let topp = n;
     if (tung && !base) {
       const q = m.rt.topp.get(sub); topp = q ? Math.max(n, q.topp * Math.min(1, n / q.sist)) : n;
-      if (n - dn < 0.02 * topp && m.Vp >= MINSTE_VAESKE && topp * i.M > MINSTE_KRYSTALL && (topp * i.M) / (m.Vp * 1000) > 2e-4 && (q?.litt || !(m.rt.kjent.get(sub)! > 0))) {
+      if (n - dn < 0.02 * topp && m.Vp >= MINSTE_VAESKE && topp * i.M > MINSTE_KRYSTALL && (topp * i.M) / (m.Vp * 1000) > 2e-4 && (q?.litt || !(m.rt.kjent.get(sub)! > 0)) && !flyktig(m, sub)) {
         m.rt.ventende.push({ t: m.rt.t, kind: 'opplosning', id: 'opploest:' + sub, navn: stor(i.s.navn), tekst: `Nå er alt ${m.rt.kjent.get(sub)! > 0 ? '' : 'bunnfallet av '}${kortnavn(i.s)} løst.` });
         m.rt.topp.delete(sub);
       } else m.rt.topp.set(sub, { topp, sist: n - dn, litt: q?.litt });
@@ -562,7 +566,7 @@ function opplosning(m: Mixture, x: Trinn): void {
     // Hydratet som dannes mens det vannfrie saltet løser seg, er ikke et nytt stoff som løses.
     const mellom = (aq.h2o ?? 0) > 0 && s.solids.some((l) => l.sub !== sub && m.db.info(l.sub).s.aq && !(m.db.info(l.sub).s.aq!.h2o! > 0) && Object.keys(aq.stoich).every((k) => m.db.info(l.sub).s.aq!.stoich[k]));
     // Bestanddeler av mat som ikke står i skapet for seg, er det ingen som ser løse seg, og heller ikke fnokker i en ugjennomsiktig væske som melk.
-    const skjult = (i.s.paaHylla === false && i.s.klasse.includes('biomolekyl')) || (tung && kolloidgrums(m) * synsvei(m.Vp) > 3 && s.solids.every((l) => l.sub !== sub || l.form === 'bunnfall'));
+    const skjult = flyktig(m, sub) || (i.s.paaHylla === false && i.s.klasse.includes('biomolekyl')) || (tung && kolloidgrums(m) * synsvei(m.Vp) > 3 && s.solids.every((l) => l.sub !== sub || l.form === 'bunnfall'));
     if (dn > 1e-9 * n && dn / x.h > 1e-8 && !skjult && !s.mem['krystallvann:' + sub] && m.Vp >= MINSTE_VAESKE && !torker && !mellom) {
       if (erAktiv(m.rt, id)) m.rt.meld({ t: 0, kind: 'opplosning', id, tekst: '' }, dn);
       else {
@@ -775,6 +779,7 @@ function felling(m: Mixture, x: Trinn): void {
     if (nF < 1.5 * felt) continue; // litt mer av det som alt ligger der, er ikke en ny hendelse
     // Lå det like mye der for noen sekunder siden (kobber(I)jodid som felles igjen like fort som tiosulfatet løser det opp), er bunnfallet ikke nytt.
     if (!salt && nF < 1.03 * (s.mem['_fastfor:' + i.s.id] ?? 0)) continue;
+    if (flyktig(m, i.s.id)) continue;
     if (!salt && !i.feller) continue; // vokser bare på korn som alt ligger der
     // Omkrystallisering, også når det vannfrie saltet går over til hydratet i en mettet løsning
     if (salt && (erAktiv(m.rt, 'opplosning:' + i.s.id) || s.solids.some((l) => l.sub !== i.s.id && erAktiv(m.rt, 'opplosning:' + l.sub) && Object.keys(aq.stoich).every((k) => m.db.info(l.sub).s.aq?.stoich[k])))) continue;
@@ -790,6 +795,7 @@ function felling(m: Mixture, x: Trinn): void {
     const slor = !salt && grumsAv(i, g + (mengde[j] - dn) * i.M * (1 - Math.exp(-5 / tau)), L.V * 1000) < TETT, nokkel = slor ? 'uklar:' + i.s.id : id;
     if (slor && m.rt.varslet.has(nokkel)) continue;
     if (slor) m.rt.varslet.set(nokkel, m.rt.t); else { m.rt.felt.set(id, nF); m.rt.varslet.delete('uklar:' + i.s.id); }
+    if (FLYKTIGE.has(i.s.id)) s.mem['_sett:' + i.s.id] = 1;
     const farge = fargenavn(!salt && i.s.kolloidfarge ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, !salt)).noytrum;
     m.rt.meld({
       t: m.rt.t, kind: 'felling', id: nokkel, navn: stor(i.s.navn), type: ['felling'], ligning: fellingsligning(i, pH),
@@ -1093,7 +1099,11 @@ function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: 
   const rt = m.rt, n = m.state.water / 55.5;
   // Verken sporomsetning eller svært trege prosesser er noe man legger merke til.
   const nokkel = r.nokkel ?? r.id;
-  if (erAktiv(rt, nokkel)) { rt.meld({ t: 0, kind: 'reaksjon', id: r.id, tekst: '' }, xi, undefined, nokkel); return; }
+  if (erAktiv(rt, nokkel)) {
+    rt.meld({ t: 0, kind: 'reaksjon', id: r.id, tekst: '' }, xi, undefined, nokkel);
+    if (r.eff?.form === 'bunnfall') for (const ref in r.stoich) if (r.stoich[ref] > 0 && ref.startsWith('s:')) rt.felt.set('felling:' + ref.slice(2), m.mol(ref)); // bunnfallet er meldt
+    return;
+  }
   if (r.usynlig || (nokkel !== r.id && erAktiv(rt, r.id)) || (!r.k && r.rate < 0.05 * storst)) return; // redoksmotoren følger også biveier og spor
   // «Løsningen blir gul av brom» gjelder først når det er nok brom til at noen ser det.
   if (r.synlig) {

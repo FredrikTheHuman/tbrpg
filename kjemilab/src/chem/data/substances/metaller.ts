@@ -176,7 +176,7 @@ export const METALLER: Substance[] = [
   {
     id: 'Bi', formula: 'Bi', navn: 'vismut', cas: '7440-69-9', fase: 's', klasse: ['metall'],
     trivial: [], synonymer: ['bismuth'], tetthet: 9.79, smp: 271.4, kp: 1564, Hf: 0, Cp: 25.5, dHfus: 11.11, dHvap: 151,
-    farge: '#c7b5ae', metallisk: true, former: ['biter', 'krystaller'], ghs: [],
+    farge: '#c7b5ae', pulverfarge: '#242122', metallisk: true, former: ['biter', 'krystaller', 'bunnfall'], ghs: [],
     beskrivelse: 'Sprøtt metall med rosa skjær. Krystaller får regnbuefarger av et tynt oksidlag. Et av de minst giftige tungmetallene.', paaHylla: true,
   },
   {

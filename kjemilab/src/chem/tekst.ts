@@ -110,8 +110,9 @@ export const stor = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const ref = (id: string): Ref => (id === 'H2O' ? 'H2O' : 'aq:' + id);
 
 const ALKALI = new Set(['Na+', 'K+', 'Li+']); // ioneparene med dem er så svake at de ikke hører hjemme i en ligning
-/** Setter inn den arten hver komponent faktisk foreligger som (NH3 i basisk, CO2 i sur løsning, komplekser …). */
-export function medDominerende(st: Record<string, number>, sys: System, L: Losning, db: ChemDb, partner?: (komponent: string, med: string) => boolean): Record<string, number> {
+/** Setter inn den arten hver komponent faktisk foreligger som (NH3 i basisk, CO2 i sur løsning, komplekser …).
+ * `salt`: et lettløselig salt går i løsning som ionene det er bygd av, også om metallionet hydrolyserer etterpå. */
+export function medDominerende(st: Record<string, number>, sys: System, L: Losning, db: ChemDb, partner?: (komponent: string, med: string) => boolean, salt = false): Record<string, number> {
   const rest: Record<string, number> = { ...st }, ut: Record<string, number> = {}, ferdig = new Set<string>();
   const legg = (d: Record<string, number>, k: string, v: number) => { d[k] = (d[k] ?? 0) + v; };
   const rang = (c: string) => { const z = db.comp.get(c)!.charge; return c === 'NH4+' ? 1 : z > 0 ? 0 : 2; };
@@ -122,7 +123,7 @@ export function medDominerende(st: Record<string, number>, sys: System, L: Losni
     let best = neste, mx = 0;
     sys.species.forEach((id, i) => {
       const sp = db.spes.get(id)!, v = sp.stoich[neste] ?? 0;
-      if (v <= 0 || sp.ionepar || Object.keys(sp.stoich).some((k) => k !== neste && (ferdig.has(k) || (!(k in st) && ALKALI.has(k)) || (partner && k !== 'H+' && !(k in st) && !partner(k, neste))))) return;
+      if (v <= 0 || sp.ionepar || Object.keys(sp.stoich).some((k) => k !== neste && (ferdig.has(k) || (!(k in st) && ALKALI.has(k)) || (salt && k === 'H+' && sp.stoich[k] < 0 && sp.h2o > 0) || (partner && k !== 'H+' && !(k in st) && !partner(k, neste))))) return;
       if (v * L.n[i] > mx) { mx = v * L.n[i]; best = id; }
     });
     const sp = db.spes.get(best)!, k = rest[neste] / sp.stoich[neste];
@@ -158,7 +159,7 @@ export function opplosningsregnskap(i: StoffInfo, sys: System, L: Losning, db: C
     const sp = db.spes.get(sys.species[j])!, k = Object.keys(sp.stoich).find((q) => q !== 'H+');
     if (k && sp.stoich['H+'] === st['H+'] && st[k] === sp.stoich[k] && Object.keys(sp.stoich).length === 2 && Object.keys(st).some((q) => ALKALI.has(q) && st[q] > 0) && L.n[j] > 0.05 * (sys.species.reduce((q, id, a) => q + L.n[a] * (db.spes.get(id)!.stoich[k] ?? 0), 0))) { anion = sp.id; delete st[k]; delete st['H+']; break; }
   }
-  const d = medDominerende(st, sys, L, db, partner);
+  const d = medDominerende(st, sys, L, db, partner, i.s.aq!.logK === undefined);
   for (const k in d) ut[ref(k)] = d[k];
   if (anion) ut[ref(anion)] = 1;
   return forkort(ut);

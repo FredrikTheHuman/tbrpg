@@ -3,7 +3,9 @@ import type { KineticReaction, RateCtx } from '../../types.ts';
 import { C, cH, cOH, finnes, forlopt, klem, met, rx, terskel, tot, vaat, varmer } from './felles.ts';
 
 /** Hvor aggressiv syra er mot et metall: frie protoner, og et bidrag fra udissosiert svak syre som diffunderer inn og avgir H⁺. */
-const syre = (x: RateCtx) => cH(x) + 0.12 * (x.c('aq:CH3COOH') + x.c('aq:HCOOH') + x.c('aq:HSO4-') + x.c('aq:H3PO4') + x.c('aq:H2C2O4')) + 0.02 * x.c('aq:H2PO4-');
+const SVAKE = ['CH3COOH', 'HCOOH', 'propansyre', 'butansyre', 'melkesyre', 'sitronsyre', 'vinsyre', 'eplesyre', 'HSO4-', 'H3PO4', 'H2C2O4'].map((s) => 'aq:' + s);
+const svak = (x: RateCtx) => { let c = 0; for (const s of SVAKE) c += x.c(s); return c; };
+const syre = (x: RateCtx) => cH(x) + 0.12 * svak(x) + 0.02 * x.c('aq:H2PO4-');
 const roer = (x: RateCtx) => 0.6 + 0.4 * x.stir;
 
 /** Oksidhinne på aluminium og krom. 1 = intakt, 0 = borte. Lagres i mem og brytes ned av klorid + syre eller av base. */
@@ -36,7 +38,7 @@ const SYRE: Syredata[] = [
 
 /** Metallet blir bare borte når det er syre nok til alt, og løsningen blir bare varm når det er lite væske til så mye metall. */
 function rask(x: RateCtx, d: Syredata): string {
-  const n = x.n('s:' + d.m), H = (cH(x) + x.c('aq:CH3COOH') + x.c('aq:HCOOH') + x.c('aq:HSO4-') + 2 * x.c('aq:H2C2O4') + x.c('aq:H3PO4')) * x.V;
+  const n = x.n('s:' + d.m), H = (cH(x) + svak(x) + x.c('aq:H2C2O4')) * x.V;
   const varm = varmer(x, Math.min(n, H / d.z), d.z === 2 ? 467 : 530), borte = n * d.z < 0.9 * H && n / Math.max(1e-12, d.k * x.area(d.m) * syre(x)) < 300;
   const mer = [varm && 'løsningen blir varm', borte && d.m === 'Mg' && 'metallet blir fort mindre'].filter(Boolean);
   return mer.length ? d.obs.replace(/\.$/, `, ${mer.length > 1 ? `${mer[0]}, ` : ''}og ${mer.at(-1)}.`) : d.obs;
@@ -269,6 +271,17 @@ const salpetersyre: KineticReaction[] = NITRAT.flatMap((d) => {
   ];
 });
 salpetersyre.push(
+  // Tinn er for uedelt til å stoppe ved Sn²⁺ i sterk salpetersyre: det blir hvitt, vannholdig tinn(IV)oksid (metatinnsyre).
+  rx({
+    id: 'Sn-HNO3-kons', navn: 'Tinn og konsentrert salpetersyre', type: ['redoks', 'gassutvikling'], stoich: { 's:Sn': -1, 'aq:H+': -4, 'aq:NO3-': -4, 's:SnO2': 1, 'aq:NO2': 4, H2O: 2 }, krever: ['s:Sn', 'aq:NO3-'],
+    rate: (x) => { const c = tot(x, 'aq:NO3-'); return x.pH > 0.5 || c < 3 ? 0 : 2.5e-5 * x.area('Sn') * kons(c) * x.arr(45); }, iakttas: (x) => (kons(tot(x, 'aq:NO3-')) < 0.4 ? null : undefined),
+    observasjon: 'Tinnet reagerer voldsomt. Tykk, brun gass velter opp, og metallet blir til et hvitt pulver.', forklaring: 'Salpetersyre oksiderer tinn helt til tinn(IV)oksid, som ikke løser seg i syra. Nitrat reduseres til brunt nitrogendioksid.', effekter: { form: 'bunnfall', lyd: 'fres' }, fare: 'NO₂ er svært giftig. Avtrekk.',
+  }),
+  rx({
+    id: 'Sn-HNO3-fort', navn: 'Tinn og fortynnet salpetersyre', type: ['redoks', 'gassutvikling'], stoich: { 's:Sn': -3, 'aq:H+': -4, 'aq:NO3-': -4, 's:SnO2': 3, 'g:NO': 4, H2O: 2 }, krever: ['s:Sn', 'aq:NO3-'],
+    rate: (x) => { const c = Math.min(tot(x, 'aq:NO3-'), cH(x) * 1.5); return c < 0.5 ? 0 : 4e-7 * x.area('Sn') * met(c, 4) * c * (1 - kons(tot(x, 'aq:NO3-'))) * x.arr(50); }, iakttas: (x) => (kons(tot(x, 'aq:NO3-')) > 0.4 ? null : undefined),
+    observasjon: 'Det bobler rolig fra tinnet, gassen blir brun når den møter luft, og væsken blir hvit og grumsete.', forklaring: 'Salpetersyre oksiderer tinn til hvitt tinn(IV)oksid, som ikke løser seg i syra. Nitrat reduseres til nitrogenmonoksid.', effekter: { form: 'bunnfall' }, fare: 'Nitrogenoksider er giftige. Avtrekk.',
+  }),
   rx({
     id: 'Fe-HNO3-fort', navn: 'Jern og fortynnet salpetersyre', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Fe': -1, 'aq:H+': -4, 'aq:NO3-': -1, 'aq:Fe+3': 1, 'g:NO': 1, H2O: 2 }, krever: ['s:Fe', 'aq:NO3-'],

@@ -103,7 +103,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'SnO2', formula: 'SnO2', navn: 'tinn(IV)oksid', cas: '18282-10-5', fase: 's', klasse: ['oksid'],
     trivial: ['kassiteritt', 'tinnstein'], synonymer: ['tin(IV) oxide', 'stannic oxide'], tetthet: 6.85, smp: 1630, Hf: -577.6, Cp: 52.6, dHfus: 23.4,
-    aq: { stoich: { 'Sn+4': 1, 'H+': -4 }, h2o: 2, logK: -7.76, feller: false, k: 1e-6 }, farge: '#f3f2ec', former: ['pulver'], ghs: [],
+    aq: { stoich: { 'Sn+4': 1, 'H+': -4 }, h2o: 2, logK: -7.76, feller: false, k: 1e-9 }, farge: '#f3f2ec', former: ['pulver'], ghs: [],
     beskrivelse: 'Hvitt pulver som løses verken i syre eller i lut. Mineralet kassiteritt er den viktigste tinnmalmen.', paaHylla: true,
   },
   {
@@ -362,6 +362,19 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
     farge: '#d58a9d', kolloidfarge: '#6d9fd0', former: ['bunnfall', 'pulver'],
     ghs: ['GHS06', 'GHS08', 'GHS09'], H: ['H302', 'H319', 'H317', 'H330', 'H334', 'H341', 'H350', 'H360', 'H410'], signal: 'Fare',
     beskrivelse: 'Felles først som et blått bunnfall som går over til rosa. Brunes i luft fordi det oksideres.', paaHylla: true,
+  },
+  {
+    // Hf er NBS-verdien for M(OH)₃ (−716,7 og −669 kJ/mol) minus vann. Ingen aq: løses ikke merkbart i vann eller lut.
+    id: 'CoOOH', formula: 'CoOOH', navn: 'kobolt(III)oksidhydroksid', cas: '12016-80-7', fase: 's', klasse: ['oksid'],
+    trivial: [], synonymer: ['cobalt oxyhydroxide', 'heterogenite'], tetthet: 4.7, Hf: -431,
+    farge: '#2b1d16', former: ['bunnfall', 'pulver'], ghs: ['GHS07', 'GHS08'], H: ['H317', 'H351'], signal: 'Advarsel',
+    beskrivelse: 'Brunsvart bunnfall som dannes når kobolt(II)hydroksid oksideres. Finnes i den positive elektroden i mange batterier.', paaHylla: false,
+  },
+  {
+    id: 'NiOOH', formula: 'NiOOH', navn: 'nikkel(III)oksidhydroksid', cas: '12026-04-9', fase: 's', klasse: ['oksid'],
+    trivial: [], synonymer: ['nickel oxyhydroxide'], tetthet: 4.6, Hf: -383,
+    farge: '#17171a', former: ['bunnfall', 'pulver'], ghs: ['GHS07', 'GHS08'], H: ['H317', 'H350'], signal: 'Fare',
+    beskrivelse: 'Svart bunnfall som dannes når hypokloritt oksiderer nikkel(II)hydroksid. Det er stoffet i den positive elektroden i et ladd NiMH-batteri.', paaHylla: false,
   },
   {
     id: 'Mn(OH)2', formula: 'Mn(OH)2', navn: 'mangan(II)hydroksid', cas: '18933-05-6', fase: 's', klasse: ['base'],

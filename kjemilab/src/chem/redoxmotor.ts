@@ -289,6 +289,7 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         nok = andel(b.red) / (andel(a.ox) + (oxN === 'MnO4-2' ? x.n('aq:MnO4-') : 0));
         if (nok < 0.97) { delvis = DELVIS[ser] !== ser; ser = DELVIS[ser]; }
       }
+      const rust = ser === SER_RED['Fe+2'] && x.n('s:Fe(OH)3') > 1e-6; if (ser === SER_RED['Fe+2'] && x.pH > 4) ser = 'Blandingen blir rustbrun av jern(III)hydroksid.';
       const med = ser ? FARGE_MED[ser] : undefined; if (med && x.n(med[0]) > 1e-6) ser = med[1];
       // Tabellverdiene (E°) kan elevene slå opp. De forklarer reaksjonen så lenge konsentrasjonene ikke har snudd rekkefølgen.
       const tabell = a.E0 > b.E0, E0 = tabell ? 'E° = ' : '';
@@ -301,7 +302,7 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
           : belegg ? `${BELEGG[f.avsatt!] ?? `Det legger seg et belegg av ${nf(f.avsatt!)}`} på overflaten av ${nf(f.metall!)}.`
           : f.metall ? (/^V/.test(oxN) ? SER_OX[oxN] : `${kap(nf(f.metall))} løses langsomt opp.`) : ser ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Det skjer en reaksjon, men fargen endrer seg ikke.'),
         // Løst oksygen fra lufta tar stoffet langsomt og uten at noen ser det. Et snev av et mellomprodukt som oksideres uten farge, er heller ikke noe å melde.
-        usynlig: (!f.metall && !f.avsatt && !ser && (a.id === 'O2/H2O' || tomt < 1e-3 * V)) || nok < 0.15 || (a.id === 'Hg2Cl2/Hg' && x.n('s:Hg') < 0.3 * x.n('s:Hg2Cl2')) || (a.id === 'MnO4-2/MnO2' && x.n('s:MnO2') < 0.3 * x.n('aq:MnO4-2')),
+        usynlig: (!f.metall && !f.avsatt && !ser && (a.id === 'O2/H2O' || tomt < 1e-3 * V)) || nok < 0.15 || rust || (a.id === 'Hg2Cl2/Hg' && x.n('s:Hg') < 0.3 * x.n('s:Hg2Cl2')) || (a.id === 'MnO4-2/MnO2' && x.n('s:MnO2') < 0.3 * x.n('aq:MnO4-2')),
         nokkel: delvis ? f.id + ':delvis' : undefined,
         forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${E0}${tall(tabell ? a.E0 : e(a), 2)} V) enn paret ${parNavn(b.id)} (${E0}${tall(tabell ? b.E0 : e(b), 2)} V)${tabell ? '' : ' ved konsentrasjonene i glasset'} `
           + `og tar elektroner fra ${nf(redN)}. ${kap(nf(redN))} oksideres, ${nf(oxN)} reduseres.`,
