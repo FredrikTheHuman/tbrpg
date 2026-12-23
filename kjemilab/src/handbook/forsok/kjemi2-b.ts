@@ -49,7 +49,7 @@ const KORROSJON: Forsok = {
     { a: 'ta-fram', type: 'begerglass', id: 'indikator', storrelse: '250', at: [-0.18, -0.21], etikett: 'Rustindikator' },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '100', at: [-0.04, -0.23] },
     { a: 'ta-fram', type: 'petriskal', id: 'skal1', at: [-0.2, 0.06], etikett: '1 rett' },
-    { a: 'ta-fram', type: 'petriskal', id: 'skal2', at: [-0.07, 0.06], etikett: '2 bøyd' },
+    { a: 'ta-fram', type: 'petriskal', id: 'skal2', at: [-0.07, 0.06], etikett: '2 bøyd', state: { boydSpiker: true } },
     { a: 'ta-fram', type: 'petriskal', id: 'skal3', at: [0.06, 0.06], etikett: '3 sink' },
     { a: 'ta-fram', type: 'petriskal', id: 'skal4', at: [0.19, 0.06], etikett: '4 kobber' },
     { a: 'ta-fram', type: 'glasstav', id: 'stav', at: [0.44, 0.22] },
@@ -1013,7 +1013,7 @@ const NYLON: Forsok = {
       tekst: 'Ta tak i midten av hinna med pinsetten og løft rolig rett opp.',
       tips: 'Dra jevnt og ikke for fort. Går det for raskt, ryker tråden, og du må fiske etter en ny hinne.',
       handlinger: [
-        { a: 'kamera', mot: [0, 0.11, 0], avstand: 0.44, vinkel: [12, 8] },
+        { a: 'kamera', mot: [0, 0.078, 0], avstand: 0.44, vinkel: [12, 8] },
         { a: 'test', verktoy: 'pinsett', i: 'vannfase', s: 12 },
       ],
       observer: 'En hvit, blank tråd følger etter pinsetten, og ny hinne dannes nedenfra så fort den gamle løftes bort.',

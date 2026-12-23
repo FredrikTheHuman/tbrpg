@@ -12,6 +12,9 @@ export const LOFT = { modell: 0.15, min: 0.06, maks: 0.25, arm: 0.132, lag: 0.01
 /** Vinkelen armene står i når plata er `h` over benken: to kryss oppå hverandre. */
 export const loftvinkel = (h: number): number => Math.asin(Math.min(1, Math.max(0, (h - 2 * LOFT.lag) / 2 / LOFT.arm)));
 
+/** Papirarket, A5 på tvers, m. `topp` er høyden på oversiden over det arket ligger på: lavere enn skyggen under et glass, som ligger 0,4 mm oppe. */
+export const ARK = { b: 0.21, d: 0.148, topp: 0.0002 } as const;
+
 /** Åpningen hver propp er laget til, m. */
 const PROPP: Record<string, number> = { reagensror: 0.015, malekolbe: 0.0185, flaske: 0.024, kolbe: 0.0325 };
 /** Diameteren midt på proppen og høyden, m, for en propp som passer i åpningen `d` (m, eller navnet på størrelsen). Vide propper er også høyere. */
@@ -34,13 +37,14 @@ export function digelITrekant(p: GlassProfile): number {
 // ---------------------------------------------------------------- katalogen
 
 export const BESTEMT_FAG: Record<string, string> = {
-  leirtrekant: 'leirtrekanten', propp: 'proppen', reagensrorklype: 'reagensrørklypa', kolbeklemme: 'kolbeklemma', laboratorieloft: 'laboratorieløftet', blyant: 'blyanten', linjal: 'linjalen',
+  leirtrekant: 'leirtrekanten', propp: 'proppen', reagensrorklype: 'reagensrørklypa', kolbeklemme: 'kolbeklemma', laboratorieloft: 'laboratorieløftet', blyant: 'blyanten', linjal: 'linjalen', ark: 'arket',
 };
 /** Navn på størrelser: 'langpinsett' er en pinsett på 250 mm. */
 export const VARIANTER_FAG: Record<string, { type: string; storrelse?: string; state?: Record<string, unknown> }> = {
   langpinsett: { type: 'pinsett', storrelse: 'lang' }, pinsettlang: { type: 'pinsett', storrelse: 'lang' }, milligramsvekt: { type: 'vekt', storrelse: '0.001' }, vektmedtredesimaler: { type: 'vekt', storrelse: '0.001' }, proppreagensror: { type: 'propp', storrelse: 'reagensror' }, reagensrorpropp: { type: 'propp', storrelse: 'reagensror' },
   kolbepropp: { type: 'propp', storrelse: 'kolbe' }, flaskepropp: { type: 'propp', storrelse: 'flaske' }, karbonkrok: { type: 'elektrode', storrelse: 'krok' }, karbonelektrodekrok: { type: 'elektrode', storrelse: 'krok' }, elektrodekrok: { type: 'elektrode', storrelse: 'krok' },
   karbonelektrodepaboydledning: { type: 'elektrode', storrelse: 'krok' }, karbonelektrodemedboydledning: { type: 'elektrode', storrelse: 'krok' }, boydkarbonelektrode: { type: 'elektrode', storrelse: 'krok' },
+  arkmedkryss: { type: 'ark', storrelse: 'kryss' }, hvittarkmedkryss: { type: 'ark', storrelse: 'kryss' }, papirmedkryss: { type: 'ark', storrelse: 'kryss' }, arketmedkrysset: { type: 'ark', storrelse: 'kryss' }, kryssark: { type: 'ark', storrelse: 'kryss' }, kryssarket: { type: 'ark', storrelse: 'kryss' }, kryss: { type: 'ark', storrelse: 'kryss' }, krysset: { type: 'ark', storrelse: 'kryss' },
 };
 
 export interface FellesFag {
@@ -70,5 +74,8 @@ export function lagFag(h: FellesFag): EquipmentDef[] {
       beskrivelse: 'Til startlinja og merkene på kromatografipapir og TLC-plater. Grafitten løser seg ikke i løpemiddelet, og det gjør blekk. Trykk lett, så laget på plata ikke skrapes av.' },
     { id: 'linjal', navn: 'Linjal', synonymer: ['ruler', 'stållinjal', 'målestokk', '30 cm linjal'], kategori: 'Måling', tags: ['skrivesak'], modell: 'linjal', radius: 0.158, hoyde: 0.001, masse: 62, slots: [],
       beskrivelse: 'Stållinjal på 30 cm med millimeterdeling. Mål fra startlinja til fronten og til midten av hver flekk, og del for å finne Rf.' },
+    { id: 'ark', navn: 'Hvitt ark', synonymer: ['papir', 'papirark', 'hvitt papir', 'hvitt papirark', 'A4-ark', 'hvitt A4-ark', 'A4-papir', 'A5-ark', 'blankt ark', 'ark med kryss', 'kryssark', 'kopipapir', 'skrivepapir', 'white paper', 'sheet of paper'], kategori: 'Verktøy', tags: ['ark'], radius: 0.13, hoyde: ARK.topp, masse: 2.5, slots: [],
+      storrelser: [{ id: 'blankt', navn: 'Blankt' }, { id: 'kryss', navn: 'Med svart kryss' }], standard: 'blankt',
+      beskrivelse: 'Papirark i A5. Legg det under kolben når du titrerer, så ser du fargeomslaget bedre. Et kryss tegnet med tusj blir borte når løsningen over blir grumsete. Glass og stativ kan stå oppå, og flere glass får plass på samme ark.' },
   ];
 }

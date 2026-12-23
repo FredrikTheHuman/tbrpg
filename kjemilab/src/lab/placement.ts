@@ -29,11 +29,14 @@ function avstand(p: Avtrykk, q: Avtrykk): number {
   };
   return Math.min(til(p.a, p.b, q.a), til(p.a, p.b, q.b), til(q.a, q.b, p.a), til(q.a, q.b, p.b)) - p.r - q.r;
 }
-/** Alt som står på bordet, også det som står under en byrette eller i en klemme. */
-function opptatt(w: World, unntatt: ObjId): Avtrykk[] {
-  const ut: Avtrykk[] = [];
+/**
+ * Alt på bordet som er i veien for `for_`, også det som står under en byrette eller i en klemme. Et papirark er ikke i veien for noe:
+ * glass og stativ står oppå det, og det skyves inn under dem. Bare to ark kan ikke ligge på samme sted. `alt` tar med alt som ligger der.
+ */
+function opptatt(w: World, for_: LabObject, alt = false): Avtrykk[] {
+  const ut: Avtrykk[] = [], unntatt = for_.id;
   for (const o of w.objects.values()) {
-    if (o.id === unntatt) continue;
+    if (o.id === unntatt || (!alt && (o.type === 'ark') !== (for_.type === 'ark'))) continue;
     if (!o.parent) { ut.push(avtrykk(o, o.pos[0], o.pos[2])); continue; }
     if (tilhorer(w, o, unntatt)) continue;
     if (w.spor(o)?.kind === 'under') { const p = w.worldPose(o.id).pos; ut.push(avtrykk(o, p[0], p[2])); }
@@ -45,14 +48,14 @@ const paaBenken = (f: Avtrykk) => [f.a, f.b].every(([x, z]) => x - f.r >= BENK.x
 
 export function kolliderer(w: World, o: LabObject, x: number, z: number): boolean {
   const f = avtrykk(o, x, z);
-  return !paaBenken(f) || opptatt(w, o.id).some((q) => avstand(f, q) < 0.001);
+  return !paaBenken(f) || opptatt(w, o).some((q) => avstand(f, q) < 0.001);
 }
 
 /** Første ledige plass, nærmest `naer` eller i sonen der slikt utstyr pleier å stå. */
 export function ledigPlass(w: World, o: LabObject, naer?: [number, number]): [number, number] {
   const d = utstyr(o.type), h = hvile(o);
   const zPref = h.halvlengde > 0 || d.kategori === 'Verktøy' ? 0.24 : d.tags.includes('beholder') || d.tags.includes('varmekilde') ? 0.08 : -0.08;
-  const [x0, z0] = naer ?? [0, zPref], andre = opptatt(w, o.id), kx = 1, kz = naer ? 1.15 : 2.2;
+  const [x0, z0] = naer ?? [0, zPref], andre = opptatt(w, o, o.type === 'ark' && !naer), kx = 1, kz = naer ? 1.15 : 2.2;
   let best: [number, number] = [klem(x0, -0.8, 0.8), klem(z0, -0.2, 0.25)], kost = Infinity, reserve = -Infinity;
   for (let i = -47; i <= 47; i++) for (let j = -16; j <= 17; j++) {
     const x = i * 0.02 + (naer ? x0 - Math.round(x0 / 0.02) * 0.02 : 0), z = j * 0.02 + (naer ? z0 - Math.round(z0 / 0.02) * 0.02 : 0);
@@ -65,6 +68,15 @@ export function ledigPlass(w: World, o: LabObject, naer?: [number, number]): [nu
     if (min >= LUFT) { kost = k; best = [x, z]; } else if (kost === Infinity && min > reserve) { reserve = min; best = [x, z]; }
   }
   return [+best[0].toFixed(4), +best[1].toFixed(4)];
+}
+
+/** Et glass settes på arket, og et ark skyves inn under et glass. Gir hvor `b` skal: i et spor på et stativ, eller til et punkt på benken. */
+export function plassPaaArk(w: World, b: LabObject, f: LabObject): { i: ObjId } | { til: [number, number] } | null {
+  if ((b.type === 'ark') === (f.type === 'ark') || (b.type === 'ark' && f.type === 'stativ')) return null;
+  let nederst: LabObject = f; while (nederst.parent) nederst = w.krev(nederst.parent.id);
+  if (nederst === b) return null;
+  if (nederst.type === 'stativ') return { i: nederst.id };
+  const p = w.worldPose(f.id).pos; return { til: [p[0], p[2]] };
 }
 
 /** «ned i» + begerglasset, men «på vekta» og «i åpningen til kolben». */
@@ -182,6 +194,7 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   const papirplate = b.type === 'tlcplate' || b.type === 'kromatografipapir';
   if (papirplate && a.mix && a.mix.volume > 0.05 && !b.parent && !(b.state.front > 0.05)) legg({ a: 'pipetter', fra: ia, til: ib, mL: b.type === 'tlcplate' ? 0.002 : 0.005 }, 'Sett av en liten flekk på startlinja');
   if (b.type === 'dryppbronn' && a.mix && a.type !== 'dryppbronn' && (A.profil || a.type === 'sproyteflaske') && a.type !== 'byrette') for (const n of [2, 5, 10]) if (n * 0.05 <= a.mix.volume && n * 0.05 <= w.ledigVolum(b)) legg({ a: 'pipetter', fra: ia, til: ib, mL: n * 0.05 }, `Ha ${n} dråper i ${nb}`);
+  if ((a.type === 'ark' ? B : A).profil && plassPaaArk(w, a, b)) legg({ a: 'plasser', id: ia, i: ib }, a.type === 'ark' ? `Legg ${na} under ${nb}` : `Sett ${na} på ${nb}`);
   for (const s of B.slots) { const r = finnSpor(w, a, b, s.id); if ('slot' in r) legg({ a: 'plasser', id: ia, i: ib, slot: s.id }, `Sett ${na} ${sted(s.navn, nb)}`); }
 
   if (a.mix && b.mix && skrapes(a) && b.type === 'urglass' && !a.mix.isEmpty && a.mix.volume <= 1.5) legg({ a: 'hell', fra: ia, til: ib }, `Skrap stoffet av papiret og over på ${nb}`);

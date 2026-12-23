@@ -44,7 +44,7 @@ async function start() {
   let kvalitet = ui.inn.kvalitet; bruk(ui.inn, true);
   ui.on('innstilling', (i) => bruk(i)); ui.on('velgObjekt', (id) => { valgt = id; lab.visValgt(id); }); ui.on('kameraMot', (m) => lab.fokusTil(m)); ui.on('dra', (d) => lab.dra(d));
   let skjult = false; ui.on('utsnitt', (u) => { lab.settFritt(u); skjult = u.skjult; });
-  runner.on('kamera', (k) => lab.kamera(k)); runner.on('handling', (h) => { if (runner.modus === 'demo' && !runner.spoler) lab.folg(blikkfang(h.activity.action, h.fase)); });
+  runner.on('kamera', (k) => lab.kamera(k)); runner.on('handling', (h) => { if (runner.modus === 'demo' && !runner.spoler) lab.folg(blikkfang(world, h.activity.action, h.fase)); });
   addEventListener('pointerdown', () => lyd.laasOpp(), { once: true, capture: true }); addEventListener('keydown', () => lyd.laasOpp(), { once: true, capture: true });
 
   // Benken huskes til neste gang, men ikke det et forsøk har satt fram.

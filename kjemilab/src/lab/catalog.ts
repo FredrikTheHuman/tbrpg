@@ -2,11 +2,11 @@
 import { ANCHORS, ANCHOR_DIRS, MODELL_INFO } from './anchors.ts';
 import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-strom.ts';
 import { BESTEMT_EKSTRA, lagEkstra, underLampa, VARIANTER_EKSTRA } from './catalog-ekstra.ts';
-import { BESTEMT_FAG, lagFag, proppMaal, VARIANTER_FAG } from './catalog-fag.ts';
+import { ARK, BESTEMT_FAG, lagFag, proppMaal, VARIANTER_FAG } from './catalog-fag.ts';
 import { BESTEMT_STROM, ELEKTRODEFORM, KONTAKTER, PAERESTR, STROMUTSTYR, VARIANTER as VARIANTER_STROM } from './catalog-strom.ts';
 import * as P from './profiles.ts';
 import { add, ENHET, qInv, qMul, qY, qZ, rot, sub, type Quat } from './geom.ts';
-import type { EquipmentDef, EquipmentId, LabObject, SlotDef, SlotVerden, Tag, Vec3 } from './types.ts';
+import type { EquipmentDef, EquipmentId, LabObject, ObjId, SlotDef, SlotVerden, Tag, Vec3 } from './types.ts';
 
 // ---------------------------------------------------------------- ankere
 
@@ -223,6 +223,13 @@ const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro', 'kjøler']), iSpor, 
 const underSpor = (tut: (o: LabObject, v?: SlotVerden) => Vec3, navn = 'under tuten'): SlotDef =>
   ({ id: 'under', kind: 'under', navn, accepts: ['beholder', 'skål', 'digel', 'varmekilde', 'bad', 'løft'], pos: underTut(tut) });
 
+/** Et ark på fotplata ligger ved siden av stanga, på den siden der glasset står. */
+const arkPaaFot = (o: LabObject, _b?: LabObject, v?: SlotVerden): Vec3 => {
+  const finn = (id: ObjId): LabObject | undefined => { for (const x of v?.barn?.(id) ?? []) { const g = profilAv(x) ? x : finn(x.id); if (g) return g; } return undefined; }, g = finn(o.id);
+  let side = 1; if (g && v) { const w = v.pose(o.id); if (rot(qInv(w.quat), sub(v.pose(g.id).pos, w.pos))[0] < -0.01) side = -1; }
+  return [side * (0.021 + ARK.d / 2), FOTPLATE, 0.012];
+};
+
 /** Alt som kan settes på en flat, liten flate. */
 const PA_FLATE: Tag[] = ['beholder', 'skål', 'digel', 'skive', 'elektrode', 'holder', 'lys', 'verktøy', 'papir', 'propp', 'trakt', 'flis', 'magnet', 'kyvette', 'mat', 'kapillar', 'plante', 'hylse'];
 const velter = (_o: LabObject, b: LabObject): string | null => {
@@ -272,6 +279,7 @@ export function hvile(o: LabObject): { quat: Quat; loft: number; forskyv: Vec3; 
   const ligger = info?.ligger ?? (LIGGER.has(o.type) && !(o.type === 'reagensror' && o.mix && !o.mix.isEmpty));
   if (o.type === 'reagensrorklype' && info) { const L = info.max[2] - info.min[2]; return { quat: qY(Math.PI / 2), loft: 0, forskyv: [-(info.max[2] + info.min[2]) / 2, 0, 0], halvlengde: L / 2, halvbredde: info.max[0] }; } // den flate siden ned og skaftet ut til siden
   if (o.type === 'linjal' && info) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: info.max[0], halvbredde: info.max[2] };
+  if (o.type === 'ark') return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: (ARK.b - ARK.d) / 2, halvbredde: ARK.d / 2 };
   if (!ligger) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: 0, halvbredde: d.radius };
   const H = info ? info.max[1] : hoydeAv(o), r = info ? Math.max(-info.min[0], 0.001) : rYtre(o);
   return { quat: qZ(-Math.PI / 2), loft: r, forskyv: [-H / 2, 0, 0], halvlengde: H / 2, halvbredde: Math.max(r, info ? info.max[2] : r) };
@@ -434,6 +442,7 @@ export const CATALOG: EquipmentDef[] = [
         pos: (_o, b) => { const s = anker('stativ', 'stang_bunn'), m = b && utstyr(b.type).modell; return origo(b, [s[0], b?.state.hoyde ?? 0.3, s[2]], m ? anker(m, 'stang') : [0, 0, 0], 0); } },
       { id: 'fot', kind: 'på', navn: 'på fotplata', accepts: ['beholder', 'skål', 'digel', 'varmekilde', 'bad'], krav: velter,
         pos: [0.05, FOTPLATE, 0.012] },
+      { id: 'ark', kind: 'på', navn: 'på fotplata', accepts: ['ark'], pos: arkPaaFot, quat: () => qY(Math.PI / 2) },
     ] },
   { id: 'byretteklemme', navn: 'Byretteklemme', synonymer: ['dobbel byretteholder', 'burette clamp', 'sommerfuglklemme'], kategori: S, tags: ['klemme'], modell: 'byretteklemme',
     beskrivelse: 'Fjærklemme med gummi som holder én eller to byretter loddrett.', radius: 0.05, hoyde: 0.03, masse: 280, trenger: 'stativ', state: { hoyde: 0.52 },

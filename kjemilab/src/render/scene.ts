@@ -5,7 +5,7 @@
  *   lab.mottaker = { velg, pek, valgt, mal, laast };
  *   hvert bilde: world.step(…); lab.oppdater(dt, fart); lab.tegn(dt);
  */
-import { Box3, Group, Vector3, type Object3D, type Scene } from 'three';
+import { Box3, Group, Vector3, type DataTexture, type Object3D, type Scene } from 'three';
 import { hoydeAv, modellAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
 import type { LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
@@ -13,6 +13,7 @@ import { heleBenken, medAlle, siktMot, utenforBildet, utsnitt, type KameraHandli
 import { MODELL_INFO } from '../lab/anchors.ts';
 import { FX, Soel } from './effects/index.ts';
 import { loadEquipment, type UtstyrInstans, type UtstyrKatalog } from './equipment.ts';
+import { settArklys } from './equipment-ark.ts';
 import { Lyd } from './lyd.ts';
 import { Pipeline, type Kvalitetsvalg } from './pipeline.ts';
 import { erProgramvare, NIVAER } from './quality.ts';
@@ -21,6 +22,7 @@ import { klem, Lyspool, type Ctx } from './scene/felles.ts';
 import { Handlinger } from './scene/handlinger.ts';
 import { finnInnhold } from './scene/innhold.ts';
 import { Kabler } from './scene/kabler.ts';
+import { blandKart } from './scene/overgang.ts';
 import { Trader } from './scene/trad.ts';
 import { Kamerastyring, type Fritt } from './scene/kamera.ts';
 import { Oppvarming } from './scene/oppvarming.ts';
@@ -53,7 +55,7 @@ export class LabScene {
   }
 
   private constructor(pl: Pipeline, readonly rom: Rom, readonly kat: UtstyrKatalog, readonly world: World, v: SceneValg) {
-    this.pl = pl; this.lyd = v.lyd ?? new Lyd(); const s = pl.scene, k = pl.kamera; this.kam = new Kamerastyring(k); const lys = new Lyspool(3); this.benk.name = 'benk'; s.add(rom.group, rom.nokkellys, lys.gruppe, this.benk); s.environment = rom.env; rom.benkSkygge.sett(this.benk);
+    this.pl = pl; this.lyd = v.lyd ?? new Lyd(); const s = pl.scene, k = pl.kamera; this.kam = new Kamerastyring(k); const lys = new Lyspool(3); this.benk.name = 'benk'; s.add(rom.group, rom.nokkellys, lys.gruppe, this.benk); s.environment = rom.env; rom.benkSkygge.sett(this.benk); settArklys(rom.arklys);
     const self = this; this.c = { world, scene: this.benk as Object3D as Scene, kat, kamera: k, ting: this.ting, lys, lyd: this.lyd, get enkel() { return self.pl.niva === 'lav' || self.pl.niva === 'enklest'; }, pan: (p) => klem(_v.copy(p).project(k).x * 0.7, -1, 1) } as Ctx;
     if (v.modus && v.modus !== rom.modus) rom.setMode(v.modus, 0); this.settOmgivelse();
     this.kabler = new Kabler(this.c); this.trader = new Trader(this.c); this.handlinger = new Handlinger(this.c);
@@ -63,8 +65,13 @@ export class LabScene {
 
   // ---------------------------------------------------------------- rom, kvalitet og kamera
 
-  private settOmgivelse() { const r = this.rom; this.pl.innstilling.eksponering = r.eksponering; this.pl.setOmgivelse(r.envKilder[r.modus], { opptak: OPPTAK, boks: BOKS, benk: [-1.1, 1.1, -0.42, 0.38], benkfarge: BENKFARGE }); }
-  settModus(m: RomModus, overgang = 1.4) { if (m === this.rom.modus) return; this.rom.setMode(m, overgang); this.settOmgivelse(); }
+  /** Glasset speiler og bryter rommet slik det er lyst akkurat nå. */
+  private settOmgivelse() {
+    const r = this.rom, s = r.andel, K = r.envKilder, blandet = s > 0 && s < 1 ? blandKart(K.dag, K['mørkt'], s) : null; this.pl.innstilling.eksponering = r.eksponering; this.pl.setOmgivelse(blandet ?? (s < 1 ? K.dag : K['mørkt']), { opptak: OPPTAK, boks: BOKS, benk: [-1.1, 1.1, -0.42, 0.38], benkfarge: BENKFARGE });
+    this.blandet?.dispose(); this.blandet = blandet; this.omgivelse = s;
+  }
+  private blandet: DataTexture | null = null; private omgivelse = 0;
+  settModus(m: RomModus, overgang = 1.4) { if (m === this.rom.modus) return; this.rom.setMode(m, overgang); if (!overgang) this.settOmgivelse(); }
   settKvalitet(k: Kvalitetsvalg) { this.pl.setQuality(k); this.storrelse(); }
   /** «auto» eller brukeren har byttet kvalitet. */
   private nyttNiva() { const q = NIVAER[this.pl.niva], b = this.rom.benkSkygge; this.rom.speiling = q.speil; if (b.n !== q.skyggeretninger) { b.n = q.skyggeretninger; b.endret(); } this.sum = ''; }
@@ -141,7 +148,7 @@ export class LabScene {
     for (const t of this.ting.values()) t.plasser(dt * klem(fart, 1, 3), this.bilde, straks);
     for (const t of this.ting.values()) { t.oppdater(fx, this.etiketter); const l = t.inst?.lys; if (l && l.styrke > 0) this.c.lys.meld(t.object.localToWorld(_v.set(...l.punkt)), l.farge, l.styrke * 0.05); }
     for (const t of this.ting.values()) t.fx.oppdater(fx);
-    this.handlinger.oppdater(fx); this.kabler.oppdater(fx); this.trader.oppdater(fx); finnInnhold(this.ting, this.kabler, this.trader); this.sol(fx); this.c.lys.fordel(dt); this.lyd.update(); this.rom.oppdater(dt); this.pl.innstilling.eksponering = this.rom.eksponering; this.fokus();
+    this.handlinger.oppdater(fx); this.kabler.oppdater(fx); this.trader.oppdater(fx); finnInnhold(this.ting, this.kabler, this.trader); this.sol(fx); this.c.lys.fordel(dt); this.lyd.update(); this.rom.oppdater(dt); { const s = this.rom.andel; if (s !== this.omgivelse && (Math.abs(Math.log((1.003 - s) / (1.003 - this.omgivelse))) > 0.9 || s === 0 || s === 1)) this.settOmgivelse(); } this.pl.innstilling.eksponering = this.rom.eksponering; this.fokus();
     const v = this.mottaker.valgt(), t = v ? this.ting.get(v) : undefined; this.pl.valgt = t && !w.erOpptatt(t.id) ? (t.view ? [t.view.mesh] : t.inst!.pick) : [];
   }
   /** Rommet bak benken blir mykt, mest på nært hold. Det man arbeider med, er alltid skarpt. */

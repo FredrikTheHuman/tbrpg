@@ -16,7 +16,7 @@ import { flyttPapir, settPapir, skrapAv, skrapes, tomGrot } from './filterpapir.
 import { kapillarvei, ledigKapillar, medFlekk } from './avsetting.ts';
 import { ledigPlassPaaLinja } from './kromatografi.ts';
 import { fangkar, gjorPlass } from './overlop.ts';
-import { finnSpor, ledigPlass } from './placement.ts';
+import { finnSpor, ledigPlass, plassPaaArk } from './placement.ts';
 import { farligTilsetning } from './sikkerhet.ts';
 import { heightAt, volumeAt } from './profiles.ts';
 import { kjorTest } from './prover.ts';
@@ -531,6 +531,8 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
       if (!andre.length) throw new Avbrudd('Saltbroen trenger to glass med løsning ved siden av hverandre.');
       return koble(w, { a: 'koble', fra: f.id, til: andre[0].id, med: 'saltbro' }, act, straks);
     }
+    const ark = a.slot ? null : plassPaaArk(w, o, f);
+    if (ark) return 'i' in ark ? HANDLINGER.plasser(w, { ...a, i: ark.i, ...(o.type === 'ark' ? { slot: 'ark' } : {}) }, act, straks) : HANDLINGER.flytt(w, { a: 'flytt', id: o.id, til: ark.til }, act, straks);
     const r = finnSpor(w, o, f, a.slot);
     if (!('slot' in r)) throw new Avbrudd(r.grunn);
     if (f.type === 'elektrode') return overElektrode(w, o as Beholder, f, straks);

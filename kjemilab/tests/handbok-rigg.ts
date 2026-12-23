@@ -9,6 +9,7 @@ import { substance } from '../src/chem/registry.ts';
 import type { Reagens } from '../src/chem/types.ts';
 import { Runner } from '../src/handbook/runner.ts';
 import type { Forsok } from '../src/handbook/types.ts';
+import { kryssISikte } from '../src/lab/ark.ts';
 import { CATALOG, finnUtstyr } from '../src/lab/catalog.ts';
 import { condObjekter, fargeSett } from '../src/lab/conditions.ts';
 import type { Action, Cond, ObjId, WorldEvent } from '../src/lab/types.ts';
@@ -95,6 +96,7 @@ export function condTekst(c: Cond): string {
     case 'fast': return `${c.sub}(s) i ${c.obj} ≥ ${n(c.minG ?? 1e-4)} g`;
     case 'maler': return `${c.obj} viser ${c.min !== undefined ? `≥ ${n(c.min, 4)}` : ''}${c.min !== undefined && c.max !== undefined ? ' og ' : ''}${c.max !== undefined ? `≤ ${n(c.max, 4)}` : ''}`;
     case 'plassert': return `${c.obj} sitter i ${c.i}${c.slot ? ` (${c.slot})` : ''}`;
+    case 'kryss': return `krysset under ${c.obj} ${c.synlig ? 'synes' : 'er borte'}`;
     case 'finnes': return `${c.antall ?? 1} × ${c.type} på benken`;
     case 'tilstand': return c.min !== undefined || c.max !== undefined ? `${c.obj}.${c.felt} ${c.min !== undefined ? `≥ ${n(c.min)}` : ''}${c.min !== undefined && c.max !== undefined ? ' og ' : ''}${c.max !== undefined ? `≤ ${n(c.max)}` : ''}` : `${c.obj}.${c.felt} = ${JSON.stringify(c.verdi)}`;
     case 'og': return c.av.map(condTekst).join(' OG ');
@@ -112,6 +114,7 @@ export function maltFor(w: World, c: Cond): string {
     case 'hendelse': return `hendelser${c.obj ? ` i ${c.obj}` : ''}: ${[...w.hendelser.keys()].filter((k) => (c.obj ? k.startsWith(`${c.obj}|`) : !k.includes('|')) && !k.startsWith('meld:')).map((k) => (c.obj ? k.slice(c.obj.length + 1) : k)).join(', ') || 'ingen'}`;
     case 'tilstand': return JSON.stringify(c.felt.split('.').reduce<any>((o, k) => o?.[k], w.objekt(c.obj)?.state)) ?? 'udefinert';
     case 'plassert': { const p = w.objekt(c.obj)?.parent; return p ? `i ${p.id} (${p.slot})` : 'står fritt'; }
+    case 'kryss': { const k = kryssISikte(w, c.obj); return k === null ? `det ligger ikke noe kryss under ${c.obj}` : `kontrasten er ${n(100 * k, 2)} %`; }
     case 'tid': return `t = ${n(w.t)} s`;
     case 'finnes': return `${[...w.objects.values()].filter((o) => o.type === finnUtstyr(c.type)?.id).length} stk`;
     default: return condObjekter(c).map((id) => beskrivObjekt(w, id)).join('; ');

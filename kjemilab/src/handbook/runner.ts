@@ -108,9 +108,9 @@ export function siktMot(w: World, ider: readonly ObjId[], u: { pos: Vec3; mot: V
   return utsnitt(w, { a: 'kamera', mot: n.mot, avstand: Math.max(r, n.avstand), vinkel }, v);
 }
 
-/** Det man bør se når en handling begynner eller er ferdig, så visningen ikke fortsetter utenfor bildet. */
-export function blikkfang(a: Action, fase: 'start' | 'slutt'): ObjId[] {
-  if (fase === 'slutt') return a.a === 'løsne' || a.a === 'plasser' ? [a.id] : [];
+/** Det man bør se når en handling begynner eller er ferdig, så visningen ikke fortsetter utenfor bildet. Måleren som legges fra seg, er ikke verdt et blikk, men glasset er det. */
+export function blikkfang(w: World, a: Action, fase: 'start' | 'slutt'): ObjId[] {
+  if (fase === 'slutt') return (a.a === 'løsne' || a.a === 'plasser') && w.objekt(a.id)?.mix ? [a.id] : [];
   switch (a.a) {
     case 'hell': case 'tilsett': case 'pipetter': return [a.til];
     case 'filtrer': return [a.trakt];

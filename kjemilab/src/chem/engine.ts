@@ -560,7 +560,8 @@ function opplosning(m: Mixture, x: Trinn): void {
       else {
         const g = dn * i.M, na = m.losning();
         // Et snev av et tungtløselig salt som løser seg er ikke noe man ser.
-        if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (na.L.nw > 0.5 * m.antallLost() ? (tung ? 2e-3 : 1e-3) : Math.max(1e-3, 5 * na.L.V))) {
+        if (tung && drukner(m, i, topp * i.M)) m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
+        else if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (na.L.nw > 0.5 * m.antallLost() ? (tung ? 2e-3 : 1e-3) : Math.max(1e-3, 5 * na.L.V))) {
           const blir = tung && !base ? blirTil(m, i) : undefined, litt = tung && !base && !blir && met < 0.1 * n && n > 0.7 * topp;
           // Litt av et bunnfall som er i likevekt, er alltid på vei i løsning. Det er ikke noe man ser.
           if (litt && !(m.rt.kjent.get(sub)! > 0)) { m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity); continue; }
@@ -684,6 +685,14 @@ function metningVedHalvering(sys: System, f: FastFase, lnK: number, T0: Float64A
 const grumsAv = (i: StoffInfo, g: number, mL: number): number =>
   (spredeflate(i.s.kolloidfarge ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, true), flate(i, 'bunnfall', g)) / mL) * synsvei(mL / 1000);
 
+/** Så mange gram av et stoff drukner i det andre faste stoffet i glasset: 2 % av det. */
+const skjultAv = (m: Mixture, sub: SubstanceId, med?: (l: Mixture['state']['solids'][number], i: StoffInfo) => boolean): number =>
+  0.02 * m.state.solids.reduce((a, l) => { const i = m.db.info(l.sub); return a + (l.sub === sub || l.sub === 'H2O' || (med && !med(l, i)) ? 0 : l.mol * i.M); }, 0);
+
+/** Et snev av et tungtløselig stoff ser ingen i mørkt metallslam, og heller ikke når væsken alt er grumset av noe annet. Sand på bunnen skjuler ikke et slør i væsken. */
+const drukner = (m: Mixture, i: StoffInfo, g: number): boolean => g < skjultAv(m, i.s.id, (l, q) => !!q.s.metallisk && (l.form === 'pulver' || l.form === 'belegg'))
+  || (g < skjultAv(m, i.s.id) && grumsAv(i, g, m.Vp * 1000) < Math.max(TETT, 0.25 * spredning(m).turb * synsvei(m.Vp)));
+
 function felling(m: Mixture, x: Trinn): void {
   const s = m.state, { sys, L, T } = m.losning();
   if (!sys.faste.length) return;
@@ -743,10 +752,11 @@ function felling(m: Mixture, x: Trinn): void {
     const g = nF * i.M, grums = salt ? 0 : grumsAv(i, g, L.V * 1000);
     // Et snev av hydroksid drukner når et metall reagerer i samme glass.
     // Noen få korn mellom mye annet fast stoff ser ingen. Er all væsken sugd inn mellom kornene, er det heller ingen løsning å se krystaller eller bunnfall i.
-    const sugd = L.V * 1000 < 0.4 * m.fastVolum, skjult = 0.02 * s.solids.reduce((a, l) => a + (l.sub === i.s.id || l.sub === 'H2O' ? 0 : l.mol * m.db.info(l.sub).M), 0);
-    if (salt ? sugd || g < Math.max(MINSTE_KRYSTALL, skjult) : grums < (s.solids.some((l) => l.paa) ? TETT : UKLAR) || (sugd && g < skjult)) continue;
+    const sugd = L.V * 1000 < 0.4 * m.fastVolum, skjult = skjultAv(m, i.s.id);
+    if (salt ? sugd || g < Math.max(MINSTE_KRYSTALL, skjult) : grums < (s.solids.some((l) => l.paa) ? TETT : UKLAR) || (sugd && g < skjult) || drukner(m, i, g)) continue;
     const kat = metall(i); let storst = 0; if (kat) for (const [k, v] of gBunn) if (k !== i.s.id && m.db.info(k).s.aq && metall(m.db.info(k)) === kat) storst = Math.max(storst, v);
     if (storst > 8 * gBunn.get(i.s.id)!) continue;
+    if (!salt && grums < 0.25 * spredning(m).turb * synsvei(L.V)) continue; // et snev til i en væske som er grumset av noe annet
     // Blir det aldri mer enn et svakt slør, er det ikke noe bunnfall å se. Kommer det mer siden, meldes bunnfallet da.
     const slor = !salt && grumsAv(i, g + (mengde[j] - dn) * i.M * (1 - Math.exp(-5 / tau)), L.V * 1000) < TETT, nokkel = slor ? 'uklar:' + i.s.id : id;
     if (slor && m.rt.varslet.has(nokkel)) continue;
@@ -908,12 +918,13 @@ function kinetikk(m: Mixture, x: Trinn): void {
     const forbruk = new Map<string, number>(), utv = rater.map((r) => utvid(m, r.stoich));
     // OH⁻ og NH₃ som dannes, bokføres som forbruk av H⁺, men tærer ikke på noe lager: reaksjonen lager en base.
     const taerer = (j: number, k: string) => utv[j][k] < 0 && !(k === 'aq:H+' && ((rater[j].stoich['aq:OH-'] ?? 0) > 0 || ctx.pH > 8.5 || !girProton(m, rater[j].stoich)));
-    rater.forEach((r, j) => { for (const k in utv[j]) if (taerer(j, k)) forbruk.set(k, (forbruk.get(k) ?? 0) - utv[j][k] * r.rate); });
+    const straks = rater.map((r, j) => !r.k && tasStraks(r, rater, ctx) && !(utv[j]['aq:H+'] < 0)), tas = new Set<string>(); // mellomproduktet tas i samme runde og trenger ikke korte tidssteg
+    rater.forEach((r, j) => { for (const k in utv[j]) if (taerer(j, k)) { forbruk.set(k, (forbruk.get(k) ?? 0) - utv[j][k] * r.rate); if (straks[j] && rater.some((q, i) => q.k && utv[i][k] > 0)) tas.add(k); } });
     // Vann som går over til OH⁻, står fortsatt i regnskapet som vann. Reaksjonen kan ikke bruke mer enn det som er fritt.
     const los = polar ? m.losning() : null;
     let fritt = 0, bindes = 0; if (los) { fritt = los.L.nw; for (const r of rater) if (binder(r)) bindes -= r.stoich.H2O * r.rate; }
     let fart = bindes / Math.max(fritt, 1e-9); const tilgang = new Map<string, number>();
-    for (const [k, v] of forbruk) { const n = tilgjengelig(m, k); tilgang.set(k, n); fart = Math.max(fart, v / Math.max(n, 1e-15)); }
+    for (const [k, v] of forbruk) { const n = tilgjengelig(m, k); tilgang.set(k, n); if (!tas.has(k)) fart = Math.max(fart, v / Math.max(n, 1e-15)); }
     // Vi følger forløpet nøyaktig ned til 5–15 ms; raskere reaksjoner er uansett øyeblikkelige for øyet.
     // Første gang et farget stoff dannes, er runden kort, så det andre stoffer straks tar, ikke rekker å farge løsningen.
     const nytt = runde === 0 && los !== null && rater.some((r) => r.k && r.rate * tid > 1e-9 && Object.keys(r.stoich).some((q) => r.stoich[q] > 0 && q.startsWith('aq:') && !(ctx.n(q) > 1e-12) && m.db.spes.get(q.slice(3))?.eps));
@@ -940,7 +951,7 @@ function kinetikk(m: Mixture, x: Trinn): void {
     });
     // Et mellomprodukt som tas i samme øyeblikk som det dannes, hoper seg ikke opp. Uten dette ble en jodklokke lyseblå lenge før omslaget.
     rater.forEach((r, j) => {
-      if (r.k || !tasStraks(r, rater, ctx) || utv[j]['aq:H+'] < 0) return;
+      if (!straks[j]) return;
       let xi = Infinity; for (const k in utv[j]) if (utv[j][k] < 0 && k !== 'H2O') xi = Math.min(xi, tilgjengelig(m, k) / -utv[j][k]);
       if (xi > 0 && xi < Infinity) { xi *= 0.97; omsett(m, x, r, utv[j], xi); korr += r.dHkorr * xi; }
     });
@@ -1033,10 +1044,10 @@ function fargenSes(m: Mixture, los: Lost, r: Rate, ref: Ref, xi: number): boolea
 function synes(m: Mixture, los: Lost, r: Rate, xi: number): boolean {
   if (r.brann || r.eff?.paa || r.eff?.flamme || r.eff?.lys || !m.harPolar) return true;
   let proven = false, fast = false;
-  for (const ref in r.stoich) if ((ref.startsWith('g:') && r.stoich[ref] > 0) || (ref.startsWith('s:') && r.stoich[ref] < 0) || ref.startsWith('org:')) return true;
+  for (const ref in r.stoich) if ((ref.startsWith('g:') && r.stoich[ref] > 0) || ref.startsWith('org:') || (ref.startsWith('s:') && r.stoich[ref] < 0 && !drukner(m, m.db.info(ref.slice(2)), m.mol(ref) * m.db.info(ref.slice(2)).M))) return true;
   if (m.Vp < MINSTE_VAESKE) return false;
   for (const ref in r.stoich) {
-    if (ref.startsWith('s:')) { const i = m.db.info(ref.slice(2)); proven = fast = true; if (grumsAv(i, m.mol(ref) * i.M, m.Vp * 1000) >= UKLAR) return true; }
+    if (ref.startsWith('s:')) { const i = m.db.info(ref.slice(2)), g = m.mol(ref) * i.M; proven = fast = true; if (grumsAv(i, g, m.Vp * 1000) >= UKLAR && !drukner(m, i, g)) return true; }
     else if (ref.startsWith('aq:') && m.db.spes.get(ref.slice(3))?.eps) { proven = true; if (fargenSes(m, los, r, ref, xi)) return true; }
   }
   return !proven || (!!r.eff?.lukt && !fast); // lukta merkes før fargen, men et bunnfall må synes før teksten om det er sann

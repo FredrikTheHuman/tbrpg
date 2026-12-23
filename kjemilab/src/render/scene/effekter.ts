@@ -1,4 +1,5 @@
 /** Bobler, damp, røyk, flammer, skum, gnister og lysglimt for hver ting på benken, styrt av VesselVisual og tilstanden. */
+import { medSmelte, varmGassfarge } from './smelte.ts';
 import { Color, Group, Quaternion, Vector3, type Mesh, type Object3D, type ShaderMaterial } from 'three';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { anker, KROK, kroklengde } from '../../lab/catalog.ts';
@@ -98,9 +99,9 @@ export class Kareffekter {
     if (this.termitt) { this.termitt.object.position.copy(t.munning(_v)); this.termitt.update(dt); c.lys.fra(this.termitt.object, this.termitt.lys); if (this.termitt.aktiv) c.lyd.sett('fresing', t.id, this.termitt.styrke, { pan: c.pan(_v) }); }
     if (this.front?.aktiv) { this.front.update(dt); c.lys.fra(this.front.object, this.front.lys); } if (this.kule) { this.kule.object.visible = this.kule.aktiv; if (this.kule.aktiv) { this.kule.update(dt); c.lys.fra(this.kule.object, this.kule.lys); } }
     if (!o.mix) return;
-    const v = c.world.visuell(o.id), view = t.view, topplag = v.lag.at(-1), sigma = topplag?.sigma ?? TOMT, vaat = !!topplag && topplag.volume > 0.05;
+    const v0 = c.world.visuell(o.id), v = medSmelte(v0), view = t.view, topplag = v.lag.at(-1), sigma = topplag?.sigma ?? TOMT, vaat = !!topplag && topplag.volume > 0.05;
     if (view && this.profil && view.profile.form === undefined) this.iKaret(dt, v, sigma, vaat);
-    this.overKaret(dt, v, vaat);
+    this.overKaret(dt, v, vaat, v !== v0);
     if (view) this.elektroder(dt, v, sigma);
   }
 
@@ -150,15 +151,15 @@ export class Kareffekter {
     this.c.lyd.sett('fresing', t.id, Math.min(0.5, 0.2 + f.gram), { pan: this.c.pan(t.object.position) });
   }
 
-  private overKaret(dt: number, v: VesselVisual, vaat: boolean) {
+  private overKaret(dt: number, v: VesselVisual, vaat: boolean, smelte: boolean) {
     const { ting: t, c } = this, view = t.view, w = c.world, id = t.id, lukket = w.barn(id, 'munn').some((b) => b.type !== 'trakt') || !!t.o.state.kork || !!t.o.state.invertert || (t.o.type === 'kalorimeter' && t.o.state.lokk);
     const over = (ut: Vector3) => (view ? (vaat && view.profile.height < 14 && !view.profile.form ? t.object.localToWorld(ut.set(0, Math.min(view.hoyde - 0.004, Math.max(view.flate.y + 0.006, view.hoyde * 0.72)), 0)) : t.munning(ut)) : t.object.localToWorld(ut.set(...anker(t.modell, 'spiss'))));
     // Damp fra varmt vann
-    const ds = !lukket && vaat ? klem((v.T - 58) / 40) * (v.bobler.kilde === 'koking' ? 1.25 : 0.8) : 0; this.dampS += (ds - this.dampS) * Math.min(1, dt * 0.8);
+    const ds = !lukket && vaat && !smelte ? klem((v.T - 58) / 40) * (v.bobler.kilde === 'koking' ? 1.25 : 0.8) : 0; this.dampS += (ds - this.dampS) * Math.min(1, dt * 0.8);
     if (this.dampS > 0.03 && !this.damp && view) { this.damp = new Roeyk('damp', id.length + 2, { radius: Math.max(0.006, t.randR * 0.8) }); c.scene.add(this.damp.object); }
     if (this.damp) { this.damp.object.visible = this.dampS > 0.02; if (this.damp.object.visible) { this.damp.object.position.copy(over(_v)); this.damp.update(dt, { rate: this.dampS }); } }
     // Røyk og gass ut av åpningen
-    const r = lukket ? null : v.roeyk;
+    const r = lukket || !v.roeyk ? null : smelte && v.roeyk.tung ? { rate: v.roeyk.rate * 1.6, farge: varmGassfarge(v.gass.sigma), tung: false } : v.roeyk;
     if (r && r.rate > 0.01) {
       if (r.tung) { if (!this.tung && view) this.tung = this.inne(new Tunggass(view.profile.outer)); }
       else if (!this.roeyk) { const L = lys(r.farge), type: Roeyktype = r.farge[0] > r.farge[2] * 2 && L < 0.5 ? 'brun' : L < 0.15 ? 'sot' : 'nh4cl'; this.roeyk = new Roeyk(type, id.length, { radius: Math.max(0.005, t.randR * 0.7) }); c.scene.add(this.roeyk.object); }

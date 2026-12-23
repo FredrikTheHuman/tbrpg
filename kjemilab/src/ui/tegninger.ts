@@ -122,6 +122,7 @@ const T: Record<string, string> = {
   laboratorieloft: '<path class="tett" d="M7 12h42v5H7zM5 46h46v6H5z"/><path d="m12 17 31 29M44 17 13 46"/><path class="tynn" d="M28 31.5h20"/><path class="tett" d="M48 28h5v7h-5z"/><circle cx="28" cy="31.5" r="2"/>',
   blyant: '<path class="tett" d="M46 6 50 10 18 42l-4-4z"/><path d="M14 38 8 48l10-6"/><path class="fyll" d="m10.5 44-2.5 4 4-2.5z"/><path class="tynn" d="m42 10 4 4"/>',
   linjal: '<path class="tett" d="M3 21h50v14H3z"/><path class="tynn" d="M7 21v6M11 21v3M15 21v3M19 21v6M23 21v3M27 21v3M31 21v6M35 21v3M39 21v3M43 21v6M47 21v3"/>',
+  ark: '<path class="tett" d="M14 13h28l11 33H3z"/><path class="tynn" d="M21 21 36 39M35 21 20 39"/>',
   verneskjold: '<path class="glass" d="M4 20c10-4 38-4 48 0v10c0 6-4 9-9 9-7 0-9-7-15-7s-8 7-15 7c-5 0-9-3-9-9z"/><path class="tynn" d="M4 24H1M52 24h3"/>',
 };
 

@@ -300,7 +300,7 @@ export function plasser(rest: string, k: TolkKontekst, delMal: DelMal, hele: str
     return gjor(fot === p ? `Sett ${n} under ${iSetning(mal, k)}` : `Sett ${iSetning(mal, k)} på trefoten og ${n} under`, H);
   }
   H.push(...ting.map((x): Action => ({ a: 'plasser', id: x.id, i: mal!.id })));
-  return gjor(`Sett ${n} ${/^(?:trefot|varmeplate|vekt|elmotor)$/.test(mal.type) ? 'på' : 'i'} ${iSetning(mal, k)}`, H);
+  return gjor(`Sett ${n} ${/^(?:trefot|varmeplate|vekt|elmotor|ark)$/.test(mal.type) ? 'på' : 'i'} ${iSetning(mal, k)}`, H);
 }
 function saltbro(rest: string, k: TolkKontekst): Kommando {
   const g = k.objekter.filter((o) => o.type === 'begerglass' && fullt(o, k)), m = /mellom\s+(.+?)\s+og\s+(.+)$/i.exec(rest), [a, b] = m ? [finnObjekt(m[1], k), finnObjekt(m[2], k)] : [g[0], g[1]];

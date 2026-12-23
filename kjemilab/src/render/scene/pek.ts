@@ -64,8 +64,9 @@ export class Peker {
   }
   /** Det som er under punktet. Tynne ting får litt slingringsmonn, mest for fingre. */
   treff(x: number, y: number, uten?: Set<string>, slakk = this.beroring ? 15 : 7): Treff | null {
-    const rett = this.ett(x, y, uten); if (rett && (rett.t.view || rett.t.radius > 0.025)) return rett; let best = rett;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { if (best) break; best = this.ett(x + dx * slakk, y + dy * slakk, uten); } return best;
+    const rett = this.ett(x, y, uten); if (rett && rett.t.o.type !== 'ark' && (rett.t.view || rett.t.radius > 0.025)) return rett;
+    const ark = rett?.t.o.type === 'ark' ? rett : null; let best = ark ? null : rett; // det som ligger på et ark, har like mye slingringsmonn som på benken
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { if (best) break; best = this.ett(x + dx * slakk, y + dy * slakk, uten); if (ark && best && !best.t.view && (best.t.o.type === 'ark' || best.t.radius > 0.025)) best = null; } return best ?? ark;
   }
   /** Punktet på benken, eller null når man peker over den. */
   benk(x: number, y: number, hoyde = 0): [number, number] | null { const p = this.straal(x, y).ray.intersectPlane(new Plane(Y, -hoyde), _a); return p && Math.abs(p.x) < 1.15 && p.z > -0.5 && p.z < 0.5 ? [klem(p.x, -0.93, 0.93), klem(p.z, -0.3, 0.32)] : null; }
@@ -161,7 +162,8 @@ export class Peker {
   private drar(d: Extract<Modus, { m: 'drar' }>, dt: number) {
     const w = this.c.world, t = d.t, o = t.o, bi = t.styrt!; if (!w.objekt(o.id)) { this.modus = null; this.vis(null); return; }
     const uten = this.medfolge(o.id), p = this.straal(this.naa.x, this.naa.y).ray.intersectPlane(d.plan, _a); if (p) { d.x = klem(p.x + d.avvik.x, -0.95, 0.95); d.z = klem(p.z + d.avvik.z, -0.34, 0.36); }
-    const under = this.treff(this.naa.x, this.naa.y, uten, 2)?.t ?? this.naboTing(uten, d.skjerm); const ny = under !== d.under; d.under = under;
+    const ark = o.type === 'ark' ? [] : [...this.c.ting.values()].filter((q) => q.o.type === 'ark').map((q) => q.id), under = this.treff(this.naa.x, this.naa.y, new Set([...uten, ...ark]), 2)?.t ?? this.naboTing(uten, d.skjerm); // glass settes på arket som på benken
+    const ny = under !== d.under; d.under = under;
     // Sporet må ligge der man ser tingen, ikke bare der den ville stått på benken.
     const vil = _n.copy(this.naa).add(d.skjerm).clone(), px = this.beroring ? 64 : 46; let best: Sporforslag | null = null, bd = px;
     const alle = forslagSpor(w, o.id, [d.x, 0, d.z], 3); for (const s of alle) { const q = this.skjerm(_a.set(...s.pos)); let a = q.distanceTo(vil); const f = this.c.ting.get(s.i)!; if (this.dypt(under, s.i)) a = Math.min(a * 0.55, px * 0.75); if (this.skjerm(f.munning(_a)).distanceTo(this.naa) < px * 0.8) a = Math.min(a, px * 0.5); if (a < bd) { bd = a; best = s; } }
@@ -169,8 +171,8 @@ export class Peker {
     const kanHelle = this.kanHelle(t, under); if (kanHelle && best && best.i === under!.id && utstyr(under!.o.type).slots.find((s) => s.id === best!.slot)?.kind !== 'munn') best = null;
     d.spor = best; d.over = kanHelle && !best ? (ny ? 0 : d.over + dt) : 0;
     let y = 0; for (const q of this.c.ting.values()) { if (uten.has(q.id) || q.o.parent) continue; const l = Math.hypot(q.object.position.x - d.x, q.object.position.z - d.z), topp = q.object.position.y + (q.o.type === 'stativ' ? 0.02 : q.hoyde); if (l < q.radius + t.radius * 0.7 && topp < 0.3) y = Math.max(y, topp + 0.012); }
-    d.loft += (Math.max(0.035, y) - d.loft) * Math.min(1, dt * 9);
-    if (best) { bi.p.set(best.pos[0], best.pos[1] + 0.012, best.pos[2]); bi.q.setFromAxisAngle(Y, o.rotY); }
+    d.loft += ((o.type === 'ark' ? 0 : Math.max(0.035, y)) - d.loft) * Math.min(1, dt * 9); // et ark skyves langs benken, inn under glassene
+    if (best) { bi.p.set(best.pos[0], best.pos[1] + 0.012, best.pos[2]); bi.q.setFromAxisAngle(Y, o.rotY + (best.slot === 'ark' ? Math.PI / 2 : 0)); }
     else if (kanHelle) { const m = under!.munning(_a), s = d.x <= m.x ? -1 : 1; bi.p.set(m.x + s * (t.randR + 0.012), m.y + 0.03, m.z); bi.q.setFromAxisAngle(Y, o.rotY); }
     else { bi.p.set(d.x, d.loft, d.z); }
     if (d.over > 0.32) { this.startHelling(d, under!); return; }

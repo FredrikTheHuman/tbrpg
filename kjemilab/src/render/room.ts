@@ -30,6 +30,8 @@ export interface Rom {
   benkSkygge: BenkSkygge;
   /** Veggklokka, som går hvert sekund. */ klokke: THREE.Vector3;
   modus: RomModus;
+  /** Hvor langt overgangen er kommet: 0 = dag, 1 = mørkt. */
+  andel: number;
   /** Speiling av gjenstandene i benkeplaten. Tegner dem en gang til i halv oppløsning; slå av på «lav». */
   speiling: boolean;
   /** Anbefalt toneMappingExposure for modusen, følger overgangen. */
@@ -38,6 +40,8 @@ export interface Rom {
   setMode(m: RomModus, overgang?: number): void;
   /** Kalles én gang per bilde, før scenen tegnes. */
   oppdater(dt: number): void;
+  /** Et ark som ligger på plata, lyses opp av lyset plata får, med de samme skyggene. loft = 1: arket holdes eller ligger på noe, og er lyst som resten av utstyret. */
+  arklys(m: THREE.MeshStandardMaterial, loft: THREE.IUniform<number>): void;
   /** WebGL-konteksten har vært borte: alt som bare fantes på skjermkortet, lages på nytt. */
   gjenopprett(): void;
   dispose(): void;
@@ -231,22 +235,35 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
   let t = 0, maal = 0, fart = 0, sekund = 0;
   const e = [1.0, 7.0];
   const bruk = () => {
-    const s = t * t * (3 - 2 * t); U.uMork.value = s; omg.bland(s); benkSkygge.sett(s);
+    const q = t * t * (3 - 2 * t), s = 1 - (1 - q) ** 3; rom.andel = s; // dagslyset avtar jevnt for øyet, ikke i sprang til slutt
+    U.uMork.value = s; omg.bland(s); benkSkygge.sett(s);
     visere[2].material.color.setHex(0xb01c14).multiplyScalar(1 - 0.99 * s);
     // slukkede lamper er hvit plast i blått skumringslys
     for (const l of lysende) { const k = Math.min(1, s * 1.6), v = THREE.MathUtils.lerp(l.dag, l.mork, k), av = l.mork < 0.05 ? k : 0; l.m.color.copy(l.m.userData.farge).multiplyScalar(v); if (av) l.m.color.multiply(new THREE.Color(1 - 0.5 * av, 1 - 0.2 * av, 1 + 0.15 * av)); }
     for (const g of gardiner) { const k = Math.max(1e-3, Math.min(1, t * 1.15)), { sy, topp } = g.userData as { sy: number; topp: number }; g.visible = t > 0.001; g.scale.y = sy * k; g.position.y = topp - g.geometry.boundingBox!.max.y * sy * k; g.updateMatrix(); }
     const n = [data.dag.nokkel, data.morkt.nokkel], r = new THREE.Vector3(...n[0].retning).lerp(new THREE.Vector3(...n[1].retning), s).normalize();
     nokkellys.position.copy(r).multiplyScalar(4); nokkellys.color.setRGB(...n[0].farge).lerp(new THREE.Color().setRGB(...n[1].farge), s); nokkellys.intensity = THREE.MathUtils.lerp(n[0].intensitet, n[1].intensitet, s);
-    rom.eksponering = e[0] * Math.pow(e[1] / e[0], s * s);
+    rom.eksponering = e[0] * Math.pow(e[1] / e[0], q * q);
   };
   const rom: Rom = {
-    group, env: omg.env.texture, envSharp: omg.skarp.texture, envKilder: { dag: omgDag, 'mørkt': omgMork }, nokkellys, benkSkygge, klokke: visere[0].position, modus: 'dag', speiling: valg.speil !== false, eksponering: 1,
+    group, env: omg.env.texture, envSharp: omg.skarp.texture, envKilder: { dag: omgDag, 'mørkt': omgMork }, nokkellys, benkSkygge, klokke: visere[0].position, modus: 'dag', andel: 0, speiling: valg.speil !== false, eksponering: 1,
     setMode(m, overgang = 1.6) { rom.modus = m; maal = m === 'dag' ? 0 : 1; fart = overgang > 0 ? 1 / overgang : 0; if (!fart) { t = maal; bruk(); } },
     oppdater(dt) {
       if (t !== maal) { t = maal > t ? Math.min(maal, t + dt * fart) : Math.max(maal, t - dt * fart); bruk(); }
       if ((sekund += dt) >= 1 || dt === 0) { sekund = 0; stillKlokka(); }
       benkSkygge.oppdater();
+    },
+    arklys(m, loft) {
+      m.onBeforeCompile = (s) => {
+        Object.assign(s.uniforms, { uMork: U.uMork, uBenkDag: U.uBenkDag, uBenkMork: U.uBenkMork, uSkygge: U.uSkygge, uPlate: U.uPlate, uLoft: loft });
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVerden;').replace('#include <project_vertex>', '#include <project_vertex>\nvVerden = ( modelMatrix * vec4( transformed, 1. ) ).xyz;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vVerden; uniform sampler2D uBenkDag, uBenkMork, uSkygge; uniform vec4 uPlate; uniform float uMork, uLoft;')
+          .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= uLoft;'))
+          .replace('#include <lights_fragment_maps>', `vec2 plateUv = vec2( ( vVerden.x - uPlate.x ) / uPlate.z, 1. - ( vVerden.z - uPlate.y ) / uPlate.w ); vec3 foer = irradiance;
+            #include <lights_fragment_maps>
+            irradiance = mix( foer + PI * texture2D( uSkygge, plateUv ).rgb * mix( texture2D( uBenkDag, plateUv ).rgb, texture2D( uBenkMork, plateUv ).rgb * ${(1 / data.gevinst.kart).toFixed(7)}, uMork ), irradiance, uLoft );`);
+      };
+      m.customProgramCacheKey = () => 'rom-ark'; m.needsUpdate = true;
     },
     gjenopprett() { omg.lagKilder(); benkSkygge.forfra(); bruk(); },
     dispose() {
@@ -506,7 +523,7 @@ class Speil {
     for (const [m, q] of bytt) m.material = q;
   }
   private materiale(m: THREE.Mesh): THREE.Material {
-    if (!m.isMesh || m.name === 'kaustikk' || m.name === 'viser') return this.skjult;
+    if (!m.isMesh || m.name === 'kaustikk' || m.name === 'viser' || m.userData.speil === false) return this.skjult;
     const kar = m.userData.kar as Kar | undefined, q = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshPhysicalMaterial;
     if (kar) {
       let s = this.kar.get(m); if (!s) { s = this.lag(null, true, m.material as THREE.Material); this.kar.set(m, s); }

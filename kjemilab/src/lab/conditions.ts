@@ -3,6 +3,7 @@ import { hexToLinear, linearToHex, linearToSrgb } from '../chem/spectra.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import type { LiquidLayerVisual, RGB, VesselVisual } from '../chem/types.ts';
 import { substance } from '../chem/registry.ts';
+import { kryssISikte, MINSTE_KONTRAST } from './ark.ts';
 import { finnUtstyr } from './catalog.ts';
 import { avles } from './instruments.ts';
 import type { Cond, ObjId } from './types.ts';
@@ -92,6 +93,7 @@ export function oppfylt(w: World, c: Cond, v: TestValg = {}): boolean {
     }
     case 'maler': { const o = w.objekt(c.obj), x = o && avles(w, o, c.arm)?.verdi; return x !== null && x !== undefined && x >= (c.min ?? -Infinity) && x <= (c.max ?? Infinity); }
     case 'plassert': { const p = w.objekt(c.obj)?.parent; return !!p && p.id === c.i && (c.slot === undefined || p.slot === c.slot); }
+    case 'kryss': { const o = w.objekt(c.obj), m = v.mix?.[c.obj], k = o && kryssISikte(w, c.obj, m?.visual(w.lysvei(o), w.miljo(c.obj))); return k !== null && k !== undefined && k > MINSTE_KONTRAST === c.synlig; }
     case 'finnes': { const d = finnUtstyr(c.type); let n = 0; for (const o of w.objects.values()) if (o.type === d?.id) n++; return n >= (c.antall ?? 1); }
     case 'tilstand': {
       const x = c.felt.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], w.objekt(c.obj)?.state); // 'belegg.Al2O3' er et felt i et felt

@@ -170,7 +170,7 @@ export class VesselView {
     this.skyer.steg(dt, v.omroring, R, inner[0][1], this.vaeske.felt.aktiv ? (y) => this.vaeske.strom(y) : undefined);
     const L = this.skyer.liste; let np = L.length;
     L.forEach((q, i) => { u.uPl.value[i].set(q.p.x, q.p.y, q.p.z, q.r); u.uPlF.value[i].copy(q.sigma); });
-    for (const q of v.felt ?? []) for (const p of this.faste.langs(q.ved)) if (np < 6) { u.uPl.value[np].set(p.x, p.y, p.z, 0.6); u.uPlF.value[np++].set(...q.sigma); }
+    for (const q of v.felt ?? []) for (const p of this.faste.langs(q.ved)) if (np < 6) { u.uPl.value[np].copy(p); u.uPlF.value[np++].set(...q.sigma); }
     u.uNP.value = np;
 
     this.uro += ((this.vaeske.felt.aktiv || v.omroring > 0.02 || v.bobler.rate > 0.02 ? 1 : 0) - this.uro) * mykt(dt, 1.2); if (this.uro < 0.008) this.uro = 0;
@@ -194,7 +194,8 @@ export class VesselView {
 
   /** Bunnfall og pulver som ligger i bunnen: høyde fra volumet, farge fra de to største stoffene. */
   private pulver(faste: readonly SolidVisual[], dt: number, vaat: boolean) {
-    const f = faste.filter((q) => q.hvor === 'bunn' && FINT.has(q.form) && q.volum > 1e-4).sort((a, b) => b.volum - a.volum), V = f.reduce((a, q) => a + q.volum, 0), S = this.kj.uSed.value, u = this.u;
+    const bunnR = profileRadius(this.profile.inner, this.profile.inner[0][1] + 0.2); // 10 µg/cm² bunnfall er usynlig
+    const f = faste.filter((q) => q.hvor === 'bunn' && FINT.has(q.form) && q.volum > 1e-4 && (q.form !== 'bunnfall' || q.gram > 1e-5 * Math.PI * bunnR * bunnR)).sort((a, b) => b.volum - a.volum), V = f.reduce((a, q) => a + q.volum, 0), S = this.kj.uSed.value, u = this.u;
     if (!f.length) { S.x = -1; this.sediment.h = -1; return; }
     const inner = this.profile.inner, y0 = inner[0][1], y = heightAt(inner, V), R = Math.max(0.2, profileRadius(inner, y)), d = y - y0;
     const flat = f[0].form === 'bunnfall' || vaat, kuv = flat ? Math.min(0.12, d * 0.5) : Math.min(R * 0.55, d * 1.6 + 0.12);

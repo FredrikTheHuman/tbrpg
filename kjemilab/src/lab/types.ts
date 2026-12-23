@@ -19,8 +19,8 @@ export type Tag =
   | 'papir' | 'kjøler' | 'strøm' | 'magnet' | 'bad' | 'skive' | 'flaske'
   /** Festes på stativstanga. */
   | 'klemme'
-  /** Leirtrekant, trykklype, løftebord, og blyant og linjal. */
-  | 'trekant' | 'klype' | 'løft' | 'skrivesak'
+  /** Leirtrekant, trykklype, løftebord, blyant og linjal, og et papirark på benken. */
+  | 'trekant' | 'klype' | 'løft' | 'skrivesak' | 'ark'
   /** Destillasjonshode. */
   | 'bro'
   /** Kan stå rett på trådnettet, plata eller vekta uten å velte. */
@@ -143,6 +143,8 @@ export type Cond =
   | { t: 'fast'; obj: ObjId; sub: SubstanceId; minG?: number }
   | { t: 'maler'; obj: ObjId; min?: number; max?: number; /** Rør på Hofmann-apparatet. */ arm?: 'H2' | 'O2' } // instrumentets avleste verdi
   | { t: 'plassert'; obj: ObjId; i: ObjId; slot?: string }
+  /** Synes krysset på arket under glasset, sett rett ned gjennom det som er i? Usann når det ikke ligger et ark med kryss der. */
+  | { t: 'kryss'; obj: ObjId; synlig: boolean }
   | { t: 'finnes'; type: EquipmentId; antall?: number }
   /** Feltet er lik `verdi`, eller et tall mellom min og max. */
   | { t: 'tilstand'; obj: ObjId; felt: string; verdi?: unknown; min?: number; max?: number }

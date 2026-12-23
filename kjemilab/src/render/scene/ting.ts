@@ -1,7 +1,7 @@
 /** Ett objekt på benken: glasset eller modellen, og hvor det står akkurat nå på skjermen. */
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { VesselVisual } from '../../chem/types.ts';
-import { anker, erFingerklemme, hoydeAv, modellAv, profilAv, rRand, utstyr } from '../../lab/catalog.ts';
+import { anker, erFingerklemme, FOTPLATE, hoydeAv, modellAv, profilAv, rRand, utstyr } from '../../lab/catalog.ts';
 import { profileRadius } from '../../lab/profiles.ts';
 import type { LabObject, Pose } from '../../lab/types.ts';
 import type { Kontekst, UtstyrInstans } from '../equipment.ts';
@@ -10,6 +10,7 @@ import { VesselView } from '../vessel/VesselView.ts';
 import { Kareffekter } from './effekter.ts';
 import { Fjaer, tilQ, tilV, type Ctx } from './felles.ts';
 import { Papirark } from './papir.ts';
+import { medSmelte } from './smelte.ts';
 
 const _p = new Vector3(), _q = new Quaternion(), _i = new Quaternion(), _p2 = new Vector3(), _q2 = new Quaternion();
 
@@ -118,10 +119,11 @@ export class Ting {
       if (s.papir && !this.papir) { this.papir = new Papirark(this.view.profile); this.object.add(this.papir.mesh); } else if (!s.papir && this.papir) { this.papir.dispose(); this.papir = null; }
       this.papir?.sett((o.mix?.volume ?? 0) > 0.05);
       if (o.type === 'dryppbronn') { const tom = !o.mix || o.mix.isEmpty; this.view.mesh.visible = !tom; if (tom) return; } // brettet har brønnen fra før
-      const v = this.view, e = etiketter ? o.etikett : undefined; let vis = w.visuell(o.id); if (this.filter) vis = this.filter(vis); if (this.hinne) vis = { ...vis, faste: vis.faste.filter((f) => !f.sub.startsWith('nylon')) };
+      const v = this.view, e = etiketter ? o.etikett : undefined; let vis = medSmelte(w.visuell(o.id)); if (this.filter) vis = this.filter(vis); if (this.hinne) vis = { ...vis, faste: vis.faste.filter((f) => !f.sub.startsWith('nylon')) };
+      if (s.boydSpiker) vis = { ...vis, faste: vis.faste.map((f) => (f.form === 'spiker' ? { ...f, boyd: true } : f)) };
       if (e !== this.merkelapp) { this.merkelapp = e; v.setEtikett(e); }
       if (s.kran !== undefined) v.setKran(s.kran); if (s.kork !== undefined) v.setKork(!!s.kork); if (s.lokk !== undefined) v.setLokk(!!s.lokk); if (o.type === 'gassproyte') v.setStempel(s.mL ?? 0);
-      const sp = w.spor(o); v.underlag = sp && sp.kind === 'på' && o.parent!.slot !== 'fot' ? Math.max(0, this.object.position.y - (this.styrt ? 0.03 : 0)) : o.parent?.slot === 'fot' ? 0.0155 : 0;
+      const sp = w.spor(o); v.underlag = sp && sp.kind === 'på' && o.parent!.slot !== 'fot' ? Math.max(0, this.object.position.y - (this.styrt ? 0.03 : 0)) : o.parent?.slot === 'fot' ? FOTPLATE : sp?.kind === 'under' ? (this.styrt || w.rt(o.id).holdt || w.rt(o.id).anim ? v.underlag : w.worldPose(o.id).pos[1]) : 0;
       v.dugg = typeof s.dugg === 'number' && s.dugg > 0 ? s.dugg : null; this.rorer(v); v.blandetid += (0.14 - v.blandetid) * Math.min(1, dt * 0.4); if (vis.omroring > 0.25) v.blandetid = Math.min(v.blandetid, 0.4); v.update(vis, dt);
       return;
     }
@@ -152,6 +154,7 @@ export class Ting {
       case 'rorermagnet': k.rpm = o.parent ? plateRpm(this) : 0; break;
       case 'smeltepunktapparat': k.prover = [1, 2, 3].map((i) => { const b = w.barn(o.id, `ror${i}`)[0]; return b ? kapillarprove(b.state, b.mix ? w.visuell(b.id) : null) : null; }); break;
       case 'tlcplate': k.uv = kortUv(this); break;
+      case 'ark': { const f = o.parent?.slot === 'ark' && !this.styrt && this.c.ting.get(o.parent.id); k.paaFot = f ? Math.round(f.object.worldToLocal(_p.copy(this.object.position)).x * 1000) / 1000 : 0; break; }
       case 'propell': k.montert = o.parent?.slot === 'aksel'; break;
       case 'varmespiral': case 'elektrode': {
         const f = o.parent && w.objekt(o.parent.id), t = f && this.c.ting.get(f.id); k.flate = null; this.kant = k.kant = null;

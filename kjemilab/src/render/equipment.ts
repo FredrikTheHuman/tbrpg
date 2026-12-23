@@ -17,6 +17,7 @@ import { lastFra } from './hent.ts';
 import type { LiquidLayerVisual, RGB, VesselVisual } from '../chem/types.ts';
 import { ANCHORS, ANCHOR_DIRS, MODELL_INFO } from '../lab/anchors.ts';
 import type { Avlesning, Vec3 } from '../lab/types.ts';
+import { Arkmodell } from './equipment-ark.ts';
 import { ldpe, legges, utstyrsglass, vaeskemateriale, hoydeFor, type Vaeskemat } from './equipment-glass.ts';
 import { detaljer, erMesh, flett, kontaktmateriale, lagMateriale, lastAo, lastTeksturer, type MatDef, type Teksturer } from './equipment-material.ts';
 import { lerret, SKJERM, type Visning } from './equipment-trykk.ts';
@@ -50,6 +51,8 @@ export interface Kontekst {
   prover?: (Prove | null)[];
   /** Leirtrekanten ligger på trefoten, og trådnettet er lagt bort. */
   utenNett?: boolean;
+  /** Arket ligger på fotplata til et stativ: avstanden fra stanga til midten av arket, m, med fortegn. 0 = ligger på benken. */
+  paaFot?: number;
   /** Kortbølget UV-lys (254 nm) som treffer en TLC-plate, 0–1. */
   uv?: number;
 }
@@ -175,8 +178,8 @@ class Katalog implements UtstyrKatalog {
     }
     return p;
   }
-  get modeller(): string[] { return Object.keys(MODELL_INFO).filter((m) => this.har(m)); }
-  har(m: string): boolean { return this.rot.has(m) || !!MODELL_INFO[m]?.fil; }
+  get modeller(): string[] { return [...Object.keys(MODELL_INFO).filter((m) => this.har(m)), 'ark']; }
+  har(m: string): boolean { return m === 'ark' || this.rot.has(m) || !!MODELL_INFO[m]?.fil; }
   folie(modell: string, navn: string): [number, number] { return (this.rot.get(modell)!.userData.folier as Record<string, [number, number]>)[navn] ?? [10, 10]; }
   /** Nettet til en del, for ting som finnes i mange eksemplarer. */
   delgeometri(modell: string, del: string): { geo: BufferGeometry; mat: Material } | null {
@@ -215,6 +218,7 @@ class Katalog implements UtstyrKatalog {
   }
 
   make(modell: string, state: Tilstand = {}, k: Kontekst = {}): UtstyrInstans {
+    if (modell === 'ark') return new Arkmodell(k);
     const fil = MODELL_INFO[modell]?.fil; if (!this.har(modell)) throw new Error(`Ingen modell: ${modell}`);
     const g = new Group(), pick: Mesh[] = [], ankere = new Map<string, Object3D>(); g.name = modell; g.userData.modell = modell;
     for (const [n, p] of Object.entries(ANCHORS[modell] ?? {})) {

@@ -181,7 +181,7 @@ export function filtermateriale(ms: MeshStandardMaterial[]): Filtermat {
         float st = ( sf( vFil * 330.0 ) - 0.5 ) * 0.0036 + ( sf( vFil * 900.0 ) - 0.5 ) * 0.0016 + ( sf( vFil * 2600.0 ) - 0.5 ) * 0.0006; filv = ( 1.0 - smoothstep( uFr - 0.0012, uFr + 0.0008, vFil.y + st ) ) * uFv;
         float fl = 1.0 - smoothstep( uFr - 0.0012, uFr + 0.0008, vFil.y + st ), kantf = fl * smoothstep( uFr - 0.004, uFr - 0.0006, vFil.y + st );
         diffuseColor.rgb *= exp( - uFf * ( 0.28 + 0.22 * kantf ) * fl );
-        if ( uFb.a > 0.001 ) diffuseColor.rgb = mix( diffuseColor.rgb, uFb.rgb * ( 0.86 + 0.28 * sf( vFil * 2600.0 ) ), fl * clamp( 1.0 - pow( 1.0 - uFb.a, 0.35 + 1.3 * sf( vFil * 520.0 ) ), 0.0, 1.0 ) );
+        if ( uFb.a > 0.001 ) diffuseColor.rgb = mix( diffuseColor.rgb, uFb.rgb * ( 0.86 + 0.28 * sf( vFil * 2600.0 ) ), fl * clamp( 1.0 - pow( max( 1.0 - uFb.a, 0.004 ), ( 0.35 + 1.3 * sf( vFil * 520.0 ) ) * mix( 0.12, 1.0, smoothstep( 0.0, 0.022, uFr - vFil.y ) ) ), 0.0, 0.98 ) );
         diffuseColor.rgb *= mix( 1.0, 0.74, filv );
         if ( vFil.y < uFn && inverseTransformDirection( normalize( vNormal ), viewMatrix ).y > 0.0 ) { vec3 dv = normalize( cameraPosition - vFil ); float d = ( uFn - vFil.y ) * 100.0; diffuseColor.rgb *= exp( - uFs * d * ( 1.12 + 1.0 / sqrt( 1.0 - ( 1.0 - dv.y * dv.y ) * 0.5625 ) ) ); }`)
       .replace('#include <metalnessmap_fragment>', 'roughnessFactor = mix( roughnessFactor, 0.38, filv );\n#include <metalnessmap_fragment>');

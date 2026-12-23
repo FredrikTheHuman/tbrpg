@@ -421,6 +421,8 @@ export interface SolidVisual {
   paa?: SubstanceId;
   /** 0..1 dekning av belegg fra andre stoffer, og beleggets farge. */
   belegg?: { farge: RGB; metallisk: boolean; dekning: number; sub: SubstanceId };
+  /** Spikeren er bøyd på midten. */
+  boyd?: boolean;
   /** Glødetemperatur K hvis > 750, ellers undefined. */
   glod?: number;
   smeltet?: boolean;

@@ -9,9 +9,10 @@ const cache = new Map<string, Trykk>();
 const lagLerret = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const tall = (s: string) => s.replace('.', ',');
 
+/** Glass uten trykk. pix er punkter per cm; etiketten regner oppløsningen sin ut fra det. */
 export function tomtTrykk(): Trykk {
   let t = cache.get('tom');
-  if (!t) { const d = new DataTexture(new Uint8Array([0]), 1, 1, RedFormat); d.needsUpdate = true; t = { tekstur: d, omrade: new Vector4(9, 10, 0, 1), pix: 1 }; cache.set('tom', t); }
+  if (!t) { const d = new DataTexture(new Uint8Array([0]), 1, 1, RedFormat); d.needsUpdate = true; t = { tekstur: d, omrade: new Vector4(9, 10, 0, 1), pix: 80 }; cache.set('tom', t); }
   return t;
 }
 
@@ -77,8 +78,9 @@ export function skrivefelt(p: GlassProfile): Vector4 | null {
 /** Håndskrevet tusj på skrivefeltet, eller trykt papiretikett på reagensflasker. */
 export function lagEtikett(p: GlassProfile, tekst: string): EtikettBilde {
   const flaske = !!p.kork, H = p.height, Rm = Math.max(...p.outer.map((q) => q[0]));
-  const smal = H / Rm > 7, y = p.felt?.y ?? H * (p.stopcock ? 0.5 : 0.36), R = profileRadius(p.outer.slice(1), y);
-  const b = p.felt?.b ?? Math.min(R * 1.7, 3.2), h = p.felt?.h ?? b * 0.5;
+  const lav = !p.felt && H < 4; // skåler: en smal teip på kanten, klar av bunnen
+  const smal = H / Rm > 7, y = p.felt?.y ?? H * (p.stopcock ? 0.5 : lav ? 0.56 : 0.36), R = profileRadius(p.outer.slice(1), y);
+  const b = p.felt?.b ?? Math.min(R * 1.7, 3.2), h = p.felt?.h ?? (lav ? Math.min(b * 0.5, H * 0.56) : b * 0.5);
   const fi1 = flaske || smal || !p.felt ? b / 2 / R : -0.06, fi0 = fi1 - b / R;
   const W = 640, Hp = Math.round((W * h) / b), c = lagLerret(W, Math.max(64, Math.min(1024, Hp))), g = c.getContext('2d')!;
   const hh = c.height;

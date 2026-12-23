@@ -11,7 +11,7 @@ const forsok = (id: string) => FORSOK.find((f) => f.id === id)!;
 function spill(id: string, folg: boolean): string[] {
   const w = new World(), r = new Runner(w), ute: string[] = []; let u: { pos: Vec3; mot: Vec3 } | null = null;
   r.on('kamera', (k) => { const ider = (Array.isArray(k.mot) ? k.mot : [k.mot]).filter((x): x is string => typeof x === 'string' && !!w.objekt(x)); u = utsnitt(w, k, v); if (k.avstand && ider.length > 1) u = medAlle(w, ider, u, v); });
-  r.on('handling', (h) => { const L = blikkfang(h.activity.action, h.fase).filter((x) => w.objekt(x)); if (!u || !L.length || !utenforBildet(w, L, u, v)) return; if (folg) u = siktMot(w, L, u, v); if (utenforBildet(w, L, u, v)) ute.push(`steg ${h.steg + 1}: ${h.activity.action.a} ${L}`); });
+  r.on('handling', (h) => { const L = blikkfang(w, h.activity.action, h.fase).filter((x) => w.objekt(x)); if (!u || !L.length || !utenforBildet(w, L, u, v)) return; if (folg) u = siktMot(w, L, u, v); if (utenforBildet(w, L, u, v)) ute.push(`steg ${h.steg + 1}: ${h.activity.action.a} ${L}`); });
   r.start(forsok(id), 'demo'); for (let i = 0; i < 40000 && !r.ferdig && !r.feil; i++) r.kjor(0.25, { budsjettMs: Infinity });
   expect(r.ferdig).toBe(true); return ute;
 }
@@ -19,6 +19,9 @@ describe('Vis meg', () => {
   it('følger kolben når den løftes av varmeplata i gyllent regn', () => {
     expect(spill('gyllent-regn', false).length).toBeGreaterThan(0); expect(spill('gyllent-regn', true)).toEqual([]);
   }, 120000);
+  it('ser etter glasset som flyttes, men ikke etter måleren som legges fra seg', () => {
+    const w = new World(); new Runner(w).settOpp(forsok('gyllent-regn')); expect(blikkfang(w, { a: 'løsne', id: 'kolbe', til: [0, 0] }, 'slutt')).toEqual(['kolbe']); expect(blikkfang(w, { a: 'løsne', id: 'sensor', til: [0, 0] }, 'slutt')).toEqual([]);
+  });
   it('slukker lyset i luminolforsøket, og tenner det igjen etterpå', () => {
     const f = FORSOK.find((x) => x.steg.some((s) => s.mørkt))!, w = new World(), r = new Runner(w), sett: string[] = []; r.start(f, 'demo');
     for (let i = 0; i < 40000 && !r.ferdig && !r.feil; i++) { r.kjor(0.25, { budsjettMs: Infinity }); const t = `${r.steg + 1}${r.morkt ? 'mørkt' : 'lyst'}`; if (sett.at(-1) !== t) sett.push(t); }
