@@ -201,7 +201,7 @@ export function fokus(w: World, x: Activity): Del[] {
       return d.sprut && d.treff ? [{ id: a.id, P: [...kube(d.treff as Vec3, 0.015), ...kube(d.sprut as Vec3, 0.02), ...(kar ? kube(topp, apning(w, kar).r, 0.02, 0) : [])], andel: 0.3, px: 0 }] : [{ id: a.id, P: hjorner([topp[0] - 0.03, topp[1] - 0.02, topp[2] - 0.02], [topp[0] + 0.07, topp[1] + L + 0.02, topp[2] + 0.02]), andel: 0.3, px: 0 }];
     }
     case 'les-av': { const d = er(a.id) ? skala(w, a.id) : null; return d ? [d] : []; }
-    case 'vent': return flat(a.til).flatMap((c) => { const o = 'obj' in c && c.obj ? w.objekt(c.obj) : undefined; return !o || borte(w, o) ? [] : c.t === 'maler' || o.type === 'byrette' ? [skala(w, o.id)!] : o.mix ? helt(w, o.id, c.t === 'mol' || c.t === 'kons' || c.t === 'temp' ? 0.2 : 0.3) : []; });
+    case 'vent': return flat(a.til).flatMap((c) => { const o = 'obj' in c && c.obj ? w.objekt(c.obj) : undefined; return !o || borte(w, o) ? [] : c.t === 'maler' || (o.type === 'byrette' && c.t === 'volum' && Math.abs((o.mix?.volume ?? 0) - (c.mL ?? 0)) < 3) ? [skala(w, o.id)!] : o.mix ? helt(w, o.id, c.t === 'mol' || c.t === 'kons' || c.t === 'temp' ? 0.2 : 0.3) : []; });
     default: return [];
   }
 }
@@ -370,6 +370,9 @@ export function still(w: World, D: readonly Del[], vinkel: readonly [number, num
 /** Kameraet blir stående når det som skjer, er nesten så stort som i et nytt bilde. Et nærbilde må være et nærbilde. */
 export const mildt = (D: readonly Del[]): number => (D.some((d) => d.andel >= 0.5) ? 1 : 0.7);
 
+/** Her tas tingen opp i hånda først. `underveis` ser etter den når den er oppe, så kameraet slipper å flytte seg to ganger. */
+const LOFTES = new Set(['bøy', 'løft', 'luft', 'puss', 'tørk']);
+
 export class Regi {
   readonly world: World;
   skjerm: Skjerm = SKJERM;
@@ -436,17 +439,20 @@ export class Regi {
     const E = med ? this.emner : []; if (E.length) { const U = [...E, ...D], b = still(w, U, this.vinkel, s, 0.88); if (dom(w, U, b, s, krav).ok && this.stort(this.finnes(this.emne), b)) return this.sett(b, U); }
     return this.sett(still(w, D, this.vinkel, s, D.some((d) => d.andel > 0.3) ? 0.8 : 0.72), D);
   }
+  /** Et rør som ligger, reises opp før det helles noe i det. */
+  private ligger(a: Action): boolean { const o = a.a === 'hell' || a.a === 'tilsett' ? this.world.objekt(a.til) : undefined; return !!o?.mix && !o.parent && rot(stedet(this.world, o.id).quat, [0, 1, 0])[1] < 0.5; }
   /** En handling begynner. */
   start(x: Activity): Bilde | null {
-    const a = x.action, w = this.world; if (a.a === 'kamera' || a.a === 'si') return null;
+    const a = x.action, w = this.world; if (a.a === 'kamera' || a.a === 'si' || LOFTES.has(a.a)) return null;
+    if (this.ligger(a)) return null;
     const F = fokus(w, x), b = this.sjekk(F.length ? F : a.a === 'vent' ? this.emner : []);
     if ((a.a === 'hell' || a.a === 'tilsett' || a.a === 'pipetter' || a.a === 'filtrer' || a.a === 'test' || a.a === 'rist' || a.a === 'rør') && F.length && !/avfall|skyll/i.test(w.objekt(F[0].id)?.etikett ?? '') && !this.emne.includes(F[0].id) && b) this.emne = [F[0].id];
     return b;
   }
   /** Hvert sekund mens handlingen pågår: Redskapet er framme, og glasset kan være løftet. Da ses det etter der det faktisk er. */
   underveis(x: Activity): Bilde | null {
-    const a = x.action.a, h = this.her; if (!h || ['vent', 'kamera', 'si', 'koble', 'les-av'].includes(a)) return null;
-    const D = fokus(this.world, x), redskap = ['bøy', 'skyll', 'løft', 'luft', 'puss', 'tørk'].includes(a) || (a === 'plasser' && x.varighet > 2);
+    const a = x.action.a, h = this.her; if (!h || ['kamera', 'si', 'koble', 'les-av'].includes(a) || this.ligger(x.action)) return null;
+    const D = fokus(this.world, x), redskap = LOFTES.has(a) || a === 'skyll' || (a === 'plasser' && x.varighet > 2);
     return D.length && (redskap || ['utenfor', 'skjult'].includes(dom(this.world, D, h, this.skjerm, 0).hvorfor ?? '')) ? this.sjekk(D, false) : null;
   }
   slutt(x: Activity): Bilde | null {
@@ -459,10 +465,10 @@ export class Regi {
   stegdeler(s: Steg): Del[] {
     const w = this.world, m = stegmal(w, s), k = s.handlinger.findLast((a): a is KameraHandling => a.a === 'kamera'), pekt = k ? this.finnes([k.mot].flat().filter((x): x is ObjId => typeof x === 'string')) : [];
     const ting = pekt.filter((id) => !erInstrument(w, w.krev(id))), se = m.se.length ? m.se : m.lese.length ? [] : m.ellers;
-    const felles = ting.filter((id) => se.includes(id) || medBarn(w, id).some((b) => se.includes(b))), valgt = felles.length ? felles : ting.length ? ting : se;
+    const felles = ting.filter((id) => se.includes(id) || medBarn(w, id).some((b) => se.includes(b))), valgt = this.faarPlass(felles.length ? felles : ting.length ? ting : se, [], this.vinkel);
     if (valgt.length) return valgt.flatMap((id) => helt(w, id, valgt.length > 1 ? 0 : 0.3));
     // Tallene er lest av, så displayene kan være mindre nå. Får de ikke plass sammen, tas det siste.
-    const L = [...new Set([...m.lese, ...pekt])], D = L.flatMap((id) => { const d = skala(w, id, 44); return d ? [d] : []; });
+    const L = [...new Set([...m.lese, ...pekt])], D = L.flatMap((id) => { const d = skala(w, id, 40); return d ? [d] : []; });
     return D.length > 1 && dom(w, D, still(w, D, this.vinkel, this.skjerm), this.skjerm).hvorfor === 'liten' ? D.slice(-1) : D;
   }
 }

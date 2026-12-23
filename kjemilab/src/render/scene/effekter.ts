@@ -77,6 +77,7 @@ export class Kareffekter {
   }
 
   hendelse(id: string, kind: string) {
+    if (id.startsWith('uhell:')) return; // Uhellscene viser det
     const t = this.ting, topp = t.view ? t.view.hoyde : 0.05;
     if (id === 'test-oksygen') for (const a of this.c.world.activities) if (a.action.a === 'test' && a.action.i === t.id) { const v = this.c.ting.get(a.action.verktoy); v?.fx.brennIOksygen(this.c.world.t + 3); }
     if (id === 'termitt') { if (!this.termitt) { this.termitt = Lyspool.losne(new Termitt()); this.c.scene.add(this.termitt.object); } if (!this.termitt.aktiv) this.termitt.start(6); return; }

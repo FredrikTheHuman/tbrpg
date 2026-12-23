@@ -125,3 +125,15 @@ Må gå på vanlig bærbar med integrert grafikk i 1080p (mål 60 fps på «midd
 - Midlertidige filer i `/tmp/claude-0/s/097228059219/scratchpad/<ditt område>/`, ikke i repoet.
 - Fremdriftsbilder til brukeren legges i `/tmp/claude-0/s/097228059219/scratchpad/framdrift/` med beskrivende norsk filnavn, bare når noe er verdt å vise.
 - Kommentarer i koden: kort, på norsk, bare der hvorfor ikke er åpenbart. Ingen TODO-er, ingen døde stubber.
+
+## Når laben åpnes
+
+Det meste av ventetida er skjermkortet som lager programmer (shadere). `render/scene/oppvarming.ts` styrer rekkefølgen:
+
+1. `tidlig` og `mens`: de største programmene settes i gang mens filene hentes. Lyskartene pakkes ut i egne tråder (`render/hent.ts`).
+2. `forste`: bare det som er med i det første bildet. Så vises rommet.
+3. `resten`: glass, effekter og utstyr som kan bli tatt fram senere, noen få programmer om gangen mens laben er i bruk. Det som ikke er klart ennå, er usynlig noen bilder (`skjul`) i stedet for å stanse siden.
+
+Et nytt effektmateriale må inn i lista i `effekter()`, ellers hakker det første gang effekten brukes. `?varm` i adressen lager alt før rommet vises.
+
+`ui/ventetid.ts` regner ut hvor lenge det er igjen av det som er målt på maskinen, og prøves med oppdiktede tidsserier i `tests/ventetid.test.ts`. `ui/lasteskjerm.ts` viser det og husker tidene i `localStorage` når nettleseren tillater det.

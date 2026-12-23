@@ -55,6 +55,10 @@ describe('forløpet', () => {
     // Bare svimerkene (3) og dråpene på benken (dråpelaget) ligger igjen, og de står stille.
     const vises: number[] = []; f.gruppe.traverseVisible((o) => { if ('geometry' in o) vises.push(o.renderOrder); }); expect(vises.filter((x) => x !== 3 && x !== FX_ORDEN.utenfor)).toEqual([]);
   });
+  it('ei flaske som ryker av trykk, gir smell og skår, men ingen ild', () => {
+    const lyn = (f: Forlop) => { let i = 0; const lys = { meld: (_p: unknown, _f: unknown, x: number) => { i = Math.max(i, x); }, fra() {} }; for (let k = 0; k < 20; k++) f.oppdater(0.01, lys as never); return i; };
+    const f = new Forlop(data(uhell({ arsak: 'trykk', stoff: undefined, farge: undefined, brennendeBiter: undefined }))); expect(f.lydtegn.map((l) => l.navn)).toEqual(expect.arrayContaining(['eksplosjon', 'knus'])); expect(lyn(f)).toBe(0); expect(lyn(new Forlop(data(uhell())))).toBeGreaterThan(0);
+  });
   it('enklest har færre partikler, men samme forløp', () => {
     const teller = (f: Forlop) => { let n = 0; f.gruppe.traverse((o) => { const g = (o as { geometry?: { instanceCount?: number } }).geometry; if (g?.instanceCount && Number.isFinite(g.instanceCount)) n += g.instanceCount; }); return n; };
     const a = new Forlop(data(uhell())), b = new Forlop(data(uhell(), { enkel: true })); expect(teller(b)).toBeLessThan(teller(a) * 0.6); expect(b.lydtegn).toEqual(a.lydtegn); expect(b.rolig).toBe(a.rolig);

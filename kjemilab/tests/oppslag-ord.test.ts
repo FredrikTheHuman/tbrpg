@@ -7,6 +7,7 @@
  *   null          ukjent, uten forslag
  * Den fjerde lista, ord-runde1, er lest slik skrivefeltet leser den, med styrke og tilstand i navnet («kons. H2SO4»). Der betyr
  *   "=eddik"      laben har ikke akkurat det, bruker noe som ligner, og sier fra
+ * Svarene i ord-runde1 er skrevet ut fra laben og lest mot fasiten etterpå. Lista vokter mot tilbakefall, men er ikke en ny prøve.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

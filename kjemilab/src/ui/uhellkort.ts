@@ -54,6 +54,7 @@ export class Uhellkort {
   private vis(v: { u: Uhell; foer: Foer | null }) {
     const f = this.k.t.uhell!.forklar(v.u); this.vises = v; this.tittel.textContent = f.overskrift; if (erSmal()) this.k.apne(null); this.k.velg(null);
     this.tekst.replaceChildren(...([['Hva skjedde?', f.hva], ['Hvorfor?', f.hvorfor], ['I et ekte klasserom', f.klasserom], ['Slik gjøres det trygt', f.trygt]] as const).filter((x) => x[1]).flatMap(([a, b], i) => [h(i === 3 ? 'dt.trygt' : 'dt', null, a), h('dd', null, b)])); this.tekst.scrollTop = 0;
+    for (const b of document.querySelectorAll<HTMLElement>(`.kl .varsel.fare[data-obj="${CSS.escape(v.u.kilde)}"] > .ikonknapp`)) b.click(); // kortet sier det samme, og mer
     this.film.hidden = !this.k.t.uhell!.kanFilmes(v.u); this.igjen.hidden = !v.foer && !this.k.t.runner?.modus; this.igjen.classList.toggle('primar', this.film.hidden); this.kort.hidden = false; settTekst(this.si, `${f.overskrift}. Et kort forklarer hva som skjedde.`); this.etter();
   }
   private spill() { if (!this.k.t.uhell!.spill()) return; this.spiller = true; this.strek.style.width = '0'; this.kort.hidden = true; this.sakte.hidden = false; settTekst(this.si, 'Filmen spilles sakte.'); this.stoppKnapp.focus({ preventScroll: true }); this.etter(); }
@@ -64,7 +65,7 @@ export class Uhellkort {
   /** Lukker kortet, eller stopper filmen. Gir sann hvis det var noe å lukke. */
   lukk(): boolean {
     if (this.spiller) { this.k.t.uhell?.stopp(); return true; } if (!this.apent) return false;
-    const hadde = this.kort.contains(document.activeElement); this.kort.hidden = true; this.vises = null; settTekst(this.si, ''); if (hadde) document.querySelector<HTMLElement>('.kl .kommando-felt input')?.focus({ preventScroll: true }); this.etter(); return true;
+    const hadde = this.kort.contains(document.activeElement); this.kort.hidden = true; this.vises = null; settTekst(this.si, ''); this.oppdater(); if (hadde) (this.rydd.hidden ? document.querySelector<HTMLElement>('.kl .skinne button') : this.rydd)?.focus({ preventScroll: true }); this.etter(); return true;
   }
   /** Benken er byttet ut. Da finnes ikke uhellet lenger. */
   glem() { this.venter = null; this.skjedde = false; this.foer = []; if (this.spiller) this.k.t.uhell?.stopp(); this.spiller = false; this.sakte.hidden = true; if (this.apent) this.lukk(); }

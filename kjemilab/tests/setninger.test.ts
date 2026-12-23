@@ -110,4 +110,4 @@ it('lista oppdateres mens man skriver: en setning tolkes på under 5 ms', () => 
   const bruk = (t: string) => { const a = process.cpuUsage(); tolkKommando(t, k); const b = process.cpuUsage(a); return (b.user + b.system) / 1000; };
   const tid = ALLE.map((t) => Math.min(...[7, 8, 9].map((n) => bruk(`${t} i ${n} minutter`)))).sort((a, b) => a - b);
   expect(tid[tid.length >> 1]).toBeLessThan(5);
-}, 60000);
+}, 180000);

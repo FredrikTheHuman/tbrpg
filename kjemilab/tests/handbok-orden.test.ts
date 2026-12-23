@@ -28,7 +28,7 @@ describe('kontrollen finner feilene', () => {
     l.gjor({ a: 'plasser', id: 'u', i: 'b', slot: 'munn' }); expect(ordensfeil(l.w, { a: 'rør', id: 'b', s: 3 }).join()).toMatch(/urglasset/);
   });
   it('veiing med ledning på, med våt stav, med føler i glasset og med tom skål', () => {
-    const l = kopp(); l.ta('vekt', 'v', -0.4, 0); l.ta('stromforsyning', 's', 0.6, 0); l.ta('elektrode', 'e', -0.2, 0.2, undefined, { stoff: 'C' }); l.ta('termometer', 't', 0.1, 0.3);
+    const l = kopp(); l.ta('vekt', 'v', -0.4, 0); l.ta('stromforsyning', 's', 0.6, 0); l.ta('elektrode', 'e', -0.2, 0.2, undefined, { state: { sub: 'C' } }); l.ta('termometer', 't', 0.1, 0.3);
     const vei: Action = { a: 'plasser', id: 'e', i: 'v' }; expect(ordensfeil(l.w, vei)).toEqual([]); expect(ordensfeil(l.w, { a: 'les-av', id: 'v' }).join()).toMatch(/tom/);
     l.gjor({ a: 'koble', fra: 's', til: 'e', med: 'ledning', polFra: '+' }); expect(ordensfeil(l.w, vei).join()).toMatch(/ledningen/); l.gjor(vei); expect(ordensfeil(l.w, { a: 'les-av', id: 'v' }).join()).toMatch(/ledningen/);
     l.gjor({ a: 'koble-fra', fra: 's', til: 'e' }); expect(ordensfeil(l.w, { a: 'les-av', id: 'v' })).toEqual([]);
@@ -56,12 +56,12 @@ describe('motoren', () => {
     l.spill({ a: 'rør', id: 'k', s: 2 }); expect(o.state.lokk).toBe(false);
   });
   it('ledningen drar i vektskåla og gir et råd, og tallet er riktig igjen når den er koblet fra', () => {
-    const l = lagLab(); l.ta('vekt', 'v', -0.4, 0); l.ta('stromforsyning', 's', 0.3, 0); l.ta('elektrode', 'e', 0, 0.2, undefined, { stoff: 'C' }); const les = () => { l.w.step(3); return l.w.reading('v')!.verdi; };
+    const l = lagLab(); l.ta('vekt', 'v', -0.4, 0); l.ta('stromforsyning', 's', 0.3, 0); l.ta('elektrode', 'e', 0, 0.2, undefined, { state: { sub: 'C' } }); const les = () => { l.w.step(3); return l.w.reading('v')!.verdi!; };
     l.gjor({ a: 'plasser', id: 'e', i: 'v' }); const rett = les(); l.gjor({ a: 'koble', fra: 's', til: 'e', med: 'ledning', polFra: '+' });
     expect(les() - rett).toBeGreaterThan(3); expect(l.meldinger().join(' ')).toMatch(/Ledningen henger fortsatt/); l.gjor({ a: 'koble-fra', fra: 's', til: 'e' }); expect(les()).toBeCloseTo(rett, 1);
   });
   it('flate ting ligger på bredsiden, helt nede på benken', () => {
-    for (const [type, mer] of [['elektrode', { stoff: 'Cu' }], ['elektrode', { stoff: 'Zn', storrelse: 'plate' }], ['temperatursensor', {}], ['spatel', {}], ['phpapir', {}], ['tlcplate', {}], ['treflis', {}]] as const) {
+    for (const [type, mer] of [['elektrode', { state: { sub: 'Cu' } }], ['elektrode', { state: { sub: 'Zn' }, storrelse: 'plate' }], ['temperatursensor', {}], ['spatel', {}], ['phpapir', {}], ['tlcplate', {}], ['treflis', {}]] as const) {
       const l = lagLab(); l.ta(type, 'x', 0, 0, undefined, mer); const y = l.w.worldPose('x').pos[1]; expect(y, type).toBeGreaterThan(0); expect(y, type).toBeLessThan(0.012);
       const ut = l.w.verdenspunkt('x', [0, 0, 0.01]), P = l.w.worldPose('x').pos; expect(ut[1] - P[1], `${type} har forsiden opp`).toBeCloseTo(0.01, 3);
     }

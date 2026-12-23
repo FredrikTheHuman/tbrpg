@@ -76,6 +76,7 @@ describe('ordene', () => {
     expect(setninger('Henter laboratoriet', v({}), o).hoved).toBe('Henter laboratoriet. Dette kan ta opptil et minutt første gang.'); expect(setninger('Varmer opp skjermkortet', v({ tilstand: 'snart' }), o).hoved).toBe('Varmer opp skjermkortet. Snart klar.');
   });
   it('lover bare at neste gang går raskere når nettleseren husker, og skjermkortet er med', () => {
-    expect(setninger('x', v({}), o).ekstra).toBe('Første gang tar lengst. Neste gang går det raskere.'); expect(setninger('x', v({}), { ...o, husker: false }).ekstra).toBe(''); expect(setninger('x', v({}), { ...o, forste: false }).ekstra).toBe(''); expect(setninger('x', v({}), { ...o, programvare: true }).ekstra).toMatch(/ikke brukt skjermkortet/);
+    const n = v({ tilstand: 'teller', sekunder: 20 }); expect(setninger('x', n, o).ekstra).toBe('Første gang tar lengst. Neste gang går det raskere.'); expect(setninger('x', n, { ...o, husker: false }).ekstra).toBe(''); expect(setninger('x', n, { ...o, forste: false }).ekstra).toBe('');
+    expect(setninger('x', v({}), o).ekstra, 'står alt i hovedsetningen').toBe(''); expect(setninger('x', v({}), { ...o, programvare: true }).ekstra).toMatch(/ikke brukt skjermkortet/);
   });
 });

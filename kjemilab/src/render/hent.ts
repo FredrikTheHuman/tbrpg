@@ -6,6 +6,7 @@
  */
 import { DefaultLoadingManager, type DataTexture, type DataTextureLoaderTexData } from 'three';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
+import { filvekt } from '../ui/ventetid.ts';
 import { fraBase64, hentBuffer } from './base64.ts';
 import type { Lyskartsvar } from './exr-arbeider.ts';
 
@@ -25,14 +26,14 @@ export async function lastFra<T>(sti: string, last: (url: string) => Promise<T>)
 }
 
 /** Tråder som pakker ut lyskart. Tom liste når nettleseren ikke tillater dem; da pakkes kartene ut på hovedtråden. */
-let traader: { w: Worker; ute: number }[] | null = null, nr = 0; const venter = new Map<number, { ja: (d: DataTextureLoaderTexData) => void; nei: (e: unknown) => void; hos: Worker }>();
+let traader: { w: Worker; /** Arbeidet den har fått til nå. */ ute: number }[] | null = null, nr = 0; const venter = new Map<number, { ja: (d: DataTextureLoaderTexData) => void; nei: (e: unknown) => void; hos: Worker }>();
 function traad() {
   if (!traader) {
     traader = []; const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
     try {
       for (let i = 0; i < n; i++) {
         const w = new Worker(new URL('./exr-arbeider.ts', import.meta.url), { type: 'module' }), t = { w, ute: 0 };
-        w.onmessage = (e: MessageEvent<Lyskartsvar>) => { const v = venter.get(e.data.nr); if (!v) return; venter.delete(e.data.nr); t.ute--; e.data.data ? v.ja(e.data.data as DataTextureLoaderTexData) : v.nei(new Error(e.data.feil)); };
+        w.onmessage = (e: MessageEvent<Lyskartsvar>) => { const v = venter.get(e.data.nr); if (!v) return; venter.delete(e.data.nr); e.data.data ? v.ja(e.data.data as DataTextureLoaderTexData) : v.nei(new Error(e.data.feil)); };
         w.onerror = () => { traader = traader!.filter((x) => x !== t); for (const [k, v] of venter) if (v.hos === w) { venter.delete(k); v.nei(new Error('tråden kom ikke i gang')); } };
         traader.push(t);
       }
@@ -46,7 +47,7 @@ export async function lastLyskart(sti: string): Promise<DataTexture> {
   DefaultLoadingManager.itemStart(url);
   try {
     let d: DataTextureLoaderTexData | null = null;
-    if (t) try { t.ute++; d = await new Promise<DataTextureLoaderTexData>((ja, nei) => { const k = nr++; venter.set(k, { ja, nei, hos: t.w }); t.w.postMessage({ nr: k, url, pakket: PAKKET }); }); } catch { /* prøves på hovedtråden */ }
+    if (t) try { t.ute += filvekt(url); d = await new Promise<DataTextureLoaderTexData>((ja, nei) => { const k = nr++; venter.set(k, { ja, nei, hos: t.w }); t.w.postMessage({ nr: k, url, pakket: PAKKET }); }); } catch { /* prøves på hovedtråden */ }
     d ??= l.parse(await hentBuffer(url, PAKKET)); l.parse = () => d!; return l.createDataTexture(new ArrayBuffer(0));
   } finally { DefaultLoadingManager.itemEnd(url); }
 }

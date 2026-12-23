@@ -75,10 +75,10 @@ export class Forlop {
         taake(Math.round((12 + 34 * S) * (E ? 0.45 : 1)), v0 * 0.46, 0.045 + 0.13 * S, { liv: 4.2 + 3.6 * S, tett: 0.62 + 0.45 * S, stig: 0.1 + 0.1 * S, slag: 0, t: 0.09, brems: 3.2 }); this.rolig = 3.2 + 1.8 * S;
       } else if (!smell) taake(Math.round(14 * (E ? 0.5 : 1)), 0.7, 0.07, { liv: 2.4, tett: 0.4, stig: 0.2, t: 0.9 });
       if (u.brennendeBiter) brennende(u.brennendeBiter.antall, [0.2, Math.min(1.25, vid)], v0 * 0.85, 2.2 + 2 * S);
-      if (smell) {
+      if (smell && (alk || u.farge)) {
         this.kule = Lyspool.losne(new Ildkule()); this.kule.utloes({ radius: 0.022 + 0.13 * S, varighet: 0.14 + 0.2 * S, farge: [this.F.x * 1.2, this.F.y * 1.2, this.F.z * 1.2], sot: 0, styrke: 5, stig: 0.5 * S, fro: u.id }); this.kule.update(0.014); this.kuleT = 0.14 + 0.2 * S;
         this.blaff = { r: 0.006 + 0.03 * S, i: 2.4 + 9 * S, tid: 0.035 + 0.04 * S }; this.lydtegn.push({ t: 0, navn: S < 0.16 ? 'pop' : 'eksplosjon', styrke: S < 0.16 ? 0.8 : 0.35 + 0.5 * S });
-      } else this.lydtegn.push({ t: 0, navn: 'skvett', styrke: 0.4 + 0.5 * S });
+      } else { this.blaff.i = 0; this.lydtegn.push(smell ? { t: 0, navn: S < 0.16 ? 'pop' : 'eksplosjon', styrke: 0.3 + 0.4 * S } : { t: 0, navn: 'skvett', styrke: 0.4 + 0.5 * S }); } // bare trykk: ingen flamme
       if (vann && S > 0.2) this.lydtegn.push({ t: (2 * v0 * 0.55) / 9.81 + 0.05, navn: 'skvett', styrke: 0.25 + 0.6 * S });
     } else if (u.slag === 'sprut') {
       const N = (170 + 700 * S) * (E ? 0.45 : 1); for (const [t, a] of [[0, 0.45], [0.16, 0.3], [0.38, 0.25]]) straaler(Math.round(5 + 9 * S), (N * a) / (5 + 9 * S), 0.95 + 1.5 * S, { fra: t, til: t + 0.07, mm: [0.3, 2.3], spred: 0.16 });

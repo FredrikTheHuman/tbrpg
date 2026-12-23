@@ -9,7 +9,7 @@ import { utstyrsglass } from '../equipment-glass.ts';
 import { GLASS_LAG } from '../pipeline.ts';
 
 export interface Skaarvalg { styrke: number; /** Der trykket kom fra, i verden. */ senter: Vector3; plate?: Plate | null; enkel?: boolean; fro?: number; /** Sekunder fra uhellet til glasset ryker. */ forsink?: number }
-interface Bit { fra: number; til: number; c: Vector3; bane: Bane; akse: Vector3; om: number; slutt: Quaternion | null; q1: Quaternion }
+interface Bit { fra: number; til: number; c: Vector3; bane: Bane; akse: Vector3; om: number; slutt: Quaternion | null; q1: Quaternion; ro: boolean }
 
 const OPP = new Vector3(0, 1, 0), _p = new Vector3(), _q = new Quaternion(), _w = new Vector3();
 
@@ -48,7 +48,7 @@ export class Skaar {
       if (til <= fra) return; const c = new Vector3(); for (let i = fra; i < til; i++) c.add(_p.fromArray(L, i * 3)); c.multiplyScalar(1 / (til - fra)); for (let i = fra; i < til; i++) { L[i * 3] -= c.x; L[i * 3 + 1] -= c.y; L[i * 3 + 2] -= c.z; }
       const bane = new Bane([c.x, c.y, c.z], [fart.x, fart.y, fart.z], 0.25, v.plate ?? null, staar ? 0 : 2, 0.3), akse = new Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), q1 = new Quaternion().setFromAxisAngle(akse, om * bane.forste);
       let slutt: Quaternion | null = null; if (!staar && normal) { const n = normal.clone().applyQuaternion(q1); slutt = new Quaternion().setFromUnitVectors(n, n.y < 0 ? _w.set(0, -1, 0) : OPP).multiply(q1); }
-      this.bits.push({ fra, til, c, bane, akse, om, slutt, q1 });
+      this.bits.push({ fra, til, c, bane, akse, om, slutt, q1, ro: false });
     };
     const kast = (c: Vector3, nedre: number) => { // jo sterkere smell, jo mer rett ut fra der trykket kom
       const d = new Vector3().subVectors(c, v.senter), v0 = sterk ? 0.65 + 1.35 * S : 0.18 + 0.7 * S; d.y = d.y * 0.5 + 0.012; d.normalize(); const f = v0 * (0.35 + 0.95 * r()) * (1 - 0.45 * nedre);
@@ -93,14 +93,15 @@ export class Skaar {
     this.mesh.visible = tau >= 0; const T = tau - this.forsink; if (T >= this.slutt && this.ferdig) return; this.ferdig = tau >= this.slutt;
     const A = this.mesh.geometry.attributes, P = A.position.array as Float32Array, N = A.normal.array as Float32Array, { L, Nn } = this;
     for (const b of this.bits) {
-      const t = Math.max(0, T), t1 = b.bane.forste, B = b.bane.pos(t, _p);
+      const t = Math.max(0, T), t1 = b.bane.forste, B = b.bane.pos(t, _p), ro = t > b.bane.ro + 0.2; if (ro && b.ro) continue; b.ro = ro; // ligger alt der det skal
       if (t < t1 || !b.slutt) _q.setFromAxisAngle(b.akse, b.om * Math.min(t, t1)); else { const x = Math.min(1, (t - t1) / Math.max(0.09, (b.bane.ro - t1) * 0.85)); _q.slerpQuaternions(b.q1, b.slutt, x * x * (3 - 2 * x)); }
-      let lav = 1e9; const { x: qx, y: qy, z: qz, w: qw } = _q;
-      for (let i = b.fra * 3, e = b.til * 3; i < e; i += 3) for (let k = 0; k < 2; k++) {
-        const S = k ? Nn : L, D = k ? N : P, x = S[i], y = S[i + 1], z = S[i + 2], a = 2 * (qy * z - qz * y), c = 2 * (qz * x - qx * z), d = 2 * (qx * y - qy * x), yy = y + qw * c + qz * a - qx * d;
-        D[i] = x + qw * a + qy * d - qz * c; D[i + 1] = yy; D[i + 2] = z + qw * d + qx * c - qy * a; if (!k && yy < lav) lav = yy;
+      const fra = b.fra * 3, til = b.til * 3; if (ro && !b.bane.ligger) { for (let i = fra; i < til; i += 3) { P[i] = P[i + 2] = 0; P[i + 1] = -2; } continue; } // falt utenfor benken
+      const { x, y, z, w } = _q, a = 1 - 2 * (y * y + z * z), c = 2 * (x * y - w * z), d = 2 * (x * z + w * y), e = 2 * (x * y + w * z), f = 1 - 2 * (x * x + z * z), g = 2 * (y * z - w * x), h = 2 * (x * z - w * y), k = 2 * (y * z + w * x), l = 1 - 2 * (x * x + y * y), X = B.x, Z = B.z; let lav = 1e9;
+      for (let i = fra; i < til; i += 3) {
+        const u = L[i], v = L[i + 1], q = L[i + 2], n = Nn[i], m = Nn[i + 1], o = Nn[i + 2], yy = e * u + f * v + g * q; if (yy < lav) lav = yy;
+        P[i] = a * u + c * v + d * q + X; P[i + 1] = yy; P[i + 2] = h * u + k * v + l * q + Z; N[i] = a * n + c * m + d * o; N[i + 1] = e * n + f * m + g * o; N[i + 2] = h * n + k * m + l * o;
       }
-      const dy = b.bane.ligger || B.y > 0 ? Math.max(B.y, 0.0003 - lav) : B.y, borte = !b.bane.ligger && t > b.bane.ro + 0.2; for (let i = b.fra * 3, e = b.til * 3; i < e; i += 3) { P[i] = borte ? 0 : P[i] + B.x; P[i + 1] = borte ? -2 : P[i + 1] + dy; P[i + 2] = borte ? 0 : P[i + 2] + B.z; }
+      const dy = b.bane.ligger || B.y > 0 ? Math.max(B.y, 0.0003 - lav) : B.y; for (let i = fra + 1; i < til; i += 3) P[i] += dy;
     }
     A.position.needsUpdate = A.normal.needsUpdate = true;
   }

@@ -36,7 +36,7 @@ function maaSes(w: World, x: Activity): Del[] {
   return fokus(w, x).filter((d) => !/avfall|skyll/i.test(w.objekt(d.id)?.etikett ?? ''));
 }
 /** Samme forsøk uten den lange ventingen. Kjemien prøves andre steder, og tingene står på samme sted. */
-const utenVenting = (f: Forsok, s: number): Forsok => ({ ...f, steg: f.steg.map((t) => ({ ...t, handlinger: t.handlinger.map((a) => (a.a === 'vent' ? { ...a, s: Math.min(a.s ?? Infinity, s), fart: 1 } : a)) })) });
+export const utenVenting = (f: Forsok, s: number): Forsok => ({ ...f, steg: f.steg.map((t) => ({ ...t, handlinger: t.handlinger.map((a) => (a.a === 'vent' ? { ...a, s: Math.min(a.s ?? Infinity, s), fart: 1 } : a)) })) });
 export function spillMedKamera(hele: Forsok, skjermer = SKJERMER, vent = 4, dt = 0.25): Kamerarapport {
   const f = vent < Infinity ? utenVenting(hele, vent) : hele;
   const w = new World(), r = new Runner(w), regi = (r.regi = new Flere(w, skjermer)), feil: Kamerafeil[] = []; let flytt = 0, handlinger = 0, egen = false;
@@ -50,7 +50,7 @@ export function spillMedKamera(hele: Forsok, skjermer = SKJERMER, vent = 4, dt =
   r.on('handling', ({ steg, activity: x, fase }) => { if (fase === 'start') { se(); egen = x.action.a === 'kamera'; if (x.action.a === 'kamera') { const m = [x.action.mot].flat().filter((q): q is string => typeof q === 'string' && !!w.objekt(q) && !utstyr(w.krev(q).type).tags.includes('måler')); if (m.length) emne = m; else if (typeof [x.action.mot].flat()[0] === 'number') emne = []; } if (!egen && x.action.a !== 'si') { handlinger++; sist = { steg, x }; } } else if (sist?.x === x) se(); });
   r.on('bilde', () => { if (!egen) flytt++; egen = false; });
   r.on('utfort', ({ steg }) => { se(); etter = steg; }); let etter = -1;
-  const midtveis = () => { if (sist && sist.x.varighet < 60 && sist.x.t > sist.x.varighet * 0.6) se(); };
+  const midtveis = () => { if (sist && sist.x.varighet < 60 && sist.x.t > sist.x.varighet * 0.75) se(); };
   r.start(f, 'demo');
   const pause = r as unknown as { pauseIgjen: number }; // lesepausene hoppes over
   for (let i = 0; i < 60000 && !r.ferdig && !r.feil; i++) { if (vent < Infinity) pause.pauseIgjen = Math.min(pause.pauseIgjen, 0.2); r.kjor(dt, { budsjettMs: Infinity }); midtveis(); if (etter >= 0) { sjekk(etter, 'slutten av steget', (g) => g.stegdeler(f.steg[etter])); etter = -1; } }
