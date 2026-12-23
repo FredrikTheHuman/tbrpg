@@ -28,6 +28,12 @@ describe('det man ikke kan se, meldes ikke', () => {
     for (const q of ['50 mL 0,1 M jern(III)klorid', '50 mL 0,01 M jern(III)klorid', '50 mL 0,002 M jern(III)klorid']) expect(kar(q).ga(60).ev.filter((e) => /Fe\(OH\)3/.test(e.id)), q).toEqual([]);
     expect(kar('20 mL 0,1 M jern(III)klorid', '10 mL 1 M natriumhydroksid').ga(5).har('felling:Fe(OH)3')).toBe(true);
   });
+  it('et snev av hydroksid i kobberslam ser ingen, men det synes i klar væske, på en spiker og over sand', () => {
+    const felt = (k: Kar) => k.ev.filter((e) => /Cu\(OH\)2|Zn\(OH\)2/.test(e.id)).map((e) => e.id);
+    const slam = kar('25 mL 0,5 M kobbersulfat', '1,5 g sinkpulver').ga(90, { rør: 1 }); slam.til('30 mL 0,5 M kobbersulfat').ga(120, { rør: 1 }); expect(felt(slam)).toEqual([]);
+    for (const fast of ['0,01 g natriumklorid', '3 cm jerntråd', '3 g sand']) expect(felt(kar('50 mL 0,1 M kobbersulfat', fast).ga(5).til('3 mL 0,1 M natriumhydroksid').ga(5)), fast).toContain('felling:Cu(OH)2');
+    expect(kar('50 mL 0,2 M natriumtiosulfat', '2 g sand', '5 mL 2 M saltsyre').ga(60).har('tiosulfat-syre')).toBe(true);
+  });
   it('en hinne på et salt er ikke en løsning med farge', () => {
     expect(kar('1 g vannfritt kobbersulfat', '0,005 mL vann').ga(60).ev.filter((e) => /^(farge|kompleks|krystallisering|opplosning)/.test(e.id))).toEqual([]);
     expect(kar('1 g vannfritt kobbersulfat', '10 mL vann').ga(60).har('farge:blå')).toBe(true);
@@ -92,7 +98,9 @@ describe('fargen er den man ser, også når stivelse eller tiocyanat er med', ()
   it('i en jodklokke forsvinner det ingen farge før omslaget', () => {
     const k = kar('50 mL 0,1 M kaliumjodid', '10 mL 0,01 M natriumtiosulfat', '2 mL 1 % stivelse', '10 mL 1 M svovelsyre', '30 mL 0,1 M hydrogenperoksid').ga(8);
     expect(k.farge(3).lyshet).toBeGreaterThan(0.97); expect(redoks(k)).not.toMatch(/forsvinner|blekner/);
-    k.ga(60); expect(k.farge(3).lyshet).toBeLessThan(0.3);
+    expect(k.har('H2O2-jodid')).toBe(false); expect(k.har('redoks:H2O2/H2O|SO4-2/SO3-2')).toBe(false);
+    k.ga(60); expect(k.farge(3).lyshet).toBeLessThan(0.3); expect(meldt(k, 'H2O2-jodid')).toMatch(/Tiosulfatet er brukt opp.*blåsvart/);
+    const uten = kar('40 mL vann', '10 mL 0,1 M kaliumjodid', '1 mL 1 % stivelse', '5 mL 1 M svovelsyre', '10 mL 0,1 M hydrogenperoksid').ga(5); expect(meldt(uten, 'H2O2-jodid')).not.toMatch(/[Tt]iosulfat/);
   });
   it('jern(III) er rødt med tiocyanat og gult uten', () => {
     const k = (...q: string[]) => redoks(kar('10 mL 0,05 M jern(II)sulfat', '2 mL 1 M svovelsyre', ...q).ga(2).til('2 mL 3 % hydrogenperoksid').ga(5));

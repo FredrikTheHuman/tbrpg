@@ -14,7 +14,8 @@ const sulfitt = (x: RateCtx) => tot(x, 'aq:SO3-2') > 1e-6;
 /** Hva man ser av jodet, kommer an på om tiosulfat tar det underveis, og om det er stivelse der. */
 const jodklokke = (x: RateCtx) => {
   const st = finnes(x, 'aq:stivelse');
-  return x.n('aq:S2O3-2') > 1e-6 ? `Løsningen holder seg fargeløs så lenge det er tiosulfat igjen. Så ${st ? 'slår den om til blåsvart på et øyeblikk' : 'blir den gul og brun av jod'}.` : st ? 'Litt etter litt oksideres jodidet til jod, og stivelsen farges blåsvart.' : undefined;
+  if (x.n('aq:S2O3-2') > 1e-6) return null; // fargeløs så lenge det er tiosulfat igjen
+  return x.n('aq:S4O6-2') > 1e-6 ? `Tiosulfatet er brukt opp, og løsningen ${st ? 'slår om til blåsvart på et øyeblikk' : 'blir gul av jod'}.` : st ? 'Litt etter litt oksideres jodidet til jod, og stivelsen farges blåsvart.' : undefined;
 };
 const klokker: KineticReaction[] = [
   rx({
@@ -35,14 +36,14 @@ const klokker: KineticReaction[] = [
   rx({
     id: 'persulfat-jodid', navn: 'Peroksodisulfat og jodid (jodklokke)', type: ['redoks'], stoich: { 'aq:S2O8-2': -1, 'aq:I-': -2, 'aq:SO4-2': 2, 'aq:I2': 1 },
     rate: (x) => 6e-3 * x.V * tot(x, 'aq:S2O8-2') * tot(x, 'aq:I-') * x.arr(52) * (1 + 2e3 * (tot(x, 'aq:Cu+2') + tot(x, 'aq:Fe+2') + tot(x, 'aq:Fe+3'))),
-    observasjon: 'Litt etter litt oksideres jodidet til jod, og løsningen blir gul og så brun.', iakttas: jodklokke,
+    observasjon: 'Litt etter litt oksideres jodidet til jod, og løsningen blir gul.', iakttas: jodklokke,
     forklaring: 'Peroksodisulfat oksiderer jodid langsomt til jod. Så lenge det finnes tiosulfat, blir jodet straks redusert igjen. Når tiosulfatet er brukt opp, slår fargen om. Reaksjonen er av første orden i begge reaktantene, og Fe²⁺ eller Cu²⁺ katalyserer den.',
   }),
   rx({
     id: 'H2O2-jodid', navn: 'Hydrogenperoksid og jodid i syre (jodklokke)', type: ['redoks'], stoich: { 'aq:H2O2': -1, 'aq:I-': -2, 'aq:H+': -2, 'aq:I2': 1, H2O: 2 }, krever: ['aq:H2O2', 'aq:I-'],
     // Liebhafsky & Mohammad 1933: k = 0,0115 + 0,175[H⁺] L/(mol·s) ved 25 °C.
     rate: (x) => (br(x) ? 0 : (0.0115 + 0.175 * Math.min(cH(x), 2)) * x.V * x.c('aq:H2O2') * tot(x, 'aq:I-') * x.arr(56) * surt(x)),
-    observasjon: 'Litt etter litt oksideres jodidet til jod, og løsningen blir gul og så brun.', iakttas: jodklokke,
+    observasjon: 'Litt etter litt oksideres jodidet til jod, og løsningen blir gul.', iakttas: jodklokke,
     forklaring: 'Hydrogenperoksid oksiderer jodid til jod i et langsomt trinn. Tiosulfat fanger jodet til det er brukt opp. Tiden før fargeskiftet viser hvor fort det langsomme trinnet går.',
   }),
   rx({
