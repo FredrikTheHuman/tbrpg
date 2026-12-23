@@ -4,8 +4,9 @@
  */
 import { Mixture } from '../chem/mixture.ts';
 import type { Analysis, ChemEvent, MixEnv, MixtureState, VesselVisual } from '../chem/types.ts';
+import { faregasser } from '../chem/tekst.ts';
 import { startHandling, type Driver } from './actions.ts';
-import { erBeholder, hvile, klemmeRotY, profilAv, randvolum, standardStorrelse, tommasse, utstyr } from './catalog.ts';
+import { erBeholder, hvile, klemmeRotY, profilAv, randvolum, standardStorrelse, utstyr } from './catalog.ts';
 import { losKretser } from './circuits.ts';
 import { oppfylt } from './conditions.ts';
 import { flyttGass, tetthet } from './gasflow.ts';
@@ -15,6 +16,7 @@ import { avles, oppdaterInstrumenter } from './instruments.ts';
 import { ledigPlass } from './placement.ts';
 import { heightAt } from './profiles.ts';
 import { overvak } from './sikkerhet.ts';
+import { klargjorStrom } from './strom-komponenter.ts';
 import { draKraner, filtrer } from './transfer.ts';
 import type { Action, Activity, Avlesning, Cond, EquipmentId, Journal, LabObject, ObjId, Pose, SlotDef, SlotVerden, Tube, Vec3, WorldEvent } from './types.ts';
 
@@ -31,6 +33,8 @@ export interface Rt {
   env: Partial<MixEnv>;
   /** Effekt inn (W) og varmetap (W/K) regnet ut i heat.ts. */
   heatW: number; UA: number; flameT?: number;
+  /** Digelens ytre vegg, K. Porselen leder dårlig, så den henger etter innholdet. */
+  Tvegg?: number;
   /** Varme fra elektrisk strøm, W. */
   elW: number;
   /** Tid som ikke er regnet ennå, og når noe sist skjedde i blandingen. */
@@ -79,6 +83,8 @@ export class World {
   /** Spenningene i kretsen fra forrige løsning (startverdier for den neste). */
   kretsV = new Map<string, number>();
   kretsAcc = 0;
+  /** Regn kretsen på nytt ved neste tidssteg: noe er koblet om eller stilt på. */
+  kretsNa = false;
 
   readonly nyMix: (state?: Partial<MixtureState>) => Mixture;
   private rts = new Map<ObjId, Rt>();
@@ -166,7 +172,10 @@ export class World {
   /** Må kalles når innholdet er endret utenom step(). */
   endret(id: ObjId): void { const r = this.rt(id); r.anaT = -1; r.visT = -1; r.aktivTil = Math.max(r.aktivTil, this.t + 4); }
 
-  /** Typisk veilengde i cm gjennom væsken: diameteren midt i væskehøyden. Kyvetten er 1 cm. */
+  /**
+   * Typisk veilengde i cm gjennom væsken: diameteren midt i væskehøyden. Kyvetten er 1 cm. I skåler, urglass og digler ser man
+   * ned i et tynt lag, og lyset går ned til bunnen og opp igjen.
+   */
   lysvei(o: LabObject): number {
     const p = profilAv(o);
     if (!p) return 1;
@@ -175,7 +184,8 @@ export class World {
     const v = o.mix ? o.mix.volume : 0, h = heightAt(p.inner, v / 2);
     let r = 0.1;
     for (let i = 1; i < p.inner.length; i++) { const [r0, y0] = p.inner[i - 1], [r1, y1] = p.inner[i]; if (h <= y1) { r = y1 > y0 ? r0 + ((r1 - r0) * (h - y0)) / (y1 - y0) : r1; break; } }
-    return Math.max(0.2, 2 * r);
+    const flat = p.material === 'porselen' || p.height < 1.1 * Math.max(...p.outer.map((q) => q[0]));
+    return flat ? Math.max(0.1, Math.min(2 * r, 2 * (heightAt(p.inner, v) - p.inner[0][1]))) : Math.max(0.2, 2 * r);
   }
   /** Væskenivået over undersiden av beholderen, m. */
   niva(o: LabObject): number { const p = profilAv(o); return p && o.mix ? heightAt(p.inner, o.mix.volume) * 0.01 : 0; }
@@ -183,7 +193,7 @@ export class World {
 
   // -------------------------------------------------------------- stilling
 
-  readonly slotverden: SlotVerden = { pose: (id) => this.worldPose(id), objekt: (id) => this.objects.get(id) };
+  readonly slotverden: SlotVerden = { pose: (id) => this.worldPose(id), objekt: (id) => this.objects.get(id), barn: (id) => this.barn(id) };
   spor(o: LabObject): SlotDef | undefined { return o.parent && utstyr(this.krev(o.parent.id).type).slots.find((s) => s.id === o.parent!.slot); }
 
   /** Stilling uten animasjon og grep. */
@@ -194,6 +204,7 @@ export class World {
         const P = this.worldPose(f.id);
         const lokal = typeof s.pos === 'function' ? s.pos(f, o, this.slotverden) : s.pos, tilt = typeof s.tilt === 'function' ? s.tilt(f, o) : s.tilt ?? 0;
         // Det som står på bordet under en tut, står rett selv om tuten er skrå.
+        if (f.type === 'vekt') { const h = hvile(o), R = qMul(P.quat, qY(o.rotY)); return pose(add(add(P.pos, rot(P.quat, lokal)), add([0, h.loft, 0], rot(R, h.forskyv))), qMul(R, h.quat)); }
         const q = s.kind === 'under' ? qY(o.rotY) : qMul(P.quat, qMul(qY(o.rotY), qZ(tilt)));
         return pose(add(P.pos, rot(P.quat, lokal)), q);
       }
@@ -223,7 +234,7 @@ export class World {
     const sosken = this.barn(f.id, slot);
     let nr = 0; while (sosken.some((b) => b.state._nr === nr)) nr++;
     o.state._nr = nr;
-    if (utstyr(o.type).tags.includes('klemme')) o.rotY = klemmeRotY(o.type) + (nr % 2 && nr > 2 ? Math.PI : 0);
+    if (utstyr(o.type).tags.includes('klemme')) o.rotY = klemmeRotY(o.type) + (nr % 2 && nr > 2 ? Math.PI : 0) + (((o.state.sving as number) ?? 0) * Math.PI) / 180;
     else o.rotY = slot === 'i' || slot === 'bad' ? spredning(o, nr) : 0;
     o.parent = { id: f.id, slot };
     if (animert) this.rt(o.id).anim = { fra, t: 0, T: 0.7 };
@@ -234,7 +245,8 @@ export class World {
     const fra = this.worldPose(o.id), varI = o.parent?.slot;
     o.parent = undefined;
     delete o.state._nr;
-    if (varI === 'oppsamling') o.state.tett = true; // tommelen eller en glassplate holdes over åpningen
+    if (varI === 'oppsamling') { o.state.tett = true; delete o.state.over; } // tommelen eller en glassplate holdes over åpningen
+    if (o.state.krok) o.state.krok = false;
     const [x, z] = til ?? ledigPlass(this, o, [fra.pos[0], fra.pos[2]]);
     o.pos = [x, 0, z];
     o.rotY = 0;
@@ -250,7 +262,7 @@ export class World {
     const [x, z] = at ?? ledigPlass(this, o);
     o.pos = [x, 0, z];
     this.objects.set(id, o);
-    if (d.id === 'elektrode' && o.state.masse === undefined) o.state.masse = tommasse(o);
+    if (d.kategori === 'Elektrisitet' || d.id === 'elektrode') klargjorStrom(o, state);
     this.send({ type: 'objekt', hva: 'ny', obj: id });
     return o;
   }
@@ -281,6 +293,7 @@ export class World {
   kjemi(obj: ObjId, ev: ChemEvent): void {
     this.hendelser.set(ev.id, this.t);
     this.hendelser.set(`${obj}|${ev.id}`, this.t);
+    if (ev.kind === 'fare') for (const g of faregasser(ev.tekst)) this.hendelser.set(`meld:${obj}|gift:${g}`, this.t); // samme fare meldes ikke av gasstrømmen også
     const siste = this.journal.linjer.at(-1);
     if (!(siste && siste.obj === obj && siste.tekst === ev.tekst)) this.journal.linjer.push({ t: this.t, type: 'observasjon', tekst: ev.tekst, obj, ligning: ev.ligning, forklaring: ev.forklaring });
     this.send({ type: 'kjemi', obj, ev });
@@ -399,6 +412,7 @@ export class World {
       r.env = {
         Tamb: this.Tamb, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: r.stir, capacity: randvolum(o) / 1000,
         opening: lukk.apning, surface: r.env.surface ?? 10, tent: r.tentTil > this.t, lys: Math.max(r.lys, 0.15), flameT: r.flameT,
+        lufting: (r.mem.luftes ?? -1) > this.t ? 4 : undefined, // gassen veksles når glasset svinges i hånda
       };
       const res = mix.step(dt, r.env);
       flyttGass(this, o, res.gasOut, lukk, dt);

@@ -33,6 +33,12 @@ export function fargenavn(c: RGB): Farge {
 }
 export const stoffFarge = (s: Substance, fint: boolean): RGB => hexToLinear((fint && s.pulverfarge) || s.farge);
 
+const FAREGASS: [string, RegExp][] = [
+  ['NO2', /NO₂|N₂O₄|nitrogen(mon|di)?oksid/i], ['Cl2', /\bklor(gass)? er|giftig gass/i], ['SO2', /SO₂|svovel(di)?oksid/i], ['H2S', /H₂S|hydrogensulfid/i], ['Br2', /\bbrom /i], ['CO', /\bCO er|karbonmonoksid/i],
+];
+/** Hvilke giftige gasser en advarsel handler om, så den samme faren ikke meldes en gang per delreaksjon. */
+export const faregasser = (tekst: string): string[] => FAREGASS.filter(([, r]) => r.test(tekst)).map(([g]) => g);
+
 export const stor = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 const ref = (id: string): Ref => (id === 'H2O' ? 'H2O' : 'aq:' + id);

@@ -3,7 +3,7 @@
  *   ?scene=rekke|ref|farger|…  ?kun=begerglass  ?kam=nær|topp|under|x,y,z  ?mot=x,y,z  ?fov=20  ?kv=høy  ?frys=1
  * window.__steg(dt) stegger og tegner ett bilde (video).
  */
-import { DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, Mesh, MeshPhysicalMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, CylinderGeometry } from 'three';
+import { DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, Mesh, MeshPhysicalMaterial, PlaneGeometry, CapsuleGeometry, Group, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, CylinderGeometry } from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -81,6 +81,7 @@ if (navn === 'ref') {
   S(0, 0, 'kobbersulfat', [], { sub: 'CuSO4_5H2O', form: 'krystaller', farge: [0.02, 0.16, 0.6], gram: 10, volum: 6.5 });
   S(0.1, 0, 'magnesium', [{ volume: 60 }], { sub: 'Mg', form: 'band', farge: [0.7, 0.7, 0.72], metallisk: true, gram: 0.12, volum: 0.07 });
   S(0.2, 0, 'kobbertrad', [{ volume: 70, sigma: [0.35, 0.05, 0.02] }], { sub: 'Cu', form: 'trad', farge: [0.86, 0.38, 0.22], metallisk: true, gram: 3, volum: 0.34, belegg: { farge: [0.85, 0.85, 0.87], metallisk: true, dekning: 0.6, sub: 'Ag' } });
+  S(0.4, 0, 'strimmel', [{ volume: +(q.get('mL') ?? 55), sigma: CU }], { sub: 'Zn', form: 'strimmel', farge: [0.6, 0.62, 0.64], metallisk: true, gram: 1.3, volum: 0.18, belegg: { farge: [0.16, 0.07, 0.05], metallisk: false, dekning: 0.9, sub: 'Cu' } });
   S(0.3, 0, 'stalull', [], { sub: 'Fe', form: 'fiber', farge: [0.4, 0.39, 0.38], metallisk: true, gram: 1, volum: 0.13 });
 } else if (navn === 'fx') { // effektlaget sammen med glass: bobler i væsken, flamme bak og foran, damp over
   start = [0.0, 0.2, 0.7]; mot = [0, 0.07, 0]; if (!q.has('fov')) kamera.fov = 26;
@@ -90,6 +91,35 @@ if (navn === 'ref') {
     const fl = [-0.012, 0.075].map((x, i) => { const f = new F.Bunsenflamme(); f.object.position.set(x, 0.03, i ? 0.07 : -0.09); scene.add(f.object); return f; });
     const g = (dt: number) => { bo.update(dt, { rate: 6, kilde: 'koking', overflate: v.flate.y, sigma: CU }); da.update(dt); fl.forEach((f) => f.update(dt)); };
     v.update(ting[0].vis, 1 / 60); for (let i = 0; i < 90; i++) g(1 / 30); oppdaterFx = g;
+  }
+} else if (navn === 'skvulp') {
+  // ?hva=beger|kolbe|ror|olje|magnet|draape|kar. Bevegelsen følger simulert tid, så den kan filmes med __steg.
+  const { sving, rist, flytt, omslag } = await import('../src/render/vessel/bevegelse.ts'), hva = q.get('hva') ?? 'beger', gul: [number, number, number] = [0.004, 0.035, 0.42];
+  let tt = 0; if (!q.has('fov')) kamera.fov = 24;
+  if (hva === 'beger') {
+    start = [0.02, 0.17, 0.5]; mot = [0, 0.042, 0]; const v = sett('beger', P.beaker(250), -0.07, 0, kar([{ volume: tall('mL', 140), sigma: CU, n: 1.34 }]));
+    oppdaterFx = (dt) => { tt += dt; const p = tt < 1.6 ? flytt((tt - 0.3) / 0.43, 0.014) : flytt((tt - 2.9) / 0.4, 0.008); v.group.position.x = tt < 1.6 ? -0.07 + 0.14 * p.andel : 0.07 - 0.14 * p.andel; v.group.position.y = p.dy; v.group.rotation.z = 0.02 * Math.sin(tt * 9) * (p.dy > 0.001 ? 1 : 0); };
+  } else if (hva === 'kolbe') {
+    start = [0, 0.2, 0.5]; mot = [0, 0.06, 0]; const v = sett('kolbe', P.erlenmeyer(250), 0, 0, kar([{ volume: 90, sigma: [0.03, 0.42, 0.1] }]));
+    oppdaterFx = (dt) => { tt += dt; const h = sving(tt, omslag(tt, tall('varer', 3.2), 0.7, 0.35)); v.group.position.set(h.dx, h.dy, h.dz); v.group.rotation.set(h.rx, 0, h.rz); };
+  } else if (hva === 'ror') {
+    start = [0, 0.13, 0.36]; mot = [0, 0.072, 0]; if (!q.has('fov')) kamera.fov = 26;
+    const v = sett('ror', P.testTube(), 0, 0, kar([{ volume: 9, sigma: MN.map((x) => x * 0.35) as [number, number, number] }]));
+    oppdaterFx = (dt) => { tt += dt; const h = rist(tt, omslag(tt, tall('varer', 1.6), 0.25, 0.2)); v.group.position.set(h.dx, 0.012 + h.dy, h.dz); v.group.rotation.set(h.rx, 0, h.rz + 0.12); };
+  } else if (hva === 'olje') {
+    start = [0.01, 0.14, 0.48]; mot = [0, 0.042, 0]; const v = sett('olje', P.beaker(250), 0, 0, kar([{ volume: 90, sigma: [0.42, 0.05, 0.02] }, { volume: 80, fase: 'upolar', sigma: gul, n: 1.47, visk: tall('visk', 6) }]));
+    oppdaterFx = (dt) => { tt += dt; const s = omslag(tt, tall('varer', 1.8), 0.4, 0.25); v.group.position.x = 0.02 * s * Math.sin(2 * Math.PI * 1.35 * tt); v.group.rotation.z = -0.05 * s * Math.sin(2 * Math.PI * 1.35 * tt); };
+  } else if (hva === 'magnet') {
+    start = [0, 0.19, 0.46]; mot = [0, 0.045, 0]; const v = sett('magnet', P.beaker(250), 0, 0, kar([{ volume: 170, sigma: CU.map((x) => x * 0.5) as [number, number, number] }])), hv = new MeshPhysicalMaterial({ color: 0xf0f0ec, roughness: 0.4 });
+    const m = new Mesh(new CapsuleGeometry(0.0035, 0.018, 8, 20), hv); m.rotation.z = Math.PI / 2; const gr = new Group(); gr.add(m); gr.position.y = 0.0065; v.group.add(gr); v.innhold = true;
+    const maal = tall('rpm', 700); let rpm = 0; oppdaterFx = (dt) => { tt += dt; const mal = tt > 0.3 && tt < tall('varer', 6) ? maal : 0; rpm += (mal - rpm) * (1 - Math.exp(-dt / 0.6)); ting[0].vis.omroring = rpm / 900; gr.rotation.y -= (rpm / 60) * 2 * Math.PI * dt; };
+  } else if (hva === 'draape') {
+    start = [0, 0.17, 0.42]; mot = [0, 0.045, 0]; const F = await import('../src/render/effects/index.ts'), v = sett('draape', P.beaker(250), 0, 0, kar([{ volume: 150 }])), d = new F.Draaper(); scene.add(d.object);
+    d.vedTreff = (x, y, z, mL) => { const w = new Vector3(x, y, z); v.treff(w, mL, 1.35); if (mL > 0.01) v.addPlume(w, [0.85, 0.12, 0.45], 0.7); if (mL > 0.01) d.sprut(x, y, z, 3, 0.35); };
+    oppdaterFx = (dt) => { tt += dt; d.update(dt, { takt: tall('takt', 1.2), mL: 0.05, x: 0.004, y: 0.15, z: 0.002, maalY: v.flate.y }); };
+  } else {
+    start = [0, 0.26, 0.75]; mot = [0, 0.03, 0]; const v = sett('kar', P.trough(), 0, 0, kar([{ volume: 1600, sigma: [0.03, 0.006, 0.003] }]));
+    oppdaterFx = (dt) => { tt += dt; v.group.position.x = 0.05 * flytt((tt - 0.3) / 0.5, 0).andel; };
   }
 } else if (navn === 'effekt') {
   start = [0.0, 0.26, 0.85]; mot = [0, 0.055, 0]; if (!q.has('fov')) kamera.fov = 26;
@@ -135,9 +165,11 @@ for (const k of ['eksponering', 'korn', 'kontrast', 'metning', 'glod', 'vignett'
 pl.resize();
 
 let t = 0;
-const steg = (dt: number) => { t += dt; oppdaterRom(dt); oppdaterFx(dt); for (const x of ting) x.v.update(x.vis, dt); pl.render(dt); };
+const steg = (dt: number, tegn = true) => { t += dt; oppdaterRom(dt); oppdaterFx(dt); for (const x of ting) x.v.update(x.vis, dt); if (tegn) pl.render(dt); };
 Object.assign(window, { __steg: steg, __ting: ting, __pl: pl, __klar: false });
-for (let i = 0; i < tall('runder', 8); i++) steg(1 / 30);
+// ?t= hopper fram i tid uten å tegne
+for (let i = 0, n = Math.round(tall('t', 0) * 60); i < n; i++) steg(1 / 60, false);
+for (let i = 0; i < tall('runder', navn === 'skvulp' ? 1 : 8); i++) steg(1 / 60);
 /** Lineære verdier i bildet før tonekurven. */
 (window as unknown as { __les: unknown }).__les = (pt: [number, number][]) => pt.map(([x, y]) => { const b = new Uint16Array(4); pl.renderer.readRenderTargetPixels(pl.hdr, x, canvas.height - 1 - y, 1, 1, b); return [x, y, ...[0, 1, 2].map((i) => +DataUtils.fromHalfFloat(b[i]).toFixed(3))]; });
 (window as unknown as { __klar: boolean }).__klar = true;

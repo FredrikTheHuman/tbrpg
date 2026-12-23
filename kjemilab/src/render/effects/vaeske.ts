@@ -131,6 +131,8 @@ export class Draaper implements Effekt<DraapeParams> {
   readonly object: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   readonly p: DraapeParams = { takt: 0, mL: 0.05, x: 0, y: 0.2, z: 0, maalY: 0.05, sigma: [0.004, 0.0012, 0.0006], turbiditet: 0, spredfarge: [0.9, 0.9, 0.9] };
   vedTreff: ((x: number, y: number, z: number, mL: number) => void) | null = null;
+  /** Egen treffsjekk per dråpe (samme rom som posisjonen). true: dråpen er borte. */
+  kollisjon: ((x: number, y: number, z: number, r: number, vy: number) => boolean) | null = null;
   private readonly N = 40; private readonly d = new Float32Array(40 * 8).fill(0); // x y z vx vy vz r alder(-1 = ledig)
   private readonly a: InstancedBufferAttribute; private readonly b: InstancedBufferAttribute; private heng = 0; private r = slump(5);
   constructor() {
@@ -186,6 +188,7 @@ void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN);
     for (let i = 0; i < this.N; i++) {
       const o = i * 8; if (D[o + 7] < 0) continue;
       D[o + 7] += dt; D[o] += D[o + 3] * dt; D[o + 1] += D[o + 4] * dt - 0.5 * G * dt * dt; D[o + 2] += D[o + 5] * dt; D[o + 4] -= G * dt;
+      if (this.kollisjon?.(D[o], D[o + 1], D[o + 2], D[o + 6], D[o + 4])) { D[o + 7] = -1; continue; }
       if (D[o + 1] - D[o + 6] < p.maalY && D[o + 4] < 0) { const r = D[o + 6]; D[o + 7] = -1; this.vedTreff?.(D[o], p.maalY, D[o + 2], (4 / 3) * Math.PI * r ** 3 * 1e6); continue; }
       A.set([D[o], D[o + 1], D[o + 2], D[o + 6]], n * 4); B[n * 2] = 0; B[n * 2 + 1] = 0.16 * Math.exp(-D[o + 7] * 9) * Math.cos(D[o + 7] * 190); n++;
     }

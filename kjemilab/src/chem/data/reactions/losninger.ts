@@ -28,6 +28,7 @@ const klokker: KineticReaction[] = [
     rate: (x) => (br(x) ? 0 : (0.0115 + 0.175 * Math.min(cH(x), 2)) * x.V * x.c('aq:H2O2') * tot(x, 'aq:I-') * x.arr(56) * surt(x)),
     observasjon: 'Med tiosulfat og stivelse er løsningen fargeløs en stund, og slår så om til blåsvart på et øyeblikk.',
     forklaring: 'Hydrogenperoksid oksiderer jodid til jod i et langsomt trinn. Tiosulfat fanger jodet til det er brukt opp. Tiden før fargeskiftet viser hvor fort det langsomme trinnet går.',
+    iakttas: (x) => (x.n('aq:S2O3-2') > 1e-6 ? undefined : 'Litt av jodidet oksideres til jod, og løsningen blir gulbrun.'),
   }),
   rx({
     id: 'jodat-jodid', navn: 'Jodat og jodid i syre', type: ['redoks'], stoich: { 'aq:IO3-': -1, 'aq:I-': -5, 'aq:H+': -6, 'aq:I2': 3, H2O: 3 }, krever: ['aq:IO3-', 'aq:I-'],
@@ -72,7 +73,7 @@ const oksidanter: KineticReaction[] = [
     // Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, K = 4,5·10⁻⁴; med pKa(HClO) = 7,53 blir K = 7,5·10¹⁰ for reaksjonen slik den står.
     rate: (x) => (x.mem.klorvann ? 0 : klorTilbake(x)),
     observasjon: 'Blandingen blir gulgrønn og bruser, og det lukter sterkt av klor.', forklaring: 'Klorin inneholder både hypokloritt og klorid. I sur løsning synproporsjonerer de til giftig klorgass. Klorin må derfor aldri blandes med eddik, kalkfjerner eller andre sure rengjøringsmidler.',
-    effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.',
+    effekter: { lukt: 'klor', roeyk: { farge: '#c9d96a', styrke: 0.5 } }, fare: 'GIFTIG GASS. Bland aldri klorin med syre.', iakttas: (x) => (x.n('aq:Cl2') + x.n('g:Cl2') > 1e-7 ? undefined : null),
   }),
   // Samme likevekt når løsningen er klorvann: kloret som damper av, dannes på nytt. Det er ingen klorinulykke.
   rx({
@@ -84,6 +85,7 @@ const oksidanter: KineticReaction[] = [
     id: 'klor-vann', navn: 'Klor i vann', type: ['redoks'], stoich: { 'aq:Cl2': -1, H2O: -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, krever: ['aq:Cl2'],
     rate: (x) => { const r = motLikevekt(x, { 'aq:Cl2': -1, 'aq:ClO-': 1, 'aq:Cl-': 1, 'aq:H+': 2 }, 1.33e-11, 0.6); if (r > 0 && x.pH < 5 && x.n('aq:Cl2') > x.n('aq:ClO-') + x.n('aq:HClO')) x.mem.klorvann = 1; return r; },
     observasjon: 'Klorvann er svakt gulgrønt. Tilsettes lut, forsvinner fargen og klorlukten.', forklaring: 'Klor disproporsjonerer i vann til underklorsyrling og saltsyre. I basisk løsning går reaksjonen helt over, og vi får hypokloritt. Slik lages klorin.',
+    iakttas: (x) => (Math.max(x.c('aq:Cl2'), x.n('aq:ClO-') / Math.max(x.V, 1e-9)) > 1e-3 ? undefined : null),
   }),
   rx({
     id: 'klorin-ammoniakk', navn: 'Klorin og ammoniakk gir kloramin', type: ['redoks'], stoich: { 'aq:ClO-': -1, 'aq:NH3': -1, 'g:NH2Cl': 1, 'aq:OH-': 1 }, krever: ['aq:ClO-', 'aq:NH3'],
@@ -159,10 +161,11 @@ const luft: KineticReaction[] = [
     rate: (x) => {
       const offer = x.c('s:Zn') || x.c('s:Mg') ? 0.02 : 1, kobber = x.c('s:Cu') || x.c('s:C') ? 4 : 1;
       const salt = 1 + 3 * met(tot(x, 'aq:Cl-'), 0.1), sur = 1 + 4 * met(cH(x), 1e-3), base = 1 / (1 + Math.exp((x.pH - 10) / 0.4));
+      if (x.pH < 4) return 0; // i surere løsning går jernet i løsning som Fe²⁺
       return 0.25 * 2.2e-7 * x.area('Fe') * x.c('aq:O2') * salt * sur * base * offer * kobber * x.arr(40);
     },
     observasjon: 'Etter en tid får jernet brune flekker, og det legger seg rust på bunnen.', forklaring: 'Jern oksideres der metallet er mest utsatt, og oksygen reduseres et annet sted på overflaten. Elektronene går gjennom metallet, ionene gjennom vannet. Derfor ruster jern fortere i saltvann. Sink eller magnesium i kontakt med jernet oksideres i stedet og beskytter det.',
-    effekter: { paa: 'Fe', form: 'belegg' },
+    effekter: { paa: 'Fe', form: 'belegg' }, iakttas: (x) => (x.n('s:Fe(OH)3') > 1e-6 ? undefined : null),
   }),
   ...(['AgCl', 'AgBr', 'AgI'] as const).map((s, i) => rx({
     id: `lys-${s}`, navn: `${['Sølvklorid', 'Sølvbromid', 'Sølvjodid'][i]} mørkner i lys`, type: ['redoks', 'spalting'], stoich: { ['s:' + s]: -2, 's:Ag': 2, [['aq:Cl2', 'aq:Br2', 'aq:I2'][i]]: 1 },
@@ -198,7 +201,7 @@ const kamelon: KineticReaction[] = [
 const salter: KineticReaction[] = [
   ...([['NH4Cl', 'ammoniumklorid', 'aq:Cl-'], ['NH4SCN', 'ammoniumtiocyanat', 'aq:SCN-'], ['NH4NO3', 'ammoniumnitrat', 'aq:NO3-']] as const).map(([s, n, a]) => rx({
     id: `Ba(OH)2-${s}`, navn: `Bariumhydroksid og ${n}`, type: ['syre-base'], stoich: { 's:Ba(OH)2_8H2O': -1, ['s:' + s]: -2, 'aq:Ba+2': 1, [a]: 2, 'aq:NH3': 2, H2O: 10 },
-    rate: (x) => 0.04 * (0.15 + x.stir) * Math.min(x.n('s:Ba(OH)2_8H2O'), x.n('s:' + s) / 2),
+    rate: (x) => 0.009 * (0.004 + x.stir) * Math.min(x.n('s:Ba(OH)2_8H2O'), x.n('s:' + s) / 2),
     observasjon: 'De to tørre, hvite stoffene blir til en våt grøt når de røres sammen. Det lukter ammoniakk, og begeret blir så kaldt at det fryser fast til en våt trekloss.',
     forklaring: 'Reaksjonen er endoterm, men går av seg selv fordi entropien øker kraftig: tre faste formelenheter blir til mange frie ioner og molekyler.', effekter: { lukt: 'ammoniakk' }, fare: 'Bariumsalter er giftige.',
   })),

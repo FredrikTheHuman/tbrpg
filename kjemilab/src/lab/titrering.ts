@@ -28,6 +28,8 @@ interface Prove { kolbe: Mixture; byr: Mixture; V: number }
 class Endepunktsok {
   funnet: number | null = null;
   ferdig = false;
+  /** Minste tilsetning som trengtes: 0,01 mL, eller 0,002 mL (en del av en dråpe, skylt ned med vann) når vinduet er svært smalt. */
+  minst = 0.01;
   private n: Prove;
   private forrige: Prove;
   private steg = 1;
@@ -56,8 +58,9 @@ class Endepunktsok {
       for (let k = 0; ok && k < 6; k++) { p.kolbe.step(2.5, env); ok = this.sjekk(p); }
       const s = side(maling(this.w, this.c, this.o, p.kolbe)), hoppet = !ok && s !== 0 && this.sisteSide !== 0 && s !== this.sisteSide;
       if (ok || hoppet) {
-        if (this.steg <= 0.0101) { this.funnet = ok ? p.V : this.forrige.V + v / 2; this.ferdig = true; return; }
-        this.n = this.kopi(this.forrige); this.steg = this.steg > 0.5 ? 0.1 : 0.01; // finere fra forrige trygge punkt
+        // Hoppes vinduet over selv med den minste tilsetningen, er endepunktet det første punktet på den andre siden.
+        if (ok ? this.steg <= 0.0101 : this.steg <= 0.0021) { this.funnet = p.V; this.minst = Math.min(0.01, this.steg); this.ferdig = true; return; }
+        this.n = this.kopi(this.forrige); this.steg = this.steg > 0.5 ? 0.1 : this.steg > 0.05 ? 0.01 : 0.002; // finere fra forrige trygge punkt
       } else if (s !== 0) this.sisteSide = s;
     }
   }
@@ -79,6 +82,8 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
   const kanProve = objekter.every((id) => id === k.id);
   const sok = kanProve ? new Endepunktsok(w, a.til, k, b, maks) : null;
   const magnet = () => w.rt(k.id).ror > 0;
+  const sidenNa = () => side(maling(w, a.til, k, k.mix));
+  let sisteSide = sidenNa(), passert = false;
   let sistDrape = 0, holdt = 0, sistLogg = 0, etter = 0;
   act.data = { fase: 'raskt', mL: 0, endepunkt: null, kolbe: k.id };
   b.state.auto = true; // kranen styres herfra, ikke av draKraner
@@ -92,7 +97,10 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
     d.mL = V;
     const mal = sok ? (sok.funnet ?? sok.trygt) : V + 0.6, igjen = mal - V;
 
-    if (oppfylt(w, a.til) && (!sok || (sok.ferdig && (sok.funnet === null || igjen < 0.06)))) {
+    // Omslaget kan være passert uten at fargen var innom vinduet. Da er denne dråpen endepunktet.
+    const s = sidenNa();
+    if (s !== 0) { if (sisteSide !== 0 && s !== sisteSide) passert = true; if (!passert) sisteSide = s; else if (s === sisteSide) passert = false; }
+    if ((oppfylt(w, a.til) || (passert && kanProve)) && (!sok || (sok.ferdig && (sok.funnet === null || igjen < 0.06)))) {
       settKran(b, 0); r.strom = 0; d.fase = 'venter';
       holdt += dt;
       if (holdt < 2.5) return false;
@@ -118,7 +126,7 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
     sistDrape = w.t;
     if (sok && igjen < 0.004) { etter += 0.01; if (etter > 0.6) { settKran(b, 0); throw new Avbrudd(`Tilsatte ${tall(V, 2)} mL. Omslaget var ikke tydelig nok til å stoppe på.`); } }
     // Siste brøkdel av en dråpe skylles av spissen med litt vann i virkeligheten.
-    slipp(w, b, sok ? Math.max(0.01, Math.min(DRAPE, igjen)) : DRAPE);
+    slipp(w, b, sok ? Math.max(sok.minst, Math.min(DRAPE, igjen)) : DRAPE);
     r.drypp++; w.lyd('drypp', b.id, 0.4); w.loggNa(); sistLogg = V;
     return false;
   }, slutt: () => { b.state.auto = false; b.state.kran = 0; } };

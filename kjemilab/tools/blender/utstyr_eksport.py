@@ -4,10 +4,10 @@ import math
 import os
 import struct
 import numpy as np
-from utstyr_felles import A, Geo, samle, hjornenormaler, til_blender, loft, rekt
+from utstyr_felles import A, Geo, KOPIER, samle, hjornenormaler, til_blender, loft, rekt
 from utstyr_materialer import MATERIALER, UV_SKALA
 
-UTEN_AO = ('el', 'glass', 'merke', 'sprit', 'kapillar', 'emalje', 'elektrolytt', 'gele', 'vaeske', 'ldpe', 'polykarbonat', 'merkestrek', 'merkeblaa', 'merkegul', 'smeltevoks', 'pulver', 'slip', 'lcd', 'led', 'lys', 'vindu')
+UTEN_AO = ('el', 'glass', 'merke', 'sprit', 'kapillar', 'emalje', 'elektrolytt', 'gele', 'vaeske', 'ldpe', 'polykarbonat', 'merkestrek', 'merkeblaa', 'merkegul', 'smeltevoks', 'pulver', 'slip', 'lcd', 'led', 'lys', 'vindu', 'ledlinse', 'sotglass')
 
 
 def uten_ao(mat):
@@ -18,8 +18,8 @@ def uten_ao(mat):
 
 def bygg(modeller):
     """Modell → liste av noder med ferdige hjørnedata per materiale. Returnerer {modell: {...}}."""
-    ut = {}
-    for m in modeller:
+    ut, felles = {}, {}
+    def noder_av(m):
         noder = []
         for navn, nd in m.noder.items():
             prim = {}
@@ -29,8 +29,15 @@ def bygg(modeller):
             for mat, gs in prim.items():
                 n = [hjornenormaler(g) for g in gs]; g = samle(gs)
                 pr.append(dict(mat=mat, g=g, n=np.concatenate(n)))
-            noder.append(dict(navn=navn, pivot=nd['pivot'], akse=nd['akse'], ekstra=nd['ekstra'], prim=pr))
-        P = [p['g'].v for nd in noder for p in nd['prim']]
+            noder.append(dict(navn=navn, pivot=nd['pivot'], akse=nd['akse'], ekstra=nd['ekstra'], prim=pr, pos=A(0, 0, 0)))
+        return noder
+    for m in modeller:
+        noder = noder_av(m)
+        for i, (nokkel, pos, vert) in enumerate(m.kopier):
+            if nokkel not in felles:
+                felles[nokkel] = noder_av(KOPIER[nokkel])[0]['prim']
+            noder.append(dict(navn=f'{vert}+{i}', pivot=A(0, 0, 0), akse=None, ekstra=dict(flett=vert), prim=felles[nokkel], pos=pos, kopi=nokkel))
+        P = [p['g'].v + nd['pos'] for nd in noder for p in nd['prim']]
         P = np.concatenate(P) if P else np.zeros((1, 3))
         ut[m.navn] = dict(m=m, noder=noder, lo=P.min(0), hi=P.max(0))
     return ut
@@ -44,7 +51,10 @@ def pakk(b, S=2048, luft=2, kont_marg=70, kont_px=3.2):
     for navn, d in b.items():
         for nd in d['noder']:
             for p in nd['prim']:
-                g = p['g']; p['u1'] = np.zeros_like(g.uv1)
+                g = p['g']
+                if 'u1' in p:
+                    continue
+                p['u1'] = np.zeros_like(g.uv1)
                 if uten_ao(p['mat']):
                     continue
                 for i in np.unique(g.isl):
@@ -122,21 +132,37 @@ def bak_ao(b, sti, S=2048, spp=96, avstand=0.14):
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = spp
     sc.cycles.use_denoising = False
     w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = avstand * 1000 / 1000
-    V, F, U = [], [], []; k = 0
-    for j, d in enumerate(b.values()):
-        off = A((j % 8) * 1.6, (j // 8) * 1.6 + 1, 0) * 1000  # blender-xy-forskyvning i mm
-        def inn(v, f, u):
-            nonlocal k
-            V.append(np.stack([v[:, 0] + off[0], -v[:, 2] + off[1], v[:, 1]], 1)); k0 = k; k += len(v)
-            for q, t in zip(f, u):
-                n = 3 if q[3] < 0 else 4
-                F.append([int(i) + k0 for i in q[:n]]); U.append(t[:n])
+    V, F, U = [], [], []; k = j = 0; HJ = 1 - 2 / S  # hjørnet av atlaset er alltid hvitt: dit går flater som bare skal skygge
+    def plass():
+        nonlocal j
+        j += 1; return A(((j - 1) % 12) * 1.6, ((j - 1) // 12) * 1.6 + 1, 0) * 1000  # blender-xy-forskyvning i mm
+    def inn(off, v, f, u=None):
+        nonlocal k
+        V.append(np.stack([v[:, 0] + off[0], -v[:, 2] + off[1], v[:, 1]], 1)); k0 = k; k += len(v)
+        for i_, q in enumerate(f):
+            n = 3 if q[3] < 0 else 4
+            F.append([int(i) + k0 for i in q[:n]]); U.append(np.full((n, 2), HJ) if u is None else u[i_][:n])
+    def noder(off, nd, bake=True):
+        for p in nd['prim']:
+            if not uten_ao(p['mat']):
+                inn(off, p['g'].v + nd['pos'], p['g'].f, p['u1'] if bake else None)
+    sett = set()
+    for d in b.values():
+        off = plass(); fri = [nd for nd in d['noder'] if nd['ekstra'].get('bak')]; fast = [nd for nd in d['noder'] if not nd['ekstra'].get('bak')]
+        for nd in fast:
+            noder(off, nd, not nd.get('kopi'))
+        # Delte deler bakes for seg selv. Varianter bakes med sokkelen rundt, bevegelige deler helt fritt.
         for nd in d['noder']:
-            for p in nd['prim']:
-                if not uten_ao(p['mat']):
-                    inn(p['g'].v, p['g'].f, p['u1'])
+            if nd.get('kopi') and nd['kopi'] not in sett:
+                sett.add(nd['kopi']); noder(plass(), nd)
+        for nd in fri:
+            o = plass(); noder(o, nd)
+            if nd['ekstra']['bak'] == 'variant':
+                for q in fast:
+                    if q['navn'].startswith('kropp'):
+                        noder(o, q, False)
         if 'kont' in d:
-            v, u = kontaktgeo(d); inn(np.array(v, float), np.array([[0, 1, 2, 3]]), np.array([u]))
+            v, u = kontaktgeo(d); inn(off, np.array(v, float), np.array([[0, 1, 2, 3]]), np.array([u]))
     me = bpy.data.meshes.new('ao'); me.from_pydata((np.concatenate(V) / 1000).tolist(), [], F)
     l = me.uv_layers.new(name='u'); l.data.foreach_set('uv', np.concatenate(U).astype(np.float32).ravel())
     ob = bpy.data.objects.new('ao', me); sc.collection.objects.link(ob)
@@ -184,7 +210,7 @@ def rl(x, n=6):
 def skriv_glb(b, sti):
     J = dict(asset=dict(version='2.0', generator='kjemilab utstyr.py'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'],
              scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], buffers=[])
-    buf = bytearray(); matidx = {}; tot = [0, 0]; per = {}
+    buf = bytearray(); matidx = {}; kopimesh = {}; tot = [0, 0]; per = {}
     def syn(data, maal, stride=None):
         while len(buf) % 4:
             buf.append(0)
@@ -206,7 +232,9 @@ def skriv_glb(b, sti):
     for navn, d in b.items():
         barn = []; ntri = 0
         for nd in d['noder']:
-            pr = []
+            pr = []; ex = {'del': nd['navn'], **{q: x for q, x in nd['ekstra'].items() if q != 'bak'}}
+            if nd.get('kopi') in kopimesh:
+                barn.append(node(name=f"{navn}/{nd['navn']}", mesh=kopimesh[nd['kopi']], translation=rl(nd['pos'] / 1000), extras=ex)); continue
             for p in nd['prim']:
                 g = p['g']; v = (g.v - nd['pivot']) / 1000; folie = p['mat'] in d['m'].folier
                 fi, ki = np.nonzero(g.f >= 0)
@@ -237,10 +265,12 @@ def skriv_glb(b, sti):
                 tot[0] += len(T); tot[1] += n; ntri += len(T)
             if not pr:
                 continue
-            J['meshes'].append(dict(name=f"{navn}/{nd['navn']}", primitives=pr)); ex = dict(del_=nd['navn'], **nd['ekstra']); ex['del'] = ex.pop('del_')
+            J['meshes'].append(dict(name=nd.get('kopi') or f"{navn}/{nd['navn']}", primitives=pr))
+            if nd.get('kopi'):
+                kopimesh[nd['kopi']] = len(J['meshes']) - 1
             if nd['akse'] is not None:
                 ex['akse'] = list(nd['akse'])
-            barn.append(node(name=f"{navn}/{nd['navn']}", mesh=len(J['meshes']) - 1, translation=rl(nd['pivot'] / 1000), extras=ex))
+            barn.append(node(name=f"{navn}/{nd['navn']}", mesh=len(J['meshes']) - 1, translation=rl((nd['pivot'] + nd['pos']) / 1000), extras=ex))
         for an, (pos, dr) in d['m'].ankere.items():
             barn.append(node(name=f'{navn}.{an}', translation=rl(pos / 1000), rotation=kvat(dr), extras=dict(anker=an)))
         ex = dict(modell=navn, folier=d['m'].folier, ligger=d['m'].ligger, lo=rl(d['lo'] / 1000, 4), hi=rl(d['hi'] / 1000, 4))
@@ -258,26 +288,25 @@ def skriv_glb(b, sti):
     print('  ' + ', '.join(f'{k} {v}' for k, v in sorted(per.items(), key=lambda t: -t[1])[:24]))
 
 
-def skriv_ankere(b, sti):
+def skriv_ankere(filer, mappe):
+    """filer = {glb-navn uten endelse: {modell: data}}. anchors.ts har alt; strømlæretabellene ligger i anchors-strom.ts og flettes inn."""
     def v(p):
         return '[' + ', '.join(f'{round(float(x), 5):g}' for x in p) + ']'
-    L = ['// Generert av tools/blender/utstyr.py. Ikke rediger for hånd.',
-         "import type { Vec3 } from './types.ts';", '',
-         '/** Ankerpunkter i meter, lokalt for modellen (underside i y = 0, front mot +z). */',
-         'export const ANCHORS: Record<string, Record<string, Vec3>> = {']
-    for n, d in b.items():
-        L.append(f"  '{n}': {{ " + ', '.join(f"'{a}': {v(p / 1000)}" for a, (p, _) in d['m'].ankere.items()) + ' },')
-    L += ['};', '', '/** Retning ut fra ankeret (enhetsvektor): slangestuss, flamme, spiss, slip … */',
-          'export const ANCHOR_DIRS: Record<string, Record<string, Vec3>> = {']
-    for n, d in b.items():
-        L.append(f"  '{n}': {{ " + ', '.join(f"'{a}': {v(r)}" for a, (_, r) in d['m'].ankere.items()) + ' },')
-    L += ['};', '', 'export interface ModellInfo {', '  /** Ytterste hjørner i meter. */', '  min: Vec3; max: Vec3;',
-          '  /** Lange ting modelleres stående med spissen i y = 0, men skal ligge når de ligger løst på benken. */', '  ligger?: boolean;', '}',
-          'export const MODELL_INFO: Record<string, ModellInfo> = {']
-    for n, d in b.items():
-        L.append(f"  '{n}': {{ min: {v(d['lo'] / 1000)}, max: {v(d['hi'] / 1000)}{', ligger: true' if d['m'].ligger else ''} }},")
-    L += ['};', '']
-    open(sti, 'w').write('\n'.join(L))
+    def tabeller(fil, end):
+        b = filer[fil].items(); inn = '' if end else True
+        L = ['/** Ankerpunkter i meter, lokalt for modellen (underside i y = 0, front mot +z). */', f'export const ANCHORS{end}: Record<string, Record<string, Vec3>> = {{']
+        L += [f"  '{n}': {{ " + ', '.join(f"'{a}': {v(p / 1000)}" for a, (p, _) in d['m'].ankere.items()) + ' },' for n, d in b] + (['  ...ANCHORS_STROM,'] if inn else [])
+        L += ['};', '', '/** Retning ut fra ankeret (enhetsvektor): slangestuss, flamme, spiss, slip … */', f'export const ANCHOR_DIRS{end}: Record<string, Record<string, Vec3>> = {{']
+        L += [f"  '{n}': {{ " + ', '.join(f"'{a}': {v(r)}" for a, (_, r) in d['m'].ankere.items()) + ' },' for n, d in b] + (['  ...ANCHOR_DIRS_STROM,'] if inn else []) + ['};', '']
+        info = [f"  '{n}': {{ min: {v(d['lo'] / 1000)}, max: {v(d['hi'] / 1000)}{', ligger: true' if d['m'].ligger else ''}{f", fil: '{fil}'" if end else ''} }}," for n, d in b] + (['  ...MODELL_INFO_STROM,'] if inn else [])
+        return L, [f'export const MODELL_INFO{end}: Record<string, ModellInfo> = {{'] + info + ['};', '']
+    topp = '// Generert av tools/blender/utstyr.py. Ikke rediger for hånd.'
+    L, I = tabeller('utstyr', '')
+    open(f'{mappe}/anchors.ts', 'w').write('\n'.join([topp, "import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-strom.ts';", "import type { Vec3 } from './types.ts';", ''] + L + [
+        'export interface ModellInfo {', '  /** Ytterste hjørner i meter. */', '  min: Vec3; max: Vec3;', '  /** Lange ting modelleres stående med spissen i y = 0, men skal ligge når de ligger løst på benken. */', '  ligger?: boolean;',
+        '  /** GLB-en modellen ligger i når det ikke er utstyr.glb. Lastes først når den trengs. */', '  fil?: string;', '}'] + I))
+    L, I = tabeller('utstyr-strom', '_STROM')
+    open(f'{mappe}/anchors-strom.ts', 'w').write('\n'.join([topp, "import type { ModellInfo } from './anchors.ts';", "import type { Vec3 } from './types.ts';", ''] + L + I))
 
 
 # ------------------------------------------------------------------ Cycles-referanse
@@ -299,7 +328,7 @@ def referanse(d, ut, hdr, az=28, el=16, avst=None, spp=64, w=640, h=480, fov=26,
         return mt
     for nd in d['noder']:
         for p in nd['prim']:
-            ob = til_blender(p['g'], p['mat'], p['n'], 0.001); ob.data.materials.append(lag(p['mat']))
+            ob = til_blender(p['g'], p['mat'], p['n'], 0.001); ob.location = (nd['pos'][0] / 1000, -nd['pos'][2] / 1000, nd['pos'][1] / 1000); ob.data.materials.append(lag(p['mat']))
     pl = Geo([(-3000, 0, -3000), (-3000, 0, 3000), (3000, 0, 3000), (3000, 0, -3000)], [[0, 1, 2, 3]], np.zeros((1, 4, 2)), np.zeros((1, 4, 2)), [0])
     ob = til_blender(pl, 'benk', None, 0.001); mt = bpy.data.materials.new('benk'); mt.use_nodes = True
     mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.42, 0.42, 0.41, 1); mt.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4; ob.data.materials.append(mt)

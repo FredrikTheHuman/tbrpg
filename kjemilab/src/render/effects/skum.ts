@@ -3,23 +3,45 @@ import { Box3, BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Mesh, M
 import { fxUniforms, klem, mot, mykt, Profil, rgb, slump, v3, type Effekt, type Rgb } from './felles.ts';
 import { heightAt, volumeAt, type P2 } from '../../lab/profiles.ts';
 
-/** Matt, hvitt skum med bobleceller. Lyset siver inn i overflaten, så skyggesiden blir aldri helt mørk. */
+/**
+ * Skum av bobler i tre størrelser, tett i tett, hver med hinne og mørkere skille mot naboen. De som blir mindre
+ * enn et par piksler tones ut, så skummet har synlig struktur på alle avstander uten å flimre. Lyset spres inne i skummet og
+ * kommer ut igjen i nærheten, og ytterst mot kanten er det bare tynne hinner å se tvers gjennom.
+ */
 function skummateriale(u: Record<string, IUniform>) {
-  const m = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, vertexColors: true });
+  const m = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, vertexColors: true, alphaToCoverage: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { uStoy: fxUniforms().uStoy });
+    const f = fxUniforms(); Object.assign(s.uniforms, u, { uStoy: f.uStoy, uMiljoS: f.uMiljo, uHarMiljoS: f.uHarMiljo, uMiljoStyrkeS: f.uMiljoStyrke, uMiljoLodS: f.uMiljoLod });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSk=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler3D; uniform sampler3D uStoy; uniform float uCelle,uFlyt; uniform vec3 uSkumF; varying vec3 vSk;
-/* bobler i to størrelser: runde kuler tett i tett, med mørke skiller */
-float skumH(vec3 p){ p.y-=uFlyt; vec3 v=(texture(uStoy,p*31.).rgb-.5)*.0016; vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*(p+v)*uCelle; q+=(texture(uStoy,q*.13).rgb-.5)*.5; float a=texture(uStoy,q).a, b=texture(uStoy,q.zxy*2.17+.31).a, st=smoothstep(.35,.65,texture(uStoy,p*23.).r);
-  return mix((1.-b*b)*.62,1.-a*a,st); }`)
+uniform sampler2D uMiljoS; uniform float uHarMiljoS,uMiljoStyrkeS,uMiljoLodS;
+const mat3 SKM=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
+vec3 sVekt; float sHul,sGlans;
+vec3 rnd3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+/* Bobleceller: retning ut fra nærmeste senter (xyz) og avstand til skillet mot naboboblen (w). id er tilfeldig for boblen. */
+vec4 boble(vec3 q,out float id){ q-=.5; vec3 b=floor(q),f=q-b,r=vec3(0.); float d1=9.,d2=9.; id=0.;
+  for(int i=0;i<8;i++){ vec3 o=vec3(i&1,(i>>1)&1,i>>2),h=rnd3(b+o+64.),e=f-o-(h-.5)*.62; float d=length(e)-.16*h.y; if(d<d1){ d2=d1; d1=d; r=e; id=h.z; } else d2=min(d2,d); }
+  return vec4(r,d2-d1); }
+vec3 skumLys(vec3 d){ return uHarMiljoS>.5?textureLod(uMiljoS,vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.14159265+.5),6.5+uMiljoLodS).rgb*uMiljoStyrkeS:vec3(.4); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float sf=length(fwidth(vSk))*uCelle, sk0=smoothstep(.34,.07,sf); float sh=skumH(vSk);
-diffuseColor.rgb*=uSkumF*mix(1.,.84+.16*smoothstep(.25,.85,sh),sk0);`)
+float sPx=length(fwidth(vSk))*uCelle; sVekt=vec3(smoothstep(.50,.14,sPx),smoothstep(1.2,.35,sPx),smoothstep(2.6,.9,sPx));
+vec3 sQ=vSk; sQ.y-=uFlyt; sQ=SKM*(sQ+(texture(uStoy,sQ*31.).rgb-.5)*.0016)*uCelle; vec3 sG=vec3(0.); float sId,sTone=1.; sHul=0.; sGlans=0.;
+/* fine bobler overalt, mellomstore i flekker, og noen få store ytterst: der ser man gjennom hinnen og inn i skummet */
+{ vec4 c=boble(sQ*1.7,sId); float w=sVekt.x*mix(.22,1.,smoothstep(.36,.64,texture(uStoy,sQ*.045).g*.6+texture(uStoy,sQ*.16).r*.4)); sG+=c.xyz*.55*w; sTone*=1.-(.24*(1.-smoothstep(.0,.2,c.w))+.10*(sId-.5))*w; }
+for(int k=0;k<2;k++){ vec4 c=boble(k==0?sQ.zxy*.72+7.3:sQ.yzx*.30+3.1,sId); float R=mix(.24,.44,fract(sId*17.3)),l=length(c.xyz)/R,w=(k==0?sVekt.y*step(.62,sId):sVekt.z*step(.80,sId))*smoothstep(0.,.05,c.w),i=smoothstep(1.,.90,l)*w,kant=smoothstep(.62,.97,l);
+  sTone*=1.-.16*w*smoothstep(1.25,1.,l)*(1.-i); sG=mix(sG,c.xyz/R*mix(.35,.8,kant),i); sTone=mix(sTone,mix(k==0?.90:.84,1.03,kant),i); sGlans=max(sGlans*(1.-i),i*(k==0?.7:1.)); if(k==1) sHul=i*(1.-kant); }
+diffuseColor.rgb*=uSkumF*sTone;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.6,.16,sGlans);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ float e=.12/uCelle; vec3 g=vec3(skumH(vSk+vec3(e,0.,0.)),skumH(vSk+vec3(0.,e,0.)),skumH(vSk+vec3(0.,0.,e)))-sh; g=(viewMatrix*vec4(g/e/uCelle,0.)).xyz; normal=normalize(normal-(g-normal*dot(g,normal))*.20*sk0); }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.035;');
+vec3 sN0=normal;
+{ vec3 g=(viewMatrix*vec4(sG*SKM,0.)).xyz; normal=normalize(normal+(g-normal*dot(g,normal))*.9); }
+/* mot omrisset stikker enkeltbobler ut, og mellom dem ser man gjennom hinnene */
+float sC=abs(dot(sN0,normalize(vViewPosition))); diffuseColor.a=smoothstep(-.02,.14,sC+(sTone-.9)*.3)*(1.-.35*sHul*(1.-sC));`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ vec3 nW=normalize((vec4(sN0,0.)*viewMatrix).xyz); float t=pow(1.-sC,2.);
+  totalEmissiveRadiance+=diffuseColor.rgb*(skumLys(normalize(nW+vec3(0.,.6,0.)))*.16+skumLys(-normalize((vec4(normalize(vViewPosition),0.)*viewMatrix).xyz))*.22*t); }`)
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(gl_FragColor.a<.04) discard;');
   };
   return m;
 }

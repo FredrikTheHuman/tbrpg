@@ -98,6 +98,15 @@ def utvid(me, inv, vi, s, steg=10):
         mørk &= ~q
     print('skjulte hjørner', n0, 'igjen', mørk.sum()); return s
 
+def jevn(me, inv, nn, s, runder=2):
+    """Demper støy i hjørnelyset: snitt med naboer langs kantene som peker omtrent samme vei og ikke er mye lysere eller mørkere."""
+    st = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_start', st); nl = np.empty(len(st), np.int32); me.polygons.foreach_get('loop_total', nl)
+    neste = np.arange(len(inv)) + 1; neste[st + nl - 1] = st; e = np.concatenate([np.stack([inv, inv[neste]], 1), np.stack([inv[neste], inv], 1)]); e = np.unique(e, axis=0); N = np.zeros((len(s), 3)); np.add.at(N, inv, nn); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    i, j = e[:, 0], e[:, 1]; wn = np.clip((N[i] * N[j]).sum(1) - .55, 0, None) / .45
+    for _ in range(runder):
+        L = s.mean(1) + 1e-6; w = wn * np.exp(-(np.log(L[i] / L[j]) / .5) ** 2); tot = 1 + np.bincount(i, w, len(s)); s = np.stack([(s[:, k] + np.bincount(i, w * s[j, k], len(s))) / tot for k in range(3)], 1)
+    return s
+
 def bak(sc, modus, px, spp, hva, ARB, UT, lagre_exr):
     k = 'dag' if modus == 'dag' else 'morkt'; G = 1 if modus == 'dag' else 128      # gevinst: DWAA er for grov for de små verdiene i mørket
     if 'A' in hva:
@@ -111,7 +120,7 @@ def bak(sc, modus, px, spp, hva, ARB, UT, lagre_exr):
         c = me.color_attributes.new('bak', 'FLOAT_COLOR', 'CORNER'); me.color_attributes.active_color = c; _bak(sc, o, spp, 'VERTEX_COLORS'); a = np.empty(len(me.loops) * 4, np.float32); c.data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]
         # samme hjørne + samme normal → samme verdi (sparer hjørner og demper støy)
         vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi); nn = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', nn); q = np.round(nn.reshape(-1, 3) * 8).astype(np.int32)
-        nøkkel = np.column_stack([vi, q]); _, inv = np.unique(nøkkel, axis=0, return_inverse=True); inv = inv.ravel(); s = np.stack([np.bincount(inv, a[:, i]) for i in range(3)], 1) / np.bincount(inv)[:, None]; s = utvid(me, inv, vi, s); np.save(f'{ARB}/lys_V_{k}.npy', s[inv]); print('V', len(s), 'unike av', len(a), 'snitt', s.mean(0))
+        nøkkel = np.column_stack([vi, q]); _, inv = np.unique(nøkkel, axis=0, return_inverse=True); inv = inv.ravel(); s = np.stack([np.bincount(inv, a[:, i]) for i in range(3)], 1) / np.bincount(inv)[:, None]; s = jevn(me, inv, nn.reshape(-1, 3), utvid(me, inv, vi, s)); np.save(f'{ARB}/lys_V_{k}.npy', s[inv]); print('V', len(s), 'unike av', len(a), 'snitt', s.mean(0))
 
 def eksport(ARB, UT):
     vis = [o for o in bpy.data.objects if o.name.startswith(('rom_', 'gardin'))]

@@ -1,7 +1,7 @@
 /**
  * Strålesporing gjennom én beholder, i lokale centimeter. Glasset er en ekte dielektrisk kropp:
  * yttervegg, innervegg, bunn og kant er kjeglestubber som skjæres analytisk, og væskene ligger inni med
- * hver sin plane, menisk- eller virvelformede overflate. Deles av fragmentskyggeleggeren (det man ser)
+ * hver sin overflate: et høydefelt med bølger, virvel og menisk over det vannrette planet. Deles av fragmentskyggeleggeren (det man ser)
  * og fotonskyggeleggeren (skygge og kaustikk på benken).
  */
 export const KJERNE = /* glsl */ `
@@ -16,7 +16,9 @@ uniform int uNL;
 uniform vec3 uOpp;           // væskeflatens normal, lokalt
 uniform vec4 uLag[3];        // flatens høyde langs uOpp, radius ved flaten, menisk (cm), brytningsindeks
 uniform float uMenL;
-uniform vec4 uVirvel;        // amplitude, kjerneradius, middelverdi, tid
+uniform highp sampler2D uFelt; // høydefelt over (x, z): overflate, grenseflate, overflatens helning i x og z (cm)
+uniform vec3 uFeltK;         // 1/bredden av feltet for overflate og grenseflate (0 = blikkstille), rutestørrelse
+uniform vec4 uFeltG;         // laveste og høyeste utslag: overflate, grenseflate
 uniform vec4 uAbs[3];        // absorpsjon per cm, spredning per cm
 uniform vec4 uSed;           // høyde i midten (<0: ingen), kuvning, radius, kornhøyde
 uniform vec3 uGlassAbs;
@@ -125,9 +127,8 @@ bool treffVegg(vec3 o, vec3 d, out float t, out vec3 n) {
 // ---------------------------------------------------------------- væskeflater
 
 float forskyv(int k, vec3 p) {
-  float r = length(p.xz);
-  float D = uLag[k].z * exp(min(0., (r - uLag[k].y) / uMenL));
-  if (k == uNL - 1) D += uVirvel.x * (uVirvel.z - 1. / (1. + r * r / (uVirvel.y * uVirvel.y)));
+  float D = uLag[k].z * exp(min(0., (length(p.xz) - uLag[k].y) / uMenL));
+  if (uFeltK.x > 0.) D += k == uNL - 1 ? textureLod(uFelt, p.xz * uFeltK.x + .5, 0.).r : textureLod(uFelt, p.xz * uFeltK.y + .5, 0.).g;
   return D;
 }
 float flate(int k, vec3 p) { return dot(p, uOpp) - uLag[k].x - forskyv(k, p); }
@@ -139,15 +140,18 @@ float brytning(int k) { return k >= uNL ? 1. : uLag[k].w; }
 /** Skjæring med flate k. over: om vi er på oversiden. Bare skiven der flaten kan ligge, marsjeres. */
 float treffFlate(int k, vec3 o, vec3 d, float over, float tMaks) {
   float s0 = dot(o, uOpp) - uLag[k].x, ds = dot(d, uOpp);
-  float V = k == uNL - 1 ? uVirvel.x : 0.;
-  float lav = -V * (1. - uVirvel.z) - 1e-3, hoy = uLag[k].z + V * uVirvel.z + 1e-3;
+  vec2 g = k == uNL - 1 ? uFeltG.xy : uFeltG.zw;
+  float lav = g.x - 1e-3, hoy = uLag[k].z + g.y + 1e-3;
   float iv = 1. / (abs(ds) < 1e-6 ? 1e-6 : ds), a = (lav - s0) * iv, b = (hoy - s0) * iv;
   float t0 = max(min(a, b), 0.), t1 = min(max(a, b), tMaks);
   if (t0 >= t1) return -1.;
   float tF = t0, fF = over * flate(k, o + d * t0);
   if (fF < 0.) return t0 > EPS ? t0 : -1.;
-  for (int i = 1; i <= FLATESTEG; i++) {
-    float t = mix(t0, t1, .5 - .5 * cos(PI * float(i) / float(FLATESTEG)));
+  // Høye bølger og dype virvler trenger tettere steg enn en flat overflate med menisk.
+  int n = g.y - g.x > .35 ? FLATESTEG + FLATESTEG / 2 : FLATESTEG;
+  for (int i = 1; i <= FLATESTEG + FLATESTEG / 2; i++) {
+    if (i > n) break;
+    float t = mix(t0, t1, .5 - .5 * cos(PI * float(i) / float(n)));
     float f = over * flate(k, o + d * t);
     if (f < 0.) {
       for (int j = 0; j < 3; j++) { float m = mix(tF, t, clamp(fF / (fF - f), .05, .95)), g = over * flate(k, o + d * m); if (g < 0.) { t = m; f = g; } else { tF = m; fF = g; } }
@@ -159,8 +163,15 @@ float treffFlate(int k, vec3 o, vec3 d, float over, float tMaks) {
 }
 vec3 flateNormal(int k, vec3 p) {
   float r = max(length(p.xz), 1e-4), dD = uLag[k].z / uMenL * exp(min(0., (r - uLag[k].y) / uMenL));
-  if (k == uNL - 1) { float c2 = uVirvel.y * uVirvel.y, e = 1. + r * r / c2; dD += uVirvel.x * 2. * r / (c2 * e * e); }
-  return normalize(uOpp - vec3(p.x, 0., p.z) / r * dD);
+  vec3 h = vec3(p.x, 0., p.z) / r * dD;
+  if (uFeltK.x > 0.) {
+    if (k == uNL - 1) h.xz += textureLod(uFelt, p.xz * uFeltK.x + .5, 0.).ba;
+    else {
+      vec2 u = p.xz * uFeltK.y + .5, e = vec2(uFeltK.z, 0.);
+      h.xz += vec2(textureLod(uFelt, u + e.xy, 0.).g - textureLod(uFelt, u - e.xy, 0.).g, textureLod(uFelt, u + e.yx, 0.).g - textureLod(uFelt, u - e.yx, 0.).g) * uFeltK.y / (2. * uFeltK.z);
+    }
+  }
+  return normalize(uOpp - h);
 }
 
 /** Upolarisert Fresnel. c = cos inn (>0), e = n1/n2. ct = cos ut. */
@@ -190,7 +201,6 @@ uniform sampler3D uStoy;
 uniform float uTid;
 uniform mat4 uL2W;
 uniform mat3 uRot;
-uniform vec3 uKamL;          // kamera i lokale cm
 uniform float uInnhold;      // tykkelsen (m) på gjenstandene i beholderen, 0 = ingen
 uniform vec4 uSpr[3];        // albedo for det svevende, ujevnhet 0..1
 uniform vec3 uEmi[3];
@@ -199,6 +209,8 @@ uniform vec3 uPlF[6];        // absorpsjon per cm
 uniform int uNP;
 uniform vec4 uGass;          // absorpsjon per cm, tetthetsprofil
 uniform float uDamp, uDugg, uBolge;
+uniform sampler2D uFilm;     // fukten på veggen rundt karet: høyde, alder, tykkelse, mengde
+uniform vec2 uFilmK;         // viskositet/g (0 = tørr vegg), punkter rundt
 uniform vec3 uSedA, uSedB;
 uniform vec4 uSedM;          // andel B, kornstørrelse cm, fuktig, glød
 uniform vec4 uSpeil;         // farge, dekning
@@ -230,7 +242,8 @@ vec3 miljo(vec3 p, vec3 d, float lod) {
   return textureLod(uKube, p + d * t - uOpptak, max(lod, 0.)).rgb * uMiljoStyrke;
 }
 float linZ(float z) { return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
-vec3 skjerm(vec3 p) { vec4 c = uVP * vec4(p, 1.); return vec3(c.xy / c.w * .5 + .5, c.w); }
+vec3 flis(vec4 c) { return vec3(c.xy / c.w * .5 + .5, c.w); }
+vec3 skjerm(vec3 p) { return flis(uVP * vec4(p, 1.)); }
 float kant(vec2 u) { vec2 e = smoothstep(vec2(0.), vec2(.04), min(u, 1. - u)); return e.x * e.y; }
 
 /** Følger strålen ut i rommet. Gir skjermkoordinat og vekt; vekt 0 = bruk omgivelseskartet. */
@@ -261,17 +274,17 @@ float igs() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.0671105
 
 /** Gjenstander nede i beholderen, funnet mot dybdebildet langs den brutte strålen. */
 bool treffTing(vec3 o, vec3 d, float L, out float t, out vec2 uv) {
-  vec3 a = tilVerden(o), b = tilVerden(o + d * L);
+  vec4 a = uVP * vec4(tilVerden(o), 1.), b = uVP * vec4(tilVerden(o + d * L), 1.); // projiser endene én gang; imellom er det bare å blande
   float f0 = 0., j = igs(); bool foran = true;
   for (int i = 0; i <= TINGSTEG; i++) {
     float f = i == TINGSTEG ? 1. : (float(i) + .15 + .7 * j) / float(TINGSTEG);
-    vec3 s = skjerm(mix(a, b, f)); float z = linZ(textureLod(uDybde, s.xy, 0.).r);
+    vec3 s = flis(mix(a, b, f)); float z = linZ(textureLod(uDybde, s.xy, 0.).r);
     bool bak = s.z > z + 1e-4;
     if (bak && foran && kant(s.xy) > 0.) {
       float f1 = f, dz = s.z - z;
-      for (int k = 0; k < 5; k++) { float m = .5 * (f0 + f1); vec3 r = skjerm(mix(a, b, m)); float zr = linZ(textureLod(uDybde, r.xy, 0.).r); if (r.z > zr + 1e-4) { f1 = m; s = r; dz = r.z - zr; } else f0 = m; }
-      // Stor avstand etter halveringen betyr at strålen går bak kanten av gjenstanden, ikke inn i den.
-      if (dz < uInnhold + .4 * (f1 - f0) * L * .01) { t = f1 * L; uv = s.xy; return true; }
+      for (int k = 0; k < 5; k++) { float m = .5 * (f0 + f1); vec3 r = flis(mix(a, b, m)); float zr = linZ(textureLod(uDybde, r.xy, 0.).r); if (r.z > zr + 1e-4) { f1 = m; s = r; dz = r.z - zr; } else f0 = m; }
+      // Avstand igjen etter halveringen betyr at strålen går bak kanten av gjenstanden, ikke inn i den.
+      if (dz < min(uInnhold, .0007 + gPiksCm * .04) + 2. * (f1 - f0) * L * .01) { t = f1 * L; uv = s.xy; return true; }
     }
     foran = !bak; f0 = f;
   }
@@ -363,10 +376,15 @@ vec3 pulver(vec3 p, vec3 mot, bool vegg) {
   return alb * e + alb * uSedM.w;
 }
 
-vec4 trykkVed(vec3 p, vec3 n) {
-  float fi = atan(p.x, p.z); vec4 ut = vec4(0.);
+/** Emaljen er dekkende hvit. skygge: lyset den tar fra glasset rett ved siden av, så streken står fram også mot lys bakgrunn. */
+vec4 trykkVed(vec3 p, out float skygge) {
+  float fi = atan(p.x, p.z); vec4 ut = vec4(0.); skygge = 0.;
   vec2 u = vec2((fi - uTrykkR.x) / (uTrykkR.y - uTrykkR.x), (p.y - uTrykkR.z) / (uTrykkR.w - uTrykkR.z));
-  if (u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) ut = vec4(vec3(.93), textureLod(uTrykk, u, uTrykkLod()).r);
+  if (u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) {
+    float a = textureLod(uTrykk, u, uTrykkLod()).r; ut = vec4(vec3(.97), min(1., a * (1.25 + .2 * uTrykkLod())));
+    vec2 e = vec2(.035 / max(length(p.xz) * (uTrykkR.y - uTrykkR.x), .1), .05 / (uTrykkR.w - uTrykkR.z));
+    skygge = .42 * textureLod(uTrykk, u + vec2(-e.x, e.y), max(uTrykkLod(), 1.) + 1.).r * (1. - ut.a);
+  }
   if (uHarEtikett > .5) {
     vec2 e = vec2((fi - uEtikettR.x) / (uEtikettR.y - uEtikettR.x), (p.y - uEtikettR.z) / (uEtikettR.w - uEtikettR.z));
     if (e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1.) { vec4 c = textureLod(uEtikett, e, max(uTrykkLod() - 1., 0.)); ut = mix(ut, vec4(c.rgb, 1.), c.a); }
@@ -391,13 +409,13 @@ void main() {
 export const FRAGMENT = /* glsl */ `
 varying vec3 vHvile, vVerden, vNorm;
 varying float vDel, vTut;
-float gTrykkLod, gPiksCm, gBunt = 0.;
+float gTrykkLod, gPiksCm, gBunt = 0., gKrev = 0.;
 float uTrykkLod() { return gTrykkLod; }
 ${KJERNE}
 ${SYN}
 
 /** Mipnivå etter treff i en krum flate; bunten blir bare bredere utover i strålegangen. */
-float bunt(float lod) { gBunt = max(gBunt, min(gPiksCm * gKrum * 2., 1.)); return max(lod, min(log2(gBunt * uKubePix + 1e-4) - .4, 6.)); }
+float bunt(float lod) { gBunt = max(gBunt, min(gPiksCm * gKrum * 2., 1.)); gKrev = max(gKrev, gPiksCm * gKrum); return max(lod, min(log2(gBunt * uKubePix + 1e-4) - .4, 6.)); }
 
 vec3 keramikk(vec3 p, vec3 n, vec3 d, float ao) {
   vec3 nW = normalize(uRot * n), dW = uRot * d;
@@ -415,35 +433,46 @@ vec3 keramikk(vec3 p, vec3 n, vec3 d, float ao) {
 #endif
 }
 
-void main() {
-  vec3 p = vHvile, pW = vVerden, dW = normalize(pW - cameraPosition), d = normalize(pW - cameraPosition) * uRot;
-  vec3 n0 = normalize(vNorm);
-#if !defined(KASSE) && !defined(UROR)
-  // Nettet er kantet; legg punkt og normal på den runde flaten så speilinger ikke får fasetter.
-  float rH = length(p.xz);
-  if (vDel < .5 && rH > .05 && vTut < .02) {
-    vec2 e = p.xz / rH; n0 = normalize(vec3(e * dot(vNorm.xz, e), vNorm.y).xzy);
+/**
+ * Væske som henger igjen på veggen etter at en bølge har trukket seg tilbake: en tynn hinne med tykkere kant øverst,
+ * som renner i striper og samler seg i dråper. n er flatens normal og skråstilles der hinnen er ujevn.
+ */
+void fukt(vec3 p, vec3 d, inout vec3 n, inout vec3 thr) {
+  float fi = atan(p.z, p.x) / (2. * PI); vec4 F = textureLod(uFilm, vec2(fi + .5 / uFilmK.y, .5), 0.);
+  float dyp = F.x - p.y; if (dyp < 0. || F.w <= 0.) return;
+  float fin = smoothstep(.07, .02, gPiksCm); if (fin <= 0.) return;
+  float R = length(p.xz), a = F.y; vec3 tv = vec3(-p.z, 0., p.x) / max(R, 1e-3);
+  vec3 q = vec3(p.x * 1.1, p.y * .16 + a * .03, p.z * 1.1); vec4 s = stoy(q), s2 = stoy(q * 2.3 + .3);
+  dyp += (s2.z - .5) * .5 * smoothstep(.1, 2., a); if (dyp < 0.) return;
+  float jevn = min(F.z, sqrt(uFilmK.x * dyp / max(a, .02))), T = jevn * (.35 + 1.3 * s.x) * smoothstep(0., .05, dyp);
+  // Kanten øverst og stripene bryter lyset, selve hinnen er for tynn til å synes.
+  float liv = F.w * smoothstep(0., .25, a), kant = exp(-pow((dyp - .05) / .035, 2.)) * F.w * smoothstep(.75, .35, s.y * smoothstep(0., 3., a) + .1);
+  vec2 g = vec2((s2.x - .5) * .16 + (s2.y - .5) * .1, (dyp - .05) * -9. * kant) * smoothstep(.0002, .003, jevn + .002 * F.w);
+  float nC = floor(2. * PI * R / .4), dr = 0.;
+  for (int j = 0; j < 2; j++) {
+    float x = fract(fi) * nC + float(j) * .5, c = mod(floor(x), nC); vec3 h = fract(sin(vec3(c, c + 57.3, c + 113.7) * (12.9898 + float(j) * 3.7)) * 43758.5453);
+    float rad = (.05 + .07 * h.y * h.y) * smoothstep(.1, .7, a - h.x) * min(1., F.w * 1.6) * step(h.z, .72);
+    float y = F.x - .08 - h.x * .5 - (.5 + 2.6 * h.z) * (1. - exp(-max(a - h.x, 0.) * (.12 + .3 * h.y)));
+    vec2 v = vec2((fract(x) - .5) * .4 + (h.y - .5) * .14, p.y - y); v.y *= v.y > 0. ? .45 : 1.;
+    float e = length(v); if (rad > .008 && e < rad) { g = v / rad * .8; T = 2. * sqrt(rad * rad - e * e) * .6; dr = 1.; }
   }
-#endif
-  vec3 nW0 = normalize(uRot * n0);
-  // Silhuetter: normalen skal aldri peke bort fra kameraet.
-  float sn = dot(nW0, dW); if (vDel < .5 && sn > -.02) { nW0 = normalize(nW0 - dW * (sn + .02)); n0 = nW0 * uRot; }
-  vec3 r0 = reflect(dW, nW0);
-  float lod = clamp(log2(length(fwidth(r0)) * uKubePix + 1e-4) - .4, 0., 5.);
-  gPiksCm = length(fwidth(p)) * .7;
-  gTrykkLod = clamp(log2(length(fwidth(p)) * uTrykkPix + 1e-4) - .8, 0., 4.);
-  vec3 col = vec3(0.), thr = vec3(1.);
-  vec3 sluttP = pW, sluttD = dW; float slutt = 0., uskarp = 0.;
-  vec2 tingUv = vec2(-1.);
-  bool iGlass = false, forste = true; int k = 0; float ct, nK; vec3 dL = d;
+  n = normalize(n + (tv * g.x + vec3(0., g.y, 0.)) * mix(liv + kant, 1., dr) * fin * sign(dot(d, n)));
+  thr *= exp(-(uAbs[uNL - 1].rgb + uAbs[uNL - 1].a * .5) * T * 1.8);
+}
+
+/** Én stråle fra kameraet, fra punktet p der den treffer glasset. Gir lyset underveis og hvor den forlater beholderen. */
+void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out vec3 sluttP, out vec3 sluttD, out float slutt, out float uskarp, out vec2 tingUv) {
+  vec3 pW = tilVerden(p), dW = uRot * d, nW0 = uRot * n0, r0 = reflect(dW, nW0);
+  col = vec3(0.); thr = vec3(1.); sluttP = pW; sluttD = dW; slutt = 0.; uskarp = 0.; tingUv = vec2(-1.); gBunt = 0.;
+  bool iGlass = false; int k = 0; float ct, nK; vec3 dL = d;
 
   if (vDel < .5) {
 #ifdef OPAK
     col = keramikk(p, n0, d, mix(.62, 1., smoothstep(0., 2.2, p.y + .25))); slutt = 2.;
 #else
     float c = -dot(d, n0), F = fresnel(c, 1. / N_GLASS, ct);
-    vec4 tr = trykkVed(p, n0);
-    if (tr.a > 0.) { col += tr.a * tr.rgb * (irr(nW0) * .92 + irr(-nW0) * .1); thr *= 1. - tr.a; }
+    float sk; vec4 tr = trykkVed(p, sk); thr *= 1. - sk;
+    if (tr.a > 0.) { col += tr.a * tr.rgb * (irr(normalize(nW0 + vec3(0., .25, 0.))) + irr(-nW0) * .12); thr *= 1. - tr.a; }
     col += thr * F * miljo(pW, r0, lod);
     thr *= 1. - F;
     if (vTut > .05) {
@@ -467,7 +496,7 @@ void main() {
         if (F >= 1.) { d = reflect(d, n); continue; }
         vec3 q = tilVerden(p);
         col += thr * F * miljo(q, uRot * reflect(dL, n), lod);
-        vec4 tr = trykkVed(p, n);
+        float sk; vec4 tr = trykkVed(p, sk);
         if (tr.a > 0.) { vec3 nW = uRot * n; col += thr * tr.a * tr.rgb * (irr(-nW) * .75 + irr(nW) * .22); thr *= 1. - tr.a; }
         thr *= 1. - F; d = normalize(N_GLASS * d + (ct - N_GLASS * c) * n);
         sluttP = q; sluttD = uRot * d; slutt = 1.;
@@ -479,6 +508,7 @@ void main() {
           if (uSpeil.a > .97 && m > .98) { slutt = 2.; break; }
         }
         k = lagVed(p); nK = brytning(k);
+        if (k == uNL && uFilmK.x > 0.) { fukt(p, d, n, thr); c = max(dot(d, n), .02); }
         if (k == uNL && uDugg > 0.) {
           // Fin dis med klare dråper i to størrelser; hver dråpe er en liten linse.
           vec3 u1 = normalize(vec3(-p.z, 0., p.x)); vec2 f = vec2(atan(p.z, p.x) * length(p.xz), p.y); float m = uDugg * smoothstep(-.3, .5, stoy(p * .21).x * 1.4 - .55 + uDugg), drp = 0.;
@@ -517,7 +547,8 @@ void main() {
       col += thr * lys * keramikk(p, nV, d, ao); slutt = 2.;
 #else
       if (uSpeil.a > .5 && p.y < uSpeilY.y) { float m = smoothstep(1. - uSpeil.a - .12, 1. - uSpeil.a + .12, stoy(p * .1).x * .6 + stoy(p * .37).y * .4); col += thr * m * uSpeil.rgb * .7 * miljo(tilVerden(p), uRot * reflect(d, nV), 2.5); thr *= 1. - m; }
-      float e = brytning(k) / N_GLASS, c = -dot(d, nV), F = fresnel(c, e, ct);
+      if (k == uNL && uFilmK.x > 0.) fukt(p, d, nV, thr);
+      float e = brytning(k) / N_GLASS, c = max(-dot(d, nV), .02), F = fresnel(c, e, ct);
       col += thr * F * miljo(tilVerden(p), uRot * reflect(d, nV), lod);
       thr *= 1. - F; dL = d; d = normalize(e * d + (e * c - ct) * nV); iGlass = true;
 #endif
@@ -525,6 +556,7 @@ void main() {
     else if (hva == 2) {
       bool over = kF == k - 1; int k2 = over ? k - 1 : k + 1;
       vec3 m = flateNormal(kF, p);
+      if (abs(length(p.xz) - uLag[kF].y) < uMenL * 1.5) gKrev = max(gKrev, gPiksCm * 2.);
       if (kF == uNL - 1 && uBolge > 0.) { vec4 s = stoy(vec3(p.xz * .16, uTid * .22).xzy); m = normalize(m + vec3(s.x - .5, 0., s.y - .5) * uBolge); }
       if (!over) m = -m;
       float c = -dot(d, m); if (c < .01) { m = normalize(m - d * (.01 - c)); c = .01; }
@@ -541,16 +573,62 @@ void main() {
     if (iGlass) { col += thr * exp(-uGlassAbs * 7.) * irr(normalize(vec3(sluttD.x, -.35, sluttD.z))) * mix(.62, .3, smoothstep(.3, 1.6, p.y)); slutt = 2.; }
     else { sluttP = tilVerden(p); sluttD = uRot * dL; }
   }
-  // Oppslag i bakgrunnen samles her, i jevn kontrollflyt, så skjermderiverte kan velge mipnivå.
-  vec3 u = vec3(0.);
-  if (slutt > 2.5) u = vec3(tingUv, 1.); else if (slutt < 1.5) u = utIRommet(sluttP, sluttD);
+}
+
+void main() {
+  vec3 p = vHvile, pW = vVerden, dW = normalize(pW - cameraPosition), d = normalize(pW - cameraPosition) * uRot;
+  vec3 n0 = normalize(vNorm);
+#if !defined(KASSE) && !defined(UROR)
+  // Nettet er kantet; legg punkt og normal på den runde flaten så speilinger ikke får fasetter.
+  float rH = length(p.xz);
+  if (vDel < .5 && rH > .05 && vTut < .02) {
+    vec2 e = p.xz / rH; n0 = normalize(vec3(e * dot(vNorm.xz, e), vNorm.y).xzy);
+  }
+#endif
+  vec3 nW0 = normalize(uRot * n0);
+  // Silhuetter: normalen skal aldri peke bort fra kameraet.
+  float sn = dot(nW0, dW); if (vDel < .5 && sn > -.02) { nW0 = normalize(nW0 - dW * (sn + .02)); n0 = nW0 * uRot; }
+  vec3 r0 = reflect(dW, nW0);
+  float lod0 = clamp(log2(length(fwidth(r0)) * uKubePix + 1e-4) - .4, 0., 5.);
+  gPiksCm = length(fwidth(p)) * .7;
+  gTrykkLod = clamp(log2(length(fwidth(p)) * uTrykkPix + 1e-4) - .8, 0., 4.);
+  vec3 dpx = dFdx(vHvile), dpy = dFdy(vHvile), dnx = dFdx(n0), dny = dFdy(n0), sum = vec3(0.), u = vec3(0.);
+  float glattN = step(dot(dnx, dnx) + dot(dny, dny), .3), slutt = 0., uskarp = 0., ant = 1.;
+  vec3 col, thr, sluttP, sluttD;
+  // Hælen, kantene og menisken bøyer lyset så brått at ett punkt per piksel gir en prikkete strek. Der, og bare der, følges
+  // flere stråler. Alt går gjennom samme løkke, så programmet ikke blir større enn med én.
+  for (int i = 0; i < PROVER; i++) {
+    if (i > 0 && (gKrev < .015 || vDel > .5 || vTut > .02)) break;
+    vec3 q = p, e = d, n = n0, c1, t1, sP, sD, u1; float s1, us; vec2 tuv;
+    if (i > 0) {
+      vec2 o = i == 1 ? vec2(.375, .125) : i == 2 ? vec2(-.375, -.125) : i == 3 ? vec2(-.125, .375) : vec2(.125, -.375);
+      q += dpx * o.x + dpy * o.y; n = normalize(n0 + (dnx * o.x + dny * o.y) * glattN);
+      e = normalize(tilVerden(q) - cameraPosition) * uRot; if (dot(e, n) > -.01) n = normalize(n - e * (dot(e, n) + .01));
+    }
+    spor(q, e, n, lod0, c1, t1, sP, sD, s1, us, tuv);
+    u1 = s1 > 2.5 ? vec3(tuv, 1.) : s1 < 1.5 ? utIRommet(sP, sD) : vec3(0.);
+    if (i == 0) { col = min(c1, vec3(60.)); thr = t1; sluttP = sP; sluttD = sD; slutt = s1; uskarp = us; u = u1; }
+    else {
+      if (s1 < 1.5 || s1 > 2.5) {
+        vec3 bak = u1.z > 0. ? textureLod(uBak, u1.xy, 1. + us).rgb : vec3(0.);
+        if (u1.z < 1.) bak = mix(miljo(sP, sD, 2. + us), bak, u1.z);
+        c1 += t1 * bak;
+      }
+      sum += min(c1, vec3(12.)); ant += 1.;
+    }
+  }
+  // Oppslag i bakgrunnen for hovedstrålen gjøres her, i jevn kontrollflyt, så skjermderiverte kan velge mipnivå.
   vec2 px = fwidth(u.xy) * vec2(textureSize(uBak, 0)); float lB = clamp(log2(max(px.x, px.y) + 1e-4) - .6, 0., 2.5) + uskarp;
-  float lE = clamp(log2(length(fwidth(sluttD)) * uKubePix + 1e-4) - .4, 0., 4.) + uskarp; lE = max(lE, min(log2(gBunt * uKubePix + 1e-4) - .4, 6.));
+  float lE = clamp(log2(length(fwidth(sluttD)) * uKubePix + 1e-4) - .4, 0., 4.) + uskarp;
   if (slutt < 1.5 || slutt > 2.5) {
     vec3 bak = u.z > 0. ? textureLod(uBak, u.xy, lB).rgb : vec3(0.);
     if (u.z < 1.) bak = mix(miljo(sluttP, sluttD, lE), bak, u.z);
     col += thr * bak;
   }
+  if (ant > 1.5) col = (sum + min(col, vec3(12.))) / ant;
+  // Nederst i hælen spretter strålene kaotisk og blir til glitter uansett hvor mange man tar. Det øyet ser der, er snittet.
+  float kaos = vDel < .5 ? smoothstep(.02, .10, gKrev) * smoothstep(.55, .22, vHvile.y) * smoothstep(.05, .5, length(vHvile.xz)) : 0.;
+  if (kaos > 0.) { vec3 snitt = exp(-uGlassAbs * 4.) * (irr(normalize(vec3(nW0.x, .4, nW0.z))) * .55 + irr(vec3(0., 1., 0.)) * .22); col = mix(col, mix(snitt, min(col, snitt * 1.25), .3), kaos * .8); }
   gl_FragColor = vec4(min(col, vec3(60.)), 1.);
 }
 `;

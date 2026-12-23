@@ -16,8 +16,9 @@ import { delerFor, type Deler } from './deler.ts';
 import { FasteStoffer, FINT } from './faste.ts';
 import { karMateriale, kjerneUniforms, type KarUniforms, type KjerneUniforms } from './karmateriale.ts';
 import { Kaustikk } from './kaustikk.ts';
-import { Fargeskyer, hoydeForVolum, Skvulp } from './overflate.ts';
+import { Fargeskyer, hoydeForVolum } from './overflate.ts';
 import { omslutning, profilData, type ProfilData } from './profilgeo.ts';
+import { Vaeskebevegelse } from './vaeske.ts';
 import { lagEtikett, lagTrykk, type EtikettBilde } from './trykk.ts';
 
 /** Kameralag. 0 opak, 1 glass, 2 effekter og 3 brytning (se effects/felles.ts). */
@@ -35,7 +36,7 @@ export interface VesselOpts {
 
 const TOM: VesselVisual = { T: 20, lag: [], faste: [], gass: { sigma: [0, 0, 0], relTetthet: 1, damp: 0 }, bobler: { rate: 0, kilde: 'bulk', mm: 1 }, skum: { mL: 0, farge: [1, 1, 1] }, roeyk: null, flamme: null, gnister: 0, lysglimt: null, omroring: 0 };
 const geoCache = new Map<string, { g: BufferGeometry; d: ProfilData; n: number }>();
-const _p = new Vector3(), _q = new Quaternion(), _n = new Vector3(), _k = new Vector3(), _sv = new Vector3(), _m3 = new Matrix3();
+const _p = new Vector3(), _q = new Quaternion(), _n = new Vector3(), _k = new Vector3(), _sv = new Vector3(), _m3 = new Matrix3(), _k4 = new Quaternion();
 const mykt = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
 
 export class VesselView {
@@ -49,11 +50,13 @@ export class VesselView {
   /** Høyden på underlaget i verden (m) skyggen faller på. */
   underlag = 0;
   innhold: boolean;
+  /** Bølger, virvel, sprut og fukt på veggen. `vaeske.rorer` og `vaeske.rpm` styrer virvelen. */
+  readonly vaeske: Vaeskebevegelse;
   /** Settes av pipelinen når en sonde e.l. står i beholderen. */
   autoInnhold = false;
   private kj: KjerneUniforms; private u: KarUniforms; private d: ProfilData; private nokkel: string;
-  private faste: FasteStoffer; private deler: Deler; private sk = new Skvulp(); private skyer = new Fargeskyer(); private etikett: EtikettBilde | null = null;
-  private t = 0; private forst = true; private sediment = { h: -1, k: 0 }; private virvel = 0; private damp = 0; private nivaa: number[] = [0, 0, 0]; private volSig = '';
+  private faste: FasteStoffer; private deler: Deler; private skyer = new Fargeskyer(); private etikett: EtikettBilde | null = null;
+  private t = 0; private forst = true; private sediment = { h: -1, k: 0 }; private damp = 0; private nivaa: number[] = [0, 0, 0]; private volSig = '';
   private visual: VesselVisual = TOM;
 
   constructor(readonly profile: GlassProfile, opts: VesselOpts = {}) {
@@ -63,6 +66,7 @@ export class VesselView {
     g.n++; this.d = g.d;
     this.kj = kjerneUniforms(profile, g.d);
     const { m, u, opak } = karMateriale(profile, this.kj); this.u = u;
+    this.vaeske = new Vaeskebevegelse(profile, this.group, this.kj, u);
     this.mesh = new Mesh(g.g, m); this.mesh.layers.set(GLASS_LAG); this.mesh.name = 'glass'; this.mesh.userData.kar = this;
     this.innhold = opts.innhold ?? false;
     this.faste = new FasteStoffer(profile); this.deler = delerFor(profile);
@@ -95,10 +99,16 @@ export class VesselView {
   addPlume(pos: Vector3 | null, farge: RGB, styrke = 1) {
     const p = pos ? this.group.worldToLocal(_p.copy(pos)).multiplyScalar(100) : _p.set(0, 0, 0);
     p.y = Math.min(pos ? p.y : 1e9, this.flate.y * 100) - 0.25;
-    this.skyer.legg(p, farge, styrke); this.sk.uro = Math.min(1, this.sk.uro + 0.12);
+    this.skyer.legg(p, farge, styrke);
   }
-  /** Slag mot væsken, f.eks. når en stråle treffer. */
-  dytt(x: number, z: number) { this.sk.dytt(x, z); }
+  /** En dråpe treffer flaten i pos (verden, m) med fart m/s: krater, ring og dønning. */
+  treff(pos: Vector3, mL = 0.05, fart = 1.2) { this.vaeske.treff(pos, mL, fart); }
+  /** Kalles hvert bilde mens en stråle treffer flaten: ujevnt trykk, bølger og luft som rives med. */
+  straale(pos: Vector3, mLs: number, fart: number, dt: number) { this.vaeske.straale(pos, mLs, fart, dt); }
+  /** Et dytt til glasset uten at det flytter seg: fartsendring i m/s langs verdens x og z. */
+  dytt(x: number, z: number) { this.vaeske.felt.dytt(-x * 100, -z * 100); }
+  /** Lokal høyde (m) til den bølgende flaten over (x, z) (lokale m). Til bobler, skum og ting som flyter. */
+  flateVed(x: number, z: number) { return this.vaeske.hoyde(x * 100, z * 100) / 100; }
 
   update(visual: VesselVisual | null, dt: number) {
     const v = (this.visual = visual ?? TOM), p = this.profile, u = this.u, k = this.kj, inner = p.inner, f = this.forst ? 1 : mykt(dt, 0.14);
@@ -107,10 +117,8 @@ export class VesselView {
     this.group.matrixWorld.decompose(_p, _q, _sv);
     if (this.skygge) { this.skygge.mesh.position.x = _p.x; this.skygge.mesh.position.z = _p.z; }
     const lag = v.lag.filter((l) => l.volume > 1e-3).slice(0, 3), n = lag.length, vol = lag.reduce((a, l) => a + l.volume, 0);
-    // Skvulpet virker i verden; flatens normal regnes om til lokale akser.
-    const yTopp = n ? heightAt(inner, vol) : inner[0][1], R = profileRadius(inner, yTopp), dybde = yTopp - inner[0][1], visk = n ? lag[n - 1].visk : 1;
-    this.sk.steg(_k.set(0, yTopp / 100, 0).applyMatrix4(this.group.matrixWorld), dt, R, dybde, visk);
-    _n.set(this.sk.hx, 1, this.sk.hz).normalize().applyQuaternion(_q.invert());
+    const yTopp = n ? heightAt(inner, vol) : inner[0][1], R = profileRadius(inner, yTopp);
+    _n.set(0, 1, 0).applyQuaternion(_k4.copy(_q).invert());
     const opp = k.uOpp.value.copy(_n), u2 = p.form?.type === 'u';
     k.uNL.value = n;
     const sig = `${n}|${lag.map((l) => l.volume.toFixed(3))}|${opp.x.toFixed(4)},${opp.y.toFixed(4)},${opp.z.toFixed(4)}`;
@@ -132,19 +140,18 @@ export class VesselView {
     });
     for (let i = n; i < 3; i++) k.uAbs.value[i].set(0, 0, 0, 0);
     k.uMenL.value = Math.min(0.2, R * 0.34);
-    // Virvel fra magnetrører: dybden vokser med omrøringen, men når ikke bunnen.
-    const mal = u2 ? 0 : Math.min(dybde * 0.75, v.omroring ** 1.6 * R * 0.9); this.virvel += (mal - this.virvel) * (this.forst ? 1 : mykt(dt, 0.7));
-    const c2 = (R * 0.3) ** 2; k.uVirvel.value.set(this.virvel, R * 0.3, (c2 / (R * R)) * Math.log(1 + (R * R) / c2), this.t);
-    u.uBolge.value = Math.min(0.9, this.sk.uro * 0.5 + v.omroring * 0.35 + (v.bobler.kilde === 'koking' ? Math.min(0.8, v.bobler.rate * 0.3) : Math.min(0.3, v.bobler.rate * 0.12)));
+    if (n) this.vaeske.settNiva(this.nivaa[n - 1], opp);
+    this.vaeske.steg(v, lag, _q, dt);
+    u.uBolge.value = Math.min(0.5, v.omroring * 0.22 + (v.bobler.kilde === 'koking' ? Math.min(0.4, v.bobler.rate * 0.1) : Math.min(0.15, v.bobler.rate * 0.05)));
     this.flate.y = (n ? this.nivaa[n - 1] / Math.max(0.3, opp.y) : yTopp) / 100; this.flate.r = R / 100;
 
-    this.skyer.steg(dt, v.omroring, R, inner[0][1]);
+    this.skyer.steg(dt, v.omroring, R, inner[0][1], this.vaeske.felt.aktiv ? (y) => this.vaeske.strom(y) : undefined);
     const L = this.skyer.liste; u.uNP.value = L.length;
     L.forEach((q, i) => { u.uPl.value[i].set(q.p.x, q.p.y, q.p.z, q.r); u.uPlF.value[i].copy(q.sigma); });
 
     this.pulver(v.faste, dt, n > 0);
     this.speil(v.faste);
-    this.faste.update(v.faste, this.flate.y * 100, this.t);
+    this.faste.update(v.faste, (x, z) => this.vaeske.hoyde(x, z), this.t, n ? _p.y + this.nivaa[n - 1] / 100 : null);
 
     const g = v.gass; u.uGass.value.set(g.sigma[0], g.sigma[1], g.sigma[2], Math.max(-0.5, Math.min(1, (g.relTetthet - 1) * 0.8)));
     if (g.relTetthet <= 1) u.uGass.value.w = 0;
@@ -185,7 +192,7 @@ export class VesselView {
     if (!this.skygge) return false;
     this.group.matrixWorld.decompose(_p, _q, _sv); _m3.setFromMatrix4(this.group.matrixWorld);
     const s = this.kj, e = _m3.elements;
-    return this.skygge.tegn(r, _m3, _p, this.underlag, `${this.volSig}|${(_p.y - this.underlag).toFixed(3)}|${e[0].toFixed(3)},${e[4].toFixed(3)},${e[8].toFixed(3)}|${s.uAbs.value.map((a) => a.toArray().map((x) => x.toPrecision(2))).join()}|${s.uSed.value.x.toFixed(2)}|${s.uVirvel.value.x.toFixed(1)}`);
+    return this.skygge.tegn(r, _m3, _p, this.underlag, `${this.volSig}|${(_p.y - this.underlag).toFixed(3)}|${e[0].toFixed(3)},${e[4].toFixed(3)},${e[8].toFixed(3)}|${s.uAbs.value.map((a) => a.toArray().map((x) => x.toPrecision(2))).join()}|${s.uSed.value.x.toFixed(2)}`, this.vaeske.bolger);
   }
 
   /** Gjenstander i omslutningen, i verden: brukes av pipelinen for å slå på søket i dybdebildet. */
@@ -194,7 +201,7 @@ export class VesselView {
   get gjeldende(): VesselVisual { return this.visual; }
 
   dispose() {
-    this.group.removeFromParent(); this.skygge?.mesh.removeFromParent(); this.skygge?.dispose(); this.faste.dispose(); this.deler.dispose(); this.etikett?.tekstur.dispose();
+    this.group.removeFromParent(); this.skygge?.mesh.removeFromParent(); this.skygge?.dispose(); this.vaeske.dispose(); this.faste.dispose(); this.deler.dispose(); this.etikett?.tekstur.dispose();
     (this.mesh.material as { dispose(): void }).dispose();
     const g = geoCache.get(this.nokkel); if (g && --g.n <= 0) { g.g.dispose(); geoCache.delete(this.nokkel); }
   }

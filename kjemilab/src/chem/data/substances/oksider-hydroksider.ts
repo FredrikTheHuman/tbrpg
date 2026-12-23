@@ -161,7 +161,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'Cu2O', formula: 'Cu2O', navn: 'kobber(I)oksid', cas: '1317-39-1', fase: 's', klasse: ['oksid'],
     trivial: ['rødt kobberoksid', 'kupritt'], synonymer: ['copper(I) oxide', 'cuprous oxide', 'cuprite'], tetthet: 6, smp: 1244, Hf: -168.6, Cp: 63.6, dHfus: 65.6,
-    aq: { stoich: { 'Cu+': 2, 'H+': -2 }, h2o: 1, logK: -1.41, k: 0.02 }, farge: '#a83420', former: ['pulver'], flammefarge: { hex: '#35c57e', navn: 'grønn' },
+    aq: { stoich: { 'Cu+': 2, 'H+': -2 }, h2o: 1, logK: -1.41, k: 0.02 }, farge: '#a83420', pulverfarge: '#b5431f', flate: { bunnfall: 20000 }, former: ['pulver'], flammefarge: { hex: '#35c57e', navn: 'grønn' },
     ghs: ['GHS05', 'GHS07', 'GHS09'], H: ['H302', 'H318', 'H410'], signal: 'Fare',
     beskrivelse: 'Teglrødt pulver. Dette er bunnfallet i Fehlings og Benedicts prøve når løsningen inneholder et reduserende sukker.', paaHylla: true,
   },
@@ -208,7 +208,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'MnO2', formula: 'MnO2', navn: 'mangan(IV)oksid', cas: '1313-13-9', fase: 's', klasse: ['oksid'],
     trivial: ['brunstein', 'pyrolusitt', 'mangandioksid'], synonymer: ['manganese dioxide', 'manganese(IV) oxide', 'pyrolusite'], tetthet: 5.08, Hf: -520, Cp: 54.1,
-    farge: '#231f20', pulverfarge: '#2a211b', bands: [{ nm: 350, eps: 4000, fwhm: 150 }], former: ['pulver', 'granulat'], ghs: ['GHS07', 'GHS08'], H: ['H302', 'H332', 'H373'], signal: 'Advarsel',
+    farge: '#231f20', pulverfarge: '#2a211b', bands: [{ nm: 350, eps: 4000, fwhm: 150 }], former: ['pulver', 'granulat'], flate: { pulver: 1200 }, ghs: ['GHS07', 'GHS08'], H: ['H302', 'H332', 'H373'], signal: 'Advarsel',
     beskrivelse: 'Svart pulver og den vanligste katalysatoren for spalting av hydrogenperoksid. Oksiderer konsentrert saltsyre til klor. Finnes i brunsteinbatterier.', paaHylla: true,
   },
   {

@@ -88,13 +88,13 @@ export const FOSFATER: Substance[] = [
   {
     id: 'Mg3(PO4)2_8H2O', formula: 'Mg3(PO4)2·8H2O', navn: 'magnesiumfosfat-oktahydrat', cas: '13446-23-6', fase: 's', klasse: ['salt'],
     trivial: ['magnesiumfosfat'], synonymer: ['magnesium phosphate octahydrate', 'bobierrite', 'magnesiumfosfat-8-vann'], tetthet: 2.17,
-    aq: { stoich: { 'Mg+2': 3, 'PO4-3': 2 }, h2o: 8, logK: -25.2, dH: -10, tau: 5 }, farge: '#fdfdfd', former: ['bunnfall', 'pulver'], ghs: [],
+    aq: { stoich: { 'Mg+2': 3, 'PO4-3': 2 }, h2o: 8, logK: -25.2, dH: -10, tau: 5, kim: 13 }, farge: '#fdfdfd', former: ['bunnfall', 'pulver'], ghs: [],
     beskrivelse: 'Hvitt, tungtløselig pulver som løses i syre.', paaHylla: false,
   },
   {
     id: 'Ca3(PO4)2', formula: 'Ca3(PO4)2', navn: 'kalsiumfosfat', cas: '7758-87-4', fase: 's', klasse: ['salt'],
     trivial: ['trikalsiumfosfat', 'råfosfat', 'beinaske'], synonymer: ['calcium phosphate', 'tricalcium phosphate', 'bone ash', 'E341(iii)'],
-    tetthet: 3.14, smp: 1670, Hf: -4120.8, Cp: 227.8, aq: { stoich: { 'Ca+2': 3, 'PO4-3': 2 }, logK: -28.92 }, farge: '#fdfdfd', former: ['pulver', 'bunnfall'],
+    tetthet: 3.14, smp: 1670, Hf: -4120.8, Cp: 227.8, aq: { stoich: { 'Ca+2': 3, 'PO4-3': 2 }, logK: -28.92, kim: 8 }, farge: '#fdfdfd', former: ['pulver', 'bunnfall'],
     flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: [],
     beskrivelse: 'Hvitt, tungtløselig pulver som er hovedstoffet i råfosfat og beinaske. Løses i sterke syrer.', paaHylla: true,
   },

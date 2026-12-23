@@ -199,16 +199,20 @@ float felt(vec3 p){
     if(p.y>topp){ float o=length(vec2(x+.004,(p.y-topp)*1.6)); ut=smoothstep(w*1.6,w*.4,o); }
     d=ut*side*smoothstep(uFrontY-.012,uFrontY+.012,p.y+n*.012)*smoothstep(-.42,.55,n+.25*(1.-fall))*mix(1.,.55,fall);
   }
-  /* utover benken: tynt flytende lag med rullende front */
+  /* Utover benken: gassen spres som et tynt lag, blandes med luft på veien og går over i ingenting uten synlig kant. */
   float R0=profR(uPY.x+.001);
-  vec3 q=vec3(p.x,p.y*2.,p.z)*7.; float l=max(r,1e-3);
-  vec2 ut=e*(v*.05);
-  float n=stoy1(q*.75-vec3(ut.x,-v*.02,ut.y)*4.)*.6+stoy1(q*1.8-vec3(ut.x,-v*.03,ut.y)*8.)*.36;
-  float fr=uFrontR*(.66+.42*side+.34*stoy1(vec3(e*.31,.3+v*.01))+.16*stoy1(vec3(e*.9,.7-v*.02)));
-  float h=.017*(1.-.5*smoothstep(R0,fr,r))*max(.15,1.+1.7*n)+.005*exp(-pow((r-fr+.012)/.012,2.));
-  float n3=stoy1(q*4.1-vec3(ut.x,-v*.05,ut.y)*14.);
-  float g=exp(-pow(p.y/h,1.6)*1.7)*smoothstep(fr,fr-.03,r+n*.045)*smoothstep(R0-.002,R0+.001,r)*smoothstep(-.6,.7,n+n3*.35)*mix(1.,.6,smoothstep(R0,fr,r));
-  return max(d,g*step(.001,uFrontR-R0))*uRate;
+  vec3 q=vec3(p.x,p.y*1.6,p.z)*5.; float l=max(r,1e-3), uti=clamp((r-R0)/max(uFrontR-R0,.01),0.,1.3);
+  vec2 ut=e*(v*.045);
+  float n=stoy1(q*.55-vec3(ut.x,-v*.015,ut.y)*2.7)*.6+stoy1(q*1.3-vec3(ut.x,-v*.025,ut.y)*6.)*.3;
+  float arm=1.+.45*stoy1(vec3(e*.26,.3+v*.008))+.25*(side-.5);
+  float h=(.010+.012*uti)*(1.+.9*n);
+  float g=exp(-pow(max(p.y,0.)/max(h,.003),1.35))*exp(-2.3*pow(uti/max(arm,.4),1.5))*smoothstep(1.25,.55,uti/max(arm,.4))*smoothstep(R0-.002,R0+.001,r)*(.72+.75*n)*.42*smoothstep(uBMaks.x*.99,uBMaks.x*.62,r);
+#ifdef SPREDNING
+  /* tåke er tettere og har synlige valker der den ruller utover */
+  g*=.35+1.5*smoothstep(-.35,.6,n+.5*stoy1(q*2.9-vec3(ut.x,-v*.05,ut.y)*13.));
+#endif
+  g=max(g,0.);
+  return (d*.62+g*smoothstep(.0,.03,uFrontR-R0))*uRate;
 }
 vec4 volum(vec3 ro, vec3 rd, float t0, float t1, float j){
   vec2 c=sylinder(ro,rd,uBMaks.x); t0=max(t0,c.x); t1=min(t1,c.y); if(t1<=t0) discard;

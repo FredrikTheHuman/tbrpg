@@ -1,10 +1,12 @@
 /** Prøver man gjør med et verktøy i hånda: gassprøve med flis, indikatorpapir, flammetest, oppvarming i flammen og magnet. */
+import { molarMasse, tolkFormel } from '../chem/formula.ts';
+import { romluft } from '../chem/gases.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
 import type { ChemEvent } from '../chem/types.ts';
 import { gripepose, hold, type Driver } from './actions.ts';
-import { anker, hoydeAv, profilAv, utstyr } from './catalog.ts';
-import { flamme } from './heat.ts';
+import { anker, hoydeAv, profilAv, randvolum, rRand, utstyr } from './catalog.ts';
+import { BRENSEL, flamme } from './heat.ts';
 import { fargPapir, lakmusNavn } from './instruments.ts';
 import { apning } from './transfer.ts';
 import type { Action, Activity, LabObject, Vec3 } from './types.ts';
@@ -57,6 +59,7 @@ export function kjorTest(w: World, a: TestAction, act: Activity): Driver {
   if (v.type === 'lakmuspapir' || v.type === 'phpapir') return papir(w, v, krevInnhold(w, i), a, act);
   if (v.type === 'magnet') return magnet(w, v as Beholder, krevInnhold(w, i), a, act);
   if (iFlamme && T.includes('flis')) return tennMed(w, v, i, act);
+  if (iFlamme && v.mix && BRENSEL[i.state.brensel as string] && T.includes('beholder') && rRand(profilAv(v)!) > 0.018) return overLys(w, v as Beholder, i, a, act);
   if (iFlamme && v.mix) return iFlammen(w, v as Beholder, i, a, act);
   if (v.type === 'flammetrad') return dypp(w, v as Beholder, krevInnhold(w, i), a, act);
   if (v.state.tent !== undefined) return gassprove(w, v, krevInnhold(w, i), a, act);
@@ -247,6 +250,40 @@ function dypp(w: World, v: Beholder, i: Beholder, _a: TestAction, act: Activity)
   } };
 }
 
+/** Hold et glass opp ned over et lys eller en spritbrenner: dugg og karbondioksid samles, og flammen slukner når oksygenet tar slutt. */
+function overLys(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activity): Driver {
+  if (!i.state.tent) throw new Avbrudd(`Tenn ${w.navnB(i)} først.`);
+  if (!v.mix.isEmpty) throw new Avbrudd(`${stor(w.navnB(v))} må være tomt og tørt når det skal holdes opp ned.`);
+  if (w.barn(v.id).length) throw new Avbrudd(`Ta ut det som står i ${w.navnB(v)} først.`);
+  const s = a.s ?? 8, INN = 0.8, start = w.worldPose(v.id), H = hoydeAv(v), b = BRENSEL[i.state.brensel as string], at = tolkFormel(b.formel)!.atomer;
+  const C = at.C ?? 0, h2o = (at.H ?? 0) / 2, o2 = C + h2o / 2 - (at.O ?? 0) / 2, m = v.mix;
+  // Bare en del av røyken blir i glasset, resten renner over kanten. Av vannet slår omtrent 40 % seg ned på det kalde glasset med en gang.
+  const FANGET = 0.6, DUGG = 0.4;
+  act.data = { fase: 'inn' };
+  let dugg = 0, meldtDugg = false, sluttet = false;
+  const legg = () => { if (dugg > 0) { m.add({ sub: 'H2O', g: dugg * 18.015, T: m.state.T - 273.15 }); dugg = 0; w.endret(v.id); } };
+  return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (dt, x) => {
+    const f = w.verdenspunkt(i.id, anker(utstyr(i.type).modell ?? i.type, 'flamme'));
+    hold(w, v.id, start, gripepose([0, H, 0], [0, 0, 0], [f[0], f[1] - 0.02, f[2]], [0, 1, 0]), x.t / INN);
+    if (x.t < INN) return false;
+    x.data.fase = 'test';
+    const r = w.rt(v.id), g = m.state.gas;
+    if (!m.state.mem._luft) { const luft = romluft(w.Tamb, w.P), V = randvolum(v) / 1000; for (const k in luft) g[k] = (luft[k] * V) / (0.0831446 * w.Tamb); m.state.mem._luft = 1; }
+    r.mem.hette = w.t + 0.5; r.aktivTil = w.t + 3;
+    if (i.state.tent) {
+      const n = (FANGET * b.W * dt) / (b.kJg * 1000) / molarMasse(b.formel);
+      g.O2 = Math.max(0, (g.O2 ?? 0) - n * o2); g.CO2 = (g.CO2 ?? 0) + n * C; g.H2O = (g.H2O ?? 0) + (1 - DUGG) * n * h2o; dugg += DUGG * n * h2o;
+      if (dugg > 2e-5) legg();
+      if (!meldtDugg && x.t > INN + 1.5) { meldtDugg = true; meld(w, act, v, ['test-dugg'], `Innsiden av ${w.navnB(v)} dugger. Når ${w.navnB(i)} brenner, dannes det vann.`, { type: ['forbrenning'], forklaring: 'Hydrogenet i brenselet blir til vanndamp, som kondenserer på det kalde glasset.' }); }
+      if ((gassandeler(m).O2 ?? 0) < 0.16 && !sluttet) {
+        sluttet = true; i.state.tent = false; w.lyd('sus', i.id, 0.2);
+        meld(w, act, i, ['test-slukner'], `${stor(w.navnB(i))} slukner etter ${Math.round(x.t - INN)} sekunder. Det er ikke oksygenet som er helt brukt opp, men det er for lite igjen til at flammen kan brenne.`, { forklaring: 'En stearinflamme slukner når det er omtrent 16 % oksygen igjen i lufta rundt den.' });
+      }
+    }
+    return x.t >= INN + s;
+  }, slutt: () => { legg(); w.rt(v.id).mem.hette = -1; } };
+}
+
 /** Hold tråd, tang eller reagensrør i flammen. */
 function iFlammen(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activity): Driver {
   if (!i.state.tent) throw new Avbrudd(`Tenn ${w.navnB(i)} først.`);
@@ -290,7 +327,10 @@ function magnet(w: World, v: Beholder, i: Beholder, _a: TestAction, act: Activit
     hold(w, v.id, start, { ...w.worldPose(v.id), pos: [o[0], Math.max(ned, o[1] - 0.05), o[2]], quat: start.quat, opp: start.opp }, x.t / 0.8);
     if (x.t >= 1.2 && !x.data.gjort) {
       x.data.gjort = true;
-      const tatt = [...new Set(i.mix.state.solids.filter((l) => MAGNETISK.has(l.sub) && !l.paa && l.mol > 1e-7).map((l) => l.sub))];
+      // Et par prosent jern som sitter igjen inne i en sammensmeltet klump, er for lite til å løfte den.
+      const f = i.mix.state.solids, gram = (l: (typeof f)[number]) => l.mol * i.mix.db.info(l.sub).M, klump = f.reduce((a, l) => a + (l.form === 'klump' && !MAGNETISK.has(l.sub) ? gram(l) : 0), 0);
+      const jern = f.filter((l) => MAGNETISK.has(l.sub) && !l.paa && l.mol > 1e-7), fast = jern.reduce((a, l) => a + gram(l), 0) < 0.03 * klump;
+      const tatt = fast ? [] : [...new Set(jern.map((l) => l.sub))];
       if (!tatt.length) { meld(w, act, i, ['test-umagnetisk'], 'Magneten trekker ikke til seg noe.'); return false; }
       for (const k of tatt) v.mix.merge(i.mix.takeSolid(k));
       w.endret(i.id); w.endret(v.id);

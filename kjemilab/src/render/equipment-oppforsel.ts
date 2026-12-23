@@ -1,23 +1,17 @@
 /** Hvordan hver modell reagerer på tilstanden i labverdenen. Feltnavnene er de som står i lab/catalog.ts. */
-import { AdditiveBlending, Color, Mesh, MeshBasicMaterial, PlaneGeometry, type MeshStandardMaterial } from 'three';
+import { AdditiveBlending, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, type Object3D } from 'three';
+import { sortlegeme } from './effects/felles.ts';
 import { koble } from './equipment-material.ts';
-import { brennmateriale, lysskjaer, papirmateriale } from './equipment-glass.ts';
+import { brennmateriale, filtermateriale, lysskjaer, papirmateriale } from './equipment-glass.ts';
 import { Fangst, Jernspon, klemAapning, Kromatogram } from './equipment-innhold.ts';
-import type { Avlesning } from '../lab/types.ts';
 import { MM_VINKEL } from './equipment-trykk.ts';
+import { G, klem, mot, nb, storrelsestall, tall, type Oppdater, type Oppforsel } from './equipment-hjelp.ts';
+import { elektrode } from './equipment-elektrode.ts';
+import { Glimt, STROM } from './equipment-strom.ts';
 import type { Kontekst, Rigg, Tilstand } from './equipment.ts';
 
-type Oppdater = (s: Tilstand, a: Avlesning | null, dt: number, k: Kontekst) => void;
-export type Oppforsel = (r: Rigg, s: Tilstand) => Oppdater;
-
-const klem = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const tall = (x: unknown, ellers = 0): number => (typeof x === 'number' && Number.isFinite(x) ? x : ellers);
-const G = Math.PI / 180;
-const nb = (x: number, d: number) => x.toFixed(d).replace('.', ',').replace('-', '−');
-/** Glatter mot målet med tidskonstant T. dt = 0 hopper rett dit. */
-const mot = (v: number, m: number, dt: number, T: number) => (dt <= 0 ? m : v + (m - v) * (1 - Math.exp(-dt / T)));
-
 export const OPPFORSEL: Record<string, Oppforsel> = {
+  ...STROM,
   bunsenbrenner: (r) => { let l = 0; return (s, _a, dt) => { l = mot(l, klem(tall(s.luft, 0.6)), dt, 0.15); r.drei('luftring', -l * 70 * G); r.drei('gasskran', klem(tall(s.gass, 0.8)) * 320 * G); }; },
 
   varmeplate: (r) => {
@@ -50,10 +44,12 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   temperatursensor: (r) => (s, a) => r.skjerm('temperatursensor', { tekst: nb(a?.verdi ?? tall(s.vis, 20), 1), enhet: '°C' }),
   konduktivitetsmaler: (r) => (s, a) => { const v = a?.verdi ?? tall(s.vis), u = (a?.enhet ?? 'mS/cm') === 'mS/cm' && v < 0.2; r.skjerm('konduktivitetsmaler', { tekst: u ? nb(v * 1000, v * 1000 < 20 ? 1 : 0) : nb(v, v < 10 ? 2 : v < 100 ? 1 : 0), enhet: u ? 'µS/cm' : a?.enhet || 'mS/cm' }); },
   multimeter: (r) => {
-    let v = MM_VINKEL.V;
+    let v = MM_VINKEL.V; const pl = r.anker('pluss'), P0 = pl?.position.clone();
     return (s, a, dt) => {
-      const m = (s.modus as string) ?? 'V'; v = mot(v, MM_VINKEL[m] ?? 0, dt, 0.08); r.drei('velger', -v * G);
-      const x = a?.verdi ?? tall(s.vis), d = m === 'V' ? 2 : m === 'mV' ? 0 : m === 'A' ? 2 : 1; r.skjerm('multimeter', { tekst: a ? a.tekst.replace(/[^\d,.\-−]/g, '') || nb(x, d) : nb(x, d), enhet: m, brok: Math.round((Math.abs(x) / ({ V: 4, mV: 2000, A: 4, mA: 400 }[m] ?? 4)) * 80) / 80 });
+      const m = s.modus === 'Ω' ? 'ohm' : (s.modus as string) ?? 'V'; v = mot(v, MM_VINKEL[m] ?? MM_VINKEL.av, dt, 0.08); r.drei('velger', -v * G);
+      const fl = r.anker(m === 'A' ? 'pluss_a' : m === 'mA' ? 'pluss_ma' : ''); if (pl && P0) pl.position.copy(fl?.position ?? P0); // den røde pluggen flyttes til riktig inngang
+      const x = a?.verdi ?? tall(s.vis), d = m === 'V' || m === 'A' ? 2 : m === 'mV' ? 0 : 1, over = /o\.?l/i.test(a?.tekst ?? ''), e = a?.enhet || (m === 'ohm' ? 'Ω' : m), full = { V: 4, mV: 2000, A: 4, mA: 400, Ω: 400, kΩ: 4, MΩ: 4 }[e] ?? 4;
+      r.skjerm('multimeter', { tekst: over ? '0L' : a ? a.tekst.replace(/[^\d,.\-−]/g, '') || nb(x, d) : nb(x, d), enhet: e, brok: over ? 1 : Math.min(1, Math.round((Math.abs(x) / full) * 80) / 80) });
     };
   },
   spektrofotometer: (r) => (s, a) => { const v = a?.verdi ?? (typeof s.vis === 'number' ? s.vis : null), t = s.modus === 'transmittans'; r.skjerm('spektrofotometer', { tekst: v === null ? '---' : nb(v, t ? 1 : 3), enhet: t ? '%' : 'Abs', nm: Math.round(tall(s.nm, 525)), modus: s.modus, klar: v !== null }); },
@@ -69,23 +65,20 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
       if (lys) { lys.color.set(pa ? 0xc02015 : 0x5a0f0b); lys.emissive.set(pa ? 0xff2a12 : 0); lys.emissiveIntensity = 0.9; lys.roughness = 0.25; }
     };
   },
-  elektrode: (r) => {
-    const m = r.egetMat('el'), b = m && beleggmateriale(m); let h = 0.05;
-    return (s, _a, dt) => {
-      const x = (s.sub as string) ?? 'Cu'; r.vis('strimmel', x !== 'C' && x !== 'Pt'); r.vis('stang', x === 'C'); r.vis('folie', x === 'Pt');
-      const [f, ru, me] = METALL[x] ?? METALL.Cu; if (!m || !b) return; m.color.setRGB(...f); m.roughness = ru; m.metalness = me;
-      // Metall som er felt ut på elektroden (gram per stoff). Det groveste laget bestemmer fargen.
-      let g = 0, mest = ''; for (const [k, v] of Object.entries((s.belegg ?? {}) as Record<string, number>)) { const q = tall(v); if (q > 1e-6) { g += q; if (!mest || q > tall(s.belegg[mest])) mest = k; } }
-      const n = mest.replace(/[^A-Za-z].*$/, ''), F = BELEGG[n] ?? METALL[n]?.[0] ?? [0.09, 0.07, 0.06]; b.uBeleggF.value.setRGB(F[0], F[1], F[2]); b.uBelegg.value = klem(Math.pow(g / 0.02, 0.5)); h = mot(h, tall(s.dybde, 0.05), dt, 0.3); b.uBeleggH.value = h;
-    };
-  },
+  elektrode,
   lyspaere: (r) => {
-    const trad = r.egetMat('lys:trad'), perle = r.egetMat('lys:perle'), skjaer = lysskjaer(0.045); let l = 0; skjaer.position.set(0, 0.0434, 0); r.object.add(skjaer); r.egne.push({ dispose: skjaer.userData.kast as () => void });
-    return (s, _a, dt) => { // glødetråden blir hvitere og mye sterkere med effekten
-      l = mot(l, klem(tall(s.lyser), 0, 1.5), dt, 0.06); const T = 900 + 1700 * Math.pow(l, 0.35), g = klem((T - 900) / 1700);
-      if (trad) { trad.color.setRGB(0.12, 0.11, 0.1); trad.emissive.setRGB(1, 0.18 + 0.42 * g, 0.02 + 0.2 * g * g); trad.emissiveIntensity = l > 0.002 ? 700 * Math.pow(l, 1.4) + 0.5 : 0; }
-      if (perle) { perle.color.setRGB(0.25, 0.32, 0.5); perle.emissive.setRGB(1, 0.6, 0.3); perle.emissiveIntensity = l * 1.2; }
-      skjaer.visible = l > 0.01; skjaer.material.color.setRGB(1, 0.42 + 0.34 * g, 0.10 + 0.32 * g * g).multiplyScalar(5 * Math.pow(l, 1.3));
+    const trad = r.egetMat('lys:trad')!, perle = r.egetMat('lys:perle'), skjaer = lysskjaer(0.045), glimt = new Glimt(r, 0, 0.0434, 0, 0.05, [9, 9.5, 11], 0.12), uBrudd = { value: 0 }, F: [number, number, number] = [0, 0, 0], farge = new Color(); let T = 20, rok: boolean | null = null;
+    skjaer.position.set(0, 0.0434, 0); r.object.add(skjaer); r.egne.push({ dispose: skjaer.userData.kast as () => void });
+    koble(trad, 'brudd', (s) => { s.uniforms.uBrudd = uBrudd; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vX;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvX = position.x;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vX; uniform float uBrudd;\nvoid main() { if ( abs( vX - 0.0007 ) < uBrudd ) discard;'); });
+    // Fordampet wolfram legger seg som et mørkt speil inni kolben når tråden ryker.
+    const sot = new Mesh(new SphereGeometry(0.0066, 24, 12, 0, Math.PI * 2, 0, 1.5), new MeshStandardMaterial({ color: 0x0c0a09, roughness: 0.25, metalness: 0.3, transparent: true, opacity: 0.42, depthWrite: false })); sot.position.y = 0.0436; sot.renderOrder = 1; sot.visible = false; sot.raycast = () => {}; r.object.add(sot); r.egne.push(sot.geometry, sot.material);
+    return (s, _a, dt, k) => { // fargen følger temperaturen til glødetråden, og lyset vokser omtrent med T^10
+      const R = !!s.rok; if (R && rok === false && dt > 0) glimt.tenn(); rok = R; glimt.oppdater(dt); sot.visible = R; uBrudd.value = R ? 0.0011 : 0;
+      const lyser = klem(tall(s.lyser), 0, 1.7), mal = R ? 20 : typeof s.T === 'number' && s.T > 100 ? s.T : lyser > 0 ? 2300 * Math.pow(lyser, 0.13) : 20; T = mot(T, mal, dt, 0.05); const l = R ? 0 : Math.min(1.7, Math.pow((T + 273) / 2600, 10)); sortlegeme(T + 273, F); farge.setRGB(...F);
+      trad.color.setRGB(0.12, 0.11, 0.1); trad.emissive.copy(farge); trad.emissiveIntensity = T > 550 ? 900 * l + 6 * klem((T - 550) / 900) ** 2 : 0;
+      if (perle) { perle.color.setRGB(0.25, 0.32, 0.5); perle.emissive.copy(farge); perle.emissiveIntensity = l * 1.2; }
+      skjaer.visible = l > 0.002; skjaer.material.color.copy(farge).multiplyScalar(5 * Math.pow(l, 0.75)); r.lys = l > 0.01 ? { farge, styrke: l, punkt: [0, 0.0434, 0] } : null;
+      const V = storrelsestall(k.storrelse ?? s.storrelse, 2.5); r.trykk('merke:lyspaere_front', V > 8 ? '12 V   0,42 A' : V > 4 ? '6 V   0,25 A' : '2,5 V   0,1 A');
     };
   },
   uvlampe: (r) => { const uv = r.egetMat('lys:uv'), b = r.egetMat('lys:bryter'), flekk = lysskjaer(0.1); let v = 0;
@@ -104,17 +97,8 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   klemme: (r) => { const f = klemAapning(r, 'finger_h', 'finger_v', 'x', 0.0352, 0.045); let d = -1; return (_s, _a, dt, k) => { d = d < 0 ? k.holdt ?? 0.03 : mot(d, k.holdt ?? 0.03, dt, 0.12); f(d); }; },
   byretteklemme: (r) => { const f = klemAapning(r, 'arm_h', 'arm_v', 'z', 0.0131, 0.027); let d = -1; return (_s, _a, dt, k) => { d = d < 0 ? k.holdt ?? 0.012 : mot(d, k.holdt ?? 0.012, dt, 0.12); f(d); }; },
 
-  trakt: (r) => {
-    const v = r.vaeske('vaeske'), b = r.del('bunnfall'), fast = r.egetMat('pulver'), p = r.egetMat('papir'), tort = p?.color.clone(); let vaat = 0;
-    return (s, _a, dt, k) => {
-      r.vis('filterpapir', s.filterpapir !== false); const V = volum(k), F = faststoff(k); v?.sett(V, k.visuell); vaat = V > 0.2 ? 1 : mot(vaat, 0, dt, 40);
-      if (p && tort) p.color.copy(tort).multiplyScalar(1 - 0.2 * vaat); if (b) { b.visible = F.V > 0.02; b.scale.setScalar(Math.min(1.35, Math.cbrt(F.V / 4.6) + 0.12)); } if (fast) fast.color.setRGB(...F.farge);
-    };
-  },
-  buchnertrakt: (r) => {
-    const v = r.vaeske('vaeske'), b = r.del('bunnfall'), fast = r.egetMat('pulver'), p = r.egetMat('papir'), tort = p?.color.clone();
-    return (s, _a, _dt, k) => { r.vis('filterpapir', s.filterpapir !== false); const V = volum(k), F = faststoff(k); v?.sett(V, k.visuell); if (p && tort) p.color.copy(tort).multiplyScalar(V > 0.2 ? 0.8 : 1); if (b) { b.visible = F.V > 0.02; b.scale.y = klem(F.V / 33, 0.03, 3); } if (fast) fast.color.setRGB(...F.farge); };
-  },
+  trakt: (r) => filtrering(r, (b, V) => b.scale.setScalar(Math.min(1.35, Math.cbrt(V / 4.6) + 0.12)), 0.009),
+  buchnertrakt: (r) => filtrering(r, (b, V) => { b.scale.y = klem(V / 33, 0.03, 3); }, 0.002),
   liebigkjoler: (r) => { const v = r.vaeske('vann'); let h = 1; return (s, _a, dt) => { h = mot(h, s.vann === false ? 0 : 1, dt, 1.2); v?.settHoyde(h > 0.995 ? 9 : 0.06 + 0.244 * h); r.vis('vann', h > 0.01); }; },
   gummipropp: (r) => { const p = r.del('propp'); return (_s, _a, _dt, k) => { if (p && k.holdt) p.scale.set(k.holdt / 0.0295, 1, k.holdt / 0.0295); }; },
 
@@ -142,6 +126,17 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   kromatografipapir: (r) => { const f = new Kromatogram(r, 'kromatogram:papir', '#f4f1e8'); return (s) => f.tegn(s); }, tlcplate: (r) => { const f = new Kromatogram(r, 'kromatogram:tlc', '#f3f4f2'); return (s) => f.tegn(s); },
 };
 
+/** Filterpapir, væske og bunnfall i en trakt. Papiret blir vått opp til litt over flaten, og flekken tar farge av løsningen og blir igjen. */
+function filtrering(r: Rigg, form: (b: Object3D, V: number) => void, sug: number): Oppdater {
+  const v = r.vaeske('vaeske'), b = r.del('bunnfall'), fast = r.egetMat('pulver'), p = r.egetMat('papir'), f = filtermateriale([p, fast].filter((m): m is MeshStandardMaterial => !!m)), y = new Vector3(), ren = new Vector3(0.004, 0.0015, 0.001); let vaat = 0, h = -1, gult = 0;
+  return (s, _a, dt, k) => {
+    const papir = s.filterpapir !== false, V = volum(k), F = faststoff(k), n = v?.sett(V, k.visuell) ?? 0, y0 = y.setFromMatrixPosition(r.object.matrixWorld).y, lag = k.visuell?.lag.at(-1); r.vis('filterpapir', papir); if (v) v.mat.flate.value = papir ? 1 : 0;
+    if (!papir) { vaat = 0; h = -1; f.flekk.set(0, 0, 0); }
+    if (V > 0.2) { const mal = n + sug; h = h < 0 ? n : Math.max(h, mot(h, mal, dt, 2.5)); vaat = 1; f.sigma.set(...(lag?.sigma ?? ren.toArray())); f.flekk.lerp(f.sigma, gult ? 1 - Math.exp(-dt / 5) : 1); gult = 1; } else vaat = mot(vaat, 0, dt, 90);
+    f.niva.value = V > 0.05 && papir ? y0 + n : -1; f.front.value = h < 0 ? -1 : y0 + h; f.vaat.value = vaat;
+    if (b) { b.visible = F.V > 0.02; form(b, F.V); } if (fast) fast.color.setRGB(...F.farge);
+  };
+}
 const volum = (k: Kontekst): number => (k.visuell?.lag ?? []).reduce((a, l) => a + l.volume, 0);
 /** Samlet volum og farge på det faste. */
 function faststoff(k: Kontekst): { V: number; farge: [number, number, number] } {
@@ -167,21 +162,6 @@ function papir(r: Rigg, torr: (s: Tilstand, k: Kontekst) => string): Oppdater {
   return (s, _a, dt, k) => { p.settTorr(c.set(torr(s, k))); const vaat = typeof s.farge === 'string'; if (!vaat) h = -0.004; else h = h < 0 && dt > 0 ? 0.006 : mot(h, 0.021, dt, 1.5); if (vaat) c.set(s.farge as string); p.settVaat(c, h); };
 }
 
-/** Avsetning på den delen av elektroden som står i væsken, ru og matt. */
-function beleggmateriale(m: MeshStandardMaterial): { uBelegg: { value: number }; uBeleggH: { value: number }; uBeleggF: { value: Color } } {
-  const u = { uBelegg: { value: 0 }, uBeleggH: { value: 0.05 }, uBeleggF: { value: new Color() } };
-  koble(m, 'belegg', (s) => {
-    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLok;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLok = position;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vLok; uniform float uBelegg, uBeleggH; uniform vec3 uBeleggF; float bel;
-      float hb( vec2 p ){ return fract( sin( dot( floor( p ), vec2( 12.99, 78.23 ) ) ) * 43758.5 ); } float sb( vec2 p ){ vec2 f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( hb( p ), hb( p + vec2( 1, 0 ) ), f.x ), mix( hb( p + vec2( 0, 1 ) ), hb( p + 1.0 ), f.x ), f.y ); }
-      void main() {`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        float bs = sb( vLok.xy * 900.0 ) * 0.5 + sb( vLok.xy * 2600.0 + vLok.z * 500.0 ) * 0.5; bel = ( 1.0 - smoothstep( uBeleggH - 0.0012, uBeleggH + 0.0006, vLok.y + bs * 0.001 ) ) * smoothstep( bs * 0.75, bs * 0.75 + 0.25, uBelegg );
-        diffuseColor.rgb = mix( diffuseColor.rgb, uBeleggF * ( 0.55 + 0.6 * bs ), bel );`)
-      .replace('#include <metalnessmap_fragment>', 'roughnessFactor = mix( roughnessFactor, 0.78, bel );\n#include <metalnessmap_fragment>\nmetalnessFactor = mix( metalnessFactor, 0.35, bel );');
-  });
-  return u;
-}
 /** Rødglød fra tuppen av platinatråden, eller varmt lys som siver gjennom voksen rundt flammen. */
 function glodmateriale(m: MeshStandardMaterial, type: 'traad' | 'voks' = 'traad', topp = 0.177): { value: number } {
   const u = { value: 0 };
@@ -193,11 +173,3 @@ function glodmateriale(m: MeshStandardMaterial, type: 'traad' | 'voks' = 'traad'
   });
   return u;
 }
-/** Nyutfelt metall er mørkere og mattere enn blankt. */
-const BELEGG: Record<string, [number, number, number]> = { Cu: [0.42, 0.13, 0.065], Ag: [0.52, 0.52, 0.50], Zn: [0.17, 0.18, 0.19], Pb: [0.13, 0.14, 0.16], Ni: [0.30, 0.28, 0.25], Fe: [0.14, 0.13, 0.12] };
-
-/** F0 (lineær), ruhet og metallisk for elektrodene, litt anløpt som på skolen. */
-export const METALL: Record<string, [[number, number, number], number, number]> = {
-  Cu: [[0.82, 0.47, 0.31], 0.32, 1], Zn: [[0.56, 0.59, 0.62], 0.42, 1], C: [[0.028, 0.029, 0.031], 0.48, 0.2], Pt: [[0.66, 0.62, 0.57], 0.26, 1], Fe: [[0.44, 0.42, 0.40], 0.40, 1],
-  Ag: [[0.90, 0.88, 0.84], 0.24, 1], Pb: [[0.30, 0.31, 0.34], 0.55, 1], Ni: [[0.60, 0.55, 0.48], 0.28, 1], Mg: [[0.55, 0.55, 0.54], 0.48, 1], Al: [[0.80, 0.81, 0.82], 0.34, 1],
-};

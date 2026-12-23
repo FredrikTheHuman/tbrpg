@@ -47,7 +47,7 @@ export function farligTilsetning(w: World, til: Beholder, bit: Mixture, act: Act
     if (!s || !['Na', 'K', 'Li', 'Rb', 'Cs'].includes(l.sub) || (vm < 0.1 && !w.barn(til.id).length)) continue;
     const g = l.mol * molvekt[l.sub], navn = s.navn;
     if (surt(m) > 1e-3) fare(w, 'natrium-syre', til.id, `${stor(navn)} i syre reagerer eksplosivt. Bruk bare rent vann, og aldri mer enn en bit på størrelse med et knappenålshode.`);
-    else if (g > (l.sub === 'Li' ? 0.3 : l.sub === 'Na' ? 0.15 : 0.05) || vm < 200 * g) fare(w, 'alkalimetall', til.id, `${stor(navn)} reagerer voldsomt med vann. ${vm < 200 * g ? 'Det er for lite vann til å ta imot varmen, og da kan metallet antenne og sprute.' : 'Biten er for stor.'} Bruk en bit på størrelse med et riskorn i minst 200 mL vann, med verneskjerm foran.`);
+    else if (g > (l.sub === 'Li' ? 0.3 : l.sub === 'Na' ? 0.15 : 0.07) || vm < 200 * g) fare(w, 'alkalimetall', til.id, `${stor(navn)} reagerer voldsomt med vann. ${vm < 200 * g ? 'Det er for lite vann til å ta imot varmen, og da kan metallet antenne og sprute.' : 'Biten er for stor.'} Bruk en bit på størrelse med et riskorn i minst 200 mL vann, med verneskjerm foran.`);
   }
   if (m.state.T > 273.15 + 160 && vb > 0.5 && bit.state.T < 330) fare(w, 'varmt-glass', til.id, 'Kald væske i svært varmt glass eller porselen kan få det til å sprekke, og væsken koker og spruter. La det avkjøles først.');
 }

@@ -5,7 +5,7 @@
  * Glass finnes i to utgaver. Det som kan stikkes ned i en beholder (termometer, glasstav, pipette …) ligger på lag 0 og ses
  * brutt gjennom beholderen. Resten ligger på glasslaget i pipelinen og bryter bildet bak seg (FELLES.uBak).
  */
-import { AdditiveBlending, CanvasTexture, Color, DoubleSide, MeshStandardMaterial, Sprite, SpriteMaterial, Vector3, type BufferAttribute, type IUniform, type Mesh } from 'three';
+import { AdditiveBlending, Color, DataTexture, DoubleSide, MeshStandardMaterial, Sprite, SpriteMaterial, Vector3, type BufferAttribute, type IUniform, type Mesh } from 'three';
 import type { RGB } from '../chem/types.ts';
 import { koble } from './equipment-material.ts';
 import { FELLES } from './vessel/omgivelse.ts';
@@ -57,15 +57,15 @@ export function utstyrsglass(o: Glassvalg = {}): MeshStandardMaterial {
   return m;
 }
 
-export interface Vaeskemat { mat: MeshStandardMaterial; settFarge(sigma: RGB | null, grums?: number, spred?: RGB): void; niva: IUniform<number> }
+export interface Vaeskemat { mat: MeshStandardMaterial; /** 1 = bunnen farges av filtermaterialet under, så bare flaten og grumset tegnes. */ flate: IUniform<number>; sigma: IUniform<Vector3>; settFarge(sigma: RGB | null, grums?: number, spred?: RGB): void; niva: IUniform<number> }
 /** Væske med Beer–Lambert langs omtrentlig veilengde og vannrett overflate i verdenshøyden `niva`. radius i m. */
 export function vaeskemateriale(radius: number): Vaeskemat {
   const m = legges(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, side: DoubleSide }));
-  const u = { uSigma: { value: new Vector3() }, uGrums: { value: 0 }, uSpred: { value: new Color(1, 1, 1) }, uNiva: { value: 1e3 }, uVei: { value: radius * 200 } };
+  const u = { uSigma: { value: new Vector3() }, uGrums: { value: 0 }, uSpred: { value: new Color(1, 1, 1) }, uNiva: { value: 1e3 }, uVei: { value: radius * 200 }, uFlate: { value: 0 } };
   koble(m, 'vaeske', (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHoyde;').replace('#include <project_vertex>', '#include <project_vertex>\nvHoyde = ( modelMatrix * vec4( transformed, 1.0 ) ).y;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uSigma, uSpred; uniform float uGrums, uNiva, uVei; varying float vHoyde;\n${MILJO}\nvoid main() {\nif ( vHoyde > uNiva ) discard;`)
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uSigma, uSpred; uniform float uGrums, uNiva, uVei, uFlate; varying float vHoyde;\n${MILJO}\nvoid main() {\nif ( vHoyde > uNiva ) discard;`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif ( ! gl_FrontFacing ) normal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) * ( cameraPosition.y > uNiva ? 1.0 : -1.0 );')
       .replace('#include <opaque_fragment>', /* glsl */`
         vec3 vR = normalize( vViewPosition ); float nv = saturate( abs( dot( normal, vR ) ) );
@@ -78,11 +78,15 @@ export function vaeskemateriale(radius: number): Vaeskemat {
         float men = gl_FrontFacing ? smoothstep( 0.0024, 0.0004, uNiva - vHoyde ) : 0.0, kl = gl_FrontFacing ? max( 0.42 * pow( 1.0 - nv, 2.5 ), 0.5 * men ) : 0.0, a1 = max( a, kl );
         c = ( c * a + bakF * tr * 0.30 * ( a1 - a ) ) / a1; a = a1;
         c = mix( c, totalDiffuse * uSpred, gr ); a = mix( a, 1.0, gr );
+        if ( uFlate > 0.5 ) { // vannrett speil over filteret: bare refleksjonen, menisken og det grumsete
+          vec3 t = normalize( ( vec4( vR, 0.0 ) * viewMatrix ).xyz ); float dyp = ( uNiva - vHoyde ) * 100.0 / max( 0.35, sqrt( 1.0 - ( 1.0 - t.y * t.y ) * 0.56 ) ); gr = 1.0 - exp( - uGrums * dyp );
+          a = gr; c = totalDiffuse * uSpred; float mk = smoothstep( 0.0016, 0.0002, uNiva - vHoyde ); c = mix( c, vec3( 0.0 ), mk * 0.4 * ( 1.0 - gr ) ); a = max( a, mk * 0.22 );
+        }
         // Inne i glass er det nesten ingen refleksjon fra sidene, bare fra den frie overflaten.
         gl_FragColor = vec4( totalSpecular * ( gl_FrontFacing ? 0.05 : 1.0 ) + c * a, a );`);
   });
   return {
-    mat: m, niva: u.uNiva,
+    mat: m, niva: u.uNiva, flate: u.uFlate, sigma: u.uSigma,
     settFarge(sigma, grums = 0, spred) { sigma ? u.uSigma.value.set(...sigma) : u.uSigma.value.set(0.004, 0.0015, 0.001); u.uGrums.value = grums; if (spred) u.uSpred.value.setRGB(...spred); },
   };
 }
@@ -153,7 +157,32 @@ export function papirmateriale(base: MeshStandardMaterial): Papirmat {
 
 /** Blendingen rundt en liten, svært sterk lyskilde. Radius i m; styrken settes i material.color. */
 export function lysskjaer(radius: number): Sprite {
-  const l = document.createElement('canvas'); l.width = l.height = 128; const c = l.getContext('2d')!, g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (let i = 0; i <= 12; i++) { const t = i / 12, v = Math.pow(1 - t, 2) / (1 + 60 * t * t); g.addColorStop(t, `rgba(255,255,255,${v.toFixed(4)})`); } c.fillStyle = g; c.fillRect(0, 0, 128, 128);
-  const t = new CanvasTexture(l), s = new Sprite(new SpriteMaterial({ map: t, blending: AdditiveBlending, depthWrite: false, depthTest: true, transparent: true, fog: false })); s.scale.setScalar(radius * 2); s.raycast = () => {}; s.renderOrder = 4; s.userData.kast = () => { t.dispose(); s.material.dispose(); }; return s;
+  const t = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; const s = new Sprite(new SpriteMaterial({ map: t, blending: AdditiveBlending, depthWrite: false, depthTest: true, transparent: true, fog: false })); s.scale.setScalar(radius * 2);
+  // Skjæret flyttes litt mot kameraet, så det ikke skjærer gjennom sokkelen lampa står i.
+  s.material.onBeforeCompile = (p) => { p.vertexShader = p.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', `mvPosition.xyz *= 1.0 - min( 0.4, ${(radius * 0.8).toFixed(4)} / - mvPosition.z );\n\tgl_Position = projectionMatrix * mvPosition;`);
+    p.fragmentShader = p.fragmentShader.replace('#include <map_fragment>', 'float lt = length( vMapUv - 0.5 ) * 2.0; diffuseColor.a *= lt < 1.0 ? ( 1.0 - lt ) * ( 1.0 - lt ) / ( 1.0 + 60.0 * lt * lt ) : 0.0;'); }; s.material.customProgramCacheKey = () => 'skjaer' + radius;
+  s.raycast = () => {}; s.renderOrder = 4; s.userData.kast = () => { t.dispose(); s.material.dispose(); }; return s;
+}
+
+export interface Filtermat { sigma: Vector3; flekk: Vector3; niva: IUniform<number>; front: IUniform<number>; vaat: IUniform<number> }
+/**
+ * Filterpapir og bunnfall i trakten. Under væskeflaten ses det gjennom løsningen (Beer–Lambert ned og opp igjen), og papiret suger
+ * til seg løsningen et stykke over flaten, blir mørkere og beholder fargen. niva og front er høyder i verden, m.
+ */
+export function filtermateriale(ms: MeshStandardMaterial[]): Filtermat {
+  const u = { uFs: { value: new Vector3() }, uFf: { value: new Vector3() }, uFn: { value: -1 }, uFr: { value: -1 }, uFv: { value: 0 } };
+  for (const m of ms) koble(m, 'filter', (s) => {
+    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFil;').replace('#include <project_vertex>', '#include <project_vertex>\nvFil = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`varying vec3 vFil; uniform vec3 uFs, uFf; uniform float uFn, uFr, uFv; float filv;
+      float hf( vec3 p ){ return fract( sin( dot( floor( p ), vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.5 ); }
+      float sf( vec3 p ){ vec3 f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); float v = 0.0; for ( int i = 0; i < 8; i ++ ) { vec3 o = vec3( i & 1, ( i >> 1 ) & 1, i >> 2 ), w = mix( 1.0 - f, f, o ); v += hf( p + o ) * w.x * w.y * w.z; } return v; }
+      void main() {`)
+      .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+        float st = ( sf( vFil * 330.0 ) - 0.5 ) * 0.0036 + ( sf( vFil * 900.0 ) - 0.5 ) * 0.0016 + ( sf( vFil * 2600.0 ) - 0.5 ) * 0.0006; filv = ( 1.0 - smoothstep( uFr - 0.0012, uFr + 0.0008, vFil.y + st ) ) * uFv;
+        float fl = 1.0 - smoothstep( uFr - 0.0012, uFr + 0.0008, vFil.y + st ), kantf = fl * smoothstep( uFr - 0.004, uFr - 0.0006, vFil.y + st );
+        diffuseColor.rgb *= exp( - uFf * ( 0.28 + 0.22 * kantf ) * fl ) * mix( 1.0, 0.74, filv );
+        if ( vFil.y < uFn && inverseTransformDirection( normalize( vNormal ), viewMatrix ).y > 0.0 ) { vec3 dv = normalize( cameraPosition - vFil ); float d = ( uFn - vFil.y ) * 100.0; diffuseColor.rgb *= exp( - uFs * d * ( 1.12 + 1.0 / sqrt( 1.0 - ( 1.0 - dv.y * dv.y ) * 0.5625 ) ) ); }`)
+      .replace('#include <metalnessmap_fragment>', 'roughnessFactor = mix( roughnessFactor, 0.38, filv );\n#include <metalnessmap_fragment>');
+  });
+  return { sigma: u.uFs.value, flekk: u.uFf.value, niva: u.uFn, front: u.uFr, vaat: u.uFv };
 }

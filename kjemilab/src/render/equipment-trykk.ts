@@ -134,7 +134,7 @@ function dc(c: C, x: number, y: number, b: number, farge: string): void {
   strek(c, x - b / 2, y - b * 0.13, x + b / 2, y - b * 0.13, b * 0.1, farge); for (const i of [-1, 0, 1]) strek(c, x + b * (i * 0.36 - 0.12), y + b * 0.17, x + b * (i * 0.36 + 0.12), y + b * 0.17, b * 0.1, farge);
 }
 /** Dreiebryterens stillinger på multimeteret, grader fra rett opp. */
-export const MM_VINKEL: Record<string, number> = { av: -135, V: -75, mV: -45, mA: 75, A: 105 };
+export const MM_VINKEL: Record<string, number> = { av: -135, V: -75, mV: -45, ohm: -15, mA: 75, A: 105 };
 Object.assign(TRYKK, {
   temperatursensor(c, b, h) {
     c.fillStyle = '#22282d'; c.fillRect(0, 0, b, h); tekst(c, 'KJEMILAB', b / 2, 3.2, 1.7, HVIT, { v: 700, sperr: 0.35 });
@@ -234,7 +234,7 @@ export const SKJERM: Record<string, Tegner<Visning>> = {
   temperatursensor(c, b, h, d) { lcdBunn(c, b, h); siffer(c, d.tekst, b - 4.6, h / 2 + 0.3, 7.4, { plasser: 4, spok: SPOK }); tekst(c, '°C', b - 2.6, h - 3, 1.9, LCD, { v: 700 }); },
   konduktivitetsmaler(c, b, h, d) { lcdBunn(c, b, h); siffer(c, d.tekst, b - 2.2, 6.4, 7.6, { plasser: 4, spok: SPOK }); tekst(c, d.enhet || 'mS/cm', b - 5.2, h - 2.6, 2, LCD, { v: 700 }); tekst(c, 'ATC', 3.4, h - 2.6, 1.6, LCD, { v: 700 }); },
   multimeter(c, b, h, d) {
-    lcdBunn(c, b, h, '#b1bba4', '#9ba68e'); siffer(c, d.tekst, b - 9.5, h / 2 + 1, 15.5, { plasser: 4, spok: SPOK }); tekst(c, d.enhet, b - 5, h - 7.4, 4.2, LCD, { v: 700 }); dc(c, b - 5, 5.4, 4.2, LCD); tekst(c, 'AUTO', 5.6, 3.8, 1.9, LCD, { v: 700 });
+    lcdBunn(c, b, h, '#b1bba4', '#9ba68e'); siffer(c, d.tekst, b - 9.5, h / 2 + 1, 15.5, { plasser: 4, spok: SPOK }); tekst(c, d.enhet, b - 5, h - 7.4, d.enhet.length > 1 ? 3.6 : 4.2, LCD, { v: 700 }); if (!d.enhet.endsWith('Ω')) dc(c, b - 5, 5.4, 4.2, LCD); tekst(c, 'AUTO', 5.6, 3.8, 1.9, LCD, { v: 700 });
     for (let i = 0; i <= 40; i++) strek(c, 6 + i * 1, h - 1.2, 6 + i * 1, h - (i % 10 === 0 ? 3 : i % 5 === 0 ? 2.5 : 2.1), 0.16, LCD); const f = Math.min(1, Math.abs(Number(d.brok ?? 0))); c.fillStyle = LCD; c.fillRect(6, h - 1.9, 40 * f, 0.55);
   },
   spektrofotometer(c, b, h, d) {

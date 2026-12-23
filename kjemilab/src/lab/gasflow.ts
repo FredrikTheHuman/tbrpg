@@ -37,8 +37,11 @@ export function slangeFra(w: World, ...ider: ObjId[]): { slange: Tube; mot: LabO
 export function tetthet(w: World, o: LabObject): Lukking {
   if (o.type === 'gassproyte') return { type: 'sprøyte', apning: 0 };
   if (o.state.invertert && o.parent?.slot === 'oppsamling') return { type: 'omvendt', apning: 0 };
+  // Holdes opp ned over en flamme: varm, lett gass blir fanget, og bare overskuddet siver ut under kanten.
+  if ((w.rt(o.id).mem.hette ?? -1) > w.t) return { type: 'åpen', apning: 0.3 };
   if (o.state.tett || o.state.kork) return { type: 'tett', apning: 0 };
   const p = profilAv(o), full = p ? Math.PI * (rRand(p) * 100) ** 2 : o.type === 'hoffmannapparat' ? 1 : 2;
+  if (o.state.filterpapir) return { type: 'åpen', apning: 110 };
   const m = w.barn(o.id, 'munn')[0];
   if (m?.type === 'gummipropp') {
     const s = slangeFra(w, m.id, o.id);
@@ -67,7 +70,7 @@ function slippUt(w: World, o: LabObject, g: Gass): void {
     const f = GIFTIG[k];
     if (!f || !(g[k] > 0)) continue;
     m[`ut:${k}`] = (m[`ut:${k}`] ?? 0) + g[k];
-    if (m[`ut:${k}`] > f.grense) w.meldSjelden(`gift:${k}`, 120, k === 'NH3' || k === 'HCl' ? 'advarsel' : 'fare', f.tekst, o.id);
+    if (m[`ut:${k}`] > f.grense) w.meldSjelden(`gift:${k}`, k === 'NH3' || k === 'HCl' ? 1800 : 600, k === 'NH3' || k === 'HCl' ? 'advarsel' : 'fare', f.tekst, o.id);
   }
 }
 
@@ -115,8 +118,17 @@ export function flyttGass(w: World, o: LabObject & { mix: Mixture }, ut: Gass, l
   if (rest && P > 1.35 * w.P) overtrykk(w, o, l, P);
 }
 
+/** Proppen går rundt 1 cm ned i halsen og skyver like mye gass foran seg ut i slangen. Derfor hopper gassprøyta noen milliliter når den settes i. */
+export function proppInn(w: World, propp: LabObject, f: Beholder): void {
+  const s = slangeFra(w, propp.id, f.id), p = profilAv(f);
+  if (!s || !p) return;
+  const mL = Math.min(4, Math.PI * (rRand(p) * 100) ** 2), g = taGass(f.mix, (mL * w.P) / (Rbar * w.Tamb * 1000));
+  const rest = lever(w, s.mot, g, w.Tamb, 0.3);
+  if (rest) for (const k in rest) f.mix.state.gas[k] = (f.mix.state.gas[k] ?? 0) + rest[k];
+}
+
 /** Gass fra en slange inn i mottakeren. Returnerer det som ikke fikk plass. */
-function lever(w: World, til: LabObject, g: Gass, T: number, dt: number): Gass | null {
+export function lever(w: World, til: LabObject, g: Gass, T: number, dt: number): Gass | null {
   if (summer(g) <= 0) return null;
   if (til.type === 'gummipropp') { const f = til.parent && w.objekt(til.parent.id); return f ? lever(w, f, g, T, dt) : null; }
   if (!til.mix) { slippUt(w, til, g); return null; }

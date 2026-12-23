@@ -1,5 +1,6 @@
 /**
- * Elektriske kretser: elektroder, saltbroer, ledninger, multimeter, lyspære og strømforsyning.
+ * Elektriske kretser: alt som er koblet sammen med ledninger, elektroder i løsninger og saltbroer, løst som ett nett.
+ * Nettet løses i strom-nett.ts, komponentene er i strom-komponenter.ts, og hvor ting står i strom-geometri.ts.
  *
  * Hver elektrode regnes som summen av alle halvreaksjonene som er mulige på overflaten (Butler–Volmer med
  * diffusjonsgrense). Cellespenning, elektrolyseprodukter, spenningstap og korrosjon av et metall som står i en løsning
@@ -15,10 +16,17 @@ import { nernst, passivering } from '../chem/redoxmotor.ts';
 import { molarMasse } from '../chem/formula.ts';
 import { psatVann, Rbar } from '../chem/gases.ts';
 import { COUPLES } from '../chem/data/redox.ts';
-import { elektrodeOmkrets } from './catalog.ts';
+import { elektrodeMasse, elektrodeOmkrets } from './catalog.ts';
 import { klem } from './geom.ts';
-import type { LabObject, ObjId } from './types.ts';
+import { armgass, iArm } from './strom-gass.ts';
+import { apningsmotstand, berorer, kontaktAv, kontaktpunkt, losningsmotstand, nedsenket, type Nedsenket } from './strom-geometri.ts';
+import { forklar } from './strom-forklaring.ts';
+import { binders, erKomponent, kompass, komponent, type Bruk, type Del } from './strom-komponenter.ts';
+import { gaaFram, motstand, Nett, nettnokkel, type Dynamisk, type Gren, type Motstand } from './strom-nett.ts';
+import type { LabObject, ObjId, Tube } from './types.ts';
 import { stor, type World } from './world.ts';
+
+export { kontaktpunkt, krokbane } from './strom-geometri.ts';
 
 type Beholder = LabObject & { mix: Mixture };
 const F = 96485.332, R = 8.314462;
@@ -33,6 +41,9 @@ const O2_I0: Record<string, number> = { Pt: -9.6, C: -10.5, Ni: -9 };
  */
 const FILM: Record<string, { E: number; Ebase: number; i: number }> = { Al: { E: -0.65, Ebase: -1.4, i: 1e-5 }, Mg: { E: -1.4, Ebase: -1.4, i: 5e-3 } };
 const DELTA = 0.04; // cm diffusjonslag uten omrøring
+/** Naturlig konveksjon: løsningen ved elektroden blir lettere eller tyngre når ioner brukes opp, og strømmer langs flaten.
+ *  Wilke-korrelasjonen for en loddrett flate gir δ ∝ c^(−1/4), ca. 0,012 cm for 0,5 mol/L og 2,5 cm høyde. */
+const konveksjon = (c: number): number => Math.max(1, Math.pow(c / 0.004, 0.25));
 
 /** Parene som faktisk går på en elektrode. Nitrat, sulfat og organiske stoffer er for trege, og Cu⁺ disproporsjonerer. */
 const AKTIVE = COUPLES.filter((c) => c.id !== 'H+/H2' && c.id !== 'O2/H2O' && c.id !== 'Al+3/Al' && c.id !== 'Mg+2/Mg' && c.id !== 'Cu+/Cu' && (/^[A-Z][a-z]?\+\d?\/[A-Z][a-z]?$/.test(c.id) ||
@@ -41,14 +52,15 @@ const par = (id: string) => COUPLES.find((c) => c.id === id)!;
 const H2 = par('H+/H2'), O2 = par('O2/H2O'), AL = par('Al+3/Al'), MG = par('Mg+2/Mg');
 
 /** Én halvreaksjon på en elektrode. fa/fk er andelen av oksidasjon og reduksjon som er mulig, La/Lk største strøm. */
-interface Ledd { c: RedoxCouple; E: number; i0: number; sa: number; sk: number; fa: number; fk: number; La: number; Lk: number; I: number }
+interface Ledd { c: RedoxCouple; E: number; i0: number; sa: number; sk: number; fa: number; fk: number; La: number; Lk: number; I: number;
+  /** Strømmen i første deltrinn av tidssteget, og ladningen gjennom hele steget, C. */ I1: number; Q: number }
 interface Elektrode {
   id: ObjId; o: LabObject; v: Beholder; node: string; sol: string; sub: string; A: number; R: number; ledd: Ledd[];
   /** −1 i venstre arm av et U-rør, +1 i høyre. */
-  arm: number; I: number; E: number; ror?: 'H2mL' | 'O2mL';
+  arm: number; I: number; E: number; E0: number;
+  /** Armen gassen samles i på Hofmann-apparatet. */ ror?: 'H2mL' | 'O2mL';
+  n?: Nedsenket;
 }
-interface Motstand { a: string; b: string; R: number; I: number; tube?: World['tubes'][number]; o?: LabObject }
-interface Kilde { a: string; b: string; U: number; Im: number; I: number; o: LabObject }
 
 const strom = (l: Ledd, E: number): number => {
   const p = l.i0 * l.fa * Math.exp(Math.min(80, l.sa * (E - l.E))), q = l.i0 * l.fk * Math.exp(Math.min(80, -l.sk * (E - l.E)));
@@ -80,13 +92,19 @@ function overflate(e: { o: LabObject; sub: string; A: number }): { dekket: numbe
   return { dekket, ytterst, andel };
 }
 
+/** Tykkelsen på laget av PbSO₄ og PbO₂ på en blyplate, µm. Et par µm er nok til å stenge for blyet under, og da dannes PbO₂ i stedet. */
+const blylag = (e: { o: LabObject; A: number }) => (((e.o.state.belegg?.PbSO4 ?? 0) * molvol('PbSO4') + (e.o.state.belegg?.PbO2 ?? 0) * molvol('PbO2')) / Math.max(e.A, 0.1)) * 1e4;
+
+/** Gassen som sitter på elektroden, mol. De to platinaelektrodene i Hofmann-apparatet er samme objekt, men har hver sin film. */
+const gassfilm = (e: Elektrode): Record<string, number> => (e.ror ? ((e.o.state.filmer ??= {})[e.ror] ??= {}) : (e.o.state.film ??= {}));
+
 function byggLedd(w: World, e: Elektrode): Ledd[] {
   const m = e.v.mix, T = m.state.T, f = F / (R * T), pH = m.pH ?? 7, V = m.Vp, A = e.A, ut: Ledd[] = [];
-  const rt = w.rt(e.v.id), d = DELTA / (1 + 6 * rt.stir + Math.min(3, (rt.mem.elBobler ?? 0) * 5)), fl = overflate(e);
+  const rt = w.rt(e.v.id), ror = 6 * rt.stir + Math.min(3, (rt.mem.elBobler ?? 0) * 5), fl = overflate(e);
   const grunn = Math.max(0.12, 1 - fl.dekket); // avsatt metall er porøst, så underlaget reagerer fortsatt litt
-  const film: Record<string, number> = e.o.state.film ?? {};
+  const film = gassfilm(e);
   const total = (r: Ref) => { const id = r.slice(3), c = m.conc(r), n = id === 'H+' ? undefined : m.state.aq[id]; return Math.max(c, n ? n / V : 0); };
-  const diff = (n: number, c: number, nu: number, D = 1e-5) => (n * F * A * D * c) / 1000 / (nu * d);
+  const diff = (n: number, c: number, nu: number, D = 1e-5) => (n * F * A * D * c * (konveksjon(c) + ror)) / 1000 / (nu * DELTA);
   const fast = (sub: string) => { // mol som sitter på elektroden og andel av flaten
     if (sub === e.sub && sub !== 'C' && sub !== 'Pt') return { n: e.o.state.masse / M(sub), a: grunn };
     const n = e.o.state.belegg?.[sub] ?? 0; return { n, a: fl.andel[sub] ?? 0 };
@@ -105,10 +123,13 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
       else if (r !== 'H2O' && r !== 'aq:H+') { const x = total(r); if (x < 1e-8) fk = 0; Lk = Math.min(Lk, diff(c.n, x, c.ox[r])); co = Math.min(co === 1 ? Infinity : co, Math.max(m.conc(r), 1e-7)); }
     }
     if (c.pH && (pH < c.pH[0] || pH > c.pH[1])) fk = 0;
+    if (fa && c.id === 'PbSO4/Pb') La = Math.min(La, A * (0.3 * Math.exp(-blylag(e) / 0.25) + 1e-7));
     if (!fa && !fk) continue;
     if (fa && c.id === 'Pb+2/Pb') fa *= passivering('Pb', { c: (r: Ref) => m.conc(r), n: (r: Ref) => m.mol(r), V, pH });
+    // Edle ioner løfter nikkel over passiveringspotensialet. Da er det dekket av et tett oksidlag, og bare en liten passiv strøm går, til klorid bryter laget.
+    if (fa && c.id === 'Ni+2/Ni' && Math.max(m.conc('aq:Cu+2'), m.conc('aq:Ag+'), m.conc('aq:Fe+3')) > 1e-3) La = Math.min(La, A * 0.1 * passivering('Ni', { c: (r: Ref) => m.conc(r), n: (r: Ref) => m.mol(r), V, pH }));
     const i0 = A * (c.eta === undefined || c.eta < 0.01 ? 1e-2 : 1e-3 * Math.pow(10, (-Math.min(c.eta, 0.07) * c.n) / 0.118)) * Math.sqrt(co * cr);
-    ut.push({ c, E: nernst(c, (r) => m.conc(r), T, pH), i0, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa, fk, La: Math.max(La, 1e-15), Lk: Math.max(Lk, 1e-15), I: 0 });
+    ut.push({ c, E: nernst(c, (r) => m.conc(r), T, pH), i0, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa, fk, La: Math.max(La, 1e-15), Lk: Math.max(Lk, 1e-15), I: 0, I1: 0, Q: 0 });
   }
 
   let kat = 1; // et tett oksidlag leder dårlig, så lite kan reduseres på det
@@ -117,103 +138,84 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
     if (q.n < 1e-10 || !q.a) continue;
     const apen = c === AL ? passivering('Al', { c: (r: Ref) => m.conc(r), n: (r: Ref) => m.mol(r), V, pH }) : Math.min(1, Math.pow(10, -pH) * 5 + m.conc('aq:Cl-') * 0.02);
     const E = x.E + (x.Ebase - x.E) * klem((pH - 10) / 3, 0, 1);
-    ut.push({ c, E, i0: A * (c === AL ? 1e-6 + apen * 1e-4 : 1e-5 + apen * 1e-3), sa: 2.303 / 0.06, sk: 0, fa: q.a, fk: 0, La: A * (x.i + 0.3 * apen), Lk: 1, I: 0 });
+    ut.push({ c, E, i0: A * (c === AL ? 1e-6 + apen * 1e-4 : 1e-5 + apen * 1e-3), sa: 2.303 / 0.06, sk: 0, fa: q.a, fk: 0, La: A * (x.i + 0.3 * apen), Lk: 1, I: 0, I1: 0, Q: 0 });
     if (metall === e.sub) kat = Math.max(fl.dekket, c === AL ? 0.01 + 0.99 * apen : 0.3 + 0.7 * apen);
   }
 
-  const lt = 2.303 / f, inn = w.t - (rt.mem.boblerInn?.t ?? -9) < 3 ? rt.mem.boblerInn.andel ?? {} : {}, cap = 1e-6 * A;
-  const pH2 = Math.min(1, Math.max(inn.H2 ?? 0, (film.H2 ?? 0) / cap));
-  ut.push({ c: H2, E: -lt * pH, i0: A * kat * Math.pow(10, H2_I0[fl.ytterst] ?? -7), sa: 19.5, sk: 19.5, fa: pH2, fk: 1, La: Math.max(1e-15, A * 1e-3 * pH2), Lk: Infinity, I: 0 });
-  const cO = m.conc('aq:O2'), pO2 = Math.min(1, Math.max(inn.O2 ?? 0, (film.O2 ?? 0) / cap, cO / 1.3e-3));
-  ut.push({ c: O2, E: 1.229 - lt * pH, i0: A * kat * Math.pow(10, O2_I0[fl.ytterst] ?? -10), sa: 19.5, sk: 19.5, fa: 1, fk: pO2, La: Infinity, Lk: Math.max(1e-15, kat * (diff(4, cO, 1, 2e-5) + A * 1e-3 * Math.min(1, (film.O2 ?? 0) / cap))), I: 0 });
+  const lt = 2.303 / f, inn: Record<string, number> = w.t - (rt.mem.boblerInn?.t ?? -9) < 3 ? rt.mem.boblerInn.andel ?? {} : {}, cap = 1e-6 * A;
+  // Inne i et rør med gass er løsningen mettet med gassen. Der elektroden stikker opp i den, når gassen fram gjennom en tynn væskefilm.
+  const iRor: Record<string, number> = {}; let fram = 0;
+  if (e.n?.ror) {
+    let sum = 0; const g = m.state.gas; for (const k in g) sum += g[k];
+    if (sum > 2e-5) for (const k of ['H2', 'O2']) iRor[k] = (g[k] ?? 0) / sum;
+    fram = 1.5e-4 * A + (e.n.torr > 0.1 ? elektrodeOmkrets(e.sub, e.o.storrelse) * 0.15 * 0.01 : 0);
+  }
+  const fH2 = Math.min(1, Math.max(inn.H2 ?? 0, (film.H2 ?? 0) / cap)), pH2 = Math.max(fH2, iRor.H2 ?? 0);
+  ut.push({ c: H2, E: -lt * pH, i0: A * kat * Math.pow(10, H2_I0[fl.ytterst] ?? -7), sa: 19.5, sk: 19.5, fa: pH2, fk: 1, La: Math.max(1e-15, A * 1e-3 * fH2 + fram * (iRor.H2 ?? 0)), Lk: Infinity, I: 0, I1: 0, Q: 0 });
+  const cO = m.conc('aq:O2'), pO2 = Math.min(1, Math.max(inn.O2 ?? 0, iRor.O2 ?? 0, (film.O2 ?? 0) / cap, cO / 1.3e-3));
+  ut.push({ c: O2, E: 1.229 - lt * pH, i0: A * kat * Math.pow(10, O2_I0[fl.ytterst] ?? -10), sa: 19.5, sk: 19.5, fa: 1, fk: pO2, La: Infinity, Lk: Math.max(1e-15, kat * (diff(4, cO, 1, 2e-5) + A * 1e-3 * Math.min(1, (film.O2 ?? 0) / cap) + fram * (iRor.O2 ?? 0))), I: 0, I1: 0, Q: 0 });
   return ut;
 }
 
 // ---------------------------------------------------------------- nettet
 
-function samle(w: World): { el: Elektrode[]; mot: Motstand[]; kil: Kilde[] } {
-  const el: Elektrode[] = [], mot: Motstand[] = [], kil: Kilde[] = [], vaate = new Set<ObjId>();
-  const leg = (o: LabObject, v: Beholder, x: Partial<Elektrode>) => {
-    const kappa = Math.max(1e-6, w.analyse(v.id).konduktivitet / 1000), A = x.A!, trang = v.type === 'u-ror' ? 4 : v.type === 'hoffmannapparat' ? 3 : 1;
-    const e: Elektrode = { id: o.id, o, v, node: o.id, sol: `~${v.id}`, sub: 'Pt', A, R: (trang * 4) / (kappa * Math.max(A, 0.5)), ledd: [], arm: 0, I: 0, E: 0, ...x } as Elektrode;
-    e.ledd = byggLedd(w, e);
-    el.push(e); vaate.add(v.id);
+const node = (id: ObjId, kontakt: string) => `${id}|${kontakt}`;
+/** Noden for en kontakt. På multimeteret følger ledningen i `pluss` måleområdet. */
+function kontaktnode(o: LabObject, k: string): string {
+  if (o.type === 'multimeter' && k === 'pluss') k = o.state.modus === 'A' ? 'pluss_a' : o.state.modus === 'mA' ? 'pluss_ma' : k;
+  return node(o.id, k);
+}
+const SALTBRO = { glass: 80, papir: 400 } as const;
+
+interface Krets { el: Elektrode[]; del: Del[]; ror: { t: Tube; g: Motstand }[]; ror2: { ror: Beholder; kar: Beholder; g: Motstand }[]; grener: Gren[] }
+function samle(w: World): Krets {
+  const el: Elektrode[] = [], k: Krets = { el, del: [], ror: [], ror2: [], grener: [] }, vaate = new Set<ObjId>();
+  const leg = (o: LabObject, v: Beholder, x: Pick<Elektrode, 'node' | 'sub' | 'A' | 'R' | 'arm'> & Partial<Elektrode>) => {
+    const e: Elektrode = { id: o.id, o, v, sol: `~${v.id}`, ledd: [], I: 0, E: 0, E0: 0, ...x };
+    e.ledd = byggLedd(w, e); e.E = e.E0 = hvile(e);
+    el.push(e); vaate.add(v.id); k.grener.push(elektrodegren(e));
   };
+  const ledn = (v: LabObject) => Math.max(1e-6, w.analyse(v.id).konduktivitet / 1000), rorene = new Set<ObjId>();
   for (const o of w.objects.values()) {
+    if (erKomponent(o.type)) { const d = komponent(w, o, (x) => kontaktnode(o, x)); k.del.push(d); k.grener.push(...d.g); continue; }
     if (o.type === 'elektrode' && o.parent) {
-      const v = w.objekt(o.parent.id) as Beholder | undefined, s = w.spor(o);
-      if (!v?.mix || s?.kind !== 'i' || !v.mix.harPolar) continue;
-      const dyp = klem((w.worldPose(v.id).pos[1] + w.niva(v) - w.worldPose(o.id).pos[1]) * 100, 0, 9), sub = o.state.sub as string;
-      if (dyp < 0.1 || (o.state.masse ?? 1) <= 0) continue;
-      if (o.state.masse === undefined) o.state.masse = utstyrmasse(w, o);
-      leg(o, v, { sub, A: elektrodeOmkrets(sub) * dyp, arm: v.type === 'u-ror' ? (o.parent.slot === 'venstre' ? -1 : 1) : 0 });
-    } else if (o.type === 'hoffmannapparat' && o.mix?.harPolar && o.mix.volume > 60) {
-      for (const p of ['+', '-'] as const) {
-        const ror = p === '+' ? 'O2mL' : 'H2mL';
-        if (Math.max(o.state.O2mL, o.state.H2mL) >= 50) { w.meldSjelden(`full:${o.id}`, 120, 'info', 'Den ene armen er full av gass. Slipp ut gassen for å fortsette.', o.id); continue; }
-        leg(o, o as Beholder, { node: o.id + p, A: 3, arm: p === '+' ? 1 : -1, ror });
+      const n = nedsenket(w, o), sub = o.state.sub as string;
+      o.state.dybde = n ? +((n.dyp + n.torr) / 100).toFixed(4) : 0;
+      if (!n || n.dyp < 0.1 || !n.v.mix.harPolar) continue;
+      if (o.state.masse === undefined) o.state.masse = elektrodeMasse(sub, o.storrelse);
+      if (o.state.masse <= 0) continue;
+      leg(o, n.v, { node: node(o.id, 'klemme'), sub, A: n.A, R: losningsmotstand(n, ledn(n.v)), arm: n.arm, n });
+      if (n.ror && !rorene.has(n.ror.id)) {
+        const kar = w.objekt(n.ror.parent!.id) as Beholder, g = motstand(`~${n.ror.id}`, `~${kar.id}`, apningsmotstand(n.ror, Math.min(ledn(n.ror), ledn(kar))));
+        rorene.add(n.ror.id); k.ror2.push({ ror: n.ror, kar, g }); k.grener.push(g); vaate.add(kar.id);
       }
-    } else if (o.type === 'multimeter') mot.push({ a: `${o.id}+`, b: `${o.id}-`, R: { V: 1e7, mV: 1e7, A: 0.05, mA: 1 }[o.state.modus as 'V'] ?? 1e7, I: 0, o });
-    else if (o.type === 'lyspaere') mot.push({ a: `${o.id}+`, b: `${o.id}-`, R: o.state.rok ? 1e9 : (w.rt(o.id).mem.R ??= 2.5), I: 0, o });
-    else if (o.type === 'stromforsyning' && o.state.pa && o.state.U > 0) kil.push({ a: `${o.id}+`, b: `${o.id}-`, U: o.state.U, Im: o.state.Imaks, I: 0, o });
+    } else if (o.type === 'hoffmannapparat' && o.mix?.harPolar && o.mix.volume > 60) {
+      for (const p of ['pluss', 'minus'] as const) {
+        if (Math.max(o.state.O2mL, o.state.H2mL) >= 50) { w.meldSjelden(`full:${o.id}`, 120, 'info', 'Den ene armen er full av gass. Slipp ut gassen for å fortsette.', o.id); continue; }
+        leg(o, o as Beholder, { node: node(o.id, p), sub: 'Pt', A: 3, R: 12 / (ledn(o) * 3), arm: p === 'pluss' ? 1 : -1, ror: p === 'pluss' ? 'O2mL' : 'H2mL' });
+      }
+    }
+  }
+  for (let i = 0; i < el.length; i++) for (let j = i + 1; j < el.length; j++) if (el[i].v === el[j].v && el[i].o !== el[j].o && berorer(w, el[i].o, el[j].o)) {
+    k.grener.push(motstand(el[i].node, el[j].node, 0.02));
+    w.meldSjelden('beroring', 60, 'advarsel', 'Elektrodene berører hverandre, så strømmen går rett mellom dem og ikke gjennom løsningen. Sving den ene klemma litt.', el[i].id);
   }
   for (const t of w.tubes) {
-    if (t.med === 'ledning') { if (w.objekt(t.fra)?.type !== 'phelektrode' && w.objekt(t.til)?.type !== 'phelektrode') mot.push({ a: t.fra + (t.polFra ?? ''), b: t.til + (t.polTil ?? ''), R: 0.03, I: 0, tube: t }); }
-    else if (t.med === 'saltbro' && vaate.has(t.fra) && vaate.has(t.til)) mot.push({ a: `~${t.fra}`, b: `~${t.til}`, R: 80, I: 0, tube: t });
+    const a = w.objekt(t.fra), b = w.objekt(t.til); if (!a || !b) continue;
+    let g: Motstand;
+    if (t.med === 'ledning' && a.type !== 'phelektrode' && b.type !== 'phelektrode') g = motstand(kontaktnode(a, kontaktAv(a, t.kontaktFra, t.polFra)), kontaktnode(b, kontaktAv(b, t.kontaktTil, t.polTil)), 0.03);
+    else if (t.med === 'saltbro' && vaate.has(t.fra) && vaate.has(t.til)) {
+      const bro = [...w.objects.values()].find((o) => o.type === 'saltbro' && ((o.state.fra === t.fra && o.state.til === t.til) || (o.state.fra === t.til && o.state.til === t.fra)));
+      g = motstand(`~${t.fra}`, `~${t.til}`, SALTBRO[bro?.storrelse as 'papir'] ?? 80);
+    } else { if (t.med !== 'slange') t.A = 0; continue; }
+    k.ror.push({ t, g }); k.grener.push(g);
   }
-  return { el, mot, kil };
+  return k;
 }
-function utstyrmasse(_w: World, o: LabObject): number { return MASSE[o.state.sub] ?? 13; }
-/** g for en hel strimmel eller stang, volum · tetthet. */
-const MASSE: Record<string, number> = { Cu: 13.44, Zn: 10.7, C: 5.09, Pt: 1.72, Fe: 11.8, Ag: 15.74, Pb: 17.01, Ni: 13.37, Mg: 2.61, Al: 4.05 };
-
-/**
- * Løser spenningene. Alle greinene har strøm som bare øker med spenningen, så løsningen er bunnpunktet i en konveks
- * funksjon. Newton-retningen med linjesøk finner det uansett hvor bratte eksponentialene er.
- */
-function los(n: { el: Elektrode[]; mot: Motstand[]; kil: Kilde[] }, V: Map<string, number>): boolean {
-  const idx = new Map<string, number>(), node = (k: string) => { let i = idx.get(k); if (i === undefined) idx.set(k, (i = idx.size)); return i; };
-  const e0 = n.el.map((e) => { node(e.node); node(e.sol); return hvile(e); });
-  for (const r of n.mot) { node(r.a); node(r.b); }
-  for (const k of n.kil) { node(k.a); node(k.b); }
-  const N = idx.size, x = new Float64Array(N), y = new Float64Array(N), G = Array.from({ length: N }, () => new Float64Array(N)), b = new Float64Array(N), d = new Float64Array(N);
-  for (const [k, i] of idx) x[i] = V.get(k) ?? 0;
-  n.el.forEach((e, i) => { if (!V.has(e.node)) x[idx.get(e.node)!] = x[idx.get(e.sol)!] + e0[i]; });
-
-  /** Strømmen inn mot hver node i r, og ledningsevnen i G når den trengs. */
-  const regn = (v: Float64Array, r: Float64Array, medG: boolean) => {
-    for (let i = 0; i < N; i++) { r[i] = -1e-11 * v[i]; if (medG) { G[i].fill(0); G[i][i] = 1e-11; } }
-    const led = (p: number, q: number, I: number, g: number) => { r[p] -= I; r[q] += I; if (medG) { G[p][p] += g; G[q][q] += g; G[p][q] -= g; G[q][p] -= g; } };
-    for (const m of n.mot) { const p = idx.get(m.a)!, q = idx.get(m.b)!; m.I = (v[p] - v[q]) / m.R; led(p, q, m.I, 1 / m.R); }
-    for (const k of n.kil) { // spenningskilde med strømgrense, og ingen strøm baklengs
-      const p = idx.get(k.b)!, q = idx.get(k.a)!, s = (k.U - (v[q] - v[p])) / 0.05, h = s > 0 ? Math.pow(1 + Math.pow(s / k.Im, 4), -0.25) : 0;
-      k.I = s > 0 ? s * h : 0;
-      led(p, q, k.I, s > 0 ? Math.max(Math.pow(h, 5) / 0.05, 1e-9) : 1e-9);
-    }
-    n.el.forEach((e, i) => { const p = idx.get(e.node)!, q = idx.get(e.sol)!, g = grein(e, v[p] - v[q], e0[i]); led(p, q, e.I, g); });
-  };
-  let ok = false;
-  for (let it = 0; it < 60; it++) {
-    regn(x, b, true);
-    d.set(b);
-    if (!gauss(G, d)) return false;
-    let mx = 0, s0 = 0; for (let i = 0; i < N; i++) { mx = Math.max(mx, Math.abs(d[i])); s0 += b[i] * d[i]; }
-    if (mx < 1e-6) { ok = true; break; }
-    let s = Math.min(1, 6 / mx), lo = 0, hi = 0;
-    for (let k = 0; k < 14; k++) { // stopp når stigningen langs retningen nesten er borte
-      for (let i = 0; i < N; i++) y[i] = x[i] + s * d[i];
-      regn(y, b, false);
-      let t = 0; for (let i = 0; i < N; i++) t += b[i] * d[i];
-      if (t >= -0.3 * s0 && (t <= 0.9 * s0 || !hi)) break;
-      if (t < 0) hi = s; else lo = s;
-      s = (lo + hi) / 2;
-    }
-    for (let i = 0; i < N; i++) x[i] += s * d[i];
-  }
-  if (ok) regn(x, b, false);
-  for (const [k, i] of idx) V.set(k, x[i]);
-  return ok;
+function elektrodegren(e: Elektrode): Gren {
+  return { a: e.node, b: e.sol, I: 0, g: 0, U: 0, regn(U) { this.g = grein(e, U, e.E0); this.I = e.I; }, merk() { for (const l of e.ledd) l.I1 = l.I; } };
 }
+
 /** Hvilepotensialet, der samlet strøm er null. */
 function hvile(e: Elektrode): number {
   let a = -3.5, b = 3;
@@ -237,18 +239,6 @@ function grein(e: Elektrode, U: number, E0: number): number {
   e.E = E; e.I = (U - E) / e.R;
   return 1 / (e.R + 1 / g);
 }
-function gauss(A: Float64Array[], b: Float64Array): boolean {
-  const N = b.length;
-  for (let k = 0; k < N; k++) {
-    let p = k; for (let i = k + 1; i < N; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i;
-    if (!(Math.abs(A[p][k]) > 1e-18)) return false;
-    if (p !== k) { [A[p], A[k]] = [A[k], A[p]]; const t = b[p]; b[p] = b[k]; b[k] = t; }
-    for (let i = k + 1; i < N; i++) { const q = A[i][k] / A[k][k]; if (q) { for (let j = k; j < N; j++) A[i][j] -= q * A[k][j]; b[i] -= q * b[k]; } }
-  }
-  for (let i = N - 1; i >= 0; i--) { let s = b[i]; for (let j = i + 1; j < N; j++) s -= A[i][j] * b[j]; b[i] = s / A[i][i]; }
-  return true;
-}
-
 // ---------------------------------------------------------------- det strømmen gjør med stoffene
 
 /** Endrer løsningen og elektroden når `mol` omganger av halvreaksjonen går som oksidasjon (negativ: reduksjon). */
@@ -263,6 +253,7 @@ function omsett(w: World, e: Elektrode, l: Ledd, xi: number): void {
       e.o.state.masse = Math.max(0, (e.o.state.masse ?? 0) + d * M(id));
       return;
     }
+    if (r === 'aq:Cl2' && d > 0) { const x = d * 0.5 * klem(1 - m.conc('aq:Cl2') / 0.06, 0, 1); stig(w, e, 'Cl2', d - x); d = x; }
     if (r === 'aq:O2' || r === 'g:H2') { gass(w, e, id as 'O2' | 'H2', d); return; }
     if (r.startsWith('g:')) { s.gas[id] = Math.max(0, (s.gas[id] ?? 0) + d); return; }
     const sp = m.db.spes.get(id)!;
@@ -285,17 +276,17 @@ function lag(e: Elektrode, dn: number): void {
 
 /** Gass ved elektroden: et tynt lag fester seg, litt oksygen løser seg, og resten stiger opp. */
 function gass(w: World, e: Elektrode, g: 'O2' | 'H2', d: number): void {
-  const s = e.v.mix.state, film = (e.o.state.film ??= {}), cap = 1e-6 * e.A;
+  const s = e.v.mix.state, film = gassfilm(e), cap = 1e-6 * e.A;
   if (d < 0) { const f = Math.min(-d, film[g] ?? 0); film[g] = (film[g] ?? 0) - f; if (g === 'O2') s.aq.O2 = Math.max(0, (s.aq.O2 ?? 0) + d + f); else s.gas[g] = Math.max(0, (s.gas[g] ?? 0) + d + f); return; }
   const f = Math.min(d, cap - (film[g] ?? 0)) * 0.5; film[g] = (film[g] ?? 0) + f; let n = d - f;
   if (g === 'O2') { const x = n * 0.08 * klem(1 - e.v.mix.conc('aq:O2') / 1.3e-3, 0, 1); s.aq.O2 = (s.aq.O2 ?? 0) + x; n -= x; }
   stig(w, e, g, n);
 }
 /** Gass som slipper elektroden og stiger opp i armen eller gassrommet. */
-function stig(w: World, e: Elektrode, g: 'O2' | 'H2', n: number): void {
+function stig(w: World, e: Elektrode, g: 'O2' | 'H2' | 'Cl2', n: number): void {
   const s = e.v.mix.state, T = s.T, mL = ((n * Rbar * T) / (w.P - psatVann(T))) * 1000;
-  if (e.ror) e.v.state[e.ror] = Math.min(50, e.v.state[e.ror] + mL); else s.gas[g] = (s.gas[g] ?? 0) + n;
-  const b = (w.rt(e.v.id).mem.elGass ??= {}), k = e.node; b[k] = { sub: g, mL: (b[k]?.mL ?? 0) + mL };
+  if (e.ror) e.v.state[e.ror] = Math.min(50, e.v.state[e.ror] + mL); else if (!iArm(w, e.v, e.arm, g, n)) s.gas[g] = (s.gas[g] ?? 0) + n;
+  const b = ((w.rt(e.v.id).mem.elGass ??= {})[e.node] ??= {}); b[g] = (b[g] ?? 0) + mL;
 }
 
 const NAVN: Record<string, string> = { Cu: 'kobber', Zn: 'sink', Fe: 'jern', Ag: 'sølv', Pb: 'bly', Ni: 'nikkel', Mg: 'magnesium', Al: 'aluminium', Sn: 'tinn', Cl2: 'klorgass', Br2: 'brom', I2: 'jod' };
@@ -315,25 +306,79 @@ function meldHalvreaksjon(w: World, e: Elektrode, l: Ledd): void {
     forklaring: oks ? 'Ved anoden avgis det elektroner. Det er oksidasjon.' : 'Ved katoden tas det opp elektroner. Det er reduksjon.' });
 }
 
-export function losKretser(w: World, h: number): void {
-  if ((w.kretsAcc += h) < 0.199) return; // fem ganger i sekundet er nok, likevekten på elektrodene følger strømmen
-  const dt = w.kretsAcc; w.kretsAcc = 0;
-  let noe = false;
-  for (const o of w.objects.values()) if (o.type === 'elektrode' ? o.parent : o.type === 'hoffmannapparat' || o.type === 'multimeter' || o.type === 'stromforsyning' || o.type === 'lyspaere') { noe = true; break; }
-  for (const b of w.beholdere()) w.rt(b.id).elW = 0;
-  if (!noe) return;
-  const n = samle(w), V = (w.kretsV ??= new Map<string, number>());
-  const ok = n.el.length + n.mot.length > 0 && los(n, V);
+/**
+ * Strømmen mellom løsningen i et rør og løsningen rundt går som ioner gjennom åpningen: positive ioner den ene veien, negative
+ * den andre. q er mol ladning fra `fra` til `til`. Slik holder begge løsningene seg nøytrale.
+ */
+function migrer(w: World, fra: Beholder, til: Beholder, q: number): void {
+  if (q < 0) return migrer(w, til, fra, -q);
+  if (q < 1e-13) return;
+  const vekt = (o: Beholder, tegn: number) => { let s = 0; const l: { id: string; z: number; v: number }[] = []; for (const x of w.analyse(o.id).species) if (x.ladning * tegn > 0 && x.c > 1e-9) { const v = x.c * (o.mix.db.spes.get(x.id)?.lambda ?? 50); l.push({ id: x.id, z: Math.abs(x.ladning), v }); s += v; } return { s, l }; };
+  const p = vekt(fra, 1), n = vekt(til, -1), S = p.s + n.s; if (!(S > 0)) return;
+  for (const [l, a, b] of [[p.l, fra, til], [n.l, til, fra]] as const) for (const x of l) {
+    const sp = a.mix.db.spes.get(x.id); if (!sp) continue;
+    const mol = (q * x.v) / S / x.z;
+    for (const c in sp.stoich) { const d = mol * sp.stoich[c]; a.mix.state.aq[c] = (a.mix.state.aq[c] ?? 0) - d; b.mix.state.aq[c] = (b.mix.state.aq[c] ?? 0) + d; if (c !== 'H+' && a.mix.state.aq[c] < 0) a.mix.state.aq[c] = 0; }
+    a.mix.state.water = Math.max(0, a.mix.state.water - mol * sp.h2o); b.mix.state.water += mol * sp.h2o;
+  }
+  w.endret(fra.id); w.endret(til.id);
+}
 
-  for (const e of n.el) {
-    const rt = w.rt(e.v.id), film = e.o.state.film;
-    if (film) for (const g in film) if (film[g] > 1e-15) { const n = film[g] * (1 - Math.exp(-dt / 90)); film[g] -= n; stig(w, e, g as 'O2' | 'H2', n); }
-    if (!ok) continue;
+interface Lager { nett?: Nett; h: number; el: boolean; endretT: number; forklart: boolean }
+const lagre = new WeakMap<World, Lager>();
+
+export function losKretser(w: World, h: number): void {
+  w.kretsAcc += h;
+  let L = lagre.get(w); if (!L) lagre.set(w, (L = { h: 1e-3, el: false, endretT: w.t, forklart: false }));
+  // Likevekten på elektrodene følger strømmen, så de trenger færre steg enn motorer og kondensatorer.
+  if (!w.kretsNa && w.kretsAcc < (L.el ? 0.199 : 0.0999)) return;
+  const dt = w.kretsAcc; w.kretsAcc = 0; w.kretsNa = false;
+  let noe = false;
+  for (const o of w.objects.values()) { if (o.mix) w.rt(o.id).elW = 0; else if (erKomponent(o.type) || (o.type === 'elektrode' && o.parent) || o.type === 'kompass') noe = true; if (o.type === 'hoffmannapparat') noe = true; }
+  if (!noe) { L.el = false; return; }
+  const k = samle(w), G = k.grener, V = w.kretsV, punkt = (id: string, x?: string) => kontaktpunkt(w, id, x).pos;
+  L.el = k.el.length > 0;
+  for (const e of k.el) if (!V.has(e.node)) V.set(e.node, (V.get(e.sol) ?? 0) + e.E0);
+
+  const nokkel = nettnokkel(G);
+  if (L.nett?.nokkel === nokkel) L.nett.grener = G; else { L.nett = new Nett(G); L.h = 1e-3; L.endretT = w.t; L.forklart = false; }
+  const nett = L.nett, m = G.length, Q = new Float64Array(m), Q2 = new Float64Array(m), W = new Float64Array(m), dyn: Dynamisk[] = [];
+  for (const d of k.del) if (d.dyn) dyn.push(...d.dyn);
+  nett.hent(V);
+  L.h = gaaFram(nett, dyn, dt, L.h, (sek, trinn) => {
+    for (let i = 0; i < m; i++) { const I = G[i].I; Q[i] += I * sek; Q2[i] += I * I * sek; W[i] += I * G[i].U * sek; }
+    for (const e of k.el) for (const l of e.ledd) l.Q += (trinn === 1 ? l.I1 : l.I) * sek;
+  }).h;
+  if (nokkel.length > 4000 || V.size > 4 * (nett.n + 8)) V.clear();
+  nett.lagre(V);
+
+  let i = 0; const nr = new Map<Gren, number>(); for (const g of G) nr.set(g, i++);
+  const bruk = (g: Gren): Bruk => { const j = nr.get(g)!; return { I: g.I, U: g.U, Im: Q[j] / dt, I2: Q2[j] / dt, P: W[j] / dt }; };
+  if (!L.forklart) L.forklart = forklar(w, k.del, new Set(k.el.map((e) => e.id)), w.t - L.endretT);
+  for (const d of k.del) d.etter(d.g.map(bruk), dt);
+  for (const { t, g } of k.ror) {
+    t.A = g.I;
+    if (t.med !== 'saltbro') continue;
+    // Ionene i broen holder løsningene nøytrale. Strømmen går fra anodeløsningen til katodeløsningen.
+    const q = Math.abs(Q[nr.get(g)!]) / F, [ut, inn] = Q[nr.get(g)!] > 0 ? [t.fra, t.til] : [t.til, t.fra], a = w.objekt(ut)?.mix, b = w.objekt(inn)?.mix;
+    if (q > 1e-13 && a && b) { a.state.aq['NO3-'] = (a.state.aq['NO3-'] ?? 0) + q; b.state.aq['K+'] = (b.state.aq['K+'] ?? 0) + q; }
+  }
+  elektrodene(w, k, dt);
+  for (const x of k.ror2) migrer(w, x.ror, x.kar, Q[nr.get(x.g)!] / F);
+  armgass(w, dt);
+  binders(w);
+  for (const o of w.objects.values()) if (o.type === 'kompass') kompass(w, o, punkt, dt);
+}
+
+function elektrodene(w: World, k: Krets, dt: number): void {
+  for (const e of k.el) {
+    const rt = w.rt(e.v.id), film = gassfilm(e);
+    for (const g in film) if (film[g] > 1e-15) { const n = film[g] * (1 - Math.exp(-dt / 90)); film[g] -= n; stig(w, e, g as 'O2' | 'H2', n); }
     let W = e.I * e.I * e.R, endret = false;
     for (const l of e.ledd) {
+      l.I = l.Q / dt;
       if (Math.abs(l.I) < 1e-9) continue;
-      // Ikke bruk mer enn det finnes på ett steg.
-      omsett(w, e, l, (l.I * dt) / (l.c.n * F));
+      omsett(w, e, l, l.Q / (l.c.n * F));
       W += l.I * (e.E - l.E); endret = true;
       if (Math.abs(l.I) > Math.max(4e-4, 3e-5 * e.A)) meldHalvreaksjon(w, e, l);
     }
@@ -345,54 +390,28 @@ export function losKretser(w: World, h: number): void {
 
   // Gassbobler ved elektrodene, mL/s
   const sett = new Set<ObjId>();
-  for (const e of n.el) {
+  for (const e of k.el) {
     if (e.o.type === 'elektrode') e.o.state.gass = null;
-    const g = w.rt(e.v.id).mem.elGass?.[e.node];
-    if (g && g.mL / dt > 2e-5) { const x = { sub: g.sub, mLs: g.mL / dt }; if (e.o.type === 'elektrode') e.o.state.gass = x; else e.o.state[e.ror === 'H2mL' ? 'H2mLs' : 'O2mLs'] = x.mLs; }
+    const g: Record<string, number> = w.rt(e.v.id).mem.elGass?.[e.node] ?? {}, x = { sub: '', mLs: 0 };
+    for (const q in g) { if (!x.sub || g[q] > g[x.sub]) x.sub = q; x.mLs += g[q] / dt; }
+    if (x.mLs > 2e-5) { if (e.o.type === 'elektrode') e.o.state.gass = x; else e.o.state[e.ror === 'H2mL' ? 'H2mLs' : 'O2mLs'] = x.mLs; }
     else if (e.ror) e.o.state[e.ror === 'H2mL' ? 'H2mLs' : 'O2mLs'] = 0;
     sett.add(e.v.id);
   }
   for (const id of sett) {
-    const mem = w.rt(id).mem, g = mem.elGass; let s = 0; for (const k in g) s += g[k].mL; mem.elBobler = s / dt; mem.elGass = undefined;
+    const mem = w.rt(id).mem, g = mem.elGass; let s = 0; for (const x in g) for (const q in g[x]) s += g[x][q]; mem.elBobler = s / dt; mem.elGass = undefined;
     const v = w.objekt(id) as Beholder, a = v.state.armer, mm = v.mix.state.mem;
-    for (const k of ['el:anode', 'el:katode']) if (mm[k]) { mm[k] *= Math.exp((-dt * (1 + 40 * w.rt(id).stir)) / 90); if (Math.abs(mm[k]) < 1e-9) delete mm[k]; }
-    if (a) for (const k in a) { // forskjellen mellom armene jevnes ut sakte ved diffusjon, raskt ved omrøring
-      a[k] *= Math.exp(-dt / 5400 - (dt * w.rt(id).stir) / 4);
-      if (k !== 'H+') { const h = (v.mix.state.aq[k] ?? 0) / 2; a[k] = klem(a[k], -h, h); }
+    for (const x of ['el:anode', 'el:katode']) if (mm[x]) { mm[x] *= Math.exp((-dt * (1 + 40 * w.rt(id).stir)) / 90); if (Math.abs(mm[x]) < 1e-9) delete mm[x]; }
+    if (a) for (const x in a) { // forskjellen mellom armene jevnes ut sakte ved diffusjon, raskt ved omrøring
+      a[x] *= Math.exp(-dt / 5400 - (dt * w.rt(id).stir) / 4);
+      if (x !== 'H+') { const h = (v.mix.state.aq[x] ?? 0) / 2; a[x] = klem(a[x], -h, h); }
     }
   }
-
-  for (const r of n.mot) {
-    if (r.tube) {
-      r.tube.A = ok ? r.I : 0;
-      if (r.tube.med === 'saltbro' && ok) { // ionene i broen holder løsningene nøytrale
-        const q = (Math.abs(r.I) * dt) / F, [ut, inn] = r.I > 0 ? [r.tube.fra, r.tube.til] : [r.tube.til, r.tube.fra];
-        const a = w.objekt(ut)?.mix, b = w.objekt(inn)?.mix; // strømmen går fra anodeløsningen til katodeløsningen
-        if (q > 1e-13 && a && b) { a.state.aq['NO3-'] = (a.state.aq['NO3-'] ?? 0) + q; b.state.aq['K+'] = (b.state.aq['K+'] ?? 0) + q; }
-      }
-    } else if (r.o?.type === 'multimeter') {
-      const m = r.o.state.modus; r.o.state.vis = !ok ? 0 : m === 'A' || m === 'mA' ? r.I : r.I * r.R;
-      if (m === 'mA' && Math.abs(r.I) > 0.4) { r.o.state.modus = 'A'; w.melding('advarsel', 'Strømmen er for stor for mA-området. Multimeteret er stilt om til A.', r.o.id); }
-    } else if (r.o) paere(w, r.o, ok ? r.I : 0, r.R, dt);
-  }
-  for (const o of w.objects.values()) if (o.type === 'stromforsyning') {
-    const k = n.kil.find((x) => x.o === o); o.state.I = ok && k ? k.I : 0; o.state.begrenset = !!k && k.I > 0.97 * k.Im;
-    if (o.state.begrenset) w.meldSjelden(`grense:${o.id}`, 120, 'info', 'Strømforsyningen har nådd strømgrensen, så spenningen er lavere enn innstilt.', o.id);
-  } else if (o.type === 'elektrode' && !n.el.some((e) => e.o === o)) { o.state.I = 0; o.state.gass = null; }
+  const med = new Set(k.el.map((e) => e.o));
+  for (const o of w.objects.values()) if (o.type === 'elektrode' && !med.has(o)) { o.state.I = 0; o.state.gass = null; if (!o.parent) o.state.dybde = 0; }
 }
 
-/** Glødetråden får større motstand når den blir varm: 2,5 Ω kald, 25 Ω ved 2,5 V. */
-function paere(w: World, o: LabObject, I: number, Rn: number, dt: number): void {
-  const U = I * Rn, s = o.state, mem = w.rt(o.id).mem;
-  s.U = U; s.I = I;
-  s.lyser = s.rok ? 0 : klem(Math.pow(Math.max(0, (Math.abs(U) - 0.6) / 1.9), 1.6), 0, 1.6);
-  if (s.rok) return;
-  const mal = 2.5 + 22.5 * Math.min(1.5, Math.pow(Math.abs(U) / 2.5, 0.45));
-  mem.R += (mal - mem.R) * Math.min(1, dt / 0.15);
-  mem.over = Math.abs(U) > 5 ? (mem.over ?? 0) + dt : 0;
-  if (mem.over > 0.6) { s.rok = true; s.lyser = 0; w.melding('advarsel', 'Pæra røk. Den tåler bare 2,5 V, så skru ned spenningen eller sett en større motstand i serie.', o.id); w.lyd('klirr', o.id, 0.3); }
-}
-
+const KILDER = new Set(['stromforsyning', 'batteri', 'solcelle', 'haandgenerator']);
 /**
  * Forklaring av den galvaniske cella et multimeter eller en lyspære er koblet til: halvreaksjoner, totalreaksjon og hvorfor
  * spenningen avviker fra tabellen. null når det ikke er akkurat to elektroder i kretsen.
@@ -400,9 +419,9 @@ function paere(w: World, o: LabObject, I: number, Rn: number, dt: number): void 
 export function celleinfo(w: World, id: ObjId): Celle | null {
   const naboer = (x: ObjId) => w.tubes.filter((t) => t.med === 'ledning' && (t.fra === x || t.til === x)).map((t) => (t.fra === x ? t.til : t.fra));
   const sett = new Set<ObjId>([id]), ko = [id], el: LabObject[] = [];
-  while (ko.length) for (const n of naboer(ko.pop()!)) if (!sett.has(n)) { sett.add(n); const o = w.objekt(n); if (o?.type === 'elektrode') el.push(o); else if (o?.type === 'stromforsyning') return null; else ko.push(n); }
+  while (ko.length) for (const n of naboer(ko.pop()!)) if (!sett.has(n)) { sett.add(n); const o = w.objekt(n); if (o?.type === 'elektrode') el.push(o); else if (o && KILDER.has(o.type)) return null; else ko.push(n); }
   if (el.length !== 2) return null;
-  const [a, b] = el.map((o) => (o.parent && w.objekt(o.parent.id)?.mix ? (w.objekt(o.parent.id) as Beholder) : null));
+  const [a, b] = el.map((o) => { const n = nedsenket(w, o); return n && n.dyp > 0.1 ? n.v : null; });
   if (!a || !b) return null;
   const bro = w.tubes.some((t) => t.med === 'saltbro' && [t.fra, t.til].includes(a.id) && [t.fra, t.til].includes(b.id));
   const inn = (o: LabObject) => ({ sub: o.state.sub as string, belegg: { ...(o.state.belegg ?? {}) } });

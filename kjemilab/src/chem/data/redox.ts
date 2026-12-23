@@ -114,6 +114,8 @@ export const PARFAKTOR: Record<string, number> = {
   'MnO4-/Mn+2|Fe+3/Fe+2': 20,
   // Jod titreres med diffusjonskontrollert fart, så det blir aldri jod til overs før reduksjonsmiddelet er brukt opp
   'I2/I-|S4O6-2/S2O3-2': 1e4, 'I2/I-|SO4-2/SO3-2': 1e4, 'I2/I-|dehydroaskorbinsyre/askorbat': 300,
+  // v = 60 s⁻¹ · [ClO⁻][I⁻]/[OH⁻], altså over på et øyeblikk også ved pH 11
+  'ClO-/Cl-|I2/I-': 200,
   // Løst oksygen
   'O2/H2O|I2/I-': 1e-7, 'O2/H2O|SO4-2/SO3-2': 2e-3, 'O2/H2O|Sn+4/Sn+2': 5e-4, 'O2/H2O|V+3/V+2': 0.05, 'O2/H2O|VO+2/V+3': 1e-4, 'O2/H2O|Cu+2/Cu+': 0.05,
   'O2/H2O|dehydroaskorbinsyre/askorbat': 2e-5,

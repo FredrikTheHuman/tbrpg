@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Mixture } from '../src/chem/mixture.ts';
+import { config } from '../src/chem/config.ts';
 import { kokepunkt } from '../src/chem/engine.ts';
 import { lagLab } from './lab-hjelp.ts';
 import { iKulor, Kar, kar, mix, rea } from './virkelig-hjelp.ts';
@@ -301,10 +302,20 @@ describe('forsøkene i håndboka', () => {
     const v = (V: string) => kar('50 mL 1,5 mM kalsiumklorid', '50 mL 0,5 mM magnesiumsulfat', '10 mL 1 M ammoniumklorid', '8,5 mL 6 M ammoniakk', '6 dråper eriokromsvart T', `${V} mL 0,01 M EDTA`).ga(2).farge(4).hue;
     expect(iKulor(v('8'), 265, 345)).toBe(true); expect(iKulor(v('10,1'), 195, 240)).toBe(true);
   });
+  it('skolemodellen regner ionepar av sterke elektrolytter som frie ioner, men beholder ekte komplekser', () => {
+    const m = mix('50 mL 0,5 M kobbersulfat'); try { expect(m.conc('aq:CuSO4')).toBeGreaterThan(0.2);
+    config.ideell = true; expect(m.conc('aq:CuSO4')).toBe(0); expect(m.conc('aq:Cu+2')).toBeCloseTo(0.5, 2); expect(m.analyse().species.slice(0, 2).map((s) => s.id).sort()).toEqual(['Cu+2', 'SO4-2']);
+    m.add(rea('50 mL 6 M ammoniakk')); expect(m.conc('aq:Cu(NH3)4+2')).toBeGreaterThan(0.2);
+    } finally { config.ideell = false; } expect(m.pH).toBeGreaterThan(9);
+  });
+  it('kobber i konsentrert salpetersyre gir brun gass, og faren meldes én gang', () => {
+    const k = new Kar(['10 mL 14 M salpetersyre', '1 g kobberspon']).ga(60); expect(k.ut.NO2 ?? 0).toBeGreaterThan(1e-3);
+    expect(k.ev.filter((e) => e.kind === 'fare').map((e) => e.tekst)).toHaveLength(1);
+  });
   it('kamelonen: fiolett, så grønn, så gulbrun', () => {
     const k = kar('100 mL vann', '0,005 g kaliumpermanganat').ga(120, { stir: 1 }); expect(iKulor(k.farge(5).hue, 285, 325)).toBe(true); k.til('100 mL vann', '3 g natriumhydroksid', '3 g glukose');
-    let gronn = 0; const g = k.til_((q) => { gronn = Math.max(gronn, q.n('aq:MnO4-2')); return iKulor(q.farge(5).hue, 80, 180); }, 60); expect(g).toBeLessThan(60); expect(gronn).toBeGreaterThan(5e-6);
-    k.ga(200); expect(iKulor(k.farge(5).hue, 15, 55), `kulør ${k.farge(5).hue}`).toBe(true); expect(k.n('aq:MnO4-2')).toBeLessThan(2e-6);
+    let gronn = 0; const g = k.til_((q) => { gronn = Math.max(gronn, q.n('aq:MnO4-2')); return iKulor(q.farge(5).hue, 80, 180); }, 60); expect(g).toBeLessThan(60);
+    k.til_((q) => { gronn = Math.max(gronn, q.n('aq:MnO4-2')); return false; }, 60); expect(gronn).toBeGreaterThan(8e-6); k.ga(140); expect(iKulor(k.farge(5).hue, 15, 55), `kulør ${k.farge(5).hue}`).toBe(true); expect(k.n('aq:MnO4-2')).toBeLessThan(2e-6);
   });
   it('blå flaske: avfarges på 20–180 s og blir blå igjen når den ristes', () => {
     const k = new Kar(['300 mL vann', '6 g natriumhydroksid', '10 g glukose', '2 mL metylenblått'], { capacity: 0.5, opening: 0, stir: 1 }).ga(10); expect(k.farge(5).metning).toBeGreaterThan(0.6);

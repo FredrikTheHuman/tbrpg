@@ -77,6 +77,8 @@ export function passivering(metall: string, x: Pick<RateCtx, 'c' | 'n' | 'V' | '
     case 'Cr': return Math.min(1, x.c('aq:Cl-') * Math.pow(10, -x.pH) + 1e-5);
     // PbSO₄ og PbCl₂ legger seg som et tett lag.
     case 'Pb': return 1 / (1 + 200 * x.c('aq:SO4-2') + 5 * x.c('aq:Cl-'));
+    // Nikkel dekkes av et tett oksidlag i løsninger uten klorid. Derfor løses det nesten ikke i et kobbersulfatbad.
+    case 'Ni': return Math.min(1, 1e-3 + x.c('aq:Cl-') / 0.3);
     // HNO₃ konsentrert passiverer jern.
     case 'Fe': return x.n('aq:NO3-') > 8 * x.V && x.pH < 0 ? 1e-3 : 1;
     default: return 1;

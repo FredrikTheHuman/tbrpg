@@ -54,29 +54,43 @@ def flekker(n, antall, r0, r1, h=None):
     return a
 
 def benk():
-    # Lys grå kompaktlaminat (TopLab-type): fin, tett spetting. 1024 px = 0,40 m.
-    n = 1024; c = np.ones((n, n, 3), np.float32) * srgb(196, 198, 196)
-    c *= (1 + .010 * fbm(n, 90, 3) + .012 * stoy(n, .8))[..., None]
-    for ant, r0, r1, col, st in ((9000, .5, 1.3, (150, 153, 153), .55), (5200, .5, 1.5, (226, 227, 224), .6), (1100, .6, 1.4, (104, 108, 110), .5)):
+    # Lys grå kompaktlaminat (TopLab-type): fin spetting med noen større korn. 1024 px = 0,40 m.
+    n = 1024; c = np.ones((n, n, 3), np.float32) * srgb(188, 190, 188)
+    c *= (1 + .014 * stoy(n, .8) + .010 * stoy(n, 2.5))[..., None]
+    for ant, r0, r1, col, st in ((9000, .5, 1.3, (146, 149, 150), .6), (5600, .5, 1.6, (221, 222, 219), .6), (900, 1.4, 3.0, (160, 163, 164), .55), (620, 1.3, 2.8, (212, 213, 210), .5), (1500, .6, 1.5, (92, 96, 99), .55), (130, 1.4, 2.4, (112, 116, 119), .5)):
         m = flekker(n, ant, r0, r1)[..., None] * st; c = c * (1 - m) + srgb(*col) * m
     skriv('benk_farge', c)
-    # Bruksspor: 2048×745 dekker hele platen (2,2 × 0,8). Ruhet i lineær verdi: høyere = mattere.
-    w, h = 2048, 745
-    def flis(a): return np.tile(a, (1, 2))[:h, :w] if a.shape[1] < w else a[:h, :w]
-    smear = flis(les('Smear003/Smear003_1K-JPG_Roughness.jpg', graa=True)); fing = flis(les('Fingerprints003/Fingerprints003_1K-JPG_Roughness.jpg', graa=True))
-    rip = flis(les('Scratches003/Scratches003_1K-JPG_Opacity.jpg', graa=True)); stov = flis(les('SurfaceImperfections013/SurfaceImperfections013_1K-JPG_Opacity.jpg', graa=True))
-    big = np.asarray(Image.fromarray((np.clip(fbm(512, 60, 4, 512) * .18 + .5, 0, 1) * 255).astype(np.uint8)).resize((w, w), Image.BICUBIC), np.float32)[:h] / 255
-    r = .36 + .10 * (big - .5) + .16 * (smear - smear.mean()) + .07 * (fing - fing.mean()) + .22 * np.clip(rip, 0, 1) + .07 * stov
+    # Bruksspor: 2048 × 745 dekker hele platen (2,2 × 0,8 m), uten gjentakelse. Ruhet er lineær: høyere = mattere.
+    w, h = 2048, 745; yy, xx = np.mgrid[:h, :w].astype(np.float32); T = lambda f: les(f, graa=True)
+    def to(a, vri, speil):      # to ulikt vridde utsnitt side om side, myk skjøt
+        q = np.tile(a, (2, 3)); v = q[:h, :w]; r = np.rot90(q, 2 if vri else 0)[37:37 + h, 211:211 + w]; r = r[:, ::-1] if speil else r; k = np.clip((xx - w * .5) / 160 + .5, 0, 1); return v * (1 - k) + r * k
+    fing = to(T('Fingerprints003/Fingerprints003_1K-JPG_Roughness.jpg'), 1, 1); rip = to(T('Scratches003/Scratches003_1K-JPG_Opacity.jpg'), 1, 0)
+    stov = to(T('SurfaceImperfections013/SurfaceImperfections013_1K-JPG_Opacity.jpg'), 0, 1); tork = to(T('SurfaceImperfections001/SurfaceImperfections001_1K-JPG_Opacity.jpg'), 1, 1)
+    def felt(s, okt): return np.asarray(Image.fromarray(fbm(512, s, okt).astype(np.float32)).resize((w, w), Image.BICUBIC), np.float32)[:h]
+    big = felt(60, 4)
+    # tørket med klut: buer med streker, sentrum omtrent der albuen til den som tørket var
+    klut = np.zeros((h, w), np.float32)
+    for i in range(26):
+        cx, cy = rng.uniform(-.05, 1.05) * w, h + rng.uniform(40, 420) if i % 4 else -rng.uniform(80, 400); R = rng.uniform(330, 820); b = rng.uniform(60, 130)
+        r = np.hypot(xx - cx, yy - cy); v = np.arctan2(xx - cx, (cy - yy) if cy > 0 else (yy - cy)); s1 = blur(rng.standard_normal((8, 2048)), 1.6)[0]; s1 = s1 / s1.std() + .8 * np.interp(np.arange(2048), np.arange(0, 2048, 8), rng.standard_normal(256))
+        a0 = rng.uniform(-.55, .3); a1 = a0 + rng.uniform(.35, .9); mk = np.clip((b - np.abs(r - R)) / 18, 0, 1) * np.clip((v - a0) / .12, 0, 1) * np.clip((a1 - v) / .12, 0, 1); klut += mk * (s1[np.clip(r, 0, 2047).astype(int)] * .5 + rng.uniform(-.7, .7))
     ring = Image.new('L', (w, h), 0); d = ImageDraw.Draw(ring)   # merker etter våte glass
-    for _ in range(16):
-        x, y, R = random.uniform(0, w), random.uniform(0, h), random.uniform(28, 62) * .5
-        a0 = random.uniform(0, 360); d.arc([x - R, y - R, x + R, y + R], a0, a0 + random.uniform(120, 340), fill=random.randint(70, 190), width=random.choice([1, 2, 2, 3]))
+    for _ in range(22):
+        x, y, R = random.uniform(0, w), random.uniform(0, h), random.uniform(28, 74) * .5; a0 = random.uniform(0, 360); d.arc([x - R, y - R, x + R, y + R], a0, a0 + random.uniform(110, 350), fill=random.randint(60, 190), width=random.choice([1, 2, 2, 3]))
     ring = np.asarray(ring.filter(ImageFilter.GaussianBlur(.9)), np.float32) / 255
-    r += .16 * ring
-    skriv('benk_ruhet', np.clip(r, .2, .75))
-    f = 1 - .05 * ring - .035 * np.clip(rip, 0, 1) - .03 * stov + .015 * (big - .5)
+    drypp = np.zeros((h, w), np.float32)      # inntørkede dråper: lys kant
+    for _ in range(70):
+        x, y, R = random.uniform(0, w), random.uniform(0, h), random.uniform(1.5, 7); q = np.hypot(xx - x, yy - y); drypp = np.maximum(drypp, np.exp(-((q - R) / 1.1) ** 2) * random.uniform(.2, .8) + (q < R) * .15)
+    r = .30 + .022 * big + .022 * klut + .16 * (fing - fing.mean()) + .20 * rip + .10 * stov + .10 * (tork - tork.mean()) + .14 * ring + .12 * drypp
+    skriv('benk_ruhet', np.clip(r, .19, .7))
+    # Misfarging i tre farger: slitt sone midt på, svake kjemikalieflekker, en svimerke og grå skygge der det tørkes minst
+    f = np.ones((h, w, 3), np.float32); f *= (1 - .012 * np.clip(big + .4, 0, 3) - .05 * ring - .06 * rip - .05 * stov - .03 * drypp + .006 * klut)[..., None]
+    kantd = np.minimum(np.minimum(xx, w - xx), np.minimum(yy, h - yy)); f *= (1 - .035 * np.exp(-kantd / 60))[..., None]
+    ujevn = felt(9, 3)
+    for x, y, R, col, st in ((.205, .30, 26, (.62, .52, .40), .22), (.70, .22, 17, (.55, .70, .88), .30), (.83, .62, 21, (.80, .72, .50), .24), (.36, .80, 11, (.62, .50, .60), .26), (.565, .13, 34, (.86, .82, .70), .22), (.09, .70, 30, (.80, .82, .84), .3), (.47, .55, 9, (.58, .48, .38), .16), (.93, .28, 15, (.45, .42, .40), .22)):
+        q = np.hypot((xx - x * w) * rng.uniform(.8, 1.2), yy - y * h) + ujevn * R * .22; mk = (np.clip((R - q) / 5, 0, 1) * .6 + np.exp(-((q - R * .95) / 3) ** 2) * .5)[..., None] * st * .7; f = f * (1 - mk) + f * np.array(col, np.float32) * mk
     skriv('benk_slitasje', np.clip(f, 0, 1))
-    skriv('benk_normal', normal(blur(rng.standard_normal((n, n)), 1.6) * 1.0, .10))
+    skriv('benk_normal', normal(blur(rng.standard_normal((n, n)), 1.6) + .8 * stoy(n, 5) * .12, .10))
 
 def gulv():
     # Homogen vinyl, 1024 px = 1,0 m
@@ -186,16 +200,32 @@ ETIKETTER = [('Kobber(II)sulfat', 'CuSO₄ · 5H₂O', '249,7 g/mol', '!m'), ('N
     ('Glukose', 'C₆H₁₂O₆', '180,2 g/mol', ''), ('Stivelse', '(C₆H₁₀O₅)ₙ', 'løselig', ''), ('Koboltklorid', 'CoCl₂ · 6H₂O', '237,9 g/mol', '!m'), ('Propanon', 'CH₃COCH₃', '58,08 g/mol', 'f!')]
 
 def etiketter():
-    # 4 × 6 etiketter à 256 × 170
-    W, H = 1024, 1020; im = Image.new('RGB', (W, H), 'white'); K = {'!': '!', 'm': 'miljo', 'e': 'ets', 'f': 'flamme', 'o': 'ox'}
+    # 4 × 6 etiketter à 256 × 170, i fire utgaver så hyllene ikke ser masseproduserte ut
+    W, H = 1024, 1020; im = Image.new('RGB', (W, H), 'white'); K = {'!': '!', 'm': 'miljo', 'e': 'ets', 'f': 'flamme', 'o': 'ox'}; SER = '/usr/share/fonts/truetype/liberation/LiberationSerif-%s.ttf'; HAND = f'{SRC}/hand.ttf'
+    def T(d, x, y, t, fil, px, maks, fill, anker='lm'):
+        f = ImageFont.truetype(fil, px)
+        while d.textlength(t, font=f) > maks: px -= 1; f = ImageFont.truetype(fil, px)
+        d.text((x, y), t, font=f, fill=fill, anchor=anker)
     for i, (navn, formel, mm, sy) in enumerate(ETIKETTER):
-        L = Image.new('RGB', (512, 340), random.choice(['#fbfbf8', '#f8f7f1', '#fcfcfa'])); d = ImageDraw.Draw(L)
-        d.rectangle([0, 0, 512, 44], fill='#1f5f8b' if 'e' not in sy else '#a8322d'); d.text((18, 22), 'KJEMILAGER', font=F('SemiBold', 22), fill='white', anchor='lm'); d.text((494, 22), f'{i + 101}', font=F('SemiBold', 22), fill='white', anchor='rm')
-        f = 52
-        while d.textlength(navn, font=F('Bold', f)) > 480: f -= 1
-        d.text((18, 88), navn, font=F('Bold', f), fill='#12181d', anchor='lm'); d.text((18, 146), formel, font=F('Medium', 40), fill='#12181d', anchor='lm'); d.text((18, 190), mm, font=F('Regular', 28), fill='#39444d', anchor='lm')
-        for y in (232, 252, 272, 292, 312): d.line([18, y, random.randint(200, 300), y], fill='#9aa4ab', width=5)
-        for j, s in enumerate(sy): ghs(d, 494 - 54 - j * 82, 262, 52, K[s])
+        stil = 'ABDACBADBACADBCAABDCBADC'[i]; L = Image.new('RGB', (512, 340), {'A': '#fbfbf8', 'B': '#f4f5f4', 'C': '#e6dfca', 'D': '#efe6cf'}[stil]); d = ImageDraw.Draw(L)
+        if stil == 'A':
+            d.rectangle([0, 0, 512, 44], fill='#2b5f82' if 'e' not in sy else '#8f3531'); d.text((18, 22), 'KJEMILAGER', font=F('SemiBold', 22), fill='white', anchor='lm'); d.text((494, 22), f'{i + 101}', font=F('SemiBold', 22), fill='white', anchor='rm')
+            T(d, 18, 88, navn, INTER % 'Bold', 52, 480, '#12181d'); d.text((18, 146), formel, font=F('Medium', 40), fill='#12181d', anchor='lm'); d.text((18, 190), mm, font=F('Regular', 28), fill='#39444d', anchor='lm')
+            for y in (232, 252, 272, 292, 312): d.line([18, y, random.randint(200, 300), y], fill='#9aa4ab', width=5)
+            for j, s in enumerate(sy): ghs(d, 494 - 54 - j * 82, 262, 52, K[s])
+        elif stil == 'B':
+            col = ('#3f6d4e', '#4d5a66', '#8a6a2c', '#2f5670')[i % 4]; d.rectangle([0, 0, 84, 340], fill=col); v = Image.new('RGB', (340, 84), col); ImageDraw.Draw(v).text((170, 42), 'p.a.  500', font=F('Bold', 40), fill='#f2f2ee', anchor='mm'); L.paste(v.rotate(90, expand=True), (0, 0))
+            T(d, 104, 60, navn, INTER % 'Bold', 48, 390, '#15191c'); d.text((104, 118), formel, font=F('Medium', 36), fill='#15191c', anchor='lm'); d.line([104, 150, 492, 150], fill=col, width=4)
+            for y in (176, 194, 212): d.line([104, y, random.randint(330, 480), y], fill='#a5abaf', width=4)
+            for j, s in enumerate(sy): ghs(d, 150 + j * 86, 276, 44, K[s])
+            for k in range(26): d.line([384 + k * 4, 240, 384 + k * 4, 316], fill='#1c1c1c', width=random.choice([1, 1, 2, 3]))
+        elif stil == 'C':       # maskeringstape og tusj
+            a = np.asarray(L, np.float32) * (1 + .012 * np.repeat(rng.standard_normal((340, 1)), 512, 1) + .012 * stoy(512, 3, 340))[..., None]; L = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(L)
+            T(d, 26, 110, navn, HAND, 92, 460, '#1d2a4a'); T(d, 30, 206, formel, HAND, 72, 440, '#1d2a4a'); T(d, 30, 286, f'{random.randint(2, 28)}/{random.randint(1, 12)}  {random.choice(["KL", "TS", "MB", "AH"])}', HAND, 58, 300, '#26304a')
+        else:                   # eldre, trykt etikett
+            d.rectangle([10, 10, 501, 329], outline='#4a3a28', width=5); d.rectangle([20, 20, 491, 319], outline='#4a3a28', width=2); T(d, 256, 96, navn, SER % 'Bold', 62, 440, '#2b2118', 'mm'); T(d, 256, 168, formel, SER % 'Regular', 48, 420, '#2b2118', 'mm'); d.line([120, 206, 392, 206], fill='#4a3a28', width=2); T(d, 256, 238, mm, SER % 'Italic', 32, 400, '#3a2d20', 'mm')
+            a = np.asarray(L, np.float32); L = Image.fromarray(np.clip(a * (1 - .09 * np.clip(fbm(512, 60, 4, 340), 0, 2)[..., None] * np.array([.6, .9, 1.4])), 0, 255).astype(np.uint8)); d = ImageDraw.Draw(L)
+            for j, s in enumerate(sy[:2]): ghs(d, 80 + j * 352, 270, 40, K[s])
         im.paste(L.resize((256, 170), Image.LANCZOS), ((i % 4) * 256, (i // 4) * 170))
     skriv('etiketter', im)
 

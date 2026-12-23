@@ -79,7 +79,7 @@ function form(f: Form, sub: string, vol: number, fro: number): { g: BufferGeomet
   }
 }
 
-interface Gruppe { nokkel: string; mesh: InstancedMesh<BufferGeometry, MeshPhysicalMaterial>; u: { uBel: IUniform<Color>; uBelM: IUniform<number>; uDek: IUniform<number> }; gram0: number; M: Matrix4[]; s: number; flyter: boolean; ligger: number; tykk: number; }
+interface Gruppe { nokkel: string; mesh: InstancedMesh<BufferGeometry, MeshPhysicalMaterial>; u: { uBel: IUniform<Color>; uBelM: IUniform<number>; uDek: IUniform<number>; uVatY: IUniform<number> }; gram0: number; M: Matrix4[]; s: number; flyter: boolean; ligger: number; tykk: number; }
 
 export class FasteStoffer {
   readonly group = new Group();
@@ -89,7 +89,8 @@ export class FasteStoffer {
   /** Tykkelsen (m) på det groveste stykket, 0 = tomt. Strålesøket i væsken bruker den til å skille treff fra stråler som går bak. */
   get tykkelse() { let t = 0; for (const e of this.g.values()) t = Math.max(t, e.tykk * e.s); return t; }
 
-  update(faste: readonly SolidVisual[], flateCm: number, t: number) {
+  /** hoyde: lokal høyde (cm) til den bølgende flaten. vaatY: vannrett væskenivå i verden (m), null når det er tørt. */
+  update(faste: readonly SolidVisual[], hoyde: (x: number, z: number) => number, t: number, vaatY: number | null) {
     const sett = new Set<string>();
     faste.forEach((f) => {
       if (FINT.has(f.form) || f.hvor === 'svevende' || f.hvor === 'belegg' || f.gram <= 0) return;
@@ -102,14 +103,15 @@ export class FasteStoffer {
         e.s = s; const m = new Matrix4(), S = new Matrix4().makeScale(s, s, s);
         e.M.forEach((M, i) => {
           m.copy(M).multiply(S);
-          if (e!.flyter) { m.elements[13] = (flateCm + e!.ligger * s * 0.25 + 0.03 * Math.sin(t * 3 + i)) / 100; m.elements[12] += 0.0012 * Math.sin(t * 0.7 + i * 2); m.elements[14] += 0.0012 * Math.cos(t * 0.6 + i); }
+          if (e!.flyter) { m.elements[13] = (hoyde(m.elements[12] * 100, m.elements[14] * 100) + e!.ligger * s * 0.25 + 0.03 * Math.sin(t * 3 + i)) / 100; m.elements[12] += 0.0012 * Math.sin(t * 0.7 + i * 2); m.elements[14] += 0.0012 * Math.cos(t * 0.6 + i); }
           else m.elements[13] -= (e!.ligger * (1 - s)) / 100 * 0.9;
           e!.mesh.setMatrixAt(i, m);
         });
         e.mesh.instanceMatrix.needsUpdate = true;
       }
       const mt = e.mesh.material; mt.color.setRGB(...f.farge);
-      const b = f.belegg; e.u.uDek.value = b?.dekning ?? 0; if (b) { e.u.uBel.value.setRGB(...b.farge); e.u.uBelM.value = b.metallisk ? 1 : 0; }
+      const b = f.belegg; e.u.uDek.value = b?.dekning ?? 0; if (vaatY !== null) e.u.uVatY.value = vaatY; // helles væsken av, blir belegget der det var
+       if (b) { e.u.uBel.value.setRGB(...b.farge); e.u.uBelM.value = b.metallisk ? 1 : 0; }
       if (f.glod && f.glod > 750) { const c = sortlegeme(f.glod), k = Math.min(14, 0.05 * Math.exp((f.glod - 800) / 190)); mt.emissive.setRGB(...c); mt.emissiveIntensity = k; } else mt.emissiveIntensity = 0;
       if (f.smeltet) mt.roughness = 0.08;
     });
@@ -126,15 +128,19 @@ export class FasteStoffer {
     // Høydekart over haugen i bunnen, 16 × 16 ruter.
     const K = 16, hk = new Float32Array(K * K), q = new Quaternion(), e = new Vector3(), pos = new Vector3(), sk = new Vector3();
     const gulv = (x: number, z: number) => { const d = Math.hypot(x, z); for (let i = 1; i < inner.length; i++) if (inner[i][0] >= d) { const [r0, y0] = inner[i - 1], [r1, y1] = inner[i]; return r1 > r0 ? y0 + ((y1 - y0) * (d - r0)) / (r1 - r0) : y1; } return bunn; };
-    const lang = lengde * skala > Rb * 1.25;
+    const lang = lengde * skala > Rb * 1.7 || (f.form === 'spiker' && lengde * skala > Rb * 1.25), lang0 = 0.35 + (nr % 3) * 0.8 + (r() - 0.5) * 0.5;
     for (let i = 0; i < ant; i++) {
       const s = skala * (0.72 + 0.56 * r()), a = r() * 2 * Math.PI, d = lang ? 0 : Math.sqrt(r()) * Math.max(0, R - lengde * s * 0.42) * (ant > 30 ? Math.min(1, 0.45 + (ant / maks) * 1.2) : 0.8);
       let x = d * Math.cos(a), z = d * Math.sin(a);
       if (lang) {
-        // Lange stykker støtter seg på skrå mot veggen.
-        const L = lengde * s, hell = Math.acos(Math.min(0.96, (Rb * 1.72) / L)), v = a + i * 0.4;
-        q.setFromAxisAngle(e.set(0, 1, 0), v).multiply(new Quaternion().setFromAxisAngle(e.set(0, 0, 1), hell)).multiply(new Quaternion().setFromAxisAngle(e.set(1, 0, 0), r() * 0.5));
-        pos.set(0, bunn + (L / 2) * Math.sin(hell) + ligger * s * Math.cos(hell) + 0.03, 0);
+        // Lange stykker står på skrå: nedre ende mot bunnen ved den ene veggen, øvre mot den andre. De ligger side om side
+        // i nesten samme retning, slik en bunt legger seg når den slippes ned, og går derfor ikke gjennom hverandre.
+        const L = lengde * s, tyk = Math.max(ligger * 2.1 * s, f.form === 'strimmel' || f.form === 'plate' ? 0.14 * s : 0), plass = Math.max(1, Math.floor((1.5 * Rb) / tyk)), rad = Math.floor(i / plass), paRad = Math.min(plass, ant - rad * plass);
+        const side = ant === 1 ? 0.12 * Rb : ((i % plass) - (paRad - 1) / 2) * Math.max(tyk, Math.min(0.55, (1.1 * Rb) / Math.max(1, paRad))), korde = 2 * Math.sqrt(Math.max(0.04, (Rb - 0.05) ** 2 - side * side)) - 2 * ligger * s, hodeNed = f.form === 'spiker' && r() < 0.4;
+        const hell = Math.acos(Math.min(0.97, (korde * (0.86 + 0.13 * r())) / L)), v = lang0 + (rad % 2) * 1.9 + (r() - 0.5) * 0.1, rull = f.form === 'strimmel' || f.form === 'plate' ? (r() - 0.5) * 0.3 : r() * 6.283;
+        q.setFromAxisAngle(e.set(0, 1, 0), v).multiply(new Quaternion().setFromAxisAngle(e.set(0, 0, 1), hell)); if (hodeNed) q.multiply(new Quaternion().setFromAxisAngle(e.set(0, 1, 0), Math.PI)); q.multiply(new Quaternion().setFromAxisAngle(e.set(1, 0, 0), rull));
+        const nx = (-L / 2) * Math.cos(hell), bx = nx * Math.cos(v) + side * Math.sin(v), bz = -nx * Math.sin(v) + side * Math.cos(v);
+        pos.set(side * Math.sin(v), gulv(bx, bz) + (L / 2) * Math.sin(hell) + (hodeNed ? 0.33 * s : ligger * s) * Math.cos(hell) + 0.02 + rad * tyk * 0.9, side * Math.cos(v));
       } else {
         const cx = Math.min(K - 1, Math.floor(((x / R + 1) / 2) * K)), cz = Math.min(K - 1, Math.floor(((z / R + 1) / 2) * K)), k = cz * K + cx, h = Math.max(hk[k], gulv(x, z));
         const flat = f.form === 'krystaller' || f.form === 'granulat' || f.form === 'biter' || f.form === 'klump' || f.form === 'spon' || f.form === 'fiber' ? 1 : 0.12;
@@ -149,13 +155,13 @@ export class FasteStoffer {
     const m = new MeshPhysicalMaterial({
       color: new Color().setRGB(...f.farge), metalness: metall ? 1 : 0, roughness: metall ? (f.form === 'stang' || f.form === 'spiker' ? 0.34 : 0.42) : kryst ? 0.1 : 0.75, flatShading: kryst, ior: kryst ? 1.6 : 1.5, clearcoat: kryst ? 0.6 : 0, clearcoatRoughness: 0.05, specularIntensity: kryst ? 1 : 0.5, side: f.form === 'spon' ? 2 : 0,
     });
-    const u = { uBel: { value: new Color() }, uBelM: { value: 0 }, uDek: { value: 0 } }, stoy = fxUniforms().uStoy;
+    const u = { uBel: { value: new Color() }, uBelM: { value: 0 }, uDek: { value: 0 }, uVatY: { value: 1e3 } }, stoy = fxUniforms().uStoy;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u, { uStoyF: stoy });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFast=position+vec3(float(gl_InstanceID)*.37); vLys=fract(sin(float(gl_InstanceID)*12.9898)*43758.5453);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys; uniform highp sampler3D uStoyF; uniform vec3 uBel; uniform float uBelM,uDek; float gBel;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys, vHoy;').replace('#include <project_vertex>', '#include <project_vertex>\nvHoy=(modelMatrix*instanceMatrix*vec4(transformed,1.)).y;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFast=position+vec3(float(gl_InstanceID)*.37); vLys=fract(sin(float(gl_InstanceID)*12.9898)*43758.5453);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys, vHoy; uniform float uVatY; uniform highp sampler3D uStoyF; uniform vec3 uBel; uniform float uBelM,uDek; float gBel;')
         .replace('#include <color_fragment>', `#include <color_fragment>
-          { vec4 s=texture(uStoyF,vFast*.55), s2=texture(uStoyF,vFast*2.3); float n=.6*s.x+.4*s2.y; float g0=mix(.76,.2,uDek); gBel=uDek<=0.?0.:smoothstep(g0-.06,g0+.06,n);
+          { vec4 s=texture(uStoyF,vFast*.55), s2=texture(uStoyF,vFast*2.3); float n=.6*s.x+.4*s2.y; float g0=mix(.76,.2,uDek); gBel=uDek<=0.?0.:smoothstep(g0-.06,g0+.06,n)*smoothstep(.0006,-.0004,vHoy-uVatY+(s2.z-.5)*.0016); /* bare der metallet er i løsningen */
             diffuseColor.rgb*=.84+.32*s2.x; ${kryst ? '{ float f=vLys*.9+.5*s.x; diffuseColor.rgb=mix(diffuseColor.rgb*.45,mix(diffuseColor.rgb,sqrt(diffuseColor.rgb),.45),f); }' : 'diffuseColor.rgb*=.85+.3*vLys;'} diffuseColor.rgb=mix(diffuseColor.rgb,uBel*(.7+.6*s2.y),gBel); }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.72,gBel);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,uBelM,gBel);');

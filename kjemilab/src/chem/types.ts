@@ -55,7 +55,7 @@ export interface ComponentDef {
    * Kolloid eller emulsjon (kasein, emulgert fett, såpe, stivelse): gjør væsken uklar uten å sedimentere.
    * spredning = turbiditet per cm per mol/L, farge = spredfarge sRGB-hex.
    */
-  kolloid?: { spredning: number; farge: string };
+  kolloid?: { spredning: number; farge: string; /** Over denne pH-en går miceller i oppløsning, og væsken klarner. */ klarOver?: number };
   /** Skumdannende evne, 0..1 ved vanlig bruksmengde (såpe, tensider, protein). */
   skum?: number;
 }
@@ -100,6 +100,8 @@ export interface Dissolution {
   feller?: boolean;
   /** Tidskonstant for utfelling i sekunder. Default 0.4. */
   tau?: number;
+  /** Overmetning, ln(Q/K), som skal til før det dannes kimer uten krystaller fra før. Utelatt: 0,08 for lettløselige salter, 0,7 for tungtløselige. */
+  kim?: number;
 }
 
 // ---------------------------------------------------------------- stoffer
@@ -146,6 +148,8 @@ export interface Substance {
   farge: string;
   /** Farge som fint pulver hvis den avviker (I2-krystaller vs pulver, blåstein). */
   pulverfarge?: string;
+  /** Fargen når stoffet er nyfelt og så finkornet at det henger i væsken. */
+  kolloidfarge?: string;
   /** Spektrum for ren væske/gass (NO2, Br2, Cl2), eps for gass per mol/L gass. For faste stoffer: nyfelt stoff som svever i væsken. */
   bands?: Band[];
   metallisk?: boolean;
@@ -219,6 +223,8 @@ export interface KineticReaction {
   observasjon: string;
   /** Hvorfor, 1–4 setninger på elevnivå. */
   forklaring: string;
+  /** Teksten når det en ser, avhenger av forholdene (r = mol/s). null: ikke noe å se ennå, vent med å melde. undefined: vanlig observasjon. */
+  iakttas?: (x: RateCtx, r: number) => string | null | undefined;
   effekter?: {
     /** Lys: farge som hex, styrke 0–1 for flammer; for løsninger (luminol) lys per mol omsatt, ca. 1–10. */
     lys?: { farge: string; styrke: number };
@@ -309,6 +315,8 @@ export interface MixEnv {
   lys: number;
   /** Flammetemperatur der stoffet er, K (for tørr oppvarming og antennelse). */
   flameT?: number;
+  /** Luftveksling i åpningen når beholderen svinges eller holdes på skrå, cm/s. */
+  lufting?: number;
 }
 
 export interface ChemEvent {

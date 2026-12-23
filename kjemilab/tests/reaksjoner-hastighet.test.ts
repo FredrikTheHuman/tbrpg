@@ -173,7 +173,8 @@ describe('ild og faste stoffer', () => {
   });
   it('stålull brenner, spiker brenner ikke', () => {
     const f = (form: string) => { const m = lag([{ sub: 'Fe', g: 1, form }]); tidTil(m, () => false, 60, { env: tenn(5) }); return m.mol('s:Fe3O4'); };
-    expect(f('fiber')).toBeGreaterThan(4e-3); expect(f('spiker')).toBeLessThan(1e-6);
+    const u = f('fiber'); expect(u).toBeGreaterThan(2.5e-3); expect(u).toBeLessThan(5e-3); // oksidlaget stenger før alt er brent (alt: 6,0 mmol)
+    expect(f('spiker')).toBeLessThan(1e-6);
   });
   it('termitt trenger magnesiumlunte', () => {
     const f = (mg: boolean) => { const m = lag([{ sub: 'Fe2O3', g: 8, form: 'pulver' }, { sub: 'Al', g: 2.7, form: 'pulver' }, ...(mg ? [{ sub: 'Mg', g: 0.2, form: 'band' }] : [])]); tidTil(m, () => false, 20, { env: tenn(3) }); return m; };

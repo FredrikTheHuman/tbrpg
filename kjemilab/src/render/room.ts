@@ -11,6 +11,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { FX } from './effects/felles.ts';
 
 export type RomModus = 'dag' | 'mørkt';
 
@@ -26,6 +27,8 @@ export interface Rom {
   nokkellys: THREE.DirectionalLight;
   benkSkygge: BenkSkygge;
   modus: RomModus;
+  /** Speiling av gjenstandene i benkeplaten. Tegner dem en gang til i halv oppløsning; slå av på «lav». */
+  speiling: boolean;
   /** Anbefalt toneMappingExposure for modusen, følger overgangen. */
   eksponering: number;
   /** overgang i sekunder. 0 = straks. */
@@ -40,7 +43,7 @@ interface Lysdata {
   /** Retninger mot lyset, viktighetssamplet etter L·cosθ. [x, y, z, r, g, b], summen av vektene er 1 per kanal. */
   prover: number[][];
 }
-interface Romdata { andel: number; lmax: number; /** Mørke kart er lagret ganget med dette. */ gevinst: { kart: number; hjorne: number }; vinduer: { x: number; y: [number, number]; z: [number, number][] }; utsikt: { rot: number; maks: number; styrke: number; mork: [number, number, number] }; dag: Lysdata; morkt: Lysdata; led: Record<string, [number, number]> }
+interface Romdata { andel: number; lmax: number; /** Mørke kart er lagret ganget med dette. */ gevinst: { kart: number; hjorne: number }; vinduer: { x: number; y: [number, number]; z: [number, number][] }; utsikt: { rot: number; maks: number; styrke: number; mork: [number, number, number] }; dag: Lysdata; morkt: Lysdata; led: Record<string, [number, number]>; /** Lyset gjennom rullegardinene i mørk modus. */ gardin?: [number, number, number] }
 
 const A = import.meta.env.BASE_URL + 'assets/';
 const SONDE = new THREE.Vector3(0, 0.15, 0), BOKS0 = new THREE.Vector3(-4.4, -0.9, -3.4), BOKS1 = new THREE.Vector3(4.4, 1.95, 4.6);
@@ -68,17 +71,44 @@ float speilskygge( vec3 lys, vec3 N ) {
 #endif
 `;
 
-const bakt = (lys: string, skygge = '1.') => /* glsl */`
+/** Benkeplaten: ved lav vinkel er speilbildet av rommet strukket i høyden og smalt i bredden, og gjenstandene på platen speiles med. */
+const BENKSPEIL = /* glsl */`
+uniform sampler2D uSpeil; uniform highp sampler2D uSpeilD; uniform vec4 uSpeilP; uniform vec2 uSpeilNF;
+#ifdef USE_ENVMAP
+float speilZ( vec2 u ) { return uSpeilNF.x * uSpeilNF.y / ( uSpeilNF.y - textureLod( uSpeilD, u, 0. ).r * ( uSpeilNF.y - uSpeilNF.x ) ); }
+vec3 benkRefleks( vec3 V, vec3 N, float ru ) {
+  float c = max( dot( N, V ), .04 ), a = ru * ru, smal = sqrt( a * mix( .3, 1., c ) ), strekk = 1.3 * a * ( 1. - c );
+  vec3 r = transformDirectionByInverseViewMatrix( reflect( - V, N ), viewMatrix ), sum = vec3( 0. );
+  for ( int i = 0; i < 4; i ++ ) {
+    float d = ( float( i ) - 1.5 ) / 1.5; vec3 q = normalize( vec3( r.x, max( r.y + d * strekk, .012 ), r.z ) );
+    vec3 k = max( ( uBoks1 - vVerden ) / q, ( uBoks0 - vVerden ) / q ); sum += textureLod( envMap, envMapRotation * ( vVerden + q * max( min( min( k.x, k.y ), k.z ), 0. ) - uSonde ), roughnessToMip( smal ) ).rgb * ( abs( d ) > .5 ? .18 : .32 );
+  }
+  if ( uSpeilP.w > 0. ) {     // speilbildet av gjenstandene: skarpt der de står, mykere jo høyere opp treffet er
+    vec2 u = gl_FragCoord.xy * uSpeilP.xy; float zB = vViewPosition.z, z0 = speilZ( u ), v = 0., R = .075, f0 = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853;
+    #define SPREDNING( z ) clamp( ( ( z ) - zB ) * a * uSpeilP.w / ( z ), .0015, R )
+    float r0 = SPREDNING( z0 ); vec4 s = textureLod( uSpeil, u, 0. ); v = 1.;
+    if ( textureLod( uSpeil, u, 5. ).a < .999 || s.a < .999 ) for ( int i = 0; i < 14; i ++ ) {
+      float w = f0 + float( i ) * 2.3999632, q = sqrt( ( float( i ) + .5 ) / 14. ) * R; vec2 o = vec2( cos( w ) * mix( .35, 1., c ) * uSpeilP.y / uSpeilP.x * uSpeilP.z, sin( w ) ) * q;
+      float zi = speilZ( u + o ), ri = SPREDNING( zi ); if ( zi > z0 ) ri = min( ri, r0 ); float g = smoothstep( q * .75, q * 1.25, ri ); s += textureLod( uSpeil, u + o, 1. + 1.8 * q / R ) * g; v += g;
+    }
+    s /= v; sum = sum * min( s.a, 1. ) + s.rgb;
+  }
+  return sum * envMapIntensity;
+}
+#endif
+`;
+
+const bakt = (lys: string, skygge = '1.', refleks = 'boksRefleks') => /* glsl */`
 #if defined( RE_IndirectDiffuse )
   vec3 bakLys = ${lys};
   irradiance += bakLys * PI;
 #endif
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-  radiance += boksRefleks( geometryViewDir, geometryNormal, material.roughness ) * speilskygge( bakLys, geometryNormal ) * ${skygge};
+  radiance += ${refleks}( geometryViewDir, geometryNormal, material.roughness ) * speilskygge( bakLys, geometryNormal ) * ${skygge};
 #endif
 `;
 
-export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekvalitet?: number } = {}): Promise<Rom> {
+export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekvalitet?: number; speil?: boolean } = {}): Promise<Rom> {
   const exr = new EXRLoader(), tl = new THREE.TextureLoader();
   const hdr = (n: string, equirect = false) => exr.loadAsync(A + n).then((t) => {
     t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
@@ -100,11 +130,12 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
   skaler(omgMork, 1 / data.gevinst.kart);
   const omg = new Omgivelse(renderer, omgDag, omgMork, data);
   const benkSkygge = new BenkSkygge(renderer, data, valg.skyggekvalitet ?? 8);
+  const speil = new Speil(omg.full.texture);
   const U = {
     uMork: { value: 0 }, uBoks0: { value: BOKS0 }, uBoks1: { value: BOKS1 }, uSonde: { value: SONDE },
     uLysDag: { value: lysDag }, uLysMork: { value: lysMork }, uBenkDag: { value: benkDag }, uBenkMork: { value: benkMork },
     uSkygge: { value: benkSkygge.tekstur }, uPlate: { value: new THREE.Vector4(PLATE.x0, PLATE.z0, PLATE.b, PLATE.d) },
-    uSlit: { value: bSlit }, uRuhetP: { value: bRuhet },
+    uSlit: { value: bSlit }, uRuhetP: { value: bRuhet }, ...speil.u, uGardin: { value: new THREE.Color(...(data.gardin ?? [0, 0, 0])) },
   };
 
   const patch = (m: THREE.MeshStandardMaterial, type: 'kart' | 'hjorne' | 'benk' | 'gardin') => {
@@ -119,19 +150,21 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
         kart: ['centroid varying vec2 vLysUv; uniform sampler2D uLysDag, uLysMork;', 'mix( texture2D( uLysDag, vLysUv ).rgb, texture2D( uLysMork, vLysUv ).rgb * GEVINST, uMork )', '1.'],
         // hjørnelys er lagret som sqrt(D / lmax)
         hjorne: ['centroid varying vec3 vLysD, vLysM;', `mix( vLysD * vLysD, vLysM * vLysM * ${(1 / data.gevinst.hjorne).toFixed(4)}, uMork ) * ${data.lmax.toFixed(3)}`, '1.'],
-        benk: ['uniform sampler2D uBenkDag, uBenkMork, uSkygge, uSlit, uRuhetP; uniform vec4 uPlate;', 'mix( texture2D( uBenkDag, plateUv ).rgb, texture2D( uBenkMork, plateUv ).rgb * GEVINST, uMork ) * skygge', 'sqrt( lysstyrke( skygge ) )'],
-        gardin: ['', 'mix( vec3( .55 ), vec3( .004 ), uMork )', '1.'],
+        benk: ['uniform sampler2D uBenkDag, uBenkMork, uSkygge, uSlit, uRuhetP; uniform vec4 uPlate;', 'mix( texture2D( uBenkDag, plateUv ).rgb, texture2D( uBenkMork, plateUv ).rgb * GEVINST, uMork ) * skygge', '1.', 'benkRefleks'],
+        gardin: ['uniform vec3 uGardin;', 'mix( vec3( .55 ), vec3( .004 ), uMork )', '1.'],
       }[type];
       s.fragmentShader = s.fragmentShader
-        .replace('#include <envmap_physical_pars_fragment>', `#include <envmap_physical_pars_fragment>\n#define GEVINST ${(1 / data.gevinst.kart).toFixed(7)}\n${FELLES}\n${f[0]}`)
+        .replace('#include <envmap_physical_pars_fragment>', `#include <envmap_physical_pars_fragment>\n#define GEVINST ${(1 / data.gevinst.kart).toFixed(7)}\n${FELLES}\n${f[0]}${type === 'benk' ? BENKSPEIL : ''}`)
         .replace('#include <lights_fragment_begin>', UTEN_RETNINGSLYS)
-        .replace('#include <lights_fragment_maps>', bakt(f[1], f[2]));
+        .replace('#include <lights_fragment_maps>', bakt(f[1], f[2], f[3]));
+      // duken slipper litt skumring gjennom
+      if (type === 'gardin') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = uGardin * uMork;');
       if (m.userData.flettet) {
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 _rm; varying vec2 vRM;').replace('#include <project_vertex>', '#include <project_vertex>\nvRM = _rm;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;');
       }
       if (type === 'benk') s.fragmentShader = s.fragmentShader
-        .replace('#include <map_fragment>', `vec2 plateUv = vec2( ( vVerden.x - uPlate.x ) / uPlate.z, 1. - ( vVerden.z - uPlate.y ) / uPlate.w );\nvec3 skygge = texture2D( uSkygge, plateUv ).rgb;\n#include <map_fragment>\ndiffuseColor.rgb *= texture2D( uSlit, plateUv ).r;`)
+        .replace('#include <map_fragment>', `vec2 plateUv = vec2( ( vVerden.x - uPlate.x ) / uPlate.z, 1. - ( vVerden.z - uPlate.y ) / uPlate.w );\nvec3 skygge = texture2D( uSkygge, plateUv ).rgb;\n#include <map_fragment>\ndiffuseColor.rgb *= texture2D( uSlit, plateUv ).rgb;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D( uRuhetP, plateUv ).r;');
     };
     m.customProgramCacheKey = () => 'rom-' + type + (m.userData.flettet ? 'f' : '');
@@ -163,6 +196,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     const m = mesh.material as THREE.MeshStandardMaterial, k = m.name + (mesh.geometry.attributes._lysdag ? '/h' : mesh.name.startsWith('gardin') ? '/g' : '/k');
     if (!gjort.has(k)) gjort.set(k, ny(gjort.size && [...gjort.keys()].some((q) => q.startsWith(m.name + '/')) ? m.clone() : m, mesh));
     mesh.material = gjort.get(k)!; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    if (m.name === 'benkeplate') mesh.onBeforeRender = (r, _s, kam) => speil.tegn(r, rom.speiling ? benkSkygge.kast : undefined, kam as THREE.PerspectiveCamera);
     if (m.name === 'glass') mesh.renderOrder = -1;
     if (m.name === 'glassrute') mesh.renderOrder = -2;
     if (mesh.name.startsWith('gardin')) { gardiner.push(mesh); mesh.material.side = THREE.DoubleSide; mesh.geometry.computeBoundingBox(); mesh.userData.sy = mesh.scale.y; mesh.userData.topp = mesh.position.y + mesh.scale.y * mesh.geometry.boundingBox!.max.y; }
@@ -186,14 +220,15 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
   const bruk = () => {
     const s = t * t * (3 - 2 * t); U.uMork.value = s; omg.bland(s); benkSkygge.sett(s);
     visere[2].material.color.setHex(0xb01c14).multiplyScalar(1 - 0.99 * s);
-    for (const l of lysende) l.m.color.copy(l.m.userData.farge).multiplyScalar(THREE.MathUtils.lerp(l.dag, l.mork, Math.min(1, s * 1.6)));
+    // slukkede lamper er hvit plast i blått skumringslys
+    for (const l of lysende) { const k = Math.min(1, s * 1.6), v = THREE.MathUtils.lerp(l.dag, l.mork, k), av = l.mork < 0.05 ? k : 0; l.m.color.copy(l.m.userData.farge).multiplyScalar(v); if (av) l.m.color.multiply(new THREE.Color(1 - 0.5 * av, 1 - 0.2 * av, 1 + 0.15 * av)); }
     for (const g of gardiner) { const k = Math.max(1e-3, Math.min(1, t * 1.15)), { sy, topp } = g.userData as { sy: number; topp: number }; g.visible = t > 0.001; g.scale.y = sy * k; g.position.y = topp - g.geometry.boundingBox!.max.y * sy * k; g.updateMatrix(); }
     const n = [data.dag.nokkel, data.morkt.nokkel], r = new THREE.Vector3(...n[0].retning).lerp(new THREE.Vector3(...n[1].retning), s).normalize();
     nokkellys.position.copy(r).multiplyScalar(4); nokkellys.color.setRGB(...n[0].farge).lerp(new THREE.Color().setRGB(...n[1].farge), s); nokkellys.intensity = THREE.MathUtils.lerp(n[0].intensitet, n[1].intensitet, s);
     rom.eksponering = e[0] * Math.pow(e[1] / e[0], s * s);
   };
   const rom: Rom = {
-    group, env: omg.env.texture, envSharp: omg.skarp.texture, envKilder: { dag: omgDag, 'mørkt': omgMork }, nokkellys, benkSkygge, modus: 'dag', eksponering: 1,
+    group, env: omg.env.texture, envSharp: omg.skarp.texture, envKilder: { dag: omgDag, 'mørkt': omgMork }, nokkellys, benkSkygge, modus: 'dag', speiling: valg.speil !== false, eksponering: 1,
     setMode(m, overgang = 1.6) { rom.modus = m; maal = m === 'dag' ? 0 : 1; fart = overgang > 0 ? 1 / overgang : 0; if (!fart) { t = maal; bruk(); } },
     oppdater(dt) {
       if (t !== maal) { t = maal > t ? Math.min(maal, t + dt * fart) : Math.max(maal, t - dt * fart); bruk(); }
@@ -201,7 +236,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
       benkSkygge.oppdater();
     },
     dispose() {
-      omg.dispose(); benkSkygge.dispose(); for (const x of [lysDag, lysMork, benkDag, benkMork, bFarge, bNormal, bRuhet, bSlit, utsikt]) x.dispose();
+      omg.dispose(); benkSkygge.dispose(); speil.dispose(); for (const x of [lysDag, lysMork, benkDag, benkMork, bFarge, bNormal, bRuhet, bSlit, utsikt]) x.dispose();
       group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
     },
   };
@@ -237,16 +272,18 @@ function flett(rot: THREE.Object3D) {
 // ------------------------------------------------------------------ tynt glass og vindu
 
 function glassMateriale(env: THREE.Texture, U: Record<string, THREE.IUniform>) {
-  // Speiling etter Fresnel lagt på, resten slipper gjennom; mørkere mot kanten der veien gjennom glasset er lang.
+  // Én vegg per flate: to grenseflater speiler, resten slipper gjennom. Ytterst i omrisset går strålen på langs i veggen
+  // (totalrefleksjon mot innsiden) og henter lyset fra siden; det er de mørke strekene som gjør at man ser glasset.
   return new THREE.ShaderMaterial({
     name: 'rom-glass', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
     uniforms: { ...U, env: { value: env } },
     vertexShader: /* glsl */`varying vec3 vP, vN; void main() { vec4 p = modelMatrix * vec4( position, 1. ); vP = p.xyz; vN = mat3( modelMatrix ) * normal; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: /* glsl */`varying vec3 vP, vN; uniform samplerCube env; uniform vec3 uBoks0, uBoks1, uSonde;
-      void main() { vec3 V = normalize( cameraPosition - vP ), N = normalize( vN ); if ( dot( N, V ) < 0. ) N = - N; float c = max( dot( N, V ), .02 );
-        float F = .053 + .947 * pow( 1. - c, 5. ); vec3 r = reflect( - V, N ), q = max( ( uBoks1 - vP ) / r, ( uBoks0 - vP ) / r ); float t = max( min( min( q.x, q.y ), q.z ), 0. );
-        vec3 R = textureLod( env, vP + r * t - uSonde, .6 ).rgb; float T = ( 1. - F ) * mix( .97, .5, 1. - sqrt( c ) );
-        gl_FragColor = vec4( R * F, T );
+      vec3 omg( vec3 r, float lod ) { vec3 q = max( ( uBoks1 - vP ) / r, ( uBoks0 - vP ) / r ); return textureLod( env, vP + r * max( min( min( q.x, q.y ), q.z ), 0. ) - uSonde, lod ).rgb; }
+      void main() { vec3 V = normalize( cameraPosition - vP ), N = normalize( vN ); if ( dot( N, V ) < 0. ) N = - N; float c = clamp( dot( N, V ), .02, 1. ), s = sqrt( 1. - c * c );
+        float F = .042 + .958 * pow( 1. - c, 5. ); F = 2. * F / ( 1. + F ); float k = smoothstep( .90, .985, s );
+        vec3 C = omg( reflect( - V, N ), .4 ) * F + omg( normalize( N * .45 - V ), 2. ) * vec3( .20, .225, .22 ) * k * ( 1. - F );
+        gl_FragColor = vec4( C, ( 1. - F ) * mix( .98, .42, pow( 1. - c, 1.7 ) ) * mix( 1., .55, k ) );
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -336,7 +373,7 @@ class Omgivelse {
 export class BenkSkygge {
   tekstur: THREE.Texture;
   private static BOLKER = 8;
-  private kast?: THREE.Object3D; private bolk: THREE.WebGLRenderTarget[]; private ut: THREE.WebGLRenderTarget; private en: THREE.WebGLRenderTarget;
+  kast?: THREE.Object3D; private bolk: THREE.WebGLRenderTarget[]; private ut: THREE.WebGLRenderTarget; private en: THREE.WebGLRenderTarget;
   private legg: Pass; private sum: Pass; private cam = new THREE.OrthographicCamera(); private mats = new Map<string, THREE.ShaderMaterial>(); private skjult = new THREE.MeshBasicMaterial({ visible: false });
   private nummer = 0; private rester = 0; private merke = ''; private t = 0; private lys = { value: new THREE.Vector3(0, 1, 0) };
   /** n = retninger per bolk: 4 (lav) … 16 (ultra). */
@@ -399,4 +436,91 @@ export class BenkSkygge {
     return s;
   }
   dispose() { [this.en, this.ut, ...this.bolk].forEach((q) => q.dispose()); this.legg.dispose(); this.sum.dispose(); this.mats.forEach((m) => m.dispose()); this.skjult.dispose(); }
+}
+
+// ------------------------------------------------------------------ speiling i benken
+
+type Kar = { flate: { y: number }; radius: number; visual?: { lag: { sigma: number[]; turbiditet: number; spredfarge: number[]; emisjon: number[] }[] } };
+
+/**
+ * Gjenstandene på benken, tegnet speilvendt om platen i halv oppløsning med enkel lyssetting. rgb = lys, a = andel av rommets
+ * speiling som slipper forbi. Effekter på lag 2 (flammer, damp) tegnes oppå med sine egne materialer.
+ */
+class Speil {
+  private mal: THREE.WebGLRenderTarget; private kam = new THREE.PerspectiveCamera(); private mats = new WeakMap<THREE.Material, THREE.ShaderMaterial>(); private kar = new WeakMap<THREE.Object3D, THREE.ShaderMaterial>(); private alle: THREE.ShaderMaterial[] = []; private skjult = new THREE.MeshBasicMaterial({ visible: false });
+  private flip = new THREE.Matrix4().makeScale(1, -1, 1); private e: { value: THREE.Texture };
+  u = { uSpeil: { value: null as THREE.Texture | null }, uSpeilD: { value: null as THREE.Texture | null }, uSpeilP: { value: new THREE.Vector4() }, uSpeilNF: { value: new THREE.Vector2(0.02, 20) } };
+  constructor(env: THREE.Texture) {
+    this.e = { value: env }; this.mal = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const d = this.mal.depthTexture = new THREE.DepthTexture(8, 8, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter; this.u.uSpeil.value = this.mal.texture; this.u.uSpeilD.value = d;
+    this.kam.matrixAutoUpdate = this.kam.matrixWorldAutoUpdate = false;
+    this.kam.updateWorldMatrix = () => false;     // getWorldDirection() i effektene ville regnet ut den inverse på nytt uten speilingen
+  }
+  tegn(r: THREE.WebGLRenderer, kast: THREE.Object3D | undefined, k: THREE.PerspectiveCamera) {
+    const P = this.u.uSpeilP.value, m0 = r.getRenderTarget(); P.w = 0; if (!kast || k.matrixWorld.elements[13] < 0.01) return;
+    const v = r.getDrawingBufferSize(new THREE.Vector2()), b = m0?.width ?? v.x, h = m0?.height ?? v.y, bytt: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
+    let effekter = false;
+    kast.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.material && m.layers.mask & 3) { bytt.push([m, m.material]); m.material = this.materiale(m); } else if (m.material && m.layers.mask & 4) effekter = true; });
+    if (bytt.length || effekter) {
+      if (this.mal.width !== b >> 1 || this.mal.height !== h >> 1) this.mal.setSize(Math.max(2, b >> 1), Math.max(2, h >> 1));
+      this.kam.matrixWorld.multiplyMatrices(this.flip, k.matrixWorld); this.kam.matrixWorldInverse.multiplyMatrices(k.matrixWorldInverse, this.flip); this.kam.projectionMatrix.copy(k.projectionMatrix); this.kam.projectionMatrixInverse.copy(k.projectionMatrixInverse); this.kam.near = k.near; this.kam.far = k.far;
+      const c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(), rens = r.autoClear, sm = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.autoClear = false;
+      r.setRenderTarget(this.mal); r.setClearColor(0, 1); r.clear(); this.kam.layers.mask = 3; r.render(kast as THREE.Scene, this.kam); if (effekter) { const d = FX.uHarDybde.value; FX.uHarDybde.value = 0; this.kam.layers.mask = 4; r.render(kast as THREE.Scene, this.kam); FX.uHarDybde.value = d; }
+      r.setRenderTarget(m0); r.setClearColor(c, a); r.autoClear = rens; r.shadowMap.autoUpdate = sm;
+      P.set(1 / b, 1 / h, h / b, k.projectionMatrix.elements[5]); this.u.uSpeilNF.value.set(k.near, k.far);
+    }
+    for (const [m, q] of bytt) m.material = q;
+  }
+  private materiale(m: THREE.Mesh): THREE.Material {
+    if (!m.isMesh || m.name === 'kaustikk' || m.name === 'viser') return this.skjult;
+    const kar = m.userData.kar as Kar | undefined, q = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshPhysicalMaterial;
+    if (kar) {
+      let s = this.kar.get(m); if (!s) { s = this.lag(null, true); this.kar.set(m, s); }
+      const l = kar.visual?.lag[0], x = s.uniforms; x.uNiva.value = l ? kar.flate.y : -1; x.uR.value = kar.radius * 100; if (l) { x.uSigma.value.set(...(l.sigma as [number, number, number]), l.turbiditet); x.uSpred.value.setRGB(...(l.spredfarge as [number, number, number])); x.uEmi.value.setRGB(...(l.emisjon as [number, number, number])); }
+      return s;
+    }
+    if (!q.visible || q.blending === THREE.AdditiveBlending || q.blending === THREE.MultiplyBlending || (m.layers.mask & 1 && q.transparent && !q.color)) return this.skjult;
+    let s = this.mats.get(q); if (!s) { s = this.lag(q, q.transparent || q.transmission > 0); this.mats.set(q, s); }
+    if (q.emissive) s.uniforms.uEmi.value.copy(q.emissive).multiplyScalar(q.emissiveIntensity); return s;
+  }
+  private lag(q: THREE.MeshPhysicalMaterial | null, glass: boolean) {
+    const kart = !glass && q?.map ? q.map : null, s = new THREE.ShaderMaterial({
+      name: 'speil', side: THREE.DoubleSide, transparent: glass, depthWrite: true, blending: glass ? THREE.CustomBlending : THREE.NoBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
+      defines: { MAKS_LOD: `${this.e.value.mipmaps!.length - 1}.`, ...(glass ? { GLASS: '' } : {}), ...(kart ? { KART: '' } : {}), ...(q?.vertexColors ? { HFARGE: '' } : {}) },
+      uniforms: { env: this.e, kart: { value: kart }, uFarge: { value: q?.color?.clone() ?? new THREE.Color(1, 1, 1) }, uRM: { value: new THREE.Vector2(q?.roughness ?? 0.4, q?.metalness ?? 0) }, uOp: { value: q ? (q.transmission > 0 ? 0.15 : q.opacity) : 0 }, uNiva: { value: -1 }, uR: { value: 3 }, uSigma: { value: new THREE.Vector4() }, uSpred: { value: new THREE.Color() }, uEmi: { value: new THREE.Color(0, 0, 0) } },
+      vertexShader: /* glsl */`varying vec3 vP, vN, vL; varying vec2 vU;
+        #ifdef HFARGE
+          attribute vec3 color; varying vec3 vF;
+        #endif
+        void main() { mat4 M = modelMatrix;
+        #ifdef USE_INSTANCING
+          M = M * instanceMatrix;
+        #endif
+        #ifdef HFARGE
+          vF = color;
+        #endif
+        vec4 p = M * vec4( position, 1. ); vP = p.xyz; vL = position; vN = mat3( M ) * normal; vU = uv; gl_Position = projectionMatrix * viewMatrix * p; }`,
+      fragmentShader: /* glsl */`varying vec3 vP, vN, vL; varying vec2 vU; uniform samplerCube env; uniform sampler2D kart; uniform vec3 uFarge, uSpred, uEmi; uniform vec2 uRM; uniform float uOp, uNiva, uR; uniform vec4 uSigma;
+        #ifdef HFARGE
+          varying vec3 vF;
+        #endif
+        void main() { if ( vP.y < - .001 ) discard; vec3 V = normalize( cameraPosition - vP ), N = normalize( vN ); if ( dot( N, V ) < 0. ) N = - N; float c = max( dot( N, V ), 0. );
+          vec3 irr = textureLod( env, N, MAKS_LOD ).rgb, sp = textureLod( env, reflect( - V, N ), MAKS_LOD * uRM.x * ( 2. - uRM.x ) ).rgb, f = uFarge;
+          #ifdef KART
+            f *= texture2D( kart, vU ).rgb;
+          #endif
+          #ifdef HFARGE
+            f *= vF;
+          #endif
+          #ifdef GLASS
+            float F = .08 + .92 * pow( 1. - c, 5. ), T = ( 1. - F ) * ( 1. - .55 * smoothstep( .85, 1., 1. - c * c ) ) * ( 1. - uOp ); vec3 C = sp * F + f * irr * uOp;
+            if ( vL.y < uNiva && uNiva > 0. ) { float l = uR * c; vec3 t = exp( - uSigma.rgb * 2.303 * l ); float u = exp( - uSigma.w * l ); C += uSpred * irr * ( 1. - u ) * .5 + irr * t * u * .35 + uEmi * l; T *= .5 * u * dot( t, vec3( .333 ) ); }
+            gl_FragColor = vec4( C, T );
+          #else
+            vec3 F0 = mix( vec3( .04 ), f, uRM.y ); gl_FragColor = vec4( f * ( 1. - uRM.y ) * irr + sp * ( F0 + ( 1. - F0 ) * pow( 1. - c, 5. ) * ( 1. - uRM.x ) ) + uEmi, 0. );
+          #endif
+        }`,
+    }); this.alle.push(s); return s;
+  }
+  dispose() { this.mal.depthTexture?.dispose(); this.mal.dispose(); this.alle.forEach((m) => m.dispose()); this.skjult.dispose(); }
 }

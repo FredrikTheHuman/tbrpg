@@ -73,28 +73,104 @@ Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksport
 ## Strømlære og elektrokjemi (egen gruppe i skapet: «Elektrisitet»)
 Labverden: `src/lab/catalog-strom.ts` + `src/lab/circuits.ts`. Modeller: `public/assets/utstyr-strom.glb` (egen fil, lastes når noe herfra tas fram).
 Alle komponenter står på liten sokkel med to kontakter (`pluss`/`minus` eller `a`/`b`), slik at bananplugg og krokodilleklemme passer.
-| modell / id | navn | størrelser / tilstand | ankere |
+Ankere og mål legges i `src/lab/anchors.ts` (som ellers) eller i `src/lab/anchors-strom.ts` (samme form: `ANCHORS_STROM`, `ANCHOR_DIRS_STROM`, `MODELL_INFO_STROM`).
+Fila finnes med foreløpige mål; modellskriptet kan skrive over den. Labverdenen bruker ankrene til kontaktpunkter, magnetfelt og plassering.
+
+| modell / id | navn | størrelser (`storrelse`) | ankere |
 |---|---|---|---|
-| batteri | Batteri i holder | 1,5 V (AA), 4,5 V, 9 V; indre motstand, kapasitet, utladning | pluss, minus |
-| motstand | Motstand | 1, 10, 22, 47, 100, 220, 330, 470 Ω, 1, 2,2, 4,7, 10 kΩ; riktige fargeringer, maks effekt | a, b |
-| skyvemotstand | Skyvemotstand | 0–100 Ω, løper state.andel | a, b, loper |
-| bryter | Knivbryter | state.pa | a, b, hendel |
-| trykknapp | Trykknapp | state.pa mens den holdes | a, b |
-| vendebryter | Vendebryter | state.stilling | felles, a, b |
-| lyspaere | Lyspære i sokkel (finnes fra før) | 2,5 V, 6 V, 12 V; glødetråd med temperaturavhengig motstand, ryker ved overspenning | pluss, minus, lys |
-| led | Lysdiode | rød, gul, grønn, blå, hvit; terskelspenning, ryker uten formotstand | pluss, minus, lys |
+| batteri | Batteri i holder | `1.5` (AA), `4.5`, `9` V; indre motstand, kapasitet, utladning | pluss, minus |
+| motstand | Motstand | `1 10 22 47 100 220 330 470 1k 2k2 4k7 10k` Ω; riktige fargeringer, maks 2 W | a, b |
+| skyvemotstand | Skyvemotstand | 0–100 Ω, løper `state.andel` (0 = løperen ved a) | a, b, loper |
+| bryter | Knivbryter | – | a, b, hendel |
+| trykknapp | Trykknapp | – | a, b |
+| vendebryter | Vendebryter | – | felles, a, b |
+| lyspaere | Lyspære i sokkel (finnes fra før) | `2.5`, `6`, `12` V | pluss, minus, lys |
+| led | Lysdiode | `rød gul grønn blå hvit` | pluss, minus, lys |
 | diode | Diode | – | pluss, minus |
-| elmotor | Elektrisk motor | 1,5–6 V likestrøm; turtall, motspenning, retning etter polaritet | pluss, minus, aksel |
-| propell | Propell | settes på akselen; last og luftstrøm | nav |
-| summer | Summer | 1,5–6 V, lyd | pluss, minus |
-| sikring | Sikring | 0,5 A, 1 A, 2 A; ryker | a, b |
-| kondensator | Kondensator | 1000 µF, 4700 µF, 1 F | pluss, minus |
-| spole | Spole med jernkjerne (elektromagnet) | 200, 600 vindinger; løfter binders | a, b, kjerne |
-| kompass | Kompass | nåla følger magnetfelt fra ledning, spole og magnet | – |
-| solcelle | Solcelle | lysnivå | pluss, minus |
-| haandgenerator | Håndgenerator | sveivfart | pluss, minus, sveiv |
-| varmespiral | Varmespiral (dyppkoker) | varmer væsken den står i, P = UI | a, b, spiral |
-| ldr, termistor | Lysfølsom motstand, NTC-termistor | lys / temperatur | a, b |
-| binders | Skål med binders | til elektromagneten | – |
-Multimeteret har stilling V, A, mA og Ω. I A og mA skal ledningen i ankeret `pluss_a` / `pluss_ma`.
-Elektroder kan holdes i `klemme` på `stativ` og senkes i en hvilken som helst beholder. Gass over en elektrode samles i vannfylt, omvendt reagensrør eller målesylinder.
+| elmotor | Elektrisk motor | 1,5–6 V likestrøm | pluss, minus, aksel |
+| propell | Propell | settes i sporet `aksel` på motoren | nav |
+| summer | Summer | 1,5–6 V | pluss, minus |
+| sikring | Sikring | `0.5`, `1`, `2` A | a, b |
+| kondensator | Kondensator | `1000`, `4700` µF, `1F` | pluss, minus |
+| spole | Spole (elektromagnet) | `200`, `600` vindinger; løs jernkjerne `state.kjerne` | a, b, kjerne |
+| kompass | Kompass | – | naal |
+| solcelle | Solcelle | – | pluss, minus |
+| haandgenerator | Håndgenerator | – | pluss, minus, sveiv |
+| varmespiral | Varmespiral (dyppkoker) | henges ned i væsken; 5 Ω | a, b, spiral |
+| ldr | Lysfølsom motstand (LDR) | – | a, b |
+| termistor | NTC-termistor, 1 kΩ ved 25 °C, på lang tynn føler som kan stå i væske | – | a, b, spiss |
+| binders | Skål med binders | – | topp |
+| frukt | Frukt eller potet (elektrolytt til sitronbatteri) | `sitron`, `appelsin`, `eple`, `potet` | hull1, hull2 (der elektrodene stikkes ned) |
+| elektrodeholder | Elektrodeholder: lokk med to klemmer, ligger på et begerglass | – | a, b (gjennomføringene), bunn |
+
+### Tilstand grafikken leser
+Alle felt ligger i `LabObject.state`. Strøm i A, spenning i V, temperatur i °C. For komponenter er `I` positiv når strømmen går inn i `pluss`/`a` og ut av `minus`/`b`,
+og `U` er spenningen på `pluss`/`a` minus `minus`/`b`. For kilder (batteri, solcelle, håndgenerator, strømforsyning) er `I` positiv når kilden leverer strøm.
+Verdiene oppdateres 5–10 ganger i sekundet, så grafikken må glatte dem. `rok: true` betyr ødelagt (brent av, brent sikring); `nullstill` setter inn en ny.
+
+| id | felt |
+|---|---|
+| **alle** | `I`, `U`, `rok`; der det gir mening `T` (°C) og `royk` 0–1 (røyk akkurat nå) |
+| **batteri** | `rest` 1 → 0 (ladning igjen), `Ri` |
+| **motstand** | `T` 20 → ca. 350 °C, `royk`, `rok`; motstanden står i `storrelse` |
+| **skyvemotstand** | `andel` 0–1 (løperens plass fra a mot b), `T` |
+| **bryter, trykknapp** | `pa` true = sluttet |
+| **vendebryter** | `stilling` `'a'` eller `'b'` |
+| **lyspaere** | `lyser` 0–1,6 (1 = normal lysstyrke), `T` (glødetråden, °C), `rok` |
+| **led** | `lys` 0–1,5 (1 = 20 mA; logaritmisk mot svak strøm, så 0,1 mA gir 0,07), `rok` |
+| **elmotor** | `rpm` med fortegn (positiv = mot klokka sett mot akselen, altså forfra), `T`, `rok`; propellen er barn i sporet `aksel` |
+| **propell** | `rpm` (samme som motoren), `luft` (lufthastighet, m/s, med fortegn) |
+| **summer** | `lyd` 0–1, `hz` |
+| **kondensator** | `U` = spenningen over den, `ladning` (C), `rok` (sprukket) |
+| **spole** | `B` (T ved polen, med fortegn), `kjerne` true/false, `binders` (antall som henger i kjernen) |
+| **binders** | `antall` igjen i skåla |
+| **kompass** | `vinkel` (rad): nålas dreining om +y i forhold til huset. 0 = nordenden peker mot −z i husets eget system. Ferdig dempet og svingt, så ingen ekstra glatting |
+| **solcelle** | `lys` 0–1 (innstilt lys) |
+| **haandgenerator** | `fart` (omdreininger per sekund, −3 til 3) |
+| **varmespiral** | `T` (overflaten), `glod` 0–1 |
+| **ldr, termistor** | `R` (Ω), `lys` 0–1 / `T` |
+| **frukt** | innhold som `Mixture` (saften) |
+| **elektrodeholder** | elektrodene er barn i sporene `a` og `b`; `dybde` (m under lokket) |
+| **elektrode** | `sub`, `storrelse` `strimmel` (100 × 15 × 1 mm), `plate` (100 × 40 × 1 mm), `spiker` (100 × 4 mm), `galvanisert` (spiker med sink), `blyant` (stift, 100 × 2 mm), `trad` (100 × 1 mm); `I` (positiv = anode), `E` (V mot SHE), `dybde` (m nedsenket, fra spissen), `belegg` (mol per stoff), `gass` `{ sub, mLs }` eller null, `krok` true når den står i isolert, bøyd holder og peker opp fra bunnen (se under) |
+| **multimeter** | `modus` `V`, `mV`, `mA`, `A`, `ohm`; `rok` = sikringen er brent. Avlesningen har enhet V, mV, mA, A, Ω, kΩ eller MΩ, og teksten «O.L» når måleren er utenfor området |
+| **stromforsyning** | `pa`, `U` (innstilt), `Uut` (faktisk), `I`, `Imaks`, `begrenset` |
+| **reagensror, malesylinder i sporet oppsamling** | `invertert`, `over` = id-en til elektroden den står over |
+| **gummipropp i U-rør** | sporene `propp_venstre`, `propp_hoyre` |
+
+### Ledninger
+`Tube.kontaktFra` / `kontaktTil` er ankernavnet ledningen sitter i (`pluss`, `minus`, `a`, `b`, `loper`, `felles`, `klemme`, `pluss_a`, `pluss_ma`).
+`polFra`/`polTil` settes fortsatt når kontakten er en pluss eller minus. `Tube.A` er strømmen fra `fra` til `til`.
+`EquipmentDef.kontakter` lister kontaktene som kan velges. På multimeteret følger ledningen i `pluss` innstillingen: grafikken setter den i `pluss_a` i stilling A og i `pluss_ma` i stilling mA.
+`kontaktpunkt(w, id, kontakt)` i `lab/circuits.ts` gir kontaktens plass og retning i verden, også for en elektrode med `krok` (der sitter klemmen oppe ved glasskanten).
+
+### Elektroder i beholdere
+- I sporet `i`: henger på glasskanten. I `klemme` på `stativ`: høyden styres av klemmas `hoyde`, og `sving` dreier klemma om stanga. I `elektrodeholder`: `dybde`.
+- En elektrode er bare med i kretsen når spissen er under væskeflaten. Arealet følger `dybde`.
+- Gassoppsamling: sett et reagensrør eller en målesylinder på elektroden (`plasser` med `i: <elektrode>`), eller i sporet `oppsamling` på begeret. Røret fylles med
+  løsningen, snus og settes over elektroden, som da får `krok: true`: den står loddrett med spissen opp inne i røret, og ledningen går i en isolert bøyle langs bunnen og over glasskanten.
+  `krokbane(w, id)` i `lab/circuits.ts` gir punktene for bøylen.
+
+### Grafikken (`src/render/equipment*.ts`)
+Skrevet for den som kobler labverdenen til scenen. Prøvesidene `dev/utstyr.html` (én modell) og `dev/utstyr-scener.html` (hele oppsett) bruker det samme.
+
+```ts
+const kat = await loadEquipment({ rot, renderer });         // utstyr.glb. utstyr-strom.glb hentes første gang noe herfra lages
+await kat.hent('utstyr-strom');                             // valgfritt: hent den på forhånd, f.eks. når skapet «Elektrisitet» åpnes
+const i = kat.make(modell, state, { storrelse });           // tomt til fila er lastet; i.naarKlar(fn) kalles når modellen er på plass
+i.update(state, avlesning, dt, { storrelse, visuell, … });  // hvert bilde
+const k = makeCable(fra.anker('pluss')!, til.anker('a')!);  // velger sikkerhetsplugg, stablebar plugg eller krokodilleklemme selv
+const k2 = makeCable(a, b, 0.3, 'ledning', { benk: kabelgulv(alle) }); // alle = instansene på benken: ledningen legger seg over stativfot og sokler
+const b = makeKrok(krokbane(w, id), farge); b.klemme;       // bøylen under en elektrode i et oppsamlingsrør; klemma festes i b.klemme
+```
+
+| Felt i konteksten | når |
+|---|---|
+| `montert` | propell i sporet `aksel`: true. Løs propell legges flatt på benken |
+| `flate` | varmespiral i beholder: høyden til væskeflaten over modellens origo (m); null = i luft. Styrer konveksjonsstripene |
+| `kant` | elektrode i sporet `i`: `{ x, y }` fra elektroden til midten av glasskanten (m, langs elektrodens +x og over spissen). Strimler, plater og tråder bøyes over kanten, og ankeret `klemme` følger med. Ikke i klemme, holder eller krok |
+
+- `i.lys` = `{ farge, styrke, punkt }` når pæra eller lysdioden lyser, ellers null. Scenen kan sette et punktlys der.
+- `pluss` på multimeteret flytter seg til `pluss_a` / `pluss_ma` etter `modus`, så ledningen må ha `update()` når innstillingen endres.
+- Elektrodemodellen er 120 mm, 20 mm lengre enn i labverdenen, så det er plass til klemme og ledning øverst. Med `krok: true` er den 100 mm og isolert nederst.
+- Perlene som sitter på elektroden, tegnes av modellen (`gass.mLs`). De frie boblene lages av `effects/bobler.ts` med `kilde: 'elektrode'`.
+- Røyk (`royk`) og lyd (`lyd`, `hz`) lages av scenen.

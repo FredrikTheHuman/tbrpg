@@ -53,6 +53,8 @@ gasser.unshift(rx({
 // ------------------------------------------------------------------ faste stoffer
 /** Overflate per mol avgjør om et metall kan brenne: stålull og pulver ja, spiker nei. */
 const finhet = (x: RateCtx, s: string) => x.area(s) / Math.max(x.n('s:' + s), 1e-12);
+/** Oksidlaget på jerntrådene stenger mer og mer. I luft dør gløden ut når omtrent to tredeler er omsatt, i oksygen brenner nesten alt. */
+const apentMetall = (x: RateCtx) => { const o = 3 * x.n('s:Fe3O4'), n = o + x.n('s:Fe'); return n > 0 ? klem(1 - o / n / (x.c('g:O2') > 0.4 ? 0.97 : 0.65)) : 0; };
 const FM = { type: 'metall' as const };
 const faste: KineticReaction[] = [
   rx({
@@ -87,7 +89,7 @@ const faste: KineticReaction[] = [
   }),
   rx({
     id: 'forbrenning-Fe', navn: 'Jern brenner', type: ['forbrenning', 'redoks', 'syntese'], stoich: { 's:Fe': -3, 'g:O2': -2, 's:Fe3O4': 1 },
-    rate: (x) => (finhet(x, 'Fe') > 2500 ? (6e-6 / 3) * x.area('Fe') * torr(x) * flamme(x, 'Fe', { Tign: 420, ok: x.n('s:Fe') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }) : 0),
+    rate: (x) => (finhet(x, 'Fe') > 2500 ? (6e-6 / 3) * x.area('Fe') * torr(x) * apentMetall(x) * flamme(x, 'Fe', { Tign: 420, ok: x.n('s:Fe') > 1e-6 && torr(x) > 0.5, o2min: 0.12 }) : 0),
     observasjon: 'Stålulla gløder og spraker, gnister spruter, og metallet blir blåsvart og sprøtt. Det veier mer enn før.',
     forklaring: 'Fine jerntråder har stor overflate, så oksygenet kommer til raskt nok til at jernet brenner. Produktet er magnetitt, Fe₃O₄, og massen øker fordi oksygen bindes. En spiker brenner ikke.',
     effekter: { gnister: true, flamme: { farge: '#ff9a3c', type: 'fast' }, form: 'klump' }, varmeandel: 0.4,

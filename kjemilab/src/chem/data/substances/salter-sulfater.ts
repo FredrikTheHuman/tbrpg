@@ -322,7 +322,7 @@ export const SULFATER: Substance[] = [
   {
     id: 'Na2S2O3_5H2O', formula: 'Na2S2O3·5H2O', navn: 'natriumtiosulfat-pentahydrat', cas: '10102-17-7', fase: 's', klasse: ['salt'],
     trivial: ['fiksersalt', 'natriumtiosulfat', 'hypo', 'antiklor'], synonymer: ['sodium thiosulfate pentahydrate', 'hypo', 'fixer', 'natriumtiosulfat-5-vann'],
-    tetthet: 1.75, smp: 48.3, Hf: -2607.9, aq: { stoich: { 'Na+': 2, 'S2O3-2': 1 }, h2o: 5, s: [[0, 110], [10, 133], [20, 176], [25, 212], [30, 258], [40, 441]] },
+    tetthet: 1.75, smp: 48.3, Hf: -2607.9, aq: { stoich: { 'Na+': 2, 'S2O3-2': 1 }, h2o: 5, s: [[0, 110], [10, 133], [20, 176], [25, 212], [30, 258], [40, 441]], kim: 4 },
     farge: '#fdfdfd', former: ['krystaller'], losning: { vanlige: [0.05, 0.1, 0.2, 0.5] }, flammefarge: { hex: '#ffb020', navn: 'gul' }, ghs: [],
     beskrivelse: 'Klare krystaller som avkjøler vannet når de løses. Løsningen avfarger jod i titrering, gir svovel og svoveldioksid med syre og løser sølvsalter i fotografisk fiksering.', paaHylla: true,
   },

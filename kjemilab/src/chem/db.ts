@@ -62,10 +62,21 @@ export interface SpeciesInfo {
   /** Stoffet som er dette molekylet i ren form / i upolar fase. */
   stoff?: SubstanceId;
   sekundaer: boolean;
+  /** Løst bundet ionepar av en sterk elektrolytt. Skolemodellen (config.ideell) regner det som frie ioner. */
+  ionepar?: boolean;
 }
 
 const spektrum = (b?: Band[]) => (b && b.length ? Float64Array.from(LAMBDA, (l) => epsAt(b, l)) : undefined);
 const nokkel = (st: Record<string, number>) => Object.keys(st).filter((k) => st[k] !== 0).sort().map((k) => `${k}:${st[k]}`).join('|');
+
+const JORDALKALI = new Set(['Li+', 'Na+', 'K+', 'Rb+', 'Cs+', 'NH4+', 'Mg+2', 'Ca+2', 'Sr+2', 'Ba+2']);
+const PARANION = new Set(['SO4-2', 'NO3-', 'CO3-2', 'PO4-3', 'F-', 'Cl-', 'CH3COO-', 'C2O4-2', 'S2O3-2', 'SO3-2']);
+/** Kation og anion som bare holdes sammen av ladningen. Sulfatokrom(III) er et ekte, tregt kompleks og regnes ikke med. */
+function erIonepar(st: Record<string, number>, db: Map<string, ComponentDef>): boolean {
+  const k = Object.keys(st).filter((q) => q !== 'H+'), kat = k.filter((q) => db.get(q)!.charge > 0), an = k.filter((q) => db.get(q)!.charge < 0);
+  if (kat.length !== 1 || an.length !== 1 || !PARANION.has(an[0]) || kat[0] === 'Cr+3') return false;
+  return JORDALKALI.has(kat[0]) ? kat[0] !== 'NH4+' || !('H+' in st) : an[0] === 'SO4-2' || an[0] === 'NO3-';
+}
 
 export class ChemDb {
   readonly comp: Map<string, ComponentDef>;
@@ -111,7 +122,7 @@ export class ChemDb {
       this.spes.set(a.id, {
         id: a.id, navn: a.navn, z, M, pen: penFormel(tolkFormel(d.formel) ? d.formel : a.id, tolkFormel(d.formel) ? z : 0),
         stoich: a.stoich, h2o: a.h2o ?? 0, lambda: a.lambda0 ?? (z ? 50 * Math.abs(z) : 0),
-        eps: spektrum(a.bands), epsOrg: spektrum(a.bandsOrg ?? a.bands), kow: a.kow, gass: a.gass, sekundaer: true,
+        eps: spektrum(a.bands), epsOrg: spektrum(a.bandsOrg ?? a.bands), kow: a.kow, gass: a.gass, sekundaer: true, ionepar: erIonepar(a.stoich, this.comp),
       });
       if (z === 0) this.artNokkel.set(nokkel(a.stoich), a.id);
     }
@@ -175,7 +186,7 @@ export class ChemDb {
   system(ids: string[]): System {
     const alle = ids.includes('H+') ? [...ids] : ['H+', ...ids];
     alle.sort((a, b) => (a === 'H+' ? -1 : b === 'H+' ? 1 : a < b ? -1 : 1));
-    const key = alle.join(' ');
+    const key = (config.ideell ? 'ideell ' : '') + alle.join(' ');
     let s = this.systemer.get(key);
     if (!s) {
       if (this.systemer.size > 800) this.systemer.clear();
@@ -222,6 +233,11 @@ export class ChemDb {
 
   /** Volumbidrag og varmekapasitet for komponenter. */
   kompVol(id: string): number { const c = this.comp.get(id)!; return vKomponent(id, c.formula, c.charge, this.vaeske(id)); }
+  /** Flytende karboksylsyrer tar 9 % mindre plass i vann enn alene (V° for metan-, etan- og propansyre: 34,7, 51,9 og 67,9 mL/mol). Per proton. */
+  volumtapIVann(id: string): number {
+    const c = this.comp.get(id)!, v = V_PROTON[id] === undefined ? this.vaeske(this.artNokkel.get(nokkel({ [id]: 1, 'H+': -c.charge })) ?? '') : undefined;
+    return v?.tetthet ? (0.09 * molarMasse(v.formula)) / v.tetthet / -c.charge : 0;
+  }
   /** Hvor mye volumet øker per proton når anionet blir til den uladde syra (ren væske, eller M/1,55 for faste syrer). */
   volumPerProton(id: string): number {
     if (V_PROTON[id] !== undefined) return V_PROTON[id];

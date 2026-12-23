@@ -8,7 +8,7 @@ import type { Kontekst, Panel } from './kontekst.ts';
 import { tegnGlass, tegnModell } from './tegninger.ts';
 import { grader, volum } from './tekst.ts';
 
-const REKKEFOLGE = ['Glass', 'Måling', 'Varme', 'Stativ og holdere', 'Separasjon', 'Gass', 'Elektrokjemi', 'Verktøy', 'Annet'] as const;
+const REKKEFOLGE = ['Glass', 'Måling', 'Varme', 'Stativ og holdere', 'Separasjon', 'Gass', 'Elektrokjemi', 'Elektrisitet', 'Verktøy', 'Annet'] as const;
 
 export class Utstyrsskap implements Panel {
   readonly id = 'utstyr'; readonly tittel = 'Utstyr'; readonly ikon = 'utstyr'; readonly tast = 'U'; readonly bredde = 372;

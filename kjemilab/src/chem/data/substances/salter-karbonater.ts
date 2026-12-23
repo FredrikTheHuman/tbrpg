@@ -28,7 +28,7 @@ export const KARBONATER: Substance[] = [
     id: 'NaHCO3', formula: 'NaHCO3', navn: 'natriumhydrogenkarbonat', cas: '144-55-8', fase: 's', klasse: ['salt', 'base', 'husholdning'],
     trivial: ['natron', 'bikarbonat', 'natriumbikarbonat'], synonymer: ['sodium hydrogen carbonate', 'sodium bicarbonate', 'baking soda', 'E500(ii)'],
     tetthet: 2.2, Hf: -950.8, Cp: 87.6, dHfus: 25,
-    aq: { stoich: { 'Na+': 1, 'H+': 1, 'CO3-2': 1 }, s: [[0, 7], [10, 8.1], [20, 9.6], [25, 10.3], [30, 11.1], [40, 12.7], [60, 16]] },
+    aq: { stoich: { 'Na+': 1, 'H+': 1, 'CO3-2': 1 }, s: [[0, 7], [10, 8.1], [20, 9.6], [25, 10.3], [30, 11.1], [40, 12.7], [60, 16]], k: 0.006 }, // pulveret klumper seg og dekkes av bobler
     farge: '#fdfdfd', former: ['pulver'], losning: { vanlige: [0.1, 0.5, 1] }, flammefarge: { hex: '#ffb020', navn: 'gul' }, ghs: [],
     beskrivelse: 'Hvitt, mildt basisk pulver som bruser med syre. Ved oppvarming over ca. 80 °C gir det karbondioksid, vann og soda, og det er dette som hever bakst.', paaHylla: true,
   },

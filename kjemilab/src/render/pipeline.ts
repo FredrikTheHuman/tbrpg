@@ -231,6 +231,14 @@ export class Pipeline {
     return n;
   }
 
+  /** Sett til {} for å måle ms per pass. Hvert pass tømmes helt før neste, så bildet blir tregere mens det måles. */
+  tider: Record<string, number> | null = null; private merketid = 0;
+  private merk(navn?: string) {
+    if (!this.tider) return;
+    const mal = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(null); this.renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, new Uint8Array(4)); this.renderer.setRenderTarget(mal); const n = performance.now();
+    if (navn) this.tider[navn] = (this.tider[navn] ?? 0) + n - this.merketid; this.merketid = n;
+  }
+
   render(dt: number) {
     if (this.tapt) return;
     this.takt(); const r = this.renderer, k = this.kamera, s = this.scene, I = this.innstilling, q = NIVAER[this.niva];
@@ -238,21 +246,26 @@ export class Pipeline {
     s.updateMatrixWorld(); k.updateMatrixWorld(); this.vp.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse);
     FELLES.uVP.value.copy(this.vp); FELLES.uNF.value.set(k.near, k.far); FX.uNF.value.set(k.near, k.far); FX.uOppl.value.set(this.b, this.h);
     const L = this.samle(), auto = s.matrixWorldAutoUpdate; s.matrixWorldAutoUpdate = false;
+    for (const t of L) if (t.kar) for (const o of t.kar.vaeske.verdensting) if (!o.parent) s.add(o);
+    this.merk();
     // Fotonene koster like mye som beholderen selv, så bare noen få skyggekart oppdateres per bilde, på omgang.
-    const K = L.filter((t) => t.kar?.skygge); let igjen = q.skyggerPerBilde;
+    const K = L.filter((t) => t.kar?.skygge); const hver = this.niva === 'lav' ? 2 : 1, runde = Math.floor(this.bilde / hver); let igjen = this.bilde % hver ? 0 : q.skyggerPerBilde; // «lav»: annethvert bilde
     for (let i = 0; i < K.length && igjen > 0; i++) {
-      const v = K[(i + this.bilde * q.skyggerPerBilde) % K.length].kar!, sk = v.skygge!; if (!sk.mesh.parent) s.add(sk.mesh); sk.maks = q.fotoner;
+      const v = K[(i + runde * q.skyggerPerBilde) % K.length].kar!, sk = v.skygge!; if (!sk.mesh.parent) s.add(sk.mesh); sk.maks = q.fotoner;
       if (v.forbered(r)) igjen--; sk.mesh.updateMatrixWorld(true);
     }
 
+    this.merk('kaustikk');
     FX.uHarDybde.value = 0; FX.uHarFarge.value = 0;
     k.layers.set(0); r.setRenderTarget(this.A); r.clear(); r.render(s, k);
+    this.merk('rom');
     const D = this.A.depthTexture!, C = this.A.texture as Texture;
     if (q.gtao && I.ao > 0) {
       const u = this.mGtao.uniforms; u.uDybde.value = D; u.uPx.value.set(1 / this.b, 1 / this.h); u.uInvP.value.copy(k.projectionMatrixInverse); u.uProj.value = k.projectionMatrix.elements[5] * 0.5;
       this.fyll(this.mGtao, this.ao);
       const v = this.mGtaoUt.uniforms; v.uAO.value = this.ao.texture; v.uDybde.value = D; v.uAPx.value.set(1 / this.ao.width, 1 / this.ao.height); v.uK.value = I.ao; this.fyll(this.mGtaoUt, this.A);
     }
+    this.merk('ao');
     // Fra her leses A (oppløst bilde og dybde) mens det tegnes i MSAA-bufferen til A.
     FELLES.uBak.value = C; FELLES.uDybde.value = D; FX.uDybde.value = D; FX.uHarDybde.value = 1; FX.uFarge.value = C; FX.uHarFarge.value = 1;
     const bg = s.background, sm = r.shadowMap.autoUpdate; s.background = null; r.shadowMap.autoUpdate = false;
@@ -264,18 +277,20 @@ export class Pipeline {
     k.layers.set(FX_LAG.brytning); r.render(s, k); k.layers.set(0);
     s.background = bg; r.shadowMap.autoUpdate = sm; s.matrixWorldAutoUpdate = auto;
 
+    this.merk('glass og effekter');
     let inn: Texture = C; const N = this.ned.length;
     if (q.glod && I.glod > 0) {
       for (let i = 0; i < N; i++) { const u = this.mNed.uniforms, w = i ? this.ned[i - 1].width : this.b, h = i ? this.ned[i - 1].height : this.h; u.t.value = inn; u.forst.value = i ? 0 : 1; u.px.value.set(1 / w, 1 / h); this.fyll(this.mNed, this.ned[i]); inn = this.ned[i].texture; }
       for (let i = N - 2; i >= 0; i--) { const u = this.mOpp.uniforms, f = i === N - 2 ? this.ned[N - 1] : this.opp[i + 1]; u.t.value = f.texture; u.u.value = this.ned[i].texture; u.px.value.set(1 / f.width, 1 / f.height); this.fyll(this.mOpp, this.opp[i]); }
       this.mSlutt.uniforms.uGlod.value = this.opp[0].texture; this.mSlutt.uniforms.uGlodK.value = I.glod / N * 2;
     } else { this.mSlutt.uniforms.uGlod.value = C; this.mSlutt.uniforms.uGlodK.value = 0; }
+    this.merk('gjenskinn');
     const u = this.mSlutt.uniforms;
     u.uBilde.value = C; u.uDybde.value = D; u.uTid.value = this.tid; u.uKorn.value = I.korn; u.uVig.value = I.vignett; u.uDof.value = I.dof * this.h / 1080; u.uFokus.value = I.fokus; u.uKontrast.value = I.kontrast; u.uMetning.value = I.metning; u.uPx.value.set(1 / this.b, 1 / this.h); u.uTone.value = I.tone === 'agx' ? 0 : 1; u.toneMappingExposure.value = I.eksponering;
     this.fyll(this.mSlutt, q.aa === 'ingen' ? null : this.ldr);
     if (q.aa === 'fxaa') { this.mFxaa.uniforms.tDiffuse.value = this.ldr.texture; this.mFxaa.uniforms.resolution.value.set(1 / this.b, 1 / this.h); this.fyll(this.mFxaa, null); }
     else if (this.smaa) { this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); }
-    r.setRenderTarget(null);
+    r.setRenderTarget(null); this.merk('sluttbilde');
   }
 
   /** Dynamisk oppløsning: under 45 fps skaleres det ned, og «auto» bytter også nivå når det ikke er nok. */

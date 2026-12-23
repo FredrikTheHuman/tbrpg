@@ -89,6 +89,12 @@ export const KOMPLEKSSALTER: Substance[] = [
     beskrivelse: 'Hvitt bunnfall som løses i lut, men ikke i fortynnet syre.', paaHylla: false,
   },
   {
+    id: 'Ni2[Fe(CN)6]', formula: 'Ni2[Fe(CN)6]', navn: 'nikkel(II)heksacyanoferrat(II)', cas: '14874-78-3', fase: 's', klasse: ['salt', 'kompleks'],
+    trivial: [], synonymer: ['nickel(II) hexacyanoferrate(II)', 'nickel ferrocyanide'], tetthet: 1.9, aq: { stoich: { 'Ni+2': 2, 'Fe(CN)6-4': 1 }, logK: -14.9, dH: -10 },
+    farge: '#b4d8bd', former: ['bunnfall'], ghs: ['GHS07'], H: ['H317'], signal: 'Advarsel',
+    beskrivelse: 'Lysegrønt, geléaktig bunnfall fra nikkel(II)-ioner og heksacyanoferrat(II).', paaHylla: false,
+  },
+  {
     id: 'Ag4[Fe(CN)6]', formula: 'Ag4[Fe(CN)6]', navn: 'sølvheksacyanoferrat(II)', cas: '15291-52-8', fase: 's', klasse: ['salt', 'kompleks'],
     trivial: [], synonymer: ['silver hexacyanoferrate(II)', 'silver ferrocyanide'], tetthet: 3, aq: { stoich: { 'Ag+': 4, 'Fe(CN)6-4': 1 }, logK: -43.9, dH: 60 },
     farge: '#f8f8f5', former: ['bunnfall'], ghs: ['GHS09'], H: ['H410'], signal: 'Advarsel',

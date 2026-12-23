@@ -1,31 +1,52 @@
 <!doctype html>
-<html lang="nb"><head><meta charset="utf-8"><title>Rommet</title><style>html,body{margin:0;height:100%;background:#222;overflow:hidden}canvas{display:block}</style></head>
-<body><script type="module">
-// Isolert visning av rommet. ?kam=hoved|bred|venstre|hoyre|bak|benk|lav|opp  &modus=dag|mørkt  &ting=1 (prøveobjekter)  &fra=x,y,z&mot=x,y,z&fov=40 (fritt kamera)
+<html lang="nb"><head><meta charset="utf-8"><title>Rommet</title><style>html,body{margin:0;height:100%;background:#222;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head>
+<body><canvas id="c"></canvas><script type="module">
+// Rommet i den ekte pipelinen. ?kam=hoved|bred|venstre|hoyre|bak|benk|rekke|lav|opp|naer  &modus=dag|mørkt  &ting=1 (samme prøveobjekter som rom.py ref --ting 1)
+// &glass=1 (noen beholdere)  &flamme=1 (bunsenflamme)  &fra=x,y,z&mot=x,y,z&fov=40 (fritt kamera)  &kv=lav|middels|høy  &dof=7&fokus=1&band=.5  &speil=0  &stille=1  &film=inn|skumring  + feltene i pipeline.innstilling
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { loadRoom } from '../src/render/room.ts';
-const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
-const KAM = { hoved: [[0, .42, .95], [0, .1, 0], 38], bred: [[0, .75, 2.2], [0, .15, -1.5], 60], venstre: [[1.5, .7, .9], [-3, .3, -1.2], 60], hoyre: [[-1.6, .7, .3], [3, .2, -1.5], 60], bak: [[0, .7, -1.8], [.4, .1, 4], 65], benk: [[0, .1, -2], [0, .12, -3.3], 45], lav: [[.25, .16, .62], [-.1, .12, -.5], 42], opp: [[-.5, .3, 1.5], [0, .9, -3.4], 55], naer: [[.12, .22, .42], [0, .03, 0], 40] };
-const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(1); r.setSize(W, H); r.toneMapping = THREE.AgXToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; document.body.append(r.domElement);
-const s = new THREE.Scene(), T = (n) => q.get(n)?.split(',').map(Number), k = q.get('fra') ? [T('fra'), T('mot'), +(q.get('fov') ?? 40)] : KAM[q.get('kam') ?? 'hoved'], c = new THREE.PerspectiveCamera(k[2], W / H, .02, 60); c.position.set(...k[0]); c.lookAt(...k[1]);
-const rom = await loadRoom(r); s.add(rom.group); s.environment = rom.env; rom.setMode(q.get('modus') ?? 'dag', 0);
+import { Pipeline } from '../src/render/pipeline.ts';
+const q = new URLSearchParams(location.search), T = (n) => q.get(n)?.split(',').map(Number);
+const KAM = { hoved: [[0, .42, .95], [0, .1, 0], 38], bred: [[0, .75, 2.2], [0, .15, -1.5], 60], venstre: [[1.5, .7, .9], [-3, .3, -1.2], 60], hoyre: [[-1.6, .7, .3], [3, .2, -1.5], 60], bak: [[0, .7, -1.8], [.4, .1, 4], 65], benk: [[0, .1, -2], [0, .12, -3.3], 45], rekke: [[-1.6, .55, -1.55], [-1.75, .42, -3.3], 44], lav: [[.25, .16, .62], [-.1, .12, -.5], 42], opp: [[-.5, .3, 1.5], [0, .9, -3.4], 55], naer: [[.12, .22, .42], [0, .03, 0], 40] };
+const pl = new Pipeline(document.getElementById('c'), q.get('kv') ?? 'middels'), s = pl.scene, c = pl.kamera, k = q.get('fra') ? [T('fra'), T('mot'), +(q.get('fov') ?? 40)] : KAM[q.get('kam') ?? 'hoved'];
+c.fov = k[2]; c.position.set(...k[0]); c.lookAt(...k[1]); pl.resize();
+const rom = await loadRoom(pl.renderer, { speil: q.get('speil') !== '0' }); s.add(rom.group); s.environment = rom.env; rom.setMode(q.get('modus') ?? 'dag', 0);
+pl.setOmgivelse(rom.envKilder[rom.modus], { opptak: new THREE.Vector3(0, .15, 0), boks: { min: new THREE.Vector3(-4.4, -.9, -3.4), maks: new THREE.Vector3(4.4, 1.95, 4.6) }, benk: [-1.1, 1.1, -.42, .38] });
+const g = new THREE.Group(), kar = []; s.add(g);
 if (q.get('ting')) {
-  const g = new THREE.Group(), M = (o) => new THREE.MeshStandardMaterial(o), legg = (geo, m, x, y, z) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); e.castShadow = e.receiveShadow = true; g.add(e); return e; };
+  const M = (o) => new THREE.MeshStandardMaterial(o), legg = (geo, m, x, y, z) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); e.castShadow = e.receiveShadow = true; g.add(e); return e; };
   legg(new THREE.CylinderGeometry(.035, .035, .10, 48), M({ color: 0xd8d8d4, roughness: .6 }), -.22, .05, 0); legg(new THREE.SphereGeometry(.04, 48, 32), M({ color: 0xb03a2e, roughness: .35 }), 0, .04, .05); legg(new THREE.BoxGeometry(.1, .02, .07), M({ color: 0x33363a, roughness: .5 }), .2, .01, .08);
   legg(new THREE.CylinderGeometry(.006, .006, .45, 24), M({ color: 0xc8cacc, roughness: .2, metalness: 1 }), .3, .225, -.1); legg(new THREE.SphereGeometry(.035, 48, 32), M({ color: 0xffffff, roughness: .05, metalness: 1 }), .1, .035, -.12);
   const v = legg(new THREE.CylinderGeometry(.03, .03, .06, 48), new THREE.MeshStandardMaterial({ color: 0x1c5fd0, transparent: true, opacity: .8, roughness: .05 }), -.08, .03, -.12); v.userData.skygge = new THREE.Color(.35, .6, .95);
-  s.add(g); rom.benkSkygge.sett(g); rom.benkSkygge.fullfor();
 }
-// HDR-mål med MSAA, så glassblandingen skjer lineært, slik pipelinen gjør det
-const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
-const ut = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, uniforms: { a: { value: rt.texture } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4( position.xy, 0., 1. ); }', fragmentShader: 'varying vec2 vUv; uniform sampler2D a; void main(){ gl_FragColor = texture2D( a, vUv );\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })), uk = new THREE.Camera(); ut.frustumCulled = false;
-const o = new OrbitControls(c, r.domElement); o.target.set(...k[1]); o.update();
-if (q.get('kart')) ut.material.uniforms.a.value = rom.benkSkygge.tekstur;
-window.rom = rom; window.r = r;
-r.info.autoReset = false;
-window.__steg = (dt) => { r.info.reset(); rom.oppdater(dt); r.toneMappingExposure = rom.eksponering; r.setRenderTarget(rt); r.render(s, c); r.setRenderTarget(null); r.render(ut, uk); };
-window.__steg(0); window.__klar = true;
-if (!q.get('stille')) r.setAnimationLoop(() => window.__steg(1 / 60));
-window.info = () => ({ kall: r.info.render.calls, trekanter: r.info.render.triangles, teksturer: r.info.memory.textures, program: r.info.programs.length });
+if (q.get('glass')) {
+  const P = await import('../src/lab/profiles.ts'), { VesselView } = await import('../src/render/vessel/VesselView.ts');
+  const vis = (volume, sigma, o = {}) => ({ T: 20, lag: [{ fase: 'polar', volume, sigma, turbiditet: 0, spredfarge: [1, 1, 1], emisjon: [0, 0, 0], n: 1.335, visk: 1, ...o }], faste: [], gass: { sigma: [0, 0, 0], relTetthet: 1, damp: 0 }, bobler: { rate: 0, kilde: 'bulk', mm: 1 }, skum: { mL: 0, farge: [1, 1, 1] }, roeyk: null, flamme: null, gnister: 0, lysglimt: null, omroring: 0 });
+  for (const [p, x, z, v] of [[P.beaker(250), -.2, .05, vis(150, [.62, .07, .02])], [P.erlenmeyer(250), -.02, -.06, vis(110, [.05, .5, .1])], [P.cylinder(100), .13, .03, vis(64, [.0045, .0009, .0004])], [P.beaker(100), .03, .15, vis(55, [.3, .3, .3], { turbiditet: 9, spredfarge: [.97, .97, .96], ...(q.get('modus') === 'mørkt' ? { emisjon: [.05, .35, 1.6], turbiditet: .2 } : {}) })], [P.roundFlask(250), .28, -.08, vis(130, [.02, .9, .35])]]) { const e = new VesselView(p); e.group.position.set(x, 0, z); g.add(e.group); kar.push([e, v]); }
+}
+let flamme;
+if (q.get('flamme')) {
+  const F = await import('../src/render/effects/index.ts'); flamme = new F.Bunsenflamme(); flamme.object.position.set(-.09, .13, .06); g.add(flamme.object);
+  for (const [r, h, y, f] of [[.0065, .13, .065, 0xb9b2a0], [.036, .012, .006, 0x7d8388]]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 40), new THREE.MeshStandardMaterial({ color: f, metalness: 1, roughness: .3 })); e.position.set(-.09, y, .06); g.add(e); }
+}
+if (g.children.length) { rom.benkSkygge.sett(g); rom.benkSkygge.fullfor(); }
+for (const n of Object.keys(pl.innstilling)) if (q.has(n) && n !== 'tone') pl.innstilling[n] = +q.get(n);
+// prøve: et skarpt belte rundt fokus, så hele benken er skarp og bare rommet bak mykner
+if (q.get('band')) { const m = pl.mSlutt; m.fragmentShader = m.fragmentShader.replaceAll('abs(z-uFokus)', `max(0.,abs(z-uFokus)-${(+q.get('band')).toFixed(3)})`).replaceAll('abs(zi-uFokus)', `max(0.,abs(zi-uFokus)-${(+q.get('band')).toFixed(3)})`); m.needsUpdate = true; }
+const o = new OrbitControls(c, pl.canvas); o.target.set(...k[1]); o.update();
+window.__steg = (dt) => { rom.oppdater(dt); pl.innstilling.eksponering = rom.eksponering * +(q.get('lys') ?? 1); for (const [e, v] of kar) e.update(v, dt); flamme?.update(dt); pl.render(dt); };
+// film: kamerakjøring inn til benken, eller skumring med fast utsnitt. Stegges av shot.mjs --video.
+if (q.get('film')) {
+  const steg = window.__steg, mykt = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); }, inn = q.get('film') === 'inn', A = KAM.bred, B = KAM.hoved, P0 = new THREE.Vector3(...(inn ? [-1.15, .8, 2.3] : [.12, .42, .98])), P1 = new THREE.Vector3(...(inn ? [.05, .4, .9] : [-.06, .4, .92])), m0 = new THREE.Vector3(...(inn ? A[1] : B[1])), m1 = new THREE.Vector3(...B[1]), L = +(q.get('film_s') ?? 7), D = +(q.get('dof') ?? 0); let t = -1;
+  window.__steg = (dt) => { if (window.__klar) t = Math.max(0, t) + dt; const u = mykt(Math.max(0, t) / L); c.position.lerpVectors(P0, P1, u); c.fov = THREE.MathUtils.lerp(inn ? 56 : 38, 38, u); c.updateProjectionMatrix(); c.lookAt(new THREE.Vector3().lerpVectors(m0, m1, u)); pl.innstilling.dof = D * (inn ? mykt(u * 1.4 - .4) : 1); if (!inn && t > 1.2 && rom.modus === 'dag') rom.setMode('mørkt', 2.6); steg(dt); };
+}
+Object.assign(window, { rom, pl, THREE });
+for (let i = 0; i < +(q.get('runder') ?? (q.get('glass') ? 8 : 1)); i++) window.__steg(1 / 30);
+// to bilder til gjennom rAF: på treg programvare-GL blir ellers det første bildet av og til ikke vist
+await new Promise((r) => requestAnimationFrame(() => { window.__steg(0); requestAnimationFrame(() => { window.__steg(0); r(); }); }));
+window.__klar = true;
+if (!q.get('stille')) pl.renderer.setAnimationLoop(() => window.__steg(1 / 60));
+addEventListener('resize', () => pl.resize());
+window.info = () => ({ kall: pl.renderer.info.render.calls, trekanter: pl.renderer.info.render.triangles, teksturer: pl.renderer.info.memory.textures, program: pl.renderer.info.programs.length });
 </script></body></html>

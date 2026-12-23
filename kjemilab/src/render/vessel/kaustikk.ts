@@ -123,10 +123,12 @@ export class Kaustikk {
     this.mesh = new Mesh(g, dm); this.mesh.renderOrder = -10; this.mesh.visible = false; this.mesh.name = 'kaustikk';
   }
 
-  /** Oppdater kartet når noe har endret seg. Gir true når det ble sporet fotoner. rot/pos: beholderens verdensstilling (m). underlag: y for flaten den kaster lys på. */
-  tegn(r: WebGLRenderer, rot: Matrix3, pos: Vector3, underlag: number, signatur: string): boolean {
+  /** Oppdater kartet når noe har endret seg. Gir true når det ble sporet fotoner. bolger: flaten er i bevegelse nå. rot/pos: beholderens verdensstilling (m). underlag: y for flaten den kaster lys på. */
+  tegn(r: WebGLRenderer, rot: Matrix3, pos: Vector3, underlag: number, signatur: string, bolger = false): boolean {
     if (!FELLES.uRetninger.value || pos.y - underlag > 0.5) { this.mesh.visible = false; return false; }
     if (signatur !== this.signatur) { this.signatur = signatur; this.n = Math.min(this.n, 9); }
+    // Bølger: bare de siste rundene teller, så det brutte lyset danser med flaten.
+    if (bolger) this.n = Math.min(this.n, 5);
     if (this.n >= this.maks) return false;
     (this.u.uRot.value as Matrix3).copy(rot); (this.u.uPos.value as Vector3).set(0, (pos.y - underlag) * 100, 0);
     const auto = r.autoClear; r.autoClear = false;

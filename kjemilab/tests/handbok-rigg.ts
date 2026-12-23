@@ -96,7 +96,7 @@ export function condTekst(c: Cond): string {
     case 'maler': return `${c.obj} viser ${c.min !== undefined ? `≥ ${n(c.min, 4)}` : ''}${c.min !== undefined && c.max !== undefined ? ' og ' : ''}${c.max !== undefined ? `≤ ${n(c.max, 4)}` : ''}`;
     case 'plassert': return `${c.obj} sitter i ${c.i}${c.slot ? ` (${c.slot})` : ''}`;
     case 'finnes': return `${c.antall ?? 1} × ${c.type} på benken`;
-    case 'tilstand': return `${c.obj}.${c.felt} = ${JSON.stringify(c.verdi)}`;
+    case 'tilstand': return c.min !== undefined || c.max !== undefined ? `${c.obj}.${c.felt} ${c.min !== undefined ? `≥ ${n(c.min)}` : ''}${c.min !== undefined && c.max !== undefined ? ' og ' : ''}${c.max !== undefined ? `≤ ${n(c.max)}` : ''}` : `${c.obj}.${c.felt} = ${JSON.stringify(c.verdi)}`;
     case 'og': return c.av.map(condTekst).join(' OG ');
     case 'eller': return `(${c.av.map(condTekst).join(' ELLER ')})`;
   }
@@ -126,7 +126,7 @@ const OMTALT: [RegExp, RegExp][] = [
   [/svovelsyra?!|konsentrert svovelsyre/i, /svovelsyre/i], [/klorgass|gassen er klor/i, /klor/i], [/kloramin/i, /kloramin|ammoniakk/i], [/nitrogendioksid/i, /nitrogen|nitrøs/i],
   [/hydrogensulfid/i, /hydrogensulfid|sulfid/i], [/svoveldioksid/i, /svoveldioksid/i], [/bromdamp/i, /brom/i], [/karbonmonoksid/i, /karbonmonoksid/i],
   [/reagerer voldsomt med vann|reagerer eksplosivt/i, /litium|natrium|kalium|alkalimetall/i], [/knallgass|hydrogen siver/i, /knallgass|hydrogen/i],
-  [/brennbar damp/i, /brennbar|brannfarlig|antenn/i], [/varmt glass/i, /varm/i], [/blåsyre|hydrogencyanid/i, /cyanid/i], [/proppen spretter|trykk i flaska/i, /trykk/i], [/tilbakeslag/i, /tilbakeslag|suges/i],
+  [/brennbar damp/i, /brennbar|brannfarlig|antenn/i], [/varmt glass/i, /varm/i], [/blåsyre|hydrogencyanid/i, /cyanid/i], [/proppen spretter|trykk i flaska/i, /trykk/i], [/tilbakeslag/i, /tilbakeslag|suges/i], [/kortslutning/i, /kortslut/i],
 ];
 function omtalt(tekst: string, hms: string): boolean {
   const r = OMTALT.find(([m]) => m.test(tekst));

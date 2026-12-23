@@ -3,9 +3,10 @@ import type { Mixture } from '../chem/mixture.ts';
 import { aqSpecies, component } from '../chem/registry.ts';
 import { epsAt, linearToHex, hexToLinear } from '../chem/spectra.ts';
 import type { RGB } from '../chem/types.ts';
-import { kapasitet, tommasse, utstyr } from './catalog.ts';
+import { kapasitet, profilAv, tommasse, utstyr } from './catalog.ts';
 import { oppsamlet } from './gasflow.ts';
 import { klem } from './geom.ts';
+import { STARTLINJE } from './kromatografi.ts';
 import type { Avlesning, LabObject, ObjId } from './types.ts';
 import type { World } from './world.ts';
 
@@ -142,6 +143,7 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
       case 'kromatografipapir': case 'tlcplate': { // Washburn: h² = K·t
         const p = proveFor(w, o), maks = utstyr(o.type).hoyde * 100 - 1;
         if (!p || s.front >= maks) break;
+        if ((s.flekker ?? []).length && (w.niva(p) - (profilAv(p)?.inner[0][1] ?? 0) * 0.01) * 100 > STARTLINJE + 0.1) { s.flekker = []; w.melding('advarsel', 'Startlinja står under løpemidlet, så fargestoffene løste seg ut i glasset. Bruk mindre løpemiddel, høyst 1 cm i bunnen.', o.id); }
         const K = o.type === 'tlcplate' ? 0.06 : 0.09;
         s.front = Math.min(maks, Math.sqrt(s.front ** 2 + K * dt));
         for (const f of s.flekker ?? []) f.y = 1.5 + Math.max(0, s.front - 1.5) * (f.Rf ?? 0);
@@ -153,7 +155,7 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
 }
 
 /** Det man leser av akkurat nå. null for ting uten skala eller display. */
-export function avles(w: World, o: LabObject): Avlesning | null {
+export function avles(w: World, o: LabObject, arm?: 'H2' | 'O2'): Avlesning | null {
   const s = o.state;
   switch (o.type) {
     case 'termometer': return s.vis >= 111 ? { verdi: s.vis, tekst: 'over 110', enhet: '°C' } : les(trapp(s.vis, 0.5), 1, '°C');
@@ -171,13 +173,17 @@ export function avles(w: World, o: LabObject): Avlesning | null {
     case 'spektrofotometer':
       if (s.vis === null || s.vis === undefined) return { verdi: null, tekst: 'Sett inn kyvette', enhet: '' };
       return s.modus === 'transmittans' ? les(100 * Math.pow(10, -s.vis), 1, '%') : les(s.vis, 3, 'A');
-    case 'multimeter': return s.modus === 'mV' || s.modus === 'mA' ? les((s.vis ?? 0) * 1000, 1, s.modus) : les(s.vis ?? 0, 3, s.modus ?? 'V');
+    case 'multimeter': {
+      if (s.modus === 'ohm') { const R = s.vis as number | null; return R === null || R === undefined || R > 4e7 ? { verdi: null, tekst: 'O.L', enhet: 'MΩ' } : R >= 1e6 ? les(R / 1e6, 2, 'MΩ') : R >= 1000 ? les(R / 1000, 3, 'kΩ') : les(R, 1, 'Ω'); }
+      return s.modus === 'mV' || s.modus === 'mA' ? les((s.vis ?? 0) * 1000, 1, s.modus) : les(s.vis ?? 0, 3, s.modus ?? 'V');
+    }
     case 'stromforsyning': return les(s.I ?? 0, 2, 'A');
     case 'varmeplate': return les(s.T, 0, '°C');
     case 'stoppeklokke': { const t = s.tid as number; return { verdi: +t.toFixed(1), tekst: `${Math.floor(t / 60)}:${tall(t % 60, 1).padStart(4, '0')}`, enhet: 's' }; }
     case 'phpapir': return s.farge ? { verdi: s.pH, tekst: `ca. ${s.pH}`, enhet: 'pH' } : null;
     case 'lakmuspapir': return s.farge ? { verdi: null, tekst: lakmusNavn(s.pH, s.variant ?? o.storrelse), enhet: '' } : null;
-    case 'hoffmannapparat': return { verdi: s.H2mL, tekst: `H₂: ${tall(s.H2mL, 1)}  O₂: ${tall(s.O2mL, 1)}`, enhet: 'mL' };
+    case 'hoffmannapparat': return arm ? les(trapp(s[`${arm}mL`], 0.1), 1, 'mL') : { verdi: +trapp(s.H2mL, 0.1).toFixed(1), tekst: `H₂: ${tall(s.H2mL, 1)}  O₂: ${tall(s.O2mL, 1)}`, enhet: 'mL' };
+    case 'kromatografipapir': case 'tlcplate': return les(trapp(s.front, 0.1), 1, 'cm');
     default: return null;
   }
 }

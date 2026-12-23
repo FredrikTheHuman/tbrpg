@@ -5,7 +5,7 @@ export const IKKEMETALLER: Substance[] = [
   {
     id: 'S', formula: 'S', navn: 'svovel', cas: '7704-34-9', fase: 's', klasse: ['ikke-metall'],
     trivial: ['svovelblomme', 'stangsvovel'], synonymer: ['sulfur', 'sulphur', 'flowers of sulfur'],
-    tetthet: 2.07, smp: 115.2, kp: 444.6, Hf: 0, Cp: 22.6, dHfus: 1.72, dHvap: 45, org: 0.4, farge: '#f0dc3a', former: ['pulver', 'biter'], flate: { bunnfall: 97000 }, // felt svovel er ca. 0,3 µm store korn
+    tetthet: 2.07, smp: 115.2, kp: 444.6, Hf: 0, Cp: 22.6, dHfus: 1.72, dHvap: 45, org: 0.4, farge: '#f0dc3a', former: ['pulver', 'biter'], flate: { bunnfall: 97000 }, kolloidfarge: '#f3efcf', // felt svovel er ca. 0,3 µm store korn
     brenner: { Tign: 232, flamme: 'blå' }, ghs: ['GHS07'], H: ['H315'], signal: 'Advarsel',
     beskrivelse: 'Gult, luktfritt ikke-metall som ikke løses i vann. Smelter til en gul væske som blir tykk og rødbrun ved videre oppvarming. Brenner med svak blå flamme til svoveldioksid.', paaHylla: true,
   },

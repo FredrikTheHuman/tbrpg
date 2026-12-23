@@ -78,6 +78,7 @@ export function finnSpor(w: World, b: LabObject, f: LabObject, slot?: string): {
     if (k) { grunn ??= k; continue; }
     const der = w.barn(f.id, s.id).filter((x) => x.id !== b.id);
     if (der.length >= (s.max ?? 1)) { fullt ??= `Det er ikke plass: ${w.navnB(der[0])} ${der.length > 1 ? `og ${der.length - 1} til ` : ''}er ${s.navn ?? 'der'} allerede.`; continue; }
+    if (s.bredde && der.length && [b, ...der].reduce((a, x) => a + (hvile(x).halvlengde ? 0 : 2 * hvile(x).halvbredde), 0) > s.bredde) { fullt ??= `Det er ikke plass til ${nb} ved siden av ${w.navnB(der[0])}.`; continue; }
     return { slot: s };
   }
   return { grunn: grunn ?? fullt ?? `${B.navn} passer ikke ${slot ? `i sporet «${slot}» på` : 'i'} ${nf}.` };

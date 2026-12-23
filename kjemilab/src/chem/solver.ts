@@ -38,6 +38,8 @@ export class System {
   readonly idx = new Map<string, number>();
   readonly nc: number;
   readonly ns: number;
+  /** Bygd for skolemodellen, uten ionepar. */
+  readonly ideell = config.ideell;
   /** id for alle species, komponentene først */
   readonly species: string[];
   readonly spIdx = new Map<string, number>();
@@ -60,6 +62,7 @@ export class System {
   private readonly svakKat: boolean[];
   /** cm³ per proton som bindes til anionet av en svak syre */
   private readonly dvH: Float64Array;
+  private readonly dvVann: Float64Array;
   /** Hf(væske) − Hf(aq) for blandbare væsker */
   private readonly dHblande: Float64Array;
   private readonly harVE: boolean[];
@@ -78,7 +81,7 @@ export class System {
     ids.forEach((id, i) => this.idx.set(id, i));
     const sek = db.data.species.filter((s) => {
       for (const k in s.stoich) if (s.stoich[k] !== 0 && !this.idx.has(k)) return false;
-      return true;
+      return !(this.ideell && db.spes.get(s.id)?.ionepar);
     });
     const ns = (this.ns = nc + sek.length);
     this.species = [...ids, ...sek.map((s) => s.id)];
@@ -110,6 +113,7 @@ export class System {
     this.syre = ids.map((id) => SYREANION[id] ?? null);
     this.svakKat = ids.map((id, i) => i > 0 && comps[i].charge > 0 && sek.some((s) => s.stoich[id] === 1 && s.stoich['H+'] === -1 && db.spes.get(s.id)!.z === comps[i].charge - 1 && !s.h2o));
     this.dvH = Float64Array.from(ids, (id, i) => (i === 0 || comps[i].charge >= 0 || this.syre[i] ? 0 : db.volumPerProton(id)));
+    this.dvVann = Float64Array.from(ids, (id, i) => (this.dvH[i] ? db.volumtapIVann(id) : 0));
     this.dHblande = Float64Array.from(ids, (id, i) => { const v = db.vaeske(id); const inf = v && db.stoff.get(v.id); return inf && inf.blandbar && comps[i].charge === 0 ? inf.Hf - comps[i].Hf : 0; });
     this.harVE = ids.map((id) => blandingsvolum(id, 1, 1) !== 0);
 
@@ -166,7 +170,7 @@ export class System {
     if (T[0] > 0) {
       // Protonene fordeles på de svake syrenes anioner før de sterke.
       let plass = 0, dv = 0;
-      for (let i = 1; i < this.nc; i++) if (this.dvH[i] !== 0 && T[i] > 0) { const q = -this.zc[i] * T[i]; plass += q; dv += q * this.dvH[i]; }
+      for (let i = 1; i < this.nc; i++) if (this.dvH[i] !== 0 && T[i] > 0) { const q = -this.zc[i] * T[i]; plass += q; dv += q * (this.dvH[i] - (this.dvVann[i] * Math.max(0, nw)) / (Math.max(0, nw) + T[i])); }
       if (plass > 0) v += dv * Math.min(1, T[0] / plass);
     }
     if (OH > 0) v += OH * (STERK_BASE.dv0 + (STERK_BASE.dv1 * OH) / Math.max(nw, OH));

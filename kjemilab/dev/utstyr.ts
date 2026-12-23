@@ -21,11 +21,12 @@ const sol = new T.DirectionalLight(0xfff4e6, num('sol', 1.6)); sol.castShadow = 
 const valgt = q.get('m') === 'alle' || !q.has('m') ? kat.modeller : q.get('m')!.split(','), st = q.has('s') ? JSON.parse(q.get('s')!) : {}, inst: UtstyrInstans[] = [];
 // ?v={"lag":[{"volume":3,"sigma":[2,0.4,0.05]}],"faste":[{"volum":0.5,"farge":[0,0.2,0.7],"form":"krystaller"}]} gir verktøyet innhold.
 const v0 = q.has('v') ? JSON.parse(q.get('v')!) : null, visuell = v0 && { T: 20, gass: null, bobler: { rate: 0 }, ...v0, lag: (v0.lag ?? []).map((l: object) => ({ fase: 'polar', sigma: [0.004, 0.001, 0], turbiditet: 0, spredfarge: [1, 1, 1], emisjon: [0, 0, 0], ...l })), faste: (v0.faste ?? []).map((l: object) => ({ sub: 'x', form: 'pulver', farge: [0.8, 0.8, 0.8], metallisk: false, gram: 1, volum: 0.5, hvor: 'bunn', ...l })) };
-const kontekst = { storrelse: q.get('storrelse') ?? undefined, holdt: q.has('holdt') ? num('holdt', 0) : undefined, ...(visuell ? { visuell } : {}) };
+const kontekst = { ...(q.has('k') ? JSON.parse(q.get('k')!) : {}), storrelse: q.get('storrelse') ?? undefined, holdt: q.has('holdt') ? num('holdt', 0) : undefined, ...(visuell ? { visuell } : {}) };
+if (q.get('m') === 'alle' || valgt.some((m) => MODELL_INFO[m]?.fil)) await kat.hent('utstyr-strom');
 const boks = new T.Box3(); let x = 0, z = 0, hoy = 0; const tomt = num('luft', 0.03);
 for (const m of valgt) {
   if (!kat.har(m)) continue;
-  const i = kat.make(m, st[m] ?? st, kontekst), info = MODELL_INFO[m], b = info.max[0] - info.min[0]; inst.push(i);
+  const i = kat.make(m, st[m] ?? st, { ...kontekst, ...(st[m]?.k ?? {}) }), info = MODELL_INFO[m], b = info.max[0] - info.min[0]; inst.push(i);
   if (valgt.length > 1) { if (x + b > num('bredde', 1.5)) { x = 0; z -= hoy + 0.05; hoy = 0; } i.object.position.set(x - info.min[0], 0, z); x += b + tomt; hoy = Math.max(hoy, info.max[2] - info.min[2]); }
   if (!info.ligger && info.min[1] < -0.001) i.object.position.y = -info.min[1];
   if (q.has('ligg') && info.ligger) { i.object.rotation.z = -Math.PI / 2; i.object.position.y = -info.min[0]; }
@@ -44,7 +45,7 @@ cam.position.set(c.x + d * Math.sin(az) * Math.cos(el), c.y + d * Math.sin(el), 
 sol.position.copy(c).add(new T.Vector3(-0.5, 1.1, 0.55).multiplyScalar(2)); sol.target.position.copy(c); const S = sol.shadow.camera; S.left = S.bottom = -R * 1.5; S.right = S.top = R * 1.5; S.near = 0.1; S.far = 6;
 if (!q.has('m')) document.getElementById('i')!.innerHTML = kat.modeller.map((m) => `<a href="?m=${m}">${m}</a>`).join('');
 const tegn = () => (pipe ? pipe.render(1 / 60) : r.render(sc, cam));
-(window as any).__steg = (dt: number) => { inst.forEach((i) => i.update(st[i.modell] ?? st, null, dt, kontekst)); tegn(); };
+(window as any).__steg = (dt: number) => { inst.forEach((i) => i.update(st[i.modell] ?? st, null, dt)); tegn(); };
 (window as any).lab = { T, sc, cam, inst, kat, r, tegn, pipe, kabler };
 if (!navigator.webdriver) { const o = new OrbitControls(cam, r.domElement); o.target.copy(c); r.setAnimationLoop(() => { o.update(); (window as any).__steg(1 / 60); }); } else { tegn(); await new Promise((f) => requestAnimationFrame(f)); tegn(); }
 console.info('trekanter', r.info.render.triangles, 'kall', r.info.render.calls, 'programmer', r.info.programs?.length);

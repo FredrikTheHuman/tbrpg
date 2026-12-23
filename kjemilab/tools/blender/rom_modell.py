@@ -34,10 +34,10 @@ def materialer(T):
     M('topp', 'benk_farge', .38, 'benk_normal', .5, st=.4); M('kjerne', '#1b1c1e', .38)
     M('stal', '#a9abad', 'stal_ruhet', metall=1, st=.4); M('krom', '#d6d8da', .09, metall=1); M('messing', '#c9a45a', .25, metall=1); M('aluminium', '#b9bbbd', .32, metall=1)
     M('lakk', '#ecece8', .32); M('radiator', '#e9e9e4', .35); M('epoksy', '#c3c8c8', .3); M('keramikk', '#e4e6e3', .12)
-    for n, h in dict(plast_hvit='#e8e8e4', plast_svart='#1a1b1d', plast_gul='#e2b10c', plast_bla='#1f5fae', plast_rod='#b3231f', plast_gronn='#1b7d46', plast_graa='#8a9094').items(): M(n, h, .38)
+    for n, h in dict(plast_hvit='#e8e8e4', plast_svart='#1a1b1d', plast_gul='#e2b10c', plast_bla='#2a5a94', plast_rod='#98281f', plast_gronn='#1b7d46', plast_graa='#8a9094').items(): M(n, h, .38)
     M('gummi', '#26282a', .7); M('papir', '#efece2', .8); M('stoff', '#5d6468', .9, 'stoff_normal', .5, st=.05); M('kork', '#b58a58', .85)
     M('tavle', 'tavle', .16); M('periodesystem', 'periodesystem', .28); M('skilt', 'skilt', .4); M('etikett', 'etiketter', .45); M('oppslag', 'oppslag', .75); M('klokke', 'klokke', .5); M('rodlakk', '#a8120d', .2)
-    M('ravglass', '#2a1004', .05, spek=.6); M('ravtomt', '#6b2f0c', .06, spek=.6); M('hvitplast', '#ececе6'.replace('е', 'e'), .33)
+    M('ravglass', '#1e0c04', .05, spek=.6); M('ravtomt', '#4f240b', .06, spek=.6); M('ravdunkel', '#3a1a08', .06, spek=.6); M('papp', '#a98a63', .85); M('blikk', '#a9adb0', .28, metall=1); M('hvitplast', '#ececе6'.replace('е', 'e'), .33)
     M('los_bla', '#1b6fc4', .05); M('los_gul', '#d9b419', .05); M('los_lilla', '#4a0f52', .05); M('los_gronn', '#2f9a5a', .05); M('los_vann', '#aebfc0', .05); M('pulver', '#eceae2', .95); M('pulver_bla', '#2f77c9', .8)
     M('led', '#fff6e6', .6, emis=7); M('nodlys', 'skilt', .4, emis=1.5); M('display', '#0b2a1c', .1)
     # benkeplaten: finskala farge + bruksspor i plateskala
@@ -72,7 +72,7 @@ def skall():
         h = m + .05; boks('krom', x + .085, x + .10, .78, .84, h - .012, h + .012, .003, klasse='V'); boks('krom', x + .10, x + .112, .70, .815, h - .01, h + .01, .004, klasse='V')
         boks('lakk', X0 - .13, X0 - .05, VT - .075, VT, a + .01, b - .01, .006); sylinder('stoff', (0, 0, 0), .024, b - a - .06, 16, M=Matrix.Translation(V(X0 - .09, VT - .085, b - .03)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
         # radiator med riller
-        ra, rb, y0, y1 = a + .06, b - .06, -.76, -.10; ob = flate('radiator', [(X0 + .125, y0, rb), (X0 + .125, y0, ra), (X0 + .125, y1, ra), (X0 + .125, y1, rb)], 'A', nx=int((rb - ra) / .0067), ny=6)
+        ra, rb, y0, y1 = a + .06, b - .06, -.76, -.10; ob = flate('radiator', [(X0 + .125, y0, rb), (X0 + .125, y0, ra), (X0 + .125, y1, ra), (X0 + .125, y1, rb)], 'V', nx=int((rb - ra) / .0067), ny=6)
         for v in ob.data.vertices:
             t = (-v.co.y - ra) / .0402 % 1; e2 = min((v.co.z - y0) / .03, (y1 - v.co.z) / .03, 1); v.co.x -= .007 * max(0, min(1, e2)) * (0.5 - 0.5 * math.cos(2 * math.pi * t)) ** 2
         boks('radiator', X0 + .045, X0 + .118, y0 + .01, y1 - .005, ra + .002, rb - .002, .003, uten='x-'); boks('radiator', X0 + .04, X0 + .127, y1 - .004, y1 + .006, ra - .003, rb + .003, .002)
@@ -82,7 +82,7 @@ def skall():
     for q in ((X0, X1, GULV, GULV + .07, Z1 - .012, Z1), (X1 - .012, X1, GULV, GULV + .07, Z0, Z1), (X0, X0 + .012, GULV, GULV + .07, Z0, Z1)): boks('sokkel', *q, .003)
     for x, z in LED:                                                                                                   # innfelte LED-armaturer 1,2 × 0,3
         boks('led', x - .585, x + .585, TAK - .004, TAK + .02, z - .135, z + .135, .001, klasse='E', uten='y+'); w = .015
-        for q in ((x - .6, x + .6, z - .15, z - .135), (x - .6, x + .6, z + .135, z + .15), (x - .6, x - .585, z - .135, z + .135), (x + .585, x + .6, z - .135, z + .135)): boks('lakk', q[0], q[1], TAK - .012, TAK + .02, q[2], q[3], .002, uten='y+')
+        for q in ((x - .6, x + .6, z - .15, z - .135), (x - .6, x + .6, z + .135, z + .15), (x - .6, x - .585, z - .135, z + .135), (x + .585, x + .6, z - .135, z + .135)): boks('lakk', q[0], q[1], TAK - .012, TAK + .02, q[2], q[3], .002, uten='y+', klasse='V')
     for x, z in ((-1.2, -.55), (1.8, 1.85), (-1.2, 3.65)):                                                             # tilluftsventil
         boks('lakk', x - .295, x + .295, TAK - .01, TAK, z - .295, z + .295, .004, uten='y+'); sylinder('lakk', (x, TAK - .03, z), .2, .022, 40, .006, klasse='V')
     sylinder('plast_hvit', (1.2, TAK - .045, -.6), .05, .045, 32, .012); sylinder('plast_rod', (1.232, TAK - .046, -.6), .003, .003, 8)
@@ -158,29 +158,60 @@ def gasskran(x, z, ret=1):
         cx = x + s * .030; sylinder('krom', (cx, .080, z), .006, .010, 16); boks('plast_gul', cx - .006, cx + .006, .089, .097, z - .008, z + .034, .003, seg=3, klasse='V')
 
 SEG = 24
-def flaske(x, z, typ, i, y=0, h=1.0, vri=None):
-    """Reagensflaske. typ: rav, klar, plast. i = etikettnr."""
-    v = random.uniform(-14, 14) if vri is None else vri; r, H = {'rav': (.043, .150), 'ravs': (.0345, .118), 'ravl': (.0525, .188), 'klar': (.0430, .150), 'klars': (.0345, .118), 'plast': (.044, .105), 'plasts': (.034, .082)}[typ]
-    c = (x, y, z); hode = Matrix.Translation(V(*c)) @ Matrix.Rotation(math.radians(v - 90), 4, 'Z')
-    if typ.startswith('plast'):
-        drei('hvitplast', [(0, 0), (r - .004, 0), (r, .005), (r, H - .012), (r - .006, H), (r - .008, H + .006)], seg=SEG, M=hode)
-        L = random.choice(['plast_hvit', 'plast_bla', 'plast_rod', 'plast_hvit', 'plast_svart']); drei(L, [(r - .004, 0), (r - .001, .002), (r - .001, .018), (r - .004, .021), (0, .021)], (0, H, 0), SEG, M=hode); lo, hi = .16 * H, .82 * H
+# radius, høyde til skulderen slutter, halsens andel av radien
+FLASKER = {'rav': (.043, .150, .36), 'ravs': (.0345, .118, .36), 'ravl': (.0525, .188, .34), 'ravb': (.0400, .112, .62), 'klar': (.0430, .150, .36), 'klars': (.0345, .118, .36), 'duran': (.0430, .138, .46), 'durans': (.0350, .104, .52),
+           'stopp': (.0400, .128, .34), 'ravstopp': (.0400, .128, .34), 'drypp': (.0215, .060, .40), 'plast': (.044, .105, 0), 'plasts': (.034, .082, 0), 'dunk': (.0365, .158, .42), 'blikk': (.041, .118, 0), 'eske': (.045, .10, 0)}
+def bredde(t): return 2 * FLASKER[t][0] + .007
+def flaske(x, z, typ, i, y=0, vri=None, fylt=None):
+    """Beholder på hylle. i = etikettnr. rav* = brunt glass, duran = blå GL45-kork, stopp = slipt glasspropp, dunk = HDPE, blikk = metallboks, eske = papp."""
+    v = random.uniform(-16, 16) if vri is None else vri; r, H, hf = FLASKER[typ]; hode = Matrix.Translation(V(x, y, z)) @ Matrix.Rotation(math.radians(v - 90), 4, 'Z'); D = lambda m, p, dy=0, **k: drei(m, p, (0, dy, 0), k.pop('seg', SEG), M=hode, **k); lo, hi = .16 * H, random.uniform(.60, .70) * H
+    if typ == 'eske':
+        boks(random.choice(['papp', 'papir']), -r, r, 0, H, -.03, .03, .001, klasse='V', seg=1, M=Matrix.Translation(V(x, y, z)) @ Matrix.Rotation(math.radians(v), 4, 'Z')); kol, rad = i % 4, i // 4; q = [Matrix.Translation(V(x, y, z)) @ Matrix.Rotation(math.radians(v), 4, 'Z') @ V(a, b, .0306) for a, b in ((-r * .8, .02), (r * .8, .02), (r * .8, .075), (-r * .8, .075))]
+        flate('etikett', [(p.x, p.z, -p.y) for p in q], 'V', uv=((kol / 4 + .002, 1 - (rad + 1) / 6 + .002), ((kol + 1) / 4 - .002, 1 - (rad + 1) / 6 + .002), ((kol + 1) / 4 - .002, 1 - rad / 6 - .002), (kol / 4 + .002, 1 - rad / 6 - .002))); return
+    if typ == 'blikk':
+        D('blikk', [(0, 0), (r - .001, 0), (r, .002), (r - .001, .004), (r - .001, H - .004), (r, H - .002), (r - .002, H), (r - .006, H - .004), (r * .72, H - .004), (r * .70, H + .003), (0, H + .003)], seg=32); lo, hi = .12 * H, .84 * H
+    elif typ in ('plast', 'plasts'):
+        D('hvitplast', [(0, 0), (r - .004, 0), (r, .005), (r, H - .012), (r - .006, H), (r - .008, H + .006)]); D(random.choice(['plast_hvit', 'plast_hvit', 'plast_svart', 'plast_bla', 'plast_rod']), [(r - .004, 0), (r - .001, .002), (r - .001, .018), (r - .004, .021), (0, .021)], H); hi = .82 * H
+    elif typ == 'dunk':
+        h = r * hf; D('hvitplast', [(0, 0), (r - .005, 0), (r, .006), (r, H - .034), (r * .96, H - .024), (r * .80, H - .010), (h * 1.25, H), (h, H + .005), (h, H + .012)], seg=32); D('plast_hvit', [(h + .004, 0), (h + .005, .001), (h + .0045, .020), (h + .002, .023), (0, .023)], H + .006)
     else:
-        hals = r * .36; topp = H + .034; P = [(0, .002), (r - .006, 0), (r, .006), (r, H - .026), (r * .93, H - .013), (r * .7, H - .003), (hals * 1.15, H + .006), (hals, H + .013), (hals, topp)]
-        if typ.startswith('rav'):
-            fyll = random.uniform(.45, .9) * H; drei('ravglass', [p for p in P if p[1] < fyll] + [(r, fyll)] if fyll < H - .03 else P[:6], seg=SEG, M=hode)
-            Q = ([(r, fyll)] if fyll < H - .03 else P[5:6]) + [p for p in P if p[1] > (fyll if fyll < H - .03 else P[5][1])]; drei('ravtomt', Q, seg=SEG, M=hode)
+        rav, glass = typ.startswith(('rav', 'drypp')), not typ.startswith(('rav', 'drypp')); hals = r * hf; topp = H + (.034 if typ != 'drypp' else .010); s = r / .043
+        P = [(0, .002), (r - .006 * s, 0), (r, .006 * s), (r, H - .026 * s), (r * .93, H - .013 * s), (r * .7 + hals * .1, H - .003), (hals * 1.15, H + .006), (hals, H + .011), (hals, topp)]
+        if rav:
+            fyll = (random.uniform(.3, .95) if fylt is None else fylt) * H
+            if fyll < H - .03 * s: D('ravglass', P[:3] + [(r, fyll)]); D(random.choice(['ravtomt', 'ravdunkel']), [(r, fyll)] + P[3:])
+            else: D('ravglass', P[:6]); D('ravdunkel', P[5:])
         else:
-            drei('glass', P, seg=36, klasse='G', M=hode); fyll = random.uniform(.55, .85) * (H - .02); m = {0: 'los_bla', 6: 'los_gul', 4: 'los_lilla', 22: 'los_gronn'}.get(i, random.choice(['los_vann', 'pulver']))
-            drei(m, [(0, .004), (r - .007, .004), (r - .003, .009), (r - .003, fyll), (0, fyll)], seg=SEG, M=hode)
-        kap = random.choice(['plast_svart', 'plast_bla', 'plast_bla', 'plast_rod'] if typ != 'rav' else ['plast_svart', 'plast_svart', 'plast_bla']); k = hals + .0045
-        drei(kap, [(k - .002, 0), (k, .001), (k, .020), (k - .002, .023), (0, .023)], (0, topp - .017, 0), SEG, M=hode); lo, hi = .16 * H, .66 * H
-    kol, rad = i % 4, i // 4; b = (hi - lo) * 1.5 / r / 2; drei('etikett', [(r + .0004, lo), (r + .0004, hi)], a0=-b, a1=b, seg=16, uv=(kol / 4 + .002, 1 - (rad + 1) / 6 + .002, (kol + 1) / 4 - .002, 1 - rad / 6 - .002), M=hode)
+            D('glass', P, seg=36, klasse='G'); ring('glass', x, y + H + .010, z, hals + .0012, .0016); fyll = (random.uniform(.35, .85) if fylt is None else fylt) * (H - .02); m = {0: 'los_bla', 6: 'los_gul', 4: 'los_lilla', 22: 'los_gronn', 9: 'los_vann', 13: 'los_vann', 2: 'los_vann', 1: 'pulver', 20: 'pulver', 15: 'pulver'}.get(i, 'los_vann')
+            D(m, [(0, .004), (r - .007, .004), (r - .003, .009), (r - .003, fyll), (0, fyll)])
+        if typ.endswith('stopp'):      # slipt propp med flat, åttekantet knott
+            m = 'ravtomt' if rav else 'glass'; D(m, [(hals + .004, topp - .001), (hals + .005, topp + .002), (hals + .001, topp + .003), (hals * .62, topp + .006), (hals * .62, topp + .011), (hals * 1.15, topp + .016), (hals * 1.25, topp + .026), (hals * 1.0, topp + .031), (0, topp + .032)], seg=16, klasse='V' if rav else 'G')
+        elif typ == 'drypp': D('plast_svart', [(hals + .0035, 0), (hals + .0035, .013), (hals + .001, .015), (.0048, .016)], topp - .008, seg=18); D('gummi', [(.0048, 0), (.0062, .004), (.0064, .018), (.0052, .026), (0, .029)], topp + .008, seg=16)
+        elif typ.startswith('duran'): k = hals + .005; D('plast_bla', [(k + .001, 0), (k + .002, .001), (k + .002, .005), (k, .006), (k - .0015, .008)], topp - .024); D('plast_bla', [(k - .0005, 0), (k + .001, .001), (k + .001, .018), (k - .002, .0205), (0, .0205)], topp - .0155)
+        else: k = hals + .0045; h = .023 if typ != 'ravb' else .019; D(random.choice(['plast_svart'] * 4 + ['plast_hvit', 'plast_bla', 'plast_rod']) if typ != 'ravb' else random.choice(['plast_hvit', 'plast_svart']), [(k - .002, 0), (k, .001), (k, h - .003), (k - .002, h), (0, h)], topp - .017)
+        if typ == 'drypp': lo, hi = .16 * H, .74 * H
+    kol, rad = i % 4, i // 4; b = min((hi - lo) * 1.5 / r / 2, 1.35) * random.uniform(.9, 1.0)
+    D('etikett', [(r + .0004, lo), (r + .0004, hi)], a0=-b, a1=b, seg=16, uv=(kol / 4 + .002, 1 - (rad + 1) / 6 + .002, (kol + 1) / 4 - .002, 1 - rad / 6 - .002))
+
+def rekke(x, x1, z, y, liste, dz=.012, luft=(.003, .012)):
+    """Setter beholdere inntil hverandre slik folk gjør: ujevn avstand, litt fram og tilbake. Et tall i lista er tomrom i meter."""
+    for q in liste:
+        if isinstance(q, (int, float)): x += q; continue
+        t, i, *k = q; b = bredde(t)
+        if x + b > x1: return
+        flaske(x + b / 2, z + random.uniform(-dz, dz), t, i, y, *k); x += b + random.uniform(*luft)
+
+def ring(mat, x, y, z, R, r, M=None, seg=28, n=6):
+    """Rundsmeltet kant: smal torus."""
+    drei(mat, [(R + r * math.cos(t), r * math.sin(t)) for t in [2 * math.pi * k / n for k in range(n + 1)]], (x, y, z) if M is None else (0, y, 0), seg, 'G' if mat == 'glass' else 'V', M=M)
 
 def glassvare(typ, x, y, z, s=1, M=None, **k):
     P = {'beger': [(0, .001), (.030, 0), (.034, .004), (.034, .088), (.0375, .095)], 'erlen': [(0, .001), (.040, 0), (.044, .006), (.0170, .098), (.0155, .108), (.0155, .134), (.0185, .138)], 'rund': [(.0001, 0)] + [(.042 * math.sin(t), .042 - .042 * math.cos(t)) for t in [i * .2 for i in range(1, 14)]] + [(.013, .092), (.013, .125), (.016, .128)],
          'syl': [(0, .001), (.032, 0), (.032, .006), (.016, .012), (.0145, .02), (.0145, .23), (.018, .235)], 'maale': [(0, .001), (.026, 0)] + [(.038 * math.sin(t), .034 - .038 * math.cos(t)) for t in [.9 + i * .2 for i in range(9)]] + [(.0075, .085), (.0075, .185), (.009, .188)]}[typ]
-    drei('glass', [(r * s, q * s) for r, q in P], (x, y, z) if M is None else (0, 0, 0), k.get('seg', 32), 'G', M=M)
+    c = (x, y, z) if M is None else (0, 0, 0); seg = k.get('seg', 32); drei('glass', [(r * s, q * s) for r, q in P], c, seg, 'G', M=M)
+    ring('glass', c[0], (c[1] if M is None else 0) + P[-1][1] * s, c[2], P[-1][0] * s, .0013, M=M, seg=seg)      # kanten og den tykke bunnen er det som får glass til å synes
+    i = 2 if typ in ('beger', 'erlen') else 0
+    if i: r, q = P[i]; drei('glass', [(0, .0042 * s), (r * s - .006, .0040 * s), (r * s - .0022, .0085 * s), (r * s - .0018, .020 * s)], c, seg, 'G', M=M)
 
 def krakk(x, z, h=.60, v=20):
     y = GULV + h; drei('tre', [(0, -.026), (.150, -.026), (.166, -.020), (.172, -.011), (.168, -.002), (.155, .0), (.08, -.004), (0, -.005)], (x, y, z), 40, flis=None) if False else drei('tre', [(0, -.026), (.150, -.026), (.166, -.020), (.172, -.011), (.168, -.002), (.155, .0), (.08, -.004), (0, -.005)], (x, y, z), 40)
@@ -211,14 +242,9 @@ def benkerad():
         boks('tre', -2.95, -.35, y - .024, y, Z0 + .012, Z0 + .262, .0025, uten='')
         for x in (-2.7, -1.65, -.6): boks('lakk', x - .012, x + .012, y - .036, y - .024, Z0 + .01, Z0 + .235, .002, klasse='V'); boks('lakk', x - .012, x + .012, y - .11, y - .036, Z0 + .008, Z0 + .03, .002, klasse='V')
     for x in (-2.7, -1.65, -.6): boks('lakk', x - .013, x + .013, .47, 1.35, Z0, Z0 + .014, .002, klasse='V')
-    x, k = -2.86, 0
-    while x < -.45:
-        t = random.choice(['rav', 'rav', 'ravs', 'klar', 'plast', 'rav', 'ravl']); w = {'rav': .094, 'ravs': .078, 'ravl': .113, 'klar': .094, 'plast': .097}[t]
-        if random.random() < .12: x += .07; continue
-        flaske(x + w / 2, Z0 + .13 + random.uniform(-.015, .02), t, (k * 5 + 1) % 24, .62); x += w + random.uniform(.004, .014); k += 1
-    x = -2.84
-    while x < -1.5:
-        t = random.choice(['plast', 'plast', 'plasts', 'rav', 'klars']); w = {'plast': .097, 'plasts': .077, 'rav': .094, 'klars': .077}[t]; flaske(x + w / 2, Z0 + .13 + random.uniform(-.02, .02), t, (k * 7 + 3) % 24, .96); x += w + random.uniform(.004, .02); k += 1
+    z = Z0 + .13
+    rekke(-2.90, -.42, z, .62, [('ravl', 14), ('ravl', 5), ('rav', 13), .05, ('klars', 9), ('durans', 2), ('durans', 18), ('ravs', 9), .09, ('blikk', 11), ('rav', 23), ('rav', 3), ('ravb', 19), ('ravb', 15), .12, ('dunk', 12), ('dunk', 17), ('rav', 14, 150), .03, ('drypp', 16), ('drypp', 17), ('drypp', 16), ('drypp', 17), .06, ('stopp', 13), ('ravstopp', 18), ('rav', 5), .04, ('plast', 7), ('plasts', 20)], .016)
+    rekke(-2.88, -1.45, z, .96, [('plast', 1), ('plast', 15), ('plasts', 21), ('plasts', 19, 40), .03, ('eske', 20, 6), .05, ('blikk', 10), ('ravb', 8), ('ravb', 22), .10, ('dunk', 3), ('rav', 23, -150), ('ravs', 12), ('plast', 20), .02, ('ravl', 5)], .02)
     for i, (t, s) in enumerate((('erlen', 1.25), ('erlen', 1.25), ('beger', 1.3), ('beger', 1.1), ('rund', 1.0), ('erlen', 1.0), ('maale', 1.15), ('maale', 1.15), ('beger', 1.0))):
         glassvare(t, -1.36 + i * .112, .96 + (.012 if t == 'rund' else 0), Z0 + .13 + random.uniform(-.02, .02), s)
         if t == 'rund': ror('kork', [(-1.36 + i * .112 + .028 * math.cos(q), .968, Z0 + .13 + .028 * math.sin(q)) for q in [j * math.pi / 14 for j in range(29)]], .008, 8, lukk=False)
@@ -228,9 +254,9 @@ def paa_benken():
     y = 0
     # to-trinns flaskehylle til venstre
     boks('tre', -2.45, -1.33, .10, .118, -3.36, -3.20, .002); boks('tre', -2.45, -1.33, 0, .012, -3.36, -3.04, .002)
-    for x in (-2.45, -1.348): boks('tre', x, x + .018, 0, .13, -3.36, -3.04, .002)
-    for i, (t, e) in enumerate((('rav', 2), ('klar', 0), ('rav', 13), ('rav', 9), ('klar', 6), ('rav', 5), ('plast', 1), ('rav', 12), ('klar', 22), ('rav', 18), ('plast', 7))): flaske(-2.385 + i * .0985, -3.275 + random.uniform(-.008, .008), t, e, .118)
-    for i, (t, e) in enumerate((('klars', 4), ('ravs', 16), ('ravs', 17), ('plasts', 15), ('klars', 0), ('ravs', 10), ('plasts', 19), ('ravs', 14), ('ravs', 11), ('klars', 6), ('plasts', 20), ('ravs', 23))): flaske(-2.38 + i * .0905, -3.115 + random.uniform(-.008, .008), t, e, .012)
+    for x in (-2.451, -1.349): boks('tre', x, x + .018, 0, .13, -3.361, -3.039, .002)
+    rekke(-2.425, -1.35, -3.285, .118, [('duran', 0, 4, .8), ('duran', 22, -8, .5), ('rav', 2), ('ravstopp', 12, 5, .7), ('stopp', 6, -6, .62), .028, ('rav', 9), ('dunk', 1, 8), ('ravl', 5, -4, .5), .012, ('ravb', 7), ('plast', 15, 10), ('blikk', 11, -5)], .008, (.002, .008))
+    rekke(-2.425, -1.35, -3.115, .012, [('ravs', 14), ('ravs', 10, 12, .4), ('klars', 4, -5, .35), .012, ('drypp', 16), ('drypp', 17), ('drypp', 16, 22), .035, ('plasts', 19), ('durans', 0, 9, .55), ('ravs', 23, -10, .6), ('ravs', 8, 160, .8), .022, ('durans', 13, 0, .7), ('plasts', 20, -9), ('ravb', 11)], .010, (.003, .010))
     # tørkestativ over vasken
     x0, x1, y0, y1, z = .46, 1.26, .47, 1.0, Z0 + .014
     # (henger over kabelkanalen) plate + pinner + kolber opp ned
@@ -291,8 +317,9 @@ def kjemikalieskap():
     boks('lakk', x0 + .02, x1 - .02, y0, y1, Z0, Z0 + .008, 0, uten='z- x- x+ y- y+')
     for i, y in enumerate((-.45, -.05, .35, .74)): boks('lakk', x0 + .02, x1 - .02, y - .018, y, Z0 + .01, z1 - .06, .001)
     for y in (-.45, -.05, .35, .74):
-        x = x0 + .05
-        while x < x1 - .11: t = random.choice(['rav', 'plast', 'ravs', 'rav', 'klar', 'ravl']); w = {'rav': .094, 'ravs': .078, 'ravl': .113, 'klar': .094, 'plast': .097}[t]; flaske(x + w / 2, -3.12 + random.uniform(-.02, .02), t, random.randrange(24), y); x += w + random.uniform(.004, .03)
+        L = []
+        while len(L) < 16: t = random.choice(['rav', 'plast', 'ravs', 'dunk', 'duran', 'ravl', 'blikk', 'ravb', 'plasts']); L += [(t, random.randrange(24)) for _ in range(random.choice([1, 1, 2, 3]))] + ([random.uniform(.02, .09)] if random.random() < .35 else [])
+        rekke(x0 + .035, x1 - .035, -3.13, y, L, .02, (.003, .016))
     m = (x0 + x1) / 2
     for a, b in ((x0 + .001, m - .0015), (m + .0015, x1 - .001)):
         for q in ((a, a + .055, y0, y1), (b - .055, b, y0, y1), (a + .055, b - .055, y1 - .055, y1), (a + .055, b - .055, y0, y0 + .055)): boks('lakk', *q, z1, z1 + .02, .002)
@@ -368,7 +395,7 @@ def smaating():
     flate('skilt', [(3.03, .28, Z1 - .003), (2.87, .28, Z1 - .003), (2.87, .48, Z1 - .003), (3.03, .48, Z1 - .003)], uv=((a, b), (c, b), (c, d), (a, d)))
     # litt bruk på elevbenken bak
     for x, z, s in ((-.9, 2.5, 1.3), (-.78, 2.62, 1.0), (.2, 2.55, 1.15)): glassvare('beger', x, 0, z, s)
-    glassvare('erlen', .35, 0, 2.62, 1.2); boks('tre', .55, .95, 0, .012, 2.45, 2.72, .002, klasse='V'); flaske(.68, 2.55, 'rav', 9, .012); flaske(.80, 2.58, 'klar', 0, .012); flaske(.86, 2.50, 'plast', 1, .012)
+    glassvare('erlen', .35, 0, 2.62, 1.2); boks('tre', .55, .95, 0, .012, 2.45, 2.72, .002, klasse='V'); flaske(.68, 2.55, 'rav', 9, .012); flaske(.79, 2.60, 'duran', 0, .012); flaske(.87, 2.52, 'plasts', 1, .012)
 
 def andre_rad():
     """Elevbenk bak kameraet, med krakker."""

@@ -3,6 +3,7 @@ import { hexToLinear, linearToHex, linearToSrgb } from '../chem/spectra.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import type { LiquidLayerVisual, RGB, VesselVisual } from '../chem/types.ts';
 import { finnUtstyr } from './catalog.ts';
+import { avles } from './instruments.ts';
 import type { Cond, ObjId } from './types.ts';
 import type { World } from './world.ts';
 
@@ -19,8 +20,10 @@ export interface SettFarge {
 
 /** Fargen på en væske mot hvit bakgrunn gjennom `cm`. Uklare væsker sender mer og mer av lyset tilbake fra partiklene. */
 export function lagfarge(l: LiquidLayerVisual, cm: number): RGB {
-  const klart = Math.exp(-l.turbiditet * cm), dyp = l.turbiditet > 1e-3 ? Math.min(cm, 1 / l.turbiditet) : cm;
-  return l.sigma.map((s, i) => Math.min(1, Math.exp(-s * cm) * klart + l.spredfarge[i] * Math.exp(-s * dyp) * (1 - klart) + l.emisjon[i])) as RGB;
+  const klart = Math.exp(-l.turbiditet * cm);
+  // I en tett suspensjon går lyset mange ganger fram og tilbake mellom kornene, og løsningen rekker å absorbere mer (Kubelka–Munk).
+  const tett = (s: number) => { const q = s / Math.max(l.turbiditet, 1e-6); return 1 / (1 + q + Math.sqrt(q * q + 2 * q)); };
+  return l.sigma.map((s, i) => { const T = Math.exp(-s * cm); return Math.min(1, T * klart + l.spredfarge[i] * (klart * T + (1 - klart) * tett(s)) * (1 - klart) + l.emisjon[i]); }) as RGB;
 }
 export function beskriv(rgb: RGB): SettFarge {
   const [r, g, b] = rgb.map((v) => linearToSrgb(Math.max(0, Math.min(1, v)))), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
@@ -84,10 +87,14 @@ export function oppfylt(w: World, c: Cond, v: TestValg = {}): boolean {
       const g = m.analyse().solids.filter((s) => s.id === c.sub).reduce((a, s) => a + s.g, 0);
       return g > 0 && g >= (c.minG ?? 1e-4);
     }
-    case 'maler': { const x = w.reading(c.obj)?.verdi; return x !== null && x !== undefined && x >= (c.min ?? -Infinity) && x <= (c.max ?? Infinity); }
+    case 'maler': { const o = w.objekt(c.obj), x = o && avles(w, o, c.arm)?.verdi; return x !== null && x !== undefined && x >= (c.min ?? -Infinity) && x <= (c.max ?? Infinity); }
     case 'plassert': { const p = w.objekt(c.obj)?.parent; return !!p && p.id === c.i && (c.slot === undefined || p.slot === c.slot); }
     case 'finnes': { const d = finnUtstyr(c.type); let n = 0; for (const o of w.objects.values()) if (o.type === d?.id) n++; return n >= (c.antall ?? 1); }
-    case 'tilstand': return JSON.stringify(w.objekt(c.obj)?.state[c.felt]) === JSON.stringify(c.verdi);
+    case 'tilstand': {
+      const x = w.objekt(c.obj)?.state[c.felt];
+      if (c.min !== undefined || c.max !== undefined) return typeof x === 'number' && x >= (c.min ?? -Infinity) && x <= (c.max ?? Infinity);
+      return JSON.stringify(x) === JSON.stringify(c.verdi);
+    }
     case 'og': return c.av.every((x) => oppfylt(w, x, v));
     case 'eller': return c.av.some((x) => oppfylt(w, x, v));
   }

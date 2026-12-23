@@ -45,10 +45,13 @@ const metallSyre: KineticReaction[] = SYRE.map((d) => rx({
     if (d.m === 'Fe' && no3 > 8) k = 0;
     // Lokalelement: hydrogen dannes lettere på kobber/sølv/platina enn på sink og jern.
     if (d.m === 'Zn' || d.m === 'Fe') k *= 1 + 4 * Math.max(x.c('s:Cu'), x.c('s:Ag'), x.c('s:Pt'));
+    // Kobber på magnesium: også en svakt sur saltløsning gir synlige bobler.
+    if (d.m === 'Mg' && x.c('s:Cu')) k += 3e-9 * x.area('Mg') * x.arr(d.Ea);
     if (d.m === 'Pb') k /= 1 + 200 * x.c('aq:SO4-2') + 2 * x.c('aq:Cl-');
     return k;
   },
   observasjon: d.obs, forklaring: d.forkl, effekter: { lyd: 'fres' },
+  iakttas: d.m === 'Mg' ? (x, r) => (r < 2e-7 * x.area('Mg') ? 'Det stiger noen få, små bobler fra magnesiumet.' : undefined) : undefined,
   fare: ['Mg', 'Al', 'Zn', 'Mn'].includes(d.m) ? 'Hydrogengass er svært brannfarlig. Hold åpen flamme unna.' : undefined,
 }));
 
@@ -56,8 +59,8 @@ const metallSyre: KineticReaction[] = SYRE.map((d) => rx({
 interface Vanndata { m: string; navn: string; z: 1 | 2; ion: string; k: number; tenner?: boolean; obs: string; flamme?: string; fare: string }
 const VANN: Vanndata[] = [
   { m: 'Li', navn: 'Litium', z: 1, ion: 'Li+', k: 5e-4, obs: 'Litiumbiten flyter og bruser rolig til den er borte.', fare: 'Etsende løsning og brannfarlig gass.' },
-  { m: 'Na', navn: 'Natrium', z: 1, ion: 'Na+', k: 8e-4, obs: 'Natriumet smelter til en kule som suser rundt på vannflaten. Løsningen blir sterkt basisk.', fare: 'Bruk bare en bit på størrelse med et riskorn. Større biter kan antennes og eksplodere.' },
-  { m: 'K', navn: 'Kalium', z: 1, ion: 'K+', k: 2.5e-3, tenner: true, flamme: '#b57bff', obs: 'Kaliumet farer rundt på vannet, og hydrogengassen tar fyr med fiolett flamme.', fare: 'Reaksjonen er voldsom. Bare lærerdemonstrasjon bak verneskjold.' },
+  { m: 'Na', navn: 'Natrium', z: 1, ion: 'Na+', k: 2e-3, obs: 'Natriumet smelter til en kule som suser rundt på vannflaten. Løsningen blir sterkt basisk.', fare: 'Bruk bare en bit på størrelse med et riskorn. Større biter kan antennes og eksplodere.' },
+  { m: 'K', navn: 'Kalium', z: 1, ion: 'K+', k: 4e-3, tenner: true, flamme: '#b57bff', obs: 'Kaliumet farer rundt på vannet, og hydrogengassen tar fyr med fiolett flamme.', fare: 'Reaksjonen er voldsom. Bare lærerdemonstrasjon bak verneskjold.' },
   { m: 'Rb', navn: 'Rubidium', z: 1, ion: 'Rb+', k: 6e-3, tenner: true, flamme: '#c33a5a', obs: 'Metallet eksploderer nesten straks det treffer vannet.', fare: 'Eksplosjonsfare.' },
   { m: 'Cs', navn: 'Cesium', z: 1, ion: 'Cs+', k: 1e-2, tenner: true, flamme: '#7b6bff', obs: 'Metallet eksploderer i det øyeblikket det treffer vannet.', fare: 'Eksplosjonsfare.' },
   { m: 'Ca', navn: 'Kalsium', z: 2, ion: 'Ca+2', k: 1e-4, obs: 'Kalsiumbiten synker, det bobler jevnt, og vannet blir melkehvitt av kalsiumhydroksid.', fare: 'Etsende løsning og brannfarlig gass.' },
@@ -89,7 +92,7 @@ const varmtVann: KineticReaction[] = [
     rate: (x) => (vaat(x) && x.pH > 5 ? 1e-9 * x.area('Mg') * x.arr(70) * (x.pH > 10.5 ? 0.4 : 1) : 0),
     observasjon: 'I kaldt vann ser man knapt noe. I kokende vann stiger det fine bobler fra magnesiumet, og fenolftalein farges rosa rundt det.',
     forklaring: 'Magnesium reduserer vann til hydrogen, men et belegg av tungtløselig Mg(OH)₂ bremser. I varmt vann går reaksjonen fortere og belegget løsner lettere.',
-    effekter: { form: 'belegg', paa: 'Mg' },
+    effekter: { form: 'belegg', paa: 'Mg' }, iakttas: (x) => (x.T > 333 ? undefined : null),
   }),
   rx({
     id: 'Al-base', navn: 'Aluminium og lut', type: ['redoks', 'gassutvikling'],

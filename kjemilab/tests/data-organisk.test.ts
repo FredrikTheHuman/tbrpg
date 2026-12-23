@@ -100,7 +100,7 @@ const rekke = (...d: [string, number][]) => d.flatMap(([f, n]) => Array<string>(
 const SKALA: Record<string, string[]> = {
   fenolftalein: rekke([X, 8], ['rosa', 7]),
   tymolftalein: rekke([X, 9], [B, 6]),
-  bromtymolblatt: rekke([G, 7], ['blaagroenn', 1], [B, 7]),
+  bromtymolblatt: rekke([G, 7], [N, 1], [B, 7]),
   bromkresolgront: rekke([G, 4], ['gulgroenn', 1], [B, 10]),
   bromfenolblatt: rekke([G, 4], [B, 11]),
   bromkresolpurpur: rekke([G, 6], [B, 1], [F, 8]),

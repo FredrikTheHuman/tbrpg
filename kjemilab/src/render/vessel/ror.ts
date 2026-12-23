@@ -64,7 +64,7 @@ export function rorMateriale(o: { matt?: number; farge?: [number, number, number
   const u = {
     ...FELLES, uStoy: fxUniforms().uStoy as IUniform, uRorV: { value: new Vector4(0, 0, 0, -1e3) }, uRorFarge: { value: new Vector3(...(o.farge ?? [1, 1, 1])) }, uMatt: { value: o.matt ?? 0 },
     uGlassAbs: { value: new Vector3(0.06, 0.018, 0.03) }, uNL: { value: 0 }, uLag: { value: vek4(3) }, uAbs: { value: vek4(3) }, uSpr: { value: vek4(3) }, uEmi: { value: vek3(3) }, uPl: { value: vek4(6) }, uPlF: { value: vek3(6) },
-    uS: { value: vek4(4) }, uNo: { value: vek4(4) }, uAnt: { value: new Vector2() }, uVirvel: { value: new Vector4(0, 1, 0, 0) }, uOpp: { value: new Vector3(0, 1, 0) }, uSed: { value: new Vector4(-1, 0, 1, 0) }, uSedM: { value: new Vector4(0, 1, 0, 0) },
+    uS: { value: vek4(4) }, uNo: { value: vek4(4) }, uAnt: { value: new Vector2() }, uOpp: { value: new Vector3(0, 1, 0) }, uSed: { value: new Vector4(-1, 0, 1, 0) }, uSedM: { value: new Vector4(0, 1, 0, 0) },
     uTrykk: { value: t.tekstur }, uEtikett: { value: t.tekstur }, uTrykkR: { value: t.omrade }, uEtikettR: { value: t.omrade }, uL2W: { value: new Matrix4() }, uRot: { value: new Matrix3() },
   };
   return new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u as unknown as Record<string, IUniform>, defines: { MAKS_SEG: 4, FLATESTEG: 2, TINGSTEG: 2, SKYSTEG: 2, UTSTEG: 7, SPRETT: 1 }, blending: NoBlending, toneMapped: false });

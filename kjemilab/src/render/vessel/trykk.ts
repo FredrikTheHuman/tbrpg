@@ -27,7 +27,7 @@ export function lagTrykk(p: GlassProfile, nokkel: string): Trykk {
   g.fillStyle = g.strokeStyle = '#fff'; g.textBaseline = 'middle';
   const X = (fi: number) => ((fi + fiM) / (2 * fiM)) * W, Y = (y: number) => (1 - (y - y0) / hcm) * Hp, pr = W / (2 * fiM);
   /** Tekst i cm på glassflaten ved vinkel fi og høyde y. */
-  const tekst = (s: string, fi: number, y: number, h: number, just: CanvasTextAlign = 'left', vekt = 560) => {
+  const tekst = (s: string, fi: number, y: number, h: number, just: CanvasTextAlign = 'left', vekt = 680) => {
     g.save(); g.translate(X(fi), Y(y)); g.scale((pr / R(y)) / 100, py / 100); g.font = `${vekt} ${h * 138}px ${FONT}`; g.textAlign = just; g.fillText(s, 0, h * 5); g.restore();
   };
   const strek = (fi0: number, fi1: number, y: number, t: number) => g.fillRect(X(fi0), Y(y) - Math.max(1.1, t * py) / 2, X(fi1) - X(fi0), Math.max(1.1, t * py));
@@ -35,24 +35,24 @@ export function lagTrykk(p: GlassProfile, nokkel: string): Trykk {
   // Byretten leses ovenfra: 0 øverst. Volumet under 50-streken ligger i konusen.
   const volumBunn = byr ? 1.2 : 0;
   const m = p.marks ?? [];
-  if (ring) strek(-Math.PI, Math.PI, yVed(m[0].mL), 0.035);
+  if (ring) strek(-Math.PI, Math.PI, yVed(m[0].mL), 0.045);
   else if (byr || smal || sprut) {
     const r = R(H * 0.5), F0 = byr ? -0.62 : -1.05, steg = m.length > 1 ? m[1].mL - m[0].mL : 1;
     for (const k of m) {
       const y = yVed(k.mL); if (y > y1 || y < y0) continue;
       const n = Math.round(k.mL / steg), halv = n % 5 === 0;
       const b = k.long ? (byr ? Math.PI * 0.98 : Math.min(1.5, 1.9 / r)) : halv ? 0.62 : 0.4;
-      strek(k.long && byr ? -b : F0, k.long && byr ? b : F0 + b, y, k.long ? 0.028 : 0.02);
+      strek(k.long && byr ? -b : F0, k.long && byr ? b : F0 + b, y, k.long ? 0.036 : 0.028);
       if (k.label) { const h = byr ? 0.21 : Math.min(0.42, 0.16 + r * 0.16); tekst(tall(k.label), byr ? 0.12 : F0 + b + 0.1 / r, y + (byr ? h * 0.75 : 0), h, 'left', 600); }
     }
   } else for (const k of m) {
     const y = yVed(k.mL), r = R(y), l = 0.62 / r, h = Math.min(0.42, 0.2 + H * 0.013);
-    strek(0.12, 0.12 + l * 2, y, 0.05);
+    strek(0.12, 0.12 + l * 2, y, 0.065);
     if (k.label) tekst(tall(k.label), 0.12 + l * 2 + 0.14 / r, y, h);
   }
   if (p.merke) {
     const fi = byr || ring || smal ? 0 : -0.62, j: CanvasTextAlign = byr || ring || smal ? 'center' : 'left';
-    p.merke.tekst.forEach((s, i) => tekst(s, fi, p.merke!.y - i * p.merke!.h * 1.55, i ? p.merke!.h * 0.62 : p.merke!.h, j, i ? 520 : 680));
+    p.merke.tekst.forEach((s, i) => tekst(s, fi, p.merke!.y - i * p.merke!.h * 1.55, i ? p.merke!.h * 0.62 : p.merke!.h, j, i ? 640 : 760));
   }
   if (p.felt && !p.kork) {
     const { y, b, h } = p.felt, r = R(y), fi1 = byr || smal ? b / 2 / r : -0.06, fi0 = fi1 - b / r;

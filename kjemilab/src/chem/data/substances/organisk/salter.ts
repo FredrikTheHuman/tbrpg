@@ -27,7 +27,7 @@ export const SALTER: Substance[] = [
     trivial: ['natriumacetat', 'varm is', 'håndvarmersalt', 'natriumacetattrihydrat'], synonymer: ['sodium acetate trihydrate', 'hot ice', 'NaCH3COO·3H2O', 'C2H9NaO5', 'natriumacetat-trihydrat'], cas: '6131-90-4',
     fase: 's', tetthet: 1.45, smp: 58, Hf: -1603.3, dHfus: 36,
     klasse: ['organisk', 'salt'], former: ['krystaller'], farge: '#ffffff',
-    aq: { stoich: { 'Na+': 1, 'CH3COO-': 1 }, h2o: 3, s: [[0, 46.5], [20, 76], [30, 99], [40, 129], [50, 190], [58, 330]], tau: 6, feller: true },
+    aq: { stoich: { 'Na+': 1, 'CH3COO-': 1 }, h2o: 3, s: [[0, 46.5], [20, 76], [30, 99], [40, 129], [50, 190], [58, 330]], tau: 6, kim: 4, feller: true },
     losning: { vanlige: [0.1, 0.5, 1] },
     ghs: [],
     beskrivelse: 'Fargeløse krystaller. Lager lett overmettede løsninger som krystalliserer og blir varme, «varm is» i håndvarmere. Smelter i sitt eget krystallvann ved 58 °C.', paaHylla: true,

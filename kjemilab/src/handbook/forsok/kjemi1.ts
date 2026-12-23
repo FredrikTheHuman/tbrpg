@@ -1,4 +1,9 @@
-/** Kjemi 1: K01–K19 i docs/FORSOK.md (K02 ligger i _monster.ts). */
 import type { Forsok } from '../types.ts';
+import { EDDIK, FORBRENNING, HESS, KATALYSATOR, LAGE_LOSNING, NOYTRALISASJON, STERKE_OG_SVAKE, TIOSULFAT, TITRERKURVE } from './kjemi1-a.ts';
+import { JERNTIOCYANAT, JODEKSTRAKSJON, KALIUMNITRAT, KLORID, KOBOLT, KOLORIMETRI, KROMAT, MAGNESIUMOKSID, MOLVOLUM } from './kjemi1-b.ts';
 
-export const KJEMI1: Forsok[] = [];
+/** K01–K19 i samme rekkefølge som i docs/FORSOK.md. K02 (titrering-sterk-syre) er mønsterforsøket i _monster.ts og kommer med i FORSOK derfra. */
+export const KJEMI1: Forsok[] = [
+  LAGE_LOSNING, EDDIK, TITRERKURVE, STERKE_OG_SVAKE, NOYTRALISASJON, HESS, FORBRENNING, TIOSULFAT, KATALYSATOR,
+  JERNTIOCYANAT, KOBOLT, KROMAT, KALIUMNITRAT, JODEKSTRAKSJON, KLORID, MAGNESIUMOKSID, MOLVOLUM, KOLORIMETRI,
+];

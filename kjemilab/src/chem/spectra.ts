@@ -60,7 +60,26 @@ export function transmittedRGB(A: ArrayLike<number>, cm: number): RGB {
   if (!(mx > 0)) return [0, 0, 0];
   let f = 1;
   if (d > 0.8) { const t = (d - 0.8) / 0.2; f = (0.8 + (0.2 * t) / Math.pow(1 + Math.pow(t, 3), 1 / 3)) / d; }
-  return out.map((v) => Math.min(1, mx - f * (mx - v))) as RGB;
+  return navngittKulor(out.map((v) => Math.min(1, mx - f * (mx - v))) as RGB);
+}
+
+/**
+ * sRGB-cyan svarer til 491 nm. Lys på begge sider av den (500 nm, 485 nm) kaller øyet grønt og blått, men i sRGB havner begge
+ * nesten på cyan: kobbersulfat blir turkis og nøytral bromtymolblått blågrønn. Kulørene spres derfor ut fra 178°, og
+ * lys purpur mellom 285° og 340° dras litt mot rosa (mørk purpur kaller vi fiolett). Lysstyrke og metning er uendret, og rekkefølgen på kulørene bevares.
+ */
+const KULOR: [number, number][] = [[0, 0], [100, 100], [130, 126], [150, 143], [160, 150], [174, 152], [179, 170], [183, 194], [192, 203], [205, 212], [225, 228], [245, 245], [285, 285], [303, 314.5], [318, 324.5], [340, 340], [360, 360]];
+function navngittKulor(c: RGB): RGB {
+  const s = c.map((v) => linearToSrgb(Math.max(0, v))), x = Math.max(...s), n = Math.min(...s), d = x - n;
+  if (d < 1e-5) return c;
+  const h = ((x === s[0] ? (s[1] - s[2]) / d : x === s[1] ? (s[2] - s[0]) / d + 2 : (s[0] - s[1]) / d + 4) * 60 + 360) % 360;
+  let i = 1; while (KULOR[i][0] < h) i++;
+  const [h0, v0] = KULOR[i - 1], [h1, v1] = KULOR[i];
+  let g = v0 + ((v1 - v0) * (h - h0)) / (h1 - h0);
+  if (h > 285 && h < 340) g = h + (g - h) * Math.max(0, Math.min(1, (x - 0.88) / 0.12));
+  if (Math.abs(g - h) < 1e-6) return c;
+  const kanal = (k: number) => { const q = (k + g / 60) % 6; return srgbToLinear(x - d * Math.max(0, Math.min(q, 4 - q, 1))); };
+  return [kanal(5), kanal(3), kanal(1)];
 }
 
 /**

@@ -6,7 +6,7 @@ ARB = os.environ.get('ROM_ARB', '/tmp/claude-0/s/097228059219/scratchpad/rom'); 
 VINDU = [(-3.05, -1.55), (-1.25, .25), (.55, 2.05), (2.35, 3.85)]; Y = (.12, 1.62); VX = -4.4; ROT = 99.0; ANDEL = .5; LMAX = 6.0
 import re; kilde = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rom.py')).read()
 def L(n): return eval(re.search(rf'\b{n} = (dict\(.*?\))', kilde).group(1))
-DAG, MORKT = L('DAG'), L('MORKT'); SKUMRING = eval(re.search(r'\bSKUMRING = (\(.*?\))', kilde).group(1))
+DAG, MORKT = L('DAG'), L('MORKT'); K = lambda n: eval(re.search(rf'\b{n} = (\(.*?\))', kilde).group(1)); SKUMRING, GARDIN = K('SKUMRING'), K('GARDIN')
 
 def les(f): im = bpy.data.images.load(f); w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(h, w, 4)[..., :3]
 def krymp(a, k): h, w = a.shape[:2]; return a.reshape(h // k, k, w // k, k, 3).mean((1, 3))
@@ -34,7 +34,8 @@ def utsikt(maks=2.6):
     Image.fromarray((s[::-1] * 255 + .5).astype(np.uint8)).save(f'{UT}/rom-utsikt.webp', quality=80, method=6); return maks
 
 if __name__ == '__main__':
-    D = dict(andel=ANDEL, lmax=LMAX, gevinst=dict(kart=128, hjorne=4), vinduer=dict(x=VX, y=Y, z=VINDU), utsikt=dict(rot=ROT, maks=utsikt(), styrke=DAG['himmel'] * .35, mork=[round(q * MORKT['himmel'] / DAG['himmel'], 5) for q in SKUMRING]), led=dict(led=[DAG['led'], MORKT['led']], led_avtrekk=[DAG['avtrekk'], MORKT['avtrekk']], nodlys=[DAG['nod'], MORKT['nod']]))
+    D = dict(andel=ANDEL, lmax=LMAX, gevinst=dict(kart=128, hjorne=4), vinduer=dict(x=VX, y=Y, z=VINDU), utsikt=dict(rot=ROT, maks=utsikt(), styrke=DAG['himmel'] * .35, mork=[round(q * MORKT['himmel'] / DAG['himmel'], 5) for q in SKUMRING]), led=dict(led=[DAG['led'], max(MORKT['led'], .005)], led_avtrekk=[DAG['avtrekk'], MORKT['avtrekk']], nodlys=[DAG['nod'], MORKT['nod']]))
+    D['gardin'] = [round(q * MORKT['gardin'], 5) for q in GARDIN]
     D['dag'] = analyse(f'{UT}/rom-omgivelse-dag.exr'); m = f'{UT}/rom-omgivelse-morkt.exr'; D['morkt'] = analyse(m, 128)
     json.dump(D, open(f'{UT}/rom.json', 'w'), separators=(',', ':'))
     for n, q in (('farge', 86), ('normal', 84), ('ruhet', 80), ('slitasje', 78)): Image.open(f'{ARB}/ferdig/benk_{n}.png').save(f'{UT}/rom-benk-{n}.webp', quality=q, method=6)

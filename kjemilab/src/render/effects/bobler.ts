@@ -112,6 +112,11 @@ export class Bobler implements Effekt<BobleParams> {
   sprukket = 0; uro = 0;
   /** Kalles når en stor boble når overflaten: x, z, radius. */
   vedOverflate: ((x: number, z: number, r: number) => void) | null = null;
+  /** Høyden (m) til en bølgende overflate i (x, z). Uten den brukes params.overflate. */
+  flate: ((x: number, z: number) => number) | null = null;
+  /** Vannstrøm (m/s) som tar med seg boblene, f.eks. rotasjonen fra en rørermagnet. */
+  strom: ((x: number, y: number, z: number, ut: { x: number; z: number }) => void) | null = null;
+  private readonly str = { x: 0, z: 0 };
   private readonly N: number;
   private readonly x: Float32Array; private readonly fase: Int8Array;
   private readonly aPos: InstancedBufferAttribute; private readonly aInfo: InstancedBufferAttribute;
@@ -175,6 +180,13 @@ export class Bobler implements Effekt<BobleParams> {
       this.fase[i] = Fase.vokser; return;
     }
   }
+  /** Legg inn én ferdig boble, f.eks. luft som bølger og stråler river med seg ned. vy: fart ned, m/s. */
+  tilsett(x: number, y: number, z: number, mm: number, vy = 0) {
+    for (let k = 0; k < 20; k++) {
+      const i = this.neste; this.neste = (this.neste + 1) % this.N; if (this.fase[i] !== Fase.ledig) continue;
+      const b = i * 11; this.x.set([x, y, z, 0, -vy, 0, mm / 2000, mm / 2000, 0, 0, this.r()], b); this.fase[i] = Fase.stiger; return;
+    }
+  }
   update(dt: number, params?: Partial<BobleParams>) {
     const p = Object.assign(this.p, params), X = this.x, P = this.profil, r = this.r, u = this.mat.uniforms;
     const nk = p.kilde + p.x.toFixed(4) + p.z.toFixed(4) + p.kildeR.toFixed(4) + (p.kilde === 'elektrode' ? p.y1.toFixed(3) : '');
@@ -209,16 +221,17 @@ export class Bobler implements Effekt<BobleParams> {
           X[b] += (X[b + 3] + Math.cos(fi) * sl) * h; X[b + 2] += (X[b + 5] + Math.sin(fi * (X[b + 10] > 0.5 ? 1 : 0.13)) * sl) * h; X[b + 1] += X[b + 4] * h;
           // gass diffunderer inn underveis; dampbobler i kokende vann vokser kraftig
           X[b + 6] *= 1 + h * (p.kilde === 'koking' ? 2.6 : 0.55);
+          if (this.strom) { this.strom(X[b], X[b + 1], X[b + 2], this.str); X[b] += this.str.x * h; X[b + 2] += this.str.z * h; }
           const R = P.radius(X[b + 1]) - X[b + 6] * 1.02, l = Math.hypot(X[b], X[b + 2]);
           if (l > R && l > 1e-6) { const k = Math.max(0, R) / l; X[b] *= k; X[b + 2] *= k; }
-          if (X[b + 1] > p.overflate - X[b + 6] * 0.35) {
+          if (X[b + 1] > (this.flate ? this.flate(X[b], X[b + 2]) : p.overflate) - X[b + 6] * 0.35) {
             this.fase[i] = Fase.overflate; X[b + 8] = 0; X[b + 3] = X[b + 5] = 0;
             X[b + 9] = (p.kilde === 'koking' ? 0.03 + 0.10 * r() : (0.12 + 0.9 * r() * r()) * (d < 2 ? 1.4 : 1)) * (1 + p.skumming * 14);
             this.uro += X[b + 6] * X[b + 6] * 900; this.vedOverflate?.(X[b], X[b + 2], X[b + 6]);
           }
         } else {
           if (X[b + 8] > X[b + 9]) { this.fase[i] = Fase.ledig; this.sprukket++; continue; }
-          X[b + 1] += (p.overflate + rad * 0.18 - X[b + 1]) * Math.min(1, h * 40);
+          X[b + 1] += ((this.flate ? this.flate(X[b], X[b + 2]) : p.overflate) + rad * 0.18 - X[b + 1]) * Math.min(1, h * (this.flate ? 90 : 40)); if (this.strom) { this.strom(X[b], X[b + 1], X[b + 2], this.str); X[b] += this.str.x * h; X[b + 2] += this.str.z * h; }
           // menisken trekker boblene mot glasset, og de pakker seg mot hverandre
           const l = Math.hypot(X[b], X[b + 2]), R = P.radius(p.overflate) - rad;
           const v = 0.006 + 0.02 * mykere(l / Math.max(R, 1e-4)); if (l > 1e-5 && l < R) { X[b] += (X[b] / l) * v * h; X[b + 2] += (X[b + 2] / l) * v * h; }

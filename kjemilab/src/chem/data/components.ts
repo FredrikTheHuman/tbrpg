@@ -37,7 +37,7 @@ export const COMPONENTS_UORGANISK: ComponentDef[] = [
 
   // ---------------------------------------------------------------- fargede metallioner
   { id: 'Cu+2', formula: 'Cu', charge: 2, navn: 'kobber(II)-ion', Hf: 64.8, lambda0: 107.2,
-    bands: [{ nm: 810, eps: 12.3, fwhm: 300 }] },
+    bands: [{ nm: 810, eps: 12.3, fwhm: 280 }] },
   { id: 'Fe+2', formula: 'Fe', charge: 2, navn: 'jern(II)-ion', Hf: -89.1, lambda0: 107,
     bands: [{ nm: 962, eps: 1.1, fwhm: 465 }, { nm: 390, eps: 0.05, fwhm: 90 }] },
   { id: 'Fe+3', formula: 'Fe', charge: 3, navn: 'jern(III)-ion', Hf: -48.5, lambda0: 204,

@@ -17,6 +17,7 @@ import {
 } from 'three';
 import type { P2 } from '../../lab/profiles.ts';
 import { VOLUM_VERT, volumFrag } from './glsl.ts';
+import { slump } from './tilfeldig.ts';
 
 export interface Effekt<P = Record<string, unknown>> {
   readonly object: Object3D;
@@ -83,16 +84,7 @@ export function fxUniforms(ekstra: Record<string, IUniform> = {}): Record<string
 
 // ---------------------------------------------------------------- tall og farger
 
-/** Liten, rask og reproduserbar slumpgenerator (mulberry32). */
-export function slump(fro: number): () => number {
-  let a = fro >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { slump };
 export const klem = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const mykt = (a: number, b: number, x: number) => { const t = klem((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const bland = (a: number, b: number, t: number) => a + (b - a) * t;

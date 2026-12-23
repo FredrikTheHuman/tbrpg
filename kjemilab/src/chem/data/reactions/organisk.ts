@@ -180,7 +180,7 @@ const paavisning: KineticReaction[] = RED.flatMap(({ a, ut, vann, k, penInn, pen
       id: 'fehling-' + a, navn: `Fehlings/Benedicts prøve med ${a}`, type: ['redoks', 'felling'], stoich: { [A]: -1, 'aq:Cu+2': -2, 'aq:OH-': -5, ...ut, 's:Cu2O': 1, H2O: vann }, krever: [A, 'aq:Cu+2'],
       ...pas(penInn, { ligning: `${penInn} + 2Cu²⁺(aq) + 5OH⁻(aq) → ${penUt} + Cu₂O(s) + 3H₂O(l)` }),
       rate: (x) => 1.4e-4 * 0.5 * k * x.n('aq:Cu+2') * x.c(A) * fOH(x) * x.arr(100) * 2,
-      observasjon: 'I varmt vannbad skifter den blå løsningen til grønn, gul og oransje, og det felles ut et mursteinsrødt bunnfall.', forklaring: FEHL_F, effekter: { form: 'bunnfall' },
+      observasjon: 'I varmt vannbad skifter den blå løsningen til grønn, gul og oransje, og det felles ut et mursteinsrødt bunnfall.', forklaring: FEHL_F, effekter: { form: 'bunnfall' }, iakttas: (x) => (x.n('s:Cu2O') > 1.7e-3 * x.V ? undefined : null),
     }),
     rx({
       id: 'trommer-' + a, navn: `Kobber(II)hydroksid og ${a}`, type: ['redoks', 'felling'], stoich: { [A]: -1, 's:Cu(OH)2': -2, 'aq:OH-': -1, ...ut, 's:Cu2O': 1, H2O: vann }, krever: [A, 's:Cu(OH)2'],
@@ -220,7 +220,7 @@ const jodoform = JODOFORM.map(({ a, st, k, Ea }) => rx({
   // Dannelsen av enolat er langsomst, så farten avhenger ikke av jodkonsentrasjonen.
   // Hydrogenperoksid reduserer hypojoditt, så prøven virker ikke der.
   rate: (x) => (x.pH < 9 || x.n('aq:' + a) < 0.005 * x.V || tot(x, 'aq:H2O2') > 1e-3 ? 0 : k * x.V * Math.min(x.c('aq:' + a), 3) * Math.min(cOH(x), 1) * met(tot(x, 'aq:I2'), 2e-4) * x.arr(Ea)),
-  observasjon: 'Den brune jodfargen forsvinner, og det kommer et lysegult bunnfall med sykehuslukt.', forklaring: 'Jod og base spalter metylketoner (CH₃–CO–) til gult jodoform, CHI₃, og et karboksylat. Etanol og sekundære alkoholer med CH₃–CHOH– oksideres først av jodet og gir også positiv prøve. Metanol og propan-1-ol gjør det ikke.', effekter: { form: 'bunnfall', lukt: 'antiseptisk, sykehus' },
+  observasjon: 'Den brune jodfargen forsvinner, og det kommer et lysegult bunnfall med sykehuslukt.', forklaring: 'Jod og base spalter metylketoner (CH₃–CO–) til gult jodoform, CHI₃, og et karboksylat. Etanol og sekundære alkoholer med CH₃–CHOH– oksideres først av jodet og gir også positiv prøve. Metanol og propan-1-ol gjør det ikke.', effekter: { form: 'bunnfall', lukt: 'antiseptisk, sykehus' }, iakttas: (x) => (x.n('s:trijodmetan') > 1.3e-5 ? undefined : null),
 }));
 
 // ------------------------------------------------------------------ umettede forbindelser, halogenalkaner og aromater
@@ -355,7 +355,7 @@ const synteser: KineticReaction[] = [
 const pHklokke = (x: RateCtx, opt: number, b: number) => Math.exp(-Math.pow((x.pH - opt) / b, 2));
 /** Gram gjær; stoffmengden regnes per karbonatom (24,6 g/mol). */
 const gGjaer = (x: RateCtx) => x.n('s:gjaer') * 24.63;
-const gjaerFart = (x: RateCtx) => 2e-6 * gGjaer(x) * enzym(x, 'enz:gjaer', 50) * Math.exp((-50000 / 8.314) * (1 / Math.min(x.T, 312) - 1 / 308)) * pHklokke(x, 5, 2.5) * klem(1 - tot(x, 'aq:etanol') / 2.6);
+const gjaerFart = (x: RateCtx) => 2e-6 * gGjaer(x) * enzym(x, 'enz:gjaer') * Math.exp((-50000 / 8.314) * (1 / Math.min(x.T, 312) - 1 / 308)) * pHklokke(x, 5, 2.5) * klem(1 - tot(x, 'aq:etanol') / 2.6);
 const GJAER = { observasjon: 'Etter noen minutter begynner det å boble, og det legger seg skum på toppen. Gassen gjør kalkvann blakt, og det lukter gjær og alkohol.', forklaring: 'Gjærceller får energi ved å bryte ned sukker til etanol og CO₂ uten oksygen. Det går best ved 30–35 °C. Over 50 °C dør gjæren, og ved ca. 15 % etanol stopper den.' };
 
 const bio: KineticReaction[] = [
@@ -367,7 +367,7 @@ const bio: KineticReaction[] = [
     id: 'amylase-stivelse', navn: 'Amylase bryter ned stivelse', type: ['enzym', 'organisk'], stoich: { 'aq:stivelse': -2, H2O: -1, 'aq:maltose': 1 }, krever: ['aq:stivelse', 'aq:amylase'],
     // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Km er lav fordi enzymet klipper
     // midt i kjedene: de lange kjedene som binder jod, er borte lenge før alt er blitt maltose.
-    rate: (x) => 0.5 * 50 * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.001) * enzym(x, 'enz:amylase', 62) * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
+    rate: (x) => 0.5 * 50 * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.001) * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
     observasjon: 'Prøver med jod blir først blåsvarte, så fiolette og brune. Til slutt gir de ingen fargeendring.', forklaring: 'Amylase i spytt og bukspytt hydrolyserer stivelse til maltose. Enzymet virker best ved 37 °C og pH 7. Koking eller sterk syre ødelegger det.',
   }),
   rx({
@@ -384,7 +384,7 @@ const bio: KineticReaction[] = [
   })),
   rx({
     id: 'urease', navn: 'Urease spalter urea', type: ['enzym', 'organisk'], stoich: { 'aq:urea': -1, H2O: -2, 'aq:NH4+': 2, 'aq:CO3-2': 1 }, krever: ['aq:urea', 'aq:urease'],
-    rate: (x) => 100 * x.V * tot(x, 'aq:urease') * met(tot(x, 'aq:urea'), 0.003) * enzym(x, 'enz:urease', 65) * pHklokke(x, 7.4, 1.9) * x.arr(35), observasjon: 'Bromtymolblått slår om fra gult til blått, og det lukter svakt av ammoniakk.', forklaring: 'Enzymet urease hydrolyserer urea til ammoniakk og karbondioksid. pH stiger fordi ammoniakk er en base.', effekter: { lukt: 'ammoniakk' },
+    rate: (x) => 100 * x.V * tot(x, 'aq:urease') * met(tot(x, 'aq:urea'), 0.003) * enzym(x, 'enz:urease') * pHklokke(x, 7.4, 1.9) * x.arr(35), observasjon: 'Bromtymolblått slår om fra gult til blått, og det lukter svakt av ammoniakk.', forklaring: 'Enzymet urease hydrolyserer urea til ammoniakk og karbondioksid. pH stiger fordi ammoniakk er en base.', effekter: { lukt: 'ammoniakk' },
   }),
   rx({
     id: 'protein-koagulering', navn: 'Protein denatureres', type: ['felling', 'organisk'], stoich: { 'aq:protein': -1, 's:protein_koagulert': 1 },

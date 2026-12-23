@@ -25,10 +25,12 @@ export type Tag =
   | 'flatbunn'
   /** Liten holder som kan ha et stykke stoff i seg (tang, pinsett, skje). */
   | 'holder'
-  | 'kyvette' | 'gassmåler' | 'lys';
+  | 'kyvette' | 'gassmåler' | 'lys'
+  /** Settes på en motoraksel. */
+  | 'propell';
 
 /** Det en posisjonsfunksjon trenger å vite om resten av benken. */
-export interface SlotVerden { pose(id: ObjId): Pose; objekt(id: ObjId): LabObject | undefined }
+export interface SlotVerden { pose(id: ObjId): Pose; objekt(id: ObjId): LabObject | undefined; barn?(id: ObjId): LabObject[] }
 
 /** Stilling i verden. quat = [x, y, z, w]. `opp` er objektets lokale y-akse. */
 export interface Pose { pos: Vec3; quat: [number, number, number, number]; opp: Vec3 }
@@ -43,6 +45,8 @@ export interface SlotDef {
   navn?: string;
   /** Ekstra krav utover tagger. Returnerer grunnen til at det ikke går, eller null. */
   krav?: (o: LabObject, barn: LabObject) => string | null;
+  /** Samlet bredde (m) for det som står ved siden av hverandre i sporet, når `max` er større enn 1. */
+  bredde?: number;
   accepts: Tag[];
   /** 'på' = står oppå, 'i' = ned i væsken/åpningen, 'klemme' = holdt av stativ, 'under' = plassert under. */
   kind: 'på' | 'i' | 'klemme' | 'under' | 'munn';
@@ -56,7 +60,7 @@ export interface EquipmentDef {
   /** Bestemt form med liten bokstav, til setninger: 'begerglasset'. */
   bestemt?: string;
   synonymer: string[];     // ['beger', 'beaker']
-  kategori: 'Glass' | 'Måling' | 'Varme' | 'Stativ og holdere' | 'Separasjon' | 'Elektrokjemi' | 'Gass' | 'Verktøy' | 'Annet';
+  kategori: 'Glass' | 'Måling' | 'Varme' | 'Stativ og holdere' | 'Separasjon' | 'Elektrokjemi' | 'Elektrisitet' | 'Gass' | 'Verktøy' | 'Annet';
   beskrivelse: string;
   tags: Tag[];
   /** Valgbare størrelser: mL for glass, ellers fritt. */
@@ -81,6 +85,8 @@ export interface EquipmentDef {
   state?: Record<string, unknown>;
   /** Betjening vist i UI ved valg. */
   kontroller?: Kontroll[];
+  /** Kontakter en ledning kan sitte i, med ankernavn: ['pluss', 'minus'], ['a', 'b', 'loper']. */
+  kontakter?: string[];
 }
 
 export type Kontroll =
@@ -120,10 +126,11 @@ export type Cond =
       /** Hvilken væskefase. Utelatt: den største. */ lag?: 'polar' | 'upolar' }
   | { t: 'hendelse'; id: string; obj?: ObjId }       // ChemEvent.id har skjedd
   | { t: 'fast'; obj: ObjId; sub: SubstanceId; minG?: number }
-  | { t: 'maler'; obj: ObjId; min?: number; max?: number } // instrumentets avleste verdi
+  | { t: 'maler'; obj: ObjId; min?: number; max?: number; /** Rør på Hofmann-apparatet. */ arm?: 'H2' | 'O2' } // instrumentets avleste verdi
   | { t: 'plassert'; obj: ObjId; i: ObjId; slot?: string }
   | { t: 'finnes'; type: EquipmentId; antall?: number }
-  | { t: 'tilstand'; obj: ObjId; felt: string; verdi: unknown }
+  /** Feltet er lik `verdi`, eller et tall mellom min og max. */
+  | { t: 'tilstand'; obj: ObjId; felt: string; verdi?: unknown; min?: number; max?: number }
   | { t: 'og'; av: Cond[] } | { t: 'eller'; av: Cond[] };
 
 export type Action =
@@ -142,7 +149,7 @@ export type Action =
   /** Hell over. mL utelatt = alt. fast: om bunnfallet skal bli med (default: svevende følger med). */
   | { a: 'hell'; fra: ObjId; til: ObjId; mL?: number; varighet?: number; dekanter?: boolean }
   /** Pipettér et nøyaktig volum. */
-  | { a: 'pipetter'; fra: ObjId; til: ObjId; mL: number }
+  | { a: 'pipetter'; fra: ObjId; til: ObjId; mL: number; /** Plass på startlinja (0..1) når målet er kromatografipapir. */ x?: number }
   /** Kran på byrette/skilletrakt: 0..1. */
   | { a: 'kran'; id: ObjId; apning: number }
   /** Titrer til betingelsen er nådd (automatisk sakte nær slutten). */
@@ -155,10 +162,11 @@ export type Action =
   /** Før flis/flamme/papir/tråd til åpningen eller ned i. */
   | { a: 'test'; verktoy: ObjId; i: ObjId; hvor?: 'munning' | 'væske' | 'flamme'; s?: number; /** Hvilken arm på Hofmann-apparatet. Utelatt: flamme til H2, glødende flis til O2. */ arm?: 'H2' | 'O2' }
   | { a: 'filtrer'; fra: ObjId; trakt: ObjId; }
-  | { a: 'koble'; fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-' }
-  | { a: 'koble-fra'; fra: ObjId; til?: ObjId }
+  | { a: 'koble'; fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-';
+      /** Navngitt kontakt fra EquipmentDef.kontakter. Går foran polFra/polTil. Utelatt: første ledige. */ kontaktFra?: string; kontaktTil?: string }
+  | { a: 'koble-fra'; fra: ObjId; til?: ObjId; /** Bare ledningen i denne kontakten på `fra`. */ kontaktFra?: string }
   | { a: 'nullstill'; id: ObjId }                               // tarer vekt, nullstill stoppeklokke
-  | { a: 'les-av'; id: ObjId; navn?: string }                   // lagre måling i journalen
+  | { a: 'les-av'; id: ObjId; navn?: string; /** Rør på Hofmann-apparatet. Utelatt: begge. */ arm?: 'H2' | 'O2' }                   // lagre måling i journalen
   | { a: 'vent'; til?: Cond; s?: number; /** tidsraffing for visning */ fart?: number; maks?: number }
   | { a: 'kamera'; mot: ObjId | ObjId[] | Vec3; avstand?: number; vinkel?: [number, number] }
   | { a: 'si'; tekst: string };
@@ -181,6 +189,8 @@ export interface Activity {
 }
 
 export interface Tube { fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-';
+  /** Kontaktene ledningen sitter i (ankernavn). Settes alltid av 'koble'. */
+  kontaktFra?: string; kontaktTil?: string;
   /** Gass gjennom slangen akkurat nå, mL/s. Til grafikken. */
   mLs?: number;
   /** Strøm gjennom ledningen, A. */

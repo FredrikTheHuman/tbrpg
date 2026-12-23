@@ -1,4 +1,5 @@
 // Generert av tools/blender/utstyr.py. Ikke rediger for hånd.
+import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-strom.ts';
 import type { Vec3 } from './types.ts';
 
 /** Ankerpunkter i meter, lokalt for modellen (underside i y = 0, front mot +z). */
@@ -33,7 +34,7 @@ export const ANCHORS: Record<string, Record<string, Vec3>> = {
   'krokodille': { 'grip': [0, 0.038, 0], 'kabel': [0, -0.007, 0] },
   'banan': { 'kabel': [0, 0.041, 0] },
   'stromforsyning': { 'display': [0.018, 0.104, 0.1027], 'bryter': [0.06, 0.102, 0.1085], 'minus': [-0.046, 0.03, 0.1145], 'pluss': [0.018, 0.03, 0.1145] },
-  'elektrode': { 'bunn': [0, 0, 0], 'klemme': [0, 0.094, 0] },
+  'elektrode': { 'bunn': [0, 0, 0], 'klemme': [0, 0.114, 0] },
   'saltbro': { 'venstre': [-0.05, 0, 0], 'hoyre': [0.05, 0, 0] },
   'lyspaere': { 'minus': [-0.028, 0.02, 0], 'pluss': [0.028, 0.02, 0], 'lys': [0, 0.0432, 0] },
   'hoffmannapparat': { 'pluss': [0.042, 0.05, 0], 'minus': [-0.042, 0.05, 0], 'ror_h2': [-0.042, 0.486, 0], 'ror_o2': [0.042, 0.486, 0] },
@@ -54,6 +55,7 @@ export const ANCHORS: Record<string, Record<string, Vec3>> = {
   'tlcplate': { 'bunn': [0, 0, 0], 'topp': [0, 0.08, 0], 'spiss': [0, 0, 0] },
   'magnet': { 'nord': [-0.05, 0.0055, 0], 'sor': [0.05, 0.0055, 0], 'grep': [0, 0.011, 0], 'spiss': [-0.05, 0.0055, 0] },
   'verneskjold': {  },
+  ...ANCHORS_STROM,
 };
 
 /** Retning ut fra ankeret (enhetsvektor): slangestuss, flamme, spiss, slip … */
@@ -109,6 +111,7 @@ export const ANCHOR_DIRS: Record<string, Record<string, Vec3>> = {
   'tlcplate': { 'bunn': [0, -1, 0], 'topp': [0, 1, 0], 'spiss': [0, -1, 0] },
   'magnet': { 'nord': [-1, 0, 0], 'sor': [1, 0, 0], 'grep': [0, 1, 0], 'spiss': [-1, 0, 0] },
   'verneskjold': {  },
+  ...ANCHOR_DIRS_STROM,
 };
 
 export interface ModellInfo {
@@ -116,6 +119,8 @@ export interface ModellInfo {
   min: Vec3; max: Vec3;
   /** Lange ting modelleres stående med spissen i y = 0, men skal ligge når de ligger løst på benken. */
   ligger?: boolean;
+  /** GLB-en modellen ligger i når det ikke er utstyr.glb. Lastes først når den trengs. */
+  fil?: string;
 }
 export const MODELL_INFO: Record<string, ModellInfo> = {
   'stativ': { min: [-0.105, 0, -0.0675], max: [0.105, 0.5662, 0.0675] },
@@ -148,9 +153,9 @@ export const MODELL_INFO: Record<string, ModellInfo> = {
   'krokodille': { min: [-0.00481, -0.007, -0.0043], max: [0.00481, 0.045, 0.0043] },
   'banan': { min: [-0.00616, -0.018, -0.00612], max: [0.00616, 0.041, 0.00612] },
   'stromforsyning': { min: [-0.08763, -0.00035, -0.22241], max: [0.09252, 0.15148, 0.1196] },
-  'elektrode': { min: [-0.0075, 0, -0.003], max: [0.0075, 0.1, 0.003], ligger: true },
+  'elektrode': { min: [-0.02, -2e-05, -0.0054], max: [0.02, 0.12001, 0.0054], ligger: true },
   'saltbro': { min: [-0.055, -0.0004, -0.005], max: [0.055, 0.092, 0.005] },
-  'lyspaere': { min: [-0.039, 0, -0.022], max: [0.039, 0.0513, 0.022] },
+  'lyspaere': { min: [-0.039, 0, -0.022], max: [0.039, 0.0513, 0.02205] },
   'hoffmannapparat': { min: [-0.085, 0, -0.06], max: [0.085, 0.531, 0.06] },
   'uvlampe': { min: [-0.117, -0.00319, -0.15686], max: [0.117, 0.12545, 0.04131] },
   'spatel': { min: [-0.0055, -6e-05, -0.0018], max: [0.0055, 0.182, 0.0014], ligger: true },
@@ -169,4 +174,5 @@ export const MODELL_INFO: Record<string, ModellInfo> = {
   'tlcplate': { min: [-0.02002, -2e-05, -0.00042], max: [0.02002, 0.08003, 0.0003], ligger: true },
   'magnet': { min: [-0.05, 0, -0.008], max: [0.05, 0.01103, 0.008] },
   'verneskjold': { min: [-0.13658, -0.00085, -0.11556], max: [0.15107, 0.05099, 0.11754] },
+  ...MODELL_INFO_STROM,
 };

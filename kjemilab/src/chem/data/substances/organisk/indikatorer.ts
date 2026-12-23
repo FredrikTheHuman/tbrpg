@@ -278,7 +278,7 @@ export const INDIKATORER: Substance[] = [
     trivial: ['universalindikator', 'pH-indikator'], synonymer: ['universal indicator', 'yamada', 'pH indicator'],
     fase: 'l', tetthet: 0.91,
     klasse: ['indikator'], former: [], farge: '#5a8a1e',
-    blanding: { per: 'L', tetthet: 0.91, deler: [{ sub: 'metyloransje_pulver', g: 0.03 }, { sub: 'metylrodt_pulver', g: 0.29 }, { sub: 'bromkresolgront_pulver', g: 0.12 }, { sub: 'bromtymolblatt_pulver', g: 0.81 }, { sub: 'tymolblatt_pulver', g: 0.65 }, { sub: 'fenolftalein_pulver', g: 1.4 }, { sub: 'tymolftalein_pulver', g: 0.14 }, { sub: 'etanol', g: 480 }, { sub: 'NaOH', g: 0.185 }, { sub: 'H2O', g: 426.38 }] },
+    blanding: { per: 'L', tetthet: 0.91, deler: [{ sub: 'metyloransje_pulver', g: 0.015 }, { sub: 'metylrodt_pulver', g: 0.145 }, { sub: 'bromkresolgront_pulver', g: 0.06 }, { sub: 'bromtymolblatt_pulver', g: 0.405 }, { sub: 'tymolblatt_pulver', g: 0.325 }, { sub: 'fenolftalein_pulver', g: 0.7 }, { sub: 'tymolftalein_pulver', g: 0.07 }, { sub: 'etanol', g: 480 }, { sub: 'NaOH', g: 0.0925 }, { sub: 'H2O', g: 428.19 }] },
     ghs: ['GHS02', 'GHS07'], H: ['H225', 'H319'], signal: 'Fare',
     beskrivelse: 'Blanding av flere indikatorer som gir hver sin farge gjennom hele pH-skalaen: rød, oransje, gul, grønn, blå og fiolett.', paaHylla: true,
   },

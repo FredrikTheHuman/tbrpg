@@ -4,7 +4,9 @@ import { standardDb, type ChemDb, type StoffInfo } from './db.ts';
 import type { Losning, System } from './solver.ts';
 import { LN10, T0, VANN } from './thermo.ts';
 import { M_LUFT, Rbar } from './gases.ts';
+import { ENZYMER } from './data/reactions/felles.ts';
 import { kjentLosning, nyRuntime, step, type Runtime } from './engine.ts';
+import { config } from './config.ts';
 import { visual } from './visual.ts';
 import { analyse } from './analyse.ts';
 import { lagLigning, stor } from './tekst.ts';
@@ -16,6 +18,9 @@ export const FLATE: Record<Form, number> = {
 };
 /** Eksponent for hvordan flata følger mengden når stoffet tæres: partikler 2/3, tråder 1/2, bånd og plater nesten konstant. */
 const FLATEEKSP: Partial<Record<Form, number>> = { band: 0.25, strimmel: 0.2, plate: 0.2, trad: 0.5, fiber: 0.5, spiker: 0.5, stang: 0.5 };
+
+/** Fett som danner emulsjon når det felles fra alkohol med vann. */
+const EMULGERES: Record<string, string> = { triolein: 'emulgertfett' };
 
 export const flate = (i: StoffInfo, form: Form, g: number) => (i.s.flate?.[form] ?? FLATE[form]) * g;
 
@@ -46,7 +51,7 @@ export class Mixture {
   /** Systemet for komponentene som finnes nå, med totalmengdene i this.T. */
   private hentSystem(): System {
     const aq = this.state.aq;
-    let n = 0, lik = this.sys !== null;
+    let n = 0, lik = this.sys !== null && this.sys.ideell === config.ideell;
     for (const k in aq) {
       if (k === 'H+') continue;
       if (aq[k] <= 0) { delete aq[k]; continue; }
@@ -162,7 +167,8 @@ export class Mixture {
   vekt(): number {
     let m = this.totalmasse(), n = 0;
     for (const k in this.state.gas) n += this.state.gas[k];
-    m -= n * M_LUFT;
+    // Oppdriften følger volumet, ikke mengden gass: i en tett kolbe med overtrykk veier det som er pakket inn ekstra.
+    m -= Math.min(n, (1.01325 * Math.max(this.gassvolum, 1e-6)) / (Rbar * 293.15)) * M_LUFT;
     return Math.max(0, m);
   }
 
@@ -353,12 +359,13 @@ export class Mixture {
     const vaatt = this.harPolar && m.harPolar;
     const for1 = vaatt ? this.arter() : null, for2 = vaatt ? m.arter() : null;
     const T1 = s.T;
+    for (const id in ENZYMER) { const k = 'enz:' + id, r = ENZYMER[id].ref; if (s.mem[k] === undefined && t.mem[k] === undefined) continue; const a = this.mol(r), b = m.mol(r); if (a + b > 0) s.mem[k] = (a * (s.mem[k] ?? 1) + b * (t.mem[k] ?? 1)) / (a + b); else delete s.mem[k]; }
     s.water += t.water;
     for (const k in t.aq) s.aq[k] = (s.aq[k] ?? 0) + t.aq[k];
     for (const k in t.org) if (t.org[k] > 0) s.org[k] = (s.org[k] ?? 0) + t.org[k];
     for (const k in t.gas) if (t.gas[k] > 0) s.gas[k] = (s.gas[k] ?? 0) + t.gas[k];
     for (const l of t.solids) this.leggFast({ ...l });
-    for (const k in t.mem) if (k[0] !== '_' && s.mem[k] === undefined) s.mem[k] = t.mem[k];
+    for (const k in t.mem) if (k[0] !== '_' && !k.startsWith('enz:') && s.mem[k] === undefined) s.mem[k] = t.mem[k];
     this.fordelVaesker();
     s.T = T1 || t.T;
     for (let k = 0; k < 3; k++) { const f = s.T; this.settEntalpi(E); if (Math.abs(s.T - f) < 0.02) break; }
@@ -378,6 +385,9 @@ export class Mixture {
     if (n > 0 && s.water < 0.1 * n) {
       for (const k in s.aq) { const st = this.db.spes.get(k)!.stoff; if (st && this.db.info(st).blandbar) { s.org[st] = (s.org[st] ?? 0) + s.aq[k]; delete s.aq[k]; } }
     } else if (polarI && s.water > 0.1 * nOrg) {
+      // Fett løst i mye etanol rekker ikke å samle seg når vannet kommer til. Det blir hengende igjen som en melkehvit emulsjon.
+      let gA = 0; for (const k in s.org) if (this.db.info(k).blandbar) gA += s.org[k] * this.db.info(k).M;
+      for (const k in s.org) if (EMULGERES[k] && this.db.comp.has(EMULGERES[k]) && s.org[k] * this.db.info(k).M < 0.2 * gA) { s.aq[EMULGERES[k]] = (s.aq[EMULGERES[k]] ?? 0) + s.org[k]; delete s.org[k]; }
       for (const k in s.org) { const i = this.db.info(k); if (i.blandbar) { for (const c in i.s.aq!.stoich) s.aq[c] = (s.aq[c] ?? 0) + s.org[k] * i.s.aq!.stoich[c]; delete s.org[k]; } }
     }
   }

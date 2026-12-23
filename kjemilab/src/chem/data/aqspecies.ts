@@ -12,7 +12,7 @@
  */
 import type { AqSpeciesDef, Band } from '../types.ts';
 
-const CU: Band[] = [{ nm: 810, eps: 12.3, fwhm: 300 }];
+const CU: Band[] = [{ nm: 810, eps: 12.3, fwhm: 280 }];
 const FE2: Band[] = [{ nm: 962, eps: 1.1, fwhm: 465 }, { nm: 390, eps: 0.05, fwhm: 90 }];
 const CO: Band[] = [{ nm: 515, eps: 4.5, fwhm: 72 }, { nm: 467, eps: 2.2, fwhm: 58 }];
 const NI: Band[] = [{ nm: 394, eps: 5.1, fwhm: 47 }, { nm: 725, eps: 2.1, fwhm: 140 }, { nm: 654, eps: 1.1, fwhm: 65 }];
@@ -55,7 +55,7 @@ export const AQ_SPECIES_UORGANISK: AqSpeciesDef[] = [
 
   // ================================================================ halogener: polyhalogenidioner
   { id: 'I3-', navn: 'trijodidion', stoich: { 'I2': 1, 'I-': 1 }, logK: 2.85, dH: -17.0, lambda0: 42.5,
-    bands: [{ nm: 288, eps: 40000, fwhm: 45 }, { nm: 353, eps: 26400, fwhm: 58 }, { nm: 440, eps: 1150, fwhm: 70 }] },
+    bands: [{ nm: 288, eps: 40000, fwhm: 45 }, { nm: 353, eps: 26400, fwhm: 58 }, { nm: 440, eps: 980, fwhm: 70 }, { nm: 500, eps: 170, fwhm: 68 }] },
   { id: 'Br3-', navn: 'tribromidion', stoich: { 'Br2': 1, 'Br-': 1 }, logK: 1.21, dH: -8.0, lambda0: 43,
     bands: [{ nm: 266, eps: 40000, fwhm: 40 }, { nm: 375, eps: 700, fwhm: 95 }, { nm: 455, eps: 60, fwhm: 95 }] },
   { id: 'I2Br-', navn: 'dijodbromidion', stoich: { 'I2': 1, 'Br-': 1 }, logK: 1.08, dH: -10.0, lambda0: 42,
@@ -308,9 +308,9 @@ export const AQ_SPECIES_UORGANISK: AqSpeciesDef[] = [
   { id: 'FeCl4-', navn: 'tetrakloroferrat(III)-ion', stoich: { 'Fe+3': 1, 'Cl-': 4 }, logK: -0.79, dH: 35.0, lambda0: 50,
     bands: [{ nm: 315, eps: 6900, fwhm: 45 }, { nm: 364, eps: 7000, fwhm: 52 }, { nm: 440, eps: 180, fwhm: 70 }] },
   { id: 'FeSO4+', navn: 'sulfatojern(III)-ion', stoich: { 'Fe+3': 1, 'SO4-2': 1 }, logK: 4.05, dH: 25.0, lambda0: 50,
-    bands: [{ nm: 305, eps: 2200, fwhm: 78 }, { nm: 410, eps: 18, fwhm: 95 }] },
+    bands: [{ nm: 305, eps: 2200, fwhm: 57 }, { nm: 410, eps: 6, fwhm: 95 }] },
   { id: 'Fe(SO4)2-', navn: 'disulfatoferrat(III)-ion', stoich: { 'Fe+3': 1, 'SO4-2': 2 }, logK: 5.38, dH: 19.2, lambda0: 50,
-    bands: [{ nm: 310, eps: 3000, fwhm: 80 }, { nm: 415, eps: 30, fwhm: 95 }] },
+    bands: [{ nm: 310, eps: 3000, fwhm: 57 }, { nm: 415, eps: 8, fwhm: 95 }] },
   { id: 'FeSCN+2', navn: 'tiocyanatojern(III)-ion', stoich: { 'Fe+3': 1, 'SCN-': 1 }, logK: 3.02, dH: -6.3, lambda0: 100,
     bands: [{ nm: 449, eps: 4900, fwhm: 118 }] },
   { id: 'Fe(SCN)2+', navn: 'ditiocyanatojern(III)-ion', stoich: { 'Fe+3': 1, 'SCN-': 2 }, logK: 4.64, dH: -10.0, lambda0: 50,
@@ -360,10 +360,10 @@ export const AQ_SPECIES_UORGANISK: AqSpeciesDef[] = [
     bands: [{ nm: 535, eps: 25, fwhm: 60 }, { nm: 585, eps: 150, fwhm: 65 }, { nm: 625, eps: 160, fwhm: 45 }] },
   { id: 'CoCl+', navn: 'klorokobolt(II)-ion', stoich: { 'Co+2': 1, 'Cl-': 1 }, logK: 0.54, dH: 2.0, lambda0: 50,
     bands: [{ nm: 520, eps: 7, fwhm: 82 }, { nm: 470, eps: 2.6, fwhm: 60 }] },
-  { id: 'CoCl3-', navn: 'triklorokoboltat(II)-ion', stoich: { 'Co+2': 1, 'Cl-': 3 }, logK: -3.2, dH: 42.0, lambda0: 50,
-    bands: [{ nm: 530, eps: 14, fwhm: 60 }, { nm: 585, eps: 90, fwhm: 58 }, { nm: 610, eps: 180, fwhm: 70 }, { nm: 666, eps: 280, fwhm: 45 }, { nm: 692, eps: 230, fwhm: 32 }] },
-  { id: 'CoCl4-2', navn: 'tetraklorokoboltat(II)-ion', stoich: { 'Co+2': 1, 'Cl-': 4 }, logK: -3.9, dH: 50.0, lambda0: 100,
-    bands: [{ nm: 530, eps: 20, fwhm: 58 }, { nm: 585, eps: 110, fwhm: 56 }, { nm: 612, eps: 250, fwhm: 48 }, { nm: 632, eps: 210, fwhm: 30 }, { nm: 665, eps: 440, fwhm: 34 }, { nm: 692, eps: 520, fwhm: 28 }] },
+  { id: 'CoCl3-', navn: 'triklorokoboltat(II)-ion', stoich: { 'Co+2': 1, 'Cl-': 3 }, logK: -3.2, dH: 55.0, lambda0: 50,
+    bands: [{ nm: 530, eps: 6, fwhm: 40 }, { nm: 585, eps: 90, fwhm: 40 }, { nm: 610, eps: 180, fwhm: 70 }, { nm: 666, eps: 280, fwhm: 45 }, { nm: 692, eps: 230, fwhm: 32 }] },
+  { id: 'CoCl4-2', navn: 'tetraklorokoboltat(II)-ion', stoich: { 'Co+2': 1, 'Cl-': 4 }, logK: -3.95, dH: 68.0, lambda0: 100,
+    bands: [{ nm: 530, eps: 8, fwhm: 40 }, { nm: 585, eps: 110, fwhm: 40 }, { nm: 612, eps: 250, fwhm: 48 }, { nm: 632, eps: 210, fwhm: 30 }, { nm: 665, eps: 440, fwhm: 34 }, { nm: 692, eps: 520, fwhm: 28 }] },
   { id: 'CoSO4', navn: 'kobolt(II)sulfat (ionepar)', stoich: { 'Co+2': 1, 'SO4-2': 1 }, logK: 2.3, dH: 6.2, bands: CO },
   { id: 'CoSCN+', navn: 'tiocyanatokobolt(II)-ion', stoich: { 'Co+2': 1, 'SCN-': 1 }, logK: 1.72, dH: -7.0, lambda0: 50,
     bands: [{ nm: 515, eps: 9, fwhm: 82 }] },

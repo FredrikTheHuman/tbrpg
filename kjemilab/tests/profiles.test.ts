@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { hoydeForVolum, Skvulp, volumUnderPlan } from '../src/render/vessel/overflate.ts';
+import { hoydeForVolum, volumUnderPlan } from '../src/render/vessel/overflate.ts';
 import * as P from '../src/lab/profiles.ts';
 import { absorbanceSpectrum, linearToHex, transmittedRGB } from '../src/chem/spectra.ts';
 
@@ -40,7 +40,6 @@ describe('vippet væskeflate', () => {
     const p = all.b250;
     for (const v of [0, 0.3, 0.9, 1.3]) for (const mL of [40, 120]) { const n = new Vector3(Math.sin(v), Math.cos(v), 0); expect(volumUnderPlan(p.inner, n, hoydeForVolum(p.inner, n, mL), 400)).toBeCloseTo(mL, -0.3); }
   });
-  it('skvulpet dør ut', () => { const s = new Skvulp(), q = new Vector3(); s.steg(q, 0.016, 3.3, 5, 1); s.dytt(2, 0); let m = 0; for (let i = 0; i < 900; i++) { s.steg(q, 0.016, 3.3, 5, 1); m = Math.max(m, Math.abs(s.hx)); } expect(m).toBeGreaterThan(0.03); expect(Math.abs(s.hx)).toBeLessThan(0.002); });
 });
 describe('spektra', () => {
   it('kobbersulfat er blått, permanganat fiolett, klart vann hvitt', () => {

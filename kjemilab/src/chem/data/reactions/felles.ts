@@ -63,10 +63,17 @@ export function varighet(x: RateCtx, id: string, vilkaar: boolean): number {
   return (x.mem[id] = vilkaar ? (x.mem[id] ?? 0) + d : 0);
 }
 /** Gjenværende aktivitet (0–1) for et enzym som denatureres over ca. T0 °C. */
-export function enzym(x: RateCtx, k: string, T0 = 57): number {
-  const d = forlopt(x, k);
-  if (x.T > 273.15 + T0 - 6) x.mem[k] = klem((x.mem[k] ?? 1) - d * 0.02 * Math.exp((x.T - 273.15 - T0) / 2.5));
+export function enzym(x: RateCtx, k: string): number {
   return x.mem[k] ?? 1;
+}
+/** Temperaturen (°C) der enzymene begynner å denatureres, og hvor de finnes. */
+export const ENZYMER: Record<string, { ref: string; T0: number }> = {
+  gjaer: { ref: 's:gjaer', T0: 57 }, katalase: { ref: 'aq:katalase', T0: 57 }, amylase: { ref: 'aq:amylase', T0: 62 }, urease: { ref: 'aq:urease', T0: 65 },
+};
+/** Denaturering går i varmen enten substratet er der eller ikke, og kan ikke gjøres om. */
+export function denaturer(mem: Record<string, number>, har: (ref: string) => boolean, T: number, h: number): void {
+  if (T < 273.15 + 51) return;
+  for (const id in ENZYMER) { const { ref, T0 } = ENZYMER[id], k = 'enz:' + id; if (T > 273.15 + T0 - 6 && (mem[k] ?? 1) > 0 && har(ref)) mem[k] = klem((mem[k] ?? 1) - h * 0.02 * Math.exp((T - 273.15 - T0) / 2.5)); }
 }
 
 /**

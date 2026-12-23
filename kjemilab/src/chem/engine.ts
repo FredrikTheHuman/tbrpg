@@ -9,9 +9,10 @@ import type { FastFase, System } from './solver.ts';
 import { config } from './config.ts';
 import { psat, R, T0, vanLaar, VANN } from './thermo.ts';
 import { HENRY, henry, M_LUFT, pHCl, Rbar, romluft } from './gases.ts';
-import { fargenavn, fellingsligning, lagLigning, opplosningsligning, stoffFarge, stor } from './tekst.ts';
+import { faregasser, fargenavn, fellingsligning, lagLigning, opplosningsligning, stoffFarge, stor } from './tekst.ts';
 import { hexToLinear, transmittedRGB } from './spectra.ts';
 import { absorbans } from './visual.ts';
+import { denaturer } from './data/reactions/felles.ts';
 import { flate } from './mixture.ts';
 import { forkort } from './ligning.ts';
 import { tolkFormel } from './formula.ts';
@@ -53,6 +54,8 @@ export interface Runtime {
   felt: Map<string, number>;
   /** Gasser man kjenner lukten av nå, og når en lukt sist ble meldt */
   lukter: Set<SubstanceId>; sistLukt: number;
+  /** Når det sist ble advart mot hver giftig gass */
+  varslet: Map<SubstanceId, number>;
   farge: { siste: RGB | null; ny: RGB | null; stabil: number; meldt: number };
   /** Utveksling med omgivelsene siden blandingen ble laget. kJ inn som varme, kJ og gram ut med gass (netto). */
   regnskap: { Qinn: number; Hut: number; gUt: number };
@@ -62,7 +65,7 @@ export function nyRuntime(): Runtime {
   const rt: Runtime = {
     t: 0, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0, skumFarge: [0.9, 0.9, 0.9],
     roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
-    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), lukter: new Set(), sistLukt: -99, farge: { siste: null, ny: null, stabil: 0, meldt: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
+    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { siste: null, ny: null, stabil: 0, meldt: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
     // En prosess meldes når den starter. Den må ha ligget nede i 4 s før den kan meldes på nytt.
     meld(ev, mol, terskel = 1e-7) {
       let a = rt.akt.get(ev.id);
@@ -87,7 +90,7 @@ function fyllEnv(m: Mixture, e: Partial<MixEnv>): Env {
   const V = (m.volume + m.fastVolum) / 1000;
   return {
     Tamb: e.Tamb ?? 293.15, P: e.P ?? 1.01325, heatW: e.heatW ?? 0, UA: e.UA ?? 0, Cves: e.Cves ?? m.Cves, stir: e.stir ?? 0,
-    capacity: e.capacity ?? m.rt.kapasitet ?? Math.max(0.1, 2 * V), opening: e.opening ?? 20, surface: e.surface ?? 20, tent: e.tent ?? false, lys: e.lys ?? 0.3, flameT: e.flameT,
+    capacity: e.capacity ?? m.rt.kapasitet ?? Math.max(0.1, 2 * V), opening: e.opening ?? 20, surface: e.surface ?? 20, tent: e.tent ?? false, lys: e.lys ?? 0.3, flameT: e.flameT, lufting: e.lufting,
   };
 }
 
@@ -120,6 +123,7 @@ interface Trinn { h: number; e: Env; E: number; ut: Record<SubstanceId, number>;
 
 function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, number>): void {
   const s = m.state, rt = m.rt;
+  denaturer(s.mem, (r) => m.mol(r) > 0, s.T, h);
   // Kaldt/varmt glass kommer i kontakt med innholdet.
   if (Math.abs(m.Cves - e.Cves) > 1e-9) {
     const E = m.entalpi() + ((e.Cves - m.Cves) * ((m.Cves > 0 ? s.T : e.Tamb) - T0)) / 1000;
@@ -135,7 +139,7 @@ function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, num
   smelting(m, x);
   koking(m, x);
   const vaatt = m.harPolar;
-  if (vaatt) { opplosning(m, x); felling(m, x); }
+  if (vaatt) { opplosning(m, x); felling(m, x); torrkok(m, x); }
   kinetikk(m, x);
   upolar(m, x);
   gassutveksling(m, x);
@@ -351,6 +355,8 @@ function kosolvens(m: Mixture, sys: System, i: StoffInfo): number {
   return Math.max(1, nu) * f * Math.log(Math.max(se, 1e-6) / Math.max(sw, 1e-6));
 }
 
+/** Navnet elevene kjenner: «sitronsyre» heller enn 2-hydroksypropan-1,2,3-trisyre. */
+const kortnavn = (s: StoffInfo['s']): string => (/\d,\d/.test(s.navn) && s.trivial?.[0]) || s.navn;
 function brukLosning(m: Mixture, i: StoffInfo, dn: number): void {
   const s = m.state, aq = i.s.aq!;
   for (const k in aq.stoich) s.aq[k] = (s.aq[k] ?? 0) + dn * aq.stoich[k];
@@ -366,17 +372,25 @@ function opplosning(m: Mixture, x: Trinn): void {
     let met = 5 * L.V; // «fri»: ingen metning, 5 mol/L som drivkraft
     if (i.likevekt) {
       const lnK = m.db.lnKs(i, s.T) + kosolvens(m, sys, i), f0 = sys.fastFase(i);
-      if (f0) { const si = sys.lnIAP(f0, L) - lnK; if (si > -1e-3) continue; }
+      if (f0) {
+        const si = sys.lnIAP(f0, L) - lnK; if (si > -1e-3) continue;
+        // I en nesten inntørket rest er vannaktiviteten så lav at ioneproduktet til et hydrat faller igjen. Hydratet «smelter» ikke i den.
+        if ((aq.h2o ?? 0) > 0 && aq.s && !aq.stoich['H+']) { let c = Infinity; for (const k in aq.stoich) if (k !== 'H+') c = Math.min(c, (s.aq[k] ?? 0) / aq.stoich[k] / L.V); if (c > 1.3 * cMett(i, s.T)) continue; }
+      }
       met = tilMetning(m, i, lnK);
       if (!(met > 0)) continue;
     } else if (aq.logK === undefined && !aq.s && !aq.fri && i.s.metallisk) continue;
-    const A = m.areal(sub), rør = 0.15 + 0.85 * x.e.stir + Math.min(0.5, m.rt.bobler * 0.3);
+    const pHfor = m.pH ?? 7, base = pHfor < 5 && basisk(m, i);
+    // Boblene karbonatet selv lager, rører lite rundt en stor bit: uten røring er overføringstallet for H⁺ omtrent 0,005 cm/s.
+    const A = m.areal(sub), rør = 0.15 + 0.85 * x.e.stir + Math.min(base ? 0.05 : 0.5, m.rt.bobler * 0.3);
     // Rundt små korn er diffusjonslaget bare så tykt som kornet selv: k = D/r (Sh = 2), r = 3/(tetthet · flate per gram).
     const korn = Math.min(0.1, (1e-5 * A) / (3 * n * i.Vm));
     const km = Math.hypot(8e-3 * rør, korn) * ((aq.k ?? 0.05) / 0.05) * Math.exp((-15000 / R) * (1 / s.T - 1 / 298.15));
     // H⁺ diffunderer mye raskere enn andre ioner, så basiske stoffer i syre løses fortere.
-    const pHfor = m.pH ?? 7, base = pHfor < 5 && basisk(m, i), fart = base ? 1 + 3 * Math.min(1, (5 - pHfor) / 2) : 1;
-    const rate = (fart * km * A * (met / L.V)) / 1000;
+    const fart = base ? 1 + 3 * Math.min(1, (5 - pHfor) / 2) : 1;
+    // Når væsken ikke fyller mellomrommene i pulveret, er det bare det fuktige som løses. Omrøring fordeler fuktigheten.
+    const vaatt = Math.min(1, (m.Vp * 1000) / (0.4 * m.fastVolum + 1e-9)), fukt = vaatt >= 1 ? 1 : vaatt * (vaatt + (1 - vaatt) * Math.min(1, 0.01 + x.e.stir));
+    const rate = (fukt * fart * km * A * (met / L.V)) / 1000;
     let dn = Math.min(n, met * (1 - Math.exp((-rate * x.h) / met)));
     if (n - dn < 1e-4 * n && n < met) dn = n;
     if (aq.h2o && aq.h2o < 0) dn = Math.min(dn, (0.9 * m.state.water) / -aq.h2o); // P₄O₁₀ og andre som binder vann
@@ -395,7 +409,7 @@ function opplosning(m: Mixture, x: Trinn): void {
         const na = m.losning();
         // Et snev av et tungtløselig salt som løser seg er ikke noe man ser.
         if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (tung ? 2e-3 : 1e-3)) m.rt.meld({
-          t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: `${stor(i.s.navn)} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
+          t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: `${stor(kortnavn(i.s))} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
           ligning: opplosningsligning(i, na.sys, na.L, m.db, pHfor), forklaring: varmetekst(m, i),
         }, dn, 0);
         else m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity);
@@ -461,11 +475,25 @@ function tilMetning(m: Mixture, i: StoffInfo, lnK: number): number {
   let ny = 0;
   for (let r = 0; r < 3; r++) {
     const dV = Math.max(0, ny) * (i.Vm / 1000) * 0.9;
-    if (!sys.los(T, V + dV, s.water, s.T, L, [f], [lnK], mengde)) return r === 0 ? 1e-3 * V : ny;
+    if (!sys.losMettet(T, V + dV, s.water, s.T, L, [f], [lnK], mengde)) return r === 0 ? metningVedHalvering(sys, f, lnK, T, V, s.water, s.T, naa.L.I) : ny;
     const forrige = ny; ny = -mengde[0];
     if (!(ny > 0) || Math.abs(ny - forrige) < 0.03 * ny || ny * i.Vm < 0.03 * V * 1000) break;
   }
   return Math.max(0, ny);
+}
+
+/** Reserve når Newton med mettet fase ikke finner fram: ioneproduktet øker jevnt med oppløst mengde, så mengden kan halveres inn. */
+function metningVedHalvering(sys: System, f: FastFase, lnK: number, T0: Float64Array, V: number, nw: number, temp: number, I: number): number {
+  const T = new Float64Array(sys.nc), L = sys.ny();
+  const under = (n: number) => {
+    for (let k = 0; k < sys.nc; k++) T[k] = T0[k] + n * f.nu[k];
+    if (!L.ok) { L.x.fill(NaN); L.I = I; }
+    return sys.los(T, V + n * (f.info.Vm / 1000) * 0.9, nw + n * f.h2o, temp, L) && sys.lnIAP(f, L) < lnK;
+  };
+  let lo = 0, hi = 1e-7 * V;
+  while (hi < 30 * V && under(hi)) { lo = hi; hi *= 6; }
+  for (let i = 0; i < 12; i++) { const n = lo > 0 ? Math.sqrt(lo * hi) : hi / 2; if (under(n)) lo = n; else hi = n; }
+  return lo;
 }
 
 function felling(m: Mixture, x: Trinn): void {
@@ -474,7 +502,7 @@ function felling(m: Mixture, x: Trinn): void {
   const kand: FastFase[] = [], lnK: number[] = [];
   for (const f of sys.faste) {
     const i = f.info, finnes = s.solids.some((l) => l.sub === i.s.id && !l.smeltet);
-    if (!i.feller && !finnes) continue;
+    if (!i.feller && (!finnes || sys.faste.some((g) => g !== f && g.info.feller && g.h2o > 0 && g.nu.every((v, k) => k === 0 || v === f.nu[k])))) continue; // vannfritt salt vokser ikke der hydratet felles
     let mulig = true;
     for (let k = 1; k < sys.nc; k++) if (f.nu[k] > 0 && !(T[k] > 1e-15)) { mulig = false; break; }
     if (!mulig) continue;
@@ -483,7 +511,7 @@ function felling(m: Mixture, x: Trinn): void {
     const k0 = m.db.lnKs(i, s.T) + kosolvens(m, sys, i), si = si0 - k0;
     // Kimdanning krever litt overmetning når det ikke finnes krystaller fra før.
     // Kalsitt danner kimer tregt, og magnesium hemmer det mer: sjøvann er overmettet uten å felle.
-    const terskel = finnes ? 1e-3 : i.s.id === 'CaCO3' ? 1.2 + 2 * Math.min(1, m.conc('aq:Mg+2') / 0.02) : i.s.aq!.logK !== undefined ? 0.7 : 0.25;
+    const terskel = finnes ? 1e-3 : i.s.id === 'CaCO3' ? 1.2 + 2 * Math.min(1, m.conc('aq:Mg+2') / 0.02) : i.s.aq!.kim ?? (i.s.aq!.logK !== undefined ? 0.7 : 0.08);
     if (si > terskel) { kand.push(f); lnK.push(k0); }
   }
   if (!kand.length) return;
@@ -507,7 +535,8 @@ function felling(m: Mixture, x: Trinn): void {
     if (salt && erAktiv(m.rt, 'opplosning:' + i.s.id)) continue; // omkrystallisering
     // Synlig når det er mer enn ca. 3 mg/L bunnfall
     const g = (nF * i.M) / (L.V * 1000);
-    if (g < 3e-6) continue;
+    // Grove korn må det være flere av før en ser dem. Et snev av hydroksid drukner når et metall reagerer i samme glass.
+    if (g < 3e-6 * Math.min(50, Math.max(1, (1e5 / (i.s.flate?.bunnfall ?? 1e5)) ** 2)) || (g < 5e-5 && s.solids.some((l) => l.paa))) continue;
     m.rt.felt.set(id, nF);
     const farge = fargenavn(stoffFarge(i.s, !salt)).noytrum;
     m.rt.meld({
@@ -517,6 +546,31 @@ function felling(m: Mixture, x: Trinn): void {
     }, dn, 0);
   }
   if (gjort) m.settEntalpi(x.E);
+}
+
+/**
+ * De siste mikroliterne over fast salt på et varmt underlag: alt som er løst, går over i fast form, og vannet damper av.
+ * Skjer bare når hver komponent har et fast stoff å gå til. Konsentrerte syrer blir derfor værende.
+ */
+function torrkok(m: Mixture, x: Trinn): void {
+  const s = m.state;
+  if (s.T < 375 || s.water > 2.8e-4 || !s.solids.some((l) => l.sub !== 'H2O' && l.mol * m.db.info(l.sub).M > 5e-3) || m.Vp > 6e-6) return;
+  const aq: Record<string, number> = { ...s.aq }, ned: [StoffInfo, number][] = []; let vann = s.water;
+  const legg = (i: StoffInfo) => {
+    const a = i.s.aq; if (i.s.fase !== 's' || !a || i.s.metallisk || i.s.blanding || i.s.klasse.includes('oksid')) return;
+    let n = Infinity; for (const k in a.stoich) { const v = a.stoich[k], har = aq[k] ?? 0; if (k !== 'H+') n = Math.min(n, v > 0 ? har / v : 0); else if (v < 0) n = Math.min(n, Math.max(0, har / v)); }
+    if ((a.h2o ?? 0) > 0) n = Math.min(n, vann / a.h2o!);
+    if (!(n > 1e-13) || n === Infinity) return;
+    for (const k in a.stoich) aq[k] = (aq[k] ?? 0) - n * a.stoich[k]; vann -= n * (a.h2o ?? 0); ned.push([i, n]);
+  };
+  for (const id of new Set(s.solids.map((l) => l.sub))) if (id !== 'H2O') legg(m.db.info(id));
+  // Sporstoffene først, så grunnstoffet i overskudd binder det som er igjen
+  for (const k of Object.keys(aq).sort((a, b) => aq[a] - aq[b])) if (k !== 'H+' && aq[k] > 1e-12) for (const i of m.db.stoff.values()) if (i.s.aq?.stoich[k] && !(i.s.aq.h2o! > 0 && !i.s.aq.stoich['H+'])) { legg(i); if (!(aq[k] > 1e-12)) break; }
+  let rest = 0; for (const k in aq) rest += Math.abs(aq[k]);
+  if (rest > 1e-8 || vann < 0) return;
+  for (const [i, n] of ned) m.leggFast({ sub: i.s.id, mol: n, form: 'krystaller', area: flate(i, 'krystaller', n * i.M), susp: 0 });
+  s.aq = {}; s.water = 0; s.gas.H2O = (s.gas.H2O ?? 0) + vann; x.kokeMol += vann; x.aktiv = true;
+  m.settEntalpi(x.E);
 }
 
 // ---------------------------------------------------------------- kinetikk
@@ -562,10 +616,10 @@ function reaksjonsvarme(m: Mixture, st: Record<Ref, number>): { dH: number; mang
   return { dH, mangler };
 }
 
-export function lagCtx(m: Mixture, e: { stir: number; tent: boolean; lys: number }, dt: number): RateCtx {
+export function lagCtx(m: Mixture, e: { stir: number; tent: boolean; lys: number; surface?: number }, dt: number): RateCtx {
   const pH = m.pH ?? 7, V = m.Vp, T = m.state.T;
   return {
-    c: (r) => m.conc(r), n: (r) => m.mol(r), area: (s) => m.areal(s), T, pH, V, Vorg: m.Vo, stir: e.stir,
+    c: (r) => m.conc(r), n: (r) => m.mol(r), area: (s) => m.areal(s), T, pH, V, Vorg: m.Vo, stir: Math.max(e.stir, boblerore(m, e.surface ?? 20)),
     arr: (Ea) => Math.exp(((-Ea * 1000) / R) * (1 / T - 1 / 298.15)), tent: e.tent, lys: e.lys, mem: m.state.mem, dt,
   };
 }
@@ -601,7 +655,7 @@ function kinetikk(m: Mixture, x: Trinn): void {
     // Hvor fort tømmes hvert lager? Støkiometrien skrives om til komponenter, som er det massebalansen kjenner.
     const forbruk = new Map<string, number>(), utv = rater.map((r) => utvid(m, r.stoich));
     // OH⁻ som dannes, bokføres som forbruk av H⁺, men tærer ikke på noe lager: reaksjonen lager base av vann.
-    const taerer = (j: number, k: string) => utv[j][k] < 0 && !(k === 'aq:H+' && (rater[j].stoich['aq:OH-'] ?? 0) > 0);
+    const taerer = (j: number, k: string) => utv[j][k] < 0 && !(k === 'aq:H+' && ((rater[j].stoich['aq:OH-'] ?? 0) > 0 || ctx.pH > 8.5));
     rater.forEach((r, j) => { for (const k in utv[j]) if (taerer(j, k)) forbruk.set(k, (forbruk.get(k) ?? 0) - utv[j][k] * r.rate); });
     let fart = 0; const tilgang = new Map<string, number>();
     for (const [k, v] of forbruk) { const n = tilgjengelig(m, k); tilgang.set(k, n); fart = Math.max(fart, v / Math.max(n, 1e-15)); }
@@ -622,7 +676,7 @@ function kinetikk(m: Mixture, x: Trinn): void {
         const Q = (1 - inne) * r.dH * xi; // stråling og varme gasser som ikke treffer innholdet
         x.E += Q; rt.regnskap.Qinn += Q;
       }
-      reaksjonshendelse(m, r, xi, dt, storst);
+      reaksjonshendelse(m, r, xi, dt, storst, ctx);
       effekter(m, x, r, xi, dt);
     });
     x.E += korr; rt.regnskap.Qinn += korr;
@@ -687,18 +741,24 @@ function omsett(m: Mixture, x: Trinn, r: Rate, u: Record<string, number>, xi: nu
   }
 }
 
-function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: number): void {
+function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: number, ctx: RateCtx): void {
   const rt = m.rt, n = m.state.water / 55.5;
   // Verken sporomsetning eller svært trege prosesser er noe man legger merke til.
   if (erAktiv(rt, r.id)) { rt.meld({ t: 0, kind: 'reaksjon', id: r.id, tekst: '' }, xi); return; }
   if (!r.k && r.rate < 0.05 * storst) return; // redoksmotoren følger også biveier og spor
+  const sett = r.k?.r.iakttas?.(ctx, r.rate);
+  if (sett === null) return;
   const terskel = Math.max(2e-7, (r.k ? 2e-6 : 1e-5) * n);
   if (!rt.meld({
-    t: rt.t, kind: r.brann ? 'antennelse' : 'reaksjon', id: r.id, navn: r.navn ?? stor(r.id), ligning: r.ligning, tekst: r.obs ?? 'Det skjer en redoksreaksjon.',
+    t: rt.t, kind: r.brann ? 'antennelse' : 'reaksjon', id: r.id, navn: r.navn ?? stor(r.id), ligning: r.ligning, tekst: sett ?? r.obs ?? 'Det skjer en redoksreaksjon.',
     forklaring: r.forkl, type: r.k?.r.type ?? ['redoks'],
   }, xi, terskel)) { if (xi / dt < 1e-10) rt.akt.get(r.id)!.mol = 0; return; }
   const k = r.k?.r;
-  if (k?.fare) rt.ventende.push({ t: rt.t, kind: 'fare', id: r.id + ':fare', tekst: k.fare });
+  if (k?.fare) {
+    const g = faregasser(k.fare), kjent = g.length > 0 && g.every((q) => rt.t - (rt.varslet.get(q) ?? -1e9) < 120);
+    for (const q of g) rt.varslet.set(q, rt.t);
+    if (!kjent) rt.ventende.push({ t: rt.t, kind: 'fare', id: r.id + ':fare', tekst: k.fare });
+  }
   if (k?.effekter?.lukt) rt.sistLukt = rt.t;
   if (k?.effekter?.lukt) rt.ventende.push({ t: rt.t, kind: 'lukt', id: r.id + ':lukt', tekst: k.effekter.lukt });
   if (k?.effekter?.lyd === 'pop' || k?.effekter?.lyd === 'smell') rt.ventende.push({ t: rt.t, kind: 'smell', id: r.id + ':smell', tekst: k.effekter.lyd === 'pop' ? 'Det sier «plopp».' : 'Det smeller.' });
@@ -913,9 +973,11 @@ function gassutveksling(m: Mixture, x: Trinn): void {
   // ---- gassrommet: væske ⇌ gassrom ⇌ rom, løst eksakt over h for hver gass
   let nG = 0, mG = 0; for (const k in s.gas) { nG += s.gas[k]; mG += s.gas[k] * db.info(k).M; }
   const rho = nG > 0 ? ((mG / nG / M_LUFT) * e.Tamb) / T : 1, flamme = m.rt.flamme ? 6 : 1;
-  const konv = rho <= 1 ? 0.5 + 5 * Math.sqrt(Math.max(0, 1 - rho)) : 0.5 * Math.exp(-4 * (rho - 1));
-  const dyp = Math.max(1, (x.Vh * 1000) / Math.max(e.opening, 1));
-  const kRom = e.opening > 0 ? (e.opening * (konv * flamme * Math.min(1, e.opening / 3) + 0.2 / dyp)) / (x.Vh * 1000) : 0;
+  const dyp = Math.max(1, (x.Vh * 1000) / Math.max(e.opening, 1)), rad = Math.sqrt(Math.max(e.opening, 0.01) / Math.PI);
+  // I et smalt, dypt rør når ikke trekken fra rommet ned, og oppdriften må overvinne seigheten: Ra = g·Δρ/ρ·r⁴/(ν·D·L), ustabilt over 68.
+  const trekk = 1 / (1 + (dyp / (2 * rad)) ** 2 / 8), Ra = (981 * Math.max(0, 1 - rho) * rad ** 4 * Math.pow(e.Tamb / T, 3.5)) / (0.15 * 0.2 * dyp);
+  const konv = rho <= 1 ? 0.5 * trekk + 5 * Math.sqrt(1 - rho) * Math.max(0, 1 - 68 / Math.max(Ra, 1e-9)) : 0.5 * trekk * Math.exp(-4 * (rho - 1));
+  const kRom = e.opening > 0 ? (e.opening * ((konv + (e.lufting ?? 0) * trekk) * flamme * Math.min(1, e.opening / 3) + 0.5 / dyp)) / (x.Vh * 1000) : 0;
   const luft = e.opening > 0 ? romluft(e.Tamb, e.P) : {};
   const gasser = new Set([...Object.keys(s.gas), ...b.map((q) => q.gass), ...Object.keys(luft)]);
   for (const g of gasser) {
@@ -1010,7 +1072,9 @@ function forbrenning(m: Mixture, x: Trinn): void {
     else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(i.s.navn)} brenner.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
   };
   const O2f = Math.min(1, Math.max(0, (xO2 - 0.13) / 0.08));
-  for (const q of m.harPolar || m.Vo > 0 ? damptrykk(m, s.T) : []) {
+  // En flamme som holdes borti, eller som alt brenner der, holder overflaten noen grader varmere enn væsken under.
+  const brennerDer = e.tent || Object.keys(s.mem).some((k) => k.startsWith('_brenner:'));
+  for (const q of m.harPolar || m.Vo > 0 ? damptrykk(m, s.T + (brennerDer ? 5 : 0)) : []) {
     if (!q.i.s.brenner) continue;
     const b = brensel(m, q.i); if (!b) continue;
     const fp = q.i.s.brenner.flammepunkt, LFL = fp === undefined ? b.LFL * e.P : psat(q.i.s, fp + 273.15) || b.LFL * e.P;
@@ -1037,12 +1101,28 @@ function forbrenning(m: Mixture, x: Trinn): void {
 /** Synketid i sekunder for partikler av ulik form i et vanlig begerglass. */
 const SYNK: Partial<Record<string, number>> = { bunnfall: 70, pulver: 12, belegg: 20, krystaller: 1.5 };
 
+/** Celler og andre korn som faller fra hverandre til en grøt når de blir våte. */
+const OPPSLEMMES = new Set(['gjaer']);
+/** Hvor kraftig boblene rører om: gasstrømmen i mL/s per cm² væskeoverflate (= cm/s), 0..0,6. */
+const boblerore = (m: Mixture, flate: number) => Math.min(0.6, m.rt.bobler / Math.max(0.5, flate));
+
 function svev(m: Mixture, x: Trinn): void {
   const vaatt = m.harPolar || m.Vo > 0;
+  if (m.harPolar) for (const l of [...m.state.solids]) if (OPPSLEMMES.has(l.sub) && l.form !== 'bunnfall') {
+    const dn = l.mol * (1 - Math.exp((-(0.1 + x.e.stir) * x.h) / 6)), i = m.db.info(l.sub), alt = l.mol - dn < 0.02 * l.mol || l.mol * i.M < 0.01;
+    const n = alt ? l.mol : dn;
+    l.area *= 1 - n / l.mol; l.mol -= n;
+    if (alt) m.state.solids.splice(m.state.solids.indexOf(l), 1);
+    m.leggFast({ sub: l.sub, mol: n, form: 'bunnfall', area: flate(i, 'bunnfall', n * i.M), susp: 1 });
+    m.rt.stille = false;
+  }
   for (const l of m.state.solids) {
     if (l.paa) { l.susp = 0; continue; }
     if (!vaatt) { l.susp = 0; continue; }
-    const t = SYNK[l.form] ?? 0.5, stir = x.e.stir + Math.min(0.4, m.rt.bobler / 40);
+    // Lette partikler (gjærceller) synker saktere enn mineralkorn.
+    // Synketida går som 1/d², så et finere bunnfall enn vanlig (kobber(I)oksid, svovel) blir hengende lenge.
+    const st = m.db.info(l.sub).s, fin = l.form === 'bunnfall' ? ((st.flate?.bunnfall ?? 1e4) / 1e4) ** 2 : 1;
+    const t = (SYNK[l.form] ?? 0.5) * fin * Math.max(1, 0.3 / Math.max(0.05, (st.tetthet ?? 2.2) - 1)), stir = x.e.stir + Math.max(Math.min(0.4, m.rt.bobler / 40), boblerore(m, x.e.surface));
     const mal = l.form === 'bunnfall' ? Math.min(1, 2.5 * stir) : l.form === 'pulver' ? Math.min(0.95, 1.6 * stir) : l.form === 'krystaller' ? Math.min(0.7, stir * stir) : 0;
     const k = mal > l.susp ? 1.5 * Math.max(stir, 0.1) : 1 / t;
     l.susp += (mal - l.susp) * (1 - Math.exp(-k * x.h));
@@ -1145,7 +1225,7 @@ function kompleksHendelser(m: Mixture): void {
 function fargeHendelse(m: Mixture, dt: number): void {
   // Så lenge bunnfall svever i væsken, er det det man ser. Løsningens egen farge meldes når det har klarnet.
   let grums = 0; for (const l of m.state.solids) if (l.susp > 0 && !l.smeltet) grums += l.area * l.susp;
-  if (0.15 * grums > 2 * (m.Vp + m.Vo) * 1000) return;
+  if (0.15 * grums > (m.Vp + m.Vo) * 1000) return;
   const f = m.rt.farge, c = transmittedRGB(absorbans(m, 'polar'), 5);
   const avst = (a: RGB, b: RGB) => { let d = 0; for (let k = 0; k < 3; k++) d += (Math.cbrt(a[k]) - Math.cbrt(b[k])) ** 2; return Math.sqrt(d); };
   if (!f.siste) { f.siste = c; f.ny = c; return; }

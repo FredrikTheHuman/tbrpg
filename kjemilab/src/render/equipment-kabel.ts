@@ -5,18 +5,22 @@
  *   scene.add(k.object);   k.update();   // hver gang ankerne kan ha flyttet seg
  *
  * Formen kommer fra en liten tausimulering (tyngde, lengde, bøyestivhet, benken som gulv) som bare kjører når endene har flyttet
- * seg. Ledningen får bananplugg der ankeret sitter på et instrument, ellers krokodilleklemme. Slangen træs på stussen.
+ * seg. Ledningen får sikkerhetsplugg der ankeret sitter på et instrument, stablebar plugg i polskruene på strømlæresoklene (flere i
+ * samme skrue stables) og ellers krokodilleklemme. Slangen træs på stussen.
  */
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type Material } from 'three';
+import { ANCHORS, ANCHOR_DIRS, MODELL_INFO } from '../lab/anchors.ts';
 import type { UtstyrInstans, UtstyrKatalog } from './equipment.ts';
 import { utstyrsglass } from './equipment-glass.ts';
 
 export type KabelType = 'ledning' | 'slange' | 'saltbro' | 'sensor';
 export type Ende = Vector3 | Object3D;
 export interface Kabelvalg {
-  farge?: number | string; /** Benkehøyde, m. */ benk?: number; /** Retning ut fra enden når den er gitt som punkt. */ retnA?: Vector3; retnB?: Vector3;
-  endeA?: 'banan' | 'krokodille' | 'ingen'; endeB?: 'banan' | 'krokodille' | 'ingen';
+  farge?: number | string; /** Høyden på det ledningen ligger på, m. Kan være en funksjon av plassen, se kabelgulv(). */ benk?: number | Gulv; /** Retning ut fra enden når den er gitt som punkt. */ retnA?: Vector3; retnB?: Vector3;
+  endeA?: Endetype; endeB?: Endetype;
 }
+export type Gulv = (x: number, z: number) => number;
+export type Endetype = 'banan' | 'stabelplugg' | 'krokodille' | 'ingen';
 export interface Kabel { readonly object: Group; update(a?: Ende, b?: Ende): void; settFarge(f: number | string): void; dispose(): void }
 
 const DATA: Record<KabelType, { r: number; ru: number; farge: number; stiv: number }> = {
@@ -27,14 +31,37 @@ const N = 30, M = 12, UT = 5;  // simulerte ledd, sider, kurvepunkter per ledd
 let katalog: UtstyrKatalog | null = null;
 export const settKabelkatalog = (k: UtstyrKatalog): void => { katalog = k; };
 
-const Y = new Vector3(0, 1, 0), q0 = new Quaternion();
+const Y = new Vector3(0, 1, 0), q0 = new Quaternion(), bm = new Matrix4();
 interface Feste { p: Vector3; d: Vector3 }
 function feste(e: Ende, retn: Vector3 | undefined, ut: Feste): void {
   if (e instanceof Vector3) { ut.p.copy(e); ut.d.copy(retn ?? Y).normalize(); return; }
   e.updateWorldMatrix(true, false); ut.p.setFromMatrixPosition(e.matrixWorld); ut.d.copy(retn ?? Y); if (!retn) ut.d.transformDirection(e.matrixWorld);
 }
-/** Instrumentene har bøssinger; alt annet får klemme. */
-const standardende = (e: Ende): 'banan' | 'krokodille' => (e instanceof Object3D && /^(multimeter|stromforsyning)\./.test(String(e.userData.name ?? e.name)) ? 'banan' : 'krokodille');
+/** Instrumentene har bøssinger, soklene har polskruer med 4 mm hull i toppen, og alt annet får klemme. */
+const POL = /\.(pluss|minus|a|b|loper|felles)$/;
+function standardende(e: Ende): Endetype {
+  if (!(e instanceof Object3D)) return 'krokodille'; const n = String(e.userData.name ?? e.name), [m] = n.split('.');
+  return /^(multimeter|stromforsyning)$/.test(m) ? 'banan' : MODELL_INFO[m]?.fil && POL.test(n) && !/^(frukt|elektrodeholder)$/.test(m) ? 'stabelplugg' : 'krokodille';
+}
+/** Ledningen ligger oppå sokkelen den er koblet til, ikke gjennom den. */
+const SOKKEL = 0.0155, STATIVFOT = 0.0155, inv = new Matrix4();
+type Innenfor = (x: number, z: number) => boolean;
+function fotavtrykk(modell: string, w: Matrix4): Innenfor {
+  const I = MODELL_INFO[modell], m = inv.copy(w).invert().elements, [a, c, d, f, g, h] = [m[0], m[8], m[12], m[2], m[10], m[14]], k = 0.002;
+  return (X, Z) => { const x = a * X + c * Z + d, z = f * X + g * Z + h; return x > I.min[0] - k && x < I.max[0] + k && z > I.min[2] - k && z < I.max[2] + k; };
+}
+const harSokkel = (modell: string): boolean => { const I = MODELL_INFO[modell]; return !!I?.fil && !I.ligger && !/^(frukt|elektrodeholder|propell|binders|kompass)$/.test(modell); };
+function sokkel(e: Ende): Innenfor | null {
+  if (!(e instanceof Object3D) || !e.parent) return null; const m = String(e.userData.name ?? e.name).split('.')[0]; return harSokkel(m) ? fotavtrykk(m, e.parent.matrixWorld) : null;
+}
+/** Gulv for ledninger på en benk med stativ og sokler: bruk som `benk` i makeCable, så ledningen legger seg over fotplata. Lag den på nytt når noe flyttes. */
+export function kabelgulv(ting: readonly { modell: string; object: Object3D }[], benk = 0): Gulv {
+  const L = ting.filter((t) => t.modell === 'stativ' || harSokkel(t.modell)).map((t) => { t.object.updateWorldMatrix(true, false); return [fotavtrykk(t.modell, t.object.matrixWorld), t.object.matrixWorld.elements[13] + (t.modell === 'stativ' ? STATIVFOT : SOKKEL)] as const; });
+  return (x, z) => { let y = benk; for (const [i, h] of L) if (h > y && i(x, z)) y = h; return y; };
+}
+/** Pluggene som sitter i hver polskrue nå, nederst først. Neste plugg går ned i den forrige. */
+const stabler = new WeakMap<Object3D, (object | null)[]>();
+const STABEL = 0.0208;
 
 /** Parametrisk rør som bygges om på stedet. */
 class Ror {
@@ -55,16 +82,16 @@ class Ror {
 }
 
 /** Trekker tauet på plass. x er punktene, endene (to og to) er låst langs stussenes retning. */
-function slapp(x: Vector3[], a: Feste, b: Feste, L: number, r: number, stiv: number, gulv: number, runder: number, fra: Vector3[]): void {
-  const n = x.length, l = L / (n - 1), d = new Vector3(), g = 0.0009;
+function slapp(x: Vector3[], a: Feste, b: Feste, L: number, r: number, stiv: number, gulv: (p: Vector3) => number, runder: number, fra: Vector3[]): void {
+  const n = x.length, l = L / (n - 1), d = new Vector3(), g = 0.0009, glatting = Math.max(1, Math.min(9, Math.round(((0.0065 + r * 2.2) / l) ** 2))); // samme minste bøyeradius uansett hvor lang ledningen er
   for (let k = 0; k < runder; k++) {
     for (let i = 2; i < n - 2; i++) { d.copy(x[i]).sub(fra[i]).multiplyScalar(0.94); fra[i].copy(x[i]); x[i].add(d); x[i].y -= g; }
     for (let q = 0; q < 14; q++) {
       x[0].copy(a.p); x[1].copy(a.p).addScaledVector(a.d, l); x[n - 1].copy(b.p); x[n - 2].copy(b.p).addScaledVector(b.d, l);
       for (let i = 0; i < n - 1; i++) { d.copy(x[i + 1]).sub(x[i]); const len = d.length() || 1e-9, f = (len - l) / len / 2; x[i].addScaledVector(d, f); x[i + 1].addScaledVector(d, -f); }
-      for (let i = 1; i < n - 1; i++) { d.copy(x[i - 1]).add(x[i + 1]).multiplyScalar(0.5).sub(x[i]); x[i].addScaledVector(d, stiv * 0.3); x[i - 1].addScaledVector(d, -stiv * 0.15); x[i + 1].addScaledVector(d, -stiv * 0.15); }
-      if (stiv > 0.6) for (let i = 3; i < n - 3; i++) { d.copy(x[i - 3]).add(x[i + 3]).multiplyScalar(0.5).sub(x[i]); x[i].addScaledVector(d, 0.12); x[i - 3].addScaledVector(d, -0.06); x[i + 3].addScaledVector(d, -0.06); }
-      for (let i = 0; i < n; i++) if (x[i].y < gulv + r) { x[i].y = gulv + r; fra[i].x += (x[i].x - fra[i].x) * 0.5; fra[i].z += (x[i].z - fra[i].z) * 0.5; }
+      for (let w = 0; w < glatting; w++) for (let i = 1; i < n - 1; i++) { d.copy(x[i - 1]).add(x[i + 1]).multiplyScalar(0.5).sub(x[i]); x[i].addScaledVector(d, stiv * 0.3); x[i - 1].addScaledVector(d, -stiv * 0.15); x[i + 1].addScaledVector(d, -stiv * 0.15); }
+
+      for (let i = 0; i < n; i++) { const y = gulv(x[i]) + r; if (x[i].y >= y) continue; x[i].y = y; fra[i].x += (x[i].x - fra[i].x) * 0.5; fra[i].z += (x[i].z - fra[i].z) * 0.5; }
     }
   }
   x[0].copy(a.p); x[n - 1].copy(b.p);
@@ -86,18 +113,33 @@ export function makeCable(a: Ende, b: Ende, slakk = 0.25, type: KabelType = 'led
   const m = new Mesh(ror.geo, mat); m.castShadow = !bro; m.receiveShadow = !bro; m.name = 'kabel'; g.add(m); g.name = 'kabel:' + type; g.userData.kabel = type;
   const indre = bro ? new Ror(n, 0.0039) : null; let gele: MeshStandardMaterial | null = null;
   if (indre) { gele = new MeshStandardMaterial({ color: 0xdfe4e2, roughness: 0.3, transparent: true, opacity: 0.6, depthWrite: false }); const q = new Mesh(indre.geo, gele); q.renderOrder = 1; m.renderOrder = 2; g.add(q); }
-  const fA: Feste = { p: new Vector3(), d: new Vector3() }, fB: Feste = { p: new Vector3(), d: new Vector3() }, ender: (UtstyrInstans | null)[] = [null, null], isol: Material[] = [];
+  const fA: Feste = { p: new Vector3(), d: new Vector3() }, fB: Feste = { p: new Vector3(), d: new Vector3() }, ender: (UtstyrInstans | null)[] = [null, null], isol: Material[] = []; let farge: number | string = v.farge ?? D.farge;
   const lagEnde = (e: Ende, onske: Kabelvalg['endeA']): UtstyrInstans | null => {
     const t = type !== 'ledning' ? 'ingen' : onske ?? standardende(e); if (t === 'ingen' || !katalog?.har(t)) return null;
-    const i = katalog.make(t); i.object.traverse((o) => { if (o instanceof Mesh && (o.material as Material).name === 'isolasjon') { const k = (o.material as MeshStandardMaterial).clone(); k.onBeforeCompile = (o.material as Material).onBeforeCompile; k.customProgramCacheKey = (o.material as Material).customProgramCacheKey; k.color.set(v.farge ?? D.farge); o.material = k; isol.push(k); } });
+    const i = katalog.make(t); i.naarKlar(() => i.object.traverse((o) => { if (o instanceof Mesh && (o.material as Material).name === 'isolasjon') { const k = (o.material as MeshStandardMaterial).clone(); k.onBeforeCompile = (o.material as Material).onBeforeCompile; k.customProgramCacheKey = (o.material as Material).customProgramCacheKey; k.color.set(farge); o.material = k; isol.push(k); } }));
     g.add(i.object); return i;
   };
   let eA = a, eB = b; ender[0] = lagEnde(a, v.endeA); ender[1] = lagEnde(b, v.endeB);
   const x = Array.from({ length: N }, () => new Vector3()), fra = Array.from({ length: N }, () => new Vector3()), sist = [new Vector3(NaN), new Vector3(NaN), new Vector3(), new Vector3()];
+  /** Plassen i stabelen på en polskrue. Flyttes ledningen, slipper den den gamle plassen. */
+  const plass: [Object3D | null, Object3D | null] = [null, null], merke = [{}, {}];
+  const nivaa = (nr: 0 | 1, e: Ende | null): number => {
+    const ny = e instanceof Object3D ? e : null; if (plass[nr] && plass[nr] !== ny) { const l = stabler.get(plass[nr]!)!; l[l.indexOf(merke[nr])] = null; plass[nr] = null; }
+    if (!ny) return 0; let l = stabler.get(ny); if (!l) stabler.set(ny, (l = [])); if (!plass[nr]) { const q = l.indexOf(null); if (q < 0) l.push(merke[nr]); else l[q] = merke[nr]; plass[nr] = ny; } return l.indexOf(merke[nr]);
+  };
   /** Plasserer pluggen eller klemmen og flytter ledningsfestet til enden av den. */
-  const monter = (i: UtstyrInstans | null, f: Feste, annen: Vector3, e: Ende): void => {
-    if (!i) return;
+  const monter = (nr: 0 | 1, f: Feste, annen: Vector3, e: Ende): void => {
+    const i = ender[nr]; if (!i) return;
+    if (i.modell === 'stabelplugg') { // ledningen går ut til siden, mot den andre enden
+      const n = nivaa(nr, e), ut = annen.clone().sub(f.p); ut.addScaledVector(f.d, -ut.dot(f.d)); if (ut.lengthSq() < 1e-8) ut.set(1, 0, 0).addScaledVector(f.d, -f.d.x); ut.normalize().applyAxisAngle(f.d, n * 0.7);
+      i.object.quaternion.setFromRotationMatrix(bm.makeBasis(ut, f.d, new Vector3().crossVectors(ut, f.d))); i.object.position.copy(f.p).addScaledVector(f.d, n * STABEL);
+      f.p.set(...ANCHORS.stabelplugg.kabel).applyQuaternion(i.object.quaternion).add(i.object.position); f.d.set(...ANCHOR_DIRS.stabelplugg.kabel).applyQuaternion(i.object.quaternion); return;
+    }
     if (i.modell === 'banan') { i.object.position.copy(f.p); i.object.quaternion.copy(q0.setFromUnitVectors(Y, f.d)); f.p.addScaledVector(f.d, 0.04); return; }
+    if (e instanceof Object3D && e.userData.anker === 'klemme') { // elektroden: ovenfra, kjevene på hver sin side av plata
+      const ut = annen.clone().sub(f.p); ut.addScaledVector(f.d, -ut.dot(f.d)).normalize(); const r = f.d.clone().addScaledVector(ut, 0.3).normalize(), z = new Vector3().setFromMatrixColumn(e.matrixWorld, 2); z.addScaledVector(r, -z.dot(r)).normalize();
+      const y = r.clone().negate(); i.object.quaternion.setFromRotationMatrix(bm.makeBasis(z, y, new Vector3().crossVectors(z, y))); i.object.position.copy(f.p).addScaledVector(r, 0.038); f.p.addScaledVector(r, 0.044); f.d.copy(r); return;
+    }
     // Klemma griper fra siden: ut fra midten av tingen den sitter på, og ellers mot den andre enden.
     const r = annen.clone().sub(f.p); r.addScaledVector(f.d, -r.dot(f.d)).normalize();
     if (e instanceof Object3D && e.parent) { const u = f.p.clone().sub(new Vector3().setFromMatrixPosition(e.parent.matrixWorld)); u.addScaledVector(f.d, -u.dot(f.d)); if (u.length() > 0.008) r.multiplyScalar(0.45).add(u.normalize()); }
@@ -117,18 +159,44 @@ export function makeCable(a: Ende, b: Ende, slakk = 0.25, type: KabelType = 'led
         P.forEach((p, i) => { const w = (i / (n - 1)) * s[s.length - 1]; while (j < s.length - 1 && s[j] < w) j++; p.copy(pts[j - 1]).lerp(pts[j], Math.min(1, (w - s[j - 1]) / Math.max(1e-9, s[j] - s[j - 1]))); });
         ror.bygg(P); indre!.bygg(P); return;
       }
-      const pA = fA.p.clone(); monter(ender[0], fA, fB.p, eA); monter(ender[1], fB, pA, eB);
+      const pA = fA.p.clone(); monter(0, fA, fB.p, eA); monter(1, fB, pA, eB);
       if (type === 'slange') { fA.p.addScaledVector(fA.d, -0.012); fB.p.addScaledVector(fB.d, -0.012); }
-      const rett = fA.p.distanceTo(fB.p), L = Math.max(rett * (1 + slakk), rett + 0.06), gulv = v.benk ?? 0;
+      const rett = fA.p.distanceTo(fB.p), L = Math.max(rett * (1 + slakk), rett + 0.06, type === 'ledning' ? 0.15 : 0), B = v.benk ?? 0, benk = typeof B === 'number' ? () => B : B, sokler = [sokkel(eA), sokkel(eB)].filter((q) => !!q), gulv = (p: Vector3) => { for (const q of sokler) if (q!(p.x, p.z)) return Math.max(SOKKEL + benk(1e3, 1e3), benk(p.x, p.z)); return benk(p.x, p.z); };
       if (ny || x[0].distanceTo(fA.p) + x[N - 1].distanceTo(fB.p) > 0.15) { // ny start: bue ut fra festene, litt til siden så den ikke ligger rett
         const side = new Vector3().crossVectors(fB.p.clone().sub(fA.p), Y).normalize().multiplyScalar(Math.min(0.06, L * 0.09));
-        x.forEach((p, i) => { const t = i / (N - 1), w = 4 * t * (1 - t); p.copy(fA.p).lerp(fB.p, t).addScaledVector(fA.d, 0.05 * w * (1 - t)).addScaledVector(fB.d, 0.05 * w * t).addScaledVector(side, w * Math.sin(t * 5)); p.y = Math.max(gulv + D.r, p.y); fra[i].copy(p); });
+        x.forEach((p, i) => { const t = i / (N - 1), w = 4 * t * (1 - t); p.copy(fA.p).lerp(fB.p, t).addScaledVector(fA.d, 0.05 * w * (1 - t)).addScaledVector(fB.d, 0.05 * w * t).addScaledVector(side, w * Math.sin(t * 5)); p.y = Math.max(gulv(p) + D.r, p.y); fra[i].copy(p); });
         slapp(x, fA, fB, L, D.r, D.stiv, gulv, 90, fra);
       } else slapp(x, fA, fB, L, D.r, D.stiv, gulv, 8, fra);
       glatt(x, P); ror.bygg(P);
     },
-    settFarge(f) { if (!bro) mat.color.set(f); for (const i of isol) (i as MeshStandardMaterial).color.set(f); },
-    dispose() { ror.geo.dispose(); indre?.geo.dispose(); mat.dispose(); gele?.dispose(); isol.forEach((i) => i.dispose()); ender.forEach((e) => e?.dispose()); g.removeFromParent(); },
+    settFarge(f) { farge = f; if (!bro) mat.color.set(f); for (const i of isol) (i as MeshStandardMaterial).color.set(f); },
+    dispose() { nivaa(0, null); nivaa(1, null); ror.geo.dispose(); indre?.geo.dispose(); mat.dispose(); gele?.dispose(); isol.forEach((i) => i.dispose()); ender.forEach((e) => e?.dispose()); g.removeFromParent(); },
   };
   k.update(); return k;
+}
+
+export interface Krok { readonly object: Group; /** Den blanke enden utenfor glasset, der krokodilleklemma sitter. */ readonly klemme: Object3D; update(punkter: readonly (Vector3 | readonly number[])[]): void; dispose(): void }
+/**
+ * Den isolerte bøylen til en elektrode som står opp ned i et oppsamlingsrør: fra foten, langs bunnen, opp langs veggen og over
+ * kanten. punkter = krokbane(w, id) fra lab/circuits.ts, i verdensmeter. Hjørnene rundes, og de siste 12 mm er blank tråd.
+ */
+export function makeKrok(punkter: readonly (Vector3 | readonly number[])[], farge: number | string = 0x1b1c1e): Krok {
+  const g = new Group(), n = 90, blank = 0.012, iso = new Ror(n, 0.0019), traad = new Ror(12, 0.0008), P = Array.from({ length: n }, () => new Vector3()), Q = Array.from({ length: 12 }, () => new Vector3());
+  const mi = new MeshStandardMaterial({ color: new Color(farge), roughness: 0.42 }), mt = new MeshStandardMaterial({ color: new Color(0.72, 0.68, 0.62), roughness: 0.28, metalness: 1 }), a = new Mesh(iso.geo, mi), b = new Mesh(traad.geo, mt), klemme = new Object3D();
+  mi.name = 'krok:isolasjon'; mt.name = 'krok:traad'; for (const m of [a, b]) { m.castShadow = m.receiveShadow = true; g.add(m); } g.name = 'krok'; klemme.name = 'krok.klemme'; klemme.userData.anker = 'krok'; g.add(klemme); let sist = '';
+  const k: Krok = {
+    object: g, klemme,
+    update(pts) {
+      const V = pts.map((p) => (p instanceof Vector3 ? p.clone() : new Vector3(p[0], p[1], p[2]))), sig = V.map((p) => p.toArray().map((x) => x.toFixed(4)).join()).join(';'); if (V.length < 2 || sig === sist) return; sist = sig;
+      const linje: Vector3[] = [V[0]]; for (let i = 1; i < V.length - 1; i++) { // kvadratisk runding i hvert hjørne
+        const u = V[i - 1].clone().sub(V[i]), w = V[i + 1].clone().sub(V[i]), r = Math.min(0.008, u.length() * 0.48, w.length() * 0.48); u.setLength(r).add(V[i]); w.setLength(r).add(V[i]);
+        for (let j = 0; j <= 8; j++) { const t = j / 8; linje.push(u.clone().multiplyScalar((1 - t) ** 2).addScaledVector(V[i], 2 * t * (1 - t)).addScaledVector(w, t * t)); }
+      } linje.push(V[V.length - 1]);
+      const s = [0]; for (let i = 1; i < linje.length; i++) s.push(s[i - 1] + linje[i].distanceTo(linje[i - 1])); const L = s[s.length - 1];
+      const ved = (x: number, ut: Vector3) => { let j = 1; while (j < s.length - 1 && s[j] < x) j++; ut.copy(linje[j - 1]).lerp(linje[j], Math.min(1, (x - s[j - 1]) / Math.max(1e-9, s[j] - s[j - 1]))); };
+      P.forEach((p, i) => ved((i / (n - 1)) * (L - blank), p)); Q.forEach((p, i) => ved(L - blank - 0.002 + (i / 11) * (blank + 0.002), p)); iso.bygg(P); traad.bygg(Q); ved(L - 0.006, klemme.position);
+    },
+    dispose() { iso.geo.dispose(); traad.geo.dispose(); mi.dispose(); mt.dispose(); g.removeFromParent(); },
+  };
+  k.update(punkter); return k;
 }

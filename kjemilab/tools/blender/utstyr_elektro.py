@@ -56,17 +56,28 @@ def stromforsyning():
 
 
 def elektrode():
-    """Strimmel 100×15×1, stang Ø6 (karbon) og folie på tråd (platina). Bare én vises, etter state.sub."""
-    m = Modell('elektrode', benk=False, ligger=True)
-    nd = m.node('strimmel'); n = 26; ys = np.linspace(0, 100, n); R = []
-    for y in ys:  # litt bøyd og bulkete, som klippet av plate
-        dz = 0.35 * math.sin(y / 19) + 0.2 * math.sin(y / 7.3 + 1); w = 7.5
-        q = rundet([(w, 0.5, 0.18, 1), (-w, 0.5, 0.18, 1), (-w, -0.5, 0.18, 1), (w, -0.5, 0.18, 1)], True); R.append(np.stack([q[:, 0], np.full(len(q), y), q[:, 1] + dz], 1))
-    m.legg(loft(R, True, True, 'boks:y', ao_bunn=1), 'el', nd)
-    nd = m.node('stang'); m.legg(dreie([(0, 0), (3, 0, 0.6), (3, 100, 0.6), (0, 100)], 24), 'el', nd)
-    nd = m.node('folie'); m.legg(boks(10, 26, 0.35, 0.12, 0.05, 1, 1, y=0), 'el', nd); m.legg(ror([(0, 24, 0.4), (0, 60, 0.2), (0, 100, 0)], 0.5, 8), 'el', nd)
-    m.legg(dreie([(0, 34), (2.4, 34.4, 1), (2.4, 90, 1), (0, 90.4)], 16), 'glass', nd)
-    m.anker('bunn', 0, 0, 0, (0, -1, 0)); m.anker('klemme', 0, 94, 0)
+    """Elektrodeformene, én node hver: bare én vises, etter storrelse og sub. 120 mm lange, så det er plass til stativklemme
+    (rundt y = 93) og krokodilleklemme over den. `fot` er isolasjonen når elektroden står opp ned i et oppsamlingsrør."""
+    m = Modell('elektrode', benk=False, ligger=True); L = 120.0
+    def bulk(W, n, t=0.5):  # litt bøyd og bulkete, som klippet av plate
+        R = []
+        for y in np.linspace(0, L, n):
+            dz = 0.35 * math.sin(y / 19) + 0.2 * math.sin(y / 7.3 + 1)
+            q = rundet([(W, t, 0.18, 1), (-W, t, 0.18, 1), (-W, -t, 0.18, 1), (W, -t, 0.18, 1)], True); R.append(np.stack([q[:, 0], np.full(len(q), y), q[:, 1] + dz], 1))
+        return loft(R, True, True, 'boks:y', ao_bunn=1)
+    m.legg(bulk(7.5, 44), 'el', m.node('strimmel', bak='fri')); m.legg(bulk(20, 34), 'el', m.node('plate', bak='fri'))
+    nd = m.node('stang', bak='fri'); m.legg(dreie([(0, 0), (3, 0, 0.6), (3, L, 0.6), (0, L)], 24), 'el', nd)
+    nd = m.node('folie', bak='fri'); m.legg(boks(10, 26, 0.35, 0.12, 0.05, 1, 1, y=0), 'el', nd); P = np.stack([np.zeros(24), np.linspace(24, L, 24), np.linspace(0.4, 0, 24)], 1); m.legg(ror(P, 0.5, 8), 'el', nd)
+    m.legg(dreie([(0, 34), (2.4, 34.4, 1), (2.4, 78, 1), (0, 78.4)], 16), 'glass', nd)
+    # spiker: spissen ned, riller under hodet
+    nd = m.node('spiker', bak='fri'); P = [(0, 0), (0.35, 0.5), (2.0, 7.0, 1.0)]
+    for i in range(6):
+        P += [(2.0, L - 14 + i * 1.6), (1.86, L - 13.5 + i * 1.6), (1.86, L - 12.9 + i * 1.6)]
+    m.legg(dreie(P + [(2.0, L - 3.6), (2.3, L - 2.0, 0.6), (4.1, L - 1.2, 0.3), (4.1, L - 0.3, 0.3), (0, L)], 20), 'el', nd)
+    nd = m.node('blyant', bak='fri'); m.legg(dreie([(0, 0), (0.95, 0.1, 0.1), (1.0, L, 0.1), (0, L)], 14), 'el', nd)
+    P = np.array([(0.5 * math.sin(y / 17) - 0.3, y, 0.4 * math.sin(y / 23 + 1) - 0.3) for y in np.linspace(0, L, 44)]); m.legg(ror(P, 0.5, 9), 'el', m.node('trad', bak='fri'))
+    m.legg(dreie([(1.0, 82), (4.6, 82.4, 1), (5.4, 88, 2), (5.4, L - 0.5, 1.5), (0, L)], 24), 'isolasjon', m.node('fot', bak='fri'))
+    m.anker('bunn', 0, 0, 0, (0, -1, 0)); m.anker('klemme', 0, 114, 0)
     return m
 
 
@@ -110,6 +121,7 @@ def lyspaere():
         m.legg(dreie([(2.4, 6), (5.6, 6.2, 0.5), (5.6, 12, 0.6), (4.4, 13), (0, 13)], 60, mod=lambda t, r, y: np.where(r > 5.5, r - 0.45 * (np.cos(t * 18) > 0), r) * 1.0).flytt(s * 28, 14.4, 0), 'messing')
         m.legg(ror(bane([(s * 28, 15.2, -3), (s * 20, 15.0, -6, 4), (s * 11, 15.4, -2)]), 0.7, 7), 'kobber')
         m.anker(n, s * 28, 20, 0, (0, 1, 0))
+    p = Panel(m, (0, 8, 22), 90); p.folie('lyspaere_front', rekt(40, 7, 0.5, 1), y=0.03, h=0.02, b=0, mat='merke:lyspaere_front')
     m.anker('lys', 0, 43.2, 0)
     return m
 

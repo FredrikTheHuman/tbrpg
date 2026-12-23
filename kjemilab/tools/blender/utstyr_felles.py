@@ -550,11 +550,20 @@ def knott(r, h, riller=0, dyp=0.8, topp=1.4, konisk=0.94, n=None, skjort=0):
     return dreie(P[1:] if not skjort else P[1:], n, mod=mod)
 
 
+KOPIER = {}
+
+
 class Modell:
     def __init__(s, navn, benk=True, ligger=False):
         s.navn, s.benk, s.ligger = navn, benk, ligger
-        s.noder = {}; s.ankere = {}; s.folier = {}
+        s.noder = {}; s.ankere = {}; s.folier = {}; s.kopier = []
         s.node('kropp')
+
+    def kopi(s, nokkel, lag, pos, node='kropp'):
+        """Del som går igjen i mange modeller (polskrue, loddestift). Lagres én gang i GLB-en og flettes inn i `node` når den lastes."""
+        if nokkel not in KOPIER:
+            KOPIER[nokkel] = Modell(nokkel); lag(KOPIER[nokkel])
+        s.kopier.append((nokkel, A(*pos), node))
 
     def node(s, navn, pivot=(0, 0, 0), akse=None, **ekstra):
         s.noder[navn] = dict(pivot=A(*pivot), akse=akse, deler=[], ekstra=ekstra); return navn
