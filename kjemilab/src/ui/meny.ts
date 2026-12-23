@@ -77,7 +77,10 @@ export function omvisning(rot: HTMLElement): void {
   rot.querySelector('.omvisning')?.remove();
   let i = 0;
   const for_ = document.activeElement as HTMLElement | null, boks = h('div.omvisning', { role: 'dialog', 'aria-label': 'Omvisning' });
-  const slutt = () => { boks.remove(); rot.querySelector('.omvist')?.classList.remove('omvist'); removeEventListener('resize', plass); lager.sett('omvist', true); for_?.focus?.({ preventScroll: true }); };
+  const slutt = () => { boks.remove(); rot.querySelector('.omvist')?.classList.remove('omvist'); removeEventListener('resize', plass); document.removeEventListener('click', andre, true); lager.sett('omvist', true); for_?.focus?.({ preventScroll: true }); };
+  // Den som går rett i gang med noe annet, trenger ikke omvisningen lenger.
+  const andre = (e: Event) => { const m = e.target as Element; const k = m.closest<HTMLElement>('button, canvas'); if (!boks.contains(m) && k) { slutt(); k.focus({ preventScroll: true }); } };
+  document.addEventListener('click', andre, true);
   const plass = () => {
     const m = rot.querySelector<HTMLElement>(PUNKTER[i].ved); if (!m) return;
     rot.querySelector('.omvist')?.classList.remove('omvist'); m.classList.add('omvist');
