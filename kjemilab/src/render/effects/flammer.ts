@@ -266,8 +266,10 @@ export class Lysflamme implements Effekt<LysParams> {
 // ================================================================ turbulent flamme (treflis, sprit i skål, stor brann)
 
 const TURB = /* glsl */ `
-uniform float uH,uR,uTenn,uSot,uFart,uDybdeS; uniform vec2 uVind; uniform vec3 uTone,uBlaaF; uniform float uBlaa,uStyrke,uEgen;
+uniform float uH,uR,uTenn,uSot,uFart,uDybdeS; uniform vec2 uVind,uKant; uniform vec3 uTone,uBlaaF; uniform float uBlaa,uStyrke,uEgen;
 vec4 volum(vec3 ro, vec3 rd, float t0, float t1, float j){
+  /* i en tett skål ses bare det av flammen som ikke er bak veggen: over kanten, eller inn gjennom åpningen */
+  if(uKant.y>0.){ float tk=(uKant.x-ro.y)/(abs(rd.y)<1e-5?1e-5:rd.y); if(rd.y>0.) t0=max(t0,tk); else if(tk<=0.||length(ro.xz+rd.xz*tk)>uKant.y) t1=min(t1,tk); if(t1<=t0) discard; }
   /* regn i enheter av flammens radius */
   float S=1./uR; ro*=S; t0*=S; t1*=S;
   float H=uH*S*max(uTenn,.02), tid=uTid;
@@ -311,6 +313,7 @@ export interface TurbulentParams {
   /** Fargetone fra metallsalter, 'Sr' osv. Utelatt: vanlig flamme. */ farge: string | Rgb | undefined;
   /** Flammens egen farge i stedet for gulglød, f.eks. hvit metallflamme. */ tone?: Rgb;
   /** Brennende magnesium: så sterkt lys at flammen bare ses som hvitt. */ blender?: boolean;
+  /** Tett skål rundt foten av flammen: høyden til kanten over bunnen av flammen, og radien i åpningen. */ kant?: { y: number; r: number };
   vindX: number; vindZ: number;
 }
 
@@ -328,7 +331,7 @@ export class Turbulentflamme implements Effekt<TurbulentParams> {
     this.t = slump(fro)() * 40;
     this.vol = new Volum(TURB, {
       min: v3(-1, 0, -1), maks: v3(1, 1, 1), orden: FX_ORDEN.flamme, defines: { STEG: antallSteg(46) },
-      uniforms: { uH: { value: 0.05 }, uR: { value: 0.008 }, uTenn: { value: 0 }, uSot: { value: 1 }, uFart: { value: 1 }, uDybdeS: { value: 0.35 }, uVind: { value: new Vector2() }, uTone: { value: v3(1, 1, 1) }, uBlaaF: { value: v3(0.12, 0.25, 1) }, uBlaa: { value: 0.4 }, uStyrke: { value: 1 }, uEgen: { value: 0 } },
+      uniforms: { uH: { value: 0.05 }, uR: { value: 0.008 }, uTenn: { value: 0 }, uSot: { value: 1 }, uFart: { value: 1 }, uDybdeS: { value: 0.35 }, uVind: { value: new Vector2() }, uKant: { value: new Vector2() }, uTone: { value: v3(1, 1, 1) }, uBlaaF: { value: v3(0.12, 0.25, 1) }, uBlaa: { value: 0.4 }, uStyrke: { value: 1 }, uEgen: { value: 0 } },
     });
     this.object.add(this.vol, this.lys);
   }
@@ -342,7 +345,7 @@ export class Turbulentflamme implements Effekt<TurbulentParams> {
     const puls = 1 + 0.07 * Math.sin(this.t * 2 * Math.PI * Math.min(12, 1.5 / Math.sqrt(p.radius * 2))) + 0.06 * flakk(this.t);
     u.uTid.value = this.t; u.uTenn.value = this.tent * puls; u.uH.value = p.hoyde; u.uR.value = p.radius; u.uSot.value = p.sot;
     u.uFart.value = 0.35 + 1.6 * Math.sqrt(p.hoyde); u.uBlaa.value = 0.05 + 0.95 * (1 - p.sot);
-    u.uVind.value.set(p.vindX, p.vindZ);
+    u.uVind.value.set(p.vindX, p.vindZ); u.uKant.value.set(p.kant?.y ?? 0, p.kant?.r ?? 0);
     const tone = u.uTone.value as Vector3, bl = u.uBlaaF.value as Vector3;
     if (p.farge) { rgb(p.farge, bl); tone.set(bl.x * 1.0 + 0.04, bl.y * 1.9 + 0.03, bl.z * 3.2 + 0.02); bl.multiplyScalar(1.6); }
     else { tone.set(1, 1, 1); bl.set(0.12, 0.25, 1); }

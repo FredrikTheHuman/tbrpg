@@ -3,15 +3,19 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, Perspe
 import { describe, expect, test } from 'vitest';
 import { finnForsok, FORSOK } from '../src/handbook/index.ts';
 import { Runner } from '../src/handbook/runner.ts';
-import { hvile, sokUtstyr, utstyr } from '../src/lab/catalog.ts';
+import { tolk } from '../src/chem/parse.ts';
+import { anker, hvile, sokUtstyr, utstyr } from '../src/lab/catalog.ts';
 import { spornavn, taFramMedStotte } from '../src/lab/placement.ts';
+import { kontaktnavn } from '../src/lab/strom-geometri.ts';
 import type { Action, Cond, ObjId } from '../src/lab/types.ts';
 import { World } from '../src/lab/world.ts';
 import { sjekksum } from '../src/render/scene/ro.ts';
-import { kanFylles } from '../src/ui/kontekst.ts';
+import { tolkKommando } from '../src/ui/kommandotolk.ts';
+import { arsakForst, delbart, kanFylles } from '../src/ui/kontekst.ts';
 import { stor } from '../src/ui/tekst.ts';
 import { fargekilde, hvorforFarge } from '../src/ui/utforsk.ts';
 import { lagLab, type Lab } from './lab-hjelp.ts';
+import { benk } from './ui-fraser-hjelp.ts';
 
 const vann = (mL: number) => [{ sub: 'H2O', mL }];
 const inn = (l: Lab, id: ObjId, i: ObjId, slot?: string) => l.gjor({ a: 'plasser', id, i, ...(slot && { slot }) });
@@ -59,6 +63,20 @@ describe('glass og stativ', () => {
     l.gjor({ a: 'titrer', byrette: 'b', til: { t: 'volum', obj: 'k', op: '>', mL: 30 } });
     l.gjor({ a: 'titrer', byrette: 'b', til: { t: 'farge', obj: 'k', hue: [95, 170], metningMin: 0.08 } });
     expect(l.w.journal.linjer.at(-1)!.tekst).toMatch(/etter (19,9\d|20,0\d) mL \(fra 0,00/);
+  });
+
+  test('sprøyteflaska peker mot glasset, uansett hvilken side den står på', () => {
+    for (const x of [-0.2, 0.2]) {
+      const l = lagLab(); l.ta('sproyteflaske', 'v', x); l.ta('erlenmeyerkolbe', 'k', 0); const a = l.w.do({ a: 'hell', fra: 'v', til: 'k', mL: 30 }); l.w.kjor(2);
+      const tut = l.w.verdenspunkt('v', anker('sproyteflaske', 'spiss')), v = l.w.worldPose('v').pos;
+      expect(a.data.fase).toBe('hell'); expect(Math.hypot(tut[0], tut[2])).toBeLessThan(0.01); expect(Math.sign(v[0])).toBe(Math.sign(x)); expect(v[1]).toBeGreaterThan(0);
+    }
+  });
+
+  test('pH-papiret tar av korken, og en brukt bit byttes ut', () => {
+    const l = lagLab(); l.ta('reagensflaske', 'cola', 0, 0, [{ sub: 'cola', mL: 200 }], { storrelse: '500' }); l.ta('begerglass', 'g', 0.2, 0, [{ sub: 'NaOH', M: 0.1, mL: 50 }]); l.ta('phpapir', 'p', -0.2);
+    expect(l.w.krev('cola').state.kork).toBe(true); l.gjor({ a: 'test', verktoy: 'p', i: 'cola' }); expect(l.w.krev('cola').state.kork).toBe(false); expect(l.w.krev('p').state.pH).toBeLessThan(4);
+    l.gjor({ a: 'test', verktoy: 'p', i: 'g' }); expect(l.w.krev('p').state.pH).toBeGreaterThan(11); expect(l.meldinger().join()).toMatch(/ny bit papir/);
   });
 
   test('pipetta fylles ikke ovenfra, og meldingen sier hva man gjør', () => {
@@ -125,6 +143,11 @@ describe('krets', () => {
     expect(krets([['bat', 'pluss', 'br', 'a'], ['br', 'b', 'pare', 'pluss'], ['pare', 'minus', 'bat', 'minus']]).w.test(ring)).toBe(true);
     expect(krets([['bat', 'minus', 'br', 'b'], ['pare', 'pluss', 'br', 'a'], ['bat', 'pluss', 'pare', 'minus']]).w.test(ring)).toBe(true);
   });
+  test('begge ledningene på samme kontakt gir beskjed', () => {
+    const l = lagLab(); l.ta('lyspaere', 'p'); l.ta('multimeter', 'mm'); const led = (kontaktFra: string, kontaktTil: string) => l.gjor({ a: 'koble', fra: 'mm', til: 'p', med: 'ledning', kontaktFra, kontaktTil });
+    led('pluss', 'pluss'); expect(l.meldinger().join()).not.toMatch(/samme kontakt/); led('minus', 'pluss'); expect(l.meldinger().join()).toMatch(/Begge ledningene fra multimeteret sitter på samme kontakt på lyspæra/);
+  });
+  test('ei pære har ikke pluss og minus', () => { const l = lagLab(); l.ta('lyspaere', 'p'); l.ta('batteri', 'b'); expect(kontaktnavn(l.w.krev('p'), 'pluss')).toBe('den ene siden'); expect(kontaktnavn(l.w.krev('b'), 'pluss')).toBe('pluss'); });
   test('lampa rett på batteriet er ikke det samme som en krets med bryter', () => {
     const l = krets([['bat', 'pluss', 'pare', 'pluss'], ['pare', 'minus', 'bat', 'minus']]); expect(l.w.test(ring)).toBe(false); expect(l.w.test({ t: 'ikke', av: ring })).toBe(true);
   });
@@ -137,6 +160,16 @@ describe('håndboka', () => {
     const gaa = () => { for (let i = 0; i < 40; i++) r.kjor(0.1, { fart: 1 }); };
     w.do({ a: 'tilsett', til: 'g', hva: { sub: 'H2O', mL: 10 } }, { straks: true }); gaa(); expect(sagt).not.toContain('Det er for mye.');
     w.do({ a: 'tilsett', til: 'g', hva: { sub: 'H2O', mL: 30 } }, { straks: true }); gaa(); gaa(); expect(sagt.filter((t) => t === 'Det er for mye.')).toHaveLength(1);
+  });
+  test('første krets: hint når bryteren er hoppet over', () => {
+    const w = new World(), r = new Runner(w), sagt: string[] = []; w.on((e) => { if (e.type === 'melding') sagt.push(e.tekst); }); r.start(finnForsok('enkel-krets')!, 'veiledet');
+    for (const k of ['pluss', 'minus']) w.do({ a: 'koble', fra: 'batteri', til: 'pare', med: 'ledning', kontaktFra: k, kontaktTil: k }, { straks: true });
+    for (let i = 0; i < 40; i++) r.kjor(0.1, { fart: 1 });
+    expect(sagt.join()).toMatch(/bryteren styrer ingenting/); expect(r.utfort[0]).toBe(false);
+  });
+  test('magnesiumet ligger klart på benken i hydrogenforsøket', () => {
+    const f = finnForsok('pavisning-hydrogen')!, w = new World(); for (const a of f.oppsett) w.do(a, { straks: true });
+    expect([...w.objects.values()].some((o) => o.mix?.state.solids.some((s) => s.sub === 'Mg'))).toBe(true); expect(f.steg.some((s) => s.tekst.includes('0,080 g'))).toBe(true);
   });
   test('glassene med det ukjente finnes i oppsettet', () => {
     const med = FORSOK.filter((f) => f.ukjent); expect(med.length).toBeGreaterThan(8);
@@ -159,6 +192,17 @@ describe('grensesnittet', () => {
     expect(w.journal.linjer.filter((l) => l.tekst === 'Trykket stiger.')).toHaveLength(1); expect(w.journal.linjer.find((l) => l.tekst === 'Trykket stiger.')!.antall).toBe(5);
   });
   test('0,1 M HCl kalles saltsyre i journalen', () => { const l = lagLab(); l.ta('begerglass', 'g', 0); l.gjor({ a: 'tilsett', til: 'g', hva: { sub: 'HCl', M: 0.1, mL: 10 } }); expect(l.w.journal.linjer.at(-1)!.tekst).toMatch(/saltsyre/); });
+  test('skrivefeltet skjønner vanlige setninger om lampe og magnesium', () => {
+    const les = (t: string) => { const b = benk([]), c = tolkKommando(t, b.k()); return c.slag === 'ukjent' ? c.feil : 'handlinger' in c ? c.handlinger.map((a) => `${a.a} ${'type' in a ? a.type : ''}`.trim()) : []; };
+    for (const t of ['få en lampe til å lyse', 'lag en strømkrets med batteri og lampe']) expect(les(t), t).toEqual(['ta-fram batteri', 'ta-fram lyspaere', 'koble', 'koble']);
+    for (const t of ['brenn magnesiumbånd med brenner', 'hold magnesiumbåndet i flammen']) expect(les(t), t).toEqual(['ta-fram bunsenbrenner', 'tenn', 'ta-fram digeltang', 'tilsett', 'test']);
+  });
+  test('melis er et pulver', () => { expect(tolk('3 ts melis').reagens).toMatchObject({ sub: 'sakkarose', form: 'pulver' }); });
+  test('det som løser seg, står under det som reagerer', () => {
+    const p = (id: string, kind: string, sist: number) => ({ ev: { id, kind, tekst: '' } as never, forst: 0, sist, ganger: 1 });
+    expect(arsakForst([p('stivelse', 'opplosning', 9), p('co2', 'gass', 5)]).map((x) => x.ev.id)).toEqual(['co2', 'stivelse']);
+  });
+  test('lange stoffnavn deles mellom leddene', () => { expect(delbart('ammoniumhydrogenkarbonat').split('\u00ad')).toEqual(['ammonium', 'hydrogen', 'karbonat']); });
   test('rødvin får ikke fargen sin fra rødkål', () => {
     const l = lagLab(); l.ta('begerglass', 'g', 0, 0, [{ sub: 'rodvin', mL: 50 }]); const a = l.mix('g').analyse(), f = fargekilde(a, l.w.visuell('g'))!;
     expect(hvorforFarge(f, a)).not.toMatch(/rødkål|sukkerkulør/); expect(hvorforFarge(f, a)).toMatch(/antocyan/);

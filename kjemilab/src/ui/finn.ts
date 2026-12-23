@@ -63,6 +63,8 @@ export function elektrodenavn(o: Pick<LabObject, 'type' | 'storrelse' | 'state'>
   const s = STOFFNAVN[o.state.sub as string] ?? '', [a, b] = ({ spiker: ['spiker', 'spikeren'], galvanisert: ['galvanisert spiker', 'den galvaniserte spikeren'], blyant: ['blyantstift', 'blyantstiften'], plate: ['plate', 'plata'], trad: ['tråd', 'tråden'], nokkel: ['nøkkel', 'nøkkelen'] } as Record<string, [string, string]>)[o.storrelse ?? ''] ?? ['elektrode', 'elektroden'];
   return /^(?:spiker|galvanisert|blyant|nokkel)$/.test(o.storrelse ?? '') ? [stor(a), b] : [stor(s.toLowerCase() + a), s.toLowerCase() + b];
 }
+/** Navnet i et eksempel: «hell begerglasset i kolben», ikke «hell CuSO₄ i kolben», som ser ut som et stoff. */
+export const iEksempel = (o: LabObject, k: TolkKontekst): string => (o.etikett && !KORT.test(o.etikett) ? k.def(o)?.bestemt : undefined) ?? iSetning(o, k);
 /** «begerglasset», «beger 2» eller etiketten, slik det står inne i en setning. */
 export function iSetning(o: LabObject, k: TolkKontekst): string {
   const n = k.navn(o), d = k.def(o);

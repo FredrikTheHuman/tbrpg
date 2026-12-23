@@ -108,14 +108,15 @@ export class Kommandolinje {
     if (c.slag === 'apne') return `<p><b>${esc(c.tekst)}</b></p>`;
     if (c.slag === 'velg') return c.svar ? `<p><b>${esc(c.svar)}</b></p>` : `<p><b>Velg</b> ${esc(this.k.navn(c.objekt))}</p>`;
     if (c.slag === 'styring') return `<p><b>${STYRING[c.hva]}</b></p>`;
-    const til = c.mal ? `i ${esc(iSetning(c.mal, this.ktx()))}${c.malErValgt ? ' <small>(valgt)</small>' : ''}` : c.nyttMal ? `i et nytt glass (${esc(liten(c.nyttMal.def.navn))})` : 'i flaske på benken';
-    return (c.flere ?? [c.tolkning]).map((t) => this.lesTolkning(t, til)).join('') + (c.sa ? `<p><b>${esc(stor(c.sa.replace(/^og /, 'Så: ')))}</b></p>` : '');
+    const flere = c.flere ?? [c.tolkning], til = c.mal ? `i ${esc(iSetning(c.mal, this.ktx()))}${c.malErValgt ? ' <small>(valgt)</small>' : ''}` : c.nyttMal ? `i ${/^(?:kolbe|skål|digel|flaske|bøtte|trakt)$|(?:kolbe|skål|digel|flaske|trakt)$/i.test(c.nyttMal.def.navn) ? 'en ny' : 'et nytt'} ${esc(liten(c.nyttMal.def.navn))}` : 'i flaske på benken';
+    // Skal alt i samme glass, står glasset bare én gang
+    return flere.map((t) => this.lesTolkning(t, flere.length > 1 ? '' : til)).join('') + (flere.length > 1 ? `<p>Alt ${til}.</p>` : '') + (c.sa ? `<p><b>${esc(stor(c.sa.replace(/^og /, 'Så: ')))}</b></p>` : '');
   }
   private lesTolkning(t: Tolkning, til: string): string {
     const s = t.stoff, r = t.reagens;
     if (!r || !s) return `<p>${s ? `<b>${esc(stor(s.navn))}</b> ${formelHtml(s.formula)}. ` : ''}<span class="obs">${esc(t.feil ?? 'Hvor mye?')}</span></p>`;
     const tall = [t.mol != null ? `<i>n</i> = ${stoffmengde(t.mol)}` : '', t.gram != null && (r.g == null || r.pst != null) ? `<i>m</i> = ${masse(t.gram)}` : '', r.T != null ? grader(r.T, 0) : ''].filter(Boolean).join(', ');
-    return `<p class="kommando-les"><b>${esc(mengdeTekst(r))}</b>${r.M != null ? `<b>${kons(r.M)}</b>` : ''}<span class="kommando-stoff" style="--k:${klassefarge(s)}">${esc(stor(reagensNavn(s, { sub: s.id, M: r.M }).split(',')[0]))} ${formelHtml(s.formula)}</span><span>${til}</span></p>`
+    return `<p class="kommando-les"><b>${esc(mengdeTekst(r))}</b>${r.M != null ? `<b>${kons(r.M)}</b>` : ''}<span class="kommando-stoff" style="--k:${klassefarge(s)}">${esc(stor(reagensNavn(s, { sub: s.id, M: r.M }).split(', ')[0]))} ${formelHtml(s.formula)}</span><span>${til}</span></p>`
       + `<p class="dempet">${tall}${s.ghs.length ? `<span class="kommando-ghs">${s.ghs.slice(0, 4).map((g) => ghs(g, 20)).join('')}</span>` : ''}</p>${t.advarsel ? `<p class="obs">${esc(t.advarsel)}</p>` : ''}`;
   }
 

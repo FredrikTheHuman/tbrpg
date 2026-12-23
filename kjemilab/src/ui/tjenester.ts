@@ -89,6 +89,8 @@ export interface RunnerTjeneste {
   readonly steg: number;
   readonly utfort: readonly boolean[];
   readonly spiller: boolean;
+  /** Forsøket spoles fram, og steget det spoles til. */
+  readonly spoler?: boolean; readonly spolMal?: number;
   /** 0..1 framdrift i steget (demo). */
   readonly framdrift?: number;
   fart: number;

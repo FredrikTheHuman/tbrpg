@@ -227,6 +227,8 @@ function papir(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity
   if (v.state.bleket) throw new Avbrudd('Papiret er bleket og kan ikke skifte farge mer. Ta et nytt.');
   if (iVaeske && i.mix.volume < 0.05) throw new Avbrudd(`Det er ingen væske i ${w.navnB(i)}. Fukt papiret og hold det over åpningen for å teste en gass.`);
   if (w.barn(i.id, 'munn').some(erPropp)) throw new Avbrudd('Ta ut proppen først.');
+  if (i.state.kork) i.state.kork = false;
+  if (v.state.pH != null) { v.state.pH = null; v.state.farge = undefined; v.state.fuktet = false; w.meldSjelden('papirbit', 120, 'info', 'Du tok en ny bit papir. Hver bit brukes bare én gang.', v.id); }
   const arm = i.type !== 'u-ror' ? undefined : a.arm === 'hoyre' ? 'hoyre' : 'venstre', mix = arm && iVaeske ? w.armMix(i, arm) : i.mix;
   act.data = { fase: 'inn', hvor: iVaeske ? 'væske' : 'munning', ...(arm && { arm }) };
   let gjort = false, blek: (() => void) | null = null; // syra farger papiret først, og så ødelegger kloret fargen

@@ -4,7 +4,7 @@ import { linearToHex } from '../chem/spectra.ts';
 import { lagvis } from '../chem/nivaa.ts';
 import { profilAv } from '../lab/catalog.ts';
 import { phpapirFarge } from '../lab/instruments.ts';
-import { KONTAKTNAVN, kontaktAv, polAv } from '../lab/strom-geometri.ts';
+import { kontaktAv, kontaktnavn, polAv } from '../lab/strom-geometri.ts';
 import type { Action, EquipmentDef, Kontroll, LabObject, ObjId, Tube } from '../lab/types.ts';
 import { bytt, erBeroring, esc, h, settHtml, settTekst } from './dom.ts';
 import { ikon, ikonEl, type Ikon } from './ikoner.ts';
@@ -127,7 +127,7 @@ export class Inspektor {
   }
 
   private visSkjer(o: LabObject): void {
-    const naa = this.k.logg.naa(o.id), rest = arsakForst(this.k.logg.for(o.id).filter((p) => !naa.includes(p))).slice(0, naa.length ? 1 : 3), t = this.k.t.lab.tid();
+    const naa = this.k.logg.naa(o.id).sort((a, b) => Number(a.ev.kind === 'opplosning') - Number(b.ev.kind === 'opplosning')), rest = arsakForst(this.k.logg.for(o.id).filter((p) => !naa.includes(p))).slice(0, naa.length ? 1 : 3), t = this.k.t.lab.tid();
     // Forklaringen står bare på det øverste, så lista blir kort
     const post = (p: (typeof naa)[number], pagar: boolean, nr: number) => {
       const e = p.ev, siden = Math.round(t - p.sist);
@@ -169,7 +169,7 @@ export class Inspektor {
     const tekst = (f: Tube) => {
       const forst = f.fra === o.id, annen = forst ? f.til : f.fra; if (f.med !== 'ledning') return `${f.med === 'slange' ? 'Slange' : 'Saltbro'} til ${N(annen)}`;
       const min = this.kontakt(f, forst), din = this.kontakt(f, !forst), x = this.k.t.lab.hent(annen), flere = (y?: LabObject) => (y ? (this.k.def(y)?.kontakter?.length ?? 0) > 1 : false);
-      return `${flere(o) ? `Fra ${KONTAKTNAVN[min] ?? min} til` : 'Ledning til'} ${flere(x) ? `${KONTAKTNAVN[din] ?? din} på ` : ''}${annen === o.id ? 'samme ting' : N(annen)}`;
+      return `${flere(o) ? `Fra ${kontaktnavn(o, min)} til` : 'Ledning til'} ${flere(x) ? `${kontaktnavn(x!, din)} på ` : ''}${annen === o.id ? 'samme ting' : N(annen)}`;
     };
     settHtml(this.koblinger, l.map((f, i) => { const n = tekst(f); return `<div><span>${esc(stor(n))}</span><button type="button" class="ikonknapp" data-i="${i}" title="Koble fra" aria-label="Koble fra: ${esc(n)}">${ikon('lukk', 17)}</button></div>`; }).join(''));
   }
@@ -281,7 +281,7 @@ export class Inspektor {
     const fyllMate = () => { if (!mate) return; const x = this.k.t.lab.hent(sel.value); mater = x ? m.mater!(x) : []; const best = Math.max(0, mater.findIndex((q) => q.action.a === 'plasser' && q.action.slot === 'oppsamling' && x?.type === 'glasskar')); bytt(mate, mater.map((q, i) => h('option', { value: String(i), selected: i === best }, `${stor(q.navn.replace(/^Sett .*?(?= (?:opp ned |ned )?(?:i|på|under|over|rundt|gjennom|til|mellom) )/, '').trim())}${q.action.a === 'plasser' && q.action.slot === 'oppsamling' ? ', fylt med vann' : ''}`))); mateRad!.hidden = mater.length < 2; };
     const bunn = m.dekanter && o.mix?.state.solids.some((s) => s.susp < 0.5 && s.mol > 1e-7) && (o.mix?.volume ?? 0) > 1 ? h('input', { type: 'checkbox' }) : null;
     // Den røde pluggen på måleren følger velgeren, så bare de to vanlige kontaktene vises
-    const kontaktvalg = (x: LabObject, ledig: string | undefined, pol?: '+' | '-') => { const brukt = new Set(this.k.t.lab.forbindelser().flatMap((f) => [...(f.fra === x.id ? [this.kontakt(f, true)] : []), ...(f.til === x.id ? [this.kontakt(f, false)] : [])])), l = (this.k.def(x)?.kontakter ?? []).filter((q) => !q.startsWith('pluss_')), fri = l.filter((q) => !brukt.has(q)), forste = ledig ?? (pol && fri.find((q) => polAv(q) === pol)) ?? fri[0] ?? l[0]; return l.map((q) => h('option', { value: q, selected: q === forste }, `${stor(/^[ab]$/.test(q) ? `kontakt ${q}` : KONTAKTNAVN[q] ?? q)}${brukt.has(q) ? ' (i bruk)' : ''}`)); };
+    const kontaktvalg = (x: LabObject, ledig: string | undefined, pol?: '+' | '-') => { const brukt = new Set(this.k.t.lab.forbindelser().flatMap((f) => [...(f.fra === x.id ? [this.kontakt(f, true)] : []), ...(f.til === x.id ? [this.kontakt(f, false)] : [])])), l = (this.k.def(x)?.kontakter ?? []).filter((q) => !q.startsWith('pluss_')), fri = l.filter((q) => !brukt.has(q)), forste = ledig ?? (pol && fri.find((q) => polAv(q) === pol)) ?? fri[0] ?? l[0]; return l.map((q) => h('option', { value: q, selected: q === forste }, `${stor(/^[ab]$/.test(q) ? `kontakt ${q}` : kontaktnavn(x, q))}${brukt.has(q) ? ' (i bruk)' : ''}`)); };
     const fra = m.kontakter ? h('select.inn', { 'aria-label': `Kontakt på ${this.k.navn(o)}`, onchange: () => fyllTil() }, kontaktvalg(o, undefined)) : null, til = m.kontakter ? h('select.inn', { 'aria-label': 'Kontakt i den andre enden' }) : null;
     const fyllTil = () => { if (!til || !fra) return; const x = this.k.t.lab.hent(sel.value); if (x) bytt(til, kontaktvalg(x, x === o ? this.k.def(o)!.kontakter!.find((q) => q !== fra.value) : undefined, polAv(fra.value))); til.hidden = til.options.length < 2; };
     if (fra) fra.hidden = fra.options.length < 2; if (kilde) kilde.dispatchEvent(new Event('change')); fyllTil(); fyllMate();

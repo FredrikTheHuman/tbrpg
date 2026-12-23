@@ -71,7 +71,7 @@ const ENKEL_KRETS: Forsok = {
     { a: 'ta-fram', type: 'bryter', id: 'bryter', at: [0.2, 0.03] },
     { a: 'ta-fram', type: 'lyspaere', id: 'pare', storrelse: '6', at: [0, 0.17] },
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [0.3, 0.16], state: { modus: 'A' }, etikett: 'Strøm' },
-    { a: 'ta-fram', type: 'multimeter', id: 'volt', at: [0.05, 0.01], state: { modus: 'V' }, etikett: 'Spenning' },
+    { a: 'ta-fram', type: 'multimeter', id: 'volt', at: [-0.21, -0.14], state: { modus: 'V' }, etikett: 'Spenning' },
     { a: 'kamera', mot: ['batteri', 'pare', 'ampere', 'volt'], vinkel: [6, 28] },
   ],
   steg: [
@@ -87,6 +87,10 @@ const ENKEL_KRETS: Forsok = {
       ],
       observer: 'Alt er koblet sammen, men pæra lyser ikke.',
       ferdig: og(koblet('ring', 'batteri', 'bryter', 'pare'), er('bryter', 'pa', false)),
+      pass: [
+        { naar: og(koblet('ring', 'batteri', 'pare'), { t: 'ikke', av: koblet('ring', 'batteri', 'bryter', 'pare') }), tekst: 'Pæra er koblet rett på batteriet, så bryteren styrer ingenting. Ta bort den ene ledningen, og la strømmen gå gjennom bryteren på veien.' },
+        { naar: og(koblet('ring', 'batteri', 'bryter', 'pare'), er('bryter', 'pa', true)), tekst: 'Kretsen er riktig koblet, men bryteren er på. Åpne den først.' },
+      ],
       forvent: [{ hva: 'Pæra er mørk så lenge bryteren er åpen', c: og(er('pare', 'lyser', 0), felt('pare', 'I', -1e-4, 1e-4)) }],
     },
     {

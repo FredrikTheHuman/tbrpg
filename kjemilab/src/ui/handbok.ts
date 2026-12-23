@@ -136,11 +136,12 @@ export class Avspiller {
     if (!r || !f || !r.modus) { this.nokkel = ''; return; }
     const demo = r.modus === 'demo', n = f.steg.length, i = r.steg, ferdig = i >= n, s = f.steg[Math.min(i, n - 1)], ok = !ferdig && !!r.utfort[i];
     if (this.strek.childElementCount !== n || this.strek.dataset.id !== f.id) { this.strek.dataset.id = f.id; bytt(this.strek, f.steg.map((_, j) => h('button', { type: 'button', 'aria-label': `Gå til steg ${j + 1}`, onclick: () => { r.gaTil(j); this.oppdater(); } }))); }
-    [...this.strek.children].forEach((b, j) => { (b as HTMLElement).style.setProperty('--f', j < i || r.utfort[j] ? '1' : j === i ? String(demo ? r.framdrift ?? 0 : 0) : '0'); b.toggleAttribute('aria-current', j === i); });
-    const nokkel = `${f.id}|${i}|${demo}|${r.spiller}|${r.fart}|${ok}`;
+    [...this.strek.children].forEach((b, j) => { (b as HTMLElement).style.setProperty('--f', r.utfort[j] || (demo && j < i) ? '1' : j === i ? String(demo ? r.framdrift ?? 0 : 0) : '0'); b.toggleAttribute('aria-current', j === i); });
+    const spoler = !!r.spoler, spolMal = r.spolMal ?? i; this.el.toggleAttribute('data-spoler', spoler);
+    const nokkel = `${f.id}|${i}|${demo}|${r.spiller}|${r.fart}|${ok}|${spoler ? spolMal : ''}`;
     if (nokkel === this.nokkel) return;
     this.nokkel = nokkel;
-    this.hvor.textContent = ferdig ? f.tittel : `Steg ${i + 1} av ${n}. ${f.tittel}`;
+    this.hvor.textContent = ferdig ? f.tittel : spoler ? `Spoler til steg ${Math.min(spolMal, n - 1) + 1}. Nå gjøres steg ${i + 1} …` : `Steg ${i + 1} av ${n}. ${f.tittel}`;
     this.tekst.innerHTML = ferdig ? '<p>Forsøket er ferdig. Alt står igjen på benken, så du kan prøve videre selv.</p>'
       : `<p>${ok ? `<span class="hake">${ikon('hake', 20)}<span class="kun-leser">Utført. </span></span>` : ''}${pentHtml(s.tekst)}</p>${ok || (demo && s.observer) ? (s.observer ? `<p class="observer">${ikon('oye', 17)}<span>${pentHtml(s.observer)}</span></p>` : '') : s.tips ? `<p class="tips">${pentHtml(s.tips)}</p>` : ''}`;
     if (ferdig) {

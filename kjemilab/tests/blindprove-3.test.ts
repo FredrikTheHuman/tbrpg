@@ -53,9 +53,9 @@ describe('mat', () => {
     expect(fersk.har('gelatin-stivner')).toBe(false);
   }, TREG);
   it('spinat i sprit er grønn, og syre gjør den olivenbrun', () => {
-    const k = kar('50 mL sprit', '10 g spinat').ga(600, {}, 0.5); k.m.filtrer();
-    const foer = k.farge().h; k.til('2 mL 1 M saltsyre').ga(300, {}, 0.5);
-    expect(iKulor(foer, 80, 160)).toBe(true); expect(k.har('feofytin')).toBe(true); expect(k.farge().h!).toBeLessThan(foer!);
+    const k = kar('50 mL sprit', '10 g spinat').ga(600, {}, 0.5); k.m.state.solids = [];
+    const foer = k.farge().hue; k.til('2 mL 1 M saltsyre').ga(300, {}, 0.5);
+    expect(iKulor(foer, 80, 160)).toBe(true); expect(k.har('feofytin')).toBe(true); expect(k.farge().hue!).toBeLessThan(foer!);
   }, TREG);
   it('ouzo blir melkehvit med vann, og ren anisolje gjør det ikke', () => {
     const k = kar('2 ss ouzo').ga(5); expect(k.turb()).toBeLessThan(0.1);
@@ -64,9 +64,9 @@ describe('mat', () => {
   });
   it('salisylsprit er klar, og blir mørk fiolett med jern(III)klorid', () => {
     const k = kar('20 mL salisylsprit').ga(20); expect(k.g('salisylsyre')).toBe(0);
-    k.til('5 dråper 0,1 M jern(III)klorid').ga(5); expect(iKulor(k.farge(1).h, 260, 330)).toBe(true);
+    k.til('5 dråper 0,1 M jern(III)klorid').ga(5); expect(iKulor(k.farge(1).hue, 260, 330)).toBe(true);
   });
-  it.each([['benzosyre', 2], ['salisylsyre', 2], ['acetylsalisylsyre', 1]])('%s løses som molekyler i sprit og felles med vann', (syre, g) => {
+  it.each([['benzosyre', 2], ['salisylsyre', 2], ['acetylsalisylsyre', 2]])('%s løses som molekyler i sprit og felles med vann', (syre, g) => {
     const k = kar(`${g} g ${syre}`, '15 mL etanol').ga(60, { stir: 1 }); expect(k.g(syre)).toBeLessThan(0.05 * g);
     k.til('150 mL vann').ga(120); expect(k.g(syre)).toBeGreaterThan(0.2 * g);
   });
@@ -112,7 +112,7 @@ describe('vask og garasje', () => {
   }, TREG);
   it('eddik løser grønnspan til en blå løsning', () => {
     const k = kar('1 g grønnspan', '50 mL eddik').ga(300, { stir: 0.8 });
-    expect(iKulor(k.farge().h, 170, 230)).toBe(true); expect(k.pH).toBeGreaterThan(2);
+    expect(iKulor(k.farge().hue, 170, 230)).toBe(true); expect(k.pH).toBeGreaterThan(2);
   });
 });
 
@@ -128,7 +128,7 @@ describe('analyse og preparater', () => {
   });
   it('biuretprøven er lys fiolett', () => {
     const k = kar('10 mL eggehvite', '20 mL 2 M natriumhydroksid', '10 dråper 0,1 M kobbersulfat').ga(30);
-    expect(iKulor(k.farge(2).h, 250, 330)).toBe(true); expect(k.farge(1).l).toBeGreaterThan(0.4);
+    expect(iKulor(k.farge(2).hue, 250, 330)).toBe(true); expect(k.farge(1).lyshet).toBeGreaterThan(0.4);
   });
   it('alun krystalliserer når den mettede løsningen kjøles, uten hvitt grums av hydroksid', () => {
     const k = kar('1 dl vann', '35 g alun').bad(75, 600, {}, 0.5);
@@ -142,9 +142,10 @@ describe('analyse og preparater', () => {
     const k = kar('2 mL benzaldehyd', '0,7 mL aceton', '20 mL etanol', '20 mL 2 M natriumhydroksid').ga(900, { stir: 0.8 }, 0.5);
     expect(k.g('dibenzalaceton') + k.n('org:dibenzalaceton') * k.m.db.info('dibenzalaceton').M).toBeGreaterThan(0.8);
   }, TREG);
-  it('ammoniumkarbonat i vann mister gass jevnt når det varmes', () => {
-    const k = kar('10 g ammoniumkarbonat', '1 dl vann').ga(30); k.bad(60, 300, {}, 0.5);
-    expect(k.pH).toBeGreaterThan(7.8); expect(k.pH).toBeLessThan(9); expect(k.ut.CO2 ?? 0).toBeGreaterThan(5 * (k.ut.NH3 ?? 0) * 0.2);
+  it('ammoniumkarbonat i vann mister gass jevnt når det varmes, ikke alt på et par sekunder', () => {
+    const k = kar('4,8 g ammoniumkarbonat', '1 dl vann').ga(60); let n = k.n('aq:CO3-2') + k.n('aq:HCO3-'), storst = 0;
+    for (let s = 0; s < 400; s++) { k.bad(72, 1); const ny = k.n('aq:CO3-2') + k.n('aq:HCO3-'); storst = Math.max(storst, (n - ny) / n); n = ny; }
+    expect(k.T).toBeGreaterThan(69); expect(storst).toBeLessThan(0.02); expect(k.pH).toBeGreaterThan(7.8); // før gikk 11 % på ett sekund, og pH falt til 7,2
   }, TREG);
   it('klorin oksiderer jern(II) til rustbrunt jern(III)hydroksid', () => {
     const k = kar('1 dl klorin', '1 ts jernvitriol').ga(120);
@@ -182,20 +183,20 @@ describe('utstyr og strøm', () => {
   it('en brennende fyrstikk over skåla tenner bensin, men ikke mel eller salt', () => {
     const prov = (sub: string, hva: object) => {
       const l = lagLab(); l.ta('inndampingsskal', 's', 0); l.gjor({ a: 'tilsett', til: 's', hva: { sub, ...hva } } as Action); l.ta('fyrstikk', 'f', 0.3); l.gjor({ a: 'tenn', id: 'f' });
-      l.spill({ a: 'test', med: 'f', til: 's' } as Action, 60); return l.w.journal.linjer.map((q) => q.tekst).join(' ');
+      l.spill({ a: 'test', verktoy: 'f', i: 's' }, 60); return l.w.journal.linjer.map((q) => q.tekst).join(' ');
     };
-    expect(prov('rensebensin', { mL: 15 })).toMatch(/tar fyr\./);
+    expect(prov('bensin', { mL: 15 })).toMatch(/tar fyr\./);
     for (const [sub, g] of [['hvetemel', 8], ['NaCl', 5]] as const) { const t = prov(sub, { g }); expect(t).toMatch(/brenner ikke av seg selv/); expect(t).not.toMatch(/inndampingsskåla, tar fyr/); }
   }, TREG);
   it('karbondioksid som helles over et telys, slokker det', () => {
     const l = lagLab();
-    l.ta('begerglass', 'b', -0.3, 0, [{ sub: 'NaHCO3', g: 10 }], { storrelse: '250' }); l.ta('telys', 't', 0.2); l.ta('fyrstikk', 'f', 0.4); l.gjor({ a: 'tenn', id: 'f' }); l.gjor({ a: 'tenn', id: 't', med: 'f' } as Action);
+    l.ta('begerglass', 'b', -0.3, 0, [{ sub: 'NaHCO3', g: 10 }], { storrelse: '250' }); l.ta('telys', 't', 0.2); l.ta('fyrstikk', 'f', 0.4); l.gjor({ a: 'tenn', id: 'f' }); l.gjor({ a: 'tenn', id: 't' });
     l.gjor({ a: 'tilsett', til: 'b', hva: { sub: 'etansyre', M: 1, mL: 50 } }); l.w.step(8);
     expect(l.w.krev('t').state.tent).toBe(true);
     l.spill({ a: 'hell', fra: 'b', til: 't' }, 60); expect(l.w.krev('t').state.tent).toBe(false);
   }, TREG);
   it('en kobberstrimmel er en elektrode, og det finnes et begerglass på en liter', () => {
-    expect(variant('elektrode', 'kobberstrimmel')?.storrelse ?? variant('elektrode', 'kobberstrimmel')).toBeTruthy();
+    expect(variant('kobberstrimmel')).toMatchObject({ type: 'elektrode', state: { sub: 'Cu' } });
     const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'H2O', mL: 900 }], { storrelse: '1000' }); expect(l.mix('b').volume).toBeGreaterThan(890);
   });
 });

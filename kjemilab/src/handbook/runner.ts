@@ -181,6 +181,8 @@ export class Runner implements RunnerTjeneste {
 
   /** Forsøket spoles fram til et senere steg akkurat nå. */
   get spoler(): boolean { return this.spolTil !== null; }
+  /** Steget det spoles til. */
+  get spolMal(): number { return this.spolTil ?? this.steg; }
   get ferdig(): boolean { return !!this.forsok && this.modus !== null && this.steg >= this.forsok.steg.length; }
   /** Skal rommet være mørkt nå? Gjelder bare når forsøket vises. Ellers slukker brukeren selv. */
   get morkt(): boolean { const m = this.modus === 'demo' ? this.gjeldende?.mørkt : undefined; return m === true || (typeof m === 'number' && (this.nr >= m || !!this.utfort[this.steg])); }

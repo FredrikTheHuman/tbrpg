@@ -133,9 +133,9 @@ export class Handlinger {
   }
 
   private hell(a: Activity, dt: number) {
-    const x = a.action as { fra: string; til?: string; trakt?: string }, fra = this.c.ting.get(x.fra), til = this.c.ting.get((x.til ?? x.trakt)!); if (!fra || !til || !fra.view || fra.o.state.kran !== undefined) return;
-    const u = this.strom(`hell${a.uid}`), d = a.data, tut = fra.tippunkt(_a), w = this.c.world, P = w.worldPose(fra.id), vil = Math.acos(klem(P.opp[1], -1, 1)), klar = fra.helning > Math.min(vil - 0.16, 1.35);
-    u.kast.copy(tut).sub(fra.object.localToWorld(_b.set(0, fra.view.hoyde, 0))).setY(0).normalize();
+    const x = a.action as { fra: string; til?: string; trakt?: string }, fra = this.c.ting.get(x.fra), til = this.c.ting.get((x.til ?? x.trakt)!); const spyler = fra?.o.type === 'sproyteflaske'; if (!fra || !til || (!fra.view && !spyler) || fra.o.state.kran !== undefined) return;
+    const u = this.strom(`hell${a.uid}`), d = a.data, tut = spyler ? fra.punkt('spiss', _a) : fra.tippunkt(_a), w = this.c.world, P = w.worldPose(fra.id), vil = Math.acos(klem(P.opp[1], -1, 1)), klar = spyler || fra.helning > Math.min(vil - 0.16, 1.35);
+    u.kast.copy(tut).sub(fra.object.localToWorld(_b.set(0, fra.view?.hoyde ?? 0.17, 0))).setY(0).normalize();
     const lag = w.visuell(fra.id).lag.at(-1); // fargen huskes når glasset er tomt
     u.oppdater(dt, tut, til, d.fast ? 0 : d.fase === 'hell' && klar ? d.mLs : 0, d.sigma ? { sigma: d.sigma, turbiditet: d.turbiditet ?? 0, farge: d.farge, spredfarge: lag?.spredfarge } : { sigma: [0, 0, 0], turbiditet: 0, farge: [1, 1, 1] }, fra.o.mix && fra.o.mix.volume > 0.02 ? fra.o.mix : null, lag?.visk);
   }

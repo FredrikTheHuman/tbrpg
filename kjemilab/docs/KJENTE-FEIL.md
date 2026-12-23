@@ -22,3 +22,10 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 
 
 ## Fra den som laget ekstrautstyret (gjelder src/ui og tools)
+
+## Fra prøvebrukerne (23.12, rettet i samme slengen; regresjonstester i tests/provebrukere.test.ts)
+40. Destillasjonen mangler vannslanger og klemme på kjøleren. Oppskrift: en slangetype i `src/render/scene/faste.ts` (som gasslangen) fra stussene på `liebigkjoler` til krana, slått på når `state.vann` er sann, og et spor `kjeft` på en ny klemme i `naturfag-b.ts`, oppsettet i `destillasjon-rodvin`.
+41. En brennende skål slukkes med «Slukk», uten noe lokk å legge over. Oppskrift: utstyret `metallokk` med tag `lokk` i `catalog-ekstra.ts`, `munnSpor` på skål og digel, og at `flamme` i `gasflow.ts` går tom for oksygen når `apning` er tett.
+42. Ved filtrering helles det ikke langs glasstaven, og tuppen av trakta berører ikke glassveggen. Oppskrift: `filtrer` i `actions.ts` holder også `glasstav` (som i `grep.ts`), og `under`-sporet på trakta flyttes `rInni − stilkradius` til siden.
+43. Et rør som holdes for hånd i flammen, har ingen synlig reagensrørklype. Oppskrift: `Redskap` i `src/render/scene/handlinger.ts` for `test` med reagensrør i brenner, festet i ankeret `grep`.
+44. «På benken» i Utstyr har ikke søkefelt.

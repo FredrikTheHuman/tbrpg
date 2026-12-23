@@ -1,7 +1,7 @@
 /** Sier fra når en krets ikke virker: brudd, feil retning, kortslutning, og måleinstrumenter som er koblet feil. */
 import { PAERER } from './catalog-strom.ts';
 import { fastSalt } from './strom-smelte.ts';
-import { KONTAKTNAVN, iKontakt, kontakter, nedsenket } from './strom-geometri.ts';
+import { iKontakt, kontaktnavn, kontakter, nedsenket } from './strom-geometri.ts';
 import type { Del } from './strom-komponenter.ts';
 import type { LabObject, ObjId } from './types.ts';
 import { stor, type World } from './world.ts';
@@ -50,7 +50,7 @@ export function forklar(w: World, deler: Del[], vaate: Set<ObjId>, alder: number
   for (const d of med) {
     const k = kontakter(d.o), har = kontaktMed.get(d.o.id)!; if (d.o.type === 'multimeter' ? har.has('minus') && har.size > 1 : har.size > 1) continue;
     const ledig = d.o.type === 'multimeter' ? (har.has('minus') ? 'pluss' : 'minus') : k.find((x) => !har.has(x)); if (!ledig) continue;
-    return sagt(d.o, `Kretsen er ikke sluttet. ${N(d.o)} mangler ledning i ${KONTAKTNAVN[ledig] ?? ledig}.`);
+    return sagt(d.o, `Kretsen er ikke sluttet. ${N(d.o)} mangler ledning i ${kontaktnavn(d.o, ledig)}.`);
   }
   // Hver løsning må ha en vei inn og en vei ut: to elektroder, eller én elektrode og en saltbro.
   const veier = new Map<LabObject, number>();

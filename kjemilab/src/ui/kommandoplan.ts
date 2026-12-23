@@ -1,7 +1,7 @@
 /** Handlingene bak ordene: «varm opp», «mål pH», «bland», «løs», «koble» … Hver funksjon gir en ferdig liste med handlinger, og en setning som sier hva som skal skje. */
 import type { Reagens } from '../chem/types.ts';
 import type { Action, LabObject, ObjId } from '../lab/types.ts';
-import { etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, kommende, liten, stor, type TolkKontekst, type Utstyrstreff } from './finn.ts';
+import { etter, finnAlle, finnObjekt, finnUtstyrITekst, iEksempel, iSetning, kommende, liten, stor, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import type { Kommando } from './kommandotolk.ts';
 import { torrvare } from '../chem/parse.ts';
 import { reagensNavn } from './kontekst.ts';
@@ -20,7 +20,7 @@ const lest = (s: string) => +s.replace(',', '.');
 
 const FLASKE = new Set(['reagensflaske', 'sproyteflaske']);
 const rommer = (o: LabObject, k: TolkKontekst) => { const d = k.def(o); return d?.storrelser?.find((s) => s.id === (o.storrelse ?? d.standard ?? d.storrelser![0].id))?.mL ?? d?.kapasitet ?? 100; };
-const fullt = (o: LabObject, k: TolkKontekst) => { const i = k.innhold?.(o); return !i || i.mL > 0.01 || i.g > 1e-3; };
+export const fullt = (o: LabObject, k: TolkKontekst) => { const i = k.innhold?.(o); return !i || i.mL > 0.01 || i.g > 1e-3; };
 
 /** Glasset man mest sannsynlig mener når det ikke er nevnt: det valgte, det siste, ellers det første med noe i. */
 export function aktuelt(k: TolkKontekst, slag: 'innhold' | 'glass', ok: (o: LabObject, k: TolkKontekst) => boolean = () => true): LabObject | null {
@@ -122,11 +122,11 @@ export function fyll(rest: string, k: TolkKontekst): Kommando {
   const u = o ? null : finnUtstyrITekst(kar); if (u) o = ny(u, k, H);
   if (!o?.mix) return ukjent(`Skriv hva du vil fylle, for eksempel «fyll begeret med vann» eller «fyll byretta med 0,1 M NaOH».`);
   const byr = o.type === 'byrette', n = iSetning(o, k);
-  if (!hva && !byr) return ukjent(`Hva skal ${n} fylles med? Skriv for eksempel «fyll ${n} med vann».`);
+  if (!hva && !byr) return ukjent(`Hva skal ${n} fylles med? Skriv for eksempel «fyll ${iEksempel(o, k)} med vann».`);
   const tolket = k.kjemi.tolk(hva || '0,1 M natriumhydroksid'), plass = rommer(o, k), igjen = Math.max(1, (byr ? plass : plass * 0.7) - (k.innhold?.(o)?.mL ?? 0)), mL = Math.round(igjen / 5) * 5 || 5;
   const t = tolket.reagens ? tolket : tolket.stoff ? k.kjemi.tolk(`${mL} mL ${hva || '0,1 M natriumhydroksid'}`) : tolket;
   if (t.forslag?.length && !t.stoff) return ukjentStoff(t);
-  if (!t.reagens) return t.stoff ? { slag: 'tilsett', tolkning: t, mal: o, malErValgt: false, handlinger: [] } : ukjent(`Fant ikke «${hva}». Skriv for eksempel «fyll ${n} med vann».`);
+  if (!t.reagens) return t.stoff ? { slag: 'tilsett', tolkning: t, mal: o, malErValgt: false, handlinger: [] } : ukjent(`Fant ikke «${hva}». Skriv for eksempel «fyll ${iEksempel(o, k)} med vann».`);
   const til = etter(k, H).objekter.find((x) => x.id === o!.id)!;
   return { slag: 'tilsett', tolkning: t, mal: til, malErValgt: false, handlinger: [...H, { a: 'tilsett', til: til.id, hva: t.reagens }] };
 }
@@ -158,7 +158,7 @@ export function varm(rest: string, k: TolkKontekst, kok = false): Kommando {
   if (!o) return ukjent(q ? `Fant ikke «${q}» på benken. Skriv for eksempel «varm opp begeret» eller «kok 100 mL vann».` : 'Det er ikke noe å varme opp ennå. Skriv for eksempel «kok 100 mL vann».');
   if (har(o, 'varmekilde', k)) return avPa(iSetning(o, k), true, k)!;
   const n = iSetning(o, k); if (!o.mix) return ukjent(`${stor(n)} har ikke noe innhold å varme. Skriv for eksempel «varm opp begeret».`);
-  if (IKKE_VARME.test(o.type)) return ukjent(`${stor(n)} tåler ikke å varmes. Hell innholdet i et beger først, for eksempel «hell ${n} i et beger».`);
+  if (IKKE_VARME.test(o.type)) return ukjent(`${stor(n)} tåler ikke å varmes. Hell innholdet i et beger først, for eksempel «hell ${iEksempel(o, k)} i et beger».`);
   const til = C === null ? '' : kok || C >= 100 ? ' til det koker' : ` til ${norskTall(C)} °C`;
   if (o.type === 'reagensror') {
     const b = finnEllerTa('bunsenbrenner', 'bunsenbrenner', k, H); if (!b.state.tent) H.push({ a: 'tenn', id: b.id });
@@ -212,6 +212,12 @@ export function slukk(rest: string, k: TolkKontekst): Kommando {
   if (!o) return (q && !/^(?:flammen?|varmen|gassen|brenner\w*)$/i.test(q) ? avPa(q, false, k) : null) ?? ukjent('Det er ingen flamme å slukke. Skriv for eksempel «tenn brenneren» først.');
   if (o.state.tent === undefined && !o.mix) return avPa(q, false, k) ?? ukjent(`${stor(iSetning(o, k))} brenner ikke. Skriv for eksempel «slukk brenneren».`);
   return gjor(`Slukk ${iSetning(o, k)}`, [{ a: 'slukk', id: o.id }]);
+}
+/** «brenn magnesiumbånd med brenneren»: båndet holdes i digeltanga inn i flammen, slik man gjør det i klasserommet. */
+export function bandIFlammen(k: TolkKontekst): Kommando {
+  const H: Action[] = [], b = finnEllerTa('bunsenbrenner', 'bunsenbrenner', k, H); if (!b.state.tent) H.push({ a: 'tenn', id: b.id });
+  const t = k.objekter.find((o) => o.type === 'digeltang' && (k.innhold?.(o)?.mL ?? 0) === 0 && !o.parent) ?? nyAv('digeltang', k, H); H.push({ a: 'tilsett', til: t.id, hva: k.kjemi.tolk('0,05 g magnesiumbånd').reagens! }, { a: 'test', verktoy: t.id, i: b.id, hvor: 'flamme' });
+  return gjor('Hold et magnesiumbånd i flammen med digeltanga', H);
 }
 /** «tenn magnesiumbånd»: litt av stoffet i en digel, så fyr. */
 export function brenn(rest: string, k: TolkKontekst): Kommando {
@@ -304,7 +310,7 @@ export function plasser(rest: string, k: TolkKontekst, delMal: DelMal, hele: str
   if (!ting.length) return k.kjemi.tolk(hva).stoff ? null : ukjent(`Fant ikke «${hva || rest}» på benken. Skriv for eksempel «sett begeret på trefoten».`);
   const n = ting.length > 1 ? `${ting.length} ${/elektrode/.test(ting[0].type) ? (/^(?:spiker|galvanisert)$/.test(ting[0].storrelse ?? '') ? 'spikere' : 'elektroder') : 'stykker'}` : iSetning(ting[0], k);
   if (!mal && d.nytt) mal = ny(d.nytt, k, H);
-  if (!mal) return ukjent(`Hvor skal ${n} stå? Skriv for eksempel «sett ${n} ${ting[0].mix ? 'på trefoten' : 'i begeret'}».`);
+  if (!mal) return ukjent(`Hvor skal ${n} stå? Skriv for eksempel «sett ${iEksempel(ting[0], k)} ${ting[0].mix ? 'på trefoten' : 'i begeret'}».`);
   // «byretta over kolben» er det samme som «kolben under byretta»
   if (prep === 'over' && ting.length === 1 && /byrette|skilletrakt|klemme|stativring/.test(ting[0].type)) { H.push({ a: 'plasser', id: mal.id, i: ting[0].id }); return gjor(`Sett ${iSetning(mal, k)} under ${n}`, H); }
   if (prep === 'under') {

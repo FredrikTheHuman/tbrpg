@@ -7,10 +7,11 @@ import { normaliser } from '../chem/search.ts';
 import { kanBoyes, kanMerkes, kanPusses, kanSkylles, kanTorkes, metallnavn } from '../lab/grep.ts';
 import type { Action, EquipmentDef, LabObject } from '../lab/types.ts';
 import { stoffordet } from './sikker.ts';
-import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, liten, stor, TALLORD, type TolkKontekst, type Utstyrstreff } from './finn.ts';
+import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iEksempel, iSetning, liten, stor, TALLORD, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import * as lag from './kommandoplan.ts';
 import { lesSetning, type Omtale } from './setning.ts';
 import { sagtMed, storeNok, tapt, tolkRamme } from './setningsramme.ts';
+import { bokmaal } from './setningsord.ts';
 import type { Tolkning } from './tjenester.ts';
 
 export { finnObjekt, finnUtstyrITekst, type TolkKontekst } from './finn.ts';
@@ -105,11 +106,12 @@ const krets = (t: string): string => {
  * i lag av setning.ts og setningsramme.ts.
  */
 export function tolkKommando(sagt: string, k: TolkKontekst): Kommando {
-  const tekst = krets(sagt);
+  const tekst = krets(bokmaal(sagt));
+  if (/^(?:brenn|tenn|hold)\s+(?:på\s+)?(?:et |litt )?(?:magnesium(?:bånd(?:et)?|et)?|Mg)\s+(?:(?:inn )?i (?:flammen|(?:gass|bunsen)?brenneren)|(?:med|over) (?:en |ei )?(?:gass|bunsen)?brenner(?:en)?)$/i.test(tekst.trim())) return lag.bandIFlammen(k);
   const c = tolkMonster(tekst, k); if (c.slag === 'styring' || c.slag === 'apne' || !/[\p{L}]{2}/u.test(tekst)) return c;
   const S = lesSetning(tekst, k), mangler = tapt(S, c, k); if (c.slag !== 'ukjent' && !mangler.length) return storeNok(c, k, S);
   // Et spørsmål er ikke en ordre
-  const sporsmaal = /^(?:hva|hvor|hvorfor|hvordan|hvilke[nt]?|når|hvem)(?![\wæøå])(?!.*(?:hvis|når|om) | skjer med )/i.test(tekst.trim()) && !(/^hvordan\s+(?:lager|lage|blander)/i.test(tekst.trim()) && S.del.filter((x) => x.slag === 'stoff').length > 1); if (sporsmaal && c.slag === 'velg') return c;
+  const sporsmaal = /^(?:hva|hvor|hvorfor|hvordan|hvilke[nt]?|når|hvem)(?![\wæøå])(?!.*(?:hvis|når|om) | skjer med )/i.test(tekst.trim()) && !(/^hvordan\s+(?:lager|lage|blander)/i.test(tekst.trim()) && S.del.filter((x) => x.slag === 'stoff').length > 1); if (sporsmaal && c.slag === 'velg') return sagtMed(c, sagMangler(mangler.filter((x) => /^(?:ukjent|stoff|ting)$/.test(x.slag))));
   const r = tolkRamme(S, k, tolkMonster), savnet = S.del.some((x) => x.slag === 'stoff' && x.oppslag?.beskjed);
   // «Amperemeter i kretsen» må forklares av den som kjenner ordet
   const igjen = r && r.slag !== 'ukjent' ? tapt(S, r, k) : [];
@@ -141,7 +143,7 @@ function tolkMonster(tekst: string, k: TolkKontekst): Kommando {
   for (const [i, d] of deler.entries()) {
     const c = tolkEn(d, kn);
     if (c.slag === 'ukjent') { const hele = tolkEn(t, k); return hele.slag === 'ukjent' ? { ...c, feil: i ? `${c.feil} (Gjelder «${d}».)` : c.feil } : hele; }
-    if (c.slag === 'styring' || c.slag === 'apne') return i ? ukjent(`Skriv «${d}» for seg selv, etter at resten er gjort.`) : c;
+    if (c.slag === 'styring' || c.slag === 'apne') return ukjent(i ? `Skriv «${d}» for seg selv, etter at resten er gjort.` : `Skriv «${d}» for seg selv først, og så resten.`);
     const h = c.handlinger.length ? c.handlinger : c.slag === 'tilsett' ? lag.flasker(c.flere ?? [c.tolkning], kn) : [];
     H.push(...h); T.push(oppsummer(c, kn)); if (c.slag === 'handling' && c.merk) merk = c.merk; siste = c;
     kn = etter(kn, h);
@@ -220,7 +222,7 @@ function finnForsok(q: string, k: TolkKontekst): Kommando | null {
   if (!ord.length || !k.forsok?.length || stoffordet(q).length < q.trim().length - 12 || /^\s*[\d.,]+\s*\p{L}/u.test(q)) return null; // «5 g lim» er ikke et forsøk
   let best: ForsokTreff | null = null;
   for (const f of k.forsok) {
-    const n = normaliser(f.tittel), id = f.id.replace(/-/g, ''), idord = f.id.split('-'), i = (x: string) => (x.length > 5 ? n.includes(x) || id.includes(x) : [...f.tittel.split(/[\s,-]+/).map(normaliser), ...idord].some((y) => y.startsWith(x)));
+    const n = normaliser(f.tittel), id = f.id.replace(/-/g, ''), idord = f.id.split('-'), i = (x: string) => (x.length > 5 ? n.includes(x) || id.includes(x) : [...f.tittel.split(/[\s,-]+/).map(normaliser), ...idord].some((y) => (x.length > 2 ? y.startsWith(x) : y === x))); // «la» er ikke «lag»
     // Hele ordet i navnet går foran et ord som bare begynner likt: «hydrogen» er ikke «hydrogenperoksid»
     const alle = ord.every((x) => idord.includes(x)) ? 4 + 1 / idord.length + (idord[0] === ord[0] ? 0.5 : 0) : ord.every(i) ? (n.startsWith(ord[0]) || id.startsWith(ord[0]) ? 3 : 2) : ord.length > 1 && ord.every((x) => (n + normaliser(f.tema)).includes(x)) ? 1 : 0;
     if (alle && (!best || alle > best.p)) best = { f, p: alle };
@@ -261,7 +263,7 @@ const enkel = (a: 'rør' | 'rist' | 'tøm' | 'fjern' | 'les-av' | 'løsne' | 'ti
 function ikkePaaBenken(q: string, k: TolkKontekst): string {
   const u = finnUtstyrITekst(q, true), glass = k.objekter.find((o) => o.mix);
   if (u) return `Fant ikke «${q}» på benken. Skriv «${liten(u.def.navn)}» for å ta det fram.`;
-  return `Fant ikke «${q}» på benken.${glass ? ` Skriv for eksempel «${iSetning(glass, k)}».` : ' Skriv for eksempel «250 mL beger» for å ta fram et glass.'}`;
+  return `Fant ikke «${q}» på benken.${glass ? ` Er det et stoff, må mengden være med, for eksempel «50 mL vann». Det som står framme, kan du kalle «${iEksempel(glass, k)}».` : ' Skriv for eksempel «250 mL beger» for å ta fram et glass.'}`;
 }
 const hand = (tekst: string, ...handlinger: Action[]): Kommando => ({ slag: 'handling', tekst, handlinger });
 /** «skyll elektroden over avfallsglasset»: det som ikke er et glass, spyles med sprøyteflaska. */
@@ -376,7 +378,7 @@ const VERBHANDLING: Partial<Record<Verb, H>> = {
 const iBruk = (k: TolkKontekst) => (k.valgt?.mix && k.valgt.type !== 'reagensflaske' ? k.valgt : lag.aktuelt(k, 'innhold', (o) => o.type !== 'reagensflaske' && o.type !== 'sproyteflaske'));
 function hell(rest: string, k: TolkKontekst, pip: boolean): Kommando | null {
   const verb = pip ? 'Pipettér' : 'Hell', inni = /^(?:i|oppi|over|på)\s+(?=\d|litt\b|noe\b|en dråpe|noen dråper)/i.exec(rest); if (inni) return lag.tilsett([rest.slice(inni[0].length)], { mal: iBruk(k), nytt: null }, k);
-  if (/^(?:ut|bort|vekk)\s+(?:halvparten|halve|litt|noe|\d)/i.test(rest)) { const g = lag.aktuelt(k, 'innhold'); return g ? ukjent(`Hvor skal det helles? Ta fram et glass til, for eksempel «hell halvparten av ${iSetning(g, k)} i et beger».`) : ukjent('Det er ikke noe å helle ut. Skriv for eksempel «50 mL vann i begeret».'); }
+  if (/^(?:ut|bort|vekk)\s+(?:halvparten|halve|litt|noe|\d)/i.test(rest)) { const g = lag.aktuelt(k, 'innhold'); return g ? ukjent(`Hvor skal det helles? Ta fram et glass til, for eksempel «hell halvparten av ${iEksempel(g, k)} i et beger».`) : ukjent('Det er ikke noe å helle ut. Skriv for eksempel «50 mL vann i begeret».'); }
   if (/^(?:ut|bort|vekk)\b|(?:i vasken|i avfallet|i sluket|i søppel\w*)$/i.test(rest)) return VERBHANDLING.tøm!(rest.replace(/\s*i vasken$|^(?:ut|bort|vekk)\s*/gi, ''), k, rest);
   const d = delMal(rest, k); let hva = d.hva, mL: number | undefined, del: number | undefined;
   const m = /^([\d.,]+)\s*(mL|cl|dL|l)\s*(?:av\s+|fra\s+|til\s+)?/i.exec(hva); if (m) { mL = +m[1].replace(',', '.') * (/^d/i.test(m[2]) ? 100 : /^c/i.test(m[2]) ? 10 : /^l/i.test(m[2]) ? 1000 : 1); hva = hva.slice(m[0].length); }
@@ -386,9 +388,9 @@ function hell(rest: string, k: TolkKontekst, pip: boolean): Kommando | null {
   if (!kilde?.mix) return hva && k.kjemi.tolk(d.hva).stoff ? null : ukjent(hva ? ikkePaaBenken(hva, k) : `Skriv hva som skal helles, for eksempel «50 mL vann i begeret» eller «hell begeret i kolben».`);
   if (d.mal === kilde && hva) { const andre = finnAlle(d.bak, { ...k, valgt: null, sist: null }).find((o) => o !== kilde && o.mix); if (andre) d.mal = andre; }
   if (del !== undefined) mL = Math.max(0.1, +((k.innhold?.(kilde)?.mL ?? 0) * del).toFixed(1)) || undefined;
-  if (d.mal === kilde || (!d.mal && !d.nytt)) { const andre = k.objekter.find((o) => o.mix && o !== kilde); return hva && k.kjemi.tolk(d.hva).reagens ? null : ukjent(`Hvor skal innholdet i ${iSetning(kilde, k)} helles? Skriv for eksempel «hell ${iSetning(kilde, k)} i ${andre ? iSetning(andre, k) : 'en kolbe'}».`); }
+  if (d.mal === kilde || (!d.mal && !d.nytt)) { const andre = k.objekter.find((o) => o.mix && o !== kilde); return hva && k.kjemi.tolk(d.hva).reagens ? null : ukjent(`Hvor skal innholdet i ${iSetning(kilde, k)} helles? Skriv for eksempel «hell ${iEksempel(kilde, k)} i ${andre ? iEksempel(andre, k) : 'en kolbe'}».`); }
   const forst: Action[] = [], til = d.mal ?? lag.ny(d.nytt!, k, forst);
-  if (!til.mix) return ukjent(`${stor(iSetning(til, k))} kan ikke ha innhold. Hell i et glass, for eksempel «hell ${iSetning(kilde, k)} i en kolbe».`);
+  if (!til.mix) return ukjent(`${stor(iSetning(til, k))} kan ikke ha innhold. Hell i et glass, for eksempel «hell ${iEksempel(kilde, k)} i en kolbe».`);
   if (til.type === 'trakt' || til.type === 'buchnertrakt') return { slag: 'handling', tekst: `Filtrer ${iSetning(kilde, k)} gjennom ${iSetning(til, k)}`, handlinger: [...forst, { a: 'filtrer', fra: kilde.id, trakt: til.id }] };
   const n = mL !== undefined ? `${String(+mL.toFixed(2)).replace('.', ',')} mL` : 'alt';
   return { slag: 'handling', tekst: `${verb} ${n} fra ${iSetning(kilde, k)} i ${iSetning(til, k)}`, handlinger: [...forst, pip && mL ? { a: 'pipetter', fra: kilde.id, til: til.id, mL } : { a: 'hell', fra: kilde.id, til: til.id, mL }] };
@@ -440,7 +442,7 @@ function stoffEllerUtstyr(verb: Verb | '', rest: string, k: TolkKontekst, hele: 
   }
   const d = delMal(rest, k);
   // Målet var kanskje en del av navnet
-  if (d.hva !== rest && !d.hva) { const t = k.kjemi.tolk(rest); if (!t.stoff) return ukjent(`Skriv hva som skal i ${d.mal ? iSetning(d.mal, k) : 'glasset'}, for eksempel «50 mL vann i ${d.mal ? iSetning(d.mal, k) : 'begeret'}».`); }
+  if (d.hva !== rest && !d.hva) { const t = k.kjemi.tolk(rest); if (!t.stoff) return ukjent(`Skriv hva som skal i ${d.mal ? iSetning(d.mal, k) : 'glasset'}, for eksempel «50 mL vann i ${d.mal ? iEksempel(d.mal, k) : 'begeret'}».`); }
   if (d.mal && !d.mal.mix) return ukjent(`${stor(iSetning(d.mal, k))} kan ikke ha innhold. Velg et glass, for eksempel «50 mL vann i begeret».`);
   const til = { mal: d.mal, nytt: d.nytt };
   if (/(?:^|\s)\+\s|\S\+\S*\s|\S\+[A-Z]/.test(d.hva) || (!d.mal && !d.nytt && /^(.+?)\s+(?:oppi|i|ned i|med|sammen med)\s+(.+)$/i.test(rest) && slaaOpp(rest).slag !== 'sikkert' && !k.kjemi.tolk(rest).reagens)) {

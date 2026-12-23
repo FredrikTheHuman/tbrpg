@@ -100,6 +100,9 @@ export function gripepose(spiss: Vec3, skaft: Vec3, mal: Vec3, retning: Vec3): P
 }
 /** Helling: tuten rett over åpningen på mottakeren, vippet så væskeflaten når kanten. */
 function hellepose(w: World, fra: LabObject, til: LabObject, side: number, mer: number): Pose {
+  if (fra.type === 'sproyteflaske') { // klemmes, ikke helles: tuten peker ned i åpningen, og flaska står på siden den kom fra
+    const q = qMul(qY(side > 0 ? Math.PI : 0), qZ(0.32)), t = w.verdenspunkt(til.id, [0, hoydeAv(til), 0]); return pose(sub([t[0] - side * 0.004, Math.max(0.16, t[1] + 0.012), t[2]], rot(q, anker('sproyteflaske', 'spiss'))), q);
+  }
   const p = profilAv(fra), H = hoydeAv(fra), r = p ? p.inner[p.inner.length - 1][0] * 0.01 : utstyr(fra.type).radius;
   const full = randvolum(fra), f = klem(w.nivamL(fra) / Math.max(1, full), 0, 1);
   // Halvfull: flaten går fra kanten til motsatt bunnhjørne. Fullere: slakere. Tommere: brattere.
@@ -482,6 +485,11 @@ function koble(w: World, a: Extract<Action, { a: 'koble' }>, act: Activity, stra
     const s: Tube = { fra: a.fra, til: a.til, med: 'ledning', polFra: polAv(kf), polTil: polAv(kt), kontaktFra: kf, kontaktTil: kt, A: 0 };
     const lik = (q: Tube, x: ObjId, kx: string, y: ObjId, ky: string) => q.fra === x && q.til === y && kontaktAv(w.krev(x), q.kontaktFra, q.polFra) === kx && kontaktAv(w.krev(y), q.kontaktTil, q.polTil) === ky;
     if (w.tubes.some((q) => q.med === 'ledning' && (lik(q, a.fra, kf, a.til, kt) || lik(q, a.til, kt, a.fra, kf)))) throw new Avbrudd('Den ledningen er allerede koblet til.');
+    // Begge ledningene fra en komponent på samme kontakt: da er det ikke noe mellom dem
+    for (const [x, kx, y, ky] of [[f, kf, t, kt], [t, kt, f, kf]] as const) {
+      const samme = w.tubes.some((q) => q.med === 'ledning' && ((q.fra === x.id && q.til === y.id && kontaktAv(x, q.kontaktFra, q.polFra) !== kx && kontaktAv(y, q.kontaktTil, q.polTil) === ky) || (q.til === x.id && q.fra === y.id && kontaktAv(x, q.kontaktTil, q.polTil) !== kx && kontaktAv(y, q.kontaktFra, q.polFra) === ky)));
+      if (f !== t && samme && utstyr(y.type).kontakter!.length > 1) { w.melding('advarsel', `Begge ledningene fra ${w.navnB(x)} sitter på samme kontakt på ${w.navnB(y)}. Da er det ingen spenning mellom dem. Flytt den ene til den andre kontakten.`, x.id); break; }
+    }
     w.tubes.push(s);
   } else {
     const [A, B] = [w.krevBeholder(a.fra), w.krevBeholder(a.til)];

@@ -71,7 +71,7 @@ export function draape(V: number, p: GlassProfile): { g: BufferGeometry; ligger:
   const g = new SphereGeometry(1, 40, 24); g.scale(a, b, a); return { g, ligger: b, lengde: 2 * a };
 }
 /** Enhetsformer med volum nær 1 cm³ … skaleres ved utplassering. Lokale cm. */
-function form(f: Form, sub: string, vol: number, fro: number, boyd = false): { g: BufferGeometry; ligger: number; lengde: number } {
+function form(f: Form, sub: string, vol: number, fro: number, boyd = false, bandL?: number): { g: BufferGeometry; ligger: number; lengde: number } {
   const r = slump(fro);
   switch (f) {
     case 'krystaller': {
@@ -85,7 +85,7 @@ function form(f: Form, sub: string, vol: number, fro: number, boyd = false): { g
     case 'granulat': { const a = Math.cbrt(vol * 0.24); return { g: knudrete(new IcosahedronGeometry(a, 2), 0.13, fro), ligger: a * 0.85, lengde: a * 2 }; }
     case 'biter': case 'klump': { if (sub === 'kaalblad') return { g: bladstrimler(fro), ligger: 0.2, lengde: 2.6 }; const a = Math.cbrt(vol * 0.24); const g = knudrete(new IcosahedronGeometry(a, 1), 0.24, fro); g.computeVertexNormals(); return { g, ligger: a * 0.8, lengde: a * 2 }; }
     case 'band': {
-      const L = 3.2, g = new BoxGeometry(L, 0.018, 0.32, 24, 1, 1), p = g.attributes.position;
+      const L = bandL ?? 3.2, g = new BoxGeometry(L, 0.018, 0.32, 24, 1, 1), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) { const x = p.getX(i) / L; p.setY(i, p.getY(i) + 0.28 * Math.sin(x * 5.2 + 0.6) * (0.4 + x)); p.setZ(i, p.getZ(i) + 0.12 * Math.sin(x * 3)); }
       g.computeVertexNormals(); return { g, ligger: 0.2, lengde: L };
     }
@@ -198,7 +198,8 @@ export class FasteStoffer {
   private lag(f: SolidVisual, nokkel: string, nr: number, paa: Gruppe | null = null): Gruppe {
     const [cm3, maks] = f.sub === 'kaalblad' ? KAAL : STYKK[f.form] ?? STYKK.biter, fro = [...f.sub].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) + nr;
     const kaal = f.sub === 'kaalblad', poro = kaal || f.form === 'stang' ? 0.65 : f.form === 'krystaller' || f.form === 'granulat' || f.form === 'spon' ? 0.6 : 1, V = Math.max(1e-4, f.volum * poro);
-    const dr = !paa && perle(f) ? draape(f.volum, this.p) : null, ant = dr ? 1 : Math.max(1, Math.min(maks, Math.round(V / cm3))), skala = dr ? 1 : Math.cbrt(V / ant / cm3), { g, ligger, lengde } = dr ?? (paa ? { g: viklet(V), ligger: 0.18, lengde: 1 } : form(f.form, f.sub, cm3, fro, f.boyd));
+    const kar = this.p.inner, bandcm = (f.ekte ?? f.volum) / 0.0058, bandL = f.form === 'band' && !paa && bandcm < 14 ? Math.max(0.6, Math.min(bandcm, this.p.height < 6 ? 2.2 * Math.max(...kar.map((q) => q[0])) : 99)) : undefined; // et magnesiumbånd veier 1 g/m og ligger i ett stykke
+    const dr = !paa && perle(f) ? draape(f.volum, this.p) : null, ant = dr || bandL ? 1 : Math.max(1, Math.min(maks, Math.round(V / cm3))), skala = dr || bandL ? 1 : Math.cbrt(V / ant / cm3), { g, ligger, lengde } = dr ?? (paa ? { g: viklet(V), ligger: 0.18, lengde: 1 } : form(f.form, f.sub, cm3, fro, f.boyd, bandL));
     const inner = this.p.inner, r = slump(fro + 99), bunn = inner[0][1], flyter = f.hvor === 'flyter';
     const Rb = Math.max(0.25, profileRadius(inner, bunn + Math.max(0.35, lengde * 0.12))), R = Rb * 0.93, M: Matrix4[] = [];
     // Høydekart over haugen i bunnen, 16 × 16 ruter.

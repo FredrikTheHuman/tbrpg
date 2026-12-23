@@ -29,6 +29,9 @@ export function ledigKontakt(w: World, o: LabObject): string {
 }
 export const KONTAKTNAVN: Record<string, string> = { pluss: 'pluss', minus: 'minus', a: 'a', b: 'b', loper: 'løperen', felles: 'fellespunktet', klemme: 'klemma', pluss_a: 'A-inngangen', pluss_ma: 'mA-inngangen' };
 
+/** Navnet på en kontakt til brukeren. Ei pære har ikke pluss og minus. */
+export const kontaktnavn = (o: LabObject, k: string): string => (o.type === 'lyspaere' && k === 'pluss' ? 'den ene siden' : o.type === 'lyspaere' && k === 'minus' ? 'den andre siden' : KONTAKTNAVN[k] ?? k);
+
 /** Plassen og retningen til en kontakt i verden. Til kabler og magnetfelt. */
 export function kontaktpunkt(w: World, id: ObjId, kontakt?: string): { pos: Vec3; retn: Vec3 } {
   const o = w.krev(id), P = w.worldPose(id), m = utstyr(o.type).modell ?? o.type;

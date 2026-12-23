@@ -32,7 +32,7 @@ export type { Kvalitetsvalg, OmgivelseValg };
 const VERT = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const post = (f: string, u: Record<string, IUniform>, o: Record<string, unknown> = {}) => new ShaderMaterial({ vertexShader: VERT, fragmentShader: 'varying vec2 vUv;\n' + f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, blending: NoBlending, ...o });
 
-interface Ting { o: Mesh; kar?: VesselView; effekt: boolean; dist: number; x0: number; y0: number; x1: number; y1: number; trinn: number; maske: number; orden: number; /** Glasset en stråle eller dråpe er inne i, og som skal ligge foran den. */ foran?: Ting; }
+interface Ting { o: Mesh; kar?: VesselView; effekt: boolean; dist: number; x0: number; y0: number; x1: number; y1: number; trinn: number; maske: number; orden: number; /** Glasset en stråle eller dråpe er inne i, og som skal ligge foran den. */ foran?: Ting; /** Glasset dette står nede i. */ inni?: Ting; }
 
 const GTAO = /* glsl */ `
 uniform highp sampler2D uDybde; uniform vec2 uNF, uPx; uniform mat4 uInvP; uniform float uRad, uProj;
@@ -225,7 +225,7 @@ export class Pipeline {
     const kar = L.filter((t) => t.kar);
     // Et rør i et beger tegnes før begeret, ellers skjuler veggen foran det. Bunnen eller åpningen må stå nedi.
         for (const t of kar) for (const q of kar) if (q !== t && q.kar!.radius > t.kar!.radius * 1.02) for (const y of [0.004, t.kar!.hoyde - 0.004]) {
-      _v.set(0, y, 0); t.o.localToWorld(_v); q.o.worldToLocal(_v); if (_v.y > 0 && _v.y < q.kar!.hoyde - 0.002 && Math.hypot(_v.x, _v.z) < q.kar!.radius) { t.dist = Math.max(t.dist, q.dist + 4e-3); }
+      _v.set(0, y, 0); t.o.localToWorld(_v); q.o.worldToLocal(_v); if (_v.y > 0 && _v.y < q.kar!.hoyde - 0.002 && Math.hypot(_v.x, _v.z) < q.kar!.radius) { t.dist = Math.max(t.dist, q.dist + 4e-3); t.inni = q; }
     }
     // Effekter inne i eller rett over en beholder skal sees gjennom den.
     for (const e of L) if (e.effekt) {
@@ -258,7 +258,11 @@ export class Pipeline {
       t.trinn = s; n = Math.max(n, s + 1);
     });
     // Er det ikke nok kopier til alle, deler de bakerste den første. De fremste, som man ser på, får hver sin.
-    const overskudd = n - 1 - maks; if (overskudd > 0) { for (const t of L) t.trinn = Math.max(0, t.trinn - overskudd); n = maks + 1; }
+    const overskudd = n - 1 - maks; if (overskudd > 0) {
+      for (const t of L) t.trinn = Math.max(0, t.trinn - overskudd); n = maks + 1;
+      // En kolbe i et bad må likevel være ferdig før badet tegnes, ellers blir den borte bak væska der. Det som står foran, kan ikke tegnes før det det dekker.
+      L.forEach((t, i) => { for (let j = 0; j < i; j++) { const q = L[j]; if (q.x1 <= t.x0 || q.x0 >= t.x1 || q.y1 <= t.y0 || q.y0 >= t.y1) continue; t.trinn = Math.min(maks, Math.max(t.trinn, q.trinn + (q.inni === t ? 1 : 0))); } });
+    }
     // Rakk vi ikke en ny kopi av bildet mellom strålen og glasset, må strålen tegnes oppå, ellers blir den borte.
     for (let i = 0; i < L.length; i++) { const e = L[i], t = e.foran; if (t && t.trinn <= e.trinn && L.indexOf(t) > i) { L.splice(i, 1); L.splice(L.indexOf(t) + 1, 0, e); e.foran = undefined; i--; } }
     return n;

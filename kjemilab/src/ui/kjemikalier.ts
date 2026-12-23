@@ -5,7 +5,7 @@ import { bytt, erBeroring, h, lager, piltaster, settHtml, esc } from './dom.ts';
 import { gjorDragbar } from './dra.ts';
 import { ghs, hSetning } from './ghs.ts';
 import { ikon, ikonEl } from './ikoner.ts';
-import { hyllenavn, klassefarge, kortFormel, mengdeTekst, reagensNavn, type Kontekst, type Panel } from './kontekst.ts';
+import { delbart, hyllenavn, klassefarge, kortFormel, mengdeTekst, reagensNavn, type Kontekst, type Panel } from './kontekst.ts';
 import { loselighet } from '../chem/parse.ts';
 import { Mengdevelger } from './mengde.ts';
 import type { Treff } from './tjenester.ts';
@@ -107,7 +107,7 @@ export class Kjemikalieskap implements Panel {
   private rad(t: Treff, q: string): HTMLElement {
     const s = t.stoff, navn = hyllenavn(s), andre = [s.navn, ...s.trivial].filter((x) => x !== navn), under = t.via && normaliser(t.via) !== normaliser(navn) ? [t.via, ...andre.filter((x) => x !== t.via)] : andre;
     const b = h('button.stoffrad', { type: 'button', style: { '--k': klassefarge(s) }, onclick: () => this.apne(s) });
-    b.innerHTML = `<span class="stoffrad-navn">${merk(stor(navn), q)}${under.length ? `<small>${merk(under.slice(0, 3).join(', '), q)}</small>` : ''}</span>`
+    b.innerHTML = `<span class="stoffrad-navn">${merk(q ? stor(navn) : delbart(stor(navn)), q)}${under.length ? `<small>${merk(under.slice(0, 3).join(', '), q)}</small>` : ''}</span>`
       + `<span class="stoffrad-formel">${formelHtml(kortFormel(s)).replace(/·/g, '<wbr>·')}</span><span class="stoffrad-ghs">${s.ghs.slice(0, 3).map((g) => ghs(g, 20)).join('')}</span>`;
     gjorDragbar(b, this.k, () => ({ reagens: new Mengdevelger(s).verdi() ?? undefined, etikett: stor(s.navn) }));
     return b;

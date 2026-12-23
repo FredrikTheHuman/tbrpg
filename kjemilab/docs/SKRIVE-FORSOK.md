@@ -29,6 +29,8 @@ Gir motoren feil svar, skal du ikke tilpasse teksten eller kravet i stillhet. Sk
 
 - Ingen handling blir avbrutt. Alle `forvent` holder både når steget er gjort og etter lesepausen.
 - `ferdig` er usann før steget og sann etterpå. Hvert steg har `observer` eller `ferdig`.
+- `pass: [{ naar, tekst }]` sier fra én gang når brukeren er på feil vei. Bruk `{ t: 'koblet', form: 'ring' | 'over' | 'i', ting }` for kretser, for den bryr seg ikke om rekkefølge og retning, og `{ t: 'ikke', av }` for det motsatte.
+- `ukjent: [id]` på forsøket skjuler pH og innhold i de glassene til forsøket er ferdig eller eleven velger «Vis svaret».
 - Alt på benken står i `utstyr` med riktig antall, og alt i `utstyr` blir brukt. Det samme gjelder stoff-id-ene i `kjemikalier`.
 - Ingenting overlapper eller står utenfor arbeidsflaten, og det søles ikke mer enn 0,3 mL i et steg.
 - Farer som motoren melder, er omtalt i `hms.tekst`.

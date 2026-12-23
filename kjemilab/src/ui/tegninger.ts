@@ -62,7 +62,7 @@ const T: Record<string, string> = {
   stromforsyning: '<path class="tett" d="M4 18h48v35H4z"/><path d="M9 23h23v12H9z"/><circle cx="42" cy="29" r="5"/><path class="tynn" d="m42 29 3-3M12 45h5M14.5 42.5v5M23 45h5"/><circle class="tynn" cx="42" cy="45" r="2.5"/>',
   elektrode: '<path class="tett" d="M24 16h8v37h-8z"/><path d="M20 8h16v8H20z"/><path class="tynn" d="M28 8c0-5 6-5 12-5"/>',
   saltbro: '<path class="glass" d="M10 50V24C10 8 46 8 46 24v26h-6V26c0-9-24-9-24 0v24z"/><path class="tynn" d="M10 46h6M40 46h6"/>',
-  lyspaere: '<circle class="glass" cx="28" cy="19" r="12"/><path class="tett" d="M22.5 30h11v8h-11zM10 43h36v10H10zM19 38h18v5H19z"/><path class="tynn" d="M25 30v-9l3 3 3-3v9M14 48h4M38 48h4M16 46v4"/>',
+  lyspaere: '<circle class="glass" cx="28" cy="19" r="12"/><path class="tett" d="M22.5 30h11v8h-11zM10 43h36v10H10zM19 38h18v5H19z"/><path class="tynn" d="M25 30v-9l3 3 3-3v9M14 48h4M38 48h4"/>',
   hoffmannapparat: '<path class="glass" d="M10 6h6v38h24V6h6v44H10zM25 44V14h6v30"/><path class="glass" d="M22 6h12l-3 8h-6z"/><path class="tett" d="M8 6h10v3H8zM38 6h10v3H38z"/><path class="fyll" d="M12.3 36h1.4v11h-1.4zM42.3 36h1.4v11h-1.4z"/>',
   gummipropp: '<path class="tett" d="M14 33h20l-3 18H17z"/><path class="glass" d="M22 33V16c0-7 4-10 10-10h17v4H32c-4 0-6 2-6 6v17"/>',
   spatel: '<path class="tett" d="M10 44c-3-4 1-9 5-7l28-26 4 4-28 27c0 5-6 6-9 2z"/><path class="tynn" d="m17 38 22-21"/>',

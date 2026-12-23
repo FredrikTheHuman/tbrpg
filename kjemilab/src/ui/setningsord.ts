@@ -1,3 +1,8 @@
+/** Nynorsk til bokmål, så resten av tolken bare trenger én skrivemåte. */
+const NYNORSK: Record<string, string> = { kva: 'hva', korleis: 'hvordan', kvifor: 'hvorfor', kvar: 'hvor', ikkje: 'ikke', eg: 'jeg', frå: 'fra', noko: 'noe', nokre: 'noen', mykje: 'mye', vatn: 'vann', vatnet: 'vannet', saltvatn: 'saltvann', begerglas: 'begerglass', lagar: 'lager', blandar: 'blander', varmar: 'varmer', kokar: 'koker', tek: 'tar', gjer: 'gjør', hellar: 'heller', løyser: 'løser', løys: 'løs', ver: 'vær', dersom: 'hvis', viss: 'hvis' };
+const RE_NYNORSK = new RegExp(`(?<![\\p{L}\\d])(?:${Object.keys(NYNORSK).join('|')})(?![\\p{L}\\d])`, 'giu');
+export const bokmaal = (t: string): string => t.replace(RE_NYNORSK, (x) => (NYNORSK[x.toLowerCase()] ?? x));
+
 /** Ordene setningstolken kjenner som ikke er stoffer eller utstyr: handlinger, preposisjoner og fyllord. Bokmål først, så dialekt, nynorsk og vanlige skrivefeil. */
 import { RE_KAR, RE_MAAL } from '../chem/mengdeord.ts';
 
@@ -10,7 +15,7 @@ const VERB: [string, Handling][] = [
   ['ta|tar|tas|tek|tak|hent|hente|henter|hentes|finn|finne|finner|gi|gir|få|trenger|treng|trengs|trenge|skaff|skaffe|bestill|klipp|klippe|klipper|klippes|skjær|skjære|skjærer|kutt|kutte|kutter|del|dele|deler|riv|rive|river|knus|knuse|knuser|knuses|mos|mose|moser|smuldr|smuldre|smuldrer|smuler|skrap|skrape|skraper|rasp|raspe|rasper|brekk|knekk|knekke|mal|male|spiss|spisse|skrell|get|take|grip|plukk|plukke|vei|veie|veier|veies|veg', 'hent'],
   ['bruk|bruke|bruker|brukes|brukar', 'bruk'],
   ['lag|lage|lager|lages|laga|framstill|framstille|produser|produsere', 'lag'],
-  ['bland|blande|blander|blandes|blandet|miks|mikse|mikser|kombiner|kombinere|visp|vispe|visper|mix', 'bland'],
+  ['møter|møte|møtes|reagerer|reagere|bland|blande|blander|blandes|blandet|miks|mikse|mikser|kombiner|kombinere|visp|vispe|visper|mix', 'bland'],
   ['løs|løse|løser|løses|løys|oppløs|oppløse|oppløses|dissolve', 'løs'],
   ['varm|varme|varmer|varmes|varmar|oppvarm|oppvarmes|kok|koke|koker|kokes|hett|damp|dampe|inndamp|inndampe', 'varm'], ['smelt|smelte|smelter|smeltes', 'smelt'],
   ['kjøl|kjøle|kjøler|kjøles|avkjøl|avkjøle|avkjøles|nedkjøl', 'kjøl'], ['tenn|tenne|tenner|tennes|antenn|antenne|antenner|antennes|brenn|brenne|brenner|brennes|fyr|fyre', 'tenn'],
@@ -23,6 +28,7 @@ export const HANDLING = new Map<string, Handling>(VERB.flatMap(([l, h]) => l.spl
 /** Handlinger på to eller flere ord. */
 export const HANDLINGSFRASER: [RegExp, Handling][] = [
   [/^hvordan\s+(?:lager|lage|får)\s+(?:jeg|vi|man|du|eg|æ|en)(?:\s+til)?(?=\s|$)/, 'lag'], [/^hvordan\s+blander\s+(?:jeg|vi|man|du|eg|æ|en)(?=\s|$)/, 'bland'], [/^(?:ta|tar|finn|les av)\s+(?=(?:temperatur|temp|ph|vekt|volum)(?:en|et|a)?(?:\s|$))/, 'mål'],
+  [/^(?:sett|skru|slå)\s+på\s+(?:varmen?|fyr)\s+(?:under|på|til|i)(?=\s)/, 'varm'], [/^(?:ta|tar)\s+(?:bort|vekk)(?=\s|$)/, 'annet'],
   [/^(?:sett(?:e|er)?|få|ta|tar)\s+(?:fyr|ild)\s+(?:på|i)(?=\s|$)/, 'tenn'], [/^(?:fyr|tenn(?:e|er)?|antenn(?:e|er)?|brenn(?:e|er)?)\s+(?:på|opp|løs|av)(?=\s|$)/, 'tenn'], [/^(?:vei|veie|veier|mål|måle|måler)\s+(?:opp|ut|av|inn)(?=\s|$)/, 'hent'],
   [/^(?:ta|tar|sett|finn|hent|klipp|skjær|kutt|riv|del|mal|bryt)(?:e|er|te)?\s+(?:fram|frem|opp|av|løs|ut)(?=\s|$)/, 'hent'], [/^(?:rør|bland|miks|visp)(?:e|er)?\s+(?:sammen)(?=\s|$)/, 'bland'], [/^(?:hell|heller|helle|ha)\s+sammen(?=\s|$)/, 'bland'], [/^slå\s+(?:sammen)(?=\s|$)/, 'bland'],
   [/^slå\s+(?:i|oppi|opp i|over|på)(?=\s+(?:\d|litt|en |et |noe))/, 'hell'], [/^(?:varm|kok|hett|damp|smelt)(?:e|er)?\s+(?:opp|inn|ut)(?=\s|$)/, 'varm'],
@@ -48,6 +54,7 @@ export const FYLLFRASER: RegExp[] = [
   /^(?:vær så (?:snill|god)|er du snill|hvis (?:det går|du vil|du kan|du har)|om (?:du vil|du kan|mulig|det går)|så (?:du )?(?:kan|snill))(?: å)?(?=\s|$)/, /^(?:til|på) slutt(?:en)?(?=\s|$)/, /^i så fall(?=\s|$)/, /^(?:i tillegg|for seg selv|med en gang|en gang til|om gangen|av gangen|til sammen|på nytt|på en gang|så fort som mulig|så mye som mulig|hele tiden|hele tida|på forhånd)(?=\s|$)/,
   /^(?:fra|på|i|til) (?:peisen|ovnen|butikken|kjøkkenet|springen|krana|kranen|apoteket|skapet|kjemikalieskapet|kjøleskapet|fryseren|hylla|hyllen|laben|labben|hagen|stranda|stranden|skogen|naturen|havet|garasjen|boden|kiosken|bensinstasjonen|freia|tine|plantasjen|rema|kiwi|pakken|posen|boksen|tuben|esken)(?=\s|$)/,
   /^(?:lurer|lurte|lure) på(?: om)?(?=\s|$)/, /^i (?:det |ett og )?(?:samme|same) (?:glass(?:et)?|beger(?:et)?|kolben?|skåla?)(?=\s|$)/,
+  /^på (?:en |ei )?(?:finger(?:en|tuppen)?|hånda|hånden|skjea|skjeen|spatelen)(?=\s|$)/,
   /^(?:på (?:størrelse|storleik) med|(?:så )?stor[et]? som) (?:en |et |ei )?\S+/, /^i (?:en |et )?(?:liten |stor )?(?:haug|bunke|dunge|ring|rad)(?=\s|$)/,
   /^til (?:et )?(?:fint |finere )?(?:pulver|støv|mel|smuler|mos)(?=\s|$)/,
   /^(?:har|får|vil|kan) (?:lyst til|lov til|gjerne)(?: å)?(?=\s|$)/, /^(?:har lyst på|kunne tenke (?:meg|oss)|tenkte|tenker)(?: å)?(?=\s|$)/, /^hva skjer(?: det)?(?: nå)? (?:hvis|når|om|viss)(?=\s|$)/, /^(?:hvis|når|om|viss|dersom) (?:jeg|vi|man|du|eg|en|eleven)(?=\s|$)/, /^i (?:små)?(?:biter|bitar|stykker|terninger|skiver|strimler|småbiter|småbitar|deler|halve)(?=\s|$)/, /^i to(?=$| og | ,| ;)/,
@@ -78,22 +85,24 @@ export const RE_KARORD = new RegExp(`^(?:${RE_KAR})$`, 'i');
 /** Enheter som alltid er en mengde, også uten stoffet rett bak. */
 export const ENHET = new RegExp(`^(?:ml|milliliter|cm\\^?3|ccm|kubikk|cl|centiliter|dl|desiliter|desi|liter|l|[μµu]l|gram|gr|g|mg|milligram|kilogram|kilo|kg|hg|hekto|mmol|mol|dråp(?:e|er|a|ar)|dråpene|dr|drops|cm|centimeter|mm|${RE_MAAL})$`, 'i');
 /** Pakninger og stykker: bare en mengde når stoffet står rett bak. */
-export const PAKNING = /^(?:pose[r]?|pakke[r]?|pk|pakning(?:er)?|eske[r]?|tube[r]?|stk|stykk(?:e|er|a)?|skive[r]?|ark|blad(?:er)?|bit(?:er|ar|en)?|klump(?:er)?|stripe[r]?|strim(?:mel|ler)|plate[r]?|tråd(?:er)?|stang|stenger|korn|tablett(?:er)?|porsjon(?:er)?|porsjons(?:pakke|pose)[r]?|isbit(?:er)?|båt(?:er)?|terning(?:er)?|fedd|del|deler)$/i;
+export const PAKNING = /^(?:pose[r]?|pakke[r]?|pk|pakning(?:er)?|eske[r]?|tube[r]?|stk|stykk(?:e|er|a)?|skive[r]?|ark|blad(?:er)?|bit(?:er|ar|en)?|klump(?:er)?|stripe[r]?|strim(?:mel|ler)|plate[r]?|tråd(?:er)?|stang|stenger|korn|krystall(?:er)?|tablett(?:er)?|porsjon(?:er)?|porsjons(?:pakke|pose)[r]?|isbit(?:er)?|båt(?:er)?|terning(?:er)?|fedd|del|deler)$/i;
 export const TALLORD = /^(?:en|ei|ett|et|ein|eit|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti|elleve|tolv|femten|tjue|tretti|førti|femti|hundre|halv|halvt|halve|noen|nokre|par)$/;
 export const TALL = /^(?:\d+(?:[.,]\d+)?|\d+\/\d+)$/;
 export const OMTRENT = /^(?:ca|cirka|sirka|omtrent|omlag|rundt|sånn|cirka|nesten|drøyt|knapt|minst|høyst|maks|circa|akkurat|nøyaktig|totalt)$/;
 /** Ord foran en enhet: «en god klunk», «3 store skjeer». */
-export const GRAD = /^(?:toppet|toppede|toppa|strøken|strøkne|strøket|store|stor|stort|svær|svære|diger|liten|lita|lite|små|god|gode|godt|drøy|knapp|rund|full|fullt|fulle|hel|helt|hele|halv|halvt|ny|nytt|(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig)$/;
+export const GRAD = /^(?:toppet|toppede|toppa|strøken|strøkne|strøket|store|stor|stort|svær|svære|diger|liten|lita|lite|små|god|gode|godt|drøy|knapp|rund|full|fullt|fulle|hel|helt|hele|halv|halvt|ny|nytt|(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig|høyt?|høye)$/;
 /** Grader som ikke sier noe om hvor mye det er, og som mengdetolken ikke leser. */
-export const SKRYT = /^(?:(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig|svær|svære|diger|ny|nytt|hel|helt|hele)$/i;
+export const SKRYT = /^(?:(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig|høyt?|høye|svær|svære|diger|ny|nytt|hel|helt|hele)$/i;
 export const UBESTEMT = /^(?:litt|litegrann|litegranne|noe|noko|noen|nokre|masse|mye|mykje|mer|meir|nok|bittelitt|overskudd|smule)$/;
 
 /** Ord som beskriver stoffet, og som mengdetolken i chem/parse.ts leser. */
-export const EGENSKAP = /^(?:kokende|kokvarmt?|glovarmt?|varmt?|varme|lunkent?|lunka|lunken|iskaldt?|iskalde?|kaldt?|kalde|romtemperert|konsentrert|kons|konsentrerte|fortynna|fortynnet|fortynnede|sterk|sterkt|svak|svakt|mettet|metta|vandig|fast|flytende|smelta|smeltet|vannfri|vannfritt|tørr|tørt|tørka|tørket|rent?|reine?|reint|rusten|rustent|rustne|knust|knuste|malt|finmalt|finknust|pulverisert|destillert|ionebyttet|deionisert|kokt|kokte|råt?|rå|fersk|ferske|ferskt|vått|våt|gammel|gammelt|gamle|vanlig|vanleg|hjemmelaget|ekte|økologisk|norsk|fin|fint|fine|grov|grovt|grove|hvit|hvitt|kvit|kvitt|svart|sort|rød|rødt|raud|raudt|gul|gult|grønn|grønt|blå|blått|brun|brunt|oransje|klar|klart|søt|søtt|sur|surt|naturell|usaltet|saltet|absolutt|teknisk|rør|tynn|tynt|tykk|tykt|lett|liten|lita|lite|stor|stort|store|små|halv|hel|hele|løs|vill|billig|kunstig|skolens)$/;
+export const EGENSKAP = /^(?:kokende|kokvarmt?|glovarmt?|varmt?|varme|lunkent?|lunka|lunken|iskaldt?|iskalde?|kaldt?|kalde|romtemperert|konsentrert|kons|konsentrerte|fortynna|fortynnet|fortynnede|sterk|sterkt|svak|svakt|mettet|metta|vandig|fast|flytende|smelta|smeltet|vannfri|vannfritt|tørr|tørt|tørka|tørket|rent?|reine?|reint|rusten|rustent|rustne|knust|knuste|malt|finmalt|finknust|pulverisert|destillert|ionebyttet|deionisert|kokt|kokte|råt?|rå|fersk|ferske|ferskt|vått|våt|gammel|gammelt|gamle|vanlig|vanleg|hjemmelaget|ekte|økologisk|norsk|fin|fint|fine|grov|grovt|grove|hvit|hvitt|kvit|kvitt|svart|sort|rød|rødt|raud|raudt|gul|gult|grønn|grønt|blå|blått|brun|brunt|oransje|klar|klart|søt|søtt|sur|surt|naturell|usaltet|saltet|absolutt|teknisk|rør|tynn|tynt|tykk|tykt|lett|liten|lita|lite|stor|stort|store|små|høy|høyt|høye|smal|smalt|bred|bredt|halv|hel|hele|løs|vill|billig|kunstig|skolens)$/;
 export const EGENSKAP_BAK = /^(?:pulver|pulveret|plater|pastiller|flak|kuler|tabletter|stenger|granulat|granuler|krystaller|krystall|biter|bit|spon|pellets|perler|løsning|løsninga|løsningen|oppløsning|band|bånd|tråd|folie|plate|ull|korn|klump|stang|støv|gass|gassen|(?:hemi|mono|di|tri|tetra|penta|heksa|hepta|okta|nona|deka)hydrat|vannfri|vannfritt|\((?:aq|s|l|g)\))$/;
 
 /** Egenskaper som også skrives etter navnet: «svovelsyre konsentrert», «vann varmt». */
 export const ETTERSTILT = /^(?:konsentrert|kons|fortynna|fortynnet|mettet|flytende|fast|knust|kokende|varmt|kaldt|lunkent|smeltet|smelta|rent?|tørrt?|tørt)$/;
+/** Utstyr som også er navnet på et stoff: uten mengde er det tingen som menes. */
+export const HEL_TING = /^(?:stearinlys|fyrstikk|treflis|propp)$/;
 /** Et tall med en enhet som ikke er en mengde. */
 export const VERDI = /^(?:V|A|mA|mV|W|nm|Hz|rpm|[Vv]olt|[Aa]mpere?|[Oo]hm|Ω|s|sek|sekund(?:er)?|min|minutt(?:er)?|time[r]?)$/;
 /** Egenskaper som ikke gjør stoffet til et annet. */

@@ -3,7 +3,7 @@ import { CurvePath, Group, LineCurve3, Mesh, Object3D, QuadraticBezierCurve3, Ve
 
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
 import { kroklengde } from '../../lab/catalog.ts';
-import { kontaktAv, kontakter, krokbane, KONTAKTNAVN } from '../../lab/strom-geometri.ts';
+import { kontaktAv, kontakter, kontaktnavn, krokbane } from '../../lab/strom-geometri.ts';
 import type { LabObject, Tube } from '../../lab/types.ts';
 import { Bobler, Profil } from '../effects/index.ts';
 import { kabelgulv, kabelhinder, kassehinder, makeCable, makeKrok, rundHinder, type Ende, type Gulv, type Hinder, type Kabel, type Krok } from '../equipment.ts';
@@ -50,7 +50,7 @@ export class Kabler {
     const ut: Kontakt[] = [];
     for (const t of this.c.ting.values()) {
       const o = t.o, n = this.c.world.navnB(o); if (t.object.visible === false) continue;
-      for (const k of kontakter(o)) { if (k.startsWith('pluss_')) continue; const e = this.punkt(o, k); if (e) ut.push({ id: o.id, navn: k, tekst: kontakter(o).length > 1 ? `${KONTAKTNAVN[k] ?? k} på ${n}` : n, ende: e, med: 'ledning' }); }
+      for (const k of kontakter(o)) { if (k.startsWith('pluss_')) continue; const e = this.punkt(o, k); if (e) ut.push({ id: o.id, navn: k, tekst: kontakter(o).length > 1 ? `${kontaktnavn(o, k)} på ${n}` : n, ende: e, med: 'ledning' }); }
       if (o.type === 'gummipropp' || o.type === 'gassproyte' || o.type === 'lighter') { const e = this.punkt(o); if (e) ut.push({ id: o.id, navn: 'ror', tekst: o.type === 'lighter' ? 'tuten på lighteren' : o.type === 'gassproyte' ? 'tuten på gassprøyta' : 'glassrøret i proppen', ende: e, med: 'slange' }); }
       if (o.type === 'phelektrode' || o.type === 'phmeter') { const e = t.inst!.anker('kabel'); if (e) ut.push({ id: o.id, navn: 'kabel', tekst: n, ende: e, med: 'ledning' }); }
     }

@@ -392,7 +392,7 @@ function les(t: string): number {
 const TALLORD: Record<string, string> = { 'en halv': '0,5', 'et halvt': '0,5', halv: '0,5', halvannen: '1,5', 'et par': '2', 'noen få': '3', noen: '3', en: '1', ei: '1', ett: '1', et: '1', to: '2', tre: '3', fire: '4', fem: '5', seks: '6', sju: '7', syv: '7', åtte: '8', ni: '9', ti: '10', femten: '15', tjue: '20', tretti: '30', førti: '40', femti: '50', hundre: '100' };
 /** Hele ordet er et tall: «to sitroner», «halv sitron». */
 const RE_TALL_FORAN = new RegExp(`^(${Object.keys(TALLORD).filter((x) => !/^(?:en|et|ei|ett)$/.test(x)).join('|')})\\s+(.+)$`, 'i');
-const STYKKORD = String.raw`[a-zæøå]*(?:bit(?:er)?|spik(?:er|re|rer)|tråd(?:er)?|bånd|strim(?:mel|ler)|tablett(?:er)?|stang|stenger|stav(?:er)?|plater?|klump(?:er)?|korn)`;
+const STYKKORD = String.raw`[a-zæøå]*(?:bit(?:er)?|spik(?:er|re|rer)|tråd(?:er)?|bånd|strim(?:mel|ler)|tablett(?:er)?|stang|stenger|stav(?:er)?|plater?|klump(?:er)?|krystall(?:er)?|korn)`;
 const RE_TALLORD = new RegExp(String.raw`(?<![\wæøå])(?<!(?:^|\s)(?:i|oppi|nedi|på|til)\s+)(${Object.keys(TALLORD).join('|')})\s+(?=(?:glass (?!\d)|(?:${RE_KAR}|${RE_MAAL})(?![\wæøå])|dråp|drop|ml|milli|cl|dl|desi|kubikk|liter|gram|mg|kilo|kg|hekto|hg|mol|mmol|pose|pakke|pk|tube|eske|stk|stykk(?:e|er)?(?![\wæøå])|skive|ark |blad |egg|banan|eple|liten |stor |strøk|topp|is(?:bit|terning)|${STYKKORD})(?![\wæøå]*\d))`, 'gi');
 
 const BEHOLDER = String.raw`(?:(?:stort?|lite|liten|det|den)\s+)*(?:begerglass|beger|erlenmeyerkolbe|erlenmeyer|rundkolbe|målekolbe|kolbe|reagensrør|reagensglass|målesylinder|måleglass|byrette|dråpetrakt|skilletrakt|petriskål|krystallisasjonsskål|porselensskål|inndampingsskål|skål|digel|urglass|gassflaske|vaskeflaske|sugeflaske|flaske|kalorimeter|u-rør|rør|kar|boks|kopp|glass)(?:et|en|n|a)?(?:\s*(?:nr\.?|nummer)?\s*(?:\d+|[a-f])(?![\wæøå]))?`;
@@ -515,6 +515,7 @@ function tolkEn(q: string): Tolkning {
   const flytende = ord('flytende'), smeltet = ord('smelte[td]?|smelta') || flytende;
   const foerForm = t;
   for (const [re, f] of FORMORD) if (ta(new RegExp(String.raw`(?<=\s)(?:${re.source.replace(/\$$/, '')})(?=\s)`, 'i'))) { k.form = f; break; }
+  if (/(?<![\wæøå])melis(?:en)?(?![\wæøå])/i.test(t)) k.form ??= 'pulver'; // malt sukker
 
   if (new RegExp(String.raw`${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?)${SLUTT}`, 'i').test(t) || new RegExp(String.raw`${NUM}\s*M${SLUTT}`).test(t)) return tomt('Det står to mengder av samme slag. Skriv bare én.', { maal });
 

@@ -53,13 +53,18 @@ function stoffer(q: string, enhet: string, k: TolkKontekst): { navn: string; sto
   const legg = (navn: string, stoff: Substance | undefined, p: number) => { if (!stoff) return; const g = ut.get(stoff.id); if (!g || g.p < p) ut.set(stoff.id, { navn, stoff, p }); };
   liste.forEach((navn, i) => { const a = normaliser(navn); if (!n || a.startsWith(n)) legg(navn, slaOpp(navn, k), 2000 - i * 10 + (a === n ? 400 : 0)); });
   // Navn som bare ligner, vises bare når oppslaget også mener at det kan være en skrivefeil
-  const o = slaaOpp(q), ment = new Set([o.stoff, ...o.forslag.map((x) => x.stoff)].map((x) => x?.id)), inneholder = (x?: string) => n.length > 2 && !!x && normaliser(x).includes(n), nesten = (x: string) => n.length > 5 && [0, 1].some((d) => avstand(n, normaliser(x).slice(0, n.length + d), 1) < 2);
-  if (n && !(n.length < 2 && ut.size > 3)) for (const t of k.kjemi.sok(q, { maks: 12 })) {
+  const o = slaaOpp(q), ment = new Set([o.stoff, ...o.forslag.map((x) => x.stoff)].map((x) => x?.id)), inneholder = (x?: string) => n.length > 2 && !!x && normaliser(x).includes(n), sikker = n.length > 2 ? k.kjemi.tolk(q).stoff : undefined, nesten = (x: string) => !sikker && n.length > 5 && [0, 1].some((d) => avstand(n, normaliser(x).slice(0, n.length + d), 1) < 2);
+  const funn = n && !(n.length < 2 && ut.size > 3) ? k.kjemi.sok(q, { maks: 12 }) : [];
+  // «NaCl2», «kobolt(III)klorid»: lista skal foreslå det samme som beskjeden, ikke andre stoffer med liknende navn
+  const isteden = o.isteden?.length ? o.isteden : o.slag === 'spor' && formelLik(q) ? o.forslag : [];
+  if (isteden.length && !ut.size && !funn.some((t) => normaliser((t as { via?: string }).via ?? t.stoff.formula ?? t.stoff.navn).startsWith(n))) return isteden.slice(0, 5).map((x, i) => ({ navn: x.stoff.navn, stoff: x.stoff, p: 1500 - i }));
+  for (const t of funn) {
     const s = t.stoff, poeng = (t as { poeng?: number }).poeng ?? 700; if (!passer(s) || poeng < 545) continue;
     const navnene = [s.navn, ...s.trivial], likt = navnene.find((x) => normaliser(x) === n), beg = likt ?? [...navnene].sort((a, b) => a.length - b.length).find((x) => normaliser(x).startsWith(n)), ok = likt || beg || formelLik(q) || ment.has(s.id) || inneholder(t.via) || navnene.some((x) => inneholder(x) || nesten(x)) || s.synonymer.some((x) => normaliser(x).startsWith(n)); if (!ok) continue;
     const visNavn = formelLik(q) ? (s.trivial.includes('saltsyre') ? 'saltsyre' : s.navn) : beg ?? t.via ?? s.navn;
     legg(visNavn, s, likt || normaliser(t.via ?? '') === n ? 1900 : beg ? 1200 + poeng / 10 : normaliser(t.via ?? '').startsWith(n) ? 1100 + poeng / 10 : poeng * 0.9);
   }
+  if (sikker && !ut.size && passer(sikker)) legg(q, sikker, 1000);
   const l = [...ut.values()].sort((a, b) => b.p - a.p), topp = l[0]?.p ?? 0;
   return (topp > 1100 ? l.filter((x) => x.p > 1000) : l).slice(0, 12);
 }

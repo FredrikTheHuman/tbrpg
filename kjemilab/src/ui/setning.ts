@@ -53,7 +53,7 @@ export function ordene(tekst: string): string[] {
 const BLYET = /(?<![\p{L}])bly(?:et|a|stiften|stift)?(?![\p{L}])/iu;
 /** «… bobleris... nei brus», «batterivæske, batterisyre altså»: det siste gjelder. */
 function rettSegSelv(t: string): { t: string; byttet?: string } {
-  const m = /([\p{L}\d-]+)\s*(?:\.{2,}|…|,|–|-)?\s*(?:å |ups,? |oi,? )?(?:nei|neida|jeg mener|mener|eller rettere sagt|unnskyld),?\s+(?:jeg mener\s+)?([\p{L}\d][\p{L}\d()-]*)/iu.exec(t) ?? /([\p{L}\d-]+)\s*(?:\.{2,}|…|,)\s*([\p{L}\d][\p{L}\d()-]*)\s+(?:altså|mener jeg|var det)(?![\p{L}])/iu.exec(t);
+  const m = /([\p{L}\d-]+)\s*(?:\.{2,}|…|,|–|-)?\s*(?:å |ups,? |oi,? )?(?:nei|neida|jeg mener|mener|eller rettere sagt|unnskyld),?\s+(?:jeg mener\s+)?(?:(?:en|et|ei|litt|noe)\s+)?([\p{L}\d][\p{L}\d()-]*)/iu.exec(t) ?? /([\p{L}\d-]+)\s*(?:\.{2,}|…|,)\s*([\p{L}\d][\p{L}\d()-]*)\s+(?:altså|mener jeg|var det)(?![\p{L}])/iu.exec(t);
   if (/blyant/i.test(t) && BLYET.test(t)) return { t: t.replace(BLYET, 'grafitt'), byttet: 'Stiften i en blyant er grafitt, ikke metallet bly.' };
   return m && slaaOppRask(m[2]).slag !== 'ukjent' ? { t: t.slice(0, m.index) + m[2] + t.slice(m.index + m[0].length), byttet: `«${m[1]}» er byttet med «${m[2]}».` } : { t };
 }
@@ -119,7 +119,7 @@ class Leser {
     if (/^mol$/i.test(e) && /^(?:per|pr)$/i.test(this.l[i + 2] ?? '') && /^(?:l|liter)$/i.test(this.l[i + 3] ?? '')) return { til: i + 4, tekst: `${this.ord[i]} mol/L` };
     return null;
   }
-  private gradVed(i: number): { til: number; tekst: string } | null {
+  gradVed(i: number): { til: number; tekst: string } | null {
     return o.TALL.test(this.l[i] ?? '') && /^(?:grader|graders|°c|°|c|celsius)$/.test(this.l[i + 1] ?? '') && !(this.l[i + 1] === 'c' && this.navnVed(i + 1) && this.ord[i + 1] === 'c') ? { til: i + (/^(?:c|celsius)$/.test(this.l[i + 2] ?? '') ? 3 : 2), tekst: `${this.ord[i]} °C` } : null;
   }
   /** Et ord som ikke er kjent, men kan være en skrivefeil for et stoff. Dyrere enn navnVed, så det prøves bare der det ventes et stoff. */
@@ -195,6 +195,7 @@ function neste(L: Leser, i: number, k: TolkKontekst, del: Omtale[]): Omtale {
   if ((x === 'eller' || x === 'or')) return e('eller');
   if (flerord(l, i)) return L.tingVed(i)!;
   if (o.TALL.test(x) && o.VERDI.test(ord[i + 1] ?? '')) return e('maal', 2); // «6 V», «450 nm»
+  const grad = L.gradVed(i); if (grad && /^til$/.test(l[i - 1] ?? '')) return e('maal', grad.til - i); // «varm til 60 grader»
   for (const r of o.TILLEGG) { const m = treff(r); if (m) return e('tillegg', teller(m)); }
   for (const r of o.FYLLFRASER) { const m = treff(r); if (m) return e('fyll', teller(m)); }
   let m = treff(o.NEKT); if (m) return e('nekt', teller(m));
@@ -211,7 +212,7 @@ function neste(L: Leser, i: number, k: TolkKontekst, del: Omtale[]): Omtale {
   const plass = !forrige || /^(?:handling|prep|konj|eller|nekt|tegn)$/.test(forrige.slag) || del.length > 1 && forrige.slag === 'fyll';
   const a = L.omtaleVed(i, plass), t = L.tingVed(i);
   // «et glass» er noe å ha i, men «5 g glass» er stoffet
-  if (t && (!a || a.slag === 'mengde' || t.til > a.til || !a.mengde && t.til === a.til && t.utstyr?.def.id === 'begerglass')) return t;
+  if (t && (!a || a.slag === 'mengde' || t.til > a.til || (!a.mengde || /^\d+$/.test(a.mengde)) && o.HEL_TING.test(t.utstyr?.def.id ?? '') || !a.mengde && t.til === a.til && t.utstyr?.def.id === 'begerglass')) return t;
   if (a?.slag === 'stoff') {
     if (!t || t.til < a.til) return a;
     const merket = glassMed(k, a.oppslag?.stoff?.id).filter((q) => t.objekter!.includes(q)), paa = t.objekter!.filter((q) => !q.etikett);
@@ -220,6 +221,9 @@ function neste(L: Leser, i: number, k: TolkKontekst, del: Omtale[]): Omtale {
   }
   const p = o.PREPFRASER.find(([r]) => (m = treff(r))); if (p && !(p[1] === 'av' && x === 'a' && i + 1 >= l.length)) return e('prep', teller(m!), { prep: p[1] });
   if (o.KONJ.test(x)) return e('konj');
+  // «… og en i varmt vann», «salt i det ene»: her er det flere glass, og laben kan ikke vite hvilket
+  if (/^(?:en|et|ett|noen|to|tre)$/.test(x) && /^(?:i|oppi|til|på)$/.test(l[i + 1] ?? '') && forrige?.slag === 'konj') return e('ukjent', 2, { navn: 'flere glass' });
+  if (x === 'ene') return e('ukjent', 1, { navn: 'flere glass' });
   const b = beholderVed(L, i); if (b) return b;
   if (a) return a;
   if (o.PRONOMEN.test(x)) return e('pron');
@@ -256,14 +260,17 @@ function rydd(del: Omtale[], l: string[]): Omtale[] {
       if (ut[j]?.slag === 'stoff' && ut[j].bestemt && !ut[j].mengde && ut[j - 1]?.prep === 'i') { const q = ut.slice(0, j).findLastIndex((x) => x.slag === 'stoff' && !x.mengde); if (q >= 0) j = q; }
       const s = ut[j]; if (s?.slag === 'stoff' && (!s.mengde || s.ubestemt || !e.mengde)) { feste(s, e); continue; }
     }
+    // «Kaliumpermanganat i en haug» er pulver, ikke en løsning
+    const h = e.slag === 'fyll' && /^i .*(?:haug|bunke|dunge)$/.test(e.tekst) ? ut.at(-1) : undefined; if (h?.slag === 'stoff' && !h.mengde && !h.styrke) h.les = `${h.les} pulver`;
     ut.push({ ...e });
   }
   // «ca. 20 g av den der» uten navn, og artikler foran ukjente ord, er ikke noe å spørre om
   void l; return ut;
 }
 /** Glassene stoffet står i: etiketten sier det, det ligger der som fast stoff, eller ionene er der. */
-export function glassMed(k: TolkKontekst, id: string | undefined): LabObject[] {
+export function glassMed(k: TolkKontekst, id: string | undefined, navn = ''): LabObject[] {
   const s = id ? k.kjemi.stoff(id) : undefined; if (!s) return [];
+  if (/^(?:hvit|vannfri|glød)/i.test(navn)) return k.objekter.filter((o) => !!o.mix && !!k.innhold?.(o)?.stoffer?.includes(s.id)); // «det hvite kobbersulfatet» er ikke det blå i løsningen
   const h = s.blanding ? k.kjemi.stoff(s.blanding.deler.find((d) => d.sub !== 'H2O')?.sub ?? '') : s, st = h?.aq?.stoich ?? {}, ioner = Object.keys(st).filter((x) => st[x] > 0 && x !== 'H+' && x !== 'OH-').map((x) => normaliser((aqSpecies.get(x)?.navn ?? '?').replace(/ \(.*$/, '')));
   return k.objekter.filter((o) => {
     if (!o.mix) return false; const e = o.etikett ? k.kjemi.tolk(o.etikett.split(',')[0]).stoff : undefined; if (e) return sammeStoff(e.id, s.id);

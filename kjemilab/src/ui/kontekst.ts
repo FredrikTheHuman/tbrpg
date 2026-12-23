@@ -62,6 +62,8 @@ export interface Pagaende { ev: ChemEvent; forst: number; sist: number; ganger: 
 
 /** Nyeste først, men en reaksjon står foran fargeskiftet den ga. */
 export function arsakForst(l: readonly Pagaende[]): Pagaende[] {
+  // At noe løser seg, er mindre viktig enn det som blir til
+  l = [...l].sort((a, b) => Number(a.ev.kind === 'opplosning') - Number(b.ev.kind === 'opplosning'));
   const ut: Pagaende[] = []; let vent: Pagaende[] = [];
   for (const p of l) { if (p.ev.kind === 'fargeendring') { vent.push(p); continue; } const for_ = vent.filter((f) => f.sist - p.sist > 15); vent = vent.filter((f) => !for_.includes(f)); ut.push(...for_, p); }
   return [...ut, ...vent];
@@ -128,6 +130,8 @@ export function kortFormel(s: Substance): string {
   if (s.formula.length < 13 || !s.klasse.some((c) => c === 'organisk' || c === 'biomolekyl' || c === 'indikator')) return s.formula;
   try { const a = atomer(s.formula), pri = (e: string) => (e === 'C' ? 0 : e === 'H' ? 1 : 2); return Object.keys(a).sort((x, y) => pri(x) - pri(y) || x.localeCompare(y)).map((e) => e + (a[e] > 1 ? a[e] : '')).join(''); } catch { return s.formula; }
 }
+/** Lange stoffnavn deles mellom leddene, ikke midt i dem. */
+export const delbart = (navn: string): string => navn.replace(/(?<=[a-zæøå]{4})(?=(?:hydrogen|karbonat|sulfat|sulfitt|fosfat|klorid|klorat|nitrat|nitritt|hydroksid|kromat|manganat|oksalat|acetat|jodid|bromid|heksahydrat|pentahydrat|dekahydrat|heptahydrat|dihydrat|monohydrat)(?![a-zæøå]*\u00ad))/g, '\u00ad');
 export const klassefarge = (s: Substance) => `var(--${s.klasse[0] ?? 'salt'})`;
 
 /** 'Saltsyre 0,1 mol/L', slik det står på flasken. */

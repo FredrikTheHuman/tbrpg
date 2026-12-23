@@ -433,7 +433,7 @@ export const HALOGENIDER: Substance[] = [
   },
   {
     // Løselighetsproduktet og Hf er anslag. Prøven skal virke for under 1 mg NH₃ per liter, og også med overskudd av jodid (0,3 mol/L) når det er litt mer ammoniakk.
-    id: 'Hg2ONH2I', formula: 'Hg2ONH2I', navn: 'jodid av Millons base', cas: '12529-52-1', fase: 's', klasse: ['salt'],
+    id: 'Hg2ONH2I', formula: 'Hg2ONH2I', navn: 'jodid av Millons base', fase: 's', klasse: ['salt'],
     trivial: ['Nesslers bunnfall'], synonymer: ['iodide of Millons base'], tetthet: 7, Hf: -230,
     aq: { stoich: { 'Hg+2': 2, 'NH4+': 1, 'I-': 1, 'H+': -4 }, h2o: 1, logK: -15.2, tau: 0.5 }, farge: '#8f4a17', kolloidfarge: '#b8701f', former: ['bunnfall'],
     ghs: ['GHS06', 'GHS08', 'GHS09'], H: ['H300', 'H310', 'H330', 'H373', 'H410'], signal: 'Fare',
