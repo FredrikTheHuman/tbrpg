@@ -1,9 +1,10 @@
 /** Plassering på benken, forslag til spor for dra-og-slipp, og hvilke handlinger som gir mening mellom to ting. */
-import { CATALOG, erBeholder, hvile, utstyr } from './catalog.ts';
+import { CATALOG, erBeholder, erPropp, hvile, utstyr } from './catalog.ts';
 import { kanFlyttePapir, skrapes } from './filterpapir.ts';
 import { klem, qY, rot } from './geom.ts';
+import { frossetFast, kanBoyes, kanGnis, kanMerkes, kanPusses, kanSkylles, kanTorkes, maalStreker } from './grep.ts';
 import { harBiter } from './gripe.ts';
-import { erArk } from './skrive.ts';
+import { blyantjobb, erArk } from './skrive.ts';
 import type { Action, LabObject, ObjId, SlotDef, Vec3 } from './types.ts';
 import { stor, type World } from './world.ts';
 
@@ -157,6 +158,16 @@ function alene(w: World, id: ObjId): Mulig[] {
   if (o.type === 'hoffmannapparat' && o.state.H2mL + o.state.O2mL >= 0.05) legg({ a: 'nullstill', id }, 'Slipp ut gassen');
   if (o.type === 'lyspaere' && o.state.rok) legg({ a: 'nullstill', id }, 'Skru i ny pære');
   if (w.reading(id)) legg({ a: 'les-av', id }, 'Les av og noter');
+  const vaat = (o.state.vaat ?? 0) > 0.05;
+  if (kanSkylles(o) && !o.state.bleket && !o.state.fuktet && !(o.type === 'saltbro' && o.state.fra)) legg({ a: 'skyll', id }, d.tags.includes('papir') ? 'Fukt papiret med vann' : 'Skyll med destillert vann');
+  if (vaat || o.type === 'kyvette') legg({ a: 'tørk', id }, 'Tørk med papir');
+  if (kanGnis(o) && Object.values((o.state.belegg ?? {}) as Record<string, number>).some((n) => n > 1e-6)) legg({ a: 'tørk', id, gni: true }, 'Gni på belegget med papir');
+  if (kanPusses(o) && o.state.sub !== 'C' && !w.objekt(o.parent?.id ?? '')?.mix) legg({ a: 'puss', id }, 'Puss metallet blankt');
+  if (kanBoyes(o)) legg({ a: 'bøy', id }, 'Bøy stykket');
+  if (o.type === 'skilletrakt' && w.barn(id, 'munn').some(erPropp)) legg({ a: 'luft', id }, 'Luft ut med stilken opp');
+  if (kanMerkes(o) && (o.mix?.volume ?? 0) > 0.05) legg({ a: 'merk', id }, 'Sett tusjstrek ved væskeflata');
+  if (maalStreker(o).cm.length > 1) legg({ a: 'merk', id, del: 5 }, 'Del avstanden mellom strekene i fem');
+  if (frossetFast(w, o)) legg({ a: 'løft', id }, 'Løft glasset');
   const fast = w.sitterFast(o);
   if (o.parent && !fast) legg({ a: 'løsne', id }, o.parent.slot === 'hylse' ? 'Ta av' : 'Ta ut');
   if (o.mix && !o.mix.isEmpty) legg({ a: 'tøm', id }, 'Tøm og skyll');
@@ -186,7 +197,14 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (a.type === 'pinsett' && b.mix?.state.solids.some((l) => l.sub.startsWith('nylon'))) legg({ a: 'test', verktoy: ia, i: ib }, 'Grip hinnen og trekk opp en tråd');
   if (a.type === 'pinsett' && a.mix?.isEmpty && harBiter(b)) legg({ a: 'test', verktoy: ia, i: ib }, 'Ta opp bitene med pinsetten');
   if (a.type === 'pinsett' && a.mix && !a.mix.isEmpty && b.mix && (B.profil || B.tags.includes('skål'))) legg({ a: 'hell', fra: ia, til: ib }, `Legg bitene i ${nb}`);
-  if (erArk(b) && a.type === 'blyant' && ((b.state.front ?? 0) > 0.05 || !b.state.linje)) legg({ a: 'test', verktoy: ia, i: ib }, (b.state.front ?? 0) > 0.05 ? 'Merk av fronten' : 'Tegn startlinja');
+  if (erArk(b) && a.type === 'blyant' && blyantjobb(b)) legg({ a: 'test', verktoy: ia, i: ib }, { front: 'Merk av fronten', ringer: 'Tegn en ring rundt hver flekk', linje: 'Tegn startlinja' }[blyantjobb(b)!]);
+  if (a.type === 'linjal' && maalStreker(b).cm.length) legg({ a: 'test', verktoy: ia, i: ib }, 'Mål avstanden mellom tusjstrekene');
+  if (a.type === 'tusj' && kanMerkes(b) && (b.mix?.volume ?? 0) > 0.05) legg({ a: 'merk', id: ib }, 'Sett strek ved væskeflata');
+  if (a.type === 'sproyteflaske' && kanSkylles(b)) legg({ a: 'skyll', id: ib }, B.tags.includes('papir') ? 'Fukt papiret med vann' : `Skyll ${nb}`);
+  if (kanSkylles(a) && !A.tags.includes('papir') && b.mix && B.profil && /avfall/i.test(b.etikett ?? '')) legg({ a: 'skyll', id: ia, over: ib }, `Skyll ${na} over ${nb}`);
+  if (a.type === 'torkepapir' && kanTorkes(b)) { legg({ a: 'tørk', id: ib }, `Tørk ${nb}`); if (kanGnis(b)) legg({ a: 'tørk', id: ib, gni: true }, `Gni på ${nb}`); }
+  if (a.type === 'sandpapir' && kanPusses(b)) legg({ a: 'puss', id: ib }, 'Puss metallet blankt');
+  if (['digeltang', 'tang', 'spatel'].includes(a.type) && a.mix?.isEmpty && b.type === 'urglass' && kanPusses(b)) legg({ a: 'puss', id: ib, med: ia }, 'Skrap metallet blankt');
   if (erArk(b) && a.type === 'linjal') legg({ a: 'test', verktoy: ia, i: ib }, 'Mål fra startlinja');
   if (a.type === 'magnet' && b.mix) legg({ a: 'test', verktoy: ia, i: ib }, 'Før magneten bort til');
 

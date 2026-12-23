@@ -9,7 +9,7 @@ import { GRUNNSTOFF } from './elements.ts';
 import { atomer, tolkFormel } from './formula.ts';
 import { annetStoff, erAnion, erVelformet } from './navneregler.ts';
 import { ORDLISTE } from './ordliste.ts';
-import { avstand, formelnokkel, normaliser, postene, type Post, type Treff } from './search.ts';
+import { avstand, erGruppe, formelnokkel, normaliser, postene, type Post, type Treff } from './search.ts';
 import { strukturnokkel } from './struktur.ts';
 
 export interface Oppslag {
@@ -121,7 +121,7 @@ const FORSTELEDD: Record<string, string> = { kupri: 'kobber(II)', kupro: 'kobber
 const ENGELSK: Record<string, string> = { sodium: 'natrium', potassium: 'kalium', calcium: 'kalsium', copper: 'kobber', cupric: 'kobber(II)', cuprous: 'kobber(I)', iron: 'jern', ferric: 'jern(III)', ferrous: 'jern(II)', lead: 'bly', silver: 'sølv', tin: 'tinn', stannous: 'tinn(II)', stannic: 'tinn(IV)', zinc: 'sink', mercury: 'kvikksølv', mercuric: 'kvikksølv(II)', manganese: 'mangan', cobalt: 'kobolt', nickel: 'nikkel', chromium: 'krom', aluminum: 'aluminium', lithium: 'litium', gold: 'gull', bismuth: 'vismut', cadmium: 'kadmium', carbon: 'karbon', sulfur: 'svovel', sulphur: 'svovel', oxygen: 'oksygen', phosphorus: 'fosfor', magnesium: 'magnesium', barium: 'barium', strontium: 'strontium', ammonium: 'ammonium', hydrogen: 'hydrogen', nitrogen: 'nitrogen', water: 'vann', chlorine: 'klor', bromine: 'brom', iodine: 'jod', fluorine: 'fluor', solution: 'løsning', powder: 'pulver', metal: '', gas: 'gass', wire: 'tråd', ribbon: 'bånd', foil: 'folie', anhydrous: 'vannfri' };
 const OVERSETT: [RegExp, string | ((...m: string[]) => string)][] = [
   // nynorsk, svensk, dansk og eldre norsk
-  [/\((l{1,3})\)/g, (_, l) => `(${'i'.repeat(l.length)})`], [/(?<=.)oppløsning/g, 'løsning'], [/vasstoff/g, 'hydrogen'], [/^(?:mat|kokke)salt$/, 'bordsalt'], [/^jodsalt$/, 'jodert salt'], [/^spiritus$/, 'sprit'], [/^van$/, 'vann'], [/^(?:kjøkken|husholdnings)-?(?=klorin|eddik|sprit)/, ''], [/jus(?:en)?$/, 'juice'], [/^(?:blått|vannholdig) kobbersulfat$/, 'kobbersulfat-pentahydrat'], [/^(?:hvitt|glødet) kobbersulfat$/, 'vannfritt kobbersulfat'], [/^ammoniumhydroksid$/, 'ammoniakk løsning'], [/cyanido(?=ferrat|kobaltat)/g, 'cyano'],
+  [/\((l{1,3})\)/g, (_, l) => `(${'i'.repeat(l.length)})`], [/(?<=.)oppløsning/g, 'løsning'], [/vasstoff/g, 'hydrogen'], [/^(?:mat|kokke)salt$/, 'bordsalt'], [/^jodsalt$/, 'jodert salt'], [/^spiritus$/, 'sprit'], [/^(tiosulfat|glutamat)$/, 'natrium$1'], [/^(?:permanganat|kaliumperm)$/, 'kaliumpermanganat'], [/^van$/, 'vann'], [/^(?:kjøkken|husholdnings)-?(?=klorin|eddik|sprit)/, ''], [/jus(?:en)?$/, 'juice'], [/^(?:blått|vannholdig) kobbersulfat$/, 'kobbersulfat-pentahydrat'], [/^(?:hvitt|glødet) kobbersulfat$/, 'vannfritt kobbersulfat'], [/^ammoniumhydroksid$/, 'ammoniakk løsning'], [/cyanido(?=ferrat|kobaltat)/g, 'cyano'],
   [/(?<=[a-zæøå]{4})(blå|gul|rød|grønn)$/, (_, f) => ({ blå: 'blått', gul: 'gult', rød: 'rødt', grønn: 'grønt' })[f]!], [/ko?u?ll?stoff/g, 'karbon'], [/kopp?ar|kobar|kopper/g, 'kobber'], [/jarn|jærn/g, 'jern'], [/sylv/g, 'sølv'], [/svavel/g, 'svovel'], [/(?:vatn|vatten|vass|vand)(?=et?$|a$|$|\s)/g, 'vann'], [/mjøl(?!k)/g, 'mel'], [/kveite/g, 'hvete'], [/mjølk|mjelk|mælk/g, 'melk'], [new RegExp(`${S}kvit`, 'g'), 'hvit'], [new RegExp(`${S}raud`, 'g'), 'rød'], [/sukar/g, 'sukker'], [/(opp)?løysing/g, 'løsning'], [/fløyte/g, 'fløte'],
   [/(?:ks|x)yd/g, 'ksid'], [/(sulf|nitr|hypoklor|fosf)it(?=$|\s)/g, '$1itt'],
   [new RegExp(`${S}(dobbelt)?(svovel|salpeter|kull|salt|fosfor|eddik|krom|oksal)sur(?:t|e)? (${METALLNAVN})${E}`, 'g'), (_, d, syre, m) => `${GRUNN[m] ?? m}${d ? 'hydrogen' : ''}${SUR[syre]}`],
@@ -300,7 +300,7 @@ function finn(q: string): Oppslag {
   const rett = velg(r.navn.get(MENT[n] ? normaliser(MENT[n]) : n), q); if (rett) return rett;
   const f = formel(q); if (f && f.slag !== 'ukjent') return f;
   const tilstand = /[\s(]|hydrat$/i.test(q) ? medTilstand(q) : null; if (tilstand) return tilstand;
-  if (erVanlig(q)) return ukjent();
+  if (erVanlig(q) || erGruppe(q)) return ukjent(); // «syre» og «metall» er mange stoffer
   const maater = skrivemaater(q);
   for (const t of maater) { const s = slaaNavn(t, q); if (s) return s; }
   if (vanligOrd(maater)) return ukjent();

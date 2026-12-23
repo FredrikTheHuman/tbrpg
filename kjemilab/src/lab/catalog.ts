@@ -2,7 +2,7 @@
 import { ANCHORS, ANCHOR_DIRS, MODELL_INFO } from './anchors.ts';
 import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-strom.ts';
 import { BESTEMT_EKSTRA, lagEkstra, underLampa, VARIANTER_EKSTRA } from './catalog-ekstra.ts';
-import { ARK, BESTEMT_FAG, lagFag, proppMaal, VARIANTER_FAG } from './catalog-fag.ts';
+import { ARK, BESTEMT_FAG, DOTT, lagFag, proppMaal, SKJERM, VARIANTER_FAG } from './catalog-fag.ts';
 import { BESTEMT_STROM, ELEKTRODEFORM, KONTAKTER, PAERESTR, STROMUTSTYR, VARIANTER as VARIANTER_STROM } from './catalog-strom.ts';
 import * as P from './profiles.ts';
 import { add, ENHET, qInv, qMul, qY, qZ, rot, sub, type Quat } from './geom.ts';
@@ -33,7 +33,7 @@ const rBunn = (p: P.GlassProfile) => Math.max(...p.inner.filter((q) => q[1] < p.
 const rInni = (p: P.GlassProfile, y: number): number => { const I = p.inner, h = y / cm; for (let i = 1; i < I.length; i++) if (I[i][1] >= h) { const [a, b] = [I[i - 1], I[i]], t = b[1] > a[1] ? Math.max(0, (h - a[1]) / (b[1] - a[1])) : 1; return (a[0] + (b[0] - a[0]) * t) * cm; } return I[I.length - 1][0] * cm; };
 export const rRand = (p: P.GlassProfile) => p.inner[p.inner.length - 1][0] * cm;
 /** 3D-modellen til denne tingen. Noen størrelser har sin egen. */
-export const modellAv = (o: Pick<LabObject, 'type' | 'storrelse'>): string => { const d = utstyr(o.type); return d.modeller?.[o.storrelse ?? standardStorrelse(d) ?? ''] ?? d.modell ?? d.id; };
+export const modellAv = (o: Pick<LabObject, 'type' | 'storrelse'>): string => { const d = utstyr(o.type); return d.modeller?.[o.storrelse ?? standardStorrelse(d) ?? ''] ?? d.modell ?? d.bygd ?? d.id; };
 /** Propp i åpningen, med eller uten glassrør. */
 export const erPropp = (o: Pick<LabObject, 'type'>): boolean => o.type === 'gummipropp' || o.type === 'propp';
 /** Klemme med fingrer rundt glasset, som kan svinges og settes på skrå. */
@@ -104,6 +104,7 @@ function iMunn(o: LabObject, b?: LabObject): Vec3 {
   const r = rRand(p);
   if (b.type === 'gummipropp') return sub([0, H - 0.014, 0], festepunkt(b));
   if (b.type === 'propp') return [0, H - proppMaal(2 * r).h / 2, 0];
+  if (b.type === 'bomullsdott') return [0, H - DOTT.ned, 0];
   if (b.type === 'reagensror') return [0, H + hoydeAv(b) + 0.001, 0]; // opp ned, munning mot munning
   if (b.type === 'liebigkjoler') return sub([0, H - 0.02, 0], anker('liebigkjoler', 'ut')); // rett opp: tilbakeløp
   if (b.type === 'destillasjonsbro') return sub([0, H, 0], festepunkt(b));
@@ -152,6 +153,7 @@ const munnSpor = (accepts: Tag[]): SlotDef => ({
   krav: (o, b) => {
     const p = profilAv(o); if (!p) return null;
     const r = rRand(p), n = utstyr(o.type).navn.toLowerCase();
+    if (b.type === 'bomullsdott' && r > 0.026) return `Dotten er for liten til åpningen på dette glasset (${n}).`;
     if (erPropp(b) && r > 0.024) return `Proppen er for liten til åpningen på dette glasset (${n}).`;
     if (b.type === 'trakt' && r > utstyr('trakt').radius) return `Åpningen er så vid at trakten faller ned i. Heng trakten i en stativring over glasset (${n}).`;
     if (b.type === 'buchnertrakt' && o.type !== 'sugekolbe') return 'Büchnertrakten må stå i en sugekolbe for at suget skal virke.';
@@ -218,8 +220,8 @@ const rorSpor: SlotDef = {
 const hylseSpor: SlotDef = { id: 'hylse', kind: 'på', navn: 'rundt', accepts: ['hylse'], pos: () => [0, 0, 0], krav: (o) => (o.storrelse === '10x75' ? 'Foliehylsa passer til rør på 16 × 160 mm.' : null) };
 /** Klypa griper like under kanten, og skaftet peker rett ut. */
 const klypeSpor: SlotDef = { id: 'klype', kind: 'på', navn: 'rundt', accepts: ['klype'], pos: (o) => [0, hoydeAv(o) - 0.035 - anker('reagensrorklype', 'kjeft')[1], 0] };
-const vid: SlotDef[] = [munnSpor(['propp', 'trakt', 'skål', 'skive', 'bro']), iSpor, badSpor, oppsamlingSpor];
-const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro', 'kjøler']), iSpor, rorSpor];
+const vid: SlotDef[] = [munnSpor(['propp', 'trakt', 'skål', 'skive', 'bro', 'dott']), iSpor, badSpor, oppsamlingSpor];
+const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro', 'kjøler', 'dott']), iSpor, rorSpor];
 const underSpor = (tut: (o: LabObject, v?: SlotVerden) => Vec3, navn = 'under tuten'): SlotDef =>
   ({ id: 'under', kind: 'under', navn, accepts: ['beholder', 'skål', 'digel', 'varmekilde', 'bad', 'løft'], pos: underTut(tut) });
 
@@ -231,7 +233,7 @@ const arkPaaFot = (o: LabObject, _b?: LabObject, v?: SlotVerden): Vec3 => {
 };
 
 /** Alt som kan settes på en flat, liten flate. */
-const PA_FLATE: Tag[] = ['beholder', 'skål', 'digel', 'skive', 'elektrode', 'holder', 'lys', 'verktøy', 'papir', 'propp', 'trakt', 'flis', 'magnet', 'kyvette', 'mat', 'kapillar', 'plante', 'hylse'];
+const PA_FLATE: Tag[] = ['beholder', 'skål', 'digel', 'skive', 'elektrode', 'holder', 'lys', 'verktøy', 'papir', 'propp', 'trakt', 'flis', 'magnet', 'kyvette', 'mat', 'kapillar', 'plante', 'hylse', 'dott'];
 const velter = (_o: LabObject, b: LabObject): string | null => {
   const t = utstyr(b.type).tags;
   return t.includes('beholder') && !t.includes('flatbunn')
@@ -279,13 +281,14 @@ export function hvile(o: LabObject): { quat: Quat; loft: number; forskyv: Vec3; 
   const ligger = info?.ligger ?? (LIGGER.has(o.type) && !(o.type === 'reagensror' && o.mix && !o.mix.isEmpty));
   if (o.type === 'reagensrorklype' && info) { const L = info.max[2] - info.min[2]; return { quat: qY(Math.PI / 2), loft: 0, forskyv: [-(info.max[2] + info.min[2]) / 2, 0, 0], halvlengde: L / 2, halvbredde: info.max[0] }; } // den flate siden ned og skaftet ut til siden
   if (o.type === 'linjal' && info) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: info.max[0], halvbredde: info.max[2] };
+  if (o.type === 'verneskjold') return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: (SKJERM.b - SKJERM.d) / 2, halvbredde: SKJERM.d / 2 };
   if (o.type === 'ark') return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: (ARK.b - ARK.d) / 2, halvbredde: ARK.d / 2 };
   if (!ligger) return { quat: ENHET, loft: 0, forskyv: [0, 0, 0], halvlengde: 0, halvbredde: d.radius };
   const H = info ? info.max[1] : hoydeAv(o), r = info ? Math.max(-info.min[0], 0.001) : rYtre(o);
   return { quat: qZ(-Math.PI / 2), loft: r, forskyv: [-H / 2, 0, 0], halvlengde: H / 2, halvbredde: Math.max(r, info ? info.max[2] : r) };
 }
 const LIGGER = new Set(['byrette', 'gassproyte', 'reagensror', 'phelektrode', 'temperatursensor', 'elektrode', 'liebigkjoler', 'glasstav', 'spatel', 'pinsett',
-  'digeltang', 'drapeteller', 'pipette', 'fyrstikk', 'treflis', 'flammetrad']);
+  'digeltang', 'drapeteller', 'pipette', 'fyrstikk', 'treflis', 'flammetrad', 'tusj']);
 const armpunkt = (type: string) => (): Vec3 => anker(type, erFingerklemme({ type }) ? 'kjeft' : type === 'stativring' ? 'senter' : 'holder');
 
 /**
@@ -369,8 +372,8 @@ export const CATALOG: EquipmentDef[] = [
     beskrivelse: 'Konisk kolbe som kan svinges uten å skvette. Brukes til titrering og til gassutvikling med propp og gassrør.',
     storrelser: mL(100, 250, 500), standard: '250', profil: prof('erlenmeyer', P.erlenmeyer), slots: smal, radius: 0.047, hoyde: 0.103, masse: glassmasse },
   { id: 'reagensror', navn: 'Reagensrør', synonymer: ['prøverør', 'test tube', 'rør'], kategori: G, tags: ['beholder', 'åpen', 'reagensrør'],
-    beskrivelse: 'Lite glassrør til forsøk med noen få milliliter. Fyll aldri mer enn en tredel når det skal varmes. Det minste får plass inne i en kolbe med propp.',
-    storrelser: [{ id: '16x160', navn: '16 × 160 mm', mL: 20 }, { id: '10x75', navn: '10 × 75 mm', mL: 3 }], standard: '16x160', profil: (s: string) => (s === '10x75' ? LITEROR : STORTROR), slots: [munnSpor(['propp', 'trakt', 'reagensrør']), iSpor, hylseSpor, klypeSpor],
+    beskrivelse: 'Lite glassrør til forsøk med noen få milliliter. Fyll aldri mer enn en tredel når det skal varmes. Det minste får plass inne i en kolbe med propp. Rørene er av borsilikatglass. Vanlig glass sprekker lettere når det blir kjølt brått.',
+    storrelser: [{ id: '16x160', navn: '16 × 160 mm', mL: 20 }, { id: '10x75', navn: '10 × 75 mm', mL: 3 }, { id: '16x160-vanlig', navn: '16 × 160 mm, vanlig glass', mL: 20 }], standard: '16x160', profil: (s: string) => (s === '10x75' ? LITEROR : STORTROR), slots: [munnSpor(['propp', 'trakt', 'reagensrør', 'dott']), iSpor, hylseSpor, klypeSpor],
     radius: 0.009, hoyde: 0.16, masse: glassmasse, trenger: 'reagensrorstativ' },
   { id: 'malesylinder', navn: 'Målesylinder', synonymer: ['måleglass', 'graduated cylinder', 'sylinder'], kategori: M, tags: ['beholder', 'åpen', 'måleglass', 'flatbunn'],
     beskrivelse: 'Måler volum med ca. 1 % usikkerhet. Les av ved bunnen av menisken, i øyehøyde. Fylt med vann og snudd opp ned i et glasskar samler den opp gass.',
@@ -594,7 +597,7 @@ export const CATALOG: EquipmentDef[] = [
   { id: 'magnet', navn: 'Stavmagnet', synonymer: ['magnet', 'bar magnet'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'magnet', beskrivelse: 'Trekker til seg jern, nikkel og kobolt, men ikke jern(II)sulfid. Skiller jern fra blandinger.', kapasitet: 20, radius: 0.03, hoyde: 0.012, masse: 60, slots: [] },
   { id: 'uvlampe', navn: 'UV-lampe', synonymer: ['ultrafiolett lampe', 'blacklight', 'uv lamp'], kategori: A, tags: ['strøm'], modell: 'uvlampe', beskrivelse: 'UV-lys som får enkelte stoffer til å fluorescere og kan sette i gang radikalreaksjoner. Kortbølget lys (254 nm) viser fargeløse stoffer som mørke flekker på TLC-plater. Se aldri rett inn i lyset.', radius: 0.05, hoyde: 0.06, masse: 300, slots: [underLampa], state: { pa: false, nm: '365' },
     kontroller: [{ type: 'bryter', felt: 'pa', navn: 'På' }, { type: 'valg', felt: 'nm', navn: 'Bølgelengde', valg: [{ id: '365', navn: '365 nm (langbølget)' }, { id: '254', navn: '254 nm (kortbølget)' }] }] },
-  { id: 'verneskjold', navn: 'Vernebriller og hansker', synonymer: ['briller', 'hansker', 'hms', 'verneutstyr', 'goggles'], kategori: A, tags: [], modell: 'verneskjold', beskrivelse: 'Bruk vernebriller i alle forsøk. Hansker trengs når stoffene er etsende eller giftige.', radius: 0.08, hoyde: 0.06, masse: 120, slots: [] },
+  { id: 'vernebriller', navn: 'Vernebriller og hansker', synonymer: ['briller', 'hansker', 'hms', 'verneutstyr', 'goggles'], kategori: A, tags: [], modell: 'verneskjold', beskrivelse: 'Bruk vernebriller i alle forsøk. Hansker trengs når stoffene er etsende eller giftige.', radius: 0.08, hoyde: 0.06, masse: 120, slots: [] },
 ];
 
 const BESTEMT: Record<EquipmentId, string> = {
@@ -610,7 +613,7 @@ const BESTEMT: Record<EquipmentId, string> = {
   stromforsyning: 'strømforsyningen', elektrode: 'elektroden', saltbro: 'saltbroen', lyspaere: 'lyspæra', hoffmannapparat: 'Hofmann-apparatet',
   gummipropp: 'gummiproppen', spatel: 'spatelen', glasstav: 'glasstaven', pinsett: 'pinsetten', digeltang: 'digeltanga', drapeteller: 'dråpetelleren',
   pipette: 'pipetta', sproyteflaske: 'sprøyteflaska', fyrstikk: 'fyrstikka', treflis: 'treflisa', lighter: 'lighteren', flammetrad: 'platinatråden',
-  lakmuspapir: 'lakmuspapiret', phpapir: 'universalindikatorpapiret', magnet: 'stavmagneten', uvlampe: 'UV-lampa', verneskjold: 'vernebrillene', ...BESTEMT_STROM, ...BESTEMT_EKSTRA, ...BESTEMT_FAG,
+  lakmuspapir: 'lakmuspapiret', phpapir: 'universalindikatorpapiret', magnet: 'stavmagneten', uvlampe: 'UV-lampa', vernebriller: 'vernebrillene', ...BESTEMT_STROM, ...BESTEMT_EKSTRA, ...BESTEMT_FAG,
 };
 
 // Fotavtrykk og høyde følger av profilen eller 3D-modellen der de finnes.

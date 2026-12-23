@@ -7,8 +7,8 @@ import { substance } from '../../chem/registry.ts';
 import { anker, utstyr } from '../../lab/catalog.ts';
 import { reagentBottle } from '../../lab/profiles.ts';
 import { mottaker } from '../../lab/transfer.ts';
-import type { Activity } from '../../lab/types.ts';
-import { Pulver } from '../effects/index.ts';
+import type { Activity, Pose } from '../../lab/types.ts';
+import { Pulver, Straale } from '../effects/index.ts';
 import type { UtstyrInstans } from '../equipment.ts';
 import { handkurve, omslag, rist, sving } from '../vessel/bevegelse.ts';
 import { VesselView } from '../vessel/VesselView.ts';
@@ -61,7 +61,7 @@ export class Handlinger {
   forst(dt: number) {
     const w = this.c.world, aktive = new Set<string>();
     for (const a of w.activities) {
-      const x = a.action, id = x.a === 'rist' ? x.id : x.a === 'titrer' ? (a.data.kolbe as string) : null; if (!id) continue; const t = this.c.ting.get(id); if (!t?.view) continue;
+      const x = a.action, id = x.a === 'rist' ? x.id : x.a === 'titrer' ? (a.data.kolbe as string) : null; if (!id) continue; const t = this.c.ting.get(id); if (!t?.view || (t.o.type === 'skilletrakt' && w.rt(id).holdt && w.barn(id, 'munn').length)) continue; // med propp snus skilletrakten på hodet, og den ferden kommer fra verden
       if (x.a === 'titrer' && (plateRpm(t) > 0 || a.data.fase === 'venter')) continue;
       aktive.add(id); let s = this.sving.get(id); if (!s || s.uid !== a.uid) this.sving.set(id, (s = { p: t.fjaer.p.clone(), q: t.fjaer.q.clone(), t: s?.t ?? 0, uid: a.uid, s: s?.s ?? 0 }));
       if (x.a === 'titrer') { const P = w.worldPose(id), f = 1 - Math.exp(-dt * 9); s.p.lerp(tilV(P.pos, _a), f); s.q.slerp(tilQ(P, _q), f); } // kolben kan være på vei bort under byretta når titreringen begynner
@@ -76,9 +76,12 @@ export class Handlinger {
   /** Etter at tingene er plassert og innholdet er oppdatert. */
   oppdater(dt: number) {
     const w = this.c.world; for (const u of this.utlop.values()) u.brukt = false; for (const s of this.saker.values()) s.r.brukt = false;
+    for (const l of this.lant.values()) l.brukt = false; for (const l of this.sprut.values()) l.brukt = false;
     for (const a of w.activities) {
-      const x = a.action;
+      const x = a.action; if (a.data.redskap) this.redskap(a, dt);
       switch (x.a) {
+        case 'skyll': this.skyll(a, dt); break;
+        case 'plasser': if (a.data.helle) this.fyllRor(a, dt); break;
         case 'hell': case 'filtrer': this.hell(a, dt); break;
         case 'tilsett': this.tilsett(a, dt); break;
         case 'pipetter': this.pipetter(a, dt); break;
@@ -87,9 +90,46 @@ export class Handlinger {
       }
     }
     this.kraner(dt);
+    for (const [k, l] of this.lant) if (!l.brukt) { const borte = l.r.gaaUt(dt); l.r.tegn(dt); if (borte) { l.r.dispose(); this.lant.delete(k); } }
+    for (const [k, l] of this.sprut) if (!l.brukt) { l.s.update(dt, { rate: 0 }); if (!l.s.object.visible) { l.s.object.removeFromParent(); l.s.dispose(); this.sprut.delete(k); } }
     for (const [k, u] of this.utlop) if (!u.brukt) { u.toem(dt); if (u.ferdig) { u.dispose(); this.utlop.delete(k); } }
     for (const [k, s] of this.saker) if (!s.r.brukt) { this.saker.delete(k); this.slutt.push(s); }
     this.slutt = this.slutt.filter((s) => { const borte = s.r.gaaUt(dt); this.bifall(s, dt); s.pulver?.update(dt, { rate: 0 }); s.r.tegn(dt); if (borte) { s.r.dispose(); if (s.pulver) { s.pulver.object.removeFromParent(); s.pulver.dispose(); } } return !borte; });
+  }
+
+  /** Redskap verden har bestemt stillingen til: sprøyteflaske, papir, tusj, lokk. Verden sier hvor langt det er kommet inn, og her finnes stedet det kommer fra. */
+  private redskap(a: Activity, dt: number) {
+    for (const [type, d] of Object.entries(a.data.redskap as Record<string, { p: Pose; s: number; state: Record<string, unknown> }>)) {
+      const k = `${a.uid}|${type}`; let l = this.lant.get(k); tilV(d.p.pos, _a); tilQ(d.p, _q);
+      if (!l) {
+        const r = new Redskap(this.c, type, d.state.storrelse as string | undefined), side = this.hoyre(new Vector3()); if (type === 'propp' || type === 'glassplate' || type === 'torkepapir') side.multiplyScalar(0.9); this.lant.set(k, (l = { r, brukt: true })); this.utenfor(_a.clone(), side, r.ute); r.uteQ.copy(_q);
+        if (type === 'sproyteflaske') { const m = this.c.world.nyMix(); m.add({ sub: 'H2O', mL: 330 }); r.visuell = m.visual(6); }
+      }
+      l.brukt = true; const r = l.r; r.p.copy(_a); r.q.copy(_q); r.state = d.state; r.sett(d.s, 0.03); r.object.updateMatrixWorld(true); r.tegn(dt);
+    }
+  }
+  private lant = new Map<string, { r: Redskap; brukt: boolean }>(); private sprut = new Map<number, { s: Straale; brukt: boolean }>();
+
+  /** Strålen fra sprøyteflaska mot det som skylles, og vannet som renner av nederst og ned i glasset under. */
+  private skyll(a: Activity, dt: number) {
+    const d = a.data; if (!d.treff || !d.sprut) return; const mLs = d.mLs as number, vann: Farge = { sigma: [0.004, 0.0012, 0.0006], turbiditet: 0, farge: [1, 1, 1] };
+    let j = this.sprut.get(a.uid); if (!j) { j = { s: new Straale(), brukt: true }; this.c.scene.add(j.s.object); this.sprut.set(a.uid, j); } j.brukt = true;
+    const [fx, fy, fz] = d.sprut as number[], [tx, ty, tz] = d.treff as number[]; j.s.utlop(mLs * 0.6, dt); j.s.update(dt, { rate: mLs * 0.6, fraX: fx, fraY: fy, fraZ: fz, tilX: tx, tilY: ty, tilZ: tz, visk: 1, sigma: vann.sigma, turbiditet: 0, spredfarge: [0.9, 0.9, 0.9] });
+    const kar = d.over ? this.c.ting.get(d.over as string) : null; if (!kar) return; const u = this.strom(`skyll${a.uid}`); u.kast.set(0, 0, 0); const p = tilV(d.nede as [number, number, number], _a).clone(); u.oppdater(dt, p, kar, mLs, vann, null);
+    if (d.fase === 'drypp' && a.t - (this.drypptid.get(`s${a.uid}`) ?? 0) > 0.22) { this.drypptid.set(`s${a.uid}`, a.t); u.slipp(p); }
+    if (mLs > 0) this.c.lyd.sett('helling', `sprut${a.uid}`, 0.16, { pan: this.c.pan(p) });
+  }
+
+  /** Røret som skal samle gass, fylles fra et begerglass med væske fra karet. */
+  private fyllRor(a: Activity, dt: number) {
+    const d = a.data, h = d.helle as { u: number; mLs: number; mL: number }, ror = this.c.ting.get((a.action as { id: string }).id), kar = this.c.ting.get(d.kar as string); if (!ror || !kar?.o.mix) return;
+    const s = this.sak(a, () => { const stor = h.mL > 60, mix = kar.o.mix!.clone(); mix.takeVolume(Math.max(0, mix.volume - Math.max(8, h.mL * 1.12))); const r = new Redskap(this.c, new VesselView(utstyr('begerglass').profil!(stor ? '250' : '50'), { nokkel: `begerglass/${stor ? '250' : '50'}` })); r.visuell = mix.visual(stor ? 6 : 3.5); return { r, mix, farge: fargeAv(this.c, kar.id, false) }; });
+    if (!s) return; const r = s.r, v = r.view!, side = s.side, lag = r.visuell?.lag[0], P = v.profile, R = (P.inner.at(-1)![0] + 0.05) * 0.01, V = Math.max(0.05, h.mL * 1.06 + 0.4), apning = ror.munning(new Vector3()); if (lag) lag.volume = V;
+    // Glasset må vippes mer etter hvert som det blir tomt.
+    const full = klem(V / Math.PI / (R * 100 - 0.05) ** 2 / P.height), vil = h.mLs > 0 ? Math.max(0.6, 1.5 - 1.25 * full) : 0.35; s.rotar += (vil - s.rotar) * Math.min(1, dt * 6);
+    r.uteQ.identity(); if (P.spout) r.uteQ.setFromUnitVectors(_a.set(1, 0, 0), _b.copy(side).negate()); _b.crossVectors(Y, side).negate(); r.q.setFromAxisAngle(_b, s.rotar).multiply(r.uteQ);
+    const kant = apning.addScaledVector(side, ror.randR * 0.35), lokal = side.clone().multiplyScalar(-R - (P.spout?.out ?? 0) * 0.01).applyQuaternion(_q.copy(r.uteQ).invert()).setY(v.hoyde); kant.y += 0.012; r.p.copy(kant).sub(_b.copy(lokal).applyQuaternion(r.q)); this.utenfor(ror.munning(_b).clone(), side, r.ute);
+    r.sett(h.u); r.object.updateMatrixWorld(true); r.tegn(dt); const u = this.strom(`fyll${a.uid}`); u.kast.copy(side).negate(); u.oppdater(dt, r.object.localToWorld(_a.copy(lokal)), ror, h.mLs, s.farge, null, lag?.visk);
   }
 
   private hell(a: Activity, dt: number) {
@@ -198,5 +238,5 @@ export class Handlinger {
     _a.set(g[0] - fl[0], g[1] - fl[1], g[2] - fl[2]).normalize(); _b.copy(s.side).multiplyScalar(0.85).addScaledVector(Y, 0.5).normalize(); r.q.setFromUnitVectors(_a, _b); r.uteQ.copy(r.q); r.p.copy(m).add(_a.set(0.003, 0.004, 0)).sub(_a.set(...fl).applyQuaternion(r.q)); this.utenfor(m, s.side, r.ute);
     r.sett(klem(a.t / 0.42), 0.02); r.state = { tent: a.t > 0.38 }; r.tegn(dt);
   }
-  dispose() { for (const u of this.utlop.values()) u.dispose(); for (const s of [...this.saker.values(), ...this.slutt]) s.r.dispose(); }
+  dispose() { for (const u of this.utlop.values()) u.dispose(); for (const s of [...this.saker.values(), ...this.slutt]) s.r.dispose(); for (const l of this.lant.values()) l.r.dispose(); for (const l of this.sprut.values()) l.s.dispose(); }
 }

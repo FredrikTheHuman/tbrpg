@@ -1931,6 +1931,8 @@ const BRIGGS_RAUSCHER: Forsok = {
       tekst: 'Sett verneskjoldet på plass, start magnetrøringen, og hell A, så B, så C i det store begeret.',
       tips: 'Rekkefølgen betyr noe. Blander du B og C først, starter den sure jodatkjemien uten hydrogenperoksid, og svingningene uteblir.',
       handlinger: [
+        { a: 'kamera', mot: ['stor', 'skjold'], avstand: 1.1, vinkel: [8, 16] },
+        { a: 'flytt', id: 'skjold', til: [0, 0.26] },
         { a: 'kamera', mot: 'stor', avstand: 0.42, vinkel: [8, 16] },
         { a: 'sett', id: 'plate', felt: 'ror', verdi: 400 },
         { a: 'hell', fra: 'a', til: 'stor' },

@@ -9,6 +9,7 @@
  * Pipelinen finner gruppen selv, sorterer beholdere bakfra og fram og tegner skygge og kaustikk.
  */
 import { Group, Matrix3, Matrix4, Mesh, Quaternion, Vector3, Vector4, type BufferGeometry, type Object3D, type WebGLRenderer } from 'three';
+import { fastsumVist, nivaa } from '../../chem/nivaa.ts';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { heightAt, profileRadius, type GlassProfile } from '../../lab/profiles.ts';
 import { morkroed, sortlegeme } from '../effects/felles.ts';
@@ -137,19 +138,19 @@ export class VesselView {
     this.group.updateWorldMatrix(true, false);
     this.group.matrixWorld.decompose(_p, _q, _sv);
     if (this.skygge) { this.skygge.mesh.position.x = _p.x; this.skygge.mesh.position.z = _p.z; }
-    const lag = v.lag.filter((l) => l.volume > 1e-3).slice(0, 3), n = lag.length, vol = lag.reduce((a, l) => a + l.volume, 0);
+    const lag = v.lag.filter((l) => l.volume > 1e-3).slice(0, 3), n = lag.length, fast = fastsumVist(v.faste), hevet = (s: number, i: number) => nivaa(s, fast, i === n - 1), vol = hevet(lag.reduce((a, l) => a + l.volume, 0), n - 1);
     const yTopp = n ? heightAt(inner, vol) : inner[0][1], R = profileRadius(inner, yTopp);
     _n.set(0, 1, 0).applyQuaternion(_k4.copy(_q).invert());
     const opp = k.uOpp.value.copy(_n), u2 = p.form?.type === 'u';
     k.uNL.value = n;
-    const sig = `${n}|${lag.map((l) => l.volume.toFixed(3))}|${opp.x.toFixed(4)},${opp.y.toFixed(4)},${opp.z.toFixed(4)}`;
+    const sig = `${n}|${lag.map((l) => l.volume.toFixed(3))}|${(vol - lag.reduce((a, l) => a + l.volume, 0)).toFixed(3)}|${opp.x.toFixed(4)},${opp.y.toFixed(4)},${opp.z.toFixed(4)}`;
     if (sig !== this.volSig) {
       this.volSig = sig; let s = 0;
-      lag.forEach((l, i) => { s += l.volume; this.nivaa[i] = u2 ? heightAt(inner, s) * opp.y : hoydeForVolum(inner, opp, s); });
+      lag.forEach((l, i) => { s += l.volume; const h = hevet(s, i); this.nivaa[i] = u2 ? heightAt(inner, h) * opp.y : hoydeForVolum(inner, opp, h); });
     }
     let s = 0;
     lag.forEach((l, i) => {
-      s += l.volume; const y = opp.y < -0.99 && !u2 ? -this.nivaa[i] : heightAt(inner, s), r = profileRadius(inner, y), Rl = u2 ? 1 : r, smal = Math.min(1, Rl / 0.9);
+      s += l.volume; const y = opp.y < -0.99 && !u2 ? -this.nivaa[i] : heightAt(inner, hevet(s, i)), r = profileRadius(inner, y), Rl = u2 ? 1 : r, smal = Math.min(1, Rl / 0.9);
       // Vann fukter glass: 2–3 mm kryp i vide glass, tydelig skål i smale.
       const men = (i === n - 1 ? 0.24 : 0.09) * (0.45 + 0.55 * smal) * (l.fase === 'upolar' && i === n - 1 ? 0.75 : 1);
       k.uLag.value[i].set(this.nivaa[i], u2 ? 1e3 : r, u2 ? 0 : men, l.n || 1.333);

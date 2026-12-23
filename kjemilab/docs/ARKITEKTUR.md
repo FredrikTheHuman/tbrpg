@@ -66,6 +66,13 @@ finnes et oppslag. Lokalt tilgjengelig referanse: Python-miljøet `/tmp/claude-0
 med `phreeqpython` (databaser i `…/site-packages/phreeqpython/database/*.dat`) og `chemicals` (CRC-tabeller:
 Hfs/Hfl/Hfg, Tm, Tb, Tc, rho, Cp …).
 
+## Fra ord til stoff
+
+Alt som skrives inn, går gjennom `slaaOpp(ord)` i `chem/oppslag.ts`: `sikkert`, `spor` (ett til tre forslag, og ingenting i glasset) eller `ukjent`.
+`tolk(tekst)` i `parse.ts` leser i tillegg mengde, styrke og form. `sok()` i `search.ts` er bare for lister man velger fra, aldri for å bestemme et stoff.
+Nye navn legges som `trivial` eller `synonymer` på stoffet. Vanlige norske ord som blir tatt for et stoff, legges i `ordliste.ts`.
+Vekten av ett stykke (`stykk`) og løs romtetthet (`romvekt`) står på varen. Fasiten er `tests/oppslag-ord.test.ts` med ordlistene i `tests/data/`.
+
 ## Grafikk
 
 Enheter: meter, y opp, benkeplaten i y = 0, arbeidsflaten x ∈ [-0,95, 0,95], z ∈ [-0,32, 0,34]. Kameraet starter ved ca. (0, 0,42, 0,95) og ser mot (0, 0,1, 0).

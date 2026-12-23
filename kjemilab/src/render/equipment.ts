@@ -17,6 +17,7 @@ import { lastFra } from './hent.ts';
 import type { LiquidLayerVisual, RGB, VesselVisual } from '../chem/types.ts';
 import { ANCHORS, ANCHOR_DIRS, MODELL_INFO } from '../lab/anchors.ts';
 import type { Avlesning, Vec3 } from '../lab/types.ts';
+import { Bygdmodell, BYGDE, erBygd } from './equipment-grep.ts';
 import { Arkmodell } from './equipment-ark.ts';
 import { ldpe, legges, utstyrsglass, vaeskemateriale, hoydeFor, type Vaeskemat } from './equipment-glass.ts';
 import { detaljer, erMesh, flett, kontaktmateriale, lagMateriale, lastAo, lastTeksturer, type MatDef, type Teksturer } from './equipment-material.ts';
@@ -94,6 +95,8 @@ export class Rigg {
   private hvile = new Map<string, Quaternion>();
   private skjermer = new Map<string, { nokkel: string; tegn: (d: Visning) => void; tex: CanvasTexture; mat: MeshStandardMaterial }>();
   readonly egne: { dispose(): void }[] = [];
+  /** Flater oppførselen har laget selv, og som man skal kunne ta i. */
+  readonly nyePick: Mesh[] = [];
   lys: Lys | null = null;
   constructor(readonly modell: string, readonly object: Group, readonly kat: Katalog, public k: Kontekst, readonly ankere: Map<string, Object3D>) {
     object.traverse((o) => { const d = o.userData.del as string | undefined; if (d) { this.deler.set(d, o as Mesh); this.hvile.set(d, o.quaternion.clone()); } });
@@ -178,8 +181,8 @@ class Katalog implements UtstyrKatalog {
     }
     return p;
   }
-  get modeller(): string[] { return [...Object.keys(MODELL_INFO).filter((m) => this.har(m)), 'ark']; }
-  har(m: string): boolean { return m === 'ark' || this.rot.has(m) || !!MODELL_INFO[m]?.fil; }
+  get modeller(): string[] { return [...Object.keys(MODELL_INFO).filter((m) => this.har(m)), 'ark', ...BYGDE]; }
+  har(m: string): boolean { return m === 'ark' || erBygd(m) || this.rot.has(m) || !!MODELL_INFO[m]?.fil; }
   folie(modell: string, navn: string): [number, number] { return (this.rot.get(modell)!.userData.folier as Record<string, [number, number]>)[navn] ?? [10, 10]; }
   /** Nettet til en del, for ting som finnes i mange eksemplarer. */
   delgeometri(modell: string, del: string): { geo: BufferGeometry; mat: Material } | null {
@@ -218,7 +221,7 @@ class Katalog implements UtstyrKatalog {
   }
 
   make(modell: string, state: Tilstand = {}, k: Kontekst = {}): UtstyrInstans {
-    if (modell === 'ark') return new Arkmodell(k);
+    if (modell === 'ark') return new Arkmodell(k); if (erBygd(modell)) return new Bygdmodell(modell, state, k);
     const fil = MODELL_INFO[modell]?.fil; if (!this.har(modell)) throw new Error(`Ingen modell: ${modell}`);
     const g = new Group(), pick: Mesh[] = [], ankere = new Map<string, Object3D>(); g.name = modell; g.userData.modell = modell;
     for (const [n, p] of Object.entries(ANCHORS[modell] ?? {})) {
@@ -241,7 +244,7 @@ class Katalog implements UtstyrKatalog {
         geo.setAttribute('uv', new BufferAttribute(new Float32Array(kd.uv.flat()), 2)); geo.setAttribute('kant', new BufferAttribute(new Float32Array([0, 0, 0, 1, 1, 1, 1, 0]), 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
         km = F.kontakt.clone(); km.uniforms.uAo.value = F.ao; const q = new Mesh(geo, km); q.name = 'kontaktskygge'; q.userData.skygge = false; q.renderOrder = -1; q.raycast = () => {}; g.add(q); inst.settKontakt(kontakt);
       }
-      r = new Rigg(modell, g, this, sist[2], ankere); opp = OPPFORSEL[modell]?.(r, sist[0]); opp?.(sist[0], sist[1], 0, r.k); venter.splice(0).forEach((f) => f());
+      r = new Rigg(modell, g, this, sist[2], ankere); opp = OPPFORSEL[modell]?.(r, sist[0]); pick.push(...r.nyePick); opp?.(sist[0], sist[1], 0, r.k); venter.splice(0).forEach((f) => f());
     };
     const inst: UtstyrInstans = {
       modell, object: g, get pick() { return pick.filter((o) => { for (let p: Object3D | null = o; p && p !== g; p = p.parent) if (!p.visible) return false; return true; }); },

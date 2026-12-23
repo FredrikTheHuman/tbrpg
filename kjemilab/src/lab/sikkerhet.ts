@@ -4,6 +4,7 @@ import { substance } from '../chem/registry.ts';
 import { erPropp, profilAv, utstyr } from './catalog.ts';
 import { flammer } from './heat.ts';
 import { LEL } from './prover.ts';
+import { sprekker, veggtemperatur } from './rorvarme.ts';
 import { apning } from './transfer.ts';
 import type { Activity, LabObject, ObjId } from './types.ts';
 import { stor, type World } from './world.ts';
@@ -49,7 +50,9 @@ export function farligTilsetning(w: World, til: Beholder, bit: Mixture, act: Act
     if (surt(m) > 1e-3) fare(w, 'natrium-syre', til.id, `${stor(navn)} i syre reagerer eksplosivt. Bruk bare rent vann, og aldri mer enn en bit på størrelse med et knappenålshode.`);
     else if (g > (l.sub === 'Li' ? 0.3 : l.sub === 'Na' ? 0.15 : 0.07) || vm < 200 * g) fare(w, 'alkalimetall', til.id, `${stor(navn)} reagerer voldsomt med vann. ${vm < 200 * g ? 'Det er for lite vann til å ta imot varmen, og da kan metallet antenne og sprute.' : 'Biten er for stor.'} Bruk en bit på størrelse med et riskorn i minst 200 mL vann, med verneskjerm foran.`);
   }
-  if (m.state.T > 273.15 + 160 && vb > 0.5 && bit.state.T < 330) fare(w, 'varmt-glass', til.id, 'Kald væske i svært varmt glass eller porselen kan få det til å sprekke, og væsken koker og spruter. La det avkjøles først.');
+  const Tv = veggtemperatur(w, til);
+  if (vb > 0.02 && sprekker(w, til, bit.state.T)) { act.data.sikret = true; return; }
+  if (Tv > 273.15 + 160 && vb > (Tv > m.state.T ? 0.02 : 0.5) && bit.state.T < 330) fare(w, 'varmt-glass', til.id, 'Kald væske i svært varmt glass eller porselen kan få det til å sprekke, og væsken koker og spruter. La det avkjøles først.');
 }
 const molvekt: Record<string, number> = { Li: 6.94, Na: 22.99, K: 39.1, Rb: 85.47, Cs: 132.9 };
 
@@ -60,7 +63,7 @@ export function overvak(w: World, dt: number): void {
   for (const o of w.beholdere()) {
     const g = o.mix.state.gas;
     let n = 0, br = 0, hva = '', gass = false;
-    if (o.mix.state.T > 573 && o.mix.volume < 0.2 && profilAv(o)?.material === 'glass' && !o.mix.state.solids.some((l) => l.mol > 1e-4)) w.meldSjelden(`torr:${o.id}`, 120, 'advarsel', `${stor(w.navnB(o))} er kokt tørr og blir svært varm. Slukk brenneren og la glasset kjøle seg ned av seg selv, ellers kan det sprekke.`, o.id);
+    if (o.mix.state.T > 573 && w.rt(o.id).Tvegg === undefined && o.mix.volume < 0.2 && profilAv(o)?.material === 'glass' && !o.mix.state.solids.some((l) => l.mol > 1e-4)) w.meldSjelden(`torr:${o.id}`, 120, 'advarsel', `${stor(w.navnB(o))} er kokt tørr og blir svært varm. Slukk brenneren og la glasset kjøle seg ned av seg selv, ellers kan det sprekke.`, o.id);
     for (const k in g) n += g[k];
     if (n < 1e-7 || !utstyr(o.type).profil || o.state.invertert) continue;
     for (const k in g) {

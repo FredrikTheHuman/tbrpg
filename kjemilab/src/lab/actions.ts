@@ -1,5 +1,6 @@
 /** Alle handlingstypene. Hver av dem sjekker at det går an, og gir en Driver som World.step() kjører fram. */
 import { FLATE, type Mixture } from '../chem/mixture.ts';
+import { fastsum, vaeskeVed } from '../chem/nivaa.ts';
 import { substance } from '../chem/registry.ts';
 import { hexToLinear } from '../chem/spectra.ts';
 import type { Form, Reagens } from '../chem/types.ts';
@@ -96,7 +97,7 @@ export function gripepose(spiss: Vec3, skaft: Vec3, mal: Vec3, retning: Vec3): P
 /** Helling: tuten rett over åpningen på mottakeren, vippet så væskeflaten når kanten. */
 function hellepose(w: World, fra: LabObject, til: LabObject, side: number, mer: number): Pose {
   const p = profilAv(fra), H = hoydeAv(fra), r = p ? p.inner[p.inner.length - 1][0] * 0.01 : utstyr(fra.type).radius;
-  const full = randvolum(fra), f = klem((fra.mix?.volume ?? 0) / Math.max(1, full), 0, 1);
+  const full = randvolum(fra), f = klem(w.nivamL(fra) / Math.max(1, full), 0, 1);
   // Halvfull: flaten går fra kanten til motsatt bunnhjørne. Fullere: slakere. Tommere: brattere.
   const vinkel = (f >= 0.5 ? Math.atan(((1 - f) * 2 * H) / (2 * r)) : Math.PI / 2 - Math.atan((2 * r * Math.pow(f * 2, 0.6)) / H)) * mer + 0.05;
   const q = qMul(qY(side > 0 ? 0 : Math.PI), qZ(-Math.min(vinkel, 2.1)));
@@ -156,7 +157,7 @@ function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Drive
     if (d.fase === 'hell') {
       const v = Math.min(q * dt, mal - gjort), siste = mal - gjort - v < 1e-6;
       Object.assign(d, stralefarge(w, fra.id), { mLs: q });
-      const plass = randvolum(til) - til.mix.volume;
+      const plass = w.ledigVolum(til);
       if (v > plass + 1e-6 && fangkar(w, til)) w.meldSjelden(`over:${til.id}`, 30, 'info', `Det renner over kanten på ${w.navnB(til)} og ned i ${w.navnB(fangkar(w, til)!)}.`, til.id);
       else if (v > plass + 1e-6) { // over kanten
         const bit = fra.mix.takeVolume(Math.min(fra.mix.volume, plass + 2), {}); w.endret(fra.id);
@@ -235,7 +236,7 @@ function tilsett(w: World, a: Extract<Action, { a: 'tilsett' }>, act: Activity):
       if (p > gitt) {
         const andel = p >= 1 ? 1 : (p - gitt) / (1 - gitt);
         const bit = andel >= 1 ? prove : del(w, prove, andel);
-        farligTilsetning(w, til, bit, x); til.mix.merge(bit); w.endret(til.id);
+        farligTilsetning(w, til, bit, x); if (til.mix.volume > 0 && bit.state.solids.length) hellI(w, til, bit); else { til.mix.merge(bit); w.endret(til.id); }
         if (p >= 1 && gitt < 1) logg();
         gitt = p; x.data.overfort = p;
         if (metode === 'pinsett' && til.mix.volume > 1) w.lyd('plask', til.id, 0.4); else if (metode === 'pinsett') w.lyd('klirr', til.id, 0.4);
@@ -258,7 +259,7 @@ function tilsett(w: World, a: Extract<Action, { a: 'tilsett' }>, act: Activity):
       v = Math.min(v, V - gjort);
       if (v <= 0) return false;
       samlet -= v;
-      const plass = randvolum(til) - til.mix.volume;
+      const plass = w.ledigVolum(til);
       if (v > plass + 1e-6) { const b = prove.takeVolume(plass + 1, { medFast: true }); farligTilsetning(w, til, b, x); hellI(w, til, b); throw new Avbrudd(`Det er fullt i ${w.navnB(til)}. ${tall(gjort + plass, 0)} av ${tall(V, 0)} mL fikk plass.`); }
       const bit = V - gjort - v < 1e-6 ? prove : prove.takeVolume(v, { medFast: true });
       farligTilsetning(w, til, bit, x); hellI(w, til, bit);
@@ -506,7 +507,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     if (d.id === 'reagensror' && !a.at) for (const f of w.objects.values()) if (f.type === 'reagensrorstativ') { const r = finnSpor(w, o, f); if ('slot' in r) { w.fest(o, f, r.slot.id, false); break; } }
     if (o.type === 'sproyteflaske' && !a.innhold) { o.mix!.add(luftetVann({ sub: 'H2O', mL: 400, T: w.Tamb - T0 })); luftmett(o.mix!, { sub: 'H2O', mL: 400 }); }
     try { for (const r of a.innhold ?? []) { o.mix!.add(luftetVann({ T: w.Tamb - T0, ...r })); luftmett(o.mix!, r); } } catch (e) { w.slett(o.id); throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
-    if (a.innhold?.length && o.mix && o.mix.volume > randvolum(o)) { const v = o.mix.volume; const ut = o.mix.takeVolume(v - randvolum(o)); sol(w, o.pos, ut.volume, [1, 1, 1]); w.melding('advarsel', `${tall(v, 0)} mL er mer enn det er plass til i ${w.navnB(o)}. Resten rant over.`, o.id); }
+    if (a.innhold?.length && o.mix && w.nivamL(o) > randvolum(o) + 1e-6) { const v = o.mix.volume; const ut = o.mix.takeVolume(Math.max(0, v - vaeskeVed(randvolum(o), fastsum(o.mix)))); sol(w, o.pos, ut.volume, [1, 1, 1]); w.melding('advarsel', `${tall(v, 0)} mL er mer enn det er plass til i ${w.navnB(o)}. Resten rant over.`, o.id); }
     return null;
   },
   'fjern': (w, a) => { const o = w.krev(a.id); fritt(w, o); if (o.type === 'saltbro' && o.state.fra) kobleFra(w, { a: 'koble-fra', fra: o.state.fra, til: o.state.til }); w.slett(a.id); return null; },
@@ -759,7 +760,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
 function fyllOgSnu(w: World, o: Beholder, kar: Beholder, act: Activity, straks: boolean, e?: LabObject): Driver | null {
   if (w.barn(o.id, 'munn').length) throw new Avbrudd('Ta ut proppen først.');
   if (o.parent?.slot === 'oppsamling') w.loftOpp(o);
-  const plass = randvolum(o) - o.mix.volume, p = profilAv(kar)!, igjen = kar.mix.volume - plass;
+  const plass = w.ledigVolum(o), p = profilAv(kar)!, igjen = kar.mix.volume - plass;
   if (heightAt(p.inner, igjen) - p.inner[0][1] < KROK.apning * 100 + 0.2) throw new Avbrudd(kar.type === 'glasskar' ? 'Fyll glasskaret med minst 1 L vann først, så åpningen på glasset er under vann.' : `Det er for lite væske i ${w.navnB(kar)}. Åpningen på ${w.navnB(o)} må være under vannflaten når det er fylt og snudd. Fyll på ca. ${Math.ceil((volumeAt(p.inner, p.inner[0][1] + KROK.apning * 100 + 0.5) - igjen) / 10) * 10} mL til.`);
   const fullt = () => { o.mix.state.gas = {}; o.mix.state.mem._luft = 1; w.endret(o.id); w.endret(kar.id); }; // helt fullt: ingen luftboble i toppen
   const nede = () => { o.state.invertert = true; o.state.tett = false; if (e) o.state.over = e.id; w.fest(o, kar, 'oppsamling', false); };

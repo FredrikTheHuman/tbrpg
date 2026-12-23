@@ -7,6 +7,7 @@ import { spredeflate } from './synlig.ts';
 import { psatVann, Rbar, M_LUFT } from './gases.ts';
 import { fargefelt } from './korrosjon.ts';
 import { oppblast } from './karbonsoyle.ts';
+import { romvolum, tettestVaeske, tettFast, tungDott } from './nivaa.ts';
 import { skumfarge } from './skum.ts';
 
 /**
@@ -52,13 +53,8 @@ export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
   return A;
 }
 
-/** Andel fast stoff i sedimentet. Hydroksidgeleer binder svært mye vann. */
 /** Kokt rødkål er grålilla (lineær RGB, anslag). */
 const BLEK_KAAL: RGB = [0.42, 0.33, 0.44];
-function pakking(sub: string, form: string): number {
-  if (form === 'bunnfall') return /\(OH\)/.test(sub) ? 0.03 : 0.15;
-  return form === 'pulver' ? 0.5 : form === 'krystaller' ? 0.6 : form === 'spon' || form === 'fiber' ? 0.2 : 0.65;
-}
 
 /**
  * Svevende partikler. Redusert spredningskoeffisient per cm (spredeflate/volum).
@@ -91,7 +87,7 @@ const nOrg: Record<string, number> = { heksan: 1.375, heptan: 1.388, sykloheksan
 export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVisual {
   const s = m.state, db = m.db, rt = m.rt, lag: LiquidLayerVisual[] = [], faste: SolidVisual[] = [];
   const Vp = m.Vp * 1000, Vo = m.Vo * 1000, V = Vp + Vo, dP = m.tetthetPolar(), dO = m.tetthetOrg();
-  const vaatt = V > 1e-6, tettVaeske = Vp > 0 ? (Vo > 0 ? Math.max(dP, dO) : dP) : dO;
+  const vaatt = V > 1e-6, tettVaeske = tettestVaeske(m);
 
   const { turb, farge: spredfarge } = spredning(m);
   const sett = Math.max(0.005, Math.min(cm, 1 / Math.max(turb, 1e-6))); // så langt inn i en grumsete væske ser man
@@ -122,7 +118,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     const i = db.info(l.sub), d = i.s, g = l.mol * i.M;
     if (g < 1e-6 || l.sub.endsWith('_celle')) continue; // fargestoffet inne i plantecellene synes som fargen på bladene
     const fint = l.form === 'pulver' || l.form === 'bunnfall' || l.form === 'belegg';
-    const isl = d.formula === 'H2O', tett = isl ? 0.917 : d.tetthet ?? 2.2;
+    const isl = d.formula === 'H2O', tett = tettFast(m, l);
     const b = belegg(m, l.sub);
     const Ts = Math.max(s.T, rt.Tglod[l.sub] ?? 0);
     const felles = {
@@ -133,13 +129,13 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     let tung = false, mykt: number | undefined;
     if (l.sub === 'kaalblad') { // bladene blekner når fargestoffet går ut i vannet. En stor dott fyller glasset og hviler på bunnen, selv om hver bit flyter
       const igjen = Math.min(1, m.mol('s:antocyanin_celle') / (3.4e-7 * Math.max(g, 1e-6)));
-      felles.farge = felles.farge.map((v, k) => BLEK_KAAL[k] + (v - BLEK_KAAL[k]) * igjen ** 0.7) as RGB; tung = g > 0.12 * m.volume; mykt = 1 - igjen;
+      felles.farge = felles.farge.map((v, k) => BLEK_KAAL[k] + (v - BLEK_KAAL[k]) * igjen ** 0.7) as RGB; tung = tungDott(m, l, g); mykt = 1 - igjen;
     }
-    const pust = oppblast(m, l.sub), vol = (q: number) => (l.smeltet ? q / tett : pust ? q * pust : q / tett / pakking(l.sub, l.form));
+    const pust = oppblast(m, l.sub), vol = (q: number) => romvolum(m, l, tett, q);
     const flyter = vaatt && tett < tettVaeske && !tung;
     const sv = l.susp;
-    if (sv < 0.999) faste.push({ ...felles, mykt, soyle: pust ? true : undefined, gram: g * (1 - sv), volum: vol(g * (1 - sv)), hvor: flyter ? 'flyter' : 'bunn' });
-    if (sv > 0.001) faste.push({ ...felles, gram: g * sv, volum: vol(g * sv), hvor: 'svevende' });
+    if (sv < 0.999) faste.push({ ...felles, mykt, soyle: pust ? true : undefined, gram: g * (1 - sv), volum: vol(g * (1 - sv)), ekte: (g * (1 - sv)) / tett, dykket: flyter ? tett / tettVaeske : undefined, hvor: flyter ? 'flyter' : 'bunn' });
+    if (sv > 0.001) faste.push({ ...felles, gram: g * sv, volum: vol(g * sv), ekte: (g * sv) / tett, hvor: 'svevende' });
   }
   for (const l of s.solids) if (l.paa) {
     const d = db.info(l.sub).s, g = l.mol * db.info(l.sub).M;

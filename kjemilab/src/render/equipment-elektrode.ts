@@ -1,6 +1,8 @@
 /** Elektroder: form og metall etter tilstanden, utfelling og gassperler på den delen som står i væsken, og bøyen over glasskanten. */
-import { BufferAttribute, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Quaternion, SphereGeometry, Vector3, type BufferGeometry, type IUniform, type Mesh, type MeshStandardMaterial } from 'three';
+import { BufferAttribute, Color, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, Path, Quaternion, Shape, SphereGeometry, Vector3, type BufferGeometry, type IUniform, type MeshStandardMaterial } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { kroklengde } from '../lab/catalog.ts';
+import { LOS } from '../lab/catalog-strom.ts';
 import { utstyrsglass } from './equipment-glass.ts';
 import { klem, mot, slump, tall, type Oppforsel } from './equipment-hjelp.ts';
 import { erMesh, koble } from './equipment-material.ts';
@@ -14,35 +16,54 @@ export const METALL: Record<string, [[number, number, number], number, number]> 
 };
 /** Nyutfelt metall er mørkere og mattere enn blankt. */
 const BELEGG: Record<string, [number, number, number]> = { Cu: [0.42, 0.13, 0.065], Ag: [0.52, 0.52, 0.50], Zn: [0.17, 0.18, 0.19], Pb: [0.13, 0.14, 0.16], Ni: [0.30, 0.28, 0.25], Fe: [0.14, 0.13, 0.12], AlO: [0.60, 0.60, 0.58] };
+/** Metall som er felt ut sakte, er tett og nesten blankt. Nytt kobber er lyst lakserosa. */
+const TETT: Record<string, [number, number, number]> = { Cu: [0.93, 0.50, 0.36], Ag: [0.86, 0.85, 0.82], Zn: [0.60, 0.62, 0.65], Ni: [0.66, 0.61, 0.54], Pb: [0.34, 0.35, 0.38], Fe: [0.50, 0.48, 0.45] };
 /** Modellen er 120 mm, så det er plass til klemmer øverst, og labverdenen henter høyden fra den (MODELL_INFO). I krok er elektroden kortere, se `kroklengde`. */
 const L = 0.12, SINKLAG = 6.9e-3, BOY = 0.004, NED = 0.012;
-type Form = 'strimmel' | 'plate' | 'stang' | 'folie' | 'spiker' | 'blyant' | 'trad';
-const FORMER: Form[] = ['strimmel', 'plate', 'stang', 'folie', 'spiker', 'blyant', 'trad'];
+type Form = 'strimmel' | 'plate' | 'stang' | 'folie' | 'spiker' | 'blyant' | 'trad' | 'nokkel';
+const FORMER: Form[] = ['strimmel', 'plate', 'stang', 'folie', 'spiker', 'blyant', 'trad', 'nokkel'];
 /** Kan bøyes over kanten, halv bredde og halv tykkelse (eller radius), m. */
 const MAAL: Record<Form, { boyes: boolean; b: number; t: number }> = {
   strimmel: { boyes: true, b: 0.0075, t: 0.0005 }, plate: { boyes: true, b: 0.02, t: 0.0005 }, folie: { boyes: true, b: 0.005, t: 0.0002 }, trad: { boyes: true, b: 0, t: 0.0005 },
+  nokkel: { boyes: true, b: 0.0095, t: 0.0011 },
   stang: { boyes: false, b: 0, t: 0.003 }, spiker: { boyes: false, b: 0, t: 0.002 }, blyant: { boyes: false, b: 0, t: 0.001 },
 };
 
-interface Belegg { uBelegg: IUniform<number>; uBeleggH: IUniform<number>; uBeleggF: IUniform<Color>; uBeleggM: IUniform<number>; uVekst: IUniform<number> }
+/** Forniklet låsnøkkel, 66 mm, som henger i en blank tråd. Skjæret er nederst, så det er det som står dypest. */
+function nokkelform(): BufferGeometry {
+  const mm = 1e-3, s = new Shape(), H = 66; // omrisset går mot klokka fra tuppen
+  s.moveTo(-3.6 * mm, 3 * mm); s.lineTo(-0.6 * mm, 0); s.lineTo(1.4 * mm, 1.4 * mm); for (const [x, y] of [[3.3, 4.4], [2.0, 7.2], [2.0, 8.4], [3.9, 11.4], [3.9, 12.4], [1.6, 15.4], [1.6, 16.4], [3.2, 18.6], [3.2, 20.0], [1.9, 22.4], [1.9, 23.2], [4.1, 26.6], [4.1, 39.4], [6.2, 40.4], [6.2, 42.6]]) s.lineTo(x * mm, y * mm);
+  s.bezierCurveTo(13.4 * mm, 44.4 * mm, 13.6 * mm, 64.5 * mm, 0, H * mm); s.bezierCurveTo(-13.6 * mm, 64.5 * mm, -13.4 * mm, 44.4 * mm, -6.2 * mm, 42.6 * mm); s.lineTo(-6.2 * mm, 40.4 * mm); s.lineTo(-3.6 * mm, 39.4 * mm); s.closePath();
+  const hull = new Path(); hull.absellipse(0, 60.2 * mm, 3 * mm, 2.4 * mm, 0, 2 * Math.PI, true); s.holes.push(hull);
+  const n = new ExtrudeGeometry(s, { depth: 1.5 * mm, bevelThickness: 0.35 * mm, bevelSize: 0.35 * mm, bevelSegments: 2, curveSegments: 20 }); n.translate(0, 0, -0.75 * mm);
+  // Det freste sporet langs bladet ses som to rette kanter.
+  const P = n.getAttribute('position') as BufferAttribute; for (let i = 0; i < P.count; i++) if (P.getX(i) < -13.4 * mm) P.setX(i, -13.4 * mm);
+  const t = new CylinderGeometry(0.45 * mm, 0.45 * mm, L - 61 * mm, 10, 60).toNonIndexed(); t.translate(0, (L + 61 * mm) / 2, 0.6 * mm); const uv = (q: BufferGeometry, a: number, b: number) => { const A = q.getAttribute('uv') as BufferAttribute; for (let i = 0; i < A.count; i++) A.setXY(i, A.getX(i) * a, A.getY(i) * b); }; uv(n, 0.62, 0.62); uv(t, 0.002, 0.037); // samme målestokk som modellene
+  const g = mergeGeometries([n, t])!; n.dispose(); t.dispose(); return g;
+}
+
+interface Belegg { uBelegg: IUniform<number>; uBeleggH: IUniform<number>; uBeleggF: IUniform<Color>; uBeleggM: IUniform<number>; uVekst: IUniform<number>; /** 0–1: tært matt under vannlinja, pusset blankt, og våt etter skylling. */ uEtset: IUniform<number>; uBlank: IUniform<number>; uVaat: IUniform<number> }
 /** Avsetning på den delen av elektroden som står i væsken. uBeleggM: 0 = matt og ru, 1 = blankt metall. uVekst: tykkelsen på krystallene, m. */
 function beleggmateriale(m: MeshStandardMaterial): Belegg {
-  const u: Belegg = { uBelegg: { value: 0 }, uBeleggH: { value: 0.05 }, uBeleggF: { value: new Color() }, uBeleggM: { value: 0 }, uVekst: { value: 0 } };
+  const u: Belegg = { uBelegg: { value: 0 }, uBeleggH: { value: 0.05 }, uBeleggF: { value: new Color() }, uBeleggM: { value: 0 }, uVekst: { value: 0 }, uEtset: { value: 0 }, uBlank: { value: 0 }, uVaat: { value: 0 } };
   const STOY = 'float hb( vec2 p ){ return fract( sin( dot( floor( p ), vec2( 12.99, 78.23 ) ) ) * 43758.5 ); } float sb( vec2 p ){ vec2 f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( hb( p ), hb( p + vec2( 1, 0 ) ), f.x ), mix( hb( p + vec2( 0, 1 ) ), hb( p + 1.0 ), f.x ), f.y ); }';
   koble(m, 'belegg', (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 lok; varying vec3 vLok; uniform float uBeleggH, uVekst;\n${STOY}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLok = lok; transformed += normalize( normal ) * uVekst * ( 0.25 + 1.2 * sb( lok.xy * 700.0 + lok.z * 900.0 ) + 1.1 * sb( lok.xy * 230.0 + 3.0 ) ) * ( 1.0 - smoothstep( uBeleggH - 0.004, uBeleggH, lok.y ) );');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vLok; uniform float uBelegg, uBeleggH, uBeleggM; uniform vec3 uBeleggF; float bel;\n${STOY}\nvoid main() {`)
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vLok; uniform float uBelegg, uBeleggH, uBeleggM, uEtset, uBlank, uVaat; uniform vec3 uBeleggF; float bel, ets, draap;\n${STOY}\nvoid main() {`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float bs = sb( vLok.xy * 900.0 ) * 0.5 + sb( vLok.xy * 2600.0 + vLok.z * 500.0 ) * 0.5; bel = ( 1.0 - smoothstep( uBeleggH - 0.0012, uBeleggH + 0.0006, vLok.y + bs * 0.001 ) ) * smoothstep( bs * 0.75, bs * 0.75 + 0.25, uBelegg );
-        diffuseColor.rgb = mix( diffuseColor.rgb, uBeleggF * mix( 0.30 + 1.25 * bs * bs + 0.35 * sb( vLok.xy * 190.0 + 7.0 ), 1.0, uBeleggM ), bel );`)
+        diffuseColor.rgb = mix( diffuseColor.rgb, uBeleggF * mix( 0.30 + 1.25 * bs * bs + 0.35 * sb( vLok.xy * 190.0 + 7.0 ), 1.0, uBeleggM ), bel );
+        ets = uEtset * ( 1.0 - smoothstep( uBeleggH - 0.0008, uBeleggH + 0.0004, vLok.y + bs * 0.0006 ) ) * ( 1.0 - bel ); diffuseColor.rgb *= 1.0 - ets * ( 0.26 + 0.3 * bs ); diffuseColor.rgb = mix( diffuseColor.rgb, min( vec3( 0.97 ), diffuseColor.rgb * 1.22 + 0.03 ), uBlank * ( 1.0 - bel ) * ( 1.0 - ets ) );
+        // Vannet blir hengende som en film med dråper.
+        float dn = sb( vLok.xy * 330.0 + 11.0 ) * 0.65 + sb( vLok.xy * 760.0 + vLok.z * 500.0 + 4.0 ) * 0.35; draap = uVaat * smoothstep( 0.60, 0.70, dn ); diffuseColor.rgb *= 1.0 - 0.10 * uVaat;`)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
         { // ru, kornete overflate på det utfelte metallet
-          float hb1 = ( bs + 0.6 * sb( vLok.xy * 420.0 + vLok.z * 300.0 ) ) * 0.00042 * bel * ( 1.0 - uBeleggM ); vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), R1 = cross( sy, normal ), R2 = cross( normal, sx ); float dt1 = dot( sx, R1 ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
+          float hb1 = ( bs + 0.6 * sb( vLok.xy * 420.0 + vLok.z * 300.0 ) ) * 0.00042 * bel * ( 1.0 - uBeleggM ) + bs * 0.00010 * ets + draap * 0.00035; vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), R1 = cross( sy, normal ), R2 = cross( normal, sx ); float dt1 = dot( sx, R1 ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
           normal = normalize( abs( dt1 ) * normal - sign( dt1 ) * ( dFdx( hb1 ) * R1 + dFdy( hb1 ) * R2 ) );
         }`)
-      .replace('#include <metalnessmap_fragment>', 'roughnessFactor = mix( roughnessFactor, mix( 0.78, 0.42, uBeleggM ), bel );\n#include <metalnessmap_fragment>\nmetalnessFactor = mix( metalnessFactor, mix( 0.35, 1.0, uBeleggM ), bel );');
+      .replace('#include <metalnessmap_fragment>', 'roughnessFactor = mix( roughnessFactor, mix( 0.78, 0.40, uBeleggM ), bel ); roughnessFactor = mix( roughnessFactor, 0.72, ets ); roughnessFactor *= 1.0 - 0.45 * uBlank * ( 1.0 - bel ) * ( 1.0 - ets ); roughnessFactor = mix( roughnessFactor * ( 1.0 - 0.35 * uVaat ), 0.04, draap );\n#include <metalnessmap_fragment>\nmetalnessFactor = mix( metalnessFactor, mix( 0.35, 1.0, uBeleggM ), bel ); metalnessFactor *= 1.0 - 0.45 * ets;');
   });
   return u;
 }
@@ -88,20 +109,27 @@ class Perler {
 
 export const elektrode: Oppforsel = (r) => {
   const m = r.egetMat('el')!, b = beleggmateriale(m), indre = new Group(); indre.add(...r.object.children.filter((o) => !o.userData.anker)); r.object.add(indre); let h = 0.05;
+  // Nøkkelen er bygd her og har ikke modellens skyggekart, men samme farge og belegg.
+  const mn = m.clone(); mn.onBeforeCompile = m.onBeforeCompile; mn.customProgramCacheKey = m.customProgramCacheKey; mn.vertexColors = false; mn.aoMap = null; r.egne.push(mn);
+  { const n = new Mesh(nokkelform(), mn); n.userData.del = 'nokkel'; n.name = 'nokkel'; n.castShadow = n.receiveShadow = true; n.visible = false; indre.add(n); r.deler.set('nokkel', n); r.nyePick.push(n); r.egne.push(n.geometry); }
   for (const f of FORMER) r.del(f)?.traverse((o) => { if (erMesh(o) && !o.geometry.getAttribute('lok')) o.geometry.setAttribute('lok', new BufferAttribute(Float32Array.from({ length: o.geometry.getAttribute('position').count * 3 }, (_, i) => o.geometry.getAttribute('position').getComponent(Math.floor(i / 3), i % 3)), 3)); });
   // Det beholderen trenger for å bryte bildet av elektroden riktig.
   const stykke: Stykke = { a: new Vector3(), b: new Vector3(), ra: 0.003, rb: 0.003, farge: [0, 0, 0], slag: Slag.metall, bredde: new Vector3() }; r.object.userData.kropp = [stykke];
   const boyd = new Boyd(r), perler = new Perler(r, indre), fot = r.del('fot'), klemme = r.anker('klemme'), K0 = klemme?.position.clone();
   return (s, _a, dt, k) => {
-    const x = (s.sub as string) ?? 'Cu', st = String(k.storrelse ?? s.storrelse ?? 'strimmel'), galv = st === 'galvanisert', f: Form = galv || st === 'spiker' ? 'spiker' : st === 'plate' || st === 'blyant' || st === 'trad' ? st : x === 'C' ? 'stang' : x === 'Pt' ? 'folie' : 'strimmel', M = MAAL[f];
+    const x = (s.sub as string) ?? 'Cu', st = String(k.storrelse ?? s.storrelse ?? 'strimmel'), galv = st === 'galvanisert', f: Form = galv || st === 'spiker' ? 'spiker' : st === 'plate' || st === 'blyant' || st === 'trad' || st === 'nokkel' ? st : x === 'C' ? 'stang' : x === 'Pt' ? 'folie' : 'strimmel', M = MAAL[f];
     for (const q of FORMER) r.vis(q, q === f);
-    const [c, ru, me] = METALL[galv ? 'Zn' : x] ?? METALL.Cu; m.color.setRGB(...c); m.roughness = ru; m.metalness = me;
+    const [c, ru, me] = METALL[galv ? 'Zn' : x] ?? METALL.Cu; m.color.setRGB(...c); m.roughness = ru; m.metalness = me; mn.color.copy(m.color); mn.roughness = ru; mn.metalness = me;
     // Det som er felt ut på elektroden, i mol per stoff. Det det er mest av, bestemmer fargen.
     const B = (s.belegg ?? {}) as Record<string, number>; let sum = 0, mest = ''; for (const [n, v] of Object.entries(B)) { if (galv && n === 'Zn') continue; const q = tall(v); if (q > 1e-8) { sum += q; if (!mest || q > tall(B[mest])) mest = n; } }
+    // Nytt metall på samme metall, som kobberet på katoden i en daniellcelle. Strømtettheten avgjør om det er tett og blankt eller løse, mørke korn.
+    const nytt = tall(s.nytt); if (nytt > 1e-7 && nytt > sum) { sum += nytt; mest = x; } const los = s.beleggJ === undefined ? 1 : klem((tall(s.beleggJ) / LOS - 0.5) * 2);
+    b.uEtset.value = 1 - Math.exp(-tall(s.etset) / 0.12); b.uBlank.value = klem(tall(s.blank)); b.uVaat.value = mot(b.uVaat.value, klem(tall(s.vaat)), dt, 0.25);
     const n = mest.startsWith('Al2O3') ? 'AlO' : mest.replace(/[^A-Za-z].*$/, ''), bort = galv ? klem(1 - tall(B.Zn, SINKLAG) / SINKLAG) : 0, jern = galv && sum < 1e-5 && bort > 0.02, F = jern ? METALL.Fe[0] : (n === 'AlO' && (s.farget as [number, number, number] | undefined)) || (BELEGG[n] ?? METALL[n]?.[0] ?? [0.09, 0.07, 0.06]);
     // På sink felles metallet ut som en mørk svamp.
     const svamp = x === 'Zn' && n !== 'Zn' && !jern ? 0.42 : 1; b.uBeleggF.value.setRGB(F[0] * svamp, F[1] * svamp, F[2] * svamp);
-    b.uBeleggM.value = jern ? 0.6 : 0; b.uBelegg.value = jern ? klem(bort * 1.25) : klem(Math.sqrt(sum / 2e-4)); b.uVekst.value = jern ? 0 : 0.00045 * klem(sum / 6e-3);
+    const tett = !jern && TETT[n] ? 1 - los : 0; if (tett) { const T = TETT[n], u = b.uBeleggF.value; u.setRGB(u.r + (T[0] - u.r) * tett, u.g + (T[1] - u.g) * tett, u.b + (T[2] - u.b) * tett); }
+    b.uBeleggM.value = jern ? 0.6 : 0.92 * tett; b.uBelegg.value = jern ? klem(bort * 1.25) : klem(Math.sqrt(sum / (2e-4 - 1.4e-4 * tett))); b.uVekst.value = jern ? 0 : 0.00045 * klem(sum / 6e-3) * (1 - 0.9 * tett) * (los && s.beleggJ !== undefined ? 1.5 : 1);
     const krok = !!s.krok || st === 'krok', Lk = kroklengde({ storrelse: st }), sk = krok ? Lk / L : 1; h = mot(h, tall(s.dybde, 0.05), dt, 0.3); b.uBeleggH.value = h / sk;
     for (const q of FORMER) { const d = r.del(q); if (d) d.scale.y = sk; } if (fot) { fot.visible = krok; fot.scale.y = 0.42; fot.position.y = Lk - L * 0.42; }
     // Hengt over kanten: det som kan bøyes, bøyes. Stive stenger lener seg mot kanten.

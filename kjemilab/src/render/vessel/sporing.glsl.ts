@@ -503,7 +503,7 @@ void fukt(vec3 p, vec3 d, inout vec3 n, inout vec3 thr) {
 void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out vec3 sluttP, out vec3 sluttD, out float slutt, out float uskarp, out vec2 tingUv) {
   vec3 pW = tilVerden(p), dW = uRot * d, nW0 = uRot * n0, r0 = reflect(dW, nW0);
   col = vec3(0.); thr = vec3(1.); sluttP = pW; sluttD = dW; slutt = 0.; uskarp = 0.; tingUv = vec2(-1.); gBunt = 0.;
-  bool iGlass = false; int k = 0; float ct, nK; vec3 dL = d;
+  bool iGlass = false; int k = 0, fanget = 0; float ct, nK; vec3 dL = d;
 
   if (vDel < .5) {
 #ifdef OPAK
@@ -532,7 +532,7 @@ void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out ve
       float c = dot(d, n);
       if (ytre) {
         float F = fresnel(c, N_GLASS, ct);
-        if (F >= 1.) { d = reflect(d, n); continue; }
+        if (F >= 1.) { d = reflect(d, n); fanget++; continue; }
         vec3 q = tilVerden(p);
         col += thr * F * miljo(q, uRot * reflect(dL, n), lod);
         float sk; vec4 tr = trykkVed(p, sk);
@@ -561,7 +561,7 @@ void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out ve
           c = max(dot(d, n), .02);
         }
         float e = N_GLASS / nK, F = fresnel(c, e, ct);
-        if (F >= 1.) { d = reflect(d, n); continue; }
+        if (F >= 1.) { d = reflect(d, n); fanget++; continue; }
         col += thr * F * miljo(tilVerden(p), uRot * reflect(dL, n), lod);
         thr *= 1. - F; d = normalize(e * d + (ct - e * c) * n); iGlass = false; dL = d;
       }
@@ -627,7 +627,12 @@ void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out ve
     } else if (hva == 3) { col += thr * pulver(p, vec3(0., 1., 0.), false); slutt = 2.; }
     else slutt = 3.;
   }
-  if (slutt < .5) {
+  float opp = d.y * (iGlass ? N_GLASS : brytning(k));
+  if (slutt < .5 && fanget < 3 && abs(opp) < .995) {
+    // Strålen var på vei ut da den slapp opp for steg. Gjennom loddrette vegger er n·d.y den samme inne og ute, så retningen ute er kjent.
+    vec2 h = d.xz / max(length(d.xz), 1e-4); vec3 dU = uRot * vec3(h * sqrt(1. - opp * opp), opp).xzy;
+    col += thr * exp(-uGlassAbs * .5) * miljo(tilVerden(p), dU, lod + 1.); slutt = 2.;
+  } else if (slutt < .5) {
     // Fanget av totalrefleksjon: lyset ledes nedover i veggen og slipper sent ut. Derfor er glasskanter mørke og grønnlige.
     if (iGlass) { col += thr * exp(-uGlassAbs * 7.) * irr(normalize(vec3(sluttD.x, -.35, sluttD.z))) * mix(.62, .3, smoothstep(.3, 1.6, p.y)); slutt = 2.; }
     else { sluttP = tilVerden(p); sluttD = uRot * dL; }

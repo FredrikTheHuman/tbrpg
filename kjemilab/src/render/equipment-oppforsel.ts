@@ -118,8 +118,8 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   gummipropp: (r) => { const p = r.del('propp'); return (_s, _a, _dt, k) => { if (p && k.holdt) p.scale.set(k.holdt / 0.0295, 1, k.holdt / 0.0295); }; },
 
   spatel: (r) => { const f = new Fangst(r, 'skje'); return (_s, _a, _dt, k) => f.oppdater(k.visuell); },
-  pinsett: (r) => { const f = new Fangst(r, 'spiss'); let v = 0; return (_s, _a, dt, k) => { const b = f.oppdater(k.visuell); v = mot(v, b > 0 ? 1 : 0, dt, 0.08); const d = v * (2.3 - Math.min(1.6, b * 260)); r.drei('bein_h', -d * G); r.drei('bein_v', d * G); }; },
-  digeltang: (r) => { const f = new Fangst(r, 'spiss'); let v = 0; return (_s, _a, dt, k) => { const b = f.oppdater(k.visuell); v = mot(v, b > 0 ? Math.min(6, Math.atan(b / 2 / 0.078) / G) : 2, dt, 0.1); r.drei('arm_h', -v * G); r.drei('arm_v', v * G); }; },
+  pinsett: (r) => { const f = new Fangst(r, 'spiss'); let v = 0; return (s, _a, dt, k) => { const b = f.oppdater(k.visuell); f.boy(tall(s.boyd, 0)); v = mot(v, b > 0 ? 1 : 0, dt, 0.08); const d = v * (2.3 - Math.min(1.6, b * 260)); r.drei('bein_h', -d * G); r.drei('bein_v', d * G); }; },
+  digeltang: (r) => { const f = new Fangst(r, 'spiss'); let v = 0; return (s, _a, dt, k) => { const b = f.oppdater(k.visuell); f.boy(tall(s.boyd, 0)); v = mot(v, b > 0 ? Math.min(6, Math.atan(b / 2 / 0.078) / G) : 2, dt, 0.1); r.drei('arm_h', -v * G); r.drei('arm_v', v * G); }; },
   flammetrad: (r) => {
     const f = new Fangst(r, 'perle'), m = r.egetMat('glod'), u = m && glodmateriale(m); let T = 0;
     return (s, _a, dt, k) => { f.oppdater(k.visuell); T = mot(T, tall(s.T, tall(k.visuell?.T, 20)), dt, 0.35); if (u) u.value = klem((T - 520) / 700); };

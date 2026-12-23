@@ -60,8 +60,8 @@ const STOFFNAVN: Record<string, string> = { Cu: 'Kobber', Zn: 'Sink', C: 'Karbon
 /** «Kobberelektrode», «Sinkplate», «Spiker»: navnet i ubestemt og bestemt form. */
 export function elektrodenavn(o: Pick<LabObject, 'type' | 'storrelse' | 'state'>): [string, string] | null {
   if (o.type !== 'elektrode') return null;
-  const s = STOFFNAVN[o.state.sub as string] ?? '', [a, b] = ({ spiker: ['spiker', 'spikeren'], galvanisert: ['galvanisert spiker', 'den galvaniserte spikeren'], blyant: ['blyantstift', 'blyantstiften'], plate: ['plate', 'plata'], trad: ['tråd', 'tråden'] } as Record<string, [string, string]>)[o.storrelse ?? ''] ?? ['elektrode', 'elektroden'];
-  return /^(?:spiker|galvanisert|blyant)$/.test(o.storrelse ?? '') ? [stor(a), b] : [stor(s.toLowerCase() + a), s.toLowerCase() + b];
+  const s = STOFFNAVN[o.state.sub as string] ?? '', [a, b] = ({ spiker: ['spiker', 'spikeren'], galvanisert: ['galvanisert spiker', 'den galvaniserte spikeren'], blyant: ['blyantstift', 'blyantstiften'], plate: ['plate', 'plata'], trad: ['tråd', 'tråden'], nokkel: ['nøkkel', 'nøkkelen'] } as Record<string, [string, string]>)[o.storrelse ?? ''] ?? ['elektrode', 'elektroden'];
+  return /^(?:spiker|galvanisert|blyant|nokkel)$/.test(o.storrelse ?? '') ? [stor(a), b] : [stor(s.toLowerCase() + a), s.toLowerCase() + b];
 }
 /** «begerglasset», «beger 2» eller etiketten, slik det står inne i en setning. */
 export function iSetning(o: LabObject, k: TolkKontekst): string {

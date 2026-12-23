@@ -27,13 +27,17 @@ export const ELEKTRODEFORM: Record<string, { navn: string; omkrets?: number; vol
   blyant: { navn: 'Blyantstift, 2 mm', omkrets: 0.628, volum: 0.314, bredde: 0.001, sub: 'C' },
   trad: { navn: 'Tråd, 1 mm', omkrets: 0.314, volum: 0.0785, bredde: 0.0005 },
   krok: { navn: 'Karbonstav på bøyd, isolert ledning', omkrets: 1.885, volum: 1.56, bredde: 0.003, sub: 'C' }, // peker opp fra bunnen av glasset
+  nokkel: { navn: 'Nøkkel', omkrets: 3.2, volum: 1.5, bredde: 0.0115, sub: 'Ni' }, // forniklet låsnøkkel, 95 mm
 };
+/** Over denne strømtettheten vokser metallet ut som løse korn, og under halvparten av den blir det tett. A/cm² (kobber i surt sulfatbad uten omrøring: grensestrømmen er 30–40 mA/cm²). */
+export const LOS = 0.036;
 /** Sinklaget på en galvanisert spiker, mol: 50 µm · 12,6 cm² · 7,13 g/cm³ / 65,38 g/mol. */
 export const SINKLAG = 6.9e-3;
 
 /** Navn på ting brukeren leter etter, og hva man da får: 'sinkplate' → elektrode av sink, formen plate. */
 export const VARIANTER: Record<string, { type: string; storrelse?: string; state?: Record<string, unknown> }> = {
   spiker: { type: 'elektrode', storrelse: 'spiker' }, jernspiker: { type: 'elektrode', storrelse: 'spiker' }, galvanisertspiker: { type: 'elektrode', storrelse: 'galvanisert' }, blyantstift: { type: 'elektrode', storrelse: 'blyant' },
+  nokkel: { type: 'elektrode', storrelse: 'nokkel' }, dornokkel: { type: 'elektrode', storrelse: 'nokkel' }, lasnokkel: { type: 'elektrode', storrelse: 'nokkel' },
   sinkplate: { type: 'elektrode', storrelse: 'plate', state: { sub: 'Zn' } }, kobberplate: { type: 'elektrode', storrelse: 'plate', state: { sub: 'Cu' } }, blyplate: { type: 'elektrode', storrelse: 'plate', state: { sub: 'Pb' } },
   kobbertrad: { type: 'elektrode', storrelse: 'trad', state: { sub: 'Cu' } }, karbonstav: { type: 'elektrode', state: { sub: 'C' } }, grafittstav: { type: 'elektrode', state: { sub: 'C' } },
   sitron: { type: 'frukt', storrelse: 'sitron' }, appelsin: { type: 'frukt', storrelse: 'appelsin' }, eple: { type: 'frukt', storrelse: 'eple' }, potet: { type: 'frukt', storrelse: 'potet' },

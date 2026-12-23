@@ -3,6 +3,7 @@
  * trukket mer enn det er plass til i høyden. På benken legger buktene seg flatt. Hinna selv er en tynn, hvit skive på grensen
  * mellom væskene. Etter omrøring er den borte, og nylonet tegnes som klumper sammen med de andre faste stoffene.
  */
+import { fastsumVist, nivaa } from '../../chem/nivaa.ts';
 import { BufferAttribute, BufferGeometry, DoubleSide, Matrix4, Mesh, MeshPhysicalMaterial, Vector3 } from 'three';
 import { heightAt, profileRadius } from '../../lab/profiles.ts';
 import { Slag, type Stykke } from '../vessel/kropper.ts';
@@ -96,7 +97,7 @@ export class Trader {
     for (const t of this.c.ting.values()) {
       const m = t.o.mix; t.hinne = false; if (!t.view || !m || !m.state.solids.some((l) => NYLON.has(l.sub))) continue;
       const v = this.c.world.visuell(t.id), g = v.faste.reduce((a, f) => a + (NYLON.has(f.sub) ? f.gram : 0), 0); if (v.lag.length < 2 || g < 2e-4 || g > 0.12 || v.omroring > 0.3) continue;
-      const y = heightAt(t.view.profile.inner, v.lag[0].volume), R = profileRadius(t.view.profile.inner, y) * 0.01 - 0.0004; if (R < 0.003) continue;
+      const y = heightAt(t.view.profile.inner, nivaa(v.lag[0].volume, fastsumVist(v.faste), false)), R = profileRadius(t.view.profile.inner, y) * 0.01 - 0.0004; if (R < 0.003) continue;
       let h = this.hinner.get(t.id); if (!h) { this.hinner.set(t.id, (h = new Hinne(R))); this.c.scene.add(h.mesh); }
       h.brukt = t.hinne = true; t.object.localToWorld(h.mesh.position.set(0, y * 0.01, 0)); h.mesh.updateMatrixWorld(true);
     }
@@ -104,7 +105,7 @@ export class Trader {
   }
   /** Midt på grensen mellom de to væskene. */
   private skille(kar: Ting): Vector3 | null {
-    if (!kar.view) return null; const lag = this.c.world.visuell(kar.id).lag, V = lag.length > 1 ? lag[0].volume : (kar.o.mix?.volume ?? 0), y = heightAt(kar.view.profile.inner, V) * 0.01;
+    if (!kar.view) return null; const { lag, faste } = this.c.world.visuell(kar.id), V = nivaa(lag.length > 1 ? lag[0].volume : (kar.o.mix?.volume ?? 0), fastsumVist(faste), lag.length < 2), y = heightAt(kar.view.profile.inner, V) * 0.01;
     return kar.object.localToWorld(new Vector3(0.002 * Math.sin(this.tid * 0.7), y, 0.002 * Math.cos(this.tid * 0.5)));
   }
   dispose() { for (const t of this.liste.values()) t.dispose(); this.liste.clear(); for (const h of this.hinner.values()) h.dispose(); this.hinner.clear(); }

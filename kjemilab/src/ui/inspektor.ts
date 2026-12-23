@@ -1,6 +1,7 @@
 /** Inspektøren: hva som er i det valgte objektet, hva som skjer der, og hva man kan gjøre med det. */
 import { component, aqSpecies } from '../chem/registry.ts';
 import { linearToHex } from '../chem/spectra.ts';
+import { lagvis } from '../chem/nivaa.ts';
 import { profilAv } from '../lab/catalog.ts';
 import { KONTAKTNAVN, kontaktAv, polAv } from '../lab/strom-geometri.ts';
 import type { Action, EquipmentDef, Kontroll, LabObject, ObjId, Tube } from '../lab/types.ts';
@@ -91,7 +92,7 @@ export class Inspektor {
       const cm = 2 * Math.max(...p.inner.map((q) => q[0])) * 0.8, bunn = v.faste.filter((s) => s.hvor === 'bunn'), mB = bunn.reduce((x, s) => x + s.volum, 0);
       const hoved = bunn.sort((x, y) => y.volum - x.volum)[0];
       if (p.form?.type === 'u' || p.stempel) b = tegnGlass(p, Math.min(92 / (p.height + 5), 5));
-      else b = tegnInnhold(p, v.lag.filter((l) => l.volume > 0.01).map((l) => ({ mL: l.volume, farge: lagfarge(l, cm) })), hoved ? { mL: Math.min(mB, p.capacity), farge: linearToHex(hoved.farge) } : null, 84, 104, Math.max(...v.gass.sigma) * cm > 0.02 ? gassfarge(v, cm) : undefined);
+      else b = tegnInnhold(p, lagvis(v).map(([mL, l]) => ({ mL, farge: lagfarge(l, cm) })), hoved ? { mL: Math.min(mB, p.capacity), farge: linearToHex(hoved.farge) } : null, 84, 104, Math.max(...v.gass.sigma) * cm > 0.02 ? gassfarge(v, cm) : undefined);
     } else if (!p) b = tegnModell(d?.modell ?? o.type, 64);
     settHtml(this.bilde, b);
     // Hovedtall
@@ -171,12 +172,13 @@ export class Inspektor {
   /** Handlinger som krever at to ting står på benken samtidig: holde et glass over en flamme, trekke opp en tråd, tippe kolben. */
   private visEkstra(o: LabObject): void {
     const m = this.k.t.lab.mulige; if (!m) return;
-    const dekket = /^(?:lakmuspapir|phpapir|flammetrad|magnet|treflis|fyrstikk)$/, l = m(o.id).filter((x) => x.action.a === 'tipp' || (x.action.a === 'nullstill' && !this.k.def(o)?.kontroller?.some((c) => c.type === 'knapp')));
+    const dekket = /^(?:lakmuspapir|phpapir|flammetrad|magnet|treflis|fyrstikk)$/, l = m(o.id).filter((x) => HANDGREP.has(x.action.a) || (x.action.a === 'nullstill' && !this.k.def(o)?.kontroller?.some((c) => c.type === 'knapp')));
     for (const x of this.k.t.lab.objekter()) if (x.id !== o.id) for (const [a, b, snudd] of [[o, x, false], [x, o, true]] as const) if (!dekket.test(a.type) && (a.type === 'pinsett' || (this.k.def(b)?.tags.includes('varmekilde') || b.state.tent)))
       for (const q of m(a.id, b.id)) if (q.action.a === 'test' && !(snudd && q.navn === 'Hold i flammen')) l.push(q);
+    for (const x of this.k.t.lab.objekter()) if (x.id !== o.id && /^(?:linjal|blyant|digeltang|tang)$/.test(x.type)) for (const q of m(x.id, o.id)) if (q.action.a === 'test' || q.action.a === 'puss') l.push(q); // linjal og blyant på det man har valgt, og kanten av tanga på et metallstykke
     const n = new Map(l.map((x) => [x.navn, x.action])), nokkel = [...n.keys()].join('|');
     this.ekstra.hidden = !n.size; if (this.ekstra.dataset.n === nokkel) return; this.ekstra.dataset.n = nokkel;
-    bytt(this.ekstra, [...n].slice(0, 4).map(([navn, a]) => h('button.knapp.liten', { type: 'button', onclick: () => { this.k.utfor(a); this.sistTreg = -1; } }, navn)));
+    bytt(this.ekstra, [...n].slice(0, 6).map(([navn, a]) => h('button.knapp.liten', { type: 'button', onclick: () => { this.k.utfor(a); this.sistTreg = -1; } }, navn)));
   }
   private visVidere(o: LabObject, a: ReturnType<Kontekst['t']['lab']['analyse']>, v: ReturnType<Kontekst['t']['lab']['visual']>): void {
     this.forslag = this.k.t.runner?.modus ? [] : proveVidere(o, a, tolkKontekst(this.k.t, o), v, new Set([...(this.gjort.get(o.id) ?? []), ...this.k.logg.tilsatt(o.id)]));
@@ -296,6 +298,8 @@ export class Inspektor {
   }
 }
 
+/** Det man gjør med hendene med én ting. Knappene vises bare når det går an. */
+const HANDGREP = new Set<Action['a']>(['tipp', 'skyll', 'tørk', 'puss', 'bøy', 'luft', 'merk', 'løft']);
 const TYPE: Partial<Record<string, string>> = { organisk: 'Organisk reaksjon', redoks: 'Elektronoverføring', 'syre-base': 'Syre og base', felling: 'Bunnfall', kompleks: 'Ny farge' };
 const SLAG: Partial<Record<string, string>> = { fargeendring: 'Ny farge', koking: 'Koker', smelting: 'Smelter', antennelse: 'Tar fyr', smell: 'Smell', lukt: 'Lukt', gass: 'Gass', felling: 'Bunnfall', opplosning: 'Løses opp', fare: 'Vær forsiktig' };
 /** Det som ellers bare ses på tingen selv: turtall, kompassutslag, magnetfelt, binders, og om noe er røket. */
@@ -308,6 +312,8 @@ export function tilstandstall(o: LabObject): [string, string][] {
   if (o.type === 'batteri') ut.push(['Ladning', `${Math.round(n(s.rest) * 100)}<small> %</small>`]);
   if (/^(?:motstand|varmespiral|spole|elmotor|diode)$/.test(o.type) && n(s.T) > 30) ut.push(['Temperatur', `${fast(n(s.T), 0)}<small> °C</small>`]);
   if (s.rok) ut.push(['Tilstand', '<small>Røket</small>']);
+  if (n(s.glassT) > 60) ut.push(['Glasset', `${fast(n(s.glassT), 0)}<small> °C</small>`]);
+  if (s.sprukket) ut.push(['Tilstand', '<small>Sprukket</small>']);
   return ut;
 }
 

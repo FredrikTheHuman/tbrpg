@@ -7,6 +7,7 @@ import type { Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
 import { gripepose, hold, type Driver } from './actions.ts';
 import { anker, erPropp, hoydeAv, modellAv, profilAv, rRand, utstyr } from './catalog.ts';
+import { LOS } from './catalog-strom.ts';
 import { slippTrykk } from './gasflow.ts';
 import { add, klem, qMul, qX, qY, qZ, rot, sub, type Quat } from './geom.ts';
 import { ledigPlass } from './placement.ts';
@@ -112,8 +113,6 @@ export function skyll(w: World, a: Hva<'skyll'>, act: Activity, straks: boolean)
 
 // ---------------------------------------------------------------- tørke, gni og pusse
 
-/** Over denne strømtettheten vokser metallet ut som løse korn, og under halvparten av den blir det tett. A/cm² (kobber i surt sulfatbad uten omrøring: grensestrømmen er 30–40 mA/cm²). */
-export const LOS = 0.036;
 /** 0 = belegget sitter godt, 1 = det er løst og smitter av. Det som felles rett ut på et mindre edelt metall, er en løs svamp. */
 export function beleggLost(o: LabObject): number {
   const b = (o.state.belegg ?? {}) as Record<string, number>; if (!Object.keys(b).some((k) => !k.startsWith('Al2O3') && b[k] > 1e-6)) return 0;
@@ -131,7 +130,9 @@ function smitt(o: LabObject, andel: number): string | null {
 }
 const M = (sub: string): number => molarMasse(substance.get(sub)?.formula ?? sub);
 const navnet = (sub: string) => (substance.get(sub)?.navn ?? sub).toLowerCase();
-const kanTorkes = (o: LabObject) => (kanSkylles(o) && !PAPIR.has(o.type)) || o.type === 'kyvette' || o.type === 'kromatografipapir';
+/** Metallet en ting er laget av, eller har i seg, på norsk: «kobber». */
+export const metallnavn = (o: LabObject): string[] => (o.type === 'elektrode' ? [String(o.state.sub ?? '')] : (o.mix?.state.solids ?? []).map((l) => l.sub)).filter(Boolean).map(navnet);
+export const kanTorkes = (o: LabObject) => (kanSkylles(o) && !PAPIR.has(o.type)) || o.type === 'kyvette' || o.type === 'kromatografipapir';
 export const kanGnis = (o: LabObject) => o.type === 'elektrode' || o.type === 'metallstrimmel';
 
 /** Papiret ligger mot flaten og føres fram og tilbake langs den. `tett` er avstanden fra midten til flaten. */
@@ -178,7 +179,7 @@ export function puss(w: World, a: Hva<'puss'>, act: Activity, straks: boolean): 
     act.resultat = a.med ? `Der du skraper, blir ${navn === 'metall' ? 'metallet' : bestemt(navn)} blankt.` : `Pusset ${sub_ ? bestemt(navn) : w.navnB(o)} med sandpapir. Flaten er blank.`; skriv(w, act.resultat, o.id, 'observasjon');
   };
   if (straks) { ferdig(); return null; }
-  const start = w.worldPose(o.id), stykke = !!sub_ && !!profilAv(o), H = stykke ? start : iHanda(w, o), rorlig = H.pos !== start.pos, INN = 0.9, GNI = 3, L = hoydeAv(o), topp = Math.min(L * 0.66, 0.08), bunn = 0.012, spiss = anker(modellAv(w.objekt(verk.id ?? '') ?? o), 'spiss') ?? [0, 0, 0];
+  const start = w.worldPose(o.id), stykke = !!sub_ && !!profilAv(o), H = stykke ? start : iHanda(w, o), rorlig = H.pos !== start.pos, INN = 0.9, GNI = 3, L = hoydeAv(o), topp = Math.min(L * 0.66, 0.08), bunn = 0.012, spiss: Vec3 = a.med ? anker(modellAv(w.krev(a.med)), 'spiss') : [0, 0, 0];
   act.data = { fase: 'inn', skrap: !!a.med };
   return { varighet: INN + GNI + 0.4, holder: holder(o.id, verk), steg: (dt, x) => {
     if (rorlig) hold(w, o.id, start, H, x.t / INN);

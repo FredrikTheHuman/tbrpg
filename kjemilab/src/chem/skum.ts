@@ -34,7 +34,7 @@ export function skumtid(m: Mixture): number {
 export function nySkummengde(m: Mixture, skum: number, v: number, h: number): number {
   if (!(skum > 0) && !(v > 0)) return 0;
   // Når sukker blir til en seig karbonmasse i syre, er det massen som eser, og gassen går ut gjennom porene.
-  const kull = m.state.mem.kullsukker ? 1 : 0, tau = kull ? 0.4 : skumtid(m), e = Math.exp(-h / tau);
+  const kull = m.state.mem.kullsukker ? 1 : m.conc('aq:sukkerkulor') > 0.05 ? Math.min(1, (m.mol('s:C') * 12) / 0.05) : 0, tau = 0.4 + (1 - kull) * (skumtid(m) - 0.4), e = Math.exp(-h / tau);
   return Math.min(skum * e + (1 - kull) * v * tau * (1 - e), (1 + (TORREST - 1) * Math.min(1, (tau - 0.4) / 30)) * m.volume);
 }
 

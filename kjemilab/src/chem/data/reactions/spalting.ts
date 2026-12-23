@@ -184,6 +184,8 @@ hydrater.push(
 
 // ------------------------------------------------------------------ hydrogenperoksid
 const H2O2st = { 'aq:H2O2': -2, H2O: 2, 'g:O2': 1 };
+/** Når det bruser svært kraftig, dekker gassen kornene og løfter dem opp av væska. Mer enn rundt 5 mL O₂ per mL væske i sekundet blir det ikke (anslag). mol O₂/s inn og ut. */
+const gassdekt = (x: RateCtx, r: number): number => r / (1 + r / (0.21 * x.V + 1e-12));
 const perokr = (id: string, navn: string, krev: Ref, rate: (x: RateCtx) => number, obs: string, forkl: string, type: KineticReaction['type'] = ['spalting', 'redoks', 'gassutvikling']): KineticReaction =>
   rx({ id, navn, type, stoich: H2O2st, krever: ['aq:H2O2', krev], rate, observasjon: obs, forklaring: forkl, effekter: { lyd: 'fres' }, fare: 'Hydrogenperoksid over 8 % er etsende.', fareVed: (x) => x.c('aq:H2O2') > 2.2,
     iakttas: (x) => {
@@ -196,7 +198,7 @@ const perokr = (id: string, navn: string, krev: Ref, rate: (x: RateCtx) => numbe
     } });
 const KAT = 'En katalysator gir reaksjonen en ny vei med lavere aktiveringsenergi, og blir ikke brukt opp. Produktene er vann og oksygen. Oksygenet får en glødende flis til å ta fyr.';
 const peroksid: KineticReaction[] = [
-  perokr('H2O2-MnO2', 'Hydrogenperoksid og brunstein', 's:MnO2', (x) => 5e-6 * x.area('MnO2') * x.c('aq:H2O2') * x.arr(45) * (0.5 + 0.5 * x.stir) * (x.pH < 2 ? 0.3 : 1), 'Det bruser voldsomt fra det svarte pulveret, og blandingen blir varm.', 'Brunstein, MnO₂, er en katalysator. ' + KAT),
+  perokr('H2O2-MnO2', 'Hydrogenperoksid og brunstein', 's:MnO2', (x) => gassdekt(x, 5e-6 * x.area('MnO2') * x.c('aq:H2O2') * x.arr(45) * (0.5 + 0.5 * x.stir) * (x.pH < 2 ? 0.3 : 1)), 'Det bruser voldsomt fra det svarte pulveret, og blandingen blir varm.', 'Brunstein, MnO₂, er en katalysator. ' + KAT),
   perokr('H2O2-KI', 'Hydrogenperoksid og kaliumjodid', 'aq:I-', (x) => (x.pH < 3 ? 0 : 0.0115 * x.V * x.c('aq:H2O2') * x.n('aq:I-') / x.V * x.arr(56)), 'Det bruser jevnt.', 'Jodidionet er en homogen katalysator. Det oksideres først til hypojoditt, IO⁻, som så oksiderer et nytt peroksidmolekyl til O₂ og blir jodid igjen. ' + KAT),
   perokr('H2O2-Fe3', 'Hydrogenperoksid og jern(III)', 'aq:Fe+3', (x) => (x.pH > 7 ? 0 : 0.04 * x.V * x.c('aq:H2O2') * (x.n('aq:Fe+3') / x.V) * x.arr(80) * met(0.05, cH(x))), 'Den gule løsningen mørkner til brunt og bruser.', 'Jern(III)ioner katalyserer spaltingen. Mørkfargen kommer av mellomproduktet, og at den gule fargen kommer tilbake viser at katalysatoren ikke er brukt opp.'),
   perokr('H2O2-katalase', 'Hydrogenperoksid og katalase', 'aq:katalase', (x) => 8e5 * enzym(x, 'enz:katalase') * x.n('aq:katalase') * met(x.c('aq:H2O2'), 0.5) * x.arr(12) * Math.exp(-Math.pow((x.pH - 7) / 2.2, 2)), 'Det skummer kraftig med en gang.', 'Enzymet katalase finnes i nesten alle levende celler og beskytter dem mot hydrogenperoksid. Kokt eller sterkt surt materiale virker ikke, fordi enzymet er denaturert.', ['enzym', 'spalting', 'gassutvikling']),

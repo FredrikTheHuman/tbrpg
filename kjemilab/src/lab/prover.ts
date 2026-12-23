@@ -11,6 +11,7 @@ import { gripBiter, harBiter } from './gripe.ts';
 import { bleker, blekPapir, fargPapir, lakmusNavn } from './instruments.ts';
 import { klem } from './geom.ts';
 import { apning, tomUt } from './transfer.ts';
+import { merk } from './grep.ts';
 import { maal, strek } from './skrive.ts';
 import type { Action, Activity, LabObject, Vec3 } from './types.ts';
 import { Avbrudd, stor, type World } from './world.ts';
@@ -60,7 +61,8 @@ export function kjorTest(w: World, a: TestAction, act: Activity): Driver {
   if (w.erOpptatt(v.id)) throw new Avbrudd(`Vent til du er ferdig med ${w.navnB(v)}.`);
   const iFlamme = i.state.tent !== undefined && !i.mix;
   if (v.type === 'lakmuspapir' || v.type === 'phpapir') return papir(w, v, krevInnhold(w, i), a, act);
-  if (v.type === 'blyant') return strek(w, v, i, act);
+  if (v.type === 'blyant') return strek(w, v, i, act, a.merker);
+  if (v.type === 'tusj') return merk(w, { a: 'merk', id: i.id }, act, false)!;
   if (v.type === 'linjal') return maal(w, v, i, act);
   if (v.type === 'pinsett' && !iFlamme) { const b = krevInnhold(w, i); return harHinne(b) || !harBiter(b) && !b.mix.state.solids.length ? trekkTrad(w, v as Beholder, b, a, act) : gripBiter(w, v as Beholder, b, act); }
   if (v.type === 'magnet') return magnet(w, v as Beholder, krevInnhold(w, i), a, act);
@@ -207,33 +209,34 @@ function papir(w: World, v: LabObject, i: Beholder, a: TestAction, act: Activity
   if (w.barn(i.id, 'munn').some(erPropp)) throw new Avbrudd('Ta ut proppen først.');
   const arm = i.type !== 'u-ror' ? undefined : a.arm === 'hoyre' ? 'hoyre' : 'venstre', mix = arm && iVaeske ? w.armMix(i, arm) : i.mix;
   act.data = { fase: 'inn', hvor: iVaeske ? 'væske' : 'munning', ...(arm && { arm }) };
-  let gjort = false;
-  return { varighet: INN + s + 0.3, holder: [v.id], trengerTid: false, steg: (_dt, x) => {
+  let gjort = false, blek: (() => void) | null = null; // syra farger papiret først, og så ødelegger kloret fargen
+  if (!iVaeske) v.state.fuktet = true; // tørt papir viser ingenting: gassen må løse seg i vannet på papiret
+  const S = Math.max(s, 1.5), slutt = INN + S + 0.3;
+  return { varighet: slutt, holder: [v.id], trengerTid: false, slutt: () => blek?.(), steg: (_dt, x) => {
+    if (blek && x.t >= INN + 1.4) { blek(); blek = null; }
     const ap = apning(w, i); if (arm) { const q = w.verdenspunkt(i.id, [(arm === 'hoyre' ? 1 : -1) * 0.042, 0, 0]); ap.pos = [q[0], ap.pos[1], q[2]]; }
     const y = iVaeske ? w.worldPose(i.id).pos[1] + Math.max(0.004, w.niva(i) - 0.012) : ap.pos[1] + 0.008;
-    hold(w, v.id, start, gripepose([0, 0, 0], [0, 0.06, 0], [ap.pos[0], y, ap.pos[2]], iVaeske ? [0.1, 1, 0.05] : [1, 0.25, 0.2]), x.t < INN + s ? x.t / INN : 1);
+    hold(w, v.id, start, gripepose([0, 0, 0], [0, 0.06, 0], [ap.pos[0], y, ap.pos[2]], iVaeske ? [0.1, 1, 0.05] : [1, 0.25, 0.2]), x.t < INN + S ? x.t / INN : 1);
     if (x.t >= INN + 0.3 && !gjort) {
       gjort = true;
       if (iVaeske) {
         const pH = mix.analyse().pH;
         if (pH === null) { meld(w, act, i, ['test-indikatorpapir'], 'Papiret skifter ikke farge. Det er ikke vann i væsken, så det dannes ingen ioner som kan gi pH.'); return false; }
-        if (!bleket(w, i, act, v, mix)) svar(w, act, v, i, pH, 'Løsningen');
+        if (bleker(mix)) blek = bleket(w, i, act, v, mix); else svar(w, act, v, i, pH, 'Løsningen');
       } else {
         const p = (k: string) => i.mix.conc(`g:${k}`);
-        if (p('Cl2') > 2e-4) { blekPapir(v); meld(w, act, i, ['test-klor', 'test-indikatorpapir'], 'Det fuktige papiret blekes. Gassen er klor.', { forklaring: 'Klor løser seg i vannet på papiret og danner hypoklorsyre, som ødelegger fargestoffet.' }); return false; }
+        if (p('Cl2') > 2e-4) { fargPapir(v, 2.5); blek = () => { blekPapir(v); meld(w, act, i, ['test-klor', 'test-indikatorpapir'], `Papiret ${v.type === 'lakmuspapir' && (v.state.variant ?? v.storrelse) === 'rødt' ? 'blekes' : 'blir først rødt av syra, og så blekes det'}. Gassen er klor.`, { forklaring: 'Klor løser seg i vannet på papiret og danner saltsyre og hypoklorsyre. Hypoklorsyra ødelegger fargestoffet.' }); }; return false; }
         const pH = p('NH3') > 5e-5 ? 10.8 : p('HCl') > 5e-5 || p('HBr') > 5e-5 || p('HI') > 5e-5 || p('SO2') > 2e-4 || p('NO2') > 2e-4 ? 2 : p('CO2') > 0.2 ? 5.4 : 7;
         svar(w, act, v, i, pH, 'Gassen');
       }
     }
-    return x.t >= INN + s + 0.3;
+    return x.t >= slutt;
   } };
 }
-function bleket(w: World, i: Beholder, act: Activity, v: LabObject, mix: Mixture): boolean {
-  if (!bleker(mix)) return false;
-  const pH = mix.analyse().pH ?? 7;
-  meld(w, act, i, ['test-indikatorpapir'], `Papiret viser først ${pH > 8 ? 'basisk' : 'surt'}, og blekes så av ${pH > 6 ? 'hypokloritten' : 'kloret'}.`);
-  blekPapir(v);
-  return true;
+/** Farger papiret etter pH, og gir det som skjer like etterpå: fargen forsvinner. */
+function bleket(w: World, i: Beholder, act: Activity, v: LabObject, mix: Mixture): () => void {
+  const pH = mix.analyse().pH ?? 7; fargPapir(v, pH);
+  return () => { blekPapir(v); meld(w, act, i, ['test-indikatorpapir'], `Papiret viser først ${pH > 8 ? 'basisk' : 'surt'}, og blekes så av ${pH > 6 ? 'hypokloritten' : 'kloret'}.`); };
 }
 function svar(w: World, act: Activity, v: LabObject, i: Beholder, pH: number, hva: string): void {
   fargPapir(v, pH);

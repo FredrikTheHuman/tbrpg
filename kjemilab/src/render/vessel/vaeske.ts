@@ -3,6 +3,7 @@
  * i teksturer, og lager sprut og luftbobler når det går hardt for seg. VesselView eier én av disse.
  */
 import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, Quaternion, RepeatWrapping, RGBAFormat, Vector3, type Group, type Matrix4, type Object3D } from 'three';
+import { fastsumVist, nivaa, type Fastsum } from '../../chem/nivaa.ts';
 import type { LiquidLayerVisual, VesselVisual } from '../../chem/types.ts';
 import { heightAt, profileRadius, type GlassProfile, type P2 } from '../../lab/profiles.ts';
 import { Bobler } from '../effects/bobler.ts';
@@ -19,10 +20,10 @@ export type Rorer = 'magnet' | 'stav' | 'glasset';
 const halv = DataUtils.toHalfFloat;
 
 /** Lag nedenfra med tykkelse og radius. Tettheten følger av fasen: olje over vann, tunge løsemidler under. */
-export function lagdata(inner: readonly P2[], lag: readonly LiquidLayerVisual[]): Lag[] {
+export function lagdata(inner: readonly P2[], lag: readonly LiquidLayerVisual[], fast?: Fastsum): Lag[] {
   let s = 0, y0 = inner[0][1]; const n = lag.length;
   return lag.map((l, i) => {
-    s += l.volume; const y = heightAt(inner, s), R = Math.max(0.12, profileRadius(inner, y)), upolar = l.fase === 'upolar';
+    s += l.volume; const y = heightAt(inner, fast ? nivaa(s, fast, i === n - 1) : s), R = Math.max(0.12, profileRadius(inner, y)), upolar = l.fase === 'upolar';
     // Smalner karet av, regnes dybden i væsken som volum delt på flaten.
     const h = Math.min(4 * R + (y - y0), l.volume / (Math.PI * R * R)); y0 = y;
     const rho = upolar ? (i === n - 1 ? 0.78 : 1.35) : 1; return { h, R, rho, nu: (0.01 * Math.max(0.2, l.visk || 1)) / rho, sig: (upolar ? 26 : 71) / rho };
@@ -87,7 +88,7 @@ export class Vaeskebevegelse {
 
   steg(v: VesselVisual, lag: readonly LiquidLayerVisual[], q: Quaternion, dt: number) {
     const p = this.profile, inner = p.inner, F = (this.felt.N !== STEG.v.felt ? (this.felt = this.lagFelt()) : this.felt), k = this.k, u = this.u, n = lag.length, M = (this.M = this.gruppe.matrixWorld);
-    const vol = lag.reduce((a, l) => a + l.volume, 0), ld = lagdata(inner, lag), topp = n ? heightAt(inner, vol) : inner[0][1]; this.n = n; this.topp = topp; this.R = p.form?.type === 'u' ? p.form.a + p.form.r : n ? ld[n - 1].R : 1;
+    const fast = fastsumVist(v.faste), vol = nivaa(lag.reduce((a, l) => a + l.volume, 0), fast), ld = lagdata(inner, lag, fast), topp = n ? heightAt(inner, vol) : inner[0][1]; this.n = n; this.topp = topp; this.R = p.form?.type === 'u' ? p.form.a + p.form.r : n ? ld[n - 1].R : 1;
     F.settKar(ld);
     // Dreining om loddlinjen (sving-vri-oppdeling), så bølgene står stille i rommet når glasset vris.
     this.yaw = 2 * Math.atan2(q.y, q.w);

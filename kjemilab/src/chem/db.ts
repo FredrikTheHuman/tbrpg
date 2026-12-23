@@ -78,6 +78,9 @@ function erIonepar(st: Record<string, number>, db: Map<string, ComponentDef>): b
   return JORDALKALI.has(kat[0]) ? kat[0] !== 'NH4+' || !('H+' in st) : an[0] === 'SO4-2' || an[0] === 'NO3-';
 }
 
+/** Halogen i vann gir halogenid og hypohalogensyrling, så halogenidet må være med i systemet selv om det ikke er tilsatt. */
+const HYDROLYSE: [string, string][] = [['I2', 'I-'], ['Br2', 'Br-'], ['Cl2', 'Cl-']];
+
 export class ChemDb {
   readonly comp: Map<string, ComponentDef>;
   readonly spes = new Map<string, SpeciesInfo>();
@@ -193,19 +196,9 @@ export class ChemDb {
     const key = (config.ideell ? 'ideell ' : '') + alle.join(' ');
     let s = this.systemer.get(key);
     if (!s) {
-      // Et hydrolyseprodukt kan lage et ion som ikke er tilsatt: ren jod i vann gir hypojodsyrling og like mye jodid. Slike ioner må
-      // være med i systemet, med null i total, ellers finnes ikke hydrolysen, og stivelse blir ikke blåsvart av ren jod.
-      for (const sp of this.data.species) {
-        let mangler: string[] | undefined, har = false;
-        for (const k in sp.stoich) {
-          const v = sp.stoich[k];
-          if (v === 0) continue;
-          if (alle.includes(k)) { if (v > 0) har = true; continue; }
-          if (v > 0) { mangler = undefined; break; }
-          (mangler ??= []).push(k);
-        }
-        if (har && mangler) for (const k of mangler) if (!alle.includes(k)) alle.push(k);
-      }
+      // Et halogen i vann hydrolyserer til halogenid og hypohalogensyrling, også når ingen halogenid er tilsatt. Ionet må være en
+      // komponent i systemet, med null i total, ellers finnes ikke hydrolysen, og ren jod farger ikke stivelse blåsvart.
+      for (const [x2, ion] of HYDROLYSE) if (alle.includes(x2) && !alle.includes(ion)) alle.push(ion);
       alle.sort(sorter);
       const noekkel = (config.ideell ? 'ideell ' : '') + alle.join(' ');
       s = this.systemer.get(noekkel);

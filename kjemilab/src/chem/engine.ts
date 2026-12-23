@@ -545,7 +545,7 @@ function opplosning(m: Mixture, x: Trinn): void {
     // man ser gå i løsning. Derfor sammenlignes mengden med den for noen sekunder siden, ikke med det ene steget.
     const kFor = '_fastfor:' + sub, kTid = '_fasttid:' + sub;
     if (!(m.rt.t - (s.mem[kTid] ?? -99) < 3)) { s.mem[kTid] = m.rt.t; s.mem[kFor] = n; }
-    const minker = n < 0.97 * (s.mem[kFor] ?? n) || n - dn < 0.02 * n;
+    const minker = n < 0.995 * (s.mem[kFor] ?? n) || n - dn < 0.02 * n;
     if (n - dn < 1e-12) { delete s.mem[kFor]; delete s.mem[kTid]; }
     // Et bunnfall som går i løsning igjen når det varmes eller får et overskudd av noe, meldes når det merkes og når alt er borte.
     let topp = n;
@@ -1494,6 +1494,9 @@ function saltflamme(m: Mixture): [string, string, number] | undefined {
   return best;
 }
 
+/** «gul og sotende» → «gul og sotende flamme», men «blå med gul topp» → «flamme som er blå med gul topp». */
+const flammeord = (q: string) => (/ med |,/.test(q) ? `flamme som er ${q}` : `${q} flamme`);
+
 function forbrenning(m: Mixture, x: Trinn): void {
   const s = m.state, { e, h } = x, rt = m.rt;
   let nG = 0; for (const k in s.gas) nG += s.gas[k];
@@ -1519,22 +1522,38 @@ function forbrenning(m: Mixture, x: Trinn): void {
     const sot = /sterkt sot/.test(i.s.brenner!.flamme) ? 1.2 : /sot/.test(i.s.brenner!.flamme) ? 0.5 : 0;
     if (sot) rt.roeyk = { rate: Math.max(rt.roeyk.rate, sot * Math.min(1, W / 400)), farge: [0.01, 0.01, 0.01], tung: false };
     const id = 'brann:' + i.s.id;
-    if (erAktiv(rt, id)) rt.meld({ t: 0, kind: 'antennelse', id, tekst: '' }, dn);
-    else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(kortnavn(i.s))} brenner${salt ? `. Flammen er ${salt[1]}` : ''}.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
+    // Bensin og rødsprit er blandinger av flere brennbare stoffer, men det er én flamme å se. Den første som melder, eier meldingen.
+    let annen = false; for (const [k, a] of rt.akt) if (k !== id && k.startsWith('brann:') && a.aktiv && a.meldt === true && rt.t - a.sist <= 4) annen = true;
+    if (erAktiv(rt, id) || annen) rt.meld({ t: 0, kind: 'antennelse', id, tekst: '' }, dn);
+    else rt.meld({ t: rt.t, kind: 'antennelse', id, navn: stor(i.s.navn), type: ['forbrenning'], tekst: `${stor(kortnavn(i.s))} brenner med en ${flammeord(salt ? salt[1] : i.s.brenner!.flamme)}.`, ligning: b.ligning, forklaring: 'Fullstendig forbrenning gir karbondioksid og vann.' }, dn, 0);
   };
   const O2f = Math.min(1, Math.max(0, (xO2 - 0.13) / 0.08));
   // En flamme som holdes borti, eller som alt brenner der, holder overflaten noen grader varmere enn væsken under.
   const brennerDer = e.tent || Object.keys(s.mem).some((k) => k.startsWith('_brenner:'));
+  let naermest: { i: StoffInfo; del: number } | undefined; // det brennbare stoffet som er nærmest å ta fyr, til meldingen om at væsken ikke tar fyr
   for (const q of m.harPolar || m.Vo > 0 ? damptrykk(m, s.T + (brennerDer ? 5 : 0)) : []) {
     if (!q.i.s.brenner) continue;
     const b = brensel(m, q.i); if (!b) continue;
     const fp = q.i.s.brenner.flammepunkt, LFL = fp === undefined ? b.LFL * e.P : psat(q.i.s, fp + 273.15) || b.LFL * e.P;
     const key = '_brenner:' + q.gass, kan = q.p > LFL && O2f > 0 && q.n > 1e-7;
     const paa = kan && (s.mem[key] || e.tent || s.T > q.i.s.brenner.Tign + 273.15);
-    if (!paa) { delete s.mem[key]; continue; }
+    if (!paa) {
+      delete s.mem[key];
+      const del = q.p / Math.max(LFL, 1e-12);
+      if (q.n > 1e-7 && del > (naermest?.del ?? 0)) naermest = { i: q.i, del };
+      continue;
+    }
     s.mem[key] = 1;
     // Væskebrann: ca. 1,5 mg per cm² og sekund
     brenn(q.i, b, Math.min(0.5 * q.n, ((1.5e-3 * e.surface * h) / q.i.M) * O2f * Math.min(1, q.p / (3 * LFL))), (n) => taVaeske(m, q, n), 'væske');
+  }
+  // Vin, øl og fortynnet sprit tar ikke fyr: dampen over væska er for mager. Da skal det stå at flammen ikke tente den.
+  if (!e.tent) delete s.mem['_ikkefyr'];
+  else if (naermest && !s.mem['_ikkefyr'] && !Object.keys(s.mem).some((k) => k.startsWith('_brenner:'))) {
+    s.mem['_ikkefyr'] = 1;
+    rt.meld({ t: rt.t, kind: 'antennelse', id: 'ikke-fyr', navn: 'Tar ikke fyr', type: ['forbrenning'],
+      tekst: `Væsken tar ikke fyr av flammen.`,
+      forklaring: `Dampen over væska må være over den nedre brennbarhetsgrensa for at den skal ta fyr. Her er dampen bare ${(100 * naermest.del).toFixed(0)} % av det som trengs${naermest.i.s.brenner?.flammepunkt !== undefined ? `, for flammepunktet til ${kortnavn(naermest.i.s)} er ${tall(naermest.i.s.brenner.flammepunkt)} °C` : ''}.` }, 1, 0);
   }
   for (const l of [...s.solids]) {
     const i = m.db.info(l.sub);

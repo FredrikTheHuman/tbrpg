@@ -73,9 +73,9 @@ describe('mat', () => {
     expect(kar('20 mL vann', '5 g brød', '1 mL jodløsning').ga(30).n('aq:stivelseI3-')).toBeGreaterThan(1e-6);
     expect(kar('100 mL vann', '10 g sukkerbit', '1 mL jodløsning').ga(10).n('aq:stivelseI3-')).toBe(0);
   });
-  it('eggeskallet bruser i eddik, resten av egget blir liggende', () => {
+  it('eggeskallet bruser sakte i eddik, resten av egget blir liggende', () => {
     const k = kar('et egg', '200 mL eddik').ga(60);
-    expect(k.ut.CO2).toBeGreaterThan(1e-3); expect(k.g('egg_masse')).toBeCloseTo(54, 0); expect(k.g('CaCO3')).toBeLessThan(5.9);
+    expect(k.ut.CO2).toBeGreaterThan(1e-4); expect(k.g('egg_masse')).toBeCloseTo(54, 0); expect(k.g('CaCO3')).toBeGreaterThan(5.5); // et helt skall tar timer
   });
   it('sjokolade og kokosfett smelter når de skal', () => {
     const s = kar('20 g sjokolade').bad(28, 200); expect(s.ev.some((e) => e.id.startsWith('smelting'))).toBe(false);

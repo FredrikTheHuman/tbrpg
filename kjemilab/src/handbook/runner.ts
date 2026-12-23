@@ -47,7 +47,7 @@ const klem = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const PAUSE: Partial<Record<Action['a'], number>> = {
   'ta-fram': 0.35, fjern: 0.3, 'tøm': 0.5, plasser: 0.35, flytt: 0.3, 'løsne': 0.3, koble: 0.35, 'koble-fra': 0.3,
   tilsett: 0.9, hell: 0.9, pipetter: 0.9, titrer: 1.2, filtrer: 1, 'rør': 0.6, rist: 0.6, sett: 0.6, kran: 0.6, tenn: 0.6, slukk: 0.6,
-  nullstill: 0.8, 'les-av': 1.1, test: 2.5, vent: 0.4, kamera: 0.8,
+  nullstill: 0.8, 'les-av': 1.1, test: 2.5, vent: 0.4, kamera: 0.8, skyll: 0.5, 'tørk': 0.8, puss: 1, 'bøy': 1.2, luft: 0.8, merk: 0.8, 'løft': 1.2,
 };
 const LANGE = new Set<Action['a']>(['vent', 'titrer', 'filtrer']);
 const vekt = (a: Action) => (LANGE.has(a.a) ? 4 : a.a === 'kamera' || a.a === 'si' ? 0.4 : 1);
@@ -117,7 +117,8 @@ export function blikkfang(w: World, a: Action, fase: 'start' | 'slutt'): ObjId[]
     case 'plasser': case 'test': return [a.i];
     case 'titrer': return [a.byrette];
     case 'koble': return [a.fra, a.til];
-    case 'rør': case 'rist': case 'tipp': case 'tenn': case 'les-av': return [a.id];
+    case 'rør': case 'rist': case 'tipp': case 'tenn': case 'les-av': case 'tørk': case 'puss': case 'bøy': case 'luft': case 'merk': case 'løft': return [a.id];
+    case 'skyll': return [a.over ?? a.id];
     default: return [];
   }
 }

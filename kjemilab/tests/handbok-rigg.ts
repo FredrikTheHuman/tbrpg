@@ -261,7 +261,7 @@ export function kjorForsok(f: Forsok, valg: RiggValg = {}): Rapport {
     const antall = new Map<string, number>();
     for (const u of f.utstyr) antall.set(u.type, (antall.get(u.type) ?? 0) + (u.antall ?? 1));
     for (const [t, k] of topp) { const l = antall.get(t) ?? 0; if (!l) feil.push({ hvor: 'lister', hva: `${t} brukes, men står ikke i utstyrslista.` }); else if (k > l) feil.push({ hvor: 'lister', hva: `${k} × ${t} står på benken samtidig, men lista sier ${l}.` }); }
-    for (const [t, l] of antall) { const k = sett.get(t) ?? 0; if (!k && t !== 'verneskjold') feil.push({ hvor: 'lister', hva: `${t} står i utstyrslista, men tas aldri fram.` }); else if (k < l) feil.push({ hvor: 'lister', hva: `Lista sier ${l} × ${t}, men bare ${k} tas fram.` }); }
+    for (const [t, l] of antall) { const k = sett.get(t) ?? 0; if (!k && t !== 'verneskjold' && t !== 'vernebriller') feil.push({ hvor: 'lister', hva: `${t} står i utstyrslista, men tas aldri fram.` }); else if (k < l) feil.push({ hvor: 'lister', hva: `Lista sier ${l} × ${t}, men bare ${k} tas fram.` }); }
   }
   r.frigjor();
   return { id: f.id, feil, advarsler: [...new Set(advarsler)], oppsett, steg, simTid: w.t, veggTid: (performance.now() - start) / 1000 };

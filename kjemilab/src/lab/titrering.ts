@@ -4,7 +4,6 @@
  */
 import type { Mixture } from '../chem/mixture.ts';
 import type { Driver } from './actions.ts';
-import { randvolum } from './catalog.ts';
 import { condObjekter, oppfylt, sett, type SettFarge } from './conditions.ts';
 import { avles, tall } from './instruments.ts';
 import { DRAPE, mottaker, slipp } from './transfer.ts';
@@ -94,7 +93,7 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
   for (const id of objekter) w.krev(id);
   const maks = Math.min(a.maks ?? b.mix.volume, b.mix.volume), V0 = b.mix.volume, start = avles(w, b)?.verdi ?? 0;
   if (oppfylt(w, a.til)) { w.melding('info', 'Omslaget er allerede nådd.', k.id); return { varighet: 0.1 }; }
-  if (k.mix.volume + maks > randvolum(k) && k.mix.volume + 5 > randvolum(k)) throw new Avbrudd(`Det er nesten fullt i ${w.navnB(k)}. Bruk en større kolbe.`);
+  if (w.ledigVolum(k) < Math.min(maks, 5)) throw new Avbrudd(`Det er nesten fullt i ${w.navnB(k)}. Bruk en større kolbe.`);
 
   // Er det instrumentet som skal vise noe, kan ikke kopien svare. Da styres farten av kolben selv.
   const kanProve = objekter.every((id) => id === k.id);

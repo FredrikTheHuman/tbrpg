@@ -756,6 +756,8 @@ const ALKALIMETALLER: Forsok = {
         { a: 'kamera', mot: 'kar', avstand: 0.55, vinkel: [6, 22] },
         { a: 'tilsett', til: 'kar', hva: { sub: 'fenolftalein', drops: 10 }, metode: 'dråpeteller' },
         { a: 'rør', id: 'kar', s: 4 },
+        { a: 'kamera', mot: ['kar', 'skjold'], avstand: 1.05, vinkel: [14, 20] },
+        { a: 'flytt', id: 'skjold', til: [0, 0.27] },
       ],
       observer: 'Vannet er fargeløst.',
       ferdig: { t: 'mol', obj: 'kar', ref: 'aq:H2fenolftalein', op: '>', v: 1e-6 },
@@ -1980,7 +1982,7 @@ const FELLING: Forsok = {
     { type: 'reagensror', navn: 'Reagensrør', antall: 6 },
     { type: 'drapeteller', navn: 'Dråpeteller med mL-skala (en ren til hver løsning)' },
     { type: 'reagensflaske', navn: 'Reagensflasker med løsninger', antall: 12 },
-    { type: 'verneskjold', navn: 'Vernebriller og hansker' },
+    { type: 'vernebriller', navn: 'Vernebriller og hansker' },
   ],
   kjemikalier: [
     { hva: { sub: 'AgNO3', M: 0.1, mL: 2 }, navn: 'Sølvnitrat, AgNO₃, 0,10 mol/L', mengde: '2,0 mL' },
@@ -2020,7 +2022,7 @@ const FELLING: Forsok = {
     { a: 'ta-fram', type: 'reagensflaske', id: 'karbonat', storrelse: '100', at: [0.12, -0.12], etikett: 'Na₂CO₃', innhold: [{ sub: 'Na2CO3', M: 0.1, mL: 50 }] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'saltsyre', storrelse: '100', at: [0.2, -0.12], etikett: 'HCl 2 M', innhold: [{ sub: 'HCl', M: 2, mL: 50 }] },
     { a: 'ta-fram', type: 'drapeteller', id: 'draper', at: [0, 0.22] },
-    { a: 'ta-fram', type: 'verneskjold', id: 'vern', at: [0.4, 0.05] },
+    { a: 'ta-fram', type: 'vernebriller', id: 'vern', at: [0.4, 0.05] },
     { a: 'kamera', mot: ['solv', 'stativ', 'saltsyre'], vinkel: [2, 20] },
   ],
   steg: [

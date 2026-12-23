@@ -263,7 +263,7 @@ export const VARER: Substance[] = [
   // Skall 10 %, hvite 60 % og plomme 30 % av vekta. Innmaten er lukket inne til skallet er borte
   ...mat({
     id: 'egg', navn: 'egg', trivial: ['helt egg', 'rått egg', 'kokt egg', 'hønseegg', 'hardkokt egg'], synonymer: ['whole egg', 'boiled egg'], farge: '#e9cfae', tetthet: 1.06, former: ['biter'], stykk: 60, vann: 28,
-    deler: [{ sub: 'CaCO3', g: 10, form: 'biter' }],
+    deler: [{ sub: 'CaCO3', g: 10, form: 'plate' }],
     beskrivelse: 'Et egg på omtrent 60 g, der skallet er 6 g kalsiumkarbonat. Eddik bruser og løser skallet på et døgn, så bare hinnen er igjen. Bruk eggehvite eller eggeplomme når egget skal være knekt.',
   }),
   vaeske({

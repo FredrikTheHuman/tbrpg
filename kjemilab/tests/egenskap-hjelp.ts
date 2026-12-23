@@ -30,13 +30,13 @@ export function grunnstoffer(m: Mixture, ut: Record<string, number> = {}): Map<s
 const like = (a: Map<string, number>, b: Map<string, number>) => { const f: string[] = []; for (const e of new Set([...a.keys(), ...b.keys()])) { const x = a.get(e) ?? 0, y = b.get(e) ?? 0; if (!(Math.abs(x - y) <= 1e-6 * Math.max(x, y) + 1e-9)) f.push(`${e}: ${x} mol mot ${y}`); } return f; };
 
 /** Er alt i orden med tallene? Tom liste når svaret er ja. */
-export function sjekk(m: Mixture, masseInn: number): string[] {
+export function sjekk(m: Mixture, masseInn: number, kaldest = -80): string[] {
   const f: string[] = [], s = m.state;
   let z = 0, sum = 0; for (const k in s.aq) { const c = m.db.comp.get(k)!.charge * s.aq[k]; z += c; sum += Math.abs(c); }
   if (!(Math.abs(z) <= 1e-9 * sum + 1e-11)) f.push(`ladning ${z} av ${sum}`);
   const masse = m.totalmasse() + m.rt.regnskap.gUt;
   if (!(Math.abs(masse - masseInn) <= 1e-6 * masseInn + 1e-7)) f.push(`masse ${masse} mot ${masseInn}`);
-  const T = s.T - 273.15; if (!(T > -80 && T < 1500)) f.push(`T ${T}`);
+  const T = s.T - 273.15; if (!(T > kaldest && T < 1500)) f.push(`T ${T}`);
   const pH = m.pH; if (pH !== null && !(pH > -3 && pH < 17)) f.push(`pH ${pH}`);
   for (const [navn, o] of [['tilstand', s], ['analyse', m.analyse()], ['utseende', m.visual(5)]] as const) JSON.stringify(o, (k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) f.push(`${navn}: ${k} = ${v}`); return v; });
   for (const [k, n] of [...Object.entries(s.aq).filter(([k]) => k !== 'H+'), ...Object.entries(s.org), ...Object.entries(s.gas), ['H2O', s.water] as const, ...s.solids.map((l) => [l.sub, Math.min(l.mol, l.area)] as const)]) if (n < 0) f.push(`${k} = ${n}`);
@@ -52,18 +52,19 @@ export function blandingsprove(fro: number, valg: Valg = {}): string[] {
   const feil = (f: string[]) => f.map((q) => `frø ${fro} [${oppskrift.join(' + ')}] ${q}`);
   try {
     const liste = valg.stoffer ?? Array.from({ length: antall }, () => reagens(HYLLE[Math.floor(r() * HYLLE.length)], r));
+    const kaldest = liste.some((q) => q.sub === 'N2_flytende') ? -197 : -80; // flytende nitrogen koker ved -196 °C
     for (const q of liste) {
       oppskrift.push(JSON.stringify(q)); valg.vis?.(JSON.stringify(q));
       const ny = Mixture.fraReagens(q); inn += ny.totalmasse(); for (const [e, n] of grunnstoffer(ny)) grunn.set(e, (grunn.get(e) ?? 0) + n); m.merge(ny);
-      const f = sjekk(m, inn); if (f.length) return feil(f);
+      const f = sjekk(m, inn, kaldest); if (f.length) return feil(f);
       for (let k = 0; k < 10; k++) steg([0.05, 0.1, 0.3][k % 3]);
-      const g = [...sjekk(m, inn), ...like(grunnstoffer(m, gasser), grunn)]; if (g.length) return feil(g);
+      const g = [...sjekk(m, inn, kaldest), ...like(grunnstoffer(m, gasser), grunn)]; if (g.length) return feil(g);
     }
     env.heatW = r() < 0.3 ? 400 * r() : 0; env.tent = r() < 0.15;
     if (env.heatW || env.tent) oppskrift.push(`${env.heatW!.toFixed(0)} W${env.tent ? ' flamme' : ''}`);
     for (let t = 0; t < (valg.tid ?? 12); t += 0.4) steg(0.4);
     env.heatW = 0; env.tent = false; steg(30); steg(0);
-    const f = [...sjekk(m, inn), ...like(grunnstoffer(m, gasser), grunn)]; if (f.length) return feil(f);
+    const f = [...sjekk(m, inn, kaldest), ...like(grunnstoffer(m, gasser), grunn)]; if (f.length) return feil(f);
   } catch (e) { return feil([`unntak ${(e as Error).stack?.split('\n').slice(0, 3).join(' ')}`]); }
   const ms = performance.now() - start; if (ms > 20_000) return feil([`brukte ${(ms / 1000).toFixed(0)} s`]);
   return [];

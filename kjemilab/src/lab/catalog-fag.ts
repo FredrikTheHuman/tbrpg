@@ -22,6 +22,11 @@ export const proppMaal = (d?: number | string | null): { d: number; h: number } 
 /** Størrelsen som passer best i en åpning. */
 export const proppTil = (d: number): string => Object.keys(PROPP).reduce((a, b) => (Math.abs(PROPP[b] - d) < Math.abs(PROPP[a] - d) ? b : a));
 
+/** Verneskjoldet av klar plast, m: bredde, høyde på plata over benken, og hvor dype føttene er. */
+export const SKJERM = { b: 0.34, h: 0.4, d: 0.13, t: 0.004 } as const;
+/** Dotten i en åpning, m: hvor langt den stikker ned, og hvor høyt den står opp. */
+export const DOTT = { ned: 0.017, opp: 0.009 } as const;
+
 /** Rørene i leirtrekanten: avstanden fra midten til aksen, og radien, cm. */
 const LEIRE = { D: 2.1, R: 0.46 };
 /** Hvor høyt over undersiden av leirtrekanten bunnen av digelen havner, m. Rørene bærer den der veggen er like vid som plassen mellom dem. */
@@ -38,12 +43,14 @@ export function digelITrekant(p: GlassProfile): number {
 
 export const BESTEMT_FAG: Record<string, string> = {
   leirtrekant: 'leirtrekanten', propp: 'proppen', reagensrorklype: 'reagensrørklypa', kolbeklemme: 'kolbeklemma', laboratorieloft: 'laboratorieløftet', blyant: 'blyanten', linjal: 'linjalen', ark: 'arket',
+  tusj: 'tusjen', sandpapir: 'sandpapiret', torkepapir: 'tørkepapiret', bomullsdott: 'dotten', verneskjold: 'verneskjoldet',
 };
 /** Navn på størrelser: 'langpinsett' er en pinsett på 250 mm. */
 export const VARIANTER_FAG: Record<string, { type: string; storrelse?: string; state?: Record<string, unknown> }> = {
   langpinsett: { type: 'pinsett', storrelse: 'lang' }, pinsettlang: { type: 'pinsett', storrelse: 'lang' }, milligramsvekt: { type: 'vekt', storrelse: '0.001' }, vektmedtredesimaler: { type: 'vekt', storrelse: '0.001' }, proppreagensror: { type: 'propp', storrelse: 'reagensror' }, reagensrorpropp: { type: 'propp', storrelse: 'reagensror' },
   kolbepropp: { type: 'propp', storrelse: 'kolbe' }, flaskepropp: { type: 'propp', storrelse: 'flaske' }, karbonkrok: { type: 'elektrode', storrelse: 'krok' }, karbonelektrodekrok: { type: 'elektrode', storrelse: 'krok' }, elektrodekrok: { type: 'elektrode', storrelse: 'krok' },
   karbonelektrodepaboydledning: { type: 'elektrode', storrelse: 'krok' }, karbonelektrodemedboydledning: { type: 'elektrode', storrelse: 'krok' }, boydkarbonelektrode: { type: 'elektrode', storrelse: 'krok' },
+  glassull: { type: 'bomullsdott', storrelse: 'glassull' }, glassulldott: { type: 'bomullsdott', storrelse: 'glassull' }, dottmedglassull: { type: 'bomullsdott', storrelse: 'glassull' }, dottavglassull: { type: 'bomullsdott', storrelse: 'glassull' }, glassvatt: { type: 'bomullsdott', storrelse: 'glassull' },
   arkmedkryss: { type: 'ark', storrelse: 'kryss' }, hvittarkmedkryss: { type: 'ark', storrelse: 'kryss' }, papirmedkryss: { type: 'ark', storrelse: 'kryss' }, arketmedkrysset: { type: 'ark', storrelse: 'kryss' }, kryssark: { type: 'ark', storrelse: 'kryss' }, kryssarket: { type: 'ark', storrelse: 'kryss' }, kryss: { type: 'ark', storrelse: 'kryss' }, krysset: { type: 'ark', storrelse: 'kryss' },
 };
 
@@ -77,5 +84,17 @@ export function lagFag(h: FellesFag): EquipmentDef[] {
     { id: 'ark', navn: 'Hvitt ark', synonymer: ['papir', 'papirark', 'hvitt papir', 'hvitt papirark', 'A4-ark', 'hvitt A4-ark', 'A4-papir', 'A5-ark', 'ark', 'blankt ark', 'ark med kryss', 'kryssark', 'kopipapir', 'skrivepapir', 'white paper', 'sheet of paper'], kategori: 'Verktøy', tags: ['ark'], radius: 0.13, hoyde: ARK.topp, masse: 2.5, slots: [],
       storrelser: [{ id: 'blankt', navn: 'Blankt' }, { id: 'kryss', navn: 'Med svart kryss' }], standard: 'blankt',
       beskrivelse: 'Papirark i A5. Legg det under kolben når du titrerer, så ser du fargeomslaget bedre. Et kryss tegnet med tusj blir borte når løsningen over blir grumsete. Glass og stativ kan stå oppå, og flere glass får plass på samme ark.' },
+    // Tingene under er bygd i kode (render/equipment-grep.ts), så de har `bygd` i stedet for `modell`.
+    { id: 'tusj', navn: 'Tusj', synonymer: ['merkepenn', 'glasstusj', 'vannfast tusj', 'sprittusj', 'marker', 'merketusj'], kategori: 'Verktøy', tags: ['skrivesak'], bygd: 'tusj', radius: 0.0062, hoyde: 0.138, masse: 11, slots: [],
+      beskrivelse: 'Vannfast tusj til å merke glass. Sett en strek ved væskeflata, så ser du etterpå hvor mye som har kommet til. Med flere streker får et reagensrør sin egen skala.' },
+    { id: 'sandpapir', navn: 'Sandpapir', synonymer: ['smergelpapir', 'smergel', 'pussepapir', 'slipepapir', 'sandpaper', 'fint sandpapir'], kategori: 'Verktøy', tags: [], bygd: 'sandpapir', radius: 0.03, hoyde: 0.002, masse: 1.5, slots: [],
+      beskrivelse: 'Fint sandpapir til å pusse metall blankt. Under oksidlaget er metallet rent, og da reagerer det med en gang.' },
+    { id: 'torkepapir', navn: 'Tørkepapir', synonymer: ['papirhåndkle', 'kjøkkenpapir', 'tørk', 'papir til å tørke med', 'paper towel', 'papirserviett', 'linsepapir'], kategori: 'Verktøy', tags: [], bygd: 'torkepapir', radius: 0.036, hoyde: 0.006, masse: 2, slots: [],
+      beskrivelse: 'Mykt papir til å tørke elektroder, følere og kyvetter med. Klapp på det som er nyutfelt. Gnir du, ser du om belegget smitter av.' },
+    { id: 'bomullsdott', navn: 'Bomullsdott', synonymer: ['bomull', 'vatt', 'vattdott', 'dott', 'dott med bomull', 'dott av bomull', 'cotton wool'], kategori: 'Gass', tags: ['dott'], bygd: 'bomullsdott', radius: 0.012, hoyde: 0.026, masse: 0.5, slots: [],
+      storrelser: [{ id: 'bomull', navn: 'Bomull' }, { id: 'glassull', navn: 'Glassull, tåler varme' }], standard: 'bomull',
+      beskrivelse: 'En løs dott i åpningen slipper ut gass, men holder igjen sprut og støv. Bomull til kolber på vekta, glassull til rør som skal varmes. Bruk hansker når du tar i glassull.' },
+    { id: 'verneskjold', navn: 'Verneskjold', synonymer: ['skjold', 'sikkerhetsskjold', 'sprutskjerm', 'verneskjerm', 'splintskjerm', 'safety shield'], kategori: 'Annet', tags: [], bygd: 'verneskjold_plate', radius: SKJERM.b / 2, hoyde: SKJERM.h, masse: 2600, slots: [],
+      beskrivelse: 'En klar plate av polykarbonat som står på to føtter. Sett den mellom forsøket og dem som ser på, når noe kan sprute eller smelle. Den erstatter ikke vernebrillene.' },
   ];
 }

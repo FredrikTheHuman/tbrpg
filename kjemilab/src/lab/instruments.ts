@@ -196,7 +196,7 @@ export function avles(w: World, o: LabObject, arm?: 'H2' | 'O2'): Avlesning | nu
     case 'malesylinder': case 'reagensror': {
       const steg = kapasitet(o) <= 10 ? 0.1 : kapasitet(o) <= 50 ? 0.5 : 1;
       if (s.invertert && o.parent?.slot !== 'munn' && !(o.mix!.volume < 0.1 && s.tett)) return les(trapp(oppsamlet(o), steg), steg < 1 ? 1 : 0, 'mL');
-      return o.type === 'reagensror' ? null : les(trapp(o.mix?.volume ?? 0, steg), steg < 1 ? 1 : 0, 'mL');
+      return o.type === 'reagensror' ? null : les(trapp(w.nivamL(o), steg), steg < 1 ? 1 : 0, 'mL');
     }
     case 'gassproyte': return les(trapp(s.mL, 0.5), 1, 'mL');
     case 'spektrofotometer':

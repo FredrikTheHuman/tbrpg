@@ -17,6 +17,7 @@ import { molarMasse } from '../chem/formula.ts';
 import { psatVann, Rbar } from '../chem/gases.ts';
 import { COUPLES } from '../chem/data/redox.ts';
 import { elektrodeMasse, elektrodeOmkrets, profilAv, rRand } from './catalog.ts';
+import { LOS } from './catalog-strom.ts';
 import { lagmotstand } from './eloksering.ts';
 import { klem } from './geom.ts';
 import { armgass, iArm } from './strom-gass.ts';
@@ -357,6 +358,19 @@ function grein(e: Elektrode, U: number, E0: number): number {
 }
 // ---------------------------------------------------------------- det strømmen gjør med stoffene
 
+/**
+ * Hvordan flaten ser ut etterpå. `etset`: hvor mye som er tært bort, µm, så metallet blir matt. `nytt`: mol av samme metall som er felt ut på seg selv.
+ * `beleggJ`: strømtettheten metallet er felt ut med, A/cm², vektet etter mengden. Lav gir tett og blankt metall, høy gir løse, mørke korn.
+ * Felles det ut av seg selv på et mindre edelt metall, går det for fort til at det blir tett.
+ */
+function flate(e: Elektrode, l: Ledd, id: string, d: number): void {
+  const s = e.o.state, um = (Math.abs(d) * molvol(id) * 1e4) / Math.max(e.A, 0.1);
+  if (d < 0) { s.etset = (s.etset ?? 0) + um; if (s.blank) s.blank = Math.max(0, s.blank - um * 4); if (s.nytt) s.nytt = Math.max(0, s.nytt + d); return; }
+  let for0 = s.nytt ?? 0; for (const k in s.belegg ?? {}) if (erMetall(k) && !(e.o.storrelse === 'galvanisert' && k === 'Zn')) for0 += s.belegg[k];
+  const net = Math.abs(e.I) / Math.max(e.A, 0.1), j = net > (0.5 * Math.abs(l.I)) / Math.max(e.A, 0.1) ? net : Math.max(LOS, net);
+  s.beleggJ = ((s.beleggJ ?? j) * for0 + j * d) / (for0 + d); if (id === e.sub) s.nytt = (s.nytt ?? 0) + d;
+}
+
 /** Endrer løsningen og elektroden når `mol` omganger av halvreaksjonen går som oksidasjon (negativ: reduksjon). */
 function omsett(w: World, e: Elektrode, l: Ledd, xi: number, dt: number): void {
   const m = e.v.mix, s = m.state;
@@ -370,7 +384,8 @@ function omsett(w: World, e: Elektrode, l: Ledd, xi: number, dt: number): void {
     const id = r.slice(r.indexOf(':') + 1);
     if (r.startsWith('s:')) {
       if (l.c === BRUNSTEIN) { if (d < 0) m.taFast(id, -d); else m.leggFast({ sub: id, mol: d, form: 'pulver', area: 1000 * d * M(id), susp: 0 }); return; }
-      if (id === e.sub) { e.o.state.masse = Math.max(0, e.o.state.masse + d * M(id)); return; }
+      if (id === e.sub) { e.o.state.masse = Math.max(0, e.o.state.masse + d * M(id)); flate(e, l, id, d); return; }
+      if (d > 0 && erMetall(id)) flate(e, l, id, d);
       const b = (e.o.state.belegg ??= {}); b[id] = Math.max(0, (b[id] ?? 0) + d); if (b[id] < 1e-12) delete b[id];
       e.o.state.masse = Math.max(0, (e.o.state.masse ?? 0) + d * M(id));
       return;

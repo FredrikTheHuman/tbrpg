@@ -28,13 +28,22 @@ export class Fangst {
     const M = this.mat, form = BAND.has(f.form) ? 'band' : BITER.has(f.form) ? 'bit' : 'haug', b = f.belegg, k = b?.dekning ?? 0; M.color.setRGB(f.farge[0] + ((b?.farge[0] ?? 0) - f.farge[0]) * k, f.farge[1] + ((b?.farge[1] ?? 0) - f.farge[1]) * k, f.farge[2] + ((b?.farge[2] ?? 0) - f.farge[2]) * k);
     const metall = f.metallisk && k < 0.5; M.metalness = metall ? (form === 'haug' ? 0.5 : 1) : 0; M.roughness = metall ? 0.42 : form === 'bit' ? 0.5 : 0.95;
     const g = f.glod ? Math.min(1, (f.glod - 750) / 900) : 0; M.emissive.setRGB(1, 0.12 + 0.6 * g, 0.02 + 0.4 * g * g); M.emissiveIntensity = g > 0 ? 1.5 + 22 * g * g : 0;
-    if (this.art !== form) { this.art = form; this.m.geometry = this.form(form); }
+    if (this.art !== form) { this.art = form; this.m.geometry = this.form(form); this.rett = null; this.boyd = 0; }
     const s = Math.cbrt(Math.max(1e-4, f.volum) * 1e-6), m = this.m;
     if (this.sted === 'skje') { m.position.set(0, 0.014, -0.0004); m.rotation.set(Math.PI / 2, 0, 0); if (form === 'band') m.scale.set(1, 0.4, 1); else m.scale.set(Math.min(0.0048, s * 0.62), Math.min(0.004, s * 0.42), Math.min(0.012, s * 0.95)); }
     else if (this.sted === 'perle') { m.position.set(0, 0.1754, 0); m.scale.setScalar(Math.min(0.0019, 0.0008 + s * 0.5)); }
     else if (form === 'band') { m.position.set(0, 0.004, 0); m.rotation.set(0, 0, Math.PI); m.scale.setScalar(1); }
     else { m.position.set(0, 0.001 + s * 0.1, 0); m.scale.setScalar(Math.min(0.009, s * 0.62)); }
     return form === 'band' ? 0.0004 : m.scale.x * 2;
+  }
+  private rett: Float32Array | null = null; private boyd = 0;
+  /** Bøyer båndet som henger fra tuppen: b = 1 er omtrent 95 grader, midt på. */
+  boy(b: number): void {
+    if (this.art !== 'band' || Math.abs(b - this.boyd) < 0.004) return; this.boyd = b;
+    const p = this.m.geometry.getAttribute('position') as BufferAttribute; this.rett ??= Float32Array.from(p.array); const N = 60, L = 0.05, X = [0], Y = [0], F = [0];
+    for (let i = 1; i <= N; i++) { const t = (i - 0.5) / N, s = Math.min(1, Math.max(0, (t - 0.28) / 0.34)); F[i] = b * 1.65 * s * s * (3 - 2 * s); X[i] = X[i - 1] + (Math.sin(F[i]) * L) / N; Y[i] = Y[i - 1] + (Math.cos(F[i]) * L) / N; }
+    for (let i = 0; i < p.count; i++) { const x = this.rett[i * 3], t = Math.min(1, Math.max(0, this.rett[i * 3 + 1] / L)), k = Math.min(N, Math.round(t * N)), f = F[k]; p.setXYZ(i, X[k] + x * Math.cos(f), Y[k] - x * Math.sin(f), this.rett[i * 3 + 2]); }
+    p.needsUpdate = true; this.m.geometry.computeVertexNormals(); this.m.geometry.computeBoundingSphere();
   }
   private form(f: string): BufferGeometry {
     let g: BufferGeometry;
@@ -82,7 +91,7 @@ export class Kromatogram {
   }
   /** uv: kortbølget UV-lys på en plate med fluorescerende sjikt. Den lyser grønt, og stoffer som tar opp lyset, står igjen som mørke flekker. */
   tegn(s: Tilstand, uv = 0): void {
-    const F = (s.flekker ?? []) as Flekk[], front = Number(s.front ?? 0), merke = Number(s.frontmerke ?? 0), linje = !!s.linje || F.length > 0, n = front.toFixed(2) + merke.toFixed(2) + linje + (uv > 0.02) + JSON.stringify(F); if (this.mat.emissiveMap) this.mat.emissiveIntensity = uv * 1.1; if (n === this.nokkel) return; this.nokkel = n;
+    const F = (s.flekker ?? []) as Flekk[], front = Number(s.front ?? 0), merke = Number(s.frontmerke ?? 0), linje = !!s.linje || F.length > 0, merker = (s.merker ?? []) as number[], ringer = (s.ringer ?? []) as { x: number; y: number; r: number }[], n = merker.join() + JSON.stringify(ringer) + front.toFixed(2) + merke.toFixed(2) + linje + (uv > 0.02) + JSON.stringify(F); if (this.mat.emissiveMap) this.mat.emissiveIntensity = uv * 1.1; if (n === this.nokkel) return; this.nokkel = n;
     const { c, b, h, S } = this, Y = (cm: number) => (h - cm * 10) * S, tilfeldig = (i: number) => tilf(i); c.save(); c.globalCompositeOperation = 'source-over'; const lyser = !!this.fluor && uv > 0.02; c.fillStyle = lyser ? this.fluor! : this.grunn; c.fillRect(0, 0, b * S, h * S);
     c.globalAlpha = 0.05; for (let i = 0; i < 900; i++) { c.strokeStyle = i % 2 ? '#8f8878' : '#ffffff'; c.lineWidth = 0.6; const x = tilfeldig(i) * b * S, y = tilfeldig(i + 9e3) * h * S, a = tilfeldig(i + 2e4) * 6.3, l = 8 + tilfeldig(i + 3e4) * 16; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } c.globalAlpha = 1;
     if (front > 0.02) { // vått papir er mørkere, med en svakt buet front
@@ -97,6 +106,9 @@ export class Kromatogram {
       if (gaatt > 0.3) { const L = Math.min(gaatt * 10 * 0.25, 8) * S, t = c.createLinearGradient(0, 0, 0, L); t.addColorStop(0, `rgba(${q},${0.16 * a})`); t.addColorStop(1, `rgba(${q},0)`); c.fillStyle = t; c.fillRect(-R * 0.6, 0, R * 1.2, L); }
       c.restore();
     });
+    // Merkene på startlinja, og ringene rundt flekkene: tegnet for hånd, så ringen er litt skjev og går over seg selv.
+    c.strokeStyle = 'rgba(64,64,70,0.78)'; c.lineCap = 'round'; c.lineWidth = 0.26 * S; for (const m of merker) { const x = m * b * S; c.beginPath(); c.moveTo(x, Y(1.5) - 2 * S); c.lineTo(x + 0.12 * S, Y(1.5) + 2.1 * S); c.stroke(); }
+    c.lineWidth = 0.3 * S; ringer.forEach((r, i) => { const x = r.x * b * S, y = Y(r.y); c.beginPath(); for (let k = 0; k <= 46; k++) { const a = 0.6 + (k / 42) * 2 * Math.PI, R = r.r * S * (1 + 0.045 * Math.sin(a * 2 + i * 1.3) + 0.03 * Math.sin(a * 3 + i) + 0.0016 * k); c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * R, y + Math.sin(a) * R * 1.06); } c.stroke(); });
     c.restore(); this.tex.needsUpdate = true;
   }
 }

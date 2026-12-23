@@ -19,8 +19,8 @@ export type Tag =
   | 'papir' | 'kjøler' | 'strøm' | 'magnet' | 'bad' | 'skive' | 'flaske'
   /** Festes på stativstanga. */
   | 'klemme'
-  /** Leirtrekant, trykklype, løftebord, blyant og linjal, og et papirark på benken. */
-  | 'trekant' | 'klype' | 'løft' | 'skrivesak' | 'ark'
+  /** Leirtrekant, trykklype, løftebord, blyant og linjal, et papirark på benken, og en dott i åpningen. */
+  | 'trekant' | 'klype' | 'løft' | 'skrivesak' | 'ark' | 'dott'
   /** Destillasjonshode. */
   | 'bro'
   /** Kan stå rett på trådnettet, plata eller vekta uten å velte. */
@@ -81,6 +81,8 @@ export interface EquipmentDef {
   masse?: number | ((o: LabObject) => number);
   /** Navn på 3D-modell for alt som ikke er rotasjonssymmetrisk glass (render/equipment). */
   modell?: string;
+  /** Navn på en modell som er bygd i kode og ikke ligger i noen GLB (render/equipment-grep.ts). Brukes i stedet for `modell`. */
+  bygd?: string;
   /** Egen 3D-modell for enkelte størrelser: { lang: 'pinsett_lang' }. Bruk modellAv(o) fra lab/catalog.ts. */
   modeller?: Record<string, string>;
   /** 3D-modell av lokket på en beholder med `profil`. Tegnes på kanten når state.lokk er sann. */
@@ -193,7 +195,7 @@ export type Action =
   | { a: 'tenn'; id: ObjId }                                    // brenner, lys, flis
   | { a: 'slukk'; id: ObjId }
   /** Før flis/flamme/papir/tråd til åpningen eller ned i. */
-  | { a: 'test'; verktoy: ObjId; i: ObjId; hvor?: 'munning' | 'væske' | 'flamme'; s?: number; /** Glass over et lys: stoppeklokka en annen starter når glasset er på plass, og stopper når flammen slukner. */ klokke?: ObjId; /** Hofmann-apparatet: hvilken gass (utelatt: flamme til H2, glødende flis til O2). U-rør: hvilken arm papiret holdes i (utelatt: venstre). */ arm?: 'H2' | 'O2' | 'venstre' | 'hoyre' }
+  | { a: 'test'; verktoy: ObjId; i: ObjId; hvor?: 'munning' | 'væske' | 'flamme'; s?: number; /** Glass over et lys: stoppeklokka en annen starter når glasset er på plass, og stopper når flammen slukner. */ klokke?: ObjId; /** Hofmann-apparatet: hvilken gass (utelatt: flamme til H2, glødende flis til O2). U-rør: hvilken arm papiret holdes i (utelatt: venstre). */ arm?: 'H2' | 'O2' | 'venstre' | 'hoyre'; /** Blyant på en tørr plate: korte merker på startlinja, plassene fra 0 (venstre) til 1 (høyre). */ merker?: number[] }
   | { a: 'filtrer'; fra: ObjId; trakt: ObjId; }
   | { a: 'koble'; fra: ObjId; til: ObjId; med: 'slange' | 'ledning' | 'saltbro'; polFra?: '+' | '-'; polTil?: '+' | '-';
       /** Navngitt kontakt fra EquipmentDef.kontakter. Går foran polFra/polTil. Utelatt: første ledige. */ kontaktFra?: string; kontaktTil?: string }

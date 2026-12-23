@@ -83,6 +83,34 @@ Et stort utvalg finnes: se `docs/UTSTYR.md`. Dette blir lett glemt:
 | startlinje og front | `{ a: 'test', verktoy: 'blyant', i: 'papir' }`: et tørt ark får startlinje, og et vått får merke ved fronten. Med `linjal` som verktøy måles avstandene, og Rf regnes ut |
 | gass over en elektrode i et begerglass | `elektrode` med `storrelse: 'krok'`: karbonstav som peker opp, på isolert ledning over kanten |
 
+## Håndgrepene
+
+Det teksten ber eleven gjøre med hendene, skal «Vis meg» vise. Alt dette er vanlige handlinger. De virker også fra menyen på utstyret og fra skrivefeltet
+(«skyll elektroden», «puss båndet», «luft ut skilletrakten»). Sprøyteflaske, tørkepapir, sandpapir og tusj kommer inn i bildet av seg selv. Står de på benken, blir de derfra brukt.
+
+| Grepet | Handling |
+|---|---|
+| skylle elektrode, sonde, glasstav, saltbro eller propp | `{ a: 'skyll', id: 'elektrode', over: 'avfall' }`. Vannet havner i `over`. Uten `over` brukes glasset som har «Avfall» eller «Skyll» på etiketten. `s` er sekunder med stråle. Finnes det ikke, blir et begerglass merket «Avfall» tatt fram |
+| fukte lakmuspapir, universalpapir eller filterpapir | `{ a: 'skyll', id: 'papir' }`. Papiret trenger ikke noe glass under |
+| tørke av | `{ a: 'tørk', id: 'elektrode' }` |
+| prøve om belegget sitter | `{ a: 'tørk', id: 'nokkel', gni: true }`. Løst belegg smitter av på papiret og blir borte fra flaten, og tett belegg sitter |
+| pusse blankt | `{ a: 'puss', id: 'elektrode' }`. `id` kan også være et glass eller ei tang med et bånd i. Med `med: 'tang'` skrapes det med kanten av digeltanga |
+| bøye bånd eller tråd | `{ a: 'bøy', id: 'tang' }` når tanga eller pinsetten holder det |
+| løfte en bit med pinsett | `{ a: 'test', verktoy: 'pinsett', i: 'urglass' }`, så `{ a: 'hell', fra: 'pinsett', til: 'kar' }` |
+| lufte ut skilletrakten | propp i, `rist`, så `{ a: 'luft', id: 'trakt' }`. Trakta snus, og krana åpnes med stilken opp |
+| tusjstrek på glass | `{ a: 'merk', id: 'ror' }` ved væskeflata, `cm: [2, 4]` i faste høyder, eller `del: 4` for å dele avstanden mellom to streker i fire. `linjal` på glasset måler strekene |
+| startlinje med merker | `{ a: 'test', verktoy: 'blyant', i: 'plate', merker: [0.15, 0.38, 0.62, 0.85] }`. 0 er venstre kant og 1 er høyre |
+| ring rundt flekkene | `blyant` på en plate der fronten er merket. Den tegner det du ser, så UV-lampa må være på for flekker som bare synes der. `linjal` måler så til midten av hver ring |
+| se om glasset har frosset fast | `{ a: 'løft', id: 'beger' }`. Sitter det fast i skåla under, blir den med opp |
+| dott i åpningen | `bomullsdott` (`storrelse: 'glassull'` når det blir varmt) og `plasser`. Den slipper gass ut. Ta den bort før du heller noe i |
+| verneskjold | `verneskjold` er en klar plate på to føtter. Den står i veien for det som er bak, så sett den med `flytt` når alt er klart. Brillene og hanskene heter `vernebriller` |
+| ta av lokket på en isoporkopp | `{ a: 'sett', id: 'kopp', felt: 'lokk', verdi: false }`. Se ned i den med `vinkel: [0, 55]` |
+
+Å sette et rør eller en sylinder i sporet `oppsamling` skjer rolig: Røret fylles fra karet, åpningen lukkes, røret snus og senkes, og lokket tas bort under vann. Står det en `krok`-elektrode med tuppen opp i karet, går røret ned over den. Da er `i` elektroden: `{ a: 'plasser', id: 'ror', i: 'anode' }`.
+
+Flaten på en elektrode viser hva som har skjedd: `vaat` (skylt), `blank` (pusset), `etset` (matt der den er tært) og `beleggJ`, som er strømtettheten belegget kom ved. Under 0,036 A/cm² blir belegget tett og lyst, og over blir det mørkt og kornete og smitter av.
+En nøkkel er `{ type: 'elektrode', storrelse: 'nokkel' }`, og den er forniklet når ikke noe annet er valgt.
+
 ## Fallgruver
 
 - Trakta renner etter. Vent til den er tom før du tar den bort, ellers havner luten på benken.

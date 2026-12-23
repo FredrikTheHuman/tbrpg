@@ -46,7 +46,7 @@ export function snuNed(w: World, o: Beholder, kar: Beholder, act: Activity, plas
 
   // Røret holdes foran karet mens det fylles, så lukkes det, snus over karet og senkes rett ned.
   const plate = rRand(po) > 0.0125, lukk = { type: plate ? 'glassplate' : 'propp' }, foran = pose([K.pos[0], K.pos[1] + 0.012, K.pos[2] + Rk + r + 0.03], K.quat), F0 = add(foran.pos, [0, L / 2, 0]);
-  const T = { inn: 1, fyll: klem(1.2 + plass / 60, 1.8, 3.4), lukk: 0.8, over: 0.8, snu: 1.3, senk: 1, ta: 0.9, ned: 0.8 }, navn = Object.keys(T) as (keyof typeof T)[], alt = navn.reduce((a, k) => a + T[k], 0), H = kant + 0.03 + L / 2, inn = vei(start, [[T.inn, foran]]);
+  const T = { inn: 1, fyll: klem(1.2 + plass / 60, 1.8, 3.4), lukk: 0.8, over: 0.8, snu: 1.3, senk: 1, ta: 0.9, ned: 1 }, navn = Object.keys(T) as (keyof typeof T)[], alt = navn.reduce((a, k) => a + T[k], 0), H = kant + 0.03 + L / 2, inn = vei(start, [[T.inn, foran]]);
   act.data = { fase: 'inn', kar: kar.id, helle: null };
   return { varighet: alt, holder: [o.id], steg: (_dt, x) => {
     let t = x.t, k = 0; while (k < navn.length - 1 && t >= T[navn[k]]) t -= T[navn[k++]];
@@ -54,10 +54,13 @@ export function snuNed(w: World, o: Beholder, kar: Beholder, act: Activity, plas
     // Glasset det helles fra, kommer inn mens røret føres på plass, og går ut igjen når det er fullt.
     d.helle = k < 2 ? { u: f === 'inn' ? klem((t - 0.3) / 0.7, 0, 1) : 1, mLs: f === 'fyll' && u > 0.08 && u < 0.9 ? plass / (0.82 * T.fyll) : 0, mL: plass * (f === 'fyll' ? 1 - klem((u - 0.08) / 0.82, 0, 1) : 1) } : null;
     if (f === 'fyll') fyll((u - 0.08) / 0.82); if (k >= 2 && o.mix.state.mem._luft !== 1) { fyll(1); fullt(); o.state.tett = true; }
-    const M = mal(), mm = add(M.pos, rot(M.quat, [0, L, 0])), c: Vec3 = [mm[0], H, mm[2]], tupp = e ? w.worldPose(e.id).pos[1] : 0, stopp: Vec3 = [mm[0], Math.max(mm[1], Math.min(flate() - 0.012, kant - 0.02), tupp ? tupp + 0.007 : 0), mm[2]];
+    const M = mal(), mm = add(M.pos, rot(M.quat, [0, L, 0])), tupp = e ? w.worldPose(e.id).pos[1] : 0, y0 = Math.min(flate() - 0.012, kant - 0.02);
+    // Rekker elektroden nesten opp til flata, senkes røret ved siden av den. Da kommer lukket ut under vann, og så føres røret inn over tuppen.
+    const ved = !!tupp && tupp + 0.007 > y0, mot: Vec3 = [K.pos[0] - mm[0], 0, K.pos[2] - mm[2]], d0 = Math.hypot(...mot) || 1, av = ved ? (r + 0.006) / d0 : 0, stopp: Vec3 = [mm[0] + mot[0] * av, Math.max(mm[1], y0, ved || !tupp ? 0 : tupp + 0.007), mm[2] + mot[2] * av];
+    const ned = (q: number): Vec3 => { if (!ved) return mellom(stopp, mm, jevn(q)); const topp: Vec3 = [mm[0], tupp + 0.002, mm[2]]; return q < 0.45 ? mellom(stopp, topp, jevn(q / 0.45)) : mellom(topp, mm, jevn((q - 0.45) / 0.55)); };
     if (f === 'inn') sett(inn(t)); else if (f === 'fyll' || f === 'lukk') sett(foran);
-    else if (f === 'over') sett(omMidten(mellom(F0, c, s), 0)); else if (f === 'snu') sett(omMidten(c, Math.PI * s));
-    else if (f === 'senk') sett(medMunn(mellom([c[0], H - L / 2, c[2]], stopp, s), Math.PI)); else if (f === 'ta') sett(medMunn(stopp, Math.PI)); else sett(medMunn(mellom(stopp, mm, s), Math.PI));
+    else if (f === 'over') sett(omMidten(mellom(F0, [stopp[0], H, stopp[2]], s), 0)); else if (f === 'snu') sett(omMidten([stopp[0], H, stopp[2]], Math.PI * s));
+    else if (f === 'senk') sett(medMunn(mellom([stopp[0], H - L / 2, stopp[2]], stopp, s), Math.PI)); else if (f === 'ta') sett(medMunn(stopp, Math.PI)); else sett(medMunn(ned(u), Math.PI));
     if (k >= 2 && k < 7) { // lukket sitter i åpningen helt til den er under flata, og tas ut til siden og opp
       const P = w.worldPose(o.id), i = add(P.pos, rot(P.quat, [0, L + (plate ? 0.0012 : -0.006), 0])), ut = f === 'ta' ? u : 0, side = Math.min(rb * 0.75, r + 0.022), q = f === 'ta' ? qMul(P.quat, qZ(0.9 * jevn(ut * 2))) : P.quat;
       const p: Vec3 = ut === 0 ? i : [i[0], i[1] - (plate ? 0.002 : 0.012) * jevn(ut * 4) + (kant + 0.05 - i[1]) * jevn((ut - 0.35) / 0.55), i[2] + side * jevn(ut / 0.45)];

@@ -355,6 +355,13 @@ const synteser: KineticReaction[] = [
     id: 'acetanilid', navn: 'Anilin og etansyreanhydrid', type: ['organisk'], stoich: { 'aq:anilin': -1, 'aq:etansyreanhydrid': -1, 'aq:acetanilid': 1, 'aq:CH3COOH': 1 }, rate: (x) => 10 * x.V * x.c('aq:anilin') * x.c('aq:etansyreanhydrid') * x.arr(40),
     observasjon: 'Blandingen blir varm, og det felles ut hvite krystaller.', forklaring: 'Aminogruppen angriper anhydridet, og det dannes et amid.', fare: 'Anilin er giftig og tas opp gjennom huden.',
   }),
+  // Paracetamol lages i skolelaben av 4-aminofenol og etansyreanhydrid i vann ved 80 °C. Aminogruppen er mer nukleofil enn vannet,
+  // så amidet vinner over hydrolysen av anhydridet. Produktet krystalliserer når løsningen kjøles: 1,28 g/100 mL ved 20 °C.
+  rx({
+    id: 'paracetamol', navn: '4-aminofenol og etansyreanhydrid', type: ['organisk'], stoich: { 'aq:4-aminofenol': -1, 'aq:etansyreanhydrid': -1, 'aq:paracetamol': 1, 'aq:CH3COOH': 1 },
+    rate: (x) => 10 * x.V * x.c('aq:4-aminofenol') * x.c('aq:etansyreanhydrid') * x.arr(40),
+    observasjon: 'Blandingen blir varm, og det grumsete stoffet går i løsning.', forklaring: 'Aminogruppen angriper anhydridet, og det dannes et amid: paracetamol. Kjøles løsningen i isbad, felles det ut hvite krystaller.',
+  }),
   ...([['dekandioyldiklorid', 'nylon-6.10', 'Nylon 6,10'], ['heksandioyldiklorid', 'nylon-6.6', 'Nylon 6,6']] as const).map(([k, p, navn]) => rx({
     id: p, navn: `${navn} på grenseflaten`, type: ['organisk', 'polymerisering'], stoich: { ['org:' + k]: -1, 'aq:heksan-1,6-diamin': -1, ['s:' + p]: 1, 'aq:H+': 2, 'aq:Cl-': 2 },
     // Hinnen bremser reaksjonen; omrøring eller å trekke ut tråden gir ny grenseflate.
@@ -412,8 +419,12 @@ const gjaerFart = (x: RateCtx) => 2e-6 * gGjaer(x) * enzym(x, 'enz:gjaer') * Mat
   / (1 + Math.exp((x.T - 317) / 1.5)); // over 40 °C mister cellene evnen til å gjære lenge før enzymene er ødelagt (anslag: 0,93 ved 40 °C, 0,32 ved 45 °C)
 const GJAER = { observasjon: 'Det begynner å boble, og det legger seg skum på toppen. Det lukter gjær. Ledes gassen i kalkvann, blir det blakt.', forklaring: 'Gjærceller får energi ved å bryte ned sukker til etanol og CO₂ uten oksygen. Det går best ved 30–35 °C. Over 50 °C dør gjæren, og ved ca. 15 % etanol stopper den.' };
 
-/** Honning har fire sukkerarter. Bare den det er mest av, meldes. */
-const mestSukker = (st: string) => (x: RateCtx) => (['glukose', 'fruktose', 'sakkarose', 'maltose'].every((q) => q === st || x.c(`aq:${q}`) <= x.c(`aq:${st}`)) ? undefined : null);
+/**
+ * Honning har fire sukkerarter. Bare den det er mest av, meldes, og først når væska nærmer seg metning med CO₂ (0,019 mol/L målt ved
+ * 35 °C) og boblene er på vei. De første minuttene løser gassen seg i væska, og da er det ingenting å se.
+ */
+const mestSukker = (st: string) => (x: RateCtx) =>
+  (['glukose', 'fruktose', 'sakkarose', 'maltose'].every((q) => q === st || x.c(`aq:${q}`) <= x.c(`aq:${st}`)) && x.c('aq:CO2') > 0.015 ? undefined : null);
 const amylaseFart = (x: RateCtx) => (x.V * tot(x, 'aq:amylase') * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310))) / (1 + ((x.c('aq:I2') + x.c('aq:I3-')) / 3e-4) ** 2);
 const syrehydrolyse = (x: RateCtx) => (x.pH > 2.5 ? 0 : 1.8e-7 * Math.min(cH(x), 6) * x.arr(120));
 

@@ -4,6 +4,7 @@
  */
 import { slaaOpp } from '../chem/oppslag.ts';
 import { normaliser } from '../chem/search.ts';
+import { kanBoyes, kanMerkes, kanPusses, kanSkylles, kanTorkes, metallnavn } from '../lab/grep.ts';
 import type { Action, EquipmentDef, LabObject } from '../lab/types.ts';
 import { stoffordet } from './sikker.ts';
 import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iSetning, liten, stor, TALLORD, type TolkKontekst, type Utstyrstreff } from './finn.ts';
@@ -28,7 +29,7 @@ export interface Halvferdig { fra: number; tekst: string; venter: 'stoff' | 'obj
 const PREP = /\s(?:oppi|opp i|ned i|nedi|over i|over på|oppå|inn i|i|til|på|under|over|ved)\s+/gi;
 const MENGDE = /^(?:(?:ca\.?|omtrent|en|ett|et|to|tre|fire|fem|noen|litt|[\d.,\/\u202f]+)\s*)?(?:(?:mL|ml|cL|cl|dL|dl|L|l|liter|milliliter|desiliter|µL|g|mg|kg|gram|milligram|mol|mmol|M|mM|mol\/L|mol\/l|molar|%|stk|biter?|strimler?|dråper?|draper?|spiker|spatelspisser?|skjeer?|teskjeer?|ts|ss|cm|°C|grader)(?=\s|$)\s*)?/i;
 
-type Verb = 'tilsett' | 'pipetter' | 'hell' | 'titrer' | 'taframm' | 'rør' | 'bland' | 'rist' | 'fjern' | 'tøm' | 'tenn' | 'slukk' | 'les-av' | 'mål' | 'vei' | 'velg' | 'plasser' | 'løsne' | 'varm' | 'kjøl' | 'løs' | 'fyll' | 'fortynn' | 'filtrer' | 'koble' | 'koble-fra' | 'på' | 'av' | 'åpne' | 'lukk' | 'test' | 'still' | 'dekanter' | 'tipp' | 'null' | 'vent' | 'forsøk' | 'nøytraliser';
+type Verb = 'tilsett' | 'pipetter' | 'hell' | 'titrer' | 'taframm' | 'rør' | 'bland' | 'rist' | 'fjern' | 'tøm' | 'tenn' | 'slukk' | 'les-av' | 'mål' | 'vei' | 'velg' | 'plasser' | 'løsne' | 'varm' | 'kjøl' | 'løs' | 'fyll' | 'fortynn' | 'filtrer' | 'koble' | 'koble-fra' | 'på' | 'av' | 'åpne' | 'lukk' | 'test' | 'still' | 'dekanter' | 'tipp' | 'null' | 'vent' | 'forsøk' | 'nøytraliser' | 'puss' | 'tørk' | 'gni' | 'fukt' | 'luft' | 'merk' | 'bøy' | 'løft';
 const s = '(?:\\s+|$)';
 const V = (re: string): RegExp => new RegExp(`^(?:${re})${s}`, 'i');
 const VERB: [RegExp, Verb][] = [
@@ -41,14 +42,16 @@ const VERB: [RegExp, Verb][] = [
   [V('ta fram|ta frem|sett fram|sett frem|hente?|finn fram|finn frem|gi meg|ny|nytt|få|jeg trenger|trenger|get|take'), 'taframm'],
   [V('rør om i|rør om|rør godt|røre?(?: litt)?(?: om)?|stir'), 'rør'], [V('bland(?:e)? sammen|bland(?:e)?|mikse?|mix|combine'), 'bland'], [V('riste?|vend|sving|shake|swirl'), 'rist'],
   [V('fjerne?|rydd bort|ryd vekk|rydd vekk|rydde?|slette?|ta bort|ta vekk|sett bort|kast ut|remove|delete'), 'fjern'],
+  [V('pusse?(?: blankt?)?|skrape?|slipe?'), 'puss'], [V('tørke?(?: av)?'), 'tørk'], [V('gni(?: på)?'), 'gni'], [V('fukte?'), 'fukt'], [V('lufte?(?: ut)?'), 'luft'], [V('bøye?'), 'bøy'], [V('løfte?(?: opp)?'), 'løft'],
+  [V('merke?(?: av)?|(?:sett|tegn|lag) (?:en |ei )?(?:tusj)?strek|del(?=\\s+(?:avstanden|strekene))|tegn(?:e)?(?=\\s+(?:en |ei )?(?:startlinj|ring))'), 'merk'],
   [V('tøm og vask|tøm og skyll|tøm(?:me)?|vaske?(?: opp)?|skylle?|hell ut|hell bort|hell vekk|slå ut|empty|rinse|clean'), 'tøm'], [V('tenne? på|tenne?|antenne?|brenne?(?: opp)?|sett fyr på|fyr opp|light|ignite|burn'), 'tenn'], [V('slukke?|slokke?|blås ut|kvel|extinguish'), 'slukk'],
   [V('les av|noter(?:e)?|loggfør|før i journalen'), 'les-av'], [V('måle?|sjekke?|finn|measure|check'), 'mål'], [V('veie?|weigh'), 'vei'], [V('velge?|vise?(?: meg)?|se på|gå til|select|show'), 'velg'],
   [V('dyppe?|stikk|test(?:e)?|prøve?|holde?'), 'test'], [V('still(?:e)?(?: inn)?|juster(?:e)?|øke?|skru opp|skru ned|senke?|senk|sett opp|sett ned|set'), 'still'],
-  [V('sette?|plasser(?:e)?|flytte?|heng(?:e)?|heis|stille|put|place|move'), 'plasser'], [V('ta ned|løsne?|ta av|ta ut|ta opp|løft'), 'løsne'], [V('tippe?|velte?'), 'tipp'], [V('nullstill|tarer?|tara|kalibrer|zero'), 'null'], [V('vente?|wait'), 'vent'],
+  [V('sette?|plasser(?:e)?|flytte?|heng(?:e)?|heis|stille|put|place|move'), 'plasser'], [V('ta ned|løsne?|ta av|ta ut|ta opp'), 'løsne'], [V('tippe?|velte?'), 'tipp'], [V('nullstill|tarer?|tara|kalibrer|zero'), 'null'], [V('vente?|wait'), 'vent'],
   [V('gjør forsøke?t?(?: med)?|vis forsøke?t?(?: med)?|forsøk(?:et)?(?: med)?|eksperiment(?:et)?(?: med)?|åpne forsøke?t?'), 'forsøk'], [V('nøytraliser(?:e)?|neutralize'), 'nøytraliser'], [V('ta'), 'tilsett'],
 ];
 /** Verb som peker på noe som alt står på benken. */
-const PAA_TING = new Set<Verb | ''>(['rør', 'rist', 'fjern', 'tenn', 'slukk', 'les-av', 'løsne', 'velg', 'plasser', 'hell', 'pipetter', 'tøm', 'varm', 'kjøl', 'mål', 'vei', 'filtrer', 'dekanter', 'koble', 'koble-fra', 'på', 'av', 'åpne', 'lukk', 'still', 'test', 'tipp', 'null', 'titrer', 'fyll', 'fortynn', 'nøytraliser']);
+const PAA_TING = new Set<Verb | ''>(['rør', 'rist', 'fjern', 'tenn', 'slukk', 'les-av', 'løsne', 'velg', 'plasser', 'hell', 'pipetter', 'tøm', 'varm', 'kjøl', 'mål', 'vei', 'filtrer', 'dekanter', 'koble', 'koble-fra', 'på', 'av', 'åpne', 'lukk', 'still', 'test', 'tipp', 'null', 'titrer', 'fyll', 'fortynn', 'nøytraliser', 'puss', 'tørk', 'gni', 'fukt', 'luft', 'merk', 'bøy', 'løft']);
 
 const STYRING: [RegExp, Styring][] = [
   [/^(?:pause|stopp(?: tiden)?|frys|stop|stans|vent litt)$/i, 'pause'], [/^(?:start(?: tiden)?|fortsett|spill(?: av)?|play|resume|kjør)$/i, 'start'],
@@ -73,7 +76,7 @@ const MANGE: Record<string, [string, string]> = {
 };
 
 /** Start på en ny ordre midt i setningen: «ta fram et beger og hell i 100 mL vann». */
-const NY_ORDRE = /^(?:så |deretter |etterpå )?(?:ta fram|ta frem|ta ut|hent|hell|ha |tilsett|rør|varm|sett|mål|kok|tenn|slukk|fyll|rist|bland|løs|filtrer|titrer|koble|vei|fjern|tøm|legg|slipp|dypp|test|kjøl|avkjøl|vent|pipett|plasser|slå|skru|åpne|lukk|drypp|vis|heat|stir|pour|add|turn|light)/i;
+const NY_ORDRE = /^(?:så |deretter |etterpå )?(?:ta fram|ta frem|ta ut|hent|hell|ha |tilsett|rør|varm|sett|mål|kok|tenn|slukk|fyll|rist|bland|løs|filtrer|titrer|koble|vei|fjern|tøm|legg|slipp|dypp|test|kjøl|avkjøl|vent|pipett|plasser|slå|skru|åpne|lukk|drypp|vis|puss|skrap|tørk|gni|skyll|fukt|luft|merk|bøy|løft|heat|stir|pour|add|turn|light)/i;
 function del(t: string): string[] {
   const ut: string[] = []; let start = 0;
   for (const m of t.matchAll(/(?:\s*[;→]\s*|\s*\.\s+(?=\p{L})|,?\s+(?:og så|og deretter|and then|then|og|så|and)\s+|,\s+)/giu)) if (m.index > start && NY_ORDRE.test(t.slice(m.index + m[0].length)) && !/(?:tøm|vask|skyll|kom)$/i.test(t.slice(start, m.index))) { ut.push(t.slice(start, m.index)); start = m.index + m[0].length; }
@@ -228,6 +231,12 @@ function ikkePaaBenken(q: string, k: TolkKontekst): string {
   if (u) return `Fant ikke «${q}» på benken. Skriv «${liten(u.def.navn)}» for å ta det fram.`;
   return `Fant ikke «${q}» på benken.${glass ? ` Skriv for eksempel «${iSetning(glass, k)}».` : ' Skriv for eksempel «250 mL beger» for å ta fram et glass.'}`;
 }
+const hand = (tekst: string, ...handlinger: Action[]): Kommando => ({ slag: 'handling', tekst, handlinger });
+/** «skyll elektroden over avfallsglasset»: det som ikke er et glass, spyles med sprøyteflaska. */
+function skyllTing(rest: string, k: TolkKontekst): Kommando | null {
+  const m = /^(.+?)(?:\s+med (?:destillert |rent )?vann)?(?:\s+over\s+(.+))?$/i.exec(rest), o = m && finnObjekt(m[1], k); if (!m || !o || !kanSkylles(o)) return null;
+  const over = m[2] ? finnObjekt(m[2], k) : null; return hand(`${/papir$/.test(o.type) ? 'Fukt' : 'Skyll'} ${iSetning(o, k)}${over?.mix ? ` over ${iSetning(over, k)}` : ' med vann'}`, { a: 'skyll', id: o.id, ...(over?.mix ? { over: over.id } : {}) });
+}
 const harMix = (o: LabObject) => !!o.mix, tent = (o: LabObject) => 'tent' in o.state;
 
 const VERBHANDLING: Partial<Record<Verb, H>> = {
@@ -237,7 +246,26 @@ const VERBHANDLING: Partial<Record<Verb, H>> = {
     if (/^(?:varmen|flammen)$/i.test(rest)) return lag.avPa(rest, false, k);
     return enkel('fjern', 'Fjern', () => true, 'Klikk på det du vil fjerne, eller skriv for eksempel «fjern begeret». «Rydd benken» fjerner alt.')(rest, k, rest);
   },
-  tøm: (rest, k, hele) => enkel('tøm', 'Tøm og skyll', harMix, 'Det er ingenting å tømme. Skriv for eksempel «tøm begeret».')(rest.replace(/^(?:opp|ut|innholdet i)\s+/i, '').replace(/^(?:alt|det|alt sammen|innholdet|løsningen)$/i, '').replace(/\s*(?:i vasken|i avfallet|i søppel\w*)$/i, ''), k, hele),
+  puss: (rest, k) => {
+    const m = /^(.*?)(?:\s*(?:blankt?|rent?))?(?:\s+med\s+(.+))?$/i.exec(rest)!, tang = m[2] ? finnObjekt(m[2], k) : null, ord = (m[1] ?? '').toLowerCase(), pussbare = k.objekter.filter(kanPusses), o = m[1] ? finnObjekt(m[1], k) ?? pussbare.find((x) => metallnavn(x).some((n) => ord.includes(n))) ?? (/bånd|metall|strimmel|tråd|bit|stykk/.test(ord) ? pussbare[0] : null) : k.valgt && kanPusses(k.valgt) ? k.valgt : k.objekter.find(kanPusses);
+    if (!o) return ukjent(m[1] ? ikkePaaBenken(m[1], k) : 'Det er ikke noe metall på benken å pusse.');
+    return hand(`Puss ${iSetning(o, k)} blankt`, { a: 'puss', id: o.id, ...(tang && ['digeltang', 'tang', 'pinsett', 'spatel'].includes(tang.type) ? { med: tang.id } : {}) });
+  },
+  tørk: (rest, k) => { const q = rest.replace(/\s*med (?:tørke)?papir\w*$/i, ''), o = q ? finnObjekt(q, k) : k.valgt && kanTorkes(k.valgt) ? k.valgt : k.objekter.find((x) => (x.state.vaat ?? 0) > 0.05); return o ? hand(`Tørk ${iSetning(o, k)}`, { a: 'tørk', id: o.id }) : ukjent(q ? ikkePaaBenken(q, k) : 'Skriv hva du vil tørke, for eksempel «tørk elektroden».'); },
+  gni: (rest, k) => { const q = rest.replace(/\s*med (?:tørke)?papir\w*$/i, ''), o = q ? finnObjekt(q, k) : k.valgt?.type === 'elektrode' ? k.valgt : k.objekter.find((x) => x.type === 'elektrode'); return o ? hand(`Gni på ${iSetning(o, k)} med papir`, { a: 'tørk', id: o.id, gni: true }) : ukjent(q ? ikkePaaBenken(q, k) : 'Skriv hva du vil gni på, for eksempel «gni på elektroden».'); },
+  fukt: (rest, k) => { const q = rest.replace(/\s*med (?:destillert )?vann$/i, ''), o = q ? finnObjekt(q, k) : k.objekter.find((x) => /^(?:lakmus|ph)papir$/.test(x.type) && !x.state.bleket); return o ? hand(`Fukt ${iSetning(o, k)} med vann`, { a: 'skyll', id: o.id }) : ukjent(q ? ikkePaaBenken(q, k) : 'Ta fram lakmuspapir først.'); },
+  luft: (rest, k) => { const o = rest ? finnObjekt(rest.replace(/^ut\s+/i, ''), k) : k.objekter.find((x) => x.type === 'skilletrakt'); return o ? hand(`Luft ut ${iSetning(o, k)}`, { a: 'luft', id: o.id }) : ukjent(rest ? ikkePaaBenken(rest, k) : 'Det er skilletrakten som luftes ut. Ta fram en først.'); },
+  bøy: (rest, k) => { const o = (rest ? finnObjekt(rest, k) : null) ?? k.objekter.find(kanBoyes); return o ? hand(`Bøy ${kanBoyes(o) ? 'stykket i ' : ''}${iSetning(o, k)}`, { a: 'bøy', id: o.id }) : ukjent('Ta stykket i digeltanga eller pinsetten først, så kan du bøye det.'); },
+  løft: (rest, k, hele) => { const o = rest ? finnObjekt(rest, k) : k.valgt; return o && (!o.parent || (o.parent.slot === 'bad' && (o.mix?.state.T ?? 300) < 273)) ? hand(`Løft ${iSetning(o, k)}`, { a: 'løft', id: o.id }) : VERBHANDLING.løsne!(rest, k, hele); },
+  merk: (rest, k, hele) => {
+    const ark = k.objekter.find((x) => x.type === 'tlcplate' || x.type === 'kromatografipapir'), blyant = k.objekter.find((x) => x.type === 'blyant');
+    if (/front|startlinj|\bring|flekk/i.test(hele) && !/strek/i.test(hele)) return ark && blyant ? hand(/front/i.test(hele) ? 'Merk av fronten' : /ring|flekk/i.test(hele) ? 'Tegn en ring rundt hver flekk' : 'Tegn startlinja', { a: 'test', verktoy: blyant.id, i: ark.id }) : ukjent(ark ? 'Ta fram en blyant først.' : 'Ta fram en TLC-plate eller et kromatografipapir først.');
+    const del = /^(?:avstanden|strekene).*?\s(?:i|på)\s+(\S+)/i.exec(rest), n = del ? TALLORD[del[1].toLowerCase()] ?? parseInt(del[1], 10) : 0, cm = /(\d+(?:[.,]\d+)?)\s*cm/i.exec(rest), q = rest.replace(/^(?:ved|på) (?:væske)?(?:flata|overflata|flaten|overflaten|væskeflata)\s*(?:på|i|til)?\s*/i, '').replace(/^\s*(?:på|i|av)\s+/i, '').replace(/\s*(?:ved|på|med) (?:væske|over)?(?:flata|flaten|tusj|væskeflata)$/i, '').replace(/^\d+(?:[.,]\d+)?\s*cm\s*(?:over bunnen\s*)?(?:på|i)?\s*/i, '');
+    const o = del ? k.objekter.find((x) => (x.state.streker ?? []).length > 1) : (q ? finnObjekt(q, k) : k.valgt && kanMerkes(k.valgt) ? k.valgt : null) ?? (q ? null : k.objekter.find((x) => kanMerkes(x) && (x.mix?.volume ?? 0) > 0.05));
+    if (!o) return ukjent(del ? 'Sett minst to streker på glasset først.' : q ? ikkePaaBenken(q, k) : 'Hell noe i et glass først, så du vet hvor streken skal være.');
+    return hand(del ? `Del avstanden mellom strekene i ${n || 5}` : `Sett strek på ${iSetning(o, k)}`, { a: 'merk', id: o.id, ...(del ? { del: n || 5 } : cm ? { cm: parseFloat(cm[1].replace(',', '.')) } : {}) });
+  },
+  tøm: (rest, k, hele) => skyllTing(rest, k) ?? enkel('tøm', 'Tøm og skyll', harMix, 'Det er ingenting å tømme. Skriv for eksempel «tøm begeret».')(rest.replace(/^(?:opp|ut|innholdet i)\s+/i, '').replace(/^(?:alt|det|alt sammen|innholdet|løsningen)$/i, '').replace(/\s*(?:i vasken|i avfallet|i søppel\w*)$/i, ''), k, hele),
   løsne: enkel('løsne', 'Ta ut', (o) => !!o.parent, 'Klikk på det du vil ta ut, eller skriv for eksempel «ta ut termometeret».'),
   tipp: enkel('tipp', 'Tipp', harMix, 'Skriv for eksempel «tipp kolben».'),
   'les-av': enkel('les-av', 'Les av', () => true, 'Skriv for eksempel «les av termometeret».'),

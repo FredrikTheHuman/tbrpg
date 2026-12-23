@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kar, Kar } from './virkelig-hjelp.ts';
 
 const tekster = (k: Kar) => k.ev.map((e) => e.tekst).join(' ');
+const alt = (k: Kar) => k.ev.map((e) => `${e.navn ?? ''} ${e.tekst} ${e.forklaring ?? ''}`).join(' ');
 const harId = (k: Kar, id: string) => k.ev.some((e) => e.id === id);
 
 describe('sukker og stivelse', () => {
@@ -10,12 +11,12 @@ describe('sukker og stivelse', () => {
     const k = kar('1 g blåstein', '5 g glukose', '2 g natriumhydroksid', '1 dl vann').bad(100, 300);
     expect(k.g('Cu2O')).toBeGreaterThan(0.05);
     expect(k.g('CuO')).toBeLessThan(0.5 * k.g('Cu2O'));
-    expect(harId(k, 'trommer')).toBe(true);
+    expect(harId(k, 'trommer-glukose')).toBe(true);
   });
   it('uten sukker blir det bare svart kobber(II)oksid', () => {
     const k = kar('1 g blåstein', '2 g natriumhydroksid', '1 dl vann').bad(100, 300);
     expect(k.g('CuO')).toBeGreaterThan(0.1); expect(k.g('Cu2O')).toBeLessThan(1e-3);
-    expect(harId(k, 'trommer')).toBe(false);
+    expect(harId(k, 'trommer-glukose')).toBe(false);
   });
   it('cola alene gir ingen påstand om positiv Fehlings prøve', () => {
     const k = kar('1 boks cola').ga(300);
@@ -48,9 +49,10 @@ describe('sukker og stivelse', () => {
   });
   it('jod uten jodid farger stivelse blåsvart, og fargen går og kommer med varmen', () => {
     const k = kar('50 mL 1 % stivelse', '2 mL 0,01 M jod').ga(20);
-    expect(k.farge(3).navn).toMatch(/blå|svart|fiolett/);
-    k.bad(90, 120); expect(k.farge(3).navn).not.toMatch(/blå|svart|fiolett/);
-    k.bad(20, 300); expect(k.farge(3).navn).toMatch(/blå|svart|fiolett/);
+    const blatt = (q: Kar) => { const f = q.farge(3); return (f.hue ?? -1) > 230 && (f.hue ?? 999) < 290 && f.lyshet < 0.35; };
+    expect(blatt(k)).toBe(true);
+    k.bad(90, 120); expect(blatt(k)).toBe(false);
+    k.bad(20, 300); expect(blatt(k)).toBe(true);
   });
 });
 
@@ -73,9 +75,9 @@ describe('kalk, oksider og salter', () => {
   });
   it('kobber(I)oksid disproporsjonerer i svovelsyre, uten påstand om mer kobber', () => {
     const k = kar('0,5 g kobber(I)oksid', '20 mL 1 M svovelsyre').ga(600, {}, 1);
-    expect(k.g('Cu')).toBeGreaterThan(0.05);
-    expect(tekster(k)).not.toContain('Det dannes mer kobber');
-    expect(tekster(k)).toContain('disproporsjonerer');
+    expect(k.g('Cu')).toBeGreaterThan(0.2); // 0,5 g Cu₂O gir 0,22 g kobber og like mange mol Cu²⁺
+    expect(alt(k)).toContain('disproporsjonerer');
+    expect(alt(k)).not.toMatch(/belegg|kler seg|dekker seg/);
   });
 });
 

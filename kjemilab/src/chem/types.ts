@@ -420,6 +420,10 @@ export interface SolidVisual {
   gram: number;
   /** Romlig volum mL inkl. porøsitet for pulver/bunnfall. */
   volum: number;
+  /** Volumet av selve stoffet, mL, uten hulrom. Så mye løfter det væska når det er helt under (se nivaa.ts). */
+  ekte?: number;
+  /** Andelen som er under flaten når det flyter. */
+  dykket?: number;
   hvor: 'bunn' | 'svevende' | 'flyter' | 'belegg';
   paa?: SubstanceId;
   /** 0..1 dekning av belegg fra andre stoffer, og beleggets farge. */

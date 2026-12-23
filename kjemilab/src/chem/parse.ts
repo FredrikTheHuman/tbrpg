@@ -526,7 +526,7 @@ function tolkEn(q: string): Tolkning {
   if (k.form && !kjent(navn)) { const hel = foerForm.replace(FYLL, ' ').replace(/\s+/g, ' ').trim(); if (kjent(hel)) { navn = hel; delete k.form; } }
   // «En aspirin» er en tablett
   if (!harMengde() && (losTall !== undefined || etStykke)) { const x = TABLETT.find(([re]) => re.test(navn)); if (x) navn = x[1]; }
-  const f = finn(navn, k, (k.mL !== undefined || k.drops !== undefined) && k.M === undefined && gL === undefined && k.g === undefined);
+  const f = finn(navn, k, (k.mL !== undefined || k.drops !== undefined) && k.M === undefined && gL === undefined && k.g === undefined, kjokken);
   if (f.svar.slag !== 'sikkert') {
     if (erGruppe(navn)) {
       // De som har ordet i navnet først: «syre» er eddiksyre og saltsyre
@@ -595,6 +595,7 @@ function tolkEn(q: string): Tolkning {
   if (s.blanding && (k.M !== undefined || (k.g !== undefined && s.blanding.per === 'L') || k.form === 'pulver' || k.form === 'krystaller' || k.som === 'ren') && substance.has(`${s.id}_pulver`)) id = `${s.id}_pulver`;
   const flaske = k.M !== undefined && FLASKER[s.id]?.find(([M]) => Math.abs(M / k.M! - 1) < 0.25);
   if (flaske) { id = flaske[1]; delete k.M; }
+  else if (k.M !== undefined && k.M < 0.0013 && /^jodlosning/.test(s.id)) id = 'I2'; // så lite jod løses i rent vann
   if (s.blanding && k.pst !== undefined) {
     if (/^eddik/.test(s.id)) { if (k.pst > 12 && Math.abs(k.pst - 35) <= 5) id = 'eddikessens'; else if (Math.abs(k.pst - 7) > 1.5) id = 'etansyre'; }
     if (!(/^eddik/.test(s.id) && id === 'etansyre')) delete k.pst;
@@ -613,11 +614,11 @@ function tolkEn(q: string): Tolkning {
 }
 
 /** Finner stoffet, og det navnet sier om form og tilstand: 'magnesiumbånd', 'kobbersulfatløsning'. */
-function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff: Treff[]; form?: Form; som?: Skjema['som']; brukt?: string; svar: Oppslag } {
+function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean, kjokken = false): { treff: Treff[]; form?: Form; som?: Skjema['som']; brukt?: string; svar: Oppslag } {
   const svar = slaaOpp(navn), s = svar.stoff, lav = navn.toLowerCase(); if (svar.slag !== 'sikkert' || !s) return { treff: [], svar };
   const alle: Treff[] = [{ stoff: s, ...(svar.via ? { via: svar.via } : {}), poeng: 1000, likhet: 1000 }, ...svar.forslag];
-  // «3 dråper stivelse» er flasken med stivelsesløsning når den finnes
-  if (somVaeske && (k.som === undefined || k.som === 'losning') && (k.pst === undefined || (s.id === 'stivelse' && k.pst <= 2)) && s.fase === 's' && s.id !== 'sakkarose' && (k.drops !== undefined || k.pst !== undefined || !torrvare(navn))) for (const n of ['flytende ' + navn, navn + 'løsning', navn + 'sløsning', navn + 'vann']) { const v = slaaOpp(n); if (v.slag === 'sikkert' && !v.rettet && v.stoff!.blanding?.per === 'L') return { treff: [{ stoff: v.stoff!, poeng: 1000, likhet: 1000 }, ...alle], svar }; }
+  // «3 dråper stivelse» og «2 mL stivelse» er flasken med stivelsesløsning. «1 dl stivelse» er pulver, og det er også «10 mL potetmel»
+  if (somVaeske && (k.som === undefined || k.som === 'losning') && (k.pst === undefined || (s.id === 'stivelse' && k.pst <= 2)) && s.fase === 's' && s.id !== 'sakkarose' && (k.drops !== undefined || k.pst !== undefined || !torrvare(navn) || (/^stivelse/.test(lav) && !kjokken))) for (const n of ['flytende ' + navn, navn + 'løsning', navn + 'sløsning', navn + 'vann']) { const v = slaaOpp(n); if (v.slag === 'sikkert' && !v.rettet && v.stoff!.blanding?.per === 'L') return { treff: [{ stoff: v.stoff!, poeng: 1000, likhet: 1000 }, ...alle], svar }; }
   let som: Skjema['som'] = svar.som;
   if (k.M === undefined && k.pst === undefined && /^hydrogen(?:klorid|bromid|jodid|fluorid)$|^(?:klor(?:gass)?|cl2|so2|svoveldioksid)$/.test(lav)) som = 'gass';
   if (/^iseddik$/.test(lav)) som = 'ren';

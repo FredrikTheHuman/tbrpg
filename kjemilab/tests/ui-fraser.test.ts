@@ -403,8 +403,8 @@ kompass => fram kompass
 multimeter => fram multimeter
 voltmeter => fram multimeter
 amperemeter => fram multimeter
-hansker => fram verneskjold
-hanskar => fram verneskjold
+hansker => fram vernebriller
+hanskar => fram vernebriller
 start elektrolysen => fram stromforsyning + stromforsyning1.pa=true
 elektrolyser vann => åpne handbok elektrolyse-vann
 lag batteri => åpne handbok sitronbatteri

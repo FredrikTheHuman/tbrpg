@@ -10,7 +10,9 @@ import { VesselView } from '../vessel/VesselView.ts';
 import { Kareffekter } from './effekter.ts';
 import { Fjaer, tilQ, tilV, type Ctx } from './felles.ts';
 import { Papirark } from './papir.ts';
+import { Sprekk } from '../vessel/sprekk.ts';
 import { medSmelte } from './smelte.ts';
+import { Tusjstreker } from './streker.ts';
 
 const _p = new Vector3(), _q = new Quaternion(), _i = new Quaternion(), _p2 = new Vector3(), _q2 = new Quaternion();
 
@@ -33,7 +35,7 @@ export class Ting {
   /** Lokket på en beholder som har egen modell til det. */
   private lokk: UtstyrInstans | null = null;
   /** Filterpapir som ligger på et urglass. */
-  private papir: Papirark | null = null;
+  private papir: Papirark | null = null; private sprekk: Sprekk | null = null; private streker: Tusjstreker | null = null;
   readonly modell: string;
   readonly fx: Kareffekter;
 
@@ -118,11 +120,13 @@ export class Ting {
       if (this.lokk) this.lokk.object.visible = !!s.lokk;
       if (s.papir && !this.papir) { this.papir = new Papirark(this.view.profile); this.object.add(this.papir.mesh); } else if (!s.papir && this.papir) { this.papir.dispose(); this.papir = null; }
       this.papir?.sett((o.mix?.volume ?? 0) > 0.05);
+      if (s.sprukket && !this.sprekk) { this.sprekk = new Sprekk(this.view.profile); this.object.add(this.sprekk.mesh); }
       if (o.type === 'dryppbronn') { const tom = !o.mix || o.mix.isEmpty; this.view.mesh.visible = !tom; if (tom) return; } // brettet har brønnen fra før
       const v = this.view, e = etiketter ? o.etikett : undefined; let vis = medSmelte(w.visuell(o.id)); if (this.filter) vis = this.filter(vis); if (this.hinne) vis = { ...vis, faste: vis.faste.filter((f) => !f.sub.startsWith('nylon')) };
       if (s.boydSpiker) vis = { ...vis, faste: vis.faste.map((f) => (f.form === 'spiker' ? { ...f, boyd: true } : f)) };
       if (e !== this.merkelapp) { this.merkelapp = e; v.setEtikett(e); }
-      if (s.kran !== undefined) v.setKran(s.kran); if (s.kork !== undefined) v.setKork(!!s.kork); if (s.lokk !== undefined) v.setLokk(!!s.lokk); if (o.type === 'gassproyte') v.setStempel(s.mL ?? 0);
+      if (s.streker?.length || this.streker) { if (!this.streker) { this.streker = new Tusjstreker(v.profile); this.object.add(this.streker.mesh); } this.streker.sett(s.streker ?? []); }
+      if (s.kran !== undefined) v.setKran(Math.max(s.kran, s.lufting ?? 0)); if (s.kork !== undefined) v.setKork(!!s.kork); if (s.lokk !== undefined) v.setLokk(!!s.lokk); if (o.type === 'gassproyte') v.setStempel(s.mL ?? 0);
       const sp = w.spor(o); v.underlag = sp && sp.kind === 'på' && o.parent!.slot !== 'fot' ? Math.max(0, this.object.position.y - (this.styrt ? 0.03 : 0)) : o.parent?.slot === 'fot' ? FOTPLATE : sp?.kind === 'under' ? (this.styrt || w.rt(o.id).holdt || w.rt(o.id).anim ? v.underlag : w.worldPose(o.id).pos[1]) : 0;
       v.dugg = typeof s.dugg === 'number' && s.dugg > 0 ? s.dugg : null; this.rorer(v); v.blandetid += (0.14 - v.blandetid) * Math.min(1, dt * 0.4); if (vis.omroring > 0.25) v.blandetid = Math.min(v.blandetid, 0.4); v.update(vis, dt);
       return;
@@ -150,7 +154,7 @@ export class Ting {
       }
       case 'reagensrorklype': { const f = o.parent?.slot === 'klype' && w.objekt(o.parent.id), p = f && profilAv(f); k.holdt = p ? 2 * profileRadius(p.outer.slice(1), p.height * 0.7) * 0.01 : null; break; }
       case 'trefot': k.utenNett = w.barn(o.id, 'topp').some((b) => b.type === 'leirtrekant'); break;
-      case 'gummipropp': case 'propp': { const f = o.parent && w.objekt(o.parent.id), p = f && profilAv(f); if (p) k.holdt = p.form?.type === 'u' ? 2 * p.form.r * 0.01 : rRand(p) * 2; break; }
+      case 'gummipropp': case 'propp': case 'bomullsdott': { const f = o.parent && w.objekt(o.parent.id), p = f && profilAv(f); if (p) k.holdt = p.form?.type === 'u' ? 2 * p.form.r * 0.01 : rRand(p) * 2; break; }
       case 'rorermagnet': k.rpm = o.parent ? plateRpm(this) : 0; break;
       case 'smeltepunktapparat': k.prover = [1, 2, 3].map((i) => { const b = w.barn(o.id, `ror${i}`)[0]; return b ? kapillarprove(b.state, b.mix ? w.visuell(b.id) : null) : null; }); break;
       case 'tlcplate': k.uv = kortUv(this); break;
@@ -169,7 +173,7 @@ export class Ting {
     return k;
   }
 
-  dispose() { this.lokk?.dispose(); this.papir?.dispose(); this.fx.dispose(); this.view?.dispose(); this.inst?.dispose(); }
+  dispose() { this.lokk?.dispose(); this.papir?.dispose(); this.sprekk?.dispose(); this.streker?.dispose(); this.fx.dispose(); this.view?.dispose(); this.inst?.dispose(); }
 }
 
 /** Kortbølget UV-lys på en TLC-plate, 0–1: fullt under lampa og svakere ut til siden. */

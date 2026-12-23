@@ -3,6 +3,7 @@
  * og sier fra om det som skjer. All endring går gjennom do(action); step(dt) driver tiden.
  */
 import { Mixture } from '../chem/mixture.ts';
+import { fastsum, nivaa, vaeskeVed } from '../chem/nivaa.ts';
 import type { Analysis, ChemEvent, Kar, MixEnv, MixtureState, VesselVisual } from '../chem/types.ts';
 import { faregasser, karslag } from '../chem/tekst.ts';
 import { startHandling, type Driver } from './actions.ts';
@@ -20,6 +21,7 @@ import { heightAt } from './profiles.ts';
 import { stegEkstra } from './ekstra.ts';
 import { overvak } from './sikkerhet.ts';
 import { klargjorStrom } from './strom-komponenter.ts';
+import { lekk } from './rorvarme.ts';
 import { draKraner, filtrer } from './transfer.ts';
 import type { Action, Activity, Avlesning, Cond, EquipmentId, Journal, LabObject, ObjId, Pose, SlotDef, SlotVerden, Tube, Vec3, WorldEvent } from './types.ts';
 
@@ -169,6 +171,7 @@ export class World {
   visuell(id: ObjId): VesselVisual {
     const r = this.rt(id);
     if (!r.vis || r.visT !== this.t) { const o = this.krevBeholder(id); r.vis = o.mix.visual(this.lysvei(o), r.mem.ferskTil ? { ...r.env, stir: r.stir } : r.env); r.visT = this.t;
+      for (const f of r.vis.faste) { const b = o.mix.state.mem[`blank:${f.sub}`]; if (b > 0) f.farge = f.farge.map((x) => x + (0.86 - x) * 0.45 * b) as typeof f.farge; } // pusset blankt
       const el = r.mem.elBobler ?? 0; if (el > 1e-4) r.vis.bobler = { rate: r.vis.bobler.rate + el, kilde: 'elektrode', mm: 0.3 }; }
     return r.vis;
   }
@@ -205,15 +208,18 @@ export class World {
     if (!p) return 1;
     if (p.form?.type === 'kasse') return p.form.side;
     if (p.form?.type === 'u') return 2 * p.form.r;
-    const v = o.mix ? o.mix.volume : 0, h = heightAt(p.inner, v / 2);
+    const v = this.nivamL(o), h = heightAt(p.inner, v / 2);
     let r = 0.1;
     for (let i = 1; i < p.inner.length; i++) { const [r0, y0] = p.inner[i - 1], [r1, y1] = p.inner[i]; if (h <= y1) { r = y1 > y0 ? r0 + ((r1 - r0) * (h - y0)) / (y1 - y0) : r1; break; } }
     const flat = p.material === 'porselen' || p.height < 1.1 * Math.max(...p.outer.map((q) => q[0]));
     return flat ? Math.max(0.1, Math.min(2 * r, 2 * (heightAt(p.inner, v) - p.inner[0][1]))) : Math.max(0.2, 2 * r);
   }
   /** Væskenivået over undersiden av beholderen, m. */
-  niva(o: LabObject): number { const p = profilAv(o); return p && o.mix ? heightAt(p.inner, o.mix.volume) * 0.01 : 0; }
-  ledigVolum(o: LabObject): number { return Math.max(0, randvolum(o) - (o.mix?.volume ?? 0)); }
+  niva(o: LabObject): number { const p = profilAv(o); return p && o.mix ? heightAt(p.inner, this.nivamL(o)) * 0.01 : 0; }
+  /** Streken på skalaen flaten står ved, mL: væska og det faste stoffet som er under vann. */
+  nivamL(o: LabObject): number { return o.mix ? nivaa(o.mix.volume, fastsum(o.mix)) : 0; }
+  /** Så mange mL væske til er det plass til før det renner over. */
+  ledigVolum(o: LabObject): number { return Math.max(0, o.mix ? vaeskeVed(randvolum(o), fastsum(o.mix)) - o.mix.volume : randvolum(o)); }
 
   // -------------------------------------------------------------- stilling
 
@@ -435,6 +441,7 @@ export class World {
     }
     draKraner(this, h);
     filtrer(this, h);
+    lekk(this, h);
     varm(this, h);
     stegEkstra(this, h);
     this.stegBlandinger(h);

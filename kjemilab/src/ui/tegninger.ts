@@ -123,7 +123,12 @@ const T: Record<string, string> = {
   blyant: '<path class="tett" d="M46 6 50 10 18 42l-4-4z"/><path d="M14 38 8 48l10-6"/><path class="fyll" d="m10.5 44-2.5 4 4-2.5z"/><path class="tynn" d="m42 10 4 4"/>',
   linjal: '<path class="tett" d="M3 21h50v14H3z"/><path class="tynn" d="M7 21v6M11 21v3M15 21v3M19 21v6M23 21v3M27 21v3M31 21v6M35 21v3M39 21v3M43 21v6M47 21v3"/>',
   ark: '<path class="tett" d="M14 13h28l11 33H3z"/><path class="tynn" d="M21 21 36 39M35 21 20 39"/>',
-  verneskjold: '<path class="glass" d="M4 20c10-4 38-4 48 0v10c0 6-4 9-9 9-7 0-9-7-15-7s-8 7-15 7c-5 0-9-3-9-9z"/><path class="tynn" d="M4 24H1M52 24h3"/>',
+  verneskjold: '<path class="glass" d="M12 4h32v42H12z"/><path class="tett" d="M9 46h10v5H9zM37 46h10v5H37z"/><path class="tynn" d="M18 10 28 20M18 17 24 23"/>',
+  tusj: '<path class="tett" d="M22 18h12v34H22zM25 10h6v8h-6z"/><path class="tynn" d="M22 26h12M22 45h12"/>',
+  sandpapir: '<path class="tett" d="M8 14h40v26c-5 0-6 5-11 5H8z"/><path class="tynn" d="M14 20h1M21 23h1M29 19h1M37 22h1M17 29h1M25 31h1M33 28h1M42 30h1M13 37h1M21 39h1M30 37h1M48 40c-5-1-9 0-11 5"/>',
+  torkepapir: '<path class="tett" d="M7 18 42 11l7 25-35 9z"/><path class="tynn" d="M14 24 42 18M16 31l28-7M18 38l28-7"/>',
+  bomullsdott: '<path class="tett" d="M16 38c-8-1-9-11-2-13 0-8 10-12 15-6 7-3 14 3 12 9 6 3 4 11-3 11-4 5-16 5-22-1z"/><path class="tynn" d="M20 30c4-4 8-3 10 0M29 25c4-2 7 0 7 4M24 37c4 2 8 1 10-2"/>',
+  vernebriller: '<path class="glass" d="M4 20c10-4 38-4 48 0v10c0 6-4 9-9 9-7 0-9-7-15-7s-8 7-15 7c-5 0-9-3-9-9z"/><path class="tynn" d="M4 24H1M52 24h3"/>',
 };
 
 export const tegnModell = (id: string, str = 56): string =>
@@ -137,15 +142,16 @@ export function tegnInnhold(p: GlassProfile, lag: { mL: number; farge: string }[
   const X = (r: number) => f(W / 2 + r * bx), Y = (y: number) => f(H - pad - y * skala);
   const inn = p.inner.map(([r, y]) => `${X(r)} ${Y(y)}`).join('L'), innv = [...p.inner].reverse().map(([r, y]) => `${X(-r)} ${Y(y)}`).join('L');
   const utv = p.outer.map(([r, y]) => `${X(r)} ${Y(y)}`).join('L'), utvv = [...p.outer].reverse().map(([r, y]) => `${X(-r)} ${Y(y)}`).join('L');
-  let v = bunn?.mL ?? 0, s = '';
+  let v = 0, s = '';
   const topp = p.height;
   // Byretta fylles ovenfra og tappes nede, men væska står alltid fra kranen og opp
-  if (bunn && bunn.mL > 0) { const y = heightAt(p.inner, bunn.mL); s += `<rect x="0" y="${Y(y)}" width="${f(W)}" height="${f(H)}" fill="${bunn.farge}"/>`; }
+  const haug = () => { if (bunn && bunn.mL > 0) { const y = heightAt(p.inner, bunn.mL); s += `<rect x="0" y="${Y(y)}" width="${f(W)}" height="${f(H)}" fill="${bunn.farge}"/>`; } };
   if (gass) s = `<rect x="0" y="0" width="${f(W)}" height="${f(H)}" fill="${gass}"/>` + s;
   for (const l of lag) {
     const y0 = v > 0 ? heightAt(p.inner, v) : 0; v += l.mL; const y1 = Math.min(topp, heightAt(p.inner, v));
     s += `<rect x="0" y="${Y(y1)}" width="${f(W)}" height="${f(Math.max(0, (y1 - y0) * skala) + (y0 === 0 ? 4 : 0))}" fill="${l.farge}"/><path class="overflate" d="M0 ${Y(y1)}H${f(W)}"/>`;
   }
+  haug(); // væska fyller hulrommene, så haugen tegnes oppå den
   const id = 'kl-inn';
   return `<svg class="tegning fylt" width="${f(W)}" height="${f(H)}" viewBox="0 0 ${f(W)} ${f(H)}" aria-hidden="true"><clipPath id="${id}"><path d="M${inn}L${innv}z"/></clipPath><g clip-path="url(#${id})">${s}</g><path class="glass" d="M${utv}L${utvv}z"/></svg>`;
 }

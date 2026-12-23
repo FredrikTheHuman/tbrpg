@@ -169,6 +169,7 @@ export class Peker {
     const alle = forslagSpor(w, o.id, [d.x, 0, d.z], 3); for (const s of alle) { const q = this.skjerm(_a.set(...s.pos)); let a = q.distanceTo(vil); const f = this.c.ting.get(s.i)!; if (this.dypt(under, s.i)) a = Math.min(a * 0.55, px * 0.75); if (this.skjerm(f.munning(_a)).distanceTo(this.naa) < px * 0.8) a = Math.min(a, px * 0.5); if (a < bd) { bd = a; best = s; } }
     if (best && o.mix && o.mix.volume < 0.05 && ['bad', 'i', 'oppsamling'].includes(best.slot)) best = this.gassplass(alle, best) ?? best;
     const kanHelle = this.kanHelle(t, under); if (kanHelle && best && best.i === under!.id && utstyr(under!.o.type).slots.find((s) => s.id === best!.slot)?.kind !== 'munn') best = null;
+    if (best && under?.id === best.i && /avfall/i.test(under.o.etikett ?? '') && this.virkning(t, under)?.action.a === 'skyll') best = null; // over avfallsglasset skylles det
     d.spor = best; d.over = kanHelle && !best ? (ny ? 0 : d.over + dt) : 0;
     let y = 0; for (const q of this.c.ting.values()) { if (uten.has(q.id) || q.o.parent) continue; const l = Math.hypot(q.object.position.x - d.x, q.object.position.z - d.z), topp = q.object.position.y + (q.o.type === 'stativ' ? 0.02 : q.hoyde); if (l < q.radius + t.radius * 0.7 && topp < 0.3) y = Math.max(y, topp + 0.012); }
     d.loft += ((o.type === 'ark' ? 0 : Math.max(0.035, y)) - d.loft) * Math.min(1, dt * 9); // et ark skyves langs benken, inn under glassene

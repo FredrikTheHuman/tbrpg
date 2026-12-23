@@ -1,5 +1,6 @@
 /** Flytting av væske: helling, søl, kraner og filtrering. */
 import type { Mixture } from '../chem/mixture.ts';
+import { fastsum, tettestVaeske, vaeskeVed } from '../chem/nivaa.ts';
 import type { RGB } from '../chem/types.ts';
 import { anker, erPropp, hoydeAv, kapasitet, profilAv, rRand, randvolum, utstyr } from './catalog.ts';
 import { avstandXZ, klem } from './geom.ts';
@@ -27,7 +28,9 @@ export function sol(w: World, pos: Vec3, mL: number, farge: RGB): void {
 
 /** Tøm en blanding over i en beholder. Returnerer mL som ikke fikk plass og ble sølt. */
 export function hellI(w: World, til: Beholder, bit: Mixture): number {
-  const plass = Math.max(0, randvolum(til) - til.mix.volume), v = bit.volume;
+  const rand = randvolum(til), f = fastsum(til.mix), n = bit.state.solids.length ? fastsum(bit, tettestVaeske(til.mix) || tettestVaeske(bit)) : null;
+  if (n) for (const k in f) n[k as keyof typeof n] += f[k as keyof typeof f];
+  const plass = Math.max(0, vaeskeVed(rand, n ?? f) - til.mix.volume), v = bit.volume;
   let solt = 0;
   if (v > plass + 1e-6 && v > 0) {
     solt = v - plass;
@@ -35,6 +38,10 @@ export function hellI(w: World, til: Beholder, bit: Mixture): number {
     const kar = fangkar(w, til);
     if (kar) hellI(w, kar, bit); else sol(w, w.worldPose(til.id).pos, solt, stralefarge(w, til.id).farge);
   } else til.mix.merge(bit);
+  if (n && til.mix.volume > 0) { // det faste stoffet løfter flaten, og det som var i glasset fra før, renner over
+    const over = til.mix.volume - vaeskeVed(rand, fastsum(til.mix));
+    if (over > 0.02) { const ut = til.mix.takeVolume(over), kar = fangkar(w, til); solt += over; if (kar) hellI(w, kar, ut); else sol(w, w.worldPose(til.id).pos, over, stralefarge(w, til.id).farge); }
+  }
   w.endret(til.id);
   return solt;
 }
