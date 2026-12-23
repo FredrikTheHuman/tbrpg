@@ -79,7 +79,7 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'CaCl2_6H2O', formula: 'CaCl2·6H2O', navn: 'kalsiumklorid-heksahydrat', cas: '7774-34-7', fase: 's', klasse: ['salt'],
     trivial: [], synonymer: ['calcium chloride hexahydrate', 'kalsiumklorid-6-vann'], tetthet: 1.71, smp: 30, Hf: -2607.9,
-    aq: { stoich: { 'Ca+2': 1, 'Cl-': 2 }, smeltT: 30, h2o: 6, s: [[0, 279], [10, 345], [20, 536], [25, 771]] }, farge: '#fdfdfd', former: ['krystaller'],
+    aq: { stoich: { 'Ca+2': 1, 'Cl-': 2 }, smeltT: 30, smelterTil: 'CaCl2_2H2O', h2o: 6, s: [[0, 279], [10, 345], [20, 536], [25, 771]] }, farge: '#fdfdfd', former: ['krystaller'],
     flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: ['GHS07'], H: ['H319'], signal: 'Advarsel',
     beskrivelse: 'Store, fargeløse krystaller. I motsetning til det vannfrie saltet avkjøler heksahydratet vannet når det løses, og gir sammen med is en kuldeblanding ned mot –50 °C.', paaHylla: true,
   },

@@ -153,7 +153,7 @@ const KORROSJON: Forsok = {
     },
     {
       tekst: 'Vent i omtrent ti minutter, og se så rett ned i skål 1 og 2. Sammenlikn hvor fargene kommer.',
-      tips: 'Hold hodet rett over skålen. Blåfargen legger seg som en sky like over metallet, og rosafargen ligger ofte i et belte mellom de blå flekkene. Simulatoren blander væska i skålen, så der ser du blåfargen, men ikke de rosa områdene.',
+      tips: 'Hold hodet rett over skålen. Blåfargen sitter på metallet, og rosafargen ligger som en sky mellom de blå flekkene. Mot den gule løsningen ser det rosa nesten rødt ut. Simulatoren har bare rette spikre, så det blå i bøyen får du ikke se der.',
       handlinger: [
         { a: 'kamera', mot: ['skal1', 'skal2'], avstand: 0.42, vinkel: [0, 55] },
         { a: 'vent', s: 580, fart: 20 },
@@ -163,20 +163,23 @@ const KORROSJON: Forsok = {
       forvent: [
         { hva: 'Det er dannet berlinerblått over anodeområdene på spikeren i skål 1', c: { t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 6e-5 } },
         { hva: 'Den bøyde spikeren i skål 2 korroderer omtrent like mye til sammen', c: { t: 'fast', obj: 'skal2', sub: 'Fe3[Fe(CN)6]2', minG: 6e-5 } },
+        { hva: 'Løsningen er rosarød rundt midten av spikeren, der oksygenet gir hydroksidioner', c: { t: 'farge', obj: 'skal1', ved: 'katode', hue: [345, 35], metningMin: 0.4 } },
+        { hva: 'Resten av løsningen er fortsatt gul', c: { t: 'farge', obj: 'skal1', hue: [40, 70] } },
       ],
     },
     {
       tekst: 'Se på skål 3 og 4, og sammenlikn dem med skål 1.',
-      tips: 'Legg merke til at det hvitaktige grumset i skål 3 ligger rundt sinken, ikke rundt jernet. Det er sinken som korroderer nå. I simulatoren synes verken grumset eller rosafargen.',
+      tips: 'Legg merke til at det hvite i skål 3 sitter på sinken, ikke på jernet. Det er sinken som korroderer nå. Etter ti minutter er det bare et tynt belegg, men det vokser.',
       handlinger: [
         { a: 'kamera', mot: ['skal3', 'skal4'], avstand: 0.42, vinkel: [0, 55] },
         { a: 'vent', s: 40, fart: 1 },
       ],
-      observer: 'Skål 3 har ingen blåfarge på jernet, men rosa rundt spikeren og hvitt grums ved sinken. I skål 4 er det kraftig blått på jernet og rosa langs kobberet.',
+      observer: 'Skål 3 har ingen blåfarge på jernet, men rosarødt rundt spikeren og et tynt, hvitt belegg på sinken. I skål 4 er det kraftig blått på jernet og rosa langs kobberet.',
       forvent: [
         { hva: 'Sinken beskytter jernet: Det er mindre enn 4 % så mye blått i skål 3 som i skål 1', c: { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 4.5e-9 } },
         { hva: 'Kobberet gir raskere korrosjon enn jernet alene: Det er minst halvannen gang så mye blått i skål 4', c: { t: 'og', av: [{ t: 'mol', obj: 'skal4', ref: 's:Fe3[Fe(CN)6]2', op: '>', v: 2.55e-7 }, { t: 'mol', obj: 'skal1', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 1.7e-7 }] } },
-        { hva: 'Det er sinken som går i løsning i skål 3', c: { t: 'mol', obj: 'skal3', ref: 'aq:Zn+2', op: '>', v: 1e-7 } },
+        { hva: 'Det er sinken som korroderer i skål 3, og den får et hvitt belegg av sinkhydroksid', c: { t: 'fast', obj: 'skal3', sub: 'Zn(OH)2', minG: 2e-5 } },
+        { hva: 'Løsningen er rosarød ved katodene også i skål 3 og 4', c: { t: 'og', av: [{ t: 'farge', obj: 'skal3', ved: 'katode', hue: [345, 35], metningMin: 0.4 }, { t: 'farge', obj: 'skal4', ved: 'katode', hue: [345, 35], metningMin: 0.4 }] } },
         { hva: 'Blåfargen i skål 4 er så tydelig at den ses med én gang', c: { t: 'hendelse', id: 'ferroksyl', obj: 'skal4' } },
       ],
     },
@@ -2680,10 +2683,10 @@ const ESTERSYNTESE: Forsok = {
         { a: 'løsne', id: 'propp', til: [0.2, 0.12] },
         { a: 'plasser', id: 'vannfase', i: 'skilletrakt', slot: 'under' },
         { a: 'kran', id: 'skilletrakt', apning: 0.5 },
-        { a: 'vent', til: { t: 'volum', obj: 'vannfase', op: '>', mL: 19 }, fart: 1, maks: 200 },
+        { a: 'vent', til: { t: 'volum', obj: 'vannfase', op: '>', mL: 21.5 }, fart: 1, maks: 200 },
         { a: 'kran', id: 'skilletrakt', apning: 0.06 },
         { a: 'kamera', mot: 'skilletrakt', avstand: 0.3, vinkel: [6, 4] },
-        { a: 'vent', til: { t: 'volum', obj: 'vannfase', op: '>', mL: 21 }, fart: 1, maks: 200 },
+        { a: 'vent', til: { t: 'volum', obj: 'vannfase', op: '>', mL: 23.2 }, fart: 1, maks: 200 },
         { a: 'kran', id: 'skilletrakt', apning: 0 },
         { a: 'løsne', id: 'vannfase', til: [0.28, 0.12] },
         { a: 'kamera', mot: ['skilletrakt', 'torkekolbe'], avstand: 0.5, vinkel: [6, 10] },

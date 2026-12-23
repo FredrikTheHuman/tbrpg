@@ -1,7 +1,7 @@
 /** Bobler, damp, røyk, flammer, skum, gnister og lysglimt for hver ting på benken, styrt av VesselVisual og tilstanden. */
 import { Color, Group, Quaternion, Vector3, type Mesh, type Object3D, type ShaderMaterial } from 'three';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
-import { anker, KROK } from '../../lab/catalog.ts';
+import { anker, KROK, kroklengde } from '../../lab/catalog.ts';
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
 import type { LabObject } from '../../lab/types.ts';
 import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Krystallsnoe, Lysflamme, Magnesiumbaand, Profil, Roeyk, Skum, Termitt, Treflis, Tunggass, Turbulentflamme, Varmeflimmer, Virvel, Volumglod, type Alkali, type Effekt, type Lystype, type Roeyktype } from '../effects/index.ts';
@@ -208,7 +208,7 @@ export class Kareffekter {
       }
       x.av = 0; const plate = o.storrelse === 'plate';
       const synlig = Math.max(mLs, 0.004); // en håndfull bobler vises også når strømmen er svak
-      if (ror) { const R = ror.view!, full = volumeAt(R.profile.inner, 1e3), gass = Math.max(0, full - (ror.o.mix?.volume ?? full)); x.b.update(dt, { kilde: 'elektrode', rate: synlig, mm: 0.7, x: 0, z: 0, kildeR: 0.0036, y0: 0.003, y1: KROK.lengde - (KROK.apning - KROK.fot) - 0.004, overflate: R.hoyde - heightAt(R.profile.inner, gass) * 0.01, sigma, n: 1.335 }); }
+      if (ror) { const R = ror.view!, full = volumeAt(R.profile.inner, 1e3), gass = Math.max(0, full - (ror.o.mix?.volume ?? full)); x.b.update(dt, { kilde: 'elektrode', rate: synlig, mm: 0.7, x: 0, z: 0, kildeR: 0.0036, y0: 0.003, y1: kroklengde(o) - (KROK.apning - KROK.fot) - 0.004, overflate: R.hoyde - heightAt(R.profile.inner, gass) * 0.01, sigma, n: 1.335 }); }
       else {
         const p = t.object.worldToLocal(_v.copy(q.object.position)); let px = p.x; if (form?.type === 'u') { const s = Math.sign(p.x) || 1; x.rot.position.x = s * form.a * 0.01; px = p.x - x.rot.position.x; }
         const niva = form?.type === 'u' ? w.niva(t.o) : view.flate.y; if (form?.type !== 'u') x.b.flate = (a, b) => view.flateVed(a, b);

@@ -63,6 +63,23 @@ Radius: begerglass 100 mL 2,6 cm og 250 mL 3,6 cm, erlenmeyerkolbe 250 mL 4,2 cm
   `node -e "import('./src/chem/parse.ts').then(m=>console.log(m.tolk('20 mL 0,1 M eddiksyre').reagens))"`
 - **Stoffmengder** i `mol` og `kons` må ha fase: `aq:Na+`, `s:CaCO3`, `g:CO2` (bar), `org:heptan`. Uten fase blir svaret 0. Riggen sier fra.
 
+## Utstyr laben ikke har
+
+Skriv det i `dessuten: ['Tusj', 'Votter', 'Hvitt ark']`. Håndboken viser det under «Dessuten i klasserommet». Ikke skriv slike ting inn i navnet på noe annet.
+Et stort utvalg finnes: se `docs/UTSTYR.md`. Dette blir lett glemt:
+
+| Trenger du | Bruk |
+|---|---|
+| digel som skal gløde | `leirtrekant` på trefoten eller stativringen, og digelen i trekanten. På trådnettet blir den bare 350–400 °C |
+| tett propp til risting eller lagring | `propp`. `plasser` velger størrelsen selv. Gass og varme skyver den ut. Til slange bruker du `gummipropp` |
+| holde et reagensrør i flammen | la en `reagensrorklype` ligge på benken. `test` med `hvor: 'flamme'` griper den selv, og legger den tilbake |
+| biter opp av rør og kolber | `pinsett` med `storrelse: 'lang'`: `{ a: 'test', verktoy: 'pinsett', i: 'ror' }`, så `{ a: 'hell', fra: 'pinsett', til: 'urglass' }` |
+| 1 eller 5 mL nøyaktig | `pipette` med `storrelse: '1'` eller `'5'` |
+| fylle en kyvette | `drapeteller` på benken og `pipetter` til kyvetta. Til andre glass: `med: 'dråpepipette'`, høyst 3 mL |
+| veie på milligram | `vekt` med `storrelse: '0.001'` (høyst 320 g), eller `analysevekt` med vindskjerm (220 g) |
+| startlinje og front | `{ a: 'test', verktoy: 'blyant', i: 'papir' }`: et tørt ark får startlinje, og et vått får merke ved fronten. Med `linjal` som verktøy måles avstandene, og Rf regnes ut |
+| gass over en elektrode i et begerglass | `elektrode` med `storrelse: 'krok'`: karbonstav som peker opp, på isolert ledning over kanten |
+
 ## Fallgruver
 
 - Trakta renner etter. Vent til den er tom før du tar den bort, ellers havner luten på benken.
@@ -118,6 +135,68 @@ Målesylinderen settes i sporet `oppsamling` i et kar med vann. Da er den full a
     { a: 'les-av', id: 'sylinder', navn: 'Gassvolum' },
   ],
   slutt: [{ t: 'maler', obj: 'sylinder', min: 50, max: 66 }] }
+```
+
+### Kolbe i vannbad som kan senkes
+
+Kolbeklemma når ut over plata, som står ved siden av stativfoten. Løftet kommer først, så plata, så badet. Med `hoyde: 0.06` på løftet er varmen borte fra kolben på et øyeblikk.
+
+```js oppskrift
+{ navn: 'bad på løft',
+  oppsett: [
+    { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.15, -0.02] },
+    { a: 'ta-fram', type: 'kolbeklemme', id: 'klemme' }, { a: 'plasser', id: 'klemme', i: 'stativ' },
+    { a: 'ta-fram', type: 'rundkolbe', id: 'kolbe', innhold: [{ sub: 'H2O', mL: 50 }] }, { a: 'plasser', id: 'kolbe', i: 'klemme' },
+    { a: 'ta-fram', type: 'laboratorieloft', id: 'loft' }, { a: 'plasser', id: 'loft', i: 'klemme', slot: 'under' },
+    { a: 'ta-fram', type: 'varmeplate', id: 'plate' }, { a: 'plasser', id: 'plate', i: 'loft' },
+    { a: 'ta-fram', type: 'begerglass', id: 'bad', storrelse: '600', innhold: [{ sub: 'H2O', mL: 350, T: 80 }] }, { a: 'plasser', id: 'bad', i: 'plate' },
+  ],
+  handlinger: [
+    { a: 'vent', s: 300 },
+    { a: 'sett', id: 'klemme', felt: 'hoyde', verdi: 0.42 },
+    { a: 'sett', id: 'loft', felt: 'hoyde', verdi: 0.06 },
+  ],
+  slutt: [{ t: 'temp', obj: 'kolbe', op: '>', C: 45 }] }
+```
+
+### Gløding i digel
+
+```js oppskrift
+{ navn: 'digel i leirtrekant',
+  oppsett: [
+    { a: 'ta-fram', type: 'trefot', id: 'trefot', at: [0, 0] },
+    { a: 'ta-fram', type: 'leirtrekant', id: 'trekant' }, { a: 'plasser', id: 'trekant', i: 'trefot' },
+    { a: 'ta-fram', type: 'digel', id: 'digel', innhold: [{ sub: 'CuSO4_5H2O', g: 2 }] }, { a: 'plasser', id: 'digel', i: 'trekant' },
+    { a: 'ta-fram', type: 'bunsenbrenner', id: 'brenner' }, { a: 'plasser', id: 'brenner', i: 'trefot' },
+  ],
+  handlinger: [
+    { a: 'tenn', id: 'brenner' },
+    { a: 'sett', id: 'brenner', felt: 'luft', verdi: 0.7 },
+    { a: 'vent', s: 400 },
+  ],
+  slutt: [{ t: 'temp', obj: 'digel', op: '>', C: 300 }, { t: 'fast', obj: 'digel', sub: 'CuSO4', minG: 1.2 }] }
+```
+
+### Kromatografi med blyant og linjal
+
+```js oppskrift
+{ navn: 'papirkromatografi',
+  oppsett: [
+    { a: 'ta-fram', type: 'kromatografipapir', id: 'papir', at: [0, 0.1] },
+    { a: 'ta-fram', type: 'blyant', id: 'blyant', at: [0.2, 0.2] }, { a: 'ta-fram', type: 'linjal', id: 'linjal', at: [-0.3, 0.2] },
+    { a: 'ta-fram', type: 'begerglass', id: 'gul', storrelse: '100', at: [0.3, 0], innhold: [{ sub: 'tartrazin', M: 0.01, mL: 5 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'kar', storrelse: '250', at: [0, -0.1], innhold: [{ sub: 'H2O', mL: 20 }] },
+  ],
+  handlinger: [
+    { a: 'test', verktoy: 'blyant', i: 'papir' },
+    { a: 'pipetter', fra: 'gul', til: 'papir', mL: 0.002 },
+    { a: 'plasser', id: 'papir', i: 'kar' },
+    { a: 'vent', s: 300 },
+    { a: 'løsne', id: 'papir' },
+    { a: 'test', verktoy: 'blyant', i: 'papir' },
+    { a: 'test', verktoy: 'linjal', i: 'papir' },
+  ],
+  slutt: [{ t: 'maler', obj: 'papir', min: 2, max: 9 }] }
 ```
 
 ### Filtrering

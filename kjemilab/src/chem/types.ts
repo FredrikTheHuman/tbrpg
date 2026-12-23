@@ -426,11 +426,15 @@ export interface SolidVisual {
   smeltet?: boolean;
 }
 
+/** Et område rundt et metall som korroderer, der løsningen har en annen farge enn i resten av glasset. */
+export interface Fargefelt { ved: SubstanceId; del: 'katode'; /** Absorpsjonen som kommer i tillegg til løsningens egen, per cm. */ sigma: RGB; pH: number }
+
 export interface VesselVisual {
   T: number; // °C
   /** Nederst → øverst. */
   lag: LiquidLayerVisual[];
   faste: SolidVisual[];
+  felt?: Fargefelt[];
   /** Farget gass/damp i gassrommet: absorpsjon per cm, og tetthet relativt til luft. */
   gass: { sigma: RGB; relTetthet: number; damp: number };
   /** Gassutvikling i væsken: mL/s, og hvor boblene starter. */

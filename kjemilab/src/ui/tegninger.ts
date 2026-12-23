@@ -115,6 +115,13 @@ const T: Record<string, string> = {
   torkeskap: '<path class="tett" d="M8 5h40v48H8z"/><path d="M12 9h32v30H12z"/><path class="tynn" d="M12 19h32M12 29h32M41 23v3M14 44h12v5H14z"/><circle cx="40" cy="46.5" r="2.8"/>',
   eksikkator: '<path class="glass" d="M8 27h40l-3 11c-1 4-3 5-5 6v9H16v-9c-2-1-4-2-5-6z"/><path class="glass" d="M8 27c2-11 11-16 20-16s18 5 20 16z"/><path class="tett" d="M25 5h6v6h-6zM12 37h32v2.500H12z"/><path class="tynn" d="M19 47h.1M24 49h.1M29 47h.1M34 49h.1M37 47h.1"/>',
   analysevekt: '<path class="glass" d="M10 5h36v34H10z"/><path class="tett" d="M6 39h44v14H6z"/><path class="tett" d="M19 32h18v3H19zM26 35h4v4h-4z"/><path d="M19 43h18v6H19z"/><path class="tynn" d="M28 5v27M11 46h3M42 46h3"/>',
+  leirtrekant: '<path class="tett" d="m12 38 13-22 5 3-13 22zM31 19l5-3 13 22-5 3zM17 40h28v6H17z"/><path class="tynn" d="M14 41 5 47M48 41l4 6M28 17V6M26 17l2-4 2 4"/>',
+  propp: '<path class="tett" d="M12 14h32l-5 31H17z"/><ellipse class="tett" cx="28" cy="14" rx="16" ry="4.5"/>',
+  reagensrorklype: '<path class="tett" d="M4 25c0-6 4-9 10-9 6 0 10 4 17 6l21-6v5l-21 7H21c0-4-3-6-7-6s-7 2-7 6H4z"/><path class="tett" d="M4 31c0 6 4 9 10 9 6 0 10-4 17-6l21 6v-5l-21-7H21c0 4-3 6-7 6s-7-2-7-6H4z"/><path class="tynn" d="M35 18v20M38 17v22"/>',
+  kolbeklemme: '<path class="tett" d="M4 23h9v10H4zM13 26h14v4H13z"/><path d="M27 28c1-9 10-13 21-10M27 28c1 9 10 13 21 10"/><path class="tynn" d="M31 24c2-4 9-6 16-4M31 32c2 4 9 6 16 4M8.5 10v13M8.5 33v13M20 26v-5M17.5 21h5"/>',
+  laboratorieloft: '<path class="tett" d="M7 12h42v5H7zM5 46h46v6H5z"/><path d="m12 17 31 29M44 17 13 46"/><path class="tynn" d="M28 31.5h20"/><path class="tett" d="M48 28h5v7h-5z"/><circle cx="28" cy="31.5" r="2"/>',
+  blyant: '<path class="tett" d="M46 6 50 10 18 42l-4-4z"/><path d="M14 38 8 48l10-6"/><path class="fyll" d="m10.5 44-2.5 4 4-2.5z"/><path class="tynn" d="m42 10 4 4"/>',
+  linjal: '<path class="tett" d="M3 21h50v14H3z"/><path class="tynn" d="M7 21v6M11 21v3M15 21v3M19 21v6M23 21v3M27 21v3M31 21v6M35 21v3M39 21v3M43 21v6M47 21v3"/>',
   verneskjold: '<path class="glass" d="M4 20c10-4 38-4 48 0v10c0 6-4 9-9 9-7 0-9-7-15-7s-8 7-15 7c-5 0-9-3-9-9z"/><path class="tynn" d="M4 24H1M52 24h3"/>',
 };
 

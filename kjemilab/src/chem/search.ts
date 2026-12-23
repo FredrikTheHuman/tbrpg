@@ -12,6 +12,8 @@ export interface Treff {
   via?: string;
   /** 1000 og oppover er eksakt treff, under 600 er gjetning. */
   poeng: number;
+  /** Poengene uten tillegget for vanlige stoffer. Dette sier hvor likt ordet er; under 860 er det en gjetning. */
+  likhet: number;
 }
 export interface SokValg { klasser?: Klasse[]; maks?: number; /** Ta med stoffer som ikke står i skapet. */ alle?: boolean }
 
@@ -88,7 +90,7 @@ function sumformel(s: Substance): string {
   try { const a = atomer(s.formula); return Object.keys(a).sort((x, y) => (x === 'C' ? -1 : y === 'C' ? 1 : x === 'H' ? -1 : y === 'H' ? 1 : x < y ? -1 : 1)).map((k) => k + (a[k] === 1 ? '' : a[k])).join(''); } catch { return ''; }
 }
 
-interface Nokkel { n: string; l: string; vis?: string; w: number; ord: string[] }
+interface Nokkel { n: string; l: string; vis?: string; w: number; ord: string[]; /** en formel, ikke et navn */ id?: boolean }
 interface Post { s: Substance; pop: number; nokler: Nokkel[]; formel: string; utenVann: string; besk: string; pen: string; tall: string[]; sum?: string }
 
 /** Formel slik den tastes: uten hevet/senket skrift, mellomrom og ladning. */
@@ -115,7 +117,9 @@ function lagPost(s: Substance): Post {
   kortformer(s.navn, 34);
   s.synonymer.forEach((t) => legg(t, 26, t));
   s.trivial.forEach((t) => kortformer(t, 28, t));
+  const for0 = nokler.length;
   legg(s.id, 20);
+  if (nokler.length > for0 && /^\[?[A-Z(]/.test(s.id)) nokler[for0].id = true;
   const formel = formelnokkel(s.formula);
   return { s, pop: VANLIG[s.id] ?? 0, nokler, formel, utenVann: formel.replace(/·[\d.]*H2O$/, ''), besk: s.beskrivelse.toLowerCase(), pen: s.formula && penFormel(s.formula), tall: nokler.map((k) => k.n.replace(/\D/g, '')) };
 }
@@ -128,12 +132,15 @@ const boyd = (q: string): string[] => {
 };
 const tillatt = (n: number) => (n < 4 ? 0 : n < 7 ? 1 : n < 13 ? 2 : 3);
 
+/** Et ord for mange stoffer: «syre», «metall». Det er et søk, ikke et stoff. */
+export const erGruppe = (ord: string): boolean => { const n = normaliser(ord); return n.length >= 4 && GRUPPER.some(([o]) => o.includes(n)); };
+
 export class Sokeindeks {
   private poster: Post[];
   constructor(stoffer: readonly Substance[]) { this.poster = stoffer.map(lagPost); }
 
   sok(q: string, valg: SokValg = {}): Treff[] {
-    const n = normaliser(q), f = formelnokkel(q);
+    const n = normaliser(q), f = formelnokkel(q), norsk = /[æøå]/i.test(q);
     if (!n) return [];
     const former = new Set(boyd(n)), ln = lyd(n), ordene = q.toLowerCase().split(/[\s-]+/).map(normaliser).filter((o) => o.length > 1);
     // «svart te» er ikke starten på «svart kobberoksid»: et kort siste ord er et ord for seg, ikke en skrivefeil.
@@ -162,9 +169,10 @@ export class Sokeindeks {
       }
       for (const k of p.nokler) {
         const r = n.length / k.n.length;
+        if (norsk && k.id) continue; // «snø» er ikke SnO
         if (k.n === n) sett(1000 + k.w, k.vis);
         else if (former.has(k.n)) sett(955 + k.w, k.vis);
-        else if (k.l === ln) sett(890 + k.w, k.vis);
+        else if (ln.length >= 4 && k.l === ln) sett(890 + k.w, k.vis); // «eddk» og «EDC» høres like ut, men er for korte til at det betyr noe
         else if (k.n.startsWith(n)) sett(690 + 150 * r + k.w, k.vis);
         else if (n.length >= 2 && k.ord.length > 1 && k.ord.some((o) => o.startsWith(n))) sett(560 + 100 * r + k.w, k.vis);
         else if (n.length >= 3 && k.n.includes(n)) sett(430 + 150 * r + k.w, k.vis);
@@ -173,8 +181,8 @@ export class Sokeindeks {
       }
       if (gruppe.some(([, t]) => t(p.s, normaliser(p.s.navn)))) sett(900);
       // Stoffer som ikke står framme, finnes bare når de er skrevet helt riktig. Da skal ikke «kadmiumsulfat» bli til kaliumsulfat.
-      if (bak) { if (b >= 1000) treff.push({ stoff: p.s, via, poeng: b - 80 }); continue; }
-      if (b) treff.push({ stoff: p.s, via, poeng: b + p.pop }); else svake.push(p);
+      if (bak) { if (b >= 1000) treff.push({ stoff: p.s, via, poeng: b - 80, likhet: b - 80 }); continue; }
+      if (b) treff.push({ stoff: p.s, via, poeng: b + p.pop, likhet: b }); else svake.push(p);
     }
     // Stavefeil og beskrivelser bare når det ikke finnes gode treff: det er den dyre delen
     if (!treff.some((t) => t.poeng > 860)) {
@@ -194,7 +202,7 @@ export class Sokeindeks {
         if (!b && rad.length > 3 && p.besk.includes(rad)) b = 250;
         if (!b) continue;
         const gml = gamle.get(p.s);
-        if (!gml) treff.push({ stoff: p.s, via, poeng: b + p.pop }); else if (b + p.pop > gml.poeng) { gml.poeng = b + p.pop; gml.via = via; }
+        if (!gml) treff.push({ stoff: p.s, via, poeng: b + p.pop, likhet: b }); else if (b + p.pop > gml.poeng) { gml.poeng = b + p.pop; gml.likhet = b; gml.via = via; }
       }
     }
     treff.sort((a, b) => b.poeng - a.poeng || a.stoff.navn.length - b.stoff.navn.length || a.stoff.navn.localeCompare(b.stoff.navn, 'nb'));

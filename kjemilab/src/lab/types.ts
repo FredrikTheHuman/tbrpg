@@ -137,7 +137,8 @@ export type Cond =
   | { t: 'volum'; obj: ObjId; op: '>' | '<'; mL: number }
   /** Fargen på væsken sett gjennom beholderen: kulørvinkel i grader (0 rød, 60 gul, 120 grønn, 240 blå) */
   | { t: 'farge'; obj: ObjId; hue?: [number, number]; metningMin?: number; metningMax?: number; lyshetMax?: number; lyshetMin?: number;
-      /** Hvilken væskefase. Utelatt: den største. */ lag?: 'polar' | 'upolar' }
+      /** Hvilken væskefase. Utelatt: den største. */ lag?: 'polar' | 'upolar';
+      /** Se på væska helt inntil katodeområdet på et metall som korroderer. */ ved?: 'katode' }
   | { t: 'hendelse'; id: string; obj?: ObjId }       // ChemEvent.id har skjedd
   | { t: 'fast'; obj: ObjId; sub: SubstanceId; minG?: number }
   | { t: 'maler'; obj: ObjId; min?: number; max?: number; /** Rør på Hofmann-apparatet. */ arm?: 'H2' | 'O2' } // instrumentets avleste verdi

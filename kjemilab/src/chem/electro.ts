@@ -6,6 +6,7 @@
 import type { RedoxCouple, Ref, SubstanceId } from './types.ts';
 import { Mixture } from './mixture.ts';
 import { konduktivitet } from './analyse.ts';
+import { sjikt } from './korrosjon.ts';
 import { nernst, passivering } from './redoxmotor.ts';
 import { forkort, lagHalvreaksjon, lagLigning } from './ligning.ts';
 
@@ -449,12 +450,7 @@ const SJIKT = 0.3, TAU = 90;
 
 /** Et lite utsnitt av væsken inntil elektroden, med den pH-en som er der. Fargen av det gir indikatorsonen rundt elektroden. */
 export function elektrodelag(m: Mixture, hvilken: 'anode' | 'katode'): Mixture | null {
-  const V = m.Vp, d = m.state.mem['el:' + hvilken] ?? 0;
-  if (V < 1e-6 || m.state.water < 1e-6) return null;
-  const f = 1e-3 / V, aq: Record<string, number> = {};
-  for (const k in m.state.aq) aq[k] = m.state.aq[k] * f;
-  aq['H+'] = (aq['H+'] ?? 0) + d * 1e-3;
-  return new Mixture({ T: m.state.T, water: m.state.water * f, aq }, m.db);
+  return sjikt(m, m.state.mem['el:' + hvilken] ?? 0);
 }
 
 function pHved(m: Mixture, hvilken: 'anode' | 'katode'): number | null {

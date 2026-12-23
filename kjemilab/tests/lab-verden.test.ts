@@ -94,8 +94,8 @@ describe('varme', () => {
     const l = lagLab(); l.ta('stativ', 's', 0); l.ta('stativring', 't', 0.3); l.gjor({ a: 'plasser', id: 't', i: 's' }); l.ta('begerglass', 'b', 0.3, 0, [{ sub: 'H2O', mL: 100 }], { storrelse: '400' }); l.gjor({ a: 'plasser', id: 'b', i: 't', slot: 'senter' }); l.ta('alkoholbrenner', 'a', 0.5); l.gjor({ a: 'plasser', id: 'a', i: 't', slot: 'under' }); const T0 = l.T('b'), m0 = l.w.objects.get('a')!.state.brenselG; l.gjor({ a: 'tenn', id: 'a' });
     while (m0 - l.w.objects.get('a')!.state.brenselG < 1 && l.w.t < 600) l.w.step(5); const q = (4.18 * 100 * (l.T('b') - T0)) / 1000; expect(q / 26.8).toBeGreaterThan(0.2); expect(q / 26.8).toBeLessThan(0.65); expect(l.w.t).toBeGreaterThan(60);
   });
-  it('digel over blå flamme blir 600–950 °C og magnesiumet brenner', () => {
-    const l = lagLab(); l.ta('trefot', 't', 0); l.ta('digel', 'd', 0.3, 0, [{ sub: 'Mg', g: 0.2, form: 'band' }]); l.gjor({ a: 'plasser', id: 'd', i: 't' }); l.ta('bunsenbrenner', 'b', 0.5, 0, undefined, { state: { gass: 1, luft: 1 } }); l.gjor({ a: 'plasser', id: 'b', i: 't', slot: 'under' }); l.gjor({ a: 'tenn', id: 'b' }); l.w.step(400); expect(l.T('d')).toBeGreaterThan(600); expect(l.T('d')).toBeLessThan(950); expect(l.mix('d').analyse().solids.find((s) => s.id === 'MgO')!.g).toBeGreaterThan(0.2);
+  it('digel i leirtrekant over blå flamme blir 600–950 °C og magnesiumet brenner', () => {
+    const l = lagLab(); l.ta('trefot', 't', 0); l.ta('leirtrekant', 'tr', -0.3, 0.2); l.gjor({ a: 'plasser', id: 'tr', i: 't' }); l.ta('digel', 'd', 0.3, 0, [{ sub: 'Mg', g: 0.2, form: 'band' }]); l.gjor({ a: 'plasser', id: 'd', i: 'tr' }); // på trådnettet blir den ikke rødglødende l.ta('bunsenbrenner', 'b', 0.5, 0, undefined, { state: { gass: 1, luft: 1 } }); l.gjor({ a: 'plasser', id: 'b', i: 't', slot: 'under' }); l.gjor({ a: 'tenn', id: 'b' }); l.w.step(400); expect(l.T('d')).toBeGreaterThan(600); expect(l.T('d')).toBeLessThan(950); expect(l.mix('d').analyse().solids.find((s) => s.id === 'MgO')!.g).toBeGreaterThan(0.2);
   });
 });
 

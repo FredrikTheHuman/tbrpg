@@ -8,7 +8,7 @@ import { MM_VINKEL, SKJERM } from '../src/render/equipment-trykk.ts';
 import { SKJERM_EKSTRA } from '../src/render/equipment-trykk-ekstra.ts';
 
 const les = (navn: string) => { const fil = new URL(`../public/assets/${navn}.glb`, import.meta.url), b = readFileSync(fil); return { fil, J: JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) }; };
-const SETT = [{ navn: 'utstyr', ...les('utstyr'), trekanter: 250_000, mb: 9 }, { navn: 'utstyr-strom', ...les('utstyr-strom'), trekanter: 150_000, mb: 4 }, { navn: 'utstyr-ekstra', ...les('utstyr-ekstra'), trekanter: 150_000, mb: 3 }];
+const SETT = [{ navn: 'utstyr', ...les('utstyr'), trekanter: 250_000, mb: 9 }, { navn: 'utstyr-strom', ...les('utstyr-strom'), trekanter: 150_000, mb: 4 }, { navn: 'utstyr-ekstra', ...les('utstyr-ekstra'), trekanter: 150_000, mb: 3 }, { navn: 'utstyr-fag', ...les('utstyr-fag'), trekanter: 80_000, mb: 2 }];
 const iGlb = new Set<string>(SETT.map((x) => x.J).flatMap((j) => j.nodes.filter((n: any) => n.extras?.modell).map((n: any) => n.extras.modell)));
 
 describe('utstyr.glb', () => {

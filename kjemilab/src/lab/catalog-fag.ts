@@ -38,8 +38,9 @@ export const BESTEMT_FAG: Record<string, string> = {
 };
 /** Navn på størrelser: 'langpinsett' er en pinsett på 250 mm. */
 export const VARIANTER_FAG: Record<string, { type: string; storrelse?: string; state?: Record<string, unknown> }> = {
-  langpinsett: { type: 'pinsett', storrelse: 'lang' }, pinsettlang: { type: 'pinsett', storrelse: 'lang' }, milligramsvekt: { type: 'vekt', storrelse: '0.001' }, proppreagensror: { type: 'propp', storrelse: 'reagensror' }, reagensrorpropp: { type: 'propp', storrelse: 'reagensror' },
+  langpinsett: { type: 'pinsett', storrelse: 'lang' }, pinsettlang: { type: 'pinsett', storrelse: 'lang' }, milligramsvekt: { type: 'vekt', storrelse: '0.001' }, vektmedtredesimaler: { type: 'vekt', storrelse: '0.001' }, proppreagensror: { type: 'propp', storrelse: 'reagensror' }, reagensrorpropp: { type: 'propp', storrelse: 'reagensror' },
   kolbepropp: { type: 'propp', storrelse: 'kolbe' }, flaskepropp: { type: 'propp', storrelse: 'flaske' }, karbonkrok: { type: 'elektrode', storrelse: 'krok' }, karbonelektrodekrok: { type: 'elektrode', storrelse: 'krok' }, elektrodekrok: { type: 'elektrode', storrelse: 'krok' },
+  karbonelektrodepaboydledning: { type: 'elektrode', storrelse: 'krok' }, karbonelektrodemedboydledning: { type: 'elektrode', storrelse: 'krok' }, boydkarbonelektrode: { type: 'elektrode', storrelse: 'krok' },
 };
 
 export interface FellesFag {
@@ -49,25 +50,25 @@ export interface FellesFag {
 /** catalog.ts sender med det som er felles for sporene, så filene ikke må importere hverandre. */
 export function lagFag(h: FellesFag): EquipmentDef[] {
   return [
-    { id: 'leirtrekant', navn: 'Leirtrekant', synonymer: ['pipestilktrekant', 'digeltrekant', 'leirtriangel', 'pipeclay triangle', 'triangel'], kategori: 'Stativ og holdere', tags: ['trekant'], modell: 'leirtrekant', radius: 0.07, hoyde: 0.01, masse: 22,
+    { id: 'leirtrekant', navn: 'Leirtrekant', synonymer: ['pipestilktrekant', 'digeltrekant', 'leirtriangel', 'pipeclay triangle', 'trekant', 'triangel'], kategori: 'Stativ og holdere', tags: ['trekant'], modell: 'leirtrekant', radius: 0.07, hoyde: 0.01, masse: 22,
       beskrivelse: 'Tre rør av brent leire på ståltråd. Legges på trefoten i stedet for trådnettet, eller på en stativring, og bærer en digel midt i flammen. Da blir digelen rødglødende. Til glass bruker du trådnettet.',
       slots: [{ id: 'digel', kind: 'på', navn: 'i', accepts: ['digel'], pos: (_o, b) => { const p = b && h.profil(b); return [0, p ? digelITrekant(p) : 0, 0]; } }] },
-    { id: 'propp', navn: 'Gummipropp uten hull', synonymer: ['propp', 'hel propp', 'tett propp', 'kork', 'gummikork', 'propp uten glassrør', 'solid stopper'], kategori: 'Gass', tags: ['propp'], modell: 'propp', radius: 0.0165, hoyde: 0.03, masse: (o) => +(1.15e6 * 0.785 * proppMaal(o.storrelse).d ** 2 * proppMaal(o.storrelse).h).toFixed(1),
+    { id: 'propp', navn: 'Gummipropp uten hull', synonymer: ['hel propp', 'tett propp', 'kork', 'gummikork', 'propp uten glassrør', 'propp uten hull', 'solid stopper'], kategori: 'Gass', tags: ['propp'], modell: 'propp', radius: 0.0165, hoyde: 0.03, masse: (o) => +(1.15e6 * 0.785 * proppMaal(o.storrelse).d ** 2 * proppMaal(o.storrelse).h).toFixed(1),
       storrelser: [{ id: 'reagensror', navn: 'Til reagensrør (15 mm)' }, { id: 'malekolbe', navn: 'Til målekolbe (18 mm)' }, { id: 'flaske', navn: 'Til flaske (24 mm)' }, { id: 'kolbe', navn: 'Til kolbe (32 mm)' }], standard: 'reagensror',
       beskrivelse: 'Hel propp til å tette reagensrør, kolber og flasker når noe skal ristes eller stå. Den slipper ikke ut gass, så bruk proppen med glassrør når det utvikles gass eller skal varmes.', slots: [] },
-    { id: 'reagensrorklype', navn: 'Reagensrørklype', synonymer: ['rørklype', 'reagensrørholder', 'treklype', 'trykklype', 'test tube holder'], kategori: 'Stativ og holdere', tags: ['klype'], modell: 'reagensrorklype', radius: 0.03, hoyde: 0.017, masse: 24, slots: [],
+    { id: 'reagensrorklype', navn: 'Reagensrørklype', synonymer: ['rørklype', 'klype', 'reagensrørholder', 'treklype', 'trykklype', 'test tube holder'], kategori: 'Stativ og holdere', tags: ['klype'], modell: 'reagensrorklype', radius: 0.03, hoyde: 0.017, masse: 24, slots: [],
       beskrivelse: 'Treklype med fjær som griper om reagensrøret like under kanten, så du kan holde det i flammen uten å brenne fingrene. Hold røret på skrå, og pek åpningen bort fra folk.' },
     { id: 'kolbeklemme', navn: 'Kolbeklemme, lang', synonymer: ['kolbeklemme', 'trefingerklemme', 'lang stativklemme', 'lang klemme', 'three-finger clamp'], kategori: 'Stativ og holdere', tags: ['klemme'], modell: 'kolbeklemme', radius: 0.05, hoyde: 0.03, masse: 340, trenger: 'stativ', state: { hoyde: 0.32, vinkel: 0, sving: 0 },
       beskrivelse: 'Trefingret klemme med vinyltrekk og 22 cm lang stang. Den når ut over en varmeplate som står ved siden av stativet, så en kolbe kan henge ned i et bad på plata. Grip rundt halsen.',
       slots: [{ id: 'kjeft', kind: 'klemme', navn: 'i klemma', accepts: h.klemmer, ...h.iKlemme('kjeft'), krav: (_o, b) => (b.type === 'begerglass' && h.radius(b) > 0.045 ? 'Begerglasset er for vidt til klemma. Den åpner seg 9 cm.' : null) }, h.under('under glasset')],
       kontroller: [{ type: 'skyver', felt: 'hoyde', navn: 'Høyde', min: 0.05, max: 0.54, steg: 0.005, enhet: 'm' }, { type: 'skyver', felt: 'vinkel', navn: 'Vinkel', min: -60, max: 110, steg: 1, enhet: '°' }, { type: 'skyver', felt: 'sving', navn: 'Sving om stanga', min: -180, max: 180, steg: 1, enhet: '°' }] },
-    { id: 'laboratorieloft', navn: 'Laboratorieløft', synonymer: ['løftebord', 'labjack', 'lab jack', 'jekk', 'hevebord'], kategori: 'Stativ og holdere', tags: ['løft'], modell: 'laboratorieloft', radius: 0.09, hoyde: 0.06, masse: 1900, state: { hoyde: LOFT.min },
+    { id: 'laboratorieloft', navn: 'Laboratorieløft', synonymer: ['løftebord', 'labjack', 'lab jack', 'jekk', 'hevebord', 'heisebord', 'labløft', 'løft'], kategori: 'Stativ og holdere', tags: ['løft'], modell: 'laboratorieloft', radius: 0.09, hoyde: 0.06, masse: 1900, state: { hoyde: LOFT.min },
       beskrivelse: 'Bord på 15 × 15 cm som skrus opp og ned, fra 6 til 25 cm. Sett varmeplata eller badet på løftet, så kan du senke varmen bort fra kolben uten å røre oppsettet. Det er den raskeste måten å stoppe en reaksjon som koker for hardt.',
       slots: [{ id: 'topp', kind: 'på', navn: 'på', accepts: ['beholder', 'skål', 'digel', 'bad', 'varmekilde', 'holder', 'lys', 'stativ'], krav: (o, b) => (b.type === 'stativ' ? 'Stativet må stå støtt på benken.' : b.type === 'trefot' && (o.state.hoyde as number) > 0.12 ? 'Senk løftet før du setter trefoten på det.' : h.velter(o, b)), pos: (o, b) => { const t = b?.type === 'varmeplate' ? h.platesenter() : [0, 0, 0]; return [-t[0], Math.min(LOFT.maks, Math.max(LOFT.min, (o.state.hoyde as number) ?? LOFT.min)), -t[2]]; } }] /* plata settes så det varme feltet er midt over løftet */,
       kontroller: [{ type: 'skyver', felt: 'hoyde', navn: 'Høyde', min: LOFT.min, max: LOFT.maks, steg: 0.005, enhet: 'm' }] },
     { id: 'blyant', navn: 'Blyant', synonymer: ['pencil', 'gråblyant'], kategori: 'Verktøy', tags: ['skrivesak'], modell: 'blyant', radius: 0.015, hoyde: 0.176, masse: 5, slots: [],
       beskrivelse: 'Til startlinja og merkene på kromatografipapir og TLC-plater. Grafitten løser seg ikke i løpemiddelet, og det gjør blekk. Trykk lett, så laget på plata ikke skrapes av.' },
-    { id: 'linjal', navn: 'Linjal', synonymer: ['ruler', 'stållinjal', 'målestokk'], kategori: 'Måling', tags: ['skrivesak'], modell: 'linjal', radius: 0.158, hoyde: 0.001, masse: 62, slots: [],
+    { id: 'linjal', navn: 'Linjal', synonymer: ['ruler', 'stållinjal', 'målestokk', '30 cm linjal'], kategori: 'Måling', tags: ['skrivesak'], modell: 'linjal', radius: 0.158, hoyde: 0.001, masse: 62, slots: [],
       beskrivelse: 'Stållinjal på 30 cm med millimeterdeling. Mål fra startlinja til fronten og til midten av hver flekk, og del for å finne Rf.' },
   ];
 }

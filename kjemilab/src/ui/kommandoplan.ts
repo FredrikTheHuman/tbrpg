@@ -127,7 +127,7 @@ export function fortynn(rest: string, k: TolkKontekst): Kommando {
 
 /** Varmekilden glasset står på eller over. */
 function varmekilde(o: LabObject, k: TolkKontekst): LabObject | null {
-  const p = o.parent && k.objekter.find((x) => x.id === o.parent!.id); if (!p) return null;
+  let p = o.parent && k.objekter.find((x) => x.id === o.parent!.id); if (p?.type === 'leirtrekant') p = p.parent && k.objekter.find((x) => x.id === p!.parent!.id); if (!p) return null;
   return har(p, 'varmekilde', k) ? p : barn(p.id, k).find((x) => har(x, 'varmekilde', k)) ?? null;
 }
 const IKKE_VARME = /^(?:byrette|malekolbe|malesylinder|u-ror|reagensflaske|sproyteflaske|gassproyte|skilletrakt|kyvette|kalorimeter)$/;
@@ -155,6 +155,13 @@ export function varm(rest: string, k: TolkKontekst, kok = false): Kommando {
   const holder = o.parent && k.objekter.find((x) => x.id === o!.parent!.id);
   if (holder && (har(holder, 'klemme', k) || holder.type === 'trefot')) { const b = finnEllerTa('bunsenbrenner', 'bunsenbrenner', k, H, (x) => !x.parent); H.push({ a: 'plasser', id: b.id, i: holder.id }); if (!b.state.tent) H.push({ a: 'tenn', id: b.id }); return gjor(`Sett bunsenbrenneren under ${n} og tenn den`, H); }
   if (o.type === 'rundkolbe') return ukjent('En rundkolbe må henge i en klemme. Skriv «klemme», så «sett rundkolben i klemma» og «varm opp rundkolben».');
+  // En digel skal gløde i flammen: trefot, leirtrekant og brenner med blå flamme
+  if (o.type === 'digel') {
+    const iTrekant = holder?.type === 'leirtrekant' ? holder : undefined, fot = (iTrekant?.parent && k.objekter.find((x) => x.id === iTrekant.parent!.id)) || finnEllerTa('trefot', 'trefot', k, H, (x) => !barn(x.id, k).some((b) => b.mix));
+    const tr = iTrekant ?? barn(fot.id, k).find((x) => x.type === 'leirtrekant') ?? finnEllerTa('leirtrekant', 'leirtrekant', k, H, (x) => !x.parent); if (tr.parent?.id !== fot.id) H.push({ a: 'plasser', id: tr.id, i: fot.id }); if (!iTrekant) H.push({ a: 'plasser', id: o.id, i: tr.id });
+    const b = barn(fot.id, k).find((x) => x.type === 'bunsenbrenner') ?? finnEllerTa('bunsenbrenner', 'bunsenbrenner', k, H, (x) => !x.parent); if (b.parent?.id !== fot.id) H.push({ a: 'plasser', id: b.id, i: fot.id });
+    if (!b.state.tent) H.push({ a: 'tenn', id: b.id }); H.push({ a: 'sett', id: b.id, felt: 'luft', verdi: 1 }); return gjor(`Sett ${n} i en leirtrekant på trefoten og varm med blå flamme`, H);
+  }
   // Trefoten med brenner brukes når den alt er rigget og ledig, ellers varmeplata
   const fot = k.objekter.find((x) => x.type === 'trefot' && barn(x.id, k).some((b) => har(b, 'varmekilde', k)) && !barn(x.id, k).some((b) => b.mix));
   if (fot) { const b = barn(fot.id, k).find((x) => har(x, 'varmekilde', k))!; H.push({ a: 'plasser', id: o.id, i: fot.id }); if (!b.state.tent) H.push({ a: 'tenn', id: b.id }); return gjor(`Sett ${n} på trefoten og tenn ${iSetning(b, k)}`, H); }

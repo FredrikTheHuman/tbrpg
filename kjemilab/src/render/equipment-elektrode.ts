@@ -1,5 +1,6 @@
 /** Elektroder: form og metall etter tilstanden, utfelling og gassperler på den delen som står i væsken, og bøyen over glasskanten. */
 import { BufferAttribute, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Quaternion, SphereGeometry, Vector3, type BufferGeometry, type IUniform, type Mesh, type MeshStandardMaterial } from 'three';
+import { kroklengde } from '../lab/catalog.ts';
 import { utstyrsglass } from './equipment-glass.ts';
 import { klem, mot, slump, tall, type Oppforsel } from './equipment-hjelp.ts';
 import { erMesh, koble } from './equipment-material.ts';
@@ -13,8 +14,8 @@ export const METALL: Record<string, [[number, number, number], number, number]> 
 };
 /** Nyutfelt metall er mørkere og mattere enn blankt. */
 const BELEGG: Record<string, [number, number, number]> = { Cu: [0.42, 0.13, 0.065], Ag: [0.52, 0.52, 0.50], Zn: [0.17, 0.18, 0.19], Pb: [0.13, 0.14, 0.16], Ni: [0.30, 0.28, 0.25], Fe: [0.14, 0.13, 0.12], AlO: [0.60, 0.60, 0.58] };
-/** Modellen er 120 mm, så det er plass til klemmer øverst, og labverdenen henter høyden fra den (MODELL_INFO). I krok er elektroden 100 mm. */
-const L = 0.12, KROKLENGDE = 0.1, SINKLAG = 6.9e-3, BOY = 0.004, NED = 0.012;
+/** Modellen er 120 mm, så det er plass til klemmer øverst, og labverdenen henter høyden fra den (MODELL_INFO). I krok er elektroden kortere, se `kroklengde`. */
+const L = 0.12, SINKLAG = 6.9e-3, BOY = 0.004, NED = 0.012;
 type Form = 'strimmel' | 'plate' | 'stang' | 'folie' | 'spiker' | 'blyant' | 'trad';
 const FORMER: Form[] = ['strimmel', 'plate', 'stang', 'folie', 'spiker', 'blyant', 'trad'];
 /** Kan bøyes over kanten, halv bredde og halv tykkelse (eller radius), m. */
@@ -101,14 +102,14 @@ export const elektrode: Oppforsel = (r) => {
     // På sink felles metallet ut som en mørk svamp.
     const svamp = x === 'Zn' && n !== 'Zn' && !jern ? 0.42 : 1; b.uBeleggF.value.setRGB(F[0] * svamp, F[1] * svamp, F[2] * svamp);
     b.uBeleggM.value = jern ? 0.6 : 0; b.uBelegg.value = jern ? klem(bort * 1.25) : klem(Math.sqrt(sum / 2e-4)); b.uVekst.value = jern ? 0 : 0.00045 * klem(sum / 6e-3);
-    const krok = !!s.krok || st === 'krok', sk = krok ? KROKLENGDE / L : 1; h = mot(h, tall(s.dybde, 0.05), dt, 0.3); b.uBeleggH.value = h / sk;
-    for (const q of FORMER) { const d = r.del(q); if (d) d.scale.y = sk; } if (fot) { fot.visible = krok; fot.scale.y = 0.42; fot.position.y = KROKLENGDE - L * 0.42; }
+    const krok = !!s.krok || st === 'krok', Lk = kroklengde({ storrelse: st }), sk = krok ? Lk / L : 1; h = mot(h, tall(s.dybde, 0.05), dt, 0.3); b.uBeleggH.value = h / sk;
+    for (const q of FORMER) { const d = r.del(q); if (d) d.scale.y = sk; } if (fot) { fot.visible = krok; fot.scale.y = 0.42; fot.position.y = Lk - L * 0.42; }
     // Hengt over kanten: det som kan bøyes, bøyes. Stive stenger lener seg mot kanten.
     const kant = krok ? null : k.kant, ms: Mesh[] = []; r.del(f)?.traverse((o) => { if (erMesh(o)) ms.push(o); }); boyd.sett(ms, M.boyes ? kant : null); indre.rotation.z = kant && !M.boyes ? -Math.atan(Math.max(0, kant.x - M.t - 0.001) / Math.max(0.02, kant.y)) : 0;
     if (klemme && K0) { if (kant && M.boyes) klemme.position.set(kant.x, kant.y + 0.002, 0); else klemme.position.copy(K0).applyQuaternion(indre.quaternion); }
-    const hengt = !!(kant && M.boyes), topp = hengt ? kant!.y - BOY : krok ? KROKLENGDE : L, sb = klem(b.uBelegg.value * 1.3) * 0.8;
+    const hengt = !!(kant && M.boyes), topp = hengt ? kant!.y - BOY : krok ? Lk : L, sb = klem(b.uBelegg.value * 1.3) * 0.8;
     stykke.a.set(0, 0, 0).applyQuaternion(indre.quaternion); stykke.b.set(0, topp, 0).applyQuaternion(indre.quaternion); stykke.ra = stykke.rb = M.b || M.t; stykke.flat = M.b ? Math.max(M.t, 0.0003) : 0; if (hengt) stykke.bredde!.set(0, 0, 1); else stykke.bredde!.set(1, 0, 0);
     stykke.farge = [0, 1, 2].map((i) => c[i] + ([b.uBeleggF.value.r, b.uBeleggF.value.g, b.uBeleggF.value.b][i] - c[i]) * sb) as [number, number, number]; stykke.slag = me > 0.5 && sb < 0.5 ? Slag.metall : Slag.matt;
-    const g = s.gass as { mLs?: number } | null | undefined; perler.oppdater(tall(g?.mLs), { ...M, dreid: !!(kant && M.boyes) }, 0.0005, f === 'folie' ? Math.min(h, 0.026) : Math.min(h, krok ? 0.084 : L), dt);
+    const g = s.gass as { mLs?: number } | null | undefined; perler.oppdater(tall(g?.mLs), { ...M, dreid: !!(kant && M.boyes) }, 0.0005, f === 'folie' ? Math.min(h, 0.026) : Math.min(h, krok ? Lk - 0.016 : L), dt);
   };
 };

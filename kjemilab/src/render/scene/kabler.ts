@@ -2,6 +2,7 @@
 import { CurvePath, Group, LineCurve3, Mesh, Object3D, QuadraticBezierCurve3, Vector3 } from 'three';
 
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
+import { kroklengde } from '../../lab/catalog.ts';
 import { kontaktAv, kontakter, krokbane, KONTAKTNAVN } from '../../lab/strom-geometri.ts';
 import type { LabObject, Tube } from '../../lab/types.ts';
 import { Bobler, Profil } from '../effects/index.ts';
@@ -98,7 +99,7 @@ export class Kabler {
   /** Staven på bøyd ledning når den ligger på benken eller holdes: ledningen følger staven i planet den ligger i. */
   private losKrok(t: Ting, k: { k: Krok; nokkel: string; linje: Stykke[] } | undefined) {
     t.object.updateWorldMatrix(true, false);
-    const pkt = [[0.094, 0], [0.105, 0], [0.109, 0.022], [0.098, 0.03], [-0.02, 0.032], [-0.028, 0.038], [-0.018, 0.045]].map(([y, z]) => t.object.localToWorld(new Vector3(0, y, z))), n = `løs${pkt[0].toArray().concat(pkt[5].toArray()).map((x) => x.toFixed(4)).join()}`; if (k?.nokkel === n) return;
+    const L = kroklengde(t.o), pkt = [[L - 0.006, 0], [L + 0.005, 0], [L + 0.009, 0.022], [L - 0.002, 0.03], [-0.05, 0.032], [-0.058, 0.038], [-0.048, 0.045]].map(([y, z]) => t.object.localToWorld(new Vector3(0, y, z))), n = `løs${pkt[0].toArray().concat(pkt[5].toArray()).map((x) => x.toFixed(4)).join()}`; if (k?.nokkel === n) return;
     if (!k) { k = { k: makeKrok(pkt, this.pol(t.id) === '+' ? FARGE.rod : FARGE.svart), nokkel: n, linje: [] }; this.gruppe.add(k.k.object); this.kroker.set(t.id, k); } else { k.k.update(pkt); k.nokkel = n; k.linje = []; }
   }
   /** Bøylene som går ned i glassene, i verdensmeter. */

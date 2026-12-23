@@ -5,6 +5,7 @@ import { hexToLinear, LAMBDA, sigmaRGB } from './spectra.ts';
 import { stoffFarge } from './tekst.ts';
 import { spredeflate } from './synlig.ts';
 import { psatVann, Rbar, M_LUFT } from './gases.ts';
+import { fargefelt } from './korrosjon.ts';
 
 /** Dekadisk absorbans per cm for en av væskefasene. */
 export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
@@ -141,7 +142,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   }
 
   return {
-    T: s.T - 273.15, lag, faste, gass,
+    T: s.T - 273.15, lag, faste, gass, felt: Vp > 1e-6 ? fargefelt(m, sett) : [],
     bobler: { rate: vaatt ? rt.bobler : 0, kilde: rt.bobleKilde, mm: rt.bobleMm },
     skum: { mL: rt.skum < 0.05 ? 0 : rt.skum, farge: rt.skumFarge },
     roeyk, flamme: rt.flamme ? { ...rt.flamme } : null, gnister: rt.gnister, lysglimt: rt.glimt ? { ...rt.glimt } : null,

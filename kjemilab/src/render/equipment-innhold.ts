@@ -82,13 +82,14 @@ export class Kromatogram {
   }
   /** uv: kortbølget UV-lys på en plate med fluorescerende sjikt. Den lyser grønt, og stoffer som tar opp lyset, står igjen som mørke flekker. */
   tegn(s: Tilstand, uv = 0): void {
-    const F = (s.flekker ?? []) as Flekk[], front = Number(s.front ?? 0), n = front.toFixed(2) + (uv > 0.02) + JSON.stringify(F); if (this.mat.emissiveMap) this.mat.emissiveIntensity = uv * 1.1; if (n === this.nokkel) return; this.nokkel = n;
+    const F = (s.flekker ?? []) as Flekk[], front = Number(s.front ?? 0), merke = Number(s.frontmerke ?? 0), linje = !!s.linje || F.length > 0, n = front.toFixed(2) + merke.toFixed(2) + linje + (uv > 0.02) + JSON.stringify(F); if (this.mat.emissiveMap) this.mat.emissiveIntensity = uv * 1.1; if (n === this.nokkel) return; this.nokkel = n;
     const { c, b, h, S } = this, Y = (cm: number) => (h - cm * 10) * S, tilfeldig = (i: number) => tilf(i); c.save(); c.globalCompositeOperation = 'source-over'; const lyser = !!this.fluor && uv > 0.02; c.fillStyle = lyser ? this.fluor! : this.grunn; c.fillRect(0, 0, b * S, h * S);
     c.globalAlpha = 0.05; for (let i = 0; i < 900; i++) { c.strokeStyle = i % 2 ? '#8f8878' : '#ffffff'; c.lineWidth = 0.6; const x = tilfeldig(i) * b * S, y = tilfeldig(i + 9e3) * h * S, a = tilfeldig(i + 2e4) * 6.3, l = 8 + tilfeldig(i + 3e4) * 16; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } c.globalAlpha = 1;
     if (front > 0.02) { // vått papir er mørkere, med en svakt buet front
       c.beginPath(); c.moveTo(0, h * S); for (let i = 0; i <= 24; i++) { const t = i / 24; c.lineTo(t * b * S, Y(front) + (Math.pow(2 * t - 1, 2) * -0.5 + 0.18 * Math.sin(i * 1.9)) * S); } c.lineTo(b * S, h * S); c.closePath(); c.fillStyle = 'rgba(122,116,100,0.2)'; c.fill(); c.strokeStyle = 'rgba(90,84,70,0.16)'; c.lineWidth = 0.5 * S; c.stroke();
     }
-    c.strokeStyle = 'rgba(70,70,74,0.7)'; c.lineWidth = 0.22 * S; c.beginPath(); c.moveTo(1.5 * S, Y(1.5)); c.lineTo((b - 1.5) * S, Y(1.5) + 0.1 * S); c.stroke();
+    // Blyantstrekene: startlinja når den er tegnet eller noe er satt på arket, og merket der fronten stoppet
+    c.strokeStyle = 'rgba(70,70,74,0.7)'; c.lineWidth = 0.22 * S; const strek = (cm: number) => { c.beginPath(); c.moveTo(1.5 * S, Y(cm)); c.lineTo((b - 1.5) * S, Y(cm) + 0.1 * S); c.stroke(); }; if (linje) strek(1.5); if (merke > 0.02) strek(merke);
     c.globalCompositeOperation = 'multiply';
     F.forEach((f) => {
       const x = (f.x !== undefined ? (Math.abs(f.x) <= 1 ? f.x * b : f.x * 10) : b / 2) * S, y = Y(f.y ?? 1.5), gaatt = Math.max(0, (f.y ?? 1.5) - 1.5), R = ((f.bredde ?? 3.2) / 2 + gaatt * 0.22) * S, a = lyser && f.uv ? 0.85 : Math.min(1, (f.mengde ?? 1) * (1 - gaatt * 0.035)), k = lyser ? new Color(f.uv ? '#1b0f3a' : '#22303a') : typeof f.farge === 'string' ? new Color(f.farge) : new Color().setRGB(...((f.farge ?? [0.05, 0.05, 0.05]) as [number, number, number])), q = k.getStyle().match(/\d+/g)!.join(',');

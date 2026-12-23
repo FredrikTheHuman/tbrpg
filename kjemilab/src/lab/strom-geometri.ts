@@ -1,7 +1,7 @@
 /** Hvor kontakter og elektroder er i rommet: kontaktpunkter, nedsenket flate, klemmer som senkes, og røret over en elektrode. */
 import type { Mixture } from '../chem/mixture.ts';
 import { ANCHOR_DIRS } from './anchors.ts';
-import { anker, elektrodeBredde, elektrodeOmkrets, hoydeAv, klemmeRotY, krokX, KROK, profilAv, randvolum, rRand, utstyr } from './catalog.ts';
+import { anker, elektrodeBredde, elektrodeOmkrets, hoydeAv, klemmeRotY, krokX, KROK, kroklengde, profilAv, randvolum, rRand, utstyr } from './catalog.ts';
 import { add, klem, rot, sub } from './geom.ts';
 import { heightAt, profileRadius } from './profiles.ts';
 import type { LabObject, ObjId, Tube, Vec3 } from './types.ts';
@@ -85,7 +85,7 @@ export function nedsenket(w: World, e: LabObject): Nedsenket | null {
   if (f.type === 'frukt') return f.mix && f.mix.volume > 1 && e.parent!.slot === 'i' ? { v: f as Beholder, dyp: 3, torr: 0, A: omk * 3, arm: 0, trang: 1 } : null;
   if (e.state.krok) { // foten er isolert, resten av stanga peker opp
     if (!f.mix) return null;
-    const ror = rorOver(w, e), L = KROK.lengde * 100, bunn = (KROK.apning - KROK.fot) * 100; // bart fra åpningen på røret
+    const ror = rorOver(w, e), L = kroklengde(e) * 100, bunn = (KROK.apning - KROK.fot) * 100; // bart fra åpningen på røret
     if (ror) {
       const h = omvendtSoyle(ror) * 100, dyp = klem(h, 0, L - bunn), p = profilAv(ror)!, r = p.inner[Math.max(0, p.inner.length - 3)][0];
       return { v: ror, ror, dyp, torr: L - bunn - dyp, A: omk * dyp, arm: 0, trang: Math.max(0.15, Math.PI * r * r - omk * omk * 0.05) };

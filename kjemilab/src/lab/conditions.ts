@@ -80,6 +80,7 @@ export function oppfylt(w: World, c: Cond, v: TestValg = {}): boolean {
         return fargeOk(c, beskriv(hexToLinear(o.state.farge)));
       }
       const cm = w.lysvei(o), vis = v.mix?.[c.obj] ? m.visual(cm, w.miljo(c.obj)) : w.visuell(c.obj);
+      if (c.ved) { const l = vis.lag.find((x) => x.fase === 'polar'), q = vis.felt?.find((x) => x.del === c.ved); return !!l && !!q && fargeOk(c, beskriv(lagfarge({ ...l, sigma: l.sigma.map((s, i) => s + q.sigma[i]) as RGB }, cm))); }
       return fargeOk(c, sett(vis, cm, c.lag));
     }
     case 'hendelse': return w.hendelser.has(c.obj ? `${c.obj}|${c.id}` : c.id);

@@ -79,7 +79,7 @@ function form(f: Form, sub: string, vol: number, fro: number): { g: BufferGeomet
   }
 }
 
-interface Gruppe { uro?: number; nokkel: string; mesh: InstancedMesh<BufferGeometry, MeshPhysicalMaterial>; u: { uBel: IUniform<Color>; uBelM: IUniform<number>; uDek: IUniform<number>; uVatY: IUniform<number> }; gram0: number; M: Matrix4[]; s: number; flyter: boolean; ligger: number; tykk: number; /** Høyden (cm) bitene rekker opp til, lokalt. */ topp: number; }
+interface Gruppe { uro?: number; nokkel: string; mesh: InstancedMesh<BufferGeometry, MeshPhysicalMaterial>; u: { uBel: IUniform<Color>; uBelM: IUniform<number>; uDek: IUniform<number>; uVatY: IUniform<number>; uEnder: IUniform<number> }; gram0: number; M: Matrix4[]; s: number; flyter: boolean; ligger: number; tykk: number; /** Høyden (cm) bitene rekker opp til, lokalt. */ topp: number; }
 
 export class FasteStoffer {
   readonly group = new Group();
@@ -116,11 +116,19 @@ export class FasteStoffer {
       }
       const mt = e.mesh.material; mt.color.setRGB(...f.farge);
       const b = f.belegg; e.u.uDek.value = b?.dekning ?? 0; if (vaatY !== null) e.u.uVatY.value = vaatY; // helles væsken av, blir belegget der det var
-       if (b) { e.u.uBel.value.setRGB(...b.farge); e.u.uBelM.value = b.metallisk ? 1 : 0; }
+       if (b) { e.u.uBel.value.setRGB(...b.farge); e.u.uBelM.value = b.metallisk ? 1 : 0; e.u.uEnder.value = f.form === 'spiker' && f.sub === 'Fe' && !b.metallisk ? 1 : 0; } // jernet er anode der spikeren er kuttet og hamret
       if (f.glod && f.glod > 750) { const c = sortlegeme(f.glod), k = Math.min(14, 0.05 * Math.exp((f.glod - 800) / 190)); mt.emissive.setRGB(...c); mt.emissiveIntensity = k; } else mt.emissiveIntensity = 0;
       if (f.smeltet) mt.roughness = 0.08;
     });
     for (const [k, e] of this.g) if (!sett.has(k)) this.fjern(e);
+  }
+  /** Tre punkter langs midten av det første stykket av stoffet (lokale cm), der fargen fra katoden samler seg. */
+  langs(sub: string): Vector3[] {
+    for (const e of this.g.values()) if (e.nokkel.startsWith(sub + '|')) {
+      const g = e.mesh.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      const L = g.boundingBox!.max.x; return [-0.42, 0, 0.42].map((t) => new Vector3(t * L, 0, 0).applyMatrix4(e.M[0]).multiplyScalar(100));
+    }
+    return [];
   }
   private fjern(e: Gruppe) { this.group.remove(e.mesh); e.mesh.geometry.dispose(); e.mesh.material.dispose(); e.mesh.dispose(); this.g.delete(e.nokkel); }
 
@@ -160,13 +168,13 @@ export class FasteStoffer {
     const m = new MeshPhysicalMaterial({
       color: new Color().setRGB(...f.farge), metalness: metall ? 1 : 0, roughness: metall ? (f.form === 'stang' || f.form === 'spiker' ? 0.34 : 0.42) : kryst ? 0.1 : 0.75, flatShading: kryst, ior: kryst ? 1.6 : 1.5, clearcoat: kryst ? 0.6 : 0, clearcoatRoughness: 0.05, specularIntensity: kryst ? 1 : 0.5, side: f.form === 'spon' ? 2 : 0,
     });
-    const u = { uBel: { value: new Color() }, uBelM: { value: 0 }, uDek: { value: 0 }, uVatY: { value: 1e3 } }, stoy = fxUniforms().uStoy;
+    const u = { uBel: { value: new Color() }, uBelM: { value: 0 }, uDek: { value: 0 }, uVatY: { value: 1e3 }, uEnder: { value: 0 } }, stoy = fxUniforms().uStoy;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u, { uStoyF: stoy });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys, vHoy;').replace('#include <project_vertex>', '#include <project_vertex>\nvHoy=(modelMatrix*instanceMatrix*vec4(transformed,1.)).y;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFast=position+vec3(float(gl_InstanceID)*.37); vLys=fract(sin(float(gl_InstanceID)*12.9898)*43758.5453);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys, vHoy; uniform float uVatY; uniform highp sampler3D uStoyF; uniform vec3 uBel; uniform float uBelM,uDek; float gBel;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys, vHoy, vEnde;').replace('#include <project_vertex>', '#include <project_vertex>\nvHoy=(modelMatrix*instanceMatrix*vec4(transformed,1.)).y;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEnde=smoothstep(1.3,2.3,abs(position.x)); vFast=position+vec3(float(gl_InstanceID)*.37); vLys=fract(sin(float(gl_InstanceID)*12.9898)*43758.5453);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFast; varying float vLys, vHoy, vEnde; uniform float uVatY,uEnder; uniform highp sampler3D uStoyF; uniform vec3 uBel; uniform float uBelM,uDek; float gBel;')
         .replace('#include <color_fragment>', `#include <color_fragment>
-          { vec4 s=texture(uStoyF,vFast*.55), s2=texture(uStoyF,vFast*2.3); float n=.6*s.x+.4*s2.y; float g0=mix(.76,.2,uDek); gBel=uDek<=0.?0.:smoothstep(g0-.06,g0+.06,n)*smoothstep(.0006,-.0004,vHoy-uVatY+(s2.z-.5)*.0016); /* bare der metallet er i løsningen */
+          { vec4 s=texture(uStoyF,vFast*.55), s2=texture(uStoyF,vFast*2.3); float n=.6*s.x+.4*s2.y+uEnder*(.32*vEnde-.12); float g0=mix(.76,.2,uDek); gBel=uDek<=0.?0.:smoothstep(g0-.06,g0+.06,n)*smoothstep(.0006,-.0004,vHoy-uVatY+(s2.z-.5)*.0016); /* bare der metallet er i løsningen */
             diffuseColor.rgb*=.84+.32*s2.x; ${kryst ? '{ float f=vLys*.9+.5*s.x; diffuseColor.rgb=mix(diffuseColor.rgb*.45,mix(diffuseColor.rgb,sqrt(diffuseColor.rgb),.45),f); }' : 'diffuseColor.rgb*=.85+.3*vLys;'} diffuseColor.rgb=mix(diffuseColor.rgb,uBel*(.7+.6*s2.y),gBel); }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.72,gBel);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,uBelM,gBel);');

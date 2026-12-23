@@ -179,7 +179,7 @@ Usikkerhet: to veiinger på ±0,01 g gir ±0,014 g, altså ±1,2 %. Med en vekt 
 4. Tilsett 2–5 mL om gangen til 25 mL, og noter pH hver gang. → pH synker fort først, så sakte rundt 9,5. Fargen er gul hele veien.
 5. Tilsett 0,1–0,2 mL om gangen fra 27 til 29 mL. → pH stuper fra ca. 8 til under 4. Løsningen skifter fra gul til **rød** ved 28,1 mL.
 6. Fortsett med 5 mL om gangen til 40 mL. → pH flater ut mot 2.
-7. Titrer en ny prøve i en erlenmeyerkolbe med **fenolftalein**. → Starter rødfiolett, blekner gradvis fra ca. 20 mL og er fargeløs ved ca. 27,1 mL, 1 mL for tidlig.
+7. Titrer en ny prøve i en erlenmeyerkolbe med **fenolftalein**. → Starter rødfiolett, blekner gradvis fra ca. 20 mL og er fargeløs ved ca. 26,7 mL, drøyt 1 mL for tidlig.
 8. Titrer en siste prøve med metylrødt. → Skarpt omslag på én til to dråper ved 28,1 mL.
 
 **Ligninger.** `NH₃(aq) + H₂O(l) ⇌ NH₄⁺(aq) + OH⁻(aq)` ; `NH₃(aq) + H₃O⁺(aq) → NH₄⁺(aq) + H₂O(l)` ; `NH₄⁺(aq) + H₂O(l) ⇌ NH₃(aq) + H₃O⁺(aq)`
@@ -199,12 +199,12 @@ I simulatoren kommer spranget 0,1 mL tidligere. Et åpent glass med omrøring ta
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | pH | 11,14 | 10,10 | 9,71 | 9,46 | 9,05 | 8,51 | 7,91 | 7,34 | 6,09 | 3,72 | 3,53 | 3,39 | 3,29 | 3,08 | 2,63 | 2,16 | 1,95 |
 
-Eleven regner derfor med den raske titreringen med metylrødt: 28,30 − 0,25 = **28,05 mL**. Det gir 5,61 mol/L og **10,0 %**. Fenolftalein gir 27,10 mL og 9,6 %.
+Eleven regner derfor med den raske titreringen med metylrødt: 28,30 − 0,25 = **28,05 mL**. Det gir 5,61 mol/L og **10,0 %**. Fenolftalein (0,5 %) gir 26,70 mL og 9,5 %.
 
 **Regneeksempel.** Ekvivalenspunkt 28,1 mL. n(NH₃) = n(HCl) = 0,0281 L · 0,100 mol/L = 2,81·10⁻³ mol. c = 2,81·10⁻³ mol / 0,02500 L = 0,1124 mol/L i den fortynnede løsningen. I flaska: 0,1124 · 500/10,00 = **5,62 mol/L**.
 Det er 5,62 · 17,03 = 95,7 g/L. Med tetthet 0,958 g/mL blir det 95,7/958 = **10,0 %**.
 pH ved ekvivalenspunktet: c(NH₄⁺) = 2,81 mmol / 78,1 mL = 0,0360 M. [H₃O⁺] = √(0,0360 · 10⁻⁹·²⁵) = 4,5·10⁻⁶, så pH = **5,35**.
-Med fenolftalein (27,1 mL) blir svaret 9,6 %, **3,6 % for lavt**.
+Med fenolftalein (26,7 mL) blir svaret 9,5 %, **nesten 5 % for lavt**.
 
 **HMS.** Husholdningssalmiakk er etsende og irriterer luftveiene. Bruk avtrekk, hansker og vernebriller ved fortynningen. Den fortynnede løsningen er lite farlig. **Bland aldri salmiakk med klorin**, for det gir giftige kloraminer. Saltsyre 0,1 M er svakt irriterende. **Avfall.** Vasken med mye vann.
 
@@ -215,7 +215,7 @@ Med fenolftalein (27,1 mL) blir svaret 9,6 %, **3,6 % for lavt**.
 **Sjekk.** Start-pH 11,0–11,2 · pH ved 14,0 mL er 9,25 ± 0,05 ved 25 °C og 9,45 ± 0,1 ved 20 °C · ekvivalenspunkt 28,1 ± 0,15 mL i den raske titreringen, og kurven brattest ved 27,5–28,2 mL · pH faller minst 3 enheter mellom 27,5 og 28,2 mL · pH ved 40 mL er 1,9 ± 0,1 · metylrødt: kulør 45–55 (gul) til 27,5 mL, og 340–360 (rød) fra 28,2 mL, metning > 0,7 · fenolftalein: kulør 310–335 fra start, metning > 0,8 til 15 mL og < 0,05 ved 27,1 ± 0,3 mL · lukt av ammoniakk ved start.
 
 **Motorbehov.**
-- *Virker i dag:* alt. Hele kurven over er kjørt i labverdenen med byrette og begerglass. `titrer` til metylrødt stopper på **28,10 mL**, bromtymolblått 27,95 mL, metyloransje 28,20 mL, bromkresolgrønt 28,10 mL og fenolftalein **27,10 mL**.
+- *Virker i dag:* alt. Hele kurven over er kjørt i labverdenen med byrette og begerglass. `titrer` til metylrødt stopper på **28,10 mL**, bromtymolblått 27,95 mL, metyloransje 28,20 mL, bromkresolgrønt 28,10 mL og fenolftalein **26,70 mL**.
 - `node tools/kjemi/lek.ts --kort --tid 5 "20 mL 0,1125 M ammoniakk" "3 dråper metylrødt" "22,4 mL 0,1 M saltsyre"` gir pH 7,08 og gul farge rett før spranget (ekvivalens ved 22,5 mL).
 - *Til skriptet:* `10 mL salmiakk` tolkes riktig og inneholder 95,8 g/L NH₃. Vilkår for omslaget: `hue: [330, 42], metningMin: 0.2`.
 

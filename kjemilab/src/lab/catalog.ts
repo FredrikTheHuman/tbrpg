@@ -61,6 +61,8 @@ const omY = (b: LabObject | undefined, v: Vec3): Vec3 => rot(qY(b?.rotY ?? 0), v
 
 /** Elektrode i isolert, bøyd holder: foten 6 mm over bunnen, spissen opp, og åpningen på røret over den 2 cm over bunnen. Meter. */
 export const KROK = { fot: 0.006, apning: 0.02, lengde: 0.1 };
+/** Karbonstaven som er støpt fast på ledningen, er kort nok til å stå under vann i et begerglass. */
+export const kroklengde = (e: Pick<LabObject, 'storrelse'>): number => (e.storrelse === 'krok' ? 0.055 : KROK.lengde);
 /** Avstanden fra midten av glasset til en elektrode som står i krok, med plass til røret over den. */
 export function krokX(kar: LabObject, e: LabObject): number {
   const p = profilAv(kar); if (!p) return 0;
@@ -85,7 +87,7 @@ function nedi(o: LabObject, b?: LabObject): Vec3 {
   if (!p || !b) return [0, y0, 0];
   const t = utstyr(b.type).tags, rb = rYtre(b);
   if (t.includes('magnet')) return [0, y0, 0];
-  if (b.state.krok) return origo(b, omY(b, [krokX(o, b), y0 + KROK.fot, 0]), [0, KROK.lengde, 0], Math.PI);
+  if (b.state.krok) return origo(b, omY(b, [krokX(o, b), y0 + KROK.fot, 0]), [0, kroklengde(b), 0], Math.PI);
   if (t.includes('elektrode')) return origo(b, omY(b, [Math.min(rRand(p), rBunn(p)) * 0.62, y0 + 0.008, 0]), festepunkt(b), 0);
   if (t.includes('flatbunn')) return b.state._nr > 0 ? omY(b, [Math.max(0, rBunn(p) - rb), y0, 0]) : [0, y0, 0];
   if (t.includes('papir') || t.includes('plante')) return [0, y0 + 0.002, 0];
@@ -548,7 +550,7 @@ export const CATALOG: EquipmentDef[] = [
     state: { H2mL: 0, O2mL: 0 } },
 
   // ---- gass
-  { id: 'gummipropp', navn: 'Gummipropp med glassrør', synonymer: ['propp', 'gassrør', 'stopper', 'avledningsrør'], kategori: GA, tags: ['propp'], modell: 'gummipropp',
+  { id: 'gummipropp', navn: 'Gummipropp med glassrør', synonymer: ['propp', 'propp med glassrør', 'propp med hull', 'propp med slange', 'gassrør', 'stopper', 'avledningsrør'], kategori: GA, tags: ['propp'], modell: 'gummipropp',
     beskrivelse: 'Tetter kolber og reagensrør. Gassen ledes ut gjennom røret og videre i en slange. Uten slange er røret lukket med en klype.', radius: 0.02, hoyde: 0.08, masse: 14, slots: [], state: { apen: false },
     kontroller: [{ type: 'bryter', felt: 'apen', navn: 'Åpent rør' }] },
 
@@ -557,7 +559,7 @@ export const CATALOG: EquipmentDef[] = [
   { id: 'glasstav', navn: 'Glasstav', synonymer: ['rørepinne', 'glass rod', 'rørestav'], kategori: VK, tags: ['verktøy'], modell: 'glasstav', beskrivelse: 'Til å røre med og til å lede væsken når du heller.', radius: 0.01, hoyde: 0.2, masse: 14, slots: [] },
   { id: 'pinsett', navn: 'Pinsett', synonymer: ['tweezers', 'pinsett'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'pinsett', modeller: { lang: 'pinsett_lang' }, storrelser: [{ id: 'kort', navn: 'Spiss, 13 cm' }, { id: 'lang', navn: 'Lang, 25 cm' }], beskrivelse: 'Til å gripe faste biter, for eksempel natrium, sinkbiter eller lodd, og ta dem ut igjen av glasset. Den lange når ned i reagensrør og kolber.', kapasitet: 2, radius: 0.015, hoyde: 0.13, masse: 16, slots: [] },
   { id: 'digeltang', navn: 'Digeltang', synonymer: ['tang', 'crucible tongs'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'digeltang', beskrivelse: 'Lang tang til varme digler og til å holde magnesiumbånd i flammen.', kapasitet: 4, radius: 0.02, hoyde: 0.22, masse: 110, slots: [] },
-  { id: 'drapeteller', navn: 'Dråpeteller', synonymer: ['pasteurpipette', 'dråpepipette', 'dropper'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'drapeteller', beskrivelse: 'Plastpipette som gir dråper på ca. 0,05 mL.', kapasitet: 3, radius: 0.01, hoyde: 0.15, masse: 2, slots: [] },
+  { id: 'drapeteller', navn: 'Dråpeteller', synonymer: ['pasteurpipette', 'dråpepipette', 'engangspipette', 'dropper'], kategori: VK, tags: ['verktøy', 'holder'], modell: 'drapeteller', beskrivelse: 'Plastpipette som gir dråper på ca. 0,05 mL.', kapasitet: 3, radius: 0.01, hoyde: 0.15, masse: 2, slots: [] },
   { id: 'pipette', navn: 'Helpipette med pipettefyller', synonymer: ['pipette', 'fullpipette', 'målepipette', 'volumetric pipette'], kategori: M, tags: ['verktøy', 'holder'], modell: 'pipette', modeller: { 1: 'pipette_liten', 5: 'pipette_liten' }, beskrivelse: 'Overfører et bestemt volum med liten usikkerhet: ±0,03 mL med 25 mL, ±0,015 mL med 5 mL og ±0,01 mL med 1 mL.',
     storrelser: mL(1, 5, 10, 25), standard: '25', kapasitet: 25, radius: 0.015, hoyde: 0.42, masse: 60, slots: [] },
   { id: 'sproyteflaske', navn: 'Sprøyteflaske', synonymer: ['vannflaske', 'spruteflaske', 'wash bottle', 'destillert vann'], kategori: VK, tags: ['flaske', 'flatbunn'], modell: 'sproyteflaske', beskrivelse: 'Plastflaske med destillert vann til skylling, fortynning og til å fylle opp til merket.', kapasitet: 500, radius: 0.035, hoyde: 0.2, masse: 45, slots: [] },

@@ -168,8 +168,10 @@ export class VesselView {
     this.flate.y = (n ? this.nivaa[n - 1] / Math.max(0.3, opp.y) : yTopp) / 100; this.flate.r = R / 100;
 
     this.skyer.steg(dt, v.omroring, R, inner[0][1], this.vaeske.felt.aktiv ? (y) => this.vaeske.strom(y) : undefined);
-    const L = this.skyer.liste; u.uNP.value = L.length;
+    const L = this.skyer.liste; let np = L.length;
     L.forEach((q, i) => { u.uPl.value[i].set(q.p.x, q.p.y, q.p.z, q.r); u.uPlF.value[i].copy(q.sigma); });
+    for (const q of v.felt ?? []) for (const p of this.faste.langs(q.ved)) if (np < 6) { u.uPl.value[np].set(p.x, p.y, p.z, 0.6); u.uPlF.value[np++].set(...q.sigma); }
+    u.uNP.value = np;
 
     this.uro += ((this.vaeske.felt.aktiv || v.omroring > 0.02 || v.bobler.rate > 0.02 ? 1 : 0) - this.uro) * mykt(dt, 1.2); if (this.uro < 0.008) this.uro = 0;
     this.pulver(v.faste, dt, n > 0);
@@ -198,7 +200,9 @@ export class VesselView {
     const flat = f[0].form === 'bunnfall' || vaat, kuv = flat ? Math.min(0.12, d * 0.5) : Math.min(R * 0.55, d * 1.6 + 0.12);
     if (this.sediment.h < 0) this.sediment = { h: y, k: kuv };
     const a = mykt(dt, 0.4); this.sediment.h += (y - this.sediment.h) * a; this.sediment.k += (kuv - this.sediment.k) * a;
-    S.set(this.sediment.h, this.sediment.k, R, flat ? 0.02 : 0.045);
+    // Et bunnfall tynnere enn 30 µm dekker bare en del av bunnen: 0,6 mg/cm² dekker omtrent halvparten, og noen mikrogram synes ikke.
+    const bart = flat ? 0.014 * (1 - Math.min(1, V / (Math.PI * R * R) / 3e-3)) : 0;
+    S.set(Math.max(0, this.sediment.h - bart), this.sediment.k, R, flat ? 0.02 : 0.045);
     u.uSedA.value.set(...f[0].farge); u.uSedB.value.set(...(f[1] ?? f[0]).farge);
     u.uSedM.value.set(f[1] ? f[1].volum / V : 0, flat ? 0.022 : 0.032, vaat ? 1 : 0, Math.max(0, ((f[0].glod ?? 0) - 800) / 260));
   }

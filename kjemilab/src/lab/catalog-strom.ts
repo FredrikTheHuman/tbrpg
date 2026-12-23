@@ -26,7 +26,7 @@ export const ELEKTRODEFORM: Record<string, { navn: string; omkrets?: number; vol
   galvanisert: { navn: 'Galvanisert spiker', omkrets: 1.257, volum: 1.257, bredde: 0.002, sub: 'Fe' },
   blyant: { navn: 'Blyantstift, 2 mm', omkrets: 0.628, volum: 0.314, bredde: 0.001, sub: 'C' },
   trad: { navn: 'Tråd, 1 mm', omkrets: 0.314, volum: 0.0785, bredde: 0.0005 },
-  krok: { navn: 'Karbonstav på bøyd, isolert ledning', omkrets: 1.885, volum: 2.83, bredde: 0.003, sub: 'C' }, // peker opp fra bunnen av glasset
+  krok: { navn: 'Karbonstav på bøyd, isolert ledning', omkrets: 1.885, volum: 1.56, bredde: 0.003, sub: 'C' }, // peker opp fra bunnen av glasset
 };
 /** Sinklaget på en galvanisert spiker, mol: 50 µm · 12,6 cm² · 7,13 g/cm³ / 65,38 g/mol. */
 export const SINKLAG = 6.9e-3;

@@ -90,7 +90,7 @@ export function condTekst(c: Cond): string {
     case 'kons': return `[${c.ref}] i ${c.obj} ${c.op} ${n(c.v)}`;
     case 'mol': return `n(${c.ref}) i ${c.obj} ${c.op} ${n(c.v)} mol`;
     case 'volum': return `V(${c.obj}) ${c.op} ${n(c.mL)} mL`;
-    case 'farge': return `farge i ${c.obj}: ${[c.hue && `kulør ${c.hue.join('–')}`, c.metningMin !== undefined && `metning ≥ ${c.metningMin}`, c.metningMax !== undefined && `metning ≤ ${c.metningMax}`, c.lyshetMin !== undefined && `lyshet ≥ ${c.lyshetMin}`, c.lyshetMax !== undefined && `lyshet ≤ ${c.lyshetMax}`].filter(Boolean).join(', ')}`;
+    case 'farge': return `farge ${c.ved ? `ved ${c.ved}n ` : ''}i ${c.obj}: ${[c.hue && `kulør ${c.hue.join('–')}`, c.metningMin !== undefined && `metning ≥ ${c.metningMin}`, c.metningMax !== undefined && `metning ≤ ${c.metningMax}`, c.lyshetMin !== undefined && `lyshet ≥ ${c.lyshetMin}`, c.lyshetMax !== undefined && `lyshet ≤ ${c.lyshetMax}`].filter(Boolean).join(', ')}`;
     case 'hendelse': return `hendelsen «${c.id}»${c.obj ? ` i ${c.obj}` : ''}`;
     case 'fast': return `${c.sub}(s) i ${c.obj} ≥ ${n(c.minG ?? 1e-4)} g`;
     case 'maler': return `${c.obj} viser ${c.min !== undefined ? `≥ ${n(c.min, 4)}` : ''}${c.min !== undefined && c.max !== undefined ? ' og ' : ''}${c.max !== undefined ? `≤ ${n(c.max, 4)}` : ''}`;

@@ -16,6 +16,7 @@ import { hexToLinear, LAMBDA, transmittedRGB } from './spectra.ts';
 import { absorbans, spredning } from './visual.ts';
 import { denaturer } from './data/reactions/felles.ts';
 import { flate } from './mixture.ts';
+import { korroder, korrosjonssjikt } from './korrosjon.ts';
 import { adsorberes, erLosemiddel, fargestoffliste, utsaltet } from './utsalting.ts';
 import { forkort, tall } from './ligning.ts';
 import { tolkFormel } from './formula.ts';
@@ -215,6 +216,7 @@ function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, num
 
   m.settEntalpi(x.E);
   svev(m, x);
+  korrosjonssjikt(m, x.e.stir, x.h);
 
   // Glattede synsinntrykk
   const f = 1 - Math.exp(-h / 0.25), mLs = (((x.bobleMol + x.kokeMol) * Rbar * s.T) / e.P / h) * 1000;
@@ -546,7 +548,11 @@ function opplosning(m: Mixture, x: Trinn): void {
         m.rt.topp.delete(sub);
       } else m.rt.topp.set(sub, { topp, sist: n - dn, litt: q?.litt });
     }
-    if (dn > 1e-9 * n && dn / x.h > 1e-8 && !s.mem['krystallvann:' + sub] && m.Vp >= MINSTE_VAESKE) {
+    // Tørkemiddel i et organisk lag: granulatet blir liggende, og det lille som løses i vanndråpene, ser ingen.
+    const torker = met < 0.3 * n && m.Vo > 5 * m.Vp;
+    // Hydratet som dannes mens det vannfrie saltet løser seg, er ikke et nytt stoff som løses.
+    const mellom = (aq.h2o ?? 0) > 0 && s.solids.some((l) => l.sub !== sub && m.db.info(l.sub).s.aq && !(m.db.info(l.sub).s.aq!.h2o! > 0) && Object.keys(aq.stoich).every((k) => m.db.info(l.sub).s.aq!.stoich[k]));
+    if (dn > 1e-9 * n && dn / x.h > 1e-8 && !s.mem['krystallvann:' + sub] && m.Vp >= MINSTE_VAESKE && !torker && !mellom) {
       if (erAktiv(m.rt, id)) m.rt.meld({ t: 0, kind: 'opplosning', id, tekst: '' }, dn);
       else {
         const g = dn * i.M, na = m.losning();
@@ -679,13 +685,15 @@ function felling(m: Mixture, x: Trinn): void {
   const s = m.state, { sys, L, T } = m.losning();
   if (!sys.faste.length) return;
   const kand: FastFase[] = [], lnK: number[] = [];
+  // Uten vann å bygge inn kan ikke et hydrat vokse. Da er det det vannfrie saltet som kommer ut.
+  const toerr = (f: FastFase) => f.h2o > 0 && s.water < 0.1 * f.h2o * Math.min(...f.nu.map((v, k) => (k > 0 && v > 0 ? T[k] / v : Infinity)));
   for (const f of sys.faste) {
     const i = f.info, finnes = s.solids.some((l) => l.sub === i.s.id && !l.smeltet);
-    if (herder(m, i)) continue;
+    if (herder(m, i) || toerr(f)) continue;
     // Over smeltepunktet krystalliserer ikke hydratet før det er mindre vann igjen enn i krystallene. Noen gir plass for et salt med mindre vann.
     const aq = i.s.aq!;
     if (aq.smeltT !== undefined && s.T > aq.smeltT + 273.15 - 0.5 && (aq.smelterTil || s.water > aq.h2o! * Math.min(...Object.keys(aq.stoich).filter((k) => k !== 'H+').map((k) => (s.aq[k] ?? 0) / aq.stoich[k])))) continue;
-    if (!i.feller && !sys.faste.some((g) => g.info.s.aq!.smelterTil === i.s.id && s.T > g.info.s.aq!.smeltT! + 273.15) && (!finnes || sys.faste.some((g) => g !== f && g.info.feller && g.h2o > 0 && g.nu.every((v, k) => k === 0 || v === f.nu[k])))) continue; // vannfritt salt vokser ikke der hydratet felles
+    if (!i.feller && !sys.faste.some((g) => g.info.s.aq!.smelterTil === i.s.id && s.T > g.info.s.aq!.smeltT! + 273.15) && !sys.faste.some((g) => g !== f && toerr(g) && g.nu.every((v, k) => k === 0 || v === f.nu[k])) && (!finnes || sys.faste.some((g) => g !== f && g.info.feller && g.h2o > 0 && g.nu.every((v, k) => k === 0 || v === f.nu[k])))) continue; // vannfritt salt vokser ikke der hydratet felles
     let mulig = true;
     for (let k = 1; k < sys.nc; k++) if (f.nu[k] > 0 && !(T[k] > 1e-15)) { mulig = false; break; }
     if (!mulig) continue;
@@ -726,10 +734,13 @@ function felling(m: Mixture, x: Trinn): void {
     if (L.V < MINSTE_VAESKE) continue; // en hinne på stoffet er ikke en løsning noe felles i
     if (nF < 1.5 * felt) continue; // litt mer av det som alt ligger der, er ikke en ny hendelse
     if (!salt && !i.feller) continue; // vokser bare på korn som alt ligger der
-    if (salt && erAktiv(m.rt, 'opplosning:' + i.s.id)) continue; // omkrystallisering
+    // Omkrystallisering, også når det vannfrie saltet går over til hydratet i en mettet løsning
+    if (salt && (erAktiv(m.rt, 'opplosning:' + i.s.id) || s.solids.some((l) => l.sub !== i.s.id && erAktiv(m.rt, 'opplosning:' + l.sub) && Object.keys(aq.stoich).every((k) => m.db.info(l.sub).s.aq?.stoich[k])))) continue;
     const g = nF * i.M, grums = salt ? 0 : grumsAv(i, g, L.V * 1000);
     // Et snev av hydroksid drukner når et metall reagerer i samme glass.
-    if (salt ? g < MINSTE_KRYSTALL : grums < (s.solids.some((l) => l.paa) ? TETT : UKLAR)) continue;
+    // Noen få korn mellom mye annet fast stoff ser ingen, og heller ikke et bunnfall når all væsken er sugd inn mellom kornene.
+    const skjult = 0.02 * s.solids.reduce((a, l) => a + (l.sub === i.s.id || l.sub === 'H2O' ? 0 : l.mol * m.db.info(l.sub).M), 0);
+    if (salt ? g < Math.max(MINSTE_KRYSTALL, skjult) : grums < (s.solids.some((l) => l.paa) ? TETT : UKLAR) || (g < skjult && L.V * 1000 < 0.4 * m.fastVolum)) continue;
     const kat = metall(i); let storst = 0; if (kat) for (const [k, v] of gBunn) if (k !== i.s.id && m.db.info(k).s.aq && metall(m.db.info(k)) === kat) storst = Math.max(storst, v);
     if (storst > 8 * gBunn.get(i.s.id)!) continue;
     // Blir det aldri mer enn et svakt slør, er det ikke noe bunnfall å se. Kommer det mer siden, meldes bunnfallet da.
@@ -905,6 +916,7 @@ function kinetikk(m: Mixture, x: Trinn): void {
       const xi = r.rate * dt * f;
       if (!(xi > 0)) return;
       omsett(m, x, r, utv[j], xi);
+      korroder(m, r.id, xi);
       korr += r.dHkorr * xi;
       if (xi / dt > 1e-9) x.aktiv = true;
       const inne = r.k?.r.varmeandel ?? (r.brann ? (x.e.opening > 0 ? 0.35 : 0.9) : 1);
@@ -1082,7 +1094,8 @@ function utsalting(m: Mixture, x: Trinn, f: number, ut: number): boolean {
   }
   if (ut > 0.02) {
     const navn = Object.keys(s.org).filter(erLosemiddel).sort((p, q) => s.org[q] - s.org[p])[0];
-    if (navn && m.Vo > 5e-4) m.rt.meld({ t: m.rt.t, kind: 'opplosning', id: 'utsalting', navn: 'Utsalting', tekst: `Væsken deler seg i to lag. ${stor(navn)} legger seg øverst, og saltvannet ligger under.`, forklaring: `Saltet binder så mye av vannet at det ikke er nok igjen til å holde ${navn} løst.` }, 1);
+    // Ligger det alt et lag av noe annet der, er det ikke alkoholen man ser.
+    if (navn && m.Vo > 5e-4 && Object.keys(s.org).reduce((a, k) => a + (erLosemiddel(k) ? s.org[k] * m.db.info(k).Vm : 0), 0) > 500 * m.Vo) m.rt.meld({ t: m.rt.t, kind: 'opplosning', id: 'utsalting', navn: 'Utsalting', tekst: `Væsken deler seg i to lag. ${stor(navn)} legger seg øverst, og saltvannet ligger under.`, forklaring: `Saltet binder så mye av vannet at det ikke er nok igjen til å holde ${navn} løst.` }, 1);
   }
   return endret;
 }
@@ -1117,10 +1130,32 @@ function orgMett(m: Mixture, i: StoffInfo, Vo: number): number {
   return Math.max(c, Math.min(1, (a * 0.0945) / Vo) * 0.9 * Math.exp((35000 / R) * (1 / 293.15 - 1 / m.state.T)));
 }
 
+/**
+ * Når et tørkemiddel har tatt vannet, holder ingenting alkoholen for seg selv lenger: den blander seg med den upolare væsken, slik
+ * Mixture.fordelVaesker gjør det når det ikke er ioner der. Ionene følger ikke med. De blir liggende i det som er igjen, til de krystalliserer.
+ */
+function tortLosemiddel(m: Mixture, f: number): boolean {
+  const s = m.state, ut: [string, string][] = [], Vp = m.Vp;
+  if (s.water > 1e-3 || m.Vo < Vp) return false;
+  let n = 0, ioner = 0;
+  for (const k in s.aq) {
+    if (m.db.comp.get(k)!.charge !== 0) { ioner += Math.abs(s.aq[k]); continue; }
+    const st = m.db.spes.get(k)?.stoff;
+    if (s.aq[k] > 1e-12 && st && m.db.info(st).blandbar) { n += s.aq[k] + (s.org[st] ?? 0); ut.push([k, st]); }
+  }
+  if (s.water > 0.1 * n) return false;
+  const del = Math.min(f, 1 - Math.max(2e-9, ioner / 10) / Vp);
+  if (del > 1e-6) {
+    for (const [k, st] of ut) { const dn = del * s.aq[k]; s.aq[k] -= dn; s.org[st] = (s.org[st] ?? 0) + dn; }
+    for (const k of ['N2', 'O2']) if (s.aq[k] > 0) { const dn = del * s.aq[k]; s.aq[k] -= dn; s.gas[k] = (s.gas[k] ?? 0) + dn; }
+  }
+  return true;
+}
+
 function upolar(m: Mixture, x: Trinn): void {
   const s = m.state, db = m.db, polar = m.harPolar, k = 0.02 + 0.98 * x.e.stir ** 2, f = 1 - Math.exp(-k * x.h);
   const ut = polar ? utsaltet(m) : 0;
-  let endret = polar && utsalting(m, x, f, ut), Vo = m.Vo;
+  let endret = polar && (tortLosemiddel(m, f) || utsalting(m, x, f, ut)), Vo = m.Vo;
   if (polar) {
     const { sys, L } = m.losning();
     const flytt = (sp: { stoich: Record<string, number>; h2o: number }, stoff: string, dn: number) => {

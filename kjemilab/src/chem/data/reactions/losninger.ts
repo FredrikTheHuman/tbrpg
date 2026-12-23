@@ -232,6 +232,17 @@ const luft: KineticReaction[] = [
     observasjon: 'Etter en tid får jernet brune flekker, og det legger seg rust på bunnen.', forklaring: 'Jern oksideres der metallet er mest utsatt, og oksygen reduseres et annet sted på overflaten. Elektronene går gjennom metallet, ionene gjennom vannet. Derfor ruster jern fortere i saltvann. Sink eller magnesium i kontakt med jernet oksideres i stedet og beskytter det.',
     effekter: { paa: 'Fe', form: 'belegg' }, iakttas: (x) => (x.n('s:Fe(OH)3') > Math.max(1e-6, 5e-8 * x.area('Fe')) && tot(x, 'aq:Cu+2') < 1e-3 ? undefined : null), // under et kobberbelegg ser ingen rusten
   }),
+  // Sinken er anode for alt metallet den har kontakt med. Oksygenet kommer sakte fram til flaten, så farten er omtrent som for jern (anslag: halvparten på sinken selv).
+  rx({
+    id: 'sinkkorrosjon', navn: 'Sink korroderer', type: ['redoks'], stoich: { 's:Zn': -2, 'aq:O2': -1, H2O: -2, 's:Zn(OH)2': 2 }, krever: ['s:Zn', 'aq:O2'],
+    rate: (x) => {
+      if (x.pH < 4) return 0; // da er det syra som tar sinken
+      const A = 0.5 * x.area('Zn') + x.area('Fe') + x.area('Cu'), salt = 1 + 3 * met(tot(x, 'aq:Cl-'), 0.1), base = 1 / (1 + Math.exp((x.pH - 10) / 0.4));
+      return 0.5 * 2.2e-7 * A * x.c('aq:O2') * salt * base * x.arr(40);
+    },
+    observasjon: 'Sinken blir matt og får hvitt belegg.', forklaring: 'Sink oksideres av oksygenet i vannet, og sinkionene danner hvitt sinkhydroksid. Har sinken kontakt med jern eller kobber, tar oksygenet opp elektroner der også. Da korroderer sinken fortere, og det andre metallet er beskyttet.',
+    effekter: { paa: 'Zn', form: 'belegg' }, iakttas: (x) => (x.n('s:Zn(OH)2') > Math.max(1e-7, 5e-8 * x.area('Zn')) ? undefined : null),
+  }),
   // Ferroksylprøven: rustingens første trinn, der jern(II) fanges av heksacyanoferrat(III) og hydroksidet blir igjen i løsningen.
   rx({
     id: 'ferroksyl', navn: 'Jern korroderer i ferroksylløsning', type: ['redoks'], stoich: { 's:Fe': -2, 'aq:O2': -1, H2O: -2, 'aq:Fe+2': 2, 'aq:OH-': 4 }, krever: ['s:Fe', 'aq:O2', 'aq:Fe(CN)6-3'],

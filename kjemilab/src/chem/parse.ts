@@ -5,7 +5,8 @@
 import type { Form, Reagens, Substance, SubstanceId } from './types.ts';
 import { aqSpecies, component, substance } from './registry.ts';
 import { molarMasse } from './formula.ts';
-import { avstand, normaliser, sok, type Treff } from './search.ts';
+import { annetStoff } from './lesning.ts';
+import { avstand, erGruppe, normaliser, sok, type Treff } from './search.ts';
 
 // ---------------------------------------------------------------- tall og navn
 
@@ -479,7 +480,9 @@ function tolkEn(q: string): Tolkning {
   if (/^[\d.,\s]*$/.test(navn)) return tomt(harMengde() ? 'Hvilket stoff? Skriv navnet eller formelen, for eksempel «50 mL saltsyre».' : 'Forsto ikke dette. Skriv mengde og stoff, for eksempel «5 g natriumklorid».', { maal });
 
   const f = finn(navn, k, (k.mL !== undefined || k.drops !== undefined) && k.M === undefined && gL === undefined && k.g === undefined);
-  if (!f.treff.length) return tomt(`Fant ikke «${raa}». Sjekk skrivemåten, eller prøv formelen.`, { maal, rest: navn, ...(f.avvist && navn.length > 2 ? { stoff: f.avvist[0].stoff, forslag: f.avvist.slice(0, 5), advarsel: `Leste «${navn}» som ${f.avvist[0].stoff.navn}.` } : {}) });
+  if (f.gruppe) return tomt(`«${stor(navn)}» er et ord for mange stoffer. Skriv hvilket, for eksempel ${[...f.avvist!].sort((a, b) => +b.stoff.navn.includes(navn.toLowerCase()) - +a.stoff.navn.includes(navn.toLowerCase())).slice(0, 2).map((x) => `«${x.stoff.navn}»`).join(' eller ')}.`, { maal, rest: navn, forslag: f.avvist!.slice(0, 5) });
+  // Det nærmeste treffet er et forslag, ikke svaret
+  if (!f.treff.length) return tomt(`Fant ikke «${raa}». Sjekk skrivemåten, eller prøv formelen.`, { maal, rest: navn, ...(f.avvist && navn.length > 2 ? { forslag: f.avvist.slice(0, 5) } : {}) });
   const s = f.treff[0].stoff, forslag = f.treff.slice(1, 6);
   if (f.som && (k.som === undefined || f.som === 'gass')) k.som = f.som;
   if (f.form) k.form ??= f.form;
@@ -522,7 +525,7 @@ function tolkEn(q: string): Tolkning {
   if (b.reagens) { for (const a of f.treff.slice(1)) if (a.stoff.id !== stoff.id && !(a.stoff.id.endsWith('_pulver') && !k.g && !k.mol) && a.poeng > Math.max(600, f.treff[0].poeng - 130) && alternativer.length < 5) { const r = bygg(a.stoff.id).reagens; if (r) alternativer.push(r); } }
   else if (!harMengde()) alternativer.push(...standardmengder(stoff, k));
   if (!b.reagens) return { stoff, maal, alternativer, forslag, feil: b.feil, tolkning: '' };
-  const usikker = f.treff[0].poeng < 860 ? `Leste «${navn}» som ${stoff.navn}.` : '';
+  const usikker = f.treff[0].likhet < 860 ? `Leste «${navn}» som ${stoff.navn}.` : '';
   const { mol, gram } = stoffmengde(stoff, b.reagens);
   return {
     reagens: b.reagens, stoff, maal, alternativer, forslag, tolkning: b.tolkning + (maal ? ` i ${maal}` : ''),
@@ -531,7 +534,7 @@ function tolkEn(q: string): Tolkning {
 }
 
 /** Finner stoffet, og skiller ut form og tilstand som er bygd inn i ordet: 'magnesiumbånd', 'kobbersulfatløsning'. */
-function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff: Treff[]; form?: Form; som?: Skjema['som']; brukt?: string; /** Nærmeste treff når det ikke var likt nok. */ avvist?: Treff[] } {
+function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff: Treff[]; form?: Form; som?: Skjema['som']; brukt?: string; /** Nærmeste treff når det ikke var likt nok. */ avvist?: Treff[]; gruppe?: boolean } {
   const brukt = (t: Treff[], n: string) => (t[0]?.poeng > 985 && t[0].via && (/^[A-Z]{3,}$/.test(t[0].via) || !/\d|^[A-Z][a-z]?[A-Z(]/.test(t[0].via)) && normaliser(t[0].via) !== normaliser(t[0].stoff.formula) && normaliser(t[0].via) === normaliser(n) ? t[0].via : undefined);
   const toerr = /(?<![\wæøå])vannfritt?(?![\wæøå])/i.test(navn);
   if (toerr) navn = navn.replace(/(?<![\wæøå])vannfritt?(?![\wæøå])/i, '').trim();
@@ -557,7 +560,8 @@ function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff
   if (treff[0]?.stoff.id === 'sjovann' && /^saltvann(?:sløsning)?$/.test(lav) && (k.M !== undefined || k.pst !== undefined || k.som)) { treff = sok('natriumklorid', 12); if (!k.som) som = 'losning'; }
   if (toerr) treff = [...treff.filter((x) => !/hydrat$/.test(x.stoff.navn)), ...treff.filter((x) => /hydrat$/.test(x.stoff.navn))];
   let avvist: Treff[] | undefined;
-  if (treff[0] && (treff[0].poeng < (navn.length < 3 ? 900 : navn.length < 5 ? 600 : 400) || (treff[0].poeng < 860 && !ligner(navn, treff[0].stoff)))) { avvist = treff; treff = []; } // «te» er ikke starten på tein
+  if (treff[0] && (treff[0].poeng < (navn.length < 3 ? 900 : navn.length < 5 ? 600 : 400) || (treff[0].likhet < 860 && !ligner(navn, treff[0].stoff)))) { avvist = treff; treff = []; } // «te» er ikke starten på tein
+  if (treff[0]?.likhet <= 900 && erGruppe(navn)) return { treff: [], avvist: treff, gruppe: true }; // «oksid» er ikke vann
   return { treff, form, som, brukt: brukt(treff, navn), avvist };
 }
 
@@ -568,9 +572,9 @@ function ligner(navn: string, s: Substance): boolean {
   const n = normaliser(navn), maks = n.length >= 8 ? 2 : n.length >= 5 ? 1 : 0;
   for (const x of [s.navn, ...s.trivial, ...s.synonymer, s.id]) for (const y of [x, x.replace(/\s*\([^)]*\)/g, ''), x.replace(UTEN_VANN, '')]) {
     const k = normaliser(y);
-    if ((k.startsWith(n) && n.length >= 0.6 * k.length) || (n.length >= 5 && k.endsWith(n) && n.length >= 0.45 * k.length)) return true;
-    if (maks && (avstand(n, k, maks) <= maks || (n.length >= (k.length > n.length / 0.6 ? 8 : 6) && avstand(n, k.slice(0, n.length), 1) <= 1))) return true;
-    if (/\s|-|\//.test(y) && y.split(/[\s/-]+/).some((o) => { const d = normaliser(o); return d === n || (n.length >= 5 && d.startsWith(n) && n.length >= 0.6 * d.length); })) return true;
+    if ((n.length >= 5 && k.startsWith(n) && n.length >= 0.6 * k.length) || (n.length >= 5 && k.endsWith(n) && n.length >= 0.45 * k.length)) return true;
+    if (maks && !annetStoff(n, k) && (avstand(n, k, maks) <= maks || (n.length >= (k.length > n.length / 0.6 ? 8 : 6) && avstand(n, k.slice(0, n.length), 1) <= 1))) return true;
+    if (/\s|-|\//.test(y) && y.split(/[\s/-]+/).some((o) => { const d = normaliser(o); return (d === n && !/^(?:cis|trans|orto|meta|para|sek|tert|iso)$/.test(n)) || (n.length >= 5 && d.startsWith(n) && n.length >= 0.6 * d.length); })) return true;
   }
   return false;
 }

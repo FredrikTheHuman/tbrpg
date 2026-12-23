@@ -70,7 +70,7 @@ describe('kjemi 1, nye forsøk: elevens utregning stemmer med fasit', () => {
     // Masseprosenten i flaska: V · c / prøve · fortynning · M / tetthet
     const prosent = (v: number) => ((((v * 0.1) / 25) * (500 / 10) * 17.03) / 958) * 100;
     naer(prosent(V('metylrødt')), 10, 1);
-    mellom(1 - V('fenolftalein') / V('metylrødt'), 0.025, 0.045);
+    mellom(1 - V('fenolftalein') / V('metylrødt'), 0.035, 0.06); // med 0,5 % indikator, som i skolen, er fargen borte litt før enn med 1 %
   }, TID);
 
   test('salmiakk: titrerkurven gir pKa for ammonium og et sprang på minst tre pH-enheter', () => {

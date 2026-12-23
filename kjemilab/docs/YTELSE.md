@@ -115,4 +115,4 @@ benken forsvinner, og bildet kommer tilbake når konteksten er tilbake.
 | utstyr.glb | 7,60 MB | 3,24 MB | 1,48 MB |
 | utstyr-strom.glb (hentes ved behov) | 3,95 MB | 1,81 MB | 0,80 MB |
 
-Pakket med meshopt av `tools/blender/utstyr_pakk.mjs`. Kjør den på nytt hver gang modellene er laget om.
+Pakket med meshopt av `tools/blender/utstyr_pakk.mjs`. `tools/blender/utstyr.py` kjører den selv når modellene bygges om.

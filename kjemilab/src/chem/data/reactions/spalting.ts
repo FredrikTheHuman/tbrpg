@@ -1,7 +1,7 @@
 /** Termisk spalting, avgivelse og opptak av krystallvann, og katalytisk spalting av hydrogenperoksid. */
 import type { KineticReaction, RateCtx, Ref } from '../../types.ts';
 import { stor } from '../../tekst.ts';
-import { C, cH, enzym, saape, forlopt, klem, met, rx, spalt, torr, tot, vaat } from './felles.ts';
+import { C, cH, enzym, saape, forlopt, klem, met, rx, spalt, torr, tot, vaat, varmer } from './felles.ts';
 
 /** T0: temperatur (°C) der stoffet spaltes med tidskonstant ca. 100 s. */
 /** Når en krutt- eller klorblanding brenner, går det en glødende front gjennom haugen, og sukkeret som er til overs, forkuller i den. */
@@ -121,6 +121,8 @@ const HYDRATER: Hydrat[] = [
   { smelter: 30, vaat: 'CaCl2_6H2O', toerr: 'CaCl2', n: 6, dH: 60.3, T0: 150, Ea: 85, navn: 'kalsiumklorid', fv: 'hvit', ft: 'hvit', opptak: 0.3 },
   { vaat: 'Na2S2O3_5H2O', toerr: 'Na2S2O3', n: 5, dH: 55.2, T0: 110, Ea: 80, navn: 'natriumtiosulfat', fv: 'glassklar', ft: 'hvit', opptak: 0.05 },
 ];
+/** Er det mindre enn seks vannmolekyler for hver CaCl₂, løst og fast til sammen? Da er det dihydratet som dannes, for det løser seg ikke mer. */
+const litevann = (x: RateCtx) => x.n('H2O') < 6 * (x.n('s:CaCl2') + Math.min(tot(x, 'aq:Ca+2'), tot(x, 'aq:Cl-') / 2) * x.V);
 const hydrater: KineticReaction[] = HYDRATER.flatMap((h) => [
   rx({
     id: `avvanning-${h.toerr}`, navn: `Krystallvann drives ut av ${h.navn}`, type: ['spalting'], stoich: { ['s:' + h.vaat]: -1, ['s:' + h.toerr]: 1, 'g:H2O': h.n },
@@ -133,7 +135,7 @@ const hydrater: KineticReaction[] = HYDRATER.flatMap((h) => [
   rx({
     id: `hydrering-${h.toerr}`, navn: `Vannfritt ${h.navn} tar opp vann`, type: ['syntese'], stoich: { ['s:' + h.toerr]: -1, H2O: -h.n, ['s:' + h.vaat]: 1 },
     // Bare når det er lite vann: med mye vann løses saltet i stedet (løselighetsmodellen tar seg av det).
-    rate: (x) => { const n = x.n('s:' + h.toerr), w = x.n('H2O'); return n < 1e-8 || w < 1e-7 || x.T > C(h.smelter ?? 90) || x.c('aq:HSO4-') > 12 ? 0 : h.opptak * Math.min(n, w / h.n) * klem(1.2 - w / (40 * n)); },
+    rate: (x) => { const n = x.n('s:' + h.toerr), w = x.n('H2O'); return n < 1e-8 || w < 1e-7 || (h.toerr === 'CaCl2' && litevann(x)) || x.T > C(h.smelter ?? 90) || x.c('aq:HSO4-') > 12 ? 0 : h.opptak * Math.min(n, w / h.n) * klem(1.2 - w / (40 * n)); },
     observasjon: h.fv === h.ft ? 'Pulveret klumper seg og blir varmt.' : `Pulveret blir ${h.fv === 'blågrønn' ? 'blågrønt' : h.fv === 'glassklar' ? 'klumpete' : h.fv === 'grønn' ? 'grønt' : h.fv === 'blå' ? 'blått' : h.fv} og varmt av vannet.`,
     forklaring: `Vannmolekylene går inn i saltgitteret igjen. Det frigis energi når ionene hydratiseres.${h.forkl ? ' Fargeskiftet brukes til å påvise vann.' : ''}`, effekter: { form: 'krystaller' },
   }),
@@ -147,6 +149,19 @@ const hydrater: KineticReaction[] = HYDRATER.flatMap((h) => [
   }),
 ]);
 hydrater.push(
+  // Er det for lite vann til heksahydratet, blir kalsiumklorid til dihydrat. Det finnes opp til 175 °C, så tørkemiddelet holder på vannet selv om esteren er lunken.
+  rx({
+    id: 'hydrering-CaCl2_2H2O', navn: 'Vannfritt kalsiumklorid tar opp vann', type: ['syntese'], stoich: { 's:CaCl2': -1, H2O: -2, 's:CaCl2_2H2O': 1 },
+    rate: (x) => { const n = x.n('s:CaCl2'), w = x.n('H2O'); return n < 1e-8 || w < 1e-7 || !litevann(x) || x.T > 440 || x.c('aq:HSO4-') > 12 ? 0 : 0.3 * Math.min(n, w / 2); },
+    iakttas: (x) => { const v = x.n('s:CaCl2_2H2O'); return v < 1e-4 ? null : varmer(x, v, 45) ? undefined : 'Kornene klumper seg.'; },
+    observasjon: 'Kornene klumper seg og blir varme.', forklaring: 'Vannfritt kalsiumklorid binder vannet i krystallene. Derfor brukes det som tørkemiddel.', effekter: { form: 'krystaller' },
+  }),
+  rx({
+    id: 'avvanning-CaCl2_2H2O', navn: 'Krystallvann drives ut av kalsiumklorid', type: ['spalting'], stoich: { 's:CaCl2_2H2O': -1, 's:CaCl2': 1, 'g:H2O': 2 },
+    rate: (x) => { if (x.T < 373) return 0; const k = spalt(x, 200, 90); return k < 1e-7 ? 0 : k * x.n('s:CaCl2_2H2O') * torr(x) * avgivelse(x, 62); },
+    iakttas: (x) => (x.n('s:CaCl2') > 0.03 * x.n('s:CaCl2_2H2O') ? undefined : null),
+    observasjon: 'Krystallene blir matte, og {dugg}.', forklaring: 'Krystallvannet er bundet i gitteret. Når saltet varmes, forsvinner vannet som damp, og massen minker.', effekter: { form: 'pulver' },
+  }),
   // Konsentrert svovelsyre tar krystallvannet uten oppvarming. Farten er et anslag: hvitt i løpet av et par minutter.
   ...HYDRATER.filter((h) => h.vaat === 'CuSO4_5H2O').map((h) => rx({
     id: `svovelsyre-avvanner-${h.toerr}`, navn: 'Konsentrert svovelsyre tar krystallvannet', type: ['spalting'], stoich: { ['s:' + h.vaat]: -1, ['s:' + h.toerr]: 1, H2O: h.n },

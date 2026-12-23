@@ -78,7 +78,7 @@ const ARTIKKEL = /^(?:den|det|de|dette|denne|et|en|ei|mitt|min|the|a|an|dette he
 const stamme = (n: string) => n.replace(/(?:ene|ane|er|re|et|en|ne|a|e)$/, '');
 const FELLES: Record<string, (o: LabObject) => boolean> = {
   glass: (o) => !!o.mix && o.type !== 'dryppbronn', losning: (o) => !!o.mix, blanding: (o) => !!o.mix, vaeske: (o) => !!o.mix, innhold: (o) => !!o.mix, lyspaer: (o) => o.type === 'lyspaere', paer: (o) => o.type === 'lyspaere', lamp: (o) => o.type === 'lyspaere' || o.type === 'led',
-  flamme: (o) => !!o.state.tent, brenner: (o) => /brenner$/.test(o.type), plat: (o) => o.type === 'varmeplate', kolb: (o) => /kolbe$/.test(o.type), ror: (o) => o.type === 'reagensror', propp: (o) => o.type === 'gummipropp',
+  flamme: (o) => !!o.state.tent, brenner: (o) => /brenner$/.test(o.type), plat: (o) => o.type === 'varmeplate', kolb: (o) => /kolbe$/.test(o.type), ror: (o) => o.type === 'reagensror', propp: (o) => o.type === 'gummipropp' || o.type === 'propp',
   elektrod: (o) => o.type === 'elektrode', instrument: (o) => /maler|meter|sensor/.test(o.type), flask: (o) => o.type === 'reagensflaske', stang: (o) => o.type === 'stativ', skal: (o) => /skal$/.test(o.type), strom: (o) => o.type === 'stromforsyning' || o.type === 'batteri', dioden: (o) => o.type === 'led',
 };
 
@@ -149,7 +149,7 @@ const BOY = /(?:et|en|a|ne|ene)$/;
 export function finnUtstyrITekst(tekst: string, slurv = false): Utstyrstreff | null {
   let t = tekst.trim().replace(/^(?:et par|a pair of)\s+/i, '2 '), antall = 1, tall: number | undefined, enhet = '', storre = 0;
   const ta = (re: RegExp) => { const m = re.exec(t); if (m) t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').trim(); return m; };
-  const antallsord = /^(\d+|en|ett|et|ei|to|tre|fire|fem|seks|sju|åtte|ni|ti|begge|a|an|one|two|three|four|five)\s+(?!(?:m?l|cl|dl|v|volt|a|ampere?|ω|k?ohm|k?Ω|µF|vindinger)\b)/i;
+  const antallsord = /^(\d+|en|ett|et|ei|to|tre|fire|fem|seks|sju|åtte|ni|ti|begge|a|an|one|two|three|four|five)\s+(?!(?:m?l|cl|dl|cm|v|volt|a|ampere?|ω|k?ohm|k?Ω|µF|vindinger)\b)/i;
   let m = antallsord.exec(t); if (m) { antall = Math.min(12, TALLORD[m[1].toLowerCase()] ?? +m[1]); t = t.slice(m[0].length); }
   m = ta(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(k)\s*(?:ohm|Ω)?(?=\s|$)/i); if (m) { tall = +m[1].replace(',', '.') * 1000; enhet = 'ohm'; }
   else if ((m = ta(/(?:^|\s)(?:på\s+)?(\d+(?:[.,]\d+)?)[\s-]*(mL|cl|dL|V|volts?|A|ampere?|ohm|Ω|vindinger|µF|liter|L)(?=\s|$)/i))) { tall = +m[1].replace(',', '.') * (/^dl$/i.test(m[2]) ? 100 : /^cl$/i.test(m[2]) ? 10 : /^l(iter)?$/i.test(m[2]) ? 1000 : 1); enhet = /l$|liter/i.test(m[2]) ? 'mL' : /^v/i.test(m[2]) && !/vind/i.test(m[2]) ? 'V' : /^a/i.test(m[2]) ? 'A' : /ohm|Ω/i.test(m[2]) ? 'ohm' : ''; }
@@ -162,7 +162,8 @@ export function finnUtstyrITekst(tekst: string, slurv = false): Utstyrstreff | n
   if (v) return { def: CATALOG.find((d) => d.id === v.type)!, storrelse: v.storrelse, antall, state: v.state };
   if (el) return { ...el, antall: /elektroder$|elektrodene$|stav(?:er|ene)$/i.test(t) && antall === 1 ? 2 : antall };
   const treff = (d: EquipmentDef) => [d.navn, d.id, d.bestemt ?? '', ...d.synonymer].some((s) => { const a = norm(s); return a.length > 1 && (a === n || a === n.replace(BOY, '') || a + 'er' === n || a + 'r' === n || a + 'e' === n || a + 's' === n || a.replace(/e$/, 'er') === n || a.replace(/e$/, 'en') === n || a.replace(/er$/, 're') === n || a.replace(/e$/, 'a') === n); });
-  let def = CATALOG.find((d) => norm(d.navn) === n || norm(d.id) === n) ?? CATALOG.find(treff) ?? CATALOG.find((d) => d.id === (KALLENAVN[n] ?? KALLENAVN[n.replace(BOY, '')]));
+  // «propp» alene er den med glassrør: den tåler gass, og røret er lukket til det kommer en slange på
+  let def = CATALOG.find((d) => (n === 'propp' ? d.id === 'gummipropp' : norm(d.navn) === n || norm(d.id) === n)) ?? CATALOG.find(treff) ?? CATALOG.find((d) => d.id === (KALLENAVN[n] ?? KALLENAVN[n.replace(BOY, '')]));
   if (!def && slurv && n.length >= 5) {
     let best = n.length >= 9 ? 3 : 2;
     for (const d of CATALOG) for (const s of [d.navn, ...d.synonymer]) { const a = norm(s); if (a.length < 4) continue; const av = avstand(n, a, best - 1); if (av < best) { best = av; def = d; } }

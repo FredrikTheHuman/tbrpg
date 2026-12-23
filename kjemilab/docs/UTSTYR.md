@@ -58,7 +58,7 @@ Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksport
 | gummipropp | Gummipropp med glassrør | rør_ut, bunn |
 | spatel, glasstav, pinsett, digeltang | Spatel, Glasstav, Pinsett, Digeltang | spiss, grep |
 | drapeteller | Dråpeteller | spiss |
-| pipette | Helpipette med pipettefyller (1, 10, 25 mL) | spiss |
+| pipette | Helpipette med pipettefyller (1, 5, 10, 25 mL) | spiss |
 | sproyteflaske | Sprøyteflaske med destillert vann | spiss |
 | fyrstikk, treflis | Fyrstikk, Treflis | flamme, grep |
 | lighter | Lighter | flamme, grep, slange |
@@ -210,6 +210,31 @@ Bygges med `tools/blender/utstyr.py --sett ekstra`, som ikke rører de andre pak
 **Dør og lokk.** Sporene i `torkeskap`, `eksikkator`, `analysevekt` og `tlckammer` har `stengt` (`SlotDef`): grunnen til at det er lukket. Da går det verken å sette noe inn eller ta noe ut, før `dor` eller `lokk` er åpnet.
 
 **Overflater som regnes ut i materialet.** Kork (`kork`) og krøllet folie (`alu_folie:krollet`) ligger i `src/render/equipment-material.ts`, og de fire slagene mat med brenning, glør og aske i `matmateriale` i `src/render/equipment-ekstra.ts`. Modellene har bare hovedformen.
+
+## Det klasserommet har (`utstyr-fag.glb`)
+Labverden: `src/lab/catalog-fag.ts`, `src/lab/gripe.ts` (pinsetten) og `src/lab/skrive.ts` (blyant og linjal). Ankere: `src/lab/anchors-fag.ts`. Bygges med `tools/blender/utstyr.py --sett fag`. Oppførsel: `src/render/equipment-fag.ts`, trykk: `src/render/equipment-trykk-fag.ts`.
+
+| id | navn | størrelser eller spor | ankere |
+|---|---|---|---|
+| leirtrekant | Leirtrekant | ligger på trefot eller stativring, sporet `digel` | digel, hviler, grep |
+| propp | Gummipropp uten hull | `reagensror` 15 mm, `malekolbe` 18 mm, `flaske` 24 mm, `kolbe` 32 mm. Får størrelsen som passer når den settes i | topp, grep |
+| reagensrorklype | Reagensrørklype av tre | settes i sporet `klype` på et reagensrør | kjeft, grep |
+| kolbeklemme | Trefingret klemme, 22 cm lang | sporene `kjeft` og `under`, som `klemme` | stang, kjeft |
+| laboratorieloft | Laboratorieløft 15 × 15 cm | sporet `topp`, `hoyde` 0,06–0,25 m | topp, under, grep |
+| blyant | Blyant | – | spiss, grep |
+| linjal | Stållinjal 30 cm | – | null, grep |
+
+`vekt` har fått størrelsen `0.001` (tre desimaler, høyst 320 g), og `elektrode` størrelsen `krok`: karbonstav på isolert, bøyd ledning. Den går bare ned i begerglass og glasskar.
+
+**Modell etter størrelse.** `pipette` på 1 og 5 mL har modellen `pipette_liten`, og `pinsett` `lang` (25 cm) har `pinsett_lang`. Begge har ankerne `spiss` og `grep`. `EquipmentDef.modeller` peker fra størrelse til modell. Bruk `modellAv(o)` i `src/lab/catalog.ts`, ikke `def.modell`, når du trenger mål eller ankere for en bestemt ting.
+
+| id | hva grafikken leser |
+|---|---|
+| **laboratorieloft** | `hoyde` (m). Saksene, spindelen og toppen følger med, og det som står på toppen flyttes av `worldPose` |
+| **leirtrekant** | trefoten skjuler trådnettet mens trekanten ligger på den (`Kontekst.utenNett`) |
+| **propp**, **reagensrorklype** | `Kontekst.holdt`: åpningen proppen sitter i, og ytre mål på røret klypa griper om, m |
+| **kromatografipapir**, **tlcplate** | `linje` (startlinja er tegnet) og `frontmerke` (cm fra kanten). Startlinja vises også når det er satt noe på arket |
+| **elektrode** `krok` | uten beholder ligger ledningen langs staven. I et glass går den over kanten, som for `state.krok` på strimler |
 
 ### Feltene grafikken leser, og hva motoren fyller
 «Styres» settes av brukeren i panelet. Resten regnes ut i labverdenen: `stegEkstra` i `src/lab/ekstra.ts` kaller én funksjon per type hvert steg, etter varmen og før blandingene. Uten verdi står utstyret stille på startverdien, og ingenting stopper opp.

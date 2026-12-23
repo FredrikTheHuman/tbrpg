@@ -1113,10 +1113,10 @@ export const KLORID: Forsok = {
     },
   ],
   resultat: [
-    'Prøven brukte 11,50 − 0,25 = 11,25 mL, og blindprøven 0,35 mL. Til kloridet gikk det altså med 10,90 mL sølvnitrat.',
-    'n(Cl⁻) = n(Ag⁺) = 0,0500 mol/L · 0,01090 L = 0,545 mmol. Det var i 20,00 mL fortynnet sjøvann, så c = 0,545 mmol / 20,00 mL = 0,0273 mol/L.',
-    'Sjøvannet var fortynnet 20 ganger: c(Cl⁻) = 20 · 0,0273 mol/L = 0,55 mol/L. Med M = 35,45 g/mol blir det omtrent 19,3 g klorid i hver liter. Tabellverdien for sjøvann med saltholdighet 35 er 0,56 mol/L. Vi stopper litt for tidlig, for rosafargen er vanskelig å se mot det hvite bunnfallet.',
-    'Klorid er 55 % av saltet i havet. 19,3 g/L svarer derfor til omtrent 35 g salt per liter, eller en saltholdighet på 34. I overflaten innerst i Oslofjorden er den ofte 20–25, og i Østersjøen under 10.',
+    'Prøven brukte 11,50 − 0,25 = 11,25 mL, og blindprøven 0,30 mL. Til kloridet gikk det altså med 10,95 mL sølvnitrat.',
+    'n(Cl⁻) = n(Ag⁺) = 0,0500 mol/L · 0,01095 L = 0,548 mmol. Det var i 20,00 mL fortynnet sjøvann, så c = 0,548 mmol / 20,00 mL = 0,0274 mol/L.',
+    'Sjøvannet var fortynnet 20 ganger: c(Cl⁻) = 20 · 0,0274 mol/L = 0,55 mol/L. Med M = 35,45 g/mol blir det omtrent 19,4 g klorid i hver liter. Tabellverdien for sjøvann med saltholdighet 35 er 0,56 mol/L. Vi stopper litt for tidlig, for rosafargen er vanskelig å se mot det hvite bunnfallet.',
+    'Klorid er 55 % av saltet i havet. 19,4 g/L svarer derfor til omtrent 35 g salt per liter, eller en saltholdighet på 34. I overflaten innerst i Oslofjorden er den ofte 20–25, og i Østersjøen under 10.',
   ],
   ligninger: ['Ag⁺(aq) + Cl⁻(aq) → AgCl(s)', '3Ag⁺(aq) + HPO₄²⁻(aq) + OH⁻(aq) → Ag₃PO₄(s) + H₂O(l)'],
   sporsmal: [
