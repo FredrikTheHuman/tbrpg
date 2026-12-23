@@ -72,7 +72,8 @@ const HYDROGEN: Forsok = {
         { a: 'koble', fra: 'propp', til: 'kar', med: 'slange' },
         { a: 'vent', s: 1, fart: 1 },
       ],
-      observer: 'Vannet blir stående i røret selv om det er opp ned. Lufttrykket på vannflaten i karet holder det oppe.',
+      observer: 'Vannet blir stående i røret selv om det er opp ned.',
+      slutning: 'Lufttrykket på vannflata i karet holder vannet oppe. Når røret er helt fullt, vet vi også at all gassen som samler seg der, kommer fra slangen.',
       ferdig: { t: 'plassert', obj: 'ror2', i: 'kar', slot: 'oppsamling' },
       forvent: [{ hva: 'Røret er fullt av vann, med høyst en liten luftboble øverst', c: { t: 'maler', obj: 'ror2', min: 0, max: 0.6 } }],
     },
@@ -106,6 +107,7 @@ const HYDROGEN: Forsok = {
         { a: 'vent', til: { t: 'maler', obj: 'ror2', min: 15 }, fart: 1, maks: 60 },
       ],
       observer: 'Det bruser kraftig rundt båndet, og gassen strømmer ut av slangen. I rør 2 stiger boblene opp og presser vannet ned.',
+      slutning: 'Gassen samler seg øverst i stedet for å bli borte i vannet. Den løser seg altså dårlig i vann, og derfor virker det å samle den slik.',
       ferdig: { t: 'maler', obj: 'ror2', min: 5 },
       pass: [{ naar: og({ t: 'mol', obj: 'ror1', ref: 'aq:Mg+2', op: '>', v: 1.5e-4 }, { t: 'ikke', av: { t: 'plassert', obj: 'propp', i: 'ror1' } }), tekst: 'Hydrogenet går rett ut i lufta. Sett proppen med slangen i rør 1 med en gang, ellers er magnesiumet brukt opp før rør 2 er fullt.' }],
       forvent: [
@@ -140,7 +142,8 @@ const HYDROGEN: Forsok = {
         { a: 'koble-fra', fra: 'propp', til: 'ror2' },
         { a: 'løsne', id: 'ror2', til: [0.45, 0.08] },
       ],
-      observer: 'Røret ser tomt ut. Hydrogen er fargeløst og lukter ingenting.',
+      observer: 'Røret ser helt tomt ut.',
+      slutning: 'Vi kan ikke se om det er noe i røret, og langt mindre hvilken gass det er. Mange gasser er fargeløse, så vi trenger en prøve som skiller dem.',
       ferdig: og({ t: 'tilstand', obj: 'ror2', felt: 'tett', verdi: true }, { t: 'mol', obj: 'ror2', ref: 'g:H2', op: '>', v: 1e-4 }),
       forvent: [{ hva: 'Røret inneholder nesten bare hydrogen', c: { t: 'kons', obj: 'ror2', ref: 'g:H2', op: '>', v: 0.85 } }],
     },
@@ -154,6 +157,7 @@ const HYDROGEN: Forsok = {
         { a: 'slukk', id: 'fyrstikk' },
       ],
       observer: 'Et svakt «pjoff». Så brenner gassen et øyeblikk i åpningen, med en nesten usynlig flamme.',
+      slutning: 'Oksygen, nitrogen og karbondioksid brenner ikke, men det gjør hydrogen. At lyden var svak, tyder på at det var lite luft i røret.',
       ferdig: { t: 'hendelse', id: 'test-hydrogen', obj: 'ror2' },
       forvent: [
         { hva: 'Smellprøven er positiv: Gassen er hydrogen', c: { t: 'hendelse', id: 'test-hydrogen', obj: 'ror2' } },
@@ -168,6 +172,12 @@ const HYDROGEN: Forsok = {
     'Syra var i overskudd. Magnesiumet trengte 2 · 3,3 mmol = 6,6 mmol H⁺, og det var 2,0 mol/L · 8,0 mL = 16 mmol i røret.',
   ],
   ligninger: ['Mg(s) + 2H⁺(aq) → Mg²⁺(aq) + H₂(g)', '2H₂(g) + O₂(g) → 2H₂O(g)'],
+  oppsummering: [
+    { funn: 'Magnesiumet bruste i saltsyra og var borte etter et halvt minutt.', slutning: 'Magnesium er et grunnstoff og inneholder ikke noe hydrogen. Hydrogenet i gassen må altså komme fra saltsyra.' },
+    { funn: 'Gassen boblet gjennom vannet og fylte røret.', slutning: 'Over vann får vi samlet gassen uten at den blandes med lufta. Derfor hørte vi bare en svak lyd og ikke et skarpt smell.' },
+    { funn: 'Gassen tok fyr med et lite «pjoff».', slutning: 'Det er slik vi kjenner igjen hydrogen. Fargen og lukta hjelper oss ikke, for gassen har ingen av delene.' },
+  ],
+  svar: 'Magnesium og saltsyre gir en usynlig gass som kan samles over vann. Den tar fyr med et «pjoff», og det viser at gassen er hydrogen.',
   sporsmal: [
     { q: 'Hvorfor holder vi røret opp ned når vi tar det opp av vannet?', a: 'Hydrogen er mye lettere enn luft. Ett mol hydrogen veier 2 g, mens ett mol luft veier omtrent 29 g. Snur du røret, stiger gassen ut på et øyeblikk.' },
     { q: 'Hvilket stoff blir dannet når hydrogenet brenner?', a: 'Vann. Se nøye på innsiden av røret etterpå: Ofte ligger det litt dugg der. Navnet hydrogen betyr «det som lager vann».' },
@@ -240,6 +250,7 @@ const OKSYGEN: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Væska er klar og ligner på vann. Det kommer ingen bobler.',
+      slutning: 'Hydrogenperoksid spalter seg så langsomt av seg selv at vi ikke ser det. Skal vi få nok gass til en prøve, må noe sette fart på det.',
       ferdig: { t: 'volum', obj: 'ror', op: '>', mL: 4 },
       forvent: [
         { hva: 'Det er 4,4 mmol hydrogenperoksid i røret', c: mol('ror', 'aq:H2O2', 4.2e-3, 4.7e-3) },
@@ -255,6 +266,7 @@ const OKSYGEN: Forsok = {
         { a: 'vent', s: 12, fart: 1 },
       ],
       observer: 'Det bruser med en gang. Boblene virvler opp det svarte pulveret, så hele væska blir svart, og røret kjennes lunkent.',
+      slutning: 'Boblene kom først da vi hadde i pulveret, så det er brunsteinen som setter fart på spaltingen. Om den selv blir brukt opp, vet vi ikke ennå.',
       ferdig: { t: 'fast', obj: 'ror', sub: 'MnO2', minG: 0.03 },
       forvent: [
         { hva: 'Hydrogenperoksidet spaltes', c: { t: 'hendelse', id: 'H2O2-MnO2', obj: 'ror' } },
@@ -276,6 +288,7 @@ const OKSYGEN: Forsok = {
         { a: 'test', verktoy: 'flis', i: 'ror' },
       ],
       observer: 'Gløden blir hvitglødende, og flisa flammer opp med en klar flamme.',
+      slutning: 'I lufta bare glødet flisa, men i røret tok den fyr. Gassen får altså tre til å brenne mye bedre enn luft gjør, og slik er oksygen.',
       ferdig: { t: 'hendelse', id: 'test-oksygen', obj: 'ror' },
       forvent: [
         { hva: 'Den glødende flisa flammet opp: Gassen er oksygen', c: { t: 'hendelse', id: 'test-oksygen', obj: 'ror' } },
@@ -291,7 +304,8 @@ const OKSYGEN: Forsok = {
         { a: 'vent', s: 2, fart: 1 },
         { a: 'test', verktoy: 'flis', i: 'ror' },
       ],
-      observer: 'Flisa flammer opp på nytt. Det er nok oksygen i røret til flere forsøk.',
+      observer: 'Flisa flammer opp på nytt.',
+      slutning: 'Det var ikke tilfeldig at det virket første gang. Flisa brukte heller ikke opp alt oksygenet, så hydrogenperoksidet må ha gitt mye gass.',
       forvent: [{ hva: 'Flisa flammet opp for andre gang', c: { t: 'tilstand', obj: 'flis', felt: 'tent', verdi: true } }],
     },
     {
@@ -304,6 +318,7 @@ const OKSYGEN: Forsok = {
         { a: 'vent', s: 60 },
       ],
       observer: 'Væska er blitt klar igjen. Det svarte pulveret ligger på bunnen og ser ut akkurat som da du tok det opp av boksen.',
+      slutning: 'Pulveret er der ennå, så det var hydrogenperoksidet som tok slutt. Brunsteinen ser uendret ut, men skulle vi vært helt sikre, måtte vi ha veid den.',
       forvent: [
         { hva: 'Alt hydrogenperoksidet er spaltet. Da er det dannet 2,2 mmol oksygen', c: { t: 'mol', obj: 'ror', ref: 'aq:H2O2', op: '<', v: 1e-5 } },
         { hva: 'Brunsteinen er ikke brukt opp: Det er fortsatt 0,10 g', c: mol('ror', 's:MnO2', 1.14e-3, 1.16e-3) },
@@ -319,6 +334,11 @@ const OKSYGEN: Forsok = {
     'Det lå like mye svart pulver på bunnen etterpå som du hadde i. Brunsteinen satte fart på reaksjonen uten å bli brukt opp, og er derfor en katalysator.',
   ],
   ligninger: ['2H₂O₂(aq) → 2H₂O(l) + O₂(g)'],
+  oppsummering: [
+    { funn: 'Det bruste først da brunsteinen kom i, og pulveret lå igjen til slutt.', slutning: 'Det passer med at brunstein er en katalysator: et stoff som får en reaksjon til å gå fortere uten å bli brukt opp selv.' },
+    { funn: 'En glødende flis flammet opp to ganger i gassen.', slutning: 'Karbondioksid og nitrogen ville ha slukket gløden, og hydrogen ville ha brent selv. Av gassene vi kjenner, er det oksygen som passer.' },
+  ],
+  svar: 'Brunstein får hydrogenperoksid til å spalte seg fort. Et av stoffene som dannes, er oksygen, og det vet vi fordi gassen får en glødende flis til å flamme opp.',
   sporsmal: [
     { q: 'Hvorfor blir ikke brunsteinen brukt opp?', a: 'Den er en katalysator. Hydrogenperoksidet reagerer på overflaten av kornene, og når oksygenet og vannet slipper taket, er overflaten som før. Derfor står ikke MnO₂ i reaksjonsligningen.' },
     { q: 'Hva er forskjellen på prøven for oksygen og prøven for hydrogen?', a: 'Til oksygen bruker vi en flis som gløder. Den flammer opp. Til hydrogen bruker vi en flamme, og da brenner selve gassen med et «pjoff».' },
@@ -393,6 +413,7 @@ const MAGNESIUM: Forsok = {
         { a: 'vent', s: 2, fart: 1 },
       ],
       observer: 'Båndet er sølvgrått, lett og bøyelig. Overflaten er litt matt, men der du skraper, blir den blank.',
+      slutning: 'Det matte laget må være noe annet enn metallet under. Trolig har magnesiumet reagert litt med lufta allerede, helt uten flamme.',
       forvent: [
         { hva: 'Det er 0,050 g magnesium', c: mol('urglass', 's:Mg', 2.03e-3, 2.08e-3) },
       ],
@@ -423,6 +444,7 @@ const MAGNESIUM: Forsok = {
         { a: 'test', verktoy: 'tang', i: 'brenner', s: 3 },
       ],
       observer: 'Båndet tar fyr og brenner med et intenst hvitt lys. Det stiger hvit røyk.',
+      slutning: 'Så sterkt lys betyr at reaksjonen gir fra seg mye energi. Røyken er ørsmå hvite korn, så metallet er i ferd med å bli til et annet stoff.',
       ferdig: { t: 'hendelse', id: 'forbrenning-Mg' },
       forvent: [{ hva: 'Magnesiumet har tatt fyr', c: { t: 'hendelse', id: 'forbrenning-Mg', obj: 'tang' } }],
     },
@@ -437,6 +459,7 @@ const MAGNESIUM: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Lyset dør ut. I skåla ligger det hvit aske. Den er sprø og smuldrer når du tar på den.',
+      slutning: 'Metallet kunne bøyes, og asken smuldrer. Når både farge og fasthet er blitt annerledes, er det et nytt stoff, og ikke bare magnesium i små biter.',
       ferdig: { t: 'fast', obj: 'skal', sub: 'MgO', minG: 0.04 },
       forvent: [
         { hva: 'Asken er magnesiumoksid, omtrent 0,08 g', c: mol('skal', 's:MgO', 1.86e-3, 2.1e-3) },
@@ -455,7 +478,8 @@ const MAGNESIUM: Forsok = {
         { a: 'tilsett', til: 'urglass', hva: { sub: 'universalindikator', drops: 2 }, metode: 'dråpeteller' },
         { a: 'vent', s: 20 },
       ],
-      observer: 'Det meste av asken blir liggende uløst, men væska rundt blir mørkt blåfiolett. Den er basisk.',
+      observer: 'Det meste av asken blir liggende uløst, men væska rundt blir mørkt blåfiolett.',
+      slutning: 'Blåfiolett betyr at væska er basisk. Slik er det med mange metalloksider, så det passer med magnesiumoksid, men denne prøven alene beviser det ikke.',
       ferdig: { t: 'pH', obj: 'urglass', op: '>', v: 8.5 },
       forvent: [
         { hva: 'pH er omtrent 10', c: pH('urglass', 9.3, 10.9) },
@@ -471,6 +495,11 @@ const MAGNESIUM: Forsok = {
     'Når 1 mol magnesium brenner, frigjøres 602 kJ. Det vesle båndet ga 2,06 · 10⁻³ mol · 602 kJ/mol = 1,24 kJ. Det er nok til å varme knapt 4 mL vann, en liten teskje, fra 20 °C til det koker.',
   ],
   ligninger: ['2Mg(s) + O₂(g) → 2MgO(s)', '3Mg(s) + N₂(g) → Mg₃N₂(s)', 'MgO(s) + H₂O(l) → Mg(OH)₂(s)'],
+  oppsummering: [
+    { funn: 'Et blankt, bøyelig metall ble til et hvitt, sprøtt pulver.', slutning: 'Båndet kunne bare reagere med lufta rundt. Det nye stoffet må derfor inneholde både magnesium og noe fra lufta.' },
+    { funn: 'Pulveret gjorde vannet basisk.', slutning: 'Det tyder på at det som ble tatt opp fra lufta, var oksygen. Vil vi vite det sikrere, kan vi veie: Asken skal være tyngre enn båndet var.' },
+  ],
+  svar: 'Magnesium reagerer med oksygenet i lufta og gir fra seg mye lys og varme. Igjen blir et nytt stoff, magnesiumoksid, som er hvitt og sprøtt og gjør vann basisk.',
   sporsmal: [
     { q: 'Hvorfor er asken tyngre enn metallet?', a: 'Oksygenatomer fra lufta er blitt en del av stoffet. Massen er bevart, men du må regne med oksygenet også.' },
     { q: 'Hva slags binding er det i magnesiumoksid?', a: 'Ionebinding. Magnesium gir to elektroner til oksygen, og Mg²⁺ og O²⁻ holder hverandre fast i et gitter. Derfor er stoffet hardt, sprøtt og svært vanskelig å smelte.' },
@@ -584,6 +613,7 @@ const JERNSULFID: Forsok = {
         { a: 'rør', id: 'morter', s: 6 },
       ],
       observer: 'Blandingen er grågul. Ser du nøye etter, finner du både gule og grå korn.',
+      slutning: 'Stoffene ligger bare side om side. Den grågule fargen er ikke en ny farge, men gult og grått som øyet ikke klarer å skille på avstand.',
       ferdig: og({ t: 'fast', obj: 'morter', sub: 'Fe', minG: 1 }, { t: 'fast', obj: 'morter', sub: 'S', minG: 0.5 }),
       forvent: [
         { hva: 'Det har ikke skjedd noen reaksjon: Det er ikke jernsulfid i blandingen', c: { t: 'mol', obj: 'morter', ref: 's:FeS', op: '<', v: 1e-6 } },
@@ -601,6 +631,7 @@ const JERNSULFID: Forsok = {
         { a: 'rør', id: 'morter', s: 6 },
       ],
       observer: 'Jernkornene hopper opp på magneten og stritter som pigger. I morteren ligger det igjen gult svovel.',
+      slutning: 'Jernet er magnetisk selv om det er rørt sammen med svovel. I en blanding beholder altså stoffene egenskapene sine, og da kan vi skille dem igjen.',
       ferdig: { t: 'hendelse', id: 'test-magnetisk', obj: 'morter' },
       forvent: [
         { hva: 'Magneten trakk jernet ut av blandingen', c: { t: 'hendelse', id: 'test-magnetisk', obj: 'morter' } },
@@ -639,6 +670,7 @@ const JERNSULFID: Forsok = {
         { a: 'vent', til: { t: 'temp', obj: 'ror', op: '>', C: 500 }, fart: 1, maks: 30 },
       ],
       observer: 'Svovelet smelter og mørkner. Så lyser en rød flekk opp i bunnen av røret, og gløden kryper oppover selv om brenneren er borte.',
+      slutning: 'Brenneren er borte, så varmen må komme fra stoffene selv. Nå er de ikke bare blandet lenger, men reagerer med hverandre.',
       ferdig: { t: 'hendelse', id: 'Fe-S', obj: 'ror' },
       forvent: [
         { hva: 'Svovelet smeltet før reaksjonen startet', c: { t: 'hendelse', id: 'smelting:S', obj: 'ror' } },
@@ -675,6 +707,7 @@ const JERNSULFID: Forsok = {
         { a: 'test', verktoy: 'magnet', i: 'jern' },
       ],
       observer: 'Magneten har ikke noe å trekke ut lenger. Klumpen er sprø og går i stykker når du trykker på den.',
+      slutning: 'Det er like mye jern i klumpen som før, men det oppfører seg ikke som jern. Atomene er bundet til svovel, og da er egenskapene nye.',
       ferdig: { t: 'eller', av: [{ t: 'hendelse', id: 'test-umagnetisk', obj: 'jern' }, { t: 'hendelse', id: 'test-magnetisk', obj: 'jern' }] },
       forvent: [
         { hva: 'Klumpen er ikke magnetisk', c: { t: 'hendelse', id: 'test-umagnetisk', obj: 'jern' } },
@@ -691,6 +724,7 @@ const JERNSULFID: Forsok = {
         { a: 'flytt', id: 'jern', til: [-0.27, -0.25] },
       ],
       observer: 'Det freser svakt der syra treffer, og det lukter råtne egg.',
+      slutning: 'Rent jern i syre gir hydrogen, og det lukter ikke. Lukta kommer av hydrogensulfid, H₂S, og viser at svovelet sitter bundet i det nye stoffet.',
       ferdig: { t: 'hendelse', id: 'sulfid-syre-FeS', obj: 'jern' },
       forvent: [
         { hva: 'Syra frigjør hydrogensulfid', c: { t: 'hendelse', id: 'sulfid-syre-FeS', obj: 'jern' } },
@@ -705,6 +739,12 @@ const JERNSULFID: Forsok = {
     'Reaksjonen frigjør 100 kJ per mol, altså 0,025 mol · 100 kJ/mol = 2,5 kJ. Det er nok til at blandingen gløder videre av seg selv etter at brenneren er tatt bort.',
   ],
   ligninger: ['Fe(s) + S(s) → FeS(s)', 'FeS(s) + 2H⁺(aq) → Fe²⁺(aq) + H₂S(g)'],
+  oppsummering: [
+    { funn: 'Før oppvarmingen trakk magneten jernet rett ut av pulveret.', slutning: 'Da var det en blanding. Vi kunne skille den uten noen kjemisk reaksjon, og jern og svovel kom ut som de var.' },
+    { funn: 'Gløden bredte seg gjennom røret etter at brenneren var tatt bort.', slutning: 'Reaksjonen gir fra seg varme, så brenneren trengtes bare til å sette den i gang.' },
+    { funn: 'Klumpen var svartgrå og sprø, og magneten virket ikke på den.', slutning: 'Verken fargen eller magnetismen fra stoffene vi startet med, er igjen. Da er det en kjemisk forbindelse, og den heter jern(II)sulfid.' },
+  ],
+  svar: 'I en blanding beholder stoffene egenskapene sine og kan skilles med for eksempel en magnet. I en kjemisk forbindelse er atomene bundet sammen til et nytt stoff med andre egenskaper.',
   sporsmal: [
     { q: 'Hvordan kan du vite at det har skjedd en kjemisk reaksjon?', a: 'Det er dannet et stoff med nye egenskaper, det ble frigjort mye varme og lys, og stoffene kan ikke lenger skilles med en magnet.' },
     { q: 'Hvorfor fortsetter det å gløde når brenneren er borte?', a: 'Reaksjonen er eksoterm. Varmen fra ett lag er nok til å starte reaksjonen i det neste. Brenneren trengs bare til å gi den første aktiveringsenergien.' },
@@ -1011,6 +1051,7 @@ const FLAMMEFARGER: Forsok = {
         { a: 'test', verktoy: 'trad', i: 'brenner', s: 4 },
       ],
       observer: 'Første gang blir flammen gul. Etter syra blir den bare blå, og tråden gløder.',
+      slutning: 'Den gule fargen kom av skitt på tråden. En ren tråd farger ikke flammen, så fargene vi får fra nå av, må komme fra saltene.',
       ferdig: { t: 'hendelse', id: 'test-flammefarge-ingen', obj: 'brenner' },
       forvent: [
         { hva: 'Den skitne tråden ga gul natriumflamme', c: flamme('Na+') },
@@ -1051,6 +1092,7 @@ const FLAMMEFARGER: Forsok = {
       tips: 'De to rødfargene er lette å forveksle. Strontium varer lenger og har mindre rosa i seg.',
       handlinger: flammeprove('strontium'),
       observer: 'Flammen blir klart høyrød.',
+      slutning: 'Litium, kalsium og strontium gir alle rødt, men ikke helt det samme. Med et ukjent salt må vi derfor sammenlikne med kjente prøver for å være sikre.',
       ferdig: flamme('Sr+2'),
       forvent: [{ hva: 'Strontium farger flammen høyrød', c: flamme('Sr+2') }],
     },
@@ -1058,6 +1100,7 @@ const FLAMMEFARGER: Forsok = {
       tekst: 'Rens tråden, og prøv bariumklorid.',
       handlinger: flammeprove('barium'),
       observer: 'Flammen blir blekt gulgrønn, som et umodent eple.',
+      slutning: 'Fem hvite klorider har gitt fem farger. Kloridet er felles for alle, så det må være metallet som avgjør.',
       ferdig: flamme('Ba+2'),
       forvent: [{ hva: 'Barium farger flammen gulgrønn', c: flamme('Ba+2') }],
     },
@@ -1073,6 +1116,7 @@ const FLAMMEFARGER: Forsok = {
       tips: 'Vi tar natrium sist med vilje. Det setter seg på alt og er vanskelig å bli kvitt.',
       handlinger: [...flammeprove('natrium'), { a: 'slukk', id: 'brenner' }],
       observer: 'Hele flammen lyser sterkt gult, som en gammel gatelykt.',
+      slutning: 'Vi har sett denne gulfargen før, på den skitne tråden. Den overdøver alt annet, så et gult skjær kan komme av litt salt fra fingrene og ikke av prøven.',
       ferdig: og(flamme('Na+'), { t: 'tilstand', obj: 'brenner', felt: 'tent', verdi: false }),
       forvent: [
         { hva: 'Natrium farger flammen gul', c: flamme('Na+') },
@@ -1086,6 +1130,12 @@ const FLAMMEFARGER: Forsok = {
     'For ett mol fotoner blir det 3,37 · 10⁻¹⁹ J · 6,02 · 10²³ mol⁻¹ = 203 kJ/mol. Det er i samme størrelsesorden som energien i en kjemisk binding.',
   ],
   ligninger: [],
+  oppsummering: [
+    { funn: 'Sju klorider ga sju ulike farger i den samme flammen.', slutning: 'Flammen forteller hvilket metall det er i saltet. Den sier ikke noe om resten, for kloridet merket vi ikke noe til.' },
+    { funn: 'Tre av fargene var røde, og kaliumfargen var svært svak.', slutning: 'Øyet er ikke nok når fargene likner eller er svake. Et spektroskop deler lyset i striper og gir et sikrere svar.' },
+    { funn: 'Saltene så like ut på urglassene, men ikke i flammen.', slutning: 'Fargen må komme av noe som skjer i varmen. Elektroner løftes til høyere energinivåer, og når de faller ned igjen, sender atomet ut lys.' },
+  ],
+  svar: 'Hvert metall gir flammen sin egen farge, og den kan vi kjenne metallet igjen på. Fargene er ulike fordi avstanden mellom energinivåene elektronene faller mellom, er ulik.',
   sporsmal: [
     { q: 'Hvordan vet vi at det er metallionet og ikke kloridet som gir fargen?', a: 'Kloridet er felles for alle sju saltene, men fargene er forskjellige. Prøver du natriumnitrat i stedet for natriumklorid, blir flammen like gul.' },
     { q: 'Hvorfor kan et blått koboltglass hjelpe når du skal se kalium?', a: 'Glasset slipper ikke gjennom det gule lyset fra natrium, men det fiolette lyset fra kalium går igjennom.' },
@@ -1183,6 +1233,7 @@ const STEARINLYS: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Masse etter 5 min' },
       ],
       observer: 'Tallet på vekta synker sakte. Det kommer verken røyk eller aske, og likevel blir lyset lettere.',
+      slutning: 'Lyset mistet 15,49 g − 15,23 g = 0,26 g uten at vi så noe forlate det. Da må stoffet ha gått ut i lufta som usynlig gass.',
       ferdig: { t: 'maler', obj: 'klokke', min: 280 },
       forvent: [{ hva: 'Lyset har mistet 0,2–0,3 g på 5 minutter', c: { t: 'maler', obj: 'vekt', min: 15.2, max: 15.3 } }],
     },
@@ -1212,7 +1263,8 @@ const STEARINLYS: Forsok = {
         { a: 'rist', id: 'glass1', s: 3 },
         { a: 'vent', s: 5, fart: 1 },
       ],
-      observer: 'Der pulveret treffer duggen, blir det blått. Duggen er vann.',
+      observer: 'Der pulveret treffer duggen, blir det blått.',
+      slutning: 'Bare vann gjør hvitt kobbersulfat blått, så duggen er vann. Hydrogenet i vannet må komme fra parafinen i lyset.',
       ferdig: { t: 'mol', obj: 'glass1', ref: 's:CuSO4', op: '>', v: 5e-5 },
       forvent: [{ hva: 'Duggen har gitt noen milligram blått kobbersulfat med krystallvann', c: mol('glass1', 's:CuSO4_5H2O', 1.4e-5, 4e-5) }],
     },
@@ -1229,6 +1281,7 @@ const STEARINLYS: Forsok = {
         { a: 'rist', id: 'glass2', s: 20 },
       ],
       observer: 'Det klare kalkvannet blir blakket og hvitt.',
+      slutning: 'Kalkvannet viser at det også dannes karbondioksid. Det er så lite av den gassen i vanlig luft at karbonet må komme fra parafinen.',
       ferdig: { t: 'volum', obj: 'glass2', op: '>', mL: 8 },
       forvent: [
         { hva: 'Kalkvannet er blakket av minst 2 mg kalsiumkarbonat', c: { t: 'fast', obj: 'glass2', sub: 'CaCO3', minG: 0.002 } },
@@ -1247,6 +1300,7 @@ const STEARINLYS: Forsok = {
         { a: 'les-av', id: 'klokke', navn: 'Tid til flammen slukner, 600 mL' },
       ],
       observer: 'Flammen strekker seg, blir mindre og blekere og slukner etter omtrent et halvt minutt. En tynn røykstripe stiger fra veken.',
+      slutning: 'Det var mye parafin igjen, så det var ikke den som tok slutt. Flammen må trenge noe fra lufta også.',
       ferdig: og({ t: 'hendelse', id: 'test-dugg', obj: 'storglass' }, { t: 'tilstand', obj: 'lys', felt: 'tent', verdi: false }),
       forvent: [
         { hva: 'Flammen har sluknet av mangel på oksygen', c: { t: 'tilstand', obj: 'lys', felt: 'tent', verdi: false } },
@@ -1265,6 +1319,7 @@ const STEARINLYS: Forsok = {
         { a: 'les-av', id: 'klokke', navn: 'Tid til flammen slukner, 250 mL' },
       ],
       observer: 'Flammen slukner på samme måte, men etter omtrent halvparten så lang tid.',
+      slutning: 'Bare mengden luft var annerledes: 600 mL ga 26 s, og 250 mL ga 13 s. Altså er det lufta i glasset som bestemmer hvor lenge flammen lever.',
       ferdig: og({ t: 'hendelse', id: 'test-dugg', obj: 'glass3' }, { t: 'tilstand', obj: 'lys', felt: 'tent', verdi: false }),
       forvent: [
         { hva: 'Flammen har sluknet igjen', c: { t: 'tilstand', obj: 'lys', felt: 'tent', verdi: false } },
@@ -1279,6 +1334,12 @@ const STEARINLYS: Forsok = {
     'I det store glasset var det 600 mL luft med omtrent 126 mL oksygen. Flammen sluknet da 16 % var igjen. Da var bare 30 mL oksygen brukt opp, og det er nok til å brenne 11 mg parafin.',
   ],
   ligninger: ['C₂₅H₅₂(s) + 38O₂(g) → 25CO₂(g) + 26H₂O(g)', 'CuSO₄(s) + 5H₂O(l) → CuSO₄·5H₂O(s)', 'Ca²⁺(aq) + 2OH⁻(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)'],
+  oppsummering: [
+    { funn: 'Lyset ble 0,26 g lettere på fem minutter.', slutning: 'Parafinen er ikke blitt borte. Vi fant den igjen som vann og karbondioksid i glassene.' },
+    { funn: 'Kobbersulfatet ble blått, og kalkvannet ble hvitt.', slutning: 'Det er oksygen i både vann og karbondioksid, men ikke i parafin. Oksygenet må altså være hentet fra lufta.' },
+    { funn: 'Under glass sluknet flammen, og raskest i det minste glasset.', slutning: 'Lyset slukner når det er for lite oksygen igjen til å holde flammen varm. Det betyr ikke at alt oksygenet er brukt opp.' },
+  ],
+  svar: 'Når et telys brenner, blir parafinen til vann og karbondioksid. Til det trenger flammen oksygen fra lufta, og den slukner når det blir for lite av det.',
   sporsmal: [
     { q: 'Hva er det egentlig som brenner i et telys?', a: 'Parafindamp. Blås ut lyset, og før en flamme mot røykstripa som stiger fra veken: Flammen hopper ned og tenner lyset igjen uten å være borti veken.' },
     { q: 'Er alt oksygenet brukt opp når lyset slukner?', a: 'Nei. Det er fortsatt rundt 16 % igjen, av 21 % fra starten. Flammen slukner fordi den ikke lenger får frigjort varme fort nok til å holde seg i gang.' },
@@ -1388,6 +1449,7 @@ const MASSEBEVARING: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Økning i åpen kolbe' },
       ],
       observer: 'Det skummer kraftig. Vekta når aldri 2,00 g. Når brusingen er over, viser den omtrent 1,2 g. Når du har svingt ut gassen, viser den omtrent 1,0 g.',
+      slutning: 'Det mangler omtrent 1 g av de 2,00 g vi helte i. Det bruste, og kolben var åpen, så det som mangler, er trolig gass som slapp ut.',
       ferdig: { t: 'hendelse', id: 'gass:CO2', obj: 'kolbe1' },
       forvent: [
         { hva: 'Vekta viser 0,98 g ± 0,05 g i stedet for 2,00 g. Det mangler rundt 1,0 g', c: { t: 'maler', obj: 'vekt', min: 0.93, max: 1.03 } },
@@ -1433,6 +1495,7 @@ const MASSEBEVARING: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Lukket kolbe, etter reaksjonen' },
       ],
       observer: 'Det bruser av bitene i flere minutter, og de blir mindre og mindre. Vekta viser 0,35 g hele tiden, akkurat det marmoren veide.',
+      slutning: 'Marmoren er nesten borte, og likevel har ikke massen endret seg. Den er blitt til andre stoffer, og alle sammen er fortsatt inne i kolben.',
       ferdig: og({ t: 'hendelse', id: 'gass:CO2', obj: 'kolbe2' }, { t: 'plassert', obj: 'propp', i: 'kolbe2' }, { t: 'mol', obj: 'kolbe2', ref: 'aq:Ca+2', op: '>', v: 0.003 }),
       forvent: [
         { hva: 'Massen er uendret: Vekta viser 0,35 g ± 0,01 g', c: { t: 'maler', obj: 'vekt', min: 0.34, max: 0.36 } },
@@ -1450,6 +1513,7 @@ const MASSEBEVARING: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Lukket kolbe, etter at den er åpnet' },
       ],
       observer: 'Det suser i det du åpner. Vekta synker litt, for noe av gassen slipper ut.',
+      slutning: 'Vekta sank fra 0,35 til 0,25 g idet gassen slapp ut. Gass veier altså noe, og nå vet vi hvor massen ble av i den åpne kolben.',
       ferdig: { t: 'plassert', obj: 'propp', i: 'vekt' },
       forvent: [{ hva: 'Vekta har sunket når gassen slapp ut', c: { t: 'maler', obj: 'vekt', max: 0.31, min: 0.15 } }],
     },
@@ -1507,6 +1571,7 @@ const MASSEBEVARING: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Masse stålull etter' },
       ],
       observer: 'Den blåsvarte klumpen er sprø og smuldrer. Vekta viser mer enn 2,00 g.',
+      slutning: 'Stålulla må ha tatt opp noe som ikke lå på vekta fra før, og rundt den var det bare luft. 2,50 g − 2,00 g = 0,50 g er oksygen.',
       ferdig: og({ t: 'plassert', obj: 'skal', i: 'vekt' }, { t: 'fast', obj: 'skal', sub: 'Fe3O4', minG: 0.1 }),
       forvent: [
         { hva: 'Stålulla er blitt tyngre', c: { t: 'maler', obj: 'vekt', min: 2.1 } },
@@ -1521,6 +1586,12 @@ const MASSEBEVARING: Forsok = {
     'Konklusjonen er at massen bevares. Når vekta viser noe annet, er det fordi vi har glemt å veie noe som er en gass.',
   ],
   ligninger: ['HCO₃⁻(aq) + CH₃COOH(aq) → CH₃COO⁻(aq) + H₂O(l) + CO₂(g)', 'CaCO₃(s) + 2H⁺(aq) → Ca²⁺(aq) + H₂O(l) + CO₂(g)', '3Fe(s) + 2O₂(g) → Fe₃O₄(s)'],
+  oppsummering: [
+    { funn: '2,00 g natron ga bare 1,0 g på vekta i den åpne kolben. I den lukkede var tallet 0,35 g før og etter.', slutning: 'Det ble laget gass i begge. Forskjellen er at den ene kolben slapp den ut, og den andre holdt på den.' },
+    { funn: 'Vekta sank da vi tok ut proppen.', slutning: 'Reaksjonen var nesten over da, så det var ikke den som gjorde kolben lettere. Det var gassen som forsvant ut i rommet.' },
+    { funn: 'Stålulla veide 2,50 g etter at den hadde brent, mot 2,00 g før.', slutning: 'I et åpent system kan noe komme til også. Hadde vi veid lufta rundt, ville den vært 0,50 g lettere.' },
+  ],
+  svar: 'Massen endrer seg ikke når vi veier alt som er med i reaksjonen. I et åpent system kan vekta vise mer eller mindre, fordi gasser kommer til eller slipper ut.',
   sporsmal: [
     { q: 'Er loven om massebevaring brutt i den åpne kolben?', a: 'Nei. Karbondioksidet har forlatt vekta, men det finnes fortsatt i rommet. Kunne vi veid gassen også, ville regnskapet gått opp.' },
     { q: 'Hvorfor blir stålulla tyngre når den brenner, mens et telys blir lettere?', a: 'Produktet fra stålull er et fast stoff som blir liggende, med oksygenet i seg. Produktene fra lyset er gasser som forsvinner ut i lufta.' },
@@ -1686,7 +1757,8 @@ const RODKAL: Forsok = {
         ...malOpp5('ammoniakk', 'ror5'),
         ...malOpp5('lut', 'ror6'),
       ],
-      observer: 'Også disse er fargeløse. Uten en indikator er det umulig å se hvem som er hvem.',
+      observer: 'Også disse er fargeløse og ser ut som de tre første.',
+      slutning: 'Øyet kan ikke skille en syre fra en base. Vi trenger noe som forandrer seg, og det er det en indikator gjør.',
       ferdig: og({ t: 'volum', obj: 'ror4', op: '>', mL: 4 }, { t: 'volum', obj: 'ror5', op: '>', mL: 4 }, { t: 'volum', obj: 'ror6', op: '>', mL: 4 }),
       forvent: [
         { hva: 'Natronløsningen har pH ca. 8,3', c: pH('ror4', 8.1, 8.5) },
@@ -1702,6 +1774,7 @@ const RODKAL: Forsok = {
         ...[1, 2, 3, 4, 5, 6].map((n): Action => ({ a: 'test', verktoy: 'papir', i: `ror${n}` })),
       ],
       observer: 'Papiret er rødt i rør 1, oransje i rør 2, gulgrønt i rør 3 og blir så stadig blåere mot rør 6.',
+      slutning: 'Nå vet vi pH i alle seks rørene: omtrent 1, 2, 6, 8, 11 og 13. Da kan vi knytte hver farge saften får, til et tall.',
       ferdig: { t: 'hendelse', id: 'test-indikatorpapir', obj: 'ror6' },
       forvent: [
         { hva: 'Skalaen begynner nær pH 1', c: pH('ror1', 1, 1.4) },
@@ -1720,6 +1793,7 @@ const RODKAL: Forsok = {
         { a: 'vent', s: 4, fart: 1 },
       ],
       observer: 'Rør 1 er rødt, 2 er rosarødt, 3 er blåfiolett, 4 er blått, 5 er grønt, og 6 er gulgrønt.',
+      slutning: 'Rosa hører til surt, blåfiolett til nesten nøytralt, og blått og grønt til basisk. Rør 1 og 2 likner så mye at vi ikke kan skille pH 1 fra pH 2 slik.',
       ferdig: og(kulor('ror1', [330, 360]), { t: 'volum', obj: 'ror6', op: '>', mL: 6 }),
       forvent: [
         { hva: 'Rør 1, saltsyre, er rødt', c: kulor('ror1', [335, 360]) },
@@ -1747,6 +1821,7 @@ const RODKAL: Forsok = {
         ]),
       ],
       observer: 'Fargen går fra gulgrønn til grønn. Så hopper den på noen få dråper til fiolett, og til slutt blir løsningen rosa. Blåfargen er det vanskelig å få øye på.',
+      slutning: 'Fargestoffet kan skifte tilbake, og fargen følger pH hele veien. Det brå hoppet kom da luten var brukt opp, for da var det bare syre som virket.',
       ferdig: { t: 'pH', obj: 'ror6', op: '<', v: 4 },
       forvent: [
         { hva: 'Løsningen er blitt sur', c: pH('ror6', 1.8, 3.2) },
@@ -1761,6 +1836,12 @@ const RODKAL: Forsok = {
     'I rør 6 var det 5 mL · 0,10 mmol/mL = 0,50 mmol OH⁻. Det trengs like mye H₃O⁺ for å nøytralisere, altså 5,0 mL av saltsyra. Det stemmer med at fargen spratt over omtrent der. pH hoppet da rett forbi det området der saften er blå. I rør 4 ser du blåfargen, for natron holder pH nær 8.',
   ],
   ligninger: ['HIn(aq) + H₂O(l) ⇌ In⁻(aq) + H₃O⁺(aq)', 'H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)'],
+  oppsummering: [
+    { funn: 'Den samme saften ble rosa, fiolett, blå, grønn og gulgrønn.', slutning: 'Det er pH som bestemmer fargen, ikke hva stoffet heter. Derfor kan skalaen brukes på ting vi ikke har prøvd ennå.' },
+    { funn: 'Saltsyre og eddik ga nesten samme farge, enda pH var 1 og 2.', slutning: 'Saften viser om noe er surt eller basisk, men bare omtrent hvor mye. Vil vi ha et tall, må vi bruke pH-papir eller et pH-meter.' },
+    { funn: 'Med saltsyre i luten gikk fargen tilbake fra gulgrønn til rosa.', slutning: 'Syra opphevet virkningen av basen. Det kalles nøytralisasjon, og saften viste oss når det skjedde.' },
+  ],
+  svar: 'Rødkålsaft blir rosa i sure løsninger, fiolett nær nøytralt og blå, grønn eller gulgrønn i basiske. Slik ser vi at eddik er sur, og at natron og ammoniakk er basiske.',
   sporsmal: [
     { q: 'Hvorfor egner rødkål seg bedre enn lakmus til å lage en pH-skala?', a: 'Antocyaninene har flere fargeskift, så hver del av skalaen får sin egen farge. Lakmus har bare ett skift, fra rødt til blått et sted mellom pH 5 og 8, og kan bare si «surt» eller «basisk».' },
     { q: 'Er destillert vann helt nøytralt?', a: 'Ikke når det har stått i lufta. Karbondioksid løser seg i vannet og gjør det svakt surt, med pH rundt 5,6.' },
@@ -1878,6 +1959,7 @@ const NOYTRALISASJON: Forsok = {
         { a: 'les-av', id: 'termometer', navn: 'Temperatur etter 9 mL lut' },
       ],
       observer: 'Der luten treffer syra, blir det blå skyer som forsvinner når du rører. Løsningen er fortsatt gul, og glasset kjennes lunkent.',
+      slutning: 'Temperaturen steg fra 20,0 til 25,5 °C. Syra og luten hadde romtemperatur begge to, så varmen må komme av at de reagerer med hverandre.',
       ferdig: { t: 'volum', obj: 'beger', op: '>', mL: 18 },
       forvent: [
         { hva: 'Temperaturen har steget med 5–6 grader', c: { t: 'maler', obj: 'termometer', min: 25, max: 26 } },
@@ -1899,6 +1981,7 @@ const NOYTRALISASJON: Forsok = {
         { a: 'les-av', id: 'termometer', navn: 'Temperatur etter nesten 10 mL lut' },
       ],
       observer: 'Løsningen er fortsatt gul, men nå henger de blå skyene igjen i flere sekunder.',
+      slutning: 'Blåfargen forsvinner bare så lenge det er syre som kan ta seg av luten. Når den henger igjen, er det svært lite syre igjen.',
       ferdig: { t: 'pH', obj: 'beger', op: '>', v: 2.2 },
       forvent: [
         { hva: 'Temperaturøkningen er 5,5 ± 0,5 grader', c: { t: 'maler', obj: 'termometer', min: 25, max: 26 } },
@@ -1921,7 +2004,8 @@ const NOYTRALISASJON: Forsok = {
         { a: 'rør', id: 'beger', s: 3 },
         { a: 'vent', s: 3, fart: 1 },
       ],
-      observer: 'Løsningen blir grønn. Nå er den nøytral.',
+      observer: 'Løsningen blir grønn.',
+      slutning: 'Nå er løsningen nøytral. Vi brukte 10 mL av hver, og de var like sterke, så det går med like mange OH⁻ som H₃O⁺.',
       ferdig: { t: 'pH', obj: 'beger', op: '>', v: 5.8 },
       forvent: [
         { hva: 'Løsningen er grønn', c: { t: 'farge', obj: 'beger', hue: [70, 170], metningMin: 0.2 } },
@@ -1968,6 +2052,7 @@ const NOYTRALISASJON: Forsok = {
         { a: 'slukk', id: 'brenner' },
       ],
       observer: 'Løsningen koker og blir mindre. Fargen går fra grønn til blå. Langs kanten vokser det en hvit ring av krystaller, og til slutt spraker og spretter det i hele bunnen.',
+      slutning: 'Saltet fantes i den klare løsningen hele tiden, men som ioner. De kan ikke dampe bort med vannet, så de må samle seg til krystaller.',
       ferdig: { t: 'fast', obj: 'skal', sub: 'NaCl', minG: 0.4 },
       forvent: [
         { hva: 'Det er dannet fast natriumklorid', c: { t: 'fast', obj: 'skal', sub: 'NaCl', minG: 0.55 } },
@@ -1987,6 +2072,7 @@ const NOYTRALISASJON: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Masse av saltet' },
       ],
       observer: 'I skåla ligger det et hvitt, finkornet salt.',
+      slutning: 'Vekta viser 0,58 g, og det er det 0,0100 mol natriumklorid skal veie. Det er et godt tegn på at vi har fått koksalt, og at det er tørt.',
       ferdig: { t: 'plassert', obj: 'skal', i: 'vekt' },
       forvent: [{ hva: 'Saltet veier 0,58 g ± 3 %', c: { t: 'maler', obj: 'vekt', min: 0.565, max: 0.605 } }],
     },
@@ -1997,6 +2083,12 @@ const NOYTRALISASJON: Forsok = {
     'Reaksjonen avgir 0,0100 mol · 55,8 kJ/mol = 0,56 kJ. Går alt til å varme opp 20 g vann, stiger temperaturen med 560 J / (20 g · 4,18 J/(g·K)) = 6,7 K. Vi målte rundt 5,5 grader. Resten gikk til glasset og lufta.',
   ],
   ligninger: ['H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)', 'Na⁺(aq) + Cl⁻(aq) → NaCl(s)'],
+  oppsummering: [
+    { funn: 'Blandingen ble 5,5 grader varmere mens vi hadde i luten.', slutning: 'Det er en kjemisk reaksjon og ikke bare en blanding. Når H₃O⁺ og OH⁻ blir til vann, frigjøres det energi.' },
+    { funn: 'Løsningen ble grønn etter 10 mL av hver.', slutning: 'To etsende løsninger har gjort hverandre nøytrale. Det går bare når mengdene passer, og derfor måtte vi dryppe til slutt.' },
+    { funn: 'Etter inndampingen lå det 0,58 g hvitt salt i skåla.', slutning: 'Natriumionene kom fra luten og kloridionene fra saltsyra. De var med hele veien uten å reagere.' },
+  ],
+  svar: 'Saltsyre og natriumhydroksid reagerer til vann, og løsningen blir varmere. Ionene som er til overs, gir vanlig koksalt når vi koker bort vannet: 0,58 g her.',
   sporsmal: [
     { q: 'Hvilke ioner er tilskuerioner i denne reaksjonen?', a: 'Na⁺ og Cl⁻. De finnes i løsningen både før og etter, og de reagerer ikke før vannet er borte.' },
     { q: 'Hvorfor blir ikke løsningen varmere når du heller i mer lut etter omslaget?', a: 'Da er alle H₃O⁺ brukt opp, og luten har ingenting å reagere med. Den kalde luten kjøler tvert imot løsningen litt.' },
@@ -2112,6 +2204,7 @@ const FELLING: Forsok = {
       tekst: 'Rør 1: Tilsett 2,0 mL natriumkloridløsning, og rist.',
       handlinger: fell('koksalt', 'ror1'),
       observer: 'Det blir et hvitt, osteaktig bunnfall med en gang. Står røret i sollys, blir det gråfiolett etter en stund.',
+      slutning: 'To klare løsninger ga et fast stoff, så to av ionene må ha funnet sammen. Enten er det Ag⁺ og Cl⁻, eller så er det Na⁺ og NO₃⁻.',
       ferdig: { t: 'hendelse', id: 'felling:AgCl', obj: 'ror1' },
       forvent: [
         { hva: 'Det er felt 29 mg sølvklorid (± 5 %)', c: mol('ror1', 's:AgCl', 1.9e-4, 2.1e-4) },
@@ -2123,6 +2216,7 @@ const FELLING: Forsok = {
       tips: 'Kornene er så små at de synker svært langsomt. Sammenlikn med rør 1, der bunnfallet klumper seg.',
       handlinger: fell('sulfat', 'ror2'),
       observer: 'Løsningen blir melkehvit på et øyeblikk. Bunnfallet er fint som støv.',
+      slutning: 'De nye parene er Ba²⁺ med SO₄²⁻ og Na⁺ med Cl⁻. Det siste er koksalt, som løser seg lett i vann, så bunnfallet må være bariumsulfat.',
       ferdig: { t: 'hendelse', id: 'felling:BaSO4', obj: 'ror2' },
       forvent: [
         { hva: 'Det er felt 47 mg bariumsulfat (± 5 %)', c: mol('ror2', 's:BaSO4', 1.9e-4, 2.1e-4) },
@@ -2133,6 +2227,7 @@ const FELLING: Forsok = {
       tekst: 'Rør 3: Tilsett 2,0 mL natriumhydroksid, 0,20 mol/L, og rist.',
       handlinger: fell('lut2', 'ror3'),
       observer: 'Det blir et lyseblått bunnfall som ligner på gelé. Væska over er nesten fargeløs.',
+      slutning: 'Den blå fargen har flyttet seg fra væska til bunnfallet. Kobberionene sitter altså der nå, sammen med OH⁻ fra luten.',
       ferdig: { t: 'hendelse', id: 'felling:Cu(OH)2', obj: 'ror3' },
       forvent: [
         { hva: 'Det er felt 20 mg kobber(II)hydroksid (± 5 %)', c: mol('ror3', 's:Cu(OH)2', 1.9e-4, 2.1e-4) },
@@ -2153,7 +2248,7 @@ const FELLING: Forsok = {
     {
       tekst: 'Rør 5: Tilsett 2,0 mL natriumkarbonatløsning, og rist.',
       handlinger: fell('karbonat', 'ror5'),
-      observer: 'Det blir et hvitt bunnfall, det samme stoffet som i kalkstein og eggeskall.',
+      observer: 'Det blir et hvitt bunnfall.',
       ferdig: { t: 'hendelse', id: 'felling:CaCO3', obj: 'ror5' },
       forvent: [
         { hva: 'Det er felt 20 mg kalsiumkarbonat (± 5 %)', c: mol('ror5', 's:CaCO3', 1.9e-4, 2.1e-4) },
@@ -2172,6 +2267,7 @@ const FELLING: Forsok = {
         { a: 'vent', s: 8, fart: 1 },
       ],
       observer: 'Det bruser, og bunnfallet forsvinner. Løsningen er klar igjen.',
+      slutning: 'Gassen tyder på at det var karbonat i bunnfallet. Da er det kalsiumkarbonat, det samme stoffet som i kalkstein og eggeskall.',
       ferdig: { t: 'hendelse', id: 'gass:CO2', obj: 'ror5' },
       forvent: [
         { hva: 'Bunnfallet er løst', c: { t: 'mol', obj: 'ror5', ref: 's:CaCO3', op: '<', v: 5e-6 } },
@@ -2186,6 +2282,7 @@ const FELLING: Forsok = {
         { a: 'vent', s: 5, fart: 1 },
       ],
       observer: 'Det skjer ingenting i rør 6. Løsningen er like klar som før.',
+      slutning: 'Na⁺ og NO₃⁻ er sammen i dette røret uten å felle. Da vet vi også at det hvite i rør 1 måtte være Ag⁺ og Cl⁻.',
       ferdig: { t: 'volum', obj: 'ror6', op: '>', mL: 3.5 },
       forvent: [
         { hva: 'Rør 6 er helt klart', c: { t: 'farge', obj: 'ror6', metningMax: 0.03, lyshetMin: 0.97 } },
@@ -2203,6 +2300,12 @@ const FELLING: Forsok = {
     'Ag⁺(aq) + Cl⁻(aq) → AgCl(s)', 'Ba²⁺(aq) + SO₄²⁻(aq) → BaSO₄(s)', 'Cu²⁺(aq) + 2OH⁻(aq) → Cu(OH)₂(s)', 'Fe³⁺(aq) + 3OH⁻(aq) → Fe(OH)₃(s)',
     'Ca²⁺(aq) + CO₃²⁻(aq) → CaCO₃(s)', 'CaCO₃(s) + 2H⁺(aq) → Ca²⁺(aq) + H₂O(l) + CO₂(g)',
   ],
+  oppsummering: [
+    { funn: 'Fem av de seks blandingene ga et bunnfall med en gang.', slutning: 'Det var fire slags ioner i hvert rør, men bare to av dem trakk sterkt nok på hverandre. De to andre er tilskuere og skal ikke med i ligningen.' },
+    { funn: 'I rør 6 skjedde det ingenting.', slutning: 'K⁺, Na⁺ og NO₃⁻ lager ikke bunnfall med hverandre eller med Cl⁻. Derfor er de fine å bruke når vi vil prøve ut andre ioner.' },
+    { funn: 'Tre av bunnfallene var hvite, men det i rør 5 ble prøvd med syre og bruste.', slutning: 'Fargen alene sier ikke hvilket stoff det er. Vi må vite hva vi blandet, eller gjøre en prøve til.' },
+  ],
+  svar: 'Ag⁺ og Cl⁻, Ba²⁺ og SO₄²⁻, Ca²⁺ og CO₃²⁻, og OH⁻ med Cu²⁺ eller Fe³⁺ gir tungtløselige salter. I ligningen tar vi bare med de to ionene som danner bunnfallet.',
   sporsmal: [
     { q: 'Hvorfor skjer det ingenting i rør 6?', a: 'Ionene er K⁺, NO₃⁻, Na⁺ og Cl⁻. De kan danne KNO₃, KCl, NaNO₃ og NaCl, og alle fire er lettløselige. Da er det ingen reaksjon, bare en blanding.' },
     { q: 'Hvilket bunnfall løses i syre med brusing, og hvorfor?', a: 'Kalsiumkarbonat. H⁺ reagerer med karbonationene, og det dannes CO₂ som bobler bort. Når karbonatet forsvinner, løses mer av saltet for å erstatte det.' },
@@ -2305,6 +2408,7 @@ const SPENNINGSREKKA: Forsok = {
         { a: 'vent', s: 25, fart: 1 },
       ],
       observer: 'Magnesium bruser voldsomt og blir borte. Fra sinken stiger det en jevn strøm av bobler. Jernet får noen få, bittesmå bobler. Med kobber skjer det ingenting.',
+      slutning: 'Magnesium gir lettest fra seg elektroner til syra, så følger sink og jern. Kobber gjør det ikke, så det må stå bak hydrogen i rekka.',
       ferdig: og({ t: 'hendelse', id: 'metall-syre-Mg', obj: 'syreMg' }, { t: 'hendelse', id: 'metall-syre-Zn', obj: 'syreZn' }, { t: 'fast', obj: 'syreCu', sub: 'Cu', minG: 0.1 }),
       forvent: [
         { hva: 'Magnesium har løst seg nesten helt', c: { t: 'mol', obj: 'syreMg', ref: 's:Mg', op: '<', v: 4e-4 } },
@@ -2324,6 +2428,7 @@ const SPENNINGSREKKA: Forsok = {
         { a: 'vent', s: 25, fart: 1 },
       ],
       observer: 'Alle tre metallene får et belegg som er mørkt først og så rødbrunt. Det går raskest med magnesium, og der stiger det også små bobler.',
+      slutning: 'Belegget er kobber fra løsningen. Alle tre gir altså elektroner til kobberioner og står foran kobber, men dette alene sier lite om rekkefølgen av de tre.',
       ferdig: og({ t: 'fast', obj: 'kobberMg', sub: 'Mg', minG: 0.01 }, { t: 'fast', obj: 'kobberZn', sub: 'Zn', minG: 0.1 }, { t: 'fast', obj: 'kobberFe', sub: 'Fe', minG: 0.1 }),
       forvent: [
         { hva: 'Magnesium har fått et kobberbelegg', c: { t: 'fast', obj: 'kobberMg', sub: 'Cu', minG: 5e-4 } },
@@ -2343,6 +2448,7 @@ const SPENNINGSREKKA: Forsok = {
         { a: 'vent', s: 25, fart: 1 },
       ],
       observer: 'Magnesiumet blir raskt svartgrått. Sinken mørkner så vidt.',
+      slutning: 'Både magnesium og sink gir elektroner til jernionene. Da må jern stå bak dem begge, og det passer med det vi så i syra.',
       ferdig: og({ t: 'fast', obj: 'jernMg', sub: 'Mg', minG: 0.01 }, { t: 'fast', obj: 'jernZn', sub: 'Zn', minG: 0.1 }),
       forvent: [
         { hva: 'Magnesium har fått et jernbelegg', c: { t: 'fast', obj: 'jernMg', sub: 'Fe', minG: 1e-4 } },
@@ -2359,6 +2465,7 @@ const SPENNINGSREKKA: Forsok = {
         { a: 'vent', s: 25, fart: 1 },
       ],
       observer: 'Magnesium får et mørkegrått, svampete belegg. Kobberstrimmelen er like blank som før.',
+      slutning: 'Magnesium står foran sink. Kobber gir ikke fra seg elektroner til sinkionene, og det stemmer med at sink ga sine til kobberionene i steg 2.',
       ferdig: og({ t: 'fast', obj: 'sinkMg', sub: 'Mg', minG: 0.01 }, { t: 'fast', obj: 'sinkCu', sub: 'Cu', minG: 0.1 }),
       forvent: [
         { hva: 'Magnesium har fått et sinkbelegg', c: { t: 'fast', obj: 'sinkMg', sub: 'Zn', minG: 2e-4 } },
@@ -2394,6 +2501,7 @@ const SPENNINGSREKKA: Forsok = {
         { a: 'les-av', id: 'klokke', navn: 'Tid' },
       ],
       observer: 'Glitrende nåler av sølv har vokst ut fra kobberet. Løsningen er fortsatt nesten fargeløs, men lar du røret stå til slutten av timen, blir den lyseblå.',
+      slutning: 'Nå er det kobberet som gir fra seg elektroner, så kobber står foran sølv. Det kommer altså an på hvem det møter.',
       ferdig: { t: 'maler', obj: 'klokke', min: 280 },
       forvent: [
         { hva: 'Det er vokst fram noen milligram sølv', c: { t: 'fast', obj: 'solvCu', sub: 'Ag', minG: 0.004 } },
@@ -2426,6 +2534,12 @@ const SPENNINGSREKKA: Forsok = {
     'Mg(s) + 2H⁺(aq) → Mg²⁺(aq) + H₂(g)', 'Zn(s) + 2H⁺(aq) → Zn²⁺(aq) + H₂(g)', 'Fe(s) + Cu²⁺(aq) → Fe²⁺(aq) + Cu(s)',
     'Mg(s) + Zn²⁺(aq) → Mg²⁺(aq) + Zn(s)', 'Cu(s) + 2Ag⁺(aq) → Cu²⁺(aq) + 2Ag(s)',
   ],
+  oppsummering: [
+    { funn: 'Magnesium reagerte i alt vi prøvde, og kobber bare med sølvioner.', slutning: 'Jo flere ioner et metall kan gi elektroner til, desto lenger fram står det. Slik blir rekka magnesium, sink, jern, kobber, sølv.' },
+    { funn: 'Sinken fikk belegg av kobber, men kobberet fikk ikke noe belegg av sink.', slutning: 'Elektronene går bare fra det minst edle metallet til ionene av det edleste. Derfor er det like nyttig å se at ingenting skjer.' },
+    { funn: 'Belegget kom raskest på magnesium.', slutning: 'Farten passer med rekka, men er et svakere tegn. Den avhenger også av hvor godt vi pusset og hvor stor biten er.' },
+  ],
+  svar: 'Rekkefølgen er magnesium, sink, jern, kobber og sølv. Magnesium gir lettest fra seg elektroner, og sølv holder best på sine.',
   sporsmal: [
     { q: 'Aluminium har E° = −1,66 V og burde stå foran sink. Likevel ser det ofte ut som om det ikke reagerer. Hvorfor?', a: 'Aluminium får straks et tynt og tett lag av aluminiumoksid i luft. Laget slipper verken syre eller ioner igjennom, så metallet under er beskyttet.' },
     { q: 'Hvorfor kan du ikke lagre kobbersulfatløsning i en jernbøtte?', a: 'Jern er mindre edelt enn kobber. Jernet går i løsning, kobber setter seg på veggen, og til slutt blir det hull i bøtta.' },

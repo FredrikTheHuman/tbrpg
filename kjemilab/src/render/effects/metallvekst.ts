@@ -9,8 +9,8 @@ import { slump } from './felles.ts';
 type Vokseform = 'fjaer' | 'mose' | 'blad' | 'spyd';
 interface Slag { form: Vokseform; /** Lengste krystall, mm, og tykkelsen (µm) der de er to tredeler så lange. */ mm: number; um: number; /** Krystaller per cm². */ tett: number; farge: [number, number, number]; ru: number; metall: number }
 const SLAG: Record<string, Slag> = {
-  Ag: { form: 'fjaer', mm: 6, um: 5, tett: 46, farge: [0.80, 0.80, 0.79], ru: 0.2, metall: 1 },
-  Cu: { form: 'mose', mm: 1.5, um: 6, tett: 120, farge: [0.34, 0.115, 0.055], ru: 0.72, metall: 0.45 },
+  Ag: { form: 'fjaer', mm: 9, um: 5, tett: 34, farge: [0.86, 0.86, 0.84], ru: 0.16, metall: 1 },
+  Cu: { form: 'mose', mm: 1.6, um: 3.5, tett: 120, farge: [0.34, 0.115, 0.055], ru: 0.72, metall: 0.45 },
   Pb: { form: 'blad', mm: 6, um: 9, tett: 40, farge: [0.33, 0.34, 0.37], ru: 0.34, metall: 1 },
   Sn: { form: 'spyd', mm: 8, um: 9, tett: 34, farge: [0.70, 0.70, 0.69], ru: 0.22, metall: 1 },
 };
@@ -24,9 +24,9 @@ function form(f: Vokseform): BufferGeometry {
   let g = former.get(f); if (g) return g; const D: BufferGeometry[] = [], r = slump(17);
   const naal = (y: number, L: number, b: number, d: number, vinkel: number, rundt: number) => { const n = new OctahedronGeometry(0.5, 0); n.scale(b, L, d); n.translate(0, L * 0.5, 0); n.rotateZ(vinkel); n.rotateY(rundt); n.translate(0, y, 0); D.push(n); };
   if (f === 'fjaer') {
-    naal(0, 1, 0.05, 0.03, 0, 0);
-    for (let i = 0; i < 11; i++) { const h = 0.12 + 0.07 * i, L = (0.42 - 0.34 * h) * (0.7 + 0.6 * r()), s = i % 2 ? 1 : -1; naal(h, L, 0.034, 0.02, s * 1.02, 0); if (i % 3 === 1) naal(h, L * 0.7, 0.03, 0.02, s * 0.95, Math.PI / 2); }
-  } else if (f === 'spyd') { naal(0, 1, 0.045, 0.035, 0, 0); naal(0.05, 0.62, 0.035, 0.03, 0.42, 1); naal(0.02, 0.5, 0.035, 0.03, -0.55, 2.2); }
+    naal(0, 1, 0.1, 0.05, 0, 0);
+    for (let i = 0; i < 11; i++) { const h = 0.12 + 0.07 * i, L = (0.42 - 0.34 * h) * (0.7 + 0.6 * r()), s = i % 2 ? 1 : -1; naal(h, L, 0.075, 0.03, s * 0.95, 0); if (i % 3 === 1) naal(h, L * 0.7, 0.065, 0.03, s * 0.9, Math.PI / 2); }
+  } else if (f === 'spyd') { naal(0, 1, 0.085, 0.05, 0, 0); naal(0.05, 0.62, 0.065, 0.045, 0.42, 1); naal(0.02, 0.5, 0.065, 0.045, -0.55, 2.2); }
   else if (f === 'blad') { naal(0, 1, 0.24, 0.022, 0, 0); naal(0.15, 0.6, 0.2, 0.02, 0.75, 0.2); naal(0.2, 0.55, 0.2, 0.02, -0.7, -0.25); naal(0.05, 0.5, 0.16, 0.02, 0.5, 1.6); }
   else for (let i = 0; i < 7; i++) { const k = new IcosahedronGeometry(0.16 + 0.12 * r(), 0); k.scale(1, 1.2, 1); k.translate((r() - 0.5) * 0.7, 0.12 + r() * 0.72, (r() - 0.5) * 0.7); D.push(k); }
   g = mergeGeometries(D.map((x) => (x.index ? x.toNonIndexed() : x)))!; g.computeVertexNormals(); former.set(f, g); return g;
@@ -59,7 +59,7 @@ export class Metallvekst {
     }
     const m = new MeshStandardMaterial({ color: new Color().setRGB(...this.S.farge), roughness: this.S.ru, metalness: this.S.metall, flatShading: true });
     this.mesh = new InstancedMesh(form(this.S.form), m, this.R.length); this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.visible = false; this.mesh.raycast = () => {}; this.mesh.name = 'metallvekst';
-    const c = new Color(); for (let k = 0; k < this.R.length; k++) { const v = 0.7 + 0.5 * r(); this.mesh.setColorAt(k, c.setRGB(v, v, v)); }
+    const c = new Color(); for (let k = 0; k < this.R.length; k++) { const v = this.S.metall > 0.9 ? 0.5 + 0.9 * r() ** 1.5 : 0.7 + 0.5 * r(); /* noen flater er blanke, andre i skygge */ this.mesh.setColorAt(k, c.setRGB(v, v, v)); }
   }
   /** Lengden på de lengste krystallene, m. */
   lengde(um: number): number { return (this.S.mm / 1000) * (1 - Math.exp(-um / this.S.um)); }

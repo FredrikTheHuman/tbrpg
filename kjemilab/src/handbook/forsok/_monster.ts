@@ -406,6 +406,7 @@ const KARBONDIOKSID: Forsok = {
         { a: 'vent', s: 20 }, // ellers skyver den siste gassen fra natronet kalken i rør 2 helt igjennom i neste steg
       ],
       observer: 'Det skummer kraftig i kolben. I reagensrøret bobler det, og kalkvannet blir melkehvitt på få sekunder. Kolben kjennes litt kaldere enn før.',
+      slutning: 'Kalkvannet var klart, så det hvite må være et nytt, fast stoff som gassen har laget. Nesten bare karbondioksid gjør dette, så det er et sterkt tegn.',
       ferdig: { t: 'fast', obj: 'ror1', sub: 'CaCO3', minG: 0.002 },
       forvent: [
         { hva: 'Kalkvannet i rør 1 er hvitt av kalsiumkarbonat', c: { t: 'fast', obj: 'ror1', sub: 'CaCO3', minG: 0.005 } },
@@ -428,6 +429,7 @@ const KARBONDIOKSID: Forsok = {
         { a: 'vent', til: { t: 'fast', obj: 'ror2', sub: 'CaCO3', minG: 0.0015 }, fart: 1, maks: 90 },
       ],
       observer: 'Små bobler stiger fra marmorbitene i en jevn strøm. Det fortynnede kalkvannet blir blakket, men ikke så hvitt som i rør 1.',
+      slutning: 'Marmor gir den samme gassen som natron. Rør 2 blir mindre hvitt fordi kalkvannet der er tynnere, og ikke fordi gassen er en annen.',
       ferdig: { t: 'fast', obj: 'ror2', sub: 'CaCO3', minG: 0.0008 },
       forvent: [
         { hva: 'Rør 2 er blakket av kalsiumkarbonat', c: { t: 'fast', obj: 'ror2', sub: 'CaCO3', minG: 0.0004 } },
@@ -442,6 +444,7 @@ const KARBONDIOKSID: Forsok = {
         { a: 'vent', til: { t: 'mol', obj: 'ror2', ref: 's:CaCO3', op: '<', v: 1e-7 }, fart: 6, maks: 400 },
       ],
       observer: 'Væska i rør 2 blir klar igjen. Rør 1 er fortsatt hvitt.',
+      slutning: 'Mye karbondioksid løser altså opp igjen kalken som nettopp ble laget. Ser vi på røret for sent, kan vi tro at det aldri kom noe karbondioksid.',
       ferdig: { t: 'mol', obj: 'ror2', ref: 's:CaCO3', op: '<', v: 1e-6 },
       forvent: [
         { hva: 'All kalken i rør 2 er løst', c: { t: 'mol', obj: 'ror2', ref: 's:CaCO3', op: '<', v: 1e-6 } },
@@ -462,6 +465,7 @@ const KARBONDIOKSID: Forsok = {
         { a: 'test', verktoy: 'flis', i: 'kolbe', hvor: 'munning' },
       ],
       observer: 'Flammen slukner i det samme den kommer ned i kolben.',
+      slutning: 'Flisa alene hadde ikke vært nok, for nitrogen slukker også en flamme. Men sammen med kalkvannet peker alt mot karbondioksid.',
       ferdig: { t: 'hendelse', id: 'test-karbondioksid', obj: 'kolbe' },
       forvent: [
         { hva: 'Flammen ble kvalt av karbondioksid', c: { t: 'hendelse', id: 'test-karbondioksid', obj: 'kolbe' } },
@@ -481,6 +485,12 @@ const KARBONDIOKSID: Forsok = {
     'Ca²⁺(aq) + 2OH⁻(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)',
     'CaCO₃(s) + CO₂(aq) + H₂O(l) → Ca²⁺(aq) + 2HCO₃⁻(aq)',
   ],
+  oppsummering: [
+    { funn: 'Både natron og marmor bruste i eddik og gjorde kalkvannet hvitt.', slutning: 'To forskjellige stoffer ga samme gass. Felles for dem er at de inneholder karbonat eller hydrogenkarbonat, og det er der gassen kommer fra.' },
+    { funn: 'Det tynne kalkvannet ble først hvitt og så klart igjen.', slutning: 'Vi må følge med hele tida når vi bruker kalkvann. Det er den hvite fargen underveis som er tegnet, ikke hvordan røret ser ut til slutt.' },
+    { funn: 'Den brennende flisa sluknet i kolben.', slutning: 'Det var for lite oksygen igjen der. Gassen fra natronet og marmoren har altså skjøvet ut lufta.' },
+  ],
+  svar: 'Natron eller marmor i eddik gir karbondioksid. Gassen slukker en flamme og gjør kalkvann melkehvitt, og kalkvannet er det sikreste tegnet av de to.',
   sporsmal: [
     { q: 'Hvorfor ble det fortynnede kalkvannet klart igjen?', a: 'Overskuddet av karbondioksid gjorde vannet surt og løste kalken til kalsiumhydrogenkarbonat, som er lett løselig.' },
     { q: 'Hvor i naturen skjer det samme?', a: 'I kalkfjell. Regnvann med karbondioksid løser kalkstein og lager grotter. Når vannet drypper fra taket og gir fra seg karbondioksid igjen, felles kalken ut som dryppstein.' },

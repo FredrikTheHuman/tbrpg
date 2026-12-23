@@ -76,7 +76,8 @@ const BUTAN: Forsok = {
       tekst: 'Øs vann fra karet over i målesylinderen med et begerglass, til den er full helt til randen. Legg en glassplate over åpningen, snu sylinderen opp ned, og senk åpningen under vannflata. Ta bort glassplata under vann. Det skal ikke komme inn luft.',
       tips: 'Er karet stort nok, kan du i stedet legge hele sylinderen under vann til den er full, og reise den opp ned der. Karet her er for lite til det.',
       handlinger: [...SNU_SYLINDER],
-      observer: 'Vannet blir stående i sylinderen, høyt over vannet i karet. Det er lufttrykket på vannflaten som holder det oppe.',
+      observer: 'Vannet blir stående i sylinderen, høyt over vannet i karet.',
+      slutning: 'Det er lufttrykket på vannet i karet som holder søylen oppe. Gassen vi samler, får omtrent det samme trykket, og da kan vi bruke pV = nRT.',
       ferdig: { t: 'plassert', obj: 'sylinder', i: 'kar', slot: 'oppsamling' },
       forvent: [{ hva: 'Det er ingen gass i sylinderen', c: viser('sylinder', 0, 1) }],
     },
@@ -91,7 +92,8 @@ const BUTAN: Forsok = {
       tekst: 'Sett slangen på tuten, og før den andre enden opp under sylinderen. Slipp ut gass uten å tenne, og stopp når det er omtrent 230 mL i sylinderen.',
       tips: 'Hold knappen inne hele tiden. Bommer noen av boblene på åpningen, må du begynne på nytt.',
       handlinger: slippGass(230),
-      observer: 'Boblene stiger opp i sylinderen, og vannet synker. Det tar to–tre minutter. Tuten blir kald, for butanen tar opp varme når den fordamper.',
+      observer: 'Boblene stiger opp i sylinderen, og vannet synker. Det tar to–tre minutter. Tuten blir kald.',
+      slutning: 'Butanen er flytende inne i lighteren, og det koster varme å fordampe den. Gassen kan altså være kald når den kommer, og da er volumet for lite.',
       ferdig: viser('sylinder', 215, 245),
       forvent: [
         { hva: 'Omtrent 230 mL gass er samlet', c: viser('sylinder', 226, 236) },
@@ -102,7 +104,8 @@ const BUTAN: Forsok = {
       tekst: 'Vent i fem minutter, les av volumet, og vei lighteren igjen.',
       tips: 'På skolen hever eller senker du sylinderen til vannet står like høyt inne og ute. Da er trykket i sylinderen det samme som lufttrykket. Her står sylinderen i ro, og forskjellen er så liten at vi ser bort fra den: 1 cm svarer til 1 hPa, altså 0,1 %.',
       handlinger: [...VENT_OG_LES('Volum 1'), ...veiLighter('Lighter etter måling 1')],
-      observer: 'Volumet forandrer seg nesten ikke. Butan løser seg svært dårlig i vann. Lighteren er blitt 0,55 g lettere.',
+      observer: 'Volumet forandrer seg nesten ikke. Lighteren er blitt 0,55 g lettere.',
+      slutning: 'Gassen løser seg nesten ikke i vannet, så 230 mL er hele mengden. Uten vanndampen er det 9,35 mmol, og M = 0,55 g / 9,35 mmol = 58,8 g/mol.',
       ferdig: { t: 'plassert', obj: 'lighter', i: 'vekt' },
       forvent: [
         { hva: 'Mindre enn 2 % av butanen har løst seg i vannet', c: { t: 'mol', obj: 'kar', ref: 'aq:butan', op: '<', v: 0.00018 } },
@@ -127,6 +130,7 @@ const BUTAN: Forsok = {
         ...slippGass(226), ...VENT_OG_LES('Volum 3'), ...veiLighter('Lighter etter måling 3'),
       ],
       observer: 'De tre svarene ligger rundt 58 g/mol, med omtrent 1 g/mol mellom det laveste og det høyeste.',
+      slutning: 'Svarene er 58,8, 57,6 og 58,8 g/mol. Spredningen er ikke større enn vi må vente, for 0,01 g på vekta er alene 2 % av massen.',
       ferdig: { t: 'tilstand', obj: 'lighter', felt: 'brenselG', min: 3.1, max: 3.6 },
       forvent: [{ hva: 'Omtrent 226 mL gass er samlet', c: viser('sylinder', 222, 232) }],
     },
@@ -141,6 +145,11 @@ const BUTAN: Forsok = {
     'Usikkerhet: ±0,01 g av 0,55 g er 1,8 %, og ±2 mL av 230 mL er 0,9 %. Til sammen gir det omtrent ±1 g/mol. Veiingen betyr mest, og derfor bruker vi en stor sylinder.',
   ],
   ligninger: ['C₄H₁₀(l) → C₄H₁₀(g)', 'pV = nRT', 'p(C₄H₁₀) = p(luft) − p(H₂O)'],
+  oppsummering: [
+    { funn: '0,55 g gass fylte 230 mL over vann.', slutning: 'Vanndampen står for 23 av de 1013 hPa, så butanen har 990 hPa. Det gir 9,35 mmol. Glemmer vi dampen, blir M over 2 % for lav.' },
+    { funn: 'Tre målinger ga 58,8, 57,6 og 58,8 g/mol.', slutning: 'Snittet er 58,4 g/mol. Ren propan, med 44,1 g/mol, er utelukket, men butan og isobutan veier like mye og kan ikke skilles.' },
+  ],
+  svar: 'Den molare massen er 58 g/mol, med en usikkerhet på omtrent 1 g/mol. Det passer med C₄H₁₀, som har 58,1 g/mol.',
   sporsmal: [
     { q: 'Hva skjer med svaret hvis du glemmer vanndampen?', a: 'Da setter du trykket av gassen for høyt. Stoffmengden blir for stor, og M blir 2–3 % for lav.' },
     { q: 'Kan du avgjøre om gassen er butan eller isobutan?', a: 'Nei. De har samme formel, C₄H₁₀, og samme molare masse.' },
@@ -335,6 +344,7 @@ const GRAVIMETRI: Forsok = {
         { a: 'rør', id: 'glass', s: 5 },
       ],
       observer: 'Løsningen blir melkehvit med det samme de første dråpene treffer.',
+      slutning: 'Hvitt bunnfall med barium kan være sulfat, men også karbonat. Prøven er sur, og da kan ikke bariumkarbonat felles, så vi regner det som bariumsulfat.',
       ferdig: { t: 'fast', obj: 'glass', sub: 'BaSO4', minG: 0.15 },
       forvent: [
         { hva: 'Det er felt 0,233 g bariumsulfat', c: bunnfall('glass', 0.2334, 2) },
@@ -371,6 +381,7 @@ const GRAVIMETRI: Forsok = {
         { a: 'vent', s: 10 },
       ],
       observer: 'Bunnfallet har samlet seg på bunnen, og væsken over er klar. Dråpene gir ingen ny blakking.',
+      slutning: 'Bariumionene vi dryppet i, fant ikke noe sulfat. Alt sulfatet ligger altså i bunnfallet, og ingenting blir borte med filtratet.',
       ferdig: og({ t: 'fast', obj: 'glass', sub: 'BaSO4', minG: 1.1 }, { t: 'mol', obj: 'glass', ref: 'aq:Ba+2', op: '>', v: 5.15e-4 }),
       forvent: [
         { hva: 'Temperaturen har holdt seg på 80–92 °C', c: temp('glass', 80, 92) },
@@ -450,6 +461,7 @@ const GRAVIMETRI: Forsok = {
         { a: 'vent', s: 5 },
       ],
       observer: 'Filtratet blir helt hvitt av sølvklorid. Vaskevannet er klart eller så vidt blakket, og da er bunnfallet rent nok.',
+      slutning: 'Saltet som fulgte med løsningen, er skylt ut. Hadde det blitt igjen, ville det veid med, og svaret ville blitt for høyt.',
       ferdig: og({ t: 'fast', obj: 'ror1', sub: 'AgCl', minG: 5e-4 }, { t: 'mol', obj: 'ror2', ref: 'aq:NO3-', op: '>', v: 4e-6 }),
       forvent: [
         { hva: 'Filtratet blir hvitt av sølvklorid', c: { t: 'fast', obj: 'ror1', sub: 'AgCl', minG: 1e-3 } },
@@ -479,13 +491,15 @@ const GRAVIMETRI: Forsok = {
       tips: 'Er glasset varmt, stiger lufta rundt det, og vekta viser for lite.',
       handlinger: veiUrglass('Etter tørking'),
       observer: 'Vekta viser 20,247 g.',
+      slutning: 'Bunnfallet veier 20,247 g − 19,081 g = 1,166 g. Men litt av det kan være vann, og det kan ikke én veiing avsløre.',
       ferdig: og({ t: 'plassert', obj: 'urglass', i: 'vekt' }, { t: 'fast', obj: 'urglass', sub: 'BaSO4', minG: 1 }),
     },
     {
       tekst: 'Tørk i 15 minutter til, la det bli kaldt i eksikkatoren, og vei en gang til. Massen skal ikke endre seg med mer enn et par milligram.',
       tips: 'Dette heter å tørke til konstant masse. Synker massen fortsatt, er det vann igjen.',
       handlinger: [{ a: 'sett', id: 'vekt', felt: 'dor', verdi: true }, ...torkOgKjol(15), ...veiUrglass('Etter 15 minutter til'), { a: 'sett', id: 'skap', felt: 'pa', verdi: false }],
-      observer: 'Massen er den samme. Da er bunnfallet tørt.',
+      observer: 'Vekta viser 20,247 g denne gangen også.',
+      slutning: 'Det var ikke mer vann å tørke bort, så de 1,166 grammene er bariumsulfat. Det er 1,166 g / 233,39 g/mol = 5,00 mmol.',
       ferdig: og({ t: 'plassert', obj: 'urglass', i: 'vekt' }, { t: 'tilstand', obj: 'skap', felt: 'pa', verdi: false }),
     },
   ],
@@ -497,6 +511,12 @@ const GRAVIMETRI: Forsok = {
     'To veiinger på ± 0,001 g gir en usikkerhet på ± 0,0014 g, altså 0,1 %. Med en vekt som bare viser 0,01 g, blir den omtrent 1 %. Nå er det pipetta, og ikke vekta, som betyr mest.',
   ],
   ligninger: ['Ba²⁺(aq) + SO₄²⁻(aq) → BaSO₄(s)', 'Ag⁺(aq) + Cl⁻(aq) → AgCl(s)'],
+  oppsummering: [
+    { funn: 'To dråper bariumklorid til ga ingen ny blakking.', slutning: 'Vi hadde tilsatt 5,5 mmol Ba²⁺, og det var mer enn nok. Alt sulfatet er med i det vi veide.' },
+    { funn: 'Bunnfallet veide 1,166 g, og massen var den samme etter 15 minutter til.', slutning: 'Tørt bariumsulfat på 1,166 g er 5,00 mmol. Hvert sulfation gir ett BaSO₄, så det var 5,00 mmol sulfat i de 50,00 mL.' },
+    { funn: 'Det siste vaskevannet ga nesten ikke noe hvitt med sølvnitrat.', slutning: 'Kloridet er vasket bort. Andre ioner kan ha blitt revet med i krystallene, og dem finner ikke denne prøven.' },
+  ],
+  svar: 'Konsentrasjonen av sulfat er 5,00 mmol / 50,00 mL = 0,100 mol/L. Vekta er sikker på 0,1 %, så det er pipetta som betyr mest for usikkerheten.',
   sporsmal: [
     { q: 'Hvorfor bruker vi mer bariumklorid enn vi trenger?', a: 'For at alt sulfatet skal felles. Bariumioner til overs gjør dessuten bariumsulfatet enda mindre løselig. Det kalles fellesioneffekten.' },
     { q: 'Hvordan vet du at bunnfallet er vasket godt nok?', a: 'Vaskevannet gir ikke lenger hvitt bunnfall med sølvnitrat. Da er kloridionene borte.' },
@@ -704,7 +724,8 @@ const SALMIAKK: Forsok = {
         { a: 'vent', s: 12, fart: 3 },
         { a: 'les-av', id: 'meter', navn: 'pH ved 0,0 mL' },
       ],
-      observer: 'pH er omtrent 11. En sterk base med samme konsentrasjon ville hatt pH nær 13.',
+      observer: 'pH er omtrent 11.',
+      slutning: 'En sterk base med samme konsentrasjon ville hatt pH nær 13, og hver enhet er ti ganger. Da er det bare et par prosent av ammoniakken som har tatt opp et proton.',
       ferdig: og({ t: 'plassert', obj: 'prove', i: 'rorer' }, { t: 'plassert', obj: 'elektrode', i: 'prove' }, { t: 'tilstand', obj: 'rorer', felt: 'ror', min: 100 }),
       forvent: [{ hva: 'pH er 11,1 ± 0,1 før det er tilsatt syre', c: og(pH('prove', 11, 11.2), viser('meter', 11, 11.2)) }],
     },
@@ -715,6 +736,7 @@ const SALMIAKK: Forsok = {
         ...syrepunkter(0, 5, 10, 14),
       ],
       observer: 'pH synker fort av de første milliliterne og så saktere og saktere. Rundt 14 mL endrer den seg nesten ikke.',
+      slutning: 'Kurven er flatest rundt 14 mL. Der er det omtrent like mye NH₃ som NH₄⁺, og vi kan lese av pKa for NH₄⁺: 9,46.',
       ferdig: { t: 'volum', obj: 'prove', op: '>', mL: 63 },
       forvent: [
         { hva: 'Halvveis til ekvivalenspunktet er pH 9,45 ± 0,1, altså nær pKa for NH₄⁺ ved 20 °C', c: pH('prove', 9.35, 9.55) },
@@ -743,6 +765,7 @@ const SALMIAKK: Forsok = {
         ...syrepunkter(27, 27.5, 27.7, 27.9, 28, 28.1, 28.2, 28.5),
       ],
       observer: 'Noen få dråper senker pH fra nesten 8 til under 4. Samtidig skifter løsningen fra gul til rød.',
+      slutning: 'Fra 27,7 til 27,9 mL faller pH fra 6,1 til 3,7, så ekvivalenspunktet er der. Metylrødt skifter i det samme stykket, og derfor passer det.',
       ferdig: og({ t: 'farge', obj: 'prove', hue: [330, 20], metningMin: 0.3 }, { t: 'pH', obj: 'prove', op: '<', v: 4.2 }),
       forvent: [
         { hva: 'pH er 3,0–3,4 ved 28,5 mL', c: pH('prove', 3, 3.4) },
@@ -793,6 +816,7 @@ const SALMIAKK: Forsok = {
         ...lesByrette('Sluttvolum, fenolftalein', 0.5),
       ],
       observer: 'Fargen blekner litt etter litt over flere milliliter. Den er borte før 27 mL, drøyt én milliliter for tidlig.',
+      slutning: 'Fenolftalein mister fargen ved pH 8,3, og da var det fortsatt ammoniakk igjen. Indikatoren svarer altså på feil spørsmål, og resultatet blir 5 % for lavt.',
       ferdig: og({ t: 'farge', obj: 'kolbe1', metningMax: 0.06 }, { t: 'mol', obj: 'kolbe1', ref: 'aq:Cl-', op: '>', v: 2.5e-3 }),
       forvent: [
         { hva: 'Løsningen er fargeløs', c: fargelos('kolbe1') },
@@ -813,6 +837,7 @@ const SALMIAKK: Forsok = {
         ...lesByrette('Sluttvolum, metylrødt', 0.49),
       ],
       observer: 'Løsningen er gul helt til én eller to dråper gjør den lakserød.',
+      slutning: 'Ett skifte på én dråpe betyr at vi treffer på omtrent 0,05 mL. 28,05 mL gir 2,81 mmol ammoniakk i 25,00 mL, altså 0,112 mol/L i målekolben.',
       ferdig: { t: 'farge', obj: 'kolbe2', hue: METYLROD_OM, metningMin: 0.2 },
       forvent: [
         { hva: 'Løsningen har skiftet fra gul til rød', c: { t: 'farge', obj: 'kolbe2', hue: METYLROD_OM, metningMin: 0.2 } },
@@ -830,6 +855,12 @@ const SALMIAKK: Forsok = {
     'Ved 14 mL viser kurven pH 9,46. Det er pKa for NH₄⁺ ved 20 °C, med et lite tillegg fordi ionene i løsningen påvirker hverandre. I ekvivalenspunktet er [NH₄⁺] = 2,81 mmol / 78,1 mL = 0,0360 mol/L. Med pKa = 9,25 blir [H₃O⁺] = √(0,0360 · 10⁻⁹·²⁵) = 4,5 · 10⁻⁶ mol/L og pH = 5,35.',
   ],
   ligninger: ['NH₃(aq) + H₂O(l) ⇌ NH₄⁺(aq) + OH⁻(aq)', 'NH₃(aq) + H₃O⁺(aq) → NH₄⁺(aq) + H₂O(l)', 'NH₄⁺(aq) + H₂O(l) ⇌ NH₃(aq) + H₃O⁺(aq)'],
+  oppsummering: [
+    { funn: 'Med metylrødt trengtes det 28,05 mL saltsyre.', slutning: 'Målekolben hadde 0,112 mol/L, og salmiakken var fortynnet 50 ganger. I flaska er det 5,61 mol/L, og det er 10,0 %.' },
+    { funn: 'Fenolftalein bleknet over flere milliliter og var borte ved 26,70 mL.', slutning: 'Det gir 9,5 %, og like galt hver gang. En feil indikator retter vi ikke opp med flere paralleller.' },
+    { funn: 'Kurven var brattest ved 27,8 mL, litt før den raske titreringen.', slutning: 'Mens vi noterte pH, sto prøven åpen og ble rørt. Det passer med at 1–2 % av ammoniakken fordampet.' },
+  ],
+  svar: 'Salmiakken inneholder 10,0 % ammoniakk. Vi må bruke metylrødt, fordi ammonium er en svak syre og pH derfor er omtrent 5,3 når all ammoniakken er brukt opp.',
   sporsmal: [
     { q: 'Hvorfor er pH under 7 i ekvivalenspunktet?', a: 'All ammoniakken er blitt til ammoniumioner, NH₄⁺. De er en svak syre og gir protoner til noen få vannmolekyler.' },
     { q: 'Hvorfor duger ikke fenolftalein her?', a: 'Det er helt fargeløst under pH 8,3. Så høy er pH mens det fortsatt er flere prosent av ammoniakken igjen. I tillegg endrer pH seg sakte i dette området, så fargen blekner gradvis og ikke på én dråpe.' },
@@ -960,7 +991,8 @@ const JUICE: Forsok = {
         { a: 'vent', s: 15, fart: 3 },
         { a: 'les-av', id: 'meter', navn: 'pH i sitronsaft' },
       ],
-      observer: 'Eplejuicen har pH omtrent 3,5 og sitronsaften omtrent 2,3. En forskjell på én enhet betyr ti ganger så mye H₃O⁺.',
+      observer: 'Eplejuicen har pH omtrent 3,5 og sitronsaften omtrent 2,3.',
+      slutning: 'Én pH-enhet er ti ganger, så sitronsaften har drøyt ti ganger så mye fri H₃O⁺. Hvor mye syre det er i alt, sier pH ingenting om.',
       ferdig: og({ t: 'plassert', obj: 'elektrode', i: 'sitron' }, viser('meter', 2, 2.8)),
       forvent: [
         { hva: 'Eplejuicen har pH 3,5 ± 0,15', c: pH('eple', 3.35, 3.65) },
@@ -1034,6 +1066,7 @@ const JUICE: Forsok = {
         ...lesByrette('Sluttvolum, prøvetitrering', 0.62),
       ],
       observer: 'Først kommer det rosa skyer som forsvinner. Så slår hele løsningen om fra gyllen til mørk rød.',
+      slutning: 'Omslaget kommer altså før 14,75 mL. Nå vet vi at vi kan tilsette 13,5 mL fort, og bare trenger å lete i den siste milliliteren.',
       ferdig: { t: 'farge', obj: 'proveK', hue: EPLE_OM, metningMin: 0.2 },
       forvent: [
         { hva: 'Prøven er litt overtitrert, ved omtrent 14,8 mL', c: mol('proveK', 'aq:Na+', 1.46e-3, 1.5e-3) },
@@ -1049,6 +1082,7 @@ const JUICE: Forsok = {
         ...titrerKolbe('kolbe1', 13.5, EPLE_OM, 0.2, 'Sluttvolum, eple 1', 0.48),
       ],
       observer: 'Én dråpe gjør løsningen oransjerød, og fargen blir værende.',
+      slutning: 'I 25,00 mL juice med pH 3,5 er bare 0,008 mmol protoner fri. Luten fant 1,455 mmol, så nesten alle satt fortsatt på syremolekylene.',
       ferdig: { t: 'farge', obj: 'kolbe1', hue: EPLE_OM, metningMin: 0.2 },
       forvent: [
         { hva: 'Fargen holder seg etter 10 sekunder', c: { t: 'farge', obj: 'kolbe1', hue: EPLE_OM, metningMin: 0.2 } },
@@ -1064,6 +1098,7 @@ const JUICE: Forsok = {
         ...titrerKolbe('kolbe2', 13.5, EPLE_OM, 0.2, 'Sluttvolum, eple 2', 0.34),
       ],
       observer: 'Omslaget kommer etter det samme forbruket som i kolbe 1.',
+      slutning: 'Eplesyre gir fra seg to protoner, så 1,455 mmol OH⁻ svarer til 0,728 mmol eplesyre. Det er 3,9 g/L, men bare hvis all syra er eplesyre.',
       ferdig: { t: 'farge', obj: 'kolbe2', hue: EPLE_OM, metningMin: 0.2 },
       forvent: [
         { hva: 'Fargen holder seg etter 10 sekunder', c: { t: 'farge', obj: 'kolbe2', hue: EPLE_OM, metningMin: 0.2 } },
@@ -1097,6 +1132,7 @@ const JUICE: Forsok = {
         ...titrerKolbe('kolbe3', 20, SITRON_OM, 0.08, 'Sluttvolum, sitronsaft', 0.56),
       ],
       observer: 'Løsningen skifter brått fra nesten fargeløs til rosa.',
+      slutning: '21,40 mL til saft som er fortynnet ti ganger, svarer til 214 mL til ren saft. Eplejuicen brukte 14,55 mL, så saften kan gi fra seg 15 ganger så mange protoner.',
       ferdig: farge('kolbe3', SITRON_OM, 0.06),
       forvent: [
         { hva: 'Løsningen er rosa etter 10 sekunder', c: farge('kolbe3', [310, 345], 0.06) },
@@ -1113,6 +1149,12 @@ const JUICE: Forsok = {
     'Per liter gir eplejuicen fra seg 58 mmol protoner og sitronsaften 856 mmol. Det er omtrent 15 ganger så mye. I begge er det bare en brøkdel som var fri H₃O⁺ fra starten: 0,3 mmol/L i eplejuicen og omtrent 5 mmol/L i sitronsaften.',
   ],
   ligninger: ['C₄H₆O₅(aq) + 2OH⁻(aq) → C₄H₄O₅²⁻(aq) + 2H₂O(l)', 'C₆H₈O₇(aq) + 3OH⁻(aq) → C₆H₅O₇³⁻(aq) + 3H₂O(l)'],
+  oppsummering: [
+    { funn: 'Eplejuicen brukte 14,55 mL lut i begge prøvene.', slutning: 'Med to protoner fra hvert molekyl er det 0,728 mmol eplesyre i 25,00 mL. Det gir 3,9 g/L.' },
+    { funn: 'Sitronsaften brukte 21,40 mL, enda den var fortynnet ti ganger.', slutning: 'Sitronsyre gir fra seg tre protoner. Da er det 0,713 mmol i 2,50 mL saft, og det blir 55 g/L.' },
+    { funn: 'Luten fant omtrent 200 ganger så mange protoner som pH-meteret.', slutning: 'pH teller bare de fri protonene, omtrent en halv prosent i begge. Skal vi vite hvor mye syre det er, må vi titrere.' },
+  ],
+  svar: 'Totalsyren er 3,9 g/L i eplejuicen og 55 g/L i sitronsaften, regnet som eplesyre og sitronsyre. Hvilke syrer det virkelig er, kan titreringen ikke vise.',
   sporsmal: [
     { q: 'Hvorfor kan du ikke regne ut syremengden bare av pH?', a: 'Syrene er svake. Bare en liten del av protonene er fri, og hvor stor del det er, avhenger av hvilke syrer og salter juicen inneholder.' },
     { q: 'Hvorfor deler vi på 2 for eplesyre og på 3 for sitronsyre?', a: 'Når løsningen titreres til pH 8–9, gir hvert molekyl eplesyre fra seg to protoner og hvert molekyl sitronsyre tre.' },
@@ -1279,6 +1321,7 @@ const TEMPERATUR: Forsok = {
         ...taTida(1, '10 °C'),
       ],
       observer: 'Lenge ser det ut som ingenting skjer. Så blir løsningen blakk, og til slutt melkehvit med et gulskjær. Det tar omtrent fire minutter.',
+      slutning: 'Kolben ble halvannen grad varmere mens vi ventet, så farten var ikke helt den samme hele veien. Derfor regner vi med gjennomsnittet, 10,6 °C.',
       ferdig: { t: 'kryss', obj: 'k1', synlig: false },
       forvent: [
         { hva: 'Krysset er borte etter 244 s ± 15 %', c: viser('klokke', 207, 281) },
@@ -1299,6 +1342,7 @@ const TEMPERATUR: Forsok = {
         ...taTida(2, '20 °C', false),
       ],
       observer: 'Avfallsglasset blir gulhvitt, men den stikkende lukta forsvinner. I den nye kolben er krysset borte på omtrent to minutter.',
+      slutning: 'Konsentrasjonene er like, så det er temperaturen som gjør forskjellen. Ni grader varmere ga 247 s / 116 s = 2,1 ganger så høy fart.',
       ferdig: { t: 'kryss', obj: 'k2', synlig: false },
       forvent: [
         { hva: 'Krysset er borte etter 112 s ± 15 %', c: viser('klokke', 95, 129) },
@@ -1337,6 +1381,7 @@ const TEMPERATUR: Forsok = {
         ...taTida(3, '30 °C'),
       ],
       observer: 'Nå er krysset borte på under et minutt.',
+      slutning: 'Farten ble 116/53 = 2,2 ganger så høy på ti grader. Partiklene går bare 2 % fortere, så det må være langt flere støt som har nok energi, ikke bare flere støt.',
       ferdig: { t: 'kryss', obj: 'k3', synlig: false },
       forvent: [
         { hva: 'Krysset er borte etter 54 s ± 15 %', c: viser('klokke', 46, 62) },
@@ -1358,6 +1403,7 @@ const TEMPERATUR: Forsok = {
         ...taTida(4, '40 °C'),
       ],
       observer: 'Løsningen blir blakk nesten med en gang, og krysset er borte på omtrent et halvt minutt.',
+      slutning: 'Fra 10,6 til 39,6 °C er farten blitt 247/26 = 9,5 ganger så høy, altså omtrent doblet tre ganger. Her betyr ett sekund feil hele 4 %.',
       ferdig: { t: 'kryss', obj: 'k4', synlig: false },
       forvent: [
         { hva: 'Krysset er borte etter 27 s ± 15 %', c: viser('klokke', 23, 31) },
@@ -1375,6 +1421,7 @@ const TEMPERATUR: Forsok = {
         { a: 'kamera', mot: ['tioflaske', 'k1', 'avfall', 'klokke'], vinkel: [4, 24] },
       ],
       observer: 'Avfallsglasset er gulhvitt av svovel. Den stikkende lukta er borte.',
+      slutning: 'De fire punktene ligger på en rett linje, slik Arrhenius fant. Stigningstallet er −6,88 · 10³ K, og ganger vi med R, får vi Ea = 57 kJ/mol.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'k4', op: '<', mL: 5 }, { t: 'mol', obj: 'avfall', ref: 's:S', op: '>', v: 5e-4 }] },
       forvent: [
         { hva: 'Avfallet er fortsatt basisk, så svoveldioksidet er bundet som sulfitt', c: pH('avfall', 9, 12) },
@@ -1389,6 +1436,11 @@ const TEMPERATUR: Forsok = {
     'Slike skolemålinger gir verdier fra omtrent 35 til 55 kJ/mol. Du kan altså ikke vente å treffe helt likt. Er temperaturen én grad feil i hver ende av serien, flytter det svaret med omtrent 4 kJ/mol.',
   ],
   ligninger: ['S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)', 'SO₂(aq) + 2CO₃²⁻(aq) + H₂O(l) → SO₃²⁻(aq) + 2HCO₃⁻(aq)'],
+  oppsummering: [
+    { funn: 'Tida falt fra 247 s ved 10,6 °C til 116, 53 og 26 s ved 20, 30 og 40 °C.', slutning: 'Farten dobles omtrent for hver tiende grad. En så sterk virkning kan ikke komme bare av at partiklene støter oftere sammen.' },
+    { funn: 'ln(1/t) mot 1/T ga en rett linje som heller nedover.', slutning: 'Hellingen forteller hvor mye energi støtene må ha. Jo brattere linje, desto høyere aktiveringsenergi, og her er den 57 kJ/mol.' },
+  ],
+  svar: 'Farten blir omtrent doblet for hver tiende grad mellom 10 og 40 °C, og aktiveringsenergien er 57 kJ/mol. Én grad feil i hver ende flytter svaret med omtrent 4 kJ/mol.',
   sporsmal: [
     { q: 'Hvorfor skal syra ha samme temperatur som tiosulfatet?', a: 'Kald syre senker temperaturen i blandingen med flere grader. Med syre på 20 °C i den varmeste kolben blir tida 20–25 % lengre, og punktet havner langt fra linja.' },
     { q: 'Hvorfor bruker vi gjennomsnittet av temperaturen ved start og slutt?', a: 'Løsningen varmes eller kjølner mens klokka går, og farten følger temperaturen hele veien. Gjennomsnittet er den beste enkle verdien for hele målingen.' },
@@ -1516,7 +1568,8 @@ const KOBBEROKSID: Forsok = {
         { a: 'vent', til: { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '>', v: 0.0002 }, fart: 4, maks: 400 }, { a: 'vent', s: 6, fart: 1 },
         { a: 'vent', til: { t: 'mol', obj: 'ror', ref: 's:CuO', op: '<', v: 0.0002 }, maks: 600 }, { a: 'vent', s: 15, fart: 3 },
       ],
-      observer: 'Etter et par minutter begynner blandingen å gløde rødt, og gløden brer seg. Samtidig bobler det kraftig, og kalkvannet blir melkehvitt på sekunder. Det er karbondioksid.',
+      observer: 'Etter et par minutter begynner blandingen å gløde rødt, og gløden brer seg. Samtidig bobler det kraftig, og kalkvannet blir melkehvitt på sekunder.',
+      slutning: 'Når kalkvannet blir hvitt, er gassen karbondioksid. Gløden brer seg videre av seg selv, så reaksjonen ser ut til å gi varme når den først er i gang.',
       ferdig: { t: 'mol', obj: 'ror', ref: 's:Cu', op: '>', v: 0.024 },
       forvent: [
         { hva: 'Kalkvannet er hvitt', c: og({ t: 'hendelse', id: 'felling:CaCO3', obj: 'kalk' }, { t: 'mol', obj: 'kalk', ref: 's:CaCO3', op: '>', v: 0.0004 }) },
@@ -1532,13 +1585,15 @@ const KOBBEROKSID: Forsok = {
         { a: 'kamera', mot: 'ror', avstand: 0.36, vinkel: [2, 12] }, { a: 'vent', s: 5, fart: 1 }, { a: 'vent', til: { t: 'temp', obj: 'ror', op: '<', C: 26 }, maks: 1800 },
       ],
       observer: 'Gløden dør ut. Når røret er kaldt, ser du at pulveret er blitt rødbrunt.',
+      slutning: 'Rødbrunt er fargen til kobbermetall. Kobberionene har fått elektroner, og det eneste som kan ha gitt dem, er karbonet.',
       ferdig: og({ t: 'tilstand', obj: 'brenner', felt: 'tent', verdi: false }, { t: 'temp', obj: 'ror', op: '<', C: 40 }, { t: 'mol', obj: 'ror', ref: 's:Cu', op: '>', v: 0.02 }),
       forvent: [{ hva: 'Kobberet er ikke blitt oksidert igjen', c: { t: 'mol', obj: 'ror', ref: 's:Cu', op: '>', v: 0.0244 } }],
     },
     {
       tekst: 'Ta ut proppen, og vei røret.',
       handlinger: [{ a: 'løsne', id: 'propp', til: [0.3, 0.2] }, ...veiRor('Rør etter')],
-      observer: 'Røret er omtrent 0,54 g lettere enn før. Det som mangler, er karbondioksidet som boblet ut.',
+      observer: 'Røret er omtrent 0,54 g lettere enn før.',
+      slutning: 'Det som mangler, har gått ut som gass. Reagerer alt kobberoksidet, skal det bli 0,553 g karbondioksid, så vi er nær full reaksjon.',
       ferdig: { t: 'plassert', obj: 'ror', i: 'holder' },
     },
     {
@@ -1549,6 +1604,7 @@ const KOBBEROKSID: Forsok = {
         { a: 'hell', fra: 'ror', til: 'urglass' }, { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Rødbrune korn og flak av kobber, med litt svart kull innimellom.',
+      slutning: 'Det svarte er trolig kull, for vi tok 0,20 g og trengte bare 0,15 g. Men kobberoksid er også svart, så øyet alene kan ikke avgjøre det.',
       ferdig: { t: 'fast', obj: 'urglass', sub: 'Cu', minG: 1.3 },
       forvent: [{ hva: 'Produktet er rødbrunt', c: farge('urglass', [5, 28], 0.3) }],
     },
@@ -1561,6 +1617,12 @@ const KOBBEROKSID: Forsok = {
     'Hvitt kalkvann viser at gassen er CO₂. Den første tideldelen av gassen er nok til å felle ut alt kalsiumet i 50 mL kalkvann. Kommer det mye mer, løses noe av bunnfallet opp igjen som hydrogenkarbonat.',
   ],
   ligninger: ['2CuO(s) + C(s) → 2Cu(s) + CO₂(g)', 'CO₂(aq) + Ca²⁺(aq) + 2OH⁻(aq) → CaCO₃(s) + H₂O(l)'],
+  oppsummering: [
+    { funn: 'Det svarte pulveret ble rødbrunt.', slutning: 'Kobberet er redusert fra +2 til 0, og karbonet er oksidert fra 0 til +4. Uten kullet hadde ikke kobberet hatt noen å få elektroner fra.' },
+    { funn: 'Gassen gjorde kalkvannet melkehvitt.', slutning: 'Oksygenet fra kobberoksidet forlot røret som karbondioksid. Kalkvannet viser ikke om det også kom litt karbonmonoksid.' },
+    { funn: 'Røret ble 0,54 g lettere.', slutning: 'Full reaksjon gir 0,553 g CO₂ og 1,60 g kobber. Nesten alt kobberoksidet må altså ha reagert.' },
+  ],
+  svar: 'Karbon tar oksygenet fra kobber(II)oksid, og vi sitter igjen med omtrent 1,6 g kobber. Kalkvannet viste at oksygenet gikk ut som karbondioksid.',
   sporsmal: [
     { q: 'Hva blir oksidert, og hva blir redusert?', a: 'Karbon blir oksidert, fra 0 til +4. Kobber blir redusert, fra +2 til 0.' },
     { q: 'Hvorfor skal slangen opp før flammen slukkes?', a: 'Gassen i røret trekker seg sammen når den blir kald. Da suges kalkvann inn i det varme røret, og glasset kan sprekke.' },

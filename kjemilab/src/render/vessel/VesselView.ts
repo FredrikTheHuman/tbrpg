@@ -192,7 +192,7 @@ export class VesselView {
     for (const q of v.felt ?? []) for (const p of this.faste.langs(q.ved)) if (np < 6) { u.uPl.value[np].copy(p); u.uPlF.value[np++].set(...q.sigma); }
     for (const q of v.felt ?? []) { // berlinerblått felles i gelen rundt endene og kneet, der jernionene kommer ut
       const b = v.faste.find((f) => f.sub === q.ved && f.belegg && !f.belegg.metallisk)?.belegg, s = b ? Math.min(1, b.dekning * 3) : 0;
-      if (s > 0.02) for (const p of this.faste.langs(q.ved, true)) if (np < 6) { u.uPl.value[np].copy(p); u.uPlF.value[np++].set(3.4 * s, 1.5 * s, 0.35 * s); }
+      if (s > 0.02) for (const p of this.faste.langs(q.ved, true)) if (np < 6) { u.uPl.value[np].copy(p); u.uPlF.value[np++].set(4 * s, 1.7 * s, -0.9 * s * (lag[0]?.sigma[2] ?? 0)); } // det gule ionet brukes opp der det blå dannes
     }
     u.uNP.value = np;
 

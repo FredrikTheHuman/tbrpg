@@ -389,7 +389,7 @@ void medium(int k, vec3 p, vec3 d, float L, inout vec3 thr, inout vec3 col) {
         vec3 b = uPlF[m] * exp(-dot(e, e) / (uPl[m].w * uPl[m].w) * 1.6) * (.45 + 1.1 * s2.y);
         if (m < uNS) { sky += b; tak = max(tak, uPlF[m]); } else sp += b;
       }
-      sp += min(sky, tak); // flere skyer oppå hverandre blir ikke mørkere enn væsken som kom
+      sp = max(sp + min(sky, tak), 0.); // flere skyer oppå hverandre blir ikke mørkere enn væsken som kom
       vec3 st = sp + ty, T = exp(-st * h), w = ty * alb / max(st, 1e-5);
       col += thr * (1. - T) * tykk(w) * lysI(q, k);
       thr *= T;

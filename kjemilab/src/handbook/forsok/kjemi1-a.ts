@@ -67,7 +67,8 @@ export const LAGE_LOSNING: Forsok = {
         { a: 'vent', s: 2, fart: 1 },
         { a: 'les-av', id: 'vekt', navn: 'Masse blåstein' },
       ],
-      observer: 'Krystallene er klare og sterkt blå. Fargen sitter i krystallvannet: uten vann er kobbersulfat et hvitt pulver.',
+      observer: 'Krystallene er klare og sterkt blå.',
+      slutning: 'Uten krystallvann er kobbersulfat hvitt, så de blå krystallene har vannet med seg. Derfor deler vi på 249,7 g/mol, og 2,50 g er 0,0100 mol.',
       ferdig: { t: 'fast', obj: 'urglass', sub: 'CuSO4_5H2O', minG: 2.4 },
       forvent: [
         { hva: 'Vekta viser 2,50 g', c: viser('vekt', 2.48, 2.52) },
@@ -111,6 +112,7 @@ export const LAGE_LOSNING: Forsok = {
         { a: 'vent', til: { t: 'volum', obj: 'trakt', op: '<', mL: 0.05 } },
       ],
       observer: 'Etter andre skylling er begerglasset helt fargeløst.',
+      slutning: 'Kobberionene er blå. Når skyllevannet er fargeløst, er så godt som alle de 0,0100 molene kommet over i målekolben.',
       ferdig: { t: 'mol', obj: 'kolbe1', ref: 'aq:Cu+2', op: '>', v: 0.0095 },
       forvent: [
         { hva: 'Alt kobberet er kommet over i målekolben', c: mol('kolbe1', 'aq:Cu+2', 0.00996, 0.01005) },
@@ -142,6 +144,7 @@ export const LAGE_LOSNING: Forsok = {
         { a: 'løsne', id: 'propp', til: [0.26, 0.11] },
       ],
       observer: 'Før du vender, er det lysere øverst. Etterpå er fargen den samme i hele kolben.',
+      slutning: 'Lysere farge betyr færre kobberioner. Hadde vi pipettert uten å vende, ville svaret vært avhengig av hvor i kolben vi sugde opp.',
       forvent: [
         { hva: 'Konsentrasjonen er 0,1001 mol/L ± 0,5 %', c: og(mol('kolbe1', 'aq:Cu+2', 0.00997, 0.01006), mL('kolbe1', 99.85, 100.15)) },
         { hva: 'Løsningen er blå', c: farge('kolbe1', [180, 215], 0.4) },
@@ -175,6 +178,7 @@ export const LAGE_LOSNING: Forsok = {
         { a: 'løsne', id: 'propp', til: [0.26, 0.11] },
       ],
       observer: 'Løsningen blir tydelig lysere blå jo mer vann som kommer i.',
+      slutning: 'Ingen kobberioner er borte, de har bare fått mer plass. De 1,00 mmol vi pipetterte, er nå i 100,0 mL, og det gir 0,0100 mol/L.',
       ferdig: { t: 'volum', obj: 'kolbe2', op: '>', mL: 98.5 },
       forvent: [
         { hva: 'Konsentrasjonen er 0,01001 mol/L ± 0,5 %', c: og(mol('kolbe2', 'aq:Cu+2', 9.96e-4, 1.006e-3), mL('kolbe2', 99.85, 100.15)) },
@@ -190,6 +194,7 @@ export const LAGE_LOSNING: Forsok = {
         { a: 'vent', s: 2, fart: 1 },
       ],
       observer: 'Den første løsningen er klart blå. Den som er fortynnet ti ganger, har samme fargetone, men er mye blekere.',
+      slutning: 'Øyet ser at den ene er tynnere, men ikke om det er nøyaktig ti ganger. Det vet vi bare fordi pipetta og målekolben er så nøyaktige.',
       forvent: [{ hva: 'Den fortynnede løsningen er mye blekere enn den første', c: og({ t: 'farge', obj: 'kolbe2', metningMax: 0.45 }, { t: 'farge', obj: 'kolbe1', metningMin: 0.6 }) }],
     },
   ],
@@ -200,6 +205,12 @@ export const LAGE_LOSNING: Forsok = {
     'Fargen følger konsentrasjonen: ti ganger så lav konsentrasjon tar opp en tidel så mye lys. Det brukes i kolorimetri til å måle konsentrasjoner.',
   ],
   ligninger: ['CuSO₄·5H₂O(s) → Cu²⁺(aq) + SO₄²⁻(aq) + 5H₂O(l)'],
+  oppsummering: [
+    { funn: 'Vi veide inn 2,50 g blå krystaller og fylte opp til 100,0 mL.', slutning: '2,50 g / 249,7 g/mol = 0,0100 mol, og i 0,1000 L blir det 0,100 mol/L. Vekta kan bomme med 0,01 g, og det er 0,4 %.' },
+    { funn: '10,00 mL av løsningen ble spedd til 100,0 mL og ble mye blekere.', slutning: 'Vannet endrer volumet, men ikke stoffmengden. Ti ganger så stort volum gir en tidel av konsentrasjonen.' },
+    { funn: 'Fargetonen var den samme i begge kolbene, men ikke styrken.', slutning: 'Fargen følger altså konsentrasjonen, og kan brukes til å måle den. Da trengs det et kolorimeter, for øyet er for grovt.' },
+  ],
+  svar: 'Løsningene er 0,100 mol/L og 0,0100 mol/L, og usikkerheten er omtrent en halv prosent. Det er innveiingen som begrenser, ikke fortynningen.',
   sporsmal: [
     { q: 'Hvorfor heller du ikke bare 100 mL vann rett på krystallene?', a: 'Fordi 100,0 mL er volumet av den ferdige løsningen, ikke av vannet. Når saltet løses, tar det også plass, så 100 mL vann ville gitt litt mer enn 100 mL løsning og for lav konsentrasjon.' },
     { q: 'Hva blir konsentrasjonen hvis noen tar feil boks og veier inn 2,50 g vannfritt kobbersulfat?', a: 'n = 2,50 g / 159,6 g/mol = 0,0157 mol. I 100,0 mL blir det 0,157 mol/L, altså over 50 % for mye.' },
@@ -377,6 +388,7 @@ export const EDDIK: Forsok = {
         { a: 'kran', id: 'byrette', apning: 0 },
       ],
       observer: 'Der strålen treffer, blusser det opp en rosa sky som forsvinner når du svinger.',
+      slutning: 'Bare ett av hundre syremolekyler var protolysert, men 20 mL lut er brukt opp uten varig farge. Altså gir også de andre molekylene fra seg protonet sitt når luten kommer.',
       ferdig: og({ t: 'volum', obj: 'kolbe1', op: '>', mL: 66 }, tilstand('byrette', 'kran', 0)),
       forvent: [
         { hva: 'pH er omtrent 5,4. Blandingen er en buffer av eddiksyre og acetat', c: pH('kolbe1', 5.15, 5.6) },
@@ -394,6 +406,7 @@ export const EDDIK: Forsok = {
         { a: 'les-av', id: 'byrette', navn: 'Sluttvolum, kolbe 1' },
       ],
       observer: 'Mot slutten henger rosafargen lenger og lenger igjen. Én dråpe gjør den varig.',
+      slutning: 'Kolben fikk 23,75 mL − 0,25 mL = 23,50 mL lut, altså 2,35 mmol. Syre og base reagerer 1 : 1, så det var 2,35 mmol eddiksyre i prøven.',
       ferdig: farge('kolbe1', [290, 345], 0.05),
       forvent: [
         { hva: 'Løsningen er rosa også etter 30 sekunder', c: farge('kolbe1', [290, 345], 0.05) },
@@ -420,6 +433,7 @@ export const EDDIK: Forsok = {
         { a: 'les-av', id: 'byrette', navn: 'Sluttvolum, kolbe 2' },
       ],
       observer: 'Omslaget kommer etter det samme forbruket som i kolbe 1.',
+      slutning: 'Vi treffer altså omslaget likt hver gang. En feil i fortynningen ville vi ikke oppdaget, for begge prøvene kom fra den samme målekolben.',
       ferdig: farge('kolbe2', [290, 345], 0.05),
       forvent: [
         { hva: 'Forbruket stemmer med kolbe 1 innenfor 0,10 mL', c: mol('kolbe2', 'aq:Na+', 2.338e-3, 2.358e-3) },
@@ -433,6 +447,11 @@ export const EDDIK: Forsok = {
     'Én liter eddik inneholder 1,17 mol · 60,05 g/mol = 70,5 g eddiksyre og veier omtrent 1007 g. Masseprosenten er 70,5 g / 1007 g = 7,0 %. Varedeklarasjonen stemmer.',
   ],
   ligninger: ['CH₃COOH(aq) + OH⁻(aq) → CH₃COO⁻(aq) + H₂O(l)'],
+  oppsummering: [
+    { funn: 'Begge prøvene ble varig rosa etter 23,50 mL lut.', slutning: '20,00 mL fortynnet eddik er 2,00 mL fra flaska. Der var det altså 2,35 mmol · 60,05 g/mol = 141 mg eddiksyre.' },
+    { funn: 'Rosafargen forsvant igjen helt til de siste dråpene.', slutning: 'Eddiksyra er svak, men luten henter protonet fra hvert eneste molekyl. Derfor måler vi all syra, og ikke bare det som gir pH.' },
+  ],
+  svar: '2,00 mL eddik veier 2,01 g og inneholder 0,141 g eddiksyre, altså 7,0 %. Varedeklarasjonen stemmer, og målingen er god nok til at vi ville sett om det var 6,8 %.',
   sporsmal: [
     { q: 'Hvorfor fortynner vi eddiken før vi titrerer?', a: '20,00 mL ufortynnet eddik inneholder 23,5 mmol syre og ville krevd 235 mL lut. Det er nesten fem fulle byretter, og usikkerheten ville økt for hver påfylling.' },
     { q: 'Kunne du brukt metyloransje, som slår om mellom pH 3,1 og 4,4?', a: 'Nei. Den ville skiftet farge etter få milliliter, lenge før ekvivalenspunktet, der pH er 8,7. Svaret ville blitt altfor lavt.' },
@@ -546,6 +565,7 @@ export const TITRERKURVE: Forsok = {
         { a: 'les-av', id: 'meter', navn: 'pH 4-buffer' },
       ],
       observer: 'Meteret bruker noen sekunder på å stille seg inn. Etter kalibreringen viser det pH-en som står på bufferflaska.',
+      slutning: 'Før kalibreringen viste meteret 7,15 i bufferen med pH 7. Uten rettelsen ville også pKa blitt 0,15 for høy.',
       ferdig: og({ t: 'plassert', obj: 'elektrode', i: 'buffer4' }, viser('meter', 3.9, 4.1)),
       forvent: [{ hva: 'pH-meteret viser 4,0 i bufferen', c: viser('meter', 3.95, 4.05) }],
     },
@@ -597,7 +617,8 @@ export const TITRERKURVE: Forsok = {
         { a: 'vent', s: 12, fart: 3 },
         { a: 'les-av', id: 'meter', navn: 'pH ved 0,0 mL' },
       ],
-      observer: 'Løsningen er nå 0,033 mol/L og har pH 3,1. Var alle molekylene protolysert, ville pH vært 1,5.',
+      observer: 'Meteret viser pH 3,1. Etter fortynningen er løsningen 0,033 mol/L.',
+      slutning: 'Var alle molekylene protolysert, ville pH vært 1,5. Vi har 10⁻³·¹² = 7,6 · 10⁻⁴ mol/L H₃O⁺, så bare 2 % er protolysert.',
       ferdig: og({ t: 'plassert', obj: 'svak', i: 'rorer' }, { t: 'plassert', obj: 'elektrode', i: 'svak' }, { t: 'tilstand', obj: 'rorer', felt: 'ror', verdi: 350 }),
       forvent: [{ hva: 'pH-meteret viser 3,12 ± 0,10', c: viser('meter', 3.02, 3.22) }],
     },
@@ -609,6 +630,7 @@ export const TITRERKURVE: Forsok = {
         ...punkter('', 'svak', 0, 2.5, 5, 7.5, 10, 12.5),
       ],
       observer: 'pH stiger fort i begynnelsen og så saktere og saktere.',
+      slutning: 'Eddiksyra og acetatet holder igjen: De siste 2,5 mL løftet pH bare fra 4,53 til 4,70. Er 12,5 mL halvveis til ekvivalenspunktet, er pKa omtrent 4,7.',
       ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 86.5 },
       forvent: [{ hva: 'I halvtitrerpunktet er pH 4,76 ± 0,10', c: og(pH('svak', 4.66, 4.86), mL('svak', 87.3, 87.75)) }],
     },
@@ -646,6 +668,7 @@ export const TITRERKURVE: Forsok = {
         ...punkter('', 'svak', 25, 25.1, 25.2, 25.5),
       ],
       observer: 'pH hopper fra under 8 til omtrent 10 på to dråper, og løsningen blir kraftig rosa.',
+      slutning: 'Den bratteste dråpen kom mellom 25,0 og 25,1 mL, så der er eddiksyra brukt opp. Dermed var 12,5 mL halvveis, og vi kan stole på pKa.',
       ferdig: og(farge('svak', [290, 345], 0.4), { t: 'volum', obj: 'svak', op: '>', mL: 100.3 }),
       forvent: [
         { hva: 'pH er omtrent 10,7 ved 25,5 mL', c: pH('svak', 10.55, 10.9) },
@@ -720,6 +743,7 @@ export const TITRERKURVE: Forsok = {
         { a: 'sett', id: 'rorer', felt: 'ror', verdi: 0 },
       ],
       observer: 'Spranget er mye høyere enn for eddiksyra, men det kommer etter det samme volumet: 25 mL.',
+      slutning: 'Luten teller molekylene og bryr seg ikke om hvor sterk syra er. Styrken ser vi i stedet på formen: hvor kurven starter, og hvor høyt spranget er.',
       ferdig: og(farge('sterk', [290, 345], 0.1), { t: 'volum', obj: 'sterk', op: '>', mL: 110 }),
       forvent: [
         { hva: 'pH er omtrent 12,2 ved 40 mL', c: pH('sterk', 12.1, 12.35) },
@@ -734,6 +758,12 @@ export const TITRERKURVE: Forsok = {
     'Fenolftalein slår om ved pH 8,2 og treffer derfor spranget i begge titreringene.',
   ],
   ligninger: ['CH₃COOH(aq) + OH⁻(aq) → CH₃COO⁻(aq) + H₂O(l)', 'CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)', 'H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)'],
+  oppsummering: [
+    { funn: 'Kurven var brattest rett etter 25,0 mL for begge syrene.', slutning: 'Da er det 0,100 mol/L · 0,0250 L = 2,50 mmol syre i begge glassene. En svak syre trenger altså like mye lut som en sterk.' },
+    { funn: 'Halvveis, ved 12,5 mL, var pH 4,70.', slutning: 'Der er det like mye syre som acetat, og Ka = 10⁻⁴·⁷⁰ = 2,0 · 10⁻⁵ mol/L. Tabellen sier 1,7 · 10⁻⁵, og det er bare 0,06 pH-enheter unna.' },
+    { funn: 'Eddiksyra startet på pH 3,1 og saltsyra på 1,6.', slutning: 'Saltsyra ga 36 ganger så mye H₃O⁺ av like mange molekyler. Det er forskjellen på en svak og en sterk syre.' },
+  ],
+  svar: 'Ekvivalenspunktet er ved 25,0 mL for begge. Eddiksyre har pKa omtrent 4,7, altså Ka = 2,0 · 10⁻⁵ mol/L, og en liten feil i pH gir stor feil i Ka.',
   sporsmal: [
     { q: 'Hvorfor er pH over 7 i ekvivalenspunktet når du titrerer eddiksyre?', a: 'All syra er omdannet til acetationer, CH₃COO⁻. De er en svak base og reagerer litt med vann: CH₃COO⁻ + H₂O ⇌ CH₃COOH + OH⁻.' },
     { q: 'Hva er det i begerglasset når du har tilsatt 12,5 mL?', a: 'Like mye CH₃COOH og CH₃COO⁻, sammen med Na⁺-ioner. Det er en buffer, og derfor er kurven flat her.' },
@@ -838,6 +868,7 @@ export const STERKE_OG_SVAKE: Forsok = {
         ...maalI('elektrode', 'meter', 'ammonium', 'pH i NH₄Cl', 14),
       ],
       observer: 'Alle tre er sure, men langt fra like sure. Fra saltsyre til eddiksyre er det nesten to pH-enheter.',
+      slutning: 'pH 1,1 mot 2,9 er 60 ganger så mye H₃O⁺, enda begge er 0,10 mol/L. I eddiksyra er det 1,3 · 10⁻³ mol/L, så bare 1,3 % er protolysert.',
       ferdig: { t: 'plassert', obj: 'elektrode', i: 'ammonium' },
       forvent: [
         { hva: 'Saltsyre: pH 1,0 ± 0,15', c: pH('saltsyre', 0.9, 1.17) },
@@ -857,6 +888,7 @@ export const STERKE_OG_SVAKE: Forsok = {
         ...maalI('elektrode', 'meter', 'lut', 'pH i NaOH', 14),
       ],
       observer: 'Salt av natrium og eddiksyre er svakt basisk. Ammoniakk er tydelig basisk, men ikke så basisk som lut.',
+      slutning: 'Koksaltet er omtrent nøytralt, så natriumionet gjør ingenting med pH. Da må det være acetationet som tar protoner fra vannet.',
       ferdig: { t: 'plassert', obj: 'elektrode', i: 'lut' },
       forvent: [
         { hva: 'Natriumklorid: omtrent nøytral', c: pH('koksalt', 5.6, 7.3) },
@@ -875,6 +907,7 @@ export const STERKE_OG_SVAKE: Forsok = {
         ...maalI('ledning', 'ledning', 'ammonium', 'Ledningsevne i NH₄Cl', 5),
       ],
       observer: 'Saltsyra leder strøm over 70 ganger bedre enn eddiksyra, enda de har samme konsentrasjon.',
+      slutning: 'Det er ioner som leder strømmen, så eddiksyra må ha svært få. Et helt annet instrument sier altså det samme som pH-meteret.',
       ferdig: { t: 'plassert', obj: 'ledning', i: 'ammonium' },
       forvent: [{ hva: 'Ammoniumklorid: 11,6 mS/cm ± 10 % ved 20 °C', c: viser('ledning', 10.4, 12.8) }],
     },
@@ -888,6 +921,7 @@ export const STERKE_OG_SVAKE: Forsok = {
         ...maalI('ledning', 'ledning', 'lut', 'Ledningsevne i NaOH', 5),
       ],
       observer: 'Begge saltene leder godt. Ammoniakk leder like dårlig som eddiksyre, og luten leder best av de fire.',
+      slutning: 'Ammoniakk har få ioner, som eddiksyra. Men saltet av eddiksyre leder godt, så et salt er helt delt i ioner selv om syra det kommer fra, er svak.',
       ferdig: { t: 'plassert', obj: 'ledning', i: 'lut' },
       forvent: [{ hva: 'Natriumhydroksid: 19,8 mS/cm ± 10 % ved 20 °C', c: viser('ledning', 17.8, 21.8) }],
     },
@@ -930,6 +964,7 @@ export const STERKE_OG_SVAKE: Forsok = {
         { a: 'vent', til: og({ t: 'mol', obj: 'ror1', ref: 'aq:Mg+2', op: '>', v: 2.3e-4 }, { t: 'mol', obj: 'ror2', ref: 'aq:Mg+2', op: '>', v: 2.05e-4 }), maks: 1200 },
       ],
       observer: 'Saltsyra gir seg først. Eddiksyra bobler lenge, men til slutt er det like mye magnesium igjen i de to rørene.',
+      slutning: 'Eddiksyra leverer nye protoner etter hvert som de første blir brukt opp. Det var altså like mye syre i rørene, men i det ene kom den sakte.',
       forvent: [
         { hva: 'Omtrent like mye magnesium er løst i begge rørene', c: og(mol('ror1', 'aq:Mg+2', 2.2e-4, 2.7e-4), mol('ror2', 'aq:Mg+2', 1.9e-4, 2.7e-4)) },
       ],
@@ -949,6 +984,13 @@ export const STERKE_OG_SVAKE: Forsok = {
     'NH₃(aq) + H₂O(l) ⇌ NH₄⁺(aq) + OH⁻(aq)',
     'Mg(s) + 2H⁺(aq) → Mg²⁺(aq) + H₂(g)',
   ],
+  oppsummering: [
+    { funn: 'Saltsyra hadde pH 1,1 og ledet 36 mS/cm. Eddiksyra hadde 2,9 og ledet 0,5.', slutning: 'To uavhengige målinger viser at eddiksyra har få ioner. Av pH finner vi at 1,3 % av den er protolysert, mot alt i saltsyra.' },
+    { funn: 'Ammoniakk ledet omtrent like dårlig som eddiksyre og hadde pH 11,3.', slutning: 'Ammoniakk er like svak som base som eddiksyre er som syre: også der er det bare 1,3 % som har reagert med vannet.' },
+    { funn: 'pH var 5,3 i ammoniumklorid og 8,8 i natriumacetat.', slutning: 'Ammoniumionet er altså en svak syre, og acetationet er en svak base. Et salt er ikke alltid nøytralt.' },
+    { funn: 'Til slutt var det løst omtrent like mye magnesium i de to syrene.', slutning: 'Styrken bestemmer hvor fort det går, ikke hvor mye metall syra kan løse. Svak betyr altså ikke fortynnet.' },
+  ],
+  svar: 'Konsentrasjonen er lik, så forskjellene kommer av protolysen: Saltsyra er helt protolysert, men bare 1,3 % av eddiksyra og ammoniakken. Få ioner gir dårlig ledningsevne.',
   sporsmal: [
     { q: 'Er en svak syre det samme som en fortynnet syre?', a: 'Nei. En svak syre er bare delvis protolysert, uansett hvor mye av den det er. En fortynnet syre har få syremolekyler per liter. Saltsyre på 0,0010 mol/L er en fortynnet, sterk syre.' },
     { q: 'Hvorfor leder saltsyre mye bedre enn natriumklorid når begge har 0,10 mol/L ioner av hvert slag?', a: 'H₃O⁺ har mye høyere ledningsevne enn Na⁺. Protonet flytter seg ved å hoppe fra vannmolekyl til vannmolekyl langs hydrogenbindingene, mens Na⁺ må skyve seg fram.' },
@@ -1046,6 +1088,7 @@ export const NOYTRALISASJON: Forsok = {
         ...temperaturserie('HCl', 0, 30, 5),
       ],
       observer: 'Temperaturen er den samme hele tiden.',
+      slutning: 'Syra og rommet er like varme. Stiger temperaturen når luten kommer i, må det derfor være reaksjonen som gjør det, så sant luten også har romtemperatur.',
       ferdig: og({ t: 'plassert', obj: 'sensor', i: 'kopp' }, tilstand('klokke', 'gar', true)),
       forvent: [{ hva: 'Starttemperaturen er stabil på 20 °C', c: og(viser('sensor', 19.7, 20.2), viser('klokke', 118, 135)) }],
     },
@@ -1061,6 +1104,7 @@ export const NOYTRALISASJON: Forsok = {
         ...temperaturserie('HCl + NaOH', 15, 15, 4),
       ],
       observer: 'Temperaturen stiger bratt med en gang og har nådd toppen etter 10–20 sekunder.',
+      slutning: 'Løsningen ble varmet 6,8 grader og tok opp 100 g · 4,18 J/(g · K) · 6,8 K = 2,84 kJ. Den varmen kom fra reaksjonen, så den er eksoterm.',
       ferdig: og({ t: 'volum', obj: 'kopp', op: '>', mL: 90 }, viser('sensor', 25, 28)),
       forvent: [
         { hva: 'Temperaturen har steget 6,6 °C ± 0,3 °C', c: viser('sensor', 26.2, 26.9) },
@@ -1077,6 +1121,7 @@ export const NOYTRALISASJON: Forsok = {
         { a: 'sett', id: 'klokke', felt: 'gar', verdi: false },
       ],
       observer: 'Temperaturen synker langsomt og jevnt, omtrent en tidels grad i minuttet eller mindre.',
+      slutning: 'Koppen taper altså nesten ingen varme på de få sekundene reaksjonen varer. Vi kan bruke 6,8 grader uten å legge til noe særlig.',
       ferdig: { t: 'tilstand', obj: 'klokke', felt: 'gar', verdi: false },
       forvent: [{ hva: 'Temperaturen har sunket litt, men mindre enn 1 °C', c: viser('sensor', 25.5, 26.7) }],
     },
@@ -1110,6 +1155,7 @@ export const NOYTRALISASJON: Forsok = {
         ...temperaturserie('CH₃COOH + NaOH', 15, 15, 4),
       ],
       observer: 'Temperaturen stiger nesten like mye som med saltsyre.',
+      slutning: 'Like mange mol syre ga like mye varme, 6,8 grader også her. Varmen kommer altså nesten bare av at det dannes vann, uansett hvilken syre protonet kom fra.',
       ferdig: og({ t: 'volum', obj: 'kopp', op: '>', mL: 90 }, viser('sensor', 25, 28)),
       forvent: [{ hva: 'Temperaturen har steget omtrent 6,6 °C', c: viser('sensor', 26.1, 27.1) }],
     },
@@ -1121,6 +1167,11 @@ export const NOYTRALISASJON: Forsok = {
     'Med eddiksyre blir temperaturøkningen nesten den samme. Det koster nesten ingen energi å ta protonet fra eddiksyremolekylene, så varmen kommer også her fra at H₃O⁺ og OH⁻ blir til vann.',
   ],
   ligninger: ['H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)', 'CH₃COOH(aq) + OH⁻(aq) → CH₃COO⁻(aq) + H₂O(l)'],
+  oppsummering: [
+    { funn: 'Saltsyra og luten gikk fra 20,0 til 26,8 °C.', slutning: '2,84 kJ fra 0,0500 mol gir ΔH = −57 kJ/mol. Tabellen sier −55,8, og to tideler feil på termometeret er nok til å forklare forskjellen.' },
+    { funn: 'Med eddiksyre steg temperaturen like mye.', slutning: 'Å løsne protonet fra eddiksyra koster altså så lite energi at vi ikke kan måle det med denne koppen.' },
+  ],
+  svar: 'Nøytralisasjonsentalpien er omtrent −57 kJ/mol. Den er den samme for eddiksyre så nøyaktig som vi kan måle, for i begge tilfeller er det dannelsen av vann som gir varmen.',
   sporsmal: [
     { q: 'Hvorfor blir ΔH omtrent den samme for saltsyre og salpetersyre?', a: 'Begge er sterke syrer, og nettoreaksjonen er den samme: H₃O⁺ + OH⁻ → 2H₂O. Na⁺, Cl⁻ og NO₃⁻ er tilskuerioner og deltar ikke.' },
     { q: 'Hva ville temperaturstigningen blitt hvis du brukte 100 mL av begge løsningene?', a: 'Den samme. Det frigjøres dobbelt så mye varme, men den skal varme opp dobbelt så mye løsning.' },
@@ -1206,6 +1257,7 @@ export const HESS: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Masse CuSO₄' },
       ],
       observer: 'Det vannfrie pulveret er hvitt. Har det et blått skjær, har det alt tatt opp litt vann. Saltet med krystallvann er blått.',
+      slutning: '6,24 g / 249,7 g/mol og 3,99 g / 159,6 g/mol er 0,0250 mol begge to. Det er altså like mye kobbersulfat i dem, og de 2,25 g som skiller, er krystallvannet.',
       ferdig: og({ t: 'fast', obj: 'hvitt', sub: 'CuSO4', minG: 3.8 }, { t: 'fast', obj: 'blatt', sub: 'CuSO4_5H2O', minG: 6 }),
       forvent: [
         { hva: 'Det er 0,0250 mol av hvert stoff', c: og(mol('hvitt', 's:CuSO4', 0.0247, 0.0252), mol('blatt', 's:CuSO4_5H2O', 0.0249, 0.0251)) },
@@ -1241,6 +1293,7 @@ export const HESS: Forsok = {
         ...temperaturserie('Vannfritt salt', 60, 30, 3),
       ],
       observer: 'Pulveret blir blått idet det treffer vannet, og koppen kjennes varm. Temperaturen stiger nesten åtte grader.',
+      slutning: '7,6 grader svarer til 54,0 g · 3,95 J/(g · K) · 7,6 K = 1,62 kJ, altså ΔH₁ = −65 kJ/mol. Men her skjer det to ting på én gang: Saltet binder vann, og det løser seg.',
       ferdig: og({ t: 'mol', obj: 'kopp', ref: 'aq:Cu+2', op: '>', v: 0.023 }, viser('sensor', 25, 31)),
       forvent: [
         { hva: 'Alt kobbersulfatet er løst', c: mol('kopp', 'aq:Cu+2', 0.0245, 0.0252) },
@@ -1280,6 +1333,7 @@ export const HESS: Forsok = {
         { a: 'sett', id: 'klokke', felt: 'gar', verdi: false },
       ],
       observer: 'Løsningen blir like blå som den første, men denne gangen blir den litt kaldere.',
+      slutning: 'Her var krystallvannet på plass fra før, og da tar oppløsningen opp varme: ΔH₂ = +12 kJ/mol. All varmen i det første forsøket må altså komme av at saltet bandt vann.',
       ferdig: og({ t: 'mol', obj: 'kopp', ref: 'aq:Cu+2', op: '>', v: 0.023 }, viser('sensor', 15, 19.7)),
       forvent: [
         { hva: 'Alt kobbersulfatet er løst', c: mol('kopp', 'aq:Cu+2', 0.0248, 0.0251) },
@@ -1299,6 +1353,11 @@ export const HESS: Forsok = {
     'CuSO₄·5H₂O(s) → Cu²⁺(aq) + SO₄²⁻(aq) + 5H₂O(l)',
     'CuSO₄(s) + 5H₂O(l) → CuSO₄·5H₂O(s)',
   ],
+  oppsummering: [
+    { funn: 'Det hvite saltet varmet vannet 7,6 grader. Det blå kjølte det 1,4 grader.', slutning: 'Oppløsningen i seg selv krever altså energi, ΔH₂ = +12 kJ/mol. Med hydratiseringen i tillegg ble det ΔH₁ = −65 kJ/mol.' },
+    { funn: 'Begge forsøkene endte med den samme blå løsningen.', slutning: 'Da kan bare krystallvannet forklare forskjellen mellom dem. Etter Hess’ lov er hydratiseringen ΔH₁ − ΔH₂.' },
+  ],
+  svar: 'ΔH = −65 kJ/mol − 12 kJ/mol = −77 kJ/mol. Tabellen gir −79, og en tidels grad feil i den ene målingen flytter svaret med 0,9 kJ/mol.',
   sporsmal: [
     { q: 'Hvorfor kan vi ikke måle hydratiseringen direkte?', a: 'Vi måtte tilsatt nøyaktig fem mol vann per mol salt og fått alt til å reagere jevnt. Drypper du vann på pulveret, blir noe vått og noe forblir tørt, og varmen fordeler seg ujevnt i et fast stoff som er vanskelig å røre i.' },
     { q: 'Hvilken av de to målingene gir størst usikkerhet i svaret?', a: 'I prosent er det den andre. ±0,1 °C av 1,4 °C er ±7 %, mot litt over 1 % av 7,6 °C. I kJ/mol betyr de like mye: 0,1 °C svarer til omtrent 0,9 kJ/mol i begge.' },
@@ -1442,6 +1501,7 @@ export const FORBRENNING: Forsok = {
       tips: 'Er glasset for høyt, går varmen forbi. Er det for lavt, får flammen for lite luft og soter.',
       handlinger: brennAlkohol('metanol', 'Metanol'),
       observer: 'Metanol brenner med en svak blå flamme som nesten ikke synes. Glasset blir ikke sotet.',
+      slutning: 'Vannet tok opp 200 g · 4,18 J/(g · K) · 29,7 K = 24,8 kJ fra 2,95 g metanol, og det gir −270 kJ/mol. Tabellen sier −726, så det meste av varmen gikk forbi glasset.',
       ferdig: og(temp('glass', 44, 60), { t: 'plassert', obj: 'metanol', i: 'vekt' }),
       forvent: [
         { hva: 'Vannet er varmet 30 °C', c: temp('glass', 48.5, 51.5) },
@@ -1452,6 +1512,7 @@ export const FORBRENNING: Forsok = {
       tekst: 'Bytt til 200 mL nytt, kaldt vann, og gjør det samme med etanol.',
       handlinger: [...nyttVann, { a: 'løsne', id: 'metanol', til: [-0.46, 0.08] }, ...brennAlkohol('etanol', 'Etanol')],
       observer: 'Etanol brenner med en blå flamme som er gul i toppen.',
+      slutning: 'Vannet fikk like mye varme som sist, men nå holdt det med 2,15 g. Etanol gir altså mer varme per gram, og nesten dobbelt så mye per mol.',
       ferdig: og(temp('glass', 44, 60), { t: 'plassert', obj: 'etanol', i: 'vekt' }),
       forvent: [
         { hva: 'Vannet er varmet 30 °C', c: temp('glass', 48.5, 51.5) },
@@ -1462,6 +1523,7 @@ export const FORBRENNING: Forsok = {
       tekst: 'Bytt vannet igjen, og gjør det samme med propan-1-ol.',
       handlinger: [...nyttVann, { a: 'løsne', id: 'etanol', til: [-0.36, 0.08] }, ...brennAlkohol('propanol', 'Propan-1-ol')],
       observer: 'Flammen er gulere enn de to andre, og det legger seg litt sot under glasset. Det går med mindre alkohol enn før.',
+      slutning: 'Sot er karbon som ikke har brent, så litt av energien ble aldri frigjort. Likevel ga propan-1-ol mest varme per gram av de tre.',
       ferdig: og(temp('glass', 44, 60), { t: 'plassert', obj: 'propanol', i: 'vekt' }),
       forvent: [
         { hva: 'Vannet er varmet 30 °C', c: temp('glass', 48.5, 51.5) },
@@ -1476,6 +1538,11 @@ export const FORBRENNING: Forsok = {
     'Tallene er altfor lave, men mønsteret er riktig: Forbrenningsentalpien øker omtrent like mye for hver CH₂-gruppe. Tabellen gir rundt 650 kJ/mol per trinn, og vi får omtrent 40 % av det.',
   ],
   ligninger: ['2CH₃OH(l) + 3O₂(g) → 2CO₂(g) + 4H₂O(l)', 'C₂H₅OH(l) + 3O₂(g) → 2CO₂(g) + 3H₂O(l)', '2C₃H₇OH(l) + 9O₂(g) → 6CO₂(g) + 8H₂O(l)'],
+  oppsummering: [
+    { funn: 'Samme oppvarming krevde 2,95 g metanol, 2,15 g etanol og 1,88 g propan-1-ol.', slutning: 'Det gir omtrent −270, −530 og −800 kJ/mol. Ett karbonatom til i kjeden gir altså omtrent like mye ekstra hver gang.' },
+    { funn: 'Alle svarene ble under 40 % av tabellverdien.', slutning: 'Glasset og lufta fikk resten av varmen. Tapet er nesten like stort hver gang, så vi kan stole på mønsteret, men ikke på tallene.' },
+  ],
+  svar: 'Forbrenningsentalpien øker like mye for hver CH₂-gruppe, slik den gjør i tabellen. Selve tallene er altfor lave, for bare 37–39 % av varmen havnet i vannet.',
   sporsmal: [
     { q: 'Hvorfor får du bare rundt 40 % av tabellverdien?', a: 'Det meste av varmen går til lufta, glasset og stativet i stedet for vannet. Litt av alkoholen fordamper eller brenner ufullstendig, og da frigjøres det mindre energi enn i en fullstendig forbrenning.' },
     { q: 'Hvorfor øker forbrenningsentalpien med lengden på karbonkjeden?', a: 'Et større molekyl har flere C–H- og C–C-bindinger som blir til C=O- og O–H-bindinger. For hver CH₂-gruppe frigjøres det omtrent 650 kJ/mol mer.' },
@@ -1603,6 +1670,7 @@ export const TIOSULFAT: Forsok = {
         { a: 'plasser', id: 'sensor', i: 'k5' }, { a: 'vent', s: 8, fart: 2 }, { a: 'les-av', id: 'sensor', navn: 'Temperatur i kolbe 5' },
       ],
       observer: 'Sensoren viser omtrent 20 °C i begge kolbene.',
+      slutning: 'Alle kolbene er like varme, så temperaturen kan ikke være grunnen hvis tidene blir ulike. Da er det bare konsentrasjonen av tiosulfat som skiller dem.',
       ferdig: { t: 'plassert', obj: 'sensor', i: 'k5' },
       forvent: [{ hva: 'Løsningene har romtemperatur', c: og(temp('k1', 19, 21), viser('sensor', 19, 21)) }],
     },
@@ -1614,6 +1682,7 @@ export const TIOSULFAT: Forsok = {
         ...taTida(1, '50 mL tiosulfat'),
       ],
       observer: 'De første sekundene er løsningen klar. Så blir den blakk, melkeaktig og gulhvit, og krysset forsvinner etter omtrent et halvt minutt.',
+      slutning: 'Krysset ble borte da det var dannet nok svovel til å skjule det. Den mengden er lik hver gang, så 1/t = 1/27 s = 0,037 s⁻¹ er et mål på farten.',
       ferdig: krysset('k1', false),
       forvent: [
         { hva: 'Krysset er borte etter 30 ± 10 s', c: viser('klokke', 20, 40) },
@@ -1642,6 +1711,7 @@ export const TIOSULFAT: Forsok = {
         ...tomTio(4), ...taTida(5, '10 mL tiosulfat'),
       ],
       observer: 'I kolbe 5 går det over to minutter før krysset er borte.',
+      slutning: 'En femdel av tiosulfatet ga 124 s mot 27 s, altså 4,6 ganger så lang tid. Farten følger konsentrasjonen nesten helt, men ikke helt.',
       ferdig: krysset('k5', false),
       forvent: [
         { hva: 'Med 10 mL tiosulfat tar det fem ganger så lang tid som med 50 mL: 135 s ± 15 %', c: viser('klokke', 115, 155) },
@@ -1659,6 +1729,7 @@ export const TIOSULFAT: Forsok = {
         ...taTida(1, '25 mL tiosulfat'),
       ],
       observer: 'Krysset er borte etter nesten ett minutt, omtrent dobbelt så lang tid som med 50 mL.',
+      slutning: 'Halv konsentrasjon skulle gi 2 · 27 s = 54 s, og vi målte 50 s. Regelen virker altså også på en løsning vi ikke hadde prøvd før.',
       ferdig: og(krysset('k1', false), { t: 'mol', obj: 'k1', ref: 'aq:S2O3-2', op: '<', v: 0.006 }),
       forvent: [
         { hva: 'Med halvparten så mye tiosulfat som i kolbe 1 tar det dobbelt så lang tid: 54 s ± 15 %', c: viser('klokke', 46, 62) },
@@ -1685,6 +1756,11 @@ export const TIOSULFAT: Forsok = {
     'Grunnen er at punktene bøyer litt av fra linja når konsentrasjonen er høy. Tiosulfat er en svak base og binder noen av hydrogenionene fra syra. I kolbe 1 er det mest tiosulfat, så der er pH litt høyere og farten litt lavere enn linja skulle tilsi.',
   ],
   ligninger: ['S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)', 'CO₃²⁻(aq) + H⁺(aq) → HCO₃⁻(aq)'],
+  oppsummering: [
+    { funn: 'Med 50, 40, 30, 20 og 10 mL tiosulfat tok det 27, 32, 42, 62 og 124 s.', slutning: 'Tegner vi 1/t mot konsentrasjonen, får vi nesten en rett linje gjennom origo. Farten er altså så godt som proporsjonal med konsentrasjonen.' },
+    { funn: 'For 25 mL ventet vi 54 s og målte 50 s.', slutning: 'Linja bøyer litt når det er mye tiosulfat, så kolbe 1 er et dårlig utgangspunkt. Leser vi av mellom 20 og 30 mL på grafen, treffer vi på 50 s.' },
+  ],
+  svar: 'Dobbelt så mye tiosulfat gir omtrent dobbelt så høy fart. Sammenhengen er god nok til at vi kan forutsi en ny måling på noen få sekunder nær.',
   sporsmal: [
     { q: 'Hvorfor holder vi totalvolumet likt i alle kolbene?', a: 'Da er konsentrasjonen av syre den samme hver gang, og du ser gjennom like mye væske. Det er bare konsentrasjonen av tiosulfat som endres.' },
     { q: 'Hvorfor kan vi bruke 1/t som mål på farten?', a: 'Krysset forsvinner alltid ved omtrent samme mengde svovel. Farten er mengde delt på tid, og når mengden er fast, er farten proporsjonal med 1/t.' },
@@ -1833,6 +1909,7 @@ export const KATALYSATOR: Forsok = {
         ...maalGass('Uten katalysator', [], [60, 120]),
       ],
       observer: 'Stempelet flytter seg litt idet proppen settes i. Etterpå står det stille.',
+      slutning: 'De 3 mL er luft fra proppen. Uten hjelp går spaltingen så sakte at vi ikke merker den, så all gass i de neste forsøkene skyldes det vi har i.',
       ferdig: { t: 'plassert', obj: 'propp', i: 'kolbe' },
       forvent: [
         { hva: 'Det er bare lufta fra proppen i sprøyta, omtrent 3 mL. Det er ikke dannet gass', c: viser('sproyte', 2, 4) },
@@ -1847,6 +1924,7 @@ export const KATALYSATOR: Forsok = {
         ...maalGass('Brunstein', [{ a: 'hell', fra: 'brunstein', til: 'kolbe' }], [10, 20, 30, 60, 120, 300], true),
       ],
       observer: 'Det bruser med en gang, og løsningen blir svart og grumsete. Stempelet glir raskt utover, så langsommere og langsommere til det stopper.',
+      slutning: 'Sprøyta stoppet på 91 mL, altså 88 mL gass. 7,5 mmol hydrogenperoksid kan gi omtrent 92 mL, så det er peroksidet som er brukt opp, og ikke brunsteinen.',
       ferdig: { t: 'maler', obj: 'sproyte', min: 80 },
       forvent: [
         { hva: 'Sprøyta viser 92 ± 4 mL, og 3 mL av det er luft fra proppen', c: viser('sproyte', 88, 96) },
@@ -1869,6 +1947,7 @@ export const KATALYSATOR: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Filtratet er klart og fargeløst. Alt det svarte ligger igjen i filteret.',
+      slutning: 'Brunsteinen ligger der etterpå, og det er det vi venter av en katalysator. Om det er like mye som før, vet vi først når filteret er tørt og veid.',
       ferdig: { t: 'fast', obj: 'filter', sub: 'MnO2', minG: 0.08 },
       forvent: [
         { hva: '0,10 g brunstein ligger i filteret. Det er like mye som før', c: mol('filter', 's:MnO2', 1.09e-3, 1.18e-3) },
@@ -1915,6 +1994,7 @@ export const KATALYSATOR: Forsok = {
         ...maalGass('Gjær', [{ a: 'hell', fra: 'gjaer', til: 'kolbe', mL: 5 }], [10, 20, 30, 60, 120, 180]),
       ],
       observer: 'Det skummer opp straks. Stempelet går fortere enn med brunstein, og løsningen blir beige og grumsete.',
+      slutning: 'Etter ett minutt hadde gjæra gitt omtrent 75 mL og brunsteinen 50 mL, men begge stoppet på nesten samme volum. Katalysatoren endrer altså farten, ikke mengden gass.',
       ferdig: { t: 'maler', obj: 'sproyte', min: 80 },
       forvent: [
         { hva: 'Det er dannet nesten like mye oksygen som med brunstein. Noen milliliter slapp ut før proppen var på plass', c: viser('sproyte', 86, 96) },
@@ -1945,7 +2025,8 @@ export const KATALYSATOR: Forsok = {
         ...nyKolbe,
         ...maalGass('Kokt gjær', [{ a: 'hell', fra: 'kokt', til: 'kolbe' }], [60]),
       ],
-      observer: 'Det kommer nesten ingen bobler. Kokt gjær virker ikke.',
+      observer: 'Det kommer nesten ingen bobler.',
+      slutning: 'Det er den samme gjæra, bare kokt. Det som virket, tåler altså ikke koking, og det passer med at det er et enzym.',
       ferdig: og({ t: 'volum', obj: 'kokt', op: '<', mL: 1 }, { t: 'plassert', obj: 'propp', i: 'kolbe' }),
       forvent: [{ hva: 'Kokt gjær gir nesten ikke gass. Den ferske ga omtrent 75 mL på ett minutt', c: viser('sproyte', 2, 6) }],
     },
@@ -1970,6 +2051,12 @@ export const KATALYSATOR: Forsok = {
     'Startfarten finner du som stigningen de første sekundene. For gjær er den omtrent 2 mL/s, for brunstein litt over 1 mL/s og for kaliumjodid bare 0,01–0,02 mL/s.',
   ],
   ligninger: ['2H₂O₂(aq) → 2H₂O(l) + O₂(g)'],
+  oppsummering: [
+    { funn: 'Etter ett minutt: gjær 75 mL, brunstein 50 mL, jern(III) 2 mL og jodid 1 mL.', slutning: 'Enzymet i gjæra ga høyest fart. Men vi brukte ulike mengder, så tallene sier ikke hvor god hver katalysator er per gram.' },
+    { funn: 'Både gjær og brunstein stoppet på omtrent 88 mL gass.', slutning: 'Det er hydrogenperoksidet som bestemmer hvor mye oksygen det blir. Katalysatoren bestemmer bare hvor fort det kommer.' },
+    { funn: 'Kokt gjær og sand ga ingen gass.', slutning: 'Et enzym blir ødelagt av koking. Og sanda viser at det ikke er nok å ha i et fint pulver: Stoffet må passe til reaksjonen.' },
+  ],
+  svar: 'Gjær med katalase var raskest, så brunstein, og jern(III) og jodid kom langt bak. Enzymet tåler ikke koking, men sluttvolumet er det samme for gjær og brunstein.',
   sporsmal: [
     { q: 'Hvorfor er sluttvolumet det samme med brunstein og gjær?', a: 'En katalysator endrer farten, ikke hvor mye som kan dannes. Volumet er bestemt av stoffmengden hydrogenperoksid, og den er lik i alle forsøkene.' },
     { q: 'Hvorfor virker ikke gjæra når den er kokt?', a: 'Katalase er et protein. Når det kokes, folder det seg ut og mister den formen som gjør at hydrogenperoksid passer inn. Vi sier at enzymet er denaturert.' },

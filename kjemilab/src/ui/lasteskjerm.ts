@@ -1,5 +1,5 @@
 /** Det man ser mens laben åpnes: strek, hvor lenge det er igjen, og ett tips om gangen. Regningen står i ventetid.ts. */
-import { Anslag, Nedtelling, setninger, type Del, type Tider } from './ventetid.ts';
+import { Anslag, Nedtelling, setninger, UVISST, type Del, type Tider } from './ventetid.ts';
 import { erBeroring } from './dom.ts';
 
 const HVA: Record<Del, string> = { hent: 'Henter laboratoriet', bygg: 'Setter opp rommet', program: 'Varmer opp skjermkortet', tegn: 'Tegner det første bildet' };
@@ -28,7 +28,7 @@ export class Lasteskjerm {
     const t = this.naa, { sek, sikker } = this.anslag.rest(t), v = this.ned.gi(t, sek, sikker), o = { forste: !this.husket, husker: this.husker, programvare: this.programvare }, { hoved, ekstra } = setninger(HVA[this.naaDel], v, o);
     sett(this.tekst, hoved); sett(this.ekstra, ekstra);
     // Streken får beskjed om hvor den er på vei. Nettleseren flytter den selv, også mens siden er opptatt med å sette sammen rommet.
-    const mot = 1 - (1 - v.andel) * 0.12; this.anim?.cancel(); this.strek.style.transform = `scaleX(${v.andel})`;
+    const tak = v.tilstand === 'ukjent' ? UVISST : 1, mot = tak - (tak - v.andel) * 0.12; this.anim?.cancel(); this.strek.style.transform = `scaleX(${v.andel})`;
     this.anim = this.strek.animate?.([{ transform: `scaleX(${v.andel})` }, { transform: `scaleX(${mot})` }], { duration: Math.max(500, v.rest * 880), easing: 'linear', fill: 'forwards' }) ?? null;
     if (t - this.sagt >= 10 && hoved !== this.sagtTekst) { this.sagt = t; this.sagtTekst = hoved; this.si.textContent = [hoved, this.si.textContent ? '' : ekstra].join(' ').trim(); this.ror.setAttribute('aria-valuenow', String(Math.round(v.andel * 100))); }
     if (t > 3 && t - this.tipsT > 8) this.nesteTips(t);
@@ -43,7 +43,7 @@ export class Lasteskjerm {
     if (!this.programvare) try { localStorage.setItem(NOKKEL, JSON.stringify(h?.utgave === UTGAVE ? { ...h, varm: tider } : { utgave: UTGAVE, kald: tider } satisfies Husket)); } catch { /* får ikke huske noe her */ }
     this.rot.classList.add('borte'); setTimeout(() => this.rot.remove(), 800);
   }
-  feil(hva: string) { clearInterval(this.ur); this.anim?.pause(); this.tips.classList.remove('synlig'); this.ekstra.textContent = ''; this.tekst.textContent = hva; this.si.textContent = hva; this.ror.hidden = true; }
+  feil(hva: string) { clearInterval(this.ur); this.anim?.pause(); this.tips.remove(); this.ekstra.textContent = ''; this.tekst.textContent = hva; this.si.textContent = hva; this.ror.hidden = true; }
 }
 
 const TIPS = () => [

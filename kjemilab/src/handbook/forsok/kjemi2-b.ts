@@ -148,6 +148,7 @@ const KORROSJON: Forsok = {
         { a: 'hell', fra: 'indikator', til: 'skal4', mL: 50 },
       ],
       observer: 'Alle fire skålene er like gule, og metallet ligger under et tynt lag væske.',
+      slutning: 'Skålene er like nå, så forskjeller som kommer, må skyldes metallet vi la i. Skål 1 er den vi måler de andre mot.',
       ferdig: { t: 'volum', obj: 'skal4', op: '>', mL: 45 },
       forvent: [
         { hva: 'Hver skål har 50 mL væske', c: { t: 'og', av: [{ t: 'volum', obj: 'skal1', op: '>', mL: 48 }, { t: 'volum', obj: 'skal4', op: '<', mL: 52 }] } },
@@ -163,6 +164,7 @@ const KORROSJON: Forsok = {
         { a: 'vent', s: 20, fart: 1 },
       ],
       observer: 'Det kommer blått ved hodet og ved spissen av spikeren, og rosa langs den glatte midten. I skål 2 er det ekstra blått i selve bøyen.',
+      slutning: 'Blått viser Fe²⁺, og rosa viser OH⁻. Jernet gir altså fra seg elektroner ett sted, og oksygen tar dem imot et annet, så de må ha gått gjennom spikeren.',
       forvent: [
         { hva: 'Det er dannet berlinerblått over anodeområdene på spikeren i skål 1', c: { t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 6e-5 } },
         { hva: 'Den bøyde spikeren i skål 2 korroderer omtrent like mye til sammen', c: { t: 'fast', obj: 'skal2', sub: 'Fe3[Fe(CN)6]2', minG: 6e-5 } },
@@ -178,6 +180,7 @@ const KORROSJON: Forsok = {
         { a: 'vent', s: 40, fart: 1 },
       ],
       observer: 'Skål 3 har ingen blåfarge på jernet, men rosarødt rundt spikeren og et tynt, hvitt belegg på sinken. I skål 4 er det kraftig blått på jernet og rosa langs kobberet.',
+      slutning: 'Uten blåfarge dannes det ikke Fe²⁺: Jernet er bare katode, og sinken er anode. Med kobber er det jernet som må gi fra seg alle elektronene.',
       forvent: [
         { hva: 'Sinken beskytter jernet: Det er mindre enn 4 % så mye blått i skål 3 som i skål 1', c: { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 4.5e-9 } },
         { hva: 'Kobberet gir raskere korrosjon enn jernet alene: Det er minst halvannen gang så mye blått i skål 4', c: { t: 'og', av: [{ t: 'mol', obj: 'skal4', ref: 's:Fe3[Fe(CN)6]2', op: '>', v: 2.55e-7 }, { t: 'mol', obj: 'skal1', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 1.7e-7 }] } },
@@ -195,6 +198,7 @@ const KORROSJON: Forsok = {
         { a: 'si', tekst: 'Spikeren i skål 1 er matt og har blått belegg ved hodet og spissen. Spikeren i skål 3 er fortsatt blank. Til i morgen er de blå flekkene blitt brune av rust.' },
       ],
       observer: 'Jernet som ligger alene, har fått blått belegg og er matt under det. Jernet som ligger sammen med sink, er blankt. Den brune rusten kommer først dagen etter, og den ser du ikke her.',
+      slutning: 'At jernet er blankt, viser at det virkelig ikke er tært, og ikke bare at fargen mangler. Sinken beskytter altså også der den ikke ligger inntil.',
       forvent: [
         { hva: 'Det er bare det ubeskyttede jernet som korroderer', c: { t: 'og', av: [{ t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 3e-5 }, { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 4.5e-9 }] } },
       ],
@@ -213,6 +217,12 @@ const KORROSJON: Forsok = {
     '4Fe(OH)₂(s) + O₂(g) → 4FeO(OH)(s) + 2H₂O(l)',
     '3Fe²⁺(aq) + 2Fe(CN)₆³⁻(aq) → Fe₃[Fe(CN)₆]₂(s)',
   ],
+  oppsummering: [
+    { funn: 'Spikeren ble blå i hodet, i spissen og i bøyen, og rosa langs midten.', slutning: 'Én spiker er altså både anode og katode. Den tæres der metallet er bearbeidet, og ikke jevnt overalt.' },
+    { funn: 'Med sink kom det ingen blåfarge, men sinken fikk et hvitt belegg.', slutning: 'Beskyttelsen koster sink. Når den er brukt opp, begynner jernet å ruste, og derfor må sinkanoden på en båt byttes.' },
+    { funn: 'Med kobber ble det mer blått enn på spikeren som lå alene.', slutning: 'Kontakt med et edlere metall gjør korrosjonen verre. Det er ikke nok at metallene er ulike, det må være riktig metall.' },
+  ],
+  svar: 'Jernet er anode i endene og i bøyen, og katode langs midten. Sink tar over som anode og verner hele spikeren, mens kobber får jernet til å tæres raskere.',
   sporsmal: [
     { q: 'Hvorfor blir det blått nettopp ved hodet og spissen av spikeren?', a: 'Der er metallet deformert av å ha blitt smidd og kuttet. Spenningene i gitteret gjør at jernatomene sitter løsere og oksideres lettest, så disse flekkene blir anoder.' },
     { q: 'Hvorfor beskytter sinken jernet selv om sinklaget er ripet?', a: 'Beskyttelsen er elektrokjemisk, ikke mekanisk. Sinken er uedlere og oksideres i stedet for jernet så lenge de har elektrisk kontakt. Et hull i laget gjør ingen forskjell; sinken er fortsatt anode.' },
@@ -1224,6 +1234,7 @@ const BLA_FLASKE: Forsok = {
         { a: 'les-av', id: 'klokke', navn: 'Tid til avfarging' },
       ],
       observer: 'Fargen blekner, og etter knapt ett minutt er løsningen nesten fargeløs.',
+      slutning: 'Noe i løsningen gjør fargestoffet fargeløst, og ikke annet enn glukose og lut er tilsatt. Om fargestoffet er ødelagt eller bare endret, vet vi først når vi har ristet.',
       ferdig: { t: 'farge', obj: 'kolbe', metningMax: 0.25 },
       forvent: [
         { hva: 'Løsningen er avfarget', c: { t: 'farge', obj: 'kolbe', metningMax: 0.2 } },
@@ -1242,6 +1253,7 @@ const BLA_FLASKE: Forsok = {
         { a: 'vent', s: 2, fart: 1 },
       ],
       observer: 'Løsningen blir blå igjen med en gang, mens du rister.',
+      slutning: 'Fargestoffet var altså ikke ødelagt. Det eneste ristingen tilfører, er luft, så det må være noe i lufta som gir fargen tilbake, og det er oksygenet.',
       ferdig: { t: 'farge', obj: 'kolbe', hue: [185, 245], metningMin: 0.4 },
       forvent: [
         { hva: 'Oksygenet fra luftrommet gjør løsningen blå igjen', c: { t: 'farge', obj: 'kolbe', hue: [185, 245], metningMin: 0.5 } },
@@ -1264,6 +1276,7 @@ const BLA_FLASKE: Forsok = {
         { a: 'les-av', id: 'klokke', navn: 'Blåperiode etter lang risting' },
       ],
       observer: 'Etter den lange ristingen holder fargen seg omtrent halvannen gang så lenge som etter det korte ristet.',
+      slutning: '35 s mot 22 s: Mer risting løser mer oksygen, og det varer lenger. Fem ganger så lang risting ga ikke fem ganger så lang tid, så vannet nærmer seg metning.',
       ferdig: { t: 'farge', obj: 'kolbe', metningMax: 0.25 },
       forvent: [
         { hva: 'Løsningen avfarges igjen, så syklusen kan gjentas', c: { t: 'farge', obj: 'kolbe', metningMax: 0.2 } },
@@ -1281,6 +1294,12 @@ const BLA_FLASKE: Forsok = {
     '2C₆H₁₂O₆(aq) + O₂(aq) + 2OH⁻(aq) → 2C₆H₁₁O₇⁻(aq) + 2H₂O(l)',
     'C₁₆H₁₈N₃S⁺(aq) + H₂O(l) + 2e⁻ → C₁₆H₁₉N₃S(aq) + OH⁻(aq)',
   ],
+  oppsummering: [
+    { funn: 'Fargen ble borte når flaska sto, og kom igjen hver gang vi ristet.', slutning: 'Metylenblått skifter mellom to former og blir ikke brukt opp. Det er det som gjør det til en katalysator.' },
+    { funn: 'To sekunders risting ga 22 s med blått, og ti sekunder ga 35 s.', slutning: 'Oksygenet bestemmer hvor lenge det blå varer, og det må fylles på hver gang. Derfor er oksygen en reaktant.' },
+    { funn: 'Etter tre runder ble løsningen fortsatt fargeløs av seg selv.', slutning: 'Det er mer enn nok glukose. At den også brukes opp, ser vi ikke her, men det sier likningen: to glukose for hvert oksygenmolekyl.' },
+  ],
+  svar: 'Flaska kan bli blå så lenge det er oksygen å riste inn. Oksygen og glukose er reaktanter og brukes opp, mens metylenblått er katalysatoren og bare skifter form.',
   sporsmal: [
     { q: 'Hvilken rolle har metylenblått i reaksjonen?', a: 'Det er en katalysator, nærmere bestemt en elektronbærer. Glukosen reduserer det til den fargeløse formen, og oksygen oksiderer det tilbake til den blå. Selv blir det verken brukt opp eller forandret.' },
     { q: 'Er dette en likevekt som forskyves fram og tilbake?', a: 'Nei. Det er to irreversible reaksjoner med ulik fart. Når det er oksygen til stede, vinner oksidasjonen; når oksygenet er brukt opp, vinner reduksjonen. Glukosen forsvinner for godt.' },
@@ -1373,6 +1392,7 @@ const KAMELON: Forsok = {
         { a: 'vent', til: { t: 'temp', obj: 'b', op: '<', C: 25 }, maks: 900 },
       ],
       observer: 'Begge stoffene løser seg til en klar, fargeløs løsning. Glasset blir merkbart varmt av luten.',
+      slutning: 'Løsning B har ingen farge selv. Alle fargene vi får se når den helles i A, må altså komme fra manganet.',
       ferdig: { t: 'kons', obj: 'b', ref: 'aq:glukose', op: '>', v: 0.1 },
       forvent: [
         { hva: 'Løsningen er sterkt basisk', c: { t: 'pH', obj: 'b', op: '>', v: 13.2 } },
@@ -1391,6 +1411,7 @@ const KAMELON: Forsok = {
         { a: 'vent', s: 15, fart: 1 },
       ],
       observer: 'Fargen går fra fiolett via blått til grønt i løpet av noen sekunder.',
+      slutning: 'Fiolett er MnO₄⁻ og grønt er MnO₄²⁻, så hvert manganatom har tatt imot ett elektron fra glukosen. Blått passer med at begge ionene er der samtidig.',
       ferdig: { t: 'volum', obj: 'a', op: '>', mL: 190 },
       forvent: [
         { hva: 'Permanganatet reduseres til grønt manganat', c: { t: 'hendelse', id: 'kamelon-1', obj: 'a' } },
@@ -1408,6 +1429,7 @@ const KAMELON: Forsok = {
         { a: 'vent', s: 30, fart: 2 },
       ],
       observer: 'Det grønne blir gult og så gulbrunt i løpet av et halvt til tre minutter.',
+      slutning: 'Nå dannes det brunstein, MnO₂, så manganet har gått fra +VI til +IV. Dette trinnet er mye tregere enn det første, og bare derfor rekker vi å se det grønne.',
       ferdig: { t: 'farge', obj: 'a', hue: [35, 80] },
       forvent: [
         { hva: 'Manganatet reduseres videre til brunstein', c: { t: 'hendelse', id: 'kamelon-2', obj: 'a' } },
@@ -1426,6 +1448,12 @@ const KAMELON: Forsok = {
     'MnO₄²⁻(aq) + C₆H₁₂O₆(aq) → MnO₂(s) + C₆H₁₁O₇⁻(aq) + OH⁻(aq)',
     '3MnO₄²⁻(aq) + 2H₂O(l) → 2MnO₄⁻(aq) + MnO₂(s) + 4OH⁻(aq)',
   ],
+  oppsummering: [
+    { funn: 'Fiolett ble til blått og så til grønt på noen sekunder.', slutning: 'Mangan gikk fra +VII i MnO₄⁻ til +VI i MnO₄²⁻. Det blå er trolig en blanding av de to, for det kom midt imellom.' },
+    { funn: 'Det grønne ble gult og så gulbrunt i løpet av et minutt eller to.', slutning: 'Mangan gikk videre til +IV. Gulbrunt er ikke et ion, men svært små korn av fast MnO₂ som svever i væska.' },
+    { funn: 'Ingen av fargene kom tilbake etter at de var borte.', slutning: 'Glukosen gir fra seg elektroner hele tida, så manganet går bare én vei, nedover i oksidasjonstrinn.' },
+  ],
+  svar: 'Fiolett er MnO₄⁻ med mangan i +VII, grønt er MnO₄²⁻ med +VI, og gulbrunt er fast MnO₂ med +IV. Elektronene som tar manganet nedover, kommer fra glukosen.',
   sporsmal: [
     { q: 'Hvorfor er løsningen blå et øyeblikk?', a: 'Den inneholder både fiolett MnO₄⁻ og grønt MnO₄²⁻ samtidig, og blandingen ser blå ut. Noen mener også at det dannes blått hypomanganat, MnO₄³⁻, med mangan(V).' },
     { q: 'Hvorfor må løsningen være sterkt basisk?', a: 'Manganat er bare stabilt ved høy pH. I nøytral eller sur løsning disproporsjonerer det straks til permanganat og brunstein, og da ser du aldri den grønne fargen.' },
@@ -1540,6 +1568,7 @@ const GYLLENT_REGN: Forsok = {
         { a: 'vent', s: 15, fart: 1 },
       ],
       observer: 'Blandingen blir knallgul og helt ugjennomsiktig med en gang.',
+      slutning: 'Begge løsningene var fargeløse, så det gule er et nytt stoff: bly(II)jodid, som nesten ikke løser seg i kaldt vann. Det kom på et øyeblikk, og da ble kornene svært små.',
       ferdig: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.1 },
       forvent: [
         { hva: 'Det felles ut 0,23 g bly(II)jodid, resten er løst', c: { t: 'og', av: [{ t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.2 }, { t: 'mol', obj: 'kolbe', ref: 's:PbI2', op: '<', v: 5.4e-4 }] } },
@@ -1560,6 +1589,7 @@ const GYLLENT_REGN: Forsok = {
         { a: 'les-av', id: 'sensor', navn: 'Temperatur når alt er løst' },
       ],
       observer: 'Det gule blir lysere og lysere, og over 80 °C er løsningen klar og nesten fargeløs.',
+      slutning: 'Alt bunnfallet er løst i det samme vannet som før, bare varmere. Oppvarming forskyver altså likevekten mot ionene, og da må oppløsningen være endoterm.',
       ferdig: { t: 'temp', obj: 'kolbe', op: '>', C: 85 },
       forvent: [
         { hva: 'Alt bunnfallet er løst ved 88 °C', c: { t: 'mol', obj: 'kolbe', ref: 's:PbI2', op: '<', v: 1e-6 } },
@@ -1578,6 +1608,7 @@ const GYLLENT_REGN: Forsok = {
         { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '<', C: 45 }, maks: 2400, fart: 12 },
       ],
       observer: 'Fra rundt 74 °C og nedover vokser det glitrende, gullfargede flak som daler sakte nedover gjennom væska. Jo kaldere løsningen blir, desto flere flak.',
+      slutning: 'Rundt 74 °C er løsningen mettet med de 0,31 g vi har. Kjølingen går langsomt, så hvert flak får tid til å vokse før det kommer mange nye.',
       ferdig: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 },
       forvent: [
         { hva: 'Krystallene kommer mens løsningen ennå er varm: sensoren viste 74 °C', c: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 } },
@@ -1594,6 +1625,7 @@ const GYLLENT_REGN: Forsok = {
         { a: 'les-av', id: 'sensor', navn: 'Sluttemperatur' },
       ],
       observer: 'Bunnen av kolben dekkes av et lag gullfargede flak, og væska over er nesten klar.',
+      slutning: 'Det er det samme stoffet som det gule pulveret, men formen er en annen. Forskjellen er at pulveret kom på et øyeblikk, og flakene brukte mange minutter.',
       ferdig: { t: 'temp', obj: 'kolbe', op: '<', C: 35 },
       forvent: [
         { hva: 'Omtrent 0,2 g har krystallisert ut igjen', c: { t: 'og', av: [{ t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.19 }, { t: 'mol', obj: 'kolbe', ref: 's:PbI2', op: '<', v: 5.4e-4 }] } },
@@ -1612,6 +1644,11 @@ const GYLLENT_REGN: Forsok = {
     'Pb²⁺(aq) + 2I⁻(aq) ⇌ PbI₂(s)',
     'PbI₂(s) + 2I⁻(aq) ⇌ PbI₄²⁻(aq)',
   ],
+  oppsummering: [
+    { funn: 'Det gule ble borte over 80 °C og kom igjen fra rundt 74 °C.', slutning: 'Varmt vann løser mer: 0,31 g i 100 mL ved 74 °C mot 0,076 g ved 20 °C. Det er fire ganger så mye.' },
+    { funn: 'Først fikk vi et fint pulver, og etter langsom kjøling fikk vi store flak.', slutning: 'Det passer med at farten bestemmer størrelsen. For å vise det måtte vi også ha kjølt en varm kolbe fort.' },
+  ],
+  svar: 'Løseligheten øker med temperaturen, for alt var løst ved 88 °C og falt ut igjen da det ble kaldere. Langsom kjøling ga store flak, men rask kjøling har vi ikke prøvd her.',
   sporsmal: [
     { q: 'Hvorfor blir krystallene så store og fine når løsningen kjøles langsomt?', a: 'Overmetningen holder seg liten hele veien, så det dannes få kimer. Alt stoffet som må ut av løsningen, legger seg på de få kimene, og de vokser seg store.' },
     { q: 'Hva skjer hvis du bruker et stort overskudd av kaliumjodid?', a: 'Bunnfallet løses igjen som komplekset PbI₄²⁻. Dette er et vanlig trekk ved tungt løselige salter: nok av det ene ionet kan løse dem ved kompleksdannelse.' },
@@ -1997,6 +2034,7 @@ const BRIGGS_RAUSCHER: Forsok = {
         { a: 'vent', s: 6, fart: 1 },
       ],
       observer: 'Blandingen blir ravgul mens du heller i C. Noen sekunder senere slår den om til blåsvart på et øyeblikk, og så blekner den og begynner på nytt. Det bobler oksygen fra bunnen.',
+      slutning: 'Ravgult er fritt jod, og det fantes ikke i noen av de tre løsningene. Når fargen blekner igjen, må jodet bli brukt opp like etter. Jod er altså et mellomprodukt.',
       ferdig: { t: 'volum', obj: 'stor', op: '>', mL: 290 },
       forvent: [
         { hva: 'Blandingen er 1,3 mol/L i hydrogenperoksid', c: { t: 'og', av: [{ t: 'kons', obj: 'stor', ref: 'aq:H2O2', op: '>', v: 1.1 }, { t: 'kons', obj: 'stor', ref: 'aq:H2O2', op: '<', v: 1.5 }] } },
@@ -2020,6 +2058,7 @@ const BRIGGS_RAUSCHER: Forsok = {
         { a: 'vent', s: 120, fart: 4 },
       ],
       observer: 'Blandingen går rundt: ravgul, så mørkeblå nesten svart, så fargeløs, så ravgul igjen. De første rundene tar omtrent tolv sekunder, og de blir lengre utover.',
+      slutning: 'Hadde reaksjonen bare gått fram og tilbake, ville rundene vært like lange. De blir lengre, så noe blir brukt opp hele tida, mens jod og jodid kommer og går.',
       ferdig: { t: 'tid', s: 30 },
       forvent: [
         { hva: 'Jodidkonsentrasjonen svinger, ikke bare synker', c: { t: 'hendelse', id: 'BR-jodid', obj: 'stor' } },
@@ -2038,6 +2077,7 @@ const BRIGGS_RAUSCHER: Forsok = {
         { a: 'les-av', id: 'klokke', navn: 'Et halvt minutt etter siste omslag' },
       ],
       observer: 'Etter noen minutter blir blandingen stående mørk, og det lukter jod.',
+      slutning: 'Et av stoffene har tatt slutt. Jodet blir ikke fjernet lenger, og det er malonsyra som binder jod, så det er trolig den som er brukt opp.',
       ferdig: { t: 'tid', s: 200 },
       forvent: [
         { hva: 'Malonsyra er brukt opp, og da stopper svingningene', c: { t: 'kons', obj: 'stor', ref: 'aq:malonsyre', op: '<', v: 0.01 } },
@@ -2072,6 +2112,11 @@ const BRIGGS_RAUSCHER: Forsok = {
     'I₂(aq) + C₃H₄O₄(aq) → C₃H₃IO₄(aq) + H⁺(aq) + I⁻(aq)',
     '2H₂O₂(aq) → 2H₂O(l) + O₂(g)',
   ],
+  oppsummering: [
+    { funn: 'Blandingen ble blåsvart etter omtrent 33, 46 og 58 s, altså hvert tolvte sekund.', slutning: 'Fargen viser jod og jodid. De blir laget i én reaksjon og brukt opp i en annen, og derfor kommer de og går.' },
+    { funn: 'Rundene ble lengre, og etter snaut sju minutter ble blandingen stående mørk.', slutning: 'Råstoffene minker hele tida og blir ikke laget på nytt. Samlet går reaksjonen altså bare én vei, og det gjør energien også.' },
+  ],
+  svar: 'Det som svinger, er mellomproduktene jod og jodid, og dem ser vi som farger. Råstoffene og energien i dem minker hele tida, og derfor stopper klokka til slutt.',
   sporsmal: [
     { q: 'Bryter en oscillerende reaksjon med termodynamikkens andre lov?', a: 'Nei. Den samlede reaksjonen går hele tiden nedover i fri energi. Det er bare mellomproduktene, først og fremst jod og jodid, som svinger, og de svingningene betales av nedoverbakken.' },
     { q: 'Når er blandingen gul, og når er den blå?', a: 'Gul når det er mye fritt jod og lite jodid. Blå når begge er til stede samtidig, for da dannes I₃⁻ og I₅⁻, som gir farge sammen med stivelse.' },
@@ -2158,7 +2203,8 @@ const LUMINOL: Forsok = {
         { a: 'løsne', id: 'a', til: [-0.3, 0.04] },
         { a: 'rør', id: 'a', s: 90 },
       ],
-      observer: 'Løsningen er lysegrønn og litt uklar, for det meste av kobberet har falt ut som basisk karbonat.',
+      observer: 'Løsningen er lysegrønn og litt uklar.',
+      slutning: 'Det uklare er kobber som er felt ut som basisk karbonat. Får vi lys likevel, holder det altså med spor av kobber i løsningen, og det passer med en katalysator.',
       ferdig: { t: 'volum', obj: 'a', op: '>', mL: 240 },
       forvent: [
         { hva: 'Luminolen er løst og deprotonert, 0,28 mmol', c: { t: 'mol', obj: 'a', ref: 'aq:luminol-', op: '>', v: 2e-4 } },
@@ -2214,6 +2260,7 @@ const LUMINOL: Forsok = {
         { a: 'vent', s: 20, fart: 1 },
       ],
       observer: 'Begeret lyser blått fra det øyeblikket B treffer A. Lyset er sterkest de første sekundene.',
+      slutning: 'Ingen av løsningene lyste alene. Lyset må komme av at stoffene reagerer: A har luminolen, og B har hydrogenperoksidet.',
       ferdig: { t: 'volum', obj: 'stor', op: '>', mL: 450 },
       forvent: [
         { hva: 'Luminolen oksideres og sender ut lys', c: { t: 'hendelse', id: 'luminol', obj: 'stor' } },
@@ -2232,6 +2279,7 @@ const LUMINOL: Forsok = {
         { a: 'les-av', id: 'sensor', navn: 'Temperatur etter at lyset er svekket' },
       ],
       observer: 'Lyset blir svakere og svakere i løpet av et par minutter, og glasset er fortsatt kaldt.',
+      slutning: 'Temperaturen gikk bare fra 19,6 til 19,8 °C, så lyset kommer ikke av at noe er varmt. Hvor mye av energien som ble til lys, viser det ikke, for stoffmengden er svært liten.',
       ferdig: { t: 'tid', s: 100 },
       forvent: [
         { hva: 'Lyset svekkes fordi luminolen brukes opp: under en tjuedel er igjen etter to minutter', c: { t: 'kons', obj: 'stor', ref: 'aq:luminol-', op: '<', v: 3e-5 } },
@@ -2251,6 +2299,7 @@ const LUMINOL: Forsok = {
         { a: 'rør', id: 'stor', s: 90 },
       ],
       observer: 'Hydrogenperoksidet gjør ingen forskjell: lyset blir like svakt. Luminolen får derimot begeret til å lyse blått igjen, etter hvert som kornene løser seg opp der glasstaven drar dem rundt.',
+      slutning: 'Vi prøvde én ting om gangen, og bare det ene ga lyset tilbake. Luminolen var altså brukt opp, mens det fortsatt var nok av de andre stoffene.',
       ferdig: { t: 'tid', s: 100 },
       forvent: [
         { hva: 'Det var rikelig med hydrogenperoksid igjen hele tiden, så det var ikke det som tok slutt', c: { t: 'kons', obj: 'stor', ref: 'aq:H2O2', op: '>', v: 0.01 } },
@@ -2270,6 +2319,12 @@ const LUMINOL: Forsok = {
     'C₈H₇N₃O₂(aq) + 2H₂O₂(aq) + 2OH⁻(aq) → C₈H₅NO₄²⁻(aq) + N₂(g) + 4H₂O(l) + lys',
     '2H₂O₂(aq) → 2H₂O(l) + O₂(g)',
   ],
+  oppsummering: [
+    { funn: 'Begeret lyste blått fra det øyeblikket A og B møttes.', slutning: 'Lyset kommer av en reaksjon mellom luminol og hydrogenperoksid. Begge må være der, for hver for seg var de mørke.' },
+    { funn: 'Temperaturen var 19,6 °C før og 19,8 °C etterpå.', slutning: 'Lyset kommer ikke fra noe varmt, slik det gjør i en glødetråd. Noe av energien går rett fra molekylet til lys, uten å bli varme først.' },
+    { funn: 'Mer hydrogenperoksid hjalp ikke, men ny luminol ga lys igjen.', slutning: 'Luminolen er reaktanten som tar slutt først. Vi trengte ikke mer kobber, og det passer med at kobberet er en katalysator.' },
+  ],
+  svar: 'Luminol og hydrogenperoksid må møtes for at det skal lyse, og lyset kommer uten merkbar varme. At det også trengs base og kobber, har vi ikke prøvd ut her.',
   sporsmal: [
     { q: 'Hva gjør kobberionene?', a: 'De katalyserer spaltingen av hydrogenperoksid til radikaler, som er det som faktisk oksiderer luminolen. Jern(III) og jernet i hemoglobin gjør det samme.' },
     { q: 'Hvorfor brukes luminol til å finne blodspor?', a: 'Jernet i hemoglobin katalyserer reaksjonen. Sprayes luminol på et mørklagt åsted, lyser selv vaskede blodflekker svakt blått i noen sekunder.' },

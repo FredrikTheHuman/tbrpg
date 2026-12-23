@@ -97,7 +97,7 @@ export function metallflamme(w: World, o: Beholder): void {
 }
 const brennerMetall = (o: LabObject): boolean => biterI(o).some((x) => x.fyr !== undefined);
 /** Når metallet tar fyr eller uhellet alt er fortalt, sier ikke motoren «plopp» i tillegg. */
-export const dempet = (w: World, o: LabObject, ev: ChemEvent): boolean => (ev.id.startsWith('forbrenning-H2') && brennerMetall(o)) || (['vann-i-varm-olje', 'slukket'].includes(ev.id) && w.uhell.some((u) => u.kilde === o.id && w.t - u.t < 5));
+export const dempet = (w: World, o: LabObject, ev: ChemEvent): boolean => (/^metall-vann-.*:fare$/.test(ev.id) && ['alkalimetall', 'natrium-syre'].some((k) => w.t - (w.hendelser.get(`${o.id}|fare:${k}`) ?? -99) < 30)) || (ev.id.startsWith('forbrenning-H2') && brennerMetall(o)) || (['vann-i-varm-olje', 'slukket'].includes(ev.id) && w.uhell.some((u) => u.kilde === o.id && w.t - u.t < 5));
 
 /** Coulomb-eksplosjonen (Mason m.fl., Nature Chemistry 2015): dråpen river seg i tynne tråder, og resten av metallet reagerer på et øyeblikk. */
 function smell(w: World, o: Beholder, forst: Bit, papir: boolean): void {

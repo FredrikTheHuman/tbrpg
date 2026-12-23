@@ -51,7 +51,7 @@ export function farligTilsetning(w: World, til: Beholder, bit: Mixture, act: Act
     const g = l.mol * molvekt[l.sub], navn = s.navn;
     if (['Rb', 'Cs', 'NaK'].includes(l.sub)) fare(w, 'alkalimetall', til.id, `${stor(navn)} eksploderer i det samme det treffer vannet, uansett hvor liten biten er. Skolen kan aldri ha dette stoffet.`);
     else if (surt(m) > 1e-3) fare(w, 'natrium-syre', til.id, `${stor(navn)} i syre reagerer eksplosivt. Bruk bare rent vann, og aldri mer enn en bit på størrelse med et knappenålshode.`);
-    else if (g > (l.sub === 'Li' ? 0.3 : l.sub === 'Na' ? 0.15 : 0.07) || vm < 200 * g) fare(w, 'alkalimetall', til.id, `${stor(navn)} reagerer voldsomt med vann. ${vm < 200 * g ? 'Det er for lite vann til å ta imot varmen, og da kan metallet antenne og sprute.' : 'Biten er for stor.'} Bruk en bit på størrelse med et riskorn i minst 200 mL vann, med verneskjerm foran.`);
+    else if (g > (l.sub === 'Li' ? 0.3 : l.sub === 'Na' ? 0.15 : 0.07) || vm < 200 * g) fare(w, 'alkalimetall', til.id, `${stor(navn)} reagerer voldsomt med vann. ${vm < 200 * g ? 'Det er for lite vann til å ta imot varmen, og da kan metallet antenne og sprute.' : 'Biten er for stor.'} Bruk en bit på størrelse med et riskorn i et bredt kar med minst en liter vann, bak verneskjold.`);
   }
   const Tv = veggtemperatur(w, til);
   const helt = act.data.helt as { mL: number; T: number } | undefined, ror = utstyr(til.type).tags.includes('reagensrør'); // noen dråper sprekker et tynt rør, men ikke et begerglass

@@ -109,7 +109,8 @@ const KALKVANN: Forsok = {
         { a: 'kamera', mot: 'mettet', avstand: 0.5, vinkel: [8, 14] },
         { a: 'vent', s: 600 },
       ],
-      observer: 'Vannet blir hvitt som melk. Det klarner ikke, for det meste av pulveret løser seg aldri.',
+      observer: 'Vannet blir hvitt som melk. Etter ti minutter er det fortsatt like hvitt.',
+      slutning: 'Mye av pulveret er uløst selv etter lang røring. Da tar vannet trolig ikke opp mer, og det er en slik mettet løsning vi trenger.',
       ferdig: { t: 'pH', obj: 'mettet', op: '>', v: 12.2 },
       forvent: [
         { hva: 'Løsningen er mettet: 0,0204–0,0233 mol/L kalsium er løst', c: mol('mettet', 'aq:Ca+2', 0.0204 * 0.25, 0.0233 * 0.25) },
@@ -143,6 +144,7 @@ const KALKVANN: Forsok = {
         { a: 'vent', til: { t: 'volum', obj: 'filter', op: '<', mL: 1.5 }, maks: 600 },
       ],
       observer: 'Det som drypper ned i kolben, er helt klart og fargeløst.',
+      slutning: 'Uten grums er det ingen uløste korn igjen. Syra kommer altså bare til å måle det som faktisk var løst.',
       ferdig: { t: 'volum', obj: 'filtrat', op: '>', mL: 50 },
       forvent: [
         { hva: 'Det er minst 60 mL filtrat', c: { t: 'volum', obj: 'filtrat', op: '>', mL: 60 } },
@@ -218,6 +220,7 @@ const KALKVANN: Forsok = {
         ...lesByrette('Sluttvolum', 0.55),
       ],
       observer: 'Rosafargen blekner og blir borte med én dråpe.',
+      slutning: 'Forbruket er 21,75 mL − 0,25 mL = 21,50 mL, og det er 1,075 mmol H₃O⁺. Da var det 1,075 mmol OH⁻ i 25,00 mL filtrat, altså 0,0430 mol/L.',
       ferdig: { t: 'og', av: [{ t: 'farge', obj: 'kolbe', metningMax: 0.02 }, { t: 'volum', obj: 'kolbe', op: '>', mL: 43 }] },
       forvent: [
         { hva: 'Løsningen er fargeløs', c: { t: 'farge', obj: 'kolbe', metningMax: 0.02, lyshetMin: 0.95 } },
@@ -241,6 +244,7 @@ const KALKVANN: Forsok = {
         ...lesByrette('Sluttvolum, parallell 2', 0.37),
       ],
       observer: 'Omslaget kommer etter det samme forbruket som sist.',
+      slutning: 'De to skiller bare 0,05 mL, eller 0,2 %, så vi titrerer jevnt. Var ikke løsningen helt mettet, er begge likevel for lave, og det ser vi ikke her.',
       ferdig: { t: 'og', av: [{ t: 'maler', obj: 'byrette', min: 38 }, { t: 'farge', obj: 'kolbe', metningMax: 0.02 }] },
       forvent: [
         { hva: 'Forbruket er mellom 20 og 23 mL', c: mol('kolbe', 'aq:Cl-', 1.0e-3, 1.15e-3) },
@@ -255,6 +259,12 @@ const KALKVANN: Forsok = {
     'Tabellverdien er omtrent 5 · 10⁻⁶, åtte ganger mindre. Det er ikke målingen som er feil, men regnemåten: Vi har satt inn konsentrasjoner der det egentlig skal stå aktiviteter. I en løsning med så mange ioner er aktiviteten til Ca²⁺ bare 45 % av konsentrasjonen, og for OH⁻ er den omtrent 82 %. Bare det gir en faktor på 0,45 · 0,82² = 0,30. I tillegg sitter omtrent en firedel av kalsiumet i ionet CaOH⁺, og det skulle ikke vært regnet med.',
   ],
   ligninger: ['Ca(OH)₂(s) ⇌ Ca²⁺(aq) + 2OH⁻(aq)', 'OH⁻(aq) + H₃O⁺(aq) → 2H₂O(l)'],
+  oppsummering: [
+    { funn: '25,00 mL filtrat brukte 21,53 mL saltsyre i snitt.', slutning: 'Det gir [OH⁻] = 0,0431 mol/L. Hvert Ca²⁺ har to OH⁻ med seg, så løseligheten er det halve: 0,0215 mol/L, eller 1,6 g/L.' },
+    { funn: 'Etter ti minutter med røring lå det meste av pulveret fortsatt uløst.', slutning: '250 mL tar bare opp 0,40 g, og vi hadde i 2,0 g. Overskuddet er grunnen til at vi kan regne løsningen som mettet.' },
+    { funn: 'Tallene våre gir Ksp = 4 · 0,0215³ = 4,0 · 10⁻⁵. Tabellen sier omtrent 5 · 10⁻⁶.', slutning: 'To like titreringer gjør en målefeil lite trolig. Vi regnet som om alle ionene virker fritt, og det gjør de ikke når de er så mange.' },
+  ],
+  svar: 'Ved 20 °C løser det seg 0,0215 mol, eller 1,6 g, i én liter vann. Regnet med konsentrasjoner blir Ksp 4,0 · 10⁻⁵, og det er høyere enn tabellverdien, som gjelder aktiviteter.',
   sporsmal: [
     { q: 'Hvorfor blir svaret omtrent åtte ganger større enn tabellverdien?', a: 'Ionestyrken er omtrent 0,05 mol/L, så aktivitetene er klart mindre enn konsentrasjonene, og noe av kalsiumet finnes som CaOH⁺. Tabellverdien gjelder aktiviteter og frie ioner.' },
     { q: 'Hva ville skjedd hvis du løste kalsiumhydroksid i 0,10 mol/L NaOH i stedet for vann?', a: 'Mye mindre ville løst seg. Hydroksidionene som er der fra før, skyver likevekten mot det faste stoffet. Det kalles fellesioneffekt.' },
@@ -384,6 +394,7 @@ const JERNTIOCYANAT: Forsok = {
         ]),
       ],
       observer: 'Fargen kommer i samme øyeblikk som dråpene treffer. Fargen er sterkere for hvert rør.',
+      slutning: 'Begge løsningene var fargeløse, så fargen må komme av noe nytt som dannes. Det skjer straks, så vi slipper å vente på likevekten før vi måler.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'ror1', op: '>', mL: 5.8 }, { t: 'volum', obj: 'ror5', op: '>', mL: 9.5 }] },
       forvent: [
         { hva: 'Rør 1 har fått 1,00 mL', c: mol('ror1', 'aq:SCN-', 1.94e-6, 2.06e-6) },
@@ -401,6 +412,7 @@ const JERNTIOCYANAT: Forsok = {
         ...[1, 2, 3, 4, 5].map((n): Action => ({ a: 'rist', id: `ror${n}`, s: 2 })),
       ],
       observer: 'Rørene danner en trapp fra lys oransje i rør 1 til sterkt oransje i rør 5.',
+      slutning: 'Jernmengden er lik overalt, så det er tiocyanatet som gir mer kompleks. Øyet kan ordne rørene etter farge, men hvor mye som er bundet, må vi måle.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'ror1', op: '>', mL: 9 }, { t: 'volum', obj: 'ror4', op: '>', mL: 9 }] },
       forvent: [
         { hva: 'Rør 1 inneholder 0,022–0,031 mmol/L FeSCN²⁺', c: kons('ror1', 'aq:FeSCN+2', 2.2e-5, 3.1e-5) },
@@ -469,6 +481,7 @@ const JERNTIOCYANAT: Forsok = {
         ]),
       ],
       observer: 'Absorbansen stiger jevnt fra omtrent 0,1 i rør 1 til omtrent 0,6 i rør 5.',
+      slutning: 'Rør 5 har fem ganger så mye tiocyanat som rør 1, men bare 0,647/0,139 = 4,7 ganger så høy absorbans. Det tyder på at ikke alt tiocyanatet er bundet.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kyv5', i: 'foto' }, { t: 'maler', obj: 'foto', min: 0.3 }] },
       forvent: [{ hva: 'Absorbansen i rør 5 er 0,45–0,70', c: { t: 'maler', obj: 'foto', min: 0.45, max: 0.7 } }],
     },
@@ -485,6 +498,7 @@ const JERNTIOCYANAT: Forsok = {
         { a: 'les-av', id: 'termometer', navn: 'Temperatur' },
       ],
       observer: 'Standarden har omtrent 0,1 i absorbans.',
+      slutning: 'Her kjenner vi innholdet, så 0,104 svarer til 0,0200 mmol/L kompleks. Rør 3 har da 0,404/0,104 · 0,0200 = 0,0777 mmol/L, og vi kan regne ut Kc.',
       ferdig: { t: 'plassert', obj: 'kyvstd', i: 'foto' },
       forvent: [
         { hva: 'Standarden har absorbans 0,08–0,12', c: { t: 'maler', obj: 'foto', min: 0.08, max: 0.12 } },
@@ -499,6 +513,12 @@ const JERNTIOCYANAT: Forsok = {
     'Verdien gjelder ved 20 °C og i 0,50 mol/L syre. I litteraturen finner du tall fra omtrent 100 til 170, for Kc er avhengig av både temperaturen og ionestyrken.',
   ],
   ligninger: ['Fe³⁺(aq) + SCN⁻(aq) ⇌ FeSCN²⁺(aq)'],
+  oppsummering: [
+    { funn: 'Absorbansen økte fra 0,139 i rør 1 til 0,647 i rør 5.', slutning: 'Det gir fra 0,027 til 0,124 mmol/L av komplekset. Rørene er så ulike at det sier noe hvis brøken likevel blir den samme.' },
+    { funn: 'De fem rørene ga Kc = 158, 161, 161, 161 og 162.', slutning: 'Verdiene skiller bare 3 %. Det støtter massevirkningsloven: Startmengdene flytter likevekten, men ikke konstanten.' },
+    { funn: 'Alle rørene ble sammenliknet med den samme standarden.', slutning: 'En feil i den flytter alle fem svarene samme vei. Like tall viser derfor at Kc er konstant, men ikke at 160 er helt riktig.' },
+  ],
+  svar: 'Kc er omtrent 1,6 · 10² ved 20 °C i 0,50 mol/L syre. Konstanten er den samme i alle fem blandingene, enda mengden kompleks varierer nesten fem ganger.',
   sporsmal: [
     { q: 'Hvorfor må løsningene være sure?', a: 'Fe³⁺ er i seg selv en syre. Uten overskudd av H₃O⁺ gir ionet fra seg protoner og blir til FeOH²⁺ og Fe(OH)₃. Da er det mindre Fe³⁺ igjen enn vi tror, og Kc blir feil.' },
     { q: 'Hvorfor er Kc omtrent lik i alle rørene når konsentrasjonene er så ulike?', a: 'Likevektskonstanten avhenger bare av temperaturen og litt av ionestyrken. Er det mer av det ene ionet, forskyves likevekten til brøken har den samme verdien igjen.' },
@@ -625,7 +645,8 @@ const ENDOTERM: Forsok = {
         { a: 'vent', s: 4, fart: 1 },
         { a: 'les-av', id: 'termometer', navn: 'Temperatur før røring' },
       ],
-      observer: 'Det skjer nesten ingenting så lenge pulverne ligger lagvis. Bare der de berører hverandre, kan de reagere.',
+      observer: 'Pulverne ligger lagvis, og det skjer nesten ingenting. Temperaturen er fortsatt omtrent 20 °C.',
+      slutning: 'Kornene møtes bare der lagene ligger mot hverandre. At det er stille nå, betyr derfor ikke at reaksjonen ikke kan gå av seg selv.',
       ferdig: { t: 'og', av: [{ t: 'eller', av: [{ t: 'fast', obj: 'beger', sub: 'Ba(OH)2_8H2O', minG: 8 }, { t: 'fast', obj: 'beger', sub: 'BaCl2_2H2O', minG: 0.5 }] }, { t: 'plassert', obj: 'termometer', i: 'beger' }] },
       forvent: [
         { hva: 'De tørre pulverne har knapt begynt å reagere: Temperaturen er fortsatt over 15 °C', c: { t: 'temp', obj: 'beger', op: '>', C: 15 } },
@@ -643,6 +664,7 @@ const ENDOTERM: Forsok = {
         { a: 'les-av', id: 'termometer', navn: 'Temperatur etter to minutter' },
       ],
       observer: 'Pulveret klumper seg, blir fuktig og til slutt en tyntflytende, hvit grøt. Det lukter stikkende, og glasset blir iskaldt å ta på.',
+      slutning: 'Vi har ikke kjølt noe, og likevel falt temperaturen fra 20 til −27 °C. Reaksjonen må altså ta energi fra stoffene og glasset, så ΔH er positiv.',
       ferdig: { t: 'temp', obj: 'beger', op: '<', C: 0 },
       forvent: [
         { hva: 'Temperaturen er godt under null, men ikke lavere enn −32 °C', c: temp('beger', -32, -8) },
@@ -660,6 +682,7 @@ const ENDOTERM: Forsok = {
         { a: 'test', verktoy: 'lakmus', i: 'beger', hvor: 'munning', s: 4 },
       ],
       observer: 'Papiret blir blått.',
+      slutning: 'Gassen er basisk, og det passer med ammoniakk. To faste stoffer er altså blitt til både væske og gass, og da har partiklene fått mye større frihet.',
       ferdig: { t: 'hendelse', id: 'test-lakmus-blå', obj: 'beger' },
       forvent: [{ hva: 'Gassen er basisk og farger papiret blått', c: { t: 'hendelse', id: 'test-lakmus-blå', obj: 'beger' } }],
     },
@@ -673,6 +696,7 @@ const ENDOTERM: Forsok = {
         { a: 'løft', id: 'beger' },
       ],
       observer: 'Vannet under er blitt til is, og skåla følger med når du løfter.',
+      slutning: 'Selv vannet utenfor glasset har gitt fra seg varme. Når ΔH er positiv og reaksjonen likevel går, må det være entropien som gjør ΔG negativ.',
       forvent: [
         { hva: 'Minst 1 g av vannet under glasset er frosset til is', c: { t: 'fast', obj: 'skal', sub: 'H2O', minG: 1 } },
         { hva: 'Begerglasset er fortsatt under null', c: { t: 'temp', obj: 'beger', op: '<', C: 0 } },
@@ -686,6 +710,12 @@ const ENDOTERM: Forsok = {
     'For at ΔG = ΔH − TΔS skal være negativ ved 298 K når ammoniakken går av som gass, må ΔS være større enn 132 000 J/mol / 298 K = 443 J/(K · mol). Det er en stor entropiøkning, men her blir tre mol fast stoff til to mol gass, åtte mol væske og ett mol fast stoff.',
   ],
   ligninger: ['Ba(OH)₂ · 8H₂O(s) + 2NH₄Cl(s) → BaCl₂ · 2H₂O(s) + 2NH₃(g) + 8H₂O(l)'],
+  oppsummering: [
+    { funn: 'Blandingen gikk fra 20 °C til −27 °C, og vannet under glasset frøs.', slutning: 'Reaksjonen er endoterm. En reaksjon trenger altså ikke å gi fra seg varme for å gå av seg selv.' },
+    { funn: 'Ingenting skjedde før vi rørte, og så gikk det fort.', slutning: 'Røringen gjør at kornene møtes. Den kan gi reaksjonen fart, men den kan ikke gjøre en umulig reaksjon spontan.' },
+    { funn: 'De tørre pulverne ble til en våt grøt og en stikkende, basisk gass.', slutning: 'Væske og gass har høyere entropi enn krystaller. Vi har ikke målt ΔS, men TΔS må være større enn ΔH, ellers hadde reaksjonen ikke gått.' },
+  ],
+  svar: 'Ja, en reaksjon kan gå av seg selv selv om den tar opp energi. Her blir krystaller til væske og gass, og da øker entropien så mye at TΔS blir større enn ΔH og ΔG negativ.',
   sporsmal: [
     { q: 'Hvorfor øker entropien så mye?', a: 'To faste stoffer med ordnede krystaller blir til blant annet en gass og en væske. Partiklene kan da fordele seg på langt flere måter.' },
     { q: 'Hvorfor fryser vannet under glasset?', a: 'Reaksjonen trenger energi og tar den som varme fra det som er rundt: først fra stoffene selv og glasset, og så fra vannfilmen under.' },
@@ -818,6 +848,7 @@ const BUFFER: Forsok = {
         ...maalPH('rent', 'Vann, pH ved start'),
       ],
       observer: 'Bufferne har samme pH, omtrent 4,7. Vannet ligger mellom 5,6 og 7, og tallet driver.',
+      slutning: 'De to bufferne er like, så den ene kan få syre og den andre base. Med like mye av begge stoffene venter vi pH = pKa = 4,76, og vi er bare 0,1 under.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'elektrode', i: 'rent' }, { t: 'maler', obj: 'phmeter', min: 5.4, max: 7.6 }] },
       forvent: [
         { hva: 'Bufferen har pH 4,67 ± 0,10', c: pH('buffer1', 4.57, 4.77) },
@@ -834,6 +865,7 @@ const BUFFER: Forsok = {
         ...maalPH('buffer1', 'Buffer 1 + 1,0 mL HCl'),
       ],
       observer: 'I vannet stuper pH til 2. I bufferen faller den med under 0,2.',
+      slutning: 'I vannet er det ingenting som binder H₃O⁺. I bufferen ble 1,0 mmol etanoat til eddiksyre, så forholdet gikk bare fra 5,0/5,0 til 4,0/6,0.',
       ferdig: { t: 'og', av: [{ t: 'pH', obj: 'rent', op: '<', v: 2.5 }, { t: 'mol', obj: 'buffer1', ref: 'aq:Cl-', op: '>', v: 5e-4 }] },
       forvent: [
         { hva: 'Vannet har fått pH 2,0', c: pH('rent', 1.93, 2.12) },
@@ -849,6 +881,7 @@ const BUFFER: Forsok = {
         ...maalPH('buffer2', 'Buffer 2 + 1,0 mL NaOH'),
       ],
       observer: 'pH stiger, men også nå med under 0,2.',
+      slutning: 'Endringen er omtrent like stor som med saltsyre, bare motsatt vei. Løsningen må altså inneholde noe som tar imot H₃O⁺ og noe annet som tar imot OH⁻.',
       ferdig: { t: 'og', av: [{ t: 'mol', obj: 'buffer2', ref: 'aq:Na+', op: '>', v: 5.5e-3 }, { t: 'plassert', obj: 'elektrode', i: 'buffer2' }] },
       forvent: [{ hva: 'Bufferen har pH 4,84 ± 0,10', c: pH('buffer2', 4.74, 4.94) }],
     },
@@ -876,6 +909,7 @@ const BUFFER: Forsok = {
         ...maalPH('buffer1', 'Buffer 1 + 6,0 mL HCl'),
       ],
       observer: 'Nå bryter bufferen sammen. pH faller under 3, og så til 2.',
+      slutning: 'Fem milliliter saltsyre er 5,0 mmol, akkurat like mye som det var etanoat i glasset. Sammenbruddet kommer altså når basen er brukt opp.',
       ferdig: { t: 'pH', obj: 'buffer1', op: '<', v: 2.6 },
       forvent: [{ hva: 'Etter 6,0 mL er pH 2,05 ± 0,12', c: pH('buffer1', 1.93, 2.17) }],
     },
@@ -896,6 +930,7 @@ const BUFFER: Forsok = {
         ...maalPH('tynn', 'Ny buffer, fortynnet ti ganger'),
       ],
       observer: 'pH er nesten den samme før og etter.',
+      slutning: 'Det er forholdet mellom syra og basen som styrer pH, ikke hvor konsentrert løsningen er. Om den tynne bufferen tåler like mye, har vi ikke prøvd.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'tynn', op: '>', mL: 150 }, { t: 'plassert', obj: 'elektrode', i: 'tynn' }] },
       forvent: [
         { hva: 'Den fortynnede bufferen har pH 4,73 ± 0,08', c: pH('tynn', 4.65, 4.81) },
@@ -911,6 +946,13 @@ const BUFFER: Forsok = {
     'Fortynningen til en tidel flyttet pH fra 4,67 til 4,73. Forholdet mellom base og syre er det samme, men kapasiteten er redusert, for det er ti ganger færre mol i hver milliliter.',
   ],
   ligninger: ['CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)', 'CH₃COO⁻(aq) + H₃O⁺(aq) → CH₃COOH(aq) + H₂O(l)', 'CH₃COOH(aq) + OH⁻(aq) → CH₃COO⁻(aq) + H₂O(l)'],
+  svar: 'Den samme syremengden flyttet pH 3,6 enheter i vann og under 0,2 i bufferen. Bufferen gjør sterk syre og base om til svake, men bare til den ene av de to stoffene er brukt opp.',
+  oppsummering: [
+    { funn: '1,0 mL saltsyre senket pH med 3,6 i vannet og med under 0,2 i bufferen.', slutning: 'I vannet ble [H₃O⁺] fire tusen ganger så stor, og i bufferen bare halvannen gang. Resten av syra ble bundet av etanoatet.' },
+    { funn: 'Lut hevet pH omtrent like lite som syre senket den.', slutning: 'Bufferen virker begge veier fordi den har både en svak syre og den korresponderende basen. Derfor måtte vi blande to stoffer.' },
+    { funn: 'Etter 4,0 mL saltsyre var pH 3,7, og etter 6,0 mL var den 2,1.', slutning: 'Grensa gikk ved 5,0 mmol, like mye som vi hadde av basen. Vi kan altså regne ut på forhånd hvor mye en buffer tåler.' },
+    { funn: 'Ti ganger fortynning flyttet pH med under 0,1.', slutning: 'pH følger forholdet mellom basen og syra, og det er uendret. Mengden av dem avgjør derimot hvor lenge bufferen holder.' },
+  ],
   sporsmal: [
     { q: 'Hvilken buffer er viktigst for pH i blodet?', a: 'Karbondioksid og hydrogenkarbonat, CO₂/HCO₃⁻. Kroppen regulerer den i tillegg ved å puste ut mer eller mindre karbondioksid.' },
     { q: 'Hvordan lager du en buffer med pH 5,06 av de samme stoffene?', a: 'pH − pKa = 0,30, så forholdet mellom base og syre må være 10^0,30 = 2,0. Bland to deler natriumetanoat med én del eddiksyre.' },
@@ -1048,7 +1090,7 @@ const FOSFORSYRE: Forsok = {
         { a: 'vent', s: 15, fart: 3 },
         { a: 'les-av', id: 'phmeter', navn: 'pH ved 0,0 mL' },
       ],
-      observer: 'pH er 2,1. Fosforsyre er en middels sterk syre: Omtrent halvparten av molekylene har gitt fra seg det første protonet.',
+      observer: 'pH er 2,1, og tallet står støtt.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'syre', i: 'rorer' }, { t: 'plassert', obj: 'elektrode', i: 'syre' }] },
       forvent: [{ hva: 'pH er 2,06 ± 0,08', c: pH('syre', 1.98, 2.14) }],
     },
@@ -1065,6 +1107,7 @@ const FOSFORSYRE: Forsok = {
       tips: 'Fire dråper er 0,2 mL. Det er her det første spranget kommer, og da trenger du tette målepunkter.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], avstand: 0.62, vinkel: [14, 16] }, ...syrepunkter(9, 10, 0.2)],
       observer: 'pH øker mer og mer for hver porsjon. Ved 10,0 mL er den mellom 4,5 og 5.',
+      slutning: 'Vi har tilsatt 1,00 mmol OH⁻, like mye som vi hadde av fosforsyra. Spranget viser altså at hvert molekyl har gitt fra seg ett proton.',
       ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 59.8 },
       forvent: [{ hva: 'I det første ekvivalenspunktet, ved 10,0 mL, er pH 4,6 ± 0,3', c: pH('syre', 4.3, 4.95) }],
     },
@@ -1073,6 +1116,7 @@ const FOSFORSYRE: Forsok = {
       tips: 'Ved 15,0 mL er du midt mellom de to ekvivalenspunktene. Sett en ring rundt den pH-verdien.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], vinkel: [14, 14] }, ...syrepunkter(10, 11, 0.2), ...syrepunkter(11, 15, 1)],
       observer: 'Etter spranget flater kurven ut igjen. Ved 15,0 mL er pH omtrent 7.',
+      slutning: 'Bruker det neste protonet også 10 mL, er vi halvveis nå, med like mye H₂PO₄⁻ som HPO₄²⁻. Da er pH = pKa2, altså omtrent 7,0.',
       ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 64.5 },
       forvent: [{ hva: 'Ved 15,0 mL er pH 6,99 ± 0,10', c: pH('syre', 6.89, 7.09) }],
     },
@@ -1080,6 +1124,7 @@ const FOSFORSYRE: Forsok = {
       tekst: 'Fortsett med 1,0 mL om gangen til 19,0 mL, og med 0,2 mL om gangen til 20,0 mL.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], vinkel: [14, 14] }, ...syrepunkter(15, 19, 1), ...syrepunkter(19, 20, 0.2)],
       observer: 'Det andre spranget begynner. Ved 20,0 mL er pH over 9.',
+      slutning: 'Spranget kom der vi ventet, 10,0 mL etter det første. Da var 15,0 mL virkelig midt imellom, og vi kan stole på at pKa2 er 7,0.',
       ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 69.8 },
       forvent: [{ hva: 'I det andre ekvivalenspunktet, ved 20,0 mL, er pH 9,3 ± 0,3', c: pH('syre', 9.0, 9.65) }],
     },
@@ -1093,6 +1138,7 @@ const FOSFORSYRE: Forsok = {
         ...lesByrette('Sluttvolum', 0.43),
       ],
       observer: 'pH stiger til over 11 og flater så ut mot 12. Det kommer ikke noe tredje sprang.',
+      slutning: 'At spranget uteblir, viser ikke at syra bare har to protoner. Det viser at det tredje sitter for fast til at vi kan måle det med denne metoden.',
       ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 84.5 },
       forvent: [
         { hva: 'Ved 35,0 mL er pH omtrent 12,1', c: pH('syre', 11.9, 12.3) },
@@ -1155,6 +1201,7 @@ const FOSFORSYRE: Forsok = {
         ...lesByrette('Sluttvolum, tymolftalein', 0.32),
       ],
       observer: 'Løsningen er fargeløs helt til 20 mL, og blir så lys blå.',
+      slutning: 'Metyloransje skiftet ved 10,05 mL og tymolftalein ved 20,05 mL. Indikatorene og pH-meteret er uavhengige av hverandre og gir de samme punktene.',
       ferdig: { t: 'farge', obj: 'prove2', hue: [190, 245], metningMin: 0.12 },
       forvent: [
         { hva: 'Omslaget kommer ved 20,0 ± 0,3 mL', c: mol('prove2', 'aq:Na+', 1.97e-3, 2.03e-3) },
@@ -1171,6 +1218,12 @@ const FOSFORSYRE: Forsok = {
     'Metyloransje skiftet ved 10,05 mL og tymolftalein ved 20,05 mL. Med riktig indikator kan du altså velge hvilket av de to protonene du vil måle.',
   ],
   ligninger: ['H₃PO₄(aq) + OH⁻(aq) → H₂PO₄⁻(aq) + H₂O(l)', 'H₂PO₄⁻(aq) + OH⁻(aq) → HPO₄²⁻(aq) + H₂O(l)', 'HPO₄²⁻(aq) + OH⁻(aq) ⇌ PO₄³⁻(aq) + H₂O(l)'],
+  oppsummering: [
+    { funn: 'pH steg brått ved 10,0 mL og ved 20,0 mL.', slutning: 'Mellom sprangene er det 1,00 mmol OH⁻, like mye som vi hadde av syra. Protonene reagerer altså ett om gangen.' },
+    { funn: 'Midt mellom sprangene, ved 15,0 mL, var pH 7,0.', slutning: 'Der er det like mye av H₂PO₄⁻ og HPO₄²⁻, så pKa2 er 7,0. Tabellen sier 7,20, og avviket kan komme av de mange ionene i løsningen.' },
+    { funn: 'Det kom ikke noe sprang ved 30 mL.', slutning: 'Titrerkurven teller bare protoner som luten klarer å ta. Uten formelen H₃PO₄ ville vi trodd at syra hadde to.' },
+  ],
+  svar: 'Ekvivalenspunktene ligger ved 10,0 og 20,0 mL lut, og pKa2 er 7,0. Fosforsyra gir altså fra seg de to første protonene etter tur, og ikke samtidig.',
   sporsmal: [
     { q: 'Hvorfor ser du ikke det tredje spranget?', a: 'pKa3 er 12,4. HPO₄²⁻ er nesten like svak som syre som vannet selv, så protonet reagerer ikke fullstendig i fortynnet lut, og pH øker jevnt.' },
     { q: 'Hvorfor starter kurven på pH 2,1 og ikke på 1,7?', a: 'Det er 1,00 mmol fosforsyre i omtrent 50 mL. Hadde det vært en sterk syre, ville [H₃O⁺] vært 0,020 mol/L og pH 1,7. Bare omtrent halvparten av molekylene er protolysert.' },
@@ -1292,6 +1345,7 @@ const SALTANALYSE: Forsok = {
         ...PROVER.filter((p) => p !== 'd').flatMap((p): Action[] => [{ a: 'hell', fra: 'vann', til: `prove-${p}`, mL: 20 }, { a: 'rør', id: `prove-${p}`, s: 12 }]),
       ],
       observer: 'A blir blå og B gulbrun. D er en grønn løsning. C, E og F er hvite pulvere som gir fargeløse løsninger.',
+      slutning: 'Fargene gir en mistanke: Cu²⁺ i A, Fe³⁺ i B og Ni²⁺ i D. De tre hvite kan være nesten hva som helst, så der må vi felle og prøve.',
       ferdig: { t: 'og', av: PROVER.map((p): Cond => ({ t: 'volum', obj: `prove-${p}`, op: '>', mL: 18 })) },
       forvent: [
         { hva: 'A er blå', c: { t: 'farge', obj: 'prove-a', hue: [180, 215], metningMin: 0.2 } },
@@ -1375,6 +1429,7 @@ const SALTANALYSE: Forsok = {
         { a: 'vent', s: 15 },
       ],
       observer: 'A blir en klar, mørkeblå løsning. D blir lys blå, og C blir fargeløs. Bare B har fortsatt bunnfall.',
+      slutning: 'C løste seg både i lut og i ammoniakk. Aluminium klarer bare det første, og kobber og nikkel bare det andre, så C inneholder Zn²⁺.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'a2', op: '>', mL: 2 }, { t: 'farge', obj: 'a2', hue: [215, 250], metningMin: 0.6 }] },
       forvent: [
         { hva: 'A: Mørkeblått tetraamminkobber(II)-ion', c: { t: 'og', av: [{ t: 'farge', obj: 'a2', hue: [215, 250], metningMin: 0.6 }, { t: 'mol', obj: 'a2', ref: 's:Cu(OH)2', op: '<', v: 8e-6 }] } },
@@ -1415,6 +1470,7 @@ const SALTANALYSE: Forsok = {
         { a: 'vent', s: 5, fart: 1 },
       ],
       observer: 'A blir gulbrun og grumsete av jod og hvitt kobber(I)jodid. B blir så dypt blodrød at den ser svart ut i røret; hold den mot lyset, og fargen er umiskjennelig. I D kommer det et lakserødt bunnfall.',
+      slutning: 'Hver av prøvene kunne ha avkreftet mistanken, men gjorde det ikke. Fargen, hydroksidet og denne reaksjonen peker samme vei, og da er vi ganske sikre.',
       ferdig: { t: 'og', av: [{ t: 'fast', obj: 'a2', sub: 'CuI', minG: 0.002 }, { t: 'mol', obj: 'b2', ref: 'aq:FeSCN+2', op: '>', v: 5e-7 }, { t: 'fast', obj: 'd2', sub: 'Ni(dmgH)2', minG: 0.002 }] },
       forvent: [
         { hva: 'A: Kobber(I)jodid er felt', c: { t: 'fast', obj: 'a2', sub: 'CuI', minG: 0.01 } },
@@ -1436,6 +1492,7 @@ const SALTANALYSE: Forsok = {
         ...drypp(1, { sub: 'AgNO3', M: 0.1, drops: 5 }), ...ristRekke(1),
       ],
       observer: 'F bruser når syra kommer i. B, D og E får hvitt, osteaktig bunnfall med sølvnitrat. A, C og F forblir klare.',
+      slutning: 'Gassen i F tyder på karbonat. I B, D og E er syra tilsatt først, så bunnfallet kan ikke være sølvkarbonat, og da er klorid det mest sannsynlige.',
       ferdig: { t: 'og', av: [{ t: 'fast', obj: 'e1', sub: 'AgCl', minG: 0.001 }, { t: 'volum', obj: 'f1', op: '>', mL: 1.6 }] },
       forvent: [
         { hva: 'B, D og E: Hvitt bunnfall av sølvklorid', c: { t: 'og', av: [{ t: 'fast', obj: 'b1', sub: 'AgCl', minG: 0.003 }, { t: 'fast', obj: 'd1', sub: 'AgCl', minG: 0.003 }, { t: 'fast', obj: 'e1', sub: 'AgCl', minG: 0.003 }] } },
@@ -1475,6 +1532,7 @@ const SALTANALYSE: Forsok = {
         { a: 'slukk', id: 'brenner' },
       ],
       observer: 'E gir gulgrønn flamme, A grønn til blågrønn, og F en sterk gul.',
+      slutning: 'E reagerte ikke med basene, så flammen er vårt eneste spor av Ba²⁺. Gult i F passer med Na⁺, men litt salt fra fingrene kan også gi gul flamme.',
       ferdig: { t: 'og', av: [flammefarge('Ba+2'), flammefarge('Cu+2')] },
       forvent: [
         { hva: 'E: Gulgrønn flamme av barium', c: flammefarge('Ba+2') },
@@ -1500,6 +1558,13 @@ const SALTANALYSE: Forsok = {
     'Ba²⁺(aq) + SO₄²⁻(aq) → BaSO₄(s)',
     'CO₃²⁻(aq) + 2H⁺(aq) → CO₂(g) + H₂O(l)',
   ],
+  oppsummering: [
+    { funn: 'A ble mørkeblå med ammoniakk, B blodrød med tiocyanat, og D ga lakserødt bunnfall.', slutning: 'Fargen i starten var bare en mistanke. En reaksjon som er særegen for hvert ion, gjorde den til en slutning: Cu²⁺, Fe³⁺ og Ni²⁺.' },
+    { funn: 'Det hvite hydroksidet i C løste seg i overskudd av både lut og ammoniakk.', slutning: 'Ingen av prøvene alene skiller sink fra alle andre metaller. Det er kombinasjonen som gjør det.' },
+    { funn: 'B, D og E ga bunnfall med sølvnitrat, A og C med bariumnitrat, og F bruste.', slutning: 'Anionene er klorid, sulfat og karbonat. Syra måtte i først, ellers ville F gitt bunnfall i begge prøvene.' },
+    { funn: 'E var klar i alle prøvene med base, men ga gulgrønn flamme.', slutning: 'At én prøve er negativ, utelukker noen ioner, men ikke alle. Ba²⁺ viste seg først i flammen.' },
+  ],
+  svar: 'A er CuSO₄, B er FeCl₃, C er ZnSO₄, D er NiCl₂, E er BaCl₂ og F er Na₂CO₃. Sikrest er A, B og D, for der peker flere reaksjoner på det samme kationet.',
   sporsmal: [
     { q: 'Hvorfor tilsettes salpetersyre før sølvnitrat?', a: 'For å fjerne karbonat og hydroksid. De feller også sølvioner, og da kunne vi trodd at prøven inneholdt klorid.' },
     { q: 'Hvorfor kan du ikke bruke saltsyre i sølvprøven?', a: 'Saltsyre inneholder kloridioner. Da får du bunnfall av sølvklorid i alle rørene, uansett hva prøven inneholder.' },
@@ -1640,6 +1705,7 @@ const PERMANGANAT: Forsok = {
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 0 },
       ],
       observer: 'Boblingen blir kraftigere, og stålulla tynnes ut og forsvinner. Løsningen blir svakt lysegrønn, med noen svarte karbonkorn.',
+      slutning: 'Når boblingen er over, er alt jernet kommet i løsning. Lysegrønt passer med Fe²⁺, for Fe³⁺ ville gitt en gulbrun løsning.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'loskolbe', i: 'plate' }, { t: 'mol', obj: 'loskolbe', ref: 's:Fe', op: '<', v: 5e-5 }] },
       forvent: [
         { hva: 'Alt jernet er løst: 8,95 mmol', c: mol('loskolbe', 'aq:Fe+2', 8.85e-3, 9.05e-3) },
@@ -1733,6 +1799,7 @@ const PERMANGANAT: Forsok = {
         ...lesByrette('Sluttvolum, første titrering', 0.67),
       ],
       observer: 'Den fiolette fargen forsvinner i samme øyeblikk som dråpen treffer. Etter omtrent 9 mL blir et svakt rosa skjær stående.',
+      slutning: 'Forbruket er 9,20 mL − 0,25 mL = 8,95 mL, altså 0,179 mmol MnO₄⁻. Hvert ion tar elektroner fra fem Fe²⁺, så det var 0,895 mmol jern i kolben.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe1', i: 'byrette' }, PERMANGANATOMSLAG('kolbe1')] },
       forvent: [
         { hva: 'Omslaget kommer ved 8,95 ± 0,1 mL', c: mol('kolbe1', 'aq:K+', 8.85 * 0.02e-3, 9.05 * 0.02e-3) },
@@ -1753,6 +1820,7 @@ const PERMANGANAT: Forsok = {
         ...lesByrette('Sluttvolum, andre titrering', 0.585),
       ],
       observer: 'Omslaget kommer etter like mange milliliter som i den første.',
+      slutning: 'De to skiller én dråpe, og det er 0,6 %. Vekta kan bomme med 0,01 g av 0,50 g, altså 2 %, så det er den og ikke byretta som setter grensa.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe2', i: 'byrette' }, PERMANGANATOMSLAG('kolbe2')] },
       forvent: [
         { hva: 'Omslaget kommer ved 8,95 ± 0,1 mL', c: mol('kolbe2', 'aq:K+', 8.85 * 0.02e-3, 9.05 * 0.02e-3) },
@@ -1765,6 +1833,12 @@ const PERMANGANAT: Forsok = {
     'Ekte stålull inneholder litt karbon, mangan og ofte et spor av olje, og gir gjerne 98–99 %. Får du for eksempel 8,82 mL, blir n(Fe²⁺) = 5 · 0,0200 mol/L · 0,00882 L = 0,882 mmol. Det gir 0,493 g i kolben, og 98,5 % jern. En så liten forskjell kan du bare stole på hvis stålulla er veid med tre desimaler.',
   ],
   ligninger: ['Fe(s) + 2H⁺(aq) → Fe²⁺(aq) + H₂(g)', 'MnO₄⁻(aq) + 5Fe²⁺(aq) + 8H⁺(aq) → Mn²⁺(aq) + 5Fe³⁺(aq) + 4H₂O(l)'],
+  oppsummering: [
+    { funn: 'Begge løsningene mistet den fiolette fargen helt til rundt 9 mL var tilsatt.', slutning: 'Da var alt Fe²⁺ blitt til Fe³⁺. Permanganat er titrervæske og indikator på én gang, så vi trengte ikke noe mer.' },
+    { funn: 'De to titreringene brukte 8,95 og 9,00 mL permanganat.', slutning: 'Snittet gir 0,898 mmol jern i 10,00 mL, og ti ganger så mye i målekolben. Det er 8,98 mmol, eller 0,502 g.' },
+    { funn: 'Vi veide inn 0,50 g stålull og fant 0,502 g jern.', slutning: 'Mer enn 100 % er umulig, så dette må være måleusikkerhet. En vekt med tre desimaler ville hjulpet mer enn enda en titrering.' },
+  ],
+  svar: 'Stålulla er 100 % jern, men usikkerheten er omtrent 2 %. Vi kan altså ikke se forskjell på helt rent jern og vanlig stål med 98–99 % jern.',
   sporsmal: [
     { q: 'Hvorfor trenger du ingen indikator?', a: 'Permanganat er sterkt fiolett, mens Mn²⁺ er nesten fargeløst. Den første dråpen i overskudd synes derfor av seg selv.' },
     { q: 'Hvorfor bruker vi ikke saltsyre til å løse stålulla?', a: 'Permanganat oksiderer kloridioner til klorgass. Da går det med mer permanganat enn jernet krever, og svaret blir for høyt. Klorgass er dessuten giftig.' },
@@ -1930,6 +2004,7 @@ const KLORIN: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Med klorin blir løsningen gul. Når syra kommer i, blir den mørk rødbrun av jod.',
+      slutning: 'Vi har nesten ti ganger så mye jodid som trengs. Mengden jod blir da bestemt av hypoklorittet alene, og det er jodet vi teller videre.',
       ferdig: { t: 'og', av: [{ t: 'pH', obj: 'kolbe1', op: '<', v: 2 }, { t: 'farge', obj: 'kolbe1', hue: [330, 50], metningMin: 0.5 }] },
       forvent: [
         { hva: 'Løsningen er mørk brun av jod', c: { t: 'farge', obj: 'kolbe1', hue: [5, 45], metningMin: 0.7, lyshetMax: 0.75 } },
@@ -1949,6 +2024,7 @@ const KLORIN: Forsok = {
         { a: 'vent', s: 4, fart: 1 },
       ],
       observer: 'Fargen går fra brun gjennom oransje til lys gul. Med stivelse blir den blåsvart.',
+      slutning: 'Vi trodde nesten at jodet var borte, men stivelsen viser at det er litt igjen. Den gjør altså slutten mye lettere å se enn gulfargen gjør.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe1', i: 'byrette' }, { t: 'farge', obj: 'kolbe1', hue: [200, 290], lyshetMax: 0.55 }] },
       forvent: [
         { hva: 'Løsningen er blåsvart', c: { t: 'farge', obj: 'kolbe1', hue: [200, 290], lyshetMax: 0.4 } },
@@ -1964,6 +2040,7 @@ const KLORIN: Forsok = {
         ...lesByrette('Sluttvolum, første titrering', 0.635),
       ],
       observer: 'Den blåsvarte fargen blekner og forsvinner med én dråpe.',
+      slutning: 'Forbruket er 13,05 mL − 0,25 mL = 12,80 mL, altså 0,640 mmol tiosulfat. To av dem tar ett jodmolekyl, så det var 0,320 mmol jod og like mye ClO⁻.',
       ferdig: { t: 'farge', obj: 'kolbe1', metningMax: 0.05, lyshetMin: 0.95 },
       forvent: [
         { hva: 'Omslaget kommer ved 12,88 ± 0,2 mL, som er det støkiometrien gir', c: mol('kolbe1', 'aq:S4O6-2', 12.7 * 0.025e-3, 13.1 * 0.025e-3) },
@@ -1988,6 +2065,7 @@ const KLORIN: Forsok = {
         ...lesByrette('Sluttvolum, andre titrering', 0.51),
       ],
       observer: 'Fargene kommer i samme rekkefølge: gul, brun, gul, blåsvart, fargeløs.',
+      slutning: 'Forbruket ble 12,80 mL igjen. Litt jod kan likevel ha dampet bort fra begge kolbene, og da er svaret en anelse for lavt.',
       ferdig: { t: 'og', av: [{ t: 'mol', obj: 'kolbe2', ref: 'aq:S4O6-2', op: '>', v: 2.5e-4 }, { t: 'farge', obj: 'kolbe2', metningMax: 0.05, lyshetMin: 0.95 }] },
       forvent: [{ hva: 'Omslaget kommer ved 12,88 ± 0,2 mL også denne gangen', c: mol('kolbe2', 'aq:S4O6-2', 12.7 * 0.025e-3, 13.1 * 0.025e-3) }],
     },
@@ -1999,6 +2077,12 @@ const KLORIN: Forsok = {
     'Tettheten til klorin er 1,07 g/mL, så én liter veier 1070 g. Masseprosenten blir 48/1070 = 4,5 %. Etiketten sier gjerne «under 5 %».',
   ],
   ligninger: ['ClO⁻(aq) + 2I⁻(aq) + 2H⁺(aq) → Cl⁻(aq) + I₂(aq) + H₂O(l)', 'I₂(aq) + 2S₂O₃²⁻(aq) → 2I⁻(aq) + S₄O₆²⁻(aq)'],
+  oppsummering: [
+    { funn: 'Blandingen av klorin og jodid ble mørk brun da syra kom i.', slutning: 'Hvert hypoklorittion ble byttet ut med ett jodmolekyl. Jod har en farge som blir borte ved titrering, og det har ikke hypokloritt.' },
+    { funn: 'Begge kolbene brukte 12,80 mL tiosulfat.', slutning: 'Det gir 0,0320 mol/L i den fortynnede løsningen. Klorinen var fortynnet 20 ganger, så i flaska er det 0,64 mol/L.' },
+    { funn: 'Det svarer til 48 g natriumhypokloritt per liter, eller 4,5 %.', slutning: 'Tallet passer med «under 5 %» på etiketten. Om flaska har mistet noe siden den var ny, vet vi ikke, for vi kjenner ikke startverdien.' },
+  ],
+  svar: 'Klorinen inneholder 0,64 mol/L natriumhypokloritt, omtrent 4,5 %. Det gjelder denne flaska nå, for stoffet brytes langsomt ned.',
   sporsmal: [
     { q: 'Hvorfor tilsettes stivelsen først mot slutten?', a: 'Når det er mye jod, bindes det hardt inne i stivelsesmolekylene. Da slipper det for langsomt ut igjen, og du titrerer lett forbi ekvivalenspunktet.' },
     { q: 'Hvorfor titrerer vi ikke hypoklorittet direkte med tiosulfat?', a: 'Hypokloritt er så kraftig at det oksiderer noe av tiosulfatet helt til sulfat. Da er det ikke noe fast forhold mellom de to, og vi kan ikke regne.' },
@@ -2153,7 +2237,8 @@ const CVITAMIN: Forsok = {
         { a: 'kamera', mot: ['malekolbe', 'kolbe1', 'kolbe2'], vinkel: [0, 16] },
         ...['kolbe1', 'kolbe2'].flatMap((k): Action[] => [...pipetterGanger('malekolbe', k, 10, 2), { a: 'tilsett', til: k, hva: { sub: 'stivelseslosning', mL: 1 } }, { a: 'rist', id: k, s: 2 }]),
       ],
-      observer: 'Løsningene er fargeløse. Uten jod har stivelsen ingen farge.',
+      observer: 'Løsningene er fargeløse, også etter at stivelsen er kommet i.',
+      slutning: 'Verken C-vitamin eller stivelse gir farge alene. Blir det blått, må det være jod til overs, og det skjer først når askorbinsyra er brukt opp.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'kolbe1', op: '>', mL: 19 }, { t: 'volum', obj: 'kolbe2', op: '>', mL: 19 }] },
       forvent: [
         { hva: 'Det er 0,227 mmol askorbinsyre i hver kolbe', c: mol('kolbe1', 'aq:askorbat-', 2.24e-4, 2.3e-4) },
@@ -2171,6 +2256,7 @@ const CVITAMIN: Forsok = {
         ...lesByrette('Sluttvolum, første titrering', 0.54),
       ],
       observer: 'Det blir blå flekker der jodet treffer, men de forsvinner når du svinger kolben. Etter omtrent 23 mL blir hele løsningen blå.',
+      slutning: 'Forbruket er 23,00 mL − 0,25 mL = 22,75 mL, altså 0,228 mmol jod. De reagerer én til én, så det var like mye askorbinsyre i kolben.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe1', i: 'byrette' }, ERBLA('kolbe1')] },
       forvent: [
         { hva: 'Omslaget kommer ved 22,71 ± 0,1 mL', c: mL('kolbe1', 43.55, 43.85) },
@@ -2189,6 +2275,7 @@ const CVITAMIN: Forsok = {
         ...lesByrette('Sluttvolum, andre titrering', 0.33),
       ],
       observer: 'De to forbrukene er like, innenfor 0,1 mL.',
+      slutning: 'Titreringen er altså nøyaktig. Pulver som ble igjen i morteren, ville vi likevel ikke merket, for da mangler det like mye i begge kolbene.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe2', i: 'byrette' }, ERBLA('kolbe2')] },
       forvent: [{ hva: 'Omslaget kommer ved 22,71 ± 0,1 mL', c: mL('kolbe2', 43.55, 43.85) }],
     },
@@ -2217,6 +2304,7 @@ const CVITAMIN: Forsok = {
         ...lesByrette('Sluttvolum, juice', 0.48),
       ],
       observer: 'Juicen skifter fra gyllen oransje til mørk, skitten brun etter omtrent 5 mL. Omslaget er ikke så vakkert som i tablettprøven, men det er tydelig.',
+      slutning: '5,1 mL er 22 % av det tablettprøven brukte. Andre stoffer i juicen kan også reagere med jod, så dette er det meste C-vitamin den kan ha.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'juicekolbe', i: 'byrette' }, { t: 'farge', obj: 'juicekolbe', lyshetMax: 0.62 }] },
       forvent: [
         { hva: 'Det går med 3–6 mL jodløsning', c: mL('juicekolbe', 54, 57) },
@@ -2230,6 +2318,12 @@ const CVITAMIN: Forsok = {
     'Til 20,00 mL juice gikk det med omtrent 5,1 mL jodløsning. Det er 0,051 mmol, eller 9,0 mg C-vitamin. I et glass på 200 mL er det ti ganger så mye, 90 mg. En voksen trenger rundt 100 mg om dagen.',
   ],
   ligninger: ['C₆H₈O₆(aq) + I₂(aq) → C₆H₆O₆(aq) + 2H⁺(aq) + 2I⁻(aq)'],
+  oppsummering: [
+    { funn: 'Begge kolbene med tablettløsning brukte 22,75 mL jodløsning.', slutning: 'Det var 0,228 mmol i 20,00 mL og 12,5 ganger så mye i målekolben. 2,84 mmol askorbinsyre er 500 mg.' },
+    { funn: 'Vi fant like mye C-vitamin som tabletten lover.', slutning: 'Da kan nesten ingenting ha gått tapt på veien. Metoden skiller ikke C-vitamin fra andre reduksjonsmidler, men tabletten har neppe noen.' },
+    { funn: '20,00 mL appelsinjuice brukte 5,1 mL.', slutning: 'Det er høyst 9,0 mg, eller 90 mg i et glass på 200 mL. Tabletten inneholder altså like mye som fem–seks glass juice.' },
+  ],
+  svar: 'Tabletten inneholder 500 mg askorbinsyre, akkurat det den lover. Et glass juice har høyst 90 mg, men det er nesten nok for en hel dag.',
   sporsmal: [
     { q: 'Hva blir askorbinsyra oksidert til?', a: 'Dehydroaskorbinsyre, C₆H₆O₆. To hydrogenatomer og to elektroner er tatt bort.' },
     { q: 'Hvorfor bør du titrere uten lange pauser?', a: 'Oksygen i lufta oksiderer askorbinsyra langsomt, særlig hvis det er spor av kobberioner i vannet eller pH er høy. Da blir det mindre igjen å titrere, og svaret blir for lavt.' },
@@ -2414,6 +2508,7 @@ const VANNHARDHET: Forsok = {
         { a: 'test', verktoy: 'papir', i: 'kolbe1', hvor: 'væske', s: 2 },
       ],
       observer: 'Det lukter ammoniakk. Løsningen blir vinrød, og papiret viser at pH er mellom 9 og 10.',
+      slutning: 'Den røde fargen kommer av magnesium som sitter på indikatoren. Vannet så rent ut, men det må altså være Mg²⁺ i det, og trolig Ca²⁺ også.',
       ferdig: { t: 'og', av: [{ t: 'pH', obj: 'kolbe1', op: '>', v: 8.8 }, { t: 'farge', obj: 'kolbe1', metningMin: 0.05 }] },
       forvent: [
         { hva: 'Bufferen holder pH mellom 9 og 10,4', c: pH('kolbe1', 9, 10.4) },
@@ -2431,6 +2526,7 @@ const VANNHARDHET: Forsok = {
         ...lesByrette('Sluttvolum, første titrering', 0.66),
       ],
       observer: 'Fargen er vinrød nesten helt fram. De siste dråpene gjør den fiolett, og så blå.',
+      slutning: 'EDTA tar de frie ionene først og magnesiumet på indikatoren til slutt. Blått betyr at alle er fanget, og 10,00 mL er 0,100 mmol.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe1', i: 'byrette' }, EDTAOMSLAG('kolbe1')] },
       forvent: [
         { hva: 'Omslaget kommer ved 10,00 ± 0,1 mL', c: mol('kolbe1', 'aq:EDTA-4', 9.9e-5, 1.012e-4) },
@@ -2459,6 +2555,7 @@ const VANNHARDHET: Forsok = {
         ...lesByrette('Sluttvolum, andre titrering', 0.565),
       ],
       observer: 'Omslaget kommer på samme sted.',
+      slutning: '0,100 mmol i 50,00 mL er 2,00 mmol/L. EDTA griper begge ionene én til én, så hvor mye som er kalsium, kan vi ikke se av dette.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe2', i: 'byrette' }, EDTAOMSLAG('kolbe2')] },
       forvent: [{ hva: 'Omslaget kommer ved 10,00 ± 0,1 mL', c: mol('kolbe2', 'aq:EDTA-4', 9.9e-5, 1.012e-4) }],
     },
@@ -2469,6 +2566,12 @@ const VANNHARDHET: Forsok = {
     'I tyske hardhetsgrader blir det 2,00 · 5,608 = 11,2 °dH. Vannet er middels hardt. Grensene varierer fra land til land, men ofte regnes under 4 °dH som svært bløtt, 4–8 som bløtt, 8–17 som middels hardt og over 17 som hardt.',
   ],
   ligninger: ['Ca²⁺(aq) + H₂EDTA²⁻(aq) → CaEDTA²⁻(aq) + 2H⁺(aq)', 'Mg²⁺(aq) + H₂EDTA²⁻(aq) → MgEDTA²⁻(aq) + 2H⁺(aq)'],
+  oppsummering: [
+    { funn: 'Det klare vannet ble vinrødt med indikator.', slutning: 'Ioner som gjør vannet hardt, kan vi ikke se, men et stoff som binder dem og skifter farge, avslører dem.' },
+    { funn: 'Begge kolbene brukte 10,00 mL EDTA.', slutning: 'Ett EDTA-ion tar ett metallion, så det var 0,100 mmol i 50,00 mL. Det gir 2,00 mmol/L, eller 11,2 °dH.' },
+    { funn: 'Fargen skiftet på de siste få dråpene.', slutning: 'Én dråpe er bare 0,5 % av forbruket. Usikkerheten er altså liten nok til å skille bløtt og hardt vann med god margin.' },
+  ],
+  svar: 'Vannet inneholder 2,00 mmol/L Ca²⁺ og Mg²⁺ til sammen. Det er 11,2 °dH, altså middels hardt, men fordelingen mellom de to ionene kjenner vi ikke.',
   sporsmal: [
     { q: 'Hvorfor må pH være rundt 10?', a: 'Ved lavere pH er EDTA protonert og binder metallionene dårligere, så omslaget blir utydelig. Ved høyere pH felles magnesium som Mg(OH)₂.' },
     { q: 'Hvorfor må det være litt magnesium til stede?', a: 'Det er komplekset mellom magnesium og indikatoren som gir den vinrøde fargen. Kalsium binder indikatoren for svakt. Uten magnesium ville omslaget kommet gradvis og for tidlig.' },
@@ -2871,6 +2974,7 @@ const PLETTERING: Forsok = {
         { a: 'vent', s: 30 },
       ],
       observer: 'Uten strøm skjer det ikke noe synlig.',
+      slutning: 'Nøkkelen får ikke kobber på seg av seg selv. Det som kommer når vi slår på, må altså være drevet dit av strømmen.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kobber', i: 'bad' }, { t: 'plassert', obj: 'nokkel', i: 'bad' }] },
       forvent: [
         { hva: 'Nikkel løser seg ikke uten strøm, for overflaten er dekket av et tett oksidlag', c: { t: 'mol', obj: 'bad', ref: 'aq:Ni+2', op: '<', v: 5e-6 } },
@@ -2929,6 +3033,7 @@ const PLETTERING: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Masse nøkkel etter' },
       ],
       observer: 'Nøkkelen er blitt 0,11 g tyngre.',
+      slutning: '0,30 A i 1200 s er 360 C, og Faradays lov gir da 0,119 g kobber. Vekta viser bare to desimaler, så 0,11 g er så nær vi kan komme.',
       ferdig: { t: 'plassert', obj: 'nokkel', i: 'vekt' },
       forvent: [{ hva: 'Nøkkelen har økt fra 13,37 g med 0,119 g', c: { t: 'maler', obj: 'vekt', min: 13.475, max: 13.505 } }],
     },
@@ -2943,7 +3048,8 @@ const PLETTERING: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
         { a: 'les-av', id: 'vekt', navn: 'Masse kobberplate etter' },
       ],
-      observer: 'Kobberplata er blitt 0,12 g lettere. Det som ble borte her, ligger på nøkkelen.',
+      observer: 'Kobberplata er blitt 0,12 g lettere.',
+      slutning: 'Plata mistet like mye som nøkkelen fikk, innenfor 0,01 g. For hvert kobberatom som satte seg på nøkkelen, gikk altså ett fra plata ut i badet.',
       ferdig: { t: 'plassert', obj: 'kobber', i: 'vekt' },
       forvent: [{ hva: 'Kobberplata har minket fra 13,44 g med 0,119 g', c: { t: 'maler', obj: 'vekt', min: 13.305, max: 13.335 } }],
     },
@@ -2983,6 +3089,7 @@ const PLETTERING: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Det raske belegget er løst og smitter av. Det langsomme sitter fast.',
+      slutning: 'Faradays lov sier hvor mye kobber vi får, men ikke hvor godt det sitter. Med fem ganger så stor strøm rakk ikke atomene å bygge et tett lag.',
       forvent: [{ hva: 'Det går ikke strøm lenger', c: { t: 'maler', obj: 'ampere', min: -0.005, max: 0.005 } }],
     },
   ],
@@ -2993,6 +3100,12 @@ const PLETTERING: Forsok = {
     'Badet var like blått etterpå. Det ble tilført og fjernet like mange kobberioner.',
   ],
   ligninger: ['Cu(s) → Cu²⁺(aq) + 2e⁻', 'Cu²⁺(aq) + 2e⁻ → Cu(s)'],
+  oppsummering: [
+    { funn: '360 C ga 0,11 g kobber på nøkkelen. Utregningen sier 0,119 g.', slutning: 'De stemmer så godt som vekta kan vise. Nesten alle elektronene må ha gått til å lage kobber, og ikke hydrogen.' },
+    { funn: 'Plata ble 0,12 g lettere, og badet var like blått som før.', slutning: 'Kobberet på nøkkelen kommer altså i praksis fra plata. Vi kan legge på mer så lenge det er noe igjen av den.' },
+    { funn: '1,5 A i to minutter ga et mørkt belegg som smittet av.', slutning: 'Skal laget bli tykkere, bør strømmen gå lenger og ikke være sterkere.' },
+  ],
+  svar: 'Nøkkelen fikk 0,11 g kobber, og Faradays lov gir 0,12 g. Ladningen bestemmer altså massen, mens strømtettheten avgjør om belegget sitter.',
   sporsmal: [
     { q: 'Hvorfor endrer ikke konsentrasjonen av kobberioner seg?', a: 'For hvert kobberatom som avsettes på nøkkelen, løses ett fra kobberplata.' },
     { q: 'Hva ville skjedd om plusspolen var av karbon?', a: 'Karbon løses ikke. I stedet ville vannet blitt oksidert til oksygen, og kobberionene i badet ville blitt brukt opp. Blåfargen ville bleknet.' },

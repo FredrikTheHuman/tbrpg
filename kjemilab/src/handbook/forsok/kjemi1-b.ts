@@ -79,6 +79,7 @@ export const JERNTIOCYANAT: Forsok = {
         { a: 'rør', id: 'stam', s: 8 },
       ],
       observer: 'Med bare jern(III)klorid er vannet svakt gulaktig. Idet tiocyanatet kommer oppi, blir det rødt. Etter omrøring er hele løsningen klart oransjerød.',
+      slutning: 'Jern(III) alene er bare svakt gult, så rødfargen må komme av noe de to ionene lager sammen. Jo rødere løsning, desto mer FeSCN²⁺.',
       ferdig: { t: 'kons', obj: 'stam', ref: 'aq:FeSCN+2', op: '>', v: 2e-4 },
       forvent: [
         { hva: 'Omtrent 18 % av jernet er blitt til FeSCN²⁺: 0,35 ± 0,05 mmol/L', c: kons('stam', 'aq:FeSCN+2', 3.0e-4, 4.0e-4) },
@@ -109,6 +110,7 @@ export const JERNTIOCYANAT: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Rør 1 er litt lysere enn referansen. Rør 2 og rør 3 er blitt mye mørkere røde.',
+      slutning: 'Rør 1 viser hva fortynningen gjør alene. At rør 2 og 3 likevel ble mørkere, viser at det var både jern og tiocyanat igjen: Reaksjonen hadde stoppet før noe var brukt opp.',
       ferdig: og({ t: 'kons', obj: 'ror2', ref: 'aq:FeSCN+2', op: '>', v: 7e-4 }, { t: 'kons', obj: 'ror3', ref: 'aq:FeSCN+2', op: '>', v: 5e-4 }, { t: 'volum', obj: 'ror1', op: '>', mL: 5.3 }),
       forvent: [
         { hva: 'Rør 1: 0,29 mmol/L FeSCN²⁺, litt lysere', c: kons('ror1', 'aq:FeSCN+2', 2.5e-4, 3.35e-4) },
@@ -126,6 +128,7 @@ export const JERNTIOCYANAT: Forsok = {
         { a: 'vent', s: 5, fart: 1 },
       ],
       observer: 'Rødfargen forsvinner straks, og løsningen blir grumsete av et rustbrunt bunnfall.',
+      slutning: 'Hydroksidet binder jernionene. Når det røde også blir borte, må FeSCN²⁺ ha gitt fra seg jernet sitt, så reaksjonen går baklengs også.',
       ferdig: { t: 'fast', obj: 'ror4', sub: 'Fe(OH)3', minG: 2e-4 },
       forvent: [
         { hva: 'Det rustbrune bunnfallet er jern(III)hydroksid', c: { t: 'fast', obj: 'ror4', sub: 'Fe(OH)3', minG: 8e-4 } },
@@ -142,6 +145,7 @@ export const JERNTIOCYANAT: Forsok = {
         { a: 'kamera', mot: ['rorstativ'], avstand: 0.5, vinkel: [0, 8] },
       ],
       observer: 'Fargen er blitt tydelig lysere og mer oransje enn i referansen.',
+      slutning: 'Vi har ikke tilsatt noe, så det er varmen som har flyttet likevekten mot venstre. Da er det den veien som er endoterm.',
       ferdig: { t: 'temp', obj: 'ror5', op: '>', C: 40 },
       forvent: [{ hva: 'Likevekten er forskjøvet mot venstre: mindre FeSCN²⁺ enn ved romtemperatur', c: { t: 'kons', obj: 'ror5', ref: 'aq:FeSCN+2', op: '<', v: 2.8e-4 } }],
     },
@@ -155,6 +159,7 @@ export const JERNTIOCYANAT: Forsok = {
         { a: 'kamera', mot: ['rorstativ'], avstand: 0.5, vinkel: [0, 8] },
       ],
       observer: 'Fargen kommer tilbake og blir litt mørkere enn i referansen.',
+      slutning: 'Fargen kom igjen, så varmen hadde ikke ødelagt noe. Kulde trekker likevekten mot rødt, og det passer med at den veien er eksoterm.',
       ferdig: { t: 'temp', obj: 'ror5', op: '<', C: 12 },
       forvent: [{ hva: 'Likevekten er forskjøvet mot høyre: mer FeSCN²⁺ enn ved romtemperatur', c: { t: 'kons', obj: 'ror5', ref: 'aq:FeSCN+2', op: '>', v: 3.8e-4 } }],
     },
@@ -166,6 +171,12 @@ export const JERNTIOCYANAT: Forsok = {
     'Varme gjør fargen lysere, og kulde gjør den mørkere. Reaksjonen mot høyre må derfor være eksoterm.',
   ],
   ligninger: ['Fe³⁺(aq) + SCN⁻(aq) ⇌ FeSCN²⁺(aq)', 'Fe³⁺(aq) + 3OH⁻(aq) → Fe(OH)₃(s)'],
+  oppsummering: [
+    { funn: 'Mer jern eller mer tiocyanat ga sterkere rødfarge.', slutning: 'Likevekten går mot høyre og bruker opp noe av det vi tilsatte. I rør 2 ble det tre ganger så mye FeSCN²⁺ som i referansen.' },
+    { funn: 'Natriumhydroksid tok bort rødfargen.', slutning: 'Jernet ble bundet som Fe(OH)₃. Likevekten går da mot venstre for å erstatte det, helt til alt FeSCN²⁺ er borte.' },
+    { funn: 'Løsningen ble lysere i varmt vann og mørkere i isvann.', slutning: 'Reaksjonen mot FeSCN²⁺ er eksoterm. Temperaturen er det eneste vi endret her som også endrer K.' },
+  ],
+  svar: 'Likevekten flytter seg mot rødt når vi tilsetter jern eller tiocyanat eller kjøler, og bort fra rødt når vi fjerner jern eller varmer. Den motvirker det vi gjør.',
   sporsmal: [
     { q: 'Hvilket prinsipp forklarer det du ser i rør 2 og 3?', a: 'Le Châteliers prinsipp. Når du tilsetter mer av et utgangsstoff, går likevekten mot høyre og bruker opp noe av det. Da dannes det mer rødt FeSCN²⁺.' },
     { q: 'Endrer likevektskonstanten seg i rør 2?', a: 'Nei. Konsentrasjonene endrer seg, men de innstiller seg slik at brøken får samme verdi som før. Bare temperaturen endrer K.' },
@@ -277,6 +288,7 @@ export const KOBOLT: Forsok = {
         { a: 'rør', id: 'glass', s: 3 },
       ],
       observer: 'De første porsjonene gjør lite. Så går fargen fra rosa over i fiolett. Glasset blir lunkent, og det ryker svakt av syra.',
+      slutning: 'Porsjonene var like store, men bare de siste ga utslag. Det passer med at fire kloridioner må til for hvert blått ion, så litt mer klorid betyr mye til slutt.',
       ferdig: { t: 'mol', obj: 'glass', ref: 'aq:Cl-', op: '>', v: 0.14 },
       forvent: [
         { hva: 'Løsningen er fiolett ved romtemperatur', c: farge('glass', [258, 322], 0.2) },
@@ -305,6 +317,7 @@ export const KOBOLT: Forsok = {
         { a: 'kamera', mot: ['rorstativ'], avstand: 0.5, vinkel: [0, 8] },
       ],
       observer: 'Det varme røret er dypt blått, og det kalde er rosa. Referansen i midten er fiolett.',
+      slutning: 'Alle rørene er fylt med den samme løsningen, så det er bare temperaturen som skiller dem. Varme gir blått, altså er det den veien som tar opp varme.',
       ferdig: og({ t: 'temp', obj: 'ror1', op: '>', C: 55 }, { t: 'temp', obj: 'ror2', op: '<', C: 15 }),
       forvent: [
         { hva: 'Rør 1 er blått ved 70–80 °C', c: og({ t: 'temp', obj: 'ror1', op: '>', C: 65 }, farge('ror1', [210, 248], 0.4)) },
@@ -324,6 +337,7 @@ export const KOBOLT: Forsok = {
         { a: 'kamera', mot: ['rorstativ'], avstand: 0.5, vinkel: [0, 8] },
       ],
       observer: 'Fargene har byttet plass. Rør 1 er rosa, og rør 2 er blått.',
+      slutning: 'Rør 1 ble rosa igjen, så ingenting var brukt opp i varmen. Likevekten kan gå like langt tilbake som den gikk fram.',
       ferdig: og({ t: 'temp', obj: 'ror1', op: '<', C: 15 }, { t: 'temp', obj: 'ror2', op: '>', C: 55 }),
       forvent: [
         { hva: 'Rør 1 er nå rosa', c: farge('ror1', [318, 352], 0.15) },
@@ -339,6 +353,7 @@ export const KOBOLT: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Løsningen går fra fiolett til rosa, enda temperaturen er den samme.',
+      slutning: 'Kloridet er fortynnet til to tredeler, og (2/3)⁴ = 0,20. Forholdet mellom blått og rosa blir da bare en femdel, uten at K har endret seg.',
       ferdig: { t: 'volum', obj: 'ror3', op: '>', mL: 8 },
       forvent: [{ hva: 'Rør 3 er rosa', c: farge('ror3', [315, 355], 0.15) }],
     },
@@ -350,6 +365,11 @@ export const KOBOLT: Forsok = {
     'Oppvarming gir blått, og avkjøling gir rosa. Reaksjonen mot blått er altså endoterm. ΔH er omtrent +50 kJ/mol.',
   ],
   ligninger: ['Co(H₂O)₆²⁺(aq) + 4Cl⁻(aq) ⇌ CoCl₄²⁻(aq) + 6H₂O(l)'],
+  oppsummering: [
+    { funn: 'Varmt bad ga blått og isvann ga rosa, også etter at vi byttet om rørene.', slutning: 'Reaksjonen mot blått er endoterm. Varmer vi, øker K, og kjøler vi, synker den.' },
+    { funn: 'Litt vann gjorde den fiolette løsningen rosa ved samme temperatur.', slutning: 'Når kloridet fortynnes, går likevekten mot den siden der kloridet er fritt. Her er K den samme hele tiden.' },
+  ],
+  svar: 'Varme og mye klorid flytter likevekten mot det blå ionet CoCl₄²⁻. Kulde og fortynning flytter den tilbake mot det rosa, Co(H₂O)₆²⁺.',
   sporsmal: [
     { q: 'Hvilken vei er reaksjonen endoterm? Hvordan ser du det?', a: 'Mot blått. Når du tilfører varme, går likevekten i den retningen som bruker varme, og løsningen blir blå.' },
     { q: 'Hvorfor gjør vann løsningen rosa?', a: 'Kloridkonsentrasjonen synker, og vann er dessuten et produkt på høyre side. Begge deler forskyver likevekten mot venstre.' },
@@ -442,6 +462,7 @@ export const KROMAT: Forsok = {
         { a: 'test', verktoy: 'papir', i: 'ror1', hvor: 'væske' },
       ],
       observer: 'Etter to dråper er gulfargen blitt gyllen. Etter fem er løsningen oransje, mens referansen er like gul som før.',
+      slutning: 'Referansen er like gul som før, så det er syra som har gjort det. H⁺ må altså være med i reaksjonen som gir det oransje dikromatet.',
       ferdig: og({ t: 'pH', obj: 'ror1', op: '<', v: 5.5 }, { t: 'pH', obj: 'ror1', op: '>', v: 2 }),
       forvent: [
         { hva: 'pH er 4,1 ± 0,3', c: pH('ror1', 3.8, 4.45) },
@@ -458,6 +479,7 @@ export const KROMAT: Forsok = {
         { a: 'test', verktoy: 'papir', i: 'ror1', hvor: 'væske' },
       ],
       observer: 'Løsningen blir gradvis gul igjen. Til slutt er rør 1 og rør 2 nesten like.',
+      slutning: 'Basen tar H⁺, og da kommer kromatet tilbake. Det betyr at det oransje ionet kan falle fra hverandre igjen: Reaksjonen går begge veier.',
       ferdig: { t: 'pH', obj: 'ror1', op: '>', v: 8.5 },
       forvent: [
         { hva: 'Over 99 % er kromat igjen', c: { t: 'mol', obj: 'ror1', ref: 'aq:Cr2O7-2', op: '<', v: 2.5e-6 } },
@@ -474,7 +496,8 @@ export const KROMAT: Forsok = {
         { a: 'rist', id: 'ror1', s: 2 },
         { a: 'vent', s: 2, fart: 1 },
       ],
-      observer: 'Løsningen er oransje igjen. Ingen av ionene er brukt opp, de skifter bare form.',
+      observer: 'Løsningen er oransje igjen.',
+      slutning: 'Kromet er ikke brukt opp på veien, det skifter bare form. Vi kunne holdt på lenge, men løsningen blir litt tynnere for hver runde.',
       ferdig: { t: 'pH', obj: 'ror1', op: '<', v: 5.5 },
       forvent: [{ hva: 'Løsningen er oransje', c: farge('ror1', [14, 40], 0.6) }],
     },
@@ -487,6 +510,7 @@ export const KROMAT: Forsok = {
         { a: 'vent', s: 6, fart: 1 },
       ],
       observer: 'Der dråpene faller, blir det straks et tett, lysegult bunnfall.',
+      slutning: 'Bunnfallet er et tegn på kromat som ikke bygger på fargen. I rør 1 hadde det sagt mindre, for der er det også sulfat som felles med barium.',
       ferdig: { t: 'fast', obj: 'ror2', sub: 'BaCrO4', minG: 1e-3 },
       forvent: [{ hva: 'Det er felt 15 µmol (3,8 mg) bariumkromat', c: mol('ror2', 's:BaCrO4', 1.35e-5, 1.55e-5) }],
     },
@@ -497,6 +521,11 @@ export const KROMAT: Forsok = {
     'For å komme tilbake må du nøytralisere syra. 0,25 mL svovelsyre krever 0,50 mmol OH⁻, og det er 0,25 mL av 2,0 mol/L natriumhydroksid. Noen dråper til gjør løsningen basisk igjen.',
   ],
   ligninger: ['2CrO₄²⁻(aq) + 2H⁺(aq) ⇌ Cr₂O₇²⁻(aq) + H₂O(l)', 'H⁺(aq) + OH⁻(aq) → H₂O(l)', 'Ba²⁺(aq) + CrO₄²⁻(aq) → BaCrO₄(s)'],
+  oppsummering: [
+    { funn: 'Fem dråper syre ga oransje, og base ga gult igjen, to ganger på rad.', slutning: 'Det samme kromet går fram og tilbake. Mer H⁺ flytter likevekten mot dikromat, og mindre H⁺ flytter den mot kromat.' },
+    { funn: 'Referansen var gul hele tiden.', slutning: 'Kromat blir ikke oransje av seg selv når det står. Det er syra vi drypper i, som styrer hvilken form vi får.' },
+  ],
+  svar: 'Vi flytter likevekten med H⁺: Syre gir oransje dikromat, og base fjerner H⁺ og gir gult kromat tilbake. Det kan gjøres om igjen med det samme kromet.',
   sporsmal: [
     { q: 'Er dette en redoksreaksjon?', a: 'Nei. Krom har oksidasjonstallet +VI både i kromat og i dikromat, og oksygen har −II hele veien. Ingen avgir eller tar opp elektroner.' },
     { q: 'Hvordan kan base påvirke likevekten når OH⁻ ikke står i ligningen?', a: 'OH⁻ reagerer med H⁺ og danner vann. Da synker konsentrasjonen av H⁺, og likevekten går mot venstre for å lage mer.' },
@@ -603,6 +632,7 @@ export const KALIUMNITRAT: Forsok = {
         { a: 'les-av', id: 'sensor', navn: 'Temperatur etter røring' },
       ],
       observer: 'Bare en liten del av saltet løser seg. Glasset blir kaldt og dugger på utsiden.',
+      slutning: 'Temperaturen falt fra 20 til 8,5 °C, så oppløsningen tar opp varme. Da kan vi vente at det løses mer når vi varmer, og det er det kurven skal vise.',
       ferdig: og({ t: 'mol', obj: 'glass', ref: 's:KNO3', op: '>', v: 0.1 }, { t: 'volum', obj: 'glass', op: '>', mL: 18 }, { t: 'plassert', obj: 'sensor', i: 'glass' }),
       forvent: [
         { hva: 'Oppløsningen er endoterm: Temperaturen har sunket flere grader', c: temp('glass', 5, 17) },
@@ -614,6 +644,7 @@ export const KALIUMNITRAT: Forsok = {
       tips: 'Hold glasset mot lyset. De første nålene glitrer.',
       handlinger: krystalliser(20),
       observer: 'Løsningen blir helt klar i varmen. Når den har kjølnet noen grader, dukker det plutselig opp glitrende nåler.',
+      slutning: 'Idet de første krystallene kommer, er løsningen akkurat mettet. 20,0 g i 20 g vann er 100 g per 100 g, og det er løseligheten ved 54,5 °C.',
       ferdig: og({ t: 'temp', obj: 'glass', op: '>', C: 40 }, { t: 'fast', obj: 'glass', sub: 'KNO3', minG: 0.02 }, { t: 'mol', obj: 'glass', ref: 's:KNO3', op: '<', v: 0.06 }),
       forvent: [{ hva: 'De første krystallene kommer ved 55,9 ± 1,5 °C', c: viser('sensor', 54.4, 57.4) }],
     },
@@ -638,6 +669,7 @@ export const KALIUMNITRAT: Forsok = {
         { a: 'kamera', mot: 'glass', avstand: 0.35, vinkel: [6, 18] },
       ],
       observer: 'Glasset fylles av lange, hvite nåler. Over halvparten av saltet er blitt fast igjen.',
+      slutning: 'Løsningen kjølnet bare 27 grader, fra 47 til 20 °C, og ga over halvparten av saltet tilbake. Et stoff med så bratt kurve er godt egnet til omkrystallisering.',
       ferdig: { t: 'fast', obj: 'glass', sub: 'KNO3', minG: 10 },
       forvent: [{ hva: 'Omtrent 12,1 g har krystallisert ved 20 °C', c: og(mol('glass', 's:KNO3', 0.116, 0.1235), temp('glass', 19, 21.5)) }],
     },
@@ -646,6 +678,7 @@ export const KALIUMNITRAT: Forsok = {
       tips: 'Når glasset er lunkent, går avkjølingen svært langsomt i luft. Derfor bruker vi vann.',
       handlinger: [...merVann(30, true), ...merVann(35, true), ...merVann(40, true)],
       observer: 'Temperaturen for de første krystallene synker for hver gang, men mindre og mindre.',
+      slutning: '67, 57 og 50 g per 100 g vann er mettet ved 41, 36 og 32 °C. Kurven er altså brattere jo varmere det er, og der gir hver grad avkjøling mest salt.',
       ferdig: og({ t: 'mol', obj: 'glass', ref: 'H2O', op: '>', v: 2.05 }, { t: 'fast', obj: 'glass', sub: 'KNO3', minG: 0.02 }),
       forvent: [{ hva: 'Med 40 mL vann kommer de første krystallene ved 32,3 ± 1,5 °C', c: viser('sensor', 30.8, 33.8) }],
     },
@@ -675,6 +708,7 @@ export const KALIUMNITRAT: Forsok = {
         { a: 'kamera', mot: 'filter', avstand: 0.35, vinkel: [4, 30] },
       ],
       observer: 'Filtratet er helt klart. Igjen i filteret ligger en haug med glitrende, hvite nåler.',
+      slutning: 'Filtratet ser ut som vann, men det er en mettet løsning. Omtrent 7 av de 20 grammene er fortsatt der, og vi får dem ikke uten å kjøle mer eller fjerne vann.',
       ferdig: { t: 'fast', obj: 'filter', sub: 'KNO3', minG: 9 },
       forvent: [
         { hva: 'Omtrent 13 g kaliumnitrat ligger i filteret', c: { t: 'fast', obj: 'filter', sub: 'KNO3', minG: 12 } },
@@ -689,6 +723,12 @@ export const KALIUMNITRAT: Forsok = {
     'Ved 5 °C er løseligheten omtrent 17 g per 100 g vann. I 40 g vann blir det igjen 6,8 g, og du får omtrent 13,2 g rene krystaller. Utbyttet er 66 %. Hadde du kjølt løsningen med 25 mL til 5 °C, ville du fått nesten 16 g.',
   ],
   ligninger: ['KNO₃(s) ⇌ K⁺(aq) + NO₃⁻(aq)'],
+  oppsummering: [
+    { funn: 'Krystallene kom ved 54,5 °C med 20 mL vann og ved 32,1 °C med 40 mL.', slutning: 'Løseligheten er 100 g per 100 g vann ved 54,5 °C og 50 g ved 32,1 °C. Den halveres altså på 22 grader.' },
+    { funn: 'Glasset ble iskaldt da saltet løste seg.', slutning: 'Oppløsningen er endoterm. Det stemmer med at løseligheten øker når vi varmer.' },
+    { funn: 'Ved 5 °C lå omtrent 13 av 20 g i filteret.', slutning: 'Kurven sier hvor mye vi får igjen. Vi begynte med rent salt, så om krystallene blir renere, har vi ikke vist.' },
+  ],
+  svar: 'Løseligheten stiger fra omtrent 17 g ved 5 °C til 100 g per 100 g vann ved 55 °C. Derfor får vi to tredeler av saltet tilbake bare ved å kjøle løsningen.',
   sporsmal: [
     { q: 'Er oppløsningen av kaliumnitrat endoterm eller eksoterm? Nevn to ting som viser det.', a: 'Endoterm. Glasset blir kaldt når saltet løses, og løseligheten øker med temperaturen. ΔH er omtrent +35 kJ/mol.' },
     { q: 'Hvorfor er natriumklorid dårlig egnet til omkrystallisering ved avkjøling?', a: 'Løseligheten er nesten den samme ved 0 og 100 °C, omtrent 36 og 39 g per 100 g vann. Kjøler du ned en mettet løsning, kommer det nesten ingen krystaller. Da må du heller dampe bort vannet.' },
@@ -790,6 +830,7 @@ export const JODEKSTRAKSJON: Forsok = {
         { a: 'vent', s: 5, fart: 1 },
       ],
       observer: 'Det blir to lag. Heptan ligger øverst og er nesten fargeløst. Bare helt nede ved grensen blir det svakt rosa.',
+      slutning: 'Jodet slipper bare over der lagene berører hverandre. Skal mye av det bytte lag, må flaten bli større, og det er derfor vi vender trakta.',
       ferdig: { t: 'mol', obj: 'skilletrakt', ref: 'org:heptan', op: '>', v: 0.025 },
       forvent: [
         { hva: 'Nesten alt jodet blir i vannet så lenge du ikke rister', c: { t: 'mol', obj: 'skilletrakt', ref: 'org:I2', op: '<', v: 2e-6 } },
@@ -807,6 +848,7 @@ export const JODEKSTRAKSJON: Forsok = {
         { a: 'vent', s: 40, fart: 3 },
       ],
       observer: 'Heptanlaget øverst er blitt fiolett. Vannet under er nesten fargeløst, med et svakt gult skjær.',
+      slutning: 'Jodet var løst i vannet, men samlet seg i heptanen da det fikk velge. Det passer med at I₂ er upolart, slik heptan er.',
       ferdig: { t: 'mol', obj: 'skilletrakt', ref: 'org:I2', op: '>', v: 6e-6 },
       forvent: [
         { hva: 'Omtrent 87 % av jodet er i heptan', c: mol('skilletrakt', 'org:I2', 7.7e-6, 9.3e-6) },
@@ -850,6 +892,7 @@ export const JODEKSTRAKSJON: Forsok = {
         { a: 'vent', s: 40, fart: 3 },
       ],
       observer: 'Heptanlaget blekner til svakt rosa, og vannlaget under blir gulbrunt.',
+      slutning: 'Vann alene fikk ikke holde på jodet, men vann med jodid gjør det. Jodidionene må altså ha bundet jodet til noe som løses bedre i vann enn i heptan.',
       ferdig: og({ t: 'mol', obj: 'skilletrakt', ref: 'aq:I2', op: '>', v: 5e-6 }, { t: 'mol', obj: 'skilletrakt', ref: 'org:heptan', op: '>', v: 0.02 }),
       forvent: [
         { hva: 'Under 10 % av jodet er igjen i heptan', c: { t: 'mol', obj: 'skilletrakt', ref: 'org:I2', op: '<', v: 9e-7 } },
@@ -871,7 +914,8 @@ export const JODEKSTRAKSJON: Forsok = {
         { a: 'løsne', id: 'vannlag2', til: [0.27, 0.06] },
         { a: 'kamera', mot: ['vannlag1', 'vannlag2'], avstand: 0.35, vinkel: [0, 16] },
       ],
-      observer: 'Det andre glasset er mye mørkere enn det første. Der er jodet nå, som trijodid.',
+      observer: 'Det andre glasset er mye mørkere enn det første.',
+      slutning: 'Fargen viser hvor jodet er, så det meste er hentet tilbake. At det nå er ionet I₃⁻, ser vi ikke direkte, men det forklarer hvorfor det trives i vann.',
       ferdig: { t: 'volum', obj: 'vannlag2', op: '>', mL: 8.5 },
       forvent: [{ hva: 'Vannlag 2 har fått med seg det meste av jodet', c: { t: 'mol', obj: 'vannlag2', ref: 'aq:I2', op: '>', v: 7e-6 } }],
     },
@@ -890,6 +934,7 @@ export const JODEKSTRAKSJON: Forsok = {
         { a: 'vent', s: 25, fart: 3 },
       ],
       observer: 'Heptan legger seg øverst og er like fargeløst som før. All blåfargen er i vannet.',
+      slutning: 'Kobberionene ble i vannet selv om vi vendte røret like godt. Ioner går altså ikke over i heptan, og det støtter forklaringen med I₃⁻.',
       ferdig: og({ t: 'mol', obj: 'ror', ref: 'aq:Cu+2', op: '>', v: 4e-4 }, { t: 'mol', obj: 'ror', ref: 'org:heptan', op: '>', v: 0.025 }),
       forvent: [
         { hva: 'Heptanlaget er fargeløst', c: { t: 'farge', obj: 'ror', metningMax: 0.05, lyshetMin: 0.85, lag: 'upolar' } },
@@ -904,6 +949,12 @@ export const JODEKSTRAKSJON: Forsok = {
     'Kobbersulfat består av ioner og går ikke over i heptan i det hele tatt.',
   ],
   ligninger: ['I₂(aq) ⇌ I₂(heptan)', 'I₂(aq) + I⁻(aq) ⇌ I₃⁻(aq)'],
+  oppsummering: [
+    { funn: 'Jodet gikk fra vannet til heptanen, men vannet beholdt et gult skjær.', slutning: 'Det upolare molekylet I₂ foretrekker den upolare væska. Litt blir igjen i vannet, så fordelingen er en likevekt.' },
+    { funn: 'Med kaliumjodid gikk jodet tilbake til vannet.', slutning: 'Bundet i et ion hører jodet hjemme i den polare væska. Vi kan altså flytte et stoff ved å endre ladningen på det.' },
+    { funn: 'Kobbersulfatet farget ikke heptanen.', slutning: 'Heptan løser ikke ioner. Vi har bare prøvd ett salt, men det følger det samme mønsteret som I₃⁻.' },
+  ],
+  svar: 'Et upolart stoff samler seg i den upolare væska, og ioner blir i vannet. Det er polariteten til partikkelen som avgjør, for jodet byttet lag da det ble til I₃⁻.',
   sporsmal: [
     { q: 'Hvorfor er jod fiolett i heptan, men gulbrunt i vann?', a: 'I heptan er I₂-molekylene nesten upåvirket av naboene og har samme fiolette farge som joddamp. I vann binder de seg løst til vannmolekyler og til jodid, og da absorberer de lys med andre bølgelengder.' },
     { q: 'Hvorfor trekker kaliumjodid jodet tilbake til vannet?', a: 'Det dannes I₃⁻, som er et ion og løser seg godt i vann. Når det frie jodet i vannet blir brukt opp, går likevekten mellom lagene mot vannet for å erstatte det.' },
@@ -1059,6 +1110,7 @@ export const KLORID: Forsok = {
         { a: 'rist', id: 'prove', s: 6 },
       ],
       observer: 'Det blir straks et hvitt, melkeaktig bunnfall. Blandingen er fortsatt rosa, men blekere enn før.',
+      slutning: 'Rosafargen betyr at kloridet fortsatt tar alt sølvet, så vi er ikke framme. At den er blekere, kommer bare av fortynningen og det hvite bunnfallet.',
       ferdig: og({ t: 'mol', obj: 'prove', ref: 's:AgCl', op: '>', v: 4e-4 }, tilstand('byrette', 'kran', 0)),
       forvent: [
         { hva: 'Det er felt 0,50 mmol sølvklorid', c: mol('prove', 's:AgCl', 4.7e-4, 5.3e-4) },
@@ -1077,6 +1129,7 @@ export const KLORID: Forsok = {
         { a: 'les-av', id: 'byrette', navn: 'Sluttvolum, prøve' },
       ],
       observer: 'Rosafargen blekner og forsvinner i løpet av noen få dråper. Blandingen er nå hvit med et anstrøk av gult.',
+      slutning: 'Nå får sølvet reagere med fosfatet, og da må kloridet være brukt opp. Det gikk med 12,00 mL − 0,25 mL = 11,75 mL, men litt av det gikk til selve fargeskiftet.',
       ferdig: og({ t: 'mol', obj: 'prove', ref: 'aq:Cl-', op: '<', v: 3e-6 }, tilstand('byrette', 'kran', 0)),
       forvent: [
         { hva: 'Omslaget kommer mellom 11,2 og 11,9 mL etter start', c: viser('byrette', 11.4, 12.2) },
@@ -1104,6 +1157,7 @@ export const KLORID: Forsok = {
         { a: 'les-av', id: 'byrette', navn: 'Sluttvolum, blindprøve' },
       ],
       observer: 'Rosafargen forsvinner etter noen få dråper, og væska blir svakt gul og grumsete.',
+      slutning: 'Uten klorid trengs det 0,30 mL bare for å skifte farge. Til kloridet gikk det altså 11,75 mL − 0,30 mL = 11,45 mL, og det er 0,573 mmol sølv.',
       ferdig: og({ t: 'plassert', obj: 'blind', i: 'byrette' }, { t: 'mol', obj: 'blind', ref: 's:Ag3PO4', op: '>', v: 1e-6 }),
       forvent: [{ hva: 'Blindprøven brukte 0,2–0,5 mL', c: og({ t: 'volum', obj: 'blind', op: '>', mL: 23.3 }, { t: 'volum', obj: 'blind', op: '<', mL: 23.8 }) }],
     },
@@ -1116,7 +1170,8 @@ export const KLORID: Forsok = {
         { a: 'løsne', id: 'blind', til: [0.3, 0.06] },
         { a: 'hell', fra: 'blind', til: 'avfall' },
       ],
-      observer: 'I lyset begynner det hvite bunnfallet så smått å bli gråfiolett. Det dannes litt metallisk sølv.',
+      observer: 'I lyset begynner det hvite bunnfallet så smått å bli gråfiolett.',
+      slutning: 'Lyset spalter litt av sølvkloridet til metallisk sølv. Det ødelegger ikke svaret, for vi har alt lest av byretta, men det viser at sølvsalter bør stå mørkt.',
       ferdig: { t: 'volum', obj: 'prove', op: '<', mL: 5 },
       forvent: [{ hva: 'Sølvkloridet er samlet i avfallsglasset', c: { t: 'mol', obj: 'avfall', ref: 's:AgCl', op: '>', v: 5e-4 } }],
     },
@@ -1128,6 +1183,12 @@ export const KLORID: Forsok = {
     'Klorid er 55 % av saltet i havet. 20,3 g/L svarer derfor til omtrent 37 g salt per liter, eller en saltholdighet på 36. I overflaten innerst i Oslofjorden er den ofte 20–25, og i Østersjøen under 10.',
   ],
   ligninger: ['Ag⁺(aq) + Cl⁻(aq) → AgCl(s)', '3Ag⁺(aq) + HPO₄²⁻(aq) + OH⁻(aq) → Ag₃PO₄(s) + H₂O(l)'],
+  oppsummering: [
+    { funn: 'Prøven brukte 11,75 mL sølvnitrat, og blindprøven brukte 0,30 mL.', slutning: '11,45 mL gikk til kloridet. Det er 0,573 mmol i 20,00 mL, altså 0,0286 mol/L i det fortynnede sjøvannet.' },
+    { funn: 'Sjøvannet var fortynnet 20 ganger.', slutning: '20 · 0,0286 mol/L = 0,57 mol/L, mot 0,56 i tabellen. Uten blindprøven ville vi fått 0,59, så den var verdt arbeidet.' },
+    { funn: 'Rosafargen var vanskelig å se mot det hvite bunnfallet.', slutning: 'Avviket på 2 % svarer til omtrent fem dråper. Så mye kan vi bomme når omslaget er utydelig.' },
+  ],
+  svar: 'Sjøvannet inneholder 0,57 mol/L klorid, eller omtrent 20 g per liter. Metoden virker uten kromat, men fargeskiftet er ikke så skarpt.',
   sporsmal: [
     { q: 'Hvorfor forsvinner rosafargen ved omslaget?', a: 'Når alt kloridet er brukt opp, felles fosfat som sølvfosfat. Det bruker hydroksidioner, pH faller, og fenolftalein blir fargeløst.' },
     { q: 'Hvorfor brukes ikke kromat som indikator lenger (Mohrs metode)?', a: 'Kromat er kreftfremkallende og miljøfarlig, og er derfor tatt ut av bruk i skolen. Det fungerer godt, men risikoen er unødvendig når det finnes et alternativ.' },
@@ -1256,6 +1317,7 @@ export const MAGNESIUMOKSID: Forsok = {
         ]),
       ],
       observer: 'Hver gang lokket løftes, blusser magnesiumet opp i et skarpt hvitt lys. Glimtene blir svakere etter hvert.',
+      slutning: 'Det blusser bare når lufta slipper inn, så magnesiumet må reagere med noe i den. Svakere glimt betyr at det er lite metall igjen.',
       ferdig: og({ t: 'fast', obj: 'digel', sub: 'MgO', minG: 0.7 }, { t: 'mol', obj: 'digel', ref: 's:Mg', op: '<', v: 2e-3 }),
       forvent: [
         { hva: 'Over 90 % av magnesiumet har reagert', c: og({ t: 'mol', obj: 'digel', ref: 's:Mg', op: '<', v: 2e-3 }, { t: 'mol', obj: 'digel', ref: 's:MgO', op: '>', v: 0.018 }) },
@@ -1293,6 +1355,7 @@ export const MAGNESIUMOKSID: Forsok = {
         { a: 'vent', s: 120 },
       ],
       observer: 'Vannet suges opp i pulveret, freser litt og damper bort. Pulveret er like hvitt som før.',
+      slutning: 'Vi kan ikke se om det var nitrid i pulveret, for det ser likt ut. Hadde det blitt igjen, ville produktet veid for lite, så vi gjør dette for å være sikre.',
       ferdig: og({ t: 'temp', obj: 'digel', op: '>', C: 400 }, tilstand('brenner', 'tent', true)),
       forvent: [
         { hva: 'Pulveret er tørt, og magnesiumhydroksidet er spaltet igjen', c: og({ t: 'volum', obj: 'digel', op: '<', mL: 0.01 }, { t: 'mol', obj: 'digel', ref: 's:Mg(OH)2', op: '<', v: 1e-5 }) },
@@ -1313,6 +1376,7 @@ export const MAGNESIUMOKSID: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Masse magnesiumoksid' },
       ],
       observer: 'Vekta viser 0,81 g. Innholdet er blitt 0,32 g tyngre enn magnesiumet var.',
+      slutning: 'De 0,32 grammene har kommet fra lufta, og vi regner dem som oksygen: 0,0200 mol. Magnesiumet er 0,49 g / 24,31 g/mol = 0,0202 mol.',
       ferdig: og({ t: 'plassert', obj: 'digel', i: 'vekt' }, { t: 'mol', obj: 'digel', ref: 's:MgO', op: '>', v: 0.015 }, { t: 'temp', obj: 'digel', op: '<', C: 60 }),
       forvent: [{ hva: 'Vekta viser 0,81 ± 0,02 g magnesiumoksid', c: viser('vekt', 0.79, 0.83) }],
     },
@@ -1324,6 +1388,11 @@ export const MAGNESIUMOKSID: Forsok = {
     'Hadde du mistet 5 % av produktet som røyk, ville det veid 0,77 g. Da ble forholdet mellom Mg og O bare 1 : 0,87. Et lite tap gir altså stort utslag, for vi finner oksygenet som en forskjell mellom to store tall.',
   ],
   ligninger: ['2Mg(s) + O₂(g) → 2MgO(s)', 'Mg₃N₂(s) + 6H₂O(l) → 3Mg(OH)₂(s) + 2NH₃(g)', 'Mg(OH)₂(s) → MgO(s) + H₂O(g)'],
+  oppsummering: [
+    { funn: '0,49 g magnesium ble til 0,81 g hvitt pulver.', slutning: 'Metallet forsvant ikke da det brant, men bandt noe fra lufta. Derfor kan vi finne mengden oksygen bare ved å veie.' },
+    { funn: 'Vi fikk 0,0200 mol oksygen og 0,0202 mol magnesium.', slutning: 'Forholdet er 0,99, og det er sikkert på omtrent 0,05. Det utelukker både Mg₂O og MgO₂, men et lite avvik fra 1 kan vi ikke se.' },
+  ],
+  svar: 'Det er ett oksygenatom for hvert magnesiumatom, altså er formelen MgO. Målingen ga 0,99, og avviket fra 1 er mindre enn usikkerheten.',
   sporsmal: [
     { q: 'Hvorfor må lokket løftes, men bare litt?', a: 'Oksygen må komme inn for at magnesiumet skal brenne. Men løfter du for mye, brenner det så kraftig at magnesiumoksid forsvinner ut som hvit røyk, og da blir massen for liten.' },
     { q: 'Hva skjer med svaret hvis du ikke fjerner nitridet?', a: 'Massen blir for lav. Tre magnesiumatomer binder to nitrogenatomer (28 u) i stedet for tre oksygenatomer (48 u). Det ser ut som om det er for lite oksygen i forhold til magnesium.' },
@@ -1415,6 +1484,7 @@ export const MOLVOLUM: Forsok = {
         { a: 'vent', s: 3, fart: 1 }, { a: 'les-av', id: 'vekt', navn: 'Masse av 1,00 m magnesiumbånd' },
       ],
       observer: 'Hele meteren veier 1,00 g. Én centimeter veier da 0,010 g, og 0,080 g er et stykke på 8,0 cm.',
+      slutning: 'Båndet på 8,0 cm er 0,080 g / 24,31 g/mol = 3,29 mmol. Hvert magnesiumatom gir ett hydrogenmolekyl, så vi vet stoffmengden av gassen før vi har laget den.',
       ferdig: og({ t: 'plassert', obj: 'urglass', i: 'vekt' }, { t: 'fast', obj: 'urglass', sub: 'Mg', minG: 0.9 }),
       forvent: [{ hva: 'Vekta viser 1,00 g', c: viser('vekt', 0.98, 1.02) }],
     },
@@ -1452,6 +1522,7 @@ export const MOLVOLUM: Forsok = {
         { a: 'les-av', id: 'sproyte', navn: 'Volum mens kolben er varm' },
       ],
       observer: 'Det bruser kraftig, og båndet er borte på under et minutt. Stempelet skyves jevnt ut. Kolben blir varm.',
+      slutning: 'Alt metallet er borte, så det var syre nok. Da er det bare magnesiumet som bestemmer hvor mye hydrogen vi har fått.',
       ferdig: og({ t: 'plassert', obj: 'propp', i: 'kolbe' }, { t: 'mol', obj: 'kolbe', ref: 'aq:Mg+2', op: '>', v: 0.003 }),
       forvent: [
         { hva: 'Alt magnesiumet har reagert', c: { t: 'mol', obj: 'kolbe', ref: 's:Mg', op: '<', v: 1e-5 } },
@@ -1468,6 +1539,7 @@ export const MOLVOLUM: Forsok = {
         { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '<', C: 20.6 }, maks: 1200 },
       ],
       observer: 'Stempelet glir sakte innover noen milliliter etter hvert som gassen kjølner.',
+      slutning: 'Det er like mye gass som før, den tar bare mindre plass når den er kaldere. Mens kolben var varm, viste sprøyta 92,5 mL, og svaret ville blitt 10 % for stort.',
       ferdig: og({ t: 'plassert', obj: 'kolbe', i: 'kar' }, { t: 'temp', obj: 'kolbe', op: '<', C: 21.5 }),
       forvent: [{ hva: 'Kolben holder romtemperatur', c: temp('kolbe', 19, 21.5) }],
     },
@@ -1481,6 +1553,7 @@ export const MOLVOLUM: Forsok = {
         { a: 'les-av', id: 'sensor', navn: 'Temperatur' },
       ],
       observer: 'Stempelet står stille på omtrent 84 mL.',
+      slutning: 'Reaksjonen ga 84,5 mL − 3,0 mL = 81,5 mL, og 2,3 % av det er vanndamp. Da er det 79,6 mL hydrogen, og 79,6 mL / 3,29 mmol = 24,2 L/mol.',
       forvent: [
         { hva: 'Gassprøyta viser 84 ± 2 mL: 81 mL fuktig hydrogen og 3 mL luft', c: viser('sproyte', 82, 86) },
         { hva: 'Temperaturen er omtrent 20 °C', c: viser('sensor', 19, 21) },
@@ -1494,6 +1567,11 @@ export const MOLVOLUM: Forsok = {
     'Glemmer du vanndampen, får du 81,5 mL / 3,29 mmol = 24,8 L/mol. Det er 3 % for mye. Glemmer du å trekke fra lufta fra proppen, blir svaret 4 % for stort.',
   ],
   ligninger: ['Mg(s) + 2H⁺(aq) → Mg²⁺(aq) + H₂(g)'],
+  oppsummering: [
+    { funn: '0,080 g magnesium ga 81,5 mL gass ved romtemperatur.', slutning: 'Uten vanndampen er det 79,6 mL hydrogen fra 3,29 mmol magnesium. Ett mol fyller altså 24,2 L.' },
+    { funn: 'Sprøyta gikk fra 92,5 til 84,5 mL mens kolben kjølnet.', slutning: 'Molvolumet avhenger av temperaturen, og derfor må den stå sammen med svaret. 24,2 L/mol gjelder ved 20 °C.' },
+  ],
+  svar: 'Ett mol hydrogen fyller 24,2 L ved 20 °C og 101,3 kPa. Tabellen sier 24,1 L, og avviket er mindre enn usikkerheten på 1 % i massen av båndet.',
   sporsmal: [
     { q: 'Vekta er usikker på ± 0,01 g. Hvor mye betyr det?', a: '0,01 g av 0,080 g er 12 %. Det betyr mye mer enn alle de andre usikkerhetene til sammen. Derfor lønner det seg å veie et langt bånd og regne ut massen per centimeter.' },
     { q: 'Hvorfor er molvolumet nesten likt for H₂ og CO₂, når CO₂-molekylet er 22 ganger så tungt?', a: 'Molekylene i en gass er så langt fra hverandre at verken størrelsen på dem eller kreftene mellom dem betyr noe særlig. De tunge molekylene beveger seg saktere, og det oppveier akkurat massen når de støter mot veggen.' },
@@ -1646,6 +1724,7 @@ export const KOLORIMETRI: Forsok = {
         { a: 'kamera', mot: ['kolbe1', 'kolbe6'], avstand: 0.6, vinkel: [2, 12] },
       ],
       observer: 'Først blir det lyseblått og grumsete. Så løser alt seg, og fargen blir mye sterkere og mørkeblå.',
+      slutning: 'Samme mengde kobber ble mye mørkere, så det er ikke kobberionet alene som gir fargen nå. Ammoniakken har bundet det i Cu(NH₃)₄²⁺, og det er lettere å måle.',
       ferdig: og(...[1, 2, 3, 4, 5, 6].map((n) => ({ t: 'mol', obj: `kolbe${n}`, ref: 'aq:NH4+', op: '>', v: 0.012 }) as const), { t: 'volum', obj: 'blind', op: '>', mL: 40 }),
       forvent: [
         { hva: 'Kobberet er bundet som Cu(NH₃)₄²⁺', c: { t: 'kons', obj: 'kolbe5', ref: 'aq:Cu(NH3)4+2', op: '>', v: 0.022 } },
@@ -1668,6 +1747,7 @@ export const KOLORIMETRI: Forsok = {
         ]),
       ],
       observer: 'De fem standardløsningene står som en trapp fra lyseblått til mørkeblått. Den ukjente ligger midt i serien.',
+      slutning: 'Den ukjente må ha en konsentrasjon et sted inne i serien. Nærmere enn det kommer ikke øyet, så vi må måle hvor mye lys som blir borte.',
       ferdig: og(...[1, 2, 3, 4, 5, 6].map((n) => ({ t: 'volum', obj: `kolbe${n}`, op: '>', mL: 49 }) as const)),
       forvent: [
         { hva: 'Kolbene er fylt til 50,0 mL', c: og(mL('kolbe1', 49.8, 50.2), mL('kolbe5', 49.8, 50.2), mL('kolbe6', 49.8, 50.2)) },
@@ -1706,6 +1786,7 @@ export const KOLORIMETRI: Forsok = {
         { a: 'vent', s: 1, fart: 1 },
       ],
       observer: 'Kurven har en bred topp i det oransje området, rundt 620 nm. Blått lys, rundt 450 nm, slipper nesten uhindret gjennom.',
+      slutning: 'Løsningen slipper det blå lyset gjennom og tar det oransje, og derfor ser den blå ut. Ved 620 nm gir en endring i konsentrasjon størst utslag, så der måler vi.',
       ferdig: og({ t: 'plassert', obj: 'kyv5', i: 'foto' }, viser('foto', 0.4, 0.8)),
       forvent: [
         { hva: 'Bølgelengden er stilt på toppen, 620 nm', c: tilstand('foto', 'nm', 620) },
@@ -1725,6 +1806,7 @@ export const KOLORIMETRI: Forsok = {
         ]),
       ],
       observer: 'Absorbansen øker like mye for hvert trinn: omtrent 0,12 for hver gang konsentrasjonen øker med 2 mM.',
+      slutning: 'Like store trinn betyr at absorbansen er proporsjonal med konsentrasjonen. Lambert–Beers lov holder altså her, og stigningstallet er 0,0595 L/mmol.',
       forvent: [{ hva: 'Absorbansen til 10 mM er 0,57–0,61', c: viser('foto', 0.57, 0.61) }],
     },
     {
@@ -1736,6 +1818,7 @@ export const KOLORIMETRI: Forsok = {
         { a: 'les-av', id: 'foto', navn: 'Absorbans, ukjent' },
       ],
       observer: 'Verdien ligger mellom de til 4 mM og 6 mM, nærmest 6 mM.',
+      slutning: '0,333 / 0,0595 L/mmol = 5,6 mmol/L i målekolben. Prøven var fortynnet fra 10,00 til 50,0 mL, så før det var den fem ganger så sterk.',
       ferdig: { t: 'plassert', obj: 'kyv6', i: 'foto' },
       forvent: [{ hva: 'Absorbansen er 0,56 ± 0,01 av den til 10 mM: 0,322–0,335', c: viser('foto', 0.321, 0.335) }],
     },
@@ -1747,6 +1830,11 @@ export const KOLORIMETRI: Forsok = {
     'Prøven var fortynnet fra 10,00 mL til 50,0 mL, altså 5 ganger. I den opprinnelige prøven var konsentrasjonen 5 · 5,6 mmol/L = 28 mmol/L, eller 0,028 mol/L.',
   ],
   ligninger: ['Cu²⁺(aq) + 4NH₃(aq) ⇌ Cu(NH₃)₄²⁺(aq)', 'Cu²⁺(aq) + 2OH⁻(aq) → Cu(OH)₂(s)'],
+  oppsummering: [
+    { funn: 'Standardløsningene ga 0,123, 0,240, 0,360, 0,478 og 0,592.', slutning: 'De ligger på en rett linje gjennom origo. Da kan vi gå andre veien også, fra en målt absorbans til en ukjent konsentrasjon.' },
+    { funn: 'Den ukjente prøven ga 0,333.', slutning: 'Det er 5,6 mmol/L på linja. Verdien ligger mellom to standarder, så vi trenger ikke stole på at linja er rett utenfor det vi har målt.' },
+  ],
+  svar: 'Den ukjente prøven inneholder 5 · 5,6 mmol/L = 28 mmol/L kobber, altså 0,028 mol/L. Vi trengte ikke kjenne ε, for standardene ble behandlet på samme måte.',
   sporsmal: [
     { q: 'Hvorfor tilsettes ammoniakk?', a: 'Komplekset Cu(NH₃)₄²⁺ absorberer fire–fem ganger så sterkt som kobberionet i vann. Da blir utslaget større og målingen sikrere, særlig for de svakeste løsningene.' },
     { q: `Hvor mye ammoniakk er det i forhold til kobber i 10 mM-kolben?`, a: `n(NH₃) = ${NH3_TEKST} mol/L · 0,010 L = 40 mmol, og n(Cu²⁺) = 0,0500 mol/L · 0,010 L = 0,50 mmol. Komplekset binder bare 4 · 0,50 = 2,0 mmol. Resten trengs for å holde likevekten langt mot høyre, så det ikke felles kobberhydroksid når vi fyller på vann.` },

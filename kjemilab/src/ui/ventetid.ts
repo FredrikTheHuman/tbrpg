@@ -69,6 +69,9 @@ export interface Visning { /** Lengden på streken, 0–1. */ andel: number; /**
 /** Over et halvt minutt rundes det til 10 sekunder, ellers til 5. */
 export const rund = (s: number) => (s > 100 ? Math.ceil(s / 60) * 60 : s > 30 ? Math.ceil(s / 10) * 10 : Math.ceil(s / 5) * 5);
 
+/** Lengre går ikke streken før det er målt nok til å vite noe om resten. */
+export const UVISST = 0.6;
+
 export class Nedtelling {
   /** Sekundene det telles ned fra, uavrundet. */ private D = 0; private t = 0; private p = 0; private vist = Infinity; private teller = false; private hoppet = false; private over = false; private bak = 0; private tom = 0;
   /** t: sekunder siden siden ble åpnet. rest: sekunder igjen etter anslaget. sikker: tallet kan vises. */
@@ -84,7 +87,7 @@ export class Nedtelling {
     }
     if (this.teller) this.vist = Math.min(this.vist, rund(this.D));
     // Så stor del av tida er gått. Streken går aldri tilbake; er den kommet for langt, siger den videre mens tida tar den igjen.
-    const igjen = Math.max(this.D, rest * 0.7); this.p = Math.min(0.985, Math.max(this.p + (0.985 - this.p) * 0.008 * dt, t / Math.max(0.1, t + igjen)));
+    const igjen = Math.max(this.D, rest * 0.7); const tak = this.teller ? 0.985 : UVISST; this.p = Math.min(tak, Math.max(this.p + (tak - this.p) * 0.008 * dt, t / Math.max(0.1, t + igjen)));
     const tilstand = !this.teller ? 'ukjent' : this.over || (this.hoppet && this.D < 5 && rest > this.D + 2) ? 'overtid' : this.D < 5 ? 'snart' : 'teller';
     return { andel: this.p, sekunder: tilstand === 'teller' ? this.vist : null, tilstand, forsinket: this.hoppet, rest: Math.max(1, igjen) };
   }

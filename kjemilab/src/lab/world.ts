@@ -582,6 +582,8 @@ const harGass = (m: Mixture) => { for (const k in m.state.gas) if (m.state.gas[k
 /** Staver og følere i samme glass fordeles rundt kanten; elektroder settes mot hverandre. */
 function spredning(o: LabObject, nr: number): number {
   if (utstyr(o.type).tags.includes('elektrode')) return nr * Math.PI + (nr > 1 ? Math.PI / 2 : 0) + (hengerFlat(o) ? PAA_SKRAA : 0);
+  // Følere med display på håndtaket står skrått til høyre foran eller bak, så tallene alltid vender mot den som ser
+  if (o.type === 'temperatursensor' || o.type === 'konduktivitetsmaler') return nr % 3 ? 0.55 : -0.5;
   return -0.5 + nr * 2.1;
 }
 

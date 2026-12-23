@@ -83,6 +83,14 @@ Hele setninger leses i tre lag, og `tolkKommando` i `ui/kommandotolk.ts` binder 
 
 `tapt` sammenligner svaret med omtalene. Mangler noe i svaret fra mønstrene, tar rammen over. Mangler det fortsatt, står det i beskjeden, eller så spør laben. Et ord skal aldri bli borte i det stille.
 `storeNok` ser til slutt etter at glasset rommer alt, og bytter til et større eller sier fra.
+**Regler for det som ikke forstås** (vedtatt 23. desember, etter ordprøve 2; prøv dem i `tests/setninger.test.ts`). Et ukjent ord skal aldri stoppe noe laben ellers forstår, og aldri gå tapt i stillhet:
+
+1. *Stoffet er sikkert, og resten er et løst tillegg.* Er stoff og mengde lest sikkert, og det ukjente er et ledd med «fra», «til», «på», «for», «over», «av typen», en person foran verbet («mamma tok», «hver gruppe henter») eller et formål («må til for at»), gjør laben det den forstår. Beskjeden sier hva som ble gjort, og hva den så bort fra: «La til 20 g kalk. «til plenen» har ingen betydning her.» Skill mellom et sted på benken, som må finnes, og et sted utenfor laben.
+2. *Laben er usikker på stoffet, mengden eller glasset.* Da gjøres ingenting, men svaret er et ferdig forslag med knapp: «Mente du 3 spatler mangandioksid?» Aldri bare «Fant ikke …» når et kjent stoff står i setningen.
+3. *Mengden kan stå hvor som helst:* foran, bak et komma, etter stoffet eller i neste ledd («finn natriumtiosulfat og løs 4 g», «eddik i glasset, en dl»). Et mål bak et komma hører til stoffet, ikke til størrelsen på glasset.
+4. *Samme stoff nevnt to ganger* i én setning («fiskeolje, altså tran», «sitronbrus, typ Sprite») er ett stoff. Den omtalen som har mengde, vinner. «Av hver» gjelder stoffene som er nevnt, ikke glassene på benken.
+5. *Bare et slag stoff* («syre», «noe basisk») gir et spørsmål med tre–fire vanlige valg.
+
 Et nytt verb, fyllord eller beholdernavn er én linje i `setningsord.ts`. Et nytt mønster i `kommandotolk.ts` trengs bare når grepet er nytt. Fasiten er `tests/setninger.test.ts` med setningene i `tests/data/setninger-*.json`.
 
 ## Uhell
@@ -94,6 +102,14 @@ Farlige forsøk skal gå galt slik de gjør i virkeligheten, og eleven skal få 
 - `lab/uhell-tekst.ts` forklarer: `forklarUhell(u)` gir overskrift, hva, hvorfor, klasserom og trygt, med tallene fra nettopp dette uhellet. En ny regel trenger en ny `arsak` der.
 
 Tegningen og lyden leser `World.uhell`, `state.knust`, `state.sprukket` og `state.veltet`, og avgjør ingenting selv. I journalen heter hendelsen `uhell:<arsak>`. «Rydd opp» er handlingen `rydd-opp`.
+
+På skjermen:
+
+- `render/scene/uhell.ts` følger med på `World.uhell` og lager ett `Forlop` (`render/scene/forlop.ts`) per uhell: baner, skyer, lys og lyder som passer til slaget og styrken. Alt i forløpet følger av `tau`, sekunder siden smellet, og et frø fra `uhell.id`. Et nytt slag trenger en gren der. Når `tau` har passert `slutt`, står alt stille, og bildet går i ro.
+- `render/effects/uhell.ts` tegner dråper, røyk, røykhaler, brennende biter og svimerker. Banene regnes på skjermkortet, så ett uhell er noen få tegnekall uansett størrelse. `render/vessel/skaar.ts` deler glasset i skår etter profilen.
+- `render/scene/film.ts` husker de siste sekundene bilde for bilde. Under sakte film ser scenen en kulisse av `World`, og den ekte verden står stille.
+- `ui/uhellkort.ts` viser forklaringen når `rolig(u)` er sann, og husker benken fra rett før handlingen, så den kan prøves på nytt.
+- Blinket er ett, aldri flere på rad: et nytt smell innen 0,8 s lyser svakt. Ber systemet om redusert bevegelse, rykker ikke kameraet, og blinket er dempet.
 
 **Styrken** er 0,361 · (E · trang)^0,365, der E er kJ frigjort på under 0,1 s og `trang` sier hvor mye glasset holder på trykket. Den er tilpasset at 0,6 kJ sprekker et begerglass (0,3), 4 kJ splintrer det (0,6) og 16 kJ rydder benken (1). De tre punktene er anslag.
 

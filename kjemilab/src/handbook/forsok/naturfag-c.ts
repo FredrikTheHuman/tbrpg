@@ -126,7 +126,7 @@ const LEDNINGSEVNE: Forsok = {
         ...klemPaa('karbon1', 'karbonstav', 'klemme', 'klemme'),
         { a: 'koble-fra', fra: 'karbon1' },
       ],
-      observer: 'Pæra lyser sterkt, og amperemeteret viser 300 mA. Kretsen virker, og karbon i form av grafitt leder strøm.',
+      observer: 'Pæra lyser sterkt, og amperemeteret viser 300 mA. Kretsen virker.',
       forvent: [{ hva: 'Pæra er uskadd', c: { t: 'tilstand', obj: 'pare', felt: 'rok', verdi: false } }],
     },
     {
@@ -137,7 +137,8 @@ const LEDNINGSEVNE: Forsok = {
         ...klemPaa('sink', 'sink'), { a: 'koble-fra', fra: 'sink' },
         ...klemPaa('jern', 'jern'), { a: 'koble-fra', fra: 'jern' },
       ],
-      observer: 'Pæra lyser like sterkt med alle tre, og strømmen er den samme. Alle metaller leder strøm.',
+      observer: 'Pæra lyser like sterkt med alle tre, og strømmen er den samme.',
+      slutning: 'Kobber, sink og jern leder så godt at det er pæra som bestemmer strømmen. Vi har prøvd bare tre metaller, men alle metaller har løse elektroner, så vi venter det samme av de andre.',
       forvent: [{ hva: 'Pæra er uskadd', c: { t: 'tilstand', obj: 'pare', felt: 'rok', verdi: false } }],
     },
     {
@@ -148,7 +149,8 @@ const LEDNINGSEVNE: Forsok = {
         { a: 'plasser', id: 'holder', i: 'fastsalt' },
         sett('bryter', 'pa', true), vent(4), les('multimeter', 'Strøm, tørt salt'),
       ],
-      observer: 'Pæra er mørk, og amperemeteret viser 0 mA. Fast salt leder ikke, enda det er bygd av ioner.',
+      observer: 'Pæra er mørk, og amperemeteret viser 0 mA.',
+      slutning: 'Tørt salt leder ikke, enda det er bygd av ioner. Det er altså ikke nok at partiklene har ladning, de må også kunne flytte seg.',
       ferdig: { t: 'plassert', obj: 'holder', i: 'fastsalt' },
       forvent: [
         { hva: 'Det går ikke strøm gjennom fast salt', c: viser('multimeter', 0, 0.1) },
@@ -165,7 +167,7 @@ const LEDNINGSEVNE: Forsok = {
         { a: 'plasser', id: 'holder', i: 'vann' },
         sett('bryter', 'pa', true), vent(5), les('multimeter', 'Strøm, destillert vann'),
       ],
-      observer: 'Pæra er mørk i begge. I springvann viser amperemeteret litt over 1 mA, for det er litt kalk og andre salter i vannet fra springen. I destillert vann er det nesten null.',
+      observer: 'Pæra er mørk i begge. I springvann viser amperemeteret litt over 1 mA. I destillert vann er det nesten null.',
       ferdig: { t: 'plassert', obj: 'holder', i: 'vann' },
       forvent: [
         { hva: 'Destillert vann leder nesten ikke', c: viser('multimeter', 0, 0.1) },
@@ -187,7 +189,8 @@ const LEDNINGSEVNE: Forsok = {
         { a: 'plasser', id: 'holder', i: 'vann' },
         sett('bryter', 'pa', true), vent(5), les('multimeter', 'Strøm, NaCl 1,0 mol/L'), sett('bryter', 'pa', false),
       ],
-      observer: 'Nå lyser pæra, og amperemeteret viser over 200 mA. Det bobler fra begge stavene, og det lukter svakt av klor. Ionene er sluppet fri og fører strømmen gjennom vannet.',
+      observer: 'Nå lyser pæra, og amperemeteret viser over 200 mA. Det bobler fra begge stavene, og det lukter svakt av klor.',
+      slutning: 'Verken saltet eller vannet ledet alene. Det nye må være at vannet har løst ionene fra hverandre, så de kan flytte seg og ta med ladningen.',
       ferdig: hendt('elektrode:Cl2/Cl-:oks', 'vann'),
       forvent: [
         { hva: 'Alt saltet er løst: 60 mmol natriumioner', c: og(mol('vann', 'aq:Na+', 0.0585, 0.0605), { t: 'mol', obj: 'vann', ref: 's:NaCl', op: '<', v: 1e-4 }) },
@@ -198,7 +201,8 @@ const LEDNINGSEVNE: Forsok = {
     {
       tekst: 'Skyll stavene. Prøv saltvann som er ti ganger tynnere, 0,10 mol/L. Se på både pæra og amperemeteret.',
       handlinger: [...SKYLL, ...provStrom('salt01', 'NaCl 0,10 mol/L')],
-      observer: 'Pæra er mørk, men amperemeteret viser rundt 110 mA. Løsningen leder altså, men strømmen er for liten til at glødetråden lyser.',
+      observer: 'Pæra er mørk, men amperemeteret viser rundt 110 mA.',
+      slutning: 'Løsningen leder, men strømmen er for liten til at glødetråden lyser. En mørk pære betyr altså ikke at stoffet ikke leder, så vi må se på måleren også.',
       ferdig: hendt('lukt:Cl2', 'salt01'),
       forvent: [{ hva: 'Det har gått strøm gjennom løsningen: Det lukter klor', c: hendt('lukt:Cl2', 'salt01') }],
     },
@@ -214,7 +218,8 @@ const LEDNINGSEVNE: Forsok = {
         ...SKYLL, { a: 'plasser', id: 'holder', i: 'sukker' },
         sett('bryter', 'pa', true), vent(5), les('multimeter', 'Strøm, sukkervann'),
       ],
-      observer: 'Mørk pære og nesten 0 mA, akkurat som i rent vann. Sukkeret er løst, men det er ikke blitt til ioner.',
+      observer: 'Mørk pære og nesten 0 mA, akkurat som i rent vann.',
+      slutning: 'Sukkeret er løst, men det er ikke blitt til ioner. Å løse seg i vann er altså ikke nok for å lede strøm.',
       ferdig: og({ t: 'plassert', obj: 'holder', i: 'sukker' }, { t: 'mol', obj: 'sukker', ref: 'aq:sakkarose', op: '>', v: 0.025 }),
       forvent: [
         { hva: 'Alt sukkeret er løst: 29 mmol', c: mol('sukker', 'aq:sakkarose', 0.0285, 0.0296) },
@@ -230,7 +235,8 @@ const LEDNINGSEVNE: Forsok = {
         { a: 'plasser', id: 'holder', i: 'eddiksyre' },
         sett('bryter', 'pa', true), vent(5), les('multimeter', 'Strøm, etansyre 0,10 mol/L'),
       ],
-      observer: 'Saltsyra får pæra til å lyse svakt, med omtrent 190 mA. I etansyra er den mørk, og strømmen er bare rundt 7 mA. Konsentrasjonen er den samme, men etansyra har mye færre ioner.',
+      observer: 'Saltsyra får pæra til å lyse svakt, med omtrent 190 mA. I etansyra er den mørk, og strømmen er bare rundt 7 mA.',
+      slutning: 'Det er like mye syre i hver liter, så forskjellen må være hvor mange av molekylene som er blitt til ioner. I etansyra er det bare noen få.',
       ferdig: { t: 'plassert', obj: 'holder', i: 'eddiksyre' },
       forvent: [
         { hva: 'Etansyra leder litt', c: viser('multimeter', 3, 15) },
@@ -266,6 +272,13 @@ const LEDNINGSEVNE: Forsok = {
     'HCl(g) + H₂O(l) → H₃O⁺(aq) + Cl⁻(aq)',
     'CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)',
   ],
+  oppsummering: [
+    { funn: 'Karbon, kobber, sink og jern ga sterkt lys.', slutning: 'De leder uten at det skjer noe med dem. Det passer med at det er løse elektroner som flytter seg, og ikke atomene selv.' },
+    { funn: 'Tørt salt ga 0 mA. Det samme saltet løst i vann ga over 200 mA.', slutning: 'Ionene må komme løs fra krystallen før de kan flytte seg. I vann er det altså de som fører strømmen.' },
+    { funn: 'Sukkervann og destillert vann ga nesten 0 mA, og springvann litt over 1 mA.', slutning: 'Uten ioner går det nesten ingen strøm. Vannet fra springen må ha litt i seg, og det kommer fra kalk og andre salter.' },
+    { funn: 'Saltsyre ledet mye bedre enn etansyre, enda konsentrasjonen var den samme.', slutning: 'Syrer lager ioner i vann, men ikke like mange. Bare rundt én av hundre etansyremolekyler er blitt til ioner.' },
+  ],
+  svar: 'Metaller leder fordi elektronene er løse, og salt og syre i vann fordi ionene er det. I tørt salt sitter ionene fast, og sukker har ingen ioner, så de leder ikke.',
   sporsmal: [
     { q: 'Hvorfor leder saltvann strøm når tørt salt ikke gjør det?', a: 'Det er ioner i begge, men i det faste saltet sitter de fast i gitteret. I vann kan de flytte seg. Smelter du saltet ved 801 °C, leder det også.' },
     { q: 'Hvilke partikler flytter seg i kobberet, og hvilke i saltvannet?', a: 'I kobberet er det elektroner. I saltvannet er det natriumioner og kloridioner, og de går hver sin vei.' },
@@ -394,6 +407,7 @@ const TERMISK_SPALTING: Forsok = {
         les('klokke', 'Tid til kalkvannet er hvitt'),
       ],
       observer: 'Etter mindre enn ett minutt bobler det i kalkvannet, og det blir hvitt som melk. Det dugger ved åpningen av røret. Pulveret er like hvitt som før, men det rører på seg fordi gassen strømmer ut.',
+      slutning: 'Det kommer både karbondioksid og vann ut av ett eneste stoff. Pulveret ser likt ut, men det kan ikke være natron lenger der gassen er gått ut.',
       ferdig: hendt('felling:CaCO3', 'kalk1'),
       forvent: [
         { hva: 'Kalkvannet er blitt hvitt av kalsiumkarbonat', c: hendt('felling:CaCO3', 'kalk1') },
@@ -408,7 +422,8 @@ const TERMISK_SPALTING: Forsok = {
         { a: 'vent', til: { t: 'mol', obj: 'ror1', ref: 's:NaHCO3', op: '<', v: 1e-5 }, maks: 400 }, { a: 'vent', s: 20, fart: 4 },
         les('klokke', 'Tid til boblingen stopper'), ...AVSLUTT,
       ],
-      observer: 'Boblingen avtar og stopper. Alt natronet er blitt til soda. Kalkvannet er litt mindre hvitt enn det var på det meste, for overskudd av karbondioksid løser opp noe av bunnfallet igjen.',
+      observer: 'Boblingen avtar og stopper. Kalkvannet er litt mindre hvitt enn det var på det meste.',
+      slutning: 'Det kommer ikke mer gass, så alt natronet er trolig spaltet. Kalkvannet ble mindre hvitt fordi mye karbondioksid løser opp noe av kalken igjen.',
       ferdig: og({ t: 'mol', obj: 'ror1', ref: 's:Na2CO3', op: '>', v: 0.0112 }, { t: 'tilstand', obj: 'brenner', felt: 'tent', verdi: false }),
       forvent: [
         { hva: 'Så å si alt natronet er spaltet', c: { t: 'mol', obj: 'ror1', ref: 's:NaHCO3', op: '<', v: 6e-4 } },
@@ -424,6 +439,7 @@ const TERMISK_SPALTING: Forsok = {
         VED_VEKTA, { a: 'løsne', id: 'propp', til: [0.2, 0.14] }, ...veiRor('ror1', 'Rør 1 etter oppvarming'),
       ],
       observer: 'Innholdet veier nå bare rundt 1,3 g. Mer enn en tredel av massen er borte, enda pulveret ser helt likt ut.',
+      slutning: 'Gassene veide det som mangler: 18,93 g − 18,20 g = 0,73 g. Det hvite pulveret som er igjen, er et annet stoff enn natron, nemlig soda.',
       ferdig: og({ t: 'plassert', obj: 'ror1', i: 'holder' }, { t: 'mol', obj: 'ror1', ref: 's:Na2CO3', op: '>', v: 0.0112 }),
       forvent: [
         { hva: 'Røret er kaldt', c: temp('ror1', 18, 26) },
@@ -457,6 +473,7 @@ const TERMISK_SPALTING: Forsok = {
         les('klokke', 'Tid til alt er svart'), ...AVSLUTT,
       ],
       observer: 'Pulveret mørkner nederst, og det svarte brer seg oppover til alt er svart. Kalkvannet blir hvitt også denne gangen, og det dugger i røret.',
+      slutning: 'Kobberkarbonat gir de samme to gassene som natron. Her ser vi reaksjonen på pulveret også, for det svarte er et nytt stoff: kobberoksid.',
       ferdig: og({ t: 'mol', obj: 'ror2', ref: 's:CuO', op: '>', v: 0.0075 }, { t: 'tilstand', obj: 'brenner', felt: 'tent', verdi: false }),
       forvent: [
         { hva: 'Minst 95 % er blitt til kobberoksid', c: mol('ror2', 's:CuO', 0.0086, 0.0091) },
@@ -472,6 +489,7 @@ const TERMISK_SPALTING: Forsok = {
         { a: 'kamera', mot: ['ror1', 'ror2', 'vekt'], avstand: 0.9, vinkel: [2, 14] },
       ],
       observer: 'Det svarte pulveret veier omtrent 0,72 g. Litt over en firedel av massen er borte.',
+      slutning: 'Kobberkarbonatet mistet 28 % av massen, og natronet 37 %. Hvor mye som blir gass, er altså bestemt av hvilket stoff vi spalter.',
       ferdig: og({ t: 'plassert', obj: 'ror2', i: 'holder' }, { t: 'fast', obj: 'ror2', sub: 'CuO', minG: 0.6 }),
       forvent: [
         { hva: 'Røret er kaldt', c: temp('ror2', 18, 26) },
@@ -491,6 +509,12 @@ const TERMISK_SPALTING: Forsok = {
     'Cu₂(OH)₂CO₃(s) → 2CuO(s) + H₂O(g) + CO₂(g)',
     'Ca(OH)₂(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)',
   ],
+  oppsummering: [
+    { funn: 'Begge pulverne ga dugg i røret og gjorde kalkvannet hvitt.', slutning: 'Vi tilsatte ingenting, bare varme. Vannet og karbondioksidet må altså ha vært bundet i pulveret fra starten.' },
+    { funn: 'Natronet så ut som før, men veide 0,73 g mindre.', slutning: 'Øyet er ikke nok til å si om det har skjedd en reaksjon. Vekta og kalkvannet avslørte den.' },
+    { funn: '1,00 g kobberkarbonat ble til 0,72 g svart pulver.', slutning: 'Etter reaksjonsligningen skal gassene veie 0,28 g, og det er akkurat det som mangler. Massen er altså ikke borte, men ute i lufta.' },
+  ],
+  svar: 'Når natron og kobberkarbonat blir varme nok, deler de seg i et fast stoff, vanndamp og karbondioksid. Innholdet i røret blir lettere fordi gassene går ut.',
   sporsmal: [
     { q: 'Pulveret i rør 1 var hvitt hele tiden. Hvordan vet du at det har skjedd en reaksjon?', a: 'Gassen gjorde kalkvannet hvitt, det kom dugg i røret, og innholdet ble lettere. Rørte du ut restene i vann, ville løsningen dessuten vært mye mer basisk enn natronløsning.' },
     { q: 'Bryter forsøket loven om at massen er bevart?', a: 'Nei. Gassene veier akkurat så mye som mangler. Hadde vi samlet dem i en lukket beholder, ville vekta vist det samme før og etter.' },
@@ -612,7 +636,8 @@ const AMMONIAKK: Forsok = {
         { a: 'kamera', mot: ['morter', 'ror'], avstand: 0.7, vinkel: [2, 14] },
         { a: 'hell', fra: 'morter', til: 'ror' }, vent(2),
       ],
-      observer: 'Du kjenner en stikkende lukt av ammoniakk allerede nå. Reaksjonen har begynt der kornene berører hverandre.',
+      observer: 'Du kjenner en stikkende lukt allerede nå.',
+      slutning: 'Hver for seg luktet pulverne nesten ingenting. Lukta må altså komme av et nytt stoff, så reaksjonen er i gang der kornene ligger inntil hverandre.',
       ferdig: og({ t: 'fast', obj: 'ror', sub: 'NH4Cl', minG: 1.5 }, { t: 'fast', obj: 'ror', sub: 'Ca(OH)2', minG: 1.2 }),
       forvent: [{ hva: 'Så å si alt pulveret er i røret', c: og({ t: 'fast', obj: 'ror', sub: 'NH4Cl', minG: 1.9 }, { t: 'fast', obj: 'ror', sub: 'Ca(OH)2', minG: 1.9 }) }],
     },
@@ -626,7 +651,8 @@ const AMMONIAKK: Forsok = {
         { a: 'test', verktoy: 'lakmus', i: 'ror', hvor: 'munning' }, vent(1.5),
         { a: 'test', verktoy: 'papir1', i: 'ror', hvor: 'munning' }, vent(1.5),
       ],
-      observer: 'Lakmuspapiret blir blått, og universalpapiret blir mørkt blått, omtrent pH 11. Gassen er en base. Det dugger ved åpningen, for reaksjonen lager også vanndamp.',
+      observer: 'Lakmuspapiret blir blått, og universalpapiret blir mørkt blått, omtrent pH 11. Det dugger ved åpningen.',
+      slutning: 'Gassen er en base, og nesten ingen andre gasser enn ammoniakk er det. Duggen viser at reaksjonen lager vanndamp også.',
       ferdig: hendt('test-lakmus-blå', 'ror'),
       forvent: [
         { hva: 'Det røde lakmuspapiret ble blått', c: hendt('test-lakmus-blå', 'ror') },
@@ -643,7 +669,8 @@ const AMMONIAKK: Forsok = {
         { a: 'koble', fra: 'propp1', til: 'syrekolbe', med: 'slange' }, { a: 'plasser', id: 'propp1', i: 'ror' },
         { a: 'vent', til: hendt('NH3-HCl', 'syrekolbe'), fart: 1, maks: 30 }, vent(8),
       ],
-      observer: 'Kolben fylles av tett, hvit røyk. Etter en stund legger den seg som et tynt, hvitt belegg på glasset. Det er ammoniumklorid, det samme stoffet som du begynte med.',
+      observer: 'Kolben fylles av tett, hvit røyk. Etter en stund legger den seg som et tynt, hvitt belegg på glasset.',
+      slutning: 'To usynlige gasser er blitt til et fast stoff. Det er ammoniumklorid, det samme vi startet med, så ammoniakken er bundet i saltet igjen.',
       ferdig: hendt('NH3-HCl', 'syrekolbe'),
       forvent: [{ hva: 'Ammoniakk og hydrogenklorid er blitt til ammoniumklorid', c: hendt('NH3-HCl', 'syrekolbe') }],
     },
@@ -676,6 +703,7 @@ const AMMONIAKK: Forsok = {
         { a: 'vent', s: 60, fart: 4 },
       ],
       observer: 'Vannet kryper opp gjennom slangen av seg selv og strømmer inn i kolben. Der blir det rødfiolett, mens vannet i begerglasset fortsatt er fargeløst. Etter omtrent ett minutt går innsugingen mye saktere.',
+      slutning: 'Gassen løser seg i vannet, og trykket i kolben faller. Da presser lufta utenfor inn mer vann, og fargen viser at det er en base som har løst seg.',
       ferdig: { t: 'volum', obj: 'rundkolbe', op: '>', mL: 40 },
       forvent: [
         { hva: 'Det er sugd inn 60–110 mL vann', c: og({ t: 'volum', obj: 'rundkolbe', op: '>', mL: 60 }, { t: 'volum', obj: 'rundkolbe', op: '<', mL: 112 }) },
@@ -691,7 +719,8 @@ const AMMONIAKK: Forsok = {
         { a: 'løsne', id: 'propp2', til: [0.5, 0.18] },
         { a: 'test', verktoy: 'papir2', i: 'rundkolbe', hvor: 'væske' }, vent(2),
       ],
-      observer: 'Papiret viser pH 11. Ammoniakk er en svak base: Selv om det er mye av den i vannet, er det bare en liten del som har laget hydroksidioner.',
+      observer: 'Papiret viser pH 11.',
+      slutning: 'Hadde all ammoniakken laget OH⁻, ville pH vært over 12. Bare en liten del har altså gjort det, og derfor kaller vi ammoniakk en svak base.',
       ferdig: hendt('test-indikatorpapir', 'rundkolbe'),
       forvent: [
         { hva: 'pH i kolben er 10,8–11,4', c: pH('rundkolbe', 10.8, 11.4) },
@@ -710,6 +739,12 @@ const AMMONIAKK: Forsok = {
     'NH₃(aq) + H₂O(l) ⇌ NH₄⁺(aq) + OH⁻(aq)',
     'NH₃(g) + HCl(g) → NH₄Cl(s)',
   ],
+  oppsummering: [
+    { funn: 'Gassen gjorde fuktig, rødt lakmuspapir blått.', slutning: 'Ammoniakk tar imot H⁺ fra vannet på papiret, og da blir det OH⁻ igjen. Det er dette som gjør gassen til en base.' },
+    { funn: 'Over konsentrert saltsyre ble gassen til hvit røyk.', slutning: 'Her tok ammoniakken imot H⁺ rett fra hydrogenkloridet. En syre og en base kan altså reagere uten å være løst i vann.' },
+    { funn: 'Vannet strømmet av seg selv inn og fylte nesten en firedel av kolben.', slutning: 'Mye ammoniakk får plass i lite vann. Det stoppet fordi resten av gassen var luft, og den løser seg nesten ikke.' },
+  ],
+  svar: 'Ammoniumklorid og kalsiumhydroksid gir ammoniakk når vi varmer dem. Gassen er en base, blir til et hvitt salt med hydrogenklorid og løser seg svært godt i vann.',
   sporsmal: [
     { q: 'Hvorfor må lakmuspapiret være fuktig?', a: 'Lakmus skifter farge på grunn av hydroksidioner. Ammoniakkgass inneholder ingen ioner. De dannes først når gassen løser seg i vannet på papiret.' },
     { q: 'Hva er den hvite røyken?', a: 'Små korn av fast ammoniumklorid, NH₄Cl. Protonet er flyttet fra HCl til NH₃, og ionene som blir til, setter seg sammen til et salt.' },
@@ -1647,6 +1682,7 @@ const TETTHET: Forsok = {
       tips: 'Metallet må ligge helt under vann. Sitter det luftbobler på det, banker du lett på glasset.',
       handlinger: veiOgSenk(METALLER[0]),
       observer: 'Aluminiumet veier 27,0 g. Vannet stiger fra 50 til 60 mL, så volumet er 10 cm³. Tettheten blir 27,0 g / 10 cm³ = 2,7 g/cm³.',
+      slutning: 'Én kubikkcentimeter aluminium veier altså 2,7 g. Det stemmer med tabellen, så vi kan stole på målemetoden når vi går videre.',
       ferdig: senket('Al', 26),
       forvent: [{ hva: 'Vekta er tilbake på null, og vannet står på 60 mL', c: og(viser('vekt', -0.05, 0.05), viser('sylAl', 59.5, 60.5)) }],
     },
@@ -1655,6 +1691,7 @@ const TETTHET: Forsok = {
       tips: 'Volumet er forskjellen mellom de to avlesningene, ikke det sylinderen viser til slutt.',
       handlinger: veiOgSenk(METALLER[1]),
       observer: 'Jernet veier 78,7 g, og også her stiger vannet til 60 mL. Tettheten blir 78,7 g / 10 cm³ = 7,9 g/cm³. Jernet tar like mye plass som aluminiumet, men veier nesten tre ganger så mye.',
+      slutning: 'Volumet er det samme, så forskjellen må ligge i selve stoffet. Da kan tettheten skille to grå metaller som likner på hverandre.',
       ferdig: senket('Fe', 78),
       forvent: [{ hva: 'Vannet står på 60 mL', c: viser('sylFe', 59.5, 60.5) }],
     },
@@ -1673,6 +1710,7 @@ const TETTHET: Forsok = {
         ...veiOgSenk(METALLER[3]), { a: 'kamera', mot: ['sylAl', 'sylZn'], avstand: 0.5, vinkel: [0, 3] }, vent(2),
       ],
       observer: 'Magneten trekker ikke på metallet. Det veier 85,6 g, og vannet stiger til 62 mL.',
+      slutning: 'Tettheten er 85,6 g / 12 cm³ = 7,1 g/cm³. Det ligger nærmest sink, og jern er utelukket fordi magneten ikke virker.',
       ferdig: senket('Zn', 85),
       forvent: [
         { hva: 'Metallet er ikke magnetisk', c: hendt('test-umagnetisk') },
@@ -1687,6 +1725,12 @@ const TETTHET: Forsok = {
     'Det er to grunner til forskjellen. Et kobberatom veier mer enn dobbelt så mye som et aluminiumatom, og atomene i kobber ligger tettere sammen.',
   ],
   ligninger: ['ρ = m / V', 'V = V(etter) − V(før)'],
+  oppsummering: [
+    { funn: '10 cm³ av aluminium, jern og kobber veide 27,0 g, 78,7 g og 89,6 g.', slutning: 'Hvert metall har sin egen tetthet: 2,7, 7,9 og 9,0 g/cm³. Derfor kan vi bruke den som kjennetegn.' },
+    { funn: 'Det ukjente metallet så ut som aluminium, men 12 cm³ veide 85,6 g.', slutning: 'Aluminium ville bare ha veid 32 g. Vekt og volum sammen sier mer enn fargen.' },
+    { funn: 'Vannet steg med 12 mL, og vi kan lese av omtrent en halv milliliter feil.', slutning: 'Tettheten ligger da mellom 6,8 og 7,4 g/cm³. Sink passer best, men tinn med 7,3 kan vi ikke helt utelukke.' },
+  ],
+  svar: 'Aluminium har tettheten 2,7 g/cm³, jern 7,9 og kobber 9,0. Det ukjente metallet har 7,1 g/cm³ og er ikke magnetisk, så det er trolig sink.',
   sporsmal: [
     { q: 'Det ukjente metallet veier mer enn jernet og mindre enn kobberet. Hvorfor kan du ikke finne ut hva det er fra massen alene?', a: 'Massen avhenger også av hvor stor biten er. Sink er lettere enn jern per kubikkcentimeter, men det er mer av den. Du må dele på volumet for å kunne sammenlikne.' },
     { q: 'Du sager en kobberstang i to like deler. Hva skjer med massen, volumet og tettheten til hver del?', a: 'Massen og volumet blir halvparten. Tettheten er den samme.' },
