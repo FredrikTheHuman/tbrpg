@@ -1,6 +1,8 @@
 /** Regresjonstester for funnene i blindprøve 2: hverdagskjemi, naturfagsforsøk og kjemi 1 og 2. Hver gruppe feilet før rettelsen, og søsken av samme grunn er med. */
 import { describe, expect, it } from 'vitest';
 import { kar, Kar } from './virkelig-hjelp.ts';
+import { lagLab, type Lab } from './lab-hjelp.ts';
+import type { Action } from '../src/lab/types.ts';
 
 const tekster = (k: Kar) => k.ev.map((e) => e.tekst).join(' ');
 const alt = (k: Kar) => k.ev.map((e) => `${e.navn ?? ''} ${e.tekst} ${e.forklaring ?? ''}`).join(' ');
@@ -141,9 +143,58 @@ describe('brann og gjæring', () => {
     const e = k.ev.find((q) => q.id.startsWith('gjaering-') && q.tekst.includes('boble'));
     expect(e).toBeDefined(); expect(e!.t).toBeGreaterThan(60);
   });
+  it('tonic lyser blått i UV-lys, men ikke i dagslys', () => {
+    const uv = kar('2 dl tonic').ga(20, { lys: 1 });
+    expect(harId(uv, 'fluorescens:kininH+')).toBe(true);
+    const dag = kar('2 dl tonic').ga(20);
+    expect(dag.ev.some((e) => e.id.startsWith('fluorescens:'))).toBe(false);
+  });
   it('paracetamol av 4-aminofenol og etansyreanhydrid gir hvite krystaller', () => {
     const k = kar('2,2 g 4-aminofenol', '10 mL vann', '3 mL etansyreanhydrid').bad(80, 300, {}, 0.5).bad(5, 300, {}, 0.5);
     expect(k.g('paracetamol')).toBeGreaterThan(2.5); // 2,2 g 4-aminofenol gir høyst 3,0 g
     expect(harId(k, 'paracetamol')).toBe(true);
+  });
+});
+
+const el = (l: Lab, id: string, type: string, i: string) => { l.ta(type, id); l.gjor({ a: 'plasser', id, i }); };
+const led = (l: Lab, a: string, b: string) => { const [f, kf] = a.split('.'), [t, kt] = b.split('.'); l.gjor({ a: 'koble', fra: f, til: t, med: 'ledning', kontaktFra: kf, kontaktTil: kt } as Action); };
+
+describe('laben', () => {
+  it('en karbonstav er ikke noe metall, og elektronene kommer fra stoffet i løsningen', () => {
+    const l = lagLab();
+    l.ta('begerglass', 'z', -0.1, 0, [{ sub: 'ZnSO4', M: 0.5, mL: 150 }], { storrelse: '250' });
+    l.ta('begerglass', 'k', 0.1, 0, [{ sub: 'KMnO4', M: 0.05, mL: 100 }, { sub: 'MnSO4_H2O', M: 0.05, mL: 20 }, { sub: 'H2SO4', M: 1, mL: 30 }], { storrelse: '250' });
+    el(l, 'ez', 'sinkplate', 'z'); el(l, 'ek', 'karbonstav', 'k');
+    l.gjor({ a: 'koble', fra: 'z', til: 'k', med: 'saltbro' });
+    l.ta('motstand', 'r', 0.5, 0, undefined, { storrelse: '100' });
+    led(l, 'ez.klemme', 'r.a'); led(l, 'ek.klemme', 'r.b');
+    l.w.step(2); for (let i = 0; i < 30; i++) l.w.step(2);
+    const tekst = l.w.journal.linjer.map((q) => q.tekst).join(' ');
+    expect(tekst).toContain('karbonstaven');
+    expect(tekst).not.toMatch(/Metallet avgir elektroner|på samme metall|ved metallet/);
+  });
+  it('kobber og aluminium i saltvann gir spenning, men ingen melding om at metallet løses opp', () => {
+    const l = lagLab();
+    l.ta('begerglass', 'b', 0, 0, [{ sub: 'NaCl', M: 0.5, mL: 200 }], { storrelse: '250' });
+    el(l, 'cu', 'kobberplate', 'b');
+    l.ta('elektrode', 'al', undefined, undefined, undefined, { storrelse: 'plate', state: { sub: 'Al' } });
+    l.gjor({ a: 'plasser', id: 'al', i: 'b' });
+    l.ta('multimeter', 'v', 0.6);
+    led(l, 'cu.klemme', 'v.pluss'); led(l, 'al.klemme', 'v.minus');
+    for (let i = 0; i < 60; i++) l.w.step(2);
+    expect(l.w.reading('v')!.verdi!).toBeGreaterThan(0.3);
+    expect(Math.abs(l.w.objects.get('cu')!.state.I as number)).toBeLessThan(1e-5);
+    expect(l.w.journal.linjer.map((q) => q.tekst).join(' ')).not.toMatch(/løses opp|avsettes/);
+  });
+  it('titrering til en pH på måleren logges som nådd pH, ikke som omslag', () => {
+    const l = lagLab();
+    l.ta('stativ', 's', 0); l.ta('byretteklemme', 'k', 0.3); l.gjor({ a: 'plasser', id: 'k', i: 's' });
+    l.ta('byrette', 'by', 0.4, 0, [{ sub: 'NaOH', M: 0.5, mL: 50 }]); l.gjor({ a: 'plasser', id: 'by', i: 'k' });
+    l.ta('begerglass', 'e', -0.4, 0, [{ sub: 'H3PO4', M: 0.1, mL: 50 }], { storrelse: '250' });
+    l.gjor({ a: 'plasser', id: 'e', i: 'by' });
+    l.spill({ a: 'titrer', byrette: 'by', til: { t: 'pH', obj: 'e', op: '>', v: 4.6 } }, 900);
+    const linje = l.w.journal.linjer.filter((q) => q.type === 'måling').at(-1)!;
+    expect(linje.tekst).toMatch(/^pH 4,60 nådd etter/);
+    expect(l.w.journal.linjer.some((q) => /Omslag/.test(q.tekst))).toBe(false);
   });
 });

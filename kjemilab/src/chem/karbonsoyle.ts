@@ -17,5 +17,7 @@ export function blasOpp(m: Mixture, gassMLs: number, h: number): void {
   const driv = klem(gassMLs / (8 * gC)) * klem((m.state.T - 363) / 12);
   if (maks > naa && driv > 0) mem.kullpust = naa + (maks - naa) * (1 - Math.exp((-driv * h) / 7));
 }
+/** Når sukker forkuller i syre, svever de fineste karbonkornene i væska og gjør den svart: samlet overflate, cm² (anslag: 3 % av karbonet, 2 µm store korn). */
+export const karbonstov = (m: Mixture): number => (m.state.mem.kullsukker ? 0.03 * m.mol('s:C') * 12.011 * 15000 : 0);
 /** mL romvolum per gram når karbonet er blåst opp, ellers undefined. */
 export const oppblast = (m: Mixture, sub: string): number | undefined => (sub === 'C' && (m.state.mem.kullpust ?? 0) > 1.5 ? m.state.mem.kullpust : undefined);

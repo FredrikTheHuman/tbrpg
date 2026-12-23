@@ -6,7 +6,7 @@ import { stoffFarge } from './tekst.ts';
 import { spredeflate } from './synlig.ts';
 import { psatVann, Rbar, M_LUFT } from './gases.ts';
 import { fargefelt } from './korrosjon.ts';
-import { oppblast } from './karbonsoyle.ts';
+import { karbonstov, oppblast } from './karbonsoyle.ts';
 import { romvolum, tettestVaeske, tettFast, tungDott } from './nivaa.ts';
 import { skumfarge } from './skum.ts';
 
@@ -71,8 +71,7 @@ export function spredning(m: Mixture): { turb: number; farge: RGB } {
     const vokst = l.form === 'bunnfall' && (i.s.flate?.bunnfall ?? 0) > 5e4 ? 1 - Math.exp(-(((l.mol / V) * 1e6 / 0.5) ** 2)) : 1;
     legg(c, (vokst * spredeflate(c, A) * l.susp) / V);
   }
-  // Når sukker forkuller i syre, svever de fineste karbonkornene i væska og gjør den svart (anslag: 3 % av karbonet, 2 µm store korn).
-  if (s.mem.kullsukker) legg([0.012, 0.012, 0.012], (0.03 * m.mol('s:C') * 12.011 * 15000) / V);
+  const stov = karbonstov(m); if (stov > 0) legg([0.012, 0.012, 0.012], stov / V);
   const Vp = m.Vp * 1000;
   if (Vp > 1e-6) for (const k in s.aq) {
     const q = m.db.comp.get(k)?.kolloid;

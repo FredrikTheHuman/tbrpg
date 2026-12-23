@@ -129,7 +129,7 @@ export class Kareffekter {
 
     // Skum
     if (v.skum.mL > 0.25 && !this.skum) this.skum = this.inne(new Skum(p.inner, p.outer, { maksUte: c.enkel ? 500 : 900 }));
-    if (this.skum) { const s = this.skum; s.object.visible = v.skum.mL > 0.05 || s.p.mL > 0.05; if (s.object.visible) s.update(dt, { mL: v.skum.mL, bunn: Math.max(y, p.inner[0][1] * 0.01), farge: v.skum.farge, celle: v.skum.mL > 150 ? 0.8 : 1.6 }); }
+    if (this.skum) { const s = this.skum; s.object.visible = v.skum.mL > 0.05 || s.p.mL > 0.05; if (s.object.visible) s.update(dt, { mL: v.skum.mL, bunn: Math.max(y, p.inner[0][1] * 0.01), farge: v.skum.mL > 0 ? v.skum.farge : s.p.farge /* det siste av skummet beholder fargen */, celle: v.skum.mL > 150 ? 0.8 : 1.6 }); }
 
     // Glitrende krystaller som daler
     const sv = vaat ? v.faste.find((f) => f.hvor === 'svevende' && f.form === 'krystaller') : undefined, m = sv ? klem(sv.gram * 8) : 0;

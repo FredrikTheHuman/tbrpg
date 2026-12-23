@@ -31,7 +31,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Nivå** kjemi2 · **Tema** Redoks · **Mål** KM6214, KM6212, KM6221, KM6233 (K1), KM6236 (K1) · **Tid** 60 min · **Vanskegrad** 3
 **Hensikt.** Bestemme hvor mye oksygen som er løst i luftet og i kokt vann, ved å titrere jod med tiosulfat.
 **Teori.** Oksygen kan ikke titreres direkte. I basisk løsning oksiderer det hvitt mangan(II)hydroksid til brun brunstein, og oksygenet er da «festet» i et fast stoff. Når løsningen gjøres sur, oksiderer brunsteinen jodid til jod. Jodet titreres med tiosulfat. Hvert O₂-molekyl tar opp fire elektroner, så 1 mol O₂ svarer til 4 mol tiosulfat. Løseligheten av oksygen avtar når temperaturen stiger. I ferskvann ved 1 atm er metningen 14,62 mg/L ved 0 °C, 11,29 ved 10 °C, 9,09 ved 20 °C og 8,26 ved 25 °C [USGS].
-**Utstyr.** `reagensflaske` 100 ×2 (med kork, rommer 147 mL); `petriskal` ×2; `erlenmeyerkolbe` 250 ×3; `varmeplate`; `glasskar`; `malesylinder` 100; `pipette` 10; `byrette`; `stativ`; `temperatursensor`; `drapeteller`
+**Utstyr.** `reagensflaske` 100 ×2 (med kork, rommer 147 mL); `petriskal` ×2; `erlenmeyerkolbe` 250 ×3; `varmeplate`; `glasskar`; `malesylinder` 100; `pipette` 10; `byrette`; `stativ`; `temperatursensor`; `byretteklemme`; `trakt`; `begerglass` ×3
 **Kjemikalier.**
 - `H2O` romtemperert og luftet, 170 mL; og 180 mL som kokes
 - `MnSO4_H2O` 2,0 M, 1,0 mL per flaske
@@ -65,7 +65,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Nivå** kjemi2 · **Tema** Redoks · **Mål** KM6214, KM6221, KM6233 (K1) · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Bestemme konsentrasjonen av hydrogenperoksid i en 3 % løsning ved titrering med kaliumpermanganat.
 **Teori.** Hydrogenperoksid er både oksidasjons- og reduksjonsmiddel. Mot permanganat i sur løsning er det reduksjonsmiddelet: oksygen går fra oksidasjonstall −I til 0. Permanganat er sin egen indikator. Så lenge det finnes H₂O₂, avfarges hver dråpe til nesten fargeløst Mn²⁺, og den første varige rosafargen viser endepunktet. En 3 % løsning er ca. 0,88 M og må fortynnes før titrering.
-**Utstyr.** `pipette` 10, 25; `malekolbe` 250; `erlenmeyerkolbe` 250 ×3; `byrette`; `stativ`; `trakt`; `malesylinder` 25; `begerglass` 100 ×2; hvitt papir under kolben
+**Utstyr.** `pipette` 10, 25; `malekolbe` 250; `erlenmeyerkolbe` 250 ×3; `byrette`; `stativ`; `trakt`; `malesylinder` 25; `begerglass` 100 ×2; `propp`; `byretteklemme`; `reagensflaske` ×3; `sproyteflaske`; `ark` (hvitt, under kolben)
 **Kjemikalier.**
 - `H2O2` 3 % (0,88 M), 10,00 mL
 - `KMnO4` 0,0200 M, i byrette (ca. 60 mL til tre titreringer)
@@ -90,11 +90,11 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 - *Mangler (ønskelig):* autokatalysen. Motoren avfarger første dråpe like fort som den tjuende. Fartsuttrykket kan være summen av et lite ledd uten Mn²⁺ og et stort ledd proporsjonalt med [Mn²⁺]. Jeg fant ingen kilde med tall for peroksid, så leddene må være anslag. Teksten i steg 4 skal bare love et langsomt omslag hvis dette er på plass.
 **Kilde.** [SACHSEN-PEROKSID] (0,02 M KMnO₄, svovelsur løsning), [LUX-MANGAN] (2 M H₂SO₄, varig rosa), [EGEN]
 
-### E23 · `konsentrasjonscelle-nernst` · Konsentrasjonscelle og Nernsts ligning
+### E23 · `konsentrasjonscelle-nernst` · Konsentrasjonscelle og Nernsts likning
 **Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6239, KM6215, KM6221 · **Tid** 60 min · **Vanskegrad** 3
 **Hensikt.** Undersøke hvordan spenningen i en kobbercelle avhenger av konsentrasjonen, og bruke grafen til å finne en ukjent konsentrasjon.
 **Teori.** To like elektroder i løsninger med ulik konsentrasjon gir spenning, selv om standardspenningen er null. Den tynne løsningen er anoden: der løses kobber opp. I den konsentrerte løsningen felles kobber ut. Reaksjonen går til konsentrasjonene er like, og det er økningen i entropi som driver den. Nernsts ligning gir E = (2,303 RT/zF) · log(c_kons/c_tynn). For z = 2 er faktoren 29,6 mV ved 25 °C og 29,1 mV ved 20 °C. Ligningen gjelder egentlig aktiviteter. Når alle løsningene har samme, høye konsentrasjon av KNO₃, blir aktivitetskoeffisientene like og faller bort.
-**Utstyr.** `begerglass` 50 ×6, og ett til skylling; `malekolbe` 100 ×4; `pipette` 10; `elektrode` (Cu) ×2; `saltbro` (KNO₃); `multimeter`; `ledning` ×2; `vekt`; `temperatursensor`; smergelpapir (bare i skolelaben)
+**Utstyr.** `begerglass` 50 ×6, og ett til skylling; `malekolbe` 100 ×4; `pipette` 10; `elektrode` (Cu) ×2; `saltbro` (KNO₃); `multimeter`; `vekt`; `temperatursensor`; `glasstav`; `propp`; `sproyteflaske`; `reagensflaske`. Dessuten fint sandpapir og ledninger
 **Kjemikalier.**
 - `Cu(NO3)2_3H2O` fast, 2,42 g
 - `KNO3` 1,0 M, 500 mL (50,6 g) som bakgrunn i alle løsningene
@@ -119,11 +119,11 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Endret.** Rekkefølgen er snudd til tynneste løsning først. Utkastet sa «den tynneste sist», men da følger rester av den sterke løsningen med på elektroden: 0,1 mL A i 35 mL D gjør D nesten fire ganger så sterk og gir 17 mV feil.
 **Kilde.** [ROSTOCK] (forsøk 40 og 41, måledata), [SACHSEN-KONS] (kobbernitrat i KNO₃, fortynning), [TSINGHUA]
 
-### E24 · `brenselcelle` · Brenselcelle: fra elektrolyse til strøm
-**Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6216, KM6215 · **Tid** 60 min · **Vanskegrad** 2
+### E24 · `brenselcelle` · Brenselcelle: vann blir til strøm igjen
+**Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6216, KM6215 · **Tid** 75 min · **Vanskegrad** 2
 **Hensikt.** Lage hydrogen og oksygen ved elektrolyse, bruke gassene i en brenselcelle, og finne hvor mye av energien vi får tilbake.
 **Teori.** Elektrolyse av vann krever energi. I ei brenselcelle går reaksjonen motsatt vei: hydrogen oksideres ved anoden og oksygen reduseres ved katoden. Standardspenningen er 1,23 V ved 25 °C, men tomgangsspenningen er lavere fordi oksygenreduksjonen er treg. Platina er katalysator for begge reaksjonene. Når vi tar ut strøm, faller spenningen: først på grunn av aktivering, så motstanden i løsningen, og til slutt fordi gassen ikke rekker fram til elektroden.
-**Utstyr.** `begerglass` 600; `elektrode` (Pt) ×2; `malesylinder` 10 ×2; `stromforsyning`; `multimeter` ×2; `ledning` ×6; `motstand` 10k, 1k, 470, 220, 100, 47; `stoppeklokke`
+**Utstyr.** `begerglass` 600; `elektrode` (Pt) ×2; `malesylinder` 10 ×2; `stromforsyning`; `multimeter` ×2; `motstand` 10k, 1k, 470, 220, 100, 47; `stoppeklokke`; `reagensflaske`. Dessuten ledninger
 **Kjemikalier.**
 - `H2SO4` 1,0 M, 450 mL
 **Framgangsmåte → observasjon.**
@@ -155,7 +155,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6211, KM6221 · **Tid** 60 min · **Vanskegrad** 2 · **Merke** lærerdemonstrasjon; «bare i simulatoren» for elever
 **Hensikt.** Lade opp ei celle av to blyplater, bruke den som batteri, og sammenligne energien inn og ut.
 **Teori.** Bly i svovelsyre får et tynt lag blysulfat. Under lading blir laget til brunt bly(IV)oksid på plusspolen og til bly på minuspolen. Under utlading blir begge til blysulfat igjen. Spenningen er ca. 2 V, høyere enn i de fleste vannbaserte celler, fordi vannspaltingen på bly er svært treg. Et bilbatteri har seks slike celler. Når blysulfatet er brukt opp, går strømmen til å spalte vann, og cella gasser. Da synker virkningsgraden.
-**Utstyr.** `begerglass` 250; `elektrode` (Pb, `plate`) ×2; `stromforsyning`; `multimeter`; `ledning` ×5; `motstand` 10; `lyspaere` 2,5 V; `stoppeklokke`; `malesylinder` 250
+**Utstyr.** `begerglass` 250; `elektrode` (Pb, `plate`) ×2; `stromforsyning`; `multimeter`; `motstand` 10; `lyspaere` 2,5 V; `stoppeklokke`; `malesylinder` 250; `reagensflaske`
 **Kjemikalier.**
 - `H2SO4` 1,0 M, 200 mL
 - `Pb` to plater, 4 cm brede, ca. 5 cm nede i syra
@@ -190,7 +190,7 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 **Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6220, KM6212, KM6221 · **Tid** 150 min · **Vanskegrad** 2
 **Hensikt.** Rense forurenset benzosyre ved omkrystallisering fra vann, og bruke utbytte og smeltepunkt til å vurdere resultatet.
 **Teori.** Omkrystallisering bygger på at stoffet løses mye bedre i varmt enn i kaldt løsemiddel. Benzosyre løses med 6,8 g per 100 mL vann ved 95 °C, men bare 0,29 g ved 20 °C [USP; WIKIBOOKS]. Uløselige forurensninger filtreres fra den varme løsningen. Løselige forurensninger blir igjen i den kalde. Litt av produktet går alltid tapt. Et rent stoff smelter skarpt. En forurensning som løses i smelta, gjør at stoffet smelter lavere og over et større område.
-**Utstyr.** `vekt`; `erlenmeyerkolbe` 250; `begerglass` 250 ×2; `varmeplate`; `trakt`; `buchnertrakt`; `sugekolbe`; `glasskar`; `glasstav`; `malesylinder` 100, 10; `urglass`; `temperatursensor`; `reagensror` ×2; `reagensrorstativ`; `smeltepunktapparat` med kapillærrør (mangler)
+**Utstyr.** `vekt`; `erlenmeyerkolbe` 250; `varmeplate`; `trakt`; `buchnertrakt`; `sugekolbe`; `glasskar`; `glasstav`; `malesylinder` 100, 10; `urglass`; `temperatursensor`; `reagensror` ×2; `reagensrorstativ`; `smeltepunktapparat`; `torkeskap`; `morter`; `spatel`; `kapillarror` ×2
 **Kjemikalier.**
 - `benzosyre` 2,00 g, forurenset med `NaCl` 0,30 g og sand (`SiO2`) 0,30 g
 - `H2O` 80 mL ved 95 °C, og 10 mL isvann til vask
@@ -223,7 +223,7 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 **Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6218, KM6221 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Finne virkestoffene i en smertestillende tablett ved å sammenligne med kjente stoffer på ei TLC-plate.
 **Teori.** Den stasjonære fasen er silikagel, som er polar. Den mobile fasen er etyletanoat, som er mindre polar. Stoffer som danner sterke hydrogenbindinger til silikagelen, vandrer kort. Rf er avstanden stoffet har vandret, delt på avstanden væskefronten har vandret, begge målt fra startlinja. Plata inneholder et stoff som lyser grønt i UV-lys ved 254 nm. Aromatiske stoffer tar opp lyset og synes som mørke flekker. Rf avhenger av plate og løpemiddel. Derfor må referansene stå på samme plate som prøven.
-**Utstyr.** `tlcplate`; `tlckammer` med lokk; `begerglass` 50; `uvlampe`; `trakt`; `erlenmeyerkolbe` 100; `reagensror` ×3; `reagensrorstativ`; `kapillarror` ×4; `malesylinder` 10; `vekt`; blyant og linjal
+**Utstyr.** `tlcplate`; `tlckammer` med lokk; `begerglass` 50; `uvlampe`; `trakt`; `erlenmeyerkolbe` 100; `reagensror` ×3; `reagensrorstativ`; `kapillarror` ×4; `malesylinder` 10; `morter`; `glasstav`; `blyant`; `linjal`
 **Kjemikalier.**
 - Prøve: en kvart tablett med paracetamol 500 mg og koffein 65 mg [EMC], altså `paracetamol` 0,125 g, `koffein` 0,016 g og `stivelse` 0,05 g (fyllstoff, anslag), i 10 mL `etanol` 96 %
 - Referanser: `acetylsalisylsyre`, `paracetamol` og `koffein`, 0,050 g hver i 5 mL etanol
@@ -253,7 +253,7 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 **Nivå** kjemi2 · **Tema** Reaksjonsfart og katalyse · **Mål** KM6221, KM6210, KM6230 (K1), KM6224 (K1), KM6237 (K1) · **Tid** 90 min · **Vanskegrad** 3
 **Hensikt.** Finne reaksjonsorden og fartskonstant for reaksjonen mellom krystallfiolett og hydroksid ved å måle absorbans mot tid.
 **Teori.** Krystallfiolett (CV⁺) er sterkt farget fordi elektronene er delokalisert over tre ringer. Når OH⁻ binder seg til det sentrale karbonatomet, brytes dette, og stoffet blir fargeløst. Fartsloven er v = k·[CV⁺]ˣ·[OH⁻]ʸ. Vi bruker minst 1000 ganger så mye OH⁻ som CV⁺. Da er [OH⁻] nesten konstant, og v = k′·[CV⁺]ˣ med k′ = k·[OH⁻]ʸ. Er x = 1, gir ln A mot tid en rett linje med stigningstall −k′. Absorbansen er proporsjonal med [CV⁺] (Lambert–Beers lov).
-**Utstyr.** `spektrofotometer`; `kyvette` ×5; `begerglass` 100 ×4, 250 ×2; `pipette` 25 ×2; `glasstav`; `stoppeklokke`; `temperatursensor`
+**Utstyr.** `spektrofotometer`; `kyvette` ×5; `begerglass` 100 ×4, 250 ×2; `pipette` 25 ×2; `glasstav`; `stoppeklokke`; `temperatursensor`; `malesylinder`; `reagensflaske` ×5; `sproyteflaske`
 **Kjemikalier.**
 - `krystallfiolett` 2,0·10⁻⁵ M, 100 mL (8,2 mg per liter)
 - `NaOH` 0,020, 0,040, 0,080 og 0,20 M, 25 mL av hver
@@ -288,11 +288,11 @@ Fra A = 0,944 ved 30 s til 0,492 ved 600 s: k′ = ln(0,944/0,492)/570 = **1,14�
 **Endret.** Tallene i tabellen er målt på nytt etter rettingen, og kravene er flyttet etter dem: k og t½ er strengere enn før, for nå treffer motoren den publiserte verdien.
 **Kilde.** [TRUMAN-CV] (2·10⁻⁵ M, isolasjonsmetoden), [NSF-CV] (sammenstilte fartskonstanter), [SCIREP-CV] (Ea 60,6 kJ/mol)
 
-### E29 · `indikator-pka` · pKa for bromtymolblått med spektrofotometer
+### E29 · `indikator-pka` · pKa for bromtymolblått
 **Nivå** kjemi2 · **Tema** Syrer, baser og likevekt · **Mål** KM6213, KM6239, KM6221, KM6224 (K1) · **Tid** 75 min · **Vanskegrad** 3
 **Hensikt.** Bestemme pKa for indikatoren bromtymolblått ved å måle absorbansen i bufferløsninger med ulik pH.
 **Teori.** En indikator er en svak syre der syra HIn og basen In⁻ har ulik farge. For bromtymolblått er syreformen gul og baseformen blå. Ved 617 nm tar nesten bare den blå formen opp lys. Forholdet [In⁻]/[HIn] er derfor (A − A_syre)/(A_base − A), der A_syre og A_base er målt i sterkt sur og basisk løsning. Bufferligningen gir pH = pKa + log([In⁻]/[HIn]). En graf av log-forholdet mot pH skal ha stigningstall 1 og krysse null ved pH = pKa.
-**Utstyr.** `spektrofotometer`; `kyvette`; `begerglass` 100 ×11; `pipette` 25 ×2 (målepipetter), 1; `phmeter`; `phelektrode`; `glasstav`
+**Utstyr.** `spektrofotometer`; `kyvette`; `begerglass` 100 ×11; `pipette` 25 ×2 (målepipetter), 1; `phmeter`; `phelektrode`; `glasstav`; `reagensflaske` ×5; `sproyteflaske`
 **Kjemikalier.**
 - `KH2PO4` 0,0500 M, ferdig løsning (1,70 g til 250 mL)
 - `Na2HPO4_2H2O` 0,0500 M, ferdig løsning (2,22 g til 250 mL)

@@ -56,13 +56,14 @@ const WINKLER: Forsok = {
     { type: 'reagensflaske', navn: 'Prøveflaske med kork, 100 mL (rommer 147 mL når den er full)', antall: 2 },
     { type: 'petriskal', navn: 'Petriskål til å stå under prøveflaska', antall: 2 },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 4 },
-    { type: 'pipette', navn: 'Målepipette med pipettefyller' },
+    { type: 'pipette', navn: 'Målepipette' },
     { type: 'malesylinder', navn: 'Målesylinder, 100 mL' },
     ...BYRETTEUTSTYR,
     { type: 'trakt', navn: 'Liten trakt uten filterpapir' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til vannprøven og til avfall', antall: 2 },
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til tiosulfatløsningen' },
   ],
+  dessuten: ['Pipettefyller'],
   kjemikalier: [
     { hva: { sub: 'H2O', mL: 350 }, navn: 'Vann som har stått i lufta, 20 °C', mengde: '180 mL til koking og 170 mL som det er' },
     { hva: { sub: 'MnSO4_H2O', M: 2, mL: 2 }, navn: 'Mangan(II)sulfatløsning, MnSO₄, 2,0 mol/L', mengde: '1,0 mL per flaske' },
@@ -362,8 +363,8 @@ const PEROKSID: Forsok = {
   ],
   utstyr: [
     { type: 'malekolbe', navn: 'Målekolbe, 250 mL' },
-    { type: 'gummipropp', navn: 'Propp til målekolben' },
-    { type: 'pipette', navn: 'Helpipetter, 10 mL og 25 mL, med pipettefyller', antall: 2 },
+    { type: 'propp', navn: 'Propp til målekolben' },
+    { type: 'pipette', navn: 'Helpipetter, 10 mL og 25 mL', antall: 2 },
     { type: 'malesylinder', navn: 'Målesylinder, 25 mL' },
     ...BYRETTEUTSTYR,
     { type: 'trakt', navn: 'Liten trakt uten filterpapir' },
@@ -374,6 +375,7 @@ const PEROKSID: Forsok = {
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
     ARKUTSTYR,
   ],
+  dessuten: ['Pipettefyller'],
   kjemikalier: [
     { hva: { sub: 'H2O2', M: 0.88, mL: 10 }, navn: 'Hydrogenperoksid, H₂O₂, 3 %, fra apoteket', mengde: '10,00 mL' },
     { hva: { sub: 'KMnO4', M: 0.02, mL: 45 }, navn: 'Kaliumpermanganatløsning, KMnO₄, 0,0200 mol/L', mengde: '40 mL til to titreringer, og litt til å skylle byretta' },
@@ -394,7 +396,7 @@ const PEROKSID: Forsok = {
     ...byretteoppsett('KMnO₄ 0,0200 M', true),
     { a: 'ta-fram', type: 'reagensflaske', id: 'peroksid', storrelse: '100', at: [-0.56, -0.15], etikett: 'H₂O₂ 3 %', innhold: [{ sub: 'H2O2', M: 0.88, mL: 100 }] },
     { a: 'ta-fram', type: 'malekolbe', id: 'malekolbe', storrelse: '250', at: [-0.54, 0.03], etikett: 'H₂O₂ 1 : 25' },
-    { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [-0.42, 0.14] },
+    { a: 'ta-fram', type: 'propp', id: 'propp', storrelse: 'malekolbe', at: [-0.42, 0.14] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'svovelsyre', storrelse: '250', at: [-0.42, -0.16], etikett: 'H₂SO₄ 2,0 M', innhold: [{ sub: 'H2SO4', M: 2, mL: 200 }] },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '25', at: [-0.38, -0.02] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'permanganatflaske', storrelse: '250', at: [-0.29, -0.16], etikett: 'KMnO₄ 0,0200 M', innhold: [{ sub: 'KMnO4', M: 0.02, mL: 200 }] },
@@ -590,16 +592,17 @@ const NERNST: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til å løse saltet i og til å skylle elektroden i', antall: 2 },
     { type: 'glasstav', navn: 'Glasstav' },
     { type: 'malekolbe', navn: 'Målekolbe, 100 mL', antall: 4 },
-    { type: 'gummipropp', navn: 'Propp til målekolbene' },
-    { type: 'pipette', navn: 'Helpipette, 10 mL, med pipettefyller' },
+    { type: 'propp', navn: 'Propp til målekolbene' },
+    { type: 'pipette', navn: 'Helpipette, 10 mL' },
     { type: 'begerglass', navn: 'Begerglass, 50 mL', antall: 6 },
     { type: 'elektrode', navn: 'Kobberelektrode, pusset med smergelpapir', antall: 2 },
     { type: 'saltbro', navn: 'Saltbro med kaliumnitrat' },
-    { type: 'multimeter', navn: 'Multimeter med to ledninger, i millivolt' },
+    { type: 'multimeter', navn: 'Multimeter, stilt inn på millivolt' },
     { type: 'temperatursensor', navn: 'Temperatursensor' },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske fylt med kaliumnitratløsning' },
     { type: 'reagensflaske', navn: 'Reagensflaske med ukjent løsning' },
   ],
+  dessuten: ['Pipettefyller', '2 ledninger med krokodilleklemmer'],
   kjemikalier: [
     { hva: { sub: 'Cu(NO3)2_3H2O', g: 2.42 }, navn: 'Kobber(II)nitrat med krystallvann, Cu(NO₃)₂·3H₂O', mengde: '2,42 g' },
     { hva: { sub: 'KNO3', M: 1, mL: 450 }, navn: 'Kaliumnitratløsning, KNO₃, 1,0 mol/L', mengde: '450 mL. Brukes i stedet for vann i alle løsningene' },
@@ -624,7 +627,7 @@ const NERNST: Forsok = {
     { a: 'ta-fram', type: 'malekolbe', id: 'kolbeC', storrelse: '100', at: [-0.18, -0.16], etikett: 'C 1,00 mM' },
     { a: 'ta-fram', type: 'malekolbe', id: 'kolbeD', storrelse: '100', at: [-0.09, -0.16], etikett: 'D 0,100 mM' },
     { a: 'ta-fram', type: 'reagensflaske', id: 'ukjentflaske', storrelse: '100', at: [0.02, -0.16], etikett: 'Ukjent', innhold: [{ sub: 'KNO3', M: 1, mL: 80 }, { sub: 'Cu(NO3)2_3H2O', mol: 0.002 * 0.08 }] },
-    { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [-0.52, 0.03] },
+    { a: 'ta-fram', type: 'propp', id: 'propp', storrelse: 'malekolbe', at: [-0.52, 0.03] },
     { a: 'ta-fram', type: 'pipette', id: 'pipette', storrelse: '10', at: [-0.3, 0.28] },
     { a: 'ta-fram', type: 'begerglass', id: 'skyll', storrelse: '100', at: [-0.17, 0.03], etikett: 'Skyll' },
     { a: 'ta-fram', type: 'begerglass', id: 'glassA', storrelse: '50', at: [-0.05, 0.02], etikett: 'A' },
@@ -1218,8 +1221,8 @@ const bland = ({ n, lut }: Serie): Action[] => [
   { a: 'plasser', id: `kyv${n}`, i: 'foto' },
 ];
 /** Les av absorbansen til faste tider på stoppeklokka. Den første målingen kommer straks kyvetten står i. */
-const folg = ({ oh, hver, slutt }: Serie): Action[] => [
-  { a: 'kamera', mot: ['foto', 'klokke'], avstand: 0.75, vinkel: [-4, 24] },
+const folg = ({ n, oh, hver, slutt }: Serie): Action[] => [
+  n < 3 ? { a: 'kamera', mot: ['foto', 'klokke'], avstand: 0.75, vinkel: [-4, 24] } : { a: 'kamera', mot: [`cv${n}`, 'klokke', 'foto'], vinkel: [-4, 24] },
   ...[30, ...Array.from({ length: Math.floor(slutt / hver) }, (_, i) => (i + 1) * hver).filter((t) => t > 30)].flatMap((t): Action[] => [
     { a: 'vent', til: viser('klokke', t, 1e6), maks: 120, fart: Math.max(1, hver / 3) },
     les('foto', `A(590), ${oh} OH⁻, ${t} s`),
@@ -1246,7 +1249,7 @@ const FARTSLOV: Forsok = {
     { type: 'spektrofotometer', navn: 'Spektrofotometer' },
     { type: 'kyvette', navn: 'Kyvette, 1 cm lysvei', antall: 5 },
     { type: 'begerglass', navn: 'Begerglass, 100 mL', antall: 4 },
-    { type: 'pipette', navn: 'Helpipette, 25 mL, med pipettefyller' },
+    { type: 'pipette', navn: 'Helpipette, 25 mL' },
     { type: 'malesylinder', navn: 'Målesylinder, 25 mL' },
     { type: 'glasstav', navn: 'Glasstav' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
@@ -1254,6 +1257,7 @@ const FARTSLOV: Forsok = {
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 5 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
+  dessuten: ['Pipettefyller'],
   kjemikalier: [
     { hva: { sub: 'krystallfiolett', M: 2e-5, mL: 100 }, navn: 'Krystallfiolett, 2,0 · 10⁻⁵ mol/L (8,2 mg per liter)', mengde: '4 · 25,00 mL' },
     { hva: { sub: 'NaOH', M: 0.02, mL: 25 }, navn: 'Natriumhydroksidløsning, NaOH, 0,020 mol/L', mengde: '25 mL' },
@@ -1420,7 +1424,8 @@ const INDIKATOR: Forsok = {
   utstyr: [
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til prøvene', antall: 11 },
     { type: 'begerglass', navn: 'Begerglass, 50 mL, med kalibreringsbuffer' },
-    { type: 'pipette', navn: 'Målepipetter med pipettefyller: to på 25 mL og én på 1 mL til indikatoren', antall: 3 },
+    { type: 'begerglass', navn: 'Begerglass, 250 mL, til skyllevann' },
+    { type: 'pipette', navn: 'Målepipetter: to på 25 mL og én på 1 mL til indikatoren', antall: 3 },
     { type: 'glasstav', navn: 'Glasstav' },
     { type: 'phmeter', navn: 'pH-meter' },
     { type: 'phelektrode', navn: 'pH-elektrode' },
@@ -1429,6 +1434,7 @@ const INDIKATOR: Forsok = {
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 5 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
+  dessuten: ['Pipettefyller'],
   kjemikalier: [
     { hva: { sub: 'Na2HPO4_2H2O', M: 0.05, mL: 112.5 }, navn: 'Dinatriumhydrogenfosfat, Na₂HPO₄, 0,0500 mol/L', mengde: '112,5 mL (8,90 g Na₂HPO₄·2H₂O per liter)' },
     { hva: { sub: 'KH2PO4', M: 0.05, mL: 112.5 }, navn: 'Kaliumdihydrogenfosfat, KH₂PO₄, 0,0500 mol/L', mengde: '112,5 mL (6,80 g per liter)' },
@@ -1459,6 +1465,7 @@ const INDIKATOR: Forsok = {
     { a: 'ta-fram', type: 'glasstav', id: 'glasstav', at: [-0.35, 0.15] },
     { a: 'ta-fram', type: 'phmeter', id: 'phmeter', at: [0.1, -0.13] },
     { a: 'ta-fram', type: 'begerglass', id: 'buffer7', storrelse: '50', at: [0.19, 0.03], etikett: 'pH 7,00', innhold: [{ sub: 'buffer-7', mL: 30 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'avfall', storrelse: '250', at: [0.3, 0.02], etikett: 'Skyllevann' },
     { a: 'ta-fram', type: 'phelektrode', id: 'elektrode', at: [0.15, 0.2], state: { avvik: 0.08 } },
     { a: 'koble', fra: 'elektrode', til: 'phmeter', med: 'ledning' },
     { a: 'ta-fram', type: 'spektrofotometer', id: 'foto', at: [0.52, -0.09] },
@@ -1529,7 +1536,7 @@ const INDIKATOR: Forsok = {
         { a: 'vent', s: 3, fart: 1 },
         { a: 'kamera', mot: ['g1', 'phmeter'], vinkel: [0, 18] },
         ...BUFRE.flatMap((b): Action[] => [
-          { a: 'plasser', id: 'elektrode', i: b.glass },
+          { a: 'skyll', id: 'elektrode', over: 'avfall', s: 2 }, { a: 'plasser', id: 'elektrode', i: b.glass },
           { a: 'vent', s: 15, fart: 4 },
           les('phmeter', `pH, glass ${b.n}`),
         ]),
@@ -1587,8 +1594,8 @@ const INDIKATOR: Forsok = {
     },
   ],
   resultat: [
-    'Glass 5 som eksempel: A = 0,571. Med A_syre = 0,001 og A_base = 1,327 blir forholdet [In⁻]/[HIn] = (0,571 − 0,001)/(1,327 − 0,571) = 0,754. pH var 6,89, så pKa = 6,89 − log 0,754 = 7,01.',
-    'De ni bufferne gir pKa 7,05, 7,04, 7,04, 7,04, 7,01, 7,01, 6,99, 6,99 og 6,97. Gjennomsnittet er 7,02. Tabellverdien er 7,1.',
+    'Glass 5 som eksempel: A = 0,571. Med A_syre = 0,002 og A_base = 1,329 blir forholdet [In⁻]/[HIn] = (0,571 − 0,002)/(1,329 − 0,571) = 0,751. pH var 6,89, så pKa = 6,89 − log 0,751 = 7,01.',
+    'De ni bufferne gir pKa 7,06, 7,04, 7,03, 7,02, 7,01, 7,00, 6,99, 7,00 og 6,97. Gjennomsnittet er 7,01. Tabellverdien er 7,1.',
     'Tegn log([In⁻]/[HIn]) mot pH. Punktene ligger på en rett linje med stigningstall 1,05, og den krysser null ved pH 7,0. Bufferlikningen sier at stigningstallet skal være 1.',
     'Forholdet går fra 0,08 i glass 1 til 6,8 i glass 9. Øyet ser bare gult når det er ti ganger så mye av syreformen, og bare blått når det er ti ganger så mye av baseformen. Derfor dekker omslaget omtrent én pH-enhet på hver side av pKa.',
   ],
@@ -1875,7 +1882,9 @@ const TLC: Forsok = {
     { type: 'reagensror', navn: 'Reagensrør med referansene', antall: 3 },
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
     { type: 'glasstav', navn: 'Glasstav' },
-    { type: 'kapillarror', navn: 'Kapillarrør til å sette av med, ett til hver løsning. Du trenger også blyant og linjal', antall: 4 },
+    { type: 'kapillarror', navn: 'Kapillarrør til å sette av med, ett til hver løsning', antall: 4 },
+    { type: 'blyant', navn: 'Blyant' },
+    { type: 'linjal', navn: 'Linjal' },
   ],
   kjemikalier: [
     { hva: { sub: 'paracetamol', g: 0.125, form: 'pulver' }, navn: 'En kvart tablett med paracetamol …', mengde: '125 mg, og 50 mg til referansen' },
@@ -1907,6 +1916,8 @@ const TLC: Forsok = {
     ]),
     { a: 'ta-fram', type: 'tlcplate', id: 'tlc', at: [-0.08, 0.1] },
     ...[0, 1, 2, 3].map((i): Action => ({ a: 'ta-fram', type: 'kapillarror', id: `kap${i + 1}`, at: [-0.08, 0.2 + 0.02 * i] })),
+    { a: 'ta-fram', type: 'blyant', id: 'blyant', at: [0.1, 0.18] },
+    { a: 'ta-fram', type: 'linjal', id: 'linjal', at: [0.18, 0.26] },
     { a: 'ta-fram', type: 'tlckammer', id: 'kammer', at: [0.1, 0.02] },
     { a: 'ta-fram', type: 'uvlampe', id: 'lampe', at: [0.28, 0.02], state: { nm: '254' } },
     { a: 'kamera', mot: ['morter', 'rorstativ', 'kammer', 'lampe'], vinkel: [0, 22] },
@@ -1939,6 +1950,7 @@ const TLC: Forsok = {
       tips: 'Sett av litt om gangen, tre–fire ganger på samme sted, og la flekken tørke mellom hver gang. Da blir den høyst 2 mm bred. Ikke rør overflaten av plata med fingrene.',
       handlinger: [
         { a: 'kamera', mot: ['rorstativ', 'tlc', 'prove'], avstand: 0.5, vinkel: [0, 34] },
+        { a: 'test', verktoy: 'blyant', i: 'tlc', merker: [0.15, 0.38, 0.62, 0.85] },
         // Mens de andre settes av, rekker flekken å tørke.
         ...[1, 2, 3].flatMap(() => [settAv('ror1', 0.15), settAv('ror2', 0.38), settAv('ror3', 0.62), settAv('prove', 0.85)]),
         { a: 'kamera', mot: 'tlc', avstand: 0.3, vinkel: [0, 55] }, { a: 'vent', s: 60, fart: 10 },
@@ -1962,7 +1974,7 @@ const TLC: Forsok = {
       tips: 'Fronten går fort i starten og saktere og saktere etter hvert. Den forsvinner når plata tørker, så ikke vent med å merke den.',
       handlinger: [
         { a: 'kamera', mot: 'kammer', avstand: 0.3, vinkel: [4, 8] }, { a: 'vent', til: viser('tlc', 6.98, 9), fart: 40, maks: 1500 }, les('tlc', 'Fronten over nederste kant'),
-        sett('kammer', 'lokk', false), { a: 'løsne', id: 'tlc', til: [-0.08, 0.1] }, sett('kammer', 'lokk', true), { a: 'kamera', mot: 'tlc', avstand: 0.3, vinkel: [0, 55] }, { a: 'vent', s: 2, fart: 1 },
+        sett('kammer', 'lokk', false), { a: 'løsne', id: 'tlc', til: [-0.08, 0.1] }, sett('kammer', 'lokk', true), { a: 'kamera', mot: 'tlc', avstand: 0.3, vinkel: [0, 55] }, { a: 'test', verktoy: 'blyant', i: 'tlc' },
       ],
       observer: 'Fronten er 7,0 cm fra kanten, altså 5,5 cm fra startlinja. Det tok omtrent et kvarter. Stoffene er fortsatt usynlige.',
       ferdig: felt('tlc', 'front', 5),
@@ -1972,7 +1984,7 @@ const TLC: Forsok = {
       tekst: 'La plata tørke i avtrekket i noen minutter. Legg den så under UV-lampa, slå på 254 nm, og tegn en ring rundt hver flekk.',
       tips: 'Se på plata, aldri inn i lampa.',
       handlinger: [
-        { a: 'vent', s: 240, fart: 30 }, { a: 'plasser', id: 'tlc', i: 'lampe', slot: 'under' }, sett('lampe', 'pa', true), { a: 'kamera', mot: 'lampe', avstand: 0.26, vinkel: [-14, 50] }, { a: 'vent', s: 6, fart: 1 },
+        { a: 'vent', s: 240, fart: 30 }, { a: 'plasser', id: 'tlc', i: 'lampe', slot: 'under' }, sett('lampe', 'pa', true), { a: 'kamera', mot: 'lampe', avstand: 0.26, vinkel: [-14, 50] }, { a: 'vent', s: 4, fart: 1 }, { a: 'test', verktoy: 'blyant', i: 'tlc' }, { a: 'vent', s: 2, fart: 1 },
       ],
       observer: 'Plata lyser grønt, og flekkene er mørke. Prøven har to flekker: en stor i samme høyde som paracetamol og en svak i samme høyde som koffein. Det er ingenting i høyde med acetylsalisylsyre.',
       ferdig: og({ t: 'plassert', obj: 'tlc', i: 'lampe' }, tilstand('lampe', 'pa', true)),
@@ -1980,7 +1992,7 @@ const TLC: Forsok = {
     },
     {
       tekst: 'Slå av lampa. Mål avstanden fra startlinja til midten av hver flekk, og regn ut Rf.',
-      handlinger: [sett('lampe', 'pa', false), { a: 'vent', s: 2, fart: 1 }],
+      handlinger: [sett('lampe', 'pa', false), { a: 'løsne', id: 'tlc', til: [-0.08, 0.1] }, { a: 'kamera', mot: 'tlc', avstand: 0.3, vinkel: [0, 55] }, { a: 'test', verktoy: 'linjal', i: 'tlc' }, { a: 'vent', s: 2, fart: 1 }],
       observer: 'Acetylsalisylsyre har gått omtrent 2,4 cm, paracetamol 1,3 cm og koffein 0,45 cm.',
       ferdig: tilstand('lampe', 'pa', false),
     },
@@ -2041,6 +2053,7 @@ const ANODISERING: Forsok = {
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
     { type: 'analysevekt', navn: 'Analysevekt som viser 0,001 g' },
   ],
+  dessuten: ['3 ledninger med krokodilleklemmer', 'Tørkepapir'],
   kjemikalier: [
     { hva: { sub: 'NaOH', M: 1, mL: 180 }, navn: 'Natriumhydroksid, NaOH, 1,0 mol/L', mengde: '180 mL til rensing' },
     { hva: { sub: 'H2SO4', M: 2, mL: 200 }, navn: 'Svovelsyre, H₂SO₄, 2,0 mol/L', mengde: '200 mL' },
@@ -2082,7 +2095,7 @@ const ANODISERING: Forsok = {
       tips: 'Ikke ta på flatene etterpå. Fett fra fingrene gir flekker som ikke tar farge.',
       handlinger: [
         { a: 'kamera', mot: ['lut', 'skyll'], avstand: 0.42, vinkel: [4, 14] }, { a: 'plasser', id: 'al', i: 'lut' }, { a: 'plasser', id: 'blank', i: 'lut' }, { a: 'vent', s: 60, fart: 6 },
-        { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'plasser', id: 'blank', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'løsne', id: 'blank', til: BLANKPLASS },
+        { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'plasser', id: 'blank', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'løsne', id: 'blank', til: BLANKPLASS }, { a: 'tørk', id: 'al' }, { a: 'tørk', id: 'blank' },
       ],
       observer: 'Etter en stund bobler det av hydrogen fra metallet. Luten har løst opp oksidlaget og begynner på aluminiumet. Overflaten blir matt.',
     },
@@ -2120,7 +2133,7 @@ const ANODISERING: Forsok = {
     {
       tekst: 'Koble fra strimmelen, skyll den i vann, tørk den og vei den igjen.',
       handlinger: [
-        { a: 'koble-fra', fra: 'al' }, { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, ...veiStrimmel('Strimmel 1 etter'),
+        { a: 'koble-fra', fra: 'al' }, { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'tørk', id: 'al' }, ...veiStrimmel('Strimmel 1 etter'),
       ],
       observer: 'Den delen som sto i syra, er gråere og mattere. Strimmelen er blitt 18 mg tyngre.',
     },
@@ -2148,7 +2161,7 @@ const ANODISERING: Forsok = {
         { a: 'løsne', id: 'sensor', til: [0.2, 0.2] }, { a: 'løsne', id: 'farge', til: [0.6, 0.16] }, { a: 'plasser', id: 'kok', i: 'plate' }, { a: 'plasser', id: 'sensor', i: 'kok' }, sett('plate', 'varme', 300),
         { a: 'kamera', mot: ['kok', 'plate'], avstand: 0.42, vinkel: [6, 14] }, { a: 'vent', til: { t: 'temp', obj: 'kok', op: '>', C: 97 }, maks: 2400 }, sett('plate', 'varme', 150),
         { a: 'plasser', id: 'al', i: 'kok' }, { a: 'vent', s: 600 }, les('sensor', 'Temperatur i kokevannet'), sett('plate', 'varme', 0),
-        { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'kamera', mot: ['al', 'blank'], avstand: 0.3, vinkel: [0, 50] }, { a: 'vent', s: 4, fart: 1 },
+        { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'kamera', mot: ['al', 'blank'], avstand: 0.3, vinkel: [0, 50] }, { a: 'tørk', id: 'al', gni: true }, { a: 'vent', s: 4, fart: 1 },
       ],
       observer: 'Vannet blir nesten ikke farget, og fargen lar seg ikke gni av. Porene er tette.',
       ferdig: felt('al', 'eloks.tett', 0.85),

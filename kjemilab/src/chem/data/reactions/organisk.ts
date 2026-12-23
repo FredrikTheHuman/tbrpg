@@ -396,7 +396,7 @@ const synteser: KineticReaction[] = [
   rx({
     id: 'sukkerkull', navn: 'Sukkeret forkuller', type: ['organisk', 'redoks', 'gassutvikling'], stoich: { 'aq:sukkerkulor': -1, 'aq:SO4-2': -2, 'aq:H+': -4, 's:C': 11, 'g:CO2': 1, 'g:SO2': 2, H2O: 11 }, krever: ['aq:sukkerkulor', 'aq:SO4-2'],
     rate: (x) => x.n('aq:sukkerkulor') * konsUtenSukker(x) * 0.0022 * Math.min(x.arr(55), 90),
-    iakttas: (x) => { if (x.n('s:C') * 12 < 5 * x.V) return null; x.mem.kullsukker = 1; return x.n('s:C') * 12 > 100 * x.V ? undefined : 'Væska blir svart av små karbonkorn.'; },
+    iakttas: (x) => { if (x.n('s:C') * 12 < 5 * x.V) return null; x.mem.kullsukker = 1; return x.n('s:C') * 12 + x.n('aq:sukkerkulor') * 132 > 100 * x.V ? undefined : 'Væska blir svart av små karbonkorn.'; },
     observasjon: 'Det brune blir svart og eser opp til en dampende, svart karbonsøyle. Det lukter brent sukker og svovel.',
     forklaring: 'Syra tar det siste vannet fra sukkeret, og bare karbon blir igjen. Reaksjonen er sterkt eksoterm. Vanndamp, CO₂ og SO₂ blåser den seige massen opp til en porøs søyle.',
     effekter: { form: 'klump', roeyk: { farge: '#e6e6e6', styrke: 0.6 }, lukt: 'brent sukker og svovel' }, fare: 'SO₂ er giftig. Avtrekk.',

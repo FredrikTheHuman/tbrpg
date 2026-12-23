@@ -94,13 +94,13 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 |---|---|---|---|---|---|
 | N01 | `pavisning-hydrogen` | Påvisning av hydrogengass | Gasser | 15 min | 1 |
 | N02 | `pavisning-oksygen` | Påvisning av oksygengass | Gasser | 15 min | 1 |
-| N03 | `pavisning-karbondioksid` | Påvisning av karbondioksid med kalkvann | Gasser | 20 min | 1 |
+| N03 | `pavisning-karbondioksid` | Påvisning av karbondioksid med kalkvann | Gasser | 30 min | 1 |
 | N04 | `magnesium-brenner` | Magnesium brenner | Forbrenning | 10 min | 1 |
 | N05 | `jern-og-svovel` | Jern og svovel: fra blanding til forbindelse | Kjemiske reaksjoner | 25 min | 2 |
 | N06 | `alkalimetaller-i-vann` | Litium, natrium og kalium i vann | Periodesystemet | 15 min | 2 |
 | N07 | `flammefarger` | Flammefarger | Atommodellen | 20 min | 1 |
 | N08 | `stearinlys-forbrenning` | Hva brenner i et telys? | Forbrenning | 25 min | 1 |
-| N09 | `massebevaring` | Bevares massen? | Kjemiske reaksjoner | 30 min | 1 |
+| N09 | `massebevaring` | Bevares massen? | Kjemiske reaksjoner | 45 min | 1 |
 | N10 | `rodkal-indikator` | Rødkål som syre–base-indikator | Syrer og baser | 30 min | 1 |
 | N11 | `noytralisasjon-koksalt` | Nøytralisasjon: fra syre og base til koksalt | Syrer og baser | 40 min | 2 |
 | N12 | `fellingsreaksjoner` | Fellingsreaksjoner | Salter | 30 min | 2 |
@@ -124,13 +124,13 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | N30 | `termisk-spalting` | Termisk spalting av natron og kobberkarbonat | Kjemiske reaksjoner | 50 min | 2 |
 | N31 | `energi-i-nott` | Hvor mye energi er det i en nøtt? | Energi | 45 min | 2 |
 | N32 | `ammoniakk-framstilling` | Framstilling og påvisning av ammoniakk (lærerdemonstrasjon) | Gasser | 40 min | 3 |
-| K01 | `lage-losning-malekolbe` | Lage en løsning med kjent konsentrasjon, og fortynne den | Konsentrasjon | 40 min | 1 |
+| K01 | `lage-losning-malekolbe` | Lag en løsning med kjent konsentrasjon, og fortynn den | Konsentrasjon | 40 min | 1 |
 | K02 | `titrering-sterk-syre` | Titrering av saltsyre med natriumhydroksid | Syrer og baser | 60 min | 2 |
 | K03 | `eddiksyre-i-eddik` | Hvor mye eddiksyre er det i eddik? | Syrer og baser | 60 min | 2 |
 | K04 | `titrerkurve-svak-syre` | Titrerkurve for en svak og en sterk syre | Syrer og baser | 70 min | 3 |
 | K05 | `sterke-og-svake-syrer` | Sterke og svake syrer og baser: pH og ledningsevne | Syrer og baser | 40 min | 2 |
 | K06 | `noytralisasjonsentalpi` | Nøytralisasjonsentalpi | Energi og entalpi | 45 min | 2 |
-| K07 | `hess-kobbersulfat` | Hess' lov: hydratisering av kobbersulfat | Energi og entalpi | 60 min | 3 |
+| K07 | `hess-kobbersulfat` | Hess’ lov: hydratisering av kobbersulfat | Energi og entalpi | 60 min | 3 |
 | K08 | `forbrenningsentalpi-alkoholer` | Forbrenningsentalpi for alkoholer | Energi og entalpi | 70 min | 2 |
 | K09 | `reaksjonsfart-tiosulfat` | Konsentrasjon og reaksjonsfart: tiosulfat og syre | Reaksjonsfart og katalyse | 60 min | 2 |
 | K10 | `reaksjonsfart-katalysator` | Katalysatorer for spalting av hydrogenperoksid | Reaksjonsfart og katalyse | 60 min | 2 |
@@ -144,7 +144,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | K18 | `molvolum-hydrogen` | Molvolumet til en gass | Mol og støkiometri | 40 min | 2 |
 | K19 | `kolorimetri-kobber` | Kolorimetri: kobber i en ukjent prøve | Analyse | 90 min | 3 |
 | K20 | `molar-masse-butan` | Molar masse til gassen i en lighter | Mol og støkiometri | 60 min | 2 |
-| K21 | `gravimetri-sulfat` | Gravimetri: sulfat som bariumsulfat | Analyse | 180 min | 3 |
+| K21 | `gravimetri-sulfat` | Gravimetri: sulfat som bariumsulfat | Analyse | 225 min | 3 |
 | K22 | `titrering-svak-base` | Titrering av en svak base: salmiakk | Syrer og baser | 90 min | 3 |
 | K23 | `totalsyre-juice` | Totalsyre i juice | Syrer og baser | 75 min | 2 |
 | K24 | `kobberoksid-karbon` | Kobber av kobberoksid og karbon | Redoks | 45 min | 2 |
@@ -165,7 +165,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | E14 | `oksidasjon-alkoholer` | Oksidasjon av primære, sekundære og tertiære alkoholer | Organisk kjemi | 40 min | 2 |
 | E15 | `aldehyd-keton` | Aldehyd eller keton? Tre prøver | Organisk kjemi | 70 min | 3 |
 | E16 | `bromvann-alken` | Bromvann avslører dobbeltbindinger | Organisk kjemi | 25 min | 1 |
-| E17 | `estersyntese` | Esterne: syntese av etyletanoat og en duftserie | Organisk kjemi | 90 min | 3 |
+| E17 | `estersyntese` | Esterne: syntese av etyletanoat og en duftserie | Organisk kjemi | 120 min | 3 |
 | E18 | `aspirin` | Acetylsalisylsyre: syntese, utbytte og renhet | Organisk kjemi | 120 min | 3 |
 | E19 | `sape` | Såpe: basisk hydrolyse av fett | Organisk kjemi | 70 min | 2 |
 | E20 | `nylon` | Nylontråden | Organisk kjemi | 30 min | 2 |
@@ -191,7 +191,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N01 · `pavisning-hydrogen` · Påvisning av hydrogengass
 **Nivå** naturfag · **Tema** Gasser · **Mål** KM13861, KM13862, KM13857 · **Tid** 15 min · **Vanskegrad** 1
 **Hensikt.** Lage hydrogen av et uedelt metall og en syre, og påvise gassen med smellprøven.
-**Utstyr.** `reagensror` ×2; `reagensrorstativ`; `malesylinder` 10; `fyrstikk`; `pinsett`
+**Utstyr.** `reagensror` ×2; `reagensrorstativ`; `malesylinder` 10; `fyrstikk`; `pinsett`; `gummipropp`; `glasskar`; `reagensflaske`
 **Kjemikalier.**
 - `Mg` bånd 0,050 g (ca. 5 cm), rør 1
 - `HCl` 2,0 M, 5,0 mL, rør 1
@@ -211,7 +211,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N02 · `pavisning-oksygen` · Påvisning av oksygengass
 **Nivå** naturfag · **Tema** Gasser · **Mål** KM13861, KM13857 · **Tid** 15 min · **Vanskegrad** 1
 **Hensikt.** Spalte hydrogenperoksid med brunstein som katalysator og påvise oksygen med glødende flis.
-**Utstyr.** `reagensror` ×1; `reagensrorstativ`; `malesylinder` 10; `spatel`; `treflis`; `lighter`
+**Utstyr.** `reagensror` ×1; `reagensrorstativ`; `malesylinder` 10; `spatel`; `treflis`; `lighter`; `reagensflaske`
 **Kjemikalier.**
 - `H2O2` 3 %, 5,0 mL (0,89 M)
 - `MnO2` pulver 0,10 g (en liten spatelspiss)
@@ -229,24 +229,25 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Kilde.** [NDLA-21991], [GASSTEST] (flisprøve)
 
 ### N03 · `pavisning-karbondioksid` · Påvisning av karbondioksid med kalkvann
-**Nivå** naturfag · **Tema** Gasser · **Mål** KM13861, KM13881 · **Tid** 20 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Gasser · **Mål** KM13861, KM13881 · **Tid** 30 min · **Vanskegrad** 1
 **Hensikt.** Lage CO₂ av natron og eddik og påvise gassen med kalkvann.
-**Utstyr.** `erlenmeyerkolbe` 250; `gummipropp`; `reagensror` ×2; `reagensrorstativ`; `malesylinder` 50; `vekt`; `urglass`; `treflis`; `lighter`
+**Utstyr.** `erlenmeyerkolbe` 250; `gummipropp`; `reagensror` ×2; `reagensrorstativ`; `malesylinder` 50; `vekt`; `urglass` ×2; `spatel`; `reagensflaske` ×3; `treflis`; `lighter`
 **Kjemikalier.**
 - `NaHCO3` pulver 2,0 g, kolbe
-- `eddik` 7 %, 25 mL, kolbe
+- `eddik` 7 %, 50 mL, kolbe
+- `CaCO3` marmorbiter 5 g, kolbe (jevn gass til rør 2)
 - `kalkvann` (mettet Ca(OH)₂, 0,020 M), 5,0 mL i rør 1
 - `Ca(OH)2` 0,0050 M (kalkvann fortynnet 1 : 4), 5,0 mL i rør 2
 **Framgangsmåte → observasjon.**
 1. Hell 5,0 mL kalkvann i rør 1 og 5,0 mL fortynnet kalkvann i rør 2. → Begge er klare og fargeløse.
-2. Ha 2,0 g natron i kolben, hell på 25 mL eddik og sett raskt i proppen med slange. → Kraftig skumming. Kolben blir tydelig kaldere (4–6 grader ned), for reaksjonen er endoterm.
-3. Led gassen ned i rør 1. → Kalkvannet blir melkehvitt i løpet av sekunder; bare 2,5 mL CO₂ trengs for å felle alt.
-4. Vent til det nesten har sluttet å bruse, og ta ut proppen før slangen flyttes. Slipp marmorbiter ned i eddiken som er igjen, og led den nye gassen ned i rør 2 i noen minutter. → Først blakket, deretter blir løsningen **klar igjen**.
-5. Fortsett også i rør 1. → Blir tynnere, men aldri helt klar: ved 1 atm CO₂ er fortsatt om lag halvparten av kalken uløst.
-6. Stikk en brennende flis ned i kolben. → Flammen slukner med det samme.
+2. Mål opp 50 mL eddik i kolben, og vei opp 2,0 g natron på urglasset. → Klar væske og hvitt pulver.
+3. Stikk slangen ned i rør 1. Hell natronet i kolben, tell til tre, og sett i proppen. → Kraftig skumming; kolben blir ca. 3 grader kaldere, for reaksjonen er endoterm. Kalkvannet blir melkehvitt på få sekunder; bare 2,5 mL CO₂ trengs for å felle alt.
+4. Vent til det nesten har sluttet å bruse. Ta ut proppen før slangen flyttes over i rør 2, slipp marmorbitene ned i eddiken som er igjen, og sett i proppen. → Jevn strøm av små bobler; rør 2 blir blakket.
+5. La gassen boble videre i noen minutter. → Rør 2 blir **klart igjen**. Rør 1 er fortsatt hvitt: ved 1 atm CO₂ er om lag halvparten av kalken uløst uansett hvor lenge du bobler.
+6. Ta ut proppen, og stikk en brennende flis ned i kolben. → Flammen slukner med det samme.
 **Ligninger.** `HCO₃⁻(aq) + CH₃COOH(aq) → CH₃COO⁻(aq) + H₂O(l) + CO₂(g)` ; `Ca²⁺(aq) + 2OH⁻(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)` ; `CaCO₃(s) + CO₂(aq) + H₂O(l) → Ca²⁺(aq) + 2HCO₃⁻(aq)`
-**Regneeksempel.** n(NaHCO₃) = 2,0/84,01 = 23,8 mmol; n(CH₃COOH) = 1,18 mol/L · 0,025 L = 29 mmol, altså er natron begrensende. V(CO₂) = 23,8·10⁻³ · 24,5 = **0,58 L**, mye mer enn kolben rommer.
-**HMS.** Vernebriller. Kalkvann er etsende for øynene (pH 12,5). **Avfall.** Vasken.
+**Regneeksempel.** n(NaHCO₃) = 2,0/84,01 = 23,8 mmol; n(CH₃COOH) = 1,18 mol/L · 0,050 L = 59 mmol, altså er natron begrensende, og det er syre igjen til marmoren. V(CO₂) = 23,8·10⁻³ · 24,5 = **0,58 L**, mer enn dobbelt så mye som kolben rommer.
+**HMS.** Vernebriller. Kalkvann er sterkt basisk (pH 12,5) og kan gi alvorlig øyeskade. Vent med proppen til det verste skummet har lagt seg, og tett aldri kolben helt. **Avfall.** Vasken.
 **Spørsmål.** Hvorfor blir det fortynnede kalkvannet klart igjen? → Overskudd av CO₂ gjør kalken om til løselig kalsiumhydrogenkarbonat. ;; Hvor i naturen skjer det samme? → I kalkgrotter, der CO₂-holdig vann løser kalkstein. ;; Hvorfor slukner flisa? → CO₂ er tyngre enn luft og fortrenger oksygenet.
 **Feilkilder.** Kalkvann som har stått åpent er allerede blakket av CO₂ fra lufta. Medrevet eddik nøytraliserer kalkvannet.
 **Sjekk.** rør 1: s:CaCO3 > 80 % av Ca når CO₂/Ca ≈ 1 · rør 2: turbiditet stiger og går tilbake til ~0 ved p(CO₂) → 1 bar · rør 1 ved 1 bar CO₂: 50–55 % av Ca fortsatt felt, pH 6,0.
@@ -255,7 +256,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N04 · `magnesium-brenner` · Magnesium brenner
 **Nivå** naturfag · **Tema** Forbrenning · **Mål** KM13861, KM13862, KM13857 · **Tid** 10 min · **Vanskegrad** 1
 **Hensikt.** Se en syntese mellom metall og oksygen og kjenne igjen produktet.
-**Utstyr.** `bunsenbrenner`; `digeltang`; `inndampingsskal`; `urglass`; `lighter`; `drapeteller`
+**Utstyr.** `bunsenbrenner`; `digeltang`; `inndampingsskal`; `urglass`; `lighter`; `drapeteller`; `sproyteflaske`
 **Kjemikalier.**
 - `Mg` bånd 0,050 g (ca. 5 cm)
 - `universalindikator` 2 dråper (kontroll av asken)
@@ -276,7 +277,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N05 · `jern-og-svovel` · Jern og svovel: fra blanding til forbindelse
 **Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM13861, KM13862, KM13880 · **Tid** 25 min · **Vanskegrad** 2
 **Hensikt.** Vise forskjellen på en blanding og en kjemisk forbindelse.
-**Utstyr.** `morter`; `vekt`; `urglass`; `reagensror` ×2; `stativ`; `klemme`; `bunsenbrenner`; `lighter`; `magnet`; `spatel`; glassull
+**Utstyr.** `morter`; `vekt`; `urglass`; `reagensror` ×2; `stativ`; `klemme`; `bunsenbrenner`; `lighter`; `magnet`; `spatel`; `bomullsdott` (glassull); `drapeteller`
 **Kjemikalier.**
 - `Fe` pulver 1,40 g
 - `S` pulver 0,80 g
@@ -368,9 +369,9 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Kilde.** [EGEN]
 
 ### N09 · `massebevaring` · Bevares massen?
-**Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM13861, KM13854 · **Tid** 30 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM13861, KM13854 · **Tid** 45 min · **Vanskegrad** 1
 **Hensikt.** Undersøke massen før og etter en reaksjon i åpent og lukket system.
-**Utstyr.** `vekt`; `erlenmeyerkolbe` 250, 500; `gummipropp`; `urglass`; `begerglass` 100; `inndampingsskal`; `bunsenbrenner`; `lighter`; `malesylinder` 50
+**Utstyr.** `vekt`; `erlenmeyerkolbe` 250, 500; `urglass`; `inndampingsskal`; `bunsenbrenner`; `lighter`; `malesylinder` 50; `propp`; `reagensflaske` ×2; `digeltang`
 **Kjemikalier.**
 - `NaHCO3` pulver 2,00 g og `eddik` 7 %, 50 mL (åpent forsøk)
 - `CaCO3` biter 0,35 g og `HCl` 2,0 mol/L, 25 mL (lukket forsøk)
@@ -392,7 +393,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N10 · `rodkal-indikator` · Rødkål som syre–base-indikator
 **Nivå** naturfag · **Tema** Syrer og baser · **Mål** KM13861, KM6228 · **Tid** 30 min · **Vanskegrad** 1
 **Hensikt.** Lage en fargeskala med rødkålsaft og bruke den på stoffer hjemmefra.
-**Utstyr.** `begerglass` 250; `varmeplate`; `reagensrorstativ`; `reagensror` ×6; `malesylinder` 10; `drapeteller`; `phpapir`; `trakt`; `erlenmeyerkolbe` 250; `begerglass` 50
+**Utstyr.** `begerglass` 250; `varmeplate`; `reagensrorstativ`; `reagensror` ×6; `malesylinder` 10; `drapeteller`; `phpapir`; `trakt`; `erlenmeyerkolbe` 250; `begerglass` 50; `reagensflaske` ×5; `sproyteflaske`
 **Kjemikalier.**
 - `rodkalsaft` 2 mL per rør
 - `HCl` 0,10 M, 5 mL (rør 1, pH 1)
@@ -419,7 +420,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N11 · `noytralisasjon-koksalt` · Nøytralisasjon: fra syre og base til koksalt
 **Nivå** naturfag · **Tema** Syrer og baser · **Mål** KM13861, KM13880, KM6228 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Nøytralisere saltsyre med natronlut og isolere saltet.
-**Utstyr.** `begerglass` 100; `malesylinder` 10; `drapeteller`; `glasstav`; `temperatursensor`; `inndampingsskal`; `trefot`; `bunsenbrenner`; `lighter`; `vekt`
+**Utstyr.** `begerglass` 100; `malesylinder` 10; `drapeteller`; `glasstav`; `temperatursensor`; `inndampingsskal`; `trefot`; `bunsenbrenner`; `lighter`; `vekt`; `reagensflaske` ×2; `sproyteflaske`
 **Kjemikalier.**
 - `HCl` 1,0 M, 10,0 mL
 - `NaOH` 1,0 M, ca. 10 mL
@@ -441,7 +442,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N12 · `fellingsreaksjoner` · Fellingsreaksjoner
 **Nivå** naturfag · **Tema** Salter · **Mål** KM13861, KM13880, KM6227 · **Tid** 30 min · **Vanskegrad** 2
 **Hensikt.** Finne ut hvilke ionepar som gir tungtløselige salter, og skrive fellingsligninger.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `drapeteller`
+**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `drapeteller`; `reagensflaske` ×12; `vernebriller`
 **Kjemikalier.** (alle 0,10 M, 2,0 mL av hver)
 - rør 1: `AgNO3` + `NaCl`
 - rør 2: `BaCl2_2H2O` + `Na2SO4`
@@ -468,7 +469,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N13 · `spenningsrekka` · Spenningsrekka
 **Nivå** naturfag · **Tema** Redoks · **Mål** KM13861, KM13862, KM6235, KM6214 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Rangere Mg, Zn, Fe, Cu og Ag etter hvor lett de avgir elektroner.
-**Utstyr.** `reagensrorstativ` ×2; `reagensror` ×12; `malesylinder` 10; `pinsett`; `stoppeklokke`
+**Utstyr.** `reagensrorstativ` ×2; `reagensror` ×12; `malesylinder` 10; `pinsett`; `stoppeklokke`; `reagensflaske` ×5; `sproyteflaske`
 **Kjemikalier.** (5 mL løsning og én metallbit per rør)
 - `Mg` bånd 0,05 g (5 cm); `Zn` strimmel, `Fe` spiker og `Cu` strimmel, ca. 0,2 g av hver bit
 - `HCl` 2,0 M
@@ -494,7 +495,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N14 · `blastein-krystallvann` · Blåstein mister krystallvannet
 **Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM13861, KM13854, KM6235 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Drive ut krystallvannet, finne hvor mye det veier og vise at reaksjonen er reversibel.
-**Utstyr.** `vekt`; `digel`; `digeltang`; `trefot`; `bunsenbrenner`; `lighter`; `glasstav`; `spatel`; `drapeteller`; `temperatursensor`
+**Utstyr.** `vekt`; `digel`; `digeltang`; `trefot`; `bunsenbrenner`; `lighter`; `glasstav`; `spatel`; `drapeteller`; `temperatursensor`; `leirtrekant`
 **Kjemikalier.**
 - `CuSO4_5H2O` krystaller (knust) 2,50 g
 - `H2O` 1–2 mL til slutt
@@ -515,13 +516,13 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N15 · `destillasjon-rodvin` · Destillasjon av rødvin
 **Nivå** naturfag · **Tema** Separasjon · **Mål** KM13854, KM13880 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Skille etanol fra vann og fargestoff ved å utnytte forskjell i kokepunkt.
-**Utstyr.** `rundkolbe` 250; `destillasjonsbro`; `liebigkjoler`; `termometer`; `varmeplate`; `begerglass` 600 (oljebad), 250; `malesylinder` 25 ×2; `inndampingsskal` ×2; `lighter`
+**Utstyr.** `rundkolbe` 250; `destillasjonsbro`; `liebigkjoler`; `termometer`; `varmeplate`; `begerglass` 600 (oljebad), 250; `malesylinder` 25 ×2; `inndampingsskal` ×2; `lighter`; `stativ`; `kolbeklemme`; `temperatursensor`
 **Kjemikalier.**
 - `rodvin` 12 volum-%, 100 mL
 - kokesteiner (`SiO2` biter) 3 stk
-- `solsikkeolje` 200 mL til oljebad
+- `solsikkeolje` 350 mL til oljebad, slik at badet når opp til vinen i kolben som henger i klemma
 **Framgangsmåte → observasjon.**
-1. Hell 100 mL rødvin og tre kokesteiner i rundkolben. Sett sammen apparatet og slå på kjølevannet nederst i kjøleren. → Mørkerød væske.
+1. Hell 100 mL rødvin og tre kokesteiner i rundkolben. Fest kolbehalsen i `kolbeklemme`, så kolben henger i oljebadet uten å stå på bunnen. Sett sammen apparatet og slå på kjølevannet nederst i kjøleren. → Mørkerød væske.
 2. Varm til koking. → Koker ved ca. **91–92 °C**, ikke ved 78 °C. Damptemperaturen øverst stiger brått til ca. 92 °C når dampen når fram, og videre til ca. 97 °C etter 20 mL. Uten kolonne er den nesten lik temperaturen i kolben (duggpunktet til dampen).
 3. Samle de første 10 mL i målesylinder 1 og de neste 10 mL i målesylinder 2. → Klare, fargeløse dråper. Kokepunktet i kolben kryper oppover (94 °C etter 10 mL, 97 °C etter 20 mL).
 4. Stopp etter 20 mL. → Vinen i kolben er fortsatt rød.
@@ -537,7 +538,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N16 · `papirkromatografi` · Papirkromatografi av konditorfarger
 **Nivå** naturfag · **Tema** Separasjon · **Mål** KM13854, KM13880, KM6218 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Skille fargestoffene i en grønn konditorfarge og beregne Rf-verdier.
-**Utstyr.** `begerglass` 400; `kromatografipapir`; `kapillarror` ×4 (ett til hver farge); `glasstav`; `stoppeklokke`; `urglass`
+**Utstyr.** `begerglass` 400; `kromatografipapir`; `kapillarror` ×4 (ett til hver farge); `glasstav`; `stoppeklokke`; `urglass`; `blyant`; `linjal`; `drapeteller`; `malesylinder`; `reagensflaske` ×4
 **Kjemikalier.**
 - `tartrazin` (E102, gul) 1 % løsning, 1 liten flekk
 - `briljantblatt` (E133, blå) 1 % løsning, 1 liten flekk
@@ -582,7 +583,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N18 · `elefanttannkrem` · Elefanttannkrem
 **Nivå** naturfag · **Tema** Reaksjonsfart og katalyse · **Mål** KM13861, KM13857, KM6230, KM6216 · **Tid** 15 min · **Vanskegrad** 1
 **Hensikt.** Vise hvor raskt hydrogenperoksid spaltes med katalysator. Lærerdemonstrasjon.
-**Utstyr.** `malesylinder` 250; `glasskar`; `begerglass` 50; `malesylinder` 25; `vekt`; `verneskjold`; `glasstav`
+**Utstyr.** `malesylinder` 250; `glasskar`; `begerglass` 50; `malesylinder` 25; `vekt`; `verneskjold`; `glasstav`; `reagensflaske` ×2; `treflis`; `lighter`
 **Kjemikalier.**
 - `H2O2` 20 % (6,3 M), 20 mL
 - `oppvaskmiddel` 10 mL
@@ -604,7 +605,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N19 · `elektrolyse-vann` · Elektrolyse av vann
 **Nivå** naturfag · **Tema** Elektrokjemi · **Mål** KM13861, KM13864, KM6214 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Spalte vann til hydrogen og oksygen og bestemme volumforholdet.
-**Utstyr.** `hoffmannapparat`; `stromforsyning`; `multimeter`; `stoppeklokke`; `reagensror` ×2; `fyrstikk`; `treflis`; `lighter`
+**Utstyr.** `hoffmannapparat`; `stromforsyning`; `multimeter`; `stoppeklokke`; `treflis`; `lighter`; `begerglass`; `glasstav`
 **Kjemikalier.**
 - `Na2SO4` 0,50 M, 150 mL
 - `bromtymolblatt` 2 mL (juster til grønn, pH 7)
@@ -626,7 +627,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N20 · `elektrolyse-kobberklorid` · Elektrolyse av kobber(II)klorid
 **Nivå** naturfag · **Tema** Elektrokjemi · **Mål** KM13861, KM13864, KM6214 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Spalte et salt i grunnstoffene det er laget av.
-**Utstyr.** `begerglass` 250; `elektrode` ×2 (C); `stromforsyning`; `multimeter`; `stoppeklokke`; `lakmuspapir`; `vekt`; `malesylinder` 100; `sproyteflaske`
+**Utstyr.** `begerglass` 250 ×2 (det ene til skyllevann); `elektrode` ×2 (C); `stromforsyning`; `multimeter`; `stoppeklokke`; `lakmuspapir`; `vekt`; `malesylinder` 100; `sproyteflaske`; `reagensflaske`
 **Kjemikalier.**
 - `CuCl2_2H2O` 0,50 M, 100 mL (8,52 g til 100 mL)
 **Framgangsmåte → observasjon.**
@@ -646,7 +647,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N21 · `pavisning-stivelse-protein-fett` · Påvisning av stivelse, protein og fett
 **Nivå** naturfag · **Tema** Næringsstoffer · **Mål** KM13888, KM6217 · **Tid** 45 min · **Vanskegrad** 1
 **Hensikt.** Lære tre fargeprøver og bruke dem på matvarer.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `gummipropp` ×3 (tette); `malesylinder` 10; `drapeteller`; `spatel`; klype; `varmeplate`; `begerglass` 250; filterpapir
+**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `malesylinder` 10; `drapeteller`; `spatel`; `varmeplate`; `begerglass` 250; filterpapir; `reagensrorklype`; `propp` ×3; `urglass` ×2; `reagensflaske` ×7; `sproyteflaske`
 **Kjemikalier.**
 - `stivelse` 1 % løsning, 5 mL
 - `I2` 0,010 M i `KI` 0,03 M («jodløsning»), 3 dråper per prøve
@@ -674,7 +675,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N22 · `pavisning-glukose` · Påvisning av glukose med Fehlings væske
 **Nivå** naturfag · **Tema** Næringsstoffer · **Mål** KM13888, KM13881, KM6214 · **Tid** 30 min · **Vanskegrad** 1
 **Hensikt.** Skille reduserende sukkerarter fra vanlig sukker.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×4; `malesylinder` 10; `begerglass` 250, 50; `varmeplate`; `temperatursensor`; `stoppeklokke`
+**Utstyr.** `reagensrorstativ`; `reagensror` ×4; `malesylinder` 10; `begerglass` 250, 50; `varmeplate`; `temperatursensor`; `stoppeklokke`; `reagensrorklype`; `pipette`; `glasstav`; `reagensflaske` ×5; `sproyteflaske`
 **Kjemikalier.**
 - Fehling A: `CuSO4_5H2O` 0,28 M (69,3 g/L), 1,0 mL per rør
 - Fehling B: `KNatartrat_4H2O` 1,2 M (346 g/L) og `NaOH` 3,0 M (120 g/L), 1,0 mL per rør
@@ -698,7 +699,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N23 · `eksoterm-endoterm` · Eksoterme og endoterme prosesser
 **Nivå** naturfag · **Tema** Energi · **Mål** KM13861, KM13864, KM13854, KM6229 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Måle temperaturendringer og avgjøre hvilken vei varmen går.
-**Utstyr.** `kalorimeter` ×1; `temperatursensor`; `malesylinder` 50; `vekt`; `urglass` ×4; `glasstav`; `stoppeklokke`
+**Utstyr.** `kalorimeter` ×1; `temperatursensor`; `malesylinder` 50; `vekt`; `urglass` ×4; `glasstav`; `begerglass`; `reagensflaske`; `spatel`
 **Kjemikalier.**
 - a) `NH4Cl` pulver 5,35 g i `H2O` 50 mL
 - b) `CaCl2` granulat (vannfritt) 5,0 g i `H2O` 50 mL
@@ -721,29 +722,29 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N24 · `reaksjonsfart-kalkstein` · Reaksjonsfart: kalkstein og saltsyre
 **Nivå** naturfag · **Tema** Reaksjonsfart og katalyse · **Mål** KM13861, KM13854, KM6230 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Undersøke hvordan konsentrasjon og overflate påvirker farten.
-**Utstyr.** `vekt`; `erlenmeyerkolbe` 250 ×3; `malesylinder` 50; `stoppeklokke`; `urglass`
+**Utstyr.** `vekt`; `erlenmeyerkolbe` 250 ×3; `malesylinder` 50; `stoppeklokke`; `urglass`; `bomullsdott` ×3; `spatel`; `reagensflaske` ×2
 **Kjemikalier.**
 - forsøk 1: `CaCO3` biter 10,0 g + `HCl` 2,0 M, 40 mL
 - forsøk 2: `CaCO3` biter 10,0 g + `HCl` 1,0 M, 40 mL
 - forsøk 3: `CaCO3` pulver 10,0 g + `HCl` 2,0 M, 40 mL
 **Framgangsmåte → observasjon.**
-1. Sett kolben med 40 mL syre og en løs bomullsdott på vekta. Tilsett marmorbitene, nullstill og start klokka. → Jevn brusing; vekta synker.
+1. Sett kolben med 40 mL syre og en løs bomullsdott i halsen på vekta, og nullstill. Ta ut dotten, hell i marmorbitene, sett dotten tilbake og start klokka. → Jevn brusing; vekta synker.
 2. Les av masse hvert 30. s i 5–10 min (forsøk 1). → Rask nedgang først, så flater kurven ut mot **−1,5 g**.
 3. Gjenta med 1,0 M syre. → Omtrent halvparten så bratt start, og flater ut ved ca. **−0,7 g**.
 4. Gjenta med pulver. Tilsett litt om gangen. → Skummer voldsomt og er over på noen sekunder. Samme sluttverdi som forsøk 1.
 5. Tegn massetap mot tid for alle tre i samme diagram. → Tre kurver; brattest for pulver.
 **Ligninger.** `CaCO₃(s) + 2H⁺(aq) → Ca²⁺(aq) + H₂O(l) + CO₂(g)`
-**Regneeksempel.** n(HCl) = 2,0 · 0,040 = 0,080 mol gir 0,040 mol CO₂ = **1,76 g**. Bare 4,0 g av de 10,0 g CaCO₃ brukes, så syra er begrensende. Med 1,0 M: 0,88 g. Ca. 0,06 g CO₂ blir værende løst, og CO₂ som ligger igjen i kolben, veier ca. 0,15 g mer enn lufta den har fortrengt. Vekta viser derfor ca. 1,5 g og 0,7 g.
+**Regneeksempel.** n(HCl) = 2,0 · 0,040 = 0,080 mol gir 0,040 mol CO₂ = **1,76 g**. Bare 4,0 g av de 10,0 g CaCO₃ brukes, så syra er begrensende. Med 1,0 M: 0,88 g. Ca. 0,07 g CO₂ blir værende løst, og CO₂ som ligger igjen i kolben, veier ca. 0,13 g mer enn lufta den har fortrengt. Vekta kan derfor ikke vise mer enn ca. 1,55 g og 0,7 g.
 **HMS.** Vernebriller. 2 M HCl irriterer. Pulver + syre gir skum. **Avfall.** Vasken; marmor skylles og brukes igjen.
 **Spørsmål.** Hvorfor er kurven brattest i starten? → Konsentrasjonen av H⁺ er høyest da, så det er flest kollisjoner per sekund. ;; Hvorfor gir pulver samme sluttverdi? → Mengden syre er den samme; bare farten er endret.
 **Feilkilder.** Sprut ut av kolben. Bitene har ulik størrelse.
-**Sjekk.** Δm_slutt på vekta = 1,48–1,72 / 0,66–0,82 / 1,48–1,72 g · startfart(2 M)/startfart(1 M) ≈ 2 · t½(biter 2 M) 1–4 min, t½(pulver) < 15 s.
+**Sjekk.** Δm_slutt på vekta = 1,40–1,60 / 0,59–0,71 / 1,40–1,60 g · startfart(2 M)/startfart(1 M) ≈ 2 · t½(biter 2 M) 1–4 min, t½(pulver) < 15 s.
 **Kilde.** [EGEN], [CHEMGUIDE-FART] (søkesammendrag: pulver raskere, samme sluttverdi)
 
 ### N25 · `havforsuring` · Hva skjer med vannet når det tar opp CO₂?
 **Nivå** naturfag · **Tema** Miljø og klima · **Mål** KM13863, KM13881, KM6236, KM6228 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Vise at CO₂ gjør vann surere, og at oppløst salt av karbonsyre demper endringen.
-**Utstyr.** `erlenmeyerkolbe` 250; `gummipropp`; `begerglass` 100 ×2; `phmeter`; `phelektrode`; `drapeteller`; `malesylinder` 50; `vekt`; `urglass` ×2
+**Utstyr.** `erlenmeyerkolbe` 250; `gummipropp`; `begerglass` 100 ×2; `phmeter`; `phelektrode`; `drapeteller`; `malesylinder` 50; `vekt`; `urglass` ×2; `reagensflaske` ×3; `sproyteflaske`; `spatel`
 **Kjemikalier.**
 - `H2O` 50 mL (beger 1)
 - `sjovann` 50 mL (beger 2; pH 8,1, alkalitet 2,3 mmol/L)
@@ -764,10 +765,10 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 
 ## Kjemi 1
 
-### K01 · `lage-losning-malekolbe` · Lage en løsning med kjent konsentrasjon, og fortynne den
+### K01 · `lage-losning-malekolbe` · Lag en løsning med kjent konsentrasjon, og fortynn den
 **Nivå** kjemi1 · **Tema** Konsentrasjon · **Mål** KM6238, KM6236 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Lage 100,0 mL 0,100 mol/L kobbersulfat og fortynne den nøyaktig 10 ganger.
-**Utstyr.** `vekt`; `urglass`; `begerglass` 100; `malekolbe` 100 ×2; `trakt`; `spatel`; `glasstav`; `sproyteflaske`; `pipette` 10; `drapeteller`
+**Utstyr.** `vekt`; `urglass`; `begerglass` 100; `malekolbe` 100 ×2; `trakt`; `glasstav`; `sproyteflaske`; `pipette` 10; `propp`; `ark`
 **Kjemikalier.**
 - `CuSO4_5H2O` krystaller 2,50 g
 - `H2O` til 100,0 mL (to ganger)
@@ -788,30 +789,30 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K02 · `titrering-sterk-syre` · Titrering av saltsyre med natriumhydroksid
 **Nivå** kjemi1 · **Tema** Syrer og baser · **Mål** KM6238, KM6233, KM6228 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Bestemme konsentrasjonen i en saltsyre av ukjent styrke.
-**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `erlenmeyerkolbe` 250; `pipette` 10; `begerglass` 100 ×2; `trakt`; `rorermagnet`; `varmeplate`; `drapeteller`; `sproyteflaske`
+**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `erlenmeyerkolbe` 250; `pipette` 10; `begerglass` 100 ×2 og 250 (avfall); `trakt` uten papir; `reagensflaske` ×2; `sproyteflaske`; `ark` (hvitt, under kolben)
 **Kjemikalier.**
-- `HCl` «ca. 0,1 M» (fasit 0,0985 M), 20,00 mL per titrering
-- `NaOH` 0,1000 M, ca. 50 mL i byretta
+- `HCl` «ca. 0,1 M» (fasit 0,0985 M), 20,00 mL per titrering, 60 mL i alt
+- `NaOH` 0,1000 M, 70 mL: 8 mL til skylling, resten i byretta
 - `bromtymolblatt` 3 dråper (alternativt `fenolftalein`)
 - `H2O` 30 mL per titrering
 **Framgangsmåte → observasjon.**
-1. Skyll byretta med litt NaOH-løsning, fyll den, fjern luftboblen i tuppen og les av startvolumet på 0,05 mL nær. → Menisken avleses i øyehøyde.
-2. Pipettér 20,00 mL saltsyre i kolben, tilsett ca. 30 mL vann og 3 dråper BTB. → Gul løsning.
-3. Titrer raskt til ca. 17 mL, så dråpevis. → Blå skyer som forsvinner stadig langsommere.
-4. Stopp når hele løsningen er varig grønn (ett drypp til gjør den blå). Les av. → Forbruk **19,70 mL**.
-5. Gjør to paralleller til. → De skal stemme innen 0,10 mL.
+1. Skyll byretta med 8 mL lut, og tapp ut i avfallsglasset. Fyll den gjennom trakta til litt over null, ta bort trakta, og tapp ned til like under null. → Luftboblen i tuppen følger med ut. Les av startvolumet på 0,05 mL nær, med øyet i høyde med menisken.
+2. Skyll pipetta med litt syre. Pipettér 20,00 mL (2 × 10 mL) i kolben, og tilsett ca. 30 mL vann og 3 dråper BTB. → Gul løsning.
+3. Sett kolben på det hvite arket under byretta. Tilsett ca. 17 mL raskt mens du svinger kolben, så dråpevis og til slutt i halve dråper. → Blå skyer som forsvinner stadig langsommere.
+4. Stopp når hele løsningen er grønn og holder seg grønn når du svinger. Én dråpe til gjør den blå. Les av. → Forbruk **19,70 mL**.
+5. Gjør en parallell. Lut til to titreringer får plass i byretta; trengs en tredje, må den fylles. → To målinger skal stemme innen 0,10 mL.
 **Ligninger.** `H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)`
 **Regneeksempel.** n(NaOH) = 0,1000 · 0,01970 = 1,970 mmol = n(HCl). c(HCl) = 1,970 mmol/20,00 mL = **0,0985 mol/L**. Usikkerhet ±0,05 mL på 19,70 mL gir ±0,3 %.
-**HMS.** Vernebriller. 0,1 M løsninger er lite farlige. Fyll byretta under øyehøyde. **Avfall.** Vasken; tøm og skyll byretta.
+**HMS.** Vernebriller. 0,1 M løsninger regnes ikke som etsende, men svir i øynene. Fyll byretta under øyehøyde, og bruk pipettefyller. **Avfall.** Vasken; tøm og skyll byretta.
 **Spørsmål.** Spiller det noen rolle hvor mye vann du tilsetter i kolben? → Nei, stoffmengden syre er den samme. ;; Hvorfor passer både BTB og fenolftalein? → pH går fra 4 til 10 på 0,1 mL. ;; Hva er titrert og hva er titrator? → Saltsyra titreres; NaOH i byretta er titreringsløsningen.
-**Feilkilder.** NaOH tar opp CO₂. Luftboble i tuppen. Byretta vått skylt med vann i stedet for lut.
+**Feilkilder.** NaOH tar opp CO₂. En grønn løsning som får stå, gulner av CO₂ fra lufta; det første omslaget teller. Luftboble i tuppen. Byretta vått skylt med vann i stedet for lut.
 **Sjekk.** pH etter V: 0 → 1,0; 10 → 1,5; 19,0 → 2,7; 19,65 → 3,9; 19,70 → 7,0; 19,75 → 10,1; 21 → 11,5 (uten fortynningsvann, ideell modell; Davies ±0,1) · BTB skal stå **grønt** (kulør 95–170°) i hele omslaget fra pH 6,0 til 7,6, ikke hoppe fra gult til blått.
 **Kilde.** [NATURFAG-655626], [BEREGNET-PH]
 
 ### K03 · `eddiksyre-i-eddik` · Hvor mye eddiksyre er det i eddik?
 **Nivå** kjemi1 · **Tema** Syrer og baser · **Mål** KM6238, KM6236, KM6233, KM6228 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Kontrollere varedeklarasjonen på 7 % eddik ved titrering.
-**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `malekolbe` 100; `pipette` 10; `erlenmeyerkolbe` 250; `drapeteller`; `trakt`; `begerglass` 100; `sproyteflaske`
+**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `malekolbe` 100; `pipette` 10; `erlenmeyerkolbe` 250; `trakt`; `begerglass` 100; `sproyteflaske`; `propp`; `reagensflaske` ×2; `ark`
 **Kjemikalier.**
 - `eddik` 7 %, 10,00 mL
 - `NaOH` 0,100 M, ca. 50 mL
@@ -833,7 +834,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K04 · `titrerkurve-svak-syre` · Titrerkurve for en svak og en sterk syre
 **Nivå** kjemi1 · **Tema** Syrer og baser · **Mål** KM6237, KM6233, KM6228, KM6213 · **Tid** 70 min · **Vanskegrad** 3
 **Hensikt.** Registrere pH mot tilsatt volum, finne ekvivalenspunktet og bestemme Ka.
-**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `begerglass` 100 ×2; `phmeter`; `phelektrode`; `varmeplate`; `rorermagnet`; `pipette` 25; `drapeteller`
+**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `begerglass` 100 ×2; `phmeter`; `phelektrode`; `varmeplate`; `rorermagnet`; `pipette` 25; `trakt`; `reagensflaske` ×3; `sproyteflaske`
 **Kjemikalier.**
 - `etansyre` 0,100 M, 25,00 mL
 - `HCl` 0,100 M, 25,00 mL (sammenligning)
@@ -856,7 +857,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K05 · `sterke-og-svake-syrer` · Sterke og svake syrer og baser: pH og ledningsevne
 **Nivå** kjemi1 · **Tema** Syrer og baser · **Mål** KM6237, KM6228 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Sammenligne sju 0,10 M løsninger og forklare forskjellene med protolysegrad.
-**Utstyr.** `begerglass` 100 ×7; `phmeter`; `phelektrode`; `konduktivitetsmaler`; `sproyteflaske`; `reagensror` ×2; `reagensrorstativ`; `malesylinder` 10
+**Utstyr.** `begerglass` 100 ×7; `phmeter`; `phelektrode`; `konduktivitetsmaler`; `reagensror` ×2; `reagensrorstativ`; `malesylinder` 10
 **Kjemikalier.** (50 mL 0,10 M av hver)
 - `HCl`, `etansyre`, `NH4Cl`, `NaCl`, `CH3COONa`, `NH3`, `NaOH`
 - `Mg` bånd 2 × 0,10 g
@@ -875,7 +876,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K06 · `noytralisasjonsentalpi` · Nøytralisasjonsentalpi
 **Nivå** kjemi1 · **Tema** Energi og entalpi · **Mål** KM6238, KM6229 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Måle ΔH for reaksjonen mellom en sterk syre og en sterk base.
-**Utstyr.** `kalorimeter`; `temperatursensor`; `malesylinder` 50 ×2; `begerglass` 100 ×2; `stoppeklokke`; `glasstav`
+**Utstyr.** `kalorimeter`; `temperatursensor`; `malesylinder` 50 ×2; `begerglass` 100 ×2; `stoppeklokke`; `glasstav`; `reagensflaske` ×3
 **Kjemikalier.**
 - `HCl` 1,00 M, 50,0 mL
 - `NaOH` 1,00 M, 50,0 mL
@@ -893,10 +894,10 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Sjekk.** ΔT = 6,6 ± 0,3 K uten varmetap · ΔH fra Hf-data −55,8 kJ/mol.
 **Kilde.** [EGEN], [BEREGNET-TERMO]
 
-### K07 · `hess-kobbersulfat` · Hess' lov: hydratisering av kobbersulfat
+### K07 · `hess-kobbersulfat` · Hess’ lov: hydratisering av kobbersulfat
 **Nivå** kjemi1 · **Tema** Energi og entalpi · **Mål** KM6238, KM6229 · **Tid** 60 min · **Vanskegrad** 3
 **Hensikt.** Finne en entalpiendring som ikke kan måles direkte, ved å gå en omvei.
-**Utstyr.** `kalorimeter`; `temperatursensor`; `vekt`; `urglass` ×2; `malesylinder` 50; `glasstav`; `stoppeklokke`
+**Utstyr.** `kalorimeter`; `temperatursensor`; `vekt`; `urglass` ×2; `malesylinder` 50; `glasstav`; `stoppeklokke`; `sproyteflaske`
 **Kjemikalier.**
 - `CuSO4` pulver (vannfritt) 3,99 g (0,0250 mol) i `H2O` 50,0 mL
 - `CuSO4_5H2O` pulver 6,24 g (0,0250 mol) i `H2O` 47,8 mL
@@ -939,7 +940,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Nivå** kjemi1 · **Tema** Reaksjonsfart og katalyse · **Mål** KM6238, KM6237, KM6230 · **Tid** 60 min · **Vanskegrad** 2
 **Avgrensning.** Forsøket handler bare om konsentrasjonen. Temperaturen undersøkes i K25 `temperatur-reaksjonsfart` (docs/FORSOK-NYE-KJEMI1.md).
 **Hensikt.** Undersøke hvordan konsentrasjonen av tiosulfat påvirker tiden til et kryss forsvinner, og bruke resultatet til å forutsi en ny måling.
-**Utstyr.** `erlenmeyerkolbe` 100 ×5; `malesylinder` 50 ×2, 10; `stoppeklokke`; `temperatursensor`; `begerglass` 600 (avfall); `reagensflaske` ×2; `sproyteflaske`
+**Utstyr.** `erlenmeyerkolbe` 100 ×5; `malesylinder` 50 ×2, 10; `stoppeklokke`; `temperatursensor`; `begerglass` 600 (avfall); `reagensflaske` ×2; `sproyteflaske`; `ark`
 **Kjemikalier.**
 - `Na2S2O3_5H2O` 0,20 M (50 g/L), 50 / 40 / 30 / 20 / 10 mL, og 25 mL til den siste målingen
 - `H2O` 0 / 10 / 20 / 30 / 40 mL, og 25 mL
@@ -964,7 +965,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K10 · `reaksjonsfart-katalysator` · Katalysatorer for spalting av hydrogenperoksid
 **Nivå** kjemi1 · **Tema** Reaksjonsfart og katalyse · **Mål** KM6238, KM6230, KM6216 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Sammenligne uorganiske katalysatorer med enzymet katalase ved å måle gassvolum mot tid.
-**Utstyr.** `erlenmeyerkolbe` 100; `gummipropp`; `gassproyte`; `stativ`; `klemme`; `stoppeklokke`; `malesylinder` 50; `vekt`; `spatel`
+**Utstyr.** `erlenmeyerkolbe` 100; `gummipropp`; `gassproyte`; `stativ`; `klemme`; `stoppeklokke`; `malesylinder` 50; `vekt`; `urglass` ×2; `begerglass` ×3; `glasstav`; `varmeplate`; `trakt`; `reagensflaske` ×3
 **Kjemikalier.** (50 mL 0,15 M `H2O2` per forsøk)
 - a) uten katalysator
 - b) `MnO2` pulver 0,10 g
@@ -989,7 +990,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K11 · `likevekt-jerntiocyanat` · Kjemisk likevekt: jern(III) og tiocyanat
 **Nivå** kjemi1 · **Tema** Likevekt · **Mål** KM6237, KM6230, KM6239 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Forskyve en likevekt og bruke fargen til å se hvilken vei den går.
-**Utstyr.** `begerglass` 100; `reagensrorstativ`; `reagensror` ×6; `malesylinder` 50, 10; `drapeteller`; `begerglass` 250; `glasskar`; `varmeplate`
+**Utstyr.** `begerglass` 100; `reagensrorstativ`; `reagensror` ×6; `malesylinder` 50, 10; `drapeteller`; `begerglass` 250; `glasskar`; `varmeplate`; `glasstav`; `termometer`; `sproyteflaske`
 **Kjemikalier.**
 - `FeCl3_6H2O` 0,10 M, 1,0 mL (stamblanding) og 0,5 mL (rør 2)
 - `KSCN` 0,10 M, 1,0 mL (stamblanding) og 0,5 mL (rør 3)
@@ -1014,7 +1015,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K12 · `likevekt-kobolt` · Kjemisk likevekt: rosa og blå kobolt
 **Nivå** kjemi1 · **Tema** Likevekt · **Mål** KM6237, KM6230, KM6239 · **Tid** 30 min · **Vanskegrad** 2 · **Merke** bare i simulatoren
 **Hensikt.** Vise temperaturens virkning på en endoterm likevekt.
-**Utstyr.** `begerglass` 100; `reagensrorstativ`; `reagensror` ×4; `malesylinder` 25; `glasskar`; `begerglass` 250; `varmeplate`; `drapeteller`
+**Utstyr.** `begerglass` 100; `reagensrorstativ`; `reagensror` ×4; `malesylinder` 25; `glasskar`; `begerglass` 250; `varmeplate`; `drapeteller`; `glasstav`; `termometer`; `vekt`; `reagensflaske`; `sproyteflaske`
 **Kjemikalier.**
 - `CoCl2_6H2O` 1,0 g i `H2O` 10 mL (0,42 M)
 - `HCl` konsentrert (12 M), 15 mL
@@ -1036,7 +1037,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K13 · `likevekt-kromat-dikromat` · Kjemisk likevekt: kromat og dikromat
 **Nivå** kjemi1 · **Tema** Likevekt · **Mål** KM6237, KM6230, KM6239 · **Tid** 20 min · **Vanskegrad** 1 · **Merke** bare i simulatoren
 **Hensikt.** Forskyve en likevekt med syre og base, fram og tilbake.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×2; `drapeteller`; `phpapir`; `malesylinder` 10
+**Utstyr.** `reagensrorstativ`; `reagensror` ×2; `drapeteller`; `phpapir`; `malesylinder` 10; `reagensflaske`
 **Kjemikalier.**
 - `K2CrO4` 0,10 M, 5,0 mL i hvert rør
 - `H2SO4` 1,0 M, 0,50 mL
@@ -1059,7 +1060,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K14 · `loselighet-kaliumnitrat` · Løselighet og temperatur: kaliumnitrat
 **Nivå** kjemi1 · **Tema** Løselighet · **Mål** KM6238, KM6227 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Tegne løselighetskurven for KNO₃ og bruke den til omkrystallisering.
-**Utstyr.** `begerglass` 400, 100; `varmeplate`; `temperatursensor`; `glasstav`; `vekt`; `malesylinder` 25, 10; `trakt`; `glasskar`; `stativ`; `klemme`
+**Utstyr.** `begerglass` 400, 100; `varmeplate`; `temperatursensor`; `glasstav`; `vekt`; `malesylinder` 25, 10; `trakt`; `glasskar`; `sproyteflaske`; `erlenmeyerkolbe`
 **Kjemikalier.**
 - `KNO3` 20,0 g
 - `H2O` 20,0 mL, deretter 4 × 5,0 mL
@@ -1080,7 +1081,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K15 · `jod-ekstraksjon` · Ekstraksjon av jod: likt løser likt
 **Nivå** kjemi1 · **Tema** Løselighet · **Mål** KM6231, KM6227 · **Tid** 30 min · **Vanskegrad** 2
 **Hensikt.** Vise hvordan polaritet styrer fordelingen av et stoff mellom to væsker.
-**Utstyr.** `skilletrakt`; `stativ`; `stativring`; `malesylinder` 10, 25; `begerglass` 50 ×2; `reagensror` ×2; `reagensrorstativ`; `drapeteller`
+**Utstyr.** `skilletrakt`; `stativ`; `stativring`; `malesylinder` 10, 25; `begerglass` 50 ×2; `reagensror` ×2; `reagensrorstativ`; `propp` ×2; `reagensflaske` ×4
 **Kjemikalier.**
 - `I2` 1,0 mM i `KI` 2,5 mM (vannfase), 10 mL
 - `heptan` 5,0 mL
@@ -1103,7 +1104,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K16 · `klorid-i-saltvann` · Klorid i sjøvann ved fellingstitrering
 **Nivå** kjemi1 · **Tema** Analyse · **Mål** KM6238, KM6236, KM6233, KM6227 · **Tid** 70 min · **Vanskegrad** 3
 **Hensikt.** Bestemme kloridinnholdet i sjøvann, både volumetrisk og gravimetrisk, uten kromat.
-**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `erlenmeyerkolbe` 250; `pipette` 10; `malekolbe` 100; `drapeteller`; `vekt`; `begerglass` 100; `phpapir`
+**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `erlenmeyerkolbe` 250; `pipette` 10; `malekolbe` 100; `drapeteller`; `begerglass` 100; `phpapir`; `trakt`; `propp`; `malesylinder`; `reagensflaske`; `sproyteflaske`; `ark`
 **Kjemikalier.**
 - `sjovann` 5,00 mL til 100,0 mL (fortynnet 1 : 20)
 - `AgNO3` 0,0500 M, ca. 30 mL
@@ -1128,7 +1129,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K17 · `formel-magnesiumoksid` · Formelen til magnesiumoksid
 **Nivå** kjemi1 · **Tema** Mol og støkiometri · **Mål** KM6238, KM6235 · **Tid** 50 min · **Vanskegrad** 2
 **Hensikt.** Finne forholdet mellom Mg og O i magnesiumoksid ved veiing.
-**Utstyr.** `digel`; `digeltang`; `trefot`; `bunsenbrenner`; `lighter`; `vekt`; `sproyteflaske`
+**Utstyr.** `digel`; `digeltang`; `trefot`; `bunsenbrenner`; `lighter`; `vekt`; `sproyteflaske`; `leirtrekant`
 **Kjemikalier.**
 - `Mg` bånd 0,49 g (ca. 50 cm, pusset og rullet løst)
 - `H2O` noen dråper
@@ -1149,7 +1150,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K18 · `molvolum-hydrogen` · Molvolumet til en gass
 **Nivå** kjemi1 · **Tema** Mol og støkiometri · **Mål** KM6238, KM6235, KM6236 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Bestemme volumet av ett mol hydrogen ved romtemperatur.
-**Utstyr.** `erlenmeyerkolbe` 100; `gummipropp`; `gassproyte`; `stativ`; `klemme`; `vekt`; `malesylinder` 25; `temperatursensor`
+**Utstyr.** `erlenmeyerkolbe` 100; `gummipropp`; `gassproyte`; `stativ`; `klemme`; `vekt`; `malesylinder` 25; `temperatursensor`; `reagensror`; `reagensrorstativ`; `urglass`; `glasskar`; `reagensflaske`
 **Kjemikalier.**
 - `Mg` bånd 0,080 g
 - `HCl` 2,0 M, 20 mL
@@ -1169,7 +1170,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### K19 · `kolorimetri-kobber` · Kolorimetri: kobber i en ukjent prøve
 **Nivå** kjemi1 · **Tema** Analyse · **Mål** KM6238, KM6236, KM6224 · **Tid** 90 min · **Vanskegrad** 3
 **Hensikt.** Lage en standardkurve og bruke Lambert–Beers lov.
-**Utstyr.** `malekolbe` 50 ×6; `pipette` 10; `byrette`; `stativ`; `byretteklemme`; `kyvette` ×6; `spektrofotometer`; `drapeteller`; `malesylinder` 10; `sproyteflaske`
+**Utstyr.** `malekolbe` 50 ×6; `pipette` 10; `byrette`; `stativ`; `byretteklemme`; `kyvette` ×6; `spektrofotometer`; `drapeteller`; `malesylinder` 10; `sproyteflaske`; `propp`; `trakt`; `begerglass` ×3; `reagensflaske` ×3
 **Kjemikalier.**
 - `CuSO4_5H2O` 0,0500 M, 2,00 / 4,00 / 6,00 / 8,00 / 10,00 mL (fra byrette)
 - `NH3` 4,0 M, 10 mL i hver kolbe
@@ -1194,7 +1195,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E01 · `loselighetsprodukt-kalsiumhydroksid` · Løselighetsproduktet til kalsiumhydroksid
 **Nivå** kjemi2 · **Tema** Løselighet · **Mål** KM6212, KM6239, KM6221 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Bestemme Ksp for Ca(OH)₂ ved å titrere en mettet løsning.
-**Utstyr.** `begerglass` 250; `glasstav`; `trakt`; `erlenmeyerkolbe` 250 ×2; `pipette` 25; `byrette`; `stativ`; `byretteklemme`; `vekt`; `drapeteller`; `temperatursensor`
+**Utstyr.** `begerglass` 250; `trakt`; `erlenmeyerkolbe` 250 ×2; `pipette` 25; `byrette`; `stativ`; `byretteklemme`; `vekt`; `temperatursensor`; `urglass`; `malesylinder`; `varmeplate`; `rorermagnet`; `reagensflaske`; `sproyteflaske`; `ark`
 **Kjemikalier.**
 - `Ca(OH)2` pulver 2,0 g i `H2O` 250 mL
 - `HCl` 0,0500 M, ca. 30 mL
@@ -1216,7 +1217,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E02 · `kc-jerntiocyanat` · Likevektskonstanten for FeSCN²⁺
 **Nivå** kjemi2 · **Tema** Likevekt · **Mål** KM6239, KM6221 · **Tid** 90 min · **Vanskegrad** 3
 **Hensikt.** Bestemme Kc spektrofotometrisk.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `pipette` 10; `byrette`; `stativ`; `byretteklemme`; `kyvette` ×6; `spektrofotometer`; `glasstav`; `temperatursensor`
+**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `pipette` 10; `byrette`; `stativ`; `byretteklemme`; `kyvette` ×6; `spektrofotometer`; `temperatursensor`; `trakt`; `begerglass` ×6
 **Kjemikalier.** (alt i 0,50 M `HNO3`)
 - `Fe(NO3)3_9H2O` 2,00 mM, 5,00 mL per rør
 - `KSCN` 2,00 mM, 1,00 / 2,00 / 3,00 / 4,00 / 5,00 mL
@@ -1238,7 +1239,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E03 · `entropi-endoterm-reaksjon` · En endoterm reaksjon som går av seg selv
 **Nivå** kjemi2 · **Tema** Energi og entropi · **Mål** KM6215 · **Tid** 15 min · **Vanskegrad** 1
 **Hensikt.** Vise at entropien kan drive en endoterm reaksjon.
-**Utstyr.** `begerglass` 100; `glasstav`; `temperatursensor`; `vekt`; `urglass` ×2; `lakmuspapir`; `sproyteflaske`
+**Utstyr.** `begerglass` 100; `glasstav`; `temperatursensor`; `vekt`; `urglass` ×2; `lakmuspapir`; `sproyteflaske`; `glasskar`
 **Kjemikalier.**
 - `Ba(OH)2_8H2O` pulver 16,0 g
 - `NH4Cl` pulver 5,4 g
@@ -1259,7 +1260,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E04 · `buffer` · Buffere: pH som ikke vil flytte seg
 **Nivå** kjemi2 · **Tema** Syrer og baser · **Mål** KM6213, KM6239 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Lage en buffer og sammenligne den med rent vann når syre og base tilsettes.
-**Utstyr.** `begerglass` 250 ×3; `malesylinder` 50; `phmeter`; `phelektrode`; `drapeteller`; `rorermagnet`; `varmeplate`; `sproyteflaske`; `pipette` 10
+**Utstyr.** `begerglass` 250 ×3; `malesylinder` 50; `phmeter`; `phelektrode`; `sproyteflaske`; `pipette` 10; `glasstav`; `reagensflaske` ×2
 **Kjemikalier.**
 - `etansyre` 0,10 M, 2 × 50,0 mL
 - `CH3COONa` 0,10 M, 2 × 50,0 mL
@@ -1285,7 +1286,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E05 · `fosforsyre-titrering` · Titrering av en flerprotisk syre
 **Nivå** kjemi2 · **Tema** Syrer og baser · **Mål** KM6213, KM6239, KM6233 · **Tid** 70 min · **Vanskegrad** 3
 **Hensikt.** Ta opp titrerkurven til fosforsyre og finne pKa1 og pKa2.
-**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `begerglass` 100; `phmeter`; `phelektrode`; `varmeplate`; `rorermagnet`; `pipette` 10; `drapeteller`
+**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `begerglass` 100; `phmeter`; `phelektrode`; `varmeplate`; `rorermagnet`; `pipette` 10; `trakt`; `erlenmeyerkolbe` ×2; `reagensflaske` ×2; `sproyteflaske`
 **Kjemikalier.**
 - `H3PO4` 0,0500 M, 20,00 mL
 - `NaOH` 0,100 M, 35 mL
@@ -1306,7 +1307,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E06 · `saltanalyse` · Kvalitativ uorganisk analyse: finn det ukjente saltet
 **Nivå** kjemi2 · **Tema** Analyse · **Mål** KM6239, KM6212, KM6210 · **Tid** 90 min · **Vanskegrad** 3
 **Hensikt.** Identifisere kation og anion i ukjente salter med få reagenser.
-**Utstyr.** `reagensrorstativ` ×2; `reagensror` ×12; `spatel`; `drapeteller`; `sproyteflaske`; `phpapir`; `bunsenbrenner`; `lighter`; `flammetrad`; `begerglass` 100
+**Utstyr.** `reagensrorstativ` ×2; `reagensror` ×12; `drapeteller`; `sproyteflaske`; `phpapir`; `bunsenbrenner`; `lighter`; `flammetrad`; `begerglass` 100; `glasstav`
 **Kjemikalier.**
 - ukjent A `CuSO4_5H2O`, B `FeCl3_6H2O`, C `ZnSO4_7H2O`, D `NiCl2_6H2O`, E `BaCl2_2H2O`, F `Na2CO3`: 0,5 g av hvert
 - `HCl` 2 M · `HNO3` 2 M · `NaOH` 2 M · `NH3` 2 M · `AgNO3` 0,1 M · `Ba(NO3)2` 0,1 M
@@ -1342,7 +1343,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E07 · `permanganat-jern` · Jern i stålull ved permanganattitrering
 **Nivå** kjemi2 · **Tema** Redoks · **Mål** KM6214, KM6221, KM6233 · **Tid** 80 min · **Vanskegrad** 3
 **Hensikt.** Bestemme masseprosent jern i stålull ved redokstitrering.
-**Utstyr.** `vekt`; `erlenmeyerkolbe` 100, 250; `varmeplate`; `trakt`; `malekolbe` 100; `pipette` 10; `byrette`; `stativ`; `byretteklemme`; `begerglass` 100; `malesylinder` 50
+**Utstyr.** `vekt`; `erlenmeyerkolbe` 100, 250; `varmeplate`; `trakt`; `malekolbe` 100; `pipette` 10; `byrette`; `stativ`; `byretteklemme`; `begerglass` 100; `malesylinder` 50; `urglass`; `bomullsdott`; `propp`; `reagensflaske` ×2; `sproyteflaske`
 **Kjemikalier.**
 - `Fe` fiber (stålull) 0,500 g
 - `H2SO4` 2,0 M, 50 mL + 10 mL per titrering
@@ -1365,7 +1366,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E08 · `klorin-jodometri` · Hvor mye hypokloritt er det i klorin?
 **Nivå** kjemi2 · **Tema** Redoks · **Mål** KM6214, KM6221, KM6233 · **Tid** 60 min · **Vanskegrad** 3
 **Hensikt.** Bestemme NaClO i et blekemiddel ved jodometri.
-**Utstyr.** `malekolbe` 100; `pipette` 10; `erlenmeyerkolbe` 250; `byrette`; `stativ`; `byretteklemme`; `vekt`; `malesylinder` 25, 50; `drapeteller`; `begerglass` 100
+**Utstyr.** `malekolbe` 100; `pipette` 10; `erlenmeyerkolbe` 250; `byrette`; `stativ`; `byretteklemme`; `vekt`; `malesylinder` 25, 50; `begerglass` 100; `propp`; `urglass` ×2; `trakt`; `reagensflaske` ×3; `sproyteflaske`
 **Kjemikalier.**
 - `klorin` 5,00 mL
 - `KI` 1,0 g per titrering
@@ -1389,7 +1390,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E09 · `c-vitamin` · C-vitamin i en tablett
 **Nivå** kjemi2 · **Tema** Redoks · **Mål** KM6214, KM6221, KM6233 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Bestemme innholdet av askorbinsyre ved titrering med jod.
-**Utstyr.** `morter`; `vekt`; `malekolbe` 250; `trakt`; `pipette` 10; `erlenmeyerkolbe` 250; `byrette`; `stativ`; `byretteklemme`; `drapeteller`
+**Utstyr.** `morter`; `vekt`; `malekolbe` 250; `trakt`; `pipette` 10; `erlenmeyerkolbe` 250; `byrette`; `stativ`; `byretteklemme`; `propp`; `begerglass` ×3; `reagensflaske`; `sproyteflaske`
 **Kjemikalier.**
 - `askorbinsyre` 0,500 g (én tablett, knust)
 - `I2` 0,0100 M i `KI` 0,03 M, ca. 60 mL
@@ -1413,7 +1414,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E10 · `edta-vannhardhet` · Hvor hardt er vannet?
 **Nivå** kjemi2 · **Tema** Analyse · **Mål** KM6239, KM6212, KM6233 · **Tid** 60 min · **Vanskegrad** 3
 **Hensikt.** Bestemme summen av Ca²⁺ og Mg²⁺ ved kompleksometrisk titrering.
-**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `erlenmeyerkolbe` 250; `pipette` 25; `malekolbe` 250; `vekt`; `malesylinder` 10; `drapeteller`; `varmeplate`; `phpapir`
+**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `erlenmeyerkolbe` 250; `pipette` 25; `malekolbe` 250; `vekt`; `malesylinder` 10; `varmeplate`; `phpapir`; `urglass`; `propp`; `trakt` ×2; `temperatursensor`; `begerglass` ×2; `reagensflaske` ×2; `sproyteflaske`; `ark`
 **Kjemikalier.**
 - vannprøve: `CaCl2` 1,50 mM + `MgSO4_7H2O` 0,50 mM, 50,00 mL
 - `Na2H2EDTA_2H2O` 0,0100 M (0,931 g til 250,0 mL), ca. 30 mL
@@ -1436,7 +1437,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E11 · `daniell-celle` · Daniellcella: spenning fra sink og kobber
 **Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6221 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Bygge en galvanisk celle, måle cellespenningen og bruke Nernsts likning.
-**Utstyr.** `begerglass` 100 ×3; `elektrode` ×3 (Zn, Cu, Ag); `saltbro`; `multimeter`; `lyspaere`; `temperatursensor`
+**Utstyr.** `begerglass` 100 ×3, 250 (skyllevann); `elektrode` ×3 (Zn, Cu, Ag); `saltbro`; `multimeter`; `lyspaere`; `temperatursensor`; `sandpapir`; `reagensflaske` ×4; `sproyteflaske`
 **Kjemikalier.**
 - `ZnSO4_7H2O` 1,0 M, 50 mL
 - `CuSO4_5H2O` 1,0 M, 50 mL, og 0,010 M, 50 mL
@@ -1460,16 +1461,16 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E12 · `elektroplettering` · Elektroplettering: legg kobber på en nøkkel
 **Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6211 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Dekke en gjenstand med kobber og kontrollere Faradays lov.
-**Utstyr.** `begerglass` 250; `stromforsyning`; `multimeter`; `elektrode` ×2 (Cu, Ni); `vekt`; `stoppeklokke`; `sproyteflaske`
+**Utstyr.** `begerglass` 250 ×2 (bad og skyllevann); `stromforsyning`; `multimeter`; `elektrode` ×3 (Cu og to nikkelnøkler); `vekt`; `stoppeklokke`; `sproyteflaske`; `malesylinder` ×2; `sandpapir`; `torkepapir`; `reagensflaske` ×2
 **Kjemikalier.**
 - `CuSO4_5H2O` 0,50 M, 200 mL
 - `H2SO4` 1,0 M, 10 mL
 **Framgangsmåte → observasjon.**
-1. Avfett gjenstanden (nikkelelektroden) og vei begge elektrodene. → F.eks. 12,40 g og 25,10 g.
+1. Puss kobberplata og nøkkelen med fint sandpapir, skyll med destillert vann og tørk. Vei begge. → 13,44 g og 13,37 g i laben.
 2. Koble **kobber til pluss** og **gjenstanden til minus**. Senk dem i badet. → Uten strøm skjer det ikke noe synlig med det første.
 3. Slå på og juster til 0,30 A. La det gå i 20 min. → Lakserosa kobberlag på gjenstanden i løpet av sekunder. Kobberanoden blir matt.
 4. Slå av, skyll, tørk og vei. → Gjenstanden **+0,11 g** (vekta viser to desimaler), anoden −0,12 g. Blåfargen er uendret.
-5. Prøv 1,5 A i 2 min på en ny gjenstand. → Mørkt, løst belegg som kan gnis av.
+5. Prøv 1,5 A i 2 min på den andre nøkkelen. Skyll, tørk, og gni begge nøklene med tørkepapir. → Det raske belegget er mørkt og løst og smitter av på papiret. Det langsomme sitter fast.
 **Ligninger.** `Cu(s) → Cu²⁺(aq) + 2e⁻` ; `Cu²⁺(aq) + 2e⁻ → Cu(s)`
 **Regneeksempel.** Q = 0,30 A · 1200 s = 360 C; n(e⁻) = 360/96 485 = 3,73 mmol; n(Cu) = 1,87 mmol; m = 1,87 · 63,55 = **0,119 g**. Fordelt på 20 cm²: 0,119/(8,96 · 20) = 6,6·10⁻⁴ cm = **6,6 µm**.
 **HMS.** Vernebriller; badet er surt. **Avfall.** Badet spares; ellers tungmetallioneavfall.
@@ -1481,7 +1482,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E13 · `korrosjon` · Korrosjon: hvor ruster spikeren?
 **Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6211 · **Tid** 30 min + ett døgn · **Vanskegrad** 1
 **Hensikt.** Synliggjøre anode- og katodeområder på jern og undersøke katodisk beskyttelse.
-**Utstyr.** `petriskal` ×4; `begerglass` 250; `varmeplate`; `glasstav`; `pinsett`; `malesylinder` 100
+**Utstyr.** `petriskal` ×4; `begerglass` 250; `glasstav`; `pinsett`; `malesylinder` 100; `vekt`; `urglass` ×2; `ark` ×2
 **Kjemikalier.**
 - `Fe` spiker 5 stk (én bøyd)
 - `Zn` strimmel, `Cu` strimmel (tvinnet rundt hver sin spiker)
@@ -1528,7 +1529,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E15 · `aldehyd-keton` · Aldehyd eller keton? Tre prøver
 **Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6214, KM6240 · **Tid** 70 min · **Vanskegrad** 3
 **Hensikt.** Påvise karbonylgruppen og skille aldehyder fra ketoner.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `malesylinder` 10; `drapeteller`; `begerglass` 250; `varmeplate`; `temperatursensor`; `sproyteflaske`
+**Utstyr.** `reagensrorstativ`; `reagensror` ×6; `malesylinder` 10; `drapeteller`; `begerglass` 250; `varmeplate`; `temperatursensor`; `sproyteflaske`; `reagensflaske`
 **Kjemikalier.**
 - `propanal` 5 dråper per prøve
 - `propanon` 5 dråper per prøve
@@ -1552,7 +1553,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E16 · `bromvann-alken` · Bromvann avslører dobbeltbindinger
 **Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6240 · **Tid** 25 min · **Vanskegrad** 1
 **Hensikt.** Skille mettede og umettede forbindelser ved addisjon av brom.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×5; `drapeteller`; `malesylinder` 10; `gummipropp`
+**Utstyr.** `reagensrorstativ`; `reagensror` ×5; `drapeteller`; `malesylinder` 10; `propp` ×5; `glasstav`; `uvlampe`; `phpapir`
 **Kjemikalier.**
 - `Br2` 0,010 M («bromvann»), 2,0 mL per rør
 - `sykloheksen` 10 dråper (rør 1)
@@ -1560,11 +1561,12 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - `solsikkeolje` 10 dråper (rør 4)
 - `H2O` 10 dråper (rør 5, kontroll)
 **Framgangsmåte → observasjon.**
-1. 2,0 mL bromvann i hvert rør. → Gulbrunt.
+1. 2,0 mL bromvann i hvert av fem rør, og propp i alle, ellers fordamper bromet mens rørene venter. Rør 5 er kontroll. → Gulbrunt.
 2. Tilsett sykloheksen i rør 1, kork og rist. → **Fargeløst** i løpet av sekunder.
 3. Sykloheksan i rør 2, rist. → Vannlaget blekner, men det organiske laget blir **gulbrunt**: brom er bare flyttet, ikke brukt.
 4. Sett rør 3 med sykloheksan i sterkt lys (eller UV-lampe) i noen minutter. → Blekner langsomt. HBr løser seg i vannlaget, så pH i vannlaget synker (mål før og etter). Et papir over røret viser lite, for nesten all HBr blir i vannet.
 5. Solsikkeolje i rør 4, rist godt. → Fargen forsvinner, tregere enn i rør 1.
+6. Destillert vann i rør 5, rist. → Fortsatt gult.
 **Ligninger.** `C₆H₁₀(l) + Br₂(aq) → C₆H₁₀Br₂(l)` ; `C₆H₁₂(l) + Br₂(aq) → C₆H₁₁Br(l) + HBr(aq)`
 **Regneeksempel.** 2,0 mL 0,010 M Br₂ = 0,020 mmol. 10 dråper sykloheksen ≈ 0,40 g = 4,9 mmol, altså 250 ganger så mye som trengs. Én dråpe ville holdt.
 **HMS.** Avtrekk, hansker og vernebriller: brom er giftig og etsende; ha natriumtiosulfat klart. Sykloheksen er brannfarlig og lukter kraftig. **Avfall.** Organisk **halogenholdig** avfall.
@@ -1574,27 +1576,27 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 **Kilde.** [EGEN]
 
 ### E17 · `estersyntese` · Esterne: syntese av etyletanoat og en duftserie
-**Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6220, KM6239, KM6240 · **Tid** 90 min · **Vanskegrad** 3
+**Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6220, KM6239, KM6240 · **Tid** 120 min · **Vanskegrad** 3
 **Hensikt.** Framstille en ester, regne utbytte og forklare det med likevekt.
-**Utstyr.** `rundkolbe` 100; `liebigkjoler`; `stativ` ×2; `klemme` ×2; `varmeplate`; `begerglass` 250; `destillasjonsbro`; `termometer`; `skilletrakt`; `stativring`; `erlenmeyerkolbe` 100; `malesylinder` 10, 25; `vekt`; `reagensror` ×4; `reagensrorstativ`; `drapeteller`
+**Utstyr.** `rundkolbe` 100; `liebigkjoler`; `stativ` ×3; `klemme` ×2 (kolben og kjøleren); `varmeplate`; `begerglass` 400, 250, 100 ×4, 50 ×2; `destillasjonsbro`; `termometer`; `skilletrakt`; `propp`; `stativring`; `erlenmeyerkolbe` 100 ×2; `malesylinder` 10, 25; `vekt`; `reagensror` ×4; `reagensrorstativ`. Dessuten slanger og slipklemmer
 **Kjemikalier.**
 - `etansyre` konsentrert (17,5 M), 10,0 mL
 - `etanol` absolutt, 10,0 mL
 - `H2SO4` konsentrert, 1 mL (katalysator)
-- `Na2CO3` 1,0 M, 20 mL (vask)
-- `CaCl2` vannfritt granulat, 2 g (tørking)
+- `NaHCO3` mettet (ca. 1 M), 20 mL til vask og 25 mL i hvert av fire glass til duftserien. Hydrogenkarbonat, ikke sterk base: den hydrolyserer esteren
+- `CaCl2` vannfritt granulat, 5 g (tørking)
 - kokesteiner (`SiO2` biter) 3 stk
 - duftserie, 1 mL syre + 1 mL alkohol + 3 dr. H₂SO₄: `etansyre`+`pentan-1-ol`; `etansyre`+`metanol`; `butansyre`+`etanol`; `salisylsyre` 0,5 g+`metanol`
 **Framgangsmåte → observasjon.**
-1. Bland syre og etanol i rundkolben, tilsett svovelsyra langsomt og et par kokesteiner. → Blir varmt.
-2. Sett på kjøleren loddrett (tilbakeløp) og kok forsiktig i 10–30 min. → Koker ved 66–80 °C; dråper renner tilbake, og væskenivået holder seg. Med svovelsyre som katalysator er likevekten nådd på under ti minutter.
-3. Bygg om til destillasjon og samle det som kommer over. → Klar væske med lukt av pæredrops/lim. Den første fraksjonen kommer ved **68–72 °C**, ikke ved esterens eget kokepunkt på 77 °C, fordi ester, etanol og vann danner en azeotrop som koker ved 70,2 °C. Mot slutten stiger damptemperaturen.
-4. Rist destillatet med 20 mL Na₂CO₃-løsning i skilletrakt. Slipp ut trykket ofte. → Bruser av CO₂. Esteren er øverst (0,90 g/mL).
-5. Tørk med CaCl₂, dekanter og vei. → Typisk 6–9 g.
-6. **Duftserie:** varm rørene i vannbad (70 °C) i 5 min og hell dem i 50 mL Na₂CO₃-løsning. → Pentyletanoat: banan/pære. Metyletanoat: lim. Etylbutanoat: ananas. Metylsalisylat: vintergrønt.
+1. Mål syre og etanol i rundkolben med tre kokesteiner, og tilsett svovelsyra langsomt til slutt. → Blir varmt.
+2. Fyll vannbadet med 300 mL på 95 °C. Sett kjøleren loddrett (tilbakeløp), fest kolbe og kjøler i hver sin klemme, og kok i 10 min. → Koker ved 66–80 °C; dråper renner tilbake, og væskenivået holder seg. Med svovelsyre som katalysator er likevekten nådd på under ti minutter.
+3. Hev kolben opp av badet, bygg om til destillasjon, og samle ca. 15 mL. → Klar væske med lukt av pæredrops og lim. Dampen holder **69–70 °C**, ikke esterens eget kokepunkt på 77 °C, fordi ester, etanol og vann danner en azeotrop som koker ved 70 °C. Stiger dampen over 85 °C, er det mest etansyre og vann igjen. Bytt til et lite begerglass for de siste dråpene.
+4. Rist destillatet med 20 mL NaHCO₃-løsning i skilletrakt med propp, tre ganger, og luft gjennom krana med stilken opp etter hver gang. → Bruser av CO₂. Esteren er øverst (0,90 g/mL).
+5. Tapp av vannfasen, tapp esteren over i en tørr kolbe, og tørk med 5 g CaCl₂ i 10 min. → 9,5 g i laben; 6–9 g er vanlig på skolen.
+6. **Duftserie:** la rørene stå i vannbad på 55 °C i 10 min, og hell hvert rør i sitt glass med 25 mL NaHCO₃-løsning. → Pentyletanoat: banan og pære. Metyletanoat: lim. Etylbutanoat: ananas. Metylsalisylat: vintergrønt. Badet må ikke være varmere: metanol koker ved 65 °C og metyletanoat ved 57 °C.
 **Ligninger.** `CH₃COOH(l) + C₂H₅OH(l) ⇌ CH₃COOC₂H₅(l) + H₂O(l)`
-**Regneeksempel.** n(syre) = 0,175 mol, n(etanol) = 0,171 mol ⇒ teoretisk utbytte 0,171 · 88,1 = **15,1 g**. Med K ≈ 4 stanser reaksjonen ved ca. 67 %: 0,115 mol = 10,2 g; etter tilbakeløpet måler vi 0,105 mol, altså 61 %. Destillasjonen fjerner esteren og forskyver likevekten: 0,136 mol = **12,0 g i forlaget, 80 %**. Dobler du etanolmengden i stedet, stiger omsetningen av syra til 85 %.
-**HMS.** Vernebriller, hansker, avtrekk. Konsentrert H₂SO₄ og etansyre er sterkt etsende; estrene er meget brannfarlige. **Avfall.** Organisk halogenfritt; vannfasen nøytraliseres.
+**Regneeksempel.** n(syre) = 0,175 mol, n(etanol) = 0,171 mol ⇒ teoretisk utbytte 0,171 · 88,1 = **15,1 g**. Med K ≈ 4 stanser reaksjonen ved ca. 67 %: 0,115 mol = 10,2 g; etter tilbakeløpet måler vi 0,105 mol, altså 61 %. Destillasjonen fjerner esteren og forskyver likevekten: 0,136 mol = **12,0 g i forlaget, 80 %**. Etter vask og tørking er 0,108 mol igjen, 9,5 g eller 63 %. Dobler du etanolmengden i stedet, stiger omsetningen av syra til 85 %.
+**HMS.** Vernebriller, hansker, avtrekk. Konsentrert H₂SO₄ og etansyre er sterkt etsende; estrene er meget brannfarlige. **Avfall.** Organisk halogenfritt; vannfasen kan i vasken.
 **Spørsmål.** Hva gjør svovelsyra? → Katalyserer, og binder litt av vannet. ;; Hvordan kan du øke utbyttet? → Overskudd av én reaktant, eller fjern ester/vann underveis. ;; Hva slags reaksjon er dette? → Kondensasjon; den omvendte er hydrolyse.
 **Feilkilder.** Tap ved destillasjon og vask. Azeotroper mellom etyletanoat, etanol og vann.
 **Sjekk.** likevektsomsetning 61–67 % ved 1 : 1 etter tilbakeløp · damptemperatur 68–77 °C under destillasjonen · uten syrekatalysator < 1 % på 30 min · etyletanoat i øvre fase etter vask.
@@ -1603,7 +1605,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E18 · `aspirin` · Acetylsalisylsyre: syntese, utbytte og renhet
 **Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6220, KM6218, KM6240 · **Tid** 120 min · **Vanskegrad** 3
 **Hensikt.** Framstille og omkrystallisere acetylsalisylsyre og kontrollere renheten.
-**Utstyr.** `erlenmeyerkolbe` 250 ×2; `begerglass` 600; `varmeplate`; `glasskar`; `temperatursensor`; `buchnertrakt`; `sugekolbe`; `vekt`; `malesylinder` 10, 100; `glasstav`; `drapeteller`; `reagensror` ×3; `reagensrorstativ`; `tlcplate`; `uvlampe`; `begerglass` 100; `urglass`
+**Utstyr.** `erlenmeyerkolbe` 250 ×2; `begerglass` 600; `varmeplate`; `glasskar`; `temperatursensor`; `buchnertrakt`; `sugekolbe`; `vekt`; `malesylinder` 10, 100; `glasstav`; `reagensror` ×3; `reagensrorstativ`; `tlcplate`; `uvlampe`; `begerglass` 100; `urglass`; `blyant`
 **Kjemikalier.**
 - `salisylsyre` 5,00 g
 - `etansyreanhydrid` 10,0 mL
@@ -1632,28 +1634,27 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E19 · `sape` · Såpe: basisk hydrolyse av fett
 **Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6240, KM6220 · **Tid** 70 min · **Vanskegrad** 2
 **Hensikt.** Lage såpe og undersøke hvordan den virker i bløtt og hardt vann.
-**Utstyr.** `begerglass` 250 ×2, 400; `varmeplate`; `glasstav`; `rorermagnet`; `vekt`; `malesylinder` 25, 100; `buchnertrakt`; `sugekolbe`; `reagensrorstativ`; `reagensror` ×3; `gummipropp`; `phpapir`; `urglass`
+**Utstyr.** `begerglass` 250 ×2, 400 (vannbad); `varmeplate`; `glasstav`; `rorermagnet`; `vekt`; `malesylinder` 25, 100; `buchnertrakt`; `sugekolbe`; `reagensrorstativ`; `reagensror` ×3; `propp` ×2; `phpapir`; `urglass`
 **Kjemikalier.**
 - `olivenolje` 10,0 g (regnes som `triolein`)
 - `NaOH` 5,0 M, 10,0 mL
 - `etanol` 96 %, 10 mL
 - `NaCl` mettet løsning (26 %), 50 mL
 - `CaCl2` 0,10 M, 2 mL
-- `H2O` iskaldt til vask, og 2 × 5 mL til skumprøvene (2 × 0,15 g såpe)
+- `H2O` 150 mL på 82 °C til badet, iskaldt til vask, og 2 × 5 mL til skumprøvene (2 × 0,15 g av såpa)
 **Framgangsmåte → observasjon.**
 1. Bland olje, etanol og NaOH i begerglasset. → To lag.
-2. Varm i vannbad (75–80 °C) med røring i 30 min. → Emulsjon som blir tykk og jevn, uten oljedråper.
+2. Sett begeret i vannbad (fylt med vann på 82 °C, plata på 120 °C), med urglass som lokk, og rør i 30 min. → Emulsjon som blir tykk og jevn, uten oljedråper. Noe av såpa krystalliserer alt her.
 3. Hell blandingen i 50 mL mettet saltløsning og rør. → Såpa flyter opp som hvit ostemasse (utsalting).
-4. Filtrer med vakuum og vask med litt iskaldt vann. → Hvit til gulaktig masse. pH i filtratet er over 9: luten er i overskudd.
-5. Rist en bit i destillert vann (rør 1). → Mye, varig skum.
-6. Rist en bit i vann med 2 mL CaCl₂ (rør 2). → Lite skum, hvitt grums (kalksåpe).
-7. Tilsett olje i rør 1 og rist. → Melkehvit emulsjon.
+4. Filtrer med vakuum og vask med litt iskaldt vann. Vei den på et nullstilt urglass. → Hvit masse, 8,9 g fuktig. pH i filtratet er 13: luten er i overskudd.
+5. Ha 0,15 g såpe i 5 mL destillert vann (rør 1) og i 5 mL vann med 2 mL CaCl₂ (rør 2). Sett propp i begge, og rist like lenge. → Rør 1: mye, varig skum. Rør 2: lite skum, hvitt grums (kalksåpe).
+6. Tilsett noen dråper olje i rør 1, sett i proppen og rist. → Melkehvit emulsjon.
 **Ligninger.** `C₅₇H₁₀₄O₆(l) + 3NaOH(aq) → 3C₁₈H₃₃O₂Na(s) + C₃H₈O₃(aq)` ; `Ca²⁺(aq) + 2C₁₈H₃₃O₂⁻(aq) → Ca(C₁₈H₃₃O₂)₂(s)`
-**Regneeksempel.** n(triolein) = 10,0/885,4 = 11,3 mmol krever 33,9 mmol NaOH = 1,36 g; vi har 50 mmol (ca. 50 % overskudd). Teoretisk utbytte: 33,9 mmol · 304,4 = **10,3 g såpe** og 1,04 g glyserol.
+**Regneeksempel.** n(triolein) = 10,0/885,4 = 11,3 mmol krever 33,9 mmol NaOH = 1,36 g; vi har 50 mmol (ca. 50 % overskudd). Teoretisk utbytte: 33,9 mmol · 304,4 = **10,3 g såpe** og 1,04 g glyserol. Vekta viser 8,9 g, men såpa er fuktig: 7,4 g er natriumoleat, altså 72 %. Resten står igjen i filtratet, for etanolen holder den i løsning.
 **HMS.** Vernebriller og hansker: 5 M NaOH gir alvorlige etseskader, særlig varm. Etanol er brannfarlig: ikke åpen flamme. **Skolesåpe skal ikke brukes på huden** (overskudd av lut). **Avfall.** Vasken etter nøytralisering.
 **Spørsmål.** Hvorfor virker såpe rensende? → Den ioniske enden er vannelskende og kjeden fettelskende, så fett pakkes inn i miceller. ;; Hvorfor feller NaCl ut såpa? → Høy [Na⁺] presser likevekten mot fast natriumsalt (fellesioneffekt). ;; Hvorfor virker såpe dårlig i surt vann? → Den blir til uløselig fettsyre.
 **Feilkilder.** Ufullstendig hydrolyse gir fet såpe. Vann i produktet.
-**Sjekk.** triolein < 2 % igjen etter 30 min ved 78 °C med etanol, betydelig tregere uten · s:natriumoleat etter utsalting 5–10 g; etanolen som er igjen i blandingen holder resten løst · Ca²⁺ gir `kalsiumoleat`.
+**Sjekk.** triolein < 2 % igjen etter 30 min ved 78 °C med etanol, betydelig tregere uten · s:natriumoleat etter utsalting 5–10 g · Ca²⁺ gir `kalsiumoleat`.
 **Kilde.** [NDLA-40318] (husholdningssåpe: 500 g kokosfett, 65 g NaOH, 150 g vann), [EGEN]
 
 ### E20 · `nylon` · Nylontråden
@@ -1667,7 +1668,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - `fenolftalein` 5 dråper (gjør vannfasen synlig)
 **Framgangsmåte → observasjon.**
 1. Hell den vandige aminløsningen med NaOH og fenolftalein i 250 mL begeret. → Rosa.
-2. Hell sykloheksanløsningen langsomt ned langs glasstaven. → To lag, og en hvit hinne i grenseflaten **med en gang**.
+2. Hell sykloheksanløsningen langsomt ned langs glassveggen. → To lag, og en hvit hinne i grenseflaten **med en gang**.
 3. Ta tak i midten av hinna med pinsetten og løft rolig. → En hvit tråd følger etter; ny hinne dannes hele tiden.
 4. Tvinn tråden på glasstaven. → Flere meter kan trekkes opp (typisk).
 5. Vask tråden godt med vann før du tar på den. → Hvit, glinsende, litt skjør tråd.
@@ -1685,18 +1686,18 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### U01 · `jodklokke` · Jodklokka
 **Nivå** utforsk · **Tema** Reaksjonsfart og katalyse · **Mål** KM6230, KM6216, KM6210 · **Tid** 50 min · **Vanskegrad** 2
 **Hensikt.** Se et brått fargeskifte og bruke tiden til å finne reaksjonsordenen.
-**Utstyr.** `begerglass` 250 ×5, 100 ×5; `malesylinder` 25, 50; `stoppeklokke`; `rorermagnet`; `varmeplate`; `temperatursensor`
+**Utstyr.** `begerglass` 250 ×5, 100 ×5; `malesylinder` 25, 10 ×2, 50 ×2; `pipette` 10 (tiosulfat); `reagensflaske`; `glasstav`; `stoppeklokke`; `rorermagnet`; `varmeplate`; `temperatursensor`
 **Kjemikalier.** (per blanding, totalt 100 mL)
 - beger 1: `KI` 0,25 M, 20 mL + `Na2S2O3_5H2O` 0,0200 M, 10 mL + `stivelseslosning` 1 %, 5 mL + `H2O` (55 − x) mL
 - beger 2: `H2O2` 0,10 M, x mL (50 / 40 / 30 / 20 / 10) + `HCl` 0,20 M, 10 mL
 **Framgangsmåte → observasjon.**
-1. Mål opp beger 1 og 2 for x = 50 mL. → Begge er fargeløse.
-2. Hell beger 2 i beger 1 under røring og start klokka. → Ingenting skjer … så blir alt **blåsvart på et øyeblikk**.
-3. Stopp klokka og gjenta med de andre x-verdiene. → Ved 25 °C: **27 · 34 · 45 · 68 · 140 s**, altså omtrent 30 % kortere enn ved 20 °C: 39 · 50 · 66 · 100 · 207 s. Motoren gir 44 · 54 · 72 · 109 s ved 20 °C.
+1. Mål opp beger 1 (A1–A5) og beger 2 (B1–B5) for x = 50, 40, 30, 20 og 30 mL. → Alle er fargeløse, A-blandingene litt uklare av stivelsen.
+2. Hell B1 i A1 under røring og start klokka. → Ingenting skjer i nesten et minutt … så blir alt **blåsvart på et øyeblikk**.
+3. Gjenta med de andre x-verdiene. → Laben ved 20 °C: **44 · 55 · 73 · 110 s**. Fartsloven gir 39 · 50 · 66 · 100 s ved 20 °C og 27 · 34 · 45 · 68 s ved 25 °C, altså omtrent 30 % kortere.
 4. Plott 1/t mot x. → Rett linje gjennom origo: første orden i H₂O₂.
-5. Prøv x = 30 ved 10 °C og 35 °C. → Ca. 150 s og 22 s. Varmer du bare den ene halvdelen til 35 °C, havner blandingen på 29 °C, og tiden blir 30 s i stedet for 72 s.
+5. Varm A5 til 35 °C, og hell i B5, som holder romtemperatur (x = 30). → Blandingen starter på omtrent 30 °C, plata varmer den til 34–35 °C, og tiden blir **30 s** i stedet for 73 s.
 **Ligninger.** `H₂O₂(aq) + 2I⁻(aq) + 2H⁺(aq) → I₂(aq) + 2H₂O(l)` ; `I₂(aq) + 2S₂O₃²⁻(aq) → 2I⁻(aq) + S₄O₆²⁻(aq)`
-**Regneeksempel.** 0,20 mmol S₂O₃²⁻ i 100 mL fanger 0,10 mmol I₂, altså 1,0·10⁻³ mol/L. Med x = 50 er t = 26,7 s og farten 1,0·10⁻³/26,7 = **3,7·10⁻⁵ mol/(L·s)**. Modell: v = (0,0115 + 0,175[H⁺])·[H₂O₂][I⁻].
+**Regneeksempel.** 0,20 mmol S₂O₃²⁻ i 100 mL fanger 0,10 mmol I₂, altså 1,0·10⁻³ mol/L. Med x = 50 er t = 44 s og farten 1,0·10⁻³/44 = **2,3·10⁻⁵ mol/(L·s)** ved 20 °C. Modell ved 25 °C: v = (0,0115 + 0,175[H⁺])·[H₂O₂][I⁻].
 **HMS.** Vernebriller. **Avfall.** Avfarg med tiosulfat og hell i vasken.
 **Spørsmål.** Hvorfor kommer fargen så plutselig? → Tiosulfat bruker opp jodet like fort som det dannes, helt til tiosulfatet er slutt. ;; Hva skjer med tiden hvis du dobler tiosulfatmengden? → Den dobles. ;; Er jodid katalysator her? → Nei, det brukes og gjendannes så lenge det er tiosulfat, men omdannes til jod til slutt.
 **Feilkilder.** Unøyaktige volumer; temperaturen varierer; gammel stivelse gir brunfiolett.
@@ -1706,21 +1707,21 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### U02 · `briggs-rauscher` · Briggs–Rauscher: klokka som slår fram og tilbake
 **Nivå** utforsk · **Tema** Reaksjonsfart og katalyse · **Mål** KM6216, KM6210 · **Tid** 20 min · **Vanskegrad** 2
 **Hensikt.** Se en oscillerende reaksjon.
-**Utstyr.** `begerglass` 600, 250 ×3; `rorermagnet`; `varmeplate`; `malesylinder` 100; `stoppeklokke`; `verneskjold`
+**Utstyr.** `begerglass` 600, 250 ×3; `rorermagnet`; `varmeplate`; `malesylinder` 100; `stoppeklokke`; `vekt`; `verneskjold`
 **Kjemikalier.**
-- A: `H2O2` 4,0 M (ca. 12 %), 100 mL
+- A: `H2O2` 4,0 M (ca. 13 %), 100 mL
 - B: `KIO3` 0,20 M + `H2SO4` 0,077 M, 100 mL (4,3 g KIO₃ + 0,43 mL konsentrert H₂SO₄)
-- C: `malonsyre` 0,154 M + `MnSO4_H2O` 0,020 M + `stivelse` 0,03 %, 100 mL (1,6 g + 0,34 g + 0,03 g)
-- `Na2S2O3_5H2O` 10 g (til opprydding)
+- C: `malonsyre` 0,308 M, 50 mL + `MnSO4_H2O` 0,040 M, 50 mL + `stivelseslosning` 1 %, 3 mL
+- `Na2S2O3_5H2O` 1 M, ca. 40 mL (til opprydding)
 **Framgangsmåte → observasjon.**
-1. Lag de tre løsningene; varm B svakt til alt er løst, og avkjøl til romtemperatur. → Tre fargeløse løsninger.
-2. Sett 600 mL begeret på magnetrøreren. Hell i A, så B, så C, i lik mengde. → Etter noen sekunder: **ravgul**.
+1. Lag de tre løsningene. Rør B til alt jodatet er løst. → A og B er fargeløse, C er svakt rosa av mangansaltet og litt uklar av stivelsen.
+2. Sett verneskjoldet foran, og 600 mL begeret på magnetrøreren. Hell i A, så B, så C, i lik mengde. → Etter noen sekunder: **ravgul**.
 3. Vent. → Plutselig **mørkeblå**, så gradvis **fargeløs**, så ravgul igjen …
-4. Ta tiden på hver periode. → Ca. 15 s ved 25 °C; 10–20 svingninger på 3–5 min. Oksygen bobler ut.
+4. Ta tiden på hver periode. → Kildene: ca. 15 s ved 25 °C, 10–20 svingninger på 3–5 min. Laben: 8 s mellom de to første, så lengre og lengre, og snaut åtte minutter i alt. Oksygen bobler ut.
 5. La den gå ut. → Blir stående blåsvart, med joddamp.
-6. Rydd: tilsett tiosulfat i avtrekk til alt er fargeløst. → Varmeutvikling.
+6. Rydd: tilsett tiosulfatløsning i avtrekk, litt om gangen, til fargen er borte. → Blandingen blir blakket av svovel og merkbart varmere.
 **Ligninger.** `IO₃⁻(aq) + 2H₂O₂(aq) + C₃H₄O₄(aq) + H⁺(aq) → C₃H₃IO₄(aq) + 2O₂(g) + 3H₂O(l)`
-**Regneeksempel.** Etter blanding: [H₂O₂] = 1,3 M, [IO₃⁻] = 0,067 M, [malonsyre] = 0,051 M. Malonsyra er begrensende; reagerer alt, dannes 2 · 0,0154 mol = 0,031 mol O₂ = **0,75 L** (i tillegg spaltes noe H₂O₂ direkte).
+**Regneeksempel.** Etter blanding: [H₂O₂] = 1,3 M, [IO₃⁻] = 0,066 M, [malonsyre] = 0,051 M. Malonsyra er begrensende; reagerer alt, dannes 2 · 0,0154 mol = 0,031 mol O₂ = **0,75 L** (i tillegg spaltes noe H₂O₂ direkte).
 **HMS.** Vernebriller, hansker, **avtrekk**: det frigjøres joddamp. Jodmalonsyre virker på øynene (tåregass). **Avfall.** Avfarges med tiosulfat, nøytraliseres med karbonat.
 **Spørsmål.** Bryter dette med termodynamikken? → Nei, ΔG for totalreaksjonen avtar hele tiden; det er bare mellomproduktene (I₂ og I⁻) som svinger. ;; Når er løsningen gul, og når er den blå? → Gul når I₂ er høyt og I⁻ lavt; blå når begge er til stede, fordi stivelse–I₃⁻/I₅⁻ dannes. ;; Hva stopper den? → Malonsyre eller jodat er brukt opp.
 **Feilkilder.** Kloridforurensning stopper svingningene. For varmt gir svært korte perioder.
@@ -1750,7 +1751,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### U04 · `bla-flaske` · Den blå flaska
 **Nivå** utforsk · **Tema** Redoks · **Mål** KM6214, KM6230 · **Tid** 20 min · **Vanskegrad** 1
 **Hensikt.** Se en reaksjon som startes på nytt hver gang flaska ristes.
-**Utstyr.** `erlenmeyerkolbe` 500; `gummipropp`; `vekt`; `malesylinder` 100; `drapeteller`; `stoppeklokke`
+**Utstyr.** `erlenmeyerkolbe` 500; `vekt`; `malesylinder` 100; `drapeteller`; `stoppeklokke`; `propp`
 **Kjemikalier.**
 - `NaOH` 6,0 g i `H2O` 300 mL (0,50 M)
 - `glukose` 10,0 g
@@ -1772,14 +1773,14 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### U05 · `luminol` · Kaldt lys med luminol
 **Nivå** utforsk · **Tema** Energi og lys · **Mål** KM6214, KM6216, KM6224 · **Tid** 15 min · **Vanskegrad** 2
 **Hensikt.** Se kjemisk energi bli til lys uten varme.
-**Utstyr.** `begerglass` 600, 250 ×2; `malesylinder` 250; `vekt`; `glasstav`; `drapeteller`
+**Utstyr.** `begerglass` 600, 250 ×2; `malesylinder` 250; `vekt`; `glasstav`; `drapeteller`; `temperatursensor`
 **Kjemikalier.**
 - A (250 mL): `luminol` 0,05 g + `Na2CO3` 1,0 g + `NaHCO3` 6,0 g + `(NH4)2CO3` 0,13 g + `CuSO4_5H2O` 0,10 g
 - B (250 mL): `H2O2` 30 %, 1,25 mL i vann (0,05 M)
 **Framgangsmåte → observasjon.**
 1. Løs stoffene i A i rekkefølgen over. → Svakt blågrønn løsning.
 2. Lag B. → Fargeløs.
-3. Slukk lyset i rommet og la øynene venne seg i ett minutt. Hell A og B samtidig i det store begeret. → **Klart blått lys** med det samme, som svekkes over ett minutt eller to.
+3. Slukk lyset i rommet og la øynene venne seg i ett minutt. Hell først A og så B i det store begeret. → **Klart blått lys** med det samme, som svekkes over ett minutt eller to.
 4. Drypp litt B i restene når lyset er svakt. → Blusser opp hvis luminol er igjen.
 5. Mål temperaturen. → Nesten uendret.
 **Ligninger.** `C₈H₇N₃O₂(aq) + 2H₂O₂(aq) + 2OH⁻(aq) → C₈H₅NO₄²⁻(aq) + N₂(g) + 4H₂O(l) + lys`
@@ -1793,18 +1794,18 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### U06 · `gyllent-regn` · Gyllent regn
 **Nivå** utforsk · **Tema** Løselighet · **Mål** KM6227, KM6212 · **Tid** 30 min · **Vanskegrad** 2 · **Merke** bare i simulatoren
 **Hensikt.** Løse et bunnfall i varmt vann og se det krystallisere i gullflak.
-**Utstyr.** `erlenmeyerkolbe` 250; `begerglass` 100; `malesylinder` 50; `vekt`; `varmeplate`; `temperatursensor`; `glasskar`
+**Utstyr.** `erlenmeyerkolbe` 250; `begerglass` 100; `malesylinder` 50; `vekt`; `varmeplate`; `temperatursensor`; `glasskar` med 2 L vann
 **Kjemikalier.**
 - `Pb(NO3)2` 0,216 g i `H2O` 50 mL (13 mM)
 - `KI` 0,216 g i `H2O` 50 mL (26 mM)
 **Framgangsmåte → observasjon.**
 1. Lag de to løsningene i hver sin beholder. → Begge er fargeløse.
 2. Bland dem i kolben. → **Knallgult** bunnfall straks.
-3. Varm til kokepunktet under omrøring. → Bunnfallet løses gradvis; over ca. 80–85 °C er løsningen **klar og fargeløs**.
-4. La kolben avkjøles sakte, gjerne i sterkt lys. → Fra ca. 80 °C vokser glitrende **gullflak** som daler som regn.
-5. Avkjøl til 20 °C. → Ca. 0,22 g krystaller.
+3. Varm under omrøring med plata på 300 °C til bunnfallet er borte. → Bunnfallet løses gradvis; ved 80–88 °C er løsningen **klar og nesten fargeløs**.
+4. Slå av plata, og la kolben stå i ro i romtemperatur, mot lyset, til den er under 45 °C. → Fra ca. 73 °C vokser glitrende **gullflak** som daler som regn.
+5. Kjøl til slutt i karet med vann til ca. 30 °C. → 0,20 g krystaller.
 **Ligninger.** `Pb²⁺(aq) + 2I⁻(aq) ⇌ PbI₂(s)`
-**Regneeksempel.** 0,216 g Pb(NO₃)₂ = 0,652 mmol og 0,216 g KI = 1,30 mmol gir 0,652 mmol · 461,0 = **0,30 g PbI₂**. 100 mL vann løser 0,42 g ved 100 °C, men bare 0,076 g ved 20 °C ⇒ 0,30 − 0,08 = 0,22 g krystalliserer.
+**Regneeksempel.** 0,216 g Pb(NO₃)₂ = 0,652 mmol og 0,216 g KI = 1,30 mmol gir 0,652 mmol · 461,0 = **0,30 g PbI₂**. 100 mL vann løser 0,42 g ved 100 °C, men bare 0,076 g ved 20 °C ⇒ 0,30 − 0,08 = 0,22 g krystalliserer hvis løsningen kjøles helt ned. Laben: 0,05 g ved 73 °C, 0,16 g ved 45 °C og 0,20 g ved 30 °C.
 **HMS.** Blysalter er giftige, reproduksjonsskadelige og miljøfarlige. **Gjør forsøket bare i simulatoren.** **Avfall.** (Reelt: farlig avfall, tungmetaller.)
 **Spørsmål.** Hvorfor blir krystallene så fine når det kjøles langsomt? → Få kim får tid til å vokse seg store. ;; Hva skjer hvis du bruker stort overskudd av KI? → Bunnfallet løses som PbI₄²⁻. ;; Er oppløsningen endoterm? → Ja, siden løseligheten øker med temperaturen.
 **Feilkilder.** For mye bunnfall løser seg aldri. Rask avkjøling gir gult pulver.

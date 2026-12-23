@@ -189,7 +189,7 @@ const RODVIN: Forsok = {
   ],
   utstyr: [
     { type: 'varmeplate', navn: 'Varmeplate' },
-    { type: 'begerglass', navn: 'Begerglass, 600 mL eller større, til oljebad' },
+    { type: 'begerglass', navn: 'Begerglass, 600 mL, til oljebadet' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til vinen' },
     { type: 'rundkolbe', navn: 'Rundkolbe, 250 mL' },
     { type: 'stativ', navn: 'Stativ' },
@@ -206,7 +206,7 @@ const RODVIN: Forsok = {
   kjemikalier: [
     { hva: { sub: 'rodvin', mL: 100 }, navn: 'Rødvin, 12 volumprosent etanol', mengde: '100 mL' },
     { hva: { sub: 'SiO2', g: 1.5, form: 'biter' }, navn: 'Kokesteiner', mengde: '3 stk' },
-    { hva: { sub: 'solsikkeolje', mL: 200 }, navn: 'Matolje til oljebadet', mengde: '200 mL' },
+    { hva: { sub: 'solsikkeolje', mL: 350 }, navn: 'Matolje til oljebadet', mengde: '350 mL' },
   ],
   hms: {
     tekst: [
@@ -221,7 +221,7 @@ const RODVIN: Forsok = {
     avfall: 'Vinresten og små mengder destillat kan helles i vasken med mye vann. Skyll kokesteinene og kast dem. La oljen kjølne helt, og ta vare på den til neste gang.',
   },
   oppsett: [
-    // Oljebadet er lunkent på forhånd. Å varme 200 mL olje fra romtemperatur tar bare tid og viser ingenting.
+    // Oljebadet er lunkent på forhånd. Å varme 350 mL olje fra romtemperatur tar bare tid og viser ingenting.
     // Klemma svinges så kjøleren peker ut til høyre.
     { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.02, -0.2] },
     { a: 'ta-fram', type: 'kolbeklemme', id: 'klemme', state: { sving: -100 } },
@@ -230,7 +230,7 @@ const RODVIN: Forsok = {
     { a: 'plasser', id: 'kolbe', i: 'klemme' },
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', state: { varme: 60, T: 60 } },
     { a: 'plasser', id: 'plate', i: 'klemme', slot: 'under' },
-    { a: 'ta-fram', type: 'begerglass', id: 'bad', storrelse: '600', etikett: 'Oljebad', innhold: [{ sub: 'solsikkeolje', mL: 250, T: 60 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'bad', storrelse: '600', etikett: 'Oljebad', innhold: [{ sub: 'solsikkeolje', mL: 350, T: 60 }] },
     { a: 'plasser', id: 'bad', i: 'plate', slot: 'topp' },
     { a: 'ta-fram', type: 'begerglass', id: 'vin', storrelse: '250', at: [-0.32, 0], etikett: 'Rødvin', innhold: [{ sub: 'rodvin', mL: 100 }] },
     { a: 'ta-fram', type: 'destillasjonsbro', id: 'hode', at: [-0.51, 0.06] },
@@ -250,7 +250,7 @@ const RODVIN: Forsok = {
       tekst: 'Hell 100 mL rødvin i rundkolben, og slipp i tre kokesteiner.',
       tips: 'Oljen skal stå like høyt som vinen, ikke høyere. Sett oljebadet på 60 °C før du begynner, så går oppvarmingen raskere etterpå. Kokesteinene er ru og gir små bobler et sted å starte. Uten dem kan væska bli overopphetet og støte opp i kjøleren. Legg dem alltid i før du varmer, aldri i en væske som er varm.',
       handlinger: [
-        { a: 'kamera', mot: ['vin', 'kolbe'], vinkel: [-4, 16] },
+        { a: 'kamera', mot: ['vin', 'bad', 'kolbe'], vinkel: [-4, 16] },
         { a: 'hell', fra: 'vin', til: 'kolbe' },
         { a: 'tilsett', til: 'kolbe', hva: { sub: 'SiO2', g: 1.5, form: 'biter' } },
       ],
@@ -262,7 +262,7 @@ const RODVIN: Forsok = {
       ],
     },
     {
-      tekst: 'Fest kolbehalsen i en klemme, så kolben henger i oljebadet uten å stå på bunnen. Sett destillasjonshodet i kolben, termometeret i hodet og kjøleren i sidearmen. Fest kjøleren i en klemme, og sett slipklemmer på koblingene. Plasser målesylinder 1 under utløpet, og slå på kjølevannet.',
+      tekst: 'Sjekk at klemma holder rundt kolbehalsen, og at kolben henger i oljebadet uten å stå på bunnen. Sett destillasjonshodet i kolben, termometeret i hodet og kjøleren i sidearmen. Fest kjøleren i en klemme, og sett slipklemmer på koblingene. Plasser målesylinder 1 under utløpet, og slå på kjølevannet.',
       tips: 'Kjølevannet skal inn nederst og ut øverst. Da er kjøleren alltid full av vann, og det kaldeste vannet møter dampen til slutt. Termometerkula skal stå rett utenfor åpningen til kjøleren, for det er dampen som skal måles.',
       handlinger: [
         { a: 'kamera', mot: ['kolbe', 'sylinder1'], vinkel: [6, 12] },
@@ -770,8 +770,9 @@ const ELEFANT: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 100 mL, med varmt vann fra springen' },
     { type: 'treflis', navn: 'Treflis' },
     { type: 'lighter', navn: 'Lighter' },
-    { type: 'verneskjold', navn: 'Verneskjold, og vernebriller og hansker til alle nær karet' },
+    { type: 'verneskjold', navn: 'Verneskjold' },
   ],
+  dessuten: ['Vernebriller og hansker til alle nær karet'],
   kjemikalier: [
     { hva: { sub: 'H2O2', M: 6.3, mL: 20 }, navn: 'Hydrogenperoksid, H₂O₂, 20 % (6,3 mol/L)', mengde: '20 mL' },
     { hva: { sub: 'oppvaskmiddel', mL: 10 }, navn: 'Oppvaskmiddel', mengde: '10 mL' },
@@ -1123,6 +1124,7 @@ const KOBBERKLORID: Forsok = {
   ],
   utstyr: [
     { type: 'begerglass', navn: 'Begerglass, 250 mL' },
+    { type: 'begerglass', navn: 'Begerglass, 250 mL, til skyllevannet' },
     { type: 'elektrode', navn: 'Karbonstav', antall: 2 },
     { type: 'stromforsyning', navn: 'Strømforsyning, 0–12 V likestrøm' },
     { type: 'multimeter', navn: 'Multimeter, stilt inn som amperemeter' },
@@ -1152,6 +1154,7 @@ const KOBBERKLORID: Forsok = {
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '100', at: [-0.14, -0.02] },
     { a: 'ta-fram', type: 'elektrode', id: 'stav1', state: { sub: 'C' }, at: [-0.12, 0.15], etikett: '1' },
     { a: 'ta-fram', type: 'elektrode', id: 'stav2', state: { sub: 'C' }, at: [-0.12, 0.21], etikett: '2' },
+    { a: 'ta-fram', type: 'begerglass', id: 'skyll', storrelse: '250', at: [-0.26, 0.03], etikett: 'Skyllevann' },
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.42, 0.03] },
     { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.32, -0.08], state: { U: 0, Imaks: 0.25, pa: false } },
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [0.16, 0.12], state: { modus: 'A' } },
@@ -1232,7 +1235,7 @@ const KOBBERKLORID: Forsok = {
       ],
     },
     {
-      tekst: 'Slå av strømmen når klokka viser 20 minutter. Ta opp stav 1, skyll den forsiktig med vann, la den tørke og vei den.',
+      tekst: 'Slå av strømmen når klokka viser 20 minutter. Ta opp stav 1, skyll den forsiktig med vann, klapp den tørr med papir og vei den.',
       tips: 'Hold staven i den bare enden. Gnir du på belegget, faller det av.',
       handlinger: [
         { a: 'kamera', mot: 'beger', avstand: 0.4, vinkel: [4, 14] },
@@ -1240,6 +1243,7 @@ const KOBBERKLORID: Forsok = {
         { a: 'sett', id: 'strom', felt: 'pa', verdi: false },
         { a: 'sett', id: 'klokke', felt: 'gar', verdi: false },
         { a: 'kamera', mot: ['vekt', 'beger'], vinkel: [-4, 18] },
+        { a: 'løsne', id: 'stav1', til: [-0.12, 0.15] }, { a: 'skyll', id: 'stav1', over: 'skyll' }, { a: 'tørk', id: 'stav1' },
         { a: 'plasser', id: 'stav1', i: 'vekt' },
         { a: 'vent', s: 3 },
         { a: 'les-av', id: 'vekt', navn: 'Stav 1 med kobber' },
@@ -1263,6 +1267,7 @@ const KOBBERKLORID: Forsok = {
         { a: 'sett', id: 'strom', felt: 'pa', verdi: true },
         { a: 'vent', s: 300 },
         { a: 'sett', id: 'strom', felt: 'pa', verdi: false },
+        { a: 'løsne', id: 'stav1', til: [-0.12, 0.15] }, { a: 'skyll', id: 'stav1', over: 'skyll' }, { a: 'tørk', id: 'stav1' },
         { a: 'plasser', id: 'stav1', i: 'vekt' },
         { a: 'vent', s: 3 },
         { a: 'les-av', id: 'vekt', navn: 'Stav 1 til slutt' },
@@ -1840,7 +1845,7 @@ const VARME: Forsok = {
       forvent: [{ hva: 'Temperaturen har steget 16,5 ± 1,5 grader', c: { t: 'maler', obj: 'sensor', min: 34.8, max: 38.2 } }],
     },
     {
-      tekst: 'c) Tøm og skyll koppen. Løs sitronsyra i 50 mL vann. Skyll og tørk urglass A og B, og vei ut 2,5 g natron på hvert av dem. Les av temperaturen, og tilsett én porsjon om gangen mens du rører.',
+      tekst: 'c) Tøm og skyll koppen. Løs sitronsyra i 50 mL vann. Skyll og tørk urglass A og B, og vei ut 2,5 g natron på hvert av dem. Les av temperaturen, ta av lokket, og tilsett én porsjon om gangen mens du rører.',
       tips: 'Skummet stiger nesten til kanten. Vent til det har lagt seg før du tar neste porsjon.',
       handlinger: [
         { a: 'tøm', id: 'kopp' },
@@ -1857,20 +1862,20 @@ const VARME: Forsok = {
         { a: 'plasser', id: 'glassB', i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
         { a: 'tilsett', til: 'glassB', hva: { sub: 'NaHCO3', g: 2.5, form: 'pulver' } }, { a: 'løsne', id: 'glassB', til: [0.27, 0.1] },
         { a: 'les-av', id: 'sensor', navn: 'c) Sitronsyreløsning før' },
-        { a: 'kamera', mot: 'kopp', avstand: 0.42, vinkel: [6, 26] },
+        { a: 'sett', id: 'kopp', felt: 'lokk', verdi: false }, { a: 'kamera', mot: 'kopp', avstand: 0.42, vinkel: [0, 52] },
         { a: 'hell', fra: 'glassA', til: 'kopp' },
         { a: 'rør', id: 'kopp', s: 20 },
         { a: 'hell', fra: 'glassB', til: 'kopp' },
         { a: 'rør', id: 'kopp', s: 45 },
         { a: 'vent', s: 6 },
-        { a: 'les-av', id: 'sensor', navn: 'c) Etter natron' },
+        { a: 'les-av', id: 'sensor', navn: 'c) Etter natron' }, { a: 'sett', id: 'kopp', felt: 'lokk', verdi: true },
       ],
       observer: 'Det bruser og skummer kraftig. Selv om det ser ut som det koker, blir løsningen kaldere og kaldere, fra omtrent 18 °C til 10 °C.',
       ferdig: { t: 'og', av: [{ t: 'mol', obj: 'kopp', ref: 'aq:Na+', op: '>', v: 0.05 }, { t: 'maler', obj: 'sensor', max: 13 }] },
       forvent: [{ hva: 'Temperaturen har sunket 8 ± 1 grader fra omtrent 18,2 °C', c: { t: 'maler', obj: 'sensor', min: 9.2, max: 11.2 } }],
     },
     {
-      tekst: 'd) Tøm og skyll koppen. Hell i 25 mL kobbersulfatløsning, og les av temperaturen. Tilsett sinkpulveret, og rør godt i halvannet minutt.',
+      tekst: 'd) Tøm og skyll koppen. Hell i 25 mL kobbersulfatløsning, og les av temperaturen. Ta av lokket, tilsett sinkpulveret, og rør godt i halvannet minutt.',
       handlinger: [
         { a: 'tøm', id: 'kopp' },
         { a: 'kamera', mot: ['kopp', 'glassD', 'kobber'], vinkel: [-2, 18] },
@@ -1878,6 +1883,7 @@ const VARME: Forsok = {
         { a: 'hell', fra: 'sylinder', til: 'kopp' },
         { a: 'vent', s: 20 },
         { a: 'les-av', id: 'sensor', navn: 'd) Kobbersulfat før' },
+        { a: 'sett', id: 'kopp', felt: 'lokk', verdi: false }, { a: 'kamera', mot: 'kopp', avstand: 0.42, vinkel: [0, 52] },
         { a: 'hell', fra: 'glassD', til: 'kopp' },
         { a: 'rør', id: 'kopp', s: 90 },
         { a: 'vent', s: 6 },
@@ -1894,6 +1900,7 @@ const VARME: Forsok = {
       tekst: 'Rydd opp etter d): Hell 30 mL kobbersulfatløsning til i koppen, og rør i fem minutter. Er væska fortsatt blå, er sinken brukt opp. La koppen stå åpen i avtrekket til neste dag, og filtrer av kobberet.',
       tips: 'Våt sink kan bli varm og gi fra seg hydrogen. Derfor gjør vi den om til sinkioner før den havner i avfallet.',
       handlinger: [
+        { a: 'kamera', mot: 'kopp', avstand: 0.42, vinkel: [0, 52] },
         { a: 'hell', fra: 'kobber', til: 'sylinder', mL: 30 },
         { a: 'hell', fra: 'sylinder', til: 'kopp' },
         { a: 'rør', id: 'kopp', s: 300 },
@@ -2018,9 +2025,11 @@ const KALKSTEIN: Forsok = {
       tekst: 'Sett kolbe 1 på vekta med bomullsdotten i halsen, og nullstill vekta. Ta ut dotten, hell i marmorbitene, sett dotten tilbake og start klokka. Les av vekta hvert 30. sekund de første to minuttene.',
       tips: 'Vekta viser 10,00 g rett etter at bitene er i. Det som mangler på 10,00 g, er karbondioksid som har forsvunnet. Bomullsdotten stopper sprut, men slipper gassen ut. Den må være med når du nullstiller, ellers blir massen feil.',
       handlinger: [
-        { a: 'plasser', id: 'kolbe1', i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
+        { a: 'plasser', id: 'kolbe1', i: 'vekt' }, { a: 'plasser', id: 'dott1', i: 'kolbe1' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
         { a: 'kamera', mot: ['vekt', 'kolbe1'], avstand: 0.6, vinkel: [-6, 14] },
+        { a: 'løsne', id: 'dott1', til: [-0.42, 0.16] },
         { a: 'hell', fra: 'glass1', til: 'kolbe1' },
+        { a: 'plasser', id: 'dott1', i: 'kolbe1' },
         { a: 'sett', id: 'klokke', felt: 'gar', verdi: true },
         { a: 'vent', s: 30, fart: 4 }, { a: 'les-av', id: 'vekt', navn: '2 M biter, 30 s' },
         { a: 'vent', s: 30, fart: 6 }, { a: 'les-av', id: 'vekt', navn: '2 M biter, 60 s' },
@@ -2044,7 +2053,8 @@ const KALKSTEIN: Forsok = {
       observer: 'Bruset avtar, og vekta synker langsommere og langsommere. Til slutt står den nesten stille på omtrent 8,5 g.',
       ferdig: { t: 'maler', obj: 'vekt', max: 8.6 },
       forvent: [
-        { hva: 'Massetapet er 1,5–1,7 g: 1,76 g minus gassen som er igjen i vannet og i kolben', c: { t: 'maler', obj: 'vekt', min: 8.28, max: 8.52 } },
+        // 1,76 g minus 0,07 g i vannet og 0,13 g ekstra i kolben under dotten er 1,56 g når all syra er brukt. Etter åtte minutter mangler det litt.
+        { hva: 'Massetapet er 1,4–1,6 g: 1,76 g minus gassen som er igjen i vannet og i kolben', c: { t: 'maler', obj: 'vekt', min: 8.4, max: 8.6 } },
         { hva: 'Det er marmor til overs', c: { t: 'fast', obj: 'kolbe1', sub: 'CaCO3', minG: 5 } },
       ],
     },
@@ -2053,9 +2063,11 @@ const KALKSTEIN: Forsok = {
       handlinger: [
         { a: 'løsne', id: 'kolbe1', til: [0.43, -0.05] },
         { a: 'nullstill', id: 'klokke' }, { a: 'nullstill', id: 'vekt' },
-        { a: 'plasser', id: 'kolbe2', i: 'vekt' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
+        { a: 'plasser', id: 'kolbe2', i: 'vekt' }, { a: 'plasser', id: 'dott2', i: 'kolbe2' }, { a: 'vent', s: 2 }, { a: 'nullstill', id: 'vekt' },
         { a: 'kamera', mot: ['vekt', 'kolbe2'], avstand: 0.6, vinkel: [-6, 14] },
+        { a: 'løsne', id: 'dott2', til: [-0.34, 0.16] },
         { a: 'hell', fra: 'glass2', til: 'kolbe2' },
+        { a: 'plasser', id: 'dott2', i: 'kolbe2' },
         { a: 'sett', id: 'klokke', felt: 'gar', verdi: true },
         { a: 'vent', s: 30, fart: 4 }, { a: 'les-av', id: 'vekt', navn: '1 M biter, 30 s' },
         { a: 'vent', s: 30, fart: 8 }, { a: 'les-av', id: 'vekt', navn: '1 M biter, 60 s' },
@@ -2065,7 +2077,7 @@ const KALKSTEIN: Forsok = {
       ],
       observer: 'Det bruser roligere enn i kolbe 1. Vekta synker omtrent halvparten så fort og stopper på omtrent 9,3 g.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe2', i: 'vekt' }, { t: 'mol', obj: 'kolbe2', ref: 'aq:Ca+2', op: '>', v: 0.012 }] },
-      forvent: [{ hva: 'Massetapet er omtrent 0,7 g, halvparten av det kolbe 1 ga', c: { t: 'maler', obj: 'vekt', min: 9.18, max: 9.34 } }],
+      forvent: [{ hva: 'Massetapet er 0,6–0,7 g: 0,88 g minus gassen som er igjen', c: { t: 'maler', obj: 'vekt', min: 9.29, max: 9.41 } }],
     },
     {
       tekst: 'Sett kolbe 3 på vekta med bomullsdotten, og nullstill. Del pulveret på urglass 3 i fire omtrent like store porsjoner, og ha i én om gangen. Les av vekta når det har sluttet å skumme.',
@@ -2085,7 +2097,7 @@ const KALKSTEIN: Forsok = {
       ],
       observer: 'Det skummer opp så snart pulveret treffer syra, og er over på noen sekunder. Løsningen blir melkehvit av pulver som er til overs.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe3', i: 'vekt' }, { t: 'mol', obj: 'kolbe3', ref: 'aq:Ca+2', op: '>', v: 0.025 }] },
-      forvent: [{ hva: 'Massetapet er det samme som i kolbe 1, 1,5–1,7 g', c: { t: 'maler', obj: 'vekt', min: 8.28, max: 8.52 } }],
+      forvent: [{ hva: 'Massetapet er det samme som i kolbe 1, 1,4–1,6 g', c: { t: 'maler', obj: 'vekt', min: 8.4, max: 8.6 } }],
     },
   ],
   graf: { x: 'tid', kilde: 'klokke', y: ['vekt'], xNavn: 'Tid (s)', yNavn: 'Masse (g)' },

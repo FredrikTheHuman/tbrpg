@@ -21,12 +21,13 @@ export const LAGE_LOSNING: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 100 mL' },
     { type: 'glasstav', navn: 'Glasstav' },
     { type: 'malekolbe', navn: 'Målekolbe, 100 mL', antall: 2 },
-    { type: 'gummipropp', navn: 'Propp til målekolben' },
+    { type: 'propp', navn: 'Propp til målekolben' },
     { type: 'trakt', navn: 'Trakt uten filterpapir' },
-    { type: 'pipette', navn: 'Helpipette, 10 mL, med pipettefyller' },
+    { type: 'pipette', navn: 'Helpipette, 10 mL' },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
     { type: 'ark', navn: 'Hvitt ark under kolbene' },
   ],
+  dessuten: ['Pipettefyller'],
   kjemikalier: [
     { hva: { sub: 'CuSO4_5H2O', g: 2.5, form: 'krystaller' }, navn: 'Kobbersulfat med krystallvann (blåstein), CuSO₄·5H₂O', mengde: '2,50 g' },
     { hva: { sub: 'H2O', mL: 200 }, navn: 'Destillert vann', mengde: 'ca. 200 mL' },
@@ -48,7 +49,7 @@ export const LAGE_LOSNING: Forsok = {
     { a: 'ta-fram', type: 'malekolbe', id: 'kolbe1', storrelse: '100', at: [0, 0], etikett: 'CuSO₄ 0,100 M' },
     { a: 'ta-fram', type: 'malekolbe', id: 'kolbe2', storrelse: '100', at: [0.19, -0.02], etikett: 'CuSO₄ 0,0100 M' },
     { a: 'ta-fram', type: 'trakt', id: 'trakt', at: [0.15, 0.13], state: { filterpapir: false } },
-    { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [0.26, 0.11] },
+    { a: 'ta-fram', type: 'propp', id: 'propp', storrelse: 'malekolbe', at: [0.26, 0.11] },
     { a: 'ta-fram', type: 'pipette', id: 'pipette', storrelse: '10', at: [0.12, 0.25] },
     { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [0.36, 0] },
     { a: 'kamera', mot: ['vekt', 'kolbe1', 'kolbe2', 'vann'], vinkel: [6, 20] },
@@ -233,8 +234,8 @@ export const EDDIK: Forsok = {
     { type: 'byrette', navn: 'Byrette, 50 mL' },
     { type: 'trakt', navn: 'Liten trakt uten filterpapir' },
     { type: 'malekolbe', navn: 'Målekolbe, 100 mL' },
-    { type: 'gummipropp', navn: 'Propp til målekolben' },
-    { type: 'pipette', navn: 'Helpipette, 10 mL, med pipettefyller' },
+    { type: 'propp', navn: 'Propp til målekolben' },
+    { type: 'pipette', navn: 'Helpipette, 10 mL' },
     { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL', antall: 2 },
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til eddik og lut', antall: 2 },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
@@ -242,6 +243,7 @@ export const EDDIK: Forsok = {
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
     ARKUTSTYR,
   ],
+  dessuten: ['Pipettefyller'],
   kjemikalier: [
     { hva: { sub: 'eddik', mL: 25 }, navn: 'Klar eddik, 7 %', mengde: '10,00 mL, og litt til å skylle pipetta med' },
     { hva: { sub: 'NaOH', M: 0.1, mL: 70 }, navn: 'Natriumhydroksidløsning, NaOH, 0,100 mol/L', mengde: '70 mL' },
@@ -250,7 +252,7 @@ export const EDDIK: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Lut på 0,1 mol/L skader øynene hvis du ikke skyller straks.',
+      'Bruk vernebriller. Lut på 0,1 mol/L er så fortynnet at den ikke regnes som etsende, men den svir i øynene. Får du sprut i øynene, skyller du straks med vann i minst 15 minutter.',
       'Fyll byretta under øyehøyde, og bruk alltid pipettefyller.',
       'Fenolftaleinløsningen er brannfarlig. Bruk en løsning under 1 %. Sterkere løsninger er merket som kreftfremkallende.',
     ],
@@ -264,7 +266,7 @@ export const EDDIK: Forsok = {
     { a: 'ta-fram', type: 'begerglass', id: 'lut', storrelse: '100', at: [-0.24, 0.02], etikett: 'NaOH' },
     { a: 'ta-fram', type: 'begerglass', id: 'eddik', storrelse: '100', at: [-0.42, 0.02], etikett: 'Eddik' },
     { a: 'ta-fram', type: 'malekolbe', id: 'malekolbe', storrelse: '100', at: [-0.33, 0.06], etikett: 'Eddik 1 : 10' },
-    { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [-0.24, 0.14] },
+    { a: 'ta-fram', type: 'propp', id: 'propp', storrelse: 'malekolbe', at: [-0.24, 0.14] },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe1', storrelse: '250', at: [0.17, 0.08], etikett: '1' },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe2', storrelse: '250', at: [0.29, 0.06], etikett: '2' },
     { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [0.46, 0] },
@@ -475,13 +477,14 @@ export const TITRERKURVE: Forsok = {
     { type: 'phelektrode', navn: 'pH-elektrode' },
     { type: 'varmeplate', navn: 'Magnetrører' },
     { type: 'rorermagnet', navn: 'Rørermagnet', antall: 2 },
-    { type: 'pipette', navn: 'Helpipette, 25 mL, med pipettefyller' },
+    { type: 'pipette', navn: 'Helpipette, 25 mL' },
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til å hente lut og syrer i', antall: 3 },
     { type: 'begerglass', navn: 'Begerglass, 50 mL, til bufferløsninger', antall: 2 },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til de to prøvene og til avfall', antall: 3 },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 3 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
+  dessuten: ['Pipettefyller'],
   kjemikalier: [
     { hva: { sub: 'etansyre', M: 0.1, mL: 25 }, navn: 'Eddiksyre, CH₃COOH, 0,100 mol/L', mengde: '25,00 mL, og litt til å skylle med' },
     { hva: { sub: 'HCl', M: 0.1, mL: 25 }, navn: 'Saltsyre, HCl, 0,100 mol/L', mengde: '25,00 mL, og litt til å skylle med' },
@@ -493,7 +496,7 @@ export const TITRERKURVE: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Løsningene er fortynnede, men lut skader øynene. Skyll straks med mye vann ved søl.',
+      'Bruk vernebriller. Løsninger på 0,1 mol/L er så fortynnet at de ikke regnes som etsende, men de svir i øynene. Får du sprut i øynene, skyller du straks med vann i minst 15 minutter.',
       'Fenolftaleinløsningen er brannfarlig. Bruk en løsning under 1 %. Sterkere løsninger er merket som kreftfremkallende.',
       'Glasskula nederst på pH-elektroden er tynn og dyr. Pass på at magneten ikke slår mot den, og la den aldri tørke ut.',
     ],
@@ -544,8 +547,8 @@ export const TITRERKURVE: Forsok = {
       forvent: [{ hva: 'pH-meteret viser 4,0 i bufferen', c: viser('meter', 3.95, 4.05) }],
     },
     {
-      tekst: 'Hell lut i begerglasset som er merket NaOH. Skyll byretta med 8 mL, fyll den til litt over nullstreken, og tapp ut til den viser 0,00 mL.',
-      tips: 'Her er det praktisk å starte nær null, for da viser byretta tilsatt volum direkte.',
+      tekst: 'Hell lut i begerglasset som er merket NaOH. Skyll byretta med 8 mL, fyll den til litt over nullstreken, og tapp ut til væska står like under den. Noter startvolumet.',
+      tips: 'Trekk startvolumet fra hver avlesning. Starter du nær null, blir rettelsen liten.',
       handlinger: [
         { a: 'kamera', mot: ['lutflaske', 'lut', 'avfall'], vinkel: [-6, 16] },
         { a: 'hell', fra: 'lutflaske', til: 'lut', mL: 80 },
@@ -638,7 +641,7 @@ export const TITRERKURVE: Forsok = {
         { a: 'kamera', mot: ['svak', 'meter'], avstand: 0.62, vinkel: [14, 16] },
         ...punkter('', 'svak', 25, 25.1, 25.2, 25.5),
       ],
-      observer: 'pH hopper fra under 8 til nesten 10 på to dråper, og løsningen blir kraftig rosa.',
+      observer: 'pH hopper fra under 8 til omtrent 10 på to dråper, og løsningen blir kraftig rosa.',
       ferdig: og(farge('svak', [290, 345], 0.4), { t: 'volum', obj: 'svak', op: '>', mL: 100.3 }),
       forvent: [
         { hva: 'pH er omtrent 10,7 ved 25,5 mL', c: pH('svak', 10.55, 10.9) },
@@ -773,8 +776,9 @@ export const STERKE_OG_SVAKE: Forsok = {
     { type: 'konduktivitetsmaler', navn: 'Ledningsevnemåler' },
     { type: 'malesylinder', navn: 'Målesylinder, 10 mL', antall: 2 },
     { type: 'reagensror', navn: 'Reagensrør', antall: 2 },
-    { type: 'reagensrorstativ', navn: 'Reagensrørstativ. Du trenger også fint sandpapir til å pusse magnesiumet' },
+    { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
   ],
+  dessuten: ['Fint sandpapir til å pusse magnesiumet'],
   kjemikalier: [
     { hva: { sub: 'HCl', M: 0.1, mL: 50 }, navn: 'Saltsyre, HCl, 0,10 mol/L', mengde: '50 mL' },
     { hva: { sub: 'etansyre', M: 0.1, mL: 50 }, navn: 'Eddiksyre, CH₃COOH, 0,10 mol/L', mengde: '50 mL' },
@@ -788,7 +792,7 @@ export const STERKE_OG_SVAKE: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Løsningene er fortynnede, men både syrene og lutene skader øynene.',
+      'Bruk vernebriller. Løsninger på 0,1 mol/L er så fortynnet at de ikke regnes som etsende, men både syrene og lutene svir i øynene. Får du sprut i øynene, skyller du straks med vann i minst 15 minutter.',
       'Ammoniakk lukter stikkende. Lukt aldri rett over glasset.',
       'Magnesium i syre gir litt hydrogen, som er brannfarlig. Ha ingen flammer i nærheten.',
     ],
@@ -898,7 +902,7 @@ export const STERKE_OG_SVAKE: Forsok = {
       forvent: [{ hva: 'Det er 5 mL i hvert rør', c: og(mL('ror1', 4.7, 5.1), mL('ror2', 4.7, 5.1)) }],
     },
     {
-      tekst: 'Slipp en bit magnesiumbånd på 0,10 g i hvert rør, begge samtidig. Følg med i et par minutter.',
+      tekst: 'Slipp en bit magnesiumbånd på 0,10 g i hvert rør, rett etter hverandre. Følg med i et par minutter.',
       tips: 'Puss båndet blankt først. Oksidlaget ville forsinket starten.',
       handlinger: [
         { a: 'kamera', mot: ['ror1', 'ror2'], avstand: 0.4, vinkel: [0, 6] },
@@ -1041,7 +1045,7 @@ export const NOYTRALISASJON: Forsok = {
       forvent: [{ hva: 'Starttemperaturen er stabil på 20 °C', c: og(viser('sensor', 19.7, 20.2), viser('klokke', 118, 135)) }],
     },
     {
-      tekst: 'Ta av lokket, hell i all luten på én gang, og sett lokket på igjen. Rør hele tiden, og noter temperaturen hvert 15. sekund i ett minutt.',
+      tekst: 'Ta av lokket, hell i all luten på én gang, og rør godt. Sett lokket på igjen, og noter temperaturen hvert 15. sekund i ett minutt.',
       tips: 'Ikke nøl når du heller. Jo raskere alt blandes, desto mindre varme rekker å slippe ut.',
       handlinger: [
         { a: 'kamera', mot: ['lut', 'kopp'], avstand: 0.55, vinkel: [6, 18] },
@@ -1178,8 +1182,8 @@ export const HESS: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Vei inn 3,99 g vannfritt kobbersulfat på det ene urglasset og 6,24 g finknust kobbersulfat med krystallvann på det andre.',
-      tips: 'Det hvite pulveret trekker til seg fuktighet fra lufta. Sett lokket på boksen med en gang, og vei det sist hvis du er sen.',
+      tekst: 'Vei inn 6,24 g finknust kobbersulfat med krystallvann på det ene urglasset. Vei så inn 3,99 g vannfritt kobbersulfat på det andre.',
+      tips: 'Det hvite pulveret trekker til seg fuktighet fra lufta. Derfor veies det sist. Sett lokket på boksen med en gang.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'hvitt', 'blatt'], vinkel: [6, 28] },
         { a: 'plasser', id: 'blatt', i: 'vekt' },
@@ -1401,7 +1405,7 @@ export const FORBRENNING: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Fyll hver spritbrenner på 50 mL med omtrent 40 mL av hver sin alkohol. Kontroller at veken sitter tett, og sett på lokkene.',
+      tekst: 'Fyll hver spritbrenner på 50 mL med omtrent 40 mL av hver sin alkohol. Kontroller at veken sitter tett.',
       tips: 'En brenner som er nesten tom, har mye damp over væska og er farligere enn en som er godt fylt. Merk dem godt, for alkoholene ser helt like ut.',
       handlinger: [
         { a: 'kamera', mot: ['metanol', 'propanol'], avstand: 0.55, vinkel: [-4, 20] },

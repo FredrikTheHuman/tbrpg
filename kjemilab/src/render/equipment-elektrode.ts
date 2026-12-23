@@ -112,7 +112,7 @@ class Perler {
 }
 
 export const elektrode: Oppforsel = (r) => {
-  const m = r.egetMat('el')!, b = beleggmateriale(m), indre = new Group(); indre.add(...r.object.children.filter((o) => !o.userData.anker)); r.object.add(indre); let h = 0.05;
+  const m = r.egetMat('el')!, b = beleggmateriale(m), indre = new Group(); indre.add(...r.object.children.filter((o) => !o.userData.anker)); r.object.add(indre); let h = 0.05, hl = -1;
   // Nøkkelen er bygd her og har ikke modellens skyggekart, men samme farge og belegg.
   const mn = m.clone(); mn.onBeforeCompile = m.onBeforeCompile; mn.customProgramCacheKey = m.customProgramCacheKey; mn.vertexColors = false; mn.aoMap = null; r.egne.push(mn);
   { const n = new Mesh(nokkelform(), mn); n.userData.del = 'nokkel'; n.name = 'nokkel'; n.castShadow = n.receiveShadow = true; n.visible = false; indre.add(n); r.deler.set('nokkel', n); r.nyePick.push(n); r.egne.push(n.geometry); }
@@ -134,7 +134,7 @@ export const elektrode: Oppforsel = (r) => {
     const svamp = x === 'Zn' && n !== 'Zn' && !jern ? 0.42 : 1; b.uBeleggF.value.setRGB(F[0] * svamp, F[1] * svamp, F[2] * svamp);
     const tett = !jern && TETT[n] ? 1 - los : 0; if (tett) { const T = TETT[n], u = b.uBeleggF.value; u.setRGB(u.r + (T[0] - u.r) * tett, u.g + (T[1] - u.g) * tett, u.b + (T[2] - u.b) * tett); }
     b.uBeleggM.value = jern ? 0.6 : 0.92 * tett; b.uBelegg.value = jern ? klem(bort * 1.25) : klem(Math.sqrt(sum / (2e-4 - 1.4e-4 * tett))); b.uVekst.value = jern ? 0 : 0.00045 * klem(sum / 6e-3) * (1 - 0.9 * tett) * (los && s.beleggJ !== undefined ? 1.5 : 1);
-    const krok = !!s.krok || st === 'krok', Lk = kroklengde({ storrelse: st }), sk = krok ? Lk / L : 1; h = mot(h, tall(s.dybde, 0.05), dt, 0.3); b.uBeleggH.value = h / sk;
+    const krok = !!s.krok || st === 'krok', Lk = kroklengde({ storrelse: st }), sk = krok ? Lk / L : 1; h = mot(h, tall(s.dybde, 0.05), dt, 0.3); const H = tall(s.beleggH, tall(s.dybde) || 0.05); hl = hl < 0 ? H : mot(hl, H, dt, 0.3); b.uBeleggH.value = hl / sk; // belegget sitter igjen når elektroden er løftet opp
     for (const q of FORMER) { const d = r.del(q); if (d) d.scale.y = sk; } if (fot) { fot.visible = krok; fot.scale.y = 0.42; fot.position.y = Lk - L * 0.42; }
     // Hengt over kanten: det som kan bøyes, bøyes. Stive stenger lener seg mot kanten.
     const kant = krok ? null : k.kant, ms: Mesh[] = []; r.del(f)?.traverse((o) => { if (erMesh(o)) ms.push(o); }); boyd.sett(ms, M.boyes ? kant : null); indre.rotation.z = kant && !M.boyes ? -Math.atan(Math.max(0, kant.x - M.t - 0.001) / Math.max(0.02, kant.y)) : 0;

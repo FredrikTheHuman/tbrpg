@@ -197,7 +197,7 @@ describe('sølv, kobber og flammer', () => {
   });
   it('borsyre gir grønn metanolflamme', () => {
     const k = kar('10 mL metanol', '1 g borsyre').ga(10).ga(5, { tent: true }).ga(5);
-    expect(k.ev.some((e) => /Flammen er grønn/.test(e.tekst))).toBe(true);
+    expect(k.ev.some((e) => /flamme som er grønn/.test(e.tekst))).toBe(true);
   });
 });
 

@@ -221,7 +221,7 @@ const SERIE_PARALLELL: Forsok = {
     avfall: RESTAVFALL,
   },
   oppsett: [
-    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0, -0.08], state: { U: 6, pa: false } },
+    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0, -0.08], state: { U: 0, pa: false } },
     { a: 'ta-fram', type: 'lyspaere', id: 'pare1', storrelse: '6', at: [0.1, 0.2], etikett: 'Pære 1' },
     { a: 'ta-fram', type: 'lyspaere', id: 'pare2', storrelse: '6', at: [-0.12, 0.2], etikett: 'Pære 2' },
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [0.3, 0.08], state: { modus: 'A' }, etikett: 'Strøm' },
@@ -235,6 +235,7 @@ const SERIE_PARALLELL: Forsok = {
         led('strom.pluss', 'ampere.pluss'),
         led('ampere.minus', 'pare1.pluss'),
         led('pare1.minus', 'strom.minus'),
+        sett('strom', 'U', 6),
         sett('strom', 'pa', true),
         vent(2),
         { a: 'kamera', mot: ['ampere', 'pare1'], vinkel: [6, 26] },
@@ -667,7 +668,7 @@ const VARMESPIRAL: Forsok = {
     { type: 'multimeter', navn: 'Multimeter, ett til strøm og ett til spenning', antall: 2 },
     { type: 'kalorimeter', navn: 'Isoporkopp med lokk (kalorimeter)' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL' },
-    { type: 'malesylinder', navn: 'Målesylinder, 250 mL', antall: 2 },
+    { type: 'malesylinder', navn: 'Målesylinder, 250 mL' },
     { type: 'temperatursensor', navn: 'Digital temperatursensor' },
     { type: 'glasstav', navn: 'Glasstav til å røre med' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
@@ -687,8 +688,7 @@ const VARMESPIRAL: Forsok = {
     { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.34, -0.1], state: { U: 6, Imaks: 3, pa: false } },
     { a: 'ta-fram', type: 'kalorimeter', id: 'kopp', at: [0, 0.02] },
     { a: 'ta-fram', type: 'begerglass', id: 'glass', storrelse: '250', at: [-0.3, 0.02] },
-    { a: 'ta-fram', type: 'malesylinder', id: 'vann1', storrelse: '250', at: [-0.16, -0.12], etikett: 'Vann', innhold: [{ sub: 'H2O', mL: 150 }] },
-    { a: 'ta-fram', type: 'malesylinder', id: 'vann2', storrelse: '250', at: [-0.32, -0.2], etikett: 'Vann', innhold: [{ sub: 'H2O', mL: 150 }] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'vann1', storrelse: '250', at: [-0.16, -0.12] },
     { a: 'ta-fram', type: 'varmespiral', id: 'spiral', at: [0.1, 0.22] },
     { a: 'ta-fram', type: 'temperatursensor', id: 'temp', at: [-0.16, 0.24] },
     { a: 'ta-fram', type: 'glasstav', id: 'stav', at: [-0.42, 0.2] },
@@ -702,6 +702,7 @@ const VARMESPIRAL: Forsok = {
       tekst: 'Mål opp 150 mL vann, og hell det i isoporkoppen. Sett varmespiralen og temperatursensoren ned i vannet. Rør forsiktig, og les av temperaturen når den er stabil.',
       handlinger: [
         { a: 'kamera', mot: ['vann1', 'kopp'], vinkel: [-4, 18] },
+        { a: 'tilsett', til: 'vann1', hva: { sub: 'H2O', mL: 150 } },
         { a: 'hell', fra: 'vann1', til: 'kopp' },
         { a: 'plasser', id: 'spiral', i: 'kopp' },
         { a: 'plasser', id: 'temp', i: 'kopp' },
@@ -762,8 +763,9 @@ const VARMESPIRAL: Forsok = {
       tekst: 'Gjør det samme med 150 mL nytt vann i et åpent begerglass. Bruk samme spenning og samme tid, og rør på samme måte før du leser av.',
       tips: 'Tror du sluttemperaturen blir høyere, lavere eller lik?',
       handlinger: [
-        { a: 'kamera', mot: ['vann2', 'glass', 'kopp'], vinkel: [-4, 18] },
-        { a: 'hell', fra: 'vann2', til: 'glass' },
+        { a: 'kamera', mot: ['vann1', 'glass', 'kopp'], vinkel: [-4, 18] },
+        { a: 'tilsett', til: 'vann1', hva: { sub: 'H2O', mL: 150 } },
+        { a: 'hell', fra: 'vann1', til: 'glass' },
         { a: 'plasser', id: 'spiral', i: 'glass' },
         { a: 'plasser', id: 'temp', i: 'glass' },
         { a: 'flytt', id: 'kopp', til: [-0.1, 0.24] },
@@ -842,7 +844,7 @@ const MOTOR: Forsok = {
     avfall: RESTAVFALL,
   },
   oppsett: [
-    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0, -0.1], state: { U: 1.5, pa: false } },
+    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0, -0.1], state: { U: 0, pa: false } },
     { a: 'ta-fram', type: 'elmotor', id: 'motor', at: [0, 0.18] },
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [0.24, 0.1], state: { modus: 'mA' } },
     { a: 'ta-fram', type: 'propell', id: 'propell', at: [0.4, 0.22] },
@@ -856,6 +858,7 @@ const MOTOR: Forsok = {
         led('strom.pluss', 'ampere.pluss'),
         led('ampere.minus', 'motor.pluss'),
         led('motor.minus', 'strom.minus'),
+        sett('strom', 'U', 1.5),
         sett('strom', 'pa', true),
         vent(3),
         { a: 'kamera', mot: ['motor', 'ampere'], vinkel: [6, 22] },
@@ -1367,7 +1370,7 @@ const HANDGENERATOR: Forsok = {
       forvent: [{ hva: 'Spenningen er like stor, men med motsatt fortegn', c: viser('volt', -2.6, -2.4) }],
     },
     {
-      tekst: 'Stopp, og koble pæra til generatoren. Sveiv riktig vei igjen, én omdreining i sekundet.',
+      tekst: 'Stopp, og koble pæra til generatoren. Sveiv riktig vei igjen, én omdreining i sekundet. Slutt å sveive et øyeblikk, og begynn igjen.',
       tips: 'La voltmeteret stå. Legg merke til at spenningen er litt lavere nå enn uten pære.',
       handlinger: [
         sett('generator', 'fart', 0),
@@ -1377,8 +1380,10 @@ const HANDGENERATOR: Forsok = {
         sett('generator', 'fart', 1),
         vent(4),
         les('volt', 'Spenning med pære'),
+        sett('generator', 'fart', 0), vent(2.5),
+        sett('generator', 'fart', 1), vent(4),
       ],
-      observer: 'Pæra lyser. Slutter du å sveive, slukner den med det samme.',
+      observer: 'Pæra lyser. Når du slutter å sveive, slukner den med det samme.',
       ferdig: felt('pare', 'lyser', 0.3),
       forvent: [
         { hva: 'Pæra lyser', c: felt('pare', 'lyser', 0.45, 0.75) },
@@ -1917,6 +1922,7 @@ const SITRONBATTERI: Forsok = {
     {
       tekst: 'Koble den røde lysdioden til rekka. Pluss på lysdioden skal til kobberet. Demp lyset i rommet.',
       tips: 'La voltmeteret stå, og se hva som skjer med spenningen.',
+      mørkt: 3,
       handlinger: [
         { a: 'flytt', id: 'led', til: [0.18, 0.2] },
         led('kobber4.klemme', 'led.pluss'),

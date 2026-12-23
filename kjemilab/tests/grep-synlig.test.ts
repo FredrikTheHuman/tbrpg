@@ -62,11 +62,16 @@ function pletter(I: number, s: number, storrelse = 'nokkel') {
   l.gjor({ a: 'plasser', id: 'n', i: 'bad' }); l.gjor({ a: 'plasser', id: 'cu', i: 'bad' }); l.gjor({ a: 'koble', fra: 'k', kontaktFra: 'minus', til: 'n', med: 'ledning' }); l.gjor({ a: 'koble', fra: 'k', kontaktFra: 'pluss', til: 'cu', med: 'ledning' }); l.w.step(s); return l;
 }
 describe('belegg og metall', () => {
+  it('belegget blir sittende like høyt opp når elektroden løftes ut av løsningen, til det pusses bort', () => {
+    const l = pletter(0.3, 300), s = () => l.w.objects.get('n')!.state, d = s().dybde as number; expect(d).toBeGreaterThan(0.01); expect(s().beleggH).toBeCloseTo(d, 3);
+    l.gjor({ a: 'løsne', id: 'n', til: [0.3, 0.2] }); l.w.step(5); expect(s().dybde).toBe(0); expect(s().beleggH).toBeCloseTo(d, 3);
+  });
   it('lav strøm gir kobber som sitter, høy strøm gir løse korn som smitter av på papiret', () => {
     const lav = pletter(0.3, 600), hoy = pletter(1.5, 300), J = (l: Lab) => l.w.objects.get('n')!.state.beleggJ as number;
     expect(J(lav)).toBeGreaterThan(0.01); expect(J(lav)).toBeLessThan(0.024); expect(beleggLost(lav.w.objects.get('n')!)).toBeLessThan(0.3); expect(beleggLost(hoy.w.objects.get('n')!)).toBe(1);
     for (const l of [lav, hoy]) l.gjor({ a: 'løsne', id: 'n', til: [0.3, 0.1] });
     const m0 = (l: Lab) => l.w.objects.get('n')!.state.belegg.Cu as number, a = m0(lav), b = m0(hoy), x = lav.spill({ a: 'tørk', id: 'n', gni: true }), y = hoy.spill({ a: 'tørk', id: 'n', gni: true });
+    const tett = pletter(0.3, 600), foer = m0(tett); tett.gjor({ a: 'løsne', id: 'n', til: [0.3, 0.1] }); tett.spill({ a: 'skyll', id: 'n' }); tett.spill({ a: 'tørk', id: 'n' }); expect(m0(tett)).toBeGreaterThan(0.99 * foer); // massen skal stemme med Faraday etter skyllingen
     expect(x.resultat).toContain('sitter godt'); expect(m0(lav)).toBeGreaterThan(0.9 * a); expect(y.resultat).toContain('smitter av'); expect(y.data.flekk).toBe('Cu'); expect(m0(hoy)).toBeLessThan(0.6 * b);
   });
   it('kobber som felles ut av seg selv på sink, sitter løst', () => { const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'CuSO4', M: 0.5, mL: 100 }]); l.ta('elektrode', 'z', 0.2, 0, undefined, { state: { sub: 'Zn' } }); l.gjor({ a: 'plasser', id: 'z', i: 'b' }); l.w.step(60); const o = l.w.objects.get('z')!; expect(o.state.belegg.Cu).toBeGreaterThan(1e-6); expect(o.state.etset).toBeGreaterThan(0); expect(beleggLost(o)).toBeGreaterThan(0.9); });
@@ -119,6 +124,10 @@ describe('frosset fast, dott og skjold', () => {
     const b = l.w.objects.get('b')!; expect(b.parent?.id).toBe('skal'); b.mix!.state.T = 255; for (let i = 0; i < 400 && !frossetFast(l.w, b); i++) { b.mix!.state.T = 255; l.w.step(1); }
     expect(frossetFast(l.w, b)?.id).toBe('skal'); expect(l.nekt({ a: 'løsne', id: 'b', til: [0.4, 0] })).toContain('frosset sammen');
     let h = 0; const x = se(l, { a: 'løft', id: 'b' }, () => { h = Math.max(h, l.w.worldPose('skal').pos[1]); expect(l.w.worldPose('b').pos[1]).toBeGreaterThan(l.w.worldPose('skal').pos[1]); }); expect(h).toBeGreaterThan(0.07); expect(x.resultat).toContain('følger med');
+  });
+  it('det kommer rim på et glass under 0 °C, og det smelter igjen', () => {
+    const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'etanol', mL: 50 }], { storrelse: '100' }); const o = l.w.objects.get('b')!, hold = (T: number, s: number) => { for (let i = 0; i < s; i++) { o.mix!.state.T = T; l.w.step(1); } };
+    hold(280, 60); expect(o.state.rim ?? 0).toBe(0); hold(258, 40); const litt = o.state.rim; expect(litt).toBeGreaterThan(0.1); hold(258, 120); expect(o.state.rim).toBeGreaterThan(litt); hold(290, 120); expect(o.state.rim ?? 0).toBe(0);
   });
   it('dotten slipper gass, veier litt og står i åpningen på kolbe og rør', () => {
     const l = lagLab(); l.ta('vekt', 'v', 0.4, 0); l.ta('erlenmeyerkolbe', 'k', 0, 0, [{ sub: 'HCl', M: 2, mL: 40 }], { storrelse: '250' }); l.ta('bomullsdott', 'd', 0.2, 0); l.spill({ a: 'plasser', id: 'd', i: 'k' }); expect(l.w.objects.get('d')!.parent).toMatchObject({ id: 'k', slot: 'munn' });

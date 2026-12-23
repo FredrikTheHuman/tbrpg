@@ -11,6 +11,7 @@ import { Kareffekter } from './effekter.ts';
 import { Fjaer, tilQ, tilV, type Ctx } from './felles.ts';
 import { Papirark } from './papir.ts';
 import { Sprekk } from '../vessel/sprekk.ts';
+import { Rim } from './rim.ts';
 import { medSmelte } from './smelte.ts';
 import { Tusjstreker } from './streker.ts';
 
@@ -35,7 +36,7 @@ export class Ting {
   /** Lokket på en beholder som har egen modell til det. */
   private lokk: UtstyrInstans | null = null;
   /** Filterpapir som ligger på et urglass. */
-  private papir: Papirark | null = null; private sprekk: Sprekk | null = null; private streker: Tusjstreker | null = null;
+  private papir: Papirark | null = null; private sprekk: Sprekk | null = null; private streker: Tusjstreker | null = null; private rim: Rim | null = null;
   readonly modell: string;
   readonly fx: Kareffekter;
 
@@ -126,6 +127,7 @@ export class Ting {
       if (s.boydSpiker) vis = { ...vis, faste: vis.faste.map((f) => (f.form === 'spiker' ? { ...f, boyd: true } : f)) };
       if (e !== this.merkelapp) { this.merkelapp = e; v.setEtikett(e); }
       if (s.streker?.length || this.streker) { if (!this.streker) { this.streker = new Tusjstreker(v.profile); this.object.add(this.streker.mesh); } this.streker.sett(s.streker ?? []); }
+      if (s.rim || this.rim) { if (!this.rim) { this.rim = new Rim(v.profile); this.object.add(this.rim.mesh); } const bad = o.parent?.slot === 'bad' ? w.objekt(o.parent.id) : undefined; this.rim.mesh.userData.bakGlass = !!bad; this.rim.sett(s.rim ?? 0, w.niva(o), bad ? w.worldPose(bad.id).pos[1] + w.niva(bad) - w.worldPose(o.id).pos[1] : 0); }
       if (s.kran !== undefined) v.setKran(Math.max(s.kran, s.lufting ?? 0)); if (s.kork !== undefined) v.setKork(!!s.kork); if (s.lokk !== undefined) v.setLokk(!!s.lokk); if (o.type === 'gassproyte') v.setStempel(s.mL ?? 0);
       const sp = w.spor(o); v.underlag = sp && sp.kind === 'på' && o.parent!.slot !== 'fot' ? Math.max(0, this.object.position.y - (this.styrt ? 0.03 : 0)) : o.parent?.slot === 'fot' ? FOTPLATE : sp?.kind === 'under' ? (this.styrt || w.rt(o.id).holdt || w.rt(o.id).anim ? v.underlag : w.worldPose(o.id).pos[1]) : 0;
       v.dugg = typeof s.dugg === 'number' && s.dugg > 0 ? s.dugg : null; this.rorer(v); v.blandetid += (0.14 - v.blandetid) * Math.min(1, dt * 0.4); if (vis.omroring > 0.25) v.blandetid = Math.min(v.blandetid, 0.4); v.update(vis, dt);
@@ -173,7 +175,7 @@ export class Ting {
     return k;
   }
 
-  dispose() { this.lokk?.dispose(); this.papir?.dispose(); this.sprekk?.dispose(); this.streker?.dispose(); this.fx.dispose(); this.view?.dispose(); this.inst?.dispose(); }
+  dispose() { this.lokk?.dispose(); this.papir?.dispose(); this.sprekk?.dispose(); this.streker?.dispose(); this.rim?.dispose(); this.fx.dispose(); this.view?.dispose(); this.inst?.dispose(); }
 }
 
 /** Kortbølget UV-lys på en TLC-plate, 0–1: fullt under lampa og svakere ut til siden. */

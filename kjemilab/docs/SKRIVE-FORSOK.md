@@ -109,6 +109,7 @@ Det teksten ber eleven gjøre med hendene, skal «Vis meg» vise. Alt dette er v
 Å sette et rør eller en sylinder i sporet `oppsamling` skjer rolig: Røret fylles fra karet, åpningen lukkes, røret snus og senkes, og lokket tas bort under vann. Står det en `krok`-elektrode med tuppen opp i karet, går røret ned over den. Da er `i` elektroden: `{ a: 'plasser', id: 'ror', i: 'anode' }`.
 
 Flaten på en elektrode viser hva som har skjedd: `vaat` (skylt), `blank` (pusset), `etset` (matt der den er tært) og `beleggJ`, som er strømtettheten belegget kom ved. Under 0,036 A/cm² blir belegget tett og lyst, og over blir det mørkt og kornete og smitter av.
+Et glass som er kaldere enn 0 °C, får rim på utsiden av seg selv (`rim`).
 En nøkkel er `{ type: 'elektrode', storrelse: 'nokkel' }`, og den er forniklet når ikke noe annet er valgt.
 
 ## Fallgruver
@@ -117,7 +118,7 @@ En nøkkel er `{ type: 'elektrode', storrelse: 'nokkel' }`, og den er forniklet 
 - Steng krana før byretta er tom.
 - `ferdig` med `<` er ofte sann før steget. Sjekk noe som *kommer*, ikke noe som mangler.
 - Skarpe omslag går forbi på én dråpe. Godta hele området fra første varige fargeskifte: gult til grønt eller blått er `hue: [75, 240]`.
-- Natron i eddik er ferdig på tre sekunder. Koble slangen før du heller, og sett i proppen med en gang.
+- Natron i eddik skummer kraftig og er ferdig på få sekunder. Koble slangen før du heller. I klasserommet teller elevene til tre før de setter i proppen, så det verste skummet får legge seg: `{ a: 'vent', s: 3 }` før `plasser`. Venter du lenger, blir det lite gass igjen til slangen.
 - En løsning som får stå, fordamper litt og tar opp CO₂. Ikke krev mer enn tre gjeldende siffer.
 
 ## Oppskrifter
@@ -301,6 +302,30 @@ Elektrolyse av klorider gir klorgass, og labben advarer mot den. Det skal den gj
   ],
   slutt: [{ t: 'hendelse', id: 'elektrode:Cl2/Cl-:oks' }, { t: 'hendelse', id: 'elektrode:Cu+2/Cu:red' }],
   farer: [/klorgass.*avtrekk/i] }
+```
+
+### Elektrode som pusses, skylles, tørkes og veies
+
+Avfallsglasset finnes på etiketten. `skyll` løfter elektroden opp av glasset den står i, og setter den tilbake. Skal den videre, kommer `plasser` til slutt.
+
+```js oppskrift
+{ navn: 'pusse, skylle og veie',
+  oppsett: [
+    { a: 'ta-fram', type: 'begerglass', id: 'bad', storrelse: '250', at: [0, 0], innhold: [{ sub: 'CuSO4', M: 0.5, mL: 150 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'avfall', storrelse: '250', at: [0.16, 0.06], etikett: 'Avfall' },
+    { a: 'ta-fram', type: 'elektrode', id: 'sink', storrelse: 'strimmel', state: { sub: 'Zn' }, at: [-0.2, 0.12] },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.36, 0] },
+  ],
+  handlinger: [
+    { a: 'puss', id: 'sink' },
+    { a: 'plasser', id: 'sink', i: 'bad' },
+    { a: 'vent', s: 60 },
+    { a: 'skyll', id: 'sink' },
+    { a: 'tørk', id: 'sink' },
+    { a: 'plasser', id: 'sink', i: 'vekt' },
+    { a: 'les-av', id: 'vekt', navn: 'Masse etterpå' },
+  ],
+  slutt: [{ t: 'plassert', obj: 'sink', i: 'vekt' }, { t: 'volum', obj: 'avfall', op: '>', mL: 5 }] }
 ```
 
 ### Reagensrørserie

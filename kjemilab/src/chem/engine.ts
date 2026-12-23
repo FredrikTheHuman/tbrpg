@@ -17,7 +17,7 @@ import { absorbans, spredning } from './visual.ts';
 import { denaturer } from './data/reactions/felles.ts';
 import { flate } from './mixture.ts';
 import { korroder, korrosjonssjikt } from './korrosjon.ts';
-import { blasOpp } from './karbonsoyle.ts';
+import { blasOpp, karbonstov } from './karbonsoyle.ts';
 import { nySkummengde, skumevne } from './skum.ts';
 import { adsorberes, erLosemiddel, fargestoffliste, utsaltet } from './utsalting.ts';
 import { forkort, tall } from './ligning.ts';
@@ -165,6 +165,7 @@ export function step(m: Mixture, dt: number, env: Partial<MixEnv>): StepResult {
   rt.sist = foer;
   rt.t = start + dt;
   etterarbeid(m, total);
+  if (m.harPolar) fluorescens(m, e.lys);
   return { events: hent(rt), gasOut };
 }
 
@@ -570,7 +571,8 @@ function opplosning(m: Mixture, x: Trinn): void {
         else if (g + (m.rt.akt.get(id)?.mol ?? 0) * i.M > (na.L.nw > 0.5 * m.antallLost() ? (tung ? 2e-3 : 1e-3) : Math.max(1e-3, 5 * na.L.V))) {
           const blir = tung && !base ? blirTil(m, i) : undefined, litt = !base && !blir && met < 0.1 * n && n > 0.7 * topp;
           // Litt av et bunnfall som er i likevekt, er alltid på vei i løsning. Det er ikke noe man ser.
-          if (litt && !(m.rt.kjent.get(sub)! > 0)) { m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity); continue; }
+          // I en ugjennomsiktig væske som melk ser ingen at noe går i løsning, heller ikke stoff brukeren selv har helt i.
+          if (litt && (!(m.rt.kjent.get(sub)! > 0) || kolloidgrums(m) * synsvei(m.Vp) > 3)) { m.rt.meld({ t: m.rt.t, kind: 'opplosning', id, tekst: '' }, dn, Infinity); continue; }
           if (litt && m.rt.topp.has(sub)) m.rt.topp.get(sub)!.litt = true;
           m.rt.meld({
             t: m.rt.t, kind: 'opplosning', id, navn: stor(i.s.navn), tekst: blir ? `${stor(kortnavn(i.s))} går over til ${kortnavn(blir.s)}, som er enda tyngre løselig.` : litt ? `Bare litt ${kortnavn(i.s)} løser seg. Resten blir liggende.` : `${stor(kortnavn(i.s))} løses${tung ? ' opp' : na.L.nw > 0.5 * m.antallLost() ? ' i vannet' : ' i væsken'}.`,
@@ -700,6 +702,13 @@ const skjultAv = (m: Mixture, sub: SubstanceId, med?: (l: Mixture['state']['soli
   0.02 * m.state.solids.reduce((a, l) => { const i = m.db.info(l.sub); return a + (l.sub === sub || l.sub === 'H2O' || (med && !med(l, i)) ? 0 : l.mol * i.M); }, 0);
 
 /** Et snev av et tungtløselig stoff ser ingen i mørkt metallslam, og heller ikke når væsken alt er grumset av noe annet. Sand på bunnen skjuler ikke et slør i væsken. */
+/** Turbiditet (per cm) fra kolloider som ligger i løsningen: melk, såpe, lateks. Slikt grums er der uten at noe er felt ut. */
+export const kolloidgrums = (m: Mixture): number => {
+  let t = 0;
+  for (const k in m.state.aq) { const q = m.db.comp.get(k)?.kolloid; if (q && m.state.aq[k] > 0) t += (q.spredning * m.state.aq[k]) / Math.max(m.Vp, 1e-9); }
+  return t;
+};
+
 const drukner = (m: Mixture, i: StoffInfo, g: number): boolean => g < skjultAv(m, i.s.id, (l, q) => !!q.s.metallisk && (l.form === 'pulver' || l.form === 'belegg'))
   || (g < skjultAv(m, i.s.id) && grumsAv(i, g, m.Vp * 1000) < Math.max(TETT, 0.25 * spredning(m).turb * synsvei(m.Vp)));
 
@@ -1496,7 +1505,7 @@ function saltflamme(m: Mixture): [string, string, number] | undefined {
 }
 
 /** «gul og sotende» → «gul og sotende flamme», men «blå med gul topp» → «flamme som er blå med gul topp». */
-const flammeord = (q: string) => (/ med |,/.test(q) ? `flamme som er ${q}` : `${q} flamme`);
+const flammeord = (q: string) => (/ med | av |,/.test(q) ? `flamme som er ${q}` : `${q} flamme`);
 
 function forbrenning(m: Mixture, x: Trinn): void {
   const s = m.state, { e, h } = x, rt = m.rt;
@@ -1622,6 +1631,31 @@ function etterarbeid(m: Mixture, dt: number): void {
   if (m.harPolar) { kompleksHendelser(m); fargeHendelse(m, dt); }
 }
 
+/**
+ * Stoffer som lyser i UV-lys. Kinin i tonic sender ut blått lys ved 450 nm, og det synes fra noen få mg/L i sur løsning. Fluorescein
+ * lyser grønt (515 nm) ved enda lavere konsentrasjon. Dagslys (lys ≈ 0,3) er ikke nok; det må en UV-lampe til.
+ */
+const FLUORESENS: { art: string; c: number; tekst: string }[] = [
+  { art: 'kininH+', c: 3e-6, tekst: 'Løsningen lyser blått i UV-lyset.' },
+  { art: 'kininH2+2', c: 3e-6, tekst: 'Løsningen lyser blått i UV-lyset.' },
+  { art: 'fluorescein-2', c: 1e-7, tekst: 'Løsningen lyser sterkt grønt i UV-lyset.' },
+  { art: 'fluorescein-', c: 1e-7, tekst: 'Løsningen lyser grønt i UV-lyset.' },
+];
+
+function fluorescens(m: Mixture, lys: number): void {
+  if (lys < 0.6 || m.Vp < MINSTE_VAESKE) return;
+  for (const f of FLUORESENS) {
+    if (m.conc('aq:' + f.art) < f.c) continue;
+    const id = 'fluorescens:' + f.art;
+    if (erAktiv(m.rt, id)) { m.rt.meld({ t: 0, kind: 'fargeendring', id, tekst: '' }, 1); return; }
+    m.rt.meld({
+      t: m.rt.t, kind: 'fargeendring', id, navn: 'Fluorescens', type: ['luminescens'], tekst: f.tekst,
+      forklaring: 'Stoffet tar opp ultrafiolett lys og sender det ut igjen med lengre bølgelengde, som synlig lys.',
+    }, 1, 0);
+    return;
+  }
+}
+
 /** Gasser med tydelig lukt: partialtrykk (bar) der ingen er i tvil, og hvordan det lukter. Luktterskelen er lavere for alle. */
 const LUKT: Record<SubstanceId, [number, string]> = {
   NH3: [1e-4, 'Det lukter stikkende av ammoniakk.'], SO2: [1e-5, 'Det lukter stikkende av svoveldioksid.'], H2S: [2e-6, 'Det lukter råtne egg av hydrogensulfid.'],
@@ -1734,7 +1768,7 @@ function kompleksHendelser(m: Mixture): void {
 
 function fargeHendelse(m: Mixture, dt: number): void {
   // Så lenge bunnfall svever i væsken, ser man bare et tynt lag av løsningen foran det. Fargeskiftet meldes når det er tydelig også der.
-  let grums = 0; for (const l of m.state.solids) if (l.susp > 0 && (!l.smeltet || l.form === 'bunnfall')) grums += l.area * l.susp;
+  let grums = karbonstov(m); for (const l of m.state.solids) if (l.susp > 0 && (!l.smeltet || l.form === 'bunnfall')) grums += l.area * l.susp;
   if (m.Vp < MINSTE_VAESKE) return;
   // Melk, såpe og lateks er grumsete uten at noe er felt ut: kolloidene ligger i løsningen. Uten dette ville farget melk blitt meldt som en klar, mørk løsning.
   for (const k in m.state.aq) { const q = m.db.comp.get(k)?.kolloid; if (q && m.state.aq[k] > 0) grums += (q.spredning * m.state.aq[k] * (m.Vp + m.Vo) * 1000) / (0.15 * m.Vp); }

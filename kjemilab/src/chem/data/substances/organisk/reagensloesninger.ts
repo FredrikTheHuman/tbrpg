@@ -130,13 +130,11 @@ export const REAGENSLOESNINGER: Substance[] = [
     beskrivelse: 'Svakt gul løsning i etanol. Sprayes på papir eller TLC-plater for å framkalle aminosyrer i blåfiolett.', paaHylla: true,
   },
   {
-    // Spytt har rundt 200 enheter amylase per mL, og enzympreparatet her ligger på omtrent 20 enheter per mg. Da svarer spytt til en
-    // 1 %-løsning, som også er den vanlige skoleoppskriften.
-    id: 'amylaselosning', formula: '', navn: 'amylaseløsning (1 %)',
+    id: 'amylaselosning', formula: '', navn: 'amylaseløsning (0,1 %)',
     trivial: ['amylaseløsning', 'spytt'], synonymer: ['amylase solution', 'saliva'],
     fase: 'l', tetthet: 1,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
-    blanding: { per: 'L', tetthet: 1, deler: [{ sub: 'amylase', g: 10 }, { sub: 'NaCl', g: 1 }, { sub: 'NaHCO3', g: 0.42 }, { sub: 'H2O', g: 988.58 }] },
+    blanding: { per: 'L', tetthet: 1, deler: [{ sub: 'amylase', g: 1 }, { sub: 'NaCl', g: 1 }, { sub: 'NaHCO3', g: 0.42 }, { sub: 'H2O', g: 997.58 }] },
     ghs: [],
     beskrivelse: 'Klar, svakt bufret løsning av enzymet amylase, som finnes i spytt. Bryter ned stivelse til maltose, raskest ved 37 °C og pH 7.', paaHylla: true,
   },

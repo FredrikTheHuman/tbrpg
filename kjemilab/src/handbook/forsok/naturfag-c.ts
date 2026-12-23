@@ -202,7 +202,7 @@ const LEDNINGSEVNE: Forsok = {
       forvent: [{ hva: 'Det har gått strøm gjennom løsningen: Det lukter klor', c: hendt('lukt:Cl2', 'salt01') }],
     },
     {
-      tekst: 'Vei opp 10 g sukker, og løs det i 60 mL destillert vann. Skyll og tørk stavene, og prøv sukkervannet.',
+      tekst: 'Vei opp 10 g sukker, og løs det i glasset med 60 mL destillert vann. Skyll og tørk stavene, og prøv sukkervannet.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'glass2'], avstand: 0.55, vinkel: [2, 26] },
         { a: 'plasser', id: 'glass2', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
@@ -1037,7 +1037,7 @@ const AMYLASE: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Gjør klar tre vannbad i begerglass: et med vann og is, et på 37 °C og et på 80 °C. Kontroller temperaturen i alle tre.',
+      tekst: 'Tre vannbad står klare i begerglass: et med vann og is, et på 37 °C og et på 80 °C. Kontroller temperaturen i alle tre.',
       handlinger: [
         { a: 'kamera', mot: ['isbad', 'bad37', 'bad80'], avstand: 0.75, vinkel: [2, 22] },
         vent(5), les('sensor', 'Isbad'), ...malBad('bad37', 'Bad på 37 °C'), ...malBad('bad80', 'Bad på 80 °C'),
@@ -1215,7 +1215,7 @@ const FOTOSYNTESE: Forsok = {
   ],
   utstyr: [
     { type: 'reagensror', navn: 'Reagensrør, 16 × 160 mm', antall: 4 },
-    { type: 'gummipropp', navn: 'Gummipropp som tetter helt', antall: 4 },
+    { type: 'propp', navn: 'Gummipropp uten hull, til reagensrør', antall: 4 },
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
     { type: 'plantelampe', navn: 'Plantelampe med hvitt LED-lys' },
     { type: 'foliehylse', navn: 'Hylse av aluminiumsfolie', antall: 2 },
@@ -1247,7 +1247,7 @@ const FOTOSYNTESE: Forsok = {
     { a: 'ta-fram', type: 'plantelampe', id: 'lampe', at: [-0.3, 0] },
     { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [0, 0] },
     ...FOTORIGG.flatMap(({ id, hull }): Action[] => [{ a: 'ta-fram', type: 'reagensror', id, etikett: id.slice(-1) }, { a: 'plasser', id, i: 'rorstativ', slot: `hull${hull}` }]),
-    ...FOTORIGG.map(({ propp }): Action => ({ a: 'ta-fram', type: 'gummipropp', id: propp, at: PLASS[propp] })),
+    ...FOTORIGG.map(({ propp }): Action => ({ a: 'ta-fram', type: 'propp', id: propp, storrelse: 'reagensror', at: PLASS[propp] })),
     ...['folie3', 'folie4'].map((id): Action => ({ a: 'ta-fram', type: 'foliehylse', id, at: PLASS[id] })),
     ...['kvist1', 'kvist3', 'kvist4'].map((id): Action => ({ a: 'ta-fram', type: 'vannplante', id, at: PLASS[id] })),
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.56, 0] },

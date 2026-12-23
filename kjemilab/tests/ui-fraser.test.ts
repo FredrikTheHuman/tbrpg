@@ -404,6 +404,7 @@ multimeter => fram multimeter
 voltmeter => fram multimeter
 amperemeter => fram multimeter
 hansker => fram vernebriller
+vernebriller => fram vernebriller
 hanskar => fram vernebriller
 start elektrolysen => fram stromforsyning + stromforsyning1.pa=true
 elektrolyser vann => åpne handbok elektrolyse-vann
@@ -459,7 +460,6 @@ keramisk plate
 ledning
 krokodilleklemmer
 amperemeter i kretsen
-vernebriller
 avtrekk
 eksplosjon
 regnbue

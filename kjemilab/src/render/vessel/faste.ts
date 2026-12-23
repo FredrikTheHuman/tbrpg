@@ -197,14 +197,29 @@ export class FasteStoffer {
     const K = 16, hk = new Float32Array(K * K), q = new Quaternion(), e = new Vector3(), pos = new Vector3(), sk = new Vector3();
     const gulv = (x: number, z: number) => { const d = Math.hypot(x, z); for (let i = 1; i < inner.length; i++) if (inner[i][0] >= d) { const [r0, y0] = inner[i - 1], [r1, y1] = inner[i]; return r1 > r0 ? y0 + ((y1 - y0) * (d - r0)) / (r1 - r0) : y1; } return bunn; };
     const lang = lengde * skala > Rb * 1.7 || (f.form === 'spiker' && lengde * skala > Rb * 1.25), lang0 = 0.35 + (nr % 3) * 0.8 + (r() - 0.5) * 0.5;
+    // Et stykke som stikker gjennom veggen, flyttes inn mot midten. Er det for stort til det, blir det mindre. Det som er over kanten, står fritt.
+    if (!g.boundingBox) g.computeBoundingBox();
+    const boks = g.boundingBox!, hj = new Vector3(), topp = inner[inner.length - 1][1], lavest = bunn + 0.35 * Rb;
+    const tilpass = () => {
+      for (let t = 0; t < 22; t++) {
+        let mest = 0.005, ux = 0, uz = 0;
+        for (let c = 0; c < 28; c++) { // de fire langsgående kantene i sju punkter
+          hj.set(boks.min.x + ((boks.max.x - boks.min.x) * (c >> 2)) / 6, c & 2 ? boks.max.y : boks.min.y, c & 1 ? boks.max.z : boks.min.z).multiply(sk).applyQuaternion(q).add(pos); if (hj.y > topp + 0.7) continue;
+          const ute = Math.hypot(hj.x, hj.z), for_ = ute - profileRadius(inner, Math.max(hj.y, lavest)) + 0.03; if (for_ > mest) { mest = for_; ux = hj.x / ute; uz = hj.z / ute; }
+        }
+        if (!ux && !uz) return;
+        pos.x -= ux * mest; pos.z -= uz * mest; if (t > 3) sk.multiplyScalar(0.93);
+      }
+    };
     if (paa) M.push(paa.M[0].clone());
     for (let i = 0; i < ant && !paa; i++) {
       const s = ant === 1 ? skala : skala * (0.72 + 0.56 * r()), a = r() * 2 * Math.PI, d = lang ? 0 : Math.sqrt(r()) * Math.max(0, R - lengde * s * (kaal ? 0.4 : 0.42)) * (kaal ? 1 : ant > 30 ? Math.min(1, 0.45 + (ant / maks) * 1.2) : 0.8);
       let x = d * Math.cos(a), z = d * Math.sin(a);
+      const smal = f.form === 'plate' || f.form === 'strimmel' ? Math.min(1, (1.15 * Rb) / ((boks.max.z - boks.min.z) * s)) : 1; // i et trangt glass er platene smalere og tykkere
       if (lang) {
         // Lange stykker står på skrå: nedre ende mot bunnen ved den ene veggen, øvre mot den andre. De ligger side om side
         // i nesten samme retning, slik en bunt legger seg når den slippes ned, og går derfor ikke gjennom hverandre.
-        const L = lengde * s, tyk = Math.max(ligger * 2.1 * s, f.form === 'strimmel' || f.form === 'plate' ? 0.14 * s : 0), plass = Math.max(1, Math.floor((1.5 * Rb) / tyk)), rad = Math.floor(i / plass), paRad = Math.min(plass, ant - rad * plass);
+        const L = lengde * s, tyk = Math.max(ligger * 2.1 * s, f.form === 'strimmel' || f.form === 'plate' ? 0.14 * s : 0) / smal, plass = Math.max(1, Math.floor((1.5 * Rb) / tyk)), rad = Math.floor(i / plass), paRad = Math.min(plass, ant - rad * plass);
         const side = ant === 1 ? 0.12 * Rb : ((i % plass) - (paRad - 1) / 2) * Math.max(tyk, Math.min(0.55, (1.1 * Rb) / Math.max(1, paRad))), korde = 2 * Math.sqrt(Math.max(0.04, (Rb - 0.05) ** 2 - side * side)) - 2 * ligger * s, hodeNed = f.form === 'spiker' && r() < 0.4;
         const hell = Math.acos(Math.min(0.97, (korde * (0.86 + 0.13 * r())) / L)), v = lang0 + (rad % 2) * 1.9 + (r() - 0.5) * 0.1, rull = f.form === 'strimmel' || f.form === 'plate' ? (r() - 0.5) * 0.3 : r() * 6.283;
         q.setFromAxisAngle(e.set(0, 1, 0), v).multiply(new Quaternion().setFromAxisAngle(e.set(0, 0, 1), hell)); if (hodeNed) q.multiply(new Quaternion().setFromAxisAngle(e.set(0, 1, 0), Math.PI)); q.multiply(new Quaternion().setFromAxisAngle(e.set(1, 0, 0), rull));
@@ -218,7 +233,8 @@ export class FasteStoffer {
         const opp = h + ligger * s * (kaal ? 0.8 : f.form === 'krystaller' ? 1.25 : 1.45), n = Math.max(0, Math.round((lengde * s * 0.35) / ((2 * R) / K)));
         for (let u = -n; u <= n; u++) for (let v = -n; v <= n; v++) { const X = cx + u, Z = cz + v; if (X >= 0 && Z >= 0 && X < K && Z < K) hk[Z * K + X] = Math.max(hk[Z * K + X], opp - 0.35 * ligger * s * (Math.abs(u) + Math.abs(v))); }
       }
-      M.push(new Matrix4().compose(pos.multiplyScalar(0.01), q, sk.setScalar(s * 0.01)));
+      sk.set(s, s / smal, s * smal);
+      tilpass(); M.push(new Matrix4().compose(pos.multiplyScalar(0.01), q, sk.multiplyScalar(0.01)));
     }
     const metall = f.metallisk, kryst = f.form === 'krystaller';
     const m = new MeshPhysicalMaterial({

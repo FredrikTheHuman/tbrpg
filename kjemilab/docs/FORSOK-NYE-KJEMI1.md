@@ -14,7 +14,7 @@ Feltene og konvensjonene er de samme som i `docs/FORSOK.md`, med to nye felt: **
 | Nr. | id | Tittel | Tid | Vanskegrad | Klar for skript? |
 |---|---|---|---|---|---|
 | K20 | `molar-masse-butan` | Molar masse til gassen i en lighter | 60 min | 2 | Skrevet |
-| K21 | `gravimetri-sulfat` | Gravimetri: sulfat som bariumsulfat | 180 min | 3 | Skrevet, med tørkeskap, eksikkator og analysevekt |
+| K21 | `gravimetri-sulfat` | Gravimetri: sulfat som bariumsulfat | 225 min | 3 | Skrevet, med tørkeskap, eksikkator og analysevekt |
 | K22 | `titrering-svak-base` | Titrering av en svak base: salmiakk | 90 min | 3 | Skrevet |
 | K23 | `totalsyre-juice` | Totalsyre i juice | 75 min | 2 | Skrevet |
 | K24 | `kobberoksid-karbon` | Kobber av kobberoksid og karbon | 45 min | 2 | Skrevet |
@@ -36,7 +36,7 @@ Feltene og konvensjonene er de samme som i `docs/FORSOK.md`, med to nye felt: **
 - Vanlig lightergass er en blanding. Ett datablad oppgir inntil 60 % butan, inntil 40 % isobutan og inntil 1 % propan [CLAS-SDB]. Butan og isobutan er isomere og
   har samme molare masse, 58,12 g/mol. Forsøket kan altså ikke skille dem [LECTIO-BUTAN]. Propan (44,10 g/mol) trekker svaret ned.
 
-**Utstyr.** `glasskar`; `malesylinder` 250; `lighter`; `vekt`; `termometer`; `begerglass` 250. I tillegg papir til tørking og et barometer (eller lufttrykket fra nærmeste værstasjon).
+**Utstyr.** `glasskar`; `malesylinder` 250; `lighter`; `vekt`; `temperatursensor`. Dessuten papir til tørking og et barometer (eller lufttrykket fra nærmeste værstasjon).
 
 **Kjemikalier.**
 - `butan` (lightergass), ca. 0,55 g per måling, tre målinger
@@ -88,7 +88,7 @@ Med 100 mL sylinder er Δm bare 0,23 g, og usikkerheten fra veiingen blir 4 %. D
 ---
 
 ### K21 · `gravimetri-sulfat` · Gravimetri: sulfat som bariumsulfat
-**Nivå** kjemi1 · **Tema** Analyse · **Mål** KM6233, KM6235, KM6227, KM6238 · **Tid** 180 min · **Vanskegrad** 3
+**Nivå** kjemi1 · **Tema** Analyse · **Mål** KM6233, KM6235, KM6227, KM6238 · **Tid** 225 min · **Vanskegrad** 3
 
 **Hensikt.** Bestemme konsentrasjonen av sulfat i en løsning ved å felle, filtrere, tørke og veie bariumsulfat.
 
@@ -99,7 +99,7 @@ Med 100 mL sylinder er Δm bare 0,23 g, og usikkerheten fra veiingen blir 4 %. D
 - Løsningen er varm og litt sur, og bariumkloridet tilsettes sakte. Da får vi færre og større krystaller. Fine korn går gjennom filterpapiret, og en rask felling river med seg flere fremmede ioner. Syren hindrer også at bariumkarbonat felles.
 - Til slutt skal bunnfallet stå varmt en stund. De minste krystallene løses opp, og de store vokser. Det kalles å modne bunnfallet.
 
-**Utstyr.** `begerglass` 250, 50; `pipette` 25; `malesylinder` 10, 25, 50; `varmeplate`; `glasstav`; `termometer`; `trakt` med filterpapir; `erlenmeyerkolbe` 250; `sproyteflaske`; `reagensror` ×2; `reagensrorstativ`; `drapeteller`; `urglass`; `analysevekt`; `torkeskap`; `eksikkator`
+**Utstyr.** `begerglass` 250, 50; `pipette` 25; `malesylinder` 10, 25, 50; `varmeplate`; `glasstav`; `termometer`; `trakt` med filterpapir; `erlenmeyerkolbe` 250; `sproyteflaske`; `reagensror` ×2; `reagensrorstativ`; `urglass`; `analysevekt`; `torkeskap`; `eksikkator`; `reagensflaske` ×2
 
 **Kjemikalier.**
 - `Na2SO4` «ukjent» løsning, ca. 0,10 M, 2 × 25,00 mL
@@ -164,7 +164,7 @@ Usikkerhet: to veiinger på ±0,01 g gir ±0,014 g, altså ±1,2 %. Med en vekt 
 - Indikatoren må slå om i det bratte stykket av kurven, mellom ca. pH 7 og 4. Metylrødt slår om mellom 4,4 og 6,2 og passer. Fenolftalein slår om mellom 8,3 og 10,0 og blekner altfor tidlig [WIKI-IND].
 - Halvveis til ekvivalenspunktet er det like mye NH₃ og NH₄⁺. Der er pH = pKa for NH₄⁺, 9,24 ved 25 °C og 9,40 ved 20 °C [NBS-NH4].
 
-**Utstyr.** `malekolbe` 500; `pipette` 10, 25; `byrette`; `stativ`; `byretteklemme`; `begerglass` 250; `erlenmeyerkolbe` 250 ×2; `phmeter`; `phelektrode`; `varmeplate` (magnetrører); `rorermagnet`; `malesylinder` 25; `drapeteller`; `reagensflaske` 500
+**Utstyr.** `malekolbe` 500; `pipette` 10, 25; `byrette`; `stativ`; `byretteklemme`; `begerglass` 250; `erlenmeyerkolbe` 250 ×2; `phmeter`; `phelektrode`; `varmeplate` (magnetrører); `rorermagnet`; `malesylinder` 25; `reagensflaske` 500; `trakt`; `propp`; `sproyteflaske`
 
 **Kjemikalier.**
 - `salmiakk` (10 % ammoniakk), 10,00 mL fortynnet til 500 mL. **Læreren fortynner i avtrekk før timen.**
@@ -235,7 +235,7 @@ Med fenolftalein (26,7 mL) blir svaret 9,5 %, **nesten 5 % for lavt**.
 - Noe av syren i frukten er allerede nøytralisert av kalium. Den delen måles ikke, og derfor er totalsyren litt lavere enn det virkelige innholdet av eplesyre.
 - Syrene er svake. Ekvivalenspunktet ligger over pH 7, ved ca. 8,5, og fenolftalein passer.
 
-**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `erlenmeyerkolbe` 250 ×4; `pipette` 10, 25; `malekolbe` 100; `malesylinder` 50; `begerglass` 100 ×2; `trakt`; `drapeteller`; `phmeter`; `phelektrode`
+**Utstyr.** `byrette`; `stativ`; `byretteklemme`; `erlenmeyerkolbe` 250 ×4; `pipette` 10, 25; `malekolbe` 100; `malesylinder` 50; `begerglass` 100 ×2; `trakt`; `phmeter`; `phelektrode`; `propp`; `reagensflaske` ×3; `sproyteflaske`; `ark`
 
 **Kjemikalier.**
 - `eplejuice` klar og uten tilsatt sukker, 3 × 25,00 mL
@@ -251,12 +251,12 @@ Med fenolftalein (26,7 mL) blir svaret 9,5 %, **nesten 5 % for lavt**.
 4. Gjør en rask prøvetitrering. Sving kolben mot et hvitt ark. → Rosa skyer som forsvinner, og så blir løsningen **oransjerød** ved ca. 14,5 mL.
 5. Titrer to nye prøver nøyaktig. Tilsett én dråpe om gangen fra 13,5 mL. Stopp når den rødlige fargen varer i minst 10 sekunder. → To avlesninger som skiller seg med høyst 0,1 mL.
 6. Pipetter 10,00 mL sitronsaft over i en 100 mL målekolbe, fyll til merket og bland. → Nesten fargeløs, svakt gul løsning.
-7. Titrer 25,00 mL av den fortynnede sitronsaften på samme måte. → Tydelig omslag fra fargeløs til **rosa** ved ca. 21,3 mL.
+7. Titrer 25,00 mL av den fortynnede sitronsaften på samme måte. → Tydelig omslag fra fargeløs til **rosa** ved ca. 21,4 mL.
 8. Regn ut totalsyren i g/L, og sammenlikn de to. → Sitronsaften inneholder ca. 15 ganger så mange sure protoner per liter.
 
 **Ligninger.** `C₄H₆O₅(aq) + 2OH⁻(aq) → C₄H₄O₅²⁻(aq) + 2H₂O(l)` ; `C₆H₈O₇(aq) + 3OH⁻(aq) → C₆H₅O₇³⁻(aq) + 3H₂O(l)`
 
-**Måledata.** Eplejuice: 14,8 mL (prøvetitrering), 14,50 mL og 14,55 mL. Sitronsaft fortynnet 1 : 10: 21,30 mL. Skriptet gir 14,75 mL, 14,50 mL, 14,50 mL og 21,35 mL. pH er 3,50 i eplejuicen og 2,35 i sitronsaften.
+**Måledata.** Eplejuice: 14,8 mL (prøvetitrering), 14,50 mL og 14,55 mL. Sitronsaft fortynnet 1 : 10: 21,30 mL. Laben gir 14,75 mL, 14,55 mL, 14,55 mL og 21,40 mL. pH er 3,50 i eplejuicen og 2,35 i sitronsaften.
 
 **Regneeksempel.** Eplejuice: snitt 14,53 mL. n(OH⁻) = 0,01453 L · 0,100 mol/L = 1,453 mmol. n(eplesyre) = 1,453/2 = 0,726 mmol. m = 0,726 mmol · 134,09 g/mol = 97,4 mg i 25,00 mL, altså **3,9 g/L**.
 Sitronsaft: n(OH⁻) = 2,130 mmol. n(sitronsyre) = 2,130/3 = 0,710 mmol i 2,500 mL saft, altså 0,284 mol/L. Det er 0,284 · 192,12 = **54,6 g/L**.
@@ -272,7 +272,7 @@ Stoffmengde sure protoner: 1,453 mmol/0,02500 L = 58 mmol/L i eplejuice og 2,130
 **Sjekk.** pH i eplejuice 3,5 ± 0,15 og i sitronsaft 2,3 ± 0,15 · fortynnet sitronsaft pH 2,6 ± 0,15 · omslag for 25,00 mL eplejuice ved 14,5 ± 0,2 mL · omslag for 25,00 mL fortynnet sitronsaft ved 21,3 ± 0,2 mL · pH ved omslaget 8,0–8,8 · pH går fra 7 til 9,5 på mindre enn 0,3 mL · eplejuice: kulør 30–40 før omslaget, 23–28 ved første varige skifte og 345–360 en til to dråper senere · sitronsaft: metning < 0,05 før og kulør 310–335 etter · fargen holder seg i 5 min.
 
 **Motorbehov.**
-- *Virker i dag:* alt. `titrer` i labverdenen stopper på 14,45–14,50 mL for eplejuice (pH 8,3–8,6) og 21,30 mL for fortynnet sitronsaft (pH 8,1). Regnet av sammensetningen i databasen er fasit 14,58 og 21,35 mL.
+- *Virker i dag:* alt. `titrer` i labverdenen stopper på 14,55 mL for eplejuice (pH 8,3–8,6) og 21,40 mL for fortynnet sitronsaft (pH 8,1). Regnet av sammensetningen i databasen er fasit 14,58 og 21,35 mL.
 - `node tools/kjemi/lek.ts --kort --tid 5 "25 mL eplejuice" "50 mL vann" "3 dråper fenolftalein" "14,6 mL 0,1 M NaOH"` gir pH 8,60 og oransje farge (#e38765).
 - *Rekkefølge i skriptet:* Sitronsaften fortynnes rett etter pH-målingen. Da brukes pipetta på 10 mL først, og den på 25 mL til resten.
 - *Til skriptet:* vilkår for eplejuice `hue: [290, 28], metningMin: 0.2`, og for sitronsaft `hue: [290, 345], metningMin: 0.08`.
@@ -354,7 +354,7 @@ Kalkvannet: 50 mL mettet løsning har ca. 1,1 mmol Ca(OH)₂. Den første tideld
 - Tiosulfat og syre gir finfordelt svovel, og løsningen blir uklar. Krysset under kolben forsvinner ved den samme mengden svovel hver gang. Farten er derfor proporsjonal med 1/t.
 - Arrhenius fant at ln(k) er en rett linje når den tegnes mot 1/T, med T i kelvin. Konsentrasjonene er like i alle forsøkene, så vi kan bruke ln(1/t) i stedet. Stigningstallet er −Ea/R, der R = 8,314 J/(mol·K). *(Arrhenius-ligningen er utvidelse i kjemi 1.)*
 
-**Utstyr.** `erlenmeyerkolbe` 100 ×4; `reagensror` ×4; `malesylinder` 25, 10; `glasskar` ×2 (kaldt og varmt bad); `termometer` eller `temperatursensor`; `stoppeklokke`; `begerglass` 600 (avfall). I tillegg et ark med et tydelig kryss.
+**Utstyr.** `erlenmeyerkolbe` 100 ×4; `reagensror` ×4; `malesylinder` 25, 10; `glasskar` ×2 (kaldt og varmt bad); `temperatursensor`; `stoppeklokke`; `begerglass` 600 (avfall); `reagensrorstativ`; `ark` (hvitt, med et tydelig kryss); `reagensflaske` ×2.
 
 **Kjemikalier.**
 - `Na2S2O3_5H2O` 0,10 M (24,8 g/L), 4 × 25 mL
@@ -388,7 +388,7 @@ Fra 20 til 30 °C øker farten 113/54 = **2,1 ganger**.
 **Rettet da skriptet ble skrevet.**
 - Avfallet: 4 × 5 mmol H⁺ tømmes i 100 mmol CO₃²⁻. Da blir det hydrogenkarbonat og nesten ingen CO₂. «Det bruser» og ligningen med CO₂(g) var derfor feil.
 - Temperaturen: Syra i det tynne reagensrøret følger badet raskere enn kolben. Måles temperaturen før syra er i, blir den 0,5–1 °C feil, og Ea ble 58 kJ/mol i den første kjøringen. I skriptet står sensoren i kolben hele tiden, og «ved start» leses av noen sekunder etter blandingen.
-- Skriptet gir 10,85 °C 227,9 s; 19,9 °C 110,7 s; 29,95 °C 51,7 s; 39,45 °C 26,0 s. Regresjon gir stigningstall −6,74·10³ K og Ea = **56 kJ/mol**. Tabellen over er fra den første kjøringen.
+- Laben gir 10,6 °C 249 s; 19,9 °C 118 s; 30,1 °C 54 s; 39,6 °C 27 s. Det gir stigningstall −6,8·10³ K og Ea = **56 kJ/mol**. Tabellen over er fra den første kjøringen.
 
 En måleserie fra et britisk læremiddel, 195 s, 94 s, 53 s og 29,7 s ved 10, 20, 30 og 40 °C [SME-TIO], gir **46 kJ/mol** når den regnes på samme måte, og 52 kJ/mol med alle punktene opp til 60 °C. Elevrapporter og nettkurs oppgir fra ca. 35 til 53 kJ/mol (søkesammendrag). Det finnes altså ikke én sikker fasit.
 Usikkerhet: 1 °C feil gir 7–8 % feil i farten. En feil på ±1 °C i begge ender av serien gir ca. ±3–4 kJ/mol i Ea.

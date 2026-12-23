@@ -81,15 +81,18 @@ vec3 agx(vec3 c){
   return clamp(LINEAR_REC2020_TO_LINEAR_SRGB*pow(max(O*c,0.),vec3(2.2)),0.,1.);
 }
 float lin(float z){ return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)); }
+// Radien på uskarpheten i piksler. Foran skarphetsplanet er den liten: bare uskarpe piksler samler prøver, så noe bredt og nært ville
+// ellers smørt seg ut til en gjennomskinnelig kopi som stopper brått der bildet blir skarpt.
+float uskarp(float z){ return clamp(uDof*max(0.,abs(z-uFokus)-uBand)/z,0.,z<uFokus?uDofR*.18:uDofR); }
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){
   vec3 c=textureLod(uBilde,vUv,0.).rgb;
-  float zP=lin(textureLod(uDybde,vUv,0.).r), rP=clamp(uDof*max(0.,abs(zP-uFokus)-uBand)/zP,0.,uDofR);
+  float zP=lin(textureLod(uDybde,vUv,0.).r), rP=uskarp(zP);
   if(rP>.6){ // det som er skarpt, er de fleste pikslene, og trenger ingen prøver
     // Uskarpheten vokser med avstanden fra skarphetsplanet. Prøvene ligger i en gyllen spiral og leses fra et litt mindre bilde, så
     // de få som trengs, dekker hele skiven. Ingen tilfeldig dreining: den ga korn langs kantene.
     float z=zP, r=rP; vec3 s=c; float v=1., L=max(log2(uDofR/7.),0.)+.7;
-    for(int i=1;i<25;i++){ float a=float(i)*2.39996, q=sqrt((float(i)-.5)/24.)*uDofR; vec2 u=vUv+vec2(cos(a),sin(a))*q*uPx; float zi=lin(textureLod(uDybde,u,0.).r), ri=clamp(uDof*max(0.,abs(zi-uFokus)-uBand)/zi,0.,uDofR); if(zi>z) ri=min(ri,r); float w=smoothstep(q-1.,q+1.,ri); if(w>0.){ vec3 b=min(textureLod(uBilde,u,L*smoothstep(1.,6.,ri)).rgb,vec3(8.)); s+=b*w; v+=w; } }
+    for(int i=1;i<25;i++){ float a=float(i)*2.39996, q=sqrt((float(i)-.5)/24.)*uDofR; vec2 u=vUv+vec2(cos(a),sin(a))*q*uPx; float zi=lin(textureLod(uDybde,u,0.).r), ri=uskarp(zi); if(zi>z) ri=min(ri,r); float w=smoothstep(q-1.,q+1.,ri); if(w>0.){ vec3 b=min(textureLod(uBilde,u,L*smoothstep(1.,6.,ri)).rgb,vec3(8.)); s+=b*w; v+=w; } }
     c=mix(c,s/v,smoothstep(.6,1.4,r));
   }
   c=mix(c,textureLod(uGlod,vUv,0.).rgb,uGlodK);

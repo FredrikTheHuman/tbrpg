@@ -92,9 +92,10 @@ describe('klokkereaksjoner', () => {
   });
 });
 
+// Indikatoren er kokt stivelsesløsning, slik oppskriften sier. Tørt stivelsesmel løser seg ikke i kaldt vann og farger bare kornene.
 describe('Briggs–Rauscher', () => {
   it('svinger med 10–25 s mellomrom, blir fargeløs i hver runde, og stopper som blåsvart etter noen minutter', () => {
-    const m = lag([{ sub: 'H2O2', M: 3.6, mL: 50 }, { sub: 'KIO3', M: 0.2, mL: 50 }, { sub: 'H2SO4', M: 0.16, mL: 20 }, { sub: 'malonsyre', M: 0.15, mL: 25 }, { sub: 'MnSO4_H2O', M: 0.02, mL: 25 }, { sub: 'stivelse', g: 0.1 }]);
+    const m = lag([{ sub: 'H2O2', M: 3.6, mL: 50 }, { sub: 'KIO3', M: 0.2, mL: 50 }, { sub: 'H2SO4', M: 0.16, mL: 20 }, { sub: 'malonsyre', M: 0.15, mL: 25 }, { sub: 'MnSO4_H2O', M: 0.02, mL: 25 }, { sub: 'stivelse', pst: 1, mL: 10 }]);
     const topp: number[] = []; let hoy = false, sisteBunn = 1, forrige = 1; const bunner: number[] = [];
     tidTil(m, (q, t) => {
       const s = q.mol('aq:stivelseI3-');

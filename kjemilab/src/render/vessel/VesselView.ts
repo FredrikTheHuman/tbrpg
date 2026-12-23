@@ -181,8 +181,10 @@ export class VesselView {
 
     const g = v.gass; u.uGass.value.set(g.sigma[0], g.sigma[1], g.sigma[2], Math.max(-0.5, Math.min(1, (g.relTetthet - 1) * 0.8)));
     if (g.relTetthet <= 1) u.uGass.value.w = 0;
-    u.uDamp.value = g.damp * 0.06;
-    const varm = Math.max(0, Math.min(1, (v.T - 45) / 45)) * (n && p.material !== 'porselen' ? 1 : 0); this.damp += (varm - this.damp) * mykt(dt, 6);
+    const soyle = v.faste.some((f) => f.soyle); // karbonmassen ligger inntil veggen, så det er ikke plass til damp foran den
+    u.uDamp.value = soyle ? 0 : g.damp * 0.06;
+    // Over 130 °C er veggen for varm til at det kommer dugg på den.
+    const varm = soyle ? 0 : Math.max(0, Math.min(1, (v.T - 45) / 45, (160 - v.T) / 30)) * (n && p.material !== 'porselen' ? 1 : 0); this.damp += (varm - this.damp) * mykt(dt, 6);
     u.uDugg.value = this.dugg ?? this.damp * 0.7;
     const gl = v.faste.reduce((a, q) => Math.max(a, q.glod ?? 0), 0), T = p.material === 'porselen' ? Math.max(gl * 0.96, v.T + 273) : 0;
     if (T > 800) u.uGlod.value.set(...sortlegeme(T)).multiplyScalar(Math.min(5, 0.03 * Math.exp((T - 800) / 160)) * morkroed(T)); else u.uGlod.value.set(0, 0, 0);

@@ -61,6 +61,10 @@ export function avstand(a: string, b: string, maks: number): number {
 }
 const BUF = 128, R = [new Uint8Array(BUF), new Uint8Array(BUF), new Uint8Array(BUF)];
 
+/** Hvilke bokstaver som finnes i ordet, som bit. En bokstav som mangler i det andre ordet, er minst én feil. */
+export const maske = (n: string): number => { let m = 0; for (let i = 0; i < n.length; i++) { const c = n.charCodeAt(i); m |= 1 << (c < 58 ? 27 + (c % 4) : c - 97); } return m; };
+export const biter = (x: number): number => { let n = 0; for (; x; n++) x &= x - 1; return n; };
+
 /** Det man oftest mener. Avgjør rekkefølgen når flere stoffer passer like godt. */
 const VANLIG: Record<SubstanceId, number> = Object.fromEntries((
   [[30, 'H2O NaCl HCl NaOH CuSO4_5H2O H2SO4 NH3 Zn Mg Cu Fe etanol eddik fenolftalein bromtymolblatt CaCO3 NaHCO3 KMnO4 H2O2 glukose sakkarose stivelse etansyre'],
@@ -138,7 +142,18 @@ export const erGruppe = (ord: string): boolean => { const n = normaliser(ord); r
 
 export class Sokeindeks {
   readonly poster: Post[];
-  constructor(stoffer: readonly Substance[]) { this.poster = stoffer.map(lagPost); }
+  /** Bokstavene i hvert navn og i lyden av det, etter hverandre. Nesten alle navn avvises på dette alene, uten å røre selve tekstene. */
+  private readonly navn: Int32Array; private readonly lyder: Int32Array; private readonly start: number[] = [];
+  private readonly paa = new Map<string, number[]>(); private readonly formler = new Set<string>();
+  constructor(stoffer: readonly Substance[]) {
+    this.poster = stoffer.map(lagPost);
+    const navn: number[] = [], lyder: number[] = [];
+    for (const p of this.poster) {
+      this.start.push(navn.length); this.formler.add(p.formel.toLowerCase()).add(p.utenVann.toLowerCase());
+      for (const k of p.nokler) { const l = this.paa.get(k.n); if (l) l.push(navn.length); else this.paa.set(k.n, [navn.length]); navn.push(maske(k.n)); lyder.push(maske(k.l)); }
+    }
+    this.navn = Int32Array.from(navn); this.lyder = Int32Array.from(lyder);
+  }
 
   sok(q: string, valg: SokValg = {}): Treff[] {
     const n = normaliser(q), f = formelnokkel(q), norsk = /[æøå]/i.test(q);
@@ -147,13 +162,14 @@ export class Sokeindeks {
     // «svart te» er ikke starten på «svart kobberoksid»: et kort siste ord er et ord for seg, ikke en skrivefeil.
     const kort = ordene.length > 1 && ordene[ordene.length - 1].length < 3;
     const cas = /^\d{2,7}-\d{2}-\d$/.test(q.trim()) ? q.trim() : '';
-    const somFormel = /^[(A-Za-z[]/.test(f) && f.length <= 40 && !/[æøå]/i.test(f), fu = f.replace(/(?:\^?\d?[+-]|\(aq\)|\(s\)|\(l\)|\(g\))$/, '');
+    const fu = f.replace(/(?:\^?\d?[+-]|\(aq\)|\(s\)|\(l\)|\(g\))$/, ''), somFormel = /^[(A-Za-z[]/.test(f) && f.length <= 40 && !/[æøå]/i.test(f) && (!/^[a-z]|[a-z]{3}/.test(fu) || this.formler.has(fu.toLowerCase()) || this.formler.has(f.toLowerCase()));
     let sum = '';
     if (somFormel && /^[A-Z(]/.test(fu) && /\d|[A-Z].*[A-Z]/.test(fu)) { const t = tolkFormel(fu); if (t && Object.keys(t.atomer).length > 1) sum = sumformel({ formula: fu } as Substance); }
     const gruppe = n.length >= 4 ? GRUPPER.filter(([o]) => o.some((x) => x === n)) : [];
 
-    const treff: Treff[] = [], svake: Post[] = [];
-    for (const p of this.poster) {
+    const treff: Treff[] = [], svake: number[] = [], m = maske(n), bokstaver = m & 0x3ffffff, lydene = maske(ln), boyde = new Set([...former].flatMap((x) => this.paa.get(x) ?? []));
+    for (let nr = 0; nr < this.poster.length; nr++) {
+      const p = this.poster[nr], fra = this.start[nr];
       if (valg.klasser?.length && !valg.klasser.some((k) => p.s.klasse.includes(k))) continue;
       const bak = !valg.alle && !p.s.paaHylla;
       let b = 0, via: string | undefined;
@@ -168,10 +184,15 @@ export class Sokeindeks {
         else if (sum && sum === (p.sum ??= sumformel(p.s))) sett(900, pen);
         else if (fu.length > 1 && /^[A-Z]/.test(fu) && p.formel.startsWith(fu)) sett(560 + 100 * (fu.length / p.formel.length), pen);
       }
-      for (const k of p.nokler) {
-        const r = n.length / k.n.length;
+      for (let i = 0; i < p.nokler.length; i++) {
+        const mangler = bokstaver & ~this.navn[fra + i]; if (mangler && lydene & ~this.lyder[fra + i] && !boyde.has(fra + i)) continue;
+        const k = p.nokler[i], r = n.length / k.n.length;
         if (norsk && k.id) continue; // «snø» er ikke SnO
-        if (k.n === n) sett(1000 + k.w, k.vis);
+        // Mangler navnet en av bokstavene, kan det bare være en bøyning eller noe som høres likt ut
+        if (mangler) {
+          if (former.has(k.n)) sett(955 + k.w, k.vis);
+          else if (ln.length >= 4 && k.l.startsWith(ln)) { if (k.l === ln) sett(890 + k.w, k.vis); else if (!kort) sett(600 + 100 * r + k.w, k.vis); }
+        } else if (k.n === n) sett(1000 + k.w, k.vis);
         else if (former.has(k.n)) sett(955 + k.w, k.vis);
         else if (ln.length >= 4 && k.l === ln) sett(890 + k.w, k.vis); // «eddk» og «EDC» høres like ut, men er for korte til at det betyr noe
         else if (k.n.startsWith(n)) sett(690 + 150 * r + k.w, k.vis);
@@ -184,17 +205,18 @@ export class Sokeindeks {
       if (gruppe.some(([, t]) => t(p.s, normaliser(p.s.navn)))) sett(900);
       // Stoffer som ikke står framme, finnes bare når de er skrevet helt riktig. Da skal ikke «kadmiumsulfat» bli til kaliumsulfat.
       if (bak) { if (b >= 1000) treff.push({ stoff: p.s, via, poeng: b - 80, likhet: b - 80 }); continue; }
-      if (b) treff.push({ stoff: p.s, via, poeng: b + p.pop, likhet: b }); else svake.push(p);
+      if (b) treff.push({ stoff: p.s, via, poeng: b + p.pop, likhet: b }); else svake.push(nr);
     }
     // Stavefeil og beskrivelser bare når det ikke finnes gode treff: det er den dyre delen
     if (!treff.some((t) => t.poeng > 860)) {
       const tall = n.replace(/\D/g, ''), maks = tillatt(n.length), deler = kort ? 1 : maks, rad = q.trim().toLowerCase().replace(/lukt$/, '');
       const gamle = new Map(treff.map((t) => [t.stoff, t]));
-      for (const p of maks || rad.length > 3 ? [...svake, ...this.poster.filter((x) => (x.s.paaHylla || valg.alle) && (gamle.get(x.s)?.poeng ?? 1e3) < 700)] : []) {
+      for (const nr of maks || rad.length > 3 ? [...svake, ...this.poster.flatMap((x, i) => ((x.s.paaHylla || valg.alle) && (gamle.get(x.s)?.poeng ?? 1e3) < 700 ? [i] : []))] : []) {
+        const p = this.poster[nr], fra = this.start[nr];
         let b = 0, via: string | undefined;
         if (maks) for (let i = 0; i < p.nokler.length; i++) {
+          if (biter(m & ~this.navn[fra + i]) > maks || (tall && p.tall[i] !== tall)) continue;
           const k = p.nokler[i];
-          if (tall && p.tall[i] !== tall) continue;
           let d = avstand(n, k.n, maks), v = 0;
           if (d <= maks) v = 850 - (d * 700) / Math.max(4, n.length);
           else if (k.n.length > n.length && n.length >= 5) { d = avstand(n, k.n.slice(0, n.length), deler); if (d <= deler) v = 700 - (d * 900) / n.length; }

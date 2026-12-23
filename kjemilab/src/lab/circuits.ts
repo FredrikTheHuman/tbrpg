@@ -272,7 +272,7 @@ function samle(w: World): Krets {
     if (erKomponent(o.type)) { const d = komponent(w, o, (x) => kontaktnode(o, x)); k.del.push(d); k.grener.push(...d.g); continue; }
     if (o.type === 'elektrode' && o.parent) {
       const n = nedsenket(w, o), sub = o.state.sub as string;
-      o.state.dybde = n ? +((n.dyp + n.torr) / 100).toFixed(4) : 0;
+      o.state.dybde = n ? +((n.dyp + n.torr) / 100).toFixed(4) : 0; huskHoyde(o);
       if (n?.ror && n.torr > 1 && n.dyp < 0.1) w.meldSjelden(`fullt:${n.ror.id}`, 1e9, 'info', `Gassen har presset væsken ut av ${w.navnB(n.ror)}. Elektroden står ikke lenger i løsningen, så strømmen stopper.`, n.ror.id);
       if (n && !n.v.mix.harPolar) { iSmelte(o, n, leg); continue; }
       if (!n || n.dyp < 0.1) continue;
@@ -307,10 +307,15 @@ function samle(w: World): Krets {
   }
   return k;
 }
+/** `beleggH`: hvor høyt opp belegget og det tærte går, i meter. Det blir sittende når elektroden løftes opp, så høyden må huskes for seg. */
+function huskHoyde(o: LabObject): void {
+  const s = o.state, d = s.dybde as number; if (!(d > 0)) return; let lag = (s.nytt ?? 0) as number; for (const v of Object.values((s.belegg ?? {}) as Record<string, number>)) lag += v;
+  s.beleggH = lag > 1e-7 || ((s.etset ?? 0) as number) > 0.01 ? Math.max((s.beleggH ?? 0) as number, d) : d;
+}
 /** Raske halvreaksjoner i smelten: utvekslingsstrømmen er rundt 1 A/cm² (anslag), så det er motstanden i smelten som bestemmer strømmen. */
 function iSmelte(o: LabObject, n: Nedsenket, leg: (o: LabObject, v: Beholder, x: Pick<Elektrode, 'node' | 'sub' | 'A' | 'R' | 'arm'> & Partial<Elektrode>) => void): void {
   const s = smelteI(n.v), sub = o.state.sub as string; if (!s || s.h < 0.1) return;
-  o.state.masse ??= elektrodeMasse(sub, o.storrelse); o.state.dybde = +(s.h / 100).toFixed(4);
+  o.state.masse ??= elektrodeMasse(sub, o.storrelse); o.state.dybde = +(s.h / 100).toFixed(4); huskHoyde(o);
   const A = elektrodeOmkrets(sub, o.storrelse) * s.h, f = F / (R * n.v.mix.state.T);
   const ledd = smeltereaksjoner(s).map(({ c, E, oks }): Ledd => ({ c, E, i0: A, sa: (c.n / 2) * f, sk: (c.n / 2) * f, fa: oks ? 1 : 0, fk: oks ? 0 : 1, La: 5 * A, Lk: 5 * A, I: 0, I1: 0, Q: 0, ...(oks ? { egen: { i0: A, sa: (c.n / 2) * f } } : { terskel: true }) }));
   leg(o, n.v, { node: node(o.id, 'klemme'), sub, A, R: losningsmotstand({ ...n, dyp: s.h, A }, s.kappa), arm: 0, smelte: true, ledd });
@@ -452,6 +457,9 @@ function meldHalvreaksjon(w: World, e: Elektrode, l: Ledd): void {
   const oks = l.I > 0, mem = w.rt(e.o.id).mem, k = `${l.c.id}|${oks}|${e.node}|${e.v.id}`, sett = (mem.meldt ??= {});
   // Restene av hydrogen på en karbonstang brukes opp så langsomt at ingenting synes, og karbon er ikke noe metall.
   if (l.c === H2 && oks && e.sub === 'C' && Math.abs(e.I) < 0.02) return;
+  // Under 20 µA skjer det ingenting man ser: det tar et døgn å løse opp 10 mg kobber. Et kobber–aluminium-element i saltvann gir
+  // mikroampere eller mindre, og da skal det ikke stå at metallet løses opp.
+  if (Math.abs(e.I) < 2e-5) return;
   if (w.t - (sett[k] ?? -1e9) < 120) { sett[k] = w.t; return; }
   sett[k] = w.t;
   const [ox, red] = l.c.id.split('/'), pH = e.v.mix.pH ?? 7, pol = oks ? 'anoden' : 'katoden', koblet = Math.abs(e.I) > 0.2 * Math.abs(l.I) && e.I * l.I > 0; // et metall kan også løses på katoden, når det er for uedelt for løsningen

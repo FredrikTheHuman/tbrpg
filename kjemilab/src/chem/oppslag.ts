@@ -9,7 +9,7 @@ import { GRUNNSTOFF } from './elements.ts';
 import { atomer, tolkFormel } from './formula.ts';
 import { annetStoff, erAnion, erVelformet } from './navneregler.ts';
 import { ORDLISTE } from './ordliste.ts';
-import { avstand, erGruppe, formelnokkel, normaliser, postene, type Post, type Treff } from './search.ts';
+import { avstand, biter, erGruppe, formelnokkel, maske, normaliser, postene, type Post, type Treff } from './search.ts';
 import { strukturnokkel } from './struktur.ts';
 
 export interface Oppslag {
@@ -44,8 +44,6 @@ interface Register { navn: Map<string, Rad[]>; klang: Map<string, Rad[]>; ord: M
 /** De regelmessige forskjellene mellom norsk, engelsk og eldre skrivemåte. Doble konsonanter og byttede vokaler er skrivefeil. */
 const klang = (n: string): string => n.replace(/ph/g, 'f').replace(/th/g, 't').replace(/ch|ck/g, 'k').replace(/qu/g, 'kv').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/x/g, 'ks').replace(/w/g, 'v');
 const enkle = (n: string): string => n.replace(/(.)\1+/g, '$1');
-const maske = (n: string): number => { let m = 0; for (let i = 0; i < n.length; i++) { const c = n.charCodeAt(i); m |= 1 << (c < 58 ? 27 + (c % 4) : c - 97); } return m; };
-const biter = (x: number): number => { let n = 0; for (; x; n++) x &= x - 1; return n; };
 const ordnokkel = (t: string): string => { const l = t.toLowerCase().replace(/\((?![ivx,]+\))[^)]*\)/g, ' ').replace(/\(([ivx,]+)\)/g, ' $1 ').split(/[\s/–-]+/).map(normaliser).filter(Boolean); return l.length > 1 ? l.sort().join('|') : ''; };
 /** Bokstaver og tall som står alene i navnet: vitamin C er ikke vitamin D, og o-xylen ikke p-xylen. */
 const alene = (t: string): string => (t.toLowerCase().match(/(?<![a-zæøå\d])[a-zæøå\d](?![a-zæøå\d])/g) ?? []).sort().join('');

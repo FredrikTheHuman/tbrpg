@@ -86,7 +86,7 @@ export function skyll(w: World, a: Hva<'skyll'>, act: Activity, straks: boolean)
   const flaske = hent(w, 'sproyteflaske', (f) => (f.mix?.volume ?? 0) > 25), s = a.s ?? (papir ? 0.6 : 2.6), rate = papir ? 0.8 : 4;
   const vann = (mL: number): Mixture => { if (flaske.id) { const b = w.krevBeholder(flaske.id), ut = b.mix.takeVolume(Math.min(mL, b.mix.volume)); w.endret(b.id); return ut; } const m = w.nyMix({ T: w.Tamb }); m.add({ sub: 'H2O', mL }); return m; };
   const ferdig = () => {
-    if (papir) o.state.fuktet = true; else { o.state.vaat = 1; if (o.state.belegg && beleggLost(o) > 0) smitt(o, 0.12); }
+    if (papir) o.state.fuktet = true; else { o.state.vaat = 1; if (o.state.belegg) smitt(o, 0.12 * beleggLost(o)); } // bare det som sitter løst, følger med vannet
     act.resultat = papir ? `Fuktet ${w.navnB(o)} med vann.` : `Skylte ${w.navnB(o)} med destillert vann${kar ? ` over ${w.navnB(kar)}` : ''}.`; skriv(w, act.resultat, o.id);
   };
   if (straks) { if (kar && !papir) { const m = vann(s * rate); hellI(w, kar, m); } ferdig(); return null; }

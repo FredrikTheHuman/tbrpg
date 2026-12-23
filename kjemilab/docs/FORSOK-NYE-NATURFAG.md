@@ -61,7 +61,7 @@ grensesnitt 23. desember 2026. Målene er gjengitt i kortform. De som er merket 
 - Vanlig sukker, sakkarose, er to sukkerringer som henger sammen. Gjæren kløyver det først til glukose og fruktose.
 - Vann løser mye karbondioksid. 50 mL vann tar opp omtrent 40 mL av gassen ved 25 °C før resten bobler ut. Derfor går det noen minutter før du ser noe.
 
-**Utstyr.** `erlenmeyerkolbe` 100 ×5; `glasskar` ×3; `gummipropp` ×4; `reagensror`; `reagensrorstativ`; `gassproyte`; `vekt`; `malesylinder` 50, 10; `spatel`; `temperatursensor`; `stoppeklokke`
+**Utstyr.** `erlenmeyerkolbe` 100 ×5; `glasskar` ×3; `gummipropp` ×4; `reagensror`; `reagensrorstativ`; `gassproyte`; `vekt`; `malesylinder` 50, 10; `spatel`; `temperatursensor`; `stoppeklokke`; `stativ` ×2; `klemme` ×4; `urglass`
 **Kjemikalier.**
 - `sakkarose` 5,0 g i hver kolbe
 - `gjaer` (tørrgjær) 1,0 g i kolbe 1–4; ingen i kolbe 5
@@ -200,7 +200,7 @@ Et britisk oppgavesett bruker 50 s som tid ved pH 6 med sterkere enzym ([SME-AMY
 - Planter ånder også, hele døgnet. I celleåndingen brukes sukker og oksygen, og det dannes karbondioksid. I sterkt lys går fotosyntesen mye raskere enn celleåndingen. I mørket er det bare celleånding.
 - Karbondioksid gjør vann svakt surt. Tar planten det opp, stiger pH. Bromtymolblått (BTB) viser det med farger: gul under pH 6, grønn rundt 7 og helt blå over 7,6. Mellom dem glir fargene over i hverandre.
 
-**Utstyr.** `reagensror` ×4 med tett propp; `reagensrorstativ`; `erlenmeyerkolbe` 250; `malesylinder` 100; `drapeteller`; `vekt`; `pinsett`; `phmeter`; `phelektrode`; `stoppeklokke`; `plantelampe`; `foliehylse` ×2; `malesylinder` 25
+**Utstyr.** `reagensror` ×4; `reagensrorstativ`; `erlenmeyerkolbe` 250; `malesylinder` 100; `drapeteller`; `vekt`; `pinsett`; `phmeter`; `phelektrode`; `stoppeklokke`; `plantelampe`; `foliehylse` ×2; `malesylinder` 25; `propp` ×4; `vannplante` ×3; `reagensflaske`
 **Kjemikalier.**
 - `springvann` 100 mL
 - `bromtymolblatt` 20 dråper
@@ -257,7 +257,7 @@ Planten lager like mye oksygen: 17 µmol · 24,5 mL/mmol = **0,4 mL O₂**. Det 
 - Sukker består av molekyler uten ladning. De blir ikke til ioner i vann, så sukkervann leder ikke.
 - Syrer er også molekyler, men de reagerer med vann og lager ioner. Saltsyre gjør det fullt ut og leder godt. Bare litt over 1 % av etansyremolekylene i 0,1 mol/L eddiksyre gjør det, og løsningen leder dårlig.
 
-**Utstyr.** `batteri` 9; `bryter`; `lyspaere` 6; `multimeter`; `elektrodeholder`; `elektrode` (`C`) ×2; `begerglass` 100 ×8; `konduktivitetsmaler`; `sproyteflaske`; `vekt`; `spatel`; `glasstav`; `malesylinder` 100; `metallstrimmel` ×3 (kobber, sink og jern)
+**Utstyr.** `batteri` 9; `bryter`; `lyspaere` 6; `multimeter`; `elektrodeholder`; `elektrode` (`C`) ×2; `begerglass` 100 ×8; `konduktivitetsmaler`; `vekt`; `spatel`; `glasstav`; `metallstrimmel` ×3 (kobber, sink og jern); `urglass` ×2
 **Kjemikalier.**
 - `NaCl` fast, 30 g i beger 1
 - `H2O` 60 mL i beger 2
@@ -330,7 +330,7 @@ Klorgass på 5 s: 0,22 A · 5 s = 1,1 C. n = 1,1/(2 · 96 485) = 5,7 µmol, elle
 - Kobberkarbonat fra flaska er egentlig et basisk salt med samme sammensetning som mineralet malakitt, Cu₂(OH)₂CO₃. Det er grønt og blir til svart kobber(II)oksid.
 - Ingen atomer forsvinner. Rørene blir lettere fordi gassene slipper ut.
 
-**Utstyr.** `reagensror` ×4; `reagensrorstativ`; `stativ`; `klemme`; `bunsenbrenner`; `lighter`; `gummipropp`; `vekt`; `spatel`; `malesylinder` 10; `stoppeklokke`
+**Utstyr.** `reagensror` ×4; `reagensrorstativ`; `stativ`; `klemme`; `bunsenbrenner`; `lighter`; `gummipropp`; `vekt`; `spatel`; `malesylinder` 10; `stoppeklokke`; `begerglass`; `reagensflaske`
 **Kjemikalier.**
 - `NaHCO3` pulver 2,00 g i rør 1
 - `Cu2(OH)2CO3` pulver 1,00 g i rør 2
@@ -389,7 +389,7 @@ Kalkvann, 5 mL med 0,02 mol/L, felles helt av 0,10 mmol CO₂, altså bare **2,5
 - Fett har over dobbelt så mye energi per gram som karbohydrat og protein. Nøtter er nesten halvparten fett og brenner derfor lenge og godt.
 - Mye av varmen går forbi kolben og ut i rommet. Målingen blir derfor alltid lavere enn tallet på pakken. Forholdet mellom de to kaller vi virkningsgrad.
 
-**Utstyr.** `erlenmeyerkolbe` 100; `stativ`; `klemme`; `temperatursensor`; `vekt`; `malesylinder` 50; `lighter`; `glasstav`; nøtteholder: nål i en kork
+**Utstyr.** `erlenmeyerkolbe` 100; `stativ`; `klemme`; `temperatursensor`; `vekt`; `malesylinder` 50; `lighter`; `glasstav`; `matholder` (nål i en kork); `mat` ×2; `reagensflaske`
 **Kjemikalier.**
 - cashewnøtt, en halv, 0,50 g
 - potetgull, ca. 1,7 g, som nøttefritt alternativ
@@ -450,7 +450,7 @@ Bare teorien: 0,45 · 24,6 = 11,1 kJ ville ha varmet vannet 53 grader.
 
 ---
 
-### N32 · `ammoniakk-framstilling` · Framstilling og påvisning av ammoniakk
+### N32 · `ammoniakk-framstilling` · Framstilling og påvisning av ammoniakk (lærerdemonstrasjon)
 **Nivå** naturfag · **Tema** Gasser · **Mål** KM13861, KM13857, KM13877 · **Tid** 40 min · **Vanskegrad** 3 · **Demonstrasjon** (læreren, i avtrekk)
 **Hensikt.** Lage ammoniakkgass av to faste stoffer og vise at gassen er basisk, løser seg svært godt i vann og danner et fast stoff med hydrogenklorid.
 **Teori.**
@@ -460,7 +460,7 @@ Bare teorien: 0,45 · 24,6 = 11,1 kJ ville ha varmet vannet 53 grader.
 - Når ammoniakk møter hydrogenklorid, går protonet andre veien, og det dannes små, hvite korn av ammoniumklorid. To usynlige gasser blir til en hvit røyk.
 - Vann løser flere hundre ganger sitt eget volum av ammoniakk. Slipper det litt vann inn i en kolbe med gassen, forsvinner den nesten, trykket faller, og lufttrykket presser mer vann inn.
 
-**Utstyr.** `reagensror`; `reagensrorstativ`; `stativ` ×2; `klemme` ×2; `bunsenbrenner`; `lighter`; `gummipropp` ×2; `rundkolbe` 250; `erlenmeyerkolbe` 250; `begerglass` 400, 100; `lakmuspapir` rødt; `phpapir`; `vekt`; `morter`; `sproyteflaske`; `drapeteller`
+**Utstyr.** `reagensror`; `stativ` ×2; `klemme` ×2; `bunsenbrenner`; `lighter`; `gummipropp` ×2; `rundkolbe` 250; `erlenmeyerkolbe` 250; `begerglass` 400, 100; `lakmuspapir` rødt; `phpapir`; `vekt`; `morter`; `drapeteller`; `urglass` ×2; `spatel`
 **Kjemikalier.**
 - `NH4Cl` pulver 2,0 g
 - `Ca(OH)2` pulver 2,0 g
