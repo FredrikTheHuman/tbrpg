@@ -23,6 +23,8 @@ export class Ting {
   private forrige: Pose | null = null; private merkelapp: string | undefined; private rolig = 0; private bilde = -1;
   /** Skjuler deler av innholdet som en egen effekt tegner (metallbiten som farer rundt på vannet). */
   filter: ((v: VesselVisual) => VesselVisual) | null = null;
+  /** Erstatter innholdet verden har, for pipetta mens den er i bruk. */
+  innhold: VesselVisual | 'tom' | null = null;
   readonly modell: string;
   readonly fx: Kareffekter;
 
@@ -122,6 +124,7 @@ export class Ting {
   private kontekst(): Kontekst {
     const w = this.c.world, o = this.o, k: Kontekst = { storrelse: o.storrelse };
     if (o.mix) { k.visuell = w.visuell(o.id); if (this.filter) k.visuell = this.filter(k.visuell); }
+    if (this.innhold) k.visuell = this.innhold === 'tom' ? null : this.innhold;
     switch (o.type) {
       case 'klemme': case 'byretteklemme': case 'stativring': {
         const b = w.barn(o.id).find((x) => x.parent!.slot !== 'under'), t = b && this.c.ting.get(b.id); k.holdt = null;

@@ -171,13 +171,19 @@ const STYKKER = new Set<Form>(['biter', 'band', 'strimmel', 'trad', 'spiker', 's
 /** Destillert vann som har stått i lufta, inneholder litt CO₂ og er svakt surt (pH rundt 5,7). Det demper pH-spranget rundt 7 i en titrering. */
 const luftetVann = (r: Reagens): Reagens => (r.sub === 'H2O' && !r.form && (r.T ?? 20) < 60 && (r.mL ?? r.g ?? 0) > 0 ? { sub: 'CO2', M: 1.4e-5, mL: r.mL ?? r.g, T: r.T } : r);
 
+/** Vann som har stått i lufta, er mettet med oksygen og nitrogen også. */
+const luftmett = (m: Mixture, r: Reagens): void => {
+  if (r.sub !== 'H2O' || luftetVann(r) === r) return;
+  const V = (r.mL ?? r.g ?? 0) / 1000, a = m.state.aq; a.O2 = (a.O2 ?? 0) + 2.8e-4 * V; a.N2 = (a.N2 ?? 0) + 5.4e-4 * V;
+};
+
 function tilsett(w: World, a: Extract<Action, { a: 'tilsett' }>, act: Activity): Driver {
   const r = a.hva, s = substance.get(r.sub), o0 = w.krev(a.til);
   if (o0.type === 'alkoholbrenner') return fyllBrenner(w, o0, r);
   const til = pafyll(w, a.til);
   if (r.form && !(r.form in FLATE)) throw new Avbrudd(`Ukjent form: ${r.form}.`);
   let prove: Mixture;
-  try { prove = w.nyMix({ T: T0 + (r.T ?? w.Tamb - T0) }); prove.add(luftetVann({ T: w.Tamb - T0, ...r })); } catch (e) { throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
+  try { prove = w.nyMix({ T: T0 + (r.T ?? w.Tamb - T0) }); prove.add(luftetVann({ T: w.Tamb - T0, ...r })); luftmett(prove, r); } catch (e) { throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
   const V = prove.volume, fast = prove.state.solids.filter((x) => x.mol > 0);
   const gassI = Object.keys(prove.state.gas).length > 0;
   if (V <= 0 && !fast.length && !gassI) throw new Avbrudd('Oppgi hvor mye du vil tilsette (gram, mL, mol eller dråper).');
@@ -435,8 +441,8 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     }
     const o = w.lag(d.id, a.id, str, a.at, a.etikett, v?.state ? { ...v.state, ...a.state } : a.state);
     if (d.id === 'reagensror' && !a.at) for (const f of w.objects.values()) if (f.type === 'reagensrorstativ') { const r = finnSpor(w, o, f); if ('slot' in r) { w.fest(o, f, r.slot.id, false); break; } }
-    if (o.type === 'sproyteflaske' && !a.innhold) o.mix!.add(luftetVann({ sub: 'H2O', mL: 400, T: w.Tamb - T0 }));
-    try { for (const r of a.innhold ?? []) o.mix!.add(luftetVann({ T: w.Tamb - T0, ...r })); } catch (e) { w.slett(o.id); throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
+    if (o.type === 'sproyteflaske' && !a.innhold) { o.mix!.add(luftetVann({ sub: 'H2O', mL: 400, T: w.Tamb - T0 })); luftmett(o.mix!, { sub: 'H2O', mL: 400 }); }
+    try { for (const r of a.innhold ?? []) { o.mix!.add(luftetVann({ T: w.Tamb - T0, ...r })); luftmett(o.mix!, r); } } catch (e) { w.slett(o.id); throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
     if (a.innhold?.length && o.mix && o.mix.volume > randvolum(o)) { const v = o.mix.volume; const ut = o.mix.takeVolume(v - randvolum(o)); sol(w, o.pos, ut.volume, [1, 1, 1]); w.melding('advarsel', `${tall(v, 0)} mL er mer enn det er plass til i ${w.navnB(o)}. Resten rant over.`, o.id); }
     return null;
   },

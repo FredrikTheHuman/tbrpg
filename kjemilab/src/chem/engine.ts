@@ -969,7 +969,7 @@ function slippUt(m: Mixture, x: Trinn, k: SubstanceId, d: number): void {
 }
 
 /** Stoffovergangstall i væskefilmen, cm/s. Kraftig omrøring og risting river opp overflaten. */
-const kFilm = (stir: number, boble: number) => 0.002 + 0.02 * stir + 0.4 * Math.max(0, stir - 0.6) ** 2 + 0.02 * boble;
+const kFilm = (stir: number, boble: number) => 0.0015 + 0.012 * stir + 0.4 * Math.max(0, stir - 0.6) ** 2 + 0.02 * boble;
 
 function gassutveksling(m: Mixture, x: Trinn): void {
   const s = m.state, { e, h } = x, T = s.T, db = m.db;

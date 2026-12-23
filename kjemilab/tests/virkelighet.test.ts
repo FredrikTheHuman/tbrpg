@@ -294,7 +294,7 @@ describe('forsøkene i håndboka', () => {
     mellom(q('50 mL vann', '3,99 g vannfritt kobbersulfat'), -73, -62); mellom(q('47,8 mL vann', '6,24 g kobbersulfatpentahydrat pulver'), 8, 14);
   });
   it('sjøvann: pH 8,1, feller ikke kalk, og går til pH ca. 5 i ren CO2', () => {
-    const k = new Kar(['50 mL sjøvann']); mellom(k.pH, 8, 8.3); k.ga(900); expect(k.faste()).toEqual([]); for (let i = 0; i < 30; i++) { k.m.addGas('CO2', 0.01); k.ga(5); } mellom(k.pH, 4.85, 5.3);
+    const k = new Kar(['50 mL sjøvann']); mellom(k.pH, 8, 8.3); k.ga(900); expect(k.faste()).toEqual([]); for (let i = 0; i < 60; i++) { k.m.addGas('CO2', 0.01); k.ga(5); } mellom(k.pH, 4.85, 5.3);
     const v = new Kar(['50 mL vann']); for (let i = 0; i < 30; i++) { v.m.addGas('CO2', 0.01); v.ga(5); } mellom(v.pH, 3.8, 4.2);
   });
   it('soda i sjøvann feller likevel karbonat', () => expect(new Kar(['50 mL sjøvann', '0,3 g natriumkarbonat']).ga(60).faste()).toContain('CaCO3'));

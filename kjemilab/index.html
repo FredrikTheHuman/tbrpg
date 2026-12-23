@@ -2,11 +2,28 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Kjemilaboratorium i nettleseren: bland stoffer, titrer, koble galvaniske celler og følg forsøk steg for steg.">
+<meta name="theme-color" content="#c9c0b1">
 <title>Kjemilab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M12 3h8M13.5 3v9L6 25.5A2.3 2.3 0 0 0 8 29h16a2.3 2.3 0 0 0 2-3.5L18.5 12V3' fill='%23f6f1e7' stroke='%23222' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M9.6 21h12.8l3 5a1.4 1.4 0 0 1-1.2 2H7.8a1.4 1.4 0 0 1-1.2-2z' fill='%232f7fb8'/%3E%3C/svg%3E">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#b9b1a4;overscroll-behavior:none}
+#app,#lab{position:fixed;inset:0}
+#lab{width:100%;height:100%;display:block;outline:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#lasting{position:fixed;inset:0;z-index:10;display:grid;place-content:center;justify-items:start;gap:14px;background:linear-gradient(#c8c1b5,#aea596);color:#26241f;font:500 16px/1.4 'Schibsted Grotesk Variable',system-ui,sans-serif;transition:opacity .7s}
+#lasting.borte{opacity:0;pointer-events:none}
+#lasting h1{margin:0;font-size:30px;font-weight:680;letter-spacing:-.015em}
+#lasting p{margin:0;min-height:1.4em}
+#lasting .ror{width:min(320px,74vw);height:12px;border-radius:7px;border:1.5px solid #4d4a43;background:rgb(255 255 255 / .35);overflow:hidden}
+#lasting .ror i{display:block;height:100%;width:0;background:linear-gradient(#3d92cc,#1f689f);border-radius:0 6px 6px 0;transition:width .35s}
+@media (prefers-reduced-motion:reduce){#lasting,#lasting .ror i{transition:none}}
+</style>
 </head>
 <body>
+<canvas id="lab" aria-label="Laboratoriebenken i 3D. Alt kan også gjøres fra panelene."></canvas>
 <div id="app"></div>
+<div id="lasting"><h1>Kjemilab</h1><div class="ror" role="progressbar" aria-label="Laster" aria-valuemin="0" aria-valuemax="100"><i></i></div><p role="status">Henter laboratoriet</p></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

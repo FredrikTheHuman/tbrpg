@@ -244,7 +244,7 @@ export const HUSHOLDNING: Substance[] = [
     trivial: ['springvann', 'kranvann', 'drikkevann'], synonymer: ['tap water'],
     fase: 'l', tetthet: 0.998,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
-    blanding: { per: 'L', tetthet: 0.998, deler: [{ sub: 'CaCl2', g: 0.01065 }, { sub: 'NaHCO3', g: 0.0066 }, { sub: 'CaSO4', g: 0.0037 }, { sub: 'Ca(OH)2', g: 0.0208 }, { sub: 'CO2', g: 0.0266 }] },
+    blanding: { per: 'L', tetthet: 0.998, deler: [{ sub: 'CaCl2', g: 0.01065 }, { sub: 'NaHCO3', g: 0.0066 }, { sub: 'CaSO4', g: 0.0037 }, { sub: 'Ca(OH)2', g: 0.0208 }, { sub: 'CO2', g: 0.0266 }, { sub: 'H2O', g: 997.93 }] },
     ghs: [],
     beskrivelse: 'Vanlig bløtt, norsk springvann. Inneholder litt kalsium- og hydrogenkarbonationer og leder derfor strøm svakt, omtrent 0,1 mS/cm.', paaHylla: true,
   },

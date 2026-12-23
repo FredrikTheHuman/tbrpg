@@ -1,1 +1,67 @@
-export {};
+/** Starter programmet: verden, håndboka, panelene og 3D-bildet, og løkka som driver dem. */
+import { DefaultLoadingManager } from 'three';
+import { config } from './chem/config.ts';
+import { FORSOK } from './handbook/index.ts';
+import { Runner } from './handbook/runner.ts';
+import type { Action } from './lab/types.ts';
+import { World } from './lab/world.ts';
+import { Lyd } from './render/lyd.ts';
+import type { Kvalitetsvalg } from './render/pipeline.ts';
+import { LabScene } from './render/scene.ts';
+import { lagTjenester } from './ui/koble.ts';
+import type { Innstillinger, TidTjeneste } from './ui/tjenester.ts';
+import { Ui } from './ui/ui.ts';
+
+const BENK = 'kjemilab.benk', sok = new URLSearchParams(location.search), $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+
+/** Det som står framme første gang man åpner labben. */
+const START: Action[] = [
+  { a: 'ta-fram', type: 'begerglass', id: 'beger1', storrelse: '250', at: [-0.13, 0.03], etikett: 'Kobbersulfat', innhold: [{ sub: 'CuSO4', M: 0.4, mL: 120 }] },
+  { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe1', storrelse: '250', at: [0.03, -0.07] },
+  { a: 'ta-fram', type: 'begerglass', id: 'beger2', storrelse: '100', at: [0.15, 0.05] },
+];
+
+async function start() {
+  const las = $('#lasting'), strek = las.querySelector<HTMLElement>('i')!, tekst = las.querySelector('p')!, ror = las.querySelector<HTMLElement>('.ror')!; let mest = 0;
+  const vis = (p: number, t?: string) => { mest = Math.max(mest, Math.min(1, p)); strek.style.width = `${(mest * 100).toFixed(0)}%`; ror.setAttribute('aria-valuenow', (mest * 100).toFixed(0)); if (t) tekst.textContent = t; };
+  DefaultLoadingManager.onProgress = (_u, n, av) => vis(0.86 * Math.min(1, n / Math.max(av, 24)));
+
+  const world = new World(), runner = new Runner(world), tid: TidTjeneste = { pause: false, fart: 1 }, lyd = new Lyd(), inn = lagret<Partial<Innstillinger>>('kjemilab.innstillinger') ?? {}, ren = sok.has('ren');
+  if (ren) try { localStorage.setItem('kjemilab.omvist', 'true'); } catch { /* privat modus */ }
+  const lab = await LabScene.last($<HTMLCanvasElement>('#lab'), world, { kvalitet: (sok.get('kvalitet') as Kvalitetsvalg | null) ?? inn.kvalitet ?? 'auto', modus: inn.tema === 'mørk' ? 'mørkt' : 'dag', lyd, framdrift: (_p, t) => vis(mest, t) });
+  vis(0.88, 'Setter fram glassene');
+
+  const benk = ren ? null : lagret<{ objekter?: unknown[] }>(BENK); let hentet = false;
+  if (benk?.objekter?.length) try { world.restore(JSON.stringify(benk)); hentet = true; } catch { world.clear(); }
+  if (!hentet && !ren) for (const a of START) world.do(a, { straks: true });
+
+  const ui = new Ui($('#app'), lagTjenester({ world, tid, runner, forsok: () => FORSOK, benkPunkt: (x, y) => lab.benkPunkt(x, y), objektVed: (x, y) => lab.objektVed(x, y) }));
+  let valgt: string | null = null;
+  lab.mottaker = { velg: (id) => ui.velg(id), pek: (id, x, y) => ui.pek(id, x, y), valgt: () => valgt, mal: () => ui.mal, laast: () => runner.modus === 'demo' && runner.spiller };
+  const bruk = (i: Innstillinger, forste = false) => {
+    lab.settModus(i.tema === 'mørk' ? 'mørkt' : 'dag', forste ? 0 : 1.6); if (!forste && i.kvalitet !== kvalitet) lab.settKvalitet(i.kvalitet); kvalitet = i.kvalitet; lyd.paa = i.lyd; lyd.volum = i.volum; lab.etiketter = i.etiketter; config.ideell = i.skolemodell;
+  };
+  let kvalitet = ui.inn.kvalitet; bruk(ui.inn, true);
+  ui.on('innstilling', (i) => bruk(i)); ui.on('velgObjekt', (id) => { valgt = id; }); ui.on('kameraMot', (m) => lab.fokusTil(m)); ui.on('dra', (d) => lab.dra(d));
+  let skjult = false; ui.on('utsnitt', (u) => { lab.settFritt(u); skjult = u.skjult; });
+  runner.on('kamera', (k) => lab.kamera(k)); addEventListener('pointerdown', () => lyd.laasOpp(), { once: true, capture: true }); addEventListener('keydown', () => lyd.laasOpp(), { once: true, capture: true });
+
+  // Benken huskes til neste gang, men ikke det et forsøk har satt fram.
+  let lagretT = -1; const lagre = () => { if (ren || runner.modus !== null || world.t === lagretT) return; lagretT = world.t; try { localStorage.setItem(BENK, world.serialize()); } catch { /* fullt eller privat modus */ } };
+  setInterval(lagre, 8000); addEventListener('pagehide', lagre); document.addEventListener('visibilitychange', () => { if (document.hidden) lagre(); });
+
+  lab.fokusTil('benk', { straks: true }); vis(0.92, 'Varmer opp skjermkortet'); await lab.varmOpp(); vis(1);
+
+  const bilde = (dt: number) => { let fart = 0; if (!tid.pause) { fart = tid.fart; const s = runner.kjor(dt, { fart }); fart = dt > 0 ? s / dt : fart; } lab.oppdater(dt, tid.pause ? 0 : Math.max(fart, 0.05)); ui.update(dt); lab.tegn(dt); };
+  let sist = performance.now(), manuell = false;
+  const lokke = (n: number) => { if (manuell) return; requestAnimationFrame(lokke); const dt = Math.min(0.1, Math.max(0, (n - sist) / 1000)); sist = n; if (!document.hidden) bilde(dt); };
+  requestAnimationFrame((n) => { sist = n; lokke(n); });
+  Object.assign(window, { __lab: { world, runner, ui, lab, lyd, tid, get skjult() { return skjult; } }, /** Ett bilde om gangen, til skjermbilder og video. */ __steg: (dt: number) => { manuell = true; bilde(dt); }, __klar: true });
+  las.classList.add('borte'); setTimeout(() => las.remove(), 800);
+}
+function lagret<T>(n: string): T | null { try { const s = localStorage.getItem(n); return s ? (JSON.parse(s) as T) : null; } catch { return null; } }
+
+start().catch((e: unknown) => {
+  console.error(e); const p = document.querySelector('#lasting p'); if (!p) return; const gl = !document.createElement('canvas').getContext('webgl2');
+  p.textContent = gl ? 'Nettleseren mangler WebGL 2, som 3D-bildet trenger. Prøv en nyere nettleser, eller slå på maskinvareakselerasjon.' : 'Laboratoriet kunne ikke åpnes. Last siden på nytt.';
+});

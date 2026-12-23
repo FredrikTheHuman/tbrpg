@@ -13,7 +13,7 @@
  * blir med uten registrering. Ting som skal gjøres hver gang konteksten gjenopprettes, legges i `vedGjenoppretting`.
  */
 import {
-  Color, CustomBlending, DepthTexture, DstColorFactor, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, NoToneMapping, OrthographicCamera,
+  Color, CustomBlending, DepthTexture, DstColorFactor, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, DoubleSide, MeshBasicMaterial, Matrix4, Mesh, NearestFilter, NoBlending, NoToneMapping, OrthographicCamera,
   PCFShadowMap, PerspectiveCamera, PlaneGeometry, RGBAFormat, RedFormat, Scene, ShaderMaterial, Sphere, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor,
   type DataTexture, type IUniform, type Object3D, type Texture,
 } from 'three';
@@ -40,7 +40,7 @@ void main(){
   vec2 vU=(floor(vUv/uPx)+.5)*uPx; float z0=textureLod(uDybde,vU,0.).r; if(z0>=1.){ gl_FragColor=vec4(1.); return; }
   vec3 P=pos(vU), a=pos(vU+vec2(uPx.x,0.))-P, b=P-pos(vU-vec2(uPx.x,0.)), c=pos(vU+vec2(0.,uPx.y))-P, d=P-pos(vU-vec2(0.,uPx.y));
   vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d)), V=normalize(-P);
-  float n0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), sR=min(uRad*uProj/-P.z,.16), ut=0.;
+  float n0=(float((((int(gl_FragCoord.x)+int(gl_FragCoord.y))&3)<<2)+(int(gl_FragCoord.x)&3))+.5)/16., sR=min(uRad*uProj/-P.z,.16), ut=0.;
   for(int s=0;s<3;s++){
     float f=(float(s)+n0)*1.0471976; vec2 w=vec2(cos(f),sin(f));
     vec3 D=vec3(w,0.), o=D-dot(D,V)*V, ax=normalize(cross(D,V)), pn=N-ax*dot(N,ax); float pl=length(pn)+1e-5;
@@ -69,7 +69,7 @@ const OPP = /* glsl */ `
 uniform sampler2D t, u; uniform vec2 px;
 void main(){ vec3 c=texture2D(t,vUv).rgb*4.; for(int i=0;i<4;i++){ vec2 a=vec2(i<2?-1.:1.,(i&1)==0?-1.:1.); c+=texture2D(t,vUv+a*px).rgb+2.*texture2D(t,vUv+(i<2?vec2(a.y,0.):vec2(0.,a.y))*px).rgb; } gl_FragColor=vec4(c/16.*1.1+texture2D(u,vUv).rgb,1.); }`;
 const SLUTT = /* glsl */ `
-uniform sampler2D uBilde, uGlod; uniform highp sampler2D uDybde; uniform float uGlodK, uTid, uKorn, uVig, uDof, uFokus, uKontrast, uMetning; uniform vec2 uNF, uPx; uniform int uTone;
+uniform sampler2D uBilde, uGlod, uValgt; uniform highp sampler2D uDybde; uniform float uGlodK, uTid, uKorn, uVig, uDof, uFokus, uBand, uKontrast, uValgtK, uMetning; uniform vec2 uNF, uPx; uniform int uTone;
 #include <tonemapping_pars_fragment>
 // AgX slik Blender viser den: samme matriser og kurve som three, men med CDL-kontrast og -metning i visningsrommet.
 // Tilpasset mot Cycles-bilder; gjennomsnittlig avvik 1,5/255 med kontrast 1,15 og metning 1,05.
@@ -84,14 +84,18 @@ float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return 
 void main(){
   vec3 c=textureLod(uBilde,vUv,0.).rgb;
   if(uDof>0.){
-    float z=lin(textureLod(uDybde,vUv,0.).r), r=clamp(uDof*abs(z-uFokus)/z,0.,14.); vec3 s=c; float v=1.;
-    for(int i=1;i<49;i++){ float a=float(i)*2.39996+h(gl_FragCoord.xy)*.9, q=sqrt(float(i)/48.)*14.; vec2 u=vUv+vec2(cos(a),sin(a))*q*uPx; float zi=lin(textureLod(uDybde,u,0.).r), ri=clamp(uDof*abs(zi-uFokus)/zi,0.,14.); if(zi>z) ri=min(ri,r); float w=smoothstep(q-1.,q+1.,ri); vec3 b=min(textureLod(uBilde,u,0.).rgb,vec3(8.)); s+=b*w; v+=w; }
+    float z=lin(textureLod(uDybde,vUv,0.).r), r=clamp(uDof*max(0.,abs(z-uFokus)-uBand)/z,0.,14.); vec3 s=c; float v=1.;
+    for(int i=1;i<49;i++){ float a=float(i)*2.39996+h(gl_FragCoord.xy)*.9, q=sqrt(float(i)/48.)*14.; vec2 u=vUv+vec2(cos(a),sin(a))*q*uPx; float zi=lin(textureLod(uDybde,u,0.).r), ri=clamp(uDof*max(0.,abs(zi-uFokus)-uBand)/zi,0.,14.); if(zi>z) ri=min(ri,r); float w=smoothstep(q-1.,q+1.,ri); vec3 b=min(textureLod(uBilde,u,0.).rgb,vec3(8.)); s+=b*w; v+=w; }
     c=s/v;
   }
   c=mix(c,textureLod(uGlod,vUv,0.).rgb,uGlodK);
   vec2 q=vUv-.5; c*=1.-uVig*dot(q,q)*1.6;
   c=uTone==0?agx(c):ACESFilmicToneMapping(c);
   c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
+  if(uValgtK>0.){ // tynn, myk strek rett utenfor omrisset av det som er valgt
+    float m=textureLod(uValgt,vUv,0.).r, s=0.; for(int i=0;i<12;i++){ float a=float(i)*.5236; s+=textureLod(uValgt,vUv+vec2(cos(a),sin(a))*(i%2==0?1.1:2.1)*uPx*uValgtK,0.).r; }
+    float k=smoothstep(.08,.5,s/12.)*(1.-m); c=mix(c,vec3(1.,.965,.88),k*.82);
+  }
   c+=(h(gl_FragCoord.xy+fract(uTid)*71.)-.5)*(uKorn*(1.-.6*c.g)+1./255.);
   gl_FragColor=vec4(c,1.);
 }`;
@@ -106,7 +110,10 @@ export class Pipeline {
   /** Lineært HDR-bilde før etterbehandling. */
   get hdr() { return this.A; }
   /** Bilde for bilde-innstillinger. Kan endres når som helst. */
-  readonly innstilling = { eksponering: 1, tone: 'agx' as 'agx' | 'aces', glod: 0.035, korn: 0.012, vignett: 0.18, kontrast: 1.15, metning: 1.05, ao: 0.85, dof: 0, fokus: 0.6 };
+  readonly innstilling = { eksponering: 1, tone: 'agx' as 'agx' | 'aces', glod: 0.015, korn: 0.012, vignett: 0.18, kontrast: 1.18, metning: 1.05, ao: 0.85, dof: 0, fokus: 0.6, /** Så mange meter foran og bak fokus er helt skarpe. */ band: 0 };
+  /** Flatene som får en tynn strek rundt seg. */
+  valgt: Object3D[] = [];
+  private valgtMaal: WebGLRenderTarget | null = null; private hvit = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide });
   readonly vedGjenoppretting: (() => void)[] = [];
   readonly statistikk = { fps: 60, trinn: 0, kar: 0, skala: 1 };
   niva: Kvalitetsniva = 'middels';
@@ -122,7 +129,7 @@ export class Pipeline {
   private mNed = post(NED, { t: { value: null }, px: { value: new Vector2() }, forst: { value: 0 } });
   private mOpp = post(OPP, { t: { value: null }, u: { value: null }, px: { value: new Vector2() } });
   private mSlutt = post(SLUTT, {
-    uBilde: { value: null }, uGlod: { value: null }, uDybde: { value: null }, uGlodK: { value: 0 }, uTid: { value: 0 }, uKorn: { value: 0 }, uVig: { value: 0 }, uDof: { value: 0 }, uFokus: { value: 1 }, uKontrast: { value: 0 }, uMetning: { value: 1 },
+    uBilde: { value: null }, uGlod: { value: null }, uDybde: { value: null }, uGlodK: { value: 0 }, uTid: { value: 0 }, uKorn: { value: 0 }, uVig: { value: 0 }, uDof: { value: 0 }, uFokus: { value: 1 }, uBand: { value: 0 }, uValgt: { value: null }, uValgtK: { value: 0 }, uKontrast: { value: 0 }, uMetning: { value: 1 },
     uNF: FELLES.uNF, uPx: { value: new Vector2() }, uTone: { value: 0 }, toneMappingExposure: { value: 1 },
   });
   private mFxaa = post('', { tDiffuse: { value: null }, resolution: { value: new Vector2() } });
@@ -286,11 +293,19 @@ export class Pipeline {
     } else { this.mSlutt.uniforms.uGlod.value = C; this.mSlutt.uniforms.uGlodK.value = 0; }
     this.merk('gjenskinn');
     const u = this.mSlutt.uniforms;
-    u.uBilde.value = C; u.uDybde.value = D; u.uTid.value = this.tid; u.uKorn.value = I.korn; u.uVig.value = I.vignett; u.uDof.value = I.dof * this.h / 1080; u.uFokus.value = I.fokus; u.uKontrast.value = I.kontrast; u.uMetning.value = I.metning; u.uPx.value.set(1 / this.b, 1 / this.h); u.uTone.value = I.tone === 'agx' ? 0 : 1; u.toneMappingExposure.value = I.eksponering;
+    u.uBilde.value = C; u.uDybde.value = D; u.uTid.value = this.tid; u.uKorn.value = I.korn; u.uVig.value = I.vignett; u.uDof.value = I.dof * this.h / 1080; u.uFokus.value = I.fokus; u.uBand.value = I.band; u.uValgtK.value = this.maske(); u.uValgt.value = this.valgtMaal?.texture ?? C; u.uKontrast.value = I.kontrast; u.uMetning.value = I.metning; u.uPx.value.set(1 / this.b, 1 / this.h); u.uTone.value = I.tone === 'agx' ? 0 : 1; u.toneMappingExposure.value = I.eksponering;
     this.fyll(this.mSlutt, q.aa === 'ingen' ? null : this.ldr);
     if (q.aa === 'fxaa') { this.mFxaa.uniforms.tDiffuse.value = this.ldr.texture; this.mFxaa.uniforms.resolution.value.set(1 / this.b, 1 / this.h); this.fyll(this.mFxaa, null); }
     else if (this.smaa) { this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); }
     r.setRenderTarget(null); this.merk('sluttbilde');
+  }
+
+  /** Tegner det valgte som hvit maske. Gir strektykkelsen i piksler, 0 når ingenting er valgt. */
+  private maske(): number {
+    const L = this.valgt.filter((o) => o.visible); if (!L.length) return 0; const r = this.renderer, s = this.scene, k = this.kamera;
+    if (this.valgtMaal?.width !== this.b || this.valgtMaal.height !== this.h) { this.valgtMaal?.dispose(); this.valgtMaal = new WebGLRenderTarget(this.b, this.h, { type: UnsignedByteType, format: RedFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false }); }
+    const bg = s.background, sm = r.shadowMap.autoUpdate, m = L.map((o) => o.layers.mask), auto = s.matrixWorldAutoUpdate, env = s.environment; s.background = null; s.environment = null; s.matrixWorldAutoUpdate = false; r.shadowMap.autoUpdate = false; for (const o of L) o.layers.set(30);
+    s.overrideMaterial = this.hvit; k.layers.set(30); r.setRenderTarget(this.valgtMaal); r.clear(); r.render(s, k); s.overrideMaterial = null; k.layers.set(0); L.forEach((o, i) => (o.layers.mask = m[i])); s.background = bg; s.environment = env; s.matrixWorldAutoUpdate = auto; r.shadowMap.autoUpdate = sm; return Math.max(1, this.h / 900);
   }
 
   /** Dynamisk oppløsning: under 45 fps skaleres det ned, og «auto» bytter også nivå når det ikke er nok. */
@@ -309,5 +324,5 @@ export class Pipeline {
   /** Kompiler skyggeleggerne på forhånd, så første forsøk ikke hakker. */
   async varmOpp() { await this.renderer.compileAsync(this.scene, this.kamera); }
 
-  dispose() { this.slettMaal(); this.smaa?.dispose(); for (const m of [this.mGtao, this.mGtaoUt, this.mNed, this.mOpp, this.mSlutt, this.mFxaa]) m.dispose(); this.renderer.dispose(); }
+  dispose() { this.slettMaal(); this.valgtMaal?.dispose(); this.hvit.dispose(); this.smaa?.dispose(); for (const m of [this.mGtao, this.mGtaoUt, this.mNed, this.mOpp, this.mSlutt, this.mFxaa]) m.dispose(); this.renderer.dispose(); }
 }
