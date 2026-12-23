@@ -314,7 +314,7 @@ const OKSYGEN: Forsok = {
     { q: 'Hvorfor blir ikke brunsteinen brukt opp?', a: 'Den er en katalysator. Hydrogenperoksidet reagerer på overflaten av kornene, og når oksygenet og vannet slipper taket, er overflaten som før. Derfor står ikke MnO₂ i reaksjonsligningen.' },
     { q: 'Hva er forskjellen på prøven for oksygen og prøven for hydrogen?', a: 'Til oksygen bruker vi en flis som gløder. Den flammer opp. Til hydrogen bruker vi en flamme, og da brenner selve gassen med et «pjoff».' },
     { q: 'Hvorfor selges hydrogenperoksid i brune eller hvite flasker som ikke slipper gjennom lys?', a: 'Lys og varme får stoffet til å spaltes raskere. I en gjennomsiktig flaske ville løsningen blitt svakere og svakere og til slutt bare vært vann.' },
-    { q: 'Leveren og poteter inneholder et enzym som gjør det samme som brunsteinen. Hvorfor trenger levende celler det?', a: 'Hydrogenperoksid dannes i cellene som et biprodukt og skader dem. Enzymet katalase bryter det raskt ned til vann og oksygen.' },
+    { q: 'Lever og poteter inneholder et enzym som gjør det samme som brunsteinen. Hvorfor trenger levende celler det?', a: 'Hydrogenperoksid dannes i cellene som et biprodukt og skader dem. Enzymet katalase bryter det raskt ned til vann og oksygen.' },
   ],
   feilkilder: [
     'Gammelt hydrogenperoksid er svakere enn det som står på flaska, og gir mindre gass.',
@@ -372,7 +372,7 @@ const MAGNESIUM: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Se nøye på magnesiumbåndet på urglasset. Bøy det, og skrap litt på overflaten med neglen.',
+      tekst: 'Se nøye på magnesiumbåndet på urglasset. Bøy det, og skrap litt på overflaten med kanten av digeltanga.',
       tips: 'Skriv ned farge, glans og om det er mykt eller sprøtt. Du skal sammenlikne med det som er igjen etterpå.',
       handlinger: [
         { a: 'kamera', mot: 'urglass', avstand: 0.26, vinkel: [6, 40] },
@@ -454,7 +454,7 @@ const MAGNESIUM: Forsok = {
     'Det blanke, bøyelige metallet ble til et hvitt, sprøtt pulver. Nye egenskaper betyr at vi har fått et nytt stoff: magnesiumoksid. Stoffet ga en basisk løsning i vann, slik metalloksider ofte gjør.',
     'Hvor mye magnesiumoksid gir 0,050 g magnesium? n(Mg) = 0,050 g / 24,3 g/mol = 2,06 · 10⁻³ mol. Det blir like mange mol MgO, og m(MgO) = 2,06 · 10⁻³ mol · 40,3 g/mol = 0,083 g.',
     'Asken veier altså 0,033 g mer enn metallet. Det er massen til oksygenet som er tatt opp fra lufta.',
-    'Når 1 mol magnesium brenner, frigjøres 602 kJ. Det vesle båndet ga 2,06 · 10⁻³ mol · 602 kJ/mol = 1,24 kJ. Den energien kunne varmet opp et eggeglass med vann fra kaldt til kokende.',
+    'Når 1 mol magnesium brenner, frigjøres 602 kJ. Det vesle båndet ga 2,06 · 10⁻³ mol · 602 kJ/mol = 1,24 kJ. Det er nok til å varme knapt 4 mL vann, en liten teskje, fra 20 °C til det koker.',
   ],
   ligninger: ['2Mg(s) + O₂(g) → 2MgO(s)', '3Mg(s) + N₂(g) → Mg₃N₂(s)', 'MgO(s) + H₂O(l) → Mg(OH)₂(s)'],
   sporsmal: [
@@ -592,7 +592,7 @@ const JERNSULFID: Forsok = {
     },
     {
       tekst: 'Hell blandingen over i reagensrøret i klemma. Sett brenneren under røret, og tenn den.',
-      tips: 'Ikke bank blandingen hardt sammen. Fest klemma øverst på røret, langt fra varmen.',
+      tips: 'Ikke bank blandingen hardt sammen. Fest klemma øverst på røret, langt fra varmen, og legg en løs dott glassull i åpningen.',
       handlinger: [
         { a: 'kamera', mot: ['morter', 'stativ', 'brenner'], avstand: 0.95, vinkel: [2, 12] },
         { a: 'hell', fra: 'morter', til: 'ror' },
@@ -648,7 +648,7 @@ const JERNSULFID: Forsok = {
     },
     {
       tekst: 'Ta klumpen ut av røret og legg den på urglasset. Prøv magneten på nytt.',
-      tips: 'Er klumpen brent fast, må røret knuses inne i et håndkle. Regn med at røret er ødelagt.',
+      tips: 'Er klumpen brent fast, må røret knuses inne i et håndkle. Regn med at røret er ødelagt. Kjenner du et svakt drag i magneten, er det jern som ikke rakk å reagere.',
       handlinger: [
         { a: 'kamera', mot: ['jern', 'morter', 'stativ'], avstand: 0.8, vinkel: [4, 20] },
         { a: 'hell', fra: 'ror', til: 'jern' },
@@ -687,7 +687,7 @@ const JERNSULFID: Forsok = {
   sporsmal: [
     { q: 'Hvordan kan du vite at det har skjedd en kjemisk reaksjon?', a: 'Det er dannet et stoff med nye egenskaper, det ble frigjort mye varme og lys, og stoffene kan ikke lenger skilles med en magnet.' },
     { q: 'Hvorfor fortsetter det å gløde når brenneren er borte?', a: 'Reaksjonen er eksoterm. Varmen fra ett lag er nok til å starte reaksjonen i det neste. Brenneren trengs bare til å gi den første aktiveringsenergien.' },
-    { q: 'Finn en annen måte å skille jern og svovel på før oppvarmingen.', a: 'Hell blandingen i vann. Jernet synker, og mye av svovelet flyter fordi vannet ikke fukter det. Du kan også løse jernet i fortynnet syre eller smelte ut svovelet i varmt vann.' },
+    { q: 'Finn en annen måte å skille jern og svovel på før oppvarmingen.', a: 'Hell blandingen i vann. Jernet synker, og mye av svovelet flyter fordi vannet ikke fukter det. Du kan også løse jernet i fortynnet saltsyre. Svovelet løser seg ikke og kan filtreres fra. Da får du ikke jernet tilbake som metall.' },
     { q: 'Hva ville magneten vist hvis du brukte 4,0 g jern og 1,6 g svovel?', a: 'Det ville blitt 1,2 g jern til overs, og klumpen hadde fortsatt vært magnetisk. En forbindelse har et fast forhold mellom atomene, uansett hvordan du blander.' },
   ],
   feilkilder: [
@@ -727,7 +727,7 @@ const ALKALIMETALLER: Forsok = {
   hms: {
     tekst: [
       'Bare læreren gjør dette forsøket. Alle skal ha vernebriller, det skal stå et verneskjold foran karet, og klassen skal være minst to meter unna.',
-      'Litium, natrium og kalium reagerer voldsomt med vann, også med fuktig hud. Ta aldri på metallene med fingrene, og bruk aldri større biter enn et riskorn.',
+      'Litium, natrium og kalium reagerer voldsomt med vann, også med fuktig hud. Ta aldri på metallene med fingrene, og bruk aldri større biter enn 4 mm på tvers.',
       'Det dannes brannfarlig hydrogen, og vannet blir etsende. Vent til siste rest er helt borte før noen går nær. Den siste biten spretter ofte.',
     ],
     vernebriller: true, hansker: true,
@@ -867,7 +867,7 @@ const FLAMMEFARGER: Forsok = {
   id: 'flammefarger',
   tittel: 'Flammefarger',
   niva: 'naturfag', tema: 'Atommodellen',
-  ingress: 'Sju hvite og blågrønne salter ser nesten like ut, helt til du holder dem i flammen.',
+  ingress: 'Seks hvite salter og ett blågrønt. De hvite ser helt like ut, helt til du holder dem i flammen.',
   minutter: 20, vanskelighet: 1,
   hensikt: 'Kjenne igjen metallioner på fargen de gir til en flamme, og knytte fargene til elektronene i atomet.',
   bakgrunn: [
@@ -895,7 +895,7 @@ const FLAMMEFARGER: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Saltsyre på 6 mol/L er etsende. Skyll straks med mye vann ved søl.',
+      'Bruk vernebriller. Saltsyre på 6 mol/L gir etsende damp og irriterer hud, øyne og luftveier. Bruk bare den lille mengden i glasset, og skyll straks med mye vann ved søl.',
       'Bariumklorid er giftig å svelge, og kobberklorid er helseskadelig. Vask hendene etterpå.',
       'Bruk bare tråden. Det er skjedd alvorlige ulykker når salter løst i sprit er blitt sprayet inn i en flamme.',
     ],
@@ -1042,7 +1042,7 @@ const STEARINLYS: Forsok = {
   bakgrunn: [
     'Stearin er en blanding av fettsyrer, mest stearinsyre og palmitinsyre. Molekylene er lange kjeder av karbon og hydrogen med litt oksygen i den ene enden. Når du tenner lyset, smelter stearinet rundt veken, blir sugd opp i den og går over til damp. Det er dampen som brenner, ikke veken og ikke den faste stearinen.',
     'I en forbrenning går karbonatomene sammen med oksygen og blir til karbondioksid, CO₂. Hydrogenatomene blir til vann, H₂O. Begge deler er gasser i den varme flammen, og de forsvinner opp i lufta uten at vi legger merke til det. Derfor ser det ut som om lyset blir borte.',
-    'Vi kan fange gassene i et kaldt glass og avsløre dem med to enkle prøver. Vannfritt kobbersulfat er hvitt og blir blått av vann. Kalkvann blir hvitt av karbondioksid.',
+    'Vi kan fange gassene i et tørt glass og avsløre dem med to enkle prøver. Vannfritt kobbersulfat er hvitt og blir blått av vann. Kalkvann blir hvitt av karbondioksid.',
     'Flammen trenger oksygen hele tiden. Setter vi et glass over, blir det mindre og mindre av det. Lyset slukner lenge før alt oksygenet er brukt opp. Når andelen er sunket fra 21 % til rundt 16 %, klarer ikke flammen å holde seg varm nok lenger.',
   ],
   utstyr: [
@@ -1050,7 +1050,7 @@ const STEARINLYS: Forsok = {
     { type: 'lighter', navn: 'Lighter' },
     { type: 'vekt', navn: 'Vekt' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
-    { type: 'begerglass', navn: 'Begerglass, 250 mL, kaldt og tørt', antall: 3 },
+    { type: 'begerglass', navn: 'Begerglass, 250 mL, helt tørre', antall: 3 },
     { type: 'begerglass', navn: 'Begerglass, 600 mL' },
     { type: 'urglass', navn: 'Urglass' },
     { type: 'malesylinder', navn: 'Målesylinder, 10 mL' },
@@ -1118,8 +1118,8 @@ const STEARINLYS: Forsok = {
       forvent: [{ hva: 'Lyset har mistet 0,3–0,7 g på 5 minutter', c: { t: 'maler', obj: 'vekt', min: 59.8, max: 60.2 } }],
     },
     {
-      tekst: 'Flytt lyset ned på benken. Hold det kalde begerglass 1 opp ned over flammen i omtrent 5 sekunder.',
-      tips: 'Glasset må være helt tørt og gjerne kaldt fra kjøleskapet. Hold det så høyt at flammen ikke soter.',
+      tekst: 'Flytt lyset ned på benken. Hold begerglass 1 opp ned over flammen i omtrent 5 sekunder.',
+      tips: 'Glasset må være helt tørt og ha romtemperatur. Et glass rett fra kjøleskapet dugger av seg selv. Hold det så høyt at flammen ikke soter.',
       handlinger: [
         { a: 'kamera', mot: ['lys', 'glass1'], avstand: 0.65, vinkel: [6, 12] },
         { a: 'løsne', id: 'lys', til: [0, 0] },
@@ -1145,8 +1145,8 @@ const STEARINLYS: Forsok = {
       forvent: [{ hva: 'Det er dannet blått kobbersulfat med krystallvann', c: { t: 'fast', obj: 'glass1', sub: 'CuSO4_5H2O', minG: 0.002 } }],
     },
     {
-      tekst: 'Hold begerglass 2 opp ned over flammen i 15 sekunder. Det gjør ikke noe om lyset slukner. Snu glasset, hell straks i 10 mL kalkvann, og sving glasset rundt.',
-      tips: 'Ikke pust ned i glasset. Pusten din inneholder også karbondioksid.',
+      tekst: 'Mål opp 10 mL kalkvann. Hold begerglass 2 opp ned over flammen i 15 sekunder. Det gjør ikke noe om lyset slukner. Snu glasset, hell kalkvannet i med en gang, og sving glasset rundt i 20 sekunder.',
+      tips: 'Vær rask, for den varme gassen stiger ut av glasset. Legg gjerne en plastplate over mens du svinger. Ikke pust ned i glasset. Pusten din inneholder også karbondioksid.',
       handlinger: [
         { a: 'kamera', mot: ['lys', 'glass2'], avstand: 0.7, vinkel: [6, 12] },
         { a: 'hell', fra: 'kalkflaske', til: 'sylinder', mL: 10 },
@@ -1154,7 +1154,7 @@ const STEARINLYS: Forsok = {
         { a: 'test', verktoy: 'glass2', i: 'lys', s: 15 },
         { a: 'hell', fra: 'sylinder', til: 'glass2' },
         { a: 'kamera', mot: 'glass2', avstand: 0.32, vinkel: [6, 14] },
-        { a: 'rist', id: 'glass2', s: 10 },
+        { a: 'rist', id: 'glass2', s: 20 },
       ],
       observer: 'Det klare kalkvannet blir blakket og hvitt.',
       ferdig: { t: 'volum', obj: 'glass2', op: '>', mL: 8 },
@@ -1219,7 +1219,7 @@ const STEARINLYS: Forsok = {
     { q: 'Hvorfor er flammen gul?', a: 'Inne i flammen er det for lite oksygen til å brenne alt karbonet med en gang. Det dannes små sotkorn som gløder gult. Holder du et kaldt glass midt i flammen, legger sotet seg på det.' },
   ],
   feilkilder: [
-    'Er glasset fuktig fra før, blir kobbersulfatet blått uansett.',
+    'Er glasset fuktig eller kaldere enn rommet, dugger det av seg selv, og kobbersulfatet blir blått uansett.',
     'Karbondioksid fra pusten din gjør også kalkvannet hvitt.',
     'Den varme lufta over flammen trekker litt i vekta, så tallet hopper mens lyset brenner.',
   ],
@@ -1241,8 +1241,8 @@ const MASSEBEVARING: Forsok = {
   ],
   utstyr: [
     { type: 'vekt', navn: 'Vekt' },
-    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL', antall: 2 },
-    { type: 'gummipropp', navn: 'Gummipropp, tett' },
+    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolber, 250 mL og 500 mL', antall: 2 },
+    { type: 'gummipropp', navn: 'Gummipropp, tett, til kolben på 500 mL' },
     { type: 'malesylinder', navn: 'Målesylinder, 50 mL' },
     { type: 'reagensflaske', navn: 'Reagensflaske med eddik' },
     { type: 'urglass', navn: 'Urglass', antall: 2 },
@@ -1258,7 +1258,7 @@ const MASSEBEVARING: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Den tette kolben får litt overtrykk. Bruk aldri mer enn 0,30 g natron når proppen er på, og ikke bøy deg over den.',
+      'Bruk vernebriller. Den tette kolben får litt overtrykk, og proppen kan sprette av. Bruk den største kolben og aldri mer enn 0,30 g natron når proppen er på, og hold ikke ansiktet over den.',
       'Stålulla spruter gnister. Arbeid over et ildfast underlag, og fjern alt som kan brenne. Skåla er varm lenge etterpå.',
     ],
     vernebriller: true,
@@ -1267,7 +1267,7 @@ const MASSEBEVARING: Forsok = {
   oppsett: [
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [0, -0.02] },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe1', storrelse: '250', at: [-0.2, 0.02], etikett: '1' },
-    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe2', storrelse: '250', at: [-0.31, 0.04], etikett: '2' },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe2', storrelse: '500', at: [-0.33, 0.04], etikett: '2' },
     { a: 'ta-fram', type: 'reagensflaske', id: 'eddikflaske', storrelse: '250', at: [-0.36, -0.15], etikett: 'Eddik 7 %', innhold: [{ sub: 'eddik', mL: 220 }] },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '50', at: [-0.26, -0.1] },
     { a: 'ta-fram', type: 'urglass', id: 'natron1', at: [-0.13, 0.16], etikett: 'Natron 2,00 g', innhold: [{ sub: 'NaHCO3', g: 2, form: 'pulver' }] },
@@ -1322,8 +1322,8 @@ const MASSEBEVARING: Forsok = {
       ],
     },
     {
-      tekst: 'Lukket system: Mål opp 25 mL eddik i kolbe 2. Sett i proppen, sett kolben på vekta og nullstill.',
-      tips: 'Proppen må være med når du nullstiller, for den skal være med etterpå også.',
+      tekst: 'Lukket system: Mål opp 25 mL eddik i kolbe 2, som er dobbelt så stor. Sett i proppen, sett kolben på vekta og nullstill.',
+      tips: 'Proppen må være med når du nullstiller, for den skal være med etterpå også. Har du ikke en så stor kolbe, er en tom brusflaske med skrukork like bra.',
       handlinger: [
         { a: 'kamera', mot: ['eddikflaske', 'sylinder', 'kolbe2', 'vekt'], vinkel: [0, 15] },
         { a: 'løsne', id: 'kolbe1', til: [-0.2, 0.02] },
@@ -1341,7 +1341,7 @@ const MASSEBEVARING: Forsok = {
       forvent: [{ hva: 'Vekta er nullstilt', c: { t: 'maler', obj: 'vekt', min: -0.02, max: 0.02 } }],
     },
     {
-      tekst: 'Løft av proppen, hell i de 0,30 g natronet, og sett proppen på igjen så fort du klarer. Vent til det slutter å bruse, og les av vekta.',
+      tekst: 'Løft av proppen, hell i de 0,30 g natronet, og trykk proppen godt på plass så fort du klarer. Vent til det slutter å bruse, og les av vekta.',
       tips: 'Pakk gjerne natronet i en liten bit tørkepapir. Da får du tid til å sette i proppen før det begynner å bruse.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'kolbe2', 'natron2'], avstand: 0.7, vinkel: [4, 16] },
@@ -1363,7 +1363,7 @@ const MASSEBEVARING: Forsok = {
       tips: 'Lufta må komme til overalt. En hard ball brenner bare på utsiden.',
       handlinger: [
         { a: 'kamera', mot: 'vekt', avstand: 0.6, vinkel: [6, 22] },
-        { a: 'løsne', id: 'kolbe2', til: [-0.31, 0.04] },
+        { a: 'løsne', id: 'kolbe2', til: [-0.33, 0.04] },
         { a: 'løsne', id: 'propp', til: [-0.4, 0.17] },
         { a: 'tøm', id: 'kolbe1' },
         { a: 'tøm', id: 'kolbe2' },
@@ -1479,7 +1479,7 @@ const RODKAL: Forsok = {
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
   kjemikalier: [
-    { hva: { sub: 'rodkalsaft', mL: 200 }, navn: 'Rødkål, finhakket', mengde: '100 g i 200 mL nykokt vann' },
+    { hva: { sub: 'rodkalsaft', mL: 100 }, navn: 'Rødkål, finhakket', mengde: '50 g i 100 mL nykokt vann' },
     { hva: { sub: 'HCl', M: 0.1, mL: 13 }, navn: 'Saltsyre, HCl, 0,10 mol/L', mengde: 'ca. 13 mL' },
     { hva: { sub: 'eddik', mL: 5 }, navn: 'Eddik, 7 %', mengde: '5 mL' },
     { hva: { sub: 'H2O', mL: 5 }, navn: 'Destillert vann, H₂O', mengde: '5 mL og til skylling' },
@@ -1498,7 +1498,7 @@ const RODKAL: Forsok = {
   },
   oppsett: [
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.48, -0.03], state: { varme: 350, T: 350 } },
-    { a: 'ta-fram', type: 'begerglass', id: 'gryte', storrelse: '250', etikett: 'Rødkål i vann', innhold: [{ sub: 'rodkalsaft', mL: 200, T: 92 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'gryte', storrelse: '250', etikett: 'Rødkål i vann', innhold: [{ sub: 'rodkalsaft', mL: 100, T: 92 }] },
     { a: 'plasser', id: 'gryte', i: 'plate' },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'saft', storrelse: '250', at: [-0.25, 0], etikett: 'Rødkålsaft' },
     { a: 'ta-fram', type: 'trakt', id: 'trakt', state: { filterpapir: true } },
@@ -1522,14 +1522,14 @@ const RODKAL: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Slå på varmeplata først. Ha 100 g finhakket rødkål i begerglasset, og hell over 200 mL nykokt vann fra vannkokeren. Kok det opp igjen, og la det småkoke i 5 minutter.',
+      tekst: 'Slå på varmeplata først. Ha 50 g finhakket rødkål i begerglasset, og hell over 100 mL nykokt vann fra vannkokeren. Kok det opp igjen, og la det småkoke i 3 minutter.',
       tips: 'Jo finere du hakker, desto raskere går fargen ut i vannet. Kålen skal bli blek.',
       handlinger: [
         { a: 'kamera', mot: ['plate', 'gryte'], avstand: 0.6, vinkel: [8, 14] },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 350 },
         { a: 'vent', til: { t: 'temp', obj: 'gryte', op: '>', C: 99 }, maks: 1500 },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 200 },
-        { a: 'vent', s: 300 },
+        { a: 'vent', s: 180 },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 0 },
       ],
       observer: 'Vannet blir mørkere og mørkere, og til slutt er det dypt fiolett. Det lukter kokt kål.',
@@ -1543,7 +1543,7 @@ const RODKAL: Forsok = {
       tekst: 'Sil saften gjennom trakta og ned i kolben. Hell omtrent 20 mL over i det lille begerglasset, og la det stå et par minutter.',
       tips: 'Saften trenger ikke å bli kald, bare så lunken at du kan holde i glasset. Resten av saften kan fryses i isbitposer og brukes en annen gang.',
       handlinger: [
-        { a: 'vent', s: 60 },
+        { a: 'vent', s: 30 },
         { a: 'kamera', mot: ['gryte', 'trakt', 'saft'], vinkel: [6, 12] },
         { a: 'løsne', id: 'gryte', til: [-0.29, 0.14] },
         { a: 'filtrer', fra: 'gryte', trakt: 'trakt' },
@@ -1551,7 +1551,7 @@ const RODKAL: Forsok = {
         { a: 'løsne', id: 'trakt', til: [-0.36, 0.22] },
         { a: 'kamera', mot: ['saft', 'smaglass'], vinkel: [6, 14] },
         { a: 'hell', fra: 'saft', til: 'smaglass', mL: 20 },
-        { a: 'vent', s: 120 },
+        { a: 'vent', s: 60 },
       ],
       observer: 'Saften i kolben er klar og så mørk at du nesten ikke ser gjennom den.',
       ferdig: { t: 'volum', obj: 'smaglass', op: '>', mL: 15 },
@@ -1678,7 +1678,7 @@ const NOYTRALISASJON: Forsok = {
   id: 'noytralisasjon-koksalt',
   tittel: 'Nøytralisasjon: fra syre og base til koksalt',
   niva: 'naturfag', tema: 'Syrer og baser',
-  ingress: 'Bland to etsende væsker i riktig forhold, og du sitter igjen med vann og helt vanlig salt.',
+  ingress: 'Bland syre og lut i riktig forhold, og du sitter igjen med vann og helt vanlig salt.',
   minutter: 40, vanskelighet: 2,
   hensikt: 'Nøytralisere saltsyre med natriumhydroksid, måle temperaturen underveis og isolere saltet som blir dannet.',
   bakgrunn: [
@@ -2166,7 +2166,7 @@ const SPENNINGSREKKA: Forsok = {
       'Sølvnitrat gir svarte flekker på hud og klær. Bruk pinsett, ikke fingrene.',
     ],
     vernebriller: true,
-    avfall: 'Løsninger med kobber, sink og sølv samles i beholderen for tungmetallioner. Saltsyra skylles i vasken. Metallbitene skylles, tørkes og brukes om igjen.',
+    avfall: 'Løsninger med kobber, sink og sølv samles i beholderen for tungmetallioner. Saltsyra fra rørene med magnesium, jern og kobber skylles i vasken. Metallbitene skylles, tørkes og brukes om igjen.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'reagensrorstativ', id: 'stativ1', at: [-0.13, 0.03] },
@@ -2272,7 +2272,7 @@ const SPENNINGSREKKA: Forsok = {
       forvent: [{ hva: 'Det har begynt å vokse sølv på kobberet', c: { t: 'fast', obj: 'solvCu', sub: 'Ag', minG: 2e-4 } }],
     },
     {
-      tekst: 'Bruk ventetiden til å tømme rørene med saltsyre i vasken. Se på sølvrøret igjen etter 5 minutter.',
+      tekst: 'Bruk ventetiden til å tømme rørene med saltsyre. Røret med sink tømmes i beholderen for metallioner, de tre andre i vasken. Se på sølvrøret igjen når klokka viser 5 minutter.',
       handlinger: [
         { a: 'kamera', mot: ['stativ1', 'stativ2'], vinkel: [0, 10] },
         ...['syreMg', 'syreZn', 'syreFe', 'syreCu'].map((id): Action => ({ a: 'tøm', id })),
@@ -2295,7 +2295,7 @@ const SPENNINGSREKKA: Forsok = {
         { a: 'kamera', mot: ['stativ1', 'stativ2'], vinkel: [0, 8] },
         { a: 'vent', s: 6, fart: 1 },
       ],
-      observer: 'I røret med magnesium og kobbersulfat er blåfargen tydelig svakere enn i rørene med sink og jern. Magnesium reagerte med alt, og kobber bare med sølvioner.',
+      observer: 'I røret med magnesium og kobbersulfat er blåfargen svakere enn i rørene med sink og jern, og den blir borte hvis røret får stå lenge nok. Magnesium reagerte med alt, og kobber bare med sølvioner.',
       forvent: [
         { hva: 'Magnesium har brukt opp mest kobberioner', c: { t: 'fast', obj: 'kobberMg', sub: 'Cu', minG: 0.005 } },
         { hva: 'Blåfargen er svakere i røret med magnesium', c: { t: 'farge', obj: 'kobberMg', metningMax: 0.2 } },

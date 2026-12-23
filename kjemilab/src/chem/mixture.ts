@@ -24,6 +24,11 @@ const EMULGERES: Record<string, string> = { triolein: 'emulgertfett' };
 
 export const flate = (i: StoffInfo, form: Form, g: number) => (i.s.flate?.[form] ?? FLATE[form]) * g;
 
+/** Oppslag av fase og id i en Ref. Strengene er få og går igjen i hver eneste reaksjon. */
+const REF = new Map<Ref, { f: string; id: string }>();
+const del = (ref: Ref) => { let d = REF.get(ref); if (!d) { const k = ref.indexOf(':'); REF.set(ref, (d = { f: ref.slice(0, k), id: ref.slice(k + 1) })); } return d; };
+let kladd = new Float64Array(32);
+
 export class Mixture {
   state: MixtureState;
   readonly db: ChemDb;
@@ -96,8 +101,8 @@ export class Mixture {
   /** Volum polar fase, L. */
   get Vp(): number {
     if (!this.harPolar) return 0;
-    const sys = this.hentSystem(), v = new Float64Array(sys.nc);
-    for (let i = 0; i < sys.nc; i++) v[i] = this.state.aq[sys.ids[i]] ?? 0;
+    const sys = this.hentSystem(); if (kladd.length < sys.nc) kladd = new Float64Array(sys.nc + 16);
+    const v = kladd; for (let i = 0; i < sys.nc; i++) v[i] = this.state.aq[sys.ids[i]] ?? 0;
     return sys.volum(v, this.state.water, this.state.T);
   }
   /** Volum upolar fase, L. */
@@ -176,7 +181,7 @@ export class Mixture {
 
   conc(ref: Ref): number {
     if (ref === 'H2O') return this.harPolar ? this.losning().L.nw / this.losning().L.V : 0;
-    const k = ref.indexOf(':'), f = ref.slice(0, k), id = ref.slice(k + 1);
+    const { f, id } = del(ref);
     switch (f) {
       case 'aq': { if (!this.harPolar) return 0; const { sys, L } = this.losning(), i = sys.spIdx.get(id); return i === undefined ? 0 : L.n[i] / L.V; }
       case 'org': { const n = this.state.org[id]; return n ? n / this.Vo : 0; }
@@ -187,7 +192,7 @@ export class Mixture {
   /** Mol totalt. For komponenter: alle former i den polare fasen; for sekundære species: bare den ene formen. */
   mol(ref: Ref): number {
     if (ref === 'H2O') return this.state.water;
-    const k = ref.indexOf(':'), f = ref.slice(0, k), id = ref.slice(k + 1);
+    const { f, id } = del(ref);
     switch (f) {
       case 'aq': {
         if (id === 'H+') return Math.max(this.state.aq['H+'] ?? 0, this.conc(ref) * this.Vp);

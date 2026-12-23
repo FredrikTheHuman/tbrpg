@@ -1,80 +1,13 @@
 /**
  * Kjemi 2, første del: E01–E12 i docs/FORSOK.md. Mønsteret står i _monster.ts og docs/SKRIVE-FORSOK.md.
  *
- * Seks av forsøkene er titreringer. Det som er likt for alle, å sette opp, skylle og fylle byretta, ligger i hjelperne under,
+ * Seks av forsøkene er titreringer. Det som er likt for alle, å sette opp, skylle og fylle byretta, ligger i kjemi1-hjelp.ts,
  * så det blir gjort på samme måte hver gang. Tekstene er skrevet for hvert forsøk.
  */
 import type { Action, Cond, ObjId } from '../../lab/types.ts';
 import type { Reagens } from '../../chem/types.ts';
 import type { Forsok } from '../types.ts';
-
-// ---------------------------------------------------------------- krav med nedre og øvre grense
-
-const pH = (obj: ObjId, min: number, max: number): Cond => ({ t: 'og', av: [{ t: 'pH', obj, op: '>', v: min }, { t: 'pH', obj, op: '<', v: max }] });
-const temp = (obj: ObjId, min: number, max: number): Cond => ({ t: 'og', av: [{ t: 'temp', obj, op: '>', C: min }, { t: 'temp', obj, op: '<', C: max }] });
-const volum = (obj: ObjId, min: number, max: number): Cond => ({ t: 'og', av: [{ t: 'volum', obj, op: '>', mL: min }, { t: 'volum', obj, op: '<', mL: max }] });
-const mol = (obj: ObjId, ref: string, min: number, max: number): Cond => ({ t: 'og', av: [{ t: 'mol', obj, ref, op: '>', v: min }, { t: 'mol', obj, ref, op: '<', v: max }] });
-const kons = (obj: ObjId, ref: string, min: number, max: number): Cond => ({ t: 'og', av: [{ t: 'kons', obj, ref, op: '>', v: min }, { t: 'kons', obj, ref, op: '<', v: max }] });
-
-// ---------------------------------------------------------------- byretta
-
-/** Stativ med byrette og trakt midt på benken, og avfallsglasset under. Det som titreres, kommer i (0, 0). */
-const byretteoppsett = (etikett: string): Action[] => [
-  { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.062, 0.006] },
-  { a: 'ta-fram', type: 'byretteklemme', id: 'klemme' },
-  { a: 'plasser', id: 'klemme', i: 'stativ' },
-  { a: 'ta-fram', type: 'byrette', id: 'byrette', etikett },
-  { a: 'plasser', id: 'byrette', i: 'klemme' },
-  { a: 'ta-fram', type: 'trakt', id: 'byrettetrakt', state: { filterpapir: false } },
-  { a: 'plasser', id: 'byrettetrakt', i: 'byrette' },
-  { a: 'ta-fram', type: 'begerglass', id: 'avfall', storrelse: '250', at: [0.26, -0.13], etikett: 'Avfall' },
-  { a: 'plasser', id: 'avfall', i: 'byrette' },
-];
-const BYRETTEUTSTYR: Forsok['utstyr'] = [
-  { type: 'stativ', navn: 'Stativ' },
-  { type: 'byretteklemme', navn: 'Byretteklemme' },
-  { type: 'byrette', navn: 'Byrette, 50 mL' },
-];
-/** Skyll byretta med 8 mL av løsningen i `fra`, og tapp ut i avfallsglasset. */
-const skyllByretta = (fra: ObjId): Action[] => [
-  { a: 'kamera', mot: [-0.05, 0.75, 0], avstand: 0.75, vinkel: [-6, 6] },
-  { a: 'hell', fra, til: 'byrette', mL: 8 },
-  { a: 'kamera', mot: ['byrette', 'avfall'], avstand: 1.35, vinkel: [6, 8] },
-  { a: 'kran', id: 'byrette', apning: 0.6 },
-  { a: 'vent', til: { t: 'volum', obj: 'byrette', op: '<', mL: 0.5 }, fart: 2 },
-  { a: 'kran', id: 'byrette', apning: 0 },
-];
-/** Fyll byretta over nullstreken, ta bort trakta, tapp ned til like under null og les av. */
-const fyllByretta = (fra: ObjId, traktTil: [number, number] = [0.3, 0.2]): Action[] => [
-  { a: 'kamera', mot: [-0.05, 0.75, 0], avstand: 0.75, vinkel: [-6, 6] },
-  { a: 'hell', fra, til: 'byrette', mL: 51 },
-  { a: 'vent', til: { t: 'volum', obj: 'byrettetrakt', op: '<', mL: 0.05 } },
-  { a: 'løsne', id: 'byrettetrakt', til: traktTil },
-  { a: 'kamera', mot: [0, 0.76, 0], avstand: 0.34, vinkel: [8, 0] },
-  { a: 'kran', id: 'byrette', apning: 0.2 },
-  { a: 'vent', til: { t: 'volum', obj: 'byrette', op: '<', mL: 49.85 } },
-  { a: 'kran', id: 'byrette', apning: 0 },
-  { a: 'les-av', id: 'byrette', navn: 'Startvolum' },
-];
-const BYRETTE_FYLT: Cond = { t: 'og', av: [{ t: 'maler', obj: 'byrette', min: 0, max: 3 }, { t: 'tilstand', obj: 'byrette', felt: 'kran', verdi: 0 }] };
-const FYLT_KRAV = { hva: 'Byretta er fylt til like under null', c: { t: 'maler', obj: 'byrette', min: 0.05, max: 0.4 } as Cond };
-/** Les av byretta i øyehøyde. y er omtrent der menisken står, i meter over benken. */
-const lesByrette = (navn: string, y: number): Action[] => [
-  { a: 'kamera', mot: [0, y, 0], avstand: 0.28, vinkel: [8, 0] },
-  { a: 'les-av', id: 'byrette', navn },
-];
-
-/** Fyll en målekolbe til merket med sprøyteflaska, de siste dråpene med øyet i høyde med streken, og bland. */
-const fyllTilMerket = (kolbe: ObjId, propp: ObjId, grovt: number, fint: number, s = 15): Action[] => [
-  { a: 'kamera', mot: [kolbe, 'vann'], vinkel: [-4, 14] },
-  { a: 'hell', fra: 'vann', til: kolbe, mL: grovt },
-  { a: 'kamera', mot: kolbe, avstand: 0.42, vinkel: [-4, 6] },
-  { a: 'hell', fra: 'vann', til: kolbe, mL: fint },
-  { a: 'plasser', id: propp, i: kolbe },
-  { a: 'rist', id: kolbe, s },
-];
-/** Flere fulle pipetter etter hverandre. */
-const pipetterGanger = (fra: ObjId, til: ObjId, mL: number, ganger: number): Action[] => Array.from({ length: ganger }, (): Action => ({ a: 'pipetter', fra, til, mL }));
+import { byretteoppsett, BYRETTEUTSTYR, BYRETTE_FYLT, fyllByretta, FYLT_KRAV, fyllTilMerket, kons, lesByrette, mL, mol, pH, pipetterGanger, skyllByretta, temp } from './kjemi1-hjelp.ts';
 
 // ================================================================ E01
 
@@ -224,7 +157,7 @@ const KALKVANN: Forsok = {
       ],
       observer: 'Syra renner i et jevnt lag nedover glasset.',
       ferdig: { t: 'volum', obj: 'avfall', op: '>', mL: 5 },
-      forvent: [{ hva: 'Skyllevæska er samlet i avfallsglasset', c: volum('avfall', 7, 8.1) }],
+      forvent: [{ hva: 'Skyllevæska er samlet i avfallsglasset', c: mL('avfall', 7, 8.1) }],
     },
     {
       tekst: 'Fyll byretta med saltsyre til litt over null. Ta bort trakta, tapp ned til like under nullstreken, og les av startvolumet.',
@@ -268,7 +201,7 @@ const KALKVANN: Forsok = {
       observer: 'Der syra treffer, blir løsningen fargeløs et øyeblikk. Den er fortsatt rosa når du har svingt kolben.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe', i: 'byrette' }, { t: 'volum', obj: 'kolbe', op: '>', mL: 38 }] },
       forvent: [
-        { hva: 'Det er tilsatt omtrent 18 mL', c: volum('kolbe', 42.5, 43.8) },
+        { hva: 'Det er tilsatt omtrent 18 mL', c: mL('kolbe', 42.5, 43.8) },
         { hva: 'Løsningen er fortsatt basisk', c: pH('kolbe', 11.3, 12.2) },
         { hva: 'Løsningen er fortsatt rosa', c: { t: 'farge', obj: 'kolbe', hue: [295, 352], metningMin: 0.2 } },
       ],
@@ -408,7 +341,7 @@ const JERNTIOCYANAT: Forsok = {
       handlinger: skyllByretta('scn'),
       observer: 'Løsningen er klar og fargeløs.',
       ferdig: { t: 'volum', obj: 'avfall', op: '>', mL: 5 },
-      forvent: [{ hva: 'Skyllevæska er samlet i avfallsglasset', c: volum('avfall', 7, 8.1) }],
+      forvent: [{ hva: 'Skyllevæska er samlet i avfallsglasset', c: mL('avfall', 7, 8.1) }],
     },
     {
       tekst: 'Fyll byretta med tiocyanatløsningen, tapp ned til like under null, og les av.',
@@ -860,7 +793,7 @@ const BUFFER: Forsok = {
       ],
       observer: 'Vannet ser akkurat ut som bufferne.',
       ferdig: { t: 'volum', obj: 'rent', op: '>', mL: 90 },
-      forvent: [{ hva: 'Det er 100 mL vann i glasset', c: volum('rent', 98, 101) }],
+      forvent: [{ hva: 'Det er 100 mL vann i glasset', c: mL('rent', 98, 101) }],
     },
     {
       tekst: 'Mål pH i de to bufferne og i vannet. Skyll elektroden med destillert vann mellom hver måling.',
@@ -952,7 +885,7 @@ const BUFFER: Forsok = {
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'tynn', op: '>', mL: 150 }, { t: 'plassert', obj: 'elektrode', i: 'tynn' }] },
       forvent: [
         { hva: 'Den fortynnede bufferen har pH 4,73 ± 0,08', c: pH('tynn', 4.65, 4.81) },
-        { hva: 'Den er fortynnet til 200 mL', c: volum('tynn', 196, 204) },
+        { hva: 'Den er fortynnet til 200 mL', c: mL('tynn', 196, 204) },
       ],
     },
   ],
@@ -1715,7 +1648,7 @@ const PERMANGANAT: Forsok = {
       observer: 'Bunnen av menisken står akkurat på streken.',
       ferdig: { t: 'volum', obj: 'malekolbe', op: '>', mL: 98.5 },
       forvent: [
-        { hva: 'Målekolben er fylt til 100,0 mL', c: volum('malekolbe', 99.8, 100.2) },
+        { hva: 'Målekolben er fylt til 100,0 mL', c: mL('malekolbe', 99.8, 100.2) },
         { hva: 'pH er under 1', c: { t: 'pH', obj: 'malekolbe', op: '<', v: 1 } },
       ],
     },
@@ -1893,7 +1826,7 @@ const KLORIN: Forsok = {
       observer: 'Klorin er svakt gulgrønn og lukter svømmehall. Etter fortynningen er løsningen nesten fargeløs.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'malekolbe', op: '>', mL: 98.5 }, { t: 'mol', obj: 'malekolbe', ref: 'aq:ClO-', op: '>', v: 0.0025 }] },
       forvent: [
-        { hva: 'Målekolben er fylt til 100,0 mL', c: volum('malekolbe', 99.8, 100.2) },
+        { hva: 'Målekolben er fylt til 100,0 mL', c: mL('malekolbe', 99.8, 100.2) },
         { hva: 'Det er 3,22 mmol hypokloritt i kolben', c: mol('malekolbe', 'aq:ClO-', 3.19e-3, 3.26e-3) },
         { hva: 'Løsningen er basisk', c: pH('malekolbe', 10, 12.6) },
       ],
@@ -2158,7 +2091,7 @@ const CVITAMIN: Forsok = {
       observer: 'Løsningen er klar og fargeløs. En ekte tablett kan etterlate litt uløst bindemiddel.',
       ferdig: { t: 'volum', obj: 'malekolbe', op: '>', mL: 247 },
       forvent: [
-        { hva: 'Målekolben er fylt til 250,0 mL', c: volum('malekolbe', 249.5, 250.5) },
+        { hva: 'Målekolben er fylt til 250,0 mL', c: mL('malekolbe', 249.5, 250.5) },
         { hva: 'All askorbinsyra er løst, og løsningen er svakt sur', c: { t: 'og', av: [pH('malekolbe', 2.8, 3.5), { t: 'mol', obj: 'malekolbe', ref: 's:askorbinsyre', op: '<', v: 1e-6 }] } },
       ],
     },
@@ -2201,7 +2134,7 @@ const CVITAMIN: Forsok = {
       observer: 'Det blir blå flekker der jodet treffer, men de forsvinner når du svinger kolben. Etter omtrent 23 mL blir hele løsningen blå.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe1', i: 'byrette' }, ERBLA('kolbe1')] },
       forvent: [
-        { hva: 'Omslaget kommer ved 22,71 ± 0,1 mL', c: volum('kolbe1', 43.55, 43.85) },
+        { hva: 'Omslaget kommer ved 22,71 ± 0,1 mL', c: mL('kolbe1', 43.55, 43.85) },
         { hva: 'All askorbinsyra er oksidert', c: { t: 'mol', obj: 'kolbe1', ref: 'aq:askorbat-', op: '<', v: 1e-6 } },
         { hva: 'Blåfargen har holdt i 30 sekunder', c: { t: 'farge', obj: 'kolbe1', hue: [200, 290], metningMin: 0.08, lyshetMax: 0.95 } },
       ],
@@ -2218,7 +2151,7 @@ const CVITAMIN: Forsok = {
       ],
       observer: 'De to forbrukene er like, innenfor 0,1 mL.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe2', i: 'byrette' }, ERBLA('kolbe2')] },
-      forvent: [{ hva: 'Omslaget kommer ved 22,71 ± 0,1 mL', c: volum('kolbe2', 43.55, 43.85) }],
+      forvent: [{ hva: 'Omslaget kommer ved 22,71 ± 0,1 mL', c: mL('kolbe2', 43.55, 43.85) }],
     },
     {
       tekst: 'Fyll på mer jodløsning i byretta. Pipettér 2 · 10,00 mL silt appelsinjuice i den siste kolben, tilsett 30 mL vann og 1 mL stivelse, og titrer til omslag.',
@@ -2247,7 +2180,7 @@ const CVITAMIN: Forsok = {
       observer: 'Juicen skifter fra gyllen oransje til mørk, skitten brun etter omtrent 5 mL. Omslaget er ikke så vakkert som i tablettprøven, men det er tydelig.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'juicekolbe', i: 'byrette' }, { t: 'farge', obj: 'juicekolbe', lyshetMax: 0.62 }] },
       forvent: [
-        { hva: 'Det går med 3–6 mL jodløsning', c: volum('juicekolbe', 54, 57) },
+        { hva: 'Det går med 3–6 mL jodløsning', c: mL('juicekolbe', 54, 57) },
         { hva: 'Juicen er gul til gyllen oransje', c: { t: 'farge', obj: 'juice', hue: [32, 55], metningMin: 0.4 } },
       ],
     },
@@ -2388,7 +2321,7 @@ const VANNHARDHET: Forsok = {
       handlinger: [...fyllTilMerket('malekolbe', 'propp', 97, 3, 15), { a: 'løsne', id: 'propp', til: [-0.5, 0.17] }],
       observer: 'Bunnen av menisken står på streken.',
       ferdig: { t: 'volum', obj: 'malekolbe', op: '>', mL: 247 },
-      forvent: [{ hva: 'Målekolben er fylt til 250,0 mL', c: volum('malekolbe', 249.5, 250.5) }],
+      forvent: [{ hva: 'Målekolben er fylt til 250,0 mL', c: mL('malekolbe', 249.5, 250.5) }],
     },
     {
       tekst: 'Hell omtrent 60 mL EDTA-løsning i begerglasset. Skyll byretta med 8 mL, fyll den, og tapp ned til like under nullstreken.',

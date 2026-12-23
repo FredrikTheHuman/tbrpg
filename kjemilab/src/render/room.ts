@@ -86,10 +86,15 @@ vec3 benkRefleks( vec3 V, vec3 N, float ru ) {
   if ( uSpeilP.w > 0. ) {     // speilbildet av gjenstandene: skarpt der de står, mykere jo høyere opp treffet er
     vec2 u = gl_FragCoord.xy * uSpeilP.xy; float zB = vViewPosition.z, z0 = speilZ( u ), v = 0., R = .075, f0 = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853;
     #define SPREDNING( z ) clamp( ( ( z ) - zB ) * a * uSpeilP.w / ( z ), .0015, R )
-    float r0 = SPREDNING( z0 ); vec4 s = textureLod( uSpeil, u, 0. ); v = 1.;
-    if ( textureLod( uSpeil, u, 5. ).a < .999 || s.a < .999 ) for ( int i = 0; i < 14; i ++ ) {
+    // flammer og andre effekter skriver ikke dybde: regn dem som litt over benken
+    #define HOYDE( z, c ) ( z > uSpeilNF.y * .9 && dot( c, vec3( 1. ) ) > .003 ? zB * 1.25 : z )
+    vec4 s = textureLod( uSpeil, u, 0. ), g5 = textureLod( uSpeil, u, 5. ); z0 = HOYDE( z0, s.rgb ); float r0 = SPREDNING( z0 ); v = 1.;
+    #define NIVA( z, r ) ( z > uSpeilNF.y * .9 ? 0. : clamp( log2( r * .25 / uSpeilP.y ), 0., 3.5 ) )      // tomme piksler leses skarpt, ellers lekker nabolyset ut
+    s = textureLod( uSpeil, u, NIVA( z0, r0 ) );
+    if ( g5.a < .999 || s.a < .999 || dot( g5.rgb, vec3( 1. ) ) > 1e-4 ) for ( int i = 0; i < 14; i ++ ) {
       float w = f0 + float( i ) * 2.3999632, q = sqrt( ( float( i ) + .5 ) / 14. ) * R; vec2 o = vec2( cos( w ) * mix( .35, 1., c ) * uSpeilP.y / uSpeilP.x * uSpeilP.z, sin( w ) ) * q;
-      float zi = speilZ( u + o ), ri = SPREDNING( zi ); if ( zi > z0 ) ri = min( ri, r0 ); float g = smoothstep( q * .75, q * 1.25, ri ); s += textureLod( uSpeil, u + o, 1. + 1.8 * q / R ) * g; v += g;
+      float zi = speilZ( u + o ); zi = HOYDE( zi, textureLod( uSpeil, u + o, 2. ).rgb ); float ri = SPREDNING( zi ); if ( zi > z0 ) ri = min( ri, r0 );
+      float g = smoothstep( q * .75, q * 1.25, ri ); s += textureLod( uSpeil, u + o, NIVA( zi, ri ) ) * g; v += g;
     }
     s /= v; sum = sum * min( s.a, 1. ) + s.rgb;
   }

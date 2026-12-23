@@ -11,7 +11,8 @@ import { losKretser } from './circuits.ts';
 import { oppfylt } from './conditions.ts';
 import { flyttGass, proppvolum, tetthet } from './gasflow.ts';
 import { add, ENHET, klem, qMul, qY, qZ, rot, type Quat } from './geom.ts';
-import { varm } from './heat.ts';
+import { varm, type flater } from './heat.ts';
+import type { GlassProfile } from './profiles.ts';
 import { avles, oppdaterInstrumenter } from './instruments.ts';
 import { ledigPlass } from './placement.ts';
 import { heightAt } from './profiles.ts';
@@ -39,6 +40,10 @@ export interface Rt {
   elW: number;
   /** Tid som ikke er regnet ennå, og når noe sist skjedde i blandingen. */
   acc: number; aktivTil: number;
+  /** Innholdet er nettopp rørt: regn tett til dette tidspunktet. */
+  hastTil?: number;
+  /** Dekkede flater, regnet ut på nytt når volumet endrer seg. */
+  flater?: { p: GlassProfile; V: number; g: ReturnType<typeof flater> };
   /** Gass ut av beholderen, mL/s, glattet. */
   gassMLs: number;
   /** Siste beregnede gasstrykk i bar for tette beholdere. */
@@ -170,7 +175,7 @@ export class World {
   /** Miljøet blandingen sist ble regnet med. Grafikken gir det videre til Mixture.visual(). */
   miljo(id: ObjId): Partial<MixEnv> { return this.rt(id).env; }
   /** Må kalles når innholdet er endret utenom step(). */
-  endret(id: ObjId): void { const r = this.rt(id); r.anaT = -1; r.visT = -1; r.aktivTil = Math.max(r.aktivTil, this.t + 4); }
+  endret(id: ObjId): void { const r = this.rt(id); r.anaT = -1; r.visT = -1; r.aktivTil = Math.max(r.aktivTil, this.t + 4); r.hastTil = this.t + 1; }
 
   /**
    * Typisk veilengde i cm gjennom væsken: diameteren midt i væskehøyden. Kyvetten er 1 cm. I skåler, urglass og digler ser man
@@ -405,7 +410,8 @@ export class World {
       r.acc += h;
       // Beholdere der det ikke skjer noe, regnes sjeldnere.
       const aktiv = r.aktivTil > this.t || r.heatW !== 0 || r.stir > 0.02 || r.tentTil > this.t || r.gassMLs > 1e-3;
-      if (r.acc < (aktiv ? HMAKS * 0.99 : 0.5)) continue;
+      const naa = (r.hastTil ?? 0) > this.t || r.tentTil > this.t || (r.gassMLs > 1e-3 && !!r.mem.lukket) || !!mix.rt.flamme, travel = r.heatW !== 0 || r.stir > 0.02 || mix.rt.takt < 0.3;
+      if (r.acc < (!aktiv ? 0.5 : naa ? HMAKS : travel ? 2 * HMAKS : Math.min(0.5, mix.rt.takt)) - 0.001) continue;
       const dt = r.acc; r.acc = 0;
       if (mix.isEmpty && !harGass(mix)) { r.gassMLs = 0; continue; }
       const T0 = mix.state.T, lukk = tetthet(this, o);
@@ -414,6 +420,7 @@ export class World {
         opening: lukk.apning, surface: r.env.surface ?? 10, tent: r.tentTil > this.t, lys: Math.max(r.lys, 0.15), flameT: r.flameT,
         lufting: (r.mem.luftes ?? -1) > this.t ? r.mem.lufting : undefined, // gassen veksles når glasset svinges i hånda
       };
+      r.mem.lukket = lukk.type !== 'åpen';
       const res = mix.step(dt, r.env);
       flyttGass(this, o, res.gasOut, lukk, dt);
       for (const ev of res.events) if (ev.id !== 'gass:N2' || mix.state.T < 310) this.kjemi(o.id, ev); // løst luft som koker ut er ikke noe funn

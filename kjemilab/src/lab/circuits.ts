@@ -120,7 +120,7 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
   const sulfat = total('aq:SO4-2') > 0.02; // da går bly via PbSO₄
   for (const c of AKTIVE) {
     if (sulfat && (c.id === 'PbO2/Pb+2' || c.id === 'Pb+2/Pb')) continue;
-    if (c.id === 'Cu+/Cu' && total('aq:Cl-') < 0.1) continue; // Cu⁺ holder seg bare i løsning som klorokomplekser
+    if (c.id === 'Cu+/Cu' && (total('aq:Cl-') < 0.1 || total('aq:Cu+2') > 0.01)) continue; // Cu⁺ holder seg bare i løsning som klorokomplekser. Forenkling: i kobber(II)klorid regnes bare med Cu²⁺
     let fa = 1, fk = 1, La = Infinity, Lk = Infinity, co = 1, cr = 1;
     for (const r in c.red) {
       if (r.startsWith('s:')) { const q = fast(r.slice(2)); fa = Math.min(fa, q.n > 1e-10 ? q.a : 0); La = Math.min(La, (c.n * F * q.n) / 2); }

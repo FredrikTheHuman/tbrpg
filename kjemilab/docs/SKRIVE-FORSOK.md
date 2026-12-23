@@ -169,6 +169,8 @@ Kolben henger i klemma over brenneren. Kjøleren settes i destillasjonshodet, og
 
 Pluss gir anoden. Hendelsene heter `elektrode:Cl2/Cl-:oks` og `elektrode:Cu+2/Cu:red`. Belegget ligger i `state.belegg`.
 
+Elektrolyse av klorider gir klorgass, og labben advarer mot den. Det skal den gjøre. Sett `avtrekk: true` i `hms`, og nevn klor i `hms.tekst`. `farer` i oppskriften er advarslene testen venter.
+
 ```js oppskrift
 { navn: 'elektrolyse',
   oppsett: [
@@ -185,7 +187,8 @@ Pluss gir anoden. Hendelsene heter `elektrode:Cl2/Cl-:oks` og `elektrode:Cu+2/Cu
     { a: 'vent', s: 180 },
     { a: 'sett', id: 'strom', felt: 'pa', verdi: false },
   ],
-  slutt: [{ t: 'hendelse', id: 'elektrode:Cl2/Cl-:oks' }, { t: 'hendelse', id: 'elektrode:Cu+2/Cu:red' }] }
+  slutt: [{ t: 'hendelse', id: 'elektrode:Cl2/Cl-:oks' }, { t: 'hendelse', id: 'elektrode:Cu+2/Cu:red' }],
+  farer: [/klorgass.*avtrekk/i] }
 ```
 
 ### Reagensrørserie

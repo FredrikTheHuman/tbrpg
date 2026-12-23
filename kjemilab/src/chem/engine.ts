@@ -57,13 +57,17 @@ export interface Runtime {
   /** Når det sist ble advart mot hver giftig gass */
   varslet: Map<SubstanceId, number>;
   farge: { siste: RGB | null; ny: RGB | null; stabil: number; meldt: number };
+  /** Lengste deltrinn det er forsvarlig å ta nå, s. Vokser når lite endrer seg, og er kort når noe skjer. */
+  takt: number; sist?: Avtrykk;
   /** Utveksling med omgivelsene siden blandingen ble laget. kJ inn som varme, kJ og gram ut med gass (netto). */
   regnskap: { Qinn: number; Hut: number; gUt: number };
 }
 
+interface Avtrykk { k: string; v: number[]; nAq: number }
+
 export function nyRuntime(): Runtime {
   const rt: Runtime = {
-    t: 0, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0, skumFarge: [0.9, 0.9, 0.9],
+    t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0, skumFarge: [0.9, 0.9, 0.9],
     roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, lys: [0, 0, 0], Tglod: {},
     akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), lukter: new Set(), sistLukt: -99, varslet: new Map(), farge: { siste: null, ny: null, stabil: 0, meldt: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
     // En prosess meldes når den starter. Den må ha ligget nede i 4 s før den kan meldes på nytt.
@@ -104,17 +108,42 @@ export function step(m: Mixture, dt: number, env: Partial<MixEnv>): StepResult {
   if (rolig && (rt.vent += dt) < 0.5) { rt.t += dt; return { events: hent(rt), gasOut }; }
   const total = rolig ? rt.vent : dt;
   rt.vent = 0;
-  let rest = total;
+  let rest = total, foer = avtrykk(m);
   const start = rt.t;
+  // Har noen rørt blandingen siden sist, eller brenner eller koker den, må tidsstegene være korte.
+  const travel = e.heatW !== 0 || e.tent || !!rt.flamme;
+  if (travel || endring(rt.sist, foer) > 1) rt.takt = config.hMaks;
   while (rest > 1e-9) {
-    const h = Math.min(rest, rolig ? 1 : config.hMaks);
+    const h = Math.min(rest, rolig ? 1 : rt.takt), n = rt.ventende.length;
     rt.t = rolig ? start + dt : start + (total - rest) + h;
     deltrinn(m, h, e, gasOut);
     rest -= h;
+    const naa = avtrykk(m), d = endring(foer, naa); foer = naa;
+    if (travel || rt.flamme || rt.ventende.length > n || d > 1) rt.takt = config.hMaks;
+    else if (d < 0.4) rt.takt = Math.min(1, rt.takt * 1.5);
   }
+  rt.sist = foer;
   rt.t = start + dt;
   etterarbeid(m, total);
   return { events: hent(rt), gasOut };
+}
+
+/** Mengder, temperatur og pH i en flat liste, for å se hvor mye et steg endret. */
+function avtrykk(m: Mixture): Avtrykk {
+  const s = m.state, v: number[] = [s.T, s.water, m.harPolar ? m.losning().L.x[0] : 0, m.Vp]; let k = '';
+  for (const q in s.aq) if (q !== 'H+') { v.push(s.aq[q]); k += q; }
+  const nAq = v.length;
+  for (const q in s.org) { v.push(s.org[q]); k += q; }
+  for (const q in s.gas) { v.push(s.gas[q]); k += q; }
+  for (const l of s.solids) { v.push(l.mol); k += l.sub; }
+  return { k, v, nAq };
+}
+/** Over 1 når steget var for langt til å følge forløpet: mer enn 1 % av et stoff (over 1 µmol/L), 0,05 K eller 0,05 pH. */
+function endring(a: Avtrykk | undefined, b: Avtrykk): number {
+  if (!a || a.k !== b.k) return Infinity;
+  const V = b.v[3]; let d = Math.max(Math.abs(a.v[0] - b.v[0]) / 0.05, V > 0 ? Math.abs(a.v[2] - b.v[2]) / 0.115 : 0, Math.abs(a.v[1] - b.v[1]) / (0.01 * b.v[1] + 1e-9));
+  for (let i = 4; i < b.v.length; i++) d = Math.max(d, Math.abs(a.v[i] - b.v[i]) / (0.01 * b.v[i] + (i < b.nAq ? 1e-6 * V + 1e-12 : 1e-7)));
+  return d;
 }
 
 function hent(rt: Runtime): ChemEvent[] { if (!rt.ventende.length) return []; const v = rt.ventende; rt.ventende = []; return v; }
@@ -601,6 +630,36 @@ function kompiler(m: Mixture): Kompilert[] {
   return k;
 }
 
+/** Reaksjonene som kan gå med stoffene som finnes i blandingen. Lista gjelder til et stoff kommer til eller blir borte. */
+const utvalg = new WeakMap<Mixture['db'], Map<string, Kompilert[]>>();
+function aktuelle(m: Mixture): Kompilert[] {
+  const s = m.state; let n = s.water > 1e-9 ? 'w' : '';
+  for (const k in s.aq) if (s.aq[k] > 0) n += '|' + k;
+  n += '§'; for (const k in s.org) if (s.org[k] > 0) n += '|' + k;
+  n += '§'; for (const k in s.gas) if (s.gas[k] > 0) n += '|' + k;
+  n += '§'; const faste = new Set<string>(); for (const l of s.solids) if (!faste.has(l.sub)) { faste.add(l.sub); n += '|' + l.sub; }
+  let u = utvalg.get(m.db); if (!u) utvalg.set(m.db, (u = new Map()));
+  let liste = u.get(n);
+  if (!liste) {
+    const polar = m.harPolar;
+    const finnes = (ref: Ref): boolean => {
+      if (ref === 'H2O') return s.water > 1e-9;
+      const k = ref.indexOf(':'), f = ref.slice(0, k), id = ref.slice(k + 1);
+      if (f === 'org') return s.org[id] > 0;
+      if (f === 'g') return s.gas[id] > 0;
+      if (f !== 'aq') return faste.has(id);
+      if (!polar) return false;
+      const sp = m.db.spes.get(id); if (!sp) return false;
+      for (const c in sp.stoich) if (c !== 'H+' && !(s.aq[c] > 0)) return false;
+      return true;
+    };
+    liste = kompiler(m).filter((k) => k.krever.every(finnes));
+    if (u.size > 400) u.clear();
+    u.set(n, liste);
+  }
+  return liste;
+}
+
 /** ΔH° for en støkiometri fra Hf-dataene. */
 function reaksjonsvarme(m: Mixture, st: Record<Ref, number>): { dH: number; mangler: boolean } {
   let dH = 0, mangler = false;
@@ -635,13 +694,12 @@ export function lagCtx(m: Mixture, e: { stir: number; tent: boolean; lys: number
 interface Rate { stoich: Record<Ref, number>; rate: number; k: Kompilert | null; id: string; ligning: string; navn?: string; obs?: string; forkl?: string; eff?: KineticReaction['effekter']; dH: number; dHkorr: number; brann: boolean }
 
 function kinetikk(m: Mixture, x: Trinn): void {
-  const alle = kompiler(m), s = m.state, rt = m.rt;
-  if (!alle.length && !m.db.redoks) return;
+  const s = m.state, rt = m.rt;
   let tid = x.h;
   const runder = Math.min(14, Math.ceil(4 + 40 * x.h));
   for (let runde = 0; runde < runder && tid > 1e-9; runde++) {
     const polar = m.harPolar, ctx = lagCtx(m, x.e, tid), rater: Rate[] = [];
-    for (const k of alle) {
+    for (const k of aktuelle(m)) {
       let ok = true;
       for (const ref of k.krever) {
         if (ref === 'H2O') { if (s.water <= 1e-9) ok = false; }

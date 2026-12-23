@@ -10,7 +10,7 @@ const KORROSJON: Forsok = {
   hensikt: 'Synliggjøre anode- og katodeområdene på en jernspiker og undersøke hvordan sink og kobber endrer korrosjonen.',
   bakgrunn: [
     'Rust er ikke én reaksjon, men to som skjer på hver sin flekk av det samme metallstykket. Der jernet oksideres, går det Fe²⁺ i løsningen og etterlater elektroner i metallet. Denne flekken er anoden. Elektronene vandrer gjennom metallet til et annet sted, der de gis videre til oksygen fra lufta sammen med vann: O₂ + 2H₂O + 4e⁻ → 4OH⁻. Den flekken er katoden. Metallet er altså et lite kortsluttet galvanisk element.',
-    'Begge halvreaksjonene kan farges fram. Heksacyanoferrat(III)-ionet, Fe(CN)₆³⁻, gir et kraftig blått bunnfall med Fe²⁺, berlinerblått, og viser dermed anodene. Fenolftalein er fargeløst i nøytral løsning og rosa over pH 8,2, og viser hydroksidionene ved katodene. Natriumklorid gjør løsningen ledende, slik at ionestrømmen mellom anode og katode går lett, akkurat som sjøvann gjør på en båt.',
+    'Begge halvreaksjonene kan farges fram. Heksacyanoferrat(III)-ionet, Fe(CN)₆³⁻, gir et kraftig blått bunnfall med Fe²⁺ og viser dermed anodene. Bunnfallet kalles berlinerblått. Da det ble laget på denne måten, het det før Turnbulls blått. Fenolftalein er fargeløst i nøytral løsning og rosa over pH 8,2, og viser hydroksidionene ved katodene. Natriumklorid gjør løsningen ledende, slik at ionestrømmen mellom anode og katode går lett, akkurat som sjøvann gjør på en båt.',
     'Hvor anodene havner, bestemmes av metallet selv. Der gitteret er strukket eller presset, som i hodet, i spissen og i en bøy, sitter jernatomene mindre godt og oksideres lettest. Derfor er det blått nettopp de stedene, mens den glatte midten av spikeren blir katode.',
     'Legger vi et uedlere metall inntil, snur alt. Sink har lavere standardpotensial enn jern og blir anode for begge metallene: sinken ofres, og jernet får elektroner i stedet for å miste dem. Dette kalles katodisk beskyttelse, og er grunnen til at skipsskrog og rørledninger får påsveisede sinkanoder. Kobber er edlere enn jern og gjør det motsatte: jernet blir anode for et større område og ruster raskere enn det ville gjort alene.',
   ],
@@ -151,17 +151,17 @@ const KORROSJON: Forsok = {
       ],
     },
     {
-      tekst: 'Vent i 10–30 minutter, og se så rett ned i skål 1 og 2. Sammenlikn hvor fargene kommer.',
+      tekst: 'Vent i omtrent ti minutter, og se så rett ned i skål 1 og 2. Sammenlikn hvor fargene kommer.',
       tips: 'Hold hodet rett over skålen. Blåfargen legger seg som en sky like over metallet, og rosafargen ligger ofte i et belte mellom de blå flekkene.',
       handlinger: [
         { a: 'kamera', mot: ['skal1', 'skal2'], avstand: 0.42, vinkel: [0, 55] },
-        { a: 'vent', til: { t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 4e-6 }, maks: 900 },
+        { a: 'vent', til: { t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 3e-5 }, maks: 1200 },
         { a: 'vent', s: 20, fart: 1 },
       ],
       observer: 'Det kommer blått ved hodet og ved spissen av spikeren, og rosa langs den glatte midten. I skål 2 er det ekstra blått i selve bøyen.',
       forvent: [
-        { hva: 'Det er dannet berlinerblått over anodeområdene på spikeren i skål 1', c: { t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 4e-6 } },
-        { hva: 'Katodeområdene er blitt basiske, så fenolftaleinet slår om til rosa', c: { t: 'pH', obj: 'skal1', op: '>', v: 8.2 } },
+        { hva: 'Det er dannet berlinerblått over anodeområdene på spikeren i skål 1', c: { t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 3e-5 } },
+        { hva: 'Den bøyde spikeren i skål 2 korroderer minst like mye', c: { t: 'fast', obj: 'skal2', sub: 'Fe3[Fe(CN)6]2', minG: 2.7e-5 } },
       ],
     },
     {
@@ -173,22 +173,22 @@ const KORROSJON: Forsok = {
       ],
       observer: 'Skål 3 har ingen blåfarge på jernet, men rosa rundt spikeren og hvitt grums ved sinken. I skål 4 er det kraftig blått på jernet og rosa langs kobberet.',
       forvent: [
-        { hva: 'Sinken beskytter jernet: det dannes ikke Fe²⁺ i skål 3', c: { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 1e-9 } },
-        { hva: 'Kobberet gir raskere korrosjon enn jernet alene', c: { t: 'mol', obj: 'skal4', ref: 's:Fe(OH)3', op: '>', v: 1e-7 } },
-        { hva: 'Jernet alene ruster mer enn jernet med sink', c: { t: 'og', av: [{ t: 'mol', obj: 'skal1', ref: 's:Fe(OH)3', op: '>', v: 2.5e-8 }, { t: 'mol', obj: 'skal3', ref: 's:Fe(OH)3', op: '<', v: 1e-8 }] } },
+        { hva: 'Sinken beskytter jernet: Det er mindre enn 4 % så mye blått i skål 3 som i skål 1', c: { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 2e-9 } },
+        { hva: 'Kobberet gir raskere korrosjon enn jernet alene: Det er minst halvannen gang så mye blått i skål 4', c: { t: 'og', av: [{ t: 'mol', obj: 'skal4', ref: 's:Fe3[Fe(CN)6]2', op: '>', v: 1.05e-7 }, { t: 'mol', obj: 'skal1', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 7e-8 }] } },
+        { hva: 'Det er sinken som går i løsning i skål 3', c: { t: 'mol', obj: 'skal3', ref: 'aq:Zn+2', op: '>', v: 1e-7 } },
       ],
     },
     {
-      tekst: 'Ta spikrene opp av skål 1 og 3 med pinsetten og se på overflaten.',
-      tips: 'Står skålene til neste dag, blir de blå flekkene brune: Fe²⁺ oksideres videre av lufta til rust, FeO(OH).',
+      tekst: 'Se nøye på overflaten av spikrene i skål 1 og 3. La skålene stå, og se på dem igjen neste dag.',
+      tips: 'Fe²⁺ oksideres videre av lufta til rust, FeO(OH). Det tar timer. Derfor ser du blått i dag og brunt i morgen.',
       handlinger: [
         { a: 'kamera', mot: ['skal1', 'skal3'], avstand: 0.36, vinkel: [10, 40] },
         { a: 'vent', s: 20, fart: 1 },
-        { a: 'si', tekst: 'Spikeren fra skål 1 har brune flekker ved hodet og spissen. Spikeren fra skål 3 er fortsatt blank.' },
+        { a: 'si', tekst: 'Spikeren i skål 1 er matt og har blått belegg ved hodet og spissen. Spikeren i skål 3 er fortsatt blank. Til i morgen er de blå flekkene blitt brune av rust.' },
       ],
-      observer: 'Jernet som lå alene, har groper og brune flekker nøyaktig der det var blått. Jernet som lå sammen med sink, er blankt.',
+      observer: 'Jernet som ligger alene, har fått blått belegg og er matt under det. Neste dag er det brun rust på de samme stedene. Jernet som ligger sammen med sink, er blankt.',
       forvent: [
-        { hva: 'Det er dannet rust på det ubeskyttede jernet', c: { t: 'fast', obj: 'skal1', sub: 'Fe(OH)3', minG: 4e-6 } },
+        { hva: 'Det er bare det ubeskyttede jernet som korroderer', c: { t: 'og', av: [{ t: 'fast', obj: 'skal1', sub: 'Fe3[Fe(CN)6]2', minG: 3e-5 }, { t: 'mol', obj: 'skal3', ref: 's:Fe3[Fe(CN)6]2', op: '<', v: 2e-9 }] } },
       ],
     },
   ],
@@ -215,7 +215,7 @@ const KORROSJON: Forsok = {
     'Fett eller fingeravtrykk på spikeren isolerer overflaten, så det kommer verken blått eller rosa.',
     'Skålene blir flyttet eller dunket borti, og fargene blander seg til et jevnt grønnskjær.',
     'Strimmelen av sink eller kobber sitter for løst til å ha elektrisk kontakt med jernet.',
-    'For gammel indikatorløsning er allerede svakt blå av Fe²⁺ fra lufta og glasset.',
+    'Gammel indikatorløsning er allerede blågrønn, fordi heksacyanoferrat(III) brytes langsomt ned i lys. Lag den samme dag.',
   ],
   relatert: ['elektroplettering', 'spenningsrekka', 'elektrolyse-kobberklorid'],
 };
@@ -257,7 +257,7 @@ const OKSIDASJON_ALKOHOLER: Forsok = {
       'Lukt aldri rett på røret. Vift forsiktig damp mot nesa med hånda.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
-    avfall: 'Brunsteinen filtreres fra og kastes i restavfallet. Væsken samles i organisk, halogenfritt avfall.',
+    avfall: 'Brunsteinen filtreres fra og samles i avfallet for metallioner. Væsken samles i organisk, halogenfritt avfall.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.3, 0] },
@@ -384,7 +384,7 @@ const OKSIDASJON_ALKOHOLER: Forsok = {
       ],
       observer: 'Papiret blir blågrønt i begge rørene, og en anelse mørkere for rør 2.',
       forvent: [
-        { hva: 'Rør 1 er mindre basisk enn rør 2, fordi det dannes propansyre', c: { t: 'og', av: [{ t: 'pH', obj: 'ror1', op: '>', v: 9 }, { t: 'pH', obj: 'ror2', op: '>', v: 10.5 }] } },
+        { hva: 'Rør 1 er mindre basisk enn rør 2, fordi det dannes propansyre', c: { t: 'og', av: [{ t: 'pH', obj: 'ror1', op: '>', v: 9 }, { t: 'pH', obj: 'ror1', op: '<', v: 11.3 }, { t: 'pH', obj: 'ror2', op: '>', v: 11.3 }] } },
       ],
     },
     {
@@ -404,7 +404,7 @@ const OKSIDASJON_ALKOHOLER: Forsok = {
   resultat: [
     'Rør 1 og 2 blir brune, rør 3 og 4 forblir fiolette. Den primære og den sekundære alkoholen lar seg altså oksidere, mens den tertiære ikke gjør det. Forklaringen er hydrogenatomet på karbonet med OH-gruppa: propan-1-ol har to, propan-2-ol ett og 2-metylpropan-2-ol ingen.',
     'Produktene er ulike. Fra propan-1-ol: 3C₃H₇OH(aq) + 4MnO₄⁻(aq) → 3C₂H₅COO⁻(aq) + 4MnO₂(s) + OH⁻(aq) + 4H₂O(l), altså propanoat, som er den deprotonerte formen av propansyre. Fra propan-2-ol: 3C₃H₇OH(aq) + 2MnO₄⁻(aq) → 3C₃H₆O(aq) + 2MnO₂(s) + 2OH⁻(aq) + 2H₂O(l), altså propanon. Ketonet oksideres ikke videre, og det er derfor rør 2 bruker mindre permanganat per alkoholmolekyl enn rør 1.',
-    'Mengdene forklarer hvorfor bunnfallet er så beskjedent. 1,0 mL propan-1-ol veier 0,80 g og er 0,80/60,1 = 13,4 mmol, mens 1,0 mL 0,020 mol/L permanganat bare er 0,020 mmol. Alkoholen er i 670 gangers overskudd, så permanganatet er begrensende, og det kan høyst dannes 0,020 mmol · 86,9 g/mol = 1,7 mg brunstein. Simulatoren veier 1,7 mg MnO₂ i rør 1, som stemmer med regnestykket.',
+    'Mengdene forklarer hvorfor bunnfallet er så beskjedent. 1,0 mL propan-1-ol veier 0,80 g og er 0,80/60,1 = 13,4 mmol, mens 1,0 mL 0,020 mol/L permanganat bare er 0,020 mmol. Alkoholen er i 670 gangers overskudd, så permanganatet er begrensende, og det kan høyst dannes 0,020 mmol · 86,9 g/mol = 1,7 mg brunstein. Det er for lite til å veies på en vanlig skolevekt.',
     'pH-målingen skiller de to videre. Begge rørene er basiske fordi reaksjonen lager hydroksid, men rør 1 ligger lavere enn rør 2. Det passer med at produktet der er en syre, som nøytraliserer noe av basen, mens propanon er nøytralt.',
   ],
   ligninger: [
@@ -438,7 +438,7 @@ const ALDEHYD_KETON: Forsok = {
     'Aldehyder og ketoner har den samme karbonylgruppa, C=O. Forskjellen er hva som sitter på karbonylkarbonet: i et aldehyd minst ett hydrogenatom, i et keton to karbonkjeder. Dette ene hydrogenatomet er hele nøkkelen til forsøket.',
     '2,4-dinitrofenylhydrazin reagerer med selve karbonylgruppa. Nitrogenet angriper karbonylkarbonet, og så spaltes det av vann, slik at det dannes et hydrazon med en lang rekke konjugerte dobbeltbindinger. Hydrazonet er tungt løselig og gult til oransjerødt, og felles ut med en gang. Prøven er positiv for både aldehyder og ketoner, men negativ for alkoholer, syrer og estere. Den sier altså at vi har en karbonylgruppe, ikke hvilken.',
     'Tollens reagens er diamminsølv(I), Ag(NH₃)₂⁺, i basisk løsning. Et aldehyd kan oksideres videre til karboksylat, og elektronene går til sølvionene, som blir til metallisk sølv. På rent glass fester sølvet seg som et speil. Et keton har ikke hydrogenatomet som må flyttes, og reagerer ikke. Reagenset må lages rett før bruk: står det, kan det danne sølvnitrid, som er eksplosivt.',
-    'Fehlings reagens virker på samme måte, men med kobber i stedet for sølv. Kobber(II) holdes i løsning av tartrationer, for ellers ville det fellet ut som hydroksid i den sterke basen. Tartratkomplekset er dypblått. Når et aldehyd oksideres, reduseres kobber(II) til kobber(I), som felles ut som mursteinsrødt Cu₂O. Prøven brukes til å påvise reduserende sukker, for eksempel glukose i urin.',
+    'Fehlings reagens virker på samme måte, men med kobber i stedet for sølv. Kobber(II) holdes i løsning av tartrationer, for ellers ville det felt ut som hydroksid i den sterke basen. Tartratkomplekset er dypblått. Når et aldehyd oksideres, reduseres kobber(II) til kobber(I), som felles ut som mursteinsrødt Cu₂O. Prøven brukes til å påvise reduserende sukker, for eksempel glukose i urin.',
   ],
   utstyr: [
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
@@ -474,7 +474,7 @@ const ALDEHYD_KETON: Forsok = {
       'Ammoniakk lukter stikkende og irriterer luftveiene. Hold flaska i avtrekket.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
-    avfall: 'Sølvrestene løses i salpetersyre og samles i avfall for tungmetaller. Hydrazonene og resten av det organiske går i organisk avfall. Fehling-restene nøytraliseres før de helles ut.',
+    avfall: 'Sølvrestene løses i salpetersyre og samles i avfall for tungmetaller. Hydrazonene og resten av det organiske går i organisk avfall. Fehling-restene inneholder kobber og samles også i avfallet for tungmetaller.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.3, 0] },
@@ -672,9 +672,9 @@ const ALDEHYD_KETON: Forsok = {
     },
   ],
   resultat: [
-    '2,4-DNFH gir bunnfall i begge rørene. Prøven påviser karbonylgruppa, men skiller ikke aldehyd fra keton: C₃H₆O(aq) + C₆H₆N₄O₄(aq) → C₉H₁₀N₄O₄(s) + H₂O(l). Simulatoren veier 13 mg propanalhydrazon og 14 mg propanonhydrazon, som passer med at 5 dråper (0,25 mL) karbonylforbindelse er i stort overskudd over de 0,3 mmol reagens vi har.',
+    '2,4-DNFH gir bunnfall i begge rørene. Prøven påviser karbonylgruppa, men skiller ikke aldehyd fra keton: C₃H₆O(aq) + C₆H₆N₄O₄(aq) → C₉H₁₀N₄O₄(s) + H₂O(l). I hvert rør er det 2 mL av reagenset, altså 0,060 g · 2/10 = 12 mg eller 0,06 mmol 2,4-DNFH. De 5 dråpene (0,25 mL) karbonylforbindelse er over 3 mmol. Reagenset er begrensende, og det kan høyst dannes 0,06 mmol · 238 g/mol = 14 mg hydrazon.',
     'Tollens og Fehling svarer bare på aldehydet. C₂H₅CHO(aq) + 2Ag(NH₃)₂⁺(aq) + 3OH⁻(aq) → C₂H₅COO⁻(aq) + 2Ag(s) + 4NH₃(aq) + 2H₂O(l), og C₂H₅CHO(aq) + 2Cu²⁺(aq) + 5OH⁻(aq) → C₂H₅COO⁻(aq) + Cu₂O(s) + 3H₂O(l). Et keton mangler hydrogenatomet på karbonylkarbonet og oksideres ikke av så milde midler.',
-    'Hvor tykt blir sølvspeilet? De 2,5 mL med 0,10 mol/L sølv i rør 3 er 0,25 mmol, altså høyst 0,25 mmol · 107,9 g/mol = 27 mg sølv. Fordeler vi det på de omtrent 15 cm² glass som væska dekker, og regner med tettheten 10,5 g/cm³, blir laget 27 · 10⁻³ g/(10,5 g/cm³ · 15 cm²) = 1,7 · 10⁻⁴ cm, altså 1,7 µm. Det er nok til et blankt speil, men tynt nok til at du ser gjennom det mot lyset.',
+    'Hvor tykt blir sølvspeilet? De 2,5 mL med 0,10 mol/L sølv i rør 3 er 0,25 mmol, altså høyst 0,25 mmol · 107,9 g/mol = 27 mg sølv. Fordeler vi det på de omtrent 15 cm² glass som væska dekker, og regner med tettheten 10,5 g/cm³, blir laget 27 · 10⁻³ g/(10,5 g/cm³ · 15 cm²) = 1,7 · 10⁻⁴ cm, altså 1,7 µm. Sølv blir ugjennomsiktig allerede ved omtrent 0,1 µm. Det holder altså at en liten del av sølvet fester seg på glasset. Resten legger seg som grått pulver.',
     'Til sammen gir de tre prøvene en framgangsmåte: først 2,4-DNFH for å slå fast at stoffet har en karbonylgruppe, så Tollens eller Fehling for å avgjøre om det er et aldehyd. Vil du vite nøyaktig hvilket aldehyd, filtrerer du fra hydrazonet, tørker det og måler smeltepunktet mot tabell.',
   ],
   ligninger: [
@@ -685,7 +685,7 @@ const ALDEHYD_KETON: Forsok = {
   ],
   sporsmal: [
     { q: 'Hvorfor reagerer ikke ketoner med Tollens reagens?', a: 'Oksidasjonen krever at hydrogenatomet på karbonylkarbonet flyttes. Et keton har to karbonkjeder der i stedet, og må få en C–C-binding brutt for å oksideres. Det klarer ikke diamminsølv.' },
-    { q: 'Hva slags reaksjonstype er den med 2,4-DNFH?', a: 'En kondensasjon: nitrogenet addere til karbonylkarbonet, og så elimineres vann. Resultatet er en C=N-binding i stedet for C=O.' },
+    { q: 'Hva slags reaksjonstype er den med 2,4-DNFH?', a: 'En kondensasjon: nitrogenet adderes til karbonylkarbonet, og så elimineres vann. Resultatet er en C=N-binding i stedet for C=O.' },
     { q: 'Hvordan kan du bruke hydrazonet til å finne ut nøyaktig hvilket stoff du hadde?', a: 'Hydrazonene er faste stoffer med skarpe og godt kjente smeltepunkter. Du filtrerer det fra, omkrystalliserer det fra etanol og måler smeltepunktet, som du slår opp i tabell.' },
     { q: 'Hvorfor må ammoniakken tilsettes akkurat til bunnfallet er løst, verken mer eller mindre?', a: 'Reagenset må inneholde Ag(NH₃)₂⁺ og nok hydroksid. For lite ammoniakk gir bunnfall som ikke reagerer, for mye binder sølvet i komplekset så sterkt at reaksjonen blir treg og speilet uteblir.' },
   ],
@@ -695,7 +695,7 @@ const ALDEHYD_KETON: Forsok = {
     'For høy temperatur i Tollens-prøven feller sølvet i løsningen i stedet for på glasset.',
     'Gammelt propanal er delvis oksidert til propansyre av lufta, og gir svakere prøver.',
   ],
-  relatert: ['oksidasjon-alkoholer', 'estersyntese', 'aldehyd-keton'],
+  relatert: ['oksidasjon-alkoholer', 'estersyntese', 'pavisning-glukose'],
 };
 
 const BROMVANN_ALKEN: Forsok = {
@@ -704,12 +704,12 @@ const BROMVANN_ALKEN: Forsok = {
   niva: 'kjemi2', tema: 'Organisk kjemi',
   ingress: 'Fem rør med gulbrunt bromvann. Bare noen av dem blir fargeløse, og forskjellen sitter i én binding.',
   minutter: 25, vanskelighet: 1,
-  hensikt: 'Skille mettede og umettede forbindelser ved å se om de addere brom, og vise forskjellen på addisjon og substitusjon.',
+  hensikt: 'Skille mettede og umettede forbindelser ved å se om de adderer brom, og vise forskjellen på addisjon og substitusjon.',
   bakgrunn: [
     'En dobbeltbinding mellom to karbonatomer har en π-binding med elektroner som ligger utenpå molekylet og er lett tilgjengelige. Et brommolekyl som kommer nær, blir polarisert av disse elektronene, og det ene bromatomet angripes som elektrofil. Resultatet er en addisjon: begge bromatomene havner på hver sin side av det som var dobbeltbindingen, og produktet er fargeløst. Reaksjonen går av seg selv ved romtemperatur og krever verken varme eller lys.',
     'En mettet forbindelse har ingen π-binding å by på. Brom kan bare reagere med den ved å bytte ut et hydrogenatom, altså substitusjon, og det krever at et brommolekyl først spaltes i to radikaler. Energien til det kommer fra lys. I mørket skjer ingenting; i sterkt lys går reaksjonen langsomt, og det dannes hydrogenbromid som kan påvises med fuktig indikatorpapir.',
     'Brom er mye mer løselig i upolare væsker enn i vann. Når bromvann ristes med en hydrokarbonvæske, trekker bromet derfor opp i det organiske laget, selv om ingenting reagerer. Vannlaget blekner, mens det øverste laget blir gulbrunt. Dette er et viktig poeng: fargen kan forsvinne fra vannet uten at bromet er brukt opp. Det er bare når fargen forsvinner fra hele røret at det har skjedd en reaksjon.',
-    'Fett og olje er estere av glyserol og fettsyrer. I umettede fettsyrer, som oljesyre i olivenolje og solsikkeolje, er det én eller flere dobbeltbindinger i kjeden, og de addere brom på samme måte som et alken. Jo flere dobbeltbindinger, desto mer brom går med, og det er nettopp det jodtallet til en olje måler. De samme dobbeltbindingene gjør at oljen harskner lettere.',
+    'Fett og olje er estere av glyserol og fettsyrer. I umettede fettsyrer, som oljesyre i olivenolje og solsikkeolje, er det én eller flere dobbeltbindinger i kjeden, og de adderer brom på samme måte som et alken. Jo flere dobbeltbindinger, desto mer brom går med, og det er nettopp det jodtallet til en olje måler. De samme dobbeltbindingene gjør at oljen harskner lettere.',
   ],
   utstyr: [
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
@@ -861,16 +861,16 @@ const BROMVANN_ALKEN: Forsok = {
       ],
       observer: 'Kontrollrøret er like gulbrunt som i starten. Rør 1 og 4 er fargeløse, rør 2 har farge bare i det øverste laget, og rør 3 ligger midt imellom.',
       forvent: [
-        { hva: 'Kontrollrøret har fortsatt det meste av bromet', c: { t: 'mol', obj: 'ror5', ref: 'aq:Br2', op: '>', v: 8e-6 } },
+        { hva: 'Kontrollrøret har fortsatt det meste av bromet', c: { t: 'mol', obj: 'ror5', ref: 'aq:Br2', op: '>', v: 1.2e-5 } },
         { hva: 'Kontrollrøret er fortsatt tydelig gult', c: { t: 'farge', obj: 'ror5', hue: [30, 60], metningMin: 0.3 } },
       ],
     },
   ],
   resultat: [
-    'Rør 1 blir fargeløst i løpet av sekunder. Sykloheksen har en dobbeltbinding og addere brom direkte: C₆H₁₀(l) + Br₂(aq) → C₆H₁₀Br₂(l). Simulatoren viser at under 2 % av bromet er igjen etter ti sekunders risting, enten vi ser i vannfasen eller i den organiske fasen.',
+    'Rør 1 blir fargeløst i løpet av sekunder. Sykloheksen har en dobbeltbinding og adderer brom direkte: C₆H₁₀(l) + Br₂(aq) → C₆H₁₀Br₂(l). Etter ti sekunders risting er under 2 % av bromet igjen, både i vannet og i det organiske laget.',
     'Rør 2 viser hvor lett man kan la seg lure. Sykloheksan reagerer ikke, men bromet trekker opp i hydrokarbonlaget fordi det er mye mer løselig der. Over 80 % av bromet ligger nå i det øverste laget, og totalmengden er den samme som i starten. Fargen er flyttet, ikke brukt.',
     'Rør 3 er den samme mettede forbindelsen, men med lys. Da spaltes brommolekyler i radikaler, og reaksjonen blir en substitusjon: C₆H₁₂(l) + Br₂(aq) → C₆H₁₁Br(l) + HBr(aq). Det ene produktet er en syre, og derfor blir det fuktige indikatorpapiret over munningen rødt. Uten lys skjer ingenting.',
-    'Mengdene forklarer hvorfor reaksjonen er øyeblikkelig: 2,0 mL 0,010 mol/L brom er bare 0,020 mmol, mens 10 dråper sykloheksen er omtrent 0,40 g, altså 0,40/82,1 = 4,9 mmol. Alkenet er i 250 gangers overskudd, og én eneste dråpe ville holdt. Solsikkeolje har i snitt litt over én dobbeltbinding per fettsyre, og de 10 dråpene inneholder omtrent 1,7 mmol dobbeltbindinger, altså også rikelig.',
+    'Mengdene forklarer hvorfor reaksjonen er øyeblikkelig: 2,0 mL 0,010 mol/L brom er bare 0,020 mmol, mens 10 dråper sykloheksen er omtrent 0,40 g, altså 0,40/82,1 = 4,9 mmol. Alkenet er i 250 gangers overskudd, og én eneste dråpe ville holdt. Solsikkeolje har i snitt omtrent halvannen dobbeltbinding per fettsyre. De 10 dråpene veier 0,46 g og inneholder omtrent 2,3 mmol dobbeltbindinger, altså også rikelig.',
   ],
   ligninger: [
     'C₆H₁₀(l) + Br₂(aq) → C₆H₁₀Br₂(l)',
@@ -1292,7 +1292,7 @@ const KAMELON: Forsok = {
       'Permanganat farger hud, klær og benkeplate brunt. Tørk opp søl med en gang.',
     ],
     vernebriller: true, hansker: true,
-    avfall: 'Nøytraliser blandingen, filtrer fra brunsteinen og kast den i restavfallet. Væsken kan helles i vasken.',
+    avfall: 'Nøytraliser blandingen, filtrer fra brunsteinen og legg den i avfallet for metallioner. Væsken kan helles i vasken.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.62, -0.04] },

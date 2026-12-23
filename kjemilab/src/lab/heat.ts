@@ -50,7 +50,7 @@ export function flamme(w: World, o: LabObject): Flamme | null {
 export const flammer = (w: World): Flamme[] => { const ut: Flamme[] = []; for (const o of w.objects.values()) if (o.state.tent) { const f = flamme(w, o); if (f) ut.push(f); } return ut; };
 
 /** Ytre flate i cm² og høyde i cm som er dekket av innholdet. */
-function flater(p: GlassProfile, mL: number): { hV: number; side: number; bunn: number; topp: number; R: number } {
+export function flater(p: GlassProfile, mL: number): { hV: number; side: number; bunn: number; topp: number; R: number } {
   const y0 = p.inner[0][1], h = heightAt(p.inner, mL), R = Math.max(...p.outer.map((q) => q[0]));
   let side = 0, rf = p.inner[0][0], yf = y0;
   for (const [r, y] of p.inner) {
@@ -117,7 +117,8 @@ export function varm(w: World, dt: number): void {
       if (o.state.filterpapir) { r.env.surface = 110; r.UA = h * 0.02; } // det våte papiret tørker fra hele flaten
       continue;
     }
-    const g = flater(p, o.mix.volume);
+    const V = o.mix.volume, sist = r.flater, g = sist && sist.p === p && Math.abs(sist.V - V) < 1e-3 * (1 + V) ? sist.g : flater(p, V);
+    if (g !== sist?.g) r.flater = { p, V, g };
     geo.set(o.id, g);
     const s = o.parent && w.spor(o), iBad = s && (s.id === 'bad' || s.id === 'oppsamling');
     const lokk = !!(o.state.lokk || o.state.tett || o.state.kork || w.barn(o.id, 'munn').length);

@@ -179,7 +179,8 @@ describe('riggen', () => {
   ])('finner %s', (_, f, m) => { expect(feilI(f).join('\n')).toMatch(m); });
 });
 
-interface Oppskrift { navn: string; oppsett: Action[]; handlinger: Action[]; slutt: Cond[] }
+/** `farer` er advarslene oppskriften skal gi, for eksempel klorgass i elektrolysen. Uten feltet skal den ikke gi noen. */
+interface Oppskrift { navn: string; oppsett: Action[]; handlinger: Action[]; slutt: Cond[]; farer?: RegExp[] }
 const guide = readFileSync(new URL('../docs/SKRIVE-FORSOK.md', import.meta.url), 'utf8');
 const OPPSKRIFTER = [...guide.matchAll(/```js oppskrift\n([\s\S]*?)```/g)].map((m) => new Function(`return (${m[1]})`)() as Oppskrift);
 
@@ -194,7 +195,9 @@ describe('oppskriftene i docs/SKRIVE-FORSOK.md', () => {
     for (const c of o.slutt) expect(w.test(c), `${condTekst(c)}: ${maltFor(w, c)}`).toBe(true);
     expect(plassfeil(w)).toEqual([]);
     expect(w.sol.reduce((s, x) => s + x.mL, 0)).toBeLessThan(0.3);
-    expect(farer).toEqual([]);
+    const ventet = o.farer ?? [];
+    expect(farer.filter((t) => !ventet.some((m) => m.test(t))), 'advarsler oppskriften ikke varsler om').toEqual([]);
+    expect(ventet.filter((m) => !farer.some((t) => m.test(t))).map(String), 'ventede advarsler som ikke kom').toEqual([]);
   }, 30_000);
 });
 

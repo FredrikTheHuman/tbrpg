@@ -6,11 +6,11 @@ Kart over benken og referat med tall: `node tools/kjemi/forsok.ts <id> [--plan]`
 
 ## Læreplan
 
-Gjeldende plan er **NAT01-05**. (NAT01-04, som `docs/FORSOK.md` og `docs/kilder.md` viser til, er merket «ikke lenger gyldig» hos Udir.) Ingen mål nevner Ohms lov eller kretser direkte. Forsøkene støtter disse, gjengitt i kortform:
+Gjeldende plan er **NAT01-05**, fra 1. august 2026. Ingen mål nevner Ohms lov eller kretser direkte. Forsøkene støtter disse, gjengitt i kortform:
 
-- **7. trinn:** utforske elektriske og magnetiske krefter, og samtale om hvordan vi utnytter elektrisk energi i dagliglivet; lage teknologiske systemer av deler som virker sammen
-- **10. trinn:** energibevaring og energikvalitet, og hvordan energi omdannes, transporteres og lagres; hypoteser, variabler og datainnsamling; bruke modeller; vurdere risiko
-- **Vg1 elektro og datateknologi:** sammenhengen mellom elektrisk energi, effekt og virkningsgrad
+- **7. trinn:** utforske elektriske og magnetiske krefter, og samtale om hvordan vi utnytter elektrisk energi i dagliglivet (KM13842); lage teknologiske systemer av deler som virker sammen (KM13838)
+- **10. trinn:** energibevaring og energikvalitet, og hvordan energi omdannes, transporteres og lagres (KM13864); hypoteser, variabler og datainnsamling (KM13854); bruke modeller; vurdere risiko (KM13857)
+- **Vg1 elektro og datateknologi:** elektrisk energi og effekt (KM13904); vekselstrøm og likestrøm, energilagring og virkningsgrad (KM13905)
 
 Serier med formelregning (S03–S05, S08, S10, S14) passer best fra 10. trinn og oppover. Resten kan brukes fra 7. trinn.
 

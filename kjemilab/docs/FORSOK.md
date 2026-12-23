@@ -1,6 +1,7 @@
 # Forsøk – fagkilde for håndboken
 
-70 forsøk: naturfag (N01–N25), Kjemi 1 (K01–K19), Kjemi 2 (E01–E20) og Utforsk (U01–U06). Dokumentet er råstoff for
+70 forsøk: naturfag (N01–N25), Kjemi 1 (K01–K19), Kjemi 2 (E01–E20) og Utforsk (U01–U06). De 15 strømforsøkene (S01–S15) står i
+`docs/FORSOK-STROM.md`, så håndboken har 85 til sammen. Dokumentet er råstoff for
 `src/handbook/` (typen `Forsok`), og «Sjekk»-linjene er råstoff for tester. Teksten er skrevet for dette prosjektet.
 Kildenøkler i hakeparentes er forklart i `docs/kilder.md`.
 
@@ -34,23 +35,27 @@ Feltene står alltid i denne rekkefølgen, med fet etikett:
 - **Bare i simulatoren** merker forsøk med kromat (krever godkjenning etter REACH), bly og koboltsalter (kreftfremkallende eller reproduksjonsskadelige).
   For bly og kobolt er merkingen vår egen vurdering, ikke et sitert forbud.
 - **Dråpe** = 0,05 mL. Romtemperatur = 20–25 °C.
+- **Fasit for framgangsmåten** er forsøket i `src/handbook/forsok/`. N-delen er oppdatert etter det 23. desember 2026.
 - HMS-tekstene er skrevet for et ekte laboratorium. De erstatter ikke sikkerhetsdatablad og lærerens risikovurdering.
 
 ## Kompetansemål (LK20)
 
 Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full tekst ligger på udir.no.
+Gjeldende planer er NAT01-05 (naturfag, fra 1. august 2026) og KJE01-02 (kjemi). Ordlyden i naturfagmålene under er den samme som i NAT01-04, men kodene er nye.
+Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 
 | Kode | Fag | Kortform |
 |---|---|---|
-| KM831 | naturfag 10. trinn | spørsmål, hypoteser, variabler og datainnsamling |
-| KM834 | naturfag 10. trinn | risikovurdering og sikkerhetstiltak |
-| KM838 | naturfag 10. trinn | kjemiske reaksjoner, massebevaring, forbrenning |
-| KM839 | naturfag 10. trinn | atommodeller og periodesystemet |
-| KM840 | naturfag 10. trinn | drivhuseffekt og klimaendringer |
-| KM841 | naturfag 10. trinn | energibevaring, omdanning og lagring av energi |
-| KM815 | naturfag Vg1 SF | kjemiske bindinger og stoffers egenskaper |
-| KM816 | naturfag Vg1 SF | organiske og uorganiske karbonforbindelser |
-| KM761 | naturfag Vg1 SF | næringsstoffer og kosthold |
+| KM13854 | naturfag 10. trinn | spørsmål, hypoteser, variabler og datainnsamling |
+| KM13857 | naturfag 10. trinn | risikovurdering og sikkerhetstiltak |
+| KM13861 | naturfag 10. trinn | kjemiske reaksjoner, massebevaring, forbrenning |
+| KM13862 | naturfag 10. trinn | atommodeller og periodesystemet |
+| KM13863 | naturfag 10. trinn | drivhuseffekt og klimaendringer |
+| KM13864 | naturfag 10. trinn | energibevaring, omdanning og lagring av energi |
+| KM13880 | naturfag Vg1 SF | kjemiske bindinger og stoffers egenskaper |
+| KM13881 | naturfag Vg1 SF | organiske og uorganiske karbonforbindelser |
+| KM13882 | naturfag Vg1 SF | elektromagnetisk og ioniserende stråling |
+| KM13888 | naturfag Vg1 SF | næringsstoffer og kosthold |
 | KM6238 | Kjemi 1 | planlegge og gjennomføre forsøk, usikkerhet og feilkilder |
 | KM6237 | Kjemi 1 | data, simuleringer og beregninger |
 | KM6231 | Kjemi 1 | kjemisk binding, struktur og egenskaper |
@@ -98,13 +103,13 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 | N16 | `papirkromatografi` | Papirkromatografi av konditorfarger | Separasjon | 40 min | 1 |
 | N17 | `salt-og-sand` | Skille salt og sand: filtrering og inndamping | Separasjon | 40 min | 1 |
 | N18 | `elefanttannkrem` | Elefanttannkrem | Reaksjonsfart og katalyse | 15 min | 1 |
-| N19 | `elektrolyse-vann` | Elektrolyse av vann | Elektrokjemi | 30 min | 2 |
-| N20 | `elektrolyse-kobberklorid` | Elektrolyse av kobber(II)klorid | Elektrokjemi | 25 min | 2 |
+| N19 | `elektrolyse-vann` | Elektrolyse av vann | Elektrokjemi | 45 min | 2 |
+| N20 | `elektrolyse-kobberklorid` | Elektrolyse av kobber(II)klorid | Elektrokjemi | 45 min | 2 |
 | N21 | `pavisning-stivelse-protein-fett` | Påvisning av stivelse, protein og fett | Næringsstoffer | 45 min | 1 |
 | N22 | `pavisning-glukose` | Påvisning av glukose med Fehlings væske | Næringsstoffer | 30 min | 1 |
 | N23 | `eksoterm-endoterm` | Eksoterme og endoterme prosesser | Energi | 40 min | 1 |
 | N24 | `reaksjonsfart-kalkstein` | Reaksjonsfart: kalkstein og saltsyre | Reaksjonsfart og katalyse | 45 min | 2 |
-| N25 | `havforsuring` | Hva skjer med vannet når det tar opp CO₂? | Miljø og klima | 25 min | 1 |
+| N25 | `havforsuring` | Hva skjer med vannet når det tar opp CO₂? | Miljø og klima | 40 min | 1 |
 | K01 | `lage-losning-malekolbe` | Lage en løsning med kjent konsentrasjon, og fortynne den | Konsentrasjon | 40 min | 1 |
 | K02 | `titrering-sterk-syre` | Titrering av saltsyre med natriumhydroksid | Syrer og baser | 60 min | 2 |
 | K03 | `eddiksyre-i-eddik` | Hvor mye eddiksyre er det i eddik? | Syrer og baser | 60 min | 2 |
@@ -154,7 +159,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 ## Naturfag
 
 ### N01 · `pavisning-hydrogen` · Påvisning av hydrogengass
-**Nivå** naturfag · **Tema** Gasser · **Mål** KM838, KM839, KM834 · **Tid** 15 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Gasser · **Mål** KM13861, KM13862, KM13857 · **Tid** 15 min · **Vanskegrad** 1
 **Hensikt.** Lage hydrogen av et uedelt metall og en syre, og påvise gassen med smellprøven.
 **Utstyr.** `reagensror` ×2; `reagensrorstativ`; `malesylinder` 10; `fyrstikk`; `pinsett`
 **Kjemikalier.**
@@ -174,7 +179,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [GASSTEST] (smellprøve), [EGEN]
 
 ### N02 · `pavisning-oksygen` · Påvisning av oksygengass
-**Nivå** naturfag · **Tema** Gasser · **Mål** KM838, KM834 · **Tid** 15 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Gasser · **Mål** KM13861, KM13857 · **Tid** 15 min · **Vanskegrad** 1
 **Hensikt.** Spalte hydrogenperoksid med brunstein som katalysator og påvise oksygen med glødende flis.
 **Utstyr.** `reagensror` ×1; `reagensrorstativ`; `malesylinder` 10; `spatel`; `treflis`; `lighter`
 **Kjemikalier.**
@@ -194,7 +199,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [NDLA-21991], [GASSTEST] (flisprøve)
 
 ### N03 · `pavisning-karbondioksid` · Påvisning av karbondioksid med kalkvann
-**Nivå** naturfag · **Tema** Gasser · **Mål** KM838, KM816 · **Tid** 20 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Gasser · **Mål** KM13861, KM13881 · **Tid** 20 min · **Vanskegrad** 1
 **Hensikt.** Lage CO₂ av natron og eddik og påvise gassen med kalkvann.
 **Utstyr.** `erlenmeyerkolbe` 250; `gummipropp`; `reagensror` ×2; `reagensrorstativ`; `malesylinder` 50; `vekt`; `urglass`; `treflis`; `lighter`
 **Kjemikalier.**
@@ -206,7 +211,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 1. Hell 5,0 mL kalkvann i rør 1 og 5,0 mL fortynnet kalkvann i rør 2. → Begge er klare og fargeløse.
 2. Ha 2,0 g natron i kolben, hell på 25 mL eddik og sett raskt i proppen med slange. → Kraftig skumming. Kolben blir tydelig kaldere (4–6 grader ned), for reaksjonen er endoterm.
 3. Led gassen ned i rør 1. → Kalkvannet blir melkehvitt i løpet av sekunder; bare 2,5 mL CO₂ trengs for å felle alt.
-4. Led gassen ned i rør 2 og fortsett i 1–2 min. → Først blakket, deretter blir løsningen **klar igjen**.
+4. Vent til det nesten har sluttet å bruse, og ta ut proppen før slangen flyttes. Slipp marmorbiter ned i eddiken som er igjen, og led den nye gassen ned i rør 2 i noen minutter. → Først blakket, deretter blir løsningen **klar igjen**.
 5. Fortsett også i rør 1. → Blir tynnere, men aldri helt klar: ved 1 atm CO₂ er fortsatt om lag halvparten av kalken uløst.
 6. Stikk en brennende flis ned i kolben. → Flammen slukner med det samme.
 **Ligninger.** `HCO₃⁻(aq) + CH₃COOH(aq) → CH₃COO⁻(aq) + H₂O(l) + CO₂(g)` ; `Ca²⁺(aq) + 2OH⁻(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)` ; `CaCO₃(s) + CO₂(aq) + H₂O(l) → Ca²⁺(aq) + 2HCO₃⁻(aq)`
@@ -218,7 +223,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [GASSTEST] (kalkvann), [BEREGNET-CaCO3] (oppklaring bare i fortynnet kalkvann)
 
 ### N04 · `magnesium-brenner` · Magnesium brenner
-**Nivå** naturfag · **Tema** Forbrenning · **Mål** KM838, KM839, KM834 · **Tid** 10 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Forbrenning · **Mål** KM13861, KM13862, KM13857 · **Tid** 10 min · **Vanskegrad** 1
 **Hensikt.** Se en syntese mellom metall og oksygen og kjenne igjen produktet.
 **Utstyr.** `bunsenbrenner`; `digeltang`; `inndampingsskal`; `urglass`; `lighter`; `drapeteller`
 **Kjemikalier.**
@@ -236,12 +241,12 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Spørsmål.** Hvorfor er asken tyngre? → Oksygenatomer fra lufta er bundet i MgO; massen er bevart når oksygenet regnes med. ;; Hva slags binding er det i MgO? → Ionebinding mellom Mg²⁺ og O²⁻.
 **Feilkilder.** Noe MgO forsvinner som røyk. En liten del blir gulgrått magnesiumnitrid.
 **Sjekk.** antennelse når flammeT ≥ 473 °C (tynt bånd) · m(s:MgO)+m(s:Mg3N2) ≈ 0,08 g · lysglimt hvitt.
-**Kilde.** [NDLA-45682]
+**Kilde.** [NDLA-45682], [ILLINOIS-UI] og [PURDUE-UI] (styrken på universalindikatoren)
 
 ### N05 · `jern-og-svovel` · Jern og svovel: fra blanding til forbindelse
-**Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM838, KM839, KM815 · **Tid** 25 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM13861, KM13862, KM13880 · **Tid** 25 min · **Vanskegrad** 2
 **Hensikt.** Vise forskjellen på en blanding og en kjemisk forbindelse.
-**Utstyr.** `morter`; `vekt`; `urglass`; `reagensror` ×2; `stativ`; `klemme`; `bunsenbrenner`; `lighter`; `magnet`; `spatel`
+**Utstyr.** `morter`; `vekt`; `urglass`; `reagensror` ×2; `stativ`; `klemme`; `bunsenbrenner`; `lighter`; `magnet`; `spatel`; glassull
 **Kjemikalier.**
 - `Fe` pulver 2,80 g
 - `S` pulver 1,60 g
@@ -249,7 +254,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Framgangsmåte → observasjon.**
 1. Vei 2,80 g jernpulver og 1,60 g svovel og rør dem forsiktig sammen. → Grågul blanding der begge stoffene synes.
 2. Før magneten, pakket i papir, over litt av blandingen. → Jernet trekkes ut; svovelet blir igjen.
-3. Fyll resten i et reagensrør og fest det litt skrått. Varm opp bunnen kraftig til det gløder. → Svovelet smelter (115 °C), blir brunt, og en rødglødende sone starter.
+3. Fyll resten i et reagensrør, legg en løs dott glassull i åpningen og fest det i stativet. Varm opp bunnen kraftig til det gløder. → Svovelet smelter (115 °C), blir brunt, og en rødglødende sone starter.
 4. Ta brenneren bort. → Gløden brer seg gjennom hele blandingen av seg selv.
 5. La røret bli kaldt og ta ut klumpen. Prøv magneten. → Svartgrått, sprøtt stoff som en svak magnet ikke trekker. En sterk magnet kan likevel få tak: naturlig jernsulfid har litt jernunderskudd og er svakt magnetisk, og noe jern kan være uforbrukt.
 6. Lærer: drypp saltsyre på et lite korn i avtrekk. → Lukt av råtne egg (H₂S).
@@ -262,7 +267,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [RSC-FES] og [MAINE-FES] (søkesammendrag: masseforhold 7 : 4, magnetprøven), [EGEN]
 
 ### N06 · `alkalimetaller-i-vann` · Litium, natrium og kalium i vann
-**Nivå** naturfag · **Tema** Periodesystemet · **Mål** KM838, KM839 · **Tid** 15 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Periodesystemet · **Mål** KM13861, KM13862 · **Tid** 15 min · **Vanskegrad** 2
 **Hensikt.** Sammenligne reaktiviteten nedover gruppe 1. Lærerdemonstrasjon.
 **Utstyr.** `glasskar` ×1; `pinsett`; `verneskjold`; `urglass`; `drapeteller`
 **Kjemikalier.**
@@ -285,7 +290,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [EGEN], smeltepunkter fra [CHEMICALS]
 
 ### N07 · `flammefarger` · Flammefarger
-**Nivå** naturfag · **Tema** Atommodellen · **Mål** KM839, KM815, KM6224 · **Tid** 20 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Atommodellen · **Mål** KM13862, KM13882, KM6224 · **Tid** 20 min · **Vanskegrad** 1
 **Hensikt.** Kjenne igjen metallioner på fargen de gir i en flamme.
 **Utstyr.** `bunsenbrenner`; `lighter`; `flammetrad`; `urglass` ×7; `begerglass` 50
 **Kjemikalier.**
@@ -311,7 +316,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [NDLA-38651] [UIO-FLAMME]
 
 ### N08 · `stearinlys-forbrenning` · Hva brenner i et stearinlys?
-**Nivå** naturfag · **Tema** Forbrenning · **Mål** KM838, KM831, KM816 · **Tid** 25 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Forbrenning · **Mål** KM13861, KM13854, KM13881 · **Tid** 25 min · **Vanskegrad** 1
 **Hensikt.** Påvise forbrenningsproduktene og vise at lyset bruker oksygen.
 **Utstyr.** `stearinlys`; `lighter`; `begerglass` 250, 600; `stoppeklokke`; `reagensror` ×1; `drapeteller`; `vekt`
 **Kjemikalier.**
@@ -320,22 +325,22 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 - `CuSO4` pulver 0,2 g (vannfritt, hvitt; påviser vann)
 **Framgangsmåte → observasjon.**
 1. Tenn lyset, vei det, la det brenne i 5 min og vei igjen. → Stearin smelter og suges opp i veken. Massen synker 0,3–0,6 g (typisk).
-2. Hold et kaldt, tørt 250 mL begerglass opp ned over flammen i 5 s. → Dugg på glasset.
+2. Hold et tørt 250 mL begerglass med romtemperatur opp ned over flammen i 5 s. → Dugg på glasset. (Et glass rett fra kjøleskapet dugger av seg selv.)
 3. Tørk av dugget med vannfritt kobbersulfat. → Det hvite pulveret blir blått: dugget er vann.
-4. Hold begerglasset opp ned over flammen i 15 s, snu det, hell i 10 mL kalkvann og svinge rundt. → Kalkvannet blir blakket: CO₂.
+4. Hold begerglasset opp ned over flammen i 15 s, snu det, hell i 10 mL kalkvann med en gang og sving rundt i 20 s. → Kalkvannet blir blakket: CO₂.
 5. Sett et 600 mL begerglass over lyset og ta tiden. Gjenta med 250 mL. → Flammen krymper og slukner etter ca. 10–20 s (600 mL), raskere i det lille glasset (typisk).
 **Ligninger.** `C₁₈H₃₆O₂(s) + 26O₂(g) → 18CO₂(g) + 18H₂O(g)` ; `CuSO₄(s) + 5H₂O(l) → CuSO₄·5H₂O(s)` ; `Ca²⁺(aq) + 2OH⁻(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)`
 **Regneeksempel.** 0,50 g stearin = 1,76 mmol krever 45,7 mmol O₂ = 1,12 L O₂, altså ca. **5,3 L luft**. I et 600 mL glass slukner lyset når O₂ har falt fra 21 % til ca. 16 %; da er bare 13 mg stearin brukt.
 **HMS.** Vernebriller ved kalkvann. Langt hår samles. **Avfall.** Vasken; stearin i restavfall.
 **Spørsmål.** Hva er det egentlig som brenner? → Stearindamp. Tenner du på røyken like etter at lyset er slukket, hopper flammen ned til veken. ;; Er alt oksygenet brukt opp når lyset slukner? → Nei, rundt 16 % er igjen.
 **Feilkilder.** Fuktig glass. CO₂ fra pusten blakker også kalkvann.
-**Sjekk.** flamme slukner ved p(O2) ≈ 0,16 bar · n(CO2):n(H2O) = 1 : 1 · s:CuSO4 → s:CuSO4_5H2O.
+**Sjekk.** flamme slukner ved p(O2) ≈ 0,16 bar · n(CO2):n(H2O) = 1 : 1 · s:CuSO4 → s:CuSO4_5H2O · kalkvann i glasset: s:CaCO3 > 2 mg.
 **Kilde.** [EGEN]
 
 ### N09 · `massebevaring` · Bevares massen?
-**Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM838, KM831 · **Tid** 30 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM13861, KM13854 · **Tid** 30 min · **Vanskegrad** 1
 **Hensikt.** Undersøke massen før og etter en reaksjon i åpent og lukket system.
-**Utstyr.** `vekt`; `erlenmeyerkolbe` 250; `gassproyte`; `gummipropp`; `begerglass` 100; `inndampingsskal`; `bunsenbrenner`; `lighter`; `malesylinder` 50
+**Utstyr.** `vekt`; `erlenmeyerkolbe` 250, 500; `gummipropp`; `urglass`; `begerglass` 100; `inndampingsskal`; `bunsenbrenner`; `lighter`; `malesylinder` 50
 **Kjemikalier.**
 - `NaHCO3` pulver 2,00 g (åpent forsøk) og 0,30 g (lukket forsøk)
 - `eddik` 7 %, 50 mL (åpent) og 25 mL (lukket)
@@ -343,20 +348,20 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Framgangsmåte → observasjon.**
 1. **Åpent:** Still kolben med 50 mL eddik og et urglass med 2,00 g natron på vekta og noter totalmassen. Hell natron i kolben. → Bruser kraftig, og vekta viser stadig mindre.
 2. Les av når brusingen er slutt. → Massen har minket med **0,95–1,05 g**.
-3. **Lukket:** 25 mL eddik i kolbe, gassprøyte i proppen, 0,30 g natron slippes ned. Vei hele oppsettet før og etter. → Stempelet går ut ca. 65–85 mL; massen er uendret.
+3. **Lukket:** 25 mL eddik i kolben på 500 mL, tett propp. Vei, løft proppen, hell i 0,30 g natron og sett proppen på igjen straks. → Bruser i den lukkede kolben. Massen har økt med de 0,30 g natron og ikke noe mer.
 4. **Stålull:** Vei 2,00 g lett oppluftet stålull i skåla. Varm den opp med brenneren til den gløder gjennom, og vei når den er kald. → Gnister og glød, blåsvart produkt. Massen har **økt** med 0,2–0,6 g (typisk).
 **Ligninger.** `HCO₃⁻(aq) + CH₃COOH(aq) → CH₃COO⁻(aq) + H₂O(l) + CO₂(g)` ; `3Fe(s) + 2O₂(g) → Fe₃O₄(s)`
 **Regneeksempel.** 2,00 g NaHCO₃ gir 23,8 mmol CO₂ = 1,05 g. Ca. 1,7 mmol (0,07 g) blir løst i de 50 mL væske, så vekta viser ca. **0,97 g** tap. Full omsetning av 2,00 g Fe til Fe₃O₄ ville gitt 2,76 g.
-**HMS.** Vernebriller. Gnister fra stålull: brannsikkert underlag. **Avfall.** Vasken; stålull i restavfall.
+**HMS.** Vernebriller. 0,30 g natron gir ca. 0,09 L CO₂, altså 0,2 bar overtrykk i 500 mL (0,4 bar i 250 mL). Aldri mer natron med proppen på, og ikke ansiktet over den. Gnister fra stålull: brannsikkert underlag. **Avfall.** Vasken; stålull i restavfall.
 **Spørsmål.** Er massebevaringsloven brutt i det åpne forsøket? → Nei, gassen forlater vekta. ;; Hvorfor øker massen av stålull? → Oksygen fra lufta bindes til jernet.
-**Feilkilder.** Sprut fra skummet. Oppdrift: gassen i sprøyta fortrenger luft (85 mL ≈ 0,1 g), så et oppsett som utvider seg veier litt for lite.
+**Feilkilder.** Sprut fra skummet. Litt gass slipper ut før proppen er på. Med gassprøyte eller ballong i stedet for propp fortrenger gassen luft (85 mL ≈ 0,1 g), så oppsettet veier litt for lite.
 **Sjekk.** åpent: Δm = −0,97 ± 0,08 g · lukket: total masse i Mixture + gass uendret innen 0,1 % · stålull: Δm > 0.
 **Kilde.** [UDIR-NAT] (målet), [EGEN]
 
 ### N10 · `rodkal-indikator` · Rødkål som syre–base-indikator
-**Nivå** naturfag · **Tema** Syrer og baser · **Mål** KM838, KM815 · **Tid** 30 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Syrer og baser · **Mål** KM13861, KM6228 · **Tid** 30 min · **Vanskegrad** 1
 **Hensikt.** Lage en fargeskala med rødkålsaft og bruke den på stoffer hjemmefra.
-**Utstyr.** `begerglass` 250; `varmeplate`; `reagensrorstativ`; `reagensror` ×6; `malesylinder` 10; `drapeteller`; `phpapir`; `trakt`
+**Utstyr.** `begerglass` 250; `varmeplate`; `reagensrorstativ`; `reagensror` ×6; `malesylinder` 10; `drapeteller`; `phpapir`; `trakt`; `erlenmeyerkolbe` 250; `begerglass` 50
 **Kjemikalier.**
 - `rodkalsaft` 2 mL per rør
 - `HCl` 0,10 M, 5 mL (rør 1, pH 1)
@@ -367,7 +372,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 - `NaOH` 0,10 M, 5 mL (rør 6, pH 13)
 - `lakmus` og `universalindikator` til sammenligning
 **Framgangsmåte → observasjon.**
-1. Kok 100 g finhakket rødkål i 200 mL vann i 5–10 min og sil av saften. → Dyp fiolett saft.
+1. Hell 100 mL nykokt vann over 50 g finhakket rødkål, småkok i 3–10 min og sil av saften. → Dyp fiolett saft.
 2. Hell 5 mL av hver løsning i rør 1–6. → Alle er fargeløse.
 3. Tilsett 2 mL rødkålsaft i hvert rør og bland. → 1: rød · 2: rosarød · 3: blåfiolett · 4: blå til blågrønn · 5: grønn til gulgrønn · 6: gulgrønn, blir gul etter noen minutter.
 4. Mål pH med pH-papir og skriv verdien under hvert rør. → Fargeskala fra pH 1 til 13.
@@ -381,7 +386,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [DK-RODKAL] (fargeskala), [EGEN]
 
 ### N11 · `noytralisasjon-koksalt` · Nøytralisasjon: fra syre og base til koksalt
-**Nivå** naturfag · **Tema** Syrer og baser · **Mål** KM838, KM815 · **Tid** 40 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Syrer og baser · **Mål** KM13861, KM13880, KM6228 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Nøytralisere saltsyre med natronlut og isolere saltet.
 **Utstyr.** `begerglass` 100; `malesylinder` 10; `drapeteller`; `glasstav`; `temperatursensor`; `inndampingsskal`; `trefot`; `bunsenbrenner`; `lighter`; `vekt`
 **Kjemikalier.**
@@ -391,7 +396,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Framgangsmåte → observasjon.**
 1. Mål 10,0 mL 1,0 M HCl i begeret og tilsett 3 dråper BTB. Les av temperaturen. → Gul løsning, ca. 20 °C.
 2. Tilsett NaOH: først 9 mL under røring, så dråpevis. → Blå skyer som forsvinner; temperaturen stiger ca. 6 grader.
-3. Stopp når fargen er grønn. Blir den blå, tilsett en dråpe syre. → Grønn løsning, pH ca. 7, etter ca. 10,0 mL.
+3. Ta de siste dråpene med lut som er tynnet ut 1 : 200, og stopp når fargen er grønn. Én dråpe 1,0 M lut er nok til å hoppe over grønt. Blir den blå, tilsett en dråpe syre. → Grønn løsning, pH ca. 7, etter ca. 10,0 mL.
 4. Vei den tomme skåla, hell over løsningen og damp inn forsiktig. → Koker og blir tykkere. Mot slutten spretter hvite krystaller.
 5. La skåla avkjøles og vei. → Hvitt salt, ca. 0,58 g (lett farget av BTB).
 **Ligninger.** `H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)` ; `Na⁺(aq) + Cl⁻(aq) → NaCl(s)`
@@ -403,7 +408,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [EGEN], [BEREGNET-TERMO]
 
 ### N12 · `fellingsreaksjoner` · Fellingsreaksjoner
-**Nivå** naturfag · **Tema** Salter · **Mål** KM838, KM815, KM6227 · **Tid** 30 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Salter · **Mål** KM13861, KM13880, KM6227 · **Tid** 30 min · **Vanskegrad** 2
 **Hensikt.** Finne ut hvilke ionepar som gir tungtløselige salter, og skrive fellingsligninger.
 **Utstyr.** `reagensrorstativ`; `reagensror` ×6; `drapeteller`
 **Kjemikalier.** (alle 0,10 M, 2,0 mL av hver)
@@ -430,11 +435,11 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [UIO-TREKKPAPIR] (flere av fellingene), [EGEN]
 
 ### N13 · `spenningsrekka` · Spenningsrekka
-**Nivå** naturfag · **Tema** Redoks · **Mål** KM838, KM839, KM6235, KM6214 · **Tid** 40 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Redoks · **Mål** KM13861, KM13862, KM6235, KM6214 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Rangere Mg, Zn, Fe, Cu og Ag etter hvor lett de avgir elektroner.
 **Utstyr.** `reagensrorstativ` ×2; `reagensror` ×12; `malesylinder` 10; `pinsett`; `stoppeklokke`
 **Kjemikalier.** (5 mL løsning og én metallbit per rør)
-- `Mg` bånd, `Zn` strimmel, `Fe` spiker, `Cu` strimmel, ca. 0,2 g av hver bit
+- `Mg` bånd 0,05 g (5 cm); `Zn` strimmel, `Fe` spiker og `Cu` strimmel, ca. 0,2 g av hver bit
 - `HCl` 2,0 M
 - `CuSO4_5H2O` 0,10 M
 - `FeSO4_7H2O` 0,10 M
@@ -449,14 +454,14 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 6. Ranger metallene. → Mg > Zn > Fe > (H) > Cu > Ag.
 **Ligninger.** `Zn(s) + 2H⁺(aq) → Zn²⁺(aq) + H₂(g)` ; `Fe(s) + Cu²⁺(aq) → Fe²⁺(aq) + Cu(s)` ; `Mg(s) + Zn²⁺(aq) → Mg²⁺(aq) + Zn(s)` ; `Cu(s) + 2Ag⁺(aq) → Cu²⁺(aq) + 2Ag(s)`
 **Regneeksempel.** E°: Mg −2,37 V, Zn −0,76 V, Fe −0,45 V, H 0, Cu +0,34 V, Ag +0,80 V. For Cu + 2Ag⁺: E° = 0,80 − 0,34 = **+0,46 V** > 0, altså spontan. For Cu + Zn²⁺: −0,76 − 0,34 = −1,10 V, skjer ikke. 5 mL 0,10 M Ag⁺ = 0,50 mmol gir 54 mg sølv og løser 16 mg kobber.
-**HMS.** Vernebriller. Ingen flamme nær rørene med syre. **Avfall.** Cu-, Zn- og Ag-løsninger i beholder for tungmetallioner; metaller skylles og brukes om igjen.
+**HMS.** Vernebriller. Ingen flamme nær rørene med syre. **Avfall.** Cu-, Zn- og Ag-løsninger i beholder for tungmetallioner, også saltsyra fra røret med sink; de tre andre syrerørene i vasken; metaller skylles og brukes om igjen.
 **Spørsmål.** Hvorfor er aluminium tregere enn forventet? → Tett oksidlag beskytter det (E° = −1,66 V). ;; Hvorfor kan du ikke lagre kobbersulfat i en jernbøtte? → Jern løses og kobber felles ut.
 **Feilkilder.** Oksidbelegg: puss metallene med sandpapir. Gammel FeSO₄ inneholder Fe³⁺ (gulbrun).
 **Sjekk.** belegg s:Cu på Zn/Fe/Mg · s:Ag på Cu og aq:Cu+2 > 0 · Cu i HCl: ingen H₂ · rekkefølge i gassfart Mg ≫ Zn > Fe.
 **Kilde.** [NDLA-13962] (rekkefølgen), E° fra [REDOX-TS]
 
 ### N14 · `blastein-krystallvann` · Blåstein mister krystallvannet
-**Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM838, KM831, KM6235 · **Tid** 40 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Kjemiske reaksjoner · **Mål** KM13861, KM13854, KM6235 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Drive ut krystallvannet, finne hvor mye det veier og vise at reaksjonen er reversibel.
 **Utstyr.** `vekt`; `digel`; `digeltang`; `trefot`; `bunsenbrenner`; `lighter`; `glasstav`; `spatel`; `drapeteller`; `temperatursensor`
 **Kjemikalier.**
@@ -477,17 +482,18 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [EGEN], [BEREGNET-TERMO]
 
 ### N15 · `destillasjon-rodvin` · Destillasjon av rødvin
-**Nivå** naturfag · **Tema** Separasjon · **Mål** KM831, KM815 · **Tid** 60 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Separasjon · **Mål** KM13854, KM13880 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Skille etanol fra vann og fargestoff ved å utnytte forskjell i kokepunkt.
-**Utstyr.** `rundkolbe` 250; `destillasjonsbro`; `liebigkjoler`; `termometer`; `stativ` ×2; `klemme` ×2; `varmeplate`; `malesylinder` 25 ×2; `inndampingsskal`; `lighter`
+**Utstyr.** `rundkolbe` 250; `destillasjonsbro`; `liebigkjoler`; `termometer`; `varmeplate`; `begerglass` 600 (oljebad), 250; `malesylinder` 25 ×2; `inndampingsskal` ×2; `lighter`
 **Kjemikalier.**
 - `rodvin` 12 volum-%, 100 mL
 - kokesteiner (`SiO2` biter) 3 stk
+- `solsikkeolje` 300 mL til oljebad, 60 °C fra start
 **Framgangsmåte → observasjon.**
 1. Hell 100 mL rødvin og tre kokesteiner i rundkolben. Sett sammen apparatet og slå på kjølevannet nederst i kjøleren. → Mørkerød væske.
-2. Varm til koking. → Koker ved ca. **91–92 °C**, ikke ved 78 °C. Damptemperaturen øverst stiger til ca. 80–85 °C.
+2. Varm til koking. → Koker ved ca. **91–92 °C**, ikke ved 78 °C. Damptemperaturen øverst stiger brått til 80–85 °C når dampen når fram, og videre til 86–90 °C etter 20 mL.
 3. Samle de første 10 mL i målesylinder 1 og de neste 10 mL i målesylinder 2. → Klare, fargeløse dråper. Kokepunktet i kolben kryper oppover (94 °C etter 10 mL, 97 °C etter 20 mL).
-4. Stopp når damptemperaturen er ca. 98 °C. → Vinen i kolben er fortsatt rød.
+4. Stopp etter 20 mL. → Vinen i kolben er fortsatt rød.
 5. Hell 2 mL fra hver sylinder i en skål og tenn på. → Fraksjon 1 brenner med blå, nesten usynlig flamme. Fraksjon 2 brenner dårligere eller ikke i det hele tatt.
 **Ligninger.** `C₂H₅OH(l) → C₂H₅OH(g)` ; `C₂H₅OH(g) + 3O₂(g) → 2CO₂(g) + 3H₂O(g)`
 **Regneeksempel.** 100 mL vin med 12 volum-% inneholder 12,0 mL = 9,5 g etanol (0,206 mol). Beregnet enkel destillasjon: de første 10 mL holder ca. **54 volum-%**; etter 20 mL er 78 % av etanolen over, med samlet styrke ca. 47 volum-%.
@@ -498,7 +504,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [DK-DEST] (oppsett og brennprøve), [DE-DEST] (ca. 45 % for at det skal brenne), [BEREGNET-VLE]
 
 ### N16 · `papirkromatografi` · Papirkromatografi av konditorfarger
-**Nivå** naturfag · **Tema** Separasjon · **Mål** KM831, KM815, KM6218 · **Tid** 40 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Separasjon · **Mål** KM13854, KM13880, KM6218 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Skille fargestoffene i en grønn konditorfarge og beregne Rf-verdier.
 **Utstyr.** `begerglass` 400; `kromatografipapir`; `drapeteller`; `glasstav`; `stoppeklokke`; `urglass`
 **Kjemikalier.**
@@ -508,12 +514,12 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 - grønn blanding: `tartrazin` + `briljantblatt` 1 : 1, 1 liten flekk
 - `NaCl` 1 % løsning (0,17 M), 30 mL (løpemiddel)
 **Framgangsmåte → observasjon.**
-1. Tegn startlinja med **blyant** 2 cm fra kanten og sett fire flekker på maks 3 mm. La dem tørke. → Rød, gul, blå og grønn prikk.
-2. Hell løpemiddel i begeret til 1 cm dybde. Heng papiret slik at flekkene er over væskenivået, og dekk til. → Væsken stiger, først raskt, så saktere.
-3. Ta papiret ut når fronten er ca. 10 cm over startlinja (10–20 min). Merk fronten straks. → Den grønne flekken er delt i en gul og en blå.
+1. Tegn startlinja med **blyant** 1,5 cm fra kanten og sett fire flekker på maks 3 mm. La dem tørke. → Rød, gul, blå og grønn prikk.
+2. Hell løpemiddel i begeret til knapt 1 cm dybde. Heng papiret slik at flekkene er over væskenivået, og dekk til. → Væsken stiger, først raskt, så saktere.
+3. Ta papiret ut når fronten er ca. 7,5 cm over startlinja (7–18 min). Merk fronten straks. → Den grønne flekken er delt i en gul og en blå.
 4. Mål avstandene og regn ut Rf. → Fargestoffene har ulik Rf. Blå (E133) følger nesten fronten; gul og rød henger etter (rekkefølgen mellom dem avhenger av papir og saltinnhold).
 **Ligninger.** ingen (fordeling mellom stasjonær fase, vann bundet til cellulose, og mobil fase)
-**Regneeksempel.** *Tallene er valgt for eksemplets skyld, ikke målt.* Fronten har gått 10,0 cm og den blå flekken 9,4 cm: Rf = 9,4/10,0 = **0,94**. Gul 7,0 cm gir 0,70 og rød 4,5 cm gir 0,45. Vi fant ingen etterprøvd Rf-tabell for disse fargestoffene i saltvann.
+**Regneeksempel.** *Tallene er valgt for eksemplets skyld, ikke målt.* Fronten har gått 7,5 cm og den blå flekken 7,1 cm: Rf = 7,1/7,5 = **0,95**. Gul 5,3 cm gir 0,71 og rød 3,4 cm gir 0,45. Vi fant ingen etterprøvd Rf-tabell for disse fargestoffene i saltvann.
 **HMS.** Ingen særskilt fare. **Avfall.** Restavfall og vask.
 **Spørsmål.** Hvorfor blyant og ikke penn? → Blekket ville blitt med løpemidlet; grafitt er uløselig. ;; Hva forteller to flekker fra den grønne prikken? → At den er en blanding av minst to stoffer.
 **Feilkilder.** For store flekker, flekkene ned i væsken, papiret berører glasset.
@@ -521,21 +527,21 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [URI-KROM] (metode, saltvann som løpemiddel), [EGEN]
 
 ### N17 · `salt-og-sand` · Skille salt og sand: filtrering og inndamping
-**Nivå** naturfag · **Tema** Separasjon · **Mål** KM831, KM815 · **Tid** 40 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Separasjon · **Mål** KM13854, KM13880 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Bruke forskjell i løselighet til å skille en blanding og få igjen begge stoffene.
 **Utstyr.** `begerglass` 100 ×2; `glasstav`; `trakt`; `stativ`; `stativring`; `inndampingsskal`; `trefot`; `bunsenbrenner`; `lighter`; `vekt`; `malesylinder` 50; `sproyteflaske`
 **Kjemikalier.**
 - `NaCl` pulver 5,0 g
 - `SiO2` pulver (sand) 5,0 g
-- `H2O` 40 mL + 10 mL skyllevann
+- `H2O` 30 mL + 10 mL skyllevann
 **Framgangsmåte → observasjon.**
 1. Bland salt og sand. → Grålig blanding.
-2. Tilsett 40 mL vann og rør i 2 min. → Saltet løses; sanden synker. Temperaturen faller ca. 1–2 grader.
+2. Tilsett 30 mL vann og rør i 2 min. → Saltet løses; sanden synker. Temperaturen faller 2–3 grader.
 3. Filtrer, og skyll sanden med 10 mL vann. → Klart, fargeløst filtrat. Sanden ligger igjen i filteret.
 4. Damp inn filtratet i skåla. Skru ned varmen når det begynner å sprute. → Hvite saltkrystaller.
 5. Tørk begge deler og vei. → Ca. 5 g av hver.
 **Ligninger.** `NaCl(s) → Na⁺(aq) + Cl⁻(aq)` ; `Na⁺(aq) + Cl⁻(aq) → NaCl(s)`
-**Regneeksempel.** Løseligheten av NaCl er 36 g per 100 g vann ved 20 °C. 5,0 g krever minst 5,0/0,36 = **14 g vann**. Å fordampe 50 g vann fra 20 °C krever 50 · (4,18 · 80 + 2257) J ≈ 130 kJ.
+**Regneeksempel.** Løseligheten av NaCl er 36 g per 100 g vann ved 20 °C. 5,0 g krever minst 5,0/0,36 = **14 g vann**. Å fordampe 40 g vann fra 20 °C krever 40 · (4,18 · 80 + 2257) J ≈ 104 kJ.
 **HMS.** Vernebriller under inndamping. **Avfall.** Restavfall og vask.
 **Spørsmål.** Hva er residuet og hva er filtratet? → Sanden er residu, saltvannet er filtrat. ;; Kunne du skilt salt og sukker slik? → Nei, begge løses i vann.
 **Feilkilder.** Hull i filteret. Salt igjen i sanden hvis den ikke skylles. Sprut.
@@ -543,8 +549,8 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [EGEN]
 
 ### N18 · `elefanttannkrem` · Elefanttannkrem
-**Nivå** naturfag · **Tema** Reaksjonsfart og katalyse · **Mål** KM838, KM834, KM6230 · **Tid** 15 min · **Vanskegrad** 1
-**Hensikt.** Vise hvor raskt hydrogenperoksid spaltes med katalysator.
+**Nivå** naturfag · **Tema** Reaksjonsfart og katalyse · **Mål** KM13861, KM13857, KM6230, KM6216 · **Tid** 15 min · **Vanskegrad** 1
+**Hensikt.** Vise hvor raskt hydrogenperoksid spaltes med katalysator. Lærerdemonstrasjon.
 **Utstyr.** `malesylinder` 250; `glasskar`; `begerglass` 50; `malesylinder` 25; `vekt`; `verneskjold`; `glasstav`
 **Kjemikalier.**
 - `H2O2` 20 % (6,3 M), 20 mL
@@ -553,7 +559,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 - `briljantblatt` (konditorfarge), 5 dråper (valgfritt)
 **Framgangsmåte → observasjon.**
 1. Sett 250 mL-sylinderen i karet. Hell i 20 mL 20 % H₂O₂ og 10 mL oppvaskmiddel, og bland rolig. → Klar, seig væske.
-2. Løs 15 g kaliumjodid i 10 mL vann. → Glasset blir kaldt (oppløsningen er endoterm).
+2. Løs 15 g kaliumjodid i 10 mL vann på 50 °C. → Glasset blir kaldt (oppløsningen er endoterm). Med kaldt vann havner løsningen under 0 °C, og reaksjonen starter tregt.
 3. Hell jodidløsningen raskt i sylinderen og trekk hånda bort. → En tykk skumsøyle skyter opp i løpet av 10–20 s og renner over. Det damper av skummet, som er gulbrunt av jod.
 4. Før en glødende flis inn i skummet. → Den blusser opp.
 **Ligninger.** `H₂O₂(aq) + I⁻(aq) → H₂O(l) + IO⁻(aq)` ; `H₂O₂(aq) + IO⁻(aq) → H₂O(l) + I⁻(aq) + O₂(g)` ; `2H₂O₂(aq) → 2H₂O(l) + O₂(g)`
@@ -565,21 +571,21 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [NDLA-17272] [KIN-H2O2]
 
 ### N19 · `elektrolyse-vann` · Elektrolyse av vann
-**Nivå** naturfag · **Tema** Elektrokjemi · **Mål** KM838, KM841, KM6214 · **Tid** 30 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Elektrokjemi · **Mål** KM13861, KM13864, KM6214 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Spalte vann til hydrogen og oksygen og bestemme volumforholdet.
 **Utstyr.** `hoffmannapparat`; `stromforsyning`; `multimeter`; `stoppeklokke`; `reagensror` ×2; `fyrstikk`; `treflis`; `lighter`
 **Kjemikalier.**
-- `Na2SO4` 0,50 M, 200 mL
+- `Na2SO4` 0,50 M, 150 mL
 - `bromtymolblatt` 2 mL (juster til grønn, pH 7)
 **Framgangsmåte → observasjon.**
 1. Fyll apparatet med grønn løsning til begge rør er fulle, uten bobler. → Grønn i hele apparatet.
-2. Koble til 12 V likestrøm og juster til 0,20 A. Start klokka. → Bobler ved begge elektrodene, mest ved minuspolen.
+2. Koble til 12 V likestrøm og still strømgrensa på 0,067 A. Start klokka. → Bobler ved begge elektrodene, mest ved minuspolen.
 3. Følg fargene. → Rundt minuspolen (katoden) blir løsningen **blå**, rundt plusspolen (anoden) **gul**.
-4. Slå av etter 10 min og les av volumene. → Ca. 15 mL gass ved minus og 7–8 mL ved pluss.
+4. Slå av etter 30 min og les av volumene. → Ca. 15 mL gass ved minus og 7–8 mL ved pluss.
 5. Tapp gassene og test: flamme på den største, glødende flis på den minste. → Smell (H₂). Flisa blusser opp (O₂).
 6. Tapp alt ut i et beger og rør. → Løsningen blir grønn igjen.
 **Ligninger.** `2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)` ; `2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻` ; `2H₂O(l) → 2H₂(g) + O₂(g)`
-**Regneeksempel.** Q = I·t = 0,20 A · 600 s = 120 C. n(e⁻) = 120/96 485 = 1,24 mmol. n(H₂) = 0,62 mmol = **15,2 mL**; n(O₂) = 0,31 mmol = **7,6 mL** (25 °C).
+**Regneeksempel.** Q = I·t = 0,067 A · 1800 s = 120 C. n(e⁻) = 120/96 485 = 1,24 mmol. n(H₂) = 0,62 mmol = **15,2 mL**; n(O₂) = 0,31 mmol = **7,6 mL** (25 °C).
 **HMS.** Vernebriller. Bland ikke gassene: det er knallgass. **Avfall.** Vasken.
 **Spørsmål.** Hvorfor må vi ha natriumsulfat i vannet? → For å lede strøm; rent vann har for få ioner. Verken Na⁺ eller SO₄²⁻ reagerer. ;; Hvorfor blir løsningen grønn når alt blandes? → Det dannes like mye H⁺ som OH⁻.
 **Feilkilder.** Oksygen er litt løselig i vann og angriper karbonelektroder, så volumet blir ofte mindre enn halvparten.
@@ -587,19 +593,19 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [NATURFAG-895072] (Na₂SO₄ som elektrolytt, indikatorfarger ved polene) [NDLA-17261]
 
 ### N20 · `elektrolyse-kobberklorid` · Elektrolyse av kobber(II)klorid
-**Nivå** naturfag · **Tema** Elektrokjemi · **Mål** KM838, KM841, KM6214 · **Tid** 25 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Elektrokjemi · **Mål** KM13861, KM13864, KM6214 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Spalte et salt i grunnstoffene det er laget av.
 **Utstyr.** `begerglass` 250; `elektrode` ×2 (C); `stromforsyning`; `multimeter`; `stoppeklokke`; `lakmuspapir`; `vekt`
 **Kjemikalier.**
 - `CuCl2_2H2O` 0,50 M, 100 mL (8,52 g til 100 mL)
 **Framgangsmåte → observasjon.**
 1. Hell 100 mL løsning i begeret. Sett i to karbonstaver som ikke berører hverandre. → Blågrønn løsning.
-2. Vei katodestaven tørr, koble til 3–4 V likestrøm og juster til 0,50 A. → Rødbrunt belegg på minuspolen med det samme. Bobler på plusspolen.
+2. Vei katodestaven tørr, koble til 3–4 V likestrøm og juster til 0,25 A. → Rødbrunt belegg på minuspolen med det samme. Bobler på plusspolen.
 3. Lukt forsiktig ved å vifte, og hold fuktig lakmuspapir over plusspolen. → Svømmehall-lukt. Papiret blir først rødt og **blekes** så hvitt.
-4. Slå av etter 10 min. Skyll, tørk og vei katoden. → Kobberfarget lag, ca. 0,10 g.
-5. Bytt polene og slå på. → Kobberet forsvinner fra den ene staven og legger seg på den andre.
+4. Slå av etter 20 min. Skyll, tørk og vei katoden. → Kobberfarget lag, ca. 0,10 g.
+5. Bytt polene og slå på i 5 min. → Kobberet forsvinner fra den ene staven og legger seg på den andre. I så mye klorid går det meste ut som kobber(I), CuCl₂⁻, og da løses det opptil dobbelt så mye kobber per coulomb.
 **Ligninger.** `Cu²⁺(aq) + 2e⁻ → Cu(s)` ; `2Cl⁻(aq) → Cl₂(g) + 2e⁻` ; `Cu²⁺(aq) + 2Cl⁻(aq) → Cu(s) + Cl₂(g)`
-**Regneeksempel.** Q = 0,50 A · 600 s = 300 C; n(e⁻) = 3,11 mmol; n(Cu) = 1,55 mmol; m(Cu) = 1,55 · 63,55 = **0,099 g**. n(Cl₂) = 1,55 mmol = 38 mL, men en del løses i vannet.
+**Regneeksempel.** Q = 0,25 A · 1200 s = 300 C; n(e⁻) = 3,11 mmol; n(Cu) = 1,55 mmol; m(Cu) = 1,55 · 63,55 = **0,099 g**. n(Cl₂) = 1,55 mmol = 38 mL, men en del løses i vannet.
 **HMS.** Avtrekk eller god lufting: klorgass er giftig. Ikke kjør lenger enn nødvendig. Vernebriller. **Avfall.** Beholder for tungmetallioner.
 **Spørsmål.** Hvilken elektrode er katode? → Minuspolen; der skjer reduksjonen. ;; Hvorfor dannes ikke oksygen ved anoden? → Kloridkonsentrasjonen er høy og oksygenutvikling har stort overpotensial.
 **Feilkilder.** Løst kobber faller av. For høy strøm gir svart, løst belegg.
@@ -607,7 +613,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [NDLA-45705] (CuCl₂-elektrolyse, 3 V), [EGEN]
 
 ### N21 · `pavisning-stivelse-protein-fett` · Påvisning av stivelse, protein og fett
-**Nivå** naturfag · **Tema** Næringsstoffer · **Mål** KM761, KM6217 · **Tid** 45 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Næringsstoffer · **Mål** KM13888, KM6217 · **Tid** 45 min · **Vanskegrad** 1
 **Hensikt.** Lære tre fargeprøver og bruke dem på matvarer.
 **Utstyr.** `reagensrorstativ`; `reagensror` ×6; `malesylinder` 10; `drapeteller`; `varmeplate`; `begerglass` 250; `phpapir` (eller filterpapir)
 **Kjemikalier.**
@@ -621,7 +627,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 - `H2O` til blindprøver
 **Framgangsmåte → observasjon.**
 1. **Stivelse:** 5 mL stivelsesløsning i rør 1, 5 mL vann i rør 2. Tre dråper jodløsning i begge. → Rør 1: dyp blåsvart. Rør 2: svakt gulbrun.
-2. Varm rør 1 i vannbad til ca. 80 °C og avkjøl. → Fargen forsvinner når det er varmt og kommer igjen når det blir kaldt.
+2. Varm rør 1 i vannbad til ca. 80 °C, og avkjøl i et glass med kaldt vann. → Fargen forsvinner når det er varmt og kommer igjen når det blir kaldt.
 3. **Protein (biuret):** 5 mL eggehviteløsning i rør 3, 5 mL vann i rør 4. Tilsett 5 mL NaOH, så 3 dråper CuSO₄ i begge. → Rør 3: **fiolett**. Rør 4: lyseblått med litt bunnfall.
 4. **Fett, papirprøve:** gni en dråpe olje og en dråpe vann på papir og la tørke. → Vannflekken blir borte; fettflekken er fortsatt gjennomskinnelig.
 5. **Fett, emulsjonsprøve:** 3 dråper olje + 3 mL etanol, rist, hell i 3 mL vann. → Melkehvit emulsjon.
@@ -635,9 +641,9 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [NDLA-13799] [NDLA-40711]
 
 ### N22 · `pavisning-glukose` · Påvisning av glukose med Fehlings væske
-**Nivå** naturfag · **Tema** Næringsstoffer · **Mål** KM761, KM816, KM6214 · **Tid** 30 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Næringsstoffer · **Mål** KM13888, KM13881, KM6214 · **Tid** 30 min · **Vanskegrad** 1
 **Hensikt.** Skille reduserende sukkerarter fra vanlig sukker.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×4; `malesylinder` 10; `begerglass` 400; `varmeplate`; `temperatursensor`; `stoppeklokke`
+**Utstyr.** `reagensrorstativ`; `reagensror` ×4; `malesylinder` 10; `begerglass` 250, 50; `varmeplate`; `temperatursensor`; `stoppeklokke`
 **Kjemikalier.**
 - Fehling A: `CuSO4_5H2O` 0,28 M (69,3 g/L), 1,0 mL per rør
 - Fehling B: `KNatartrat_4H2O` 1,2 M (346 g/L) og `NaOH` 3,0 M (120 g/L), 1,0 mL per rør
@@ -648,7 +654,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Framgangsmåte → observasjon.**
 1. Bland like deler Fehling A og B rett før bruk. → Klar, dyp blå løsning, uten bunnfall.
 2. Hell 2,0 mL av hver prøve i rør 1–4 og tilsett 2,0 mL Fehlings væske. → Alle er blå.
-3. Sett rørene i vannbad på 80–90 °C. → Rør 1 og 2: grønt → gult → **mursteinsrødt** bunnfall på 1–3 min. Rør 3 og 4: fortsatt blå.
+3. Sett rørene i vannbad på 80–90 °C i 6 min. Fyll badet fra vannkokeren. → Rør 1 og 2: grønt → gult → **mursteinsrødt** bunnfall på 1–3 min. Rør 3 og 4: fortsatt blå.
 4. La stå til bunnfallet synker. → Fargeløs til gulaktig væske over rødt Cu₂O, hvis sukkeret er i overskudd.
 **Ligninger.** `C₆H₁₂O₆(aq) + 2Cu²⁺(aq) + 5OH⁻(aq) → C₆H₁₁O₇⁻(aq) + Cu₂O(s) + 3H₂O(l)`
 **Regneeksempel.** n(Cu²⁺) = 0,278 · 0,0010 = 0,278 mmol krever 0,139 mmol glukose; vi har 0,56 mmol, altså overskudd. m(Cu₂O) = 0,139 mmol · 143,1 = **20 mg**.
@@ -659,7 +665,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [NDLA-13797] [NDLA-40711]
 
 ### N23 · `eksoterm-endoterm` · Eksoterme og endoterme prosesser
-**Nivå** naturfag · **Tema** Energi · **Mål** KM838, KM841, KM831, KM6229 · **Tid** 40 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Energi · **Mål** KM13861, KM13864, KM13854, KM6229 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Måle temperaturendringer og avgjøre hvilken vei varmen går.
 **Utstyr.** `kalorimeter` ×1; `temperatursensor`; `malesylinder` 50; `vekt`; `urglass` ×4; `glasstav`; `stoppeklokke`
 **Kjemikalier.**
@@ -681,7 +687,7 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 **Kilde.** [EGEN], [BEREGNET-TERMO]
 
 ### N24 · `reaksjonsfart-kalkstein` · Reaksjonsfart: kalkstein og saltsyre
-**Nivå** naturfag · **Tema** Reaksjonsfart og katalyse · **Mål** KM838, KM831, KM6230 · **Tid** 45 min · **Vanskegrad** 2
+**Nivå** naturfag · **Tema** Reaksjonsfart og katalyse · **Mål** KM13861, KM13854, KM6230 · **Tid** 45 min · **Vanskegrad** 2
 **Hensikt.** Undersøke hvordan konsentrasjon og overflate påvirker farten.
 **Utstyr.** `vekt`; `erlenmeyerkolbe` 250 ×3; `malesylinder` 50; `stoppeklokke`; `urglass`
 **Kjemikalier.**
@@ -690,20 +696,20 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 - forsøk 3: `CaCO3` pulver 10,0 g + `HCl` 2,0 M, 40 mL
 **Framgangsmåte → observasjon.**
 1. Sett kolben med 40 mL syre og en løs bomullsdott på vekta. Tilsett marmorbitene, nullstill og start klokka. → Jevn brusing; vekta synker.
-2. Les av masse hvert 30. s i 5–10 min (forsøk 1). → Rask nedgang først, så flater kurven ut mot **−1,7 g**.
-3. Gjenta med 1,0 M syre. → Omtrent halvparten så bratt start, og flater ut ved ca. **−0,8 g**.
+2. Les av masse hvert 30. s i 5–10 min (forsøk 1). → Rask nedgang først, så flater kurven ut mot **−1,5 g**.
+3. Gjenta med 1,0 M syre. → Omtrent halvparten så bratt start, og flater ut ved ca. **−0,7 g**.
 4. Gjenta med pulver. Tilsett litt om gangen. → Skummer voldsomt og er over på noen sekunder. Samme sluttverdi som forsøk 1.
 5. Tegn massetap mot tid for alle tre i samme diagram. → Tre kurver; brattest for pulver.
 **Ligninger.** `CaCO₃(s) + 2H⁺(aq) → Ca²⁺(aq) + H₂O(l) + CO₂(g)`
-**Regneeksempel.** n(HCl) = 2,0 · 0,040 = 0,080 mol gir 0,040 mol CO₂ = **1,76 g**. Bare 4,0 g av de 10,0 g CaCO₃ brukes, så syra er begrensende. Med 1,0 M: 0,88 g. Ca. 0,06 g CO₂ blir værende løst.
+**Regneeksempel.** n(HCl) = 2,0 · 0,040 = 0,080 mol gir 0,040 mol CO₂ = **1,76 g**. Bare 4,0 g av de 10,0 g CaCO₃ brukes, så syra er begrensende. Med 1,0 M: 0,88 g. Ca. 0,06 g CO₂ blir værende løst, og CO₂ som ligger igjen i kolben, veier ca. 0,15 g mer enn lufta den har fortrengt. Vekta viser derfor ca. 1,5 g og 0,7 g.
 **HMS.** Vernebriller. 2 M HCl irriterer. Pulver + syre gir skum. **Avfall.** Vasken; marmor skylles og brukes igjen.
 **Spørsmål.** Hvorfor er kurven brattest i starten? → Konsentrasjonen av H⁺ er høyest da, så det er flest kollisjoner per sekund. ;; Hvorfor gir pulver samme sluttverdi? → Mengden syre er den samme; bare farten er endret.
 **Feilkilder.** Sprut ut av kolben. Bitene har ulik størrelse.
-**Sjekk.** Δm_slutt = 1,70 / 0,82 / 1,70 g ± 5 % · startfart(2 M)/startfart(1 M) ≈ 2 · t½(biter 2 M) 1–4 min, t½(pulver) < 15 s.
+**Sjekk.** Δm_slutt på vekta = 1,48–1,72 / 0,66–0,82 / 1,48–1,72 g · startfart(2 M)/startfart(1 M) ≈ 2 · t½(biter 2 M) 1–4 min, t½(pulver) < 15 s.
 **Kilde.** [EGEN], [CHEMGUIDE-FART] (søkesammendrag: pulver raskere, samme sluttverdi)
 
 ### N25 · `havforsuring` · Hva skjer med vannet når det tar opp CO₂?
-**Nivå** naturfag · **Tema** Miljø og klima · **Mål** KM840, KM816, KM6236, KM6228 · **Tid** 25 min · **Vanskegrad** 1
+**Nivå** naturfag · **Tema** Miljø og klima · **Mål** KM13863, KM13881, KM6236, KM6228 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Vise at CO₂ gjør vann surere, og at oppløst salt av karbonsyre demper endringen.
 **Utstyr.** `erlenmeyerkolbe` 250; `gummipropp`; `begerglass` 100 ×2; `phmeter`; `phelektrode`; `drapeteller`; `malesylinder` 50; `vekt`
 **Kjemikalier.**
@@ -713,9 +719,9 @@ Kodene er Utdanningsdirektoratets egne. Her er målene gjengitt i kortform; full
 - `NaHCO3` 2,0 g og `eddik` 25 mL i kolben (CO₂-kilde)
 **Framgangsmåte → observasjon.**
 1. Hell vann og sjøvann i hvert sitt beger, tilsett BTB og mål pH. → Destillert vann: gulgrønn, pH 5,6–7. Sjøvann: blå, pH ca. 8,1.
-2. Bland natron og eddik i kolben og led gassen gjennom beger 1 i 1 min. → Fargen blir gul; pH ned mot **3,9–4,2**.
+2. Bland natron og eddik i kolben og led gassen gjennom beger 1 i 1 min. Ta slangen opp før du måler pH. → Fargen blir gul; pH ned mot **3,9–4,2**.
 3. Led like mye gass gjennom beger 2. → Blå → grønn → gul; pH flater ut rundt **5,0**.
-4. La begge begrene stå åpne eller varm dem forsiktig. → pH stiger langsomt igjen fordi CO₂ går ut.
+4. La begge begrene stå åpne i et kvarter. → pH stiger langsomt igjen fordi CO₂ går ut.
 **Ligninger.** `CO₂(aq) + H₂O(l) ⇌ HCO₃⁻(aq) + H⁺(aq)` ; `CO₂(aq) + CO₃²⁻(aq) + H₂O(l) ⇌ 2HCO₃⁻(aq)`
 **Regneeksempel.** Havets pH har falt fra 8,2 til 8,1 siden førindustriell tid. Endring i [H⁺]: 10^(−8,1)/10^(−8,2) = 1,26, altså **26 % mer H⁺**.
 **HMS.** Vernebriller. **Avfall.** Vasken.

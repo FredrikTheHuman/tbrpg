@@ -37,9 +37,12 @@ def _bak(sc, o, spp, maal='IMAGE_TEXTURES', margin=6, direkte=True, indirekte=Tr
 
 def _pix(im): w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(h, w, 4)
 
-def fyll(a, maske, n=0):
+def fyll(a, maske, kant=2):
     """Fyller tomrommet mellom øyene med myk utvidelse (pull-push), så filtrering ikke trekker inn svart og filen pakkes godt."""
-    a = np.where(maske[..., None], a, 0).astype(np.float32); w = maske.astype(np.float32); niva = [(a, w)]
+    a = np.where(maske[..., None], a, 0).astype(np.float32); w = maske.astype(np.float32)
+    for _ in range(kant):       # nærmest øya brukes øyas egen verdi; teksturfilteret leser en piksel utenfor kanten
+        r = lambda x: sum(np.roll(x, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)); n = r(w); ny = (w == 0) & (n > 0); a = np.where(ny[..., None], r(a) / np.maximum(n, 1)[..., None], a); w = np.where(ny, 1, w).astype(np.float32)
+    niva = [(a, w)]
     while min(a.shape[:2]) > 1:
         h, b = a.shape[0] // 2 * 2, a.shape[1] // 2 * 2; q = lambda x: x[0:h:2, 0:b:2] + x[1:h:2, 0:b:2] + x[0:h:2, 1:b:2] + x[1:h:2, 1:b:2]
         s = q(w); a = q(a * w[..., None]) / np.maximum(s, 1e-6)[..., None]; w = np.minimum(s, 1); niva.append((a, w))
@@ -50,12 +53,12 @@ def fyll(a, maske, n=0):
 
 def denoise(a, maske, ARB):
     """Intels RTLightmap-filter på atlaset (pip-hjulet «oidn» pakket ut i ARB/npm/oidn_whl). Øyene fylles ut først så kantene ikke blør."""
-    import sys, ctypes; b = fyll(a[..., :3].astype(np.float32), maske, 16); d = f'{ARB}/npm/oidn_whl'
+    import sys, ctypes; b = fyll(a[..., :3].astype(np.float32), maske); d = f'{ARB}/npm/oidn_whl'
     if not os.path.isdir(d): print('uten støydemping'); return b
     sys.path.insert(0, d); ctypes.CDLL(f'{d}/oidn/lib.linux.x64/libtbb.so.12.5', mode=ctypes.RTLD_GLOBAL); import oidn
     h, w = b.shape[:2]; b = np.ascontiguousarray(b); ut = np.zeros_like(b); v = oidn.NewDevice(); oidn.CommitDevice(v); f = oidn.NewFilter(v, 'RTLightmap')
     oidn.SetSharedFilterImage(f, 'color', b, oidn.FORMAT_FLOAT3, w, h); oidn.SetSharedFilterImage(f, 'output', ut, oidn.FORMAT_FLOAT3, w, h); oidn.CommitFilter(f); oidn.ExecuteFilter(f); print('støydempet', oidn.GetDeviceError(v)); oidn.ReleaseFilter(f); oidn.ReleaseDevice(v)
-    return fyll(ut, maske, 16)
+    return fyll(ut, maske)
 
 def rens():
     """Fjerner flater som ikke kan sees fra noe rimelig ståsted i rommet (innsiden av skap, kontaktflater, bunner)."""
@@ -124,10 +127,11 @@ def raster(me, px, cm=.9):
         x, y = np.clip(np.round(g(T)), 0, px - 1).astype(int).T; ny = ~M[y, x]; P[y[ny], x[ny]] = g(X3)[ny]; N[y[ny], x[ny]] = no[f]; M[y[ny], x[ny]] = Q[y[ny], x[ny]] = True
     return P, N, M, Q
 
-def smale(M, R):
-    """Piksler på øyer der en rute på 2R + 1 ikke får plass."""
-    def boks(m, R): s = np.pad(np.cumsum(np.cumsum(np.pad(m.astype(np.int64), R), 0), 1), ((1, 0), (1, 0))); k = 2 * R + 1; return s[k:, k:] - s[:-k, k:] - s[k:, :-k] + s[:-k, :-k]
-    return M & (boks(boks(M, R) == (2 * R + 1) ** 2, R) == 0)
+def kantvekt(M, R):
+    """1 på øyer der en rute på 2R + 1 ikke får plass, ellers fra 1 ved øykanten til 0 R piksler inn."""
+    def boks(m, r): s = np.pad(np.cumsum(np.cumsum(np.pad(m.astype(np.int64), r), 0), 1), ((1, 0), (1, 0))); k = 2 * r + 1; return s[k:, k:] - s[:-k, k:] - s[k:, :-k] + s[:-k, :-k]
+    inn = sum((boks(M, r) == (2 * r + 1) ** 2).astype(np.float32) for r in range(1, R + 1)); smal = boks(boks(M, R) == (2 * R + 1) ** 2, R) == 0
+    return np.where(M, np.where(smal, 1, 1 - inn / R), 0)
 
 def romlys(P, N, L, P2, N2, h):
     """Lyset rundt punktene P2, slått opp i et grovt romgitter av de sikre punktene: seks retninger per rute, trilineært. nan der ingen er i nærheten."""
@@ -140,7 +144,7 @@ def romlys(P, N, L, P2, N2, h):
     for k, v in deler(P2, N2): i = np.minimum(np.searchsorted(nk, k), len(nk) - 1); ok = nk[i] == k; ut += (v * ok)[:, None] * S[i]; tot += v * ok * w[i]
     return np.where(tot[:, None] > .5, ut / np.maximum(tot, 1e-9)[:, None], np.nan)
 
-def romglatt(P, N, L, G, h, plan, dl=(2.5, 1.2, .7), kast=4):
+def romglatt(P, N, L, G, h, plan, dl, kast=4):
     """Glatter lyset i romkoordinater: bilateralt gitter over (retning, plan, u, v, log lys), snitt over tilfeldig forskjøvne gitter.
 
     Naboer hentes fra alle øyer i samme plan. h = maskevidde i meter, plan = tykkelsen på ett plan, dl = maskevidde i blendertrinn per runde."""
@@ -175,21 +179,25 @@ def etterarbeid(modus, ARB, UT, lagre_exr):
     """Støydemping av ferdig bakt lys. Eget trinn, så det kan gjøres om uten å bake på nytt."""
     k = 'dag' if modus == 'dag' else 'morkt'; G = 1 if modus == 'dag' else 128; a = np.load(f'{ARB}/lys_A_{k}.npy').astype(np.float32); d = np.maximum(denoise(a, a[..., 3] > .5, ARB), 0)
     # OIDN trenger noen titalls piksler for å skille støy fra kant. Lister, karmer og rammer glattes i stedet i rommet, ut fra rådataene.
-    P, N, M, Q = raster(bpy.data.objects['rom_A'].data, len(a)); S = smale(M, 10); r, dm = a[M][:, :3], d[M]; r = r * np.minimum(1, 4 * dm.mean(1) / np.maximum(r.mean(1), 1e-9))[:, None]
-    f = np.zeros_like(d); f[M] = romglatt(P[M], N[M], r, dm, .05, .006); d[S] = f[S]
+    P, N, M, Q = raster(bpy.data.objects['rom_A'].data, len(a)); S = kantvekt(M, 10); r, dm = a[M][:, :3], d[M]
+    # Skumringen er mykt lys uten skarpe skygger, men har mer støy: videre maske, og enkeltpunkter som stikker ut kuttes.
+    natt = k == 'morkt'; h, trinn = (.10, (4, 2, 1)) if natt else (.05, (2.5, 1.2, .7))
+    if natt: b = romglatt(P[M], N[M], dm, dm, .15, .006, (6, 4)); dm = dm * np.minimum(1, 2 * b.mean(1) / np.maximum(dm.mean(1), 1e-9))[:, None]; d[M] = dm
+    r = r * np.minimum(1, 4 * dm.mean(1) / np.maximum(r.mean(1), 1e-9))[:, None]
+    f = np.zeros_like(d); f[M] = romglatt(P[M], N[M], r, dm, h, .006, trinn); d += (f - d) * S[..., None]
     # Piksler på flater rundt én piksel brede er ofte ikke bakt selv og kan ha arvet margen fra en lys naboøy. De får aldri være lysere enn lyset rundt dem.
-    v = M & ~Q & (S | (np.random.default_rng(2).random(M.shape) < .2)); rundt = np.full((Q.sum(), 3), np.nan)
+    v = M & ~Q & ((S == 1) | (np.random.default_rng(2).random(M.shape) < .2)); rundt = np.full((Q.sum(), 3), np.nan)
     for h in (.03, .08, .2): i = np.isnan(rundt[:, 0]); rundt[i] = romlys(P[v], N[v], d[v], P[Q][i], N[Q][i], h)
     i = np.isnan(rundt[:, 0]); e = lambda n: np.full((n, 3), 3 ** -.5); rundt[i] = romlys(P[v], e(v.sum()), d[v], P[Q][i], e(i.sum()), .05)      # ingen med samme retning: snittet av alt rundt
     x = d[Q]; tak = 1.15 * np.nan_to_num(rundt.mean(1), nan=1e9); d[Q] = x * np.minimum(1, tak / np.maximum(x.mean(1), 1e-9))[:, None]; print('streifet', Q.sum(), 'uten nabo', np.isnan(rundt[:, 0]).sum(), 'dempet', (x.mean(1) > tak).sum())
-    lagre_exr(f'{UT}/rom-lys-{k}.exr', fyll(d, M, 16) * G, 90 if G == 1 else 80); m = np.pad(np.cumsum(np.cumsum(np.pad(M.astype(np.int64), 8), 0), 1), ((1, 0), (1, 0))); nær = m[17:, 17:] - m[:-17, 17:] - m[17:, :-17] + m[:-17, :-17]; print('smale øyer', S.sum(), 'av', M.sum(), 'piksler, bakt uten flate:', ((a[..., 3] > .5) & (nær == 0)).sum())
+    lagre_exr(f'{UT}/rom-lys-{k}.exr', fyll(d, M) * G, 90 if G == 1 else 80); m = np.pad(np.cumsum(np.cumsum(np.pad(M.astype(np.int64), 8), 0), 1), ((1, 0), (1, 0))); nær = m[17:, 17:] - m[:-17, 17:] - m[17:, :-17] + m[:-17, :-17]; print('smale øyer', (S == 1).sum(), 'av', M.sum(), 'piksler, bakt uten flate:', ((a[..., 3] > .5) & (nær == 0)).sum())
     me = bpy.data.objects['rom_V'].data; vi, co, _, st, lt = _geo(me); nn = np.empty(len(vi) * 3, np.float32); me.corner_normals.foreach_get('vector', nn); s = np.load(f'{ARB}/lys_V_{k}.npy').astype(np.float32)
     # øverste punktrad på radiatorene ligger inne i toppristen og er svart: ta lyset fra raden under
     L = np.arange(len(vi)); fl = np.repeat(np.arange(len(st)), lt); mi = np.empty(len(st), np.int32); me.polygons.foreach_get('material_index', mi); z = co[vi][:, 2]; rad = (mi == me.materials.find('radiator'))[fl]; topp = z[rad].max()
     p0, p1 = np.where(L == st[fl], st[fl] + lt[fl] - 1, L - 1), np.where(L == st[fl] + lt[fl] - 1, st[fl], L + 1); under = np.where(z[p0] < z[p1], p0, p1); i = rad & (z > topp - .012) & (z[under] < topp - .05); s[i] = s[under[i]]
     # lange flater (radiatorribber, lister) har få hjørner langt fra hverandre og trenger videre maske enn flasker og glass
     neste = np.arange(len(vi)) + 1; neste[st + lt - 1] = st; lang = np.repeat(np.maximum.reduceat(np.linalg.norm(co[vi] - co[vi[neste]], axis=1), st) > .08, lt); X, n = co[vi], nn.reshape(-1, 3)
-    np.save(f'{ARB}/lysg_V_{k}.npy', np.where(lang[:, None], romglatt(X, n, s, s, .14, .02, (1.5, .9)), romglatt(X, n, s, s, .025, .03, (1.5, .9))))
+    np.save(f'{ARB}/lysg_V_{k}.npy', np.where(lang[:, None], romglatt(X, n, s, s, .14, .02, (4, 2, 1) if natt else (1.5, .9)), romglatt(X, n, s, s, .025, .03, (1.5, .9))))
 
 def eksport(ARB, UT):
     vis = [o for o in bpy.data.objects if o.name.startswith(('rom_', 'gardin'))]
@@ -197,6 +205,11 @@ def eksport(ARB, UT):
     for c in list(me.color_attributes): me.color_attributes.remove(c)
     for k in ('dag', 'morkt'):
         f = f'{ARB}/lysg_V_{k}.npy'; s = np.load(f) * (4 if k == 'morkt' else 1) if os.path.exists(f) else np.full((len(me.loops), 3), .5); at = me.attributes.new('_LYS' + k.upper(), 'FLOAT_VECTOR', 'CORNER'); at.data.foreach_set('vector', np.sqrt(np.clip(s / LMAX, 0, 1)).astype(np.float32).ravel())
+    # platekanten rundt vasken er bokser uten fas: plane normaler, ellers bøyer glattingen speilingen
+    me = bpy.data.objects['rom_A'].data; k = me.materials.find('kjerne'); nn = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', nn); nn = nn.reshape(-1, 3).copy()
+    for f in me.polygons:
+        if f.material_index == k and f.area > .0005: nn[f.loop_start:f.loop_start + f.loop_total] = f.normal
+    me.normals_split_custom_set(nn)
     # benkeplaten og vinduet får enkle materialer her; room.ts bygger de egentlige
     for n in ('benkeplate', 'glass', 'glassrute'):
         m = bpy.data.materials.get(n); m.node_tree.nodes.clear(); b = m.node_tree.nodes.new('ShaderNodeBsdfPrincipled'); u = m.node_tree.nodes.new('ShaderNodeOutputMaterial'); m.node_tree.links.new(b.outputs[0], u.inputs[0])

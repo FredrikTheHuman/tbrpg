@@ -28,8 +28,6 @@ interface Prove { kolbe: Mixture; byr: Mixture; V: number }
 class Endepunktsok {
   funnet: number | null = null;
   ferdig = false;
-  /** Minste tilsetning som trengtes: 0,01 mL, eller 0,002 mL (en del av en dråpe, skylt ned med vann) når vinduet er svært smalt. */
-  minst = 0.01;
   private n: Prove;
   private forrige: Prove;
   private steg = 1;
@@ -59,8 +57,8 @@ class Endepunktsok {
       const s = side(maling(this.w, this.c, this.o, p.kolbe)), hoppet = !ok && s !== 0 && this.sisteSide !== 0 && s !== this.sisteSide;
       if (ok || hoppet) {
         // Hoppes vinduet over selv med den minste tilsetningen, er endepunktet det første punktet på den andre siden.
-        if (ok ? this.steg <= 0.0101 : this.steg <= 0.0021) { this.funnet = p.V; this.minst = Math.min(0.01, this.steg); this.ferdig = true; return; }
-        this.n = this.kopi(this.forrige); this.steg = this.steg > 0.5 ? 0.1 : this.steg > 0.05 ? 0.01 : 0.002; // finere fra forrige trygge punkt
+        if (ok ? this.steg <= 0.0101 : this.steg <= 0.0006) { this.funnet = p.V; this.ferdig = true; return; }
+        this.n = this.kopi(this.forrige); this.steg = this.steg > 0.5 ? 0.1 : this.steg > 0.05 ? 0.01 : this.steg > 0.005 ? 0.002 : 0.0005; // finere fra forrige trygge punkt
       } else if (s !== 0) this.sisteSide = s;
     }
   }
@@ -124,12 +122,24 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
     settKran(b, 0.04);
     if (w.t - sistDrape < pause) return false;
     sistDrape = w.t;
-    if (sok && igjen < 0.004) { etter += 0.01; if (etter > 0.6) { settKran(b, 0); throw new Avbrudd(`Tilsatte ${tall(V, 2)} mL. Omslaget var ikke tydelig nok til å stoppe på.`); } }
+    // Løsningen tar opp litt CO₂ underveis, så kolben er ikke helt lik kopien. De siste brøkdelene av en dråpe velges derfor ut fra kolben slik den er nå.
+    const naer = !!sok && igjen < 0.03;
+    if (naer) { etter += 0.01; if (etter > 0.6) { settKran(b, 0); throw new Avbrudd(`Tilsatte ${tall(V, 2)} mL. Omslaget var ikke tydelig nok til å stoppe på.`); } }
     // Siste brøkdel av en dråpe skylles av spissen med litt vann i virkeligheten.
-    slipp(w, b, sok ? Math.max(sok.minst, Math.min(DRAPE, igjen)) : DRAPE);
+    slipp(w, b, !sok ? DRAPE : naer ? forsiktig(w, a.til, k, b, sisteSide) : Math.min(DRAPE, igjen - 0.02));
     r.drypp++; w.lyd('drypp', b.id, 0.4); w.loggNa(); sistLogg = V;
     return false;
   }, slutt: () => { b.state.auto = false; b.state.kran = 0; } };
+}
+/** Den største av 0,01, 0,002 og 0,0005 mL som ikke bringer kolben forbi vinduet. */
+function forsiktig(w: World, c: Cond, k: Beholder, b: Beholder, fra: number): number {
+  const env = { ...w.miljo(k.id), stir: 0.8, tent: false };
+  for (const v of [0.01, 0.002]) {
+    const m = k.mix.clone(); m.merge(b.mix.clone().takeVolume(v, { medFast: true })); m.step(1.5, env);
+    const s = side(maling(w, c, k, m));
+    if (oppfylt(w, c, { mix: { [k.id]: m } }) || s === 0 || fra === 0 || s === fra) return v;
+  }
+  return 0.0005;
 }
 function settKran(b: LabObject, q: number): void { b.state.kran = q <= 0 ? 0 : Math.min(1, Math.pow(q / 2.2, 1 / 1.6)); }
 

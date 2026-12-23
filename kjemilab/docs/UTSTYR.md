@@ -1,5 +1,7 @@
 # Utstyr – felles liste for labverden, 3D-modeller og UI
 
+> Kjente feil og ønsker til grafikk og UI står i [KJENTE-FEIL.md](KJENTE-FEIL.md). Den som eier src/render, src/ui eller src/main.ts, leser den først.
+
 Kontrakt mellom `lab/catalog.ts` (EquipmentDef), `render/equipment` (GLB fra Blender) og håndboken.
 ID-er er ASCII. Glass med profil lages av `lab/profiles.ts` + glass-skyggeleggeren, resten er noder i `public/assets/utstyr.glb`.
 Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksporteres også til `src/lab/anchors.ts`
@@ -175,3 +177,5 @@ const b = makeKrok(krokbane(w, id), farge); b.klemme;       // bøylen under en 
 - Perlene som sitter på elektroden, tegnes av modellen (`gass.mLs`). De frie boblene lages av `effects/bobler.ts` med `kilde: 'elektrode'`. I et omvendt oppsamlingsrør legges
   de i en gruppe under rørets `group` som snur tilbake (`position.y` = rørets høyde, `rotation.x` = π), se `dev/utstyr-scener.ts`.
 - Røyk (`royk`) og lyd (`lyd`, `hz`) lages av scenen.
+
+Tilstandsfelt lagt til i strømkontrollen: `byttet` og `rorgass` (Hofmann-apparat med byttede poler og hvilken gass hvert rør har), `masse0` (`{sub, g}`) og `taert` (elektrode som er løst opp).

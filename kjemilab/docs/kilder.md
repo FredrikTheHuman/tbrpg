@@ -7,13 +7,13 @@ Nøklene i hakeparentes brukes i `docs/FORSOK.md`. Kolonnen «Lest» sier hvor g
 - **beregnet** – tall vi har regnet ut selv
 
 All tekst i `FORSOK.md` er skrevet på nytt. Kildene er brukt til mengder, metode og tallverdier, ikke til formuleringer.
-Alle sider ble hentet 22. desember 2026.
+Sidene ble hentet 22. desember 2026. Læreplanene ble kontrollert på nytt 23. desember 2026: KJE01-02 gjelder fortsatt.
 
 ## Læreplan
 
 | Nøkkel | Kilde | Lest | Brukt til |
 |---|---|---|---|
-| **[UDIR-NAT]** | Læreplan i naturfag (NAT01-04): [10. trinn](https://www.udir.no/lk20/nat01-04/kompetansemaal-og-vurdering/kv78) og [Vg1 studieforberedende](https://www.udir.no/lk20/nat01-04/kompetansemaal-og-vurdering/kv77) | ja | kompetansemål og KM-koder |
+| **[UDIR-NAT]** | Læreplan i naturfag (NAT01-05, gjelder fra 1. august 2026 og erstatter NAT01-04): [10. trinn](https://www.udir.no/lk20/nat01-05/kompetansemaal-og-vurdering/kv1078) og [Vg1 studieforberedende](https://www.udir.no/lk20/nat01-05/kompetansemaal-og-vurdering/kv1079). Kodene er hentet fra Udirs åpne API, for eksempel [KV1078](https://data.udir.no/kl06/v201906/kompetansemaalsett-lk20/KV1078) | ja | kompetansemål og KM-koder |
 | **[UDIR-K1]** | Læreplan i kjemi (KJE01-02): [Kjemi 1](https://www.udir.no/lk20/kje01-02/kompetansemaal-og-vurdering/kv532) | ja | kompetansemål og KM-koder |
 | **[UDIR-K2]** | Læreplan i kjemi (KJE01-02): [Kjemi 2](https://www.udir.no/lk20/kje01-02/kompetansemaal-og-vurdering/kv533) | ja | kompetansemål og KM-koder for alle E-forsøkene |
 
@@ -77,6 +77,8 @@ Alle sider ble hentet 22. desember 2026.
 | **[OPENLEARN]** | The Open University: [lærerveiledning om forbrenningsentalpi](https://www.open.edu/openlearncreate/mod/page/view.php?id=191528) | sammendrag | K08, typisk skoleresultat ca. 697 kJ/mol for etanol |
 | **[CHEMGUIDE-FART]** | Chemguide: [Surface area and rate](https://chemguide.co.uk/14to16/rates/surface.html) | sammendrag | N24 |
 | **[MAINE-FES]** | Maine Geological Survey: [Iron and sulfur](https://www.maine.gov/DACF/mgs/education/lessons/act16.pdf) | sammendrag | N05, 7 g jern til 4 g svovel |
+| **[ILLINOIS-UI]** | University of Illinois: [Colorful indicators](https://www.chemdemoroom.web.illinois.edu/demos/colorful-indicators.pdf), etter Shakhashiri, *Chemical Demonstrations* 2 (1985) | ja | N04, Yamadas universalindikator: 0,025 g/L tymolblått, 0,060 g/L metylrødt, 0,30 g/L BTB og 0,50 g/L fenolftalein |
+| **[PURDUE-UI]** | Purdue University: [Universal indicator](https://chemed.chem.purdue.edu/genchem/demosheets/17.3.html) | ja | N04, en sterkere oppskrift, 2,6 g/L til sammen |
 | **[WIKI-LOSELIGHET]** | Wikipedia: [Solubility table](https://en.wikipedia.org/wiki/Solubility_table) | ja | K14 (KNO₃), U06 (PbI₂), E01 (Ca(OH)₂) |
 
 ## RSC Education (bare søkesammendrag)

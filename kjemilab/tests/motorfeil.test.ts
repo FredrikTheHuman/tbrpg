@@ -129,7 +129,52 @@ describe('andre runde med meldinger', () => {
     const j = ror([{ sub: 'H2SO4', M: 2, mL: 50 }, { sub: 'Fe', g: 0.3, form: 'fiber' }], 'erlenmeyerkolbe', '100', 240); expect(j.w.hendelser.has('rust')).toBe(false);
   });
   it('proppen skyver et par milliliter luft foran seg inn i gassprøyta', () => {
-    const l = lagLab(); l.ta('erlenmeyerkolbe', 'k', 0, 0, [{ sub: 'H2O', mL: 20 }], { storrelse: '100' }); l.ta('gummipropp', 'p', 0.3); l.ta('gassproyte', 's', 0.5); l.gjor({ a: 'koble', fra: 'p', til: 's', med: 'slange' }); l.gjor({ a: 'plasser', id: 'p', i: 'k' }); l.w.step(3); const v = l.w.reading('s')!.verdi!; expect(v).toBeGreaterThan(1.5); expect(v).toBeLessThan(5);
+    const l = lagLab(); l.ta('erlenmeyerkolbe', 'k', 0, 0, [{ sub: 'H2O', mL: 20 }], { storrelse: '100' }); l.ta('gummipropp', 'p', 0.3); l.ta('gassproyte', 's', 0.5); l.gjor({ a: 'koble', fra: 'p', til: 's', med: 'slange' }); l.w.step(1); l.gjor({ a: 'plasser', id: 'p', i: 'k' }); l.w.step(3); const v = l.w.reading('s')!.verdi!; expect(v).toBeGreaterThan(1.5); expect(v).toBeLessThan(5);
+  });
+});
+
+describe('tredje runde med meldinger', () => {
+  const bland = (r: Reagens[]) => { const m = new Mixture(); for (const q of r) m.add(q); return m; };
+  const hold = (m: Mixture, T: number, s: number, e = {}) => { for (let i = 0; i < s; i++) { m.state.T = T + 273.15; m.step(1, { stir: 0.5, Tamb: T + 273.15, capacity: 1, ...e }); } };
+  it('blyjodid: løselighet som i tabellene, og gullregnet starter rundt 70 °C', () => {
+    for (const [T, lav, hoy] of [[0, 0.035, 0.05], [25, 0.07, 0.085], [80, 0.27, 0.33], [100, 0.4, 0.48]]) { const m = bland([{ sub: 'H2O', mL: 100 }, { sub: 'PbI2', g: 1, form: 'bunnfall' }]); hold(m, T, 200); const g = 1 - m.mol('s:PbI2') * 461.0; expect(g).toBeGreaterThan(lav); expect(g).toBeLessThan(hoy); }
+    const r = bland([{ sub: 'H2O', mL: 100, T: 90 }, { sub: 'Pb(NO3)2', g: 0.216 }, { sub: 'KI', g: 0.216 }]); hold(r, 90, 90); expect(r.mol('s:PbI2')).toBe(0); hold(r, 65, 60); expect(r.mol('s:PbI2') * 461).toBeGreaterThan(0.05);
+  });
+  it('en ukjent form ødelegger ikke blandingen, og handlingen sier fra', () => {
+    const m = bland([{ sub: 'H2O', mL: 100 }, { sub: 'CaCl2', g: 3, form: 'korn' as never }]); m.step(1); expect(m.volume).toBeGreaterThan(98); expect(Number.isFinite(m.state.T)).toBe(true);
+    const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'H2O', mL: 50 }]); expect(l.w.do({ a: 'tilsett', til: 'b', hva: { sub: 'CaCl2', g: 3, form: 'korn' as never } }).avbrutt).toMatch(/Ukjent form/);
+  });
+  it('fuktig pH-papir i munningen blir rødt av hydrogenbromid', () => {
+    const l = lagLab(); l.ta('reagensror', 'r', 0, 0, [{ sub: 'H2O', mL: 1 }]); l.w.step(1); l.mix('r').addGas('HBr', 1e-4, 293); l.ta('phpapir', 'p', 0.2); l.spill({ a: 'test', verktoy: 'p', i: 'r', hvor: 'munning' }); expect(Number(l.w.krev('p').state.pH)).toBeLessThan(4);
+  });
+  it('umettet fett og sykloheksan i lys tar opp brom, men ikke sykloheksan i mørke', () => {
+    const rest = (s: Reagens, lys: number) => { const m = bland([{ sub: 'Br2', M: 0.01, mL: 2 }, s]); hold(m, 20, 20, { opening: 0, capacity: 0.01, stir: 1, lys }); const a = m.mol('org:Br2') + m.mol('aq:Br2'); hold(m, 20, 300, { opening: 0, capacity: 0.01, lys }); return [a, m.mol('org:Br2') + m.mol('aq:Br2'), m.mol('g:HBr') + m.mol('aq:Br-')]; };
+    expect(rest({ sub: 'solsikkeolje', g: 0.5 }, 0.1)[0]).toBeLessThan(1e-6);
+    const lyst = rest({ sub: 'sykloheksan', mL: 1 }, 1), morkt = rest({ sub: 'sykloheksan', mL: 1 }, 0.1); expect(lyst[1]).toBeLessThan(0.7 * morkt[1]); expect(lyst[2]).toBeGreaterThan(1e-6); expect(morkt[1]).toBeGreaterThan(0.95 * morkt[0]);
+  });
+  it('oljesåpe felles i hardt vann, og forsåpingen er ferdig på en halvtime', () => {
+    const m = bland([{ sub: 'natriumoleat', g: 0.3 }, { sub: 'H2O', mL: 5 }, { sub: 'CaCl2', M: 0.1, mL: 2 }]); hold(m, 20, 40, { stir: 1 }); expect(m.mol('s:kalsiumoleat')).toBeGreaterThan(1.6e-4);
+    const f = bland([{ sub: 'triolein', g: 10 }, { sub: 'etanol', mL: 10 }, { sub: 'NaOH', M: 5, mL: 10 }]); hold(f, 75, 1800, { stir: 0.7, opening: 0.5 }); expect(f.mol('org:triolein') / 1.13e-2).toBeLessThan(0.02);
+  });
+  it('sink beskytter jernet i ferroksylløsning, og kobber gjør det verre', () => {
+    const blaatt = (metall?: Reagens) => { const m = bland([{ sub: 'NaCl', M: 0.1, mL: 50 }, { sub: 'K3[Fe(CN)6]', g: 0.1 }, { sub: 'Fe', g: 2, form: 'spiker' }, ...(metall ? [metall] : [])]); hold(m, 20, 360, { stir: 0, opening: 50 }); return m.mol('s:Fe3[Fe(CN)6]2'); };
+    const bar = blaatt(); expect(bar).toBeGreaterThan(5e-9); expect(blaatt({ sub: 'Zn', g: 1, form: 'band' })).toBeLessThan(bar / 10); expect(blaatt({ sub: 'Cu', g: 1, form: 'trad' })).toBeGreaterThan(1.3 * bar);
+  });
+  it('salisylsyre gir en flekk på TLC-plata som bare synes under UV-lampa', () => {
+    const l = lagLab(); l.ta('tlcplate', 'p', 0); l.ta('uvlampe', 'uv', 0.1); l.ta('reagensror', 'r', 0.3, 0, [{ sub: 'salisylsyre', g: 0.1 }, { sub: 'etanol', pst: 96, mL: 2 }]); l.w.step(20); l.spill({ a: 'pipetter', fra: 'r', til: 'p', mL: 0.01, x: 0.5 }); l.w.step(1);
+    const f = () => l.w.krev('p').state.flekker[0]; expect(l.w.krev('p').state.flekker.length).toBe(1); expect(f().mengde).toBe(0); l.gjor({ a: 'tenn', id: 'uv' }); l.w.step(1); expect(f().mengde).toBeGreaterThan(0.5); l.gjor({ a: 'slukk', id: 'uv' }); l.w.step(1); expect(f().mengde).toBe(0);
+  });
+  const ester: Reagens[] = [{ sub: 'etanol', mL: 25 }, { sub: 'etansyre', mL: 25 }, { sub: 'H2SO4', pst: 96, mL: 2 }];
+  const kolbe = (l: Lab) => { l.ta('stativ', 's1', -0.2); l.ta('klemme', 'k1', 0.6); l.gjor({ a: 'plasser', id: 'k1', i: 's1' }); l.ta('rundkolbe', 'r', 0.7, 0, ester, { storrelse: '250' }); l.gjor({ a: 'plasser', id: 'r', i: 'k1' }); };
+  const fyr = (l: Lab) => { l.ta('bunsenbrenner', 'br', -0.3, 0, undefined, { state: { luft: 0.6, gass: 0.2 } }); const p = l.w.worldPose('r').pos; l.w.krev('br').pos = [p[0], 0, p[2]]; l.gjor({ a: 'tenn', id: 'br' }); };
+  it('koking med tilbakeløp: kolben koker ikke tørr når kjøleren står rett opp', () => {
+    const l = lagLab(); kolbe(l); l.ta('liebigkjoler', 'kj', -0.6); l.gjor({ a: 'plasser', id: 'kj', i: 'r' }); expect(l.w.krev('kj').parent?.slot).toBe('munn'); fyr(l); const V = l.mix('r').volume; l.w.step(400);
+    expect(l.mix('r').volume).toBeGreaterThan(0.95 * V); expect(l.mix('r').mol('aq:etyletanoat') + l.mix('r').mol('org:etyletanoat')).toBeGreaterThan(0.2);
+    const u = lagLab(); kolbe(u); fyr(u); u.w.step(400); expect(u.mix('r').volume).toBeLessThan(0.4 * V);
+  });
+  it('når esteren destilleres av, viser termometeret i hodet 68–78 °C', () => {
+    const l = lagLab(); kolbe(l); l.ta('destillasjonsbro', 'd', 0.8); l.gjor({ a: 'plasser', id: 'd', i: 'r' }); l.ta('liebigkjoler', 'lk', -0.7); l.gjor({ a: 'plasser', id: 'lk', i: 'd' }); l.ta('erlenmeyerkolbe', 'm', 0.5, 0.2); l.gjor({ a: 'plasser', id: 'm', i: 'lk' }); fyr(l); l.w.step(150);
+    const T = l.w.rt('d').mem.T - 273.15; expect(T).toBeGreaterThan(68); expect(T).toBeLessThan(78); expect(l.mix('m').volume).toBeGreaterThan(10); expect(l.T('r') - T).toBeLessThan(15);
   });
 });
 

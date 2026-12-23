@@ -106,7 +106,7 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
         break;
       }
       case 'phelektrode': {
-        const p = proveFor(w, o), pH = p ? w.analyse(p.id).pH : null;
+        const p = proveFor(w, o), pH = p ? p.mix.pH : null;
         if (pH === null) { s.vis = null; s.raa = null; break; }
         s.raa = s.raa === null || s.raa === undefined ? pH + (7 - pH) * 0.6 : mot(s.raa, pH, dt, 2.2);
         const r = w.rt(o.id).mem;

@@ -54,7 +54,7 @@ export const FETT: Substance[] = [
   {
     id: 'kalsiumoleat', formula: 'CaC36H66O4', navn: 'kalsium-(Z)-oktadek-9-enoat',
     trivial: ['kalsiumoleat', 'kalksåpe av oljesåpe'], synonymer: ['calcium oleate', 'Ca(C17H33COO)2', 'C36H66CaO4'], cas: '142-17-6',
-    fase: 's', tetthet: 1.04, smp: 83, Hf: -2110,
+    fase: 's', tetthet: 1.04, smp: 83, Hf: -2090.4,
     klasse: ['organisk', 'salt'], former: ['bunnfall'], farge: '#fbf9ee',
     aq: { stoich: { 'Ca+2': 1, 'oleat-': 2 }, logK: -15, dH: 30 },
     ghs: [],

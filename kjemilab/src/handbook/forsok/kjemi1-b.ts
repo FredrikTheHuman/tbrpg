@@ -205,7 +205,7 @@ export const KOBOLT: Forsok = {
   kjemikalier: [
     { hva: { sub: 'CoCl2_6H2O', g: 1, form: 'krystaller' }, navn: 'Kobolt(II)klorid, CoCl₂·6H₂O', mengde: '1,0 g' },
     { hva: { sub: 'HCl', M: 12, mL: 15 }, navn: 'Konsentrert saltsyre, HCl, 12 mol/L', mengde: '15 mL' },
-    { hva: { sub: 'H2O', mL: 12 }, navn: 'Destillert vann, og vann til vannbad og isbad', mengde: '10 mL og 2 mL' },
+    { hva: { sub: 'H2O', mL: 13 }, navn: 'Destillert vann, og vann til vannbad og isbad', mengde: '10 mL og 3 mL' },
   ],
   hms: {
     tekst: [
@@ -287,12 +287,12 @@ export const KOBOLT: Forsok = {
       forvent: [{ hva: 'Rør 0 er fiolett', c: farge('ror0', [258, 322], 0.2) }],
     },
     {
-      tekst: 'Sett rør 1 i vannbadet på 80 °C og rør 2 i isvannet. Vent i fem minutter, og sett dem tilbake i stativet ved siden av rør 0.',
+      tekst: 'Sett rør 1 i vannbadet på 80 °C og rør 2 i isvannet. Vent i tre minutter, og sett dem tilbake i stativet ved siden av rør 0.',
       handlinger: [
         { a: 'kamera', mot: ['rorstativ', 'varmt', 'kaldt'], vinkel: [2, 18] },
         { a: 'plasser', id: 'ror1', i: 'varmt' },
         { a: 'plasser', id: 'ror2', i: 'kaldt', slot: 'bad' },
-        { a: 'vent', s: 300 },
+        { a: 'vent', s: 180 },
         { a: 'plasser', id: 'ror1', i: 'rorstativ' },
         { a: 'plasser', id: 'ror2', i: 'rorstativ' },
         { a: 'kamera', mot: ['rorstativ'], avstand: 0.5, vinkel: [0, 8] },
@@ -324,22 +324,22 @@ export const KOBOLT: Forsok = {
       ],
     },
     {
-      tekst: 'Drypp 2 mL vann i rør 3 og rist.',
+      tekst: 'Drypp 3 mL vann i rør 3 og rist.',
       handlinger: [
         { a: 'kamera', mot: ['rorstativ'], avstand: 0.5, vinkel: [0, 8] },
-        { a: 'tilsett', til: 'ror3', hva: { sub: 'H2O', mL: 2 }, metode: 'dråpeteller' },
+        { a: 'tilsett', til: 'ror3', hva: { sub: 'H2O', mL: 3 }, metode: 'dråpeteller' },
         { a: 'rist', id: 'ror3', s: 3 },
         { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Løsningen går fra fiolett til rosa, enda temperaturen er den samme.',
-      ferdig: { t: 'volum', obj: 'ror3', op: '>', mL: 7.2 },
+      ferdig: { t: 'volum', obj: 'ror3', op: '>', mL: 8 },
       forvent: [{ hva: 'Rør 3 er rosa', c: farge('ror3', [315, 355], 0.15) }],
     },
   ],
   resultat: [
-    'Løsningen inneholder 1,0 g / 237,9 g/mol = 4,2 mmol Co²⁺ i omtrent 25 mL, altså 0,17 mol/L. Kloridet er 12 mol/L · 15 mL = 180 mmol, eller 7,2 mol/L. Det er over 40 ganger så mye klorid som kobolt.',
+    'Løsningen inneholder 1,0 g / 237,9 g/mol = 4,2 mmol Co²⁺ i omtrent 25 mL, altså 0,17 mol/L. Kloridet er 12 mol/L · 15 mL = 180 mmol fra syra og 2 · 4,2 = 8 mmol fra saltet, til sammen 188 mmol eller 7,5 mol/L. Det er 45 ganger så mye klorid som kobolt.',
     'Derfor er det kloridkonsentrasjonen og temperaturen som bestemmer fargen. Likevektsuttrykket er K = [CoCl₄²⁻] / ([Co(H₂O)₆²⁺] · [Cl⁻]⁴). Fordi kloridet står i fjerde potens, gir selv litt vann en tydelig endring.',
-    'Fortynner du 6 mL med 2 mL vann, synker [Cl⁻] til 75 %. Da blir [Cl⁻]⁴ bare 32 % av det den var, og det meste av det blå blir borte.',
+    'Fortynner du 6 mL med 3 mL vann, synker [Cl⁻] til to tredeler. Da blir [Cl⁻]⁴ bare 20 % av det den var, og det meste av det blå blir borte.',
     'Oppvarming gir blått, og avkjøling gir rosa. Reaksjonen mot blått er altså endoterm. ΔH er omtrent +50 kJ/mol.',
   ],
   ligninger: ['Co(H₂O)₆²⁺(aq) + 4Cl⁻(aq) ⇌ CoCl₄²⁻(aq) + 6H₂O(l)'],
@@ -573,7 +573,7 @@ export const KALIUMNITRAT: Forsok = {
     { a: 'ta-fram', type: 'begerglass', id: 'bad', storrelse: '400', etikett: 'Vannbad', innhold: [{ sub: 'H2O', mL: 200, T: 88 }] },
     { a: 'plasser', id: 'bad', i: 'plate' },
     { a: 'sett', id: 'plate', felt: 'varme', verdi: 160 },
-    { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [0.42, 0.02], etikett: 'Kaldt vann', innhold: [{ sub: 'H2O', mL: 900, T: 14 }] },
+    { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [0.42, 0.02], etikett: 'Kaldt vann', innhold: [{ sub: 'H2O', mL: 900, T: 8 }] },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'filtrat', storrelse: '250', at: [0.62, 0.08], etikett: 'Filtrat' },
     { a: 'ta-fram', type: 'trakt', id: 'filter' },
     { a: 'plasser', id: 'filter', i: 'filtrat' },
@@ -1002,8 +1002,7 @@ export const KLORID: Forsok = {
         { a: 'kamera', mot: ['solvflaske', 'solv', 'avfall'], vinkel: [-6, 16] },
         { a: 'hell', fra: 'solvflaske', til: 'solv', mL: 70 },
         ...skyllByretta('solv'),
-        ...fyllByretta('solv', [0.44, 0.1]),
-        { a: 'les-av', id: 'byrette', navn: 'Startvolum, prøve' },
+        ...fyllByretta('solv', [0.44, 0.1], 'Startvolum, prøve'),
       ],
       observer: 'Løsningen er fargeløs. I avfallsglasset blir det straks melkehvitt der den møter restene av sjøvann.',
       ferdig: og(viser('byrette', 0, 3), tilstand('byrette', 'kran', 0)),
@@ -1483,8 +1482,8 @@ export const MOLVOLUM: Forsok = {
   relatert: ['formel-magnesiumoksid', 'reaksjonsfart-katalysator'],
 };
 
-/** Ammoniakken som skal i målekolbene. docs/FORSOK.md bruker 2,0 mol/L. Med 4,0 mol/L holder kobberet seg i løsning etter fortynningen. */
-const AMMONIAKK: Reagens = { sub: 'NH3', M: 2 };
+/** Ammoniakken som skal i målekolbene. 4,0 mol/L gir 0,8 mol/L i kolben. Med 2,0 mol/L er løsningen overmettet på Cu(OH)₂ etter fortynningen. */
+const AMMONIAKK: Reagens = { sub: 'NH3', M: 4 };
 const NH3_TEKST = `${String(AMMONIAKK.M)},0`;
 const KOLBER = [2, 4, 6, 8, 10];
 const kolbeplass = (n: number): [number, number] => [0.13 + 0.07 * n, 0.09];
@@ -1526,8 +1525,8 @@ export const KOLORIMETRI: Forsok = {
   ],
   hms: {
     tekst: [
-      'Ammoniakk lukter stikkende og irriterer øyne og luftveier. Arbeid i avtrekk, og sett korken på flaska når du ikke bruker den.',
-      'Bruk vernebriller og hansker. Kobbersalter er farlige å svelge og svært giftige for livet i vann.',
+      `Ammoniakkløsning på ${NH3_TEKST} mol/L er etsende for hud og øyne, og dampen irriterer øyne og luftveier. Bruk vernebriller og hansker. Arbeid i avtrekk, og sett korken på flaska når du ikke bruker den. Får du sprut i øynene, skyller du straks med vann i minst 15 minutter.`,
+      'Kobbersalter er farlige å svelge og svært giftige for livet i vann.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
     avfall: 'Alle kobberløsningene samles i dunken for tungmetaller.',
@@ -1558,7 +1557,6 @@ export const KOLORIMETRI: Forsok = {
         { a: 'hell', fra: 'kobberflaske', til: 'kobber', mL: 62 },
         ...skyllByretta('kobber'),
         ...fyllByretta('kobber', [0.2, 0.24]),
-        { a: 'les-av', id: 'byrette', navn: 'Startvolum' },
       ],
       observer: 'Løsningen er klar og lyseblå.',
       ferdig: og(viser('byrette', 0, 3), tilstand('byrette', 'kran', 0)),
@@ -1716,6 +1714,7 @@ export const KOLORIMETRI: Forsok = {
   ligninger: ['Cu²⁺(aq) + 4NH₃(aq) ⇌ Cu(NH₃)₄²⁺(aq)', 'Cu²⁺(aq) + 2OH⁻(aq) → Cu(OH)₂(s)'],
   sporsmal: [
     { q: 'Hvorfor tilsettes ammoniakk?', a: 'Komplekset Cu(NH₃)₄²⁺ absorberer fire–fem ganger så sterkt som kobberionet i vann. Da blir utslaget større og målingen sikrere, særlig for de svakeste løsningene.' },
+    { q: `Hvor mye ammoniakk er det i forhold til kobber i 10 mM-kolben?`, a: `n(NH₃) = ${NH3_TEKST} mol/L · 0,010 L = 40 mmol, og n(Cu²⁺) = 0,0500 mol/L · 0,010 L = 0,50 mmol. Komplekset binder bare 4 · 0,50 = 2,0 mmol. Resten trengs for å holde likevekten langt mot høyre, så det ikke felles kobberhydroksid når vi fyller på vann.` },
     { q: 'Hvorfor måler vi ved 610 nm og ikke ved 450 nm?', a: 'Ved 610 nm er absorbansen størst, så forskjellen mellom løsningene er tydeligst. Toppen er dessuten flat, og da betyr det lite om bølgelengden er stilt litt feil. Ved 450 nm slipper nesten alt lyset gjennom.' },
     { q: 'Hvorfor er en blå løsning best å måle med oransje lys?', a: 'Løsningen er blå fordi det er det oransje og røde lyset den tar opp. Oransje og blått er komplementærfarger.' },
     { q: 'Når gjelder ikke Lambert–Beers lov?', a: 'Når løsningen er svært konsentrert, når den er uklar, eller når fortynningen forskyver likevekten slik at andelen av det fargede stoffet endrer seg.' },

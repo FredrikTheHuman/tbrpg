@@ -371,7 +371,7 @@ const OHMS_LOV: Forsok = {
   minutter: 60, vanskelighet: 2,
   hensikt: 'Finne sammenhengen mellom spenning og strøm for en motstand og for en glødepære, og undersøke om begge følger Ohms lov.',
   bakgrunn: [
-    'Georg Simon Ohm fant i 1827 at strømmen gjennom en metalltråd øker like mye som spenningen, så lenge temperaturen er den samme. Dobler du spenningen, dobles strømmen. Sammenhengen skriver vi U = R · I. Tallet R er resistansen, og den måles i ohm (Ω). 1 Ω er det samme som 1 V/A.',
+    'Georg Simon Ohm viste i 1827 at strømmen gjennom en metalltråd øker i takt med spenningen, så lenge temperaturen er den samme. Dobler du spenningen, dobles strømmen. Sammenhengen skriver vi U = R · I. Tallet R er resistansen, og den måles i ohm (Ω). 1 Ω er det samme som 1 V/A.',
     'Tegner vi en graf med spenningen bortover og strømmen oppover, får vi en rett linje gjennom origo når Ohms lov gjelder. Jo brattere linja er, desto mindre er resistansen.',
     'Resistans kommer av at elektronene støter mot atomene i metallet når de driver gjennom det. Når metallet blir varmt, svinger atomene mer, og da blir det vanskeligere å komme fram. En glødetråd blir over 2000 °C.',
     'Vi kan regne ut R = U / I for alle komponenter. Men bare når R er den samme for alle spenninger, sier vi at komponenten følger Ohms lov.',
@@ -428,7 +428,7 @@ const OHMS_LOV: Forsok = {
       forvent: [
         { hva: 'Strømmen er 99 mA', c: viser('ampere', 96, 101) },
         { hva: 'Spenningen over motstanden er 9,9 V', c: viser('volt', 9.7, 10) },
-        { hva: 'Motstanden er lunken, men ikke svidd', c: er('motstand', 'rok', false) },
+        { hva: 'Motstanden er varm, men ikke svidd', c: er('motstand', 'rok', false) },
       ],
     },
     {
@@ -1081,7 +1081,7 @@ const ELEKTROMAGNET: Forsok = {
       ],
     },
     {
-      tekst: 'Slå av. Sett kompasset ved den enden av spolen som er lengst fra skåla. Slå på, og se på nåla. Bytt så om ledningene på strømforsyningen, og se en gang til.',
+      tekst: 'Slå av. Sett kompasset ved den enden av spolen som er lengst fra skåla. Slå på, og se på nåla. Slå av, bytt om ledningene på strømforsyningen, slå på og se en gang til.',
       handlinger: [
         sett('strom', 'pa', false),
         { a: 'flytt', id: 'kompass', til: [-0.12, 0.2] },
@@ -1180,7 +1180,7 @@ const ORSTED: Forsok = {
       forvent: [{ hva: 'Uten strøm peker nåla mot nord', c: nal('kompass', -1.5, 1.5) }],
     },
     {
-      tekst: 'Slå ned bryteren, og se på nåla. Les av strømmen, og åpne bryteren igjen.',
+      tekst: 'Slå ned bryteren, og se på nåla. Les av strømmen.',
       handlinger: [
         sett('bryter', 'pa', true),
         vent(8),
@@ -1595,7 +1595,7 @@ const LED: Forsok = {
   resultat: [
     'Med 330 Ω går det 23 mA. Kontroll: Over motstanden er det 7,5 V, og I = 7,5 V / 330 Ω = 0,023 A. En vanlig lysdiode tåler 20 til 30 mA.',
     'Med 1 kΩ blir strømmen 7,7 mA, altså en tredel. Spenningen over lysdioden går bare fra 1,9 til 1,75 V. En motstand ville fått en tredel av spenningen også.',
-    'Den røde lysdioden trenger 1,9 V og den blå 3,0 V. Et blått lyskvant har mer energi enn et rødt: E = h · c / λ gir 1,9 eV for rødt lys med bølgelengde 640 nm og 2,6 eV for blått med 470 nm. Spenningen må være minst så stor, og litt går alltid tapt som varme.',
+    'Den røde lysdioden trenger 1,9 V og den blå 3,0 V. Et blått lyskvant har mer energi enn et rødt: E = h · c / λ gir 1,9 eV for rødt lys med bølgelengde 640 nm og 2,6 eV for blått med 470 nm. Spenningen over dioden blir omtrent like stor som dette tallet, og litt energi går alltid tapt som varme.',
     'Uten motstand ble strømmen nesten 0,8 A, altså over 25 ganger mer enn den tåler. Det lille krystallet inni smelter på et øyeblikk.',
     'Lysdioder gir omtrent ti ganger så mye lys per watt som gamle glødepærer. Oppfinnelsen av den blå lysdioden ga nobelprisen i fysikk i 2014, for uten blått kan man ikke lage hvitt lys.',
   ],
@@ -1756,7 +1756,7 @@ const SIKRING: Forsok = {
     'Hver pære trekker 0,42 A, og strømmene legges sammen: 0,42 A, 0,83 A og 1,25 A. Sikringen på 1 A tåler litt over merkestrømmen, men ved fire pærer og nesten 1,7 A smelter den etter noen sekunder.',
     'Ved kortslutningen går nesten all strømmen gjennom bryteren, for den har mye mindre resistans enn pærene. Strømforsyningen gir da så mye den kan, 3 A, og sikringen går mye raskere. Uten strømgrense ville strømmen blitt mange ganger så stor.',
     'Varmen i tråden er P = R · I². Derfor går det mye fortere når strømmen er tre ganger merkestrømmen enn når den er halvannen gang.',
-    'I en vanlig kurs hjemme er sikringen på 10 eller 16 A. Med 230 V og 10 A er den største effekten P = 230 V · 10 A = 2300 W. En vannkoker på 2000 W og en brødrister på 800 W er for mye på samme kurs.',
+    'I en vanlig kurs hjemme er sikringen på 10 eller 16 A. Med 230 V og 10 A er den største effekten P = 230 V · 10 A = 2300 W. En vannkoker på 2000 W og en brødrister på 800 W er til sammen 2800 W, og det er for mye på en kurs med 10 A.',
   ],
   ligninger: ['P = R · I²', 'I = I₁ + I₂ + I₃ + …'],
   sporsmal: [

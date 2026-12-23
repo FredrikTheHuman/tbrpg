@@ -1,0 +1,32 @@
+# Kjente feil og ønsker til grafikk og UI
+
+Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter når de er rettet og sett på nytt.
+
+## Sett på bilder
+1. Elektroder i farget væske (elektrolyse-av-kobberklorid-i-stativklemme.png): to «hengende» mørke biter med lyse, grønnhvite firkanter under flaten mellom stavene. Brytning/speiling mot væskeflaten henter feil piksler.
+2. Propell i fart: ser riktig ut i film (motorkrets-bryteren-legges-over.mp4). Bare stillbilder ser røde ut. Ingen retting nødvendig.
+3. Reagensrør med fiolett væske: hard skrå fargeskjøt rosa/fiolett (skvulping-ny.mp4).
+4. Begerflaten får mørk flekk når bølgen treffer høyre kant. Virvelen har harde, mørke reflekser ved veggen.
+5. Taggete kant på væskefilmen (skvulp-når-begerglasset-stanser.png, venstre side).
+6. Skum: overflaten glipper og viser mørke hull. Elefanttannkrem må filmes på nytt i rommet.
+7. Mørkt rom: flekkete skap og for mørkt (rom-mørkt.png).
+8. Kobbersulfat for turkis. BTB pH 7 skal være grønn, basisk blå. Fenolftalein pH 9 rosa.
+9. Filtrering: ledning/klemme ok, men kolbens vegg over væsken har svake loddrette striper.
+10. Kvalitet «høy»: skrå striper i skyggene (GTAO) i src/render/pipeline.ts. Forslag til rettelse står i rapporter/strommodeller.md.
+11. Avkuttede speilbilder av klemmer og ledninger i begerglass med væske (src/render/vessel/*). Trolig samme årsak som punkt 1.
+12. Ledninger går gjennom glass og andre ledninger.
+13. Elektrodemodellen er 120 mm, labverdenen regner med 100 mm. Må samstemmes.
+14. Ikke sett på film: sikring som ryker, nullstilling av utstyr.
+15. Hovedutsnitt dag (rom-03-hovedutsnitt-dag-med-glass.png): glassene har nesten ingen skygge/kontaktskygge på benken og ser litt svevende ut. Benkeplaten er jevngrå uten slitasje eller speiling. Mørk stripe nederst (benkekanten) bør ut av utsnittet.
+16. Rom dag (rom-04): brune, skitne flekker langs kantene på skapdørene i arbeidsbenken (lysmap-lekkasje). Rom skumring (rom-05): vinduet er helt hvitt uten utsikt og for lyst mot rommet; flekker på vegg ved avtrekk og vindu. Punkt 7 er ellers mye bedre.
+17. Skumring (rom-08): speilbildet av flammen på benken er avkuttet, med rett kant og rutemønster. Gjenskinnet fra luminolglasset er pent, men korteste kant er pikselert. En lys, tynn strek på et skap til høyre.
+
+## Meldt av strømkontrollen
+18. Hofmann-apparatet: `src/render/equipment-oppforsel.ts` må bruke `state.byttet` og `state.rorgass`. Nå vises gassen i feil arm når polene er byttet, og Cl₂ vises som O₂.
+19. Flate elektroder i stativklemme er dreid 90° i labverdenen. Sjekk at klemma griper riktig. Belegget `Al2O3` mangler egen farge.
+20. Ledninger og bøyler over glasskanten tegnes med `makeKrok`/`makeCable` fra `kontaktpunkt` og `krokbane` i src/lab/circuits.ts. Papirbro (saltbro av filterpapir) mangler tegning.
+
+## UI
+21. «Koble ledning» i src/ui/inspektor.ts må la brukeren velge kontakt fra `EquipmentDef.kontakter`, også to kontakter på samme gjenstand. «Koble fra» må kunne ta én ledning.
+22. Grafen i journalen må kunne vise en måling mot en annen (U mot I), ikke bare mot tid og volum.
+23. Inspektøren viser ikke turtall, kompassvinkel, antall binders eller magnetfelt.
