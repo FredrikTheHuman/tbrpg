@@ -136,6 +136,8 @@ export class Sokeindeks {
     const n = normaliser(q), f = formelnokkel(q);
     if (!n) return [];
     const former = new Set(boyd(n)), ln = lyd(n), ordene = q.toLowerCase().split(/[\s-]+/).map(normaliser).filter((o) => o.length > 1);
+    // «svart te» er ikke starten på «svart kobberoksid»: et kort siste ord er et ord for seg, ikke en skrivefeil.
+    const kort = ordene.length > 1 && ordene[ordene.length - 1].length < 3;
     const cas = /^\d{2,7}-\d{2}-\d$/.test(q.trim()) ? q.trim() : '';
     const somFormel = /^[(A-Za-z[]/.test(f) && f.length <= 40 && !/[æøå]/i.test(f), fu = f.replace(/(?:\^?\d?[+-]|\(aq\)|\(s\)|\(l\)|\(g\))$/, '');
     let sum = '';
@@ -166,8 +168,8 @@ export class Sokeindeks {
         else if (k.n.startsWith(n)) sett(690 + 150 * r + k.w, k.vis);
         else if (n.length >= 2 && k.ord.length > 1 && k.ord.some((o) => o.startsWith(n))) sett(560 + 100 * r + k.w, k.vis);
         else if (n.length >= 3 && k.n.includes(n)) sett(430 + 150 * r + k.w, k.vis);
-        else if (ln.length >= 4 && k.l.startsWith(ln)) sett(600 + 100 * r + k.w, k.vis);
-        else if (ordene.length > 1 && ordene.every((o) => k.n.includes(o))) sett(520 + 100 * r + k.w, k.vis);
+        else if (ln.length >= 4 && k.l.startsWith(ln) && !kort) sett(600 + 100 * r + k.w, k.vis);
+        else if (ordene.length > 1 && ordene.every((o) => (o.length > 2 ? k.n.includes(o) : k.ord.includes(o)))) sett(520 + 100 * r + k.w, k.vis);
       }
       if (gruppe.some(([, t]) => t(p.s, normaliser(p.s.navn)))) sett(900);
       // Stoffer som ikke står framme, finnes bare når de er skrevet helt riktig. Da skal ikke «kadmiumsulfat» bli til kaliumsulfat.
@@ -176,7 +178,7 @@ export class Sokeindeks {
     }
     // Stavefeil og beskrivelser bare når det ikke finnes gode treff: det er den dyre delen
     if (!treff.some((t) => t.poeng > 860)) {
-      const tall = n.replace(/\D/g, ''), maks = tillatt(n.length), rad = q.trim().toLowerCase().replace(/lukt$/, '');
+      const tall = n.replace(/\D/g, ''), maks = tillatt(n.length), deler = kort ? 1 : maks, rad = q.trim().toLowerCase().replace(/lukt$/, '');
       const gamle = new Map(treff.map((t) => [t.stoff, t]));
       for (const p of maks || rad.length > 3 ? [...svake, ...this.poster.filter((x) => (x.s.paaHylla || valg.alle) && (gamle.get(x.s)?.poeng ?? 1e3) < 700)] : []) {
         let b = 0, via: string | undefined;
@@ -185,7 +187,7 @@ export class Sokeindeks {
           if (tall && p.tall[i] !== tall) continue;
           let d = avstand(n, k.n, maks), v = 0;
           if (d <= maks) v = 850 - (d * 700) / Math.max(4, n.length);
-          else if (k.n.length > n.length && n.length >= 5) { d = avstand(n, k.n.slice(0, n.length), maks); if (d <= maks) v = 700 - (d * 900) / n.length; }
+          else if (k.n.length > n.length && n.length >= 5) { d = avstand(n, k.n.slice(0, n.length), deler); if (d <= deler) v = 700 - (d * 900) / n.length; }
           if (v && k.n[0] !== n[0]) v -= d > 1 ? 160 : 60; // få bommer på første bokstav: «hardt vann» er ikke barytvann
           if (v > 0 && v + k.w > b) { b = v + k.w; via = k.vis; }
         }

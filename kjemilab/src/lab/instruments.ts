@@ -6,7 +6,8 @@ import type { RGB } from '../chem/types.ts';
 import { kapasitet, profilAv, randvolum, tommasse, utstyr } from './catalog.ts';
 import { oppsamlet } from './gasflow.ts';
 import { klem } from './geom.ts';
-import { STARTLINJE, visUV, type Flekk } from './kromatografi.ts';
+import { lopemiddel, rfI, STARTLINJE, visUV, type Flekk } from './kromatografi.ts';
+import { vektfeil } from './torking.ts';
 import type { Avlesning, LabObject, ObjId } from './types.ts';
 import type { World } from './world.ts';
 
@@ -144,6 +145,12 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
         s.vis = Math.abs(mal - (s.vis ?? 0)) < 0.004 ? mal : mot(s.vis ?? 0, mal, dt, 0.3);
         break;
       }
+      case 'analysevekt': {
+        let m = 0; for (const b of w.barn(o.id, 'skal')) m += masse(w, b.id);
+        const mal = m - (s.tara ?? 0) + vektfeil(w, o, dt); s.brutto = m;
+        s.vis = Math.abs(mal - (s.vis ?? 0)) < 4e-4 ? mal : mot(s.vis ?? 0, mal, dt, 0.3);
+        break;
+      }
       case 'spektrofotometer': {
         const r = w.rt(o.id).mem;
         if ((r.neste ?? 0) > w.t) break;
@@ -154,13 +161,13 @@ export function oppdaterInstrumenter(w: World, dt: number): void {
       }
       case 'stoppeklokke': if (s.gar) s.tid += dt; break;
       case 'kromatografipapir': case 'tlcplate': { // Washburn: h² = K·t
-        if (s.flekker?.some((f: Flekk) => f.uv)) { const l = w.worldPose(o.id).pos; visUV(s.flekker, [...w.objects.values()].some((u) => u.type === 'uvlampe' && u.state.pa && Math.hypot(...w.worldPose(u.id).pos.map((v, i) => v - l[i])) < 0.35)); }
+        if (s.flekker?.some((f: Flekk) => f.uv)) { const l = w.worldPose(o.id).pos; visUV(s.flekker, [...w.objects.values()].some((u) => u.type === 'uvlampe' && u.state.pa && String(u.state.nm) === '254' && Math.hypot(...w.worldPose(u.id).pos.map((v, i) => v - l[i])) < 0.35)); }
         const p = proveFor(w, o), maks = utstyr(o.type).hoyde * 100 - 1;
         if (!p || s.front >= maks) break;
         if ((s.flekker ?? []).length && (w.niva(p) - (profilAv(p)?.inner[0][1] ?? 0) * 0.01) * 100 > STARTLINJE + 0.1) { s.flekker = []; w.melding('advarsel', 'Startlinja står under løpemidlet, så fargestoffene løste seg ut i glasset. Bruk mindre løpemiddel, høyst 1 cm i bunnen.', o.id); }
-        const K = o.type === 'tlcplate' ? 0.06 : 0.09;
-        s.front = Math.min(maks, Math.sqrt(s.front ** 2 + K * dt));
-        for (const f of s.flekker ?? []) f.y = 1.5 + Math.max(0, s.front - 1.5) * (f.Rf ?? 0);
+        const L = lopemiddel(p.mix), tlc = o.type === 'tlcplate', K = !L ? 0 : tlc ? 0.06 * L.fart : 0.062 * L.fart; // 0,09 cm²/s for vann på papir
+        const fra = Math.max(STARTLINJE, s.front); s.front = Math.min(maks, Math.sqrt(s.front ** 2 + K * dt));
+        if (L && s.front > STARTLINJE) for (const f of s.flekker ?? []) { f.Rf = +rfI(p.mix, f, L, tlc).toFixed(2); f.y = (f.y ?? STARTLINJE) + (s.front - fra) * f.Rf; }
         break;
       }
       case 'lakmuspapir': case 'phpapir': { const p = proveFor(w, o), pH = p ? w.analyse(p.id).pH : null; if (pH !== null) fargPapir(o, pH); break; }
@@ -177,6 +184,9 @@ export function avles(w: World, o: LabObject, arm?: 'H2' | 'O2'): Avlesning | nu
     case 'phmeter': case 'phelektrode': return les(s.vis ?? null, 2, 'pH');
     case 'konduktivitetsmaler': return les(s.vis ?? 0, s.vis < 1 ? 4 : 2, 'mS/cm');
     case 'vekt': return s.brutto > 2200 ? { verdi: null, tekst: 'Overlast', enhet: 'g' } : les(s.vis ?? 0, 2, 'g');
+    case 'analysevekt': return s.brutto > 220 ? { verdi: null, tekst: 'Overlast', enhet: 'g' } : les(s.vis ?? 0, 3, 'g');
+    case 'smeltepunktapparat': return les(s.T ?? 20, 1, '°C');
+    case 'torkeskap': return les(s.T ?? 20, 0, '°C');
     case 'byrette': return les(trapp(kapasitet(o) - (o.mix?.volume ?? 0), 0.05), 2, 'mL');
     case 'malesylinder': case 'reagensror': {
       const steg = kapasitet(o) <= 10 ? 0.1 : kapasitet(o) <= 50 ? 0.5 : 1;

@@ -64,6 +64,11 @@ export function ledigPlass(w: World, o: LabObject, naer?: [number, number]): [nu
   return [+best[0].toFixed(4), +best[1].toFixed(4)];
 }
 
+/** «ned i» + begerglasset, men «på vekta» og «i åpningen til kolben». */
+function sted(navn: string | undefined, nb: string): string {
+  if (!navn) return `i ${nb}`; if (/(^| )(i|på|rundt|over)$/.test(navn)) return `${navn} ${nb}`;
+  return nb.includes(navn.slice(navn.lastIndexOf(' ') + 1)) ? navn : `${navn} til ${nb}`;
+}
 /** Kan `b` settes i `f`? Gir sporet, eller grunnen til at det ikke går. */
 export function finnSpor(w: World, b: LabObject, f: LabObject, slot?: string): { slot: SlotDef } | { grunn: string } {
   const B = utstyr(b.type), F = utstyr(f.type), nb = w.navnB(b), nf = w.navnB(f);
@@ -77,7 +82,7 @@ export function finnSpor(w: World, b: LabObject, f: LabObject, slot?: string): {
     const k = s.krav?.(f, b);
     if (k) { grunn ??= k; continue; }
     const der = w.barn(f.id, s.id).filter((x) => x.id !== b.id);
-    if (der.length >= (s.max ?? 1)) { fullt ??= `Det er ikke plass: ${w.navnB(der[0])} ${der.length > 1 ? `og ${der.length - 1} til ` : ''}er ${s.navn ?? 'der'} allerede.`; continue; }
+    if (der.length >= (s.max ?? 1)) { fullt ??= `Det er ikke plass: ${w.navnB(der[0])} ${der.length > 1 ? `og ${der.length - 1} til ` : ''}er ${sted(s.navn, w.navnB(f)).replace(/^ned /, '')} allerede.`; continue; }
     if (s.bredde && der.length && [b, ...der].reduce((a, x) => a + (hvile(x).halvlengde ? 0 : 2 * hvile(x).halvbredde), 0) > s.bredde) { fullt ??= `Det er ikke plass til ${nb} ved siden av ${w.navnB(der[0])}.`; continue; }
     return { slot: s };
   }
@@ -99,7 +104,7 @@ export function forslagSpor(w: World, id: ObjId, naer?: Vec3, maks = 0.14): Spor
       const P = w.worldPose(f.id), lokal = typeof s.pos === 'function' ? s.pos(f, o, w.slotverden) : s.pos, pos = rot(P.quat, lokal).map((v, i) => v + P.pos[i]) as Vec3;
       // Musa peker på benken: høyden teller lite.
       const d = Math.hypot(pos[0] - p[0], (pos[1] - p[1]) * 0.25, pos[2] - p[2]);
-      if (d <= maks) ut.push({ i: f.id, slot: s.id, navn: `${s.navn ?? s.id} ${w.navnB(f)}`, pos, avstand: d });
+      if (d <= maks) ut.push({ i: f.id, slot: s.id, navn: sted(s.navn, w.navnB(f)), pos, avstand: d });
     }
   }
   return ut.sort((a, b) => a.avstand - b.avstand);
@@ -164,7 +169,11 @@ function sammen(w: World, ia: ObjId, ib: ObjId): Mulig[] {
   if (a.type === 'pinsett' && b.mix?.state.solids.some((l) => l.sub.startsWith('nylon'))) legg({ a: 'test', verktoy: ia, i: ib }, 'Grip hinnen og trekk opp en tråd');
   if (a.type === 'magnet' && b.mix) legg({ a: 'test', verktoy: ia, i: ib }, 'Før magneten bort til');
 
-  for (const s of B.slots) { const r = finnSpor(w, a, b, s.id); if ('slot' in r) legg({ a: 'plasser', id: ia, i: ib, slot: s.id }, `Sett ${na} ${s.navn ?? 'i'} ${nb}`); }
+  for (const [ror, glass] of [[b, a], [a, b]]) if (ror.type === 'kapillarror' && glass.type !== 'kapillarror' && glass.mix?.state.solids.length && !ror.parent) legg({ a: 'hell', fra: glass.id, til: ror.id }, 'Stikk røret i stoffet og bank 3 mm ned i bunnen');
+  const papirplate = b.type === 'tlcplate' || b.type === 'kromatografipapir';
+  if (papirplate && a.mix && a.mix.volume > 0.05 && !b.parent && !(b.state.front > 0.05)) legg({ a: 'pipetter', fra: ia, til: ib, mL: b.type === 'tlcplate' ? 0.002 : 0.005 }, 'Sett av en liten flekk på startlinja');
+  if (b.type === 'dryppbronn' && a.mix && a.type !== 'dryppbronn' && (A.profil || a.type === 'sproyteflaske') && a.type !== 'byrette') for (const n of [2, 5, 10]) if (n * 0.05 <= a.mix.volume && n * 0.05 <= w.ledigVolum(b)) legg({ a: 'pipetter', fra: ia, til: ib, mL: n * 0.05 }, `Ha ${n} dråper i ${nb}`);
+  for (const s of B.slots) { const r = finnSpor(w, a, b, s.id); if ('slot' in r) legg({ a: 'plasser', id: ia, i: ib, slot: s.id }, `Sett ${na} ${sted(s.navn, nb)}`); }
 
   if (a.mix && b.mix && !a.mix.isEmpty && a.type !== 'gassproyte' && b.type !== 'gassproyte' && !A.tags.includes('trakt') && (B.profil || B.tags.includes('trakt'))) {
     const V = a.mix.volume;

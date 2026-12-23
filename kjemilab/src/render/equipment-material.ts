@@ -95,11 +95,42 @@ export function lagMateriale(navn: string, d: MatDef, T: Teksturer, ao: Texture 
   const m = d.klarlakk ? new MeshPhysicalMaterial({ ...felles, clearcoat: d.klarlakk, clearcoatRoughness: 0.12 }) : new MeshStandardMaterial(felles);
   if (d.detalj) detaljer(m, d.detalj, T, 1, d.mm);
   if (d.detalj === 'tre') { m.map = T.tre.clone(); m.map.repeat.setScalar((UV_SKALA * 100) / DETALJ.tre.mm); m.map.needsUpdate = true; m.map.channel = 0; }
+  const art = navn.replace(/[@#].*$/, ''); if (art === 'kork') kork(m); // navn har pakken med seg, f.eks. «kork#utstyr»
+  if (art === 'alu_folie:krollet') krollet(m, d.mm ?? DETALJ[d.detalj!].mm);
   if (d.utklipp) {
     m.side = FrontSide; m.alphaToCoverage = true; m.alphaTest = 0.02;
     koble(m, 'nett', (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= texture2D( normalMap, vNormalMapUv ).a;'); });
   }
   return m;
+}
+
+/** Krøllet folie: arket er delt i små, nesten plane felter med skarpe bretter mellom, i to størrelser. Følger uv0, som er plassen på det flate arket. */
+function krollet(m: MeshStandardMaterial, mm: number): void {
+  koble(m, 'krollet', (s) => {
+    s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`vec3 hq( vec2 p ){ vec3 q = vec3( dot( p, vec2( 127.1, 311.7 ) ), dot( p, vec2( 269.5, 183.3 ) ), dot( p, vec2( 419.2, 371.9 ) ) ); return fract( sin( q ) * 43758.5 ); }
+      // Hellingen i feltet p ligger i: det nærmeste senteret vinner, med en smal overgang i bretten.
+      vec2 felt( vec2 p, float k ){ vec2 g = floor( p ), f = p - g, s = vec2( 0.0 ); float W = 0.0; for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) { vec2 o = vec2( i, j ); vec3 h = hq( g + o ), h2 = hq( g + o + 51.0 ); vec2 d = o + h.xy - f; float w = exp( - k * dot( d, d ) ); s += w * ( vec2( h.z, h2.x ) - 0.5 + 0.25 * d * ( h2.y - 0.5 ) ); W += w; } return s / W; }
+      void main() {`)
+      .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
+        { vec2 pf = vNormalMapUv * ${mm.toFixed(1)}; vec2 vr = vec2( sin( pf.y * 0.37 + 1.7 * sin( pf.x * 0.21 ) ), sin( pf.x * 0.43 + 1.3 * sin( pf.y * 0.17 ) ) );
+          vec2 tl = 0.62 * felt( ( pf + 1.1 * vr ) * vec2( 0.17, 0.115 ), 26.0 ) + 0.42 * felt( ( pf - 0.7 * vr ) * vec2( 0.42, 0.30 ) + 7.0, 20.0 ) + 0.20 * felt( pf * vec2( 1.0, 0.8 ) + 23.0, 14.0 );
+          normal = normalize( normal + tbn[ 0 ] * tl.x + tbn[ 1 ] * tl.y ); }`);
+  });
+}
+
+/** Naturkork: grynete av små celler, lysere og mørkere årer, og korte brune porer som går på tvers av proppen. Følger plassen i modellen (m). */
+function kork(m: MeshStandardMaterial): void {
+  koble(m, 'kork', (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKo = position * 1000.0;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`varying vec3 vKo;
+      float hk( vec3 p ){ return fract( sin( dot( floor( p ), vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.5 ); }
+      float sk( vec3 p ){ vec3 f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); float v = 0.0; for ( int i = 0; i < 8; i ++ ) { vec3 o = vec3( i & 1, ( i >> 1 ) & 1, i >> 2 ), w = mix( 1.0 - f, f, o ); v += hk( p + o ) * w.x * w.y * w.z; } return v; }
+      void main() {`)
+      .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+        float kA = smoothstep( 0.25, 0.75, sk( vKo * vec3( 0.10, 0.42, 0.30 ) ) ), kG = sk( vKo * 3.6 ), kF = smoothstep( 0.2, 0.8, sk( vKo * 1.3 ) ), kP = sk( vKo * vec3( 0.26, 1.35, 0.90 ) + 7.0 ), kQ = sk( vKo * vec3( 0.60, 2.6, 1.9 ) + 19.0 );
+        float por = max( smoothstep( 0.66, 0.74, kP + 0.10 * ( kG - 0.5 ) ), 0.8 * smoothstep( 0.72, 0.80, kQ ) );
+        diffuseColor.rgb *= mix( vec3( 0.80, 0.70, 0.60 ), vec3( 1.10, 1.06, 1.00 ), kA ) * ( 0.72 + 0.34 * kG + 0.20 * kF ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.115, 0.052, 0.022 ) * ( 0.7 + 0.8 * kG ), por * 0.85 );`);
+  });
 }
 
 /** Myk kontaktskygge på underlaget, bakt sammen med AO-atlaset. Ganges inn i bildet. */

@@ -381,25 +381,38 @@ const synteser: KineticReaction[] = [
 const pHklokke = (x: RateCtx, opt: number, b: number) => Math.exp(-Math.pow((x.pH - opt) / b, 2));
 /** Gram gjær; stoffmengden regnes per karbonatom (24,6 g/mol). */
 const gGjaer = (x: RateCtx) => x.n('s:gjaer') * 24.63;
-const gjaerFart = (x: RateCtx) => 2e-6 * gGjaer(x) * enzym(x, 'enz:gjaer') * Math.exp((-50000 / 8.314) * (1 / Math.min(x.T, 312) - 1 / 308)) * pHklokke(x, 5, 2.5) * klem(1 - tot(x, 'aq:etanol') / 2.6);
+const gjaerFart = (x: RateCtx) => 2e-6 * gGjaer(x) * enzym(x, 'enz:gjaer') * Math.exp((-50000 / 8.314) * (1 / Math.min(x.T, 312) - 1 / 308)) * pHklokke(x, 5, 2.5) * klem(1 - tot(x, 'aq:etanol') / 2.6)
+  / (1 + Math.exp((x.T - 317) / 1.5)); // over 40 °C mister cellene evnen til å gjære lenge før enzymene er ødelagt (anslag: 0,93 ved 40 °C, 0,32 ved 45 °C)
 const GJAER = { observasjon: 'Etter noen minutter begynner det å boble, og det legger seg skum på toppen. Gassen gjør kalkvann blakt, og det lukter gjær og alkohol.', forklaring: 'Gjærceller får energi ved å bryte ned sukker til etanol og CO₂ uten oksygen. Det går best ved 30–35 °C. Over 50 °C dør gjæren, og ved ca. 15 % etanol stopper den.' };
+
+const amylaseFart = (x: RateCtx) => (x.V * tot(x, 'aq:amylase') * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310))) / (1 + ((x.c('aq:I2') + x.c('aq:I3-')) / 3e-4) ** 2);
+const syrehydrolyse = (x: RateCtx) => (x.pH > 2.5 ? 0 : 1.8e-7 * Math.min(cH(x), 6) * x.arr(120));
 
 const bio: KineticReaction[] = [
   rx({ id: 'gjaering-glukose', navn: 'Gjæring av glukose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:glukose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:glukose', 's:gjaer'], rate: (x) => gjaerFart(x) * met(x.c('aq:glukose'), 0.02), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
   rx({ id: 'gjaering-fruktose', navn: 'Gjæring av fruktose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:fruktose': -1, 'aq:etanol': 2, 'aq:CO2': 2 }, krever: ['aq:fruktose', 's:gjaer'], rate: (x) => 0.7 * gjaerFart(x) * met(x.c('aq:fruktose'), 0.05), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
   rx({ id: 'gjaering-sukrose', navn: 'Gjæring av sukker (sukrose)', type: ['enzym', 'gassutvikling'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:sakkarose', 's:gjaer'], rate: (x) => 0.45 * gjaerFart(x) * met(x.c('aq:sakkarose'), 0.03), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
   rx({ id: 'gjaering-maltose', navn: 'Gjæring av maltose', type: ['enzym', 'gassutvikling'], stoich: { 'aq:maltose': -1, H2O: -1, 'aq:etanol': 4, 'aq:CO2': 4 }, krever: ['aq:maltose', 's:gjaer'], rate: (x) => 0.25 * gjaerFart(x) * met(x.c('aq:maltose'), 0.03), ...GJAER, effekter: { skum: 0.5, lukt: 'gjær' } }),
+  // Enzymet klipper først midt i de lange kjedene. Da blir de til dekstriner, som gir rødbrun farge med jod, og de klippes videre til maltose.
+  // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Stivelsen binder enzymet bedre enn de korte kjedene.
+  // Mye fritt jod ødelegger enzymet, så reaksjonen stopper i prøvene på dryppebrettet. Et par dråper jod i et helt glass gjør lite (halv fart ved 3·10⁻⁴ mol/L, anslag).
   rx({
-    id: 'amylase-stivelse', navn: 'Amylase bryter ned stivelse', type: ['enzym', 'organisk'], stoich: { 'aq:stivelse': -2, H2O: -1, 'aq:maltose': 1 }, krever: ['aq:stivelse', 'aq:amylase'],
-    // Omsetningstallet gjelder handelsvare og spytt, der bare en liten del av massen er enzym. Km er lav fordi enzymet klipper
-    // midt i kjedene: de lange kjedene som binder jod, er borte lenge før alt er blitt maltose.
-    // Mye fritt jod ødelegger enzymet, så reaksjonen stopper i prøvene på dryppebrettet. Et par dråper jod i et helt glass gjør lite (halv fart ved 3·10⁻⁴ mol/L, anslag).
-    rate: (x) => ((0.5 * 50) / (1 + ((x.c('aq:I2') + x.c('aq:I3-')) / 3e-4) ** 2)) * x.V * tot(x, 'aq:amylase') * met(tot(x, 'aq:stivelse'), 0.001) * enzym(x, 'enz:amylase') * pHklokke(x, 6.9, 1.7) * Math.exp((-40000 / 8.314) * (1 / x.T - 1 / 310)),
-    observasjon: 'Prøver med jod blir først blåsvarte, så fiolette og brune. Til slutt gir de ingen fargeendring.', forklaring: 'Amylase i spytt og bukspytt hydrolyserer stivelse til maltose. Enzymet virker best ved 37 °C og pH 7. Koking eller sterk syre ødelegger det.',
+    id: 'amylase-stivelse', navn: 'Amylase klipper opp stivelse', type: ['enzym', 'organisk'], stoich: { 'aq:stivelse': -1, 'aq:dekstrin': 1 }, krever: ['aq:stivelse', 'aq:amylase'],
+    rate: (x) => 60 * amylaseFart(x) * met(tot(x, 'aq:stivelse'), 0.001),
+    observasjon: 'Prøver med jod blir først blåsvarte, så fiolette og rødbrune. Til slutt gir de ingen fargeendring.', forklaring: 'Amylase i spytt og bukspytt klipper stivelse til dekstriner og videre til maltose. Enzymet virker best ved 37 °C og pH 7. Koking eller sterk syre ødelegger det.',
   }),
   rx({
-    id: 'stivelse-syre', navn: 'Sur hydrolyse av stivelse', type: ['organisk'], stoich: { 'aq:stivelse': -1, H2O: -1, 'aq:glukose': 1 }, rate: (x) => (x.pH > 2.5 ? 0 : 1.8e-7 * Math.min(cH(x), 6) * x.n('aq:stivelse') * x.arr(120)),
-    observasjon: 'Etter 10–15 minutters koking gir ikke løsningen lenger blåfarge med jod. Nøytralisert gir den positiv Fehlings prøve.', forklaring: 'H⁺ katalyserer hydrolysen av bindingene mellom glukoseenhetene.',
+    id: 'amylase-dekstrin', navn: 'Amylase spalter dekstrin til maltose', type: ['enzym', 'organisk'], stoich: { 'aq:dekstrin': -2, H2O: -1, 'aq:maltose': 1 }, krever: ['aq:dekstrin', 'aq:amylase'],
+    rate: (x) => { const D = tot(x, 'aq:dekstrin'); return (62 * amylaseFart(x) * D) / (0.001 + D + 4 * tot(x, 'aq:stivelse')); },
+    iakttas: (x) => (x.n('aq:stivelse') > 1e-7 ? null : undefined), observasjon: 'Rødbrun farge med jod blir borte.', forklaring: 'Kjedene er til slutt for korte til å holde på jod.',
+  }),
+  rx({
+    id: 'stivelse-syre', navn: 'Sur hydrolyse av stivelse', type: ['organisk'], stoich: { 'aq:stivelse': -1, 'aq:dekstrin': 1 }, rate: (x) => 2 * syrehydrolyse(x) * x.n('aq:stivelse'),
+    observasjon: 'Etter 10–15 minutters koking gir ikke løsningen lenger blåfarge med jod. Nøytralisert gir den positiv Fehlings prøve.', forklaring: 'H⁺ katalyserer hydrolysen av bindingene mellom glukoseenhetene. Først blir det dekstriner, så glukose.',
+  }),
+  rx({
+    id: 'dekstrin-syre', navn: 'Sur hydrolyse av dekstrin', type: ['organisk'], stoich: { 'aq:dekstrin': -1, H2O: -1, 'aq:glukose': 1 }, rate: (x) => 1.5 * syrehydrolyse(x) * x.n('aq:dekstrin'),
+    iakttas: () => null, observasjon: '', forklaring: 'H⁺ katalyserer hydrolysen av bindingene mellom glukoseenhetene.',
   }),
   rx({
     id: 'inversjon-sukrose', navn: 'Hydrolyse av sukrose', type: ['organisk'], stoich: { 'aq:sakkarose': -1, H2O: -1, 'aq:glukose': 1, 'aq:fruktose': 1 }, rate: (x) => (x.pH > 4 ? 0 : 6.5e-5 * Math.min(cH(x), 6) * x.n('aq:sakkarose') * x.arr(108) * frittVann(x)), iakttas: (x) => (x.n('s:C') > 1e-6 || konsSvovel(x) > 0 || x.c('aq:NO3-') > 5 ? null : undefined),

@@ -120,6 +120,8 @@ export interface Lag extends Vaeske { h: number; R: number; }
 const cN = (m: Mode, R: number) => (2 * R) / (m.xi * m.xi - 1);
 
 const FI = 64;
+/** Midlere helning der korte bølger begynner å bryte. */
+const BRATT = 0.2;
 
 export class Bolgefelt {
   /** Øvre og nedre utslag i siste felt, cm. */
@@ -139,6 +141,7 @@ export class Bolgefelt {
   private pkt: { i: Int32Array; c: Float32Array; s: Float32Array; r: Float32Array; rf: Float32Array; ri: Int32Array; vekt: Float32Array };
   private fc: Float64Array; private fs: Float64Array; private R = 3; private h = 3; private nLag = 0; private lag: Lag[] = []; private forhold = new Float64Array(0); private r = slump(77); private filmHvile = 0;
   private uq = 0; private uv = 0;
+  /** Midlere helning (rms) av de korte bølgene. */ uroBratt = 0;
 
   /** N: ruter i feltet. xi: korteste bølger, ξ = kR. u: U-rør med halv avstand a og rørradius r (egen svingning mellom beina). */
   constructor(readonly N = 64, xi = 36, readonly u: { a: number; r: number; L: number } | null = null) {
@@ -213,6 +216,12 @@ export class Bolgefelt {
     const q = S.q, v = S.v, i1 = 0, w = S.w[i1], a = Math.hypot(q[0], q[1]), stor = Math.hypot(a, Math.hypot(v[0], v[1]) / w), brist = Math.min(0.5 * R + 0.16, 0.95 * h);
     const br = stor / brist - 0.62; if (br > 0) { const e = Math.exp(-dt * w * Math.min(1.2, 1.6 * br * br + 0.25 * br)); for (let i = 0; i < 2 * S.ant; i++) { q[i] *= e; v[i] *= e; } }
     if (stor > 1.25 * brist) { const e = (1.25 * brist) / stor; q[0] *= e; q[1] *= e; v[0] *= e; v[1] *= e; }
+    // Korte bølger bryter når flaten blir for bratt. Uten dette ville en stråle bygd opp spisse topper av bølger som i virkeligheten faller sammen.
+    if (!S.stille) {
+      let s2 = 0; for (let i = 1; i < S.ant; i++) { const k = this.M[i].xi / R, j = 2 * i, W = S.w[i]; s2 += this.M[i].N * k * k * (q[j] * q[j] + q[j + 1] * q[j + 1] + (v[j] * v[j] + v[j + 1] * v[j + 1]) / (W * W)); }
+      const bratt = Math.sqrt(s2 / (2 * Math.PI)); this.uroBratt = bratt;
+      if (bratt > BRATT) { const over = bratt / BRATT - 1, hard = Math.min(1, (2.1 * BRATT) / bratt); for (let i = 1; i < S.ant; i++) { const e = Math.pow(hard, Math.min(1, this.M[i].xi / 16)) * Math.exp(-dt * S.w[i] * Math.min(1.5, 0.22 * over)), j = 2 * i; q[j] *= e; q[j + 1] *= e; v[j] *= e; v[j + 1] *= e; } }
+    }
     // Kontaktlinjen hefter i glasset, som tørr friksjon: små bølger dør på endelig tid, og i trange rør nesten med en gang.
     if (stor > 0) { const e = Math.exp(-dt * Math.min(6, (0.09 * w * (this.lag[this.nLag - 1].sig / (G * R))) / (stor + 0.012))); for (let i = 0; i < 2 * S.ant; i++) { q[i] *= e; v[i] *= e; } }
     const L = (q[0] * v[1] - q[1] * v[0]) / (w * R * R);

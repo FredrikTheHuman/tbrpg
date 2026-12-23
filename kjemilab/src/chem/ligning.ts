@@ -33,7 +33,7 @@ function pentNavn(id: string): string {
   const m = /^(.*?)(?:([+-])(\d*))?$/.exec(id.replace(/_pulver$/, ''))!;
   const kropp = (ORD.test(m[1]) ? m[1] : id)
     .replace(/rodt$/, 'rødt').replace(/blatt(?=$|H)/, 'blått').replace(/gront$/, 'grønt').replace(/orod/g, 'orød').replace(/^gjaer$/, 'gjær')
-    .replace(/^((?:Al|Zn|Pb|Cu|Fe|Ni|Ca|Mg)(?:OH|\(OH\)2)?)([a-zæøå]{5,})(\d?)$/, '$1($2)$3').replace(/^(H?[A-Z][a-z]?)EDTA$/, '$1(EDTA)').replace(/^stivelseI3$/, 'stivelse·I3')
+    .replace(/^((?:Al|Zn|Pb|Cu|Fe|Ni|Ca|Mg)(?:OH|\(OH\)2)?)([a-zæøå]{5,})(\d?)$/, '$1($2)$3').replace(/^(H?[A-Z][a-z]?)EDTA$/, '$1(EDTA)').replace(/^(stivelse|dekstrin)I3$/, '$1·I3')
     .replace(/(?<=[A-Za-z)])\d+/g, (d) => [...d].map((c) => '₀₁₂₃₄₅₆₇₈₉'[+c]).join(''));
   return kropp + (m[2] ? [...(m[3] ?? '')].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('') + (m[2] === '+' ? '⁺' : '⁻') : '');
 }

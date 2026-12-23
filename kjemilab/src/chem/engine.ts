@@ -261,7 +261,7 @@ function smelting(m: Mixture, x: Trinn): void {
   const bl = s.solids.length > 1 ? blandsmelte(m, x.h, m.cp() + x.e.Cves) : null;
   if (bl && bl.etter !== bl.for) {
     m.settEntalpi(x.E); x.aktiv = true;
-    if (bl.for < 0.02 && bl.etter >= 0.02) rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:blanding', navn: 'Blandingen', tekst: `Blandingen av ${bl.navn.map((k) => kortnavn(m.db.info(k).s)).join(' og ')} begynner å smelte ved ${Math.round(s.T - 273.15)} °C.`, type: ['faseovergang'], forklaring: 'Et stoff som løser seg i smelta til et annet, senker smeltepunktet. Derfor smelter en blanding lavere og over et større område enn rene stoffer.' }, 1);
+    if (bl.for < 0.3 && bl.etter >= 0.3) rt.meld({ t: rt.t, kind: 'smelting', id: 'smelting:blanding', navn: 'Blandingen', tekst: `Blandingen av ${bl.navn.map((k) => kortnavn(m.db.info(k).s)).join(' og ')} begynner å smelte ved ${Math.round(s.T - 273.15)} °C.`, type: ['faseovergang'], forklaring: 'Et stoff som løser seg i smelta til et annet, senker smeltepunktet. Derfor smelter en blanding lavere og over et større område enn rene stoffer.' }, 1);
   }
   for (const l of [...s.solids]) {
     const i = m.db.info(l.sub), d = i.s;
@@ -697,7 +697,8 @@ function felling(m: Mixture, x: Trinn): void {
 function torrkok(m: Mixture, x: Trinn): void {
   const s = m.state;
   if (s.T < 375 || s.water > 2.8e-4 || !s.solids.some((l) => l.sub !== 'H2O' && l.mol * m.db.info(l.sub).M > 5e-3) || m.Vp > 6e-6) return;
-  const aq: Record<string, number> = { ...s.aq }, ned: [StoffInfo, number][] = []; let vann = s.water;
+  // Kokingen kan ha tatt noen mikrogram av vannet som er bundet i OH⁻. Det hentes tilbake fra dampen, ellers blir en dråpe lut liggende for alltid.
+  const aq: Record<string, number> = { ...s.aq }, ned: [StoffInfo, number][] = [], laan = Math.min(s.gas.H2O ?? 0, 2e-6); let vann = s.water + laan;
   const legg = (i: StoffInfo) => {
     const a = i.s.aq; if (i.s.fase !== 's' || !a || i.s.metallisk || i.s.blanding || i.s.klasse.includes('oksid')) return;
     let n = Infinity; for (const k in a.stoich) { const v = a.stoich[k], har = aq[k] ?? 0; if (k !== 'H+') n = Math.min(n, v > 0 ? har / v : 0); else if (v < 0) n = Math.min(n, Math.max(0, har / v)); }
@@ -711,7 +712,7 @@ function torrkok(m: Mixture, x: Trinn): void {
   let rest = 0; for (const k in aq) rest += Math.abs(aq[k]);
   if (rest > 1e-8 || vann < 0) return;
   for (const [i, n] of ned) m.leggFast({ sub: i.s.id, mol: n, form: 'krystaller', area: flate(i, 'krystaller', n * i.M), susp: 0 });
-  s.aq = {}; s.water = 0; s.gas.H2O = (s.gas.H2O ?? 0) + vann; x.kokeMol += vann; x.aktiv = true;
+  s.aq = {}; s.water = 0; s.gas.H2O = (s.gas.H2O ?? 0) + vann - laan; x.kokeMol += Math.max(0, vann - laan); x.aktiv = true;
   m.settEntalpi(x.E);
 }
 
@@ -1466,8 +1467,8 @@ function fargeHendelse(m: Mixture, dt: number): void {
   // Jevne, langsomme endringer blir aldri stabile; da holder det at forskjellen er tydelig.
   if (avst(f.ny!, f.siste) > (f.stabil >= 0.4 ? 0.16 : 0.25) && (f.stabil >= 0.4 || m.rt.t - f.meldt > 2)) {
     const fra = f.navn, til = vaeskefarge(A);
-    f.siste = f.ny; f.navn = til; f.meldt = m.rt.t;
-    if (fra === til) return;
+    f.meldt = m.rt.t; if (fra === til) return; // sammenlign fortsatt med fargen ved forrige melding, så en jevn overgang ikke går ubemerket
+    f.siste = f.ny; f.navn = til;
     // Rundt et omslagspunkt eller i en svingende reaksjon går fargen fram og tilbake. Etter tre ganger er ikke det noe nytt.
     const k = fra + '|' + til, q = m.rt.skift.get(k) ?? { n: 0, nytt: -9 };
     if (m.rt.nytt - q.nytt >= 1) { q.n = 0; q.nytt = m.rt.nytt; }

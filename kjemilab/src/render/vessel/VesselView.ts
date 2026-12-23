@@ -57,7 +57,7 @@ export class VesselView {
   /** Bølger, virvel, sprut og fukt på veggen. `vaeske.rorer` og `vaeske.rpm` styrer virvelen. */
   readonly vaeske: Vaeskebevegelse;
   /** Settes av pipelinen når en sonde e.l. står i beholderen. */
-  autoInnhold = false;
+  autoInnhold = false; /** Uten strålene, som bare er der et øyeblikk. */ harOpakt = false;
   private kj: KjerneUniforms; private u: KarUniforms; private d: ProfilData; private nokkel: string;
   private faste: FasteStoffer; private deler: Deler; private skyer = new Fargeskyer(); private etikett: EtikettBilde | null = null;
   private t = 0; private forst = true; private sediment = { h: -1, k: 0 }; private damp = 0; private nivaa: number[] = [0, 0, 0]; private volSig = '';

@@ -32,7 +32,7 @@ export type { Kvalitetsvalg, OmgivelseValg };
 const VERT = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const post = (f: string, u: Record<string, IUniform>, o: Record<string, unknown> = {}) => new ShaderMaterial({ vertexShader: VERT, fragmentShader: 'varying vec2 vUv;\n' + f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, blending: NoBlending, ...o });
 
-interface Ting { o: Mesh; kar?: VesselView; effekt: boolean; dist: number; x0: number; y0: number; x1: number; y1: number; trinn: number; maske: number; orden: number; }
+interface Ting { o: Mesh; kar?: VesselView; effekt: boolean; dist: number; x0: number; y0: number; x1: number; y1: number; trinn: number; maske: number; orden: number; /** Glasset en stråle eller dråpe er inne i, og som skal ligge foran den. */ foran?: Ting; }
 
 const GTAO = /* glsl */ `
 uniform highp sampler2D uDybde; uniform vec2 uNF, uPx; uniform mat4 uInvP; uniform float uRad, uProj;
@@ -179,7 +179,7 @@ export class Pipeline {
 
   /** Uten argumenter brukes størrelsen lerretet har på siden. */
   resize(b = this.canvas.clientWidth || this.canvas.width, h = this.canvas.clientHeight || this.canvas.height, dpr = globalThis.devicePixelRatio || 1) {
-    this.flate = [b, h, dpr]; const q = NIVAER[this.niva]; let f = Math.min(dpr, q.dpr);
+    this.flate = [b, h, dpr]; const q = NIVAER[this.niva]; let f = Math.min(dpr, Math.max(q.dpr, Math.sqrt((0.5 * q.maksPiksler) / Math.max(1, b * h)))); // små skjermer med tette piksler får bruke mer av dem
     f *= Math.min(1, Math.sqrt(q.maksPiksler / Math.max(1, b * h * f * f))) * this.skala;
     const B = Math.max(2, Math.round(b * f)), H = Math.max(2, Math.round(h * f));
     this.kamera.aspect = b / Math.max(1, h); this.kamera.updateProjectionMatrix();
@@ -227,9 +227,10 @@ export class Pipeline {
     // Effekter inne i eller rett over en beholder skal sees gjennom den.
     for (const e of L) if (e.effekt) {
       const c = (e as Ting & { c: Vector3 }).c; let best = Infinity;
-      for (const t of kar) { _v.copy(c); t.o.worldToLocal(_v); const r = Math.hypot(_v.x, _v.z); if (r < t.kar!.radius && _v.y > -0.01 && _v.y < t.kar!.hoyde + (e.orden < 100 ? 0.3 : 0.12) && t.dist < best) { best = t.dist; e.dist = t.dist + 1e-3 - e.orden * 1e-7; } }
+      for (const t of kar) { _v.copy(c); t.o.worldToLocal(_v); const r = Math.hypot(_v.x, _v.z); if (r < t.kar!.radius && _v.y > -0.01 && _v.y < t.kar!.hoyde + (e.orden < 100 ? 0.3 : 0.12) && t.dist < best) { best = t.dist; const bak = !!e.o.userData.bakGlass; e.dist = t.dist + 1e-3 - (bak ? 0 : e.orden * 1e-7); e.foran = bak ? t : undefined; } }
     }
-    if (this.bilde % 3 === 0) for (const t of kar) t.kar!.autoInnhold = opak.some((m) => this.staar(m, t));
+    if (this.bilde % 3 === 0) for (const t of kar) t.kar!.harOpakt = opak.some((m) => this.staar(m, t));
+    for (const t of kar) t.kar!.autoInnhold = t.kar!.harOpakt || L.some((e) => e.foran === t);
     this.statistikk.kar = kar.length;
     return L;
   }
@@ -253,6 +254,8 @@ export class Pipeline {
       for (let j = 0; j < i; j++) { const q = L[j]; if (q.x1 <= t.x0 || q.x0 >= t.x1 || q.y1 <= t.y0 || q.y0 >= t.y1) continue; s = Math.max(s, q.trinn + (t.effekt ? 0 : 1)); }
       t.trinn = Math.min(s, maks); n = Math.max(n, t.trinn + 1);
     });
+    // Rakk vi ikke en ny kopi av bildet mellom strålen og glasset, må strålen tegnes oppå, ellers blir den borte.
+    for (let i = 0; i < L.length; i++) { const e = L[i], t = e.foran; if (t && t.trinn <= e.trinn && L.indexOf(t) > i) { L.splice(i, 1); L.splice(L.indexOf(t) + 1, 0, e); e.foran = undefined; i--; } }
     return n;
   }
 

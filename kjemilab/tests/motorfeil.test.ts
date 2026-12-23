@@ -161,7 +161,7 @@ describe('tredje runde med meldinger', () => {
     const bar = blaatt(); expect(bar).toBeGreaterThan(5e-9); expect(blaatt({ sub: 'Zn', g: 1, form: 'band' })).toBeLessThan(bar / 10); expect(blaatt({ sub: 'Cu', g: 1, form: 'trad' })).toBeGreaterThan(1.3 * bar);
   });
   it('salisylsyre gir en flekk på TLC-plata som bare synes under UV-lampa', () => {
-    const l = lagLab(); l.ta('tlcplate', 'p', 0); l.ta('uvlampe', 'uv', 0.1); l.ta('reagensror', 'r', 0.3, 0, [{ sub: 'salisylsyre', g: 0.1 }, { sub: 'etanol', pst: 96, mL: 2 }]); l.w.step(20); l.spill({ a: 'pipetter', fra: 'r', til: 'p', mL: 0.01, x: 0.5 }); l.w.step(1);
+    const l = lagLab(); l.ta('tlcplate', 'p', 0); l.ta('uvlampe', 'uv', 0.1, 0, undefined, { state: { nm: '254' } }); l.ta('reagensror', 'r', 0.3, 0, [{ sub: 'salisylsyre', g: 0.1 }, { sub: 'etanol', pst: 96, mL: 2 }]); l.w.step(20); l.spill({ a: 'pipetter', fra: 'r', til: 'p', mL: 0.01, x: 0.5 }); l.w.step(1);
     const f = () => l.w.krev('p').state.flekker[0]; expect(l.w.krev('p').state.flekker.length).toBe(1); expect(f().mengde).toBe(0); l.gjor({ a: 'tenn', id: 'uv' }); l.w.step(1); expect(f().mengde).toBeGreaterThan(0.5); l.gjor({ a: 'slukk', id: 'uv' }); l.w.step(1); expect(f().mengde).toBe(0);
   });
   const ester: Reagens[] = [{ sub: 'etanol', mL: 25 }, { sub: 'etansyre', mL: 25 }, { sub: 'H2SO4', pst: 96, mL: 2 }];

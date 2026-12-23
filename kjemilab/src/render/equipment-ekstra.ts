@@ -6,6 +6,7 @@ import { METALL } from './equipment-elektrode.ts';
 import { lysskjaer, utstyrsglass } from './equipment-glass.ts';
 import { G, glatt, klem, mot, nb, tall, type Oppforsel } from './equipment-hjelp.ts';
 import { koble } from './equipment-material.ts';
+import { settGlod } from './equipment-strom.ts';
 import type { Rigg, Tilstand } from './equipment.ts';
 
 // ---------------------------------------------------------------- kapillarrør
@@ -66,23 +67,52 @@ const OPP = { x: 0, y: 1, z: 0 } as unknown as import('three').Vector3;
 // ---------------------------------------------------------------- mat som brenner
 
 interface Matmat { mat: MeshStandardMaterial; u: { uKull: IUniform<number>; uGlo: IUniform<number>; uTid: IUniform<number>; uKrymp: IUniform<number> } }
-/** Bruning og kull brer seg fra undersiden og kanten, glørne ligger i overgangen, og biten krymper og blir knudrete. */
+const STOY = /* glsl */`float hm( vec3 p ){ return fract( sin( dot( floor( p ), vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.5 ); }
+  float sm( vec3 p ){ vec3 f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); float v = 0.0; for ( int i = 0; i < 8; i ++ ) { vec3 o = vec3( i & 1, ( i >> 1 ) & 1, i >> 2 ), w = mix( 1.0 - f, f, o ); v += hm( p + o ) * w.x * w.y * w.z; } return v; }`;
+/** Overflaten på hver sort. c = farge, ru = ruhet, h = høyde i m (gir relieff), vMt = plassen på biten i m, vMn = retningen ut fra flaten. */
+const FLATE: Record<string, string> = {
+  // Kremhvit med svake langsgående riller og varmere felter etter lett risting.
+  'mat:cashew': /* glsl */`float a = sm( vMt * 190.0 ), b = sm( vMt * 620.0 ), e = sm( vMt * 2600.0 ); c *= mix( vec3( 1.0, 0.99, 0.95 ), vec3( 0.86, 0.72, 0.50 ), smoothstep( 0.45, 0.85, a ) * 0.65 ); c *= 0.94 + 0.08 * b + 0.05 * e;
+    h = 0.00010 * b + 0.000018 * e + 0.00016 * a; ru = mix( 0.42, 0.62, b );`,
+  // Tynne, mørkere årer på langs av kjernen, slik de står igjen når skinnet er av.
+  'mat:peanott': /* glsl */`float v = atan( vMt.z, vMt.y - 0.0045 ), a = sm( vMt * 260.0 ), aa = abs( sm( vec3( cos( v ) * 3.4 + 5.0, sin( v ) * 3.4 + 5.0, vMt.x * 24.0 ) + 0.10 * a ) - 0.5 ), ar = ( 1.0 - smoothstep( 0.0, 0.07, aa ) ) * smoothstep( 0.35, 0.6, sm( vMt * 170.0 + 3.0 ) ), e = sm( vMt * 2400.0 );
+    c *= mix( vec3( 1.0 ), vec3( 0.80, 0.62, 0.40 ), smoothstep( 0.35, 0.8, a ) * 0.6 ); c *= 1.0 - 0.14 * ar; c *= 0.95 + 0.08 * e; h = - 0.000035 * ar + 0.000014 * e + 0.00010 * a; ru = 0.46 + 0.16 * a;`,
+  // Tynn, gyllen skive: små blærer, brune prikker, fettblanke felter.
+  'mat:potetgull': /* glsl */`float a = sm( vMt * 150.0 + 4.0 ), b = sm( vMt * 520.0 ), d = sm( vMt * 1150.0 + 7.0 ), e = sm( vMt * 3200.0 ); c *= mix( vec3( 1.0 ), vec3( 0.90, 0.72, 0.38 ), smoothstep( 0.5, 0.9, a ) ); c *= 0.90 + 0.18 * b;
+    float pr = smoothstep( 0.74, 0.90, d ) * smoothstep( 0.35, 0.7, a ); c *= mix( vec3( 1.0 ), vec3( 0.62, 0.36, 0.14 ), pr * 0.8 ); h = 0.00022 * smoothstep( 0.35, 0.85, b ) + 0.00007 * d + 0.000012 * e; ru = mix( 0.30, 0.62, smoothstep( 0.35, 0.65, sm( vMt * 330.0 + 2.0 ) ) );`,
+  // Grovt rugmel: lyse melrester på toppene, mørke kliflak, og åpne porer der brødet er brukket.
+  'mat:knekkebrod': /* glsl */`float a = sm( vMt * 240.0 ), b = sm( vMt * 900.0 ), e = sm( vMt * 2800.0 ), kl = smoothstep( 0.68, 0.80, sm( vec3( vMt.x, vMt.y * 1.6, vMt.z ) * 1900.0 + 5.0 ) ), side = 1.0 - smoothstep( 0.25, 0.7, abs( vMn.y ) );
+    vec3 pw = vMt + 0.0011 * vec3( a, b, e ) + 0.0005 * sm( vMt * 1700.0 + 3.0 ); float por = side * max( smoothstep( 0.52, 0.74, sm( pw * vec3( 800.0, 1500.0, 800.0 ) + 9.0 ) ), 0.8 * smoothstep( 0.56, 0.76, sm( pw * vec3( 430.0, 820.0, 430.0 ) + 31.0 ) ) ), mel = smoothstep( 0.0054, 0.0068, vMt.y ) * smoothstep( 0.35, 0.85, sm( vMt * 1500.0 + 13.0 ) ) * ( 1.0 - side );
+    c *= mix( vec3( 0.74, 0.66, 0.56 ), vec3( 1.02 ), smoothstep( 0.0046, 0.0068, vMt.y + 0.0012 * ( a - 0.5 ) + 0.002 * side ) ); c *= 0.80 + 0.20 * a + 0.20 * e; c = mix( c, vec3( 0.62, 0.50, 0.35 ), mel * 0.38 ); c *= mix( vec3( 1.0 ), vec3( 0.42, 0.28, 0.17 ), kl * 0.7 ); c *= 1.0 - 0.55 * por; h = 0.00016 * b + 0.00005 * e - 0.00040 * por + 0.0001 * a; ru = 0.93;`,
+};
+/** Bruning og kull brer seg fra undersiden og kanten, glørne ligger i sprekkene, og biten krymper og blir knudrete. Når glørne dør, blir det igjen litt grå aske. */
 function matmateriale(base: MeshStandardMaterial): Matmat {
   const m = base.clone(), u = { uKull: { value: 0 }, uGlo: { value: 0 }, uTid: { value: 0 }, uKrymp: { value: 0 } }; m.onBeforeCompile = base.onBeforeCompile; m.customProgramCacheKey = base.customProgramCacheKey; m.userData = { ...base.userData };
-  const stoy = /* glsl */`float hm( vec3 p ){ return fract( sin( dot( floor( p ), vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.5 ); }
-    float sm( vec3 p ){ vec3 f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); float v = 0.0; for ( int i = 0; i < 8; i ++ ) { vec3 o = vec3( i & 1, ( i >> 1 ) & 1, i >> 2 ), w = mix( 1.0 - f, f, o ); v += hm( p + o ) * w.x * w.y * w.z; } return v; }`;
-  koble(m, 'mat', (s) => {
+  koble(m, base.name in FLATE ? base.name : 'mat', (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vMt; uniform float uKrymp;\n${stoy}`).replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
-      vMt = position; transformed += ( vec3( sm( position * 520.0 ), sm( position * 520.0 + 9.3 ), sm( position * 520.0 + 17.7 ) ) - 0.5 ) * 0.0017 * uKrymp; transformed.xz *= 1.0 - 0.16 * uKrymp; transformed.y *= 1.0 - 0.22 * uKrymp;`);
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vMt; uniform float uKull, uGlo, uTid;\n${stoy}\nvoid main() {`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vMt, vMn; uniform float uKrymp;\n${STOY}`).replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
+      vMt = position; vMn = normal; transformed += ( vec3( sm( position * 520.0 ), sm( position * 520.0 + 9.3 ), sm( position * 520.0 + 17.7 ) ) - 0.5 ) * 0.0017 * uKrymp; transformed.xz *= 1.0 - 0.16 * uKrymp; transformed.y *= 1.0 - 0.22 * uKrymp;`);
+    // Materialet har egen kode for ruhet og normal (se detaljer()), så ruheten settes rett før metall og relieffet rett før lyset.
+    s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`varying vec3 vMt, vMn; uniform float uKull, uGlo, uTid, uKrymp;\n${STOY}
+      vec3 relieff( vec3 p, vec3 N, float h, float f ){ vec3 X = dFdx( p ), Y = dFdy( p ), A = cross( Y, N ), B = cross( N, X ); float d = dot( X, A ) * f; vec3 g = sign( d ) * ( dFdx( h ) * A + dFdy( h ) * B ); return normalize( abs( d ) * N - g ); }
+      float mRu, mH, mKull, mBrun, mSprekk;
+      void main() {`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
-        float nk = 0.62 * sm( vMt * 260.0 ) + 0.38 * sm( vMt * 900.0 ), dk = uKull * 1.75 - 0.25 - nk * 0.85 - clamp( vMt.y * 38.0, 0.0, 0.45 );
-        float brunet = smoothstep( -0.42, 0.02, dk ), kull = smoothstep( -0.06, 0.10, dk );
-        diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.34, 0.17, 0.07 ), brunet ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.012, 0.011, 0.011 ) * ( 0.5 + 1.3 * sm( vMt * 2400.0 ) ), kull );`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.28, brunet * ( 1.0 - kull ) ); roughnessFactor = mix( roughnessFactor, 0.93, kull );')
+        { vec3 c = diffuseColor.rgb; float ru = 0.5, h = 0.0; ${FLATE[base.name] ?? ''} diffuseColor.rgb = c; mRu = ru; mH = h; }
+        vec3 mq = vMt + 0.0022 * ( vec3( sm( vMt * 330.0 ), sm( vMt * 330.0 + 5.3 ), sm( vMt * 330.0 + 9.1 ) ) - 0.5 );
+        float nk = 0.50 * sm( mq * 250.0 ) + 0.30 * sm( mq * 640.0 + 2.0 ) + 0.20 * sm( mq * 1500.0 ), dk = uKull * 1.75 - 0.25 - nk * 0.85 - clamp( vMt.y * 38.0, 0.0, 0.45 ), kn = sm( vMt * 2400.0 );
+        mBrun = smoothstep( -0.42, 0.02, dk ); mKull = smoothstep( -0.08, 0.12, dk );
+        // Kullet sprekker opp. Glørne ligger som rødglødende felter under skorpa, lysest i sprekkene.
+        float s1 = abs( sm( mq * 520.0 + 3.0 ) - 0.5 ); mSprekk = ( 1.0 - smoothstep( 0.0, 0.10, s1 ) ) * smoothstep( 0.35, 0.65, sm( mq * 800.0 + 17.0 ) ) * mKull;
+        diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.34, 0.17, 0.07 ), mBrun ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.017, 0.0155, 0.015 ) * ( 0.45 + 1.4 * kn ), mKull );
+        float aske = mKull * smoothstep( 0.72, 1.0, uKrymp ) * smoothstep( 0.42, 0.90, 0.55 * sm( mq * 700.0 + 21.0 ) + 0.25 * sm( mq * 260.0 + 4.0 ) + 0.25 * kn ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.15, 0.143, 0.135 ), aske * 0.65 );
+        mH = mix( mH, 0.00016 * kn + 0.00040 * nk - 0.00022 * mSprekk, mKull );`)
+      .replace('#include <metalnessmap_fragment>', 'roughnessFactor = mix( mix( mRu, 0.34, mBrun * 0.8 ), 0.97, mKull );\n#include <metalnessmap_fragment>')
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
-        float pu = 0.4 + 1.2 * sm( vMt * 700.0 + vec3( 0.0, - uTid * 0.8, uTid * 0.6 ) ), gm = uGlo * kull * smoothstep( 0.46, 0.20, nk + 0.10 * dk ) * pu; totalEmissiveRadiance += vec3( 1.0, 0.13 + 0.16 * gm, 0.015 ) * gm * 1.9;`);
+        normal = relieff( - vViewPosition, normal, mH, faceDirection );
+        float pu = 0.55 + 0.9 * sm( vMt * 420.0 + vec3( 0.0, - uTid * 0.8, uTid * 0.6 ) ), felt = smoothstep( 0.40, 0.72, 0.65 * sm( vMt * 230.0 + vec3( uTid * 0.05 ) ) + 0.35 * sm( vMt * 620.0 + 13.0 ) ), skorpe = smoothstep( 0.30, 0.75, sm( vMt * 1250.0 + 8.0 ) ), gm = uGlo * mKull * felt * pu * ( 0.10 + 0.55 * skorpe + 0.75 * mSprekk );
+        totalEmissiveRadiance += vec3( 1.0, 0.045 + 0.20 * min( gm, 1.0 ), 0.004 ) * gm * 1.5;`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 *= 1.0 - 0.8 * mKull;');
   }); return { mat: m, u };
 }
 const SORTER = ['cashewnott', 'peanott', 'potetgull', 'knekkebrod'];
@@ -92,14 +122,14 @@ const mat: Oppforsel = (r) => {
   return (s, _a, dt, k) => {
     const sort = SORTER.includes(k.storrelse ?? '') ? k.storrelse! : 'cashewnott'; deler.forEach((d, i) => { if (d) d.visible = SORTER[i] === sort; }); t += dt;
     const rest = klem(typeof s.brenselG === 'number' ? s.brenselG / brennbart(sort) : tall(s.rest, 1)), brent = 1 - rest, mal = Math.max(s.tent || s.glor ? 0.2 : 0, brent > 1e-3 ? 0.18 + 0.82 * Math.pow(brent, 0.6) : 0); kull = kull < 0 ? mal : mot(kull, mal, dt, 1.2);
-    g = mot(g, s.tent ? 0.7 : s.glor ? 1.3 : 0, dt, s.tent || s.glor ? 0.3 : 2.2); for (const m of M.values()) { m.u.uKull.value = kull; m.u.uGlo.value = g; m.u.uTid.value = t; m.u.uKrymp.value = glatt(0.15, 1, brent); }
+    g = mot(g, s.tent ? 0.45 : s.glor ? 1.3 : 0, dt, s.tent || s.glor ? 0.3 : 2.2); for (const m of M.values()) { m.u.uKull.value = kull; m.u.uGlo.value = g; m.u.uTid.value = t; m.u.uKrymp.value = glatt(0.15, 1, brent); }
   };
 };
 
 // ---------------------------------------------------------------- resten
 
 const STOFF: Record<string, string> = { Cu: 'Kobber', Zn: 'Sink', C: 'Grafitt', Pt: 'Platina', Fe: 'Jern', Ag: 'Sølv', Pb: 'Bly', Ni: 'Nikkel', Mg: 'Magnesium', Al: 'Aluminium' };
-const metallstrimmel: Oppforsel = (r) => { const m = r.egetMat('el'), g = new Color(1, 0.13, 0.01); return (s) => { const n = String(s.sub ?? 'Cu'), [f, ru, me] = METALL[n] ?? METALL.Cu; if (m) { m.color.setRGB(...f); m.roughness = ru; m.metalness = me; const T = tall(s.T, 20), h = glatt(520, 1100, T); m.emissive.copy(g); m.emissiveIntensity = h * h * 5; } r.trykk('merke:metallstrimmel_topp', STOFF[n] ?? n); }; };
+const metallstrimmel: Oppforsel = (r) => { const m = r.egetMat('el'); return (s) => { const n = String(s.sub ?? 'Cu'), [f, ru, me] = METALL[n] ?? METALL.Cu; if (m) { m.color.setRGB(...f); m.roughness = ru; m.metalness = me; m.color.multiplyScalar(1 - 0.75 * settGlod(m, tall(s.T, 20))); /* glohett metall får oksidhinne */ } r.trykk('merke:metallstrimmel_topp', STOFF[n] ?? n); }; };
 
 const torkeskap: Oppforsel = (r) => { const b = r.egetMat('lys:bryter'); let d = -1, ut = 0; return (s, _a, dt) => { const pa = !!s.pa, T = tall(s.T, 20), m = s.dor ? 1 : 0; d = d < 0 ? m : mot(d, m, dt, 0.28); r.drei('dor', -d * 108 * G); r.drei('bryter', pa ? 9 * G : -9 * G); lampe(b, pa, 0x18ff50, 0x1f8a3a); ut = Math.round(T); r.skjerm('torkeskap', { tekst: String(ut), enhet: '°C', pa, mal: Math.round(tall(s.mal, 105)), varmer: pa && T < tall(s.mal, 105) - 0.5 }); }; };
 

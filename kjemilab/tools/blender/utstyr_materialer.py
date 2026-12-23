@@ -59,7 +59,7 @@ MATERIALER = {
     'porselen': M('#efeee9', 0.14, 0, 'slitt'),
     'bisk': M('#e4ded2', 0.75, 0, 'papir'),
     'fiberkeramikk': M('#dcd9d1', 0.92, 0, 'papir'),
-    'kork': M('#b98f62', 0.86, 0, 'papir'),
+    'kork': M('#c39d70', 0.88, 0, 'papir'),
     'nett_kant': M((0.40, 0.385, 0.36), 0.45, 1, 'stoept'),
     'bok': M((1.0, 1.0, 1.0), 0.58, 0, 'tre'),
     'flis': M((0.98, 0.95, 0.9), 0.76, 0, 'tre'),
@@ -112,9 +112,10 @@ MATERIALER = {
     'stilk': M('#5b4a2c', 0.8, 0, 'papir'), 'trykk:sitron': M((1, 1, 1), 0.40, 0, 'skall', klarlakk=0.2), 'trykk:appelsin': M((1, 1, 1), 0.42, 0, 'skall', klarlakk=0.2), 'trykk:eple': M((1, 1, 1), 0.30, 0, 'slitt', klarlakk=0.3), 'trykk:potet': M((1, 1, 1), 0.82, 0, 'papir'),
     'svidd': M('#2a2522', 0.7, 0.3), 'sotglass': M('#17120e', 0.5), 'ledlinse': M((1, 1, 1), 0.10, 0),
     # ekstrapakken
-    'plante': M('#517f22', 0.42, 0), 'plante_snitt': M('#b9c48a', 0.5, 0),
-    'mat': M('#d8b482', 0.52, 0, 'papir'), 'mat:cashew': M('#d9b67c', 0.46, 0, 'gummi'), 'mat:peanott': M('#cf9d5a', 0.44, 0, 'gummi'), 'mat:potetgull': M('#dc9a26', 0.34, 0, 'gummi', klarlakk=0.25),
-    'mat:knekkebrod': M('#a8773f', 0.85, 0, 'papir'), 'mat:fro': M('#8a6a35', 0.5, 0, 'gummi'),
+    'alu_folie:krollet': M((0.88, 0.885, 0.89), 0.22, 1, 'slitt'),
+    'plante': M('#517f22', 0.55, 0), 'plante_snitt': M('#b9c48a', 0.5, 0),
+    'mat': M('#d8b482', 0.52, 0, 'papir'), 'mat:cashew': M('#d9b67c', 0.46, 0, 'gummi'), 'mat:peanott': M('#d6b07c', 0.50, 0, 'gummi'), 'mat:potetgull': M('#e6bf66', 0.42, 0, 'gummi'),
+    'mat:knekkebrod': M('#a97b48', 0.90, 0, 'papir'), 'mat:fro': M('#8a6a35', 0.5, 0, 'gummi'),
     'stoff': M((0.9, 0.9, 0.9), 0.85, 0), 'torkemiddel': M('#e27a1c', 0.22, 0),
     # glass og visning
     'merke': M((0.05, 0.05, 0.05), 0.5, 0),

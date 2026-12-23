@@ -298,7 +298,7 @@ const klargjor = (ror: ObjId, kalk: ObjId): Action[] => [
 ];
 const TENN: Action[] = [{ a: 'tenn', id: 'lighter' }, { a: 'test', verktoy: 'lighter', i: 'brenner' }, { a: 'slukk', id: 'lighter' }, { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true)];
 /** Slangen opp av kalkvannet først, så flammen. */
-const AVSLUTT: Action[] = [sett('klokke', 'gar', false), { a: 'koble-fra', fra: 'propp' }, vent(1), { a: 'slukk', id: 'brenner' }, { a: 'løsne', id: 'brenner', til: [-0.13, 0.11] }];
+const AVSLUTT: Action[] = [sett('klokke', 'gar', false), { a: 'koble-fra', fra: 'propp' }, { a: 'slukk', id: 'brenner' }, { a: 'løsne', id: 'brenner', til: [-0.13, 0.11] }];
 
 const TERMISK_SPALTING: Forsok = {
   id: 'termisk-spalting',
@@ -1098,7 +1098,7 @@ const AMYLASE: Forsok = {
         ...[1, 2, 3, 4, 5].flatMap((i): Action[] => [etter(60 * i - 1), drypp('ror2', `prove${i}`), vent(1)]),
         { a: 'kamera', mot: ['prove0', 'prove5'], avstand: 0.45, vinkel: [2, 42] }, vent(1),
       ],
-      observer: 'De første prøvene blir blåsvarte. Etter fire–fem minutter beholder jodet den gulbrune fargen sin. Da er stivelsen i rør 2 borte.',
+      observer: 'De første prøvene blir blåsvarte, og så blir de mørkt rødbrune når kjedene er blitt korte. Etter fire–fem minutter beholder jodet den gulbrune fargen sin. Da er stivelsen i rør 2 borte.',
       ferdig: og(gult('prove5'), viser('klokke', 280), { t: 'mol', obj: 'ror2', ref: 'aq:stivelse', op: '<', v: 1e-5 }),
       forvent: [
         { hva: 'Etter 1 og 2 min: blåsvart', c: og(svart('prove1'), svart('prove2')) },
@@ -1173,7 +1173,7 @@ const AMYLASE: Forsok = {
   ],
   feilkilder: [
     'Rørene blir ikke helt like varme som badet, og enzymløsningen er kald når den helles i.',
-    'Det er skjønn å avgjøre når jodet ikke lenger blir svart. I virkeligheten går fargen gradvis fra blåsvart via fiolett og rødbrunt til gult.',
+    'Det er skjønn å avgjøre når jodet ikke lenger blir svart. Fargen går gradvis fra blåsvart via fiolett og rødbrunt til gult.',
     'Dråpetelleren er ikke skylt mellom prøvene.',
     'Dråpene er ulikt store. En for stor prøve kan bruke opp jodet.',
   ],

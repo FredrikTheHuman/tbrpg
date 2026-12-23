@@ -57,7 +57,8 @@ const metallSyre: KineticReaction[] = SYRE.map((d) => rx({
   },
   observasjon: d.obs, forklaring: d.forkl, effekter: { lyd: 'fres' },
   // Under 0,1 µL/s ser man ingen bobler. Fortynnet syre gir bare noen få. Aluminium i sterk syre starter også slik, men tar seg opp.
-  iakttas: (x, r) => (r < 4e-9 ? null : ['Mg', 'Zn', 'Mn', 'Al'].includes(d.m) && r < Math.max(3e-8, 0.01 * d.k * x.area(d.m)) && !(d.m === 'Al' && syre(x) > 0.05) ? `Det stiger noen få, små bobler fra metallet.` : undefined),
+  // I salpetersyre er det nitrogenoksider man ser, ikke det vesle hydrogenet ved siden av.
+  iakttas: (x, r) => (r < 4e-9 || (x.pH < 1.5 && !['Mg', 'Mn'].includes(d.m) && tot(x, 'aq:NO3-') > 0.5) ? null : ['Mg', 'Zn', 'Mn', 'Al'].includes(d.m) && r < Math.max(3e-8, 0.01 * d.k * x.area(d.m)) && !(d.m === 'Al' && syre(x) > 0.05) ? `Det stiger noen få, små bobler fra metallet.` : undefined),
   fare: ['Mg', 'Al', 'Zn', 'Mn'].includes(d.m) ? 'Hydrogengass er svært brannfarlig. Hold åpen flamme unna.' : undefined,
 }));
 
@@ -235,6 +236,15 @@ salpetersyre.push(
     observasjon: 'Jernet bruser, løsningen blir gulbrun av Fe³⁺, og det dannes brun gass over væsken.',
     forklaring: 'Nitrat oksiderer jern helt til Fe³⁺. I konsentrert salpetersyre stopper reaksjonen fordi jernet dekkes av et tett oksidlag. Det kalles passivering.', effekter: { lyd: 'fres' },
     fare: 'Nitrogenoksider er giftige. Utføres i avtrekk.',
+  }),
+  rx({
+    id: 'Al-kongevann', navn: 'Aluminium og kongevann', type: ['redoks', 'gassutvikling'],
+    stoich: { 's:Al': -1, 'aq:H+': -4, 'aq:NO3-': -1, 'aq:Al+3': 1, 'g:NO': 1, H2O: 2 }, krever: ['s:Al', 'aq:NO3-', 'aq:Cl-'],
+    // Omtrent dobbelt så fort som i saltsyre med samme surhet (anslag).
+    rate: (x) => (x.pH > 0.3 || x.c('aq:Cl-') < 0.5 ? 0 : 8e-7 * x.area('Al') * Math.min(cH(x), 8) * met(tot(x, 'aq:NO3-'), 0.5) * x.arr(50) * (1 - oksidhinne(x, 'Al'))),
+    observasjon: 'Først skjer det lite. Så bruser aluminiumet kraftig, blandingen blir varm, og det kommer brun gass.',
+    forklaring: 'I konsentrert salpetersyre alene beskytter oksidhinnen aluminiumet. Kloridionene i kongevann bryter hinnen, og da oksiderer nitrationene metallet.', effekter: { lyd: 'fres' },
+    fare: 'Kongevann er sterkt etsende, og nitrøse gasser er giftige. Utføres i avtrekk.',
   }),
   rx({
     id: 'gull-kongevann', navn: 'Gull og kongevann', type: ['redoks', 'gassutvikling'],

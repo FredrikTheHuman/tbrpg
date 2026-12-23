@@ -36,8 +36,9 @@ export function rorflamme(w: World, b: Beholder, f: Flamme, treffer: number): bo
 export function rorvegg(w: World, o: Beholder, g: Flater, h: number, dt: number): void {
   const r = w.rt(o.id), i = r.mem.iFlammen as { t: number; k: number; T: number; maks: number } | undefined, f = i?.t === w.t ? i : undefined, T = o.mix.state.T;
   if (!erRor(o) || (!f && r.Tvegg === undefined)) return;
-  if (o.mix.isEmpty || (!f && Math.abs(r.Tvegg! - T) < 2)) { r.Tvegg = undefined; return; }
+  if (o.mix.isEmpty || (!f && Math.abs(r.Tvegg! - T) < 2 && T - w.Tamb < 8)) { r.Tvegg = undefined; return; }
   let Tv = r.Tvegg ?? T;
+  h += (1.32 * Math.pow(0.02 * g.R, -0.25) - 1.8) * Math.pow(Math.abs(Tv - w.Tamb), 0.25); // et tynt rør avgir mer varme per flate enn et bredt glass (Incropera, vannrett sylinder i luft)
   const A = 2 * Math.PI * g.R * SONE * 1e-4, kant = 2 * Math.PI * g.R * 0.01 * Math.sqrt(2 * h * K_GLASS * 1e-3), Cv = 2 * Math.PI * g.R * SONE * 0.1 * 2.23 * (0.8 + 0.0005 * Math.min(700, Tv - 273));
   const kontakt = (g.side + g.bunn) * 1e-4, vaat = Math.min(1, o.mix.volume / 0.5), G = kontakt * (kPulver((T + Tv) / 2) / (0.005 * Math.max(0.3, g.R)) + 1000 * vaat), Ci = o.mix.cp() + 0.5;
   // Inne i flammen er det bare strålingen som tar varme ut igjen. Leddet er lineært i steget, så det ikke svinger.

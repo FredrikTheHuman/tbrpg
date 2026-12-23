@@ -2809,7 +2809,7 @@ const ASPIRIN: Forsok = {
     { a: 'plasser', id: 'ror3', i: 'stativ', slot: 'hull3' },
     { a: 'ta-fram', type: 'begerglass', id: 'kammer', storrelse: '100', at: [0.7, -0.18], etikett: 'Løpemiddel' },
     { a: 'ta-fram', type: 'tlcplate', id: 'tlc', at: [0.56, 0.28] },
-    { a: 'ta-fram', type: 'uvlampe', id: 'uvlampe', at: [0.78, 0.14] },
+    { a: 'ta-fram', type: 'uvlampe', id: 'uvlampe', at: [0.78, 0.14], state: { nm: '254' } },
     { a: 'kamera', mot: ['plate', 'sugekolbe', 'stativ'], vinkel: [4, 24] },
   ],
   steg: [

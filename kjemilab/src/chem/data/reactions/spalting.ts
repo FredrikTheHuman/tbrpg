@@ -100,7 +100,8 @@ interface Hydrat { vaat: string; toerr: string; n: number; dH: number; T0: numbe
  * Hvor langt unna likevekt avgivelsen av krystallvann er (0–1). Damptrykket over et hydrat følger ln p = 17,8 − ΔH/RT, der 148 J/(mol·K)
  * passer for alle vanlige hydrater. I fuktig luft (minst 10 mbar) eller damp gir blåstein derfor ikke fra seg vann før det er varmt nok.
  */
-const avgivelse = (x: RateCtx, dH: number) => klem(1 - Math.max(x.c('g:H2O'), 0.01) / Math.exp(17.8 - (dH * 1000) / (8.314 * x.T)));
+const likevektstrykk = (dH: number, T: number) => Math.exp(17.8 - (dH * 1000) / (8.314 * T));
+const avgivelse = (x: RateCtx, dH: number) => klem(1 - Math.max(x.c('g:H2O'), 0.01) / likevektstrykk(dH, x.T));
 const HYDRATER: Hydrat[] = [
   { vaat: 'CuSO4_5H2O', toerr: 'CuSO4', n: 5, dH: 59.9, T0: 140, Ea: 95, navn: 'kobbersulfat', fv: 'blå', ft: 'hvit', opptak: 0.3, forkl: 'I blåstein er vannmolekylene bundet til Cu²⁺-ionet, og det er det som gir blåfargen. Når vannet drives ut, blir saltet hvitt. Reaksjonen er reversibel, og hvitt kobbersulfat brukes til å påvise vann.' },
   { vaat: 'CoCl2_6H2O', toerr: 'CoCl2', n: 6, dH: 58.7, T0: 105, Ea: 90, navn: 'koboltklorid', fv: 'rosa', ft: 'blå', opptak: 0.3, forkl: 'I hydratet er Co²⁺ omgitt av vannmolekyler og er rosa. Uten vann sitter kloridioner rundt ionet, og fargen er blå. Slik virker koboltkloridpapir som fuktindikator.' },
@@ -129,6 +130,14 @@ const hydrater: KineticReaction[] = HYDRATER.flatMap((h) => [
     rate: (x) => { const n = x.n('s:' + h.toerr), w = x.n('H2O'); return n < 1e-8 || w < 1e-7 || x.T > 363 || x.c('aq:HSO4-') > 12 ? 0 : h.opptak * Math.min(n, w / h.n) * klem(1.2 - w / (40 * n)); },
     observasjon: h.fv === h.ft ? 'Pulveret klumper seg og blir varmt.' : `Pulveret blir ${h.fv === 'blågrønn' ? 'blågrønt' : h.fv === 'glassklar' ? 'klumpete' : h.fv === 'grønn' ? 'grønt' : h.fv === 'blå' ? 'blått' : h.fv} og varmt når vannet drypper på.`,
     forklaring: `Vannmolekylene går inn i saltgitteret igjen. Det frigis energi når ionene hydratiseres.${h.forkl ? ' Fargeskiftet brukes til å påvise vann.' : ''}`, effekter: { form: 'krystaller' },
+  }),
+  // Tørt salt trekker til seg vanndamp når lufta er fuktigere enn likevekten over hydratet. Dampen må diffundere fram til kornene, rundt 1 cm/s gjennom det nærmeste luftlaget (anslag).
+  rx({
+    id: `fuktopptak-${h.toerr}`, navn: `Vannfritt ${h.navn} tar opp vann fra lufta`, type: ['syntese'], stoich: { ['s:' + h.toerr]: -1, 'g:H2O': -h.n, ['s:' + h.vaat]: 1 },
+    rate: (x) => { if (x.T > 343 || x.n('H2O') > 1e-7) return 0; const over = x.c('g:H2O') - likevektstrykk(h.dH, x.T); return over <= 1e-4 ? 0 : (Math.min(10, 0.05 * x.area(h.toerr)) * over) / (83.14 * x.T) / h.n; },
+    iakttas: (x) => { const v = x.n('s:' + h.vaat), t = x.n('s:' + h.toerr); return v > 0.05 * t && t > 1e-5 ? undefined : null; },
+    observasjon: h.fv === h.ft || h.fv === 'glassklar' ? 'Pulveret tar langsomt til seg fuktighet fra lufta og klumper seg.' : `Pulveret får langsomt et ${h.fv === 'blågrønn' ? 'blågrønt' : h.fv === 'grønn' ? 'grønt' : h.fv === 'blå' ? 'blått' : h.fv} skjær fordi det tar opp fuktighet fra lufta.`,
+    forklaring: 'Vannfrie salter er hygroskopiske. Vil du veie dem, må de avkjøles i en eksikkator, der lufta er tørr.', effekter: { form: 'pulver' },
   }),
 ]);
 hydrater.push(

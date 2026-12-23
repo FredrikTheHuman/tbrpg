@@ -10,6 +10,7 @@ import { BRENSEL, flamme } from './heat.ts';
 import { avles, nullstillFotometer, proveFor, tall, taSpektrum } from './instruments.ts';
 import { fyllMedLuft } from './gasflow.ts';
 import { tenntid } from './mat.ts';
+import { kapillarmengde } from './smeltepunkt.ts';
 import { flekkerFra, ledigPlassPaaLinja, type Flekk } from './kromatografi.ts';
 import { finnSpor, ledigPlass } from './placement.ts';
 import { farligTilsetning } from './sikkerhet.ts';
@@ -104,6 +105,7 @@ function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Drive
   if (fra.state.kran !== undefined) return tapp(w, fra, a, act);
   const til = pafyll(w, a.til);
   ledig(w, a.fra); bakPropp(w, fra);
+  if (til.type === 'kapillarror') { const bit = kapillarmengde(w, til, fra.mix); act.data = { fase: 'hell', fast: true, mLs: 0 }; return { varighet: 2, slutt: () => { til.mix.merge(bit); w.endret(til.id); w.endret(fra.id); } }; }
   if (utstyr(fra.type).tags.includes('trakt') && (fra.mix.volume > 1.5 || !faststoff(fra).length)) throw new Avbrudd(faststoff(fra).length ? 'La trakten renne av først. Da kan du skrape det faste stoffet av papiret.' : 'Tøm trakten i stedet for å helle fra den.');
   if (fra.type === 'gassproyte') throw new Avbrudd('Koble en slange til gassprøyta for å flytte gassen.');
   const m = w.barn(fra.id, 'munn')[0];
@@ -186,7 +188,7 @@ const luftetVann = (r: Reagens): Reagens => (r.sub === 'H2O' && !r.form && (r.T 
 
 /** Vann som har stått i lufta, er mettet med oksygen og nitrogen også. */
 const luftmett = (m: Mixture, r: Reagens): void => {
-  if (r.sub !== 'H2O' || luftetVann(r) === r) return;
+  if (r.sub !== 'springvann' && (r.sub !== 'H2O' || luftetVann(r) === r)) return;
   const V = (r.mL ?? r.g ?? 0) / 1000, a = m.state.aq; a.O2 = (a.O2 ?? 0) + 2.8e-4 * V; a.N2 = (a.N2 ?? 0) + 5.4e-4 * V;
 };
 
@@ -197,6 +199,7 @@ function tilsett(w: World, a: Extract<Action, { a: 'tilsett' }>, act: Activity):
   if (r.form && !(r.form in FLATE)) throw new Avbrudd(`Ukjent form: ${r.form}.`);
   let prove: Mixture;
   try { prove = w.nyMix({ T: T0 + (r.T ?? w.Tamb - T0) }); prove.add(luftetVann({ T: w.Tamb - T0, ...r })); luftmett(prove, r); } catch (e) { throw new Avbrudd(e instanceof Error ? e.message : String(e)); }
+  if (til.type === 'kapillarror') prove = kapillarmengde(w, til, prove);
   const V = prove.volume, fast = prove.state.solids.filter((x) => x.mol > 0);
   const gassI = Object.keys(prove.state.gas).length > 0;
   if (V <= 0 && !fast.length && !gassI) throw new Avbrudd('Oppgi hvor mye du vil tilsette (gram, mL, mol eller dråper).');
@@ -659,7 +662,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
   'nullstill': (w, a) => {
     const o = w.krev(a.id), s = o.state;
     switch (o.type) {
-      case 'vekt': s.tara = s.brutto ?? 0; s.vis = 0; return null;
+      case 'vekt': case 'analysevekt': s.tara = s.brutto ?? 0; s.vis = 0; if (o.type === 'analysevekt' && s.dor) w.meldSjelden('tara', 60, 'info', 'Lukk døra i vindskjoldet før du nullstiller. Trekken gjør at vekta ikke står stille.', o.id); return null;
       case 'stoppeklokke': s.tid = 0; s.gar = false; return null;
       case 'spektrofotometer':
         if (!w.barn(o.id, 'kyvette').length) w.melding('info', 'Nullstilte uten kyvette. Bruk en kyvette med rent vann som blindprøve for å trekke fra glasset og løsemiddelet.', o.id);

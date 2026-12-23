@@ -63,6 +63,16 @@ export const KARBOHYDRATER: Substance[] = [
   },
   // Hf fra brennverdien 17,48 kJ/g
   {
+    id: 'dekstrin', formula: 'C6H10O5', navn: 'dekstrin',
+    trivial: ['maltodekstrin', 'dekstriner'], synonymer: ['dextrin', 'maltodextrin'], cas: '9004-53-9',
+    fase: 's', tetthet: 1.45, Hf: -955.6,
+    klasse: ['organisk', 'biomolekyl'], former: ['pulver'], farge: '#f6efda',
+    brenner: { Tign: 400, flamme: 'gul' },
+    aq: { stoich: { dekstrin: 1 }, s: [[0, 40], [20, 60], [100, 200]], feller: false },
+    ghs: [],
+    beskrivelse: 'Gulhvitt pulver av oppkuttet stivelse. Løses lett i vann og gir rødbrun farge med jod. Dannes i brødskorpe og når amylase bryter ned stivelse. Mengden regnes per glukoseenhet.', paaHylla: true,
+  },
+  {
     id: 'stivelse', formula: 'C6H10O5', navn: 'stivelse',
     trivial: ['potetmel', 'maisenna', 'potetstivelse', 'maisstivelse', 'maizena'], synonymer: ['starch', 'corn starch', 'amylose', 'mel', 'potato starch', 'hvetemel'], cas: '9005-25-8',
     fase: 's', tetthet: 1.5, Hf: -955.6,

@@ -10,22 +10,35 @@ const G = 9.81;
 
 /** Optikken i en liten væskekropp: speiling, omvendt bilde av bakgrunnen, farge etter tykkelse, grums. */
 const KROPP = /* glsl */ `
-uniform vec3 uSigma,uSpredF; uniform float uTurb; uniform vec3 uLysR;
-vec3 vaeskekropp(vec3 N, vec3 V, float cm, vec2 frag, float bryt, mat3 tilSyn){
+uniform vec3 uSigma,uSpredF; uniform float uTurb; uniform vec3 uLysR; uniform mat4 projectionMatrix;
+vec3 lysOgGrums(vec3 bak, vec3 N, vec3 V, float cm){
   float c=clamp(dot(N,V),0.,1.), F=fresnel(c,1.333);
-  vec3 R=reflect(-V,N), T=refract(-V,N,1./1.333);
-  vec3 bak=miljo(T,2.);
+  vec3 tr=exp(-uSigma*cm), lys=miljo(vec3(0.,1.,0.),6.)*.6+miljo(normalize(N+vec3(0.,.3,0.)),6.)*.5;
+  vec3 k=mix(bak*tr,uSpredF*lys*mix(vec3(1.),tr,.5),1.-exp(-uTurb*cm));
+  return k*(1.-F)+miljo(reflect(-V,N),.5)*F+pow(max(dot(N,normalize(V+uLysR)),0.),420.)*vec3(5.);
+}
+/* Rommet i en retning: det som står på skjermen der, ellers miljøkartet */
+vec3 rommet(vec3 d){
+  vec3 m=miljo(d,1.5); if(uHarFarge<.5) return m;
+  vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*d,0.); if(q.w<=.05) return m;
+  vec2 uv=q.xy/q.w*.5+.5, k=min(uv,1.-uv); return mix(m,texture2D(uFarge,clamp(uv,.002,.998)).rgb,smoothstep(0.,.12,min(k.x,k.y)));
+}
+/* En vannsylinder (akse A) eller en dråpe (A = 0) er en sterk linse: strålen brytes inn og ut igjen, og rommet står på hodet.
+   r er radius i cm */
+vec3 vaeskelinse(vec3 N, vec3 V, vec3 A, float r){
+  vec3 T=refract(-V,N,1./1.333), q=T-dot(T,A)*A; float L=clamp(-2.*dot(N,q)/max(dot(q,q),1e-3),0.,3.);
+  vec3 n=normalize(N+q*L), ut=refract(T,-n,1.333); if(dot(ut,ut)<.1) ut=reflect(T,-n);
+  return lysOgGrums(rommet(ut),N,V,r*L+.01);
+}
+vec3 vaeskekropp(vec3 N, vec3 V, float cm, vec2 frag, float bryt, mat3 tilSyn){
+  float c=clamp(dot(N,V),0.,1.);
+  vec3 T=refract(-V,N,1./1.333), bak=miljo(T,2.);
   if(uHarFarge>.5){
     vec3 n=tilSyn*N; vec2 uv=(frag-n.xy*bryt)/uOppl;
     vec3 skjerm=texture2D(uFarge,clamp(uv,.002,.998)).rgb;
     bak=mix(skjerm,miljo(T,3.),smoothstep(.45,.05,c)*.6);
   }
-  vec3 tr=exp(-uSigma*cm);
-  float gr=1.-exp(-uTurb*cm);
-  vec3 lys=miljo(vec3(0.,1.,0.),6.)*.6+miljo(normalize(N+vec3(0.,.3,0.)),6.)*.5;
-  vec3 k=mix(bak*tr,uSpredF*lys*mix(vec3(1.),tr,.5),gr);
-  vec3 H=normalize(V+uLysR);
-  return k*(1.-F)+miljo(R,.5)*F+pow(max(dot(N,H),0.),420.)*vec3(5.);
+  return lysOgGrums(bak,N,V,cm);
 }`;
 const kroppUniforms = () => ({ uSigma: { value: v3() }, uSpredF: { value: v3(0.9, 0.9, 0.9) }, uTurb: { value: 0 }, uLysR: { value: v3(-0.6, 0.75, 0.45).normalize() } });
 
@@ -53,14 +66,15 @@ export class Straale implements Effekt<StraaleParams> {
     for (let i = 0; i <= L; i++) for (let j = 0; j <= K; j++) pos.set([i / L, (j / K) * Math.PI * 2, 0], (i * (K + 1) + j) * 3);
     for (let i = 0; i < L; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j, b = a + K + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setIndex(ix); g.boundingSphere = new Sphere();
-    const u = fxUniforms({ ...kroppUniforms(), uP0: { value: v3() }, uV0: { value: v3() }, uTau: { value: new Vector2() }, uTid: { value: 0 }, uQ: { value: 1e-6 }, uFall: { value: 0.2 }, uVisk: { value: 1 }, uPx: { value: 600 } });
+    const u = fxUniforms({ ...kroppUniforms(), uP0: { value: v3() }, uV0: { value: v3() }, uTau: { value: new Vector2() }, uTid: { value: 0 }, uQ: { value: 1e-6 }, uFall: { value: 0.2 }, uVisk: { value: 1 } });
     const m = new ShaderMaterial({
       transparent: true, depthWrite: true, side: DoubleSide, uniforms: u,
       vertexShader: /* glsl */ `
 uniform vec3 uP0,uV0; uniform vec2 uTau; uniform float uTid,uQ,uFall,uVisk;
-varying vec3 vN,vW; varying float vR,vTau;
+varying vec3 vN,vW,vA; varying float vR,vTau;
 void main(){
-  float tau=mix(uTau.x,uTau.y,position.x), an=position.y;
+  /* begynner litt inne i tuten */
+  float t0=uTau.x>.001?uTau.x:-.014, tau=mix(t0,uTau.y,position.x), an=position.y;
   vec3 P=uP0+uV0*tau+vec3(0.,-4.905*tau*tau,0.), v=uV0+vec3(0.,-9.81*tau,0.);
   float sp=length(v); vec3 T=v/sp;
   vec3 S=normalize(cross(T,abs(T.y)>.999&&length(uV0.xz)<1e-3?vec3(1.,0.,0.):vec3(uV0.x+1e-5,0.,uV0.z))), B=cross(T,S);
@@ -70,33 +84,34 @@ void main(){
   float b=sin(f*61.+1.3)*.5+sin(f*97.)*.3+sin(f*163.+.7)*.2;
   R*=1.+b*vokst;
   /* flat over tuten, deretter slår tverrsnittet over i den andre retningen */
-  float fl=.62*exp(-tau/.05)*cos(tau*75.);
+  float fl=.62*exp(-max(tau,0.)/.05)*cos(max(tau,0.)*75.);
   float ax=1.+fl, by=1./(1.+fl);
-  float e0=clamp((tau-uTau.x)/.012,0.,1.), e1=clamp((uTau.y-tau)/.010,0.,1.);
-  float ende=(uTau.x>.001?sqrt(1.-(1.-e0)*(1.-e0)):1.)*(uTau.y<uFall-.001?sqrt(1.-(1.-e1)*(1.-e1)):1.);
+  float e0=clamp((tau-t0)/.012,0.,1.), e1=clamp((uTau.y-tau)/.010,0.,1.);
+  float ende=sqrt(1.-(1.-e0)*(1.-e0))*(uTau.y<uFall-.001?sqrt(1.-(1.-e1)*(1.-e1)):1.);
   R*=ende;
   P+=(S*sin(f*23.)+B*sin(f*17.+2.))*.00055*smoothstep(.05,.35,tau);
+  /* ligger oppå tuten, og faller så fritt */
+  P+=B*(B.y<0.?-1.:1.)*by*R*.8*exp(-max(tau,0.)/.03);
   vec3 o=S*cos(an)*ax+B*sin(an)*by;
   vec4 w=modelMatrix*vec4(P+o*R,1.);
-  vN=normalize(mat3(modelMatrix)*(S*cos(an)/ax+B*sin(an)/by)); vW=w.xyz; vR=R*100.; vTau=tau;
+  vN=normalize(mat3(modelMatrix)*(S*cos(an)/ax+B*sin(an)/by)); vA=T; vW=w.xyz; vR=R*100.; vTau=tau;
   gl_Position=projectionMatrix*viewMatrix*w;
 }`,
       fragmentShader: /* glsl */ `${FELLES}${KROPP}
-uniform float uPx; varying vec3 vN,vW; varying float vR,vTau;
+varying vec3 vN,vW,vA; varying float vR,vTau;
 void main(){
   vec3 V=normalize(cameraPosition-vW), N=normalize(vN);
   if(uHarDybde>.5&&1./gl_FragCoord.w>sceneZ(gl_FragCoord.xy)+.0005) discard;
   if(dot(N,V)<0.) discard;
   /* små krusninger på overflaten */
   N=normalize(N+stoy3(vW*vec3(60.,22.,60.)+vec3(0.,vTau*7.,0.))*.10);
-  float c=max(dot(N,V),0.);
-  gl_FragColor=vec4(vaeskekropp(N,V,2.*vR*c+.02,gl_FragCoord.xy,vR*uPx*.02*gl_FragCoord.w,mat3(viewMatrix)),1.);
+  gl_FragColor=vec4(vaeskelinse(N,V,normalize(vA),vR),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
     });
-    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = FX_ORDEN.utenfor;
-    this.object.onBeforeRender = (r) => { m.depthTest = FX.uHarDybde.value < 0.5; u.uPx.value = r.domElement.height; };
+    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = FX_ORDEN.utenfor; this.object.userData.bakGlass = true;
+    this.object.onBeforeRender = () => { m.depthTest = FX.uHarDybde.value < 0.5; };
   }
   /** Sann når strålen (eller halen) treffer målet nå. */
   get treffer() { return this.hode >= this.falltid && this.hale < this.falltid; }
@@ -105,7 +120,10 @@ void main(){
   update(dt: number, params?: Partial<StraaleParams>) {
     const p = Object.assign(this.p, params), u = this.object.material.uniforms;
     this.t += dt;
-    const fall = Math.max(0.002, p.fraY - p.tilY), vy = -0.12, T = (vy + Math.sqrt(vy * vy + 2 * G * fall)) / G;
+    // Farten over kanten følger mengden: v³ = g·Q/b for en tut med bredde b (12 mm). Mer væske gir både raskere og tykkere stråle.
+    const fall = Math.max(0.002, p.fraY - p.tilY), vc = Math.min(0.5, Math.cbrt((G * Math.max(0.15, this.r, p.rate) * 1e-6) / 0.012)), tid = (v: number) => (v + Math.sqrt(v * v + 2 * G * fall)) / G;
+    let vy = -0.1; for (let i = 0; i < 2; i++) { const h = Math.hypot(p.tilX - p.fraX, p.tilZ - p.fraZ) / tid(vy); vy = -Math.sqrt(Math.max(0.005, vc * vc - h * h)); }
+    const T = tid(vy);
     this.falltid = T;
     (u.uP0.value as Vector3).set(p.fraX, p.fraY, p.fraZ); (u.uV0.value as Vector3).set((p.tilX - p.fraX) / T, vy, (p.tilZ - p.fraZ) / T);
     if (p.rate > 0.01) { if (this.hale > 0) { this.hode = 0; this.hale = 0; } this.hode += dt; this.r = mot(this.r, p.rate, dt, 0.08); }
@@ -140,7 +158,7 @@ export class Draaper implements Effekt<DraapeParams> {
     this.a = new InstancedBufferAttribute(new Float32Array((this.N + 1) * 4), 4).setUsage(DynamicDrawUsage); this.b = new InstancedBufferAttribute(new Float32Array((this.N + 1) * 2), 2).setUsage(DynamicDrawUsage);
     g.setAttribute('aP', this.a); g.setAttribute('aF', this.b); g.instanceCount = 0; g.boundingSphere = new Sphere();
     for (let i = 0; i < this.N; i++) this.d[i * 8 + 7] = -1;
-    const u = fxUniforms({ ...kroppUniforms(), uPx: { value: 600 } });
+    const u = fxUniforms({ ...kroppUniforms() });
     const m = new ShaderMaterial({
       transparent: true, uniforms: u,
       vertexShader: /* glsl */ `
@@ -161,17 +179,16 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*w;
 }`,
       fragmentShader: /* glsl */ `${FELLES}${KROPP}
-uniform float uPx; varying vec3 vN,vW; varying float vR;
+varying vec3 vN,vW; varying float vR;
 void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN);
   if(uHarDybde>.5&&1./gl_FragCoord.w>sceneZ(gl_FragCoord.xy)+.0005) discard;
-  float c=max(dot(N,V),0.);
-  gl_FragColor=vec4(vaeskekropp(N,V,2.*vR*c+.02,gl_FragCoord.xy,vR*uPx*.024*gl_FragCoord.w,mat3(viewMatrix)),1.);
+  gl_FragColor=vec4(vaeskelinse(N,V,vec3(0.),vR),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
     });
-    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = FX_ORDEN.utenfor;
-    this.object.onBeforeRender = (r) => { m.depthTest = FX.uHarDybde.value < 0.5; u.uPx.value = r.domElement.height; };
+    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = FX_ORDEN.utenfor; this.object.userData.bakGlass = true;
+    this.object.onBeforeRender = () => { m.depthTest = FX.uHarDybde.value < 0.5; };
   }
   /** Slipp en enkelt dråpe (eller et sprut med startfart). */
   slipp(x: number, y: number, z: number, mL = 0.05, vx = 0, vy = 0, vz = 0) {

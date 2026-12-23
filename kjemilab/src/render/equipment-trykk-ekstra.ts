@@ -18,10 +18,10 @@ export const TRYKK_EKSTRA: Record<string, Tegner<Data>> = {
     tekst(c, '°C per minutt', 104, 113.4, 2.1, LYS); tekst(c, 'Maks 300 °C', 7, 119.4, 1.8, DEMP, { a: 'left' });
   },
   plantelampe(c, b, h) { c.fillStyle = '#2b2f33'; c.fillRect(0, 0, b, h); tekst(c, 'KJEMILAB', 4, h / 2 - 1.8, 2.5, HVIT, { a: 'left', v: 700, sperr: 0.6 }); tekst(c, 'LED 18 W   5000 K', 4, h / 2 + 2.6, 2, LYS, { a: 'left' }); tekst(c, 'AV / PÅ      LYS', b - 3.4, h / 2 + 2.6, 1.8, DEMP, { a: 'right' }); },
-  torkeskap(c, b, h) { // 276 × 66, display (98, 29), taster x = 158, 178, 198, bryter (250, 31)
-    c.fillStyle = MORK; c.fillRect(0, 0, b, h); tekst(c, 'KJEMILAB', 10, 12, 4, HVIT, { a: 'left', v: 700, sperr: 1.1 }); tekst(c, 'Tørkeskap TS 9', 10, 19, 2.8, LYS, { a: 'left' }); tekst(c, '9 L   600 W   maks 200 °C', 10, h - 8, 2.2, DEMP, { a: 'left' });
-    rrekt(c, 58.6, 11.6, 78.8, 34.8, 3, '#0d0f11'); tekst(c, 'Temperatur', 61, 50.4, 2.2, LYS, { a: 'left' });
-    [['−', 158], ['+', 178], ['SET', 198]].forEach(([s, x]) => tekst(c, s as string, x as number, 41, s === 'SET' ? 2.5 : 4, HVIT, { v: 700 })); varme(c, 226, 29); tekst(c, 'Varm flate', 226, 35.4, 1.9, LYS); paa(c, 250, 55, 1.9);
+  torkeskap(c, b, h) { // 276 × 60, display (98, 26), taster x = 158, 178, 198, bryter (250, 28)
+    c.fillStyle = MORK; c.fillRect(0, 0, b, h); tekst(c, 'KJEMILAB', 10, 13, 4, HVIT, { a: 'left', v: 700, sperr: 1.1 }); tekst(c, 'Tørkeskap TS 9', 10, 20, 2.8, LYS, { a: 'left' }); tekst(c, '9 L   600 W   maks 200 °C', 10, h - 7, 2.2, DEMP, { a: 'left' });
+    rrekt(c, 58.6, 8.6, 78.8, 34.8, 3, '#0d0f11'); tekst(c, 'Temperatur', 61, 47.4, 2.2, LYS, { a: 'left' });
+    [['−', 158], ['+', 178], ['SET', 198]].forEach(([s, x]) => tekst(c, s as string, x as number, 38, s === 'SET' ? 2.5 : 4, HVIT, { v: 700 })); varme(c, 226, 26); tekst(c, 'Varm flate', 226, 32.4, 1.9, LYS); paa(c, 250, 52, 1.9);
   },
   analysevekt(c, b, h) { // 186 × 70, display (63, 27)
     c.fillStyle = '#28323b'; c.fillRect(0, 0, b, h); rrekt(c, 63 - 51, 27 - 19, 102, 38, 2.4, '#101417');

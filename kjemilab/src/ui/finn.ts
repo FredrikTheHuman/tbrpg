@@ -35,6 +35,9 @@ export function ledigId(lab: LabTjeneste, type: string): ObjId {
   const grunn = ({ begerglass: 'beger', erlenmeyerkolbe: 'kolbe', reagensror: 'ror', reagensflaske: 'flaske', bunsenbrenner: 'brenner' } as Record<string, string>)[type] ?? type;
   for (let i = 1; ; i++) if (!lab.hent(`${grunn}${i}`)) return `${grunn}${i}`;
 }
+/** Etiketter som ikke sier hva det er: «2», «A», «b1». */
+const KORT = /^[A-ZÆØÅa-zæøå]{0,3}\d{0,2}$/;
+const KORTNAVN: Record<string, string> = { reagensror: 'rør', begerglass: 'beger', erlenmeyerkolbe: 'kolbe', reagensflaske: 'flaske', kyvette: 'kyvette' };
 /** Benken slik tolken ser den. */
 export function tolkKontekst(t: Tjenester, valgt: LabObject | null, sist: LabObject | null = null): TolkKontekst {
   const lab = t.lab, analyse = (o: LabObject) => (o.mix && !(o.mix as { isEmpty?: boolean }).isEmpty && 'state' in o.mix ? lab.analyse(o) : null);
@@ -62,7 +65,7 @@ export function elektrodenavn(o: Pick<LabObject, 'type' | 'storrelse' | 'state'>
 /** «begerglasset», «beger 2» eller etiketten, slik det står inne i en setning. */
 export function iSetning(o: LabObject, k: TolkKontekst): string {
   const n = k.navn(o), d = k.def(o);
-  if (o.etikett) return o.etikett;
+  if (o.etikett) return KORT.test(o.etikett) ? `${KORTNAVN[o.type] ?? (d ? liten(d.navn) : 'glass')} ${o.etikett}` : o.etikett; // «rør 2», ikke bare «2»
   const e = elektrodenavn(o); if (e && n === e[0]) return e[1];
   if (d && (n === d.navn || !k.objekter.some((x) => x.type === o.type))) return e?.[1] ?? d.bestemt ?? liten(n);
   return liten(n);
@@ -80,7 +83,7 @@ const FELLES: Record<string, (o: LabObject) => boolean> = {
 
 /** Alle navn et objekt kan omtales med. */
 export function alias(o: LabObject, k: TolkKontekst): string[] {
-  const d = k.def(o), nr = /(\d+)$/.exec(o.id)?.[1], vist = /(\d+)$/.exec(k.navn(o))?.[1], grunn = [d?.navn ?? o.type, ...(d?.synonymer ?? [])];
+  const d = k.def(o), merke = o.etikett && KORT.test(o.etikett) ? o.etikett : '', nr = merke || /(\d+)$/.exec(o.id)?.[1], vist = /(\d+)$/.exec(k.navn(o))?.[1], grunn = [d?.navn ?? o.type, ...(d?.synonymer ?? []), ...(KORTNAVN[o.type] ? [KORTNAVN[o.type]] : [])];
   const etikett = o.etikett ? [normaliser(o.etikett), normaliser(o.etikett.split(',')[0]), norm(o.etikett.normalize('NFKC')), norm(o.etikett.normalize('NFKC').split(',')[0])] : [];
   const el = elektrodenavn(o);
   return [...etikett, ...(el ? el.map(norm) : []), ...[k.navn(o), o.id, ...grunn, ...(nr ? grunn.map((g) => g + nr) : []), ...(vist && vist !== nr ? grunn.map((g) => g + vist) : []), ...(o.storrelse ? grunn.flatMap((g) => [`${o.storrelse}mL${g}`, `${g}${o.storrelse}`]) : [])].map(norm)].filter(Boolean);

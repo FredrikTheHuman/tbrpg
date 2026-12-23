@@ -136,6 +136,7 @@ export function varm(w: World, dt: number): void {
       geo.set(o.id, null);
       r.UA = h * (utstyr(o.type).kapasitet! > 20 ? 0.008 : 0.0012);
       r.env.Cves = Math.min(20, utstyr(o.type).kapasitet! * 0.5 + 0.5); r.env.surface = 3;
+      if (o.type === 'kapillarror') { r.env.Cves = 0.015; r.env.surface = 0.0106; r.UA = 0.001; }
       if (o.state.filterpapir) { r.env.surface = 110; r.UA = h * 0.02; } // det våte papiret tørker fra hele flaten
       continue;
     }
@@ -188,8 +189,8 @@ function digelvegg(w: World, o: Beholder, dt: number): void {
   const r = w.rt(o.id), C = r.env.Cves!, ute = 1 - DIGEL.inne, Cv = ute * C, Ci = DIGEL.inne * C + varmekapasitet(o), T = o.mix.state.T;
   if (o.mix.isEmpty) { r.Tvegg = undefined; return; }
   let Tv = r.Tvegg ?? T;
-  const G = Cv / DIGEL.tau, Cr = (Cv * Ci) / (Cv + Ci), Q = (Cr * (1 - Math.exp((-G * dt) / Cr)) * (Tv - T)) / dt;
-  Tv += ((ute * r.heatW - ute * r.UA * (Tv - w.Tamb) - Q) * dt) / Cv;
+  const Ta = r.rom?.T ?? w.Tamb, G = Cv / DIGEL.tau, Cr = (Cv * Ci) / (Cv + Ci), Q = (Cr * (1 - Math.exp((-G * dt) / Cr)) * (Tv - T)) / dt;
+  Tv += ((ute * r.heatW - ute * r.UA * (Tv - Ta) - Q) * dt) / Cv;
   r.Tvegg = Tv;
   r.heatW = DIGEL.inne * r.heatW + Q; r.UA *= DIGEL.inne; r.env.Cves = DIGEL.inne * C;
   if (Math.abs(Q) > 0.05) r.aktivTil = Math.max(r.aktivTil, w.t + 1);

@@ -40,6 +40,8 @@ export interface Rt {
   Tvegg?: number;
   /** Varme fra elektrisk strøm, W. */
   elW: number;
+  /** Lufta rundt når objektet står i et tørkeskap, en eksikkator eller et smeltepunktapparat: temperaturen i K og partialtrykket av vanndamp i bar. */
+  rom?: { T: number; pH2O?: number };
   /** Tid som ikke er regnet ennå, og når noe sist skjedde i blandingen. */
   acc: number; aktivTil: number;
   /** Innholdet er nettopp rørt: regn tett til dette tidspunktet. */
@@ -434,7 +436,7 @@ export class World {
       if (mix.isEmpty && !harGass(mix)) { tomtGlass(this, o, dt); continue; }
       const T0 = mix.state.T, lukk = tetthet(this, o);
       r.env = {
-        Tamb: this.Tamb, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: Math.max(r.stir, (r.mem.ferskTil ?? -1) > this.t ? 0.5 : 0), capacity: (randvolum(o) - proppvolum(this, o)) / 1000,
+        Tamb: r.rom?.T ?? this.Tamb, pH2O: r.rom?.pH2O, P: this.P, heatW: r.heatW, UA: r.UA, Cves: r.env.Cves ?? 10, stir: Math.max(r.stir, (r.mem.ferskTil ?? -1) > this.t ? 0.5 : 0), capacity: (randvolum(o) - proppvolum(this, o)) / 1000,
         opening: lukk.apning, surface: r.env.surface ?? 10, tent: r.tentTil > this.t, lys: Math.max(r.lys, 0.15), flameT: r.flameT,
         lufting: (r.mem.luftes ?? -1) > this.t ? r.mem.lufting : undefined, // gassen veksles når glasset svinges i hånda
       };

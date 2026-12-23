@@ -103,10 +103,10 @@ function taGass(m: Mixture, mol: number): Gass {
 
 /** Et tomt glass har bare veggen og lufta: det varmes og kjøles uten kjemi. Er det lukket, utvider lufta seg ut i slangen eller trykket stiger. */
 export function tomtGlass(w: World, o: Beholder, dt: number): void {
-  const r = w.rt(o.id), s = o.mix.state, C = Math.max(0.5, r.env.Cves ?? 10);
+  const r = w.rt(o.id), s = o.mix.state, C = Math.max(0.5, r.env.Cves ?? 10), Ta = r.rom?.T ?? w.Tamb;
   if (o.type === 'gassproyte' || !profilAv(o)) { r.gassMLs = 0; return; }
-  const dT = s.T - w.Tamb; if (r.heatW === 0 && Math.abs(dT) < 0.02 && !s.mem._luft) { r.gassMLs = 0; return; }
-  const UA = Math.max(1e-4, r.UA), Tinf = w.Tamb + r.heatW / UA; s.T = Tinf + (s.T - Tinf) * Math.exp((-UA * dt) / C); r.aktivTil = Math.max(r.aktivTil, w.t + 1);
+  const dT = s.T - Ta; if (r.heatW === 0 && Math.abs(dT) < 0.02 && !s.mem._luft) { r.gassMLs = 0; return; }
+  const UA = Math.max(1e-4, r.UA), Tinf = Ta + r.heatW / UA; s.T = Tinf + (s.T - Tinf) * Math.exp((-UA * dt) / C); r.aktivTil = Math.max(r.aktivTil, w.t + 1);
   const l = tetthet(w, o);
   if (l.type === 'åpen') { r.gassMLs = 0; s.gas = {}; delete s.mem._luft; return; }
   if (!s.mem._luft) { const T = s.T; fyllMedLuft(w, o); for (const k in s.gas) s.gas[k] *= w.Tamb / T; }

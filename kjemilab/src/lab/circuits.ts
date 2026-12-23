@@ -17,6 +17,7 @@ import { molarMasse } from '../chem/formula.ts';
 import { psatVann, Rbar } from '../chem/gases.ts';
 import { COUPLES } from '../chem/data/redox.ts';
 import { elektrodeMasse, elektrodeOmkrets, profilAv, rRand } from './catalog.ts';
+import { lagmotstand } from './eloksering.ts';
 import { klem } from './geom.ts';
 import { armgass, iArm } from './strom-gass.ts';
 import { apningsmotstand, berorer, kontaktAv, kontaktpunkt, losningsmotstand, nedsenket, type Nedsenket } from './strom-geometri.ts';
@@ -254,7 +255,7 @@ function samle(w: World): Krets {
       if (!n || n.dyp < 0.1) continue;
       if (o.state.masse === undefined) o.state.masse = elektrodeMasse(sub, o.storrelse);
       if (o.state.masse <= 0 || taertAv(w, o, sub, n.dyp + n.torr)) continue;
-      leg(o, n.v, { node: node(o.id, 'klemme'), sub, A: n.A, R: losningsmotstand(n, ledn(n.v)), arm: n.arm, n });
+      leg(o, n.v, { node: node(o.id, 'klemme'), sub, A: n.A, R: losningsmotstand(n, ledn(n.v)) + lagmotstand(o, n.A, n.v.mix.pH ?? 7), arm: n.arm, n });
       if (n.ror && !rorene.has(n.ror.id)) {
         const kar = w.objekt(n.ror.parent!.id) as Beholder, g = motstand(`~${n.ror.id}`, `~${kar.id}`, apningsmotstand(n.ror, Math.min(ledn(n.ror), ledn(kar))));
         rorene.add(n.ror.id); k.ror2.push({ ror: n.ror, kar, g }); k.grener.push(g); vaate.add(kar.id);
@@ -267,6 +268,7 @@ function samle(w: World): Krets {
     }
   }
   for (let i = 0; i < el.length; i++) for (let j = i + 1; j < el.length; j++) if (el[i].v === el[j].v && el[i].o !== el[j].o && berorer(w, el[i].o, el[j].o)) {
+    if (lagmotstand(el[i].o, 1, 7) || lagmotstand(el[j].o, 1, 7)) continue; // eloksert aluminium er isolert
     k.grener.push(motstand(el[i].node, el[j].node, 0.02));
     w.meldSjelden('beroring', 60, 'advarsel', 'Elektrodene berører hverandre, så strømmen går rett mellom dem og ikke gjennom løsningen. Sving den ene klemma litt.', el[i].id);
   }

@@ -62,6 +62,7 @@ export function vaeskefarge(A: ArrayLike<number>): string {
     return mx < 0.62 ? 'mørkerød' : navn;
   }
   if (vei < 5 && kul >= 200 && kul < 290 && kulor(transmittedRGB(A, 1.5)).mx < 0.3) return 'blåsvart'; // jod og stivelse
+  if (mx < 0.35 && /^(gul|blå)grønn$/.test(navn)) return 'mørkegrønn';
   return mx < 0.35 && !navn.startsWith('mørk') ? (navn === 'fiolett' || navn === 'rødfiolett' ? 'mørk ' : 'mørke') + navn.replace('lys ', '') : navn;
 }
 export const stoffFarge = (s: Substance, fint: boolean): RGB => hexToLinear((fint && s.pulverfarge) || s.farge);

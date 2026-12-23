@@ -97,7 +97,7 @@ export const elektrode: Oppforsel = (r) => {
     const [c, ru, me] = METALL[galv ? 'Zn' : x] ?? METALL.Cu; m.color.setRGB(...c); m.roughness = ru; m.metalness = me;
     // Det som er felt ut på elektroden, i mol per stoff. Det det er mest av, bestemmer fargen.
     const B = (s.belegg ?? {}) as Record<string, number>; let sum = 0, mest = ''; for (const [n, v] of Object.entries(B)) { if (galv && n === 'Zn') continue; const q = tall(v); if (q > 1e-8) { sum += q; if (!mest || q > tall(B[mest])) mest = n; } }
-    const n = mest.startsWith('Al2O3') ? 'AlO' : mest.replace(/[^A-Za-z].*$/, ''), bort = galv ? klem(1 - tall(B.Zn, SINKLAG) / SINKLAG) : 0, jern = galv && sum < 1e-5 && bort > 0.02, F = jern ? METALL.Fe[0] : BELEGG[n] ?? METALL[n]?.[0] ?? [0.09, 0.07, 0.06];
+    const n = mest.startsWith('Al2O3') ? 'AlO' : mest.replace(/[^A-Za-z].*$/, ''), bort = galv ? klem(1 - tall(B.Zn, SINKLAG) / SINKLAG) : 0, jern = galv && sum < 1e-5 && bort > 0.02, F = jern ? METALL.Fe[0] : (n === 'AlO' && (s.farget as [number, number, number] | undefined)) || (BELEGG[n] ?? METALL[n]?.[0] ?? [0.09, 0.07, 0.06]);
     // På sink felles metallet ut som en mørk svamp.
     const svamp = x === 'Zn' && n !== 'Zn' && !jern ? 0.42 : 1; b.uBeleggF.value.setRGB(F[0] * svamp, F[1] * svamp, F[2] * svamp);
     b.uBeleggM.value = jern ? 0.6 : 0; b.uBelegg.value = jern ? klem(bort * 1.25) : klem(Math.sqrt(sum / 2e-4)); b.uVekst.value = jern ? 0 : 0.00045 * klem(sum / 6e-3);

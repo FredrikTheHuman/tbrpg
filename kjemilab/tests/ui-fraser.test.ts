@@ -1,6 +1,7 @@
 /** Setninger elever, lærere og kjemistudenter kan finne på å skrive, og hva skrivefeltet skal gjøre med dem. */
 import { describe, expect, it } from 'vitest';
 import type { Action } from '../src/lab/types.ts';
+import { finnObjekt, iSetning } from '../src/ui/finn.ts';
 import { lagForslag, startforslag, tolkMedForslag } from '../src/ui/forslag.ts';
 import { flasker } from '../src/ui/kommandoplan.ts';
 import { tolkKommando } from '../src/ui/kommandotolk.ts';
@@ -501,6 +502,12 @@ function skriv(...setninger: string[]) {
   }
   return { ...b, svar, glass: (id: string) => b.w.analyse(id) };
 }
+
+describe('glass med korte etiketter', () => {
+  const b = benk([{ a: 'ta-fram', type: 'reagensror', id: 'x', at: [0, 0], etikett: '1' }, { a: 'ta-fram', type: 'reagensror', id: 'y', at: [0.1, 0], etikett: '2' }, { a: 'ta-fram', type: 'begerglass', id: 'z', at: [0.2, 0], etikett: 'HCl' }, { a: 'ta-fram', type: 'begerglass', id: 'v', at: [0.3, 0], etikett: 'Kaldt vann' }] as Action[]), o = (id: string) => b.w.objects.get(id)!;
+  it('omtales med hva det er', () => { expect(['x', 'y', 'z', 'v'].map((id) => iSetning(o(id), b.k()))).toEqual(['rør 1', 'rør 2', 'beger HCl', 'Kaldt vann']); });
+  it.each([['rør 1', 'x'], ['rør 2', 'y'], ['reagensrør 2', 'y'], ['beger HCl', 'z'], ['kaldt vann', 'v']])('«%s» finner riktig glass', (t, id) => { expect(finnObjekt(t, b.k())?.id).toBe(id); });
+});
 
 describe('flere setninger etter hverandre', () => {
   it('titrering skrevet fra bunnen av stopper ved omslaget', () => {

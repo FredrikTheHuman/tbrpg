@@ -46,7 +46,7 @@ const FRI = { torkeskap: 0.078, eksikkator: 0.058 };
 /** catalog.ts sender med det som er felles for sporene, så filene ikke må importere hverandre. */
 export function lagEkstra(h: Felles): { katalog: EquipmentDef[]; skjult: EquipmentDef[] } {
   const hylle = (i: 1 | 2): SlotDef => ({
-    id: `hylle${i}`, kind: 'på', navn: i === 1 ? 'på nederste hylle' : 'på øverste hylle', accepts: ['beholder', 'skål', 'digel', 'skive', 'papir', 'plante'], max: 3, bredde: 0.19, pos: h.radPaa(`hylle${i}`, () => ank('torkeskap', `hylle${i}`)),
+    id: `hylle${i}`, kind: 'på', navn: i === 1 ? 'på nederste hylle i' : 'på øverste hylle i', accepts: ['beholder', 'skål', 'digel', 'skive', 'papir', 'plante'], max: 3, bredde: 0.19, pos: h.radPaa(`hylle${i}`, () => ank('torkeskap', `hylle${i}`)),
     krav: (o, b) => (!o.state.dor ? 'Åpne døra på tørkeskapet først.' : h.hoyde(b) > FRI.torkeskap ? `${h.navn(b)} er for høy til hyllene i tørkeskapet.` : h.velter(o, b)),
   });
   const katalog: EquipmentDef[] = [
@@ -56,7 +56,7 @@ export function lagEkstra(h: Felles): { katalog: EquipmentDef[]; skjult: Equipme
       state: { pa: false, T: 20, start: 100, fart: '2', kjor: false },
       kontroller: [{ type: 'bryter', felt: 'pa', navn: 'På' }, { type: 'skyver', felt: 'start', navn: 'Starttemperatur', min: 30, max: 300, steg: 5, enhet: '°C' },
         { type: 'valg', felt: 'fart', navn: 'Oppvarmingsfart', valg: str(['1', '1 °C per minutt'], ['2', '2 °C per minutt'], ['5', '5 °C per minutt'], ['10', '10 °C per minutt']) }, { type: 'bryter', felt: 'kjor', navn: 'Start oppvarmingen' }],
-      slots: [1, 2, 3].map((i) => ({ id: `ror${i}`, kind: 'på' as const, navn: `i hull ${i}`, accepts: ['kapillar'] as Tag[], pos: () => ank('smeltepunktapparat', `ror${i}`) })) },
+      slots: [1, 2, 3].map((i) => ({ id: `ror${i}`, kind: 'på' as const, navn: `i hull ${i} på`, accepts: ['kapillar'] as Tag[], pos: () => ank('smeltepunktapparat', `ror${i}`) })) },
     { id: 'kapillarror', navn: 'Kapillarrør', synonymer: ['kapillar', 'smeltepunktsrør', 'capillary tube', 'kapillarrør til smeltepunkt'], kategori: 'Måling', tags: ['kapillar'], modell: 'kapillarror', radius: 0.01, hoyde: 0.1, masse: 0.2, kapasitet: 0.1, slots: [],
       beskrivelse: 'Tynt glassrør som er smeltet igjen i den ene enden. Bank 2–4 mm tørt, finknust stoff ned i bunnen og sett røret i smeltepunktapparatet.', state: {} },
 
@@ -92,12 +92,12 @@ export function lagEkstra(h: Felles): { katalog: EquipmentDef[]; skjult: Equipme
     { id: 'eksikkator', navn: 'Eksikkator', synonymer: ['ekskikator', 'eksikator', 'desiccator', 'tørkekar', 'silikagel'], kategori: 'Separasjon', tags: [], modell: 'eksikkator', radius: 0.093, hoyde: 0.19, masse: 2600,
       beskrivelse: 'Tett glasskar med silikagel under en porselensplate. Varme digler og skåler avkjøles her uten å trekke til seg fuktighet fra lufta. Silikagelen er oransje når den er tørr og grønn når den er brukt opp.', state: { lokk: true, torkemiddel: 1 },
       kontroller: [{ type: 'bryter', felt: 'lokk', navn: 'Lokk på' }],
-      slots: [{ id: 'plate', kind: 'på', navn: 'på porselensplata', accepts: ['skål', 'digel', 'skive', 'papir'], max: 3, bredde: 0.13, pos: h.radPaa('plate', () => ank('eksikkator', 'plate')),
+      slots: [{ id: 'plate', kind: 'på', navn: 'på porselensplata i', accepts: ['skål', 'digel', 'skive', 'papir'], max: 3, bredde: 0.13, pos: h.radPaa('plate', () => ank('eksikkator', 'plate')),
         krav: (o, b) => (o.state.lokk ? 'Skyv av lokket på eksikkatoren først.' : h.hoyde(b) > FRI.eksikkator || h.radius(b) > 0.062 ? `${h.navn(b)} er for stor til eksikkatoren.` : h.velter(o, b)) }] },
     { id: 'analysevekt', navn: 'Analysevekt', synonymer: ['presisjonsvekt', 'milligramvekt', 'analytical balance', 'vekt med vindskjold'], kategori: 'Måling', tags: ['måler'], modell: 'analysevekt', radius: 0.16, hoyde: 0.29, masse: 6200,
       beskrivelse: 'Viser 0,001 g og tåler 220 g. Vindskjoldet holder trekk unna. Åpne skyvedøra når du skal sette noe inn, og lukk den før du leser av.', state: { tara: 0, vis: 0, dor: false },
       slots: [{ id: 'skal', kind: 'på', navn: 'på vekta', accepts: h.PA_FLATE.concat('varmekilde'), max: 2, bredde: 0.1, pos: h.radPaa('skal', () => ank('analysevekt', 'skal')),
-        krav: (o, b) => (!o.state.dor ? 'Åpne døra i vindskjoldet først.' : h.hoyde(b) > 0.19 || h.radius(b) > 0.07 ? `${h.navn(b)} er for stor til vindskjoldet. Bruk den vanlige vekta.` : h.velter(o, b)) }],
+        krav: (o, b) => (!o.state.dor ? 'Åpne døra i vindskjoldet først.' : (b.type !== 'lighter' && h.hoyde(b) > 0.19) || h.radius(b) > 0.07 ? `${h.navn(b)} er for stor til vindskjoldet. Bruk den vanlige vekta.` : h.velter(o, b)) }],
       kontroller: [{ type: 'bryter', felt: 'dor', navn: 'Åpen dør' }, { type: 'knapp', navn: 'Nullstill', action: (o) => ({ a: 'nullstill', id: o.id }) }] },
 
     // ---- kromatografi

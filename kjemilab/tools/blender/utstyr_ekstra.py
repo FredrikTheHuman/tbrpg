@@ -1,6 +1,7 @@
 """Ekstrapakken (utstyr-ekstra.glb): smeltepunkt, fotosyntese, energi i mat, dryppebrett, tørking, analysevekt og TLC-lokk. Alt i mm."""
 import math
 import numpy as np
+from mathutils import Vector, geometry as mgeo
 from utstyr_felles import A, TAU, Geo, Modell, Panel, bane, boks, dreie, innsett, knott, loft, plate, prisme, rekt, ror, samle, sidehus, sirkel, spline
 from utstyr_instrument import fot
 from utstyr_strom import sokkel
@@ -19,6 +20,33 @@ def stoy(P, f, fro=0):
 
 def ring(om, y):
     return np.stack([om[:, 0], np.full(len(om), y), om[:, 1]], 1)
+
+
+def spredte(q, B, H, tett, seg=30):
+    """Punkter i rektangelet B × H med ujevn, men aldri klumpet avstand. tett(u, v) → minste avstand i mm. Kantene er med."""
+    ut = [(x, y) for y in (0, H) for x in np.linspace(0, B, max(3, round(B / tett(0, y))))] + [(x, y) for x in (0, B) for y in np.linspace(0, H, max(3, round(H / tett(x, 0))))[1:-1]]
+    rute = {}; R = 6.0
+    def plass(x, y):
+        d = tett(x, y); i, j = int(x // R), int(y // R)
+        return all(math.hypot(x - a, y - b) >= d for k in (-1, 0, 1) for l in (-1, 0, 1) for a, b in rute.get((i + k, j + l), ()))
+    for x, y in ut:
+        rute.setdefault((int(x // R), int(y // R)), []).append((x, y))
+    for _ in range(int(B * H * seg / 10)):
+        x, y = q.random() * B, q.random() * H
+        if plass(x, y):
+            ut.append((x, y)); rute.setdefault((int(x // R), int(y // R)), []).append((x, y))
+    return np.array(ut)
+
+
+def folie(P, form, kast=None, vinkel=32):
+    """Krøllet folie: punktene P (Nx2, mm på det flate arket) trekantes, og form(P) → Nx3 bøyer arket. De små brettene ligger i materialet (krollet i equipment-material.ts)."""
+    D = mgeo.delaunay_2d_cdt([Vector(p) for p in P], [], [], 0, 1e-6); fra = [o[0] for o in D[3]]; V = np.asarray(form(P), float); F = np.array([[fra[i] for i in t] for t in D[2] if len(t) == 3])
+    if kast is not None:
+        F = F[~kast(P[F].mean(1))]
+    a, c = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; F = np.where((a[:, 0] * c[:, 1] > a[:, 1] * c[:, 0])[:, None], F, F[:, ::-1])
+    b = V[F]; ar = np.linalg.norm(np.cross(b[:, 1] - b[:, 0], b[:, 2] - b[:, 0]), axis=1); F = F[ar > 1e-4]
+    bruk = np.unique(F); om = np.full(len(P), -1); om[bruk] = np.arange(len(bruk)); f = np.concatenate([om[F], np.full((len(F), 1), -1)], 1); uv = np.concatenate([P[F], np.zeros((len(F), 1, 2))], 1)
+    return Geo(V[bruk], f, uv / 100, uv, np.zeros(len(F), int)).hard(vinkel)
 
 
 # ------------------------------------------------------------------ smeltepunkt
@@ -77,54 +105,52 @@ def vannplante():
     """Skudd av hornblad (Ceratophyllum demersum), 72 mm, med snittflaten opp så boblene stiger fritt. Kransene får plass i et rør med 14 mm lysning."""
     m = Modell('vannplante', benk=False, ligger=True); q = np.random.default_rng(5)
     akse = spline([(0.5, 1.5, 0.2), (-0.5, 14, -0.4), (0.7, 30, 0.5), (-0.4, 50, 0.3), (0.2, 63, -0.2), (0, 72, 0)], 8)
-    m.legg(ror(akse, np.linspace(0.32, 0.72, len(akse)), 7).farg(lambda p: np.stack([0.75 + 0.25 * (p[:, 1] / 72), 0.62 + 0.1 * (p[:, 1] / 72), np.full(len(p), 0.5)], 1)), 'plante')
-    m.legg(dreie([(0.72, 71.9), (0.55, 72.15), (0, 72.0)], 9), 'plante_snitt')
+    m.legg(ror(akse, np.linspace(0.30, 0.66, len(akse)), 8).farg(lambda p: np.stack([0.80 + 0.35 * (p[:, 1] / 72), 0.70 + 0.12 * (p[:, 1] / 72), np.full(len(p), 0.6)], 1)), 'plante')
+    m.legg(dreie([(0.66, 71.9), (0.5, 72.15), (0, 72.0)], 9), 'plante_snitt')
     def paa(y):
         i = np.searchsorted(akse[:, 1], y); return akse[min(i, len(akse) - 1)]
-    y, blad = 2.0, []; krans = 0
+    def bue(a, b, c, n):  # kvadratisk Bézier
+        t = np.linspace(0, 1, n)[:, None]; return (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c
+    def inne(p, r=6.2):
+        d = math.hypot(p[0], p[2]); return p if d <= r else p * A(r / d, 1, r / d)
+    y, blad = 2.0, []
     while y < 66:
-        t = y / 72; L = (5.6 + 6.0 * min(1, t * 3.2)) * (1 - 0.10 * t); n = 10 if t < 0.8 else 9; fase = q.random() * TAU
+        # Tett kvast i skuddspissen (nederst), lengre mellom kransene mot snittet. Bladene er stive og gafler seg én eller to ganger.
+        t = y / 72; L = (5.4 + 5.6 * min(1, t * 3.2)) * (1 - 0.10 * t); n = 10 if t < 0.8 else 8; fase = q.random() * TAU
         for k in range(n):
-            f = fase + k * TAU / n + q.normal() * 0.09; ut = A(math.cos(f), 0, math.sin(f)); c = paa(y); l = L * q.uniform(0.86, 1.08); ned = (0.52 if t > 0.12 else 0.95) * l * q.uniform(0.85, 1.15)
-            # bladet går ut, bøyer mot skuddspissen (ned) og deler seg to ganger
-            p0 = c + ut * 0.5; p1 = c + ut * (0.42 * l) + A(0, 0.10 * l, 0); p1[[0, 2]] *= 0.98; rad = min(0.74 * l, 6.0)
-            side = np.cross(ut, (0, 1, 0)); p2 = c + ut * rad - A(0, ned * 0.55, 0)
-            farge = (0.72 + 0.28 * q.random()) * (0.74 + 0.26 * (1 - t)); tone = A(farge * q.uniform(0.86, 1.0), farge, farge * 0.86)
-            sk = lambda pp, tone=tone, c=c: tone * np.clip(0.42 + 0.58 * np.hypot(pp[:, 0] - c[0], pp[:, 2] - c[2]) / 5.0, 0, 1)[:, None]
-            mid = 0.45 * p1 + 0.55 * p2 + A(0, 0.06 * l, 0)
-            blad.append(ror([p0, p1, mid], [0.27, 0.25, 0.2], 4, False).farg(sk))
+            f = fase + k * TAU / n + q.normal() * 0.10; ut = A(math.cos(f), 0, math.sin(f)); side = np.cross(ut, (0, 1, 0)); c = paa(y); l = L * q.uniform(0.84, 1.10); ned = (0.50 if t > 0.12 else 0.95) * l * q.uniform(0.7, 1.25)
+            lys = (0.78 + 0.22 * q.random()) * (0.84 + 0.30 * max(0, 1 - 3 * t)); tone = A(lys * q.uniform(0.86, 1.02), lys, lys * 0.80)
+            sk = lambda pp, tone=tone, c=c: tone * np.clip(0.60 + 0.40 * np.hypot(pp[:, 0] - c[0], pp[:, 2] - c[2]) / 5.0, 0, 1)[:, None]
+            gaffel = inne(c + ut * 0.52 * l * 0.9 - A(0, ned * 0.10, 0), 5.0); blad.append(ror(bue(c + ut * 0.4, c + ut * 0.30 * l + A(0, 0.07 * l, 0), gaffel, 3), [0.25, 0.24, 0.20], 3, False).farg(sk))
             for s in (-1, 1):
-                e = p2 + side * s * l * 0.17 - A(0, ned * 0.42 * q.uniform(0.7, 1.2), 0); rr = math.hypot(e[0], e[2])
-                if rr > 6.3:
-                    e[[0, 2]] *= 6.3 / rr
-                k2 = 0.5 * (mid + e) + side * s * l * 0.05 + ut * 0.25; blad.append(ror([mid, k2, e], [0.19, 0.16, 0.06], 4, False).farg(sk))
-        y += (1.7 + 2.7 * min(1, t * 2.0)) * q.uniform(0.85, 1.15); krans += 1
+                e = inne(gaffel + ut * 0.30 * l + side * s * l * q.uniform(0.10, 0.20) - A(0, ned * q.uniform(0.75, 1.15), 0)); e2 = inne(gaffel + ut * 0.34 * l + side * s * l * 0.05 + A(0, -ned * 0.10, 0)); w = bue(gaffel, e2, e, 4)
+                blad.append(ror(w, [0.20, 0.18, 0.14, 0.04], 3, False).farg(sk))
+                if q.random() < 0.55 and t > 0.12:  # andre gaffel
+                    g = inne(w[2] + side * -s * l * 0.10 + ut * 0.12 * l - A(0, ned * 0.62, 0)); blad.append(ror(bue(w[2], 0.5 * (w[2] + g) + ut * 0.3, g, 3), [0.14, 0.11, 0.04], 3, False).farg(sk))
+        y += (1.6 + 2.9 * min(1, t * 2.0)) * q.uniform(0.85, 1.15)
     m.legg(blad, 'plante')
     m.anker('boble', 0, 72.3, 0); m.anker('bunn', 0, 0, 0, (0, -1, 0)); m.anker('grep', 0, 66, 0)
     return m
 
 
 def foliehylse():
-    """Krøllet aluminiumsfolie rundt et reagensrør på 16 mm. Knepet sammen under bunnen, ujevn kant øverst."""
-    m = Modell('foliehylse', benk=False, ligger=True); n, H = 48, 138.0; t = np.arange(n) * TAU / n; y = np.r_[0.0, 0.25, 1.4, 4.2, np.linspace(7.0, H, 86)]
-    q = np.random.default_rng(9); O = 8.6 * TAU
-    def krøll(tt, yy):
-        """Folien er delt i skjeve, nesten plane flater: hvert punkt følger planet til det nærmeste senteret, i to størrelser. −1..1."""
-        s = np.zeros_like(tt); u = tt * 8.6
-        for C, tilt, vekt in lag:
-            du = (u[:, None] - C[None, :, 0] + O / 2) % O - O / 2; dy = (yy[:, None] - C[None, :, 1]) * 0.6; d = du ** 2 + dy ** 2; w = np.exp(-(d - d.min(1, keepdims=True)) * vekt[1]); w /= w.sum(1, keepdims=True)
-            s += vekt[0] * (w * np.clip(tilt[None, :, 0] * du + tilt[None, :, 1] * dy + tilt[None, :, 2], -1, 1)).sum(1)
-        return s
-    lag = [(np.stack([q.random(m_) * O, q.random(m_) * (H + 8) - 4], 1), q.normal(size=(m_, 3)) * [t_, t_, 0.45], v_) for m_, t_, v_ in ((70, 0.16, (1.0, 0.55)), (330, 0.30, (0.5, 1.6)))]
-    R = []
-    for j, yy in enumerate(y):
-        r0 = [0.0, 3.4, 6.6, 8.2][j] if j < 4 else 8.62; k = krøll(t, np.full(n, yy)) * (0.34 if j > 3 else 0.2 * j / 3)
-        Y = np.full(n, yy) + (1.6 * np.sin(t * 2 + 1) + 1.1 * np.sin(t * 5) + 0.9 * np.sin(t * 9 + 2)) * max(0, (yy - H + 24) / 24) ** 2
-        rr = np.maximum(r0 + k, 0 if j == 0 else 0.8) if j < 4 else np.clip(r0 + k + 0.06, 8.2, 9.3); R.append(np.stack([rr * np.cos(t), np.maximum(Y, 0), rr * np.sin(t)], 1))
-    ut = loft(R).hard(24); inn = [r * [0.985, 1, 0.985] for r in R[-9:]]
-    m.legg(ut, 'alu_folie'); m.legg(loft(inn).snu().hard(16), 'alu_folie')
-    # skjøten der folien er lagt over seg selv
-    s = [r[[0, 1, 2, 3, 4]] * [1.018, 1, 1.018] for r in R[4:]]; m.legg(loft([np.concatenate([a, a[::-1] * [0.99, 1, 0.99]]) for a in s], True, True).hard(16), 'alu_folie')
+    """Et ark aluminiumsfolie rullet vel én gang rundt et reagensrør på 16 mm, klemt inntil og knepet sammen under bunnen. Kanten øverst er revet."""
+    m = Modell('foliehylse', benk=False, ligger=True); q = np.random.default_rng(9); H = 138.0; O = 8.6 * TAU; LAPP = 9.0
+    # buelengden fra midt under bunnen og opp langs siden → radius og høyde
+    prof = np.array([(0, 0.0, 0.2), (3.4, 3.4, 0.25), (6.8, 6.5, 1.4), (10.2, 8.1, 4.2), (13.4, 8.62, 7.2), (13.4 + H - 7.2, 8.62, H)]); S = prof[-1, 0]
+    grovt = lambda u, v: 2.1 + 0.9 * math.sin(u * 0.31 + 1.7 * math.sin(v * 0.07)) * math.sin(v * 0.23 + 1.3 * math.sin(u * 0.19)) + (0.5 if v > 13 else 1.4)
+    P = spredte(q, O + LAPP, S, grovt)
+    bulk = stoy(np.c_[P[:, 0], P[:, 1] * 0.55, 0 * P[:, 0]], 0.55, 21) * 0.16 + q.normal(size=len(P)) * 0.06
+    def form(P):
+        u, v = P.T; r = np.interp(v, prof[:, 0], prof[:, 1]); y = np.interp(v, prof[:, 0], prof[:, 2]); t = np.clip((v - 9) / 6, 0, 1); a = u / 8.6
+        ytre = np.clip((u - O + 3) / 3, 0, 1); indre = np.clip((LAPP + 2 - u) / 2, 0, 1)
+        d = np.clip(8.62 + bulk * 1.5, 8.24, 9.25) - 8.62; d = np.where(indre > 0, np.minimum(d, -0.12), d); d = np.where(ytre > 0, np.maximum(d, 0.10) + 0.16 * ytre, d)
+        kant = np.clip((v - S + 16) / 16, 0, 1) ** 2; y = y + kant * (1.7 * np.sin(a * 2 + 1) + 1.0 * np.sin(a * 5) + 0.7 * np.sin(a * 11 + 2) + bulk * 2.0); r = r * (1 - 0.02 * kant) + d * t + (1 - t) * np.abs(bulk) * 1.2 * np.clip(v / 4, 0, 1)
+        return np.stack([r * np.cos(a), np.maximum(y, 0), r * np.sin(a)], 1)
+    ut = folie(P, form); inn = folie(P, form, lambda c: c[:, 1] < S - 34).snu(); inn.v *= A(0.984, 1, 0.984)
+    if (np.cross(ut.v[ut.f[:, 1]] - ut.v[ut.f[:, 0]], ut.v[ut.f[:, 2]] - ut.v[ut.f[:, 0]]) * ut.v[ut.f[:, 0]] * A(1, 0, 1)).sum() < 0:
+        ut.snu(); inn.snu()
+    m.legg(ut, 'alu_folie:krollet'); m.legg(inn, 'alu_folie:krollet')
     m.anker('bunn', 0, 0.8, 0, (0, -1, 0)); m.anker('grep', 0, H * 0.7, 0)
     return m
 
@@ -141,14 +167,15 @@ def plantelampe():
     o = m.node('overdel', (0, 0, 0), (0, 1, 0)); C = A(34, 205, 0); bak = C - d * 26
     m.legg(dreie([(15, 16.4), (15, 21, 1.6), (9, 23, 1.2), (7.6, 34, 1), (5, 35)], 36).flytt(-18, 0, -14), 'plast_svart', o)
     P = spline([(-18, 24, -14), (-24, 74, -13), (-42, 134, -9), (-44, 186, -4), (-24, 220, 0), tuple(bak - d * 14), tuple(bak)], 18)
-    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; m.legg(ror(P, 4.4 + 0.42 * np.sign(np.sin(s * TAU / 5.2)) * np.minimum(1, np.abs(np.sin(s * TAU / 5.2)) * 1.6), 10), 'krom', o)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = round(s[-1] / 3.3); f = (np.arange(n)[:, None] + A(0, 0.16, 0.5, 0.84)).ravel() * s[-1] / n  # spiralslange: 3,3 mm mellom rillene
+    m.legg(ror(np.stack([np.interp(f, s, P[:, i]) for i in range(3)], 1), np.tile(A(4.12, 4.46, 4.54, 4.46), n), 10), 'krom', o)
     def hode(g):
         return g.rett(d).flytt(*C)
     m.legg(hode(dreie([(9, -34), (11, -33, 0.8), (12, -20, 1), (12, -14)], 32)), 'plast_svart', o)
     m.legg(hode(dreie([(12, -16), (46, -15, 3), (54, -10, 3), (57, -2, 1), (57, 3.4, 1.0), (53.4, 4.2, 0.6), (52.6, 1.6)], 72)), 'pulverlakk_moerk', o)
     for i in range(18):  # kjøleribber bak
-        a = i * TAU / 18; m.legg(hode(boks(26, 7, 1.6, 0.6, 0.3, 1, 2, x=32, y=-19.5).roter('y', math.degrees(a))), 'pulverlakk_moerk', o)
-    m.legg(hode(dreie([(53, 1.4), (50, 2.2), (26, 2.9), (0, 3.1)], 64)), 'lys:plante', o)
+        a = i * TAU / 18; m.legg(hode(boks(36, 7, 1.7, 0.6, 0.3, 1, 2, x=0, y=-3.5).roter('z', 16).flytt(31.5, -17.4, 0).roter('y', math.degrees(a))), 'pulverlakk_moerk', o)
+    m.legg(hode(dreie([(53, 1.2), (50.5, 2.0)] + [(r, y) for i in range(7) for r, y in ((49 - i * 6.2, 2.0 + i * 0.12), (45.6 - i * 6.2, 2.7 + i * 0.12))] + [(5.6, 2.9), (0, 3.4)], 56).hard(12)), 'lys:plante', o)
     m.anker('lys', *(C + d * 4), d); m.anker('bryter', -30, 20, 22); m.anker('dimmer', 30, 27, 22)
     nettkabel(m, 14, 9, -62)
     return m
@@ -157,17 +184,27 @@ def plantelampe():
 # ------------------------------------------------------------------ energi i mat
 
 def matholder():
-    """Synål i kork, som står i en liten skål av aluminiumsfolie. Skåla tar imot aske og fett."""
-    m = Modell('matholder'); n = 60
-    def rif(t, r, y):
-        return r + (0.55 * np.sin(t * 15) + 0.3 * np.sin(t * 26 + 1)) * np.clip((r - 27) / 6, 0, 1) * 0.9
-    m.legg(dreie([(0, 2.3), (28.2, 2.3, 0.3), (28.9, 0.05, 0.3), (29.6, 0.05, 0.5), (33.4, 7.0), (34.0, 7.5), (33.6, 7.6), (33.0, 7.0), (30.5, 2.65, 0.6), (0, 2.65)], n, mod=rif).hard(28), 'alu_folie')
-    kork = dreie([(0, 2.6), (14.5, 2.6), (15.1, 3.4, 0.5)] + [(15.1 - 2.2 * i / 12, 3.4 + 22.8 * i / 12) for i in range(1, 12)] + [(12.9, 26.2, 0.8), (12.1, 27, 0.4)] + [(r, 27) for r in (10, 8, 6, 4, 2.2, 1)] + [(0, 27)], 44); kork.v = kork.v + kork.v / np.maximum(np.linalg.norm(kork.v * [1, 0, 1], axis=1, keepdims=True), 1) * [1, 0, 1] * (stoy(kork.v, 1.1)[:, None] * 0.22)
-    m.legg(kork.farg(lambda p: np.clip(0.84 + 0.2 * stoy(p, 0.9, 3) + 0.1 * stoy(p, 2.2, 4), 0.5, 1)[:, None] * A(1, 1, 1)), 'kork')
-    for i in range(16):  # porer i korken
-        a, y = _r.random() * TAU, _r.uniform(4, 25); r = 15.2 - (y - 1.6) * 0.0935 - 0.18
-        m.legg(boks(0.9 + _r.random(), 0.35, 0.5, 0.2, 0.05, 1, 1).rett((1, 0, 0)).roter('y', -math.degrees(a)).flytt(r * math.cos(a), y, r * math.sin(a)), 'moerke')
-    m.legg(dreie([(0.6, 25), (0.6, 57, 0.5), (0.32, 61), (0, 63.2)], 12), 'staal')
+    """Synål i kork, som står i en liten skål presset av aluminiumsfolie. Skåla tar imot aske og fett."""
+    m = Modell('matholder'); q = np.random.default_rng(17)
+    # flatt folieark: d er avstanden fra midten på arket. Bunnen er plan til 28,5 mm, veggen skrår opp, og kanten er brettet ut.
+    prof = np.array([(0, 0, 1.0), (28.0, 28.0, 1.0), (29.4, 29.2, 1.5), (36.0, 32.6, 7.2), (37.4, 34.0, 7.5), (38.4, 34.8, 6.9)]); D = prof[-1, 0]
+    P = [A(D + D * math.cos(a), D + D * math.sin(a)) for a in np.arange(120) * TAU / 120] + [p for p in spredte(q, 2 * D, 2 * D, lambda x, y: 1.7 + 0.8 * (0.5 + 0.5 * math.sin(x * 0.4 + 2 * math.sin(y * 0.3)))) if 11 < math.hypot(p[0] - D, p[1] - D) < D - 1.2]
+    P = np.array(P); bulk = stoy(np.c_[P, 0 * P[:, 0]], 0.5, 23) * 0.18 + q.normal(size=len(P)) * 0.05
+    def form(P, dy=0.0):
+        x, z = (P - D).T; d = np.hypot(x, z); a = np.arctan2(z, x); r = np.interp(d, prof[:, 0], prof[:, 1]); y = np.interp(d, prof[:, 0], prof[:, 2]); v = np.clip((d - 28.5) / 6, 0, 1)
+        fold = 0.55 * np.sin(a * 15 + 0.8 * np.sin(a * 4)) + 0.35 * np.sin(a * 26 + 1) + 0.2 * np.sin(a * 41 + 2)  # legg i veggen
+        r = r + fold * 0.8 * v + bulk * 0.5 * v; y = y + bulk * (0.9 + 0.8 * v) + 0.35 * v * np.sin(a * 3 + 1); return np.stack([r * np.cos(a), np.maximum(y, 0.12) + dy, r * np.sin(a)], 1)
+    ut = folie(P, form, lambda c: np.hypot(*(c - D).T) < 12.5)
+    if ut.v[ut.f[:, 0]].size and np.cross(ut.v[ut.f[:, 1]] - ut.v[ut.f[:, 0]], ut.v[ut.f[:, 2]] - ut.v[ut.f[:, 0]])[:, 1].sum() < 0:
+        ut.snu()
+    under = folie(P, lambda P: form(P, -0.10), lambda c: np.hypot(*(c - D).T) < 27)
+    if np.cross(under.v[under.f[:, 1]] - under.v[under.f[:, 0]], under.v[under.f[:, 2]] - under.v[under.f[:, 0]])[:, 1].sum() > 0:
+        under.snu()
+    m.legg(ut, 'alu_folie:krollet'); m.legg(under, 'alu_folie:krollet')
+    yb = 1.0; kork = dreie([(0, yb), (14.4, yb), (15.1, yb + 0.7, 0.5)] + [(15.1 - 2.2 * i / 10, yb + 0.7 + 23.4 * i / 10) for i in range(1, 10)] + [(12.9, yb + 24.1, 0.8), (12.1, yb + 24.8, 0.5)] + [(r, yb + 24.8) for r in (9, 5, 1.4)] + [(0, yb + 24.8)], 48)
+    n = kork.v * [1, 0, 1]; kork.v = kork.v + n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1) * (stoy(kork.v, 0.9)[:, None] * 0.07); m.legg(kork, 'kork')
+    m.legg(dreie([(1.35, yb + 24.85), (0.5, yb + 24.2)], 12).snu(), 'spor')  # stikkhullet
+    m.legg(dreie([(0.45, 24), (0.45, 56.5, 0.5), (0.26, 60.5), (0, 63.2)], 12), 'staal')
     m.anker('naal', 0, 57.2, 0); m.anker('flamme', 0, 64, 0); m.anker('grep', 0, 14, 0)
     return m
 
@@ -198,35 +235,35 @@ def mat():
     r = 5.0 * np.sin(np.pi * s) ** 0.44 * (1.06 - 0.22 * s)
     g = ror(P, r, 20); g.v[:, 1] = np.where(g.v[:, 1] < 0, g.v[:, 1] * 0.04, g.v[:, 1] * 1.12); g.v[:, 1] += 0.2 + 0.12 * stoy(g.v, 0.8, 1) * (g.v[:, 1] > 0.5); g.v[:, 2] -= 2.0
     m.legg(g.farg(lambda p: (0.9 + 0.1 * stoy(p, 0.7, 2))[:, None] * np.where((p[:, 1] < 0.5)[:, None], A(0.93, 0.86, 0.72), A(1, 1, 1))), 'mat:cashew', nd)
-    # peanøttkjerne 15 × 9,4 mm, skilt i to halvdeler av en fure, med liten spire i enden
-    nd = m.node('peanott', bak='variant'); n = 26; Q = []
-    for a in np.linspace(0.02, math.pi - 0.02, n):
-        x = -7.6 * math.cos(a); w = 4.7 * math.sin(a) ** 0.62 * (1 + 0.07 * math.cos(a)); th = np.arange(28) * TAU / 28
-        fure = 1 - 0.075 * np.exp(-(np.sin(th) / 0.13) ** 2); Q.append(np.stack([np.full(28, x), w * np.sin(th) * fure, w * np.cos(th) * fure], 1))
-    g = loft(Q, True, True); g.v[:, 1] += 4.55; g.v += (0.10 * stoy(g.v, 1.3, 4))[:, None] * A(0, 1, 1); g.v[:, 1] = np.maximum(g.v[:, 1], 0.05)
-    k = dreie([(0, 0), (1.1, 0.2), (0.9, 1.3, 0.4), (0, 1.9)], 12).rett((1, 0.15, 0)).flytt(7.0, 4.7, 0)
-    m.legg([g.farg(lambda p: np.clip(0.86 + 0.2 * stoy(p, 0.8, 5) - 0.35 * np.exp(-((np.abs(p[:, 1] - 4.55) / 0.7) ** 2)), 0.4, 1)[:, None] ** A(0.8, 1.1, 1.3)), k], 'mat:peanott', nd)
-    # potetgullflak 48 × 38 mm, salform med bobler og mørkere kant
-    nd = m.node('potetgull', bak='variant'); th = np.arange(72) * TAU / 72; om = np.stack([(24 + 1.1 * np.sin(3 * th + 1) + 0.6 * np.sin(7 * th)) * np.cos(th), (19 + 1.2 * np.sin(2 * th) + 0.5 * np.sin(9 * th + 2)) * np.sin(th)], 1)
-    B = [(_r.uniform(-17, 17), _r.uniform(-13, 13), _r.uniform(2.0, 4.2), _r.uniform(0.5, 1.2)) for _ in range(17)]
+    # peanøttkjerne 15 × 9,2 mm, skilt i to halvdeler av en fure. Spiren er en liten spiss i den ene enden
+    nd = m.node('peanott', bak='variant'); Q = []; K = 32; th = np.arange(K) * TAU / K
+    snitt = [(-7.55, 0.5), (-7.4, 1.5), (-7.0, 2.6), (-6.3, 3.5), (-5.2, 4.2), (-3.6, 4.65), (-1.6, 4.75), (0.6, 4.65), (2.6, 4.45), (4.3, 4.1), (5.6, 3.5), (6.5, 2.75), (7.1, 1.95), (7.55, 1.25), (7.95, 0.75), (8.2, 0.3)]
+    for x, w in snitt:
+        fure = 1 - (0.05 + 0.05 * min(1, w / 4)) * np.exp(-(np.sin(th) / 0.10) ** 2); Q.append(np.stack([np.full(K, x), w * 0.96 * np.sin(th) * fure + 0.22 * max(0, x - 5), w * np.cos(th) * fure], 1))
+    g = loft(Q, True, True); g.v[:, 1] += 4.5; g.v += (0.07 * stoy(g.v, 1.1, 4) * np.clip(1 - np.abs(g.v[:, 0]) / 8, 0, 1))[:, None] * A(0, 1, 1); g.v[:, 1] = np.maximum(g.v[:, 1], 0.05)
+    m.legg(g.farg(lambda p: np.clip(0.96 + 0.09 * stoy(p, 0.8, 5) - 0.30 * np.exp(-((np.abs(p[:, 1] - 4.5) / 0.45) ** 2)) - 0.16 * np.clip((p[:, 0] - 5.5) / 2.5, 0, 1), 0.4, 1)[:, None] ** A(0.8, 1.1, 1.4)), 'mat:peanott', nd)
+    # potetgullflak 48 × 38 mm, tynt og salformet, med blærer og brunere kant
+    nd = m.node('potetgull', bak='variant'); th = np.arange(84) * TAU / 84; om = np.stack([(24 + 1.1 * np.sin(3 * th + 1) + 0.6 * np.sin(7 * th) + 0.35 * np.sin(13 * th + 1)) * np.cos(th), (19 + 1.2 * np.sin(2 * th) + 0.5 * np.sin(9 * th + 2) + 0.3 * np.sin(16 * th)) * np.sin(th)], 1)
+    B = [(_r.uniform(-19, 19), _r.uniform(-15, 15), _r.uniform(1.5, 3.8), _r.uniform(0.35, 1.0) * (1 if _r.random() < 0.75 else -0.7)) for _ in range(38)]
     def sal(q):
-        z = 0.0135 * q[:, 0] ** 2 - 0.0125 * q[:, 1] ** 2 + 5.2 + 0.35 * np.sin(q[:, 0] * 0.32 + 1) * np.cos(q[:, 1] * 0.41)
+        d = np.hypot(q[:, 0] / 24, q[:, 1] / 19); z = 0.0125 * q[:, 0] ** 2 - 0.0115 * q[:, 1] ** 2 + 5.2 + 0.5 * np.sin(q[:, 0] * 0.32 + 1) * np.cos(q[:, 1] * 0.41) + 0.55 * np.sin(np.arctan2(q[:, 1], q[:, 0]) * 7 + 1) * np.clip(d - 0.55, 0, 1) ** 1.5 * 2
         for x, y, r, h in B:
-            z = z + h * np.exp(-((q[:, 0] - x) ** 2 + (q[:, 1] - y) ** 2) / (r * r) * 1.6)
+            u = np.hypot(q[:, 0] - x, q[:, 1] - y) / r; z = z + h * np.clip(1 - u * u, 0, 1) ** 1.5
         return z
-    g = _slabb(om, 1.4, 0.03, lambda q: sal(q) + 1.3, sal, n=17); b0 = g.v[:, 1].min(); g.v[:, 1] -= b0
-    m.legg(g.farg(lambda p: np.clip(1.04 - 0.62 * np.clip((np.hypot(p[:, 0] / 24, p[:, 2] / 19) - 0.5) / 0.5, 0, 1) ** 1.8 + 0.2 * stoy(p, 0.28, 6), 0.3, 1.0)[:, None] ** A(0.8, 1.15, 1.5)), 'mat:potetgull', nd)
-    # knekkebrødbit 34 × 27 × 7 mm med groper, brukket på to sider, og noen frø
+    g = _slabb(om, 0.9, 0.02, lambda q: sal(q) + 0.85, sal, n=22); b0 = g.v[:, 1].min(); g.v[:, 1] -= b0
+    m.legg(g.farg(lambda p: np.clip(1.03 - 0.50 * np.clip((np.hypot(p[:, 0] / 24, p[:, 2] / 19) - 0.72 + 0.10 * stoy(p, 0.22, 11)) / 0.28, 0, 1) ** 1.6 + 0.07 * stoy(p, 0.28, 6), 0.3, 1.0)[:, None] ** A(0.7, 1.15, 1.7)), 'mat:potetgull', nd)
+    # knekkebrødbit 34 × 27 × 7 mm med rader av groper, brukket på to sider, og noen frø
     nd = m.node('knekkebrod', bak='variant'); kant = []
     for a, b, brukt in (((17, 13.5), (-17, 13.5), 1), ((-17, 13.5), (-17, -13.5), 1), ((-17, -13.5), (17, -13.5), 0), ((17, -13.5), (17, 13.5), 0)):
-        for i in range(20):
-            f = i / 20; p = A(*a) * (1 - f) + A(*b) * f; c = (0.9 * math.sin(f * 21) + 0.8 * math.sin(f * 47 + 2)) * math.sin(math.pi * f) if brukt else 0; kant.append(p + (A(0, c) if a[1] == b[1] else A(c, 0)))
+        for i in range(24):
+            f = i / 24; p = A(*a) * (1 - f) + A(*b) * f; c = (0.7 * math.sin(f * 21) + 0.6 * math.sin(f * 47 + 2) + 0.35 * math.sin(f * 90 + 1)) * math.sin(math.pi * f) if brukt else 0; kant.append(p + (A(0, c) if a[1] == b[1] else A(c, 0)))
     def grop(q, s=1):
-        u = (q[:, 0] + (np.floor(q[:, 1] / 5.4 + 50) % 2) * 2.7) / 5.4; v = q[:, 1] / 5.4; d = np.hypot((u % 1) - 0.5, (v % 1) - 0.5); return 1.9 * np.exp(-(d / 0.24) ** 2) * s
-    g = _slabb(kant, 7, 0.05, lambda q: 6.8 - grop(q) + 0.32 * stoy(np.stack([q[:, 0], q[:, 1], 0 * q[:, 0]], 1), 1.5, 7), lambda q: 0.25 + 0.25 * stoy(np.stack([q[:, 0], q[:, 1], 0 * q[:, 0]], 1), 1.2, 8) + grop(q, 0.3), n=22)
-    m.legg(g.farg(lambda p: np.clip(0.70 + 0.075 * (p[:, 1] - 3) + 0.22 * stoy(p, 1.6, 9), 0.3, 1)[:, None] ** A(0.9, 1.1, 1.3)), 'mat:knekkebrod', nd)
-    for i in range(16):
-        x, z = _r.uniform(-14.5, 14.5), _r.uniform(-11, 11); f = dreie([(0, -0.7), (0.62, -0.5), (0.72, 0, 0.3), (0, 0.6)], 8).skaler(1.7 if i % 3 else 1.1, 1, 1).roter('y', _r.random() * 180).flytt(x, 6.35, z); m.legg(f, 'mat:fro', nd)
+        rad = np.floor(q[:, 1] / 5.4 + 50); u = (q[:, 0] + (rad % 2) * 2.7) / 5.4; v = q[:, 1] / 5.4; d = np.hypot((u % 1) - 0.5, (v % 1) - 0.5); return (1.7 + 0.5 * np.sin(np.floor(u) * 3.1 + rad * 5.7)) * np.exp(-(d / 0.25) ** 2) * s
+    pl = lambda q: np.stack([q[:, 0], q[:, 1], 0 * q[:, 0]], 1)
+    g = _slabb(kant, 7, 0.035, lambda q: 6.6 - grop(q) + 0.28 * stoy(pl(q), 1.1, 7) + 0.35 * stoy(pl(q), 0.35, 12), lambda q: 0.2 + 0.2 * stoy(pl(q), 1.2, 8) + grop(q, 0.3), n=24)
+    m.legg(g.farg(lambda p: np.clip(0.80 + 0.05 * (p[:, 1] - 3) + 0.10 * stoy(p, 0.6, 9), 0.4, 1)[:, None] ** A(0.9, 1.1, 1.3)), 'mat:knekkebrod', nd)
+    for i in range(14):
+        x, z = _r.uniform(-14.5, 14.5), _r.uniform(-11, 11); f = dreie([(0, -0.55), (0.55, -0.35), (0.6, 0, 0.3), (0, 0.45)], 8).skaler(1.9 if i % 3 else 1.1, 1, 1).roter('y', _r.random() * 180).flytt(x, 6.35 - float(grop(np.array([[x, z]]))[0]), z); m.legg(f, 'mat:fro', nd)
     m.anker('feste', 0, 0, 0, (0, -1, 0)); m.anker('flamme', 0, 3.5, 0); m.anker('grep', 0, 4, 0)
     return m
 
@@ -239,13 +276,12 @@ BRONN = [(x, z) for z in (-26, 0, 26) for x in (-39, -13, 13, 39)]
 def dryppebrett():
     """Hvitt glassert porselen 112 × 86 × 14 mm med 4 × 3 brønner à 1,2 mL. Brønnene fylles av egne beholdere (dryppbronn)."""
     m = Modell('dryppebrett'); R, D, H = 11.0, 7.0, 13.0
-    m.legg(plate(rekt(112, 86, 8, 7), [sirkel(R + 1.35, 28, x, z) for x, z in BRONN], H, 1.6, 3, hb=0, ao_bunn=0.3), 'porselen')
+    m.legg(plate(rekt(112, 86, 8, 7), [sirkel(R + 0.95, 28, x, z) for x, z in BRONN], H, 1.6, 3, hb=0, ao_bunn=0.3), 'porselen')
     k = (R * R + D * D) / (2 * D); prof = [(k * math.sin(a), H - D + k * (1 - math.cos(a))) for a in np.linspace(0, math.asin(R / k), 7)]
     for i, (x, z) in enumerate(BRONN):
-        m.legg(dreie(prof, 28).snu().flytt(x, 0, z), 'porselen')
-        m.legg(dreie([(R, H - 0.05), (R + 0.15, H + 0.55, 0.3), (R + 0.95, H + 0.55, 0.4), (R + 1.5, H - 0.05)], 28).snu().flytt(x, 0, z), 'porselen')
+        m.legg(dreie(prof[:-1] + [(R - 0.02, H - 0.05, 0.2), (R + 0.2, H + 0.5, 0.3), (R + 0.95, H + 0.55, 0.4), (R + 1.5, H - 0.05)], 32).snu().flytt(x, 0, z), 'porselen')
         m.anker(f'bronn{i + 1}', x, H - D - 0.55, z)
-    m.folie('dryppebrett', rekt(108, 82, 5, 3), (0, H + 0.02, 0), None, 0.01, 0, mat='merke:dryppebrett', hull=[sirkel(R + 1.4, 24, x, z) for x, z in BRONN])
+    m.folie('dryppebrett', rekt(108, 82, 5, 3), (0, H + 0.02, 0), None, 0.01, 0, mat='merke:dryppebrett', hull=[sirkel(R + 1.6, 32, x, z) for x, z in BRONN])
     for x in (-46, 46):
         for z in (-34, 34):
             m.legg(dreie([(0, 0), (4, 0), (4.4, 0.4, 0.3), (4.6, 1.2)], 14).flytt(x, -0.02, z), 'bisk')
@@ -286,14 +322,14 @@ def torkeskap():
         for z in (-108, 78):
             fot(m, x, z, 9, 12)
     # styrepanel
-    p = Panel(m, (0, 53, zf), 90)
-    p.folie('torkeskap', rekt(276, 66, 5, 4), y=-0.2, h=0.8, b=0.25, hull=[rekt(74, 30, 2, 2, -40, -4)]); p.skjerm('torkeskap', 74.4, 30.4, -40, -4, y=0.05, type='led')
+    p = Panel(m, (0, 49, zf), 90)
+    p.folie('torkeskap', rekt(276, 60, 5, 4), y=-0.2, h=0.8, b=0.25, hull=[rekt(74, 30, 2, 2, -40, -4)]); p.skjerm('torkeskap', 74.4, 30.4, -40, -4, y=0.05, type='led')
     for i, x in enumerate((20, 40, 60)):
         p.legg(prisme(rekt(15, 11, 3, 4), 1.2, 0.5, 2, bunn=False).flytt(x, 0.4, -4), 'plast_blaa' if i == 2 else 'plast_graa')
     p.legg(plate(rekt(26, 34, 3, 3), [rekt(18, 26, 1, 2)], 2.4, 0.6, y=0.3).flytt(112, 0, -2), 'plast_svart'); nd = m.node('bryter', p.pkt(112, 1, -2), (1, 0, 0))
     v = sidehus([(-12.6, -2), (-12.6, 2.4, 0.6), (0, 3.2, 9), (12.6, 6.0, 0.6), (12.6, -2)], 17, 0.6, 1).flytt(112, 0.6, -2); p.plasser(v); m.legg(v, 'lys:bryter', nd)
     # dør med dobbelt glass, hengslet til venstre
-    x0 = -W / 2 + 4; nd = m.node('dor', (x0, 0, zf + 3), (0, 1, 0), bak='fri'); dw, dh = W - 6, 226; ym = Y0 - 13 + dh / 2; om = rekt(dw, dh, 8, 5); hul = rekt(164, 134, 8, 5)
+    x0 = -W / 2 + 4; nd = m.node('dor', (x0, 0, zf + 3), (0, 1, 0), bak='fri'); dw, dh = W - 6, 220; ym = Y0 - 8 + dh / 2; om = rekt(dw, dh, 8, 5); hul = rekt(164, 134, 8, 5)
     def staa(g):
         return g.roter('x', 90).flytt(0, ym, 0)
     m.legg(staa(plate(om, [hul], 26, 3.5, 3, ao_bunn=1)).flytt(0, 0, zf + 2.5), 'pulverlakk_lys', nd)
@@ -330,7 +366,14 @@ def eksikkator():
             if math.hypot(x, z) < 54:
                 pts.append((x + q.normal() * 0.45, 26.6 + q.normal() * 0.7, z + q.normal() * 0.45, q.uniform(2.3, 3.0)))
     kule = dreie([(0, -1), (0.8, -0.6), (0.98, 0.2), (0.6, 0.8), (0, 1)], 6)
-    m.legg([kule.kopi().skaler(r).flytt(x, y, z).farg(lambda p, f=q.uniform(0.72, 1.0): np.full((len(p), 3), f)) for x, y, z, r in pts], 'torkemiddel'); m.legg(dreie([(56.8, 13.5), (57.4, 24, 2), (54, 25.6), (0, 26.2)], 48).farg((0.55, 0.55, 0.55)), 'torkemiddel')
+    m.legg([kule.kopi().skaler(r).flytt(x, y, z).farg(lambda p, f=q.uniform(0.72, 1.0): np.full((len(p), 3), f)) for x, y, z, r in pts], 'torkemiddel'); m.legg(dreie([(55.4, 25.4), (0, 26.0)], 40).farg((0.5, 0.5, 0.5)), 'torkemiddel')
+    n1, rader = 62, []  # siden av laget: kuler i forskjøvne rader som ett sammenhengende, bulkete skall
+    for y in np.linspace(12.6, 28.2, 16):
+        t = np.arange(n1 * 3) * TAU / (n1 * 3); u = t / TAU * n1; v = (y - 12.6) / 4.6; b = np.zeros(len(t)); v0 = np.floor(v)
+        for r in (v0 - 1, v0, v0 + 1):
+            du = (u + (r % 2) * 0.5 + 0.5) % 1 - 0.5; b = np.maximum(b, 1 - (du / 0.60) ** 2 - ((v - r - 0.5) / 0.60) ** 2)
+        R = 54.4 + 2.9 * np.sqrt(np.clip(b, 0, 1)); R = R - 0.5 * max(0, y - 25) ** 1.5; rader.append(np.stack([R * np.cos(t), np.full(len(t), y), R * np.sin(t)], 1))
+    m.legg(loft(rader).farg(lambda p: np.clip(0.35 + 0.62 * (np.hypot(p[:, 0], p[:, 2]) - 54.4) / 2.9, 0.3, 1)[:, None] * np.ones(3)), 'torkemiddel')
     nd = m.node('lokk', (0, yf, 0))
     m.legg(dreie([(75, yf + 0.3), (92, yf + 0.3, 0.6), (92, yf + 5, 1.4), (81, yf + 9, 4), (74, yf + 26, 14), (52, yf + 48, 20), (18, yf + 58, 8), (9, yf + 61, 3), (8, yf + 66, 3), (15, yf + 74, 5), (14, yf + 84, 6), (0, yf + 86)], n), 'glass', nd)
     m.legg(dreie([(75, yf + 0.3), (70, yf + 24, 14), (50, yf + 43, 19), (0, yf + 53)], n).snu(), 'glass', nd)
@@ -368,7 +411,7 @@ def analysevekt():
     for i, (x, z) in enumerate(((44, -17), (72, -17), (44, 2), (72, 2))):
         p.legg(prisme(rekt(23, 12, 5.5, 5), 1.0, 0.45, 2, bunn=False).flytt(x, 0.3, z), 'plast_graa' if i else 'plast_blaa')
     p.folie('analysevekt_taster', rekt(54, 34, 1, 1, 58, -7.5), y=1.12, h=0.02, b=0, mat='merke:analysevekt_taster'); p.anker('tara', 44, 1.4, -17)
-    m.legg(dreie([(6.5, 0), (6.5, 1.2, 0.5), (5, 1.4), (4.8, 0.6)], 24).flytt(-84, 48.6, 90), 'krom'); m.legg(dreie([(5, 0.5), (3.5, 1.1), (0, 1.35)], 24).flytt(-84, 48.6, 90), 'libelle')
+    yl = 63.2; m.legg(dreie([(5.9, -7), (5.9, 0.6, 0.6), (4.7, 0.8), (4.5, 0.1)], 28).flytt(-76, yl, 40), 'krom'); m.legg(dreie([(4.7, 0.0), (3.4, 0.55), (0, 0.8)], 24).flytt(-76, yl, 40), 'libelle')
     nettkabel(m, 60, 34, -148); m.anker('skal', 0, 75.8, zc); m.anker('dor', 104, yb + 107, z1 - 18, (1, 0, 0))
     return m
 

@@ -64,9 +64,12 @@ export class Vaeskebevegelse {
     const c = this.senter(_w), x = (pos.x - c.x) * 100, z = (pos.z - c.z) * 100;
     this.felt.treff(x, z, mL, fart * 100, Math.max(0.2, bredde));
   }
-  /** Kalles hvert bilde så lenge en stråle treffer: trykket fra den er ujevnt, så flaten koker litt rundt treffpunktet. */
+  /**
+   * Kalles hvert bilde så lenge en stråle treffer: trykket fra den er ujevnt, så flaten koker litt rundt treffpunktet.
+   * En kraftig stråle går ned gjennom flaten og river med seg luft. Bare en del av trykket virker på selve flaten.
+   */
   straale(pos: Vector3, mLs: number, fart: number, dt: number) {
-    const r = this.r, V = mLs * dt; if (V <= 0) return;
+    const r = this.r, V = (mLs * dt) / (1 + (mLs * fart * 100) / (110 * Math.min(4, this.R) ** 2)); if (mLs * dt <= 0) return;
     _p.set(pos.x + (r() - 0.5) * 0.004, pos.y, pos.z + (r() - 0.5) * 0.004); this.treff(_p, V, fart * (0.35 + 1.3 * r()), 0.45);
     this.stralt = Math.min(1, this.stralt + dt * 6); this.riv(mLs * Math.max(0, fart - 0.6) * 5 * dt, pos, fart * 0.35);
   }

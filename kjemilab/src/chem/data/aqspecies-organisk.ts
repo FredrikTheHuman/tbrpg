@@ -41,6 +41,7 @@ export const AQ_SPECIES_ORGANISK: AqSpeciesDef[] = [
   { id: 'Hsalisylat-', navn: 'salisylation', stoich: { 'salisylat-2': 1, 'H+': 1 }, logK: 13.7, dH: -35.8, lambda0: 36 },
   { id: 'salisylsyre', navn: 'salisylsyre', stoich: { 'salisylat-2': 1, 'H+': 2 }, logK: 16.68, dH: -38.8, kow: 30 },
   { id: 'acetylsalisylsyre', navn: 'acetylsalisylsyre', stoich: { 'acetylsalisylat-': 1, 'H+': 1 }, logK: 3.48, dH: -1, kow: 3 },
+  { id: 'ibuprofen', navn: 'ibuprofen', stoich: { 'ibuprofenat-': 1, 'H+': 1 }, logK: 4.45, dH: -1, kow: 9300 },
   { id: 'askorbinsyre', navn: 'askorbinsyre', stoich: { 'askorbat-': 1, 'H+': 1 }, logK: 4.17, dH: -1.6 },
   { id: 'askorbat-2', navn: 'askorbation (2−)', stoich: { 'askorbat-': 1, 'H+': -1 }, logK: -11.57, dH: 36, lambda0: 60 },
   { id: 'gallussyre', navn: 'gallussyre', stoich: { 'gallat-': 1, 'H+': 1 }, logK: 4.4, dH: 0, kow: 0.5 },
@@ -109,6 +110,8 @@ export const AQ_SPECIES_ORGANISK: AqSpeciesDef[] = [
   { id: 'Mgeriokromsvart-', navn: 'magnesium–eriokromsvart T (vinrød)', stoich: { 'eriokromsvart-3': 1, 'Mg+2': 1 }, logK: 7, dH: 5, lambda0: 28, bands: [{ nm: 430, eps: 6500, fwhm: 120 }, { nm: 532, eps: 23000, fwhm: 85 }, { nm: 560, eps: 8000, fwhm: 70 }] },
   { id: 'Caeriokromsvart-', navn: 'kalsium–eriokromsvart T (vinrød)', stoich: { 'eriokromsvart-3': 1, 'Ca+2': 1 }, logK: 5.4, dH: 0, lambda0: 28, bands: [{ nm: 430, eps: 6500, fwhm: 120 }, { nm: 532, eps: 22000, fwhm: 85 }, { nm: 560, eps: 8000, fwhm: 70 }] },
   { id: 'Zneriokromsvart-', navn: 'sink–eriokromsvart T (vinrød)', stoich: { 'eriokromsvart-3': 1, 'Zn+2': 1 }, logK: 12.9, dH: -10, lambda0: 28, bands: [{ nm: 540, eps: 23000, fwhm: 85 }] },
+  // Kjeder på 15–30 enheter er for korte til å gi blått. Komplekset er rødbrunt med topp rundt 520–540 nm (Bailey og Whelan, J. Biol. Chem. 236 (1961) 969) og svakere enn med stivelse (anslag).
+  { id: 'dekstrinI3-', navn: 'dekstrin–jod-kompleks', stoich: { dekstrin: 1, 'I-': 1, I2: 1 }, logK: 5.9, dH: -180, lambda0: 0, bands: [{ nm: 530, eps: 16000, fwhm: 130 }, { nm: 353, eps: 22000, fwhm: 60 }] },
   { id: 'stivelseI3-', navn: 'stivelse–jod-kompleks', stoich: { stivelse: 1, 'I-': 1, I2: 1 }, logK: 6.9, dH: -220, lambda0: 0, bands: [{ nm: 590, eps: 38000, fwhm: 150 }, { nm: 520, eps: 9000, fwhm: 120 }, { nm: 353, eps: 22000, fwhm: 60 }] },
   { id: 'antocyanin', navn: 'antocyanin (fiolett form)', stoich: { 'antocyanin-': 1, 'H+': 1 }, logK: 7.3, dH: -15, bands: [{ nm: 545, eps: 14500, fwhm: 95 }, { nm: 500, eps: 4000, fwhm: 80 }, { nm: 585, eps: 3500, fwhm: 70 }] },
   { id: 'antocyaninH+', navn: 'antocyanin (rød flavyliumform)', stoich: { 'antocyanin-': 1, 'H+': 2 }, logK: 11, dH: -20, lambda0: 20, bands: [{ nm: 522, eps: 27000, fwhm: 62 }, { nm: 490, eps: 13000, fwhm: 80 }, { nm: 440, eps: 5000, fwhm: 90 }] },
