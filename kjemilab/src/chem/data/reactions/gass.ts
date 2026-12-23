@@ -24,6 +24,14 @@ export const GASS: KineticReaction[] = [
     effekter: { roeyk: { farge: '#ffffff', styrke: 1 } }, fare: 'Tørris gir frostskader. Bruk hansker, og ha den aldri i en tett beholder.',
   }),
   rx({
+    id: 'flytende-nitrogen', ligning: 'N₂(l) → N₂(g)', navn: 'Flytende nitrogen koker', type: ['faseovergang', 'gassutvikling'], stoich: { 'org:N2_flytende': -1, 'g:N2': 1 },
+    // I vann holder en gassfilm varmen igjen: rundt 150 W/(m²·K) (filmkoking). Alene i glasset er det varmen fra rommet som avgjør.
+    rate: (x) => (5 * Math.pow(Math.max(0.05, x.n('org:N2_flytende') * 34.7), 2 / 3) * (x.V > 1e-3 ? 0.015 : 0.5) * Math.max(0, x.T - 77.35)) / 5570,
+    iakttas: (x) => (x.V > 1e-3 ? undefined : 'Væsken koker stille og rolig, og hvit tåke renner ned langs glasset. Det danner seg rim.'),
+    observasjon: 'Det koker voldsomt, og tett, hvit tåke velter ut over kanten.', forklaring: 'Nitrogen koker ved −196 °C. Vannet er nesten 220 grader varmere og gir fra seg varme til nitrogenet. Tåka er små vanndråper og iskrystaller fra lufta.',
+    effekter: { roeyk: { farge: '#ffffff', styrke: 1 } }, fare: 'Flytende nitrogen gir frostskader. Gassen fortrenger oksygenet i små rom, og en tett beholder sprenges.',
+  }),
+  rx({
     id: 'NO-O2', navn: 'Nitrogenmonoksid og oksygen', type: ['redoks', 'syntese'], stoich: { 'g:NO': -2, 'g:O2': -1, 'g:NO2': 2 },
     rate: (x) => { const p = x.c('g:NO'), o = x.c('g:O2'), rt = RT(x); return p <= 0 ? 0 : 7e3 * Math.pow(p / rt, 2) * (o / rt) * ((x.n('g:NO') * rt) / p); },
     observasjon: 'Den fargeløse gassen blir brun i det øyeblikket den møter luft.', forklaring: 'NO er et radikal og reagerer direkte med oksygen til brunt nitrogendioksid. Det samme skjer med eksos i byluft.', fare: 'NO₂ er svært giftig.',

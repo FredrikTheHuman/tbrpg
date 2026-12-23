@@ -8,12 +8,16 @@ import { benk } from './ui-fraser-hjelp.ts';
 const k = benk().k();
 const les = (t: string) => { const c = tolkKommando(t, k); return c.slag === 'tilsett' ? c.tolkning.reagens?.sub : c.slag; };
 
+/** Stofflista vokser. Ord som er blitt navnet på noe i skapet, hører ikke hjemme her lenger. */
+const finnes = new Set(k.kjemi.stoffer().flatMap((s) => [s.navn, ...s.trivial, ...s.synonymer]).map((n) => n.toLowerCase()));
+const UKJENTE = ['saft', 'tran', 'pepper', 'lim', 'uran', 'tre', 'eddk', 'kaliumsulfitt', 'plutonium', 'sjokolade', 'tannkrem', 'blylim', 'trelim', 'kobbermynte', 'peppermø'].filter((o) => !finnes.has(o));
 describe('ord som ikke er et stoff vi har', () => {
-  it.each(['saft', 'tran', 'pepper', 'lim', 'blylodd', 'natriumbismutat', 'treaske', 'uran', 'tre', 'eddk', 'kaliumsulfitt', 'plutonium', 'sjokolade', 'tannkrem'])('«%s» gir ikke et annet stoff', (o) => {
+  it('det er nok av dem til at prøven betyr noe', () => { expect(UKJENTE.length).toBeGreaterThan(9); });
+  it.each(UKJENTE)('«%s» gir ikke et annet stoff', (o) => {
     for (const t of [`5 g ${o}`, `50 mL ${o} i begeret`, `bland ${o} og vann`]) { const c = tolkKommando(t, k); expect(c.slag === 'tilsett' ? c.tolkning.reagens?.sub : null, t).toBeFalsy(); expect(c.handlinger, t).toHaveLength(0); }
     const c = tolkKommando(`5 g ${o}`, k); expect(c.slag).toBe('ukjent'); expect(c.slag === 'ukjent' && c.feil).toMatch(new RegExp(`^Fant ikke «${o}»`));
   });
-  it.each([['saft', /rødkålsaft|sitronsaft/], ['tre', /trekull/], ['olje', /olje/], ['eddk', /eddik/], ['natriumbismutat', /natriumbisulfat/]])('«%s» får forslag det går an å velge', (o, re) => { const c = tolkKommando(`5 g ${o}`, k); expect(c.slag === 'ukjent' && c.feil).toMatch(re); });
+  it.each([['saft', /rødkålsaft|sitronsaft/], ['tre', /trekull/], ['olje', /olje/], ['eddk', /eddik/], ['kaliumsulfitt', /kaliumsulf/]])('«%s» får forslag det går an å velge', (o, re) => { const c = tolkKommando(`5 g ${o}`, k); expect(c.slag === 'ukjent' && c.feil).toMatch(re); });
 });
 it('en enslig liten bokstav er halvskrevet, ikke et grunnstoff', () => { for (const t of ['20 mL s', '5 g k', '2 g c']) expect(les(t), t).toBe('ukjent'); expect(les('5 g S')).toBe('S'); });
 it('forslagene settes inn i setningen, og kan brukes som de står', () => {

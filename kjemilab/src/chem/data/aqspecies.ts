@@ -398,6 +398,10 @@ export const AQ_SPECIES_UORGANISK: AqSpeciesDef[] = [
     bands: [{ nm: 474, eps: 56, fwhm: 82 }, { nm: 339, eps: 46, fwhm: 55 }] },
   { id: 'Co(NH3)5Cl+2', navn: 'pentaamminklorokobolt(III)-ion', stoich: { 'Co+3': 1, 'NH4+': 5, 'Cl-': 1, 'H+': -5 }, logK: -17.96, dH: 113.4, lambda0: 140,
     bands: [{ nm: 532, eps: 50, fwhm: 95 }, { nm: 363, eps: 49, fwhm: 60 }] },
+  { id: 'Cotartrat', navn: 'tartratokobolt(II)', stoich: { 'Co+2': 1, 'tartrat-2': 1 }, logK: 3.05, bands: CO },
+  // Grønt mellomprodukt når kobolt katalyserer tartrat og hydrogenperoksid. Stabiliteten er anslått
+  { id: 'Cotartrat2-', navn: 'tartratokobolt(III)-ion', stoich: { 'Co+3': 1, 'tartrat-2': 2 }, logK: 24, dH: -30, lambda0: 40,
+    bands: [{ nm: 620, eps: 190, fwhm: 105 }, { nm: 410, eps: 160, fwhm: 70 }] },
   { id: 'CoEDTA-2', navn: 'kobolt(II)-EDTA', stoich: { 'Co+2': 1, 'EDTA-4': 1 }, logK: 18.17, dH: -15.0, lambda0: 60,
     bands: [{ nm: 490, eps: 15, fwhm: 85 }, { nm: 465, eps: 6, fwhm: 50 }] },
   { id: 'CoEDTA-', navn: 'kobolt(III)-EDTA', stoich: { 'Co+3': 1, 'EDTA-4': 1 }, logK: 43.97, dH: -50.0, lambda0: 30,

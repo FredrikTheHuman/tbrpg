@@ -2,6 +2,7 @@
 import type { AqSpeciesDef, ComponentDef, KineticReaction, RedoxCouple, Substance } from './types.ts';
 import { COMPONENTS_UORGANISK } from './data/components.ts';
 import { COMPONENTS_ORGANISK } from './data/components-organisk.ts';
+import { blekede } from './data/bleking.ts';
 import { AQ_SPECIES_UORGANISK } from './data/aqspecies.ts';
 import { AQ_SPECIES_ORGANISK } from './data/aqspecies-organisk.ts';
 import { UORGANISKE } from './data/substances/uorganisk.ts';
@@ -10,7 +11,7 @@ import { REACTIONS as REAKSJONER } from './data/reactions/index.ts';
 import { COUPLES as PAR } from './data/redox.ts';
 import { settSmeltevarme } from './smeltevarme.ts';
 
-export const COMPONENTS: ComponentDef[] = [...COMPONENTS_UORGANISK, ...COMPONENTS_ORGANISK];
+export const COMPONENTS: ComponentDef[] = [...COMPONENTS_UORGANISK, ...COMPONENTS_ORGANISK, ...blekede(COMPONENTS_ORGANISK)];
 export const AQ_SPECIES: AqSpeciesDef[] = [...AQ_SPECIES_UORGANISK, ...AQ_SPECIES_ORGANISK];
 export const SUBSTANCES: Substance[] = [...UORGANISKE, ...ORGANISKE];
 SUBSTANCES.forEach(settSmeltevarme);

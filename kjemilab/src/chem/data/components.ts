@@ -77,6 +77,8 @@ export const COMPONENTS_UORGANISK: ComponentDef[] = [
     bands: [{ nm: 347, eps: 1700, fwhm: 60 }, { nm: 439, eps: 1200, fwhm: 66 }, { nm: 606, eps: 1550, fwhm: 105 }] },
   { id: 'CrO4-2', formula: 'CrO4', charge: -2, navn: 'kromation', Hf: -881.2, lambda0: 166,
     bands: [{ nm: 373, eps: 4790, fwhm: 44 }, { nm: 425, eps: 250, fwhm: 55 }] },
+  // Blått i eter ved 580 nm; ε i vann etter Dickman og Pope, Chem. Rev. 94 (1994) 569. Hf er anslått. kow gjelder eter
+  { id: 'CrO5', formula: 'CrO5', charge: 0, navn: 'krom(VI)oksiddiperoksid', Hf: -556, kow: 25, bands: [{ nm: 580, eps: 550, fwhm: 130 }, { nm: 740, eps: 60, fwhm: 120 }, { nm: 350, eps: 500, fwhm: 70 }] },
   { id: 'MoO4-2', formula: 'MoO4', charge: -2, navn: 'molybdation', Hf: -997.9, lambda0: 149 },
 
   // ---------------------------------------------------------------- halogener

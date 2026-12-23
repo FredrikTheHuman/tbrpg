@@ -21,6 +21,7 @@ export const FORMEL: Record<string, string> = {
   'askorbat-': 'C6H7O6-', 'salisylat-2': 'C7H4O3-2', 'HCOO-': 'HCOO-', 'CH3COO-': 'CH3COO-', 'C2H5COO-': 'C2H5COO-', 'C3H7COO-': 'C3H7COO-', 'C6H5COO-': 'C6H5COO-', 'oleat-': 'C17H33COO-', 'stearat-': 'C17H35COO-',
   pentansyre: 'C4H9COOH', heksansyre: 'C5H11COOH', salisylsyre: 'C6H4(OH)COOH', 'Hsalisylat-': 'C6H4(OH)COO-', acetylsalisylsyre: 'CH3COOC6H4COOH', 'acetylsalisylat-': 'CH3COOC6H4COO-', heksandisyre: 'C4H8(COOH)2',
   heksyletanoat: 'CH3COOC6H13', oktyletanoat: 'CH3COOC8H17', pentylbutanoat: 'C3H7COOC5H11', triolein: '(C17H33COO)3C3H5', tristearin: '(C17H35COO)3C3H5',
+  'glysinH+': 'H3NCH2COOH+', 'glysinat-': 'H2NCH2COO-', 'fenolat-': 'C6H5O-', 'naftolat-': 'C10H7O-', 'resorcinolat-': 'HOC6H4O-', 'hydrokinonat-': 'HOC6H4O-', 'tymolat-': 'C10H13O-', 'vanillat-': 'C8H7O3-', 'benzendiazonium+': 'C6H5N2+',
   '1,2-dibromsykloheksan': 'C6H10Br2', '1,2-dibromheksan': 'C6H12Br2', '1-bromheksan': 'C6H13Br', etanoylklorid: 'CH3COCl', dekandioyldiklorid: 'ClCO(CH2)8COCl', heksandioyldiklorid: 'ClCO(CH2)4COCl',
   'nylon-6.10': '[NH(CH2)6NHCO(CH2)8CO]', 'nylon-6.6': '[NH(CH2)6NHCO(CH2)4CO]', protein_koagulert: 'protein', protein: 'protein',
   'metanal-dnfh': 'C7H6N4O4', 'etanal-dnfh': 'C8H8N4O4', 'propanal-dnfh': 'C9H10N4O4', 'propanon-dnfh': 'C9H10N4O4', 'butanon-dnfh': 'C10H12N4O4', 'benzaldehyd-dnfh': 'C13H10N4O4',

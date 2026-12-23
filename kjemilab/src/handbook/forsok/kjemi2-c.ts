@@ -77,7 +77,7 @@ const WINKLER: Forsok = {
       'Bruk vernebriller og hansker. Alkalisk jodidløsning er natronlut på 8 mol/L. Den og svovelsyra på 5 mol/L er sterkt etsende. Skyll straks med mye vann ved søl.',
       'Syra og den alkaliske løsningen må aldri blandes ufortynnet, for da blir det svært varmt og spruter. I flaska er de så fortynnet at det bare blir omtrent 1 °C varmere.',
       'Mangansulfat er helseskadelig og giftig for livet i vannet.',
-      // Caltech Vacuum System Safety: tynnveggede kolber og erlenmeyerkolber skal aldri settes under vakuum
+      // Caltech, Vacuum System Safety: «Never evacuate thin walled, Erlenmeyer, or round-bottomed flasks larger than 1 L»
       'Kokende vann skålder. Bruk varmehansker når du heller, og sett flaska i skåla først. Sett aldri tett propp eller kork på et glass med kokende vann: Når dampen kjøles, blir det nesten vakuum i glasset, og en kolbe med flat bunn kan knuses.',
     ],
     vernebriller: true, hansker: true,
@@ -1820,8 +1820,8 @@ const OMKRYSTALLISERING: Forsok = {
     },
   ],
   resultat: [
-    'Utbytte: 1,77 g av 2,00 g, altså 1,77 / 2,00 = 89 %.',
-    'Hvor ble det av resten? 80 mL vann på 5 °C holder omtrent 0,14 g løst, og 0,09 g krystalliserte i den første trakta. Til sammen er det 0,23 g. I en vanlig time blir det også igjen litt i kolben og på papiret, og da er 70–80 % et godt resultat.',
+    'Utbytte: 1,75 g av 2,00 g, altså 1,75 / 2,00 = 88 %.',
+    'Hvor ble det av resten? 80 mL vann på 5 °C holder omtrent 0,14 g løst, og 0,09 g krystalliserte i den første trakta. De siste 0,02 g satt igjen i papiret i büchnertrakta. I en vanlig time blir det også igjen mye i kolben, og da er 70–80 % et godt resultat.',
     'Det rene produktet smeltet fra 122,8 til 123,3 °C. Tabellverdien for benzosyre er 122,4 °C, og området er smalt. Stoffet er altså rent. Avlesningen er litt høy fordi stoffet henger etter når temperaturen stiger 2 °C per minutt.',
     'Blandingen med 5 % salisylsyre smeltet fra 113,8 til 119,1 °C. Den begynte altså 9 °C tidligere, og området er ti ganger så bredt.',
     'Regn på det siste tallet: 5,0 g salisylsyre er 36,2 mmol. I 95 g benzosyre blir det 0,381 mol/kg. Når alt er smeltet, er smeltepunktet senket med ΔT = K · b = 8,8 K · kg/mol · 0,381 mol/kg = 3,4 °C. Vi leste av 4,2 °C.',

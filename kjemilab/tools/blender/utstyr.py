@@ -17,7 +17,7 @@ import utstyr_eksport as E
 
 ROT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
 SETT = {'hoved': dict(fil='utstyr', moduler=('stativ', 'varme', 'instrument', 'glass', 'elektro', 'verktoy'), S=2048), 'strom': dict(fil='utstyr-strom', moduler=('strom',), S=1024),
-        'ekstra': dict(fil='utstyr-ekstra', moduler=('ekstra',), S=1024, meshopt=True)}
+        'ekstra': dict(fil='utstyr-ekstra', moduler=('ekstra',), S=1024)}
 
 
 def funksjoner(sett):
@@ -43,6 +43,6 @@ if __name__ == '__main__':
         if not a.uten_ao:
             E.bak_ao(b, os.path.join(ut, s['fil'] + '-ao.webp'), S=s['S'], spp=a.spp)
         E.skriv_glb(b, os.path.join(ut, s['fil'] + '.glb'))
-        if s.get('meshopt'):
-            subprocess.run(['node', os.path.join(ROT, 'tools/blender/utstyr_pakk.mjs'), os.path.join(ut, s['fil'] + '.glb')], check=True)
+        # Alle settene pakkes med meshopt. three og appen kan lese dem slik.
+        subprocess.run(['node', os.path.join(ROT, 'tools/blender/utstyr_pakk.mjs'), os.path.join(ut, s['fil'] + '.glb')], check=True)
     E.skriv_ankere(alt, os.path.join(ROT, 'src/lab'))

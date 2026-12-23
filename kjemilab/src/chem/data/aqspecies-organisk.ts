@@ -55,6 +55,13 @@ export const AQ_SPECIES_ORGANISK: AqSpeciesDef[] = [
   { id: 'C6H5NH3+', navn: 'aniliniumion', stoich: { anilin: 1, 'H+': 1 }, logK: 4.6, dH: -31, lambda0: 36 },
   { id: 'H2N(CH2)6NH3+', navn: '6-aminoheksylammoniumion', stoich: { 'heksan-1,6-diamin': 1, 'H+': 1 }, logK: 10.97, dH: -58, lambda0: 36 },
   { id: 'H3N(CH2)6NH3+2', navn: 'heksan-1,6-diammoniumion', stoich: { 'heksan-1,6-diamin': 1, 'H+': 2 }, logK: 21, dH: -116, lambda0: 90 },
+  // Fenoler er svake syrer og løses i lut (pKa: CRC Handbook)
+  { id: 'fenolat-', navn: 'fenolation', stoich: { fenol: 1, 'H+': -1 }, logK: -9.99, dH: 23, lambda0: 32 },
+  { id: 'resorcinolat-', navn: 'benzen-1,3-diolat', stoich: { resorcinol: 1, 'H+': -1 }, logK: -9.32, dH: 23, lambda0: 30 },
+  { id: 'hydrokinonat-', navn: 'benzen-1,4-diolat', stoich: { hydrokinon: 1, 'H+': -1 }, logK: -9.91, dH: 23, lambda0: 30 },
+  { id: 'naftolat-', navn: 'naftalen-2-olat', stoich: { 'naftalen-2-ol': 1, 'H+': -1 }, logK: -9.51, dH: 19, lambda0: 28 },
+  { id: 'tymolat-', navn: 'tymolat', stoich: { tymol: 1, 'H+': -1 }, logK: -10.6, dH: 23, lambda0: 25 },
+  { id: 'vanillat-', navn: 'vanillinat (gult)', stoich: { vanillin: 1, 'H+': -1 }, logK: -7.4, dH: 18, lambda0: 28, bands: [{ nm: 347, eps: 25000, fwhm: 50 }, { nm: 400, eps: 1500, fwhm: 50 }] },
   { id: 'paracetamol-', navn: 'paracetamolat', stoich: { paracetamol: 1, 'H+': -1 }, logK: -9.5, dH: 27, lambda0: 28 },
   { id: 'glysinH+', navn: 'glysin (kation)', stoich: { glysin: 1, 'H+': 1 }, logK: 2.35, dH: -4.1, lambda0: 38 },
   { id: 'glysinat-', navn: 'glysin (anion)', stoich: { glysin: 1, 'H+': -1 }, logK: -9.778, dH: 44.35, lambda0: 37 },

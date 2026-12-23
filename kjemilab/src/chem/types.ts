@@ -109,6 +109,8 @@ export interface Dissolution {
   tau?: number;
   /** Overmetning, ln(Q/K), som skal til før det dannes kimer uten krystaller fra før. Utelatt: 0,08 for lettløselige salter, 0,7 for tungtløselige. */
   kim?: number;
+  /** Hydrat: temperaturen (°C) der krystallene går i løsning i sitt eget krystallvann. Over den er det saltet med mindre vann som felles. */
+  smeltT?: number;
 }
 
 // ---------------------------------------------------------------- stoffer

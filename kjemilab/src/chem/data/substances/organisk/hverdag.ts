@@ -21,7 +21,7 @@ export const HVERDAG: Substance[] = [
   // ---------------------------------------------------------------- drikke og saft
   vaeske({
     id: 'te', navn: 'svart te', trivial: ['te', 'svart te', 'kald te', 'tevann'], synonymer: ['tea', 'black tea'], farge: '#a9551c',
-    deler: [{ sub: 'polyfenolbrun', g: 0.12 }, { sub: 'gallussyre', g: 0.6 }, { sub: 'koffein', g: 0.2 }, { sub: 'KOH', g: 0.185 }],
+    deler: [{ sub: 'polyfenolbrun', g: 0.06 }, { sub: 'gallussyre', g: 0.6 }, { sub: 'koffein', g: 0.2 }, { sub: 'KOH', g: 0.185 }],
     beskrivelse: 'Rødbrun trekk av teblader. Garvestoffene blekner i syre og mørkner i base, og gir blåsvart farge med jernsalter. pH ca. 5.',
   }),
   vaeske({
@@ -85,8 +85,19 @@ export const HVERDAG: Substance[] = [
   // ---------------------------------------------------------------- vask, lim og hudpleie
   vaeske({
     id: 'gronnsape', navn: 'grønnsåpe', trivial: ['grønnsåpe', 'flytende grønnsåpe'], synonymer: ['soft soap', 'linseed soap'], farge: '#c8a83c', tetthet: 1.02,
-    deler: [{ sub: 'natriumoleat', g: 180 }, { sub: 'K2CO3', g: 4 }, { sub: 'sukkerkulor', g: 0.3 }],
+    deler: [{ sub: 'natriumoleat', g: 90 }, { sub: 'K2CO3', g: 4 }, { sub: 'sukkerkulor', g: 0.3 }],
     beskrivelse: 'Gulbrun, seig såpe av fettsyresalter i vann, pH ca. 10. Syre og hardt vann ødelegger den.',
+  }),
+  // Teknisk kalsiumhypokloritt inneholder alltid klorid. Uten det ble det ingen klorgass med syre (sikkerhetsdatablad: 65–73 % Ca(ClO)₂, resten NaCl, CaCl₂, Ca(OH)₂ og vann)
+  fast({
+    id: 'bassengklor', navn: 'bassengklor', trivial: ['klorgranulat', 'poolklor', 'bassengklor granulat', 'klortabletter', 'klor til basseng'], synonymer: ['pool chlorine', 'pool shock', 'HTH'], farge: '#fbfbf6', tetthet: 2.1, former: ['granulat', 'pulver'], ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS09'], H: ['H272', 'H302', 'H314', 'H400'], signal: 'Fare',
+    deler: [{ sub: 'Ca(ClO)2', g: 70 }, { sub: 'NaCl', g: 15 }, { sub: 'CaCl2', g: 4 }, { sub: 'Ca(OH)2', g: 3 }, { sub: 'H2O', g: 8 }],
+    beskrivelse: 'Hvite korn av teknisk kalsiumhypokloritt til svømmebasseng. Gir giftig klorgass med alle syrer, også eddik og sitronsaft.',
+  }),
+  fast({
+    id: 'klorkalk', navn: 'klorkalk', trivial: ['blekepulver', 'blekekalk'], synonymer: ['bleaching powder', 'chlorinated lime'], farge: '#fbfbf6', tetthet: 1.9, former: ['pulver'], ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS09'], H: ['H272', 'H302', 'H314', 'H400'], signal: 'Fare',
+    deler: [{ sub: 'Ca(ClO)2', g: 50 }, { sub: 'CaCl2', g: 28 }, { sub: 'Ca(OH)2', g: 14 }, { sub: 'H2O', g: 8 }],
+    beskrivelse: 'Hvitt pulver av klor og lesket kalk, brukt til bleking og desinfeksjon. Gir giftig klorgass med syre.',
   }),
   fast({
     id: 'flekkfjerner', navn: 'flekkfjerner med aktivt oksygen', trivial: ['oxi clean', 'oxiclean', 'vanish', 'vanish oxi action', 'oxi'], synonymer: ['oxygen bleach'], farge: '#ffffff', tetthet: 1, former: ['granulat'], ghs: ['GHS05', 'GHS07'], H: ['H302', 'H318'], signal: 'Fare',

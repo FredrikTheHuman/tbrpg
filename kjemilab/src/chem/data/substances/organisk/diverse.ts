@@ -31,6 +31,23 @@ export const DIVERSE: Substance[] = [
     ghs: [],
     beskrivelse: 'Gult til oransje bunnfall som dannes når propanon blandes med 2,4-dinitrofenylhydrazin. Smeltepunktet (126 °C) brukes til å identifisere propanon.', paaHylla: false,
   },
+  // Hf anslått fra azobenzen
+  {
+    id: 'sudan-1', formula: 'C16H12N2O', navn: '1-fenylazo-2-naftol (Sudan I)', cas: '842-07-9',
+    trivial: ['sudan I', 'sudan 1', 'solvent yellow 14'], synonymer: ['1-phenylazo-2-naphthol'],
+    fase: 's', tetthet: 1.23, smp: 134, Hf: 190,
+    klasse: ['organisk'], former: ['bunnfall', 'pulver', 'krystaller'], farge: '#e8501a', org: 1.5, etanol: 0.4,
+    ghs: ['GHS07', 'GHS08'], H: ['H317', 'H341', 'H351'], signal: 'Advarsel',
+    beskrivelse: 'Oransjerødt azofargestoff som felles når benzendiazonium kobles med 2-naftol. Løses i olje og voks, men ikke i vann. Forbudt i mat.', paaHylla: false,
+  },
+  {
+    id: 'hydroksyazobenzen', formula: 'C12H10N2O', navn: '4-hydroksyazobenzen', cas: '1689-82-3',
+    trivial: ['solvent yellow 7'], synonymer: ['4-phenylazophenol'],
+    fase: 's', tetthet: 1.2, smp: 153, Hf: 130,
+    klasse: ['organisk'], former: ['bunnfall', 'pulver', 'krystaller'], farge: '#e79a2b', org: 2, etanol: 5,
+    ghs: ['GHS07', 'GHS08'], H: ['H315', 'H319', 'H335', 'H341'], signal: 'Advarsel',
+    beskrivelse: 'Guloransje azofargestoff av benzendiazonium og fenol.', paaHylla: false,
+  },
   // Hf anslått
   {
     id: 'etanal-dnfh', formula: 'C8H8N4O4', navn: 'etanal-2,4-dinitrofenylhydrazon',
@@ -148,6 +165,7 @@ export const DIVERSE: Substance[] = [
     klasse: ['organisk'], former: ['pulver', 'granulat'], farge: '#14204f',
     aq: { stoich: { 'Na+': 2, 'briljantblatt-2': 1 }, s: [[20, 20]] },
     ghs: [],
+    losning: { vanlige: [0.02, 0.01, 0.001] }, // dråpeflasker med konditorfarge har 1–3 % fargestoff
     beskrivelse: 'Mørkeblått pulver. Syntetisk matfarge E 133 i godteri og sportsdrikk, vanlig i kromatografi og spektrofotometri.', paaHylla: true,
   },
   {
@@ -157,6 +175,7 @@ export const DIVERSE: Substance[] = [
     klasse: ['organisk'], former: ['pulver', 'granulat'], farge: '#e08a10',
     aq: { stoich: { 'Na+': 3, 'tartrazin-3': 1 }, s: [[20, 14]] },
     ghs: [],
+    losning: { vanlige: [0.02, 0.01, 0.001] }, // dråpeflasker med konditorfarge har 1–3 % fargestoff
     beskrivelse: 'Oransjegult pulver. Gul azofarge E 102 i brus og godteri.', paaHylla: true,
   },
   {
@@ -166,6 +185,7 @@ export const DIVERSE: Substance[] = [
     klasse: ['organisk'], former: ['pulver', 'granulat'], farge: '#8a1420',
     aq: { stoich: { 'Na+': 2, 'allurarodt-2': 1 }, s: [[20, 18], [25, 22.5]] },
     ghs: [],
+    losning: { vanlige: [0.02, 0.01, 0.001] }, // dråpeflasker med konditorfarge har 1–3 % fargestoff
     beskrivelse: 'Mørkerødt pulver. Rød azofarge E 129 i godteri og brus.', paaHylla: true,
   },
   // Hf anslått

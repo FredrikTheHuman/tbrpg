@@ -122,7 +122,7 @@ function tolkEn(tekst: string, k: TolkKontekst): Kommando {
   let inn = tekst;
   for (let i = 0; i < 4; i++) { const m = HOFLIG.exec(inn); if (!m || m[0].length >= inn.length) break; inn = inn.slice(m[0].length); }
   inn = inn.replace(/(\d+(?:[.,]\d+)?)\s*(?:graders?|°C|°)\s+(varmt\s+|kaldt\s+)?([\p{L}]+)/iu, (_h, C, _v, x) => (/^(?:i|på|til|og|c)$/i.test(x) ? _h : `${x} ${C} °C`)).replace(/^(?:et|ett|1) glass (?:med )?(?=(?:varmt |kaldt )?(?:vann|melk|cola|eddik|saft|juice))/i, 'et beger med ')
-    .replace(/^(?:knuse?|smuldre?|male?|pulveriser(?:e)?|crush|grind)\s+(?:en bit |litt |noe )?([\p{L}() ]+?)(?=\s+(?:i|oppi|med)\s|$)/iu, (h, x) => (k.kjemi.tolk(x).stoff && !finnObjekt(x, k) ? `${x} pulver` : h)).replace(/kobbermynt(?:er)?/i, 'kobberbit').replace(/^blås\s+(?:luft |pusten )?(?:gjennom et sugerør )?(?:i|ned i|oppi)\s+/i, '100 mL karbondioksid i ')
+    .replace(/^(?:knuse?|smuldre?|male?|pulveriser(?:e)?|crush|grind)\s+(?:en bit |litt |noe )?([\p{L}() ]+?)(?=\s+(?:i|oppi|med)\s|$)/iu, (h, x) => (k.kjemi.tolk(x).stoff && !finnObjekt(x, k) ? `${x} pulver` : h)).replace(/kobbermynt(?:er|en|ene)?(?![\p{L}])/iu, 'kobberbit').replace(/^blås\s+(?:luft |pusten )?(?:gjennom et sugerør )?(?:i|ned i|oppi)\s+/i, '100 mL karbondioksid i ')
     .replace(/^test tubes?\b/i, (m) => (m.endsWith('s') ? '3 reagensrør' : 'reagensrør')).replace(/\s+(?:takk|please|nå|da|igjen|helt|forsiktig|sakte|godt)$/i, '');
   for (const [re, hva] of STYRING) if (re.test(inn)) return { slag: 'styring', hva, handlinger: [] };
   for (const [re, panel, data, navn] of PANEL) if (re.test(inn.replace(/^(?:vis|åpne|se)(?: meg)?(?: på)? /i, ''))) return { slag: 'apne', panel, data, tekst: `Åpne ${navn}`, handlinger: [] };

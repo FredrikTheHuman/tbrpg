@@ -42,6 +42,7 @@ export const COMPONENTS_ORGANISK: ComponentDef[] = [
   { id: 'hydrindantin', formula: 'C18H10O6', charge: 0, navn: 'hydrindantin', Hf: -1000 },
   { id: 'ruhemannspurpur-', formula: 'C18H8NO4', charge: -1, navn: 'Ruhemanns purpur (anion)', Hf: -370, bands: [{ nm: 570, eps: 22000, fwhm: 75 }, { nm: 407, eps: 14000, fwhm: 60 }] },
   { id: 'EDTA-4', formula: 'C10H12N2O8', charge: -4, navn: 'etylendiamintetraacetation', Hf: -1704.8, lambda0: 290 },
+  { id: 'benzendiazonium+', formula: 'C6H5N2', charge: 1, navn: 'benzendiazoniumion', Hf: 380, lambda0: 35, bands: [{ nm: 400, eps: 30, fwhm: 70 }] },
   { id: 'metylenblatt+', formula: 'C16H18N3S', charge: 1, navn: 'metylenblåttion', Hf: 150, lambda0: 30, bands: [{ nm: 664, eps: 74000, fwhm: 42 }, { nm: 614, eps: 38000, fwhm: 62 }, { nm: 575, eps: 11000, fwhm: 60 }, { nm: 535, eps: 4500, fwhm: 60 }, { nm: 292, eps: 38000, fwhm: 30 }] },
   { id: 'leukometylenblatt', formula: 'C16H19N3S', charge: 0, navn: 'leukometylenblått (fargeløs)', Hf: 90, kow: 100, bands: [{ nm: 340, eps: 4000, fwhm: 40 }] },
   { id: 'indigokarmin-2', formula: 'C16H8N2O8S2', charge: -2, navn: 'indigokarminion', Hf: -1300, lambda0: 70, bands: [{ nm: 610, eps: 20000, fwhm: 85 }, { nm: 287, eps: 25000, fwhm: 40 }] },

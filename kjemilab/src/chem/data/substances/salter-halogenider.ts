@@ -57,7 +57,7 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'MgCl2_6H2O', formula: 'MgCl2·6H2O', navn: 'magnesiumklorid-heksahydrat', cas: '7791-18-6', fase: 's', klasse: ['salt'],
     trivial: ['bischofitt', 'nigari'], synonymer: ['magnesium chloride hexahydrate', 'magnesiumklorid-6-vann'], tetthet: 1.57, smp: 117, Hf: -2499,
-    aq: { stoich: { 'Mg+2': 1, 'Cl-': 2 }, h2o: 6, s: [[0, 283], [10, 292], [20, 307], [30, 325], [40, 354], [60, 424], [80, 566], [90, 704], [100, 933]] },
+    aq: { stoich: { 'Mg+2': 1, 'Cl-': 2 }, smeltT: 117, h2o: 6, s: [[0, 283], [10, 292], [20, 307], [30, 325], [40, 354], [60, 424], [80, 566], [90, 704], [100, 933]] },
     farge: '#fdfdfd', former: ['krystaller'], ghs: [],
     beskrivelse: 'Fargeløse krystaller som trekker til seg fuktighet. Utvinnes av sjøvann og brukes til støvdemping på grusveier.', paaHylla: true,
   },
@@ -79,14 +79,14 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'CaCl2_6H2O', formula: 'CaCl2·6H2O', navn: 'kalsiumklorid-heksahydrat', cas: '7774-34-7', fase: 's', klasse: ['salt'],
     trivial: [], synonymer: ['calcium chloride hexahydrate', 'kalsiumklorid-6-vann'], tetthet: 1.71, smp: 30, Hf: -2607.9,
-    aq: { stoich: { 'Ca+2': 1, 'Cl-': 2 }, h2o: 6, s: [[0, 279], [10, 345], [20, 536], [25, 771]] }, farge: '#fdfdfd', former: ['krystaller'],
+    aq: { stoich: { 'Ca+2': 1, 'Cl-': 2 }, smeltT: 30, h2o: 6, s: [[0, 279], [10, 345], [20, 536], [25, 771]] }, farge: '#fdfdfd', former: ['krystaller'],
     flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: ['GHS07'], H: ['H319'], signal: 'Advarsel',
     beskrivelse: 'Store, fargeløse krystaller. I motsetning til det vannfrie saltet avkjøler heksahydratet vannet når det løses, og gir sammen med is en kuldeblanding ned mot –50 °C.', paaHylla: true,
   },
   {
     id: 'SrCl2_6H2O', formula: 'SrCl2·6H2O', navn: 'strontiumklorid-heksahydrat', cas: '10025-70-4', fase: 's', klasse: ['salt'],
     trivial: ['strontiumklorid'], synonymer: ['strontium chloride hexahydrate', 'strontiumklorid-6-vann'], tetthet: 1.96, smp: 61, Hf: -2623.8,
-    aq: { stoich: { 'Sr+2': 1, 'Cl-': 2 }, h2o: 6, s: [[0, 104], [10, 119], [20, 139], [30, 165], [40, 198], [60, 311]] }, farge: '#fdfdfd', former: ['krystaller'],
+    aq: { stoich: { 'Sr+2': 1, 'Cl-': 2 }, smeltT: 61, h2o: 6, s: [[0, 104], [10, 119], [20, 139], [30, 165], [40, 198], [60, 311]] }, farge: '#fdfdfd', former: ['krystaller'],
     losning: { vanlige: [0.1, 0.5] }, flammefarge: { hex: '#e8182c', navn: 'høyrød' }, ghs: ['GHS05'], H: ['H315', 'H318'], signal: 'Fare',
     beskrivelse: 'Fargeløse nåler som gir høyrød flammefarge. Brukes i flammeprøver.', paaHylla: true,
   },
@@ -150,7 +150,7 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'FeCl3_6H2O', formula: 'FeCl3·6H2O', navn: 'jern(III)klorid-heksahydrat', cas: '10025-77-1', fase: 's', klasse: ['salt'],
     trivial: ['jernklorid', 'jern(III)klorid'], synonymer: ['iron(III) chloride hexahydrate', 'ferric chloride', 'jern(III)klorid-6-vann'],
-    tetthet: 1.82, smp: 37, Hf: -2223.8, aq: { stoich: { 'Fe+3': 1, 'Cl-': 3 }, h2o: 6, s: [[0, 246], [10, 300], [20, 394], [25, 485]] }, etanol: 90, aceton: 63,
+    tetthet: 1.82, smp: 37, Hf: -2223.8, aq: { stoich: { 'Fe+3': 1, 'Cl-': 3 }, smeltT: 37, h2o: 6, s: [[0, 246], [10, 300], [20, 394], [25, 485]] }, etanol: 90, aceton: 63,
     farge: '#d6982c', former: ['klump', 'krystaller'], losning: { konsentrert: 3, vanlige: [0.01, 0.1, 0.5, 1] },
     ghs: ['GHS05', 'GHS07'], H: ['H290', 'H302', 'H315', 'H318'], signal: 'Fare',
     beskrivelse: 'Gulbrune, fuktige klumper. Løsningen er sur og farger det meste rustbrunt. Brukes til påvisning av tiocyanat og fenoler, og til etsing av kretskort.', paaHylla: true,
@@ -189,7 +189,7 @@ export const HALOGENIDER: Substance[] = [
   {
     id: 'MnCl2_4H2O', formula: 'MnCl2·4H2O', navn: 'mangan(II)klorid-tetrahydrat', cas: '13446-34-9', fase: 's', klasse: ['salt'],
     trivial: ['manganklorid', 'mangan(II)klorid'], synonymer: ['manganese(II) chloride tetrahydrate', 'mangan(II)klorid-4-vann'], tetthet: 2.01, smp: 58, Hf: -1687.4,
-    aq: { stoich: { 'Mn+2': 1, 'Cl-': 2 }, h2o: 4, s: [[0, 157], [10, 176], [20, 201], [30, 236], [40, 282]] }, farge: '#f0c6c8', former: ['krystaller'],
+    aq: { stoich: { 'Mn+2': 1, 'Cl-': 2 }, smeltT: 58, h2o: 4, s: [[0, 157], [10, 176], [20, 201], [30, 236], [40, 282]] }, farge: '#f0c6c8', former: ['krystaller'],
     losning: { vanlige: [0.1, 0.5] }, ghs: ['GHS05', 'GHS06', 'GHS08', 'GHS09'], H: ['H301', 'H318', 'H373', 'H411'], signal: 'Fare',
     beskrivelse: 'Blekrosa krystaller som gir en nesten fargeløs løsning.', paaHylla: true,
   },

@@ -320,17 +320,18 @@ const oksider: KineticReaction[] = [
 
 // ------------------------------------------------------------------ oksidanter + brensel
 const pyro: KineticReaction[] = [
-  rx({
-    id: 'glyserol-KMnO4', navn: 'Glyserol og kaliumpermanganat', type: ['redoks', 'forbrenning'], stoich: { 's:KMnO4': -14, 'aq:glyserol': -3, 's:MnO2': 14, 's:K2CO3': 7, 'g:CO2': 2, 'g:H2O': 12 },
+  // Flerverdige alkoholer antennes av seg selv på pulverisert permanganat. Glykol er mindre seig enn glyserol og tenner fortere (Kwok m.fl., Fire Mater. 2002, og skoledemonstrasjoner)
+  ...([['glyserol', 'Glyserol', 'glyserolen', { 's:KMnO4': -14, 'aq:glyserol': -3, 's:MnO2': 14, 's:K2CO3': 7, 'g:CO2': 2, 'g:H2O': 12 }, 25, 'Etter 20–40 sekunder'], ['etan-1,2-diol', 'Glykol', 'glykolen', { 's:KMnO4': -10, 'aq:etan-1,2-diol': -3, 's:MnO2': 10, 's:K2CO3': 5, 'g:CO2': 1, 'g:H2O': 9 }, 12, 'Etter 10–20 sekunder'], ['propan-1,2-diol', 'Propylenglykol', 'glykolen', { 's:KMnO4': -16, 'aq:propan-1,2-diol': -3, 's:MnO2': 16, 's:K2CO3': 8, 'g:CO2': 1, 'g:H2O': 12 }, 20, 'Etter 15–30 sekunder']] as [string, string, string, Record<string, number>, number, string][]).map(([a, navn, den, stoich, vent, tid]) => rx({
+    id: `${a}-KMnO4`, navn: `${navn} og kaliumpermanganat`, type: ['redoks', 'forbrenning'], stoich,
     rate: (x) => {
-      const g = x.n('aq:glyserol'), xi = Math.min(x.n('s:KMnO4') / 14, g / 3), k = 'glod:glyserol';
+      const g = x.n('aq:' + a), xi = Math.min(x.n('s:KMnO4') / -stoich['s:KMnO4'], g / 3), k = 'glod:' + a;
       if (xi < 1e-8 || g / (g + x.n('H2O')) < 0.6) { x.mem[k] = 0; return 0; }
       x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k) * x.arr(85) * klem(finhet(x, 'KMnO4') / 8000, 0.3, 2);
-      return x.mem[k] > 25 ? 0.25 * xi : 0;
+      return x.mem[k] > vent ? 0.25 * xi : 0;
     },
-    observasjon: 'Først skjer ingenting. Etter 20–40 sekunder begynner det å ryke, og så slår det opp en kraftig, rosafiolett flamme.', forklaring: 'Permanganat er et sterkt oksidasjonsmiddel. Glyserol er tyktflytende og sprer seg langsomt, men reaksjonen er eksoterm og går stadig fortere til glyserolen antennes. Fargen på flammen kommer fra kalium.',
+    observasjon: `Først skjer ingenting. ${tid} begynner det å ryke, og så slår det opp en kraftig, rosafiolett flamme.`, forklaring: `Permanganat er et sterkt oksidasjonsmiddel. Reaksjonen er eksoterm og går stadig fortere til ${den} antennes. Fargen på flammen kommer fra kalium.`,
     effekter: { flamme: { farge: '#e6b0ff', type: 'fast' }, roeyk: { farge: '#e8e8ee', styrke: 1.5 }, gnister: true, lyd: 'fres' }, varmeandel: 0.4, fare: 'Selvantenner. Bare små mengder på ildfast underlag.',
-  }),
+  })),
   rx({
     id: 'KClO3-sukker', navn: 'Kaliumklorat og sukker', type: ['redoks', 'forbrenning'], stoich: { 's:KClO3': -8, 's:sakkarose': -1, 's:KCl': 8, 'g:CO2': 12, 'g:H2O': 11 },
     rate: (x) => {
@@ -349,12 +350,12 @@ const pyro: KineticReaction[] = [
     effekter: { flamme: { farge: '#c9a8ff', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2 }, lyd: 'smell' }, varmeandel: 0.4, fare: 'EKSPLOSJONSFARE. Klorat og svovel må aldri blandes.',
   }),
   rx({
-    id: 'KNO3-sukker', navn: 'Kaliumnitrat og sukker', type: ['redoks', 'forbrenning'], stoich: { 's:KNO3': -48, 's:sakkarose': -5, 's:K2CO3': 24, 'g:CO2': 36, 'g:H2O': 55, 'g:N2': 24 },
+    id: 'KNO3-sukker', navn: 'Kaliumnitrat og sukker', type: ['redoks', 'forbrenning'], stoich: { 's:KNO3': -6, 's:sakkarose': -1, 's:K2CO3': 3, 'g:CO2': 4, 'g:CO': 5, 'g:H2O': 7, 'g:H2': 4, 'g:N2': 3 },
     rate: (x) => {
-      const xi = Math.min(x.n('s:KNO3') / 48, x.n('s:sakkarose') / 5), k = 'glod:salpetersukker';
+      const xi = Math.min(x.n('s:KNO3') / 6, x.n('s:sakkarose')), k = 'glod:salpetersukker';
       if (xi < 1e-9 || torr(x) < 0.5) { x.mem[k] = 0; return 0; }
       if (x.T > C(350)) x.mem[k] = 2; else if (x.tent) x.mem[k] = (x.mem[k] ?? 0) + forlopt(x, k);
-      return (x.mem[k] ?? 0) > 1.5 ? 0.15 * xi : 0;
+      return (x.mem[k] ?? 0) > 1.5 ? 0.5 * xi + 2e-4 * klem(xi / 1e-5) : 0; // brennfronten går et par mm i sekundet
     },
     observasjon: 'Sukkeret smelter og blir brunt. Så tar blandingen fyr og brenner fresende med fiolett flamme og tykk, hvit røyk.', forklaring: 'Kaliumnitrat avgir oksygen til sukkeret, så blandingen brenner uten luft. Det er den samme blandingen som brukes i enkle røykbomber og modellraketter.',
     effekter: { flamme: { farge: '#dca8ff', type: 'fast' }, roeyk: { farge: '#ffffff', styrke: 2.5 }, lyd: 'fres' }, varmeandel: 0.4, fare: 'Brenner voldsomt og kan ikke kveles. Skal ikke utføres av elever.',

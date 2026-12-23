@@ -153,7 +153,8 @@ const oksidanter: KineticReaction[] = [
   }),
   rx({
     id: 'nitritt-syre', navn: 'Nitritt i syre', type: ['redoks', 'gassutvikling'], stoich: { 'aq:NO2-': -3, 'aq:H+': -2, 'aq:NO3-': 1, 'g:NO': 2, H2O: 1 }, krever: ['aq:NO2-'],
-    rate: (x) => (x.pH > 3 ? 0 : (x.n('aq:NO2-') / 3) * Math.min(1, 0.03 * tot(x, 'aq:NO2-') / 0.1 * met(cH(x), 0.01)) * x.arr(70)),
+    rate: (x) => (x.pH > 3 ? 0 : (x.n('aq:NO2-') / 3) * Math.min(1, 0.03 * tot(x, 'aq:NO2-') / 0.1 * met(cH(x), 0.01)) * x.arr(100)),
+    iakttas: (x) => (x.n('aq:anilin') + x.n('aq:benzendiazonium+') > x.n('aq:NO2-') && x.T < 288 ? null : undefined),
     observasjon: 'Løsningen blir blekblå, det bobler, og gassen blir brun over væsken.', forklaring: 'Nitritt og syre gir salpetersyrling, HNO₂, som er ustabil og disproporsjonerer til nitrat og nitrogenmonoksid.', fare: 'Nitrogenoksider er giftige. Avtrekk.',
   }),
   rx({
@@ -192,7 +193,7 @@ const luft: KineticReaction[] = [
     id: 'Fe2-luft', navn: 'Jern(II) oksideres av luft', type: ['redoks'], stoich: { 'aq:Fe+2': -4, 'aq:O2': -1, 'aq:H+': -4, 'aq:Fe+3': 4, H2O: 2 }, krever: ['aq:Fe+2', 'aq:O2'],
     // Stumm & Lee: −d[Fe²⁺]/dt = k[Fe²⁺]·p(O₂)·[OH⁻]², k = 8·10¹³ L²/(mol²·bar·min).
     rate: (x) => { const o = cOH(x); return x.pH < 4 ? 0 : 0.25 * x.n('aq:Fe+2') * Math.min(3, 1e15 * x.c('aq:O2') * o * o); },
-    iakttas: (x) => (x.n('s:Fe(OH)2') > x.n('aq:Fe+2') ? null : undefined), // da er det bunnfallet man ser på
+    iakttas: (x) => (x.n('s:Fe(OH)2') > x.n('aq:Fe+2') || x.n('s:Fe(OH)3') + x.n('s:FeOOH') + tot(x, 'aq:Fe+3') * x.V < (x.n('s:Fe') ? 1e-3 : 1e-4) * x.V ? null : undefined), // da er det bunnfallet man ser på, eller det er for lite til at noen ser det
     observasjon: 'Den blekgrønne løsningen blir gradvis gulbrun og grumsete.', forklaring: 'Oksygen fra lufta oksiderer Fe²⁺ til Fe³⁺, som felles som rustbrunt hydroksid. Det går mye raskere i basisk enn i sur løsning. Derfor holdes jern(II)løsninger svakt sure.',
   }),
   rx({
@@ -225,7 +226,7 @@ const luft: KineticReaction[] = [
       return 0.25 * 2.2e-7 * x.area('Fe') * x.c('aq:O2') * salt * sur * base * offer * kobber * x.arr(40);
     },
     observasjon: 'Etter en tid får jernet brune flekker, og det legger seg rust på bunnen.', forklaring: 'Jern oksideres der metallet er mest utsatt, og oksygen reduseres et annet sted på overflaten. Elektronene går gjennom metallet, ionene gjennom vannet. Derfor ruster jern fortere i saltvann. Sink eller magnesium i kontakt med jernet oksideres i stedet og beskytter det.',
-    effekter: { paa: 'Fe', form: 'belegg' }, iakttas: (x) => (x.n('s:Fe(OH)3') > 1e-6 ? undefined : null),
+    effekter: { paa: 'Fe', form: 'belegg' }, iakttas: (x) => (x.n('s:Fe(OH)3') > Math.max(1e-6, 5e-8 * x.area('Fe')) && tot(x, 'aq:Cu+2') < 1e-3 ? undefined : null), // under et kobberbelegg ser ingen rusten
   }),
   // Ferroksylprøven: rustingens første trinn, der jern(II) fanges av heksacyanoferrat(III) og hydroksidet blir igjen i løsningen.
   rx({

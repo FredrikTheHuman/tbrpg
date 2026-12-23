@@ -27,9 +27,9 @@ export class Utlop {
   slipp(p: Vector3, mL = 0.05) { if (this.til?.view) this.til.view.blandetid = Math.max(this.til.view.blandetid, 1.5); this.draaper.slipp(p.x, p.y - 0.003, p.z, mL); this.stille = 0; }
 
   /** Der væsken lander i målet. */
-  private maal(fra: Vector3, til: Ting | null, v: number): Vector3 {
+  private maal(fra: Vector3, til: Ting | null, fart: number): Vector3 {
     // Væsken forlater kanten nesten vannrett, med farten den hadde over tuten, og faller fritt derfra.
-    const tid = (d: number) => (Math.sqrt(0.152 * v * v + 19.62 * Math.max(0.001, d)) - 0.39 * v) / 9.81; let h = 0.92 * v, y = til ? til.object.position.y : 0;
+    const tid = (d: number) => (Math.sqrt(0.152 * fart * fart + 19.62 * Math.max(0.001, d)) - 0.39 * fart) / 9.81; let h = 0.92 * fart, y = til ? til.object.position.y : 0;
     if (til?.view) { y += til.view.flate.y; const c = til.munning(_l), rom = (c.x - fra.x) * this.kast.x + (c.z - fra.z) * this.kast.z + til.randR * 0.5; if (fra.y > c.y) h = Math.min(h, Math.max(0.02, rom / tid(fra.y - c.y))); } // den som heller, sikter innenfor åpningen
     _m.copy(fra).addScaledVector(this.kast, h * tid(fra.y - y));
     if (!til) return _m.setY(0.0012);

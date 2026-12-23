@@ -20,7 +20,7 @@ export const KARBONATER: Substance[] = [
   {
     id: 'Na2CO3_10H2O', formula: 'Na2CO3·10H2O', navn: 'natriumkarbonat-dekahydrat', cas: '6132-02-1', fase: 's', klasse: ['salt', 'base'],
     trivial: ['krystallsoda'], synonymer: ['sodium carbonate decahydrate', 'washing soda', 'natron (mineral)', 'natriumkarbonat-10-vann'],
-    tetthet: 1.46, smp: 34, Hf: -4081.3, aq: { stoich: { 'Na+': 2, 'CO3-2': 1 }, h2o: 10, s: [[0, 21.5], [10, 42.9], [20, 91.5], [25, 159], [30, 330]] },
+    tetthet: 1.46, smp: 34, Hf: -4081.3, aq: { stoich: { 'Na+': 2, 'CO3-2': 1 }, smeltT: 33, h2o: 10, s: [[0, 21.5], [10, 42.9], [20, 91.5], [25, 159], [30, 330]] },
     farge: '#fdfdfd', former: ['krystaller'], flammefarge: { hex: '#ffb020', navn: 'gul' }, ghs: ['GHS07'], H: ['H319'], signal: 'Advarsel',
     beskrivelse: 'Store, klare krystaller som forvitrer til hvitt pulver i tørr luft.', paaHylla: true,
   },

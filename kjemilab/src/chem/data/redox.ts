@@ -120,7 +120,7 @@ export const FARTSLOV: Record<string, (cH: number) => number> = {
 export const PARFAKTOR: Record<string, number> = {
   // Overtatt av kuraterte reaksjoner
   'Cu+2/Cu+|S4O6-2/S2O3-2': 0,
-  'H2O2/H2O|O2/H2O2': 0, 'H2O2/H2O|I2/I-': 0, 'O2/H2O|Fe+2/Fe': 0, 'MnO4-/Mn+2|CO2/C2O4-2': 0, 'IO3-/I2|I2/I-': 0, 'IO3-/I2|SO4-2/SO3-2': 0, 'IO3-/I2|O2/H2O2': 0, 'Fe+3/Fe+2|O2/H2O2': 0, 'I2/I-|O2/H2O2': 0, 'Cu+2/Cu+|O2/H2O2': 0,
+  'H2O2/H2O|O2/H2O2': 0, 'H2O2/H2O|I2/I-': 0, 'O2/H2O|Fe+2/Fe': 0, 'MnO4-/Mn+2|CO2/C2O4-2': 0, 'IO3-/I2|I2/I-': 0, 'IO3-/I2|SO4-2/SO3-2': 0, 'IO3-/I2|O2/H2O2': 0, 'Fe+3/Fe+2|O2/H2O2': 0, 'Cr+3/CrO4|O2/H2O2': 0, 'Co+3/Co+2|O2/H2O2': 0, 'I2/I-|O2/H2O2': 0, 'Cu+2/Cu+|O2/H2O2': 0,
   // Tiosulfat: jod gir tetrationat, sterkere oksidanter går helt til sulfat
   'I2/I-|SO4-2/S2O3-2': 0, 'Fe+3/Fe+2|SO4-2/S2O3-2': 0, 'Cu+2/Cu+|SO4-2/S2O3-2': 0, 'H2O2/H2O|SO4-2/S2O3-2': 0,
   'Fe+3/Fe+2|S4O6-2/S2O3-2': 0.003, 'S2O8-2/SO4-2|S4O6-2/S2O3-2': 1e-6, 'H2O2/H2O|S4O6-2/S2O3-2': 2e-5,

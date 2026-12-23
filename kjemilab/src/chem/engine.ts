@@ -271,6 +271,7 @@ function smelting(m: Mixture, x: Trinn): void {
     const i = m.db.info(l.sub), d = i.s;
     if (d.formula === 'H2O') { vann = true; continue; }
     if (bl?.deler.has(l.sub)) continue;
+    if (d.aq?.smeltT !== undefined && s.T > d.aq.smeltT + 273.15) { iKrystallvann(m, x, l.sub); continue; }
     if (d.metallisk && d.kp !== undefined && s.T > d.kp + 273.15 && x.e.opening > 0) {
       // Et metall blir ikke varmere enn kokepunktet. Dampen går opp i rommet og brenner der.
       const n = Math.min(l.mol, ((s.T - d.kp - 273.15) * (m.cp() + x.e.Cves)) / 1000 / (i.HfG - i.Hf));
@@ -298,6 +299,16 @@ function smelting(m: Mixture, x: Trinn): void {
     }
   }
   if (vann || (s.T < 273.15 && s.water > 1e-9)) is(m, x);
+}
+
+/** Et salt med mye krystallvann blir flytende når det varmes: ionene løses i vannet som slipper ut av gitteret (soda ved 33 °C). */
+function iKrystallvann(m: Mixture, x: Trinn, sub: SubstanceId): void {
+  const s = m.state, i = m.db.info(sub), aq = i.s.aq!, n = m.mol('s:' + sub);
+  if (n * i.M < 1e-6 || m.Vp * 1000 > 2 * n * i.M) return; // i mye vann er det vanlig oppløsning
+  const dn = Math.min(n, ((s.T - aq.smeltT! - 273.15) * (m.cp() + x.e.Cves)) / 1000 / Math.max(20, aq.dH ?? 10 + 6 * aq.h2o!), n * 0.5 + 1e-6);
+  if (dn < 1e-12) return;
+  m.taFast(sub, dn); brukLosning(m, i, dn); m.settEntalpi(x.E); x.aktiv = true;
+  m.rt.meld({ t: m.rt.t, kind: 'smelting', id: 'smelting:' + sub, navn: stor(i.s.navn), tekst: `${stor(kortnavn(i.s))} smelter i sitt eget krystallvann ved ${Math.round(aq.smeltT!)} °C.`, type: ['faseovergang'], forklaring: `Når saltet varmes, slipper krystallvannet ut av gitteret, og ionene løser seg i det. Varmes det videre, koker vannet bort, og saltet blir tørt igjen.` }, dn, 1e-6);
 }
 
 /** Is og vann: frysepunktet følger vannaktiviteten, så salt senker det. */
@@ -369,7 +380,7 @@ export function damptrykk(m: Mixture, T: number): Flyktig[] {
       if (over > 0) ut.push({ gass: i.s.id, i, p: over * psat(i.s, T), n: L.n[k], fra: 'aq', id: sp.id, stoich: sp.stoich, h2o: sp.h2o });
     }
   }
-  if (nO > 0) for (const k in s.org) { const i = m.db.info(k); const p = i.s.fase === 's' ? 0 : psat(i.s, T), q = i.blandbar ? ut.find((f) => f.gass === k) : undefined; if (p > 0) ut.push({ gass: k, i, p: (s.org[k] / nO) * p * (q ? s.org[k] / (s.org[k] + q.n) : 1), n: s.org[k], fra: 'org', id: k, h2o: 0 }); }
+  if (nO > 0) for (const k in s.org) { const i = m.db.info(k); const p = i.s.fase === 's' || i.s.hylleT !== undefined ? 0 : psat(i.s, T), q = i.blandbar ? ut.find((f) => f.gass === k) : undefined; if (p > 0) ut.push({ gass: k, i, p: (s.org[k] / nO) * p * (q ? s.org[k] / (s.org[k] + q.n) : 1), n: s.org[k], fra: 'org', id: k, h2o: 0 }); }
   return ut;
 }
 
@@ -657,7 +668,9 @@ function felling(m: Mixture, x: Trinn): void {
   for (const f of sys.faste) {
     const i = f.info, finnes = s.solids.some((l) => l.sub === i.s.id && !l.smeltet);
     if (herder(m, i)) continue;
-    if (!i.feller && (!finnes || sys.faste.some((g) => g !== f && g.info.feller && g.h2o > 0 && g.nu.every((v, k) => k === 0 || v === f.nu[k])))) continue; // vannfritt salt vokser ikke der hydratet felles
+    const over = (q: StoffInfo) => q.s.aq!.smeltT !== undefined && s.T > q.s.aq!.smeltT + 273.15;
+    if (over(i)) continue;
+    if (!i.feller && !sys.faste.some((g) => over(g.info) && g.nu.every((v, k) => k === 0 || v === f.nu[k])) && (!finnes || sys.faste.some((g) => g !== f && g.info.feller && g.h2o > 0 && g.nu.every((v, k) => k === 0 || v === f.nu[k])))) continue; // vannfritt salt vokser ikke der hydratet felles
     let mulig = true;
     for (let k = 1; k < sys.nc; k++) if (f.nu[k] > 0 && !(T[k] > 1e-15)) { mulig = false; break; }
     if (!mulig) continue;
@@ -666,7 +679,9 @@ function felling(m: Mixture, x: Trinn): void {
     const k0 = m.db.lnKs(i, s.T) + kosolvens(m, sys, i), si = si0 - k0;
     // Kimdanning krever litt overmetning når det ikke finnes krystaller fra før.
     // Kalsitt danner kimer tregt, og magnesium hemmer det mer: sjøvann er overmettet uten å felle.
-    const terskel = finnes ? 1e-3 : i.s.id === 'CaCO3' ? 1.2 + 2 * Math.min(1, m.conc('aq:Mg+2') / 0.02) : i.s.aq!.kim ?? (i.s.aq!.logK !== undefined ? 0.7 : Object.keys(i.s.aq!.stoich).length < 2 ? 0.25 : 0.08);
+    // Tartrat og sitrat holder karbonater av overgangsmetaller i løsning.
+    const holdt = i.s.aq!.stoich['CO3-2'] && !finnes && ['Co+2', 'Ni+2', 'Mn+2', 'Zn+2', 'Fe+2'].some((k) => i.s.aq!.stoich[k]) ? 9 * Math.min(1, (m.conc('aq:tartrat-2') + m.conc('aq:sitrat-3')) / 0.05) : 0;
+    const terskel = holdt > 0.7 ? holdt : finnes ? 1e-3 : i.s.id === 'CaCO3' ? 1.2 + 2 * Math.min(1, m.conc('aq:Mg+2') / 0.02) : i.s.aq!.kim ?? (i.s.aq!.logK !== undefined ? 0.7 : Object.keys(i.s.aq!.stoich).length < 2 ? 0.25 : 0.08);
     if (si > terskel) { kand.push(f); lnK.push(k0); }
   }
   if (!kand.length) return;
@@ -969,8 +984,10 @@ function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: 
     for (const q of g) rt.varslet.set(q, rt.t);
     if (!kjent) rt.ventende.push({ t: rt.t, kind: 'fare', id: r.id + ':fare', tekst: k.fare });
   }
-  if (k?.effekter?.lukt) rt.sistLukt = rt.t;
-  if (k?.effekter?.lukt) rt.ventende.push({ t: rt.t, kind: 'lukt', id: r.id + ':lukt', tekst: k.effekter.lukt });
+  // Den samme lukta fra tre delreaksjoner meldes én gang
+  const lukt = k?.effekter?.lukt ?? '', luktet = lukt ? rt.t - (rt.varslet.get('lukt:' + lukt) ?? -1e9) < 120 : false;
+  if (lukt) { rt.sistLukt = rt.t; rt.varslet.set('lukt:' + lukt, rt.t); }
+  if (lukt && !luktet) rt.ventende.push({ t: rt.t, kind: 'lukt', id: r.id + ':lukt', tekst: lukt });
   if (k?.effekter?.lyd === 'pop' || k?.effekter?.lyd === 'smell') rt.ventende.push({ t: rt.t, kind: 'smell', id: r.id + ':smell', tekst: k.effekter.lyd === 'pop' ? 'Det sier «plopp».' : 'Det smeller.' });
 }
 

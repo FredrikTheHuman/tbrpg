@@ -479,7 +479,7 @@ function tolkEn(q: string): Tolkning {
   if (/^[\d.,\s]*$/.test(navn)) return tomt(harMengde() ? 'Hvilket stoff? Skriv navnet eller formelen, for eksempel «50 mL saltsyre».' : 'Forsto ikke dette. Skriv mengde og stoff, for eksempel «5 g natriumklorid».', { maal });
 
   const f = finn(navn, k, (k.mL !== undefined || k.drops !== undefined) && k.M === undefined && gL === undefined && k.g === undefined);
-  if (!f.treff.length) return tomt(`Fant ikke «${raa}». Sjekk skrivemåten, eller prøv formelen.`, { maal, rest: navn });
+  if (!f.treff.length) return tomt(`Fant ikke «${raa}». Sjekk skrivemåten, eller prøv formelen.`, { maal, rest: navn, ...(f.avvist && navn.length > 2 ? { stoff: f.avvist[0].stoff, forslag: f.avvist.slice(0, 5), advarsel: `Leste «${navn}» som ${f.avvist[0].stoff.navn}.` } : {}) });
   const s = f.treff[0].stoff, forslag = f.treff.slice(1, 6);
   if (f.som && (k.som === undefined || f.som === 'gass')) k.som = f.som;
   if (f.form) k.form ??= f.form;
@@ -531,11 +531,12 @@ function tolkEn(q: string): Tolkning {
 }
 
 /** Finner stoffet, og skiller ut form og tilstand som er bygd inn i ordet: 'magnesiumbånd', 'kobbersulfatløsning'. */
-function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff: Treff[]; form?: Form; som?: Skjema['som']; brukt?: string } {
+function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff: Treff[]; form?: Form; som?: Skjema['som']; brukt?: string; /** Nærmeste treff når det ikke var likt nok. */ avvist?: Treff[] } {
   const brukt = (t: Treff[], n: string) => (t[0]?.poeng > 985 && t[0].via && (/^[A-Z]{3,}$/.test(t[0].via) || !/\d|^[A-Z][a-z]?[A-Z(]/.test(t[0].via)) && normaliser(t[0].via) !== normaliser(t[0].stoff.formula) && normaliser(t[0].via) === normaliser(n) ? t[0].via : undefined);
   const toerr = /(?<![\wæøå])vannfritt?(?![\wæøå])/i.test(navn);
   if (toerr) navn = navn.replace(/(?<![\wæøå])vannfritt?(?![\wæøå])/i, '').trim();
   if (/^co\(oh\)[23]$/.test(navn)) navn = 'Co(OH)' + navn.slice(-1); // ikke (COOH)₂
+  if (/^gips$/i.test(navn)) navn = 'brent gips'; // gipsen i posen er brent gips, som stivner med vann
   let treff = sok(navn, 12), form: Form | undefined, som: Skjema['som'];
   const lav = navn.toLowerCase(), beste = () => treff[0]?.poeng ?? 0;
   // «3 dråper stivelse» er flasken med stivelsesløsning når den finnes
@@ -555,8 +556,9 @@ function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff
   // Saltvann med oppgitt styrke er koksalt i vann, ikke sjøvann
   if (treff[0]?.stoff.id === 'sjovann' && /^saltvann(?:sløsning)?$/.test(lav) && (k.M !== undefined || k.pst !== undefined || k.som)) { treff = sok('natriumklorid', 12); if (!k.som) som = 'losning'; }
   if (toerr) treff = [...treff.filter((x) => !/hydrat$/.test(x.stoff.navn)), ...treff.filter((x) => /hydrat$/.test(x.stoff.navn))];
-  if (treff[0] && (treff[0].poeng < (navn.length < 3 ? 900 : 600) || (treff[0].poeng < 860 && !ligner(navn, treff[0].stoff)))) treff = []; // «te» er ikke starten på tein
-  return { treff, form, som, brukt: brukt(treff, navn) };
+  let avvist: Treff[] | undefined;
+  if (treff[0] && (treff[0].poeng < (navn.length < 3 ? 900 : 600) || (treff[0].poeng < 860 && !ligner(navn, treff[0].stoff)))) { avvist = treff; treff = []; } // «te» er ikke starten på tein
+  return { treff, form, som, brukt: brukt(treff, navn), avvist };
 }
 
 /** Er det skrevne ordet et halvferdig navn eller en liten skrivefeil? «saft» er ikke salt, og «tran» er ikke starten på trans-butendisyre. */

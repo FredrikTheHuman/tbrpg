@@ -95,13 +95,13 @@ export const METALLER: Substance[] = [
   },
   // Legeringer. Overflaten er dekket av kromoksid eller holder på sinken, så de oppfører seg ikke som en blanding av pulverne
   {
-    id: 'rustfritt_stal', formula: 'Fe73Cr18Ni9', navn: 'rustfritt stål (18/8)', fase: 's', klasse: ['metall'],
+    id: 'rustfritt_stal', formula: 'Fe73Cr18Ni9', navn: 'rustfritt stål (18/8)', cas: '12597-68-1', fase: 's', klasse: ['metall'],
     trivial: ['rustfritt stål', 'syrefast stål', 'rustfri skje', 'stålskje', 'rustfri spiker', 'kjøkkenstål'], synonymer: ['stainless steel', '18/8'], tetthet: 7.9, smp: 1420, Hf: 0, Cp: 2560,
     farge: '#b9bdc0', metallisk: true, former: ['plate', 'biter', 'trad'], ghs: [],
     beskrivelse: 'Blankt stål med 18 % krom og 8 % nikkel. Kromet danner en tett oksidhinne, så stålet ruster ikke og tåler eddik, sitronsaft og fortynnet salpetersyre.', paaHylla: true,
   },
   {
-    id: 'messing', formula: 'Cu5Zn3', navn: 'messing (62 % kobber)', fase: 's', klasse: ['metall'],
+    id: 'messing', formula: 'Cu5Zn3', navn: 'messing (62 % kobber)', cas: '12597-71-6', fase: 's', klasse: ['metall'],
     trivial: ['messing', 'messingskrue', 'messingbit', 'messingspon'], synonymer: ['brass'], tetthet: 8.44, smp: 905, Hf: 0, Cp: 195,
     farge: '#c9a544', pulverfarge: '#a98a3c', metallisk: true, former: ['plate', 'biter', 'spon', 'trad'], ghs: [],
     beskrivelse: 'Gul legering av kobber og sink. Tåler vann og fortynnet saltsyre, men løses i salpetersyre med brun gass. Løsningen brukes til å bestemme kobberinnholdet.', paaHylla: true,

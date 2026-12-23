@@ -31,34 +31,34 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Nivå** kjemi2 · **Tema** Redoks · **Mål** KM6214, KM6212, KM6221, KM6233 (K1), KM6236 (K1) · **Tid** 60 min · **Vanskegrad** 3
 **Hensikt.** Bestemme hvor mye oksygen som er løst i luftet og i kokt vann, ved å titrere jod med tiosulfat.
 **Teori.** Oksygen kan ikke titreres direkte. I basisk løsning oksiderer det hvitt mangan(II)hydroksid til brun brunstein, og oksygenet er da «festet» i et fast stoff. Når løsningen gjøres sur, oksiderer brunsteinen jodid til jod. Jodet titreres med tiosulfat. Hvert O₂-molekyl tar opp fire elektroner, så 1 mol O₂ svarer til 4 mol tiosulfat. Løseligheten av oksygen avtar når temperaturen stiger. I ferskvann ved 1 atm er metningen 14,62 mg/L ved 0 °C, 11,29 ved 10 °C, 9,09 ved 20 °C og 8,26 ved 25 °C [USGS].
-**Utstyr.** `reagensflaske` 100 ×2 (med kork); `erlenmeyerkolbe` 250 ×3; `gummipropp`; `varmeplate`; `glasskar`; `malesylinder` 100; `pipette` 1 ×3, 5; `byrette`; `stativ`; `temperatursensor`; `drapeteller`
+**Utstyr.** `reagensflaske` 100 ×2 (med kork, rommer 147 mL); `petriskal` ×2; `erlenmeyerkolbe` 250 ×3; `varmeplate`; `glasskar`; `malesylinder` 100; `pipette` 10; `byrette`; `stativ`; `temperatursensor`; `drapeteller`
 **Kjemikalier.**
-- `H2O` romtemperert og luftet, 140 mL; og 200 mL som kokes
+- `H2O` romtemperert og luftet, 170 mL; og 180 mL som kokes
 - `MnSO4_H2O` 2,0 M, 1,0 mL per flaske
 - alkalisk jodid: `NaOH` 8 M og `KI` 3 M i samme flaske, 1,0 mL per flaske
 - `H2SO4` 5,0 M, 3,0 mL per flaske
 - `Na2S2O3_5H2O` 0,0100 M, i byrette
 - `stivelseslosning` 1 %, 1 mL per titrering
 **Framgangsmåte → observasjon.**
-1. Kok 165 mL vann i 2 min. Sett straks i en propp med åpent rør, og lukk røret når det slutter å dampe. Kjøl kolben i isvann til ca. 20 °C. Mål temperaturen. → Små bobler lenge før vannet koker: gassen drives ut.
-2. Fyll ei flaske helt opp med luftet vann (140 mL) og den andre med det kokte. Hell langs glassveggen, uten plasking.
-3. Tilsett med pipette, med spissen under overflaten: 1,0 mL mangansulfat og 1,0 mL alkalisk jodid. Sett i korken med en gang. → Hvitt bunnfall. I det luftede vannet blir det gulbrunt med en gang, i det kokte nesten hvitt.
+1. Kok 180 mL vann i 2 min. Fyll prøveflaska med det kokende vannet til det renner over i skåla under. La den stå åpen i 5 min, og kjøl den i isvann til ca. 20 °C. → Små bobler lenge før vannet koker: gassen drives ut.
+2. Fyll den andre flaska med luftet vann til det renner over. Fyll opp flaska med kokt vann. Hell langs glassveggen, uten plasking. Begge skal være fulle til randen (147 mL).
+3. Tilsett med pipette, med spissen under overflaten: 1,0 mL mangansulfat og 1,0 mL alkalisk jodid. 2 mL vann renner over. Sett i korken med en gang. → Hvitt bunnfall. I det luftede vannet blir det gulbrunt med en gang, i det kokte nesten hvitt.
 4. Vend flaska i 20 s, og la bunnfallet synke i 2 min. → Brunt bunnfall under klar væske.
-5. Tilsett 3,0 mL svovelsyre, sett i korken og vend til alt er løst. → Bunnfallet forsvinner, og løsningen blir gulbrun av jod. Nå er resultatet ikke lenger følsomt for luft de første minuttene.
+5. La bunnfallet synke. Tilsett 3,0 mL svovelsyre under vannflata, sett i korken og vend til alt er løst. → Bunnfallet forsvinner, og løsningen blir gulbrun av jod. Nå er resultatet ikke lenger følsomt for luft de første minuttene.
 6. Mål ut 100 mL i en erlenmeyerkolbe. Titrer til løsningen er lysegul, tilsett 1 mL stivelse, og titrer dråpevis til den blå fargen forsvinner. → Mørkeblå, så brått fargeløs.
 7. Gjør det samme med den kokte prøven. → Svakt gul løsning og svært lite forbruk.
 **Ligninger.** `Mn²⁺(aq) + 2OH⁻(aq) → Mn(OH)₂(s)` ; `2Mn(OH)₂(s) + O₂(aq) → 2MnO₂(s) + 2H₂O(l)` ; `MnO₂(s) + 2I⁻(aq) + 4H⁺(aq) → Mn²⁺(aq) + I₂(aq) + 2H₂O(l)` ; `I₂(aq) + 2S₂O₃²⁻(aq) → 2I⁻(aq) + S₄O₆²⁻(aq)`
-**Regneeksempel.** Forbruk 11,35 mL. n(S₂O₃²⁻) = 0,01135 L · 0,0100 M = 0,1135 mmol, og n(O₂) = 0,1135/4 = 0,0284 mmol i 100 mL. Det gir 0,284 mmol/L · 32,00 g/mol = 9,08 mg/L. Reagensene har fortynnet prøven fra 140 til 145 mL: 9,08 · 145/140 = **9,4 mg/L**. Metningen ved 20 °C er 9,09 mg/L [USGS], altså **103 % metning**. Kokt vann: 0,85 mL → 0,00213 mmol → 0,68 · 145/140 = **0,7 mg/L**.
+**Regneeksempel.** Forbruk 11,35 mL. n(S₂O₃²⁻) = 0,01135 L · 0,0100 M = 0,1135 mmol, og n(O₂) = 0,1135/4 = 0,0284 mmol i 100 mL. Det gir 0,284 mmol/L · 32,00 g/mol = 9,08 mg/L. De 2 mL reagenser presset ut 2 av de 147 mL vann: 9,08 · 147/(147 − 2) = **9,2 mg/L** [MIT-WINKLER]. Syra regnes ikke med, for da sitter oksygenet i bunnfallet. Metningen ved 19,5 °C er 9,2 mg/L [USGS], altså **100 % metning**. Kokt vann: 0,85 mL → 0,00213 mmol → **0,7 mg/L**.
 **HMS.** Vernebriller og hansker. 8 M natronlut og 5 M svovelsyre er sterkt etsende, og blandingen blir varm. Åpne flaska forsiktig. Mangansalter er helse- og miljøskadelige. **Avfall.** Manganholdig løsning samles som tungmetallavfall. Jodrester avfarges med tiosulfat.
 **Spørsmål.** Hvorfor må flaska være helt full? → Ei luftboble har mye mer oksygen enn vannet. 1 mL luft inneholder ca. 0,28 mg O₂, like mye som 31 mL mettet vann. ;; Hvorfor svarer 1 mol O₂ til 4 mol tiosulfat? → O₂ tar opp 4 elektroner, og hvert tiosulfation gir fra seg ett. ;; Hvorfor tilsettes stivelsen først mot slutten? → Mye jod binder seg så sterkt til stivelsen at omslaget blir tregt. ;; Hvorfor lever ørret dårligere i varmt vann? → Vannet løser mindre oksygen når temperaturen stiger, samtidig som fisken trenger mer.
-**Feilkilder.** Luftbobler og plasking gir for høyt svar. Nitritt og jern(III) oksiderer jodid, mens jern(II) og organisk stoff bruker oksygen. Jod damper av når prøven står åpen. Motorens 9,4 mg/L mot 9,1 mg/L i prøven skyldes de få milliliterne luft i flaskehalsen.
+**Feilkilder.** Luftbobler og plasking gir for høyt svar. Nitritt og jern(III) oksiderer jodid, mens jern(II) og organisk stoff bruker oksygen. Jod damper av når prøven står åpen.
 **Sjekk.** luftet vann ved 20 °C: 8,8–9,7 mg/L (10,6–11,5 mL av 0,0100 M per 100 mL) · kokt vann: under 2,5 mg/L og under 1/3 av det luftede · pH > 12 i flaska før syra, < 2 etter · bunnfallet er brunt i luftet prøve og nesten hvitt i kokt · etter syra er det ikke MnO₂ eller Mn(OH)₂ igjen · samme prøve i en 250 mL `erlenmeyerkolbe` med luft over, ristet: **for høyt** svar, over 12 mg/L
 **Motorbehov.**
-- *Virker i dag:* hele kjeden, også gassutdrivingen ved koking og opptaket av luft når man heller. Motor, `reagensflaske` 100 med 140 mL: luftet vann 11,35 mL → 9,4 mg/L; kokt vann 0,85 mL → 0,7 mg/L. En åpen 250 mL kolbe som ristes, gir 13,8 mg/L, slik feilen også er i virkeligheten.
+- *Virker i dag:* hele kjeden, også gassutdrivingen ved koking og opptaket av luft når man heller. Motor, `reagensflaske` 100 full til randen: luftet vann 11,35 mL → 9,2 mg/L; kokt vann 0,85 mL → 0,7 mg/L. Det som renner over, havner i skåla flaska står i (`src/lab/overlop.ts`). En åpen 250 mL kolbe som ristes, gir 13,8 mg/L, slik feilen også er i virkeligheten.
 - *Mangler (viktig):* nyfelt brunstein løses for sakte i sur jodidløsning: ca. 2 min med stadig risting og ca. 4 min når flaska også står. Forsøket venter derfor til alt er løst. I virkeligheten tar det sekunder til et halvt minutt (anslag). Reaksjonen `MnO2/Mn+2|I2/I-` i `redoxmotor.ts` bruker arealet til vanlig MnO₂-pulver. Nyfelt stoff bør få minst 10 ganger så stort areal.
 - *Ønskelig:* ferdig alkalisk jodid som ett stoff på hylla. I dag lages den av `NaOH` 16 M og `KI` 6 M, 40 mL av hver.
 - *Feil i motoren (lav prioritet):* en nøytral 4 M kaliumjodidløsning gulner i lukket flaske på 10 min. I virkeligheten holder den seg i uker.
-**Endret.** (1) Lut og jodid står i én flaske. Slik brukes reagenset i vannanalyse, det blir ett pipettetrinn mindre, og volumet i flaska blir 145 mL, ikke 146. (2) Proppen settes i med åpent rør og lukkes etterpå. En tett propp på en dampende kolbe spretter av. (3) Isvann i stedet for kaldt vann korter kjøletida til ca. 8 min.
+**Endret.** (1) Lut og jodid står i én flaske. Slik brukes reagenset i vannanalyse, og det blir ett pipettetrinn mindre. (2) Det kokte vannet kjøles i den fulle prøveflaska, som har smal hals, og ikke i en kolbe med propp. Damp som kjøles i en tett kolbe, gir undertrykk, og en kolbe med flat bunn kan knuses. (3) Flaskene er fulle hele veien, og overløpet samles i ei skål. (4) Isvann i stedet for kaldt vann korter kjøletida.
 **Kilde.** [MIT-WINKLER] (reagenser, volumer, pH 1–2,5), [CHIMACTIV] (full kolbe, farger), [SERC], [USGS] (løselighet)
 
 ### E22 · `hydrogenperoksid-permanganat` · Hvor sterkt er hydrogenperoksidet fra apoteket?
@@ -129,13 +129,13 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Framgangsmåte → observasjon.**
 1. Sett elektrodene i begerglasset med svovelsyre, og sett en 10 mL målesylinder full av syre opp ned over hver elektrode.
 2. Koble til strømforsyningen med 6 V og strømgrense 0,15 A. Start klokka. → Det bobler ved begge elektrodene, mest ved minuspolen.
-3. Stopp når det er samlet 9,0 mL hydrogen, etter ca. 8 min. → Oksygenvolumet er litt under halvparten, 4,1 mL.
+3. Stopp når det er samlet 9,0 mL hydrogen, etter ca. 8 min. → Oksygenvolumet er litt under halvparten, 4,1 mL. Det stiger til 4,4 mL når boblene på platinaet slipper.
 4. Koble fra strømforsyningen, og mål tomgangsspenningen. → Ca. 1,06 V, og den holder seg.
 5. Koble inn én motstand om gangen, vent 30 s, og les av spenning og strøm. → Spenningen faller når strømmen øker.
 6. Beregn effekten og tegn U og P mot I. → Effekten har en topp ved ca. 100 Ω.
-7. La cella gå på 100 Ω i 15 min. → Hydrogenvolumet minker med 0,4 mL.
+7. La cella gå på 100 Ω i 15 min. → Hydrogenvolumet minker med 0,4 mL og oksygenvolumet med 0,2 mL.
 **Ligninger.** `2H⁺(aq) + 2e⁻ → H₂(g)` ; `2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻` ; `2H₂(g) + O₂(g) → 2H₂O(l)`
-**Regneeksempel.** Ladning ved elektrolysen: 0,150 A · 476 s = **71,4 C**. n(H₂) = 71,4/(2 · 96 485) = 0,370 mmol, som er **8,9 mL** ved 20 °C (24,06 L/mol). Energi inn: 4,83 V · 71,4 C = **345 J**. Motorens målinger ut: 100 Ω gir 0,344 V og 3,4 mA, altså **1,2 mW**. Ved denne belastningen er virkningsgraden for lading og utlading samlet 0,344/4,83 = **7 %** hvis all gassen brukes. På 15 min ved 100 Ω går det 3,1 C, som svarer til 0,38 mL H₂ (avlest 0,4 mL).
+**Regneeksempel.** Ladning ved elektrolysen: 0,150 A · 476 s = **71,4 C**. n(H₂) = 71,4/(2 · 96 485) = 0,370 mmol, som er **8,9 mL** ved 20 °C (24,06 L/mol). Energi inn: 4,76 V · 71,4 C = **340 J**. Motorens målinger ut: 100 Ω gir 0,345 V og 3,4 mA, altså **1,2 mW**. Ved denne belastningen er virkningsgraden for lading og utlading samlet 0,345/4,76 = **7 %** hvis all gassen brukes. På 15 min ved 100 Ω går det 3,1 C, som svarer til 0,38 mL H₂ (avlest 0,4 mL) og 0,19 mL O₂ (avlest 0,2 mL).
 **HMS.** Vernebriller. Svovelsyre 1 M er etsende. Hydrogen og oksygen i blanding er eksplosivt. Bland ikke gassene, og hold flammer unna. **Avfall.** Svovelsyra helles tilbake på flaska og brukes igjen.
 **Spørsmål.** Hvorfor er tomgangsspenningen lavere enn 1,23 V? → Oksygenreduksjonen er treg, så elektroden når ikke likevektspotensialet. ;; Hvor lenge ville hydrogenet vart med 3,4 mA? → 71,4 C/0,0034 A = 21 000 s, knapt 6 timer. ;; Hvorfor flater strømmen ut på 3–4 mA selv om motstanden gjøres mindre? → Gassen må løse seg og diffundere til elektroden, og det setter en grense. ;; Hvordan får ekte brenselceller mye strøm? → Med porøse elektroder som har stor overflate mot både gass, elektrolytt og katalysator.
 **Feilkilder.** Gass løser seg i syra. Bobler sitter på elektrodene i starten og gir for høy strøm de første sekundene. Karbonelektroder uten katalysator gir liten strøm.
@@ -143,6 +143,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Motorbehov.**
 - *Virker i dag (platina i syre eller 1 M KOH):* tallene i oppskriften er motorens egne. Spenning ved 10k, 1k, 470, 220, 100, 47 Ω: 0,72 / 0,60 / 0,54 / 0,47 / 0,34 / 0,18 V, tomgang 1,06 V. `tests/lab-strom-elektro.test.ts` dekker prinsippet.
 - *`elmotor` går ikke på denne cella.* Den trekker for mye strøm. Uten rør, med platina rett i syra og 1 A i 2 min, går motoren i ca. 5 s på gassen som sitter på elektrodene.
+- *Rettet:* oksygenet som brukes, trekkes nå fra gassen i røret. Før minket volumet nesten ikke.
 - *Mangler:* karbonelektroder. På naturfag.no går en liten motor i opptil 3 min etter 1–2 min elektrolyse av natriumnitrat eller natriumsulfat med karbon [NATURFAG-BC]. Motor: tomgang 0,67 V, 1,7 mA, og motoren står stille. Porøst karbon må kunne holde på mer gass (`film`), og H₂ og O₂ på karbon trenger større utvekslingsstrøm.
 - *Regnetid:* elektroder i gass og væske er dyre å regne på. Forsøket simulerer 30 min og bruker det meste av regnetida på elektrolysen og de 15 minuttene med last.
 - *Nikkel:* strimmel er for bred til reagensrøret, men `trad` går. Tomgangsspenning 1,19 V i 1 M KOH, men bare 0,37 mA. Bruk platina.
@@ -204,11 +205,11 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 6. Kloridprøve: 3 dråper sølvnitrat i 2 mL filtrat, og i 2 mL vann ristet med litt produkt. → Hvitt bunnfall i filtratet, klart i produktprøven.
 7. Tørk og vei produktet.
 8. Mål smeltepunktet for produktet, og for produkt blandet med 5 % salisylsyre. → Rent: skarpt ved ca. 122 °C. Blandet: noen grader lavere og over flere grader.
-**Endret.** (1) Etter isbad blir utbyttet 1,77 g (89 %). Det første tallet, 1,61 g, var uten isbad. Kravet er derfor 1,65–1,81 g. I et ekte forsøk går også noe tapt på glass og papir, se elevresultatet på 79 % under feilkilder. (2) Produktet tørkes i tørkeskap på 80 °C, godt under smeltepunktet. (3) Blandingen begynner å smelte 9 °C lavere enn det rene stoffet og er ferdig smeltet 4 °C lavere: 113,8–119,1 °C mot 122,8–123,3 °C. En blanding begynner å smelte ved den eutektiske temperaturen, og øyet ser det når noen prosent er flytende. Regnestykket under gjelder slutten. (4) Forvarming av trakta er et tips. (5) Tørkingen og de to langsomme målingene gjør at forsøket tar 150 min.
+**Endret.** (1) Etter isbad blir utbyttet 1,75 g (88 %). Det første tallet, 1,61 g, var uten isbad. Kravet er derfor 1,65–1,81 g. I et ekte forsøk går også noe tapt på glass og papir, se elevresultatet på 79 % under feilkilder. (2) Produktet tørkes i tørkeskap på 80 °C, godt under smeltepunktet. (3) Blandingen begynner å smelte 9 °C lavere enn det rene stoffet og er ferdig smeltet 4 °C lavere: 113,8–119,1 °C mot 122,8–123,3 °C. En blanding begynner å smelte ved den eutektiske temperaturen, og øyet ser det når noen prosent er flytende. Regnestykket under gjelder slutten. (4) Forvarming av trakta er et tips. (5) Tørkingen og de to langsomme målingene gjør at forsøket tar 150 min.
 **Ligninger.** `C₆H₅COOH(s) ⇌ C₆H₅COOH(aq)` ; `C₆H₅COOH(s) → C₆H₅COOH(l)` ; `Ag⁺(aq) + Cl⁻(aq) → AgCl(s)`
-**Regneeksempel.** Produkt 1,61 g av 2,00 g gir et utbytte på **81 %**. Største mulige utbytte: 80 mL vann holder 0,80 · 0,29 = 0,23 g løst ved 20 °C, altså høyst 1,77 g = **88 %**, og 93 % ved 0 °C (0,17 g/100 mL). Smeltepunktsenkning med 5 % salisylsyre: 5,0 g/138,1 = 36,2 mmol i 95 g benzosyre gir 0,381 mol/kg. K = R·T²·M/ΔH = 8,314 · 395,6² · 0,1221/18 000 = 8,8 K·kg/mol, så ΔT = **3,4 °C**.
-**HMS.** Vernebriller. Benzosyre irriterer huden og gir alvorlig øyeskade, og støvet er skadelig ved innånding. Pass på damp og kokende vann. Sølvnitrat gir flekker. **Avfall.** Vannløsningen kan i vasken. Sølvprøvene samles.
-**Spørsmål.** Hvorfor skal løsningen kjøle langsomt? → Da vokser store krystaller som stenger urenheter ute. Rask avkjøling gir små krystaller med innestengt løsning. ;; Hvorfor senker ikke sand og salt smeltepunktet, mens salisylsyre gjør det? → Bare stoffer som løses i smelta, senker smeltepunktet. ;; Hva skjer med utbyttet hvis du bruker 200 mL vann? → 0,58 g blir igjen i løsningen, og utbyttet blir høyst 71 %. ;; Hvordan kan en blandingsprøve avsløre hvilket stoff du har? → Blander du produktet med et kjent, rent stoff og smeltepunktet ikke endrer seg, er det samme stoff.
+**Regneeksempel.** Produkt 1,61 g av 2,00 g gir et utbytte på **81 %**. Største mulige utbytte: 80 mL vann holder 0,80 · 0,29 = 0,23 g løst ved 20 °C, altså høyst 1,77 g = **88 %**, og 93 % ved 0 °C (0,17 g/100 mL). I skriptet er isbadet 4,5 °C, og utbyttet er 1,75 g = **88 %**. Smeltepunktsenkning med 5 % salisylsyre: 5,0 g/138,1 = 36,2 mmol i 95 g benzosyre gir 0,381 mol/kg. K = R·T²·M/ΔH = 8,314 · 395,6² · 0,1221/18 000 = 8,8 K·kg/mol, så ΔT = **3,4 °C**.
+**HMS.** Vernebriller. Benzosyre irriterer huden og gir alvorlig øyeskade, og støvet er skadelig ved innånding. Salisylsyre er helseskadelig å svelge (H302), gir alvorlig øyeskade (H318) og kan skade det ufødte barnet (H361d) [INRS-331]. Pass på damp og kokende vann. Sølvnitrat gir flekker. **Avfall.** Vannløsningen kan i vasken. Benzosyra og blandingen med salisylsyre er organisk avfall. Sølvprøvene samles.
+**Spørsmål.** Hvorfor skal løsningen kjøle langsomt? → Da vokser store krystaller som stenger urenheter ute. Rask avkjøling gir små krystaller med innestengt løsning. ;; Hvorfor senker ikke sand og salt smeltepunktet, mens salisylsyre gjør det? → Bare stoffer som løses i smelta, senker smeltepunktet. ;; Hva skjer med utbyttet hvis du bruker 200 mL vann? → Med isbad blir 0,35 g igjen i løsningen, og utbyttet blir høyst 82 %. Uten isbad, ved 20 °C, blir 0,58 g igjen, og utbyttet blir høyst 71 %. ;; Hvordan kan en blandingsprøve avsløre hvilket stoff du har? → Blander du produktet med et kjent, rent stoff og smeltepunktet ikke endrer seg, er det samme stoff.
 **Feilkilder.** For mye vann og kald trakt gir lavt utbytte. Fuktig produkt gir for høyt. Rask oppvarming gir for høyt avlest smeltepunkt. Et ekte elevresultat fra vann: 0,87 g av ca. 1,1 g, 79 % [DEPAUL].
 **Sjekk.** alt løst ved 80 mL og > 85 °C · filteret holder tilbake all sand · utbytte 1,65–1,81 g (82–91 %) med isbad · AgCl felles i filtratet, ikke i produktprøven · natrium i det tørre produktet < 0,1 mg · rent stoff smelter innenfor 1,5 °C ved 121,4–123,5 °C · med 5 % salisylsyre er alt smeltet 2–5 °C lavere, og området er over 3 °C bredt
 **Motorbehov.**
@@ -222,7 +223,7 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 **Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6218, KM6221 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Finne virkestoffene i en smertestillende tablett ved å sammenligne med kjente stoffer på ei TLC-plate.
 **Teori.** Den stasjonære fasen er silikagel, som er polar. Den mobile fasen er etyletanoat, som er mindre polar. Stoffer som danner sterke hydrogenbindinger til silikagelen, vandrer kort. Rf er avstanden stoffet har vandret, delt på avstanden væskefronten har vandret, begge målt fra startlinja. Plata inneholder et stoff som lyser grønt i UV-lys ved 254 nm. Aromatiske stoffer tar opp lyset og synes som mørke flekker. Rf avhenger av plate og løpemiddel. Derfor må referansene stå på samme plate som prøven.
-**Utstyr.** `tlcplate`; `tlckammer` med lokk; `begerglass` 50; `uvlampe`; `trakt`; `erlenmeyerkolbe` 100; `reagensror` ×3; `reagensrorstativ`; `pipette` eller kapillærrør; `malesylinder` 10; `vekt`; blyant og linjal
+**Utstyr.** `tlcplate`; `tlckammer` med lokk; `begerglass` 50; `uvlampe`; `trakt`; `erlenmeyerkolbe` 100; `reagensror` ×3; `reagensrorstativ`; `kapillarror` ×4; `malesylinder` 10; `vekt`; blyant og linjal
 **Kjemikalier.**
 - Prøve: en kvart tablett med paracetamol 500 mg og koffein 65 mg [EMC], altså `paracetamol` 0,125 g, `koffein` 0,016 g og `stivelse` 0,05 g (fyllstoff, anslag), i 10 mL `etanol` 96 %
 - Referanser: `acetylsalisylsyre`, `paracetamol` og `koffein`, 0,050 g hver i 5 mL etanol
@@ -230,12 +231,12 @@ Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing 
 **Framgangsmåte → observasjon.**
 1. Knus tablettbiten, rist med etanol i 1 min, og filtrer. → Fyllstoffet løses ikke. Filtratet er klart.
 2. Tegn en startlinje med blyant 1,5 cm fra kanten, og merk fire punkter.
-3. Sett av ca. 2 µL av hver referanse og av prøven. La flekkene tørke. → Små våte flekker som blir usynlige.
+3. Sett av ca. 2 µL av hver referanse og av prøven med kapillarrør, ett rør til hver løsning. Fordel det på tre små påsettinger, og la flekken tørke mellom hver, så den ikke brer seg. → Små våte flekker som blir usynlige.
 4. Ha 5 mL etyletanoat i kammeret. Nivået skal være under startlinja. Sett plata inn, og legg på lokk.
 5. Ta ut plata når fronten er nesten øverst, og merk fronten straks. → Ca. 14 min for 7 cm.
 6. La plata tørke i avtrekk, og se på den under UV-lampa. → Mørke flekker på grønn bunn. Prøven gir to flekker, i samme høyde som paracetamol og koffein.
 7. Mål og regn ut Rf.
-**Endret.** Plata står i et eget TLC-kammer med lokk. Rf-verdiene står i en tabell i resultatet, og der er avstandene målt fra startlinja. Motoren gir 0,44, 0,24 og 0,08 med fronten på 6,96 cm.
+**Endret.** Plata står i et eget TLC-kammer med lokk. Rf-verdiene står i en tabell i resultatet, og der er avstandene målt fra startlinja. Motoren gir 0,44, 0,24 og 0,08 med fronten på 6,96 cm. Flere påsettinger på samme sted blir én flekk med mer stoff (`src/lab/avsetting.ts`).
 **Ligninger.** `Rf = avstand stoff / avstand front` (ingen kjemisk reaksjon)
 **Regneeksempel.** Fronten har gått 5,5 cm fra startlinja. Acetylsalisylsyre har gått 2,5 cm: Rf = 2,5/5,5 = **0,45**. Prøvens flekker ved 1,3 cm og 0,45 cm gir **0,24** og **0,08**, altså paracetamol og koffein. Mengden som er satt av: 2 µL av 12,5 mg/mL = 25 µg paracetamol (0,17 µmol) og 3,2 µg koffein (17 nmol).
 **HMS.** Vernebriller. Etyletanoat og etanol er svært brannfarlige. Arbeid i avtrekk uten åpen flamme. Se aldri inn i UV-lampa. Ingen tabletter skal svelges. **Avfall.** Løpemiddelet i organisk, halogenfritt avfall. Tablettrester leveres som legemiddelavfall.
@@ -335,7 +336,7 @@ For 12,5 mL: (0,571 − 0,001)/(1,327 − 0,571) = 0,754 og pKa = 6,89 − log 0
 - `Al` strimmel, 4,9 cm nede i syra (areal 15,7 cm² med begge sider)
 - `NaOH` 1,0 M, 180 mL (rensing)
 - `H2SO4` 2,0 M, 200 mL (ca. 18 %)
-- fargebad ved 65 °C, 180 mL: tekstilfarge eller fyllepennblekk [CREATIVE]. I katalogen er `alizaringult` 1 g/L nærmest (eget valg, ikke hentet fra en oppskrift)
+- fargebad ved 65 °C, 180 mL: tekstilfarge eller fyllepennblekk [CREATIVE]. I skriptet er det 0,18 g `alizaringult_pulver` i 180 mL vann, altså 1 g/L (eget valg, ikke hentet fra en oppskrift)
 - `H2O` til skylling og koking
 **Framgangsmåte → observasjon.**
 1. Rens strimmelen i lut i 1 min, og skyll godt. Ta ikke på flata etterpå. → Det bobler svakt av hydrogen, og overflaten blir matt.
@@ -400,6 +401,7 @@ Hentet 23. desember 2026. Kilder merket * er bare lest i sammendraget fra søkem
 - [DEPAUL] Elevrapport fra DePaul University: <https://condor.depaul.edu/mdintzne/171-03*SampleLabReport.pdf>
 - [USP]* Universidade de São Paulo, løselighet 6,8 g/100 mL ved 95 °C: <https://edisciplinas.usp.br/mod/resource/view.php?id=314878>
 - [WIKIBOOKS]* løselighet 1,7 g/L ved 0 °C og 2,9 g/L ved 20 °C: <https://de.wikibooks.org/wiki/Praktikum_Organische_Chemie/_Trennung_und_Isolierung_niedermolekularer_organischer_Verbindungen/_Trennungen_durch_Kristallisation>
+- [INRS-331] INRS, *Fiche toxicologique* 331, salisylsyre: <https://www.inrs.fr/publications/bdd/fichetox/fiche.html?refINRS=FICHETOX_331>
 - [STEVENS] Studentrapport, Stevens Institute of Technology: <https://web.stevens.edu/wit/research/samples/plipsy_organic_chemistry_lab_report>
 - [SWISSEDUC-TLC] <https://www.swisseduc.ch/chemie/praktikum_ksb/05_ksbs_glf_prakt_duennschichtchromatografie/docs/ksbs_glf_prakt_duennschichtchromatografie.docx>
 - [EMC] Preparatomtale, 500 mg paracetamol og 65 mg koffein: <https://www.medicines.org.uk/emc/product/4503/smpc>

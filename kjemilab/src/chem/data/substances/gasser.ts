@@ -23,7 +23,7 @@ export const GASSER: Substance[] = [
   {
     // Hf er ført tilbake til 25 °C: −ΔHvap ved −195,8 °C (5,57 kJ/mol) og Cp 57,7 for væsken mot 29,1 J/(mol·K) for gassen (NIST)
     id: 'N2_flytende', formula: 'N2', navn: 'flytende nitrogen', cas: '7727-37-9', fase: 'l', klasse: ['ikke-metall'],
-    trivial: ['nitrogen (flytende)', 'LN2'], synonymer: ['liquid nitrogen'], tetthet: 0.807, Hf: 0.74, Cp: 57.7, hylleT: -195.8,
+    trivial: ['nitrogen (flytende)', 'LN2'], synonymer: ['liquid nitrogen'], tetthet: 0.807, smp: -210, kp: -195.8, Hf: 0.74, Cp: 57.7, dHvap: 5.57, hylleT: -195.8,
     farge: '#ffffff', former: [], ghs: ['GHS04'], H: ['H281'], signal: 'Advarsel',
     beskrivelse: 'Fargeløs væske på −196 °C som koker ved romtemperatur og blir til 700 ganger så mye gass. Gir frostskader og kan fortrenge oksygenet i små rom.', paaHylla: true,
   },

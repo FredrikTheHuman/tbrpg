@@ -19,7 +19,7 @@ Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksport
 | sugekolbe | Sugekolbe | 250 |
 | byrette | Byrette | 50 |
 | skilletrakt | Skilletrakt | 250 |
-| urglass, petriskal, inndampingsskal, digel | Urglass, Petriskål, Inndampingsskål, Digel | – |
+| urglass, petriskal, inndampingsskal, digel | Urglass (med løst filterpapir: `papir`), Petriskål (sporet `bad` tar ei flaske og fanger det som renner over), Inndampingsskål, Digel | – |
 | glasskar | Glasskar (vannbad, isbad, oppsamling) | 3 L, 20 cm diameter |
 | kalorimeter | Isoporkopp-kalorimeter med lokk | 200 |
 | kyvette | Kyvette 1 cm | 4 |

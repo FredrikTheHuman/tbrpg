@@ -34,6 +34,8 @@ const SYRE: Syredata[] = [
   { m: 'Pb', navn: 'Bly', ion: 'Pb+2', z: 2, k: 6e-9, Ea: 55, obs: 'Det skjer omtrent ingenting.', forkl: 'Bly dekkes av tungtløselig PbCl₂ eller PbSO₄ som stenger syra ute, og hydrogenutvikling på bly er svært treg.' },
 ];
 
+/** Mens et edlere metall legger seg på overflaten, er det det man ser, ikke de få boblene ved siden av. */
+const EDLE = ['Cu+2', 'Ag+', 'Hg+2', 'Pb+2', 'Sn+2'];
 const metallSyre: KineticReaction[] = SYRE.map((d) => rx({
   id: `metall-syre-${d.m}`, navn: `${d.navn} og syre`, type: ['redoks', 'gassutvikling'],
   stoich: d.z === 2 ? { ['s:' + d.m]: -1, 'aq:H+': -2, ['aq:' + d.ion]: 1, 'g:H2': 1 } : { ['s:' + d.m]: -2, 'aq:H+': -6, ['aq:' + d.ion]: 2, 'g:H2': 3 },
@@ -58,7 +60,7 @@ const metallSyre: KineticReaction[] = SYRE.map((d) => rx({
   observasjon: d.obs, forklaring: d.forkl, effekter: { lyd: 'fres' },
   // Under 0,1 µL/s ser man ingen bobler. Fortynnet syre gir bare noen få. Aluminium i sterk syre starter også slik, men tar seg opp.
   // I salpetersyre er det nitrogenoksider man ser, ikke det vesle hydrogenet ved siden av.
-  iakttas: (x, r) => (r < 4e-9 || (x.pH < 1.5 && !['Mg', 'Mn'].includes(d.m) && tot(x, 'aq:NO3-') > 0.5) ? null : ['Mg', 'Zn', 'Mn', 'Al'].includes(d.m) && r < Math.max(3e-8, 0.01 * d.k * x.area(d.m)) && !(d.m === 'Al' && syre(x) > 0.05) ? `Det stiger noen få, små bobler fra metallet.` : undefined),
+  iakttas: (x, r) => (r < 4e-9 || (r < 3e-10 * x.area(d.m) && EDLE.some((e) => tot(x, 'aq:' + e) > 1e-3)) || (x.pH < 1.5 && !['Mg', 'Mn'].includes(d.m) && tot(x, 'aq:NO3-') > 0.5) ? null : ['Mg', 'Zn', 'Mn', 'Al'].includes(d.m) && r < Math.max(3e-8, 0.01 * d.k * x.area(d.m)) && !(d.m === 'Al' && syre(x) > 0.05) ? `Det stiger noen få, små bobler fra metallet.` : undefined),
   fare: ['Mg', 'Al', 'Zn', 'Mn'].includes(d.m) ? 'Hydrogengass er svært brannfarlig. Hold åpen flamme unna.' : undefined,
 }));
 
@@ -162,7 +164,7 @@ const varmtVann: KineticReaction[] = [
     id: 'Al-base', navn: 'Aluminium og lut', type: ['redoks', 'gassutvikling'],
     stoich: { 's:Al': -2, 'aq:OH-': -2, H2O: -6, 'aq:Al(OH)4-': 2, 'g:H2': 3 }, krever: ['s:Al'],
     // 0,3 mg/cm² i minuttet i 1 M NaOH ved romtemperatur, som målt i korrosjonsforsøk (0,2–0,5).
-    rate: (x) => (x.pH > 11 ? 0.5 * 2.2e-7 * x.area('Al') * cOH(x) * x.arr(50) * roer(x) * (1 - oksidhinne(x, 'Al')) : 0),
+    rate: (x) => (x.pH > 8 ? 0.5 * 2.2e-7 * x.area('Al') * cOH(x) * x.arr(50) * roer(x) * (1 - oksidhinne(x, 'Al')) : 0),
     observasjon: 'Etter kort tid bobler det kraftig, løsningen blir varm, og aluminiumet løses opp.',
     forklaring: 'Aluminiumoksid er amfotert og løses av hydroksidioner. Det bare metallet reduserer deretter vann til hydrogen og går over i aluminationer. Det er slik avløpsåpnere med aluminiumspon virker.',
     effekter: { lyd: 'fres' }, fare: 'Varm lut spruter og er sterkt etsende. Hydrogengassen er brannfarlig.',

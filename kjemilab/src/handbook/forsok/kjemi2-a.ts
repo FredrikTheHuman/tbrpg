@@ -44,13 +44,14 @@ const KALKVANN: Forsok = {
   kjemikalier: [
     { hva: { sub: 'Ca(OH)2', g: 2, form: 'pulver' }, navn: 'Kalsiumhydroksid, Ca(OH)₂', mengde: '2,0 g' },
     { hva: { sub: 'H2O', mL: 250 }, navn: 'Destillert vann', mengde: '250 mL' },
-    { hva: { sub: 'HCl', M: 0.05, mL: 60 }, navn: 'Saltsyre, HCl, 0,0500 mol/L', mengde: '60 mL' },
-    { hva: { sub: 'fenolftalein', drops: 4 }, navn: 'Fenolftalein', mengde: '2 dråper per titrering' },
+    { hva: { sub: 'HCl', M: 0.05, mL: 70 }, navn: 'Saltsyre, HCl, 0,0500 mol/L', mengde: '70 mL' },
+    { hva: { sub: 'fenolftalein', drops: 4 }, navn: 'Fenolftaleinløsning, 0,5 % i etanol', mengde: '2 dråper per titrering' },
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Mettet kalkvann har pH 12,5 og er etsende for øynene. Skyll med mye vann ved søl.',
-      'Unngå å støve med kalsiumhydroksid. Pulveret irriterer luftveiene og øynene.',
+      'Bruk vernebriller. Kalsiumhydroksid gir alvorlig øyeskade og irriterer hud og luftveier. Unngå å støve. Får du pulver i øyet, skyller du lenge med vann og får hjelp av lege.',
+      'Mettet kalkvann har pH 12,5 og skader øynene. Skyll straks med mye vann ved søl.',
+      'Fenolftaleinløsningen er brannfarlig. Bruk en løsning under 1 %. Sterkere løsninger er merket som kreftfremkallende.',
     ],
     vernebriller: true,
     avfall: 'Løsningene kan helles i vasken. Resten av det faste stoffet kan kastes i restavfallet sammen med filteret.',
@@ -246,9 +247,9 @@ const KALKVANN: Forsok = {
     },
   ],
   resultat: [
-    'Forbruket blir 21,60 mL saltsyre i begge parallellene. Da er n(OH⁻) = n(H₃O⁺) = 0,0500 mol/L · 0,02160 L = 1,080 · 10⁻³ mol i de 25,00 mL vi titrerte. Det gir [OH⁻] = 1,080 · 10⁻³ mol / 0,02500 L = 0,0432 mol/L.',
-    'Det er to hydroksidioner for hvert kalsiumion, så løseligheten er s = 0,0432/2 = 0,0216 mol/L. I gram er det 0,0216 mol/L · 74,1 g/mol = 1,6 g/L. I 250 mL løste det seg altså bare 0,40 g av de 2,0 grammene.',
-    'Løselighetsproduktet blir Ksp = 4s³ = 4 · 0,0216³ = 4,0 · 10⁻⁵.',
+    'De to forbrukene er 21,50 og 21,55 mL saltsyre, i snitt 21,53 mL. Da er n(OH⁻) = n(H₃O⁺) = 0,0500 mol/L · 0,02153 L = 1,077 · 10⁻³ mol i de 25,00 mL vi titrerte. Det gir [OH⁻] = 1,077 · 10⁻³ mol / 0,02500 L = 0,0431 mol/L.',
+    'Det er to hydroksidioner for hvert kalsiumion, så løseligheten er s = 0,0431/2 = 0,0215 mol/L. I gram er det 0,0215 mol/L · 74,1 g/mol = 1,6 g/L. I 250 mL løste det seg altså bare 0,40 g av de 2,0 grammene.',
+    'Løselighetsproduktet blir Ksp = 4s³ = 4 · 0,0215³ = 4,0 · 10⁻⁵.',
     'Tabellverdien er omtrent 5 · 10⁻⁶, åtte ganger mindre. Det er ikke målingen som er feil, men regnemåten: Vi har satt inn konsentrasjoner der det egentlig skal stå aktiviteter. I en løsning med så mange ioner er aktiviteten til Ca²⁺ bare 45 % av konsentrasjonen, og for OH⁻ er den omtrent 82 %. Bare det gir en faktor på 0,45 · 0,82² = 0,30. I tillegg sitter omtrent en firedel av kalsiumet i ionet CaOH⁺, og det skulle ikke vært regnet med.',
   ],
   ligninger: ['Ca(OH)₂(s) ⇌ Ca²⁺(aq) + 2OH⁻(aq)', 'OH⁻(aq) + H₃O⁺(aq) → 2H₂O(l)'],
@@ -289,6 +290,7 @@ const JERNTIOCYANAT: Forsok = {
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
     { type: 'reagensror', navn: 'Reagensrør', antall: 6 },
     { type: 'pipette', navn: 'Målepipette, 10 mL, med pipettefyller' },
+    { type: 'pipette', navn: 'Helpipette, 1 mL, til tiocyanatet i standarden' },
     { type: 'begerglass', navn: 'Begerglass, 50 mL, til løsningene', antall: 4 },
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til tiocyanatløsningen' },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
@@ -305,7 +307,7 @@ const JERNTIOCYANAT: Forsok = {
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller og hansker. Salpetersyre på 0,50 mol/L er etsende og gir gule flekker på huden.',
+      'Bruk vernebriller og hansker. Salpetersyre på 0,50 mol/L kan skade øynene, irriterer huden og gir gule flekker.',
       'Bruk pipettefyller. Ingen av løsningene skal suges opp med munnen.',
       'Varm aldri tiocyanat sammen med sterk syre. Da kan det dannes giftige gasser.',
     ],
@@ -332,6 +334,7 @@ const JERNTIOCYANAT: Forsok = {
     { a: 'ta-fram', type: 'kyvette', id: 'blind', at: [0.715, 0.12], etikett: 'Blind' },
     { a: 'ta-fram', type: 'temperatursensor', id: 'termometer', at: [0.6, 0.25] },
     { a: 'ta-fram', type: 'pipette', id: 'pipette', storrelse: '10', at: [-0.12, 0.24] },
+    { a: 'ta-fram', type: 'pipette', id: 'litenpipette', storrelse: '1', at: [-0.12, 0.3] },
     { a: 'kamera', mot: ['syre', 'byrette', 'foto'], vinkel: [6, 14] },
   ],
   steg: [
@@ -406,7 +409,7 @@ const JERNTIOCYANAT: Forsok = {
     },
     {
       tekst: 'Lag standarden: Pipettér 9,00 mL jern(III)nitrat, 0,100 mol/L, og 1,00 mL kaliumtiocyanat, 0,200 mmol/L, i det sjette røret. Bland.',
-      tips: 'Pass på at du tar de riktige flaskene. Standarden er den eneste som skal ha den sterke jernløsningen.',
+      tips: 'Bruk pipetta på 1 mL til tiocyanatet. En feil i den ene milliliteren går rett inn i alle svarene. Pass på at du tar de riktige flaskene.',
       handlinger: [
         { a: 'kamera', mot: ['jernsterk', 'rorstativ'], vinkel: [0, 16] },
         { a: 'pipetter', fra: 'jernsterk', til: 'standard', mL: 9 },
@@ -502,7 +505,7 @@ const JERNTIOCYANAT: Forsok = {
   ],
   feilkilder: [
     'Fargen blekner langsomt, særlig i sterkt lys. Mål innen en halvtime.',
-    'Små volumer måles med pipette og byrette. En feil på 0,05 mL i rør 1 er 5 % av tiocyanatet.',
+    'Små volumer måles med pipette og byrette. En feil på 0,05 mL i rør 1 er 5 % av tiocyanatet. I standarden gir den samme feilen 5 % feil i alle Kc-verdiene.',
     'Tiocyanatet i standarden er ikke fullstendig bundet, og jernløsningen der har litt farge selv.',
     'Riper, fingermerker og luftbobler i kyvettene gir for høy absorbans.',
   ],
@@ -545,7 +548,7 @@ const ENDOTERM: Forsok = {
       'Ta på begerglasset bare et øyeblikk. Det er kaldt nok til at fuktig hud kan fryse fast.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
-    avfall: 'Blandingen inneholder barium og samles som tungmetallavfall. Den må ikke i vasken.',
+    avfall: 'Blandingen inneholder barium og samles som tungmetallavfall. Den må ikke i vasken. La først glasset stå åpent i avtrekk til det har romtemperatur og ikke lukter ammoniakk lenger. Løs så resten i vann, og hell den i beholderen. En kald blanding i en lukket beholder gir trykk når ammoniakken går av.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'glasskar', id: 'skal', at: [0.02, 0] },
@@ -562,7 +565,7 @@ const ENDOTERM: Forsok = {
   steg: [
     {
       tekst: 'Vei opp 16,0 g bariumhydroksid-oktahydrat på det ene urglasset.',
-      tips: 'Knus klumper i en morter på forhånd. Jo finere pulver, desto fortere kommer reaksjonen i gang.',
+      tips: 'Læreren deler ut finknust stoff. De to stoffene knuses hver for seg i avtrekk, med hansker, og morteren vaskes imellom. Jo finere pulver, desto fortere kommer reaksjonen i gang.',
       handlinger: [
         { a: 'kamera', mot: 'vekt', avstand: 0.6, vinkel: [6, 24] },
         { a: 'plasser', id: 'barium', i: 'vekt' },
@@ -674,8 +677,8 @@ const ENDOTERM: Forsok = {
   resultat: [
     'Temperaturen falt fra 20 °C til under −20 °C, og vannet under glasset frøs. Reaksjonen tok altså energi fra omgivelsene. Likevel gikk den av seg selv så snart pulverne ble rørt sammen.',
     'Vi hadde 16,0 g / 315,5 g/mol = 0,0507 mol bariumhydroksid-oktahydrat og 5,4 g / 53,5 g/mol = 0,101 mol ammoniumklorid. Det er forholdet 1 : 2, akkurat som i ligningen.',
-    'Reaksjonsentalpien er ΔH° = +132 kJ/mol. Reagerer alt, trengs det 0,0507 mol · 132 kJ/mol = 6,7 kJ. Det er nok til å kjøle ned 80 mL vann fra 20 °C til null.',
-    'For at ΔG = ΔH − TΔS skal være negativ ved 298 K, må ΔS være større enn 132 000 J/mol / 298 K = 443 J/(K · mol). Det er en stor entropiøkning, men her blir tre mol fast stoff til to mol gass, åtte mol væske og ett mol fast stoff.',
+    'Reaksjonsentalpien er ΔH° = +132 kJ/mol når all ammoniakken går av som gass. Da trengs det 0,0507 mol · 132 kJ/mol = 6,7 kJ. Det er en øvre grense. Det meste av ammoniakken løser seg i vannet som dannes, og det gir varme tilbake. Med NH₃(aq) er ΔH omtrent +64 kJ/mol, og reaksjonen tar opp rundt 3,2 kJ. Det er nok til å kjøle ned nesten 40 mL vann fra 20 °C til null.',
+    'For at ΔG = ΔH − TΔS skal være negativ ved 298 K når ammoniakken går av som gass, må ΔS være større enn 132 000 J/mol / 298 K = 443 J/(K · mol). Det er en stor entropiøkning, men her blir tre mol fast stoff til to mol gass, åtte mol væske og ett mol fast stoff.',
   ],
   ligninger: ['Ba(OH)₂ · 8H₂O(s) + 2NH₄Cl(s) → BaCl₂ · 2H₂O(s) + 2NH₃(g) + 8H₂O(l)'],
   sporsmal: [
@@ -718,26 +721,26 @@ const BUFFER: Forsok = {
   ],
   utstyr: [
     { type: 'begerglass', navn: 'Begerglass, 250 mL', antall: 4 },
-    { type: 'begerglass', navn: 'Begerglass, 50 mL, til saltsyre og natriumhydroksid', antall: 2 },
+    { type: 'begerglass', navn: 'Begerglass, 50 mL, til saltsyre, natriumhydroksid og den siste bufferen', antall: 3 },
     { type: 'malesylinder', navn: 'Målesylinder, 50 mL' },
     { type: 'malesylinder', navn: 'Målesylinder, 250 mL' },
     { type: 'pipette', navn: 'Målepipette, 10 mL, med pipettefyller' },
-    { type: 'phmeter', navn: 'pH-meter' },
+    { type: 'phmeter', navn: 'pH-meter, kalibrert i bufferløsninger med pH 4 og 7' },
     { type: 'phelektrode', navn: 'pH-elektrode' },
     { type: 'glasstav', navn: 'Glasstav' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 2 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
   kjemikalier: [
-    { hva: { sub: 'etansyre', M: 0.1, mL: 110 }, navn: 'Eddiksyre, CH₃COOH, 0,10 mol/L', mengde: '2 · 50 mL og 10 mL' },
-    { hva: { sub: 'CH3COONa', M: 0.1, mL: 110 }, navn: 'Natriumetanoat, CH₃COONa, 0,10 mol/L', mengde: '2 · 50 mL og 10 mL' },
+    { hva: { sub: 'etansyre', M: 0.1, mL: 120 }, navn: 'Eddiksyre, CH₃COOH, 0,10 mol/L', mengde: '2 · 50 mL og 20 mL' },
+    { hva: { sub: 'CH3COONa', M: 0.1, mL: 120 }, navn: 'Natriumetanoat, CH₃COONa, 0,10 mol/L', mengde: '2 · 50 mL og 20 mL' },
     { hva: { sub: 'HCl', M: 1, mL: 7 }, navn: 'Saltsyre, HCl, 1,0 mol/L', mengde: '7 mL' },
     { hva: { sub: 'NaOH', M: 1, mL: 1 }, navn: 'Natriumhydroksidløsning, NaOH, 1,0 mol/L', mengde: '1 mL' },
     { hva: { sub: 'H2O', mL: 280 }, navn: 'Destillert vann', mengde: '100 mL og 180 mL' },
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Saltsyre og natriumhydroksid på 1,0 mol/L er etsende. Skyll straks med mye vann ved søl.',
+      'Bruk vernebriller. Natriumhydroksid på 1,0 mol/L er etsende. Saltsyre på 1,0 mol/L irriterer øyne og hud. Skyll straks med mye vann ved søl.',
       'Glasskula nederst på pH-elektroden er tynn. Pass på at glasstaven ikke slår borti den.',
     ],
     vernebriller: true,
@@ -754,6 +757,7 @@ const BUFFER: Forsok = {
     { a: 'ta-fram', type: 'malesylinder', id: 'storsylinder', storrelse: '250', at: [0.24, -0.16] },
     { a: 'ta-fram', type: 'begerglass', id: 'saltsyre', storrelse: '50', at: [-0.37, 0.07], etikett: 'HCl 1,0 M', innhold: [{ sub: 'HCl', M: 1, mL: 20 }] },
     { a: 'ta-fram', type: 'begerglass', id: 'lut', storrelse: '50', at: [-0.46, 0.07], etikett: 'NaOH 1,0 M', innhold: [{ sub: 'NaOH', M: 1, mL: 20 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'liten', storrelse: '50', at: [0.36, 0.1], etikett: 'Ny buffer' },
     { a: 'ta-fram', type: 'phmeter', id: 'phmeter', at: [0.06, -0.16] },
     { a: 'ta-fram', type: 'phelektrode', id: 'elektrode', at: [0.24, 0.17] },
     { a: 'koble', fra: 'elektrode', til: 'phmeter', med: 'ledning' },
@@ -867,16 +871,17 @@ const BUFFER: Forsok = {
       forvent: [{ hva: 'Etter 6,0 mL er pH 2,05 ± 0,12', c: pH('buffer1', 1.93, 2.17) }],
     },
     {
-      tekst: 'Lag en ny, liten buffer av 10 mL eddiksyre og 10 mL natriumetanoatløsning i det siste begerglasset. Mål pH. Fortynn til 200 mL med destillert vann, og mål igjen.',
-      tips: 'Tenk gjennom hva du venter før du måler. En saltsyre som fortynnes ti ganger, endrer pH med 1.',
+      tekst: 'Lag en ny buffer av 20 mL eddiksyre og 20 mL natriumetanoatløsning i et begerglass på 50 mL. Mål pH. Skyll pipetta, og pipettér 20 mL av bufferen over i begerglasset merket Fortynnet. Tilsett 180 mL destillert vann, og mål igjen.',
+      tips: 'Den lille bufferen må stå i et smalt glass, ellers dekker den ikke elektroden. Tenk gjennom hva du venter før du måler. En saltsyre som fortynnes ti ganger, endrer pH med 1.',
       handlinger: [
-        { a: 'kamera', mot: ['syreflaske', 'sylinder', 'tynn'], vinkel: [0, 18] },
-        { a: 'hell', fra: 'syreflaske', til: 'sylinder', mL: 10 },
-        { a: 'hell', fra: 'sylinder', til: 'tynn' },
-        { a: 'hell', fra: 'saltflaske', til: 'sylinder', mL: 10 },
-        { a: 'hell', fra: 'sylinder', til: 'tynn' },
-        { a: 'kamera', mot: ['tynn', 'phmeter'], vinkel: [2, 20] },
-        ...maalPH('tynn', 'Ny buffer før fortynning'),
+        { a: 'kamera', mot: ['syreflaske', 'sylinder', 'liten'], vinkel: [0, 18] },
+        { a: 'hell', fra: 'syreflaske', til: 'sylinder', mL: 20 },
+        { a: 'hell', fra: 'sylinder', til: 'liten' },
+        { a: 'hell', fra: 'saltflaske', til: 'sylinder', mL: 20 },
+        { a: 'hell', fra: 'sylinder', til: 'liten' },
+        { a: 'kamera', mot: ['liten', 'tynn', 'phmeter'], vinkel: [2, 20] },
+        ...maalPH('liten', 'Ny buffer før fortynning'),
+        ...pipetterGanger('liten', 'tynn', 10, 2),
         { a: 'tilsett', til: 'storsylinder', hva: { sub: 'H2O', mL: 180 } },
         { a: 'hell', fra: 'storsylinder', til: 'tynn' },
         ...maalPH('tynn', 'Ny buffer, fortynnet ti ganger'),
@@ -914,12 +919,12 @@ const BUFFER: Forsok = {
 
 // ================================================================ E05
 
-/** Slipp ned lut til det er tilsatt V mL til de 20 mL fosforsyre, vent til meteret står stille, og noter pH. */
+/** Slipp ned lut til det er tilsatt V mL til de 50 mL i glasset, vent til meteret står stille, og noter pH. */
 const syrepunkt = (V: number, forrige: number): Action[] => {
   const d = V - forrige;
   return [
     { a: 'kran', id: 'byrette', apning: d > 0.5 ? 0.3 : 0.1 },
-    { a: 'vent', til: { t: 'volum', obj: 'syre', op: '>', mL: +(20 + V - 0.005).toFixed(3) }, fart: 2, maks: 60 },
+    { a: 'vent', til: { t: 'volum', obj: 'syre', op: '>', mL: +(50 + V - 0.005).toFixed(3) }, fart: 2, maks: 60 },
     { a: 'kran', id: 'byrette', apning: 0 },
     { a: 'vent', s: 5, fart: 3 },
     { a: 'les-av', id: 'phmeter', navn: `pH ved ${V.toFixed(1).replace('.', ',')} mL` },
@@ -949,17 +954,19 @@ const FOSFORSYRE: Forsok = {
     { type: 'trakt', navn: 'Liten trakt uten filterpapir' },
     { type: 'varmeplate', navn: 'Magnetrører' },
     { type: 'rorermagnet', navn: 'Rørermagnet' },
-    { type: 'phmeter', navn: 'pH-meter' },
+    { type: 'phmeter', navn: 'pH-meter, kalibrert i bufferløsninger med pH 4, 7 og 10' },
     { type: 'phelektrode', navn: 'pH-elektrode' },
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til fosforsyreprøven og luten', antall: 2 },
     { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL, til prøvene med indikator', antall: 2 },
     { type: 'begerglass', navn: 'Begerglass, 250 mL, til avfall' },
     { type: 'pipette', navn: 'Helpipette, 10 mL, med pipettefyller' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 2 },
+    { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
   kjemikalier: [
     { hva: { sub: 'H3PO4', M: 0.05, mL: 60 }, navn: 'Fosforsyre, H₃PO₄, 0,0500 mol/L', mengde: '3 · 20,00 mL' },
     { hva: { sub: 'NaOH', M: 0.1, mL: 120 }, navn: 'Natriumhydroksidløsning, NaOH, 0,100 mol/L', mengde: '35 mL til kurven og 30 mL til indikatorprøvene' },
+    { hva: { sub: 'H2O', mL: 30 }, navn: 'Destillert vann', mengde: '30 mL, og til å skylle elektroden' },
     { hva: { sub: 'metyloransje', drops: 2 }, navn: 'Metyloransje', mengde: '2 dråper' },
     { hva: { sub: 'tymolftalein', drops: 2 }, navn: 'Tymolftalein', mengde: '2 dråper' },
   ],
@@ -984,6 +991,7 @@ const FOSFORSYRE: Forsok = {
     { a: 'ta-fram', type: 'phmeter', id: 'phmeter', at: [0.52, -0.04] },
     { a: 'ta-fram', type: 'phelektrode', id: 'elektrode', at: [0.5, 0.16] },
     { a: 'koble', fra: 'elektrode', til: 'phmeter', med: 'ledning' },
+    { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [-0.7, -0.08] },
     { a: 'ta-fram', type: 'pipette', id: 'pipette', storrelse: '10', at: [-0.15, 0.24] },
     { a: 'kamera', mot: ['prove2', 'byrette', 'phmeter'], vinkel: [6, 14] },
   ],
@@ -1002,15 +1010,17 @@ const FOSFORSYRE: Forsok = {
       forvent: [FYLT_KRAV, { hva: 'Luten har pH 13', c: pH('byrette', 12.8, 13.2) }],
     },
     {
-      tekst: 'Pipettér 20,00 mL fosforsyre over i begerglasset merket H₃PO₄, og legg i rørermagneten.',
+      tekst: 'Pipettér 20,00 mL fosforsyre over i begerglasset merket H₃PO₄. Tilsett omtrent 30 mL destillert vann, og legg i rørermagneten.',
+      tips: 'Vannet er der for at elektroden skal nå minst 2 cm ned i løsningen og likevel gå klar av magneten. Det endrer ikke mengden fosforsyre, og derfor ikke ekvivalenspunktene.',
       handlinger: [
-        { a: 'kamera', mot: ['syreflaske', 'syre'], vinkel: [-4, 16] },
+        { a: 'kamera', mot: ['syreflaske', 'syre', 'vann'], vinkel: [-4, 16] },
         { a: 'pipetter', fra: 'syreflaske', til: 'syre', mL: 10 },
         { a: 'pipetter', fra: 'syreflaske', til: 'syre', mL: 10 },
+        { a: 'hell', fra: 'vann', til: 'syre', mL: 30 },
         { a: 'plasser', id: 'magnet', i: 'syre' },
       ],
       observer: 'Fosforsyra er klar og fargeløs.',
-      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 19 },
+      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 45 },
       forvent: [{ hva: 'Det er 1,00 mmol fosforsyre i glasset', c: mol('syre', 'aq:PO4-3', 9.9e-4, 1.01e-3) }],
     },
     {
@@ -1036,7 +1046,7 @@ const FOSFORSYRE: Forsok = {
       tips: 'Tilsatt volum er forskjellen fra startvolumet på byretta. Skriv begge tallene i tabellen.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], vinkel: [14, 14] }, ...syrepunkter(0, 9, 1)],
       observer: 'pH stiger langsomt, fra 1,8 til omtrent 3.',
-      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 28.5 },
+      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 58.5 },
       forvent: [{ hva: 'Ved 9,0 mL er pH fortsatt under 3,5', c: pH('syre', 2.9, 3.4) }],
     },
     {
@@ -1044,7 +1054,7 @@ const FOSFORSYRE: Forsok = {
       tips: 'Fire dråper er 0,2 mL. Det er her det første spranget kommer, og da trenger du tette målepunkter.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], avstand: 0.62, vinkel: [14, 16] }, ...syrepunkter(9, 10, 0.2)],
       observer: 'pH øker mer og mer for hver porsjon. Ved 10,0 mL passerer den omtrent 4,6.',
-      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 29.8 },
+      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 59.8 },
       forvent: [{ hva: 'I det første ekvivalenspunktet, ved 10,0 mL, er pH 4,6 ± 0,3', c: pH('syre', 4.3, 4.95) }],
     },
     {
@@ -1052,14 +1062,14 @@ const FOSFORSYRE: Forsok = {
       tips: 'Ved 15,0 mL er du midt mellom de to ekvivalenspunktene. Sett en ring rundt den pH-verdien.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], vinkel: [14, 14] }, ...syrepunkter(10, 11, 0.2), ...syrepunkter(11, 15, 1)],
       observer: 'Etter spranget flater kurven ut igjen. Ved 15,0 mL er pH like under 7.',
-      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 34.5 },
+      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 64.5 },
       forvent: [{ hva: 'Ved 15,0 mL er pH 6,93 ± 0,10', c: pH('syre', 6.83, 7.03) }],
     },
     {
       tekst: 'Fortsett med 1,0 mL om gangen til 19,0 mL, og med 0,2 mL om gangen til 20,0 mL.',
       handlinger: [{ a: 'kamera', mot: ['syre', 'phmeter'], vinkel: [14, 14] }, ...syrepunkter(15, 19, 1), ...syrepunkter(19, 20, 0.2)],
       observer: 'Det andre spranget begynner. Ved 20,0 mL er pH over 9.',
-      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 39.8 },
+      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 69.8 },
       forvent: [{ hva: 'I det andre ekvivalenspunktet, ved 20,0 mL, er pH 9,3 ± 0,3', c: pH('syre', 9.0, 9.65) }],
     },
     {
@@ -1072,7 +1082,7 @@ const FOSFORSYRE: Forsok = {
         ...lesByrette('Sluttvolum', 0.43),
       ],
       observer: 'pH stiger til over 11 og flater så ut mot 12. Det kommer ikke noe tredje sprang.',
-      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 54.5 },
+      ferdig: { t: 'volum', obj: 'syre', op: '>', mL: 84.5 },
       forvent: [
         { hva: 'Ved 35,0 mL er pH omtrent 12,1', c: pH('syre', 11.9, 12.3) },
         { hva: 'Det er tilsatt 3,50 mmol lut', c: mol('syre', 'aq:Na+', 3.48e-3, 3.53e-3) },

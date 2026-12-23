@@ -80,7 +80,7 @@ export function nyFarge(fra: string, A0: ArrayLike<number> | null, A1: ArrayLike
 export const stoffFarge = (s: Substance, fint: boolean): RGB => hexToLinear((fint && s.pulverfarge) || s.farge);
 
 const FAREGASS: [string, RegExp][] = [
-  ['NO2', /NO₂|N₂O₄|nitrogen(mon|di)?oksid/i], ['Cl2', /\bklor(gass)? er|giftig gass/i], ['SO2', /SO₂|svovel(di)?oksid/i], ['H2S', /H₂S|hydrogensulfid/i], ['Br2', /\bbrom /i], ['CO', /\bCO er|karbonmonoksid/i],
+  ['NO2', /NO₂|N₂O₄|nitrogen(mon|di)?oksid/i], ['Cl2', /\bklor(gass)? er|giftig gass/i], ['SO2', /SO₂|svovel(di)?oksid/i], ['H2S', /H₂S|hydrogensulfid/i], ['Br2', /\bbrom /i], ['CO', /\bCO er|karbonmonoksid/i], ['CHCl3', /kloroform/i],
 ];
 /** Hvilke giftige gasser en advarsel handler om, så den samme faren ikke meldes en gang per delreaksjon. */
 export const faregasser = (tekst: string): string[] => FAREGASS.filter(([, r]) => r.test(tekst)).map(([g]) => g);

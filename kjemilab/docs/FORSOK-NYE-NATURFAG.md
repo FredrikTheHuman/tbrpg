@@ -101,7 +101,7 @@ Ekte målinger viser samme mønster: En studentmåling ga 483 µL gass på 30 mi
 Toppen ligger et sted mellom 31 og 40 °C, litt avhengig av gjæren ([UBC-GJAR2](https://ojs.library.ubc.ca/index.php/expedition/article/view/188352)).
 
 **Regneeksempel.** 5,0 g sakkarose: n = 5,0/342,3 = 0,0146 mol. Det kan gi 4 · 0,0146 = 0,0584 mol CO₂, altså V = 0,0584 · 24,5 = **1,43 L**.
-Målt 31 mL CO₂ ved 40 °C: n = 0,031/24,5 = 1,27 mmol, som svarer til 1,27/4 = 0,316 mmol sakkarose = **0,11 g**. Etter 10 min er bare 2 % av sukkeret brukt (gassen som er løst i vannet, kommer i tillegg).
+Målt 31 mL CO₂ ved 40 °C: n = 0,031/24,5 = 1,27 mmol, som svarer til 1,27/4 = 0,316 mmol sakkarose = **0,11 g**. Gassen som er løst i vannet, kommer i tillegg: 53 mL med rundt 0,02 mol/L er 0,9 mmol. Til sammen er nesten 0,2 g, 4 % av sukkeret, brukt etter 10 min.
 
 **HMS.** Bruk vernebriller. Kalkvann er etsende og kan skade øynene. Sett aldri en tett propp på en kolbe med gjær: Trykket stiger, og kolben kan sprekke. Kontroller at slangen er åpen. Hold flammer unna. Du skal ikke smake på noe. **Avfall.** Alt kan skylles ned i vasken med mye vann.
 **Spørsmål.** Hvordan vet du at gassen er karbondioksid? → Kalkvannet blir blakt av kalsiumkarbonat. ;; Hvorfor trenger vi en kontroll uten gjær? → For å se hvor mye av volumet som er luft: Proppen skyver litt inn, og lufta i kolben utvider seg når den varmes. ;; Hvorfor stopper gjæringen ved 60 °C? → Enzymene mister formen, og gjæren dør. Den våkner ikke igjen om du kjøler den. ;; Hvorfor kommer det nesten ikke gass de første minuttene? → Karbondioksidet løser seg i vannet til det er mettet, og gjæren trenger tid på å våkne. ;; Hvor blir det av alkoholen når vi baker brød? → Den fordamper i ovnen.
@@ -126,8 +126,8 @@ Kalkvann ved 40 °C: turbiditet 0,09 /cm etter 3 min, 0,46 etter 5 min og 2,6 et
 **Nivå** naturfag · **Tema** Næringsstoffer · **Mål** KM13888, KM13854, KM13855 · **Tid** 50 min · **Vanskegrad** 2
 **Hensikt.** Følge hvordan amylase bryter ned stivelse, og undersøke hvilken temperatur og pH enzymet trives best ved.
 **Teori.**
-- Stivelse er lange kjeder av glukose. Kjedene er for store til å komme gjennom tarmveggen, så kroppen må klippe dem opp. Det begynner allerede i munnen: Spytt inneholder enzymet amylase, som klipper av to og to glukoseenheter. Bitene heter maltose.
-- Jod legger seg inne i de lange, snodde stivelseskjedene og gir en blåsvart farge. Når kjedene blir korte, forsvinner fargen. Slik kan vi se når stivelsen er brukt opp.
+- Stivelse er lange kjeder av glukose. Kjedene er for store til å komme gjennom tarmveggen, så kroppen må klippe dem opp. Det begynner allerede i munnen: Spytt inneholder enzymet amylase, som klipper på tilfeldige steder inne i kjedene. Bitene blir kortere og kortere, og til slutt er det mest igjen av maltose, som er to glukoseenheter.
+- Jod legger seg inne i de lange, snodde stivelseskjedene og gir en blåsvart farge. Halvlange biter gir rødbrun farge, og de korteste gir ingen. Slik kan vi se når stivelsen er brukt opp.
 - Et enzym er et protein med en nøyaktig form. Varme gjør at reaksjonen går fortere, men over 60–70 °C faller formen sammen, og enzymet blir ødelagt for godt. Kulde ødelegger ikke enzymet, den gjør det bare langsomt.
 - pH virker også inn. Amylase i spytt arbeider best rundt pH 7. I magesekken er det altfor surt.
 
@@ -198,7 +198,7 @@ Et britisk oppgavesett bruker 50 s som tid ved pH 6 med sterkere enzym ([SME-AMY
 **Teori.**
 - Planter lager sukker av karbondioksid og vann. Energien får de fra lyset, og oksygen blir til overs. Det kalles fotosyntese.
 - Planter ånder også, hele døgnet. I celleåndingen brukes sukker og oksygen, og det dannes karbondioksid. I sterkt lys går fotosyntesen mye raskere enn celleåndingen. I mørket er det bare celleånding.
-- Karbondioksid gjør vann svakt surt. Tar planten det opp, stiger pH. Bromtymolblått (BTB) viser det med farger: gul under pH 6, grønn rundt 7 og blå over 7,6.
+- Karbondioksid gjør vann svakt surt. Tar planten det opp, stiger pH. Bromtymolblått (BTB) viser det med farger: gul under pH 6, grønn rundt 7 og helt blå over 7,6. Mellom dem glir fargene over i hverandre.
 
 **Utstyr.** `reagensror` ×4 med tett propp; `reagensrorstativ`; `erlenmeyerkolbe` 250; `malesylinder` 100; `drapeteller`; `vekt`; `pinsett`; `phmeter`; `phelektrode`; `stoppeklokke`; `plantelampe`; `foliehylse` ×2; `malesylinder` 25
 **Kjemikalier.**
@@ -275,7 +275,7 @@ Planten lager like mye oksygen: 17 µmol · 24,5 mL/mmol = **0,4 mL O₂**. Det 
 4. Skyll og tørk elektrodene. Prøv destillert vann. → Mørkt, 0,02 mA.
 5. Prøv saltløsningene. Hold bryteren sluttet i bare 5 sekunder. → 0,10 mol/L: mørk pære, men **110 mA**. 1,0 mol/L: Pæra **lyser**, 220 mA. Det bobler ved elektrodene og lukter svakt av klor.
 6. Prøv sukkerløsningen. → Mørkt, 0,02 mA, akkurat som rent vann.
-7. Prøv saltsyre og etansyre med samme konsentrasjon. → Saltsyra får pæra til å **lyse svakt** (190 mA). Med etansyra er den mørk (7 mA).
+7. Prøv saltsyre og etansyre med samme konsentrasjon. → Saltsyra får pæra til å **lyse svakt** (196 mA). Med etansyra er den mørk (7 mA).
 8. Mål alle løsningene med ledningsevnemåleren og sett dem i rekkefølge. → Måleren skiller også mellom løsningene som ikke tenner pæra.
 
 **Endret.** Metallene er strimler av kobber, sink og jern, med en klemme i hver ende, så strømmen må gå gjennom hele metallet. Løsningen på 1,0 mol/L lages av det destillerte vannet som nettopp ble prøvd. Da ser eleven at salt og vann ikke leder hver for seg, men sammen. Løsningen er 3,5 g i 60 mL vann.
@@ -292,10 +292,10 @@ Punkt 8 måler med skylling mellom hver prøve, fra dårligst til best leder, s�
 | destillert vann | 0 | 0,02 mA | 0,0008 mS/cm | – |
 | springvann | 0 | 1,4 mA | 0,08 mS/cm | – |
 | sakkarose, 10 g i 60 mL (0,44 mol/L) | 0 | 0,02 mA | 0,0007 mS/cm | – |
-| etansyre 0,10 mol/L | 0 | 7 mA | 0,47 mS/cm | 0,52 (beregnet) |
+| etansyre 0,10 mol/L | 0 | 7,5 mA | 0,48 mS/cm | 0,52 (beregnet) |
 | NaCl 0,10 mol/L | 0 | 109 mA | 9,4 mS/cm | 10,7 ([LENNTECH](https://www.lenntech.com/data-sheets/filmtec-conductivity-solutions-l.pdf)) |
-| HCl 0,10 mol/L | 0,27 | 190 mA | 35 mS/cm | 39,2 ([LENNTECH]) |
-| NaCl 1,0 mol/L | 0,57 | 218 mA | 72 mS/cm | – |
+| HCl 0,10 mol/L | 0,27 | 196 mA | 35,5 mS/cm | 39,2 ([LENNTECH]) |
+| NaCl 1,0 mol/L | 0,57 | 218 mA | 71 mS/cm | – |
 
 Ledningsevnen er rundt 10 % lavere ved 20 °C enn ved 25 °C, så motoren stemmer med tabellen. Mønsteret er det samme som i en demonstrasjon fra University of Oregon: Fast salt og fast sukker gir ikke lys, saltløsning gir sterkt lys, sukkerløsning ikke lys og 1 mol/L eddiksyre svakt lys ([OREGON-LED](https://cider.uoregon.edu/node/379), større pære og høyere spenning enn her).
 
@@ -305,7 +305,7 @@ Klorgass på 5 s: 0,22 A · 5 s = 1,1 C. n = 1,1/(2 · 96 485) = 5,7 µmol, elle
 **HMS.** Bruk vernebriller. Bruk aldri mer enn 12 V, og aldri strøm fra stikkontakten. Hold bryteren sluttet i bare noen sekunder: I kloridløsninger dannes det litt giftig klorgass ved den positive elektroden. Sørg for god lufting eller avtrekk. Saltsyre på 0,10 mol/L er lite farlig, men skyll søl med vann. **Avfall.** Vasken.
 **Spørsmål.** Hvorfor leder ikke fast salt når saltvann gjør det? → Ionene sitter fast i gitteret og kan ikke flytte seg før saltet løses eller smelter. ;; Hvilke partikler fører strømmen i metallet, og hvilke i saltvannet? → Elektroner i metallet, ioner i saltvannet. ;; Pæra er mørk i 0,1 mol/L saltvann. Betyr det at løsningen ikke leder? → Nei, det går 110 mA, men det er for lite til at tråden gløder. ;; Hvorfor er det farlig å bruke elektriske apparater i badekaret når rent vann nesten ikke leder? → Badevann inneholder oppløste ioner, og kroppen inneholder saltvann. ;; Hvorfor skyller vi elektrodene mellom hver prøve? → Rester av salt gjør at neste løsning leder bedre enn den skal.
 **Feilkilder.** Dårlig skylte elektroder. Ulik dybde og avstand mellom elektrodene. Bobler på elektrodene bremser strømmen etter hvert. Pæra trenger ca. 0,15 A før den gløder synlig.
-**Sjekk.** Fast NaCl: < 0,1 mA og mørk pære · destillert vann og sukkerløsning: < 0,1 mA · NaCl 1,0 mol/L: 180–260 mA, lysstyrke > 0,3 · NaCl 0,10 mol/L: 80–140 mA, lysstyrke 0 · HCl 0,10 mol/L: 150–230 mA, lysstyrke 0,1–0,5 · etansyre 0,10 mol/L: 3–15 mA · ledningsevne ved 20 °C: NaCl 0,10 mol/L 9,5 ± 0,5, HCl 0,10 mol/L 35 ± 2, etansyre 0,10 mol/L 0,47 ± 0,05, springvann 0,05–0,2 mS/cm · forholdet HCl : etansyre 65–85
+**Sjekk.** Fast NaCl: < 0,1 mA og mørk pære · destillert vann og sukkerløsning: < 0,1 mA · NaCl 1,0 mol/L: 180–260 mA, lysstyrke > 0,3 · NaCl 0,10 mol/L: 80–140 mA, lysstyrke 0 · HCl 0,10 mol/L: 150–230 mA, lysstyrke 0,1–0,5 · etansyre 0,10 mol/L: 3–15 mA · ledningsevne ved 20 °C: NaCl 0,10 mol/L 9,5 ± 0,5, HCl 0,10 mol/L 35 ± 2, etansyre 0,10 mol/L 0,48 ± 0,05, springvann 0,05–0,2 mS/cm · forholdet HCl : etansyre 65–85
 **Kilde.** [RSC-LEDER] [OREGON-LED] [LECTIO-ION] [LENNTECH]
 
 **Motorbehov.**
@@ -368,7 +368,7 @@ Kalkvann, 5 mL med 0,02 mol/L, felles helt av 0,10 mmol CO₂, altså bare **2,5
 **Motorbehov.**
 *Virker i dag.* Alt er kjørt i labverdenen med reagensrør i `klemme`, brenner i sporet `under`, propp og slange til kalkvann.
 - Skriptet bruker vinkel 95 grader, altså åpningen så vidt ned. **Endret** fra 100 grader, for motoren varmer ikke rør som peker mer nedover. Meldt til motoren.
-- I skriptet: Kalkvannet er hvitt etter 21 s, boblingen stopper etter 2 min 11 s, og innholdet veier 1,26 g. Kobberkarbonat: hvitt kalkvann etter 1 min, alt svart etter 6 min 51 s, innholdet veier 0,73 g.
+- I skriptet: Kalkvannet er hvitt etter 30 s, boblingen stopper etter 2 min 21 s, og innholdet veier 1,27 g. Kobberkarbonat: hvitt kalkvann etter 47 s, alt svart etter 1 min 47 s, innholdet veier 0,72 g.
 - NaHCO₃ 2,00 g, `gass` 1 og `luft` 1: 0,27 g igjen etter 90 s, alt spaltet etter 120 s, 1,262 g Na₂CO₃. Innholdet veide 1,29 g etter 5 min avkjøling (med gass og litt fukt). Med standardinnstillingen (`gass` 0,8, `luft` 0,6) tar det 3 min.
 - Cu₂(OH)₂CO₃ 1,00 g i full flamme: 48 % spaltet etter 2,5 min, 88 % etter 5 min og 94 % etter 6 min. Kalkvannet blir blakt etter ca. 1 min.
 - Tilbakeslag virker: Med 10 mL kalkvann, 4 min oppvarming og slangen nede ble 5 mL sugd inn i røret, med faremelding. Med 5 mL kalkvann suges bare 0,5 mL inn, fordi `sugTilbake` stopper når det er mindre enn 5 mL igjen i glasset.

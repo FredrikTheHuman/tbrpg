@@ -469,7 +469,7 @@ hva kan jeg blande
 hva gjør jeg nå
 bgeret
 sdlkfj 50 ml
-50 mL blåbærsaft
+50 mL solbærsyltetøy
 50 ml xylofon
 hell xylofon i begeret
 sett xylofon på trefoten

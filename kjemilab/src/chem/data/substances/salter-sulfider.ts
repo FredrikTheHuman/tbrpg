@@ -13,7 +13,7 @@ export const SULFIDER: Substance[] = [
   {
     id: 'Na2S_9H2O', formula: 'Na2S·9H2O', navn: 'natriumsulfid-nonahydrat', cas: '1313-84-4', fase: 's', klasse: ['salt', 'base'],
     trivial: ['natriumsulfid'], synonymer: ['sodium sulfide nonahydrate', 'natriumsulfid-9-vann'], tetthet: 1.43, smp: 50, Hf: -3079.4,
-    aq: { stoich: { 'Na+': 2, 'S-2': 1 }, h2o: 9, s: [[0, 51.4], [10, 69.7], [20, 93.3], [30, 130], [40, 215]] }, farge: '#f6f0dc', former: ['krystaller'],
+    aq: { stoich: { 'Na+': 2, 'S-2': 1 }, smeltT: 50, h2o: 9, s: [[0, 51.4], [10, 69.7], [20, 93.3], [30, 130], [40, 215]] }, farge: '#f6f0dc', former: ['krystaller'],
     losning: { vanlige: [0.05, 0.1] }, flammefarge: { hex: '#ffb020', navn: 'gul' },
     ghs: ['GHS05', 'GHS06', 'GHS09'], H: ['H290', 'H301', 'H311', 'H314', 'H400'], signal: 'Fare',
     beskrivelse: 'Fargeløse til gulaktige krystaller. Løsningen feller tungmetaller som fargede sulfider. Gir giftig hydrogensulfid med syre, så den må brukes i avtrekk.', paaHylla: true,

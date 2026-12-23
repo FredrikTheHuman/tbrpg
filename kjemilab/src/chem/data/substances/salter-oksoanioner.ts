@@ -145,7 +145,7 @@ export const OKSOANIONSALTER: Substance[] = [
   },
   {
     id: 'Ca(ClO)2', formula: 'Ca(ClO)2', navn: 'kalsiumhypokloritt', cas: '7778-54-3', fase: 's', klasse: ['salt'],
-    trivial: ['klorkalk', 'blekepulver', 'bassengklor'], synonymer: ['calcium hypochlorite', 'bleaching powder'], tetthet: 2.35,
+    trivial: [], synonymer: ['calcium hypochlorite'], tetthet: 2.35,
     aq: { stoich: { 'Ca+2': 1, 'ClO-': 2 }, dH: -10, s: [[25, 21]], feller: false }, farge: '#fdfdfd', former: ['pulver', 'granulat'],
     flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS09'], H: ['H272', 'H302', 'H314', 'H400'], signal: 'Fare',
     beskrivelse: 'Hvitt pulver med klorlukt som brukes til å desinfisere svømmebasseng. Kan ta fyr sammen med organiske stoffer og gir klorgass med syre.', paaHylla: true,

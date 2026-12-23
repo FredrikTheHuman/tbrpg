@@ -117,7 +117,7 @@ Med 100 mL sylinder er Δm bare 0,23 g, og usikkerheten fra veiingen blir 4 %. D
 6. La glasset avkjøles, og filtrer. Skyll de siste restene over med vann fra sprøyteflaska. → Filtratet er klart, og et hvitt bunnfall ligger i papiret.
 7. Vask bunnfallet med 3 × 10 mL varmt vann. Samle litt av det siste vaskevannet, og tilsett to dråper sølvnitrat. → Klart vaskevann. Blir det hvitt av AgCl, må du vaske mer.
 8. Legg papiret med bunnfallet på urglasset, og tørk i varmeskap ved 105 °C til neste time. → Tørt, hvitt pulver.
-9. Avkjøl og vei. Tørk i 15 minutter til, og vei igjen til massen er konstant. → F.eks. 20,12 g, altså **1,16 g** bariumsulfat.
+9. Avkjøl og vei papir, bunnfall og urglass sammen. Tørk i 15 minutter til, og vei igjen til massen er konstant. → F.eks. 20,12 g, altså **1,16 g** bariumsulfat.
 
 **Ligninger.** `Ba²⁺(aq) + SO₄²⁻(aq) → BaSO₄(s)` ; `Ag⁺(aq) + Cl⁻(aq) → AgCl(s)`
 
@@ -138,13 +138,13 @@ Usikkerhet: to veiinger på ±0,01 g gir ±0,014 g, altså ±1,2 %. Med en vekt 
 **Sjekk.** 50 mL 0,100 M Na₂SO₄ + 22 mL 0,25 M BaCl₂ gir m(s:BaSO₄) = 1,167 g ± 1 % · etter 4 mL er det 0,233 g og etter 12 mL 0,700 g (± 2 %) · hvitt bunnfall: metning < 0,05 · temperatur 80–90 °C under fellingen · etter 10 min uten røring er væsken over bunnfallet klar · filtratet er klart, med under 1 mg BaSO₄ · kloriden i papiret synker minst ti ganger per vask, og er under 1·10⁻³ mol/L etter tre · testrør med 0,5 mM Cl⁻ og to dråper AgNO₃ blir synlig blakt · tørr masse 1,17 ± 0,01 g på vekta, og den endres mindre enn 0,01 g på 15 min.
 
 **Motorbehov.**
-- *Slik ble skriptet:* Begerglasset skylles med 2 × 10 mL varmt vann, og de siste 10 mL går rett i papiret og samles for seg til kloridprøven. Bunnfallet skrapes over på et veid urglass og tørkes i tørkeskap på 105 °C i 45 min og så 15 min til. Urglasset kjøles i eksikkator før hver veiing. Analysevekta viser 18,000 → 19,167 → 19,167 g, altså **1,167 g** og 0,1000 mol/L.
+- *Slik ble skriptet:* Begerglasset skylles med 2 × 10 mL varmt vann, og de siste 10 mL går rett i papiret og samles for seg til kloridprøven. Filterpapiret veies tørt på et urglass før det legges i trakta. Det løftes over på urglasset med bunnfallet i og tørkes i tørkeskap på 105 °C i 45 min og så 15 min til. Urglasset kjøles i eksikkator før hver veiing. Analysevekta viser 19,081 → 20,247 → 20,247 g, altså **1,166 g** og 0,0999 mol/L.
 - **Endret.** Den første utgaven skylte med 10 mL etanol og tørket på plate, fordi tørkeskapet manglet. Etanol skal ikke inn i et varmt tørkeskap, for dampen kan antennes. Forsøket tar derfor 180 min.
 - *Virker i dag:* fellingen. `node tools/kjemi/lek.ts --kort --tid 5 "50 mL 0,1 M natriumsulfat" "50 mL vann" "1 mL 2 M saltsyre" varm:85 "22 mL 0,25 M bariumklorid" vent:60` gir **1,17 g BaSO₄**, pH 1,91 og hvit, uklar væske.
 - *Virker i dag:* hele gangen i labverdenen. Bunnfallet synker på 10 min, `filtrer` tar ca. 3 min, og 1,17 g ligger i trakten med under 0,1 mg i filtratet. Tre vaskinger senker Cl⁻ fra 0,12 til 0,0002 mol/L (klorid i vannet som blir igjen i papiret).
 - *Virker i dag:* tørking og veiing på to måter (prøvd med 25 mL prøve, 0,583 g). Trakt med papir rett på `vekt`: 48,00 g før og 48,59 g etter lufttørking. Eller `hell` fra trakt til `urglass`, `varmeplate` på 110 °C i 30 min: 18,00 → 18,58 g.
 - *Rettet:* M1 (saltsyre av ingenting når de siste mikroliterne tørker), analysevekt, tørkeskap og eksikkator.
-- *Mangler:* løst filterpapir som kan veies og legges på urglass.
+- *Rettet:* løst filterpapir som kan veies og legges på urglass (`src/lab/filterpapir.ts`). Skraper man bunnfallet av papiret i stedet, blir litt sittende igjen.
 - *Ønske:* bunnfall som er felt kaldt og raskt, bør gå delvis gjennom papiret. I dag holder papiret igjen alt, også når bunnfallet ikke er modnet.
 - *Til skriptet:* `vent` stopper etter 60 min hvis ikke `maks` er satt høyere.
 
