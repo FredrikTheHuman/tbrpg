@@ -46,3 +46,13 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 33. Panelet «I løsningen» viser etanol øverst (fra indikatoren), og løst nitrogen og oksygen. Vis først ionene og stoffene som betyr noe for reaksjonen. Løsemiddelspor og luftgasser hører hjemme under «Vis alle».
 34. Teksten «Fenolftalein (fargeløs lakton) avgir protoner til basen» er for teknisk for ungdomsskolen. Den bør hete «Fenolftalein» i meldinger og nøytralisasjonen av H₃O⁺ og OH⁻ bør stå først.
 35. Forslagene i skrivefeltet: «15 mL 0,1 M s» foreslår svovelblomme, sot og stekeolje. Når teksten har volum og konsentrasjon, skal bare stoffer som finnes som løsning foreslås, og de vanligste først (saltsyre, svovelsyre, salpetersyre, sølvnitrat …).
+
+## Meldt av elektrokjemi og labverden
+36. Dugg: tegn `state.dugg` (0–1) som matt, prikkete film på innsiden av glasset. Den kommer etter hydrogenprøven og når et glass holdes over en flamme.
+37. Nylon: tråden må tegnes fra grenseflaten i glasset opp til pinsetten mens den trekkes (`act.data.trad`, cm) og henge i pinsetten etterpå (`state.trad`).
+38. Filterpapir: farg papiret i trakt og Büchnertrakt etter `state.filterrest` (`farge`, `dekning`). Brunstein skal være brunsvart.
+39. Lite reagensrør i kolbe (sporet `ror`): skal stå på skrå under proppen, og ligge når `state.veltet` er satt. Kolben bør tippes litt mens handlingen `tipp` går.
+40. Reagensrør opp ned over et annet reagensrør (`invertert` i sporet `munn`): munningene skal møtes uten at glassene går i hverandre.
+41. Kolbe i klemme nede i et vannbad: sjekk at badets væske tegnes rundt kolben, og at væskeflaten i badet ikke vises inne i kolben.
+42. Smeltet salt med elektroder: bobler og brun bromdamp ved anoden, blank metallsmelte på bunnen av digelen.
+43. UI: handlingen `tipp` og forslagene «Hold begerglasset opp ned over flammen» og «Trekk opp en tråd» kommer fra `mulige()`. Sjekk at de vises i menyen.

@@ -7,18 +7,19 @@ Kildenøklene i hakeparentes står nederst i dette dokumentet. Teksten er skreve
 - **«Motor:»** er tall jeg har målt i simulatoren 23. desember 2026. **«Anslag»** er tall uten kilde. De skal ikke brukes som testkrav.
 - Kompetansemålene er kontrollert mot Udirs eget register for KJE01-02 [UDIR]. Mål merket (K1) hører til Kjemi 1 og er tatt med som repetisjon.
 - Motorprøvene er kjørt i `World` ved 20 °C med tidssteg på 1 s.
+- E21–E25, E28 og E29 ligger i `src/handbook/forsok/kjemi2-c.ts`, og elevens utregning prøves i `tests/handbok-kjemi2-c.test.ts`. Der forsøket avviker fra det første utkastet, står grunnen under **Endret.**
 
 | Nr. | id | Forsøk | Status |
 |---|---|---|---|
-| E21 | `oksygen-i-vann-winkler` | Oksygen i vann | virker; oppløsningen av brunsteinen går for sakte |
-| E22 | `hydrogenperoksid-permanganat` | Hydrogenperoksid fra apoteket | klart |
-| E23 | `konsentrasjonscelle-nernst` | Konsentrasjonscelle | klart med fast ionestyrke |
-| E24 | `brenselcelle` | Brenselcelle | klart med platina, ikke med karbon |
-| E25 | `blyakkumulator` | Blyakkumulator | klart |
+| E21 | `oksygen-i-vann-winkler` | Oksygen i vann | skrevet; oppløsningen av brunsteinen går fortsatt for sakte |
+| E22 | `hydrogenperoksid-permanganat` | Hydrogenperoksid fra apoteket | skrevet |
+| E23 | `konsentrasjonscelle-nernst` | Konsentrasjonscelle | skrevet, med fast ionestyrke |
+| E24 | `brenselcelle` | Brenselcelle | skrevet med platina; karbon virker ikke ennå |
+| E25 | `blyakkumulator` | Blyakkumulator | skrevet |
 | E26 | `omkrystallisering-smeltepunkt` | Omkrystallisering av benzosyre | rensingen er klar; smeltepunktapparat mangler |
 | E27 | `tynnsjiktkromatografi` | Smertestillende tabletter | delvis; ibuprofen og valg av løpemiddel mangler |
-| E28 | `fartslov-krystallfiolett` | Fartslov | klart ved romtemperatur; feil ved andre temperaturer |
-| E29 | `indikator-pka` | pKa for bromtymolblått | klart |
+| E28 | `fartslov-krystallfiolett` | Fartslov | skrevet for romtemperatur; andre temperaturer kan komme nå som `cOH` følger temperaturen |
+| E29 | `indikator-pka` | pKa for bromtymolblått | skrevet |
 | E30 | `anodisering-aluminium` | Anodisering | oksidlaget er klart; farging og tetting mangler |
 
 **Overlapp med forsøk som finnes.** E18 har alt omkrystallisering av acetylsalisylsyre og en liten TLC-kontroll. Derfor bruker E26 benzosyre, og E27 handler om å
@@ -27,40 +28,41 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 ---
 
 ### E21 · `oksygen-i-vann-winkler` · Oksygen i vann: Winklers metode
-**Nivå** kjemi2 · **Tema** Redoks og analyse · **Mål** KM6214, KM6212, KM6221, KM6233 (K1), KM6236 (K1) · **Tid** 60 min · **Vanskegrad** 3
+**Nivå** kjemi2 · **Tema** Redoks · **Mål** KM6214, KM6212, KM6221, KM6233 (K1), KM6236 (K1) · **Tid** 60 min · **Vanskegrad** 3
 **Hensikt.** Bestemme hvor mye oksygen som er løst i luftet og i kokt vann, ved å titrere jod med tiosulfat.
 **Teori.** Oksygen kan ikke titreres direkte. I basisk løsning oksiderer det hvitt mangan(II)hydroksid til brun brunstein, og oksygenet er da «festet» i et fast stoff. Når løsningen gjøres sur, oksiderer brunsteinen jodid til jod. Jodet titreres med tiosulfat. Hvert O₂-molekyl tar opp fire elektroner, så 1 mol O₂ svarer til 4 mol tiosulfat. Løseligheten av oksygen avtar når temperaturen stiger. I ferskvann ved 1 atm er metningen 14,62 mg/L ved 0 °C, 11,29 ved 10 °C, 9,09 ved 20 °C og 8,26 ved 25 °C [USGS].
 **Utstyr.** `reagensflaske` 100 ×2 (med kork); `erlenmeyerkolbe` 250 ×3; `gummipropp`; `varmeplate`; `glasskar`; `malesylinder` 100; `pipette` 1 ×3, 5; `byrette`; `stativ`; `temperatursensor`; `drapeteller`
 **Kjemikalier.**
 - `H2O` romtemperert og luftet, 140 mL; og 200 mL som kokes
 - `MnSO4_H2O` 2,0 M, 1,0 mL per flaske
-- `NaOH` 8,0 M, 1,0 mL per flaske
-- `KI` 4,0 M, 1,0 mL per flaske (i skolelaben er lut og jodid oftest blandet på forhånd)
+- alkalisk jodid: `NaOH` 8 M og `KI` 3 M i samme flaske, 1,0 mL per flaske
 - `H2SO4` 5,0 M, 3,0 mL per flaske
 - `Na2S2O3_5H2O` 0,0100 M, i byrette
 - `stivelseslosning` 1 %, 1 mL per titrering
 **Framgangsmåte → observasjon.**
-1. Kok 200 mL vann i 3 min, sett i propp og kjøl kolben i kaldt vann til ca. 20 °C. Mål temperaturen i begge prøvene. → Små bobler lenge før vannet koker: gassen drives ut.
+1. Kok 165 mL vann i 2 min. Sett straks i en propp med åpent rør, og lukk røret når det slutter å dampe. Kjøl kolben i isvann til ca. 20 °C. Mål temperaturen. → Små bobler lenge før vannet koker: gassen drives ut.
 2. Fyll ei flaske helt opp med luftet vann (140 mL) og den andre med det kokte. Hell langs glassveggen, uten plasking.
-3. Tilsett med pipette, med spissen under overflaten: 1,0 mL mangansulfat, 1,0 mL lut og 1,0 mL jodid. Sett i korken uten luftboble. → Hvitt bunnfall. I det luftede vannet blir det gulbrunt med en gang, i det kokte nesten hvitt.
+3. Tilsett med pipette, med spissen under overflaten: 1,0 mL mangansulfat og 1,0 mL alkalisk jodid. Sett i korken med en gang. → Hvitt bunnfall. I det luftede vannet blir det gulbrunt med en gang, i det kokte nesten hvitt.
 4. Vend flaska i 20 s, og la bunnfallet synke i 2 min. → Brunt bunnfall under klar væske.
 5. Tilsett 3,0 mL svovelsyre, sett i korken og vend til alt er løst. → Bunnfallet forsvinner, og løsningen blir gulbrun av jod. Nå er resultatet ikke lenger følsomt for luft de første minuttene.
 6. Mål ut 100 mL i en erlenmeyerkolbe. Titrer til løsningen er lysegul, tilsett 1 mL stivelse, og titrer dråpevis til den blå fargen forsvinner. → Mørkeblå, så brått fargeløs.
 7. Gjør det samme med den kokte prøven. → Svakt gul løsning og svært lite forbruk.
 **Ligninger.** `Mn²⁺(aq) + 2OH⁻(aq) → Mn(OH)₂(s)` ; `2Mn(OH)₂(s) + O₂(aq) → 2MnO₂(s) + 2H₂O(l)` ; `MnO₂(s) + 2I⁻(aq) + 4H⁺(aq) → Mn²⁺(aq) + I₂(aq) + 2H₂O(l)` ; `I₂(aq) + 2S₂O₃²⁻(aq) → 2I⁻(aq) + S₄O₆²⁻(aq)`
-**Regneeksempel.** Forbruk 11,00 mL. n(S₂O₃²⁻) = 0,01100 L · 0,0100 M = 0,1100 mmol, og n(O₂) = 0,1100/4 = 0,0275 mmol i 100 mL. Det gir 0,275 mmol/L · 32,00 g/mol = 8,80 mg/L. Reagensene har fortynnet prøven fra 140 til 146 mL: 8,80 · 146/140 = **9,18 mg/L**. Metningen ved 20 °C er 9,09 mg/L [USGS], altså **101 % metning**. Kokt vann: 1,90 mL → 0,00475 mmol → 1,52 · 146/140 = **1,59 mg/L**.
+**Regneeksempel.** Forbruk 11,35 mL. n(S₂O₃²⁻) = 0,01135 L · 0,0100 M = 0,1135 mmol, og n(O₂) = 0,1135/4 = 0,0284 mmol i 100 mL. Det gir 0,284 mmol/L · 32,00 g/mol = 9,08 mg/L. Reagensene har fortynnet prøven fra 140 til 145 mL: 9,08 · 145/140 = **9,4 mg/L**. Metningen ved 20 °C er 9,09 mg/L [USGS], altså **103 % metning**. Kokt vann: 0,85 mL → 0,00213 mmol → 0,68 · 145/140 = **0,7 mg/L**.
 **HMS.** Vernebriller og hansker. 8 M natronlut og 5 M svovelsyre er sterkt etsende, og blandingen blir varm. Åpne flaska forsiktig. Mangansalter er helse- og miljøskadelige. **Avfall.** Manganholdig løsning samles som tungmetallavfall. Jodrester avfarges med tiosulfat.
 **Spørsmål.** Hvorfor må flaska være helt full? → Ei luftboble har mye mer oksygen enn vannet. 1 mL luft inneholder ca. 0,28 mg O₂, like mye som 31 mL mettet vann. ;; Hvorfor svarer 1 mol O₂ til 4 mol tiosulfat? → O₂ tar opp 4 elektroner, og hvert tiosulfation gir fra seg ett. ;; Hvorfor tilsettes stivelsen først mot slutten? → Mye jod binder seg så sterkt til stivelsen at omslaget blir tregt. ;; Hvorfor lever ørret dårligere i varmt vann? → Vannet løser mindre oksygen når temperaturen stiger, samtidig som fisken trenger mer.
-**Feilkilder.** Luftbobler og plasking gir for høyt svar. Nitritt og jern(III) oksiderer jodid, mens jern(II) og organisk stoff bruker oksygen. Jod damper av når prøven står åpen. Motorens 9,18 mg/L mot 8,96 mg/L i prøven skyldes at luft over væska rekker å reagere.
-**Sjekk.** luftet vann ved 20 °C: 8,9–9,5 mg/L (10,6–11,4 mL av 0,0100 M per 100 mL) · kokt vann: under 2,5 mg/L og under 1/3 av det luftede · pH > 12 i flaska før syra, < 2 etter · bunnfallet er brunt i luftet prøve og nesten hvitt i kokt · etter syra er det ikke MnO₂ eller Mn(OH)₂ igjen · samme prøve i en 250 mL `erlenmeyerkolbe` med luft over, ristet: **for høyt** svar, over 12 mg/L
+**Feilkilder.** Luftbobler og plasking gir for høyt svar. Nitritt og jern(III) oksiderer jodid, mens jern(II) og organisk stoff bruker oksygen. Jod damper av når prøven står åpen. Motorens 9,4 mg/L mot 9,1 mg/L i prøven skyldes de få milliliterne luft i flaskehalsen.
+**Sjekk.** luftet vann ved 20 °C: 8,8–9,7 mg/L (10,6–11,5 mL av 0,0100 M per 100 mL) · kokt vann: under 2,5 mg/L og under 1/3 av det luftede · pH > 12 i flaska før syra, < 2 etter · bunnfallet er brunt i luftet prøve og nesten hvitt i kokt · etter syra er det ikke MnO₂ eller Mn(OH)₂ igjen · samme prøve i en 250 mL `erlenmeyerkolbe` med luft over, ristet: **for høyt** svar, over 12 mg/L
 **Motorbehov.**
-- *Virker i dag:* hele kjeden, også gassutdrivingen ved koking og opptaket av luft når man heller. Motor, `reagensflaske` 100 med 140 mL: luftet vann 11,00 mL → 9,18 mg/L; kokt vann 1,90 mL → 1,59 mg/L (0,29 mg/L i kolben, 1,37 etter helling). En åpen 250 mL kolbe som ristes, gir 13,8 mg/L, slik feilen også er i virkeligheten.
-- *Mangler (viktig):* nyfelt brunstein løses for sakte i sur jodidløsning: 100–110 s med stadig risting, og opptil 470 s i større flaske. I virkeligheten tar det sekunder til et halvt minutt (anslag). Reaksjonen `MnO2/Mn+2|I2/I-` i `redoxmotor.ts` bruker arealet til vanlig MnO₂-pulver. Nyfelt stoff bør få minst 10 ganger så stort areal.
-- *Ønskelig:* ferdig blanding av natronlut og kaliumjodid som ett stoff på hylla, og en meldingstekst for full flaske. I dag advarer verdenen om «trykk i flaska» når syra tilsettes.
+- *Virker i dag:* hele kjeden, også gassutdrivingen ved koking og opptaket av luft når man heller. Motor, `reagensflaske` 100 med 140 mL: luftet vann 11,35 mL → 9,4 mg/L; kokt vann 0,85 mL → 0,7 mg/L. En åpen 250 mL kolbe som ristes, gir 13,8 mg/L, slik feilen også er i virkeligheten.
+- *Mangler (viktig):* nyfelt brunstein løses for sakte i sur jodidløsning: ca. 2 min med stadig risting og ca. 4 min når flaska også står. Forsøket venter derfor til alt er løst. I virkeligheten tar det sekunder til et halvt minutt (anslag). Reaksjonen `MnO2/Mn+2|I2/I-` i `redoxmotor.ts` bruker arealet til vanlig MnO₂-pulver. Nyfelt stoff bør få minst 10 ganger så stort areal.
+- *Ønskelig:* ferdig alkalisk jodid som ett stoff på hylla. I dag lages den av `NaOH` 16 M og `KI` 6 M, 40 mL av hver.
+- *Feil i motoren (lav prioritet):* en nøytral 4 M kaliumjodidløsning gulner i lukket flaske på 10 min. I virkeligheten holder den seg i uker.
+**Endret.** (1) Lut og jodid står i én flaske. Slik brukes reagenset i vannanalyse, det blir ett pipettetrinn mindre, og volumet i flaska blir 145 mL, ikke 146. (2) Proppen settes i med åpent rør og lukkes etterpå. En tett propp på en dampende kolbe spretter av. (3) Isvann i stedet for kaldt vann korter kjøletida til ca. 8 min.
 **Kilde.** [MIT-WINKLER] (reagenser, volumer, pH 1–2,5), [CHIMACTIV] (full kolbe, farger), [SERC], [USGS] (løselighet)
 
 ### E22 · `hydrogenperoksid-permanganat` · Hvor sterkt er hydrogenperoksidet fra apoteket?
-**Nivå** kjemi2 · **Tema** Redoks og analyse · **Mål** KM6214, KM6221, KM6233 (K1) · **Tid** 60 min · **Vanskegrad** 2
+**Nivå** kjemi2 · **Tema** Redoks · **Mål** KM6214, KM6221, KM6233 (K1) · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Bestemme konsentrasjonen av hydrogenperoksid i en 3 % løsning ved titrering med kaliumpermanganat.
 **Teori.** Hydrogenperoksid er både oksidasjons- og reduksjonsmiddel. Mot permanganat i sur løsning er det reduksjonsmiddelet: oksygen går fra oksidasjonstall −I til 0. Permanganat er sin egen indikator. Så lenge det finnes H₂O₂, avfarges hver dråpe til nesten fargeløst Mn²⁺, og den første varige rosafargen viser endepunktet. En 3 % løsning er ca. 0,88 M og må fortynnes før titrering.
 **Utstyr.** `pipette` 10, 25; `malekolbe` 250; `erlenmeyerkolbe` 250 ×3; `byrette`; `stativ`; `trakt`; `malesylinder` 25; `begerglass` 100 ×2; hvitt papir under kolben
@@ -76,7 +78,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 4. Tilsett de første dråpene, og vent til fargen er borte. → Rosafargen forsvinner litt langsomt først og så fortere, fordi Mn²⁺ som dannes, er katalysator. Det kommer små gassbobler.
 5. Titrer videre under omrøring, dråpevis mot slutten. → Hver dråpe avfarges med en gang.
 6. Stopp når en svak rosafarge holder seg i 30 s, og les av.
-7. Gjenta til to titreringer skiller mindre enn 0,10 mL.
+7. Gjenta. Skiller de to titreringene mer enn 0,10 mL, må det en tredje til.
 **Ligninger.** `MnO₄⁻(aq) + 8H⁺(aq) + 5e⁻ → Mn²⁺(aq) + 4H₂O(l)` ; `H₂O₂(aq) → O₂(g) + 2H⁺(aq) + 2e⁻` ; `2MnO₄⁻(aq) + 5H₂O₂(aq) + 6H⁺(aq) → 2Mn²⁺(aq) + 5O₂(g) + 8H₂O(l)`
 **Regneeksempel.** Forbruk 17,60 mL. n(MnO₄⁻) = 0,01760 L · 0,0200 M = 0,3520 mmol. n(H₂O₂) = 0,3520 · 5/2 = 0,880 mmol i 25,00 mL, altså 0,0352 M. Før fortynning: 0,0352 M · 25,0 = **0,880 M**. Massekonsentrasjonen er 0,880 · 34,01 = 29,9 g/L. Med tetthet 1,01 g/mL blir det **3,0 %**. Oksygenet som dannes, er 0,880 mmol · 24,5 = **21,6 mL**.
 **HMS.** Vernebriller og hansker. Permanganat er oksiderende og lager brune flekker på hud og klær. **Avfall.** Permanganatrester avfarges med litt hydrogenperoksid eller askorbinsyre. Manganholdig løsning samles.
@@ -84,7 +86,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Feilkilder.** Gammel løsning er svakere enn etiketten sier. Avlesing av bunnen i stedet for toppen av menisken er likt i start og slutt og betyr derfor lite. Bobler i byrettespissen gir for høyt forbruk.
 **Sjekk.** forbruk 17,4–17,8 mL av 0,0200 M · fargeløs før endepunktet, rosa etter · rosafargen holder i 30 s · pH < 1 ved endepunktet · beregnet innhold 2,9–3,1 % · O₂ dannet 0,85–0,90 mmol per titrering
 **Motorbehov.**
-- *Virker i dag:* `nice -n 10 node tools/kjemi/lek.ts "2,5 mL 3 % H2O2" "40 mL vann" "10 mL 2 M H2SO4" "1 mL 0,02 M KMnO4"` gir fargeløs løsning innen 5 s og oksygengass. I labverdenen: varig rosa ved **17,55 mL**, pH 0,3, og fargen holder i 60 s.
+- *Virker i dag:* `nice -n 10 node tools/kjemi/lek.ts "2,5 mL 3 % H2O2" "40 mL vann" "10 mL 2 M H2SO4" "1 mL 0,02 M KMnO4"` gir fargeløs løsning innen 5 s og oksygengass. I forsøket: 17,60 mL i begge titreringene (0,25 → 17,85 → 35,45 mL), altså 0,880 M og 3,0 %. Den første rosafargen blekner ofte i løpet av 20 s, og da trengs én dråpe til, slik som i virkeligheten.
 - *Mangler (ønskelig):* autokatalysen. Motoren avfarger første dråpe like fort som den tjuende. Fartsuttrykket kan være summen av et lite ledd uten Mn²⁺ og et stort ledd proporsjonalt med [Mn²⁺]. Jeg fant ingen kilde med tall for peroksid, så leddene må være anslag. Teksten i steg 4 skal bare love et langsomt omslag hvis dette er på plass.
 **Kilde.** [SACHSEN-PEROKSID] (0,02 M KMnO₄, svovelsur løsning), [LUX-MANGAN] (2 M H₂SO₄, varig rosa), [EGEN]
 
@@ -92,7 +94,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6239, KM6215, KM6221 · **Tid** 60 min · **Vanskegrad** 3
 **Hensikt.** Undersøke hvordan spenningen i en kobbercelle avhenger av konsentrasjonen, og bruke grafen til å finne en ukjent konsentrasjon.
 **Teori.** To like elektroder i løsninger med ulik konsentrasjon gir spenning, selv om standardspenningen er null. Den tynne løsningen er anoden: der løses kobber opp. I den konsentrerte løsningen felles kobber ut. Reaksjonen går til konsentrasjonene er like, og det er økningen i entropi som driver den. Nernsts ligning gir E = (2,303 RT/zF) · log(c_kons/c_tynn). For z = 2 er faktoren 29,6 mV ved 25 °C og 29,1 mV ved 20 °C. Ligningen gjelder egentlig aktiviteter. Når alle løsningene har samme, høye konsentrasjon av KNO₃, blir aktivitetskoeffisientene like og faller bort.
-**Utstyr.** `begerglass` 50 ×5, 600; `malekolbe` 100 ×4; `pipette` 10; `elektrode` (Cu) ×2; `saltbro` (KNO₃); `multimeter`; `ledning` ×2; `vekt`; `temperatursensor`; smergelpapir (bare i skolelaben)
+**Utstyr.** `begerglass` 50 ×6, og ett til skylling; `malekolbe` 100 ×4; `pipette` 10; `elektrode` (Cu) ×2; `saltbro` (KNO₃); `multimeter`; `ledning` ×2; `vekt`; `temperatursensor`; smergelpapir (bare i skolelaben)
 **Kjemikalier.**
 - `Cu(NO3)2_3H2O` fast, 2,42 g
 - `KNO3` 1,0 M, 500 mL (50,6 g) som bakgrunn i alle løsningene
@@ -101,52 +103,55 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 1. Løs 2,42 g kobbernitrat i 1,0 M KNO₃, og fyll til 100,0 mL med samme KNO₃-løsning. Dette er A, 0,100 M. → Klar blå løsning.
 2. Pipetter 10,00 mL A til en ny målekolbe, og fyll opp med KNO₃-løsningen: B, 0,0100 M. Fortsett til C (1,00 mM) og D (0,100 mM). → Blåfargen blir svakere, og D er fargeløs.
 3. Puss elektrodene blanke. Hell 35 mL A i to begerglass, sett ned elektroder og saltbro, og mål. → 0 mV. Kontrollen viser at elektrodene er like.
-4. Bytt ut den ene løsningen med B, så C og D. Skyll elektroden, og bruk den tynneste løsningen sist. → Ca. 29, 58 og 86 mV. Elektroden i A er pluss.
+4. Bytt ut den ene løsningen med D, så C og B. Skyll elektroden og saltbroen mellom hver, og ta den tynneste løsningen først. → Ca. 86, 58 og 29 mV. Elektroden i A er pluss. Bytt om ledningene én gang. → Samme tall med minus foran.
 5. Mål den ukjente løsningen mot A. → Ca. 49 mV.
 6. Tegn E mot log c, og finn stigningstallet. → En rett linje.
 **Ligninger.** `Cu(s) → Cu²⁺(aq, tynn) + 2e⁻` ; `Cu²⁺(aq, konsentrert) + 2e⁻ → Cu(s)` ; `Cu²⁺(aq, konsentrert) → Cu²⁺(aq, tynn)`
-**Regneeksempel.** Målt 0; 29,1; 58,0 og 85,8 mV for log c = −1, −2, −3 og −4. Regresjon gir **−28,6 mV per tierpotens**, mens teorien gir −29,1 mV ved 20 °C (avvik 1,6 %). Antall elektroner: 58,2/28,6 = **2,03 ≈ 2**. Ukjent: 49,3 mV → log(c_A/c) = 49,3/29,1 = 1,69 → c = 0,100/10^1,69 = **2,0 mM**. Likevektskonstanten er 1, fordi E° = 0. ΔG for B-cella er −2 · 96 485 · 0,0291 = **−5,6 kJ/mol**.
+**Regneeksempel.** Målt 0; 29,1; 58,0 og 85,7 mV for log c = −1, −2, −3 og −4. Regresjon gir **−28,6 mV per tierpotens**, mens teorien gir −29,1 mV ved 20 °C (avvik 1,6 %). Antall elektroner: 58,2/28,6 = **2,03 ≈ 2**. Ukjent: 49,3 mV → log(c_A/c) = 49,3/29,1 = 1,69 → c = 0,100/10^1,69 = **2,0 mM**. Likevektskonstanten er 1, fordi E° = 0. ΔG for B-cella er −2 · 96 485 · 0,0291 = **−5,6 kJ/mol**.
 **HMS.** Vernebriller. Kobbernitrat er etsende for øynene, oksiderende og giftig for vannlevende organismer. **Avfall.** Alle kobberløsninger samles.
 **Spørsmål.** Hvilken elektrode taper masse? → Den i den tynneste løsningen (anoden). ;; Når stopper cella? → Når konsentrasjonene er like. Da er E = 0. ;; Hva ville spenningen vært med sølv i stedet for kobber? → Omtrent det dobbelte per tierpotens, 58 mV ved 20 °C, fordi z = 1. ;; Hvorfor har alle løsningene like mye KNO₃? → Da er ionestyrken lik, og spenningen avhenger bare av kobberkonsentrasjonen.
 **Feilkilder.** Belegg på kobberet gir noen millivolt feil. D er så tynn at litt A på elektroden ødelegger målingen. Saltbroen gir et lite diffusjonspotensial. Ekte elevdata uten bakgrunnssalt mot 1 M: 32, 65 og 91 mV for 0,1, 0,01 og 0,001 M kobbernitrat, og 62, 118 og 175 mV for sølvnitrat [ROSTOCK].
 **Sjekk.** A mot A: 0 ± 1 mV · B: 29,1 ± 1,5 mV · C: 58 ± 2 mV · D: 86 ± 4 mV (20 °C) · elektroden i A er positiv · stigningstall −29 ± 1,5 mV per tierpotens · ukjent 2,0 ± 0,2 mM · bytter man ledningene, skifter fortegnet
 **Motorbehov.**
-- *Virker i dag:* hele oppskriften med fortynning i `malekolbe`. Motor: 29,1 / 58,0 / 85,8 mV og 49,3 mV for den ukjente. Sølvnitrat mot 1 M: 58,2 / 116,3 / 174,5 mV.
+- *Virker i dag:* hele oppskriften med fortynning i `malekolbe`. Motor: 29,1 / 58,0 / 85,7 mV og 49,3 mV for den ukjente. Sølvnitrat mot 1 M: 58,2 / 116,3 / 174,5 mV.
 - *Ta fram KNO₃ som ferdig løsning.* Løses saltet i begerglasset, faller temperaturen, og de første målingene blir ustabile.
 - *Mangler (for andre salter):* `nernst()` i `circuits.ts` får konsentrasjoner av fritt ion, ikke aktiviteter. Uten bakgrunnssalt gir motoren 24,8 mV for CuSO₄ 0,1 mot 0,01 M. Med aktivitetskoeffisientene 0,150 ved 0,1 M [TSINGHUA] og ca. 0,41 ved 0,01 M (lærebokverdi) blir det (29,1 mV) · log(10 · 0,150/0,41) = 16 mV. Motoren har alt Davies-aktiviteter til pH og kan bruke dem her.
+**Endret.** Rekkefølgen er snudd til tynneste løsning først. Utkastet sa «den tynneste sist», men da følger rester av den sterke løsningen med på elektroden: 0,1 mL A i 35 mL D gjør D nesten fire ganger så sterk og gir 17 mV feil.
 **Kilde.** [ROSTOCK] (forsøk 40 og 41, måledata), [SACHSEN-KONS] (kobbernitrat i KNO₃, fortynning), [TSINGHUA]
 
 ### E24 · `brenselcelle` · Brenselcelle: fra elektrolyse til strøm
-**Nivå** kjemi2 · **Tema** Elektrokjemi og energi · **Mål** KM6214, KM6216, KM6215 · **Tid** 60 min · **Vanskegrad** 2
+**Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6216, KM6215 · **Tid** 60 min · **Vanskegrad** 2
 **Hensikt.** Lage hydrogen og oksygen ved elektrolyse, bruke gassene i en brenselcelle, og finne hvor mye av energien vi får tilbake.
 **Teori.** Elektrolyse av vann krever energi. I ei brenselcelle går reaksjonen motsatt vei: hydrogen oksideres ved anoden og oksygen reduseres ved katoden. Standardspenningen er 1,23 V ved 25 °C, men tomgangsspenningen er lavere fordi oksygenreduksjonen er treg. Platina er katalysator for begge reaksjonene. Når vi tar ut strøm, faller spenningen: først på grunn av aktivering, så motstanden i løsningen, og til slutt fordi gassen ikke rekker fram til elektroden.
-**Utstyr.** `begerglass` 600; `elektrode` (Pt) ×2; `reagensror` ×2; `stromforsyning`; `multimeter` ×2; `ledning` ×6; `motstand` 10k, 1k, 470, 220, 100, 47; `elmotor`; `stoppeklokke`; `malesylinder` 250
+**Utstyr.** `begerglass` 600; `elektrode` (Pt) ×2; `malesylinder` 10 ×2; `stromforsyning`; `multimeter` ×2; `ledning` ×6; `motstand` 10k, 1k, 470, 220, 100, 47; `stoppeklokke`
 **Kjemikalier.**
 - `H2SO4` 1,0 M, 450 mL
 **Framgangsmåte → observasjon.**
-1. Sett elektrodene i begerglasset med svovelsyre, og sett et reagensrør fullt av syre over hver elektrode.
-2. Koble til strømforsyningen med 6 V og strømgrense 0,10 A. Start klokka. → Det bobler ved begge elektrodene, mest ved minuspolen.
-3. Stopp når det er samlet 10 mL hydrogen, etter ca. 12 min 40 s. → Oksygenvolumet er halvparten, 5 mL.
+1. Sett elektrodene i begerglasset med svovelsyre, og sett en 10 mL målesylinder full av syre opp ned over hver elektrode.
+2. Koble til strømforsyningen med 6 V og strømgrense 0,15 A. Start klokka. → Det bobler ved begge elektrodene, mest ved minuspolen.
+3. Stopp når det er samlet 9,0 mL hydrogen, etter ca. 8 min. → Oksygenvolumet er litt under halvparten, 4,1 mL.
 4. Koble fra strømforsyningen, og mål tomgangsspenningen. → Ca. 1,06 V, og den holder seg.
 5. Koble inn én motstand om gangen, vent 30 s, og les av spenning og strøm. → Spenningen faller når strømmen øker.
-6. Beregn effekten og tegn U og P mot I. → Effekten har en topp ved ca. 220 Ω.
-7. La cella gå på 100 Ω i 30 min. → Gassvolumene minker langsomt, hydrogen dobbelt så fort som oksygen.
+6. Beregn effekten og tegn U og P mot I. → Effekten har en topp ved ca. 100 Ω.
+7. La cella gå på 100 Ω i 15 min. → Hydrogenvolumet minker med 0,4 mL.
 **Ligninger.** `2H⁺(aq) + 2e⁻ → H₂(g)` ; `2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻` ; `2H₂(g) + O₂(g) → 2H₂O(l)`
-**Regneeksempel.** Ladning ved elektrolysen: 0,100 A · 761 s = **76,1 C**. n(H₂) = 76,1/(2 · 96 485) = 0,394 mmol, som er **9,5 mL** ved 20 °C (24,06 L/mol) og 9,7 mL når gassen er mettet med vanndamp. Energi inn: 3,34 V · 76,1 C = **254 J**. Motorens målinger ut: 220 Ω gir 0,437 V og 1,99 mA, altså **0,87 mW**. Ved denne belastningen er virkningsgraden for lading og utlading samlet 0,437/3,34 = **13 %** hvis all gassen brukes. På 30 min ved 100 Ω går det 4,23 C, som svarer til 0,53 mL H₂.
+**Regneeksempel.** Ladning ved elektrolysen: 0,150 A · 476 s = **71,4 C**. n(H₂) = 71,4/(2 · 96 485) = 0,370 mmol, som er **8,9 mL** ved 20 °C (24,06 L/mol). Energi inn: 4,83 V · 71,4 C = **345 J**. Motorens målinger ut: 100 Ω gir 0,344 V og 3,4 mA, altså **1,2 mW**. Ved denne belastningen er virkningsgraden for lading og utlading samlet 0,344/4,83 = **7 %** hvis all gassen brukes. På 15 min ved 100 Ω går det 3,1 C, som svarer til 0,38 mL H₂ (avlest 0,4 mL).
 **HMS.** Vernebriller. Svovelsyre 1 M er etsende. Hydrogen og oksygen i blanding er eksplosivt. Bland ikke gassene, og hold flammer unna. **Avfall.** Svovelsyra helles tilbake på flaska og brukes igjen.
-**Spørsmål.** Hvorfor er tomgangsspenningen lavere enn 1,23 V? → Oksygenreduksjonen er treg, så elektroden når ikke likevektspotensialet. ;; Hvor lenge ville hydrogenet vart med 2,37 mA? → 76,1 C/0,00237 A = 32 100 s, ca. 9 timer. ;; Hvorfor flater strømmen ut på 2,4 mA selv om motstanden gjøres mindre? → Gassen må løse seg og diffundere til elektroden, og det setter en grense. ;; Hvordan får ekte brenselceller mye strøm? → Med porøse elektroder som har stor overflate mot både gass, elektrolytt og katalysator.
+**Spørsmål.** Hvorfor er tomgangsspenningen lavere enn 1,23 V? → Oksygenreduksjonen er treg, så elektroden når ikke likevektspotensialet. ;; Hvor lenge ville hydrogenet vart med 3,4 mA? → 71,4 C/0,0034 A = 21 000 s, knapt 6 timer. ;; Hvorfor flater strømmen ut på 3–4 mA selv om motstanden gjøres mindre? → Gassen må løse seg og diffundere til elektroden, og det setter en grense. ;; Hvordan får ekte brenselceller mye strøm? → Med porøse elektroder som har stor overflate mot både gass, elektrolytt og katalysator.
 **Feilkilder.** Gass løser seg i syra. Bobler sitter på elektrodene i starten og gir for høy strøm de første sekundene. Karbonelektroder uten katalysator gir liten strøm.
-**Sjekk.** 10 mL H₂ etter 740–800 s ved 0,10 A · V(H₂)/V(O₂) = 2,0 ± 0,3 · tomgangsspenning 0,95–1,15 V etter 1 min · U faller hver gang motstanden gjøres mindre · effekttopp mellom 100 og 470 Ω, 0,6–1,2 mW · forbrukt gass følger Faraday innen avlesingen
+**Sjekk.** 9,0 mL H₂ etter 455–505 s ved 0,15 A · V(H₂)/V(O₂) = 2,1 ± 0,3 · tomgangsspenning 0,95–1,15 V etter 1 min · U faller hver gang motstanden gjøres mindre · effekttopp mellom 100 og 470 Ω, 0,6–1,2 mW · forbrukt gass følger Faraday innen avlesingen
 **Motorbehov.**
-- *Virker i dag (platina i syre eller 1 M KOH):* tallene i oppskriften er motorens egne. Spenning ved 10k, 1k, 470, 220, 100, 47 Ω: 0,72 / 0,59 / 0,54 / 0,44 / 0,24 / 0,11 V. `tests/lab-strom-elektro.test.ts` dekker prinsippet.
+- *Virker i dag (platina i syre eller 1 M KOH):* tallene i oppskriften er motorens egne. Spenning ved 10k, 1k, 470, 220, 100, 47 Ω: 0,72 / 0,60 / 0,54 / 0,47 / 0,34 / 0,18 V, tomgang 1,06 V. `tests/lab-strom-elektro.test.ts` dekker prinsippet.
 - *`elmotor` går ikke på denne cella.* Den trekker for mye strøm. Uten rør, med platina rett i syra og 1 A i 2 min, går motoren i ca. 5 s på gassen som sitter på elektrodene.
 - *Mangler:* karbonelektroder. På naturfag.no går en liten motor i opptil 3 min etter 1–2 min elektrolyse av natriumnitrat eller natriumsulfat med karbon [NATURFAG-BC]. Motor: tomgang 0,67 V, 1,7 mA, og motoren står stille. Porøst karbon må kunne holde på mer gass (`film`), og H₂ og O₂ på karbon trenger større utvekslingsstrøm.
+- *Regnetid:* elektroder i gass og væske er dyre å regne på. Forsøket simulerer 30 min og bruker det meste av regnetida på elektrolysen og de 15 minuttene med last.
 - *Nikkel:* strimmel er for bred til reagensrøret, men `trad` går. Tomgangsspenning 1,19 V i 1 M KOH, men bare 0,37 mA. Bruk platina.
 - *Ønskelig:* en liten propellmotor med startspenning ca. 0,3 V og et par milliampere, slik skolesettene har (anslag).
+**Endret.** (1) Målesylindre på 10 mL i stedet for reagensrør: De kan leses av på 0,1 mL, og da går det an å se at hydrogenet brukes opp. Gassen dekker også mer av platinaet, så strømmen blir litt større. (2) 0,15 A i stedet for 0,10 A korter elektrolysen fra 12 til 8 min. Ladespenningen øker fra 3,9 til 4,8 V, og energiutbyttet synker tilsvarende. (3) `elmotor` er tatt ut, for den går ikke på denne cella. (4) 15 min i stedet for 30 min i siste steg er nok til å se 0,4 mL.
 **Kilde.** [NATURFAG-BC] (akkumulator og brenselcelle med karbon), [DOITPOMS] (Groves celle med platinatråd), [FU-BERLIN] (virkningsgrad og belastningskurve)
 
 ### E25 · `blyakkumulator` · Blyakkumulatoren: lading, utlading og virkningsgrad
-**Nivå** kjemi2 · **Tema** Elektrokjemi og energi · **Mål** KM6214, KM6211, KM6221 · **Tid** 60 min · **Vanskegrad** 2 · **Merke** lærerdemonstrasjon; «bare i simulatoren» for elever
+**Nivå** kjemi2 · **Tema** Elektrokjemi · **Mål** KM6214, KM6211, KM6221 · **Tid** 60 min · **Vanskegrad** 2 · **Merke** lærerdemonstrasjon; «bare i simulatoren» for elever
 **Hensikt.** Lade opp ei celle av to blyplater, bruke den som batteri, og sammenligne energien inn og ut.
 **Teori.** Bly i svovelsyre får et tynt lag blysulfat. Under lading blir laget til brunt bly(IV)oksid på plusspolen og til bly på minuspolen. Under utlading blir begge til blysulfat igjen. Spenningen er ca. 2 V, høyere enn i de fleste vannbaserte celler, fordi vannspaltingen på bly er svært treg. Et bilbatteri har seks slike celler. Når blysulfatet er brukt opp, går strømmen til å spalte vann, og cella gasser. Da synker virkningsgraden.
 **Utstyr.** `begerglass` 250; `elektrode` (Pb, `plate`) ×2; `stromforsyning`; `multimeter`; `ledning` ×5; `motstand` 10; `lyspaere` 2,5 V; `stoppeklokke`; `malesylinder` 250
@@ -157,7 +162,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 1. Sett blyplatene i syra uten at de berører hverandre. → Ingen spenning av betydning.
 2. Første lading («formering»): 0,50 A i 5 min. → Plusspolen blir brun. Begge platene gasser etter hvert.
 3. Koble fra, og mål tomgangsspenningen. → Ca. 2,0 V.
-4. Lad ut gjennom 10 Ω til spenningen faller under 1 V. → Ca. 1,8 V lenge, så et brått fall.
+4. Lad ut gjennom 10 Ω til spenningen faller under 1 V. → Ca. 1,8 V i halvannet minutt, så et fall på rundt et halvt minutt.
 5. Lad med 0,10 A i 2 min, og lad ut som i steg 4. Gjenta med 4 og 8 min. → Etter kort lading varer utladingen like lenge som ladingen tilsier. Etter lang lading varer den ikke lenger.
 6. Koble inn lyspæra etter en lading. → Pæra lyser i noen minutter og slukner så ganske fort.
 **Ligninger.** `Pb(s) + PbO₂(s) + 2H₂SO₄(aq) → 2PbSO₄(s) + 2H₂O(l)` (utlading) ; `PbO₂(s) + 4H⁺(aq) + SO₄²⁻(aq) + 2e⁻ → PbSO₄(s) + 2H₂O(l)` ; `Pb(s) + SO₄²⁻(aq) → PbSO₄(s) + 2e⁻`
@@ -165,18 +170,19 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 
 | Lading | Q inn | E inn | Q ut | E ut | Ladningsutbytte | Energiutbytte |
 |---|---|---|---|---|---|---|
-| 120 s | 12,0 C | 24,3 J | 12,0 C | 20,9 J | 100 % | 86 % |
-| 240 s | 24,0 C | 53,8 J | 17,6 C | 30,9 J | 73 % | 57 % |
-| 480 s | 48,0 C | 131 J | 17,6 C | 31 J | 37 % | 24 % |
+| 120 s | 12,0 C | 24,3 J | 11,8 C | 19,5 J | 98 % | 80 % |
+| 240 s | 24,0 C | 53 J | 19,0 C | 32 J | 79 % | 61 % |
+| 480 s | 48,0 C | 128 J | 18,8 C | 32 J | 39 % | 25 % |
 
-12,0 C gir n(PbO₂) = 12,0/(2 · 96 485) = 0,0622 mmol = **14,9 mg**. Ladningen som er tapt i siste forsøk, 30,4 C, har spaltet 0,158 mmol vann = **2,8 mg**.
+Q ut og E ut er arealet under kurvene for U/R og U²/R mot tid, med en avlesing hvert 20. sekund og slutt når spenningen er 1 V.
+12,0 C gir n(PbO₂) = 12,0/(2 · 96 485) = 0,0622 mmol = **14,9 mg**. Ladningen som er tapt i siste forsøk, 29 C, har spaltet 0,15 mmol vann = **2,7 mg**.
 **HMS.** Læreren utfører forsøket. Bly er reproduksjonsskadelig. I Tyskland er arbeid med bly forbudt for elever [PHYWE-PB]; merkingen her er vår egen vurdering, som for U06. Bruk hansker, vask hendene, og lad i avtrekk fordi det dannes knallgass og syredamp. **Avfall.** Plater og syre samles som blyavfall. Ingenting i vasken.
 **Spørsmål.** Hvorfor synker tettheten til syra i et bilbatteri når det lades ut? → Svovelsyre brukes opp, og det dannes vann. ;; Hvorfor blir virkningsgraden dårlig ved lang lading? → Når blysulfatet er brukt opp, går strømmen til å spalte vann. ;; Hvor går energien som ikke kommer tilbake? → Til varme i cella, fordi ladespenningen er høyere enn utladespenningen, og til knallgass. ;; Hvorfor leveres bilbatterier inn? → Bly er giftig, men nesten alt kan smeltes om og brukes på nytt.
 **Feilkilder.** Kapasiteten er liten fordi bare overflaten av platene deltar. Den øker når cella lades og lades ut flere ganger. Ladetiden er lett å overvurdere når cella gasser.
 **Sjekk.** tomgangsspenning 1,95–2,10 V · utlading gjennom 10 Ω starter på 1,7–1,9 V · 120 s lading: ladningsutbytte > 90 %, energiutbytte 75–92 % · 480 s lading: ladningsutbytte < 50 % · PbO₂ finnes bare på plusspolen etter lading, PbSO₄ på begge etter utlading · pæra lyser
 **Motorbehov.**
 - *Virker i dag:* alt. Testen «blyakkumulatoren kan lades og drive en pære» dekker lading i 3 M syre. Pæra trekker 87 mA og slukner etter ca. 250 s.
-- *Bør undersøkes:* kapasiteten i 1,0 M syre stoppet på 17,6 C i alle rundene som ble ladet lenge nok. Ekte plater får større kapasitet for hver runde fordi overflaten blir ru (erfaring, uten kilde). [PREPROOM] nevner at lengre lading gir lengre lys, men bare opp til et punkt. Selvutlading finnes heller ikke. Begge deler kan vente.
+- *Bør undersøkes:* kapasiteten i 1,0 M syre stoppet på 19 C i alle rundene som ble ladet lenge nok. Ekte plater får større kapasitet for hver runde fordi overflaten blir ru (erfaring, uten kilde). [PREPROOM] nevner at lengre lading gir lengre lys, men bare opp til et punkt. Selvutlading finnes heller ikke. Begge deler kan vente.
 **Kilde.** [BAYREUTH-PB] (20 % syre, ca. 2 V), [PREPROOM], [PHYWE-PB] (spenning, elevforbud), [MIT-PB] (halvreaksjoner)
 
 ### E26 · `omkrystallisering-smeltepunkt` · Omkrystallisering av benzosyre og smeltepunkt
@@ -240,7 +246,7 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Kilde.** [STEVENS] (Rf i etyletanoat, tabletter), [SWISSEDUC-TLC] (halv tablett i 10 mL etanol, svak ibuprofenflekk), [EMC]
 
 ### E28 · `fartslov-krystallfiolett` · Fartsloven for avfarging av krystallfiolett
-**Nivå** kjemi2 · **Tema** Reaksjonsfart · **Mål** KM6221, KM6210, KM6230 (K1), KM6224 (K1), KM6237 (K1) · **Tid** 90 min · **Vanskegrad** 3
+**Nivå** kjemi2 · **Tema** Reaksjonsfart og katalyse · **Mål** KM6221, KM6210, KM6230 (K1), KM6224 (K1), KM6237 (K1) · **Tid** 90 min · **Vanskegrad** 3
 **Hensikt.** Finne reaksjonsorden og fartskonstant for reaksjonen mellom krystallfiolett og hydroksid ved å måle absorbans mot tid.
 **Teori.** Krystallfiolett (CV⁺) er sterkt farget fordi elektronene er delokalisert over tre ringer. Når OH⁻ binder seg til det sentrale karbonatomet, brytes dette, og stoffet blir fargeløst. Fartsloven er v = k·[CV⁺]ˣ·[OH⁻]ʸ. Vi bruker minst 1000 ganger så mye OH⁻ som CV⁺. Da er [OH⁻] nesten konstant, og v = k′·[CV⁺]ˣ med k′ = k·[OH⁻]ʸ. Er x = 1, gir ln A mot tid en rett linje med stigningstall −k′. Absorbansen er proporsjonal med [CV⁺] (Lambert–Beers lov).
 **Utstyr.** `spektrofotometer`; `kyvette` ×5; `begerglass` 100 ×4, 250 ×2; `pipette` 25 ×2; `glasstav`; `stoppeklokke`; `temperatursensor`
@@ -251,8 +257,8 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 **Framgangsmåte → observasjon.**
 1. Still spektrofotometeret på 590 nm, og nullstill med vann.
 2. Bland 25,0 mL krystallfiolett og 25,0 mL 0,020 M NaOH, og start klokka i samme øyeblikk. Rør i 4 s. → Dyp fiolett løsning.
-3. Fyll kyvetten, og les av absorbansen hvert 60. s i 10 min. → Absorbansen synker fra ca. 1,0, raskest i starten.
-4. Gjenta med de andre NaOH-løsningene. Les av hvert 20. s for de to sterkeste. → Jo mer lut, desto fortere blekner fargen.
+3. Fyll kyvetten, og les av absorbansen etter 30 s og så hvert 60. s i 10 min. → Absorbansen synker fra ca. 1,0, raskest i starten.
+4. Gjenta med de andre NaOH-løsningene: 6 min for 0,020 M, 4 min med avlesing hvert 30. s for 0,040 M, og 2 min med avlesing hvert 20. s for 0,100 M. → Jo mer lut, desto fortere blekner fargen.
 5. Tegn A, ln A og 1/A mot t. → Bare ln A gir en rett linje.
 6. Tegn log k′ mot log [OH⁻], og finn y og k.
 **Ligninger.** `C₂₅H₃₀N₃⁺(aq) + OH⁻(aq) → C₂₅H₃₁N₃O(aq)`
@@ -260,30 +266,32 @@ kjenne igjen virkestoffer i tabletter. E11 har ett Nernst-punkt, mens E23 lager 
 
 | [OH⁻] / M | k′ / s⁻¹ | t½ / s | k = k′/[OH⁻] |
 |---|---|---|---|
-| 0,010 | 0,00171 | 405 | 0,171 |
-| 0,020 | 0,00331 | 209 | 0,166 |
-| 0,040 | 0,00638 | 109 | 0,160 |
-| 0,100 | 0,0150 | 46 | 0,150 |
+| 0,010 | 0,00115 | 603 | 0,115 |
+| 0,020 | 0,00220 | 315 | 0,110 |
+| 0,040 | 0,00419 | 165 | 0,105 |
+| 0,100 | 0,00984 | 70 | 0,098 |
 
-Fra A = 0,964 ved 8 s til 0,345 ved 608 s: k′ = ln(0,964/0,345)/600 = **1,71·10⁻³ s⁻¹**. Stigningstallet i log–log-grafen er **0,94 ≈ 1**, så v = k·[CV⁺]·[OH⁻] med k ≈ **0,16 L/(mol·s)**. Publiserte verdier er 0,118 (21 °C), 0,130 (30 °C) og 0,16–0,17 L/(mol·s) (romtemperatur) [NSF-CV].
+Fra A = 0,944 ved 30 s til 0,492 ved 600 s: k′ = ln(0,944/0,492)/570 = **1,14·10⁻³ s⁻¹**. Stigningstallet i log–log-grafen er **0,94 ≈ 1**, så v = k·[CV⁺]·[OH⁻] med k ≈ **0,11 L/(mol·s)**. Publiserte verdier er 0,118 (21 °C), 0,130 (30 °C) og 0,16–0,17 L/(mol·s) (romtemperatur) [NSF-CV].
 **HMS.** Vernebriller og hansker. Krystallfiolett farger alt, er skadelig for øynene og er mistenkt for å gi kreft. NaOH er etsende. **Avfall.** Fargestoffløsning samles. Nøytralisert, fargeløs løsning er fortsatt organisk avfall.
 **Spørsmål.** Hvorfor kan vi regne [OH⁻] som konstant? → Det er 1000 ganger mer OH⁻ enn CV⁺, så høyst 0,1 % brukes opp. ;; Hva er en halveringstid for førsteordens reaksjoner? → Den er uavhengig av startkonsentrasjonen, ln 2/k′. ;; Hvorfor avtar k litt når løsningen blir mer konsentrert? → Reaksjonen er mellom ioner med motsatt ladning. Høyere ionestyrke skjermer tiltrekningen. ;; Hva skjer med k′ når temperaturen stiger fra 20 til 30 °C? → Med Ea = 61 kJ/mol [SCIREP-CV] øker den ca. 2,3 ganger.
 **Feilkilder.** Fargestoffet setter seg på plast og glass. Tida fra blanding til første måling må regnes med. Løsningen må ha samme temperatur i alle seriene.
-**Sjekk.** A(590) ved start 0,85–1,05 · ln A mot t: R² > 0,998 · t½ ved 0,010 M OH⁻: 350–550 s · dobling av [OH⁻] halverer t½ ± 10 % · orden i OH⁻ 0,9–1,1 · k = 0,12–0,18 L/(mol·s) ved 20–25 °C
+**Sjekk.** A(590) ved start 0,85–1,05 · ln A mot t: R² > 0,998 · t½ ved 0,010 M OH⁻: 500–700 s · dobling av [OH⁻] halverer t½ ± 10 % · orden i OH⁻ 0,9–1,1 · k = 0,10–0,14 L/(mol·s) ved 20 °C (0,09–0,14 for den sterkeste luten)
 **Motorbehov.**
 - *Virker i dag:* alt over, ved romtemperatur. `krystallfiolett-base` i `reactions/organisk.ts` har k = 0,2 ved 25 °C og Ea = 60 kJ/mol.
-- *Feil i motoren (viktig):* farten blir nesten uavhengig av temperaturen. `cOH()` i `reactions/felles.ts` regner 10^(pH − 14), men pKw er 14,17 ved 20 °C og ca. 13,5 ved 40 °C. Motor, 0,020 M OH⁻: k′ = 0,0031 ved 6 °C, 0,0033 ved 20 °C og 0,0037 ved 39 °C. Med Ea = 60 kJ/mol skal den øke ca. 4,5 ganger fra 20 til 39 °C. Bruk pKw(T), eller konsentrasjonen av OH⁻ direkte. Funksjonen brukes i 13 fartsuttrykk i `organisk.ts` (blant annet hydrolyse av estere og forsåpning), 8 i `losninger.ts` og 5 i `metaller.ts`, så disse bør kontrolleres på nytt etterpå. Etter rettingen blir k ved 20 °C 0,10–0,13, nær litteraturverdien 0,118.
-- *Når dette er rettet,* kan forsøket få en utvidelse med Ea fra målinger ved 10, 20 og 35 °C.
+- *Rettet 23. desember:* `cOH()` i `reactions/felles.ts` regnet 10^(pH − 14) ved alle temperaturer. Nå følger pKw temperaturen. Dermed ble k ved 20 °C 0,115, ikke 0,17, og det er nær litteraturverdien 0,118.
+- *Nå mulig:* en utvidelse med Ea fra målinger ved 10, 20 og 35 °C. Den er ikke skrevet.
+- *Kosmetisk:* meldingene kaller løsningen «mørkeblå» (kulør 252). Den bør hete blåfiolett.
+**Endret.** Tallene i tabellen er målt på nytt etter rettingen, og kravene er flyttet etter dem: k og t½ er strengere enn før, for nå treffer motoren den publiserte verdien.
 **Kilde.** [TRUMAN-CV] (2·10⁻⁵ M, isolasjonsmetoden), [NSF-CV] (sammenstilte fartskonstanter), [SCIREP-CV] (Ea 60,6 kJ/mol)
 
 ### E29 · `indikator-pka` · pKa for bromtymolblått med spektrofotometer
 **Nivå** kjemi2 · **Tema** Syrer, baser og likevekt · **Mål** KM6213, KM6239, KM6221, KM6224 (K1) · **Tid** 75 min · **Vanskegrad** 3
 **Hensikt.** Bestemme pKa for indikatoren bromtymolblått ved å måle absorbansen i bufferløsninger med ulik pH.
 **Teori.** En indikator er en svak syre der syra HIn og basen In⁻ har ulik farge. For bromtymolblått er syreformen gul og baseformen blå. Ved 617 nm tar nesten bare den blå formen opp lys. Forholdet [In⁻]/[HIn] er derfor (A − A_syre)/(A_base − A), der A_syre og A_base er målt i sterkt sur og basisk løsning. Bufferligningen gir pH = pKa + log([In⁻]/[HIn]). En graf av log-forholdet mot pH skal ha stigningstall 1 og krysse null ved pH = pKa.
-**Utstyr.** `spektrofotometer`; `kyvette` ×12; `begerglass` 100 ×11; `pipette` 25, 1; `byrette` ×2; `stativ`; `phmeter`; `phelektrode`; `malekolbe` 250 ×2; `vekt`; `glasstav`
+**Utstyr.** `spektrofotometer`; `kyvette`; `begerglass` 100 ×11; `pipette` 25 ×2 (målepipetter), 1; `phmeter`; `phelektrode`; `glasstav`
 **Kjemikalier.**
-- `KH2PO4` 0,0500 M, 250 mL (1,70 g)
-- `Na2HPO4_2H2O` 0,0500 M, 250 mL (2,22 g)
+- `KH2PO4` 0,0500 M, ferdig løsning (1,70 g til 250 mL)
+- `Na2HPO4_2H2O` 0,0500 M, ferdig løsning (2,22 g til 250 mL)
 - `bromtymolblatt` 0,1 % løsning, 0,50 mL per prøve
 - `HCl` 0,010 M og `NaOH` 0,010 M, 25 mL av hver
 **Framgangsmåte → observasjon.**
@@ -294,17 +302,17 @@ Fra A = 0,964 ved 8 s til 0,345 ved 608 s: k′ = ln(0,964/0,345)/600 = **1,71·
 5. Mål alle prøvene ved 617 nm. → Absorbansen øker med pH.
 6. Regn ut forholdet, og tegn log-forholdet mot pH. → Rett linje.
 **Ligninger.** `HIn(aq) ⇌ H⁺(aq) + In⁻(aq)` ; `H₂PO₄⁻(aq) ⇌ H⁺(aq) + HPO₄²⁻(aq)`
-**Regneeksempel.** Motorens målinger, A(HCl) = 0,004 og A(NaOH) = 1,327:
+**Regneeksempel.** Motorens målinger, A(HCl) = 0,001 og A(NaOH) = 1,327:
 
 | Na₂HPO₄ / mL | pH | A(617) | [In⁻]/[HIn] | pKa |
 |---|---|---|---|---|
-| 2,5 | 5,99 | 0,105 | 0,083 | 7,07 |
-| 7,5 | 6,54 | 0,327 | 0,323 | 7,03 |
-| 12,5 | 6,89 | 0,573 | 0,755 | 7,01 |
-| 17,5 | 7,24 | 0,849 | 1,77 | 6,99 |
-| 22,5 | 7,81 | 1,158 | 6,83 | 6,98 |
+| 2,5 | 5,98 | 0,104 | 0,084 | 7,05 |
+| 7,5 | 6,55 | 0,327 | 0,326 | 7,04 |
+| 12,5 | 6,89 | 0,571 | 0,754 | 7,01 |
+| 17,5 | 7,24 | 0,847 | 1,76 | 6,99 |
+| 22,5 | 7,80 | 1,156 | 6,75 | 6,97 |
 
-For 12,5 mL: (0,573 − 0,004)/(1,327 − 0,573) = 0,755 og pKa = 6,89 − log 0,755 = **7,01**. Snittet av alle ni er **7,02**. Tabellverdien er 7,12 ved ionestyrke 0,1 M [AVDEEF].
+For 12,5 mL: (0,571 − 0,001)/(1,327 − 0,571) = 0,754 og pKa = 6,89 − log 0,754 = **7,01**. Snittet av alle ni er **7,02**. Tabellverdien er 7,12 ved ionestyrke 0,1 M [AVDEEF].
 **HMS.** Vernebriller. Indikatorløsningen inneholder litt etanol. **Avfall.** Alt kan i vasken med mye vann.
 **Spørsmål.** Hvorfor måles det ved 617 nm og ikke 433 nm? → Bare den blå formen tar opp der, så absorbansen er et rent mål for In⁻. ;; Hvorfor passer bromtymolblått til titrering av sterk syre med sterk base? → pKa er nær 7, midt i det bratte pH-spranget. ;; Hvorfor påvirker ikke indikatoren pH i bufferen? → Det er ca. 0,03 mM indikator og 50 mM buffer. ;; Hvor er pKa på grafen hvis du ikke vil regne? → Der A er midt mellom ytterverdiene.
 **Feilkilder.** Prøver med pH langt fra pKa gir usikre forhold, fordi differansen er liten. pKa avhenger av ionestyrken, som øker fra ca. 0,06 til 0,14 M i serien. Derfor synker motorens verdier litt. pH-meteret må være kalibrert.
@@ -312,6 +320,7 @@ For 12,5 mL: (0,573 − 0,004)/(1,327 − 0,573) = 0,755 og pKa = 6,89 − log 0
 **Motorbehov.**
 - *Virker i dag:* alt. Tilsett indikatoren med `{ a: 'tilsett', hva: { sub: 'bromtymolblatt', mL: 0.5 } }`.
 - *Finjustering (lav prioritet):* motorens pKa ligger ca. 0,1 under tabellverdien ved samme ionestyrke. log K for `Hbromtymolblatt-` på 7,3 kan økes til ca. 7,4.
+**Endret.** Fosfatløsningene står ferdige, og de måles opp med målepipetter i stedet for byretter. Å veie inn og fylle to målekolber tar tid og er øvd på i andre forsøk. Her er det målingene som teller.
 **Kilde.** [TRUMAN-BTB] (fosfatserie, to bølgelengder, log-forhold), [AVDEEF] (pKa 7,12)
 
 ### E30 · `anodisering-aluminium` · Anodisering og farging av aluminium
@@ -349,7 +358,7 @@ For 12,5 mL: (0,573 − 0,004)/(1,327 − 0,573) = 0,755 og pKa = 6,89 − log 0
 
 | Pri. | Behov | Gjelder | Hvor |
 |---|---|---|---|
-| 1 | Riktig [OH⁻] ved andre temperaturer enn 25 °C: `cOH` må bruke pKw(T) | E28 og alle basiske reaksjoner | `reactions/felles.ts` |
+| – | *Rettet:* `cOH` bruker pKw(T), så [OH⁻] er riktig ved alle temperaturer | E28 og alle basiske reaksjoner | `reactions/felles.ts` |
 | 2 | Smeltepunktapparat med kapillærrør, og smeltepunktsenkning | E26, og E18 | katalog, `engine.ts` |
 | 3 | Farging og tetting av anodisert aluminium, og farge på `Al2O3`-belegget | E30 | `circuits.ts`, scenen |
 | 4 | `ibuprofen`, og Rf som avhenger av løpemiddelet | E27, E18 | `kromatografi.ts`, stoffdata |

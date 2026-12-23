@@ -5,7 +5,7 @@
  *   lab.mottaker = { velg, pek, valgt, mal, laast };
  *   hvert bilde: world.step(…); lab.oppdater(dt, fart); lab.tegn(dt);
  */
-import { Box3, Vector3, type Object3D } from 'three';
+import { Box3, Group, Vector3, type Object3D, type Scene } from 'three';
 import { hoydeAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
 import type { LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
@@ -31,6 +31,8 @@ const _v = new Vector3();
 export class LabScene {
   readonly pl: Pipeline; readonly kam: Kamerastyring; readonly ting = new Map<ObjId, Ting>(); readonly lyd: Lyd;
   readonly peker: Peker; readonly kabler: Kabler; readonly handlinger: Handlinger;
+  /** Alt som står på eller over benken. Benkeplaten regner skygge fra og speiler nettopp dette. */
+  readonly benk = new Group();
   etiketter = true;
   mottaker: Pekemottaker = { velg() {}, pek() {}, valgt: () => null, mal: () => false, laast: () => false };
   private readonly c: Ctx; private soel: { s: Soel; mL: number }[] = []; private bilde = 0; private forste = true; private spokelse: { o: Object3D; slutt(): void } | null = null; private meldAv: () => void; private obs: ResizeObserver;
@@ -42,8 +44,8 @@ export class LabScene {
   }
 
   private constructor(pl: Pipeline, readonly rom: Rom, readonly kat: UtstyrKatalog, readonly world: World, v: SceneValg) {
-    this.pl = pl; this.lyd = v.lyd ?? new Lyd(); const s = pl.scene, k = pl.kamera; this.kam = new Kamerastyring(k); const lys = new Lyspool(3); s.add(rom.group, rom.nokkellys, lys.gruppe); s.environment = rom.env;
-    const self = this; this.c = { world, scene: s, kat, kamera: k, ting: this.ting, lys, lyd: this.lyd, get enkel() { return self.pl.niva === 'lav'; }, pan: (p) => klem(_v.copy(p).project(k).x * 0.7, -1, 1) } as Ctx;
+    this.pl = pl; this.lyd = v.lyd ?? new Lyd(); const s = pl.scene, k = pl.kamera; this.kam = new Kamerastyring(k); const lys = new Lyspool(3); this.benk.name = 'benk'; s.add(rom.group, rom.nokkellys, lys.gruppe, this.benk); s.environment = rom.env; rom.benkSkygge.sett(this.benk);
+    const self = this; this.c = { world, scene: this.benk as Object3D as Scene, kat, kamera: k, ting: this.ting, lys, lyd: this.lyd, get enkel() { return self.pl.niva === 'lav'; }, pan: (p) => klem(_v.copy(p).project(k).x * 0.7, -1, 1) } as Ctx;
     if (v.modus && v.modus !== rom.modus) rom.setMode(v.modus, 0); this.settOmgivelse();
     this.kabler = new Kabler(this.c); this.handlinger = new Handlinger(this.c);
     this.peker = new Peker(this.c, this.kabler, this.kam, pl.canvas, { velg: (i) => this.mottaker.velg(i), pek: (i, x, y) => this.mottaker.pek(i, x, y), valgt: () => this.mottaker.valgt(), mal: () => this.mottaker.mal(), laast: () => this.mottaker.laast() }); this.peker.vedFokus = (id) => this.fokusTil(id);
@@ -101,7 +103,7 @@ export class LabScene {
     if (d.fase === 'slipp' || d.fase === 'avbrutt') { this.spokelse?.slutt(); this.spokelse = null; return; } if (!d.type) return;
     if (!this.spokelse) {
       const def = utstyr(d.type), o = { id: '_dra', type: d.type, storrelse: d.storrelse ?? def.standard ?? def.storrelser?.[0].id, pos: [0, 0, 0], rotY: 0, state: { ...def.state } } as LabObject, p = profilAv(o); let i: UtstyrInstans | null = null, vv: VesselView | null = null;
-      if (p) vv = new VesselView(p, { nokkel: `${o.type}/${o.storrelse ?? ''}` }); else i = this.kat.make(def.modell ?? d.type, o.state, { storrelse: o.storrelse }); const g = vv?.group ?? i!.object; this.pl.scene.add(g); this.spokelse = { o: g, slutt: () => { g.removeFromParent(); vv?.dispose(); i?.dispose(); } };
+      if (p) vv = new VesselView(p, { nokkel: `${o.type}/${o.storrelse ?? ''}` }); else i = this.kat.make(def.modell ?? d.type, o.state, { storrelse: o.storrelse }); const g = vv?.group ?? i!.object; this.benk.add(g); this.spokelse = { o: g, slutt: () => { g.removeFromParent(); vv?.dispose(); i?.dispose(); } };
     }
     const b = this.benkPunkt(d.x, d.y), g = this.spokelse.o; g.visible = !!b; if (b) g.position.set(b[0], 0.03, b[1]);
   }
@@ -134,7 +136,7 @@ export class LabScene {
   private fokus() { const I = this.pl.innstilling, r = this.kam.naa.r; I.fokus = r; I.band = 0.2 + r * 0.28; I.dof = this.pl.niva === 'lav' ? 0 : klem(8 / Math.max(0.3, r), 7, 20); }
   private sol(dt: number) {
     const S = this.world.sol; while (this.soel.length > S.length) { const s = this.soel.pop()!.s; s.object.removeFromParent(); s.dispose(); }
-    S.forEach((x, i) => { let s = this.soel[i]; if (!s) { s = { s: new Soel(i * 3 + 1), mL: 0 }; this.soel.push(s); this.pl.scene.add(s.s.object); } s.s.object.position.set(x.pos[0], 0, x.pos[2]); s.s.update(dt, { mL: Math.min(60, x.mL), sigma: x.farge.map((f) => Math.min(8, -Math.log(klem(f, 0.001, 0.999)) / 0.4)) as [number, number, number] }); });
+    S.forEach((x, i) => { let s = this.soel[i]; if (!s) { s = { s: new Soel(i * 3 + 1), mL: 0 }; this.soel.push(s); this.benk.add(s.s.object); } s.s.object.position.set(x.pos[0], 0, x.pos[2]); s.s.update(dt, { mL: Math.min(60, x.mL), sigma: x.farge.map((f) => Math.min(8, -Math.log(klem(f, 0.001, 0.999)) / 0.4)) as [number, number, number] }); });
   }
   tegn(dt: number) { this.pl.render(dt); }
   async varmOpp() { this.oppdater(1 / 60); await this.pl.varmOpp(); this.tegn(1 / 60); }

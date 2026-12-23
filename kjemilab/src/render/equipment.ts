@@ -226,7 +226,7 @@ class Katalog implements UtstyrKatalog {
         const [x0, z0, x1, z1] = kd.xz, geo = new BufferGeometry();
         geo.setAttribute('position', new BufferAttribute(new Float32Array([x0, 0.0004, z0, x0, 0.0004, z1, x1, 0.0004, z1, x1, 0.0004, z0]), 3));
         geo.setAttribute('uv', new BufferAttribute(new Float32Array(kd.uv.flat()), 2)); geo.setAttribute('kant', new BufferAttribute(new Float32Array([0, 0, 0, 1, 1, 1, 1, 0]), 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
-        km = F.kontakt.clone(); km.uniforms.uAo.value = F.ao; const q = new Mesh(geo, km); q.name = 'kontaktskygge'; q.renderOrder = -1; q.raycast = () => {}; g.add(q); inst.settKontakt(kontakt);
+        km = F.kontakt.clone(); km.uniforms.uAo.value = F.ao; const q = new Mesh(geo, km); q.name = 'kontaktskygge'; q.userData.skygge = false; q.renderOrder = -1; q.raycast = () => {}; g.add(q); inst.settKontakt(kontakt);
       }
       r = new Rigg(modell, g, this, sist[2], ankere); opp = OPPFORSEL[modell]?.(r, sist[0]); opp?.(sist[0], sist[1], 0, r.k); venter.splice(0).forEach((f) => f());
     };

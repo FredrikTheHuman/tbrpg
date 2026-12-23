@@ -8,6 +8,7 @@ import type { Ting } from './ting.ts';
 
 export interface Ctx {
   readonly world: World;
+  /** Det som står på benken, ikke hele scenen. */
   readonly scene: Scene;
   readonly kat: UtstyrKatalog;
   readonly kamera: PerspectiveCamera;

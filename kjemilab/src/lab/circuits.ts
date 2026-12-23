@@ -56,6 +56,8 @@ const DELTA = 0.04; // cm diffusjonslag uten omrøring
 const konveksjon = (c: number): number => Math.max(1, Math.pow(c / 0.004, 0.25));
 /** Gass som bobler av elektroden, rører om i laget nærmest flaten. v er mL/s per cm². Vogt (Electrochim. Acta 28 (1983) 981): Sh = 0,93·Re^0,5·Sc^0,49 med 0,05 mm store bobler. */
 const boblerorsle = (v: number): number => 213 * Math.sqrt(Math.max(0, v));
+/** Hvor mye grensestrømmen øker når litt mer av strømmen går til gass (0,125 mL/s per A). Boblene demper da sin egen dannelse, og steget må ta hensyn til det for ikke å svinge. */
+const bobledemping = (e: Elektrode, v: number): number => { const h = Math.hypot(e.kv ?? 1, boblerorsle(v / e.A)); return (Math.abs(e.I) * 213 ** 2 * 0.125) / (2 * e.A * h * h); };
 /** Største strøm for det leddet i et redokspar som bare finnes som spor, A/cm². Nok til at paret holder på potensialet sitt når et voltmeter er koblet til. */
 const SPORSTROM = 1e-6;
 
@@ -80,6 +82,7 @@ interface Elektrode {
   /** Armen gassen samles i på Hofmann-apparatet. */ ror?: 'H2mL' | 'O2mL';
   n?: Nedsenket;
   /** Elektroden står i et smeltet salt uten vann. */ smelte?: boolean;
+  /** Egenkonveksjonen ved flaten, relativt til stille løsning. */ kv?: number;
 }
 
 const oks = (l: Ledd, E: number): number => (l.egen ? l.egen.i0 * l.fa * Math.max(0, Math.expm1(Math.min(80, l.egen.sa * (E - l.E)))) : l.i0 * l.fa * Math.exp(Math.min(80, l.sa * (E - l.E))));
@@ -139,7 +142,7 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
   const film = gassfilm(e);
   const sett = new Map<Ref, number>(), fri = (r: Ref) => { let c = sett.get(r); if (c === undefined) sett.set(r, (c = m.conc(r))); return c; };
   const total = (r: Ref) => { const id = r.slice(3), c = fri(r), n = id === 'H+' ? undefined : m.state.aq[id]; return Math.max(c, n ? n / V : 0); };
-  const diff = (n: number, c: number, nu: number, D = 1e-5) => (n * F * A * D * c * (Math.hypot(konveksjon(c), bob) + ror)) / 1000 / (nu * DELTA);
+  const diff = (n: number, c: number, nu: number, D = 1e-5) => { const kv = konveksjon(c); e.kv = Math.max(e.kv ?? 1, kv); return (n * F * A * D * c * (Math.hypot(kv, bob) + ror)) / 1000 / (nu * DELTA); };
   const fast = (sub: string) => { // mol som sitter på elektroden og andel av flaten
     if (sub === e.sub && sub !== 'C' && sub !== 'Pt') return { n: e.o.state.masse / M(sub), a: grunn };
     const n = e.o.state.belegg?.[sub] ?? 0; return { n, a: fl.andel[sub] ?? 0 };
@@ -513,7 +516,7 @@ function elektrodene(w: World, k: Krets, dt: number): void {
     if (e.o.type === 'elektrode') e.o.state.gass = null;
     const g: Record<string, number> = w.rt(e.v.id).mem.elGass?.[e.node] ?? {}, x = { sub: '', mLs: 0 };
     for (const q in g) { if (!x.sub || g[q] > g[x.sub]) x.sub = q; x.mLs += g[q] / dt; }
-    const mem = w.rt(e.v.id).mem, bob = (mem.boble ??= {}); bob[e.node] = (bob[e.node] ?? 0) + (x.mLs - (bob[e.node] ?? 0)) * (1 - Math.exp(-dt)); (mem.sisteI ??= {})[e.node] = e.I;
+    const mem = w.rt(e.v.id).mem, bob = (mem.boble ??= {}), v0 = bob[e.node] ?? 0, g1 = 1 - Math.exp(-dt); bob[e.node] = v0 + ((x.mLs - v0) * g1) / (1 + g1 * bobledemping(e, v0)); (mem.sisteI ??= {})[e.node] = e.I;
     if (x.mLs > 2e-5) { if (e.o.type === 'elektrode') e.o.state.gass = x; else e.o.state[x.sub === 'H2' ? 'H2mLs' : 'O2mLs'] = x.mLs; }
     sett.add(e.v.id);
   }

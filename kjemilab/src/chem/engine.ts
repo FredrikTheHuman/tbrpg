@@ -1100,11 +1100,12 @@ function gassutveksling(m: Mixture, x: Trinn): void {
       const i = db.info('HCl');
       // Tett inntil saltkornene er det mer klorid enn i resten av syra, så boblene kommer før hele løsningen er mettet.
       const pB = (s.solids.some((l) => db.info(l.sub).s.aq?.stoich['Cl-']) ? 0.4 : 1.2) * e.P;
+      let igjen = Math.min(L.n[0], L.n[iCl]);
       if (p0 > pB) {
-        const dn = Math.min(L.n[0], L.n[iCl]) * (1 - pB / p0) * (1 - Math.exp(-h * (0.1 + 0.3 * e.stir)));
-        if (dn > 1e-12) { brukLosning(m, i, -dn); s.gas.HCl = (s.gas.HCl ?? 0) + dn; x.bobleMol += dn; x.kilde = 'bulk'; x.aktiv = true; meldGass(m, 'HCl', dn); }
+        const dn = igjen * (1 - pB / p0) * (1 - Math.exp(-h * (0.1 + 0.3 * e.stir)));
+        if (dn > 1e-12) { brukLosning(m, i, -dn); igjen -= dn; s.gas.HCl = (s.gas.HCl ?? 0) + dn; x.bobleMol += dn; x.kilde = 'bulk'; x.aktiv = true; meldGass(m, 'HCl', dn); }
       }
-      b.push({ gass: 'HCl', p, G: Gg, n: Math.min(L.n[0], L.n[iCl]), ta: (dn) => brukLosning(m, i, -dn) });
+      b.push({ gass: 'HCl', p, G: Gg, n: igjen, ta: (dn) => brukLosning(m, i, -dn) });
     }
   }
   const damp = vaatt ? damptrykk(m, T) : [];
@@ -1175,15 +1176,21 @@ function gassutveksling(m: Mixture, x: Trinn): void {
     const lam = a + kRom;
     if (lam < 1e-12) continue;
     const nInf = (na + kRom * nR) / lam, f = -Math.expm1(-lam * h), snitt = nInf + ((n0 - nInf) * f) / (lam * h);
-    let ny = n0;
+    let ny = n0, stoppet = false;
     for (const q of bs) {
-      let dn = q.G * (q.p - snitt * aM) * h; // mol ut av væsken
-      if (dn > 0) dn = Math.min(dn, 0.5 * q.n); else dn = Math.max(dn, -n0 - (luft[g] ? nR : 0));
-      if (dn === 0 || (dn < 0 && (q.h2o ?? 0) < 0 && s.water < -20 * dn)) continue; // CO2 + H2O krever vann
+      const fritt = q.G * (q.p - snitt * aM) * h; // mol ut av væsken
+      let dn = fritt > 0 ? Math.min(fritt, 0.5 * q.n) : Math.max(fritt, -ny - nR);
+      if (dn < 0 && (q.h2o ?? 0) < 0 && s.water < -20 * dn) dn = 0; // CO2 + H2O krever vann
+      if (dn !== fritt) stoppet = true;
+      if (dn === 0) continue;
       q.ta(dn); ny += dn;
       if (Math.abs(dn) > 2e-6 * h * Math.max(1, A / 20) && g !== 'H2O') x.aktiv = true;
     }
-    const mal = nInf + (n0 - nInf) * (1 - f), ute = ny - Math.max(0, mal); // resten har gått til rommet
+    let mal = nInf + (n0 - nInf) * (1 - f);
+    // Når væsken ikke kan levere (eller ta) så mye, er strømmen gitt og løsningen en annen. Med den gamle ville rommet «levert» resten av en gass det ikke har.
+    if (stoppet && kRom > 0) { const inn = nR + (ny - n0) / h / kRom; mal = inn + (n0 - inn) * Math.exp(-kRom * h); }
+    let ute = ny - Math.max(0, mal); // resten har gått til rommet
+    if (!luft[g]) ute = Math.max(0, ute);
     if (kRom > 0 && ute !== 0) { slippUt(m, x, g, ute); ny -= ute; if (Math.abs(ute) > 1e-7 && g !== 'H2O' && g !== 'N2' && g !== 'O2') x.aktiv = true; }
     s.gas[g] = Math.max(0, ny);
     if (s.gas[g] < 1e-15) delete s.gas[g];

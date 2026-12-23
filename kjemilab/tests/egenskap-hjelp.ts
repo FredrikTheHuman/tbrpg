@@ -1,6 +1,7 @@
 /** Lager en tilfeldig blanding av stoffer fra hylla, lar den gå, og kontrollerer det som alltid må gjelde. */
 import { Mixture } from '../src/chem/mixture.ts';
 import { SUBSTANCES } from '../src/chem/registry.ts';
+import { tolkFormel } from '../src/chem/formula.ts';
 import type { MixEnv, Reagens, Substance } from '../src/chem/types.ts';
 
 const HYLLE = SUBSTANCES.filter((s) => s.paaHylla);
@@ -16,6 +17,17 @@ function reagens(s: Substance, r: () => number): Reagens {
   if (s.fase === 's' && !(s.blanding?.per === 'L')) return { ...q, g: v(GRAM), ...(s.former.length ? { form: v(s.former) } : {}) };
   return r() < 0.1 ? { ...q, g: v(GRAM) } : { ...q, mL: v(ML) };
 }
+
+/** Mol av hvert grunnstoff utenom C, H, N og O, som lufta også har. `ut` er gassen som har gått til rommet. */
+export function grunnstoffer(m: Mixture, ut: Record<string, number> = {}): Map<string, number> {
+  const sum = new Map<string, number>(), s = m.state;
+  const til = (formel: string, n: number) => { const a = tolkFormel(formel)?.atomer ?? {}; for (const e in a) if (!'CHNO'.includes(e)) sum.set(e, (sum.get(e) ?? 0) + n * a[e]); };
+  for (const k in s.aq) til(m.db.comp.get(k)!.formula, s.aq[k]);
+  for (const o of [s.org, s.gas, ut]) for (const k in o) til(m.db.info(k).s.formula, o[k]);
+  for (const l of s.solids) til(m.db.info(l.sub).s.formula, l.mol);
+  return sum;
+}
+const like = (a: Map<string, number>, b: Map<string, number>) => { const f: string[] = []; for (const e of new Set([...a.keys(), ...b.keys()])) { const x = a.get(e) ?? 0, y = b.get(e) ?? 0; if (!(Math.abs(x - y) <= 1e-6 * Math.max(x, y) + 1e-9)) f.push(`${e}: ${x} mol mot ${y}`); } return f; };
 
 /** Er alt i orden med tallene? Tom liste når svaret er ja. */
 export function sjekk(m: Mixture, masseInn: number): string[] {
@@ -35,22 +47,23 @@ export interface Valg { stoffer?: Reagens[]; tid?: number; vis?: (t: string) => 
 export function blandingsprove(fro: number, valg: Valg = {}): string[] {
   const r = tilfeldig(fro), m = new Mixture(), antall = 1 + Math.floor(4 * r()), oppskrift: string[] = [], start = performance.now();
   const env: Partial<MixEnv> = { Tamb: 293.15, P: 1.01325, UA: 0.12, Cves: 50, stir: r() < 0.3 ? 0 : r(), capacity: r() < 0.1 ? 0.02 : 1.2, opening: r() < 0.15 ? 0 : 40, surface: 40, tent: false, lys: 0.3, heatW: 0 };
-  let inn = 0;
+  let inn = 0; const gasser: Record<string, number> = {}, grunn = new Map<string, number>();
+  const steg = (dt: number) => { const u = m.step(dt, env).gasOut; for (const k in u) gasser[k] = (gasser[k] ?? 0) + u[k]; };
   const feil = (f: string[]) => f.map((q) => `frø ${fro} [${oppskrift.join(' + ')}] ${q}`);
   try {
     const liste = valg.stoffer ?? Array.from({ length: antall }, () => reagens(HYLLE[Math.floor(r() * HYLLE.length)], r));
     for (const q of liste) {
       oppskrift.push(JSON.stringify(q)); valg.vis?.(JSON.stringify(q));
-      const ny = Mixture.fraReagens(q); inn += ny.totalmasse(); m.merge(ny);
+      const ny = Mixture.fraReagens(q); inn += ny.totalmasse(); for (const [e, n] of grunnstoffer(ny)) grunn.set(e, (grunn.get(e) ?? 0) + n); m.merge(ny);
       const f = sjekk(m, inn); if (f.length) return feil(f);
-      for (let k = 0; k < 10; k++) m.step([0.05, 0.1, 0.3][k % 3], env);
-      const g = sjekk(m, inn); if (g.length) return feil(g);
+      for (let k = 0; k < 10; k++) steg([0.05, 0.1, 0.3][k % 3]);
+      const g = [...sjekk(m, inn), ...like(grunnstoffer(m, gasser), grunn)]; if (g.length) return feil(g);
     }
     env.heatW = r() < 0.3 ? 400 * r() : 0; env.tent = r() < 0.15;
     if (env.heatW || env.tent) oppskrift.push(`${env.heatW!.toFixed(0)} W${env.tent ? ' flamme' : ''}`);
-    for (let t = 0; t < (valg.tid ?? 12); t += 0.4) m.step(0.4, env);
-    env.heatW = 0; env.tent = false; m.step(30, env); m.step(0, env);
-    const f = sjekk(m, inn); if (f.length) return feil(f);
+    for (let t = 0; t < (valg.tid ?? 12); t += 0.4) steg(0.4);
+    env.heatW = 0; env.tent = false; steg(30); steg(0);
+    const f = [...sjekk(m, inn), ...like(grunnstoffer(m, gasser), grunn)]; if (f.length) return feil(f);
   } catch (e) { return feil([`unntak ${(e as Error).stack?.split('\n').slice(0, 3).join(' ')}`]); }
   const ms = performance.now() - start; if (ms > 20_000) return feil([`brukte ${(ms / 1000).toFixed(0)} s`]);
   return [];

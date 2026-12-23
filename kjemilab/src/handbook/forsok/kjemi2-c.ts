@@ -38,7 +38,7 @@ const fest = (flaske: ObjId): Action[] => [
 const WINKLER: Forsok = {
   id: 'oksygen-i-vann-winkler',
   tittel: 'Oksygen i vann: Winklers metode',
-  niva: 'kjemi2', tema: 'Redoks og analyse',
+  niva: 'kjemi2', tema: 'Redoks',
   ingress: 'Fisken puster i det. Fang oksygenet i vannet som et brunt bunnfall, og tell molekylene med en byrette.',
   minutter: 60, vanskelighet: 3,
   hensikt: 'Bestemme hvor mye oksygen som er løst i luftet vann og i kokt vann, ved å titrere jod med tiosulfat.',
@@ -348,7 +348,7 @@ const titrerTilRosa = (kolbe: ObjId): Action[] => [
 const PEROKSID: Forsok = {
   id: 'hydrogenperoksid-permanganat',
   tittel: 'Hvor sterkt er hydrogenperoksidet fra apoteket?',
-  niva: 'kjemi2', tema: 'Redoks og analyse',
+  niva: 'kjemi2', tema: 'Redoks',
   ingress: 'Det står 3 % på flaska. Stemmer det? La permanganat gi deg svaret, uten indikator.',
   minutter: 60, vanskelighet: 2,
   hensikt: 'Bestemme konsentrasjonen av hydrogenperoksid i en 3 % løsning ved titrering med kaliumpermanganat.',
@@ -771,7 +771,7 @@ const NERNST: Forsok = {
     },
   ],
   resultat: [
-    'Spenningene var 0, 29,1, 58,0 og 85,8 mV for A, B, C og D. Log c er −1, −2, −3 og −4. Punktene ligger på en rett linje med stigningstall −28,6 mV per tierpotens. Teorien gir −29,1 mV ved 20 °C.',
+    'Spenningene var 0, 29,1, 58,0 og 85,7 mV for A, B, C og D. Log c er −1, −2, −3 og −4. Punktene ligger på en rett linje med stigningstall −28,6 mV per tierpotens. Teorien gir −29,1 mV ved 20 °C.',
     'Stigningstallet er 58,2 mV/z ved 20 °C. Det gir z = 58,2/28,6 = 2,03, altså to elektroner per kobberion.',
     'Den ukjente løsningen ga 49,3 mV. log(c_A/c) = 49,3/29,1 = 1,69, og c = 0,100/10^1,69 = 2,0 · 10⁻³ mol/L.',
     'Når cella leverer strøm, løses kobber i den tynne løsningen og felles ut i den sterke. For B-cella er ΔG = −zFE = −2 · 96 485 C/mol · 0,0291 V = −5,6 kJ/mol. Standardspenningen er null, så likevektskonstanten er 1: Reaksjonen stopper når konsentrasjonene er like.',
@@ -1225,7 +1225,7 @@ const restA = (oh: number, t: number): [number, number] => [0.93 * Math.exp(-0.1
 const FARTSLOV: Forsok = {
   id: 'fartslov-krystallfiolett',
   tittel: 'Fartsloven for avfarging av krystallfiolett',
-  niva: 'kjemi2', tema: 'Reaksjonsfart',
+  niva: 'kjemi2', tema: 'Reaksjonsfart og katalyse',
   ingress: 'En dyp fiolett løsning blekner mens du ser på. Mål hvor fort, og la tallene avsløre fartsloven.',
   minutter: 90, vanskelighet: 3,
   hensikt: 'Finne reaksjonsorden og fartskonstant for reaksjonen mellom krystallfiolett og hydroksid ved å måle absorbans mot tid.',
