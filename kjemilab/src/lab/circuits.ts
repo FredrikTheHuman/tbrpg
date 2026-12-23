@@ -77,6 +77,7 @@ const H2 = par('H+/H2'), O2 = par('O2/H2O'), AL = par('Al+3/Al'), MG = par('Mg+2
 interface Ledd { c: RedoxCouple; E: number; i0: number; sa: number; sk: number; fa: number; fk: number; La: number; Lk: number; I: number;
   /** Satt når oksidasjonen har egen helning og utvekslingsstrøm (A), og først begynner over likevektspotensialet. */ egen?: { i0: number; sa: number };
   /** Reduksjonen begynner først under likevektspotensialet. */ terskel?: boolean;
+  /** Den delen av oksygenet til reduksjonen som kommer rett fra gassen i røret, ikke fra løsningen. */ fraGass?: number;
   /** Strømmen i første deltrinn av tidssteget, og ladningen gjennom hele steget, C. */ I1: number; Q: number }
 interface Elektrode {
   id: ObjId; o: LabObject; v: Beholder; node: string; sol: string; sub: string; A: number; R: number; ledd: Ledd[];
@@ -222,7 +223,8 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
   ut.push({ c: H2, E: -lt * pHf, i0: A * kat * Math.pow(10, (H2_I0[fl.ytterst] ?? -7) + (fl.ytterst === 'Al' ? 1.6 * klem(pH - 12, 0, 1) : 0)), sa: 19.5, sk: 19.5, fa: pH2, fk: 1, La: Math.max(1e-15, A * 1e-3 * fH2 + fram * (iRor.H2 ?? 0)), Lk: Infinity, I: 0, I1: 0, Q: 0 });
   const lut = LUTFAST[fl.ytterst], o20 = O2_I0[fl.ytterst] ?? -10, o2i0 = lut ? o20 + (lut.O2 - o20) * passivLut(lut.pH, pH, m.conc('aq:Cl-')) : o20;
   const cO = m.conc('aq:O2'), pO2 = Math.min(1, Math.max(inn.O2 ?? 0, iRor.O2 ?? 0, (film.O2 ?? 0) / cap, cO / 1.3e-3));
-  ut.push({ c: O2, E: 1.229 - lt * pHf, i0: A * kat * Math.pow(10, o2i0), sa: 19.5, sk: 19.5, fa: 1, fk: pO2, La: ventil, Lk: Math.max(1e-15, kat * (diff(4, cO, 1, 2e-5) + A * 1e-3 * Math.min(1, (film.O2 ?? 0) / cap) + fram * (iRor.O2 ?? 0))), I: 0, I1: 0, Q: 0, egen: fl.ytterst === 'C' ? { i0: A * O2_KARBON.i0, sa: O2_KARBON.sa } : undefined });
+  const lostO2 = diff(4, cO, 1, 2e-5), gassO2 = fram * (iRor.O2 ?? 0);
+  ut.push({ c: O2, E: 1.229 - lt * pHf, i0: A * kat * Math.pow(10, o2i0), sa: 19.5, sk: 19.5, fa: 1, fk: pO2, La: ventil, Lk: Math.max(1e-15, kat * (lostO2 + A * 1e-3 * Math.min(1, (film.O2 ?? 0) / cap) + gassO2)), I: 0, I1: 0, Q: 0, fraGass: gassO2 > 0 ? gassO2 / (lostO2 + gassO2) : 0, egen: fl.ytterst === 'C' ? { i0: A * O2_KARBON.i0, sa: O2_KARBON.sa } : undefined });
   return ut;
 }
 
@@ -354,7 +356,7 @@ function omsett(w: World, e: Elektrode, l: Ledd, xi: number, dt: number): void {
       return;
     }
     if (r === 'aq:Cl2' && d > 0) { const x = losesVedFlaten(w, e, 'aq:Cl2', 0.06, d, dt); if (!e.arm) lag(e, x); /* Cl₂ + H₂O → HClO + H⁺ + Cl⁻ */ stig(w, e, 'Cl2', d - x); d = x; }
-    if (r === 'aq:O2' || r === 'g:H2') { gass(w, e, id as 'O2' | 'H2', d, dt); return; }
+    if (r === 'aq:O2' || r === 'g:H2') { gass(w, e, id as 'O2' | 'H2', d, dt, l.fraGass); return; }
     if (r.startsWith('g:')) { s.gas[id] = Math.max(0, (s.gas[id] ?? 0) + d); return; }
     const sp = m.db.spes.get(id)!;
     for (const k in sp.stoich) {
@@ -380,9 +382,14 @@ function losesVedFlaten(w: World, e: Elektrode, r: Ref, mettet: number, n: numbe
   return Math.min(n, (Math.max(0, mettet - e.v.mix.conc(r)) / 1000) * k * e.A * dt);
 }
 /** Gass ved elektroden: et tynt lag fester seg, litt oksygen løser seg, og resten stiger opp. */
-function gass(w: World, e: Elektrode, g: 'O2' | 'H2', d: number, dt: number): void {
+function gass(w: World, e: Elektrode, g: 'O2' | 'H2', d: number, dt: number, fraGass = 0): void {
   const s = e.v.mix.state, film = gassfilm(e), cap = 1e-6 * e.A;
-  if (d < 0) { const f = Math.min(-d, film[g] ?? 0); film[g] = (film[g] ?? 0) - f; if (g === 'O2') s.aq.O2 = Math.max(0, (s.aq.O2 ?? 0) + d + f); else s.gas[g] = Math.max(0, (s.gas[g] ?? 0) + d + f); return; }
+  if (d < 0) { // boblene på flaten brukes først, så tas det fra løsningen og fra gassen i røret i forhold til hvor fort de kommer fram
+    const f = Math.min(-d, film[g] ?? 0), n = -d - f, rom = s.gas[g] ?? 0, lost = g === 'O2' ? Math.min(s.aq.O2 ?? 0, n * (1 - fraGass)) : 0; film[g] = (film[g] ?? 0) - f;
+    if (g === 'O2') s.aq.O2 = Math.max(0, (s.aq.O2 ?? 0) - (fraGass > 0 ? lost + Math.max(0, n - lost - rom) : n));
+    if (g === 'H2' || fraGass > 0) s.gas[g] = Math.max(0, rom - (n - lost));
+    return;
+  }
   const f = Math.min(d, cap - (film[g] ?? 0)) * 0.5; film[g] = (film[g] ?? 0) + f; let n = d - f;
   if (g === 'O2') { const x = losesVedFlaten(w, e, 'aq:O2', 1.3e-3, n, dt); s.aq.O2 = (s.aq.O2 ?? 0) + x; n -= x; }
   stig(w, e, g, n);

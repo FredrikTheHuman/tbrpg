@@ -126,6 +126,11 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
     beskrivelse: 'Klart oransjerødt pulver som tidligere ble brukt i rustbeskyttende maling. Gir brunt bly(IV)oksid og blynitrat med salpetersyre. Giftig og reproduksjonsskadelig.', paaHylla: true,
   },
   {
+    id: 'NaBiO3', formula: 'NaBiO3', navn: 'natriumvismutat', cas: '12232-99-4', fase: 's', klasse: ['salt'],
+    trivial: ['natriumbismutat', 'vismutat', 'bismutat'], synonymer: ['sodium bismuthate'], tetthet: 6.5, Hf: -640, farge: '#b98d3e', former: ['pulver'], ghs: ['GHS07'], H: ['H302', 'H315', 'H319', 'H335'], signal: 'Advarsel',
+    beskrivelse: 'Gulbrunt pulver og svært sterkt oksidasjonsmiddel. Påviser mangan: i kald salpetersyre oksideres Mn²⁺ til fiolett permanganat.', paaHylla: true,
+  },
+  {
     id: 'Bi2O3', formula: 'Bi2O3', navn: 'vismut(III)oksid', cas: '1304-76-3', fase: 's', klasse: ['oksid'],
     trivial: [], synonymer: ['bismuth(III) oxide'], tetthet: 8.9, smp: 825, kp: 1890, Hf: -573.9, Cp: 113.5, dHfus: 14.7,
     aq: { stoich: { 'Bi+3': 2, 'H+': -6 }, h2o: 3, logK: 6.92, feller: false, k: 0.02 }, farge: '#f1e28f', former: ['pulver'], ghs: [],
@@ -245,7 +250,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'H2O2', formula: 'H2O2', navn: 'hydrogenperoksid', cas: '7722-84-1', fase: 'l', klasse: ['oksid'],
-    trivial: ['vannstoffperoksid', 'brintoverilte', 'perhydrol'], synonymer: ['hydrogen peroxide'],
+    trivial: ['vannstoffperoksid', 'peroksid', 'brintoverilte', 'perhydrol'], synonymer: ['hydrogen peroxide'],
     tetthet: 1.44, smp: -0.4, kp: 150.2, Hf: -187.8, Cp: 89.1, dHfus: 12.5, dHvap: 43, aq: { stoich: { H2O2: 1 }, fri: true }, etanol: 'fri', farge: '#fafdff', former: [],
     losning: { konsentrert: 9.8, vanlige: [0.1, 0.3, 0.88, 1.8, 9.8], merknad: '3 % tilsvarer 0,88 mol/L, 6 % 1,8 mol/L og 30 % 9,8 mol/L.' },
     ghs: ['GHS03', 'GHS05', 'GHS07'], H: ['H271', 'H302', 'H332', 'H314'], signal: 'Fare',
@@ -279,7 +284,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'Mg(OH)2', formula: 'Mg(OH)2', navn: 'magnesiumhydroksid', cas: '1309-42-8', fase: 's', klasse: ['base'],
-    trivial: ['magnesiamelk', 'brusitt'], synonymer: ['magnesium hydroxide', 'milk of magnesia', 'brucite'], tetthet: 2.37, Hf: -924.5, Cp: 77,
+    trivial: ['brusitt'], synonymer: ['magnesium hydroxide', 'brucite'], tetthet: 2.37, Hf: -924.5, Cp: 77,
     aq: { stoich: { 'Mg+2': 1, 'H+': -2 }, h2o: 2, logK: 16.84 }, farge: '#fbfbfa', former: ['pulver', 'bunnfall'], ghs: [],
     beskrivelse: 'Hvitt, geléaktig bunnfall når lut tilsettes et magnesiumsalt. Tungtløselig i vann, men løses i syre. Hovedstoffet i «magnesiamelk» mot sur mage.', paaHylla: true,
   },

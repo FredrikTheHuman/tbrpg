@@ -90,6 +90,26 @@ export const SALTER: Substance[] = [
     beskrivelse: 'Hvitt, tungtløselig pulver med syrlig smak. Felles som vinstein på vinflasker, og er syren i mange bakepulver.', paaHylla: true,
   },
   {
+    id: '(NH4)2C2O4_H2O', formula: '(NH4)2C2O4·H2O', navn: 'ammoniumoksalat-monohydrat',
+    trivial: ['ammoniumoksalat', 'diammoniumoksalat'], synonymer: ['ammonium oxalate', '(NH4)2C2O4', 'diammonium oxalate', '(COONH4)2'], cas: '6009-70-7',
+    fase: 's', tetthet: 1.5, smp: 133, Hf: -1425,
+    klasse: ['organisk', 'salt'], former: ['krystaller', 'pulver'], farge: '#ffffff',
+    aq: { stoich: { 'NH4+': 2, 'C2O4-2': 1 }, h2o: 1, s: [[0, 2.5], [10, 3.6], [20, 5.0], [25, 5.7], [40, 8.9], [50, 11.6], [80, 25.7], [100, 40]] },
+    losning: { vanlige: [0.05, 0.1, 0.2] },
+    ghs: ['GHS07'], H: ['H302', 'H312'], signal: 'Advarsel',
+    beskrivelse: 'Fargeløse krystaller. Reagens for kalsiumioner, som gir hvitt bunnfall av kalsiumoksalat.', paaHylla: true,
+  },
+  // Løselighet 0,85 g/L ved 18 °C og 0,96 g/L ved 23 °C (Merck Index)
+  {
+    id: 'Ca3sitrat2_4H2O', formula: 'Ca3(C6H5O7)2·4H2O', navn: 'trikalsiumdisitrat-tetrahydrat',
+    trivial: ['kalsiumsitrat', 'trikalsiumsitrat'], synonymer: ['calcium citrate', 'tricalcium dicitrate', 'E333'], cas: '5785-44-4',
+    fase: 's', tetthet: 1.98, Hf: -5802.7,
+    klasse: ['organisk', 'salt'], former: ['pulver', 'bunnfall'], farge: '#ffffff',
+    aq: { stoich: { 'Ca+2': 3, 'sitrat-3': 2 }, h2o: 4, logK: -17.9, dH: -15, tau: 40, kim: 2.5 },
+    ghs: [],
+    beskrivelse: 'Hvitt pulver, tungtløselig i vann. Dannes når sitronsyre får virke på kalk, og løses igjen i mer syre. Brukes i kosttilskudd.', paaHylla: true,
+  },
+  {
     id: 'Na2C2O4', formula: 'Na2C2O4', navn: 'natriumoksalat',
     trivial: [], synonymer: ['sodium oxalate', 'disodium oxalate', 'C2Na2O4', '(COONa)2'], cas: '62-76-0',
     fase: 's', tetthet: 2.34, smp: 260, Hf: -1318,

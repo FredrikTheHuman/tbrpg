@@ -45,6 +45,8 @@ export const AQ_SPECIES_ORGANISK: AqSpeciesDef[] = [
   { id: 'askorbinsyre', navn: 'askorbinsyre', stoich: { 'askorbat-': 1, 'H+': 1 }, logK: 4.17, dH: -1.6 },
   { id: 'askorbat-2', navn: 'askorbation (2−)', stoich: { 'askorbat-': 1, 'H+': -1 }, logK: -11.57, dH: 36, lambda0: 60 },
   { id: 'gallussyre', navn: 'gallussyre', stoich: { 'gallat-': 1, 'H+': 1 }, logK: 4.4, dH: 0, kow: 0.5 },
+  // Blåsvart jerngallusblekk. Bindes i katekolstilling med tap av to protoner: log K = 20 for Fe³⁺ + L⁻⁴ (Hynes og O Coinceanainn, J. Inorg. Biochem. 85 (2001) 131) minus pKa 8,7 og 11,4
+  { id: 'Fegallat', navn: 'jern(III)gallat (blåsvart)', stoich: { 'Fe+3': 1, 'gallat-': 1, 'H+': -2 }, logK: 0.1, dH: 10, bands: [{ nm: 580, eps: 3400, fwhm: 210 }, { nm: 420, eps: 1500, fwhm: 120 }] },
   { id: 'gallat-2', navn: 'gallation (2−)', stoich: { 'gallat-': 1, 'H+': -1 }, logK: -8.7, dH: 25, lambda0: 60, bands: [{ nm: 390, eps: 900, fwhm: 90 }] },
   { id: 'CH3NH3+', navn: 'metylammoniumion', stoich: { metylamin: 1, 'H+': 1 }, logK: 10.64, dH: -55.2, lambda0: 58.7 },
   { id: 'C2H5NH3+', navn: 'etylammoniumion', stoich: { etylamin: 1, 'H+': 1 }, logK: 10.67, dH: -57.4, lambda0: 47.2 },
@@ -117,5 +119,11 @@ export const AQ_SPECIES_ORGANISK: AqSpeciesDef[] = [
   { id: 'antocyaninH+', navn: 'antocyanin (rød flavyliumform)', stoich: { 'antocyanin-': 1, 'H+': 2 }, logK: 11, dH: -20, lambda0: 20, bands: [{ nm: 522, eps: 27000, fwhm: 62 }, { nm: 490, eps: 13000, fwhm: 80 }, { nm: 440, eps: 5000, fwhm: 90 }] },
   { id: 'antocyanin-2', navn: 'antocyanin (blågrønn form)', stoich: { 'antocyanin-': 1, 'H+': -1 }, logK: -10.4, dH: 25, lambda0: 45, bands: [{ nm: 618, eps: 15000, fwhm: 85 }, { nm: 580, eps: 4000, fwhm: 70 }, { nm: 390, eps: 8000, fwhm: 70 }] },
   { id: 'antocyanin-3', navn: 'antocyanin (gul kalkonform)', stoich: { 'antocyanin-': 1, 'H+': -2 }, logK: -23, dH: 50, lambda0: 80, bands: [{ nm: 388, eps: 26000, fwhm: 90 }] },
+  { id: 'polyfenolbrun', navn: 'brune garvestoffer (sur form)', stoich: { 'polyfenolbrun-': 1, 'H+': 1 }, logK: 4.3, dH: -5, bands: [{ nm: 375, eps: 12000, fwhm: 95 }, { nm: 452, eps: 3200, fwhm: 100 }] },
+  { id: 'polyfenolbrun-2', navn: 'brune garvestoffer (basisk form)', stoich: { 'polyfenolbrun-': 1, 'H+': -1 }, logK: -8.6, dH: 25, lambda0: 45, bands: [{ nm: 400, eps: 15000, fwhm: 130 }, { nm: 490, eps: 11000, fwhm: 130 }, { nm: 580, eps: 4500, fwhm: 150 }] },
+  { id: 'betanin-', navn: 'betanin (rød form)', stoich: { 'betanin-2': 1, 'H+': 1 }, logK: 8.5, dH: -20, lambda0: 25, bands: [{ nm: 536, eps: 62000, fwhm: 82 }, { nm: 490, eps: 14000, fwhm: 70 }] },
+  { id: 'betaninH', navn: 'betanin (sur form)', stoich: { 'betanin-2': 1, 'H+': 2 }, logK: 11.0, dH: -22, bands: [{ nm: 533, eps: 52000, fwhm: 84 }, { nm: 575, eps: 9000, fwhm: 90 }] },
+  { id: 'kurkumin', navn: 'kurkumin (gul form)', stoich: { 'kurkumin-': 1, 'H+': 1 }, logK: 8.4, dH: -20, kow: 2000, bands: [{ nm: 428, eps: 52000, fwhm: 88 }] },
+  { id: 'kurkumin-2', navn: 'kurkumin (2−, rød form)', stoich: { 'kurkumin-': 1, 'H+': -1 }, logK: -10.3, dH: 25, lambda0: 50, bands: [{ nm: 490, eps: 45000, fwhm: 115 }, { nm: 570, eps: 9000, fwhm: 90 }] },
   { id: 'flavonoid-', navn: 'flavonoid (gul i base)', stoich: { flavonoid: 1, 'H+': -1 }, logK: -9.3, dH: 20, lambda0: 28, bands: [{ nm: 400, eps: 20000, fwhm: 72 }] },
 ];

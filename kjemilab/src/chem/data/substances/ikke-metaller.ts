@@ -11,9 +11,15 @@ export const IKKEMETALLER: Substance[] = [
   },
   {
     id: 'C', formula: 'C', navn: 'karbon', cas: '7440-44-0', fase: 's', klasse: ['ikke-metall'],
-    trivial: ['grafitt', 'trekull', 'kull', 'aktivt kull', 'kjønrøk', 'sot', 'karbonstav', 'grafittelektrode'], synonymer: ['carbon', 'graphite', 'charcoal', 'activated carbon'],
+    trivial: ['grafitt', 'trekull', 'kull', 'kjønrøk', 'sot', 'karbonstav', 'grafittelektrode'], synonymer: ['carbon', 'graphite', 'charcoal'],
     tetthet: 2.2, Hf: 0, Cp: 8.5, farge: '#1d1d1f', former: ['pulver', 'stang', 'biter'], brenner: { Tign: 400, flamme: 'glødende' }, ghs: [],
-    beskrivelse: 'Svart, luktfritt pulver eller stenger. Grafitt leder strøm og brukes som inert elektrode, trekull reduserer metalloksider ved gløding, og aktivt kull binder fargestoffer og lukt.', paaHylla: true,
+    beskrivelse: 'Svart, luktfritt pulver eller stenger. Grafitt leder strøm og brukes som inert elektrode, og trekull reduserer metalloksider ved gløding.', paaHylla: true,
+  },
+  {
+    id: 'aktivtkull', formula: 'C', navn: 'aktivt kull', cas: '7440-44-0', fase: 's', klasse: ['ikke-metall'],
+    trivial: ['aktivkull', 'medisinsk kull', 'kulltabletter', 'akvariekull'], synonymer: ['activated carbon', 'activated charcoal'],
+    tetthet: 2, Hf: 0, Cp: 8.5, farge: '#141416', former: ['pulver', 'granulat'], brenner: { Tign: 400, flamme: 'glødende' }, ghs: [],
+    beskrivelse: 'Svart, porøst pulver der ett gram har rundt 1000 m² overflate. Binder fargestoffer, jod og lukt, og brukes i vannfiltre og ved forgiftning.', paaHylla: true,
   },
   {
     id: 'P', formula: 'P', navn: 'fosfor (rødt)', cas: '7723-14-0', fase: 's', klasse: ['ikke-metall'],

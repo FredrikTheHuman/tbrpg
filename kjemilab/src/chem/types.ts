@@ -58,6 +58,8 @@ export interface ComponentDef {
   kolloid?: { spredning: number; farge: string; /** Over denne pH-en går miceller i oppløsning, og væsken klarner. */ klarOver?: number };
   /** Skumdannende evne, 0..1 ved vanlig bruksmengde (såpe, tensider, protein). */
   skum?: number;
+  /** Kryssbundet nettverk som gjør hele væsken til en seig gel (slim). */
+  gel?: boolean;
 }
 
 /** Sekundær species: Σ ν·komponent + h2o·H2O ⇌ species. Eks. OH-: {H+: -1}, h2o: 1, logK -13.995. */
@@ -169,7 +171,7 @@ export interface Substance {
   /** Handelsvare/løsninger: konsentrert form og vanlige konsentrasjoner i mol/L. */
   losning?: { konsentrert?: number; vanlige: number[]; merknad?: string };
   /** Blandinger (klorin, eddik, rødkålsaft): sammensetning per liter eller per 100 g. */
-  blanding?: { per: 'L' | '100g'; deler: { sub: SubstanceId; mol?: number; g?: number }[]; tetthet?: number };
+  blanding?: { per: 'L' | '100g'; deler: { sub: SubstanceId; mol?: number; g?: number; /** Fast del: i en væske svever den, med `paa` sitter den som belegg på en annen del. */ form?: Form; paa?: SubstanceId }[]; tetthet?: number };
   /** Brennbart i luft: antennelsestemperatur °C og flammen, som hex eller i ord ('blå', 'gul og sotende'). */
   brenner?: { Tign: number; flamme: string; /** Flammepunkt °C: dampen over væsken lar seg tenne herfra. */ flammepunkt?: number };
   /** Flammefarge (flammetest), sRGB-hex, og navn 'murstensrød'. */

@@ -295,10 +295,10 @@ function settAv(w: World, a: Extract<Action, { a: 'pipetter' }>, act: Activity):
   const sted = klem(x, 0.08, 0.92), kap = ledigKapillar(w, fra), VAR = kap ? 2.4 : 1.6, vei = kap && kapillarvei(w, fra, p, sted, w.worldPose(kap.id));
   act.data = { fase: 'slipp', mL: a.mL, verktoy: kap?.id ?? null, ...stralefarge(w, fra.id) };
   return { varighet: VAR, holder: kap ? [kap.id] : [], steg: (_dt, d) => { if (kap && vei) w.rt(kap.id).holdt = vei(klem(d.t / VAR, 0, 1)); return d.t >= VAR; }, slutt: () => {
-    const { flekker, nye: F } = medFlekk(w, p, fra, a.mL, sted);
+    const { flekker, nye: F } = medFlekk(w, p, fra, a.mL, sted), mer = (F[0]?.mL ?? 0) > a.mL * 1.001;
     fra.mix.takeVolume(a.mL); w.endret(fra.id); if (kap) kap.state.avsatt = fra.id;
     p.state.flekker = flekker;
-    act.resultat = F.length && F.every((f) => f.uv) ? `Satte av en flekk fra ${w.navnB(fra)}. Den er fargeløs og synes bare under UV-lampa.` : F.length ? `Satte av en flekk fra ${w.navnB(fra)}.` : 'Dråpen er nesten fargeløs og synes ikke på papiret.';
+    act.resultat = mer ? `Satte av litt mer fra ${w.navnB(fra)} på den samme flekken.` : F.length && F.every((f) => f.uv) ? `Satte av en flekk fra ${w.navnB(fra)}. Den er fargeløs og synes bare under UV-lampa.` : F.length ? `Satte av en flekk fra ${w.navnB(fra)}.` : 'Dråpen er nesten fargeløs og synes ikke på papiret.';
     w.journal.linjer.push({ t: w.t, type: 'handling', tekst: act.resultat, obj: p.id });
   } };
 }

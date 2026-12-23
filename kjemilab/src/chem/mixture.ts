@@ -227,12 +227,13 @@ export class Mixture {
     if (s.blanding) {
       const b = s.blanding, per = b.per === 'L' ? 1000 * (b.tetthet ?? 1) : 100;
       const g = r.g ?? (mL !== undefined ? mL * (b.tetthet ?? s.tetthet ?? 1) : (r.mol ?? 0) * 18), f = g / per;
-      const deler = b.deler.map((d) => { const di = db.info(d.sub); return { di, n: d.mol ?? (d.g ?? 0) / di.M }; });
+      const deler = b.deler.map((d) => { const di = db.info(d.sub); return { di, n: d.mol ?? (d.g ?? 0) / di.M, form: d.form, paa: d.paa }; });
       const rest = per - deler.reduce((q, d) => q + d.n * d.di.M, 0);
       // Oljer og andre vannfrie væsker: alt ligger i den upolare fasen.
       const torr = s.fase !== 's' && rest < 1e-3 * per && !b.deler.some((d) => d.sub === 'H2O');
-      for (const { di, n } of deler) {
-        if (torr) m.state.org[di.s.id] = (m.state.org[di.s.id] ?? 0) + n * f;
+      for (const { di, n, form, paa } of deler) {
+        if (form) m.leggFast({ sub: di.s.id, mol: n * f, form, area: flate(di, form, n * f * di.M), susp: s.fase === 's' ? 0 : 1, ...(paa ? { paa } : {}) });
+        else if (torr) m.state.org[di.s.id] = (m.state.org[di.s.id] ?? 0) + n * f;
         else m.leggInn(di, n * f, s.fase === 's' ? undefined : 'løst');
       }
       if (s.fase !== 's' && !torr && rest > 0) m.state.water += (rest * f) / VANN.M;

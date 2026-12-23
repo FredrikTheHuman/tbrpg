@@ -241,7 +241,8 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         if (!loest.length) continue; // to faste stoffer
         const cm = Math.min(...loest.map(cr));
         // Rundt små korn er diffusjonslaget ikke tykkere enn kornet: k = D/r, med r = 3/(flate per volum) og rundt 8 cm³/mol i et metall.
-        const A = x.area(f.fast), kf = f.metall && !f.avsatt ? Math.hypot(K_FLATE, (1e-8 * A) / (24 * x.n('s:' + f.fast))) : K_FLATE;
+        // Det hjelper bare når det er diffusjonen som bremser, altså når begge er villige.
+        const A = x.area(f.fast), kf = f.metall && !f.avsatt && kv > 0.05 ? K_FLATE + (Math.hypot(K_FLATE, (1e-8 * A) / (24 * x.n('s:' + f.fast))) - K_FLATE) * Math.min(1, kv * kv) : K_FLATE;
         rate = kf * kv * A * cm * (0.4 + 0.6 * x.stir) * x.arr(18);
         if (f.metall) {
           rate *= passivering(f.metall, x);

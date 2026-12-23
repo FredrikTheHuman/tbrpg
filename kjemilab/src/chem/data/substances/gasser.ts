@@ -16,9 +16,16 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'N2', formula: 'N2', navn: 'nitrogen', cas: '7727-37-9', fase: 'g', klasse: ['gass', 'ikke-metall'],
-    trivial: ['nitrogengass', 'kvelstoff', 'flytende nitrogen'], synonymer: ['nitrogen gas', 'dinitrogen'], smp: -210, kp: -195.8, Hf: 0, Cp: 29.1,
+    trivial: ['nitrogengass', 'kvelstoff'], synonymer: ['nitrogen gas', 'dinitrogen'], smp: -210, kp: -195.8, Hf: 0, Cp: 29.1,
     aq: { stoich: { N2: 1 } }, farge: '#ffffff', former: [], ghs: ['GHS04'], H: ['H280'], signal: 'Advarsel',
     beskrivelse: 'Fargeløs, lite reaktiv gass som utgjør 78 % av lufta. Kveler flammer. Flytende nitrogen holder –196 °C.', paaHylla: true,
+  },
+  {
+    // Hf er ført tilbake til 25 °C: −ΔHvap ved −195,8 °C (5,57 kJ/mol) og Cp 57,7 for væsken mot 29,1 J/(mol·K) for gassen (NIST)
+    id: 'N2_flytende', formula: 'N2', navn: 'flytende nitrogen', cas: '7727-37-9', fase: 'l', klasse: ['ikke-metall'],
+    trivial: ['nitrogen (flytende)', 'LN2'], synonymer: ['liquid nitrogen'], tetthet: 0.807, Hf: 0.74, Cp: 57.7, hylleT: -195.8,
+    farge: '#ffffff', former: [], ghs: ['GHS04'], H: ['H281'], signal: 'Advarsel',
+    beskrivelse: 'Fargeløs væske på −196 °C som koker ved romtemperatur og blir til 700 ganger så mye gass. Gir frostskader og kan fortrenge oksygenet i små rom.', paaHylla: true,
   },
   {
     id: 'CO2', formula: 'CO2', navn: 'karbondioksid', cas: '124-38-9', fase: 'g', klasse: ['gass', 'oksid'],

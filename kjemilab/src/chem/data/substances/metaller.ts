@@ -93,9 +93,22 @@ export const METALLER: Substance[] = [
     farge: '#d9d9d4', pulverfarge: '#8c8b88', metallisk: true, former: ['trad', 'plate', 'pulver'], ghs: ['GHS09'], H: ['H410'], signal: 'Advarsel',
     beskrivelse: 'Edelmetallet med best elektrisk ledningsevne. Løses i salpetersyre, men ikke i saltsyre. Svartner av hydrogensulfid fordi det dannes sølvsulfid.', paaHylla: true,
   },
+  // Legeringer. Overflaten er dekket av kromoksid eller holder på sinken, så de oppfører seg ikke som en blanding av pulverne
+  {
+    id: 'rustfritt_stal', formula: 'Fe73Cr18Ni9', navn: 'rustfritt stål (18/8)', fase: 's', klasse: ['metall'],
+    trivial: ['rustfritt stål', 'syrefast stål', 'rustfri skje', 'stålskje', 'rustfri spiker', 'kjøkkenstål'], synonymer: ['stainless steel', '18/8'], tetthet: 7.9, smp: 1420, Hf: 0, Cp: 2560,
+    farge: '#b9bdc0', metallisk: true, former: ['plate', 'biter', 'trad'], ghs: [],
+    beskrivelse: 'Blankt stål med 18 % krom og 8 % nikkel. Kromet danner en tett oksidhinne, så stålet ruster ikke og tåler eddik, sitronsaft og fortynnet salpetersyre.', paaHylla: true,
+  },
+  {
+    id: 'messing', formula: 'Cu5Zn3', navn: 'messing (62 % kobber)', fase: 's', klasse: ['metall'],
+    trivial: ['messing', 'messingskrue', 'messingbit', 'messingspon'], synonymer: ['brass'], tetthet: 8.44, smp: 905, Hf: 0, Cp: 195,
+    farge: '#c9a544', pulverfarge: '#a98a3c', metallisk: true, former: ['plate', 'biter', 'spon', 'trad'], ghs: [],
+    beskrivelse: 'Gul legering av kobber og sink. Tåler vann og fortynnet saltsyre, men løses i salpetersyre med brun gass. Løsningen brukes til å bestemme kobberinnholdet.', paaHylla: true,
+  },
   {
     id: 'Pb', formula: 'Pb', navn: 'bly', cas: '7439-92-1', fase: 's', klasse: ['metall'],
-    trivial: [], synonymer: ['lead'], tetthet: 11.3, smp: 327.5, kp: 1749, Hf: 0, Cp: 26.4, dHfus: 4.77, dHvap: 179.5,
+    trivial: ['blylodd', 'fiskelodd', 'blybit'], synonymer: ['lead', 'lead weight'], tetthet: 11.3, smp: 327.5, kp: 1749, Hf: 0, Cp: 26.4, dHfus: 4.77, dHvap: 179.5,
     farge: '#83888f', metallisk: true, former: ['granulat', 'strimmel', 'plate'], ghs: ['GHS08', 'GHS09'], H: ['H360', 'H362', 'H372', 'H410'], signal: 'Fare',
     beskrivelse: 'Tungt, mykt metall med matt, blågrå overflate. Løses i salpetersyre, men dekkes av tungtløselig salt i saltsyre og svovelsyre. Giftig: hoper seg opp i kroppen og skader nervesystemet, så metallet skal ikke tas på med bare hender.', paaHylla: true,
   },

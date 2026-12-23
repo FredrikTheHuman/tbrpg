@@ -50,7 +50,7 @@ export const REAGENSLOESNINGER: Substance[] = [
   },
   {
     id: 'fehling-1', formula: '', navn: 'Fehlings væske I',
-    trivial: ['Fehling I', 'Fehlings I', 'Fehling A', 'fehling 1'], synonymer: ['Fehling\'s solution A'],
+    trivial: ['Fehling I', 'Fehlings I', 'Fehling A', 'Fehlings A', 'Fehlings løsning A', 'Fehlings løsning I', 'Fehlings oppløsning A', 'Fehlings væske A', 'fehling 1'], synonymer: ['Fehling\'s solution A'],
     fase: 'l', tetthet: 1.043,
     klasse: ['husholdning'], former: [], farge: '#3f8fdc',
     blanding: { per: 'L', tetthet: 1.043, deler: [{ sub: 'CuSO4_5H2O', g: 69.3 }, { sub: 'H2O', g: 973.7 }] },
@@ -59,7 +59,7 @@ export const REAGENSLOESNINGER: Substance[] = [
   },
   {
     id: 'fehling-2', formula: '', navn: 'Fehlings væske II',
-    trivial: ['Fehling II', 'Fehlings II', 'Fehling B', 'fehling 2'], synonymer: ['Fehling\'s solution B'],
+    trivial: ['Fehling II', 'Fehlings II', 'Fehling B', 'Fehlings B', 'Fehlings løsning B', 'Fehlings løsning II', 'Fehlings oppløsning B', 'Fehlings væske B', 'fehling 2'], synonymer: ['Fehling\'s solution B'],
     fase: 'l', tetthet: 1.28,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 1.28, deler: [{ sub: 'KNatartrat_4H2O', g: 346 }, { sub: 'NaOH', g: 120 }, { sub: 'H2O', g: 814 }] },

@@ -73,15 +73,17 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   const sett = Math.max(0.005, Math.min(cm, 1 / Math.max(turb, 1e-6))); // så langt inn i en grumsete væske ser man
   if (Vp > 1e-6) {
     let gOrg = 0, visk = 1, br = 1.333;
-    let sukker = 0, etoh = 0;
+    let sukker = 0, etoh = 0, gel = 0;
     for (const k in s.aq) {
       const sp = db.spes.get(k)!;
+      if (db.comp.get(k)?.gel) gel += s.aq[k] / m.Vp;
       if (sp.z === 0) { const g = s.aq[k] * sp.M; gOrg += g; if (n20[k]) br += ((n20[k] - 1.333) * g) / Vp; else br += (0.145 * g) / Vp; if (k === 'etanol' || k === 'metanol' || k.startsWith('propan-')) etoh += g; else if (sp.M > 80) sukker += g; }
       else if (s.aq[k] > 0) br += (0.12 * s.aq[k] * sp.M) / Vp;
     }
     const w = etoh / (etoh + s.water * 18.015 || 1);
     visk = (1 + 7.5 * w * (1 - w)) * Math.exp((3.5 * sukker) / Vp) * Math.exp(1800 * (1 / s.T - 1 / 293.15));
     const syre = (s.aq['SO4-2'] ?? 0) / Vp * 1000; if (syre > 8 && (s.aq['H+'] ?? 0) > 0) visk *= Math.exp((syre - 8) / 3.5);
+    visk *= 1 + (gel / 2e-3) ** 3;
     lag.push({ fase: 'polar', volume: Vp, sigma: sigmaRGB(absorbans(m, 'polar'), sett), turbiditet: Math.min(200, turb), spredfarge, emisjon: [...rt.lys] as RGB, n: Math.min(1.5, br), visk });
   }
   if (Vo > 1e-6) {

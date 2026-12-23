@@ -34,7 +34,7 @@ export const FETT: Substance[] = [
   },
   {
     id: 'natriumoleat', formula: 'NaC18H33O2', navn: 'natrium-(Z)-oktadek-9-enoat',
-    trivial: ['natriumoleat', 'oljesåpe', 'myk såpe'], synonymer: ['sodium oleate', 'C17H33COONa', 'C18H33NaO2', 'grønnsåpe'], cas: '143-19-1',
+    trivial: ['natriumoleat', 'oljesåpe', 'myk såpe'], synonymer: ['sodium oleate', 'C17H33COONa', 'C18H33NaO2'], cas: '143-19-1',
     fase: 's', tetthet: 0.9, smp: 233.5, Hf: -1003.9,
     klasse: ['organisk', 'salt'], former: ['pulver', 'klump'], farge: '#f8f0d2', etanol: 5,
     aq: { stoich: { 'Na+': 1, 'oleat-': 1 }, s: [[0, 5], [20, 10], [60, 40]] },

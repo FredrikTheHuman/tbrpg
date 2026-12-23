@@ -41,7 +41,9 @@ export function utsaltet(m: Mixture): number {
   for (const id of LOSEMIDLER.keys()) { const v = (s.aq[id] ?? 0) + (s.org[id] ?? 0); n += v; if (v > mest) { mest = v; hoved = id; } }
   if (!(n > 2e-3 * s.water) || s.water < 1e-3) return 0;
   const { sys, L } = m.losning(), h = hPerArt(m, sys);
-  let k = 0; for (let j = 0; j < sys.ns; j++) if (h[j]) k += h[j] * L.n[j];
+  let k = 0, sur = 0; for (let j = 0; j < sys.ns; j++) { if (h[j]) k += h[j] * L.n[j]; if (sys.species[j] === 'H+') sur = L.n[j]; }
+  // En sterk syre binder vannet, men protonene binder alkoholen også. Etanol og svovelsyre blandes i alle forhold.
+  k -= 0.3 * sur;
   const e = Math.exp(k / (s.water * 0.018015)), a = (x: number) => x * Math.exp(vanLaar(hoved, x)[0]) * e;
   const topp = LOSEMIDLER.get(hoved)!;
   if (!(a(X_MAKS) > topp)) return 0;

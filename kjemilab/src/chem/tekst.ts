@@ -68,11 +68,11 @@ export function vaeskefarge(A: ArrayLike<number>): string {
 }
 /**
  * Fargenavnet etter en endring. Blekner et fargestoff på grensa mellom blått og fiolett, flytter kuløren seg noen grader uten at det er kommet et nytt stoff
- * (krystallfiolett går fra 252° til 237°). Er spekteret like i formen, er fargen den samme, bare lysere.
+ * (krystallfiolett går fra 252° til 228°). Er spekteret like i formen, er fargen den samme, bare lysere.
  */
 export function nyFarge(fra: string, A0: ArrayLike<number> | null, A1: ArrayLike<number>): string {
   const til = vaeskefarge(A1), slekt = (n: string) => n.replace(/^(svakt |lys |mørke|mørk )/, ''); if (!A0 || til === 'fargeløs' || slekt(til) === slekt(fra)) return til;
-  const paaGrensa = (A: ArrayLike<number>) => { const { h } = kulor(transmittedRGB(A, 5)); return h > 230 && h < 270; };
+  const paaGrensa = (A: ArrayLike<number>) => { const { h } = kulor(transmittedRGB(A, 5)); return h > 220 && h < 270; };
   if (!/blå|fiolett/.test(fra) || !paaGrensa(A0) || !paaGrensa(A1)) return til;
   let p = 0, q = 0, r = 0; for (let i = 0; i < A1.length; i++) { p += A0[i] * A1[i]; q += A0[i] ** 2; r += A1[i] ** 2; }
   return p * p > 0.996 * q * r ? (r < q ? 'lys ' : '') + slekt(fra) : til;

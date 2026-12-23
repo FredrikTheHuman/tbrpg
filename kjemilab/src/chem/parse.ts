@@ -5,7 +5,7 @@
 import type { Form, Reagens, Substance, SubstanceId } from './types.ts';
 import { aqSpecies, component, substance } from './registry.ts';
 import { molarMasse } from './formula.ts';
-import { normaliser, sok, type Treff } from './search.ts';
+import { avstand, normaliser, sok, type Treff } from './search.ts';
 
 // ---------------------------------------------------------------- tall og navn
 
@@ -44,7 +44,11 @@ export const STYKKER: Partial<Record<Form, { cm3: number; perCm?: number }>> = {
 };
 /** Ferdige løsninger som står i flere styrker (mol/L). */
 const FLASKER: Record<SubstanceId, [number, SubstanceId][]> = { jodlosning: [[0.05, 'jodlosning'], [0.005, 'jodlosning-0.005']] };
-const STYKKMASSE: Record<SubstanceId, number> = { brusetablett: 4.5 };
+const STYKKMASSE: Record<SubstanceId, number> = { brusetablett: 4.5, globoid: 0.59, dispril: 0.6, paracet: 0.6, potet: 5, lever: 5, anlopt_solv: 40 };
+/** Ting med kjent vekt (g): «et blylodd», «to isoporkopper». */
+const TING: [RegExp, number][] = [[/^(?:bly|fiske)?lodd(?:et)?$/, 10], [/^isoporkopp(?:en|er)?$/, 2.5], [/^(?:rustfri |stål)skje(?:en|er)?$/, 40], [/^messingskrue(?:n|r)?$/, 3]];
+/** Romvekt (g/mL) for pulver som er mye luftigere enn 55 % av tettheten. */
+const ROMVEKT: Record<SubstanceId, number> = { aktivtkull: 0.4, treaske: 0.5, gurkemeie: 0.6, karri: 0.5 };
 const NAERMESTE: Partial<Record<Form, Form[]>> = {
   band: ['strimmel', 'plate', 'trad'], strimmel: ['band', 'plate'], plate: ['strimmel', 'band'], folie: ['plate', 'band', 'strimmel'], biter: ['granulat', 'klump', 'krystaller', 'strimmel'], granulat: ['biter', 'krystaller', 'klump'],
   klump: ['biter', 'granulat', 'krystaller'], krystaller: ['granulat', 'pulver'], spon: ['fiber', 'trad', 'granulat', 'pulver'], fiber: ['spon', 'trad'], trad: ['band', 'strimmel'], stang: ['trad', 'plate'], spiker: ['stang', 'trad', 'biter'],
@@ -210,7 +214,7 @@ export function lagReagens(k: Skjema, navn?: string): Bygd {
   // Ferdige blandinger
   if (bl) {
     if (k.M !== undefined || k.pst !== undefined) obs.push(`${stor(s.navn)} er en ferdig vare, så konsentrasjonen kan ikke velges.`);
-    if (k.stk !== undefined && STYKKMASSE[s.id]) { r.g = k.stk * STYKKMASSE[s.id]; return ferdig(`${tall(k.stk)} ${k.stk === 1 ? s.navn : s.navn.replace('tablett', 'tabletter')} (${tall(r.g)} g)`); }
+    if (k.stk !== undefined && STYKKMASSE[s.id]) { r.g = +(k.stk * STYKKMASSE[s.id]).toPrecision(4); return ferdig(`${tall(k.stk)} ${/tablett/.test(s.navn) ? (k.stk === 1 ? s.navn : s.navn.replace('tablett', 'tabletter')) : `stk. ${navn ?? s.navn}`} (${tall(r.g)} g)`); }
     if (vaeske && bl.per === '100g') return feil(`${stor(s.navn)} er et fast stoff. Oppgi mengden i gram.`);
     if (vaeske) { Object.assign(r, vaeske); return ferdig(`${mengde()} ${s.navn}`); }
     if (k.g !== undefined) { r.g = k.g; return ferdig(`${visGram(k.g)} ${s.navn}`); }
@@ -361,10 +365,10 @@ function skjenavn(o: string, n: number): string {
 
 const TALLORD: Record<string, string> = { 'en halv': '0,5', 'et halvt': '0,5', halv: '0,5', halvannen: '1,5', 'et par': '2', 'noen få': '3', noen: '3', en: '1', ei: '1', ett: '1', et: '1', to: '2', tre: '3', fire: '4', fem: '5', seks: '6', sju: '7', syv: '7', åtte: '8', ni: '9', ti: '10', femten: '15', tjue: '20', tretti: '30', førti: '40', femti: '50', hundre: '100' };
 const STYKKORD = String.raw`[a-zæøå]*(?:bit(?:er)?|spik(?:er|re|rer)|tråd(?:er)?|bånd|strim(?:mel|ler)|tablett(?:er)?|stang|stenger|stav(?:er)?|plater?|klump(?:er)?|korn)`;
-const RE_TALLORD = new RegExp(String.raw`(?<![\wæøå])(${Object.keys(TALLORD).join('|')})\s+(?=(?:dråp|drop|ml|milli|cl|dl|desi|liter|gram|mg|mol|mmol|teskje|spiseskje|ts|ss|spatel|klype|knivsodd|pipette|skje|stk|stykk|liten |stor |${STYKKORD})(?![\wæøå]*\d))`, 'gi');
+const RE_TALLORD = new RegExp(String.raw`(?<![\wæøå])(${Object.keys(TALLORD).join('|')})\s+(?=(?:kopp|glass (?!\d)|dråp|drop|ml|milli|cl|dl|desi|liter|gram|mg|mol|mmol|teskje|spiseskje|ts|ss|spatel|klype|knivsodd|pipette|skje|stk|stykk|liten |stor |${STYKKORD})(?![\wæøå]*\d))`, 'gi');
 
 const FORMORD: [RegExp, Form][] = [
-  [/(?:fil)?spon(?:en|er)?$/, 'spon'], [/ull(?:en)?$/, 'fiber'], [/(?:bånd|baand)(?:et)?$/, 'band'], [/tråd(?:er|en)?$/, 'trad'], [/spik(?:er|re|rer|eren)$/, 'spiker'], [/folie(?:n|r|t|biter)?$/, 'folie'], [/(?:blikk|plate)(?:n|r|t|biter)?$/, 'plate'],
+  [/(?:fil)?spon(?:en|er)?$/, 'spon'], [/(?<!k)ull(?:en)?$/, 'fiber'], [/(?:bånd|baand)(?:et)?$/, 'band'], [/tråd(?:er|en)?$/, 'trad'], [/spik(?:er|re|rer|eren)$/, 'spiker'], [/folie(?:n|r|t|biter)?$/, 'folie'], [/(?:blikk|plate)(?:n|r|t|biter)?$/, 'plate'],
   [/strim(?:mel|ler)$/, 'strimmel'], [/(?:stang|stenger|stav(?:er)?|elektroder?)$/, 'stang'], [/(?:pulver(?:et)?|støv(?:et)?|pulverisert)$/, 'pulver'], [/(?:granulat(?:er|et)?|korn|granuler(?:t|te)|perler|pellets)$/, 'granulat'],
   [/krystall(?:er|en)?$/, 'krystaller'], [/klump(?:er|en)?$/, 'klump'], [/bit(?:er|en)?$/, 'biter'],
 ];
@@ -413,7 +417,7 @@ function tolkEn(q: string): Tolkning {
   ta(String.raw`\s(?:løst )?i\s+(?:etanol|sprit|alkohol)${SLUTT}`);
 
   // Temperatur
-  if ((m = ta(String.raw`([-−]?)${NUM}\s*(?:°\s*c?|º\s*c?|grader(?:\s*c(?:elsius)?)?|celsius|C)${SLUTT}`, ''))) k.T = (m[1] ? -1 : 1) * les(m[2]);
+  if ((m = ta(String.raw`([-−]?)${NUM}\s*(?:°\s*c?|º\s*c?|grader(?:\s*c(?:elsius)?)?|celsius|C(?!-))${SLUTT}`, ''))) k.T = (m[1] ? -1 : 1) * les(m[2]);
   else if ((m = ta(String.raw`([-−]?)${NUM}\s*(?:°\s*c|grader(?:\s*c(?:elsius)?)?|celsius)${SLUTT}`))) k.T = (m[1] ? -1 : 1) * les(m[2]);
   else if ((m = ta(String.raw`${NUM}\s*K${SLUTT}`, ''))) k.T = les(m[1]) - 273.15;
   const temp = ta(/(?<![\wæøå])(kokende|kokvarmt?|glovarmt?|varmt?|varme|lunkent?|iskaldt?|kaldt?|romtemperert)(?![\wæøå])/i);
@@ -443,7 +447,10 @@ function tolkEn(q: string): Tolkning {
     const o = m[2].toLowerCase(), n = m[1] ? les(m[1]) : 1;
     skje = { mL: n * (/^spatelspiss|^kniv/.test(o) ? 0.08 : /^kly/.test(o) ? 0.35 : /^spatel/.test(o) ? 0.5 : /^t/.test(o) ? 5 : /pipette/.test(o) ? 3 : 15), navn: skjenavn(o, n) };
   }
-  if ((m = ta(String.raw`${NUM}\s*(?:stk\.?|stykker|stykk)${SLUTT}`))) k.stk = les(m[1]);
+  // Et drikkeglass og en kopp rommer omtrent 2 dl
+  if (k.mL === undefined && k.g === undefined && !skje && (m = ta(String.raw`${NUM}\s*(kopp(?:er)?|glass)\s+(?:med\s+|av\s+)?(?=[a-zæøå]{2})`))) { k.mL = 200 * les(m[1]); }
+  if ((m = ta(String.raw`${NUM}\s*(?:stk\.?|stykker|stykk|(?:knust\s+)?tablett(?:er)?(?=\s+[a-zæøå]))${SLUTT}`))) k.stk = les(m[1]);
+  const knust = !!ta(/(?<![\wæøå])(?:fin)?(?:knust|malt|pulverisert|støtt)e?(?![\wæøå])/i), etStykke = /^\s*(?:en|ei|et|ett)\s/i.test(t);
 
   // Tilstand og form skrevet som egne ord
   const ord = (re: string) => !!ta(String.raw`(?<![\wæøå])(?:${re})(?![\wæøå])`);
@@ -463,6 +470,7 @@ function tolkEn(q: string): Tolkning {
   const raa = t.replace(/\s+/g, ' ').trim();
   let navn = t.replace(FYLL, ' ').replace(/(^|\s)[.,:;-]+(?=\s|$)/g, ' ').replace(/[\s,.:]+$/g, '').replace(/^[\s,.:]+/, '').replace(/\s+/g, ' ').trim();
   if (!/[a-zæøå]/i.test(navn) && (/(?<![\wæøå])Ca(?![\wæøå.])/.test(t) || /^\s*ca\s*$/i.test(q))) navn = 'Ca'; // «5 g Ca» er kalsium, ikke cirka
+  if (knust) k.form ??= 'pulver';
   let losTall: number | undefined;
   const harMengde = () => k.mL !== undefined || k.g !== undefined || k.mol !== undefined || k.drops !== undefined || k.cm !== undefined || k.stk !== undefined || skje !== undefined;
   if ((m = navn.match(/^(\d+(?:[.,]\d+)?)\s+(?=[a-zæøåA-Z])(.*)$/)) && !(sok(navn, 1)[0]?.poeng > 985)) { losTall = les(m[1]); navn = m[2]; }
@@ -476,6 +484,10 @@ function tolkEn(q: string): Tolkning {
   if (f.som && (k.som === undefined || f.som === 'gass')) k.som = f.som;
   if (f.form) k.form ??= f.form;
   if (erIs && s.id === 'H2O') { k.form = 'biter'; delete k.som; }
+  // «en potetbit», «et blylodd», «2 Globoid»
+  const ting = TING.find(([re]) => re.test(navn.toLowerCase()))?.[1];
+  if (!harMengde() && (STYKKMASSE[s.id] || ting) && (losTall !== undefined || etStykke)) { losTall ??= 1; if (!STYKKMASSE[s.id]) { k.g = +(losTall * ting!).toPrecision(3); losTall = undefined; } }
+  else if (ting && k.stk !== undefined && !STYKKMASSE[s.id] && k.g === undefined) { k.g = k.stk * ting; delete k.stk; }
   if (losTall !== undefined && !harMengde()) {
     if (k.form && STYKKER[k.form] && s.fase === 's' && Number.isInteger(losTall) || STYKKMASSE[s.id]) k.stk = losTall;
     else return tomt(`Mangler enhet etter ${tall(losTall)}. Mener du ${s.fase === 's' && k.M === undefined ? `${tall(losTall)} g eller ${tall(losTall)} mL` : `${tall(losTall)} mL`}?`, { maal, stoff: s, forslag, alternativer: [lagReagens({ sub: s.id, ...k, ...(s.fase === 's' && k.M === undefined ? { g: losTall } : { mL: losTall }) }).reagens].filter((x) => !!x) });
@@ -486,7 +498,7 @@ function tolkEn(q: string): Tolkning {
     if (skje && !(k.g || k.mL || k.drops || k.mol)) {
       if (x.fase === 's') {
         if (/pipette/.test(skje.navn)) return { feil: `${stor(x.navn)} er et fast stoff. Oppgi mengden i gram.`, tolkning: '' };
-        kk.g = +(skje.mL * 0.55 * (x.tetthet ?? 2)).toPrecision(2);
+        kk.g = +(skje.mL * (ROMVEKT[x.id] ?? 0.55 * (x.tetthet ?? 2))).toPrecision(2);
         const b = lagReagens(kk, navn); return b.reagens ? { ...b, tolkning: `${skje.navn} ${x.navn}, ca. ${tall(kk.g)} g` } : b;
       }
       if (skje.mL < 3) return { feil: `${stor(x.navn)} er ${x.fase === 'g' ? 'en gass' : 'en væske'}. Oppgi volumet i mL${x.fase === 'g' ? '' : ' eller dråper'}.`, tolkning: '' };
@@ -497,6 +509,7 @@ function tolkEn(q: string): Tolkning {
   // Prosent på flasker med fast styrke velger riktig vare: 7 % eddik, 35 % eddik, 96 % etanol
   if (smeltet && s.fase === 's' && s.smp !== undefined) k.T ??= Math.round(s.smp + 10);
   let id = s.id;
+  if (smeltet && substance.has(`${s.id}_flytende`)) id = `${s.id}_flytende`;
   if (s.blanding && k.M !== undefined && substance.has(`${s.id}_pulver`)) id = `${s.id}_pulver`;
   const flaske = k.M !== undefined && FLASKER[s.id]?.find(([M]) => Math.abs(M / k.M! - 1) < 0.25);
   if (flaske) { id = flaske[1]; delete k.M; }
@@ -542,8 +555,20 @@ function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean): { treff
   // Saltvann med oppgitt styrke er koksalt i vann, ikke sjøvann
   if (treff[0]?.stoff.id === 'sjovann' && /^saltvann(?:sløsning)?$/.test(lav) && (k.M !== undefined || k.pst !== undefined || k.som)) { treff = sok('natriumklorid', 12); if (!k.som) som = 'losning'; }
   if (toerr) treff = [...treff.filter((x) => !/hydrat$/.test(x.stoff.navn)), ...treff.filter((x) => /hydrat$/.test(x.stoff.navn))];
-  if (treff[0] && treff[0].poeng < (navn.length < 3 ? 900 : 600)) treff = []; // «te» er ikke starten på tein
+  if (treff[0] && (treff[0].poeng < (navn.length < 3 ? 900 : 600) || (treff[0].poeng < 860 && !ligner(navn, treff[0].stoff)))) treff = []; // «te» er ikke starten på tein
   return { treff, form, som, brukt: brukt(treff, navn) };
+}
+
+/** Er det skrevne ordet et halvferdig navn eller en liten skrivefeil? «saft» er ikke salt, og «tran» er ikke starten på trans-butendisyre. */
+function ligner(navn: string, s: Substance): boolean {
+  if (/\s/.test(navn.trim())) return true;
+  const n = normaliser(navn), maks = n.length >= 8 ? 2 : n.length >= 5 ? 1 : 0;
+  for (const x of [s.navn, ...s.trivial, ...s.synonymer, s.id]) for (const y of [x, x.replace(/\s*\([^)]*\)/g, ''), x.replace(UTEN_VANN, '')]) {
+    const k = normaliser(y);
+    if ((k.startsWith(n) && n.length >= 0.6 * k.length) || (maks && (avstand(n, k, maks) <= maks || (n.length >= 6 && avstand(n, k.slice(0, n.length), 1) <= 1)))) return true;
+    if (/\s|-|\//.test(y) && y.split(/[\s/-]+/).some((o) => normaliser(o) === n)) return true;
+  }
+  return false;
 }
 
 /** Vanlige uttak, vist når brukeren bare har skrevet navnet. */

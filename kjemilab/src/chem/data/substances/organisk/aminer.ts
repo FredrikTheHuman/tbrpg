@@ -86,7 +86,7 @@ export const AMINER: Substance[] = [
   },
   {
     id: 'paracetamol', formula: 'HOC6H4NHCOCH3', navn: 'N-(4-hydroksyfenyl)etanamid',
-    trivial: ['paracetamol', 'paracet', 'pinex'], synonymer: ['acetaminophen', 'C8H9NO2', '4-acetamidophenol', 'paracetamoltablett'], cas: '103-90-2',
+    trivial: ['paracetamol'], synonymer: ['acetaminophen', 'C8H9NO2', '4-acetamidophenol', 'paracetamoltablett'], cas: '103-90-2',
     fase: 's', tetthet: 1.293, smp: 169.8, Hf: -410, dHfus: 30.5,
     klasse: ['organisk'], former: ['pulver', 'krystaller'], farge: '#ffffff', org: 0.01, etanol: 13,
     aq: { stoich: { paracetamol: 1 }, s: [[0, 0.72], [10, 0.94], [20, 1.28], [25, 1.49], [30, 1.74], [60, 3.2], [100, 5.0]] },

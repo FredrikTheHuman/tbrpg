@@ -55,7 +55,7 @@ export const POLYMERER: Substance[] = [
   // Hf per monomerenhet
   {
     id: 'polystyren', formula: 'C8H8', navn: 'polystyren',
-    trivial: ['isopor', 'PS', 'styropor'], synonymer: ['polystyrene', 'styrofoam', 'EPS'], cas: '9003-53-6',
+    trivial: ['isopor', 'PS', 'styropor', 'isoporkopp', 'isoporbit'], synonymer: ['polystyrene', 'styrofoam', 'EPS'], cas: '9003-53-6',
     fase: 's', tetthet: 1.05, smp: 240, Hf: 34,
     klasse: ['polymer', 'organisk'], former: ['biter', 'granulat'], farge: '#ffffff', org: 30, etanol: 0,
     brenner: { Tign: 490, flamme: 'gul og sterkt sotende' },

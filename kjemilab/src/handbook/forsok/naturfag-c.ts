@@ -249,14 +249,14 @@ const LEDNINGSEVNE: Forsok = {
       ],
       observer: 'Måleren skiller mellom alle løsningene, også de som ikke tente pæra: Sukkervann er nesten null, og så kommer springvann, etansyre, tynt saltvann, saltsyre og til slutt sterkt saltvann.',
       ferdig: { t: 'plassert', obj: 'maler', i: 'vann' },
-      forvent: [{ hva: 'Saltvann på 1,0 mol/L leder best, omtrent 72 mS/cm', c: viser('maler', 68, 80) }],
+      forvent: [{ hva: 'Saltvann på 1,0 mol/L leder best, omtrent 71 mS/cm', c: viser('maler', 68, 80) }],
     },
   ],
   resultat: [
     'Disse leder: metallene, karbon, og løsninger av salt og syre. Disse leder ikke, eller nesten ikke: tørt salt, destillert vann og sukkervann.',
-    'Typiske målinger ved 20 °C: springvann 0,08 mS/cm, etansyre 0,46, NaCl 0,10 mol/L 9,4, HCl 0,10 mol/L 34 og NaCl 1,0 mol/L 72 mS/cm. Tabeller gjelder oftest 25 °C og ligger omtrent 10 % høyere, for ionene beveger seg lettere i varmt vann.',
+    'Typiske målinger ved 20 °C: springvann 0,08 mS/cm, etansyre 0,48, NaCl 0,10 mol/L 9,4, HCl 0,10 mol/L 36 og NaCl 1,0 mol/L 71 mS/cm. Tabeller gjelder oftest 25 °C og ligger omtrent 10 % høyere, for ionene beveger seg lettere i varmt vann.',
     'Ti ganger så mye salt i vannet ga knapt åtte ganger så stor ledningsevne. Når ionene står tett, bremser de hverandre.',
-    'Saltsyra leder 34/0,46 ≈ 74 ganger bedre enn etansyra, enda det er like mange syremolekyler i hver liter. Da kan bare litt over 1 av 100 etansyremolekyler ha blitt til ioner.',
+    'Saltsyra leder 35,5/0,48 ≈ 74 ganger bedre enn etansyra, enda det er like mange syremolekyler i hver liter. Da kan bare litt over 1 av 100 etansyremolekyler ha blitt til ioner.',
     'Hvor mye klor lager du? 0,22 A i 5 s er 1,1 coulomb. Det gir omtrent 6 milliondels mol klor, eller 0,14 mL gass. Det er nok til at du kjenner lukta, men ikke farlig når bryteren åpnes med en gang.',
   ],
   ligninger: [

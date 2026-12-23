@@ -82,7 +82,7 @@ export const KARBONATER: Substance[] = [
   },
   {
     id: 'CaCO3', formula: 'CaCO3', navn: 'kalsiumkarbonat', cas: '471-34-1', fase: 's', klasse: ['salt'],
-    trivial: ['kalkstein', 'marmor', 'kritt', 'kalk', 'kalkspat', 'kalsitt', 'eggeskall', 'skjellsand', 'kjelestein'], synonymer: ['calcium carbonate', 'limestone', 'marble', 'chalk', 'calcite', 'E170'],
+    trivial: ['kalkstein', 'marmor', 'kritt', 'kalk', 'kalkspat', 'kalsitt', 'eggeskall', 'skjellsand', 'kjelestein', 'kjelkalk'], synonymer: ['calcium carbonate', 'limestone', 'marble', 'chalk', 'calcite', 'E170'],
     tetthet: 2.71, Hf: -1207.6, Cp: 83.5, dHfus: 36, aq: { stoich: { 'Ca+2': 1, 'CO3-2': 1 }, logK: -8.48, dH: -10 },
     farge: '#f8f7f2', former: ['biter', 'pulver', 'bunnfall'], flammefarge: { hex: '#e8552a', navn: 'teglrød' }, ghs: [],
     beskrivelse: 'Hovedbestanddel i kalkstein, marmor, kritt, skjell og eggeskall. Bruser livlig med syre, men løses nesten ikke i rent vann. Spaltes til brent kalk over ca. 850 °C.', paaHylla: true,

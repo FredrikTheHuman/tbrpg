@@ -3,7 +3,7 @@ import type { Mixture } from '../chem/mixture.ts';
 import { hoydeAv } from './catalog.ts';
 import { flekkerFra, STARTLINJE, type Flekk } from './kromatografi.ts';
 import type { LabObject, Pose, Vec3 } from './types.ts';
-import type { World } from './world.ts';
+import { pose, type World } from './world.ts';
 
 /** Så lenge må en flekk på et par mikroliter tørke før neste omgang legger seg oppå uten å bre seg, s (anslag; etanol på en tynn plate). */
 const TORKETID = 5;
@@ -25,7 +25,7 @@ export function kapillarvei(w: World, fra: LabObject, ark: LabObject, x: number,
   return (t) => {
     let i = 0; while (i < T.length - 2 && t > T[i + 1]) i++;
     const u = Math.min(1, Math.max(0, (t - T[i]) / (T[i + 1] - T[i]))), s = u * u * (3 - 2 * u), p = P[i].map((v, k) => v + (P[i + 1][k] - v) * s) as Vec3;
-    return i === 0 ? { pos: p, quat: s < 0.5 ? start.quat : q } : { pos: p, quat: q };
+    return pose(p, i === 0 && s < 0.5 ? start.quat : q);
   };
 }
 

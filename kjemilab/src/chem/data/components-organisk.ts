@@ -70,6 +70,16 @@ export const COMPONENTS_ORGANISK: ComponentDef[] = [
   { id: 'lakmus-', formula: 'C14H9N2O5', charge: -1, navn: 'lakmus (blå form)', Hf: -500, lambda0: 28, bands: [{ nm: 590, eps: 9000, fwhm: 95 }, { nm: 640, eps: 3500, fwhm: 60 }, { nm: 535, eps: 1500, fwhm: 70 }] },
   { id: 'eriokromsvart-3', formula: 'C20H10N3O7S', charge: -3, navn: 'eriokromsvart T (oransje form)', Hf: -800, lambda0: 90, bands: [{ nm: 510, eps: 20000, fwhm: 110 }] },
   { id: 'antocyanin-', formula: 'C33H39O21', charge: -1, navn: 'antocyanin (blå form)', Hf: -3000, lambda0: 20, bands: [{ nm: 602, eps: 17000, fwhm: 88 }, { nm: 560, eps: 6500, fwhm: 70 }] },
+  // Teaflaviner og tearubiginer: gulere i syre, mørkt rødbrune i base (Roberts og Smith, Analyst 86 (1961) 94; ε er anslag)
+  { id: 'polyfenolbrun-', formula: 'C29H23O12', charge: -1, navn: 'brune garvestoffer', Hf: -2095, lambda0: 20, bands: [{ nm: 380, eps: 14000, fwhm: 110 }, { nm: 460, eps: 6500, fwhm: 120 }, { nm: 540, eps: 1300, fwhm: 130 }] },
+  // λ og ε for betanin og betalamsyre: Schwartz og von Elbe, J. Agric. Food Chem. 28 (1980) 540; Stintzing og Carle, Trends Food Sci. Technol. 15 (2004) 19
+  { id: 'betanin-2', formula: 'C24H24N2O13', charge: -2, navn: 'betanin (rødfiolett form)', Hf: -2290, lambda0: 50, bands: [{ nm: 546, eps: 58000, fwhm: 88 }, { nm: 600, eps: 6000, fwhm: 70 }] },
+  { id: 'betalamat-', formula: 'C9H8NO5', charge: -1, navn: 'betalamation (gul)', Hf: -1000, lambda0: 30, bands: [{ nm: 424, eps: 24000, fwhm: 80 }] },
+  { id: 'cyklodopaglukosid', formula: 'C15H19NO9', charge: 0, navn: 'cyklo-dopa-glukosid', Hf: -1580 },
+  // λ og ε for kurkumin: Tønnesen og Karlsen, Z. Lebensm. Unters. Forsch. 180 (1985) 402
+  { id: 'kurkumin-', formula: 'C21H19O6', charge: -1, navn: 'kurkumin (rødbrun form)', Hf: -930, lambda0: 25, bands: [{ nm: 467, eps: 43000, fwhm: 110 }, { nm: 540, eps: 9000, fwhm: 90 }] },
+  { id: 'polyvinylacetat', formula: 'C4H6O2', charge: 0, navn: 'polyvinylacetat (dråper)', Hf: -430, kolloid: { spredning: 30, farge: '#ffffff' } },
+  { id: 'slimnett-', formula: 'C40H84BO24', charge: -1, navn: 'nettverk av polyvinylalkohol og borat', Hf: -6224, lambda0: 3, gel: true },
   { id: 'flavonoid', formula: 'C15H10O6', charge: 0, navn: 'flavonoid (fargeløs)', Hf: -900, bands: [{ nm: 345, eps: 15000, fwhm: 50 }] },
   // molekyler, samme id som stoffet
   { id: 'metan', formula: 'CH4', charge: 0, navn: 'metan', Hf: -88.7, kow: 30, gass: 'metan' },

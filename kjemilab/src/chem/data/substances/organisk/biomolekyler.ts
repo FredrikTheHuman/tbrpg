@@ -78,7 +78,7 @@ export const BIOMOLEKYLER: Substance[] = [
   },
   {
     id: 'katalase', formula: 'C10710H16740N2970O3150S90', navn: 'katalase',
-    trivial: ['leverekstrakt', 'potetsaft'], synonymer: ['catalase', 'enzym', 'lever'],
+    trivial: ['leverekstrakt', 'potetsaft'], synonymer: ['catalase', 'enzym'],
     fase: 's', tetthet: 1.35, Hf: -1080000,
     klasse: ['biomolekyl'], former: ['pulver'], farge: '#c9b98a',
     aq: { stoich: { katalase: 1 }, s: [[20, 5]] },
