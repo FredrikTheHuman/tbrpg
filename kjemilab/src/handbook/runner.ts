@@ -100,8 +100,31 @@ export function heleBenken(w: World, [az, el]: [number, number], v: { fov: numbe
 export function medAlle(w: World, ider: readonly ObjId[], u: { pos: Vec3; mot: Vec3 }, v: { fov: number; aspekt: number }): { pos: Vec3; mot: Vec3 } {
   const d = u.pos.map((x, i) => x - u.mot[i]), r = Math.hypot(...d), az = Math.atan2(d[0], d[2]), el = Math.asin(klem(d[1] / r, -1, 1)), ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), ty = Math.tan((v.fov * Math.PI) / 360) * 0.97, tx = ty * v.aspekt;
   if (ytterpunkter(w, ca, sa, ider).every((p) => { const [x, y, z] = p.map((q, i) => q - u.mot[i]), f = z * ca + x * sa, dyp = r - (f * ce + y * se); return Math.abs(x * ca - z * sa) < dyp * tx && Math.abs(y * ce - f * se) < dyp * ty; })) return u;
-  const vinkel: [number, number] = [(az * 180) / Math.PI, (el * 180) / Math.PI], n = heleBenken(w, vinkel, v, ider);
+  return siktMot(w, ider, u, v);
+}
+/** Snur kameraet mot tingene uten å endre vinkelen. Avstanden er den samme når alt får plass. */
+export function siktMot(w: World, ider: readonly ObjId[], u: { pos: Vec3; mot: Vec3 }, v: { fov: number; aspekt: number }): { pos: Vec3; mot: Vec3 } {
+  const d = u.pos.map((x, i) => x - u.mot[i]), r = Math.hypot(...d), g = 180 / Math.PI, vinkel: [number, number] = [Math.atan2(d[0], d[2]) * g, Math.asin(klem(d[1] / r, -1, 1)) * g], n = heleBenken(w, vinkel, v, ider);
   return utsnitt(w, { a: 'kamera', mot: n.mot, avstand: Math.max(r, n.avstand), vinkel }, v);
+}
+
+/** Det man bør se når en handling begynner eller er ferdig, så visningen ikke fortsetter utenfor bildet. */
+export function blikkfang(a: Action, fase: 'start' | 'slutt'): ObjId[] {
+  if (fase === 'slutt') return a.a === 'løsne' || a.a === 'plasser' ? [a.id] : [];
+  switch (a.a) {
+    case 'hell': case 'tilsett': case 'pipetter': return [a.til];
+    case 'filtrer': return [a.trakt];
+    case 'plasser': case 'test': return [a.i];
+    case 'titrer': return [a.byrette];
+    case 'koble': return [a.fra, a.til];
+    case 'rør': case 'rist': case 'tipp': case 'tenn': case 'les-av': return [a.id];
+    default: return [];
+  }
+}
+/** Er midten av noe av dette utenfor den frie delen av bildet, eller helt ute ved kanten? */
+export function utenforBildet(w: World, ider: readonly ObjId[], u: { pos: Vec3; mot: Vec3 }, v: { fov: number; aspekt: number }): boolean {
+  const d = u.pos.map((x, i) => x - u.mot[i]), r = Math.hypot(...d), az = Math.atan2(d[0], d[2]), el = Math.asin(klem(d[1] / r, -1, 1)), ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), ty = Math.tan((v.fov * Math.PI) / 360), tx = ty * v.aspekt;
+  return ider.some((id) => { const o = w.objekt(id); if (!o) return false; const p = w.worldPose(id), H = hoydeAv(o) / 2, [x, y, z] = p.pos.map((q, i) => q + p.opp[i] * H - u.mot[i]), f = z * ca + x * sa, dyp = r - (f * ce + y * se); return Math.abs(x * ca - z * sa) > dyp * tx * 0.75 || Math.abs(y * ce - f * se) > dyp * ty * 0.9; });
 }
 
 export class Runner implements RunnerTjeneste {
@@ -156,6 +179,8 @@ export class Runner implements RunnerTjeneste {
   /** Forsøket spoles fram til et senere steg akkurat nå. */
   get spoler(): boolean { return this.spolTil !== null; }
   get ferdig(): boolean { return !!this.forsok && this.modus !== null && this.steg >= this.forsok.steg.length; }
+  /** Skal rommet være mørkt nå? Gjelder bare når forsøket vises. Ellers slukker brukeren selv. */
+  get morkt(): boolean { const m = this.modus === 'demo' ? this.gjeldende?.mørkt : undefined; return m === true || (typeof m === 'number' && (this.nr >= m || !!this.utfort[this.steg])); }
   private get gjeldende(): Steg | undefined { return this.forsok?.steg[this.steg]; }
   /** 0..1 i gjeldende steg. */
   get framdrift(): number {

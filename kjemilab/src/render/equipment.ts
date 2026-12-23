@@ -231,7 +231,7 @@ class Katalog implements UtstyrKatalog {
         let p: Object3D | null = o; while (p && !p.userData.del) p = p.parent; o.userData.eier = p?.userData.del; pick.push(o);
       });
       const kd = kilde.userData.kontakt as { xz: number[]; uv: number[][] } | undefined, F = this.filer.get(kilde.userData.fil as string)!;
-      if (kd && F.kontakt) {
+      if (kd && F.kontakt && MODELL_INFO[modell].max[1] > 0.002) { // på en linjal på 1 mm ville skyggen lagt seg oppå stålet
         const [x0, z0, x1, z1] = kd.xz, geo = new BufferGeometry();
         geo.setAttribute('position', new BufferAttribute(new Float32Array([x0, 0.0004, z0, x0, 0.0004, z1, x1, 0.0004, z1, x1, 0.0004, z0]), 3));
         geo.setAttribute('uv', new BufferAttribute(new Float32Array(kd.uv.flat()), 2)); geo.setAttribute('kant', new BufferAttribute(new Float32Array([0, 0, 0, 1, 1, 1, 1, 0]), 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);

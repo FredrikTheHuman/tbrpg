@@ -2117,6 +2117,7 @@ const LUMINOL: Forsok = {
     {
       tekst: 'Mål temperaturen i begge løsningene, slukk lyset i rommet og la øynene venne seg til mørket i ett minutt.',
       tips: 'Et helt mørkt rom gjør hele forskjellen. Dekk til displayer og vinduer, og vent til du ser hendene dine.',
+      mørkt: 5,
       handlinger: [
         { a: 'kamera', mot: 'stor', avstand: 0.45, vinkel: [8, 16] },
         { a: 'plasser', id: 'sensor', i: 'a' },
@@ -2134,6 +2135,7 @@ const LUMINOL: Forsok = {
     {
       tekst: 'Hell A og B samtidig ned i det store begeret.',
       tips: 'Hell fra begge sider på én gang, slik at de blandes i fallet. Det gir det kraftigste lyset.',
+      mørkt: true,
       handlinger: [
         { a: 'kamera', mot: 'stor', avstand: 0.34, vinkel: [10, 12] },
         { a: 'hell', fra: 'a', til: 'stor', varighet: 3 },
@@ -2151,6 +2153,7 @@ const LUMINOL: Forsok = {
     {
       tekst: 'Se på lyset mens det svekkes, og mål temperaturen igjen når det er nesten borte.',
       tips: 'Dette er poenget med forsøket: kjenn på glasset. Det er like kaldt som da du startet.',
+      mørkt: true,
       handlinger: [
         { a: 'kamera', mot: 'stor', avstand: 0.34, vinkel: [10, 12] },
         { a: 'vent', s: 120, fart: 4 },
@@ -2168,6 +2171,7 @@ const LUMINOL: Forsok = {
     {
       tekst: 'Finn ut hva som tok slutt: drypp først 0,5 mL hydrogenperoksid i blandingen, og dryss så en liten spatelspiss luminol i og rør rundt.',
       tips: 'Blusser det opp av hydrogenperoksidet, var det oksidasjonsmiddelet som var brukt opp. Blusser det opp først av luminolen, var det luminolen. Prøv én ting av gangen, ellers vet du ikke hva som virket.',
+      mørkt: true,
       handlinger: [
         { a: 'kamera', mot: 'stor', avstand: 0.32, vinkel: [10, 10] },
         { a: 'tilsett', til: 'stor', hva: { sub: 'H2O2', pst: 30, mL: 0.5 }, metode: 'dråpeteller' },

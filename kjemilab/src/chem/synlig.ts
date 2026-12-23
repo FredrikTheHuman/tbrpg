@@ -9,7 +9,10 @@ export const synsvei = (V: number): number => Math.min(5, Math.cbrt(V * 1000));
 
 /** Farge: under 20 % svekking av både rødt, grønt og blått kaller vi løsningen fargeløs (absorbans ca. 0,1 gjennom glasset). */
 export const GJENNOM = 0.8;
-export const fargeSees = (A: ArrayLike<number>, cm: number): boolean => Math.min(...transmittedRGB(A, cm)) < GJENNOM;
+export function fargeSees(A: ArrayLike<number>, cm: number): boolean {
+  let topp = 0; for (let k = 0; k < A.length; k++) if (A[k] > topp) topp = A[k];
+  return topp * cm > 0.07 && Math.min(...transmittedRGB(A, cm)) < GJENNOM; // under 0,07 slipper 85 % av alt lys gjennom, og da er svaret gitt
+}
 
 /**
  * Redusert spredning (cm²) fra korn med flate A: projisert flate A/4, Q ≈ 2 og foroverrettet spredning gir 0,15 · A. Mørke korn stopper også lyset

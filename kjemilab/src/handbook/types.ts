@@ -11,6 +11,8 @@ export interface Steg {
   tips?: string;
   /** Det demoen gjør for å utføre steget. */
   handlinger: Action[];
+  /** Lyset i rommet er slukket når steget vises. Et tall: først etter så mange handlinger. */
+  mørkt?: true | number;
   /** Hva man skal se etterpå. */
   observer?: string;
   /** Når steget regnes som utført i «gjør selv»-modus. Utelatt: brukeren trykker Neste. */

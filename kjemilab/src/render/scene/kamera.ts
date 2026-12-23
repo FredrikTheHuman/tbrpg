@@ -23,6 +23,8 @@ export class Kamerastyring {
   get utsnitt() { const f = this.fritt, h = Math.max(0.3, (this.h - f.bunn) / this.h), b = Math.max(0.3, (this.b - f.venstre - f.hoyre) / this.b); return { fov: (2 * Math.atan(Math.tan((this.k.fov * G) / 2) * h)) / G, aspekt: (b * this.b) / (h * this.h) }; }
 
   fra(pos: readonly number[], mot: readonly number[]) { this.mal.mot.set(mot[0], mot[1], mot[2]); _h.set(pos[0], pos[1], pos[2]).sub(this.mal.mot); const r = _h.length(); this.mal.r = r; this.mal.el = Math.asin(klem(_h.y / r, -1, 1)); const az = Math.atan2(_h.x, _h.z); this.mal.az = az + Math.round((this.naa.az - az) / (2 * Math.PI)) * 2 * Math.PI; this.driv.az = this.driv.el = 0; this.tregt = 5.2; this.visMal = this.fritt; this.begrens(); }
+  /** Stillingen kameraet er på vei til. */
+  maal(): { pos: [number, number, number]; mot: [number, number, number] } { const m = this.mal, c = Math.cos(m.el), mot = m.mot.toArray() as [number, number, number]; return { mot, pos: [mot[0] + m.r * Math.sin(m.az) * c, mot[1] + m.r * Math.sin(m.el), mot[2] + m.r * Math.cos(m.az) * c] }; }
   straks() { this.naa.mot.copy(this.mal.mot); this.naa.r = this.mal.r; this.naa.az = this.mal.az; this.naa.el = this.mal.el; this.v.r = this.v.az = this.v.el = 0; this.v.mot.set(0, 0, 0); this.vis = { ...this.fritt }; this.bruk(); }
 
   roter(dx: number, dy: number, dt = 0.016) { const k = 0.0052; this.mal.az -= dx * k; this.mal.el += dy * k * 0.8; this.driv.az = this.driv.az * 0.6 - ((dx * k) / Math.max(dt, 0.008)) * 0.4; this.driv.el = this.driv.el * 0.6 + ((dy * k * 0.8) / Math.max(dt, 0.008)) * 0.4; this.tregt = 26; this.begrens(); }

@@ -81,6 +81,30 @@ describe('meldinger som passer til karet og mengdene', () => {
   });
 });
 
+describe('fargen er den man ser, også når stivelse eller tiocyanat er med', () => {
+  const redoks = (k: Kar) => k.ev.filter((e) => /^(redoks|H2O2|jod)/.test(e.id)).map((e) => e.tekst).join(' ');
+  it('jod og stivelse: blåfargen forsvinner, ikke en brun farge', () => {
+    const med = kar('10 mL jod-kaliumjodid', '1 mL 1 % stivelse').ga(2).til('20 mL 0,1 M natriumtiosulfat').ga(5), uten = kar('10 mL jod-kaliumjodid').ga(2).til('20 mL 0,1 M natriumtiosulfat').ga(5);
+    expect(redoks(med)).toMatch(/Blåfargen av jod og stivelse/); expect(redoks(med)).not.toMatch(/brun/); expect(redoks(uten)).toMatch(/brune jodfargen/);
+    expect(redoks(kar('50 mL vann', '0,1 g askorbinsyre', '1 mL 1 % stivelse').ga(20).til('1 mL jod-kaliumjodid').ga(5))).toMatch(/Blåfargen/);
+    expect(redoks(kar('10 mL 0,1 M kobbersulfat', '1 mL 1 % stivelse').til('10 mL 0,2 M kaliumjodid').ga(5))).toMatch(/blåsvart.*kobber\(I\)jodid/);
+  });
+  it('i en jodklokke forsvinner det ingen farge før omslaget', () => {
+    const k = kar('50 mL 0,1 M kaliumjodid', '10 mL 0,01 M natriumtiosulfat', '2 mL 1 % stivelse', '10 mL 1 M svovelsyre', '30 mL 0,1 M hydrogenperoksid').ga(8);
+    expect(k.farge(3).lyshet).toBeGreaterThan(0.97); expect(redoks(k)).not.toMatch(/forsvinner|blekner/);
+    k.ga(60); expect(k.farge(3).lyshet).toBeLessThan(0.3);
+  });
+  it('jern(III) er rødt med tiocyanat og gult uten', () => {
+    const k = (...q: string[]) => redoks(kar('10 mL 0,05 M jern(II)sulfat', '2 mL 1 M svovelsyre', ...q).ga(2).til('2 mL 3 % hydrogenperoksid').ga(5));
+    expect(k('5 mL 0,1 M kaliumtiocyanat')).toMatch(/rød av jern\(III\)/); expect(k('5 mL 0,1 M kaliumtiocyanat')).not.toMatch(/gul/); expect(k()).toMatch(/gul av jern\(III\)/);
+    const r = kar('20 mL 0,05 M jern(III)klorid', '2 mL 0,1 M kaliumtiocyanat').ga(2).til('1 g askorbinsyre').ga(10); expect(r.ev.filter((e) => /Rødfargen/.test(e.tekst ?? '')).length).toBe(1);
+  });
+  it('jod i lut: fargen blekner først når jodet faktisk er borte', () => {
+    const sterk = kar('10 mL jod-kaliumjodid', '5 mL 1 M natriumhydroksid').ga(15), svak = kar('10 mL jod-kaliumjodid', '5 mL 0,1 M natriumhydroksid').ga(15);
+    expect(sterk.har('jod-base')).toBe(true); expect(sterk.farge(3).metning).toBeLessThan(0.1); expect(svak.har('jod-base')).toBe(false); expect(svak.farge(3).metning).toBeGreaterThan(0.5);
+  });
+});
+
 it('redokspar skrives med hevet ladning og ekte minustegn', () => {
   expect(parNavn('Fe+2/Fe')).toBe('Fe²⁺/Fe'); expect(tall(-0.44, 2)).toBe('−0,44');
   for (const q of [['50 mL 0,1 M kobbersulfat', '2 g jernspiker'], ['50 mL 0,1 M sølvnitrat', '1 g kobbertråd'], ['50 mL 0,1 M kobbersulfat', '1 g sinkgranulat']]) {

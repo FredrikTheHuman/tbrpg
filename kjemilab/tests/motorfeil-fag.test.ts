@@ -215,7 +215,7 @@ describe('slemming: lette korn helles av med vannet', { timeout: 60000 }, () => 
     return [g(l, 'b', a.sub) / a0, g(l, 'b', b.sub) / b0];
   };
   it('kullet følger med vannet, og kobber og sand blir igjen', () => { for (const [tung, vent] of [[pulver('Cu', 1.6), 20], [pulver('SiO2', 5, 'krystaller'), 5]] as const) { const [t, c] = slem(tung, pulver('C', 0.1), vent); expect(t, tung.sub).toBeGreaterThan(0.93); expect(c, tung.sub).toBeLessThan(0.25); } });
-  it('to pulvere med omtrent samme tetthet kan ikke skilles', () => { const [a, b] = slem(pulver('CaCO3', 2), pulver('SiO2', 2), 5); expect(Math.abs(a - b)).toBeLessThan(0.25); });
+  it('finmalte pulvere kan ikke skilles, heller ikke når det ene er et tungt oksid', () => { for (const sub of ['SiO2', 'MnO2', 'CuO']) { const [a, b] = slem(pulver('CaCO3', 2), pulver(sub, 1), 5); expect(Math.abs(a - b), sub).toBeLessThan(0.25); } });
   it('står glasset lenge, har også kullet lagt seg', () => { const [, c] = slem(pulver('Cu', 1.6), pulver('C', 0.1), 600); expect(c).toBeGreaterThan(0.6); });
 });
 

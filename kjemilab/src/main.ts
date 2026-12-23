@@ -2,7 +2,7 @@
 import { DefaultLoadingManager } from 'three';
 import { config } from './chem/config.ts';
 import { FORSOK } from './handbook/index.ts';
-import { Runner } from './handbook/runner.ts';
+import { blikkfang, Runner } from './handbook/runner.ts';
 import type { Action } from './lab/types.ts';
 import { World } from './lab/world.ts';
 import { Lyd } from './render/lyd.ts';
@@ -44,7 +44,8 @@ async function start() {
   let kvalitet = ui.inn.kvalitet; bruk(ui.inn, true);
   ui.on('innstilling', (i) => bruk(i)); ui.on('velgObjekt', (id) => { valgt = id; lab.visValgt(id); }); ui.on('kameraMot', (m) => lab.fokusTil(m)); ui.on('dra', (d) => lab.dra(d));
   let skjult = false; ui.on('utsnitt', (u) => { lab.settFritt(u); skjult = u.skjult; });
-  runner.on('kamera', (k) => lab.kamera(k)); addEventListener('pointerdown', () => lyd.laasOpp(), { once: true, capture: true }); addEventListener('keydown', () => lyd.laasOpp(), { once: true, capture: true });
+  runner.on('kamera', (k) => lab.kamera(k)); runner.on('handling', (h) => { if (runner.modus === 'demo' && !runner.spoler) lab.folg(blikkfang(h.activity.action, h.fase)); });
+  addEventListener('pointerdown', () => lyd.laasOpp(), { once: true, capture: true }); addEventListener('keydown', () => lyd.laasOpp(), { once: true, capture: true });
 
   // Benken huskes til neste gang, men ikke det et forsøk har satt fram.
   let lagretT = -1; const lagre = () => { if (ren || runner.modus !== null || world.t === lagretT) return; lagretT = world.t; try { localStorage.setItem(BENK, world.serialize()); } catch { /* fullt eller privat modus */ } };
@@ -52,8 +53,11 @@ async function start() {
 
   lab.fokusTil('benk', { straks: true }); vis(0.92, 'Varmer opp skjermkortet'); await lab.varmOpp(sok.has('varm')); vis(1);
 
+  // Forsøk som må ses i mørke, slukker lyset selv mens de vises, og tenner det igjen etterpå.
+  let morkt = false; const rommet = () => { if (runner.morkt === morkt) return; morkt = !morkt; const m = morkt || ui.inn.tema === 'mørk'; ui.rot.dataset.tema = m ? 'mørk' : 'dag'; lab.settModus(m ? 'mørkt' : 'dag', 1.6); };
+
   let manuell = false;
-  const bilde = (dt: number) => { let fart = 0; if (!tid.pause) { fart = tid.fart; const s = runner.kjor(dt, { fart }); fart = dt > 0 ? s / dt : fart; } lab.oppdater(dt, tid.pause ? 0 : Math.max(fart, 0.05)); ui.update(dt); lab.tegn(dt, manuell); };
+  const bilde = (dt: number) => { rommet(); let fart = 0; if (!tid.pause) { fart = tid.fart; const s = runner.kjor(dt, { fart }); fart = dt > 0 ? s / dt : fart; } lab.oppdater(dt, tid.pause ? 0 : Math.max(fart, 0.05)); ui.update(dt); lab.tegn(dt, manuell); };
   let sist = performance.now();
   const lokke = (n: number) => { if (manuell) return; requestAnimationFrame(lokke); const dt = Math.min(0.1, Math.max(0, (n - sist) / 1000)); sist = n; if (!document.hidden) bilde(dt); };
   requestAnimationFrame((n) => { sist = n; lokke(n); });

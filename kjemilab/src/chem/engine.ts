@@ -689,7 +689,8 @@ function felling(m: Mixture, x: Trinn): void {
   if (!sys.faste.length) return;
   const kand: FastFase[] = [], lnK: number[] = [];
   // Uten vann å bygge inn kan ikke et hydrat vokse. Da er det det vannfrie saltet som kommer ut.
-  const toerr = (f: FastFase) => f.h2o > 0 && s.water < 0.1 * f.h2o * Math.min(...f.nu.map((v, k) => (k > 0 && v > 0 ? T[k] / v : Infinity)));
+  let mest = 0; for (let k = 1; k < sys.nc; k++) mest = Math.max(mest, T[k]);
+  const toerr = s.water > 2 * mest ? () => false : (f: FastFase) => f.h2o > 0 && s.water < 0.1 * f.h2o * Math.min(...f.nu.map((v, k) => (k > 0 && v > 0 ? T[k] / v : Infinity)));
   for (const f of sys.faste) {
     const i = f.info, finnes = s.solids.some((l) => l.sub === i.s.id && !l.smeltet);
     if (herder(m, i) || toerr(f)) continue;
@@ -870,9 +871,13 @@ export function lagCtx(m: Mixture, e: { stir: number; tent: boolean; lys: number
   };
 }
 
-interface Rate { stoich: Record<Ref, number>; rate: number; k: Kompilert | null; id: string; ligning: string; navn?: string; obs?: string; forkl?: string; eff?: KineticReaction['effekter']; dH: number; dHkorr: number; brann: boolean; synlig?: Ref; usynlig?: boolean; nokkel?: string }
+interface Rate { stoich: Record<Ref, number>; rate: number; k: Kompilert | null; id: string; ligning: string; navn?: string; obs?: string; forkl?: string; eff?: KineticReaction['effekter']; dH: number; dHkorr: number; brann: boolean; synlig?: Ref; usynlig?: boolean; nokkel?: string; /** cellespenning, V */ dE?: number }
 
 const binder = (r: Rate) => r.stoich.H2O < 0 && r.stoich['aq:OH-'] > 0 && !!r.k?.krever.includes('H2O');
+
+/** Tar redoksreaksjonen et stoff like fort som en langsom reaksjon lager det? Beholdningen skiftes da ut på rundt et sekund. Er spenningen under 0,12 V, kan likevekten stanse den før 97 % er tatt. */
+const tasStraks = (r: Rate, rater: Rate[], ctx: RateCtx): boolean => (r.dE ?? 0) > 0.12 && Object.keys(r.stoich).some((ref) => r.stoich[ref] < 0 && ref.startsWith('aq:') && ref !== 'aq:H+'
+  && r.rate * ctx.dt > (0.15 * ctx.n(ref)) / -r.stoich[ref] && rater.reduce((s, q) => s + (q.k ? Math.max(0, q.stoich[ref] ?? 0) * q.rate : 0), 0) > 0.5 * -r.stoich[ref] * r.rate);
 
 function kinetikk(m: Mixture, x: Trinn): void {
   const s = m.state, rt = m.rt;
@@ -893,9 +898,9 @@ function kinetikk(m: Mixture, x: Trinn): void {
       if (rate > 1e-13) rater.push({ stoich: k.r.stoich, rate, k, id: k.r.id, ligning: k.r.ligning, navn: k.r.navn, obs: k.r.observasjon, forkl: k.r.forklaring, eff: k.r.effekter, dH: k.dH, dHkorr: k.dHkorr, brann: k.brann });
     }
     if (polar && m.db.redoks) for (const q of m.db.redoks(ctx, m.db)) if (q.rate > 1e-13) {
-      const r = q as typeof q & { navn?: string; observasjon?: string; forklaring?: string; effekter?: KineticReaction['effekter']; synlig?: Rate['synlig']; usynlig?: boolean; nokkel?: string };
+      const r = q as typeof q & { dE?: number; navn?: string; observasjon?: string; forklaring?: string; effekter?: KineticReaction['effekter']; synlig?: Rate['synlig']; usynlig?: boolean; nokkel?: string };
       const { dH } = reaksjonsvarme(m, q.stoich);
-      rater.push({ stoich: q.stoich, rate: q.rate, k: null, id: q.id, ligning: q.ligning, navn: r.navn, obs: r.observasjon, forkl: r.forklaring, eff: r.effekter, dH, dHkorr: 0, brann: false, synlig: r.synlig, usynlig: r.usynlig, nokkel: r.nokkel });
+      rater.push({ stoich: q.stoich, rate: q.rate, k: null, id: q.id, ligning: q.ligning, navn: r.navn, obs: r.observasjon, forkl: r.forklaring, eff: r.effekter, dH, dHkorr: 0, brann: false, synlig: r.synlig, usynlig: r.usynlig, nokkel: r.nokkel, dE: r.dE });
     }
     if (!rater.length) return;
 
@@ -905,11 +910,14 @@ function kinetikk(m: Mixture, x: Trinn): void {
     const taerer = (j: number, k: string) => utv[j][k] < 0 && !(k === 'aq:H+' && ((rater[j].stoich['aq:OH-'] ?? 0) > 0 || ctx.pH > 8.5 || !girProton(m, rater[j].stoich)));
     rater.forEach((r, j) => { for (const k in utv[j]) if (taerer(j, k)) forbruk.set(k, (forbruk.get(k) ?? 0) - utv[j][k] * r.rate); });
     // Vann som går over til OH⁻, står fortsatt i regnskapet som vann. Reaksjonen kan ikke bruke mer enn det som er fritt.
-    let fritt = 0, bindes = 0; if (polar) { fritt = m.losning().L.nw; for (const r of rater) if (binder(r)) bindes -= r.stoich.H2O * r.rate; }
+    const los = polar ? m.losning() : null;
+    let fritt = 0, bindes = 0; if (los) { fritt = los.L.nw; for (const r of rater) if (binder(r)) bindes -= r.stoich.H2O * r.rate; }
     let fart = bindes / Math.max(fritt, 1e-9); const tilgang = new Map<string, number>();
     for (const [k, v] of forbruk) { const n = tilgjengelig(m, k); tilgang.set(k, n); fart = Math.max(fart, v / Math.max(n, 1e-15)); }
     // Vi følger forløpet nøyaktig ned til 5–15 ms; raskere reaksjoner er uansett øyeblikkelige for øyet.
-    const dt = Math.min(tid, Math.max(0.25 / fart, tid / (runder - runde)));
+    // Første gang et farget stoff dannes, er runden kort, så det andre stoffer straks tar, ikke rekker å farge løsningen.
+    const nytt = runde === 0 && los !== null && rater.some((r) => r.k && r.rate * tid > 1e-9 && Object.keys(r.stoich).some((q) => r.stoich[q] > 0 && q.startsWith('aq:') && !(ctx.n(q) > 1e-12) && m.db.spes.get(q.slice(3))?.eps));
+    const dt = nytt ? 0.02 * tid : Math.min(tid, Math.max(0.25 / fart, tid / (runder - runde)));
     tid -= dt;
     let korr = 0, storst = 0; for (const r of rater) storst = Math.max(storst, r.rate);
     rater.forEach((r, j) => {
@@ -927,8 +935,14 @@ function kinetikk(m: Mixture, x: Trinn): void {
         const Q = (1 - inne) * r.dH * xi; // stråling og varme gasser som ikke treffer innholdet
         x.E += Q; rt.regnskap.Qinn += Q;
       }
-      reaksjonshendelse(m, r, xi, dt, storst, ctx, rater);
+      reaksjonshendelse(m, r, xi, dt, storst, ctx, rater, los);
       effekter(m, x, r, xi, dt);
+    });
+    // Et mellomprodukt som tas i samme øyeblikk som det dannes, hoper seg ikke opp. Uten dette ble en jodklokke lyseblå lenge før omslaget.
+    rater.forEach((r, j) => {
+      if (r.k || !tasStraks(r, rater, ctx) || utv[j]['aq:H+'] < 0) return;
+      let xi = Infinity; for (const k in utv[j]) if (utv[j][k] < 0 && k !== 'H2O') xi = Math.min(xi, tilgjengelig(m, k) / -utv[j][k]);
+      if (xi > 0 && xi < Infinity) { xi *= 0.97; omsett(m, x, r, utv[j], xi); korr += r.dHkorr * xi; }
     });
     x.E += korr; rt.regnskap.Qinn += korr;
     m.ryddFast();
@@ -1000,12 +1014,14 @@ function omsett(m: Mixture, x: Trinn, r: Rate, u: Record<string, number>, xi: nu
   }
 }
 
-/** Kan man se fargen fra alle former av stoffet? Et farget stoff som brukes opp, er sterkest der dråpen lander: fire ganger så sterkt som når alt er rørt ut. */
-function fargenSes(m: Mixture, r: Rate, ref: Ref, xi: number, der = r.stoich[ref] < 0 ? 4 : 1): boolean {
-  const id = ref.slice(3), egen = m.db.spes.get(id)!.eps, { sys, L } = m.losning(), brukt = Math.max(0, -(r.stoich[ref] ?? 0)) * xi, f = der / L.V;
+/** Kan man se fargen fra alle former av stoffet? Et farget stoff som brukes opp, er sterkest der dråpen lander: fire ganger så sterkt som når alt er rørt ut. Likevekten er den fra før steget, for å løse den på nytt for hver reaksjon tar mesteparten av regnetiden. */
+type Lost = ReturnType<Mixture['losning']> | null;
+function fargenSes(m: Mixture, los: Lost, r: Rate, ref: Ref, xi: number): boolean {
+  if (!los) return false;
+  const id = ref.slice(3), egen = m.db.spes.get(id)!.eps, { sys, L } = los, laget = Math.max(0, r.stoich[ref] ?? 0) * xi, f = (r.stoich[ref] < 0 ? 4 : 1) / L.V;
   if (L.V < MINSTE_VAESKE) return false;
   const A = new Float64Array(LAMBDA.length), legg = (e: ArrayLike<number>, n: number) => { for (let q = 0; q < A.length; q++) A[q] += e[q] * n * f; };
-  if (egen) legg(egen, brukt);
+  if (egen) legg(egen, laget);
   for (let j = 0; j < sys.ns; j++) { const sp = m.db.spes.get(sys.species[j])!; if (sp.eps && L.n[j] > 0 && (sp.id === id || sp.stoich[id] > 0)) legg(sp.eps, L.n[j]); }
   return fargeSees(A, synsvei(L.V));
 }
@@ -1014,19 +1030,19 @@ function fargenSes(m: Mixture, r: Rate, ref: Ref, xi: number, der = r.stoich[ref
  * Er det nok av det reaksjonen lager, til at noen ser det? Gass, flammer, belegg og fast stoff som tæres bort, viser seg på andre måter. Ellers må bunnfallet
  * gjøre væsken uklar, eller ett av de fargede stoffene farge den. Er ingen av stoffene synlige i det hele tatt, sier teksten til reaksjonen selv ifra om det.
  */
-function synes(m: Mixture, r: Rate, xi: number): boolean {
+function synes(m: Mixture, los: Lost, r: Rate, xi: number): boolean {
   if (r.brann || r.eff?.paa || r.eff?.flamme || r.eff?.lys || !m.harPolar) return true;
   let proven = false, fast = false;
   for (const ref in r.stoich) if ((ref.startsWith('g:') && r.stoich[ref] > 0) || (ref.startsWith('s:') && r.stoich[ref] < 0) || ref.startsWith('org:')) return true;
   if (m.Vp < MINSTE_VAESKE) return false;
   for (const ref in r.stoich) {
     if (ref.startsWith('s:')) { const i = m.db.info(ref.slice(2)); proven = fast = true; if (grumsAv(i, m.mol(ref) * i.M, m.Vp * 1000) >= UKLAR) return true; }
-    else if (ref.startsWith('aq:') && m.db.spes.get(ref.slice(3))?.eps) { proven = true; if (fargenSes(m, r, ref, xi)) return true; }
+    else if (ref.startsWith('aq:') && m.db.spes.get(ref.slice(3))?.eps) { proven = true; if (fargenSes(m, los, r, ref, xi)) return true; }
   }
   return !proven || (!!r.eff?.lukt && !fast); // lukta merkes før fargen, men et bunnfall må synes før teksten om det er sann
 }
 
-function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: number, ctx: RateCtx, rater: Rate[]): void {
+function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: number, ctx: RateCtx, rater: Rate[], los: Lost): void {
   const rt = m.rt, n = m.state.water / 55.5;
   // Verken sporomsetning eller svært trege prosesser er noe man legger merke til.
   const nokkel = r.nokkel ?? r.id;
@@ -1035,11 +1051,11 @@ function reaksjonshendelse(m: Mixture, r: Rate, xi: number, dt: number, storst: 
   // «Løsningen blir gul av brom» gjelder først når det er nok brom til at noen ser det.
   if (r.synlig) {
     // I en jodklokke tas jodet like fort som det dannes, og løsningen er fargeløs hele tiden. Da er det ingen farge som forsvinner.
-    const ref = r.synlig, tas = -r.stoich[ref] * r.rate, straks = tas > 0 && rater.reduce((s, q) => s + Math.max(0, q.stoich[ref] ?? 0) * q.rate, 0) > 0.5 * tas;
-    if (straks ? !fargenSes(m, r, ref, 0, 1) : !fargenSes(m, r, ref, xi)) return;
+    const ref = r.synlig, straks = r.stoich[ref] < 0 && rater.reduce((s, q) => s + (q.k ? Math.max(0, q.stoich[ref] ?? 0) * q.rate : 0), 0) > ctx.n(ref); // dannes på nytt på under ett sekund
+    if (straks || !fargenSes(m, los, r, ref, xi)) return;
   }
   const sett = r.k?.r.iakttas?.(ctx, r.rate);
-  if (sett === null || !synes(m, r, xi)) return;
+  if (sett === null || !synes(m, los, r, xi)) return;
   const terskel = Math.max(2e-7, (r.k ? 2e-6 : 1e-5) * n);
   if (!rt.meld({
     t: rt.t, kind: r.brann ? 'antennelse' : 'reaksjon', id: r.id, navn: r.navn ?? stor(r.id), ligning: r.ligning, tekst: iKaret(sett ?? r.obs ?? 'Det skjer en redoksreaksjon.', ctx.kar),
@@ -1514,8 +1530,11 @@ function forbrenning(m: Mixture, x: Trinn): void {
 const SYNK: Partial<Record<string, number>> = { bunnfall: 70, pulver: 12, belegg: 20, krystaller: 1.5 };
 /** Tettheten av hele kornet i vann når det er porøst: trekull er mest porer, og de er fulle av vann (anslag). */
 const KORNTETTHET: Partial<Record<string, number>> = { C: 1.35 };
-/** Etter Stokes' lov synker like store pulverkorn i en tid som går som 1/(ρ − ρ(vann)). SYNK gjelder for mineraler med 2,2 g/cm³. Kobber legger seg på et par sekunder, mens trekull svever. */
-const pulversynk = (id: string, tetthet: number) => Math.min(6, 1.2 / Math.max(0.05, (KORNTETTHET[id] ?? tetthet) - 1));
+/**
+ * Etter Stokes' lov synker like store pulverkorn i en tid som går som 1/(ρ − ρ(vann)). SYNK gjelder for mineraler med 2,2 g/cm³. Metallpulver er grovt og legger seg på et
+ * par sekunder, og trekull svever. Oksider som brunstein og kobber(II)oksid er tunge, men så finmalte at de ikke synker fortere enn andre pulvere.
+ */
+const pulversynk = (id: string, tetthet: number, metall: boolean) => { const f = 1.2 / Math.max(0.05, (KORNTETTHET[id] ?? tetthet) - 1); return Math.min(6, metall ? f : Math.max(1, f)); };
 
 /** Celler og andre korn som faller fra hverandre til en grøt når de blir våte. */
 const OPPSLEMMES = new Set(['gjaer']);
@@ -1538,7 +1557,7 @@ function svev(m: Mixture, x: Trinn): void {
     // Lette partikler (gjærceller) synker saktere enn mineralkorn.
     // Synketida går som 1/d², så et finere bunnfall enn vanlig (kobber(I)oksid, svovel) blir hengende lenge.
     const st = m.db.info(l.sub).s, fin = l.form === 'bunnfall' ? ((st.flate?.bunnfall ?? 1e4) / 1e4) ** 2 : 1;
-    const t = (SYNK[l.form] ?? 0.5) * fin * (l.form === 'pulver' ? pulversynk(l.sub, st.tetthet ?? 2.2) : Math.max(1, 0.3 / Math.max(0.05, (st.tetthet ?? 2.2) - 1))), stir = x.e.stir + Math.max(Math.min(0.4, m.rt.bobler / 40), boblerore(m, x.e.surface));
+    const t = (SYNK[l.form] ?? 0.5) * fin * (l.form === 'pulver' ? pulversynk(l.sub, st.tetthet ?? 2.2, !!st.metallisk) : Math.max(1, 0.3 / Math.max(0.05, (st.tetthet ?? 2.2) - 1))), stir = x.e.stir + Math.max(Math.min(0.4, m.rt.bobler / 40), boblerore(m, x.e.surface));
     const mal = l.form === 'bunnfall' ? Math.min(1, 2.5 * stir) : l.form === 'pulver' ? Math.min(0.95, 1.6 * stir) : l.form === 'krystaller' ? Math.min(0.7, stir * stir) : 0;
     const k = mal > l.susp ? 1.5 * Math.max(stir, 0.1) : 1 / t;
     l.susp += (mal - l.susp) * (1 - Math.exp(-k * x.h));

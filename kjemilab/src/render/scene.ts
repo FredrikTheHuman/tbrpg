@@ -9,7 +9,7 @@ import { Box3, Group, Vector3, type Object3D, type Scene } from 'three';
 import { hoydeAv, modellAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
 import type { LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import type { World } from '../lab/world.ts';
-import { heleBenken, medAlle, utsnitt, type KameraHandling } from '../handbook/runner.ts';
+import { heleBenken, medAlle, siktMot, utenforBildet, utsnitt, type KameraHandling } from '../handbook/runner.ts';
 import { MODELL_INFO } from '../lab/anchors.ts';
 import { FX, Soel } from './effects/index.ts';
 import { loadEquipment, type UtstyrInstans, type UtstyrKatalog } from './equipment.ts';
@@ -98,6 +98,8 @@ export class LabScene {
     if (ider.length) { let best = Infinity; for (const [da, de] of [[0, 0], [14, 0], [-14, 0], [0, 10], [26, 4], [-26, 4], [14, 12], [-14, 12], [38, 8], [-38, 8], [0, 22]] as const) { const n = utsnitt(this.world, { ...k, vinkel: [az + da, Math.min(60, el + de)] }, v), s = this.dekket(n, new Set(ider)) + (Math.abs(da) + Math.abs(de) * 1.3) * 0.0035; if (s < best - 1e-6) { best = s; u = n; } } }
     if (k.avstand && !tilpasset) { const lav = Math.tan((this.pl.kamera.fov * Math.PI) / 360) / Math.tan((v.fov * Math.PI) / 360), f = Math.min(1.7, Math.max(1, v.aspekt < 1 ? 1 / Math.max(0.5, v.aspekt) : 1, 1 + (lav - 1) * 0.6)); u.pos = u.pos.map((x, i) => u.mot[i] + (x - u.mot[i]) * f) as typeof u.pos; if (ider.length > 1) u = medAlle(this.world, ider, u, v); } this.kam.fra(u.pos, u.mot); if (straks) this.kam.straks();
   }
+  /** Kameraet følger det forsøket gjør, men rører seg bare når det ellers ville skjedd utenfor bildet. */
+  folg(ider: ObjId[]) { const v = this.kam.utsnitt, u = this.kam.maal(), L = ider.filter((id) => this.world.objekt(id)); if (!L.length || !utenforBildet(this.world, L, u, v)) return; const n = siktMot(this.world, L, u, v); this.kam.fra(n.pos, n.mot); }
   /** Hvor mye av det i `sett` som skjules av ugjennomsiktige ting foran. 1 = ett objekt helt skjult. */
   private dekket(u: { pos: readonly number[]; mot: readonly number[] }, sett: Set<ObjId>): number {
     const w = this.world, E = _v.set(u.pos[0], u.pos[1], u.pos[2]).clone(), ut = _v.set(u.mot[0], u.mot[1], u.mot[2]).sub(E).normalize().clone(), hx = new Vector3(-ut.z, 0, ut.x).normalize(), hy = new Vector3().crossVectors(hx, ut), R: { id: ObjId; d: number; x0: number; x1: number; y0: number; y1: number; tett: boolean }[] = [];

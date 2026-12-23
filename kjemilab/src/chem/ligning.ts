@@ -46,8 +46,10 @@ export function pentRef(ref: Ref, medFase = true): string {
   return (ORD.test(p) ? pentNavn(FORMEL[id] ?? id) : p) + (medFase ? `(${fase})` : '');
 }
 
+const PARNAVN = new Map<string, string>();
 /** Redoksparet slik det står i tabellen, oksidert form først: 'Fe+2/Fe' → 'Fe²⁺/Fe'. */
-export const parNavn = (id: string): string =>
+export const parNavn = (id: string): string => { let n = PARNAVN.get(id); if (n === undefined) PARNAVN.set(id, (n = skrivPar(id))); return n; };
+const skrivPar = (id: string): string =>
   (id === 'Cr+3/CrO4' ? 'Cr2O7-2/Cr+3' : id.replace(/^(.+)-3\/-4$/, '$1-3/$1-4')).split('/').map((f) => penFormel(f)).join('/');
 
 /** Tall til tekst: desimalkomma og ordentlig minustegn. */
