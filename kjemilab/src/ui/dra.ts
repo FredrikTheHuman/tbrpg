@@ -8,22 +8,30 @@ export interface Last { type?: string; storrelse?: string; reagens?: Reagens; et
 export function gjorDragbar(el: HTMLElement, k: Kontekst, last: () => Last | null): void {
   el.style.touchAction = 'pan-y';
   el.addEventListener('dragstart', (e) => e.preventDefault());
+  let drar = false, finger = false; // når tingen er løftet, skal ikke lista rulle samtidig
+  el.addEventListener('touchmove', (e) => { if (drar && e.cancelable) e.preventDefault(); }, { passive: false });
+  el.addEventListener('contextmenu', (e) => { if (finger) e.preventDefault(); });
   el.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('input, select, a')) return;
-    const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType === 'touch';
+    const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType === 'touch'; finger = touch;
     let l: Last | null = null, sp: HTMLElement | null = null;
+    const loft = (m: PointerEvent) => {
+      clearTimeout(hold); l = last(); if (!l) return ferdig();
+      drar = true; el.setPointerCapture(m.pointerId);
+      sp = h('div.dra-spokelse', { 'aria-hidden': 'true' }, l.etikett); sp.style.transform = `translate(${m.clientX + 12}px, ${m.clientY + 10}px)`;
+      el.closest('.kl')!.append(sp);
+      k.send('dra', { fase: 'start', ...data(l), x: m.clientX, y: m.clientY });
+    };
+    const hold = touch ? setTimeout(() => { loft(e); navigator.vibrate?.(12); }, 380) : undefined;
     const flytt = (m: PointerEvent) => {
       const dx = m.clientX - x0, dy = m.clientY - y0;
       if (!l) {
-        // På berøringsskjerm: vannrett drag tar tingen ut, loddrett ruller lista
+        if (Math.hypot(dx, dy) > 9) clearTimeout(hold);
+        // På berøringsskjerm: hold inne eller dra vannrett for å ta tingen ut, loddrett ruller lista
         if (touch ? Math.abs(dx) < 14 || Math.abs(dx) < 1.4 * Math.abs(dy) : Math.hypot(dx, dy) < 7) return;
-        l = last();
-        if (!l) return ferdig();
-        el.setPointerCapture(m.pointerId);
-        sp = h('div.dra-spokelse', { 'aria-hidden': 'true' }, l.etikett);
-        el.closest('.kl')!.append(sp);
-        k.send('dra', { fase: 'start', ...data(l), x: m.clientX, y: m.clientY });
+        loft(m); if (!l) return;
       }
+      if (!l) return;
       sp!.style.transform = `translate(${m.clientX + 12}px, ${m.clientY + 10}px)`;
       sp!.classList.toggle('utenfor', overPanel(m));
       k.send('dra', { fase: 'flytt', ...data(l), x: m.clientX, y: m.clientY });
@@ -42,7 +50,7 @@ export function gjorDragbar(el: HTMLElement, k: Kontekst, last: () => Last | nul
     const tast = (t: KeyboardEvent) => { if (t.key === 'Escape') { t.stopPropagation(); avbryt(); } };
     const ferdig = () => {
       removeEventListener('pointermove', flytt); removeEventListener('pointerup', slipp); removeEventListener('pointercancel', avbryt); removeEventListener('keydown', tast, true);
-      sp?.remove(); l = null;
+      clearTimeout(hold); sp?.remove(); l = null; drar = false;
     };
     addEventListener('pointermove', flytt); addEventListener('pointerup', slipp); addEventListener('pointercancel', avbryt); addEventListener('keydown', tast, true);
   });

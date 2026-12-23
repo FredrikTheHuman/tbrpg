@@ -99,18 +99,19 @@ export interface KrystallParams {
   /** mm */ mm: number; /** m/s */ fall: number; omroring: number;
   /** Glans: 1 = speilblanke flak (PbI2), 0,2 = matt snø. */ glans: number;
   sigma: Rgb; n: number;
+  /** Lyset fra en selvlysende væske rundt krystallene. */ lys: Rgb;
 }
 const _m = new Matrix4();
 /** Tynne sekskantflak som daler, tipper og blinker: PbI2 («gullregn»), KNO3, benzosyre, AgCl-snø. */
 export class Krystallsnoe implements Effekt<KrystallParams> {
   readonly object: Mesh<InstancedBufferGeometry, ShaderMaterial>;
-  readonly p: KrystallParams = { mengde: 1, overflate: 0.05, farge: [0.93, 0.50, 0.012], mm: 0.7, fall: 0.007, omroring: 0, glans: 1, sigma: [0.004, 0.001, 0], n: 1.333 };
+  readonly p: KrystallParams = { mengde: 1, overflate: 0.05, farge: [0.93, 0.50, 0.012], mm: 0.7, fall: 0.007, omroring: 0, glans: 1, sigma: [0.004, 0.001, 0], n: 1.333, lys: [0, 0, 0] };
   private t = 0; private m = 0; private front = 0; private sving = 0;
   constructor(readonly profil: Profil, readonly N = 6000, fro = 4) {
     const r = slump(fro), g = new InstancedBufferGeometry(), q = new PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position);
     const a = new Float32Array(N * 4), b = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) { a[i] = r(); b[i] = r(); }
     g.setAttribute('aA', new InstancedBufferAttribute(a, 4)); g.setAttribute('aB', new InstancedBufferAttribute(b, 4)); g.instanceCount = 0;
-    const u = fxUniforms({ ...profil.uniforms(), uKam: { value: v3() }, uN: { value: 1.333 }, uTid: { value: 0 }, uOver: { value: 0 }, uFall: { value: 0 }, uFront: { value: 0 }, uMm: { value: 0.7 }, uSving: { value: 0 }, uRor: { value: 0 }, uFargeK: { value: v3() }, uGlans: { value: 1 }, uSigma: { value: v3() }, uLysR: { value: v3(-0.62, 0.62, 0.48).normalize() }, uPiksel: { value: 1000 } });
+    const u = fxUniforms({ ...profil.uniforms(), uKam: { value: v3() }, uN: { value: 1.333 }, uTid: { value: 0 }, uOver: { value: 0 }, uFall: { value: 0 }, uFront: { value: 0 }, uMm: { value: 0.7 }, uSving: { value: 0 }, uRor: { value: 0 }, uFargeK: { value: v3() }, uLysG: { value: v3() }, uGlans: { value: 1 }, uSigma: { value: v3() }, uLysR: { value: v3(-0.62, 0.62, 0.48).normalize() }, uPiksel: { value: 1000 } });
     const m = new ShaderMaterial({
       transparent: true, depthWrite: false, side: DoubleSide, uniforms: u,
       vertexShader: /* glsl */ `
@@ -142,11 +143,11 @@ void main(){
   gl_Position=skjult(uKam,pp)?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*w;
 }`,
       fragmentShader: /* glsl */ `${FELLES}
-uniform vec3 uFargeK,uSigma,uLysR; uniform float uGlans; varying vec2 vQ; varying vec3 vN,vV; varying float vA,vVei,vTone;
+uniform vec3 uFargeK,uSigma,uLysR,uLysG; uniform float uGlans; varying vec2 vQ; varying vec3 vN,vV; varying float vA,vVei,vTone;
 void main(){
   vec2 q=abs(vQ); if(max(q.x*.866+q.y*.5,q.y)>.866||vA<.01) discard;
   vec3 N=normalize(vN); if(dot(N,vV)<0.) N=-N;
-  vec3 L=miljo(vec3(0.,1.,0.),6.)*.7+miljo(N,5.)*.6;
+  vec3 L=miljo(vec3(0.,1.,0.),6.)*.7+miljo(N,5.)*.6+uLysG;
   vec3 k=mix(uFargeK,uFargeK*uFargeK,vTone*.5);
   vec3 R=reflect(-vV,N); float F=mix(.10,.95,pow(1.-max(dot(N,vV),0.),4.));
   /* speilglimt fra vindu/lampe: kort og sterkt */
@@ -175,7 +176,7 @@ void main(){
     else if (p.omroring < 0.05) { this.front -= dt * p.fall * 0.9; if (this.front < this.profil.bunn) this.m = 0; }
     this.object.geometry.instanceCount = Math.round(this.N * klem(this.m)); this.object.visible = this.m > 0.002 && p.overflate > this.profil.bunn + 0.002;
     u.uTid.value = this.t; u.uSving.value = this.sving; u.uOver.value = p.overflate; u.uFall.value = p.fall; u.uFront.value = this.front; u.uMm.value = p.mm; u.uRor.value = p.omroring;
-    rgb(p.farge, u.uFargeK.value); u.uGlans.value = p.glans; (u.uSigma.value as Vector3).set(p.sigma[0], p.sigma[1], p.sigma[2]); u.uN.value = Math.max(1.0001, p.n);
+    rgb(p.farge, u.uFargeK.value); u.uGlans.value = p.glans; (u.uLysG.value as Vector3).set(...p.lys); (u.uSigma.value as Vector3).set(p.sigma[0], p.sigma[1], p.sigma[2]); u.uN.value = Math.max(1.0001, p.n);
   }
   dispose() { this.object.geometry.dispose(); this.object.material.dispose(); }
 }

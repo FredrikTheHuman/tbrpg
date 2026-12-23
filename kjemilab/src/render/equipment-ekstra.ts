@@ -91,7 +91,7 @@ const mat: Oppforsel = (r) => {
   let g = 0, t = 0, kull = -1;
   return (s, _a, dt, k) => {
     const sort = SORTER.includes(k.storrelse ?? '') ? k.storrelse! : 'cashewnott'; deler.forEach((d, i) => { if (d) d.visible = SORTER[i] === sort; }); t += dt;
-    const rest = klem(typeof s.rest === 'number' ? s.rest : typeof s.brenselG === 'number' ? s.brenselG / brennbart(sort) : 1), brent = 1 - rest, mal = Math.max(s.tent || s.glor ? 0.2 : 0, brent > 1e-3 ? 0.18 + 0.82 * Math.pow(brent, 0.6) : 0); kull = kull < 0 ? mal : mot(kull, mal, dt, 1.2);
+    const rest = klem(typeof s.brenselG === 'number' ? s.brenselG / brennbart(sort) : tall(s.rest, 1)), brent = 1 - rest, mal = Math.max(s.tent || s.glor ? 0.2 : 0, brent > 1e-3 ? 0.18 + 0.82 * Math.pow(brent, 0.6) : 0); kull = kull < 0 ? mal : mot(kull, mal, dt, 1.2);
     g = mot(g, s.tent ? 0.7 : s.glor ? 1.3 : 0, dt, s.tent || s.glor ? 0.3 : 2.2); for (const m of M.values()) { m.u.uKull.value = kull; m.u.uGlo.value = g; m.u.uTid.value = t; m.u.uKrymp.value = glatt(0.15, 1, brent); }
   };
 };

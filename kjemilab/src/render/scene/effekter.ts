@@ -127,7 +127,7 @@ export class Kareffekter {
     // Glitrende krystaller som daler
     const sv = vaat ? v.faste.find((f) => f.hvor === 'svevende' && f.form === 'krystaller') : undefined, m = sv ? klem(sv.gram * 8) : 0;
     if (m > 0.03 && !this.sno) this.sno = this.inne(new Krystallsnoe(P, c.enkel ? 700 : undefined));
-    if (this.sno) { const n = (this.sno.p.mengde += (m - this.sno.p.mengde) * Math.min(1, dt * 0.8)); this.sno.object.visible = n > 0.02; if (this.sno.object.visible) this.sno.update(dt, { overflate: y, farge: sv?.farge ?? this.sno.p.farge, omroring: v.omroring, sigma, n: topp?.n ?? 1.333 }); }
+    if (this.sno) { const n = (this.sno.p.mengde += (m - this.sno.p.mengde) * Math.min(1, dt * 0.8)); this.sno.object.visible = n > 0.02; if (this.sno.object.visible) this.sno.update(dt, { overflate: y, farge: sv?.farge ?? this.sno.p.farge, omroring: v.omroring, sigma, n: topp?.n ?? 1.333, lys: (topp?.emisjon ?? [0, 0, 0]).map((x) => x * 2.5) as RGB }); }
 
     // Selvlysende væske
     const em = topp?.emisjon ?? [0, 0, 0], S = Math.max(...em);

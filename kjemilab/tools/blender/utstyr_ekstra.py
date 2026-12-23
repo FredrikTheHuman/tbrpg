@@ -161,8 +161,8 @@ def matholder():
     m = Modell('matholder'); n = 60
     def rif(t, r, y):
         return r + (0.55 * np.sin(t * 15) + 0.3 * np.sin(t * 26 + 1)) * np.clip((r - 27) / 6, 0, 1) * 0.9
-    m.legg(dreie([(0, 0.45), (26, 0.45), (28, 0.05, 0.5), (30, 0.9, 0.8), (33.4, 7.0), (34.0, 7.5), (33.6, 7.6), (33.0, 7.0), (29.4, 1.3, 0.8), (27, 0.8), (0, 0.8)], n, mod=rif).hard(28), 'alu_folie')
-    kork = dreie([(0, 0.8), (14.6, 0.8), (15.2, 1.6, 0.5)] + [(15.2 - 2.3 * i / 12, 1.6 + 24.6 * i / 12) for i in range(1, 12)] + [(12.9, 26.2, 0.8), (12.1, 27, 0.4)] + [(r, 27) for r in (10, 8, 6, 4, 2.2, 1)] + [(0, 27)], 44); kork.v = kork.v + kork.v / np.maximum(np.linalg.norm(kork.v * [1, 0, 1], axis=1, keepdims=True), 1) * [1, 0, 1] * (stoy(kork.v, 1.1)[:, None] * 0.22)
+    m.legg(dreie([(0, 2.3), (24.4, 2.3, 0.6), (26.6, 0.05, 0.5), (29.4, 0.05, 0.8), (33.4, 7.0), (34.0, 7.5), (33.6, 7.6), (33.0, 7.0), (29.1, 0.5, 0.6), (26.9, 0.5, 0.5), (24.8, 2.65, 0.6), (0, 2.65)], n, mod=rif).hard(28), 'alu_folie')
+    kork = dreie([(0, 2.6), (14.5, 2.6), (15.1, 3.4, 0.5)] + [(15.1 - 2.2 * i / 12, 3.4 + 22.8 * i / 12) for i in range(1, 12)] + [(12.9, 26.2, 0.8), (12.1, 27, 0.4)] + [(r, 27) for r in (10, 8, 6, 4, 2.2, 1)] + [(0, 27)], 44); kork.v = kork.v + kork.v / np.maximum(np.linalg.norm(kork.v * [1, 0, 1], axis=1, keepdims=True), 1) * [1, 0, 1] * (stoy(kork.v, 1.1)[:, None] * 0.22)
     m.legg(kork.farg(lambda p: np.clip(0.84 + 0.2 * stoy(p, 0.9, 3) + 0.1 * stoy(p, 2.2, 4), 0.5, 1)[:, None] * A(1, 1, 1)), 'kork')
     for i in range(16):  # porer i korken
         a, y = _r.random() * TAU, _r.uniform(4, 25); r = 15.2 - (y - 1.6) * 0.0935 - 0.18

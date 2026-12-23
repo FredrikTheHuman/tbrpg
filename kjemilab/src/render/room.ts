@@ -146,7 +146,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     uMork: { value: 0 }, uBoks0: { value: BOKS0 }, uBoks1: { value: BOKS1 }, uSonde: { value: SONDE },
     uLysDag: { value: lysDag }, uLysMork: { value: lysMork }, uBenkDag: { value: benkDag }, uBenkMork: { value: benkMork },
     uSkygge: { value: benkSkygge.tekstur }, uPlate: { value: new THREE.Vector4(PLATE.x0, PLATE.z0, PLATE.b, PLATE.d) },
-    uSlit: { value: bSlit }, uRuhetP: { value: bRuhet }, ...speil.u, uGardin: { value: new THREE.Color(...(data.gardin ?? [0, 0, 0])) },
+    uSlit: { value: bSlit }, uRuhetP: { value: bRuhet }, ...speil.u, uGardin: { value: new THREE.Color(...(data.gardin ?? [0, 0, 0])).multiplyScalar(0.5) },
   };
 
   const patch = (m: THREE.MeshStandardMaterial, type: 'kart' | 'hjorne' | 'benk' | 'gardin') => {
@@ -175,6 +175,8 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;');
       }
       if (type === 'benk') s.fragmentShader = s.fragmentShader
+        // flammer og lamper ses alt i speilbildet; et eget glimt fra punktlyset ville kommet i tillegg
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif ( uSpeilP.w > 0. ) reflectedLight.directSpecular *= 0.;')
         .replace('#include <map_fragment>', `vec2 plateUv = vec2( ( vVerden.x - uPlate.x ) / uPlate.z, 1. - ( vVerden.z - uPlate.y ) / uPlate.w );\nvec3 skygge = texture2D( uSkygge, plateUv ).rgb;\n#include <map_fragment>\ndiffuseColor.rgb *= texture2D( uSlit, plateUv ).rgb;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D( uRuhetP, plateUv ).r;');
     };

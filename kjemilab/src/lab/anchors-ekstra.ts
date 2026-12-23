@@ -42,7 +42,7 @@ export const MODELL_INFO_EKSTRA: Record<string, ModellInfo> = {
   'vannplante': { min: [-0.00637, -0.00383, -0.00636], max: [0.00659, 0.07215, 0.00657], ligger: true, fil: 'utstyr-ekstra' },
   'foliehylse': { min: [-0.00917, 0, -0.0091], max: [0.00936, 0.14035, 0.00918], ligger: true, fil: 'utstyr-ekstra' },
   'plantelampe': { min: [-0.065, -0.0001, -0.18193], max: [0.065, 0.25754, 0.065], fil: 'utstyr-ekstra' },
-  'matholder': { min: [-0.03423, 8e-05, -0.03427], max: [0.03423, 0.0632, 0.03408], fil: 'utstyr-ekstra' },
+  'matholder': { min: [-0.03423, 5e-05, -0.03427], max: [0.03423, 0.0632, 0.03408], fil: 'utstyr-ekstra' },
   'mat': { min: [-0.02369, -6e-05, -0.01921], max: [0.0253, 0.01382, 0.01956], fil: 'utstyr-ekstra' },
   'dryppebrett': { min: [-0.056, -2e-05, -0.043], max: [0.056, 0.01355, 0.043], fil: 'utstyr-ekstra' },
   'metallstrimmel': { min: [-0.063, 0, -0.029], max: [0.063, 0.0323, 0.02905], fil: 'utstyr-ekstra' },
