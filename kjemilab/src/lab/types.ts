@@ -156,7 +156,7 @@ export type Action =
   | { a: 'løsne'; id: ObjId; til?: [number, number] }
   /** Tilsett fra kjemikalieskapet. Animeres som flaske/skje/pipette. */
   | { a: 'tilsett'; til: ObjId; hva: Reagens; metode?: 'hell' | 'skje' | 'pipette' | 'dråpeteller' | 'pinsett'; varighet?: number }
-  /** Hell over. mL utelatt = alt. fast: om bunnfallet skal bli med (default: svevende følger med). */
+  /** Hell over. mL utelatt = alt. For et tørt pulver er mL volumet av selve stoffet. fast: om bunnfallet skal bli med (default: svevende følger med). */
   | { a: 'hell'; fra: ObjId; til: ObjId; mL?: number; varighet?: number; dekanter?: boolean }
   /** Pipettér et nøyaktig volum. */
   | { a: 'pipetter'; fra: ObjId; til: ObjId; mL: number; /** Plass på startlinja (0..1) når målet er kromatografipapir. */ x?: number }

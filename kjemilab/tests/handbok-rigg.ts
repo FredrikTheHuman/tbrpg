@@ -110,7 +110,7 @@ export function maltFor(w: World, c: Cond): string {
     case 'temp': { const o = w.objekt(c.obj); return `T = ${n(o?.mix ? o.mix.state.T - 273.15 : w.reading(c.obj)?.verdi ?? NaN, 4)} °C`; }
     case 'farge': { const o = w.objekt(c.obj); return !o ? `${c.obj} finnes ikke` : o.mix ? farge(w, c.obj, c.lag) : String(o.state.farge); }
     case 'hendelse': return `hendelser${c.obj ? ` i ${c.obj}` : ''}: ${[...w.hendelser.keys()].filter((k) => (c.obj ? k.startsWith(`${c.obj}|`) : !k.includes('|')) && !k.startsWith('meld:')).map((k) => (c.obj ? k.slice(c.obj.length + 1) : k)).join(', ') || 'ingen'}`;
-    case 'tilstand': return JSON.stringify(w.objekt(c.obj)?.state[c.felt]) ?? 'udefinert';
+    case 'tilstand': return JSON.stringify(c.felt.split('.').reduce<any>((o, k) => o?.[k], w.objekt(c.obj)?.state)) ?? 'udefinert';
     case 'plassert': { const p = w.objekt(c.obj)?.parent; return p ? `i ${p.id} (${p.slot})` : 'står fritt'; }
     case 'tid': return `t = ${n(w.t)} s`;
     case 'finnes': return `${[...w.objects.values()].filter((o) => o.type === finnUtstyr(c.type)?.id).length} stk`;

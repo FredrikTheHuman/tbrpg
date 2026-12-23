@@ -1,9 +1,4 @@
-/**
- * Kjemi 2, tredje del: E21–E25, E28 og E29 fra docs/FORSOK-NYE-KJEMI2.md.
- *
- * Fasit, kilder og tallene kravene bygger på, står der. E26, E27 og E30 trenger utstyr som ikke er laget ennå (smeltepunktapparat, ibuprofen og
- * valg av løpemiddel, farging av oksidlag), og kommer når det er på plass.
- */
+/** Kjemi 2, tredje del: E21–E30 fra docs/FORSOK-NYE-KJEMI2.md. Fasit, kilder og tallene kravene bygger på, står der. */
 import type { Action, Cond, ObjId } from '../../lab/types.ts';
 import type { Forsok } from '../types.ts';
 import { byretteoppsett, BYRETTEUTSTYR, BYRETTE_FYLT, farge, fargelos, fyllByretta, FYLT_KRAV, fyllTilMerket, kons, mL, mol, og, pH, seByrette, skyllByretta, temp, tilstand, viser } from './kjemi1-hjelp.ts';
@@ -1602,4 +1597,568 @@ const INDIKATOR: Forsok = {
   relatert: ['buffer', 'rodkal-indikator', 'titrerkurve-svak-syre', 'kc-jerntiocyanat'],
 };
 
-export const KJEMI2_C: Forsok[] = [WINKLER, PEROKSID, NERNST, BRENSELCELLE, BLYAKKUMULATOR, FARTSLOV, INDIKATOR];
+// ================================================================ E26
+
+const OMKRYSTALLISERING: Forsok = {
+  id: 'omkrystallisering-smeltepunkt',
+  tittel: 'Omkrystallisering av benzosyre og smeltepunkt',
+  niva: 'kjemi2', tema: 'Organisk kjemi',
+  ingress: 'Gjør et skittent stoff rent med bare vann og temperatur, og bevis det med et smeltepunkt.',
+  minutter: 150, vanskelighet: 2,
+  hensikt: 'Rense forurenset benzosyre ved omkrystallisering fra vann, og bruke utbytte og smeltepunkt til å vurdere resultatet.',
+  bakgrunn: [
+    'Omkrystallisering bygger på at stoffet løser seg mye bedre i varmt enn i kaldt løsemiddel. I 100 mL vann løser det seg 6,8 g benzosyre ved 95 °C, men bare 0,29 g ved 20 °C.',
+    'Forurensninger som ikke løser seg, filtreres fra mens løsningen er varm. De som er lettløselige, blir igjen i det kalde vannet når krystallene vokser. Litt av produktet går alltid tapt.',
+    'Et rent stoff smelter skarpt, innenfor en grad eller to. En forurensning som løser seg i smelta, gjør at stoffet begynner å smelte tidligere, og at smeltingen går over et større område.',
+    'I smeltepunktapparatet ligger noen få milligram i bunnen av et tynt kapillarrør. Du leser av to temperaturer: når stoffet begynner å synke sammen, og når den siste krystallen er borte.',
+  ],
+  utstyr: [
+    { type: 'varmeplate', navn: 'Varmeplate' },
+    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL', antall: 2 },
+    { type: 'trakt', navn: 'Trakt med foldet filterpapir' },
+    { type: 'sugekolbe', navn: 'Sugekolbe' },
+    { type: 'buchnertrakt', navn: 'Büchnertrakt med filterpapir' },
+    { type: 'glasskar', navn: 'Glasskar til isbad' },
+    { type: 'malesylinder', navn: 'Målesylinder, 100 mL' },
+    { type: 'temperatursensor', navn: 'Digital temperatursensor' },
+    { type: 'glasstav', navn: 'Glasstav' },
+    { type: 'urglass', navn: 'Urglass til råstoffet og til produktet', antall: 2 },
+    { type: 'vekt', navn: 'Vekt som viser 0,01 g' },
+    { type: 'torkeskap', navn: 'Tørkeskap' },
+    { type: 'reagensror', navn: 'Reagensrør', antall: 2 },
+    { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
+    { type: 'morter', navn: 'Liten morter' },
+    { type: 'spatel', navn: 'Spatel' },
+    { type: 'smeltepunktapparat', navn: 'Smeltepunktapparat' },
+    { type: 'kapillarror', navn: 'Kapillarrør, lukket i den ene enden', antall: 2 },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'benzosyre', g: 2, form: 'pulver' }, navn: 'Benzosyre, C₆H₅COOH, forurenset', mengde: '2,00 g benzosyre blandet med …' },
+    { hva: { sub: 'NaCl', g: 0.3, form: 'pulver' }, navn: '… natriumklorid, NaCl', mengde: '0,30 g' },
+    { hva: { sub: 'SiO2', g: 0.3, form: 'pulver' }, navn: '… og fin sand, SiO₂', mengde: '0,30 g' },
+    { hva: { sub: 'H2O', mL: 100 }, navn: 'Destillert vann', mengde: '80 mL, 10 mL isvann til vask og 2 mL til kloridprøven' },
+    { hva: { sub: 'AgNO3', M: 0.1, drops: 6 }, navn: 'Sølvnitrat, AgNO₃, 0,1 mol/L', mengde: '3 dråper i hvert rør' },
+    { hva: { sub: 'salisylsyre', g: 0.05, form: 'pulver' }, navn: 'Salisylsyre', mengde: '0,05 g til blandingsprøven' },
+  ],
+  hms: {
+    tekst: [
+      'Bruk vernebriller. Benzosyre kan gi alvorlig øyeskade og irriterer huden. Ikke pust inn støvet.',
+      'Løsningen er nesten kokende. Bruk varmehanske eller en klut når du heller, og pass deg for dampen.',
+      'Sølvnitrat gir svarte flekker på hud og klær.',
+      'Smeltepunktapparatet er over 100 °C inni. La det kjøle seg ned før du tar ut rørene.',
+    ],
+    vernebriller: true, hansker: true,
+    avfall: 'Vannløsningen kan helles i vasken. Innholdet i reagensrørene skal i sølvavfallet. Kapillarrørene kastes som glassavfall.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.78, -0.05] },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe', storrelse: '250', etikett: 'Løsning' }, { a: 'plasser', id: 'kolbe', i: 'plate' },
+    { a: 'ta-fram', type: 'urglass', id: 'rastoff', at: [-0.62, 0.16], etikett: 'Råstoff', innhold: [{ sub: 'benzosyre', g: 2, form: 'pulver' }, { sub: 'NaCl', g: 0.3, form: 'pulver' }, { sub: 'SiO2', g: 0.3, form: 'pulver' }] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '100', at: [-0.56, -0.18] },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'filtrat', storrelse: '250', at: [-0.5, 0], etikett: 'Varmt filtrat' },
+    { a: 'ta-fram', type: 'trakt', id: 'trakt' }, { a: 'plasser', id: 'trakt', i: 'filtrat' },
+    { a: 'ta-fram', type: 'temperatursensor', id: 'sensor', at: [-0.62, 0.27] },
+    { a: 'ta-fram', type: 'glasstav', id: 'glasstav', at: [-0.2, 0.27] },
+    { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [-0.3, -0.02], etikett: 'Isbad', innhold: [{ sub: 'H2O', mL: 1000, T: 1 }, { sub: 'H2O', g: 250, form: 'biter', T: 0 }] },
+    { a: 'ta-fram', type: 'sugekolbe', id: 'sugekolbe', at: [-0.1, 0.04] },
+    { a: 'ta-fram', type: 'buchnertrakt', id: 'sugetrakt' }, { a: 'plasser', id: 'sugetrakt', i: 'sugekolbe' },
+    { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [0, -0.2] },
+    { a: 'ta-fram', type: 'reagensror', id: 'ror1', etikett: 'Filtrat' }, { a: 'plasser', id: 'ror1', i: 'rorstativ', slot: 'hull2' },
+    { a: 'ta-fram', type: 'reagensror', id: 'ror2', etikett: 'Produkt' }, { a: 'plasser', id: 'ror2', i: 'rorstativ', slot: 'hull5' },
+    { a: 'ta-fram', type: 'morter', id: 'morter', at: [0.06, 0.12] },
+    { a: 'ta-fram', type: 'urglass', id: 'produkt', at: [0.18, 0.04], etikett: 'Produkt' },
+    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [0.12, 0.3] },
+    { a: 'ta-fram', type: 'kapillarror', id: 'kap1', at: [0.24, 0.18], etikett: 'Rent' },
+    { a: 'ta-fram', type: 'kapillarror', id: 'kap2', at: [0.24, 0.23], etikett: 'Blanding' },
+    { a: 'ta-fram', type: 'smeltepunktapparat', id: 'apparat', at: [0.28, -0.2], state: { start: 105, fart: '2' } },
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [0.46, 0.02] },
+    { a: 'ta-fram', type: 'torkeskap', id: 'skap', at: [0.78, -0.1], state: { pa: true, mal: 80, T: 80 } },
+    { a: 'kamera', mot: ['plate', 'kar', 'apparat', 'skap'], vinkel: [0, 20] },
+  ],
+  steg: [
+    {
+      tekst: 'Ha det forurensede stoffet i kolben. Tilsett 80 mL vann, sett i temperaturføleren og varm til omtrent 94 °C mens du rører.',
+      tips: 'Bruk ikke mer vann enn du trenger. Alt vannet tar med seg litt produkt når det blir kaldt.',
+      handlinger: [
+        { a: 'kamera', mot: ['plate', 'rastoff', 'sylinder'], avstand: 0.75, vinkel: [6, 16] },
+        { a: 'hell', fra: 'rastoff', til: 'kolbe' }, { a: 'tilsett', til: 'sylinder', hva: { sub: 'H2O', mL: 80 } }, { a: 'hell', fra: 'sylinder', til: 'kolbe' },
+        { a: 'plasser', id: 'sensor', i: 'kolbe' }, sett('plate', 'varme', 260), { a: 'rør', id: 'kolbe', s: 8 },
+        { a: 'kamera', mot: 'kolbe', avstand: 0.42, vinkel: [6, 12] },
+        { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 75 }, maks: 1500 }, { a: 'rør', id: 'kolbe', s: 20 },
+        { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 84 }, maks: 1500 }, sett('plate', 'varme', 100), { a: 'rør', id: 'kolbe', s: 30 }, { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 92 }, fart: 6, maks: 240 }, les('sensor', 'Temperatur før filtrering'),
+      ],
+      observer: 'I kaldt vann skjer det nesten ingenting. Når løsningen blir varm, forsvinner de hvite krystallene, og bare sand ligger igjen på bunnen.',
+      ferdig: og({ t: 'temp', obj: 'kolbe', op: '>', C: 82 }, { t: 'mol', obj: 'kolbe', ref: 'aq:benzosyre', op: '>', v: 0.014 }),
+      forvent: [
+        { hva: 'All benzosyra er løst', c: { t: 'mol', obj: 'kolbe', ref: 's:benzosyre', op: '<', v: 1e-5 } },
+        { hva: 'Sanda ligger igjen', c: { t: 'fast', obj: 'kolbe', sub: 'SiO2', minG: 0.29 } },
+        { hva: 'Løsningen holder 88–98 °C, men koker ikke', c: temp('kolbe', 88, 98) },
+      ],
+    },
+    {
+      tekst: 'Filtrer med en gang gjennom trakta og ned i den andre kolben. Slå av plata.',
+      tips: 'Skyll trakta med kokende vann rett før, så den er varm. I en kald trakt krystalliserer stoffet i papiret.',
+      handlinger: [
+        { a: 'løsne', id: 'sensor', til: [-0.62, 0.27] }, { a: 'kamera', mot: ['kolbe', 'filtrat'], avstand: 0.6, vinkel: [4, 14] },
+        { a: 'filtrer', fra: 'kolbe', trakt: 'trakt' }, sett('plate', 'varme', 0),
+        { a: 'vent', til: { t: 'volum', obj: 'trakt', op: '<', mL: 1.5 }, maks: 600, fart: 5 },
+      ],
+      observer: 'Sanda blir igjen i papiret, sammen med litt benzosyre som rakk å krystallisere. Filtratet er klart.',
+      ferdig: { t: 'volum', obj: 'filtrat', op: '>', mL: 65 },
+      forvent: [
+        { hva: 'All sanda er i filteret', c: og({ t: 'fast', obj: 'trakt', sub: 'SiO2', minG: 0.29 }, { t: 'mol', obj: 'filtrat', ref: 's:SiO2', op: '<', v: 1e-5 }) },
+        { hva: 'Under 0,25 g benzosyre er tapt i filteret', c: { t: 'mol', obj: 'trakt', ref: 's:benzosyre', op: '<', v: 0.00205 } },
+      ],
+    },
+    {
+      tekst: 'Ta av trakta, og la filtratet kjøle seg langsomt på benken til det er under 35 °C.',
+      tips: 'La det stå i ro. Da får du færre og større krystaller, og de stenger urenhetene ute.',
+      handlinger: [
+        { a: 'løsne', id: 'trakt', til: [-0.42, 0.18] }, { a: 'plasser', id: 'sensor', i: 'filtrat' }, { a: 'kamera', mot: 'filtrat', avstand: 0.36, vinkel: [4, 10] },
+        { a: 'vent', til: { t: 'mol', obj: 'filtrat', ref: 's:benzosyre', op: '>', v: 0.0005 }, fart: 30, maks: 3000 }, { a: 'vent', s: 30, fart: 6 },
+        { a: 'vent', til: { t: 'temp', obj: 'filtrat', op: '<', C: 34 }, maks: 6000 }, les('sensor', 'Temperatur etter kjøling på benken'),
+      ],
+      observer: 'Først skjer det ingenting. Så glitrer det i væska, og tynne, blanke flak fyller etter hvert hele kolben.',
+      ferdig: og({ t: 'temp', obj: 'filtrat', op: '<', C: 40 }, { t: 'fast', obj: 'filtrat', sub: 'benzosyre', minG: 1.2 }),
+      forvent: [{ hva: 'Over 1,3 g har krystallisert', c: { t: 'fast', obj: 'filtrat', sub: 'benzosyre', minG: 1.3 } }],
+    },
+    {
+      tekst: 'Sett kolben i isbad i 10 minutter.',
+      handlinger: [
+        { a: 'plasser', id: 'filtrat', i: 'kar', slot: 'bad' }, { a: 'kamera', mot: ['kar', 'filtrat'], avstand: 0.45, vinkel: [6, 16] }, { a: 'vent', s: 600 }, les('sensor', 'Temperatur i isbadet'),
+      ],
+      observer: 'Det kommer enda litt mer. Ved 0 °C holder vannet bare 0,17 g benzosyre per 100 mL.',
+      ferdig: og({ t: 'plassert', obj: 'filtrat', i: 'kar' }, { t: 'temp', obj: 'filtrat', op: '<', C: 12 }),
+      forvent: [{ hva: 'Løsningen er kaldere enn 10 °C', c: temp('filtrat', -1, 10) }],
+    },
+    {
+      tekst: 'Sug av krystallene i büchnertrakta. Vask dem med 10 mL iskaldt vann, og la pumpa gå et par minutter.',
+      tips: 'Vaskevannet må være iskaldt. Varmt vann løser produktet.',
+      handlinger: [
+        { a: 'løsne', id: 'sensor', til: [-0.62, 0.27] }, { a: 'løsne', id: 'filtrat', til: [-0.32, 0.18] }, { a: 'kamera', mot: ['filtrat', 'sugekolbe'], avstand: 0.55, vinkel: [6, 16] },
+        { a: 'rist', id: 'filtrat', s: 3 }, { a: 'filtrer', fra: 'filtrat', trakt: 'sugetrakt' }, { a: 'vent', s: 30, fart: 5 },
+        { a: 'tilsett', til: 'sylinder', hva: { sub: 'H2O', mL: 10, T: 1 } }, { a: 'hell', fra: 'sylinder', til: 'sugetrakt' }, { a: 'vent', s: 150, fart: 15 },
+      ],
+      observer: 'Et hvitt, glinsende lag av krystaller ligger på papiret.',
+      ferdig: og({ t: 'fast', obj: 'sugetrakt', sub: 'benzosyre', minG: 1.2 }, { t: 'volum', obj: 'sugekolbe', op: '>', mL: 70 }),
+      forvent: [{ hva: 'Krystallene er i trakta, og saltet er i sugekolben', c: og({ t: 'fast', obj: 'sugetrakt', sub: 'benzosyre', minG: 1.4 }, { t: 'mol', obj: 'sugekolbe', ref: 'aq:Na+', op: '>', v: 0.0045 }) }],
+    },
+    {
+      tekst: 'Vei et tomt urglass. Skrap krystallene over på det, og tørk dem i tørkeskapet på 80 °C i 40 minutter. La glasset kjøle seg ned, og vei det.',
+      tips: 'Tørk godt under smeltepunktet. Benzosyre går dessuten sakte over i gass når den blir varm, så 80 °C er nok.',
+      handlinger: [
+        { a: 'kamera', mot: ['vekt', 'produkt'], avstand: 0.55, vinkel: [4, 20] }, { a: 'plasser', id: 'produkt', i: 'vekt' }, { a: 'vent', s: 2, fart: 1 }, les('vekt', 'Tomt urglass'),
+        { a: 'løsne', id: 'produkt', til: [0.18, 0.04] }, { a: 'kamera', mot: ['sugekolbe', 'produkt'], avstand: 0.5, vinkel: [6, 20] }, { a: 'hell', fra: 'sugetrakt', til: 'produkt' },
+        { a: 'kamera', mot: 'skap', avstand: 0.8, vinkel: [-10, 14] },
+        sett('skap', 'dor', true), { a: 'plasser', id: 'produkt', i: 'skap' }, sett('skap', 'dor', false), { a: 'vent', s: 2400 },
+        sett('skap', 'dor', true), { a: 'løsne', id: 'produkt', til: [0.18, 0.04] }, sett('skap', 'dor', false), sett('skap', 'pa', false), { a: 'vent', s: 480 },
+        { a: 'kamera', mot: ['vekt', 'produkt'], avstand: 0.55, vinkel: [4, 20] }, { a: 'plasser', id: 'produkt', i: 'vekt' }, { a: 'vent', s: 2, fart: 1 }, les('vekt', 'Urglass med tørt produkt'),
+      ],
+      observer: 'Krystallene er tørre og lette, og de glitrer. Du har fått tilbake over 1,7 g av de 2,00 g.',
+      ferdig: og({ t: 'plassert', obj: 'produkt', i: 'vekt' }, { t: 'fast', obj: 'produkt', sub: 'benzosyre', minG: 1.2 }, { t: 'volum', obj: 'produkt', op: '<', mL: 0.01 }),
+      forvent: [
+        // 80 mL vann på 5 °C holder 0,14 g, og filteret tar 0,05–0,2 g
+        { hva: 'Utbyttet er 1,65–1,81 g', c: mol('produkt', 's:benzosyre', 1.65 / 122.12, 1.81 / 122.12) },
+        { hva: 'Produktet er tørt', c: { t: 'volum', obj: 'produkt', op: '<', mL: 0.005 } },
+        { hva: 'Det er mindre enn 0,2 mg natrium igjen', c: og({ t: 'mol', obj: 'produkt', ref: 's:NaCl', op: '<', v: 9e-6 }) },
+      ],
+    },
+    {
+      tekst: 'Kloridprøve: Ha 2 mL av filtratet i rør 1. Ha en spatelspiss av produktet i rør 2 sammen med 2 mL vann, og rist. Tilsett 3 dråper sølvnitrat i begge.',
+      handlinger: [
+        { a: 'kamera', mot: ['sugekolbe', 'rorstativ', 'produkt'], avstand: 0.6, vinkel: [2, 18] },
+        { a: 'løsne', id: 'produkt', til: [0.18, 0.04] }, { a: 'løsne', id: 'sugetrakt', til: [-0.2, 0.17] },
+        { a: 'pipetter', fra: 'sugekolbe', til: 'ror1', mL: 2 }, { a: 'hell', fra: 'produkt', til: 'ror2', mL: 0.04 }, { a: 'tilsett', til: 'ror2', hva: { sub: 'H2O', mL: 2 }, metode: 'pipette' }, { a: 'rist', id: 'ror2', s: 6 },
+        { a: 'kamera', mot: ['ror1', 'ror2'], avstand: 0.36, vinkel: [0, 10] },
+        ...['ror1', 'ror2'].map((til): Action => ({ a: 'tilsett', til, hva: { sub: 'AgNO3', M: 0.1, drops: 3 }, metode: 'dråpeteller' })), { a: 'rist', id: 'ror1', s: 2 }, { a: 'vent', s: 5, fart: 1 },
+      ],
+      observer: 'Filtratet blir melkehvitt av sølvklorid. I produktet er det nesten ikke klorid, og vannet er klart. Noen benzosyrekrystaller flyter rundt.',
+      ferdig: og(hendt('felling:AgCl', 'ror1'), { t: 'mol', obj: 'ror2', ref: 'aq:NO3-', op: '>', v: 5e-6 }),
+      forvent: [
+        { hva: 'Filtratet inneholder klorid', c: { t: 'fast', obj: 'ror1', sub: 'AgCl', minG: 1e-3 } },
+        { hva: 'Produktet gir minst hundre ganger mindre sølvklorid', c: { t: 'mol', obj: 'ror2', ref: 's:AgCl', op: '<', v: 1e-7 } },
+      ],
+    },
+    {
+      tekst: 'Blandingsprøve: Ha omtrent 0,95 g av produktet i morteren sammen med 0,05 g salisylsyre, og knus det godt. Fyll 3 mm av det rene produktet i ett kapillarrør og 3 mm av blandingen i et annet.',
+      tips: 'Trykk den åpne enden ned i pulveret, snu røret, og bank det lett i bordet så pulveret synker ned.',
+      handlinger: [
+        { a: 'kamera', mot: ['produkt', 'morter', 'kap1'], avstand: 0.42, vinkel: [0, 34] },
+        { a: 'hell', fra: 'produkt', til: 'morter', mL: 0.75 }, { a: 'tilsett', til: 'morter', hva: { sub: 'salisylsyre', g: 0.05, form: 'pulver' }, metode: 'skje' }, { a: 'rør', id: 'morter', s: 10 },
+        { a: 'hell', fra: 'produkt', til: 'kap1' }, { a: 'hell', fra: 'morter', til: 'kap2' },
+      ],
+      observer: 'De to pulverne ser helt like ut.',
+      ferdig: og({ t: 'mol', obj: 'kap1', ref: 's:benzosyre', op: '>', v: 5e-6 }, { t: 'mol', obj: 'kap2', ref: 's:salisylsyre', op: '>', v: 1e-7 }),
+      forvent: [{ hva: 'Det er 1–6 mg i hvert rør', c: og(mol('kap1', 's:benzosyre', 0.001 / 122.12, 0.006 / 122.12), mol('kap2', 's:benzosyre', 0.001 / 122.12, 0.006 / 122.12)) }],
+    },
+    {
+      tekst: 'Sett begge rørene i smeltepunktapparatet, og varm raskt til 105 °C. Varm så 2 °C per minutt. Skriv ned når hvert stoff begynner å synke sammen, og når det er helt klart.',
+      tips: 'Varmer du for fort, rekker ikke stoffet å følge med termometeret, og du leser av et for høyt smeltepunkt.',
+      handlinger: [
+        { a: 'plasser', id: 'kap1', i: 'apparat', slot: 'ror1' }, { a: 'plasser', id: 'kap2', i: 'apparat', slot: 'ror2' }, sett('apparat', 'pa', true),
+        { a: 'kamera', mot: 'apparat', avstand: 0.36, vinkel: [0, 20] }, { a: 'vent', til: { t: 'tilstand', obj: 'apparat', felt: 'T', min: 104.9 }, maks: 400 }, { a: 'vent', s: 30, fart: 5 },
+        sett('apparat', 'kjor', true), { a: 'vent', til: { t: 'tilstand', obj: 'kap1', felt: 'smeltSlutt', min: 100 }, fart: 20, maks: 1200 }, { a: 'vent', s: 5, fart: 1 },
+      ],
+      observer: 'Blandingen synker sammen først, flere grader før det rene stoffet. Det rene produktet holder seg uendret helt til 122 °C, og så smelter alt nesten på én gang.',
+      ferdig: og({ t: 'tilstand', obj: 'kap1', felt: 'smeltSlutt', min: 100 }, { t: 'tilstand', obj: 'kap2', felt: 'smeltSlutt', min: 100 }),
+      forvent: [
+        { hva: 'Det rene produktet smelter mellom 121 og 124 °C', c: og(felt('kap1', 'smeltStart', 121, 123.5), felt('kap1', 'smeltSlutt', 121.5, 124.5)) },
+        { hva: 'Blandingen begynner å smelte minst 4 °C tidligere', c: felt('kap2', 'smeltStart', 105, 118.5) },
+      ],
+    },
+  ],
+  resultat: [
+    'Utbytte: 1,77 g av 2,00 g, altså 1,77 / 2,00 = 89 %.',
+    'Hvor ble det av resten? 80 mL vann på 5 °C holder omtrent 0,14 g løst, og 0,09 g krystalliserte i den første trakta. Til sammen er det 0,23 g. I en vanlig time blir det også igjen litt i kolben og på papiret, og da er 70–80 % et godt resultat.',
+    'Det rene produktet smeltet fra 122,8 til 123,3 °C. Tabellverdien for benzosyre er 122,4 °C, og området er smalt. Stoffet er altså rent. Avlesningen er litt høy fordi stoffet henger etter når temperaturen stiger 2 °C per minutt.',
+    'Blandingen med 5 % salisylsyre smeltet fra 113,8 til 119,1 °C. Den begynte altså 9 °C tidligere, og området er ti ganger så bredt.',
+    'Regn på det siste tallet: 5,0 g salisylsyre er 36,2 mmol. I 95 g benzosyre blir det 0,381 mol/kg. Når alt er smeltet, er smeltepunktet senket med ΔT = K · b = 8,8 K · kg/mol · 0,381 mol/kg = 3,4 °C. Vi leste av 4,2 °C.',
+  ],
+  ligninger: ['C₆H₅COOH(s) ⇌ C₆H₅COOH(aq)', 'C₆H₅COOH(s) → C₆H₅COOH(l)', 'Ag⁺(aq) + Cl⁻(aq) → AgCl(s)'],
+  sporsmal: [
+    { q: 'Hvorfor skal løsningen kjøle seg langsomt?', a: 'Da vokser det store krystaller som stenger urenhetene ute. Kjøler du fort, får du mange små krystaller med urent vann mellom seg.' },
+    { q: 'Hvorfor senker ikke sand og salt smeltepunktet, når salisylsyre gjør det?', a: 'Bare stoffer som løser seg i smelta, senker smeltepunktet. Sand og salt løser seg ikke i smeltet benzosyre.' },
+    { q: 'Hva skjer med utbyttet hvis du bruker 200 mL vann?', a: 'Ved 20 °C blir 2,00 · 0,29 g = 0,58 g igjen i løsningen. Da blir utbyttet høyst 71 %.' },
+    { q: 'Du har et ukjent stoff som smelter ved 122 °C. Hvordan kan en blandingsprøve vise om det er benzosyre?', a: 'Bland det med ren benzosyre. Smelter blandingen fortsatt ved 122 °C, er det samme stoff. Er det et annet stoff, smelter blandingen lavere.' },
+    { q: 'Hvorfor vasker du med iskaldt vann og ikke med varmt?', a: 'Vannet skal ta med seg saltet på overflaten av krystallene, men ikke krystallene selv. I iskaldt vann løser det seg svært lite benzosyre.' },
+  ],
+  feilkilder: [
+    'For mye vann eller en kald trakt gir lavere utbytte.',
+    'Fuktig produkt veier for mye, og det smelter for lavt og over et stort område.',
+    'Rask oppvarming gir for høy avlesning av smeltepunktet.',
+    'Er blandingen dårlig knust, smelter kornene hver for seg.',
+  ],
+  relatert: ['aspirin', 'loselighet-kaliumnitrat', 'tynnsjiktkromatografi'],
+};
+
+// ================================================================ E27
+
+/** Sett av 2 µL på startlinja. x er plassen, fra 0 (venstre) til 1 (høyre). */
+const settAv = (fra: ObjId, x: number): Action => ({ a: 'pipetter', fra, til: 'tlc', mL: 0.002, x });
+const TLC: Forsok = {
+  id: 'tynnsjiktkromatografi',
+  tittel: 'Hva er det i tabletten? Tynnsjiktkromatografi',
+  niva: 'kjemi2', tema: 'Organisk kjemi',
+  ingress: 'Avslør virkestoffene i en smertestillende tablett med en liten plate, litt løpemiddel og UV-lys.',
+  minutter: 60, vanskelighet: 2,
+  hensikt: 'Finne virkestoffene i en smertestillende tablett ved å sammenlikne med kjente stoffer på en TLC-plate.',
+  bakgrunn: [
+    'I tynnsjiktkromatografi (TLC) konkurrerer to faser om stoffene. Den stasjonære fasen er et tynt lag silikagel på plata, og den er svært polar. Den mobile fasen er etyletanoat, som er mindre polar og siger oppover i laget.',
+    'Stoffer som danner sterke hydrogenbindinger til silikagelen, vandrer kort. Stoffer som binder svakt, følger med løpemiddelet lenger opp.',
+    'Rf-verdien er avstanden stoffet har vandret, delt på avstanden væskefronten har vandret. Begge måles fra startlinja. Rf avhenger av både plata og løpemiddelet. Derfor må de kjente stoffene stå på samme plate som prøven.',
+    'Stoffene er fargeløse. Plata inneholder et stoff som lyser grønt i UV-lys med bølgelengde 254 nm. Aromatiske stoffer tar opp dette lyset, og der de ligger, blir plata mørk.',
+  ],
+  utstyr: [
+    { type: 'tlcplate', navn: 'TLC-plate med silikagel og fluorescerende stoff' },
+    { type: 'tlckammer', navn: 'TLC-kammer med lokk' },
+    { type: 'uvlampe', navn: 'UV-lampe, 254 nm' },
+    { type: 'morter', navn: 'Morter med pistill' },
+    { type: 'begerglass', navn: 'Begerglass, 50 mL' },
+    { type: 'trakt', navn: 'Trakt med filterpapir' },
+    { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 100 mL' },
+    { type: 'malesylinder', navn: 'Målesylinder, 10 mL' },
+    { type: 'reagensror', navn: 'Reagensrør med referansene', antall: 3 },
+    { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
+    { type: 'glasstav', navn: 'Glasstav' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'paracetamol', g: 0.125, form: 'pulver' }, navn: 'En kvart tablett med paracetamol …', mengde: '125 mg, og 50 mg til referansen' },
+    { hva: { sub: 'koffein', g: 0.016, form: 'pulver' }, navn: '… og koffein', mengde: '16 mg, og 50 mg til referansen' },
+    { hva: { sub: 'stivelse', g: 0.05, form: 'pulver' }, navn: '… med stivelse som fyllstoff', mengde: 'omtrent 50 mg' },
+    { hva: { sub: 'acetylsalisylsyre', g: 0.05, form: 'pulver' }, navn: 'Acetylsalisylsyre', mengde: '50 mg til referansen' },
+    { hva: { sub: 'etanol', pst: 96, mL: 25 }, navn: 'Etanol, 96 %', mengde: '10 mL til tabletten og 5 mL til hver referanse' },
+    { hva: { sub: 'etyletanoat', mL: 5 }, navn: 'Etyletanoat, løpemiddel', mengde: '5 mL' },
+  ],
+  hms: {
+    tekst: [
+      'Etyletanoat og etanol er svært brannfarlige. Arbeid i avtrekk, og ha ingen åpen flamme i rommet.',
+      'Se aldri inn i UV-lampa. Lys på 254 nm skader øynene og huden. Bruk vernebriller som stopper UV-lys.',
+      'Ingen tabletter på laben skal svelges, heller ikke rene.',
+    ],
+    vernebriller: true, hansker: true, avtrekk: true,
+    avfall: 'Løpemiddelet og etanolløsningene samles som organisk, halogenfritt avfall. Tablettrester leveres som legemiddelavfall.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'morter', id: 'morter', at: [-0.5, 0.06], etikett: 'Tablettbit', innhold: [{ sub: 'paracetamol', g: 0.125, form: 'klump' }, { sub: 'koffein', g: 0.016, form: 'klump' }, { sub: 'stivelse', g: 0.05, form: 'klump' }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'glass', storrelse: '50', at: [-0.38, 0.06] },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'prove', storrelse: '100', at: [-0.27, 0.06], etikett: 'Prøve' },
+    { a: 'ta-fram', type: 'trakt', id: 'trakt' }, { a: 'plasser', id: 'trakt', i: 'prove' },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '10', at: [-0.4, -0.12] },
+    { a: 'ta-fram', type: 'glasstav', id: 'glasstav', at: [-0.5, 0.24] },
+    { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [-0.1, -0.13] },
+    ...([['ror1', 'acetylsalisylsyre', 'ASA', 'hull1'], ['ror2', 'paracetamol', 'Paracetamol', 'hull3'], ['ror3', 'koffein', 'Koffein', 'hull5']] as const).flatMap(([id, sub, etikett, slot]): Action[] => [
+      { a: 'ta-fram', type: 'reagensror', id, etikett, innhold: [{ sub: 'etanol', pst: 96, mL: 5 }, { sub, g: 0.05, form: 'pulver' }] }, { a: 'plasser', id, i: 'rorstativ', slot },
+    ]),
+    { a: 'ta-fram', type: 'tlcplate', id: 'tlc', at: [-0.08, 0.1] },
+    { a: 'ta-fram', type: 'tlckammer', id: 'kammer', at: [0.1, 0.02] },
+    { a: 'ta-fram', type: 'uvlampe', id: 'lampe', at: [0.28, 0.02], state: { nm: '254' } },
+    { a: 'kamera', mot: ['morter', 'rorstativ', 'kammer', 'lampe'], vinkel: [0, 22] },
+  ],
+  steg: [
+    {
+      tekst: 'Knus tablettbiten i morteren. Ha pulveret i begerglasset med 10 mL etanol, og rør i ett minutt.',
+      tips: 'Vi trenger ikke å veie noe. Forsøket skal vise hvilke stoffer som er der, ikke hvor mye.',
+      handlinger: [
+        { a: 'kamera', mot: ['morter', 'glass', 'sylinder'], avstand: 0.5, vinkel: [2, 24] },
+        { a: 'rør', id: 'morter', s: 10 }, { a: 'hell', fra: 'morter', til: 'glass' },
+        { a: 'tilsett', til: 'sylinder', hva: { sub: 'etanol', pst: 96, mL: 10 } }, { a: 'hell', fra: 'sylinder', til: 'glass' }, { a: 'rør', id: 'glass', s: 60 },
+      ],
+      observer: 'Etanolen blir blakket. Virkestoffene løser seg, men fyllstoffet gjør det ikke.',
+      ferdig: og({ t: 'volum', obj: 'glass', op: '>', mL: 8 }, { t: 'mol', obj: 'glass', ref: 'aq:paracetamol', op: '>', v: 0.0006 }),
+      forvent: [
+        { hva: 'Paracetamolen og koffeinet er løst', c: og(mol('glass', 'aq:paracetamol', 0.00078, 0.00084), mol('glass', 'aq:koffein', 0.000078, 0.000085)) },
+        { hva: 'Stivelsen er ikke løst', c: { t: 'fast', obj: 'glass', sub: 'stivelse', minG: 0.04 } },
+      ],
+    },
+    {
+      tekst: 'Filtrer løsningen ned i kolben.',
+      handlinger: [{ a: 'kamera', mot: ['glass', 'prove'], avstand: 0.42, vinkel: [2, 16] }, { a: 'filtrer', fra: 'glass', trakt: 'trakt' }, { a: 'vent', til: { t: 'volum', obj: 'trakt', op: '<', mL: 1.5 }, fart: 4, maks: 300 }],
+      observer: 'Filtratet er klart. Det hvite fyllstoffet ligger igjen i papiret.',
+      ferdig: { t: 'volum', obj: 'prove', op: '>', mL: 6 },
+      forvent: [{ hva: 'Prøven er klar og uten stivelse', c: og(fargelos('prove'), { t: 'mol', obj: 'prove', ref: 's:stivelse', op: '<', v: 1e-6 }) }],
+    },
+    {
+      tekst: 'Tegn en startlinje med blyant 1,5 cm fra kanten av plata, og sett fire merker på den. Sett av 2 µL med et kapillarrør på hvert merke: acetylsalisylsyre, paracetamol, koffein og prøven. La flekkene tørke.',
+      tips: 'Små flekker gir best resultat, høyst 2 mm brede. Ikke rør overflaten av plata med fingrene.',
+      handlinger: [
+        { a: 'kamera', mot: ['rorstativ', 'tlc', 'prove'], avstand: 0.5, vinkel: [0, 34] },
+        settAv('ror1', 0.15), settAv('ror2', 0.38), settAv('ror3', 0.62), settAv('prove', 0.85),
+        { a: 'kamera', mot: 'tlc', avstand: 0.3, vinkel: [0, 55] }, { a: 'vent', s: 60, fart: 10 },
+      ],
+      observer: 'Hver dråpe gir en liten, våt flekk. Når etanolen er borte, ser du ingenting på plata.',
+    },
+    {
+      tekst: 'Ha 5 mL etyletanoat i kammeret, og legg på lokket et par minutter. Sett så plata inn med startlinja ned, og legg på lokket igjen.',
+      tips: 'Væska skal stå under startlinja. Ellers løser stoffene seg i kammeret i stedet for å vandre oppover plata.',
+      handlinger: [
+        { a: 'kamera', mot: ['kammer', 'tlc'], avstand: 0.45, vinkel: [2, 16] },
+        sett('kammer', 'lokk', false), { a: 'tilsett', til: 'sylinder', hva: { sub: 'etyletanoat', mL: 5 } }, { a: 'hell', fra: 'sylinder', til: 'kammer' }, sett('kammer', 'lokk', true), { a: 'vent', s: 120, fart: 20 },
+        sett('kammer', 'lokk', false), { a: 'plasser', id: 'tlc', i: 'kammer' }, sett('kammer', 'lokk', true), { a: 'vent', s: 6, fart: 1 },
+      ],
+      observer: 'Du kan se væskefronten som en mørkere kant som siger oppover.',
+      ferdig: og({ t: 'plassert', obj: 'tlc', i: 'kammer' }, tilstand('kammer', 'lokk', true)),
+      forvent: [{ hva: 'Etyletanoaten står i kammeret, under startlinja', c: mL('kammer', 4, 5.2) }],
+    },
+    {
+      tekst: 'La plata stå i ro til fronten er omtrent en centimeter fra toppen. Ta den ut, og merk fronten med blyant med en gang.',
+      tips: 'Fronten går fort i starten og saktere og saktere etter hvert. Den forsvinner når plata tørker, så ikke vent med å merke den.',
+      handlinger: [
+        { a: 'kamera', mot: 'kammer', avstand: 0.3, vinkel: [4, 8] }, { a: 'vent', til: viser('tlc', 6.98, 9), fart: 40, maks: 1500 }, les('tlc', 'Fronten over nederste kant'),
+        sett('kammer', 'lokk', false), { a: 'løsne', id: 'tlc', til: [-0.08, 0.1] }, sett('kammer', 'lokk', true), { a: 'kamera', mot: 'tlc', avstand: 0.3, vinkel: [0, 55] }, { a: 'vent', s: 2, fart: 1 },
+      ],
+      observer: 'Fronten er 7,0 cm fra kanten, altså 5,5 cm fra startlinja. Det tok omtrent et kvarter. Stoffene er fortsatt usynlige.',
+      ferdig: felt('tlc', 'front', 5),
+      forvent: [{ hva: 'Fronten har gått omtrent 7 cm', c: felt('tlc', 'front', 6.8, 7.3) }],
+    },
+    {
+      tekst: 'La plata tørke i avtrekket i noen minutter. Legg den så under UV-lampa, slå på 254 nm, og tegn en ring rundt hver flekk.',
+      tips: 'Se på plata, aldri inn i lampa.',
+      handlinger: [
+        { a: 'vent', s: 240, fart: 30 }, { a: 'plasser', id: 'tlc', i: 'lampe', slot: 'under' }, sett('lampe', 'pa', true), { a: 'kamera', mot: 'lampe', avstand: 0.26, vinkel: [-14, 50] }, { a: 'vent', s: 6, fart: 1 },
+      ],
+      observer: 'Plata lyser grønt, og flekkene er mørke. Prøven har to flekker: en stor i samme høyde som paracetamol og en svak i samme høyde som koffein. Det er ingenting i høyde med acetylsalisylsyre.',
+      ferdig: og({ t: 'plassert', obj: 'tlc', i: 'lampe' }, tilstand('lampe', 'pa', true)),
+      forvent: [{ hva: 'Lampa står på 254 nm', c: tilstand('lampe', 'nm', '254') }],
+    },
+    {
+      tekst: 'Slå av lampa. Mål avstanden fra startlinja til midten av hver flekk, og regn ut Rf.',
+      handlinger: [sett('lampe', 'pa', false), { a: 'vent', s: 2, fart: 1 }],
+      observer: 'Acetylsalisylsyre har gått omtrent 2,4 cm, paracetamol 1,3 cm og koffein 0,4 cm.',
+      ferdig: tilstand('lampe', 'pa', false),
+    },
+  ],
+  resultat: [
+    'Fronten har gått 5,5 cm fra startlinja. Acetylsalisylsyre har gått 2,4 cm, og da er Rf = 2,4 cm / 5,5 cm = 0,44.',
+    'Paracetamol: Rf = 1,3 cm / 5,5 cm = 0,24. Koffein: Rf = 0,45 cm / 5,5 cm = 0,08.',
+    'Prøven ga to flekker, med Rf 0,24 og 0,08. Tabletten inneholder altså paracetamol og koffein, men ikke acetylsalisylsyre.',
+    'Hvor lite er det som skal til? 2 µL av en løsning med 12,5 mg/mL er 25 µg paracetamol. Koffeinflekken kommer av bare 3 µg.',
+  ],
+  ligninger: ['Rf = avstand stoff / avstand front'],
+  sporsmal: [
+    { q: 'Hvorfor tegner vi startlinja med blyant og ikke med penn?', a: 'Grafitt løser seg ikke. Blekk er en blanding av fargestoffer som ville fulgt med løpemiddelet oppover og ødelagt resultatet.' },
+    { q: 'Hvorfor vandrer paracetamol kortere enn acetylsalisylsyre her?', a: 'Paracetamol har både en OH-gruppe og en NH-gruppe som gir hydrogen til hydrogenbindinger med silikagelen. Det binder seg sterkere til plata.' },
+    { q: 'Hvordan kan du få alle flekkene til å vandre lenger?', a: 'Bruk et mer polart løpemiddel, for eksempel etyletanoat med litt metanol. Da konkurrerer løpemiddelet bedre om plassene på silikagelen.' },
+    { q: 'Hvorfor må flekkene settes over væskenivået?', a: 'Står de under, løser stoffene seg rett ut i løpemiddelet, og det blir ikke noe igjen på plata.' },
+    { q: 'Er dette et bevis på at det er paracetamol i tabletten?', a: 'Nei, men det er et sterkt tegn. To ulike stoffer kan ha samme Rf i ett løpemiddel. Du kan teste i et løpemiddel til, eller sammenlikne IR-spektrene.' },
+  ],
+  feilkilder: [
+    'For store flekker smelter sammen eller får en hale.',
+    'Uten lokk er ikke lufta i kammeret mettet, og fronten blir skjev og langsom.',
+    'Fronten ble ikke merket med en gang.',
+    'Fingeravtrykk på plata tar opp UV-lys og kan likne på flekker.',
+  ],
+  relatert: ['papirkromatografi', 'aspirin', 'omkrystallisering-smeltepunkt'],
+};
+
+// ================================================================ E30
+
+const ALPLASS: [number, number] = [-0.4, 0.18], BLANKPLASS: [number, number] = [-0.4, 0.24];
+/** Tørk strimmelen og vei den på analysevekta med lukket dør. */
+const veiStrimmel = (navn: string): Action[] => [
+  { a: 'kamera', mot: 'vekt', avstand: 0.6, vinkel: [4, 14] }, sett('vekt', 'dor', true), { a: 'plasser', id: 'al', i: 'vekt' }, sett('vekt', 'dor', false), { a: 'vent', s: 8, fart: 2 }, les('vekt', navn),
+  sett('vekt', 'dor', true), { a: 'løsne', id: 'al', til: ALPLASS }, sett('vekt', 'dor', false),
+];
+const lesStrom = (min: number): Action[] => [{ a: 'vent', til: viser('klokke', 60 * min, 1e6), maks: 1200 }, les('ampere', `Strøm etter ${min} min`)];
+const ANODISERING: Forsok = {
+  id: 'anodisering-aluminium',
+  tittel: 'Anodisering og farging av aluminium',
+  niva: 'kjemi2', tema: 'Elektrokjemi og metaller',
+  ingress: 'Dyrk et oksidlag på aluminium med strøm, regn ut hvor tykt det er, og farg metallet for godt.',
+  minutter: 120, vanskelighet: 2,
+  hensikt: 'Lage et tykt oksidlag på aluminium, regne ut tykkelsen med Faradays lov, og farge laget.',
+  bakgrunn: [
+    'Aluminium har fra naturen et oksidlag på noen få nanometer. Laget er tett, og derfor ruster ikke aluminium bort selv om metallet er svært uedelt.',
+    'Er aluminiumet anode i svovelsyre, vokser laget til 5–30 µm, tusen ganger tykkere. Vannet gir oksygenet, og aluminiumet gir elektronene.',
+    'Oksidet blir fullt av fine porer, for syra løser litt av det mens det vokser. Porene lar strømmen gå videre, og de kan fylles med fargestoff.',
+    'Når laget kokes i vann, dannes det et vannholdig oksid som tar større plass og tetter porene. Da sitter fargen fast. Metoden heter også eloksering og brukes på vindusrammer, kjeler og telefoner.',
+  ],
+  utstyr: [
+    { type: 'begerglass', navn: 'Begerglass, 250 mL, til lut, syre, skyllevann, fargebad og kokende vann', antall: 5 },
+    { type: 'elektrode', navn: 'Aluminiumsstrimler (2) og karbonstav (1)', antall: 3 },
+    { type: 'stromforsyning', navn: 'Strømforsyning, 12 V' },
+    { type: 'multimeter', navn: 'Multimeter' },
+    { type: 'varmeplate', navn: 'Varmeplate' },
+    { type: 'temperatursensor', navn: 'Digital temperatursensor' },
+    { type: 'stoppeklokke', navn: 'Stoppeklokke' },
+    { type: 'analysevekt', navn: 'Analysevekt som viser 0,001 g' },
+  ],
+  kjemikalier: [
+    { hva: { sub: 'NaOH', M: 1, mL: 180 }, navn: 'Natriumhydroksid, NaOH, 1,0 mol/L', mengde: '180 mL til rensing' },
+    { hva: { sub: 'H2SO4', M: 2, mL: 200 }, navn: 'Svovelsyre, H₂SO₄, 2,0 mol/L', mengde: '200 mL' },
+    { hva: { sub: 'alizaringult', mL: 180 }, navn: 'Fargebad: alizaringult, 1 g/L', mengde: '180 mL på 65 °C' },
+    { hva: { sub: 'H2O', mL: 380 }, navn: 'Destillert vann', mengde: '180 mL til skylling og 200 mL til koking' },
+  ],
+  hms: {
+    tekst: [
+      'Bruk vernebriller og hansker. Lut på 1 mol/L og svovelsyre på 2 mol/L er etsende. Skyll straks med mye vann ved søl.',
+      'Arbeid i avtrekk. Ved karbonstaven dannes det hydrogen, som er brannfarlig, og boblene river med seg en fin tåke av syre. Dekk glasset med et papir.',
+      'Slå av strømforsyningen før du rører klemmene eller strimmelen.',
+      'Kokende vann og varmt fargebad gir brannskader. Bruk tang når du tar opp strimlene.',
+    ],
+    vernebriller: true, hansker: true, avtrekk: true,
+    avfall: 'Svovelsyra og fargebadet samles og kan brukes igjen. Luten nøytraliseres før den helles i vasken.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'analysevekt', id: 'vekt', at: [-0.76, -0.1] },
+    { a: 'ta-fram', type: 'begerglass', id: 'lut', storrelse: '250', at: [-0.5, -0.14], etikett: 'NaOH 1 M', innhold: [{ sub: 'NaOH', M: 1, mL: 180 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'skyll', storrelse: '250', at: [-0.39, -0.04], etikett: 'Skyllevann', innhold: [{ sub: 'H2O', mL: 180 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'syre', storrelse: '250', at: [-0.2, -0.02], etikett: 'H₂SO₄ 2 M', innhold: [{ sub: 'H2SO4', M: 2, mL: 200 }] },
+    { a: 'ta-fram', type: 'elektrode', id: 'al', state: { sub: 'Al' }, at: ALPLASS, etikett: 'Al 1' },
+    { a: 'ta-fram', type: 'elektrode', id: 'blank', state: { sub: 'Al' }, at: BLANKPLASS, etikett: 'Al 2' },
+    { a: 'ta-fram', type: 'elektrode', id: 'karbon', state: { sub: 'C' }, at: [-0.4, 0.3] },
+    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.02, -0.19], state: { U: 12, Imaks: 1, pa: false } },
+    { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [-0.04, 0.05], state: { modus: 'mA' }, etikett: 'mA' },
+    { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.06, 0.1] },
+    { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [0.36, -0.08], state: { varme: 95, T: 95 } },
+    { a: 'ta-fram', type: 'begerglass', id: 'farge', storrelse: '250', etikett: 'Fargebad', innhold: [{ sub: 'alizaringult', mL: 180, T: 65 }] }, { a: 'plasser', id: 'farge', i: 'plate' },
+    { a: 'ta-fram', type: 'begerglass', id: 'kok', storrelse: '250', at: [0.6, 0.02], etikett: 'Vann', innhold: [{ sub: 'H2O', mL: 200, T: 80 }] },
+    { a: 'ta-fram', type: 'temperatursensor', id: 'sensor', at: [0.2, 0.2] },
+    { a: 'kamera', mot: ['vekt', 'syre', 'strom', 'kok'], vinkel: [0, 20] },
+  ],
+  steg: [
+    {
+      tekst: 'Rens begge aluminiumsstrimlene i luten i ett minutt, og skyll dem godt i vann. Tørk dem.',
+      tips: 'Ikke ta på flatene etterpå. Fett fra fingrene gir flekker som ikke tar farge.',
+      handlinger: [
+        { a: 'kamera', mot: ['lut', 'skyll'], avstand: 0.42, vinkel: [4, 14] }, { a: 'plasser', id: 'al', i: 'lut' }, { a: 'plasser', id: 'blank', i: 'lut' }, { a: 'vent', s: 60, fart: 6 },
+        { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'plasser', id: 'blank', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'løsne', id: 'blank', til: BLANKPLASS },
+      ],
+      observer: 'Etter en stund bobler det av hydrogen fra metallet. Luten har løst opp oksidlaget og begynner på aluminiumet. Overflaten blir matt.',
+    },
+    {
+      tekst: 'Vei strimmel 1 på analysevekta. Strimmel 2 skal ikke anodiseres. Den er kontrollen.',
+      handlinger: veiStrimmel('Strimmel 1 før'),
+      observer: 'Strimmelen veier 4,050 g.',
+    },
+    {
+      tekst: 'Sett strimmel 1 og karbonstaven i svovelsyra uten at de rører hverandre. Koble strimmelen til pluss gjennom amperemeteret og karbonstaven til minus.',
+      tips: 'Pluss på aluminiumet gjør det til anode, og det er der det blir oksidert. Kobler du motsatt, dannes det bare hydrogen på strimmelen.',
+      handlinger: [
+        { a: 'kamera', mot: ['syre', 'ampere', 'strom'], avstand: 0.62, vinkel: [2, 22] }, { a: 'plasser', id: 'al', i: 'syre' }, { a: 'plasser', id: 'karbon', i: 'syre' }, { a: 'plasser', id: 'sensor', i: 'syre' },
+        led('strom.pluss', 'ampere.pluss'), led('ampere.minus', 'al.klemme'), led('karbon.klemme', 'strom.minus'), { a: 'vent', s: 5, fart: 2 }, les('sensor', 'Temperatur i syra før'),
+      ],
+      observer: 'Ingenting skjer før strømmen er på.',
+      ferdig: og({ t: 'plassert', obj: 'al', i: 'syre' }, { t: 'plassert', obj: 'karbon', i: 'syre' }),
+      forvent: [{ hva: 'Det går ikke strøm ennå', c: viser('ampere', -0.5, 0.5) }],
+    },
+    {
+      tekst: 'Still inn 12 V, slå på strømmen, og start klokka. Les av strømmen hvert tiende minutt i 40 minutter.',
+      tips: 'Bruk ventetiden til å regne ut hvor mye ladning som må til for å lage et lag på 8 µm.',
+      handlinger: [
+        sett('strom', 'pa', true), { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), { a: 'kamera', mot: 'syre', avstand: 0.34, vinkel: [6, 10] }, { a: 'vent', s: 8, fart: 1 },
+        { a: 'kamera', mot: ['syre', 'ampere', 'klokke'], avstand: 0.5, vinkel: [2, 24] },
+        ...[1, 10, 20, 30, 40].flatMap(lesStrom), sett('strom', 'pa', false), sett('klokke', 'gar', false), les('sensor', 'Temperatur i syra etter'),
+      ],
+      observer: 'Karbonstaven bruser av hydrogen, men det er nesten ingen bobler på aluminiumet. Strømmen holder seg jevn på litt under 0,1 A, enda oksidet er en isolator. Den slipper fram gjennom porene.',
+      ferdig: og(hendt('elektrode:H+/H2:red', 'syre'), viser('klokke', 2340, 1e6), tilstand('strom', 'pa', false)),
+      forvent: [
+        { hva: 'Det er dannet 0,36–0,44 mmol aluminiumoksid', c: felt('al', 'belegg.Al2O3', 0.00036, 0.00044) },
+        { hva: 'Syra er blitt 1–6 °C varmere', c: temp('syre', 20.5, 26) },
+      ],
+    },
+    {
+      tekst: 'Koble fra strimmelen, skyll den i vann, tørk den og vei den igjen.',
+      handlinger: [
+        { a: 'koble-fra', fra: 'al' }, { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, ...veiStrimmel('Strimmel 1 etter'),
+      ],
+      observer: 'Den delen som sto i syra, er gråere og mattere. Strimmelen er blitt 18 mg tyngre.',
+    },
+    {
+      tekst: 'Mål at fargebadet holder omtrent 65 °C. Sett begge strimlene i fargebadet i 10 minutter, og skyll dem etterpå.',
+      tips: 'I varmt bad går fargestoffet fortere inn i porene. Over 80 °C begynner porene å tette seg, og da slipper det ikke inn.',
+      handlinger: [
+        { a: 'plasser', id: 'sensor', i: 'farge' }, { a: 'kamera', mot: ['farge', 'plate'], avstand: 0.42, vinkel: [6, 14] }, { a: 'vent', s: 15, fart: 5 }, les('sensor', 'Temperatur i fargebadet'),
+        { a: 'plasser', id: 'al', i: 'farge' }, { a: 'plasser', id: 'blank', i: 'farge' }, { a: 'vent', s: 600 },
+        { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'plasser', id: 'blank', i: 'skyll' }, { a: 'vent', s: 15, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'løsne', id: 'blank', til: BLANKPLASS },
+        { a: 'kamera', mot: ['al', 'blank'], avstand: 0.3, vinkel: [0, 50] }, { a: 'vent', s: 4, fart: 1 },
+      ],
+      observer: 'Den anodiserte strimmelen er blitt gul der den sto i syra. Kontrollen er like blank som før, for fargen har ikke noe å feste seg i.',
+      ferdig: felt('al', 'farget.2', 0, 0.25),
+      forvent: [
+        { hva: 'Fargebadet holder 60–72 °C', c: temp('farge', 60, 72) },
+        { hva: 'Strimmel 1 er gul: Den sender tilbake mye rødt og lite blått lys', c: og(felt('al', 'farget.0', 0.35), felt('al', 'farget.2', 0, 0.2)) },
+        { hva: 'Strimmel 2 har ikke tatt farge', c: tilstand('blank', 'farget', undefined) },
+      ],
+    },
+    {
+      tekst: 'Bytt fargebadet med begerglasset med vann, og varm til det nesten koker. Kok strimmel 1 i 10 minutter. Skyll den, og gni den med et papir.',
+      tips: 'Kokingen må komme etter fargingen. Gjør du det motsatt, er porene tette.',
+      handlinger: [
+        { a: 'løsne', id: 'sensor', til: [0.2, 0.2] }, { a: 'løsne', id: 'farge', til: [0.6, 0.16] }, { a: 'plasser', id: 'kok', i: 'plate' }, { a: 'plasser', id: 'sensor', i: 'kok' }, sett('plate', 'varme', 300),
+        { a: 'kamera', mot: ['kok', 'plate'], avstand: 0.42, vinkel: [6, 14] }, { a: 'vent', til: { t: 'temp', obj: 'kok', op: '>', C: 97 }, maks: 2400 }, sett('plate', 'varme', 150),
+        { a: 'plasser', id: 'al', i: 'kok' }, { a: 'vent', s: 600 }, les('sensor', 'Temperatur i kokevannet'), sett('plate', 'varme', 0),
+        { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'kamera', mot: ['al', 'blank'], avstand: 0.3, vinkel: [0, 50] }, { a: 'vent', s: 4, fart: 1 },
+      ],
+      observer: 'Vannet blir nesten ikke farget, og fargen lar seg ikke gni av. Porene er tette.',
+      ferdig: felt('al', 'eloks.tett', 0.85),
+      forvent: [
+        { hva: 'Porene er tettet', c: felt('al', 'eloks.tett', 0.9) },
+        { hva: 'Vannet er omtrent 95–100 °C', c: temp('kok', 90, 100.8) },
+      ],
+    },
+  ],
+  resultat: [
+    'Strømmen var 0,0935 A i 2400 s. Ladningen er Q = I · t = 0,0935 A · 2400 s = 224 C.',
+    'Hver Al₂O₃ trenger seks elektroner: n(Al₂O₃) = Q/(6F) = 224 C / (6 · 96 485 C/mol) = 3,88 · 10⁻⁴ mol. Det er 3,88 · 10⁻⁴ mol · 101,96 g/mol = 39,5 mg.',
+    'Strimmelen sto 4,9 cm nede i syra, og arealet med begge sidene er 15,7 cm². Vi regner med at det porøse laget har tetthet 3,0 g/cm³. Tykkelsen er 0,0395 g / (15,7 cm² · 3,0 g/cm³) = 8,4 · 10⁻⁴ cm = 8,4 µm.',
+    'Bare oksygenet kommer i tillegg: 3 · 16,00 g/mol · 3,88 · 10⁻⁴ mol = 18,6 mg. Vekta viste 18 mg mer enn før.',
+    'Bransjen har en tommelfingerregel: tid i minutter = 3,12 · tykkelse i µm / strømtetthet i A/dm². Vi hadde 0,0935 A / 0,157 dm² = 0,60 A/dm². Da skal laget være 40 · 0,60 / 3,12 = 7,7 µm. Den tar med at syra løser opp litt av laget.',
+  ],
+  ligninger: ['Anode: 2Al(s) + 3H₂O(l) → Al₂O₃(s) + 6H⁺(aq) + 6e⁻', 'Katode: 2H⁺(aq) + 2e⁻ → H₂(g)', 'Tetting: Al₂O₃(s) + H₂O(l) → 2AlO(OH)(s)'],
+  sporsmal: [
+    { q: 'Hvorfor blir strimmelen tyngre når den oksideres?', a: 'Aluminiumet forsvinner ikke. Det blir sittende som oksid, og oksygen fra vannet kommer i tillegg.' },
+    { q: 'Hvorfor bruker vi svovelsyre og ikke saltsyre?', a: 'Kloridioner ødelegger oksidlaget. Da løses metallet opp i små groper i stedet for å få et jevnt lag.' },
+    { q: 'Hvorfor må fargen inn før kokingen?', a: 'Kokingen tetter porene. Etterpå er det ingen vei inn for fargestoffet.' },
+    { q: 'Aluminiumoksid er en isolator. Hvorfor går det likevel strøm hele tiden?', a: 'Porene når nesten helt ned til metallet, og de er fulle av syre som leder. Bare et svært tynt lag i bunnen av porene skiller syra fra metallet.' },
+    { q: 'Hvor lang tid trenger du for et lag på 20 µm med den samme strømmen?', a: 'Tykkelsen øker like mye hvert minutt. 40 min · 20 / 8,4 = 95 min.' },
+  ],
+  feilkilder: [
+    'Dårlig kontakt i klemmene gir for liten strøm, og fettflekker tar ikke farge.',
+    'Syra løser litt av oksidet mens det vokser, mest når den er varmere enn 25 °C. Da blir masseøkningen mindre enn den du regner ut.',
+    'Tykkelsen avhenger av tettheten til laget. 3,0 g/cm³ er et anslag, for laget er porøst.',
+    'Begge sidene og kantene av strimmelen må regnes med i arealet.',
+  ],
+  relatert: ['elektroplettering', 'korrosjon', 'daniell-celle'],
+};
+
+export const KJEMI2_C: Forsok[] = [WINKLER, PEROKSID, NERNST, BRENSELCELLE, BLYAKKUMULATOR, FARTSLOV, INDIKATOR, OMKRYSTALLISERING, TLC, ANODISERING];

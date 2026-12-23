@@ -93,7 +93,7 @@ export function oppfylt(w: World, c: Cond, v: TestValg = {}): boolean {
     case 'plassert': { const p = w.objekt(c.obj)?.parent; return !!p && p.id === c.i && (c.slot === undefined || p.slot === c.slot); }
     case 'finnes': { const d = finnUtstyr(c.type); let n = 0; for (const o of w.objects.values()) if (o.type === d?.id) n++; return n >= (c.antall ?? 1); }
     case 'tilstand': {
-      const x = w.objekt(c.obj)?.state[c.felt];
+      const x = c.felt.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], w.objekt(c.obj)?.state); // 'belegg.Al2O3' er et felt i et felt
       if (c.min !== undefined || c.max !== undefined) return typeof x === 'number' && x >= (c.min ?? -Infinity) && x <= (c.max ?? Infinity);
       return JSON.stringify(x) === JSON.stringify(c.verdi);
     }

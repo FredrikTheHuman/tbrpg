@@ -355,7 +355,7 @@ export class Pipeline {
     if (this.kanBli((q) => q.aa === 'fxaa')) this.fyll(this.mFxaa, this.ldr2);
     if (this.kanBli((q) => q.gtao)) { this.fyll(this.mGtao, this.ao); this.fyll(this.mGtaoUt, this.A); }
     if (this.kanBli((q) => q.aa === 'smaa')) { this.smaa ??= new SMAAPass(); this.smaa.setSize(this.b, this.h); this.smaa.renderToScreen = true; this.smaa.render(r, this.ldr2, this.ldr, 0, false); }
-    const m = new Mesh(new PlaneGeometry(1e-4, 1e-4), this.bareDybde); r.setRenderTarget(this.A); await r.compileAsync(m, this.kamera, this.scene); m.geometry.dispose(); r.setRenderTarget(null);
+    const m = new Mesh(new PlaneGeometry(1e-4, 1e-4), this.bareDybde); r.setRenderTarget(this.A); await r.compileAsync(m, this.kamera, new Scene()); m.geometry.dispose(); r.setRenderTarget(null);
   }
   /** Kompilerer alt under `rot` i samme sammenheng som det tegnes i render(): opakt med lysene, glass og effekter uten. */
   async kompiler(rot: Object3D) {

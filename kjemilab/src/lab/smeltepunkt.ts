@@ -10,6 +10,13 @@ type Beholder = LabObject & { mix: Mixture };
 const LYSNING = 0.0106, HOYDE = 0.3;
 const volum = (m: Mixture): number => m.visual(1).faste.reduce((a, f) => a + f.volum, 0) + m.volume;
 
+/** Tar ut andelen f av alt det faste stoffet, slik en spatel gjør når pulveret er blandet. */
+export function tattUt(w: World, m: Mixture, f: number): Mixture {
+  const ut = w.nyMix({ T: m.state.T });
+  for (const id of new Set(m.state.solids.filter((l) => !l.paa).map((l) => l.sub))) { const g = m.analyse().solids.filter((x) => x.id === id).reduce((a, x) => a + x.g, 0); ut.merge(m.takeSolid(id, g * Math.min(1, f))); }
+  return ut;
+}
+
 /** Tar ut så mye at det står 3 mm i bunnen av røret. Resten blir igjen i `m`. */
 export function kapillarmengde(w: World, til: Beholder, m: Mixture): Mixture {
   if (til.parent && w.objekt(til.parent.id)?.type === 'smeltepunktapparat') throw new Avbrudd(`Ta ${w.navnB(til)} ut av apparatet før du fyller det.`);
@@ -17,8 +24,7 @@ export function kapillarmengde(w: World, til: Beholder, m: Mixture): Mixture {
   if (!m.state.solids.some((l) => l.mol > 0)) throw new Avbrudd('Et kapillarrør fylles med tørt, finknust stoff.');
   const plass = LYSNING * HOYDE - volum(til.mix);
   if (plass < 0.1 * LYSNING * HOYDE) throw new Avbrudd(`Det er nok stoff i ${w.navnB(til)}. 2–4 mm er passe.`);
-  const f = Math.min(1, plass / volum(m)), ut = w.nyMix({ T: m.state.T });
-  for (const id of new Set(m.state.solids.map((l) => l.sub))) { const g = m.analyse().solids.filter((x) => x.id === id).reduce((a, x) => a + x.g, 0); ut.merge(m.takeSolid(id, g * f)); }
+  const ut = tattUt(w, m, plass / volum(m));
   for (const l of ut.state.solids) if (l.form !== 'pulver') l.form = 'pulver'; // det knuses når røret presses ned i det
   for (const k of ['smeltStart', 'smeltSlutt', 'smelt', 'farge', 'tilstand', 'mm']) delete til.state[k];
   return ut;

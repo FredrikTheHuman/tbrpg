@@ -72,7 +72,12 @@ export function flater(p: GlassProfile, mL: number): { hV: number; side: number;
 }
 
 /** Tykkelsen på veggen midt på glasset, cm. */
-const veggtykk = (p: GlassProfile): number => klem(profileRadius(p.outer, p.height * 0.5) - profileRadius(p.inner, p.height * 0.5), 0.08, 0.6);
+const VEGG = new WeakMap<GlassProfile, number>();
+const veggtykk = (p: GlassProfile): number => {
+  let t = VEGG.get(p);
+  if (t === undefined) VEGG.set(p, t = klem(profileRadius(p.outer, p.height * 0.5) - profileRadius(p.inner, p.height * 0.5), 0.08, 0.6));
+  return t;
+};
 /** Høyden innholdet fyller, mL: væsken med det faste stoffet nedi, og for tørt pulver også lufta mellom kornene (rundt halvparten, anslag). */
 const fyll = (m: Mixture): number => { const f = m.fastVolum; return f < 0.02 ? m.volume : Math.max(m.volume + f, 2 * f); };
 

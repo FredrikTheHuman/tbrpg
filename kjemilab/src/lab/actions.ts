@@ -10,7 +10,7 @@ import { BRENSEL, flamme } from './heat.ts';
 import { avles, nullstillFotometer, proveFor, tall, taSpektrum } from './instruments.ts';
 import { fyllMedLuft } from './gasflow.ts';
 import { tenntid } from './mat.ts';
-import { kapillarmengde } from './smeltepunkt.ts';
+import { kapillarmengde, tattUt } from './smeltepunkt.ts';
 import { flekkerFra, ledigPlassPaaLinja, type Flekk } from './kromatografi.ts';
 import { finnSpor, ledigPlass } from './placement.ts';
 import { farligTilsetning } from './sikkerhet.ts';
@@ -125,7 +125,7 @@ function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Drive
     return { varighet: OPP + 1.2 + NED, holder: [fra.id], steg: (dt, x) => {
       hold(w, fra.id, start, hellepose(w, fra, til, side, klem((x.t - OPP) / 0.8, 0.3, 1)), x.t / OPP);
       if (x.t >= OPP) x.data.fase = 'hell';
-      if (x.t >= OPP + 0.7 && !x.data.ferdig) { const bit = tomUt(w, fra); bit.state.gas = {}; hellI(w, til, bit); x.data.ferdig = true; x.data.fase = 'ned'; }
+      if (x.t >= OPP + 0.7 && !x.data.ferdig) { const del = (a.mL ?? Infinity) / fra.mix.fastVolum, bit = del < 1 ? tattUt(w, fra.mix, del) : tomUt(w, fra); w.endret(fra.id); bit.state.gas = {}; hellI(w, til, bit); x.data.ferdig = true; x.data.fase = 'ned'; }
       void dt; return x.t >= OPP + 1.2 + NED;
     } };
   }

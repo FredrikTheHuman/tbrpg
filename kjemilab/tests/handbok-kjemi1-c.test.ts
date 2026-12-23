@@ -44,9 +44,9 @@ describe('kjemi 1, nye forsøk: stegene', () => {
 
 describe('kjemi 1, nye forsøk: elevens utregning stemmer med fasit', () => {
   test('gravimetri: massen av bariumsulfat gir 0,100 mol/L sulfat', () => {
-    const id = 'gravimetri-sulfat', tom = les(id, 'Trakt og tørt papir'), torr = les(id, 'Etter tørking');
-    naer((torr - tom) / 233.39 / 0.05, 0.1, 1.5);
-    expect(Math.abs(les(id, 'Etter 15 minutter til') - torr)).toBeLessThanOrEqual(0.0101); // tørket til konstant masse
+    const id = 'gravimetri-sulfat', tom = les(id, 'Tomt urglass'), torr = les(id, 'Etter tørking');
+    naer((torr - tom) / 233.39 / 0.05, 0.1, 0.5); // analysevekta viser milligram
+    expect(Math.abs(les(id, 'Etter 15 minutter til') - torr)).toBeLessThanOrEqual(0.0021); // tørket til konstant masse
   }, TID);
 
   test('salmiakk: metylrødt gir 10,0 % ammoniakk, og fenolftalein gir for lite', () => {
