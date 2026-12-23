@@ -1524,26 +1524,26 @@ const GYLLENT_REGN: Forsok = {
       ],
     },
     {
-      tekst: 'Slå av plata, ta kolben av og la den stå og kjøle seg langsomt i romtemperatur mens du ser på den mot lyset.',
-      tips: 'Ikke rist og ikke flytt på kolben. Hver forstyrrelse lager nye kimer, og da blir flakene små.',
+      tekst: 'Slå av plata, ta kolben av og la den stå og kjøle seg langsomt i romtemperatur mens du ser på den mot lyset. La den stå til den er under 45 °C; det er her flakene vokser.',
+      tips: 'Ikke rist og ikke flytt på kolben. Hver forstyrrelse lager nye kimer, og da blir flakene små. Vær tålmodig: de første kornene kommer tidlig, men det meste av stoffet felles ut etter hvert som kolben kjøler seg de neste ti minuttene.',
       handlinger: [
         { a: 'kamera', mot: 'kolbe', avstand: 0.3, vinkel: [10, 10] },
         { a: 'sett', id: 'plate', felt: 'varme', verdi: 0 },
         { a: 'løsne', id: 'kolbe', til: [0.1, -0.12] },
         { a: 'vent', til: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 }, maks: 1800, fart: 8 },
         { a: 'les-av', id: 'sensor', navn: 'Temperatur når krystallene kommer' },
-        { a: 'vent', s: 60, fart: 2 },
+        { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '<', C: 45 }, maks: 2400, fart: 12 },
       ],
-      observer: 'Fra rundt 80 °C og nedover vokser det glitrende, gullfargede flak som daler sakte nedover gjennom væska.',
+      observer: 'Fra rundt 73 °C og nedover vokser det glitrende, gullfargede flak som daler sakte nedover gjennom væska. Jo kaldere løsningen blir, desto flere flak.',
       ferdig: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 },
       forvent: [
-        { hva: 'Krystallene begynner å komme igjen når løsningen kjøles', c: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 } },
-        { hva: 'De kommer mens løsningen ennå er varm, over 60 °C', c: { t: 'temp', obj: 'kolbe', op: '>', C: 60 } },
+        { hva: 'Krystallene kommer mens løsningen ennå er varm: sensoren viste 73 °C', c: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 } },
+        { hva: 'Mesteparten av stoffet er felt ut når kolben har kjølt seg til 45 °C', c: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.15 } },
       ],
     },
     {
-      tekst: 'Sett kolben i glasskaret med vann for å kjøle den helt ned, og se hvor mye som til slutt har krystallisert.',
-      tips: 'Nå er det ikke lenger noe poeng å kjøle langsomt. Flakene har allerede vokst ferdig.',
+      tekst: 'Sett til slutt kolben i glasskaret med vann for å kjøle den helt ned, og se hvor mye som har krystallisert.',
+      tips: 'Nå er det meste alt felt ut, og flakene har vokst ferdig. Da gjør det ikke lenger noe at kjølingen går fort.',
       handlinger: [
         { a: 'kamera', mot: ['kar', 'kolbe'], avstand: 0.45, vinkel: [8, 16] },
         { a: 'plasser', id: 'kolbe', i: 'kar', slot: 'bad' },
@@ -1561,6 +1561,7 @@ const GYLLENT_REGN: Forsok = {
   resultat: [
     'Vi startet med 0,216 g Pb(NO₃)₂, altså 0,216/331,2 = 0,652 mmol bly, og 0,216 g KI, altså 0,216/166,0 = 1,30 mmol jodid. Forholdet er akkurat 1 : 2, så begge er brukt opp samtidig, og det kan dannes 0,652 mmol · 461,0 g/mol = 0,30 g bly(II)jodid.',
     'Ikke alt felles ut. De 100 mL løsningen kan romme 0,076 g ved 20 °C, så bunnfallet blir 0,30 − 0,08 = 0,22 g. Vi veide 0,22 g rett etter blandingen og 0,20 g etter avkjølingen, som stemmer med fasiten innenfor 10 %.',
+    'Avkjølingen forteller hvor løseligheten ligger. De første kornene kom ved 73 °C, men da var bare 0,05 g felt ut. Ved 45 °C var det 0,16 g, og først nede ved 30 °C hadde vi de 0,20 g. Derfor må kolben stå og kjøle seg i ro i mange minutter: det er i det tidsrommet flakene vokser.',
     'Ved oppvarming stiger løseligheten til over 0,42 g per 100 mL, altså mer enn de 0,30 g vi har. Derfor går alt i løsning, og kolben blir klar. Når den kjøles igjen, er løsningen overmettet, og saltet må ut. Temperaturen der krystallene begynner å komme, er den samme temperaturen der løseligheten akkurat svarer til det vi har løst.',
     'Krystallformen er hele poenget. Langsom avkjøling gir få kimer som vokser til store, flate sekskanter – gullflakene. Rask avkjøling, for eksempel rett i isbad, gir mange kimer og et gult pulver som ser helt annerledes ut, selv om det kjemisk sett er nøyaktig det samme stoffet.',
   ],
@@ -1583,6 +1584,10 @@ const GYLLENT_REGN: Forsok = {
   relatert: ['loselighet-kaliumnitrat', 'fellingsreaksjoner', 'loselighetsprodukt-kalsiumhydroksid'],
 };
 
+/** Mål opp en løsning i målesylinderen og hell den over i begeret. */
+const malOpp = (syl: string, til: string, hva: Extract<Action, { a: 'tilsett' }>['hva']): Action[] =>
+  [{ a: 'tilsett', til: syl, hva }, { a: 'hell', fra: syl, til }];
+
 const JODKLOKKE: Forsok = {
   id: 'jodklokke',
   tittel: 'Jodklokka',
@@ -1597,10 +1602,15 @@ const JODKLOKKE: Forsok = {
     'Plotter vi 1/t mot volumet hydrogenperoksid, får vi en rett linje gjennom origo. Det betyr at farten er proporsjonal med konsentrasjonen av hydrogenperoksid, altså første orden i H₂O₂. Temperaturen virker ikke på konsentrasjonene, men på hvor stor andel av sammenstøtene som har nok energi, og derfor går reaksjonen omtrent dobbelt så fort for hver tiende grad.',
   ],
   utstyr: [
-    { type: 'begerglass', navn: 'Begerglass, 250 mL', antall: 5 },
-    { type: 'begerglass', navn: 'Begerglass, 100 mL', antall: 5 },
-    { type: 'malesylinder', navn: 'Målesylinder, 50 mL' },
-    { type: 'malesylinder', navn: 'Målesylinder, 25 mL' },
+    { type: 'begerglass', navn: 'Begerglass, 250 mL (A1–A5)', antall: 5 },
+    { type: 'begerglass', navn: 'Begerglass, 100 mL (B1–B5)', antall: 5 },
+    { type: 'malesylinder', navn: 'Målesylinder, 25 mL, til kaliumjodid' },
+    { type: 'malesylinder', navn: 'Målesylinder, 10 mL, til stivelsesløsningen' },
+    { type: 'malesylinder', navn: 'Målesylinder, 50 mL, til vann' },
+    { type: 'malesylinder', navn: 'Målesylinder, 50 mL, til hydrogenperoksid' },
+    { type: 'malesylinder', navn: 'Målesylinder, 10 mL, til saltsyre' },
+    { type: 'pipette', navn: 'Fullpipette, 10 mL, til tiosulfatet. Du trenger også en pipettefyller' },
+    { type: 'reagensflaske', navn: 'Reagensflaske med tiosulfatløsningen' },
     { type: 'glasstav', navn: 'Glasstav' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
     { type: 'varmeplate', navn: 'Varmeplate med magnetrøring' },
@@ -1609,7 +1619,7 @@ const JODKLOKKE: Forsok = {
   ],
   kjemikalier: [
     { hva: { sub: 'KI', M: 0.25, mL: 100 }, navn: 'Kaliumjodidløsning, KI, 0,25 mol/L', mengde: '20 mL i hver blanding' },
-    { hva: { sub: 'Na2S2O3_5H2O', M: 0.02, mL: 50 }, navn: 'Natriumtiosulfatløsning, 0,0200 mol/L', mengde: '10 mL i hver blanding' },
+    { hva: { sub: 'Na2S2O3_5H2O', M: 0.02, mL: 80 }, navn: 'Natriumtiosulfatløsning, 0,0200 mol/L', mengde: '10,0 mL i hver blanding, altså 50 mL i alt' },
     { hva: { sub: 'stivelseslosning', mL: 25 }, navn: 'Stivelsesløsning, 1 %', mengde: '5 mL i hver blanding' },
     { hva: { sub: 'H2O2', M: 0.1, mL: 190 }, navn: 'Hydrogenperoksidløsning, H₂O₂, 0,10 mol/L', mengde: '50, 40, 30 og 20 mL' },
     { hva: { sub: 'HCl', M: 0.2, mL: 50 }, navn: 'Saltsyre, HCl, 0,20 mol/L', mengde: '10 mL i hver blanding' },
@@ -1633,8 +1643,13 @@ const JODKLOKKE: Forsok = {
     { a: 'ta-fram', type: 'begerglass', id: 'b3', storrelse: '100', at: [-0.36, 0.14], etikett: 'B3' },
     { a: 'ta-fram', type: 'begerglass', id: 'b4', storrelse: '100', at: [-0.25, 0.14], etikett: 'B4' },
     { a: 'ta-fram', type: 'begerglass', id: 'b5', storrelse: '100', at: [-0.14, 0.14], etikett: 'B5' },
-    { a: 'ta-fram', type: 'malesylinder', id: 'syl50', storrelse: '50', at: [0.0, -0.2] },
-    { a: 'ta-fram', type: 'malesylinder', id: 'syl25', storrelse: '25', at: [0.1, -0.2] },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylKI', storrelse: '25', at: [-0.04, -0.21], etikett: 'KI' },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylStivelse', storrelse: '10', at: [0.04, -0.21], etikett: 'Stivelse' },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylVann', storrelse: '50', at: [0.13, -0.21], etikett: 'Vann' },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylH2O2', storrelse: '50', at: [0.23, -0.21], etikett: 'H₂O₂' },
+    { a: 'ta-fram', type: 'malesylinder', id: 'sylHCl', storrelse: '10', at: [0.31, -0.21], etikett: 'HCl' },
+    { a: 'ta-fram', type: 'reagensflaske', id: 'tiosulfat', storrelse: '100', at: [0.41, -0.21], etikett: 'Na₂S₂O₃ 0,0200 M', innhold: [{ sub: 'Na2S2O3_5H2O', M: 0.02, mL: 80 }] },
+    { a: 'ta-fram', type: 'pipette', id: 'pipette', storrelse: '10', at: [-0.45, 0.3] },
     { a: 'ta-fram', type: 'glasstav', id: 'stav', at: [0.2, 0.28] },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.08, 0.12] },
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [0.62, 0.0] },
@@ -1644,59 +1659,44 @@ const JODKLOKKE: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Mål opp i de store begerglassene A1–A5: 20 mL kaliumjodid, 10 mL tiosulfat og 5 mL stivelsesløsning i hvert. Fyll på med vann slik at A1 får 5 mL, A2 15 mL, A3 og A5 25 mL og A4 35 mL.',
-      tips: 'Vannet er det som gjør at alle blandingene ender på nøyaktig 100 mL. Da er det bare mengden hydrogenperoksid som skiller dem.',
+      tekst: 'Mål opp i de store begerglassene A1–A5: 20 mL kaliumjodid, 10,0 mL tiosulfat og 5 mL stivelsesløsning i hvert. Fyll på med vann slik at A1 får 5 mL, A2 15 mL, A3 og A5 25 mL og A4 35 mL.',
+      tips: 'Vannet er det som gjør at alle blandingene ender på nøyaktig 100 mL. Da er det bare mengden hydrogenperoksid som skiller dem. Bruk én målesylinder til hver løsning, og pipette til tiosulfatet: det er tiosulfatmengden som bestemmer når fargen kommer, så den må være nøyaktig i alle fem.',
       handlinger: [
         { a: 'kamera', mot: ['a1', 'a5'], avstand: 0.75, vinkel: [-4, 24] },
-        { a: 'tilsett', til: 'a1', hva: { sub: 'KI', M: 0.25, mL: 20 } },
-        { a: 'tilsett', til: 'a1', hva: { sub: 'Na2S2O3_5H2O', M: 0.02, mL: 10 } },
-        { a: 'tilsett', til: 'a1', hva: { sub: 'stivelseslosning', mL: 5 } },
-        { a: 'tilsett', til: 'a1', hva: { sub: 'H2O', mL: 5 } },
-        { a: 'tilsett', til: 'a2', hva: { sub: 'KI', M: 0.25, mL: 20 } },
-        { a: 'tilsett', til: 'a2', hva: { sub: 'Na2S2O3_5H2O', M: 0.02, mL: 10 } },
-        { a: 'tilsett', til: 'a2', hva: { sub: 'stivelseslosning', mL: 5 } },
-        { a: 'tilsett', til: 'a2', hva: { sub: 'H2O', mL: 15 } },
-        { a: 'tilsett', til: 'a3', hva: { sub: 'KI', M: 0.25, mL: 20 } },
-        { a: 'tilsett', til: 'a3', hva: { sub: 'Na2S2O3_5H2O', M: 0.02, mL: 10 } },
-        { a: 'tilsett', til: 'a3', hva: { sub: 'stivelseslosning', mL: 5 } },
-        { a: 'tilsett', til: 'a3', hva: { sub: 'H2O', mL: 25 } },
-        { a: 'tilsett', til: 'a4', hva: { sub: 'KI', M: 0.25, mL: 20 } },
-        { a: 'tilsett', til: 'a4', hva: { sub: 'Na2S2O3_5H2O', M: 0.02, mL: 10 } },
-        { a: 'tilsett', til: 'a4', hva: { sub: 'stivelseslosning', mL: 5 } },
-        { a: 'tilsett', til: 'a4', hva: { sub: 'H2O', mL: 35 } },
-        { a: 'tilsett', til: 'a5', hva: { sub: 'KI', M: 0.25, mL: 20 } },
-        { a: 'tilsett', til: 'a5', hva: { sub: 'Na2S2O3_5H2O', M: 0.02, mL: 10 } },
-        { a: 'tilsett', til: 'a5', hva: { sub: 'stivelseslosning', mL: 5 } },
-        { a: 'tilsett', til: 'a5', hva: { sub: 'H2O', mL: 25 } },
+        ...[5, 15, 25, 35, 25].flatMap((vann, i): Action[] => {
+          const til = `a${i + 1}`;
+          return [
+            ...malOpp('sylKI', til, { sub: 'KI', M: 0.25, mL: 20 }),
+            { a: 'pipetter', fra: 'tiosulfat', til, mL: 10 },
+            ...malOpp('sylStivelse', til, { sub: 'stivelseslosning', mL: 5 }),
+            ...malOpp('sylVann', til, { sub: 'H2O', mL: vann }),
+          ];
+        }),
       ],
       observer: 'Alle fem blandingene er fargeløse og litt uklare av stivelsen.',
       ferdig: { t: 'volum', obj: 'a5', op: '>', mL: 55 },
       forvent: [
         { hva: 'Hver blanding inneholder 5,0 mmol jodid', c: { t: 'og', av: [{ t: 'mol', obj: 'a1', ref: 'aq:I-', op: '>', v: 0.0047 }, { t: 'mol', obj: 'a1', ref: 'aq:I-', op: '<', v: 0.0053 }] } },
         { hva: 'Hver blanding inneholder 0,20 mmol tiosulfat', c: { t: 'og', av: [{ t: 'mol', obj: 'a1', ref: 'aq:S2O3-2', op: '>', v: 1.9e-4 }, { t: 'mol', obj: 'a1', ref: 'aq:S2O3-2', op: '<', v: 2.1e-4 }] } },
+        { hva: 'Den siste blandingen har like mye tiosulfat som den første', c: { t: 'og', av: [{ t: 'mol', obj: 'a5', ref: 'aq:S2O3-2', op: '>', v: 1.9e-4 }, { t: 'mol', obj: 'a5', ref: 'aq:S2O3-2', op: '<', v: 2.1e-4 }] } },
         { hva: 'Blandingene er fargeløse før hydrogenperoksidet kommer i', c: { t: 'farge', obj: 'a1', metningMax: 0.12 } },
       ],
     },
     {
       tekst: 'Mål opp hydrogenperoksid i de små begerglassene: 50 mL i B1, 40 mL i B2, 30 mL i B3 og B5 og 20 mL i B4. Tilsett 10 mL saltsyre i hvert.',
-      tips: 'Syra gjør at reaksjonen går fort nok til å måle. Uten den tar det mange minutter.',
+      tips: 'Syra gjør at reaksjonen går fort nok til å måle. Uten den tar det mange minutter. Hydrogenperoksid og saltsyre har hver sin målesylinder, så ingenting av det ene havner i flaska med det andre.',
       handlinger: [
         { a: 'kamera', mot: ['b1', 'b5'], avstand: 0.75, vinkel: [6, 24] },
-        { a: 'tilsett', til: 'b1', hva: { sub: 'H2O2', M: 0.1, mL: 50 } },
-        { a: 'tilsett', til: 'b1', hva: { sub: 'HCl', M: 0.2, mL: 10 } },
-        { a: 'tilsett', til: 'b2', hva: { sub: 'H2O2', M: 0.1, mL: 40 } },
-        { a: 'tilsett', til: 'b2', hva: { sub: 'HCl', M: 0.2, mL: 10 } },
-        { a: 'tilsett', til: 'b3', hva: { sub: 'H2O2', M: 0.1, mL: 30 } },
-        { a: 'tilsett', til: 'b3', hva: { sub: 'HCl', M: 0.2, mL: 10 } },
-        { a: 'tilsett', til: 'b4', hva: { sub: 'H2O2', M: 0.1, mL: 20 } },
-        { a: 'tilsett', til: 'b4', hva: { sub: 'HCl', M: 0.2, mL: 10 } },
-        { a: 'tilsett', til: 'b5', hva: { sub: 'H2O2', M: 0.1, mL: 30 } },
-        { a: 'tilsett', til: 'b5', hva: { sub: 'HCl', M: 0.2, mL: 10 } },
+        ...[50, 40, 30, 20, 30].flatMap((x, i): Action[] => [
+          ...malOpp('sylH2O2', `b${i + 1}`, { sub: 'H2O2', M: 0.1, mL: x }),
+          ...malOpp('sylHCl', `b${i + 1}`, { sub: 'HCl', M: 0.2, mL: 10 }),
+        ]),
       ],
       observer: 'Også disse løsningene er klare og fargeløse.',
       ferdig: { t: 'volum', obj: 'b4', op: '>', mL: 25 },
       forvent: [
         { hva: 'B1 inneholder 5,0 mmol hydrogenperoksid', c: { t: 'og', av: [{ t: 'mol', obj: 'b1', ref: 'aq:H2O2', op: '>', v: 0.0047 }, { t: 'mol', obj: 'b1', ref: 'aq:H2O2', op: '<', v: 0.0053 }] } },
+        { hva: 'B4 inneholder 2,0 mmol, altså under halvparten av B1', c: { t: 'og', av: [{ t: 'mol', obj: 'b4', ref: 'aq:H2O2', op: '>', v: 0.0018 }, { t: 'mol', obj: 'b4', ref: 'aq:H2O2', op: '<', v: 0.0022 }] } },
         { hva: 'Løsningene er sure', c: { t: 'pH', obj: 'b1', op: '<', v: 2.3 } },
       ],
     },
@@ -1785,9 +1785,9 @@ const JODKLOKKE: Forsok = {
   ],
   resultat: [
     'Tiosulfatet bestemmer hvor mye jod som må dannes før fargen kommer: 0,20 mmol S₂O₃²⁻ fanger 0,10 mmol I₂, som i 100 mL er 1,0 mmol/L. Farten er denne konsentrasjonen delt på tiden. For x = 50 mL målte vi 44 s ved 20 °C, altså v = 1,0·10⁻³/44 = 2,3·10⁻⁵ mol/(L·s).',
-    'Fasiten i heftet er 39, 50, 66 og 100 s ved 20 °C for x = 50, 40, 30 og 20 mL. Vi måler 44, 54, 72 og 109 s, altså 9–12 % lengre. Så mye spriker publiserte fartskonstanter for denne reaksjonen seg imellom, og én grad i temperatur endrer tiden med 7–8 % helt alene. Ved 25 °C er fasittidene 27, 34, 45 og 68 s, omtrent 30 % kortere enn ved 20 °C.',
-    'Plottes 1/t mot x, ligger punktene på en rett linje gjennom origo. Siden x er proporsjonal med konsentrasjonen av hydrogenperoksid i blandingen, betyr det at farten er proporsjonal med [H₂O₂]: reaksjonen er av første orden i hydrogenperoksid. Fartsloven er v = (0,0115 + 0,175[H⁺])·[H₂O₂][I⁻], som også er første orden i jodid og har et eget, surhetsavhengig ledd.',
-    'Temperaturforsøket viser hvorfor reaksjonsfart aldri kan oppgis uten temperatur. Blandingen gikk fra 30 til 34 °C, i snitt tolv grader over A3, og tiden falt fra 72 til 30 s, mindre enn halvparten, uten at ett eneste molekyl er lagt til eller tatt bort. Det er andelen av sammenstøtene som har nok energi, som har økt. Tolv grader og litt mer enn en halvering passer med tommelfingerregelen om at farten dobles for hver tiende grad.',
+    'Fasiten i heftet er 39, 50, 66 og 100 s ved 20 °C for x = 50, 40, 30 og 20 mL. Vi måler 44, 55, 74 og 111 s, altså 10–13 % lengre. Så mye spriker publiserte fartskonstanter for denne reaksjonen seg imellom, og én grad i temperatur endrer tiden med 7–8 % helt alene. Ved 25 °C er fasittidene 27, 34, 45 og 68 s, omtrent 30 % kortere enn ved 20 °C.',
+    'Plottes 1/t mot x, ligger punktene på en rett linje gjennom origo. Siden x er proporsjonal med konsentrasjonen av hydrogenperoksid i blandingen, betyr det at farten er proporsjonal med [H₂O₂]: reaksjonen er av første orden i hydrogenperoksid. Fartsloven er v = (0,0115 + 0,175[H⁺])·[H₂O₂][I⁻] ved 25 °C, som også er første orden i jodid og har et eget, surhetsavhengig ledd.',
+    'Temperaturforsøket viser hvorfor reaksjonsfart aldri kan oppgis uten temperatur. Blandingen gikk fra 30 til 34 °C, i snitt tolv grader over A3, og tiden falt fra 74 til 30 s, mindre enn halvparten, uten at ett eneste molekyl er lagt til eller tatt bort. Det er andelen av sammenstøtene som har nok energi, som har økt. Tolv grader og litt mer enn en halvering passer med tommelfingerregelen om at farten dobles for hver tiende grad.',
   ],
   ligninger: [
     'H₂O₂(aq) + 2I⁻(aq) + 2H⁺(aq) → I₂(aq) + 2H₂O(l)',
@@ -1918,7 +1918,7 @@ const BRIGGS_RAUSCHER: Forsok = {
       observer: 'Løsningen er svakt rosa av mangansaltet og litt uklar av stivelsen.',
       ferdig: { t: 'volum', obj: 'c', op: '>', mL: 95 },
       forvent: [
-        { hva: 'Løsning C er 0,154 mol/L i malonsyre', c: { t: 'og', av: [{ t: 'kons', obj: 'c', ref: 'aq:malonsyre', op: '>', v: 0.13 }, { t: 'kons', obj: 'c', ref: 'aq:malonsyre', op: '<', v: 0.17 }] } },
+        { hva: 'Løsning C er 0,149 mol/L i malonsyre, og ved denne pH-en er det meste på syreform', c: { t: 'og', av: [{ t: 'kons', obj: 'c', ref: 'aq:malonsyre', op: '>', v: 0.12 }, { t: 'kons', obj: 'c', ref: 'aq:malonsyre', op: '<', v: 0.15 }] } },
         { hva: 'Løsning C inneholder 2,0 mmol mangan(II)', c: { t: 'og', av: [{ t: 'mol', obj: 'c', ref: 'aq:Mn+2', op: '>', v: 0.0018 }, { t: 'mol', obj: 'c', ref: 'aq:Mn+2', op: '<', v: 0.0022 }] } },
       ],
     },
@@ -1938,7 +1938,7 @@ const BRIGGS_RAUSCHER: Forsok = {
       ferdig: { t: 'volum', obj: 'stor', op: '>', mL: 290 },
       forvent: [
         { hva: 'Blandingen er 1,3 mol/L i hydrogenperoksid', c: { t: 'og', av: [{ t: 'kons', obj: 'stor', ref: 'aq:H2O2', op: '>', v: 1.1 }, { t: 'kons', obj: 'stor', ref: 'aq:H2O2', op: '<', v: 1.5 }] } },
-        { hva: 'Blandingen er 0,067 mol/L i jodat og 0,051 mol/L i malonsyre', c: { t: 'og', av: [{ t: 'kons', obj: 'stor', ref: 'aq:IO3-', op: '>', v: 0.055 }, { t: 'kons', obj: 'stor', ref: 'aq:malonsyre', op: '>', v: 0.04 }] } },
+        { hva: 'Blandingen er 0,066 mol/L i jodat og 0,051 mol/L i malonsyre', c: { t: 'og', av: [{ t: 'kons', obj: 'stor', ref: 'aq:IO3-', op: '>', v: 0.05 }, { t: 'kons', obj: 'stor', ref: 'aq:malonsyre', op: '>', v: 0.04 }] } },
         { hva: 'Jodatkjeden er i gang og lager fritt jod', c: { t: 'hendelse', id: 'BR-jodat', obj: 'stor' } },
         { hva: 'Blandingen blir ravgul', c: { t: 'hendelse', id: 'farge:oransje', obj: 'stor' } },
       ],
@@ -1997,7 +1997,7 @@ const BRIGGS_RAUSCHER: Forsok = {
     },
   ],
   resultat: [
-    'Etter blandingen er konsentrasjonene [H₂O₂] = 1,3 mol/L, [IO₃⁻] = 0,067 mol/L og [malonsyre] = 0,051 mol/L. Malonsyra er den begrensende: 15,4 mmol. Totalreaksjonen IO₃⁻ + 2H₂O₂ + C₃H₄O₄ + H⁺ → C₃H₃IO₄ + 2O₂ + 3H₂O gir 2 mol oksygen per mol malonsyre, altså 0,031 mol = 0,75 L gass, i tillegg til det hydrogenperoksidet som spaltes direkte.',
+    'Etter blandingen er konsentrasjonene [H₂O₂] = 1,3 mol/L, [IO₃⁻] = 0,066 mol/L og [malonsyre] = 0,051 mol/L. Malonsyra er den begrensende: 15,4 mmol. Totalreaksjonen IO₃⁻ + 2H₂O₂ + C₃H₄O₄ + H⁺ → C₃H₃IO₄ + 2O₂ + 3H₂O gir 2 mol oksygen per mol malonsyre, altså 0,031 mol = 0,75 L gass, i tillegg til det hydrogenperoksidet som spaltes direkte.',
     'Vi målte 8 s mellom de to første blåsvarte periodene, og periodene blir lengre utover i serien. Blandingen svingte i snaut åtte minutter før den ble stående mørk. Heftene oppgir 10–25 s per periode og 10–20 svingninger på 3–5 minutter; de første periodene våre er altså i korteste laget, og serien varer tilsvarende lenger.',
     'Fargene følger jodkjemien. Ravgult er I₂, blåsvart er stivelse med I₃⁻ og I₅⁻, og fargeløst er jodet bundet som jodmalonsyre. Når begge jodformene er til stede samtidig, dannes kompleksene, og derfor er den blåsvarte fasen alltid en overgang og aldri sluttpunktet – helt til malonsyra tar slutt.',
     'Svingningene skyldes at to konkurrerende reaksjonsveier bytter på å dominere, styrt av jodidkonsentrasjonen. Dette er den samme mekanismen som gjør at celler kan ha døgnrytmer og at hjertet slår taktfast: tilbakekobling i et system som hele tiden tilføres energi.',
