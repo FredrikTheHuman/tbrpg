@@ -24,7 +24,11 @@ const LYSGUL = (kolbe: ObjId): Cond => ({ t: 'farge', obj: kolbe, metningMax: 0.
 const AVBLA = (kolbe: ObjId): Cond => ({ t: 'farge', obj: kolbe, metningMax: 0.04, lyshetMin: 0.96 });
 /** mg oksygen per liter som mol/L. */
 const mgO2 = (mg: number) => mg / 32000;
-/** Mangansulfat først, så alkalisk jodid, og så korken på. */
+/**
+ * Mangansulfat først, så alkalisk jodid, og så korken på. Flaska er full til randen og står i en skål: reagensene slippes under vannflata, og like mye vann
+ * renner over. Slik gjøres det i metoden (MIT OpenCourseWare 12.097, Lab 1: «submerging the tip of a pipette … well into the sample», og svaret deles på
+ * V(flaske) − V(reagenser), her 147 − 2 mL). Syra slippes også under flata, og da er oksygenet alt festet i bunnfallet.
+ */
 const fest = (flaske: ObjId): Action[] => [
   ...['mangan', 'lut'].map((r): Action => ({ a: 'pipetter', fra: r, til: flaske, mL: 1 })),
   sett(flaske, 'kork', true),
@@ -42,15 +46,15 @@ const WINKLER: Forsok = {
     'Oksygen kan ikke titreres direkte. Den ungarske kjemikeren Lajos Winkler fant i 1888 en vei rundt problemet. Vi feller hvitt mangan(II)hydroksid i vannet. I basisk løsning oksideres det av oksygenet til brun brunstein, MnO₂. Da er oksygenet «festet» i et fast stoff og kan ikke slippe unna.',
     'Så gjør vi løsningen sur. Da oksiderer brunsteinen jodid til jod, og jod kan titreres med tiosulfat. Uten syre skjer det ikke, og uten brunstein blir det ikke noe jod. Mengden jod forteller altså hvor mye oksygen det var.',
     'Følg elektronene: Et O₂-molekyl tar opp fire elektroner når det blir til vann. Hvert tiosulfation gir fra seg ett. Derfor svarer 1 mol O₂ til 4 mol tiosulfat, uansett hvor mange reaksjoner det er på veien.',
-    'Lufta er den store fienden. En milliliter luft inneholder like mye oksygen som 31 mL mettet vann. Derfor fyller vi flaskene nesten til randen, og korken skal på med en gang.',
+    'Lufta er den store fienden. En milliliter luft inneholder like mye oksygen som 31 mL mettet vann. Derfor fyller vi flaskene helt til randen og slipper reagensene ned under vannflata, så det bare er vann som renner over. Det skal ikke være noen luftboble under korken.',
   ],
   utstyr: [
     { type: 'varmeplate', navn: 'Varmeplate' },
     { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL, én til koking og to til titrering', antall: 3 },
-    { type: 'gummipropp', navn: 'Propp til kolben, med klype på røret' },
     { type: 'glasskar', navn: 'Kar med isvann' },
     { type: 'temperatursensor', navn: 'Temperatursensor' },
     { type: 'reagensflaske', navn: 'Prøveflaske med kork, 100 mL (rommer 147 mL når den er full)', antall: 2 },
+    { type: 'petriskal', navn: 'Petriskål til å stå under prøveflaska', antall: 2 },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 4 },
     { type: 'pipette', navn: 'Målepipette med pipettefyller' },
     { type: 'malesylinder', navn: 'Målesylinder, 100 mL' },
@@ -60,7 +64,7 @@ const WINKLER: Forsok = {
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til tiosulfatløsningen' },
   ],
   kjemikalier: [
-    { hva: { sub: 'H2O', mL: 325 }, navn: 'Vann som har stått i lufta, 20 °C', mengde: '165 mL til koking og 160 mL som det er' },
+    { hva: { sub: 'H2O', mL: 350 }, navn: 'Vann som har stått i lufta, 20 °C', mengde: '180 mL til koking og 170 mL som det er' },
     { hva: { sub: 'MnSO4_H2O', M: 2, mL: 2 }, navn: 'Mangan(II)sulfatløsning, MnSO₄, 2,0 mol/L', mengde: '1,0 mL per flaske' },
     { hva: { sub: 'NaOH', M: 8, mL: 2 }, navn: 'Alkalisk jodidløsning: natriumhydroksid, NaOH, 8,0 mol/L', mengde: '1,0 mL per flaske' },
     { hva: { sub: 'KI', M: 3, mL: 2 }, navn: '… med kaliumjodid, KI, 3,0 mol/L, i samme løsning', mengde: 'i den samme milliliteren' },
@@ -71,27 +75,28 @@ const WINKLER: Forsok = {
   hms: {
     tekst: [
       'Bruk vernebriller og hansker. Alkalisk jodidløsning er natronlut på 8 mol/L. Den og svovelsyra på 5 mol/L er sterkt etsende. Skyll straks med mye vann ved søl.',
-      'Når syra møter luten, blir det varmt. Åpne flaska forsiktig etterpå, for det kan være litt trykk under korken.',
+      'Syra og den alkaliske løsningen må aldri blandes ufortynnet, for da blir det svært varmt og spruter. I flaska er de så fortynnet at det bare blir omtrent 1 °C varmere.',
       'Mangansulfat er helseskadelig og giftig for livet i vannet.',
-      'Kolben er skåldende varm når du setter i proppen. Bruk tykk klut. Mens den kjøles, blir det undertrykk i den, så bruk ei hel kolbe uten sprekker.',
+      'Kokende vann skålder. Bruk varmehansker når du heller, og sett flaska i skåla først. Sett aldri tett propp eller kork på et glass med kokende vann: Når dampen kjøles, blir det nesten vakuum i glasset, og en kolbe med flat bunn kan knuses.',
     ],
     vernebriller: true, hansker: true,
-    avfall: 'Manganholdig løsning samles som tungmetallavfall. Jodrester avfarges med tiosulfat først.',
+    avfall: 'Manganholdig løsning samles som tungmetallavfall, også det som har rent ned i skålene. Jodrester avfarges med tiosulfat først.',
   },
   oppsett: [
     ...byretteoppsett('Na₂S₂O₃ 0,0100 M'),
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.78, -0.12] },
     { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [-0.5, -0.19], etikett: 'Isvann', innhold: [{ sub: 'H2O', mL: 1800, T: 1 }, { sub: 'H2O', g: 500, form: 'biter', T: 0 }] },
-    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kokekolbe', storrelse: '250', at: [-0.7, 0.12], etikett: 'Kokes', innhold: [{ sub: 'H2O', mL: 165 }] },
-    { a: 'ta-fram', type: 'begerglass', id: 'luftet', storrelse: '250', at: [-0.54, 0.05], etikett: 'Luftet vann', innhold: [{ sub: 'H2O', mL: 160 }] },
-    { a: 'ta-fram', type: 'gummipropp', id: 'propp', at: [-0.56, 0.17], state: { apen: true } },
+    { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kokekolbe', storrelse: '250', at: [-0.7, 0.12], etikett: 'Kokes', innhold: [{ sub: 'H2O', mL: 180 }] },
+    { a: 'ta-fram', type: 'begerglass', id: 'luftet', storrelse: '250', at: [-0.54, 0.05], etikett: 'Luftet vann', innhold: [{ sub: 'H2O', mL: 170 }] },
     { a: 'ta-fram', type: 'temperatursensor', id: 'termometer', at: [-0.5, 0.27] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'tiosulfatflaske', storrelse: '250', at: [-0.31, -0.16], etikett: 'Na₂S₂O₃ 0,0100 M', innhold: [{ sub: 'Na2S2O3_5H2O', M: 0.01, mL: 220 }] },
     { a: 'ta-fram', type: 'begerglass', id: 'tiosulfat', storrelse: '100', at: [-0.27, 0.03], etikett: 'Na₂S₂O₃' },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe1', storrelse: '250', at: [0.17, 0.09], etikett: 'Luftet' },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe2', storrelse: '250', at: [0.28, 0.09], etikett: 'Kokt' },
-    { a: 'ta-fram', type: 'reagensflaske', id: 'prove1', storrelse: '100', at: [0.42, 0.03], etikett: 'Luftet', state: { kork: false } },
-    { a: 'ta-fram', type: 'reagensflaske', id: 'prove2', storrelse: '100', at: [0.51, 0.03], etikett: 'Kokt', state: { kork: false } },
+    ...([['prove1', 'skal1', 0.41, 'Luftet'], ['prove2', 'skal2', 0.52, 'Kokt']] as const).flatMap(([id, skal, x, etikett]): Action[] => [
+      { a: 'ta-fram', type: 'petriskal', id: skal, at: [x, 0.03] },
+      { a: 'ta-fram', type: 'reagensflaske', id, storrelse: '100', etikett, state: { kork: false } }, { a: 'plasser', id, i: skal, slot: 'bad' },
+    ]),
     { a: 'ta-fram', type: 'reagensflaske', id: 'mangan', storrelse: '100', at: [0.4, -0.15], etikett: 'MnSO₄ 2,0 M', innhold: [{ sub: 'MnSO4_H2O', M: 2, mL: 80 }] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'lut', storrelse: '100', at: [0.48, -0.15], etikett: 'Alkalisk jodid', innhold: [{ sub: 'NaOH', M: 16, mL: 40 }, { sub: 'KI', M: 6, mL: 40 }] },
     { a: 'ta-fram', type: 'reagensflaske', id: 'svovelsyre', storrelse: '100', at: [0.56, -0.15], etikett: 'H₂SO₄ 5,0 M', innhold: [{ sub: 'H2SO4', M: 5, mL: 80 }] },
@@ -101,7 +106,7 @@ const WINKLER: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Sett kolben med 165 mL vann på varmeplata, og varm opp til vannet koker. La det koke i to minutter.',
+      tekst: 'Sett kolben med 180 mL vann på varmeplata, og varm opp til vannet koker. La det koke i to minutter.',
       tips: 'Se nøye på bunnen av kolben mens vannet blir varmt. De første boblene er ikke vanndamp, men luft.',
       handlinger: [
         { a: 'kamera', mot: ['plate', 'kokekolbe'], vinkel: [6, 14] },
@@ -119,28 +124,29 @@ const WINKLER: Forsok = {
       ],
     },
     {
-      tekst: 'Slå av plata, løft kolben av, og sett straks i proppen med røret åpent. Lukk røret med klypa når det ikke lenger kommer damp. Avkjøl vannet til omtrent 20 °C i karet med isvann.',
-      tips: 'Rett etter kokingen er kolben full av vanndamp og nesten uten luft. Proppen holder lufta ute mens vannet kjøles, ellers ville det tatt opp oksygen igjen.',
+      tekst: 'Slå av plata. Fyll prøveflaska merket «Kokt» med det kokende vannet, til det renner litt over i skåla. La den stå åpen i fem minutter, og avkjøl den så til omtrent 20 °C i karet med isvann.',
+      tips: 'I den trange halsen møter vannet nesten ikke luft. I en åpen kolbe ville det tatt opp mye mer oksygen mens det ble kaldt.',
       handlinger: [
         sett('plate', 'varme', 0),
+        { a: 'kamera', mot: ['kokekolbe', 'prove2'], vinkel: [0, 16] },
+        { a: 'hell', fra: 'kokekolbe', til: 'prove2', mL: 150 },
         { a: 'løsne', id: 'kokekolbe', til: [-0.7, 0.12] },
-        { a: 'plasser', id: 'propp', i: 'kokekolbe' },
-        { a: 'vent', s: 8, fart: 1 },
-        sett('propp', 'apen', false),
-        { a: 'kamera', mot: ['plate', 'kar'], vinkel: [0, 16] },
-        { a: 'plasser', id: 'kokekolbe', i: 'kar', slot: 'bad' },
-        { a: 'kamera', mot: ['kar', 'kokekolbe'], avstand: 0.6, vinkel: [6, 16] },
-        { a: 'vent', til: { t: 'temp', obj: 'kokekolbe', op: '<', C: 22 }, maks: 2400 },
+        { a: 'kamera', mot: 'prove2', avstand: 0.4, vinkel: [6, 12] },
+        { a: 'vent', s: 300 },
+        { a: 'plasser', id: 'prove2', i: 'kar', slot: 'bad' },
+        { a: 'kamera', mot: ['kar', 'prove2'], avstand: 0.6, vinkel: [6, 16] },
+        { a: 'vent', til: { t: 'temp', obj: 'prove2', op: '<', C: 20.5 }, maks: 3600 },
+        { a: 'plasser', id: 'prove2', i: 'skal2', slot: 'bad' },
       ],
-      observer: 'Dampen i kolben blir til vanndråper. Det kan boble litt igjen i det varme vannet, fordi trykket under proppen faller.',
-      ferdig: og({ t: 'plassert', obj: 'kokekolbe', i: 'kar' }, { t: 'temp', obj: 'kokekolbe', op: '<', C: 25 }),
+      observer: 'Vannet synker omtrent en centimeter ned i halsen, for kaldt vann tar mindre plass enn varmt.',
+      ferdig: og(mer('prove2', 130), { t: 'temp', obj: 'prove2', op: '<', C: 25 }),
       forvent: [
-        { hva: 'Vannet er avkjølt til omtrent 20 °C', c: temp('kokekolbe', 15, 22.5) },
-        { hva: 'Det er fortsatt nesten uten oksygen', c: { t: 'kons', obj: 'kokekolbe', ref: 'aq:O2', op: '<', v: mgO2(1) } },
+        { hva: 'Vannet er avkjølt til omtrent 20 °C', c: temp('prove2', 15, 22.5) },
+        { hva: 'Det er fortsatt nesten uten oksygen', c: { t: 'kons', obj: 'prove2', ref: 'aq:O2', op: '<', v: mgO2(1) } },
       ],
     },
     {
-      tekst: 'Fyll byretta mens vannet kjøles: Skyll den med 8 mL tiosulfatløsning, 0,0100 mol/L. Fyll den så, og tapp ned til like under nullstreken. Les av.',
+      tekst: 'Fyll byretta: Skyll den med 8 mL tiosulfatløsning, 0,0100 mol/L. Fyll den så, og tapp ned til like under nullstreken. Les av.',
       handlinger: [
         { a: 'kamera', mot: ['tiosulfatflaske', 'tiosulfat', 'avfall'], vinkel: [-6, 16] },
         { a: 'hell', fra: 'tiosulfatflaske', til: 'tiosulfat', mL: 62 },
@@ -152,8 +158,8 @@ const WINKLER: Forsok = {
       forvent: [FYLT_KRAV],
     },
     {
-      tekst: 'Mål temperaturen i det luftede vannet. Fyll så prøveflaskene nesten til randen, med 140 mL i hver: den ene med luftet vann, den andre med kokt.',
-      tips: 'Hell langsomt langs glassveggen. Plasker det, tar det kokte vannet opp luft.',
+      tekst: 'Mål temperaturen i det luftede vannet. Fyll den andre prøveflaska med det, til det renner litt over i skåla. Fyll også opp flaska med kokt vann, med resten fra kolben.',
+      tips: 'Hell langsomt langs glassveggen, så det ikke plasker. Begge flaskene skal være fulle helt til randen.',
       handlinger: [
         { a: 'kamera', mot: ['luftet', 'termometer'], vinkel: [-4, 16] },
         { a: 'plasser', id: 'termometer', i: 'luftet' },
@@ -161,29 +167,28 @@ const WINKLER: Forsok = {
         les('termometer', 'Temperatur, luftet vann'),
         { a: 'løsne', id: 'termometer', til: [-0.5, 0.27] },
         { a: 'kamera', mot: ['luftet', 'prove1', 'prove2'], vinkel: [0, 14] },
-        { a: 'hell', fra: 'luftet', til: 'prove1', mL: 140 },
-        { a: 'løsne', id: 'propp', til: [-0.56, 0.17] },
-        { a: 'løsne', id: 'kokekolbe', til: [-0.7, 0.12] },
-        { a: 'hell', fra: 'kokekolbe', til: 'prove2', mL: 140 },
+        { a: 'hell', fra: 'luftet', til: 'prove1', mL: 150 },
+        { a: 'hell', fra: 'kokekolbe', til: 'prove2', mL: 9 },
       ],
       observer: 'Det er umulig å se forskjell på de to flaskene.',
-      ferdig: og(mer('prove1', 130), mer('prove2', 130)),
+      ferdig: og(mer('prove1', 146), mer('prove2', 146)),
       forvent: [
         { hva: 'Det luftede vannet er mettet: 9,1 mg/L ved 20 °C', c: kons('prove1', 'aq:O2', mgO2(8.7), mgO2(9.5)) },
         { hva: 'Det kokte vannet har tatt opp litt luft, men har under 2 mg/L', c: { t: 'kons', obj: 'prove2', ref: 'aq:O2', op: '<', v: mgO2(2) } },
+        { hva: 'Flaskene er fulle', c: og(mer('prove1', 146.5), mer('prove2', 146.5)) },
       ],
     },
     {
-      tekst: 'Tilsett 1,0 mL mangansulfatløsning og 1,0 mL alkalisk jodidløsning i det luftede vannet. Hold pipettespissen under vannflata. Sett i korken med en gang.',
-      tips: 'Reagensene er tyngre enn vann og synker, så de presser bare rent vann ut av flaska. Skyll pipetta mellom hver løsning.',
+      tekst: 'Tilsett 1,0 mL mangansulfatløsning og 1,0 mL alkalisk jodidløsning i det luftede vannet. Hold pipettespissen et stykke under vannflata. Sett i korken med en gang, uten luftbobler under.',
+      tips: 'Reagensene er tyngre enn vann og synker. Derfor er det bare vannet øverst som renner over i skåla. Skyll pipetta mellom hver løsning.',
       handlinger: [
         { a: 'kamera', mot: ['mangan', 'lut', 'prove1', 'prove2'], vinkel: [0, 16] },
         ...fest('prove1'),
         { a: 'kamera', mot: 'prove1', avstand: 0.36, vinkel: [6, 10] },
         { a: 'vent', s: 6, fart: 1 },
       ],
-      observer: 'Når luten kommer i, felles et hvitt stoff som straks blir gulbrunt.',
-      ferdig: og(tilstand('prove1', 'kork', true), mer('prove1', 141.5)),
+      observer: 'To milliliter vann renner over. Når luten kommer i, felles et hvitt stoff som straks blir gulbrunt.',
+      ferdig: og(tilstand('prove1', 'kork', true), mer('prove1', 146), { t: 'pH', obj: 'prove1', op: '>', v: 12 }),
       forvent: [
         { hva: 'Løsningen er sterkt basisk', c: { t: 'pH', obj: 'prove1', op: '>', v: 12 } },
         { hva: 'Bunnfallet er brunt', c: farge('prove1', [15, 50], 0.35) },
@@ -199,7 +204,7 @@ const WINKLER: Forsok = {
         { a: 'vent', s: 5, fart: 1 },
       ],
       observer: 'I det kokte vannet er bunnfallet nesten hvitt, bare med et svakt gulbrunt skjær. Forskjellen er oksygenet.',
-      ferdig: og(tilstand('prove2', 'kork', true), mer('prove2', 141.5)),
+      ferdig: og(tilstand('prove2', 'kork', true), mer('prove2', 146), { t: 'pH', obj: 'prove2', op: '>', v: 12 }),
       forvent: [
         { hva: 'Bunnfallet i det kokte vannet er mye lysere', c: { t: 'farge', obj: 'prove2', metningMax: 0.3, lyshetMin: 0.6 } },
         { hva: 'Det er dannet under en tredel så mye brunstein som i det luftede vannet', c: { t: 'mol', obj: 'prove2', ref: 's:MnO2', op: '<', v: 2.6e-5 } },
@@ -222,7 +227,7 @@ const WINKLER: Forsok = {
     },
     {
       tekst: 'Tilsett 3,0 mL svovelsyre, 5,0 mol/L, i hver flaske. Sett i korken, og vend flaskene. La dem stå i et par minutter til, til alt bunnfallet er løst.',
-      tips: 'Slipp syra ned langs innsiden av halsen. Nå er oksygenet byttet ut med jod, og det gjør ikke noe om det kommer litt luft til.',
+      tips: 'Vent til bunnfallet har sunket, og slipp syra ned et stykke under vannflata. Da er det bare klart vann som renner over. Oksygenet sitter i bunnfallet, så ingenting går tapt.',
       handlinger: [
         { a: 'kamera', mot: ['svovelsyre', 'prove1', 'prove2'], vinkel: [0, 16] },
         ...['prove1', 'prove2'].flatMap((p): Action[] => [
@@ -312,7 +317,7 @@ const WINKLER: Forsok = {
     'I₂(aq) + 2S₂O₃²⁻(aq) → 2I⁻(aq) + S₄O₆²⁻(aq)',
   ],
   sporsmal: [
-    { q: 'Hvorfor må flaska være så full som mulig?', a: '1 mL luft inneholder omtrent 0,28 mg oksygen, like mye som 31 mL mettet vann. Selv en liten luftlomme under korken gir derfor for høyt svar.' },
+    { q: 'Hvorfor må flaska være helt full?', a: '1 mL luft inneholder omtrent 0,28 mg oksygen, like mye som 31 mL mettet vann. Når du vender flaska, løser noe av det seg i vannet. Selv en liten luftlomme under korken gir derfor for høyt svar.' },
     { q: 'Hvorfor svarer 1 mol O₂ til 4 mol tiosulfat?', a: 'O₂ tar opp fire elektroner. Elektronene kommer til slutt fra tiosulfat, og hvert ion gir fra seg ett.' },
     { q: 'Hvorfor må det være basisk når oksygenet skal festes, men surt når jodet skal lages?', a: 'Mangan(II) oksideres bare raskt av oksygen når det er felt som hydroksid. Brunstein trenger H⁺ for å oksidere jodid, og det ser du i likningen.' },
     { q: 'Hvorfor lever ørret dårligere i varmt vann?', a: 'Vannet løser mindre oksygen når temperaturen stiger. Samtidig går stoffskiftet til fisken fortere, så den trenger mer.' },
@@ -377,7 +382,8 @@ const PEROKSID: Forsok = {
     tekst: [
       'Bruk vernebriller og hansker. Svovelsyre på 2 mol/L er etsende. Skyll straks med mye vann ved søl.',
       'Kaliumpermanganat er oksiderende, gir brune flekker på hud og klær og er svært giftig for livet i vannet.',
-      'Hydrogenperoksid på 3 % er lite farlig på huden, men svir i øynene. Løsninger over 8 % er etsende.',
+      // CLP vedlegg VI: H319 fra 5 %, H318 fra 8 %, H314 fra 50 %
+      'Hydrogenperoksid på 3 % er lite farlig på huden, men svir i øynene. Løsninger på 8 % eller mer kan gi alvorlig øyeskade.',
     ],
     vernebriller: true, hansker: true,
     avfall: 'Avfarg permanganatrester med litt av den fortynnede hydrogenperoksidløsningen. Manganholdig løsning samles som tungmetallavfall. Resten av hydrogenperoksidet kan helles i vasken med mye vann.',
@@ -768,7 +774,7 @@ const NERNST: Forsok = {
   resultat: [
     'Spenningene var 0, 29,1, 58,0 og 85,7 mV for A, B, C og D. Log c er −1, −2, −3 og −4. Punktene ligger på en rett linje med stigningstall −28,6 mV per tierpotens. Teorien gir −29,1 mV ved 20 °C.',
     'Stigningstallet er 58,2 mV/z ved 20 °C. Det gir z = 58,2/28,6 = 2,03, altså to elektroner per kobberion.',
-    'Den ukjente løsningen ga 49,3 mV. log(c_A/c) = 49,3/29,1 = 1,69, og c = 0,100/10^1,69 = 2,0 · 10⁻³ mol/L.',
+    'Linja er E = −28,6 mV · log c − 28,3 mV. Den ukjente løsningen ga 49,3 mV. Da er log c = −(49,3 + 28,3)/28,6 = −2,71, og c = 1,9 · 10⁻³ mol/L. Bruker du 29,1 mV fra teorien i stedet, får du 2,0 · 10⁻³ mol/L. Forskjellen er 3 %.',
     'Når cella leverer strøm, løses kobber i den tynne løsningen og felles ut i den sterke. For B-cella er ΔG = −zFE = −2 · 96 485 C/mol · 0,0291 V = −5,6 kJ/mol. Standardspenningen er null, så likevektskonstanten er 1: Reaksjonen stopper når konsentrasjonene er like.',
   ],
   ligninger: [
@@ -828,7 +834,8 @@ const BRENSELCELLE: Forsok = {
   kjemikalier: [{ hva: { sub: 'H2SO4', M: 1, mL: 450 }, navn: 'Svovelsyre, H₂SO₄, 1,0 mol/L', mengde: '450 mL. Kan brukes om igjen' }],
   hms: {
     tekst: [
-      'Bruk vernebriller og hansker. Svovelsyre på 1 mol/L er etsende.',
+      // 1 mol/L er 9 %. CLP vedlegg VI: etsende fra 15 %, irriterende fra 5 %
+      'Bruk vernebriller og hansker. Svovelsyre på 1 mol/L irriterer huden og øynene kraftig.',
       'Hydrogen og oksygen i blanding er knallgass. Hold rørene fra hverandre, slipp ikke gassene sammen, og hold flammer og gnister unna.',
       'Slå av strømforsyningen før du kobler om ledninger.',
     ],
@@ -1042,7 +1049,7 @@ const BLYAKKUMULATOR: Forsok = {
       'Bly er giftig og reproduksjonsskadelig og hoper seg opp i kroppen. I skolen er dette bare en lærerdemonstrasjon. Elever gjør forsøket i simulatoren.',
       'Læreren bruker hansker og vernebriller, tar bare i platene med hansker, og vasker hendene etterpå.',
       'Når cella gasser, dannes det knallgass og en fin tåke av syre. Lad i avtrekk, og hold flammer og gnister unna.',
-      'Svovelsyre på 1 mol/L er etsende.',
+      'Svovelsyre på 1 mol/L irriterer huden og øynene kraftig.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
     avfall: 'Plater, syre og skyllevann samles som blyavfall. Ingenting av dette skal i vasken.',
@@ -1403,13 +1410,13 @@ const INDIKATOR: Forsok = {
   bakgrunn: [
     'En indikator er en svak syre der syreformen HIn og baseformen In⁻ har ulik farge. For bromtymolblått er syreformen gul og baseformen blå. Er det like mye av begge, ser løsningen grønn ut.',
     'Likevekten HIn ⇌ H⁺ + In⁻ følger bufferlikningen, akkurat som en buffer: pH = pKa + log([In⁻]/[HIn]). Kan vi måle pH og forholdet mellom de to formene, kan vi regne ut pKa.',
-    'pH-en bestemmer vi med en fosfatbuffer. Den er 1700 ganger så konsentrert som indikatoren, så indikatoren må rette seg etter bufferen og ikke omvendt.',
+    'pH-en bestemmer vi med en fosfatbuffer. Den er omtrent 1600 ganger så konsentrert som indikatoren, så indikatoren må rette seg etter bufferen og ikke omvendt.',
     'Forholdet måler vi med lys. Ved 617 nm tar den blå formen opp mye lys, og den gule nesten ingenting. I saltsyre er alt HIn, og absorbansen er A_syre. I natronlut er alt In⁻, og absorbansen er A_base. En blanding ligger mellom, og forholdet er [In⁻]/[HIn] = (A − A_syre)/(A_base − A). Alle prøvene må ha nøyaktig like mye indikator.',
   ],
   utstyr: [
     { type: 'begerglass', navn: 'Begerglass, 100 mL, til prøvene', antall: 11 },
     { type: 'begerglass', navn: 'Begerglass, 50 mL, med kalibreringsbuffer' },
-    { type: 'pipette', navn: 'Målepipette, 25 mL, med pipettefyller, én til hver bufferløsning', antall: 2 },
+    { type: 'pipette', navn: 'Målepipetter med pipettefyller: to på 25 mL og én på 1 mL til indikatoren', antall: 3 },
     { type: 'glasstav', navn: 'Glasstav' },
     { type: 'phmeter', navn: 'pH-meter' },
     { type: 'phelektrode', navn: 'pH-elektrode' },
@@ -1444,6 +1451,7 @@ const INDIKATOR: Forsok = {
     ...REKKA.map((id, i): Action => ({ a: 'ta-fram', type: 'begerglass', id, storrelse: '100', at: REKKEPLASS(i), etikett: id === 'sur' ? 'HCl' : id === 'basisk' ? 'NaOH' : id.slice(1) })),
     { a: 'ta-fram', type: 'pipette', id: 'pipette1', storrelse: '25', at: [-0.35, 0.22] },
     { a: 'ta-fram', type: 'pipette', id: 'pipette2', storrelse: '25', at: [-0.35, 0.28] },
+    { a: 'ta-fram', type: 'pipette', id: 'pipette3', storrelse: '1', at: [0.1, 0.28] },
     { a: 'ta-fram', type: 'glasstav', id: 'glasstav', at: [-0.35, 0.15] },
     { a: 'ta-fram', type: 'phmeter', id: 'phmeter', at: [0.1, -0.13] },
     { a: 'ta-fram', type: 'begerglass', id: 'buffer7', storrelse: '50', at: [0.19, 0.03], etikett: 'pH 7,00', innhold: [{ sub: 'buffer-7', mL: 30 }] },
@@ -1485,8 +1493,8 @@ const INDIKATOR: Forsok = {
       ],
     },
     {
-      tekst: 'Hell 25 mL saltsyre, 0,010 mol/L, i glasset lengst til venstre, og 25 mL natriumhydroksid, 0,010 mol/L, i det lengst til høyre. Tilsett 0,50 mL bromtymolblått i alle de elleve glassene, og rør.',
-      tips: 'Ta indikatoren med samme pipette hver gang. Har ett glass litt mer enn de andre, blir forholdet du regner ut feil.',
+      tekst: 'Pipettér 25,0 mL saltsyre, 0,010 mol/L, i glasset lengst til venstre, og 25,0 mL natriumhydroksid, 0,010 mol/L, i det lengst til høyre. Tilsett 0,50 mL bromtymolblått i alle de elleve glassene med pipetta på 1 mL, og rør.',
+      tips: 'Skyll pipetta mellom syra og luten. Ta indikatoren med pipetta på 1 mL: Bommer du med 0,1 mL, er det en feil på 20 %, og da blir forholdet du regner ut feil.',
       handlinger: [
         { a: 'kamera', mot: ['hclflaske', 'sur', 'basisk'], vinkel: [0, 18] },
         { a: 'pipetter', fra: 'hclflaske', til: 'sur', mL: 25 },
@@ -1495,7 +1503,7 @@ const INDIKATOR: Forsok = {
         ...REKKA.flatMap((id): Action[] => [{ a: 'pipetter', fra: 'btb', til: id, mL: 0.5 }, { a: 'rør', id, s: 2 }]),
         { a: 'vent', s: 5, fart: 1 },
       ],
-      observer: 'En fargerekke vokser fram: gult i saltsyra og de første bufferne, så gulgrønt, grønt og blågrønt, og til slutt blått.',
+      observer: 'En fargerekke vokser fram: gult i saltsyra og glass 1, gulgrønt i glass 2, grønt i glass 3–6 og blått i glass 7–9 og i luten.',
       ferdig: og(...REKKA.map((id) => mer(id, 25.3))),
       forvent: [
         { hva: 'Saltsyreglasset er gult', c: farge('sur', [40, 68], 0.4) },
@@ -1592,7 +1600,7 @@ const INDIKATOR: Forsok = {
     'Langt fra pKa er det nesten bare én av formene. Da blir forholdet et lite tall delt på et stort, og små målefeil gir store utslag.',
     'pH-meteret er dårlig kalibrert. Feilen går rett inn i pKa.',
     'Ulik mengde indikator i glassene gir punkter som ikke ligger på linja.',
-    'pKa avhenger litt av hvor mye salt det er i løsningen. Glass 9 inneholder mer enn dobbelt så mange ioner som glass 1.',
+    'pKa avhenger litt av hvor mye salt det er i løsningen. Ionestyrken i glass 9 er mer enn dobbelt så høy som i glass 1, for HPO₄²⁻ har dobbelt ladning og teller fire ganger så mye som H₂PO₄⁻.',
   ],
   relatert: ['buffer', 'rodkal-indikator', 'titrerkurve-svak-syre', 'kc-jerntiocyanat'],
 };
@@ -1642,13 +1650,15 @@ const OMKRYSTALLISERING: Forsok = {
   ],
   hms: {
     tekst: [
+      // Salisylsyre: H302, H318 og H361d (INRS, fiche toxicologique 331)
       'Bruk vernebriller. Benzosyre kan gi alvorlig øyeskade og irriterer huden. Ikke pust inn støvet.',
+      'Salisylsyre er farlig å svelge, kan gi alvorlig øyeskade og er mistenkt for å kunne skade et foster. Gravide skal ikke arbeide med den. Bruk hansker, og unngå støv når du knuser blandingen.',
       'Løsningen er nesten kokende. Bruk varmehanske eller en klut når du heller, og pass deg for dampen.',
       'Sølvnitrat gir svarte flekker på hud og klær.',
       'Smeltepunktapparatet er over 100 °C inni. La det kjøle seg ned før du tar ut rørene.',
     ],
     vernebriller: true, hansker: true,
-    avfall: 'Vannløsningen kan helles i vasken. Innholdet i reagensrørene skal i sølvavfallet. Kapillarrørene kastes som glassavfall.',
+    avfall: 'Vannløsningen kan helles i vasken. Benzosyra og blandingen med salisylsyre samles som organisk avfall. Innholdet i reagensrørene skal i sølvavfallet. Kapillarrørene kastes som glassavfall.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.78, -0.05] },
@@ -1703,7 +1713,7 @@ const OMKRYSTALLISERING: Forsok = {
         { a: 'filtrer', fra: 'kolbe', trakt: 'trakt' }, sett('plate', 'varme', 0),
         { a: 'vent', til: { t: 'volum', obj: 'trakt', op: '<', mL: 1.5 }, maks: 600, fart: 5 },
       ],
-      observer: 'Sanda blir igjen i papiret, sammen med litt benzosyre som rakk å krystallisere. Filtratet er klart.',
+      observer: 'Sanda blir igjen i papiret, sammen med litt benzosyre som rakk å krystallisere. Filtratet er uten sand. De første krystallene kommer alt mens det renner ned.',
       ferdig: { t: 'volum', obj: 'filtrat', op: '>', mL: 65 },
       forvent: [
         { hva: 'All sanda er i filteret', c: og({ t: 'fast', obj: 'trakt', sub: 'SiO2', minG: 0.29 }, { t: 'mol', obj: 'filtrat', ref: 's:SiO2', op: '<', v: 1e-5 }) },
@@ -1718,7 +1728,7 @@ const OMKRYSTALLISERING: Forsok = {
         { a: 'vent', til: { t: 'mol', obj: 'filtrat', ref: 's:benzosyre', op: '>', v: 0.0005 }, fart: 30, maks: 3000 }, { a: 'vent', s: 30, fart: 6 },
         { a: 'vent', til: { t: 'temp', obj: 'filtrat', op: '<', C: 34 }, maks: 6000 }, les('sensor', 'Temperatur etter kjøling på benken'),
       ],
-      observer: 'Først skjer det ingenting. Så glitrer det i væska, og tynne, blanke flak fyller etter hvert hele kolben.',
+      observer: 'Det glitrer i væska. De tynne, blanke flakene blir flere og flere mens løsningen kjøles, og til slutt fyller de hele kolben.',
       ferdig: og({ t: 'temp', obj: 'filtrat', op: '<', C: 40 }, { t: 'fast', obj: 'filtrat', sub: 'benzosyre', minG: 1.2 }),
       forvent: [{ hva: 'Over 1,3 g har krystallisert', c: { t: 'fast', obj: 'filtrat', sub: 'benzosyre', minG: 1.3 } }],
     },
@@ -1818,7 +1828,7 @@ const OMKRYSTALLISERING: Forsok = {
   sporsmal: [
     { q: 'Hvorfor skal løsningen kjøle seg langsomt?', a: 'Da vokser det store krystaller som stenger urenhetene ute. Kjøler du fort, får du mange små krystaller med urent vann mellom seg.' },
     { q: 'Hvorfor senker ikke sand og salt smeltepunktet, når salisylsyre gjør det?', a: 'Bare stoffer som løser seg i smelta, senker smeltepunktet. Sand og salt løser seg ikke i smeltet benzosyre.' },
-    { q: 'Hva skjer med utbyttet hvis du bruker 200 mL vann?', a: 'Ved 20 °C blir 2,00 · 0,29 g = 0,58 g igjen i løsningen. Da blir utbyttet høyst 71 %.' },
+    { q: 'Hva skjer med utbyttet hvis du bruker 200 mL vann?', a: 'I isbadet holder 80 mL vann 0,14 g løst. 200 mL holder 0,14 g · 200/80 = 0,35 g, og da blir utbyttet høyst 82 %. Sløyfer du isbadet og filtrerer ved 20 °C, blir 2,00 · 0,29 g = 0,58 g igjen i løsningen, og utbyttet blir høyst 71 %.' },
     { q: 'Du har et ukjent stoff som smelter ved 122 °C. Hvordan kan en blandingsprøve vise om det er benzosyre?', a: 'Bland det med ren benzosyre. Smelter blandingen fortsatt ved 122 °C, er det samme stoff. Er det et annet stoff, smelter blandingen lavere.' },
     { q: 'Hvorfor vasker du med iskaldt vann og ikke med varmt?', a: 'Vannet skal ta med seg saltet på overflaten av krystallene, men ikke krystallene selv. I iskaldt vann løser det seg svært lite benzosyre.' },
   ],
@@ -1833,8 +1843,8 @@ const OMKRYSTALLISERING: Forsok = {
 
 // ================================================================ E27
 
-/** Sett av 2 µL på startlinja. x er plassen, fra 0 (venstre) til 1 (høyre). */
-const settAv = (fra: ObjId, x: number): Action => ({ a: 'pipetter', fra, til: 'tlc', mL: 0.002, x });
+/** Sett av en tredel av 2 µL på startlinja. x er plassen, fra 0 (venstre) til 1 (høyre). */
+const settAv = (fra: ObjId, x: number): Action => ({ a: 'pipetter', fra, til: 'tlc', mL: 0.002 / 3, x });
 const TLC: Forsok = {
   id: 'tynnsjiktkromatografi',
   tittel: 'Hva er det i tabletten? Tynnsjiktkromatografi',
@@ -1846,6 +1856,7 @@ const TLC: Forsok = {
     'I tynnsjiktkromatografi (TLC) konkurrerer to faser om stoffene. Den stasjonære fasen er et tynt lag silikagel på plata, og den er svært polar. Den mobile fasen er etyletanoat, som er mindre polar og siger oppover i laget.',
     'Stoffer som danner sterke hydrogenbindinger til silikagelen, vandrer kort. Stoffer som binder svakt, følger med løpemiddelet lenger opp.',
     'Rf-verdien er avstanden stoffet har vandret, delt på avstanden væskefronten har vandret. Begge måles fra startlinja. Rf avhenger av både plata og løpemiddelet. Derfor må de kjente stoffene stå på samme plate som prøven.',
+    'Koffein kan ikke gi hydrogen til en hydrogenbinding, men det er svært polart. To C=O-grupper og et fritt nitrogenatom i ringen tar imot hydrogenbindinger fra OH-gruppene på silikagelen. Derfor vandrer det kortest.',
     'Stoffene er fargeløse. Plata inneholder et stoff som lyser grønt i UV-lys med bølgelengde 254 nm. Aromatiske stoffer tar opp dette lyset, og der de ligger, blir plata mørk.',
   ],
   utstyr: [
@@ -1860,6 +1871,7 @@ const TLC: Forsok = {
     { type: 'reagensror', navn: 'Reagensrør med referansene', antall: 3 },
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
     { type: 'glasstav', navn: 'Glasstav' },
+    { type: 'kapillarror', navn: 'Kapillarrør til å sette av med, ett til hver løsning. Du trenger også blyant og linjal', antall: 4 },
   ],
   kjemikalier: [
     { hva: { sub: 'paracetamol', g: 0.125, form: 'pulver' }, navn: 'En kvart tablett med paracetamol …', mengde: '125 mg, og 50 mg til referansen' },
@@ -1890,6 +1902,7 @@ const TLC: Forsok = {
       { a: 'ta-fram', type: 'reagensror', id, etikett, innhold: [{ sub: 'etanol', pst: 96, mL: 5 }, { sub, g: 0.05, form: 'pulver' }] }, { a: 'plasser', id, i: 'rorstativ', slot },
     ]),
     { a: 'ta-fram', type: 'tlcplate', id: 'tlc', at: [-0.08, 0.1] },
+    ...[0, 1, 2, 3].map((i): Action => ({ a: 'ta-fram', type: 'kapillarror', id: `kap${i + 1}`, at: [-0.08, 0.2 + 0.02 * i] })),
     { a: 'ta-fram', type: 'tlckammer', id: 'kammer', at: [0.1, 0.02] },
     { a: 'ta-fram', type: 'uvlampe', id: 'lampe', at: [0.28, 0.02], state: { nm: '254' } },
     { a: 'kamera', mot: ['morter', 'rorstativ', 'kammer', 'lampe'], vinkel: [0, 22] },
@@ -1918,11 +1931,12 @@ const TLC: Forsok = {
       forvent: [{ hva: 'Prøven er klar og uten stivelse', c: og(fargelos('prove'), { t: 'mol', obj: 'prove', ref: 's:stivelse', op: '<', v: 1e-6 }) }],
     },
     {
-      tekst: 'Tegn en startlinje med blyant 1,5 cm fra kanten av plata, og sett fire merker på den. Sett av 2 µL med et kapillarrør på hvert merke: acetylsalisylsyre, paracetamol, koffein og prøven. La flekkene tørke.',
-      tips: 'Små flekker gir best resultat, høyst 2 mm brede. Ikke rør overflaten av plata med fingrene.',
+      tekst: 'Tegn en startlinje med blyant og linjal 1,5 cm fra kanten av plata, og sett fire merker på den. Sett av til sammen 2 µL med et kapillarrør på hvert merke: acetylsalisylsyre, paracetamol, koffein og prøven. Bruk et nytt rør til hver løsning.',
+      tips: 'Sett av litt om gangen, tre–fire ganger på samme sted, og la flekken tørke mellom hver gang. Da blir den høyst 2 mm bred. Ikke rør overflaten av plata med fingrene.',
       handlinger: [
         { a: 'kamera', mot: ['rorstativ', 'tlc', 'prove'], avstand: 0.5, vinkel: [0, 34] },
-        settAv('ror1', 0.15), settAv('ror2', 0.38), settAv('ror3', 0.62), settAv('prove', 0.85),
+        // Mens de andre settes av, rekker flekken å tørke.
+        ...[1, 2, 3].flatMap(() => [settAv('ror1', 0.15), settAv('ror2', 0.38), settAv('ror3', 0.62), settAv('prove', 0.85)]),
         { a: 'kamera', mot: 'tlc', avstand: 0.3, vinkel: [0, 55] }, { a: 'vent', s: 60, fart: 10 },
       ],
       observer: 'Hver dråpe gir en liten, våt flekk. Når etanolen er borte, ser du ingenting på plata.',
@@ -1963,7 +1977,7 @@ const TLC: Forsok = {
     {
       tekst: 'Slå av lampa. Mål avstanden fra startlinja til midten av hver flekk, og regn ut Rf.',
       handlinger: [sett('lampe', 'pa', false), { a: 'vent', s: 2, fart: 1 }],
-      observer: 'Acetylsalisylsyre har gått omtrent 2,4 cm, paracetamol 1,3 cm og koffein 0,4 cm.',
+      observer: 'Acetylsalisylsyre har gått omtrent 2,4 cm, paracetamol 1,3 cm og koffein 0,45 cm.',
       ferdig: tilstand('lampe', 'pa', false),
     },
   ],
@@ -1977,6 +1991,7 @@ const TLC: Forsok = {
   sporsmal: [
     { q: 'Hvorfor tegner vi startlinja med blyant og ikke med penn?', a: 'Grafitt løser seg ikke. Blekk er en blanding av fargestoffer som ville fulgt med løpemiddelet oppover og ødelagt resultatet.' },
     { q: 'Hvorfor vandrer paracetamol kortere enn acetylsalisylsyre her?', a: 'Paracetamol har både en OH-gruppe og en NH-gruppe som gir hydrogen til hydrogenbindinger med silikagelen. Det binder seg sterkere til plata.' },
+    { q: 'Koffein har verken OH- eller NH-gruppe. Hvorfor vandrer det likevel kortest?', a: 'OH-gruppene på silikagelen gir hydrogen, og koffein tar imot: med to C=O-grupper og et nitrogenatom med ledig elektronpar. Molekylet er dessuten svært polart, så det slipper plata bare en liten del av tida.' },
     { q: 'Hvordan kan du få alle flekkene til å vandre lenger?', a: 'Bruk et mer polart løpemiddel, for eksempel etyletanoat med litt metanol. Da konkurrerer løpemiddelet bedre om plassene på silikagelen.' },
     { q: 'Hvorfor må flekkene settes over væskenivået?', a: 'Står de under, løser stoffene seg rett ut i løpemiddelet, og det blir ikke noe igjen på plata.' },
     { q: 'Er dette et bevis på at det er paracetamol i tabletten?', a: 'Nei, men det er et sterkt tegn. To ulike stoffer kan ha samme Rf i ett løpemiddel. Du kan teste i et løpemiddel til, eller sammenlikne IR-spektrene.' },
@@ -2025,14 +2040,16 @@ const ANODISERING: Forsok = {
   kjemikalier: [
     { hva: { sub: 'NaOH', M: 1, mL: 180 }, navn: 'Natriumhydroksid, NaOH, 1,0 mol/L', mengde: '180 mL til rensing' },
     { hva: { sub: 'H2SO4', M: 2, mL: 200 }, navn: 'Svovelsyre, H₂SO₄, 2,0 mol/L', mengde: '200 mL' },
-    { hva: { sub: 'alizaringult', mL: 180 }, navn: 'Fargebad: alizaringult, 1 g/L', mengde: '180 mL på 65 °C' },
-    { hva: { sub: 'H2O', mL: 380 }, navn: 'Destillert vann', mengde: '180 mL til skylling og 200 mL til koking' },
+    { hva: { sub: 'alizaringult_pulver', g: 0.18 }, navn: 'Alizaringult til fargebadet, 1 g/L i vann', mengde: '0,18 g i 180 mL vann på 65 °C' },
+    { hva: { sub: 'H2O', mL: 560 }, navn: 'Destillert vann', mengde: '180 mL til skylling, 180 mL til fargebadet og 200 mL til koking' },
   ],
   hms: {
     tekst: [
       'Bruk vernebriller og hansker. Lut på 1 mol/L og svovelsyre på 2 mol/L er etsende. Skyll straks med mye vann ved søl.',
       'Arbeid i avtrekk. Ved karbonstaven dannes det hydrogen, som er brannfarlig, og boblene river med seg en fin tåke av syre. Dekk glasset med et papir.',
       'Slå av strømforsyningen før du rører klemmene eller strimmelen.',
+      // Indikatorløsningen har 150 g etanol per liter. 15 % etanol har flammepunkt rundt 40 °C, så den kan ikke stå på ei varm plate.
+      'Fargebadet skal være fargepulver løst i vann. Indikatorløsninger inneholder etanol og kan ta fyr på varmeplata.',
       'Kokende vann og varmt fargebad gir brannskader. Ta i den øverste, tørre enden når du løfter strimlene opp.',
     ],
     vernebriller: true, hansker: true, avtrekk: true,
@@ -2050,7 +2067,7 @@ const ANODISERING: Forsok = {
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [-0.04, 0.05], state: { modus: 'mA' }, etikett: 'mA' },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.06, 0.1] },
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [0.36, -0.08], state: { varme: 95, T: 95 } },
-    { a: 'ta-fram', type: 'begerglass', id: 'farge', storrelse: '250', etikett: 'Fargebad', innhold: [{ sub: 'alizaringult', mL: 180, T: 65 }] }, { a: 'plasser', id: 'farge', i: 'plate' },
+    { a: 'ta-fram', type: 'begerglass', id: 'farge', storrelse: '250', etikett: 'Fargebad', innhold: [{ sub: 'H2O', mL: 180, T: 65 }, { sub: 'alizaringult_pulver', g: 0.18, T: 65 }] }, { a: 'plasser', id: 'farge', i: 'plate' },
     { a: 'ta-fram', type: 'begerglass', id: 'kok', storrelse: '250', at: [0.6, 0.02], etikett: 'Vann', innhold: [{ sub: 'H2O', mL: 200, T: 80 }] },
     { a: 'ta-fram', type: 'temperatursensor', id: 'sensor', at: [0.2, 0.2] },
     { a: 'kamera', mot: ['vekt', 'syre', 'strom', 'kok'], vinkel: [0, 20] },

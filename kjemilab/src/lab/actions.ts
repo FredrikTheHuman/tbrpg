@@ -3,7 +3,7 @@ import { FLATE, type Mixture } from '../chem/mixture.ts';
 import { substance } from '../chem/registry.ts';
 import { hexToLinear } from '../chem/spectra.ts';
 import type { Form, Reagens } from '../chem/types.ts';
-import { anker, CATALOG, elektrodeMasse, finnUtstyr, hoydeAv, KROK, profilAv, randvolum, utstyr, variant } from './catalog.ts';
+import { anker, CATALOG, elektrodeMasse, finnUtstyr, hoydeAv, kapasitet, KROK, profilAv, randvolum, utstyr, variant } from './catalog.ts';
 import { condObjekter, oppfylt } from './conditions.ts';
 import { add, klem, qFra, qMul, qY, qZ, rot, sub } from './geom.ts';
 import { BRENSEL, flamme } from './heat.ts';
@@ -12,7 +12,9 @@ import { fyllMedLuft } from './gasflow.ts';
 import { tenntid } from './mat.ts';
 import { kapillarmengde, tattUt } from './smeltepunkt.ts';
 import { flyttPapir, settPapir, skrapAv, skrapes } from './filterpapir.ts';
-import { flekkerFra, ledigPlassPaaLinja, type Flekk } from './kromatografi.ts';
+import { kapillarvei, ledigKapillar, medFlekk } from './avsetting.ts';
+import { ledigPlassPaaLinja } from './kromatografi.ts';
+import { fangkar, gjorPlass } from './overlop.ts';
 import { finnSpor, ledigPlass } from './placement.ts';
 import { farligTilsetning } from './sikkerhet.ts';
 import { heightAt, volumeAt } from './profiles.ts';
@@ -150,7 +152,8 @@ function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Drive
       const v = Math.min(q * dt, mal - gjort), siste = mal - gjort - v < 1e-6;
       Object.assign(d, stralefarge(w, fra.id), { mLs: q });
       const plass = randvolum(til) - til.mix.volume;
-      if (v > plass + 1e-6) { // over kanten
+      if (v > plass + 1e-6 && fangkar(w, til)) w.meldSjelden(`over:${til.id}`, 30, 'info', `Det renner over kanten på ${w.navnB(til)} og ned i ${w.navnB(fangkar(w, til)!)}.`, til.id);
+      else if (v > plass + 1e-6) { // over kanten
         const bit = fra.mix.takeVolume(Math.min(fra.mix.volume, plass + 2), {}); w.endret(fra.id);
         farligTilsetning(w, til, bit, x);
         hellI(w, til, bit);
@@ -289,11 +292,12 @@ function settAv(w: World, a: Extract<Action, { a: 'pipetter' }>, act: Activity):
   if (p.state.front > 0.05) throw new Avbrudd('Papiret er allerede vått av løpemidlet. Bruk en ny strimmel.');
   const x = a.x ?? ledigPlassPaaLinja(p);
   if (x === null) throw new Avbrudd('Det er ikke plass til flere flekker på startlinja.');
-  const F = flekkerFra(fra.mix, a.mL, klem(x, 0.08, 0.92), p.type === 'tlcplate');
-  act.data = { fase: 'slipp', mL: a.mL, ...stralefarge(w, fra.id) };
-  return { varighet: 1.6, holder: [], steg: (_dt, d) => d.t >= 1.6, slutt: () => {
-    fra.mix.takeVolume(a.mL); w.endret(fra.id);
-    p.state.flekker = [...((p.state.flekker ?? []) as Flekk[]), ...F];
+  const sted = klem(x, 0.08, 0.92), kap = ledigKapillar(w, fra), VAR = kap ? 2.4 : 1.6, vei = kap && kapillarvei(w, fra, p, sted, w.worldPose(kap.id));
+  act.data = { fase: 'slipp', mL: a.mL, verktoy: kap?.id ?? null, ...stralefarge(w, fra.id) };
+  return { varighet: VAR, holder: kap ? [kap.id] : [], steg: (_dt, d) => { if (kap && vei) w.rt(kap.id).holdt = vei(klem(d.t / VAR, 0, 1)); return d.t >= VAR; }, slutt: () => {
+    const { flekker, nye: F } = medFlekk(w, p, fra, a.mL, sted);
+    fra.mix.takeVolume(a.mL); w.endret(fra.id); if (kap) kap.state.avsatt = fra.id;
+    p.state.flekker = flekker;
     act.resultat = F.length && F.every((f) => f.uv) ? `Satte av en flekk fra ${w.navnB(fra)}. Den er fargeløs og synes bare under UV-lampa.` : F.length ? `Satte av en flekk fra ${w.navnB(fra)}.` : 'Dråpen er nesten fargeløs og synes ikke på papiret.';
     w.journal.linjer.push({ t: w.t, type: 'handling', tekst: act.resultat, obj: p.id });
   } };
@@ -305,8 +309,9 @@ function pipetter(w: World, a: Extract<Action, { a: 'pipetter' }>, act: Activity
   ledig(w, a.fra); bakPropp(w, fra);
   if (!(a.mL > 0)) throw new Avbrudd('Oppgi et volum større enn 0 mL.');
   if (fra.mix.volume < a.mL - 1e-6) throw new Avbrudd(fra.mix.volume < 0.05 ? `Det er ingen væske å pipettere i ${w.navnB(fra)}.` : `Det er bare ${tall(fra.mix.volume, 1)} mL i ${w.navnB(fra)}. Du trenger ${tall(a.mL, 2)} mL.`);
-  if (w.ledigVolum(til) < a.mL) throw new Avbrudd(`Det er ikke plass til ${tall(a.mL, 2)} mL til i ${w.navnB(til)}.`);
-  const pip = [...w.objects.values()].find((o) => o.type === 'pipette' && !w.erOpptatt(o.id));
+  if (w.ledigVolum(til) < a.mL && !fangkar(w, til)) throw new Avbrudd(`Det er ikke plass til ${tall(a.mL, 2)} mL til i ${w.navnB(til)}. Skal noe renne over, må glasset stå i en skål eller et kar.`);
+  // Den minste pipetta som rommer volumet, er den nøyaktigste. Er alle for små, må det pipetteres flere ganger med den største.
+  const pip = [...w.objects.values()].filter((o) => o.type === 'pipette' && !w.erOpptatt(o.id)).sort((p, q) => Number(kapasitet(p) < a.mL - 1e-6) - Number(kapasitet(q) < a.mL - 1e-6) || (kapasitet(p) < a.mL - 1e-6 ? kapasitet(q) - kapasitet(p) : kapasitet(p) - kapasitet(q)))[0];
   const SUG = klem(a.mL / 8, 0.8, 4), SLIPP = klem(a.mL / 5, 0.8, 6), t1 = 0.8, t2 = t1 + SUG, t3 = t2 + 1, t4 = t3 + SLIPP, start = pip && w.worldPose(pip.id);
   let inne: Mixture | null = null, sluppet = 0;
   act.data = { fase: 'inn', verktoy: pip?.id ?? null, mL: a.mL, inne: 0, ...stralefarge(w, fra.id) };
@@ -323,7 +328,7 @@ function pipetter(w: World, a: Extract<Action, { a: 'pipetter' }>, act: Activity
     d.inne = t < t2 ? a.mL * klem((t - t1) / SUG, 0, 1) : a.mL - sluppet;
     if (inne && t >= t3 && sluppet < a.mL) {
       const p = klem((t - t3) / SLIPP, 0, 1), v = p >= 1 ? a.mL - sluppet : a.mL * p - sluppet, bit = p >= 1 ? inne : inne.takeVolume(v);
-      farligTilsetning(w, til, bit, x); hellI(w, til, bit); sluppet += v; d.mLs = a.mL / SLIPP;
+      gjorPlass(w, til, v); farligTilsetning(w, til, bit, x); hellI(w, til, bit); sluppet += v; d.mLs = a.mL / SLIPP;
       if (p >= 1) { sluppet = a.mL; d.mLs = 0; w.journal.linjer.push({ t: w.t, type: 'handling', tekst: `Pipetterte ${tall(a.mL, 2)} mL fra ${w.navnB(fra)} til ${w.navnB(til)}.`, obj: til.id }); }
     }
     return t >= t4 + 0.6;
@@ -380,7 +385,7 @@ function rist(w: World, a: Extract<Action, { a: 'rist' }>): Driver {
   const o = w.krevBeholder(a.id), s = a.s ?? 4, start = w.worldPose(o.id);
   ledig(w, o.id);
   if (w.barn(o.id, 'under').length || o.type === 'byrette' || o.type === 'glasskar') throw new Avbrudd(`${stor(w.navnB(o))} kan ikke ristes slik det står nå.`);
-  const apen = !w.barn(o.id, 'munn').length && !utstyr(o.type).tags.includes('kolbe') && o.type !== 'reagensror', inni = w.barn(o.id, 'ror').find((x) => !x.state.veltet) as Beholder | undefined;
+  const apen = !w.barn(o.id, 'munn').length && !o.state.kork && !utstyr(o.type).tags.includes('kolbe') && o.type !== 'reagensror', inni = w.barn(o.id, 'ror').find((x) => !x.state.veltet) as Beholder | undefined;
   return { varighet: s + 0.3, holder: [o.id], steg: (_dt, x) => {
     const r = w.rt(o.id);
     if (inni && !inni.state.veltet && x.t > 0.4) velt(w, o, inni);

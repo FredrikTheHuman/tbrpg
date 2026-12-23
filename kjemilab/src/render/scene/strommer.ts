@@ -15,7 +15,7 @@ const _m = new Vector3(), _l = new Vector3(), _r = new Vector3();
 
 export class Utlop {
   private readonly straale = new Straale(); private readonly draaper = new Draaper();
-  private til: Ting | null = null; private sky: Sky | null = null; private skyTid = -9; private samlet = 0; private stille = 0;
+  private til: Ting | null = null; private sky: Sky | null = null; private skyTid = -9; private samlet = 0; private stille = 0; private etter = -1; private sisteDr = 3;
   /** Retningen væsken har når den forlater kanten, i verden. */
   readonly kast = new Vector3();
   brukt = true;
@@ -27,8 +27,11 @@ export class Utlop {
   slipp(p: Vector3, mL = 0.05) { if (this.til?.view) this.til.view.blandetid = Math.max(this.til.view.blandetid, 1.5); this.draaper.slipp(p.x, p.y - 0.003, p.z, mL); this.stille = 0; }
 
   /** Der væsken lander i målet. */
-  private maal(fra: Vector3, til: Ting | null, rate: number): Vector3 {
-    _m.copy(fra).addScaledVector(this.kast, 0.004 + 0.0011 * Math.min(12, rate));
+  private maal(fra: Vector3, til: Ting | null, v: number): Vector3 {
+    // Væsken forlater kanten nesten vannrett, med farten den hadde over tuten, og faller fritt derfra.
+    const tid = (d: number) => (Math.sqrt(0.152 * v * v + 19.62 * Math.max(0.001, d)) - 0.39 * v) / 9.81; let h = 0.92 * v, y = til ? til.object.position.y : 0;
+    if (til?.view) { y += til.view.flate.y; const c = til.munning(_l), rom = (c.x - fra.x) * this.kast.x + (c.z - fra.z) * this.kast.z + til.randR * 0.5; if (fra.y > c.y) h = Math.min(h, Math.max(0.02, rom / tid(fra.y - c.y))); } // den som heller, sikter innenfor åpningen
+    _m.copy(fra).addScaledVector(this.kast, h * tid(fra.y - y));
     if (!til) return _m.setY(0.0012);
     if (!til.view) { // trakt, morter og andre åpne modeller
       const h = til.inst!.modell.includes('trakt') ? til.munning(_l) : til.object.localToWorld(_l.set(0, til.hoyde * 0.5, 0)), dx = _m.x - h.x, dz = _m.z - h.z, d = Math.hypot(dx, dz), R = til.radius * 0.45;
@@ -40,9 +43,12 @@ export class Utlop {
 
   /** `kilde` er blandingen som renner, til å regne ut hvilken farge den får i det den møter innholdet i målet. */
   oppdater(dt: number, fra: Vector3, til: Ting | null, rate: number, f: Farge, kilde: Mixture | null, visk = 1) {
-    this.brukt = true; this.til = til; if (rate > 0 && til?.view) til.view.blandetid = Math.max(til.view.blandetid, rate < 2 ? 1 : 0.5); const m = this.maal(fra, til, rate), s = this.straale, felles = { sigma: f.sigma, turbiditet: f.turbiditet, spredfarge: f.spredfarge ?? f.farge };
+    this.brukt = true; this.til = til; if (rate > 0 && til?.view) til.view.blandetid = Math.max(til.view.blandetid, rate < 2 ? 1 : 0.5); const s = this.straale, m = this.maal(fra, til, s.utlop(rate, dt)), felles = { sigma: f.sigma, turbiditet: f.turbiditet, spredfarge: f.spredfarge ?? f.farge };
     s.update(dt, { rate, fraX: fra.x, fraY: Math.max(fra.y, m.y + 0.003), fraZ: fra.z, tilX: m.x, tilY: m.y, tilZ: m.z, visk, ...felles });
     this.draaper.update(dt, { x: fra.x, y: fra.y, z: fra.z, maalY: m.y, ...felles });
+    // Det siste som henger i tuten, slipper som noen få dråper.
+    if (rate > 0.3) { this.etter = 0; this.sisteDr = 0; }
+    else if (this.etter >= 0 && this.sisteDr < 3 && this.kast.lengthSq() > 0.5) { this.etter += dt; if (this.etter > [0.05, 0.13, 0.26][this.sisteDr]) { this.sisteDr++; this.draaper.slipp(fra.x + this.kast.x * 0.002, fra.y - 0.003, fra.z + this.kast.z * 0.002, 0.05 - 0.01 * this.sisteDr, this.kast.x * 0.04, 0, this.kast.z * 0.04); } }
     if (kilde && til?.o.mix && (rate > 0 || this.stille < 0.05) && this.c.world.t - this.skyTid > 0.4) { this.skyTid = this.c.world.t; this.sky = moteFarge(this.c, til, kilde); }
     if (s.treffer && til) {
       _r.set(m.x, m.y, m.z);

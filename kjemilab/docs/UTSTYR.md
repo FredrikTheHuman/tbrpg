@@ -58,7 +58,7 @@ Nodenavn i GLB = modellnavn. Ankere er tomme noder `<modell>.<anker>` og eksport
 | gummipropp | Gummipropp med glassrør | rør_ut, bunn |
 | spatel, glasstav, pinsett, digeltang | Spatel, Glasstav, Pinsett, Digeltang | spiss, grep |
 | drapeteller | Dråpeteller | spiss |
-| pipette | Helpipette med pipettefyller (10, 25 mL) | spiss |
+| pipette | Helpipette med pipettefyller (1, 10, 25 mL) | spiss |
 | sproyteflaske | Sprøyteflaske med destillert vann | spiss |
 | fyrstikk, treflis | Fyrstikk, Treflis | flamme, grep |
 | lighter | Lighter | flamme, grep, slange |

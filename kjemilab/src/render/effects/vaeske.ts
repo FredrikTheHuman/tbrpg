@@ -60,9 +60,9 @@ export class Straale implements Effekt<StraaleParams> {
   readonly p: StraaleParams = { rate: 0, fraX: 0, fraY: 0.2, fraZ: 0, tilX: 0.03, tilY: 0, tilZ: 0, visk: 1, sigma: [0.004, 0.0012, 0.0006], turbiditet: 0, spredfarge: [0.9, 0.9, 0.9] };
   /** Falltiden fra tut til mål, s. */
   falltid = 0.2;
-  private hode = -1; private hale = 9; private t = 0; private r = 0;
+  private hode = -1; private hale = 9; private t = 0; private r = 0; private v0 = 0.2;
   constructor() {
-    const L = 96, K = 18, pos = new Float32Array((L + 1) * (K + 1) * 3), ix: number[] = [];
+    const L = 96, K = 28, pos = new Float32Array((L + 1) * (K + 1) * 3), ix: number[] = [];
     for (let i = 0; i <= L; i++) for (let j = 0; j <= K; j++) pos.set([i / L, (j / K) * Math.PI * 2, 0], (i * (K + 1) + j) * 3);
     for (let i = 0; i < L; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j, b = a + K + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setIndex(ix); g.boundingSphere = new Sphere();
@@ -83,8 +83,8 @@ void main(){
   float vokst=smoothstep(.03,.30,tau)*(.05+.20*smoothstep(.0022,.0008,R))/sqrt(uVisk);
   float b=sin(f*61.+1.3)*.5+sin(f*97.)*.3+sin(f*163.+.7)*.2;
   R*=1.+b*vokst;
-  /* flat over tuten, deretter slår tverrsnittet over i den andre retningen */
-  float fl=.62*exp(-max(tau,0.)/.05)*cos(max(tau,0.)*75.);
+  /* bred og flat over tuten, og rundere og smalere hele veien ned */
+  float fl=.38*exp(-max(tau,0.)/.045);
   float ax=1.+fl, by=1./(1.+fl);
   float e0=clamp((tau-t0)/.012,0.,1.), e1=clamp((uTau.y-tau)/.010,0.,1.);
   float ende=sqrt(1.-(1.-e0)*(1.-e0))*(uTau.y<uFall-.001?sqrt(1.-(1.-e1)*(1.-e1)):1.);
@@ -102,7 +102,7 @@ varying vec3 vN,vW,vA; varying float vR,vTau;
 void main(){
   vec3 V=normalize(cameraPosition-vW), N=normalize(vN);
   if(uHarDybde>.5&&1./gl_FragCoord.w>sceneZ(gl_FragCoord.xy)+.0005) discard;
-  if(dot(N,V)<0.) discard;
+  N=normalize(N+V*max(0.,.02-dot(N,V))); /* ikke discard: da følger kanten nettet, og den blir jevnet ut */
   /* små krusninger på overflaten */
   N=normalize(N+stoy3(vW*vec3(60.,22.,60.)+vec3(0.,vTau*7.,0.))*.10);
   gl_FragColor=vec4(vaeskelinse(N,V,normalize(vA),vR),1.);
@@ -116,11 +116,15 @@ void main(){
   get treffer() { return this.hode >= this.falltid && this.hale < this.falltid; }
   /** Fart i treffpunktet, m/s. */
   get fart() { return Math.abs(this.object.material.uniforms.uV0.value.y - G * this.falltid); }
+  /**
+   * Farten over kanten følger mengden: v³ = g·Q/b for en tut med bredde b (12 mm), og litt til på vei utfor den. Mer væske gir både
+   * raskere og tykkere stråle. Når det slutter å renne, holder det siste farten sin.
+   */
+  utlop(rate: number, dt: number): number { if (rate > 0.01) { const v = Math.min(0.55, 1.25 * Math.cbrt((G * Math.max(0.15, rate) * 1e-6) / 0.012)); this.v0 = this.hode < 0 ? v : mot(this.v0, v, dt, 0.08); } return this.v0; }
   update(dt: number, params?: Partial<StraaleParams>) {
     const p = Object.assign(this.p, params), u = this.object.material.uniforms;
     this.t += dt;
-    // Farten over kanten følger mengden: v³ = g·Q/b for en tut med bredde b (12 mm). Mer væske gir både raskere og tykkere stråle.
-    const fall = Math.max(0.002, p.fraY - p.tilY), vc = Math.min(0.5, Math.cbrt((G * Math.max(0.15, this.r, p.rate) * 1e-6) / 0.012)), tid = (v: number) => (v + Math.sqrt(v * v + 2 * G * fall)) / G;
+    const fall = Math.max(0.002, p.fraY - p.tilY), vc = this.v0, tid = (v: number) => (v + Math.sqrt(v * v + 2 * G * fall)) / G;
     let vy = -0.1; for (let i = 0; i < 2; i++) { const h = Math.hypot(p.tilX - p.fraX, p.tilZ - p.fraZ) / tid(vy); vy = -Math.sqrt(Math.max(0.005, vc * vc - h * h)); }
     const T = tid(vy);
     this.falltid = T;

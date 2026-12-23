@@ -135,6 +135,8 @@ export const PARFAKTOR: Record<string, number> = {
   'MnO4-2/MnO2|SO4-2/SO3-2': 1e-4, // grønt manganat holder seg i flere minutter i sterk lut, også med overskudd av sulfitt
   // v = 60 s⁻¹ · [ClO⁻][I⁻]/[OH⁻], altså over på et øyeblikk også ved pH 11
   'ClO-/Cl-|I2/I-': 200,
+  // Vanadium og sink: alle trinnene styres av hvor fort ionene når fram til sinken, så løsningen rekker å bli fiolett før syra har tatt metallet
+  'VO2+/VO+2|Zn+2/Zn': 0.8, 'VO+2/V+3|Zn+2/Zn': 0.8, 'V+3/V+2|Zn+2/Zn': 1.5,
   // Løst oksygen
   'O2/H2O|I2/I-': 1e-7, 'O2/H2O|SO4-2/SO3-2': 2e-3, 'O2/H2O|Sn+4/Sn+2': 5e-4, 'O2/H2O|V+3/V+2': 0.05, 'O2/H2O|VO+2/V+3': 1e-4, 'O2/H2O|Cu+2/Cu+': 0.05,
   'O2/H2O|dehydroaskorbinsyre/askorbat': 2e-5,

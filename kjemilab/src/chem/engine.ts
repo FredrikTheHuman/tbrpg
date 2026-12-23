@@ -10,7 +10,7 @@ import { config } from './config.ts';
 import { psat, R, T0, vanLaar, VANN } from './thermo.ts';
 import { blandsmelte } from './smelting.ts';
 import { HENRY, henry, M_LUFT, pHCl, Rbar, romluft } from './gases.ts';
-import { artsnavn, faregasser, fargenavn, fellingsligning, lagLigning, opplosningsligning, stoffFarge, stor, vaeskefarge } from './tekst.ts';
+import { artsnavn, faregasser, fargenavn, fellingsligning, lagLigning, nyFarge, opplosningsligning, stoffFarge, stor, vaeskefarge } from './tekst.ts';
 import { hexToLinear, transmittedRGB } from './spectra.ts';
 import { absorbans, spredning } from './visual.ts';
 import { denaturer } from './data/reactions/felles.ts';
@@ -198,7 +198,7 @@ function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, num
     m.settEntalpi(E);
   }
   const x: Trinn = { h, e, E: m.entalpi(), ut: gasOut, Vh: 0, bobleMol: 0, kokeMol: 0, kilde: 'bulk', aktiv: false, brann: 0, lysinn: [0, 0, 0], skumMol: 0 };
-  x.Vh = Math.max(e.capacity - (m.volume + m.fastVolum) / 1000, 5e-4);
+  x.Vh = Math.max(e.capacity - (m.volume + m.fastVolum) / 1000, VH_MIN);
   fyllLuft(m, x);
 
   varme(m, x);
@@ -1125,7 +1125,7 @@ function luftInn(m: Mixture, x: Trinn, n: number): void {
 /** Overskudd strømmer ut, underskudd fylles med romluft. */
 function trykk(m: Mixture, x: Trinn): void {
   const s = m.state;
-  x.Vh = Math.max(x.e.capacity - (m.volume + m.fastVolum) / 1000, 5e-4);
+  x.Vh = Math.max(x.e.capacity - (m.volume + m.fastVolum) / 1000, VH_MIN);
   if (x.e.opening <= 0) return;
   let n = 0; for (const k in s.gas) n += s.gas[k];
   const mal = (x.e.P * x.Vh) / (Rbar * s.T);
@@ -1141,13 +1141,15 @@ function slippUt(m: Mixture, x: Trinn, k: SubstanceId, d: number): void {
   if (d > 0) x.ut[k] = (x.ut[k] ?? 0) + d;
 }
 
+/** Det minste gassrommet vi regner med, L. I ei flaske som er full til korken, er det ikke noe gassrom. Var det 0,5 mL, ville det tatt en tidel av oksygenet i 100 mL vann. */
+const VH_MIN = 2e-5;
 /** Stoffovergangstall i væskefilmen, cm/s. Kraftig omrøring og risting river opp overflaten. */
 const kFilm = (stir: number, boble: number) => 0.0015 + 0.012 * stir + 0.4 * Math.max(0, stir - 0.6) ** 2 + 0.02 * boble;
 
 function gassutveksling(m: Mixture, x: Trinn): void {
   const s = m.state, { e, h } = x, T = s.T, db = m.db;
   const polar = m.harPolar, los = polar ? m.losning() : null, vaatt = polar || Object.keys(s.org).length > 0;
-  x.Vh = Math.max(e.capacity - (m.volume + m.fastVolum) / 1000, 5e-4);
+  x.Vh = Math.max(e.capacity - (m.volume + m.fastVolum) / 1000, VH_MIN);
   const RT = Rbar * T, aM = RT / x.Vh; // bar per mol
   const boble = Math.min(3, m.rt.bobler / 5);
 
@@ -1528,7 +1530,7 @@ function fargeHendelse(m: Mixture, dt: number): void {
   if (avst(c, f.ny!) > 0.03) { f.ny = c; f.stabil = 0; m.rt.stille = false; } else f.stabil += dt;
   // Jevne, langsomme endringer blir aldri stabile; da holder det at forskjellen er tydelig.
   if (avst(f.ny!, f.siste) > (f.stabil >= 0.4 ? 0.16 : 0.25) && (f.stabil >= 0.4 || m.rt.t - f.meldt > 2)) {
-    const fra = f.navn, til = vaeskefarge(A);
+    const fra = f.navn, til = nyFarge(fra, f.A, A);
     f.meldt = m.rt.t; if (fra === til) return; // sammenlign fortsatt med fargen ved forrige melding, så en jevn overgang ikke går ubemerket
     f.siste = f.ny; f.A = A; f.navn = til;
     // Rundt et omslagspunkt eller i en svingende reaksjon går fargen fram og tilbake. Etter tre ganger er ikke det noe nytt.

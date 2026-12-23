@@ -91,7 +91,7 @@ export function proppvolum(w: World, o: LabObject): number {
 }
 /** Trykket i en tett beholder, bar. T er temperaturen gassen har i middel. */
 export function gasstrykk(w: World, o: Beholder): { P: number; Vh: number; n: number; T: number } {
-  const Vh = Math.max(0.3, randvolum(o) - proppvolum(w, o) - o.mix.volume - o.mix.fastVolum) / 1000, n = summer(o.mix.state.gas), T = gasstemperatur(w, o, w.Tamb);
+  const Vh = Math.max(0.02, randvolum(o) - proppvolum(w, o) - o.mix.volume - o.mix.fastVolum) / 1000, n = summer(o.mix.state.gas), T = gasstemperatur(w, o, w.Tamb);
   return { P: (n * Rbar * T) / Vh, Vh, n, T };
 }
 function taGass(m: Mixture, mol: number): Gass {
@@ -160,7 +160,7 @@ const LUFTVEKT = 28.96;
 /** Fyll et tomt glass med romluft, så gass som kommer til siden, blander seg med den. */
 export function fyllMedLuft(w: World, o: Beholder): void {
   if (o.mix.state.mem._luft) return;
-  const luft = romluft(w.Tamb, w.P), V = (randvolum(o) - proppvolum(w, o) - o.mix.volume - o.mix.fastVolum) / 1000;
+  const luft = romluft(w.Tamb, w.P), V = Math.max(0, randvolum(o) - proppvolum(w, o) - o.mix.volume - o.mix.fastVolum) / 1000;
   for (const k in luft) o.mix.state.gas[k] = (o.mix.state.gas[k] ?? 0) + (luft[k] * V) / (Rbar * w.Tamb);
   o.mix.state.mem._luft = 1;
 }

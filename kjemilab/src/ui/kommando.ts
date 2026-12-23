@@ -78,7 +78,7 @@ export class Kommandolinje {
     if (ferdig && les?.slag === 'ukjent' && les.mente) this.forslag = menteForslag(t, les.mente, c);
     settHtml(this.liste, this.forslag.map((f, i) => `<li role="option" id="kl-f${i}" data-i="${i}" aria-selected="false">${this.html(f)}</li>`).join(''));
     this.liste.hidden = !this.forslag.length;
-    const venter = !ferdig && les?.slag === 'ukjent' && this.forslag.length > 0; // midt i et ord er lista svar nok
+    const uklar = les?.slag === 'ukjent' || (les?.slag === 'tilsett' && !les.flere && !les.tolkning.reagens && this.forslag[0]?.stoff !== les.tolkning.stoff), venter = !ferdig && uklar && this.forslag.length > 0; // midt i et ord er lista svar nok
     settHtml(this.tolkning, les && !venter ? this.forsta(les) : '');
     this.tolkning.hidden = !les || venter;
     this.boks.hidden = this.liste.hidden && this.tolkning.hidden;

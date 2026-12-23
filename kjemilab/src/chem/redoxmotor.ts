@@ -240,7 +240,9 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         const loest = [...cA, ...cB].filter(erLoest);
         if (!loest.length) continue; // to faste stoffer
         const cm = Math.min(...loest.map(cr));
-        rate = K_FLATE * kv * x.area(f.fast) * cm * (0.4 + 0.6 * x.stir) * x.arr(18);
+        // Rundt små korn er diffusjonslaget ikke tykkere enn kornet: k = D/r, med r = 3/(flate per volum) og rundt 8 cm³/mol i et metall.
+        const A = x.area(f.fast), kf = f.metall && !f.avsatt ? Math.hypot(K_FLATE, (1e-8 * A) / (24 * x.n('s:' + f.fast))) : K_FLATE;
+        rate = kf * kv * A * cm * (0.4 + 0.6 * x.stir) * x.arr(18);
         if (f.metall) {
           rate *= passivering(f.metall, x);
           // Offeranode: sink eller magnesium i kontakt med jernet gir fra seg elektronene i stedet.
@@ -284,9 +286,9 @@ export function redoksRater(x: RateCtx, db?: RedoksDb): RedoksRate[] {
         id: f.id, par: [a.id, b.id], stoich: f.stoich, rate, dE, ligning: x.pH < 6 && f.dikromat ? f.dikromat : x.pH > (f.stoich['aq:H+'] < 0 ? 6 : 9) ? f.basisk : f.ligning,
         navn: `${kap(nf(redN))} oksideres av ${nf(oxN)}`,
         observasjon: belegg ? `${BELEGG[f.avsatt!] ?? `Det legger seg et belegg av ${nf(f.avsatt!)}`} på overflaten av ${nf(f.metall!)}.`
-          : f.metall ? `${kap(nf(f.metall))} løses langsomt opp.` : ser ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Det skjer en reaksjon, men fargen endrer seg ikke.'),
+          : f.metall ? (/^V/.test(oxN) ? SER_OX[oxN] : `${kap(nf(f.metall))} løses langsomt opp.`) : ser ?? (f.avsatt ? `Det dannes ${nf(f.avsatt)}.` : 'Det skjer en reaksjon, men fargen endrer seg ikke.'),
         // Løst oksygen fra lufta tar stoffet langsomt og uten at noen ser det.
-        usynlig: (a.id === 'O2/H2O' && !f.metall && !f.avsatt && !ser) || nok < 0.15 || (a.id === 'Hg2Cl2/Hg' && x.n('s:Hg') < 0.3 * x.n('s:Hg2Cl2')),
+        usynlig: (a.id === 'O2/H2O' && !f.metall && !f.avsatt && !ser) || nok < 0.15 || (a.id === 'Hg2Cl2/Hg' && x.n('s:Hg') < 0.3 * x.n('s:Hg2Cl2')) || (a.id === 'MnO4-2/MnO2' && x.n('s:MnO2') < 0.3 * x.n('aq:MnO4-2')),
         nokkel: nok < 0.97 ? f.id + ':delvis' : undefined,
         forklaring: `${kap(nf(oxN))} har høyere reduksjonspotensial (${e(a).toFixed(2).replace('.', ',')} V) enn paret ${b.id.replace('/', ' / ')} (${e(b).toFixed(2).replace('.', ',')} V) `
           + `og tar elektroner fra ${nf(redN)}. ${kap(nf(redN))} oksideres, ${nf(oxN)} reduseres.`,

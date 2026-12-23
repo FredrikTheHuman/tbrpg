@@ -7,7 +7,7 @@ import type { LabObject } from './types.ts';
 /** Startlinja i cm fra underkanten. */
 export const STARTLINJE = 1.5;
 
-export interface Flekk { /** Stoffet eller ionet i motoren. */ id?: string; x: number; y?: number; farge: string; Rf: number; bredde?: number; mengde?: number; stoff?: string; /** Fargeløst stoff som bare synes som en mørk flekk under UV-lampa. */ uv?: boolean }
+export interface Flekk { /** Stoffet eller ionet i motoren. */ id?: string; x: number; y?: number; farge: string; Rf: number; bredde?: number; mengde?: number; stoff?: string; /** Fargeløst stoff som bare synes som en mørk flekk under UV-lampa. */ uv?: boolean; /** Løsningen den kommer fra, hvor mye som er satt av til sammen, og når. */ kilde?: string; mL?: number; t?: number }
 
 /**
  * Rf på filterpapir med fortynnet saltvann. Rekkefølgen (briljantblått lengst, så tartrazin, så allurarødt) er kjent fra

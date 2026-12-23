@@ -63,6 +63,7 @@ export function mente(ord: string, k: Pick<KjemiTjeneste, 'sok' | 'stoffer'>): T
 function vurder(t: Tolkning, tekst: string, k: KjemiTjeneste): Tolkning {
   const s = t.stoff; if (!s) return t;
   const lest = /^Leste «(.+?)» som [^«»]*?\.(?= |$)/.exec(t.advarsel ?? ''), ord = lest?.[1] ?? stoffordet(tekst.replace(/\s+(?:oppi|opp i|ned i|i|på|til)\s+.+$/i, '')), n = normaliser(ord);
+  if (!lest && /^\p{Ll}$/u.test(ord)) return { feil: `Fant ikke «${ord}».` }; // «20 mL s» er noe halvskrevet, ikke svovel
   if (n.length < 2 || (!lest && (n.length < 4 || /\d|[A-Z][a-z]?[A-Z(]/.test(ord)))) return t;
   const svar = lesning(ord, s), uten = lest ? t.advarsel!.slice(lest[0].length).trim() : t.advarsel ?? '';
   if (!lest) {

@@ -51,7 +51,8 @@ teksturer. Er den uendret, tegnes ikke bildet. Prøvd i vanlig løkke:
 ## Tegnekall, trekanter og piksler med dyr stråling
 
 Vindu på 1920 × 1080. «Stille» er med ferdige skygger på benken. «Bevegelse» er når skyggene regnes på nytt samtidig.
-Stråler er antall piksler med strålesporing gjennom glass og væske, der en piksel med to glass teller to ganger.
+«enklest» og «lav» ble målt med to
+kopier. Nå har de tre, så glass bak glass koster én bildekopi til der. Stråler er antall piksler med strålesporing gjennom glass og væske, der en piksel med to glass teller to ganger.
 
 | Oppsett | Nivå | Kall, stille | Kall, bevegelse | Trekanter, stille | Stråler |
 |---|---|---|---|---|---|

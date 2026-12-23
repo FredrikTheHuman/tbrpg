@@ -3,6 +3,7 @@ import type { Mixture } from '../chem/mixture.ts';
 import type { RGB } from '../chem/types.ts';
 import { anker, hoydeAv, kapasitet, profilAv, rRand, randvolum, utstyr } from './catalog.ts';
 import { avstandXZ, klem } from './geom.ts';
+import { fangkar } from './overlop.ts';
 import type { LabObject, ObjId, Vec3 } from './types.ts';
 import type { World } from './world.ts';
 
@@ -31,7 +32,8 @@ export function hellI(w: World, til: Beholder, bit: Mixture): number {
   if (v > plass + 1e-6 && v > 0) {
     solt = v - plass;
     if (plass > 1e-3) til.mix.merge(bit.takeVolume(plass, { medFast: true }));
-    sol(w, w.worldPose(til.id).pos, solt, stralefarge(w, til.id).farge);
+    const kar = fangkar(w, til);
+    if (kar) hellI(w, kar, bit); else sol(w, w.worldPose(til.id).pos, solt, stralefarge(w, til.id).farge);
   } else til.mix.merge(bit);
   w.endret(til.id);
   return solt;

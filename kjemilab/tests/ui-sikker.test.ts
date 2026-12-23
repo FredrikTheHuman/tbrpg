@@ -15,6 +15,7 @@ describe('ord som ikke er et stoff vi har', () => {
   });
   it.each([['saft', /rødkålsaft|sitronsaft/], ['tre', /trekull/], ['olje', /olje/], ['eddk', /eddik/], ['natriumbismutat', /natriumbisulfat/]])('«%s» får forslag det går an å velge', (o, re) => { const c = tolkKommando(`5 g ${o}`, k); expect(c.slag === 'ukjent' && c.feil).toMatch(re); });
 });
+it('en enslig liten bokstav er halvskrevet, ikke et grunnstoff', () => { for (const t of ['20 mL s', '5 g k', '2 g c']) expect(les(t), t).toBe('ukjent'); expect(les('5 g S')).toBe('S'); });
 it('forslagene settes inn i setningen, og kan brukes som de står', () => {
   const t = '20 mL saft i et beger', c = tolkKommando(t, k), l = c.slag === 'ukjent' ? menteForslag(t, c.mente ?? [], k) : [];
   expect(l.length).toBeGreaterThan(0); expect(l.length).toBeLessThanOrEqual(3); for (const f of l) { expect(f.tekst).toMatch(/^20 mL \S*saft\S* i et beger$/); const d = tolkKommando(f.tekst, k); expect(d.slag === 'tilsett' && !!d.tolkning.reagens, f.tekst).toBe(true); }

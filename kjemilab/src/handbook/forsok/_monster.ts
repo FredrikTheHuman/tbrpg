@@ -46,16 +46,18 @@ const TITRERING: Forsok = {
   kjemikalier: [
     { hva: { sub: 'HCl', M: 0.0985, mL: 60 }, navn: 'Saltsyre, HCl, ukjent konsentrasjon (ca. 0,1 mol/L)', mengde: '60 mL' },
     { hva: { sub: 'NaOH', M: 0.1, mL: 70 }, navn: 'Natriumhydroksidløsning, NaOH, 0,1000 mol/L', mengde: '70 mL' },
-    { hva: { sub: 'bromtymolblatt', drops: 6 }, navn: 'Bromtymolblått (BTB)', mengde: '3 dråper per titrering' },
+    { hva: { sub: 'bromtymolblatt', drops: 6 }, navn: 'Bromtymolblått (BTB), i dråpeflaske', mengde: '3 dråper per titrering' },
     { hva: { sub: 'H2O', mL: 60 }, navn: 'Destillert vann', mengde: '30 mL per titrering' },
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Løsningene på 0,1 mol/L er lite farlige på huden, men lut skader øynene selv når den er fortynnet. Skyll med mye vann ved søl.',
-      'Still byretta så lavt at trakta er under øyehøyde når du heller i luten. Bruk alltid pipettefyller, aldri munnen.',
+      'Bruk vernebriller hele tiden. Saltsyre og natriumhydroksid på 0,1 mol/L er så fortynnet at de ikke regnes som etsende for hud og øyne, men de svir i øynene. Får du sprut i øynene, skyller du straks med vann i minst 15 minutter. Søl på huden skyller du av.',
+      'Trakta skal være under øyehøyde når du heller i luten. På en vanlig labbenk står den for høyt. Sett stativet på en krakk eller på gulvet mens du fyller byretta.',
+      'Bruk alltid pipettefyller, aldri munnen. Hold helt øverst på pipetta når du setter den på, ellers kan glasset brekke og skjære deg.',
+      'Bromtymolblått er løst i vann og litt sprit. Hold flaska unna åpen ild.',
     ],
     vernebriller: true,
-    avfall: 'Alt kan helles i vasken med rikelig vann. Skyll byretta straks med vann, ellers setter luten seg fast i krana.',
+    avfall: 'Alt kan helles i vasken med rikelig vann. Hell aldri rester tilbake i flaskene. Skyll byretta straks med vann, ellers setter luten seg fast i krana.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'stativ', id: 'stativ', at: [-0.062, 0.006] },
@@ -79,7 +81,7 @@ const TITRERING: Forsok = {
   steg: [
     {
       tekst: 'Hell omtrent 70 mL natriumhydroksidløsning over i begerglasset som er merket NaOH. Skyll byretta med 8 mL av løsningen, og tapp skyllevæska ut i avfallsglasset.',
-      tips: 'Skyll med løsningen som skal være i byretta, ikke med vann. Vanndråper på innsiden ville fortynnet luten.',
+      tips: 'Skyll med løsningen som skal være i byretta, ikke med vann. Vanndråper på innsiden ville fortynnet luten. Hold byretta på skrå og drei den, så luten kommer over alt.',
       handlinger: [
         { a: 'kamera', mot: ['lutflaske', 'lut', 'avfall'], vinkel: [-6, 16] },
         { a: 'hell', fra: 'lutflaske', til: 'lut', mL: 70 },
@@ -98,7 +100,7 @@ const TITRERING: Forsok = {
     },
     {
       tekst: 'Fyll byretta til litt over nullstreken. Ta bort trakta, og tapp forsiktig ut lut til væskeoverflaten står like under null.',
-      tips: 'Se etter luftbobler i tuppen. Kommer det en ut midt i titreringen, måler du den som lut.',
+      tips: 'Løft trakta litt mens du heller, så lufta slipper ut. Er det en luftboble i tuppen, åpner du krana helt et øyeblikk, så følger den med ut. Løsner den midt i titreringen, måler du den som lut.',
       handlinger: [
         { a: 'kamera', mot: [-0.05, 0.75, 0], avstand: 0.75, vinkel: [-6, 6] },
         { a: 'hell', fra: 'lut', til: 'byrette', mL: 51 },
@@ -126,11 +128,12 @@ const TITRERING: Forsok = {
       observer: 'Skalaen går nedover: 0 er øverst og 50 nederst. Startvolumet trenger ikke å være null, bare du vet hva det er.',
     },
     {
-      tekst: 'Hell omtrent 60 mL saltsyre i begerglasset som er merket HCl. Pipettér 20,00 mL av den over i erlenmeyerkolben, altså to ganger med 10 mL-pipetta.',
-      tips: 'Sug opp litt over merket, slipp ned til det, og tørk av spissen. La pipetta renne ut av seg selv. Den siste dråpen skal bli igjen.',
+      tekst: 'Hell omtrent 60 mL saltsyre i begerglasset som er merket HCl. Skyll pipetta med litt av syra, og slipp skyllevæska ut i avfallsglasset. Pipettér så 20,00 mL syre over i erlenmeyerkolben, altså to ganger med 10 mL-pipetta.',
+      tips: 'Sug opp litt over merket, tørk av spissen, og slipp ned til merket. Hold spissen mot glassveggen, og la pipetta renne ut av seg selv. Den siste dråpen skal bli igjen.',
       handlinger: [
         { a: 'kamera', mot: ['syreflaske', 'syre', 'kolbe'], vinkel: [0, 16] },
         { a: 'hell', fra: 'syreflaske', til: 'syre', mL: 60 },
+        { a: 'pipetter', fra: 'syre', til: 'avfall', mL: 4 },
         { a: 'pipetter', fra: 'syre', til: 'kolbe', mL: 10 },
         { a: 'pipetter', fra: 'syre', til: 'kolbe', mL: 10 },
       ],
@@ -138,7 +141,7 @@ const TITRERING: Forsok = {
       ferdig: { t: 'volum', obj: 'kolbe', op: '>', mL: 19.5 },
       forvent: [
         { hva: 'Det er 1,97 mmol syre i kolben', c: { t: 'og', av: [{ t: 'mol', obj: 'kolbe', ref: 'aq:Cl-', op: '>', v: 1.965e-3 }, { t: 'mol', obj: 'kolbe', ref: 'aq:Cl-', op: '<', v: 1.975e-3 }] } },
-        { hva: 'pH er omtrent 1,0', c: { t: 'og', av: [{ t: 'pH', obj: 'kolbe', op: '>', v: 0.9 }, { t: 'pH', obj: 'kolbe', op: '<', v: 1.2 }] } },
+        { hva: 'pH er omtrent 1,1', c: { t: 'og', av: [{ t: 'pH', obj: 'kolbe', op: '>', v: 0.9 }, { t: 'pH', obj: 'kolbe', op: '<', v: 1.2 }] } },
       ],
     },
     {
@@ -155,7 +158,7 @@ const TITRERING: Forsok = {
       ferdig: { t: 'farge', obj: 'kolbe', hue: [40, 66], metningMin: 0.15 },
       forvent: [
         { hva: 'Løsningen er tydelig gul', c: { t: 'farge', obj: 'kolbe', hue: [45, 62], metningMin: 0.3, lyshetMin: 0.8 } },
-        { hva: 'pH er omtrent 1,4 etter fortynningen', c: { t: 'og', av: [{ t: 'pH', obj: 'kolbe', op: '>', v: 1.35 }, { t: 'pH', obj: 'kolbe', op: '<', v: 1.55 }] } },
+        { hva: 'pH er omtrent 1,5 etter fortynningen', c: { t: 'og', av: [{ t: 'pH', obj: 'kolbe', op: '>', v: 1.35 }, { t: 'pH', obj: 'kolbe', op: '<', v: 1.55 }] } },
       ],
     },
     {
@@ -172,7 +175,7 @@ const TITRERING: Forsok = {
     },
     {
       tekst: 'Åpne krana og tilsett omtrent 17 mL lut mens du svinger kolben hele tiden. Steng krana.',
-      tips: 'Styr krana med den ene hånda og sving kolben med den andre. Følg med på fargen, ikke på skalaen.',
+      tips: 'Syra er omtrent 0,1 mol/L, så omslaget må komme rundt 20 mL. Derfor kan du trygt slippe ned 17 mL i ett. Styr krana med den ene hånda og sving kolben med den andre.',
       handlinger: [
         { a: 'kamera', mot: 'kolbe', avstand: 0.5, vinkel: [8, 14] },
         { a: 'kran', id: 'byrette', apning: 0.62 },
@@ -189,7 +192,7 @@ const TITRERING: Forsok = {
       ],
     },
     {
-      tekst: 'Tilsett resten av luten dråpe for dråpe, og til slutt i halve dråper. Stopp så snart hele løsningen er grønn og ikke blir gul igjen.',
+      tekst: 'Tilsett mer lut, dråpe for dråpe, og til slutt i halve dråper. Stopp så snart hele løsningen er grønn og holder seg grønn når du svinger.',
       tips: 'Når den blå fargen bruker lengre tid på å forsvinne, er du nær. En halv dråpe får du ved å la den henge på tuppen og skylle den ned med litt vann. Blir løsningen blå, er du likevel under én dråpe unna.',
       handlinger: [
         { a: 'kamera', mot: 'kolbe', avstand: 0.4, vinkel: [8, 14] },
@@ -213,8 +216,8 @@ const TITRERING: Forsok = {
       forvent: [{ hva: 'Byretta viser 19,70 mL mer enn ved start', c: { t: 'maler', obj: 'byrette', min: 19.75, max: 20.05 } }],
     },
     {
-      tekst: 'Gjør en parallell: Tøm og skyll kolben, og titrer 20,00 mL saltsyre på nytt med vann og bromtymolblått som før. Fortsett til to målinger er like innenfor 0,10 mL.',
-      tips: 'Nå vet du omtrent hvor omslaget kommer, så du kan tilsette de første 18 mL raskt. Det er nok lut igjen i byretta til en titrering til.',
+      tekst: 'Gjør en parallell: Tøm kolben, skyll den med destillert vann, og titrer 20,00 mL saltsyre på nytt med vann og bromtymolblått som før. Fortsett til to målinger er like innenfor 0,10 mL.',
+      tips: 'Sluttvolumet du nettopp leste av, er startvolumet nå. De første 18 mL kan du tilsette raskt. Det er nok lut i byretta til én titrering til. Trenger du en tredje, må du fylle den opp og lese av på nytt.',
       handlinger: [
         { a: 'løsne', id: 'kolbe', til: [0.17, 0.08] },
         { a: 'kamera', mot: ['syre', 'kolbe', 'vann'], vinkel: [0, 15] },
@@ -254,6 +257,7 @@ const TITRERING: Forsok = {
     'En luftboble i tuppen av byretta som løsner under titreringen, blir regnet med i forbruket.',
     'Avlesning på skrå, og dråper som henger igjen inne i byretta eller på tuppen.',
     'Omslaget er passert, så løsningen er blå og ikke grønn.',
+    'En grønn løsning som får stå, tar opp CO₂ fra lufta og blir gul igjen. Det er det første omslaget som teller, så ikke tilsett mer lut da.',
   ],
   relatert: ['eddiksyre-i-eddik', 'titrerkurve-svak-syre', 'noytralisasjon-koksalt'],
 };
@@ -263,7 +267,7 @@ const KARBONDIOKSID: Forsok = {
   tittel: 'Påvisning av karbondioksid med kalkvann',
   niva: 'naturfag', tema: 'Gasser',
   ingress: 'Lag en usynlig gass av natron og eddik, og få den til å avsløre seg i kalkvann.',
-  minutter: 20, vanskelighet: 1,
+  minutter: 30, vanskelighet: 1,
   hensikt: 'Framstille karbondioksid og påvise gassen på to måter: med kalkvann og med en brennende flis.',
   bakgrunn: [
     'Karbondioksid, CO₂, er en gass uten farge og nesten uten lukt. Vi puster den ut, den bobler i brus, og det er den som får bakst til å heve seg. Fordi den ikke er til å se, trenger vi en kjemisk prøve for å vite at den er der.',
@@ -279,6 +283,7 @@ const KARBONDIOKSID: Forsok = {
     { type: 'malesylinder', navn: 'Målesylinder, 50 mL' },
     { type: 'vekt', navn: 'Vekt' },
     { type: 'urglass', navn: 'Urglass', antall: 2 },
+    { type: 'spatel', navn: 'Spatelskje' },
     { type: 'reagensflaske', navn: 'Reagensflaske med løsning', antall: 3 },
     { type: 'treflis', navn: 'Treflis' },
     { type: 'lighter', navn: 'Lighter' },
@@ -288,16 +293,17 @@ const KARBONDIOKSID: Forsok = {
     { hva: { sub: 'eddik', mL: 50 }, navn: 'Eddik, 7 %', mengde: '50 mL' },
     { hva: { sub: 'CaCO3', g: 5, form: 'biter' }, navn: 'Marmorbiter, CaCO₃', mengde: '5 g' },
     { hva: { sub: 'kalkvann', mL: 5 }, navn: 'Kalkvann, mettet Ca(OH)₂ (0,020 mol/L)', mengde: '5 mL' },
-    { hva: { sub: 'Ca(OH)2', M: 0.005, mL: 5 }, navn: 'Fortynnet kalkvann (1 del kalkvann og 3 deler vann)', mengde: '5 mL' },
+    { hva: { sub: 'Ca(OH)2', M: 0.005, mL: 5 }, navn: 'Fortynnet kalkvann (1 del kalkvann og 3 deler destillert vann)', mengde: '5 mL' },
   ],
   hms: {
     tekst: [
-      'Bruk vernebriller. Kalkvann er basisk (pH 12,5) og etser øynene. Skyll straks med mye vann hvis du får det på deg.',
-      'Kolben må aldri tettes helt. Gassen skal ha en vei ut gjennom slangen, ellers bygger trykket seg opp og proppen spretter av.',
-      'Hold løst hår og ermer unna flisa. Dypp den i vann når du er ferdig.',
+      'Bruk vernebriller. Kalkvann er sterkt basisk (pH 12,5). Det irriterer huden og kan gi alvorlig øyeskade. Får du sprut i øynene, skyller du straks med vann i minst 15 minutter og sier fra til læreren. Eddik på 7 % svir også i øynene.',
+      'Natron og eddik gir mye gass på kort tid. Vent med proppen til det verste skummet har lagt seg, ellers kan gassen blåse kalkvann ut av røret. Ikke bøy deg over røret.',
+      'Kolben må aldri tettes helt. Gassen skal ha en vei ut gjennom slangen, ellers bygger trykket seg opp og proppen spretter av. Pass på at slangen ikke er i klem.',
+      'Hold løst hår og ermer unna flisa. Slukk den i eddiken i kolben når du er ferdig.',
     ],
     vernebriller: true,
-    avfall: 'Væskene kan helles i vasken. Skyll marmorbitene og bruk dem igjen, eller kast dem i restavfallet.',
+    avfall: 'Væskene kan helles i vasken med mye vann. Skyll marmorbitene og bruk dem igjen, eller kast dem i restavfallet. Der kaster du også flisa når den er våt og kald.',
   },
   oppsett: [
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe', storrelse: '250', at: [0, 0] },
@@ -314,6 +320,7 @@ const KARBONDIOKSID: Forsok = {
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.42, 0] },
     { a: 'ta-fram', type: 'urglass', id: 'natron', at: [-0.24, 0.1], etikett: 'Natron' },
     { a: 'ta-fram', type: 'urglass', id: 'marmor', at: [-0.13, 0.17], etikett: 'Marmor', innhold: [{ sub: 'CaCO3', g: 5, form: 'biter' }] },
+    { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [-0.42, 0.2] },
     { a: 'ta-fram', type: 'treflis', id: 'flis', at: [0.28, 0.2] },
     { a: 'ta-fram', type: 'lighter', id: 'lighter', at: [0.26, 0.26] },
     { a: 'kamera', mot: ['vekt', 'kolbe', 'rorstativ', 'tynnflaske'], vinkel: [4, 18] },
@@ -321,7 +328,7 @@ const KARBONDIOKSID: Forsok = {
   steg: [
     {
       tekst: 'Hell omtrent 5 mL kalkvann i reagensrør 1 og 5 mL fortynnet kalkvann i reagensrør 2.',
-      tips: 'Sett korken på flaskene med en gang. Kalkvann blir uklart av å stå åpent, for det er karbondioksid i lufta også.',
+      tips: '5 mL står omtrent tre centimeter høyt i reagensrøret. Sett korken på flaskene med en gang. Kalkvann blir uklart av å stå åpent, for det er karbondioksid i lufta også.',
       handlinger: [
         { a: 'kamera', mot: ['rorstativ', 'kalkflaske', 'tynnflaske'], vinkel: [0, 14] },
         { a: 'hell', fra: 'kalkflaske', til: 'ror1', mL: 5 },
@@ -356,7 +363,7 @@ const KARBONDIOKSID: Forsok = {
         { a: 'plasser', id: 'natron', i: 'vekt' },
         { a: 'vent', s: 1.5, fart: 1 },
         { a: 'nullstill', id: 'vekt' },
-        { a: 'tilsett', til: 'natron', hva: { sub: 'NaHCO3', g: 2, form: 'pulver' } },
+        { a: 'tilsett', til: 'natron', hva: { sub: 'NaHCO3', g: 2, form: 'pulver' }, metode: 'skje' },
         { a: 'vent', s: 1.5, fart: 1 },
         { a: 'les-av', id: 'vekt', navn: 'Masse natron' },
       ],
@@ -365,20 +372,21 @@ const KARBONDIOKSID: Forsok = {
       forvent: [{ hva: 'Vekta viser 2,00 g', c: { t: 'maler', obj: 'vekt', min: 1.98, max: 2.02 } }],
     },
     {
-      tekst: 'Stikk slangen ned i kalkvannet i rør 1. Hell natronet i kolben, og sett i proppen med en gang. Vent til det nesten har sluttet å bruse.',
-      tips: 'Vær rask med proppen, for gassen kommer straks. Kjenn på kolben etterpå.',
+      tekst: 'Stikk slangen ned i kalkvannet i rør 1. Hell natronet i kolben, tell til tre, og sett i proppen. Hold den på plass med hånda. Vent til det nesten har sluttet å bruse.',
+      tips: 'Den første gassen driver ut noe av lufta mens du teller. Venter du mye lenger, blir det lite gass igjen til kalkvannet. Kjenn på kolben etterpå.',
       handlinger: [
         { a: 'koble', fra: 'propp', til: 'ror1', med: 'slange' },
         { a: 'kamera', mot: ['natron', 'kolbe', 'rorstativ'], avstand: 0.95, vinkel: [2, 13] },
         { a: 'løsne', id: 'natron', til: [-0.12, 0.05] },
         { a: 'hell', fra: 'natron', til: 'kolbe' },
+        { a: 'vent', s: 3, fart: 1 },
         { a: 'plasser', id: 'propp', i: 'kolbe' },
         { a: 'kamera', mot: ['kolbe', 'ror1'], avstand: 0.62, vinkel: [2, 11] },
         { a: 'vent', til: { t: 'fast', obj: 'ror1', sub: 'CaCO3', minG: 0.004 }, fart: 1, maks: 60 },
         { a: 'vent', til: { t: 'mol', obj: 'kolbe', ref: 's:NaHCO3', op: '<', v: 1e-5 }, maks: 120 },
         { a: 'vent', s: 20 }, // ellers skyver den siste gassen fra natronet kalken i rør 2 helt igjennom i neste steg
       ],
-      observer: 'Det skummer kraftig i kolben. I reagensrøret bobler det, og kalkvannet blir melkehvitt på få sekunder. Kolben kjennes kaldere enn før.',
+      observer: 'Det skummer kraftig i kolben. I reagensrøret bobler det, og kalkvannet blir melkehvitt på få sekunder. Kolben kjennes litt kaldere enn før.',
       ferdig: { t: 'fast', obj: 'ror1', sub: 'CaCO3', minG: 0.002 },
       forvent: [
         { hva: 'Kalkvannet i rør 1 er hvitt av kalsiumkarbonat', c: { t: 'fast', obj: 'ror1', sub: 'CaCO3', minG: 0.005 } },
@@ -389,7 +397,7 @@ const KARBONDIOKSID: Forsok = {
     },
     {
       tekst: 'Ta ut proppen, og flytt slangen over i rør 2, det fortynnede kalkvannet. Slipp marmorbitene ned i eddiken som er igjen i kolben, og sett i proppen.',
-      tips: 'Marmor reagerer langsommere enn natron. Da får du se hva som skjer mens gassen kommer litt etter litt.',
+      tips: 'Ta alltid ut proppen først, så ikke kalkvann suges opp i slangen. Tørk av enden av slangen før den skal i rør 2. Marmor reagerer langsommere enn natron, så her kommer gassen litt etter litt.',
       handlinger: [
         { a: 'kamera', mot: ['marmor', 'kolbe', 'rorstativ'], avstand: 0.95, vinkel: [2, 15] },
         { a: 'løsne', id: 'propp', til: [0.09, 0.12] },
@@ -409,6 +417,7 @@ const KARBONDIOKSID: Forsok = {
     },
     {
       tekst: 'La gassen fortsette å boble gjennom rør 2 til det ikke skjer mer. Sammenlikn med rør 1.',
+      tips: 'Det kan ta flere minutter. Kommer det få bobler, svinger du kolben forsiktig.',
       handlinger: [
         { a: 'kamera', mot: ['ror1', 'ror2'], avstand: 0.36, vinkel: [0, 8] },
         { a: 'vent', til: { t: 'mol', obj: 'ror2', ref: 's:CaCO3', op: '<', v: 1e-7 }, fart: 6, maks: 400 },
@@ -444,7 +453,7 @@ const KARBONDIOKSID: Forsok = {
   resultat: [
     'Gassen fra kolben gjorde kalkvannet melkehvitt og slukket flammen. Begge deler stemmer med karbondioksid. Det er kalkvannet som er det sikre beviset. En flamme slukner i nitrogen også.',
     'I rør 1 var det 5 mL kalkvann med 0,020 mol/L kalsiumioner, altså 0,10 mmol. Like mange mol karbondioksid er nok til å felle alt, og det er bare 2,5 mL gass. Derfor blir løsningen hvit nesten med en gang.',
-    'To gram natron er 2,0 g / 84,0 g/mol = 0,024 mol. Ett mol natron gir ett mol karbondioksid, så det dannes 0,024 mol · 24,5 L/mol = 0,58 L gass ved 25 °C. Det er mer enn dobbelt så mye som kolben rommer, og nok til å drive ut det meste av lufta.',
+    'To gram natron er 2,0 g / 84,0 g/mol = 0,0238 mol. Ett mol natron gir ett mol karbondioksid, så det dannes 0,0238 mol · 24,5 L/mol = 0,58 L gass ved 25 °C. Det er mer enn dobbelt så mye som kolben rommer, og nok til å drive ut det meste av lufta.',
     'Rør 2 ble klart igjen fordi det var så lite kalk der at overskuddet av karbondioksid klarte å løse alt. I rør 1 er det fire ganger så mye, og da blir omtrent halvparten liggende igjen uansett hvor lenge du bobler.',
   ],
   ligninger: [
@@ -457,11 +466,11 @@ const KARBONDIOKSID: Forsok = {
     { q: 'Hvorfor ble det fortynnede kalkvannet klart igjen?', a: 'Overskuddet av karbondioksid gjorde vannet surt og løste kalken til kalsiumhydrogenkarbonat, som er lett løselig.' },
     { q: 'Hvor i naturen skjer det samme?', a: 'I kalkfjell. Regnvann med karbondioksid løser kalkstein og lager grotter. Når vannet drypper fra taket og gir fra seg karbondioksid igjen, felles kalken ut som dryppstein.' },
     { q: 'Hvorfor slukner flisa?', a: 'Ilden trenger oksygen. Karbondioksid er tyngre enn luft, blir liggende i kolben og har fortrengt oksygenet. Gassen brenner heller ikke selv.' },
-    { q: 'Hvordan kan du vise at det er karbondioksid i lufta du puster ut?', a: 'Blås forsiktig gjennom et sugerør ned i kalkvann. Det blir blakket etter noen pust. Bruk vernebriller, og pass på at du ikke suger.' },
+    { q: 'Hvordan kan du vise at det er karbondioksid i lufta du puster ut?', a: 'Blås forsiktig gjennom et rent sugerør ned i kalkvann. Det blir blakket etter noen pust. Bruk vernebriller, og ta sugerøret ut av munnen før du puster inn. Kalkvann skal aldri i munnen.' },
   ],
   feilkilder: [
     'Kalkvann som har stått åpent, er allerede blakket av karbondioksid fra lufta.',
-    'Kommer proppen for sent i, går det meste av gassen ut i rommet.',
+    'Kommer proppen for sent i, går det meste av gassen ut i rommet, og det bobler lite i kalkvannet.',
     'Skummer det så mye at eddik blir med gjennom slangen, nøytraliserer eddiken kalkvannet, og det blir ikke noe bunnfall.',
   ],
   relatert: ['pavisning-hydrogen', 'pavisning-oksygen', 'reaksjonsfart-kalkstein', 'havforsuring'],

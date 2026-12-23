@@ -33,6 +33,7 @@ export function fargenavn(c: RGB): Farge {
   if (h < 178) return p(F('blågrønn', 'blågrønt'));
   if (h >= 250 && h < 295 && mx < 0.62) return h < 266 ? F('mørk blåfiolett', 'mørkt blåfiolett') : F('mørk fiolett', 'mørkt fiolett');
   if (h >= 247 && h < 266 && S > 0.4 && mx > 0.97) return F('blåfiolett', 'blåfiolett'); // krystallfiolett i vann; tetraamminkobber er mørkere og kalles mørkeblå
+  if (h >= 250 && h < 265 && S < 0.5 && mx > 0.9) return p(F('fiolett', 'fiolett')); // vanadium(II)
   if (h < 265) return mx < 0.78 || (h > 230 && 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.14) ? F('mørkeblå', 'mørkeblått') : p(F('blå', 'blått'));
   if (h < 295) return p(F('fiolett', 'fiolett'));
   return L > 0.6 ? F('rosa', 'rosa') : F('rødfiolett', 'rødfiolett');
@@ -64,6 +65,17 @@ export function vaeskefarge(A: ArrayLike<number>): string {
   if (vei < 5 && kul >= 200 && kul < 290 && kulor(transmittedRGB(A, 1.5)).mx < 0.3) return 'blåsvart'; // jod og stivelse
   if (mx < 0.35 && /^(gul|blå)grønn$/.test(navn)) return 'mørkegrønn';
   return mx < 0.35 && !navn.startsWith('mørk') ? (navn === 'fiolett' || navn === 'rødfiolett' ? 'mørk ' : 'mørke') + navn.replace('lys ', '') : navn;
+}
+/**
+ * Fargenavnet etter en endring. Blekner et fargestoff på grensa mellom blått og fiolett, flytter kuløren seg noen grader uten at det er kommet et nytt stoff
+ * (krystallfiolett går fra 252° til 237°). Er spekteret like i formen, er fargen den samme, bare lysere.
+ */
+export function nyFarge(fra: string, A0: ArrayLike<number> | null, A1: ArrayLike<number>): string {
+  const til = vaeskefarge(A1), slekt = (n: string) => n.replace(/^(svakt |lys |mørke|mørk )/, ''); if (!A0 || til === 'fargeløs' || slekt(til) === slekt(fra)) return til;
+  const paaGrensa = (A: ArrayLike<number>) => { const { h } = kulor(transmittedRGB(A, 5)); return h > 230 && h < 270; };
+  if (!/blå|fiolett/.test(fra) || !paaGrensa(A0) || !paaGrensa(A1)) return til;
+  let p = 0, q = 0, r = 0; for (let i = 0; i < A1.length; i++) { p += A0[i] * A1[i]; q += A0[i] ** 2; r += A1[i] ** 2; }
+  return p * p > 0.996 * q * r ? (r < q ? 'lys ' : '') + slekt(fra) : til;
 }
 export const stoffFarge = (s: Substance, fint: boolean): RGB => hexToLinear((fint && s.pulverfarge) || s.farge);
 

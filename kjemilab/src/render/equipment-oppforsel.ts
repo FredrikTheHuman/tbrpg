@@ -128,7 +128,7 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
   sproyteflaske: (r) => { const v = r.vaeske('vaeske'); return (_s, _a, _dt, k) => v?.sett(k.visuell === undefined ? 400 : volum(k), k.visuell); },
   pipette: (r) => {
     const v = { 10: r.vaeske('vaeske10'), 25: r.vaeske('vaeske25') };
-    return (_s, _a, _dt, k) => { const n = String(k.storrelse ?? '25').startsWith('10') ? 10 : 25; for (const q of [10, 25] as const) { r.vis('glass' + q, q === n); r.vis('vaeske' + q, q === n); } v[n]?.sett(volum(k), k.visuell); };
+    return (_s, _a, _dt, k) => { const n = String(k.storrelse ?? '25').startsWith('1') ? 10 : 25; for (const q of [10, 25] as const) { r.vis('glass' + q, q === n); r.vis('vaeske' + q, q === n); } v[n]?.sett(volum(k), k.visuell); };
   },
 
   fyrstikk: (r) => brann(r, 0.0468, 0.004, 0.034), treflis: (r) => brann(r, 0.155, 0.006, 0.085),
