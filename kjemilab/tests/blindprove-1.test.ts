@@ -95,6 +95,10 @@ describe('organisk og uorganisk i kjemi 1 og 2', () => {
   it('mettet saltløsning har riktig tetthet (CRC, 2 %)', () => {
     for (const [s, g, w, rho] of [['natriumklorid', 26, 74, 1.197], ['kaliumklorid', 24, 76, 1.162], ['kaliumjodid', 50, 50, 1.545], ['kalsiumklorid', 40, 60, 1.396]] as const) { const k = kar(`${w} mL vann`, `${g} g ${s}`).bad(20, 600); expect(k.m.tetthetPolar() / rho, s).toBeGreaterThan(0.98); expect(k.m.tetthetPolar() / rho, s).toBeLessThan(1.02); }
   });
+  it('sukker- og sitronsyreløsning har riktig tetthet, og 100 mL såpe eller lim fyller 100 mL', () => {
+    for (const [q, g, rho] of [['sukker', 40, 1.1765], ['sitronsyre', 10, 1.0392]] as const) { const k = kar(`${100 - g} mL vann`, `${g} g ${q}`).bad(20, 900); expect(k.m.tetthetPolar() / rho, q).toBeGreaterThan(0.995); expect(k.m.tetthetPolar() / rho, q).toBeLessThan(1.005); }
+    for (const q of ['oppvaskmiddel', 'hobbylim', 'grønnsåpe', 'honning', 'klorin']) expect(Math.abs(kar(`100 mL ${q}`).m.volume - 100), q).toBeLessThan(1.6);
+  });
   it('fire sukkerarter i honning gir én melding om gjæring', () => { const k = kar('200 mL vann 37 grader', '30 mL honning', '3 g tørrgjær').ga(300); expect(k.ev.filter((e) => /^gjaering-\w+$/.test(e.id)).length).toBe(1); expect(antall(k, 'gass:N2')).toBe(0); });
   it('alle reaksjoner og stoffer henger sammen', () => { const db = standardDb(); expect(db.valider()).toEqual([]); });
 });

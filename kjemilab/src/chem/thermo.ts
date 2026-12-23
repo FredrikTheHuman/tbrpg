@@ -67,12 +67,15 @@ const V_ION: Record<string, number> = {
   'NO2-': 26.2, 'ClO3-': 36.7, 'ClO-': 16, 'BrO3-': 35.3, 'IO3-': 25.3, 'SO4-2': 14, 'SO3-2': 8.9, 'S2O3-2': 34, 'CO3-2': -4.3, 'PO4-3': -30,
   'CrO4-2': 19.7, 'MnO4-': 42.5, 'SCN-': 35.7, 'CH3COO-': 40.5, 'HCOO-': 26.1, 'C2O4-2': 16, 'CN-': 24.2, 'S-2': -8, 'H2O2': 22.2,
   O2: 31, H2: 26, Cl2: 45, H3BO3: 39,
+  // Sukker og urea ved uendelig fortynning, sitrat fra trinatriumsitrat. Såpe: 0,864 cm³/g for natriumdodekylsulfat i miceller (Tanford). Polymerer: spesifikt volum 0,84 og 0,76 cm³/g.
+  glukose: 112, fruktose: 110.4, sakkarose: 211.5, maltose: 210, laktose: 209, urea: 44.2, 'sitrat-3': 75,
+  'dodekylsulfat-': 250, 'oleat-': 290, 'stearat-': 298, polyvinylacetat: 72.3, polyvinylalkohol: 33.5,
 };
 /**
  * Volumøkning per proton (cm³/mol) når anionet protoneres helt, der vannet som eventuelt spaltes av er regnet med:
  * V°(HCO3⁻) 24,3, V°(CO2) 34, V°(H2PO4⁻) 29, V°(H3PO4) 47, V°(HS⁻) 20,7, V°(HSO3⁻) 35, V°(HF) 12.
  */
-export const V_PROTON: Record<string, number> = { 'CO3-2': 28, 'PO4-3': 25.7, 'S-2': 21, 'SO3-2': 24, 'F-': 13, 'SiO3-2': 20, 'CN-': 14 };
+export const V_PROTON: Record<string, number> = { 'CO3-2': 28, 'PO4-3': 25.7, 'S-2': 21, 'SO3-2': 24, 'F-': 13, 'SiO3-2': 20, 'CN-': 14, 'sitrat-3': 12.7 };
 export function vKomponent(id: string, formel: string, z: number, vaeske?: Substance): number {
   if (V_ION[id] !== undefined) return V_ION[id];
   const M = tolkFormel(formel) ? molarMasse(formel) : 150;
