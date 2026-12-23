@@ -1413,6 +1413,7 @@ export const MOLVOLUM: Forsok = {
         { a: 'kamera', mot: ['vekt', 'urglass'], vinkel: [4, 24] },
         { a: 'plasser', id: 'urglass', i: 'vekt' }, { a: 'vent', s: 3, fart: 1 }, { a: 'nullstill', id: 'vekt' },
         { a: 'tilsett', til: 'urglass', hva: { sub: 'Mg', g: 1, form: 'band' }, metode: 'pinsett' },
+        { a: 'puss', id: 'urglass' },
         { a: 'vent', s: 3, fart: 1 }, { a: 'les-av', id: 'vekt', navn: 'Masse av 1,00 m magnesiumbånd' },
       ],
       observer: 'Hele meteren veier 1,00 g. Én centimeter veier da 0,010 g, og 0,080 g er et stykke på 8,0 cm.',

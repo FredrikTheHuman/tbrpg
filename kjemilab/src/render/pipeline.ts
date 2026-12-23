@@ -308,11 +308,11 @@ export class Pipeline {
     r.setRenderTarget(this.A);
     for (let i = 0; i < n; i++) { k.layers.set(10 + i); r.render(s, k); }
     for (const t of L) { t.o.layers.mask = t.maske; t.o.renderOrder = t.orden; }
-    k.layers.set(FX_LAG.brytning); r.render(s, k);
     if (q.dof && I.dof > 0 && this.klart.length) {
       const m = this.klart.map((o) => o.layers.mask); for (const o of this.klart) o.layers.set(29);
       s.overrideMaterial = this.bareDybde; k.layers.set(29); r.render(s, k); s.overrideMaterial = null; this.klart.forEach((o, i) => (o.layers.mask = m[i]));
     }
+    k.layers.set(FX_LAG.brytning); r.render(s, k); // etter dybden til klart glass, for flimmeret skal bare røre det som står bak den varme lufta
     k.layers.set(0);
     s.background = bg; r.shadowMap.autoUpdate = sm; s.matrixWorldAutoUpdate = auto;
 

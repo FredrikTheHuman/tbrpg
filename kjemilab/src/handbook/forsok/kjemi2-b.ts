@@ -3029,7 +3029,7 @@ const ASPIRIN: Forsok = {
     },
     {
       tekst: 'Lag prøvene til renhetskontrollen: litt råprodukt i rør 1, litt av det omkrystalliserte produktet i rør 2 og en spatelspiss salisylsyre i rør 3. Tilsett 2 mL etanol i hvert rør, og rør til prøvene har løst seg.',
-      tips: 'Bruk omtrent like mye av hver prøve, en liten spatelspiss, og nøyaktig like mye etanol i alle tre. Ellers sammenlikner du hvor sterke løsningene er, og ikke hvor rene prøvene er.',
+      tips: 'Bruk omtrent like mye av hver prøve, en liten spatelspiss, og nøyaktig like mye etanol i alle tre. Ellers sammenlikner du hvor sterke løsningene er, og ikke hvor rene prøvene er. Laben bruker ferdige prøver: tørt råprodukt med 2 % salisylsyre i rør 1, og omkrystallisert produkt i rør 2.',
       handlinger: [
         { a: 'kamera', mot: 'stativ', avstand: 0.32, vinkel: [0, 12] },
         { a: 'tilsett', til: 'ror1', hva: { sub: 'acetylsalisylsyre', g: 0.1, form: 'pulver' }, metode: 'skje' },

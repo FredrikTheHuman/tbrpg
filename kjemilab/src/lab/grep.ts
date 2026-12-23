@@ -204,6 +204,7 @@ export function boy(w: World, a: Hva<'bøy'>, act: Activity, straks: boolean): D
   const navn = navnet(o.mix!.state.solids.find((l) => BOYELIG.has(l.form))!.sub), ferdig = () => { o.state.boyd = 1; act.resultat = `${stor(navn)} lar seg bøye uten å brekke.`; skriv(w, act.resultat, o.id, 'observasjon'); };
   if (straks) { ferdig(); return null; }
   const start = w.worldPose(o.id), spiss = anker(modellAv(o), 'spiss'), P = w.verdenspunkt(o.id, spiss), H = gripepose(spiss, [spiss[0], spiss[1] + 0.1, spiss[2]], [P[0], Math.max(0.15, P[1]), P[2] + 0.02], [0.35, 0.9, 0.2]), INN = 0.9, B = 2.6;
+  { const s0 = add(H.pos, rot(H.quat, spiss)); H.quat = qMul(H.quat, qY(0.9)); H.pos = sub(s0, rot(H.quat, spiss)); } // vrir tanga, så flatsida av båndet vender mot den som ser på
   return { varighet: INN + B, holder: [o.id], steg: (_dt, x) => {
     hold(w, o.id, start, H, x.t / INN); const u = klem((x.t - INN) / B, 0, 1);
     o.state.boyd = u < 0.55 ? 1.5 * jevn(u / 0.4) : 1.5 - 0.5 * jevn((u - 0.55) / 0.3); // fjærer litt tilbake når man slipper

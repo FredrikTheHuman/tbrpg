@@ -385,7 +385,7 @@ const OHMS_LOV: Forsok = {
     { type: 'lyspaere', navn: 'Lyspære i sokkel, 6 V / 0,25 A' },
     { type: 'multimeter', navn: 'Multimeter, ett til strøm og ett til spenning', antall: 2 },
   ],
-  dessuten: ['5 ledninger med krokodilleklemmer'],
+  dessuten: ['5 ledninger med krokodilleklemmer', 'Ruteark og linjal'],
   kjemikalier: [],
   hms: {
     tekst: [
@@ -471,7 +471,7 @@ const OHMS_LOV: Forsok = {
       ],
     },
     {
-      tekst: 'Slå av. Tegn begge grafene i samme koordinatsystem, med spenning bortover og strøm oppover. Regn ut R = U / I for hver måling.',
+      tekst: 'Slå av. Tegn begge grafene i samme koordinatsystem på ruteark, med spenning bortover og strøm oppover. Regn ut R = U / I for hver måling.',
       handlinger: [
         sett('strom', 'pa', false),
         vent(1.5),

@@ -486,16 +486,21 @@ export class Flammefront implements Effekt {
 
 const FLIMMER_FRAG = /* glsl */ `
 ${FELLES}
-uniform float uTid,uStyrke,uH; varying vec2 vUv; varying float vPx;
+uniform float uTid,uStyrke,uH; varying vec2 vUv; varying float vPx,vZ;
+// Det nærmeste i et lite kryss, så en kantpiksel som er blandet av nært og fjernt, regnes som nær.
+float naermest(vec2 p){ return min(min(sceneZ(p+vec2(1.5,1.5)),sceneZ(p-vec2(1.5,1.5))),min(sceneZ(p+vec2(1.5,-1.5)),sceneZ(p+vec2(-1.5,1.5)))); }
 void main(){
-  if(uHarFarge<.5) discard;
+  if(uHarFarge<.5||uHarDybde<.5) discard;
   vec2 p=vec2(vUv.x-.5,vUv.y); float br=mix(.14,.36,sqrt(p.y));
   float m=smoothstep(br,br*.25,abs(p.x))*smoothstep(0.,.08,p.y)*smoothstep(1.,.35,p.y);
   if(m<.004) discard;
+  // Lyset bøyes i den varme lufta, så det som står foran den, er urørt, og det som står bak, flytter seg mer jo lenger bak det er.
+  float z=naermest(gl_FragCoord.xy), bak=z-vZ; if(bak<.012) discard;
   vec3 q=vec3(p.x*.55,p.y*.42-uTid*.62/uH*.16,uTid*.11);
   vec3 a=stoy3(q)+.55*stoy3(q*2.3+vec3(.3,-uTid*.12,.1));
-  vec2 o=a.xy*vec2(1.,.55)*uStyrke*m*vPx;
-  gl_FragColor=vec4(texture2D(uFarge,(gl_FragCoord.xy+o)/uOppl).rgb*m,m);
+  vec2 o=a.xy*vec2(1.,.55)*uStyrke*m*vPx*min(bak,4.)/z;
+  if(naermest(gl_FragCoord.xy+o)-vZ<.012) discard; // ellers ble noe foran lufta kopiert inn ved siden av seg selv
+  gl_FragColor=vec4(texture2D(uFarge,(gl_FragCoord.xy+o)/uOppl).rgb,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -508,11 +513,11 @@ export class Varmeflimmer implements Effekt<{ styrke: number }> {
     const g = new PlaneGeometry(1, 1); g.translate(0, 0.5, 0);
     const m = new ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: fxUniforms({ uTid: { value: 0 }, uStyrke: { value: 0 }, uH: { value: hoyde }, uMaal: { value: new Vector2(bredde, hoyde) } }),
-      vertexShader: /* glsl */ `uniform vec2 uMaal; uniform vec2 uOppl; varying vec2 vUv; varying float vPx;
+      vertexShader: /* glsl */ `uniform vec2 uMaal; uniform vec2 uOppl; varying vec2 vUv; varying float vPx,vZ;
         void main(){ vUv=uv; vec4 o=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.);
           vec3 opp=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), h=normalize(cross(opp,normalize(-o.xyz)));
           vec3 v=o.xyz+h*position.x*uMaal.x+opp*position.y*uMaal.y;
-          gl_Position=projectionMatrix*vec4(v,1.); vPx=uOppl.y*projectionMatrix[1][1]*.5/-v.z*.0028; }`,
+          gl_Position=projectionMatrix*vec4(v,1.); vZ=-v.z; vPx=uOppl.y*projectionMatrix[1][1]*.5*.0045; }`,
       fragmentShader: FLIMMER_FRAG,
     });
     settBlanding(m, 'legg-til');

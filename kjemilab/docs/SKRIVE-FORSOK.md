@@ -108,7 +108,7 @@ Det teksten ber eleven gjøre med hendene, skal «Vis meg» vise. Alt dette er v
 
 Å sette et rør eller en sylinder i sporet `oppsamling` skjer rolig: Røret fylles fra karet, åpningen lukkes, røret snus og senkes, og lokket tas bort under vann. Står det en `krok`-elektrode med tuppen opp i karet, går røret ned over den. Da er `i` elektroden: `{ a: 'plasser', id: 'ror', i: 'anode' }`.
 
-Flaten på en elektrode viser hva som har skjedd: `vaat` (skylt), `blank` (pusset), `etset` (matt der den er tært) og `beleggJ`, som er strømtettheten belegget kom ved. Under 0,036 A/cm² blir belegget tett og lyst, og over blir det mørkt og kornete og smitter av.
+Flaten på en elektrode viser hva som har skjedd: `vaat` (skylt), `blank` (pusset), `etset` (matt der den er tært) og `beleggJ`, som er strømtettheten belegget kom ved. Under 0,036 A/cm² blir belegget tett og lyst, og over blir det mørkt og kornete og smitter av. Høyden belegget rekker til, står i `beleggH`, så det sitter igjen når elektroden løftes opp.
 Et glass som er kaldere enn 0 °C, får rim på utsiden av seg selv (`rim`).
 En nøkkel er `{ type: 'elektrode', storrelse: 'nokkel' }`, og den er forniklet når ikke noe annet er valgt.
 

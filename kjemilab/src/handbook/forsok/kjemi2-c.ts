@@ -602,7 +602,7 @@ const NERNST: Forsok = {
     { type: 'sproyteflaske', navn: 'Sprøyteflaske fylt med kaliumnitratløsning' },
     { type: 'reagensflaske', navn: 'Reagensflaske med ukjent løsning' },
   ],
-  dessuten: ['Pipettefyller', '2 ledninger med krokodilleklemmer'],
+  dessuten: ['Pipettefyller', '2 ledninger med krokodilleklemmer', 'Fint sandpapir'],
   kjemikalier: [
     { hva: { sub: 'Cu(NO3)2_3H2O', g: 2.42 }, navn: 'Kobber(II)nitrat med krystallvann, Cu(NO₃)₂·3H₂O', mengde: '2,42 g' },
     { hva: { sub: 'KNO3', M: 1, mL: 450 }, navn: 'Kaliumnitratløsning, KNO₃, 1,0 mol/L', mengde: '450 mL. Brukes i stedet for vann i alle løsningene' },
@@ -721,6 +721,7 @@ const NERNST: Forsok = {
       tips: 'Dette er en kontroll. Er ikke spenningen null, er elektrodene ulike, og da må du pusse dem en gang til.',
       handlinger: [
         { a: 'kamera', mot: ['cu1', 'glassA', 'meter'], vinkel: [0, 20] },
+        { a: 'puss', id: 'cu1' }, { a: 'puss', id: 'cu2' },
         { a: 'plasser', id: 'cu1', i: 'glassA' },
         { a: 'plasser', id: 'cu2', i: 'glassA2' },
         { a: 'koble', fra: 'meter', til: 'cu1', med: 'ledning', polFra: '+' },

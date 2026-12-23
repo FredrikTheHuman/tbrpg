@@ -76,7 +76,7 @@ Vekten av ett stykke (`stykk`) og løs romtetthet (`romvekt`) står på varen. F
 ## Grafikk
 
 Enheter: meter, y opp, benkeplaten i y = 0, arbeidsflaten x ∈ [-0,95, 0,95], z ∈ [-0,32, 0,34]. Kameraet starter ved ca. (0, 0,42, 0,95) og ser mot (0, 0,1, 0).
-Glassprofiler ligger i `lab/profiles.ts` (cm) og deles av fysikk og grafikk.
+Glassprofiler ligger i `lab/profiles.ts` (cm) og deles av fysikk og grafikk. Hvor høyt væska står når det ligger faste stoffer i glasset, regnes bare i `chem/nivaa.ts` (`w.nivamL(o)` og `w.niva(o)` i laben, `lagvis(v)` i tegningen). Bruk aldri `mix.volume` som høyde.
 
 Lineær HDR hele veien, AgX eller ACES til slutt. Rommet er forhåndsbelyst i Blender Cycles (lysmap + HDR-omgivelse fra benken).
 Væske er ett volum per beholder som strålefølges i skyggeleggeren (radius-tekstur fra profilen), med plan overflate som er
