@@ -30,3 +30,9 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 21. «Koble ledning» i src/ui/inspektor.ts må la brukeren velge kontakt fra `EquipmentDef.kontakter`, også to kontakter på samme gjenstand. «Koble fra» må kunne ta én ledning.
 22. Grafen i journalen må kunne vise en måling mot en annen (U mot I), ikke bare mot tid og volum.
 23. Inspektøren viser ikke turtall, kompassvinkel, antall binders eller magnetfelt.
+
+## Anbefalinger fra dem som laget rommet og strømmodellene (til den som eier src/render)
+24. `pipeline.ts`: `glod` 0,015 og `kontrast` 1,18 (som i bildene rom-03 til rom-10). Dybdeuskarphet med nytt felt `band`: `max(0., abs(z-uFokus)-band)`, `dof` 8–9, `fokus` 1, `band` 0,5.
+25. Overgangen dag/mørkt: kall `pl.setOmgivelse` på nytt med `rom.envKilder[modus]`. Overgangen for glass er ikke prøvd.
+26. `rom.speiling` av på kvalitet «lav».
+27. Kvalitet «høy»: striper i GTAO, se punkt 10.

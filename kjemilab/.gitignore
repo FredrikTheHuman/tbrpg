@@ -3,3 +3,5 @@ dist/
 *.log
 .shots/
 dev/assets/lebombo_2k.hdr
+__pycache__/
+*.pyc
