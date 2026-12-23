@@ -267,7 +267,7 @@ export const INDIKATORER: Substance[] = [
   },
   {
     id: 'rodkalsaft', formula: '', navn: 'rødkålsaft',
-    trivial: ['rødkålindikator'], synonymer: ['red cabbage juice', 'red cabbage indicator'],
+    trivial: ['rødkålindikator', 'rødkålekstrakt', 'rødkålvann'], synonymer: ['red cabbage juice', 'red cabbage indicator'],
     fase: 'l', tetthet: 1.008,
     klasse: ['indikator'], former: [], farge: '#6b2a6e',
     blanding: { per: 'L', tetthet: 1.008, deler: [{ sub: 'antocyanin_pulver', g: 0.1 }, { sub: 'flavonoid_pulver', g: 0.034 }, { sub: 'glukose', g: 10 }, { sub: 'NaOH', g: 0.0057 }, { sub: 'H2O', g: 997.86 }] },

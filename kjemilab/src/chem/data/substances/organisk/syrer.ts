@@ -16,7 +16,7 @@ export const SYRER: Substance[] = [
   },
   {
     id: 'etansyre', formula: 'CH3COOH', navn: 'etansyre',
-    trivial: ['eddiksyre', 'iseddik'], synonymer: ['acetic acid', 'ethanoic acid', 'C2H4O2', 'HAc', 'AcOH', 'HOAc', 'glacial acetic acid', 'konsentrert eddiksyre'], cas: '64-19-7',
+    trivial: ['eddiksyre', 'iseddik'], synonymer: ['acetic acid', 'ethanoic acid', 'C2H4O2', 'HAc', 'AcOH', 'HOAc', 'glacial acetic acid', 'konsentrert eddiksyre', 'eddiksyre glacial'], cas: '64-19-7',
     fase: 'l', tetthet: 1.045, smp: 16.6, kp: 117.9, Hf: -484.3, Cp: 123.3, dHfus: 11.7, dHvap: 40.5,
     klasse: ['organisk', 'syre'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     brenner: { Tign: 510, flamme: 'blå', flammepunkt: 39 },

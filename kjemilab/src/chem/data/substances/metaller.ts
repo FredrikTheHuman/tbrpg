@@ -68,7 +68,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Zn', formula: 'Zn', navn: 'sink', cas: '7440-66-6', fase: 's', klasse: ['metall'],
-    trivial: ['sinkpulver', 'sinkstøv', 'sinkgranulat'], synonymer: ['zinc'], tetthet: 7.134, smp: 419.5, kp: 907, Hf: 0, Cp: 25.4, dHfus: 7.07,
+    trivial: ['sinkpulver', 'sinkstøv', 'sinkgranulat', 'sinkbit', 'sinkstrimmel', 'sinkplate'], synonymer: ['zinc'], tetthet: 7.134, smp: 419.5, kp: 907, Hf: 0, Cp: 25.4, dHfus: 7.07,
     farge: '#b4babf', pulverfarge: '#868d93', metallisk: true, former: ['granulat', 'strimmel', 'plate', 'pulver'], brenner: { Tign: 460, flamme: 'blågrønn' },
     ghs: ['GHS09'], H: ['H410'], signal: 'Advarsel',
     beskrivelse: 'Blågrått metall som løses i fortynnet syre med hydrogenutvikling. Vanlig anode i galvaniske elementer og beskyttelsesbelegg på stål. Sinkstøv er langt mer reaktivt enn granulat.', paaHylla: true,
@@ -82,7 +82,7 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Cu', formula: 'Cu', navn: 'kobber', cas: '7440-50-8', fase: 's', klasse: ['metall'],
-    trivial: ['kobbertråd', 'kobberspon', 'kobberrør', 'kobberspiker', 'kobberledning', 'kopper'], synonymer: ['copper', 'strømledning', 'elektrisk ledning'], tetthet: 8.96, smp: 1084.6, kp: 2560, Hf: 0, Cp: 24.4, dHfus: 13.26,
+    trivial: ['kobbertråd', 'kobberspon', 'kobberrør', 'kobberspiker', 'kobberledning', 'kopper', 'kobberblikk', 'kobberplate'], synonymer: ['copper', 'strømledning', 'elektrisk ledning'], tetthet: 8.96, smp: 1084.6, kp: 2560, Hf: 0, Cp: 24.4, dHfus: 13.26,
     farge: '#c27a52', pulverfarge: '#8d4a30', metallisk: true, former: ['trad', 'strimmel', 'plate', 'spon', 'pulver', 'spiker'], flammefarge: { hex: '#35c57e', navn: 'grønn' },
     ghs: [],
     beskrivelse: 'Rødlig edelt metall som ikke løses i saltsyre, men i salpetersyre med brune nitrøse gasser. Anløper svart ved oppvarming fordi det dannes kobber(II)oksid.', paaHylla: true,
@@ -127,13 +127,13 @@ export const METALLER: Substance[] = [
   },
   {
     id: 'Pb', formula: 'Pb', navn: 'bly', cas: '7439-92-1', fase: 's', klasse: ['metall'],
-    trivial: ['blylodd', 'fiskelodd', 'blybit'], synonymer: ['lead', 'lead weight'], tetthet: 11.3, smp: 327.5, kp: 1749, Hf: 0, Cp: 26.4, dHfus: 4.77, dHvap: 179.5,
+    trivial: ['blylodd', 'fiskelodd', 'blybit', 'blyhagl', 'blysøkke'], synonymer: ['lead', 'lead weight'], tetthet: 11.3, smp: 327.5, kp: 1749, Hf: 0, Cp: 26.4, dHfus: 4.77, dHvap: 179.5,
     farge: '#83888f', metallisk: true, former: ['granulat', 'strimmel', 'plate'], ghs: ['GHS08', 'GHS09'], H: ['H360', 'H362', 'H372', 'H410'], signal: 'Fare',
     beskrivelse: 'Tungt, mykt metall med matt, blågrå overflate. Løses i salpetersyre, men dekkes av tungtløselig salt i saltsyre og svovelsyre. Giftig: hoper seg opp i kroppen og skader nervesystemet, så metallet skal ikke tas på med bare hender.', paaHylla: true,
   },
   {
     id: 'Sn', formula: 'Sn', navn: 'tinn', cas: '7440-31-5', fase: 's', klasse: ['metall'],
-    trivial: ['loddetinn', 'tinnskje'], synonymer: ['tin', 'blyfritt loddetinn', 'solder'], tetthet: 7.287, smp: 231.9, kp: 2602, Hf: 0, Cp: 25.8, dHfus: 7.15,
+    trivial: ['tinnskje'], synonymer: ['tin'], tetthet: 7.287, smp: 231.9, kp: 2602, Hf: 0, Cp: 25.8, dHfus: 7.15,
     farge: '#c9cbcb', metallisk: true, former: ['granulat', 'strimmel'], ghs: [],
     beskrivelse: 'Mykt, sølvhvitt metall med lavt smeltepunkt. Brukes i loddetinn og hermetikkbokser. Reagerer sakte med varm saltsyre til tinn(II)klorid.', paaHylla: true,
   },

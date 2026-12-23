@@ -51,7 +51,7 @@ export const SYRER: Substance[] = [
   },
   {
     id: 'HBr', formula: 'HBr', navn: 'hydrogenbromid', cas: '10035-10-6', fase: 'g', klasse: ['syre', 'gass'],
-    trivial: ['hydrobromsyre', 'bromhydrogensyre'], synonymer: ['hydrobromic acid', 'hydrogen bromide'], smp: -86.8, kp: -66.4, Hf: -36.3, Cp: 29.1,
+    trivial: ['hydrobromsyre', 'bromhydrogensyre', 'hydrogenbromidsyre'], synonymer: ['hydrobromic acid', 'hydrogen bromide'], smp: -86.8, kp: -66.4, Hf: -36.3, Cp: 29.1,
     aq: { stoich: { 'H+': 1, 'Br-': 1 }, fri: true }, farge: '#ffffff', former: [],
     losning: { konsentrert: 8.9, vanlige: [0.1, 1], merknad: 'Konsentrert hydrobromsyre er 48 % og 8,9 mol/L.' },
     ghs: ['GHS05', 'GHS07'], H: ['H290', 'H314', 'H335'], signal: 'Fare',

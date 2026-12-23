@@ -220,6 +220,7 @@ uniform vec4 uSpeil;         // farge, dekning
 uniform vec2 uSpeilY;
 uniform sampler2D uTrykk, uEtikett;
 uniform vec4 uTrykkR, uEtikettR; // fi0, fi1, y0, y1
+uniform vec4 uTrykkF;        // farge, hvor mørk kanten rundt er
 uniform float uHarEtikett;
 
 vec4 stoy(vec3 p) { return texture(uStoy, p); }
@@ -331,10 +332,13 @@ vec3 lysI(vec3 p, int k) {
 
 ${KROPP_GLSL}
 
+/** Lyset en selvlysende væske sender ut over strekningen L i cm. Det blir tatt opp på veien av farget væske, og jo tykkere laget er, jo sterkere lyser det. */
+vec3 egenlys(int k, float L) { vec3 m = uAbs[k].rgb + .22; return uEmi[k] * .04 * (1. - exp(-m * L)) / m; }
+
 /** Lyset som kommer ut av væsken nederst når den er grumsete eller lyser selv. Klar væske slipper dagslyset gjennom i stedet, og det er med i kaustikken. */
 vec3 innholdLys() {
   if (uNL == 0) return vec3(0.);
-  vec4 a = uAbs[0]; return tykk(a.a * uSpr[0].rgb / (a.rgb + a.a + 1e-4)) * (1. - exp(-a.a * 1.5)) * irr(vec3(0., 1., 0.)) * .55 + uEmi[0] * .35 * min(uLag[0].x, 4.);
+  vec4 a = uAbs[0]; return tykk(a.a * uSpr[0].rgb / (a.rgb + a.a + 1e-4)) * (1. - exp(-a.a * 1.5)) * irr(vec3(0., 1., 0.)) * .55 + egenlys(0, uLag[0].x);
 }
 
 /** Absorpsjon, spredning og egenlys over en strekning L i lag k. */
@@ -347,7 +351,7 @@ void medium(int k, vec3 p, vec3 d, float L, inout vec3 thr, inout vec3 col) {
     thr *= T; col += thr * D * irr(uRot * vec3(0., 1., 0.)) * .8; thr *= 1. - D;
     return;
   }
-  vec3 sa = uAbs[k].rgb, alb = uSpr[k].rgb; float tb = uAbs[k].a, uj = uSpr[k].a;
+  vec3 sa = uAbs[k].rgb, alb = uSpr[k].rgb, inn = thr; float tb = uAbs[k].a, uj = uSpr[k].a;
   if ((uj > .01 && tb > .001) || uNP > 0) {
     float h = L / float(SKYSTEG), j = igs();
     for (int i = 0; i < SKYSTEG; i++) {
@@ -374,7 +378,7 @@ void medium(int k, vec3 p, vec3 d, float L, inout vec3 thr, inout vec3 col) {
     }
     thr *= T;
   }
-  col += thr * uEmi[k] * .35 * min(L, 4.);
+  col += inn * egenlys(k, L);
 }
 
 // ---------------------------------------------------------------- bunnfall
@@ -414,18 +418,21 @@ vec3 pulver(vec3 p, vec3 mot, bool vegg) {
   return alb * e + alb * uSedM.w;
 }
 
-/** Emaljen er dekkende hvit. skygge: lyset den tar fra glasset rett ved siden av, så streken står fram også mot lys bakgrunn. */
+/**
+ * Emaljen er tett og et par tideler tykk. skygge: lyset kanten og slagskyggen tar fra glasset rett ved siden av. Den demper det som er bak,
+ * så streken står fram også mot lys vegg og melk, og langt unna, der strek og skygge flyter sammen, er den fortsatt mørkere enn bakgrunnen.
+ */
 vec4 trykkVed(vec3 p, out float skygge) {
   float fi = atan(p.x, p.z); vec4 ut = vec4(0.); skygge = 0.;
   vec2 u = vec2((fi - uTrykkR.x) / (uTrykkR.y - uTrykkR.x), (p.y - uTrykkR.z) / (uTrykkR.w - uTrykkR.z));
   if (u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) {
-    float a = textureLod(uTrykk, u, uTrykkLod()).r; ut = vec4(vec3(.97), min(1., a * (1.25 + .2 * uTrykkLod())));
-    vec2 e = vec2(.035 / max(length(p.xz) * (uTrykkR.y - uTrykkR.x), .1), .05 / (uTrykkR.w - uTrykkR.z));
-    skygge = .42 * textureLod(uTrykk, u + vec2(-e.x, e.y), max(uTrykkLod(), 1.) + 1.).r * (1. - ut.a);
+    float L = uTrykkLod(), a = textureLod(uTrykk, u, L).r; ut = vec4(uTrykkF.rgb, min(1., a * (1.25 + .2 * L)));
+    vec2 e = vec2(.03 / max(length(p.xz) * (uTrykkR.y - uTrykkR.x), .1), .04 / (uTrykkR.w - uTrykkR.z));
+    skygge = uTrykkF.a * min(1., 1.7 * textureLod(uTrykk, u, max(L, .6) + 1.4).r + 1.1 * textureLod(uTrykk, u + vec2(-e.x, e.y), max(L, 1.) + 1.).r) * (1. - ut.a);
   }
   if (uHarEtikett > .5) {
     vec2 e = vec2((fi - uEtikettR.x) / (uEtikettR.y - uEtikettR.x), (p.y - uEtikettR.z) / (uEtikettR.w - uEtikettR.z));
-    if (e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1.) { vec4 c = textureLod(uEtikett, e, max(uTrykkLod() + log2(float(textureSize(uEtikett, 0).x) / max((uEtikettR.y - uEtikettR.x) * length(p.xz) * uTrykkPix, 1.)) - .2, 0.)); ut = mix(ut, vec4(c.rgb, 1.), c.a); }
+    if (e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1.) { vec4 c = textureLod(uEtikett, e, max(uTrykkLod() + log2(float(textureSize(uEtikett, 0).x) / max((uEtikettR.y - uEtikettR.x) * length(p.xz) * uTrykkPix, 1.)) - .2, 0.)); ut = mix(ut, vec4(c.rgb * 1.13, .88), c.a); /* litt av lyset bak skinner gjennom papiret */ }
   }
   return ut;
 }

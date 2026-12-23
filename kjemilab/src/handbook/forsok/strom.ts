@@ -320,7 +320,7 @@ const SERIE_PARALLELL: Forsok = {
       ],
     },
     {
-      tekst: 'Mål spenningen over pærene. Skru så ut pære 2, og se på pære 1 og på amperemeteret.',
+      tekst: 'Mål spenningen over pærene. Koble så fra pære 2, og se på pære 1 og på amperemeteret.',
       handlinger: [
         led('volt.pluss', 'pare1.pluss'),
         led('volt.minus', 'pare1.minus'),
@@ -472,6 +472,7 @@ const OHMS_LOV: Forsok = {
     },
     {
       tekst: 'Slå av. Tegn begge grafene i samme koordinatsystem på ruteark, med spenning bortover og strøm oppover. Regn ut R = U / I for hver måling.',
+      tips: 'Alle målingene dine står i journalen.',
       handlinger: [
         sett('strom', 'pa', false),
         vent(1.5),

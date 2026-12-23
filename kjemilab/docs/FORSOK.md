@@ -1,8 +1,8 @@
 # Forsøk – fagkilde for håndboken
 
-93 forsøk: naturfag (N01–N32), Kjemi 1 (K01–K25), Kjemi 2 (E01–E30) og Utforsk (U01–U06). De 15 strømforsøkene (S01–S15) står i
-`docs/FORSOK-STROM.md`, så håndboken har 108 til sammen. 70 av forsøkene er beskrevet her. De 23 nyeste står i oversikten, men er beskrevet for seg:
-N26–N32 i `docs/FORSOK-NYE-NATURFAG.md`, K20–K25 i `docs/FORSOK-NYE-KJEMI1.md` og E21–E30 i `docs/FORSOK-NYE-KJEMI2.md`. Kildene deres står der. Dokumentet er råstoff for
+94 forsøk: naturfag (N01–N33), Kjemi 1 (K01–K25), Kjemi 2 (E01–E30) og Utforsk (U01–U06). De 15 strømforsøkene (S01–S15) står i
+`docs/FORSOK-STROM.md`, så håndboken har 109 til sammen. 70 av forsøkene er beskrevet her. De 24 nyeste står i oversikten, men er beskrevet for seg:
+N26–N33 i `docs/FORSOK-NYE-NATURFAG.md`, K20–K25 i `docs/FORSOK-NYE-KJEMI1.md` og E21–E30 i `docs/FORSOK-NYE-KJEMI2.md`. Kildene deres står der. Dokumentet er råstoff for
 `src/handbook/` (typen `Forsok`), og «Sjekk»-linjene er råstoff for tester. Teksten er skrevet for dette prosjektet.
 Kildenøkler i hakeparentes er forklart i `docs/kilder.md`.
 
@@ -124,6 +124,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 | N30 | `termisk-spalting` | Termisk spalting av natron og kobberkarbonat | Kjemiske reaksjoner | 50 min | 2 |
 | N31 | `energi-i-nott` | Hvor mye energi er det i en nøtt? | Energi | 45 min | 2 |
 | N32 | `ammoniakk-framstilling` | Framstilling og påvisning av ammoniakk (lærerdemonstrasjon) | Gasser | 40 min | 3 |
+| N33 | `tetthet-metaller` | Tetthet: hva veier en kubikkcentimeter? | Stoffers egenskaper | 30 min | 1 |
 | K01 | `lage-losning-malekolbe` | Lag en løsning med kjent konsentrasjon, og fortynn den | Konsentrasjon | 40 min | 1 |
 | K02 | `titrering-sterk-syre` | Titrering av saltsyre med natriumhydroksid | Syrer og baser | 60 min | 2 |
 | K03 | `eddiksyre-i-eddik` | Hvor mye eddiksyre er det i eddik? | Syrer og baser | 60 min | 2 |
@@ -469,7 +470,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N13 · `spenningsrekka` · Spenningsrekka
 **Nivå** naturfag · **Tema** Redoks · **Mål** KM13861, KM13862, KM6235, KM6214 · **Tid** 40 min · **Vanskegrad** 2
 **Hensikt.** Rangere Mg, Zn, Fe, Cu og Ag etter hvor lett de avgir elektroner.
-**Utstyr.** `reagensrorstativ` ×2; `reagensror` ×12; `malesylinder` 10; `pinsett`; `stoppeklokke`; `reagensflaske` ×5; `sproyteflaske`
+**Utstyr.** `reagensrorstativ` ×2; `reagensror` ×12; `malesylinder` 10; `pinsett`; `stoppeklokke`; `reagensflaske` ×5; `sproyteflaske`; `begerglass`; `urglass`
 **Kjemikalier.** (5 mL løsning og én metallbit per rør)
 - `Mg` bånd 0,05 g (5 cm); `Zn` strimmel, `Fe` spiker og `Cu` strimmel, ca. 0,2 g av hver bit
 - `HCl` 2,0 M
@@ -561,7 +562,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### N17 · `salt-og-sand` · Skille salt og sand: filtrering og inndamping
 **Nivå** naturfag · **Tema** Separasjon · **Mål** KM13854, KM13880 · **Tid** 40 min · **Vanskegrad** 1
 **Hensikt.** Bruke forskjell i løselighet til å skille en blanding og få igjen begge stoffene.
-**Utstyr.** `begerglass` 100 ×2; `glasstav`; `trakt`; `stativ`; `stativring`; `inndampingsskal`; `trefot`; `bunsenbrenner`; `lighter`; `vekt`; `malesylinder` 50; `sproyteflaske`
+**Utstyr.** `begerglass` 100 ×2; `glasstav`; `trakt`; `stativ`; `stativring`; `inndampingsskal`; `trefot`; `bunsenbrenner`; `lighter`; `vekt`; `malesylinder` 50; `sproyteflaske`; `urglass`; `torkeskap`
 **Kjemikalier.**
 - `NaCl` pulver 5,0 g
 - `SiO2` pulver (sand) 5,0 g
@@ -1553,7 +1554,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 ### E16 · `bromvann-alken` · Bromvann avslører dobbeltbindinger
 **Nivå** kjemi2 · **Tema** Organisk kjemi · **Mål** KM6240 · **Tid** 25 min · **Vanskegrad** 1
 **Hensikt.** Skille mettede og umettede forbindelser ved addisjon av brom.
-**Utstyr.** `reagensrorstativ`; `reagensror` ×5; `drapeteller`; `malesylinder` 10; `propp` ×5; `glasstav`; `uvlampe`; `phpapir`
+**Utstyr.** `reagensrorstativ`; `reagensror` ×5; `drapeteller`; `malesylinder` 10; `propp` ×5; `uvlampe`; `phpapir`
 **Kjemikalier.**
 - `Br2` 0,010 M («bromvann»), 2,0 mL per rør
 - `sykloheksen` 10 dråper (rør 1)

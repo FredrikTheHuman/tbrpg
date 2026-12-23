@@ -656,6 +656,7 @@ const ENDOTERM: Forsok = {
       tips: 'Papiret må være fuktig. Det er vannet i papiret som løser gassen, slik at den kan virke som base.',
       handlinger: [
         { a: 'kamera', mot: 'beger', avstand: 0.42, vinkel: [8, 14] },
+        { a: 'skyll', id: 'lakmus' },
         { a: 'test', verktoy: 'lakmus', i: 'beger', hvor: 'munning', s: 4 },
       ],
       observer: 'Papiret blir blått.',
@@ -840,7 +841,7 @@ const BUFFER: Forsok = {
       ],
     },
     {
-      tekst: 'Skyll pipetta. Pipettér 1,0 mL natriumhydroksid, 1,0 mol/L, i Buffer 2. Rør, og mål pH.',
+      tekst: 'Bruk en ren pipette. Pipettér 1,0 mL natriumhydroksid, 1,0 mol/L, i Buffer 2. Rør, og mål pH.',
       tips: 'I 100 mL rent vann ville den samme mengden lut gitt pH 12,0.',
       handlinger: [
         { a: 'kamera', mot: ['lut', 'buffer2', 'phmeter'], vinkel: [0, 18] },
@@ -879,7 +880,7 @@ const BUFFER: Forsok = {
       forvent: [{ hva: 'Etter 6,0 mL er pH 2,05 ± 0,12', c: pH('buffer1', 1.93, 2.17) }],
     },
     {
-      tekst: 'Lag en ny buffer av 20 mL eddiksyre og 20 mL natriumetanoatløsning i et begerglass på 50 mL. Mål pH. Skyll pipetta, og pipettér 20 mL av bufferen over i begerglasset merket Fortynnet. Tilsett 180 mL destillert vann, og mål igjen.',
+      tekst: 'Lag en ny buffer av 20 mL eddiksyre og 20 mL natriumetanoatløsning i et begerglass på 50 mL. Mål pH. Pipettér så 20 mL av bufferen over i begerglasset merket Fortynnet med en ren pipette. Tilsett 180 mL destillert vann, og mål igjen.',
       tips: 'Den lille bufferen må stå i et smalt glass, ellers dekker den ikke elektroden. Tenk gjennom hva du venter før du måler. En saltsyre som fortynnes ti ganger, endrer pH med 1.',
       handlinger: [
         { a: 'kamera', mot: ['syreflaske', 'sylinder', 'liten'], vinkel: [0, 18] },
@@ -1116,6 +1117,8 @@ const FOSFORSYRE: Forsok = {
         { a: 'hell', fra: 'lut', til: 'byrette', mL: 34 },
         { a: 'vent', til: { t: 'volum', obj: 'byrettetrakt', op: '<', mL: 0.05 } },
         { a: 'løsne', id: 'byrettetrakt', til: [0.32, 0.26] },
+        { a: 'kamera', mot: ['prove1', 'prove2'], avstand: 0.42, vinkel: [2, 18] },
+        { a: 'vent', s: 4, fart: 1 },
       ],
       observer: 'Prøven med metyloransje er rød, og prøven med tymolftalein er fargeløs.',
       ferdig: { t: 'og', av: [{ t: 'farge', obj: 'prove1', hue: [340, 45], metningMin: 0.1 }, { t: 'volum', obj: 'prove2', op: '>', mL: 19 }, { t: 'volum', obj: 'byrette', op: '>', mL: 33 }] },
@@ -2335,12 +2338,14 @@ const VANNHARDHET: Forsok = {
       forvent: [{ hva: 'Vekta viser 0,93 g', c: { t: 'maler', obj: 'vekt', min: 0.92, max: 0.94 } }],
     },
     {
-      tekst: 'Hell EDTA gjennom trakta og ned i målekolben. Skyll urglasset og trakta med omtrent 150 mL destillert vann. Sving kolben til alt er løst.',
+      tekst: 'Hell EDTA gjennom trakta og ned i målekolben. Skyll urglasset med litt vann, og hell skyllevannet gjennom trakta. Skyll så trakta, slik at du bruker omtrent 150 mL destillert vann i alt. Sving kolben til alt er løst.',
       tips: 'EDTA løser seg langsomt. Ha tålmodighet, og fyll ikke til merket før alt er borte.',
       handlinger: [
         { a: 'kamera', mot: ['edtaglass', 'malekolbe', 'vann'], vinkel: [0, 16] },
         { a: 'hell', fra: 'edtaglass', til: 'trakt' },
-        ...[1, 2, 3].flatMap((): Action[] => [{ a: 'hell', fra: 'vann', til: 'trakt', mL: 50 }, { a: 'vent', s: 8 }]),
+        { a: 'hell', fra: 'vann', til: 'edtaglass', mL: 5 },
+        { a: 'hell', fra: 'edtaglass', til: 'trakt' },
+        ...[50, 50, 45].flatMap((mL): Action[] => [{ a: 'hell', fra: 'vann', til: 'trakt', mL }, { a: 'vent', s: 8 }]),
         { a: 'løsne', id: 'edtaglass', til: [-0.6, 0.2] },
         { a: 'løsne', id: 'trakt', til: [-0.62, 0.3] },
         { a: 'kamera', mot: 'malekolbe', avstand: 0.42, vinkel: [-4, 12] },
@@ -2814,8 +2819,8 @@ const PLETTERING: Forsok = {
       ],
     },
     {
-      tekst: 'Puss kobberplata og nøkkelen med fint sandpapir, og vask dem med oppvaskmiddel til vannet flyter jevnt utover. Skyll og tørk. Vei begge, og skriv ned massene.',
-      tips: 'Ta bare i den øverste enden etterpå. Der det er fett fra fingrene, fester ikke kobberet seg.',
+      tekst: 'Puss kobberplata og nøkkelen med fint sandpapir. Skyll dem, og tørk dem. Vei begge, og skriv ned massene.',
+      tips: 'På skolen vasker du dem i tillegg med oppvaskmiddel, til vannet flyter jevnt utover uten å trekke seg sammen i dråper. Ta bare i den øverste enden etterpå. Der det er fett fra fingrene, fester ikke kobberet seg.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'kobber'], vinkel: [-4, 20] },
         ...(['kobber', 'nokkel'] as const).flatMap((id): Action[] => [{ a: 'puss', id }, { a: 'skyll', id, over: 'skyll' }, { a: 'tørk', id }]),
@@ -2832,7 +2837,7 @@ const PLETTERING: Forsok = {
       forvent: [{ hva: 'Vekta viser massen av nøkkelen', c: { t: 'maler', obj: 'vekt', min: 5, max: 40 } }],
     },
     {
-      tekst: 'Koble kobberplata til pluss, og nøkkelen til minus med amperemeteret i serie. La strømforsyningen være av. Senk begge ned i badet, og se etter i et halvt minutt.',
+      tekst: 'Senk begge ned i badet. Koble så kobberplata til pluss og nøkkelen til minus, med amperemeteret i serie. La strømforsyningen være av, og se etter i et halvt minutt.',
       tips: 'Bytter du polene, løser nøkkelen seg opp i stedet. Sjekk to ganger før du slår på.',
       handlinger: [
         { a: 'kamera', mot: ['bad', 'ampere', 'strom'], vinkel: [6, 18] },
@@ -2870,7 +2875,7 @@ const PLETTERING: Forsok = {
     },
     {
       tekst: 'La strømmen gå i 20 minutter. Les av amperemeteret underveis, og juster hvis strømmen endrer seg.',
-      tips: 'Snu nøkkelen etter ti minutter, så blir laget like tykt på begge sider.',
+      tips: 'I en ekte celle snur du nøkkelen etter ti minutter, så laget blir like tykt på begge sider. Her henger nøkkelen i ro, og laget blir jevnt likevel.',
       handlinger: [
         { a: 'kamera', mot: ['bad', 'ampere', 'klokke'], vinkel: [4, 16] },
         { a: 'vent', til: { t: 'maler', obj: 'klokke', min: 600 }, maks: 700 },

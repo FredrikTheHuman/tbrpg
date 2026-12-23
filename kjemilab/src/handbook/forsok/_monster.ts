@@ -48,7 +48,7 @@ const TITRERING: Forsok = {
     { hva: { sub: 'HCl', M: 0.0985, mL: 60 }, navn: 'Saltsyre, HCl, ukjent konsentrasjon (ca. 0,1 mol/L)', mengde: '60 mL' },
     { hva: { sub: 'NaOH', M: 0.1, mL: 70 }, navn: 'Natriumhydroksidløsning, NaOH, 0,1000 mol/L', mengde: '70 mL' },
     { hva: { sub: 'bromtymolblatt', drops: 6 }, navn: 'Bromtymolblått (BTB), i dråpeflaske', mengde: '3 dråper per titrering' },
-    { hva: { sub: 'H2O', mL: 60 }, navn: 'Destillert vann', mengde: '30 mL per titrering' },
+    { hva: { sub: 'H2O', mL: 80 }, navn: 'Destillert vann', mengde: '30 mL per titrering, og litt til skylling' },
   ],
   hms: {
     tekst: [
@@ -225,6 +225,9 @@ const TITRERING: Forsok = {
         { a: 'løsne', id: 'kolbe', til: [0.17, 0.08] },
         { a: 'kamera', mot: ['syre', 'kolbe', 'vann'], vinkel: [0, 15] },
         { a: 'tøm', id: 'kolbe' },
+        { a: 'hell', fra: 'vann', til: 'kolbe', mL: 15 },
+        { a: 'rist', id: 'kolbe', s: 2 },
+        { a: 'tøm', id: 'kolbe' },
         { a: 'pipetter', fra: 'syre', til: 'kolbe', mL: 10 },
         { a: 'pipetter', fra: 'syre', til: 'kolbe', mL: 10 },
         { a: 'hell', fra: 'vann', til: 'kolbe', mL: 30 },
@@ -375,8 +378,8 @@ const KARBONDIOKSID: Forsok = {
       forvent: [{ hva: 'Vekta viser 2,00 g', c: { t: 'maler', obj: 'vekt', min: 1.98, max: 2.02 } }],
     },
     {
-      tekst: 'Stikk slangen ned i kalkvannet i rør 1. Hell natronet i kolben, tell til tre, og sett i proppen. Hold den på plass med hånda. Vent til det nesten har sluttet å bruse.',
-      tips: 'Den første gassen driver ut noe av lufta mens du teller. Venter du mye lenger, blir det lite gass igjen til kalkvannet. Kjenn på kolben etterpå.',
+      tekst: 'Stikk slangen ned i kalkvannet i rør 1. Hell natronet i kolben, tell til tre, og sett i proppen. Vent til det nesten har sluttet å bruse.',
+      tips: 'Hold proppen på plass med hånda. Den første gassen driver ut noe av lufta mens du teller. Venter du mye lenger, blir det lite gass igjen til kalkvannet. Kjenn på kolben etterpå.',
       handlinger: [
         { a: 'koble', fra: 'propp', til: 'ror1', med: 'slange' },
         { a: 'kamera', mot: ['natron', 'kolbe', 'rorstativ'], avstand: 0.95, vinkel: [2, 13] },

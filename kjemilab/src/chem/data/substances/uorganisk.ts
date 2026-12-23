@@ -38,6 +38,7 @@ import { OKSOANIONSALTER } from './salter-oksoanioner.ts';
 import { KOMPLEKSSALTER } from './salter-kompleks.ts';
 import { OKSALATER_SILIKATER } from './salter-oksalater-silikater.ts';
 import { BINAERE } from './salter-binaere.ts';
+import { FLERE_UORGANISKE } from './flere-uorganiske.ts';
 
 export const UORGANISKE: Substance[] = [
   ...METALLER,
@@ -55,4 +56,5 @@ export const UORGANISKE: Substance[] = [
   ...KOMPLEKSSALTER,
   ...OKSALATER_SILIKATER,
   ...BINAERE,
+  ...FLERE_UORGANISKE,
 ];

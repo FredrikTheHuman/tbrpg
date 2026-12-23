@@ -14,6 +14,7 @@ import { lastFra } from './hent.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { leser, RETTET } from './vessel/omgivelse.ts';
 import { FX } from './effects/felles.ts';
+import { UTLOP } from './scene/legging.ts';
 
 export type RomModus = 'dag' | 'mørkt';
 
@@ -42,6 +43,8 @@ export interface Rom {
   oppdater(dt: number): void;
   /** Et ark som ligger på plata, lyses opp av lyset plata får, med de samme skyggene. loft = 1: arket holdes eller ligger på noe, og er lyst som resten av utstyret. */
   arklys(m: THREE.MeshStandardMaterial, loft: THREE.IUniform<number>): void;
+  /** Dreier håndtaket på et av utløpene på gasskranene (rekkefølgen i UTLOP, scene/legging.ts): 0 = stengt på tvers av stussen, 1 = åpent langs den. */
+  settKran(nr: number, aapen: number): void;
   /** WebGL-konteksten har vært borte: alt som bare fantes på skjermkortet, lages på nytt. */
   gjenopprett(): void;
   dispose(): void;
@@ -115,12 +118,16 @@ vec3 benkRefleks( vec3 V, vec3 N, float ru ) {
 const bakt = (lys: string, skygge = '1.', refleks = 'boksRefleks') => /* glsl */`
 #if defined( RE_IndirectDiffuse )
   vec3 bakLys = ${lys};
+  if ( vVerden.x < -4.402 ) bakLys *= mix( 1., vVerden.x < -4.487 ? .08 : .4, uMork ); // det mørke lyset er bakt uten gardinene: karmen ved siden av og bak dem får mindre lys
   irradiance += bakLys * PI;
 #endif
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
   radiance += ${refleks}( geometryViewDir, geometryNormal, material.roughness ) * speilskygge( bakLys, geometryNormal ) * ${skygge};
 #endif
 `;
+
+/** Så mye lysere enn det bakte skumringslyset er det mørke rommet: nok til at øyet, som har vent seg til mørket, finner glass og utstyr på benken. Flammer og lysende væsker er ikke med. */
+const MORKLYS = 1.8;
 
 export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekvalitet?: number; speil?: boolean } = {}): Promise<Rom> {
   const exr = new EXRLoader(), tl = new THREE.TextureLoader();
@@ -141,6 +148,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     bilde('rom-benk-farge.webp', true), bilde('rom-benk-normal.webp', false), bilde('rom-benk-ruhet.webp', false, false), bilde('rom-benk-slitasje.webp', false, false), bilde('rom-utsikt.webp', true, false),
   ]);
 
+  data.gevinst.kart /= MORKLYS; data.gevinst.hjorne /= MORKLYS; data.morkt.nokkel.intensitet *= MORKLYS;
   skaler(omgMork, 1 / data.gevinst.kart);
   rettLyset(omgDag, data.dag.prover); rettLyset(omgMork, data.morkt.prover);
   const omg = new Omgivelse(renderer, omgDag, omgMork, data);
@@ -189,7 +197,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
   };
 
   // ---------------------------------------------------------------- materialer
-  const group = glb.scene; group.name = 'rom'; flett(group);
+  const group = glb.scene; group.name = 'rom'; flett(group); const kraner = losneHandtak(group);
   const lysende: { m: THREE.MeshBasicMaterial; dag: number; mork: number }[] = [], gardiner: THREE.Mesh[] = [], gjort = new Map<string, THREE.Material>();
   const glass = glassMateriale(omg.full.texture, U), rute = ruteMateriale(omg.full.texture, utsikt, data, U);
   const ny = (m: THREE.MeshStandardMaterial, mesh: THREE.Mesh): THREE.Material => {
@@ -265,6 +273,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
       };
       m.customProgramCacheKey = () => 'rom-ark'; m.needsUpdate = true;
     },
+    settKran(nr, aapen) { const k = kraner[nr]; if (k) { k.rotation.y = k.userData.side * aapen * Math.PI / 2; k.updateMatrix(); k.updateMatrixWorld(true); } },
     gjenopprett() { omg.lagKilder(); benkSkygge.forfra(); bruk(); },
     dispose() {
       omg.dispose(); benkSkygge.dispose(); speil.dispose(); for (const x of [lysDag, lysMork, benkDag, benkMork, bFarge, bNormal, bRuhet, bSlit, utsikt]) x.dispose();
@@ -305,6 +314,19 @@ function flett(rot: THREE.Object3D) {
   const f = ta[0], mat = new THREE.MeshStandardMaterial({ name: 'smatt', vertexColors: true }); mat.userData.flettet = true;
   const ny = new THREE.Mesh(g, mat); ny.name = 'rom_V_flettet'; f.matrix.decompose(ny.position, ny.quaternion, ny.scale); f.parent!.add(ny);
   for (const m of ta) { m.removeFromParent(); m.geometry.dispose(); }
+}
+
+/** Håndtakene på gasskranene ligger i det sammenslåtte nettet. De tas ut som egne nett med dreiepunkt i ventilen, og beholder det bakte lyset. */
+function losneHandtak(rot: THREE.Object3D): THREE.Object3D[] {
+  rot.updateMatrixWorld(true); const nett = rot.getObjectByName('rom_V_flettet') as THREE.Mesh | undefined, idx = nett?.geometry.index; if (!nett || !idx) return [];
+  const P = nett.geometry.attributes.position, v = new THREE.Vector3(), hvor = new Int8Array(P.count).fill(-1), deler: number[][] = UTLOP.map(() => []), rest: number[] = [], ventil = UTLOP.map((u) => new THREE.Vector3(u.x - u.side * 0.05, 0.09, u.z));
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(nett.matrixWorld); if (v.y > 0.0885 && v.y < 0.098) hvor[i] = ventil.findIndex((p) => Math.abs(v.x - p.x) < 0.0075 && v.z > p.z - 0.0095 && v.z < p.z + 0.0355); }
+  for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2), k = hvor[a]; (k >= 0 && hvor[b] === k && hvor[c] === k ? deler[k] : rest).push(a, b, c); }
+  nett.geometry.setIndex(rest); nett.updateMatrix();
+  return deler.map((d, i) => { // felles hjørner, eget utvalg av trekanter
+    const g = new THREE.BufferGeometry(), dreie = new THREE.Group(), m = new THREE.Mesh(g, nett.material); for (const [k, a] of Object.entries(nett.geometry.attributes)) g.setAttribute(k, a); g.setIndex(d); m.name = 'rom_V_kran'; m.frustumCulled = false;
+    dreie.name = 'gasskran'; dreie.userData.side = UTLOP[i].side; dreie.position.copy(ventil[i]); dreie.matrixAutoUpdate = false; dreie.updateMatrix(); new THREE.Matrix4().copy(dreie.matrix).invert().multiply(nett.matrixWorld).decompose(m.position, m.quaternion, m.scale); dreie.add(m); rot.add(dreie); return dreie;
+  });
 }
 
 // ------------------------------------------------------------------ tynt glass og vindu
@@ -527,7 +549,7 @@ class Speil {
     const kar = m.userData.kar as Kar | undefined, q = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshPhysicalMaterial;
     if (kar) {
       let s = this.kar.get(m); if (!s) { s = this.lag(null, true, m.material as THREE.Material); this.kar.set(m, s); }
-      const l = kar.visual?.lag[0], x = s.uniforms; x.uNiva.value = l ? kar.flate.y : -1; x.uR.value = kar.radius * 100; if (l) { x.uSigma.value.set(...(l.sigma as [number, number, number]), l.turbiditet); x.uSpred.value.setRGB(...(l.spredfarge as [number, number, number])); x.uEmi.value.setRGB(...(l.emisjon as [number, number, number])); }
+      const l = kar.visual?.lag[0], x = s.uniforms; x.uNiva.value = l ? kar.flate.y : -1; x.uR.value = kar.radius * 100; if (l) { x.uSigma.value.set(...(l.sigma as [number, number, number]), l.turbiditet); x.uSpred.value.setRGB(...(l.spredfarge as [number, number, number])); x.uEmi.value.setRGB(...(l.emisjon as [number, number, number])).multiplyScalar(0.028); }
       return s;
     }
     if (!q.visible || q.blending === THREE.AdditiveBlending || q.blending === THREE.MultiplyBlending || (m.layers.mask & 1 && q.transparent && !q.color)) return this.skjult;

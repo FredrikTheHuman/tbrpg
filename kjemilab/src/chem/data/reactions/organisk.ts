@@ -17,12 +17,15 @@ const frittVann = (x: RateCtx) => Math.min(1, x.c('H2O') / 50) ** 2;
 
 // ------------------------------------------------------------------ estere
 
-interface Syre { ref: Ref; stoff: string; anion: Ref; navn: string }
+/** olje: syra blander seg med alkohol til en oljefase uten vann, så forestringen må også kunne gå der. */
+interface Syre { ref: Ref; stoff: string; anion: Ref; navn: string; olje?: boolean }
 const S: Record<string, Syre> = {
   metan: { ref: 'aq:HCOOH', stoff: 'metansyre', anion: 'aq:HCOO-', navn: 'metansyre' },
   etan: { ref: 'aq:CH3COOH', stoff: 'etansyre', anion: 'aq:CH3COO-', navn: 'etansyre' },
   propan: { ref: 'aq:propansyre', stoff: 'propansyre', anion: 'aq:C2H5COO-', navn: 'propansyre' },
-  butan: { ref: 'aq:butansyre', stoff: 'butansyre', anion: 'aq:C3H7COO-', navn: 'butansyre' },
+  butan: { ref: 'aq:butansyre', stoff: 'butansyre', anion: 'aq:C3H7COO-', navn: 'butansyre', olje: true },
+  pentan: { ref: 'aq:pentansyre', stoff: 'pentansyre', anion: 'aq:C4H9COO-', navn: 'pentansyre', olje: true },
+  heksan: { ref: 'aq:heksansyre', stoff: 'heksansyre', anion: 'aq:C5H11COO-', navn: 'heksansyre', olje: true },
   benzo: { ref: 'aq:benzosyre', stoff: 'benzosyre', anion: 'aq:C6H5COO-', navn: 'benzosyre' },
   salisyl: { ref: 'aq:salisylsyre', stoff: 'salisylsyre', anion: 'aq:Hsalisylat-', navn: 'salisylsyre' },
 };
@@ -46,9 +49,20 @@ const ESTERE: [string, keyof typeof S, string, number, number, string][] = [
   ['pentylbutanoat', 'butan', 'pentan-1-ol', 0.5, 0.04, 'aprikos'],
   ['metylsalisylat', 'salisyl', 'metanol', 0.05, 0.001, 'vintergrønt (tyggegummi og muskelsalve)'],
   ['metylbenzoat', 'benzo', 'metanol', 0.05, 0.008, 'feijoa og blomster'],
+  ['propylmetanoat', 'metan', 'propan-1-ol', 8, 24, 'plomme og bær'],
+  ['2-metylpropylmetanoat', 'metan', '2-metylpropan-1-ol', 7, 20, 'bringebær'],
+  ['propan-2-yletanoat', 'etan', 'propan-2-ol', 0.4, 0.026, 'pære og løsemiddel'],
+  ['metylpropanoat', 'propan', 'metanol', 1.8, 0.16, 'rom og solbær'],
+  ['propylpropanoat', 'propan', 'propan-1-ol', 0.9, 0.08, 'pære'],
+  ['propylbutanoat', 'butan', 'propan-1-ol', 0.5, 0.045, 'ananas og aprikos'],
+  ['butylbutanoat', 'butan', 'butan-1-ol', 0.5, 0.04, 'ananas og pære'],
+  ['etylpentanoat', 'pentan', 'etanol', 0.5, 0.05, 'eple'],
+  ['etylheksanoat', 'heksan', 'etanol', 0.5, 0.05, 'ananas og eple'],
+  ['etylbenzoat', 'benzo', 'etanol', 0.04, 0.003, 'kirsebær og blomster'],
+  ['etylsalisylat', 'salisyl', 'etanol', 0.04, 0.0008, 'vintergrønt og balsam'],
 ];
 /** Estere som er tyngre enn vann og synker i stedet for å flyte. */
-const TUNGE = new Set(['metylsalisylat', 'metylbenzoat', 'benzyletanoat']);
+const TUNGE = new Set(['metylsalisylat', 'metylbenzoat', 'benzyletanoat', 'etylsalisylat', 'etylbenzoat']);
 /** Estere som er for lite løselige til å ha egen løst form. */
 const BARE_ORG = new Set(['heksyletanoat', 'oktyletanoat', 'pentylbutanoat']);
 
@@ -64,15 +78,14 @@ function ester([id, syre, alk, f, kOH, lukt]: (typeof ESTERE)[number]): KineticR
     const cE = b ? (x.n('aq:' + id) + x.n('org:' + id)) / V : BARE_ORG.has(id) ? 0.002 * Math.min(1, x.n(E) * 1e3) : x.c(E);
     return 4.7e-5 * f * V * kat(x) * (c(s.ref, s.stoff) * c(A, alk) - (cE * x.n('H2O')) / V / 4) * x.arr(60);
   };
-  return [
-    rx({
-      id: 'forestring-' + id, navn: `Forestring: ${id}`, type: ['organisk'], pil: '⇌', stoich: { [s.ref]: -1, [A]: -1, [E]: 1, H2O: 1 },
-      // I tynn, sur løsning dannes det så lite ester at det verken lukter eller synes.
-      rate: (x) => { const r = netto(x); return r > 1e-7 * (x.V + x.Vorg) * 1000 * 0.01 ? r : 0; },
+  return ([false, ...(s.olje ? [true] : [])] as boolean[]).map((olje) => rx({
+      id: 'forestring-' + (olje ? 'olje-' : '') + id, navn: `Forestring: ${id}`, type: ['organisk'], pil: '⇌', stoich: olje ? { ['org:' + s.stoff]: -1, ['org:' + alk]: -1, ['org:' + id]: 1, H2O: 1 } : { [s.ref]: -1, [A]: -1, [E]: 1, H2O: 1 },
+      // I tynn, sur løsning dannes det så lite ester at det verken lukter eller synes. Syre og alkohol som ligger i oljefasen, reagerer der.
+      rate: (x) => { if (olje !== (!!s.olje && x.n('org:' + s.stoff) > 20 * x.n(s.ref))) return 0; const r = netto(x); return r > 1e-7 * (x.V + x.Vorg) * 1000 * 0.01 ? r : 0; },
       observasjon: `Det lukter av ${lukt}. ${TUNGE.has(id) ? 'Heller du blandingen i vann, skiller esteren seg ut som dråper.' : 'Heller du blandingen i vann, legger esteren seg som et tynt lag på toppen.'}`,
       forklaring: `${s.navn[0].toUpperCase() + s.navn.slice(1)} og ${alk} gir esteren ${id} og vann i en kondensasjonsreaksjon. Konsentrert svovelsyre er katalysator og binder vann. Reaksjonen er en likevekt med K ≈ 4, så like mengder syre og alkohol gir omtrent 67 % utbytte.`,
       effekter: { lukt }, iakttas: (x) => ((x.n('aq:' + id) + x.n('org:' + id)) / (x.V + x.Vorg) > 0.03 ? undefined : null),
-    }),
+    })).concat([
     rx({
       id: 'hydrolyse-' + id, navn: `Sur hydrolyse av ${id}`, type: ['organisk'], pil: '⇌', stoich: { [E]: -1, H2O: -1, [s.ref]: 1, [A]: 1 },
       rate: (x) => {
@@ -90,7 +103,7 @@ function ester([id, syre, alk, f, kOH, lukt]: (typeof ESTERE)[number]): KineticR
       iakttas: (x) => (lag(x, id) ? undefined : 'Ingenting synlig skjer, men fruktlukten blir borte, og pH synker mens esteren spaltes.'),
       observasjon: 'Esterlaget forsvinner etter hvert, og fruktlukten blir borte.', forklaring: 'OH⁻ angriper karbonylkarbonet i esteren. Syreresten som dannes, reagerer ikke med alkoholen, så den basiske hydrolysen går fullstendig. Med indikator ser man at pH synker mens reaksjonen går.',
     }),
-  ];
+  ]);
 }
 
 const FETTSYRE = { triolein: 'aq:oleat-', tristearin: 'aq:stearat-', emulgertfett: 'aq:oleat-' } as const;
@@ -118,14 +131,20 @@ interface Alk { a: string; p: Ref; navnP: string; k: number }
 const PRIM: Alk[] = [
   { a: 'metanol', p: 'aq:metanal', navnP: 'metanal', k: 0.4 }, { a: 'etanol', p: 'aq:etanal', navnP: 'etanal', k: 1 }, { a: 'propan-1-ol', p: 'aq:propanal', navnP: 'propanal', k: 1 },
   { a: 'butan-1-ol', p: 'aq:butanal', navnP: 'butanal', k: 1 }, { a: 'fenylmetanol', p: 'aq:benzaldehyd', navnP: 'benzaldehyd', k: 4 },
+  { a: 'pentan-1-ol', p: 'aq:pentanal', navnP: 'pentanal', k: 1 }, { a: 'heksan-1-ol', p: 'aq:heksanal', navnP: 'heksanal', k: 1 }, { a: 'heptan-1-ol', p: 'aq:heptanal', navnP: 'heptanal', k: 1 },
+  { a: '2-metylpropan-1-ol', p: 'aq:2-metylpropanal', navnP: '2-metylpropanal', k: 0.9 }, { a: '3-metylbutan-1-ol', p: 'aq:3-metylbutanal', navnP: '3-metylbutanal', k: 1 },
 ];
 const SEK: Alk[] = [
   { a: 'propan-2-ol', p: 'aq:propanon', navnP: 'propanon', k: 1.5 }, { a: 'butan-2-ol', p: 'aq:butanon', navnP: 'butanon', k: 1.5 }, { a: 'sykloheksanol', p: 'aq:sykloheksanon', navnP: 'sykloheksanon', k: 2 },
+  { a: 'pentan-2-ol', p: 'aq:pentan-2-on', navnP: 'pentan-2-on', k: 1.5 }, { a: 'pentan-3-ol', p: 'aq:pentan-3-on', navnP: 'pentan-3-on', k: 1.5 }, { a: 'heksan-2-ol', p: 'aq:heksan-2-on', navnP: 'heksan-2-on', k: 1.5 },
+  { a: 'oktan-2-ol', p: 'aq:oktan-2-on', navnP: 'oktan-2-on', k: 1.5 }, { a: 'syklopentanol', p: 'aq:syklopentanon', navnP: 'syklopentanon', k: 2 },
 ];
 const ALD: { a: string; syre: Ref; anion: Ref; navn: string; red: boolean }[] = [
   { a: 'metanal', syre: 'aq:HCOOH', anion: 'aq:HCOO-', navn: 'metansyre', red: true }, { a: 'etanal', syre: 'aq:CH3COOH', anion: 'aq:CH3COO-', navn: 'etansyre', red: true },
   { a: 'propanal', syre: 'aq:propansyre', anion: 'aq:C2H5COO-', navn: 'propansyre', red: true }, { a: 'butanal', syre: 'aq:butansyre', anion: 'aq:C3H7COO-', navn: 'butansyre', red: true },
   { a: 'benzaldehyd', syre: 'aq:benzosyre', anion: 'aq:C6H5COO-', navn: 'benzosyre', red: false },
+  { a: 'pentanal', syre: 'aq:pentansyre', anion: 'aq:C4H9COO-', navn: 'pentansyre', red: true }, { a: 'heksanal', syre: 'aq:heksansyre', anion: 'aq:C5H11COO-', navn: 'heksansyre', red: true }, { a: 'heptanal', syre: 'aq:heptansyre', anion: 'aq:heptanoat-', navn: 'heptansyre', red: true },
+  { a: '2-metylpropanal', syre: 'aq:2-metylpropansyre', anion: 'aq:isobutyrat-', navn: '2-metylpropansyre', red: true }, { a: '3-metylbutanal', syre: 'aq:3-metylbutansyre', anion: 'aq:isovalerat-', navn: '3-metylbutansyre', red: true },
 ];
 const kCr = (x: RateCtx) => { const h = cH(x); return x.pH > 3 || !vaat(x) ? 0 : 2e-3 * x.V * tot(x, 'aq:CrO4-2') * met(h, 0.5) * 1.5 * x.arr(55); };
 const kMn = (x: RateCtx) => (x.pH > 4 || !vaat(x) ? 0 : 6e-3 * x.V * tot(x, 'aq:MnO4-') * (0.2 + met(cH(x), 0.3)) * x.arr(50));
@@ -182,6 +201,7 @@ const alkoholer: KineticReaction[] = [
 const RED: { a: string; ut: Record<Ref, number>; vann: number; k: number; penInn?: string; penUt?: string }[] = [
   ...ALD.filter((q) => q.red).map((q) => ({ a: q.a, ut: { [q.anion]: 1 }, vann: 3, k: 1.5 })),
   { a: 'glukose', ut: { 'aq:glukonat-': 1 }, vann: 3, k: 1 }, { a: 'fruktose', ut: { 'aq:glukonat-': 1 }, vann: 3, k: 1.6 }, { a: 'galaktose', ut: { 'aq:glukonat-': 1 }, vann: 3, k: 0.9 },
+  { a: 'mannose', ut: { 'aq:glukonat-': 1 }, vann: 3, k: 1 }, { a: 'ribose', ut: { 'aq:pentonat-': 1 }, vann: 3, k: 2 }, { a: 'xylose', ut: { 'aq:pentonat-': 1 }, vann: 3, k: 1.5 }, { a: 'deoksyribose', ut: { 'aq:deoksypentonat-': 1 }, vann: 3, k: 1.5 },
   { a: 'maltose', ut: { 'aq:glukonat-': 1, 'aq:glukose': 1 }, vann: 2, k: 0.6, penInn: 'C₁₂H₂₂O₁₁(aq)', penUt: 'C₁₂H₂₁O₁₂⁻(aq)' },
   { a: 'laktose', ut: { 'aq:glukonat-': 1, 'aq:galaktose': 1 }, vann: 2, k: 0.6, penInn: 'C₁₂H₂₂O₁₁(aq)', penUt: 'C₁₂H₂₁O₁₂⁻(aq)' },
 ];
@@ -222,7 +242,8 @@ const paavisning: KineticReaction[] = RED.flatMap(({ a, ut, vann, k, penInn, pen
   ];
 });
 
-const DNFH: [string, string][] = [['metanal', 'metanal-dnfh'], ['etanal', 'etanal-dnfh'], ['propanal', 'propanal-dnfh'], ['benzaldehyd', 'benzaldehyd-dnfh'], ['propanon', 'propanon-dnfh'], ['butanon', 'butanon-dnfh']];
+const DNFH: [string, string][] = [['metanal', 'metanal-dnfh'], ['etanal', 'etanal-dnfh'], ['propanal', 'propanal-dnfh'], ['benzaldehyd', 'benzaldehyd-dnfh'], ['propanon', 'propanon-dnfh'], ['butanon', 'butanon-dnfh'],
+  ...['butanal', 'pentanal', 'heksanal', '2-metylpropanal', '3-metylbutanal', 'pentan-2-on', 'pentan-3-on', 'heksan-2-on', 'sykloheksanon', 'syklopentanon', 'acetofenon', 'kanelaldehyd'].map((a): [string, string] => [a, `${a}-dnfh`])];
 const dnfh = DNFH.map(([a, p]) => rx({
   id: 'dnfh-' + a, navn: `2,4-DNFH og ${a}`, type: ['organisk', 'felling'], stoich: { ['aq:' + a]: -1, 'aq:2,4-dinitrofenylhydrazin': -1, ['s:' + p]: 1, H2O: 1 },
   rate: (x) => x.V * 8 * Math.min(x.c('aq:' + a), 0.5) * tot(x, 'aq:2,4-dinitrofenylhydrazin') * (0.1 + met(cH(x), 0.05)) * x.arr(45),
@@ -240,6 +261,8 @@ const JODOFORM: { a: string; st: Record<Ref, number>; k: number; Ea: number; alk
   { a: 'pentan-2-on', st: { 'aq:I2': -3, 'aq:OH-': -4, 'aq:C3H7COO-': 1, 'aq:I-': 3, H2O: 3 }, k: 0.1, Ea: 45 },
   { a: 'etanal', st: { 'aq:I2': -3, 'aq:OH-': -4, 'aq:HCOO-': 1, 'aq:I-': 3, H2O: 3 }, k: 0.6, Ea: 45 }, { a: 'etanol', st: { 'aq:I2': -4, 'aq:OH-': -6, 'aq:HCOO-': 1, 'aq:I-': 5, H2O: 5 }, k: 0.01, Ea: 60, alk: true },
   { a: 'propan-2-ol', st: { 'aq:I2': -4, 'aq:OH-': -6, 'aq:CH3COO-': 1, 'aq:I-': 5, H2O: 5 }, k: 0.01, Ea: 60, alk: true },
+  ...([['heksan-2-on', 'aq:C4H9COO-', 0.09], ['heptan-2-on', 'aq:C5H11COO-', 0.09], ['acetofenon', 'aq:C6H5COO-', 0.1]] as [string, Ref, number][]).map(([a, syre, k]) => ({ a, st: { 'aq:I2': -3, 'aq:OH-': -4, [syre]: 1, 'aq:I-': 3, H2O: 3 }, k, Ea: 45 })),
+  ...([['butan-2-ol', 'aq:C2H5COO-', 0.008], ['pentan-2-ol', 'aq:C3H7COO-', 0.007], ['heksan-2-ol', 'aq:C4H9COO-', 0.007]] as [string, Ref, number][]).map(([a, syre, k]) => ({ a, st: { 'aq:I2': -4, 'aq:OH-': -6, [syre]: 1, 'aq:I-': 5, H2O: 5 }, k, Ea: 60, alk: true })),
 ];
 /** Jodoform hydrolyseres i varm lut. Prøven gjøres derfor ved høyst 60 °C (Vogel); det er borte rundt 75 °C (anslag). */
 const jodoformVarme = (x: RateCtx) => klem((348 - x.T) / 10, 0);
@@ -266,6 +289,11 @@ const umettet: KineticReaction[] = [
   addisjon('bromvann-sykloheksen', 'Bromvann og sykloheksen', { 'aq:sykloheksen': -1, 'aq:Br2': -1, 'org:1,2-dibromsykloheksan': 1 }, 'aq', 'sykloheksen', 400),
   addisjon('brom-heksen', 'Brom og heks-1-en', { 'org:heks-1-en': -1, 'org:Br2': -1, 'org:1,2-dibromheksan': 1 }, 'org', 'heks-1-en', 5),
   addisjon('brom-eten', 'Bromvann og eten', { 'aq:eten': -1, 'aq:Br2': -1, 'aq:1,2-dibrometan': 1 }, 'aq', 'eten', 400),
+  ...([['propen', '1,2-dibrompropan'], ['but-1-en', '1,2-dibrombutan'], ['but-2-en', '2,3-dibrombutan'], ['2-metylpropen', '1,2-dibrom-2-metylpropan'], ['buta-1,3-dien', '1,4-dibrombut-2-en']] as const).map(([a, p]) => addisjon(`brom-${a}`, `Bromvann og ${a}`, { [`aq:${a}`]: -1, 'aq:Br2': -1, [`org:${p}`]: 1 }, 'aq', a, 400)),
+  addisjon('brom-etyn', 'Bromvann og etyn', { 'aq:etyn': -1, 'aq:Br2': -2, 'org:1,1,2,2-tetrabrometan': 1 }, 'aq', 'etyn', 3),
+  ...([['pent-1-en', '1,2-dibrompentan'], ['hept-1-en', '1,2-dibromheptan'], ['okt-1-en', '1,2-dibromoktan'], ['heks-2-en', '2,3-dibromheksan'], ['2-metylbut-2-en', '2,3-dibrom-2-metylbutan'], ['isopren', '1,4-dibrom-2-metylbut-2-en'], ['styren', '1,2-dibrom-1-fenyletan'], ['pinen', '2,6-dibrombornan']] as const)
+    .map(([a, p]) => addisjon(`brom-${a}`, `Brom og ${a}`, { [`org:${a}`]: -1, 'org:Br2': -1, [`org:${p}`]: 1 }, 'org', a, 5)),
+  addisjon('brom-limonen', 'Brom og limonen', { 'org:limonen': -1, 'org:Br2': -2, 'org:limonentetrabromid': 1 }, 'org', 'limonen', 5),
   rx({
     id: 'brom-heksan-lys', navn: 'Brom og heksan i lys', type: ['organisk'], stoich: { 'org:heksan': -1, 'org:Br2': -1, 'org:1-bromheksan': 1, 'g:HBr': 1 },
     rate: (x) => (x.lys < 0.35 ? 0 : 4e-3 * Math.pow(x.lys, 1.2) * x.n('org:Br2') * met(x.c('org:heksan'), 1)),
@@ -291,6 +319,16 @@ const umettet: KineticReaction[] = [
     id: 'baeyer-propen', navn: 'Baeyers prøve med propen', type: ['redoks', 'organisk', 'felling'], stoich: { 'aq:propen': -3, 'aq:MnO4-': -2, H2O: -4, 'aq:propan-1,2-diol': 3, 's:MnO2': 2, 'aq:OH-': 2 }, krever: ['aq:propen', 'aq:MnO4-'],
     rate: (x) => 40 * x.V * x.c('aq:propen') * tot(x, 'aq:MnO4-'), observasjon: 'Den fiolette fargen forsvinner, og løsningen blir brun og grumsete.', forklaring: 'Permanganat oksiderer dobbeltbindingen til en diol.', effekter: { form: 'bunnfall' },
   }),
+  ...([['but-1-en', 'butan-1,2-diol'], ['but-2-en', 'butan-2,3-diol'], ['2-metylpropen', '2-metylpropan-1,2-diol'], ['pent-1-en', 'pentan-1,2-diol', 1], ['heks-1-en', 'heksan-1,2-diol', 1], ['hept-1-en', 'heptan-1,2-diol', 1], ['okt-1-en', 'oktan-1,2-diol', 1], ['heks-2-en', 'heksan-2,3-diol', 1],
+    ['2-metylbut-2-en', '2-metylbutan-2,3-diol', 1], ['isopren', '3-metylbut-3-en-1,2-diol', 1], ['styren', '1-fenyletan-1,2-diol', 1], ['limonen', 'limonen-1,2-diol', 1], ['pinen', 'pinandiol', 1]] as [string, string, 1?][]).map(([a, p, lag]) => {
+    const A: Ref = `${lag ? 'org' : 'aq'}:${a}`;
+    return rx({
+      id: `baeyer-${a}`, navn: `Baeyers prøve med ${a}`, type: ['redoks', 'organisk', 'felling'], stoich: { [A]: -3, 'aq:MnO4-': -2, H2O: -4, [`aq:${p}`]: 3, 's:MnO2': 2, 'aq:OH-': 2 }, krever: [A, 'aq:MnO4-'],
+      // Et alken som ligger som et lag oppå, må ristes inn i permanganatløsningen, på samme måte som sykloheksen.
+      rate: (x) => (lag ? (x.V > 1e-6 ? 0.07 * x.V * met(x.c(A), 1) * tot(x, 'aq:MnO4-') * (0.2 + x.stir) : 0) : 40 * x.V * x.c(A) * tot(x, 'aq:MnO4-')),
+      observasjon: 'Den fiolette fargen forsvinner, og løsningen blir brun og grumsete.', forklaring: `Permanganat oksiderer dobbeltbindingen i ${a} til en diol, ${p}. Alkaner reagerer ikke.`, effekter: { form: 'bunnfall' },
+    });
+  }),
   rx({
     id: 'baeyer-sykloheksen', navn: 'Baeyers prøve med sykloheksen', type: ['redoks', 'felling'], stoich: { 'aq:sykloheksen': -3, 'aq:MnO4-': -8, 'aq:adipat-2': 3, 's:MnO2': 8, 'aq:OH-': 2, H2O: 2 },
     rate: (x) => (x.pH <= 3 ? 0 : 25 * x.V * x.c('aq:sykloheksen') * tot(x, 'aq:MnO4-') * (0.2 + x.stir)), observasjon: 'Den fiolette fargen forsvinner, og det dannes brun grums.',
@@ -310,7 +348,8 @@ const umettet: KineticReaction[] = [
     rate: (x) => { const c = tot(x, 'aq:Cl-'); return c > 5 ? 0 : 0.03 * Math.pow(klem(x.c('H2O') / 55), 3) * x.n('aq:2-klor-2-metylpropan') * x.arr(94); },
     observasjon: 'Løsningen blir surere.', forklaring: 'Reaksjonen er av første orden (Sₙ1): farten avhenger bare av konsentrasjonen av kloralkanet, ikke av OH⁻.',
   }),
-  ...([['brometan', 'etanol', 'Br', 8.7e-5, 89], ['1-brombutan', 'butan-1-ol', 'Br', 6e-5, 89], ['1-klorbutan', 'butan-1-ol', 'Cl', 8e-7, 95], ['1-jodbutan', 'butan-1-ol', 'I', 1.2e-4, 89]] as const).map(([h, alk, X, k, Ea]) => rx({
+  ...([['brometan', 'etanol', 'Br', 8.7e-5, 89], ['1-brombutan', 'butan-1-ol', 'Br', 6e-5, 89], ['1-klorbutan', 'butan-1-ol', 'Cl', 8e-7, 95], ['1-jodbutan', 'butan-1-ol', 'I', 1.2e-4, 89],
+    ['1-brompropan', 'propan-1-ol', 'Br', 6.5e-5, 89], ['2-brompropan', 'propan-2-ol', 'Br', 1.8e-6, 92], ['2-brombutan', 'butan-2-ol', 'Br', 1.5e-6, 92], ['1-klorpropan', 'propan-1-ol', 'Cl', 8e-7, 95], ['jodmetan', 'metanol', 'I', 6.4e-5, 91], ['jodetan', 'etanol', 'I', 8.9e-5, 89], ['2-jodpropan', 'propan-2-ol', 'I', 3e-6, 92], ['benzylklorid', 'fenylmetanol', 'Cl', 5e-5, 85]] as const).map(([h, alk, X, k, Ea]) => rx({
     id: 'sn2-' + h, navn: `${h} og lut`, type: ['organisk'], stoich: { ['aq:' + h]: -1, 'aq:OH-': -1, ['aq:' + alk]: 1, [`aq:${X}-`]: 1 }, krever: ['aq:' + h],
     rate: (x: RateCtx) => (x.pH < 9 ? 0 : k * x.V * x.c('aq:' + h) * cOH(x) * x.arr(Ea)), observasjon: 'Laget av halogenalkan blir langsomt mindre. Surgjør du en prøve med HNO₃, gir den bunnfall med AgNO₃.',
     forklaring: `OH⁻ bytter ut halogenatomet i ett trinn (Sₙ2). Det dannes ${alk}. Jodalkaner reagerer raskest og kloralkaner langsomst, fordi C–Cl-bindingen er sterkest.`,
@@ -507,7 +546,9 @@ const bio: KineticReaction[] = [
     iakttas: (x: RateCtx) => (a === 'antocyanin_celle' && x.V > 0 && tot(x, 'aq:antocyanin-') > 1.5e-5 ? undefined : null), ligning: 'antocyanin(i cellene) → antocyanin(aq)',
     observasjon: 'Vannet får fiolett farge fra rødkålen.', forklaring: 'Varmen ødelegger cellene i bladene, så fargestoffet slipper ut i vannet.',
   })),
-  ...([['glysin', 'aq:metanal'], ['alanin', 'aq:etanal']] as [string, Ref][]).map(([a, p]) => rx({
+  ...([['glysin', 'aq:metanal'], ['alanin', 'aq:etanal'], ['valin', 'aq:2-metylpropanal'], ['leucin', 'aq:3-metylbutanal'], ['isoleucin', 'aq:2-metylbutanal'], ['fenylalanin', 'aq:fenyletanal'], ['serin', 'aq:hydroksyetanal'], ['treonin', 'aq:2-hydroksypropanal'], ['metionin', 'aq:3-metylsulfanylpropanal'],
+    ['tyrosin', 'aq:4-hydroksyfenyletanal'], ['tryptofan', 'aq:indolyletanal'], ['lysin', 'aq:5-aminopentanal'], ['arginin', 'aq:4-guanidinobutanal'], ['histidin', 'aq:imidazolyletanal'], ['asparagin', 'aq:3-oksopropanamid'], ['asparaginsyre', 'aq:3-oksopropansyre'], ['glutaminsyre', 'aq:4-oksobutansyre'],
+    ['glutamin', 'aq:4-oksobutanamid'], ['cystein', 'aq:sulfanyletanal']] as [string, Ref][]).map(([a, p]) => rx({
     id: 'ninhydrin-' + a, navn: `Ninhydrinprøven med ${a}`, type: ['organisk'], stoich: { ['aq:' + a]: -1, 'aq:ninhydrin': -2, 'aq:ruhemannspurpur-': 1, 'aq:CO2': 1, [p]: 1, 'aq:H+': 1, H2O: 3 },
     // Ninhydrinprøven kokes: standardmetoden holder prøven i vannbad ved 100 °C i 10–15 min. Kald blir løsningen bare svakt farget på et kvarter.
     // Ea = 100 kJ/mol gir det forholdet mellom varm og kald prøve.
@@ -541,7 +582,7 @@ const farger: KineticReaction[] = [
       const k = tot(x, 'aq:Fe(CN)6-3') + 0.6 * tot(x, 'aq:Cu+2') + 0.4 * tot(x, 'aq:Fe+3') + 0.4 * tot(x, 'aq:ClO-') + 0.3 * tot(x, 'aq:MnO4-') + (x.n('s:Fe(OH)3') > 0 ? 2e-4 : 0) + (x.n('s:Cu(OH)2') > 0 ? 3e-4 : 0) + (x.n('s:Cu2(OH)2CO3') > 1e-6 ? 4e-3 : 0); // nyfelt kobberkarbonat er en svært finfordelt katalysator
       return k < 1e-8 ? 0 : 1000 * x.V * tot(x, 'aq:luminol') * Math.min(tot(x, 'aq:H2O2'), 0.1) * Math.min(k, 5e-3) * terskel(x.pH, 9.3, 0.4) * x.arr(30);
     },
-    observasjon: 'Løsningen lyser blått. Er rommet mørkt, ser du det godt, og lyset avtar i løpet av et par minutter.', forklaring: 'Hydrogenperoksid oksiderer luminol til 3-aminoftalat i en eksitert tilstand, som sender ut blått lys (425 nm). Det kalles kjemiluminescens. Jern- og kobberioner er katalysatorer, også jernet i blod.', effekter: { lys: { farge: '#4a78ff', styrke: 150 } },
+    observasjon: 'Løsningen lyser blått. Er rommet mørkt, ser du det godt, og lyset avtar i løpet av et par minutter.', forklaring: 'Hydrogenperoksid oksiderer luminol til 3-aminoftalat i en eksitert tilstand, som sender ut blått lys (425 nm). Det kalles kjemiluminescens. Jern- og kobberioner er katalysatorer, også jernet i blod.', effekter: { lys: { farge: '#2456ff', styrke: 150 } },
   }),
   rx({
     id: 'krystallfiolett-base', navn: 'Krystallfiolett og hydroksid', type: ['organisk'], stoich: { 'aq:krystallfiolett+': -1, 'aq:OH-': -1, 'aq:krystallfiolettkarbinol': 1 }, krever: ['aq:krystallfiolett+'], rate: (x) => (x.pH < 9 ? 0 : 0.2 * x.V * tot(x, 'aq:krystallfiolett+') * cOH(x) * x.arr(60)),

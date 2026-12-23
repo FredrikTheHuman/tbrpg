@@ -13,6 +13,16 @@ const GASSER: Gass[] = [
   { id: 'eten', navn: 'eten', c: 2, h: 4, nedre: 0.023, ovre: 0.36, Tign: 440, farge: '#ffc35a', obs: 'Gassen brenner med gul, svakt sotende flamme.' },
   { id: 'propen', navn: 'propen', c: 3, h: 6, nedre: 0.02, ovre: 0.111, Tign: 485, farge: '#ffc35a', obs: 'Gassen brenner med gul, sotende flamme.', sot: true },
   { id: 'etyn', navn: 'etyn (acetylen)', c: 2, h: 2, nedre: 0.023, ovre: 0.99, Tign: 305, farge: '#ffe08a', obs: 'Gassen brenner med sterkt lysende, sotende flamme. Svarte sotflak daler ned.', sot: true },
+  { id: '2-metylpropan', navn: '2-metylpropan', c: 4, h: 10, nedre: 0.018, ovre: 0.084, Tign: 460, farge: '#ffb84a', obs: 'Gassen brenner med gul, lysende flamme som i en lighter.' },
+  { id: '2,2-dimetylpropan', navn: '2,2-dimetylpropan', c: 5, h: 12, nedre: 0.014, ovre: 0.075, Tign: 450, farge: '#ffb84a', obs: 'Gassen brenner med gul, lysende flamme.' },
+  { id: 'syklopropan', navn: 'syklopropan', c: 3, h: 6, nedre: 0.024, ovre: 0.104, Tign: 495, farge: '#ffc35a', obs: 'Gassen brenner med gul flamme.' },
+  { id: 'but-1-en', navn: 'but-1-en', c: 4, h: 8, nedre: 0.016, ovre: 0.1, Tign: 385, farge: '#ffc35a', obs: 'Gassen brenner med gul, sotende flamme.', sot: true },
+  { id: 'but-2-en', navn: 'but-2-en', c: 4, h: 8, nedre: 0.017, ovre: 0.097, Tign: 325, farge: '#ffc35a', obs: 'Gassen brenner med gul, sotende flamme.', sot: true },
+  { id: '2-metylpropen', navn: '2-metylpropen', c: 4, h: 8, nedre: 0.018, ovre: 0.096, Tign: 465, farge: '#ffc35a', obs: 'Gassen brenner med gul, sotende flamme.', sot: true },
+  { id: 'buta-1,3-dien', navn: 'buta-1,3-dien', c: 4, h: 6, nedre: 0.02, ovre: 0.12, Tign: 420, farge: '#ffd070', obs: 'Gassen brenner med gul, sterkt sotende flamme.', sot: true },
+  { id: 'propyn', navn: 'propyn', c: 3, h: 4, nedre: 0.017, ovre: 0.4, Tign: 340, farge: '#ffe08a', obs: 'Gassen brenner med sterkt lysende, sotende flamme.', sot: true },
+  { id: 'but-1-yn', navn: 'but-1-yn', c: 4, h: 6, nedre: 0.02, ovre: 0.329, Tign: 400, farge: '#ffe08a', obs: 'Gassen brenner med sterkt lysende, sotende flamme.', sot: true },
+  { id: 'dimetyleter', navn: 'dimetyleter', c: 2, h: 6, o: 1, nedre: 0.034, ovre: 0.27, Tign: 350, farge: '#5a86ff', obs: 'Gassen brenner med blå, sotfri flamme.', forkl: 'Dimetyleter brenner til karbondioksid og vann. Oksygenatomet i molekylet gjør at det ikke soter.' },
   { id: 'CO', navn: 'karbonmonoksid', c: 1, h: 0, o: 1, nedre: 0.109, ovre: 0.74, Tign: 607, farge: '#3a62ff', obs: 'Gassen brenner med klar blå flamme.' },
 ];
 /** Forbrenning av CcHhOo med hele koeffisienter. */

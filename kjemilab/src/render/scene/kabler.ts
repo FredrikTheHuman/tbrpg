@@ -11,6 +11,7 @@ import { Slag, type Stykke } from '../vessel/kropper.ts';
 import { rorMesh } from '../vessel/ror.ts';
 import { ugjennomsiktig } from '../effects/felles.ts';
 import { klem, type Ctx } from './felles.ts';
+import type { Faste } from './faste.ts';
 import type { Ting } from './ting.ts';
 
 const FARGE = { rod: '#a5141a', svart: '#17181a', bla: '#17418f', gul: '#c79a12' } as const;
@@ -30,6 +31,7 @@ interface Forbindelse { kabel: Kabel; innlop?: Innlop; sett: boolean; gulvNr: nu
 export class Kabler {
   private liste = new Map<string, Forbindelse>(); private kroker = new Map<string, { k: Krok; nokkel: string; linje: Stykke[] }>(); private gulv: Gulv = () => 0; private gulvNr = 0; private gulvNokkel = ''; private gulvTid = 9; private faste = new Map<string, Object3D>(); private hindre: { id: string; kasse: boolean; h: Hinder }[] = [];
   readonly gruppe = new Group();
+  /** Gasslanger og nettledninger, som løse ledninger legger seg over. */ tilkoblet: Faste | null = null;
   constructor(readonly c: Ctx) { c.scene.add(this.gruppe); }
   readonly underlag: Gulv = (x, z) => this.gulv(x, z);
 
@@ -58,7 +60,7 @@ export class Kabler {
   oppdater(dt: number) {
     const w = this.c.world; this.gulvTid += dt;
     if (this.gulvTid > 0.15) {
-      this.gulvTid = 0; let n = ''; const L: Ting[] = [];
+      this.gulvTid = 0; let n = `${this.tilkoblet?.versjon ?? 0};`; const L: Ting[] = [];
       for (const t of this.c.ting.values()) if (!t.o.parent && !t.styrt) { L.push(t); const p = t.object.position; n += `${t.id}${p.x.toFixed(3)}${p.y.toFixed(3)}${p.z.toFixed(3)}${t.object.rotation.y.toFixed(2)};`; }
       if (n !== this.gulvNokkel) { this.gulvNokkel = n; this.gulv = kabelgulv(L.filter((t) => t.inst)); this.hindre = L.flatMap((t) => this.hinder(t)); this.gulvNr++; }
     }
@@ -80,7 +82,7 @@ export class Kabler {
     const h = p.y < 0.02 && t.o.type !== 'elektrode' ? kassehinder(t.modell, t.object.matrixWorld) : null; return h ? [{ id: t.id, kasse: true, h }] : [];
   }
   private hindreFor(A: string, B: string, nr: number): Hinder[] {
-    const ut = this.hindre.filter((h) => !(h.kasse && (h.id === A || h.id === B))).map((h) => h.h); for (const f of this.liste.values()) if (f.nr < nr) ut.push(kabelhinder(f.kabel)); return ut;
+    const ut = this.hindre.filter((h) => !(h.kasse && (h.id === A || h.id === B))).map((h) => h.h); for (const f of this.liste.values()) if (f.nr < nr) ut.push(kabelhinder(f.kabel)); for (const l of this.tilkoblet?.linjer() ?? []) ut.push(kabelhinder(l)); return ut;
   }
 
   private krokene() {

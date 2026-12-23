@@ -1,0 +1,161 @@
+/**
+ * Hvor gasslanger og strømledninger går på benken. Ren geometri uten three, så det kan prøves i Node.
+ *
+ * Veien letes opp på et rutenett: helst bakover og langs bakkanten, utenom det som står der. Så glattes den til buer en slange kan
+ * ta, og til slutt får den høyde: ut fra stussen, ned på benken og over det den må krysse. Alt i meter, benken i y = 0.
+ */
+export type P2 = [number, number];
+export type P3 = [number, number, number];
+
+// ------------------------------------------------------------------ gasskranene
+
+/** Spissen på et utløp. `side` er retningen langs x det peker. Målene er fra gasskran() i tools/blender/rom_modell.py. */
+export interface Utlop { x: number; y: number; z: number; side: 1 | -1 }
+export const KRANER: readonly P2[] = [[-1.035, -0.355], [1.035, -0.355]];
+export const UTLOP: readonly Utlop[] = KRANER.flatMap(([x, z]) => ([1, -1] as const).map((side) => ({ x: x + side * 0.08, y: 0.072, z, side })));
+/** Så mye nærmere et annet utløp må være før slangen flyttes dit når brenneren er satt ned et nytt sted. */
+const BYTTE = 0.45;
+
+export interface Brenner { id: string; x: number; z: number; /** Holdes eller er på vei. */ loftet: boolean }
+/** Hvert utløp har én slange. Den som har et utløp, beholder det til brenneren er satt ned langt nærmere et annet ledig. */
+export function fordelUtlop(brennere: readonly Brenner[], forrige: ReadonlyMap<string, number> = new Map()): Map<string, number> {
+  const ut = new Map<string, number>(), ledig = new Set(UTLOP.keys()), avst = (b: Brenner, n: number) => Math.hypot(UTLOP[n].x - b.x, UTLOP[n].z - b.z);
+  const naermest = (b: Brenner) => { let best = -1; for (const n of ledig) if (best < 0 || avst(b, n) < avst(b, best)) best = n; return best; };
+  for (const b of brennere) { const n = forrige.get(b.id); if (n !== undefined && ledig.delete(n)) ut.set(b.id, n); }
+  for (const b of brennere) if (!ut.has(b.id)) { const n = naermest(b); if (n >= 0) { ledig.delete(n); ut.set(b.id, n); } }
+  for (const b of brennere) { const n = ut.get(b.id), m = naermest(b); if (n === undefined || b.loftet || m < 0 || avst(b, m) > avst(b, n) - BYTTE) continue; ledig.delete(m); ledig.add(n); ut.set(b.id, m); }
+  return ut;
+}
+
+// ------------------------------------------------------------------ hindre
+
+/** Noe på benken sett ovenfra: en firkant med halve sider hx og hz langs u og på tvers, og runding r. En sirkel har hx = hz = 0. */
+export interface Hinder2 { x: number; z: number; ux: number; uz: number; hx: number; hz: number; r: number; /** Høyden over benken. Det som er lavt, kan slangen ligge over. */ topp: number }
+export const sirkel = (x: number, z: number, r: number, topp = 1): Hinder2 => ({ x, z, ux: 1, uz: 0, hx: 0, hz: 0, r, topp });
+const LAV = 0.018;
+/** Avstand fra kanten av hinderet, minus inne i det. `n` får retningen ut. */
+export function utenfor(h: Hinder2, x: number, z: number, n?: P2): number {
+  const dx = x - h.x, dz = z - h.z, a = dx * h.ux + dz * h.uz, b = -dx * h.uz + dz * h.ux, sa = a < 0 ? -1 : 1, sb = b < 0 ? -1 : 1, qa = Math.abs(a) - h.hx, qb = Math.abs(b) - h.hz;
+  const ute = qa > 0 || qb > 0, ea = Math.max(qa, 0), eb = Math.max(qb, 0), l = Math.sqrt(ea * ea + eb * eb);
+  if (n) { const na = (ute && l > 1e-9 ? ea / l : qa >= qb ? 1 : 0) * sa, nb = (ute && l > 1e-9 ? eb / l : qa >= qb ? 0 : 1) * sb; n[0] = na * h.ux - nb * h.uz; n[1] = na * h.uz + nb * h.ux; }
+  return (ute ? l : Math.max(qa, qb)) - h.r;
+}
+
+/** Noe som alt ligger på benken: neste slange legger seg ved siden av, og over der de må krysse. */
+export interface Linje { punkter: readonly { x: number; y: number; z: number }[]; r: number }
+
+// ------------------------------------------------------------------ veien
+
+const C = 0.02, X0 = -1.22, Z0 = -0.42, NX = 128, NZ = 41, BAK = -0.42;
+const K = new Float32Array(NX * NZ), G = new Float32Array(NX * NZ), FRA = new Int32Array(NX * NZ), haug = new Int32Array(NX * NZ * 8), pri = new Float32Array(NX * NZ * 8);
+const cx = (x: number) => Math.max(0, Math.min(NX - 1, Math.round((x - X0) / C))), cz = (z: number) => Math.max(0, Math.min(NZ - 1, Math.round((z - Z0) / C)));
+const DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1];
+
+function kostnader(r: number, hindre: readonly Hinder2[], andre: readonly Linje[], gammel: readonly P2[] | undefined): void {
+  for (let j = 0; j < NZ; j++) { const z = Z0 + j * C, k = 1 + 2.6 * Math.max(0, Math.min(1, (z + 0.3) / 0.5)) + (z < BAK + r + 0.006 || z > 0.37 ? 5 : 0); for (let i = 0; i < NX; i++) K[j * NX + i] = k + (X0 + i * C < -1.085 ? 5 : 0); }
+  for (const p of gammel ?? []) K[cz(p[1]) * NX + cx(p[0])] *= 0.8;
+  for (const l of andre) for (let q = 1; q < l.punkter.length; q++) { // langs en annen slange er det plass, men ikke oppå den
+    const a = l.punkter[q - 1], b = l.punkter[q]; if (Math.min(a.y, b.y) > 0.05 || a.y < -0.005) continue; const m = r + l.r + 0.004;
+    for (let j = cz(Math.min(a.z, b.z) - m); j <= cz(Math.max(a.z, b.z) + m); j++) for (let i = cx(Math.min(a.x, b.x) - m); i <= cx(Math.max(a.x, b.x) + m); i++) K[j * NX + i] = Math.max(K[j * NX + i], 6);
+  }
+  for (const h of hindre) {
+    const s = Math.hypot(h.hx, h.hz) + h.r + r + 0.05;
+    for (let j = cz(h.z - s); j <= cz(h.z + s); j++) for (let i = cx(h.x - s); i <= cx(h.x + s); i++) {
+      const d = utenfor(h, X0 + i * C, Z0 + j * C) - r; if (d > 0.05) continue; K[j * NX + i] += h.topp <= LAV ? (d < 0 ? 3 : 0) : d < 0.004 ? 90 : 3 * (1 - d / 0.05);
+    }
+  }
+}
+/** Billigste vei fra a til b, eller til bakkanten når b mangler: helst ved x. */
+function let_(a: P2, b: P2 | null, x: number): P2[] {
+  const s = cz(a[1]) * NX + cx(a[0]), m = b ? cz(b[1]) * NX + cx(b[0]) : -1; let n = 0, maal = -1; G.fill(Infinity); G[s] = 0; FRA[s] = -1;
+  const inn = (v: number, p: number) => { let i = n++; while (i > 0) { const f = (i - 1) >> 1; if (pri[f] <= p) break; pri[i] = pri[f]; haug[i] = haug[f]; i = f; } pri[i] = p; haug[i] = v; };
+  const mi = m % NX, mj = (m - mi) / NX, h = (i: number, j: number) => (b ? 0.8 * Math.sqrt((i - mi) * (i - mi) + (j - mj) * (j - mj)) : 0); inn(s, h(s % NX, Math.floor(s / NX)));
+  while (n > 0) {
+    const v = haug[0], p = pri[0]; n--; if (n > 0) { const x = pri[n], w = haug[n]; let i = 0; for (;;) { let k = 2 * i + 1; if (k >= n) break; if (k + 1 < n && pri[k + 1] < pri[k]) k++; if (pri[k] >= x) break; pri[i] = pri[k]; haug[i] = haug[k]; i = k; } pri[i] = x; haug[i] = w; }
+    if (v < 0) { maal = -v - 1; break; } if (v === m) { maal = v; break; } const i = v % NX, j = (v - i) / NX, gv = G[v]; if (p > gv + h(i, j) + 1e-3) continue;
+    if (!b && j <= 1) { const pris = gv + 1.2 * Math.abs(X0 + i * C - x) / C; inn(-v - 1, pris); continue; }
+    for (let q = 0; q < 8; q++) { const I = i + DI[q], J = j + DJ[q]; if (I < 0 || J < 0 || I >= NX || J >= NZ) continue; const w = J * NX + I, g = gv + (q < 4 ? 0.5 : 0.7071) * (K[v] + K[w]); if (g < G[w] - 1e-4) { G[w] = g; FRA[w] = v; inn(w, g + h(I, J)); } }
+  }
+  const P: P2[] = []; for (let v = maal; v >= 0; v = FRA[v]) P.push([X0 + (v % NX) * C, Z0 + Math.floor(v / NX) * C]); return P.reverse();
+}
+
+/** Punkter med lik avstand langs en brukket linje. */
+function jevnt(P: readonly P2[], n: number): { p: P2[]; L: number } {
+  const s = [0]; for (let i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = s[s.length - 1], ut: P2[] = []; let k = 1;
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * L; while (k < s.length - 1 && s[k] < x) k++; const t = Math.max(0, Math.min(1, (x - s[k - 1]) / Math.max(1e-9, s[k] - s[k - 1]))); ut.push([P[k - 1][0] + (P[k][0] - P[k - 1][0]) * t, P[k - 1][1] + (P[k][1] - P[k - 1][1]) * t]); }
+  return { p: ut, L };
+}
+/** Minste sum av w·|p − q|² + k·|p″|²: en stiv strek trukket mot q. Båndmatrise med to naboer, løst med LDLᵀ. */
+function stiv(q: readonly P2[], w: ArrayLike<number>, k: number): P2[] {
+  const n = q.length, d = new Float64Array(n), e = new Float64Array(n), f = new Float64Array(n), x = q.map((p, i): P2 => [p[0] * w[i], p[1] * w[i]]);
+  for (let i = 0; i < n; i++) d[i] = w[i]; for (let i = 1; i < n - 1; i++) { d[i - 1] += k; d[i] += 4 * k; d[i + 1] += k; e[i - 1] -= 2 * k; e[i] -= 2 * k; f[i - 1] += k; }
+  for (let i = 0; i < n; i++) { const a = e[i] / d[i], b = f[i] / d[i]; if (i + 1 < n) { d[i + 1] -= a * e[i]; e[i + 1] -= a * f[i]; for (const c of [0, 1]) x[i + 1][c] -= a * x[i][c]; } if (i + 2 < n) { d[i + 2] -= b * f[i]; for (const c of [0, 1]) x[i + 2][c] -= b * x[i][c]; } e[i] = a; f[i] = b; }
+  for (let i = n - 1; i >= 0; i--) for (const c of [0, 1]) x[i][c] = x[i][c] / d[i] - (i + 1 < n ? e[i] * x[i + 1][c] : 0) - (i + 2 < n ? f[i] * x[i + 2][c] : 0);
+  return x;
+}
+
+export interface Ende3 { p: P3; /** Vannrett retning ut fra festet. */ d: P2 }
+export interface Leggvalg {
+  fra: Ende3; /** Utelatt: over bakkanten av benken. */ til?: Ende3; r: number; n: number;
+  /** Lengden en bue trenger for å rette seg ut, m. */ stivhet: number;
+  /** Så langt fram slangen er rett ved festene. */ rett: number;
+  hindre: readonly Hinder2[]; andre: readonly Linje[]; /** Der den lå sist: den blir helst der. */ gammel?: readonly P2[]; /** 0–1, så to like slanger ikke ligger likt. */ fro?: number;
+}
+const falle = (t: number) => (t <= 0 ? 1 : t >= 1 ? 0 : 1 - t * t * (3 - 2 * t));
+/** Der ledningen henger ned bak benken og går inn gjennom bakplata, som ligger 5–9 cm innenfor kanten. */
+const HENG: readonly P2[] = [[-0.4215, 0.0], [-0.4285, -0.012], [-0.4295, -0.04], [-0.4295, -0.08], [-0.4275, -0.115], [-0.417, -0.142], [-0.395, -0.156], [-0.315, -0.16]];
+export const HENGENDE = HENG.length;
+
+/** Krysser stykket fra punkt i − 1 til i en annen slange midt mellom punktene? Da løftes begge, så den ikke går rett gjennom. */
+function loftIKryss(p: readonly P2[], i: number, andre: readonly Linje[], r: number, gulv: Float64Array): void {
+  const ax = p[i - 1][0], az = p[i - 1][1], dx = p[i][0] - ax, dz = p[i][1] - az;
+  for (const l of andre) for (let k = 1; k < l.punkter.length; k++) {
+    const c = l.punkter[k - 1], e = l.punkter[k], ex = e.x - c.x, ez = e.z - c.z, D = dx * ez - dz * ex; if (Math.abs(D) < 1e-12) continue;
+    const t = ((c.x - ax) * ez - (c.z - az) * ex) / D, u = ((c.x - ax) * dz - (c.z - az) * dx) / D; if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+    const y = c.y + (e.y - c.y) * u; if (y > -0.004 && y < 0.05) { const g = y + l.r + 0.0008; gulv[i - 1] = Math.max(gulv[i - 1], g); gulv[i] = Math.max(gulv[i], g); }
+  }
+}
+
+/** n punkter fra det ene festet til det andre, pluss HENGENDE punkter når den går over bakkanten. */
+export function legg(v: Leggvalg): P3[] {
+  const { fra, til, r, n } = v, ut = (e: Ende3, l: number): P2 => [e.p[0] + e.d[0] * l, e.p[2] + e.d[1] * l], A = ut(fra, 0), a = ut(fra, v.rett + v.stivhet * 0.75), B = til && ut(til, 0), b = til && ut(til, v.rett + v.stivhet * 0.75);
+  const kort = !til && a[1] < BAK + 0.03, vei: P2[] = [A, ut(fra, v.rett), a];
+  // Ved festet må slangen ha plass til å snu i en vid nok bue.
+  const vende = [fra, til].flatMap((e) => (e ? [{ ...sirkel(...ut(e, v.rett - 0.01), v.stivhet * 0.65), topp: 1 }] : []));
+  if (kort) vei.push([a[0], BAK - 0.001]); else { kostnader(r, [...v.hindre, ...vende], v.andre, v.gammel); vei.push(...let_(a, b ?? null, a[0] + ((v.fro ?? 0.5) - 0.5) * 0.16).slice(1, b ? -1 : undefined)); }
+  if (til) vei.push(b!, ut(til, v.rett), B!); else if (!kort) { const x = vei[vei.length - 1][0]; vei.push([x, BAK + 0.03], [x, BAK + 0.004]); }
+  const { p: q0, L } = jevnt(vei, n), h = L / (n - 1), q = q0.map((p): P2 => [...p]), w = new Float64Array(n).fill(1), fast = new Uint8Array(n), hoye = v.hindre.filter((x) => x.topp > LAV), N: P2 = [0, 0];
+  // Små, naturlige svinger der det er plass, og festene holdes i retningen de peker.
+  const f = (v.fro ?? 0) * 6.283, bolge = Math.min(0.022, L * 0.03);
+  for (let i = 0; i < n; i++) {
+    const s = i * h, t = L - s, k = Math.min(1, Math.max(0, Math.min(s, til ? t : t * 1.5) - 0.1) / 0.15); if (s < v.rett + h * 0.5 || i < 2) { q[i] = ut(fra, s); fast[i] = 1; } else if (til && (t < v.rett + h * 0.5 || i > n - 3)) { q[i] = ut(til, t); fast[i] = 1; } else if (!til && t < 0.02 + h * 0.5) { q[i] = [q0[n - 1][0], q0[n - 1][1] + t]; fast[i] = 1; }
+    if (fast[i] || !k) continue; const j0 = q0[i - 1], j1 = q0[i + 1], dl = Math.hypot(j1[0] - j0[0], j1[1] - j0[1]) || 1, o = bolge * k * (Math.sin(s * 14 + f) + 0.6 * Math.sin(s * 23 + f * 2.7)); q[i][0] -= ((j1[1] - j0[1]) / dl) * o; q[i][1] += ((j1[0] - j0[0]) / dl) * o;
+  }
+  const K4 = (v.stivhet / h) ** 4, W = 1e5 * (1 + K4); for (let i = 0; i < n; i++) if (fast[i]) w[i] = W;
+  let p = stiv(q, w, K4);
+  for (let runde = 0; runde < 12; runde++) {
+    let brudd = 0;
+    for (let i = 0; i < n; i++) if (!fast[i]) {
+      let x = p[i][0], z = p[i][1], truffet = false; for (let g = 0; g < 2; g++) for (const o of hoye) { const d = utenfor(o, x, z, N) - r - 0.004; if (d < 0) { x -= N[0] * d; z -= N[1] * d; truffet = true; brudd = Math.max(brudd, -d); } }
+      const m = Math.max(BAK + r + 0.004, Math.min(0.375, z)); if (m !== z && (til || i < n - 3)) { z = m; truffet = true; } if (truffet) { q[i] = [x, z]; w[i] = Math.min(w[i] * 4 + 1, 4 * (1 + K4)); }
+    }
+    if (brudd < 5e-4) break; p = stiv(q, w, K4);
+  }
+  // Høyden: henger ut fra festet, ligger på benken, og løftes over det den krysser.
+  const y = new Float64Array(n), gulv = new Float64Array(n), h0 = fra.p[1] - r, h1 = til ? til.p[1] - r : 0, L0 = Math.min(0.09 + 1.1 * h0, 0.5), L1 = 0.09 + 1.1 * h1, s = new Float64Array(n);
+  for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); const S = s[n - 1];
+  for (let i = 0; i < n; i++) {
+    const [x, z] = p[i]; let g = 0; for (const o of v.hindre) if (o.topp <= LAV && o.topp > g && utenfor(o, x, z) < r * 0.6) g = o.topp;
+    for (const l of v.andre) { const m = r + l.r; for (let k = 1; k < l.punkter.length; k++) { const c = l.punkter[k - 1], e = l.punkter[k], ex = e.x - c.x, ez = e.z - c.z, l2 = ex * ex + ez * ez; if (Math.abs(x - c.x) > m + Math.abs(ex) || Math.abs(z - c.z) > m + Math.abs(ez)) continue; const t = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - c.x) * ex + (z - c.z) * ez) / l2)) : 0, d = Math.hypot(x - c.x - ex * t, z - c.z - ez * t), cy = c.y + (e.y - c.y) * t; if (d < m && cy < 0.05 && cy > -0.004) g = Math.max(g, cy + Math.sqrt(m * m - d * d) - r + 0.0008); } }
+    gulv[i] = Math.max(gulv[i], g); if (i) loftIKryss(p, i, v.andre, r, gulv);
+  }
+  for (let i = 0; i < n; i++) { let g = 0; for (let k = 0; k < n; k++) if (gulv[k] > 0) g = Math.max(g, gulv[k] - (6 * Math.max(0, Math.abs(s[i] - s[k]) - h * 0.7) ** 2)); y[i] = r + Math.max(g, h0 * falle((s[i] - v.rett) / L0) + h1 * falle((S - s[i] - v.rett) / L1)); }
+  const P = p.map((e, i): P3 => [e[0], y[i], e[1]]); if (til) return P;
+  // Over kanten: høyden den kommer med, følger med litt ned.
+  const X = p[n - 1][0], Y = y[n - 1], dx = X - p[n - 3][0], Zk = Math.min(0, p[n - 1][1] - BAK);
+  HENG.forEach(([z, dy], i) => P.push([X + dx * 0.25 * Math.min(1, (i + 1) / 3), Y + dy * (1 + Math.max(0, Y - r) * 4), z + Zk])); return P;
+}
+/** Minste bueradius i planet, m. Til tester. */
+export function minsteBue(P: readonly P3[]): number {
+  let R = Infinity; for (let i = 1; i < P.length - 1; i++) { const [a, b, c] = [P[i - 1], P[i], P[i + 1]], u = Math.hypot(b[0] - a[0], b[2] - a[2]), v = Math.hypot(c[0] - b[0], c[2] - b[2]), w = Math.hypot(c[0] - a[0], c[2] - a[2]), A = Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])); if (A > 1e-9) R = Math.min(R, (u * v * w) / (2 * A)); } return R;
+}

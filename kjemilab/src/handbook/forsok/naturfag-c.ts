@@ -1,4 +1,4 @@
-/** Naturfag, del 3: N26–N32 fra docs/FORSOK-NYE-NATURFAG.md. */
+/** Naturfag, del 3: N26–N32 fra docs/FORSOK-NYE-NATURFAG.md, og N33 om tetthet. */
 import type { Action, Cond, ObjId } from '../../lab/types.ts';
 import type { Forsok } from '../types.ts';
 
@@ -30,7 +30,7 @@ const provStrom = (glass: ObjId, navn: string): Action[] => [
   { a: 'plasser', id: 'holder', i: glass },
   sett('bryter', 'pa', true), vent(5), les('multimeter', `Strøm, ${navn}`), sett('bryter', 'pa', false),
 ];
-/** Løft stavene opp, dypp dem i skyllevannet og tørk dem. */
+/** Løft stavene opp, og dypp dem i skyllevannet. */
 const SKYLL: Action[] = [{ a: 'løsne', id: 'holder', til: HVILE }, { a: 'plasser', id: 'holder', i: 'skyllevann' }, vent(1.5), { a: 'løsne', id: 'holder', til: HVILE }];
 /** Klem begge krokodilleklemmene på samme stav eller strimmel. */
 const klemPaa = (id: ObjId, navn: string, fra = 'a', til = 'b'): Action[] => [
@@ -79,6 +79,7 @@ const LEDNINGSEVNE: Forsok = {
     { hva: { sub: 'springvann', mL: 60 }, navn: 'Springvann', mengde: '60 mL' },
     { hva: { sub: 'H2O', mL: 120 }, navn: 'Destillert vann', mengde: '2 · 60 mL, og 150 mL til å skylle elektrodene i' },
   ],
+  dessuten: ['Papirhåndklær'],
   hms: {
     tekst: [
       'Bruk vernebriller. Saltsyre og etansyre på 0,10 mol/L er lite farlige, men skyll med vann hvis du søler på deg.',
@@ -156,10 +157,10 @@ const LEDNINGSEVNE: Forsok = {
       ],
     },
     {
-      tekst: 'Åpne bryteren. Dypp stavene i skyllevannet, og tørk dem. Prøv springvann, skyll igjen, og prøv destillert vann.',
-      tips: 'Skyll stavene mellom alle prøvene. Noen få saltkorn er nok til å forandre resultatet i rent vann.',
+      tekst: 'Åpne bryteren. Dypp stavene i skyllevannet, og tørk dem med papir. Prøv springvann, skyll igjen, og prøv destillert vann.',
+      tips: 'Skyll og tørk stavene på samme måte mellom alle prøvene. Noen få saltkorn er nok til å forandre resultatet i rent vann.',
       handlinger: [
-        sett('bryter', 'pa', false), ...SKYLL, ...provStrom('spring', 'springvann'), ...SKYLL,
+        sett('bryter', 'pa', false), ...SKYLL, { a: 'tørk', id: 'karbon1' }, { a: 'tørk', id: 'karbon2' }, ...provStrom('spring', 'springvann'), ...SKYLL,
         { a: 'kamera', mot: ['vann', 'pare', 'multimeter'], avstand: 0.62, vinkel: [2, 32] },
         { a: 'plasser', id: 'holder', i: 'vann' },
         sett('bryter', 'pa', true), vent(5), les('multimeter', 'Strøm, destillert vann'),
@@ -195,14 +196,14 @@ const LEDNINGSEVNE: Forsok = {
       ],
     },
     {
-      tekst: 'Skyll og tørk stavene. Prøv saltvann som er ti ganger tynnere, 0,10 mol/L. Se på både pæra og amperemeteret.',
+      tekst: 'Skyll stavene. Prøv saltvann som er ti ganger tynnere, 0,10 mol/L. Se på både pæra og amperemeteret.',
       handlinger: [...SKYLL, ...provStrom('salt01', 'NaCl 0,10 mol/L')],
       observer: 'Pæra er mørk, men amperemeteret viser rundt 110 mA. Løsningen leder altså, men strømmen er for liten til at glødetråden lyser.',
       ferdig: hendt('lukt:Cl2', 'salt01'),
       forvent: [{ hva: 'Det har gått strøm gjennom løsningen: Det lukter klor', c: hendt('lukt:Cl2', 'salt01') }],
     },
     {
-      tekst: 'Vei opp 10 g sukker, og løs det i glasset med 60 mL destillert vann. Skyll og tørk stavene, og prøv sukkervannet.',
+      tekst: 'Vei opp 10 g sukker, og løs det i glasset med 60 mL destillert vann. Skyll stavene, og prøv sukkervannet.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'glass2'], avstand: 0.55, vinkel: [2, 26] },
         { a: 'plasser', id: 'glass2', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
@@ -222,7 +223,7 @@ const LEDNINGSEVNE: Forsok = {
       ],
     },
     {
-      tekst: 'Prøv de to syrene på samme måte: først saltsyre på 0,10 mol/L og så etansyre på 0,10 mol/L. Skyll og tørk stavene mellom dem.',
+      tekst: 'Prøv de to syrene på samme måte: først saltsyre på 0,10 mol/L og så etansyre på 0,10 mol/L. Skyll stavene mellom dem.',
       handlinger: [
         sett('bryter', 'pa', false), ...SKYLL, ...provStrom('saltsyre', 'HCl 0,10 mol/L'), ...SKYLL,
         { a: 'kamera', mot: ['eddiksyre', 'pare', 'multimeter'], avstand: 0.62, vinkel: [2, 32] },
@@ -292,9 +293,10 @@ const klargjor = (ror: ObjId, kalk: ObjId): Action[] => [
   { a: 'plasser', id: ror, i: 'klemme' },
   { a: 'hell', fra: 'kalkvann', til: 'sylinder', mL: 5 }, { a: 'hell', fra: 'sylinder', til: kalk },
   { a: 'plasser', id: 'propp', i: ror }, { a: 'koble', fra: 'propp', til: kalk, med: 'slange' },
-  { a: 'plasser', id: 'brenner', i: 'klemme' }, vent(1),
+  vent(1),
 ];
-const TENN: Action[] = [{ a: 'tenn', id: 'lighter' }, { a: 'test', verktoy: 'lighter', i: 'brenner' }, { a: 'slukk', id: 'lighter' }, { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true)];
+/** Brenneren tennes på benken og flyttes så inn under røret. */
+const TENN: Action[] = [{ a: 'tenn', id: 'lighter' }, { a: 'test', verktoy: 'lighter', i: 'brenner' }, { a: 'slukk', id: 'lighter' }, { a: 'plasser', id: 'brenner', i: 'klemme' }, { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true)];
 /** Slangen opp av kalkvannet først, så flammen. */
 const AVSLUTT: Action[] = [sett('klokke', 'gar', false), { a: 'koble-fra', fra: 'propp' }, { a: 'slukk', id: 'brenner' }, { a: 'løsne', id: 'brenner', til: [-0.13, 0.11] }];
 
@@ -355,7 +357,7 @@ const TERMISK_SPALTING: Forsok = {
     { a: 'ta-fram', type: 'reagensflaske', id: 'kalkvann', storrelse: '250', at: [0.52, -0.08], etikett: 'Kalkvann', innhold: [{ sub: 'kalkvann', mL: 150 }] },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '10', at: [0.48, 0.06] },
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.38, -0.05] },
-    { a: 'ta-fram', type: 'begerglass', id: 'holder', storrelse: '100' }, { a: 'plasser', id: 'holder', i: 'vekt' },
+    { a: 'ta-fram', type: 'begerglass', id: 'holder', storrelse: '100', at: [-0.22, -0.04] },
     { a: 'ta-fram', type: 'spatel', id: 'spatel', at: [-0.38, 0.15] },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.1, 0.22] },
     { a: 'kamera', mot: ['vekt', 'stativ', 'rorstativ'], vinkel: [2, 16] },
@@ -365,7 +367,7 @@ const TERMISK_SPALTING: Forsok = {
       tekst: 'Sett et begerglass på vekta, og nullstill den. Vei det tomme, tørre rør 1 i begerglasset. Ha i 2,00 g natron, og vei på nytt.',
       tips: 'Skriv ned begge tallene. Du trenger det tomme røret for å finne ut hvor mye pulver som er igjen til slutt.',
       handlinger: [
-        VED_VEKTA, vent(1), { a: 'nullstill', id: 'vekt' }, ...veiRor('ror1', 'Rør 1, tomt'),
+        VED_VEKTA, { a: 'plasser', id: 'holder', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' }, ...veiRor('ror1', 'Rør 1, tomt'),
         { a: 'tilsett', til: 'ror1', hva: { sub: 'NaHCO3', g: 2, form: 'pulver' }, metode: 'skje' }, vent(1.5), les('vekt', 'Rør 1 med natron'),
       ],
       observer: 'Natron er et fint, hvitt pulver. Vekta viser 2,00 g mer enn for det tomme røret.',
@@ -531,7 +533,7 @@ const AMMONIAKK: Forsok = {
     { type: 'klemme', navn: 'Klemme', antall: 2 },
     { type: 'bunsenbrenner', navn: 'Bunsenbrenner' },
     { type: 'lighter', navn: 'Lighter' },
-    { type: 'lakmuspapir', navn: 'Rødt lakmuspapir, fuktet med vann' },
+    { type: 'lakmuspapir', navn: 'Rødt lakmuspapir' },
     { type: 'phpapir', navn: 'Universalpapir, 2 strimler', antall: 2 },
     { type: 'gummipropp', navn: 'Gummipropp med slange', antall: 2 },
     { type: 'erlenmeyerkolbe', navn: 'Erlenmeyerkolbe, 250 mL' },
@@ -583,7 +585,8 @@ const AMMONIAKK: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Slå på avtrekket. Vei opp 2,0 g ammoniumklorid og 2,0 g kalsiumhydroksid på hvert sitt urglass, og nullstill vekta med tomt glass på hver gang.',
+      tekst: 'Vei opp 2,0 g ammoniumklorid og 2,0 g kalsiumhydroksid på hvert sitt urglass, og nullstill vekta med tomt glass på hver gang.',
+      tips: 'Avtrekket skal være på fra starten og til alt er ryddet.',
       handlinger: [
         { a: 'kamera', mot: 'vekt', avstand: 0.55, vinkel: [4, 26] },
         { a: 'plasser', id: 'salmiakk', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
@@ -614,12 +617,12 @@ const AMMONIAKK: Forsok = {
       forvent: [{ hva: 'Så å si alt pulveret er i røret', c: og({ t: 'fast', obj: 'ror', sub: 'NH4Cl', minG: 1.9 }, { t: 'fast', obj: 'ror', sub: 'Ca(OH)2', minG: 1.9 }) }],
     },
     {
-      tekst: 'Varm røret forsiktig med blå flamme. Hold et fuktig, rødt lakmuspapir ved åpningen, og deretter en fuktig strimmel universalpapir.',
+      tekst: 'Varm røret forsiktig med blå flamme. Fukt et rødt lakmuspapir og en strimmel universalpapir med vann, og hold dem ved åpningen etter tur.',
       tips: 'Papiret må være fuktig. Gassen må løse seg i vann før det kan dannes hydroksidioner.',
       handlinger: [
         { a: 'kamera', mot: ['ror', 'brenner'], avstand: 0.6, vinkel: [6, 8] },
         { a: 'plasser', id: 'brenner', i: 'klemme1' }, { a: 'tenn', id: 'lighter' }, { a: 'test', verktoy: 'lighter', i: 'brenner' }, { a: 'slukk', id: 'lighter' },
-        { a: 'vent', s: 25, fart: 3 },
+        { a: 'vent', s: 21, fart: 3 }, { a: 'skyll', id: 'lakmus' }, { a: 'skyll', id: 'papir1' },
         { a: 'test', verktoy: 'lakmus', i: 'ror', hvor: 'munning' }, vent(1.5),
         { a: 'test', verktoy: 'papir1', i: 'ror', hvor: 'munning' }, vent(1.5),
       ],
@@ -802,7 +805,7 @@ const GJARING: Forsok = {
   steg: [
     {
       tekst: 'Vei opp 5,0 g sukker i kolbe 1. Hell i 50 mL vann på 40 °C, sving kolben til sukkeret er løst, og sett den i vannbadet på 40 °C.',
-      tips: 'Vei opp 5,0 g sukker i kolbe 2 til 5 også, så er du klar til neste del.',
+      tips: 'Kolbe 2 til 5 har fått 5,0 g sukker på forhånd. De skal du bruke i del to.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'kolbe1'], avstand: 0.62, vinkel: [4, 20] },
         { a: 'plasser', id: 'kolbe1', i: 'vekt' }, vent(1.5), { a: 'nullstill', id: 'vekt' },
@@ -998,6 +1001,7 @@ const AMYLASE: Forsok = {
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ' },
     { type: 'begerglass', navn: 'Begerglass, 400 mL, til vannbad', antall: 3 },
     { type: 'varmeplate', navn: 'Varmeplate' },
+    { type: 'begerglass', navn: 'Begerglass, 100 mL, til skyllevann' },
     { type: 'dryppebrett', navn: 'Dryppebrett med 12 brønner' },
     { type: 'drapeteller', navn: 'Dråpetellere, én til hver løsning' },
     { type: 'temperatursensor', navn: 'Digital temperatursensor' },
@@ -1032,6 +1036,7 @@ const AMYLASE: Forsok = {
     ...AMYLASERIE.flatMap(([id]): Action[] => [{ a: 'ta-fram', type: 'reagensror', id, etikett: id.slice(-1) }, tilStativ(id)]),
     { a: 'ta-fram', type: 'dryppebrett', id: 'brett', at: [0.14, 0.12] },
     { a: 'ta-fram', type: 'drapeteller', id: 'drapeteller', at: [-0.12, 0.24] },
+    { a: 'ta-fram', type: 'begerglass', id: 'avfall', storrelse: '100', at: [0.3, 0.12], etikett: 'Avfall' },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.42, 0.1] },
     { a: 'kamera', mot: ['isbad', 'plate', 'rorstativ', 'brett'], vinkel: [2, 28] },
   ],
@@ -1096,7 +1101,7 @@ const AMYLASE: Forsok = {
       tips: 'Skyll dråpetelleren mellom hver prøve.',
       handlinger: [
         { a: 'kamera', mot: ['bad37', 'brett'], avstand: 0.62, vinkel: [2, 34] },
-        ...[1, 2, 3, 4, 5].flatMap((i): Action[] => [etter(60 * i - 1), drypp('ror2', prove(i)), vent(1)]),
+        ...[1, 2, 3, 4, 5].flatMap((i): Action[] => [etter(60 * i - 1), drypp('ror2', prove(i)), vent(1), ...(i < 5 ? [{ a: 'skyll', id: 'drapeteller', over: 'avfall' } as Action] : [])]),
         { a: 'kamera', mot: 'brett', avstand: 0.32, vinkel: [2, 52] }, vent(1),
       ],
       observer: 'De første prøvene blir blåsvarte, og så blir de mørkt rødbrune når kjedene er blitt korte. Etter fire–fem minutter blir jodet bare gulbrunt og litt tynnere. Da er stivelsen i rør 2 borte.',
@@ -1195,9 +1200,9 @@ const gul: (obj: ObjId) => Cond = (obj) => ({ t: 'farge', obj, hue: [40, 70], me
 const gronn: (obj: ObjId) => Cond = (obj) => ({ t: 'farge', obj, hue: [70, 170], metningMin: 0.05 });
 const blaa: (obj: ObjId) => Cond = (obj) => ({ t: 'farge', obj, hue: [185, 250], metningMin: 0.1 });
 const fyllRor = (id: ObjId): Action[] => [{ a: 'hell', fra: 'kolbe', til: 'liten', mL: 18 }, { a: 'hell', fra: 'liten', til: id }];
-/** Tørk av kvisten, vei den og sett den ned i røret med snittflaten opp. */
+/** Vei kvisten og sett den ned i røret med snittflaten opp. */
 const veiKvist = (id: ObjId, ror: ObjId, nr: string): Action[] => [{ a: 'plasser', id, i: 'vekt' }, vent(1.5), les('vekt', `Hornblad til rør ${nr}`), { a: 'plasser', id, i: ror }];
-const malRor = (id: ObjId): Action[] => [{ a: 'plasser', id: 'elektrode', i: id }, vent(12), les('meter', `pH i rør ${id.slice(-1)}`)];
+const malRor = (id: ObjId): Action[] => [...(id === 'ror1' ? [] : [{ a: 'skyll', id: 'elektrode', over: 'avfall' } as Action]), { a: 'plasser', id: 'elektrode', i: id }, vent(12), les('meter', `pH i rør ${id.slice(-1)}`)];
 const SE_ROR: Action = { a: 'kamera', mot: ['ror1', 'ror4'], avstand: 0.5, vinkel: [2, 8] };
 
 const FOTOSYNTESE: Forsok = {
@@ -1225,11 +1230,12 @@ const FOTOSYNTESE: Forsok = {
     { type: 'reagensflaske', navn: 'Flaske med springvann' },
     { type: 'drapeteller', navn: 'Dråpeteller' },
     { type: 'vekt', navn: 'Vekt' },
-    { type: 'pinsett', navn: 'Pinsett' },
+    { type: 'begerglass', navn: 'Begerglass, 250 mL, til skyllevann' },
     { type: 'phmeter', navn: 'pH-meter' },
     { type: 'phelektrode', navn: 'pH-elektrode' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
   ],
+  dessuten: ['Lang pinsett til å løfte plantene opp av rørene med', 'Tørkepapir'],
   kjemikalier: [
     { hva: { sub: 'springvann', mL: 100 }, navn: 'Springvann', mengde: '100 mL' },
     { hva: { sub: 'bromtymolblatt', drops: 20 }, navn: 'Bromtymolblått (BTB)', mengde: '20 dråper' },
@@ -1244,14 +1250,13 @@ const FOTOSYNTESE: Forsok = {
     avfall: 'Vannplanter skal aldri ut i naturen eller i vasken, for en bit på noen få centimeter kan bli til en ny bestand. Tørk plantene, og kast dem i restavfallet. Løsningen kan helles i vasken.',
   },
   oppsett: [
-    { a: 'ta-fram', type: 'plantelampe', id: 'lampe', at: [-0.3, 0] },
+    { a: 'ta-fram', type: 'plantelampe', id: 'lampe', at: [-0.33, -0.2] },
     { a: 'ta-fram', type: 'reagensrorstativ', id: 'rorstativ', at: [0, 0] },
     ...FOTORIGG.flatMap(({ id, hull }): Action[] => [{ a: 'ta-fram', type: 'reagensror', id, etikett: id.slice(-1) }, { a: 'plasser', id, i: 'rorstativ', slot: `hull${hull}` }]),
     ...FOTORIGG.map(({ propp }): Action => ({ a: 'ta-fram', type: 'propp', id: propp, storrelse: 'reagensror', at: PLASS[propp] })),
     ...['folie3', 'folie4'].map((id): Action => ({ a: 'ta-fram', type: 'foliehylse', id, at: PLASS[id] })),
     ...['kvist1', 'kvist3', 'kvist4'].map((id): Action => ({ a: 'ta-fram', type: 'vannplante', id, at: PLASS[id] })),
     { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.56, 0] },
-    { a: 'ta-fram', type: 'pinsett', id: 'pinsett', at: [-0.52, 0.26] },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'kolbe', storrelse: '250', at: [0.19, 0], etikett: 'Vann med BTB' },
     { a: 'ta-fram', type: 'malesylinder', id: 'stor', storrelse: '100', at: [0.28, -0.03] },
     { a: 'ta-fram', type: 'malesylinder', id: 'liten', storrelse: '25', at: [0.35, -0.03] },
@@ -1260,6 +1265,7 @@ const FOTOSYNTESE: Forsok = {
     { a: 'ta-fram', type: 'phmeter', id: 'meter', at: [0.53, -0.02] },
     { a: 'ta-fram', type: 'phelektrode', id: 'elektrode', at: [0.53, 0.14] },
     { a: 'koble', fra: 'elektrode', til: 'meter', med: 'ledning' },
+    { a: 'ta-fram', type: 'begerglass', id: 'avfall', storrelse: '250', at: [0.42, 0.25], etikett: 'Avfall' },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.3, 0.25] },
     { a: 'kamera', mot: ['vekt', 'lampe', 'rorstativ', 'meter'], vinkel: [2, 16] },
   ],
@@ -1299,7 +1305,7 @@ const FOTOSYNTESE: Forsok = {
       ],
     },
     {
-      tekst: 'Mål 18 mL av den gule løsningen over i rør 1, 2 og 3. Tørk av kvistene med hornblad, vei dem, og sett én i rør 1, én i rør 3 og én i rør 4. Snittflaten skal peke opp. Sett propp i alle rørene.',
+      tekst: 'Mål 18 mL av den gule løsningen over i rør 1, 2 og 3. Kvistene med hornblad er tørket av. Vei dem, og sett én i rør 1, én i rør 3 og én i rør 4. Snittflaten skal peke opp. Sett propp i alle rørene.',
       tips: 'Rør 2 får ingen plante. Det er kontrollen som viser hva lyset gjør alene.',
       handlinger: [
         { a: 'kamera', mot: ['ror1', 'kolbe', 'liten'], vinkel: [0, 14] },
@@ -1321,6 +1327,7 @@ const FOTOSYNTESE: Forsok = {
       handlinger: [
         { a: 'plasser', id: 'folie3', i: 'ror3', slot: 'hylse' }, { a: 'plasser', id: 'folie4', i: 'ror4', slot: 'hylse' },
         { a: 'kamera', mot: ['lampe', 'rorstativ'], vinkel: [2, 14] },
+        { a: 'flytt', id: 'lampe', til: [-0.3, 0] },
         sett('lampe', 'pa', true), { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), vent(3),
         { a: 'kamera', mot: 'ror1', avstand: 0.34, vinkel: [0, 6] },
         { a: 'vent', s: 890 }, vent(4),
@@ -1362,7 +1369,7 @@ const FOTOSYNTESE: Forsok = {
       ],
     },
     {
-      tekst: 'Ta ut proppene, løft plantene opp med pinsetten, og legg dem til tørk. Mål pH i alle rørene. Skyll elektroden mellom hver måling.',
+      tekst: 'Ta ut proppene, løft plantene opp, og legg dem til tørk. Mål pH i alle rørene. Skyll elektroden mellom hver måling.',
       handlinger: [
         { a: 'kamera', mot: ['rorstativ', 'meter'], vinkel: [2, 16] },
         ...FOTORIGG.flatMap(({ id, plante, propp }): Action[] => [{ a: 'løsne', id: propp, til: PLASS[propp] }, ...(plante ? [{ a: 'løsne', id: plante, til: PLASS[plante] } as Action] : []), ...malRor(id)]),
@@ -1519,7 +1526,8 @@ const ENERGI_MAT: Forsok = {
       tekst: 'Tøm kolben, tørk av sota, og hell i 50 mL nytt, kaldt vann. Ta resten av nøtta av nåla, vei holderen, sett på et potetgullflak, og vei på nytt.',
       tips: 'Vil du sammenlikne to slags mat, må alt annet være likt: vannet, kolben og avstanden.',
       handlinger: [
-        { a: 'løsne', id: 'sensor', til: [-0.1, 0.24] }, { a: 'tøm', id: 'kolbe' }, { a: 'fjern', id: 'nott' }, ...nyttVann('Potetgull'),
+        { a: 'løsne', id: 'sensor', til: [-0.1, 0.24] }, { a: 'tøm', id: 'kolbe' }, ...nyttVann('Potetgull'),
+        { a: 'kamera', mot: ['vekt', 'holder'], avstand: 0.5, vinkel: [2, 18] }, { a: 'fjern', id: 'nott' },
         ...veiMat('Potetgull', 'tom'), { a: 'plasser', id: 'flak', i: 'holder' }, vent(1.5), les('vekt', 'Potetgull: holder før'), TIL_BRENNPLASS,
       ],
       observer: 'Et stort flak veier 1,7 g, mer enn tre ganger så mye som den halve nøtta.',
@@ -1558,4 +1566,139 @@ const ENERGI_MAT: Forsok = {
   relatert: ['stearinlys-forbrenning', 'eksoterm-endoterm', 'pavisning-stivelse-protein-fett', 'fotosyntese-vannplante'],
 };
 
-export const NATURFAG_C: Forsok[] = [GJARING, AMYLASE, FOTOSYNTESE, ENERGI_MAT, LEDNINGSEVNE, TERMISK_SPALTING, AMMONIAKK];
+// ------------------------------------------------------------------------------------------------ N33
+
+/** Metall, form, masse (g), plass fra venstre og navnet på målingene. Volumene er 10, 10, 10 og 12 cm³. Større stenger ville stukket opp av vannet. */
+const METALLER: { id: string; g: number; form: 'stang' | 'klump'; x: number; navn: string; merke: string }[] = [
+  { id: 'Al', g: 27, form: 'stang', x: -0.18, navn: 'aluminium', merke: 'Aluminium' }, { id: 'Fe', g: 78.7, form: 'stang', x: -0.05, navn: 'jern', merke: 'Jern' },
+  { id: 'Cu', g: 89.6, form: 'stang', x: 0.08, navn: 'kobber', merke: 'Kobber' }, { id: 'Zn', g: 85.6, form: 'klump', x: 0.21, navn: 'ukjent metall', merke: 'Ukjent' },
+];
+/** Vei metallet i den nullstilte skåla, la det gli ned i sylinderen, og les av i øyehøyde. */
+const veiOgSenk = ({ id, x, navn }: (typeof METALLER)[number]): Action[] => [
+  { a: 'kamera', mot: ['vekt', `skal${id}`], avstand: 0.6, vinkel: [2, 24] },
+  { a: 'nullstill', id: 'vekt' }, { a: 'hell', fra: `skal${id}`, til: 'tom' }, vent(2.5), les('vekt', `Masse, ${navn}`),
+  { a: 'kamera', mot: [x, 0.08, 0], avstand: 0.4, vinkel: [0, 4] },
+  { a: 'hell', fra: 'tom', til: `syl${id}` }, vent(3), les(`syl${id}`, `Vann og ${navn}`), vent(1.5),
+];
+const senket = (id: string, min: number): Cond => og({ t: 'fast', obj: `syl${id}`, sub: id, minG: min }, { t: 'volum', obj: `syl${id}`, op: '>', mL: 49 });
+
+const TETTHET: Forsok = {
+  id: 'tetthet-metaller',
+  tittel: 'Tetthet: hva veier en kubikkcentimeter?',
+  niva: 'naturfag', tema: 'Stoffers egenskaper',
+  ingress: 'Mål hvor mye plass et metall tar, med vann. Så avslører du et ukjent metall med vekt og målesylinder.',
+  minutter: 30, vanskelighet: 1,
+  hensikt: 'Finne tettheten til aluminium, jern og kobber, og bruke tettheten til å kjenne igjen et ukjent metall.',
+  bakgrunn: [
+    'Tetthet er hvor mye én kubikkcentimeter av et stoff veier. Du finner den ved å dele massen på volumet: ρ = m / V. Tegnet ρ er den greske bokstaven rho. Vann har tettheten 1,0 g/cm³.',
+    'Volumet kan du måle med vann. Metallet skyver unna like mye vann som sitt eget volum, og vannet i målesylinderen stiger. 1 mL er det samme som 1 cm³.',
+    'Tettheten er den samme enten biten er stor eller liten. Derfor kan du bruke den til å kjenne igjen et stoff.',
+    'Tettheten til noen metaller i g/cm³: magnesium 1,74, aluminium 2,70, titan 4,51, sink 7,13, jern 7,87, messing 8,4, kobber 8,96, bly 11,3.',
+  ],
+  utstyr: [
+    { type: 'vekt', navn: 'Vekt' },
+    { type: 'malesylinder', navn: 'Målesylinder, 100 mL', antall: 4 },
+    { type: 'urglass', navn: 'Urglass, 10 cm', antall: 5 },
+    { type: 'magnet', navn: 'Magnet' },
+  ],
+  dessuten: ['Lommeregner', 'Tørkepapir'],
+  kjemikalier: [
+    { hva: { sub: 'Al', g: 27, form: 'stang' }, navn: 'Aluminium, Al, korte stenger', mengde: '27,0 g (10 cm³)' },
+    { hva: { sub: 'Fe', g: 78.7, form: 'stang' }, navn: 'Jern, Fe, korte stenger', mengde: '78,7 g (10 cm³)' },
+    { hva: { sub: 'Cu', g: 89.6, form: 'stang' }, navn: 'Kobber, Cu, korte stenger', mengde: '89,6 g (10 cm³)' },
+    { hva: { sub: 'Zn', g: 85.6, form: 'klump' }, navn: 'Ukjent metall i klumper (fasit: sink, Zn)', mengde: '85,6 g (12 cm³)' },
+    { hva: { sub: 'H2O', mL: 200 }, navn: 'Vann', mengde: '50 mL i hver målesylinder' },
+  ],
+  hms: {
+    tekst: [
+      'Metallbitene er tunge. Slipper du dem rett ned i målesylinderen, kan bunnen sprekke. Hold sylinderen på skrå, og la dem gli ned langs glasset.',
+      'Bruk vernebriller i tilfelle glasset knuser. Tørk opp vannsøl, så ingen sklir.',
+    ],
+    vernebriller: true,
+    avfall: 'Tørk metallene, og lever dem tilbake. De kan brukes igjen. Vannet helles i vasken.',
+  },
+  oppsett: [
+    { a: 'ta-fram', type: 'vekt', id: 'vekt', at: [-0.4, 0] },
+    { a: 'ta-fram', type: 'urglass', id: 'tom', storrelse: '100' }, { a: 'plasser', id: 'tom', i: 'vekt' },
+    ...METALLER.flatMap(({ id, g, form, x, merke }): Action[] => [
+      { a: 'ta-fram', type: 'malesylinder', id: `syl${id}`, storrelse: '100', at: [x, 0], etikett: merke },
+      { a: 'ta-fram', type: 'urglass', id: `skal${id}`, storrelse: '100', at: [x, 0.17], etikett: merke, innhold: [{ sub: id, g, form }] },
+    ]),
+    { a: 'ta-fram', type: 'magnet', id: 'magnet', at: [0.34, 0.17] },
+    { a: 'kamera', mot: ['vekt', 'sylAl', 'sylZn', 'skalAl', 'skalZn'], vinkel: [2, 24] },
+  ],
+  steg: [
+    {
+      tekst: 'Hell 50 mL vann i hver av de fire målesylindrene. Les av nederst på den buede vannflata, med øyet i samme høyde.',
+      tips: 'Har du bare én målesylinder, tømmer du den og fyller i 50 mL på nytt til hver prøve.',
+      handlinger: [
+        { a: 'kamera', mot: ['sylAl', 'sylZn'], avstand: 0.62, vinkel: [0, 10] },
+        ...METALLER.map(({ id }): Action => ({ a: 'tilsett', til: `syl${id}`, hva: { sub: 'H2O', mL: 50 }, metode: 'hell', varighet: 3 })),
+        { a: 'kamera', mot: ['sylAl', 'sylZn'], avstand: 0.5, vinkel: [0, 3] }, vent(1.5), les('sylAl', 'Vann før'),
+      ],
+      observer: 'Vannet står på 50 mL i alle fire.',
+      ferdig: og(...METALLER.map(({ id }): Cond => ({ t: 'volum', obj: `syl${id}`, op: '>', mL: 48 }))),
+      forvent: METALLER.map(({ id, merke }) => ({ hva: `${merke}: 50 mL vann`, c: viser(`syl${id}`, 49.5, 50.5) })),
+    },
+    {
+      tekst: 'Nullstill vekta med et tomt urglass på. Vei aluminiumet. La det gli ned i den første målesylinderen, og les av hvor høyt vannet står nå.',
+      tips: 'Metallet må ligge helt under vann. Sitter det luftbobler på det, banker du lett på glasset.',
+      handlinger: veiOgSenk(METALLER[0]),
+      observer: 'Aluminiumet veier 27,0 g. Vannet stiger fra 50 til 60 mL, så volumet er 10 cm³. Tettheten blir 27,0 g / 10 cm³ = 2,7 g/cm³.',
+      ferdig: senket('Al', 26),
+      forvent: [{ hva: 'Vekta er tilbake på null, og vannet står på 60 mL', c: og(viser('vekt', -0.05, 0.05), viser('sylAl', 59.5, 60.5)) }],
+    },
+    {
+      tekst: 'Gjør det samme med jernet. Regn ut tettheten.',
+      tips: 'Volumet er forskjellen mellom de to avlesningene, ikke det sylinderen viser til slutt.',
+      handlinger: veiOgSenk(METALLER[1]),
+      observer: 'Jernet veier 78,7 g, og også her stiger vannet til 60 mL. Tettheten blir 78,7 g / 10 cm³ = 7,9 g/cm³. Jernet tar like mye plass som aluminiumet, men veier nesten tre ganger så mye.',
+      ferdig: senket('Fe', 78),
+      forvent: [{ hva: 'Vannet står på 60 mL', c: viser('sylFe', 59.5, 60.5) }],
+    },
+    {
+      tekst: 'Gjør det samme med kobberet, og regn ut tettheten.',
+      handlinger: veiOgSenk(METALLER[2]),
+      observer: 'Kobberet veier 89,6 g, og vannet stiger til 60 mL igjen. Tettheten blir 89,6 g / 10 cm³ = 9,0 g/cm³.',
+      ferdig: senket('Cu', 89),
+      forvent: [{ hva: 'Vannet står på 60 mL', c: viser('sylCu', 59.5, 60.5) }],
+    },
+    {
+      tekst: 'Prøv om magneten trekker på det ukjente metallet. Vei det, og mål volumet på samme måte. Regn ut tettheten, og let i tallene under «Bakgrunn». Hvilket metall er det?',
+      tips: 'Klumpene er ujevne, så her hjelper det ikke med linjal. Med vann går det like greit.',
+      handlinger: [
+        { a: 'kamera', mot: ['skalZn', 'magnet'], avstand: 0.42, vinkel: [2, 26] }, { a: 'test', verktoy: 'magnet', i: 'skalZn' },
+        ...veiOgSenk(METALLER[3]), { a: 'kamera', mot: ['sylAl', 'sylZn'], avstand: 0.5, vinkel: [0, 3] }, vent(2),
+      ],
+      observer: 'Magneten trekker ikke på metallet. Det veier 85,6 g, og vannet stiger til 62 mL.',
+      ferdig: senket('Zn', 85),
+      forvent: [
+        { hva: 'Metallet er ikke magnetisk', c: hendt('test-umagnetisk') },
+        { hva: 'Vannet står på 62 mL', c: viser('sylZn', 61.5, 62.5) },
+        { hva: 'De fire sylindrene viser 60, 60, 60 og 62 mL', c: og(viser('sylAl', 59.5, 60.5), viser('sylFe', 59.5, 60.5), viser('sylCu', 59.5, 60.5)) },
+      ],
+    },
+  ],
+  resultat: [
+    'Det ukjente metallet har tettheten 85,6 g / 12 cm³ = 7,1 g/cm³. Det passer med sink, som har 7,13 g/cm³. Det neste i lista er jern med 7,87 g/cm³, men jern ville hengt fast i magneten.',
+    'De tre andre stemmer godt med tabellen: aluminium 2,7, jern 7,9 og kobber 9,0 g/cm³. Én kubikkcentimeter kobber veier altså over tre ganger så mye som én kubikkcentimeter aluminium.',
+    'Det er to grunner til forskjellen. Et kobberatom veier mer enn dobbelt så mye som et aluminiumatom, og atomene i kobber ligger tettere sammen.',
+  ],
+  ligninger: ['ρ = m / V', 'V = V(etter) − V(før)'],
+  sporsmal: [
+    { q: 'Det ukjente metallet veier mer enn jernet og mindre enn kobberet. Hvorfor kan du ikke finne ut hva det er fra massen alene?', a: 'Massen avhenger også av hvor stor biten er. Sinkbitene er lettere enn jern per kubikkcentimeter, men det er mer av dem. Du må dele på volumet for å kunne sammenlikne.' },
+    { q: 'Du sager en kobberstang i to like deler. Hva skjer med massen, volumet og tettheten til hver del?', a: 'Massen og volumet blir halvparten. Tettheten er den samme.' },
+    { q: 'Tinn har tettheten 7,3 g/cm³. Kan du være sikker på at metallet ikke er tinn?', a: 'Ikke helt. Leser du av en halv milliliter feil, blir svaret et sted mellom 6,8 og 7,4 g/cm³. Med en større bit betyr feilen mindre, og da blir svaret sikrere.' },
+    { q: 'En ring veier 5,8 g og har volumet 0,50 cm³. Rent gull har tettheten 19,3 g/cm³. Er ringen av rent gull?', a: 'Nei. Tettheten er 5,8 g / 0,50 cm³ = 11,6 g/cm³. Gullet er blandet med lettere metaller, eller så er ringen bare forgylt.' },
+    { q: 'Kan du måle volumet til en trekloss på samme måte?', a: 'Ikke uten videre, for tre har lavere tetthet enn vann og flyter. Du må skyve klossen helt under med noe tynt, for eksempel en nål.' },
+  ],
+  feilkilder: [
+    'Vannet leses av på skrå eller øverst på den buede flata.',
+    'Luftbobler på metallet gjør at volumet ser for stort ut.',
+    'Vann skvetter ut når metallet slippes ned.',
+    'Metallet er ikke rent. Mye av det vi kaller jern, er stål, og det finnes mange legeringer av aluminium.',
+  ],
+  relatert: ['massebevaring', 'jern-og-svovel', 'spenningsrekka'],
+};
+
+export const NATURFAG_C: Forsok[] = [GJARING, AMYLASE, FOTOSYNTESE, ENERGI_MAT, LEDNINGSEVNE, TERMISK_SPALTING, AMMONIAKK, TETTHET];

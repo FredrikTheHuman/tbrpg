@@ -556,6 +556,7 @@ const byttLedninger = (pluss: ObjId, minus: ObjId): Action[] => [
 const maalGlass = (glass: ObjId, forrige: ObjId, parkering: [number, number], navn: string): Action[] => [
   { a: 'kamera', mot: ['skyll', 'glassA', 'meter'], avstand: 0.7, vinkel: [2, 20] },
   { a: 'koble-fra', fra: 'glassA', til: forrige },
+  { a: 'skyll', id: 'saltbro1', over: 'skyll', s: 2 },
   { a: 'plasser', id: 'cu2', i: 'skyll' },
   { a: 'vent', s: 3, fart: 1 },
   { a: 'flytt', id: forrige, til: parkering },
@@ -691,7 +692,8 @@ const NERNST: Forsok = {
     {
       tekst: 'Pipettér 10,00 mL av A over i målekolbe B, og fyll til merket med kaliumnitratløsning. Bland. Lag C av B, og D av C, på samme måte.',
       tips: 'Skyll pipetta med den løsningen du skal ta av, før du måler. Hver fortynning er nøyaktig ti ganger.',
-      handlinger: [...fortynn('kolbeA', 'kolbeB'), ...fortynn('kolbeB', 'kolbeC'), ...fortynn('kolbeC', 'kolbeD')],
+      handlinger: [...fortynn('kolbeA', 'kolbeB'), ...fortynn('kolbeB', 'kolbeC'), ...fortynn('kolbeC', 'kolbeD'),
+        { a: 'kamera', mot: ['kolbeA', 'kolbeD'], avstand: 0.55, vinkel: [0, 16] }, { a: 'vent', s: 4, fart: 1 }],
       observer: 'Blåfargen blir svakere for hver fortynning. B er svakt blå, og C og D ser ut som vann.',
       ferdig: og(mer('kolbeB', 88), mer('kolbeC', 88), mer('kolbeD', 98.5), { t: 'mol', obj: 'kolbeD', ref: 'aq:Cu+2', op: '>', v: 5e-6 }),
       forvent: [
@@ -855,7 +857,7 @@ const BRENSELCELLE: Forsok = {
     { a: 'ta-fram', type: 'elektrode', id: 'hydrogen', state: { sub: 'Pt' }, at: [-0.34, 0.12], etikett: 'Pt (H₂)' },
     { a: 'ta-fram', type: 'malesylinder', id: 'ror_o2', storrelse: '10', at: [-0.22, -0.1], etikett: 'O₂' },
     { a: 'ta-fram', type: 'malesylinder', id: 'ror_h2', storrelse: '10', at: [-0.15, -0.1], etikett: 'H₂' },
-    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.38, -0.1], state: { U: 0, Imaks: 0.15, pa: false } },
+    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.38, -0.1], state: { U: 0, Imaks: 1, pa: false } },
     { a: 'ta-fram', type: 'multimeter', id: 'volt', at: [-0.15, 0.09], state: { modus: 'V' }, etikett: 'V' },
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [0.14, 0.09], state: { modus: 'mA' }, etikett: 'mA' },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.3, 0.12] },
@@ -877,8 +879,8 @@ const BRENSELCELLE: Forsok = {
       forvent: [{ hva: 'Løsningen er sterkt sur', c: { t: 'pH', obj: 'kar', op: '<', v: 0.3 } }],
     },
     {
-      tekst: 'Fyll de to små målesylindrene helt med svovelsyre. Hold for åpningen, og sett dem opp ned over hver sin elektrode.',
-      tips: 'Er det ei luftboble i toppen, leser du av for mye gass. Da må du begynne på nytt.',
+      tekst: 'Senk hver målesylinder ned i syra til den er helt full, snu den opp ned mens åpningen er under væska, og sett den over hver sin elektrode.',
+      tips: 'Hold for åpningen med fingeren mens du snur, så blir det ikke med luft. Er det ei luftboble i toppen, leser du av for mye gass. Da må du begynne på nytt.',
       handlinger: [
         { a: 'kamera', mot: ['kar', 'ror_o2'], vinkel: [2, 14] },
         { a: 'plasser', id: 'ror_o2', i: 'oksygen' },
@@ -897,6 +899,7 @@ const BRENSELCELLE: Forsok = {
         { a: 'kamera', mot: ['kar', 'strom', 'volt'], vinkel: [4, 20] },
         led('strom.pluss', 'oksygen.klemme'), led('strom.minus', 'hydrogen.klemme'),
         led('volt.pluss', 'oksygen.klemme'), led('volt.minus', 'hydrogen.klemme'),
+        sett('strom', 'Imaks', 0.15),
         sett('strom', 'U', 6),
         sett('strom', 'pa', true), sett('klokke', 'gar', true),
         { a: 'kamera', mot: ['kar'], avstand: 0.55, vinkel: [6, 10] },
@@ -1329,7 +1332,8 @@ const FARTSLOV: Forsok = {
     {
       tekst: 'Serie 1: Mål opp 25 mL natriumhydroksid, 0,020 mol/L. Hell den i det første glasset, og start klokka i samme øyeblikk. Rør, fyll en kyvette, og sett den i spektrofotometeret.',
       tips: 'Når to like store volumer blandes, halveres begge konsentrasjonene. Hydroksidkonsentrasjonen er nå 0,010 mol/L.',
-      handlinger: [...bland(SERIER[0]), { a: 'kamera', mot: ['foto', 'klokke'], avstand: 0.75, vinkel: [-4, 24] }, { a: 'vent', s: 3, fart: 1 }],
+      handlinger: [...bland(SERIER[0]), { a: 'kamera', mot: 'cv1', avstand: 0.28, vinkel: [6, 18] }, { a: 'vent', s: 2.5, fart: 1 },
+        { a: 'kamera', mot: ['foto', 'klokke'], avstand: 0.75, vinkel: [-4, 24] }, { a: 'vent', s: 3, fart: 1 }],
       observer: 'Løsningen er fortsatt fiolett. Reaksjonen er i gang, men du ser den ikke ennå.',
       ferdig: og({ t: 'plassert', obj: 'kyv1', i: 'foto' }, mer('kyv1', 1.5), felt('klokke', 'tid', 1)),
       forvent: [
@@ -1575,7 +1579,7 @@ const INDIKATOR: Forsok = {
         ...byttKyvette('k-basisk', 'k-sur'),
         les('foto', 'spektrum'), les('foto', 'A(617), NaOH'),
       ],
-      observer: 'De to spektrene er helt ulike: en bred topp i det fiolette for den gule løsningen, og en høy topp i det oransje for den blå.',
+      observer: 'Journalen viser hvor toppen ligger for hver prøve: 433 nm for den gule løsningen i syre, og 617 nm for den blå i lut. Selve kurven tegnes ikke her.',
       ferdig: og({ t: 'plassert', obj: 'k-basisk', i: 'foto' }, felt('foto', 'nm', 615, 619), viser('foto', 1, 1.7)),
       forvent: [{ hva: 'A(617) i natronlut er 1,2–1,45', c: viser('foto', 1.2, 1.45) }],
     },
@@ -1802,11 +1806,15 @@ const OMKRYSTALLISERING: Forsok = {
       ],
     },
     {
-      tekst: 'Blandingsprøve: Ha omtrent 0,95 g av produktet i morteren sammen med 0,05 g salisylsyre, og knus det godt. Fyll 3 mm av det rene produktet i ett kapillarrør og 3 mm av blandingen i et annet.',
+      tekst: 'Blandingsprøve: Nullstill vekta med morteren på, og vei over omtrent 0,95 g av produktet. Nullstill igjen, vei inn 0,05 g salisylsyre, og knus det godt. Fyll 3 mm av det rene produktet i ett kapillarrør og 3 mm av blandingen i et annet.',
       tips: 'Trykk den åpne enden ned i pulveret, snu røret, og bank det lett i bordet så pulveret synker ned.',
       handlinger: [
-        { a: 'kamera', mot: ['produkt', 'morter', 'kap1'], avstand: 0.42, vinkel: [0, 34] },
-        { a: 'hell', fra: 'produkt', til: 'morter', mL: 0.75 }, { a: 'tilsett', til: 'morter', hva: { sub: 'salisylsyre', g: 0.05, form: 'pulver' }, metode: 'skje' }, { a: 'rør', id: 'morter', s: 10 },
+        { a: 'kamera', mot: ['vekt', 'morter', 'produkt'], avstand: 0.52, vinkel: [2, 26] },
+        { a: 'plasser', id: 'morter', i: 'vekt' }, { a: 'vent', s: 1.5, fart: 1 }, { a: 'nullstill', id: 'vekt' },
+        { a: 'hell', fra: 'produkt', til: 'morter', mL: 0.75 }, { a: 'vent', s: 1.5, fart: 1 }, les('vekt', 'Produkt til blandingsprøven'),
+        { a: 'nullstill', id: 'vekt' }, { a: 'tilsett', til: 'morter', hva: { sub: 'salisylsyre', g: 0.05, form: 'pulver' }, metode: 'skje' }, { a: 'vent', s: 1.5, fart: 1 }, les('vekt', 'Salisylsyre i blandingen'),
+        { a: 'løsne', id: 'morter', til: [0.06, 0.12] },
+        { a: 'kamera', mot: ['produkt', 'morter', 'kap1'], avstand: 0.42, vinkel: [0, 34] }, { a: 'rør', id: 'morter', s: 10 },
         { a: 'hell', fra: 'produkt', til: 'kap1' }, { a: 'hell', fra: 'morter', til: 'kap2' },
       ],
       observer: 'De to pulverne ser helt like ut.',
@@ -2081,7 +2089,7 @@ const ANODISERING: Forsok = {
     { a: 'ta-fram', type: 'elektrode', id: 'al', state: { sub: 'Al' }, at: ALPLASS, etikett: 'Al 1' },
     { a: 'ta-fram', type: 'elektrode', id: 'blank', state: { sub: 'Al' }, at: BLANKPLASS, etikett: 'Al 2' },
     { a: 'ta-fram', type: 'elektrode', id: 'karbon', state: { sub: 'C' }, at: [-0.4, 0.3] },
-    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.02, -0.19], state: { U: 12, Imaks: 1, pa: false } },
+    { a: 'ta-fram', type: 'stromforsyning', id: 'strom', at: [0.02, -0.19], state: { U: 0, Imaks: 1, pa: false } },
     { a: 'ta-fram', type: 'multimeter', id: 'ampere', at: [-0.04, 0.05], state: { modus: 'mA' }, etikett: 'mA' },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.06, 0.1] },
     { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [0.36, -0.08], state: { varme: 95, T: 95 } },
@@ -2120,7 +2128,7 @@ const ANODISERING: Forsok = {
       tekst: 'Still inn 12 V, slå på strømmen, og start klokka. Les av strømmen hvert tiende minutt i 40 minutter.',
       tips: 'Bruk ventetiden til å regne ut hvor mye ladning som må til for å lage et lag på 8 µm.',
       handlinger: [
-        sett('strom', 'pa', true), { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), { a: 'kamera', mot: 'syre', avstand: 0.34, vinkel: [6, 10] }, { a: 'vent', s: 8, fart: 1 },
+        sett('strom', 'U', 12), sett('strom', 'pa', true), { a: 'nullstill', id: 'klokke' }, sett('klokke', 'gar', true), { a: 'kamera', mot: 'syre', avstand: 0.34, vinkel: [6, 10] }, { a: 'vent', s: 8, fart: 1 },
         { a: 'kamera', mot: ['syre', 'ampere', 'klokke'], avstand: 0.5, vinkel: [2, 24] },
         ...[1, 10, 20, 30, 40].flatMap(lesStrom), sett('strom', 'pa', false), sett('klokke', 'gar', false), les('sensor', 'Temperatur i syra etter'),
       ],
@@ -2135,6 +2143,7 @@ const ANODISERING: Forsok = {
       tekst: 'Koble fra strimmelen, skyll den i vann, tørk den og vei den igjen.',
       handlinger: [
         { a: 'koble-fra', fra: 'al' }, { a: 'plasser', id: 'al', i: 'skyll' }, { a: 'vent', s: 10, fart: 3 }, { a: 'løsne', id: 'al', til: ALPLASS }, { a: 'tørk', id: 'al' }, ...veiStrimmel('Strimmel 1 etter'),
+        { a: 'kamera', mot: ['al', 'blank'], avstand: 0.3, vinkel: [0, 50] }, { a: 'vent', s: 3, fart: 1 },
       ],
       observer: 'Den delen som sto i syra, er gråere og mattere. Strimmelen er blitt 18 mg tyngre.',
     },

@@ -21,6 +21,14 @@ import { REAGENSLOESNINGER } from './organisk/reagensloesninger.ts';
 import { HJELPESTOFFER } from './organisk/hjelpestoffer.ts';
 import { HVERDAG } from './organisk/hverdag.ts';
 import { MATVARER } from './organisk/matvarer.ts';
+import { FLERE_HYDROKARBONER } from './organisk/flere-hydrokarboner.ts';
+import { FLERE_OKSYGENFORBINDELSER } from './organisk/flere-oksygenforbindelser.ts';
+import { FLERE_NITROGENFORBINDELSER } from './organisk/flere-nitrogenforbindelser.ts';
+import { FLERE_BIOMOLEKYLER } from './organisk/flere-biomolekyler.ts';
+import { FLERE_FARGESTOFFER } from './organisk/flere-fargestoffer.ts';
+import { FLERE_ORGANISKE_SALTER } from './organisk/flere-salter.ts';
+import { FLERE_PRODUKTER } from './organisk/flere-produkter.ts';
+import { FLERE_REAGENSER } from './organisk/flere-reagenser.ts';
 import { VARER } from './varer.ts';
 
 export const ORGANISKE: Substance[] = [
@@ -46,4 +54,12 @@ export const ORGANISKE: Substance[] = [
   ...VARER,
   ...REAGENSLOESNINGER,
   ...HJELPESTOFFER,
+  ...FLERE_HYDROKARBONER,
+  ...FLERE_OKSYGENFORBINDELSER,
+  ...FLERE_NITROGENFORBINDELSER,
+  ...FLERE_BIOMOLEKYLER,
+  ...FLERE_FARGESTOFFER,
+  ...FLERE_ORGANISKE_SALTER,
+  ...FLERE_PRODUKTER,
+  ...FLERE_REAGENSER,
 ];

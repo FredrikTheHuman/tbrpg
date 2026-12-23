@@ -6,6 +6,7 @@
  * Fargestoffer og enzymer har bare anslåtte Hf; mengdene er mikromol.
  */
 import type { ComponentDef } from '../types.ts';
+import { FLERE_KOMPONENTER } from './components-flere.ts';
 
 // prettier-ignore
 export const COMPONENTS_ORGANISK: ComponentDef[] = [
@@ -210,4 +211,5 @@ export const COMPONENTS_ORGANISK: ComponentDef[] = [
   { id: 'sukkerkulor', formula: 'C12H18O9', charge: 0, navn: 'sukkerkulør', Hf: -1660, kow: 1e-06, skum: 0.02, bands: [{ nm: 400, eps: 370, fwhm: 170 }, { nm: 330, eps: 1500, fwhm: 130 }, { nm: 520, eps: 70, fwhm: 190 }] },
   { id: 'karotenemulsjon', formula: 'C40H56', charge: 0, navn: 'karotenoider med fruktkjøtt', Hf: 100, kow: 0, bands: [{ nm: 440, eps: 1900, fwhm: 70 }, { nm: 470, eps: 1100, fwhm: 40 }], kolloid: { spredning: 1100, farge: '#ffb84a' } },
   { id: 'lykopen', formula: 'C40H56', charge: 0, navn: 'lykopen med fruktkjøtt', Hf: 100, kow: 0, bands: [{ nm: 475, eps: 6000, fwhm: 90 }, { nm: 515, eps: 4500, fwhm: 45 }], kolloid: { spredning: 9000, farge: '#d8321f' } },
+  ...FLERE_KOMPONENTER,
 ];

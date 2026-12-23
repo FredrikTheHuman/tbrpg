@@ -23,7 +23,7 @@ describe('Vis meg', () => {
     const w = new World(); new Runner(w).settOpp(forsok('gyllent-regn')); expect(blikkfang(w, { a: 'løsne', id: 'kolbe', til: [0, 0] }, 'slutt')).toEqual(['kolbe']); expect(blikkfang(w, { a: 'løsne', id: 'sensor', til: [0, 0] }, 'slutt')).toEqual([]);
   });
   it('slukker lyset i luminolforsøket, og tenner det igjen etterpå', () => {
-    const f = FORSOK.find((x) => x.steg.some((s) => s.mørkt))!, w = new World(), r = new Runner(w), sett: string[] = []; r.start(f, 'demo');
+    const f = FORSOK.find((x) => x.id === 'luminol')!, w = new World(), r = new Runner(w), sett: string[] = []; r.start(f, 'demo');
     for (let i = 0; i < 40000 && !r.ferdig && !r.feil; i++) { r.kjor(0.25, { budsjettMs: Infinity }); const t = `${r.steg + 1}${r.morkt ? 'mørkt' : 'lyst'}`; if (sett.at(-1) !== t) sett.push(t); }
     expect(f.steg[2].tekst).toMatch(/slukk lyset/); expect(sett).toEqual(['1lyst', '2lyst', '3lyst', '3mørkt', '4mørkt', '5mørkt', '6mørkt', '7lyst']);
     r.start(f, 'veiledet'); r.gaTil(3); r.spolFerdig(); expect(r.steg).toBe(3); expect(r.morkt).toBe(false);

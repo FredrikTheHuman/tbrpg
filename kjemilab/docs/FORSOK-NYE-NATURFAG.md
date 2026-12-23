@@ -13,6 +13,7 @@ gassvolum ved 25 °C og 1 atm (Vm = 24,5 L/mol), 1 dråpe = 0,05 mL, romtemperat
 | N30 | `termisk-spalting` | ja | brennerflammen gir for lav temperatur i reagensrøret |
 | N31 | `energi-i-nott` | ja, med potetgull som nøttefritt alternativ | – |
 | N32 | `ammoniakk-framstilling` | ja, også vann som suges inn | omvendt kolbe; ekte springvann med stråle |
+| N33 | `tetthet-metaller` | ja, kom til senere og har ikke egen fagdel | store stykker tegnes som høyst tre stenger |
 
 Alle sju forsøkene er skrevet. De ligger i `src/handbook/forsok/naturfag-c.ts`, og `tests/handbok-naturfag-c.test.ts` regner ut resultatene slik eleven gjør. Der skriptet avviker fra den første utgaven av fagdelen, står det en linje merket **Endret.** med grunnen.
 
@@ -200,7 +201,7 @@ Et britisk oppgavesett bruker 50 s som tid ved pH 6 med sterkere enzym ([SME-AMY
 - Planter ånder også, hele døgnet. I celleåndingen brukes sukker og oksygen, og det dannes karbondioksid. I sterkt lys går fotosyntesen mye raskere enn celleåndingen. I mørket er det bare celleånding.
 - Karbondioksid gjør vann svakt surt. Tar planten det opp, stiger pH. Bromtymolblått (BTB) viser det med farger: gul under pH 6, grønn rundt 7 og helt blå over 7,6. Mellom dem glir fargene over i hverandre.
 
-**Utstyr.** `reagensror` ×4; `reagensrorstativ`; `erlenmeyerkolbe` 250; `malesylinder` 100; `drapeteller`; `vekt`; `pinsett`; `phmeter`; `phelektrode`; `stoppeklokke`; `plantelampe`; `foliehylse` ×2; `malesylinder` 25; `propp` ×4; `vannplante` ×3; `reagensflaske`
+**Utstyr.** `reagensror` ×4; `reagensrorstativ`; `erlenmeyerkolbe` 250; `malesylinder` 100; `drapeteller`; `vekt`; `phmeter`; `phelektrode`; `stoppeklokke`; `plantelampe`; `foliehylse` ×2; `malesylinder` 25; `propp` ×4; `vannplante` ×3; `reagensflaske`; `begerglass`
 **Kjemikalier.**
 - `springvann` 100 mL
 - `bromtymolblatt` 20 dråper

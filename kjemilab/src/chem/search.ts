@@ -86,9 +86,9 @@ const GRUPPER: [string[], (s: Substance, n: string) => boolean][] = [
   [['alkan', 'alkaner'], (s, n) => org(s) && /an$/.test(n) && /^C\d*H\d+$/.test(sumformel(s))],
   [['alken', 'alkener'], (s, n) => org(s) && /en$/.test(n) && !/benzen|toluen|naftalen|styren/.test(n) && /^C\d*H\d+$/.test(sumformel(s))],
   [['karboksylsyre', 'karboksylsyrer', 'organisksyre'], (s) => org(s) && s.klasse.includes('syre')],
-  [['aminosyre', 'aminosyrer'], (s) => /^(glysin|alanin|leucin|fenylalanin|lysin|glutaminsyre)$/.test(s.id)],
+  [['aminosyre', 'aminosyrer'], (s) => /^(glysin|alanin|valin|(iso)?leucin|fenylalanin|lysin|glutaminsyre|serin|treonin|metionin|tyrosin|tryptofan|prolin|arginin|histidin|asparagin(syre)?|glutamin|cystein)$/.test(s.id)],
   [['karbohydrat', 'karbohydrater', 'sukkerarter'], (s, n) => /ose$|^stivelse$/.test(n) && s.klasse.includes('biomolekyl')],
-  [['enzym', 'enzymer'], (s) => /^(katalase|amylase|urease|gjaer)$/.test(s.id)],
+  [['enzym', 'enzymer'], (s) => /^(katalase|amylase|urease|gjaer|pepsin|trypsin|lipase)$/.test(s.id)],
 ];
 const org = (s: Substance) => s.klasse.includes('organisk');
 function sumformel(s: Substance): string {
@@ -117,7 +117,8 @@ function lagPost(s: Substance): Post {
   // Hyllevarens eget navn går foran samme ord brukt om innholdet: 'plumbo' er ikke ren natriumhydroksid
   const eget = s.blanding ? 75 : 40;
   legg(s.navn, eget);
-  legg(s.navn.replace(/^\([RSEZ]\)-|\s+\([^)]*[a-zæøå%\d][^)]*\)/g, ''), eget - 1);
+  // «Kobber(II)klorid» uten noe mer er saltet slik det selges, med krystallvann når det finnes
+  legg(s.navn.replace(/^\([RSEZ]\)-|\s+\([^)]*[a-zæøå%\d][^)]*\)/g, ''), /\(vannfritt\)$/.test(s.navn) ? 20 : eget - 1);
   s.trivial.forEach((t, i) => legg(t, i ? 36 : 39, t));
   kortformer(s.navn, 34);
   s.synonymer.forEach((t) => legg(t, 26, t));

@@ -205,7 +205,7 @@ export const HYDROKARBONER: Substance[] = [
   },
   {
     id: '1,4-dimetylbenzen', formula: 'C8H10', navn: '1,4-dimetylbenzen',
-    trivial: ['p-xylen', 'xylen', 'para-xylen'], synonymer: ['xylene', 'p-xylene', 'C6H4(CH3)2', '1,4-dimethylbenzene'], cas: '106-42-3',
+    trivial: ['p-xylen', 'para-xylen'], synonymer: ['p-xylene', 'C6H4(CH3)2', '1,4-dimethylbenzene'], cas: '106-42-3',
     fase: 'l', tetthet: 0.8565, smp: 13, kp: 138.3, Hf: -24.4, Cp: 181.5, dHfus: 17.1, dHvap: 35.67,
     klasse: ['organisk', 'løsemiddel'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     brenner: { Tign: 535, flamme: 'gul og sterkt sotende', flammepunkt: 25 },

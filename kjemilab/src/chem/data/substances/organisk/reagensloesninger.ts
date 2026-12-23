@@ -32,7 +32,7 @@ export const REAGENSLOESNINGER: Substance[] = [
   },
   {
     id: 'jodlosning', formula: '', navn: 'jodløsning (0,05 mol/L)',
-    trivial: ['jodløsning', 'jod-kaliumjodidløsning', 'jodjodkalium', 'Lugols løsning', 'jod 0,05 M'], synonymer: ['lugol', 'iodine solution', 'iodine-potassium iodide', 'I2/KI', 'jodvann', 'jod-kaliumjodid', 'jod i kaliumjodid'],
+    trivial: ['jodløsning', 'jod-kaliumjodidløsning', 'jodjodkalium', 'Lugols løsning', 'jod 0,05 M', 'Lugols væske', 'Lugols reagens', 'Wagners reagens', 'jodreagens'], synonymer: ['lugol', 'iodine solution', 'iodine-potassium iodide', 'I2/KI', 'jodvann', 'jod-kaliumjodid', 'jod i kaliumjodid'],
     fase: 'l', tetthet: 1.03,
     klasse: ['husholdning'], former: [], farge: '#6b2408',
     blanding: { per: 'L', tetthet: 1.03, deler: [{ sub: 'I2', g: 12.69 }, { sub: 'KI', g: 25 }, { sub: 'H2O', g: 992.31 }] },

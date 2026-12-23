@@ -682,6 +682,8 @@ const JERNSULFID: Forsok = {
         { a: 'kamera', mot: 'jern', avstand: 0.3, vinkel: [6, 34] },
         { a: 'tilsett', til: 'jern', hva: { sub: 'HCl', M: 2, drops: 3 }, metode: 'dråpeteller' },
         { a: 'vent', s: 8, fart: 1 },
+        { a: 'kamera', mot: 'jern', avstand: 0.6, vinkel: [6, 26] },
+        { a: 'flytt', id: 'jern', til: [-0.27, -0.25] },
       ],
       observer: 'Det freser svakt der syra treffer, og det lukter råtne egg.',
       ferdig: { t: 'hendelse', id: 'sulfid-syre-FeS', obj: 'jern' },
@@ -750,7 +752,7 @@ const ALKALIMETALLER: Forsok = {
     avfall: 'Metallrester skal aldri i vann eller søppel. Små rester av litium og natrium løses i propan-2-ol, og rester av kalium i tørr 2-metylpropan-2-ol. Gjør det i avtrekk, langt fra flammer, og vent til alt har sluttet å bruse. Vannet i karet nøytraliseres med litt fortynnet syre og helles i vasken.',
   },
   oppsett: [
-    { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [0, -0.02], innhold: [{ sub: 'H2O', mL: 1000 }] },
+    { a: 'ta-fram', type: 'glasskar', id: 'kar', at: [0, -0.02] },
     { a: 'ta-fram', type: 'verneskjold', id: 'skjold', at: [0.38, -0.1] },
     { a: 'ta-fram', type: 'urglass', id: 'litium', at: [-0.4, 0.02], etikett: 'Li', innhold: [{ sub: 'Li', g: 0.05, form: 'biter' }] },
     { a: 'ta-fram', type: 'urglass', id: 'natrium', at: [-0.29, 0.02], etikett: 'Na', innhold: [{ sub: 'Na', g: 0.05, form: 'biter' }] },
@@ -765,6 +767,7 @@ const ALKALIMETALLER: Forsok = {
       tips: 'Vannet skal være rent. Er det såperester i karet, kan metallbitene sette seg fast og bli så varme at de tar fyr.',
       handlinger: [
         { a: 'kamera', mot: 'kar', avstand: 0.55, vinkel: [6, 22] },
+        { a: 'tilsett', til: 'kar', hva: { sub: 'H2O', mL: 1000 }, metode: 'hell' },
         { a: 'tilsett', til: 'kar', hva: { sub: 'fenolftalein', drops: 10 }, metode: 'dråpeteller' },
         { a: 'rør', id: 'kar', s: 4 },
         { a: 'kamera', mot: ['kar', 'skjold'], avstand: 1.05, vinkel: [14, 20] },
@@ -1327,7 +1330,7 @@ const MASSEBEVARING: Forsok = {
       ],
     },
     {
-      tekst: 'Åpent system: Hell de 2,00 g natronet ned i kolben mens den står på vekta. Når brusingen er slutt, løfter du kolben av, svinger den og holder den på skrå, så den tunge gassen renner ut. Sett den tilbake, og les av.',
+      tekst: 'Åpent system: Hell de 2,00 g natronet ned i kolben mens den står på vekta. Når brusingen er slutt, løfter du kolben av og svinger den godt i 20 sekunder, så gassen kommer ut. Sett den tilbake, og les av.',
       tips: 'Hva skulle vekta vist hvis ingenting ble borte? Skriv ned svaret før du heller.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'kolbe1', 'natron1'], avstand: 0.62, vinkel: [6, 18] },
@@ -1340,7 +1343,7 @@ const MASSEBEVARING: Forsok = {
         { a: 'vent', s: 4, fart: 1 },
         { a: 'les-av', id: 'vekt', navn: 'Økning i åpen kolbe' },
       ],
-      observer: 'Det skummer kraftig. Vekta når aldri 2,00 g. Når brusingen er over, viser den omtrent 1,2 g. Når du har helt ut gassen, viser den omtrent 1,0 g.',
+      observer: 'Det skummer kraftig. Vekta når aldri 2,00 g. Når brusingen er over, viser den omtrent 1,2 g. Når du har svingt ut gassen, viser den omtrent 1,0 g.',
       ferdig: { t: 'hendelse', id: 'gass:CO2', obj: 'kolbe1' },
       forvent: [
         { hva: 'Vekta viser 0,98 g ± 0,05 g i stedet for 2,00 g. Det mangler rundt 1,0 g', c: { t: 'maler', obj: 'vekt', min: 0.93, max: 1.03 } },
@@ -1427,7 +1430,8 @@ const MASSEBEVARING: Forsok = {
       forvent: [{ hva: 'Vekta viser 2,00 g', c: { t: 'maler', obj: 'vekt', min: 1.98, max: 2.02 } }],
     },
     {
-      tekst: 'Tenn brenneren. Ta stålulla med digeltanga, hold den i flammen til den gløder, og legg den tilbake i skåla. Blås forsiktig på gløden.',
+      tekst: 'Tenn brenneren. Ta stålulla med digeltanga, hold den i flammen til den gløder, og legg den tilbake i skåla.',
+      tips: 'Slutter det å gløde, kan du blåse forsiktig på stålulla. Hold god avstand, for det spruter gnister.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'skal', 'brenner'], avstand: 0.8, vinkel: [6, 14] },
         { a: 'løsne', id: 'skal', til: [0.2, 0.05] },
@@ -1483,7 +1487,7 @@ const MASSEBEVARING: Forsok = {
     'Det skvetter fra skummet, og små dråper havner utenfor kolben.',
     'Bruker du lang tid på å få på proppen, rekker litt gass å slippe ut.',
     'Vekta måler litt feil når det som står på den, er varmt.',
-    'Karbondioksid er tyngre enn luft. Glemmer du å helle ut gassen, veier kolben opptil 0,2 g for mye.',
+    'Karbondioksid er tyngre enn luft. Glemmer du å svinge ut gassen, veier kolben opptil 0,2 g for mye.',
   ],
   relatert: ['stearinlys-forbrenning', 'formel-magnesiumoksid', 'reaksjonsfart-kalkstein', 'jern-og-svovel'],
 };
@@ -1547,7 +1551,7 @@ const RODKAL: Forsok = {
     avfall: 'Alt kan skylles i vasken. Kålen kastes i matavfallet.',
   },
   oppsett: [
-    { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.48, -0.03], state: { varme: 350, T: 350 } },
+    { a: 'ta-fram', type: 'varmeplate', id: 'plate', at: [-0.48, -0.03] },
     { a: 'ta-fram', type: 'begerglass', id: 'gryte', storrelse: '250', at: [-0.33, 0.15], etikett: 'Rødkål', innhold: [{ sub: 'rodkal', g: 50 }] },
     { a: 'ta-fram', type: 'begerglass', id: 'kokevann', storrelse: '250', at: [-0.63, 0.17], etikett: 'Nykokt vann', innhold: [{ sub: 'H2O', mL: 120, T: 95 }] },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'saft', storrelse: '250', at: [-0.25, 0], etikett: 'Rødkålsaft' },
@@ -1572,14 +1576,14 @@ const RODKAL: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Slå på varmeplata først. Ha 50 g finhakket rødkål i begerglasset, og hell over 120 mL nykokt vann fra vannkokeren. Sett glasset på plata, kok det opp igjen, og la det småkoke i 5 minutter.',
+      tekst: 'Slå på varmeplata. Det ligger 50 g finhakket rødkål i begerglasset. Hell over 120 mL nykokt vann, sett glasset på plata, kok det opp igjen, og la det småkoke i 5 minutter.',
       tips: 'Jo finere du hakker, desto raskere går fargen ut i vannet. Kålen skal bli blek.',
       handlinger: [
+        { a: 'sett', id: 'plate', felt: 'varme', verdi: 350 },
         { a: 'kamera', mot: ['kokevann', 'gryte'], avstand: 0.5, vinkel: [4, 24] },
         { a: 'vent', s: 2 },
         { a: 'hell', fra: 'kokevann', til: 'gryte' },
         { a: 'vent', s: 6 },
-        { a: 'sett', id: 'plate', felt: 'varme', verdi: 350 },
         { a: 'plasser', id: 'gryte', i: 'plate' },
         { a: 'kamera', mot: ['plate', 'gryte'], avstand: 0.6, vinkel: [8, 20] },
         { a: 'vent', til: { t: 'temp', obj: 'gryte', op: '>', C: 99 }, maks: 1500 },
@@ -2198,12 +2202,14 @@ const SPENNINGSREKKA: Forsok = {
     { type: 'reagensrorstativ', navn: 'Reagensrørstativ', antall: 2 },
     { type: 'reagensror', navn: 'Reagensrør', antall: 12 },
     { type: 'malesylinder', navn: 'Målesylinder, 10 mL' },
-    { type: 'pinsett', navn: 'Pinsett' },
+    { type: 'pinsett', navn: 'Lang pinsett, 25 cm' },
+    { type: 'begerglass', navn: 'Begerglass, 250 mL, til metallioner' },
+    { type: 'urglass', navn: 'Urglass til brukte metallbiter' },
     { type: 'stoppeklokke', navn: 'Stoppeklokke' },
     { type: 'reagensflaske', navn: 'Reagensflasker med løsninger', antall: 5 },
     { type: 'sproyteflaske', navn: 'Sprøyteflaske med destillert vann' },
   ],
-  dessuten: ['Fint sandpapir til å pusse metallene med', 'Beholder for metallioner'],
+  dessuten: ['Fint sandpapir til å pusse metallene med', 'Beholder for metallioner, som glasset tømmes i til slutt'],
   kjemikalier: [
     { hva: { sub: 'Mg', g: 0.05, form: 'band' }, navn: 'Magnesiumbånd, Mg, pusset', mengde: '4 biter à 5 cm (0,05 g)' },
     { hva: { sub: 'Zn', g: 0.2, form: 'strimmel' }, navn: 'Sinkstrimmel, Zn, pusset', mengde: '3 biter à 0,2 g' },
@@ -2237,7 +2243,9 @@ const SPENNINGSREKKA: Forsok = {
     { a: 'ta-fram', type: 'reagensflaske', id: 'solvnitrat', storrelse: '100', at: [0.2, -0.15], etikett: 'AgNO₃ 0,10 M', innhold: [{ sub: 'AgNO3', M: 0.1, mL: 50 }] },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder', storrelse: '10', at: [-0.29, 0.04] },
     { a: 'ta-fram', type: 'sproyteflaske', id: 'vann', at: [-0.4, -0.05] },
-    { a: 'ta-fram', type: 'pinsett', id: 'pinsett', at: [-0.1, 0.19] },
+    { a: 'ta-fram', type: 'pinsett', id: 'pinsett', storrelse: 'lang', at: [-0.1, 0.19] },
+    { a: 'ta-fram', type: 'begerglass', id: 'metallioner', storrelse: '250', at: [0.34, 0], etikett: 'Metallioner' },
+    { a: 'ta-fram', type: 'urglass', id: 'biter', at: [0.3, 0.16], etikett: 'Brukte biter' },
     { a: 'ta-fram', type: 'stoppeklokke', id: 'klokke', at: [0.12, 0.19] },
     { a: 'kamera', mot: ['vann', 'stativ1', 'stativ2'], vinkel: [2, 18] },
   ],
@@ -2329,9 +2337,12 @@ const SPENNINGSREKKA: Forsok = {
       forvent: [{ hva: 'Det har begynt å vokse sølv på kobberet', c: { t: 'fast', obj: 'solvCu', sub: 'Ag', minG: 2e-4 } }],
     },
     {
-      tekst: 'Bruk ventetiden til å tømme rørene med saltsyre. Ta metallbitene opp med pinsett og skyll dem først. Hell så væska fra sinkrøret i beholderen for metallioner og de tre andre i vasken. Se på sølvrøret igjen når klokka viser 5 minutter.',
+      tekst: 'Bruk ventetiden til å tømme rørene med saltsyre. Ta først metallbitene opp med pinsetten. Hell så væska fra sinkrøret i glasset for metallioner og de tre andre i vasken. Se på sølvrøret igjen når klokka viser 5 minutter.',
+      tips: 'Bitene skylles og tørkes, så kan de brukes en gang til.',
       handlinger: [
-        { a: 'kamera', mot: ['stativ1', 'stativ2'], vinkel: [0, 10] },
+        { a: 'kamera', mot: ['stativ1', 'biter', 'metallioner'], vinkel: [0, 14] },
+        ...['syreZn', 'syreFe', 'syreCu'].flatMap((id): Action[] => [{ a: 'test', verktoy: 'pinsett', i: id }, { a: 'hell', fra: 'pinsett', til: 'biter' }]),
+        { a: 'hell', fra: 'syreZn', til: 'metallioner' },
         ...['syreMg', 'syreZn', 'syreFe', 'syreCu'].map((id): Action => ({ a: 'tøm', id })),
         { a: 'kamera', mot: 'solvCu', avstand: 0.32, vinkel: [4, 6] },
         { a: 'vent', til: { t: 'maler', obj: 'klokke', min: 300 }, maks: 320 },

@@ -82,7 +82,7 @@ export const SALTER: Substance[] = [
   },
   {
     id: 'KHtartrat', formula: 'KHC4H4O6', navn: 'kaliumhydrogentartrat',
-    trivial: ['vinstein', 'vinsten', 'kremortartari', 'cream of tartar'], synonymer: ['potassium bitartrate', 'E336', 'C4H5KO6'], cas: '868-14-4',
+    trivial: ['vinstein', 'vinsten', 'kremortartari', 'cream of tartar'], synonymer: ['potassium bitartrate', 'E336', 'C4H5KO6', 'kaliumbitartrat', 'potassium hydrogen tartrate'], cas: '868-14-4',
     fase: 's', tetthet: 1.98, Hf: -1552.5,
     klasse: ['organisk', 'salt'], former: ['pulver', 'krystaller'], farge: '#ffffff',
     aq: { stoich: { 'K+': 1, 'tartrat-2': 1, 'H+': 1 }, s: [[0, 0.32], [10, 0.4], [20, 0.57], [25, 0.65], [30, 0.9], [40, 1.31], [60, 2.5], [80, 4.6], [100, 6.95]], tau: 8 },

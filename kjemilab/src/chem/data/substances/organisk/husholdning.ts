@@ -131,7 +131,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'solsikkeolje', formula: '', navn: 'solsikkeolje',
-    trivial: ['matolje', 'vegetabilsk olje', 'stekeolje', 'soyaolje', 'frityrolje', 'sesamolje', 'maisolje'], synonymer: ['sunflower oil', 'cooking oil', 'vegetable oil'],
+    trivial: ['matolje', 'vegetabilsk olje', 'stekeolje', 'frityrolje', 'sesamolje', 'maisolje'], synonymer: ['sunflower oil', 'cooking oil', 'vegetable oil'],
     fase: 'l', tetthet: 0.919,
     klasse: ['husholdning'], former: [], farge: '#f5e59a',
     blanding: { per: 'L', tetthet: 0.919, deler: [{ sub: 'triolein', g: 919 }] },
@@ -194,7 +194,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'lampeolje', formula: '', navn: 'lampeolje',
-    trivial: ['parafinolje', 'parafin flytende', 'tennvæske', 'grillvæske', 'opptenningsvæske', 'flytende parafin'], synonymer: ['lamp oil', 'kerosene', 'lighter fluid'],
+    trivial: ['lampeparafin', 'tennvæske', 'grillvæske', 'opptenningsvæske'], synonymer: ['lamp oil', 'kerosene', 'lighter fluid'],
     fase: 'l', tetthet: 0.726,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 0.726, deler: [{ sub: 'dekan', g: 726 }] },
@@ -260,7 +260,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'sjovann', formula: '', navn: 'sjøvann (35 ‰)',
-    trivial: ['sjøvann', 'havvann'], synonymer: ['seawater', 'sea water'],
+    trivial: ['sjøvann', 'havvann', 'kunstig sjøvann'], synonymer: ['seawater', 'sea water'],
     fase: 'l', tetthet: 1.025,
     klasse: ['husholdning'], former: [], farge: '#ffffff',
     blanding: { per: 'L', tetthet: 1.025, deler: [{ sub: 'NaCl', g: 24.58 }, { sub: 'MgCl2', g: 5.15 }, { sub: 'Na2SO4', g: 4.11 }, { sub: 'CaCl2', g: 1.172 }, { sub: 'KCl', g: 0.716 }, { sub: 'NaHCO3', g: 0.174 }, { sub: 'Na2CO3', g: 0.012 }, { sub: 'KBr', g: 0.103 }, { sub: 'H2O', g: 989.1 }] },

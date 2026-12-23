@@ -45,7 +45,7 @@ export const AMINER: Substance[] = [
   },
   {
     id: 'anilin', formula: 'C6H5NH2', navn: 'anilin',
-    trivial: ['aminobenzen', 'fenylamin'], synonymer: ['aniline', 'C6H7N', 'benzenamine'], cas: '62-53-3',
+    trivial: ['aminobenzen', 'fenylamin', 'benzenamin'], synonymer: ['aniline', 'C6H7N', 'benzenamine'], cas: '62-53-3',
     fase: 'l', tetthet: 1.022, smp: -6, kp: 184.1, Hf: 31.6, Cp: 191.9, dHfus: 10.5, dHvap: 42.44,
     klasse: ['organisk', 'base'], former: [], farge: '#f3e2b8', org: 'fri', etanol: 'fri',
     brenner: { Tign: 615, flamme: 'gul og sterkt sotende', flammepunkt: 75 },

@@ -76,7 +76,7 @@ export const KARBONYL: Substance[] = [
   },
   {
     id: 'butanon', formula: 'CH3COCH2CH3', navn: 'butanon',
-    trivial: ['metyletylketon', 'MEK', '2-butanon'], synonymer: ['methyl ethyl ketone', 'C4H8O', 'butanone'], cas: '78-93-3',
+    trivial: ['metyletylketon', 'MEK', '2-butanon', 'butan-2-on', 'etylmetylketon'], synonymer: ['methyl ethyl ketone', 'C4H8O', 'butanone'], cas: '78-93-3',
     fase: 'l', tetthet: 0.7999, smp: -86.8, kp: 79.6, Hf: -273.3, Cp: 158.7, dHfus: 8.39, dHvap: 31.3,
     klasse: ['organisk', 'løsemiddel'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     brenner: { Tign: 404, flamme: 'gul', flammepunkt: -10 },

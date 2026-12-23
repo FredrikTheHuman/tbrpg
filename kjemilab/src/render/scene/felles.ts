@@ -53,7 +53,7 @@ export const tilQ = (p: Pose, ut = new Quaternion()) => ut.set(p.quat[0], p.quat
  */
 export class Lyspool {
   readonly gruppe = new Group();
-  private lys: PointLight[] = []; private inn: { p: Vector3; f: Color; i: number }[] = []; private n = 0; private skala = 1;
+  readonly lys: PointLight[] = []; private inn: { p: Vector3; f: Color; i: number }[] = []; private n = 0; private skala = 1;
   constructor(antall = 3) { for (let i = 0; i < antall; i++) { const l = new PointLight(0xffffff, 0, 3, 2); this.lys.push(l); this.gruppe.add(l); } }
   meld(p: Vector3, f: Color, intensitet: number) {
     if (intensitet <= 1e-6) return;

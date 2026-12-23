@@ -53,6 +53,30 @@ export function absorbans(m: Mixture, fase: 'polar' | 'upolar'): Float64Array {
   return A;
 }
 
+/**
+ * Stoffer som tar opp ultrafiolett lys og sender det ut igjen som synlig lys: fargen på det lyset (lineær sRGB), dekadisk absorpsjon ved 365 nm (L/(mol·cm)) og
+ * hvor stor del som kommer ut igjen. Tallene for absorpsjon er avrundede verdier fra spektre, utbyttene er for den lysende formen i vann eller alkohol.
+ */
+const FLUOR: { art: string; farge: RGB; eps: number; utbytte: number }[] = [
+  { art: 'kininH2+2', farge: [0.05, 0.26, 1], eps: 4500, utbytte: 0.55 }, { art: 'kininH+', farge: [0.1, 0.12, 1], eps: 2500, utbytte: 0.3 },
+  { art: 'fluorescein-2', farge: [0.2, 1, 0.09], eps: 6000, utbytte: 0.92 }, { art: 'fluorescein-', farge: [0.2, 1, 0.09], eps: 6000, utbytte: 0.37 },
+  { art: 'eosin-2', farge: [0.6, 1, 0.04], eps: 5000, utbytte: 0.2 }, { art: 'rhodamin-b+', farge: [1, 0.2, 0.02], eps: 9000, utbytte: 0.31 },
+  { art: 'klorofyll', farge: [1, 0.015, 0.03], eps: 30000, utbytte: 0.25 }, { art: 'antracen', farge: [0.1, 0.12, 1], eps: 7000, utbytte: 0.27 },
+];
+/** Det vanlige lyset i rommet, regnet som `lys` i MixEnv. Først over dette kommer det lys fra en UV-lampe. */
+const ROMLYS = 0.15;
+/** Fluorescensen i et lag, 1 for et sterkt lysende stoff rett foran UV-lampa. Er løsningen så sterk at alt UV-lyset blir tatt opp, lyser den ikke sterkere om det kommer mer i. */
+function fluorescens(kons: (art: string) => number, uv: number, cm: number): RGB {
+  const ut: RGB = [0, 0, 0]; if (!(uv > 0)) return ut;
+  const L = FLUOR.map((f) => ({ f, a: f.eps * kons(f.art) })).filter((x) => x.a > 1e-4), sum = L.reduce((s, x) => s + x.a, 0); if (!sum) return ut;
+  const tatt = 1 - Math.pow(10, -sum * Math.max(1, cm));
+  for (const { f, a } of L) for (let k = 0; k < 3; k++) ut[k] += 1.6 * Math.min(1.5, uv) * tatt * (a / sum) * f.utbytte * f.farge[k];
+  return ut;
+}
+
+/** Lys fra en kjemisk reaksjon slik øyet ser det: øyet venner seg til mørket, så en fjerdedel av lyset ser halvparten så sterkt ut. Fargen er den samme. */
+const settLys = (lys: RGB): RGB => { const S = Math.max(...lys); return S > 0 ? (lys.map((x) => x / Math.sqrt(S)) as RGB) : [0, 0, 0]; };
+
 /** Kokt rødkål er grålilla (lineær RGB, anslag). */
 const BLEK_KAAL: RGB = [0.42, 0.33, 0.44];
 
@@ -86,7 +110,7 @@ const nOrg: Record<string, number> = { heksan: 1.375, heptan: 1.388, sykloheksan
 export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVisual {
   const s = m.state, db = m.db, rt = m.rt, lag: LiquidLayerVisual[] = [], faste: SolidVisual[] = [];
   const Vp = m.Vp * 1000, Vo = m.Vo * 1000, V = Vp + Vo, dP = m.tetthetPolar(), dO = m.tetthetOrg();
-  const vaatt = V > 1e-6, tettVaeske = tettestVaeske(m);
+  const vaatt = V > 1e-6, tettVaeske = tettestVaeske(m), uv = (env?.lys ?? 0) - ROMLYS, egetLys = settLys(rt.lys);
 
   const { turb, farge: spredfarge } = spredning(m);
   const sett = Math.max(0.005, Math.min(cm, 1 / Math.max(turb, 1e-6))); // så langt inn i en grumsete væske ser man
@@ -103,11 +127,11 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     visk = (1 + 7.5 * w * (1 - w)) * Math.exp((3.5 * sukker) / Vp) * Math.exp(1800 * (1 / s.T - 1 / 293.15));
     const syre = (s.aq['SO4-2'] ?? 0) / Vp * 1000; if (syre > 8 && (s.aq['H+'] ?? 0) > 0) visk *= Math.exp((syre - 8) / 3.5);
     visk *= 1 + gel ** 3;
-    lag.push({ fase: 'polar', volume: Vp, sigma: sigmaRGB(absorbans(m, 'polar'), sett), turbiditet: Math.min(200, turb), spredfarge, emisjon: [...rt.lys] as RGB, n: Math.min(1.5, br), visk });
+    lag.push({ fase: 'polar', volume: Vp, sigma: sigmaRGB(absorbans(m, 'polar'), sett), turbiditet: Math.min(200, turb), spredfarge, emisjon: fluorescens((a) => (db.spes.has(a) ? m.conc('aq:' + a) : 0), uv, cm).map((x, k) => x + egetLys[k]) as RGB, n: Math.min(1.5, br), visk });
   }
   if (Vo > 1e-6) {
     let n = 0, br = 0, visk = 0.4; for (const k in s.org) { n += s.org[k]; br += s.org[k] * (nOrg[k] ?? 1.4); if (db.info(k).M > 250) visk = 30; }
-    lag.push({ fase: 'upolar', volume: Vo, sigma: sigmaRGB(absorbans(m, 'upolar'), cm), turbiditet: Vp > 1e-6 ? 0 : Math.min(200, turb), spredfarge, emisjon: [0, 0, 0], n: br / n, visk });
+    lag.push({ fase: 'upolar', volume: Vo, sigma: sigmaRGB(absorbans(m, 'upolar'), cm), turbiditet: Vp > 1e-6 ? 0 : Math.min(200, turb), spredfarge, emisjon: fluorescens((a) => (s.org[a] ?? 0) / m.Vo, uv, cm), n: br / n, visk });
   }
   if (lag.length === 2 && dO > dP) lag.reverse();
 

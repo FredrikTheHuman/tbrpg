@@ -665,7 +665,7 @@ export const KALIUMNITRAT: Forsok = {
       forvent: [{ hva: 'Omtrent 13,2 g har krystallisert ved 5 °C', c: og(mol('glass', 's:KNO3', 0.125, 0.136), temp('glass', 4, 6.5)) }],
     },
     {
-      tekst: 'Filtrer av krystallene med en gang. La dem tørke i filteret til neste time, og vei dem da.',
+      tekst: 'Filtrer av krystallene med en gang. På skolen lar du dem tørke i filteret til neste time og veier dem da.',
       tips: 'Skyll krystallene med noen få milliliter iskaldt vann. Varmt vann ville løst dem igjen.',
       handlinger: [
         { a: 'plasser', id: 'sensor', i: 'kar' },
@@ -1212,8 +1212,8 @@ export const MAGNESIUMOKSID: Forsok = {
       forvent: [{ hva: 'Vekta viser massen av en tom digel', c: viser('vekt', 12, 60) }],
     },
     {
-      tekst: 'Puss magnesiumbåndet blankt, og rull det løst rundt en blyant. Nullstill vekta med digelen på, legg båndet i digelen, sett på lokket og les av.',
-      tips: 'Rullen må være løs, så lufta kommer til. Hinnen av oksid må pusses bort, for den er allerede reagert.',
+      tekst: 'Nullstill vekta med digelen på. Legg i magnesiumbåndet, som er pusset blankt og rullet løst rundt en blyant, sett på lokket, og les av.',
+      tips: 'Rullen må være løs, så lufta kommer til. Oksidhinnen pusses bort før båndet legges i, for den har alt reagert.',
       handlinger: [
         { a: 'kamera', mot: 'digel', avstand: 0.4, vinkel: [-4, 28] },
         { a: 'nullstill', id: 'vekt' },
@@ -1407,7 +1407,7 @@ export const MOLVOLUM: Forsok = {
   ],
   steg: [
     {
-      tekst: 'Puss én meter magnesiumbånd blankt, rull det løst sammen og vei det på urglasset. Regn ut hvor mye én centimeter veier, og klipp av et stykke på 0,080 g.',
+      tekst: 'Puss én meter magnesiumbånd blankt, rull det løst sammen, og vei det på urglasset. Regn ut hvor mye én centimeter veier.',
       tips: 'Skolevekta er usikker på ± 0,01 g. Det er 12 % av den vesle biten, men bare 1 % av hele meteren.',
       handlinger: [
         { a: 'kamera', mot: ['vekt', 'urglass'], vinkel: [4, 24] },
@@ -1421,13 +1421,13 @@ export const MOLVOLUM: Forsok = {
       forvent: [{ hva: 'Vekta viser 1,00 g', c: viser('vekt', 0.98, 1.02) }],
     },
     {
-      tekst: 'Mål opp 20 mL saltsyre, og hell den i kolben. Legg det vesle båndet i det lille reagensrøret, og senk røret ned i kolben uten å velte det. Skyv stempelet i gassprøyta helt inn. Sett i proppen, og les av.',
+      tekst: 'Mål opp 20 mL saltsyre, og hell den i kolben. Klipp av et stykke på 8,0 cm av båndet ditt, altså 0,080 g, legg det i det lille reagensrøret, og senk røret ned i kolben uten å velte det. Skyv stempelet i gassprøyta helt inn. Sett i proppen, og les av.',
       tips: 'Proppen skyver litt luft foran seg inn i sprøyta. Derfor viser den noen milliliter før reaksjonen har begynt. Det tallet trekker du fra til slutt.',
       handlinger: [
         { a: 'kamera', mot: ['syre', 'sylinder', 'kolbe'], vinkel: [-2, 18] },
         { a: 'hell', fra: 'syre', til: 'sylinder', mL: 20 },
         { a: 'hell', fra: 'sylinder', til: 'kolbe' },
-        { a: 'tilsett', til: 'ror', hva: { sub: 'Mg', g: 0.08, form: 'band' }, metode: 'pinsett' },
+        { a: 'hell', fra: 'urglass', til: 'ror', mL: 0.046 },
         { a: 'plasser', id: 'ror', i: 'kolbe', slot: 'ror' },
         { a: 'nullstill', id: 'sproyte' },
         { a: 'plasser', id: 'propp', i: 'kolbe' },
@@ -1665,6 +1665,7 @@ export const KOLORIMETRI: Forsok = {
           { a: 'plasser', id: 'propp', i: `kolbe${i + 1}` },
           { a: 'rist', id: `kolbe${i + 1}`, s: 8 },
           { a: 'løsne', id: 'propp', til: [0.4, 0.22] },
+          { a: 'skyll', id: 'propp', over: 'avfall', s: 2 },
         ]),
       ],
       observer: 'De fem standardløsningene står som en trapp fra lyseblått til mørkeblått. Den ukjente ligger midt i serien.',
@@ -1676,12 +1677,13 @@ export const KOLORIMETRI: Forsok = {
       ],
     },
     {
-      tekst: 'Fyll en kyvette med blindprøven og én med hver av løsningene, tre firedeler full. Bruk en ren dråpepipette til hver løsning, og skyll kyvetten med litt av løsningen først. Tørk av de blanke sidene.',
-      tips: 'Hold bare i de matte sidene. Fingermerker absorberer også lys.',
+      tekst: 'Fyll en kyvette med blindprøven og én med hver av løsningene, tre firedeler full. Bruk en ren dråpepipette til hver løsning, og tørk av de blanke sidene.',
+      tips: 'Hold bare i de matte sidene. Fingermerker absorberer også lys. På skolen skyller du hver kyvette med litt av løsningen først, så ingen rester fortynner den.',
       handlinger: [
         { a: 'kamera', mot: ['blind', 'kyv0', 'kyv6'], vinkel: [0, 22] },
         { a: 'pipetter', fra: 'blind', til: 'kyv0', mL: 3 },
-        ...[1, 2, 3, 4, 5, 6].map((n): Forsok['oppsett'][number] => ({ a: 'pipetter', fra: `kolbe${n}`, til: `kyv${n}`, mL: 3 })),
+        { a: 'tørk', id: 'kyv0' },
+        ...[1, 2, 3, 4, 5, 6].flatMap((n): Forsok['oppsett'] => [{ a: 'pipetter', fra: `kolbe${n}`, til: `kyv${n}`, mL: 3 }, { a: 'tørk', id: `kyv${n}` }]),
         { a: 'kamera', mot: ['kyv0', 'kyv6'], avstand: 0.42, vinkel: [0, 12] },
       ],
       observer: 'I de smale kyvettene ser fargene mye lysere ut. Lyset går bare gjennom 1 cm løsning.',

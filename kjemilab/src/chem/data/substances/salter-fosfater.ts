@@ -67,7 +67,7 @@ export const FOSFATER: Substance[] = [
   },
   {
     id: '(NH4)2HPO4', formula: '(NH4)2HPO4', navn: 'diammoniumhydrogenfosfat', cas: '7783-28-0', fase: 's', klasse: ['salt'],
-    trivial: ['diammoniumfosfat', 'DAP', 'gjærnæring'], synonymer: ['diammonium hydrogen phosphate', 'diammonium phosphate', 'DAP'], tetthet: 1.619, Hf: -1566.9, Cp: 188,
+    trivial: ['diammoniumfosfat', 'DAP', 'gjærnæring'], synonymer: ['diammonium hydrogen phosphate', 'diammonium phosphate', 'DAP', 'ammoniumhydrogenfosfat'], tetthet: 1.619, Hf: -1566.9, Cp: 188,
     aq: { stoich: { 'NH4+': 2, 'H+': 1, 'PO4-3': 1 }, s: [[0, 42.9], [10, 62.9], [20, 68.9], [30, 75.1], [40, 81.8], [50, 89.2], [60, 97.2], [70, 106], [80, 110], [90, 112], [100, 121]] },
     farge: '#fdfdfd', former: ['krystaller', 'granulat'], ghs: [],
     beskrivelse: 'Hvitt salt som gir både nitrogen og fosfor til planter. Brukes også som gjærnæring.', paaHylla: true,

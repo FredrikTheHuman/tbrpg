@@ -11,11 +11,11 @@ import { NATURFAG_C } from './forsok/naturfag-c.ts';
 import { STROM } from './forsok/strom.ts';
 import type { Forsok, Niva } from './types.ts';
 
-/** Rekkefølgen følger docs/FORSOK.md (N01–N25, K01–K19, E01–E20, U01–U06). De nye fra docs/FORSOK-NYE-*.md (N26–N32, K20–K25, E21–E30) står ved siden av det de ligner på. Strømforsøkene S01–S15 (docs/FORSOK-STROM.md) kommer sist i naturfag. */
+/** Rekkefølgen følger docs/FORSOK.md (N01–N25, K01–K19, E01–E20, U01–U06). De nye fra docs/FORSOK-NYE-*.md (N26–N33, K20–K25, E21–E30) står ved siden av det de ligner på. Strømforsøkene S01–S15 (docs/FORSOK-STROM.md) kommer sist i naturfag. */
 export const REKKEFOLGE: Record<Niva, string[]> = {
   naturfag: ['pavisning-hydrogen', 'pavisning-oksygen', 'pavisning-karbondioksid', 'magnesium-brenner', 'jern-og-svovel', 'alkalimetaller-i-vann', 'flammefarger',
     'stearinlys-forbrenning', 'massebevaring', 'termisk-spalting', 'rodkal-indikator', 'noytralisasjon-koksalt', 'ammoniakk-framstilling', 'fellingsreaksjoner', 'spenningsrekka', 'blastein-krystallvann',
-    'destillasjon-rodvin', 'papirkromatografi', 'salt-og-sand', 'ledningsevne-stoffer', 'elefanttannkrem', 'elektrolyse-vann', 'elektrolyse-kobberklorid', 'pavisning-stivelse-protein-fett',
+    'destillasjon-rodvin', 'papirkromatografi', 'salt-og-sand', 'tetthet-metaller', 'ledningsevne-stoffer', 'elefanttannkrem', 'elektrolyse-vann', 'elektrolyse-kobberklorid', 'pavisning-stivelse-protein-fett',
     'pavisning-glukose', 'eksoterm-endoterm', 'reaksjonsfart-kalkstein', 'havforsuring', 'gjaring-karbondioksid', 'amylase-stivelse', 'fotosyntese-vannplante', 'energi-i-nott',
     'enkel-krets', 'serie-og-parallell', 'ohms-lov', 'motstander-fargekoder', 'varmespiral', 'motor-og-propell', 'elektromagnet', 'orsted-kompass', 'handgenerator',
     'led-formotstand', 'sikring-kortslutning', 'sitronbatteri', 'galvanisk-celle-motor', 'elektrolyse-samle-gass', 'elektrolyse-saltvann'],

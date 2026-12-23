@@ -35,7 +35,7 @@ export const ESTERE: Substance[] = [
   },
   {
     id: 'etyletanoat', formula: 'CH3COOC2H5', navn: 'etyletanoat',
-    trivial: ['etylacetat', 'eddiksyreetylester'], synonymer: ['ethyl acetate', 'C4H8O2', 'CH3COOCH2CH3', 'EtOAc', 'ethyl ethanoate'], cas: '141-78-6',
+    trivial: ['etylacetat', 'eddiksyreetylester', 'eddiketer'], synonymer: ['ethyl acetate', 'C4H8O2', 'CH3COOCH2CH3', 'EtOAc', 'ethyl ethanoate'], cas: '141-78-6',
     fase: 'l', tetthet: 0.9003, smp: -84, kp: 77.1, Hf: -479.3, Cp: 170.7, dHfus: 10.5, dHvap: 31.94,
     klasse: ['organisk', 'løsemiddel'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     brenner: { Tign: 470, flamme: 'blå med gul topp', flammepunkt: -4 },

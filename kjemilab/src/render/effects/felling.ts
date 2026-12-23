@@ -214,11 +214,11 @@ export class Volumglod implements Effekt<GlodParams> {
     this.object.add(this.vol, this.lys);
   }
   update(dt: number, params?: Partial<GlodParams>) {
-    const p = Object.assign(this.p, params), u = this.vol.u; this.t += dt; this.s = mot(this.s, p.styrke, dt, 0.12); this.vol.visible = this.s > 0.002;
+    const p = Object.assign(this.p, params), u = this.vol.u; this.t += dt; this.s = mot(this.s, p.styrke, dt, 0.12); this.vol.visible = this.s > 0.002 && p.virvling > 0;
     u.uTid.value = this.t; u.uOver.value = p.overflate; u.uVirvling.value = p.virvling;
-    const F = rgb(p.farge, u.uFargeG.value); this.lys.color.setRGB(klem(F.x), klem(F.y), klem(F.z)); F.multiplyScalar(this.s * 1.5);
+    const F = rgb(p.farge, u.uFargeG.value); this.lys.color.setRGB(klem(F.x), klem(F.y), klem(F.z)); F.multiplyScalar(this.s * 0.07); // væsken lyser selv (egenlys i sporing.glsl.ts); dette er bare stripene
     const h = Math.max(0, p.overflate - this.profil.bunn), r = this.profil.radius(this.profil.bunn + h * 0.5);
-    this.lys.position.y = this.profil.bunn + h * 0.6; this.lys.intensity = this.s * 1.5 * 2 * r * h * FX.uLysskala.value;
+    this.lys.position.y = this.profil.bunn + h * 0.6; this.lys.intensity = this.s * 0.3 * 2 * r * h * FX.uLysskala.value;
   }
   dispose() { this.vol.dispose(); this.lys.dispose(); }
 }

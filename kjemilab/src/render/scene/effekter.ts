@@ -139,7 +139,7 @@ export class Kareffekter {
     // Selvlysende væske
     const em = topp?.emisjon ?? [0, 0, 0], S = Math.max(...em);
     if (S > 0.004 && !this.glod) this.glod = this.inne(Lyspool.losne(new Volumglod(P)));
-    if (this.glod) { this.glod.object.visible = S > 0.002; if (S > 0.002) { this.glod.update(dt, { styrke: Math.min(1.2, S), farge: em.map((x) => x / S) as RGB, overflate: y, virvling: klem(0.25 + v.omroring) }); c.lys.fra(this.glod.object, this.glod.lys); } }
+    if (this.glod) { this.glod.object.visible = S > 0.002; if (S > 0.002) { this.glod.update(dt, { styrke: Math.min(1.5, S), farge: em.map((x) => x / S) as RGB, overflate: y, virvling: Math.max(...t.o.mix!.rt.lys) > 0.002 ? klem(0.25 + v.omroring) : 0 /* fluorescens er jevn og står stille */ }); c.lys.fra(this.glod.object, this.glod.lys); } }
 
     if (this.virvel) { this.virvel.object.visible = this.t < this.virvelTil && vaat; if (this.virvel.object.visible) this.virvel.update(dt, { overflate: y, omroring: v.omroring }); }
     this.alkalimetall(dt, alk, y);

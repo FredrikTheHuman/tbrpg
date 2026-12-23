@@ -93,7 +93,7 @@ export const OKSOANIONSALTER: Substance[] = [
   },
   {
     id: 'KMnO4', formula: 'KMnO4', navn: 'kaliumpermanganat', cas: '7722-64-7', fase: 's', klasse: ['salt'],
-    trivial: [], synonymer: ['potassium permanganate', 'Condy’s crystals'], tetthet: 2.7, Hf: -837.2, Cp: 117.6,
+    trivial: [], synonymer: ['potassium permanganate', 'Condy’s crystals', 'kaliummanganat(VII)', 'kaliumtetraoksidomanganat(VII)', 'overmangansurt kali', 'hypermangan'], tetthet: 2.7, Hf: -837.2, Cp: 117.6,
     aq: { stoich: { 'K+': 1, 'MnO4-': 1 }, s: [[0, 2.83], [10, 4.31], [20, 6.34], [30, 9.03], [40, 12.6], [50, 16.9], [60, 22.1]] },
     farge: '#2c1430', former: ['krystaller'], losning: { vanlige: [0.002, 0.02, 0.1] }, flammefarge: { hex: '#b98cff', navn: 'lys fiolett' },
     ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS08', 'GHS09'], H: ['H272', 'H302', 'H314', 'H361', 'H373', 'H410'], signal: 'Fare',
@@ -101,14 +101,14 @@ export const OKSOANIONSALTER: Substance[] = [
   },
   {
     id: 'K2MnO4', formula: 'K2MnO4', navn: 'kaliummanganat', cas: '10294-64-1', fase: 's', klasse: ['salt'],
-    trivial: [], synonymer: ['potassium manganate'], tetthet: 2.78, Hf: -1180.1, aq: { stoich: { 'K+': 2, 'MnO4-2': 1 }, s: [[20, 23]], feller: false },
+    trivial: [], synonymer: ['potassium manganate', 'kaliummanganat(VI)', 'kaliumtetraoksidomanganat(VI)'], tetthet: 2.78, Hf: -1180.1, aq: { stoich: { 'K+': 2, 'MnO4-2': 1 }, s: [[20, 23]], feller: false },
     farge: '#1f4a36', former: ['krystaller'], flammefarge: { hex: '#b98cff', navn: 'lys fiolett' },
     ghs: ['GHS03', 'GHS07'], H: ['H272', 'H315', 'H319', 'H335'], signal: 'Advarsel',
     beskrivelse: 'Mørkegrønne krystaller som gir en grønn løsning i sterk lut. Blir fiolett permanganat og brunt bunnfall når luten fortynnes eller surgjøres.', paaHylla: true,
   },
   {
     id: 'KClO3', formula: 'KClO3', navn: 'kaliumklorat', cas: '3811-04-9', fase: 's', klasse: ['salt'],
-    trivial: [], synonymer: ['potassium chlorate', 'Berthollet’s salt'], tetthet: 2.34, smp: 357, Hf: -397.7, Cp: 100.3,
+    trivial: [], synonymer: ['potassium chlorate', 'Berthollet’s salt', 'klorsurt kali', 'kaliumklorat(V)'], tetthet: 2.34, smp: 357, Hf: -397.7, Cp: 100.3,
     aq: { stoich: { 'K+': 1, 'ClO3-': 1 }, s: [[0, 3.3], [10, 5.2], [20, 7.3], [30, 10.1], [40, 13.9], [60, 23.8], [80, 37.5], [90, 46], [100, 56.3]] },
     farge: '#fdfdfd', former: ['krystaller', 'pulver'], losning: { vanlige: [0.1] }, flammefarge: { hex: '#b98cff', navn: 'lys fiolett' },
     ghs: ['GHS03', 'GHS07', 'GHS09'], H: ['H271', 'H302', 'H332', 'H411'], signal: 'Fare',

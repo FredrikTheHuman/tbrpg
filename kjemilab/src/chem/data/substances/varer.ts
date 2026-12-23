@@ -153,7 +153,17 @@ export const VARER: Substance[] = [
     beskrivelse: 'Mel der skallet på kornet er med. Har omtrent 60 % stivelse og mer fiber enn siktet mel, og blir blåsvart med jod.',
   }),
   ...mat({
-    id: 'havregryn', navn: 'havregryn', trivial: ['havre', 'lettkokte havregryn', 'semulegryn', 'byggryn'], synonymer: ['oats', 'rolled oats'], farge: '#e3d3ae', tetthet: 1.3, romvekt: 0.35,
+    id: 'semulegryn', navn: 'semulegryn', trivial: ['semule', 'couscous'], synonymer: ['semolina'], farge: '#f3e2ae', tetthet: 1.45, former: ['granulat'], romvekt: 0.7,
+    deler: [{ sub: 'stivelse', g: 70 }],
+    beskrivelse: 'Grovmalt durumhvete med omtrent 70 % stivelse og 11 % protein. Sveller i varmt vann og blir blåsvart med jod.',
+  }),
+  ...mat({
+    id: 'havregrot', navn: 'havregrøt', trivial: ['grøt'], synonymer: ['porridge', 'oatmeal'], farge: '#d9c9a4', tetthet: 1.05, former: ['klump'], vann: 116,
+    deler: [{ sub: 'stivelse', g: 9 }, { sub: 'NaCl', g: 0.5 }],
+    beskrivelse: 'Havregryn kokt i vann, omtrent 84 % vann og 9 % stivelse. Stivelsen har svelt og holder på vannet. Blir blåsvart med jod.',
+  }),
+  ...mat({
+    id: 'havregryn', navn: 'havregryn', trivial: ['havre', 'lettkokte havregryn'], synonymer: ['oats', 'rolled oats'], farge: '#e3d3ae', tetthet: 1.3, romvekt: 0.35,
     deler: [{ sub: 'stivelse', g: 58, form: 'biter' }],
     beskrivelse: 'Valsede korn med omtrent 58 % stivelse, 13 % protein og litt fett. Jod farger grynene blåsvarte.',
   }),
@@ -171,6 +181,11 @@ export const VARER: Substance[] = [
     id: 'brod', navn: 'brød', trivial: ['brødskive', 'loff', 'brødsmuler', 'brødbit', 'kneipp'], synonymer: ['bread'], farge: '#c99a5e', tetthet: 0.35, former: ['biter'], romvekt: 0.25, stykk: 35, brenner: { Tign: 350, flamme: 'gul' },
     deler: [{ sub: 'stivelse', g: 45, form: 'biter' }, { sub: 'NaCl', g: 1 }], vann: 5,
     beskrivelse: 'Stekt gjærdeig med omtrent 45 % stivelse og 37 % vann. Jod farger skiva blåsvart. Ei skive veier omtrent 35 g.',
+  }),
+  ...mat({
+    id: 'kake', navn: 'kake', trivial: ['formkake', 'muffins', 'kakebit'], synonymer: ['cake'], farge: '#d9a860', tetthet: 0.45, former: ['biter'], romvekt: 0.35, stykk: 60, vann: 8,
+    deler: [{ sub: 'stivelse', g: 20, form: 'biter' }, { sub: 'sakkarose', g: 28, form: 'biter' }, { sub: 'NaCl', g: 0.5 }],
+    beskrivelse: 'Formkake med omtrent 28 % sukker, 20 % stivelse og 25 % vann. Smulene blir blåsvarte med jod.',
   }),
   ...mat({
     id: 'knekkebrod', navn: 'knekkebrød', trivial: ['kjeks', 'kavring'], synonymer: ['crispbread', 'biscuit'], farge: '#b98a55', tetthet: 0.45, former: ['biter'], romvekt: 0.25, stykk: 12,
@@ -257,10 +272,22 @@ export const VARER: Substance[] = [
   ...mat({
     id: 'kal', navn: 'kål', trivial: ['hvitkål', 'blomkål', 'kålblad'], synonymer: ['cabbage', 'white cabbage'], farge: '#dfe8bd', tetthet: 0.95, former: ['biter'], vann: 85, beskrivelse: 'Grønnsak med omtrent 92 % vann. Lys kål har ikke fargestoffet som gjør rødkål til en indikator.' }),
   ...mat({
+    id: 'gulrot', navn: 'gulrot', trivial: ['gulrøtter', 'gulrotbit', 'gulrotskive'], synonymer: ['carrot'], farge: '#ec7f2a', tetthet: 1.04, former: ['biter'], stykk: 80, vann: 178, deler: [{ sub: 'sakkarose', g: 4 }, { sub: 'glukose', g: 1.5 }, { sub: 'fruktose', g: 1.5 }, { sub: 'betakaroten', g: 0.008 }],
+    beskrivelse: 'Grønnsak med omtrent 88 % vann og 7 % sukker. Fargen er betakaroten, som løser seg i olje og ikke i vann.',
+  }),
+  ...mat({
     id: 'spinat', navn: 'spinat', trivial: ['spinatblad', 'grønne blader', 'gress', 'løvblad'], synonymer: ['spinach'], farge: '#3f7a2c', tetthet: 0.95, former: ['biter'], vann: 95, deler: [{ sub: 'klorofyll', g: 0.1 }, { sub: 'betakaroten', g: 0.01 }],
     beskrivelse: 'Grønne blader med omtrent 91 % vann. Aceton eller sprit trekker ut klorofyll og karoten, som kan skilles med kromatografi.' }),
   // ---------------------------------------------------------------- egg, fett og pålegg
   // Skall 10 %, hvite 60 % og plomme 30 % av vekta. Innmaten er lukket inne til skallet er borte
+  ...mat({
+    id: 'kjottdeig', navn: 'kjøttdeig', trivial: ['karbonadedeig', 'kjøtt', 'biff', 'kjøttbit'], synonymer: ['minced meat', 'meat'], farge: '#b0423c', tetthet: 1.05, former: ['klump', 'biter'], vann: 17,
+    beskrivelse: 'Malt storfekjøtt med omtrent 65 % vann, 18 % protein og 14 % fett. Myoglobin gir den røde fargen.',
+  }),
+  ...mat({
+    id: 'laks', navn: 'laks', trivial: ['laksefilet', 'fisk', 'fiskebit', 'fiskefilet'], synonymer: ['salmon', 'fish'], farge: '#f08a62', tetthet: 1.05, former: ['biter'], vann: 18,
+    beskrivelse: 'Fiskefilet med omtrent 66 % vann, 20 % protein og 13 % fett. Fargen er astaxantin.',
+  }),
   ...mat({
     id: 'egg', navn: 'egg', trivial: ['helt egg', 'rått egg', 'kokt egg', 'hønseegg', 'hardkokt egg'], synonymer: ['whole egg', 'boiled egg'], farge: '#e9cfae', tetthet: 1.06, former: ['biter'], stykk: 60, vann: 28,
     deler: [{ sub: 'CaCO3', g: 10, form: 'plate' }],
@@ -553,7 +580,7 @@ export const VARER: Substance[] = [
   tablett('c_vitamintablett', 'C-vitamintablett', ['c-vitamintablett', 'c-vitamintabletter', 'c-vitamin tyggetablett', 'askorbinsyretablett'], 0.8, [{ sub: 'askorbinsyre', g: 62.5 }, { sub: 'xylitol', g: 27.5 }, { sub: 'cellulose', g: 10, form: 'pulver' }],
     'Tablett med 500 mg askorbinsyre uten natron, så den bruser ikke i vann. Avfarger jodløsning.'),
   tablett('koffeintablett', 'koffeintablett', ['koffeintablett', 'koffeintabletter'], 0.25, [{ sub: 'koffein', g: 40 }, { sub: 'stivelse', g: 60 }], 'Tablett med 100 mg koffein, som i en stor kopp kaffe.', { ghs: ['GHS07'], H: ['H302'], signal: 'Advarsel' }),
-  tablett('vitamintablett', 'vitamintablett', ['d-vitamin', 'vitamin d', 'folsyre', 'folsyretablett', 'b12', 'vitamin b12', 'multivitamin', 'nycoplus', 'd-vitamintablett', 'multivitamintablett'], 0.25, [{ sub: 'cellulose', g: 60, form: 'pulver' }, { sub: 'laktose', g: 40 }],
+  tablett('vitamintablett', 'vitamintablett', ['folsyre', 'folsyretablett', 'b12', 'vitamin b12', 'multivitamin', 'nycoplus', 'd-vitamintablett', 'multivitamintablett'], 0.25, [{ sub: 'cellulose', g: 60, form: 'pulver' }, { sub: 'laktose', g: 40 }],
     'Liten tablett der nesten alt er fyllstoff. Vitamin D, B12 og folsyre måles i mikrogram, så de gir ingen synlig kjemi.'),
   // 140 mg aluminium og 118 mg magnesium per tablett (preparatomtalen). Sorbitolet er regnet som xylitol
   tablett('novaluzid', 'Novaluzid', ['aluminiumhydroksidtablett'], 1.5, [{ sub: 'Al(OH)3', g: 27 }, { sub: 'Mg(OH)2', g: 18.9 }, { sub: 'xylitol', g: 54.1 }],
@@ -601,7 +628,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Seig, gulbrun mineralolje av hydrokarboner med 20–40 karbonatomer. Flyter på vann og blander seg ikke med det. Flammepunkt rundt 220 °C.', paaHylla: true,
   },
   {
-    id: 'mineralolje', formula: 'C22H46', navn: 'mineralolje (medisinsk)', trivial: ['babyolje', 'massasjeolje', 'hvitolje', 'paraffinum liquidum'], synonymer: ['mineral oil', 'baby oil', 'liquid paraffin'], cas: '8042-47-5', fase: 'l', tetthet: 0.85, smp: -10, kp: 370, Hf: -650, Cp: 690, dHvap: 80, dHfus: 50,
+    id: 'mineralolje', formula: 'C22H46', navn: 'mineralolje (medisinsk)', trivial: ['parafinolje', 'flytende parafin', 'parafin flytende', 'babyolje', 'massasjeolje', 'hvitolje', 'paraffinum liquidum'], synonymer: ['mineral oil', 'baby oil', 'liquid paraffin'], cas: '8042-47-5', fase: 'l', tetthet: 0.85, smp: -10, kp: 370, Hf: -650, Cp: 690, dHvap: 80, dHfus: 50,
     klasse: ['organisk', 'husholdning'], former: [], farge: '#ffffff', org: 'fri', brenner: { Tign: 300, flamme: 'gul og sotende', flammepunkt: 180 }, ghs: ['GHS08'], H: ['H304'], signal: 'Fare',
     beskrivelse: 'Fargeløs, luktfri og seig olje av rensede alkaner. Reagerer ikke med syrer og baser, og brukes i babyolje og til å dekke natrium.', paaHylla: true,
   },
@@ -656,8 +683,10 @@ export const VARER: Substance[] = [
     { klasse: ['biomolekyl', 'husholdning'], synonymer: ['wood', 'sawdust'], brenner: { Tign: 280, flamme: 'gul' }, romvekt: 0.25 }),
   stoff('kork', 'kork', ['vinkork', 'korkpropp', 'korkbit'], '#c4935a', 0.2, 'C6H9O4', -780, 'Lett bark fra korkeik, full av små luftrom. Flyter høyt på vann og tåler de fleste væsker. Brenner sakte.',
     { klasse: ['biomolekyl', 'husholdning'], synonymer: ['cork'], stykk: 4, brenner: { Tign: 350, flamme: 'gul' }, romvekt: 0.12 }),
-  stoff('ull', 'ull', ['saueull', 'ullgarn', 'ulltråd', 'ullgenser', 'hår', 'silke', 'fjær', 'negler'], '#efe8d8', 1.3, 'C4H7N1O2', -400, 'Fibre av proteinet keratin. Løser seg ikke i vann og syre. Svis når det holdes i en flamme, men slokker av seg selv og lukter brent hår.',
-    { klasse: ['biomolekyl', 'husholdning'], synonymer: ['wool', 'hair', 'silk'], former: ['fiber'] }),
+  stoff('ull', 'ull', ['saueull', 'ullgarn', 'ulltråd', 'ullgenser', 'hår', 'fjær', 'negler'], '#efe8d8', 1.3, 'C4H7N1O2', -400, 'Fibre av proteinet keratin. Løser seg ikke i vann og syre. Svis når det holdes i en flamme, men slokker av seg selv og lukter brent hår.',
+    { klasse: ['biomolekyl', 'husholdning'], synonymer: ['wool', 'hair'], former: ['fiber'] }),
+  stoff('silke', 'silke', ['silketråd', 'silkestoff', 'silkeskjerf'], '#f4ecdc', 1.34, 'C5H8N2O2', -420, 'Fibre av proteinet fibroin, bygd av glysin, alanin og serin. Løser seg ikke i vann. Svis når det holdes i en flamme, og lukter brent hår.',
+    { klasse: ['biomolekyl', 'husholdning'], synonymer: ['silk'], cas: '9007-76-5', former: ['fiber'] }),
   stoff('laer', 'lær', ['skinn', 'lærbit', 'skolær'], '#7b4a28', 0.9, 'C4H6N1O1.5', -300, 'Garvet dyrehud av proteinet kollagen. Løser seg ikke i vann.', { klasse: ['biomolekyl', 'husholdning'], synonymer: ['leather'] }),
   stoff('gummi', 'gummi', ['gummibit', 'viskelær', 'sykkelslange', 'gummihanske', 'latekshanske', 'dekk'], '#8c6a48', 0.95, 'C5H8', -20, 'Kryssbundet naturgummi av polyisopren. Løser seg ikke, men sveller i bensin og aceton. Brenner med sotende flamme og sterk lukt.',
     { klasse: ['polymer', 'husholdning'], synonymer: ['rubber', 'latex'], brenner: { Tign: 350, flamme: 'gul og sterkt sotende' } }),
@@ -665,6 +694,8 @@ export const VARER: Substance[] = [
   fast({ id: 'ballong', navn: 'ballong (lateks)', trivial: ['gummiballong'], synonymer: ['balloon'], farge: '#c9a06a', tetthet: 0.95, former: ['biter'], stykk: 3, deler: [{ sub: 'gummi', g: 100, form: 'biter' }], beskrivelse: 'Tom ballong av naturgummi, omtrent 3 g. Appelsinskall og bensin svekker gummien.' }),
   stoff('PET', 'polyetylentereftalat', ['PET', 'plastflaske', 'brusflaske', 'colaflaske', 'polyester', 'PET-flaske', 'tomflaske', 'fleece', 'vannflaske'], '#eef4f6', 1.38, 'C10H8O4', -720, 'Klar, sterk plast i brusflasker og fleece. Synker i vann. Mykner ved 75 °C og smelter ved 255 °C.',
     { klasse: ['polymer', 'husholdning'], synonymer: ['polyethylene terephthalate'], cas: '25038-59-9', former: ['biter', 'fiber'], smp: 255, dHfus: 24, stykk: 25, brenner: { Tign: 480, flamme: 'gul og sotende' } }),
+  stoff('PMMA', 'polymetylmetakrylat', ['pleksiglass', 'PMMA', 'akrylglass', 'plexiglas'], '#f2f7f8', 1.18, 'C5H8O2', -443, 'Klar, hard plast som slipper gjennom mer lys enn glass. Mykner ved 105 °C og i aceton. Brenner med blå og gul flamme uten mye sot.',
+    { klasse: ['polymer', 'husholdning'], synonymer: ['poly(methyl methacrylate)', 'acrylic glass', 'plexiglass'], cas: '9011-14-7', former: ['biter', 'plate'], brenner: { Tign: 460, flamme: 'blå og gul' } }),
   stoff('PVC', 'polyvinylklorid', ['PVC', 'PVC-rør', 'avløpsrør', 'vinyl', 'regnjakke'], '#c9ccd0', 1.4, 'C2H3Cl', -95, 'Hard eller myk plast med 57 % klor, brukt i rør og gulvbelegg. Synker i vann. Slokker av seg selv, og gir hydrogenklorid når den brenner.',
     { klasse: ['polymer', 'husholdning'], synonymer: ['polyvinyl chloride'], cas: '9002-86-2' }),
   stoff('PTFE', 'polytetrafluoreten', ['teflon', 'PTFE', 'teflonteip', 'gjengeteip'], '#fbfbfb', 2.2, 'C2F4', -820, 'Hvit, glatt plast som ingen vanlige kjemikalier biter på. Brukes i stekepanner og gjengeteip.', { klasse: ['polymer', 'husholdning'], synonymer: ['polytetrafluoroethylene'], cas: '9002-84-0', smp: 327, dHfus: 5 }),
@@ -703,7 +734,7 @@ export const VARER: Substance[] = [
   stoff('murstein', 'murstein', ['tegl', 'teglstein', 'takstein'], '#a5482f', 1.9, 'Al2Si2O7', -3900, 'Brent leire. Rødfargen kommer av jern(III)oksid. Suger vann, men reagerer ikke med syrer og baser.', { synonymer: ['brick'] }),
   stoff('stein', 'stein (granitt)', ['grus', 'småstein', 'granitt', 'gråstein', 'pukk', 'singel'], '#8f8d89', 2.65, 'KAlSi3O8', -3980, 'Grå bergart av feltspat, kvarts og glimmer. Bruser ikke med syre, i motsetning til kalkstein og marmor.', { synonymer: ['gravel', 'granite'], romvekt: 1.5 }),
   fast({
-    id: 'tavlekritt', navn: 'tavlekritt', trivial: ['krittstykke', 'krittbit'], synonymer: ['blackboard chalk'], farge: '#fbfbf8', tetthet: 2.3, former: ['biter', 'pulver'], stykk: 8,
+    id: 'tavlekritt', navn: 'tavlekritt', trivial: ['krittstykke', 'krittbit', 'kritt til tavla'], synonymer: ['blackboard chalk'], farge: '#fbfbf8', tetthet: 2.3, former: ['biter', 'pulver'], stykk: 8,
     deler: [{ sub: 'CaCO3', g: 60 }, { sub: 'CaSO4_2H2O', g: 40 }], beskrivelse: 'Hvit stang på omtrent 8 g. Er laget av kalk, gips eller begge deler. Kalken bruser med syre, gipsen gjør det ikke.' }),
   // ---------------------------------------------------------------- hage og fukt
   vaeske({

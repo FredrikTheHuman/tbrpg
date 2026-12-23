@@ -533,6 +533,7 @@ function tolkEn(q: string): Tolkning {
       const n = navn.toLowerCase(), heter = (s: Substance) => [s.navn, ...s.trivial].find((x) => x.endsWith(n) && x !== n && x.length <= s.navn.length), l = sok(navn, 12).map((x) => ({ ...x, via: heter(x.stoff) ?? x.stoff.navn, har: !!heter(x.stoff) })).sort((a, b) => +b.har - +a.har).slice(0, 3).map(({ har: _, ...x }) => x);
       return tomt(`«${stor(navn)}» er et ord for mange stoffer. Skriv hvilket, for eksempel ${eller(l.map((x) => `«${x.via}»`))}.`, { maal, rest: navn, forslag: l });
     }
+    if (f.svar.beskjed) return tomt(f.svar.beskjed, { maal, rest: navn, forslag: f.svar.isteden ?? [] });
     const ord = q.toLowerCase().includes(navn.toLowerCase()) ? navn : raa, l = f.svar.forslag;
     return tomt(f.svar.flertydig && l.length > 1 ? `«${stor(ord)}» kan være flere ting. Mente du ${eller(l.map((x) => x.via ?? x.stoff.navn))}?` : `Fant ikke «${ord}». ${l.length ? `Mente du ${eller(l.map((x) => x.via ?? x.stoff.navn))}?` : 'Sjekk skrivemåten, eller prøv formelen.'}`, { maal, rest: navn, forslag: l });
   }

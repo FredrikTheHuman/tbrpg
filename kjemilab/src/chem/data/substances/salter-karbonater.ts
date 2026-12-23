@@ -163,7 +163,7 @@ export const KARBONATER: Substance[] = [
   },
   {
     id: 'Cu2(OH)2CO3', formula: 'Cu2(OH)2CO3', navn: 'dikobberkarbonatdihydroksid', cas: '12069-69-1', fase: 's', klasse: ['salt'],
-    trivial: ['malakitt', 'basisk kobberkarbonat', 'kobberkarbonat', 'kobber(II)karbonat', 'irr'], synonymer: ['basic copper carbonate', 'malachite', 'copper(II) carbonate hydroxide', 'copper carbonate', 'verdigris'],
+    trivial: ['malakitt', 'basisk kobberkarbonat', 'kobberkarbonat', 'kobber(II)karbonat', 'irr', 'irrgrønt', 'grønt kobberkarbonat'], synonymer: ['basic copper carbonate', 'malachite', 'copper(II) carbonate hydroxide', 'copper carbonate', 'verdigris'],
     tetthet: 4, Hf: -1053.9, aq: { stoich: { 'Cu+2': 2, 'CO3-2': 1, 'H+': -2 }, h2o: 2, logK: -5.31 }, farge: '#4f9d78', kolloidfarge: '#8fd0cf', former: ['pulver', 'bunnfall'],
     flammefarge: { hex: '#35c57e', navn: 'grønn' }, ghs: ['GHS07', 'GHS09'], H: ['H302', 'H332', 'H319', 'H410'], signal: 'Advarsel',
     beskrivelse: 'Grønt pulver som bruser i syre og blir svart kobber(II)oksid når det varmes. Finnes som mineralet malakitt og i irr. Fra løsning felles det først lyseblått, og blir grønnere når det står.', paaHylla: true,

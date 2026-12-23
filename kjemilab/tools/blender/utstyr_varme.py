@@ -54,12 +54,11 @@ def mutter_(sw, h, b=0.6):
     return prisme(sirkel(sw / math.sqrt(3), 6), h, b, 1, ao_bunn=1)
 
 
-def nettkabel(m, x, y, z, retn=-1, mat='ledning'):
-    """Strekkavlaster og kabel som går bakover og ned på benken."""
+def nettkabel(m, x, y, z, retn=-1):
+    """Strekkavlaster for nettledningen. Selve ledningen legges i scenen (render/scene/faste.ts), fra ankeret «nett» til bakkanten av benken."""
     d = (0, 0, retn)
-    m.legg(dreie([(0, 0), (6.2, 0), (6.2, 3, 0.6), (4.6, 3.6), (4.2, 15, 0.8), (3.2, 15)], 18).rett(d).flytt(x, y, z), 'gummi')
-    P = spline([(x, y, z + retn * 12), (x, y - 1, z + retn * 24), (x + 4, max(y - 22, 8), z + retn * 48), (x + 14, 3.4, z + retn * 82), (x + 40, 3.3, z + retn * 118)], 7)
-    m.legg(ror(P, 3.2, 10), mat)
+    m.legg(dreie([(0, 0), (6.2, 0), (6.2, 3, 0.6), (4.6, 3.6), (4.2, 15, 0.8), (3.2, 15.2), (0, 15.2)], 18).rett(d).flytt(x, y, z), 'gummi')
+    m.anker('nett', x, y, z + retn * 14, d)
 
 
 def varmeplate():

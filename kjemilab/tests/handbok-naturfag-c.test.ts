@@ -41,7 +41,7 @@ const mellom = (v: number, min: number, max: number) => { expect(v).toBeGreaterT
 const naer = (verdi: number, fasit: number, pst: number) => { expect(Math.abs(verdi / fasit - 1) * 100, `${verdi} skulle vært ${fasit} ± ${pst} %`).toBeLessThanOrEqual(pst); };
 
 test('alle er med i håndboka, og alle henvisningene finnes', () => {
-  expect(NATURFAG_C.map((f) => f.id).sort()).toEqual(['ammoniakk-framstilling', 'amylase-stivelse', 'energi-i-nott', 'fotosyntese-vannplante', 'gjaring-karbondioksid', 'ledningsevne-stoffer', 'termisk-spalting']);
+  expect(NATURFAG_C.map((f) => f.id).sort()).toEqual(['ammoniakk-framstilling', 'amylase-stivelse', 'energi-i-nott', 'fotosyntese-vannplante', 'gjaring-karbondioksid', 'ledningsevne-stoffer', 'termisk-spalting', 'tetthet-metaller']);
   for (const f of NATURFAG_C) {
     expect(REKKEFOLGE.naturfag).toContain(f.id);
     for (const id of f.relatert ?? []) expect(finnForsok(id), `${f.id} viser til ${id}`).toBeDefined();
@@ -126,6 +126,11 @@ describe('naturfag del 3: elevens utregning stemmer med fasiten', () => {
     mellom(tap('Rør 2, tomt', 'Rør 2 med kobberkarbonat', 'Rør 2 etter oppvarming'), 25.5, 29.5);
     expect(les(id, 'Tid til kalkvannet er hvitt')).toBeLessThan(45);
     mellom(les(id, 'Tid til boblingen stopper') / 60, 1.5, 4.5);
+  }, TID);
+
+  test('tetthet: massen delt på stigningen gir tallene i fasiten', () => {
+    const id = 'tetthet-metaller', rho = (navn: string) => les(id, `Masse, ${navn}`) / (les(id, `Vann og ${navn}`) - les(id, 'Vann før'));
+    for (const [navn, fasit] of [['aluminium', 2.7], ['jern', 7.87], ['kobber', 8.96], ['ukjent metall', 7.13]] as const) naer(rho(navn), fasit, 0.5);
   }, TID);
 
   test('ammoniakk: vannet som suges inn, svarer til gassen som var i kolben', () => {

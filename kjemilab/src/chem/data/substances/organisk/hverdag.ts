@@ -21,7 +21,7 @@ export const HVERDAG: Substance[] = [
     beskrivelse: 'Mørkebrun drikk med brente sukkerstoffer, garvestoffer og koffein. pH ca. 5. Blir litt mørkere i base.',
   }),
   vaeske({
-    id: 'rodbetsaft', navn: 'rødbetsaft', trivial: ['rødbete', 'rødbetejuice', 'rødbeteindikator', 'rødbetvann'], synonymer: ['beetroot juice', 'beet juice'], farge: '#8a0f3c', tetthet: 1.03, klasse: ['indikator', 'husholdning'],
+    id: 'rodbetsaft', navn: 'rødbetsaft', trivial: ['rødbete', 'rødbet', 'rødbeter', 'rødbetejuice', 'rødbeteindikator', 'rødbetvann'], synonymer: ['beetroot juice', 'beet juice'], farge: '#8a0f3c', tetthet: 1.03, klasse: ['indikator', 'husholdning'],
     deler: [{ sub: 'betanin_pulver', g: 0.4 }, { sub: 'sakkarose', g: 70 }, { sub: 'sitronsyre', g: 1.2 }, { sub: 'KOH', g: 0.86 }],
     beskrivelse: 'Mørkerød saft. Fargestoffet betanin er rødt fra pH 3 til 7, blir rødfiolett i svak base og spaltes til et gult stoff i sterk base.',
   }),

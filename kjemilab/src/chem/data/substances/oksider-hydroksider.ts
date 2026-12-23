@@ -4,7 +4,7 @@ import type { Substance } from '../../types.ts';
 export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'H2O', formula: 'H2O', navn: 'vann', cas: '7732-18-5', fase: 'l', klasse: ['løsemiddel', 'oksid'],
-    trivial: ['destillert vann', 'ionebyttet vann', 'demineralisert vann', 'batterivann', 'kokt vann', 'is', 'isbiter', 'vanndamp'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid'],
+    trivial: ['destillert vann', 'ionebyttet vann', 'demineralisert vann', 'batterivann', 'kokt vann', 'is', 'isbiter', 'vanndamp', 'avionisert vann', 'deionisert vann'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid', 'hydrogenoksid', 'dihydrogenmonoksid', 'deionized water', 'AQ'],
     tetthet: 0.998, smp: 0, kp: 100, Hf: -285.83, Cp: 75.3, dHfus: 6.01, dHvap: 40.65, etanol: 'fri', farge: '#ffffff', former: [], ghs: [],
     beskrivelse: 'Løsemiddelet i de fleste skoleforsøk. Destillert eller ionebyttet vann brukes når løste salter fra springvann ville forstyrret.', paaHylla: true,
   },
@@ -62,7 +62,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'Al2O3', formula: 'Al2O3', navn: 'aluminiumoksid', cas: '1344-28-1', fase: 's', klasse: ['oksid'],
-    trivial: ['alumina', 'smergel', 'korund', 'leirjord'], synonymer: ['aluminium oxide', 'alumina', 'corundum'],
+    trivial: ['alumina', 'smergel', 'korund', 'leirjord', 'aluminiumtrioksid'], synonymer: ['aluminium oxide', 'alumina', 'corundum', 'rubin', 'safir', 'sapphire', 'ruby'],
     tetthet: 3.99, smp: 2054, kp: 2977, Hf: -1675.7, Cp: 79, dHfus: 111.1, aq: { stoich: { 'Al+3': 2, 'H+': -6 }, h2o: 3, logK: 17.36, feller: false, k: 1e-6 },
     farge: '#fafafa', former: ['pulver', 'granulat'], ghs: [],
     beskrivelse: 'Hvitt, svært hardt oksid som etter gløding løses verken i vann eller i fortynnet syre. Brukes i slipepapir, keramikk og som katalysator for vannavspalting.', paaHylla: true,
@@ -82,7 +82,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'P4O10', formula: 'P4O10', navn: 'fosfor(V)oksid', cas: '16752-60-6', fase: 's', klasse: ['oksid', 'syre'],
-    trivial: ['fosforpentoksid', 'tetrafosfordekaoksid'], synonymer: ['phosphorus pentoxide', 'phosphorus(V) oxide', 'P2O5', '1314-56-3'],
+    trivial: ['fosforpentoksid', 'tetrafosfordekaoksid', 'difosforpentaoksid', 'fosforpentaoksid'], synonymer: ['phosphorus pentoxide', 'phosphorus(V) oxide', 'P2O5', '1314-56-3'],
     tetthet: 2.39, smp: 562, Hf: -2984, Cp: 211.7, aq: { stoich: { 'PO4-3': 4, 'H+': 12 }, h2o: -6, logK: -8, feller: false, k: 1 }, farge: '#fdfdfd', former: ['pulver'],
     ghs: ['GHS05'], H: ['H314'], signal: 'Fare',
     beskrivelse: 'Snøhvitt pulver som trekker til seg vann svært kraftig og brukes som tørkemiddel. Freser i vann og danner fosforsyre.', paaHylla: true,
@@ -230,7 +230,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'CrO3', formula: 'CrO3', navn: 'krom(VI)oksid', cas: '1333-82-0', fase: 's', klasse: ['oksid', 'syre'],
-    trivial: ['kromtrioksid', 'kromsyreanhydrid'], synonymer: ['chromium trioxide', 'chromium(VI) oxide', 'chromic acid'], tetthet: 2.7, smp: 197, Hf: -589.5, dHfus: 14.2,
+    trivial: ['kromtrioksid', 'kromsyreanhydrid', 'kromsyre'], synonymer: ['chromium trioxide', 'chromium(VI) oxide', 'chromic acid'], tetthet: 2.7, smp: 197, Hf: -589.5, dHfus: 14.2,
     aq: { stoich: { 'CrO4-2': 1, 'H+': 2 }, h2o: -1, s: [[0, 164], [20, 167], [50, 182], [100, 206]], feller: false }, farge: '#7c1424', former: ['krystaller'],
     ghs: ['GHS03', 'GHS05', 'GHS06', 'GHS08', 'GHS09'], H: ['H271', 'H301', 'H311', 'H330', 'H314', 'H317', 'H334', 'H340', 'H350', 'H361', 'H372', 'H410'], signal: 'Fare',
     beskrivelse: 'Mørkerøde krystaller som gir kromsyre i vann. Svært sterkt oksidasjonsmiddel som antenner etanol. Giftig og kreftframkallende; krom(VI) skal ikke brukes av elever.', paaHylla: true,
@@ -290,7 +290,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'Ca(OH)2', formula: 'Ca(OH)2', navn: 'kalsiumhydroksid', cas: '1305-62-0', fase: 's', klasse: ['base'],
-    trivial: ['lesket kalk', 'hydratkalk', 'kalkmelk'], synonymer: ['calcium hydroxide', 'slaked lime', 'hydrated lime'], tetthet: 2.2, Hf: -985.2, Cp: 87.5,
+    trivial: ['lesket kalk', 'hydratkalk', 'kalkhydrat'], synonymer: ['calcium hydroxide', 'slaked lime', 'hydrated lime'], tetthet: 2.2, Hf: -985.2, Cp: 87.5,
     aq: { stoich: { 'Ca+2': 1, 'H+': -2 }, h2o: 2, logK: 22.8 }, farge: '#fafaf7', former: ['pulver'],
     losning: { konsentrert: 0.02, vanlige: [0.02], merknad: 'Kalkvann er mettet ved omtrent 0,02 mol/L.' }, flammefarge: { hex: '#e8552a', navn: 'teglrød' },
     ghs: ['GHS05', 'GHS07'], H: ['H315', 'H318', 'H335'], signal: 'Fare',
@@ -338,7 +338,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     // Gammel rust bruker timer i eddik og sitronsyre og rundt en time i 2 mol/L saltsyre. k er et anslag ut fra det.
     id: 'FeOOH', formula: 'FeOOH', navn: 'jern(III)oksidhydroksid', cas: '20344-49-4', fase: 's', klasse: ['oksid'],
-    trivial: ['rust', 'goethitt', 'gul oker', 'okergul'], synonymer: ['rust', 'goethite', 'iron(III) oxide-hydroxide', 'yellow ochre'], tetthet: 4, Hf: -559,
+    trivial: ['rust', 'goethitt', 'gul oker', 'okergul', 'oker', 'okker', 'gul okker'], synonymer: ['rust', 'goethite', 'iron(III) oxide-hydroxide', 'yellow ochre'], tetthet: 4, Hf: -559,
     aq: { stoich: { 'Fe+3': 1, 'H+': -3 }, h2o: 2, logK: 0.49, feller: false, k: 0.00003 }, farge: '#a5641f', former: ['pulver'], ghs: [],
     beskrivelse: 'Gulbrunt mineral som rust går over til når den tørker og eldes. Brukes som pigmentet «gul oker».', paaHylla: true,
   },

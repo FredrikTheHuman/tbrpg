@@ -73,7 +73,8 @@ const BUTAN: Forsok = {
       forvent: [{ hva: 'Vannet har romtemperatur', c: temp('kar', 19.5, 20.5) }],
     },
     {
-      tekst: 'Fyll målesylinderen helt med vann, hold en glassplate over åpningen, og snu den ned i karet. Det skal ikke komme inn luft.',
+      tekst: 'Senk målesylinderen ned i karet til den er helt full, snu den opp ned mens åpningen er under vannflata, og sett den på plass. Det skal ikke komme inn luft.',
+      tips: 'På skolen kan du i stedet fylle sylinderen til randen, holde en glassplate over åpningen og snu den ned i karet.',
       handlinger: [...SNU_SYLINDER],
       observer: 'Vannet blir stående i sylinderen, høyt over vannet i karet. Det er lufttrykket på vannflaten som holder det oppe.',
       ferdig: { t: 'plassert', obj: 'sylinder', i: 'kar', slot: 'oppsamling' },
@@ -98,8 +99,8 @@ const BUTAN: Forsok = {
       ],
     },
     {
-      tekst: 'Vent i fem minutter. Hev eller senk sylinderen til vannet står like høyt inne og ute, og les av volumet. Vei lighteren igjen.',
-      tips: 'Når vannet står likt, er trykket i sylinderen det samme som lufttrykket. 1 cm forskjell svarer til 1 hPa, og det er bare 0,1 %.',
+      tekst: 'Vent i fem minutter, les av volumet, og vei lighteren igjen.',
+      tips: 'På skolen hever eller senker du sylinderen til vannet står like høyt inne og ute. Da er trykket i sylinderen det samme som lufttrykket. Her står sylinderen i ro, og forskjellen er så liten at vi ser bort fra den: 1 cm svarer til 1 hPa, altså 0,1 %.',
       handlinger: [...VENT_OG_LES('Volum 1'), ...veiLighter('Lighter etter måling 1')],
       observer: 'Volumet forandrer seg nesten ikke. Butan løser seg svært dårlig i vann. Lighteren er blitt omtrent 0,54 g lettere.',
       ferdig: { t: 'plassert', obj: 'lighter', i: 'vekt' },
@@ -109,7 +110,7 @@ const BUTAN: Forsok = {
       ],
     },
     {
-      tekst: 'Ta sylinderen med til avtrekket, slipp ut gassen, og fyll den med vann på nytt. Gjør en måling til.',
+      tekst: 'Tøm sylinderen, fyll den med vann på nytt, og gjør en måling til. På skolen slipper du gassen ut i avtrekket først.',
       tips: 'Massen etter måling 1 er også massen før måling 2.',
       handlinger: [
         { a: 'løsne', id: 'sylinder', til: [0.32, 0] }, { a: 'tøm', id: 'sylinder' }, ...SNU_SYLINDER,
@@ -163,7 +164,8 @@ const bunnfall = (obj: string, g: number, pst: number) => mol(obj, 's:BaSO4', (g
 /** Mål opp bariumklorid i målesylinderen og hell det i mens du rører. */
 const bariumklorid = (ml: number, rorS: number): Forsok['oppsett'] => [
   { a: 'hell', fra: 'bariumflaske', til: 'bariumsylinder', mL: ml },
-  { a: 'hell', fra: 'bariumsylinder', til: 'glass', varighet: 1.5 * ml },
+  ...[1, 2, 3].flatMap((): Forsok['oppsett'] => [{ a: 'hell', fra: 'bariumsylinder', til: 'glass', mL: ml / 4, varighet: 1.5 }, { a: 'rør', id: 'glass', s: 2 }]),
+  { a: 'hell', fra: 'bariumsylinder', til: 'glass', varighet: 2 },
   { a: 'rør', id: 'glass', s: rorS },
 ];
 /** Vei urglasset med papiret på analysevekta med lukket dør. */
@@ -394,7 +396,7 @@ const GRAVIMETRI: Forsok = {
     },
     {
       tekst: 'Hell den klare væsken i trakta først og bunnfallet til slutt.',
-      tips: 'Hold glasstaven inntil tuten, og la strålen renne langs den. Fyll aldri høyere enn én centimeter under papirkanten. Da kan ikke bunnfallet krype over.',
+      tips: 'På skolen holder du glasstaven inntil tuten og lar strålen renne langs den. Fyll aldri høyere enn én centimeter under papirkanten. Da kan ikke bunnfallet krype over.',
       handlinger: [
         { a: 'kamera', mot: ['glass', 'trakt', 'filtrat'], vinkel: [4, 14] },
         { a: 'filtrer', fra: 'glass', trakt: 'trakt' },
@@ -781,6 +783,7 @@ const SALMIAKK: Forsok = {
       handlinger: [
         { a: 'kamera', mot: 'kolbe1', avstand: 0.5, vinkel: [8, 14] },
         { a: 'kran', id: 'byrette', apning: 0.62 },
+        { a: 'rist', id: 'kolbe1', s: 10 },
         { a: 'vent', til: { t: 'mol', obj: 'kolbe1', ref: 'aq:Cl-', op: '>', v: 2.15e-3 }, fart: 1, maks: 200 },
         { a: 'kran', id: 'byrette', apning: 0 },
         { a: 'rist', id: 'kolbe1', s: 4 },
@@ -1138,6 +1141,7 @@ const taTida = (nr: number, merke: string, fraBad = true): Forsok['oppsett'] => 
   ...((fraBad ? [{ a: 'løsne', id: `k${nr}`, til: KRYSS }] : [{ a: 'flytt', id: `k${nr}`, til: KRYSS }]) as Forsok['oppsett']),
   { a: 'kamera', mot: [`k${nr}`, 'klokke'], avstand: 0.55, vinkel: [0, 34] },
   { a: 'hell', fra: `syre${nr}`, til: `k${nr}`, varighet: 2 },
+  { a: 'rist', id: `k${nr}`, s: 1 },
   { a: 'sett', id: 'klokke', felt: 'gar', verdi: true },
   { a: 'kamera', mot: [`k${nr}`, 'klokke'], avstand: 0.44, vinkel: [0, 74] },
   { a: 'vent', s: 7, fart: 1 },
@@ -1288,6 +1292,7 @@ const TEMPERATUR: Forsok = {
       handlinger: [
         ...tomKolbe(1),
         { a: 'kamera', mot: ['k2', 'rorstativ', 'klokke'], vinkel: [2, 26] },
+        { a: 'skyll', id: 'sensor', over: 'avfall', s: 2 },
         { a: 'plasser', id: 'sensor', i: 'k2' },
         ...taTida(2, '20 °C', false),
       ],
@@ -1311,6 +1316,7 @@ const TEMPERATUR: Forsok = {
         { a: 'plasser', id: 'syre3', i: 'varmt', slot: 'bad' },
         { a: 'plasser', id: 'k4', i: 'varmt', slot: 'bad' },
         { a: 'plasser', id: 'syre4', i: 'varmt', slot: 'bad' },
+        { a: 'skyll', id: 'sensor', over: 'avfall', s: 2 },
         { a: 'plasser', id: 'sensor', i: 'k3' },
         { a: 'vent', til: { t: 'temp', obj: 'k3', op: '>', C: 29.5 }, maks: 900 },
       ],
@@ -1343,6 +1349,7 @@ const TEMPERATUR: Forsok = {
         ...tomKolbe(3),
         { a: 'kamera', mot: ['varmt', 'sensor'], avstand: 0.75, vinkel: [4, 28] },
         { a: 'tilsett', til: 'varmt', hva: { sub: 'H2O', mL: 700, T: 80 } },
+        { a: 'skyll', id: 'sensor', over: 'avfall', s: 2 },
         { a: 'plasser', id: 'sensor', i: 'k4' },
         { a: 'vent', til: { t: 'temp', obj: 'k4', op: '>', C: 39 }, maks: 900 },
         { a: 'kamera', mot: ['varmt', 'klokke'], vinkel: [2, 26] },
@@ -1485,7 +1492,8 @@ const KOBBEROKSID: Forsok = {
       forvent: [{ hva: 'Det er 25,1 mmol kobberoksid og 16,7 mmol karbon i røret', c: og(mol('ror', 's:CuO', 0.0247, 0.0252), mol('ror', 's:C', 0.0164, 0.0168)) }],
     },
     {
-      tekst: 'Fest røret nesten vannrett i klemma, og bank lett så pulveret legger seg langs siden. Ha 50 mL kalkvann i et begerglass. Sett proppen i røret, og før slangen ned i kalkvannet.',
+      tekst: 'Fest røret nesten vannrett i klemma. Ha 50 mL kalkvann i et begerglass. Sett proppen i røret, og før slangen ned i kalkvannet.',
+      tips: 'På skolen banker du lett på røret først, så pulveret legger seg i en stripe langs siden. Da når varmen inn til alt.',
       handlinger: [
         { a: 'kamera', mot: ['stativ', 'kalk', 'propp'], avstand: 0.7, vinkel: [0, 16] },
         { a: 'plasser', id: 'ror', i: 'klemme' },
@@ -1498,7 +1506,7 @@ const KOBBEROKSID: Forsok = {
     },
     {
       tekst: 'Tenn brenneren, og sett den varmeste delen av flammen rett under blandingen. Følg med på kalkvannet.',
-      tips: 'Før gjerne flammen fram og tilbake langs røret et halvt minutt først, så glasset blir jevnt varmt. De første boblene er bare luft som utvider seg. Se etter det øyeblikket kalkvannet blir hvitt.',
+      tips: 'På skolen fører du flammen fram og tilbake langs røret et halvt minutt først, så glasset blir jevnt varmt. Her står brenneren i ro under blandingen. De første boblene er bare luft som utvider seg. Se etter det øyeblikket kalkvannet blir hvitt.',
       handlinger: [
         { a: 'plasser', id: 'brenner', i: 'klemme' }, { a: 'tenn', id: 'brenner' },
         { a: 'kamera', mot: ['ror', 'brenner', 'kalk'], avstand: 0.55, vinkel: [4, 10] },

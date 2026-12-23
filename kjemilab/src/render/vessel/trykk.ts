@@ -2,7 +2,13 @@
 import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, SRGBColorSpace, UnsignedByteType, Vector4, type Texture } from 'three';
 import { heightAt, profileRadius, type GlassProfile } from '../../lab/profiles.ts';
 
-export interface Trykk { tekstur: Texture; /** fi0, fi1, y0, y1 */ omrade: Vector4; /** piksler per cm i fi-retning ved største radius */ pix: number; }
+export interface Trykk { tekstur: Texture; /** fi0, fi1, y0, y1 */ omrade: Vector4; /** piksler per cm i fi-retning ved største radius */ pix: number; /** Lineær farge, og hvor mørk kanten og skyggen rundt er. */ farge: Vector4; }
+
+/** Tett, matt hvit emalje på kolber og beger. Den er omtrent like lys som veggen bak, så det er kanten og skyggen som viser den der. */
+const HVIT = new Vector4(0.94, 0.94, 0.92, 0.78);
+/** Ravbrun graduering på det man måler nøyaktig med. De tynne, tette strekene synes både mot lys vegg, klart vann, melk og mørke løsninger. */
+const BRUN = new Vector4(0.36, 0.118, 0.03, 0.3);
+export const trykkfarge = (p: GlassProfile): Vector4 => (p.stopcock && p.marks?.length || p.stempel || p.joint && p.marks?.length === 1 || p.marks?.length && p.height / Math.max(...p.outer.map((q) => q[0])) > 7 ? BRUN : HVIT);
 
 const FONT = `'Schibsted Grotesk Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif`;
 const cache = new Map<string, Trykk>();
@@ -12,7 +18,7 @@ const tall = (s: string) => s.replace('.', ',');
 /** Glass uten trykk. pix er punkter per cm; etiketten regner oppløsningen sin ut fra det. */
 export function tomtTrykk(): Trykk {
   let t = cache.get('tom');
-  if (!t) { const d = new DataTexture(new Uint8Array([0]), 1, 1, RedFormat); d.needsUpdate = true; t = { tekstur: d, omrade: new Vector4(9, 10, 0, 1), pix: 80 }; cache.set('tom', t); }
+  if (!t) { const d = new DataTexture(new Uint8Array([0]), 1, 1, RedFormat); d.needsUpdate = true; t = { tekstur: d, omrade: new Vector4(9, 10, 0, 1), pix: 80, farge: HVIT }; cache.set('tom', t); }
   return t;
 }
 
@@ -63,7 +69,7 @@ export function lagTrykk(p: GlassProfile, nokkel: string): Trykk {
   for (let i = 0, n = W * Hp; i < n; i++) ut[(Hp - 1 - Math.floor(i / W)) * W + (i % W)] = inn[i * 4 + 3];
   const t = new DataTexture(ut, W, Hp, RedFormat, UnsignedByteType);
   t.unpackAlignment = 1; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.needsUpdate = true;
-  const T: Trykk = { tekstur: t, omrade: new Vector4(-fiM, fiM, y0, y1), pix: Math.max(px, py) };
+  const T: Trykk = { tekstur: t, omrade: new Vector4(-fiM, fiM, y0, y1), pix: Math.max(px, py), farge: trykkfarge(p) };
   cache.set(nokkel, T);
   return T;
 }

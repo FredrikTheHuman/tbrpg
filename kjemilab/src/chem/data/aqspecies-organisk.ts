@@ -4,6 +4,7 @@
  * Bishop «Indicators»; λmax er sjekket mot Byrne m.fl. (tymolblått 596, fenolrødt 558, bromkresolpurpur 589, bromkresolgrønt 616 nm).
  */
 import type { AqSpeciesDef } from '../types.ts';
+import { FLERE_ARTER } from './aqspecies-flere.ts';
 
 // prettier-ignore
 export const AQ_SPECIES_ORGANISK: AqSpeciesDef[] = [
@@ -152,4 +153,5 @@ export const AQ_SPECIES_ORGANISK: AqSpeciesDef[] = [
   { id: 'kurkumin', navn: 'kurkumin (gul form)', stoich: { 'kurkumin-': 1, 'H+': 1 }, logK: 8.4, dH: -20, kow: 2000, bands: [{ nm: 428, eps: 52000, fwhm: 88 }] },
   { id: 'kurkumin-2', navn: 'kurkumin (2−, rød form)', stoich: { 'kurkumin-': 1, 'H+': -1 }, logK: -10.3, dH: 25, lambda0: 50, bands: [{ nm: 490, eps: 45000, fwhm: 115 }, { nm: 570, eps: 9000, fwhm: 90 }] },
   { id: 'flavonoid-', navn: 'flavonoid (gul i base)', stoich: { flavonoid: 1, 'H+': -1 }, logK: -9.3, dH: 20, lambda0: 28, bands: [{ nm: 400, eps: 20000, fwhm: 72 }] },
+  ...FLERE_ARTER,
 ];

@@ -74,7 +74,7 @@ export const KARBOHYDRATER: Substance[] = [
   },
   {
     id: 'stivelse', formula: 'C6H10O5', navn: 'stivelse',
-    trivial: ['potetmel', 'maisenna', 'potetstivelse', 'maisstivelse', 'maizena'], synonymer: ['starch', 'corn starch', 'amylose', 'potato starch'], cas: '9005-25-8',
+    trivial: ['potetmel', 'maisenna', 'potetstivelse', 'maisstivelse', 'maizena', 'løselig stivelse', 'amylopektin'], synonymer: ['starch', 'corn starch', 'amylose', 'potato starch', 'soluble starch', 'amylopectin'], cas: '9005-25-8',
     fase: 's', tetthet: 1.5, Hf: -955.6,
     klasse: ['organisk', 'biomolekyl'], former: ['pulver', 'krystaller'], farge: '#ffffff',
     brenner: { Tign: 410, flamme: 'gul' },

@@ -8,7 +8,7 @@
  *
  * Pipelinen finner gruppen selv, sorterer beholdere bakfra og fram og tegner skygge og kaustikk.
  */
-import { Group, Matrix3, Matrix4, Mesh, Quaternion, Vector3, Vector4, type BufferGeometry, type Object3D, type WebGLRenderer } from 'three';
+import { Group, Matrix3, Matrix4, Mesh, Quaternion, Vector3, Vector4, type BufferGeometry, type Object3D, type PointLight, type WebGLRenderer } from 'three';
 import { fastsumVist, nivaa } from '../../chem/nivaa.ts';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { heightAt, profileRadius, type GlassProfile } from '../../lab/profiles.ts';
@@ -18,6 +18,7 @@ import { FasteStoffer, FINT } from './faste.ts';
 import { karMateriale, kjerneUniforms, type KarUniforms, type KjerneUniforms } from './karmateriale.ts';
 import { Kaustikk } from './kaustikk.ts';
 import { leggKropper, type Stykke } from './kropper.ts';
+import { belysKar } from './omgivelse.ts';
 import { Fargeskyer, hoydeForVolum } from './overflate.ts';
 import { omslutning, profilData, type ProfilData } from './profilgeo.ts';
 import { Vaeskebevegelse } from './vaeske.ts';
@@ -82,7 +83,7 @@ export class VesselView {
     this.innhold = opts.innhold ?? false;
     this.faste = new FasteStoffer(profile); this.deler = delerFor(profile);
     this.group.add(this.mesh, this.faste.group, this.deler.group); this.group.userData.kar = this;
-    const t = lagTrykk(profile, n); u.uTrykk.value = t.tekstur; u.uTrykkR.value = t.omrade; u.uTrykkPix.value = t.pix;
+    const t = lagTrykk(profile, n); u.uTrykk.value = t.tekstur; u.uTrykkR.value = t.omrade; u.uTrykkPix.value = t.pix; u.uTrykkF.value = t.farge;
     this.setEtikett(opts.etikett); const it = profile.inner[profile.inner.length - 1]; this.dekke.set(it[1] / 100, it[0] / 100, opak ? 1 : 0, profileRadius(profile.outer.slice(1), profile.felt?.y ?? profile.height * 0.36) / 100);
     const rad = Math.hypot(g.d.Rmaks, profile.height / 2) * (profile.form?.type === 'u' ? 1.35 : 1.01), topp = g.d.indre[g.d.indre.length - 1];
     this.skygge = opts.skygge === false ? null : new Kaustikk(this.kj, new Vector3(0, profile.height / 2, 0), rad, m.defines, opak, topp[0], profile.form || profile.stopcock ? 0 : Math.max(...profile.outer.map((q) => (q[1] < 0.02 && q[0] > 0.3 ? q[0] : 0))));
@@ -95,6 +96,9 @@ export class VesselView {
   private verdenTilCm = new Matrix4();
   /** Stykker gitt lokalt i `rom` (tingens matrixWorld). Se vessel/kropper.ts. */
   leggKropper(S: readonly Stykke[], rom: Matrix4) { leggKropper(this.u, S, _lok.multiplyMatrices(this.verdenTilCm, rom), this.d.Rmaks, this.profile.height); }
+
+  /** Lyset fra flammer, pærer og andre lyspunkter i nærheten. Kalles når de har fått plassen sin i bildet. */
+  belys(lys: readonly PointLight[]) { belysKar(this.u.uSH.value, lys, _verdenTilCm.copy(this.group.matrixWorld).invert(), _m3.setFromMatrix4(this.group.matrixWorld), this.d.Rmaks / 100, this.profile.height / 100); }
 
   /** Det som dekker effekter nede i karet, se DEKKE_GLSL. Meter og radianer. */
   readonly dekke = new Vector4(); readonly merke = new Vector4();

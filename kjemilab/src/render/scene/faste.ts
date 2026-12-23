@@ -1,0 +1,162 @@
+/**
+ * Det utstyret er koblet til hele tiden: gasslangen fra hver bunsenbrenner til et utløp på en av gasskranene, og nettledningen fra alt
+ * med strekkavlaster (ankeret «nett») over bakkanten av benken. De er bare til å se på: de er ikke med i labverdenen, kan ikke velges, og
+ * er ikke i veien for noe.
+ *
+ * Veien regnes ut i legging.ts, og bare når noe er flyttet slik at den må endres. Mens den ene enden bæres, følger slangen etter og siger
+ * på plass. Ligger alt stille, gjøres ingenting, og bildet tegnes ikke på nytt.
+ */
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
+import { ANCHORS, MODELL_INFO } from '../../lab/anchors.ts';
+import { profileRadius } from '../../lab/profiles.ts';
+import type { ObjId } from '../../lab/types.ts';
+import { klem, type Ctx } from './felles.ts';
+import { fordelUtlop, HENGENDE, KRANER, legg, sirkel, utenfor, UTLOP, type Brenner, type Ende3, type Hinder2, type Linje, type P2, type P3 } from './legging.ts';
+import type { Ting } from './ting.ts';
+
+/** Rød gummislange 13 mm og rund nettledning 6,4 mm. `enkel` er delingen på de laveste nivåene. */
+const SLAG = {
+  slange: { r: 0.0065, n: 48, stivhet: 0.055, rett: 0.024, sider: 12, ledd: 3, enkel: [8, 2] },
+  nett: { r: 0.0032, n: 30, stivhet: 0.035, rett: 0.004, sider: 8, ledd: 3, enkel: [6, 2] },
+} as const;
+/** Slangen er trædd så langt inn på stussen på brenneren og på kranen. */
+const INNPAA = 0.017, INNKRAN = 0.024;
+const FOTPLATE = 0.0155, _v = new Vector3(), _d = new Vector3();
+
+/** Bøyelig rør som bygges om på stedet. Med lukkede ender når de synes. */
+class Ror {
+  readonly geo = new BufferGeometry(); private pos: Float32Array; private nor: Float32Array; private nr = 0;
+  constructor(readonly ledd: number, readonly r: number, readonly m: number, readonly del: number, readonly ender: boolean) {
+    const n = (ledd - 1) * del + 1 + (ender ? 4 : 0), idx: number[] = []; this.pos = new Float32Array(n * m * 3); this.nor = new Float32Array(n * m * 3);
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + ((j + 1) % m), c = a + m, d = b + m; idx.push(a, b, c, b, d, c); }
+    this.geo.setAttribute('position', new BufferAttribute(this.pos, 3)); this.geo.setAttribute('normal', new BufferAttribute(this.nor, 3)); this.geo.setIndex(idx);
+  }
+  private ring(p: Vector3, r: number, a: Vector3, b: Vector3, flat: Vector3 | null) {
+    const { m, pos, nor } = this; let k = this.nr++ * m * 3;
+    for (let j = 0; j < m; j++, k += 3) {
+      const w = (j / m) * 2 * Math.PI, c = Math.cos(w), s = Math.sin(w), x = a.x * c + b.x * s, y = a.y * c + b.y * s, z = a.z * c + b.z * s;
+      pos[k] = p.x + x * r; pos[k + 1] = p.y + y * r; pos[k + 2] = p.z + z * r; nor[k] = flat ? flat.x : x; nor[k + 1] = flat ? flat.y : y; nor[k + 2] = flat ? flat.z : z;
+    }
+  }
+  private p = new Vector3(); private f = new Vector3(); private t = new Vector3(); private a = new Vector3(0, 0, 1); private b = new Vector3(); private n = new Vector3();
+  bygg(X: readonly Vector3[]) {
+    const { ledd, del, r, ender, p, t, a, b, n } = this, N = (ledd - 1) * del; this.nr = 0; a.set(0, 0, 1); let vei = 0;
+    const punkt = (i: number, ut: Vector3) => { // Catmull–Rom
+      const k = Math.min(ledd - 2, Math.floor(i / del)), s = i / del - k, s2 = s * s, s3 = s2 * s, h = (q: number) => X[klem(q, 0, ledd - 1)];
+      return ut.set(0, 0, 0).addScaledVector(h(k - 1), -0.5 * s3 + s2 - 0.5 * s).addScaledVector(h(k), 1.5 * s3 - 2.5 * s2 + 1).addScaledVector(h(k + 1), -1.5 * s3 + 2 * s2 + 0.5 * s).addScaledVector(h(k + 2), 0.5 * s3 - 0.5 * s2);
+    };
+    const L = X.reduce((s, q, i) => (i ? s + q.distanceTo(X[i - 1]) : 0), 0);
+    for (let i = 0; i <= N; i++) {
+      punkt(Math.min(N, i + 1), t); punkt(Math.max(0, i - 1), n); t.sub(n).normalize(); a.addScaledVector(t, -a.dot(t)); if (a.lengthSq() < 1e-8) a.set(1, 0, 0).addScaledVector(t, -t.x); a.normalize(); b.crossVectors(t, a);
+      punkt(i, p); if (i) vei += p.distanceTo(this.f); this.f.copy(p); const kant = Math.min(vei, L - vei), R = ender ? r * (1 + 0.07 * klem((0.03 - kant) / 0.008)) : r; // utvidet der den sitter på stussen
+      if (ender && !i) { n.copy(t).negate(); this.ring(p, 0.0036, a, b, n); this.ring(p, R * 0.93, a, b, n); p.addScaledVector(t, 0.0007); }
+      if (ender && i === N) { p.addScaledVector(t, -0.0007); this.ring(p, R, a, b, null); p.addScaledVector(t, 0.0007); this.ring(p, R * 0.93, a, b, t); this.ring(p, 0.0036, a, b, t); } else this.ring(p, R, a, b, null);
+    }
+    for (const k of ['position', 'normal']) this.geo.getAttribute(k).needsUpdate = true; this.geo.computeBoundingSphere(); this.geo.computeBoundingBox();
+  }
+}
+
+type Slag = keyof typeof SLAG;
+interface Fast extends Linje { id: ObjId; slag: Slag; utlop?: number; ende: Ende3; /** Der festet var da veien ble regnet ut. */ fra: P3; mal: Vector3[]; naa: Vector3[]; vist: Vector3[]; ror: Ror; mesh: Mesh; rolig: boolean; forbi: boolean; lavt: number; tid: number; fro: number; punkter: Vector3[] }
+
+/** Det som er i veien for en slange på benken, sett ovenfra. */
+export function hindreFor(t: Ting): Hinder2[] {
+  const o = t.object, p = o.position; if (p.y > 0.02 || t.styrt || t.o.type === 'ark') return [];
+  o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements, I = MODELL_INFO[t.modell], P = t.view?.profile;
+  if (t.modell === 'trefot') return [90, 210, 330].map((g) => { const a = (g * Math.PI) / 180; _v.set(0.081 * Math.cos(a), 0, 0.081 * Math.sin(a)).applyMatrix4(o.matrixWorld); return sirkel(_v.x, _v.z, 0.01); });
+  if (P && e[5] > 0.95) { const U = [...P.outer].sort((a, b) => a[1] - b[1]); let r = 0; for (let y = 0.2; y < 6; y += 0.4) if (y < P.height) r = Math.max(r, profileRadius(U, y) * 0.01); return [sirkel(p.x, p.z, r || t.radius, t.view!.hoyde)]; }
+  if (t.modell === 'bunsenbrenner' || (!I && !P)) return [sirkel(p.x, p.z, t.radius, t.hoyde)];
+  const R = t.radius, nett = ANCHORS[t.modell]?.nett, lo = I ? [...I.min] : [-R, 0, -R], hi = I ? [...I.max] : [R, t.hoyde, R]; if (nett) lo[2] = nett[2] + 0.012;
+  const midt = _v.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2).applyMatrix4(o.matrixWorld), akser = [0, 1, 2].map((k) => ({ x: e[k * 4], y: e[k * 4 + 1], z: e[k * 4 + 2], h: (hi[k] - lo[k]) / 2 })).sort((a, b) => Math.abs(a.y) - Math.abs(b.y)), [a, b, c] = akser, l = Math.hypot(a.x, a.z) || 1;
+  const kasse = (topp: number): Hinder2 => ({ x: midt.x, z: midt.z, ux: a.x / l, uz: a.z / l, hx: a.h, hz: b.h, r: 0, topp });
+  if (t.modell !== 'stativ') return [kasse(midt.y + c.h)];
+  const fot = kasse(FOTPLATE), s = t.inst!.anker('stang_bunn')?.getWorldPosition(new Vector3()) ?? p; return [fot, sirkel(s.x, s.z, 0.0075)];
+}
+/** Kranene og stussene på dem. */
+const FASTE: readonly Hinder2[] = KRANER.flatMap(([x, z]) => [sirkel(x, z, 0.03), { x, z, ux: 1, uz: 0, hx: 0.08, hz: 0.004, r: 0.004, topp: 0.08 }]);
+
+export class Faste {
+  readonly gruppe = new Group(); /** Øker når noe har lagt seg et nytt sted, så løse ledninger kan legge seg over. */ versjon = 0;
+  /** Hvor åpne håndtakene på gasskranene er, i samme rekkefølge som UTLOP. */ readonly kraner = UTLOP.map(() => 0);
+  private liste = new Map<ObjId, Fast>(); private utlop = new Map<ObjId, number>(); private hindre: Hinder2[] = []; private nokkel = ''; private sett = ''; private tid = 9; private enkel = false;
+  private mat = { slange: new MeshStandardMaterial({ name: 'kabel:gass', color: 0xa8492a, roughness: 0.74 }), nett: new MeshStandardMaterial({ name: 'kabel:nett', color: 0x17181a, roughness: 0.52 }) };
+  constructor(readonly c: Ctx, private readonly settKran: (nr: number, aapen: number) => void = () => {}) { this.gruppe.name = 'faste'; c.scene.add(this.gruppe); }
+
+  /** Det som ligger på benken nå. */
+  linjer(): Iterable<Linje & { id: ObjId; utlop?: number }> { return this.liste.values(); }
+  get rolig(): boolean { for (const f of this.liste.values()) if (!f.rolig || f.forbi) return false; return true; }
+
+  oppdater(dt: number, straks = false) {
+    const B: Brenner[] = [], alle: [Ting, Slag][] = [], w = this.c.world;
+    for (const t of this.c.ting.values()) {
+      if (!t.inst || t.object.visible === false) continue;
+      if (ANCHORS[t.modell]?.nett) alle.push([t, 'nett']); else if (t.o.type === 'bunsenbrenner') { alle.push([t, 'slange']); const p = t.object.position; B.push({ id: t.id, x: p.x, z: p.z, loftet: !t.iRo || !!w.rt(t.id).holdt }); }
+    }
+    if (B.length || this.utlop.size) this.utlop = fordelUtlop(B, this.utlop); this.handtakene(dt, straks);
+    for (const [id, f] of this.liste) if (!alle.some(([t, s]) => t.id === id && s === f.slag)) { this.fjern(f); this.liste.delete(id); }
+    if (!alle.length) { this.nokkel = this.sett = ''; return; }
+    if (this.enkel !== this.c.enkel) this.byttDeling();
+    this.omgivelsene(dt, straks || alle.some(([t]) => !this.liste.has(t.id)));
+    alle.sort((a, b) => (a[1] === b[1] ? 0 : a[1] === 'nett' ? -1 : 1)); let igjen = straks ? 99 : 1; const for_: Fast[] = [];
+    for (const [t, slag] of alle) {
+      const S = SLAG[slag], a = t.inst!.anker(slag === 'slange' ? 'slange' : 'nett'); if (!a) continue; const nr = slag === 'slange' ? this.utlop.get(t.id) : undefined; let f = this.liste.get(t.id);
+      const ny = !f; if (!f) f = this.lag(t.id, slag); this.festet(a, slag === 'slange' ? INNPAA : 0, f.ende); f.tid += dt;
+      const flyttet = avst(f.ende.p, f.fra), byttet = f.utlop !== nr; f.utlop = nr; if (byttet) f.forbi = true;
+      const venter = flyttet > 5e-5; // festet er på vei, eller står et annet sted enn veien er regnet ut fra
+      if (ny || ((f.forbi || venter) && igjen > 0 && (straks || !venter || f.tid > (t.iRo ? 0.02 : 0.08)))) {
+        igjen--; const foer = [...f.mal]; this.nyVei(f, S, for_, ny || (byttet && !straks)); if (ny || straks || byttet) f.mal.forEach((p, i) => f!.naa[i].copy(p));
+        if (t.iRo || ny || straks) { this.versjon++; for (const g of this.liste.values()) if (g !== f && !for_.includes(g) && (naer(g, f.mal, f.r) || naer(g, foer, f.r))) g.forbi = true; }
+      }
+      for_.push(f); this.flytt(f, dt);
+    }
+  }
+
+  private handtakene(dt: number, straks: boolean) {
+    const maal = this.kraner.map(() => 0); for (const [id, nr] of this.utlop) { const o = this.c.world.objekt(id); if (o?.state.tent) maal[nr] = 1; }
+    maal.forEach((m, i) => { const x = this.kraner[i]; if (x === m) return; const y = straks || Math.abs(m - x) < 0.004 ? m : x + (m - x) * (1 - Math.exp(-dt * 9)); this.kraner[i] = y; this.settKran(i, y); });
+  }
+  /** Er noe satt ned eller tatt bort? Da må de slangene som ikke lenger ligger riktig, legges på nytt. */
+  private omgivelsene(dt: number, straks: boolean) {
+    this.tid += dt; if (this.tid < 0.12 && !straks) return; this.tid = 0; let n = ''; const L: Ting[] = [];
+    for (const t of this.c.ting.values()) if (!t.styrt && t.object.position.y < 0.02) { L.push(t); const p = t.object.position; n += `${t.id}${p.x.toFixed(3)}${p.z.toFixed(3)}${t.object.rotation.y.toFixed(2)};`; }
+    if (n === this.nokkel) { this.sett = n; return; } if (n !== this.sett && !straks) { this.sett = n; return; } // vent til det står
+    this.nokkel = this.sett = n; this.hindre = [...FASTE, ...L.flatMap(hindreFor)]; for (const f of this.liste.values()) if (this.maaFlyttes(f)) f.forbi = true;
+  }
+  private lavt(f: Pick<Fast, 'mal' | 'r'>): number { let s = 0; for (const h of this.hindre) if (h.topp <= 0.018) for (const p of f.mal) if (utenfor(h, p.x, p.z) < f.r * 0.6) s += h.topp; return s; }
+  private maaFlyttes(f: Fast): boolean {
+    for (const h of this.hindre) if (h.topp > 0.018) for (let i = 3; i < f.mal.length - 3; i++) { const p = f.mal[i]; if (p.y > -0.001 && utenfor(h, p.x, p.z) < f.r - 0.001) return true; }
+    return Math.abs(this.lavt(f) - f.lavt) > 1e-4;
+  }
+
+  private festet(a: Object3D, inn: number, ut: Ende3) {
+    a.updateWorldMatrix(true, false); _v.setFromMatrixPosition(a.matrixWorld); _d.set(0, 1, 0).transformDirection(a.matrixWorld); const l = Math.hypot(_d.x, _d.z) || 1; ut.d = [_d.x / l, _d.z / l]; ut.p = [_v.x - _d.x * inn, _v.y - _d.y * inn, _v.z - _d.z * inn];
+  }
+  private ror(slag: Slag): Ror { const S = SLAG[slag], [m, del] = this.c.enkel ? S.enkel : [S.sider, S.ledd]; return new Ror(S.n + HENGENDE, S.r, m, del, slag === 'slange'); }
+  /** Kvalitetsnivået er byttet: samme vei, men finere eller grovere rør. */
+  private byttDeling() { this.enkel = this.c.enkel; for (const f of this.liste.values()) { f.ror.geo.dispose(); f.ror = this.ror(f.slag); f.mesh.geometry = f.ror.geo; f.ror.bygg(f.vist); } }
+  private lag(id: ObjId, slag: Slag): Fast {
+    const S = SLAG[slag], n = S.n + HENGENDE, ror = this.ror(slag), V = () => Array.from({ length: n }, () => new Vector3());
+    const mesh = new Mesh(ror.geo, this.mat[slag]); mesh.name = 'kabel'; mesh.castShadow = mesh.receiveShadow = true; mesh.raycast = () => {}; this.gruppe.add(mesh);
+    let fro = 0; for (const c of id) fro = (fro * 31 + c.charCodeAt(0)) % 997; const mal = V();
+    const f: Fast = { id, slag, r: S.r, ende: { p: [0, 0, 0], d: [1, 0] }, fra: [9, 9, 9], mal, punkter: mal, naa: V(), vist: V(), ror, mesh, rolig: false, forbi: true, lavt: 0, tid: 9, fro: fro / 997 }; this.liste.set(id, f); return f;
+  }
+  private nyVei(f: Fast, S: (typeof SLAG)[Slag], for_: readonly Fast[], frisk: boolean) {
+    const u = f.utlop === undefined ? undefined : UTLOP[f.utlop], til: Ende3 | undefined = u && { p: [u.x - u.side * INNKRAN, u.y, u.z], d: [u.side, 0] };
+    if (!frisk) { const d = [0, 1, 2].map((k) => f.ende.p[k] - f.fra[k]); f.naa.forEach((p, i) => { const k = this.med(f, i); p.x += d[0] * k; p.y += d[1] * k; p.z += d[2] * k; }); } // der den er på skjermen nå
+    const P = legg({ fra: f.ende, til, r: f.r, n: til ? S.n + HENGENDE : S.n, stivhet: S.stivhet, rett: S.rett, hindre: this.hindre, andre: for_, gammel: frisk ? undefined : f.mal.map((p): P2 => [p.x, p.z]), fro: f.fro });
+    P.forEach((p, i) => f.mal[i].set(p[0], p[1], p[2])); f.fra = [...f.ende.p]; f.forbi = false; f.tid = 0; f.lavt = this.lavt(f); f.rolig = false;
+  }
+  /** Hvor mye et punkt følger med når festet flyttes, før veien er regnet ut på nytt. */
+  private med(f: Fast, i: number): number { const t = klem(1 - i / (f.mal.length * 0.35)); return t * t * (3 - 2 * t); }
+  private flytt(f: Fast, dt: number) {
+    const e = f.ende.p, d = [e[0] - f.fra[0], e[1] - f.fra[1], e[2] - f.fra[2]], borte = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) > 5e-5; if (f.rolig && !borte) return;
+    const k = 1 - Math.exp(-dt * 9); let mest = 0; f.naa.forEach((p, i) => { p.lerp(f.mal[i], k); mest = Math.max(mest, p.distanceToSquared(f.mal[i])); });
+    if (mest < 1e-8) { f.naa.forEach((p, i) => p.copy(f.mal[i])); f.rolig = !borte; }
+    f.naa.forEach((p, i) => { const q = borte ? this.med(f, i) : 0, x = f.vist[i].copy(p); x.x += d[0] * q; x.y = Math.max(p.y < 0 ? -1 : f.r, p.y + d[1] * q); x.z += d[2] * q; }); f.ror.bygg(f.vist);
+  }
+  private fjern(f: Fast) { f.mesh.removeFromParent(); f.ror.geo.dispose(); for (const g of this.liste.values()) if (g !== f && naer(g, f.mal, f.r)) g.forbi = true; this.versjon++; }
+  dispose() { for (const f of this.liste.values()) f.ror.geo.dispose(); this.liste.clear(); this.gruppe.removeFromParent(); this.mat.slange.dispose(); this.mat.nett.dispose(); }
+}
+const avst = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** Ligger slangen inntil punktene et sted? */
+function naer(f: Linje, P: readonly Vector3[], r: number): boolean { const m = (f.r + r + 0.02) ** 2; for (const a of f.punkter) for (const b of P) if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 < m) return true; return false; }

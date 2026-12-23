@@ -4,7 +4,7 @@
  */
 import {
   Matrix4, Vector2, DataTexture, DataUtils, EquirectangularReflectionMapping, FloatType, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NearestFilter, RGBAFormat, Vector3, Vector4,
-  WebGLCubeRenderTarget, type Texture, type WebGLRenderer,
+  WebGLCubeRenderTarget, type Matrix3, type PointLight, type Texture, type WebGLRenderer,
 } from 'three';
 
 const tomKube = new WebGLCubeRenderTarget(1);
@@ -55,6 +55,22 @@ export function leser(t: DataTexture): (u: number, v: number, ut: Vector3) => vo
     const i = (Math.min(h - 1, Math.floor(v * h)) * w + (Math.floor(u * w) % w)) * n;
     halv ? ut.set(DataUtils.fromHalfFloat(data[i]), DataUtils.fromHalfFloat(data[i + 1]), DataUtils.fromHalfFloat(data[i + 2])) : ut.set(data[i], data[i + 1], data[i + 2]);
   };
+}
+
+const _l = new Vector3();
+/**
+ * Legger lyset fra flammer, pærer og andre lyspunkter til romlyset rundt ett kar, så streker, etikett og grumsete væske blir belyst som alt annet på benken.
+ * `sh` er karets egen utgave av uSH. Høyden er karets, og lyset regnes som snittet over den. Lys som står inne i karet, er med i væsken selv.
+ */
+export function belysKar(sh: Vector3[], lys: readonly PointLight[], iKar: Matrix4, rot: Matrix3, radius: number, hoyde: number) {
+  for (let b = 0; b < 9; b++) sh[b].copy(FELLES.uSH.value[b]);
+  for (const l of lys) {
+    if (l.intensity < 1e-5) continue;
+    _l.setFromMatrixPosition(l.matrixWorld).applyMatrix4(iKar); const r = Math.hypot(_l.x, _l.z), y0 = -_l.y, y1 = hoyde - _l.y; if (r < radius && y0 < 0 && y1 > 0) continue;
+    const a = Math.max(r, radius, 0.02), E = (l.intensity * (Math.atan(y1 / a) - Math.atan(y0 / a))) / (a * hoyde); // snittet av 1/avstand² oppover karet
+    _l.y -= Math.min(hoyde, Math.max(0, _l.y)); const { x, y, z } = _l.normalize().applyMatrix3(rot), Y = [0.282095, 0.488603 * y, 0.488603 * z, 0.488603 * x, 1.092548 * x * y, 1.092548 * y * z, 0.315392 * (3 * z * z - 1), 1.092548 * x * z, 0.546274 * (x * x - y * y)];
+    for (let b = 0; b < 9; b++) { sh[b].x += l.color.r * E * Y[b]; sh[b].y += l.color.g * E * Y[b]; sh[b].z += l.color.b * E * Y[b]; }
+  }
 }
 
 /** kart: ekvirektangulært HDR-bilde (HDRLoader/EXRLoader), med data på CPU. */

@@ -61,7 +61,7 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'N2O4', formula: 'N2O4', navn: 'dinitrogentetraoksid', cas: '10544-72-6', fase: 'g', klasse: ['gass', 'oksid'],
-    trivial: ['nitrogentetroksid'], synonymer: ['dinitrogen tetroxide', 'nitrogen tetroxide'], smp: -9.3, kp: 21.2, Hf: 9.2, Cp: 77.3, dHvap: 38.1,
+    trivial: ['nitrogentetroksid'], synonymer: ['dinitrogen tetroxide', 'nitrogen tetroxide', 'dinitrogentetroksid', 'nitrogen(IV)oksid-dimer'], smp: -9.3, kp: 21.2, Hf: 9.2, Cp: 77.3, dHvap: 38.1,
     farge: '#ffffff', former: [], ghs: ['GHS03', 'GHS04', 'GHS05', 'GHS06'], H: ['H270', 'H280', 'H314', 'H330'], signal: 'Fare',
     beskrivelse: 'Fargeløs gass i likevekt med rødbrun nitrogendioksid. Andelen øker når gassen kjøles eller presses sammen, og da blekner fargen. Giftig.', paaHylla: false,
   },
@@ -79,7 +79,7 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'SO2', formula: 'SO2', navn: 'svoveldioksid', cas: '7446-09-5', fase: 'g', klasse: ['gass', 'oksid'],
-    trivial: ['svovelsyrling'], synonymer: ['sulfur dioxide', 'sulphur dioxide', 'sulfurous acid', 'E220'], smp: -75.5, kp: -10, Hf: -296.8, Cp: 39.9,
+    trivial: ['svovelsyrling'], synonymer: ['sulfur dioxide', 'sulphur dioxide', 'sulfurous acid', 'E220', 'H2SO3'], smp: -75.5, kp: -10, Hf: -296.8, Cp: 39.9,
     aq: { stoich: { 'SO3-2': 1, 'H+': 2 }, h2o: -1 }, farge: '#ffffff', former: [],
     losning: { vanlige: [0.1], merknad: 'Løsningen i vann ble tidligere kalt svovelsyrling.' },
     ghs: ['GHS04', 'GHS05', 'GHS06'], H: ['H280', 'H314', 'H331'], signal: 'Fare',
@@ -101,7 +101,7 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'NH3', formula: 'NH3', navn: 'ammoniakk', cas: '7664-41-7', fase: 'g', klasse: ['gass', 'base'],
-    trivial: ['ammoniakkløsning', 'salmiakkvann'], synonymer: ['ammonia', 'ammonium hydroxide', 'aqueous ammonia'],
+    trivial: ['ammoniakkløsning', 'salmiakkvann'], synonymer: ['ammonia', 'ammonium hydroxide', 'aqueous ammonia', 'NH4OH', 'ammoniumhydroksid', 'ammoniakkvann'],
     smp: -77.7, kp: -33.3, Hf: -45.9, Cp: 35.1, dHvap: 23.33, aq: { stoich: { 'NH4+': 1, 'H+': -1 } }, farge: '#ffffff', former: [],
     losning: { konsentrert: 13.4, vanlige: [0.1, 0.5, 1, 2, 6, 13.4], merknad: 'Konsentrert ammoniakk er 25 % og 13,4 mol/L. Salmiakk fra butikken er 5–10 %.' },
     brenner: { Tign: 651, flamme: 'gulgrønn' }, ghs: ['GHS04', 'GHS05', 'GHS06', 'GHS09'], H: ['H221', 'H280', 'H314', 'H331', 'H410'], signal: 'Fare',

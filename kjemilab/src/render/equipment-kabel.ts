@@ -35,7 +35,7 @@ export function kassehinder(modell: string, w: Matrix4): Hinder | null {
   };
 }
 /** En annen ledning: denne legger seg oppå den i stedet for gjennom den. */
-export const kabelhinder = (annen: Kabel): Hinder => (p, r) => {
+export const kabelhinder = (annen: { readonly punkter: readonly { x: number; y: number; z: number }[]; readonly r: number }): Hinder => (p, r) => {
   const P = annen.punkter, s = r + annen.r;
   for (let i = 0; i < P.length - 1; i++) {
     const a = P[i], b = P[i + 1], dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz; if (Math.abs(p.x - a.x) > 0.03 || Math.abs(p.z - a.z) > 0.03) continue;

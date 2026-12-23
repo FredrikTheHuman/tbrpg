@@ -115,7 +115,7 @@ export const DIVERSE: Substance[] = [
   },
   {
     id: 'H4EDTA', formula: 'C10H16N2O8', navn: 'etylendiamintetraetansyre',
-    trivial: ['EDTA-syre', 'edetinsyre'], synonymer: ['EDTA acid', 'ethylenediaminetetraacetic acid', 'edetic acid'], cas: '60-00-4',
+    trivial: ['EDTA-syre', 'edetinsyre', 'etylendiamintetraeddiksyre', 'EDTA fri syre'], synonymer: ['EDTA acid', 'ethylenediaminetetraacetic acid', 'edetic acid'], cas: '60-00-4',
     fase: 's', tetthet: 0.86, smp: 240, Hf: -1774.1,
     klasse: ['organisk', 'syre'], former: ['pulver', 'bunnfall'], farge: '#ffffff',
     aq: { stoich: { 'EDTA-4': 1, 'H+': 4 }, logK: -25.2, dH: 69.3, tau: 30 },

@@ -10,7 +10,7 @@ import type { LiquidLayerVisual, SolidVisual, VesselVisual } from '../../chem/ty
 import * as FXE from '../effects/index.ts';
 import { rorMesh } from '../vessel/ror.ts';
 import { VesselView } from '../vessel/VesselView.ts';
-import type { UtstyrInstans, UtstyrKatalog } from '../equipment.ts';
+import { makeCable, type UtstyrInstans, type UtstyrKatalog } from '../equipment.ts';
 import type { Pipeline } from '../pipeline.ts';
 import type { Rom } from '../room.ts';
 import { rundet } from './kabler.ts';
@@ -50,6 +50,7 @@ export class Oppvarming {
       () => new FXE.Bunsenflamme(), () => new FXE.Lysflamme('stearinlys'), () => new FXE.Turbulentflamme(), () => new FXE.Ildkule(), () => new FXE.Flammefront(P), () => new FXE.Varmeflimmer(), () => new FXE.Bobler(P, { maks: 8 }),
       () => new FXE.Virvel(P), () => new FXE.Krystallsnoe(P, 8), () => new FXE.Volumglod(P), () => new FXE.Roeyk('damp'), () => new FXE.Tunggass(outer), () => new FXE.Skum(inner, outer, { maksUte: 20 }), () => new FXE.Gnister(8), () => new FXE.Termitt(), () => new FXE.Treflis(),
       () => new FXE.Alkalimetall('Na'), () => new FXE.Magnesiumbaand(), () => new FXE.Straale(), () => new FXE.Draaper(), () => new FXE.Soel(1),
+      () => makeCable(new Vector3(), new Vector3(0.05, 0.05, 0), 0.2, 'slange'), // ledninger og slanger
     ];
     for (const f of lag) try { const e = f(); (e as unknown as { lys?: Object3D }).lys?.removeFromParent(); e.object.traverse((o) => { if ((o as { isLight?: boolean }).isLight) o.visible = false; }); legg(e); } catch (e) { console.warn('oppvarming:', e); }
     const r = rorMesh(rundet([new Vector3(0, 0, 0), new Vector3(0, 0.05, 0), new Vector3(0.05, 0.05, 0)], 0.01), 0.003, 0.0019, { n: 12, m: 8 }); legg({ object: r, dispose: () => { r.geometry.dispose(); (r.material as Material).dispose(); } });
