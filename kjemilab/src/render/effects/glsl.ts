@@ -63,12 +63,25 @@ void main(){
   gl_Position.z=clamp(c.z/c.w,-1.,1.)*gl_Position.w;
 }`;
 
+/**
+ * Effekter i en beholder tegnes etter glasset (FX_ORDEN), så de må selv vite hva som dekker dem: hele veggen når den er av porselen
+ * eller plast, ellers skrivefeltet eller etiketten. uDekke = munningens høyde og radius, tett vegg (0/1), ytterradius. uMerke = fi0, fi1, y0, y1.
+ */
+export const DEKKE_GLSL = /* glsl */ `
+uniform vec4 uDekke, uMerke;
+bool skjult(vec3 kam, vec3 p){
+  if(uDekke.z>.5){ if(p.y>=uDekke.x) return false; if(kam.y<=uDekke.x) return true; return length(mix(p,kam,(uDekke.x-p.y)/(kam.y-p.y)).xz)>uDekke.y; }
+  if(uMerke.w<=uMerke.z) return false;
+  vec3 d=kam-p; float a=dot(d.xz,d.xz), b=dot(p.xz,d.xz), c=dot(p.xz,p.xz)-uDekke.w*uDekke.w, h=b*b-a*c; if(h<=0.) return false;
+  vec3 q=p+d*((sqrt(h)-b)/max(a,1e-9)); float fi=atan(q.x,q.z); return fi>uMerke.x&&fi<uMerke.y&&q.y>uMerke.z&&q.y<uMerke.w;
+}`;
+
 /** Rammen rundt et strålefulgt volum. `kropp` definerer vec4 volum(ro, rd, t0, t1, jitter). */
 export const volumFrag = (kropp: string) => /* glsl */ `
 uniform vec3 uKam, uFrem, uBMin, uBMaks;
 uniform float uTid, uStegF, uStegN;
 varying vec3 vL;
-${FELLES}
+${FELLES}${DEKKE_GLSL}
 /* Skjæring stråle–sylinder om y-aksen. Returnerer tomt intervall ved bom. */
 vec2 sylinder(vec3 ro, vec3 rd, float R){
   float a=dot(rd.xz,rd.xz), b=dot(ro.xz,rd.xz), c=dot(ro.xz,ro.xz)-R*R, h=b*b-a*c;
@@ -81,7 +94,7 @@ void main(){
   vec3 inv=1./(rd+vec3(1e-9)), a=(uBMin-uKam)*inv, b=(uBMaks-uKam)*inv, lo=min(a,b), hi=max(a,b);
   float t0=max(max(lo.x,max(lo.y,lo.z)),0.), t1=min(hi.x,min(hi.y,hi.z));
   if(uHarDybde>.5) t1=min(t1,sceneZ(gl_FragCoord.xy)/max(dot(rd,uFrem),1e-4));
-  if(t1<=t0) discard;
+  if(t1<=t0||skjult(uKam,uKam+rd*mix(t0,t1,.5))) discard;
   gl_FragColor=volum(uKam,rd,t0,t1,raster(gl_FragCoord.xy));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

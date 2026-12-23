@@ -3,7 +3,7 @@ import {
   DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, PlaneGeometry, PointLight, ShaderMaterial, Sphere, Vector3, Vector4,
 } from 'three';
 import { antallSteg, FX, FX_LAG, FX_ORDEN, fxUniforms, klem, mot, Profil, PROFIL_GLSL, rgb, settBlanding, slump, v3, Volum, type Effekt, type Rgb } from './felles.ts';
-import { FELLES } from './glsl.ts';
+import { DEKKE_GLSL, FELLES } from './glsl.ts';
 import { LINSE_GLSL } from './bobler.ts';
 
 // ================================================================ virvler der dråpen treffer
@@ -115,7 +115,7 @@ export class Krystallsnoe implements Effekt<KrystallParams> {
       transparent: true, depthWrite: false, side: DoubleSide, uniforms: u,
       vertexShader: /* glsl */ `
 attribute vec4 aA,aB; uniform vec3 uKam,uLysR; uniform float uTid,uOver,uFall,uFront,uMm,uSving,uRor,uPiksel;
-${PROFIL_GLSL}${LINSE_GLSL}
+${PROFIL_GLSL}${LINSE_GLSL}${DEKKE_GLSL}
 varying vec2 vQ; varying vec3 vN,vV; varying float vA,vVei,vTone;
 mat3 rot(vec3 a, float v){ float c=cos(v),s=sin(v),t=1.-c; return mat3(t*a.x*a.x+c,t*a.x*a.y+s*a.z,t*a.x*a.z-s*a.y,t*a.x*a.y-s*a.z,t*a.y*a.y+c,t*a.y*a.z+s*a.x,t*a.x*a.z+s*a.y,t*a.y*a.z-s*a.x,t*a.z*a.z+c); }
 void main(){
@@ -139,7 +139,7 @@ void main(){
   vN=normalize(mat3(modelMatrix)*(M*vec3(0.,1.,0.)));
   vec4 w=modelMatrix*vec4(pp+o,1.); vV=normalize(cameraPosition-w.xyz);
   vQ=position.xy; vVei=vei*100.; vTone=aB.y; vA=smoothstep(uFront+.004,uFront-.004,y)/(sk*sk);
-  gl_Position=projectionMatrix*viewMatrix*w;
+  gl_Position=skjult(uKam,pp)?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*w;
 }`,
       fragmentShader: /* glsl */ `${FELLES}
 uniform vec3 uFargeK,uSigma,uLysR; uniform float uGlans; varying vec2 vQ; varying vec3 vN,vV; varying float vA,vVei,vTone;

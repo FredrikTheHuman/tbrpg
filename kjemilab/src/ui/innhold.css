@@ -107,3 +107,14 @@
   .kl .hefte-valg b { font-size: 15px; } .kl .hefte-valg button { padding-inline: 9px; } .kl .stoffrad { min-height: 48px; }
 }
 @media print { .kl > :not(.panel) { display: none !important; } .kl .panel { position: static; width: auto; box-shadow: none; } .kl .hefte details > * { display: block; } }
+
+/* --- berøring: alt skal kunne treffes med en finger --- */
+@media (pointer: coarse) {
+  .kl .kommando-forslag li, .kl .stoffrad, .kl .benkrad, .kl .brikke, .kl .spenning button, .kl .losing button, .kl .bryter, .kl .radio, .kl .sjekkliste label, .kl details > summary, .kl .koblinger > div { min-height: 44px; }
+  .kl .fart > button, .kl .knapp.liten, .kl .segment > button, .kl .faner > button { min-height: 44px; }
+  .kl .losing button, .kl .periodesystem button, .kl .ting { min-width: 44px; } .kl .faner > button { flex: none; min-width: 44px; } .kl .losing button { height: 44px; } .kl .inspektor-navn { min-height: 44px; } .kl .periodesystem { grid-template-columns: repeat(18, minmax(44px, 1fr)); min-width: 826px; }
+  .kl .bryter, .kl .radio, .kl .sjekkliste label { align-items: center; } .kl :is(.radio, .sjekkliste) input { width: 22px; height: 22px; }
+  .kl .lenke, .kl .j-obj { min-height: 44px; display: inline-flex; align-items: center; } .kl .innhold .vis-alle { display: flex; margin: 0; }
+  .kl .kommando-felt { height: 50px; } .kl .kommando-felt input { font-size: 16px; }
+  .kl .skyver input { height: 44px; }
+}

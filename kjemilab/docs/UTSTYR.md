@@ -171,6 +171,8 @@ const b = makeKrok(krokbane(w, id), farge); b.klemme;       // bøylen under en 
 | `montert` | propell i sporet `aksel`: true. Løs propell legges flatt på benken |
 | `flate` | varmespiral i beholder: høyden til væskeflaten over modellens origo (m); null = i luft. Styrer konveksjonsstripene |
 | `kant` | elektrode i sporet `i`: `{ x, y }` fra elektroden til midten av glasskanten (m, langs elektrodens +x og over spissen). Strimler, plater og tråder bøyes over kanten, og ankeret `klemme` følger med. Ikke i klemme, holder eller krok |
+| `prover` | smeltepunktapparat: hva lupa viser for `ror1`–`ror3`, fra `kapillarprove(state, visuell)`; null = tomt hull |
+| `uv` | TLC-plate: 0–1, hvor sterkt en tent 254 nm-lampe lyser på plata |
 
 - `i.lys` = `{ farge, styrke, punkt }` når pæra eller lysdioden lyser, ellers null. Scenen kan sette et punktlys der.
 - `pluss` på multimeteret flytter seg til `pluss_a` / `pluss_ma` etter `modus`, så ledningen må ha `update()` når innstillingen endres.
@@ -199,9 +201,8 @@ Bygges med `tools/blender/utstyr.py --sett ekstra`, som ikke rører de andre pak
 | torkeskap | Tørkeskap 40–200 °C | sporene `hylle1`, `hylle2` | display, hylle1, hylle2, dor, foler |
 | eksikkator | Eksikkator med silikagel | sporet `plate` | plate, lokk |
 | analysevekt | Analysevekt 0,001 g, 220 g | sporet `skal` | display, tara, skal, dor |
-| tlclokk | Lokket på `tlckammer` | tegnes av kammeret | knott |
 
-`tlckammer` er et glass med profil og sporet `i`. `uvlampe` har fått bølgelengden 254 nm og sporet `under` til en TLC-plate. `lighter` har fått festepunktet `slange`.
+`tlckammer` er et glass med profil (62 mm lysning, 105 mm høyt) og sporet `i`. Lokket er modellen `tlclokk`, som kammeret tegner selv når `state.lokk` er sann (`EquipmentDef.lokkmodell`). `uvlampe` har fått bølgelengden 254 nm og sporet `under` til en TLC-plate. `lighter` har fått festepunktet `slange`.
 
 **Brønnene.** Når `dryppebrett` tas fram, lager labverdenen også `<id>_1` til `<id>_12` (type `dryppbronn`, 1 mL), nummerert fra venstre med bakerste rad først. De er vanlige beholdere:
 `{ a: 'tilsett', til: 'brett_3', hva: … }`. De sitter fast (`World.sitterFast`), flyttes og ryddes bort sammen med brettet, og er ikke med i utstyrslista.
@@ -213,7 +214,7 @@ Bygges med `tools/blender/utstyr.py --sett ekstra`, som ikke rører de andre pak
 |---|---|---|
 | **smeltepunktapparat** | `pa`, `start` (30–300 °C), `fart` (tekst: `'1'`, `'2'`, `'5'`, `'10'` °C per minutt), `kjor` | `T` (°C, vises med én desimal). Tenkt gang: raskt til `start`, vent der til `kjor`, så `fart`. Kapillarrørene i `ror1`–`ror3` må få samme temperatur |
 | **kapillarror** | – | Helst ingenting eget: lupa og røret leser innholdet (`Mixture`). Høyden er samlet volum / 0,0106 cm², og smeltet andel er væskevolum / samlet volum. Feltene `mm` (høyde), `smelt` 0–1 og `farge` (`'#rrggbb'` eller lineær `[r, g, b]`) går foran innholdet. `tilstand` kan være `'fast'`, `'fuktig'`, `'halv'` eller `'smeltet'` og brukes når `smelt` mangler. Stoffet ser fuktig ut for `smelt` mellom 0,004 og 0,35, og er helt klart fra 0,97 |
-| **vannplante** | – | `bobler` (antall per minutt, 0–240) og `helse` (1 = frisk, 0 = brun). Boblene vises bare når ankeret `boble` er under vannflaten. O₂, CO₂ og pH hører til i `Mixture` i røret |
+| **vannplante** | – | `bobler` (antall per minutt, 0–240) og `helse` (1 = frisk, 0 = brun). Boblene stiger fra ankeret `boble` og tegnes av scenen, bare når ankeret er under vannflaten. Hver boble er 1,4 mm vid, omtrent 1,4 µL. O₂, CO₂ og pH hører til i `Mixture` i røret |
 | **plantelampe** | `pa`, `lysstyrke` 0,05–1, `retning` `'hoyre'` eller `'venstre'` | Lyset på en ting: `plantelys(w, id)` i `src/lab/plantelys.ts`, i µmol fotoner/m² s. Avtar med avstanden, er 0 bak foliehylse og er skilt fra UV-feltet `lys`. Med full styrke gir den rundt 350 i et rør 20 cm unna. 2,5 µmol/J er et anslag. N28 regner 600–700 som metning. Glass og vann imellom demper ikke lyset i denne funksjonen |
 | **foliehylse** | – | ingen felt. Den er barn i sporet `hylse` |
 | **mat** | `tent` | `brenselG` (brennbart igjen, g; starter på masse − rest), `glor` (glør uten flamme), og `tent: false` når den er brent ut. Bruning og forkulling følger `brenselG / brennbart(storrelse)`; `rest` 1 → 0 går foran. `brensel` er sorten. **`BRENSEL` i `src/lab/heat.ts` mangler sortene**, så maten brenner nå med en standardflamme på 40 W og blir aldri brukt opp |

@@ -227,7 +227,7 @@ def mat():
     m.legg(g.farg(lambda p: np.clip(0.70 + 0.075 * (p[:, 1] - 3) + 0.22 * stoy(p, 1.6, 9), 0.3, 1)[:, None] ** A(0.9, 1.1, 1.3)), 'mat:knekkebrod', nd)
     for i in range(16):
         x, z = _r.uniform(-14.5, 14.5), _r.uniform(-11, 11); f = dreie([(0, -0.7), (0.62, -0.5), (0.72, 0, 0.3), (0, 0.6)], 8).skaler(1.7 if i % 3 else 1.1, 1, 1).roter('y', _r.random() * 180).flytt(x, 6.35, z); m.legg(f, 'mat:fro', nd)
-    m.anker('feste', 0, 0, 0, (0, -1, 0)); m.anker('flamme', 0, 6.5, 0); m.anker('grep', 0, 4, 0)
+    m.anker('feste', 0, 0, 0, (0, -1, 0)); m.anker('flamme', 0, 3.5, 0); m.anker('grep', 0, 4, 0)
     return m
 
 
@@ -243,7 +243,7 @@ def dryppebrett():
     k = (R * R + D * D) / (2 * D); prof = [(k * math.sin(a), H - D + k * (1 - math.cos(a))) for a in np.linspace(0, math.asin(R / k), 7)]
     for i, (x, z) in enumerate(BRONN):
         m.legg(dreie(prof, 28).snu().flytt(x, 0, z), 'porselen')
-        m.legg(dreie([(R, H - 0.05), (R + 0.15, H + 0.55, 0.3), (R + 0.95, H + 0.55, 0.4), (R + 1.5, H - 0.05)], 28).flytt(x, 0, z), 'porselen')
+        m.legg(dreie([(R, H - 0.05), (R + 0.15, H + 0.55, 0.3), (R + 0.95, H + 0.55, 0.4), (R + 1.5, H - 0.05)], 28).snu().flytt(x, 0, z), 'porselen')
         m.anker(f'bronn{i + 1}', x, H - D - 0.55, z)
     m.folie('dryppebrett', rekt(108, 82, 5, 3), (0, H + 0.02, 0), None, 0.01, 0, mat='merke:dryppebrett', hull=[sirkel(R + 1.4, 24, x, z) for x, z in BRONN])
     for x in (-46, 46):

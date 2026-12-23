@@ -8,7 +8,7 @@
  *
  * Pipelinen finner gruppen selv, sorterer beholdere bakfra og fram og tegner skygge og kaustikk.
  */
-import { Group, Matrix3, Matrix4, Mesh, Quaternion, Vector3, type BufferGeometry, type Object3D, type WebGLRenderer } from 'three';
+import { Group, Matrix3, Matrix4, Mesh, Quaternion, Vector3, Vector4, type BufferGeometry, type Object3D, type WebGLRenderer } from 'three';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { heightAt, profileRadius, type GlassProfile } from '../../lab/profiles.ts';
 import { sortlegeme } from '../effects/felles.ts';
@@ -20,7 +20,7 @@ import { leggKropper, type Stykke } from './kropper.ts';
 import { Fargeskyer, hoydeForVolum } from './overflate.ts';
 import { omslutning, profilData, type ProfilData } from './profilgeo.ts';
 import { Vaeskebevegelse } from './vaeske.ts';
-import { lagEtikett, lagTrykk, type EtikettBilde } from './trykk.ts';
+import { lagEtikett, lagTrykk, skrivefelt, type EtikettBilde } from './trykk.ts';
 
 /** Kameralag. 0 opak, 1 glass, 2 effekter og 3 brytning (se effects/felles.ts). */
 export const GLASS_LAG = 1;
@@ -76,7 +76,7 @@ export class VesselView {
     this.faste = new FasteStoffer(profile); this.deler = delerFor(profile);
     this.group.add(this.mesh, this.faste.group, this.deler.group); this.group.userData.kar = this;
     const t = lagTrykk(profile, n); u.uTrykk.value = t.tekstur; u.uTrykkR.value = t.omrade; u.uTrykkPix.value = t.pix;
-    if (opts.etikett) this.setEtikett(opts.etikett);
+    this.setEtikett(opts.etikett); const it = profile.inner[profile.inner.length - 1]; this.dekke.set(it[1] / 100, it[0] / 100, opak ? 1 : 0, profileRadius(profile.outer.slice(1), profile.felt?.y ?? profile.height * 0.36) / 100);
     const rad = Math.hypot(g.d.Rmaks, profile.height / 2) * (profile.form?.type === 'u' ? 1.35 : 1.01), topp = g.d.indre[g.d.indre.length - 1];
     this.skygge = opts.skygge === false ? null : new Kaustikk(this.kj, new Vector3(0, profile.height / 2, 0), rad, m.defines, opak, topp[0], profile.form || profile.stopcock ? 0 : Math.max(...profile.outer.map((q) => (q[1] < 0.02 && q[0] > 0.3 ? q[0] : 0))));
     this.update(TOM, 0);
@@ -89,10 +89,14 @@ export class VesselView {
   /** Stykker gitt lokalt i `rom` (tingens matrixWorld). Se vessel/kropper.ts. */
   leggKropper(S: readonly Stykke[], rom: Matrix4) { leggKropper(this.u, S, _lok.multiplyMatrices(this.verdenTilCm, rom), this.d.Rmaks, this.profile.height); }
 
+  /** Det som dekker effekter nede i karet, se DEKKE_GLSL. Meter og radianer. */
+  readonly dekke = new Vector4(); readonly merke = new Vector4();
+
   setEtikett(tekst: string | null | undefined) {
     this.etikett?.tekstur.dispose(); this.etikett = tekst ? lagEtikett(this.profile, tekst) : null;
     this.u.uHarEtikett.value = this.etikett ? 1 : 0;
     if (this.etikett) { this.u.uEtikett.value = this.etikett.tekstur; this.u.uEtikettR.value = this.etikett.omrade; }
+    const e = this.etikett?.omrade ?? skrivefelt(this.profile); e ? this.merke.set(e.x, e.y, e.z / 100, e.w / 100) : this.merke.set(0, 0, 0, 0);
   }
   /** Kran på byrette og skilletrakt, 0 stengt … 1 åpen. */
   setKran(apning: number) { this.deler.kran?.(apning); }

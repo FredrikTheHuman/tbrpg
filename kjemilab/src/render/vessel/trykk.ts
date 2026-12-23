@@ -69,6 +69,11 @@ export function lagTrykk(p: GlassProfile, nokkel: string): Trykk {
 
 export interface EtikettBilde { tekstur: CanvasTexture; omrade: Vector4; }
 
+/** Det hvite skrivefeltet: fi0, fi1, y0, y1 (rad og cm). */
+export function skrivefelt(p: GlassProfile): Vector4 | null {
+  if (!p.felt || p.kork) return null; const { y, b, h } = p.felt, r = profileRadius(p.outer.slice(1), y), smal = p.height / Math.max(...p.outer.map((q) => q[0])) > 7, fi1 = smal ? b / 2 / r : -0.06; return new Vector4(fi1 - b / r, fi1, y - h / 2, y + h / 2);
+}
+
 /** Håndskrevet tusj på skrivefeltet, eller trykt papiretikett på reagensflasker. */
 export function lagEtikett(p: GlassProfile, tekst: string): EtikettBilde {
   const flaske = !!p.kork, H = p.height, Rm = Math.max(...p.outer.map((q) => q[0]));

@@ -1,10 +1,10 @@
 /** Oppførselen til utstyret i utstyr-ekstra.glb. Feltene er de i docs/UTSTYR.md, «Tilstand grafikken leser». */
-import { AdditiveBlending, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, type IUniform, type Object3D } from 'three';
+import { AdditiveBlending, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, type IUniform, type Object3D } from 'three';
 import type { RGB, VesselVisual } from '../chem/types.ts';
 import { brennbart } from '../lab/catalog-ekstra.ts';
 import { METALL } from './equipment-elektrode.ts';
 import { lysskjaer, utstyrsglass } from './equipment-glass.ts';
-import { G, glatt, klem, mot, nb, slump, tall, type Oppforsel } from './equipment-hjelp.ts';
+import { G, glatt, klem, mot, nb, tall, type Oppforsel } from './equipment-hjelp.ts';
 import { koble } from './equipment-material.ts';
 import type { Rigg, Tilstand } from './equipment.ts';
 
@@ -44,19 +44,10 @@ function lampe(m: MeshStandardMaterial | undefined, pa: boolean, lys: number, fa
 
 // ---------------------------------------------------------------- fotosyntese
 
-const _m = new Matrix4();
-/** Boblene slipper fra snittflaten, én om gangen, og stiger til flaten. state.bobler = antall per minutt, state.helse 1 = frisk, 0 = brun. */
+/** state.helse 1 = frisk, 0 = brun. Boblene (state.bobler per minutt) stiger fra ankeret `boble` og tegnes av scene/effekter.ts. */
 const vannplante: Oppforsel = (r) => {
-  const y0 = 0.0723, N = 40, mat = utstyrsglass({ massiv: true }), geo = new SphereGeometry(1, 10, 8), B = new InstancedMesh(geo, mat, N); B.count = 0; B.frustumCulled = false; B.raycast = () => {}; B.castShadow = false; B.renderOrder = 1; B.name = 'bobler'; r.object.add(B); r.egne.push(geo, mat, B);
-  const blad = r.egetMat('plante'), frisk = blad?.color.clone(), visen = new Color('#6d5a2e'), L: { y: number; x: number; r: number; f: number }[] = []; let fase = 0, nr = 0, helse = -1;
-  return (s, _a, dt, k) => {
-    const h = klem(tall(s.helse, 1)); if (blad && h !== helse) { helse = h; blad.color.copy(visen).lerp(frisk!, h); }
-    const under = k.flate != null && k.flate > y0 + 0.001, rate = under ? klem(tall(s.bobler), 0, 240) / 60 : 0; fase += Math.min(dt, 0.1) * rate;
-    if (fase >= 1) { fase -= 1; nr++; if (L.length < N - 1) L.push({ y: y0 + 0.0007, x: 0, r: 0.0006 + 0.0003 * slump(nr), f: slump(nr + 77) * 6.3 }); }
-    for (const b of L) b.y += dt * (0.075 + 55 * b.r); while (L.length && (!under || L[0].y > k.flate! - 0.0005)) L.shift();
-    let n = 0; for (const b of L) { const u = (b.y - y0) * 130 + b.f; _m.makeScale(b.r, b.r * 0.9, b.r).setPosition(Math.sin(u) * 0.0009, b.y, Math.cos(u) * 0.0009); B.setMatrixAt(n++, _m); }
-    if (rate > 0) { const g = 0.0008 * Math.cbrt(fase); _m.makeScale(g, g, g).setPosition(0, y0 + g * 0.8, 0); B.setMatrixAt(n++, _m); } B.count = n; B.instanceMatrix.needsUpdate = true;
-  };
+  const blad = r.egetMat('plante'), frisk = blad?.color.clone(), visen = new Color('#6d5a2e'); let helse = -1;
+  return (s) => { const h = klem(tall(s.helse, 1)); if (blad && h !== helse) { helse = h; blad.color.copy(visen).lerp(frisk!, h); } };
 };
 /** Lyskjegla fra hodet: lampeglasset, et mykt skjær på benken og en punktlyskilde i scenen. */
 const plantelampe: Oppforsel = (r) => {
@@ -97,9 +88,9 @@ function matmateriale(base: MeshStandardMaterial): Matmat {
 const SORTER = ['cashewnott', 'peanott', 'potetgull', 'knekkebrod'];
 const mat: Oppforsel = (r) => {
   const M = new Map<string, Matmat>(), deler = SORTER.map((n) => r.del(n)); r.object.traverse((o) => { if (!(o instanceof Mesh)) return; const n = (o.material as MeshStandardMaterial).name; if (!n.startsWith('mat')) return; let m = M.get(n); if (!m) { M.set(n, (m = matmateriale(o.material as MeshStandardMaterial))); m.mat.name = n; r.egne.push(m.mat); } o.material = m.mat; });
-  const fl = r.anker('flamme'), hoy: Record<string, number> = { cashewnott: 0.0055, peanott: 0.0085, potetgull: 0.008, knekkebrod: 0.007 }; let g = 0, t = 0, kull = -1;
+  let g = 0, t = 0, kull = -1;
   return (s, _a, dt, k) => {
-    const sort = SORTER.includes(k.storrelse ?? '') ? k.storrelse! : 'cashewnott'; deler.forEach((d, i) => { if (d) d.visible = SORTER[i] === sort; }); if (fl) fl.position.y = hoy[sort]; t += dt;
+    const sort = SORTER.includes(k.storrelse ?? '') ? k.storrelse! : 'cashewnott'; deler.forEach((d, i) => { if (d) d.visible = SORTER[i] === sort; }); t += dt;
     const rest = klem(typeof s.rest === 'number' ? s.rest : typeof s.brenselG === 'number' ? s.brenselG / brennbart(sort) : 1), brent = 1 - rest, mal = Math.max(s.tent || s.glor ? 0.2 : 0, brent > 1e-3 ? 0.18 + 0.82 * Math.pow(brent, 0.6) : 0); kull = kull < 0 ? mal : mot(kull, mal, dt, 1.2);
     g = mot(g, s.tent ? 0.7 : s.glor ? 1.3 : 0, dt, s.tent || s.glor ? 0.3 : 2.2); for (const m of M.values()) { m.u.uKull.value = kull; m.u.uGlo.value = g; m.u.uTid.value = t; m.u.uKrymp.value = glatt(0.15, 1, brent); }
   };

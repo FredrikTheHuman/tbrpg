@@ -109,7 +109,7 @@
 /* Filterbrikker med klassens fargestripe */
 .kl .brikker { display: flex; flex-wrap: wrap; gap: 5px; }
 .kl .brikke { display: inline-flex; align-items: center; gap: 6px; min-height: 27px; padding: 0 9px 0 8px; border: 1px solid var(--strek); border-radius: 4px; background: var(--papir); cursor: pointer; font-size: .93em; font-weight: 510; color: var(--blekk-2); }
-@media (pointer: coarse) { .kl .brikke { min-height: 36px; } }
+
 .kl .brikke::before { content: ''; width: 4px; height: 13px; border-radius: 1px; background: var(--k, transparent); }
 .kl .brikke:not([style*='--k'])::before { display: none; }
 .kl .brikke:hover { border-color: var(--strek-2); color: var(--blekk); }

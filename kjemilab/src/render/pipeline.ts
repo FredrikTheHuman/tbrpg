@@ -15,7 +15,7 @@
 import {
   Color, CustomBlending, DepthTexture, DstColorFactor, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, DoubleSide, MeshBasicMaterial, Matrix4, Mesh, NearestFilter, NoBlending, NoToneMapping, OrthographicCamera,
   PCFShadowMap, PerspectiveCamera, PlaneGeometry, RGBAFormat, RedFormat, Scene, ShaderMaterial, Sphere, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor,
-  type DataTexture, type IUniform, type Object3D, type Texture,
+  type DataTexture, type IUniform, type Material, type Object3D, type Texture,
 } from 'three';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
@@ -105,7 +105,7 @@ void main(){
 }`;
 
 /** Formen er alt gitt til glasset (scene/innhold.ts), så det skal ikke letes etter tingen i dybdebildet. */
-const kjent = (o: Object3D): boolean => { for (let p: Object3D | null = o, i = 0; p && i < 5; p = p.parent, i++) if (p.userData.kjentForm || p.name === 'krok') return true; return false; };
+const kjent = (o: Object3D): boolean => { for (let p: Object3D | null = o, i = 0; p && i < 5; p = p.parent, i++) { if (p.userData.egenForm) return false; if (p.userData.kjentForm || p.name === 'krok') return true; } return false; };
 const _s = new Sphere(), _v = new Vector3(), _w = new Vector3(), _hoyre = new Vector3(), _opp = new Vector3();
 
 export class Pipeline {
@@ -207,8 +207,8 @@ export class Pipeline {
     this.scene.traverseVisible((o: Object3D) => {
       const m = o as Mesh; if (!m.isMesh && !(o as { isPoints?: boolean }).isPoints && !(o as { isSprite?: boolean }).isSprite) return;
       const glass = (m.layers.mask & (1 << GLASS_LAG)) !== 0, effekt = (m.layers.mask & (1 << FX_LAG.effekt)) !== 0;
+      const mt = m.material as Material; if (m.layers.mask & 3 && mt.transparent && mt.visible && mt.blending === CustomBlending && !mt.depthWrite && m.name !== 'kaustikk' && mt.name !== 'rom-glass') this.klart.push(m);
       if (!glass && !effekt) { if (m.isMesh && !kjent(m) && !(m as { isInstancedMesh?: boolean }).isInstancedMesh && m.layers.mask & 1) opak.push(m); return; }
-      const mt = m.material as Material; if (glass && mt.transparent && mt.blending === CustomBlending && !mt.depthWrite) this.klart.push(m);
       const g = m.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere();
       g?.boundingSphere ? _s.copy(g.boundingSphere).applyMatrix4(m.matrixWorld) : _s.set(_v.setFromMatrixPosition(m.matrixWorld), 0.05);
       const t: Ting = { o: m, kar: m.userData.kar as VesselView | undefined, effekt, dist: _w.copy(_s.center).sub(k.position).length(), x0: 9, y0: 9, x1: -9, y1: -9, trinn: 0, maske: m.layers.mask, orden: m.renderOrder };

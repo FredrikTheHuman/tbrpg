@@ -13,7 +13,7 @@
 import {
   AdditiveBlending, BackSide, BoxGeometry, Camera, Color, CustomBlending, Data3DTexture, DataTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh,
   MultiplyBlending, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, RedFormat, RepeatWrapping, RGBAFormat, ShaderMaterial, Vector2,
-  Vector3, SrcColorFactor, ZeroFactor, type IUniform, type Object3D, type Texture, type WebGLRenderer,
+  Vector3, Vector4, SrcColorFactor, ZeroFactor, type IUniform, type Object3D, type Texture, type WebGLRenderer,
 } from 'three';
 import type { P2 } from '../../lab/profiles.ts';
 import { VOLUM_VERT, volumFrag } from './glsl.ts';
@@ -80,7 +80,7 @@ export const antallSteg = (n: number | 'uStegN') => `max(6,int(uStegF*${n === 'u
 
 export function fxUniforms(ekstra: Record<string, IUniform> = {}): Record<string, IUniform> {
   if (!FX.uStoy.value) FX.uStoy.value = lagStoy();
-  return { ...FX, ...ekstra };
+  return { ...FX, uDekke: { value: new Vector4() }, uMerke: { value: new Vector4() }, ...ekstra };
 }
 
 // ---------------------------------------------------------------- tall og farger

@@ -144,7 +144,7 @@ export class Ting {
       case 'smeltepunktapparat': k.prover = [1, 2, 3].map((i) => { const b = w.barn(o.id, `ror${i}`)[0]; return b ? kapillarprove(b.state, b.mix ? w.visuell(b.id) : null) : null; }); break;
       case 'tlcplate': k.uv = kortUv(this); break;
       case 'propell': k.montert = o.parent?.slot === 'aksel'; break;
-      case 'varmespiral': case 'elektrode': case 'vannplante': {
+      case 'varmespiral': case 'elektrode': {
         const f = o.parent && w.objekt(o.parent.id), t = f && this.c.ting.get(f.id); k.flate = null; this.kant = k.kant = null;
         if (t?.view && f) {
           _p.copy(this.object.position); t.object.worldToLocal(_p); const p = t.view.profile;

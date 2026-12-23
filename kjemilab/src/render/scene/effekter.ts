@@ -1,5 +1,5 @@
 /** Bobler, damp, røyk, flammer, skum, gnister og lysglimt for hver ting på benken, styrt av VesselVisual og tilstanden. */
-import { Color, Group, Quaternion, Vector3, type Object3D } from 'three';
+import { Color, Group, Quaternion, Vector3, type Mesh, type Object3D, type ShaderMaterial } from 'three';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { anker, KROK } from '../../lab/catalog.ts';
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
@@ -10,6 +10,8 @@ import { plateRpm, type Ting } from './ting.ts';
 
 const _qi = new Quaternion(), _v = new Vector3(), _w = new Vector3(), _f = new Color();
 const TOMT: RGB = [0.004, 0.001, 0.0005];
+/** Oksygen fra snittflaten på vannplanten: 1,4 mm vide bobler, og hvor mange mL effekten regner per boble. */
+const PLANTEBOBLE = { mm: 1.4, mL: (Math.PI / 6) * 1.4 ** 3 * 1.35e-3 };
 const ALKALI = new Set(['Li', 'Na', 'K', 'Rb', 'Cs']);
 const lys = (c: readonly number[]) => c[0] * 0.21 + c[1] * 0.72 + c[2] * 0.07;
 
@@ -65,7 +67,11 @@ export class Kareffekter {
     const p = ting.view?.profile; this.profil = p ? new Profil(p.inner) : null;
     if (ting.o.state.tent !== undefined) this.brann = new Brann(ting, c);
   }
-  private inne<T extends { object: Object3D }>(e: T): T { this.ting.object.add(e.object); return e; }
+  private inne<T extends { object: Object3D }>(e: T): T {
+    this.ting.object.add(e.object); const v = this.ting.view;
+    if (v) e.object.traverse((o) => { const u = ((o as Mesh).material as ShaderMaterial | undefined)?.uniforms; if (u?.uProfil && u.uDekke) { u.uDekke.value = v.dekke; u.uMerke.value = v.merke; } });
+    return e;
+  }
 
   hendelse(id: string, kind: string) {
     const t = this.ting, topp = t.view ? t.view.hoyde : 0.05;
@@ -185,7 +191,7 @@ export class Kareffekter {
   private elektroder(dt: number, v: VesselVisual, sigma: RGB) {
     const { ting: t, c } = this, view = t.view!, w = c.world;
     for (const x of this.el.values()) x.av += dt;
-    const E: { o: LabObject; mLs: number }[] = []; const seEtter = (id: string) => { for (const b of w.barn(id)) if (b.type === 'elektrode') { const g = b.state.gass as { mLs: number } | null; if (g && g.mLs > 1e-5) E.push({ o: b, mLs: g.mLs }); } else if (b.type === 'elektrodeholder') seEtter(b.id); };
+    const E: { o: LabObject; mLs: number }[] = []; const seEtter = (id: string) => { for (const b of w.barn(id)) if (b.type === 'elektrode') { const g = b.state.gass as { mLs: number } | null; if (g && g.mLs > 1e-5) E.push({ o: b, mLs: g.mLs }); } else if (b.type === 'vannplante') { const n = klem(Number(b.state.bobler) || 0, 0, 240); if (n > 0) E.push({ o: b, mLs: (n / 60) * PLANTEBOBLE.mL }); } else if (b.type === 'elektrodeholder') seEtter(b.id); };
     seEtter(t.id);
     for (const q of c.ting.values()) if (q.o.type === 'elektrode' && q.o.parent && q.o.parent.id !== t.id && w.objekt(q.o.parent.id)?.type !== 'elektrodeholder') { // i en stativklemme over glasset
       const p = q.object.position, g = q.o.state.gass as { mLs: number } | null; if (g && g.mLs > 1e-5 && Math.hypot(p.x - t.object.position.x, p.z - t.object.position.z) < t.randR && p.y > t.object.position.y && p.y < t.object.position.y + view.hoyde) E.push({ o: q.o, mLs: g.mLs });
@@ -209,6 +215,7 @@ export class Kareffekter {
         // En stiv stang lener seg mot kanten, og boblene slipper langs hele den våte delen av den.
         const kant = q.kant, stiv = o.state.sub === 'C' && o.storrelse !== 'plate' || ['spiker', 'galvanisert', 'blyant'].includes(o.storrelse ?? ''); _v.set(stiv && kant ? Math.max(0, kant.x - 0.004) / Math.max(0.02, kant.y) : 0, 0, 0).applyQuaternion(q.object.quaternion).applyQuaternion(_qi.copy(t.object.quaternion).invert()).multiplyScalar(Math.max(0, niva - p.y));
         const dx = _v.x, dz = _v.z, pz = p.z;
+        if (o.type === 'vannplante') { t.object.worldToLocal(q.punkt('boble', _v)); x.b.update(dt, { kilde: 'elektrode', rate: mLs, mm: PLANTEBOBLE.mm, x: _v.x, z: _v.z, dx: 0, dz: 0, kildeR: 0.0005, y0: _v.y + 0.0002, y1: _v.y + 0.0006, overflate: niva, sigma, turbiditet: v.lag.at(-1)?.turbiditet ?? 0, n: 1.335 }); continue; }
         x.b.update(dt, { kilde: 'elektrode', rate: synlig, mm: 0.7, x: px, z: pz, dx, dz, kildeR: plate ? 0.012 : 0.0042, y0: p.y + 0.001, y1: niva, overflate: niva, sigma, turbiditet: v.lag.at(-1)?.turbiditet ?? 0, n: 1.335 });
       }
     }

@@ -1,7 +1,7 @@
 /** Bobler i væske: fra enkeltperler på en elektrode til kraftig brusing og full koking. */
 import { DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Sphere, Vector3, type Camera, type WebGLRenderer, Matrix4 } from 'three';
 import { FX, FX_LAG, FX_ORDEN, fxUniforms, klem, Profil, PROFIL_GLSL, settBlanding, slump, v3, type Effekt, type Rgb } from './felles.ts';
-import { FELLES } from './glsl.ts';
+import { DEKKE_GLSL, FELLES } from './glsl.ts';
 
 /**
  * Sylinderen av væske virker som en linse. En stråle med avstand h fra aksen brytes inn mot midten, så noe som
@@ -32,7 +32,7 @@ const VERT = /* glsl */ `
 attribute vec4 aPos; attribute vec4 aInfo; /* fase, avflating, terning, liv */
 uniform vec3 uKam; uniform float uLinse;
 ${PROFIL_GLSL}
-${LINSE_GLSL}
+${LINSE_GLSL}${DEKKE_GLSL}
 uniform float uPiksel; varying vec2 vQ; varying vec4 vI; varying float vVei; varying float vR;
 void main(){
   vec3 p=aPos.xyz; float st=1., vei=0.;
@@ -42,7 +42,7 @@ void main(){
   float r=max(aPos.w,min(1.25/uPiksel,aPos.w*2.2)); // aldri mindre enn et par piksler, ellers forsvinner de i kantutjevningen
   vQ=position.xy*2.2; vI=aInfo; vVei=vei*100.; vR=r;
   v.xy+=position.xy*2.2*r*vec2(st,1.);
-  gl_Position=projectionMatrix*v;
+  gl_Position=skjult(uKam,p)?vec4(2.,2.,2.,1.):projectionMatrix*v;
 }`;
 const FRAG = /* glsl */ `
 ${FELLES}

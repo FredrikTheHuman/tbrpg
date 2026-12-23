@@ -1,5 +1,5 @@
 /** Regresjonstester for funnene i fagkontrollen av kjemi og stoffdata: hver av dem feilet før rettelsen. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Mixture } from '../src/chem/mixture.ts';
 import { standardDb } from '../src/chem/db.ts';
 import { damptrykk } from '../src/chem/engine.ts';
@@ -256,9 +256,10 @@ describe('regningen', () => {
 
 describe('tørking', () => {
   it.each(['saltsyre', 'hydrogensulfid', 'eddiksyre', 'bromvann', 'aluminiumklorid', 'jodløsning'])('litt %s på bariumsulfat tørker uten at det oppstår stoff', (q) => {
-    const k = kar('0,6 g bariumsulfat', `0,1 mL 0,0001 M ${q}`), inn = grunnstoffer(k.m), t0 = performance.now(); k.ga(1800, { UA: 0.3, Cves: 40, capacity: 0.25 }, 0.2);
+    const k = kar('0,6 g bariumsulfat', `0,1 mL 0,0001 M ${q}`), inn = grunnstoffer(k.m), los = vi.spyOn(System.prototype, 'los'); k.ga(1800, { UA: 0.3, Cves: 40, capacity: 0.25 }, 0.2);
     for (const [e, n] of grunnstoffer(k.m, k.ut)) expect(Math.abs(n - (inn.get(e) ?? 0)), `${e}: ${inn.get(e)} -> ${n}`).toBeLessThan(1e-6 * n + 1e-10);
-    expect(k.m.state.water * 18).toBeLessThan(1e-3); expect(k.har('lukt:HCl')).toBe(false); expect(performance.now() - t0).toBeLessThan(15_000);
+    expect(k.m.state.water * 18).toBeLessThan(1e-3); expect(k.har('lukt:HCl')).toBe(false);
+    const kall = los.mock.calls.length; los.mockRestore(); expect(kall, 'løste likevekter på 9000 steg').toBeLessThan(150_000);
   });
 });
 

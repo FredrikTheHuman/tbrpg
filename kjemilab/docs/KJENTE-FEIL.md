@@ -56,5 +56,5 @@ Ført av koordinator ut fra skjermbilder, filmer og rapporter. Stryk punkter nå
 41. Kolbe i klemme nede i et vannbad: sjekk at badets væske tegnes rundt kolben, og at væskeflaten i badet ikke vises inne i kolben.
 42. Smeltet salt med elektroder: bobler og brun bromdamp ved anoden, blank metallsmelte på bunnen av digelen.
 43. UI: handlingen `tipp` og forslagene «Hold begerglasset opp ned over flammen» og «Trekk opp en tråd» kommer fra `mulige()`. Sjekk at de vises i menyen.
-36. Oppslemmet kobber(II)hydroksid (uiarb/a4.png: 0,4 M CuSO₄ med lut, 937 mg bunnfall i ca. 150 mL) tegnes mettet mørkeblått, nesten som tetraamminkobber. I virkeligheten er det en lys blå, melkete og ugjennomsiktig masse. Sjekk spredningen (hvitt lys tilbake fra partiklene) for alle lyse bunnfall: Cu(OH)₂, AgCl, BaSO₄, CaCO₃, PbI₂, Fe(OH)₂.
-37. Panelet foreslår «20 mL natronlut, blir det bunnfall?» like etter at lut er tilsatt og bunnfallet er kommet. Forslag som alt er gjort i samme glass, bør byttes ut.
+44. Oppslemmet kobber(II)hydroksid (uiarb/a4.png: 0,4 M CuSO₄ med lut, 937 mg bunnfall i ca. 150 mL) tegnes mettet mørkeblått, nesten som tetraamminkobber. I virkeligheten er det en lys blå, melkete og ugjennomsiktig masse. Sjekk spredningen (hvitt lys tilbake fra partiklene) for alle lyse bunnfall: Cu(OH)₂, AgCl, BaSO₄, CaCO₃, PbI₂, Fe(OH)₂.
+45. Panelet foreslår «20 mL natronlut, blir det bunnfall?» like etter at lut er tilsatt og bunnfallet er kommet. Forslag som alt er gjort i samme glass, bør byttes ut.

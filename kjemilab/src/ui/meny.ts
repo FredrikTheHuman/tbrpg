@@ -1,12 +1,14 @@
 /** Menyene oppe til høyre: innstillinger, lagrede benker, hjelp, og omvisningen første gang. */
 import { angreSlett, benker, dopOm, fraTekst, lagreBenk, ledigNavn, slettBenk, tilTekst, type Benk } from './benker.ts';
-import { h, lager, bytt, esc } from './dom.ts';
+import { h, lager, bytt, erBeroring, esc } from './dom.ts';
 import { ikon, ikonEl, type Ikon } from './ikoner.ts';
 import { kopier } from './kopier.ts';
 import type { Kontekst } from './kontekst.ts';
 import type { Innstillinger, Kvalitet } from './tjenester.ts';
 
 export interface MenyValg { k: Kontekst; endre(d: Partial<Innstillinger>): void; nullstill(): void; omvisning(): void; /** Bytter ut det som står på benken. false hvis det ikke lot seg gjøre. */ apneBenk(data: unknown, melding: string): boolean }
+
+const TRYKK = typeof matchMedia === 'function' && erBeroring() ? 'Trykk' : 'Klikk';
 
 /** Liten flate festet under en knapp. Lukkes med Escape, klikk utenfor eller ny knapp. */
 export class Sprett {
@@ -81,13 +83,13 @@ export function oppsett(v: MenyValg): Node[] {
 export const TASTER: [string, string][] = [['/', 'Skriv en kommando'], ['K', 'Kjemikalier'], ['U', 'Utstyr'], ['B', 'Håndbok'], ['O', 'Oppslag'], ['J', 'Journal'], ['Mellomrom', 'Pause og start'], ['+ −', 'Fortere og saktere'], ['N', 'Neste ting på benken'], ['R', 'Rør i det som er valgt'], ['Del', 'Fjern det som er valgt'], ['F', 'Se nærmere på det valgte'], ['H', 'Skjul alt utenom bildet'], ['Esc', 'Lukk']];
 export function hjelp(v: MenyValg): Node[] {
   return [h('h2', null, 'Hjelp'),
-    h('ul.hjelpetekst', { html: ([['kjemikalier', 'Åpne <b>Kjemikalier</b>, velg stoff og mengde, og tilsett i det valgte glasset. Du kan også dra stoffet rett i et glass.'], ['utstyr', 'Klikk på utstyr for å ta det fram, eller dra det dit du vil ha det på benken.'], ['sikt', 'Klikk på et glass for å se hva som er i det, og hva du kan gjøre med det.'], ['handbok', 'Håndboka setter opp forsøk for deg og viser dem steg for steg.']] as [Ikon, string][]).map(([i, t]) => `<li>${ikon(i, 22)}<span>${t}</span></li>`).join('') }),
+    h('ul.hjelpetekst', { html: ([['kjemikalier', 'Åpne <b>Kjemikalier</b>, velg stoff og mengde, og tilsett i det valgte glasset. Du kan også dra stoffet rett i et glass.'], ['utstyr', TRYKK + ' på utstyr for å ta det fram, eller dra det dit du vil ha det på benken.'], ['sikt', TRYKK + ' på et glass for å se hva som er i det, og hva du kan gjøre med det.'], ['handbok', 'Håndboka setter opp forsøk for deg og viser dem steg for steg.']] as [Ikon, string][]).map(([i, t]) => `<li>${ikon(i, 22)}<span>${t}</span></li>`).join('') }),
     h('dl.taster', { html: TASTER.map(([t, n]) => `<div><dt>${t.split(' ').map((x) => `<kbd>${esc(x)}</kbd>`).join(' ')}</dt><dd>${n}</dd></div>`).join('') }),
     h('button.knapp', { type: 'button', onclick: () => v.omvisning() }, 'Vis omvisningen på nytt')];
 }
 
 const PUNKTER: { ved: string; tittel: string; tekst: string }[] = [
-  { ved: '.skinne [data-p="utstyr"]', tittel: 'Ta fram glassutstyr', tekst: 'Klikk på det du trenger, eller dra det ut på benken.' },
+  { ved: '.skinne [data-p="utstyr"]', tittel: 'Ta fram glassutstyr', tekst: TRYKK + ' på det du trenger, eller dra det ut på benken.' },
   { ved: '.skinne [data-p="kjemikalier"]', tittel: 'Finn kjemikaliene', tekst: 'Søk på vanlig navn, systematisk navn eller formel. Velg volum og konsentrasjon, eller gram.' },
   { ved: '.kommando', tittel: 'Eller bare skriv det', tekst: '«50 mL 0,1 M saltsyre i beger 1» virker akkurat som det står.' },
   { ved: '.skinne [data-p="handbok"]', tittel: 'Følg et forsøk', tekst: 'Håndboka setter opp hele forsøket og kan vise det steg for steg.' },

@@ -116,7 +116,9 @@
 .kl .kommando-ok { display: none; background: var(--kork); color: var(--paa-kork); }
 .kl .kommando-ok:hover { background: var(--kork); color: var(--paa-kork); filter: brightness(1.1); }
 .kl .kommando-felt:focus-within .kommando-ok { display: inline-grid; } .kl .kommando-felt:focus-within kbd { display: none; }
-.kl .kommando-boks { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); overflow: hidden; }
+.kl .kommando-boks { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); overflow: hidden; display: flex; flex-direction: column; max-height: min(420px, calc(100dvh - 90px)); } .kl .kommando-boks[hidden] { display: none; }
+.kl .kommando-forslag { overflow: auto; min-height: 0; } .kl .kommando-tolkning { flex: none; }
+.kl .bunn:has(.kommando-boks:not([hidden])) { z-index: 7; }
 .kl .kommando-forslag { padding: 5px; }
 .kl .kommando-forslag li { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 3px 9px; border-radius: 4px; cursor: pointer; }
 .kl .kommando-forslag li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -126,6 +128,7 @@
 .kl .stripe { width: 4px; height: 16px; border-radius: 1px; flex: none; }
 .kl .kommando-tolkning { padding: 9px 14px 11px; background: var(--flate); }
 .kl .kommando-forslag:not([hidden]) + .kommando-tolkning { border-top: 1px solid var(--strek); }
+.kl .kommando-tolkning small { font-size: 13px; }
 .kl .kommando-tolkning p + p { margin-top: 3px; }
 .kl .kommando-les { display: flex; flex-wrap: wrap; gap: 3px 9px; align-items: center; font-size: 15px; }
 .kl .kommando-stoff { font-weight: 620; border-left: 4px solid var(--k); padding-left: 7px; }
@@ -191,6 +194,15 @@
 @media (max-width: 890px) { .kl.panel-apent .inspektor { display: none; } .kl .panel { top: calc(var(--kant) + var(--hode) + 8px); } }
 @media (max-width: 960px) { .kl { --skinne: 84px; } .kl.panel-apent .topp .fart { display: none; } .kl.panel-apent .fart-smal { display: block; } }
 
+/* --- liggende telefon: et åpent panel får hele høyden, og inspektøren står ved siden av skrivefeltet --- */
+@media (max-height: 480px) and (min-width: 760px) {
+  .kl .skinne { bottom: var(--kant); overflow: auto; } .kl .panel, .kl .panel[data-p='oppslag'] { top: var(--kant); } .kl.panel-apent .topp { display: none; }
+  .kl:not(.panel-apent):has(> .inspektor:not([hidden])) { --hoyre: calc(var(--inspektor) + var(--kant)); } .kl.panel-apent .inspektor { display: none; } .kl .inspektor, .kl.forsok .inspektor { max-height: calc(100% - var(--hode) - 8px - var(--kant) * 2); }
+  .kl .fast-topp .brikker { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; } .kl .fast-topp .brikke { flex: none; }
+  .kl .avspiller-tekst { max-height: 22vh; overflow: auto; }
+}
+@media (pointer: coarse) and (max-width: 960px) { .kl .topp .fart { display: none; } .kl .fart-smal { display: block; } }
+
 /* --- mobil --- */
 @media (max-width: 759px) {
   .kl { --kant: 8px; --skjerm: calc(env(safe-area-inset-bottom) + 62px); --v: 0px !important; --hoyre: 0px !important; }
@@ -202,11 +214,15 @@
   .kl .panel { height: var(--ark, 68%); } .kl .inspektor, .kl.forsok .inspektor { height: var(--ark, 46%); max-height: none; }
   .kl .dragehandtak { display: block; height: 14px; margin-bottom: -7px; position: relative; touch-action: none; cursor: grab; } .kl .dragehandtak::before { content: ''; position: absolute; left: 50%; top: 6px; width: 38px; height: 4px; translate: -50% 0; border-radius: 2px; background: var(--strek-2); }
   .kl :is(.panel, .inspektor) > header { touch-action: none; padding-right: 4px; }
-  .kl:has(> :is(.panel, .inspektor):not([hidden])) .bunn { display: none; }
+  .kl:has(> .panel:not([hidden])) .bunn { display: none; }
+  /* Skrivefeltet blir stående under inspektøren, så man kan skrive mens man ser på glasset */
+  .kl:has(> .inspektor:not([hidden])) .bunn > :not(.kommando) { display: none; } .kl:not(.forsok) .inspektor { bottom: calc(var(--skjerm) + 66px); max-height: calc(100% - var(--skjerm) - 66px - var(--hode) - 20px); }
+  .kl:not(.forsok):has(> .inspektor:not([hidden]))::after { content: ''; position: absolute; inset: auto 0 var(--skjerm); height: 67px; background: var(--papir); border-top: 1px solid var(--strek); pointer-events: none; }
+  .kl:has(> .inspektor:not([hidden])) .bunn { z-index: 6; }
   .kl .inspektor-hode { grid-template-columns: 92px 1fr; }
   .kl .varsler, .kl.panel-apent .varsler { left: var(--kant); right: var(--kant); top: calc(var(--kant) + var(--hode) + 6px); } .kl .varsel { width: 100%; }
   .kl .sprett { left: var(--kant); right: var(--kant); width: auto; max-height: calc(100% - var(--hode) - var(--skjerm) - 24px); }
-  .kl .kommando-felt kbd { display: none; } .kl .kommando-boks { max-height: 46vh; overflow: auto; }
+  .kl .kommando-felt kbd { display: none; } .kl .kommando-boks { max-height: 46dvh; }
   .kl .avspiller-strek button { height: 44px; margin-bottom: -28px; z-index: 1; } .kl .avspiller-hode { position: relative; z-index: 2; pointer-events: none; } .kl .avspiller-hode > :is(button) { pointer-events: auto; }
   .kl .avspiller-tekst { font-size: 15.5px; max-height: 26vh; } .kl .taster { display: none; }
 }
@@ -231,13 +247,3 @@
 .kl textarea.inn { padding: 8px 10px; resize: vertical; line-height: 1.4; font-size: 13px; overflow-wrap: anywhere; } @media (pointer: coarse) { .kl textarea.inn { font-size: 16px; } }
 .kl .oppsettliste li { min-height: var(--h); gap: 2px; } .kl .oppsettliste li > .lenke { margin-left: 12px; min-height: var(--h); }
 .kl .sprett-knapper { flex-wrap: wrap; } .kl .sprett-knapper .knapp { flex: 1; }
-/* --- berøring: alt skal kunne treffes med en finger --- */
-@media (pointer: coarse) {
-  .kl .kommando-forslag li, .kl .stoffrad, .kl .benkrad, .kl .brikke, .kl .spenning button, .kl .losing button, .kl .bryter, .kl .radio, .kl .sjekkliste label, .kl details > summary, .kl .koblinger > div { min-height: 44px; }
-  .kl .fart > button, .kl .knapp.liten, .kl .segment > button, .kl .faner > button { min-height: 44px; }
-  .kl .losing button, .kl .periodesystem button { min-width: 44px; } .kl .periodesystem { grid-template-columns: repeat(18, minmax(44px, 1fr)); min-width: 826px; }
-  .kl .bryter, .kl .radio, .kl .sjekkliste label { align-items: center; } .kl :is(.radio, .sjekkliste) input { width: 22px; height: 22px; }
-  .kl .lenke, .kl .j-obj { min-height: 44px; display: inline-flex; align-items: center; } .kl .innhold .vis-alle { display: flex; margin: 0; }
-  .kl .kommando-felt { height: 50px; } .kl .kommando-felt input { font-size: 16px; }
-  .kl .skyver input { height: 44px; }
-}

@@ -67,6 +67,7 @@ export class Skum implements Effekt<SkumParams> {
   private readonly pos: BufferAttribute; private readonly nor: BufferAttribute; private readonly col: BufferAttribute; private readonly ind: BufferAttribute; private vent = 0; private ro = 0; private readonly for_: Float32Array; private fortid = 0;
   private readonly profil: Profil; private readonly ytre: Profil; private readonly halsR: number; private readonly R: number; private readonly celler: Int32Array; private readonly neste: Int32Array; private readonly cn: number[];
   constructor(readonly inner: readonly P2[], outer: readonly P2[], o: { /** Største skumvolum utenfor glasset, mL. */ maksUte?: number; rekkevidde?: number; partikler?: number } = {}) {
+    this.object.userData.egenForm = true; // skummet må letes opp i dybdebildet også når glasset det står i, er en kjent form i et større kar
     this.profil = new Profil(inner); let i = 0; while (i < outer.length - 2 && outer[i + 1][1] <= outer[0][1] + 1e-6) i++;
     this.ytre = new Profil(outer.slice(i).filter((q, k, a) => k === 0 || q[1] > a[k - 1][1])); this.halsR = this.profil.radius(this.profil.topp - 0.004);
     const maksN = o.partikler ?? 900, V = o.maksUte ?? 600;
@@ -84,7 +85,7 @@ export class Skum implements Effekt<SkumParams> {
     const vm = 26000, q = new BufferGeometry(), dyn = (n: number, k: number) => new BufferAttribute(new Float32Array(n * k), k).setUsage(DynamicDrawUsage);
     q.setAttribute('position', (this.pos = dyn(vm, 3))); q.setAttribute('normal', (this.nor = dyn(vm, 3))); q.setAttribute('color', (this.col = dyn(vm, 3))); q.setIndex((this.ind = new BufferAttribute(new Uint32Array(vm * 6), 1).setUsage(DynamicDrawUsage)));
     q.boundingSphere = new Sphere(v3(0, H / 2, 0), Math.hypot(R, H)); q.boundingBox = new Box3(v3(-R, 0, -R), v3(R, H, R)); q.setDrawRange(0, 0);
-    this.ute = new Mesh(q, this.mat); this.ute.castShadow = this.ute.receiveShadow = true; this.ute.visible = false; this.object.add(this.soyle, this.ute);
+    this.ute = new Mesh(q, this.mat); this.ute.castShadow = this.ute.receiveShadow = true; this.ute.visible = false; this.soyle.userData.skygge = this.ute.userData.skygge = 0.62; /* lyset siger gjennom skummet */ this.object.add(this.soyle, this.ute);
   }
   /** mL skum som ligger utenfor beholderen. */
   get utenfor() { return Math.max(0, this.p.mL - Math.max(0, volumeAt(this.inner, 1e9) - volumeAt(this.inner, this.p.bunn * 100))); }
@@ -150,13 +151,13 @@ export class Skum implements Effekt<SkumParams> {
   private nett() {
     const { nx, ny, nz, h, felt: F, idx, P } = this, [ox, oy, oz] = this.o, sx = 1, sy = nx, sz = nx * ny; F.fill(0); let X0 = nx, X1 = 0, Y0 = ny, Y1 = 0, Z0 = nz, Z1 = 0;
     for (let i = 0; i < this.n; i++) {
-      const o = i * 8, R = this.r0 * 2.0 * P[o + 7] * (0.35 + 0.65 * mykt(0, 0.25, P[o + 6])), k = 1 / (R * R), px = (P[o] - ox) / h, py = (P[o + 1] - oy) / h, pz = (P[o + 2] - oz) / h, q = R / h;
+      const o = i * 8, R = this.r0 * 2.3 * P[o + 7] * (0.35 + 0.65 * mykt(0, 0.25, P[o + 6])), k = 1 / (R * R), px = (P[o] - ox) / h, py = (P[o + 1] - oy) / h, pz = (P[o + 2] - oz) / h, q = R / h;
       const x0 = Math.max(0, Math.ceil(px - q)), x1 = Math.min(nx - 1, Math.floor(px + q)), y0 = Math.max(0, Math.ceil(py - q)), y1 = Math.min(ny - 1, Math.floor(py + q)), z0 = Math.max(0, Math.ceil(pz - q)), z1 = Math.min(nz - 1, Math.floor(pz + q));
       if (x0 < X0) X0 = x0; if (x1 > X1) X1 = x1; if (y0 < Y0) Y0 = y0; if (y1 > Y1) Y1 = y1; if (z0 < Z0) Z0 = z0; if (z1 > Z1) Z1 = z1;
       for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0, c = z * sz + y * sy + x0; x <= x1; x++, c++) { const d = ((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2) * h * h * k; if (d < 1) F[c] += (1 - d) * (1 - d); }
     }
     // Ikke skum inne i glassveggen eller under benken.
-    const iso = 0.42, A = this.pos.array as Float32Array, B = this.nor.array as Float32Array, C = this.col.array as Float32Array, I = this.ind.array as Uint32Array; let nv = 0, ni = 0; const vm = this.pos.count - 1;
+    const iso = 0.46, A = this.pos.array as Float32Array, B = this.nor.array as Float32Array, C = this.col.array as Float32Array, I = this.ind.array as Uint32Array; let nv = 0, ni = 0; const vm = this.pos.count - 1;
     X0 = Math.max(0, X0 - 1); Y0 = Math.max(0, Y0 - 1); Z0 = Math.max(0, Z0 - 1); X1 = Math.min(nx - 2, X1 + 1); Y1 = Math.min(ny - 2, Y1 + 1); Z1 = Math.min(nz - 2, Z1 + 1);
     for (let z = Z0; z <= Z1; z++) for (let y = Y0; y <= Y1; y++) for (let x = X0, c = z * sz + y * sy + X0; x <= X1; x++, c++) {
       const a = F[c] - iso, b = F[c + 1] - iso, d = F[c + sy] - iso, e = F[c + sy + 1] - iso, f = F[c + sz] - iso, g = F[c + sz + 1] - iso, i = F[c + sz + sy] - iso, j = F[c + sz + sy + 1] - iso;
