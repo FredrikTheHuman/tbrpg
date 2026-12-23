@@ -59,6 +59,7 @@ export function tilpassKlemmer(w: World, flyttet: LabObject): void {
     if (!utstyr(u.kar.type).tags.some((t) => t === 'bad' || t === 'åpen')) continue;
     const h = lavest(w, kl, b, u, 0.008);
     if (u.plass || kl.state.hoyde < h) kl.state.hoyde = h;
+    if (u.plass && u.kar.mix.volume > 20 && utstyr(u.kar.type).tags.includes('bad') && (badRundt(w, b)?.dyp ?? 0) < 0.4) w.meldSjelden(`naarikke:${b.id}`, 60, 'info', `${stor(w.navnB(b))} når ikke ned i væsken i ${w.navnB(u.kar)}, for klemma stopper mot kanten. Fyll på mer, eller bruk et lavere kar.`, b.id);
     if (!u.plass && u.kar.mix.volume > 20 && utstyr(u.kar.type).tags.includes('bad')) w.meldSjelden(`forvid:${b.id}`, 60, 'info', `${stor(w.navnB(b))} er for vid til å gå ned i ${w.navnB(u.kar)}. Bruk et større begerglass eller et glasskar som bad.`, b.id);
   }
 }

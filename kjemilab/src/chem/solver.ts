@@ -441,6 +441,17 @@ export class System {
       for (let i = 0; i < nc; i++) f -= T[i] * y[i];
       return f;
     };
+    // Startpunktet må ligge der ingen art er grovt overvurdert. Seks vismutioner i ett kompleks blir ellers e¹⁰⁰ mol, og der er funksjonen flat.
+    const lnMaks = Math.log(10 * sumT + 1e-30);
+    for (let r = 0; r < 60; r++) {
+      let igjenHoy = false;
+      for (let s = nc; s < ns; s++) {
+        let e = lnK[s] - (L.lg[s] || 0) + lnV + this.h2o[s] * Math.log(aw) + this.hal[s] * L.hal, pos = 0;
+        for (let k = start[s]; k < start[s + 1]; k++) { e += nu[k] * x[kol[k]]; if (nu[k] > 0 && kol[k] > 0) pos += nu[k]; }
+        if (e > lnMaks + 1 && pos > 0) { igjenHoy = true; for (let k = start[s]; k < start[s + 1]; k++) if (nu[k] > 0 && kol[k] > 0) x[kol[k]] -= (e - lnMaks) / pos; }
+      }
+      if (!igjenHoy) break;
+    }
     let nwf = nw, igjen = 600; // en løsning som ikke finnes, skal ikke koste mer enn noen få millisekunder å gi opp
     for (let ytre = 0; ytre < 40 && igjen > 0; ytre++) {
       const Ik = Math.min(I, config.Imaks), rI = Math.sqrt(Ik);

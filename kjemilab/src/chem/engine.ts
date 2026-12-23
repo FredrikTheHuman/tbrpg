@@ -456,6 +456,7 @@ function opplosning(m: Mixture, x: Trinn): void {
   for (const l of s.solids) if (l.sub !== 'H2O' && m.db.info(l.sub).s.aq) subs.add(l.sub);
   for (const sub of subs) {
     const i = m.db.info(sub), aq = i.s.aq!, n = m.mol('s:' + sub);
+    if (!(n > 0)) continue;
     if (sub === 'CaO' && (m.pH ?? 7) > 4) continue; // leskes til Ca(OH)₂ først
     if ((sub === 'FeS' && (m.pH ?? 7) < 4) || (sub === 'Na2O2' && s.T > 280 && (m.pH ?? 7) > 4)) continue; // har egne reaksjoner som gir gass
     const { sys, L } = m.losning();

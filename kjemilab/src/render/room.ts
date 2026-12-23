@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { lastFra } from './hent.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FX } from './effects/felles.ts';
 
@@ -115,7 +116,7 @@ const bakt = (lys: string, skygge = '1.', refleks = 'boksRefleks') => /* glsl */
 
 export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekvalitet?: number; speil?: boolean } = {}): Promise<Rom> {
   const exr = new EXRLoader(), tl = new THREE.TextureLoader();
-  const hdr = (n: string, equirect = false) => exr.loadAsync(A + n).then((t) => {
+  const hdr = (n: string, equirect = false) => lastFra(A + n, (u) => exr.loadAsync(u)).then((t) => {
     t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
     if (equirect) { t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; }
     return t;
@@ -126,7 +127,7 @@ export async function loadRoom(renderer: THREE.WebGLRenderer, valg: { skyggekval
     return t;
   });
   const [glb, data, omgDag, omgMork, lysDag, lysMork, benkDag, benkMork, bFarge, bNormal, bRuhet, bSlit, utsikt] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(A + 'rom.glb'),
+    lastFra(A + 'rom.glb', (u) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(u)),
     fetch(A + 'rom.json').then((r) => r.json() as Promise<Romdata>),
     hdr('rom-omgivelse-dag.exr', true), hdr('rom-omgivelse-morkt.exr', true), hdr('rom-lys-dag.exr'), hdr('rom-lys-morkt.exr'), hdr('rom-benk-dag.exr'), hdr('rom-benk-morkt.exr'),
     bilde('rom-benk-farge.webp', true), bilde('rom-benk-normal.webp', false), bilde('rom-benk-ruhet.webp', false, false), bilde('rom-benk-slitasje.webp', false, false), bilde('rom-utsikt.webp', true, false),

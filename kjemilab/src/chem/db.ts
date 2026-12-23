@@ -240,7 +240,7 @@ export class ChemDb {
    */
   metning(i: StoffInfo, T: number): number {
     const aq = i.s.aq;
-    if (i.s.fase === 'g') return HENRY[i.s.id] ? 10 * henry(HENRY[i.s.id], T) : Infinity;
+    if (i.s.fase === 'g') return HENRY[i.s.id] ? 10 * henry(HENRY[i.s.id], T) : aq?.logK !== undefined && !aq.stoich['H+'] ? 10 * 10 ** aq.logK : Infinity;
     if (!aq || aq.fri) return Infinity;
     if (aq.s) {
       // En stivelsesløsning er kokt først og holder seg klar når den er avkjølt.

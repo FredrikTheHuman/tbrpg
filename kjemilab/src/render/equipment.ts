@@ -12,6 +12,7 @@
  */
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type CanvasTexture, type Material, type ShaderMaterial, type Texture, type WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { lastFra } from './hent.ts';
 import type { LiquidLayerVisual, RGB, VesselVisual } from '../chem/types.ts';
 import { ANCHORS, ANCHOR_DIRS, MODELL_INFO } from '../lab/anchors.ts';
 import type { Avlesning, Vec3 } from '../lab/types.ts';
@@ -158,7 +159,7 @@ class Katalog implements UtstyrKatalog {
   hent(fil: string): Promise<void> {
     let p = this.henter.get(fil);
     if (!p) {
-      this.henter.set(fil, (p = Promise.all([new GLTFLoader().loadAsync(`${this.rotmappe}${fil}.glb`), lastAo(`${this.rotmappe}${fil}-ao.webp`)]).then(([g, ao]) => {
+      this.henter.set(fil, (p = Promise.all([lastFra(`${this.rotmappe}${fil}.glb`, (u) => new GLTFLoader().loadAsync(u)), lastAo(`${this.rotmappe}${fil}-ao.webp`)]).then(([g, ao]) => {
         this.filer.set(fil, { ao, kontakt: ao ? kontaktmateriale(ao) : undefined }); for (const o of [...g.scene.children]) if (o.userData.modell) { o.userData.fil = fil; this.rot.set(o.userData.modell as string, o); }
       })));
       p.catch(() => this.henter.delete(fil)); // prøves igjen neste gang noe derfra lages

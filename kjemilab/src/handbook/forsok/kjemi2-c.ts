@@ -880,7 +880,7 @@ const BRENSELCELLE: Forsok = {
       ],
       observer: 'Begge sylindrene er fulle av væske.',
       ferdig: og(tilstand('ror_o2', 'invertert', true), tilstand('ror_h2', 'invertert', true)),
-      forvent: [{ hva: 'Det er ingen gass i sylindrene', c: og(viser('ror_o2', 0, 0.1), viser('ror_h2', 0, 0.1)) }],
+      forvent: [{ hva: 'Det er høyst ei bitte lita luftboble i sylindrene', c: og(viser('ror_o2', 0, 0.2), viser('ror_h2', 0, 0.2)) }],
     },
     {
       tekst: 'Koble plusspolen på strømforsyningen til oksygenelektroden og minuspolen til hydrogenelektroden. Koble voltmeteret over de to. Still inn 6 V med en strømgrense på 0,15 A. Slå på, og start klokka.',
@@ -1114,7 +1114,7 @@ const BLYAKKUMULATOR: Forsok = {
       tips: 'Med 1,8 V over 10 Ω går det 0,18 A. Så lenge spenningen er jevn, er det lett å regne ut ladningen: Q = U/R · t.',
       handlinger: ladUt('etter formering', [5, 20, 40, 60, 80, 100]),
       observer: 'Spenningen holder seg på omtrent 1,8 V lenge. Så stuper den på omtrent et halvt minutt. Da er laget på en av platene brukt opp.',
-      ferdig: og(viser('klokke', 30, 1e6), viser('volt', -0.5, 1.99), hendt('elektrode:PbO2/PbSO4:red', 'kar')),
+      ferdig: og({ t: 'tid', s: 30 }, viser('klokke', 30, 1e6), viser('volt', -0.5, 1.99), hendt('elektrode:PbO2/PbSO4:red', 'kar')),
       forvent: [{ hva: 'Bly(IV)oksid er redusert til blysulfat', c: hendt('elektrode:PbO2/PbSO4:red', 'kar') }],
     },
     {
@@ -1154,7 +1154,7 @@ const BLYAKKUMULATOR: Forsok = {
         les('klokke', 'Tid med lys'),
       ],
       observer: 'Pæra lyser jevnt i noen minutter. Så blir lyset svakere, og på kort tid er det slutt.',
-      ferdig: og(viser('klokke', 60, 1e6), hendt('elektrode:PbSO4/Pb:oks', 'kar'), viser('volt', -0.5, 1.9)),
+      ferdig: og({ t: 'tid', s: 240 }, viser('klokke', 60, 1e6), viser('volt', -0.5, 1.9)),
       forvent: [{ hva: 'Pæra lyste i 2–6 minutter', c: viser('klokke', 120, 360) }],
     },
   ],

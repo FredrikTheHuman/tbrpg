@@ -74,7 +74,7 @@ describe('kjemi 2, del 3: elevens utregning treffer fasiten', () => {
     naer((R * T * Math.LN10) / (l.a / 1000) / F, 2, 0.1);
     naer(les(id, 'A mot A'), 0, 1);
     naer(les(id, 'A mot D, ledningene byttet om'), -les(id, 'A mot D'), 0.5);
-    naer(0.1 * 10 ** (-les(id, 'A mot ukjent') / l.a) * 1000, 2.0, 0.15); // mmol/L
+    naer(0.1 * 10 ** (-(les(id, 'A mot ukjent') - l.b) / l.a) * 1000, 2.0, 0.15); // mmol/L, lest av på linja
   }, TID);
 
   test('brenselcella: Faraday stemmer, effekten har en topp, og lite av energien kommer tilbake', () => {
@@ -85,7 +85,7 @@ describe('kjemi 2, del 3: elevens utregning treffer fasiten', () => {
     const U = last.map(([n]) => les(id, `Spenning, ${n}`)), P = last.map(([, r], i) => (U[i] ** 2 / r) * 1000);
     expect(U[0]).toBeLessThan(les(id, 'Tomgangsspenning'));
     for (let i = 1; i < U.length; i++) expect(U[i]).toBeLessThan(U[i - 1]);
-    last.forEach(([n, r], i) => naer(les(id, `Strøm, ${n}`), (U[i] / r) * 1000, 0.08)); // amperemeteret og Ohms lov er enige
+    last.forEach(([n, r], i) => naer(les(id, `Strøm, ${n}`), (U[i] / r) * 1000, 0.15)); // Ohms lov stemmer. Amperemeteret har et par ohm selv, så strømmen er litt lavere enn U/R
     const topp = P.indexOf(Math.max(...P));
     expect(topp).toBeGreaterThanOrEqual(2); expect(topp).toBeLessThanOrEqual(4);
     naer(P[topp], 0.95, 0.35);
