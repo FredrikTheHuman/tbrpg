@@ -70,15 +70,15 @@ Hfs/Hfl/Hfg, Tm, Tb, Tc, rho, Cp …).
 
 Alt som skrives inn, går gjennom `slaaOpp(ord)` i `chem/oppslag.ts`: `sikkert`, `spor` (ett til tre forslag, og ingenting i glasset) eller `ukjent`.
 `tolk(tekst)` i `parse.ts` leser i tillegg mengde, styrke og form. `sok()` i `search.ts` er bare for lister man velger fra, aldri for å bestemme et stoff.
-Nye navn legges som `trivial` eller `synonymer` på stoffet. Vanlige norske ord som blir tatt for et stoff, legges i `ordliste.ts`.
-Stoffer folk spør etter, men som laben ikke har (sprengstoff, svært giftige og ustabile stoffer, medisiner), står i `ikke-i-skapet.ts` med en grunn og det nærmeste som finnes.
+Nye navn legges som `trivial` eller `synonymer` på stoffet. Vanlige norske ord som blir tatt for et stoff, legges i `ordliste.ts`. `LEDD` der er hverdagsledd i sammensatte ord, så «tinnsoldat» ikke blir tinn.
+Stoffer folk spør etter, men som laben ikke har (sprengstoff, svært giftige og ustabile stoffer, medisiner), står i `ikke-i-skapet.ts` med en grunn og det nærmeste som finnes. `NESTEN` er varer som gjør samme nytte; «*brus» gjelder alle ord som ender slik.
 Et salt uten hydrat i navnet er varen slik den selges: «kobber(II)klorid» er dihydratet. Vil man ha det tørre, skriver man «vannfritt».
 Vekten av ett stykke (`stykk`) og løs romtetthet (`romvekt`) står på varen. Fasiten er `tests/oppslag-ord.test.ts` med ordlistene i `tests/data/`.
 
 Hele setninger leses i tre lag, og `tolkKommando` i `ui/kommandotolk.ts` binder dem sammen:
 
 1. Mønstrene i `kommandotolk.ts` prøves først. De er raske og riktige for korte ordrer.
-2. `lesSetning` i `ui/setning.ts` finner alle omtaler i setningen: stoff med mengde, styrke og temperatur, ting på benken, handling, preposisjon og fyllord. Ordlistene ligger i `ui/setningsord.ts`. Et stoff er lengste treff i `slaaOpp`, og bare sikre treff teller.
+2. `lesSetning` i `ui/setning.ts` finner alle omtaler i setningen: stoff med mengde, styrke og temperatur, ting på benken, handling, preposisjon og fyllord. Ordlistene ligger i `ui/setningsord.ts`. Et stoff er lengste treff i `slaaOpp`, og bare sikre treff teller. `ui/setningsrydd.ts` samler så det som hører sammen (regel 1, 3 og 4 under).
 3. `tolkRamme` i `ui/setningsramme.ts` deler omtalene i ledd, ett for hver handling, og fyller «ha A i B». Det som alt står på benken, brukes før noe nytt hentes.
 
 `tapt` sammenligner svaret med omtalene. Mangler noe i svaret fra mønstrene, tar rammen over. Mangler det fortsatt, står det i beskjeden, eller så spør laben. Et ord skal aldri bli borte i det stille.

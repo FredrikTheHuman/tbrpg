@@ -66,7 +66,7 @@ export function medMengde(tekst: string, k: TolkKontekst, iVann = false): Tolkni
   const ren = tekst.trim().replace(/^(?:mer|noen|litt mer|enda mer|resten av)\s+/i, ''), t = k.kjemi.tolk(ren), s = t.stoff;
   if (t.reagens || !s || !/^(?:Hvor mye|Oppgi)/.test(t.feil ?? '')) return t;
   const litt = /(?<![\wæøå])(?:litt|bittelitt|en smule|dæsj|skvett)(?![\wæøå])/i.test(tekst), losning = LOSNING.test(ren), fast = s.fase === 's' && !losning && (litt && !s.klasse.includes('indikator') || s.klasse.includes('metall') || s.klasse.includes('ikke-metall') || !s.losning || iVann || KJOKKEN.test(ren) || torrvare(stoffordet(ren)));
-  const vare = s.blanding?.per === '100g', ett = /plomme|hvite/i.test(ren) || s.fase === 's' && !litt && !/^(?:en|et|ei)\s/i.test(ren) ? k.kjemi.tolk(`en ${ren}`) : undefined;
+  const vare = s.blanding?.per === '100g', ett = /plomme|hvite/i.test(ren) || s.fase === 's' && !litt && !FARLIG.has(s.id) && !/^(?:en|et|ei)\s|(?:tråd|bånd|folie|ull|skall)$/i.test(ren) ? k.kjemi.tolk(`en ${ren}`) : undefined;
   if (ett?.reagens && ett.stoff?.id === s.id) return { ...ett, advarsel: ['Mengden var ikke oppgitt. Bruker ett stykke.', ett.advarsel].filter(Boolean).join(' ') }; // «sølvskjeen», «eggeplommen»
   const forsok = vare ? (s.stykk ? ['1 stk'] : [litt ? '0,5 g' : s.klasse.includes('indikator') ? '5 g' : '2 g']) : s.klasse.includes('indikator') ? (/saft|te$/i.test(ren) ? ['5 mL', '5 g'] : ['3 dråper', '5 mL', '5 g']) : /isbiter?$/i.test(ren) ? ['3'] : FARLIG.has(s.id) ? ['0,1 g'] : STYKKE.test(ren) ? ['1 stk', '3 cm', '2 g'] : fast ? [litt ? '0,5 g' : '2 g', '50 mL'] : [litt ? '5 mL' : '50 mL', litt ? '0,5 g' : '2 g', '1 stk'];
   for (const m of forsok) {
@@ -117,7 +117,10 @@ export function bland(tekst: string, til: Mal | null, k: TolkKontekst, slag: 'bl
 
 // ---------------------------------------------------------------- fylle og fortynne
 
-export function fyll(rest: string, k: TolkKontekst): Kommando {
+/** «Halvfullt», «tre kvart fullt»: hvor mye av glasset som skal fylles. */
+const FYLLGRAD = /\s+((?:halv|(?:tre ?)?kvart ?)(?:veis|fullt?|fulle))(?=\s|$)/i;
+export function fyll(alt: string, k: TolkKontekst): Kommando {
+  const grad = FYLLGRAD.exec(alt)?.[1] ?? '', rest = alt.replace(FYLLGRAD, '').replace(/\s+(?:helt\s+)?full(?=\s+med\s|$)/i, '');
   const m = /^(.+?)\s+med\s+(.+)$/i.exec(rest), i = /^(.+?)\s+(?:i|oppi|på)\s+(.+)$/i.exec(rest), hva = m ? m[2] : i ? i[1] : '', kar = m ? m[1] : i ? i[2] : rest;
   const H: Action[] = []; let o = kar ? finnObjekt(kar, k) : aktuelt(k, 'glass');
   if (!o && !m && !i) { const t = tilsett([rest], { mal: aktuelt(k, 'glass'), nytt: null }, k); if (t) return t; }
@@ -127,9 +130,9 @@ export function fyll(rest: string, k: TolkKontekst): Kommando {
     return { slag: 'handling', tekst: `Fyll spritbrenneren med ${mengdeTekst(t.reagens)} ${t.stoff!.navn}`, ...(t.advarsel ? { merk: t.advarsel } : {}), handlinger: [...H, { a: 'tilsett', til: b.id, hva: t.reagens }] };
   }
   if (!o?.mix) return ukjent(`Skriv hva du vil fylle, for eksempel «fyll begeret med vann» eller «fyll byretta med 0,1 M NaOH».`);
-  const byr = o.type === 'byrette', n = iSetning(o, k);
+  const byr = o.type === 'byrette', n = iSetning(o, k), andel = byr ? 1 : /^tre/i.test(grad) ? 0.75 : /^kvart/i.test(grad) ? 0.25 : grad ? 0.5 : 0.7;
   if (!hva && !byr) return ukjent(`Hva skal ${n} fylles med? Skriv for eksempel «fyll ${iEksempel(o, k)} med vann».`);
-  const tolket = k.kjemi.tolk(hva || '0,1 M natriumhydroksid'), plass = rommer(o, k), igjen = Math.max(1, (byr ? plass : plass * 0.7) - (k.innhold?.(o)?.mL ?? 0)), mL = Math.round(igjen / 5) * 5 || 5;
+  const tolket = k.kjemi.tolk(hva || '0,1 M natriumhydroksid'), plass = rommer(o, k), igjen = Math.max(1, plass * andel - (k.innhold?.(o)?.mL ?? 0)), mL = Math.round(igjen / 5) * 5 || 5;
   const t = tolket.reagens ? tolket : tolket.stoff ? k.kjemi.tolk(`${mL} mL ${hva || '0,1 M natriumhydroksid'}`) : tolket;
   if (t.forslag?.length && !t.stoff) return ukjentStoff(t);
   if (!t.reagens) return t.stoff ? { slag: 'tilsett', tolkning: t, mal: o, malErValgt: false, handlinger: [] } : ukjent(`Fant ikke «${hva}». Skriv for eksempel «fyll ${iEksempel(o, k)} med vann».`);

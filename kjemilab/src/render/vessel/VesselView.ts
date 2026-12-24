@@ -57,7 +57,7 @@ export function pulverfarge(f: readonly SolidVisual[]): RGB {
   const km = (g: readonly SolidVisual[]): RGB => { const W = g.reduce((a, q) => a + q.volum, 0) || 1; return [0, 1, 2].map((i) => { const k = g.reduce((a, q) => { const R = Math.min(0.98, Math.max(0.01, q.farge[i])); return a + (q.volum / W) * ((1 - R) ** 2 / (2 * R)); }, 0); return 1 + k - Math.sqrt(k * k + 2 * k); }) as RGB; };
   // Metallkorn slipper ikke lys gjennom seg. De ligger side om side med de andre kornene, og legger seg utenpå dem når de andre er grove, som svovel.
   const M = f.filter((q) => q.metallisk), A = f.filter((q) => !q.metallisk); if (!M.length || !A.length) return km(f);
-  const dekk = (q: SolidVisual) => q.volum / (q.sub === 'S' ? 8 : 1.5), m = M.reduce((a, q) => a + q.volum, 0), x = m / (m + A.reduce((a, q) => a + dekk(q), 0)), a = km(A), b = km(M);
+  const dekk = (q: SolidVisual) => q.volum / (q.sub === 'S' ? 14 : 1.5), m = M.reduce((a, q) => a + q.volum, 0), x = m / (m + A.reduce((a, q) => a + dekk(q), 0)), a = km(A), b = km(M);
   return [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * x) as RGB;
 }
 const klemt = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);

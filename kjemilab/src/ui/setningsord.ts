@@ -18,7 +18,7 @@ const VERB: [string, Handling][] = [
   ['brukte|bruk|bruke|bruker|brukes|brukar', 'bruk'],
   ['lagde|lag|lage|lager|lages|laga|framstill|framstille|produser|produsere', 'lag'],
   ['møter|møte|møtes|reagerer|reagere|bland|blande|blander|blandes|blandet|miks|mikse|mikser|kombiner|kombinere|visp|vispe|visper|mix', 'bland'],
-  ['løste|løs|løse|løser|løses|løys|oppløs|oppløse|oppløses|dissolve', 'løs'],
+  ['oppløst|løste|løs|løse|løser|løses|løys|oppløs|oppløse|oppløses|dissolve', 'løs'],
   ['varm|varme|varmer|varmes|varmar|oppvarm|oppvarmes|kok|koke|koker|kokes|hett|damp|dampe|inndamp|inndampe', 'varm'], ['smelt|smelte|smelter|smeltes', 'smelt'],
   ['kjøl|kjøle|kjøler|kjøles|avkjøl|avkjøle|avkjøles|nedkjøl', 'kjøl'], ['tenn|tenne|tenner|tennes|antenn|antenne|antenner|antennes|brenn|brenne|brenner|brennes|fyr|fyre', 'tenn'],
   ['rørte|rør|røre|rører|røres|rist|riste|rister|ristes|sving|svinge|virvle', 'rør'], ['blås|blåse|blåser|blåses|pust|puste|puster', 'blås'],
@@ -53,7 +53,10 @@ export const NEKT = /^(?:(?:du |vi |jeg )?(?:ikke|ikkje|aldri|itj|ikkj) (?:bruk|
 export const KONJ = /^(?:og|samt|pluss|and|samt|\+|&|òg)$/;
 
 /** Uttrykk uten innhold for laben. De telles i hele fraser, for «i» og «til» alene betyr noe. */
+/** «Halvfullt», «tre kvart fullt»: hvor mye av glasset som skal fylles. */
+export const FYLLGRAD = /^(?:halv|(?:tre ?)?kvart ?)(?:veis|fullt?|fulle)(?=\s|$)/;
 export const FYLLFRASER: RegExp[] = [
+  FYLLGRAD, /^(?:helt )?full(?= med\s|$)/,
   /^(?:for eksempel|det vil si|også kalt|for ordens skyld|for moro skyld)(?=\s|$)/,
   /^(?:vær så (?:snill|god)|er du snill|hvis (?:det går|du vil|du kan|du har)|om (?:du vil|du kan|mulig|det går)|så (?:du )?(?:kan|snill))(?: å)?(?=\s|$)/, /^(?:til|på) slutt(?:en)?(?=\s|$)/, /^i så fall(?=\s|$)/, /^(?:i tillegg|for seg selv|med en gang|en gang til|om gangen|av gangen|til sammen|på nytt|på en gang|så fort som mulig|så mye som mulig|hele tiden|hele tida|på forhånd)(?=\s|$)/,
   /^(?:fra|på|i|til) (?:peisen|ovnen|butikken|kjøkkenet|springen|krana|kranen|apoteket|skapet|kjemikalieskapet|kjøleskapet|fryseren|hylla|hyllen|laben|labben|hagen|stranda|stranden|skogen|naturen|havet|garasjen|boden|kiosken|bensinstasjonen|freia|tine|plantasjen|rema|kiwi|pakken|posen|boksen|tuben|esken)(?=\s|$)/,
@@ -62,7 +65,7 @@ export const FYLLFRASER: RegExp[] = [
   /^(?:på (?:størrelse|storleik) med|(?:så )?stor[et]? som) (?:en |et |ei )?\S+/, /^i (?:en |et )?(?:liten |stor )?(?:haug|bunke|dunge|ring|rad)(?=\s|$)/,
   /^til (?:et )?(?:fint |finere )?(?:pulver|støv|mel|smuler|mos)(?=\s|$)/,
   /^(?:har|får|vil|kan) (?:lyst til|lov til|gjerne)(?: å)?(?=\s|$)/, /^(?:har lyst på|kunne tenke (?:meg|oss)|tenkte|tenker)(?: å)?(?=\s|$)/, /^hva skjer(?: det)?(?: nå)? (?:hvis|når|om|viss)(?=\s|$)/, /^(?:hvis|når|om|viss|dersom) (?:jeg|vi|man|du|eg|en|eleven)(?=\s|$)/, /^i (?:små)?(?:biter|bitar|stykker|terninger|skiver|strimler|småbiter|småbitar|deler|halve)(?=\s|$)/, /^i to(?=$| og | ,| ;)/,
-  /^med (?:en |ei |et )?(?:skje|spatel|glasstav|pinsett|tang|digeltang|dråpeteller|sugerør|hånda|hånden|fingrene|hendene|engangspipette|dråpepipette|gaffel|trakt)(?=\s|$)/, /^(?:for å se|så (?:får|skal|kan) vi se|og se)(?: hva som skjer| om det (?:(?!(?:og|så|men) )[^,.;])*)?(?=\s|$)/, /^(?:se|ser) (?:hva som skjer|om det (?:(?!(?:og|så|men) )[^,.;])*)(?=\s|$)/, /^er det (?:mulig|lov) å(?=\s|$)/, /^går det an å(?=\s|$)/,
+  /^med (?:en |ei |et )?(?:skje|spatel|glasstav|pinsett|tang|digeltang|dråpeteller|sugerør|hånda|hånden|fingrene|hendene|engangspipette|dråpepipette|gaffel|trakt)(?=\s|$)/, /^(?:for å se|så (?:får|skal|kan) vi se|og se)(?: hva som skjer| (?:om|hva|hvordan|hvor|hvilken|at|når) (?:(?!(?:og|så|men) )[^,.;])*)?(?=\s|$)/, /^(?:se|ser) (?:hva som skjer|om det (?:(?!(?:og|så|men) )[^,.;])*)(?=\s|$)/, /^er det (?:mulig|lov) å(?=\s|$)/, /^går det an å(?=\s|$)/,
 ];
 /** Det som sier hvor lenge eller når. Laben gjør det ikke av seg selv, så det må sies fra om. */
 /** Leddsetninger som sier hvorfor. De endrer ikke hva som skal gjøres. Står det en mengde i dem, kan det likevel være noe å gjøre. */
@@ -79,8 +82,8 @@ export const EIER = /^(?:min|mitt|mi|mine|din|ditt|di|dine|sin|sitt|si|sine|vår
 export const EGENSKAPSFORM = /^.{2,}(?:fri|fritt|frie|holdig|holdige|rik|aktige?|ende|lige?|ske|iske?)$/;
 /** Et ord for mange stoffer. Laben kan ikke velge, så den spør, med de vanligste å velge mellom. */
 const KLASSE: [RegExp, string, string, string[]][] = [
-  [/^(?:syr(?:e|a|en|er)|(?:noe|litt) surt?|acid)$/, 'Hvilken syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»', ['50 mL 0,1 M saltsyre', '20 mL eddik', '5 g sitronsyre', '20 mL 1 M svovelsyre']],
-  [/^(?:bas(?:e|en|er)|(?:noe|litt) basisk|lut|luta|luten)$/, 'Hvilken base', '«50 mL 0,1 M natriumhydroksid» eller «2 g natron»', ['50 mL 0,1 M natriumhydroksid', '2 g natron', '20 mL ammoniakk', '5 g natriumkarbonat']],
+  [/^(?:syr(?:e|a|en|er)|(?:noe|litt) (?:(?:som )?(?:er|smaker) )?surt?|acid)$/, 'Hvilken syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»', ['50 mL 0,1 M saltsyre', '20 mL eddik', '5 g sitronsyre', '20 mL 1 M svovelsyre']],
+  [/^(?:bas(?:e|en|er)|(?:noe|litt) (?:(?:som )?er )?basisk|lut|luta|luten)$/, 'Hvilken base', '«50 mL 0,1 M natriumhydroksid» eller «2 g natron»', ['50 mL 0,1 M natriumhydroksid', '2 g natron', '20 mL ammoniakk', '5 g natriumkarbonat']],
   [/^metall(?:et|er)?$/, 'Hvilket metall', '«2 g sink» eller «3 cm magnesiumbånd»', ['2 g sink', '3 cm magnesiumbånd', '2 g jern', '2 g kobber']],
   [/^gass(?:er)?$/, 'Hvilken gass', '«50 mL oksygen» eller «100 mL karbondioksid»', ['50 mL oksygen', '100 mL karbondioksid', '50 mL hydrogen']],
   [/^indikator(?:en|er)?$/, 'Hvilken indikator', '«3 dråper fenolftalein» eller «3 dråper bromtymolblått»', ['3 dråper fenolftalein', '3 dråper bromtymolblått', '5 mL rødkålsaft', '3 dråper metyloransje']],
@@ -105,7 +108,8 @@ export const BEHOLDER: [RegExp, string][] = [
   [/^bøtt(?:e|a|en|er)$|^spann(?:et)?$/, 'bøtte'], [/^boll(?:e|en|er)$|^bakebolle(?:n)?$|^glassbolle(?:n)?$/, 'bolle'], [/^krukk(?:e|a|en)$/, 'krukke'], [/^vase(?:n)?$/, 'vase'], [/^ballong(?:en|er)?$/, 'ballong'], [/^kasserolle(?:n|r)?$/, 'kasserolle'], [/^gryt(?:e|a|en)$/, 'gryte'], [/^kjele(?:n)?$/, 'kjele'],
   [/^(?:steke)?pann(?:e|a|en)$/, 'panne'], [/^mugge(?:n|a)?$/, 'mugge'], [/^kann(?:e|a|en)$/, 'kanne'], [/^termos(?:en)?$/, 'termos'], [/^(?:sylte(?:tøy)?|norges)glass(?:et)?$/, 'syltetøyglass'], [/^krus(?:et)?$/, 'krus'], [/^balje(?:n|a)?$/, 'balje'], [/^(?:bade)?kar(?:et)?$/, 'kar'], [/^dunk(?:en)?$/, 'dunk'], [/^tank(?:en)?$/, 'tank'], [/^vask(?:en)?$|^vaskekummen$/, 'vask'], [/^flask(?:e|a|en)$/, 'flaske'], [/^boks(?:en)?$/, 'boks'], [/^(?:plast)?pose(?:n)?$/, 'pose'],
 ];
-export const beholder = (l: string): string | undefined => BEHOLDER.find(([re]) => re.test(l))?.[1];
+/** «Shotglass» og «ølglass» er glass, også når ingen har tenkt på akkurat det. Stoffene («vannglass») og glassene laben har, er lest før dette. */
+export const beholder = (l: string): string | undefined => BEHOLDER.find(([re]) => re.test(l))?.[1] ?? /^(\p{L}{2,}glass)(?:et)?$/u.exec(l)?.[1];
 
 // ---------------------------------------------------------------- mengder
 
@@ -118,6 +122,8 @@ export const PAKNING = /^(?:pose[r]?|pakke[r]?|pk|pakning(?:er)?|eske[r]?|tube[r
 export const TALLORD = /^(?:en|ei|ett|et|ein|eit|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti|elleve|tolv|femten|tjue|tretti|førti|femti|hundre|halv|halvt|halve|noen|nokre|par)$/;
 export const TALL = /^(?:\d+(?:[.,]\d+)?|\d+\/\d+)$/;
 export const OMTRENT = /^(?:ca|cirka|sirka|omtrent|omlag|rundt|sånn|cirka|nesten|drøyt|knapt|minst|høyst|maks|circa|akkurat|nøyaktig|totalt)$/;
+/** Det man gjør rent med. Som formål («for å vaske») er det ikke en ordre til laben. */
+export const RENS = /^(?:vask|skyll|rens|rengjør|skrubb|tøm|fjern|puss|tørk|rydd|desinfiser)/i;
 /** Ord foran en enhet: «en god klunk», «3 store skjeer». */
 export const GRAD = /^(?:toppet|toppede|toppa|strøken|strøkne|strøket|store|stor|stort|svær|svære|diger|liten|lita|lite|små|god|gode|godt|drøy|knapp|rund|full|fullt|fulle|hel|helt|hele|halv|halvt|ny|nytt|(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig|høyt?|høye)$/;
 /** Grader som ikke sier noe om hvor mye det er, og som mengdetolken ikke leser. */

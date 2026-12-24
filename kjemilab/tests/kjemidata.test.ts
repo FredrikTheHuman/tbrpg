@@ -88,9 +88,10 @@ describe('reagenser', () => {
   });
   it('fett forsåpes på et kvarter i varm lut med etanol, og en usynlig fettrest får ikke såpa til å koke', () => {
     const m = new Mixture(); m.add({ sub: 'olivenolje', g: 10 }); m.add({ sub: 'etanol', pst: 96, mL: 10 }); m.add({ sub: 'NaOH', M: 5, mL: 10 });
-    const f0 = m.mol('org:triolein'), miljo = { Tamb: 348, UA: 2, Cves: 80, stir: 0.8, capacity: 0.33, opening: 3, surface: 20 }; let p = 0; const id = new Set<string>();
-    for (let k = 0; k < 1800; k++) { for (const e of m.step(0.5, miljo).events) id.add(e.id); if (k === 360) expect(m.mol('org:triolein') / f0).toBeGreaterThan(0.1); if (k > 600) p = Math.max(p, damptrykk(m, m.state.T).filter((q) => q.gass === 'etanol').reduce((q, r) => q + r.p, 0)); }
-    expect(m.mol('org:triolein') / f0).toBeLessThan(0.05); expect(p).toBeLessThan(0.45); expect(id.has('koking')).toBe(false);
+    const f0 = m.mol('org:triolein'), fett = () => (m.mol('org:triolein') + m.mol('aq:emulgertfett')) / f0, miljo = { Tamb: 348, UA: 2, Cves: 80, stir: 0.8, capacity: 0.33, opening: 3, surface: 20 }; let p = 0; const id = new Set<string>();
+    for (let k = 0; k < 1800; k++) { for (const e of m.step(0.5, miljo).events) id.add(e.id); if (k === 360) expect(fett()).toBeGreaterThan(0.1); // såpa fordeler noe av fettet som dråper i vannet, og det er heller ikke forsåpet ennå
+      if (k > 600) p = Math.max(p, damptrykk(m, m.state.T).filter((q) => q.gass === 'etanol').reduce((q, r) => q + r.p, 0)); }
+    expect(fett()).toBeLessThan(0.05); expect(p).toBeLessThan(0.45); expect(id.has('koking')).toBe(false);
   });
   it('hydrogenperoksid og tiosulfat ender ikke som sterk lut', () => {
     const m = new Mixture(); m.add({ sub: 'H2O2', M: 0.8, mL: 300 }); m.add({ sub: 'H2SO4', M: 0.5, mL: 5 }); m.add({ sub: 'Na2S2O3', M: 1, mL: 40 });

@@ -383,7 +383,7 @@ export class Runner implements RunnerTjeneste {
     const s = this.gjeldende!;
     if (this.akt) {
       this.aktTid += dt;
-      if (this.aktTid > this.blikket) { this.blikket += 1; const x = this.akt; this.vis(() => this.regi.underveis(x)); }
+      if (this.aktTid > this.blikket) { this.blikket += 0.5; const x = this.akt; this.vis(() => this.regi.underveis(x)); }
       if (!this.akt.ferdig) return;
       this.avsluttHandling(this.akt);
       if (!this.spiller) return;

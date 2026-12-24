@@ -33,7 +33,7 @@ export interface Omtale {
   /** «20 mL av …»: tas ut av noe. */
   av?: boolean;
   /** Det som sies om et løst tillegg, når det er noe mer å si enn at det ikke betyr noe. */
-  beskjed?: string;
+  /** Det glasset skylles med. */ rens?: boolean; beskjed?: string;
   /** Et mål laben ikke kjenner: «ruter» i «2 ruter sjokolade». */
   maalord?: string;
   /** Et ord for mange stoffer: «syre», «noe basisk». */
@@ -111,7 +111,7 @@ class Leser {
   private navnetErLengre(i: number): boolean { return !this.tegn(i + 1) && navnFinnes(this.bit(i, i + 2)); }
   /** «Tablett til oppvaskmaskinen» er oppvaskmaskintablett, og «salt til veien» er veisalt. */
   private omvendt(i: number): Navn | null {
-    if (!/^(?:til|for|mot)$/.test(this.l[i + 1] ?? '') || this.tegn(i) || this.l[i].length < 3) return null; const j = /^(?:en|et|ei|å)$/.test(this.l[i + 2] ?? '') ? i + 3 : i + 2; if (this.tegn(j) || this.l[j].length < 3) return null;
+    if (!/^(?:til|for|mot)$/.test(this.l[i + 1] ?? '') || this.tegn(i) || this.l[i].length < 3) return null; const j = /^(?:en|et|ei|å)$/.test(this.l[i + 2] ?? '') ? i + 3 : i + 2; if (this.tegn(j) || this.l[j].length < 3 || this.l[i + 2] === 'å' && !this.slutt(j + 1)) return null;
     const y = this.l[j], x = this.l[i], stamme = [y, y.replace(/(?:en|et|a|n|ene)$/, ''), y.replace(/(?:n|r|t)$/, '')];
     for (const s of new Set(stamme)) for (const f of ['', 's', 'e']) { const navn = s + f + x; if (s.length > 1 && navnFinnes(navn)) return { til: j + 1, oppslag: slaaOppRask(navn), navn }; }
     return null;
@@ -246,7 +246,7 @@ function neste(L: Leser, i: number, k: TolkKontekst, del: Omtale[]): Omtale {
   const deler = /^(?:like (?:deler|mengder|mye|mykje))(?: av)?(?=\s)/.exec(rest); if (deler) return e('mengde', teller(deler), { mengde: 'like' });
   // Etter en handling, en mengde eller en preposisjon ventes et stoff, og da kan ordet være skrevet feil
   const plass = !forrige || /^(?:handling|prep|konj|eller|nekt|tegn)$/.test(forrige.slag) || del.length > 1 && forrige.slag === 'fyll';
-  if (/^(?:noe|noko|litt)$/.test(x) && o.klasse(`${x} ${l[i + 1] ?? ''}`)) return e('ukjent', 2, { klasse: true });
+  if (/^(?:noe|noko|litt)$/.test(x)) for (const n of [4, 2]) if (i + n <= l.length && o.klasse(L.bit(i, i + n))) return e('ukjent', n, { klasse: true }); // «noe surt», «noe som er basisk»
   const a = L.omtaleVed(i, plass), t = L.tingVed(i);
   // «fra et gammelt termometer»: tingen står ikke her, og det er ikke den som skal i glasset
   if (forrige?.prep === 'fra' && t && !t.objekter?.length && !a?.mengde && a?.oppslag?.slag !== 'sikkert') return t;

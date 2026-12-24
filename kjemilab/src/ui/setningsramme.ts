@@ -10,7 +10,7 @@ import { mengdeTekst } from './kontekst.ts';
 import type { Kommando } from './kommandotolk.ts';
 import * as lag from './kommandoplan.ts';
 import { glassMed, sammeStoff, type Omtale, type Setning } from './setning.ts';
-import { BARE, ILD, klasse, NOE_AV, type Handling } from './setningsord.ts';
+import { BARE, FYLLGRAD, ILD, klasse, NOE_AV, RENS, type Handling } from './setningsord.ts';
 import type { Tolkning } from './tjenester.ts';
 
 type Gammel = (tekst: string, k: TolkKontekst) => Kommando;
@@ -233,6 +233,10 @@ class Utforer {
       const av = l.del.findIndex((x) => x.slag === 'prep'), m = r.ukjent.filter((x) => l.del.indexOf(x) < av); if (m.length) this.maalet(m.map((x) => x.navn ?? x.tekst).join(' ')); r.ukjent = r.ukjent.filter((x) => !m.includes(x));
     }
     this.ukjente(r, l);
+    // «Skyll kolben med litt sprit»: glasset skal bli rent, og ikke få noe i seg
+    const skitten = l.verb && RENS.test(l.verb.tekst) && !r.i.length && r.hva.length === 1 && r.hva[0].slag === 'ting' ? r.hva[0] : undefined, kar = skitten?.objekter?.find((o) => o.mix);
+    if (skitten && !kar && stoff.length) return this.overlat(l);
+    if (kar) { for (const x of r.med) x.rens = true; const annet = r.med.filter((x) => x.slag === 'stoff' && !VANN.test(x.navn ?? '')); this.slipp(); this.annet = true; this.gjor({ a: 'tøm', id: kar.id }); this.T.push(`Tøm og skyll ${iSetning(kar, this.k)}`); if (annet.length) this.merk(`Glasset skylles med vann, så «${annet[0].tekst}» er ikke brukt.`); return; }
     // «Sett tre reagensrør på benken» er å ta dem fram, og «hvis jeg tar syre og base, hva blir pH» er å blande dem
     const h = l.h === 'legg' && l.del.some((x) => /^(?:benken|bordet)$/i.test(x.tekst)) && r.hva.every((x) => x.slag === 'ting' && !x.objekter?.length) ? 'hent' : l.h === 'hent' && stoff.length > 1 && /^(?:hvis|når|om|viss|dersom)/i.test(this.S.del[0].tekst) ? 'bland' : l.h; if (h === 'hent' && l.h === 'legg') r.iBruk = false;
     switch (h) {
@@ -300,7 +304,7 @@ class Utforer {
       if (!hva.length) return this.overlat(l);
     }
     if (r.til) { const V = this.tilVolum(r.til), n = [...s.splice(0), ...hva].filter((x) => x.slag === 'stoff' && !VANN.test(x.navn ?? '')), w = V - n.reduce((a, x) => a + lag.romfang(this.tolk(x).reagens!), 0); if (n.length && w > 0) { this.merk(`Fortynnet til ${mL(V)}: det er brukt ${mL(w)} vann.`); this.ha([...n, this.vann(w)], r.i, { nyttGlass: !r.i.length && !this.glass, ror: true }); return; } }
-    if (r.like) { const n = hva.filter((x) => x.slag === 'stoff'); hva = n.map((x) => ({ ...x, mengde: '50 mL', les: `50 mL ${x.les}` })); this.merk('Like deler: det er brukt 50 mL av hver.'); }
+    if (r.like) { const n = hva.filter((x) => x.slag === 'stoff'); hva = n.map((x) => (x.mengde && !x.ubestemt ? x : { ...x, mengde: '50 mL', les: `50 mL ${x.les}` })); this.merk('Like deler: det er brukt 50 mL av hver.'); }
     const tingHva = hva.filter((x) => x.slag === 'ting' && x.objekter?.some((o) => o.mix) && !kanLegges(x)), iListe = [...r.i];
     if ((l.h === 'bland' || l.h === 'fortynn') && tingHva.length === 1 && !iListe.length) { iListe.push(tingHva[0]); hva = hva.filter((x) => x !== tingHva[0]); }
     const alt = [...s, ...hva.filter((x) => x.slag !== 'pron')];
@@ -326,7 +330,7 @@ class Utforer {
       const V = this.tilVolum(r.til), w = V - (this.k.innhold?.(this.glass)?.mL ?? 0); if (w <= 0) stopp(`Det er alt ${mL(V - w)} i ${iSetning(this.glass, this.k)}.`);
       const x = stoff[0] ?? this.vann(w); this.ha([{ ...x, mengde: mL(w), les: `${mL(w)} ${x.navn}` }], []); return;
     }
-    if (!kar || !stoff.length) { const ting = r.hva.find((x) => (x.slag === 'ting' || x.objekter?.length) && x !== stoff[0]); if (ting && r.med[0]?.slag === 'stoff' && !this.H.length) { this.tolk(r.med[0]); return this.inn(lag.fyll(`${ting.tekst} med ${r.med[0].les}`, this.k)); } return this.overlat(l); }
+    if (!kar || !stoff.length) { const ting = r.hva.find((x) => (x.slag === 'ting' || x.objekter?.length) && x !== stoff[0]); if (ting && r.med[0]?.slag === 'stoff' && !this.H.length) { this.tolk(r.med[0]); return this.inn(lag.fyll(`${ting.tekst} ${l.del.find((x) => FYLLGRAD.test(x.tekst))?.tekst ?? ''} med ${r.med[0].les}`.replace(/  +/g, ' '), this.k)); } return this.overlat(l); }
     const gass = stoff[0].oppslag?.stoff?.fase === 'g', o = stoff[0].mengde ? stoff[0] : { ...stoff[0], mengde: '200 mL', les: `200 mL ${stoff[0].les}` }; if (gass) this.merk('Gassen er ha i et glass, og en lett gass stiger rett ut igjen.'.replace('ha i', 'sluppet ned i')); this.ha([o, ...stoff.slice(1)], [kar]);
   }
   /** Glasset et ledd handler om: en ting på benken, det stoffet alt står i, eller det forrige glasset. */
@@ -500,9 +504,9 @@ export function tapt(S: Setning, c: Kommando, k: TolkKontekst): Omtale[] {
     if (e.slag === 'løst') { if (!sagt.includes(sagtLost(e).toLowerCase())) ut.push(e); return; }
     if (e.slag === 'ukjent' && !/^(?:hvert|hver|alle)$/i.test(e.tekst) || e.slag === 'tillegg' || e.slag === 'beholder') { if (!sagt.includes((e.navn ?? e.tekst).toLowerCase())) ut.push(e); return; }
     if (e.slag === 'ting') { if (S.overlatt?.has(e) || e.utstyr?.def.id === 'bunsenbrenner' && spor.includes('"alkoholbrenner"')) return; const u = e.utstyr; if (u && u.antall > 1 && kanFylles(e) && !e.objekter?.length && c.slag !== 'utstyr' && c.handlinger.filter((a) => a.a === 'ta-fram' && a.type === u.def.id).length < u.antall || !(e.objekter ?? []).some((o) => nevnt(o.id)) && !(u && (spor.includes(`"${u.def.id}"`) || spor.includes(`[]${u.def.id}`) || VERKTOY.test(u.def.id) || sagt.includes(u.def.navn.toLowerCase()) || k.objekter.some((o) => o.type === u.def.id && nevnt(o.id)))) && !(lager && /løsning|blanding/i.test(e.tekst))) ut.push(e); return; }
-    if (e.slag !== 'stoff') return; if (uten) { if (R.some((r) => e.oppslag?.stoff && sammeStoff(r.sub, e.oppslag.stoff.id))) ut.push(e); return; } if (eller) { eller = false; return; }
+    if (e.slag !== 'stoff' || e.rens) return; if (uten) { if (R.some((r) => e.oppslag?.stoff && sammeStoff(r.sub, e.oppslag.stoff.id))) ut.push(e); return; } if (eller) { eller = false; return; }
     if (!e.mengde && foran(n, 1)?.prep === 'av' && S.del.slice(n + 2).find((x) => x.slag !== 'fyll' && x.slag !== 'prep')?.slag === 'stoff') return; // «saften av 2 lime»
-    if (drypp && e.oppslag?.stoff?.id === 'I2' && R.some((x) => /^jodlosning/.test(x.sub))) return; // man drypper løsningen, ikke krystallene
+    if (drypp && e.oppslag?.stoff?.id === 'I2' && R.some((x) => /^jodlosning/.test(x.sub))) { drypp = false; return; } // man drypper løsningen, ikke krystallene
     const id = e.oppslag?.stoff?.id, lest = e.oppslag?.slag === 'sikkert' ? k.kjemi.tolk(e.les!) : undefined, t = lest?.reagens, id2 = t?.sub ?? lest?.stoff?.id, r = R.find((x) => !brukt.has(x) && (id !== undefined && sammeStoff(x.sub, id) || id2 !== undefined && sammeStoff(x.sub, id2)));
     if (r) {
       // «20 mL av kobbersulfaten»: den står framme og skal helles derfra

@@ -168,6 +168,7 @@ function overApning(w: World, id: ObjId, rom: number, andel = 0.3): Del {
   const P = lang ? kube(a.pos, a.r + 0.01, 0.06, rom) : [...d.P, ...kube(a.pos, a.r, 0, rom)];
   return { ...d, P, kjerne: undefined, synlig: lang ? [a.pos] : d.synlig };
 }
+const GRIPER = new Set(['digeltang', 'pinsett']);
 const LEVENDE = new Set(['lyspaere', 'led', 'elmotor', 'propell', 'kompass', 'lakmuspapir', 'phpapir', 'summer', 'varmespiral', 'spole', 'binders', 'sikring', 'kromatografipapir', 'tlcplate', 'elektrode', 'mat', 'telys', 'stearinlys', 'bunsenbrenner', 'alkoholbrenner']);
 const flat = (c: Cond | undefined): Cond[] => (!c ? [] : c.t === 'og' || c.t === 'eller' ? c.av.flatMap(flat) : c.t === 'ikke' ? [] : [c]);
 /** Tingene steget handler om: først det man ser, så det man leser av. */
@@ -190,6 +191,7 @@ export function fokus(w: World, x: Activity): Del[] {
   switch (a.a) {
     case 'hell': case 'tilsett': case 'pipetter': {
       if (!er(a.til)) return [];
+      if (GRIPER.has(w.krev(a.til).type)) return spissen(w, a.til); // tar noe opp
       if (w.krev(a.til).type === 'kromatografipapir' || w.krev(a.til).type === 'tlcplate') return [startlinje(w, a.til)];
       const o = w.krev(a.til), avfall = /avfall|skyll/i.test(o.etikett ?? ''), fra = 'fra' in a ? w.objekt(a.fra) : undefined, rom = klem(fra ? hoydeAv(fra) * 0.6 : 0.05, 0.03, 0.08), D = [overApning(w, a.til, rom, avfall ? 0 : 0.3)];
       if (fra?.state.kran !== undefined && fra.type !== 'byrette') D.push(...helt(w, fra.id, 0));
@@ -391,7 +393,7 @@ export const mildt = (D: readonly Del[]): number => (D.some((d) => d.andel >= 0.
 /** Ber forsøket om å gå nærmere enn denne andelen av avstanden der alt får plass, vil det ha et nærbilde av innholdet. Ellers skal ingen glass være kuttet. */
 const NAERBILDE = 0.5;
 /** Her tas tingen opp i hånda først. `underveis` ser etter den når den er oppe, så kameraet slipper å flytte seg to ganger. */
-const LOFTES = new Set(['bøy', 'løft', 'luft', 'puss', 'tørk']);
+const LOFTES = new Set(['bøy', 'løft', 'luft', 'puss', 'skyll', 'tørk']);
 
 export class Regi {
   readonly world: World;
@@ -471,21 +473,21 @@ export class Regi {
     return this.sett(still(w, D, this.vinkel, s, D.some((d) => d.andel > 0.3) ? 0.8 : 0.72), D);
   }
   /** Et rør som ligger, reises opp før det helles noe i det. */
-  private ligger(a: Action): boolean { const o = a.a === 'hell' || a.a === 'tilsett' ? this.world.objekt(a.til) : undefined; return !!o?.mix && !o.parent && rot(stedet(this.world, o.id).quat, [0, 1, 0])[1] < 0.5; }
+  private ligger(a: Action): boolean { const o = a.a === 'hell' || a.a === 'tilsett' ? this.world.objekt(a.til) : undefined; if (o && GRIPER.has(o.type)) return false; return !!o?.mix && !o.parent && rot(stedet(this.world, o.id).quat, [0, 1, 0])[1] < 0.5; }
   /** En handling begynner. */
   start(x: Activity): Bilde | null {
     if (this.stegetErFerdig) { this.stegetErFerdig = false; this.strimmel = null; }
     const a = x.action, w = this.world; if (a.a === 'plasser' && x.varighet > 2) return null; if (a.a === 'kamera' || a.a === 'si' || LOFTES.has(a.a)) return null;
-    if (this.ligger(a)) return null;
+    if (this.ligger(a) || ('til' in a && typeof a.til === 'string' && GRIPER.has(w.objekt(a.til)?.type ?? ''))) return null;
     const F = fokus(w, x), b = this.sjekk(F.length ? F : a.a === 'vent' ? this.emner : []);
     if ((a.a === 'hell' || a.a === 'tilsett' || a.a === 'pipetter' || a.a === 'filtrer' || a.a === 'test' || a.a === 'rist' || a.a === 'rør') && F.length && !/avfall|skyll/i.test(w.objekt(F[0].id)?.etikett ?? '') && !this.emne.includes(F[0].id) && b) this.emne = [F[0].id];
     if (a.a === 'test' && F.length && /^(lakmus|ph)papir$/.test(w.objekt(a.verktoy)?.type ?? '')) this.emne = [this.strimmel = a.verktoy];
     return b;
   }
-  /** Hvert sekund mens handlingen pågår: Redskapet er framme, og glasset kan være løftet. Da ses det etter der det faktisk er. */
+  /** To ganger i sekundet mens handlingen pågår: Redskapet er framme, og glasset kan være løftet. Da ses det etter der det faktisk er. */
   underveis(x: Activity): Bilde | null {
     const a = x.action.a, h = this.her; if (!h || ['kamera', 'si', 'koble', 'les-av'].includes(a) || this.ligger(x.action)) return null;
-    const D = fokus(this.world, x), redskap = LOFTES.has(a) || a === 'skyll' || (a === 'plasser' && x.varighet > 2);
+    const D = fokus(this.world, x), redskap = LOFTES.has(a) || (x.action.a === 'hell' && GRIPER.has(this.world.objekt(x.action.til)?.type ?? '')) || (a === 'plasser' && x.varighet > 2);
     return D.length && (redskap || ['utenfor', 'skjult'].includes(dom(this.world, D, h, this.skjerm, 0).hvorfor ?? '')) ? this.sjekk(D, false) : null;
   }
   slutt(x: Activity): Bilde | null {

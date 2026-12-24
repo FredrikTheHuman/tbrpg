@@ -80,6 +80,8 @@ function lose(del: Omtale[]): Omtale[] {
       let j = i + 1; while (del[j]?.slag === 'fyll') j++; const p = del[j], foran = ut.filter(sikker);
       if (p?.slag === 'stoff' && !p.mengde && skille(del[j + 1]) && !del.slice(j).some((x) => x.slag === 'prep') && foran.length > 1 && foran.some((x) => x.mengde)) { slaa(i, j + 1, `«${p.tekst[0].toUpperCase()}${p.tekst.slice(1)}» lager du av stoffene som er funnet fram.`); i = j; continue; }
     }
+    // «100 ml sprit for å vaske bordet»: det er spriten som skal fram, og ingen ting på benken skal tømmes
+    if (e.slag === 'prep' && /^(?:til|for)$/i.test(e.tekst) && del[i + 1]?.tekst.toLowerCase() === 'å' && o.RENS.test(del[i + 2]?.tekst ?? '') && ut.some(sikker)) { let j = i + 3; while (!skille(del[j]) && del[j].slag !== 'handling') j++; slaa(i, j); i = j - 1; continue; }
     if (e.slag !== 'prep' || !/^(?:i|fra|for|av)$/.test(e.prep!) || o.ALTSA.test(del[i + 1]?.tekst.toLowerCase() ?? '')) { ut.push(e); continue; }
     let j = i + 1; while (del[j]?.slag === 'fyll' || del[j]?.slag === 'ukjent' && !del[j].klasse && !del[j].navn) j++;
     while (del[j - 1]?.slag === 'fyll') j--;
@@ -134,6 +136,14 @@ function avHver(del: Omtale[]): Omtale[] {
   return [...del.slice(0, i), ...del.slice(slutt)].flatMap((x) => (x === l[0] ? to.length > 1 && l.length === 1 ? to : [x] : [x]));
 }
 
+/** «Like mye olje og vann, 30 ml» og «like mye eddik som vann, 20 ml»: mengden til slutt gjelder begge. I «20 ml eddik og like mye vann» er det mengden foran. */
+function likeMye(del: Omtale[]): Omtale[] {
+  const i = del.findIndex((x) => x.mengde === 'like'), foer = del.slice(0, Math.max(i, 0)).findLast((x) => x.slag === 'stoff'), neste = del[i + 1]; if (i < 0 || foer && !(foer.mengde && !foer.ubestemt && neste.slag === 'stoff' && !neste.mengde)) return del;
+  if (foer) { feste(neste, { ...foer, styrke: undefined, varme: undefined, tekst: '' }); return del.filter((_, n) => n !== i); }
+  const slutt = del.findIndex((x, n) => n > i && x.slag === 'handling'), l = del.slice(i, slutt < 0 ? undefined : slutt).filter((x) => x.slag === 'stoff'), m = l.at(-1); if (l.length < 2 || !m?.mengde || !m.tekst.endsWith(`, ${m.mengde}`)) return del;
+  for (const x of l) if (!x.mengde) feste(x, { ...m, styrke: undefined, varme: undefined, tekst: '' }); return del.filter((_, n) => n !== i);
+}
+
 /** «Ha i både natron og eddik, 1 ts natron og 1 dl eddik»: hvert stoff skal i én gang, og det er omtalen med en mengde som gjelder. */
 function toGanger(del: Omtale[]): Omtale[] {
   const ut: Omtale[] = [];
@@ -155,7 +165,7 @@ function losning(del: Omtale[]): Omtale[] {
 }
 
 /** Alt i rekkefølge: først hva som er stoffer og hva som er utenom, så hvilken mengde som hører til hva. */
-export const rydd = (del: Omtale[]): Omtale[] => toGanger(mengder(avHver(lose(losning(altsa(parenteser(maalord(bakfram(del)))))))));
+export const rydd = (del: Omtale[]): Omtale[] => toGanger(likeMye(mengder(avHver(lose(losning(altsa(parenteser(maalord(bakfram(del))))))))));
 
 function feste(s: Omtale, m: Omtale): void {
   const foer = s.mengde; if (m.mengde) { s.mengde = m.mengde; s.ubestemt = m.ubestemt; s.maalord = m.maalord; } if (m.styrke) s.styrke = m.styrke; if (m.varme) s.varme = m.varme;
