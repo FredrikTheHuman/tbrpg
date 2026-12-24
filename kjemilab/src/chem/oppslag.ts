@@ -254,7 +254,7 @@ function formel(q: string): Svar {
   if (!/[A-Z]/.test(f) && /\d/.test(f) && /^[a-z\d()]{4,20}$/.test(f)) { const s = like(medStoreBokstaver(f, r.sum)); if (s) return s; }
   if (!/\d|[A-Z]/.test(f) || /[a-z]{4}/.test(f)) return null;
   // Saltet finnes, men ikke med akkurat så mye krystallvann
-  const torr = /^(.+)·[\d.]*H2O$/.exec(f), uten = torr && r.formel.get(torr[1])?.filter((x) => x.p.s.paaHylla); if (uten?.length) return { ...like(uten)!, obs: `Laben har ikke ${q}, så det er brukt ${uten[0].p.s.navn}.` };
+  const torr = /^(.+)·[\d.]*H2O$/.exec(f), uten = torr && r.formel.get(torr[1])?.filter((x) => x.p.s.paaHylla).sort((a, b) => +/H2O/.test(b.p.formel) - +/H2O/.test(a.p.formel)); if (uten?.length) return { ...like(uten)!, obs: `Laben har ikke ${q}, så det er brukt ${like(uten)!.stoff!.navn}.` };
   for (const x of [f.replace(/0/g, 'O'), f.replace(/I(?![a-z])/g, 'l'), f.replace(/I(?![a-z])/g, 'l').replace(/0/g, 'O')]) if (x !== f) { const s = like(r.formel.get(x) ?? r.liten.get(x.toLowerCase()), true); if (s) return s; }
   const g = strukturnokkel(f), s = g ? like(r.struktur.get(g)) : null; if (s) return s;
   const t = tolkFormel(f), sum = t && !ION.test(f) ? r.sum.get(sumnokkel(f)) : undefined;
@@ -281,7 +281,7 @@ const SISTELEDD = /^(.{2,}?)(vann|olje|gass|glass|voks|lut|melk|saft|eddik|sprit
 function annetOrd(n: string, x: string): boolean {
   const metall = METALLER.find((m) => n.startsWith(m) && x.startsWith(m)); if (metall && ledd.has(n.slice(metall.length))) return true; // tinnsoldat
   const a = SISTELEDD.exec(n), b = SISTELEDD.exec(x); if (!a || !b) return false; const [, f, s] = a, [, g, t] = b;
-  if (s === t) return f !== g && (erOrd(f) || f.length < 4 || avstand(f, g, 2) > (f.length < 7 ? 1 : 2));
+  if (s === t) return f !== g && enkle(f) !== enkle(g) && (erOrd(f) || avstand(f, g, 2) > (f.length < 7 ? 1 : 2));
   return f === g && erOrd(s);
 }
 const ledd = new Set(LEDD.map(normaliser));
@@ -292,24 +292,25 @@ const stokket = (a: string, b: string): boolean => a.length === b.length && a !=
 function skrivefeil(q: string, n: string): Svar {
   const r = register(), k = klang(n), d = enkle(k), L = n.length, for1 = alene(q); if (L < 3 || /^\d/.test(n)) return null;
   if (/isk[et]?$/.test(n)) return null; // «keramisk» og «metallisk» er adjektiver, ikke keramikk og metall med feil
-  const maks = L < 4 ? 0 : L < 9 ? 1 : 2, tak = L === 8 ? 1.5 : Math.max(1, maks), let2 = Math.max(maks, L >= 7 ? 2 : 0), m = maske(k), lyd = somLyd(k), hardC = /c/.test(n), funn = new Map<string, { x: Rad; d: number; p: number; dobbel: boolean }>();
+  const maks = L < 4 ? 0 : L < 9 ? 1 : 2, tak = L === 8 ? 1.5 : Math.max(1.05, maks), let2 = Math.max(maks, L >= 7 ? 2 : 0), m = maske(k), lyd = somLyd(k), hardC = /c/.test(n), funn = new Map<string, { x: Rad; d: number; p: number; dobbel: boolean; /** én feil til når en dobbel bokstav ikke teller: «natriumnitrt» er like nær nitritt som nitrat */ nesten: boolean }>();
   for (let i = 0; i < r.synlige.length; i++) {
     if (Math.abs(r.lengder[i] - k.length) > let2 + 1 || biter(m ^ r.masker[i]) > 2 * let2) continue;
     const x = r.synlige[i];
     let a = let2 ? avstand(k, x.k, let2) : 9; if (a > 1 && let2 && hardC) a = Math.min(a, avstand(n, x.n, let2)); // «actone» har mistet e-en som gjør c-en til s
-    const dobbel = x.d === d; if (dobbel || a === 2 && L > 5 && stokket(k, x.k)) a = 1; a = Math.max(a, 1);
+    const dobbel = x.d === d; if (dobbel) a = 1; else if (a === 2 && L > 5 && stokket(k, x.k)) a = 1.04; a = Math.max(a, 1); // stokket: like sannsynlig som én feil, men laben må spørre
+   
     // Korte ord har mange naboer. Da må feilen være av dem folk gjør: dobbel eller manglende bokstav, eller samme lyd.
-    if (L < 5 && k.length === x.k.length && k.slice(1) !== x.k.slice(1) && somLyd(k) !== somLyd(x.k) && !(L === 4 && a === 1 && stokket(k, x.k)) || L < 6 && x.engelsk) continue;
+    if (L < 5 && k.length === x.k.length && k.slice(1) !== x.k.slice(1) && somLyd(k) !== somLyd(x.k) && !(L === 4 && a === 1 && stokket(k, x.k) && !/[æøå]/i.test(q)) || L < 6 && x.engelsk) continue;
     if (a > let2 || !(sammeStart(k, x.k) || (a === 1 && L >= 8)) || annetStoff(n, x.n) || annetOrd(n, x.n)) continue;
     if (x.k[0] !== k[0] && / /.test(x.vis) && !/ /.test(q)) continue; // «kulloks» er ikke gul løk
     if (for1 && for1 !== alene(x.via ?? x.p.s.navn)) continue;
     if (/\d/.test(n + x.n) && n.replace(/\D/g, '') !== x.n.replace(/\D/g, '')) continue;
     if (a === 2 && L === 8 && somLyd(x.k) === lyd) a = 1.5; // «eggesjal»
     const p = a - (dobbel ? 0.4 : somLyd(x.k) === lyd ? 0.3 : 0), rett = r.navn.get(x.n)?.find((y) => y.p.s.paaHylla) ?? x, f = familie(rett.p), g = funn.get(f);
-    if (!g || g.p > p) funn.set(f, { x: rett.kort === 2 ? x : rett, d: a, p, dobbel });
+    if (!g || g.p > p) funn.set(f, { x: rett.kort === 2 ? x : rett, d: a, p, dobbel, nesten: a === 2 && x.d !== x.k && L > 6 && avstand(d, x.d, 1) === 1 });
   }
   const l = [...funn.values()].sort((a, b) => a.p - b.p || b.x.vekt - a.x.vekt), best = l[0]; if (!best || best.d > tak) return null;
-  const naer = l.filter((x) => x.p <= best.p + 0.25 && x.d <= tak), tryggere = l.filter((x) => !naer.includes(x) && fare(x.x.p.s) < fare(best.x.p.s) && x.p <= best.p + (fare(best.x.p.s) > 2 ? 1 : 0.7));
+  const naer = l.filter((x) => x.p <= best.p + 0.25 && x.d <= tak || x.nesten && best.d === 1 && !best.dobbel), tryggere = l.filter((x) => !naer.includes(x) && fare(x.x.p.s) < fare(best.x.p.s) && x.p <= best.p + (fare(best.x.p.s) > 2 ? 1 : 0.7));
   // Giftige og eksplosive stoffer tas aldri fram på en skrivefeil uten at laben spør
   if (best.d === 1 && naer.length === 1 && !tryggere.length && L >= 7 && fare(best.x.p.s) < 3) return { slag: 'sikkert', stoff: best.x.p.s, via: best.x.vis, rettet: true, forslag: l.slice(1, 4).map((x) => treff(x.x, 700)) };
   return spor([...naer, ...tryggere].map((x) => x.x));

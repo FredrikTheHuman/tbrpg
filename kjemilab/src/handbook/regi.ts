@@ -32,6 +32,10 @@ export interface Del {
   flate?: Vec3;
   /** Bare fra denne sida, som displayet på et instrument. */
   front?: Vec3;
+  /** Bare innholdet. Det holder når forsøket har bedt om et nærbilde av akkurat denne tingen. */
+  kjerne?: Vec3[];
+  /** Et tett kar blant flere ting. Kameraet stiger ikke høyt opp for å se ned i det. */
+  bifigur?: boolean;
   /** Hvor nær kameraet får gå, i meter. Vanligvis 0,2. */
   naermest?: number;
 }
@@ -93,7 +97,7 @@ function innhold(w: World, o: LabObject, pr: GlassProfile, p: Pose): { P: Vec3[]
 /** Porselen, metall og isopor: innholdet ses bare ovenfra, og ikke i det hele tatt med lokket på. */
 export const tett = (o: LabObject): boolean => { const p = profilAv(o); return p ? !!p.material && !['glass', 'plast'].includes(p.material) : o.type === 'buchnertrakt'; };
 
-const erInstrument = (w: World, o: LabObject): boolean => !o.mix && (utstyr(o.type).tags.includes('måler') || !!anker_(o, 'display')) && o.type !== 'kompass' && o.type !== 'varmeplate';
+export const erInstrument = (w: World, o: LabObject): boolean => !o.mix && (utstyr(o.type).tags.includes('måler') || !!anker_(o, 'display')) && o.type !== 'kompass' && o.type !== 'varmeplate';
 /** Punktet på modellen, eller ingenting når den ikke har et slikt punkt. */
 function anker_(o: LabObject, navn: string): Vec3 | undefined { return ANCHORS[modellAv(o)]?.[navn] && anker(modellAv(o), navn); }
 
@@ -135,12 +139,20 @@ function medBarn(w: World, id: ObjId): ObjId[] {
 export function helt(w: World, id: ObjId, andel = 0.3): Del[] {
   return medBarn(w, id).flatMap((x) => {
     const o = w.krev(x), p = stedet(w, x), pr = profilAv(o), n = pr && !(tett(o) && o.state.lokk) && innhold(w, o, pr, p);
-    const d: Del = { id: x, P: omriss(w, x, p), andel: x === id ? andel : 0, px: 0, synlig: o.type === 'buchnertrakt' ? KAKE.map((q) => ut(p, q)) : n ? n.synlig : pr ? [ut(p, [0, pr.height * 0.3 * cm, 0]), ut(p, [0, pr.height * 0.7 * cm, 0])] : undefined, flate: flatside(w, o, p) };
+    const alt = omriss(w, x, p), P = o.type === 'liebigkjoler' && x !== id ? alt.map((q) => [q[0], Math.min(q[1], p.pos[1] + hoydeAv(o) * 0.5), q[2]] as Vec3) : alt; // nederst i kjøleren drypper det tilbake
+    const d: Del = { id: x, P, andel: x === id ? andel : 0, px: 0, kjerne: n ? n.P : undefined, synlig: o.type === 'buchnertrakt' ? KAKE.map((q) => ut(p, q)) : n ? n.synlig : pr ? [ut(p, [0, pr.height * 0.3 * cm, 0]), ut(p, [0, pr.height * 0.7 * cm, 0])] : undefined, flate: flatside(w, o, p) };
     return [d, ...(pr && !tett(o) ? w.barn(x).filter((b) => ['elektrode', 'kromatografipapir', 'tlcplate', 'vannplante', 'varmespiral'].includes(b.type)).map((b) => nedi(w, b)) : [])];
   });
 }
+/** Flere ting på én gang: Ingen av dem må være store, men alle skal være med. */
+const alle = (w: World, ider: readonly ObjId[]): Del[] => (ider.length === 1 ? helt(w, ider[0]) : ider.flatMap((id) => helt(w, id, 0).map((d) => (tett(w.krev(d.id)) ? { ...d, bifigur: true } : d))));
 /** Kaka på filterpapiret, nede i Büchnertrakta. */
 const KAKE: Vec3[] = [[0, 0.092, 0], [0.018, 0.092, 0], [-0.018, 0.092, 0], [0, 0.092, -0.018]];
+/** Det faste på filteret i ei trakt. */
+function kake(w: World, t: LabObject): Del {
+  const p = stedet(w, t.id), pr = profilAv(t), n = pr && t.type !== 'buchnertrakt' ? innhold(w, t, pr, p) : null, R = 0.032;
+  return { id: t.id, P: n ? n.P : [[R, 0.092, 0], [-R, 0.092, 0], [0, 0.092, R], [0, 0.092, -R], [0, 0.12, R]].map((q) => ut(p, q as Vec3)), andel: 0.35, px: 0, synlig: n ? n.synlig : KAKE.map((q) => ut(p, q)) };
+}
 /** Ei plate, en nøkkel eller et papir som står nede i et glass: den nederste halvdelen er det man ser på. */
 function nedi(w: World, o: LabObject): Del {
   const p = stedet(w, o.id), H = hoydeAv(o), b = boks(o), x = Math.min(b.max[0], 0.008);
@@ -154,7 +166,7 @@ function kjerne(w: World, id: ObjId): Vec3[] {
 function overApning(w: World, id: ObjId, rom: number, andel = 0.3): Del {
   const o = w.krev(id), a = apning(w, o), pr = profilAv(o), lang = !!pr && pr.height > 30, d = helt(w, id, andel)[0];
   const P = lang ? kube(a.pos, a.r + 0.01, 0.06, rom) : [...d.P, ...kube(a.pos, a.r, 0, rom)];
-  return { ...d, P, synlig: lang ? [a.pos] : d.synlig };
+  return { ...d, P, kjerne: undefined, synlig: lang ? [a.pos] : d.synlig };
 }
 const LEVENDE = new Set(['lyspaere', 'led', 'elmotor', 'propell', 'kompass', 'lakmuspapir', 'phpapir', 'summer', 'varmespiral', 'spole', 'binders', 'sikring', 'kromatografipapir', 'tlcplate', 'elektrode', 'mat', 'telys', 'stearinlys', 'bunsenbrenner', 'alkoholbrenner']);
 const flat = (c: Cond | undefined): Cond[] => (!c ? [] : c.t === 'og' || c.t === 'eller' ? c.av.flatMap(flat) : c.t === 'ikke' ? [] : [c]);
@@ -184,7 +196,7 @@ export function fokus(w: World, x: Activity): Del[] {
       return D;
     }
     case 'filtrer': return er(a.trakt) ? [overApning(w, a.trakt, 0.04), ...(mottaker(w, w.krev(a.trakt)) ? helt(w, mottaker(w, w.krev(a.trakt))!.id, 0) : [])] : [];
-    case 'plasser': if (er(a.id) && x.varighet > 2) return [{ ...helt(w, a.id, 0.35)[0], synlig: undefined }]; // et rør som fylles, snus og settes ned i karet
+    case 'plasser': if (er(a.id) && x.varighet > 2) return [snus(w, a.id, a.i)];
       return er(a.id) && !erInstrument(w, w.krev(a.id)) && !HOLDERE.has(w.krev(a.id).type) ? helt(w, a.id, 0) : [];
     case 'test': return er(a.i) && er(a.verktoy) ? prove(w, x) : [];
     case 'titrer': {
@@ -193,10 +205,11 @@ export function fokus(w: World, x: Activity): Del[] {
     }
     case 'koble': return [a.fra, a.til].filter(er).filter((id) => !HOLDERE.has(w.krev(id).type)).flatMap((id) => midten(w, id));
     case 'rør': case 'rist': case 'tipp': case 'tørk': case 'puss': case 'luft': case 'merk': case 'løft': return er(a.id) ? [overApning(w, a.id, 0.03)] : [];
-    case 'tenn': return er(a.id) ? flammen(w, a.id) : [];
+    case 'tenn': return er(a.id) && !['lighter', 'fyrstikk'].includes(w.krev(a.id).type) ? flammen(w, a.id) : []; // det er det de skal tenne, man ser på
     case 'bøy': return er(a.id) ? spissen(w, a.id) : [];
     case 'skyll': {
       if (!er(a.id)) return [];
+      if (utstyr(w.krev(a.id).type).tags.some((t) => t === 'måler' || t === 'sonde') && /avfall|skyll/i.test((a.over && w.objekt(a.over)?.etikett) ?? '')) return []; // skylling av en føler over avfallsglasset er ikke verdt et blikk
       const d = x.data, kar = er(d.over) ? w.krev(d.over) : undefined, topp = kar ? apning(w, kar).pos : stedet(w, a.id).pos, L = Math.min(0.1, hoydeAv(w.krev(a.id)));
       return d.sprut && d.treff ? [{ id: a.id, P: [...kube(d.treff as Vec3, 0.015), ...kube(d.sprut as Vec3, 0.02), ...(kar ? kube(topp, apning(w, kar).r, 0.02, 0) : [])], andel: 0.3, px: 0 }] : [{ id: a.id, P: hjorner([topp[0] - 0.03, topp[1] - 0.02, topp[2] - 0.02], [topp[0] + 0.07, topp[1] + L + 0.02, topp[2] + 0.02]), andel: 0.3, px: 0 }];
     }
@@ -205,6 +218,11 @@ export function fokus(w: World, x: Activity): Del[] {
     default: return [];
   }
 }
+/** Et rør som fylles, snus og senkes ned i karet. Det skal ha plass til å snu seg, og åpningen på karet skal være med. */
+function snus(w: World, id: ObjId, i: ObjId): Del {
+  const o = w.krev(id), H = hoydeAv(o), c = ut(stedet(w, id), [0, H / 2, 0]); let kar = w.objekt(i); while (kar && !kar.mix) kar = kar.parent && w.objekt(kar.parent.id);
+  return { id, P: [...kube(c, H / 2), ...(kar ? kube(apning(w, kar).pos, 0.03, 0.03, 0) : [])], andel: 0.35, px: 0, synlig: [c] };
+}
 /** Bare midten av tingen. Til ledninger og alt annet der det holder at begge endene er med. */
 function midten(w: World, id: ObjId): Del[] { const P = omriss(w, id), c = [0, 1, 2].map((i) => P.reduce((a, q) => a + q[i], 0) / P.length) as Vec3; return [{ id, P: P.map((q) => q.map((v, i) => c[i] + (v - c[i]) * 0.6) as Vec3), andel: 0, px: 0, synlig: [c] }]; }
 /** Flammen og det som står over den. */
@@ -212,7 +230,7 @@ function flammen(w: World, id: ObjId): Del[] {
   const o = w.krev(id), f = FLAMME[o.type]; if (f === undefined) return helt(w, id);
   return [{ id, P: kube(ut(stedet(w, id), anker(modellAv(o), 'flamme')), 0.02, 0.03, f), andel: 0.16, px: 0 }];
 }
-function spissen(w: World, id: ObjId): Del[] { const o = w.krev(id), s = anker_(o, 'spiss') ?? [0, 0, 0]; return [{ id, P: kube(ut(stedet(w, id), s), 0.045), andel: 0.4, px: 0 }]; }
+function spissen(w: World, id: ObjId): Del[] { const o = w.krev(id), s = anker_(o, 'spiss') ?? [0, 0, 0]; return [{ id, P: kube(ut(stedet(w, id), s), 0.034), andel: 0.4, px: 0 }]; }
 /** Startlinja på et papir eller ei plate, med flekkene på. */
 function startlinje(w: World, id: ObjId): Del {
   const o = w.krev(id), p = stedet(w, id), b = boks(o), P = hjorner([b.min[0], 0, 0], [b.max[0], 0.03, b.max[2]]).map((q) => ut(p, q));
@@ -338,7 +356,7 @@ export function dom(w: World, D: readonly Del[], b: Bilde, s: Skjerm, krav = 1, 
     if (p.andel < d.andel * krav || p.px < d.px) return { ok: false, hvorfor: 'liten', id: d.id, tall: p.px };
   }
   H ??= hindre(w);
-  for (const d of D) { const n = skjult(w, d, b.pos, H); if (n > UTE) return { ok: false, hvorfor: 'skjult', id: d.id, tall: n }; const k = skratt(d, b.pos); if (k > 1 - SIKT) return { ok: false, hvorfor: 'kant', id: d.id, tall: k }; }
+  for (const d of D) { if (d.bifigur) continue; const n = skjult(w, d, b.pos, H); if (n > UTE) return { ok: false, hvorfor: 'skjult', id: d.id, tall: n }; const k = skratt(d, b.pos); if (k > 1 - SIKT) return { ok: false, hvorfor: 'kant', id: d.id, tall: k }; }
   return { ok: true };
 }
 
@@ -349,7 +367,7 @@ function besteVinkel(w: World, D: readonly Del[], [az, el]: readonly [number, nu
   for (const de of HOYDER) for (const da of SIDER) {
     const straff = Math.abs(da) * 0.0035 + de * 0.0046; if (straff >= min) continue;
     const v: [number, number] = [klem(az + da, -85, 85), Math.min(78, Math.max(el, el + de))], b = lag(v); let k = straff;
-    for (const d of D) { k += (skjult(w, d, b.pos, H) + skratt(d, b.pos) * 0.8) / mange; if (k >= min) break; }
+    for (const d of D) { k += ((skjult(w, d, b.pos, H) + skratt(d, b.pos) * 0.8) * (d.bifigur ? 0.15 : 1)) / mange; if (k >= min) break; }
     if (k < min - 1e-6) { min = k; best = b; }
   }
   return best!;
@@ -370,6 +388,8 @@ export function still(w: World, D: readonly Del[], vinkel: readonly [number, num
 /** Kameraet blir stående når det som skjer, er nesten så stort som i et nytt bilde. Et nærbilde må være et nærbilde. */
 export const mildt = (D: readonly Del[]): number => (D.some((d) => d.andel >= 0.5) ? 1 : 0.7);
 
+/** Ber forsøket om å gå nærmere enn denne andelen av avstanden der alt får plass, vil det ha et nærbilde av innholdet. Ellers skal ingen glass være kuttet. */
+const NAERBILDE = 0.5;
 /** Her tas tingen opp i hånda først. `underveis` ser etter den når den er oppe, så kameraet slipper å flytte seg to ganger. */
 const LOFTES = new Set(['bøy', 'løft', 'luft', 'puss', 'tørk']);
 
@@ -386,16 +406,20 @@ export class Regi {
   /** Papiret som sist viste noe. Fargen ses på papiret, også etter at det er lagt fra seg. */
   private strimmel: ObjId | null = null;
   private stegetErFerdig = false;
+  /** Tingene forsøket har bedt om et nærbilde av, så lenge det bildet står. */
+  private naert: ObjId[] = [];
+  /** Det som må være med for at bildet er godt nok nå. */
+  maaMed(D: readonly Del[]): Del[] { return D.map((d) => (d.kjerne && this.naert.includes(d.id) ? { ...d, P: d.kjerne } : d)); }
   constructor(world: World) { this.world = world; }
 
   private get her(): Bilde | null { return this.naa ? this.naa() : this.bilde; }
   /** Det som sist ble vist, og som skal fortsette å synes når stegpanelet vokser. */
   private sist: readonly Del[] = [];
-  private sett(b: Bilde, D: readonly Del[] = []): Bilde { this.bilde = b; this.sist = D.length && dom(this.world, D, b, this.skjerm).ok ? D : []; return b; }
+  private sett(b: Bilde, D: readonly Del[] = [], naert: ObjId[] = []): Bilde { this.bilde = b; this.naert = naert; this.sist = D.length && dom(this.world, D, b, this.skjerm).ok ? D : []; return b; }
   /** Den frie delen av skjermen har fått en ny størrelse. Var alt med før, skal det være med fortsatt. */
   tilpass(): Bilde | null { const h = this.her; return !h || !this.sist.length || dom(this.world, this.sist, h, this.skjerm).hvorfor !== 'utenfor' ? null : this.sett(still(this.world, this.sist, this.vinkel, this.skjerm, 0.9), this.sist); }
   private finnes(ider: readonly ObjId[]): ObjId[] { return ider.filter((id) => this.world.objekt(id)); }
-  private get emner(): Del[] { return this.finnes(this.emne).flatMap((id) => helt(this.world, id)); }
+  private get emner(): Del[] { return alle(this.world, this.finnes(this.emne)); }
 
   /** Kamerahandlingen i forsøket. `videre` er det som skjer etterpå i steget: det skal helst også få plass, så kameraet slipper å flytte seg med en gang. */
   kamera(k: KameraHandling, videre: readonly Action[] = []): Bilde {
@@ -404,16 +428,17 @@ export class Regi {
     let ider = this.finnes([k.mot].flat() as ObjId[]); if (!ider.length) return this.sett(fraVinkel([0, 0.1, 0], 1, vinkel));
     ider = this.faarPlass(ider, videre, vinkel);
     const maaler = ider.every((id) => erInstrument(w, w.krev(id))); if (!maaler) this.emne = ider.filter((id) => !erInstrument(w, w.krev(id)));
-    let D = maaler ? ider.flatMap((id) => [...helt(w, id, 0), skala(w, id)!]) : ider.flatMap((id) => helt(w, id, ider.length > 1 ? 0 : 0.3));
-    const lag = (D: Del[]) => { const alt = D.flatMap((d) => d.P), inn = ider.flatMap((id) => [...kjerne(w, id), ...(ider.length > 1 ? midten(w, id)[0].P : [])]); return besteVinkel(w, D, vinkel, (v) => this.nart(k.avstand, alt, inn, v)); };
+    let D = maaler ? ider.flatMap((id) => [...helt(w, id, 0), skala(w, id)!]) : alle(w, ider);
+    const naert = k.avstand !== undefined && k.avstand < NAERBILDE * innramming(D.flatMap((d) => d.P), vinkel, s, 0.88).avstand; this.naert = naert ? ider.flatMap((id) => medBarn(w, id)) : [];
+    const lag = (D: Del[]) => { const alt = D.flatMap((d) => d.P), inn = ider.flatMap((id) => [...kjerne(w, id), ...(ider.length > 1 ? midten(w, id)[0].P : [])]); return besteVinkel(w, D, vinkel, (v) => this.nart(k.avstand, alt, inn, v, naert)); };
     let b = lag(D);
     // Ta med det som skjer rett etterpå, når alt fortsatt blir stort nok
     for (const a of videre) {
       if (a.a === 'kamera') break;
-      const F = fokus(w, { action: a, data: {} } as unknown as Activity); if (!F.length || dom(w, F, b, s).ok) continue;
+      const F = fokus(w, { action: a, data: {} } as unknown as Activity); if (!F.length || dom(w, this.maaMed(F), b, s, mildt(F)).ok) continue;
       const U = [...D, ...F], c = lag(U); if (!dom(w, U, c, s, 1.4).ok || !this.stort(ider, c)) break; D = U; b = c;
     }
-    return this.sett(b, D);
+    return this.sett(b, D, this.naert);
   }
   /** På en mobil får ikke hele benken plass i bredden. Da tas det som er lengst fra det neste som skjer, bort, og kameraet kommer til det når det trengs. */
   private faarPlass(ider: ObjId[], videre: readonly Action[], vinkel: [number, number]): ObjId[] {
@@ -428,17 +453,20 @@ export class Regi {
   /** Et punkt i lufta med en avstand. Den frie delen er mindre enn skjermen, så kameraet rygger tilsvarende. */
   private punkt(mot: Vec3, d: number, vinkel: [number, number]): Bilde { const s = this.skjerm, r = ramme(s), hel = Math.tan((s.fov * G) / 2); return fraVinkel(mot, d * klem(hel / Math.min(r.t.y, r.t.x), 1, 1.75), vinkel); }
   /** Alt skal være med. Bare når forsøket ber om et tydelig nærbilde, holder det med innholdet. */
-  private nart(avstand: number | undefined, alt: Vec3[], inn: Vec3[], v: [number, number]): Bilde {
+  private nart(avstand: number | undefined, alt: Vec3[], inn: Vec3[], v: [number, number], naert: boolean): Bilde {
     const s = this.skjerm, A = innramming(alt, v, s, 0.88); if (avstand === undefined) return fraVinkel(A.mot, A.avstand, v);
-    if (avstand >= A.avstand * 0.62) return fraVinkel(A.mot, klem(avstand, A.avstand, A.avstand * 1.3), v);
+    if (!naert) return fraVinkel(A.mot, klem(avstand, A.avstand, A.avstand * 1.3), v);
     const I = innramming(inn, v, s, 0.8), d = Math.min(A.avstand, Math.max(avstand, I.avstand)), t = A.avstand > I.avstand ? klem((d - I.avstand) / (A.avstand - I.avstand), 0, 1) : 1;
     return fraVinkel(I.mot.map((x, i) => x + (A.mot[i] - x) * t) as Vec3, d, v);
   }
 
   /** Flytter kameraet dit delene synes, om de ikke gjør det alt. Helst sammen med det eleven følger med på. */
   private sjekk(D: Del[], med = true): Bilde | null {
+    const h = this.her, b = this.finn(D, med); return b && h && Math.hypot(...sub(b.pos, h.pos)) + Math.hypot(...sub(b.mot, h.mot)) < 0.01 ? null : b;
+  }
+  private finn(D: Del[], med: boolean): Bilde | null {
     const w = this.world, s = this.skjerm, h = this.her; if (!D.length || !h) return null;
-    const krav = mildt(D); if (dom(w, D, h, s, krav).ok) { this.sist = D; return null; }
+    const krav = mildt(D); if (dom(w, this.maaMed(D), h, s, krav).ok) { this.sist = D; return null; }
     const E = med ? this.emner : []; if (E.length) { const U = [...E, ...D], b = still(w, U, this.vinkel, s, 0.88); if (dom(w, U, b, s, krav).ok && this.stort(this.finnes(this.emne), b)) return this.sett(b, U); }
     return this.sett(still(w, D, this.vinkel, s, D.some((d) => d.andel > 0.3) ? 0.8 : 0.72), D);
   }
@@ -447,7 +475,7 @@ export class Regi {
   /** En handling begynner. */
   start(x: Activity): Bilde | null {
     if (this.stegetErFerdig) { this.stegetErFerdig = false; this.strimmel = null; }
-    const a = x.action, w = this.world; if (a.a === 'kamera' || a.a === 'si' || LOFTES.has(a.a)) return null;
+    const a = x.action, w = this.world; if (a.a === 'plasser' && x.varighet > 2) return null; if (a.a === 'kamera' || a.a === 'si' || LOFTES.has(a.a)) return null;
     if (this.ligger(a)) return null;
     const F = fokus(w, x), b = this.sjekk(F.length ? F : a.a === 'vent' ? this.emner : []);
     if ((a.a === 'hell' || a.a === 'tilsett' || a.a === 'pipetter' || a.a === 'filtrer' || a.a === 'test' || a.a === 'rist' || a.a === 'rør') && F.length && !/avfall|skyll/i.test(w.objekt(F[0].id)?.etikett ?? '') && !this.emne.includes(F[0].id) && b) this.emne = [F[0].id];
@@ -461,7 +489,10 @@ export class Regi {
     return D.length && (redskap || ['utenfor', 'skjult'].includes(dom(this.world, D, h, this.skjerm, 0).hvorfor ?? '')) ? this.sjekk(D, false) : null;
   }
   slutt(x: Activity): Bilde | null {
-    const a = x.action, w = this.world, o = (a.a === 'løsne' || a.a === 'plasser' || a.a === 'flytt') ? w.objekt(a.id) : undefined;
+    const a = x.action, w = this.world, t = a.a === 'filtrer' ? w.objekt(a.trakt) : undefined;
+    // Det faste som ble igjen på filteret, er det man skal se etter filtreringen
+    if (t?.mix && w.visuell(t.id).faste.some((f) => f.volum > 0.02)) { this.emne = [t.id]; return this.sjekk([kake(w, t)], false); }
+    const o = (a.a === 'løsne' || a.a === 'plasser' || a.a === 'flytt') ? w.objekt(a.id) : undefined;
     return o?.mix ? this.sjekk(helt(w, o.id, 0)) : null;
   }
   /** Steget er gjort. Nå skal eleven se på det det handlet om, og ikke på måleren som ble lest av sist. */
@@ -472,7 +503,7 @@ export class Regi {
     const w = this.world, m = stegmal(w, s), k = s.handlinger.findLast((a): a is KameraHandling => a.a === 'kamera'), pekt = k ? this.finnes([k.mot].flat().filter((x): x is ObjId => typeof x === 'string')) : [];
     const ting = pekt.filter((id) => !erInstrument(w, w.krev(id))), se = m.se.length ? m.se : m.lese.length ? [] : m.ellers;
     const felles = ting.filter((id) => se.includes(id) || medBarn(w, id).some((b) => se.includes(b))), valgt = this.faarPlass(felles.length ? felles : ting.length ? ting : se, [], this.vinkel);
-    if (valgt.length) return valgt.flatMap((id) => helt(w, id, valgt.length > 1 ? 0 : 0.3));
+    if (valgt.length) return alle(w, valgt);
     // Tallene er lest av, så displayene kan være mindre nå. Får de ikke plass sammen, tas det siste.
     const L = [...new Set([...m.lese, ...pekt])], D = L.flatMap((id) => { const d = skala(w, id, 40); return d ? [d] : []; });
     return D.length > 1 && dom(w, D, still(w, D, this.vinkel, this.skjerm), this.skjerm).hvorfor === 'liten' ? D.slice(-1) : D;

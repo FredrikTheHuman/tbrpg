@@ -57,9 +57,9 @@ export class Forlop {
     const flate = k && !knust ? { x: k.p.x, z: k.p.z, r: Math.max(k.r, Rk), y: y0 - 0.001 } : null;
     const q = E ? 0.3 : 1, v0 = 0.75 + 4.3 * S, vann = (u.vaeske_mL ?? 0) > 0.2 || !!k;
     const brennende = (antall: number, th: [number, number], fart: number, liv: number) => {
-      const N = Math.min(antall, E ? 6 : 16);
+      const N = Math.min(antall, E ? 6 : 16), lav = 0.5 - 0.3 * S; // noen lander alltid i nærheten
       for (let i = 0; i < N; i++) {
-        const s = retn(th[0] + (th[1] - th[0]) * Math.sqrt((i + r()) / N), (i * 2.39996 + r()) % 6.2832), f = fart * (0.5 + 0.65 * r()), b = new Bane([O.x, y0 + 0.004, O.z], [s.x * f, s.y * f, s.z * f], 0.3, d.plate, 2, 0.3), R = mm(0.55, 1.0 + 1.5 * S, 1.4), ned = flate && tilbake([O.x, y0 + 0.004, O.z], [s.x * f, s.y * f, s.z * f], 0.3, flate), slukker = ned ?? Math.max(0.35, b.ro + (b.ligger ? liv * (0.45 + 0.75 * r()) : 0));
+        const s = retn(th[0] + (th[1] - th[0]) * Math.sqrt((i + r()) / N), (i * 2.39996 + r()) % 6.2832), f = fart * (lav + (1.15 - lav) * r()), b = new Bane([O.x, y0 + 0.004, O.z], [s.x * f, s.y * f, s.z * f], 0.3, d.plate, 2, 0.3), R = mm(0.55, 1.0 + 1.5 * S, 1.4), ned = flate && tilbake([O.x, y0 + 0.004, O.z], [s.x * f, s.y * f, s.z * f], 0.3, flate), slukker = ned ?? Math.max(0.35, b.ro + (b.ligger ? liv * (0.45 + 0.75 * r()) : 0));
         this.baner.push({ b, r: R, slukker, f: r() * 50 }); if (b.ligger && !ned) M.push({ x: b.pos(99, _a).x, z: _a.z, r: 0.005 + R * (5 + 4 * r()), styrke: 0.75 + 0.25 * r(), t: b.ro, varer: slukker - b.ro });
         const ledd: Hale['ledd'] = []; for (let t = 0.008; ; ) { ledd.push({ p: b.pos(t, _a).toArray() as [number, number, number], t, tett: 1 / (1 + 1.9 * b.fart(t, _b).length()) }); if (t >= slukker) break; t = Math.min(slukker, t + (t < b.ro ? (E ? 0.05 : 0.026) : E ? 0.16 : 0.075)); }
         H.push({ ledd, liv: 1.3 + 1.3 * r(), bredde: 0.007 + R * 3, tett: alk ? 0.8 : 0.4 });
@@ -74,7 +74,7 @@ export class Forlop {
       if (alk) { // lut som røyk: tett og hvit, stiger sakte og driver bort
         const n = (14 + 36 * S) * (E ? 0.45 : 1), royk = { tett: 0.62 + 0.45 * S, slag: 0 } as const;
         taake(Math.round(n * 0.5), v0 * 0.46, 0.045 + 0.13 * S, { ...royk, liv: 4.2 + 3.6 * S, stig: 0.07 + 0.07 * S, t: 0.09, brems: 3.6 });
-        taake(Math.round(n * 0.5), 0.3 + 0.13 * v0, 0.05 + 0.1 * S, { ...royk, liv: 4.6 + 2.6 * S, stig: 0.035 + 0.04 * S, t: 0.2, brems: 3 }); this.rolig = 3.2 + 1.8 * S;
+        taake(Math.round(n * 0.75), 0.3 + 0.13 * v0, 0.06 + 0.13 * S, { ...royk, tett: 0.75 + 0.55 * S, liv: 4.6 + 2.6 * S, stig: 0.035 + 0.04 * S, t: 0.2, brems: 3 }); this.rolig = 3.2 + 1.8 * S;
       } else if (!smell) taake(Math.round(14 * (E ? 0.5 : 1)), 0.7, 0.07, { liv: 2.4, tett: 0.4, stig: 0.2, t: 0.9 });
       if (u.brennendeBiter) brennende(u.brennendeBiter.antall, [0.2, Math.min(1.25, vid)], v0 * 0.85, 2.2 + 2 * S);
       if (smell && (alk || u.farge)) {

@@ -84,13 +84,13 @@ export class Skaar {
 
     this.L = new Float32Array(L); this.Nn = new Float32Array(Nn); this.slutt = this.forsink + Math.max(...this.bits.map((b) => b.bane.ro)) + 0.25;
     const g = new BufferGeometry(), pa = new BufferAttribute(new Float32Array(L.length), 3).setUsage(DynamicDrawUsage), na = new BufferAttribute(new Float32Array(L.length), 3).setUsage(DynamicDrawUsage); g.setAttribute('position', pa); g.setAttribute('normal', na); g.boundingSphere = new Sphere(pose.p.clone(), 0.12);
-    const klar = p.material === undefined || p.material === 'glass', t = p.tint, mat = klar ? utstyrsglass({ bryt: true, ruhet: 0.03, farge: t ? new Color(Math.exp(-t[0] * 0.3), Math.exp(-t[1] * 0.3), Math.exp(-t[2] * 0.3)) : undefined }) : new MeshStandardMaterial({ color: p.material === 'metall' ? 0xb8babd : 0xf1efea, roughness: 0.35, metalness: p.material === 'metall' ? 1 : 0, side: DoubleSide });
+    const klar = p.material === undefined || p.material === 'glass', t = p.tint, mat = klar ? utstyrsglass({ bryt: true, ruhet: 0.03, farge: (t ? new Color(Math.exp(-t[0] * 0.3), Math.exp(-t[1] * 0.3), Math.exp(-t[2] * 0.3)) : new Color(0.97, 1.03, 1)).multiplyScalar(1.24) }) : new MeshStandardMaterial({ color: p.material === 'metall' ? 0xb8babd : 0xf1efea, roughness: 0.35, metalness: p.material === 'metall' ? 1 : 0, side: DoubleSide });
     this.mesh = new Mesh(g, mat); this.mesh.name = 'skår'; this.mesh.frustumCulled = false; if (klar) this.mesh.layers.set(GLASS_LAG); else this.mesh.castShadow = this.mesh.receiveShadow = true;
   }
   get antall() { return this.bits.length; }
 
   sett(tau: number) {
-    this.mesh.visible = tau >= 0; this.mesh.userData.bakAlt = tau < 0.7; /* ildskinnet og røyken tegnes oppå skår i lufta */ const T = tau - this.forsink; if (T >= this.slutt && this.ferdig) return; this.ferdig = tau >= this.slutt;
+    this.mesh.visible = tau >= 0; this.mesh.userData.bakAlt = tau < 0.7 ? 9 : 0; /* ildskinnet og røyken tegnes oppå skår i lufta */ const T = tau - this.forsink; if (T >= this.slutt && this.ferdig) return; this.ferdig = tau >= this.slutt;
     const A = this.mesh.geometry.attributes, P = A.position.array as Float32Array, N = A.normal.array as Float32Array, { L, Nn } = this;
     for (const b of this.bits) {
       const t = Math.max(0, T), t1 = b.bane.forste, B = b.bane.pos(t, _p), ro = t > b.bane.ro + 0.2; if (ro && b.ro) continue; b.ro = ro; // ligger alt der det skal

@@ -1,5 +1,5 @@
 /**
- * Hele setninger slik folk skriver dem. `setninger-runde1.json` er skrevet av en som ikke kjenner laben, og `setninger-egne.json` av den som laget
+ * Hele setninger slik folk skriver dem. `setninger-runde1.json` og `setninger-runde2.json` er skrevet av folk som ikke kjenner laben, og `setninger-egne.json` av den som laget
  * setningstolken, med skrivefeil, dialekt, manglende tegn og flere grep i én setning. Fasiten er i kortformen til `sjekk` i setning-hjelp.ts.
  */
 import { readFileSync } from 'node:fs';
@@ -15,12 +15,12 @@ import { sagt, sjekk } from './setning-hjelp.ts';
 import { benk, kort } from './ui-fraser-hjelp.ts';
 
 const les = (navn: string): string[][] => JSON.parse(readFileSync(new URL(`./data/setninger-${navn}.json`, import.meta.url), 'utf8'));
-const RUNDE = les('runde1'), EGNE = les('egne'), ALLE = [...RUNDE, ...EGNE].map(([t]) => t);
+const RUNDE = les('runde1'), RUNDE2 = les('runde2'), EGNE = les('egne'), ALLE = [...RUNDE, ...RUNDE2, ...EGNE].map(([t]) => t);
 let k: TolkKontekst; const svar = new Map<string, Kommando>();
-beforeAll(() => { k = benk().k(); for (const t of ALLE) svar.set(t, tolkKommando(t, k)); }, 60000);
+beforeAll(() => { k = benk().k(); for (const t of ALLE) svar.set(t, tolkKommando(t, k)); }, 180000);
 
 describe('setningene får det svaret de skal ha', () => {
-  it.each([['de 250 fra første ordprøve', RUNDE], ['våre egne', EGNE]])('%s', (_, l) => {
+  it.each([['de 250 fra første ordprøve', RUNDE], ['de 251 fra andre ordprøve', RUNDE2], ['våre egne', EGNE]])('%s', (_, l) => {
     expect(l.flatMap(([t, skal, fasit]) => { const c = svar.get(t)!, f = sjekk(c, skal); return f.length ? [`«${t}» (${fasit ?? skal}): ${f.join(' | ')}. Fikk ${kort(c)}`] : []; })).toEqual([]);
   });
 });
@@ -66,17 +66,17 @@ function borte(t: string, c: Kommando): string[] {
 describe('ingenting blir borte i det stille', () => {
   it('hvert innholdsord er brukt, nevnt i beskjeden eller spurt om', () => {
     expect(ALLE.flatMap((t) => { const b = borte(t, svar.get(t)!); return b.length ? [`«${t}»: ${b.join(', ')}. Fikk ${kort(svar.get(t)!)} ${sagt(svar.get(t)!)}`] : []; })).toEqual([]);
-  }, 60000);
+  }, 180000);
   it('et ord laben ikke kjenner, nevnes alltid i svaret', () => {
     const uten: string[] = [];
     for (const t of ALLE) for (const m of [`${t} og litt flogiston`, `ta 5 g flogiston, ${t}`]) { const c = tolkKommando(m, k); if (c.slag !== 'styring' && !/flogiston/i.test(sagt(c)) && c.slag !== 'ukjent') uten.push(`${m} → ${kort(c)}`); }
     expect(uten).toEqual([]);
-  }, 60000);
+  }, 180000);
   it('et stoff som legges til sist, kommer med', () => {
     const uten: string[] = [];
     for (const t of ALLE) { const c = tolkKommando(`${t}, og så 3 g kaliumnitrat`, k); if (c.slag !== 'ukjent' && !reagenser(c).some((r) => r.sub === 'KNO3' && r.g === 3) && !/kaliumnitrat/i.test(sagt(c))) uten.push(`${t} → ${kort(c)}`); }
     expect(uten).toEqual([]);
-  }, 60000);
+  }, 180000);
 });
 
 describe('glass og beskjeder', () => {
@@ -99,7 +99,7 @@ describe('glass og beskjeder', () => {
     const gale: string[] = [];
     for (const t of ALLE) for (const m of [t, t.slice(0, t.length >> 1), t.slice(0, (t.length * 3) >> 2)]) { const s = sagt(tolkKommando(m, k)); if (/undefined|NaN|\[object|null/.test(s) || /«(?:[a-zæøå]+ )*CuSO₄/.test(s) && !/CuSO/i.test(m)) gale.push(`${m} → ${s}`); }
     expect(gale).toEqual([]);
-  }, 60000);
+  }, 180000);
   it('en halv setning gir forslag som hører til det som står der', () => {
     const c = tolkKommando('hell xyz i vannet', k); expect(c.slag).toBe('ukjent'); expect(sagt(c)).toContain('xyz');
   });

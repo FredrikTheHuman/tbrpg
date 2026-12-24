@@ -287,24 +287,24 @@ vec3 forbi(vec3 q, float zMin, float zMaks) {
 float dybde(vec2 u) { return linZ(textureLod(uDybde, u, 0.).r); }
 /** Følger strålen ut i rommet. Gir skjermkoordinat og vekt; vekt 0 = bruk omgivelseskartet. */
 vec3 utIRommet(vec3 p, vec3 d) {
-  vec3 s0 = skjerm(p); float zP = linZ(textureLod(uDybde, clamp(s0.xy, 0., 1.), 0.).r); // zP < s0.z: noe står foran punktet der strålen slipper ut
+  vec3 s0 = skjerm(p), benk = vec3(0.); float zP = linZ(textureLod(uDybde, clamp(s0.xy, 0., 1.), 0.).r), tM = 1e9; // zP < s0.z: noe står foran punktet der strålen slipper ut
   if (d.y < -1e-3 && p.y > -.002) {
     float t = max(p.y, 0.) / -d.y; vec3 q = p + d * t;
     if (q.x > uBenk.x && q.x < uBenk.y && q.z > uBenk.z && q.z < uBenk.w && t < 4.) {
       vec3 s = skjerm(q);
       if (s.z > uNF.x && kant(s.xy) > 0.) {
         float z = linZ(textureLod(uDybde, s.xy, 0.).r), tol = .004 + .015 * s.z;
-        if (abs(z - s.z) < tol) return vec3(s.xy, kant(s.xy));
-        if (z < s0.z) { vec3 r = forbi(q, s.z - tol, s.z + tol); if (r.z > 0.) return r; }
+        if (abs(z - s.z) < tol) { benk = vec3(s.xy, kant(s.xy)); tM = min(t, .06); } // men noe rett ved karet, som sida på et stativ, kan stå i veien
+        else if (z < s0.z) { vec3 r = forbi(q, s.z - tol, s.z + tol); if (r.z > 0.) return r; }
       }
     }
   }
   // Bare en overgang fra foran til bak er et treff. Det som står i karet, er foran strålen helt fra start og hoppes over.
   // Er det fortsatt langt igjen til flata etter halveringen, gikk strålen bak kanten av noe. Da ser vi ved siden av, for benk, slange og vegg fortsetter bak det som skjuler dem.
   float t = .012, tF = 0., g = pow(700., 1. / float(UTSTEG)), zF = zP; bool foran = s0.z < zP + .0015, skjult = false, lett = false; vec3 sist = p; vec2 o = vec2(0.);
-  for (int i = 0; i < UTSTEG; i++) {
+  for (int i = 0; i < UTSTEG && t < tM; i++) {
     vec3 q = p + d * t, s = skjerm(q); vec2 u = s.xy;
-    if (s.z < uNF.x || kant(u) <= 0.) return vec3(0.);
+    if (s.z < uNF.x || kant(u) <= 0.) return benk;
     float z = dybde(u); skjult = false;
     for (int k = 0; k < 2; k++) {
       if (s.z <= z) { foran = true; break; }
@@ -325,7 +325,7 @@ vec3 utIRommet(vec3 p, vec3 d) {
     }
     zF = z; tF = t; t *= g; sist = q;
   }
-  return skjult ? forbi(sist, s0.z + .03, 1e9) : vec3(0.);
+  return benk.z > 0. ? benk : skjult ? forbi(sist, s0.z + .03, 1e9) : vec3(0.);
 }
 
 float igs() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }
@@ -464,14 +464,16 @@ vec3 pulver(vec3 p, vec3 mot, bool vegg) {
 /**
  * Emaljen er tett og et par tideler tykk. skygge: lyset kanten og slagskyggen tar fra glasset rett ved siden av. Den demper det som er bak,
  * så streken står fram også mot lys vegg og melk, og langt unna, der strek og skygge flyter sammen, er den fortsatt mørkere enn bakgrunnen.
+ * motLys: 1 der det er like lyst bak som i trykket. Da er hvit emalje mørk mot lyset. En skygge i tillegg ville tettet åpningene i tallene, så 5 lignet 6.
  */
-vec4 trykkVed(vec3 p, bool bak, out float skygge) {
+vec4 trykkVed(vec3 p, bool bak, float motLys, out float skygge) {
   float fi = atan(p.x, p.z); vec4 ut = vec4(0.); skygge = 0.;
   vec2 u = vec2((fi - uTrykkR.x) / (uTrykkR.y - uTrykkR.x), (p.y - uTrykkR.z) / (uTrykkR.w - uTrykkR.z));
   if (u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) {
     float L = uTrykkLod(), a = textureLod(uTrykk, u, L).r; ut = vec4(uTrykkF.rgb, min(1., a * (1.2 + .1 * L)));
     vec2 e = vec2(.03 / max(length(p.xz) * (uTrykkR.y - uTrykkR.x), .1), .04 / (uTrykkR.w - uTrykkR.z));
     skygge = uTrykkF.a * min(1., 1.7 * textureLod(uTrykk, u, max(L, .6) + 1.4).r + 1.1 * textureLod(uTrykk, u + vec2(-e.x, e.y), max(L, 1.) + 1.).r) * (1. - ut.a);
+    if (motLys > 0.) { float q = motLys * (1. - smoothstep(.3, .6, textureLod(uTrykk, u, L + 2.5).r)); ut.rgb *= 1. - .6 * q; skygge *= 1. - .8 * q * q; } // ikke skrivefeltet
   }
   if (uHarEtikett > .5) {
     vec2 e = vec2((fi - uEtikettR.x) / (uEtikettR.y - uEtikettR.x), (p.y - uEtikettR.z) / (uEtikettR.w - uEtikettR.z));
@@ -583,7 +585,7 @@ void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out ve
         if (F >= 1.) { d = reflect(d, n); fanget++; continue; }
         vec3 q = tilVerden(p);
         col += thr * F * miljo(q, uRot * reflect(dL, n), lod);
-        float sk; vec4 tr = trykkVed(p, true, sk);
+        float sk; vec4 tr = trykkVed(p, true, 0., sk);
         if (tr.a > 0.) { vec3 nW = uRot * n; col += thr * tr.a * tr.rgb * (irr(-nW) * .75 + irr(nW) * .22); thr *= 1. - tr.a; }
         thr *= 1. - F; d = normalize(N_GLASS * d + (ct - N_GLASS * c) * n);
         if (n.y < -.6 && p.y < .4) col += thr * innholdLys() * .3; // benken rett under glasset får lys fra innholdet
@@ -745,12 +747,9 @@ void main() {
   }
   if (ant > 1.5) col = (sum + min(col, vec3(12.))) / ant;
 #ifndef OPAK
-  if (vDel < .5) { // trykket på den siden av glasset man ser. Er det like lyst bak som i selve trykket, må kanten rundt være mørkere for at det skal synes
-    float sk; vec4 tr = trykkVed(p, false, sk);
-    if (sk > 0. || tr.a > 0.) {
-      vec3 e = tr.rgb * (irr(normalize(nW0 + vec3(0., .25, 0.))) + irr(-nW0) * .12), Y = vec3(.2126, .7152, .0722);
-      sk = min(.92, sk * (1. + 1.3 * smoothstep(.45, .95, dot(col, Y) / max(dot(uTrykkF.rgb * irr(nW0), Y), 1e-4)))); col = mix(col * (1. - sk), e, tr.a);
-    }
+  if (vDel < .5) { // trykket på den siden av glasset man ser
+    vec3 e = irr(normalize(nW0 + vec3(0., .25, 0.))) + irr(-nW0) * .12, Y = vec3(.2126, .7152, .0722);
+    float sk; vec4 tr = trykkVed(p, false, uTrykkF.g > .5 ? smoothstep(.72, .95, dot(col, Y) / max(dot(uTrykkF.rgb * e, Y), 1e-4)) : 0., sk); col = mix(col * (1. - sk), tr.rgb * e, tr.a);
   }
 #endif
   // Nederst i hælen spretter strålene kaotisk og blir til glitter uansett hvor mange man tar. Det øyet ser der, er snittet.

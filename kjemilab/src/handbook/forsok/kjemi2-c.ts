@@ -1427,7 +1427,7 @@ const FARTSLOV: Forsok = {
       tekst: 'Serie 4: Bruk natriumhydroksid på 0,20 mol/L. Les av etter 30 sekunder og så hvert 20. sekund i to minutter. La glassene stå til det har gått seks minutter, og sammenlikn dem.',
       tips: 'Her haster det. Ha kyvetten klar, og la én lese tida og en annen absorbansen.',
       handlinger: [...bland(SERIER[3]), ...folg(SERIER[3]), { a: 'kamera', mot: ['cv1', 'cv4'], avstand: 0.6, vinkel: [2, 16] },
-        { a: 'vent', til: viser('klokke', 360, 1e6), maks: 300, fart: 20 }, les('foto', 'A(590), 0,100 OH⁻, 360 s'), { a: 'vent', s: 4, fart: 1 }],
+        { a: 'vent', til: viser('klokke', 360, 1e6), maks: 300, fart: 20 }, les('foto', 'A(590), 0,100 M OH⁻, 360 s'), { a: 'vent', s: 4, fart: 1 }],
       observer: 'Etter to minutter er to tredeler av fargen borte, og etter seks minutter er glass 4 nesten fargeløst. De tre andre har stått mye lenger, men har mer farge igjen.',
       slutning: 'Ti ganger så mye hydroksid som i serie 1 ga 9,8/1,14 = 8,6 ganger så stor k′. Det passer best med y = 1, men er ikke helt proporsjonalt.',
       ferdig: og({ t: 'plassert', obj: 'kyv4', i: 'foto' }, viser('klokke', 350, 1e6)),
@@ -1876,7 +1876,7 @@ const OMKRYSTALLISERING: Forsok = {
       tekst: 'Kloridprøve: Ha 2 mL av filtratet i rør 1. Ha en spatelspiss av produktet i rør 2 sammen med 2 mL vann, og rist. Tilsett 3 dråper sølvnitrat i begge.',
       handlinger: [
         { a: 'kamera', mot: ['sugekolbe', 'rorstativ', 'produkt'], avstand: 0.6, vinkel: [2, 18] },
-        { a: 'løsne', id: 'produkt', til: [0.18, 0.04] }, { a: 'løsne', id: 'sugetrakt', til: [-0.2, 0.17] },
+        { a: 'løsne', id: 'produkt', til: [0.18, 0.04] }, { a: 'løsne', id: 'sugetrakt', til: [-0.16, 0.17] },
         { a: 'pipetter', fra: 'sugekolbe', til: 'ror1', mL: 2 }, { a: 'hell', fra: 'produkt', til: 'ror2', mL: 0.04 }, { a: 'tilsett', til: 'ror2', hva: { sub: 'H2O', mL: 2 }, metode: 'pipette' }, { a: 'rist', id: 'ror2', s: 6 },
         { a: 'kamera', mot: ['ror1', 'ror2'], avstand: 0.36, vinkel: [0, 10] },
         ...['ror1', 'ror2'].map((til): Action => ({ a: 'tilsett', til, hva: { sub: 'AgNO3', M: 0.1, drops: 3 }, metode: 'dråpeteller' })), { a: 'rist', id: 'ror1', s: 2 }, { a: 'vent', s: 5, fart: 1 },

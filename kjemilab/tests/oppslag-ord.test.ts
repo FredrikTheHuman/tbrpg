@@ -7,7 +7,7 @@
  *   null          ukjent, uten forslag
  * Den fjerde lista, ord-runde1, er lest slik skrivefeltet leser den, med styrke og tilstand i navnet («kons. H2SO4»). Der betyr
  *   "=eddik"      laben har ikke akkurat det, bruker noe som ligner, og sier fra
- * Svarene i ord-runde1 er skrevet ut fra laben og lest mot fasiten etterpå. Lista vokter mot tilbakefall, men er ikke en ny prøve.
+ * Svarene i ord-runde1 og ord-runde2 er skrevet ut fra laben og lest mot fasiten etterpå. Listene vokter mot tilbakefall, men er ikke en ny prøve.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -15,6 +15,9 @@ import { ERSTATNINGER, LIGNENDE, SAVNEDE } from '../src/chem/ikke-i-skapet.ts';
 import { slaaOpp } from '../src/chem/oppslag.ts';
 import { tolk } from '../src/chem/parse.ts';
 import { normaliser, postene } from '../src/chem/search.ts';
+import { lagForslag, tolkMedForslag } from '../src/ui/forslag.ts';
+import { reagenser } from '../src/ui/setningsramme.ts';
+import { benk } from './ui-fraser-hjelp.ts';
 
 type Rad = [ord: string, svar: string | null, fasit: string];
 type Frase = [tekst: string, stoff: string | null, mengde: Record<string, number | string> | string, fasit?: string];
@@ -55,18 +58,41 @@ describe('ordene folk skriver', () => {
   });
 });
 
-describe('de 350 navnene fra første ordprøve', () => {
+describe('de 700 navnene fra de to ordprøvene', () => {
   const svaret = (ord: string): string | null => { const t = tolk(ord); return t.stoff ? (/Laben har ikke/.test(t.advarsel ?? '') ? '=' : slaaOpp(ord).rettet ? '~' : '') + t.stoff.id : t.forslag.length ? `?${t.forslag.map((x) => x.stoff.id).join('|')}` : null; };
-  it('får svaret de skal ha', () => {
-    expect(les<Rad>('runde1').flatMap(([ord, svar, fasit]) => { const er = svaret(ord), l = er?.startsWith('?') ? er.slice(1).split('|') : []; return er === svar || svar?.startsWith('?') && l.length > 0 && svar.slice(1).split('|').every((x) => l.includes(x)) ? [] : [`«${ord}» (${fasit}): ventet ${svar}, fikk ${er}`]; })).toEqual([]);
+  it.each(['runde1', 'runde2'])('%s får svaret de skal ha', (navn) => {
+    expect(les<Rad>(navn).flatMap(([ord, svar, fasit]) => { const er = svaret(ord), l = er?.startsWith('?') ? er.slice(1).split('|') : []; return er === svar || svar?.startsWith('?') && l.length > 0 && svar.slice(1).split('|').every((x) => l.includes(x)) ? [] : [`«${ord}» (${fasit}): ventet ${svar}, fikk ${er}`]; })).toEqual([]);
   });
   it('laben sier aldri at den mangler noe som står i skapet', () => {
     const eier = new Map(postene().flatMap((p) => [p.s.navn, ...p.s.trivial].map((x): [string, string] => [normaliser(x), p.s.id])));
     expect(LIGNENDE.flatMap((ord) => { const id = eier.get(normaliser(ord)), s = slaaOpp(ord); return id && s.stoff?.id !== id ? [`${ord}: ${s.stoff?.id}, men ${id} står i skapet`] : []; })).toEqual([]);
   });
   it('et navn laben ikke forstår, får alltid en ferdig utfylt beskjed eller noe å velge blant', () => {
-    expect(les<Rad>('runde1').flatMap(([ord]) => { const t = tolk(ord), s = `${t.feil ?? ''} ${t.advarsel ?? ''}`; return (t.stoff || t.forslag.length || t.feil) && !/undefined|NaN|null|\[object/.test(s) ? [] : [`${ord}: ${s}`]; })).toEqual([]);
+    expect([...les<Rad>('runde1'), ...les<Rad>('runde2')].flatMap(([ord]) => { const t = tolk(ord), s = `${t.feil ?? ''} ${t.advarsel ?? ''}`; return (t.stoff || t.forslag.length || t.feil) && !/undefined|NaN|null|\[object/.test(s) ? [] : [`${ord}: ${s}`]; })).toEqual([]);
   });
+});
+
+describe('skrivefeltet', () => {
+  /** Skrivefeltet leser også ord som står løst ved navnet, så her finner det mer enn tolk() gjør alene. */
+  const MER: Record<string, string> = { 'kobber(II)karbonat basisk': 'Cu2(OH)2CO3' };
+  const uten = (id: string): string => id.replace(/_pulver$/, '');
+  it('gir det samme stoffet som oppslaget, med og uten mengde foran', () => {
+    const k = benk().k(), gale: string[] = [];
+    for (const [ord, svar] of les<Rad>('runde2')) for (const t of [ord, `5 g ${ord}`]) {
+      const c = tolkMedForslag(t, k, lagForslag(t, k, [])), er = c.slag === 'ukjent' || c.slag === 'utstyr' ? '' : reagenser(c).map((r) => uten(r.sub)).join(' + '), skal = MER[ord] ?? (svar === null || svar[0] === '?' ? '' : uten(svar.replace(/^[~=]/, '')));
+      if (er !== skal) gale.push(`«${t}»: ventet ${skal || 'ingenting'}, fikk ${er || 'ingenting'}`);
+    }
+    expect(gale).toEqual([]);
+  }, 60000);
+});
+
+describe('regler som gjelder også for ord ingen har prøvd', () => {
+  it.each([
+    ['1,3-propandiol', 'propan-1,3-diol'], ['2-heksanon', 'heksan-2-on'], ['cis-9-oktadekensyre', 'oljesyre'], ['α-D-glukose', 'glukose'], ['para-kresol', '4-metylfenol'], ['dialuminiumtrioksid', 'Al2O3'], ['dijerntrioksid', 'Fe2O3'], ['trijerntetraoksid', 'Fe3O4'],
+    ['jern(II)ammoniumsulfat', '(NH4)2Fe(SO4)2_6H2O'], ['al2(so4)3', 'Al2(SO4)3_18H2O'], ['anhydrisk natriumsulfat', 'Na2SO4'], ['zinc granules', 'Zn'],
+  ])('«%s» er %s', (ord, id) => { expect(faktisk(ord)).toBe(id); });
+  it.each(['trans-9-oktadekensyre', '(Z)-but-2-en', 'smørvoks', 'båtolje', 'kobberslange', 'sommerhus', 'jernhest'])('«%s» blir ikke noe annet enn det er', (ord) => { expect(slaaOpp(ord).slag).toBe('ukjent'); });
+  it('et salt av et metall laben mangler, får ikke forslag om andre metaller', () => { for (const x of ['titan(III)klorid', 'gull(III)klorid', 'lantannitrat']) { const s = slaaOpp(x); expect(s.beskjed).toMatch(/^Laben har ikke/); expect(s.isteden!.every((y) => !/kalium|natrium|ammonium/.test(y.stoff.navn))).toBe(true); } });
 });
 
 describe('mengder', () => {

@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Reagens } from '../src/chem/types.ts';
 import { forklarUhell, styrkeAv, type Uhell } from '../src/lab/uhell.ts';
+import { mulige } from '../src/lab/placement.ts';
 import { KJENTE_AARSAKER } from '../src/lab/uhell-tekst.ts';
 import type { World } from '../src/lab/world.ts';
 import { lagLab, type Lab } from './lab-hjelp.ts';
@@ -82,6 +83,10 @@ describe('det som står rundt', () => {
     l.gjor({ a: 'rydd-opp', id: 'b' }); expect(l.w.objekt('b')).toBeUndefined(); expect(l.w.objekt('naer')).toBeDefined();
     l.gjor({ a: 'rydd-opp' }); l.w.step(1); expect(l.w.objekt('naer')).toBeUndefined(); expect(l.w.sol).toHaveLength(0); expect(l.w.krev('midt').state.veltet).toBeUndefined(); expect(l.w.worldPose('midt').opp[1]).toBeCloseTo(1);
   });
+  it('menyen tilbyr bare opprydding for det som er knust, og opprydding først for det som har veltet', () => {
+    const l = slipp('beger', 'Na', 5, { pynt }); expect(mulige(l.w, 'b').map((x) => x.action)).toEqual([{ a: 'rydd-opp', id: 'b' }, { a: 'rydd-opp' }]); expect(mulige(l.w, 'midt')[0].action).toEqual({ a: 'rydd-opp', id: 'midt' }); expect(mulige(l.w, 'langt').some((x) => x.action.a === 'rydd-opp')).toBe(false);
+  });
+  it('en for stor bit gir én advarsel, ikke to', () => { const l = slipp('kar', 'Na', 0.4); expect(l.meldinger().filter((x) => x.includes('for stor'))).toHaveLength(1); expect(l.kjemi()).not.toContain('metall-vann-Na:fare'); expect(slipp('kar', 'Na', 0.05).kjemi()).toContain('metall-vann-Na:fare'); });
   it('angre henter tilbake alt som var før smellet', () => {
     const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'H2O', mL: 200 }]); pynt(l); const stilling = (w: World) => [...w.objects.values()].map((o) => [o.id, w.worldPose(o.id).pos.map((x) => +x.toFixed(4)), o.mix?.volume.toFixed(2), o.state.knust, o.state.veltet]);
     const for_ = stilling(l.w), json = l.w.serialize(); l.w.do({ a: 'tilsett', til: 'b', hva: { sub: 'K', g: 3 } }); l.w.step(6); expect(l.w.krev('b').state.knust).toBe(true);

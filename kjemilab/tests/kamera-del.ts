@@ -9,6 +9,6 @@ export function kameradel(nr: number, av: number): void {
     for (const f of FORSOK.filter((_, i) => i % av === nr - 1)) it(f.id, () => {
       const r = spillMedKamera(f); expect(r.grunn).toBeUndefined(); expect(r.ferdig).toBe(true); expect(r.feil.map(pent)).toEqual([]);
       expect(r.flytt / Math.max(1, r.handlinger), 'kameraet skal ikke flakke').toBeLessThan(0.75);
-    }, 60_000);
+    }, 240_000); // to–ti sekunder på en ledig maskin
   });
 }

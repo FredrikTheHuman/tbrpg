@@ -130,6 +130,8 @@ Lineær HDR hele veien, AgX eller ACES til slutt. Rommet er forhåndsbelyst i Bl
 Væske er ett volum per beholder som strålefølges i skyggeleggeren (radius-tekstur fra profilen), med plan overflate som er
 vannrett i verden også når glasset vippes, flere lag, bunnfall, svevende partikler og absorpsjon etter veilengde.
 Glass er tynnvegget med Fresnel-refleksjon, kantabsorpsjon og ekte tykk bunn/kant.
+`emisjon` i `LiquidLayerVisual` er lys som også synes i mørket. `dagfluor` er dagslys som sendes ut igjen i en annen farge (fluorescein), og slukner med lyset i rommet.
+Navnet på det som ligger på et urglass, står på et brettet kort foran glasset (`render/scene/merkelapp.ts`).
 Må gå på vanlig bærbar med integrert grafikk i 1080p (mål 60 fps på «middels»), og ha kvalitetsnivåer lav/middels/høy/ultra.
 
 ## Arbeidsregler

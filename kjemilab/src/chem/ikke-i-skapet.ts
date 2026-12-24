@@ -16,7 +16,7 @@ const LIM = 'Hvitt lim finnes.', BATTERI = '=# er en ting, ikke et stoff. Et bat
 /** Navn skilt med «|», grunnen, og det som kan brukes i stedet. Svaret er «Laben har ikke # …» og grunnen, eller hele setningen når den begynner med «=». */
 const RADER: [string, string, string?][] = [
   // ---------------------------------------------------------------- sprengstoff
-  ['TNT|trinitrotoluen|2,4,6-trinitrotoluen|pikrinsyre|2,4,6-trinitrofenol|nitroglyserin|glyseroltrinitrat|glyserol trinitrat|sprenggelatin|blyazid|RDX|acetonperoksid|TATP|nitrogentrijodid|NI3|sølvfulminat|kvikksølvfulminat|knallsølv', SPRENG],
+  ['TNT|trinitrotoluen|2,4,6-trinitrotoluen|pikrinsyre|2,4,6-trinitrofenol|nitroglyserin|glyseroltrinitrat|glyserol trinitrat|sprenggelatin|dynamitt|blyazid|RDX|acetonperoksid|TATP|nitrogentrijodid|NI3|sølvfulminat|kvikksølvfulminat|knallsølv', SPRENG],
   ['ammoniumklorat|NH4ClO3', 'Det kan eksplodere av seg selv.', 'kaliumklorat'], ['natriumazid|NaN3', 'Det er svært giftig, og danner sprengstoff sammen med tungmetaller.'],
   ['klordioksid|ClO2', 'Gassen er giftig og eksploderer lett.', 'klorin'],
   // ---------------------------------------------------------------- svært giftig
@@ -42,7 +42,7 @@ const RADER: [string, string, string?][] = [
   // ---------------------------------------------------------------- voldsomt med vann
   ['fosfortriklorid|PCl3|fosforpentaklorid|PCl5|tionylklorid|SOCl2|silisiumtetraklorid|SiCl4|titantetraklorid|titan(IV)klorid|TiCl4|butyllitium|n-butyllitium|BuLi|Grignards reagens|Grignard-reagens|grignardreagens|metylmagnesiumbromid|etylmagnesiumbromid', VANN],
   ['kalsiumfosfid|Ca3P2|natriumfosfid|sinkfosfid|aluminiumfosfid', 'Med vann gir det fosfin, en svært giftig gass som tar fyr av seg selv.', 'kalsiumkarbid'],
-  ['litiumaluminiumhydrid|litiumtetrahydridoaluminat|LiAlH4', VANN, 'natriumborhydrid'], ['oleum|rykende svovelsyre|disvovelsyre|H2S2O7', VANN, 'svovelsyre'],
+  ['litiumaluminiumhydrid|litiumtetrahydridoaluminat|LiAlH4', VANN, 'natriumborhydrid'], ['rykende salpetersyre|rykende HNO3', 'Den sterkeste i skapet er konsentrert salpetersyre på omtrent 65 %.', 'salpetersyre'], ['oleum|rykende svovelsyre|disvovelsyre|H2S2O7', VANN, 'svovelsyre'],
   // ---------------------------------------------------------------- gasser og blandinger
   ['tungtvann|deuteriumoksid|D2O|deuterium|D2|tritium|T2O', 'Deuterium reagerer nesten som vanlig hydrogen.', 'vann'],
   ['knallgass', '=Knallgass er to deler hydrogen og én del oksygen. Ta ut gassene hver for seg.', 'hydrogen|oksygen'],
@@ -71,7 +71,7 @@ const RADER: [string, string, string?][] = [
   ['sølvpuss', 'Aluminiumsfolie og varmt vann med natron pusser også sølv.', 'natron|alufolie'], ['kobberpuss|messingpuss', 'Eddik og salt pusser også kobber.', 'eddik|bordsalt'],
   ['bilvoks|skismøring|skivoks|gulvvoks|møbelvoks|skokrem', 'Bivoks og parafin er også voks.', 'bivoks|parafin'], ['sparkelmasse|sparkel|gipssparkel|veggsparkel', 'Den er gips eller kalkstein med lim i.', 'brent gips|kalsiumkarbonat'],
   ['asfalt|bitumen|bek|tjære|tretjære|steinkulltjære', 'Det er en seig blanding av store hydrokarboner. Parafin er også store hydrokarboner.', 'parafin'], ['beis|trebeis|terrassebeis', 'Beis er tynn maling. Maling finnes.', 'maling'],
-  ['kikerter|kikert|erter|bønner|kidneybønner|soyabønner|linser|belgfrukter', 'Det er mest stivelse og protein.', 'potetmel|gelatin'], ['tofu', 'Tofu er protein som er felt ut av soyamelk med en syre eller et salt.', 'soyamelk|eddik'], ['kaviar|rogn|lakserogn', 'Det er saltet fiskerogn.', 'egg|bordsalt'],
+  ['kikerter|kikert|erter|bønner|kidneybønner|soyabønner|linser|belgfrukter', 'Det er mest stivelse og protein.', 'potetmel|gelatin'], ['kikertlake|aquafaba', 'Den skummer på grunn av protein, slik eggehvite gjør.', 'eggehvite'], ['tofu', 'Tofu er protein som er felt ut av soyamelk med en syre eller et salt.', 'soyamelk|eddik'], ['kaviar|rogn|lakserogn', 'Det er saltet fiskerogn.', 'egg|bordsalt'],
   ['sjokolademelk|Litago|kakaomelk', 'Den er melk med kakao og sukker.', 'melk|kakaopulver|sukker'], ['gløgg', 'Gløgg er saft eller rødvin med krydder.', 'solbærsaft|rødvin'], ['alkoholfritt øl|alkoholfri øl|Munkholm|alkoholfri vin|alkoholfri pils|vørterøl', 'Ølet i skapet har 4,7 % alkohol.', 'øl'],
   ['hvitt gull|hvitgull|rødt gull|rødgull|rosegull', 'Det er gull blandet med andre metaller, som palladium, sølv eller kobber.', 'gull'], ['brannslukkepulver|brannslukningspulver|slukkepulver', 'Pulveret er ammoniumfosfat eller natron.', 'ammoniumdihydrogenfosfat|natron'],
   ['N,N-dimetylanilin|dimetylanilin|N,N-dietylanilin|N-metylanilin', 'Anilin ligner mest.', 'anilin'],
@@ -94,7 +94,7 @@ const NESTEN: [string, string, string?][] = [
 const nesten = new Map(NESTEN.flatMap(([l, navn, hva]) => l.split('|').filter((x) => x[0] !== '*').map((x): [string, [string, string]] => [normaliser(x), [navn, hva ?? '']])));
 /** Det i skapet som ligner mest, og hva slags likhet det er. */
 export function ligner(ord: string, kjent = false): [navn: string, hva: string] | undefined {
-  const n = normaliser(ord), uten = n.replace(/(?:en|et|n|a)$/, ''), helt = nesten.get(n) ?? nesten.get(uten); if (helt || kjent) return helt;
+  const n = normaliser(ord), uten = n.replace(/(?:en|et|n|a)$/, ''), helt = nesten.get(n) ?? nesten.get(uten); if (helt || kjent || !/^[a-zæøåéè-]+$/i.test(ord)) return helt;
   const slag = SLAG.find(([siste]) => siste.length + 3 <= uten.length && (n.endsWith(siste) || uten.endsWith(siste))); return slag && [slag[1][0], slag[1][1]];
 }
 /** «*syltetøy» gjelder alle ord som slutter slik, også de laben ikke kjenner. */

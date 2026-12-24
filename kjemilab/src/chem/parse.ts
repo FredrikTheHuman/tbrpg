@@ -49,7 +49,7 @@ export const STYKKER: Partial<Record<Form, { cm3: number; perCm?: number }>> = {
 const JOD: [number, SubstanceId][] = [[0.1, 'jodlosning-0.1'], [0.05, 'jodlosning'], [0.005, 'jodlosning-0.005']];
 const FLASKER: Record<SubstanceId, [number, SubstanceId][]> = { jodlosning: JOD, 'jodlosning-0.1': JOD, 'jodlosning-0.005': JOD, I2: JOD };
 const STYKKMASSE: Record<SubstanceId, number> = {
-  K: 0.05, Na: 0.1, Li: 0.05, Cs: 0.05, Rb: 0.05, brusetablett: 4.5, globoid: 0.59, dispril: 0.6, paracet: 0.6, potet: 100, agurk: 350, lever: 5, anlopt_solv: 40,
+  K: 0.07, Na: 0.15, Li: 0.05, Cs: 0.05, Rb: 0.05, brusetablett: 4.5, globoid: 0.59, dispril: 0.6, paracet: 0.6, potet: 100, agurk: 350, lever: 5, anlopt_solv: 40,
   mentos: 2.7, syrenoytraliserende: 1.3, gaviscon: 1.5, hermetikkboks: 30,
 };
 const stykkmasse = (s: Substance): number | undefined => s.stykk ?? STYKKMASSE[s.id];
@@ -163,6 +163,8 @@ export interface Mengdevalg {
 export interface Skjema {
   sub: SubstanceId;
   mL?: number; g?: number; mol?: number; drops?: number; stk?: number; cm?: number;
+  /** «En liten bit» veier en tredel av en vanlig bit, og «en stor bit» det tredobbelte. */
+  stor?: number;
   /** Løst i så mye vann (mL), i motsetning til løst TIL et volum. */
   vannmL?: number;
   M?: number; pst?: number; /** pst er volumprosent */ vol?: boolean;
@@ -247,7 +249,7 @@ export function lagReagens(k: Skjema, navn?: string): Bygd {
   // Ferdige blandinger
   if (bl) {
     if (k.M !== undefined || k.pst !== undefined) obs.push(`${stor(s.navn)} er en ferdig vare, så konsentrasjonen kan ikke velges.`);
-    const stk = stykkmasse(s); if (k.stk !== undefined && stk) { r.g = +(k.stk * stk).toPrecision(4); return ferdig(`${tall(k.stk)} ${/tablett/.test(s.navn) ? (k.stk === 1 ? s.navn : s.navn.replace('tablett', 'tabletter')) : `stk. ${navn ?? s.navn}`} (${tall(r.g)} g)`); }
+    const stk = stykkmasse(s); if (k.stk !== undefined && stk) { r.g = +(k.stk * stk * (k.stor ?? 1)).toPrecision(3); return ferdig(`${tall(k.stk)} ${/tablett/.test(s.navn) ? (k.stk === 1 ? s.navn : s.navn.replace('tablett', 'tabletter')) : `stk. ${navn ?? s.navn}`} (${tall(r.g)} g)`); }
     if (k.mL !== undefined && bl.per === '100g') { r.g = +(k.mL * romvekt(s, form)).toPrecision(2); return ferdig(`${mengde()} ${s.navn} (${tall(r.g)} g)`); }
     if (vaeske && bl.per === '100g') return feil(`${stor(s.navn)} er et fast stoff. Oppgi mengden i gram.`);
     if (vaeske) { Object.assign(r, vaeske); return ferdig(`${mengde()} ${s.navn}`); }
@@ -297,6 +299,8 @@ export function lagReagens(k: Skjema, navn?: string): Bygd {
         M = typisk(s); obs.push(`Konsentrasjonen var ikke oppgitt. Bruker ${tall(M)} mol/L.`);
       }
     } else if (gram !== undefined && s.fase === 'g' && s.losning?.konsentrert && k.som === 'losning') M = s.losning.konsentrert;
+    // «5 g saltsyre» er løsningen på flasken, ikke 5 g hydrogenklorid
+    else if (gram !== undefined && s.fase === 'g' && s.losning && !k.stk && !/^hydrogen|gass|[A-Z]/.test(navn ?? s.navn)) return lagReagens({ ...k, g: undefined, mL: gram }, navn);
   }
 
   if (pst !== undefined) {
@@ -341,7 +345,8 @@ export function lagReagens(k: Skjema, navn?: string): Bygd {
   if (k.stk !== undefined || k.cm !== undefined) {
     const st = form && STYKKER[form];
     if (!st || s.fase !== 's' || (k.cm !== undefined && !st.perCm)) return feil(`Oppgi mengden ${s.navn} i ${s.fase === 's' ? 'gram' : 'mL'}.`);
-    const rho = s.tetthet ?? 2, g = k.cm !== undefined ? k.cm * st.perCm! * rho : k.stk! * (s.stykk ?? st.cm3 * rho);
+    const rho = s.tetthet ?? 2, g = k.cm !== undefined ? k.cm * st.perCm! * rho : k.stk! * (k.stor ?? 1) * ((/^(?:K|Na|Li|Cs|Rb)$/.test(s.id) ? stykkmasse(s) : s.stykk) ?? (s.klasse.includes('husholdning') && /^(?:biter|klump)$/.test(form ?? '') ? 3 : st.cm3 * rho)); // en bit ost er en munnfull
+   
     Object.assign(r, kan(s, g, form));
     return ferdig(k.cm !== undefined ? `${tall(k.cm)} cm ${s.navn}${form === 'band' || form === 'trad' ? FORMNAVN[form] : ` (${FORMNAVN[form!]})`}` : `${tall(k.stk!)} stk. ${s.navn} (${FORMNAVN[form!]})`, `, ca. ${visGram(+g.toPrecision(2))}`);
   }
@@ -469,6 +474,8 @@ function lesEn(q: string): Tolkning {
 
   if (/[-−]\s?[\d.,]/.test(t) && monster(String.raw`(?:^|\s)[-−]\s?${NUM}\s*(?:${RE_VOL}|${RE_MASSE}|m?mol|dråper?|M)${SLUTT}`, 'i').test(t)) return tomt('Mengden og konsentrasjonen må være større enn null.');
 
+  if ((m = ta(/(?<![\wæøå])(?:(liten|lita|lite|små|ørliten)|store?|stort|svær[et]?|diger)\s+(?=(?:bit|klump|stykke|krystall)(?:er|en|et|r)?(?![\wæøå]))/i))) k.stor = m[1] ? 0.3 : 3;
+
   // Beholder og løsemiddel
   if ((m = ta(String.raw`\s(?:oppi|nedi|over i|ned i|opp i|i|til|på)\s+(?:et\s+|en\s+|ei\s+)?(${BEHOLDER})(?=\s|[.,]|$)`))) maal = m[1].replace(/\s+/g, ' ').replace(/^(?:det|den)\s+/i, '').trim().toLowerCase();
   if ((m = ta(String.raw`\s(?:(?:opp)?løst\s+)?(?:i|med|og)\s+${NUM}\s*(${RE_VOL})\s+(?:destillert |ionebyttet |rent |kaldt |varmt )?(?:vann|h2o)${SLUTT}`))) k.vannmL = les(m[1]) * enhet(VOLUM, m[2]);
@@ -514,9 +521,9 @@ function lesEn(q: string): Tolkning {
 
   // Tilstand og form skrevet som egne ord
   const ord = (re: string) => !!ta(String.raw`(?<![\wæøå])(?:${re})(?![\wæøå])`);
-  if (ord('kons(?:entrert|\\.)?|rykende(?=\\s+(?:salt|salpeter|HCl|HNO3))')) k.som = 'konsentrert';
+  if (ord('kons(?:entrert|\\.)?|rykende(?=\\s+(?:saltsyre|HCl))')) k.som = 'konsentrert';
   if (ord('mettet')) k.som = 'mettet';
-  if (ord('fortynnet|fort\\.')) k.som = 'fortynnet';
+  if (ord('fortynn(?:et|a|ede)|fort\\.')) k.som = 'fortynnet';
   if (ord('rent?|absolutt|100 %')) k.som ??= 'ren';
   const tilstand = ta(/\(\s*(?:aq|l|s|g|gass|fast)\s*\)/i)?.[0].toLowerCase().replace(/[()\s]/g, '');
   if (tilstand === 'aq' || ord('vandig')) k.som ??= 'losning'; else if (tilstand) k.som ??= tilstand[0] === 'g' ? 'gass' : 'ren';
@@ -624,7 +631,7 @@ function lesEn(q: string): Tolkning {
   // Ingen flaske med den styrken: den nærmeste, og beskjed om det
   else if (k.M !== undefined && /^jodlosning/.test(s.id)) id = [...JOD].sort(([a], [b]) => Math.abs(Math.log(a / k.M!)) - Math.abs(Math.log(b / k.M!)))[0][1];
   let fastStyrke = '';
-  if (s.blanding && k.pst !== undefined) {
+  if (s.blanding && k.pst !== undefined && id !== 'NH3') {
     if (/^eddik/.test(s.id)) { if (k.pst > 12 && Math.abs(k.pst - 35) <= 5) id = 'eddikessens'; else if (Math.abs(k.pst - 7) > 1.5) id = 'etansyre'; }
     if (!(/^eddik/.test(s.id) && id === 'etansyre')) { const x = substance.get(id)!, p = /(\d+(?:,\d+)?) (?:%|volumprosent)/.exec(x.navn)?.[1]; if (p && Math.abs(les(p) - k.pst) > 0.2 * les(p)) fastStyrke = `${stor(x.navn)} er en ferdig vare, så styrken kan ikke velges.`; delete k.pst; }
   }

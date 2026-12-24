@@ -316,7 +316,7 @@ void main(){
 }`,
     });
     settBlanding(m, 'legg-til');
-    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = 5;
+    this.object = new Mesh(g, m); this.object.frustumCulled = false; this.object.layers.set(FX_LAG.effekt); this.object.renderOrder = 5; this.object.userData.bakAlt = 12; // alt annet står oppå dammen
     this.object.onBeforeRender = (rr) => { m.depthTest = FX.uHarDybde.value < 0.5; u.uPx.value = rr.domElement.height; };
   }
   /** Radius nå, meter. */

@@ -499,7 +499,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Blå, sterkt sur væske med omtrent 9 % saltsyre, 2,6 mol/L. Løser kalk og rust. Gir giftig klorgass hvis den blandes med klorin.',
   }),
   vaeske({
-    id: 'vinduspuss', navn: 'vinduspuss', trivial: ['vindusvask', 'glassex', 'vindusvaskemiddel', 'glasspuss', 'windex'], synonymer: ['window cleaner', 'glass cleaner'], farge: '#d3e9fa', tetthet: 0.985,
+    id: 'vinduspuss', navn: 'vinduspuss', trivial: ['vindusvask', 'glassex', 'vindusvaskemiddel', 'glasspuss', 'glassrens', 'vindusspray', 'windex'], synonymer: ['window cleaner', 'glass cleaner'], farge: '#d3e9fa', tetthet: 0.985,
     deler: [{ sub: 'propan-2-ol', g: 50 }, { sub: 'etanol', g: 40 }, { sub: 'natriumdodekylsulfat', g: 0.5 }, { sub: 'NH3', g: 1 }, { sub: 'briljantblatt', g: 0.0006 }],
     beskrivelse: 'Lyseblå blanding av vann og omtrent 10 % alkohol med litt tensid og ammoniakk. Fordamper uten å etterlate striper.',
   }),

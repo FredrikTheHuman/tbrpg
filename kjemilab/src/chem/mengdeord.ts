@@ -35,7 +35,7 @@ export const lesKar = (ord: string, vare = ''): number => (/^flaske|^boks/i.test
 
 /** Én enhet av en drikk eller en frukt (mL): «en cola» er en boks, «en kaffe» en kopp, og en sitron gir omtrent 45 mL saft. */
 const ENHET: [RegExp, number][] = [
-  [/^(?:sitron)$/, 45], [/^eggehvite$/, 33], [/^eggeplomme$/, 17], [/^(?:lime)$/, 30], [/^(?:appelsin)$/, 80], [/^jordbær$/, 10], [/^(?:bringebær|bjørnebær|kirsebær|drue|plomme)$/, 3], [/^(?:blåbær|solbær|rips|tyttebær)$/, 0.5], [/cola|pepsi|brus|sprite|solo|fanta|farris|mineralvann|energidrikk|øl$|pils/, 330], [/kaffe|kakao|sjokolade|^te$|(?:svart|grønn) te|melk|juice|saft/, 200], [/vin$/, 150],
+  [/^(?:sitron)$/, 45], [/^eggehvit(?:e[rn]?|a)$/, 33], [/^(?:egge)?plomme[rn]?$/, 17], [/^(?:lime)$/, 30], [/^(?:appelsin)$/, 80], [/^jordbær$/, 10], [/^(?:bringebær|bjørnebær|kirsebær|drue)$/, 3], [/^(?:blåbær|solbær|rips|tyttebær)$/, 0.5], [/cola|pepsi|brus|sprite|solo|fanta|farris|mineralvann|energidrikk|øl$|pils/, 330], [/kaffe|kakao|sjokolade|^te$|(?:svart|grønn) te|melk|juice|saft/, 200], [/vin$/, 150],
 ];
 export const enhetIvaeske = (navn: string): number | undefined => ENHET.find(([re]) => re.test(navn.toLowerCase()))?.[1];
 

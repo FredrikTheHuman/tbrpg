@@ -52,8 +52,9 @@ function altsa(del: Omtale[]): Omtale[] {
     for (; j >= 0; j--) if (o.ALTSA.test(ut[j].tekst.toLowerCase())) merke = true; else if (!uvesentlig(ut[j]) && !(merke && ut[j].prep === 'av')) break;
     if (e.slag !== 'stoff' || !merke) { ut.push(e); continue; }
     const fra = j; while (j >= 0 && (sted(ut[j]) || ut[j].slag === 'prep' && sted(ut[j + 1]) || uvesentlig(ut[j]))) j--; // «vann i koppen, sånn Farris»
-    const s = ut[j], m = s?.klasse && ut[j - 1]?.slag === 'mengde' ? ut[j - 1] : undefined; if (s?.slag !== 'stoff' && !s?.klasse) { ut.push(e); continue; }
-    const gjelder = sikker(e) || !sikker(s) ? e : s, andre = gjelder === s ? e : s.klasse ? m : s, ny: Omtale = { ...gjelder, fra: s.fra, bestemt: e.bestemt || s.bestemt };
+    const s = ut[j], vagt = !!s?.klasse || s?.slag === 'ukjent' && !s.navn && sikker(e), m = vagt && ut[j - 1]?.slag === 'mengde' ? ut[j - 1] : undefined; if (s?.slag !== 'stoff' && !vagt) { // «tartar, altså vinstein»
+      ut.push(e); continue; }
+    const gjelder = sikker(e) || !sikker(s) ? e : s, andre = gjelder === s ? e : vagt ? m : s, ny: Omtale = { ...gjelder, fra: s.fra, bestemt: e.bestemt || s.bestemt };
     if (!ny.mengde && andre?.mengde) feste(ny, andre); ny.tekst = `${s.tekst}, ${e.tekst}`;
     ut.splice(fra + 1); ut.splice(m ? j - 1 : j, m ? 2 : 1, ny);
   }
@@ -85,7 +86,8 @@ function lose(del: Omtale[]): Omtale[] {
     const ord = del.slice(i + 1, j).filter((x) => x.slag === 'ukjent').map((x) => x.tekst.toLowerCase()), t = del[i + 1], til = /^til$/i.test(e.tekst), putter = [...ut].reverse().find((x) => x.slag === 'handling' || x.slag === 'konj')?.h;
     // «salt til slim»: slimet er det det skal bli, ikke noe å ha det i
     if (til && t?.slag === 'stoff' && !sikker(t) && t.oppslag?.beskjed && !t.mengde && sikker(ut.findLast((x) => x.slag === 'stoff'))) { slaa(i, i + 2, `${t.oppslag.beskjed} «${e.tekst} ${t.tekst}» har ingen betydning her.`); i++; continue; }
-    if (e.prep === 'fra' && t?.slag === 'ting' && !t.objekter?.length && ut.some(sikker)) { slaa(i, i + 2); i++; continue; }
+    if (til && t?.slag === 'fyll' && /^(?:meg|oss|deg|dere|læreren|klassen|gruppa)$/i.test(t.tekst)) { ut.push({ ...e, slag: 'fyll' }); continue; } // «finn fram melk til meg»
+    if (e.prep === 'fra' && (t?.slag === 'ting' && !t.objekter?.length || t?.slag === 'stoff' && !sikker(t) && !t.mengde) && ut.some(sikker)) { slaa(i, i + 2); i++; continue; }
     const ute = ord.length > 0 && (e.prep === 'fra' || e.prep === 'for' || o.BESTEMT_FORM.test(ord.at(-1)!) || ord.length > 1 && o.EIER.test(ord[0]) || til && putter !== 'legg' && putter !== 'hell');
     if (ute) { slaa(i, j); i = j - 1; continue; }
     ut.push(e);

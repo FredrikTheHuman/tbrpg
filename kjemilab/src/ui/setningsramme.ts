@@ -441,7 +441,7 @@ const kanFylles = (o: Omtale): boolean => o.slag === 'beholder' || !!o.objekter?
 /** Ting man legger i et glass i stedet for å helle fra. */
 const kanLegges = (o: Omtale): boolean => !!o.utstyr && !kanFylles({ ...o, objekter: undefined });
 /** Sier hvilket ord det gjelder, med eksempler som passer uansett hva resten av setningen handler om. */
-export const ikkeForstatt = (ord: string): string => `Fant ikke «${ord}» i laben. Skriv et stoff med mengde, for eksempel «50 mL eddik», eller «kjemikalier» for å se alt som finnes.`;
+export const ikkeForstatt = (ord: string): string => `Fant ikke «${ord.replace(/[\s,]+\d[\d.,]*\s*\p{L}{1,6}$/u, '')}» i laben. Skriv et stoff med mengde, for eksempel «50 mL eddik», eller «kjemikalier» for å se alt som finnes.`;
 
 /** Et sted eller et formål utenfor laben er lest, men endrer ikke det som gjøres. */
 export const sagtLost = (x: Omtale): string => x.beskjed ?? `«${x.tekst}» har ingen betydning her.`;
@@ -499,7 +499,7 @@ export function tapt(S: Setning, c: Kommando, k: TolkKontekst): Omtale[] {
     if (e.slag === 'ukjent' && !S.overlatt && !S.del.some((x) => x.slag === 'stoff' || x.slag === 'ting') && !/^(?:mengde|konj|tegn)$/.test(foran(n, -1)?.slag ?? '')) return;
     if (e.slag === 'løst') { if (!sagt.includes(sagtLost(e).toLowerCase())) ut.push(e); return; }
     if (e.slag === 'ukjent' && !/^(?:hvert|hver|alle)$/i.test(e.tekst) || e.slag === 'tillegg' || e.slag === 'beholder') { if (!sagt.includes((e.navn ?? e.tekst).toLowerCase())) ut.push(e); return; }
-    if (e.slag === 'ting') { if (S.overlatt?.has(e)) return; const u = e.utstyr; if (u && u.antall > 1 && kanFylles(e) && !e.objekter?.length && c.slag !== 'utstyr' && c.handlinger.filter((a) => a.a === 'ta-fram' && a.type === u.def.id).length < u.antall || !(e.objekter ?? []).some((o) => nevnt(o.id)) && !(u && (spor.includes(`"${u.def.id}"`) || spor.includes(`[]${u.def.id}`) || VERKTOY.test(u.def.id) || sagt.includes(u.def.navn.toLowerCase()) || k.objekter.some((o) => o.type === u.def.id && nevnt(o.id)))) && !(lager && /løsning|blanding/i.test(e.tekst))) ut.push(e); return; }
+    if (e.slag === 'ting') { if (S.overlatt?.has(e) || e.utstyr?.def.id === 'bunsenbrenner' && spor.includes('"alkoholbrenner"')) return; const u = e.utstyr; if (u && u.antall > 1 && kanFylles(e) && !e.objekter?.length && c.slag !== 'utstyr' && c.handlinger.filter((a) => a.a === 'ta-fram' && a.type === u.def.id).length < u.antall || !(e.objekter ?? []).some((o) => nevnt(o.id)) && !(u && (spor.includes(`"${u.def.id}"`) || spor.includes(`[]${u.def.id}`) || VERKTOY.test(u.def.id) || sagt.includes(u.def.navn.toLowerCase()) || k.objekter.some((o) => o.type === u.def.id && nevnt(o.id)))) && !(lager && /løsning|blanding/i.test(e.tekst))) ut.push(e); return; }
     if (e.slag !== 'stoff') return; if (uten) { if (R.some((r) => e.oppslag?.stoff && sammeStoff(r.sub, e.oppslag.stoff.id))) ut.push(e); return; } if (eller) { eller = false; return; }
     if (!e.mengde && foran(n, 1)?.prep === 'av' && S.del.slice(n + 2).find((x) => x.slag !== 'fyll' && x.slag !== 'prep')?.slag === 'stoff') return; // «saften av 2 lime»
     if (drypp && e.oppslag?.stoff?.id === 'I2' && R.some((x) => /^jodlosning/.test(x.sub))) return; // man drypper løsningen, ikke krystallene
