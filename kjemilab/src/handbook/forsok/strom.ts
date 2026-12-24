@@ -1849,7 +1849,7 @@ const SIKRING: Forsok = {
     {
       tekst: 'Se på sikringen, og slå på.',
       handlinger: [
-        { a: 'kamera', mot: ['sikring', 'pare1', 'pare4'], vinkel: [2, 32] },
+        { a: 'kamera', mot: ['sikring', 'pare1', 'pare2'], vinkel: [2, 32] },
         sett('strom', 'pa', true),
         { a: 'vent', til: er('sikring', 'rok', true), maks: 5 },
         vent(1.5),
@@ -1904,7 +1904,7 @@ const SIKRING: Forsok = {
         sett('strom', 'pa', false),
         sett('bryter', 'pa', false),
         { a: 'koble-fra', fra: 'bryter' },
-        { a: 'kamera', mot: ['strom', 'sikring', 'pare1', 'pare4', 'bryter'], vinkel: [2, 34] },
+        { a: 'kamera', mot: ['strom', 'bryter', 'sikring'], vinkel: [2, 34] },
         vent(1),
       ],
       observer: 'Alt er uten spenning.',

@@ -1803,11 +1803,12 @@ const OMKRYSTALLISERING: Forsok = {
       ],
     },
     {
-      tekst: 'Filtrer med en gang gjennom trakta og ned i den andre kolben. Slå av plata.',
+      tekst: 'Filtrer med en gang gjennom trakta og ned i den andre kolben. Slå av plata. Skyll kolben med 5 mL kokende vann, og hell det i trakta.',
       tips: 'Skyll trakta med kokende vann rett før, så den er varm. I en kald trakt krystalliserer stoffet i papiret.',
       handlinger: [
         { a: 'løsne', id: 'sensor', til: [-0.62, 0.27] }, { a: 'kamera', mot: ['kolbe', 'filtrat'], avstand: 0.6, vinkel: [4, 14] },
         { a: 'filtrer', fra: 'kolbe', trakt: 'trakt' }, sett('plate', 'varme', 0),
+        { a: 'tilsett', til: 'kolbe', hva: { sub: 'H2O', mL: 5, T: 98 } }, { a: 'rist', id: 'kolbe', s: 3 }, { a: 'filtrer', fra: 'kolbe', trakt: 'trakt' },
         { a: 'vent', til: { t: 'volum', obj: 'trakt', op: '<', mL: 1.5 }, maks: 600, fart: 5 },
       ],
       observer: 'Sanda blir igjen i papiret, sammen med litt benzosyre som rakk å krystallisere. Filtratet er uten sand. De første krystallene kommer alt mens det renner ned.',

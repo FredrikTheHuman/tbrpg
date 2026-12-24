@@ -582,6 +582,11 @@ function opplosning(m: Mixture, x: Trinn): void {
     let dn = Math.min(n, met * (1 - Math.exp((-rate * x.h) / met)));
     if (n - dn < 1e-4 * n && n < met) dn = n;
     if (aq.h2o && aq.h2o < 0) dn = Math.min(dn, (0.9 * m.state.water) / -aq.h2o); // P₄O₁₀ og andre som binder vann
+    // Ionene må ha vann rundt seg: høyst ett ion på to vannmolekyler. Aluminiumsulfid i noen dråper vann reagerer derfor bare så langt vannet rekker.
+    if (aq.logK !== undefined && !i.aqSpecies) {
+      let c = Infinity, ny = 0; for (const k in aq.stoich) if (k !== 'H+') { const v = Math.abs(aq.stoich[k]); ny += v; c = Math.min(c, Math.max(0, s.aq[k] ?? 0) / v); }
+      if (ny) dn = Math.min(dn, Math.max(0, s.water / (2 * ny) - c));
+    }
     if (dn < 1e-14) continue;
     if (hinne) {
       s.mem['lag:' + sub] = hinne.q + dn / Math.max(A, 1e-3);

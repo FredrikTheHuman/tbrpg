@@ -157,6 +157,21 @@ describe('analyse og preparater', () => {
 const el = (l: Lab, id: string, sub: string, i: string, slot?: string) => { l.ta('elektrode', id, undefined, undefined, undefined, { state: { sub } }); l.gjor({ a: 'plasser', id, i, ...(slot ? { slot } : {}) } as Action); };
 const led = (l: Lab, fra: string, til: string, polFra?: string) => l.gjor({ a: 'koble', fra, til, med: 'ledning', ...(polFra ? { polFra } : {}) } as Action);
 
+describe('stoffer vannet spalter', () => {
+  it('en «løsning» av aluminiumsulfid blir varm og gir hydrogensulfid, som når man har pulveret i vann', () => {
+    const k = kar('100 mL 1 M aluminiumsulfid').ga(20); expect(k.T).toBeGreaterThan(40); expect(k.ut.H2S).toBeGreaterThan(0.2); expect(k.n('s:Al(OH)3')).toBeGreaterThan(0.19);
+  }, TREG);
+  it('for lite vann stopper reaksjonen, og temperaturen er et tall hele veien', () => {
+    for (const [mL, g] of [[50, 1900], [2, 5]] as const) {
+      const k = kar(`${mL} mL vann`, `${g} g aluminiumsulfid`), n0 = k.n('s:Al2S3'); let maks = 0;
+      for (let t = 0; t < 30; t++) { k.ga(1); expect(k.T).toBeGreaterThan(0); maks = Math.max(maks, k.T); }
+      expect(maks).toBeLessThan(400); expect(k.n('s:Al(OH)3')).toBeGreaterThan(0.01);
+      // Al₂S₃ + 6H₂O → 2Al(OH)₃ + 3H₂S. Blir hydroksidet så varmt at det går over til oksid, kommer halvparten av vannet tilbake.
+      expect(n0 - k.n('s:Al2S3')).toBeLessThan(mL / 18.015 / 3);
+    }
+  }, TREG);
+});
+
 describe('utstyr og strøm', () => {
   it('sølv i en jodidløsning med sølvjodid følger løselighetsproduktet', () => {
     // E = 0,059·lg([Ag⁺]høyre/[Ag⁺]venstre), Ksp: AgI 8,5e-17, AgBr 5,4e-13, AgCl 1,8e-10 (CRC)
@@ -194,6 +209,16 @@ describe('utstyr og strøm', () => {
     l.gjor({ a: 'tilsett', til: 'b', hva: { sub: 'etansyre', M: 1, mL: 50 } }); l.w.step(8);
     expect(l.w.krev('t').state.tent).toBe(true);
     l.spill({ a: 'hell', fra: 'b', til: 't' }, 60); expect(l.w.krev('t').state.tent).toBe(false);
+  }, TREG);
+  it('sink felles på jern, nikkel og kobber fra en nøytral sinksulfatløsning, og bare litt av strømmen går til hydrogen', () => {
+    for (const sub of ['Fe', 'Ni', 'Cu']) {
+      const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'ZnSO4', M: 1, mL: 200 }], { storrelse: '250' }); l.ta('stromforsyning', 'kilde', 0.4, 0, undefined, { state: { U: 6, Imaks: 0.3, pa: true } });
+      el(l, 'e1', 'Zn', 'b'); el(l, 'e2', sub, 'b'); led(l, 'kilde', 'e1', '+'); led(l, 'kilde', 'e2', '-'); let Q = 0; for (let t = 0; t < 120; t++) { l.w.step(1); Q += Math.abs(l.w.krev('kilde').state.I); }
+      expect(l.w.krev('e2').state.belegg?.Zn ?? 0, sub).toBeGreaterThan((0.8 * Q) / 2 / 96485);
+    }
+    // I syre er det nok H⁺ til at det kommer hydrogen på jernet i stedet.
+    const l = lagLab(); l.ta('begerglass', 'b', 0, 0, [{ sub: 'H2SO4', M: 1, mL: 200 }, { sub: 'ZnSO4', g: 0.2 }], { storrelse: '250' }); l.ta('stromforsyning', 'kilde', 0.4, 0, undefined, { state: { U: 6, Imaks: 0.3, pa: true } });
+    el(l, 'e1', 'C', 'b'); el(l, 'e2', 'Fe', 'b'); led(l, 'kilde', 'e1', '+'); led(l, 'kilde', 'e2', '-'); l.w.step(60); expect(l.w.krev('e2').state.belegg?.Zn ?? 0).toBeLessThan((0.1 * 0.3 * 60) / 2 / 96485);
   }, TREG);
   it('en kobberstrimmel er en elektrode, og det finnes et begerglass på en liter', () => {
     expect(variant('kobberstrimmel')).toMatchObject({ type: 'elektrode', state: { sub: 'Cu' } });
