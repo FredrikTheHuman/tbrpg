@@ -83,7 +83,7 @@ function lose(del: Omtale[]): Omtale[] {
     // «100 ml sprit for å vaske bordet»: det er spriten som skal fram, og ingen ting på benken skal tømmes
     if (e.slag === 'prep' && /^(?:til|for)$/i.test(e.tekst) && del[i + 1]?.tekst.toLowerCase() === 'å' && o.RENS.test(del[i + 2]?.tekst ?? '') && ut.some(sikker)) { let j = i + 3; while (!skille(del[j]) && del[j].slag !== 'handling') j++; slaa(i, j); i = j - 1; continue; }
     // «Smelt stearin over et telys»: lyset er varmen, ikke noe som skal i glasset
-    if (e.prep === 'i' && /^over$/i.test(e.tekst) && o.LYS.test(del[i + 1]?.tekst ?? '') && ut.some((x) => x.h === 'varm' || x.h === 'smelt')) { slaa(i, i + 2, 'Laben varmer med varmeplate eller gassbrenner i stedet for et lys.'); i++; continue; }
+    if (e.prep === 'i' && /^over$/i.test(e.tekst) && o.LYS.test(del[i + 1]?.tekst ?? '') && ut.some((x) => x.h === 'varm' || x.h === 'smelt')) { slaa(i, i + 2, `Laben varmer med varmeplate eller gassbrenner, ikke ${del[i + 1].tekst}.`); i++; continue; }
     if (e.slag !== 'prep' || !/^(?:i|fra|for|av)$/.test(e.prep!) || o.ALTSA.test(del[i + 1]?.tekst.toLowerCase() ?? '')) { ut.push(e); continue; }
     let j = i + 1; while (del[j]?.slag === 'fyll' || del[j]?.slag === 'ukjent' && !del[j].klasse && !del[j].navn) j++;
     while (del[j - 1]?.slag === 'fyll') j--;

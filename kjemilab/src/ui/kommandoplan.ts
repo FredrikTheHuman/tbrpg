@@ -65,11 +65,11 @@ const LUT = /lut(?:en|a)?$/i;
 /** Stoffer der et par gram i vann ville endt med en eksplosjon. */
 const FARLIG = new Set(['Na', 'K', 'Li', 'Rb', 'Cs', 'NaK', 'Ca']);
 /** Tolker stoffet, og velger en vanlig mengde når ingen er skrevet. */
-export function medMengde(tekst: string, k: TolkKontekst, iVann = false): Tolkning {
+export function medMengde(tekst: string, k: TolkKontekst, iVann: boolean | 'løsemiddel' = false): Tolkning {
   const ren = tekst.trim().replace(/^(?:mer|noen|litt mer|enda mer|resten av)\s+/i, ''), t = k.kjemi.tolk(ren), s = t.stoff;
   if (t.reagens || !s || !/^(?:Hvor mye|Oppgi)/.test(t.feil ?? '')) return t;
   // Jod løses nesten ikke i rent vann. Jodet folk har i vann, er en løsning med kaliumjodid
-  if (iVann && s.id === 'I2' && /^jod(?:et)?$/i.test(stoffordet(ren))) return medMengde(tekst.replace(/jod(?:et)?(?=\s*$)/i, 'jodløsning'), k, iVann);
+  if (iVann === true && s.id === 'I2' && /^jod(?:et)?$/i.test(stoffordet(ren))) return medMengde(tekst.replace(/jod(?:et)?(?=\s*$)/i, 'jodløsning'), k, iVann);
   const litt = /(?<![\wæøå])(?:litt|bittelitt|en smule|dæsj|skvett)(?![\wæøå])/i.test(tekst), navn = t.navn ?? stoffordet(ren), losning = LOSNING.test(ren) || t.losning || LUT.test(navn), fast = s.fase === 's' && !losning && (t.fast || litt && !s.klasse.includes('indikator') || s.klasse.includes('metall') || s.klasse.includes('ikke-metall') || !s.losning || iVann || KJOKKEN.test(navn) || torrvare(navn));
   const vare = s.blanding?.per === '100g', ett = /plomme|hvite/i.test(ren) || s.fase === 's' && !litt && !FARLIG.has(s.id) && !/^(?:en|et|ei)\s|(?:tråd|bånd|folie|ull|skall)$/i.test(ren) ? k.kjemi.tolk(`en ${ren}`) : undefined;
   if (ett?.reagens && ett.stoff?.id === s.id) return { ...ett, advarsel: ['Mengden var ikke oppgitt. Bruker ett stykke.', ett.advarsel].filter(Boolean).join(' ') }; // «sølvskjeen», «eggeplommen»
@@ -119,7 +119,7 @@ export function blandeglass(k: TolkKontekst, mL: number): Mal {
 export function bland(tekst: string, til: Mal | null, k: TolkKontekst, slag: 'bland' | 'losning' | 'i' = 'bland'): Kommando | null {
   const biter = /\+/.test(tekst) ? [] : k.kjemi.tolkFlere?.(tekst) ?? [], ferdig = biter.length > 1 && biter.every((x) => x.reagens);
   const deler = ferdig ? [] : tekst.split(/\s*\+\s*|\s*&\s*|\s*,(?!\d)\s*|\s+(?:og|med|sammen med|and|with)\s+/i).map((x) => x.trim()).filter(Boolean);
-  const iVann = deler.some((x) => VANN.test(x) || losemiddel(k.kjemi.tolk(x).stoff));
+  const iVann = deler.some((x) => VANN.test(x)) || deler.some((x) => losemiddel(k.kjemi.tolk(x).stoff)) && 'løsemiddel';
   // Etter det første ordet som ikke er et stoff, er det ikke noe mer å lese
   const l: Tolkning[] = ferdig ? biter : []; for (const x of deler) { const t = medMengde(VANN.test(x) ? `100 mL ${x}` : x, k, iVann); l.push(t); if (!t.stoff) break; }
   const uk = l.findIndex((x) => !x.stoff); if (l[uk]?.forslag?.length) return ukjentStoff(l[uk]);

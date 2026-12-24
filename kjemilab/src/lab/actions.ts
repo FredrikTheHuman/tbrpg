@@ -101,8 +101,19 @@ export function gripepose(spiss: Vec3, skaft: Vec3, mal: Vec3, retning: Vec3): P
   const q = qFra(sub(skaft, spiss), retning);
   return pose(sub(mal, rot(q, spiss)), q);
 }
-/** Helling: tuten rett over åpningen på mottakeren, vippet så væskeflaten når kanten. */
-function hellepose(w: World, fra: LabObject, til: LabObject, side: number, mer: number): Pose {
+/** Glasstaven væska renner langs: tuppen nesten inntil papiret der det er tre lag tykt, og toppen litt bort fra glasset det helles fra. */
+interface Stav { id: ObjId; start: Pose; tipp: Vec3; retning: Vec3 }
+const STAV = { r: 0.003, ut: 0.01, ned: 0.03, helning: 0.1 };
+function ledetStav(w: World, fra: LabObject, til: LabObject, side: number): Stav | undefined {
+  if (til.type !== 'trakt' || !til.state.filterpapir || fra.type === 'sproyteflaske') return undefined;
+  const s = [...w.objects.values()].find((x) => x.type === 'glasstav' && !w.erOpptatt(x.id) && (!x.parent || x.parent.id === fra.id)); if (!s) return undefined;
+  return { id: s.id, start: w.worldPose(s.id), tipp: w.verdenspunkt(til.id, [STAV.ut, hoydeAv(til) - STAV.ned, 0]), retning: [side * Math.sin(STAV.helning), Math.cos(STAV.helning), 0] };
+}
+/** Der væska forlater staven: på oversiden av den, nederst. */
+const stavspiss = (s: Stav, side: number): Vec3 => add(s.tipp, [-side * STAV.r * Math.cos(STAV.helning), STAV.r * Math.sin(STAV.helning), 0]);
+
+/** Helling: tuten rett over åpningen på mottakeren, vippet så væskeflaten når kanten. Med stav hviler tuten mot den. */
+function hellepose(w: World, fra: LabObject, til: LabObject, side: number, mer: number, stav?: Stav): Pose {
   if (fra.type === 'sproyteflaske') { // klemmes, ikke helles: tuten peker ned i åpningen, og flaska står på siden den kom fra
     const q = qMul(qY(side > 0 ? Math.PI : 0), qZ(0.32)), t = w.verdenspunkt(til.id, [0, hoydeAv(til), 0]); return pose(sub([t[0] - side * 0.004, Math.max(0.16, t[1] + 0.012), t[2]], rot(q, anker('sproyteflaske', 'spiss'))), q);
   }
@@ -113,6 +124,11 @@ function hellepose(w: World, fra: LabObject, til: LabObject, side: number, mer: 
   const q = qMul(qY(side > 0 ? 0 : Math.PI), qZ(-Math.min(vinkel, 2.1)));
   const tp = profilAv(til), rt = tp ? tp.inner[tp.inner.length - 1][0] * 0.01 : utstyr(til.type).radius;
   const topp = w.verdenspunkt(til.id, [0, hoydeAv(til), 0]), kant: Vec3 = [topp[0] - side * Math.min(rt * 0.35, 0.012), topp[1] + 0.012, topp[2]];
+  if (til.type === 'trakt') { // et fullt glass står nesten rett, og må holdes høyere for å gå klar av kanten på trakta
+    const klar = utstyr(til.type).radius + 0.006, t = Math.tan(klem(vinkel, 0.3, 1.5));
+    if (!stav) kant[1] = topp[1] + klem((klar + side * (kant[0] - topp[0])) / t, 0.012, 0.09);
+    else { const k = Math.tan(STAV.helning), ut = side * (stav.tipp[0] - topp[0]) - STAV.r - 0.0015, h = klem((klar + ut + k * STAV.ned) / Math.max(0.1, t - k), 0.035, 0.125); kant[0] = topp[0] + side * (ut + k * (h + STAV.ned)); kant[1] = topp[1] + h; kant[2] = stav.tipp[2]; }
+  }
   const tuta = (p?.spout?.out ?? 0) * 0.01;
   return pose(sub(kant, rot(q, [r + tuta, H, 0])), q);
 }
@@ -165,11 +181,12 @@ function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Drive
   let q = klem(mal / 4, trangt ? 1.5 : 3, trangt ? 4 : 25);
   if (a.varighet) q = mal / Math.max(0.2, a.varighet - OPP - NED);
   let gjort = 0;
+  if (fra.type === 'sproyteflaske' && til.state.filterpapir) til.state.fuktet = true; // papiret fuktes rundt hele, så det sitter inntil glasset
   const f0 = stralefarge(w, fra.id);
-  act.data = { fase: 'opp', mLs: 0, mL: mal, overfort: 0, ...f0 };
-  return { varighet: OPP + mal / q + NED, holder: [fra.id], steg: (dt, x) => {
-    const d = x.data;
-    if (d.fase !== 'ned') hold(w, fra.id, start, hellepose(w, fra, til, side, d.fase === 'opp' ? 0.6 + 0.4 * (x.t / OPP) : 1), x.t / OPP);
+  const stav = ledetStav(w, fra, til, side); act.data = { fase: 'opp', mLs: 0, mL: mal, overfort: 0, ...f0, ...(stav && { stav: stavspiss(stav, side) }) };
+  return { varighet: OPP + mal / q + NED, holder: stav ? [fra.id, stav.id] : [fra.id], steg: (dt, x) => {
+    const d = x.data; if (stav) hold(w, stav.id, stav.start, gripepose([0, 0, 0], [0, 0.2, 0], stav.tipp, stav.retning), x.t / (0.8 * OPP));
+    if (d.fase !== 'ned') hold(w, fra.id, start, hellepose(w, fra, til, side, d.fase === 'opp' ? 0.6 + 0.4 * (x.t / OPP) : 1, stav), x.t / OPP);
     if (x.t < OPP) return false;
     if (d.fase === 'opp') d.fase = 'hell';
     if (d.fase === 'hell') {
@@ -739,12 +756,13 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     if (under.id === fra.id) throw new Avbrudd('Du kan ikke filtrere ned i det samme glasset.');
     if (!tr.state.filterpapir) w.melding('advarsel', 'Det er ikke filterpapir i trakten, så det faste stoffet renner rett gjennom.', tr.id);
     const start = w.worldPose(fra.id), side = start.pos[0] <= w.worldPose(tr.id).pos[0] ? 1 : -1, maks = 0.72 * randvolum(tr), V0 = fra.mix.volume;
-    act.data = { fase: 'opp', mLs: 0, mL: V0, overfort: 0, ...stralefarge(w, fra.id) };
+    const stav = ledetStav(w, fra, tr, side); act.data = { fase: 'opp', mLs: 0, mL: V0, overfort: 0, ...stralefarge(w, fra.id), ...(stav && { stav: stavspiss(stav, side) }) };
     let ned = -1;
-    return { varighet: 1 + V0 / 0.9 + 10, holder: [fra.id], trengerTid: true, steg: (dt, x) => {
+    return { varighet: 1 + V0 / 0.9 + 10, holder: stav ? [fra.id, stav.id] : [fra.id], trengerTid: true, steg: (dt, x) => {
       const d = x.data;
+      if (stav) { const h = w.rt(stav.id); if (ned < 0 || x.t < ned + 0.9) hold(w, stav.id, stav.start, gripepose([0, 0, 0], [0, 0.2, 0], stav.tipp, stav.retning), x.t / 0.64); else if (h.holdt) { h.anim = { fra: h.holdt, t: 0, T: 0.6 }; h.holdt = undefined; } } // det siste får renne av staven
       if (ned < 0) {
-        hold(w, fra.id, start, hellepose(w, fra, tr, side, x.t < 0.8 ? 0.6 + 0.5 * x.t : 1), x.t / 0.8);
+        hold(w, fra.id, start, hellepose(w, fra, tr, side, x.t < 0.8 ? 0.6 + 0.5 * x.t : 1, stav), x.t / 0.8);
         if (x.t < 0.8) return false;
         d.fase = 'hell';
         const V = tr.mix.volume, q = V < maks * 0.8 ? 6 : V < maks ? 1.5 : 0;

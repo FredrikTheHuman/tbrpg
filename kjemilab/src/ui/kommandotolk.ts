@@ -103,7 +103,10 @@ const krets = (t: string): string => {
  * i lag av setning.ts og setningsramme.ts.
  */
 export function tolkKommando(sagt: string, k: TolkKontekst): Kommando {
-  const c = lesKommando(sagt, k), o = c.slag === 'ukjent' ? oppskrift(sagt) : undefined; return o ? { ...(c as Extract<Kommando, { slag: 'ukjent' }>), mente: [o], bytt: '' } : c;
+  const c = lesKommando(sagt, k), o = c.slag === 'ukjent' ? oppskrift(sagt) : undefined;
+  // «En bøtte regnvann» er mer enn benken tåler, og da foreslås en mengde som går
+  if (c.slag === 'tilsett' && !c.flere && /^Så mye får ikke plass/.test(c.tolkning.feil ?? '') && c.tolkning.stoff) { const s = c.tolkning.stoff; return ukjent(`${c.tolkning.feil} «${sagt.trim().replace(/[.!?]+$/, '')}» er for mye.`, [`500 ${s.fase === 's' && !c.tolkning.losning ? 'g' : 'mL'} ${s.navn.replace(/ \(.*\)$/, '')}`], ''); }
+  return o ? { ...(c as Extract<Kommando, { slag: 'ukjent' }>), mente: [o], bytt: '' } : c;
 }
 /** Laben sier nei til å smake, lukte og ta på, uansett hva det gjelder. */
 const VETT: [RegExp, string][] = [

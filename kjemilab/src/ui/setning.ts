@@ -241,6 +241,7 @@ function neste(L: Leser, i: number, k: TolkKontekst, del: Omtale[]): Omtale {
   const grad = L.gradVed(i); if (grad && (/^til$/.test(l[i - 1] ?? '') || del.some((y) => /^(?:varm|smelt|kjøl|mål|maal)$/.test(y.h ?? '')) && !L.navnVed(grad.til))) return e('maal', grad.til - i); // «varm til 60 grader»
   const hvorfor = o.HVORFOR.exec(l.slice(i, i + 16).join(' ')); if (hvorfor && del.some((y) => y.slag === 'stoff')) return e('løst', teller(hvorfor));
   for (const r of o.TILLEGG) { const m = treff(r); if (m) return e('tillegg', teller(m)); }
+  const sted = treff(o.STEDER) ?? treff(o.I_LUFT); if (sted) return e(o.I_LUFT.test(rest) && del.some((y) => y.h === 'tenn') ? 'fyll' : 'løst', teller(sted));
   for (const r of o.FYLLFRASER) { const m = treff(r); if (m) return e('fyll', teller(m)); }
   let m = treff(o.NEKT); if (m) return e('nekt', teller(m));
   // «Strø sukker» er også et varenavn, men foran et stoff er «strø» en handling

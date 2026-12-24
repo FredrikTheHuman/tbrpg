@@ -54,6 +54,7 @@ export interface StraaleParams extends Vaeskefarge {
   /** Tut og treffpunkt i samme rom som `object` sin forelder (vanligvis verden), meter. */
   fraX: number; fraY: number; fraZ: number; tilX: number; tilY: number; tilZ: number;
   visk: number;
+  /** Væska renner langs noe, som en glasstav eller en glassvegg, med denne farten i m/s. Utelatt eller 0: den faller fritt. */ langs?: number;
 }
 export class Straale implements Effekt<StraaleParams> {
   readonly object: Mesh<BufferGeometry, ShaderMaterial>;
@@ -66,32 +67,32 @@ export class Straale implements Effekt<StraaleParams> {
     for (let i = 0; i <= L; i++) for (let j = 0; j <= K; j++) pos.set([i / L, (j / K) * Math.PI * 2, 0], (i * (K + 1) + j) * 3);
     for (let i = 0; i < L; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j, b = a + K + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setIndex(ix); g.boundingSphere = new Sphere();
-    const u = fxUniforms({ ...kroppUniforms(), uP0: { value: v3() }, uV0: { value: v3() }, uTau: { value: new Vector2() }, uTid: { value: 0 }, uQ: { value: 1e-6 }, uFall: { value: 0.2 }, uVisk: { value: 1 } });
+    const u = fxUniforms({ ...kroppUniforms(), uP0: { value: v3() }, uV0: { value: v3() }, uTau: { value: new Vector2() }, uTid: { value: 0 }, uQ: { value: 1e-6 }, uFall: { value: 0.2 }, uVisk: { value: 1 }, uLangs: { value: 0 } });
     const m = new ShaderMaterial({
       transparent: true, depthWrite: true, side: DoubleSide, uniforms: u,
       vertexShader: /* glsl */ `
-uniform vec3 uP0,uV0; uniform vec2 uTau; uniform float uTid,uQ,uFall,uVisk;
+uniform vec3 uP0,uV0; uniform vec2 uTau; uniform float uTid,uQ,uFall,uVisk,uLangs;
 varying vec3 vN,vW,vA; varying float vR,vTau;
 void main(){
   /* begynner litt inne i tuten */
   float t0=uTau.x>.001?uTau.x:-.014, tau=mix(t0,uTau.y,position.x), an=position.y;
-  vec3 P=uP0+uV0*tau+vec3(0.,-4.905*tau*tau,0.), v=uV0+vec3(0.,-9.81*tau,0.);
+  float gr=1.-uLangs; vec3 P=uP0+uV0*tau-vec3(0.,4.905*gr*tau*tau,0.), v=uV0-vec3(0.,9.81*gr*tau,0.);
   float sp=length(v); vec3 T=v/sp;
   vec3 S=normalize(cross(T,abs(T.y)>.999&&length(uV0.xz)<1e-3?vec3(1.,0.,0.):vec3(uV0.x+1e-5,0.,uV0.z))), B=cross(T,S);
   /* kontinuitet: raskere væske gir tynnere stråle. Forstyrrelser følger væsken og vokser nedover */
   float R=sqrt(uQ/(3.14159*sp)), f=uTid-tau;
   float vokst=smoothstep(.03,.30,tau)*(.05+.20*smoothstep(.0022,.0008,R))/sqrt(uVisk);
   float b=sin(f*61.+1.3)*.5+sin(f*97.)*.3+sin(f*163.+.7)*.2;
-  R*=1.+b*vokst;
+  R*=1.+b*mix(vokst,.07,uLangs);
   /* bred og flat over tuten, og rundere og smalere hele veien ned */
-  float fl=.38*exp(-max(tau,0.)/.045);
+  float fl=mix(.38*exp(-max(tau,0.)/.045),.22,uLangs); /* langs en stav eller en vegg ligger den som en flat stripe */
   float ax=1.+fl, by=1./(1.+fl);
   float e0=clamp((tau-t0)/.012,0.,1.), e1=clamp((uTau.y-tau)/.010,0.,1.);
   float ende=sqrt(1.-(1.-e0)*(1.-e0))*(uTau.y<uFall-.001?sqrt(1.-(1.-e1)*(1.-e1)):1.);
   R*=ende;
-  P+=(S*sin(f*23.)+B*sin(f*17.+2.))*.00055*smoothstep(.05,.35,tau);
+  P+=(S*sin(f*23.)+B*sin(f*17.+2.))*.00055*gr*smoothstep(.05,.35,tau);
   /* ligger oppå tuten, og faller så fritt */
-  P+=B*(B.y<0.?-1.:1.)*by*R*.8*exp(-max(tau,0.)/.03);
+  P+=B*(B.y<0.?-1.:1.)*by*R*.8*gr*exp(-max(tau,0.)/.03);
   vec3 o=S*cos(an)*ax+B*sin(an)*by;
   vec4 w=modelMatrix*vec4(P+o*R,1.);
   vN=normalize(mat3(modelMatrix)*(S*cos(an)/ax+B*sin(an)/by)); vA=T; vW=w.xyz; vR=R*100.; vTau=tau;
@@ -115,7 +116,7 @@ void main(){
   /** Sann når strålen (eller halen) treffer målet nå. */
   get treffer() { return this.hode >= this.falltid && this.hale < this.falltid; }
   /** Fart i treffpunktet, m/s. */
-  get fart() { return Math.abs(this.object.material.uniforms.uV0.value.y - G * this.falltid); }
+  get fart() { return this.p.langs ? 0.4 * this.p.langs : Math.abs(this.object.material.uniforms.uV0.value.y - G * this.falltid); }
   /**
    * Farten over kanten følger mengden: v³ = g·Q/b for en tut med bredde b (12 mm), og litt til på vei utfor den. Mer væske gir både
    * raskere og tykkere stråle. Når det slutter å renne, holder det siste farten sin.
@@ -126,7 +127,7 @@ void main(){
     this.t += dt;
     const fall = Math.max(0.002, p.fraY - p.tilY), vc = this.v0, tid = (v: number) => (v + Math.sqrt(v * v + 2 * G * fall)) / G;
     let vy = -0.1; for (let i = 0; i < 2; i++) { const h = Math.hypot(p.tilX - p.fraX, p.tilZ - p.fraZ) / tid(vy); vy = -Math.sqrt(Math.max(0.005, vc * vc - h * h)); }
-    const T = tid(vy);
+    const L = p.langs ?? 0, T = L > 0 ? Math.max(0.004, Math.hypot(p.tilX - p.fraX, fall, p.tilZ - p.fraZ)) / L : tid(vy); if (L > 0) vy = -fall / T; u.uLangs.value = L > 0 ? 1 : 0;
     this.falltid = T;
     (u.uP0.value as Vector3).set(p.fraX, p.fraY, p.fraZ); (u.uV0.value as Vector3).set((p.tilX - p.fraX) / T, vy, (p.tilZ - p.fraZ) / T);
     if (p.rate > 0.01) { if (this.hale > 0) { this.hode = 0; this.hale = 0; } this.hode += dt; this.r = mot(this.r, p.rate, dt, 0.08); }

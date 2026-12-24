@@ -102,7 +102,7 @@ export function flyttPapir(w: World, a: Extract<Action, { a: 'hell' }>): { varig
   const loft = () => { // papiret og det som ligger på det, er i hånda
     vann = (fra.state.papirvann as number) ?? PAPIR_G * fukt(config.luftfuktighet, w.Tamb - 273.15); const f = w.visuell(fra.id).faste[0];
     ferd = { fra: papirpunkt(w, fra), til: papirpunkt(w, til), u: 0, kjegleFra: erTrakt(fra), kjegleTil: erTrakt(til), farge: f?.farge ?? null, mL: f?.volum ?? 0 };
-    if (erTrakt(fra)) { fra.state.filterpapir = false; delete fra.state.filterrest; } else { fra.state.papir = false; fra.state.papirvann = 0; }
+    if (erTrakt(fra)) { fra.state.filterpapir = false; delete fra.state.filterrest; delete fra.state.fuktet; } else { fra.state.papir = false; fra.state.papirvann = 0; }
     bit = tomUt(w, fra); bit.state.gas = {}; w.endret(fra.id);
   };
   return { varighet: GREP + FERD + 0.2, holder: [], steg: (_dt, x) => {

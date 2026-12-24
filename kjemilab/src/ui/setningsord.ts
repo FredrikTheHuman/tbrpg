@@ -57,6 +57,10 @@ export const KONJ = /^(?:og|samt|pluss|and|samt|\+|&|òg)$/;
 /** «Halvfullt», «tre kvart fullt»: hvor mye av glasset som skal fylles. */
 export const FYLLGRAD = /^(?:(?:halv|(?:tre ?)?kvart ?)(?:veis|fullt?|fulle)|(?:opp |helt )?til (?:streken|målestreken|merket))(?=\s|$)/;
 /** Uttrykk uten innhold for laben. De telles i hele fraser, for «i» og «til» alene betyr noe. */
+/** Steder ingen har i en lab. De leses før «bad» og «ovn» blir til utstyr, og laben sier fra om dem. */
+export const STEDER = /^(?:fra (?:badet|badetommet|vasken|toalettet|vaskerommet)|i (?:steke)?ovnen)(?=\s|[,.;]|$)/;
+/** Alt brenner i luft, så der sier ordene ingenting nytt. */
+export const I_LUFT = /^i (?:vanlig |ren |fri )?luft(?:a|en)?(?=\s|[,.;]|$)/;
 export const FYLLFRASER: RegExp[] = [
   FYLLGRAD, /^(?:helt )?full(?= med\s|$)/, /^(?:helt )?(?:ned|øv)erst(?=\s|[,.;]|$)/,
   /^(?:for eksempel|det vil si|også kalt|for ordens skyld|for moro skyld)(?=\s|$)/,
@@ -64,7 +68,7 @@ export const FYLLFRASER: RegExp[] = [
   /^(?:oppgave|steg|trinn|punkt|forsøk|øvelse|runde|spørsmål)(?: nr)? \d+(?: ?[a-d])?(?= [:.,)]| \p{L}|$)/u, /^(?:kl|klokka|klokken) \d+(?:[.:]\d+)?(?=\s|$)/, /^(?:sa|sier|mente|mener|skrev|skriver|ba oss om|står)(?: at)(?=\s)/,
   /^(?:vær så (?:snill|god)|er du snill|hvis (?:det går|du vil|du kan|du har)|om (?:du vil|du kan|mulig|det går)|så (?:du )?(?:kan|snill))(?: å)?(?=\s|$)/, /^(?:til|på) slutt(?:en)?(?=\s|$)/, /^i så fall(?=\s|$)/, /^(?:i tillegg|for seg selv|med en gang|en gang til|om gangen|av gangen|til sammen|på nytt|på en gang|så fort som mulig|så mye som mulig|hele tiden|hele tida|på forhånd)(?=\s|$)/,
   /^(?:fra|på|i|til) (?:peisen|ovnen|butikken|kjøkkenet|springen|krana|kranen|apoteket|skapet|kjemikalieskapet|kjøleskapet|fryseren|hylla|hyllen|laben|labben|hagen|stranda|stranden|skogen|naturen|havet|garasjen|boden|kiosken|bensinstasjonen|freia|tine|plantasjen|rema|kiwi|pakken|posen|boksen|tuben|esken)(?=\s|$)/,
-  /^fra (?:badet|badetommet|vasken|toalettet|kjelleren|vaskerommet|låven|bilen|hytta|bua)(?=\s|$)/, /^i (?:vanlig |ren |fri )?luft(?:a|en)?(?=\s|[,.;]|$)/,
+
   // Det man venter å få: «så vi får slim». Laben ser selv hva som blir laget
   /^(?:så|slik at|sånn at|for å) (?:(?:vi|jeg|man|du|det) )?(?:får|få|blir|bli|lage)(?: vi| det)? (?:en |et |litt )?[^\s\d,.;]+(?=\s*(?:$|[,.;]))/,
   /^(?:lurer|lurte|lure) på(?: om)?(?=\s|$)/, /^i (?:det |ett og )?(?:samme|same) (?:glass(?:et)?|beger(?:et)?|kolben?|skåla?)(?=\s|$)/,
@@ -135,7 +139,7 @@ export const RENS = /^(?:vask|skyll|rens|rengjør|skrubb|tøm|fjern|puss|tørk|r
 /** En flamme som gir varme, men som laben ikke varmer med. */
 export const LYS = /^(?:(?:et|en|ett|noen|to|tre) )?(?:te|stearin|kubbe|kron|grav|voks)?lys(?:et|ene)?$/i;
 /** Selges som en pakning eller er et apparat, men etter «i» er det noe å ha i: «i en pose med fenolrødt», «i vannkokeren». */
-export const ETTER_I = /^(?:pose|vannkoker|kaffetrakter)$/;
+export const ETTER_I = /^(?:pose|vannkoker|kaffetrakter|bøtte|balje|kar)$/;
 /** Ord foran en enhet: «en god klunk», «3 store skjeer». */
 export const GRAD = /^(?:toppet|toppede|toppa|strøken|strøkne|strøket|store|stor|stort|svær|svære|diger|liten|lita|lite|små|god|gode|godt|drøy|knapp|rund|full|fullt|fulle|hel|helt|hele|halv|halvt|ny|nytt|(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig|høyt?|høye)$/;
 /** Grader som ikke sier noe om hvor mye det er, og som mengdetolken ikke leser. */

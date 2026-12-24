@@ -133,7 +133,7 @@ class Utforer {
   // ---- stoffene
 
   /** Stoffet med mengde. Laben sier fra når den har valgt noe selv. */
-  tolk(o: Omtale, iVann = false): Tolkning {
+  tolk(o: Omtale, iVann: boolean | 'løsemiddel' = false): Tolkning {
     const s = o.oppslag!, k = this.k.kjemi;
     if (o.maalord) { const l = maalforslag(o, k); stopp(`Laben kjenner ikke målet «${o.maalord}».${l.length ? ` Mente du ${eller(l)}?` : ''}`, l, o.tekst.split(', ')[0]); }
     if (s.slag !== 'sikkert') {
@@ -186,7 +186,7 @@ class Utforer {
     const stoffI = i.filter((x) => x.slag === 'stoff'), tingI = i.filter((x) => x.slag === 'ting' || x.slag === 'beholder'), pron = i.some((x) => x.slag === 'pron');
     const losI = tingI.filter((x) => x.slag === 'ting' && !kanFylles(x)); // «ha 5 mL aceton på en bit isopor»
     const framme = stoffI.map((x) => this.paaBenken(x)), nyI = stoffI.filter((_, n) => !framme[n]), alt = [...hva, ...i];
-    const iVann = alt.some((x) => VANN.test(x.navn ?? '') || lag.losemiddel(x.oppslag?.stoff)), kilder: { fra: LabObject; o: Omtale }[] = [], nye: Omtale[] = [], ting: Omtale[] = [...losI];
+    const iVann = alt.some((x) => VANN.test(x.navn ?? '')) || alt.some((x) => lag.losemiddel(x.oppslag?.stoff)) && 'løsemiddel', kilder: { fra: LabObject; o: Omtale }[] = [], nye: Omtale[] = [], ting: Omtale[] = [...losI];
     for (const o of hva) {
       if (o.slag === 'ting') { if (o.utstyr && VERKTOY.test(o.utstyr.def.id) && !o.oppslag) continue; const x = o.objekter?.find((q) => q.mix); if (x && !kanLegges(o)) kilder.push({ fra: x, o }); else ting.push(o); continue; }
       if (o.slag !== 'stoff') continue;
@@ -539,7 +539,7 @@ export function tapt(S: Setning, c: Kommando, k: TolkKontekst): Omtale[] {
       // «ta en bit brød og drypp jod på»: jodet skal oppi, ikke stå i en flaske
       if (/^overskudd/i.test(e.mengde ?? '') && !sagt.includes('overskudd')) ut.push(e);
       brukt.add(r); if (ned && paaFlaske.has(r)) { ut.push(e); return; } const dr = drypp && (!e.mengde || e.ubestemt); drypp = false;
-      if (dr && ((r.mL ?? 0) > 20 || r.g !== undefined) || t && e.mengde && !e.ubestemt && !/bit|stykke|klump/.test(e.mengde) && !(nar(r.mL, t.mL) && nar(r.g, t.g) && nar(r.drops, t.drops) && nar(r.mol, t.mol)) || t && e.styrke && !(nar(r.M, t.M) && nar(r.pst, t.pst)) || t && e.varme && !(nar(r.T, t.T) || (r.T ?? 0) >= 90)) ut.push(e);
+      if (dr && ((r.mL ?? 0) > 2 || r.g !== undefined) || t && e.mengde && !e.ubestemt && !/bit|stykke|klump/.test(e.mengde) && !(nar(r.mL, t.mL) && nar(r.g, t.g) && nar(r.drops, t.drops) && nar(r.mol, t.mol)) || t && e.styrke && !(nar(r.M, t.M) && nar(r.pst, t.pst)) || t && e.varme && !(nar(r.T, t.T) || (r.T ?? 0) >= 90)) ut.push(e);
       return;
     }
     // Uten mengde kan det være noe som alt står på benken, eller utstyr med samme navn

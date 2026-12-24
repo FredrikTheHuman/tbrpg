@@ -154,14 +154,14 @@ function stilk(r: Rigg, y: number): void {
 }
 /** Filterpapir, væske og bunnfall i en trakt. Papiret blir vått opp til litt over flaten, og flekken tar farge av løsningen og blir igjen. */
 function filtrering(r: Rigg, form: (b: Object3D, V: number) => void, sug: number): Oppdater {
-  const v = r.vaeske('vaeske'), b = r.del('bunnfall'), fast = r.egetMat('pulver'), p = r.egetMat('papir'), f = filtermateriale([p, fast].filter((m): m is MeshStandardMaterial => !!m)), y = new Vector3(), ren = new Vector3(0.004, 0.0015, 0.001); let vaat = 0, h = -1, gult = 0, mest = 0;
+  const v = r.vaeske('vaeske'), b = r.del('bunnfall'), fast = r.egetMat('pulver'), p = r.egetMat('papir'), f = filtermateriale([p, fast].filter((m): m is MeshStandardMaterial => !!m)), y = new Vector3(), ren = new Vector3(0.004, 0.0015, 0.001); let vaat = 0, h = -1, gult = 0, mest = 0, fukt = 0.045;
   return (s, _a, dt, k) => {
     const papir = s.filterpapir !== false, V = volum(k), F = faststoff(k), R = papir ? (s.filterrest as { farge: number[]; dekning: number; mL: number } | undefined) : undefined;
     if (!R) mest = 0; else if (R.mL > mest) { mest = R.mL; h = Math.max(h, (v?.sett(mest) ?? 0) + 0.6 * sug); }
     const n = v?.sett(V, k.visuell) ?? 0, y0 = y.setFromMatrixPosition(r.object.matrixWorld).y, lag = k.visuell?.lag.at(-1); r.vis('filterpapir', papir); if (v) v.mat.flate.value = papir ? 1 : 0;
     if (!papir) { vaat = 0; h = -1; f.flekk.set(0, 0, 0); }
     if (V > 0.2) { const mal = n + sug; h = h < 0 ? n : Math.max(h, mot(h, mal, dt, 2.5)); vaat = 1; f.sigma.set(...(lag?.sigma ?? ren.toArray())); f.flekk.lerp(f.sigma, gult ? 1 - Math.exp(-dt / 5) : 1); gult = 1; } else vaat = mot(vaat, 0, dt, 90);
-    f.niva.value = V > 0.05 && papir ? y0 + n : -1; f.front.value = h < 0 ? -1 : y0 + h; f.vaat.value = vaat;
+    f.niva.value = V > 0.05 && papir ? y0 + n : -1; f.front.value = h < 0 ? -1 : y0 + h; f.vaat.value = vaat; f.fukt.value = papir && s.fuktet ? y0 + (fukt = mot(fukt, 0.13, dt, 0.8)) : -1; if (!s.fuktet) fukt = 0.045;
     f.belegg.w = mot(f.belegg.w, R?.dekning ?? 0, papir ? dt : 1e3, 1.5); if (R) f.belegg.set(R.farge[0], R.farge[1], R.farge[2], f.belegg.w);
     if (b) { b.visible = F.V > 0.02; form(b, F.V); } if (fast) fast.color.setRGB(...F.farge);
   };

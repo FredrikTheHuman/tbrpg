@@ -16,7 +16,7 @@ import { VesselView } from '../vessel/VesselView.ts';
 import { klem, mykt, tilQ, tilV, type Ctx } from './felles.ts';
 import type { Papirferd } from '../../lab/filterpapir.ts';
 import { Papirferden } from './papir.ts';
-import { fargeAv, stilk, Utlop, type Farge } from './strommer.ts';
+import { fargeAv, stilk, Utlop, vedVeggen, type Farge } from './strommer.ts';
 import { plateRpm, type Ting } from './ting.ts';
 
 const Y = new Vector3(0, 1, 0), _a = new Vector3(), _b = new Vector3(), _q = new Quaternion();
@@ -153,6 +153,7 @@ export class Handlinger {
     const x = a.action as { fra: string; til?: string; trakt?: string }, fra = this.c.ting.get(x.fra), til = this.c.ting.get((x.til ?? x.trakt)!); const spyler = fra?.o.type === 'sproyteflaske'; if (!fra || !til || (!fra.view && !spyler) || fra.o.state.kran !== undefined) return;
     const u = this.strom(`hell${a.uid}`), d = a.data, tut = spyler ? fra.punkt('spiss', _a) : fra.tippunkt(_a), w = this.c.world, P = w.worldPose(fra.id), vil = Math.acos(klem(P.opp[1], -1, 1)), klar = spyler || fra.helning > Math.min(vil - 0.16, 1.35);
     u.kast.copy(tut).sub(fra.object.localToWorld(_b.set(0, fra.view?.hoyde ?? 0.17, 0))).setY(0).normalize();
+    u.langs = d.stav ? tilV(d.stav as [number, number, number], new Vector3()) : null;
     const lag = w.visuell(fra.id).lag.at(-1); // fargen huskes når glasset er tomt
     u.oppdater(dt, tut, til, d.fast ? 0 : d.fase === 'hell' && klar ? d.mLs : 0, d.sigma ? { sigma: d.sigma, turbiditet: d.turbiditet ?? 0, farge: d.farge, spredfarge: lag?.spredfarge } : { sigma: [0, 0, 0], turbiditet: 0, farge: [1, 1, 1] }, fra.o.mix && fra.o.mix.volume > 0.02 ? fra.o.mix : null, lag?.visk);
   }
@@ -162,9 +163,9 @@ export class Handlinger {
     const w = this.c.world;
     for (const t of this.c.ting.values()) {
       const o = t.o; if (o.state.kran === undefined && !utstyr(o.type).tags.includes('trakt') && o.type !== 'liebigkjoler') continue;
-      const r = w.rt(o.id), n = r.drypp, sist = this.drypp.get(o.id) ?? n, rate = r.strom >= 0.35 ? r.strom : 0; this.drypp.set(o.id, n); this.drypptid.set(o.id, (this.drypptid.get(o.id) ?? 9) + dt);
+      const r = w.rt(o.id), n = r.drypp, sist = this.drypp.get(o.id) ?? n, rate = r.strom >= (this.utlop.get(`kran${o.id}`)?.langs ? 0.12 : 0.35) ? r.strom : 0; this.drypp.set(o.id, n); this.drypptid.set(o.id, (this.drypptid.get(o.id) ?? 9) + dt);
       if (rate <= 0 && n <= sist && !this.utlop.has(`kran${o.id}`)) continue;
-      const m = mottaker(w, o), til = m ? this.c.ting.get(m.id) ?? null : null, u = this.strom(`kran${o.id}`), p = stilk(t, _a); u.kast.set(0, 0, 0);
+      const m = mottaker(w, o), til = m ? this.c.ting.get(m.id) ?? null : null, u = this.strom(`kran${o.id}`), p = stilk(t, _a); u.kast.set(0, 0, 0); u.langs = o.type === 'trakt' && vedVeggen(p, til) ? 'vegg' : null; // langs glasset renner også litt væske i ett, og drypper ikke fritt
       // Mange dråper i samme bilde (tidsraffing) blir et par synlige.
       if (n > sist && this.drypptid.get(o.id)! > 0.05) { for (let i = 0; i < Math.min(2, n - sist); i++) u.slipp(p); this.drypptid.set(o.id, 0); this.c.lyd.spill('drypp', { styrke: 0.25, pan: this.c.pan(p) }); }
       const kilde = o.mix && o.mix.volume > 0.01 ? o.mix : null; if (rate > 0 || u.brukt === false) u.oppdater(dt, p, til, rate, fargeAv(this.c, o.id, false), kilde);
