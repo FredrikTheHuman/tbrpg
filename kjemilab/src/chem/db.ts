@@ -255,6 +255,7 @@ export class ChemDb {
     const aq = i.s.aq;
     if (i.s.fase === 'g') return HENRY[i.s.id] ? 10 * henry(HENRY[i.s.id], T) : aq?.logK !== undefined && !aq.stoich['H+'] ? 10 * 10 ** aq.logK : Infinity;
     if (!aq || aq.fri) return Infinity;
+    if (i.s.H?.includes('H260') && !i.s.losning) return 1e-9; // vannet spalter stoffet, så det finnes ingen løsning av det (aluminiumsulfid)
     if (aq.s) {
       // En stivelsesløsning er kokt først og holder seg klar når den er avkjølt.
       const kokt = aq.feller === false && !Object.keys(aq.stoich).some((k) => this.comp.get(k)!.charge !== 0);

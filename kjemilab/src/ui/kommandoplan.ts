@@ -123,9 +123,9 @@ const FYLLGRAD = /(?:^|\s+)((?:halv|(?:tre ?)?kvart ?)(?:veis|fullt?|fulle)|(?:o
 const FYLL_TIL = /(?:^|\s+)(?:opp\s+)?til\s+(\d+(?:[.,]\d+)?\s*(?:ml|cl|dl|l|liter))(?=\s|$)/i;
 export function fyll(alt: string, k: TolkKontekst): Kommando {
   const grad = FYLLGRAD.exec(alt)?.[1] ?? '', opp = FYLL_TIL.exec(alt), rest = alt.replace(FYLL_TIL, '').replace(FYLLGRAD, '').replace(/\s+(?:helt\s+)?full(?=\s+med\s|$)/i, '');
-  const m = /^(.+?)\s+med\s+(.+)$/i.exec(rest), i = /^(.+?)\s+(?:i|oppi|på)\s+(.+)$/i.exec(rest), bare = /^(?:opp\s+)?med\s+(.+)$/i.exec(rest.trim()), hva = bare ? bare[1] : m ? m[2] : i ? i[1] : opp ? 'vann' : '', kar = bare ? '' : m ? m[1] : i ? i[2] : rest.trim();
+  const m = /^(.+?)\s+med\s+(.+)$/i.exec(rest), i = /^(.+?)\s+(?:i|oppi|på)\s+(.+)$/i.exec(rest), bare = /^(?:opp\s+)?med\s+(.+)$/i.exec(rest.trim()), hva = bare ? bare[1] : m ? m[2] : i ? i[1] : opp || /til/i.test(grad) ? 'vann' : '', kar = bare ? '' : m ? m[1] : i ? i[2] : rest.trim();
   const H: Action[] = []; let o = kar ? finnObjekt(kar, k) : aktuelt(k, 'glass');
-  if (!o && !m && !i && !bare && !opp) { const t = tilsett([rest], { mal: aktuelt(k, 'glass'), nytt: null }, k); if (t) return t; }
+  if (!o && !m && !i && !bare && hva !== 'vann') { const t = tilsett([rest], { mal: aktuelt(k, 'glass'), nytt: null }, k); if (t) return t; }
   const u = o ? null : finnUtstyrITekst(kar); if (u) o = ny(u, k, H);
   if (/brenner/i.test(kar) && hva) { // bunsenbrenneren går på gass, så det er spritbrenneren som kan fylles
     H.length = 0; const b = finnEllerTa('alkoholbrenner', 'spritbrenner', k, H), t = medMengde(hva, k); if (!t.reagens) return ukjentStoff(t);

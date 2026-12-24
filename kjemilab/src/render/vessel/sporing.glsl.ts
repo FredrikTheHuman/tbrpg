@@ -749,7 +749,7 @@ void main() {
 #ifndef OPAK
   if (vDel < .5) { // trykket på den siden av glasset man ser
     vec3 e = irr(normalize(nW0 + vec3(0., .25, 0.))) + irr(-nW0) * .12, Y = vec3(.2126, .7152, .0722);
-    float sk; vec4 tr = trykkVed(p, false, uTrykkF.g > .5 ? smoothstep(.72, .95, dot(col, Y) / max(dot(uTrykkF.rgb * e, Y), 1e-4)) : 0., sk); col = mix(col * (1. - sk), tr.rgb * e, tr.a);
+    float sk; vec4 tr = trykkVed(p, false, uTrykkF.g > .5 ? smoothstep(.62, .7, dot(col, Y) / max(dot(uTrykkF.rgb * e, Y), 1e-4)) : 0., sk); col = mix(col * (1. - sk), tr.rgb * e, tr.a);
   }
 #endif
   // Nederst i hælen spretter strålene kaotisk og blir til glitter uansett hvor mange man tar. Det øyet ser der, er snittet.

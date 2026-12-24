@@ -322,7 +322,7 @@ describe('forsøkene i håndboka', () => {
     mellom(k.til_((q) => q.farge(5).metning < 0.12, 600, { stir: 0 }), 20, 180); expect(k.til_((q) => q.farge(5).metning > 0.3, 60, { stir: 1 })).toBeLessThan(5);
   });
   it('såpekoking: etanol gjør at fettet er nesten omsatt etter 30 min ved 78 °C', () => {
-    const f = (s: string) => { const k = new Kar(['10 g olivenolje', '10 mL 5 M natriumhydroksid', s], { Cves: 60, opening: 3 }), n0 = k.n('org:triolein'); return k.bad(78, 1800, { stir: 1 }, 0.5).n('org:triolein') / n0; };
+    const f = (s: string) => { const k = new Kar(['10 g olivenolje', '10 mL 5 M natriumhydroksid', s], { Cves: 60, opening: 3 }), n0 = k.n('org:triolein'); k.bad(78, 1800, { stir: 1 }, 0.5); return (k.n('org:triolein') + k.n('aq:emulgertfett')) / n0; }; // også fettet såpa holder svevende som dråper, er uomsatt
     const med = f('10 mL etanol'); expect(med).toBeLessThan(0.12); expect(f('10 mL vann')).toBeGreaterThan(4 * med);
   });
   it('sølvspeil og Fehling bare med aldehyd', () => {

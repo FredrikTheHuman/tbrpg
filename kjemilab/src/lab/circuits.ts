@@ -11,7 +11,7 @@
 import { component, substance } from '../chem/registry.ts';
 import type { Mixture } from '../chem/mixture.ts';
 import type { RedoxCouple, Ref } from '../chem/types.ts';
-import { cellespenning, elektrodelag, katodefelling, ledningsevne, medSpor, metallpotensial, motion, skjermAvtar, type Celle } from '../chem/electro.ts';
+import { cellespenning, elektrodelag, katodefelling, ledningsevne, hydrogendel, medSpor, metallpotensial, motion, skjermAvtar, syretilgang, vannfart, type Celle, type Syre } from '../chem/electro.ts';
 import { nernst, passivering } from '../chem/redoxmotor.ts';
 import { molarMasse } from '../chem/formula.ts';
 import { psatVann, Rbar } from '../chem/gases.ts';
@@ -78,6 +78,7 @@ const H2 = par('H+/H2'), O2 = par('O2/H2O'), AL = par('Al+3/Al'), MG = par('Mg+2
 interface Ledd { c: RedoxCouple; E: number; i0: number; sa: number; sk: number; fa: number; fk: number; La: number; Lk: number; I: number;
   /** Satt når oksidasjonen har egen helning og utvekslingsstrøm (A), og først begynner over likevektspotensialet. */ egen?: { i0: number; sa: number };
   /** Reduksjonen begynner først under likevektspotensialet. */ terskel?: boolean;
+  /** Hydrogen: syra som når fram til flaten. */ syre?: Syre;
   /** Den delen av oksygenet til reduksjonen som kommer rett fra gassen i røret, ikke fra løsningen. */ fraGass?: number;
   /** Strømmen i første deltrinn av tidssteget, og ladningen gjennom hele steget, C. */ I1: number; Q: number }
 interface Elektrode {
@@ -94,12 +95,13 @@ const oks = (l: Ledd, E: number): number => (l.egen ? l.egen.i0 * l.fa * Math.ma
 const red = (l: Ledd, E: number): number => { const x = Math.min(80, -l.sk * (E - l.E)); return l.i0 * l.fk * (l.terskel ? Math.max(0, Math.expm1(x)) : Math.exp(x)); };
 const strom = (l: Ledd, E: number): number => {
   const p = oks(l, E), q = red(l, E);
-  return (p - q) / (1 + p / l.La + q / l.Lk);
+  return ((p - q) / (1 + p / l.La + q / l.Lk)) * (l.syre ? hydrogendel(q, l.syre) : 1);
 };
 const helning = (l: Ledd, E: number): number => {
   const p = oks(l, E), q = red(l, E);
   const n = 1 + p / l.La + q / l.Lk, dp = l.egen ? (E > l.E ? l.egen.sa * (p + l.egen.i0 * l.fa) : 0) : l.sa * p, dq = l.terskel ? (E < l.E ? -l.sk * (q + l.i0 * l.fk) : 0) : -l.sk * q;
-  return ((dp - dq) * n - (p - q) * (dp / l.La + dq / l.Lk)) / (n * n);
+  const d = ((dp - dq) * n - (p - q) * (dp / l.La + dq / l.Lk)) / (n * n), s = l.syre;
+  return s ? d * hydrogendel(q, s) + (((p - q) / n) * dq * s.L * (s.vann - 1)) / (s.L + q) ** 2 : d;
 };
 
 /** X₂ + H₂O ⇌ XO⁻ + X⁻ + 2H⁺. */
@@ -244,7 +246,8 @@ function byggLedd(w: World, e: Elektrode): Ledd[] {
     ut.push({ c: BRUNSTEIN, E: BRUNSTEIN.E0 - lt * pHf, i0: 1e-4 * A * del, sa: f / 2, sk: f / 2, fa: 1, fk: 1, La: SPORSTROM * A, Lk: 0.02 * A * del, I: 0, I1: 0, Q: 0 });
   }
   const fH2 = Math.min(1, Math.max(inn.H2 ?? 0, (film.H2 ?? 0) / cap)), pH2 = Math.max(fH2, iRor.H2 ?? 0);
-  ut.push({ c: H2, E: -lt * pHf, i0: A * kat * Math.pow(10, (H2_I0[fl.ytterst] ?? -7) + (fl.ytterst === 'Al' ? 1.6 * klem(pH - 12, 0, 1) : 0)), sa: 19.5, sk: 19.5, fa: pH2, fk: 1, La: Math.max(1e-15, A * 1e-3 * fH2 + fram * (iRor.H2 ?? 0)), Lk: Infinity, I: 0, I1: 0, Q: 0 });
+  ut.push({ c: H2, E: -lt * pHf, i0: A * kat * Math.pow(10, (H2_I0[fl.ytterst] ?? -7) + (fl.ytterst === 'Al' ? 1.6 * klem(pH - 12, 0, 1) : 0)), sa: 19.5, sk: 19.5, fa: pH2, fk: 1, La: Math.max(1e-15, A * 1e-3 * fH2 + fram * (iRor.H2 ?? 0)), Lk: Infinity, I: 0, I1: 0, Q: 0,
+    syre: { L: Math.max(1e-15, diff(1, syretilgang(m), 1)), vann: vannfart(pHf, 19.5, T) } });
   const lut = LUTFAST[fl.ytterst], o20 = O2_I0[fl.ytterst] ?? -10, o2i0 = lut ? o20 + (lut.O2 - o20) * passivLut(lut.pH, pH, m.conc('aq:Cl-')) : o20;
   const cO = m.conc('aq:O2'), pO2 = Math.min(1, Math.max(inn.O2 ?? 0, iRor.O2 ?? 0, (film.O2 ?? 0) / cap, cO / 1.3e-3));
   const lostO2 = diff(4, cO, 1, 2e-5), gassO2 = fram * (iRor.O2 ?? 0);

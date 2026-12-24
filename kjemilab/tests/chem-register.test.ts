@@ -20,7 +20,7 @@ describe('data', () => {
   it('hvert stoff kan has i vann uten at noe går galt', () => {
     const feil: string[] = [];
     for (const s of SUBSTANCES) try {
-      const m = new Mixture(); m.add({ sub: 'H2O', mL: 50 }); m.add(s.fase === 's' ? { sub: s.id, g: 1 } : s.fase === 'l' ? { sub: s.id, mL: 5 } : { sub: s.id, mol: 0.001 });
+      const m = new Mixture(); m.add({ sub: 'H2O', mL: 50 }); m.add(s.fase === 's' || (s.metallisk && s.id !== 'Hg') ? { sub: s.id, g: 1 } : s.fase === 'l' ? { sub: s.id, mL: 5 } : { sub: s.id, mol: 0.001 });
       for (let i = 0; i < 30; i++) m.step(0.1, { ...ENV, stir: 0.6 });
       const a = m.analyse(), v = m.visual(6), tall = [a.T, a.pH ?? 0, a.masse, a.konduktivitet, a.vPolar, a.vOrg, ...v.lag.flatMap((l) => [...l.sigma, l.turbiditet, l.n, l.visk])];
       if (!tall.every(Number.isFinite) || a.T > 90 || a.T < 0) feil.push(`${s.id}: T ${a.T}, pH ${a.pH}`);

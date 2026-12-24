@@ -172,7 +172,7 @@ const oversett = (l: string): string => {
 const TILLEGG = /\s+sukker$|\s+(?:fra|til|på|i)\s+(?:en\s+|et\s+)?(?:apoteket?|butikken|kjøkkenet|springen|krana|freia|plantasjen|mat|baking|boks|flaske|tube|pose|pakke|naturen|hagen|naturfag\w*|laben)$|(?<![a-zæøå])(?:helt\s+)?(?:vanlige?|vanleg|alminnelig|simpelt?|hjemmelaget|kjøpt|store?|stort|liten|lita|lite|små|norsk|billig|god|fint?|grovt?|rent?|rein[ts]?|hele?|litt|mer|noe|noen|sånn|sånt|slikt?|varmt?|kaldt?|lunkent|kokende|iskaldt|absolutt|fast|ekstra|plantasjen|økologisk|naturlig|nytt|gammelt?|flytende rent)\s+(?=[a-zæøå]{2})/g;
 function skrivemaater(q: string): string[] {
   const l = q.toLowerCase(), ut = new Set([l]);
-  for (const x of [l, l.replace(TILLEGG, ' ').trim()]) { const o = oversett(x); for (const y of [x, o]) { ut.add(y); const m = y.replace(/\s*metall?(?:et)?$/, ''); if (m.length > 1) ut.add(m); } }
+  for (const x of new Set([l, l.replace(TILLEGG, ' ').trim()])) { const o = oversett(x); for (const y of [x, o]) { ut.add(y); const m = y.replace(/\s*metall?(?:et)?$/, ''); if (m.length > 1) ut.add(m); } }
   return [...ut];
 }
 const ANTALL = '(mono|di|tri|tetra|penta|heksa|hepta|okta|nona|deka)';
@@ -409,10 +409,10 @@ function finn(q: string): Oppslag {
   const storBokstav = /[A-Z]/.test(q) && r.formel.has(formelnokkel(q)) ? formel(q) : null; if (storBokstav) return storBokstav;
   if (savnetFormel(q)) return ukjent();
   const rett = velg(r.navn.get(MENT[n] ? normaliser(MENT[n]) : n), q); if (rett) return rett;
+  const antall = q.split(' ').length; if (antall > 6) return ukjent(); // en hel setning er ikke et navn med feil i
   const f = formel(q); if (f && f.slag !== 'ukjent') return f;
   const tilstand = /[\s(]|hydrat$/i.test(q) ? medTilstand(q) : null; if (tilstand) return tilstand;
   const g = geometri(q); if (g) { const x = finn(g.rest), m = /\(\d*([ZE])\)/.exec(x.stoff?.navn ?? ''); if (x.slag === 'sikkert' && m) return (m[1] === 'Z') === g.z ? x : ukjent(); }
-  const antall = q.split(' ').length; if (antall > 6) return ukjent(); // en hel setning er ikke et navn med feil i
   if (erVanlig(q) || erGruppe(q)) return ukjent(); // «syre» og «metall» er mange stoffer
   const maater = skrivemaater(q);
   for (const t of maater) { const s = slaaNavn(t, q); if (s) return s; }

@@ -35,7 +35,13 @@ export function lagTrykk(p: GlassProfile, nokkel: string): Trykk {
   const X = (fi: number) => ((fi + fiM) / (2 * fiM)) * W, Y = (y: number) => (1 - (y - y0) / hcm) * Hp, pr = W / (2 * fiM);
   /** Tekst i cm på glassflaten ved vinkel fi og høyde y. */
   const tekst = (s: string, fi: number, y: number, h: number, just: CanvasTextAlign = 'left', vekt = 540) => { // tynnere enn på ekte glass: på noen få piksler gror åpningene i 5 og 6 ellers igjen
-    g.save(); g.translate(X(fi), Y(y)); g.scale((pr / R(y)) / 100, py / 100); g.font = `${vekt} ${h * 138}px ${FONT}`; g.textAlign = just; g.fillText(s, 0, h * 5); g.restore();
+    g.save(); g.translate(X(fi), Y(y)); g.scale((pr / R(y)) / 100, py / 100); g.font = `${vekt} ${h * 138}px ${FONT}`; g.textAlign = just; g.fillText(s, 0, h * 5);
+    g.textAlign = 'left'; const x0 = just === 'left' ? 0 : g.measureText(s).width * (just === 'center' ? -0.5 : -1), m = g.measureText('5'), b = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, H = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    for (let i = 0; i < s.length; i++) if (s[i] === '5') { // kroken nede til venstre kuttes, så åpningen i 5 synes når tallet er åtte piksler høyt
+      const x = x0 + g.measureText(s.slice(0, i)).width - m.actualBoundingBoxLeft - 0.02 * b, y = h * 5 - m.actualBoundingBoxAscent;
+      g.clearRect(x, y + 0.55 * H, 0.44 * b, 0.305 * H); g.clearRect(x, y + 0.7 * H, 0.12 * b, 0.32 * H);
+    }
+    g.restore();
   };
   const strek = (fi0: number, fi1: number, y: number, t: number) => g.fillRect(X(fi0), Y(y) - Math.max(1.1, t * py) / 2, X(fi1) - X(fi0), Math.max(1.1, t * py));
   const yVed = (mL: number) => heightAt(p.inner, sprut || !byr ? mL : p.capacity + volumBunn - mL);

@@ -2627,7 +2627,7 @@ const SAPE: Forsok = {
   ],
   oppsummering: [
     { funn: 'Olje og lut i to lag ble til en jevn masse uten oljedråper.', slutning: 'Esterbindingene i fettet er brutt. Vi hadde 50 mmol OH⁻ og trengte 34, så det var nok til alt fettet.' },
-    { funn: 'Såpa veide 8,93 g rett fra trakta, og 10,3 g er mulig.', slutning: 'Det ser ut som 87 %, men en del av massen er vann, så det riktige utbyttet får vi først når såpa er tørr. I laben er den da 7,4 g, og det er 72 %.' },
+    { funn: 'Såpa veide 8,92 g rett fra trakta, og 10,3 g er mulig.', slutning: 'Det ser ut som 87 %, men en del av massen er vann, så det riktige utbyttet får vi først når såpa er tørr. I laben er den da 7,4 g, og det er 72 %.' },
     { funn: 'Såpa skummet i destillert vann, men ble til hvitt grums med Ca²⁺.', slutning: 'Bare løst såpe virker. I hardt vann går noe av den med til å felle kalsium før den kan begynne å vaske.' },
   ],
   svar: 'Lut bryter esterbindingene i olja, og vi får såpe og glyserol. Såpa holder fett fordelt i bløtt vann, men i hardt vann feller Ca²⁺ den ut, så den vasker dårlig.',

@@ -110,10 +110,13 @@ export function savnet(ord: string): Savnet | undefined {
   return { beskjed: t[0][0] === '=' ? t[0].slice(1).replace('#', ord[0].toUpperCase() + ord.slice(1)) : `Laben har ikke ${ord}. ${t[0]}`, isteden: t[1] };
 }
 const utenDoble = (n: string): string => n.replace(/(.)\1+/g, '$1');
+/** Navnene lange nok til at én feil ikke gjør dem til noe annet, etter første bokstav. */
+const lange = new Map<string, string[]>();
+for (const x of tabell.keys()) if (x.length > 7 && !/\d/.test(x)) lange.set(x[0], [...(lange.get(x[0]) ?? []), x]);
 const uteDoble = new Map([...tabell.keys()].filter((n) => n.length > 5).map((n) => [utenDoble(n), n]));
 /** «Sukketter», «glyfossat»: et savnet stoff med en bokstav for mye eller for lite. */
 export function nestenSavnet(ord: string): Savnet | undefined {
-  const n = normaliser(ord), treff = n.length > 5 ? uteDoble.get(utenDoble(n)) ?? [...tabell.keys()].find((x) => x.length > 7 && x[0] === n[0] && !/\d/.test(x + n) && avstand(n, x, 1) === 1 && !erVelformet(n) && !annetStoff(n, x)) : undefined; if (!treff) return undefined;
+  const n = normaliser(ord), treff = n.length > 5 ? uteDoble.get(utenDoble(n)) ?? (/\d/.test(n) ? undefined : lange.get(n[0]))?.find((x) => avstand(n, x, 1) === 1 && !erVelformet(n) && !annetStoff(n, x)) : undefined; if (!treff) return undefined;
   const navn = SAVNEDE.find((x) => normaliser(x) === treff) ?? treff, s = savnet(navn); return s && { ...s, beskjed: `Leste «${ord}» som ${navn}. ${s.beskjed}` };
 }
 /** Formelen til et stoff laben ikke har, skrevet helt riktig: COCl2 er ikke CoCl2. */

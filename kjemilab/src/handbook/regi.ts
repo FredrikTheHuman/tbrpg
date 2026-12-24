@@ -36,6 +36,8 @@ export interface Del {
   kjerne?: Vec3[];
   /** Et tett kar blant flere ting. Kameraet stiger ikke høyt opp for å se ned i det. */
   bifigur?: boolean;
+  /** Hele tingen. Tas med når delen blir stor nok likevel. */
+  helst?: Vec3[];
   /** Hvor nær kameraet får gå, i meter. Vanligvis 0,2. */
   naermest?: number;
 }
@@ -236,7 +238,7 @@ function spissen(w: World, id: ObjId): Del[] { const o = w.krev(id), s = anker_(
 /** Startlinja på et papir eller ei plate, med flekkene på. */
 function startlinje(w: World, id: ObjId): Del {
   const o = w.krev(id), p = stedet(w, id), b = boks(o), P = hjorner([b.min[0], 0, 0], [b.max[0], 0.03, b.max[2]]).map((q) => ut(p, q));
-  return { id, P, andel: 0, px: 220, naermest: 0.15, flate: flatside(w, o, p) };
+  return { id, P, andel: 0, px: 220, naermest: 0.15, flate: flatside(w, o, p), helst: omriss(w, id) };
 }
 /** Der prøven skjer: åpningen, væska eller flammen. */
 function prove(w: World, x: Activity): Del[] {
@@ -470,6 +472,7 @@ export class Regi {
     const w = this.world, s = this.skjerm, h = this.her; if (!D.length || !h) return null;
     const krav = mildt(D); if (dom(w, this.maaMed(D), h, s, krav).ok) { this.sist = D; return null; }
     const E = med ? this.emner : []; if (E.length) { const U = [...E, ...D], b = still(w, U, this.vinkel, s, 0.88); if (dom(w, U, b, s, krav).ok && this.stort(this.finnes(this.emne), b)) return this.sett(b, U); }
+    if (D.some((d) => d.helst)) { const b = still(w, D.map((d) => ({ ...d, P: d.helst ?? d.P, px: 0 })), this.vinkel, s, 0.92); if (dom(w, D, b, s, 0.8).ok) return this.sett(b, D); }
     return this.sett(still(w, D, this.vinkel, s, D.some((d) => d.andel > 0.3) ? 0.8 : 0.72), D);
   }
   /** Et rør som ligger, reises opp før det helles noe i det. */

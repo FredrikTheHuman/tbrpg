@@ -1788,10 +1788,10 @@ const OMKRYSTALLISERING: Forsok = {
       handlinger: [
         { a: 'kamera', mot: ['plate', 'rastoff', 'sylinder'], avstand: 0.75, vinkel: [6, 16] },
         { a: 'hell', fra: 'rastoff', til: 'kolbe' }, { a: 'tilsett', til: 'sylinder', hva: { sub: 'H2O', mL: 80 } }, { a: 'hell', fra: 'sylinder', til: 'kolbe' },
-        { a: 'plasser', id: 'sensor', i: 'kolbe' }, sett('plate', 'varme', 260), { a: 'rør', id: 'kolbe', s: 8 },
+        { a: 'plasser', id: 'sensor', i: 'kolbe' }, sett('plate', 'varme', 220), { a: 'rør', id: 'kolbe', s: 8 },
         { a: 'kamera', mot: 'kolbe', avstand: 0.42, vinkel: [6, 12] },
-        { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 75 }, maks: 1500 }, { a: 'rør', id: 'kolbe', s: 20 },
-        { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 84 }, maks: 1500 }, sett('plate', 'varme', 100), { a: 'rør', id: 'kolbe', s: 30 }, { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 92 }, fart: 6, maks: 240 }, les('sensor', 'Temperatur før filtrering'),
+        { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 75 }, maks: 1500 }, sett('plate', 'varme', 100), { a: 'rør', id: 'kolbe', s: 20 },
+        { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 84 }, maks: 1500 }, { a: 'rør', id: 'kolbe', s: 30 }, { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '>', C: 92 }, fart: 6, maks: 240 }, les('sensor', 'Temperatur før filtrering'),
       ],
       observer: 'I kaldt vann skjer det nesten ingenting. Når løsningen blir varm, forsvinner de hvite krystallene, og bare sand ligger igjen på bunnen.',
       slutning: 'Sanda løser seg ikke, og benzosyra gjør det bare i varmt vann. Saltet synes ikke, men er også løst, så filteret tar bare den ene urenheten.',
@@ -1821,7 +1821,7 @@ const OMKRYSTALLISERING: Forsok = {
       tekst: 'Ta av trakta, og la filtratet kjøle seg langsomt på benken til det er under 35 °C.',
       tips: 'La det stå i ro. Da får du færre og større krystaller, og de stenger urenhetene ute.',
       handlinger: [
-        { a: 'løsne', id: 'trakt', til: [-0.45, 0.18] }, { a: 'plasser', id: 'sensor', i: 'filtrat' }, { a: 'kamera', mot: 'filtrat', avstand: 0.36, vinkel: [4, 10] },
+        { a: 'løsne', id: 'trakt', til: [-0.46, 0.18] }, { a: 'plasser', id: 'sensor', i: 'filtrat' }, { a: 'kamera', mot: 'filtrat', avstand: 0.36, vinkel: [4, 10] },
         { a: 'vent', til: { t: 'mol', obj: 'filtrat', ref: 's:benzosyre', op: '>', v: 0.0005 }, fart: 30, maks: 3000 }, { a: 'vent', s: 30, fart: 6 },
         { a: 'vent', til: { t: 'temp', obj: 'filtrat', op: '<', C: 34 }, maks: 6000 }, les('sensor', 'Temperatur etter kjøling på benken'),
       ],
@@ -1843,7 +1843,7 @@ const OMKRYSTALLISERING: Forsok = {
       tekst: 'Sug av krystallene i büchnertrakta. Vask dem med 10 mL iskaldt vann, og la pumpa gå et par minutter.',
       tips: 'Vaskevannet må være iskaldt. Varmt vann løser produktet.',
       handlinger: [
-        { a: 'løsne', id: 'sensor', til: [-0.62, 0.27] }, { a: 'løsne', id: 'filtrat', til: [-0.32, 0.18] }, { a: 'kamera', mot: ['filtrat', 'sugekolbe'], avstand: 0.55, vinkel: [6, 16] },
+        { a: 'løsne', id: 'sensor', til: [-0.62, 0.27] }, { a: 'løsne', id: 'filtrat', til: [-0.31, 0.18] }, { a: 'kamera', mot: ['filtrat', 'sugekolbe'], avstand: 0.55, vinkel: [6, 16] },
         { a: 'rist', id: 'filtrat', s: 3 }, { a: 'filtrer', fra: 'filtrat', trakt: 'sugetrakt' }, { a: 'vent', s: 30, fart: 5 },
         { a: 'tilsett', til: 'sylinder', hva: { sub: 'H2O', mL: 10, T: 1 } }, { a: 'hell', fra: 'sylinder', til: 'sugetrakt' }, { a: 'vent', s: 150, fart: 15 },
       ],
@@ -1863,7 +1863,7 @@ const OMKRYSTALLISERING: Forsok = {
         { a: 'kamera', mot: ['vekt', 'produkt'], avstand: 0.55, vinkel: [4, 20] }, { a: 'plasser', id: 'produkt', i: 'vekt' }, { a: 'vent', s: 2, fart: 1 }, les('vekt', 'Urglass med tørt produkt'),
       ],
       observer: 'Krystallene er tørre og lette, og de glitrer. Du har fått tilbake omtrent 1,7 g av de 2,00 g.',
-      slutning: 'Utbyttet er 1,69/2,00 = 85 %. Resten er løst i filtratet eller henger igjen i utstyret, men om det vi har, er rent, kan vekta ikke si.',
+      slutning: 'Rundt 1,6 av 2,00 g er et utbytte på drøyt 80 %. Resten er løst i filtratet eller henger igjen i utstyret, men om det vi har, er rent, kan vekta ikke si.',
       ferdig: og({ t: 'plassert', obj: 'produkt', i: 'vekt' }, { t: 'fast', obj: 'produkt', sub: 'benzosyre', minG: 1.2 }, { t: 'volum', obj: 'produkt', op: '<', mL: 0.01 }),
       forvent: [
         // 80 mL vann på 5 °C holder 0,14 g, filteret tar 0,05–0,2 g, og 0,05–0,1 g henger igjen på glass og papir
@@ -1930,9 +1930,9 @@ const OMKRYSTALLISERING: Forsok = {
     'Regn på det siste tallet: 5,0 g salisylsyre er 36,2 mmol. I 95 g benzosyre blir det 0,381 mol/kg. Når alt er smeltet, er smeltepunktet senket med ΔT = K · b = 8,8 K · kg/mol · 0,381 mol/kg = 3,4 °C. Vi leste av 4,2 °C.',
   ],
   ligninger: ['C₆H₅COOH(s) ⇌ C₆H₅COOH(aq)', 'C₆H₅COOH(s) → C₆H₅COOH(l)', 'Ag⁺(aq) + Cl⁻(aq) → AgCl(s)'],
-  svar: 'Benzosyra ble ren: Den smelter innenfor en halv grad ved 123 °C og har nesten ikke klorid. Det kostet 15 % av stoffet, for utbyttet var 85 %.',
+  svar: 'Benzosyra ble ren: Den smelter innenfor en halv grad ved 123 °C og har nesten ikke klorid. Det kostet nesten en femdel av stoffet, for utbyttet var drøyt 80 %.',
   oppsummering: [
-    { funn: 'Vi fikk tilbake 1,69 g av 2,00 g.', slutning: 'Litt blir alltid igjen i vannet, også når det er iskaldt. Mindre vann ville gitt mer, men da krystalliserer det lettere i trakta.' },
+    { funn: 'Vi fikk tilbake rundt 1,6 g av 2,00 g.', slutning: 'Litt blir alltid igjen i vannet, ved 0 °C 0,17 g per 100 mL ifølge tabellen. Mindre vann ville gitt mer, men da krystalliserer det lettere i trakta.' },
     { funn: 'Sanda ble igjen i filteret, og kloridet havnet i filtratet.', slutning: 'De to urenhetene ble fjernet hver på sin måte: den ene fordi den ikke løser seg, den andre fordi den løser seg godt også i kulda.' },
     { funn: 'Produktet smeltet fra 122,8 til 123,3 °C, og blandingen fra 113,8 til 119,1 °C.', slutning: 'Et smalt område nær tabellverdien, 122,4 °C, tyder på et rent stoff. Uten blandingen ville vi ikke visst hvor mye 5 % betyr.' },
   ],

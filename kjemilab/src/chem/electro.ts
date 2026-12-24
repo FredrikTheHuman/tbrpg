@@ -12,6 +12,7 @@ import { forkort, lagHalvreaksjon, lagLigning } from './ligning.ts';
 import { hexToLinear } from './spectra.ts';
 import { fargenavn } from './tekst.ts';
 import type { ChemDb, StoffInfo } from './db.ts';
+import type { System } from './solver.ts';
 
 export const FARADAY = 96485.332;
 
@@ -135,7 +136,7 @@ const B_O2 = 0.08, J0_O2 = 2e-4;
 const KL = 2e-3;
 const GASS_1BAR: Record<string, number> = { 'aq:O2': 1.26e-3, 'aq:Cl2': 0.06, 'g:H2': 1 };
 
-interface Kandidat { c: RedoxCouple; E: number; terskel: number; Imaks: number; j: number; b: number; metall?: string }
+interface Kandidat { c: RedoxCouple; E: number; terskel: number; Imaks: number; j: number; b: number; metall?: string; syre?: Syre }
 interface Side { el: Elektrode; m: Mixture; A: number; red: Kandidat[]; oks: Kandidat[];
   /** Potensialet til redoksparet som finnes mest av i løsningen. En karbon- eller platinaelektrode innstiller seg på det. */ par?: { E: number; c: number } }
 
@@ -186,6 +187,46 @@ export function metallpotensial(c: RedoxCouple, m: Mixture, gulv = 1e-7): number
   return c.E0 + ((c.ox[r] * 8.314462618 * m.state.T) / (c.n * FARADAY)) * Math.log(Math.max(x, 1e-40));
 }
 
+/**
+ * Vann tar opp elektroner mye tregere enn H⁺. I en løsning uten syre går det først ved potensialet som svarer til denne pH-en, uansett hva pH er (anslag for
+ * stål, med samme oppbygning som i Nesic, Postlethwaite og Olsen, Corrosion 52 (1996) 280). Derfor kan sink felles ut av en nøytral løsning på jern.
+ */
+const VANN_PH = 10.2;
+/** Strømmen (A) som diffusjonen av H⁺ og svake syrer kan holde oppe, og farten til vann i forhold til H⁺ ved det samme potensialet. */
+export interface Syre { L: number; vann: number }
+export const vannfart = (pH: number, helning: number, T: number): number => Math.exp(-helning * Math.LN10 * ((8.314462618 * T) / FARADAY) * Math.max(0, VANN_PH - pH));
+/** Den delen av strømmen q (A) til hydrogen som blir igjen når syra ved flaten er brukt opp og resten må komme fra vann. */
+export const hydrogendel = (q: number, s: Syre): number => (s.L + s.vann * q) / (s.L + q);
+
+const givere = new WeakMap<System, [number, number][]>();
+/** Ionene og molekylene som kan gi fra seg H⁺ (plassen i løsningen), og hvor mange. Et metallion teller bare når det er en syre selv, som Al³⁺ og Fe³⁺. */
+function protongivere(sys: System): [number, number][] {
+  let l = givere.get(sys);
+  if (!l) {
+    l = [];
+    const familier = new Map<string, { i: number; metall: boolean; H: number; logK: number }[]>(), logK = new Map(sys.db.data.species.map((a) => [a.id, a.logK]));
+    sys.species.forEach((id, i) => {
+      const st = sys.db.spes.get(id)!.stoich, komp = Object.keys(st).filter((k) => k !== 'H+').sort(); if (!komp.length) return;
+      const n = komp.map((k) => `${k}:${st[k]}`).join('|'), metall = komp[0] !== 'NH4+' && /^[A-Z][a-z]?(O\d?)?\+\d?$/.test(komp[0]);
+      familier.set(n, [...(familier.get(n) ?? []), { i, metall, H: st['H+'] ?? 0, logK: logK.get(id) ?? 0 }]);
+    });
+    for (const f of familier.values()) {
+      const pH = f[0].metall ? 6 : VANN_PH; let H = 0, maks = -Infinity;
+      for (const a of f) { const x = a.logK - a.H * pH; if (x > maks) { maks = x; H = a.H; } }
+      for (const a of f) if (a.H > H) l.push([a.i, a.H - H]);
+    }
+    givere.set(sys, l);
+  }
+  return l;
+}
+/** Syra som kan nå elektroden, mol/L, regnet om til en diffusjonskonstant på 1e-5 cm²/s. H⁺ går ni ganger så fort som de andre. */
+export function syretilgang(m: Mixture): number {
+  if (!m.harPolar) return 0;
+  const { sys, L } = m.losning(); let c = 9.3 * L.n[0];
+  for (const [i, n] of protongivere(sys)) c += n * L.n[i];
+  return c / L.V;
+}
+
 /** Alle halvreaksjoner som er mulige på elektroden, med terskelpotensial og høyeste strøm. */
 function side(inn: ElektrodeInn, m: Mixture, stir: number, dt: number, pHa: number | null, pHk: number | null, lader = false): Side {
   const el = norm(inn), A = el.areal ?? 10, V = m.Vp, T = m.state.T, red: Kandidat[] = [], oks: Kandidat[] = [];
@@ -224,7 +265,8 @@ function side(inn: ElektrodeInn, m: Mixture, stir: number, dt: number, pHa: numb
       const I = hyd ? Infinity : tak(c.ox, c.n);
       if (I > 1e-9) {
         const E = hyd ? nernst(c, (r) => GASS_1BAR[r] ?? 1, T, pHk ?? pH) : metallpar ? metallpotensial(c, m) : nernst(c, konk, T, pH);
-        red.push({ c, E, terskel: E - (hyd ? ETA_H2[flate] ?? 0.4 : vann ? 0.45 : metallpar && !INERTE.has(flate) && flate === fr ? 0 : eta), Imaks: I, j: J0, b: hyd ? B_H2 : B });
+        red.push({ c, E, terskel: E - (hyd ? ETA_H2[flate] ?? 0.4 : vann ? 0.45 : metallpar && !INERTE.has(flate) && flate === fr ? 0 : eta), Imaks: I, j: J0, b: hyd ? B_H2 : B,
+          ...(hyd && { syre: { L: (FARADAY * k * syretilgang(m)) / 1000, vann: vannfart(pHk ?? pH, 1 / B_H2, T) } }) });
       }
     }
     // Oksidasjon
@@ -255,7 +297,7 @@ function side(inn: ElektrodeInn, m: Mixture, stir: number, dt: number, pHa: numb
   return s;
 }
 
-const delstrom = (q: Kandidat, d: number, A: number) => { if (d <= 0) return 0; const i = A * q.j * Math.expm1(Math.min(d / q.b, 60)); return q.Imaks === Infinity ? i : (i * q.Imaks) / (i + q.Imaks); };
+const delstrom = (q: Kandidat, d: number, A: number) => { if (d <= 0) return 0; const i = A * q.j * Math.expm1(Math.min(d / q.b, 60)); return q.syre ? i * hydrogendel(i, q.syre) : q.Imaks === Infinity ? i : (i * q.Imaks) / (i + q.Imaks); };
 /** Samlet reduksjonsstrøm og oksidasjonsstrøm ved potensialet E. */
 const iRed = (s: Side, E: number) => { let i = 0; for (const q of s.red) i += delstrom(q, q.terskel - E, s.A); return i; };
 const iOks = (s: Side, E: number) => { let i = 0; for (const q of s.oks) i += delstrom(q, E - q.terskel, s.A); return i; };
