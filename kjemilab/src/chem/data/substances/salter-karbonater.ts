@@ -11,7 +11,7 @@ export const KARBONATER: Substance[] = [
   },
   {
     id: 'Na2CO3', formula: 'Na2CO3', navn: 'natriumkarbonat', cas: '497-19-8', fase: 's', klasse: ['salt', 'base'],
-    trivial: ['soda', 'kalsinert soda', 'vaskesoda'], synonymer: ['sodium carbonate', 'soda ash', 'E500(i)'], tetthet: 2.54, smp: 856, Hf: -1130.7, Cp: 112.3, dHfus: 29.7,
+    trivial: ['soda', 'kalsinert soda', 'vaskesoda', 'pH-pluss'], synonymer: ['sodium carbonate', 'soda ash', 'E500(i)'], tetthet: 2.54, smp: 856, Hf: -1130.7, Cp: 112.3, dHfus: 29.7,
     aq: { stoich: { 'Na+': 2, 'CO3-2': 1 }, s: [[0, 7], [10, 12.5], [20, 21.5], [30, 39.7], [40, 49], [60, 46], [80, 43.9], [90, 43.9], [100, 45.5]] },
     farge: '#fdfdfd', former: ['pulver'], losning: { vanlige: [0.05, 0.1, 0.5, 1] }, flammefarge: { hex: '#ffb020', navn: 'gul' },
     ghs: ['GHS07'], H: ['H319'], signal: 'Advarsel',
@@ -56,7 +56,7 @@ export const KARBONATER: Substance[] = [
   },
   {
     id: 'NH4HCO3', formula: 'NH4HCO3', navn: 'ammoniumhydrogenkarbonat', cas: '1066-33-7', fase: 's', klasse: ['salt', 'husholdning'],
-    trivial: ['hjortetakksalt', 'hornsalt', 'hjortesalt'], synonymer: ['ammonium hydrogen carbonate', 'ammonium bicarbonate', 'baker’s ammonia', 'hartshorn', 'E503(ii)'],
+    trivial: ['hjortetakksalt', 'hornsalt', 'hjortesalt', 'hjorthornsalt'], synonymer: ['ammonium hydrogen carbonate', 'ammonium bicarbonate', 'baker’s ammonia', 'hartshorn', 'E503(ii)'],
     tetthet: 1.586, Hf: -849.4, aq: { stoich: { 'NH4+': 1, 'H+': 1, 'CO3-2': 1 }, s: [[0, 11.9], [10, 16.1], [20, 21.7], [30, 28.4], [40, 36.6], [60, 59.2]] },
     farge: '#fdfdfd', former: ['pulver', 'krystaller'], ghs: ['GHS07'], H: ['H302'], signal: 'Advarsel',
     beskrivelse: 'Hvitt pulver med ammoniakklukt som hever flate kaker uten å etterlate noe: alt blir til ammoniakk, karbondioksid og vanndamp i ovnen.', paaHylla: true,

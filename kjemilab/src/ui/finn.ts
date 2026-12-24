@@ -2,6 +2,7 @@
  * Finner ting på benken og utstyr i skapet ut fra det folk skriver: «begeret», «den store kolben», «saltsyra», «9 V batteri», «rød lysdiode», «kobberelektrode».
  * Uten DOM, så det kan testes i Node.
  */
+import { ORDLISTE } from '../chem/ordliste.ts';
 import { avstand, normaliser } from '../chem/search.ts';
 import { CATALOG, norm, variant } from '../lab/catalog.ts';
 import type { Action, EquipmentDef, LabObject, ObjId, Tube } from '../lab/types.ts';
@@ -193,7 +194,7 @@ function lesUtstyr(tekst: string, slurv: boolean): Utstyrstreff | null {
   // «propp» alene er den med glassrør: den tåler gass, og røret er lukket til det kommer en slange på
   const kalt = KALLENAVN[n] ?? KALLENAVN[kort];
   let def = (n === 'propp' ? CATALOG.find((d) => d.id === 'gummipropp') : N.eget.get(n)) ?? N.boyd.get(n) ?? (kort.length > 1 ? N.grunn.get(kort) : undefined) ?? (kalt ? CATALOG.find((d) => d.id === kalt) : undefined);
-  if (!def && slurv && n.length >= 5) {
+  if (!def && slurv && n.length >= 5 && !ORDLISTE.has(t.toLowerCase())) { // «elektroner» er et riktig ord, ikke elektroder med en feil
     let best = n.length >= 9 ? 3 : 2;
     for (const { a, d } of N.alle) { if (Math.abs(a.length - n.length) >= best) continue; const av = avstand(n, a, best - 1); if (av < best) { best = av; def = d; } }
   }

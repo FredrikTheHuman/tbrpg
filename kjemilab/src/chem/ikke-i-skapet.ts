@@ -79,16 +79,20 @@ const RADER: [string, string, string?][] = [
   ['brannslukningsapparat|brannslukker', 'Apparatene er fylt med karbondioksid eller pulver.', 'karbondioksid|natron'], ['blyant', 'Stiften er grafitt og leire.', 'blyantmine'], ['glødelampe|lyspære', UTSTYR],
   ['kamferdråper', 'Det er kamfer løst i sprit.', 'kamfer|desinfeksjonssprit'], ['bleie|bleier|kunstig snø|superabsorbent|natriumpolyakrylat', 'Pulveret i bleier er natriumpolyakrylat.', 'natriumalginat'],
   ['slim|slime|leketøysslim', '=Slim lages av hobbylim og boraks løst i vann.', 'hobbylim|boraks'], ['kjøkkensvamp|svamp|vaskesvamp', 'Mange svamper er av cellulose.', 'cellulose'], ['plastelina|modelleire|modellkitt', 'Vanlig leire finnes.', 'leire'], ['blod', 'Av kroppsvæsker finnes bare fysiologisk saltvann.', 'fysiologisk saltvann'], ['iskrem|softis', 'Fløte, melk og sukker finnes.', 'fløte|sukker'], ['salatdressing', 'Majones, olje og eddik finnes.', 'majones|solsikkeolje|eddik'],
-  ['safran', 'Gurkemeie farger også gult.', 'gurkemeie'], ['bremsevæske', 'Frostvæske finnes.', 'frostvæske'], ['møbelpolish', 'Bivoks finnes.', 'bivoks|linolje'], ['Villa|Villa Farris', 'Cola, sitronbrus og mineralvann finnes.', 'sitronbrus|cola'],
-];
+  ['surdeig|surdeigsstarter', 'Den er mel og vann der gjær og melkesyrebakterier lever.', 'hvetemel|gjær'], ['kalkmørtel|kalkpuss', 'Den er lesket kalk, sand og vann.', 'lesket kalk|sand'],
+  ['safran', 'Gurkemeie farger også gult.', 'gurkemeie'], ['bremsevæske', 'Frostvæske finnes.', 'frostvæske'], ['møbelpolish', 'Bivoks finnes.', 'bivoks|linolje'], ];
 
 /** Det laben ikke har, men der noe annet i skapet er nesten likt og kan brukes. Svaret sier alltid hva som er brukt. */
 const NESTEN: [string, string, string?][] = [
   ['kattesand|bentonitt|bleikleire', 'leire', ' av et annet slag'], ["O'boy|oboy|nesquik|sjokoladepulver", 'kakaopulver'], ['skyr|gresk yoghurt', 'yoghurt'], ['kefir', 'kulturmelk'], ['kokosmelk|mandelmelk|havremelk|havredrikk|rismelk', 'soyamelk'],
-  ['Urge|Mountain Dew|Mozell|ingefærøl|ginger ale|ginger beer|*brus', 'sitronbrus', ' med like mye syre og sukker'], ['riseddik|riseddiksaus', 'hvitvinseddik', ', som er litt sterkere'],
+  ['Urge|Mountain Dew|Mozell|ingefærøl|ginger ale|ginger beer|*brus', 'sitronbrus', ' med like mye syre og sukker'], ['Villa|Villa Farris', 'mineralvann'], ['riseddik|riseddiksaus|sushieddik', 'hvitvinseddik', ', som er litt sterkere'],
   ['tyttebærsyltetøy', 'syltetøy', ' av andre bær, uten benzosyra i tyttebær'], ['*syltetøy|*marmelade|marmelade', 'syltetøy', ' av andre bær'], ['*yoghurt', 'yoghurt', ' uten smak'],
   ['brønnvann|grunnvann|elvevann|bekkevann|innsjøvann|ferskvann|kildevann|borevann', 'springvann'], ['totaktsbensin|totaktsblanding', 'bensin', ' uten oljen'], ['palmeolje|palmefett|palmekjerneolje', 'kokosfett', ', som er et annet fast plantefett'],
   ['gin|rom|lys rom|hvit rom|tequila|akevitt|akvavitt|snaps', 'vodka', ' med like mye alkohol'], ['mørk rom|brun rom', 'whisky', ' med like mye alkohol'], ['sider|cider|eplesider|pæresider', 'øl', ' med omtrent like mye alkohol'],
+  ['sherry|hetvin|madeira|marsala|vermut|vermouth|martini', 'hvitvin', ', som har mindre alkohol'], ['portvin', 'rødvin', ', som har mindre alkohol'], ['sake|risvin', 'hvitvin', ', som har litt mindre alkohol'],
+  ['ricinusolje|lakserolje|kastorolje|castorolje|amerikansk olje', 'solsikkeolje', ', som er en annen planteolje'], ['totaktsolje|totaktolje|gearolje|kompressorolje|sagkjedeolje', 'motorolje', ' av et annet slag'], ['silikonspray', 'smørespray', ', som er uten silikon'],
+  ['urtesalt|kryddersalt|sellerisalt|hvitløkssalt|løksalt|Herbamare', 'bordsalt', ' uten urtene'], ['rismel|maismel|bokhvetemel|havremel|kikertmel|glutenfritt mel', 'hvetemel', ', som er et annet mel'], ['fiskesaus|østerssaus|worcestersaus', 'soyasaus', ', som også er en salt saus'],
+  ['kaffegrut|brukt kaffe', 'malt kaffe', '. Kaffegrut har gitt fra seg det meste av smaken og fargen'], ['Alka-Seltzer', 'brusetablett', ' med C-vitamin i stedet for acetylsalisylsyre'], ['tannkrem uten fluor|fluorfri tannkrem', 'tannkrem', ' med fluor'],
   ['rosévin|rosevin|rosé', 'hvitvin'], ['husholdningssaft', 'bringebærsaft'], ['smågodt|vingummi|gummibjørn|gummibamse', 'seigmann'],
 ];
 const nesten = new Map(NESTEN.flatMap(([l, navn, hva]) => l.split('|').filter((x) => x[0] !== '*').map((x): [string, [string, string]] => [normaliser(x), [navn, hva ?? '']])));

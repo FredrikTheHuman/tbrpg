@@ -381,7 +381,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Mørk, tykk saft med omtrent 45 % sukker. Blandes med fem deler vann til drikkeklar saft. Skifter farge med pH som rødkål.',
   }),
   ...mat({
-    id: 'kaffe_pulver', navn: 'malt kaffe', trivial: ['friele', 'kaffepulver', 'kaffegrut', 'friele frokostkaffe', 'kokmalt kaffe', 'kaffebønner'], synonymer: ['ground coffee', 'evergood'], farge: '#3f2413', tetthet: 0.95, former: ['pulver'], romvekt: 0.35,
+    id: 'kaffe_pulver', navn: 'malt kaffe', trivial: ['friele', 'kaffepulver', 'friele frokostkaffe', 'kokmalt kaffe', 'kaffebønner'], synonymer: ['ground coffee', 'evergood'], farge: '#3f2413', tetthet: 0.95, former: ['pulver'], romvekt: 0.35,
     deler: [{ sub: 'sukkerkulor', g: 10 }, { sub: 'polyfenolbrun', g: 1.5 }, { sub: 'gallussyre', g: 0.83 }, { sub: 'koffein', g: 1.1 }, { sub: 'K2CO3', g: 0.37 }],
     beskrivelse: 'Brente og malte kaffebønner. Vann trekker ut omtrent 15 % av vekta, resten er grut. 60 g per liter er vanlig styrke.',
   }),
@@ -463,7 +463,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Lyseblå, seig væske med omtrent 15 % tensid og sitrat som binder kalk. Uten bleking. pH ca. 8.',
   }),
   vaeske({
-    id: 'allrengjoring', navn: 'allrengjøringsmiddel', trivial: ['ajax', 'universalrengjøring', 'gulvvask', 'allrengjøring', 'gulvvaskemiddel'], synonymer: ['household cleaner'], farge: '#cfe9d2', tetthet: 1.01, ...OYE,
+    id: 'allrengjoring', navn: 'allrengjøringsmiddel', trivial: ['ajax', 'universalrengjøring', 'gulvvask', 'allrengjøring', 'gulvvaskemiddel', 'mr. proper', 'flash', 'ajax allrengjøring'], synonymer: ['household cleaner'], farge: '#cfe9d2', tetthet: 1.01, ...OYE,
     deler: [{ sub: 'natriumdodekylsulfat', g: 40 }, { sub: 'Na2CO3', g: 5 }, { sub: 'etanol', g: 10 }, { sub: 'briljantblatt', g: 0.0004 }, { sub: 'tartrazin', g: 0.001 }],
     beskrivelse: 'Svakt grønn såpeløsning med omtrent 4 % tensid og litt soda. pH ca. 11.',
   }),
@@ -515,12 +515,12 @@ export const VARER: Substance[] = [
   }),
   // ---------------------------------------------------------------- hygiene og hud
   vaeske({
-    id: 'tannkrem', navn: 'tannkrem', trivial: ['solidox', 'colgate', 'zendium', 'tannpasta', 'fluortannkrem', 'fluortannpasta', 'sensodyne', 'pepsodent'], synonymer: ['toothpaste'], farge: '#fbfcfc', tetthet: 1.35,
+    id: 'tannkrem', navn: 'tannkrem', trivial: ['solidox', 'colgate', 'zendium', 'tannpasta', 'fluortannkrem', 'fluortannpasta', 'sensodyne', 'pepsodent', 'tannkrem med fluor'], synonymer: ['toothpaste'], farge: '#fbfcfc', tetthet: 1.35,
     deler: [{ sub: 'H2SiO3', g: 250, form: 'bunnfall' }, { sub: 'TiO2', g: 5, form: 'pulver' }, { sub: 'glyserol', g: 480 }, { sub: 'natriumdodekylsulfat', g: 20 }, { sub: 'NaF', g: 4.3 }, { sub: 'Na2HPO4', g: 2 }, { sub: 'NaH2PO4_H2O', g: 1.2 }],
     beskrivelse: 'Hvit pasta av finmalt silika som sliper, glyserol, tensid og 0,32 % natriumfluorid (1450 ppm fluor). pH ca. 7. Noen merker bruker kalk i stedet for silika.',
   }),
   vaeske({
-    id: 'fluorskyll', navn: 'fluorskyll (0,2 % natriumfluorid)', trivial: ['flux', 'munnskyll', 'munnvann', 'flux fluorskyll', 'munnskyllevann', 'fluorskyllevann'], synonymer: ['mouthwash', 'fluoride rinse'], farge: '#cfeaf5', tetthet: 1.01,
+    id: 'fluorskyll', navn: 'fluorskyll (0,2 % natriumfluorid)', trivial: ['flux', 'munnskyll', 'munnvann', 'flux fluorskyll', 'munnskyllevann', 'fluorskyllevann', 'listerine'], synonymer: ['mouthwash', 'fluoride rinse'], farge: '#cfeaf5', tetthet: 1.01,
     deler: [{ sub: 'NaF', g: 2 }, { sub: 'glyserol', g: 40 }, { sub: 'natriumdodekylsulfat', g: 0.5 }, { sub: 'briljantblatt', g: 0.0006 }],
     beskrivelse: 'Lyseblått munnskyll med 0,2 % natriumfluorid, 48 mmol/L. Fluoridet gjør emaljen mer motstandsdyktig mot syre. Skal ikke svelges.',
   }),
@@ -540,7 +540,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Hvit, feit salve av 20 % sinkoksid i vaselin. Blander seg ikke med vann. Smelter i varme, og syre løser sinkoksidet langsomt.',
   }),
   vaeske({
-    id: 'antiperspirant', navn: 'antiperspirant (aluminiumklorid)', trivial: ['deodorant', 'deo', 'absolut torr', 'roll-on'], synonymer: ['antiperspirant roll-on'], farge: '#ffffff', tetthet: 1.02, ghs: ['GHS02', 'GHS07'], H: ['H226', 'H315', 'H319'], signal: 'Advarsel',
+    id: 'antiperspirant', navn: 'antiperspirant (aluminiumklorid)', trivial: ['deodorant', 'deo', 'absolut torr', 'roll-on', 'rexona'], synonymer: ['antiperspirant roll-on'], farge: '#ffffff', tetthet: 1.02, ghs: ['GHS02', 'GHS07'], H: ['H226', 'H315', 'H319'], signal: 'Advarsel',
     deler: [{ sub: 'AlCl3_6H2O', g: 200 }, { sub: 'etanol', g: 250 }],
     beskrivelse: 'Klar, sur løsning av aluminiumklorid i sprit og vann. Aluminiumsaltet lager en propp i svettekjertlene. pH ca. 2,5.',
   }),

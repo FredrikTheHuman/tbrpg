@@ -191,7 +191,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'Fe3O4', formula: 'Fe3O4', navn: 'jern(II,III)oksid', cas: '1317-61-9', fase: 's', klasse: ['oksid'],
-    trivial: ['magnetitt', 'magnetjernstein', 'jernhammerslag', 'glødeskall'], synonymer: ['iron(II,III) oxide', 'magnetite'],
+    trivial: ['magnetitt', 'magnetjernstein', 'jernhammerslag', 'glødeskall', 'svart jernoksid', 'ferroferrioksid'], synonymer: ['iron(II,III) oxide', 'magnetite'],
     tetthet: 5.17, smp: 1597, Hf: -1118.4, Cp: 143.4, dHfus: 138, aq: { stoich: { 'Fe+2': 1, 'Fe+3': 2, 'H+': -8 }, h2o: 4, logK: 3.4, feller: false, k: 0.0002 },
     farge: '#202024', former: ['pulver', 'krystaller'], ghs: [],
     beskrivelse: 'Svart, magnetisk oksid. Dannes når jern brenner i oksygen eller gløder i vanndamp. Kalles også magnetjernstein.', paaHylla: true,
@@ -338,7 +338,7 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     // Gammel rust bruker timer i eddik og sitronsyre og rundt en time i 2 mol/L saltsyre. k er et anslag ut fra det.
     id: 'FeOOH', formula: 'FeOOH', navn: 'jern(III)oksidhydroksid', cas: '20344-49-4', fase: 's', klasse: ['oksid'],
-    trivial: ['rust', 'goethitt', 'gul oker', 'okergul', 'oker', 'okker', 'gul okker'], synonymer: ['rust', 'goethite', 'iron(III) oxide-hydroxide', 'yellow ochre'], tetthet: 4, Hf: -559,
+    trivial: ['rust', 'goethitt', 'gul oker', 'okergul', 'oker', 'okker', 'gul okker', 'jernrust', 'gult jernoksid'], synonymer: ['rust', 'goethite', 'iron(III) oxide-hydroxide', 'yellow ochre'], tetthet: 4, Hf: -559,
     aq: { stoich: { 'Fe+3': 1, 'H+': -3 }, h2o: 2, logK: 0.49, feller: false, k: 0.00003 }, farge: '#a5641f', former: ['pulver'], ghs: [],
     beskrivelse: 'Gulbrunt mineral som rust går over til når den tørker og eldes. Brukes som pigmentet «gul oker».', paaHylla: true,
   },

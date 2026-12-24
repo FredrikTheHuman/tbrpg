@@ -41,10 +41,11 @@ describe('teksten på kortet endrer ikke tallene', () => {
 
 describe('laben venter på den som leser', () => {
   test('hensikten, steget, observasjonen, slutningen og funnene tar ingen tid i laben, og bildet lever imens', () => {
-    const { w, r } = start(), tatt: Record<string, number> = {}; let forrige = '';
-    til(r, () => { const side = `${r.kortside}${r.kortside === 'steg' && r.utfort[r.steg] ? ' gjort' : ''}`; if (side === 'steg') forrige = ''; else { if (side !== forrige) { forrige = side; tatt[side] = Math.max(tatt[side] ?? 0, -w.t); tatt[`${side}0`] = w.t; } tatt[side] = Math.max(tatt[side], w.t - tatt[`${side}0`]); } return r.ferdig && !r.spiller; });
-    expect([tatt.hensikt, tatt.slutning, tatt.funn, tatt.svar].map((x) => +x.toFixed(6))).toEqual([0, 0, 0, 0]);
-    expect(tatt['steg gjort']).toBeCloseTo(ETTERPA, 6); // etter røringen roer vannet seg mens eleven begynner å lese
+    const { w, r } = start(), gjort: number[] = [], videre: number[] = [], sett = new Set<string>(); r.on('utfort', () => gjort.push(w.t)); r.on('steg', () => videre.push(w.t));
+    while (!r.ferdig || r.spiller) { const side = r.kortside, t = w.t; bilde(r); if (side === 'steg' || r.kortside !== side) continue; sett.add(side); expect([side, w.t, r.venter]).toEqual([side, t, true]); }
+    expect([...sett]).toEqual(['hensikt', 'slutning', 'funn']);
+    // Etter røringen i steg 2 roer vannet seg mens eleven begynner å lese. Etter en avlesning står måleren med det samme.
+    expect(videre.map((t, i) => +(t - gjort[i]).toFixed(6))).toEqual([0, ETTERPA, 0]);
   });
   test('`venter` er sann mens det leses, og ikke når noe gjøres, når det spoles eller når man har trykket pause', () => {
     const { w, r } = start(); expect(r.venter).toBe(true); // hensikten

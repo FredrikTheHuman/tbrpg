@@ -5,7 +5,7 @@ import type { Substance } from '../../../types.ts';
 export const ALKOHOLER: Substance[] = [
   {
     id: 'metanol', formula: 'CH3OH', navn: 'metanol',
-    trivial: ['tresprit', 'metylalkohol'], synonymer: ['methanol', 'CH4O', 'MeOH', 'methyl alcohol'], cas: '67-56-1',
+    trivial: ['tresprit', 'metylalkohol'], synonymer: ['methanol', 'CH4O', 'MeOH', 'methyl alcohol', 'wood alcohol', 'wood spirit'], cas: '67-56-1',
     fase: 'l', tetthet: 0.7914, smp: -98, kp: 64.5, Hf: -239.2, Cp: 81.1, dHfus: 3.21, dHvap: 35.21,
     klasse: ['organisk', 'løsemiddel'], former: [], farge: '#ffffff', org: 5, etanol: 'fri',
     brenner: { Tign: 440, flamme: 'svak blå, nesten usynlig', flammepunkt: 9 },
@@ -15,7 +15,7 @@ export const ALKOHOLER: Substance[] = [
   },
   {
     id: 'etanol', formula: 'C2H5OH', navn: 'etanol',
-    trivial: ['sprit', 'alkohol', 'etylalkohol', 'vinånd', 'absolutt alkohol'], synonymer: ['ethanol', 'CH3CH2OH', 'C2H6O', 'EtOH', 'ethyl alcohol', 'laboratoriesprit', 'teknisk sprit', 'T-sprit'], cas: '64-17-5',
+    trivial: ['sprit', 'alkohol', 'etylalkohol', 'vinånd', 'absolutt alkohol'], synonymer: ['ethanol', 'CH3CH2OH', 'C2H6O', 'EtOH', 'ethyl alcohol', 'laboratoriesprit', 'teknisk sprit', 'T-sprit', 'grain alcohol'], cas: '64-17-5',
     fase: 'l', tetthet: 0.7893, smp: -114.1, kp: 78.4, Hf: -277.6, Cp: 112.3, dHfus: 4.93, dHvap: 38.56,
     klasse: ['organisk', 'løsemiddel'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     brenner: { Tign: 400, flamme: 'blå med gul topp', flammepunkt: 12 },

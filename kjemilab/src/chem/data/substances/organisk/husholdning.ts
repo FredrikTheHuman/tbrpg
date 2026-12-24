@@ -23,7 +23,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'klorin', formula: '', navn: 'klorin (4,5 % natriumhypokloritt)',
-    trivial: ['klorin', 'husholdningsklor', 'blekemiddel', 'klorbleiking', 'klorblekemiddel', 'domestos', 'klorrens'], synonymer: ['bleach', 'chlorine bleach', 'household bleach', 'sodium hypochlorite solution', 'natriumhypoklorittløsning'],
+    trivial: ['klorin', 'husholdningsklor', 'blekemiddel', 'klorbleiking', 'klorblekemiddel', 'domestos', 'klorrens', 'klorspray', 'muggfjerner', 'soppfjerner', 'mugg- og soppfjerner', 'sopp- og muggfjerner'], synonymer: ['bleach', 'chlorine bleach', 'household bleach', 'sodium hypochlorite solution', 'natriumhypoklorittløsning'],
     fase: 'l', tetthet: 1.07,
     klasse: ['husholdning'], former: [], farge: '#f6f9d8',
     blanding: { per: 'L', tetthet: 1.07, deler: [{ sub: 'NaClO', g: 48 }, { sub: 'NaCl', g: 37.7 }, { sub: 'NaOH', g: 1.5 }, { sub: 'H2O', g: 982.8 }] },
@@ -158,7 +158,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'rodsprit', formula: '', navn: 'rødsprit',
-    trivial: ['denaturert sprit', 'brennsprit', 't-rød', 'spritbrennervæske'], synonymer: ['denatured alcohol', 'methylated spirits'],
+    trivial: ['denaturert sprit', 'brennsprit', 't-rød', 'spritbrennervæske', 'husholdningssprit'], synonymer: ['denatured alcohol', 'methylated spirits'],
     fase: 'l', tetthet: 0.81,
     klasse: ['husholdning'], former: [], farge: '#f3b6c4',
     blanding: { per: 'L', tetthet: 0.81, deler: [{ sub: 'etanol', g: 720 }, { sub: 'propan-2-ol', g: 16 }, { sub: 'butanon', g: 12 }, { sub: 'allurarodt', g: 0.002 }, { sub: 'H2O', g: 61.998 }] },

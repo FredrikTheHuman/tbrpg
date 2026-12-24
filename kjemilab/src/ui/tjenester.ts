@@ -59,6 +59,8 @@ export interface Tolkning {
   feil?: string;
   /** Et stoff laben kjenner, men ikke har. `feil` sier hvorfor. */
   savnet?: boolean;
+  /** Uten mengde: navnet rett skrevet, og om det sier at stoffet er fast («pellets») eller løst («kobbersulfatløsning»). */
+  navn?: string; fast?: boolean; losning?: boolean;
   /** Tolkningen er gyldig, men brukeren bør vite dette: 'Mettet løsning er 6,1 mol/L.' */
   advarsel?: string;
   /** Avledede tall: stoffmengde og masse. */

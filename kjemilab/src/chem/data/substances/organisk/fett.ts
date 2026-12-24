@@ -25,7 +25,7 @@ export const FETT: Substance[] = [
   },
   {
     id: 'natriumstearat', formula: 'NaC18H35O2', navn: 'natriumoktadekanoat',
-    trivial: ['såpe', 'natriumstearat', 'natronsåpe', 'såpestykke', 'såpespon', 'lano'], synonymer: ['sodium stearate', 'soap', 'C17H35COONa', 'C18H35NaO2'], cas: '822-16-2',
+    trivial: ['såpe', 'natriumstearat', 'natronsåpe', 'såpestykke', 'såpespon', 'lano', 'dove'], synonymer: ['sodium stearate', 'soap', 'C17H35COONa', 'C18H35NaO2'], cas: '822-16-2',
     fase: 's', tetthet: 1.02, smp: 270, Hf: -1176.8,
     klasse: ['organisk', 'salt'], former: ['spon', 'pulver', 'biter'], farge: '#ffffff', etanol: 0.2,
     aq: { stoich: { 'Na+': 1, 'stearat-': 1 }, s: [[0, 0.05], [20, 0.2], [40, 0.8], [60, 5], [75, 20], [90, 35]], tau: 20 },

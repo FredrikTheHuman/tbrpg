@@ -48,7 +48,7 @@ export const GASSER: Substance[] = [
   },
   {
     id: 'NO', formula: 'NO', navn: 'nitrogenmonoksid', cas: '10102-43-9', fase: 'g', klasse: ['gass', 'oksid'],
-    trivial: ['nitrogenoksid', 'nitrøse gasser'], synonymer: ['nitric oxide', 'nitrogen monoxide'], smp: -163.6, kp: -151.7, Hf: 91.3, Cp: 29.9, aq: { stoich: { NO: 1 } },
+    trivial: ['nitrogenoksid'], synonymer: ['nitric oxide', 'nitrogen monoxide'], smp: -163.6, kp: -151.7, Hf: 91.3, Cp: 29.9, aq: { stoich: { NO: 1 } },
     farge: '#ffffff', former: [], ghs: ['GHS03', 'GHS04', 'GHS05', 'GHS06'], H: ['H270', 'H280', 'H314', 'H330'], signal: 'Fare',
     beskrivelse: 'Fargeløs, giftig gass som straks blir brun i luft fordi den oksideres til nitrogendioksid. Dannes når kobber løses i fortynnet salpetersyre.', paaHylla: true,
   },

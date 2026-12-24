@@ -59,13 +59,15 @@ export function flasker(l: Tolkning[], k: TolkKontekst): Action[] {
 const KJOKKEN = /(?<![\wæøå])(?:gjær|pulver|krystaller|korn|fast|marmor|vitamin c|c-vitamin)(?![\wæøå])/i;
 const STYKKE = /(?:spiker|spikre|biter?|strimmel|strimler|bånd|tablett(?:er)?|isbiter?|klump(?:er)?)(?:en|et|ene)?$/i;
 const LOSNING = /løsning|\d\s*m\b|mol\s?\/\s?l|molar|konsentrert|kons\.|fortynnet|mettet|\(aq\)|%/i;
+/** Navn som betyr at stoffet er løst: «litt lut» er noen mL, ikke korn av natriumhydroksid. */
+const LUT = /lut(?:en|a)?$/i;
 /** Stoffer der et par gram i vann ville endt med en eksplosjon. */
 const FARLIG = new Set(['Na', 'K', 'Li', 'Rb', 'Cs', 'NaK', 'Ca']);
 /** Tolker stoffet, og velger en vanlig mengde når ingen er skrevet. */
 export function medMengde(tekst: string, k: TolkKontekst, iVann = false): Tolkning {
   const ren = tekst.trim().replace(/^(?:mer|noen|litt mer|enda mer|resten av)\s+/i, ''), t = k.kjemi.tolk(ren), s = t.stoff;
   if (t.reagens || !s || !/^(?:Hvor mye|Oppgi)/.test(t.feil ?? '')) return t;
-  const litt = /(?<![\wæøå])(?:litt|bittelitt|en smule|dæsj|skvett)(?![\wæøå])/i.test(tekst), losning = LOSNING.test(ren), fast = s.fase === 's' && !losning && (litt && !s.klasse.includes('indikator') || s.klasse.includes('metall') || s.klasse.includes('ikke-metall') || !s.losning || iVann || KJOKKEN.test(ren) || torrvare(stoffordet(ren)));
+  const litt = /(?<![\wæøå])(?:litt|bittelitt|en smule|dæsj|skvett)(?![\wæøå])/i.test(tekst), navn = t.navn ?? stoffordet(ren), losning = LOSNING.test(ren) || t.losning || LUT.test(navn), fast = s.fase === 's' && !losning && (t.fast || litt && !s.klasse.includes('indikator') || s.klasse.includes('metall') || s.klasse.includes('ikke-metall') || !s.losning || iVann || KJOKKEN.test(navn) || torrvare(navn));
   const vare = s.blanding?.per === '100g', ett = /plomme|hvite/i.test(ren) || s.fase === 's' && !litt && !FARLIG.has(s.id) && !/^(?:en|et|ei)\s|(?:tråd|bånd|folie|ull|skall)$/i.test(ren) ? k.kjemi.tolk(`en ${ren}`) : undefined;
   if (ett?.reagens && ett.stoff?.id === s.id) return { ...ett, advarsel: ['Mengden var ikke oppgitt. Bruker ett stykke.', ett.advarsel].filter(Boolean).join(' ') }; // «sølvskjeen», «eggeplommen»
   const forsok = vare ? (s.stykk ? ['1 stk'] : [litt ? '0,5 g' : s.klasse.includes('indikator') ? '5 g' : '2 g']) : s.klasse.includes('indikator') ? (/saft|te$/i.test(ren) ? ['5 mL', '5 g'] : ['3 dråper', '5 mL', '5 g']) : /isbiter?$/i.test(ren) ? ['3'] : FARLIG.has(s.id) ? ['0,1 g'] : STYKKE.test(ren) ? ['1 stk', '3 cm', '2 g'] : fast ? [litt ? '0,5 g' : '2 g', '50 mL'] : [litt ? '5 mL' : '50 mL', litt ? '0,5 g' : '2 g', '1 stk'];

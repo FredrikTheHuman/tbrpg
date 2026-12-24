@@ -300,7 +300,7 @@ export function lagReagens(k: Skjema, navn?: string): Bygd {
       }
     } else if (gram !== undefined && s.fase === 'g' && s.losning?.konsentrert && k.som === 'losning') M = s.losning.konsentrert;
     // «5 g saltsyre» er løsningen på flasken, ikke 5 g hydrogenklorid
-    else if (gram !== undefined && s.fase === 'g' && s.losning && !k.stk && !/^hydrogen|gass|[A-Z]/.test(navn ?? s.navn)) return lagReagens({ ...k, g: undefined, mL: gram }, navn);
+    else if (gram !== undefined && s.fase === 'g' && s.losning && !k.stk && !/^hydrogen|gass|oksid|[A-Z]/.test(navn ?? s.navn)) return lagReagens({ ...k, g: undefined, mL: gram }, navn);
   }
 
   if (pst !== undefined) {
@@ -370,6 +370,8 @@ export interface Tolkning {
   alternativer: Reagens[];
   forslag: Treff[];
   feil?: string;
+  /** Uten mengde: navnet rett skrevet, og om det sier at stoffet er fast («pellets», «vannfri») eller løst («kobbersulfatløsning»). */
+  navn?: string; fast?: boolean; losning?: boolean;
   /** Et stoff laben kjenner, men ikke har. `feil` sier hvorfor, og `forslag` er det nærmeste. */
   savnet?: boolean;
   advarsel?: string;
@@ -437,7 +439,8 @@ const VARE = 'xvare';
 function finnVarenavn(t: string): { t: string; navn?: string } {
   varenavn ??= new Set([...substance.values()].filter((s) => s.paaHylla).flatMap((s) => [s.navn, ...s.trivial]).filter((n) => / /.test(n) && /[(%\d]|\s(?:av|med|til|og|i|på|of|rent)\s|s løsning$/.test(n)).map((n) => n.toLowerCase()));
   if (!varestart.size) varestart = new Set([...varenavn].map((n) => n.split(' ')[0]));
-  const o = t.trim().split(/\s+/); if (o.length < 2 || !o.some((x) => varestart.has(x.toLowerCase()))) return { t };
+  const o = t.trim().split(/\s+/); if (o.length < 2 || !/maskin/i.test(t) && !o.some((x) => varestart.has(x.toLowerCase()))) return { t };
+  const bruk = /(?<=\s)[a-zæøå]{4,}\s(?:til|for|i)\s(?:oppvask|vaske)maskin(?:en|a)?(?=\s)/i.exec(t); if (bruk) return { t: t.replace(bruk[0], VARE), navn: bruk[0] }; // «skyllemiddel til oppvaskmaskin»
   for (let n = Math.min(o.length, 9); n > 1; n--) for (let i = 0; i + n <= o.length; i++) { const x = o.slice(i, i + n).join(' '); if (varenavn.has(x.toLowerCase())) return { t: ` ${[...o.slice(0, i), VARE, ...o.slice(i + n)].join(' ')} `, navn: x }; }
   return { t };
 }
@@ -568,19 +571,20 @@ function lesEn(q: string): Tolkning {
     const ord = q.toLowerCase().includes(navn.toLowerCase()) ? navn : raa, l = f.svar.forslag;
     return tomt(f.svar.flertydig && l.length > 1 ? `«${stor(ord)}» kan være flere ting. Mente du ${eller(l.map((x) => x.via ?? x.stoff.navn))}?` : `Fant ikke «${ord}». ${l.length ? `Mente du ${eller(l.map((x) => x.via ?? x.stoff.navn))}?` : 'Sjekk skrivemåten, eller prøv formelen.'}`, { maal, rest: navn, forslag: l });
   }
-  const s = f.treff[0].stoff, forslag = f.treff.slice(1, 6);
+  // Et navn med en skrivefeil skal få det samme som det rette navnet: samme form, samme mengde
+  const s = f.treff[0].stoff, forslag = f.treff.slice(1, 6), skrevet = f.svar.rettet && f.svar.via ? f.svar.via : navn;
   if (f.som && (k.som === undefined || f.som === 'gass')) k.som = f.som;
   if (f.form && (k.form === undefined || k.form === 'biter')) k.form = f.form; // «en bit alufolie» er folie
   if ((erIs || /^is(?:en)?$/i.test(navn)) && !smeltet && s.id === 'H2O') { k.form = 'biter'; delete k.som; }
   if (tilstand === 's' && s.id === 'H2O') k.form = 'biter';
   // «en cola» og «to sitroner»
-  const enhet1 = enhetIvaeske(navn); if (enhet1 && !harMengde() && (losTall !== undefined || etStykke) && s.blanding?.per === 'L') { k.mL = +(enhet1 * (losTall ?? 1)).toPrecision(3); losTall = undefined; }
+  const enhet1 = enhetIvaeske(skrevet); if (enhet1 && !harMengde() && (losTall !== undefined || etStykke) && s.blanding?.per === 'L') { k.mL = +(enhet1 * (losTall ?? 1)).toPrecision(3); losTall = undefined; }
   else if (enhet1 && k.stk !== undefined && s.blanding?.per === 'L') { k.mL = +((enhet1 * k.stk) / 8).toPrecision(2); delete k.stk; } // «en skive sitron»
   if (ark && !stykkmasse(s) && (s.fase === 's' || s.blanding?.per === '100g')) { k.g = k.stk! * (s.klasse.includes('metall') ? 2 : 5); delete k.stk; } // et A4-ark, eller like mye folie
   // «en potetbit» og «en skive eple» er noen gram, ikke hele poteten
   if ((stykkmasse(s) ?? 0) >= 100 && s.blanding && (k.stk !== undefined || !harMengde() && (losTall !== undefined || etStykke)) && /(?<![\wæøå])[\wæøå]*(?:bit|skive|båt|terning)(?:er|en|r|a)?(?![\wæøå])/i.test(q)) { k.g = 5 * (k.stk ?? losTall ?? 1); delete k.stk; losTall = undefined; }
   // «et blylodd», «2 Globoid»
-  const tingen = TING.find(([re]) => re.test(navn.toLowerCase())), ting = tingen?.[1];
+  const hode = skrevet.split(' ').at(-1)!, tingen = TING.find(([re]) => re.test(skrevet.toLowerCase())) ?? (hode !== skrevet && slaaOpp(hode).stoff === s ? TING.find(([re]) => re.test(hode.toLowerCase())) : undefined), ting = tingen?.[1]; // «norsk femkrone»
   if (tingen?.[2] && k.form === undefined) k.form = tingen[2];
   if (!harMengde() && (stykkmasse(s) || ting) && (losTall !== undefined || etStykke)) { losTall ??= 1; if (!stykkmasse(s)) { k.g = +(losTall * ting!).toPrecision(3); losTall = undefined; } }
   else if (ting && k.stk !== undefined && !stykkmasse(s) && k.g === undefined) { k.g = k.stk * ting; delete k.stk; }
@@ -588,7 +592,7 @@ function lesEn(q: string): Tolkning {
     if (k.form && STYKKER[k.form] && s.fase === 's' && Number.isInteger(losTall) || stykkmasse(s)) k.stk = losTall;
     else return tomt(`Mangler enhet etter ${tall(losTall)}. Mener du ${s.fase === 's' && k.M === undefined ? `${tall(losTall)} g eller ${tall(losTall)} mL` : `${tall(losTall)} mL`}?`, { maal, stoff: s, forslag, alternativer: [lagReagens({ sub: s.id, ...k, ...(s.fase === 's' && k.M === undefined ? { g: losTall } : { mL: losTall }) }).reagens].filter((x) => !!x) });
   }
-  const skrevet = f.svar.rettet && f.svar.via ? f.svar.via : navn, bygg = (id: SubstanceId, navn?: string): Bygd => {
+  const bygg = (id: SubstanceId, navn?: string): Bygd => {
     const x = substance.get(id)!, kk: Skjema = { sub: id, ...k };
     if (gL !== undefined) { if (!x.formula) return { feil: `${stor(x.navn)} er en ferdig vare, så konsentrasjonen kan ikke velges.`, tolkning: '' }; kk.M = +(gL / molarMasse(x.formula)).toPrecision(4); }
     if (pakke !== undefined && !(k.g || k.mL || k.drops || k.mol || skje)) {
@@ -619,7 +623,8 @@ function lesEn(q: string): Tolkning {
   if (smeltet && s.fase === 's' && s.smp !== undefined) k.T ??= Math.round(s.smp + 10);
   // Bare noen få gasser står i skapet som væske. 10 mL flytende oksygen er noe helt annet enn 10 mL oksygengass
   if ((flytende || tilstand === 'l') && s.fase === 'g' && !s.blanding && k.som !== 'losning' && !substance.has(`${s.id}_flytende`) && !/^flytende/i.test(navn)) return tomt(`Laben har ikke ${navn} som væske, bare som gass${s.losning ? ' og løst i vann' : ''}.`, { maal, stoff: s });
-  if (/^vanndamp(?:en)?$/i.test(navn)) return tomt('Vanndamp får du ved å koke vann.', { maal, stoff: s });
+  if (/^vanndamp(?:en)?$/i.test(navn) || k.som === 'gass' && s.id === 'H2O') return tomt('Vanndamp får du ved å koke vann.', { maal, stoff: s });
+  if (tilstand?.[0] === 'g' && s.fase !== 'g' && s.formula) return tomt(`${stor(s.navn)} er ${s.fase === 'l' ? 'en væske' : 'et fast stoff'} ved romtemperatur, ikke en gass.${s.kp !== undefined && s.kp < 400 ? ` Kokepunktet er ${tall(s.kp)} °C.` : ''}`, { maal, stoff: s });
   let id = s.id;
   if (id === 'salmiakk' && (k.som === 'konsentrert' || k.M !== undefined || k.pst !== undefined && Math.abs(k.pst - 10) > 2)) id = 'NH3'; // flasken er 10 %, og sterkere enn det er ammoniakk
   if (smeltet && substance.has(`${s.id}_flytende`)) id = `${s.id}_flytende`;
@@ -639,8 +644,8 @@ function lesEn(q: string): Tolkning {
   const stoff = substance.get(id) ?? s, b = bygg(stoff.id, f.brukt);
   const alternativer: Reagens[] = [];
   if (b.reagens) { for (const a of f.treff.slice(1)) if (a.stoff.id !== stoff.id && !(a.stoff.id.endsWith('_pulver') && !k.g && !k.mol) && a.poeng > Math.max(600, f.treff[0].poeng - 130) && alternativer.length < 5) { const r = bygg(a.stoff.id).reagens; if (r) alternativer.push(r); } }
-  else if (!harMengde()) alternativer.push(...(stoff.fase === 's' && !stoff.blanding && torrvare(navn) ? [1, 5].flatMap((g) => lagReagens({ ...k, sub: stoff.id, g }).reagens ?? []) : standardmengder(stoff, k)));
-  if (!b.reagens) return { stoff, maal, alternativer, forslag, feil: b.feil, tolkning: '', ...(f.svar.obs ? { advarsel: f.svar.obs } : {}) };
+  else if (!harMengde()) alternativer.push(...(stoff.fase === 's' && !stoff.blanding && (torrvare(skrevet) || k.form) ? [1, 5].flatMap((g) => lagReagens({ ...k, sub: stoff.id, g }).reagens ?? []) : standardmengder(stoff, k)));
+  if (!b.reagens) return { stoff, maal, alternativer, forslag, feil: b.feil, tolkning: '', navn: skrevet, ...(k.form || /pellets|granulat|pulver|krystall|korn|vannfri|hydrat$/i.test(skrevet) ? { fast: true } : k.som === 'losning' ? { losning: true } : {}), ...(f.svar.obs ? { advarsel: f.svar.obs } : {}) };
   const lestSom = f.svar.via ?? stoff.navn, usikker = [f.svar.rettet ? `Leste «${navn}» som ${lestSom}${/\d/.test(lestSom) || normaliser(lestSom) === normaliser(stoff.navn) || stoff.blanding ? '' : ` (${stoff.navn})`}.` : '', rusten && stoff.id !== 'rustent_jern' ? 'Rusten er ikke tatt med.' : '', f.svar.obs ?? '', fastStyrke, f.obs ?? ''].filter(Boolean).join(' ');
   const { mol, gram } = stoffmengde(stoff, b.reagens);
   return {
@@ -650,10 +655,12 @@ function lesEn(q: string): Tolkning {
 }
 
 /** Finner stoffet, og det navnet sier om form og tilstand: 'magnesiumbånd', 'kobbersulfatløsning'. */
-function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean, kjokken = false): { treff: Treff[]; form?: Form; som?: Skjema['som']; brukt?: string; obs?: string; svar: Oppslag } {
+interface Funnet { treff: Treff[]; form?: Form; som?: Skjema['som']; brukt?: string; obs?: string; svar: Oppslag }
+function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean, kjokken = false): Funnet {
   const lav = navn.toLowerCase(), uten = k.M === undefined && k.pst === undefined && k.som === undefined, flaske = uten ? FLASKENAVN.find(([re, pst]) => re.test(lav) && (somVaeske || (pst !== undefined && k.g !== undefined && k.form === undefined))) : undefined;
   if (flaske?.[1] !== undefined) k.pst = flaske[1];
   const svar = slaaOpp(flaske?.[3] ?? (/^salmiakk$/.test(lav) && (k.g !== undefined || k.mol !== undefined) ? 'ammoniumklorid' : navn)), s = svar.stoff; if (svar.slag !== 'sikkert' || !s) return { treff: [], svar };
+  if (svar.rettet && svar.via && normaliser(svar.via) !== normaliser(navn)) { const r = finn(svar.via, k, somVaeske, kjokken); if (r.svar.slag === 'sikkert') return { ...r, svar: { ...r.svar, rettet: true, via: svar.via, forslag: svar.forslag } }; }
   const alle: Treff[] = [{ stoff: s, ...(svar.via ? { via: svar.via } : {}), poeng: 1000, likhet: 1000 }, ...svar.forslag];
   // «3 dråper stivelse» og «2 mL stivelse» er flasken med stivelsesløsning. «1 dl stivelse» er pulver, og det er også «10 mL potetmel»
   if (somVaeske && (k.som === undefined || k.som === 'losning') && (k.pst === undefined || (s.id === 'stivelse' && k.pst <= 2)) && s.fase === 's' && s.id !== 'sakkarose' && (k.drops !== undefined || k.pst !== undefined || !torrvare(navn) || (/^stivelse/.test(lav) && !kjokken))) for (const n of ['flytende ' + navn, navn + 'løsning', navn + 'sløsning', navn + 'vann']) { const v = slaaOpp(n); if (v.slag === 'sikkert' && !v.rettet && v.stoff!.blanding?.per === 'L') return { treff: [{ stoff: v.stoff!, poeng: 1000, likhet: 1000 }, ...alle], svar }; }
@@ -669,6 +676,7 @@ function finn(navn: string, k: Omit<Skjema, 'sub'>, somVaeske: boolean, kjokken 
 }
 /** Løsninger som selges i én vanlig styrke: navnet, masseprosenten, beskjeden og varen det er. Styrkene er de vanligste i handelen. */
 const FLASKENAVN: [RegExp, number | undefined, string, string?][] = [
+  [/^rubbing alcohol$/, 70, 'Rubbing alcohol er 70 % isopropanol.'],
   [/^natronlut$/, 30, 'Natronlut selges som 30 %, omtrent 10 mol/L. Skriv styrken hvis den skal være svakere.'], [/^kalilut$/, 30, 'Kalilut selges som 30 %, omtrent 7 mol/L. Skriv styrken hvis den skal være svakere.'],
   [/^(?:metanal|formaldehyde?|hcho|ch2o)$/, undefined, 'Metanal er en gass. Flasken er formalin, 37 % metanal i vann.', 'formalin'],
 ];

@@ -69,7 +69,7 @@ export const HVERDAG: Substance[] = [
   }),
   // Vedaske: 10–15 % løses, resten er mest kalk (Misra m.fl., Biomass and Bioenergy 4 (1993) 103)
   fast({
-    id: 'treaske', navn: 'treaske', trivial: ['aske', 'vedaske', 'bjørkeaske', 'aske fra ovnen'], synonymer: ['wood ash'], farge: '#a5a29b', tetthet: 0.8, ghs: ['GHS05'], H: ['H315', 'H318'], signal: 'Fare',
+    id: 'treaske', navn: 'treaske', trivial: ['aske', 'vedaske', 'bjørkeaske', 'aske fra ovnen', 'ovnsaske', 'peisaske', 'trekullaske'], synonymer: ['wood ash'], farge: '#a5a29b', tetthet: 0.8, ghs: ['GHS05'], H: ['H315', 'H318'], signal: 'Fare',
     deler: [{ sub: 'CaCO3', g: 58 }, { sub: 'Ca(OH)2', g: 5 }, { sub: 'K2CO3', g: 13 }, { sub: 'K2SO4', g: 4 }, { sub: 'MgO', g: 7 }, { sub: 'SiO2', g: 12 }, { sub: 'C', g: 1 }],
     beskrivelse: 'Grå aske av ved. Kaliumkarbonat (potaske) og litt kalk løser seg og gir en sterkt basisk lut som før ble brukt til å koke såpe.',
   }),
@@ -81,7 +81,7 @@ export const HVERDAG: Substance[] = [
   }),
   // Teknisk kalsiumhypokloritt inneholder alltid klorid. Uten det ble det ingen klorgass med syre (sikkerhetsdatablad: 65–73 % Ca(ClO)₂, resten NaCl, CaCl₂, Ca(OH)₂ og vann)
   fast({
-    id: 'bassengklor', navn: 'bassengklor', trivial: ['klorgranulat', 'poolklor', 'bassengklor granulat', 'klortabletter', 'klor til basseng'], synonymer: ['pool chlorine', 'pool shock', 'HTH'], farge: '#fbfbf6', tetthet: 2.1, former: ['granulat', 'pulver'], ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS09'], H: ['H272', 'H302', 'H314', 'H400'], signal: 'Fare',
+    id: 'bassengklor', navn: 'bassengklor', trivial: ['klorgranulat', 'poolklor', 'bassengklor granulat', 'klortabletter', 'klor til basseng', 'svømmebassengklor'], synonymer: ['pool chlorine', 'pool shock', 'HTH'], farge: '#fbfbf6', tetthet: 2.1, former: ['granulat', 'pulver'], ghs: ['GHS03', 'GHS05', 'GHS07', 'GHS09'], H: ['H272', 'H302', 'H314', 'H400'], signal: 'Fare',
     deler: [{ sub: 'Ca(ClO)2', g: 70 }, { sub: 'NaCl', g: 23 }, { sub: 'CaCl2', g: 4 }, { sub: 'Ca(OH)2', g: 3 }],
     beskrivelse: 'Hvite korn av teknisk kalsiumhypokloritt til svømmebasseng. Gir giftig klorgass med alle syrer, også eddik og sitronsaft.',
   }),

@@ -23,7 +23,7 @@ export const HALOGEN: Substance[] = [
   },
   {
     id: 'tetraklormetan', formula: 'CCl4', navn: 'tetraklormetan',
-    trivial: ['karbontetraklorid', 'tetraklorkarbon'], synonymer: ['carbon tetrachloride', 'tetrachloromethane'], cas: '56-23-5',
+    trivial: ['karbontetraklorid', 'tetraklorkarbon', 'karbontet'], synonymer: ['carbon tetrachloride', 'tetrachloromethane'], cas: '56-23-5',
     fase: 'l', tetthet: 1.594, smp: -23, kp: 76.7, Hf: -128.2, Cp: 130.7, dHfus: 2.56, dHvap: 29.82,
     klasse: ['organisk', 'løsemiddel'], former: [], farge: '#ffffff', org: 'fri', etanol: 'fri',
     aq: { stoich: { tetraklormetan: 1 }, s: [[25, 0.08]] },

@@ -36,6 +36,13 @@ vanne vanner varmes varmtvann vasse vedd vend verd vind vindens vine vinglass vi
 win wyatt zander zoil zyklon åndedrett ånden ølen øst østen
 `.trim().split(/\s+/),
   'cola boks', 'titan ic',
+  // Ord fra kjemitimen som ikke er stoffer: «felling» er ikke Fehling, og elektroner er ikke elektroder
+  ...`
+analyse atom atomer atomet basisk binding bindinger bunnfall destillasjon elektrolytt elektrolytter elektron elektroner elektronet elektronene elektronpar energi felling fellinger fellingen fellingsreaksjon filtrering formler forbindelse forbindelser forbrenning
+fordamping forsuring gassutvikling hydrolyse inndamping ioner isotop isotoper katalysator katalysatorer katode anode kation kationer anion anioner konsentrasjon korrosjon krystallisering ladning likevekt likevekter løselighet mol molar molekyl molekyler molekylet
+nøytral nøytron nøytroner nøytralisering nøytralisasjon oksidasjon oksidasjonstall oppløsning orbital orbitaler partikkel partikler periodesystem periodesystemet polar proton protoner reaksjon reaksjoner reaktant reaktanter redoks reduksjon smeltepunkt kokepunkt sublimering
+surhet syre-base titrering tetthet utfelling valens valenselektron valenselektroner viskositet volum
+`.trim().split(/\s+/),
 ]);
 
 /**

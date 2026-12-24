@@ -218,7 +218,7 @@ export function fokus(w: World, x: Activity): Del[] {
       return d.sprut && d.treff ? [{ id: a.id, P: [...kube(d.treff as Vec3, 0.015), ...kube(d.sprut as Vec3, 0.02), ...(kar ? kube(topp, apning(w, kar).r, 0.02, 0) : [])], andel: 0.3, px: 0 }] : [{ id: a.id, P: hjorner([topp[0] - 0.03, topp[1] - 0.02, topp[2] - 0.02], [topp[0] + 0.07, topp[1] + L + 0.02, topp[2] + 0.02]), andel: 0.3, px: 0 }];
     }
     case 'les-av': { const d = er(a.id) ? skala(w, a.id) : null; return d ? [d] : []; }
-    case 'vent': return flat(a.til).flatMap((c) => { const o = 'obj' in c && c.obj ? w.objekt(c.obj) : undefined; return !o || borte(w, o) ? [] : c.t === 'maler' || (o.type === 'byrette' && c.t === 'volum' && Math.abs((o.mix?.volume ?? 0) - (c.mL ?? 0)) < 3) ? [skala(w, o.id)!] : o.mix ? helt(w, o.id, c.t === 'mol' || c.t === 'kons' || c.t === 'temp' ? 0.2 : 0.3) : []; });
+    case 'vent': return flat(a.til).flatMap((c) => { const o = 'obj' in c && c.obj ? w.objekt(c.obj) : undefined; return !o || borte(w, o) ? [] : (c.t === 'maler' && (o.type === 'byrette' || !profilAv(o))) || (o.type === 'byrette' && c.t === 'volum' && Math.abs((o.mix?.volume ?? 0) - (c.mL ?? 0)) < 3) ? [skala(w, o.id)!] : o.mix ? helt(w, o.id, ['mol', 'kons', 'temp', 'maler'].includes(c.t) ? 0.2 : 0.3) : []; });
     default: return [];
   }
 }
@@ -446,7 +446,7 @@ export class Regi {
   }
   /** På en mobil får ikke hele benken plass i bredden. Da tas det som er lengst fra det neste som skjer, bort, og kameraet kommer til det når det trengs. */
   private faarPlass(ider: ObjId[], videre: readonly Action[], vinkel: [number, number]): ObjId[] {
-    const w = this.world, s = this.skjerm, L = [...ider], sted = (id: ObjId) => stedet(w, id).pos, trangt = () => innramming(L.flatMap((id) => midten(w, id)[0].P), vinkel, s, 0.97).avstand > 2.8;
+    const w = this.world, s = this.skjerm, L = [...ider], sted = (id: ObjId) => stedet(w, id).pos, trangt = () => { const I = innramming(L.flatMap((id) => midten(w, id)[0].P), vinkel, s, 0.97), b = fraVinkel(I.mot, I.avstand, vinkel); return I.avstand > 2.8 || (s.b < 600 && L.some((id) => plass(omriss(w, id), b, s).px < 30)); };
     if (L.length < 2 || !trangt()) return L;
     const til = videre.slice(0, videre.findIndex((a) => a.a === 'kamera') >>> 0).flatMap((a) => fokus(w, { action: a, data: {} } as unknown as Activity)).map((d) => d.id).find((id) => L.includes(id)) ?? L[0], her = sted(til);
     while (L.length > 1 && trangt()) L.splice(L.reduce((m, id, i) => (Math.hypot(...sub(sted(id), her)) > Math.hypot(...sub(sted(L[m]), her)) ? i : m), 0), 1);
@@ -472,7 +472,7 @@ export class Regi {
     const w = this.world, s = this.skjerm, h = this.her; if (!D.length || !h) return null;
     const krav = mildt(D); if (dom(w, this.maaMed(D), h, s, krav).ok) { this.sist = D; return null; }
     const E = med ? this.emner : []; if (E.length) { const U = [...E, ...D], b = still(w, U, this.vinkel, s, 0.88); if (dom(w, U, b, s, krav).ok && this.stort(this.finnes(this.emne), b)) return this.sett(b, U); }
-    if (D.some((d) => d.helst)) { const b = still(w, D.map((d) => ({ ...d, P: d.helst ?? d.P, px: 0 })), this.vinkel, s, 0.92); if (dom(w, D, b, s, 0.8).ok) return this.sett(b, D); }
+    if (D.some((d) => d.helst)) { const b = still(w, D.map((d) => ({ ...d, P: d.helst ?? d.P, px: 0 })), this.vinkel, s, 0.92); if (dom(w, D, b, s, D.some((d) => d.px) ? 0.8 : 1.2).ok) return this.sett(b, D); }
     return this.sett(still(w, D, this.vinkel, s, D.some((d) => d.andel > 0.3) ? 0.8 : 0.72), D);
   }
   /** Et rør som ligger, reises opp før det helles noe i det. */
@@ -489,8 +489,9 @@ export class Regi {
   }
   /** To ganger i sekundet mens handlingen pågår: Redskapet er framme, og glasset kan være løftet. Da ses det etter der det faktisk er. */
   underveis(x: Activity): Bilde | null {
-    const a = x.action.a, h = this.her; if (!h || ['kamera', 'si', 'koble', 'les-av'].includes(a) || this.ligger(x.action)) return null;
-    const D = fokus(this.world, x), redskap = LOFTES.has(a) || (x.action.a === 'hell' && GRIPER.has(this.world.objekt(x.action.til)?.type ?? '')) || (a === 'plasser' && x.varighet > 2);
+    const a = x.action.a, h = this.her; if (!h || x.p > 0.8 || ['kamera', 'si', 'koble', 'les-av'].includes(a) || this.ligger(x.action)) return null; // på slutten er tingen på vei ned igjen
+    // Glasset skal tilbake dit det sto. Får begge stedene plass, blir kameraet stående.
+    const D = fokus(this.world, x).map((d) => (['rist', 'luft', 'løft'].includes(a) && this.world.rt(d.id).holdt ? { ...d, helst: [...d.P, ...omriss(this.world, d.id, stedet(this.world, d.id, false))] } : d)), redskap = LOFTES.has(a) || (x.action.a === 'hell' && GRIPER.has(this.world.objekt(x.action.til)?.type ?? '')) || (a === 'plasser' && x.varighet > 2);
     return D.length && (redskap || ['utenfor', 'skjult'].includes(dom(this.world, D, h, this.skjerm, 0).hvorfor ?? '')) ? this.sjekk(D, false) : null;
   }
   slutt(x: Activity): Bilde | null {
