@@ -54,7 +54,7 @@ const TEGN = /^(?:[,;:()]|\.+|…|→)$/;
 export function ordene(tekst: string): string[] {
   const t = tekst.normalize('NFKC').replace(/⁄/g, '/').replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').replace(/[«»"“”?!]/g, ' ').replace(/(?<=[a-zæøå]{2})\+(?=\S)|(?<=\s)\+(?=\d)/gi, ' + ');
   const ut: string[] = [];
-  for (const m of t.matchAll(/\((?:[ivx]{1,4}|\d|aq|s|l|g)\)(?!\d)|\([^\s()]{1,14}\)(?=[\d-])[^\s,;:()…→]*(?:\([^\s)]*\)[^\s,;:()…→]*)*|[^\s,;:()…→]+(?:[,:]\d[^\s,;:()…→]*)*(?:\([^\s)]*\)[^\s,;:()…→]*)*|[,;:()…→]/giu)) {
+  for (const m of t.matchAll(/\((?:[ivx]{1,4}|\d|aq|s|l|g)\)(?!\d)|\([^\s()]{1,14}\)(?=[\d-])[^\s,;:()…→]*(?:\([^\s)]*\)[^\s,;:()…→]*)*|[^\s,;:()…→]+(?:[,:](?:\d|N[-'´′])[^\s,;:()…→]*)*(?:\([^\s)]*\)[^\s,;:()…→]*)*|[,;:()…→]/giu)) {
     let x = m[0], punkt = ''; const p = /\.+$/.exec(x); if (p && !/^(?:ca|ts|ss|stk|kons|nr|pk|dr|cirk)\.$/i.test(x)) { x = x.slice(0, p.index); punkt = p[0]; } else if (p) x = x.slice(0, -1);
     const e = /^(\d+(?:[.,]\d+)?|\d+\/\d+)(ml|cl|dl|l|liter|g|gr|gram|mg|kg|mol|mmol|mol\/l|mmol\/l|M|mM|mm|cm|%|°c|°|ts|ss|stk|grader)$/i.exec(x);
     if (e) ut.push(e[1], e[2]); else if (x) ut.push(x);

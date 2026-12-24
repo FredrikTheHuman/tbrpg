@@ -4,7 +4,7 @@ import type { Action, LabObject, ObjId } from '../lab/types.ts';
 import { etter, finnAlle, finnObjekt, finnUtstyrITekst, iEksempel, iSetning, kommende, liten, stor, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import type { Kommando } from './kommandotolk.ts';
 import { torrvare } from '../chem/parse.ts';
-import { reagensNavn } from './kontekst.ts';
+import { mengdeTekst, reagensNavn } from './kontekst.ts';
 import { stoffordet } from './sikker.ts';
 import type { Tolkning } from './tjenester.ts';
 

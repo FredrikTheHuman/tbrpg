@@ -11,7 +11,7 @@ export type Tider = Record<Del, number> & { /** Den delen av programtida som kom
 /** Sekunder på en vanlig bærbar. Brukes til forholdet mellom delene, og vises aldri som tall før noe er målt. */
 const VANLIG: Tider = { hent: 4, bygg: 1.5, program: 12, tegn: 2 };
 /** Uten skjermkort er det tegningen som koster, både av lyset i rommet og av det første bildet. */
-const PROGRAMVARE: Tider = { hent: 10, bygg: 35, program: 4, tegn: 35 };
+const PROGRAMVARE: Tider = { hent: 10, bygg: 35, program: 4, tegn: 45 };
 /** Så stor del av programmene kan ikke lages før rommet er satt sammen. */
 const SENE = 0.5;
 const klem = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
@@ -87,7 +87,7 @@ export class Nedtelling {
     }
     if (this.teller) this.vist = Math.min(this.vist, rund(this.D));
     // Så stor del av tida er gått. Streken går aldri tilbake; er den kommet for langt, siger den videre mens tida tar den igjen. Hoppet når det første tallet kommer, tas over et par sekunder.
-    const igjen = Math.max(this.D, rest * 0.7); const tak = this.teller ? 0.985 : UVISST; const mot = Math.min(tak, t / Math.max(0.1, t + igjen)); this.p += Math.max((tak - this.p) * 0.008 * dt, (mot - this.p) * Math.min(1, dt * 1.5));
+    const igjen = Math.max(this.D, rest * 0.7); const tak = this.teller ? 0.985 : UVISST; const mot = Math.min(tak, t / Math.max(0.1, t + igjen)); this.p += Math.max((tak - this.p) * Math.min(0.5, 0.008 * dt), (mot - this.p) * Math.min(1, dt * 1.5));
     const tilstand = !this.teller ? 'ukjent' : this.over || (this.hoppet && this.D < 5 && rest > this.D + 2) ? 'overtid' : this.D < 5 ? 'snart' : 'teller';
     return { andel: this.p, sekunder: tilstand === 'teller' ? this.vist : null, tilstand, forsinket: this.hoppet, rest: Math.max(1, igjen) };
   }

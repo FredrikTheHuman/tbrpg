@@ -122,7 +122,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'oppvaskmiddel', formula: '', navn: 'oppvaskmiddel',
-    trivial: ['zalo', 'oppvasksåpe', 'sunlight'], synonymer: ['dish soap', 'washing-up liquid', 'dishwashing liquid', 'detergent'],
+    trivial: ['zalo', 'oppvasksåpe', 'sunlight', 'fairy'], synonymer: ['dish soap', 'washing-up liquid', 'dishwashing liquid', 'detergent'],
     fase: 'l', tetthet: 1.03,
     klasse: ['husholdning'], former: [], farge: '#cfe04a',
     blanding: { per: 'L', tetthet: 1.03, deler: [{ sub: 'natriumdodekylsulfat', g: 180 }, { sub: 'NaCl', g: 15 }, { sub: 'etanol', g: 25 }, { sub: 'tartrazin', g: 0.03 }, { sub: 'briljantblatt', g: 0.002 }, { sub: 'H2O', g: 809.97 }] },
@@ -307,7 +307,7 @@ export const HUSHOLDNING: Substance[] = [
   },
   {
     id: 'kunstgjodsel', formula: '', navn: 'kunstgjødsel (fullgjødsel NPK)',
-    trivial: ['kunstgjødsel', 'fullgjødsel', 'NPK', 'hagegjødsel', 'plantegjødsel', 'blomstergjødsel', 'gjødsel'], synonymer: ['fertilizer', 'NPK fertilizer'],
+    trivial: ['kunstgjødsel', 'fullgjødsel', 'NPK', 'hagegjødsel', 'plantegjødsel', 'blomstergjødsel', 'gjødsel', 'blåkorn'], synonymer: ['fertilizer', 'NPK fertilizer'],
     fase: 's', tetthet: 1.7,
     klasse: ['husholdning'], former: ['granulat'], farge: '#d8d2c4',
     blanding: { per: '100g', tetthet: 1.7, deler: [{ sub: 'NH4NO3', g: 38 }, { sub: 'NH4H2PO4', g: 12 }, { sub: 'K2SO4', g: 36 }, { sub: 'CaSO4_2H2O', g: 14 }] },

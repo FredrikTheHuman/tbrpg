@@ -37,3 +37,16 @@ win wyatt zander zoil zyklon åndedrett ånden ølen øst østen
 `.trim().split(/\s+/),
   'cola boks', 'titan ic',
 ]);
+
+/**
+ * Ledd i sammensatte ord som ikke er stoffer: «bil» i «bilvoks» og «soldat» i «tinnsoldat». Står et slikt ledd der stoffnavnet skiller seg,
+ * er ordet rett skrevet og betyr noe annet enn naboen: «brønnvann» er ikke bromvann.
+ */
+export const LEDD: readonly string[] = `
+aften apotek avløp bad bade bakke balkong ball barn basseng beger bekk berg bil bille bjørk blad blikk blomst blomster bok bolig bord bot brann brev bris bro brød brønn buss bygg by bær båt
+dag dam dame dekk dessert do dukke dusj dyr dør eik elv elve fabrikk farge fat fest fisk fjell fjøs flamme flaske flo flom flue fly fot frakk frukt fugl fuge furu fyr føtter får gate gjær glass golv gran gras gress grunn grønn gryte gulv gutt
+hage hals hand hav hest hjem hjort hode hoved hud hund hus hval hylle hytte hår hånd høne høst innsjø is jakt jente jord jul kaffe kanin kart katt kikert kikkert kiste kjele kjøkken kjøle kjøtt klinikk klokke klær kne kniv kokk konge kopp korg krone kropp krus kull kunst kylling kåpe
+lager lake lampe land lapp leire leker leppe lese liter lue luft lukt lus lys lær løv løve mage mais mann mark mat maur meieri midt mos motor munn munk mur mus mygg myr møbel møll måne nese natt nese nål næring ovn palme panne park penn pensel peis pil pinne pipe plen plante pleie polar pop post potte prest pute pære pål
+ramme regn reise ren reke ring ris ro robot rogn rom rose rot rug rust ryggsekk rør sag sal sel seng sengetøy ski skinn skip skjorte skjul sko skog skole skrape skum sky slakter slott smelte smør snø sol soldat sommer sopp spade speil spill spray springvann stein stjerne stol strand stue støvel sump sverd svinn sykkel såpe sår
+tak tann tare tavle tegne telt tett tjern tog topp torsk tre trapp tråd tun tur tønne tørke tøy ull ur vask vaske vei vegg vinter vindu vår våpen øre øye ånde
+`.trim().split(/\s+/);

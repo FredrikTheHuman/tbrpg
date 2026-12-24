@@ -191,10 +191,10 @@ export const INDIKATORER: Substance[] = [
     klasse: ['indikator', 'organisk'], former: ['pulver', 'krystaller'], farge: '#b5651d', etanol: 1,
     aq: { stoich: { 'alizaringult-2': 1, 'H+': 2 }, fri: true },
     ghs: [],
-    beskrivelse: 'Fast fargestoff til å lage alizaringult Rløsning. Slår om fra gul til oransjerød ved pH 10,1–12,0.', paaHylla: true,
+    beskrivelse: 'Fast fargestoff til å lage alizaringult R-løsning. Slår om fra gul til oransjerød ved pH 10,1–12,0.', paaHylla: true,
   },
   {
-    id: 'alizaringult', formula: '', navn: 'alizaringult Rløsning',
+    id: 'alizaringult', formula: '', navn: 'alizaringult R-løsning',
     trivial: ['alizaringult'], synonymer: ['alizarin yellow R', 'p-nitrofenylazosalisylsyre'],
     fase: 'l', tetthet: 0.975,
     klasse: ['indikator'], former: [], farge: '#e8b21c',

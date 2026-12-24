@@ -383,6 +383,9 @@ export class Regi {
   private vinkel: [number, number] = [6, 14];
   /** Det eleven følger med på. */
   private emne: ObjId[] = [];
+  /** Papiret som sist viste noe. Fargen ses på papiret, også etter at det er lagt fra seg. */
+  private strimmel: ObjId | null = null;
+  private stegetErFerdig = false;
   constructor(world: World) { this.world = world; }
 
   private get her(): Bilde | null { return this.naa ? this.naa() : this.bilde; }
@@ -396,7 +399,7 @@ export class Regi {
 
   /** Kamerahandlingen i forsøket. `videre` er det som skjer etterpå i steget: det skal helst også få plass, så kameraet slipper å flytte seg med en gang. */
   kamera(k: KameraHandling, videre: readonly Action[] = []): Bilde {
-    const w = this.world, s = this.skjerm, el0 = k.vinkel ?? [10, 13], vinkel: [number, number] = [el0[0], el0[1]]; this.vinkel = vinkel;
+    const w = this.world, s = this.skjerm, el0 = k.vinkel ?? [10, 13], vinkel: [number, number] = [el0[0], el0[1]]; this.vinkel = vinkel; this.strimmel = null;
     if (typeof k.mot !== 'string' && typeof k.mot[0] === 'number') { this.emne = []; return this.sett(this.punkt(k.mot as Vec3, k.avstand ?? 0.6, vinkel)); }
     let ider = this.finnes([k.mot].flat() as ObjId[]); if (!ider.length) return this.sett(fraVinkel([0, 0.1, 0], 1, vinkel));
     ider = this.faarPlass(ider, videre, vinkel);
@@ -443,10 +446,12 @@ export class Regi {
   private ligger(a: Action): boolean { const o = a.a === 'hell' || a.a === 'tilsett' ? this.world.objekt(a.til) : undefined; return !!o?.mix && !o.parent && rot(stedet(this.world, o.id).quat, [0, 1, 0])[1] < 0.5; }
   /** En handling begynner. */
   start(x: Activity): Bilde | null {
+    if (this.stegetErFerdig) { this.stegetErFerdig = false; this.strimmel = null; }
     const a = x.action, w = this.world; if (a.a === 'kamera' || a.a === 'si' || LOFTES.has(a.a)) return null;
     if (this.ligger(a)) return null;
     const F = fokus(w, x), b = this.sjekk(F.length ? F : a.a === 'vent' ? this.emner : []);
     if ((a.a === 'hell' || a.a === 'tilsett' || a.a === 'pipetter' || a.a === 'filtrer' || a.a === 'test' || a.a === 'rist' || a.a === 'rør') && F.length && !/avfall|skyll/i.test(w.objekt(F[0].id)?.etikett ?? '') && !this.emne.includes(F[0].id) && b) this.emne = [F[0].id];
+    if (a.a === 'test' && F.length && /^(lakmus|ph)papir$/.test(w.objekt(a.verktoy)?.type ?? '')) this.emne = [this.strimmel = a.verktoy];
     return b;
   }
   /** Hvert sekund mens handlingen pågår: Redskapet er framme, og glasset kan være løftet. Da ses det etter der det faktisk er. */
@@ -460,9 +465,10 @@ export class Regi {
     return o?.mix ? this.sjekk(helt(w, o.id, 0)) : null;
   }
   /** Steget er gjort. Nå skal eleven se på det det handlet om, og ikke på måleren som ble lest av sist. */
-  stegslutt(s: Steg): Bilde | null { return this.sjekk(this.stegdeler(s), false); }
+  stegslutt(s: Steg): Bilde | null { this.stegetErFerdig = true; return this.sjekk(this.stegdeler(s), false); }
   /** Det man skal se når steget er gjort: det forsøket sist pekte på, eller det kravene i steget gjelder. */
   stegdeler(s: Steg): Del[] {
+    if (this.strimmel && this.world.objekt(this.strimmel)) return helt(this.world, this.strimmel, 0.3);
     const w = this.world, m = stegmal(w, s), k = s.handlinger.findLast((a): a is KameraHandling => a.a === 'kamera'), pekt = k ? this.finnes([k.mot].flat().filter((x): x is ObjId => typeof x === 'string')) : [];
     const ting = pekt.filter((id) => !erInstrument(w, w.krev(id))), se = m.se.length ? m.se : m.lese.length ? [] : m.ellers;
     const felles = ting.filter((id) => se.includes(id) || medBarn(w, id).some((b) => se.includes(b))), valgt = this.faarPlass(felles.length ? felles : ting.length ? ting : se, [], this.vinkel);

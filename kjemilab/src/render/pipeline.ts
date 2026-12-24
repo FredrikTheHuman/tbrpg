@@ -220,7 +220,7 @@ export class Pipeline {
       if (!glass && !effekt) { if (m.isMesh && !kjent(m) && !(m as { isInstancedMesh?: boolean }).isInstancedMesh && m.layers.mask & 1) opak.push(m); return; }
       const g = m.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere();
       g?.boundingSphere ? _s.copy(g.boundingSphere).applyMatrix4(m.matrixWorld) : _s.set(_v.setFromMatrixPosition(m.matrixWorld), 0.05);
-      const t: Ting = { o: m, kar: m.userData.kar as VesselView | undefined, effekt, dist: _w.copy(_s.center).sub(k.position).length(), x0: 9, y0: 9, x1: -9, y1: -9, trinn: 0, maske: m.layers.mask, orden: m.renderOrder };
+      const t: Ting = { o: m, kar: m.userData.kar as VesselView | undefined, effekt, dist: _w.copy(_s.center).sub(k.position).length() + (m.userData.bakAlt ? 9 : 0), x0: 9, y0: 9, x1: -9, y1: -9, trinn: 0, maske: m.layers.mask, orden: m.renderOrder };
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         _v.copy(_s.center).addScaledVector(hode, a * _s.radius).addScaledVector(opp, b * _s.radius).project(k);
         t.x0 = Math.min(t.x0, _v.x); t.x1 = Math.max(t.x1, _v.x); t.y0 = Math.min(t.y0, _v.y); t.y1 = Math.max(t.y1, _v.y);

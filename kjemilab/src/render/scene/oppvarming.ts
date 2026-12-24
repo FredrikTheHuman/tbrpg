@@ -128,7 +128,9 @@ export class Oppvarming {
     // Arbeidet ligger i programmene som ikke er brukt før, så det er de som teller i framdriften.
     const sett = new Set<Program>(), egne = r.properties as unknown as { get(m: Material): { programs?: Map<string, Program> } }, L = [...etter.values()].map((q) => { let v = 0.05; for (const m of stoffene(q[0])) for (const p of egne.get(m).programs?.values() ?? []) if (!sett.has(p)) { sett.add(p); v += this.veid(p); } return { nett: q[0], v }; });
     const alt = L.reduce((s, l) => s + l.v, 0), bolk = this.parallell ? Math.ceil(L.length / 5) : 1; let gjort = 0;
-    for (let i = 0; i < L.length; i += bolk) { const D = L.slice(i, i + bolk); pl.smak(D.map((l) => l.nett)); await pl.tomKo(); for (const l of D) gjort += l.v; meld('tegn', (0.68 * gjort) / alt); if (this.slutt) return; }
+    // Resten av tegnetida er det første hele bildet. Uten skjermkort er det glassene som koster mest der.
+    const kar = nettI(this.benk).filter((o) => o.userData.kar).length, del = this.parallell ? 0.6 : 0.68 / (1 + 0.45 * Math.min(8, kar));
+    for (let i = 0; i < L.length; i += bolk) { const D = L.slice(i, i + bolk); pl.smak(D.map((l) => l.nett)); await pl.tomKo(); for (const l of D) gjort += l.v; meld('tegn', (del * gjort) / alt); if (this.slutt) return; }
   }
 
   /** Alt som kan dukke opp senere. Bare noen få programmer er i arbeid samtidig, så det som tas fram imens, ikke havner bakerst i en lang kø. */

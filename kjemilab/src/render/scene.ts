@@ -185,6 +185,7 @@ export class LabScene {
   private sol(dt: number) {
     const w = this.c.world, S = w.sol; while (this.soel.length > S.length) { const s = this.soel.pop()!.s; s.object.removeFromParent(); s.dispose(); }
     S.forEach((x, i) => { let s = this.soel[i]; if (!s) { s = { s: new Soel(i * 3 + 1), mL: 0 }; this.soel.push(s); this.benk.add(s.s.object); } const [sx, sz] = this.uhell.solsted(x.pos[0], x.pos[2]); s.s.object.position.set(sx, 0, sz); s.s.update(dt, { mL: Math.min(this.world.uhell.length ? 420 : 60, x.mL), sigma: x.farge.map((f) => Math.min(8, -Math.log(klem(f, 0.001, 0.999)) / 0.4)) as [number, number, number] }); });
+    for (const { s: a } of this.soel) for (const { s: b } of this.soel) if (b.radius > a.radius && b.object.visible && a.object.position.distanceTo(b.object.position) + a.radius * 0.3 < b.radius * 0.9) a.object.visible = false; // små dammer går i ett med den store
   }
   private sum = ''; private still = 0; private sekund = 0;
   /** Tegner bildet hvis noe har endret seg siden sist. `tving` tegner uansett. Gir sann når det ble tegnet. */

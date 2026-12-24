@@ -93,7 +93,7 @@ describe('slangen på benken', () => {
     l.gjor({ a: 'slukk', id: 'br' }); b.gaa(1); expect(b.faste.kraner[nr]).toBe(0);
   });
   it('går utenom et urglass, også når det ligger midt i veien', () => {
-    const { l, b } = brenner(), P = linje(b, 'br').punkter, p = P[Math.round(P.length * 0.4)]; l.ta('urglass', 'u', p.x, p.z); b.gaa(1);
+    const { l, b } = brenner(), P = linje(b, 'br').punkter, p = P[Math.round(P.length * 0.4)].clone(); l.ta('urglass', 'u', p.x, p.z); b.gaa(1);
     const naer = () => Math.min(...linje(b, 'br').punkter.map((q) => Math.hypot(q.x - p.x, q.z - p.z))); expect(naer()).toBeGreaterThan(0.045); expect(klaring(b, 'br')).toBeGreaterThan(0);
   });
   it('kommer ut av brenneren på den siden der krana er', () => {

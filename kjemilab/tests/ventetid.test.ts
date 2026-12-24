@@ -36,7 +36,9 @@ const MASKINER: Record<string, Maskin> = {
   'stans midtveis': { ...PC, hent: 4, bygg: 1.5, fart: 1, stans: [8, 25] },
   'lang stans': { ...PC, hent: 4, bygg: 1.5, fart: 1, stans: [8, 90] },
   'uten skjermkort': { hent: 12, bygg: 45, fart: 0.2, traader: 1, tegn: 60, programvare: true },
-  'uten skjermkort, tregt': { hent: 42, bygg: 165, fart: 0.2, traader: 1, tegn: 155, programvare: true }, // målt på en opptatt maskin
+  // Målt på en opptatt maskin, med tom benk og med tre glass
+  'uten skjermkort, tom benk': { hent: 42, bygg: 165, fart: 0.2, traader: 1, tegn: 155, programvare: true },
+  'uten skjermkort, tre glass': { hent: 56, bygg: 150, fart: 0.2, traader: 1, tegn: 390, programvare: true },
 };
 
 /** Ett tall om gangen, i den rekkefølgen de vises. */

@@ -25,7 +25,7 @@ const konditorfarge = (id: string, farge: string, hex: string, trivial: string[]
 // prettier-ignore
 export const MATVARER: Substance[] = [
   // ---------------------------------------------------------------- safter, te og vin
-  baersaft('tyttebaersaft', 'tyttebærsaft', ['tyttebær', 'tyttebærjuice', 'tyttebærsyltetøy'], 'lingonberry juice', '#7a0f22', 0.4, 90, 9, [{ sub: 'benzosyre', g: 0.6 }], ' Inneholder benzosyre, som gjør at bærene holder seg lenge.'),
+  baersaft('tyttebaersaft', 'tyttebærsaft', ['tyttebær', 'tyttebærjuice'], 'lingonberry juice', '#7a0f22', 0.4, 90, 9, [{ sub: 'benzosyre', g: 0.6 }], ' Inneholder benzosyre, som gjør at bærene holder seg lenge.'),
   baersaft('ripssaft', 'ripssaft', ['rips', 'ripsgelé'], 'redcurrant juice', '#a01626', 0.2, 85, 10),
   baersaft('bringebaersaft', 'bringebærsaft', ['bringebær', 'bringebærsirup', 'rød saft', 'husholdningssaft'], 'raspberry juice', '#8f1027', 0.35, 90, 7),
   baersaft('kirsebaersaft', 'kirsebærsaft', ['kirsebær', 'kirsebærjuice', 'morellsaft'], 'cherry juice', '#5d0c20', 0.45, 110, 6),
@@ -62,7 +62,7 @@ export const MATVARER: Substance[] = [
   brennevin('whisky', 'whisky', ['whiskey', 'bourbon'], ['whiskey'], '#c47c28', 0.7, 'Gyllenbrunt brennevin av korn, lagret på eikefat.'),
   // Kinin: 83 mg/L er grensen i USA, og europeisk tonic har 60–100 mg/L (Methods Protoc. 8 (2025) 5)
   vaeske({
-    id: 'tonic', navn: 'tonic', trivial: ['tonic', 'tonic water', 'tonicvann', 'kininvann', 'indian tonic'], synonymer: ['tonic water'], farge: '#ffffff', tetthet: 1.032,
+    id: 'tonic', navn: 'tonic', trivial: ['tonic', 'tonic water', 'tonicvann', 'kininvann', 'indian tonic', 'schweppes'], synonymer: ['tonic water'], farge: '#ffffff', tetthet: 1.032,
     deler: [{ sub: 'kinin', g: 0.07 }, { sub: 'sakkarose', g: 80 }, { sub: 'sitronsyre', g: 4 }, { sub: 'CO2', g: 6.5 }],
     beskrivelse: 'Klar, bitter brus med kinin. Kininet lyser blått under UV-lampa. pH ca. 2,5.',
   }),
@@ -147,7 +147,7 @@ export const MATVARER: Substance[] = [
   // ---------------------------------------------------------------- hage, vask og hudpleie
   // 0,42 mbar CO₂ gir 1,4·10⁻⁵ mol/L og pH 5,6
   vaeske({
-    id: 'regnvann', navn: 'regnvann', trivial: ['regnvann', 'regn', 'rent regnvann', 'snøvann'], synonymer: ['rain water'], farge: '#ffffff', tetthet: 0.998,
+    id: 'regnvann', navn: 'regnvann', trivial: ['regnvann', 'regn', 'rent regnvann', 'snøvann', 'smeltevann'], synonymer: ['rain water'], farge: '#ffffff', tetthet: 0.998,
     deler: [{ sub: 'CO2', g: 0.00062 }, { sub: 'NaCl', g: 0.003 }],
     beskrivelse: 'Nesten rent vann med karbondioksid fra lufta og litt havsalt. pH ca. 5,6. Regn med lavere pH kalles sur nedbør.',
   }),

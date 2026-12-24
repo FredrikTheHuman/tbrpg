@@ -133,6 +133,7 @@ export class Ting {
   oppdater(dt: number, etiketter: boolean) {
     const w = this.c.world, o = this.o, s = o.state;
     if (this.view) {
+      const lys = this.view.skygge?.mesh; if (lys && !!s.knust !== !this.object.visible) lys.visible = !s.knust; // skyggen og det brutte lyset på benken ligger utenfor glasset
       this.object.visible = !s.knust; if (s.knust) return;
       if (this.lokk) this.lokk.object.visible = !!s.lokk;
       if (s.papir && !this.papir) { this.papir = new Papirark(this.view.profile); this.object.add(this.papir.mesh); } else if (!s.papir && this.papir) { this.papir.dispose(); this.papir = null; }

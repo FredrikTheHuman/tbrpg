@@ -107,7 +107,7 @@ export const FLERE_REAGENSER: Substance[] = [
   }),
   // ---------------- oppslemminger og tekniske løsninger
   vaeske({
-    id: 'kalkmelk', navn: 'kalkmelk', trivial: ['kalkoppslemming', 'hvittekalk'], synonymer: ['milk of lime', 'slaked lime slurry'], farge: '#fbfaf6', tetthet: 1.06,
+    id: 'kalkmelk', navn: 'kalkmelk', trivial: ['kalkoppslemming', 'hvittekalk', 'kalklut'], synonymer: ['milk of lime', 'slaked lime slurry'], farge: '#fbfaf6', tetthet: 1.06,
     deler: [{ sub: 'Ca(OH)2', g: 105, form: 'bunnfall' }],
     ghs: ['GHS05', 'GHS07'], H: ['H315', 'H318', 'H335'], signal: 'Fare',
     beskrivelse: 'Hvit oppslemming av omtrent 10 % kalsiumhydroksid i vann. Faststoffet synker til bunns, og over står det klart kalkvann. Brukes til å hvitte murer.',

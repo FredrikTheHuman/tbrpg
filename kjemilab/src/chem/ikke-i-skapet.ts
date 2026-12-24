@@ -3,7 +3,8 @@
  * Tabellen brukes bare når navnet eller formelen ikke finnes i registeret.
  */
 import { GRUNNSTOFF } from './elements.ts';
-import { normaliser } from './search.ts';
+import { annetStoff, erVelformet } from './navneregler.ts';
+import { avstand, normaliser } from './search.ts';
 
 /** Hva laben svarer, og hva man kan bruke i stedet (navn fra registeret). */
 export interface Savnet { beskjed: string; isteden: string[] }
@@ -46,6 +47,7 @@ const RADER: [string, string, string?][] = [
   ['tungtvann|deuteriumoksid|D2O|deuterium|D2|tritium|T2O', 'Deuterium reagerer nesten som vanlig hydrogen.', 'vann'],
   ['knallgass', '=Knallgass er to deler hydrogen og én del oksygen. Ta ut gassene hver for seg.', 'hydrogen|oksygen'],
   ['luft|romluft', '=Luft trenger du ikke å ta ut. Alle åpne glass er fulle av den.', 'oksygen|nitrogen'], ['utåndingsluft|pust', '=Utåndingsluft er luft med omtrent 4 % karbondioksid.', 'karbondioksid'], ['flytende luft', 'Flytende nitrogen ligner mest.', 'flytende nitrogen'],
+  ['vanngass|syntesegass|bygass|generatorgass', '=# er en blanding av hydrogen og karbonmonoksid. Ta ut gassene hver for seg.', 'hydrogen|karbonmonoksid'],
   // ---------------------------------------------------------------- reagenser som lages av noe annet
   ['Nesslers reagens|Nessler|Millons reagens|Millon', 'Det inneholder kvikksølv.'],
   ['Fentons reagens|Fenton', 'Det lages av jern(II)sulfat og hydrogenperoksid.', 'jern(II)sulfat heptahydrat|hydrogenperoksid'],
@@ -62,11 +64,17 @@ const RADER: [string, string, string?][] = [
   ['Suketter|Canderel|Hermesetas|stevia|søttabletter', 'Søtstoffene aspartam, sakkarin og sukralose finnes hver for seg.', 'aspartam|sakkarin|sukralose'],
   ['superlim|Loctite|epoksylim|epoksy|epoxy|kontaktlim|Karlssons lim|Karlssons klister|limstift|tapetlim|tapetklister|lakk|parkettlakk', LIM, 'hobbylim'],
   ['batteri|batterier|AA-batteri|AAA-batteri|litiumbatteri|bilbatteri|knappcellebatteri|lommelyktbatteri', BATTERI],
-  ['Roundup|glyfosat|ugressmiddel|maurgift|rottegift|musegift|myggmiddel|insektmiddel|plantevernmiddel', 'Det er gift mot ugress eller skadedyr.'],
+  ['Roundup|glyfosat|ugressmiddel|maurgift|rottegift|musegift|myggmiddel|insektmiddel|plantevernmiddel', 'Det er gift mot ugress eller skadedyr.'], ['myggspray|myggstift|DEET|dietyltoluamid|ikaridin', 'Den lukter slik at myggen holder seg unna, og er ikke et skolestoff.'],
   ['barberskum|barbergele', 'Det er såpe og vann pisket med gass.', 'såpeløsning|glyserol'], ['hårbleking|hårblekemiddel', 'Det som bleker, er hydrogenperoksid.', 'hydrogenperoksid'], ['hårfarge', 'Fargen dannes med hydrogenperoksid.', 'hydrogenperoksid'],
   ['impregnering|impregneringsspray|skoimpregnering|teltimpregnering', 'Den gjør tøy vannavvisende. Parafinvoks gjør noe av det samme.', 'parafin'], ['tabasco|sriracha|chilisaus|sweet chili', 'Eddik er det som gjør chilisaus sur.', 'eddik'], ['chiafrø|linfrø|basilikumfrø', 'Frøene lager gele i vann. Det gjør gelatin også.', 'gelatin'],
   ['sinkbatteri|zinkbatteri|sink-karbon-batteri|knappcelle|knappebatteri', BATTERI],
   ['sølvpuss', 'Aluminiumsfolie og varmt vann med natron pusser også sølv.', 'natron|alufolie'], ['kobberpuss|messingpuss', 'Eddik og salt pusser også kobber.', 'eddik|bordsalt'],
+  ['bilvoks|skismøring|skivoks|gulvvoks|møbelvoks|skokrem', 'Bivoks og parafin er også voks.', 'bivoks|parafin'], ['sparkelmasse|sparkel|gipssparkel|veggsparkel', 'Den er gips eller kalkstein med lim i.', 'brent gips|kalsiumkarbonat'],
+  ['asfalt|bitumen|bek|tjære|tretjære|steinkulltjære', 'Det er en seig blanding av store hydrokarboner. Parafin er også store hydrokarboner.', 'parafin'], ['beis|trebeis|terrassebeis', 'Beis er tynn maling. Maling finnes.', 'maling'],
+  ['kikerter|kikert|erter|bønner|kidneybønner|soyabønner|linser|belgfrukter', 'Det er mest stivelse og protein.', 'potetmel|gelatin'], ['tofu', 'Tofu er protein som er felt ut av soyamelk med en syre eller et salt.', 'soyamelk|eddik'], ['kaviar|rogn|lakserogn', 'Det er saltet fiskerogn.', 'egg|bordsalt'],
+  ['sjokolademelk|Litago|kakaomelk', 'Den er melk med kakao og sukker.', 'melk|kakaopulver|sukker'], ['gløgg', 'Gløgg er saft eller rødvin med krydder.', 'solbærsaft|rødvin'], ['alkoholfritt øl|alkoholfri øl|Munkholm|alkoholfri vin|alkoholfri pils|vørterøl', 'Ølet i skapet har 4,7 % alkohol.', 'øl'],
+  ['hvitt gull|hvitgull|rødt gull|rødgull|rosegull', 'Det er gull blandet med andre metaller, som palladium, sølv eller kobber.', 'gull'], ['brannslukkepulver|brannslukningspulver|slukkepulver', 'Pulveret er ammoniumfosfat eller natron.', 'ammoniumdihydrogenfosfat|natron'],
+  ['N,N-dimetylanilin|dimetylanilin|N,N-dietylanilin|N-metylanilin', 'Anilin ligner mest.', 'anilin'],
   ['stjerneskudd', 'Gnistene er glødende jernspon.', 'jernpulver'], ['fyrstikkhode|fyrstikkhoder', 'Satsen er kaliumklorat og svovel.', 'kaliumklorat|svovel'], ['kvikksølvtermometer', 'Et vanlig termometer ligger blant utstyret.'],
   ['brannslukningsapparat|brannslukker', 'Apparatene er fylt med karbondioksid eller pulver.', 'karbondioksid|natron'], ['blyant', 'Stiften er grafitt og leire.', 'blyantmine'], ['glødelampe|lyspære', UTSTYR],
   ['kamferdråper', 'Det er kamfer løst i sprit.', 'kamfer|desinfeksjonssprit'], ['bleie|bleier|kunstig snø|superabsorbent|natriumpolyakrylat', 'Pulveret i bleier er natriumpolyakrylat.', 'natriumalginat'],
@@ -77,13 +85,20 @@ const RADER: [string, string, string?][] = [
 /** Det laben ikke har, men der noe annet i skapet er nesten likt og kan brukes. Svaret sier alltid hva som er brukt. */
 const NESTEN: [string, string, string?][] = [
   ['kattesand|bentonitt|bleikleire', 'leire', ' av et annet slag'], ["O'boy|oboy|nesquik|sjokoladepulver", 'kakaopulver'], ['skyr|gresk yoghurt', 'yoghurt'], ['kefir', 'kulturmelk'], ['kokosmelk|mandelmelk|havremelk|havredrikk|rismelk', 'soyamelk'],
-  ['Urge|Mountain Dew', 'sitronbrus', ' med like mye syre og sukker'],
+  ['Urge|Mountain Dew|Mozell|ingefærøl|ginger ale|ginger beer|*brus', 'sitronbrus', ' med like mye syre og sukker'], ['riseddik|riseddiksaus', 'hvitvinseddik', ', som er litt sterkere'],
+  ['tyttebærsyltetøy', 'syltetøy', ' av andre bær, uten benzosyra i tyttebær'], ['*syltetøy|*marmelade|marmelade', 'syltetøy', ' av andre bær'], ['*yoghurt', 'yoghurt', ' uten smak'],
+  ['brønnvann|grunnvann|elvevann|bekkevann|innsjøvann|ferskvann|kildevann|borevann', 'springvann'], ['totaktsbensin|totaktsblanding', 'bensin', ' uten oljen'], ['palmeolje|palmefett|palmekjerneolje', 'kokosfett', ', som er et annet fast plantefett'],
   ['gin|rom|lys rom|hvit rom|tequila|akevitt|akvavitt|snaps', 'vodka', ' med like mye alkohol'], ['mørk rom|brun rom', 'whisky', ' med like mye alkohol'], ['sider|cider|eplesider|pæresider', 'øl', ' med omtrent like mye alkohol'],
   ['rosévin|rosevin|rosé', 'hvitvin'], ['husholdningssaft', 'bringebærsaft'], ['smågodt|vingummi|gummibjørn|gummibamse', 'seigmann'],
 ];
-const nesten = new Map(NESTEN.flatMap(([l, navn, hva]) => l.split('|').map((x): [string, [string, string]] => [normaliser(x), [navn, hva ?? '']])));
+const nesten = new Map(NESTEN.flatMap(([l, navn, hva]) => l.split('|').filter((x) => x[0] !== '*').map((x): [string, [string, string]] => [normaliser(x), [navn, hva ?? '']])));
 /** Det i skapet som ligner mest, og hva slags likhet det er. */
-export const ligner = (ord: string): [navn: string, hva: string] | undefined => nesten.get(normaliser(ord)) ?? nesten.get(normaliser(ord).replace(/(?:en|et|n|a)$/, ''));
+export function ligner(ord: string, kjent = false): [navn: string, hva: string] | undefined {
+  const n = normaliser(ord), uten = n.replace(/(?:en|et|n|a)$/, ''), helt = nesten.get(n) ?? nesten.get(uten); if (helt || kjent) return helt;
+  const slag = SLAG.find(([siste]) => siste.length + 3 <= uten.length && (n.endsWith(siste) || uten.endsWith(siste))); return slag && [slag[1][0], slag[1][1]];
+}
+/** «*syltetøy» gjelder alle ord som slutter slik, også de laben ikke kjenner. */
+const SLAG = NESTEN.flatMap(([l, navn, hva]) => l.split('|').filter((x) => x[0] === '*').map((x): [string, [string, string]] => [normaliser(x), [navn, hva ?? '']]));
 
 const tabell = new Map<string, [grunn: string, isteden: string[]]>();
 for (const [navn, grunn, isteden] of RADER) for (const n of navn.split('|')) tabell.set(normaliser(n), [grunn, isteden?.split('|') ?? []]);
@@ -94,6 +109,13 @@ export function savnet(ord: string): Savnet | undefined {
   const n = normaliser(ord), t = n.length > 2 || /^[A-Z]\w*\d$/.test(ord) || GRUNNSTOFF.some((g) => g.symbol === ord) ? tabell.get(n) : undefined; if (!t) return undefined;
   return { beskjed: t[0][0] === '=' ? t[0].slice(1).replace('#', ord[0].toUpperCase() + ord.slice(1)) : `Laben har ikke ${ord}. ${t[0]}`, isteden: t[1] };
 }
+const utenDoble = (n: string): string => n.replace(/(.)\1+/g, '$1');
+const uteDoble = new Map([...tabell.keys()].filter((n) => n.length > 5).map((n) => [utenDoble(n), n]));
+/** «Sukketter», «glyfossat»: et savnet stoff med en bokstav for mye eller for lite. */
+export function nestenSavnet(ord: string): Savnet | undefined {
+  const n = normaliser(ord), treff = n.length > 5 ? uteDoble.get(utenDoble(n)) ?? [...tabell.keys()].find((x) => x.length > 7 && x[0] === n[0] && !/\d/.test(x + n) && avstand(n, x, 1) === 1 && !erVelformet(n) && !annetStoff(n, x)) : undefined; if (!treff) return undefined;
+  const navn = SAVNEDE.find((x) => normaliser(x) === treff) ?? treff, s = savnet(navn); return s && { ...s, beskjed: `Leste «${ord}» som ${navn}. ${s.beskjed}` };
+}
 /** Formelen til et stoff laben ikke har, skrevet helt riktig: COCl2 er ikke CoCl2. */
 export const savnetFormel = (ord: string): boolean => /[A-Z].*[A-Z\d]/.test(ord) && SAVNEDE.includes(ord);
 /** Alle navnene som brukes som erstatning. Testen sjekker at de finnes. */
@@ -101,4 +123,4 @@ export const ERSTATNINGER: string[] = [...new Set(RADER.flatMap((r) => r[2]?.spl
 /** Alle navnene i tabellen. */
 export const SAVNEDE: string[] = RADER.flatMap((r) => r[0].split('|'));
 /** Navnene som får noe som ligner i stedet. */
-export const LIGNENDE: string[] = NESTEN.flatMap((r) => r[0].split('|'));
+export const LIGNENDE: string[] = NESTEN.flatMap((r) => r[0].split('|').map((x) => x.replace('*', 'mango')));

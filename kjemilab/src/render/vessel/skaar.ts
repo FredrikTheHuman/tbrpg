@@ -90,7 +90,7 @@ export class Skaar {
   get antall() { return this.bits.length; }
 
   sett(tau: number) {
-    this.mesh.visible = tau >= 0; const T = tau - this.forsink; if (T >= this.slutt && this.ferdig) return; this.ferdig = tau >= this.slutt;
+    this.mesh.visible = tau >= 0; this.mesh.userData.bakAlt = tau < 0.7; /* ildskinnet og røyken tegnes oppå skår i lufta */ const T = tau - this.forsink; if (T >= this.slutt && this.ferdig) return; this.ferdig = tau >= this.slutt;
     const A = this.mesh.geometry.attributes, P = A.position.array as Float32Array, N = A.normal.array as Float32Array, { L, Nn } = this;
     for (const b of this.bits) {
       const t = Math.max(0, T), t1 = b.bane.forste, B = b.bane.pos(t, _p), ro = t > b.bane.ro + 0.2; if (ro && b.ro) continue; b.ro = ro; // ligger alt der det skal

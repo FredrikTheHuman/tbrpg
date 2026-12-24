@@ -1,7 +1,7 @@
 /** Mengdevelger: løsning (V, c), fast stoff (g, stk), ren væske (mL, dråper) eller gass, med utregning. */
 import type { Form, Reagens, Substance } from '../chem/types.ts';
 import { molarMasse } from '../chem/formula.ts';
-import { vurderKonsentrasjon } from '../chem/parse.ts';
+import { hylleform, vurderKonsentrasjon } from '../chem/parse.ts';
 import { bytt, h, settHtml } from './dom.ts';
 import { STYKKE } from './kontekst.ts';
 import { fast, FORM_NAVN, formelHtml, lesTall, masse, sig, sigEnhet, stoffmengde, stor, tall } from './tekst.ts';
@@ -63,7 +63,7 @@ export class Mengdevelger {
       bytt(this.el, seg, rad, this.hurtig, this.ut);
       this.merkC();
     } else if (m === 'fast') {
-      this.form.innerHTML = s.former.map((f) => `<option value="${f}">${stor(FORM_NAVN[f])}</option>`).join('');
+      this.form.innerHTML = [...s.former].sort((a, b) => +(b === hylleform(s)) - +(a === hylleform(s))).map((f) => `<option value="${f}">${stor(FORM_NAVN[f])}</option>`).join('');
       this.settFormEnheter();
       legg3(rad, felt('Mengde', this.antall, this.enhet), s.former.length > 1 ? felt('Form', this.form) : null, tempFelt);
       bytt(this.el, seg, rad, this.ut);
@@ -102,7 +102,7 @@ export class Mengdevelger {
     const r: Reagens = { sub: s.id }, T = lesTall(this.temp.value);
     if (T != null && Math.abs(T - 20) > 0.05) r.T = T;
     if (this.modus === 'fast') {
-      const f = (this.form.value || s.former[0]) as Form | undefined;
+      const f = (this.form.value || hylleform(s)) as Form | undefined;
       if (f) r.form = f;
       const st = STYKKE[f ?? ''];
       r.g = this.enhet.value === 'stk' && st && s.tetthet ? +(n * st.cm3 * s.tetthet).toPrecision(3) : this.enhet.value === 'mg' ? n / 1000 : n;

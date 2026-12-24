@@ -722,7 +722,7 @@ export const FLERE_OKSYGENFORBINDELSER: Substance[] = [
   },
   {
     id: 'linolensyre', formula: 'C17H29COOH', navn: '(9Z,12Z,15Z)-oktadeka-9,12,15-triensyre',
-    trivial: ['linolensyre', 'alfa-linolensyre', 'omega-3'], synonymer: ['linolenic acid', 'alpha-linolenic acid', 'C18H30O2', 'omega 3'], cas: '463-40-1',
+    trivial: ['linolensyre', 'alfa-linolensyre', 'omega-3-fettsyre'], synonymer: ['linolenic acid', 'alpha-linolenic acid', 'C18H30O2'], cas: '463-40-1',
     fase: 'l', tetthet: 0.916, smp: -16.5, kp: 365, Hf: -508.8, dHfus: 53.12,
     klasse: ['organisk', 'syre'], former: [], farge: '#fbf0b8', org: 'fri', etanol: 'fri',
     brenner: { Tign: 350, flamme: 'gul' },

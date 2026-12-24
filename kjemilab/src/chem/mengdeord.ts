@@ -16,7 +16,7 @@ const MAAL: Maal[] = [
   { re: 'never?|håndfull(?:er)?', mL: 50, en: 'en neve', flere: 'never' }, { re: '(?:skru)?kork(?:er)?', mL: 15, en: 'en kork', flere: 'korker' }, { re: 'doseringskopp(?:er)?', mL: 75, en: 'en doseringskopp', flere: 'doseringskopper' },
 ];
 /** En klatt smør eller rømme er en god spiseskje mat. En klatt tannkrem er mindre. */
-const MATKLATT = /smør|margarin|rømme|majones|yoghurt|kesam|ketchup|sennep|syltetøy|honning|krem(?!.*tann)|deig|nutella|ost/i;
+const MATKLATT = /smør|margarin|rømme|majones|yoghurt|kesam|ketchup|sennep|syltetøy|honning|(?<!tann|hud|hånd|sko|skure|bleke)krem|deig|nutella|ost/i;
 export const RE_MAAL = MAAL.map((m) => m.re).join('|');
 /** «2 toppede teskjeer» → 17,5 mL. En toppet skje rommer omtrent tre firedeler mer enn en strøken. */
 export function lesMaal(ord: string, n: number, topp: boolean, vare = ''): { mL: number; navn: string } {

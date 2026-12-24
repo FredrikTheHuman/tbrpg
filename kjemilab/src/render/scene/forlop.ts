@@ -70,9 +70,11 @@ export class Forlop {
       const smell = u.slag === 'eksplosjon', N = (260 + 1900 * S) * q * (vann ? 1 : 0);
       if (smell) { straaler(Math.round((10 + 34 * S) * (E ? 0.6 : 1)), (N * 0.62) / (10 + 34 * S) / (E ? 0.6 : 1), v0); straaler(Math.round(N * 0.16), 1, v0 * 0.55, { mm: [0.3, 3.4], spred: 0.3 }); if (S > 0.25) straaler(Math.round(N * 0.05), 4, v0 * 1.15, { mm: [0.15, 0.7], spred: 0.12 }); }
       else { straaler(Math.round((14 + 40 * S) * (E ? 0.6 : 1)), (N * 0.7) / (14 + 40 * S), v0 * 0.62, { til: 0.55, mm: [0.4, 3.2], spred: 0.13 }); }
-      if (vann) taake(Math.round((8 + 16 * S) * (E ? 0.5 : 1)), v0 * 0.55, 0.03 + 0.075 * S, { liv: 0.55 + 0.7 * S, tett: 0.8, t: smell ? 0.02 : 0.5 });
+      if (vann) taake(Math.round((8 + 16 * S) * (E ? 0.5 : 1)), v0 * 0.55, 0.03 + 0.085 * S, { liv: 0.65 + 0.9 * S, tett: 0.8 + 0.4 * S, t: smell ? 0.02 : 0.5 });
       if (alk) { // lut som røyk: tett og hvit, stiger sakte og driver bort
-        taake(Math.round((12 + 34 * S) * (E ? 0.45 : 1)), v0 * 0.46, 0.045 + 0.13 * S, { liv: 4.2 + 3.6 * S, tett: 0.62 + 0.45 * S, stig: 0.1 + 0.1 * S, slag: 0, t: 0.09, brems: 3.2 }); this.rolig = 3.2 + 1.8 * S;
+        const n = (14 + 36 * S) * (E ? 0.45 : 1), royk = { tett: 0.62 + 0.45 * S, slag: 0 } as const;
+        taake(Math.round(n * 0.5), v0 * 0.46, 0.045 + 0.13 * S, { ...royk, liv: 4.2 + 3.6 * S, stig: 0.07 + 0.07 * S, t: 0.09, brems: 3.6 });
+        taake(Math.round(n * 0.5), 0.3 + 0.13 * v0, 0.05 + 0.1 * S, { ...royk, liv: 4.6 + 2.6 * S, stig: 0.035 + 0.04 * S, t: 0.2, brems: 3 }); this.rolig = 3.2 + 1.8 * S;
       } else if (!smell) taake(Math.round(14 * (E ? 0.5 : 1)), 0.7, 0.07, { liv: 2.4, tett: 0.4, stig: 0.2, t: 0.9 });
       if (u.brennendeBiter) brennende(u.brennendeBiter.antall, [0.2, Math.min(1.25, vid)], v0 * 0.85, 2.2 + 2 * S);
       if (smell && (alk || u.farge)) {

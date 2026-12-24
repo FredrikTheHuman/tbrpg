@@ -75,7 +75,7 @@ const ROMVEKT: Record<SubstanceId, number> = {
  */
 function romvekt(s: Substance, form?: Form): number {
   const kjent = s.romvekt ?? ROMVEKT[s.id]; if (kjent) return kjent;
-  const rho = s.tetthet ?? 2, f = form ?? s.former[0];
+  const rho = s.tetthet ?? 2, f = form ?? hylleform(s);
   return f === 'pulver' || f === 'bunnfall' ? Math.min(0.55 * rho, 0.8) : 0.55 * rho;
 }
 const NAERMESTE: Partial<Record<Form, Form[]>> = {
@@ -126,12 +126,16 @@ export function vurderKonsentrasjon(s: Substance, M: number, T = 20): string | u
   return `${stor(s.navn)} er tungtløselig: en mettet løsning er bare ${tall(+maks.toPrecision(2))} mol/L ${ved}. Resten blir liggende uløst.`;
 }
 
+/** Slik stoffet står på hylla. «Bunnfall» først i lista er formen det får når det felles i et glass. */
+export const hylleform = (s: Substance): Form | undefined => s.former.find((f) => f !== 'bunnfall') ?? s.former[0];
+
 const TYPISK: Record<SubstanceId, number> = { HCl: 1, H2SO4: 1, HNO3: 1, NaOH: 1, KOH: 1, NH3: 2, etansyre: 1, metansyre: 23.4, H2O2: 0.88, /* mettet ved 1 atm rent oksygen og 20 °C */ O2: 0.0013 };
 /** Konsentrasjonen vi velger når brukeren ikke har oppgitt noen. */
 function typisk(s: Substance): number {
   const v = s.losning?.vanlige ?? [];
   if (TYPISK[s.id]) return TYPISK[s.id];
-  if (v.length) return v.includes(0.1) ? 0.1 : v[0];
+  const maks = maksKonsentrasjon(s) ?? Infinity, loses = v.filter((x) => x <= maks); // en løsning som er valgt for brukeren, skal være klar
+  if (loses.length) return loses.includes(0.1) ? 0.1 : loses[0];
   return Math.min(0.1, +((maksKonsentrasjon(s) ?? 1) / 2).toPrecision(1));
 }
 
@@ -189,7 +193,7 @@ export function mengdetyper(id: SubstanceId): Mengdevalg {
   const maks = maksKonsentrasjon(s), standard: Skjema = { sub: id };
   if (t[0] === 'draper') standard.drops = 3;
   else if (t[0] === 'losning') { standard.mL = 50; standard.M = typisk(s); }
-  else if (t[0] === 'masse') { standard.g = 1; if (s.former[0]) standard.form = s.former[0]; }
+  else if (t[0] === 'masse') { standard.g = 1; if (s.former[0]) standard.form = hylleform(s); }
   else standard.mL = 50;
   return {
     typer: t, former: [...s.former], standard,
@@ -216,10 +220,10 @@ export function lagReagens(k: Skjema, navn?: string): Bygd {
   let form = k.form;
   if (s.fase === 's' && s.former.length) {
     if (form && !s.former.includes(form) && !s.flate?.[form]) {
-      const ny = NAERMESTE[form]?.find((f) => s.former.includes(f)) ?? s.former[0];
+      const ny = NAERMESTE[form]?.find((f) => s.former.includes(f)) ?? hylleform(s)!;
       if (!(form === 'biter' && ny === 'granulat')) obs.push(`${stor(s.navn)} finnes ikke som ${FORMNAVN[form]} i skapet. Bruker ${FORMNAVN[ny]}.`); form = ny;
     }
-    form ??= (k.stk !== undefined && s.former.find((f) => STYKKER[f] && f !== 'krystaller')) || (k.cm !== undefined && s.former.find((f) => STYKKER[f]?.perCm)) || s.former[0];
+    form ??= (k.stk !== undefined && s.former.find((f) => STYKKER[f] && f !== 'krystaller')) || (k.cm !== undefined && s.former.find((f) => STYKKER[f]?.perCm)) || hylleform(s);
   } else form = undefined;
 
   // Is tas ut som isbiter ved 0 °C. En isbit er ca. 15 g.
@@ -510,7 +514,7 @@ function lesEn(q: string): Tolkning {
 
   // Tilstand og form skrevet som egne ord
   const ord = (re: string) => !!ta(String.raw`(?<![\wæøå])(?:${re})(?![\wæøå])`);
-  if (ord('kons(?:entrert|\\.)?')) k.som = 'konsentrert';
+  if (ord('kons(?:entrert|\\.)?|rykende(?=\\s+(?:salt|salpeter|HCl|HNO3))')) k.som = 'konsentrert';
   if (ord('mettet')) k.som = 'mettet';
   if (ord('fortynnet|fort\\.')) k.som = 'fortynnet';
   if (ord('rent?|absolutt|100 %')) k.som ??= 'ren';

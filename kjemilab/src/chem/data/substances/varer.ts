@@ -79,7 +79,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Grove krystaller av koksalt og bittersalt med litt natron. Løser seg i badevannet.',
   }),
   vaeske({
-    id: 'fysiologisk_saltvann', navn: 'fysiologisk saltvann (0,9 %)', trivial: ['fysiologisk saltvannsløsning', 'linsevæske', 'nesespray', 'saltvannsspray'], synonymer: ['saltvannsløsning', 'saline solution'], farge: '#ffffff', tetthet: 1.005,
+    id: 'fysiologisk_saltvann', navn: 'fysiologisk saltvann (0,9 %)', trivial: ['fysiologisk saltvannsløsning', 'linsevæske', 'kontaktlinsevæske', 'nesespray', 'saltvannsspray'], synonymer: ['saltvannsløsning', 'saline solution'], farge: '#ffffff', tetthet: 1.005,
     deler: [{ sub: 'NaCl', g: 9 }],
     beskrivelse: 'Koksalt i vann med samme saltstyrke som kroppsvæskene, 0,15 mol/L. Brukes til sårskylling, kontaktlinser og nesespray.',
   }),
@@ -309,7 +309,7 @@ export const VARER: Substance[] = [
     { klasse: ['organisk', 'husholdning'], former: ['klump', 'biter'], smp: 24, dHfus: 70, org: 'fri', brenner: { Tign: 380, flamme: 'gul og sotende', flammepunkt: 270 }, synonymer: ['coconut oil'], romvekt: 0.9 }),
   stoff('smult', 'smult', ['svinefett', 'ister', 'andefett'], '#fcfaf1', 0.92, 'C53H100O6', -2250, 'Hvitt svinefett som smelter ved omtrent 38 °C. Brukes til steking og smultringer.',
     { klasse: ['organisk', 'husholdning'], former: ['klump', 'biter'], smp: 38, dHfus: 60, org: 'fri', brenner: { Tign: 400, flamme: 'gul og sotende', flammepunkt: 280 }, synonymer: ['lard'], romvekt: 0.9 }),
-  oljeaktig({ id: 'tran', navn: 'tran', trivial: ['møllers tran', 'torskeleverolje', 'fiskeolje', 'omega-3-olje'], synonymer: ['cod liver oil', 'fish oil'], farge: '#f0d47a', tetthet: 0.922, deler: [{ sub: 'triolein', g: 921.9992 }, { sub: 'betakaroten', g: 0.0008 }],
+  oljeaktig({ id: 'tran', navn: 'tran', trivial: ['møllers tran', 'torskeleverolje', 'fiskeolje', 'omega-3-olje', 'omega-3', 'omega 3', 'omega-3-kapsler'], synonymer: ['cod liver oil', 'fish oil'], farge: '#f0d47a', tetthet: 0.922, deler: [{ sub: 'triolein', g: 921.9992 }, { sub: 'betakaroten', g: 0.0008 }],
     beskrivelse: 'Lysegul olje fra torskelever med umettede fettsyrer og A- og D-vitamin. Vitaminene er for små mengder til å merkes. Blander seg ikke med vann.' }),
   oljeaktig({ id: 'linolje', navn: 'linolje', trivial: ['kokt linolje', 'rå linolje', 'treolje'], synonymer: ['linseed oil'], farge: '#d9a23a', tetthet: 0.93, deler: [{ sub: 'triolein', g: 929.994 }, { sub: 'betakaroten', g: 0.006 }],
     beskrivelse: 'Gul olje av linfrø med mange dobbeltbindinger. Tørker langsomt til en hard film i luft, men det tar dager.' }),
@@ -406,7 +406,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Gyllen eddik av gjæret eplesaft med 5 % etansyre, ca. 0,84 mol/L.',
   }),
   vaeske({
-    id: 'hvitvinseddik', navn: 'hvitvinseddik (6 %)', trivial: ['vineddik', 'riseddik'], synonymer: ['white wine vinegar'], farge: '#f6edc4', tetthet: 1.01,
+    id: 'hvitvinseddik', navn: 'hvitvinseddik (6 %)', trivial: ['vineddik'], synonymer: ['white wine vinegar'], farge: '#f6edc4', tetthet: 1.01,
     deler: [{ sub: 'etansyre', g: 60.6 }, { sub: 'vinsyre', g: 1.5 }, { sub: 'KOH', g: 0.6 }, { sub: 'sukkerkulor', g: 0.04 }],
     beskrivelse: 'Lysegul eddik av hvitvin med 6 % etansyre, ca. 1,0 mol/L.',
   }),
@@ -488,7 +488,7 @@ export const VARER: Substance[] = [
     beskrivelse: 'Klar, sur væske med omtrent 10 % sitronsyre og litt tensid. Løser kalk under brusing. Andre merker bruker eddiksyre, sulfaminsyre eller fosforsyre. pH ca. 1,8.',
   }),
   vaeske({
-    id: 'baderomsrens', navn: 'baderomsrens (sur)', trivial: ['jif baderom', 'sur baderomsrens', 'baderomsspray', 'toalettand', 'cillit bang'], synonymer: ['bathroom cleaner'], farge: '#f3f7fb', tetthet: 1.02, ...OYE,
+    id: 'baderomsrens', navn: 'baderomsrens (sur)', trivial: ['jif baderom', 'jif bad', 'sur baderomsrens', 'baderomsspray', 'toalettand', 'cillit bang'], synonymer: ['bathroom cleaner'], farge: '#f3f7fb', tetthet: 1.02, ...OYE,
     deler: [{ sub: 'sitronsyre', g: 40 }, { sub: 'natriumdodekylsulfat', g: 20 }, { sub: 'NaOH', g: 2 }],
     beskrivelse: 'Sur såpeløsning med omtrent 4 % sitronsyre som løser kalk og såperester. pH ca. 2,3. Må ikke blandes med klorin.',
   }),
