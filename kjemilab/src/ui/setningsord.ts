@@ -24,16 +24,18 @@ const VERB: [string, Handling][] = [
   ['rørte|rør|røre|rører|røres|rist|riste|rister|ristes|sving|svinge|virvle', 'rør'], ['blås|blåse|blåser|blåses|pust|puste|puster', 'blås'],
   ['fortynn|fortynne|fortynner|fortynnes', 'fortynn'], ['titrer|titrere|titrerer|titreres|titrér', 'titrer'], ['fyll|fylle|fyller|fylles', 'fyll'],
   ['mål|måle|måler|måles|sjekk|sjekke|sjekker|test|teste|tester|undersøk|undersøke|avles|noter|registrer', 'mål'],
-  ['filtrer|filtrere|filtrerer|filtreres|sil|sile|dekanter|dekantér|dekantere|tøm|tømme|tømmer|tømmes|vask|vaske|vasker|rens|rense|rydd|rydde|fjern|fjerne|fjerner|slett|slukk|slukke|slukker|slokk|slå|skru|åpne|åpner|lukk|lukke|steng|koble|kobl|kople|kobler|puss|pusse|pusser|tørk|tørke|tørker|gni|gnikke|fukt|fukte|luft|lufte|merk|merke|bøy|bøye|løft|løfte|vent|vente|velg|velge|vis|vise|viser|snu|tipp|velt|nullstill|tarer|se|ser|still|stille|stiller|juster|øk|øke|skift|flytt|flytte|flytter|heng|henge|henger|løsne|start|starte|stopp|stoppe|kjenn|lukt|lukte|spis|drikk|smak|nøytraliser|nøytralisere|elektrolyser|pump|sveiv', 'annet'],
+  ['filtrer|filtrere|filtrerer|filtreres|sil|sile|dekanter|dekantér|dekantere|avkalk|avkalke|avkalkes|tøm|tømme|tømmer|tømmes|vask|vaske|vasker|rens|rense|rydd|rydde|fjern|fjerne|fjerner|slett|slukk|slukke|slukker|slokk|slå|skru|åpne|åpner|lukk|lukke|steng|koble|kobl|kople|kobler|puss|pusse|pusser|tørk|tørke|tørker|gni|gnikke|fukt|fukte|luft|lufte|merk|merke|bøy|bøye|løft|løfte|vent|vente|velg|velge|vis|vise|viser|snu|tipp|velt|nullstill|tarer|se|ser|still|stille|stiller|juster|øk|øke|skift|flytt|flytte|flytter|heng|henge|henger|løsne|start|starte|stopp|stoppe|kjenn|lukt|lukte|spis|spise|drikk|drikke|smak|smake|nøytraliser|nøytralisere|elektrolyser|pump|sveiv', 'annet'],
 ];
 export const HANDLING = new Map<string, Handling>(VERB.flatMap(([l, h]) => l.split('|').map((x): [string, Handling] => [x, h])));
+/** Ord som er en handling foran det som skal brukes, og ellers et stoff: «smør litt vaselin på glasset», men «smør og mel». */
+export const OGSAA_STOFF = new Map<string, Handling>([['smør', 'legg'], ['trekk', 'legg'], ['mel', 'legg'], ['salt', 'legg'], ['sukre', 'legg'], ['pepre', 'legg']]);
 /** Handlinger på to eller flere ord. */
 export const HANDLINGSFRASER: [RegExp, Handling][] = [
   [/^hvordan\s+(?:lager|lage|får)\s+(?:jeg|vi|man|du|eg|æ|en)(?:\s+til)?(?=\s|$)/, 'lag'], [/^hvordan\s+blander\s+(?:jeg|vi|man|du|eg|æ|en)(?=\s|$)/, 'bland'], [/^(?:ta|tar|finn|les av)\s+(?=(?:temperatur|temp|ph|vekt|volum)(?:en|et|a)?(?:\s|$))/, 'mål'],
   [/^(?:sett|skru|slå)\s+på\s+(?:varmen?|fyr)\s+(?:under|på|til|i)(?=\s)/, 'varm'], [/^(?:ta|tar)\s+(?:bort|vekk)(?=\s|$)/, 'annet'], [/^(?:spe|spe(?:r|es)|fyll|fylle|fyller|fortynn|fortynne|fortynner)\s+(?:på|opp|ut|videre)(?=\s+med\s)/, 'fyll'],
   [/^(?:sett(?:e|er)?|få|ta|tar)\s+(?:fyr|ild)\s+(?:på|i)(?=\s|$)/, 'tenn'], [/^(?:fyr|tenn(?:e|er)?|antenn(?:e|er)?|brenn(?:e|er)?)\s+(?:på|opp|løs|av)(?=\s|$)/, 'tenn'], [/^(?:vei|veie|veier|mål|måle|måler)\s+(?:opp|ut|av|inn)(?=\s|$)/, 'hent'],
   [/^(?:ta|tar|sett|finn|hent|klipp|skjær|kutt|riv|del|mal|bryt)(?:e|er|te)?\s+(?:fram|frem|opp|av|løs|ut)(?=\s|$)/, 'hent'], [/^(?:rør|bland|miks|visp)(?:e|er)?\s+(?:sammen)(?=\s|$)/, 'bland'], [/^(?:hell|heller|helle|ha)\s+sammen(?=\s|$)/, 'bland'], [/^slå\s+(?:sammen)(?=\s|$)/, 'bland'],
-  [/^slå\s+(?:i|oppi|opp i|over|på)(?=\s+(?:\d|litt|en |et |noe))/, 'hell'], [/^(?:varm|kok|hett|damp|smelt)(?:e|er)?\s+(?:opp|inn|ut)(?=\s|$)/, 'varm'],
+  [/^(?:trekk|trekke|trekker)\s+(?:ut|av|opp)(?=\s|$)/, 'annet'], [/^slå\s+(?:i|oppi|opp i|over|på)(?=\s+(?:\d|litt|en |et |noe))/, 'hell'], [/^(?:varm|kok|hett|damp|smelt)(?:e|er)?\s+(?:opp|inn|ut)(?=\s|$)/, 'varm'],
   [/^(?:spør|spurte|spurde|ber|ba|bad)\s+(?:om|etter)(?=\s|$)/, 'hent'],
   [/^(?:har|fins|finnes|finst|fås)\s+(?:dere|du|de|det|dokker|laben)(?:\s+(?:noe|noen|litt|noko))?(?=\s|$)/, 'hent'], [/^(?:er|står) det (?:noe|noen|litt)(?=\s|$)/, 'hent'],
 ];
@@ -42,10 +44,10 @@ export const PARTIKKEL = new Set('opp ut ned inn av bort fram frem om rundt samm
 
 export type Prep = 'i' | 'med' | 'fra' | 'for' | 'av' | 'gjennom' | 'mellom' | 'under' | 'uten';
 export const PREPFRASER: [RegExp, Prep][] = [
+  [/^(?:uten|utan|unntatt|bortsett fra|i stedet for|istedenfor|istedet for|i staden for|heller enn)(?=\s|$)/, 'uten'], // står først, så «i stedet for» ikke leses som «i»
   [/^(?:helt |rett )?(?:oppå |øverst |på )(?:toppen|topp|oversiden)(?: av)?(?=\s|$)/, 'i'], [/^(?:helt )?(?:nederst )?(?:i|på) (?:bunnen|botnen)(?: av)?(?=\s|$)/, 'i'], [/^(?:oppå|oppi|nedi|uti|innpå|nedpå|oppå|ovenpå|utover|borti)(?=\s|$)/, 'i'],
   [/^(?:opp|ned|ut|inn|over|bort|nedover|rett|midt|helt)\s+(?:i|på|over|til)(?=\s|$)/, 'i'], [/^(?:i|på|over|til|mot|ved|inni|te|ti)(?=\s|$)/, 'i'],
   [/^(?:sammen med|ilag med|saman med)(?=\s|$)/, 'med'], [/^(?:med|me|m\/)(?=\s|$)/, 'med'], [/^(?:ut av|opp av|ifra|frå|fra)(?=\s|$)/, 'fra'], [/^(?:for|hos)(?=\s|$)/, 'for'], [/^(?:av|a|tå)(?=\s)/, 'av'], [/^gjennom(?=\s|$)/, 'gjennom'], [/^mellom(?=\s|$)/, 'mellom'], [/^under(?=\s|$)/, 'under'],
-  [/^(?:uten|utan|unntatt|bortsett fra|i stedet for|istedenfor|i staden for)(?=\s|$)/, 'uten'],
 ];
 /** «Ta 20 g sand, uten vann, bare …»: her er det slutt på det som ikke skal med. */
 export const BARE = /^(?:bare|kun|berre|men)$/;
@@ -60,6 +62,9 @@ export const FYLLFRASER: RegExp[] = [
   /^(?:for eksempel|det vil si|også kalt|for ordens skyld|for moro skyld)(?=\s|$)/,
   /^(?:vær så (?:snill|god)|er du snill|hvis (?:det går|du vil|du kan|du har)|om (?:du vil|du kan|mulig|det går)|så (?:du )?(?:kan|snill))(?: å)?(?=\s|$)/, /^(?:til|på) slutt(?:en)?(?=\s|$)/, /^i så fall(?=\s|$)/, /^(?:i tillegg|for seg selv|med en gang|en gang til|om gangen|av gangen|til sammen|på nytt|på en gang|så fort som mulig|så mye som mulig|hele tiden|hele tida|på forhånd)(?=\s|$)/,
   /^(?:fra|på|i|til) (?:peisen|ovnen|butikken|kjøkkenet|springen|krana|kranen|apoteket|skapet|kjemikalieskapet|kjøleskapet|fryseren|hylla|hyllen|laben|labben|hagen|stranda|stranden|skogen|naturen|havet|garasjen|boden|kiosken|bensinstasjonen|freia|tine|plantasjen|rema|kiwi|pakken|posen|boksen|tuben|esken)(?=\s|$)/,
+  /^fra (?:badet|badetommet|vasken|toalettet|kjelleren|vaskerommet|låven|bilen|hytta|bua)(?=\s|$)/, /^i (?:vanlig |ren |fri )?luft(?:a|en)?(?=\s|[,.;]|$)/,
+  // Det man venter å få: «så vi får slim». Laben ser selv hva som blir laget
+  /^(?:så|slik at|sånn at|for å) (?:(?:vi|jeg|man|du|det) )?(?:får|få|blir|bli|lage)(?: vi| det)? (?:en |et |litt )?[^\s\d,.;]+(?=\s*(?:$|[,.;]))/,
   /^(?:lurer|lurte|lure) på(?: om)?(?=\s|$)/, /^i (?:det |ett og )?(?:samme|same) (?:glass(?:et)?|beger(?:et)?|kolben?|skåla?)(?=\s|$)/,
   /^på (?:en |ei )?(?:finger(?:en|tuppen)?|hånda|hånden|skjea|skjeen|spatelen)(?=\s|$)/,
   /^(?:på (?:størrelse|storleik) med|(?:så )?stor[et]? som) (?:en |et |ei )?\S+/, /^i (?:en |et )?(?:liten |stor )?(?:haug|bunke|dunge|ring|rad)(?=\s|$)/,
@@ -82,14 +87,14 @@ export const EIER = /^(?:min|mitt|mi|mine|din|ditt|di|dine|sin|sitt|si|sine|vår
 export const EGENSKAPSFORM = /^.{2,}(?:fri|fritt|frie|holdig|holdige|rik|aktige?|ende|lige?|ske|iske?)$/;
 /** Et ord for mange stoffer. Laben kan ikke velge, så den spør, med de vanligste å velge mellom. */
 const KLASSE: [RegExp, string, string, string[]][] = [
-  [/^(?:syr(?:e|a|en|er)|(?:noe|litt) (?:(?:som )?(?:er|smaker) )?surt?|acid)$/, 'Hvilken syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»', ['50 mL 0,1 M saltsyre', '20 mL eddik', '5 g sitronsyre', '20 mL 1 M svovelsyre']],
-  [/^(?:bas(?:e|en|er)|(?:noe|litt) (?:(?:som )?er )?basisk|lut|luta|luten)$/, 'Hvilken base', '«50 mL 0,1 M natriumhydroksid» eller «2 g natron»', ['50 mL 0,1 M natriumhydroksid', '2 g natron', '20 mL ammoniakk', '5 g natriumkarbonat']],
+  [/^(?:syr(?:e|a|en|er)|(?:(?:noe|litt) (?:(?:som )?(?:er|smaker) )?)?surt?|acid)$/, 'Hvilken syre', '«50 mL 0,1 M saltsyre» eller «20 mL eddik»', ['50 mL 0,1 M saltsyre', '20 mL eddik', '5 g sitronsyre', '20 mL 1 M svovelsyre']],
+  [/^(?:bas(?:e|en|er)|(?:(?:noe|litt) (?:(?:som )?er )?)?basisk|lut|luta|luten)$/, 'Hvilken base', '«50 mL 0,1 M natriumhydroksid» eller «2 g natron»', ['50 mL 0,1 M natriumhydroksid', '2 g natron', '20 mL ammoniakk', '5 g natriumkarbonat']],
   [/^metall(?:et|er)?$/, 'Hvilket metall', '«2 g sink» eller «3 cm magnesiumbånd»', ['2 g sink', '3 cm magnesiumbånd', '2 g jern', '2 g kobber']],
   [/^gass(?:er)?$/, 'Hvilken gass', '«50 mL oksygen» eller «100 mL karbondioksid»', ['50 mL oksygen', '100 mL karbondioksid', '50 mL hydrogen']],
   [/^indikator(?:en|er)?$/, 'Hvilken indikator', '«3 dråper fenolftalein» eller «3 dråper bromtymolblått»', ['3 dråper fenolftalein', '3 dråper bromtymolblått', '5 mL rødkålsaft', '3 dråper metyloransje']],
   [/^alkohol(?:en|er)?$/, 'Hvilken alkohol', '«20 mL etanol» eller «20 mL propan-1-ol»', ['20 mL etanol', '20 mL metanol', '20 mL propan-1-ol']],
   [/^salter$/, 'Hvilket salt', '«5 g natriumklorid» eller «2 g kaliumnitrat»', ['5 g natriumklorid', '2 g kaliumnitrat', '2 g kobbersulfat']],
-  [/^løsning$/, 'Hvilken løsning', '«50 mL 0,1 M kobbersulfat»', ['50 mL 0,1 M kobbersulfat', '50 mL 0,1 M natriumklorid']], [/^væske$/, 'Hvilken væske', '«100 mL vann»', ['100 mL vann', '50 mL etanol', '50 mL eddik']],
+  [/^(?:(?:mettet|fortynnet|konsentrert|sterk|svak|vandig) )?løsning$/, 'Hvilken løsning', '«50 mL 0,1 M kobbersulfat»', ['50 mL 0,1 M kobbersulfat', '50 mL 0,1 M natriumklorid']], [/^væske$/, 'Hvilken væske', '«100 mL vann»', ['100 mL vann', '50 mL etanol', '50 mL eddik']],
   [/^pulver$/, 'Hvilket pulver', '«2 g natron»', ['2 g natron', '5 g potetmel', '2 g kobber(II)oksid']], [/^oksid(?:er)?$/, 'Hvilket oksid', '«2 g kobber(II)oksid»', ['2 g kobber(II)oksid', '2 g kalsiumoksid', '2 g jern(III)oksid']], [/^ester(?:en|er)?$/, 'Hvilken ester', '«10 mL etyletanoat»', ['10 mL etyletanoat']],
 ];
 export const klasse = (ord: string): { sporsmaal: string; mente: string[] } | undefined => { const x = KLASSE.find(([re]) => re.test(ord.toLowerCase())); return x && { sporsmaal: `${x[1]}? Skriv for eksempel ${x[2]}.`, mente: x[3] }; };
@@ -107,7 +112,7 @@ export const PRONOMEN = /^(?:den|det|dem|de|dei|dette|disse|denne|alt|alle|begge
 /** Beholdere fra kjøkkenet som laben ikke har. Et glass som er stort nok, gjør samme nytten. */
 export const BEHOLDER: [RegExp, string][] = [
   [/^bøtt(?:e|a|en|er)$|^spann(?:et)?$/, 'bøtte'], [/^boll(?:e|en|er)$|^bakebolle(?:n)?$|^glassbolle(?:n)?$/, 'bolle'], [/^krukk(?:e|a|en)$/, 'krukke'], [/^vase(?:n)?$/, 'vase'], [/^ballong(?:en|er)?$/, 'ballong'], [/^kasserolle(?:n|r)?$/, 'kasserolle'], [/^gryt(?:e|a|en)$/, 'gryte'], [/^kjele(?:n)?$/, 'kjele'],
-  [/^(?:steke)?pann(?:e|a|en)$/, 'panne'], [/^mugge(?:n|a)?$/, 'mugge'], [/^kann(?:e|a|en)$/, 'kanne'], [/^termos(?:en)?$/, 'termos'], [/^(?:sylte(?:tøy)?|norges)glass(?:et)?$/, 'syltetøyglass'], [/^krus(?:et)?$/, 'krus'], [/^balje(?:n|a)?$/, 'balje'], [/^(?:bade)?kar(?:et)?$/, 'kar'], [/^dunk(?:en)?$/, 'dunk'], [/^tank(?:en)?$/, 'tank'], [/^vask(?:en)?$|^vaskekummen$/, 'vask'], [/^flask(?:e|a|en)$/, 'flaske'], [/^boks(?:en)?$/, 'boks'], [/^(?:plast)?pose(?:n)?$/, 'pose'],
+  [/^(?:steke)?pann(?:e|a|en)$/, 'panne'], [/^mugge(?:n|a)?$/, 'mugge'], [/^kann(?:e|a|en)$/, 'kanne'], [/^termos(?:en)?$/, 'termos'], [/^(?:sylte(?:tøy)?|norges)glass(?:et)?$/, 'syltetøyglass'], [/^krus(?:et)?$/, 'krus'], [/^balje(?:n|a)?$/, 'balje'], [/^(?:bade)?kar(?:et)?$/, 'kar'], [/^dunk(?:en)?$/, 'dunk'], [/^tank(?:en)?$/, 'tank'], [/^vask(?:en)?$|^vaskekummen$/, 'vask'], [/^flask(?:e|a|en)$/, 'flaske'], [/^boks(?:en)?$/, 'boks'], [/^(?:plast|fryse|zip(?:lock)?-?|brød)?pose(?:n)?$/, 'pose'], [/^vannkoker(?:en)?$/, 'vannkoker'], [/^kaffe(?:trakter|koker)(?:en)?$/, 'kaffetrakter'],
 ];
 /** «Shotglass» og «ølglass» er glass, også når ingen har tenkt på akkurat det. Stoffene («vannglass») og glassene laben har, er lest før dette. */
 export const beholder = (l: string): string | undefined => BEHOLDER.find(([re]) => re.test(l))?.[1] ?? /^(\p{L}{2,}glass)(?:et)?$/u.exec(l)?.[1];
@@ -124,7 +129,11 @@ export const TALLORD = /^(?:en|ei|ett|et|ein|eit|to|tre|fire|fem|seks|sju|syv|å
 export const TALL = /^(?:\d+(?:[.,]\d+)?|\d+\/\d+)$/;
 export const OMTRENT = /^(?:ca|cirka|sirka|omtrent|omlag|rundt|sånn|cirka|nesten|drøyt|knapt|minst|høyst|maks|circa|akkurat|nøyaktig|totalt)$/;
 /** Det man gjør rent med. Som formål («for å vaske») er det ikke en ordre til laben. */
-export const RENS = /^(?:vask|skyll|rens|rengjør|skrubb|tøm|fjern|puss|tørk|rydd|desinfiser)/i;
+export const RENS = /^(?:vask|skyll|rens|rengjør|skrubb|tøm|fjern|puss|tørk|rydd|desinfiser|avkalk)/i;
+/** En flamme som gir varme, men som laben ikke varmer med. */
+export const LYS = /^(?:(?:et|en|ett|noen|to|tre) )?(?:te|stearin|kubbe|kron|grav|voks)?lys(?:et|ene)?$/i;
+/** Apparater hjemmefra som det varmes i. Etter «i» er de noe å ha i, ikke en varmeplate. */
+export const KJELE = /^(?:vannkoker|kaffetrakter|kaffekoker|kjele|gryte|kasserolle)(?:en|n|a)?$/;
 /** Ord foran en enhet: «en god klunk», «3 store skjeer». */
 export const GRAD = /^(?:toppet|toppede|toppa|strøken|strøkne|strøket|store|stor|stort|svær|svære|diger|liten|lita|lite|små|god|gode|godt|drøy|knapp|rund|full|fullt|fulle|hel|helt|hele|halv|halvt|ny|nytt|(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig|høyt?|høye)$/;
 /** Grader som ikke sier noe om hvor mye det er, og som mengdetolken ikke leser. */

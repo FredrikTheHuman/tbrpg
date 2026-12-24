@@ -446,7 +446,7 @@ export class Regi {
   }
   /** På en mobil får ikke hele benken plass i bredden. Da tas det som er lengst fra det neste som skjer, bort, og kameraet kommer til det når det trengs. */
   private faarPlass(ider: ObjId[], videre: readonly Action[], vinkel: [number, number]): ObjId[] {
-    const w = this.world, s = this.skjerm, L = [...ider], sted = (id: ObjId) => stedet(w, id).pos, trangt = () => { const I = innramming(L.flatMap((id) => midten(w, id)[0].P), vinkel, s, 0.97), b = fraVinkel(I.mot, I.avstand, vinkel); return I.avstand > 2.8 || (s.b < 600 && L.some((id) => plass(omriss(w, id), b, s).px < 30)); };
+    const w = this.world, s = this.skjerm, L = [...ider], sted = (id: ObjId) => stedet(w, id).pos, trangt = () => { const I = innramming(L.flatMap((id) => midten(w, id)[0].P), vinkel, s, 0.97), b = fraVinkel(I.mot, I.avstand, vinkel); return I.avstand > 2.8 || (s.b < 600 && L.some((id) => plass(omriss(w, id), b, s).px < 42)); };
     if (L.length < 2 || !trangt()) return L;
     const til = videre.slice(0, videre.findIndex((a) => a.a === 'kamera') >>> 0).flatMap((a) => fokus(w, { action: a, data: {} } as unknown as Activity)).map((d) => d.id).find((id) => L.includes(id)) ?? L[0], her = sted(til);
     while (L.length > 1 && trangt()) L.splice(L.reduce((m, id, i) => (Math.hypot(...sub(sted(id), her)) > Math.hypot(...sub(sted(L[m]), her)) ? i : m), 0), 1);
@@ -472,7 +472,7 @@ export class Regi {
     const w = this.world, s = this.skjerm, h = this.her; if (!D.length || !h) return null;
     const krav = mildt(D); if (dom(w, this.maaMed(D), h, s, krav).ok) { this.sist = D; return null; }
     const E = med ? this.emner : []; if (E.length) { const U = [...E, ...D], b = still(w, U, this.vinkel, s, 0.88); if (dom(w, U, b, s, krav).ok && this.stort(this.finnes(this.emne), b)) return this.sett(b, U); }
-    if (D.some((d) => d.helst)) { const b = still(w, D.map((d) => ({ ...d, P: d.helst ?? d.P, px: 0 })), this.vinkel, s, 0.92); if (dom(w, D, b, s, D.some((d) => d.px) ? 0.8 : 1.2).ok) return this.sett(b, D); }
+    if (D.some((d) => d.helst)) { const papir = D.some((d) => d.px), b = still(w, D.map((d) => ({ ...d, P: d.helst ?? d.P, px: 0 })), this.vinkel, s, papir ? 0.92 : 0.8); if (dom(w, D, b, s, papir ? 0.8 : 1.2).ok) return this.sett(b, D); }
     return this.sett(still(w, D, this.vinkel, s, D.some((d) => d.andel > 0.3) ? 0.8 : 0.72), D);
   }
   /** Et rør som ligger, reises opp før det helles noe i det. */
