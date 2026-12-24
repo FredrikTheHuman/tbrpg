@@ -1685,7 +1685,7 @@ export const KOLORIMETRI: Forsok = {
         { a: 'kamera', mot: ['byrette', 'kolbe1'], avstand: 0.85, vinkel: [6, 8] },
         ...KOLBER.flatMap((v, i): Forsok['oppsett'] => [
           { a: 'plasser', id: `kolbe${i + 1}`, i: 'byrette' },
-          ...slipp(`kolbe${i + 1}`, v, v),
+          ...slipp(`kolbe${i + 1}`, v, v > 2 ? v : 1.5), // 2 mL tappes roligere, så det ikke renner over
           { a: 'les-av', id: 'byrette', navn: `Etter ${KOLBER[i]} mM` },
           { a: 'løsne', id: `kolbe${i + 1}`, til: kolbeplass(i + 1) },
         ]),

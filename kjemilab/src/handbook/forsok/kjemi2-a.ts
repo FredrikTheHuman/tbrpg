@@ -177,7 +177,7 @@ const KALKVANN: Forsok = {
       tips: 'Ta filteret av kolben først, og pass på at pipetta ikke rører ved noe hvitt.',
       handlinger: [
         { a: 'kamera', mot: ['filtrat', 'kolbe'], vinkel: [0, 16] },
-        { a: 'løsne', id: 'filter', til: [-0.46, 0.2] },
+        { a: 'løsne', id: 'filter', til: [-0.475, 0.19] },
         { a: 'pipetter', fra: 'filtrat', til: 'kolbe', mL: 25 },
         { a: 'kamera', mot: 'kolbe', avstand: 0.42, vinkel: [6, 14] },
         { a: 'tilsett', til: 'kolbe', hva: { sub: 'fenolftalein', drops: 2 } },
@@ -1731,6 +1731,7 @@ const PERMANGANAT: Forsok = {
           { a: 'hell', fra: 'loskolbe', til: 'filter' },
           { a: 'vent', til: { t: 'volum', obj: 'filter', op: '<', mL: 1 }, maks: 600 },
         ]),
+        { a: 'vent', s: 60 }, // de siste dråpene
       ],
       observer: 'Karbonkornene blir igjen i filteret. Filtratet er klart, med et grønnlig skjær.',
       ferdig: { t: 'volum', obj: 'malekolbe', op: '>', mL: 65 },

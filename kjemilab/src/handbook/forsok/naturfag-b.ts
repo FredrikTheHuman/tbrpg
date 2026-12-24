@@ -250,7 +250,7 @@ const RODVIN: Forsok = {
     { a: 'plasser', id: 'klemme2', i: 'stativ2' },
     { a: 'ta-fram', type: 'destillasjonsbro', id: 'hode', at: [-0.51, 0.06] },
     { a: 'ta-fram', type: 'liebigkjoler', id: 'kjoler', state: { vann: false }, at: [0.06, 0.27] },
-    { a: 'ta-fram', type: 'termometer', id: 'termometer', at: [-0.3, 0.24] },
+    { a: 'ta-fram', type: 'termometer', id: 'termometer', at: [-0.31, 0.24] },
     { a: 'ta-fram', type: 'temperatursensor', id: 'oljeterm', at: [-0.42, 0.18] },
     { a: 'plasser', id: 'oljeterm', i: 'bad' },
     { a: 'ta-fram', type: 'malesylinder', id: 'sylinder1', storrelse: '25', at: [0.36, 0.02], etikett: '1' },

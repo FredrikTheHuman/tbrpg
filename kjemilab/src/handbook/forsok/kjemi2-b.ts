@@ -553,6 +553,7 @@ const ALDEHYD_KETON: Forsok = {
       tips: 'Her er det selve karbonylgruppa som svarer. Begge rørene skal gi bunnfall, og det kommer med en gang.',
       handlinger: [
         { a: 'kamera', mot: ['reagens', 'dnfh1', 'dnfh2'], avstand: 0.5, vinkel: [0, 14] },
+        { a: 'rist', id: 'reagens', s: 8 }, // så alt er løst
         { a: 'hell', fra: 'reagens', til: 'dnfh1', mL: 2 },
         { a: 'hell', fra: 'reagens', til: 'dnfh2', mL: 2 },
         { a: 'kamera', mot: ['dnfh1', 'dnfh2'], avstand: 0.3, vinkel: [0, 8] },
@@ -560,7 +561,7 @@ const ALDEHYD_KETON: Forsok = {
         { a: 'tilsett', til: 'dnfh2', hva: { sub: 'propanon', drops: 5 }, metode: 'dråpeteller' },
         { a: 'rist', id: 'dnfh1', s: 3 },
         { a: 'rist', id: 'dnfh2', s: 3 },
-        { a: 'vent', s: 10, fart: 1 },
+        { a: 'vent', s: 20, fart: 2 },
       ],
       observer: 'Reagenset er klart og gult. Begge rørene fylles straks av et tykt, gult til oransje bunnfall. Væska over blir nesten fargeløs.',
       slutning: 'Begge stoffene har altså en karbonylgruppe. Var de ukjente, kunne denne prøven ikke sagt hvilket som er aldehydet, så vi trenger en prøve til.',
@@ -2727,7 +2728,7 @@ const ESTERSYNTESE: Forsok = {
     { a: 'ta-fram', type: 'stativ', id: 'stativ2', at: [-0.19, -0.1] },
     { a: 'ta-fram', type: 'destillasjonsbro', id: 'hode', at: [-0.17, 0.14] },
     { a: 'ta-fram', type: 'liebigkjoler', id: 'kjoler', state: { vann: false }, at: [-0.4, 0.3] },
-    { a: 'ta-fram', type: 'termometer', id: 'termometer', at: [-0.03, 0.3] },
+    { a: 'ta-fram', type: 'termometer', id: 'termometer', at: [-0.015, 0.3] },
     { a: 'ta-fram', type: 'erlenmeyerkolbe', id: 'forlag', storrelse: '100', at: [0.04, 0.12], etikett: 'Forlag' },
     { a: 'ta-fram', type: 'begerglass', id: 'rest', storrelse: '50', at: [0.12, 0.12], etikett: 'Siste dråper' },
     { a: 'ta-fram', type: 'stativ', id: 'stativ3', at: [0.24, -0.1] },
