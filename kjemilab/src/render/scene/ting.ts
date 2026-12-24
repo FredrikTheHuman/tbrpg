@@ -10,7 +10,6 @@ import { kapillarprove } from '../equipment-ekstra.ts';
 import { VesselView } from '../vessel/VesselView.ts';
 import { Kareffekter } from './effekter.ts';
 import { Fjaer, tilQ, tilV, type Ctx } from './felles.ts';
-import { Flak } from './flak.ts';
 import { Papirark } from './papir.ts';
 import { Sprekk } from '../vessel/sprekk.ts';
 import { Rim } from './rim.ts';
@@ -33,9 +32,8 @@ export class Ting {
   /** Hentes fram fra lufta over benken første gang. */
   ny = true;
   private forrige: Pose | null = null; private merkelapp: string | undefined; private rolig = 0; private bilde = -1;
-  private flak = new Flak();
-  /** Innholdet slik det skal tegnes: smeltet salt som væske, og blad som har vokst sakte, som krystaller. */
-  syn(): VesselVisual { const w = this.c.world; return this.flak.syn(medSmelte(w.visuell(this.o.id)), w.t); }
+  /** Innholdet slik det skal tegnes, med smeltet salt som væske. */
+  syn(): VesselVisual { return medSmelte(this.c.world.visuell(this.o.id)); }
   /** Skjuler deler av innholdet som en egen effekt tegner (metallbiten som farer rundt på vannet). */
   filter: ((v: VesselVisual) => VesselVisual) | null = null;
   /** Nylonet ligger som en hinne mellom væskene og tegnes av scene/trad.ts. */

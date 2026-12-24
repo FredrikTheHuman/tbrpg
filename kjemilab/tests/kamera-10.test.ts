@@ -1,3 +1,3 @@
 import { kameradel } from './kamera-del.ts';
 
-kameradel(10, 10);
+kameradel(10, 20);

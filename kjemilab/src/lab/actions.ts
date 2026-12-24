@@ -109,6 +109,11 @@ function ledetStav(w: World, fra: LabObject, til: LabObject, side: number): Stav
   const s = [...w.objects.values()].find((x) => x.type === 'glasstav' && !w.erOpptatt(x.id) && (!x.parent || x.parent.id === fra.id)); if (!s) return undefined;
   return { id: s.id, start: w.worldPose(s.id), tipp: w.verdenspunkt(til.id, [STAV.ut, hoydeAv(til) - STAV.ned, 0]), retning: [side * Math.sin(STAV.helning), Math.cos(STAV.helning), 0] };
 }
+/** Staven føres inn over kanten på trakta og ned mot papiret. u: 0 der den lå, 1 på plass. Ut igjen løftes den samme vei, med u fra 1 til 0,6. */
+function foerStav(w: World, s: Stav, u: number): void {
+  const over = add(s.tipp, s.retning.map((x) => x * 0.075) as Vec3), P = (p: Vec3) => gripepose([0, 0, 0], [0, 0.2, 0], p, s.retning); if (u < 0.6) return hold(w, s.id, s.start, P(over), u / 0.6);
+  const k = klem((u - 0.6) / 0.4, 0, 1), y = k * k * (3 - 2 * k); w.rt(s.id).holdt = P(over.map((x, i) => x + (s.tipp[i] - x) * y) as Vec3);
+}
 /** Der væska forlater staven: på oversiden av den, nederst. */
 const stavspiss = (s: Stav, side: number): Vec3 => add(s.tipp, [-side * STAV.r * Math.cos(STAV.helning), STAV.r * Math.sin(STAV.helning), 0]);
 
@@ -185,7 +190,7 @@ function hell(w: World, a: Extract<Action, { a: 'hell' }>, act: Activity): Drive
   const f0 = stralefarge(w, fra.id);
   const stav = ledetStav(w, fra, til, side); act.data = { fase: 'opp', mLs: 0, mL: mal, overfort: 0, ...f0, ...(stav && { stav: stavspiss(stav, side) }) };
   return { varighet: OPP + mal / q + NED, holder: stav ? [fra.id, stav.id] : [fra.id], steg: (dt, x) => {
-    const d = x.data; if (stav) hold(w, stav.id, stav.start, gripepose([0, 0, 0], [0, 0.2, 0], stav.tipp, stav.retning), x.t / (0.8 * OPP));
+    const d = x.data; if (stav) foerStav(w, stav, d.fase === 'ned' ? 1 - (x.t - d.slutt) : x.t / OPP);
     if (d.fase !== 'ned') hold(w, fra.id, start, hellepose(w, fra, til, side, d.fase === 'opp' ? 0.6 + 0.4 * (x.t / OPP) : 1, stav), x.t / OPP);
     if (x.t < OPP) return false;
     if (d.fase === 'opp') d.fase = 'hell';
@@ -703,6 +708,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
       if (typeof naa === 'number' && (typeof v !== 'number' || !Number.isFinite(v))) throw new Avbrudd(`«${a.felt}» må være et tall.`);
     }
     if (k?.type === 'bryter') v = !!v;
+    if (a.felt === 'filterpapir') delete o.state.fuktet; // nytt papir er tørt
     if (a.felt === 'papir') { ledig(w, o.id); settPapir(w, o, !!v); return null; }
     o.state[a.felt] = v;
     if (o.type === 'elektrode' && a.felt === 'sub') { o.state.belegg = {}; o.state.film = {}; o.state.masse = elektrodeMasse(String(v), o.storrelse); }
@@ -760,7 +766,7 @@ const HANDLINGER: { [K in Action['a']]: H<K> } = {
     let ned = -1;
     return { varighet: 1 + V0 / 0.9 + 10, holder: stav ? [fra.id, stav.id] : [fra.id], trengerTid: true, steg: (dt, x) => {
       const d = x.data;
-      if (stav) { const h = w.rt(stav.id); if (ned < 0 || x.t < ned + 0.9) hold(w, stav.id, stav.start, gripepose([0, 0, 0], [0, 0.2, 0], stav.tipp, stav.retning), x.t / 0.64); else if (h.holdt) { h.anim = { fra: h.holdt, t: 0, T: 0.6 }; h.holdt = undefined; } } // det siste får renne av staven
+      if (stav) { const h = w.rt(stav.id); if (ned < 0 || x.t < ned + 1.2) foerStav(w, stav, ned < 0 ? x.t / 0.8 : Math.min(1, 1.8 - (x.t - ned))); else if (h.holdt) { h.anim = { fra: h.holdt, t: 0, T: 0.6 }; h.holdt = undefined; } } // det siste får renne av staven
       if (ned < 0) {
         hold(w, fra.id, start, hellepose(w, fra, tr, side, x.t < 0.8 ? 0.6 + 0.5 * x.t : 1, stav), x.t / 0.8);
         if (x.t < 0.8) return false;

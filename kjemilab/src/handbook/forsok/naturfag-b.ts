@@ -286,6 +286,7 @@ const RODVIN: Forsok = {
         { a: 'plasser', id: 'kjoler', i: 'hode' },
         { a: 'plasser', id: 'sylinder1', i: 'kjoler' },
         { a: 'sett', id: 'kjoler', felt: 'vann', verdi: true },
+        { a: 'vent', s: 4 },
       ],
       observer: 'Kaldt vann strømmer oppover i ytterrøret. Termometeret viser romtemperatur.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kjoler', i: 'hode' }, { t: 'plassert', obj: 'sylinder1', i: 'kjoler' }, { t: 'tilstand', obj: 'kjoler', felt: 'vann', verdi: true }] },
@@ -599,7 +600,7 @@ const SALTSAND: Forsok = {
   kjemikalier: [
     { hva: { sub: 'NaCl', g: 5, form: 'pulver' }, navn: 'Koksalt, NaCl', mengde: '5,0 g' },
     { hva: { sub: 'SiO2', g: 5, form: 'pulver' }, navn: 'Fin, vasket sand, SiO₂', mengde: '5,0 g' },
-    { hva: { sub: 'H2O', mL: 40 }, navn: 'Destillert vann', mengde: '30 mL til å løse og 10 mL til å skylle' },
+    { hva: { sub: 'H2O', mL: 41 }, navn: 'Destillert vann', mengde: '30 mL til å løse, 10 mL til å skylle og litt til å fukte papiret' },
   ],
   hms: {
     tekst: [
@@ -685,10 +686,12 @@ const SALTSAND: Forsok = {
       ],
     },
     {
-      tekst: 'La sanden synke litt. Hell blandingen forsiktig ned i trakta, langs glasstaven.',
+      tekst: 'Fukt papiret med litt vann, så det ligger inntil glasset. La sanden synke litt. Hell blandingen forsiktig ned i trakta, langs glasstaven.',
       tips: 'Fyll aldri trakta høyere enn en centimeter under kanten av papiret. Renner det over, slipper sand forbi. Pass på at tuppen av trakta berører glassveggen, så spruter det ikke.',
       handlinger: [
-        { a: 'vent', s: 20 },
+        { a: 'kamera', mot: ['trakt', 'filtrat'], avstand: 0.5, vinkel: [2, 22] },
+        { a: 'hell', fra: 'vann', til: 'trakt', mL: 1 },
+        { a: 'vent', s: 15 },
         { a: 'kamera', mot: ['blanding', 'trakt', 'filtrat'], vinkel: [4, 14] },
         { a: 'filtrer', fra: 'blanding', trakt: 'trakt' },
         { a: 'vent', til: { t: 'volum', obj: 'filtrat', op: '>', mL: 28 }, maks: 300 },

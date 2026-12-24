@@ -105,7 +105,10 @@ const krets = (t: string): string => {
 export function tolkKommando(sagt: string, k: TolkKontekst): Kommando {
   const c = lesKommando(sagt, k), o = c.slag === 'ukjent' ? oppskrift(sagt) : undefined;
   // «En bøtte regnvann» er mer enn benken tåler, og da foreslås en mengde som går
-  if (c.slag === 'tilsett' && !c.flere && /^Så mye får ikke plass/.test(c.tolkning.feil ?? '') && c.tolkning.stoff) { const s = c.tolkning.stoff; return ukjent(`${c.tolkning.feil} «${sagt.trim().replace(/[.!?]+$/, '')}» er for mye.`, [`500 ${s.fase === 's' && !c.tolkning.losning ? 'g' : 'mL'} ${s.navn.replace(/ \(.*\)$/, '')}`], ''); }
+  if (c.slag === 'tilsett' && !c.flere && /^Så mye får ikke plass/.test(c.tolkning.feil ?? '') && c.tolkning.stoff) {
+    const s = c.tolkning.stoff, V = `500 ${s.fase === 's' && !c.tolkning.losning ? 'g' : 'mL'}`, m = lesSetning(sagt, k).del.find((x) => x.oppslag?.stoff === s)?.mengde;
+    return ukjent(c.tolkning.feil!, [m && sagt.includes(m) ? sagt.trim().replace(m, V) : `${V} ${s.navn.replace(/ \(.*\)$/, '')}`], '');
+  }
   return o ? { ...(c as Extract<Kommando, { slag: 'ukjent' }>), mente: [o], bytt: '' } : c;
 }
 /** Laben sier nei til å smake, lukte og ta på, uansett hva det gjelder. */

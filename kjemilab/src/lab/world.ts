@@ -180,7 +180,8 @@ export class World {
     const r = this.rt(id);
     if (!r.vis || r.visT !== this.t) { const o = this.krevBeholder(id); r.vis = o.mix.visual(this.lysvei(o), r.mem.ferskTil ? { ...r.env, stir: r.stir } : r.env); r.visT = this.t;
       for (const f of r.vis.faste) { const b = o.mix.state.mem[`blank:${f.sub}`]; if (b > 0) { f.blank = b; f.farge = f.farge.map((x) => x + (0.86 - x) * 0.45 * b) as typeof f.farge; } } // pusset blankt
-      const el = r.mem.elBobler ?? 0; if (el > 1e-4) r.vis.bobler = { rate: r.vis.bobler.rate + el, kilde: 'elektrode', mm: 0.3 }; }
+      const el = r.mem.elBobler ?? 0; if (el > 1e-4) r.vis.bobler = { rate: r.vis.bobler.rate + el, kilde: 'elektrode', mm: 0.3 };
+      if (r.mem.mote?.til > this.t) r.vis.roeyk = { rate: Math.max(r.mem.mote.rate, r.vis.roeyk?.tung ? 0 : r.vis.roeyk?.rate ?? 0), farge: [1, 1, 1], tung: false }; } // hvit røyk der dampen møter ammoniakk
     return r.vis;
   }
   /** Utseendet i den ene armen av et U-rør eller Hofmann-apparat, der løsningen ved anoden og katoden blir ulik. */

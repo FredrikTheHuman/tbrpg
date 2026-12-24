@@ -13,7 +13,7 @@ import { profileRadius } from '../../lab/profiles.ts';
 import type { ObjId } from '../../lab/types.ts';
 import { Straale } from '../effects/index.ts';
 import { klem, type Ctx } from './felles.ts';
-import { fordelUtlop, HENGENDE, INNSTUSS, KRANER, LAV, legg, leggVann, sirkel, utenfor, UTLOP, VANNPUNKTER, VASK, type Brenner, type Ende3, type Hinder2, type Hinder3, type Linje, type P2, type P3 } from './legging.ts';
+import { fordelUtlop, HENGENDE, INNSTUSS, KRANER, LAV, legg, leggVann, sirkel, utenfor, UTLOP, VANNENDER, VANNPUNKTER, VASK, type Brenner, type Ende3, type Hinder2, type Hinder3, type Linje, type P2, type P3 } from './legging.ts';
 import { vannmateriale, type Vannmat } from './vannslange.ts';
 import type { Ting } from './ting.ts';
 
@@ -122,9 +122,9 @@ export class Faste {
       if (ANCHORS[t.modell]?.nett) alle.push([t, 'nett']); else if (t.o.type === 'bunsenbrenner') alle.push([t, 'slange']);
       else if (t.o.type === 'liebigkjoler' && ['kjoler', 'munn', 'kjeft'].includes(t.o.parent?.slot ?? '') && (straks || t.iRo || this.liste.has(nokkelTil(t.id, 'vannut')))) alle.push([t, 'vannut'], [t, 'vanninn']);
     }
-    this.handtakene(dt, straks); this.vannet(dt, straks);
+    this.handtakene(dt, straks);
     for (const [id, f] of this.liste) if (!alle.some(([t, s]) => nokkelTil(t.id, s) === id && s === f.slag)) { this.fjern(f); this.liste.delete(id); }
-    if (!alle.length) { this.nokkel = this.sett = ''; return; }
+    if (!alle.length) { this.nokkel = this.sett = ''; this.vannet(dt, straks); return; }
     if (this.enkel !== this.c.enkel) this.byttDeling();
     this.omgivelsene(dt, straks || alle.some(([t, s]) => !this.liste.has(nokkelTil(t.id, s))));
     alle.sort((a, b) => ORDEN.indexOf(a[1]) - ORDEN.indexOf(b[1])); let igjen = straks ? 99 : 1; const for_: Fast[] = [];
@@ -139,6 +139,7 @@ export class Faste {
       }
       for_.push(f); this.flytt(f, dt);
     }
+    this.vannet(dt, straks);
   }
 
   /** Hvor lenge vannet har stått på i hver kjøler, s. Først fylles slangen inn, så kappa, så slangen ut, og så renner det i vasken. */
@@ -192,7 +193,7 @@ export class Faste {
   private nyVei(f: Fast, S: (typeof SLAG)[Slag], for_: readonly Fast[], frisk: boolean) {
     const u = f.utlop === undefined ? undefined : UTLOP[f.utlop], til: Ende3 | undefined = u && { p: [u.x - u.side * INNKRAN, u.y, u.z], d: [u.side, 0] };
     if (!frisk) { const d = [0, 1, 2].map((k) => f.ende.p[k] - f.fra[k]); f.naa.forEach((p, i) => { const k = this.med(f, i); p.x += d[0] * k; p.y += d[1] * k; p.z += d[2] * k; }); } // der den er på skjermen nå
-    const P = erVann(f.slag) ? leggVann({ fra: f.ende.p, d: f.d3!, til: f.slag === 'vanninn' ? 'kran' : 'vask', r: f.r, hindre: this.hindre, luft: this.iLufta(f.id), kappe: this.kappa(f.id), andre: for_, gammel: frisk ? undefined : f.mal.slice(17, -13).map((p): P2 => [p.x, p.z]), fro: f.fro })
+    const P = erVann(f.slag) ? leggVann({ fra: f.ende.p, d: f.d3!, til: f.slag === 'vanninn' ? 'kran' : 'vask', r: f.r, hindre: this.hindre, luft: this.iLufta(f.id), kappe: this.kappa(f.id), andre: for_, gammel: frisk ? undefined : f.mal.slice(VANNENDER[0], -VANNENDER[1]).map((p): P2 => [p.x, p.z]), fro: f.fro })
       : legg({ fra: f.ende, til, r: f.r, n: til ? S.n + HENGENDE : S.n, stivhet: S.stivhet, rett: S.rett, hindre: this.hindre, andre: for_, gammel: frisk ? undefined : f.mal.map((p): P2 => [p.x, p.z]), fro: f.fro });
     P.forEach((p, i) => f.mal[i].set(p[0], p[1], p[2])); f.fra = [...f.ende.p]; f.forbi = false; f.tid = 0; f.lavt = this.lavt(f); f.rolig = false;
   }

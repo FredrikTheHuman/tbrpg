@@ -1,4 +1,5 @@
 /** Utstyret i catalog-ekstra.ts, ett steg fram i tid. Kalles fra World etter varmen og før blandingene. */
+import { dampmote } from './dampmote.ts';
 import { eloksert } from './eloksering.ts';
 import { papirluft } from './filterpapir.ts';
 import { vannplante } from './fotosyntese.ts';
@@ -15,7 +16,7 @@ export function stegEkstra(w: World, dt: number): void {
   lightergass(w, dt);
   for (const o of w.objects.values()) { STEG[o.type]?.(w, o, dt); if (o.state.vaat !== undefined && (o.state.vaat -= dt / 400) <= 0) delete o.state.vaat; if (o.state.boyd && !o.mix?.state.solids.length) delete o.state.boyd; } // vannet på en skylt elektrode tørker, også når den står i et glass, og et nytt bånd i tanga er rett
   for (const o of w.objects.values()) if (o.mix && (o.state.rim || o.mix.state.T < 271.5)) rim(w, o, dt);
-  papirluft(w, dt);
+  papirluft(w, dt); dampmote(w);
 }
 /** Fukta i lufta fryser til rim på et glass som er kaldere enn 0 °C. Den smelter når glasset blir varmt igjen. */
 function rim(w: World, o: LabObject, dt: number): void {

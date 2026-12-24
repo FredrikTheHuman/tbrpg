@@ -307,7 +307,7 @@
 ["ha i ammoniakk til fargen blir mørkeblå","NH3 * ; sier:mørkeblå"],
 ["løs det opp","spør"],
 ["rør om","gjør:rør"],
-["rør rundt i kolben","spør"],
+["rør rundt i kolben","gjør:rør","det samme som «rør i kolben»"],
 ["bruk en skje til å ha 5 g sukker i vannet","sakkarose 5g + H2O *"],
 ["pøs på med salt","NaCl *"],
 ["ha masse salt i lite vann","NaCl * + H2O *"],

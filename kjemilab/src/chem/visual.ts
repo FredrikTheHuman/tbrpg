@@ -1,6 +1,7 @@
 /** Utseendet til innholdet, regnet ut fra tilstanden: spektra → farge, partikler → grumsethet, gass → damp og bobler. */
 import type { LiquidLayerVisual, MixEnv, RGB, SolidVisual, VesselVisual } from './types.ts';
 import type { Mixture } from './mixture.ts';
+import { FLATE, KORN_MM } from './mixture.ts';
 import { hexToLinear, LAMBDA, sigmaRGB } from './spectra.ts';
 import { stoffFarge } from './tekst.ts';
 import { spredeflate } from './synlig.ts';
@@ -170,10 +171,11 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
     const isl = d.formula === 'H2O', tett = tettFast(m, l);
     const b = belegg(m, l.sub);
     const Ts = Math.max(s.T, rt.Tglod[l.sub] ?? 0);
-    const felles = {
+    const felles: Pick<SolidVisual, 'sub' | 'form' | 'farge' | 'metallisk' | 'belegg' | 'glod' | 'smeltet' | 'mm' | 'flak'> = {
       sub: l.sub, form: l.form === 'folie' ? 'plate' : grot.has(l) ? 'pulver' : l.form, farge: isl ? ([0.92, 0.96, 1] as RGB) : iLys(m, l.sub, stoffFarge(d, fint)), metallisk: !!d.metallisk && l.form !== 'bunnfall',
       belegg: b, glod: Ts > 750 ? Ts : undefined, smeltet: (l.smeltet && l.form !== 'bunnfall') || (d.metallisk && d.smp !== undefined && d.smp < 130 && rt.akt.get('metall-vann-' + l.sub)?.aktiv) || undefined, // reaksjonsvarmen smelter natrium og kalium på vannet
     };
+    if (felles.form === 'krystaller' && !l.smeltet && l.area > 0) { const ref = d.flate?.krystaller ?? FLATE.krystaller; felles.mm = +Math.min(5, (KORN_MM * ref * g) / l.area).toPrecision(2); if (ref > 300) felles.flak = true; }
     if (sukkeret && l.smeltet && (l.sub === 'sakkarose' || l.sub === 'glukose')) felles.farge = felles.farge.map((v, k) => v * Math.exp(-sukkeret * [2, 9, 30][k])) as RGB;
     if (syrebrunt && !l.smeltet && /^(sakkarose|glukose|fruktose)$/.test(l.sub)) felles.farge = felles.farge.map((v, k) => 0.02 + (v - 0.02) * Math.exp(-syrebrunt * [45, 125, 310][k])) as RGB; // kornene suger opp den brune syra (rundt 4 mm lysvei)
     let tung = false, mykt: number | undefined;
@@ -211,7 +213,7 @@ export function visual(m: Mixture, cm: number, env?: Partial<MixEnv>): VesselVis
   else if (rt.apning > 0) {
     // Konsentrert saltsyre ryker; hydrogenklorid trekker til seg vanndamp fra lufta.
     const pH = ((s.gas.HCl ?? 0) * Rbar * s.T) / Vh;
-    if (pH > 0.01) roeyk = { rate: Math.min(0.5, 2 * pH), farge: [1, 1, 1], tung: true };
+    if (pH > 0.006) roeyk = { rate: Math.min(0.6, 1.5 * Math.sqrt(pH)), farge: [1, 1, 1], tung: true };
     else if (farget && gass.relTetthet > 1.05) { const t = gass.sigma; roeyk = { rate: Math.min(0.6, Math.max(...t) * 2), farge: t.map((v) => Math.exp(-v * 6)) as RGB, tung: true }; }
   }
 

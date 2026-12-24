@@ -336,7 +336,7 @@ class Utforer {
   private draaper(x: Omtale): Omtale {
     // Man drypper ikke krystaller: her er det jodløsningen som menes
     if (x.oppslag?.stoff?.id === 'I2' && !/\d ?m?g\b/.test(x.mengde ?? '')) x = { ...x, navn: 'jodløsning', les: (x.les ?? '').replace(x.navn!, 'jodløsning') };
-    const les = `10 dråper ${(x.les ?? '').replace(/^litt /, '')}`; if (x.slag !== 'stoff' || x.mengde && !x.ubestemt || !this.k.kjemi.tolk(les).reagens?.drops) return x;
+    const les = `10 dråper ${(x.les ?? '').replace(/^litt /, '')}`, v = x.oppslag?.slag === 'spor' ? x.oppslag.forslag?.[0] : undefined; if (x.slag !== 'stoff' || x.mengde && !x.ubestemt || !this.k.kjemi.tolk(v ? les.replace(x.navn!, v.via ?? v.stoff.navn) : les).reagens?.drops) return x;
     this.merk('Antall dråper var ikke oppgitt. Bruker 10.'); return { ...x, les, mengde: '10 dråper', ubestemt: false };
   }
   private vann(V = 100): Omtale { return { slag: 'stoff', fra: 0, til: 0, tekst: 'vann', navn: 'vann', les: `${mL(V)} vann`, mengde: mL(V), oppslag: { slag: 'sikkert', stoff: this.k.kjemi.stoff('H2O') } as Omtale['oppslag'] }; }

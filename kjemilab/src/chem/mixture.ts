@@ -17,6 +17,8 @@ export const FLATE: Record<Form, number> = {
   pulver: 500, krystaller: 60, granulat: 15, biter: 5, band: 75, strimmel: 5, trad: 9, spon: 40, spiker: 1.7, stang: 0.6, plate: 2.5, folie: 50, klump: 2,
   bunnfall: 1e4, belegg: 1000, fiber: 170,
 };
+/** Størrelsen på krystallene FLATE.krystaller gjelder for, mm. Halvparten så store krystaller har dobbelt så stor flate per gram. */
+export const KORN_MM = 0.5;
 /** Eksponent for hvordan flata følger mengden når stoffet tæres: partikler 2/3, tråder 1/2, bånd og plater nesten konstant. */
 const FLATEEKSP: Partial<Record<Form, number>> = { band: 0.25, strimmel: 0.2, plate: 0.2, folie: 0.2, trad: 0.5, fiber: 0.5, spiker: 0.5, stang: 0.5 };
 

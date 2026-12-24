@@ -173,6 +173,15 @@ const b = makeKrok(krokbane(w, id), farge); b.klemme;       // bøylen under en 
 som har ankeret `nett`, over bakkanten av benken. Modellen lager bare strekkavlasteren (`nettkabel` i `tools/blender/utstyr_varme.py`). Det som går på batteri, har ikke ankeret. Slangene er ikke
 med i labverdenen, og kan verken velges eller stå i veien. Veien regnes ut i `scene/legging.ts` når noe er flyttet, og håndtaket på kranen (`rom.settKran`) står åpent mens brenneren er tent.
 
+**Kjøleren.** `Faste` tegner også to klare vannslanger til hver `liebigkjoler` som er satt opp: fra vannkrana til `vann_inn` nederst, og fra `vann_ut` øverst og ned i vasken (`leggVann`
+i `scene/legging.ts`, materialet i `scene/vannslange.ts`). Når `state.vann` er på, fylles slangen inn, så kappa, så slangen ut, og så renner det i vasken. `src/lab/kjoling.ts` gir
+tilstanden `allonge` (lengden på det bøyde glassrøret fra kjøleren og ned i forlaget, m; mangler når det ikke er plass), og `kjolertut(o)` er punktet det drypper fra. `src/lab/stotte.ts` lar
+en klemme som står ledig alene på et stativ, gripe om kjøleren: `klemme.state.stotter` er id-en til kjøleren, og `slapp` er satt når eleven har flyttet klemma selv. Klemma er fortsatt ikke
+forelder til kjøleren. Spør `griperKjoler(w, klemme)`.
+
+**Filtrering.** Glasset under en trakt settes slik at tuppen av stilken berører veggen (`veggVed`, `STILK` i `catalog.ts`), og filtratet renner ned langs den. Er det en ledig glasstav framme og
+filterpapir i trakta, helles det langs staven: `act.data.stav` er punktet væska forlater den i. `trakt.state.fuktet` er satt når papiret er fuktet med sprøyteflaska.
+
 | Felt i konteksten | når |
 |---|---|
 | `montert` | propell i sporet `aksel`: true. Løs propell legges flatt på benken |

@@ -180,7 +180,10 @@ const OVERSETT: [RegExp, string | ((...m: string[]) => string)][] = [
 /** Oksidasjonstall som bare kan være ett, og derfor ikke hører hjemme i navnet: sink(II)klorid. */
 const FAST_TALL = /(litium|natrium|kalium|solv|ammonium)1|(sink|kalsium|magnesium|barium|strontium|kadmium)2|(aluminium)3/;
 
-const oversett = (l: string): string => {
+const oversatt = new Map<string, string>();
+/** Husker svaret: de samme ordene slås opp mange ganger mens en setning leses. */
+const oversett = (l: string): string => { let t = oversatt.get(l); if (t === undefined) { if (oversatt.size > 4000) oversatt.clear(); oversatt.set(l, t = oversettOrd(l)); } return t; };
+const oversettOrd = (l: string): string => {
   let t = l; for (const [re, til] of OVERSETT) t = t.replace(re, til as string);
   const o = t.split(/\s+/), kation = o.map((x) => ENGELSK[x.replace(/\((?:[ivx]+|\d)\)$/, '')]);
   if (kation.some((x) => x !== undefined)) t = o.map((x, i) => (kation[i] !== undefined ? kation[i] + (/\(.*\)$/.exec(x)?.[0] ?? '') : x.replace(/ide$/, 'id').replace(/ates?$/, 'at').replace(/ite$/, 'itt').replace(/^bi(?=carb|sul)/, 'hydrogen'))).filter(Boolean).join(' ');

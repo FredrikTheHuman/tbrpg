@@ -1,5 +1,4 @@
 /** Bobler, damp, røyk, flammer, skum, gnister og lysglimt for hver ting på benken, styrt av VesselVisual og tilstanden. */
-import { bladformet, krystallmengde } from './flak.ts';
 import { medSmelte, varmGassfarge } from './smelte.ts';
 import { Color, Group, Quaternion, Vector3, type Mesh, type Object3D, type ShaderMaterial } from 'three';
 import { skumtid } from '../../chem/skum.ts';
@@ -7,7 +6,7 @@ import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { anker, KROK, kroklengde } from '../../lab/catalog.ts';
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
 import type { LabObject } from '../../lab/types.ts';
-import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Karbonsoyle, Krystallsnoe, Lysflamme, Magnesiumbaand, Profil, Roeyk, Skum, skumdekning, Termitt, Treflis, Tunggass, Turbulentflamme, Varmeflimmer, Virvel, Volumglod, type Alkali, type Effekt, type Lystype, type Roeyktype } from '../effects/index.ts';
+import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Karbonsoyle, Krystallsnoe, krystallmengde, Lysflamme, Magnesiumbaand, Profil, Roeyk, Skum, skumdekning, Termitt, Treflis, Tunggass, Turbulentflamme, Varmeflimmer, Virvel, Volumglod, type Alkali, type Effekt, type Lystype, type Roeyktype } from '../effects/index.ts';
 import { ugjennomsiktig } from '../effects/felles.ts';
 import { klem, Lyspool, type Ctx } from './felles.ts';
 import { plateRpm, type Ting } from './ting.ts';
@@ -142,9 +141,9 @@ export class Kareffekter {
     if (this.skum) { const s = this.skum; s.object.visible = skummL > 0.05 || s.p.mL > 0.05; if (s.object.visible) s.update(dt, { mL: skummL, bunn: Math.max(y, p.inner[0][1] * 0.01), farge: v.skum.mL > 0 ? v.skum.farge : s.p.farge /* det siste av skummet beholder fargen */, celle: v.skum.mL > 150 ? 0.8 : 1.6 }); }
 
     // Glitrende krystaller som daler
-    const sv = vaat ? v.faste.find((f) => f.hvor === 'svevende' && f.form === 'krystaller') : undefined, m = sv ? krystallmengde(sv.sub, sv.gram) : 0;
-    if (m > 0.03 && !this.sno && !ugjennomsiktig(p.material)) this.sno = this.inne(new Krystallsnoe(P, c.enkel ? 700 : undefined));
-    if (this.sno) { const n = (this.sno.p.mengde += (m - this.sno.p.mengde) * Math.min(1, dt * 0.8)); this.sno.object.visible = n > 0.02; if (this.sno.object.visible) this.sno.update(dt, { overflate: y, farge: sv?.farge ?? this.sno.p.farge, glans: !sv ? this.sno.p.glans : bladformet(sv.sub) ? 1 : 0.8, omroring: v.omroring, sigma, n: topp?.n ?? 1.333, lys: (topp?.emisjon ?? [0, 0, 0]).map((x) => x * 2.5) as RGB }); }
+    const sv = vaat ? v.faste.find((f) => f.hvor === 'svevende' && f.form === 'krystaller') : undefined, m = sv ? krystallmengde(sv.gram, sv.flak) : 0;
+    if (m > 0.03 && !this.sno && !ugjennomsiktig(p.material)) { this.sno = this.inne(new Krystallsnoe(P, c.enkel ? 700 : undefined)); if (!sv?.flak) this.sno.p.fall = klem(0.012 * (sv?.mm ?? 0.5) ** 0.5, 0.007, 0.02); }
+    if (this.sno) { const n = (this.sno.p.mengde += (m - this.sno.p.mengde) * Math.min(1, dt * 0.8)); this.sno.object.visible = n > 0.02; if (this.sno.object.visible) this.sno.update(dt, { overflate: y, farge: sv?.farge ?? this.sno.p.farge, glans: !sv ? this.sno.p.glans : sv.flak ? 1 : 0.8, mm: sv?.mm ? klem(sv.mm, 0.35, 1.5) : this.sno.p.mm, omroring: v.omroring, sigma, n: topp?.n ?? 1.333, lys: (topp?.emisjon ?? [0, 0, 0]).map((x) => x * 2.5) as RGB }); }
 
     // Selvlysende væske
     const em = topp?.emisjon ?? [0, 0, 0], S = Math.max(...em);
@@ -180,7 +179,7 @@ export class Kareffekter {
     // Røyk og gass ut av åpningen
     // Rykende syre: hydrogenklorid trekker fuktighet fra lufta og gir en svak, hvit røyk ved åpningen. Gassen er knapt tyngre enn luft og renner ikke utover benken.
     const ryker = !lukket && !smelte && v.roeyk?.tung && Math.max(...v.gass.sigma) < 0.02 && v.gass.relTetthet < 1.2 ? v.roeyk.rate : 0;
-    if (ryker > 0.02 && !this.syre && view) { this.syre = new Roeyk('damp', id.length + 5, { radius: Math.max(0.004, t.randR * 0.55), hoyde: 0.06, tetthet: 0.45 }); c.scene.add(this.syre.object); }
+    if (ryker > 0.02 && !this.syre && view) { this.syre = new Roeyk('damp', id.length + 5, { radius: Math.max(0.004, t.randR * 0.6), hoyde: 0.085, tetthet: 1.1 }); c.scene.add(this.syre.object); }
     if (this.syre) { this.syre.object.position.copy(over(_v)); this.syre.update(dt, { rate: ryker }); }
     const r = lukket || ryker || !v.roeyk ? null : smelte && v.roeyk.tung ? { rate: v.roeyk.rate * 1.6, farge: varmGassfarge(v.gass.sigma), tung: false } : v.roeyk;
     if (r && r.rate > 0.01) {

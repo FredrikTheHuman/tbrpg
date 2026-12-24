@@ -668,6 +668,7 @@ const JERNSULFID: Forsok = {
         { a: 'slukk', id: 'brenner' },
         { a: 'løsne', id: 'brenner', til: [0.36, 0] },
         { a: 'vent', til: { t: 'temp', obj: 'ror', op: '>', C: 500 }, fart: 1, maks: 30 },
+        { a: 'vent', s: 10, fart: 1 }, // gløden kryper oppover før laben venter på den som leser
       ],
       observer: 'Svovelet smelter og mørkner. Så lyser en rød flekk opp i bunnen av røret, og gløden kryper oppover selv om brenneren er borte.',
       slutning: 'Brenneren er borte, så varmen må komme fra stoffene selv. Nå er de ikke bare blandet lenger, men reagerer med hverandre.',

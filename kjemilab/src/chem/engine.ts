@@ -15,7 +15,7 @@ import { artsnavn, faregasser, grumsefarge, grumsergb, iKaret, karslag, fargenav
 import { hexToLinear, LAMBDA, transmittedRGB } from './spectra.ts';
 import { absorbans, spredning } from './visual.ts';
 import { denaturer } from './data/reactions/felles.ts';
-import { flate } from './mixture.ts';
+import { flate, KORN_MM } from './mixture.ts';
 import { korroder, korrosjonssjikt } from './korrosjon.ts';
 import { blasOpp, karbonstov } from './karbonsoyle.ts';
 import { nySkummengde, skumevne } from './skum.ts';
@@ -72,6 +72,8 @@ export interface Runtime {
   topp: Map<string, { topp: number; sist: number; litt?: boolean }>;
   /** Når det sist kom væske i glasset, og meldinger om at bare litt løses, som venter til alt er helt i */
   vaetet: number; utsatt: Map<SubstanceId, ChemEvent>;
+  /** Det som avgjør hvor store krystallene blir: glattet kjølefart (K/s) og tida siden det kom noe i løsningen eller ble rørt kraftig i den. T og V er fra forrige deltrinn. */
+  vekst: { T: number; V: number; kjol: number; ro: number };
   /** Mengden av hvert bunnfall da det sist ble meldt, mol */
   felt: Map<string, number>;
   /** Gasser man kjenner lukten av nå, og når en lukt sist ble meldt */
@@ -92,7 +94,7 @@ export function nyRuntime(): Runtime {
   const rt: Runtime = {
     t: 0, takt: 0.25, apning: 20, omroring: 0, stille: false, vent: 0, bobler: 0, bobleKilde: 'bulk', bobleMm: 1, skum: 0,
     roeyk: { rate: 0, farge: [1, 1, 1], tung: false }, flamme: null, gnister: 0, glimt: null, braa: { gass: 0, fast: 0, id: '' }, lys: [0, 0, 0], Tglod: {},
-    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), topp: new Map(), vaetet: -99, utsatt: new Map(), lukter: new Set(), sistLukt: -99, deler: new Map(), varslet: new Map(), farge: { vei: 0, siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
+    akt: new Map(), ventende: [], andel: new Map(), felt: new Map(), topp: new Map(), vaetet: -99, utsatt: new Map(), vekst: { T: 0, V: 0, kjol: 0, ro: 0 }, lukter: new Set(), sistLukt: -99, deler: new Map(), varslet: new Map(), farge: { vei: 0, siste: null, ny: null, navn: '', stabil: 0, meldt: -9, A: null, sett: -9 }, regnskap: { Qinn: 0, Hut: 0, gUt: 0 },
     nytt: 1, kjent: new Map(), Tmerke: NaN, tent: false, skift: new Map(),
     // En prosess meldes når den starter. For å meldes igjen må den ha ligget nede i 4 s, og noe nytt må ha skjedd med innholdet siden sist.
     // Ellers ville hver dråpe i en titrering gitt samme melding.
@@ -235,7 +237,7 @@ function deltrinn(m: Mixture, h: number, e: Env, gasOut: Record<SubstanceId, num
   smelting(m, x);
   koking(m, x);
   const vaatt = m.harPolar;
-  if (vaatt) { opplosning(m, x); felling(m, x); torrkok(m, x); adsorpsjon(m, x); }
+  if (vaatt) { vekstforhold(m, x); opplosning(m, x); felling(m, x); torrkok(m, x); adsorpsjon(m, x); }
   kinetikk(m, x);
   upolar(m, x);
   gassutveksling(m, x);
@@ -782,6 +784,30 @@ export const kolloidgrums = (m: Mixture): number => {
 const drukner = (m: Mixture, i: StoffInfo, g: number): boolean => g < skjultAv(m, i.s.id, (l, q) => !!q.s.metallisk && (l.form === 'pulver' || l.form === 'belegg'))
   || (g < skjultAv(m, i.s.id) && grumsAv(i, g, m.Vp * 1000) < Math.max(TETT, 0.25 * spredning(m).turb * synsvei(m.Vp)));
 
+/** Kornene i et bunnfall som kommer når løsninger blandes, mm for et salt, og de største krystallene man får på en skoletime. */
+const MINSTE_KORN = 0.25, STORSTE_KORN = 2.4;
+function vekstforhold(m: Mixture, x: Trinn): void {
+  const k = m.rt.vekst, V = m.Vp, T = m.state.T;
+  k.ro = !(k.T > 0) || V > k.V + 2e-5 || x.e.stir > 0.5 || m.rt.bobler > 2 ? 0 : k.ro + x.h;
+  if (k.T > 0) k.kjol += ((k.T - T) / x.h - k.kjol) * (1 - Math.exp(-x.h / 4));
+  k.T = T; k.V = V;
+}
+/**
+ * Størrelsen på krystallene som dannes nå, mm. Kommer overmetningen langsomt, blir det få kimer, og de rekker å vokse: diameteren går omtrent som kjølefarten^(−1/3).
+ * 0,3 mm når røret settes i isvann, 1 mm når glasset avkjøles i lufta, og et fint grums når løsningene blandes.
+ */
+function kornstorrelse(m: Mixture): number {
+  const k = m.rt.vekst, d = Math.max(MINSTE_KORN, Math.min(STORSTE_KORN, 0.35 * Math.max(k.kjol, 3e-3) ** (-1 / 3)));
+  return MINSTE_KORN * (d / MINSTE_KORN) ** Math.max(0, Math.min(1, (k.ro - 5) / 55));
+}
+/** Også et tungtløselig salt vokser til krystaller når det kommer sakte ut av en varm løsning i ro. Det må være nok av det i løsningen, og ikke ligge fint bunnfall der som tar imot det. */
+function vokserSakte(m: Mixture, i: StoffInfo): boolean {
+  const k = m.rt.vekst, s = m.state, st = i.s.aq!.stoich; if (!(k.ro > 5 && k.kjol > 5e-4 && k.kjol < 0.3)) return false;
+  for (const q in st) if (q !== 'H+' && st[q] > 0 && (s.aq[q] ?? 0) / st[q] < 3e-4 * m.Vp) return false;
+  let fint = 0, grovt = 0; for (const l of s.solids) if (l.sub === i.s.id && !l.paa) l.form === 'bunnfall' ? (fint += l.mol) : (grovt += l.mol);
+  return grovt >= fint;
+}
+
 function felling(m: Mixture, x: Trinn): void {
   const s = m.state, { sys, L, T } = m.losning();
   if (!sys.faste.length) return;
@@ -830,8 +856,9 @@ function felling(m: Mixture, x: Trinn): void {
     for (const k in aq.stoich) if (k !== 'H+' && aq.stoich[k] > 0) dn = Math.min(dn, (s.aq[k] ?? 0) / aq.stoich[k]);
     if (!(dn > 1e-15)) continue;
     brukLosning(m, i, -dn);
-    const form = salt ? 'krystaller' : 'bunnfall', eks = s.solids.find((l) => l.sub === i.s.id && l.form === form && !l.paa);
-    m.leggFast({ sub: i.s.id, mol: dn, form, area: flate(i, form, dn * i.M) * (salt && eks ? 0.6 : 1), susp: salt ? 0.3 : 1 });
+    const sakte = !salt && vokserSakte(m, i), form = salt || sakte ? 'krystaller' : 'bunnfall';
+    // Flata sier hvor store krystallene er: tabellverdien gjelder for 0,5 mm.
+    m.leggFast({ sub: i.s.id, mol: dn, form, area: flate(i, form, dn * i.M) * (form === 'krystaller' ? KORN_MM / kornstorrelse(m) : 1), susp: salt ? 0.3 : 1 });
     gjort = true;
     if (dn > 1e-9) x.aktiv = true;
     const id = (salt ? 'krystallisering:' : 'felling:') + i.s.id;
@@ -858,11 +885,11 @@ function felling(m: Mixture, x: Trinn): void {
     if (slor && m.rt.varslet.has(nokkel)) continue;
     if (slor) m.rt.varslet.set(nokkel, m.rt.t); else { m.rt.felt.set(id, nF); m.rt.varslet.delete('uklar:' + i.s.id); }
     if (FLYKTIGE.has(i.s.id)) s.mem['_sett:' + i.s.id] = 1;
-    const farge = fargenavn(!salt && i.s.kolloidfarge ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, !salt)).noytrum;
+    const farge = fargenavn(!salt && !sakte && i.s.kolloidfarge ? hexToLinear(i.s.kolloidfarge) : stoffFarge(i.s, !salt && !sakte)).noytrum;
     m.rt.meld({
       t: m.rt.t, kind: 'felling', id: nokkel, navn: stor(i.s.navn), type: ['felling'], ligning: fellingsligning(i, pH),
-      tekst: salt ? `${stor(kortnavn(i.s))} krystalliserer ut av den mettede løsningen.` : slor ? `Væsken blir svakt uklar av litt ${kortnavn(i.s)}.` : `Det dannes et ${farge} bunnfall av ${kortnavn(i.s)}.`,
-      forklaring: salt ? 'Løsningen inneholder mer enn den kan holde løst ved denne temperaturen.' : fellingsgrunn(m, i),
+      tekst: salt ? `${stor(kortnavn(i.s))} krystalliserer ut av den mettede løsningen.` : sakte ? `${stor(kortnavn(i.s))} vokser langsomt fram som krystaller i løsningen.` : slor ? `Væsken blir svakt uklar av litt ${kortnavn(i.s)}.` : `Det dannes et ${farge} bunnfall av ${kortnavn(i.s)}.`,
+      forklaring: salt ? 'Løsningen inneholder mer enn den kan holde løst ved denne temperaturen.' : sakte ? 'Det løses mindre jo kaldere løsningen blir. Når den kjøles langsomt og i ro, dannes det få kimer, og de rekker å vokse til krystaller man kan se.' : fellingsgrunn(m, i),
     }, dn, 0);
   }
   if (gjort) m.settEntalpi(x.E);
@@ -1728,8 +1755,10 @@ function svev(m: Mixture, x: Trinn): void {
     // Lette partikler (gjærceller) synker saktere enn mineralkorn.
     // Synketida går som 1/d², så et finere bunnfall enn vanlig (kobber(I)oksid, svovel) blir hengende lenge.
     const st = m.db.info(l.sub).s, fin = l.form === 'bunnfall' ? ((st.flate?.bunnfall ?? 1e4) / 1e4) ** 2 : 1;
-    const t = (SYNK[l.form] ?? 0.5) * fin * (l.form === 'pulver' ? pulversynk(l.sub, st.tetthet ?? 2.2, !!st.metallisk) : Math.max(1, 0.3 / Math.max(0.05, (st.tetthet ?? 2.2) - 1))), stir = x.e.stir + Math.max(Math.min(0.4, m.rt.bobler / 40), boblerore(m, x.e.surface));
-    const mal = l.form === 'bunnfall' ? Math.min(1, 2.5 * stir) : l.form === 'pulver' ? Math.min(0.95, 1.6 * stir) : l.form === 'krystaller' ? Math.min(0.7, stir * stir) : 0;
+    // Tynne flak og små krystaller har mye flate for vekten sin og daler sakte.
+    const lett = l.form === 'krystaller' && l.mol > 0 ? Math.max(0.3, l.area / (l.mol * m.db.info(l.sub).M) / 60) : 1;
+    const t = (SYNK[l.form] ?? 0.5) * fin * lett ** 2 * (l.form === 'pulver' ? pulversynk(l.sub, st.tetthet ?? 2.2, !!st.metallisk) : Math.max(1, 0.3 / Math.max(0.05, (st.tetthet ?? 2.2) - 1))), stir = x.e.stir + Math.max(Math.min(0.4, m.rt.bobler / 40), boblerore(m, x.e.surface));
+    const mal = l.form === 'bunnfall' ? Math.min(1, 2.5 * stir) : l.form === 'pulver' ? Math.min(0.95, 1.6 * stir) : l.form === 'krystaller' ? Math.min(0.7, stir * stir * Math.max(1, lett)) : 0;
     const k = mal > l.susp ? 1.5 * Math.max(stir, 0.1) : 1 / t;
     l.susp += (mal - l.susp) * (1 - Math.exp(-k * x.h));
     if (l.susp < 1e-3) l.susp = 0;

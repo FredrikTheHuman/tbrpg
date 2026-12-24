@@ -430,6 +430,10 @@ export interface SolidVisual {
   paa?: SubstanceId;
   /** 0..1 dekning av belegg fra andre stoffer, og beleggets farge. */
   belegg?: { farge: RGB; metallisk: boolean; dekning: number; sub: SubstanceId; /** Tykkelsen som et jevnt lag, µm. */ um?: number };
+  /** Typisk størrelse på krystallene, mm. For flak: bredden. */
+  mm?: number;
+  /** Stoffet vokser til tynne, speilblanke blad. */
+  flak?: boolean;
   /** 0..1 av lengden som er pusset eller skrapt blank. */
   blank?: number;
   /** Spikeren er bøyd på midten. */

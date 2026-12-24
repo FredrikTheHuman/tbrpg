@@ -627,7 +627,8 @@ void spor(vec3 p, vec3 d, vec3 n0, float lod, out vec3 col, out vec3 thr, out ve
     if (k > 0) { float s = treffFlate(k - 1, p, d, 1., t); if (s > 0.) { t = s; hva = 2; kF = k - 1; } }
     if (uSed.x >= 0.) { float s = treffSed(p, d, t); if (s > 0.) { t = s; hva = 3; } }
     float tVegg = t; int nr = -1; vec3 nK2;
-    if (uNG > 0 && treffKropp(p, d, t, nK2, nr)) hva = 5;
+    // Der en elektrode går gjennom munningsplanet, starter strålen i eller helt inntil den. Søket begynner derfor 1 mm før planet, ellers går strålen rett gjennom.
+    if (uNG > 0) { float fo = b == 0 && vDel > .5 ? .1 : 0., s = t + fo; if (treffKropp(p - d * fo, d, s, nK2, nr)) { t = max(s - fo, EPS); hva = 5; } }
     if (uInnhold > 0.) { float s; vec2 uv; if (treffTing(p, d, t, s, uv)) { t = s; hva = 4; tingUv = uv; } }
     // Ut gjennom munningen uten å ha møtt flaten: strålen gikk så vidt over en bølgetopp, og har ikke vært i væsken.
     medium(hva == 1 ? uNL : k, p, d, hva == 1 ? min(t, 2. * uTopp) : t, thr, col);

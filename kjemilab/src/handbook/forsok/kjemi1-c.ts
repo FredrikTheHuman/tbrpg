@@ -407,9 +407,10 @@ const GRAVIMETRI: Forsok = {
       ],
     },
     {
-      tekst: 'Hell den klare væsken i trakta først og bunnfallet til slutt.',
-      tips: 'På skolen holder du glasstaven inntil tuten og lar strålen renne langs den. Fyll aldri høyere enn én centimeter under papirkanten. Da kan ikke bunnfallet krype over.',
+      tekst: 'Fukt papiret med litt vann, så det ligger inntil glasset. Hell den klare væsken i trakta først og bunnfallet til slutt.',
+      tips: 'Hold glasstaven inntil tuten, så renner væsken rolig langs den og spruter ikke. Fyll aldri høyere enn én centimeter under papirkanten. Da kan ikke bunnfallet krype over.',
       handlinger: [
+        { a: 'kamera', mot: ['trakt', 'filtrat'], avstand: 0.55, vinkel: [2, 22] }, { a: 'hell', fra: 'vann', til: 'trakt', mL: 1 }, { a: 'vent', s: 4 },
         { a: 'kamera', mot: ['glass', 'trakt', 'filtrat'], vinkel: [4, 14] },
         { a: 'filtrer', fra: 'glass', trakt: 'trakt' },
         { a: 'kamera', mot: ['trakt', 'filtrat'], avstand: 0.55, vinkel: [6, 14] },

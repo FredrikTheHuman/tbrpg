@@ -102,6 +102,8 @@ export interface KrystallParams {
   /** Lyset fra en selvlysende væske rundt krystallene. */ lys: Rgb;
 }
 const _m = new Matrix4();
+/** Hvor stor del av krystallene effekten skal vise for så mange gram svevende stoff. Flak er et par µm tykke, så det er mange flere av dem per gram. */
+export const krystallmengde = (gram: number, flak = false): number => Math.min(1, gram * 8 * (flak ? 6 : 1));
 /** Tynne sekskantflak som daler, tipper og blinker: PbI2 («gullregn»), KNO3, benzosyre, AgCl-snø. */
 export class Krystallsnoe implements Effekt<KrystallParams> {
   readonly object: Mesh<InstancedBufferGeometry, ShaderMaterial>;
