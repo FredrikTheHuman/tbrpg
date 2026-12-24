@@ -241,7 +241,7 @@ function neste(L: Leser, i: number, k: TolkKontekst, del: Omtale[]): Omtale {
     for (const [r, h] of o.HANDLINGSFRASER) if ((m = treff(r))) return e('handling', teller(m), { h });
     const h = o.HANDLING.get(x);
     // «en blanding», «i brann»: etter artikkel eller preposisjon er det ikke en handling
-    if (h && !(navn && i > 0 && ord[i] !== x && /^[A-Z][a-z]?$/.test(ord[i])) && !(x === 'få' && forrige?.tekst === 'noen') && !(x === 'del' && /^\d|^en$|^ett?$/.test(l[i - 1] ?? ''))) { let n = 1; while (o.PARTIKKEL.has(l[i + n] ?? '') && !/^(?:i|på|over|til)$/.test(l[i + n + 1] ?? '')) n++; return e('handling', n, { h }); }
+    if (h && !(/^varme?$/.test(x) && (forrige?.slag === 'prep' || forrige?.slag === 'mengde')) && !(navn && i > 0 && ord[i] !== x && /^[A-Z][a-z]?$/.test(ord[i])) && !(x === 'få' && forrige?.tekst === 'noen') && !(x === 'del' && /^\d|^en$|^ett?$/.test(l[i - 1] ?? ''))) { let n = 1; while (o.PARTIKKEL.has(l[i + n] ?? '') && !/^(?:i|på|over|til)$/.test(l[i + n + 1] ?? '')) n++; return e('handling', n, { h }); }
   }
   const deler = /^(?:like (?:deler|mengder|mye|mykje))(?: av)?(?=\s)/.exec(rest); if (deler) return e('mengde', teller(deler), { mengde: 'like' });
   // Etter en handling, en mengde eller en preposisjon ventes et stoff, og da kan ordet være skrevet feil

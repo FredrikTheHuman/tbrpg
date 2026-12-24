@@ -736,7 +736,7 @@ const SALMIAKK: Forsok = {
         ...syrepunkter(0, 5, 10, 14),
       ],
       observer: 'pH synker fort av de første milliliterne og så saktere og saktere. Rundt 14 mL endrer den seg nesten ikke.',
-      slutning: 'Kurven er flatest rundt 14 mL. Der er det omtrent like mye NH₃ som NH₄⁺, og vi kan lese av pKa for NH₄⁺: 9,46.',
+      slutning: 'Ammoniakken holder igjen: De siste 4 mL senket pH bare fra 9,71 til 9,46. Er 14 mL halvveis til ekvivalenspunktet, er pKa for NH₄⁺ omtrent 9,46.',
       ferdig: { t: 'volum', obj: 'prove', op: '>', mL: 63 },
       forvent: [
         { hva: 'Halvveis til ekvivalenspunktet er pH 9,45 ± 0,1, altså nær pKa for NH₄⁺ ved 20 °C', c: pH('prove', 9.35, 9.55) },
@@ -765,7 +765,7 @@ const SALMIAKK: Forsok = {
         ...syrepunkter(27, 27.5, 27.7, 27.9, 28, 28.1, 28.2, 28.5),
       ],
       observer: 'Noen få dråper senker pH fra nesten 8 til under 4. Samtidig skifter løsningen fra gul til rød.',
-      slutning: 'Fra 27,7 til 27,9 mL faller pH fra 6,1 til 3,7, så ekvivalenspunktet er der. Metylrødt skifter i det samme stykket, og derfor passer det.',
+      slutning: 'pH faller mest mellom 27,7 og 27,9 mL, så der er ammoniakken brukt opp, og metylrødt skifter i det samme stykket. Dermed var 14 mL virkelig halvveis, og vi kan stole på pKa.',
       ferdig: og({ t: 'farge', obj: 'prove', hue: [330, 20], metningMin: 0.3 }, { t: 'pH', obj: 'prove', op: '<', v: 4.2 }),
       forvent: [
         { hva: 'pH er 3,0–3,4 ved 28,5 mL', c: pH('prove', 3, 3.4) },
@@ -779,7 +779,7 @@ const SALMIAKK: Forsok = {
         ...syrepunkter(28.5, 30, 35, 40),
         { a: 'sett', id: 'rorer', felt: 'ror', verdi: 0 },
       ],
-      observer: 'Kurven flater ut mot pH 2. Nå er det bare saltsyra som er til overs, som bestemmer pH.',
+      observer: 'Kurven flater ut mot pH 2, og løsningen er fortsatt rød.',
       ferdig: { t: 'volum', obj: 'prove', op: '>', mL: 88 },
       forvent: [{ hva: 'pH er 1,95 ± 0,1 ved 40 mL', c: pH('prove', 1.85, 2.05) }],
     },
@@ -816,7 +816,7 @@ const SALMIAKK: Forsok = {
         ...lesByrette('Sluttvolum, fenolftalein', 0.5),
       ],
       observer: 'Fargen blekner litt etter litt over flere milliliter. Den er borte før 27 mL, drøyt én milliliter for tidlig.',
-      slutning: 'Fenolftalein mister fargen ved pH 8,3, og da var det fortsatt ammoniakk igjen. Indikatoren svarer altså på feil spørsmål, og resultatet blir 5 % for lavt.',
+      slutning: 'Fenolftalein er fargeløst under omtrent pH 8,3, og da er det fortsatt ammoniakk igjen. Vi stopper altså for tidlig: 26,70 mL er omtrent 4 % mindre enn kurven viste.',
       ferdig: og({ t: 'farge', obj: 'kolbe1', metningMax: 0.06 }, { t: 'mol', obj: 'kolbe1', ref: 'aq:Cl-', op: '>', v: 2.5e-3 }),
       forvent: [
         { hva: 'Løsningen er fargeløs', c: fargelos('kolbe1') },
@@ -858,7 +858,7 @@ const SALMIAKK: Forsok = {
   oppsummering: [
     { funn: 'Med metylrødt trengtes det 28,05 mL saltsyre.', slutning: 'Målekolben hadde 0,112 mol/L, og salmiakken var fortynnet 50 ganger. I flaska er det 5,61 mol/L, og det er 10,0 %.' },
     { funn: 'Fenolftalein bleknet over flere milliliter og var borte ved 26,70 mL.', slutning: 'Det gir 9,5 %, og like galt hver gang. En feil indikator retter vi ikke opp med flere paralleller.' },
-    { funn: 'Kurven var brattest mellom 27,7 og 27,9 mL, men den raske titreringen ga 28,05 mL.', slutning: 'Mens vi noterte pH, sto prøven åpen og ble rørt. Det passer med at 1–2 % av ammoniakken fordampet.' },
+    { funn: 'Kurven var brattest mellom 27,7 og 27,9 mL, men den raske titreringen ga 28,05 mL.', slutning: 'Mens vi noterte pH, sto prøven åpen og ble rørt. Det passer med at omtrent 1 % av ammoniakken fordampet.' },
   ],
   svar: 'Salmiakken inneholder 10,0 % ammoniakk. Vi må bruke metylrødt, fordi ammonium er en svak syre og pH derfor er omtrent 5,3 når all ammoniakken er brukt opp.',
   sporsmal: [
@@ -992,7 +992,7 @@ const JUICE: Forsok = {
         { a: 'les-av', id: 'meter', navn: 'pH i sitronsaft' },
       ],
       observer: 'Eplejuicen har pH omtrent 3,5 og sitronsaften omtrent 2,3.',
-      slutning: 'Én pH-enhet er ti ganger, så sitronsaften har drøyt ti ganger så mye fri H₃O⁺. Hvor mye syre det er i alt, sier pH ingenting om.',
+      slutning: 'Én pH-enhet er ti ganger, og her skiller det 3,50 − 2,35 = 1,15. Sitronsaften har altså 14 ganger så mye fri H₃O⁺, men hvor mye syre det er i alt, sier pH ingenting om.',
       ferdig: og({ t: 'plassert', obj: 'elektrode', i: 'sitron' }, viser('meter', 2, 2.8)),
       forvent: [
         { hva: 'Eplejuicen har pH 3,5 ± 0,15', c: pH('eple', 3.35, 3.65) },
@@ -1585,7 +1585,7 @@ const KOBBEROKSID: Forsok = {
         { a: 'kamera', mot: 'ror', avstand: 0.36, vinkel: [2, 12] }, { a: 'vent', s: 5, fart: 1 }, { a: 'vent', til: { t: 'temp', obj: 'ror', op: '<', C: 26 }, maks: 1800 },
       ],
       observer: 'Gløden dør ut. Når røret er kaldt, ser du at pulveret er blitt rødbrunt.',
-      slutning: 'Rødbrunt er fargen til kobbermetall. Kobberionene har fått elektroner, og det eneste som kan ha gitt dem, er karbonet.',
+      slutning: 'Rødbrunt passer med kobbermetall, og da må karbonet ha gitt elektroner til kobberionene. Men kobber(I)oksid er også rødt, så vi trenger vekta for å være sikre.',
       ferdig: og({ t: 'tilstand', obj: 'brenner', felt: 'tent', verdi: false }, { t: 'temp', obj: 'ror', op: '<', C: 40 }, { t: 'mol', obj: 'ror', ref: 's:Cu', op: '>', v: 0.02 }),
       forvent: [{ hva: 'Kobberet er ikke blitt oksidert igjen', c: { t: 'mol', obj: 'ror', ref: 's:Cu', op: '>', v: 0.0244 } }],
     },
@@ -1593,7 +1593,7 @@ const KOBBEROKSID: Forsok = {
       tekst: 'Ta ut proppen, og vei røret.',
       handlinger: [{ a: 'løsne', id: 'propp', til: [0.3, 0.2] }, ...veiRor('Rør etter')],
       observer: 'Røret er omtrent 0,54 g lettere enn før.',
-      slutning: 'Det som mangler, har gått ut som gass. Reagerer alt kobberoksidet, skal det bli 0,553 g karbondioksid, så vi er nær full reaksjon.',
+      slutning: 'Full reaksjon gir 0,553 g CO₂, og vi mistet 0,54 g. Hadde vi bare fått kobber(I)oksid, ville tapet vært det halve, så det røde er nesten bare kobber.',
       ferdig: { t: 'plassert', obj: 'ror', i: 'holder' },
     },
     {

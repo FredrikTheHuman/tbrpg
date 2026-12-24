@@ -62,7 +62,7 @@ export class Kareffekter {
   readonly profil: Profil | null;
   private bobler?: Bobler; private damp?: Roeyk; private roeyk?: Roeyk; private syre?: Roeyk; private tung?: Tunggass; private skum?: Skum; private soyle?: Karbonsoyle; private flamme?: Turbulentflamme; private gnister?: Gnister;
   private front?: Flammefront; private kule?: Ildkule; private sno?: Krystallsnoe; private glod?: Volumglod; private termitt?: Termitt; private mg?: { e: Magnesiumbaand; g: Group };
-  private alkali?: { e: Alkalimetall; sub: string }; private brann?: Brann;
+  private alkali?: { e: Alkalimetall; sub: string }; private alkSlutt = 0; private brann?: Brann;
   /** Skyer av farge og bunnfall der noe helles i. */
   virvel?: Virvel; private virvelTil = -1;
   private el = new Map<string, { b: Bobler; rot: Object3D; av: number }>();
@@ -158,7 +158,11 @@ export class Kareffekter {
       e.spor = (x, z) => { view.treff(t.object.localToWorld(_w.set(x, view.flate.y, z)), 0.03, 0.5); const s = this.c.world.visuell(t.id).lag.at(-1); if (s && Math.max(...s.sigma) > 0.05) this.sky(x, z, { sigma: s.sigma.map((q) => q * 2) as RGB, turbiditet: 0, farge: [1, 1, 1] }, 0.8, 3); };
     }
     const a = this.alkali; if (!a) return; if (f) t.filter ??= utenAlkali; // også når en ny bit legges i etter at den første er borte
-    if (!f) { if (a.e.object.visible) a.e.sprut(24); a.e.object.visible = false; t.filter = null; return; }
+    if (!f) { // biten er borte: den siste flammen og gnistene får dø ut
+      t.filter = null; if (!a.e.object.visible) return; if (this.alkSlutt <= 0) { this.alkSlutt = 0.7; if (a.e.p.brenner) a.e.sprut(24); }
+      a.e.update(dt, { aktiv: false }); this.alkSlutt -= dt; if (this.alkSlutt <= 0) a.e.object.visible = false; return;
+    }
+    if (!a.e.object.visible || this.alkSlutt > 0) { a.e.forfra(); this.alkSlutt = 0; }
     const film = this.c.film?.bit(t.id); a.e.styrt = film ? { x: film[0], z: film[1] } : null; a.e.object.visible = true; a.e.update(dt, { aktiv: true, gram: f.gram, overflate: y, radius: view.flate.r * 0.96, brenner: f.sub !== 'Na' && f.sub !== 'Li' ? true : !!this.c.world.visuell(t.id).flamme }); this.c.lys.fra(a.e.flamme.object, a.e.flamme.lys);
     this.c.lyd.sett('fresing', t.id, Math.min(0.5, 0.2 + f.gram), { pan: this.c.pan(t.object.position) });
   }

@@ -957,7 +957,7 @@ const BRENSELCELLE: Forsok = {
         les('klokke', 'Tid'), les('ror_h2', 'Volum hydrogen'), les('ror_o2', 'Volum oksygen'),
       ],
       observer: 'Hydrogensylinderen fylles dobbelt så fort som oksygensylinderen.',
-      slutning: '0,150 A i 476 s er 71,4 C, og det skal gi 8,9 mL hydrogen. Vi fikk 9,0 mL, så så godt som hvert elektron er brukt til å lage gass.',
+      slutning: '0,150 A i 476 s er 71,4 C, og det skal gi 8,9 mL hydrogen. Vi leste av 9,0 mL, og da er nesten hvert eneste elektron brukt til å lage gass.',
       ferdig: og(viser('ror_h2', 8.8, 99), tilstand('strom', 'pa', false)),
       forvent: [
         { hva: 'Det tok 455–505 s, slik Faradays lov sier', c: viser('klokke', 455, 505) },
@@ -1025,7 +1025,7 @@ const BRENSELCELLE: Forsok = {
     'På 15 minutter ved 3,4 mA gikk det 3,1 C. Det svarer til 0,38 mL hydrogen og 0,19 mL oksygen. Sylindrene viste 0,4 mL og 0,2 mL mindre. Med denne strømmen ville hydrogenet vart i 71,4 C / 0,0034 A = 21 000 s, nesten seks timer.',
   ],
   ligninger: ['H₂(g) → 2H⁺(aq) + 2e⁻', 'O₂(g) + 4H⁺(aq) + 4e⁻ → 2H₂O(l)', '2H₂(g) + O₂(g) → 2H₂O(l)'],
-  svar: 'Gassene fra elektrolysen gir strøm når de blir til vann igjen. Med 100 Ω får vi bare 7 % av energien tilbake, for cella leverer 0,34 V og ikke 4,76 V.',
+  svar: 'Gassene fra elektrolysen gir strøm når de blir til vann igjen. Bruker vi opp all gassen med 100 Ω, får vi bare 7 % av energien tilbake, for cella leverer 0,34 V og ikke 4,76 V.',
   oppsummering: [
     { funn: '71,4 C ga 9,0 mL hydrogen og omtrent halvparten så mye oksygen.', slutning: 'Nesten ingen ladning gikk tapt. Når vi likevel får lite energi tilbake, må tapet ligge i spenningen.' },
     { funn: 'Elektrolysen krevde 4,76 V. Med 100 Ω ga brenselcella 0,34 V.', slutning: 'Hver coulomb kommer ut igjen med mye mindre energi enn den hadde inn. Vi får tilbake 0,34/4,76 = 7 %.' },
@@ -1411,7 +1411,7 @@ const FARTSLOV: Forsok = {
       tips: 'Nullstill klokka først. Skyll målesylinderen med den nye luta hvis du er i tvil om den er ren.',
       handlinger: [...bland(SERIER[1]), ...folg(SERIER[1])],
       observer: 'Nå er absorbansen halvert på omtrent fem minutter. I serie 1 tok det ti.',
-      slutning: 'Bare hydroksidet er endret, og farten ble dobbelt så stor. Det tyder på at y = 1, men to serier er lite å bygge en fartslov på.',
+      slutning: 'Bare hydroksidet er endret, og farten ble 1,9 ganger så stor, altså nesten doblet. Det tyder på at y = 1, men to serier er lite å bygge en fartslov på.',
       ferdig: og({ t: 'plassert', obj: 'kyv2', i: 'foto' }, viser('klokke', 350, 1e6)),
       forvent: [{ hva: 'Absorbansen etter 360 s svarer til k = 0,10–0,14 L/(mol·s)', c: viser('foto', ...restA(0.02, 360)) }],
     },
@@ -1419,7 +1419,7 @@ const FARTSLOV: Forsok = {
       tekst: 'Serie 3: Bruk natriumhydroksid på 0,080 mol/L. Les av hvert 30. sekund i fire minutter.',
       handlinger: [...bland(SERIER[2]), ...folg(SERIER[2])],
       observer: 'Nå ser du at fargen i glasset blekner fra minutt til minutt.',
-      slutning: 'Halveringstida har gått fra 606 til 315 og nå 165 s. Hver dobling av hydroksidet halverer den, og da holder y = 1.',
+      slutning: 'Halveringstida har gått fra 606 til 315 og nå 165 s. Hver gang hydroksidet dobles, blir den nesten halvert, og det passer med y = 1.',
       ferdig: og({ t: 'plassert', obj: 'kyv3', i: 'foto' }, viser('klokke', 235, 1e6)),
       forvent: [{ hva: 'Absorbansen etter 240 s svarer til k = 0,10–0,14 L/(mol·s)', c: viser('foto', ...restA(0.04, 240)) }],
     },
@@ -1821,7 +1821,7 @@ const OMKRYSTALLISERING: Forsok = {
       tekst: 'Ta av trakta, og la filtratet kjøle seg langsomt på benken til det er under 35 °C.',
       tips: 'La det stå i ro. Da får du færre og større krystaller, og de stenger urenhetene ute.',
       handlinger: [
-        { a: 'løsne', id: 'trakt', til: [-0.42, 0.18] }, { a: 'plasser', id: 'sensor', i: 'filtrat' }, { a: 'kamera', mot: 'filtrat', avstand: 0.36, vinkel: [4, 10] },
+        { a: 'løsne', id: 'trakt', til: [-0.45, 0.18] }, { a: 'plasser', id: 'sensor', i: 'filtrat' }, { a: 'kamera', mot: 'filtrat', avstand: 0.36, vinkel: [4, 10] },
         { a: 'vent', til: { t: 'mol', obj: 'filtrat', ref: 's:benzosyre', op: '>', v: 0.0005 }, fart: 30, maks: 3000 }, { a: 'vent', s: 30, fart: 6 },
         { a: 'vent', til: { t: 'temp', obj: 'filtrat', op: '<', C: 34 }, maks: 6000 }, les('sensor', 'Temperatur etter kjøling på benken'),
       ],
@@ -1835,7 +1835,7 @@ const OMKRYSTALLISERING: Forsok = {
       handlinger: [
         { a: 'plasser', id: 'filtrat', i: 'kar', slot: 'bad' }, { a: 'kamera', mot: ['kar', 'filtrat'], avstand: 0.45, vinkel: [6, 16] }, { a: 'vent', s: 600 }, les('sensor', 'Temperatur i isbadet'),
       ],
-      observer: 'Det kommer enda litt mer. Ved 0 °C holder vannet bare 0,17 g benzosyre per 100 mL.',
+      observer: 'Det kommer enda litt mer.',
       ferdig: og({ t: 'plassert', obj: 'filtrat', i: 'kar' }, { t: 'temp', obj: 'filtrat', op: '<', C: 12 }),
       forvent: [{ hva: 'Løsningen er kaldere enn 10 °C', c: temp('filtrat', -1, 10) }],
     },
@@ -2032,7 +2032,7 @@ const TLC: Forsok = {
         { a: 'tilsett', til: 'sylinder', hva: { sub: 'etanol', pst: 96, mL: 10 } }, { a: 'hell', fra: 'sylinder', til: 'glass' }, { a: 'rør', id: 'glass', s: 60 },
       ],
       observer: 'Etanolen blir blakket.',
-      slutning: 'Noe i tabletten løser seg ikke, og det er fyllstoffet. Vi regner med at virkestoffene er i etanolen, men det får vi først vite på plata.',
+      slutning: 'Noe i tabletten løser seg ikke, og det er trolig fyllstoffet. Vi regner med at virkestoffene er i etanolen, men det får vi først vite på plata.',
       ferdig: og({ t: 'volum', obj: 'glass', op: '>', mL: 8 }, { t: 'mol', obj: 'glass', ref: 'aq:paracetamol', op: '>', v: 0.0006 }),
       forvent: [
         { hva: 'Paracetamolen og koffeinet er løst', c: og(mol('glass', 'aq:paracetamol', 0.00078, 0.00084), mol('glass', 'aq:koffein', 0.000078, 0.000085)) },

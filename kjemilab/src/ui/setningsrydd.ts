@@ -144,6 +144,13 @@ function likeMye(del: Omtale[]): Omtale[] {
   for (const x of l) if (!x.mengde) feste(x, { ...m, styrke: undefined, varme: undefined, tekst: '' }); return del.filter((_, n) => n !== i);
 }
 
+/** «Eddik og vann i forholdet 1:3» er 1 del eddik og 3 deler vann. */
+function forhold(del: Omtale[]): Omtale[] {
+  const i = del.findIndex((x, n) => /^forhold(?:et)?$/i.test(x.tekst) && /^\d+(?::\d+)+$/.test(del[n + 1]?.tekst ?? '')); if (i < 0) return del;
+  const tall = del[i + 1].tekst.split(':'), l = del.filter((x) => x.slag === 'stoff'); if (l.length !== tall.length || l.some((x) => x.mengde && !x.ubestemt)) return del;
+  l.forEach((x, n) => feste(x, { slag: 'mengde', fra: x.fra, til: x.til, tekst: '', mengde: `${tall[n]} ${tall[n] === '1' ? 'del' : 'deler'}` })); return [...del.slice(0, del[i - 1]?.prep === 'i' ? i - 1 : i), ...del.slice(i + 2)];
+}
+
 /** «Ha i både natron og eddik, 1 ts natron og 1 dl eddik»: hvert stoff skal i én gang, og det er omtalen med en mengde som gjelder. */
 function toGanger(del: Omtale[]): Omtale[] {
   const ut: Omtale[] = [];
@@ -165,7 +172,7 @@ function losning(del: Omtale[]): Omtale[] {
 }
 
 /** Alt i rekkefølge: først hva som er stoffer og hva som er utenom, så hvilken mengde som hører til hva. */
-export const rydd = (del: Omtale[]): Omtale[] => toGanger(likeMye(mengder(avHver(lose(losning(altsa(parenteser(maalord(bakfram(del))))))))));
+export const rydd = (del: Omtale[]): Omtale[] => toGanger(likeMye(mengder(avHver(forhold(lose(losning(altsa(parenteser(maalord(bakfram(del)))))))))));
 
 function feste(s: Omtale, m: Omtale): void {
   const foer = s.mengde; if (m.mengde) { s.mengde = m.mengde; s.ubestemt = m.ubestemt; s.maalord = m.maalord; } if (m.styrke) s.styrke = m.styrke; if (m.varme) s.varme = m.varme;

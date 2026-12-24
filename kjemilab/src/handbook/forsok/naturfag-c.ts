@@ -276,7 +276,7 @@ const LEDNINGSEVNE: Forsok = {
     { funn: 'Karbon, kobber, sink og jern ga sterkt lys.', slutning: 'De leder uten at det skjer noe med dem. Det passer med at det er løse elektroner som flytter seg, og ikke atomene selv.' },
     { funn: 'Tørt salt ga 0 mA. Det samme saltet løst i vann ga over 200 mA.', slutning: 'Ionene må komme løs fra krystallen før de kan flytte seg. I vann er det altså de som fører strømmen.' },
     { funn: 'Sukkervann og destillert vann ga nesten 0 mA, og springvann litt over 1 mA.', slutning: 'Uten ioner går det nesten ingen strøm. Vannet fra springen må ha litt i seg, og det kommer fra kalk og andre salter.' },
-    { funn: 'Saltsyre ledet mye bedre enn etansyre, enda konsentrasjonen var den samme.', slutning: 'Syrer lager ioner i vann, men ikke like mange. Bare rundt én av hundre etansyremolekyler er blitt til ioner.' },
+    { funn: 'Saltsyre ledet over 70 ganger bedre enn etansyre, enda konsentrasjonen var den samme.', slutning: 'Syrer lager ioner i vann, men ikke like mange. Bare rundt én av hundre etansyremolekyler er blitt til ioner.' },
   ],
   svar: 'Metaller leder fordi elektronene er løse, og salt og syre i vann fordi ionene er det. I tørt salt sitter ionene fast, og sukker har ingen ioner, så de leder ikke.',
   sporsmal: [
@@ -439,7 +439,7 @@ const TERMISK_SPALTING: Forsok = {
         VED_VEKTA, { a: 'løsne', id: 'propp', til: [0.2, 0.14] }, ...veiRor('ror1', 'Rør 1 etter oppvarming'),
       ],
       observer: 'Innholdet veier nå bare rundt 1,3 g. Mer enn en tredel av massen er borte, enda pulveret ser helt likt ut.',
-      slutning: 'Gassene veide det som mangler: 18,93 g − 18,20 g = 0,73 g. Det hvite pulveret som er igjen, er et annet stoff enn natron, nemlig soda.',
+      slutning: 'Gassene veide det som mangler: 18,93 g − 18,20 g = 0,73 g. Reaksjonsligningen gir 0,74 g, så det passer med at natronet er blitt til soda.',
       ferdig: og({ t: 'plassert', obj: 'ror1', i: 'holder' }, { t: 'mol', obj: 'ror1', ref: 's:Na2CO3', op: '>', v: 0.0112 }),
       forvent: [
         { hva: 'Røret er kaldt', c: temp('ror1', 18, 26) },
@@ -720,7 +720,7 @@ const AMMONIAKK: Forsok = {
         { a: 'test', verktoy: 'papir2', i: 'rundkolbe', hvor: 'væske' }, vent(2),
       ],
       observer: 'Papiret viser pH 11.',
-      slutning: 'Hadde all ammoniakken laget OH⁻, ville pH vært over 12. Bare en liten del har altså gjort det, og derfor kaller vi ammoniakk en svak base.',
+      slutning: 'Natriumhydroksid med like mange mol ville gitt pH over 12. Bare en liten del av ammoniakken har altså laget OH⁻, og derfor kaller vi den en svak base.',
       ferdig: hendt('test-indikatorpapir', 'rundkolbe'),
       forvent: [
         { hva: 'pH i kolben er 10,8–11,4', c: pH('rundkolbe', 10.8, 11.4) },
@@ -740,7 +740,7 @@ const AMMONIAKK: Forsok = {
     'NH₃(g) + HCl(g) → NH₄Cl(s)',
   ],
   oppsummering: [
-    { funn: 'Gassen gjorde fuktig, rødt lakmuspapir blått.', slutning: 'Ammoniakk tar imot H⁺ fra vannet på papiret, og da blir det OH⁻ igjen. Det er dette som gjør gassen til en base.' },
+    { funn: 'Gassen gjorde fuktig, rødt lakmuspapir blått.', slutning: 'Lakmus blir blått av OH⁻. Det må ha blitt til da gassen møtte vannet på papiret: Ammoniakk tar et H⁺ fra vannet, og da blir OH⁻ igjen.' },
     { funn: 'Over konsentrert saltsyre ble gassen til hvit røyk.', slutning: 'Her tok ammoniakken imot H⁺ rett fra hydrogenkloridet. En syre og en base kan altså reagere uten å være løst i vann.' },
     { funn: 'Vannet strømmet av seg selv inn og fylte nesten en firedel av kolben.', slutning: 'Mye ammoniakk får plass i lite vann. Det stoppet fordi resten av gassen var luft, og den løser seg nesten ikke.' },
   ],
@@ -1437,7 +1437,7 @@ const FOTOSYNTESE: Forsok = {
         ...FOTORIGG.flatMap(({ id, plante, propp }): Action[] => [{ a: 'løsne', id: propp, til: PLASS[propp] }, ...(plante ? [{ a: 'løsne', id: plante, til: PLASS[plante] } as Action] : []), ...malRor(id)]),
       ],
       observer: 'pH er høyest i rør 1, omtrent 7,6. Rør 2 og rør 3 ligger på 6,3, og rør 4 er på 6,9.',
-      slutning: 'I lys steg pH fra 6,2 til 7,6, og i mørke falt den bare fra 7,5 til 6,9. Fotosyntesen går altså mye fortere enn celleåndingen når det er lyst.',
+      slutning: 'Tallene bekrefter fargene: I lys steg pH fra 6,2 til 7,6, og i mørke falt den fra 7,5 til 6,9. Men pH-skalaen er ikke jevn, så hvor mye karbondioksid det er, ser vi ikke rett av tallet.',
       ferdig: { t: 'plassert', obj: 'elektrode', i: 'ror4' },
       forvent: [
         { hva: 'Rør 1: pH 7,4–8,0', c: pH('ror1', 7.4, 8) },
@@ -1767,7 +1767,7 @@ const TETTHET: Forsok = {
   oppsummering: [
     { funn: '10 cm³ av aluminium, jern og kobber veide 27,0 g, 78,7 g og 89,6 g.', slutning: 'Hvert metall har sin egen tetthet: 2,7, 7,9 og 9,0 g/cm³. Derfor kan vi bruke den som kjennetegn.' },
     { funn: 'Det ukjente metallet så ut som aluminium, men 12 cm³ veide 85,6 g.', slutning: 'Aluminium ville bare ha veid 32 g. Vekt og volum sammen sier mer enn fargen.' },
-    { funn: 'Vannet steg med 12 mL, og vi kan lese av omtrent en halv milliliter feil.', slutning: 'Tettheten ligger da mellom 6,8 og 7,4 g/cm³. Sink passer best, men tinn med 7,3 kan vi ikke helt utelukke.' },
+    { funn: 'Vannet steg med 12 mL, og vi kan lese av omtrent en halv milliliter feil.', slutning: 'Tettheten ligger da mellom 6,8 og 7,4 g/cm³, og i tabellen passer bare sink. Tinn har 7,3 og står ikke i tabellen, så helt sikre er vi ikke.' },
   ],
   svar: 'Aluminium har tettheten 2,7 g/cm³, jern 7,9 og kobber 9,0. Det ukjente metallet har 7,1 g/cm³ og er ikke magnetisk, så det er trolig sink.',
   sporsmal: [

@@ -3,7 +3,7 @@ import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Uhell } from '../src/lab/uhell.ts';
 import { beaker, trough } from '../src/lab/profiles.ts';
-import { Bane, BENK, FX_ORDEN, landing, slump, tilbake, type Plate } from '../src/render/effects/index.ts';
+import { Alkalimetall, Bane, BENK, FX_ORDEN, landing, slump, tilbake, type Plate } from '../src/render/effects/index.ts';
 import { syntetiser } from '../src/render/lyd.ts';
 import { Forlop, type Forlopsdata } from '../src/render/scene/forlop.ts';
 import { Skaar } from '../src/render/vessel/skaar.ts';
@@ -58,6 +58,10 @@ describe('forløpet', () => {
   it('ei flaske som ryker av trykk, gir smell og skår, men ingen ild', () => {
     const lyn = (f: Forlop) => { let i = 0; const lys = { meld: (_p: unknown, _f: unknown, x: number) => { i = Math.max(i, x); }, fra() {} }; for (let k = 0; k < 20; k++) f.oppdater(0.01, lys as never); return i; };
     const f = new Forlop(data(uhell({ arsak: 'trykk', stoff: undefined, farge: undefined, brennendeBiter: undefined }))); expect(f.lydtegn.map((l) => l.navn)).toEqual(expect.arrayContaining(['eksplosjon', 'knus'])); expect(lyn(f)).toBe(0); expect(lyn(new Forlop(data(uhell())))).toBeGreaterThan(0);
+  });
+  it('en ny bit i det samme glasset begynner uten flamme fra den forrige, og går samme vei', () => {
+    const e = new Alkalimetall('Na'), vei = () => { for (let i = 0; i < 40; i++) e.update(1 / 24, { aktiv: true, gram: 0.5, radius: 0.09, brenner: i > 20 }); return e.pos.toArray(); };
+    const en = vei(); expect(e.flamme.tent).toBeGreaterThan(0.5); e.forfra(); expect(e.flamme.tent).toBeLessThan(0.01); expect(e.pos.length()).toBe(0); expect(vei()).toEqual(en);
   });
   it('enklest har færre partikler, men samme forløp', () => {
     const teller = (f: Forlop) => { let n = 0; f.gruppe.traverse((o) => { const g = (o as { geometry?: { instanceCount?: number } }).geometry; if (g?.instanceCount && Number.isFinite(g.instanceCount)) n += g.instanceCount; }); return n; };

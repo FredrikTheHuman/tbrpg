@@ -9,6 +9,7 @@ import type { Action, EquipmentDef, LabObject } from '../lab/types.ts';
 import { stoffordet } from './sikker.ts';
 import { alias, etter, finnAlle, finnObjekt, finnUtstyrITekst, iEksempel, iSetning, liten, stor, TALLORD, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import * as lag from './kommandoplan.ts';
+import { mengdeTekst } from './kontekst.ts';
 import { lesSetning, type Omtale } from './setning.ts';
 import { sagtLost, sagtMed, storeNok, tapt, tolkRamme } from './setningsramme.ts';
 import { bokmaal, klasse, NOE_AV } from './setningsord.ts';
@@ -202,6 +203,14 @@ function sporsmal(t: string, k: TolkKontekst): Kommando | null {
   if (/^hvilke[nt]? (?:stoffer|kjemikalier)\b/i.test(t)) return { slag: 'apne', panel: 'kjemikalier', tekst: 'Åpne kjemikaliene', handlinger: [] };
   if (/^hvilke[nt]? (?:utstyr|glass)/i.test(t)) return { slag: 'apne', panel: 'utstyr', tekst: 'Åpne utstyret', handlinger: [] };
   if (/farge/i.test(t) && k.kjemi.tolk(m[1].replace(/^.*(?:har|får|blir)\s+/i, '')).stoff?.klasse.includes('indikator')) return { slag: 'apne', panel: 'oppslag', data: 'indikator', tekst: 'Åpne indikatorene', handlinger: [] };
+  // «Hvor mye er en spiseskje salt?» spør om målet, ikke om det som står på benken
+  const maalet = /^hvor (?:mye|mange \p{L}+)\s+(?:(?:er|veier|blir)\s+(?:det i\s+)?|(?:salt|sukker) er det i\s+)?(.+)$/iu.exec(t)?.[1].replace(/\?$/, ''), r = maalet && !finnObjekt(maalet, k) && /^(?:en|et|ei|ett|\d|halv|to|tre)/i.test(maalet) ? k.kjemi.tolk(maalet) : undefined, bare = r && !r.stoff ? k.kjemi.tolk(`${maalet} vann`).reagens : undefined; // «hvor mye er en dl?»
+  if (bare?.mL) return ukjent(`${stor(maalet!)} er omtrent ${mengdeTekst(bare)}.`, [`${mengdeTekst(bare)} vann`]);
+  if (r?.reagens && r.stoff && /^hvor mange mol\b/i.test(t)) {
+    const q = r.reagens, M = r.stoff.formula ? k.kjemi.molarMasse(r.stoff.formula) : null, g = q.g ?? (q.mL && !q.M && !q.pst && r.stoff.fase === 'l' && r.stoff.tetthet ? q.mL * r.stoff.tetthet : undefined), n = q.mL && q.M ? (q.mL / 1000) * q.M : g && M ? g / M : undefined;
+    return ukjent(n ? `${stor(maalet!)} er omtrent ${String(+n.toPrecision(2)).replace('.', ',')} mol.` : `Skriv mengden i gram, for eksempel «hvor mange mol er 5 g ${r.stoff.navn}».`, [`${mengdeTekst(q)} ${r.stoff.navn}`]);
+  }
+  if (r?.reagens && r.stoff) return ukjent(`${stor(maalet!)} er omtrent ${mengdeTekst(r.reagens)}.`, [`${mengdeTekst(r.reagens)} ${r.stoff.navn}`]);
   if (hva === 'pH' && annet) return ukjent(`Det står ikke noe ${bak.toLowerCase()} på benken. Ta det fram og mål, for eksempel «50 mL ${bak}», så «mål pH».`);
   if (hva && /pH|temperatur|volum|masse/.test(hva)) {
     if (!o) return ukjent('Det er ikke noe i glassene ennå. Skriv for eksempel «50 mL 0,1 M saltsyre».');

@@ -36,6 +36,7 @@ kobbertråd i sølvnitrat => AgNO3 50mL 0.1M→beger2 + Cu 2g→beger2
 koble batteriet til elektrodene => fram batteri + fram elektrode strimmel C + fram elektrode strimmel C + ledning batteri1.pluss–elektrode1.klemme + ledning batteri1.minus–elektrode2.klemme
 koble batteriet til lyspæra => fram batteri + fram lyspaere + ledning batteri1.pluss–lyspaere1.pluss + ledning batteri1.minus–lyspaere1.minus
 100 ml destillert vann => flaske: H2O 100mL
+50 mL solbærsyltetøy => flaske: syltetoy 50mL
 100 ml varmt vann => flaske: H2O 100mL 60°C
 kaldt vann 100 ml => flaske: H2O 100mL 5°C
 en teskje salt => flaske: NaCl 6g
@@ -274,7 +275,7 @@ eggeskall i eddik => eddik 50mL→beger2 + CaCO3 2g→beger2
 egg i eddik => eddik 50mL→beger2 + egg 60g→beger2
 aluminiumsfolie i saltsyre => HCl 50mL 1M→beger2 + Al 2g→beger2
 aluminiumsfolie i lut => NaOH 50mL 1M→beger2 + Al 2g→beger2
-kobbermynt i salpetersyre => HNO3 50mL 1M→beger2 + Cu 2g→beger2
+kobbermynt i salpetersyre => HNO3 50mL 1M→beger2 + Cu 2.24g→beger2
 jernull i kobbersulfat => Fe 2g→beger1
 sølvnitrat og natriumklorid => flaske: AgNO3 50mL 0.1M + NaCl 50mL 0.1M
 blynitrat og kaliumjodid => flaske: Pb(NO3)2 50mL 0.1M + KI 50mL 0.1M
@@ -469,7 +470,6 @@ hva kan jeg blande
 hva gjør jeg nå
 bgeret
 sdlkfj 50 ml
-50 mL solbærsyltetøy
 50 ml xylofon
 hell xylofon i begeret
 sett xylofon på trefoten

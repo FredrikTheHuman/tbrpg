@@ -563,7 +563,7 @@ const ALDEHYD_KETON: Forsok = {
         { a: 'vent', s: 10, fart: 1 },
       ],
       observer: 'Reagenset er klart og gult. Begge rørene fylles straks av et tykt, gult til oransje bunnfall. Væska over blir nesten fargeløs.',
-      slutning: 'Begge stoffene har altså en karbonylgruppe. Prøven gir samme svar for aldehyd og keton, så vi vet fortsatt ikke hvilket som er hvilket.',
+      slutning: 'Begge stoffene har altså en karbonylgruppe. Var de ukjente, kunne denne prøven ikke sagt hvilket som er aldehydet, så vi trenger en prøve til.',
       ferdig: { t: 'fast', obj: 'dnfh2', sub: 'propanon-dnfh', minG: 0.005 },
       forvent: [
         { hva: 'Reagenset er surt, pH under 0,5', c: { t: 'pH', obj: 'reagens', op: '<', v: 0.5 } },
@@ -825,7 +825,7 @@ const BROMVANN_ALKEN: Forsok = {
         { a: 'vent', s: 5, fart: 1 },
       ],
       observer: 'Fargen forsvinner i løpet av sekunder, og hele røret blir fargeløst.',
-      slutning: 'Når det ikke er farge igjen i noe lag, er bromet brukt opp. Det gikk på sekunder uten lys og varme, og det passer med addisjon til en dobbeltbinding.',
+      slutning: 'Når det ikke er farge igjen i noe lag, er bromet brukt opp. Det gikk på sekunder uten UV-lampe og varme, og det passer med addisjon til en dobbeltbinding.',
       ferdig: { t: 'farge', obj: 'ror1', metningMax: 0.1 },
       forvent: [
         { hva: 'Bromet er brukt opp: under 2 % igjen i begge fasene', c: { t: 'og', av: [{ t: 'mol', obj: 'ror1', ref: 'aq:Br2', op: '<', v: 4e-7 }, { t: 'mol', obj: 'ror1', ref: 'org:Br2', op: '<', v: 4e-7 }] } },
@@ -1031,7 +1031,7 @@ const NYLON: Forsok = {
         { a: 'rør', id: 'vannfase', s: 8 },
       ],
       observer: 'Løsningen blir kraftig rosa med en gang luten og indikatoren er i.',
-      slutning: 'Så lenge det er rosa, er det OH⁻ igjen til å ta imot hydrogenkloridet. Fargen er altså et varsel: Blir den borte, stopper snart reaksjonen.',
+      slutning: 'Så lenge det er rosa, er det OH⁻ igjen til å ta imot hydrogenkloridet. Uten lut måtte diaminet gjort den jobben, og da ble det mindre av det til å lage nylon.',
       ferdig: { t: 'farge', obj: 'vannfase', hue: [320, 360], metningMin: 0.3 },
       forvent: [
         { hva: 'Vannfasen er sterkt basisk', c: { t: 'pH', obj: 'vannfase', op: '>', v: 12.5 } },
@@ -1134,7 +1134,7 @@ const NYLON: Forsok = {
   oppsummering: [
     { funn: 'Det kom ny hinne hver gang vi løftet bort den gamle.', slutning: 'Hinna er både produktet og det som stopper reaksjonen. Derfor kan tråden trekkes så lenge det er diklorid igjen.' },
     { funn: 'To klare væsker ga en tråd som tålte å bli trukket opp.', slutning: 'Begge molekylene har en reaktiv gruppe i hver ende. Med bare én hver ville to og to gått sammen, og det hadde ikke blitt noen kjede.' },
-    { funn: 'Da vi rørte, ble det klumper overalt, og så tok det slutt.', slutning: 'Flaten mellom væskene ble mye større, og dikloridet tok slutt. Til sammen ble det 1,5 g nylon av 1,77 g mulige.' },
+    { funn: 'Da vi rørte, ble det klumper overalt, og så tok det slutt.', slutning: 'Flaten mellom væskene ble mye større, så dikloridet tok fort slutt. Det kan høyst gi 1,77 g nylon, og litt av det kan ha reagert med luten i stedet.' },
   ],
   svar: 'Nylon blir til bare der diaminet og dikloridet møtes, i grenseflaten. Reaksjonen stopper fordi hinna skiller dem, og den fortsetter når vi trekker hinna bort.',
   sporsmal: [
@@ -1275,7 +1275,7 @@ const BLA_FLASKE: Forsok = {
         { a: 'les-av', id: 'klokke', navn: 'Tid til avfarging' },
       ],
       observer: 'Fargen blekner, og etter knapt ett minutt er løsningen nesten fargeløs.',
-      slutning: 'Noe i løsningen gjør fargestoffet fargeløst, og ikke annet enn glukose og lut er tilsatt. Om fargestoffet er ødelagt eller bare endret, vet vi først når vi har ristet.',
+      slutning: 'Noe i løsningen gjør fargestoffet fargeløst, og det må være glukosen eller luten. Om fargestoffet er ødelagt eller bare endret, vet vi først når vi har ristet.',
       ferdig: { t: 'farge', obj: 'kolbe', metningMax: 0.25 },
       forvent: [
         { hva: 'Løsningen er avfarget', c: { t: 'farge', obj: 'kolbe', metningMax: 0.2 } },
@@ -1294,7 +1294,7 @@ const BLA_FLASKE: Forsok = {
         { a: 'vent', s: 2, fart: 1 },
       ],
       observer: 'Løsningen blir blå igjen med en gang, mens du rister.',
-      slutning: 'Fargestoffet var altså ikke ødelagt. Det eneste ristingen tilfører, er luft, så det må være noe i lufta som gir fargen tilbake, og det er oksygenet.',
+      slutning: 'Fargestoffet var altså ikke ødelagt, og noe i lufta vi ristet inn, gir fargen tilbake. Trolig er det oksygenet, for nitrogen reagerer nesten ikke med noe.',
       ferdig: { t: 'farge', obj: 'kolbe', hue: [185, 245], metningMin: 0.4 },
       forvent: [
         { hva: 'Oksygenet fra luftrommet gjør løsningen blå igjen', c: { t: 'farge', obj: 'kolbe', hue: [185, 245], metningMin: 0.5 } },
@@ -1336,7 +1336,7 @@ const BLA_FLASKE: Forsok = {
     'C₁₆H₁₈N₃S⁺(aq) + H₂O(l) + 2e⁻ → C₁₆H₁₉N₃S(aq) + OH⁻(aq)',
   ],
   oppsummering: [
-    { funn: 'Fargen ble borte når flaska sto, og kom igjen hver gang vi ristet.', slutning: 'Metylenblått skifter mellom to former og blir ikke brukt opp. Det er det som gjør det til en katalysator.' },
+    { funn: 'Fargen ble borte når flaska sto, og kom igjen hver gang vi ristet.', slutning: 'Metylenblått blir ikke brukt opp, men skifter mellom to former, og det passer med en katalysator. At det også gir fart til reaksjonen, har vi ikke prøvd her.' },
     { funn: 'To sekunders risting ga 22 s med blått, og ti sekunder ga 35 s.', slutning: 'Oksygenet bestemmer hvor lenge det blå varer, og det må fylles på hver gang. Derfor er oksygen en reaktant.' },
     { funn: 'Etter tre runder ble løsningen fortsatt fargeløs av seg selv.', slutning: 'Det er mer enn nok glukose. At den også brukes opp, ser vi ikke her, men det sier likningen: to glukose for hvert oksygenmolekyl.' },
   ],
@@ -1433,7 +1433,7 @@ const KAMELON: Forsok = {
         { a: 'vent', til: { t: 'temp', obj: 'b', op: '<', C: 25 }, maks: 900 },
       ],
       observer: 'Begge stoffene løser seg til en klar, fargeløs løsning. Glasset blir merkbart varmt av luten.',
-      slutning: 'Løsning B har ingen farge selv. Alle fargene vi får se når den helles i A, må altså komme fra manganet.',
+      slutning: 'Løsning B er fargeløs, så fargene vi får se etterpå, kommer trolig fra manganet. Men glukose i lut kan gulne, så det gule er vi litt mindre sikre på.',
       ferdig: { t: 'kons', obj: 'b', ref: 'aq:glukose', op: '>', v: 0.1 },
       forvent: [
         { hva: 'Løsningen er sterkt basisk', c: { t: 'pH', obj: 'b', op: '>', v: 13.2 } },
@@ -1649,7 +1649,7 @@ const GYLLENT_REGN: Forsok = {
         { a: 'vent', til: { t: 'temp', obj: 'kolbe', op: '<', C: 45 }, maks: 2400, fart: 12 },
       ],
       observer: 'Fra rundt 74 °C og nedover vokser det glitrende, gullfargede flak som daler sakte nedover gjennom væska. Jo kaldere løsningen blir, desto flere flak.',
-      slutning: 'Rundt 74 °C er løsningen mettet med de 0,31 g vi har. Kjølingen går langsomt, så hvert flak får tid til å vokse før det kommer mange nye.',
+      slutning: 'Løsningen ble mettet et sted mellom 88 og 74 °C, for krystallene kommer først når den er litt overmettet. Kjølingen går langsomt, så hvert flak får tid til å vokse.',
       ferdig: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 },
       forvent: [
         { hva: 'Krystallene kommer mens løsningen ennå er varm: sensoren viste 74 °C', c: { t: 'fast', obj: 'kolbe', sub: 'PbI2', minG: 0.02 } },
@@ -1686,7 +1686,7 @@ const GYLLENT_REGN: Forsok = {
     'PbI₂(s) + 2I⁻(aq) ⇌ PbI₄²⁻(aq)',
   ],
   oppsummering: [
-    { funn: 'Det gule ble borte over 80 °C og kom igjen fra rundt 74 °C.', slutning: 'Varmt vann løser mer: 0,31 g i 100 mL ved 74 °C mot 0,076 g ved 20 °C. Det er fire ganger så mye.' },
+    { funn: 'Det gule ble borte over 80 °C og kom igjen fra rundt 74 °C.', slutning: 'Varmt vann løser mer: Ved 88 °C var alle de 0,31 grammene løst, men 100 mL vann ved 20 °C løser bare 0,076 g ifølge tabellen, altså en firedel.' },
     { funn: 'Først fikk vi et fint pulver, og etter langsom kjøling fikk vi store flak.', slutning: 'Det passer med at farten bestemmer størrelsen. For å vise det måtte vi også ha kjølt en varm kolbe fort.' },
   ],
   svar: 'Løseligheten øker med temperaturen, for alt var løst ved 88 °C og falt ut igjen da det ble kaldere. Langsom kjøling ga store flak, men rask kjøling har vi ikke prøvd her.',
@@ -2155,9 +2155,9 @@ const BRIGGS_RAUSCHER: Forsok = {
   ],
   oppsummering: [
     { funn: 'Blandingen ble blåsvart etter omtrent 33, 46 og 58 s, altså hvert tolvte sekund.', slutning: 'Fargen viser jod og jodid. De blir laget i én reaksjon og brukt opp i en annen, og derfor kommer de og går.' },
-    { funn: 'Rundene ble lengre, og etter snaut sju minutter ble blandingen stående mørk.', slutning: 'Råstoffene minker hele tida og blir ikke laget på nytt. Samlet går reaksjonen altså bare én vei, og det gjør energien også.' },
+    { funn: 'Rundene ble lengre, og etter snaut sju minutter ble blandingen stående mørk.', slutning: 'Råstoffene minker hele tida, så samlet går reaksjonen bare én vei. Da må den kjemiske energien også minke, men den har vi ikke målt.' },
   ],
-  svar: 'Det som svinger, er mellomproduktene jod og jodid, og dem ser vi som farger. Råstoffene og energien i dem minker hele tida, og derfor stopper klokka til slutt.',
+  svar: 'Det som svinger, er mellomproduktene jod og jodid, og dem ser vi som farger. Råstoffene minker til klokka stopper, og da må energien i dem også ha minket, men den målte vi ikke.',
   sporsmal: [
     { q: 'Bryter en oscillerende reaksjon med termodynamikkens andre lov?', a: 'Nei. Den samlede reaksjonen går hele tiden nedover i fri energi. Det er bare mellomproduktene, først og fremst jod og jodid, som svinger, og de svingningene betales av nedoverbakken.' },
     { q: 'Når er blandingen gul, og når er den blå?', a: 'Gul når det er mye fritt jod og lite jodid. Blå når begge er til stede samtidig, for da dannes I₃⁻ og I₅⁻, som gir farge sammen med stivelse.' },
@@ -2245,7 +2245,7 @@ const LUMINOL: Forsok = {
         { a: 'rør', id: 'a', s: 90 },
       ],
       observer: 'Løsningen er lysegrønn og litt uklar.',
-      slutning: 'Det uklare er kobber som er felt ut som basisk karbonat. Får vi lys likevel, holder det altså med spor av kobber i løsningen, og det passer med en katalysator.',
+      slutning: 'Kobbersulfatet kom i til slutt, og det uklare er trolig kobber som er felt ut. Om det lille som er igjen i løsningen, er nok til å gi lys, ser vi først når vi blander.',
       ferdig: { t: 'volum', obj: 'a', op: '>', mL: 240 },
       forvent: [
         { hva: 'Luminolen er løst og deprotonert, 0,28 mmol', c: { t: 'mol', obj: 'a', ref: 'aq:luminol-', op: '>', v: 2e-4 } },
@@ -2562,7 +2562,7 @@ const SAPE: Forsok = {
         { a: 'les-av', id: 'phpapir', navn: 'pH i filtratet' },
       ],
       observer: 'Den hvite massen blir liggende igjen i trakta, og filtratet renner klart ned i sugekolben. pH-papiret blir mørkeblått.',
-      slutning: 'Det er lut igjen, så fettet slapp opp først. Luten sitter også i den fuktige såpa, og derfor må den vaskes godt før noen bruker den på huden.',
+      slutning: 'Det er lut til overs, så mangel på lut kan ikke ha stoppet reaksjonen. Luten sitter også i den fuktige såpa, og derfor må den vaskes godt før noen bruker den på huden.',
       ferdig: { t: 'fast', obj: 'urglass', sub: 'natriumoleat', minG: 4.5 },
       forvent: [
         { hva: 'Såpa ligger igjen på filteret og veies over på urglasset', c: { t: 'fast', obj: 'urglass', sub: 'natriumoleat', minG: 7 } },
@@ -2627,7 +2627,7 @@ const SAPE: Forsok = {
   ],
   oppsummering: [
     { funn: 'Olje og lut i to lag ble til en jevn masse uten oljedråper.', slutning: 'Esterbindingene i fettet er brutt. Vi hadde 50 mmol OH⁻ og trengte 34, så det var nok til alt fettet.' },
-    { funn: 'Såpa veide 8,93 g rett fra trakta, og 10,3 g er mulig.', slutning: 'Det ser ut som 87 %, men en del av massen er vann. Tørr veier den 7,4 g, og det riktige utbyttet er 72 %.' },
+    { funn: 'Såpa veide 8,93 g rett fra trakta, og 10,3 g er mulig.', slutning: 'Det ser ut som 87 %, men en del av massen er vann, så det riktige utbyttet får vi først når såpa er tørr. I laben er den da 7,4 g, og det er 72 %.' },
     { funn: 'Såpa skummet i destillert vann, men ble til hvitt grums med Ca²⁺.', slutning: 'Bare løst såpe virker. I hardt vann går noe av den med til å felle kalsium før den kan begynne å vaske.' },
   ],
   svar: 'Lut bryter esterbindingene i olja, og vi får såpe og glyserol. Såpa holder fett fordelt i bløtt vann, men i hardt vann feller Ca²⁺ den ut, så den vasker dårlig.',
@@ -2792,7 +2792,7 @@ const ESTERSYNTESE: Forsok = {
         { a: 'vent', s: 600, fart: 20 },
       ],
       observer: 'Det koker jevnt i kolben, dampen kondenserer i kjøleren og drypper tilbake, og væskenivået holder seg.',
-      slutning: 'Når nivået holder seg, er alt sammen fortsatt i kolben, og likevekten kan stille seg inn. Lengre koking gir da ikke mer enn rundt to tredeler ester.',
+      slutning: 'Når nivået holder seg, er alt fortsatt i kolben, også vannet som dannes. Da stopper reaksjonen i en likevekt, og med K = 4 er den ved to tredeler ester.',
       ferdig: { t: 'temp', obj: 'kolbe', op: '>', C: 60 },
       forvent: [
         { hva: 'Vannbadet er varmt nok til å koke blandingen', c: { t: 'temp', obj: 'bad', op: '>', C: 82 } },
@@ -2980,11 +2980,11 @@ const ESTERSYNTESE: Forsok = {
     'C₇H₆O₃(s) + CH₃OH(l) ⇌ C₈H₈O₃(l) + H₂O(l)',
   ],
   oppsummering: [
-    { funn: 'Etter tilbakeløpet var 61 % blitt til ester. Etter destillasjonen hadde vi 80 %.', slutning: 'Likevekten stopper ved omtrent 67 %. Da esteren forsvant ut av kolben, måtte det dannes mer, slik Le Châteliers prinsipp sier.' },
-    { funn: 'Vask og tørking tok oss fra 12,0 g til 9,5 g.', slutning: 'Rent produkt koster utbytte. De 63 prosentene vi endte med, er tall for hele arbeidet og ikke bare for reaksjonen.' },
+    { funn: 'Esteren dryppet over i forlaget mens det fortsatt kokte i kolben.', slutning: 'Likevekten stopper ved omtrent 67 %. Når esteren forsvinner ut av kolben, må det dannes mer, slik Le Châteliers prinsipp sier, og i laben ble det 80 %.' },
+    { funn: 'Esteren var uklar etter vasken og klar etter tørkingen.', slutning: 'Rent produkt koster utbytte. Vi har ikke veid esteren, men i laben gikk den fra 12,0 til 9,5 g, og det er 63 % av de 15,1 grammene som er mulig.' },
     { funn: 'Glassene luktet banan og pære, lim, ananas og vintergrønt.', slutning: 'Alle fire er estere, så det er ikke esterbindingen alene som bestemmer lukta, men hvilken syre og alkohol den binder sammen.' },
   ],
-  svar: 'Vi fikk 9,5 g etyletanoat, 63 % av det mulige. Uten destillasjon ville likevekten stoppet på omtrent 67 % før rensingen, og sluttutbyttet ville blitt lavere.',
+  svar: 'I laben blir det 9,5 g etyletanoat, 63 % av det mulige. Uten destillasjon ville likevekten stoppet på omtrent 67 % før rensingen, og sluttutbyttet ville blitt lavere.',
   sporsmal: [
     { q: 'Hva gjør svovelsyra?', a: 'Den er katalysator: den protonerer karbonylgruppa slik at alkoholen lettere kan angripe. I tillegg binder konsentrert svovelsyre litt av vannet som dannes, og det flytter likevekten en smule mot ester.' },
     { q: 'Hvordan kan du øke utbyttet?', a: 'Enten ved overskudd av den ene reaktanten, eller ved å fjerne et av produktene underveis. Her destillerer vi bort esteren, og i industrien fjernes gjerne vannet i stedet.' },
@@ -3165,7 +3165,7 @@ const ASPIRIN: Forsok = {
         { a: 'vent', s: 60, fart: 4 },
       ],
       observer: 'Kolben blir varm, det lukter sterkt av eddik, og det kommer enda litt mer hvitt bunnfall.',
-      slutning: 'Varmen og lukta viser at det var mye anhydrid igjen. Da er det salisylsyra som er brukt opp, og den bestemmer hvor mye produkt vi kan få.',
+      slutning: 'Varmen og lukta tyder på at det var mye anhydrid igjen. Da er det salisylsyra det var minst av, og den bestemmer hvor mye produkt vi kan få.',
       ferdig: { t: 'volum', obj: 'kolbe', op: '>', mL: 100 },
       forvent: [
         { hva: 'Anhydridet som var igjen, er hydrolysert til etansyre', c: { t: 'mol', obj: 'kolbe', ref: 'org:etansyreanhydrid', op: '<', v: 0.01 } },
@@ -3294,7 +3294,8 @@ const ASPIRIN: Forsok = {
         { a: 'vent', s: 20, fart: 1 },
         { a: 'sett', id: 'uvlampe', felt: 'pa', verdi: false },
       ],
-      observer: 'Løpemidlet trekker oppover plata. Under UV-lampa lyser silikagelen grønt, og flekkene står fram som mørke felt.',
+      observer: 'Under UV-lampa er flekkene mørke mot den grønne plata. Rør 1 gir to flekker, og rør 2 og 3 gir én hver, i ulik høyde.',
+      slutning: 'Den øverste flekken i rør 1 står likt med salisylsyra i rør 3. Nålene i rør 2 har den ikke, så rensingen har virket, så langt plata kan vise.',
       ferdig: { t: 'tilstand', obj: 'tlc', felt: 'front', min: 6.5 },
       forvent: [
         { hva: 'Fronten har gått omtrent 7 cm', c: { t: 'tilstand', obj: 'tlc', felt: 'front', min: 6.8, max: 7.6 } },
@@ -3317,7 +3318,7 @@ const ASPIRIN: Forsok = {
         { a: 'vent', s: 10, fart: 2 },
       ],
       observer: 'Rør 3 blir dypt fiolett. Rør 1 blir lyst fiolett, og du ser tvers gjennom det. Rør 2 er nesten fargeløst, med et svakt gult skjær av jernsaltet.',
-      slutning: 'I rør 1 er det bare 0,7 % salisylsyre, og det synes godt. Nålene i rør 2 gir nesten ingen farge, så de må ha mye mindre enn det.',
+      slutning: 'I rør 1 dryppet vi i 0,7 % salisylsyre for å se hvor lite prøven kan vise, og det synes godt. Nålene i rør 2 gir nesten ingen farge, så de må ha mye mindre.',
       ferdig: { t: 'volum', obj: 'ror3', op: '>', mL: 6.9 },
       forvent: [
         { hva: 'Salisylsyre gir et dypt fiolett jernkompleks: alt jernet er bundet', c: { t: 'og', av: [{ t: 'kons', obj: 'ror3', ref: 'aq:Fesalisylat+', op: '>', v: 0.0012 }, { t: 'farge', obj: 'ror3', hue: [260, 300], lyshetMax: 0.25 }] } },
@@ -3339,11 +3340,11 @@ const ASPIRIN: Forsok = {
     'Fe³⁺(aq) + salisylat²⁻(aq) → [Fe(salisylat)]⁺(aq)',
   ],
   oppsummering: [
-    { funn: 'Etter en time veide råproduktet 6,8 g, men bare 6,52 g er mulig.', slutning: 'Det var ennå ikke tørt. Uten vannet er det 6,2 g, og utbyttet er rundt 95 %, høyere enn vi kan vente i et klasserom.' },
-    { funn: 'Av 3,0 g råprodukt ble det omtrent 2,5 g nåler.', slutning: 'Rensingen koster omtrent en seksdel, for litt produkt blir igjen i løsningen sammen med urenhetene.' },
+    { funn: 'Etter en time veide råproduktet 6,8 g, men bare 6,52 g er mulig.', slutning: 'Det var ennå ikke tørt, så tallet gir ikke riktig utbytte. I laben er det 6,2 g når alt vannet er borte, altså rundt 95 %, og i et klasserom blir det mindre.' },
+    { funn: 'Lange, hvite nåler vokste fram da løsningen kjølnet.', slutning: 'Rensing koster utbytte, for litt produkt blir igjen i løsningen sammen med urenhetene. Vi har ikke veid nålene, men i laben er det 2,5 g av de 3,0 grammene når de er tørre.' },
     { funn: 'Nålene ble nesten fargeløse med jern(III) og ga bare én flekk på plata.', slutning: 'De to prøvene bygger på ulike egenskaper og sier det samme. Det er sterkere enn å gjøre én av dem to ganger.' },
   ],
-  svar: 'Vi fikk rundt 95 % utbytte før rensing. Verken jernprøven eller TLC fant salisylsyre i de omkrystalliserte nålene, og begge kunne vise så lite som 0,7 %.',
+  svar: 'I laben er utbyttet rundt 95 % før rensing. Verken jernprøven eller TLC fant salisylsyre i nålene, og begge viste de 0,7 % vi hadde dryppet i råproduktet.',
   sporsmal: [
     { q: 'Hvorfor må kolben være helt tørr?', a: 'Fordi etansyreanhydrid reagerer raskt med vann og blir til etansyre. Vann i kolben bruker opp anhydridet uten at det blir produkt.' },
     { q: 'Hvorfor gir acetylsalisylsyre ingen fiolett farge med jern(III)?', a: 'Fordi fenolgruppa er forestret. Det er den frie fenolgruppa som binder jernionet i det fiolette komplekset, og i produktet finnes den ikke lenger.' },

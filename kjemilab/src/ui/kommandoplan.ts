@@ -118,21 +118,24 @@ export function bland(tekst: string, til: Mal | null, k: TolkKontekst, slag: 'bl
 // ---------------------------------------------------------------- fylle og fortynne
 
 /** «Halvfullt», «tre kvart fullt»: hvor mye av glasset som skal fylles. */
-const FYLLGRAD = /\s+((?:halv|(?:tre ?)?kvart ?)(?:veis|fullt?|fulle))(?=\s|$)/i;
+const FYLLGRAD = /(?:^|\s+)((?:halv|(?:tre ?)?kvart ?)(?:veis|fullt?|fulle)|(?:opp |helt )?til (?:streken|målestreken|merket))(?=\s|$)/i;
+/** «Til 150 ml»: det som skal være i glasset til slutt. */
+const FYLL_TIL = /(?:^|\s+)(?:opp\s+)?til\s+(\d+(?:[.,]\d+)?\s*(?:ml|cl|dl|l|liter))(?=\s|$)/i;
 export function fyll(alt: string, k: TolkKontekst): Kommando {
-  const grad = FYLLGRAD.exec(alt)?.[1] ?? '', rest = alt.replace(FYLLGRAD, '').replace(/\s+(?:helt\s+)?full(?=\s+med\s|$)/i, '');
-  const m = /^(.+?)\s+med\s+(.+)$/i.exec(rest), i = /^(.+?)\s+(?:i|oppi|på)\s+(.+)$/i.exec(rest), hva = m ? m[2] : i ? i[1] : '', kar = m ? m[1] : i ? i[2] : rest;
+  const grad = FYLLGRAD.exec(alt)?.[1] ?? '', opp = FYLL_TIL.exec(alt), rest = alt.replace(FYLL_TIL, '').replace(FYLLGRAD, '').replace(/\s+(?:helt\s+)?full(?=\s+med\s|$)/i, '');
+  const m = /^(.+?)\s+med\s+(.+)$/i.exec(rest), i = /^(.+?)\s+(?:i|oppi|på)\s+(.+)$/i.exec(rest), bare = /^(?:opp\s+)?med\s+(.+)$/i.exec(rest.trim()), hva = bare ? bare[1] : m ? m[2] : i ? i[1] : opp ? 'vann' : '', kar = bare ? '' : m ? m[1] : i ? i[2] : rest.trim();
   const H: Action[] = []; let o = kar ? finnObjekt(kar, k) : aktuelt(k, 'glass');
-  if (!o && !m && !i) { const t = tilsett([rest], { mal: aktuelt(k, 'glass'), nytt: null }, k); if (t) return t; }
+  if (!o && !m && !i && !bare && !opp) { const t = tilsett([rest], { mal: aktuelt(k, 'glass'), nytt: null }, k); if (t) return t; }
   const u = o ? null : finnUtstyrITekst(kar); if (u) o = ny(u, k, H);
   if (/brenner/i.test(kar) && hva) { // bunsenbrenneren går på gass, så det er spritbrenneren som kan fylles
     H.length = 0; const b = finnEllerTa('alkoholbrenner', 'spritbrenner', k, H), t = medMengde(hva, k); if (!t.reagens) return ukjentStoff(t);
     return { slag: 'handling', tekst: `Fyll spritbrenneren med ${mengdeTekst(t.reagens)} ${t.stoff!.navn}`, ...(t.advarsel ? { merk: t.advarsel } : {}), handlinger: [...H, { a: 'tilsett', til: b.id, hva: t.reagens }] };
   }
   if (!o?.mix) return ukjent(`Skriv hva du vil fylle, for eksempel «fyll begeret med vann» eller «fyll byretta med 0,1 M NaOH».`);
-  const byr = o.type === 'byrette', n = iSetning(o, k), andel = byr ? 1 : /^tre/i.test(grad) ? 0.75 : /^kvart/i.test(grad) ? 0.25 : grad ? 0.5 : 0.7;
+  const byr = o.type === 'byrette', n = iSetning(o, k), andel = byr || /til/i.test(grad) ? 1 : /^tre/i.test(grad) ? 0.75 : /^kvart/i.test(grad) ? 0.25 : grad ? 0.5 : 0.7;
   if (!hva && !byr) return ukjent(`Hva skal ${n} fylles med? Skriv for eksempel «fyll ${iEksempel(o, k)} med vann».`);
-  const tolket = k.kjemi.tolk(hva || '0,1 M natriumhydroksid'), plass = rommer(o, k), igjen = Math.max(1, plass * andel - (k.innhold?.(o)?.mL ?? 0)), mL = Math.round(igjen / 5) * 5 || 5;
+  const tolket = k.kjemi.tolk(hva || '0,1 M natriumhydroksid'), plass = rommer(o, k), inne = k.innhold?.(o)?.mL ?? 0, maal = opp && k.kjemi.tolk(`${opp[1]} vann`).reagens?.mL, igjen = maal ? maal - inne : Math.max(1, plass * andel - inne), mL = maal ? +igjen.toFixed(1) : Math.round(igjen / 5) * 5 || 5;
+  if (igjen <= 0) return ukjent(`Det er alt ${norskTall(+inne.toFixed(0))} mL i ${n}. Skriv et større volum, for eksempel «fyll ${iEksempel(o, k)} til ${Math.ceil(inne / 50 + 1) * 50} mL».`);
   const t = tolket.reagens ? tolket : tolket.stoff ? k.kjemi.tolk(`${mL} mL ${hva || '0,1 M natriumhydroksid'}`) : tolket;
   if (t.forslag?.length && !t.stoff) return ukjentStoff(t);
   if (!t.reagens) return t.stoff ? { slag: 'tilsett', tolkning: t, mal: o, malErValgt: false, handlinger: [] } : ukjent(`Fant ikke «${hva}». Skriv for eksempel «fyll ${iEksempel(o, k)} med vann».`);

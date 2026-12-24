@@ -1246,7 +1246,7 @@ Strømforsøkene S01–S15 har sine mål i `docs/FORSOK-STROM.md`.
 - `NH4Cl` pulver 5,4 g
 **Framgangsmåte → observasjon.**
 1. Drypp litt vann på en trebit og sett begerglasset oppå. → Vannfilm under glasset.
-2. Ha begge de faste stoffene i begeret og rør godt med glasstaven. → Etter et halvt til ett minutt blir pulveret fuktig og så flytende. Stikkende lukt.
+2. Ha begge de faste stoffene i begeret og rør godt med glasstaven. → I løpet av det første halve minuttet blir pulveret fuktig og så flytende. Stikkende lukt.
 3. Følg temperaturen. → Faller fra 20 °C til godt under 0 °C på et par minutter.
 4. Hold fuktig rødt lakmuspapir over. → Blått: ammoniakk.
 5. Løft begeret. → Trebiten er frosset fast.

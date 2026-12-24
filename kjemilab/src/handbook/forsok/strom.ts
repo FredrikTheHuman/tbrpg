@@ -191,10 +191,10 @@ const ENKEL_KRETS: Forsok = {
   ligninger: ['I = Q / t', 'U = W / Q', 'P = U · I'],
   oppsummering: [
     { funn: 'Strømmen var 0,22 A både før og etter pæra.', slutning: 'Strøm er ikke noe som blir brukt opp på veien. De samme elektronene går rundt og rundt i kretsen.' },
-    { funn: 'Spenningen var 4,64 V over batteriet og 4,60 V over pæra.', slutning: 'Det er energi pæra bruker. Hver coulomb gir fra seg 4,60 J der, og bare 0,04 J på resten av veien.' },
+    { funn: 'Spenningen var 4,64 V over batteriet og 4,60 V over pæra.', slutning: 'Det er energi pæra bruker. Volt forteller hvor mye energi strømmen gir fra seg, og her går nesten alt til pæra.' },
     { funn: 'Med åpen bryter sluknet pæra, og begge målerne viste null.', slutning: 'Kretsen må være sluttet hele veien rundt. Ellers går det ingen strøm noe sted, og pæra får ingen energi.' },
   ],
-  svar: 'Strømmen er like stor før og etter pæra. Det pæra bruker, er energi, og det viser spenningen: Hver coulomb gir fra seg 4,60 J i pæra, nesten alt den fikk av batteriet.',
+  svar: 'Strømmen er like stor før og etter pæra, så den blir ikke brukt opp. Det pæra bruker, er energi: 4,60 av de 4,64 V fra batteriet ligger over pæra, og nesten ingenting går tapt på veien.',
   sporsmal: [
     { q: 'Spiller det noen rolle om bryteren står før eller etter pæra?', a: 'Nei. Kretsen er en ring, og et hull hvor som helst i ringen stopper strømmen overalt.' },
     { q: 'Hvorfor må amperemeteret stå i serie?', a: 'Fordi det måler strømmen som går gjennom seg selv. Skal det vise strømmen gjennom pæra, må den samme strømmen gå gjennom begge.' },
@@ -686,7 +686,7 @@ const MOTSTANDER: Forsok = {
     { funn: 'De samme to motstandene ga 690 Ω i serie og 150 Ω i parallell.', slutning: 'Etter hverandre gir de summen, 220 + 470 = 690. Side om side er det 1/R vi må addere: 1/220 + 1/470 er omtrent 1/150.' },
     { funn: 'Over batteriet fikk R₁ 3,0 V og R₂ 6,4 V.', slutning: 'To motstander i serie deler spenningen i samme forhold som resistansene. Det kaller vi en spenningsdeler.' },
   ],
-  svar: 'I serie er den samlede resistansen summen, her 690 Ω. I parallell blir den mindre enn den minste av dem, her 150 Ω, fordi strømmen får flere veier.',
+  svar: 'I serie er resistansen summen, her 690 Ω, og den største motstanden får mest av spenningen. I parallell er den mindre enn den minste, her 150 Ω, fordi strømmen får flere veier.',
   sporsmal: [
     { q: 'Hvilke fargeringer har en motstand på 4700 Ω med 5 % toleranse?', a: 'Gul, fiolett, rød og gull: 4, 7 og to nuller.' },
     { q: 'Hva blir resistansen av to like motstander på 100 Ω i parallell?', a: '50 Ω. Strømmen har to like veier, så det går dobbelt så mye.' },
@@ -846,7 +846,7 @@ const VARMESPIRAL: Forsok = {
         les('klokke', 'Tid med strøm på, begerglass'),
       ],
       observer: 'Vannet i begerglasset blir litt over én grad kaldere enn vannet i isoporkoppen.',
-      slutning: 'Spiralen ga like mye energi begge gangene. Forskjellen på nesten 0,8 kJ er altså ikke borte, men har varmet opp glasset og lufta i stedet.',
+      slutning: 'Spiralen ga like mye energi begge gangene. Forskjellen på nesten 0,8 kJ er altså ikke borte, men har trolig varmet opp glasset og lufta i stedet.',
       ferdig: og({ t: 'plassert', obj: 'spiral', i: 'glass' }, viser('temp', 28)),
       forvent: [{ hva: 'Temperaturen har steget litt under 12 °C', c: viser('temp', 31.2, 32.4) }],
     },
@@ -1026,7 +1026,7 @@ const MOTOR: Forsok = {
   oppsummering: [
     { funn: 'Med 3 V i stedet for 1,5 V gikk motoren omtrent dobbelt så fort.', slutning: 'Farten følger spenningen. Det gjelder også med skyvemotstanden: Den tar en del av de 3 voltene, og da går motoren saktere.' },
     { funn: 'Med propell økte strømmen fra 11 til 86 mA på samme spenning.', slutning: 'Strømmen følger belastningen. Må motoren flytte luft, trenger den mer energi hvert sekund.' },
-    { funn: 'Da vi byttet om ledningene, gikk propellen motsatt vei.', slutning: 'Kraften på spolen snur når strømmen snur. En motor kan altså rygge uten gir, bare med en bryter.' },
+    { funn: 'Da vi byttet om ledningene, gikk propellen motsatt vei.', slutning: 'Kraften på spolen snur når strømmen snur. En motor kan altså gå baklengs uten gir, bare vi bytter om pluss og minus.' },
   ],
   svar: 'Spenningen bestemmer hvor fort motoren går, strømretningen bestemmer hvilken vei, og belastningen bestemmer hvor mye strøm den trekker.',
   sporsmal: [
@@ -1294,7 +1294,7 @@ const ORSTED: Forsok = {
         les('ampere', 'Strøm mot sør'),
       ],
       observer: 'Nåla svinger ut mot høyre, mot øst, og blir stående omtrent 34° fra nord.',
-      slutning: 'Ledningen lå der hele tida, og det er bare strømmen som er ny. Da må strømmen lage et magnetfelt, og siden nåla ikke kom til 45°, er det svakere enn jordas.',
+      slutning: 'Ledningen lå der hele tida, så det må være strømmen som lager et magnetfelt. Jorda drar nåla mot nord samtidig, og derfor svinger den bare et stykke.',
       ferdig: nal('kompass', -60, -15),
       forvent: [
         { hva: 'Utslaget er omtrent 34° mot øst', c: nal('kompass', -39, -32) },
@@ -1312,7 +1312,7 @@ const ORSTED: Forsok = {
         les('ampere', 'Halv strøm'),
       ],
       observer: 'Nåla svinger ut igjen, men ikke så langt. Utslaget er litt under 20°.',
-      slutning: 'Mindre strøm gir altså et svakere felt. Vinkelen ble litt over halvparten av 34°, for jorda drar like hardt i nåla som før.',
+      slutning: 'Mindre strøm gir altså et svakere felt. Vinkelen ble litt mer enn halvparten av 34°, så den følger ikke strømmen helt jevnt, og det er fordi jorda også drar i nåla.',
       ferdig: og(nal('kompass', -28, -10), viser('ampere', 0.4, 0.9)),
       forvent: [
         { hva: 'Halv strøm gir 19°', c: nal('kompass', -22, -16) },
@@ -1380,9 +1380,9 @@ const ORSTED: Forsok = {
   oppsummering: [
     { funn: 'Nåla dreide 34° da vi slo på strømmen, og gikk tilbake til nord da vi slo av.', slutning: 'Strøm lager et magnetfelt, og feltet er der bare så lenge strømmen går.' },
     { funn: 'Halv strøm ga 19°. Med strømmen motsatt vei ble det 34° til den andre siden.', slutning: 'Styrken på feltet følger hvor stor strømmen er, og retningen på feltet følger hvilken vei den går.' },
-    { funn: 'Med kompasset 6 cm til siden dreide nåla bare noen få grader.', slutning: 'Feltet avtar med avstanden. Hvor raskt kan vi ikke si, for nåla merker bare den delen av feltet som ligger vannrett.' },
+    { funn: 'Med kompasset 6 cm til siden dreide nåla bare noen få grader.', slutning: 'Det passer med at feltet avtar med avstanden, men viser det ikke sikkert: Ved siden av ledningen er feltet nesten loddrett, og det merker ikke nåla.' },
   ],
-  svar: 'Strøm lager et magnetfelt. Det blir sterkere med mer strøm og svakere med større avstand, og det snur når strømmen snur.',
+  svar: 'Strøm lager et magnetfelt som blir sterkere med mer strøm og snur når strømmen snur. Utslaget ble mindre lenger unna, men der endret vi både avstand og retning.',
   sporsmal: [
     { q: 'Hva ville skjedd hvis ledningen lå under kompasset i stedet for over?', a: 'Nåla ville dreid motsatt vei. Feltet går i sirkler rundt ledningen, så det peker mot øst på den ene siden og mot vest på den andre.' },
     { q: 'Hvorfor bør ledningen ligge i nord–sør-retning?', a: 'Da står feltet fra ledningen på tvers av nåla og dreier den mest mulig. Ligger ledningen øst–vest, peker feltet nord eller sør, og nåla står stille eller snur helt.' },
@@ -1485,7 +1485,7 @@ const HANDGENERATOR: Forsok = {
         sett('generator', 'fart', 1), vent(4),
       ],
       observer: 'Pæra lyser. Når du slutter å sveive, slukner den med det samme.',
-      slutning: 'Generatoren har altså ikke noe lager. Energien i lyset må komme fra armen hele tida, og derfor er det tyngre å sveive med pæra på.',
+      slutning: 'Generatoren har altså ikke noe lager. Energien i lyset må komme fra armen hele tida, så det skal være tyngre å sveive med pæra på enn uten.',
       ferdig: felt('pare', 'lyser', 0.3),
       forvent: [
         { hva: 'Pæra lyser', c: felt('pare', 'lyser', 0.45, 0.75) },
@@ -1542,7 +1542,7 @@ const HANDGENERATOR: Forsok = {
         vent(20),
       ],
       observer: 'Pæra lyser selv om ingen sveiver. Lyset blir svakere og svakere, og etter omtrent 20 sekunder er det nesten borte.',
-      slutning: 'Energien kommer fra arbeidet armen gjorde tidligere, så den har vært lagret i mellomtida. Lageret er lite, for 3 J rekker bare i 20 sekunder.',
+      slutning: 'Energien kommer fra arbeidet armen gjorde tidligere, så den har vært lagret i mellomtida. Lageret er lite, for etter 20 sekunder er det nesten tomt.',
       ferdig: felt('kondensator', 'uC', 0.05, 1.8),
       forvent: [{ hva: 'Kondensatoren er på vei til å bli tom', c: felt('kondensator', 'uC', 0.05, 1.3) }],
     },
@@ -1558,7 +1558,7 @@ const HANDGENERATOR: Forsok = {
   oppsummering: [
     { funn: 'Vi fikk dobbel spenning med dobbel fart, og minus da vi sveivet motsatt vei.', slutning: 'Det er bevegelsen som lager spenning. Farten bestemmer hvor stor den er, og retningen hva som blir pluss.' },
     { funn: 'Pæra sluknet med en gang vi sluttet å sveive.', slutning: 'Energien må tilføres hele tida. Slik er det i strømnettet også: Kraftverkene må levere den strømmen vi bruker akkurat nå.' },
-    { funn: 'Med ladet kondensator lyste pæra i omtrent 20 sekunder uten at noen sveivet.', slutning: 'Elektrisk energi kan lagres og brukes senere. Her var det bare 3 J, og et lite batteri har flere tusen ganger så mye.' },
+    { funn: 'Med ladet kondensator lyste pæra i omtrent 20 sekunder uten at noen sveivet.', slutning: 'Energi fra sveivingen kan altså lagres og brukes senere. Men kondensatoren rekker ikke lenge, så til vanlig bruk trenger vi et større lager, som et batteri.' },
   ],
   svar: 'Generatoren gjør arbeidet fra armen om til elektrisk energi, og mer fart gir høyere spenning. Energien kan bli til lys eller bevegelse med en gang, eller lagres og brukes senere.',
   sporsmal: [
@@ -1746,10 +1746,10 @@ const LED: Forsok = {
   ligninger: ['R = (U − U(LED)) / I'],
   oppsummering: [
     { funn: 'Med 330 Ω gikk det 23 mA, og med 1 kΩ gikk det 7,7 mA.', slutning: 'Formotstanden bestemmer strømmen. Regnestykket ga 375 Ω for 20 mA, og 330 Ω er nær nok, for lysdioden tåler 30 mA.' },
-    { funn: 'Den røde tok 1,9 V og den blå 3,0 V.', slutning: 'Fargen bestemmer hvor mye spenning lysdioden trenger. Derfor må vi regne ut formotstanden på nytt for hver farge.' },
+    { funn: 'Den røde tok 1,9 V og den blå 3,0 V.', slutning: 'Den blå trengte altså flere volt. 330 Ω holdt til begge her, men strømmen ble ulik, og derfor bør vi regne ut formotstanden for hver farge.' },
     { funn: 'Snudd var lysdioden mørk, og uten motstand brant den av.', slutning: 'Den slipper strømmen bare én vei, og den klarer ikke å begrense strømmen selv.' },
   ],
-  svar: 'En rød lysdiode på 9 V trenger omtrent 330 Ω, for motstanden må ta de 7,5 voltene lysdioden ikke skal ha. Blå krever mer spenning enn rød, og strømmen går bare fra pluss til minus.',
+  svar: 'Med et nytt 9 V-batteri passer 330 Ω til en rød lysdiode, for motstanden må ta omtrent 7,5 V. Den blå trengte flere volt, og en lysdiode slipper strømmen gjennom bare én vei.',
   sporsmal: [
     { q: 'Hvilken motstand trenger en rød lysdiode på et batteri på 4,5 V når strømmen skal være 20 mA?', a: 'R = (4,5 V − 1,9 V) / 0,020 A = 130 Ω. Velg 150 Ω.' },
     { q: 'Kan en blå lysdiode lyse på et AA-batteri på 1,5 V?', a: 'Nei. Den trenger nesten 3 V. Med to nye batterier i serie lyser den klart, og strømmen kan bli større enn den bør. Sett inn en liten motstand. Når batteriene er halvbrukte, lyser den svakt.' },
@@ -1856,7 +1856,7 @@ const SIKRING: Forsok = {
         les('ampere', 'Strøm etter at sikringen gikk'),
       ],
       observer: 'Pærene rekker så vidt å blinke. Tråden i sikringen ryker nesten med en gang, og alt blir mørkt.',
-      slutning: 'Ingen av pærene er ødelagt, og hver av dem bruker bare det den skal. Det er summen som ble for stor, og sikringen brøt kretsen før ledningene ble varme.',
+      slutning: 'Alle pærene sluknet samtidig, så bruddet må være et sted de har felles: i sikringen. Hver pære trekker ikke for mye, men summen ble større enn sikringen tåler.',
       ferdig: er('sikring', 'rok', true),
       forvent: [{ hva: 'Sikringen har brutt hele kretsen', c: og(er('sikring', 'rok', true), viser('ampere', -0.001, 0.001), er('pare1', 'lyser', 0)) }],
     },
@@ -2084,7 +2084,7 @@ const SITRONBATTERI: Forsok = {
   ],
   ligninger: ['ved sinken: Zn → Zn²⁺ + 2e⁻', 'ved kobberet: 2H⁺ + 2e⁻ → H₂', 'samlet: Zn + 2H⁺ → Zn²⁺ + H₂'],
   oppsummering: [
-    { funn: 'Sink og kobber ga 1 V, og to kobberplater ga 0 V i den samme sitronen.', slutning: 'Spenningen kommer av at metallene er ulike. Sitronen er væska med ioner mellom dem, og den kan byttes ut.' },
+    { funn: 'Sink og kobber ga 1 V, og to kobberplater ga 0 V i den samme sitronen.', slutning: 'Spenningen kommer av at metallene er ulike, og sitronen er væska med ioner mellom dem. Om en potet ville gitt like mye, har vi ikke prøvd.' },
     { funn: 'Fire sitroner i serie ga 4 V, men bare 1,5 V med lysdioden på.', slutning: 'Spenningene legges sammen i serie, og det gjør de indre resistansene også. Når det går strøm, blir mye av spenningen igjen i sitronene.' },
     { funn: 'Én sitron kunne ikke levere mer enn 1 mA.', slutning: 'Et sitronbatteri holder til en lysdiode, men ikke til en lyspære. Den ville trengt 100 ganger så mye strøm.' },
   ],
@@ -2240,7 +2240,7 @@ const GALVANISK_MOTOR: Forsok = {
         les('volt', 'Spenning, to celler i serie med lysdiode'),
       ],
       observer: 'Lysdioden lyser. Spenningen faller til omtrent 1,7 V.',
-      slutning: 'Lysdioden trenger minst 1,5 V. Det kan verken én celle eller to i parallell gi, så her er det spenningen som avgjør og ikke strømmen.',
+      slutning: 'Én celle, eller to i parallell, gir aldri mer enn 1,1 V. Det er trolig for lite til lysdioden, som har 1,7 V over seg nå, men det har vi ikke prøvd.',
       ferdig: felt('led', 'lys', 0.15),
       forvent: [
         { hva: 'Lysdioden lyser', c: felt('led', 'lys', 0.25, 0.6) },
@@ -2258,8 +2258,8 @@ const GALVANISK_MOTOR: Forsok = {
   ligninger: ['ved sinken: Zn(s) → Zn²⁺(aq) + 2e⁻', 'ved kobberet: Cu²⁺(aq) + 2e⁻ → Cu(s)', 'samlet: Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)', 'U = ε − R(indre) · I'],
   oppsummering: [
     { funn: 'Én celle ga 1,10 V alene, men bare 0,26 V med motoren på.', slutning: 'Cella har en indre resistans, og den tar mer av spenningen jo mer strøm vi ber om.' },
-    { funn: 'Med to celler i parallell fikk motoren 0,54 V og gikk mer enn dobbelt så fort.', slutning: 'Motoren trenger strøm. To veier ut av batteriet gir mindre indre resistans, og da får den mer.' },
-    { funn: 'To celler i serie ga 2,2 V, og da lyste lysdioden.', slutning: 'Lysdioden trenger lite strøm, men minst 1,5 V. Da er det spenningene vi må legge sammen.' },
+    { funn: 'Med to celler i parallell fikk motoren 0,54 V i stedet for 0,26 V, og den gikk mye fortere.', slutning: 'Motoren trenger strøm. To veier ut av batteriet gir mindre indre resistans, og da får den mer.' },
+    { funn: 'To celler i serie ga 2,2 V, og da lyste lysdioden.', slutning: 'Den fikk 1,7 V, og det er mer enn én celle kan gi. Er spenningen for lav, hjelper det altså å legge sammen spenningene slik.' },
   ],
   svar: 'Koble cellene i serie når spenningen er for lav, og i parallell når det trengs mer strøm. Energien kommer begge gangene fra sink som reagerer med kobberioner.',
   sporsmal: [
@@ -2445,7 +2445,7 @@ const SAMLE_GASS: Forsok = {
         les('meter', 'Spenning mellom stavene etterpå'),
       ],
       observer: 'Måleren viser over 1 V, selv om strømforsyningen er koblet fra.',
-      slutning: 'Spenningen må komme fra noe i begerglasset, og det som er nytt der, er gassene. Litt av energien vi sendte inn, er altså lagret i dem.',
+      slutning: 'Spenningen må komme fra noe i begerglasset. Det nye der er først og fremst gassene, så litt av energien vi sendte inn, er trolig lagret i dem.',
       ferdig: og(er('meter', 'modus', 'V'), viser('meter', 0.8)),
       forvent: [{ hva: 'Stavene med gass rundt er blitt et lite batteri', c: viser('meter', 1, 1.7) }],
     },
@@ -2459,7 +2459,7 @@ const SAMLE_GASS: Forsok = {
         { a: 'test', verktoy: 'flis1', i: 'ror_h2' },
       ],
       observer: 'Det sier et skarpt pop.',
-      slutning: 'Slik smeller hydrogen når det er blandet med luft. Energien vi sendte inn som strøm, kommer nå ut igjen som lyd, lys og varme.',
+      slutning: 'Smellet passer med hydrogen blandet med luft. Litt av energien vi sendte inn som strøm, kommer nå ut igjen som lyd, lys og varme.',
       ferdig: hendt('test-hydrogen', 'ror_h2'),
       forvent: [
         { hva: 'Gassen er hydrogen', c: hendt('test-hydrogen', 'ror_h2') },
@@ -2652,7 +2652,7 @@ const SALTVANN: Forsok = {
         vent(2),
       ],
       observer: 'Papiret blir først rødlig og mister så fargen.',
-      slutning: 'Rødt alene viser bare at gassen er sur. Det er blekingen som viser at det er klor, og kontrollen viste at papiret ikke bleker av seg selv.',
+      slutning: 'Rødt alene viser bare at gassen er sur. Blekingen er et sterkt tegn på klor, og kontrollen viste at papiret ikke blekner av seg selv.',
       ferdig: hendt('test-klor', 'ror'),
       forvent: [{ hva: 'Lakmuspapiret er bleket av klor', c: hendt('test-klor', 'ror') }],
     },

@@ -12,7 +12,7 @@ export type Handling = 'legg' | 'hell' | 'hent' | 'bruk' | 'lag' | 'bland' | 'l�
 
 /** Handlingene. «Legg» setter noe ned i det som står der, «hell» tømmer noe over det, og «hent» samler ting som skal brukes etterpå. */
 const VERB: [string, Handling][] = [
-  ['sleng|slenge|slenger|slengte|kastet|puttet|slapp|satte|hold|holde|holder|legg|legge|legger|leggje|legges|putt|putte|putter|puttes|slipp|slippe|slipper|slippes|dypp|dyppe|dypper|dyppes|sett|sette|setter|settes|kast|kaste|kaster|kastes|hiv|hive|hiver|stikk|stikke|stikker|senk|senke|senker|plasser|plassere|plasserer|plump|plumpe|dump|dumpe|dumper|stapp|stappe|ha|haes|hatt|has|ligge|bløtlegg', 'legg'],
+  ['sleng|slenge|slenger|slengte|kastet|puttet|slapp|satte|hold|holde|holder|legg|legge|legger|leggje|legges|putt|putte|putter|puttes|slipp|slippe|slipper|slippes|dypp|dyppe|dypper|dyppes|sett|sette|setter|settes|kast|kaste|kaster|kastes|hiv|hive|hiver|stikk|stikke|stikker|senk|senke|senker|plasser|plassere|plasserer|plump|plumpe|dropp|droppe|dropper|dump|dumpe|dumper|stapp|stappe|ha|haes|hatt|has|ligge|bløtlegg', 'legg'],
   ['helte|tilsatte|dryppet|strødde|hell|helle|heller|helles|hæll|hælle|hæller|hel|tilsett|tilsette|tilsetter|tilsettes|tilsatt|drypp|dryppe|drypper|dryppes|strø|strøs|strør|dryss|drysse|drysser|drysses|sprut|sprute|spruter|spray|spraye|sprayer|sprøyt|sprøyte|sprøyter|skvis|skvise|skviser|skvett|skvette|skvetter|press|presse|presser|klem|klemme|skyll|skylle|skyller|spyl|spyle|spyler|øs|øse|øser|pøs|kjør|kjøre|kjører|pipetter|pipettere|pipetterer|pipettér|send|overfør|overføre|overfører|led|lede|leder|boble|bobl|add|pour|spe|bland inn|krydre', 'hell'],
   ['tok|hentet|fant|ga|fikk|kjøpte|kjøp|kjøpe|kjøper|henta|trengte|ta|tar|tas|tek|tak|hent|hente|henter|hentes|finn|finne|finner|gi|gir|få|trenger|treng|trengs|trenge|skaff|skaffe|bestill|klipp|klippe|klipper|klippes|skjær|skjære|skjærer|kutt|kutte|kutter|del|dele|deler|riv|rive|river|knus|knuse|knuser|knuses|mos|mose|moser|smuldr|smuldre|smuldrer|smuler|skrap|skrape|skraper|rasp|raspe|rasper|brekk|knekk|knekke|mal|male|spiss|spisse|skrell|get|take|grip|plukk|plukke|vei|veie|veier|veies|veg', 'hent'],
   ['brukte|bruk|bruke|bruker|brukes|brukar', 'bruk'],
@@ -30,7 +30,7 @@ export const HANDLING = new Map<string, Handling>(VERB.flatMap(([l, h]) => l.spl
 /** Handlinger på to eller flere ord. */
 export const HANDLINGSFRASER: [RegExp, Handling][] = [
   [/^hvordan\s+(?:lager|lage|får)\s+(?:jeg|vi|man|du|eg|æ|en)(?:\s+til)?(?=\s|$)/, 'lag'], [/^hvordan\s+blander\s+(?:jeg|vi|man|du|eg|æ|en)(?=\s|$)/, 'bland'], [/^(?:ta|tar|finn|les av)\s+(?=(?:temperatur|temp|ph|vekt|volum)(?:en|et|a)?(?:\s|$))/, 'mål'],
-  [/^(?:sett|skru|slå)\s+på\s+(?:varmen?|fyr)\s+(?:under|på|til|i)(?=\s)/, 'varm'], [/^(?:ta|tar)\s+(?:bort|vekk)(?=\s|$)/, 'annet'],
+  [/^(?:sett|skru|slå)\s+på\s+(?:varmen?|fyr)\s+(?:under|på|til|i)(?=\s)/, 'varm'], [/^(?:ta|tar)\s+(?:bort|vekk)(?=\s|$)/, 'annet'], [/^(?:spe|spe(?:r|es)|fyll|fylle|fyller|fortynn|fortynne|fortynner)\s+(?:på|opp|ut|videre)(?=\s+med\s)/, 'fyll'],
   [/^(?:sett(?:e|er)?|få|ta|tar)\s+(?:fyr|ild)\s+(?:på|i)(?=\s|$)/, 'tenn'], [/^(?:fyr|tenn(?:e|er)?|antenn(?:e|er)?|brenn(?:e|er)?)\s+(?:på|opp|løs|av)(?=\s|$)/, 'tenn'], [/^(?:vei|veie|veier|mål|måle|måler)\s+(?:opp|ut|av|inn)(?=\s|$)/, 'hent'],
   [/^(?:ta|tar|sett|finn|hent|klipp|skjær|kutt|riv|del|mal|bryt)(?:e|er|te)?\s+(?:fram|frem|opp|av|løs|ut)(?=\s|$)/, 'hent'], [/^(?:rør|bland|miks|visp)(?:e|er)?\s+(?:sammen)(?=\s|$)/, 'bland'], [/^(?:hell|heller|helle|ha)\s+sammen(?=\s|$)/, 'bland'], [/^slå\s+(?:sammen)(?=\s|$)/, 'bland'],
   [/^slå\s+(?:i|oppi|opp i|over|på)(?=\s+(?:\d|litt|en |et |noe))/, 'hell'], [/^(?:varm|kok|hett|damp|smelt)(?:e|er)?\s+(?:opp|inn|ut)(?=\s|$)/, 'varm'],
@@ -52,11 +52,11 @@ export const BARE = /^(?:bare|kun|berre|men)$/;
 export const NEKT = /^(?:(?:du |vi |jeg )?(?:ikke|ikkje|aldri|itj|ikkj) (?:bruk|ta|ha|tilsett|hell|bland)(?: i| oppi)?|ikke noe|ikke noen|ikke|ikkje)(?=\s|$)/;
 export const KONJ = /^(?:og|samt|pluss|and|samt|\+|&|òg)$/;
 
-/** Uttrykk uten innhold for laben. De telles i hele fraser, for «i» og «til» alene betyr noe. */
 /** «Halvfullt», «tre kvart fullt»: hvor mye av glasset som skal fylles. */
-export const FYLLGRAD = /^(?:halv|(?:tre ?)?kvart ?)(?:veis|fullt?|fulle)(?=\s|$)/;
+export const FYLLGRAD = /^(?:(?:halv|(?:tre ?)?kvart ?)(?:veis|fullt?|fulle)|(?:opp |helt )?til (?:streken|målestreken|merket))(?=\s|$)/;
+/** Uttrykk uten innhold for laben. De telles i hele fraser, for «i» og «til» alene betyr noe. */
 export const FYLLFRASER: RegExp[] = [
-  FYLLGRAD, /^(?:helt )?full(?= med\s|$)/,
+  FYLLGRAD, /^(?:helt )?full(?= med\s|$)/, /^(?:helt )?(?:ned|øv)erst(?=\s|[,.;]|$)/,
   /^(?:for eksempel|det vil si|også kalt|for ordens skyld|for moro skyld)(?=\s|$)/,
   /^(?:vær så (?:snill|god)|er du snill|hvis (?:det går|du vil|du kan|du har)|om (?:du vil|du kan|mulig|det går)|så (?:du )?(?:kan|snill))(?: å)?(?=\s|$)/, /^(?:til|på) slutt(?:en)?(?=\s|$)/, /^i så fall(?=\s|$)/, /^(?:i tillegg|for seg selv|med en gang|en gang til|om gangen|av gangen|til sammen|på nytt|på en gang|så fort som mulig|så mye som mulig|hele tiden|hele tida|på forhånd)(?=\s|$)/,
   /^(?:fra|på|i|til) (?:peisen|ovnen|butikken|kjøkkenet|springen|krana|kranen|apoteket|skapet|kjemikalieskapet|kjøleskapet|fryseren|hylla|hyllen|laben|labben|hagen|stranda|stranden|skogen|naturen|havet|garasjen|boden|kiosken|bensinstasjonen|freia|tine|plantasjen|rema|kiwi|pakken|posen|boksen|tuben|esken)(?=\s|$)/,
@@ -94,6 +94,7 @@ const KLASSE: [RegExp, string, string, string[]][] = [
 ];
 export const klasse = (ord: string): { sporsmaal: string; mente: string[] } | undefined => { const x = KLASSE.find(([re]) => re.test(ord.toLowerCase())); return x && { sporsmaal: `${x[1]}? Skriv for eksempel ${x[2]}.`, mente: x[3] }; };
 export const TILLEGG: RegExp[] = [
+  /^(?:mens|imens) (?:det|den|de|alt|\p{L}+(?:en|et|a|ene)) (?:(?:er|blir|står) \p{L}+|\p{L}+r)(?=[\s,.;]|$)/u, // «mens vannet koker»
   /^(?:helt )?til (?:det|den|de|alt|væsken|løsningen|vannet|blandingen|fargen|boblene?|bruset|skummet) [^,.;]*?(?=\s(?:og|så)\s|[,.;]|$)/, /^(?:over natt[ae]n?|natta over|til i morgen|hele natt[ae]n?)(?=\s|$)/, /^(?:i|etter|om) (?:cirka |ca\.? |omtrent |minst )?(?:en|et|ett|to|tre|fire|fem|ti|noen|et par|\d+) (?:sekund(?:er)?|minutt(?:er)?|min|sek|time[r]?|timar|dager?|døgn|uke[r]?)(?=\s|$)/, /^en stund(?=\s|$)/,
 ];
 

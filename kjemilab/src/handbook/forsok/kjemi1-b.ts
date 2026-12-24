@@ -462,7 +462,7 @@ export const KROMAT: Forsok = {
         { a: 'test', verktoy: 'papir', i: 'ror1', hvor: 'væske' },
       ],
       observer: 'Etter to dråper er gulfargen blitt gyllen. Etter fem er løsningen oransje, mens referansen er like gul som før.',
-      slutning: 'Referansen er like gul som før, så det er syra som har gjort det. H⁺ må altså være med i reaksjonen som gir det oransje dikromatet.',
+      slutning: 'Bare rør 1 fikk svovelsyre, så det er den som har gjort det. Er det H⁺ som virker, skal en base kunne snu fargen igjen.',
       ferdig: og({ t: 'pH', obj: 'ror1', op: '<', v: 5.5 }, { t: 'pH', obj: 'ror1', op: '>', v: 2 }),
       forvent: [
         { hva: 'pH er 4,1 ± 0,3', c: pH('ror1', 3.8, 4.45) },
@@ -479,7 +479,7 @@ export const KROMAT: Forsok = {
         { a: 'test', verktoy: 'papir', i: 'ror1', hvor: 'væske' },
       ],
       observer: 'Løsningen blir gradvis gul igjen. Til slutt er rør 1 og rør 2 nesten like.',
-      slutning: 'Basen tar H⁺, og da kommer kromatet tilbake. Det betyr at det oransje ionet kan falle fra hverandre igjen: Reaksjonen går begge veier.',
+      slutning: 'Basen tar H⁺, men ikke sulfatet, så det var H⁺ som ga den oransje fargen. Det oransje ionet kan altså falle fra hverandre igjen: Reaksjonen går begge veier.',
       ferdig: { t: 'pH', obj: 'ror1', op: '>', v: 8.5 },
       forvent: [
         { hva: 'Over 99 % er kromat igjen', c: { t: 'mol', obj: 'ror1', ref: 'aq:Cr2O7-2', op: '<', v: 2.5e-6 } },
@@ -522,7 +522,7 @@ export const KROMAT: Forsok = {
   ],
   ligninger: ['2CrO₄²⁻(aq) + 2H⁺(aq) ⇌ Cr₂O₇²⁻(aq) + H₂O(l)', 'H⁺(aq) + OH⁻(aq) → H₂O(l)', 'Ba²⁺(aq) + CrO₄²⁻(aq) → BaCrO₄(s)'],
   oppsummering: [
-    { funn: 'Fem dråper syre ga oransje, og base ga gult igjen, to ganger på rad.', slutning: 'Det samme kromet går fram og tilbake. Mer H⁺ flytter likevekten mot dikromat, og mindre H⁺ flytter den mot kromat.' },
+    { funn: 'Fem dråper syre ga oransje, base ga gult igjen, og mer syre ga oransje på nytt.', slutning: 'Det samme kromet går fram og tilbake. Mer H⁺ flytter likevekten mot dikromat, og mindre H⁺ flytter den mot kromat.' },
     { funn: 'Referansen var gul hele tiden.', slutning: 'Kromat blir ikke oransje av seg selv når det står. Det er syra vi drypper i, som styrer hvilken form vi får.' },
   ],
   svar: 'Vi flytter likevekten med H⁺: Syre gir oransje dikromat, og base fjerner H⁺ og gir gult kromat tilbake. Det kan gjøres om igjen med det samme kromet.',
@@ -708,7 +708,7 @@ export const KALIUMNITRAT: Forsok = {
         { a: 'kamera', mot: 'filter', avstand: 0.35, vinkel: [4, 30] },
       ],
       observer: 'Filtratet er helt klart. Igjen i filteret ligger en haug med glitrende, hvite nåler.',
-      slutning: 'Filtratet ser ut som vann, men det er en mettet løsning. Omtrent 7 av de 20 grammene er fortsatt der, og vi får dem ikke uten å kjøle mer eller fjerne vann.',
+      slutning: 'Filtratet ser ut som vann, men er en mettet løsning. Tabellen sier 17 g per 100 g vann ved 5 °C, så omtrent 7 av de 20 grammene er fortsatt der.',
       ferdig: { t: 'fast', obj: 'filter', sub: 'KNO3', minG: 9 },
       forvent: [
         { hva: 'Omtrent 13 g kaliumnitrat ligger i filteret', c: { t: 'fast', obj: 'filter', sub: 'KNO3', minG: 12 } },
@@ -726,9 +726,9 @@ export const KALIUMNITRAT: Forsok = {
   oppsummering: [
     { funn: 'Krystallene kom ved 54,5 °C med 20 mL vann og ved 32,1 °C med 40 mL.', slutning: 'Løseligheten er 100 g per 100 g vann ved 54,5 °C og 50 g ved 32,1 °C. Den halveres altså på 22 grader.' },
     { funn: 'Glasset ble iskaldt da saltet løste seg.', slutning: 'Oppløsningen er endoterm. Det stemmer med at løseligheten øker når vi varmer.' },
-    { funn: 'Ved 5 °C lå omtrent 13 av 20 g i filteret.', slutning: 'Kurven sier hvor mye vi får igjen. Vi begynte med rent salt, så om krystallene blir renere, har vi ikke vist.' },
+    { funn: 'Ved 5 °C fylte hvite nåler nesten hele glasset.', slutning: 'Etter tabellen er omtrent 13 av de 20 grammene krystaller da. Vi begynte med rent salt, så om krystallene blir renere, har vi ikke vist.' },
   ],
-  svar: 'Løseligheten stiger fra omtrent 17 g ved 5 °C til 100 g per 100 g vann ved 55 °C. Derfor får vi to tredeler av saltet tilbake bare ved å kjøle løsningen.',
+  svar: 'Løseligheten dobles fra 50 til 100 g per 100 g vann mellom 32 og 55 °C. Ved 5 °C er den bare 17 g ifølge tabellen, så to tredeler av saltet krystalliserer når vi kjøler løsningen.',
   sporsmal: [
     { q: 'Er oppløsningen av kaliumnitrat endoterm eller eksoterm? Nevn to ting som viser det.', a: 'Endoterm. Glasset blir kaldt når saltet løses, og løseligheten øker med temperaturen. ΔH er omtrent +35 kJ/mol.' },
     { q: 'Hvorfor er natriumklorid dårlig egnet til omkrystallisering ved avkjøling?', a: 'Løseligheten er nesten den samme ved 0 og 100 °C, omtrent 36 og 39 g per 100 g vann. Kjøler du ned en mettet løsning, kommer det nesten ingen krystaller. Da må du heller dampe bort vannet.' },
@@ -892,7 +892,7 @@ export const JODEKSTRAKSJON: Forsok = {
         { a: 'vent', s: 40, fart: 3 },
       ],
       observer: 'Heptanlaget blekner til svakt rosa, og vannlaget under blir gulbrunt.',
-      slutning: 'Vann alene fikk ikke holde på jodet, men vann med jodid gjør det. Jodidionene må altså ha bundet jodet til noe som løses bedre i vann enn i heptan.',
+      slutning: 'Vann alene klarte ikke å holde på jodet, men vann med jodid gjør det. Jodidionene må altså ha bundet jodet til noe som løses bedre i vann enn i heptan.',
       ferdig: og({ t: 'mol', obj: 'skilletrakt', ref: 'aq:I2', op: '>', v: 5e-6 }, { t: 'mol', obj: 'skilletrakt', ref: 'org:heptan', op: '>', v: 0.02 }),
       forvent: [
         { hva: 'Under 10 % av jodet er igjen i heptan', c: { t: 'mol', obj: 'skilletrakt', ref: 'org:I2', op: '<', v: 9e-7 } },
@@ -934,7 +934,7 @@ export const JODEKSTRAKSJON: Forsok = {
         { a: 'vent', s: 25, fart: 3 },
       ],
       observer: 'Heptan legger seg øverst og er like fargeløst som før. All blåfargen er i vannet.',
-      slutning: 'Kobberionene ble i vannet selv om vi vendte røret like godt. Ioner går altså ikke over i heptan, og det støtter forklaringen med I₃⁻.',
+      slutning: 'Kobberionene ble i vannet selv om vi vendte røret like godt. De går altså ikke over i heptan, og det støtter at jodet er blitt til et ion, I₃⁻.',
       ferdig: og({ t: 'mol', obj: 'ror', ref: 'aq:Cu+2', op: '>', v: 4e-4 }, { t: 'mol', obj: 'ror', ref: 'org:heptan', op: '>', v: 0.025 }),
       forvent: [
         { hva: 'Heptanlaget er fargeløst', c: { t: 'farge', obj: 'ror', metningMax: 0.05, lyshetMin: 0.85, lag: 'upolar' } },
@@ -1355,7 +1355,7 @@ export const MAGNESIUMOKSID: Forsok = {
         { a: 'vent', s: 120 },
       ],
       observer: 'Vannet suges opp i pulveret, freser litt og damper bort. Pulveret er like hvitt som før.',
-      slutning: 'Vi kan ikke se om det var nitrid i pulveret, for det ser likt ut. Hadde det blitt igjen, ville produktet veid for lite, så vi gjør dette for å være sikre.',
+      slutning: 'Noe av magnesiumet kan ha bundet nitrogen fra lufta, og da ville pulveret veid for lite. Vannet og varmen gjør det om til oksid, så nå kan vi regne alt som magnesiumoksid.',
       ferdig: og({ t: 'temp', obj: 'digel', op: '>', C: 400 }, tilstand('brenner', 'tent', true)),
       forvent: [
         { hva: 'Pulveret er tørt, og magnesiumhydroksidet er spaltet igjen', c: og({ t: 'volum', obj: 'digel', op: '<', mL: 0.01 }, { t: 'mol', obj: 'digel', ref: 's:Mg(OH)2', op: '<', v: 1e-5 }) },
@@ -1806,7 +1806,7 @@ export const KOLORIMETRI: Forsok = {
         ]),
       ],
       observer: 'Absorbansen øker like mye for hvert trinn: omtrent 0,12 for hver gang konsentrasjonen øker med 2 mM.',
-      slutning: 'Like store trinn betyr at absorbansen er proporsjonal med konsentrasjonen. Lambert–Beers lov holder altså her, og stigningstallet er 0,0595 L/mmol.',
+      slutning: 'Like store trinn gir en rett linje, og blindprøven uten kobber ga null. Da er absorbansen proporsjonal med konsentrasjonen, og stigningstallet er 0,0595 L/mmol.',
       forvent: [{ hva: 'Absorbansen til 10 mM er 0,57–0,61', c: viser('foto', 0.57, 0.61) }],
     },
     {

@@ -388,7 +388,7 @@ export const EDDIK: Forsok = {
         { a: 'kran', id: 'byrette', apning: 0 },
       ],
       observer: 'Der strålen treffer, blusser det opp en rosa sky som forsvinner når du svinger.',
-      slutning: 'Bare ett av hundre syremolekyler var protolysert, men 20 mL lut er brukt opp uten varig farge. Altså gir også de andre molekylene fra seg protonet sitt når luten kommer.',
+      slutning: 'I kolben er bare rundt to av hundre eddiksyremolekyler protolysert, men 20 mL lut er brukt opp uten varig farge. Altså gir også de andre fra seg protonet sitt når luten kommer.',
       ferdig: og({ t: 'volum', obj: 'kolbe1', op: '>', mL: 66 }, tilstand('byrette', 'kran', 0)),
       forvent: [
         { hva: 'pH er omtrent 5,4. Blandingen er en buffer av eddiksyre og acetat', c: pH('kolbe1', 5.15, 5.6) },
@@ -682,7 +682,7 @@ export const TITRERKURVE: Forsok = {
         ...punkter('', 'svak', 25.5, 26, 28, 30, 35, 40, 49),
         { a: 'sett', id: 'rorer', felt: 'ror', verdi: 0 },
       ],
-      observer: 'Kurven flater ut igjen. Nå er det bare overskuddet av lut som bestemmer pH.',
+      observer: 'Kurven flater ut igjen og nærmer seg pH 12,4.',
       ferdig: { t: 'volum', obj: 'svak', op: '>', mL: 122 },
       forvent: [{ hva: 'pH er omtrent 12,4 ved 49 mL', c: pH('svak', 12.25, 12.5) }],
     },
@@ -743,7 +743,7 @@ export const TITRERKURVE: Forsok = {
         { a: 'sett', id: 'rorer', felt: 'ror', verdi: 0 },
       ],
       observer: 'Spranget er mye høyere enn for eddiksyra, men det kommer etter det samme volumet: 25 mL.',
-      slutning: 'Luten teller molekylene og bryr seg ikke om hvor sterk syra er. Styrken ser vi i stedet på formen: hvor kurven starter, og hvor høyt spranget er.',
+      slutning: 'Like mange mol syre krever like mye lut, enten syra er sterk eller svak. Styrken ser vi på formen: hvor kurven starter, og hvor høyt spranget er.',
       ferdig: og(farge('sterk', [290, 345], 0.1), { t: 'volum', obj: 'sterk', op: '>', mL: 110 }),
       forvent: [
         { hva: 'pH er omtrent 12,2 ved 40 mL', c: pH('sterk', 12.1, 12.35) },
@@ -921,7 +921,7 @@ export const STERKE_OG_SVAKE: Forsok = {
         ...maalI('ledning', 'ledning', 'lut', 'Ledningsevne i NaOH', 5),
       ],
       observer: 'Begge saltene leder godt. Ammoniakk leder like dårlig som eddiksyre, og luten leder best av de fire.',
-      slutning: 'Ammoniakk har få ioner, som eddiksyra. Men natriumacetat leder godt, så det er delt helt i ioner, selv om syra det kommer fra, er svak.',
+      slutning: 'Ammoniakk har få ioner, som eddiksyra. Natriumacetat leder 6,5 mS/cm mot 9,5 for koksalt, så det må være mange ioner der, selv om syra det kommer fra, er svak.',
       ferdig: { t: 'plassert', obj: 'ledning', i: 'lut' },
       forvent: [{ hva: 'Natriumhydroksid: 19,8 mS/cm ± 10 % ved 20 °C', c: viser('ledning', 17.8, 21.8) }],
     },
@@ -986,7 +986,7 @@ export const STERKE_OG_SVAKE: Forsok = {
   ],
   oppsummering: [
     { funn: 'Saltsyra hadde pH 1,1 og ledet 36 mS/cm. Eddiksyra hadde 2,9 og ledet 0,5.', slutning: 'To uavhengige målinger viser at eddiksyra har få ioner. Av pH finner vi at 1,3 % av den er protolysert, mot alt i saltsyra.' },
-    { funn: 'Ammoniakk ledet omtrent like dårlig som eddiksyre og hadde pH 11,3.', slutning: 'Ammoniakk er like svak som base som eddiksyre er som syre: også der er det bare 1,3 % som har reagert med vannet.' },
+    { funn: 'Ammoniakk ledet omtrent like dårlig som eddiksyre og hadde pH 11,3.', slutning: 'Ved 20 °C er pH + pOH = 14,17, så pOH er 2,9. Da har 1,3 % av ammoniakken reagert med vannet, akkurat like stor del som av eddiksyra.' },
     { funn: 'pH var 5,3 i ammoniumklorid og 8,8 i natriumacetat.', slutning: 'Ammoniumionet er altså en svak syre, og acetationet er en svak base. Et salt er ikke alltid nøytralt.' },
     { funn: 'Til slutt var det løst omtrent like mye magnesium i de to syrene.', slutning: 'Styrken bestemmer hvor fort det går, ikke hvor mye metall syra kan løse. Svak betyr altså ikke fortynnet.' },
   ],
@@ -1539,10 +1539,10 @@ export const FORBRENNING: Forsok = {
   ],
   ligninger: ['2CH₃OH(l) + 3O₂(g) → 2CO₂(g) + 4H₂O(l)', 'C₂H₅OH(l) + 3O₂(g) → 2CO₂(g) + 3H₂O(l)', '2C₃H₇OH(l) + 9O₂(g) → 6CO₂(g) + 8H₂O(l)'],
   oppsummering: [
-    { funn: 'Samme oppvarming krevde 2,95 g metanol, 2,15 g etanol og 1,88 g propan-1-ol.', slutning: 'Det gir omtrent −270, −530 og −800 kJ/mol. Ett karbonatom til i kjeden gir altså omtrent like mye ekstra hver gang.' },
+    { funn: 'Samme oppvarming krevde 2,95 g metanol, 2,15 g etanol og 1,88 g propan-1-ol.', slutning: 'Det gir omtrent −270, −530 og −790 kJ/mol. Ett karbonatom til i kjeden gir altså omtrent like mye ekstra hver gang, rundt 260 kJ/mol.' },
     { funn: 'Alle svarene ble under 40 % av tabellverdien.', slutning: 'Glasset og lufta fikk resten av varmen. Tapet er nesten like stort hver gang, så vi kan stole på mønsteret, men ikke på tallene.' },
   ],
-  svar: 'Forbrenningsentalpien øker like mye for hver CH₂-gruppe, slik den gjør i tabellen. Selve tallene er altfor lave, for bare 37–39 % av varmen havnet i vannet.',
+  svar: 'Vi fikk −270, −530 og −790 kJ/mol, bare 37–39 % av tabellverdiene, for resten av varmen nådde ikke vannet. Men hver CH₂-gruppe gir like mye ekstra varme, slik den gjør i tabellen.',
   sporsmal: [
     { q: 'Hvorfor får du bare rundt 40 % av tabellverdien?', a: 'Det meste av varmen går til lufta, glasset og stativet i stedet for vannet. Litt av alkoholen fordamper eller brenner ufullstendig, og da frigjøres det mindre energi enn i en fullstendig forbrenning.' },
     { q: 'Hvorfor øker forbrenningsentalpien med lengden på karbonkjeden?', a: 'Et større molekyl har flere C–H- og C–C-bindinger som blir til C=O- og O–H-bindinger. For hver CH₂-gruppe frigjøres det omtrent 650 kJ/mol mer.' },
@@ -1670,7 +1670,7 @@ export const TIOSULFAT: Forsok = {
         { a: 'plasser', id: 'sensor', i: 'k5' }, { a: 'vent', s: 8, fart: 2 }, { a: 'les-av', id: 'sensor', navn: 'Temperatur i kolbe 5' },
       ],
       observer: 'Sensoren viser omtrent 20 °C i begge kolbene.',
-      slutning: 'Alle kolbene er like varme, så temperaturen kan ikke være grunnen hvis tidene blir ulike. Da er det bare konsentrasjonen av tiosulfat som skiller dem.',
+      slutning: 'Kolbe 1 og 5 er like varme, så temperaturen kan ikke være grunnen hvis tidene blir ulike. Da er det bare konsentrasjonen av tiosulfat som skiller kolbene.',
       ferdig: { t: 'plassert', obj: 'sensor', i: 'k5' },
       forvent: [{ hva: 'Løsningene har romtemperatur', c: og(temp('k1', 19, 21), viser('sensor', 19, 21)) }],
     },
@@ -1711,7 +1711,7 @@ export const TIOSULFAT: Forsok = {
         ...tomTio(4), ...taTida(5, '10 mL tiosulfat'),
       ],
       observer: 'I kolbe 5 går det over to minutter før krysset er borte.',
-      slutning: 'En femdel av tiosulfatet ga 124 s mot 27 s, altså 4,6 ganger så lang tid. Farten følger konsentrasjonen nesten helt, men ikke helt.',
+      slutning: 'En femdel av tiosulfatet ga 123 s mot 27 s, altså 4,6 ganger så lang tid. Farten følger konsentrasjonen nesten helt, men ikke helt.',
       ferdig: krysset('k5', false),
       forvent: [
         { hva: 'Med 10 mL tiosulfat tar det fem ganger så lang tid som med 50 mL: 135 s ± 15 %', c: viser('klokke', 115, 155) },
@@ -1757,7 +1757,7 @@ export const TIOSULFAT: Forsok = {
   ],
   ligninger: ['S₂O₃²⁻(aq) + 2H⁺(aq) → S(s) + SO₂(aq) + H₂O(l)', 'CO₃²⁻(aq) + H⁺(aq) → HCO₃⁻(aq)'],
   oppsummering: [
-    { funn: 'Med 50, 40, 30, 20 og 10 mL tiosulfat tok det 27, 32, 42, 62 og 124 s.', slutning: 'Tegner vi 1/t mot konsentrasjonen, får vi nesten en rett linje gjennom origo. Farten er altså så godt som proporsjonal med konsentrasjonen.' },
+    { funn: 'Med 50, 40, 30, 20 og 10 mL tiosulfat tok det 27, 33, 42, 62 og 123 s.', slutning: 'Tegner vi 1/t mot konsentrasjonen, får vi nesten en rett linje gjennom origo. Farten er altså så godt som proporsjonal med konsentrasjonen.' },
     { funn: 'For 25 mL ventet vi 54 s og målte 50 s.', slutning: 'Linja bøyer litt når det er mye tiosulfat, så kolbe 1 er et dårlig utgangspunkt. Leser vi av mellom 20 og 30 mL på grafen, treffer vi på 50 s.' },
   ],
   svar: 'Dobbelt så mye tiosulfat gir omtrent dobbelt så høy fart. Sammenhengen er god nok til at vi kan forutsi en ny måling på noen få sekunder nær.',
@@ -2054,7 +2054,7 @@ export const KATALYSATOR: Forsok = {
   oppsummering: [
     { funn: 'Etter ett minutt: gjær 75 mL, brunstein 50 mL, jern(III) 2 mL og jodid 1 mL.', slutning: 'Enzymet i gjæra ga høyest fart. Men vi brukte ulike mengder, så tallene sier ikke hvor god hver katalysator er per gram.' },
     { funn: 'Både gjær og brunstein stoppet på omtrent 88 mL gass.', slutning: 'Det er hydrogenperoksidet som bestemmer hvor mye oksygen det blir. Katalysatoren bestemmer bare hvor fort det kommer.' },
-    { funn: 'Kokt gjær og sand ga ingen gass.', slutning: 'Et enzym blir ødelagt av koking. Og sanda viser at det ikke er nok å ha i et fint pulver: Stoffet må passe til reaksjonen.' },
+    { funn: 'Kokt gjær og sand ga ingen gass.', slutning: 'Kokingen ødela det som virket i gjæra, og det passer med et enzym. Sanda viser at det ikke er nok å ha i et fint pulver: Stoffet må passe til reaksjonen.' },
   ],
   svar: 'Gjær med katalase var raskest, så brunstein, og jern(III) og jodid kom langt bak. Enzymet tåler ikke koking, men sluttvolumet er det samme for gjær og brunstein.',
   sporsmal: [

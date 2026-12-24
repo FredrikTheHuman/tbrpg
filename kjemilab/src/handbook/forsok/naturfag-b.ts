@@ -389,7 +389,7 @@ const RODVIN: Forsok = {
   ligninger: ['C₂H₅OH(l) → C₂H₅OH(g)', 'C₂H₅OH(g) → C₂H₅OH(l)', 'C₂H₅OH(g) + 3O₂(g) → 2CO₂(g) + 3H₂O(g)'],
   oppsummering: [
     { funn: 'Destillatet var fargeløst, og vinen i kolben var fortsatt rød.', slutning: 'Et filter hadde ikke hjulpet, for alt var løst. Når vi destillerer, blir det som ikke kan fordampe, igjen.' },
-    { funn: 'Dampen var 92 °C ved de første dråpene og 97 °C etter 20 mL.', slutning: 'En ren væske koker ved den samme temperaturen til den er tom. At tallet stiger, viser at blandingen i kolben forandrer seg.' },
+    { funn: 'Dampen var 92 °C ved de første dråpene og 97 °C etter 20 mL.', slutning: 'En ren væske koker ved samme temperatur helt til den er borte. At tallet stiger, viser at blandingen i kolben forandrer seg.' },
     { funn: 'Fraksjon 1 brant godt, og fraksjon 2 nesten ikke.', slutning: 'Skillet mellom etanol og vann er ikke skarpt. Den første delen er sterkest, men det er vann i den også.' },
   ],
   svar: 'Etanol fordamper lettere enn vann, og fargestoffene fordamper ikke. Derfor gir destillasjon en klar væske med mye mer etanol enn vinen, men ikke ren etanol.',
@@ -545,7 +545,7 @@ const KROMATOGRAFI: Forsok = {
   ligninger: [],
   oppsummering: [
     { funn: 'Den grønne flekken ble til en gul og en blå.', slutning: 'De to stoffene var bare blandet. Hadde de reagert til et nytt, grønt stoff, ville flekken ha gått samlet oppover.' },
-    { funn: 'Fronten gikk 7,5 cm, den blå flekken 7,0 cm og den gule 5,2 cm.', slutning: 'Rf er 7,0/7,5 = 0,93 for den blå og 5,2/7,5 = 0,69 for den gule. Den gule holder altså bedre fast i papiret.' },
+    { funn: 'Fronten gikk 7,5 cm, den blå flekken 7,0 cm og den gule 5,2 cm.', slutning: 'Rf er 7,0/7,5 = 0,93 for den blå og 5,2/7,5 = 0,69 for den gule. Den gule sitter altså bedre fast i papiret eller løser seg dårligere i saltvannet.' },
   ],
   svar: 'Den grønne fargen er en blanding av gul og blå. Rf-verdiene er omtrent 0,69 og 0,93, og de gjelder bare for dette papiret og dette løpemidlet.',
   sporsmal: [
@@ -774,7 +774,7 @@ const SALTSAND: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Skål med tørt salt' },
       ],
       observer: 'Saltet ligger som en hvit skorpe i skåla, og sanden er en tørr, lys haug på papiret.',
-      slutning: 'Vi har fått igjen 66,63 g − 61,66 g = 4,97 g av de 5,00 g saltet. Det lille som mangler, er trolig saltvann som tørket inn i sanden.',
+      slutning: 'Vi har fått igjen 66,63 g − 61,66 g = 4,97 g av de 5,00 g saltet. Det lille som mangler, er trolig salt som ble igjen i sanden da vannet tørket.',
       ferdig: { t: 'plassert', obj: 'skal', i: 'vekt' },
       forvent: [
         { hva: 'Skåla veier omtrent 4,97 g mer enn da den var tom (61,66 g)', c: { t: 'maler', obj: 'vekt', min: 66.45, max: 66.68 } },
@@ -792,7 +792,7 @@ const SALTSAND: Forsok = {
   oppsummering: [
     { funn: 'Saltet løste seg i vannet, og sanden ble liggende i filteret.', slutning: 'Et filter alene hadde ikke hjulpet på den tørre blandingen. Først da det ene stoffet var løst, kunne vi skille dem slik.' },
     { funn: 'Saltet kom tilbake som hvite krystaller da vannet var kokt bort.', slutning: 'Det var det samme stoffet hele tiden. Å løse seg er ikke det samme som å bli til noe nytt.' },
-    { funn: 'Vi fikk 4,97 g salt og 5,02 g sand av 5,00 g av hver.', slutning: 'Metoden er god, men ikke perfekt. Skyller vi sanden en gang til, får vi med enda litt mer av saltet.' },
+    { funn: 'Vi fikk 4,97 g salt og 5,02 g sand av 5,00 g av hver.', slutning: 'Saltet veier litt for lite og sanden litt for mye, så noe salt ble nok igjen i sanden. Skyller vi sanden en gang til, får vi med mer.' },
   ],
   svar: 'Vann løser saltet og ikke sanden, så et filter kan skille dem. Når vi koker bort vannet, får vi saltet også igjen, over 99 % av det vi hadde.',
   sporsmal: [
@@ -924,7 +924,7 @@ const ELEFANT: Forsok = {
         { a: 'vent', s: 18, fart: 1 },
       ],
       observer: 'Først skjer det nesten ingenting. Så skyter en tykk søyle av skum opp av sylinderen og renner over kanten. Det damper av skummet, og det er gult til gulbrunt av jod.',
-      slutning: 'Dampen tyder på at spaltingen gir mye varme. Varmen får reaksjonen til å gå enda fortere, og derfor begynner det rolig og ender brått.',
+      slutning: 'Dampen tyder på at spaltingen gir mye varme. Varmen får reaksjonen til å gå enda fortere, og det er trolig derfor det begynner rolig og ender brått.',
       ferdig: { t: 'hendelse', id: 'H2O2-KI', obj: 'sylinder' },
       forvent: [
         { hva: 'Minst 80 % av hydrogenperoksidet er spaltet etter knapt 20 sekunder', c: { t: 'mol', obj: 'sylinder', ref: 'aq:H2O2', op: '<', v: 0.025 } },
@@ -1169,7 +1169,7 @@ const VANN: Forsok = {
   ],
   ligninger: ['2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)', '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻', '2H₂O(l) → 2H₂(g) + O₂(g)'],
   oppsummering: [
-    { funn: 'Den ene gassen smalt, og den andre fikk glørne til å flamme opp.', slutning: 'Vi fikk to nye stoffer ut av vann. Vann er altså ikke et grunnstoff, men en forbindelse av hydrogen og oksygen.' },
+    { funn: 'Den ene gassen smalt, og den andre fikk glørne til å flamme opp.', slutning: 'Hydrogen finnes ikke i natriumsulfat, så den ene gassen må komme fra vannet. Vann er altså ikke et grunnstoff, men en forbindelse.' },
     { funn: 'Etter en halvtime var det 15,1 mL gass ved minuspolen og 7,5 mL ved plusspolen.', slutning: 'Det ble dannet to hydrogenmolekyler for hvert oksygenmolekyl. Det er den samme fordelingen som i formelen H₂O.' },
     { funn: 'Det ble blått ved minuspolen og gult ved plusspolen, og grønt igjen etterpå.', slutning: 'Vannet lager base det ene stedet og like mye syre det andre. Derfor er løsningen nøytral når alt blandes.' },
   ],
@@ -1595,7 +1595,7 @@ const NARING: Forsok = {
         { a: 'vent', s: 4, fart: 1 },
       ],
       observer: 'Etanolen og oljen blander seg til en klar løsning. Når den treffer vannet, blir alt melkehvitt.',
-      slutning: 'Oljen løste seg i etanolen, men tåler ikke vannet. Den skiller seg ut som bitte små dråper, og lyset som spres av dem, ser hvitt ut.',
+      slutning: 'Oljen løser seg i etanol, men ikke i vann, og da skiller den seg ut som bitte små dråper som ser hvite ut. En blindprøve uten olje har vi ikke gjort.',
       ferdig: { t: 'volum', obj: 'ror6', op: '>', mL: 4.5 },
       forvent: [{ hva: 'Fettet er fordelt i vannet som ørsmå dråper (en emulsjon)', c: { t: 'mol', obj: 'ror6', ref: 'aq:emulgertfett', op: '>', v: 3e-5 } }],
     },
@@ -1642,7 +1642,7 @@ const NARING: Forsok = {
     { funn: 'Potetmel ble svart med jod. Melk ble bare gul med jod, men lilla i biuretprøven.', slutning: 'Potetmel inneholder stivelse. Melk inneholder protein, men ikke så mye stivelse at vi kan påvise den.' },
     { funn: 'Olje i etanol ble melkehvit i vann.', slutning: 'Slik kan vi finne fett i mat som gir en klar løsning. I melk hadde det ikke hjulpet, for den er hvit fra før.' },
   ],
-  svar: 'Jod blir blåsvart av stivelse, kobberioner i lut blir fiolette av protein, og fett gir en melkehvit blanding i vann. Med prøvene fant vi stivelse i potetmel og protein i melk.',
+  svar: 'Jod blir blåsvart av stivelse, kobberioner i lut blir fiolette av protein, og fett løst i etanol blir melkehvitt i vann. Vi fant stivelse i potetmel og protein i melk.',
   sporsmal: [
     { q: 'Hvorfor trenger vi blindprøver?', a: 'De viser hvilken farge reagensene har når næringsstoffet ikke er der. Uten dem kunne vi trodd at gulfargen fra jodet betydde noe.' },
     { q: 'Hvorfor forsvinner den blåsvarte fargen når løsningen varmes opp?', a: 'Spiralene i stivelsen løsner i varme, og da slipper jodet ut. Når løsningen kjøles ned, dannes spiralene igjen, og fargen kommer tilbake.' },
@@ -1969,7 +1969,7 @@ const VARME: Forsok = {
         { a: 'les-av', id: 'sensor', navn: 'b) Etter kalsiumklorid' },
       ],
       observer: 'Koppen blir varm. Temperaturen stiger til omtrent 37 °C på under et minutt.',
-      slutning: 'Her gikk varmen motsatt vei, fra saltet og ut i vannet, og det kalles eksotermt. To salter som løser seg, kan altså gjøre det stikk motsatte.',
+      slutning: 'Her gikk varmen motsatt vei, fra saltet og ut i vannet, og det kalles eksotermt. To salter som løser seg, kan altså virke stikk motsatt.',
       ferdig: { t: 'og', av: [{ t: 'mol', obj: 'kopp', ref: 'aq:Ca+2', op: '>', v: 0.03 }, { t: 'maler', obj: 'sensor', min: 30 }] },
       forvent: [{ hva: 'Temperaturen har steget 16,5 ± 1,5 grader', c: { t: 'maler', obj: 'sensor', min: 34.8, max: 38.2 } }],
     },
@@ -2020,7 +2020,7 @@ const VARME: Forsok = {
         { a: 'les-av', id: 'sensor', navn: 'd) Etter sink' },
       ],
       observer: 'Temperaturen spretter opp til omtrent 43 °C. Blåfargen forsvinner, og sinken blir rødbrun av kobber.',
-      slutning: 'Kobberionene er blitt til metall, og sinken har tatt plassen deres i løsningen. 23 grader på 25 mL væske viser at det frigjøres mye energi.',
+      slutning: 'Kobberionene er blitt til metall, og sinken har tatt plassen deres i løsningen. Væska ble 23 grader varmere, så reaksjonen ga fra seg varme: Den er eksoterm.',
       ferdig: { t: 'og', av: [{ t: 'fast', obj: 'kopp', sub: 'Cu', minG: 0.5 }, { t: 'maler', obj: 'sensor', min: 34 }] },
       forvent: [
         { hva: 'Temperaturen har steget 24 ± 2 grader', c: { t: 'maler', obj: 'sensor', min: 41.8, max: 46.2 } },
@@ -2243,7 +2243,7 @@ const KALKSTEIN: Forsok = {
         { a: 'vent', s: 60, fart: 15 }, { a: 'les-av', id: 'vekt', navn: '2 M pulver, slutt' },
       ],
       observer: 'Det skummer opp så snart pulveret treffer syra, og er over på noen sekunder. Løsningen blir melkehvit av pulver som er til overs.',
-      slutning: 'Syra og massen av stein er den samme som i kolbe 1. Bare overflata er større, så det må være den som gjør at alt er over på sekunder.',
+      slutning: 'Både syra og massen av stein er som i kolbe 1. Bare overflata er større, så det må være den som gjør at alt er over på sekunder.',
       ferdig: { t: 'og', av: [{ t: 'plassert', obj: 'kolbe3', i: 'vekt' }, { t: 'mol', obj: 'kolbe3', ref: 'aq:Ca+2', op: '>', v: 0.025 }] },
       forvent: [{ hva: 'Massetapet er det samme som i kolbe 1, 1,4–1,6 g', c: { t: 'maler', obj: 'vekt', min: 8.4, max: 8.6 } }],
     },
@@ -2376,7 +2376,7 @@ const HAVET: Forsok = {
         { a: 'les-av', id: 'meter', navn: 'Sjøvann før' },
       ],
       observer: 'Det destillerte vannet er gult, og pH er omtrent 5,8. Sjøvannet er blått, og pH er omtrent 8,1.',
-      slutning: 'Det destillerte vannet er litt surt allerede, for det har tatt opp CO₂ fra lufta. Glassene har altså ikke samme utgangspunkt, og det må vi huske på.',
+      slutning: 'Det destillerte vannet er litt surt allerede, trolig fordi det har tatt opp CO₂ fra lufta. Glassene har altså ikke samme utgangspunkt, og det må vi huske på.',
       ferdig: { t: 'og', av: [{ t: 'volum', obj: 'ferskt', op: '>', mL: 40 }, { t: 'volum', obj: 'salt', op: '>', mL: 40 }, { t: 'farge', obj: 'salt', hue: [170, 250], metningMin: 0.1 }] },
       forvent: [
         { hva: 'Sjøvann har pH 8,0–8,3', c: { t: 'maler', obj: 'meter', min: 8.0, max: 8.3 } },
@@ -2446,7 +2446,7 @@ const HAVET: Forsok = {
         { a: 'les-av', id: 'meter', navn: 'Destillert vann etter et kvarter' },
       ],
       observer: 'Små bobler sitter på glasset. pH har steget litt i begge, mest i sjøvannet.',
-      slutning: 'Når karbondioksid går ut av vannet, blir det mindre surt igjen. Men det går sakte: På et kvarter steg pH bare 0,1 til 0,2.',
+      slutning: 'Når karbondioksid går ut av vannet, blir det mindre surt igjen. Men det går sakte: På et kvarter steg pH med bare 0,1 til 0,2.',
       forvent: [
         { hva: 'pH i sjøvannet stiger igjen når CO₂ går ut', c: { t: 'pH', obj: 'salt', op: '>', v: 5.2 } },
         { hva: 'pH i det destillerte vannet stiger også litt, til 4,05–4,25', c: { t: 'og', av: [{ t: 'pH', obj: 'ferskt', op: '>', v: 4.05 }, { t: 'pH', obj: 'ferskt', op: '<', v: 4.25 }] } },

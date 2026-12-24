@@ -143,7 +143,7 @@ const HYDROGEN: Forsok = {
         { a: 'løsne', id: 'ror2', til: [0.45, 0.08] },
       ],
       observer: 'Røret ser helt tomt ut.',
-      slutning: 'Vi kan ikke se om det er noe i røret, og langt mindre hvilken gass det er. Mange gasser er fargeløse, så vi trenger en prøve som skiller dem.',
+      slutning: 'Gassen skjøv ut vannet, så den må være der. Men mange gasser er fargeløse, så vi trenger en prøve som viser hvilken det er.',
       ferdig: og({ t: 'tilstand', obj: 'ror2', felt: 'tett', verdi: true }, { t: 'mol', obj: 'ror2', ref: 'g:H2', op: '>', v: 1e-4 }),
       forvent: [{ hva: 'Røret inneholder nesten bare hydrogen', c: { t: 'kons', obj: 'ror2', ref: 'g:H2', op: '>', v: 0.85 } }],
     },
@@ -157,7 +157,7 @@ const HYDROGEN: Forsok = {
         { a: 'slukk', id: 'fyrstikk' },
       ],
       observer: 'Et svakt «pjoff». Så brenner gassen et øyeblikk i åpningen, med en nesten usynlig flamme.',
-      slutning: 'Oksygen, nitrogen og karbondioksid brenner ikke, men det gjør hydrogen. At lyden var svak, tyder på at det var lite luft i røret.',
+      slutning: 'Gassen brenner, så den er ikke luft, nitrogen eller karbondioksid. Et lite «pjoff» passer med hydrogen, og at lyden var svak, tyder på lite luft i røret.',
       ferdig: { t: 'hendelse', id: 'test-hydrogen', obj: 'ror2' },
       forvent: [
         { hva: 'Smellprøven er positiv: Gassen er hydrogen', c: { t: 'hendelse', id: 'test-hydrogen', obj: 'ror2' } },
@@ -175,7 +175,7 @@ const HYDROGEN: Forsok = {
   oppsummering: [
     { funn: 'Magnesiumet bruste i saltsyra og var borte etter et halvt minutt.', slutning: 'Magnesium er et grunnstoff og inneholder ikke noe hydrogen. Hydrogenet i gassen må altså komme fra saltsyra.' },
     { funn: 'Gassen boblet gjennom vannet og fylte røret.', slutning: 'Over vann får vi samlet gassen uten at den blandes med lufta. Derfor hørte vi bare en svak lyd og ikke et skarpt smell.' },
-    { funn: 'Gassen tok fyr med et lite «pjoff».', slutning: 'Det er slik vi kjenner igjen hydrogen. Fargen og lukta hjelper oss ikke, for gassen har ingen av delene.' },
+    { funn: 'Gassen tok fyr med et lite «pjoff».', slutning: 'Luft hadde ikke brent. Lyden og flammen passer med hydrogen, og det er den eneste brennbare gassen magnesium og saltsyre kan gi.' },
   ],
   svar: 'Magnesium og saltsyre gir en usynlig gass som kan samles over vann. Den tar fyr med et «pjoff», og det viser at gassen er hydrogen.',
   sporsmal: [
@@ -496,8 +496,8 @@ const MAGNESIUM: Forsok = {
   ],
   ligninger: ['2Mg(s) + O₂(g) → 2MgO(s)', '3Mg(s) + N₂(g) → Mg₃N₂(s)', 'MgO(s) + H₂O(l) → Mg(OH)₂(s)'],
   oppsummering: [
-    { funn: 'Et blankt, bøyelig metall ble til et hvitt, sprøtt pulver.', slutning: 'Båndet kunne bare reagere med lufta rundt. Det nye stoffet må derfor inneholde både magnesium og noe fra lufta.' },
-    { funn: 'Pulveret gjorde vannet basisk.', slutning: 'Det tyder på at det som ble tatt opp fra lufta, var oksygen. Vil vi vite det sikrere, kan vi veie: Asken skal være tyngre enn båndet var.' },
+    { funn: 'Et blankt, bøyelig metall ble til et hvitt, sprøtt pulver.', slutning: 'Båndet brant også utenfor gassflammen. Da må det ha reagert med lufta, og det nye stoffet inneholder både magnesium og noe fra den.' },
+    { funn: 'Pulveret gjorde vannet basisk.', slutning: 'Mange metalloksider gjør det, så det passer med at båndet tok opp oksygen. Veier asken mer enn båndet, vet vi også at noe virkelig ble tatt opp.' },
   ],
   svar: 'Magnesium reagerer med oksygenet i lufta og gir fra seg mye lys og varme. Igjen blir et nytt stoff, magnesiumoksid, som er hvitt og sprøtt og gjør vann basisk.',
   sporsmal: [
@@ -1133,9 +1133,9 @@ const FLAMMEFARGER: Forsok = {
   oppsummering: [
     { funn: 'Sju klorider ga sju ulike farger i den samme flammen.', slutning: 'Flammen forteller hvilket metall det er i saltet. Den sier ikke noe om resten, for kloridet merket vi ikke noe til.' },
     { funn: 'Tre av fargene var røde, og kaliumfargen var svært svak.', slutning: 'Øyet er ikke nok når fargene likner eller er svake. Et spektroskop deler lyset i striper og gir et sikrere svar.' },
-    { funn: 'Saltene så like ut på urglassene, men ikke i flammen.', slutning: 'Fargen må komme av noe som skjer i varmen. Elektroner løftes til høyere energinivåer, og når de faller ned igjen, sender atomet ut lys.' },
+    { funn: 'Saltene så like ut på urglassene, men ikke i flammen.', slutning: 'Fargen oppstår altså i varmen. Elektronene ser vi ikke, men forklaringen er at de løftes til høyere energinivåer og sender ut lys når de faller ned igjen.' },
   ],
-  svar: 'Hvert metall gir flammen sin egen farge, og den kan vi kjenne metallet igjen på. Fargene er ulike fordi avstanden mellom energinivåene elektronene faller mellom, er ulik.',
+  svar: 'Hvert metall gir flammen sin egen farge, og den kan vi kjenne metallet igjen på. Elektronene i hvert metall har sine egne energinivåer, og derfor blir lyset de sender ut, forskjellig.',
   sporsmal: [
     { q: 'Hvordan vet vi at det er metallionet og ikke kloridet som gir fargen?', a: 'Kloridet er felles for alle sju saltene, men fargene er forskjellige. Prøver du natriumnitrat i stedet for natriumklorid, blir flammen like gul.' },
     { q: 'Hvorfor kan et blått koboltglass hjelpe når du skal se kalium?', a: 'Glasset slipper ikke gjennom det gule lyset fra natrium, men det fiolette lyset fra kalium går igjennom.' },
@@ -1264,7 +1264,7 @@ const STEARINLYS: Forsok = {
         { a: 'vent', s: 5, fart: 1 },
       ],
       observer: 'Der pulveret treffer duggen, blir det blått.',
-      slutning: 'Bare vann gjør hvitt kobbersulfat blått, så duggen er vann. Hydrogenet i vannet må komme fra parafinen i lyset.',
+      slutning: 'Bare vann gjør hvitt kobbersulfat blått, så duggen er vann. Glasset var tørt og romvarmt før det sto over lyset, så vannet må komme fra flammen.',
       ferdig: { t: 'mol', obj: 'glass1', ref: 's:CuSO4', op: '>', v: 5e-5 },
       forvent: [{ hva: 'Duggen har gitt noen milligram blått kobbersulfat med krystallvann', c: mol('glass1', 's:CuSO4_5H2O', 1.4e-5, 4e-5) }],
     },
@@ -1337,7 +1337,7 @@ const STEARINLYS: Forsok = {
   oppsummering: [
     { funn: 'Lyset ble 0,26 g lettere på fem minutter.', slutning: 'Parafinen er ikke blitt borte. Vi fant den igjen som vann og karbondioksid i glassene.' },
     { funn: 'Kobbersulfatet ble blått, og kalkvannet ble hvitt.', slutning: 'Det er oksygen i både vann og karbondioksid, men ikke i parafin. Oksygenet må altså være hentet fra lufta.' },
-    { funn: 'Under glass sluknet flammen, og raskest i det minste glasset.', slutning: 'Lyset slukner når det er for lite oksygen igjen til å holde flammen varm. Det betyr ikke at alt oksygenet er brukt opp.' },
+    { funn: 'Under glass sluknet flammen, og raskest i det minste glasset.', slutning: 'Flammen trenger altså luft, og vannet og karbondioksidet tyder på at det er oksygenet den bruker. Hvor mye oksygen som var igjen, har vi ikke målt.' },
   ],
   svar: 'Når et telys brenner, blir parafinen til vann og karbondioksid. Til det trenger flammen oksygen fra lufta, og den slukner når det blir for lite av det.',
   sporsmal: [
@@ -1571,7 +1571,7 @@ const MASSEBEVARING: Forsok = {
         { a: 'les-av', id: 'vekt', navn: 'Masse stålull etter' },
       ],
       observer: 'Den blåsvarte klumpen er sprø og smuldrer. Vekta viser mer enn 2,00 g.',
-      slutning: 'Stålulla må ha tatt opp noe som ikke lå på vekta fra før, og rundt den var det bare luft. 2,50 g − 2,00 g = 0,50 g er oksygen.',
+      slutning: 'Stålulla har tatt opp 2,50 g − 2,00 g = 0,50 g av noe mens den glødet i lufta. Trolig er det oksygen, som varmt jern lett reagerer med.',
       ferdig: og({ t: 'plassert', obj: 'skal', i: 'vekt' }, { t: 'fast', obj: 'skal', sub: 'Fe3O4', minG: 0.1 }),
       forvent: [
         { hva: 'Stålulla er blitt tyngre', c: { t: 'maler', obj: 'vekt', min: 2.1 } },
@@ -1793,7 +1793,7 @@ const RODKAL: Forsok = {
         { a: 'vent', s: 4, fart: 1 },
       ],
       observer: 'Rør 1 er rødt, 2 er rosarødt, 3 er blåfiolett, 4 er blått, 5 er grønt, og 6 er gulgrønt.',
-      slutning: 'Rosa hører til surt, blåfiolett til nesten nøytralt, og blått og grønt til basisk. Rør 1 og 2 likner så mye at vi ikke kan skille pH 1 fra pH 2 slik.',
+      slutning: 'Rosa hører til surt, fiolett til nesten nøytralt, og fargene fra blått til gulgrønt til basisk. Rør 1 og 2 likner så mye at vi ikke kan skille pH 1 fra pH 2 slik.',
       ferdig: og(kulor('ror1', [330, 360]), { t: 'volum', obj: 'ror6', op: '>', mL: 6 }),
       forvent: [
         { hva: 'Rør 1, saltsyre, er rødt', c: kulor('ror1', [335, 360]) },
@@ -1837,7 +1837,7 @@ const RODKAL: Forsok = {
   ],
   ligninger: ['HIn(aq) + H₂O(l) ⇌ In⁻(aq) + H₃O⁺(aq)', 'H₃O⁺(aq) + OH⁻(aq) → 2H₂O(l)'],
   oppsummering: [
-    { funn: 'Den samme saften ble rosa, fiolett, blå, grønn og gulgrønn.', slutning: 'Det er pH som bestemmer fargen, ikke hva stoffet heter. Derfor kan skalaen brukes på ting vi ikke har prøvd ennå.' },
+    { funn: 'Den samme saften ble rosa, fiolett, blå, grønn og gulgrønn.', slutning: 'Saltsyre og eddik ga nesten samme farge, og i rør 6 fikk vi fram flere farger bare ved å endre pH. Da er det pH som bestemmer, og skalaen virker på ukjente stoffer også.' },
     { funn: 'Saltsyre og eddik ga nesten samme farge, enda pH var 1 og 2.', slutning: 'Saften viser om noe er surt eller basisk, men bare omtrent hvor mye. Vil vi ha et tall, må vi bruke pH-papir eller et pH-meter.' },
     { funn: 'Med saltsyre i luten gikk fargen tilbake fra gulgrønn til rosa.', slutning: 'Syra opphevet virkningen av basen. Det kalles nøytralisasjon, og saften viste oss når det skjedde.' },
   ],
@@ -2303,7 +2303,7 @@ const FELLING: Forsok = {
   oppsummering: [
     { funn: 'Fem av de seks blandingene ga et bunnfall med en gang.', slutning: 'Det var fire slags ioner i hvert rør, men bare to av dem trakk sterkt nok på hverandre. De to andre er tilskuere og skal ikke med i ligningen.' },
     { funn: 'I rør 6 skjedde det ingenting.', slutning: 'K⁺, Na⁺ og NO₃⁻ lager ikke bunnfall med hverandre eller med Cl⁻. Derfor er de fine å bruke når vi vil prøve ut andre ioner.' },
-    { funn: 'Tre av bunnfallene var hvite, men det i rør 5 ble prøvd med syre og bruste.', slutning: 'Fargen alene sier ikke hvilket stoff det er. Vi må vite hva vi blandet, eller gjøre en prøve til.' },
+    { funn: 'Tre av bunnfallene var hvite. Bare det i rør 5 prøvde vi med syre, og det bruste.', slutning: 'Fargen alene sier ikke hvilket stoff det er. Vi må vite hva vi blandet, eller gjøre en prøve til.' },
   ],
   svar: 'Ag⁺ og Cl⁻, Ba²⁺ og SO₄²⁻, Ca²⁺ og CO₃²⁻, og OH⁻ med Cu²⁺ eller Fe³⁺ gir tungtløselige salter. I ligningen tar vi bare med de to ionene som danner bunnfallet.',
   sporsmal: [
@@ -2408,7 +2408,7 @@ const SPENNINGSREKKA: Forsok = {
         { a: 'vent', s: 25, fart: 1 },
       ],
       observer: 'Magnesium bruser voldsomt og blir borte. Fra sinken stiger det en jevn strøm av bobler. Jernet får noen få, bittesmå bobler. Med kobber skjer det ingenting.',
-      slutning: 'Magnesium gir lettest fra seg elektroner til syra, så følger sink og jern. Kobber gjør det ikke, så det må stå bak hydrogen i rekka.',
+      slutning: 'De tre første gir elektroner til syra, og kobber gjør det ikke. Farten tyder på rekka magnesium, sink, jern, men den kan også komme av hvor store og blanke bitene er.',
       ferdig: og({ t: 'hendelse', id: 'metall-syre-Mg', obj: 'syreMg' }, { t: 'hendelse', id: 'metall-syre-Zn', obj: 'syreZn' }, { t: 'fast', obj: 'syreCu', sub: 'Cu', minG: 0.1 }),
       forvent: [
         { hva: 'Magnesium har løst seg nesten helt', c: { t: 'mol', obj: 'syreMg', ref: 's:Mg', op: '<', v: 4e-4 } },
@@ -2536,7 +2536,7 @@ const SPENNINGSREKKA: Forsok = {
   ],
   oppsummering: [
     { funn: 'Magnesium reagerte i alt vi prøvde, og kobber bare med sølvioner.', slutning: 'Jo flere ioner et metall kan gi elektroner til, desto lenger fram står det. Slik blir rekka magnesium, sink, jern, kobber, sølv.' },
-    { funn: 'Sinken fikk belegg av kobber, men kobberet fikk ikke noe belegg av sink.', slutning: 'Elektronene går bare fra det minst edle metallet til ionene av det edleste. Derfor er det like nyttig å se at ingenting skjer.' },
+    { funn: 'Sinken fikk belegg av kobber, men kobberet fikk ikke noe belegg av sink.', slutning: 'Sink gir elektroner til kobberioner, men kobber gir ikke til sinkioner. Elektronene går bare én vei, og derfor er det like nyttig å se at ingenting skjer.' },
     { funn: 'Belegget kom raskest på magnesium.', slutning: 'Farten passer med rekka, men er et svakere tegn. Den avhenger også av hvor godt vi pusset og hvor stor biten er.' },
   ],
   svar: 'Rekkefølgen er magnesium, sink, jern, kobber og sølv. Magnesium gir lettest fra seg elektroner, og sølv holder best på sine.',

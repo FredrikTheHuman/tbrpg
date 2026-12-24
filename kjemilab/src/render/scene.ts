@@ -6,7 +6,7 @@
  *   hvert bilde: world.step(…); lab.oppdater(dt, fart); lab.tegn(dt);
  */
 import { Box3, Group, Vector3, type DataTexture, type Object3D, type Scene } from 'three';
-import { hoydeAv, modellAv, profilAv, rRand, utstyr } from '../lab/catalog.ts';
+import { modellAv, profilAv, utstyr } from '../lab/catalog.ts';
 import type { LabObject, ObjId, WorldEvent } from '../lab/types.ts';
 import type { Uhell } from '../lab/uhell.ts';
 import type { World } from '../lab/world.ts';

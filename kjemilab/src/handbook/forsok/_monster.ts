@@ -429,7 +429,7 @@ const KARBONDIOKSID: Forsok = {
         { a: 'vent', til: { t: 'fast', obj: 'ror2', sub: 'CaCO3', minG: 0.0015 }, fart: 1, maks: 90 },
       ],
       observer: 'Små bobler stiger fra marmorbitene i en jevn strøm. Det fortynnede kalkvannet blir blakket, men ikke så hvitt som i rør 1.',
-      slutning: 'Marmor gir den samme gassen som natron. Rør 2 blir mindre hvitt fordi kalkvannet der er tynnere, og ikke fordi gassen er en annen.',
+      slutning: 'Det passer med at marmor også gir karbondioksid. Men kolben var full av gass fra natronet, så det som gjorde kalkvannet uklart, kan ha kommet derfra.',
       ferdig: { t: 'fast', obj: 'ror2', sub: 'CaCO3', minG: 0.0008 },
       forvent: [
         { hva: 'Rør 2 er blakket av kalsiumkarbonat', c: { t: 'fast', obj: 'ror2', sub: 'CaCO3', minG: 0.0004 } },
@@ -486,7 +486,7 @@ const KARBONDIOKSID: Forsok = {
     'CaCO₃(s) + CO₂(aq) + H₂O(l) → Ca²⁺(aq) + 2HCO₃⁻(aq)',
   ],
   oppsummering: [
-    { funn: 'Både natron og marmor bruste i eddik og gjorde kalkvannet hvitt.', slutning: 'To forskjellige stoffer ga samme gass. Felles for dem er at de inneholder karbonat eller hydrogenkarbonat, og det er der gassen kommer fra.' },
+    { funn: 'Både natron og marmor bruste i eddik og gjorde kalkvannet hvitt.', slutning: 'Det passer med at begge gir karbondioksid. For marmor er vi litt mindre sikre, for det var gass fra natronet igjen i kolben.' },
     { funn: 'Det tynne kalkvannet ble først hvitt og så klart igjen.', slutning: 'Vi må følge med hele tida når vi bruker kalkvann. Det er den hvite fargen underveis som er tegnet, ikke hvordan røret ser ut til slutt.' },
     { funn: 'Den brennende flisa sluknet i kolben.', slutning: 'Det var for lite oksygen igjen der. Gassen fra natronet og marmoren har altså skjøvet ut lufta.' },
   ],

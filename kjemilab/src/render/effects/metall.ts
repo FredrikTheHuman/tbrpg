@@ -250,6 +250,8 @@ export class Alkalimetall implements Effekt<AlkaliParams> {
     if (pa) { this.gnister.gulv = p.overflate; if (br) this.gnister.strom('kalium', x, p.overflate + rad, z, a.tenner ? 26 : 9, dt); this.sist += dt; if (this.sist > 0.09) { this.sist = 0; this.spor?.(x, z); } }
     this.gnister.update(dt);
   }
+  /** En ny bit i det samme glasset: ingen flamme, damp eller gnister fra den forrige, og samme vei som sist. */
+  forfra() { for (let i = 0; i < 8; i++) this.update(0.5, { aktiv: false }); this.pos.set(0, 0); this.v.set(0, 0); this.t = this.s = this.sist = 0; this.naeste = 0.2; this.r = slump(41); }
   /** Det lille smellet til slutt, når den siste resten spruter. */
   sprut(n = 40) { this.gnister.kast('kalium', this.pos.x, this.p.overflate + 0.002, this.pos.y, n, 0, 0.8, 0, 1.4); }
   dispose() { this.kule.geometry.dispose(); this.kule.material.dispose(); this.flamme.dispose(); this.taake.dispose(); this.gnister.dispose(); this.bobler.dispose(); }

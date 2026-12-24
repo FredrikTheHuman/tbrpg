@@ -70,6 +70,7 @@ const beger = (t: string): string => t.replace(RE_BEGER, (_, n: string | undefin
 
 /** Gjør om sammensatte mengder til tall og enhet: «halvliter», «en kvart liter», «to og en halv dl», «tjuefem». */
 export const skrivOmMengder = (t: string): string => tallord(beger(riskorn(t)))
+  .replace(/(?<![\wæøå])(e[nt]|ei|ett)\s+halvfull(t?)\s+(?=\p{L}+\s+(?:med\s+)?\p{L})/giu, '$1 halv$2 ') // «et halvfullt glass vann»
   // «CuSO4 5H2O» er ett stoff, og i «en bit på 3 gram» er det grammene som gjelder
   .replace(/(?<=(?:^|\s)\(?[A-Z][A-Za-z0-9()]*),?\s+(?:[·*x×]\s*)?(\d+(?:[.,]\d)?)\s?(?=H2O(?![a-z]))/g, '·$1').replace(/(?<![\wæøå])(?:en|et|ei)\s+(?:bit|klump|klatt|stykke|porsjon|haug|skive|mengde)\s+på\s+(?=(?:ca\.?\s+|omtrent\s+)?\d)/gi, '')
   .replace(/(?:(?<![\wæøå])med\s+(?:en\s+)?)?(?<![\wæøå])(?:konsentrasjon(?:en)?|styrke(?:n)?)\s+(?:(?:på|er|lik|=)\s+)?(?=\d+(?:[.,]\d+)?\s*(?:M|mol|mmol|%|prosent)(?![a-zæøå]))/gi, '')
