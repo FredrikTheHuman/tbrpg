@@ -8,20 +8,22 @@ export class Sprekk {
   constructor(p: GlassProfile, y = 2.4) {
     const pos: number[] = [], nor: number[] = [], ytre = p.outer.slice(1);
     let fro = 7; const tilf = () => { fro = (fro * 16807) % 2147483647; return fro / 2147483647; };
-    const linje = (pkt: [a: number, y: number][], bredde: number) => {
+    const R0 = profileRadius(ytre, y), vid = Math.max(1, R0 / 4.5), tett = Math.max(1, R0 / 2.5), maks = 2 * Math.acos(1 - 0.008 / R0); // så kort at strekene følger veggen
+    const linje = (grov: [a: number, y: number][], bredde: number) => {
+      const pkt = grov.flatMap(([a, h], i): [number, number][] => { const q = grov[i + 1]; if (!q) return [[a, h]]; const n = Math.ceil(Math.abs(q[0] - a) / maks); return Array.from({ length: Math.max(1, n) }, (_x, k): [number, number] => [a + ((q[0] - a) * k) / Math.max(1, n), h + ((q[1] - h) * k) / Math.max(1, n)]); });
       for (let i = 0; i + 1 < pkt.length; i++) {
-        const [a, ya] = pkt[i], [b, yb] = pkt[i + 1], R = profileRadius(ytre, (ya + yb) / 2) + 0.004, dx = (b - a) * R, dy = yb - ya, l = Math.hypot(dx, dy) || 1;
+        const [a, ya] = pkt[i], [b, yb] = pkt[i + 1], R = profileRadius(ytre, (ya + yb) / 2) + 0.012, dx = (b - a) * R, dy = yb - ya, l = Math.hypot(dx, dy) || 1;
         const w = bredde * (0.6 + 0.8 * tilf()), px = (-dy / l) * w, py = (dx / l) * w; // på tvers av linja, i glassflaten
         const v = (ang: number, h: number, s: number) => { const c = ang + (s * px) / R; pos.push(R * 0.01 * Math.cos(c), (h + s * py) * 0.01, R * 0.01 * Math.sin(c)); nor.push(Math.cos(c), 0, Math.sin(c)); };
         v(a, ya, -1); v(b, yb, -1); v(b, yb, 1); v(a, ya, -1); v(b, yb, 1); v(a, ya, 1);
       }
     };
-    const N = 22, ring: [number, number][] = [];
+    const N = Math.round(22 * tett), ring: [number, number][] = [];
     for (let i = 0; i <= N; i++) ring.push([(i / N) * Math.PI * 2, y + (i % N ? (tilf() - 0.5) * 0.5 + 0.35 * Math.sin((i / N) * Math.PI * 2) : 0)]);
-    const vid = Math.max(1, profileRadius(ytre, y) / 4.5); linje(ring, 0.018 * vid); // i et stort glass står kameraet lenger unna
+    linje(ring, 0.018 * vid); // i et stort glass står kameraet lenger unna
     for (let k = 0; k < 4; k++) {
-      let [a, h] = ring[2 + k * 5]; const g: [number, number][] = [[a, h]], opp = k === 2 ? -1 : 1, n = 4 + Math.floor(5 * tilf());
-      for (let i = 0; i < n; i++) { a += (tilf() - 0.5) * 0.5; h += opp * (0.15 + 0.35 * tilf()); if (h < 0.9) break; g.push([a, h]); }
+      let [a, h] = ring[Math.round((2 + k * 5) * tett)]; const g: [number, number][] = [[a, h]], opp = k === 2 ? -1 : 1, n = 4 + Math.floor(5 * tilf());
+      for (let i = 0; i < n; i++) { a += ((tilf() - 0.5) * 0.5) / tett; h += opp * (0.15 + 0.35 * tilf()); if (h < 0.9) break; g.push([a, h]); }
       linje(g, 0.013 * vid);
     }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));

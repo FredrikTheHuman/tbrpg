@@ -39,13 +39,15 @@ export interface Rapport {
   oppsett: StegRapport; steg: StegRapport[];
   /** Simulert tid og regnetid i sekunder. */
   simTid: number; veggTid: number;
+  /** Steget kjøringen var kommet til da regnetiden tok slutt. Resten av forsøket er ikke prøvd. */
+  stoppet?: number;
 }
 export interface RiggValg {
   /** Stopp etter dette steget (1-basert). */
   tilSteg?: number;
   /** Kalles etter hvert steg med verden slik den er da. */
   etterSteg?: (nr: number, w: World) => void;
-  /** Maks regnetid i sekunder før testen gir opp. */
+  /** Maks regnetid i sekunder før kjøringen gir opp. Utelatt: 60. */
   maksSek?: number;
 }
 
@@ -220,7 +222,7 @@ export function kjorForsok(f: Forsok, valg: RiggValg = {}): Rapport {
   sjekkTekst(f, feil); sjekkLister(f, feil);
   if (f.steg.some((s) => s.handlinger.some((a) => a.a === 'kamera' && a.vinkel && (Math.abs(a.vinkel[0]) > 90 || a.vinkel[1] < 0 || a.vinkel[1] > 85)))) feil.push({ hvor: 'tekst', hva: 'Kameravinkelen er [sideveis −90…90, høyde 0…85] i grader.' });
   const oppsett = tomt(0, 0), steg: StegRapport[] = [];
-  let na = oppsett;
+  let na = oppsett, stoppet: number | undefined;
   const hvor = (): Feil['hvor'] => (na === oppsett ? 'oppsett' : na.nr), sett = new Map<string, number>(), topp = new Map<string, number>(), sagt = new Set<string>();
   const enGang = (nokkel: string, x: Feil) => { if (!sagt.has(nokkel)) { sagt.add(nokkel); feil.push(x); } };
 
@@ -292,17 +294,17 @@ export function kjorForsok(f: Forsok, valg: RiggValg = {}): Rapport {
     while (r.spoler || r.feil) {
       if (r.feil) { r.spill(); r.gaTil(valg.tilSteg ?? f.steg.length); } // forsøket fortsetter, så alle feilene kommer med på én gang
       r.step(0.02);
-      if (performance.now() > slutt) { feil.push({ hvor: hvor(), hva: `Forsøket tok mer enn ${valg.maksSek ?? 60} s å regne ut. Simulert tid: ${n(w.t)} s.` }); break; }
+      if (performance.now() > slutt) { stoppet = r.steg + 1; feil.push({ hvor: hvor(), hva: `STOPPET: Forsøket tok mer enn ${valg.maksSek ?? 60} s å regne ut. Kom til steg ${stoppet} av ${f.steg.length}, og resten er ikke prøvd. Simulert tid: ${n(w.t)} s.` }); break; }
     }
   } finally { console.error = err; }
 
   // Utstyret på benken mot lista
-  if (valg.tilSteg === undefined) {
+  if (valg.tilSteg === undefined && stoppet === undefined) {
     const antall = new Map<string, number>();
     for (const u of f.utstyr) antall.set(u.type, (antall.get(u.type) ?? 0) + (u.antall ?? 1));
     for (const [t, k] of topp) { const l = antall.get(t) ?? 0; if (!l) feil.push({ hvor: 'lister', hva: `${t} brukes, men står ikke i utstyrslista.` }); else if (k > l) feil.push({ hvor: 'lister', hva: `${k} × ${t} står på benken samtidig, men lista sier ${l}.` }); }
     for (const [t, l] of antall) { const k = sett.get(t) ?? 0; if (!k && t !== 'verneskjold' && t !== 'vernebriller') feil.push({ hvor: 'lister', hva: `${t} står i utstyrslista, men tas aldri fram.` }); else if (k < l) feil.push({ hvor: 'lister', hva: `Lista sier ${l} × ${t}, men bare ${k} tas fram.` }); }
   }
   r.frigjor();
-  return { id: f.id, feil, advarsler: [...new Set(advarsler)], oppsett, steg, simTid: w.t, veggTid: (performance.now() - start) / 1000 };
+  return { id: f.id, feil, advarsler: [...new Set(advarsler)], oppsett, steg, simTid: w.t, veggTid: (performance.now() - start) / 1000, stoppet };
 }

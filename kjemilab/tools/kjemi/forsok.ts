@@ -5,6 +5,7 @@
  *   node tools/kjemi/forsok.ts titrering-sterk-syre --steg 4 stopp etter steg 4
  *   node tools/kjemi/forsok.ts titrering-sterk-syre --kort   bare feil, advarsler og tidsbruk
  *   node tools/kjemi/forsok.ts --alle                        én linje per forsøk
+ *   … --grense 600                                           gi opp etter så mange sekunder regnetid per forsøk. Ellers 240
  *   node tools/kjemi/forsok.ts --slutninger                  forsøkene som mangler «Hva betyr det?», «Hva fant vi ut?» eller svar, nivå for nivå
  *   node tools/kjemi/forsok.ts --plan titrering-sterk-syre   kart over benken etter oppsettet, sett ovenfra
  *
@@ -17,8 +18,9 @@ import type { Action } from '../../src/lab/types.ts';
 import { avtrykk, tilPunkt } from '../../tests/handbok-benk.ts';
 import { feiltekst, kjorForsok, slutningsfeil, type StegRapport } from '../../tests/handbok-rigg.ts';
 
-const args = process.argv.slice(2), flagg = new Set(args.filter((a) => a.startsWith('--'))), iSteg = args.indexOf('--steg');
-const tilSteg = iSteg >= 0 ? +args[iSteg + 1] : undefined, ider = args.filter((a, i) => !a.startsWith('--') && i !== iSteg + 1 - (iSteg < 0 ? 1e9 : 0));
+const args = process.argv.slice(2), flagg = new Set(args.filter((a) => a.startsWith('--'))), tall = (navn: string) => { const i = args.indexOf(navn); return i >= 0 ? +args[i + 1] : undefined; };
+const tilSteg = tall('--steg'), maksSek = tall('--grense') ?? 240, ider = args.filter((a, i) => !a.startsWith('--') && !['--steg', '--grense'].includes(args[i - 1]));
+const GRENSE = `Prøv igjen med --grense ${maksSek * 3} når maskinen har mye å gjøre.`;
 
 const kort = (a: Action): string => {
   const { a: navn, ...resten } = a as Action & Record<string, unknown>;
@@ -53,18 +55,18 @@ function plan(id: string): void {
 }
 
 if (flagg.has('--alle')) {
-  for (const f of FORSOK) { const r = kjorForsok(f); console.log(`${r.feil.length ? '✗' : '✓'} ${f.id.padEnd(38)} ${String(f.steg.length).padStart(2)} steg  ${s1(r.simTid).padStart(7)} s simulert  ${s1(r.veggTid).padStart(5)} s regnet  ${r.feil.length ? `${r.feil.length} feil` : ''}`); for (const x of r.feil) console.log(`    ${feiltekst(x)}`); }
+  for (const f of FORSOK) { const r = kjorForsok(f, { maksSek }); console.log(`${r.stoppet ? '■ STOPPET' : r.feil.length ? '✗' : '✓'} ${f.id.padEnd(38)} ${String(f.steg.length).padStart(2)} steg  ${s1(r.simTid).padStart(7)} s simulert  ${s1(r.veggTid).padStart(5)} s regnet  ${r.feil.length ? `${r.feil.length} feil` : ''}`); for (const x of r.feil) console.log(`    ${feiltekst(x)}`); }
 } else if (flagg.has('--slutninger')) {
   const mangler = FORSOK.filter((f) => !f.oppsummering || !f.svar || !f.steg.some((s) => s.slutning));
   for (const n of ['naturfag', 'kjemi1', 'kjemi2', 'utforsk']) { const l = mangler.filter((f) => f.niva === n); console.log(`\n${n}: ${l.length} av ${FORSOK.filter((f) => f.niva === n).length} mangler\n${l.map((f) => `  ${f.id.padEnd(38)} ${String(f.steg.length).padStart(2)} steg  ${f.tittel}`).join('\n')}`); }
   const feil = FORSOK.flatMap((f) => slutningsfeil(f).map((x) => `  ✗ ${f.id}, ${feiltekst(x)}`));
   console.log(`\n${mangler.length} av ${FORSOK.length} forsøk mangler slutninger.${feil.length ? `\n${feil.join('\n')}` : ''}`);
 } else if (!ider.length || !finnForsok(ider[0])) {
-  console.log(`${ider.length ? `Fant ikke «${ider[0]}».` : 'Bruk: node tools/kjemi/forsok.ts <id> [--steg n] [--kort] [--plan] | --alle | --slutninger'}\nForsøk: ${FORSOK.map((f) => f.id).join(', ')}`);
+  console.log(`${ider.length ? `Fant ikke «${ider[0]}».` : 'Bruk: node tools/kjemi/forsok.ts <id> [--steg n] [--kort] [--plan] [--grense s] | --alle | --slutninger'}\nForsøk: ${FORSOK.map((f) => f.id).join(', ')}`);
   process.exitCode = 1;
 } else if (flagg.has('--plan')) plan(ider[0]);
 else {
-  const f = finnForsok(ider[0])!, r = kjorForsok(f, { tilSteg });
+  const f = finnForsok(ider[0])!, r = kjorForsok(f, { tilSteg, maksSek });
   if (!flagg.has('--kort')) {
     console.log(`${f.tittel} (${f.id})`);
     skriv(r.oppsett, 'Oppsett');
@@ -73,5 +75,6 @@ else {
   if (r.advarsler.length) console.log(`\nAdvarsler:\n${r.advarsler.map((a) => `  – ${a}`).join('\n')}`);
   console.log(r.feil.length ? `\n${r.feil.length} FEIL:\n${r.feil.map((x) => `  ✗ ${feiltekst(x)}`).join('\n')}` : '\nIngen feil.');
   console.log(`Simulert ${s1(r.simTid)} s på ${s1(r.veggTid)} s regnetid.`);
+  if (r.stoppet) console.log(`\n■ KJØRINGEN BLE STOPPET i steg ${r.stoppet} av ${f.steg.length}, for grensa er ${maksSek} s regnetid. Resten av forsøket er ikke prøvd. ${GRENSE}`);
   if (r.feil.length) process.exitCode = 1;
 }

@@ -216,7 +216,7 @@ export class Pipeline {
     this.scene.traverseVisible((o: Object3D) => {
       const m = o as Mesh; if (!m.isMesh && !(o as { isPoints?: boolean }).isPoints && !(o as { isSprite?: boolean }).isSprite) return;
       const glass = (m.layers.mask & (1 << GLASS_LAG)) !== 0, effekt = (m.layers.mask & (1 << FX_LAG.effekt)) !== 0;
-      const mt = m.material as Material; if (m.layers.mask & 3 && mt.transparent && mt.visible && mt.blending === CustomBlending && !mt.depthWrite && m.name !== 'kaustikk' && mt.name !== 'rom-glass') this.klart.push(m);
+      const mt = m.material as Material; if (m.layers.mask & 3 && mt.transparent && mt.visible && mt.blending === CustomBlending && !mt.depthWrite && m.name !== 'kaustikk' && !(m.geometry as { isInstancedBufferGeometry?: boolean }).isInstancedBufferGeometry && mt.name !== 'rom-glass') this.klart.push(m);
       if (!glass && !effekt) { if (m.isMesh && !kjent(m) && !(m as { isInstancedMesh?: boolean }).isInstancedMesh && m.layers.mask & 1) opak.push(m); return; }
       const g = m.geometry; if (g && !g.boundingSphere) g.computeBoundingSphere();
       g?.boundingSphere ? _s.copy(g.boundingSphere).applyMatrix4(m.matrixWorld) : _s.set(_v.setFromMatrixPosition(m.matrixWorld), 0.05);

@@ -162,12 +162,14 @@ export function titrer(w: World, a: Extract<Action, { a: 'titrer' }>, act: Activ
     return false;
   }, slutt: () => { b.state.auto = false; b.state.kran = 0; } };
 }
-/** Den største av 0,01, 0,002 og 0,0005 mL som ikke bringer kolben forbi vinduet. */
+/** Den største av 0,01, 0,002 og 0,0005 mL som ikke bringer kolben forbi vinduet, verken idet dråpen er blandet inn eller litt etter. CO₂ fra lufta trekker pH ned igjen, så et øyeblikk forbi kan se riktig ut etterpå. */
 function forsiktig(w: World, c: Cond, k: Beholder, b: Beholder, fra: number, farge: SettFarge): number {
   const env = { ...w.miljo(k.id), stir: 0.8, tent: false };
   for (const v of [0.01, 0.002]) {
-    const m = k.mix.clone(); m.merge(b.mix.clone().takeVolume(v, { medFast: true })); m.step(1.5, env);
+    const m = k.mix.clone(); m.merge(b.mix.clone().takeVolume(v, { medFast: true })); m.step(0.1, env);
+    const forst = side(maling(w, c, k, m, farge)); m.step(1.4, env);
     const s = side(maling(w, c, k, m, farge));
+    if (fra !== 0 && forst === -fra) continue;
     if (oppfylt(w, c, { mix: { [k.id]: m } }) || s === 0 || fra === 0 || s === fra) return v;
   }
   return 0.0005;

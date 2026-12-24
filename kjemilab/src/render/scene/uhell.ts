@@ -12,7 +12,7 @@ import { klem, mykt, tilQ, tilV, type Ctx } from './felles.ts';
 import { Forlop, type Forlopsdata, type Glass } from './forlop.ts';
 import type { Ting } from './ting.ts';
 
-const OPP = new Vector3(0, 1, 0), _p = new Vector3(), _q = new Quaternion(), _q2 = new Quaternion(), _v = new Vector3(), VANN: Vaeskefarge = { sigma: [0.0045, 0.0009, 0.0004], turbiditet: 0, spredfarge: [1, 1, 1] };
+const OPP = new Vector3(0, 1, 0), _p = new Vector3(), _v2 = new Vector3(), _q = new Quaternion(), _q2 = new Quaternion(), _v = new Vector3(), VANN: Vaeskefarge = { sigma: [0.0045, 0.0009, 0.0004], turbiditet: 0, spredfarge: [1, 1, 1] };
 /** Systemet ber om lite bevegelse: ingen rykk i kameraet og et mykere glimt. */
 export const liteBevegelse = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -98,8 +98,8 @@ export class Uhellscene {
     for (const t of this.c.ting.values()) {
       const v = t.view, o = t.o; let s = this.lekker.get(t.id); if (!v || !o.state.sprukket || o.state.knust) { if (s) this.tett(t.id, s); continue; }
       const mL = o.mix?.volume ?? 0, y = Math.min(2.4, v.flate.y * 70), renner = mL > 0.4 && y > 0.3; if (!s && !renner) continue; if (!s) { s = new Straale(); this.lekker.set(t.id, s); this.gruppe.add(s.object); }
-      const p = this.lekkpunkt(t, y, _p), ux = p.x - t.object.position.x, uz = p.z - t.object.position.z, ul = Math.hypot(ux, uz) || 1, lag = t.vist?.lag.at(-1), rate = renner ? 2.2 : 0; s.utlop(rate, fx);
-      s.update(fx, { rate, fraX: p.x, fraY: p.y, fraZ: p.z, tilX: p.x + (0.003 * ux) / ul, tilY: v.underlag, tilZ: p.z + (0.003 * uz) / ul, visk: 1, sigma: lag?.sigma ?? VANN.sigma, turbiditet: lag?.turbiditet ?? 0, spredfarge: lag?.spredfarge ?? VANN.spredfarge });
+      const b = this.lekkpunkt(t, 0.25, _v2), p = this.lekkpunkt(t, y, _p), ux = p.x - t.object.position.x, uz = p.z - t.object.position.z, ul = Math.hypot(ux, uz) || 1, lag = t.vist?.lag.at(-1), rate = renner ? 1.4 : 0; s.utlop(rate, fx);
+      s.update(fx, { rate, fraX: p.x, fraY: p.y, fraZ: p.z, tilX: b.x + (0.0015 * ux) / ul, tilY: v.underlag, tilZ: b.z + (0.0015 * uz) / ul, visk: 1, sigma: lag?.sigma ?? VANN.sigma, turbiditet: lag?.turbiditet ?? 0, spredfarge: lag?.spredfarge ?? VANN.spredfarge });
       if (renner) this.c.lyd.sett('helling', `lekk${t.id}`, 0.12, { pan: this.c.pan(p) });
     }
     for (const [id, s] of this.lekker) if (!this.c.ting.has(id)) this.tett(id, s);

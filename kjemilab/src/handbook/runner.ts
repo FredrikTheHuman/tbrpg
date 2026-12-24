@@ -6,6 +6,10 @@
  *   world.step(dt * tid.fart * runner.step(dt))               – når noe annet eier verdensklokka.
  * dt er ekte sekunder siden forrige bilde. step() gir simuleringsfaktoren: 0 når demoen står på pause, høy under lange «vent».
  *
+ * Laben venter mens eleven leser: Hensikten, steget, observasjonen, slutningen og funnene tar ekte tid, men ingen tid i laben. Da avhenger ikke
+ * tallene av hvor lang teksten er. Pausene etter handlingene (PAUSE og ETTERPA) telles i labtid, så de er like lange i alle farter og på trege maskiner.
+ * Bildet skal leve mens laben venter; se `venter`.
+ *
  * Hvor kameraet skal stå, kommer som runner.on('bilde'), og fortellerstemmen som runner.on('si'). Lytt ikke på kamera og si i World i tillegg.
  */
 import type { Kortside, Modus, RunnerTjeneste } from '../ui/tjenester.ts';
@@ -59,6 +63,13 @@ const PAUSE: Partial<Record<Action['a'], number>> = {
   nullstill: 0.8, 'les-av': 1.1, test: 2.5, vent: 0.4, kamera: 0.8, skyll: 0.5, 'tørk': 0.8, puss: 1, 'bøy': 1.2, luft: 0.8, merk: 0.8, 'løft': 1.2,
 };
 const LANGE = new Set<Action['a']>(['vent', 'titrer', 'filtrer']);
+/**
+ * Så mange sekunder går laben videre etter den siste handlingen i et steg, så virvelen roer seg og det som nettopp ble helt i, rekker å virke.
+ * Er det mer å se, skal steget slutte med en `vent` med `fart: 1`. Etter disse står laben med det samme, så måleren viser det teksten sier.
+ */
+export const ETTERPA = 3;
+const FERDIGE = new Set<Action['a']>(['vent', 'titrer', 'les-av']);
+const etterpa = (s: Steg): number => { const a = s.handlinger.findLast((x) => x.a !== 'kamera' && x.a !== 'si'); return a && !FERDIGE.has(a.a) ? ETTERPA : 0; };
 const vekt = (a: Action) => (LANGE.has(a.a) ? 4 : a.a === 'kamera' || a.a === 'si' ? 0.4 : 1);
 
 /**
@@ -149,9 +160,13 @@ export class Runner implements RunnerTjeneste {
   regi: Regi;
   private nr = 0;
   private akt: Activity | null = null;
-  /** Nominell tid (ekte sekunder × fart) igjen av pausen, og hvor lenge handlingen har vart. */
+  /** Nominell tid (ekte sekunder × fart) igjen av det som skal leses, og hvor lenge handlingen har vart. */
   private pauseIgjen = 0;
   private aktTid = 0;
+  /** Verdenstid da pausen etter handlingen er over. Til da går laben, også mens eleven begynner å lese. */
+  private pauseTil = 0;
+  /** «Gjør selv» og etter forsøket: laben står til eleven tar i noe eller går videre. */
+  private hviler = false;
   /** Verdenstid da steget begynte. */
   private t0 = 0;
   /** Benken ved starten av hvert steg. */
@@ -169,7 +184,7 @@ export class Runner implements RunnerTjeneste {
     this.world = world; this.regi = new Regi(world);
     this.meldAv = world.on((e) => {
       if (e.type !== 'handling' || e.fase !== 'start' || this.egen || !this.forsok) return;
-      this.rort = true;
+      this.rort = true; this.hviler = false;
       this.bilder.length = Math.min(this.bilder.length, this.steg + 1); // det som var lagret for senere steg, stemmer ikke lenger
     });
   }
@@ -206,14 +221,15 @@ export class Runner implements RunnerTjeneste {
   }
   /** Simulerte sekunder per ekte sekund akkurat nå. */
   get faktor(): number {
-    if (this.modus === null || this.ferdig || this.feil) return 1;
+    if (this.modus === null || this.feil) return 1;
     if (this.spolTil !== null || this.kort === 'hensikt') return 0; // ingenting skjer på benken før hensikten er lest
-    if (!this.spiller) {
-      if (this.modus === 'veiledet') return 1;
-      return this.world.activities.some((x) => x !== this.akt) ? 1 : 0; // pause fryser alt, men ikke det brukeren selv setter i gang
-    }
-    return Math.min(MAKS_FAKTOR, this.f * this.raffing());
+    const eget = this.world.activities.some((x) => x !== this.akt) ? 1 : 0; // det brukeren selv setter i gang, blir gjort også når laben står
+    if (this.modus === 'demo' && !this.ferdig && !this.spiller) return eget;
+    if (this.akt || this.world.t < this.pauseTil - 1e-9) return Math.min(MAKS_FAKTOR, this.f * this.raffing());
+    return (this.ferdig || !this.spiller) && !this.hviler ? 1 : eget;
   }
+  /** Laben venter på den som leser. Ingenting brukes opp, men flammer, bobler og bølger skal tegnes videre, så det ikke ser ut som om bildet har hengt seg opp. */
+  get venter(): boolean { return this.modus !== null && !this.feil && this.spolTil === null && (this.spiller || this.hviler) && this.faktor === 0; }
   private get f(): number { return this.modus === 'veiledet' ? 1 : this.fart; }
 
   /** Tiden går fortere mens man bare venter. */
@@ -277,13 +293,13 @@ export class Runner implements RunnerTjeneste {
     if (this.modus === 'veiledet') {
       if (this.akt) this.slippAkt();
       if (!s.ferdig) this.settUtfort();
-      this.videre();
-    } else if (this.utfort[this.steg] && !this.akt) this.videre();
+      this.hvilUt(); this.videre();
+    } else if (this.utfort[this.steg] && !this.akt) { this.hvilUt(); this.videre(); }
     else this.gaTil(this.steg + 1);
   }
   forrige(): void { if (this.modus === null) return; if (this.ferdig && this.blad > 0) this.bla(-1); else if (this.steg > 0) this.gaTil(this.steg - 1); }
   /** «Hva betyr det?» når eleven gjør forsøket selv og steget er utført. */
-  visSlutning(): void { if (!this.ferdig && this.utfort[this.steg] && this.gjeldende!.slutning) this.kort = 'slutning'; }
+  visSlutning(): void { if (!this.ferdig && this.utfort[this.steg] && this.gjeldende!.slutning) { this.kort = 'slutning'; this.hviler = true; } }
   private bla(d: number): void {
     const o = this.forsok!.oppsummering; if (!o?.length) return;
     this.blad = klem(this.blad + d, 0, o.length); this.pauseIgjen = this.funntid();
@@ -315,7 +331,7 @@ export class Runner implements RunnerTjeneste {
     if (this.modus === null || this.ferdig || this.spolTil !== null) return;
     if (this.akt && !this.akt.ferdig && this.spiller) return;
     if (this.rort || this.nr > 0) this.gjenopprett(this.steg);
-    this.feil = null;
+    this.feil = null; this.hviler = false;
     this.pauseIgjen = 0.3;
     this.spiller = true;
   }
@@ -324,7 +340,7 @@ export class Runner implements RunnerTjeneste {
 
   private nullstill(): void {
     this.forsok = null; this.modus = null; this.steg = 0; this.utfort = []; this.spiller = false; this.feil = null;
-    this.akt = null; this.nr = 0; this.kort = 'steg'; this.blad = 0; this.pauseIgjen = 0; this.bilder = []; this.spolTil = null; this.rort = false; this.oppfyltTid = 0;
+    this.akt = null; this.nr = 0; this.kort = 'steg'; this.blad = 0; this.pauseIgjen = 0; this.pauseTil = 0; this.hviler = false; this.bilder = []; this.spolTil = null; this.rort = false; this.oppfyltTid = 0;
   }
   private slippAkt(): void {
     const a = this.akt;
@@ -350,9 +366,9 @@ export class Runner implements RunnerTjeneste {
     let igjen = dt * this.step(dt) * (v.fart ?? 1);
     const a = this.akt ?? a0;
     while (igjen > 1e-9) {
-      const h = Math.min(HAKK, igjen);
+      const p = this.akt ? 0 : this.pauseTil - w.t, h = Math.min(HAKK, igjen, p > 1e-9 ? p : HAKK);
       w.step(h); igjen -= h;
-      if ((a && a === this.akt && a.ferdig) || performance.now() > slutt) break;
+      if ((a && a === this.akt && a.ferdig) || (p > 1e-9 && p <= h + 1e-9) || performance.now() > slutt) break;
     }
     this.sistT = w.t;
     return w.t - start;
@@ -366,17 +382,23 @@ export class Runner implements RunnerTjeneste {
         this.visKamera();
         return;
       }
-      if (this.utfort[this.steg] && !this.akt && this.modus === 'veiledet') { this.videre(); continue; }
+      if (this.utfort[this.steg] && !this.akt && this.modus === 'veiledet') { this.hvilUt(); this.videre(); continue; }
       const spilte = this.spiller;
-      this.spiller = true;
+      this.spiller = true; this.pauseIgjen = 0; // ingen leser mens det spoles, og laben står likevel da
       this.framover(HAKK);
       this.spiller = spilte && !this.feil && !this.ferdig;
-      if (this.spolTil !== null && this.steg < this.spolTil) w.step(HAKK);
+      if (this.spolTil !== null && this.steg < this.spolTil) { if (this.akt) w.step(HAKK); else this.hvilUt(HAKK); }
       this.sistT = w.t;
       if (performance.now() > slutt) return;
     }
   }
 
+  /** Lar laben gå ut pausen etter handlingen, eller høyst `maks` sekunder av den. */
+  private hvilUt(maks = Infinity): void {
+    const w = this.world, til = Math.min(this.pauseTil, w.t + maks);
+    while (til - w.t > 1e-9) w.step(Math.min(HAKK, til - w.t));
+    this.sistT = w.t;
+  }
   private framover(dt: number): void {
     if (!this.spiller) return;
     if (this.ferdig) { this.pauseIgjen -= dt; if (this.pauseIgjen <= 1e-9) this.bla(1); return; }
@@ -389,13 +411,13 @@ export class Runner implements RunnerTjeneste {
       if (!this.spiller) return;
     }
     this.pauseIgjen -= dt;
-    if (this.pauseIgjen > 1e-9) return;
+    if (this.pauseIgjen > 1e-9 || this.world.t < this.pauseTil - 1e-9) return;
     if (this.kort === 'hensikt') { this.kort = 'steg'; this.pauseIgjen = this.stegpause(); return; }
     if (this.nr < s.handlinger.length) { this.utforHandling(s.handlinger[this.nr], s.handlinger[this.nr + 1]); return; }
     if (!this.utfort[this.steg]) {
-      this.settUtfort(); this.vis(() => this.regi.stegslutt(s));
+      this.settUtfort(); this.vis(() => this.regi.stegslutt(s)); this.pauseTil = this.world.t + etterpa(s);
       this.pauseIgjen = this.modus === 'demo' ? (s.observer ? this.observertid(s) : 0.6) : 0;
-      if (this.modus === 'veiledet') this.spiller = false;
+      if (this.modus === 'veiledet') { this.spiller = false; this.hviler = true; }
       return;
     }
     if (this.modus === 'demo' && s.slutning && this.kort === 'steg') { this.kort = 'slutning'; this.pauseIgjen = slutningstid(s.slutning); return; }
@@ -435,7 +457,7 @@ export class Runner implements RunnerTjeneste {
   private blikket = 1;
   private avsluttHandling(x: Activity): void {
     this.akt = null;
-    this.pauseIgjen = PAUSE[x.action.a] ?? 0.5;
+    this.pauseIgjen = 0; this.pauseTil = this.world.t + (PAUSE[x.action.a] ?? 0.5);
     if (!x.avbrutt) this.vis(() => this.regi.slutt(x));
     this.send('handling', { steg: this.steg, nr: this.nr - 1, activity: x, fase: 'slutt' });
     if (x.avbrutt) this.meldFeil({ steg: this.steg, nr: this.nr - 1, action: x.action, grunn: x.avbrutt });
@@ -453,7 +475,7 @@ export class Runner implements RunnerTjeneste {
   private videre(): void { this.begynnSteg(this.steg + 1); }
   private begynnSteg(n: number): void {
     const f = this.forsok!, w = this.world, s = f.steg[n];
-    this.steg = n; this.nr = 0; this.kort = 'steg'; this.blad = 0; this.akt = null; this.rort = false; this.oppfyltTid = 0; this.t0 = w.t; this.glemPass();
+    this.steg = n; this.nr = 0; this.kort = 'steg'; this.blad = 0; this.akt = null; this.rort = false; this.oppfyltTid = 0; this.t0 = this.pauseTil = w.t; this.hviler = !s; this.glemPass();
     this.bilder[n] = w.serialize();
     this.pauseIgjen = s ? this.stegpause() : this.funntid();
     this.send('steg', { steg: n, forsok: f });
@@ -466,8 +488,8 @@ export class Runner implements RunnerTjeneste {
     this.egen = true;
     w.restore(this.bilder[n]!);
     this.egen = false;
-    this.sistT = this.t0 = w.t;
-    this.steg = n; this.nr = 0; this.kort = 'steg'; this.blad = 0; this.rort = false; this.oppfyltTid = 0; this.glemPass(); this.pauseIgjen = this.gjeldende ? this.stegpause() : this.funntid();
+    this.sistT = this.t0 = this.pauseTil = w.t;
+    this.steg = n; this.nr = 0; this.kort = 'steg'; this.blad = 0; this.rort = false; this.oppfyltTid = 0; this.glemPass(); this.hviler = !this.gjeldende; this.pauseIgjen = this.gjeldende ? this.stegpause() : this.funntid();
     this.utfort = f.steg.map((_, i) => i < n && (fram || this.utfort[i]));
     this.send('steg', { steg: n, forsok: f });
   }

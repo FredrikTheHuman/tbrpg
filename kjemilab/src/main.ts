@@ -63,7 +63,7 @@ async function start() {
   let morkt = false; const rommet = () => { if (runner.morkt === morkt) return; morkt = !morkt; const m = morkt || ui.inn.tema === 'mørk'; ui.rot.dataset.tema = m ? 'mørk' : 'dag'; lab.settModus(m ? 'mørkt' : 'dag', 1.6); };
 
   let manuell = false;
-  const bilde = (dt: number) => { rommet(); let fart = 0; if (!tid.pause && !lab.film) { fart = tid.fart; const s = runner.kjor(dt, { fart }); fart = dt > 0 ? s / dt : fart; } lab.oppdater(dt, tid.pause ? 0 : Math.max(fart, 0.05)); ui.update(dt); lab.tegn(dt, manuell); };
+  const bilde = (dt: number) => { rommet(); let fart = 0; if (!tid.pause && !lab.film) { fart = tid.fart; const s = runner.kjor(dt, { fart }); fart = dt > 0 ? s / dt : fart; } lab.oppdater(dt, tid.pause ? 0 : Math.max(fart, runner.venter ? Math.min(1, tid.fart) : 0.05)); ui.update(dt); lab.tegn(dt, manuell); };
   let sist = performance.now();
   const lokke = (n: number) => { if (manuell) return; requestAnimationFrame(lokke); const dt = Math.min(0.1, Math.max(0, (n - sist) / 1000)); sist = n; if (!document.hidden) bilde(dt); };
   requestAnimationFrame((n) => { sist = n; lokke(n); });

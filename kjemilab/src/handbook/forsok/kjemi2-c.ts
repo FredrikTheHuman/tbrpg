@@ -1863,7 +1863,7 @@ const OMKRYSTALLISERING: Forsok = {
         sett('skap', 'dor', true), { a: 'løsne', id: 'produkt', til: [0.18, 0.04] }, sett('skap', 'dor', false), sett('skap', 'pa', false), { a: 'vent', s: 480 },
         { a: 'kamera', mot: ['vekt', 'produkt'], avstand: 0.55, vinkel: [4, 20] }, { a: 'plasser', id: 'produkt', i: 'vekt' }, { a: 'vent', s: 2, fart: 1 }, les('vekt', 'Urglass med tørt produkt'),
       ],
-      observer: 'Krystallene er tørre og lette, og de glitrer. Du har fått tilbake omtrent 1,7 g av de 2,00 g.',
+      observer: 'Krystallene er tørre og lette, og de glitrer. Du har fått tilbake omtrent 1,6 g av de 2,00 g.',
       slutning: 'Rundt 1,6 av 2,00 g er et utbytte på drøyt 80 %. Resten er løst i filtratet eller henger igjen i utstyret, men om det vi har, er rent, kan vekta ikke si.',
       ferdig: og({ t: 'plassert', obj: 'produkt', i: 'vekt' }, { t: 'fast', obj: 'produkt', sub: 'benzosyre', minG: 1.2 }, { t: 'volum', obj: 'produkt', op: '<', mL: 0.01 }),
       forvent: [
@@ -1924,8 +1924,8 @@ const OMKRYSTALLISERING: Forsok = {
     },
   ],
   resultat: [
-    'Utbytte: 1,69 g av 2,00 g, altså 1,69 / 2,00 = 85 %. Omtrent 0,14 g er løst i det kalde filtratet, 0,09 g ble i filteret, og 0,08 g henger igjen i kolben og på papiret.',
-    'Hvor ble det av resten? 80 mL vann på 5 °C holder omtrent 0,14 g løst, og 0,09 g krystalliserte i den første trakta, 0,06 g ble igjen i kolben, og 0,02 g satt igjen i büchnertrakta. I en vanlig time blir det igjen mer i kolben, og da er 70–80 % et godt resultat.',
+    'Utbytte: 1,63 g av 2,00 g, altså 1,63 / 2,00 = 82 %.',
+    'Hvor ble det av resten? Omtrent 0,15 g er løst i det kalde filtratet og vaskevannet. 0,10 g krystalliserte i den første trakta, 0,06 g ble igjen i kolben, og 0,06 g satt igjen i büchnertrakta. I en vanlig time blir det igjen mer i kolben, og da er 70–80 % et godt resultat.',
     'Det rene produktet smeltet fra 122,8 til 123,3 °C. Tabellverdien for benzosyre er 122,4 °C, og området er smalt. Stoffet er altså rent. Avlesningen er litt høy fordi stoffet henger etter når temperaturen stiger 2 °C per minutt.',
     'Blandingen med 5 % salisylsyre smeltet fra 113,8 til 119,1 °C. Den begynte altså 9 °C tidligere, og området er ti ganger så bredt.',
     'Regn på det siste tallet: 5,0 g salisylsyre er 36,2 mmol. I 95 g benzosyre blir det 0,381 mol/kg. Når alt er smeltet, er smeltepunktet senket med ΔT = K · b = 8,8 K · kg/mol · 0,381 mol/kg = 3,4 °C. Vi leste av 4,2 °C.',
