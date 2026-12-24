@@ -109,7 +109,8 @@ export function tolkKommando(sagt: string, k: TolkKontekst): Kommando {
     const s = c.tolkning.stoff, V = `500 ${s.fase === 's' && !c.tolkning.losning ? 'g' : 'mL'}`, m = lesSetning(sagt, k).del.find((x) => x.oppslag?.stoff === s)?.mengde;
     return ukjent(c.tolkning.feil!, [m && sagt.includes(m) ? sagt.trim().replace(m, V) : `${V} ${s.navn.replace(/ \(.*\)$/, '')}`], '');
   }
-  return o ? { ...(c as Extract<Kommando, { slag: 'ukjent' }>), mente: [o], bytt: '' } : c;
+  if (c.slag === 'ukjent' && o) return { ...c, feil: c.feil.includes(o) ? c.feil : `${c.feil} Skriv for eksempel «${o}».`, mente: [o], bytt: '' };
+  return c;
 }
 /** Laben sier nei til å smake, lukte og ta på, uansett hva det gjelder. */
 const VETT: [RegExp, string][] = [
