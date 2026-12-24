@@ -4,7 +4,7 @@ import { forklarUhell } from '../../src/lab/uhell.ts';
 const P: [string, string, any[], any[][]][] = [
   ['Na 5 g i 1 mol/L saltsyre', 'begerglass', [{ sub: 'HCl', mL: 200, M: 1 }], [[{ sub: 'Na', g: 5 }]]],
   ['Na 1 g i etanol', 'begerglass', [{ sub: 'etanol', mL: 100 }], [[{ sub: 'Na', g: 1 }]]],
-  ['Na 2 g i parafinolje', 'begerglass', [{ sub: 'parafinolje', mL: 100 }], [[{ sub: 'Na', g: 2 }]]],
+  ['Na 2 g i parafinolje', 'begerglass', [{ sub: 'mineralolje', mL: 100 }], [[{ sub: 'Na', g: 2 }]]],
   ['Na 1 g på 2 mL vann', 'urglass', [{ sub: 'H2O', mL: 2 }], [[{ sub: 'Na', g: 1 }]]],
   ['20 biter Na à 0,05 g', 'begerglass', [{ sub: 'H2O', mL: 200 }], Array.from({ length: 20 }, () => [{ sub: 'Na', g: 0.05 }])],
   ['K 0,5 g i isvann', 'begerglass', [{ sub: 'H2O', mL: 200, T: 2 }], [[{ sub: 'K', g: 0.5 }]]],
