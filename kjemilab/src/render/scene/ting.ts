@@ -3,6 +3,7 @@ import { Quaternion, Vector3, type Mesh, type Object3D } from 'three';
 import type { VesselVisual } from '../../chem/types.ts';
 import { anker, erFingerklemme, FOTPLATE, hoydeAv, modellAv, profilAv, rRand, utstyr } from '../../lab/catalog.ts';
 import { profileRadius } from '../../lab/profiles.ts';
+import { griperKjoler } from '../../lab/stotte.ts';
 import type { Avlesning, LabObject, Pose } from '../../lab/types.ts';
 import type { Kontekst, UtstyrInstans } from '../equipment.ts';
 import { kapillarprove } from '../equipment-ekstra.ts';
@@ -17,6 +18,8 @@ import { medSmelte } from './smelte.ts';
 import { Tusjstreker } from './streker.ts';
 
 const _p = new Vector3(), _q = new Quaternion(), _i = new Quaternion(), _p2 = new Vector3(), _q2 = new Quaternion(), SNU = new Quaternion(0, 1, 0, 0);
+/** Ytre diameter på kappa rundt kjøleren, m. */
+const KAPPE = 0.0292;
 
 export class Ting {
   readonly object: Object3D;
@@ -171,7 +174,8 @@ export class Ting {
     switch (o.type) {
       case 'klemme': case 'kolbeklemme': case 'byretteklemme': case 'stativring': {
         const b = w.barn(o.id).find((x) => x.parent!.slot !== 'under'), t = b && this.c.ting.get(b.id); k.holdt = null;
-        if (t) { const y = anker(this.modell, erFingerklemme(o) ? 'kjeft' : o.type === 'stativring' ? 'senter' : 'holder'); this.object.localToWorld(_p.set(...y)); t.object.worldToLocal(_p); k.holdt = t.view ? 2 * profileRadius(t.view.profile.outer.slice(1), Math.max(0.1, _p.y * 100)) * 0.01 : b!.type === 'elektrode' ? 0.006 : 0.014; }
+        if (t) { const y = anker(this.modell, erFingerklemme(o) ? 'kjeft' : o.type === 'stativring' ? 'senter' : 'holder'); this.object.localToWorld(_p.set(...y)); t.object.worldToLocal(_p); k.holdt = t.view ? 2 * profileRadius(t.view.profile.outer.slice(1), Math.max(0.1, _p.y * 100)) * 0.01 : b!.type === 'elektrode' ? 0.006 : b!.type === 'liebigkjoler' ? KAPPE : 0.014; }
+        else if (erFingerklemme(o) && griperKjoler(w, o)) k.holdt = KAPPE; // klemma holder kjøleren, som sitter fast i kolben eller destillasjonshodet
         break;
       }
       case 'reagensrorklype': { const f = o.parent?.slot === 'klype' && w.objekt(o.parent.id), p = f && profilAv(f); k.holdt = p ? 2 * profileRadius(p.outer.slice(1), p.height * 0.7) * 0.01 : null; break; }

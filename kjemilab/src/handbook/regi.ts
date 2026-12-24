@@ -34,6 +34,8 @@ export interface Del {
   front?: Vec3;
   /** Bare innholdet. Det holder når forsøket har bedt om et nærbilde av akkurat denne tingen. */
   kjerne?: Vec3[];
+  /** Målene tas av dette. Utelatt: P. */
+  hel?: Vec3[];
   /** Et tett kar blant flere ting. Kameraet stiger ikke høyt opp for å se ned i det. */
   bifigur?: boolean;
   /** Hele tingen. Tas med når delen blir stor nok likevel. */
@@ -357,7 +359,7 @@ export interface Dom { ok: boolean; hvorfor?: 'utenfor' | 'liten' | 'skjult' | '
 export function dom(w: World, D: readonly Del[], b: Bilde, s: Skjerm, krav = 1, H?: Hinder[]): Dom {
   for (const d of D) {
     const p = plass(d.P, b, s), ute = Math.max(-p.x0, p.x1, -p.y0, p.y1); if (ute > 1.03) return { ok: false, hvorfor: 'utenfor', id: d.id, tall: ute };
-    if (p.andel < d.andel * krav || p.px < d.px) return { ok: false, hvorfor: 'liten', id: d.id, tall: p.px };
+    const m = d.hel ? plass(d.hel, b, s) : p; if (m.andel < d.andel * krav || m.px < d.px) return { ok: false, hvorfor: 'liten', id: d.id, tall: m.px };
   }
   H ??= hindre(w);
   for (const d of D) { if (d.bifigur) continue; const n = skjult(w, d, b.pos, H); if (n > UTE) return { ok: false, hvorfor: 'skjult', id: d.id, tall: n }; const k = skratt(d, b.pos); if (k > 1 - SIKT) return { ok: false, hvorfor: 'kant', id: d.id, tall: k }; }
@@ -413,7 +415,7 @@ export class Regi {
   /** Tingene forsøket har bedt om et nærbilde av, så lenge det bildet står. */
   private naert: ObjId[] = [];
   /** Det som må være med for at bildet er godt nok nå. */
-  maaMed(D: readonly Del[]): Del[] { return D.map((d) => (d.kjerne && this.naert.includes(d.id) ? { ...d, P: d.kjerne } : d)); }
+  maaMed(D: readonly Del[]): Del[] { return D.map((d) => (d.kjerne && this.naert.includes(d.id) ? { ...d, P: d.kjerne, hel: d.P } : d)); }
   constructor(world: World) { this.world = world; }
 
   private get her(): Bilde | null { return this.naa ? this.naa() : this.bilde; }
@@ -424,6 +426,12 @@ export class Regi {
   tilpass(): Bilde | null { const h = this.her; return !h || !this.sist.length || dom(this.world, this.sist, h, this.skjerm).hvorfor !== 'utenfor' ? null : this.sett(still(this.world, this.sist, this.vinkel, this.skjerm, 0.9), this.sist); }
   private finnes(ider: readonly ObjId[]): ObjId[] { return ider.filter((id) => this.world.objekt(id)); }
   private get emner(): Del[] { return alle(this.world, this.finnes(this.emne)); }
+
+  /** Mens man venter, ses det på emnet. Får ikke alt plass på en mobil, holder det med det som alt er i bildet. */
+  private vente(): Del[] {
+    const w = this.world, h = this.her, L = this.finnes(this.emne), F = this.faarPlass(L, [], this.vinkel);
+    return F.length < L.length && h && L.some((id) => dom(w, helt(w, id), h, this.skjerm, 0.7).ok) ? [] : alle(w, F);
+  }
 
   /** Kamerahandlingen i forsøket. `videre` er det som skjer etterpå i steget: det skal helst også få plass, så kameraet slipper å flytte seg med en gang. */
   kamera(k: KameraHandling, videre: readonly Action[] = []): Bilde {
@@ -475,14 +483,14 @@ export class Regi {
     if (D.some((d) => d.helst)) { const papir = D.some((d) => d.px), b = still(w, D.map((d) => ({ ...d, P: d.helst ?? d.P, px: 0 })), this.vinkel, s, papir ? 0.92 : 0.8); if (dom(w, D, b, s, papir ? 0.8 : 1.2).ok) return this.sett(b, D); }
     return this.sett(still(w, D, this.vinkel, s, D.some((d) => d.andel > 0.3) ? 0.8 : 0.72), D);
   }
-  /** Et rør som ligger, reises opp før det helles noe i det. */
-  private ligger(a: Action): boolean { const o = a.a === 'hell' || a.a === 'tilsett' ? this.world.objekt(a.til) : undefined; if (o && GRIPER.has(o.type)) return false; return !!o?.mix && !o.parent && rot(stedet(this.world, o.id).quat, [0, 1, 0])[1] < 0.5; }
+  /** Et rør som ligger, reises opp før det helles noe i det. Et kapillarrør blir liggende. */
+  private ligger(a: Action): boolean { const o = a.a === 'hell' || a.a === 'tilsett' ? this.world.objekt(a.til) : undefined; if (o && (GRIPER.has(o.type) || o.type === 'kapillarror')) return false; return !!o?.mix && !o.parent && rot(stedet(this.world, o.id).quat, [0, 1, 0])[1] < 0.5; }
   /** En handling begynner. */
   start(x: Activity): Bilde | null {
     if (this.stegetErFerdig) { this.stegetErFerdig = false; this.strimmel = null; }
     const a = x.action, w = this.world; if (a.a === 'plasser' && x.varighet > 2) return null; if (a.a === 'kamera' || a.a === 'si' || LOFTES.has(a.a)) return null;
     if (this.ligger(a) || ('til' in a && typeof a.til === 'string' && GRIPER.has(w.objekt(a.til)?.type ?? ''))) return null;
-    const F = fokus(w, x), b = this.sjekk(F.length ? F : a.a === 'vent' ? this.emner : []);
+    const F = fokus(w, x), b = this.sjekk(F.length ? F : a.a === 'vent' ? this.vente() : []);
     if ((a.a === 'hell' || a.a === 'tilsett' || a.a === 'pipetter' || a.a === 'filtrer' || a.a === 'test' || a.a === 'rist' || a.a === 'rør') && F.length && !/avfall|skyll/i.test(w.objekt(F[0].id)?.etikett ?? '') && !this.emne.includes(F[0].id) && b) this.emne = [F[0].id];
     if (a.a === 'test' && F.length && /^(lakmus|ph)papir$/.test(w.objekt(a.verktoy)?.type ?? '')) this.emne = [this.strimmel = a.verktoy];
     return b;
@@ -509,7 +517,10 @@ export class Regi {
     const w = this.world, m = stegmal(w, s), k = s.handlinger.findLast((a): a is KameraHandling => a.a === 'kamera'), pekt = k ? this.finnes([k.mot].flat().filter((x): x is ObjId => typeof x === 'string')) : [];
     const ting = pekt.filter((id) => !erInstrument(w, w.krev(id))), se = m.se.length ? m.se : m.lese.length ? [] : m.ellers;
     const felles = ting.filter((id) => se.includes(id) || medBarn(w, id).some((b) => se.includes(b))), valgt = this.faarPlass(felles.length ? felles : ting.length ? ting : se, [], this.vinkel);
-    if (valgt.length) return alle(w, valgt);
+    if (valgt.length) {
+      const D = alle(w, valgt), trangt = valgt.length === 1 && dom(w, D, still(w, D, this.vinkel, this.skjerm), this.skjerm).hvorfor === 'liten';
+      return trangt ? D.filter((d) => d.id === valgt[0]) : D; // på en mobil er kolben med kjøler og forlag for bred
+    }
     // Tallene er lest av, så displayene kan være mindre nå. Får de ikke plass sammen, tas det siste.
     const L = [...new Set([...m.lese, ...pekt])], D = L.flatMap((id) => { const d = skala(w, id, 40); return d ? [d] : []; });
     return D.length > 1 && dom(w, D, still(w, D, this.vinkel, this.skjerm), this.skjerm).hvorfor === 'liten' ? D.slice(-1) : D;

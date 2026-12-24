@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import type { Mixture } from '../../chem/mixture.ts';
 import type { RGB } from '../../chem/types.ts';
 import { anker, profilAv } from '../../lab/catalog.ts';
+import { kjolertut } from '../../lab/kjoling.ts';
 import { stralefarge } from '../../lab/transfer.ts';
 import { Draaper, Straale } from '../effects/index.ts';
 import { Lyd } from '../lyd.ts';
@@ -72,4 +73,4 @@ export class Utlop {
 export const fargeAv = (c: Ctx, id: string, topp = true): Farge => {
   if (!c.world.objekt(id)?.mix) return { sigma: [0.004, 0.0012, 0.0006], turbiditet: 0, farge: [1, 1, 1] };
   const l = c.world.visuell(id).lag, x = topp ? l.at(-1) : l[0], f = stralefarge(c.world, id, topp); return { ...f, spredfarge: x?.spredfarge }; };
-export const stilk = (t: Ting, ut: Vector3) => (t.o.type === 'liebigkjoler' ? t.punkt('ut', ut) : t.view ? t.object.localToWorld(ut.set(0, 0, 0)) : t.object.localToWorld(ut.set(...anker(t.modell, 'stilk'))));
+export const stilk = (t: Ting, ut: Vector3) => (t.o.type === 'liebigkjoler' ? t.object.localToWorld(ut.set(...kjolertut(t.o))) : t.view ? t.object.localToWorld(ut.set(0, 0, 0)) : t.object.localToWorld(ut.set(...anker(t.modell, 'stilk'))));

@@ -61,17 +61,17 @@ def buchnertrakt():
 
 
 def liebigkjoler():
-    """Rett kjøler, 360 mm. Slipphylse øverst, dryppspiss nederst, to oliven mot +x."""
+    """Rett kjøler, 360 mm. Slipphylse øverst, dryppspiss nederst, oliven til vannet nederst mot -x og øverst mot +x."""
     m = Modell('liebigkjoler', benk=False, ligger=True); n = 36
     # innerrør: hylse NS14, gjennom kappen, slipp og dryppspiss
     glassror(m, [(2.6, 0), (4.6, 10, 3), (4.9, 40), (6.4, 46, 3), (6.4, 316, 0), (7.6, 322, 4), (8.9, 327, 3), (9.3, 356), (9.9, 360)], 1.2, n)
     m.legg(dreie([(6.0, 24), (6.6, 25), (7.25, 44), (6.6, 45.5)], n), 'slip'); m.legg(dreie([(7.35, 330), (8.1, 357)], n).snu(), 'slip')
     # kappe
     glassror(m, [(6.6, 58), (11, 60.5, 4), (14.6, 69, 5), (14.6, 293, 5), (11, 301.5, 4), (6.6, 304)], 1.3, n)
-    for y in (82, 280):
-        g = dreie([(4.6, 0), (4.0, 3, 3), (3.8, 12), (4.8, 16, 2), (3.9, 20, 2), (4.9, 24, 2), (3.7, 28, 1), (2.6, 28.4), (2.4, 0)], 22); m.legg(g.rett((1, 0, 0)).flytt(14.2, y, 0), 'glass')
+    for y, s in ((82, -1), (280, 1)):
+        g = dreie([(4.6, 0), (4.0, 3, 3), (3.8, 12), (4.8, 16, 2), (3.9, 20, 2), (4.9, 24, 2), (3.7, 28, 1), (2.6, 28.4), (2.4, 0)], 22); m.legg(g.rett((s, 0, 0)).flytt(s * 14.2, y, 0), 'glass')
     nd = m.node('vann'); m.legg(dreie([(6.7, 60), (13.0, 70, 4), (13.0, 292, 4), (6.7, 302)], 28), 'vaeske', nd)
-    m.anker('inn', 0, 360, 0); m.anker('ut', 0, 0, 0, (0, -1, 0)); m.anker('vann_inn', 42.6, 82, 0, (1, 0, 0)); m.anker('vann_ut', 42.6, 280, 0, (1, 0, 0))
+    m.anker('inn', 0, 360, 0); m.anker('ut', 0, 0, 0, (0, -1, 0)); m.anker('vann_inn', -42.6, 82, 0, (-1, 0, 0)); m.anker('vann_ut', 42.6, 280, 0, (1, 0, 0))
     return m
 
 

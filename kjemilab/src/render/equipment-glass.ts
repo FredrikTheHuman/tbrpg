@@ -16,7 +16,7 @@ export function legges(m: MeshStandardMaterial): MeshStandardMaterial {
 }
 const uHarBak: IUniform = { get value() { return FELLES.uBak.value ? 1 : 0; }, set value(_v) {} };
 
-const MILJO = /* glsl */`
+export const MILJO = /* glsl */`
   vec3 uMiljoRetn( vec3 dirV, float ru ) {
     #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
       return textureCubeUV( envMap, envMapRotation * inverseTransformDirection( dirV, viewMatrix ), ru ).rgb * envMapIntensity;

@@ -1,15 +1,16 @@
 /** Små ting man griper til med hendene, og verneskjoldet. De er bygd her og ikke hentet fra en GLB: tusj, sandpapir, tørkepapir, glassplate, dott og skjold. */
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, IcosahedronGeometry, LatheGeometry, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, Shape,
-  SRGBColorSpace, Vector2, Vector3, type Material, type Object3D,
+  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, IcosahedronGeometry, LatheGeometry, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RepeatWrapping, ShaderMaterial, Shape,
+  SRGBColorSpace, Vector2, Vector3, Vector4, type Material, type Object3D,
 } from 'three';
 import { DOTT, SKJERM } from '../lab/catalog-fag.ts';
 import { utstyrsglass } from './equipment-glass.ts';
 import type { Kontekst, Tilstand, UtstyrInstans } from './equipment.ts';
 import { METALL } from './equipment-elektrode.ts';
+import { FELLES } from './vessel/omgivelse.ts';
 
-/** Glasset i pipelinen, som i equipment.ts. */
-const GLASSLAG = 1;
+/** Glasset i pipelinen, som i equipment.ts, og det som bare legges oppå bildet. */
+const GLASSLAG = 1, EFFEKTLAG = 2;
 
 export const BYGDE = ['tusj', 'sandpapir', 'torkepapir', 'glassplate', 'bomullsdott', 'verneskjold_plate'] as const;
 export const erBygd = (m: string): boolean => (BYGDE as readonly string[]).includes(m);
@@ -17,10 +18,10 @@ export const erBygd = (m: string): boolean => (BYGDE as readonly string[]).inclu
 const slump = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const lager = new Map<string, CanvasTexture>();
 /** Et bilde som tegnes én gang og deles av alle eksemplarene. */
-function bilde(navn: string, b: number, h: number, tegn: (c: CanvasRenderingContext2D, b: number, h: number) => void, gjenta = false): CanvasTexture {
+function bilde(navn: string, b: number, h: number, tegn: (c: CanvasRenderingContext2D, b: number, h: number) => void, gjenta = false, rom: string = SRGBColorSpace): CanvasTexture {
   let t = lager.get(navn); if (t) return t;
   const l = document.createElement('canvas'); l.width = b; l.height = h; tegn(l.getContext('2d', { willReadFrequently: true })!, b, h);
-  t = new CanvasTexture(l); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; if (gjenta) t.wrapS = t.wrapT = RepeatWrapping; lager.set(navn, t); return t;
+  t = new CanvasTexture(l); t.colorSpace = rom; t.anisotropy = 8; if (gjenta) t.wrapS = t.wrapT = RepeatWrapping; lager.set(navn, t); return t;
 }
 const korn = (c: CanvasRenderingContext2D, b: number, h: number, styrke: number, fro = 1) => { const d = c.getImageData(0, 0, b, h); for (let i = 0; i < b * h; i++) { const s = 1 + styrke * (slump(i * 1.37 + fro) - 0.5); for (let k = 0; k < 3; k++) d.data[i * 4 + k] = Math.min(255, d.data[i * 4 + k] * s); } c.putImageData(d, 0, 0); };
 const std = (v: ConstructorParameters<typeof MeshStandardMaterial>[0]) => new MeshStandardMaterial(v);
@@ -77,11 +78,55 @@ function bomullsdott(g: Group, k: Kontekst, ull: boolean): (k: Kontekst) => void
 
 /** Den ene av de to materialgruppene i en utdratt form: flatene (0) eller kanten (1). */
 function del(g: BufferGeometry, i: number): BufferGeometry { const ut = new BufferGeometry(), G = g.groups[i]; for (const n of ['position', 'normal', 'uv']) { const a = g.getAttribute(n), k = a.itemSize; ut.setAttribute(n, new BufferAttribute((a.array as Float32Array).slice(G.start * k, (G.start + G.count) * k), k)); } return ut; }
+/** Riper (rød) og striper etter kluten (grønn) i polykarbonat som er tørket mange ganger. */
+const riper = () => bilde('riper', 1024, 1024, (c, b, h) => {
+  c.fillStyle = '#000'; c.fillRect(0, 0, b, h); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  const buer = (n: number, fro: number, farge: (a: number) => string, bredde: (a: number) => number, bue: number) => { for (let i = 0; i < n; i++) { // en klut går i buer, mest på tvers
+    const q = (k: number) => slump(i * 7.13 + fro + k * 0.37), x = q(1) * b, y = q(2) * h, v = (q(3) - 0.5) * 1.5 + (q(4) > 0.8 ? 1.4 : 0), L = (0.03 + 0.3 * q(5) ** 3) * b, k = (q(6) - 0.5) * bue * L, dx = Math.cos(v), dy = Math.sin(v);
+    c.strokeStyle = farge(q(7)); c.lineWidth = bredde(q(8)); c.beginPath(); c.moveTo(x - dx * L, y - dy * L); c.quadraticCurveTo(x - dy * k, y + dx * k, x + dx * L, y + dy * L); c.stroke();
+  } };
+  buer(420, 1, (a) => `rgba(255,0,0,${0.08 + 0.3 * a * a})`, () => 1, 0.5); buer(26, 51, (a) => `rgba(255,0,0,${0.45 + 0.5 * a})`, (a) => 1 + 0.7 * a, 0.3);
+  for (let k = 1; k <= 8; k++) buer(70, 83, (a) => `rgba(0,255,0,${0.012 + 0.03 * a})`, (a) => (10 + 44 * a) * (k / 5), 0.9); // mange tynne lag oppå hverandre gir myke kanter
+}, false, NoColorSpace);
+/**
+ * Plata i polykarbonat. Hver av de to flatene speiler 5 % av rommet når man ser rett på, og mer på skrå. Kantene er slipt blanke og samler lyset som går inne i plata,
+ * så de er lyse, og nær kanten ses de også gjennom flaten. Ripene sprer litt lys, mest rundt speilbildet av et vindu.
+ */
+function skjoldplate(b: number, h: number, t: number, y0: number, r: number): ShaderMaterial {
+  return new ShaderMaterial({
+    name: 'skjoldplate', transparent: true, depthWrite: false, toneMapped: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+    uniforms: { uKube: FELLES.uKube, uSH: FELLES.uSH, uOpptak: FELLES.uOpptak, uBoksMin: FELLES.uBoksMin, uBoksMaks: FELLES.uBoksMaks, uMiljoStyrke: FELLES.uMiljoStyrke, uRiper: { value: riper() }, uPl: { value: new Vector4(b / 2, h, t, y0) }, uHj: { value: r } },
+    vertexShader: 'varying vec3 vP, vW; varying mat3 vR; void main() { vP = position; vR = mat3( modelMatrix ); vec4 w = modelMatrix * vec4( position, 1. ); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: /* glsl */`
+      uniform samplerCube uKube; uniform vec3 uSH[9]; uniform vec3 uOpptak, uBoksMin, uBoksMaks; uniform float uMiljoStyrke, uHj; uniform sampler2D uRiper; uniform vec4 uPl; varying vec3 vP, vW; varying mat3 vR;
+      vec3 irr( vec3 n ) { return max( uSH[0] * .282095 + ( uSH[1] * n.y + uSH[2] * n.z + uSH[3] * n.x ) * .325735 + ( uSH[4] * n.x * n.y + uSH[5] * n.y * n.z + uSH[7] * n.x * n.z ) * .273137 + uSH[6] * .078848 * ( 3. * n.z * n.z - 1. ) + uSH[8] * .136569 * ( n.x * n.x - n.y * n.y ), vec3( 0. ) ); }
+      vec3 miljo( vec3 d, float lod ) { vec3 v = 1. / d, m = max( ( uBoksMin - vW ) * v, ( uBoksMaks - vW ) * v ); return textureLod( uKube, vW + d * max( min( m.x, min( m.y, m.z ) ), 0. ) - uOpptak, lod ).rgb * uMiljoStyrke; }
+      /* Avstanden inn til kanten av plata, med runde hjørner øverst, m. */
+      float inn( vec2 p ) { vec2 q = vec2( uPl.x - abs( p.x ), uPl.y - p.y ); float e = min( q.x, q.y ); if ( q.x < uHj && q.y < uHj ) e = uHj - length( uHj - q ); return min( e, p.y - uPl.w ); }
+      void main() {
+        vec3 V = normalize( cameraPosition - vW ), v = V * vR; float s = sign( v.z ), c = max( abs( v.z ), .02 );
+        // Støpte plater er aldri helt plane, så speilbildet av vinduet buer seg litt.
+        vec3 n = normalize( vec3( .006 * sin( vP.x * 21. + 1. ) * cos( vP.y * 13. ), .007 * sin( vP.y * 17. + vP.x * 9. ), s ) ), N = vR * n;
+        float g = sqrt( 1.585 * 1.585 - 1. + c * c ), a = ( g - c ) / ( g + c ), q = ( ( g + c ) * c - 1. ) / ( ( g - c ) * c + 1. ), F = .5 * a * a * ( 1. + q * q ), R = 2. * F / ( 1. + F );
+        vec4 rp = texture2D( uRiper, vP.xy * vec2( 1. / ( 2. * uPl.x ), 1. / uPl.y ) + vec2( .5, 0. ) );
+        vec3 rf = reflect( - V, N ), sp = miljo( rf, .6 + 2.5 * rp.g ), rundt = miljo( rf, 4.6 ); float mx = max( sp.r, max( sp.g, sp.b ) );
+        vec3 lys = irr( N ) * .5 + irr( - N ) * .5, col = sp / ( 1. + .10 * mx ) * R; // blenderen i øyet: et vindu skal ikke dekke det som står bak
+        col += ( rp.r * .10 + rp.g * .035 + .006 ) * ( lys * .7 + min( rundt, vec3( 3. ) ) * .5 );
+        float al = R + rp.r * .06 + rp.g * .03 + .025;
+        // Lyset inne i plata: der strålen når kanten før baksiden, ses den blanke kanten innenfra.
+        vec2 d = - v.xy / 1.585, u = d / sqrt( max( 1. - dot( d, d ), .1 ) ) * uPl.z; float px = length( fwidth( vP.xy ) ) * .7, e0 = inn( vP.xy ), e1 = inn( vP.xy + u ); if ( e0 < 0. ) discard;
+        float k = max( smoothstep( px, - px, e1 ), .8 * smoothstep( max( .0011, 1.6 * px ), max( .0004, .5 * px ), e0 ) );
+        vec3 kant = ( irr( vec3( 0., 1., 0. ) ) * .55 + irr( N ) * .45 ) * vec3( .74, .9, .95 ) + .05 * rundt;
+        gl_FragColor = vec4( mix( col, kant * .85, k ), mix( al, .85, k ) );
+      }`,
+  });
+}
 function skjold(g: Group, pick: Mesh[]): void {
-  const { b, h, d, t } = SKJERM, r = 0.014, y0 = 0.012, s = new Shape(); s.moveTo(-b / 2, y0); s.lineTo(b / 2, y0); s.lineTo(b / 2, h - r); s.quadraticCurveTo(b / 2, h, b / 2 - r, h); s.lineTo(-b / 2 + r, h); s.quadraticCurveTo(-b / 2, h, -b / 2, h - r); s.closePath();
-  const geo = new ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 8 }); geo.translate(0, 0, -t / 2);
-  const klar = utstyrsglass({ farge: new Color(0.9, 0.96, 1), bryt: true }), rand = std({ name: 'skjoldkant', color: 0x9fc4d4, roughness: 0.25, transparent: true, opacity: 0.62, depthWrite: false, emissive: 0x6f97a8, emissiveIntensity: 0.12 });
-  const plate = new Mesh(del(geo, 0), klar); plate.layers.set(GLASSLAG); plate.renderOrder = 2; plate.raycast = () => {}; const kant = new Mesh(del(geo, 1), rand); geo.dispose(); kant.renderOrder = 2; g.add(plate, kant); // man klikker gjennom plata på det som står bak
+  const { b, h, d, t } = SKJERM, r = 0.014, y0 = 0.012, f = 0.0007, s = new Shape(); s.moveTo(-b / 2, y0); s.lineTo(b / 2, y0); s.lineTo(b / 2, h - r); s.quadraticCurveTo(b / 2, h, b / 2 - r, h); s.lineTo(-b / 2 + r, h); s.quadraticCurveTo(-b / 2, h, -b / 2, h - r); s.closePath();
+  const geo = new ExtrudeGeometry(s, { depth: t - 2 * f, bevelEnabled: true, bevelThickness: f, bevelSize: f, bevelOffset: -f, bevelSegments: 1, curveSegments: 8 }); geo.translate(0, 0, f - t / 2);
+  // Plata er én flate midt i tykkelsen. Den regner ut speilingen fra begge sider selv, og trenger ikke bildet bak.
+  const plan = new PlaneGeometry(b, h - y0), plate = new Mesh(plan, skjoldplate(b, h, t, y0, r)); plan.translate(0, (h + y0) / 2, 0); (plate.material as ShaderMaterial).side = DoubleSide; plate.layers.set(EFFEKTLAG); plate.renderOrder = 2; plate.raycast = () => {}; // man klikker gjennom plata på det som står bak
+  const kant = new Mesh(del(geo, 1), std({ name: 'skjoldkant', color: 0xc9dfe6, roughness: 0.16 })); geo.dispose(); g.add(plate, kant);
   const fot = std({ name: 'skjoldfot', color: 0x2b2f34, roughness: 0.5, metalness: 0.1 }), stal = std({ name: 'skjoldskrue', color: 0xb9bdc0, roughness: 0.3, metalness: 1 });
   for (const x of [-1, 1]) {
     const f = new Mesh(new BoxGeometry(0.026, 0.012, d), fot), vegg = (z: number) => { const q = new Mesh(new BoxGeometry(0.026, 0.036, 0.005), fot); q.position.set(x * (b / 2 - 0.045), 0.03, z); return q; }; f.position.set(x * (b / 2 - 0.045), 0.006, 0);

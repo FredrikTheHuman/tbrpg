@@ -5,9 +5,10 @@
  *   "~NaCl"       lest med en skrivefeil, og laben sier fra
  *   "?KCl|CaCl2"  laben spør, og disse er blant forslagene
  *   null          ukjent, uten forslag
- * Den fjerde lista, ord-runde1, er lest slik skrivefeltet leser den, med styrke og tilstand i navnet («kons. H2SO4»). Der betyr
+ * Listene fra de tre ordprøvene, ord-runde1 til ord-runde3, er lest slik skrivefeltet leser den, med styrke og tilstand i navnet («kons. H2SO4»). Der betyr
  *   "=eddik"      laben har ikke akkurat det, bruker noe som ligner, og sier fra
- * Svarene i ord-runde1 og ord-runde2 er skrevet ut fra laben og lest mot fasiten etterpå. Listene vokter mot tilbakefall, men er ikke en ny prøve.
+ * Svarene i dem er skrevet ut fra laben og lest mot fasiten etterpå. Listene vokter mot tilbakefall, men er ikke en ny prøve.
+ * «Villa», «lakserolje» og «soppfjerner» sto som ukjente fordi laben ikke kunne dem da. Tredje prøve ba om dem, og de har nå svaret prøverne ventet.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -17,6 +18,7 @@ import { tolk } from '../src/chem/parse.ts';
 import { normaliser, postene } from '../src/chem/search.ts';
 import { lagForslag, tolkMedForslag } from '../src/ui/forslag.ts';
 import { reagenser } from '../src/ui/setningsramme.ts';
+import { sagt } from './setning-hjelp.ts';
 import { benk } from './ui-fraser-hjelp.ts';
 
 type Rad = [ord: string, svar: string | null, fasit: string];
@@ -58,9 +60,10 @@ describe('ordene folk skriver', () => {
   });
 });
 
-describe('de 700 navnene fra de to ordprøvene', () => {
+const RUNDER = ['runde1', 'runde2', 'runde3'];
+describe('de 1050 navnene fra de tre ordprøvene', () => {
   const svaret = (ord: string): string | null => { const t = tolk(ord); return t.stoff ? (/Laben har ikke/.test(t.advarsel ?? '') ? '=' : slaaOpp(ord).rettet ? '~' : '') + t.stoff.id : t.forslag.length ? `?${t.forslag.map((x) => x.stoff.id).join('|')}` : null; };
-  it.each(['runde1', 'runde2'])('%s får svaret de skal ha', (navn) => {
+  it.each(RUNDER)('%s får svaret de skal ha', (navn) => {
     expect(les<Rad>(navn).flatMap(([ord, svar, fasit]) => { const er = svaret(ord), l = er?.startsWith('?') ? er.slice(1).split('|') : []; return er === svar || svar?.startsWith('?') && l.length > 0 && svar.slice(1).split('|').every((x) => l.includes(x)) ? [] : [`«${ord}» (${fasit}): ventet ${svar}, fikk ${er}`]; })).toEqual([]);
   });
   it('laben sier aldri at den mangler noe som står i skapet', () => {
@@ -68,18 +71,19 @@ describe('de 700 navnene fra de to ordprøvene', () => {
     expect(LIGNENDE.flatMap((ord) => { const id = eier.get(normaliser(ord)), s = slaaOpp(ord); return id && s.stoff?.id !== id ? [`${ord}: ${s.stoff?.id}, men ${id} står i skapet`] : []; })).toEqual([]);
   });
   it('et navn laben ikke forstår, får alltid en ferdig utfylt beskjed eller noe å velge blant', () => {
-    expect([...les<Rad>('runde1'), ...les<Rad>('runde2')].flatMap(([ord]) => { const t = tolk(ord), s = `${t.feil ?? ''} ${t.advarsel ?? ''}`; return (t.stoff || t.forslag.length || t.feil) && !/undefined|NaN|null|\[object/.test(s) ? [] : [`${ord}: ${s}`]; })).toEqual([]);
+    expect(RUNDER.flatMap((x) => les<Rad>(x)).flatMap(([ord]) => { const t = tolk(ord), s = `${t.feil ?? ''} ${t.advarsel ?? ''}`; return (t.stoff || t.forslag.length || t.feil) && !/undefined|NaN|null|\[object/.test(s) ? [] : [`${ord}: ${s}`]; })).toEqual([]);
   });
 });
 
 describe('skrivefeltet', () => {
   /** Skrivefeltet leser også ord som står løst ved navnet, så her finner det mer enn tolk() gjør alene. */
-  const MER: Record<string, string> = { 'kobber(II)karbonat basisk': 'Cu2(OH)2CO3' };
+  const MER: Record<string, string> = { 'kobber(II)karbonat basisk': 'Cu2(OH)2CO3', 'lut og kaldt vann': 'NaOH + H2O', 'H2O(g)': '' /* vanndamp lages ved å koke vann, og feltet sier det */ };
   const uten = (id: string): string => id.replace(/_pulver$/, '');
-  it('gir det samme stoffet som oppslaget, med og uten mengde foran', () => {
+  it.each(['runde2', 'runde3'])('gir det samme stoffet som oppslaget, med og uten mengde foran (%s)', (runde) => {
     const k = benk().k(), gale: string[] = [];
-    for (const [ord, svar] of les<Rad>('runde2')) for (const t of [ord, `5 g ${ord}`]) {
-      const c = tolkMedForslag(t, k, lagForslag(t, k, [])), er = c.slag === 'ukjent' || c.slag === 'utstyr' ? '' : reagenser(c).map((r) => uten(r.sub)).join(' + '), skal = MER[ord] ?? (svar === null || svar[0] === '?' ? '' : uten(svar.replace(/^[~=]/, '')));
+    for (const [ord, svar] of les<Rad>(runde)) for (const t of [ord, `5 g ${ord}`]) {
+      const c = tolkMedForslag(t, k, lagForslag(t, k, [])), lest = t !== ord && /Leste «/.test(sagt(c)) && svar?.startsWith('?') && !svar.includes('|'); // «5 g amoniak»: bare en dobbel bokstav feil, og feltet sier hva det leste
+      const er = c.slag === 'ukjent' || c.slag === 'utstyr' ? '' : reagenser(c).map((r) => uten(r.sub)).join(' + '), skal = MER[ord] ?? (svar === null || svar[0] === '?' && !lest ? '' : uten(svar.replace(/^[~=?]/, '')));
       if (er !== skal) gale.push(`«${t}»: ventet ${skal || 'ingenting'}, fikk ${er || 'ingenting'}`);
     }
     expect(gale).toEqual([]);
@@ -91,11 +95,26 @@ describe('regler som gjelder også for ord ingen har prøvd', () => {
     ['1,3-propandiol', 'propan-1,3-diol'], ['2-heksanon', 'heksan-2-on'], ['cis-9-oktadekensyre', 'oljesyre'], ['α-D-glukose', 'glukose'], ['para-kresol', '4-metylfenol'], ['dialuminiumtrioksid', 'Al2O3'], ['dijerntrioksid', 'Fe2O3'], ['trijerntetraoksid', 'Fe3O4'],
     ['jern(II)ammoniumsulfat', '(NH4)2Fe(SO4)2_6H2O'], ['al2(so4)3', 'Al2(SO4)3_18H2O'], ['anhydrisk natriumsulfat', 'Na2SO4'], ['zinc granules', 'Zn'],
   ])('«%s» er %s', (ord, id) => { expect(faktisk(ord)).toBe(id); });
+  it.each([
+    ['fluorvannstoff', 'HF'], ['jodvannstoffsyre', 'HI'], ['jern to klorid', 'FeCl2_4H2O'], ['kobber to sulfat', 'CuSO4_5H2O'], ['kromatløsning', '?K2CrO4|Na2CrO4|(NH4)2CrO4'], ['Ajax kalkfjerner', 'kalkfjerner'], ['Zalo oppvaskmiddel', 'oppvaskmiddel'], ['oppvaskmiddel til oppvaskmaskin', 'oppvasktablett'],
+    ['vannkokeravkalker', 'kalkfjerner'], ['blyoksid gult', 'PbO'], ['vann fra Skagerrak', 'sjovann'], ['vannglass', 'vannglass'], ['kaliumnitrat p.a.', 'KNO3'], ['saltsyre pro analysi', 'HCl'], ['vitamin c tabletter', 'c_vitamintablett'], ['Ariel color', 'vaskepulver'], ['saltvann fra Nordsjøen', 'sjovann'], ['saltvann fra havet', 'sjovann'], ['norsk tikrone', 'mynt_gul'],
+  ])('«%s» er %s, bygd som ord fra tredje ordprøve', (ord, id) => { expect(faktisk(ord)).toBe(id); });
   it.each(['trans-9-oktadekensyre', '(Z)-but-2-en', 'smørvoks', 'båtolje', 'kobberslange', 'sommerhus', 'jernhest'])('«%s» blir ikke noe annet enn det er', (ord) => { expect(slaaOpp(ord).slag).toBe('ukjent'); });
   it('et salt av et metall laben mangler, får ikke forslag om andre metaller', () => { for (const x of ['titan(III)klorid', 'gull(III)klorid', 'lantannitrat']) { const s = slaaOpp(x); expect(s.beskjed).toMatch(/^Laben har ikke/); expect(s.isteden!.every((y) => !/kalium|natrium|ammonium/.test(y.stoff.navn))).toBe(true); } });
 });
 
 describe('mengder', () => {
+  it('stoffene som heter noe på -glass, kan ha mengde foran, men «et vannglass» er til å ha noe i', () => {
+    const k = benk().k(), felt = (t: string): string[] => reagenser(tolkMedForslag(t, k, lagForslag(t, k, []))).map((r) => r.sub);
+    expect(felt('20 mL vannglass')).toEqual(['vannglass']); expect(felt('5 g pleksiglass')).toEqual(['PMMA']); expect(felt('kobbersulfat i vannglass').sort()).toEqual(['CuSO4_5H2O', 'vannglass']); expect(felt('salt i et vannglass')).toEqual(['NaCl']);
+  });
+  it('skrivefeltet fullfører ikke et ord som er helt skrevet', () => {
+    const k = benk().k(); for (const t of ['5 g hydrogenkarbonat', '5 g Aragon']) expect(tolkMedForslag(t, k, lagForslag(t, k, [])).slag).toBe('ukjent');
+  });
+  it('en skrivefeil gir samme form og mengde som det rette navnet', () => {
+    for (const [feil, rett] of [['kokksalt', 'koksalt'], ['natronn', 'natron'], ['pottaskke', 'pottaske'], ['salltsyre', 'saltsyre'], ['kobbersullfat', 'kobbersulfat']]) for (const m of ['5 g ', '20 mL ', '1 ts ']) expect([m + feil, tolk(m + feil).reagens]).toEqual([m + feil, tolk(m + rett).reagens]);
+  });
+  it.each([['et kvart kilo mel', 'hvetemel', { g: 250 }], ['kilo sukker', 'sakkarose', { g: 1000 }], ['en liten ske natron', 'NaHCO3', { g: 5 }], ['8 x 20 mL vann', 'H2O', { mL: 160 }], ['3 x 1,5 g sink', 'Zn', { g: 4.5 }], ['en dott stålull', 'Fe', { g: 1, form: 'fiber' }], ['en rødbet', 'rodbetsaft', { mL: 75 }], ['2 teposer grønn te', 'te_pulver', { g: 4 }], ['en halv vitamin c-tablett', 'c_vitamintablett', { g: 0.4 }]])('«%s»', (t, sub, m) => { expect(tolk(t).reagens).toMatchObject({ sub, ...m }); });
   it('fraser gir riktig stoff, form og mengde', () => {
     const gale: string[] = [];
     for (const [tekst, stoff, mengde, fasit] of les<Frase>('fraser')) {

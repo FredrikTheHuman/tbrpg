@@ -4,6 +4,7 @@ import { LOFT, loftvinkel, proppMaal } from '../lab/catalog-fag.ts';
 import { Fangst, klemAapning } from './equipment-innhold.ts';
 import { erMesh } from './equipment-material.ts';
 import { klem, mot, ringmerke, tall, type Oppforsel } from './equipment-hjelp.ts';
+import { fingerklemme } from './equipment-tilpass.ts';
 
 /** Kjever som følger tingen de holder. hvile = det klemma står på når den er tom. */
 const griper = (h: string, v: string, modellert: number, arm: number, tom: number): Oppforsel => (r) => {
@@ -26,7 +27,7 @@ export const FAG: Record<string, Oppforsel> = {
 
   // Kjeven er foran fjæra og armen bak, så venstre og høyre er byttet om.
   reagensrorklype: griper('arm_v', 'arm_h', 0.0167, 0.062, 0.0167),
-  kolbeklemme: griper('finger_h', 'finger_v', 0.0424, 0.056, 0.032),
+  kolbeklemme: fingerklemme(0.0424, 0.056, 0.032),
 
   pinsett_lang: (r) => {
     const f = new Fangst(r, 'spiss'); let v = 0;

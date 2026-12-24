@@ -43,7 +43,7 @@ class Redskap {
     if (this.ut < 0) { this.ut = 0; this.fraP.copy(this.object.position); this.fraQ.copy(this.object.quaternion); }
     this.ut += dt; const s = handkurve(this.ut / 0.75), r = handkurve(this.ut / 0.4); this.object.position.lerpVectors(this.fraP, this.ute, s); this.object.position.y += Math.sin(Math.PI * s) * 0.04; this.object.quaternion.slerpQuaternions(this.fraQ, this.uteQ, r); return this.ut > 0.75;
   }
-  tegn(dt: number) { if (this.view) this.view.update(this.visuell, dt); else this.inst?.update(this.state, null, dt, { visuell: this.visuell }); }
+  tegn(dt: number) { if (this.view) this.view.update(this.visuell, dt); else this.inst?.update(this.state, null, dt, { visuell: this.visuell, holdt: this.state.holdt as number | undefined }); }
   dispose() { this.object.removeFromParent(); this.losMesh?.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshStandardMaterial).dispose(); } }); this.view?.dispose(); this.inst?.dispose(); }
 }
 interface Sak { r: Redskap; pulver?: Pulver; bit?: { m: Mesh; y: number; v: number }; mix?: Mixture; fast?: VesselVisual; farge: Farge; side: Vector3; start: number; rotar: number }

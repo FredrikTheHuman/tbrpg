@@ -117,6 +117,8 @@ export function tolkMedForslag(tekst: string, k: TolkKontekst, forslag: readonly
   const c = tolkKommando(tekst, k), f = forslag[0];
   if (c.slag !== 'ukjent' && !(c.slag === 'tilsett' && !c.flere && (!c.tolkning.reagens || /^Leste «/.test(c.tolkning.advarsel ?? '')))) return c;
   if (f?.slag !== 'stoff' || !f.stoff || !f.tekst.toLowerCase().startsWith(tekst.trim().toLowerCase())) return c;
+  // «Hydrogenkarbonat» er helt skrevet og kan være flere salter, ikke en halv «hydrogenkarbonatindikator»
+  if (c.slag === 'ukjent' && c.mente?.length && !c.mente.some((m) => slaOpp(m, k) === f.stoff)) return c;
   const l = fullfor(stoffordet(tekst)); return l.length === 1 && slaOpp(l[0].navn, k) === slaOpp(f.stoff.navn, k) ? tolkKommando(f.tekst, k) : c;
 }
 

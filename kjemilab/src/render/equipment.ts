@@ -25,6 +25,7 @@ import { lerret, SKJERM, type Visning } from './equipment-trykk.ts';
 import { SKJERM_EKSTRA } from './equipment-trykk-ekstra.ts';
 import { ALLE_MERKER, ALLE_TRYKK } from './equipment-trykk-strom.ts';
 import { OPPFORSEL } from './equipment-oppforsel.ts';
+import { tilpass } from './equipment-tilpass.ts';
 import type { Prove } from './equipment-ekstra.ts';
 import type { Oppdater } from './equipment-hjelp.ts';
 import { settKabelkatalog } from './equipment-kabel.ts';
@@ -231,7 +232,7 @@ class Katalog implements UtstyrKatalog {
     }
     let km: ShaderMaterial | undefined, r: Rigg | null = null, opp: Oppdater | undefined, dod = false, kontakt = 1, sist: [Tilstand, Avlesning | null, Kontekst] = [state, null, k]; const venter: (() => void)[] = [];
     const fyll = () => {
-      const kilde = this.rot.get(modell)!; if (!kilde.userData.flettet) { flett(kilde); kilde.userData.flettet = true; }
+      const kilde = this.rot.get(modell)!; if (!kilde.userData.flettet) { flett(kilde); tilpass(modell, kilde); kilde.userData.flettet = true; }
       for (const c of kilde.children) if (!c.userData.anker) g.add(c.clone(true)); g.userData = { ...kilde.userData };
       g.traverse((o) => {
         if (!erMesh(o)) return;

@@ -12,11 +12,11 @@ export type Handling = 'legg' | 'hell' | 'hent' | 'bruk' | 'lag' | 'bland' | 'l�
 
 /** Handlingene. «Legg» setter noe ned i det som står der, «hell» tømmer noe over det, og «hent» samler ting som skal brukes etterpå. */
 const VERB: [string, Handling][] = [
-  ['sleng|slenge|slenger|slengte|kastet|puttet|slapp|satte|hold|holde|holder|legg|legge|legger|leggje|legges|putt|putte|putter|puttes|slipp|slippe|slipper|slippes|dypp|dyppe|dypper|dyppes|sett|sette|setter|settes|kast|kaste|kaster|kastes|hiv|hive|hiver|stikk|stikke|stikker|senk|senke|senker|plasser|plassere|plasserer|plump|plumpe|dropp|droppe|dropper|dump|dumpe|dumper|stapp|stappe|ha|haes|hatt|has|ligge|bløtlegg', 'legg'],
+  ['sleng|slenge|slenger|slengte|kastet|puttet|slapp|satte|hold|holde|holder|legg|legge|legger|leggje|legges|putt|putte|putter|puttes|slipp|slippe|slipper|slippes|dypp|dyppe|dypper|dyppes|sett|sette|setter|settes|kast|kaste|kaster|kastes|hiv|hive|hiver|stikk|stikke|stikker|senk|senke|senker|plasser|plassere|plasserer|plump|plumpe|dropp|droppe|dropper|dump|dumpe|dumper|stapp|stappe|ha|haes|hatt|has|ligge|bløtlegg|trekk|trekke|trekker|smøre|smører|smurte', 'legg'],
   ['helte|tilsatte|dryppet|strødde|hell|helle|heller|helles|hæll|hælle|hæller|hel|tilsett|tilsette|tilsetter|tilsettes|tilsatt|drypp|dryppe|drypper|dryppes|strø|strøs|strør|dryss|drysse|drysser|drysses|sprut|sprute|spruter|spray|spraye|sprayer|sprøyt|sprøyte|sprøyter|skvis|skvise|skviser|skvett|skvette|skvetter|press|presse|presser|klem|klemme|skyll|skylle|skyller|spyl|spyle|spyler|øs|øse|øser|pøs|kjør|kjøre|kjører|pipetter|pipettere|pipetterer|pipettér|send|overfør|overføre|overfører|led|lede|leder|boble|bobl|add|pour|spe|bland inn|krydre', 'hell'],
   ['tok|hentet|fant|ga|fikk|kjøpte|kjøp|kjøpe|kjøper|henta|trengte|ta|tar|tas|tek|tak|hent|hente|henter|hentes|finn|finne|finner|gi|gir|få|trenger|treng|trengs|trenge|skaff|skaffe|bestill|klipp|klippe|klipper|klippes|skjær|skjære|skjærer|kutt|kutte|kutter|del|dele|deler|riv|rive|river|knus|knuse|knuser|knuses|mos|mose|moser|smuldr|smuldre|smuldrer|smuler|skrap|skrape|skraper|rasp|raspe|rasper|brekk|knekk|knekke|mal|male|spiss|spisse|skrell|get|take|grip|plukk|plukke|vei|veie|veier|veies|veg', 'hent'],
   ['brukte|bruk|bruke|bruker|brukes|brukar', 'bruk'],
-  ['lagde|lag|lage|lager|lages|laga|framstill|framstille|produser|produsere', 'lag'],
+  ['lagde|lag|lage|lager|lages|laga|dyrk|dyrke|dyrker|gro|framstill|framstille|produser|produsere', 'lag'],
   ['møter|møte|møtes|reagerer|reagere|bland|blande|blander|blandes|blandet|miks|mikse|mikser|kombiner|kombinere|visp|vispe|visper|mix', 'bland'],
   ['oppløst|løste|løs|løse|løser|løses|løys|oppløs|oppløse|oppløses|dissolve', 'løs'],
   ['varm|varme|varmer|varmes|varmar|oppvarm|oppvarmes|kok|koke|koker|kokes|hett|damp|dampe|inndamp|inndampe', 'varm'], ['smelt|smelte|smelter|smeltes', 'smelt'],
@@ -28,14 +28,14 @@ const VERB: [string, Handling][] = [
 ];
 export const HANDLING = new Map<string, Handling>(VERB.flatMap(([l, h]) => l.split('|').map((x): [string, Handling] => [x, h])));
 /** Ord som er en handling foran det som skal brukes, og ellers et stoff: «smør litt vaselin på glasset», men «smør og mel». */
-export const OGSAA_STOFF = new Map<string, Handling>([['smør', 'legg'], ['trekk', 'legg'], ['mel', 'legg'], ['salt', 'legg'], ['sukre', 'legg'], ['pepre', 'legg']]);
+export const OGSAA_STOFF = new Map<string, Handling>([['smør', 'legg']]);
 /** Handlinger på to eller flere ord. */
 export const HANDLINGSFRASER: [RegExp, Handling][] = [
   [/^hvordan\s+(?:lager|lage|får)\s+(?:jeg|vi|man|du|eg|æ|en)(?:\s+til)?(?=\s|$)/, 'lag'], [/^hvordan\s+blander\s+(?:jeg|vi|man|du|eg|æ|en)(?=\s|$)/, 'bland'], [/^(?:ta|tar|finn|les av)\s+(?=(?:temperatur|temp|ph|vekt|volum)(?:en|et|a)?(?:\s|$))/, 'mål'],
   [/^(?:sett|skru|slå)\s+på\s+(?:varmen?|fyr)\s+(?:under|på|til|i)(?=\s)/, 'varm'], [/^(?:ta|tar)\s+(?:bort|vekk)(?=\s|$)/, 'annet'], [/^(?:spe|spe(?:r|es)|fyll|fylle|fyller|fortynn|fortynne|fortynner)\s+(?:på|opp|ut|videre)(?=\s+med\s)/, 'fyll'],
   [/^(?:sett(?:e|er)?|få|ta|tar)\s+(?:fyr|ild)\s+(?:på|i)(?=\s|$)/, 'tenn'], [/^(?:fyr|tenn(?:e|er)?|antenn(?:e|er)?|brenn(?:e|er)?)\s+(?:på|opp|løs|av)(?=\s|$)/, 'tenn'], [/^(?:vei|veie|veier|mål|måle|måler)\s+(?:opp|ut|av|inn)(?=\s|$)/, 'hent'],
   [/^(?:ta|tar|sett|finn|hent|klipp|skjær|kutt|riv|del|mal|bryt)(?:e|er|te)?\s+(?:fram|frem|opp|av|løs|ut)(?=\s|$)/, 'hent'], [/^(?:rør|bland|miks|visp)(?:e|er)?\s+(?:sammen)(?=\s|$)/, 'bland'], [/^(?:hell|heller|helle|ha)\s+sammen(?=\s|$)/, 'bland'], [/^slå\s+(?:sammen)(?=\s|$)/, 'bland'],
-  [/^(?:trekk|trekke|trekker)\s+(?:ut|av|opp)(?=\s|$)/, 'annet'], [/^slå\s+(?:i|oppi|opp i|over|på)(?=\s+(?:\d|litt|en |et |noe))/, 'hell'], [/^(?:varm|kok|hett|damp|smelt)(?:e|er)?\s+(?:opp|inn|ut)(?=\s|$)/, 'varm'],
+  [/^(?:trekk|trekke|trekker)\s+(?:ut|av)(?=\s|$)/, 'annet'], [/^slå\s+(?:i|oppi|opp i|over|på)(?=\s+(?:\d|litt|en |et |noe))/, 'hell'], [/^(?:varm|kok|hett|damp|smelt)(?:e|er)?\s+(?:opp|inn|ut)(?=\s|$)/, 'varm'],
   [/^(?:spør|spurte|spurde|ber|ba|bad)\s+(?:om|etter)(?=\s|$)/, 'hent'],
   [/^(?:har|fins|finnes|finst|fås)\s+(?:dere|du|de|det|dokker|laben)(?:\s+(?:noe|noen|litt|noko))?(?=\s|$)/, 'hent'], [/^(?:er|står) det (?:noe|noen|litt)(?=\s|$)/, 'hent'],
 ];
@@ -60,6 +60,8 @@ export const FYLLGRAD = /^(?:(?:halv|(?:tre ?)?kvart ?)(?:veis|fullt?|fulle)|(?:
 export const FYLLFRASER: RegExp[] = [
   FYLLGRAD, /^(?:helt )?full(?= med\s|$)/, /^(?:helt )?(?:ned|øv)erst(?=\s|[,.;]|$)/,
   /^(?:for eksempel|det vil si|også kalt|for ordens skyld|for moro skyld)(?=\s|$)/,
+  // Overskriften, klokka og den som har sagt det: «Oppgave 3: løs …», «kl 10 skal vi …», «læreren sa at vi skulle …»
+  /^(?:oppgave|steg|trinn|punkt|forsøk|øvelse|runde|spørsmål)(?: nr)? \d+(?: ?[a-d])?(?= [:.,)]| \p{L}|$)/u, /^(?:kl|klokka|klokken) \d+(?:[.:]\d+)?(?=\s|$)/, /^(?:sa|sier|mente|mener|skrev|skriver|ba oss om|står)(?: at)(?=\s)/,
   /^(?:vær så (?:snill|god)|er du snill|hvis (?:det går|du vil|du kan|du har)|om (?:du vil|du kan|mulig|det går)|så (?:du )?(?:kan|snill))(?: å)?(?=\s|$)/, /^(?:til|på) slutt(?:en)?(?=\s|$)/, /^i så fall(?=\s|$)/, /^(?:i tillegg|for seg selv|med en gang|en gang til|om gangen|av gangen|til sammen|på nytt|på en gang|så fort som mulig|så mye som mulig|hele tiden|hele tida|på forhånd)(?=\s|$)/,
   /^(?:fra|på|i|til) (?:peisen|ovnen|butikken|kjøkkenet|springen|krana|kranen|apoteket|skapet|kjemikalieskapet|kjøleskapet|fryseren|hylla|hyllen|laben|labben|hagen|stranda|stranden|skogen|naturen|havet|garasjen|boden|kiosken|bensinstasjonen|freia|tine|plantasjen|rema|kiwi|pakken|posen|boksen|tuben|esken)(?=\s|$)/,
   /^fra (?:badet|badetommet|vasken|toalettet|kjelleren|vaskerommet|låven|bilen|hytta|bua)(?=\s|$)/, /^i (?:vanlig |ren |fri )?luft(?:a|en)?(?=\s|[,.;]|$)/,
@@ -124,7 +126,7 @@ export const RE_KARORD = new RegExp(`^(?:${RE_KAR})$`, 'i');
 /** Enheter som alltid er en mengde, også uten stoffet rett bak. */
 export const ENHET = new RegExp(`^(?:ml|milliliter|cm\\^?3|ccm|kubikk|cl|centiliter|dl|desiliter|desi|liter|l|[μµu]l|gram|gr|g|mg|milligram|kilogram|kilo|kg|hg|hekto|mmol|mol|dråp(?:e|er|a|ar)|dråpene|dr|drops|cm|centimeter|mm|${RE_MAAL})$`, 'i');
 /** Pakninger og stykker: bare en mengde når stoffet står rett bak. */
-export const PAKNING = /^(?:pose[r]?|pakke[r]?|pk|pakning(?:er)?|eske[r]?|tube[r]?|stk|stykk(?:e|er|a)?|skive[r]?|ark|blad(?:er)?|bit(?:er|ar|en)?|klump(?:er)?|stripe[r]?|strim(?:mel|ler)|plate[r]?|tråd(?:er)?|stang|stenger|korn|krystall(?:er)?|tablett(?:er)?|porsjon(?:er)?|porsjons(?:pakke|pose)[r]?|isbit(?:er)?|båt(?:er)?|terning(?:er)?|rute[r]?|fedd|del|deler)$/i;
+export const PAKNING = /^(?:pose[r]?|dott(?:er)?|tott(?:er)?|tust(?:er)?|pakke[r]?|pk|pakning(?:er)?|eske[r]?|tube[r]?|stk|stykk(?:e|er|a)?|skive[r]?|ark|blad(?:er)?|bit(?:er|ar|en)?|klump(?:er)?|stripe[r]?|strim(?:mel|ler)|plate[r]?|tråd(?:er)?|stang|stenger|korn|krystall(?:er)?|tablett(?:er)?|porsjon(?:er)?|porsjons(?:pakke|pose)[r]?|isbit(?:er)?|båt(?:er)?|terning(?:er)?|rute[r]?|fedd|del|deler)$/i;
 export const TALLORD = /^(?:en|ei|ett|et|ein|eit|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti|elleve|tolv|femten|tjue|tretti|førti|femti|hundre|halv|halvt|halve|noen|nokre|par)$/;
 export const TALL = /^(?:\d+(?:[.,]\d+)?|\d+\/\d+)$/;
 export const OMTRENT = /^(?:ca|cirka|sirka|omtrent|omlag|rundt|sånn|cirka|nesten|drøyt|knapt|minst|høyst|maks|circa|akkurat|nøyaktig|totalt)$/;
@@ -132,8 +134,8 @@ export const OMTRENT = /^(?:ca|cirka|sirka|omtrent|omlag|rundt|sånn|cirka|neste
 export const RENS = /^(?:vask|skyll|rens|rengjør|skrubb|tøm|fjern|puss|tørk|rydd|desinfiser|avkalk)/i;
 /** En flamme som gir varme, men som laben ikke varmer med. */
 export const LYS = /^(?:(?:et|en|ett|noen|to|tre) )?(?:te|stearin|kubbe|kron|grav|voks)?lys(?:et|ene)?$/i;
-/** Apparater hjemmefra som det varmes i. Etter «i» er de noe å ha i, ikke en varmeplate. */
-export const KJELE = /^(?:vannkoker|kaffetrakter|kaffekoker|kjele|gryte|kasserolle)(?:en|n|a)?$/;
+/** Selges som en pakning eller er et apparat, men etter «i» er det noe å ha i: «i en pose med fenolrødt», «i vannkokeren». */
+export const ETTER_I = /^(?:pose|vannkoker|kaffetrakter)$/;
 /** Ord foran en enhet: «en god klunk», «3 store skjeer». */
 export const GRAD = /^(?:toppet|toppede|toppa|strøken|strøkne|strøket|store|stor|stort|svær|svære|diger|liten|lita|lite|små|god|gode|godt|drøy|knapp|rund|full|fullt|fulle|hel|helt|hele|halv|halvt|ny|nytt|(?:kjempe|bitte|ør|mikro)(?:liten|lita|lite|små)|bitte|veldig|skikkelig|høyt?|høye)$/;
 /** Grader som ikke sier noe om hvor mye det er, og som mengdetolken ikke leser. */

@@ -23,6 +23,7 @@ import type { Pipeline } from '../pipeline.ts';
 import type { Rom } from '../room.ts';
 import { programandel } from '../../ui/ventetid.ts';
 import { rundet } from './kabler.ts';
+import { vannprove } from './vannslange.ts';
 
 type Slettbar = { object: Object3D; dispose(): void };
 const erNett = (o: Object3D): o is Mesh => (o as Mesh).isMesh || (o as { isPoints?: boolean }).isPoints === true || (o as { isSprite?: boolean }).isSprite === true;
@@ -76,7 +77,7 @@ export class Oppvarming {
       () => { const s = new Skaar(beaker(50), { p: new Vector3(), q: new Quaternion() }, { styrke: 0.1, senter: new Vector3(), enkel: true }); return { object: s.mesh, dispose: () => s.dispose() }; },
       () => new FXE.Bunsenflamme(), () => new FXE.Varmeflimmer(), () => new FXE.Roeyk('damp'), () => new FXE.Virvel(P), () => new FXE.Krystallsnoe(P, 8),
       () => new FXE.Alkalimetall('Na'), () => new FXE.Ildkule(), () => new FXE.Gnister(8), () => new FXE.Tunggass(outer), () => new FXE.Lysflamme('stearinlys'), () => new FXE.Turbulentflamme(), () => new FXE.Flammefront(P), () => new FXE.Volumglod(P), () => new FXE.Termitt(), () => new FXE.Treflis(), () => new FXE.Magnesiumbaand(),
-      () => new FXE.Gassrom(P), () => new FXE.Karbonsoyle(inner), () => new FXE.Jernull(0.01, 8), () => new FXE.Pulver(8),
+      () => new FXE.Gassrom(P), () => new FXE.Karbonsoyle(inner), () => new FXE.Jernull(0.01, 8), () => new FXE.Pulver(8), vannprove, /* slangene til kjøleren */
     ];
     return L.map((f) => this.effekt(f));
   }

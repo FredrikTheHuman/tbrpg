@@ -23,6 +23,7 @@ import { overvak } from './sikkerhet.ts';
 import { klargjorStrom } from './strom-komponenter.ts';
 import { lekk } from './rorvarme.ts';
 import { brostilling, brovakt } from './saltbro.ts';
+import { ordneKjolere } from './stotte.ts';
 import { startvolum } from './titrering.ts';
 import { draKraner, filtrer } from './transfer.ts';
 import { dempet, gassuhell, merkHendelse, metallflamme, stegUhell } from './uhell-regler.ts';
@@ -403,6 +404,7 @@ export class World {
     } catch (e) {
       this.avslutt({ act, driver: { varighet: 0 } }, feiltekst(e));
     }
+    if (!act.avbrutt) ordneKjolere(this, action, !!valg.straks);
     return act;
   }
   private fullfor(act: Activity, driver: Driver): void {

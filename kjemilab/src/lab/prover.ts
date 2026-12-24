@@ -11,6 +11,7 @@ import { BRENSEL, flamme } from './heat.ts';
 import { gripBiter, harBiter } from './gripe.ts';
 import { bleker, blekPapir, fargPapir, lakmusNavn } from './instruments.ts';
 import { klem } from './geom.ts';
+import { profileRadius } from './profiles.ts';
 import { apning, tomUt } from './transfer.ts';
 import { merk } from './grep.ts';
 import { maal, strek } from './skrive.ts';
@@ -375,12 +376,15 @@ function iFlammen(w: World, v: Beholder, i: LabObject, a: TestAction, act: Activ
   // Røret holdes i en klype. Ligger det en ledig på benken, brukes den.
   const paa = ror ? w.barn(v.id, 'klype')[0] : undefined, klype = ror && !paa && v.storrelse !== '10x75' && !v.parent?.slot.startsWith('kjeft') ? [...w.objects.values()].find((o) => o.type === 'reagensrorklype' && !o.parent && !w.erOpptatt(o.id)) : undefined, la: [number, number] | undefined = klype && [klype.pos[0], klype.pos[2]];
   if (klype) w.fest(klype, v, 'klype', true); else if (ror && !paa) w.meldSjelden('klype', 1800, 'info', 'Hold røret i en reagensrørklype like under kanten. Glasset blir varmt fort.', v.id);
+  // Ellers kommer det en klype inn fra siden, for ingen holder et varmt rør med fingrene.
+  const lant = ror && !paa && !klype ? { y: hoydeAv(v) - Math.min(0.035, hoydeAv(v) * 0.24) - anker('reagensrorklype', 'kjeft')[1], holdt: 2 * profileRadius(profilAv(v)!.outer.slice(1), profilAv(v)!.height * 0.7) * 0.01 } : null;
   let meldt = false;
   return { varighet: INN + s, holder: [v.id], trengerTid: true, steg: (_dt, x) => {
     const f = flamme(w, i);
     if (!f) throw new Avbrudd('Flammen sluknet.');
     const p: Vec3 = [f.pos[0], f.pos[1] + f.h * (ror ? 0.75 : 0.5), f.pos[2]], vugg = ror ? Math.sin(x.t * 2.5) * 0.004 : 0;
     hold(w, v.id, start, gripepose(spiss, skaft, [p[0] + vugg + ut * retning[0], p[1] + ut * retning[1], p[2] + ut * retning[2]], retning), x.t / INN);
+    if (lant) { const P = w.worldPose(v.id); x.data.redskap = { reagensrorklype: { p: { ...P, pos: w.verdenspunkt(v.id, [0, lant.y, 0]) }, s: klem(x.t / (INN * 0.7), 0, 1), state: { holdt: lant.holdt } } }; }
     if (x.t < INN) return false;
     x.data.fase = 'test';
     if (trad) {

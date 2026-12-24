@@ -8,7 +8,7 @@ Les dem før du begynner, og se dem kjørt med `node tools/kjemi/forsok.ts titre
 1. Skriv `oppsett`, og se på benken: `node tools/kjemi/forsok.ts <id> --plan`
 2. Skriv ett steg om gangen, og kjør så langt du er kommet: `node tools/kjemi/forsok.ts <id> --steg 3`
 3. Les tallene i rapporten. Stemmer de med «Sjekk» i `docs/FORSOK.md`? Skriv kravene som `forvent`.
-4. Kjør hele forsøket til det står «Ingen feil.» `--alle` kjører alle forsøkene, `--kort` viser bare det viktigste.
+4. Kjør hele forsøket til det står «Ingen feil.» `--alle` kjører alle forsøkene, `--kort` viser bare det viktigste. Kjøringen gir opp etter 240 s regnetid og sier fra om det. `--grense 600` gir den lengre tid.
 5. Lag en testfil for forsøkene dine:
 
 ```ts
@@ -27,7 +27,7 @@ Gir motoren feil svar, skal du ikke tilpasse teksten eller kravet i stillhet. Sk
 
 ## Hva riggen krever
 
-- Ingen handling blir avbrutt. Alle `forvent` holder både når steget er gjort og etter lesepausen.
+- Ingen handling blir avbrutt. Alle `forvent` holder både når steget er gjort og når det neste begynner.
 - `ferdig` er usann før steget og sann etterpå. Hvert steg har `observer` eller `ferdig`.
 - `pass: [{ naar, tekst }]` sier fra én gang når brukeren er på feil vei. Bruk `{ t: 'koblet', form: 'ring' | 'over' | 'i', ting }` for kretser, for den bryr seg ikke om rekkefølge og retning, og `{ t: 'ikke', av }` for det motsatte.
 - `ukjent: [id]` på forsøket skjuler pH og innhold i de glassene til forsøket er ferdig eller eleven velger «Vis svaret».
@@ -85,6 +85,15 @@ Står det en forklaring i `observer`, flytter du den til `slutning`. Ellers får
 Mønstrene er `alkalimetaller-i-vann` (naturfag), `serie-og-parallell` (strøm), `titrering-sterk-syre` (kjemi 1), `daniell-celle` (kjemi 2) og `jodklokke` (utforsk).
 `node tools/kjemi/forsok.ts --slutninger` viser hvilke forsøk som mangler dem, og hva som er galt med dem som finnes. Riggen krever lengdene og sier fra når slutningen er nesten lik observasjonen.
 Kontroller tallene mot rapporten fra `node tools/kjemi/forsok.ts <id>` før du skriver dem.
+
+## Laben venter mens eleven leser
+
+Hensikten, steget, observasjonen, slutningen og funnene tar ekte tid, men ingen tid i laben. Klokka og måleren står på det teksten sier, og ingenting brukes opp. Bildet lever: flammer, bobler og bølger tegnes videre. Da er tallene de samme uansett hvor lang teksten er, hvor fort det spilles og hvordan eleven blar. `tests/handbok-lesetid.test.ts` passer på det.
+
+- Etter `vent`, `titrer` og `les-av` står laben med det samme. Slutter steget med noe annet, for eksempel `hell` eller `rør`, går den i tre sekunder til (`ETTERPA` i `runner.ts`), så virvelen roer seg.
+- Skal eleven se noe som tar lengre tid, slutter steget med en `vent` med `fart: 1`: `{ a: 'vent', s: 8, fart: 1 }`. Observasjonen står på kortet mens det skjer.
+- Trenger noe tid før neste steg (kjøle seg, synke, renne av), må tida stå som `vent`. Lesetida hjelper ikke.
+- I «Gjør selv» går laben i vanlig fart mens eleven arbeider. Den står bare når laben har vist steget, eller når eleven leser slutningen, og går igjen så snart eleven tar i noe eller trykker Neste.
 
 ## Uhell med vilje: `bareILaben`
 

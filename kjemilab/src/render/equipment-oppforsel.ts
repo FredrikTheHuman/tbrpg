@@ -10,6 +10,7 @@ import { elektrode } from './equipment-elektrode.ts';
 import { Glimt, STROM } from './equipment-strom.ts';
 import { EKSTRA } from './equipment-ekstra.ts';
 import { FAG } from './equipment-fag.ts';
+import { fingerklemme, liebigkjoler } from './equipment-tilpass.ts';
 import type { Kontekst, Rigg, Tilstand } from './equipment.ts';
 
 export const OPPFORSEL: Record<string, Oppforsel> = {
@@ -101,12 +102,12 @@ export const OPPFORSEL: Record<string, Oppforsel> = {
     };
   },
 
-  klemme: (r) => { const f = klemAapning(r, 'finger_h', 'finger_v', 'x', 0.0352, 0.045); let d = -1; return (_s, _a, dt, k) => { d = d < 0 ? k.holdt ?? 0.03 : mot(d, k.holdt ?? 0.03, dt, 0.12); f(d); }; },
+  klemme: fingerklemme(0.0352, 0.045, 0.03),
   byretteklemme: (r) => { const f = klemAapning(r, 'arm_h', 'arm_v', 'z', 0.0131, 0.027); let d = -1; return (_s, _a, dt, k) => { d = d < 0 ? k.holdt ?? 0.012 : mot(d, k.holdt ?? 0.012, dt, 0.12); f(d); }; },
 
   trakt: (r) => { stilk(r, 0.0615); return filtrering(r, (b, V) => b.scale.setScalar(Math.min(1.35, Math.cbrt(V / 4.6) + 0.12)), 0.009); },
   buchnertrakt: (r) => filtrering(r, (b, V) => { b.scale.y = klem(V / 33, 0.03, 3); }, 0.002),
-  liebigkjoler: (r) => { const v = r.vaeske('vann'); let h = 1; return (s, _a, dt) => { h = mot(h, s.vann === false ? 0 : 1, dt, 1.2); v?.settHoyde(h > 0.995 ? 9 : 0.06 + 0.244 * h); r.vis('vann', h > 0.01); }; },
+  liebigkjoler,
   /** Saltbroen kan være et U-rør med gelé (modellen) eller en strimmel fuktet filterpapir som henger over kantene. */
   saltbro: (r) => {
     if (r.k.storrelse !== 'papir') return () => {}; const L: Mesh[] = []; r.object.traverse((o) => { if (erMesh(o)) L.push(o); }); const m = L[0]; if (!m) return () => {}; for (const o of L.slice(1)) o.visible = false;

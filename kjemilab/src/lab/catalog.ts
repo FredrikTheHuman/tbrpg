@@ -4,6 +4,7 @@ import { ANCHORS_STROM, ANCHOR_DIRS_STROM, MODELL_INFO_STROM } from './anchors-s
 import { BESTEMT_EKSTRA, lagEkstra, underLampa, VARIANTER_EKSTRA } from './catalog-ekstra.ts';
 import { ARK, BESTEMT_FAG, DOTT, lagFag, proppMaal, SKJERM, VARIANTER_FAG } from './catalog-fag.ts';
 import { BESTEMT_STROM, ELEKTRODEFORM, KONTAKTER, PAERESTR, STROMUTSTYR, VARIANTER as VARIANTER_STROM } from './catalog-strom.ts';
+import { ALLONGE, allongeende, allongelengde } from './kjoling.ts';
 import * as P from './profiles.ts';
 import { add, ENHET, qInv, qMul, qY, qZ, rot, sub, type Quat } from './geom.ts';
 import type { EquipmentDef, EquipmentId, LabObject, ObjId, SlotDef, SlotVerden, Tag, Vec3 } from './types.ts';
@@ -137,21 +138,44 @@ const TREFOTRING = 0.209;
 /** Oversiden av stativets fotplate, og fotavtrykket dens. */
 export const FOTPLATE = 0.0158;
 /** Under tuten på byrette, trakt, kjøler osv. Barnet står på underlaget, uansett hvor høyt tuten henger. */
-const underTut = (tut: (o: LabObject, v?: SlotVerden) => Vec3): SlotDef['pos'] => (o, b, v?: SlotVerden) => {
+const underTut = (tut: (o: LabObject, v?: SlotVerden, b?: LabObject) => Vec3): SlotDef['pos'] => (o, b, v?: SlotVerden) => {
   if (!v) return [0, 0, 0];
-  const w = v.pose(o.id), t = add(w.pos, rot(w.quat, tut(o, v)));
+  const w = v.pose(o.id), t = add(w.pos, rot(w.quat, tut(o, v, b)));
   // På en magnetrører er det plata med glasset som skal stå under tuten, ikke midten av apparatet.
   if (b?.type === 'varmeplate') { const d = rot(qY(b.rotY), anker('varmeplate', 'topp')); t[0] -= d[0]; t[2] -= d[2]; }
-  if (b) utAvKanten(o, b, t, v);
+  if (b && !(erTrakt(o, v) && inntilVeggen(o, b, t, v))) utAvKanten(o, b, t, v);
   return rot(qInv(w.quat), sub([t[0], underlag(o, t, v), t[2]], w.pos));
 };
 /** Et glass som ville stått halvt på fotplata, flyttes så det står helt på eller helt utenfor, så langt åpningen rekker under tuten. Under en elektrode må det også bli plass til den andre, 2,4 cm unna. */
 function utAvKanten(o: LabObject, b: LabObject, t: Vec3, v: SlotVerden): void {
-  const p = profilAv(b); let st: LabObject | undefined = o; while (st && st.type !== 'stativ') st = st.parent && v.objekt(st.parent.id); if (!p || !st) return;
+  const p = profilAv(b), st = stativTil(o, v); if (!p || !st) return;
   const w = v.pose(st.id), l = rot(qInv(w.quat), sub(t, w.pos)), m = MODELL_INFO.stativ.max, r = rYtre(b), rom = Math.max(0, rRand(p) - (v.barn?.(o.id).some((x) => x.type === 'elektrode') ? 0.036 : 0.012)), dx = Math.abs(l[0]) - m[0], dz = Math.abs(l[2]) - m[2], ut = dx > 0 || dz > 0;
   const i = dx > dz ? 0 : 2, d = Math.max(dx, dz), mangler = ut ? r + 0.002 - d : r * 0.6 + d; if (mangler <= 0 || mangler > rom + (ut ? 0 : r)) return;
   const s: Vec3 = [0, 0, 0]; s[i] = Math.sign(l[i]) * (ut ? 1 : -1) * Math.min(mangler, rom); const q = rot(w.quat, s); t[0] += q[0]; t[2] += q[2];
 }
+const stativTil = (o: LabObject, v: SlotVerden): LabObject | undefined => { let st: LabObject | undefined = o; while (st && st.type !== 'stativ') st = st.parent && v.objekt(st.parent.id); return st; };
+/** Trakta selv, eller ringen den henger i. */
+const erTrakt = (o: LabObject, v: SlotVerden): boolean => o.type === 'trakt' || (o.type === 'stativring' && !!v.barn?.(o.id).some((x) => x.type === 'trakt'));
+/** Ytre radius på stilken der den berører glasset. */
+export const STILK = 0.0037;
+/** Radien glasset har der tuppen av trakta når ned, når veggen er loddrett. null i en kolbe: der drypper det fritt i midten. */
+export function veggVed(b: LabObject): number | null {
+  const p = profilAv(b); if (!p || p.form) return null; const H = p.height * cm, r = rInni(p, H - 0.012); return Math.abs(rInni(p, H * 0.5) - r) < 0.004 && r > STILK + 0.003 && r < 0.07 ? r : null;
+}
+/** Glasset under en trakt skyves til siden, så tuppen av stilken berører veggen og filtratet renner stille ned. Helst til høyre eller venstre, der glasset står støtt. */
+function inntilVeggen(o: LabObject, b: LabObject, t: Vec3, v: SlotVerden): boolean {
+  const R = veggVed(b); if (R === null) return false; const st = stativTil(o, v), w = st && v.pose(st.id), m = MODELL_INFO.stativ.max, r = rYtre(b); let best: Vec3 | null = null, pris = Infinity;
+  for (const g of [0, 35, -35, 145, 215, 55, -55, 125, 235, 180]) { // ikke midt i tuten på begerglasset
+    const a = (g * Math.PI) / 180, q: Vec3 = [t[0] + (R - STILK) * Math.cos(a), t[1], t[2] + (R - STILK) * Math.sin(a)]; let p = g === 180 ? 0.09 : 0.1 * Math.abs(Math.sin(a));
+    if (w) { const l = rot(qInv(w.quat), sub(q, w.pos)), d = Math.max(Math.abs(l[0]) - m[0], Math.abs(l[2]) - m[2]); if (d > -0.6 * r && d < r + 0.001) p += 1 + Math.min(d + 0.6 * r, r - d); }
+    if (p < pris - 1e-9) { pris = p; best = q; }
+  }
+  if (!best || pris >= 1) return false; t[0] = best[0]; t[2] = best[2]; return true;
+}
+/** Høyden på det som står under kjøleren, med det som eventuelt står oppå det. */
+const medOppaa = (b: LabObject, v: SlotVerden): number => hoydeAv(b) + Math.max(0, ...(v.barn?.(b.id) ?? []).filter((x) => x.parent!.slot === 'topp').map((x) => medOppaa(x, v)));
+/** Lengden allongen får med glasset b under kjøleren. */
+export const allongeTil = (o: LabObject, b: LabObject, v: SlotVerden): number | null => { const p = v.pose(o.id).pos; return allongelengde(o, p[1], underlag(o, p, v) + medOppaa(b, v)); };
 function underlag(o: LabObject, punkt: Vec3, v: SlotVerden): number {
   for (let x: LabObject | undefined = o; x; x = x.parent && v.objekt(x.parent.id)) {
     if (x.type !== 'stativ') continue;
@@ -240,7 +264,7 @@ const hylseSpor: SlotDef = { id: 'hylse', kind: 'på', navn: 'rundt', accepts: [
 const klypeSpor: SlotDef = { id: 'klype', kind: 'på', navn: 'rundt', accepts: ['klype'], pos: (o) => [0, hoydeAv(o) - 0.035 - anker('reagensrorklype', 'kjeft')[1], 0] };
 const vid: SlotDef[] = [munnSpor(['propp', 'trakt', 'skål', 'skive', 'bro', 'dott']), iSpor, badSpor, oppsamlingSpor];
 const smal: SlotDef[] = [munnSpor(['propp', 'trakt', 'bro', 'kjøler', 'dott']), iSpor, rorSpor];
-const underSpor = (tut: (o: LabObject, v?: SlotVerden) => Vec3, navn = 'under tuten'): SlotDef =>
+const underSpor = (tut: (o: LabObject, v?: SlotVerden, b?: LabObject) => Vec3, navn = 'under tuten'): SlotDef =>
   ({ id: 'under', kind: 'under', navn, accepts: ['beholder', 'skål', 'digel', 'varmekilde', 'bad', 'løft'], pos: underTut(tut) });
 
 /** Et ark på fotplata ligger ved siden av stanga, på den siden der glasset står. */
@@ -575,12 +599,12 @@ export const CATALOG: EquipmentDef[] = [
     state: { filterpapir: true, vakuum: true }, kontroller: [{ type: 'bryter', felt: 'filterpapir', navn: 'Filterpapir' }, { type: 'bryter', felt: 'vakuum', navn: 'Vannstrålepumpe' }] },
   { id: 'liebigkjoler', navn: 'Liebigkjøler', synonymer: ['kjøler', 'condenser', 'vannkjøler'], kategori: F, tags: ['kjøler'], modell: 'liebigkjoler',
     beskrivelse: 'Kjøler damp til væske. Kaldt vann går inn nederst og ut øverst.', radius: 0.03, hoyde: 0.36, masse: 190, trenger: 'klemme',
-    slots: [underSpor(() => anker('liebigkjoler', 'ut'), 'under utløpet')], state: { vann: true }, kontroller: [{ type: 'bryter', felt: 'vann', navn: 'Kjølevann' }] },
+    slots: [underSpor((o, v, b) => (b && v && allongeTil(o, b, v) !== null ? allongeende(ALLONGE.min) : anker('liebigkjoler', 'ut')), 'under utløpet')], state: { vann: true }, kontroller: [{ type: 'bryter', felt: 'vann', navn: 'Kjølevann' }] },
   { id: 'destillasjonsbro', navn: 'Destillasjonshode', synonymer: ['destillasjonsbro', 'stillhead', 'claisenhode'], kategori: F, tags: ['bro'], modell: 'destillasjonsbro',
     beskrivelse: 'Leder dampen fra kolben over i kjøleren. Termometeret måler damptemperaturen, altså kokepunktet til det som destillerer over.', radius: 0.03, hoyde: 0.12, masse: 70,
     slots: [
       { id: 'kjoler', kind: 'munn', navn: 'i sidearmen', accepts: ['kjøler'], tilt: kjolerTilt, pos: (_o, b) => origo(b, anker('destillasjonsbro', 'kjoler'), anker('liebigkjoler', 'inn'), kjolerTilt()) },
-      { id: 'termometer', kind: 'munn', navn: 'i termometerhylsa', accepts: ['sonde'], pos: (_o, b) => { const a = anker('destillasjonsbro', 'termometer'), k = anker('destillasjonsbro', 'kjoler'); return origo(b, [a[0], Math.min(a[1], k[1]) - 0.005, a[2]], b ? festepunkt(b) : [0, 0, 0], 0); } },
+      { id: 'termometer', kind: 'munn', navn: 'i termometerhylsa', accepts: ['sonde'], pos: (_o, b) => { const a = anker('destillasjonsbro', 'termometer'), k = anker('destillasjonsbro', 'kjoler'); return origo(b, [a[0], Math.min(a[1], k[1] + 0.0202 - 0.0125), a[2]], b ? festepunkt(b) : [0, 0, 0], 0); } },
     ] },
   { id: 'kromatografipapir', navn: 'Kromatografipapir', synonymer: ['papirkromatografi', 'filterpapirstrimmel'], kategori: F, tags: ['papir'], modell: 'kromatografipapir',
     beskrivelse: 'Papirstrimmel der fargestoffer skilles fordi de følger løpemiddelet ulikt langt.', radius: 0.02, hoyde: 0.12, masse: 0.8, slots: [], state: { front: 0, flekker: [] } },

@@ -6,7 +6,7 @@ import type { Form, Reagens, Substance, SubstanceId } from './types.ts';
 import { aqSpecies, component, substance } from './registry.ts';
 import { molarMasse } from './formula.ts';
 import { enhetIvaeske, lesKar, lesMaal, pakkevekt, RE_KAR, RE_MAAL, skrivOmMengder } from './mengdeord.ts';
-import { FORMORD, slaaOpp, type Oppslag } from './oppslag.ts';
+import { FORMORD, FRA_SJOEN, slaaOpp, type Oppslag } from './oppslag.ts';
 import { erVelformet } from './navneregler.ts';
 import { erGruppe, normaliser, sok, type Treff } from './search.ts';
 
@@ -435,12 +435,13 @@ function del(q: string): string[] {
 
 /** Varenavn med tall, småord eller parentes i, som «sinksalve (20 % sinkoksid)» og «neglelakkfjerner med aceton». De må tas ut før mengdene leses. */
 let varenavn: Set<string> | undefined, varestart = new Set<string>();
+const BRUK = new RegExp(`(?<=\\s)(?:[a-zæøå]{4,}\\s(?:til|for|i)\\s(?:oppvask|vaske)maskin(?:en|a)?|${FRA_SJOEN})(?=\\s)`, 'i');
 const VARE = 'xvare';
 function finnVarenavn(t: string): { t: string; navn?: string } {
   varenavn ??= new Set([...substance.values()].filter((s) => s.paaHylla).flatMap((s) => [s.navn, ...s.trivial]).filter((n) => / /.test(n) && /[(%\d]|\s(?:av|med|til|og|i|på|of|rent)\s|s løsning$/.test(n)).map((n) => n.toLowerCase()));
   if (!varestart.size) varestart = new Set([...varenavn].map((n) => n.split(' ')[0]));
-  const o = t.trim().split(/\s+/); if (o.length < 2 || !/maskin/i.test(t) && !o.some((x) => varestart.has(x.toLowerCase()))) return { t };
-  const bruk = /(?<=\s)[a-zæøå]{4,}\s(?:til|for|i)\s(?:oppvask|vaske)maskin(?:en|a)?(?=\s)/i.exec(t); if (bruk) return { t: t.replace(bruk[0], VARE), navn: bruk[0] }; // «skyllemiddel til oppvaskmaskin»
+  const o = t.trim().split(/\s+/); if (o.length < 2 || !/maskin|vann(?:et)? fra /i.test(t) && !o.some((x) => varestart.has(x.toLowerCase()))) return { t };
+  const bruk = BRUK.exec(t); if (bruk) return { t: t.replace(bruk[0], VARE), navn: bruk[0] }; // «skyllemiddel til oppvaskmaskin»
   for (let n = Math.min(o.length, 9); n > 1; n--) for (let i = 0; i + n <= o.length; i++) { const x = o.slice(i, i + n).join(' '); if (varenavn.has(x.toLowerCase())) return { t: ` ${[...o.slice(0, i), VARE, ...o.slice(i + n)].join(' ')} `, navn: x }; }
   return { t };
 }
@@ -517,7 +518,7 @@ function lesEn(q: string): Tolkning {
   }
   if (k.mL === undefined && k.g === undefined && !skje && (m = ta(String.raw`${NUM}\s*(?:(?:stort?|lite|liten|fullt?)\s+)?(${RE_KAR})\s+(?:med\s+|av\s+)?(?=[a-zæøå]{2})`))) { k.mL = les(m[1]) * lesKar(m[2], t); kjokken = true; }
   let pakke: number | undefined;
-  if ((m = ta(String.raw`(?:${NUM}\s*)?(?:poser?|pakker?|pk\.?|pakning(?:er)?|esker?|tuber?)\s+(?:med\s+)?(?=[a-zæøå]{2})`))) pakke = m[1] ? les(m[1]) : 1;
+  if ((m = ta(String.raw`(?:${NUM}\s*)?(?<![\wæøå])(?:poser?|pakker?|pk\.?|pakning(?:er)?|esker?|tuber?)\s+(?:med\s+)?(?=[a-zæøå]{2})`))) pakke = m[1] ? les(m[1]) : 1;
   if ((m = ta(String.raw`${NUM}\s*(?:stk\.?|stykker|stykke|stykk|ruter?(?=\s+[a-zæøå])|(?:knust\s+)?tablett(?:er)?(?=\s+[a-zæøå]))${SLUTT}`))) { k.stk = les(m[1]); if (/tablett/i.test(m[0])) t = t.replace(/(?<![\wæøå])(aspirin|acetylsalisylsyre)(?![\wæøå])/i, 'globoid').replace(/(?<![\wæøå])paracetamol(?![\wæøå])/i, 'paracet'); }
   if (k.stk === undefined && (m = ta(String.raw`${NUM}\s*(skiver?|ark|blad(?:er)?)\s+(?:med\s+|av\s+)?(?=[a-zæøå]{2})`))) { k.stk = les(m[1]); ark = !/^sk/i.test(m[2]); }
   const knust = !!ta(/(?<![\wæøå])(?:fin)?(?:knust|malt|pulverisert|støtt)e?(?![\wæøå])/i), etStykke = /^\s*(?:en|ei|et|ett)\s/i.test(t);

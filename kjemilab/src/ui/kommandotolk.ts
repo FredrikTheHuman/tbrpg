@@ -2,6 +2,7 @@
  * Tolker fri tekst til handlinger: «50 mL 0,1 M saltsyre i beger 1», «varm opp», «mål pH», «bland eddik og natron», «koble batteriet til elektrodene».
  * Uten DOM, så den kan testes i Node. Selve stoffnavnet og mengden tolkes av chem/parse.ts via KjemiTjeneste.
  */
+import { oppskrift } from '../chem/ikke-i-skapet.ts';
 import { navnFinnes, slaaOpp } from '../chem/oppslag.ts';
 import { normaliser } from '../chem/search.ts';
 import { kanBoyes, kanMerkes, kanPusses, kanSkylles, kanTorkes, metallnavn } from '../lab/grep.ts';
@@ -12,7 +13,7 @@ import * as lag from './kommandoplan.ts';
 import { mengdeTekst } from './kontekst.ts';
 import { lesSetning, type Omtale } from './setning.ts';
 import { sagtLost, sagtMed, storeNok, tapt, tolkRamme } from './setningsramme.ts';
-import { bokmaal, klasse, NOE_AV } from './setningsord.ts';
+import { bokmaal, EGENSKAP, erFyll, klasse, NOE_AV } from './setningsord.ts';
 import type { Tolkning } from './tjenester.ts';
 
 export { finnObjekt, finnUtstyrITekst, type TolkKontekst } from './finn.ts';
@@ -44,7 +45,7 @@ const VERB: [RegExp, Verb][] = [
   [V('tilsett(?:e)?(?: mer| litt mer)?|ha oppi|ha i|ha|drypp(?:e)?|hell oppi|legge? i|legge?|slipp(?:e)? oppi|slipp(?:e)?|putte?|kast|mål opp|vei opp|vei inn|vei ut|vei av|dryss(?:e)?|strø|add'), 'tilsett'],
   [V('pipettér|pipettere?'), 'pipetter'], [V('hell over|helle?|overføre?|tøm over|pour|transfer'), 'hell'], [V('titrér|titrere?|titrate'), 'titrer'],
   [V('ta fr[ae]m|sette? fr[ae]m|hente?|finne? fr[ae]m|gi meg|ny|nytt|få|jeg trenger|trenger|get|take'), 'taframm'],
-  [V('rør om i|rør om|rør godt|røre?(?: litt)?(?: om)?|stir'), 'rør'], [V('bland(?:e)? sammen|bland(?:e)?|mikse?|mix|combine'), 'bland'], [V('riste?|vend|sving|shake|swirl'), 'rist'],
+  [V('rør om i|røre?(?: (?:litt|godt|forsiktig|rolig|sakte|raskt|skikkelig|rundt|om))*|stir'), 'rør'], [V('bland(?:e)? sammen|bland(?:e)?|mikse?|mix|combine'), 'bland'], [V('riste?|vend|sving|shake|swirl'), 'rist'],
   [V('fjerne?|rydd bort|ryd vekk|rydd vekk|rydde?|slette?|ta bort|ta vekk|sett bort|kast ut|remove|delete'), 'fjern'],
   [V('pusse?(?: blankt?)?|skrape?|slipe?'), 'puss'], [V('tørke?(?: av)?'), 'tørk'], [V('gni(?: på)?'), 'gni'], [V('fukte?'), 'fukt'], [V('lufte?(?: ut)?'), 'luft'], [V('bøye?'), 'bøy'], [V('løfte?(?: opp)?'), 'løft'],
   [V('merke?(?: av)?|(?:sett|tegn|lag) (?:en |ei )?(?:tusj)?strek|del(?=\\s+(?:avstanden|strekene))|tegn(?:e)?(?=\\s+(?:en |ei )?(?:startlinj|ring))'), 'merk'],
@@ -78,7 +79,7 @@ const HOFLIG = /^(?:(?:kan|vil|skal|må|bør) (?:du|jeg|vi)(?: (?:vær så snill
 const NY_ORDRE = /^(?:så |deretter |etterpå )?(?:ta fram|ta frem|ta ut|hent|hell|ha |tilsett|rør|varm|sett|mål|kok|tenn|slukk|fyll|rist|bland|løs|filtrer|titrer|koble|vei|fjern|tøm|legg|slipp|dypp|test|kjøl|avkjøl|vent|pipett|plasser|slå|skru|åpne|lukk|drypp|vis|puss|skrap|tørk|gni|skyll|fukt|luft|merk|bøy|løft|heat|stir|pour|add|turn|light)/i;
 function del(t: string): string[] {
   const ut: string[] = []; let start = 0;
-  for (const m of t.matchAll(/(?:\s*[;→]\s*|\s*\.\s+(?=\p{L})|,?\s+(?:og så|og deretter|and then|then|og|så|and)\s+|,\s+)/giu)) if (m.index > start && NY_ORDRE.test(t.slice(m.index + m[0].length)) && !/(?:tøm|vask|skyll|kom)$/i.test(t.slice(start, m.index))) { ut.push(t.slice(start, m.index)); start = m.index + m[0].length; }
+  for (const m of t.matchAll(/(?:\s*[;→]\s*|\s*(?<!(?<![\p{L}])(?:mr|dr|ca|nr|st|kons|evt|min|maks))\.\s+(?=\p{L})|,?\s+(?:og så|og deretter|and then|then|og|så|and)\s+|,\s+)/giu)) if (m.index > start && NY_ORDRE.test(t.slice(m.index + m[0].length)) && !/(?:tøm|vask|skyll|kom)$/i.test(t.slice(start, m.index))) { ut.push(t.slice(start, m.index)); start = m.index + m[0].length; }
   ut.push(t.slice(start));
   return ut.map((x) => x.trim()).filter(Boolean);
 }
@@ -102,7 +103,19 @@ const krets = (t: string): string => {
  * i lag av setning.ts og setningsramme.ts.
  */
 export function tolkKommando(sagt: string, k: TolkKontekst): Kommando {
-  const tekst = krets(bokmaal(sagt));
+  const c = lesKommando(sagt, k), o = c.slag === 'ukjent' ? oppskrift(sagt) : undefined; return o ? { ...(c as Extract<Kommando, { slag: 'ukjent' }>), mente: [o], bytt: '' } : c;
+}
+/** Laben sier nei til å smake, lukte og ta på, uansett hva det gjelder. */
+const VETT: [RegExp, string][] = [
+  [/(?<!\p{L})(?:drikke?|drikkes|spise?|spises|smake?(?: på)?|svelge?|slikke?(?: på)?|drikkelig|spiselig|drikkbart?)(?!\p{L})/iu, 'Smak, drikk eller spis aldri noe i en lab, heller ikke det som er mat hjemme.'],
+  [/(?<!\p{L})(?:lukte?(?: på)?|snuse?(?: på| inn)?|puste inn)(?!\p{L})/iu, 'Hold ikke nesa rett over glasset. Vift litt av dampen mot deg med hånda, og bruk avtrekk når gassen er giftig.'],
+  [/(?<!\p{L})(?:ta(?: borti)? (?:på |i )?(?:det |den |dette )?med (?:hendene|hånda|fingrene)|ta på (?:det|den|dette|syra|syren|lut\S*))(?!\p{L})/iu, 'Ta ikke på stoffene med bare hender. Bruk spatel, pinsett eller tang, og hansker når stoffet etser.'],
+];
+const SPOR_OM_LOV = /^(?:(?:kan|får|tør|bør|må|skal)\s+(?:jeg|man|vi|du|en|eleven[ea]?)|(?:er|går)\s+(?:det|dette|den|vannet|løsningen)|er\s+\S+\s+(?=(?:drikk|spis)))(?!\p{L})/iu, BARE_SMAKE = /^(?:drikk|spis|smak|svelg|slikk|lukt|snus)(?!\p{L})/iu;
+function lesKommando(sagt: string, k: TolkKontekst): Kommando {
+  const rett = sagt.trim(), vett = (SPOR_OM_LOV.test(rett) && !/\d/.test(rett) || BARE_SMAKE.test(rett)) && VETT.find(([re]) => re.test(rett)); if (vett) return ukjent(vett[1]);
+  // «Hvor er natronet, jeg vil ha 2 gram» er en ordre med et spørsmål foran
+  const tekst = krets(bokmaal(sagt)).replace(/^\s*hvor\s+(?:er|har dere|har du|finner (?:jeg|vi)|står|ligger)\s+(?=.*(?<!\p{L})(?:vil ha|trenger|skal ha|skal bruke|må ha|gi meg)(?!\p{L}))/iu, 'finn ');
   if (/^(?:brenn|tenn|hold)\s+(?:på\s+)?(?:et |litt )?(?:magnesium(?:bånd(?:et)?|et)?|Mg)\s+(?:(?:inn )?i (?:flammen|(?:gass|bunsen)?brenneren)|(?:med|over) (?:en |ei )?(?:gass|bunsen)?brenner(?:en)?)$/i.test(tekst.trim())) return lag.bandIFlammen(k);
   const c = tolkMonster(tekst, k); if (c.slag === 'styring' || c.slag === 'apne' || !/[\p{L}]{2}/u.test(tekst)) return c;
   const S = lesSetning(tekst, k), mangler = tapt(S, c, k); if (c.slag !== 'ukjent' && !mangler.length) return storeNok(c, k, S);
@@ -230,6 +243,8 @@ function sporsmal(t: string, k: TolkKontekst): Kommando | null {
 /** Forsøket i håndboka som handler om det som er skrevet. */
 function finnForsok(q: string, k: TolkKontekst): Kommando | null {
   const FYLL = /^(?:med|for|og|av|til|et|en|et|den|det|på|i|uten|hvordan|lage|lag|gjøre|gjør|vise|vis|forsøk|forsøket)$/, ord = normaliser(q.replace(/[-–]/g, ' ')).length >= 4 ? q.toLowerCase().split(/[\s,-]+/).filter((x) => x.length > 1 && !FYLL.test(x)).map(normaliser) : [];
+  // «Selv», «kald» og «vitamin» sier ikke hvilket forsøk det gjelder
+  if (ord.length === 1 && (erFyll(q.trim().toLowerCase()) || EGENSKAP.test(q.trim().toLowerCase()) || slaaOpp(q).forslag.length > 1)) return null;
   if (!ord.length || !k.forsok?.length || stoffordet(q).length < q.trim().length - 12 || /^\s*[\d.,]+\s*\p{L}/u.test(q)) return null; // «5 g lim» er ikke et forsøk
   let best: ForsokTreff | null = null;
   for (const f of k.forsok) {

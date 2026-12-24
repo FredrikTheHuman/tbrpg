@@ -4,6 +4,7 @@ import { fastsum, tettestVaeske, tettFast, vaeskeVed } from '../chem/nivaa.ts';
 import type { RGB } from '../chem/types.ts';
 import { anker, erPropp, hoydeAv, kapasitet, profilAv, rRand, randvolum, utstyr } from './catalog.ts';
 import { avstandXZ, klem } from './geom.ts';
+import { kjolertut } from './kjoling.ts';
 import { fangkar } from './overlop.ts';
 import type { LabObject, ObjId, Vec3 } from './types.ts';
 import type { World } from './world.ts';
@@ -80,7 +81,7 @@ export function beholderUnder(w: World, tut: Vec3, unntatt: ObjId[]): Beholder |
 export function tut(w: World, o: LabObject): Vec3 {
   const d = utstyr(o.type);
   if (d.tags.includes('trakt')) return w.verdenspunkt(o.id, anker(o.type, 'stilk'));
-  if (o.type === 'liebigkjoler') return w.verdenspunkt(o.id, anker(o.type, 'ut'));
+  if (o.type === 'liebigkjoler') return w.verdenspunkt(o.id, kjolertut(o));
   return w.verdenspunkt(o.id, [0, 0, 0]);
 }
 export function mottaker(w: World, o: LabObject): Beholder | null {

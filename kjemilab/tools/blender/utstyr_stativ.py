@@ -117,21 +117,21 @@ def byretteklemme():
 
 
 def klemme():
-    """Stativklemme: muffe + klemmestang + to korkfôrede fingre med vingeskrue. Kjeften peker mot +z."""
-    m = Modell('klemme', benk=False); Y = 15.0; L = 128.0
+    """Stativklemme: muffe + klemmestang + to korkfôrede fingre med vingeskrue. Kjeften peker mot +z, 104 mm foran stanga: Et begerglass på 250 mL under den står da med hele bunnen på fotplata."""
+    m = Modell('klemme', benk=False); Y = 15.0; L = 104.0
     muffe(m)
     # fremre muffehalvdel som holder klemmestangen
     m.legg(boks(28, 26, 20, 4, 1.4, 2, y=2, z=21, ), 'aluminium')
-    m.legg(ror([(0, Y, 10), (0, Y, 66)], 5.0, 20), 'staal_borstet')
+    m.legg(ror([(0, Y, 10), (0, Y, L - 62)], 5.0, 20), 'staal_borstet')
     v, n = vinge()
     for k in (v, n):
         m.legg(k.roter('y', 70).flytt(0, 14, 0).rett((-1, 0, 0)).flytt(-4, 15, 22), 'staal')
     m.legg(gjenge(3, 14).rett((-1, 0, 0)).flytt(-6, 15, 22), 'staal')
     # hode
-    m.legg(boks(26, 20, 26, 6, 1.6, 2, y=Y - 10, z=74), 'aluminium')
-    m.legg(dreie([(7.4, 0), (7.4, 9, 1.2), (5.2, 10)], 20).rett((0, 0, -1)).flytt(0, Y, 62), 'aluminium')
+    m.legg(boks(26, 20, 26, 6, 1.6, 2, y=Y - 10, z=L - 54), 'aluminium')
+    m.legg(dreie([(7.4, 0), (7.4, 9, 1.2), (5.2, 10)], 20).rett((0, 0, -1)).flytt(0, Y, L - 66), 'aluminium')
     for s, nn in ((1, 'h'), (-1, 'v')):
-        px, pz = s * 9.0, 80.0; nd = m.node(f'finger_{nn}', (px, Y, pz), (0, 1, 0))
+        px, pz = s * 9.0, L - 48; nd = m.node(f'finger_{nn}', (px, Y, pz), (0, 1, 0))
         m.legg(dreie([(0, -12.5), (3, -12.5, 0.6), (3, 12.5, 0.6), (0, 12.5)], 14).flytt(px, Y, pz), 'staal', nd)
         P = [(px, pz), (s * 17, pz + 9), (s * 23.5, pz + 24), (s * 23, L - 4), (s * 19.5, L + 12)]
         B = spline([(x, 0, z) for x, z in P], 7); T, _, _ = rammer(B); R, K = [], []
@@ -153,10 +153,10 @@ def klemme():
             g.snu()
         m.legg(g, 'kork', nd)
     # strammeskrue på tvers
-    m.legg(ror([(-26, Y, 97), (30, Y, 97)], 2.4, 12), 'staal')
+    m.legg(ror([(-26, Y, L - 31), (30, Y, L - 31)], 2.4, 12), 'staal')
     v, n = vinge(22, 11)
     for k in (v, n):
-        m.legg(k.rett((1, 0, 0)).flytt(24.5, Y, 97), 'staal')
+        m.legg(k.rett((1, 0, 0)).flytt(24.5, Y, L - 31), 'staal')
     m.anker('stang', 0, 0, 0); m.anker('kjeft', 0, Y, L, (0, 1, 0))
     return m
 

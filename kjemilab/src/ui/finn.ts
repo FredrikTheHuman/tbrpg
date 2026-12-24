@@ -186,6 +186,7 @@ function lesUtstyr(tekst: string, slurv: boolean): Utstyrstreff | null {
   if ((m = antall === 1 ? antallsord.exec(t) : null)) { antall = Math.min(12, TALLORD[m[1].toLowerCase()] ?? +m[1]); t = t.slice(m[0].length); }
   if (ta(/^(?:stort|stor|store|large|big)\s+/i)) storre = 1; else if (ta(/^(?:lite|liten|små|smått|small)\s+/i)) storre = -1; else ta(/^(?:rent?|tomt?|tomme|nytt?|nye|vanlige?|new|clean|empty)\s+/i);
   const led = LEDORD.find(([re]) => re.test(t))?.[1]; if (led && /led|diode|lysdiode/i.test(t)) t = 'lysdiode';
+  const papir = ta(/(?:^|\s)(rød[te]?|blått?|blåe?)(?=\s+(?:lakmus|litmus))/i); // papiret selges i to farger
   const n = norm(t); if (n.length < 2) return null;
   const v = variant(t) ?? variant(t.replace(/(?:er|r)$/, '')) ?? variant(t.replace(/(?:en|et)$/, '')), el = v ? null : finnElektrode(t);
   if (v) return { def: CATALOG.find((d) => d.id === v.type)!, storrelse: v.storrelse, antall, state: v.state };
@@ -203,7 +204,7 @@ function lesUtstyr(tekst: string, slurv: boolean): Utstyrstreff | null {
   if (!str) return tall !== undefined && enhet === 'mL' ? null : { def, antall };
   // «100 mL destillert vann» er vann, ikke en sprøyteflaske
   const verdi = (s: { id: string; mL?: number }) => (def!.id === 'motstand' ? (s.id.includes('k') ? parseFloat(s.id.replace(/k(\d)/, '.$1').replace('k', '')) * 1000 : parseFloat(s.id)) : s.mL ?? parseFloat(s.id));
-  if (def.id === 'led') return { def, storrelse: led, antall };
+  if (def.id === 'led') return { def, storrelse: led, antall }; if (papir && str.some((s) => s.id === 'rødt')) return { def, storrelse: /^r/i.test(papir[1]) ? 'rødt' : 'blått', antall };
   if (tall !== undefined) {
     if (enhet === 'mL' && !str.some((s) => s.mL)) return null;
     const lik = str.find((s) => verdi(s) === tall || s.id === String(tall));

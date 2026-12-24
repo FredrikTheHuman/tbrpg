@@ -1,5 +1,6 @@
 /** Handlingene bak ordene: «varm opp», «mål pH», «bland», «løs», «koble» … Hver funksjon gir en ferdig liste med handlinger, og en setning som sier hva som skal skje. */
 import type { Reagens } from '../chem/types.ts';
+import { randvolum } from '../lab/catalog.ts';
 import type { Action, LabObject, ObjId } from '../lab/types.ts';
 import { etter, finnAlle, finnObjekt, finnUtstyrITekst, iEksempel, iSetning, kommende, liten, stor, type TolkKontekst, type Utstyrstreff } from './finn.ts';
 import type { Kommando } from './kommandotolk.ts';
@@ -10,7 +11,7 @@ import type { Tolkning } from './tjenester.ts';
 
 export const ukjent = (feil: string, mente?: string[], bytt?: string): Kommando => ({ slag: 'ukjent', feil, handlinger: [], ...(mente?.length ? { mente, ...(bytt !== undefined ? { bytt } : {}) } : {}) });
 /** Ordet er ikke et stoff laben er sikker på. Forslagene kan velges i lista. */
-export const ukjentStoff = (t: Tolkning): Kommando => ukjent(t.savnet && t.feil ? t.feil : `${t.feil ?? 'Hvilket stoff?'} Velg i lista, eller skriv navnet helt ut.`, t.forslag?.map((x) => x.via ?? x.stoff.navn));
+export const ukjentStoff = (t: Tolkning): Kommando => ukjent(t.savnet && t.feil || t.feil && !t.forslag?.length ? t.feil : `${t.feil ?? 'Hvilket stoff?'} Velg i lista, eller skriv navnet helt ut.`, t.forslag?.map((x) => x.via ?? x.stoff.navn));
 const gjor = (tekst: string, handlinger: Action[], merk?: string): Kommando => ({ slag: 'handling', tekst, handlinger, ...(merk ? { merk } : {}) });
 const har = (o: LabObject, tag: string, k: TolkKontekst) => !!k.def(o)?.tags.includes(tag as never);
 const norskTall = (n: number) => String(n).replace('.', ',');
@@ -67,6 +68,8 @@ const FARLIG = new Set(['Na', 'K', 'Li', 'Rb', 'Cs', 'NaK', 'Ca']);
 export function medMengde(tekst: string, k: TolkKontekst, iVann = false): Tolkning {
   const ren = tekst.trim().replace(/^(?:mer|noen|litt mer|enda mer|resten av)\s+/i, ''), t = k.kjemi.tolk(ren), s = t.stoff;
   if (t.reagens || !s || !/^(?:Hvor mye|Oppgi)/.test(t.feil ?? '')) return t;
+  // Jod løses nesten ikke i rent vann. Jodet folk har i vann, er en løsning med kaliumjodid
+  if (iVann && s.id === 'I2' && /^jod(?:et)?$/i.test(stoffordet(ren))) return medMengde(tekst.replace(/jod(?:et)?(?=\s*$)/i, 'jodløsning'), k, iVann);
   const litt = /(?<![\wæøå])(?:litt|bittelitt|en smule|dæsj|skvett)(?![\wæøå])/i.test(tekst), navn = t.navn ?? stoffordet(ren), losning = LOSNING.test(ren) || t.losning || LUT.test(navn), fast = s.fase === 's' && !losning && (t.fast || litt && !s.klasse.includes('indikator') || s.klasse.includes('metall') || s.klasse.includes('ikke-metall') || !s.losning || iVann || KJOKKEN.test(navn) || torrvare(navn));
   const vare = s.blanding?.per === '100g', ett = /plomme|hvite/i.test(ren) || s.fase === 's' && !litt && !FARLIG.has(s.id) && !/^(?:en|et|ei)\s|(?:tråd|bånd|folie|ull|skall)$/i.test(ren) ? k.kjemi.tolk(`en ${ren}`) : undefined;
   if (ett?.reagens && ett.stoff?.id === s.id) return { ...ett, advarsel: ['Mengden var ikke oppgitt. Bruker ett stykke.', ett.advarsel].filter(Boolean).join(' ') }; // «sølvskjeen», «eggeplommen»
@@ -79,6 +82,14 @@ export function medMengde(tekst: string, k: TolkKontekst, iVann = false): Tolkni
   return t;
 }
 
+/** «Eddik i reagensrøret»: når laben velger mengden selv, velger den en som får plass i glasset. */
+export function passelig(les: string, t: Tolkning, ledig: number, k: TolkKontekst): Tolkning {
+  if ((t.reagens?.mL ?? 0) <= ledig || ledig < 2) return t; const V = [100, 50, 25, 20, 10, 5, 2, 1].find((x) => x <= ledig * 0.7) ?? 1, ny = k.kjemi.tolk(`${V} mL ${les.replace(/^(?:litt|en|et|ei)\s+/i, '')}`);
+  return ny.reagens ? { ...ny, advarsel: ['Mengden var ikke oppgitt. Bruker ' + V + ' mL.', ny.advarsel].filter(Boolean).join(' ') } : t;
+}
+/** Løsemidler faste stoffer legges i som de er, i motsetning til to vannløsninger som blandes. */
+export const losemiddel = (s: Tolkning['stoff']): boolean => s?.fase === 'l' && s.klasse.includes('løsemiddel');
+
 interface Mal { mal: LabObject | null; nytt: Utstyrstreff | null }
 type Tilsett = Extract<Kommando, { slag: 'tilsett' }>;
 /** Ha stoffene i glasset som er nevnt eller valgt, ellers i en flaske. null: ukjent stoff. */
@@ -87,7 +98,9 @@ export function tilsett(deler: (string | Tolkning)[], til: Mal, k: TolkKontekst,
   const feil = l.find((x) => !x.reagens), v = k.valgt, o = til.mal ?? (til.nytt || flaske || !v?.mix || FLASKE.has(v.type) || har(v, 'trakt', k) ? null : v);
   if (feil) return { slag: 'tilsett', tolkning: feil, mal: til.mal, malErValgt: false, handlinger: [] };
   if (o && !o.mix) return ukjent(`${stor(iSetning(o, k))} kan ikke ha innhold. Velg et glass, for eksempel «50 mL vann i begeret».`);
-  const H: Action[] = [], g = o ?? (til.nytt ? ny(til.nytt, k, H) : null), ut: Tilsett = { slag: 'tilsett', tolkning: l[0], ...(l.length > 1 ? { flere: l } : {}), mal: o, ...(til.nytt && !o ? { nyttMal: til.nytt } : {}), malErValgt: !!o && !til.mal, handlinger: H };
+  const H: Action[] = [], g = o ?? (til.nytt ? ny(til.nytt, k, H) : null);
+  if (g?.mix) deler.forEach((x, i) => { if (typeof x === 'string' && /^Mengden var ikke oppgitt/.test(l[i].advarsel ?? '')) l[i] = passelig(x, l[i], randvolum(g) - (til.mal || o ? Math.max(0, k.innhold?.(g)?.mL ?? 0) : 0), k); });
+  const ut: Tilsett = { slag: 'tilsett', tolkning: l[0], ...(l.length > 1 ? { flere: l } : {}), mal: o, ...(til.nytt && !o ? { nyttMal: til.nytt } : {}), malErValgt: !!o && !til.mal, handlinger: H };
   if (!g) return ut;
   if (!g.mix) return ukjent(`${til.nytt!.def.navn} kan ikke ha innhold. Velg et glass, for eksempel «50 mL vann i et beger».`);
   H.push(...l.map((x): Action => ({ a: 'tilsett', til: g.id, hva: x.reagens! })));
@@ -106,7 +119,7 @@ export function blandeglass(k: TolkKontekst, mL: number): Mal {
 export function bland(tekst: string, til: Mal | null, k: TolkKontekst, slag: 'bland' | 'losning' | 'i' = 'bland'): Kommando | null {
   const biter = /\+/.test(tekst) ? [] : k.kjemi.tolkFlere?.(tekst) ?? [], ferdig = biter.length > 1 && biter.every((x) => x.reagens);
   const deler = ferdig ? [] : tekst.split(/\s*\+\s*|\s*&\s*|\s*,(?!\d)\s*|\s+(?:og|med|sammen med|and|with)\s+/i).map((x) => x.trim()).filter(Boolean);
-  const iVann = deler.some((x) => VANN.test(x));
+  const iVann = deler.some((x) => VANN.test(x) || losemiddel(k.kjemi.tolk(x).stoff));
   // Etter det første ordet som ikke er et stoff, er det ikke noe mer å lese
   const l: Tolkning[] = ferdig ? biter : []; for (const x of deler) { const t = medMengde(VANN.test(x) ? `100 mL ${x}` : x, k, iVann); l.push(t); if (!t.stoff) break; }
   const uk = l.findIndex((x) => !x.stoff); if (l[uk]?.forslag?.length) return ukjentStoff(l[uk]);
@@ -134,6 +147,8 @@ export function fyll(alt: string, k: TolkKontekst): Kommando {
     return { slag: 'handling', tekst: `Fyll spritbrenneren med ${mengdeTekst(t.reagens)} ${t.stoff!.navn}`, ...(t.advarsel ? { merk: t.advarsel } : {}), handlinger: [...H, { a: 'tilsett', til: b.id, hva: t.reagens }] };
   }
   if (!o?.mix) return ukjent(`Skriv hva du vil fylle, for eksempel «fyll begeret med vann» eller «fyll byretta med 0,1 M NaOH».`);
+  // «Fyll glasset halvfullt»: er det første glasset alt halvfullt, er det et annet som menes
+  if (grad && /^(?:et |ett )?glass(?:et)?$/i.test(kar) && (k.innhold?.(o)?.mL ?? 0) > rommer(o, k) * 0.2) o = blandeglass(k, 50).mal ?? ny(blandeglass(k, 150).nytt!, k, H);
   const byr = o.type === 'byrette', n = iSetning(o, k), andel = byr || /til/i.test(grad) ? 1 : /^tre/i.test(grad) ? 0.75 : /^kvart/i.test(grad) ? 0.25 : grad ? 0.5 : 0.7;
   if (!hva && !byr) return ukjent(`Hva skal ${n} fylles med? Skriv for eksempel «fyll ${iEksempel(o, k)} med vann».`);
   const tolket = k.kjemi.tolk(hva || '0,1 M natriumhydroksid'), plass = rommer(o, k), inne = k.innhold?.(o)?.mL ?? 0, maal = opp && k.kjemi.tolk(`${opp[1]} vann`).reagens?.mL, igjen = maal ? maal - inne : Math.max(1, plass * andel - inne), mL = maal ? +igjen.toFixed(1) : Math.round(igjen / 5) * 5 || 5;
@@ -235,9 +250,9 @@ export function bandIFlammen(k: TolkKontekst): Kommando {
 }
 /** «tenn magnesiumbånd»: litt av stoffet i en digel, så fyr. */
 export function brenn(rest: string, k: TolkKontekst): Kommando {
-  const t = medMengde(rest, k); if (!t.reagens) return ukjent(t.feil ?? `Fant ikke «${rest}». Skriv for eksempel «tenn magnesiumbånd».`);
+  const t = medMengde(rest, k); if (!t.reagens) return t.forslag?.length ? ukjentStoff(t) : ukjent(t.feil ?? `Fant ikke «${rest}». Skriv for eksempel «tenn magnesiumbånd».`);
   const H: Action[] = [], g = nyAv(t.stoff!.fase === 's' ? 'digel' : 'porselensskål', k, H), r = !/\d/.test(rest) && t.reagens.mL ? { ...t.reagens, mL: 5 } : t.reagens; H.push({ a: 'tilsett', til: g.id, hva: r }, { a: 'tenn', id: g.id });
-  return gjor(`Ha ${t.stoff!.navn} i ${t.stoff!.fase === 's' ? 'en digel' : 'en porselensskål'} og tenn på`, H);
+  return gjor(`Ha ${t.stoff!.navn} i ${t.stoff!.fase === 's' ? 'en digel' : 'en porselensskål'} og tenn på`, H, r === t.reagens ? t.advarsel : 'Mengden var ikke oppgitt. Bruker 5 mL.');
 }
 
 // ---------------------------------------------------------------- måle
@@ -368,7 +383,7 @@ export function test(rest: string, k: TolkKontekst, hele: string): Kommando | nu
 }
 function flammetest(q: string, k: TolkKontekst): Kommando {
   const H: Action[] = [], sted = q.replace(/^(?:av|på|med|fra|i)\s+/i, ''); let o = sted ? finnObjekt(sted, k) : aktuelt(k, 'innhold');
-  const t = !o && sted ? medMengde(sted.replace(/^\s*/, KJOKKEN.test(sted) ? '' : '1 g '), k) : null; if (t?.reagens) { o = nyAv('petriskål', k, H); H.push({ a: 'tilsett', til: o.id, hva: t.reagens }); }
+  const t = !o && sted ? medMengde(sted.replace(/^\s*/, KJOKKEN.test(sted) || /^(?:\d|litt\s)/i.test(sted) ? '' : '1 g '), k) : null; if (t?.reagens) { o = nyAv('petriskål', k, H); H.push({ a: 'tilsett', til: o.id, hva: t.reagens }); }
   if (!o?.mix) return ukjent(`${sted ? `Fant ikke «${sted}» på benken. ` : ''}Skriv for eksempel «flammetest litiumklorid» eller «flammetest begeret».`);
   const tr = finnEllerTa('flammetrad', 'platinatråd', k, H), b = finnEllerTa('bunsenbrenner', 'bunsenbrenner', k, H);
   H.push({ a: 'test', verktoy: tr.id, i: o.id, hvor: 'væske' }); if (!b.state.tent) H.push({ a: 'tenn', id: b.id }); H.push({ a: 'test', verktoy: tr.id, i: b.id, hvor: 'flamme' });
@@ -393,7 +408,9 @@ export function koble(rest: string, k: TolkKontekst): Kommando {
   // Uten «til»: «koble batteriet» til det som er valgt
   if (!m) { const en = t ? ende(t) : null, v = k.valgt; if (en?.l.length && v && v !== en.l[0] && k.def(v)?.kontakter) return koble(`${t} til ${k.navn(v)}`, k); return ukjent(t && !en?.l.length ? `Fant ikke «${t}» på benken. ${eks}` : `Hva skal ${en ? iSetning(en.l[0], k) : 'det'} kobles til? ${eks}`); }
   if (slange || /propp|gassprøyte/i.test(rest)) { const a = finnObjekt(m[1], k), b = finnObjekt(m[2], k); return a && b ? gjor(`Koble slange fra ${iSetning(a, k)} til ${iSetning(b, k)}`, [{ a: 'koble', fra: a.id, til: b.id, med: 'slange' }]) : ukjent('Skriv for eksempel «koble slange fra proppen til gassprøyta».'); }
-  const A = ende(m[1]), B = ende(m[2]); if (!A.l.length || !B.l.length) return ukjent(`Fant ikke «${A.l.length ? m[2] : m[1]}» på benken. ${eks}`);
+  const A = ende(m[1]), B = ende(m[2]), los = [A, B].findIndex((x) => !x.l.length), s = los < 0 ? undefined : k.kjemi.tolk(m[los + 1]).stoff;
+  if (s && (s.fase === 'l' || s.aq || s.blanding?.per === 'L') && !s.klasse.includes('metall')) return ukjent(`Strøm går gjennom ${m[los + 1].toLowerCase()} når to elektroder står i det. Ha det i et beger, sett to karbonelektroder i og koble batteriet til elektrodene.`, [`50 mL ${m[los + 1]} i et beger`, 'elektrolyse'], '');
+  if (!A.l.length || !B.l.length) return ukjent(`Fant ikke «${A.l.length ? m[2] : m[1]}» på benken. ${eks}`);
   const kt = (o: LabObject) => k.def(o)?.kontakter ?? [], uten = [...A.l, ...B.l].find((o) => !kt(o).length); if (uten) return ukjent(`${stor(iSetning(uten, k))} har ingen kontakter til ledninger. ${eks}`);
   let [x, y] = [A, B]; if (x.l.length > 1 && y.l.length === 1) [x, y] = [B, A];
   const [a, b] = [x.l[0], y.l[0]], n = (o: LabObject) => iSetning(o, k), PN = ['pluss', 'minus'];

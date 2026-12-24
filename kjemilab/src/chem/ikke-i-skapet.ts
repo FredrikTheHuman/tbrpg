@@ -78,14 +78,14 @@ const RADER: [string, string, string?][] = [
   ['stjerneskudd', 'Gnistene er glødende jernspon.', 'jernpulver'], ['fyrstikkhode|fyrstikkhoder', 'Satsen er kaliumklorat og svovel.', 'kaliumklorat|svovel'], ['kvikksølvtermometer', 'Et vanlig termometer ligger blant utstyret.'],
   ['brannslukningsapparat|brannslukker', 'Apparatene er fylt med karbondioksid eller pulver.', 'karbondioksid|natron'], ['blyant', 'Stiften er grafitt og leire.', 'blyantmine'], ['glødelampe|lyspære', UTSTYR],
   ['kamferdråper', 'Det er kamfer løst i sprit.', 'kamfer|desinfeksjonssprit'], ['bleie|bleier|kunstig snø|superabsorbent|natriumpolyakrylat', 'Pulveret i bleier er natriumpolyakrylat.', 'natriumalginat'],
-  ['slim|slime|leketøysslim', '=Slim lages av hobbylim og boraks løst i vann.', 'hobbylim|boraks'], ['kjøkkensvamp|svamp|vaskesvamp', 'Mange svamper er av cellulose.', 'cellulose'], ['plastelina|modelleire|modellkitt', 'Vanlig leire finnes.', 'leire'], ['blod', 'Av kroppsvæsker finnes bare fysiologisk saltvann.', 'fysiologisk saltvann'], ['iskrem|softis', 'Fløte, melk og sukker finnes.', 'fløte|sukker'], ['salatdressing', 'Majones, olje og eddik finnes.', 'majones|solsikkeolje|eddik'],
+  ['slim|slime|leketøysslim', '=Slim lages av hobbylim og boraks løst i vann.', 'hobbylim|boraks'], ['vulkan|natronvulkan|skumvulkan', '=En vulkan lages av natron og eddik. Litt oppvaskmiddel gir mer skum.', 'natron|eddik'], ['elefanttannkrem|elefanttannpasta', '=Elefanttannkrem lages av hydrogenperoksid, oppvaskmiddel og gjær eller kaliumjodid.', 'hydrogenperoksid|kaliumjodid|gjær'], ['lavalampe', '=En lavalampe lages av vann, matolje og en brusetablett.', 'matolje|brusetablett'], ['kjøkkensvamp|svamp|vaskesvamp', 'Mange svamper er av cellulose.', 'cellulose'], ['plastelina|modelleire|modellkitt', 'Vanlig leire finnes.', 'leire'], ['blod', 'Av kroppsvæsker finnes bare fysiologisk saltvann.', 'fysiologisk saltvann'], ['iskrem|softis', 'Fløte, melk og sukker finnes.', 'fløte|sukker'], ['salatdressing', 'Majones, olje og eddik finnes.', 'majones|solsikkeolje|eddik'],
   ['surdeig|surdeigsstarter', 'Den er mel og vann der gjær og melkesyrebakterier lever.', 'hvetemel|gjær'], ['kalkmørtel|kalkpuss', 'Den er lesket kalk, sand og vann.', 'lesket kalk|sand'],
   ['safran', 'Gurkemeie farger også gult.', 'gurkemeie'], ['bremsevæske', 'Frostvæske finnes.', 'frostvæske'], ['møbelpolish', 'Bivoks finnes.', 'bivoks|linolje'], ];
 
 /** Det laben ikke har, men der noe annet i skapet er nesten likt og kan brukes. Svaret sier alltid hva som er brukt. */
 const NESTEN: [string, string, string?][] = [
   ['kattesand|bentonitt|bleikleire', 'leire', ' av et annet slag'], ["O'boy|oboy|nesquik|sjokoladepulver", 'kakaopulver'], ['skyr|gresk yoghurt', 'yoghurt'], ['kefir', 'kulturmelk'], ['kokosmelk|mandelmelk|havremelk|havredrikk|rismelk', 'soyamelk'],
-  ['Urge|Mountain Dew|Mozell|ingefærøl|ginger ale|ginger beer|*brus', 'sitronbrus', ' med like mye syre og sukker'], ['Villa|Villa Farris', 'mineralvann'], ['riseddik|riseddiksaus|sushieddik', 'hvitvinseddik', ', som er litt sterkere'],
+  ['Urge|Villa|Mountain Dew|Mozell|ingefærøl|ginger ale|ginger beer|*brus', 'sitronbrus', ' med like mye syre og sukker'], ['Villa Farris', 'mineralvann'], ['riseddik|riseddiksaus|sushieddik', 'hvitvinseddik', ', som er litt sterkere'],
   ['tyttebærsyltetøy', 'syltetøy', ' av andre bær, uten benzosyra i tyttebær'], ['*syltetøy|*marmelade|marmelade', 'syltetøy', ' av andre bær'], ['*yoghurt', 'yoghurt', ' uten smak'],
   ['brønnvann|grunnvann|elvevann|bekkevann|innsjøvann|ferskvann|kildevann|borevann', 'springvann'], ['totaktsbensin|totaktsblanding', 'bensin', ' uten oljen'], ['palmeolje|palmefett|palmekjerneolje', 'kokosfett', ', som er et annet fast plantefett'],
   ['gin|rom|lys rom|hvit rom|tequila|akevitt|akvavitt|snaps', 'vodka', ' med like mye alkohol'], ['mørk rom|brun rom', 'whisky', ' med like mye alkohol'], ['sider|cider|eplesider|pæresider', 'øl', ' med omtrent like mye alkohol'],
@@ -103,6 +103,11 @@ export function ligner(ord: string, kjent = false): [navn: string, hva: string] 
 }
 /** «*syltetøy» gjelder alle ord som slutter slik, også de laben ikke kjenner. */
 const SLAG = NESTEN.flatMap(([l, navn, hva]) => l.split('|').filter((x) => x[0] === '*').map((x): [string, [string, string]] => [normaliser(x), [navn, hva ?? '']]));
+
+/** Det som lages av andre stoffer: en ferdig setning som gjør det. */
+const OPPSKRIFT: [RegExp, string][] = [[/vulkan(?:en)?$/i, 'ha 5 g natron i 50 mL eddik'], [/slim(?:e|et)?$/i, 'bland 20 mL hobbylim og 5 mL 4 % boraks'], [/elefanttann(?:krem|pasta)(?:en)?$/i, 'ha 1 g kaliumjodid og 5 mL oppvaskmiddel i 50 mL 10 % hydrogenperoksid'], [/lavalampe(?:n)?$/i, 'bland 50 mL vann, 100 mL matolje og en brusetablett']];
+/** «Jeg vil lage en vulkan» → «ha 5 g natron i 50 mL eddik». */
+export const oppskrift = (t: string): string | undefined => (/\d/.test(t) ? undefined : OPPSKRIFT.find(([re]) => re.test(t.trim().replace(/[.!?]+$/, '')))?.[1]);
 
 const tabell = new Map<string, [grunn: string, isteden: string[]]>();
 for (const [navn, grunn, isteden] of RADER) for (const n of navn.split('|')) tabell.set(normaliser(n), [grunn, isteden?.split('|') ?? []]);

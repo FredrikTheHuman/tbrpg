@@ -4,7 +4,7 @@ import type { Substance } from '../../types.ts';
 export const OKSIDER_HYDROKSIDER: Substance[] = [
   {
     id: 'H2O', formula: 'H2O', navn: 'vann', cas: '7732-18-5', fase: 'l', klasse: ['løsemiddel', 'oksid'],
-    trivial: ['destillert vann', 'ionebyttet vann', 'demineralisert vann', 'batterivann', 'kokt vann', 'is', 'isbiter', 'vanndamp', 'avionisert vann', 'deionisert vann'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid', 'hydrogenoksid', 'dihydrogenmonoksid', 'deionized water', 'AQ'],
+    trivial: ['destillert vann', 'ionebyttet vann', 'demineralisert vann', 'batterivann', 'kokt vann', 'is', 'isbiter', 'vanndamp', 'avionisert vann', 'deionisert vann'], synonymer: ['water', 'aqua', 'distilled water', 'dihydrogenoksid', 'hydrogenoksid', 'dihydrogenmonoksid', 'deionized water', 'aqua purificata', 'aqua destillata', 'aqua dest', 'AQ'],
     tetthet: 0.998, smp: 0, kp: 100, Hf: -285.83, Cp: 75.3, dHfus: 6.01, dHvap: 40.65, etanol: 'fri', farge: '#ffffff', former: [], ghs: [],
     beskrivelse: 'Løsemiddelet i de fleste skoleforsøk. Destillert eller ionebyttet vann brukes når løste salter fra springvann ville forstyrret.', paaHylla: true,
   },
@@ -108,14 +108,14 @@ export const OKSIDER_HYDROKSIDER: Substance[] = [
   },
   {
     id: 'PbO', formula: 'PbO', navn: 'bly(II)oksid', cas: '1317-36-8', fase: 's', klasse: ['oksid'],
-    trivial: ['blyglete', 'massikot', 'sølverglød'], synonymer: ['lead(II) oxide', 'litharge', 'massicot'], tetthet: 9.64, smp: 887, Hf: -217.3, Cp: 45.8, dHfus: 25.6,
+    trivial: ['blyglete', 'massikot', 'sølverglød', 'gult blyoksid'], synonymer: ['lead(II) oxide', 'litharge', 'massicot'], tetthet: 9.64, smp: 887, Hf: -217.3, Cp: 45.8, dHfus: 25.6,
     aq: { stoich: { 'Pb+2': 1, 'H+': -2 }, h2o: 1, logK: 12.7, feller: false, k: 0.02 }, farge: '#e3b64a', former: ['pulver'],
     ghs: ['GHS07', 'GHS08', 'GHS09'], H: ['H302', 'H332', 'H360', 'H373', 'H410'], signal: 'Fare',
     beskrivelse: 'Gult til oransjerødt pulver som løses i salpetersyre og eddiksyre. Kan reduseres til bly med trekull. Giftig og reproduksjonsskadelig.', paaHylla: true,
   },
   {
     id: 'PbO2', formula: 'PbO2', navn: 'bly(IV)oksid', cas: '1309-60-0', fase: 's', klasse: ['oksid'],
-    trivial: ['blydioksid'], synonymer: ['lead dioxide', 'lead(IV) oxide'], tetthet: 9.64, Hf: -277.4, Cp: 64.6, farge: '#33201b', former: ['pulver'],
+    trivial: ['blydioksid', 'brunt blyoksid'], synonymer: ['lead dioxide', 'lead(IV) oxide'], tetthet: 9.64, Hf: -277.4, Cp: 64.6, farge: '#33201b', former: ['pulver'],
     ghs: ['GHS03', 'GHS07', 'GHS08', 'GHS09'], H: ['H272', 'H302', 'H332', 'H360', 'H373', 'H410'], signal: 'Fare',
     beskrivelse: 'Mørkebrunt pulver og sterkt oksidasjonsmiddel. Danner den positive elektroden i blybatteriet. Giftig og reproduksjonsskadelig.', paaHylla: true,
   },

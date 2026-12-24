@@ -1,5 +1,5 @@
 /**
- * Hele setninger slik folk skriver dem. `setninger-runde1.json` og `setninger-runde2.json` er skrevet av folk som ikke kjenner laben, og `setninger-egne.json` av den som laget
+ * Hele setninger slik folk skriver dem. `setninger-runde1.json` til `setninger-runde3.json` er skrevet av folk som ikke kjenner laben, og `setninger-egne.json` av den som laget
  * setningstolken, med skrivefeil, dialekt, manglende tegn og flere grep i én setning. Fasiten er i kortformen til `sjekk` i setning-hjelp.ts.
  */
 import { readFileSync } from 'node:fs';
@@ -15,12 +15,12 @@ import { sagt, sjekk } from './setning-hjelp.ts';
 import { benk, kort } from './ui-fraser-hjelp.ts';
 
 const les = (navn: string): string[][] => JSON.parse(readFileSync(new URL(`./data/setninger-${navn}.json`, import.meta.url), 'utf8'));
-const RUNDE = les('runde1'), RUNDE2 = les('runde2'), EGNE = les('egne'), ALLE = [...RUNDE, ...RUNDE2, ...EGNE].map(([t]) => t);
+const RUNDE = les('runde1'), RUNDE2 = les('runde2'), RUNDE3 = les('runde3'), EGNE = les('egne'), ALLE = [...RUNDE, ...RUNDE2, ...RUNDE3, ...EGNE].map(([t]) => t);
 let k: TolkKontekst; const svar = new Map<string, Kommando>();
 beforeAll(() => { k = benk().k(); for (const t of ALLE) svar.set(t, tolkKommando(t, k)); }, 180000);
 
 describe('setningene får det svaret de skal ha', () => {
-  it.each([['de 250 fra første ordprøve', RUNDE], ['de 251 fra andre ordprøve', RUNDE2], ['våre egne', EGNE]])('%s', (_, l) => {
+  it.each([['de 250 fra første ordprøve', RUNDE], ['de 251 fra andre ordprøve', RUNDE2], ['de 250 fra tredje ordprøve', RUNDE3], ['våre egne', EGNE]])('%s', (_, l) => {
     expect(l.flatMap(([t, skal, fasit]) => { const c = svar.get(t)!, f = sjekk(c, skal); return f.length ? [`«${t}» (${fasit ?? skal}): ${f.join(' | ')}. Fikk ${kort(c)}`] : []; })).toEqual([]);
   });
 });

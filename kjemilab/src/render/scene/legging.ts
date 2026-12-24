@@ -163,6 +163,48 @@ export function legg(v: Leggvalg): P3[] {
   const xe = X + dx * 0.25, sk = Math.abs(xe) - 0.58, Xe = Math.abs(sk) < 0.016 ? Math.sign(xe) * (0.58 + (sk < 0 ? -0.016 : 0.016)) : xe; // ikke i skjøten mellom platene
   HENG.forEach(([z, dy], i) => P.push([X + (Xe - X) * falle(1 - Math.min(1, i / 5)), Y + dy * (1 + Math.max(0, Y - r) * 4), i === HENGENDE - 1 ? bakplate(Xe) + 0.001 : z + Zk])); return P;
 }
+
+// ------------------------------------------------------------------ vannslangene til kjøleren
+
+/** Tuten på vannkrana, som peker rett ned, og kanten av vasken. Målene er fra svanekran() og vask() i tools/blender/rom_modell.py. */
+export const VANNKRAN: P3 = [1.44, 0.217, -0.185], VASK = { x: 1.24, bunn: -0.2 };
+/** Så langt er slangen trædd inn på stussen på kjøleren og på krana. */
+export const INNSTUSS = 0.022, INNVANN = 0.027;
+/** Der slangene forlater benken på vei til krana og ned i vasken. */
+const TILKRAN: P2 = [1.165, -0.245], TILVASK: P2 = [1.165, -0.175];
+const N1 = 17, N2 = 40, N3 = 13; export const VANNPUNKTER = N1 + N2 - 1 + N3;
+/** Noe som står eller henger over benken: en loddrett sylinder fra y0 til y1. */
+export interface Hinder3 { x: number; z: number; r: number; y0: number; y1: number }
+export interface Vannvalg { fra: P3; /** Retningen stussen peker. */ d: P3; /** Til krana, eller ned i vasken. */ til: 'kran' | 'vask'; r: number; hindre: readonly Hinder2[]; luft: readonly Hinder3[]; /** Kjøleren selv: endene av kappa og radien. */ kappe: { a: P3; b: P3; r: number }; andre: readonly Linje[]; gammel?: readonly P2[]; fro?: number }
+
+const hermite = (p: P3, m: P3, q: P3, n: P3, t: number): P3 => { const a = t * t * (2 * t - 3) + 1, b = t * (1 - t) ** 2, c = t * t * (3 - 2 * t), d = t * t * (t - 1); return [0, 1, 2].map((i) => a * p[i] + b * m[i] + c * q[i] + d * n[i]) as P3; };
+function tilLinje(p: P3, a: P3, b: P3): number { const u = [0, 1, 2].map((i) => b[i] - a[i]), t = Math.max(0, Math.min(1, [0, 1, 2].reduce((s, i) => s + (p[i] - a[i]) * u[i], 0) / [0, 1, 2].reduce((s, i) => s + u[i] * u[i], 0))); return Math.hypot(...[0, 1, 2].map((i) => p[i] - a[i] - u[i] * t)); }
+/** Buen fra stussen ned på benken: ut i retningen stussen peker, så ned, og flatt inn på benken der det er ledig. */
+function ned(v: Vannvalg, mal: P2): { P: P3[]; q: P3; u: P2 } {
+  const { fra, d, r } = v, p1 = [0, 1, 2].map((i) => fra[i] + d[i] * (INNSTUSS + 0.012)) as P3, start: P3[] = [0, 0.4, 0.75].map((k) => [0, 1, 2].map((i) => fra[i] + d[i] * (INNSTUSS + 0.012) * k) as P3); let best: { P: P3[]; q: P3; u: P2 } | null = null, pris = Infinity;
+  for (let g = 0; g < 16; g++) for (const D of [0.09, 0.14, 0.2, 0.27, 0.35]) for (const k1 of [0.14, 0.26]) {
+    const u: P2 = [Math.cos((g * Math.PI) / 8), Math.sin((g * Math.PI) / 8)], q: P3 = [p1[0] + u[0] * D, r, p1[2] + u[1] * D]; if (q[0] < -0.92 || q[0] > 1.1 || q[2] < -0.37 || q[2] > 0.34) continue;
+    const m1 = d.map((x) => x * k1) as P3, m2: P3 = [u[0] * D * 1.5, 0, u[1] * D * 1.5], P: P3[] = []; let k = 0.8 * Math.hypot(q[0] - mal[0], q[2] - mal[1]) + 1.4 * Math.max(0, q[2] + 0.1) + 0.8 * Math.abs(D - 0.5 * p1[1]);
+    for (let i = 0; i < N1 - 3; i++) P.push(hermite(p1, m1, q, m2, i / (N1 - 4)));
+    for (let i = 1; i < P.length; i++) {
+      const [x, y, z] = P[i], sk = Math.min(1, i / 3); k += 0.5 * Math.hypot(x - P[i - 1][0], y - P[i - 1][1], z - P[i - 1][2]); if (y < r - 0.0005) k += 4 + 100 * (r - y);
+      for (const h of v.hindre) if (y - r < h.topp && h.topp > LAV) { const e = utenfor(h, x, z) - r - 0.006; if (e < 0) k += 1 - 25 * e; }
+      for (const h of v.luft) if (y + r > h.y0 && y - r < h.y1) { const e = Math.hypot(x - h.x, z - h.z) - h.r - r - 0.008; if (e < 0) k += sk * (0.8 - 20 * e); }
+      if (i > 3) { const e = tilLinje(P[i], v.kappe.a, v.kappe.b) - v.kappe.r - r - 0.006; if (e < 0) k += 1 - 25 * e; }
+    }
+    if (k < pris) { pris = k; best = { P, q, u }; }
+  }
+  const b = best ?? { P: Array.from({ length: N1 - 3 }, (_, i) => hermite(p1, d, [p1[0], r, p1[2] - 0.15], [0, 0, -0.2], i / (N1 - 4))), q: [p1[0], r, p1[2] - 0.15] as P3, u: [0, -1] as P2 }; return { ...b, P: [...start, ...b.P] };
+}
+/** Hele veien for en vannslange: fra stussen på kjøleren ned på benken, langs den, og opp til krana eller over kanten og ned i vasken. */
+export function leggVann(v: Vannvalg): P3[] {
+  const { r } = v, M = v.til === 'kran' ? TILKRAN : TILVASK, { P, q, u } = ned(v, M), E: P3 = [M[0], r, M[1]];
+  const flat = legg({ fra: { p: q, d: u }, til: { p: E, d: [-1, 0] }, r, n: N2, stivhet: 0.05, rett: 0.02, hindre: v.hindre, andre: v.andre, gammel: v.gammel, fro: v.fro }), ut = [...P, ...flat.slice(1)];
+  if (v.til === 'kran') { const T: P3 = [VANNKRAN[0], VANNKRAN[1], VANNKRAN[2]]; for (let i = 1; i <= N3 - 2; i++) ut.push(hermite(E, [0.38, 0, 0], T, [0, 0.36, 0], i / (N3 - 2))); ut.push([T[0], T[1] + INNVANN * 0.5, T[2]], [T[0], T[1] + INNVANN, T[2]]); return ut; }
+  // Over kanten av vasken og ned langs veggen.
+  const k = VASK.x; [[-0.058, 0], [-0.042, 0.0006], [-0.026, 0.0022], [-0.01, 0.0036], [0.005, 0.0016], [0.0165, -0.0065], [0.0235, -0.02], [0.027, -0.036], [0.029, -0.053], [0.0305, -0.069], [0.0315, -0.084], [0.0322, -0.098], [0.0326, -0.11]].forEach(([x, y], i) => ut.push([k + x, r + y, E[2] + 0.014 * (i / 12) ** 2])); return ut;
+}
+
 /** Minste bueradius i planet, m. Til tester. */
 export function minsteBue(P: readonly P3[]): number {
   let R = Infinity; for (let i = 1; i < P.length - 1; i++) { const [a, b, c] = [P[i - 1], P[i], P[i + 1]], u = Math.hypot(b[0] - a[0], b[2] - a[2]), v = Math.hypot(c[0] - b[0], c[2] - b[2]), w = Math.hypot(c[0] - a[0], c[2] - a[2]), A = Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])); if (A > 1e-9) R = Math.min(R, (u * v * w) / (2 * A)); } return R;

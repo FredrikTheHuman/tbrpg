@@ -2,11 +2,12 @@
 import { bladformet, krystallmengde } from './flak.ts';
 import { medSmelte, varmGassfarge } from './smelte.ts';
 import { Color, Group, Quaternion, Vector3, type Mesh, type Object3D, type ShaderMaterial } from 'three';
+import { skumtid } from '../../chem/skum.ts';
 import type { RGB, SolidVisual, VesselVisual } from '../../chem/types.ts';
 import { anker, KROK, kroklengde } from '../../lab/catalog.ts';
 import { heightAt, profileRadius, volumeAt } from '../../lab/profiles.ts';
 import type { LabObject } from '../../lab/types.ts';
-import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Karbonsoyle, Krystallsnoe, Lysflamme, Magnesiumbaand, Profil, Roeyk, Skum, Termitt, Treflis, Tunggass, Turbulentflamme, Varmeflimmer, Virvel, Volumglod, type Alkali, type Effekt, type Lystype, type Roeyktype } from '../effects/index.ts';
+import { Alkalimetall, Bobler, Bunsenflamme, Flammefront, Gnister, Ildkule, Karbonsoyle, Krystallsnoe, Lysflamme, Magnesiumbaand, Profil, Roeyk, Skum, skumdekning, Termitt, Treflis, Tunggass, Turbulentflamme, Varmeflimmer, Virvel, Volumglod, type Alkali, type Effekt, type Lystype, type Roeyktype } from '../effects/index.ts';
 import { ugjennomsiktig } from '../effects/felles.ts';
 import { klem, Lyspool, type Ctx } from './felles.ts';
 import { plateRpm, type Ting } from './ting.ts';
@@ -118,11 +119,13 @@ export class Kareffekter {
     const alk = vaat && !invertert ? v.faste.find((f) => ALKALI.has(f.sub) && f.gram > 1e-4) : undefined;
     // Elektrodene har sine egne bobler, så her tegnes bare det som kommer fra resten av væsken.
     const b = v.bobler, rate = vaat && opp && b.kilde !== 'elektrode' && !alk && !invertert && !v.faste.some((f) => f.soyle) ? b.rate : 0; // gassen i karbonsøylen går ut gjennom porene
+    // Uten noe som holder på hinnene sprekker boblene etter et par sekunder. Da flyter de enkeltvis og blanke på væska, og først når de dekker nesten hele flaten, ligner de et hvitt skum.
+    const staar = v.skum.mL > 0 ? skumtid(t.o.mix!) : 0, brus = staar < 3, skummL = brus ? v.skum.mL * klem((skumdekning(v.skum.mL, Math.PI * profileRadius(p.inner, y * 100) ** 2) - 0.8) / 0.2) : v.skum.mL;
     if (rate > 0.004 && !this.bobler) this.bobler = this.inne(new Bobler(P, { fro: t.id.length * 7 + 3, maks: c.enkel ? 420 : 900, tett: ugjennomsiktig(p.material) }));
     if (this.bobler && (rate > 0 || this.bobler.antall > 0)) {
       const fast = v.faste.filter((f) => f.hvor === 'bunn').reduce((a, f) => a + f.volum, 0), Rb = profileRadius(p.inner, p.inner[0][1] + 0.4) * 0.01, rpm = plateRpm(t), w = v.omroring * 6;
       this.bobler.flate = (x, z) => view.flateVed(x, z); this.bobler.strom = w > 0.3 || rpm > 0 ? (x, _y, z, ut) => { ut.x = z * w; ut.z = -x * w; } : null;
-      this.bobler.update(dt, { rate, kilde: b.kilde, mm: Math.max(0.3, b.mm), overflate: y, x: 0, z: 0, kildeR: klem(Math.cbrt(Math.max(fast, 0.02)) * 0.011, 0.003, Rb * 0.85), sigma, turbiditet: topp?.turbiditet ?? 0, visk: topp?.visk ?? 1, n: topp?.n ?? 1.333, skumming: v.skum.mL > 0.5 ? 0.6 : 0.1 });
+      this.bobler.update(dt, { rate, kilde: b.kilde, mm: Math.max(0.3, b.mm), overflate: y, x: 0, z: 0, kildeR: klem(Math.cbrt(Math.max(fast, 0.02)) * 0.011, 0.003, Rb * 0.85), sigma, turbiditet: topp?.turbiditet ?? 0, visk: topp?.visk ?? 1, n: topp?.n ?? 1.333, skumming: brus ? klem((staar / 0.42 - 1) / 14) : v.skum.mL > 0.5 ? 0.6 : 0.1 });
       this.bobler.object.visible = true;
     } else if (this.bobler) this.bobler.object.visible = false;
     this.syd += ((b.kilde === 'koking' ? 0 : rate) - this.syd) * Math.min(1, dt * 4);
@@ -135,8 +138,8 @@ export class Kareffekter {
     if (this.soyle) this.soyle.update(dt, { mL: kull?.volum ?? 0, seig: klem((v.T - 60) / 180) });
 
     // Skum
-    if (v.skum.mL > 0.25 && !this.skum) this.skum = this.inne(new Skum(p.inner, p.outer, { maksUte: c.enkel ? 500 : 900 }));
-    if (this.skum) { const s = this.skum; s.object.visible = v.skum.mL > 0.05 || s.p.mL > 0.05; if (s.object.visible) s.update(dt, { mL: v.skum.mL, bunn: Math.max(y, p.inner[0][1] * 0.01), farge: v.skum.mL > 0 ? v.skum.farge : s.p.farge /* det siste av skummet beholder fargen */, celle: v.skum.mL > 150 ? 0.8 : 1.6 }); }
+    if (skummL > 0.25 && !this.skum) this.skum = this.inne(new Skum(p.inner, p.outer, { maksUte: c.enkel ? 500 : 900 }));
+    if (this.skum) { const s = this.skum; s.object.visible = skummL > 0.05 || s.p.mL > 0.05; if (s.object.visible) s.update(dt, { mL: skummL, bunn: Math.max(y, p.inner[0][1] * 0.01), farge: v.skum.mL > 0 ? v.skum.farge : s.p.farge /* det siste av skummet beholder fargen */, celle: v.skum.mL > 150 ? 0.8 : 1.6 }); }
 
     // Glitrende krystaller som daler
     const sv = vaat ? v.faste.find((f) => f.hvor === 'svevende' && f.form === 'krystaller') : undefined, m = sv ? krystallmengde(sv.sub, sv.gram) : 0;
